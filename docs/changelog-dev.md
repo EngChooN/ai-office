@@ -56,6 +56,21 @@
 - 바탕화면 비서(`deskPet.ts` `petTargets`)·보드·비서(`secretary.ts`)·원격(`remote/v2.ts`)이 단체방을 인식. 시험: `collabApproval`·`collabPairs`·`chatRooms`·`helpRequest` 등.
 
 
+## [1.10.1] - 2026-11-29
+
+### 새 기능
+- 폰에서 화면 모드·색 테마 변경: `remoteGuard.ts`(`uiMode`·`uiTheme`을 `REMOTE_BLOCKED_SETTINGS`에서 빼고 `dropBadUi`로 모르는 값 버림), `SettingsPage.tsx`.
+
+### 개선
+- 업데이트 소식 본 버전 키(`office:lastSeenVersion`)를 PC 바꿔도 지우지 않음: `webOwner.ts`(`DEVICE_KEYS`).
+- 폰 설정에서 `launchAtLogin`·`isTrayOn` 섹션 숨김, 원격 차단 목록에 추가: `SettingsPage.tsx`, `remoteGuard.ts`.
+- 가로 비서 창 위쪽 정렬: `QuickSecretary.tsx`(`mobile:top`·`max-h`).
+- 안드로이드: `PcPicker.kt`(M3 시트 대신 전체 폭 Dialog), `WebShell.kt`(칩 지원 여부로 칩 위치 결정)·`App.tsx`(`pc-header` 클래스).
+
+### 버그 수정
+- 이니셜 원 글자 줄바꿈: `renderer/lib/initialText.ts`(`initialTextClass(className, text)`), `StaffCard.tsx`, `theme-retro.css`.
+- 리더·팀원 중복 질문: `shared/pendingAsk.ts`·`office.ts`(`pendingDuplicateOf`·`askRelatedIds`), 문구 `log.dupQuestion`·`staff.deny.dupQuestion`·`staff.ctx.askGuide`. 시험 `pendingAsk.test.mts`.
+
 ## [1.10.0] - 2026-11-28
 
 ### 새 기능

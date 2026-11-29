@@ -105,6 +105,7 @@ import { cardRoom, chatResponder, chatRoomMembers, chatRoomMentionTargets, findR
 import { mergeRefDocs, normalizeRefDocPath, refDocKey, refDocsPrompt, sanitizeRefDocs } from '../shared/refDocs'
 import { draftCovered, isSameRule, matchRule, ruleLabel, type ApprovalRule } from '../shared/approvalRules'
 import { askDecisionInput, matchPastDecisions, sameAskDecisions } from '../shared/askDecision'
+import { findPendingDuplicate } from '../shared/pendingAsk'
 import { KNOWLEDGE_MAX, knowledgeBrief, normalizeKnowledge, pickKnowledge, type KnowledgeEntry, type KnowledgeInput } from '../shared/knowledge'
 import { maskSecrets } from '../shared/redact'
 import { abortable, demoOutcome, addPraise, cleanSpeech, settleStaleMeeting, dateKeyOf, DEMO_COMMENT_MAX, DEMO_REACTIONS, demoPhaseMs, type DemoPhase, type DemoReaction, type DemoStage, type Praise, demoCoverImages, demoEntries, demoImages, demoLine, demoPresentInput, demoSummary, extractLinks, GALLERY_FILES_MAX, GALLERY_IMAGES_MAX, GALLERY_MAX, galleryBody, groupByStaff, isDemoDue, bumpGalleryRefs, looseArtifactEntry, looseImageEntry, storeGalleryEntry, summarize, type GalleryEntry, type GalleryStoreIo, type LooseGalleryWho } from '../shared/gallery'
@@ -1816,6 +1817,9 @@ export class Office extends EventEmitter<{
       }
     }
     if (this.lastTextAsk.get(staffId) === found.question) return
+    // 리더·팀원이 같은 질문을 이미 올려 두었으면 카드를 또 만들지 않는다
+    const dup = this.pendingDuplicateOf(staffId, [{ question: found.question, header: '', options: [], multiSelect: false }])
+    if (dup) return this.log(staffId, 'approval', tk('log.dupQuestion', { name: dup.staffName, question: dup.question }))
     this.lastTextAsk.set(staffId, found.question)
     this.closeCards(s, s.approvals, 'superseded')
     const approval: Approval = { id: `text:${crypto.randomUUID()}`, staffId, toolName: 'AskUserQuestion', summary: found.question, createdAt: Date.now(), questions: toTextQuestions(found) }
@@ -2397,6 +2401,12 @@ export class Office extends EventEmitter<{
     // 대표가 전에 답한 같은 질문(최근 30일·엄격한 기준)이면 그 답을 따른다 — 애매하면 평소처럼 결재함
     const past = questions?.length ? this.answerFromPast(staffId, questions) : null
     if (past) return Promise.resolve({ answers: past })
+    // 리더·팀원이 이미 올려 대표 답을 기다리는 같은 질문이면 카드를 또 올리지 않고 기다리라고 돌려보낸다
+    const dup = questions?.length ? this.pendingDuplicateOf(staffId, questions) : null
+    if (dup) {
+      this.log(staffId, 'approval', tk('log.dupQuestion', { name: dup.staffName, question: dup.question }))
+      return Promise.resolve({ deny: t('staff.deny.dupQuestion', { name: dup.staffName, question: dup.question }) })
+    }
     // 브라우저 자동 허용 켜기는 자동결재·자율 진행 중에도 대표가 결재함에서 직접 승인한다 (직원이 스스로 켜지 못하게)
     if (toolName === BROWSER_AUTO_TOOL) {
       this.waitReasons.set(staffId, 'browser')
@@ -2496,6 +2506,26 @@ export class Office extends EventEmitter<{
     this.auto = { ...this.auto, log: [...this.auto.log, { id: crypto.randomUUID(), at: Date.now(), staffId: s.id, staffName: s.name, ...h, summary: maskSecrets(h.summary) }].slice(-AUTO_LOG_MAX) }
     this.saveAutoSoon()
     this.scheduleEmit()
+  }
+
+  /** 이 직원과 일로 이어진 직원: 내가 맡길 수 있는 사람·나에게 맡길 수 있는 사람, 지금 일을 주고받은 사람(위임·도움 요청) */
+  private askRelatedIds(staffId: string): Set<string> {
+    const ids = new Set(this.delegatesOf(staffId).map((m) => m.id))
+    for (const s of this.hired.values()) if (this.delegatesOf(s.id).some((m) => m.id === staffId)) ids.add(s.id)
+    const linkOf = (o: Origin) => (o.kind === 'delegate' ? o.leadId : o.kind === 'help' ? o.fromId : null)
+    for (const o of this.origins.get(staffId) ?? []) {
+      const id = linkOf(o)
+      if (id) ids.add(id)
+    }
+    for (const [id, list] of this.origins) if (list.some((o) => linkOf(o) === staffId)) ids.add(id)
+    ids.delete(staffId)
+    return ids
+  }
+
+  /** 관련 직원이 이미 결재함에 올려 기다리는 비슷한 질문 (리더·팀원 중복 질문 막기) */
+  private pendingDuplicateOf(staffId: string, questions: readonly StaffQuestion[]) {
+    const open = [...this.hired.values()].flatMap((s) => s.approvals.filter((a) => a.questions?.length).map((a) => ({ staffId: s.id, staffName: s.name, questions: a.questions! })))
+    return open.length ? findPendingDuplicate(open, this.askRelatedIds(staffId), questions) : null
   }
 
   /** 지난 결정으로 답할 수 있으면 답(질문 → 답, 출처를 덧붙임)을 만들고 단체방·기록에 남긴다 */

@@ -81,10 +81,10 @@ export default {
     zh: '完成负责人交办的工作后，请简明扼要地汇报结果。即使是耗时较长的命令，也不要放到后台后就结束本轮，请在本轮内等到结果出来再完成。本轮结束后，应用不会再唤醒你。',
   },
   'staff.ctx.askGuide': {
-    ko: '사용자에게 묻거나 결정·확인을 받아야 하면 답변 글에 질문을 적지 말고 AskUserQuestion 도구로 물으세요(가능하면 선택지 2~4개, 추천안은 첫 번째). 그래야 결재함에 질문으로 올라갑니다. 대표가 직접 고르지 않은 선택(추천안·대신 고른 답·스스로 정한 가정·다른 직원의 말)을 "대표가 정했다"고 쓰지 마세요. 그런 것은 "추천안(대표 미확인)"으로 쓰세요.',
-    en: 'When you need to ask the user something or get a decision or confirmation, do not write the question in your reply — ask with the AskUserQuestion tool (2–4 options when possible, recommended one first). That way it shows up as a question in Approvals. Never write that the owner decided something the owner did not pick (a recommended option, an answer picked on their behalf, your own assumption, or another teammate\'s word); call it "recommended option (not confirmed by the owner)".',
-    ja: 'ユーザーに質問したり判断・確認をもらう必要があるときは、返答の文章に質問を書かず AskUserQuestion ツールで質問してください（できれば選択肢 2〜4 個、おすすめを最初に）。そうすると決裁箱に質問として表示されます。代表が直接選んでいない選択（おすすめ案・代わりに選ばれた回答・自分で決めた前提・他のスタッフの発言）を「代表が決めた」と書かないでください。それは「おすすめ案（代表未確認）」と書いてください。',
-    zh: '需要向用户提问或请其决定、确认时，不要把问题写在回复正文里，请用 AskUserQuestion 工具提问（尽量给出 2–4 个选项，推荐项放在第一个）。这样问题才会出现在审批箱中。代表没有亲自选择的内容（推荐方案、代为选择的回答、自己定的假设、其他员工的说法）不要写成“代表决定的”，请写作“推荐方案（代表未确认）”。',
+    ko: '사용자에게 묻거나 결정·확인을 받아야 하면 답변 글에 질문을 적지 말고 AskUserQuestion 도구로 물으세요(가능하면 선택지 2~4개, 추천안은 첫 번째). 그래야 결재함에 질문으로 올라갑니다. 대표가 직접 고르지 않은 선택(추천안·대신 고른 답·스스로 정한 가정·다른 직원의 말)을 "대표가 정했다"고 쓰지 마세요. 그런 것은 "추천안(대표 미확인)"으로 쓰세요. 리더나 팀원이 이미 결재함에 올린 같은 질문은 다시 올리지 말고 그 답을 기다리세요.',
+    en: 'When you need to ask the user something or get a decision or confirmation, do not write the question in your reply — ask with the AskUserQuestion tool (2–4 options when possible, recommended one first). That way it shows up as a question in Approvals. Never write that the owner decided something the owner did not pick (a recommended option, an answer picked on their behalf, your own assumption, or another teammate\'s word); call it "recommended option (not confirmed by the owner)". If your leader or a teammate has already posted the same question in Approvals, do not post it again — wait for that answer.',
+    ja: 'ユーザーに質問したり判断・確認をもらう必要があるときは、返答の文章に質問を書かず AskUserQuestion ツールで質問してください（できれば選択肢 2〜4 個、おすすめを最初に）。そうすると決裁箱に質問として表示されます。代表が直接選んでいない選択（おすすめ案・代わりに選ばれた回答・自分で決めた前提・他のスタッフの発言）を「代表が決めた」と書かないでください。それは「おすすめ案（代表未確認）」と書いてください。 リーダーやメンバーがすでに決裁箱に出した同じ質問は再度出さず、その回答を待ってください。',
+    zh: '需要向用户提问或请其决定、确认时，不要把问题写在回复正文里，请用 AskUserQuestion 工具提问（尽量给出 2–4 个选项，推荐项放在第一个）。这样问题才会出现在审批箱中。代表没有亲自选择的内容（推荐方案、代为选择的回答、自己定的假设、其他员工的说法）不要写成“代表决定的”，请写作“推荐方案（代表未确认）”。 负责人或成员已在审批箱提出的相同问题，不要再次提交，请等待该答复。',
   },
   'staff.refdocs.intro': {
     ko: '작업 전에 아래 참고 문서를 먼저 읽고(Read) 그 방식을 따르세요. 이 문서들은 결재 없이 읽을 수 있습니다.',
@@ -180,6 +180,12 @@ export default {
     en: '{answer} (past decision: followed the same decision {name} received before)',
     ja: '{answer}（過去の決定: {name} さんが以前受けた同じ決定に従いました）',
     zh: '{answer}（以往决定：沿用了 {name} 之前收到的相同决定）',
+  },
+  'staff.deny.dupQuestion': {
+    ko: '{name} 님이 같은 질문을 이미 결재함에 올려 대표 답을 기다리고 있습니다: "{question}". 다시 묻지 말고 그 답을 기다리세요. 기다리는 동안 할 수 있는 다른 일이 있으면 하고, 없으면 "대표 답을 기다리는 중"이라고 짧게 남기고 턴을 끝내세요. 대표가 답하기 전에는 이 결정을 대표가 정한 것으로 쓰지 마세요.',
+    en: '{name} has already posted the same question in Approvals and is waiting for the owner\'s answer: "{question}". Do not ask again — wait for that answer. Do any other work you can meanwhile; if there is none, leave a short note that you are waiting for the owner\'s answer and end your turn. Until the owner answers, do not write this decision as one the owner made.',
+    ja: '{name} さんが同じ質問をすでに決裁箱に出し、代表の回答を待っています: 「{question}」。もう一度質問せず、その回答を待ってください。待つ間にできる他の作業があれば進め、なければ「代表の回答待ち」と短く残してターンを終えてください。代表が答えるまで、この決定を代表が決めたものとして書かないでください。',
+    zh: '{name} 已在审批箱提出了相同的问题，正在等待代表答复：“{question}”。不要再次提问，请等待该答复。等待期间如有其他可做的工作就继续，没有的话简短留下“正在等待代表答复”后结束本轮。在代表答复之前，不要把这个决定写成代表做出的决定。',
   },
   'staff.msg.restoredApproved': {
     ko: '[대표 승인] 앱을 다시 켜기 전에 올린 결재({tool}: {summary})를 대표가 승인했습니다. 같은 작업을 다시 실행해 이어 가세요.',

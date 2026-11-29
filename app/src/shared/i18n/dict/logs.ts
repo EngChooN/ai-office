@@ -58,6 +58,7 @@ export default {
   'log.withdrawn': { ko: '철회됨 (대표가 새 지시)', en: 'Withdrawn (new instruction from the owner)', ja: '撤回（代表が新しく指示）', zh: '已撤回（代表下达了新指示）' },
   'log.superseded': { ko: '대체됨 (새 질문)', en: 'Replaced (newer question)', ja: '置き換え（新しい質問）', zh: '已替换（新问题）' },
   'log.firedCanceled': { ko: '퇴사로 취소됨', en: 'Canceled (left the company)', ja: '退職により取り消し', zh: '因离职已取消' },
+  'log.dupQuestion': { ko: '🔁 같은 질문이 이미 결재함에 있어 다시 올리지 않음 ({name} 님이 올림): {question}', en: '🔁 Did not post again: the same question is already in Approvals (asked by {name}): {question}', ja: '🔁 同じ質問がすでに決裁箱にあるため再投稿しませんでした（{name} さんが投稿）: {question}', zh: '🔁 审批箱中已有相同问题，未重复提交（由 {name} 提出）: {question}' },
   'log.pastDecision': { ko: '📚 지난 결정으로 자동 답함 ({name} 님이 받은 결정): {text}', en: '📚 Answered from a past decision (given to {name}): {text}', ja: '📚 過去の決定で自動回答（{name} さんが受けた決定）: {text}', zh: '📚 已按以往决定自动回答（{name} 曾收到的决定）: {text}' },
   'log.autoWait': { ko: '🤖 자동결재: 이 질문은 대표님 답을 기다려요 ({took} 만에 판정)', en: '🤖 Auto-approve: this question waits for your answer (decided in {took})', ja: '🤖 自動承認: この質問は代表の回答を待ちます（{took}で判定）', zh: '🤖 自动审批：此问题等待你的回答（{took} 内判定）' },
   'log.autoAnswer': { ko: '🤖 자동결재 답변 ({took}): {text}', en: '🤖 Auto-approve answer ({took}): {text}', ja: '🤖 自動承認の回答（{took}）: {text}', zh: '🤖 自动审批回答（{took}）: {text}' },

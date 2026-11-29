@@ -11,6 +11,30 @@ Writing rules
 - Leave out: internal or development matters, re-fixes of features added in the same version, how a security hole worked (if needed, one line on the result), minor wording or spacing tweaks.
 - Couldn't do it before → new feature; easier than before → improvement; was working wrongly → bug fix.
 
+## [1.10.1] - 2026-11-29
+
+### At a glance
+- **New** Change display mode and theme on the phone
+- **Better** What's-new shows once on the phone
+- **Better** Landscape assistant and PC picker tidied
+- **Fixed** Name initials wrapped outside the circle
+- **Fixed** Leader and staff posting the same question twice
+
+Phone and tablet screen fixes haven't been checked on a real device.
+
+### New features
+- You can change the display mode and color theme from phone Settings. They are the same setting as on the PC, so changing it on the phone changes the PC screen too.
+
+### Improvements
+- The update news now shows only once on the phone, even if you switch PCs.
+- Phone Settings hides the PC-only items for launch at login and the menu bar.
+- In landscape, the assistant window sits at the top so the keyboard no longer covers it.
+- On Android, the PC picker opens at full screen width, and the PC chip shows in landscape too.
+
+### Bug fixes
+- Two-letter name initials on the phone no longer wrap inside their circle.
+- A leader and a teammate no longer post the same question to Approvals twice. If it is already posted, they wait for that answer.
+
 ## [1.10.0] - 2026-11-28
 
 ### At a glance
