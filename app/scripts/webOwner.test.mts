@@ -32,6 +32,13 @@ test('A→B→A: 설정은 PC마다 초기화되고 A의 글은 돌아온다', (
   assert.equal(s.getItem('ai-office:drafts:v1:b'), 'B글')
 })
 
+test('PC를 바꿔도 본 업데이트 소식 버전은 남는다 (전환마다 소식 창이 다시 뜨지 않게)', () => {
+  const s = fakeStore({ 'office:lastSeenVersion': '1.9.0', 'ui:theme': 'dark', [OWNER_KEY]: 'a' })
+  cleanForOwner(s, 'b', ['a', 'b'])
+  assert.equal(s.getItem('office:lastSeenVersion'), '1.9.0')
+  assert.equal(s.getItem('ui:theme'), null)
+})
+
 test('같은 PC로 다시 열면 설정을 지우지 않고, 끊은 PC의 글은 지운다', () => {
   const s = fakeStore({ 'ai-office:drafts:v1:a': 'A', 'ai-office:drafts:v1:x': 'X', 'ui:theme': 'dark', [OWNER_KEY]: 'a' })
   cleanForOwner(s, 'a', ['a'])

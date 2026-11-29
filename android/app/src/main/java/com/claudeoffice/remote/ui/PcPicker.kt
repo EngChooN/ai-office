@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDropDown
@@ -40,6 +41,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -66,7 +68,7 @@ fun PcBar(pcs: PcListState, onSwitch: (String) -> Unit, onAdd: () -> Unit, onFul
 
     if (compact) {
         // 제목 줄 안에 얹는 작은 칩: 보이는 높이 32dp, 누르는 곳은 줄 높이 48dp 전체. 폭은 화면의 30%까지
-        val maxCompact = (LocalConfiguration.current.screenWidthDp * 0.3f).dp
+        val maxCompact = (LocalConfiguration.current.screenWidthDp * 0.3f).coerceAtMost(220f).dp
         val density = androidx.compose.ui.platform.LocalDensity.current
         Box(
             modifier
@@ -119,8 +121,27 @@ fun PcBar(pcs: PcListState, onSwitch: (String) -> Unit, onAdd: () -> Unit, onFul
     }
 
     if (open) {
-        ModalBottomSheet(onDismissRequest = { open = false }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = c.surface) {
-            Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = Space.s4).padding(bottom = Space.s4)) {
+        // 시트는 M3 ModalBottomSheet 대신 전체 폭 창에 직접 그린다: 태블릿·폴드(회전·펼침)에서 시트 창이 화면 폭을 못 따라가 왼쪽에만 뜨고 백드롭이 잘리던 문제
+        androidx.compose.ui.window.Dialog(
+            onDismissRequest = { open = false },
+            properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
+        ) {
+            (androidx.compose.ui.platform.LocalView.current.parent as? androidx.compose.ui.window.DialogWindowProvider)?.window?.let {
+                it.setDimAmount(0f)
+                it.setLayout(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.MATCH_PARENT)
+            }
+            Box(
+                Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.4f))
+                    .clickable(interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null) { open = false },
+                contentAlignment = Alignment.BottomCenter,
+            ) {
+                Column(
+                    Modifier.widthIn(max = 640.dp).fillMaxWidth()
+                        .clip(androidx.compose.foundation.shape.RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp))
+                        .background(c.surface)
+                        .clickable(interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null) {}
+                        .navigationBarsPadding().padding(horizontal = Space.s4).padding(top = Space.s4, bottom = Space.s4),
+                ) {
                 Text(S.get(R.string.pc_sheet_title), style = Type.titleMedium, color = c.onSurface, modifier = Modifier.padding(bottom = Space.s2))
                 pcs.items.forEach { pc ->
                     PcRow(pc, isCurrent = pc.id == current.id) {
@@ -146,6 +167,7 @@ fun PcBar(pcs: PcListState, onSwitch: (String) -> Unit, onAdd: () -> Unit, onFul
                 ) {
                     Icon(Icons.Filled.Settings, contentDescription = null, tint = c.onSurfaceMuted)
                     Text(S.get(R.string.cd_settings), style = Type.bodyLarge, color = c.onSurface)
+                }
                 }
             }
         }

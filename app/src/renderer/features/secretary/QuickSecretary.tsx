@@ -30,7 +30,9 @@ export function QuickSecretary() {
   }
   return (
     <Dialog open={isOpen} onOpenChange={setOpen}>
-      <DialogContent className="top-[18%] max-w-xl translate-y-0 gap-3">
+      {/* 휴대폰 앱(태블릿 배치): 기본 대화창의 mobile:top(키보드 위 영역의 가운데)에 translate-y-0이 겹치면 창이 가운데부터 아래로 내려가
+          키보드에 잘린다 → 키보드 위 영역의 위쪽에 붙이고, 높이를 그 영역 안으로 묶는다. 넘치면 아래 목록·자주 묻는 것만 안에서 스크롤 (입력창은 늘 보인다) */}
+      <DialogContent className="mobile:top-[calc((100dvh-var(--ime,0px))*0.06+env(safe-area-inset-top))] mobile:max-h-[calc((100dvh-var(--ime,0px))*0.94-env(safe-area-inset-top)-1rem)] mobile:flex mobile:flex-col top-[18%] max-w-xl translate-y-0 gap-3">
         <DialogTitle className="flex items-center gap-2 text-base">
           <SecretaryFace className="size-7" /> {t('secretary.name')}
           <kbd className="text-muted-foreground ml-1 rounded border px-1 text-[10px] font-normal">{MOD_KEY}K</kbd>
@@ -45,7 +47,7 @@ export function QuickSecretary() {
             </Button>
           </div>
         ) : (
-          <div className="max-h-[50vh] overflow-y-auto">
+          <div className="mobile:min-h-0 max-h-[50vh] overflow-y-auto">
             <SecretaryMessages
               since={since}
               empty={

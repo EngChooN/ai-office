@@ -5,6 +5,8 @@
 export const OWNER_KEY = 'ai-office:webOwner'
 export const LEGACY_KEY = 'ai-office:drafts:v1'
 export const DRAFT_PREFIX = 'ai-office:drafts:v1:'
+/** PC가 바뀌어도 남기는 기기 단위 값 — 본 업데이트 소식 버전은 폰 앱 하나에 한 번만 보이면 된다 (WhatsNew의 SEEN_KEY) */
+export const DEVICE_KEYS: ReadonlySet<string> = new Set(['office:lastSeenVersion'])
 
 type KeyStore = Pick<Storage, 'getItem' | 'setItem' | 'removeItem' | 'key' | 'length'>
 
@@ -32,7 +34,7 @@ export function cleanForOwner(store: KeyStore, pc: string, pcs: string[]): void 
   const owner = store.getItem(OWNER_KEY)
   const changed = owner !== pc
   for (const k of keys) {
-    if (k === OWNER_KEY || k === LEGACY_KEY) continue
+    if (k === OWNER_KEY || k === LEGACY_KEY || DEVICE_KEYS.has(k)) continue
     if (k.startsWith(DRAFT_PREFIX)) {
       if (!keep.has(k.slice(DRAFT_PREFIX.length))) store.removeItem(k)
     } else if (changed) store.removeItem(k)

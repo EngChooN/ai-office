@@ -683,6 +683,7 @@ export default {
   'settingsPage.uiMode.dark': { ko: '다크', en: 'Dark', ja: 'ダーク', zh: '深色' },
   'settingsPage.uiTheme.title': { ko: '색 테마', en: 'Color theme', ja: 'カラーテーマ', zh: '颜色主题' },
   'settingsPage.uiTheme.desc': { ko: '버튼·강조 색을 골라요.', en: 'Pick the color for buttons and highlights.', ja: 'ボタンや強調の色を選びます。', zh: '选择按钮和强调色。' },
+  'settingsPage.uiTheme.sharedWithPc': { ko: '화면 모드·테마는 연결된 PC와 같이 바뀌어요.', en: 'Display mode and theme change on the connected PC too.', ja: '画面モードとテーマは接続中のPCでも一緒に変わります。', zh: '显示模式和主题会与已连接的电脑一起更改。' },
   'uiTheme.name.lavender': { ko: '라벤더', en: 'Lavender', ja: 'ラベンダー', zh: '薰衣草' },
   'uiTheme.name.blue': { ko: '스카이', en: 'Sky', ja: 'スカイ', zh: '天空' },
   'uiTheme.name.terracotta': { ko: '노을', en: 'Sunset', ja: '夕焼け', zh: '晚霞' },

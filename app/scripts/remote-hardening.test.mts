@@ -7,7 +7,7 @@ import { AuthGuard, ipKey, newToken } from '../src/main/remote/auth.ts'
 import { createSelfSignedCert } from '../src/main/remote/cert.ts'
 import { AUTHED_RESERVED, MAX_CONNECTIONS_PER_ADDRESS, RemoteServer } from '../src/main/remote/server.ts'
 import { handleV2Call, pickFields, V2_METHODS, type V2CallDeps } from '../src/main/remote/v2.ts'
-import { isRemoteAutoAllowed, isRemoteManualDeleteAllowed, isRemoteManualDirAllowed, isRemoteManualScopeAllowed, isRemoteRuleBlocked, restrictRemoteArgs } from '../src/main/remoteGuard.ts'
+import { isRemoteAutoAllowed, isRemoteManualDeleteAllowed, isRemoteManualDirAllowed, isRemoteManualScopeAllowed, isRemoteRuleBlocked, remoteBlockedSettingKeys, restrictRemoteArgs } from '../src/main/remoteGuard.ts'
 import { remoteSafeEquipment } from '../src/shared/staffPack.ts'
 import { READ_ONLY_BASH, RISKY_BASH } from '../src/shared/bashPolicy.ts'
 
@@ -87,6 +87,21 @@ test('기본 작업 폴더는 원격에서 바꾸지 못한다 (다른 설정은
   const [patch] = pickFields('updateSettings', [{ defaultCwd: '/etc', language: 'ko' }]) as [Record<string, unknown>]
   assert.equal('defaultCwd' in patch, false)
   assert.equal(patch.language, 'ko')
+})
+
+test('화면 모드·색 테마는 원격(휴대폰)에서도 바꾼다 — 모르는 값만 버린다', () => {
+  const [kept] = pickFields('updateSettings', [{ uiMode: 'dark', uiTheme: 'retro', isDeskPetOn: true }]) as [Record<string, unknown>]
+  assert.deepEqual(kept, { uiMode: 'dark', uiTheme: 'retro' })
+  const ok = restrictRemoteArgs('updateSettings', [{ uiMode: 'light', uiTheme: 'christmas', language: 'ko' }], { defaultCwd: '' })
+  assert.deepEqual(ok, [{ uiMode: 'light', uiTheme: 'christmas', language: 'ko' }])
+  const bad = restrictRemoteArgs('updateSettings', [{ uiMode: 'x', uiTheme: 'nope', language: 'ko' }], { defaultCwd: '' })
+  assert.deepEqual(bad, [{ language: 'ko' }])
+})
+
+test('로그인 시 자동 실행·메뉴 막대는 PC에서만 — 원격 설정 바꾸기·비서 카드 모두 막는다', () => {
+  const [kept] = pickFields('updateSettings', [{ launchAtLogin: true, isTrayOn: false, uiMode: 'dark' }]) as [Record<string, unknown>]
+  assert.deepEqual(kept, { uiMode: 'dark' })
+  assert.deepEqual(remoteBlockedSettingKeys([{ launchAtLogin: true, isTrayOn: false }]), ['isTrayOn', 'launchAtLogin'])
 })
 
 test('랩 작업 폴더는 원격에서 정하지 못한다', () => {

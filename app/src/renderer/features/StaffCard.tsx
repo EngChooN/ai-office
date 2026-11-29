@@ -4,6 +4,7 @@ import { PlusIcon } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
+import { initialTextClass } from '@/lib/initialText'
 import { avatarUrl } from '@/map/sprites'
 import { useOffice, useWorkMode } from '@/store'
 import { currentTask, formatElapsed, initials } from '@shared/dashboard'
@@ -27,16 +28,6 @@ interface Props {
 
 const ELAPSED_TICK_MS = 60_000
 
-// 이니셜 글자 크기는 원 크기(size-n)에 맞춘다
-function initialTextClass(className = '') {
-  const size = Number(className.match(/(?:^|\s)size-(\d+)/)?.[1] ?? 10)
-  if (size >= 12) return 'text-base'
-  if (size >= 10) return 'text-sm'
-  if (size >= 8) return 'text-xs'
-  if (size >= 6) return 'text-[11px]'
-  return 'text-[10px]'
-}
-
 /** 업무 모드의 이니셜 원. 팀 색은 배경 대신 옅은 틴트와 테두리로 써서 글자 대비를 지킨다 */
 function InitialAvatar({ name, teamId, className }: { name: string; teamId?: string | null; className?: string }) {
   const color = useOffice((s) => s.teams.find((tm) => tm.id === teamId)?.color)
@@ -46,6 +37,7 @@ function InitialAvatar({ name, teamId, className }: { name: string; teamId?: str
         borderColor: `color-mix(in oklab, ${color} 60%, transparent)`,
       }
     : undefined
+  const text = initials(name)
   return (
     <span
       aria-hidden
@@ -53,13 +45,13 @@ function InitialAvatar({ name, teamId, className }: { name: string; teamId?: str
       title={name}
       style={style}
       className={cn(
-        'inline-flex size-10 shrink-0 items-center justify-center rounded-full border font-semibold',
+        'inline-flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-full border font-semibold whitespace-nowrap',
         color ? 'text-foreground' : 'bg-muted text-muted-foreground',
-        initialTextClass(className),
+        initialTextClass(className, text),
         className,
       )}
     >
-      {initials(name)}
+      {text}
     </span>
   )
 }

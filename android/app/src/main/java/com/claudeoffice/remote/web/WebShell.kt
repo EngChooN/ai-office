@@ -267,10 +267,10 @@ fun WebShell(
     }
 
     val config = LocalConfiguration.current
-    // 폰(짧은 변 600dp 미만)이면 세로·가로 모두 제목 줄 안에 칩 — 태블릿은 예전 별도 줄
-    val isPortraitPhone = chip != null && config.smallestScreenWidthDp < 600
+    // 기기 크기가 아니라 화면(웹)이 칩 자리를 비워 주는지로 정한다 — 폰 제목 줄이든 태블릿·폴드의 PC형 상단 바든 칩을 얹는다
+    val isPortraitPhone = chip != null
     val isChipMode = isPortraitPhone && !failed && bridge.hasPcChip && bridge.isChipSlot
-    // 위 별도 PC 줄은 폰(세로·가로)에서 화면이 칩을 지원하거나 아직 ready 전(불러오는 중)이면 없앤다 — 팝업·직원 패널이 제목 줄을 덮어 칩이 잠시 숨어도 별도 줄로 되돌리지 않는다
+    // 위 별도 PC 줄은 화면이 칩을 지원하거나 아직 ready 전(불러오는 중)이면 없앤다 — 팝업·직원 패널이 제목 줄을 덮어 칩이 잠시 숨어도 별도 줄로 되돌리지 않는다
     val noSeparateBar = isPortraitPhone && !failed && (bridge.hasPcChip || !bridge.isReadySeen)
     SideEffect { onChipMode(noSeparateBar) }
     DisposableEffect(Unit) { onDispose { onChipMode(false) } }

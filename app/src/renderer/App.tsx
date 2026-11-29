@@ -139,7 +139,7 @@ function DesktopShell({ children }: { children?: React.ReactNode }) {
     <div className="flex h-full flex-col">
       {/* 상단 바를 창 드래그 영역으로 쓴다. 맥은 왼쪽 신호등 자리, 윈도우는 오른쪽 위 창 버튼(최소화·최대화·닫기) 자리를 비운다.
           높이는 창 버튼(main titleBarOverlay height 44)과 맞춘 고정 44px — 간격을 키우는 테마(레트로 --spacing)에서도 어긋나지 않게 h-11 대신 픽셀로 */}
-      <header className="flex h-[44px] shrink-0 items-center gap-3 border-b pr-3 pl-20 [-webkit-app-region:drag] win:pr-[144px] win:pl-3 android:pl-3">
+      <header className="pc-header flex h-[44px] shrink-0 items-center gap-3 border-b pr-3 pl-20 [-webkit-app-region:drag] win:pr-[144px] win:pl-3 android:pl-3">
         {/* 연결 PC가 없으면 지금과 같은 'AI Office' 글자, 있으면 PC 전환 드롭다운 */}
         <WorkspaceSwitcher />
         {!isWorkMode && (

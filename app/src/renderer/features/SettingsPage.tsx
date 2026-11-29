@@ -237,7 +237,6 @@ export function SettingsPage() {
                     type="button"
                     role="radio"
                     aria-checked={settings.uiMode === m.value}
-                    disabled={IS_REMOTE_SCREEN}
                     onClick={() => update({ uiMode: m.value })}
                     className={cn('text-muted-foreground focus-ring rounded-full px-4 py-1.5 text-xs whitespace-nowrap disabled:opacity-60', settings.uiMode === m.value && 'bg-card text-foreground font-semibold shadow-sm')}
                   >
@@ -245,8 +244,7 @@ export function SettingsPage() {
                   </button>
                 ))}
               </div>
-              {/* 원격은 uiMode·uiTheme를 받지 않는다(main/remote/v2.ts) → 휴대폰에선 지금 값만 보여 준다 */}
-              {IS_REMOTE_SCREEN && <PcOnlyState />}
+              {/* 화면 모드·색 테마는 휴대폰에서도 바꾼다 — PC 설정 하나를 같이 쓴다 (main/remoteGuard.ts) */}
             </Section>
             <Section title={t('settingsPage.uiTheme.title')} description={t('settingsPage.uiTheme.desc')}>
               {UI_THEME_GROUPS.map((g) => (
@@ -265,7 +263,6 @@ export function SettingsPage() {
                             type="button"
                             role="radio"
                             aria-checked={isOn}
-                            disabled={IS_REMOTE_SCREEN}
                             onClick={() => update({ uiTheme: theme.id })}
                             className={cn('enabled:hover:bg-accent/50 focus-ring col-span-full flex min-w-0 items-center gap-3 rounded-2xl border p-3 text-left disabled:opacity-60', isOn && 'border-ring ring-ring ring-2')}
                           >
@@ -289,7 +286,6 @@ export function SettingsPage() {
                           type="button"
                           role="radio"
                           aria-checked={isOn}
-                          disabled={IS_REMOTE_SCREEN}
                           onClick={() => update({ uiTheme: theme.id })}
                           className={cn('enabled:hover:bg-accent/50 focus-ring flex min-w-0 items-center gap-3 rounded-2xl border p-3 text-left disabled:opacity-60', isOn && 'border-ring ring-ring ring-2')}
                         >
@@ -301,7 +297,7 @@ export function SettingsPage() {
                   </div>
                   {/* 갈무리 글꼴 라이선스(SIL OFL 1.1) 표기 — 원문은 fonts/galmuri/OFL.md와 글꼴 파일 안에 함께 있다 */}
                   {/* 특별 테마를 쓰는 중이면 기본 테마로 한 번에 돌아가는 버튼 */}
-                  {g.id === 'special' && g.themes.some((x) => x.id === settings.uiTheme) && !IS_REMOTE_SCREEN && (
+                  {g.id === 'special' && g.themes.some((x) => x.id === settings.uiTheme) && (
                     <Button variant="outline" size="sm" className="self-start" onClick={() => update({ uiTheme: DEFAULT_UI_THEME })}>
                       {t('uiTheme.backToDefault')}
                     </Button>
@@ -309,7 +305,7 @@ export function SettingsPage() {
                   {g.id === 'special' && <p className="text-muted-foreground text-[11px]">{t('uiTheme.retro.fontCredit')}</p>}
                 </div>
               ))}
-              {IS_REMOTE_SCREEN && <PcOnlyState />}
+              {IS_REMOTE_SCREEN && <p className="text-muted-foreground text-xs">{t('settingsPage.uiTheme.sharedWithPc')}</p>}
             </Section>
             <Section id={SECTION_ID.workMode} title={t('settingsPage.workMode.title')} description={t('settingsPage.workMode.desc')}>
               <label className="flex items-center gap-2 text-sm">
@@ -318,17 +314,22 @@ export function SettingsPage() {
               {/* 왼쪽 메뉴 스위치(Sidebar WorkModeRow)는 PC 창에만 있다 */}
               {!IS_REMOTE_SCREEN && <p className="text-muted-foreground text-xs">{t('settingsPage.workMode.sidebarHint')}</p>}
             </Section>
-            {/* 개발 실행에서는 등록되지 않는다 (설치본만 로그인 항목에 들어간다) */}
-            <Section title={t('settingsPage.login.title')} description={t('settingsPage.login.desc')}>
-              <label className="flex items-center gap-2 text-sm">
-                <input type="checkbox" checked={settings.launchAtLogin} onChange={(e) => update({ launchAtLogin: e.target.checked })} /> {t('settingsPage.login.toggle')}
-              </label>
-            </Section>
-            <Section id={SECTION_ID.tray} title={trayPlace()} description={osText(t('settingsPage.tray.desc.mac'), t('settingsPage.tray.desc.win'))}>
-              <label className="flex items-center gap-2 text-sm">
-                <input type="checkbox" checked={settings.isTrayOn} onChange={(e) => update({ isTrayOn: e.target.checked })} /> {t('settingsPage.tray.toggle', { place: trayPlace() })}
-              </label>
-            </Section>
+            {/* 로그인 시 자동 실행·메뉴 막대(트레이)는 PC 데스크톱 기능이라 휴대폰·원격 화면에선 숨긴다 */}
+            {!IS_REMOTE_SCREEN && (
+              <>
+                {/* 개발 실행에서는 등록되지 않는다 (설치본만 로그인 항목에 들어간다) */}
+                <Section title={t('settingsPage.login.title')} description={t('settingsPage.login.desc')}>
+                  <label className="flex items-center gap-2 text-sm">
+                    <input type="checkbox" checked={settings.launchAtLogin} onChange={(e) => update({ launchAtLogin: e.target.checked })} /> {t('settingsPage.login.toggle')}
+                  </label>
+                </Section>
+                <Section id={SECTION_ID.tray} title={trayPlace()} description={osText(t('settingsPage.tray.desc.mac'), t('settingsPage.tray.desc.win'))}>
+                  <label className="flex items-center gap-2 text-sm">
+                    <input type="checkbox" checked={settings.isTrayOn} onChange={(e) => update({ isTrayOn: e.target.checked })} /> {t('settingsPage.tray.toggle', { place: trayPlace() })}
+                  </label>
+                </Section>
+              </>
+            )}
             {updateActions.isAvailable && (
               <Section title={t('update.section.title')} description={t('update.section.desc')}>
                 <UpdateSection />
