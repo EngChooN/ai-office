@@ -1,0 +1,116 @@
+// B · (A안과 같은 칸 구성, 모양은 b/kit.js·theme.css) 직원 패널(대화·결재 탭). 직원을 누르면 본문 위에 겹치지 않고 목록 옆 칸에 열린다.
+// 폰: 패널 전체 화면(뒤로=직원) / 태블릿: 직원 목록 42% + 패널 / PC: 직원 목록 320 + 패널 (+ 넓은 PC 이 직원의 지금 일 240)
+// 처리 대기 = 결재 탭 '기다리는 결재'(대화 탭 위에는 띠로 요약), 완료·보관 = 결재 탭 '내가 내린 결재'(필터 전체/승인/반려/답변/자동).
+(() => {
+  const { ic, face, badge, btn, empty, toast, NAME, ROLE } = R;
+
+  const CSS = `<style>
+    .staff-panel-ph{display:flex;gap:12px;align-items:center;padding:16px;min-width:0}
+    .staff-panel-ph .av{border-radius:12px}
+    .staff-panel-ph .pm{flex:1;min-width:0}
+    .staff-panel-ph .pm b{display:block;font-size:18px;line-height:26px}
+    .staff-panel-ph .pm span{font-size:12px;line-height:18px;color:var(--muted)}
+    .staff-panel-ph .pa{display:flex;gap:8px;flex-wrap:wrap}
+    @media (max-width:767px){.staff-panel-ph .pa{display:none}}
+    .staff-panel-tabs .tabs{border-top:1px solid var(--line)}
+    .staff-panel-log{display:flex;flex-direction:column;gap:16px;padding:16px;background:var(--page);min-width:0}
+    .staff-panel-foot{padding:12px 16px 16px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:8px}
+    .staff-panel-strip{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 16px;background:var(--waitbg);color:var(--wait);font-size:13px;line-height:20px;border-top:1px solid #F3D58A}
+    .staff-panel-strip .grow{min-width:140px}
+    .staff-panel-run{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 16px;background:var(--sel);color:var(--press);font-size:13px;line-height:20px}
+    .staff-panel-run .grow{min-width:140px}
+    .staff-panel-seg{display:flex;gap:8px;flex-wrap:wrap;padding:12px 16px}
+    .staff-panel-card{border:2px solid #E7B949;border-radius:12px;padding:12px;margin:0 16px 12px;display:flex;flex-direction:column;gap:8px;background:var(--surface)}
+    .staff-panel-card .act{display:flex;gap:8px;flex-wrap:wrap}
+    .staff-panel-sub{font-size:12px;line-height:18px;font-weight:700;color:var(--muted);padding:8px 16px 6px;border-top:1px solid var(--line);background:var(--surface2)}
+    .staff-panel-sub.wait{color:var(--wait);background:var(--waitbg)}
+  </style>`;
+
+  const ST = { work: ['info', '▶ 일하는 중'], wait: ['wait', '⏳ 확인 필요'], rest: ['neutral', '– 쉬는 중'], err: ['err', '! 문제 생김'] };
+  const staffList = (sel, o = {}) => `<section class="pane"><div class="sh"><h2>직원 <span class="n">${o.total ?? 4}</span></h2><button class="more-link">＋ 새 직원</button></div>
+      ${o.tools || ''}
+      ${R.rows((o.rows || [['pyo', 'wait', '결제 모듈 설치 승인 요청'], ['ryu', 'work', '주간 매출 요약 · 12분째'], ['baek', 'work', '서버 로그 정리 · 3분째'], ['chae', 'rest', '최근: 로그인 화면 수정']]).map(([k, s, m]) => ({ f: k, t: NAME[k], k: ROLE[k], b: ST[s], m, sel: k === sel })))}
+      ${o.more ? `<div class="pane-pad" style="border-top:1px solid var(--line);padding-top:8px;padding-bottom:8px"><button class="more-link">${o.more}</button></div>` : ''}</section>`;
+
+  const panel = (k, tab, inner, o = {}) => `<section class="pane" aria-label="${NAME[k]} 패널">
+      <div class="staff-panel-ph">${face(k, 48)}<div class="pm"><b>${NAME[k]}</b><span>${ROLE[k]} · ${o.status || '▶ 일하는 중'}</span></div><div class="pa">${btn('일 시키기')}<button class="iconbtn" aria-label="닫기">${ic('close')}</button></div></div>
+      <div class="staff-panel-tabs hscroll">${R.tabs([['대화', null, tab === 'chat'], ['결재', o.waitN ?? 0, tab === 'approve'], ['도구', null], ['바뀐 파일', null], ['소개', null]])}</div>
+      ${inner}</section>`;
+
+  const staffBub = (k, t, time = '14:05', extra = '') => `<div class="bub staff"><div class="who">${face(k, 24)}<b>${NAME[k]}</b><span>${time}</span></div><div class="body">${t}</div>${extra}</div>`;
+  const meBub = (t, time = '14:00', extra = '') => `<div class="bub me"><div class="who"><span>${time}</span><b>나</b></div><div class="body">${t}</div>${extra}</div>`;
+  const chatTab = (log, o = {}) => `${o.top || ''}<div class="staff-panel-log">${log}</div><div class="staff-panel-foot">${o.foot || ''}${R.composer(o.ph || `${o.name || '류데이터'}에게 지시를 적어 주세요`, { disabled: o.disabled })}</div>`;
+
+  const approveCard = (o = {}) => `<div class="staff-panel-card"><div class="hstack">${o.badge || badge('wait', '⏳ 승인 대기')}<span class="small muted">${o.wait || '1시간 12분 기다림 · 사무실 맥북'}</span></div>
+      <b>${o.title || '결제 모듈 설치'}</b><div class="small">${o.desc || '프로젝트 폴더에 결제 모듈 파일이 추가돼요(약 12MB). 돈이 나가거나 외부로 보내는 일은 없어요.'}</div>
+      ${o.extra || ''}<div class="act">${o.act ?? `${btn('승인', 'primary')}${btn('반려')}${btn('앞으로 자동 승인', 'ghost')}`}</div></div>`;
+  const HIST = [
+    { f: 'pyo', t: '데이터 폴더 읽기', k: '승인함', b: ['ok', '✓ 승인'], m: '오늘 10:12 · 내가 결정' },
+    { f: 'pyo', t: '테스트 서버 끄기', k: '반려함', b: ['neutral', '↩ 반려'], m: '어제 18:02 · “내일 아침에”' },
+    { f: 'pyo', t: '브라우저 열기', k: '자동 승인', b: ['ok', '✓ 자동'], m: '어제 15:40 · 규칙: 읽기만' }
+  ];
+  const approveTab = (o = {}) => `<div class="staff-panel-seg">${R.chip(`기다리는 결재 ${o.waitN ?? 1}`, !o.hist)}${R.chip(`내가 내린 결재 ${o.histN ?? 23}`, !!o.hist)}</div>
+      ${o.hist ? `<div class="staff-panel-seg" style="padding-top:0">${['전체', '승인', '반려', '답변', '자동'].map((t, i) => R.chip(t, i === 0)).join('')}</div>${o.histBody ?? R.rows(o.rows || HIST)}`
+        : (o.waitBody ?? `<div class="staff-panel-sub wait">처리 대기 · 오래된 순</div><div style="padding-top:12px">${approveCard(o.card)}</div>`)}
+      ${o.more ? `<div class="pane-pad" style="border-top:1px solid var(--line);padding-top:8px;padding-bottom:8px"><button class="more-link">${o.more}</button></div>` : ''}`;
+
+  const aside = (k, o = {}) => `<div class="aside"><div class="card"><div class="lbl-s">${NAME[k]} · 지금 하는 일</div><div class="small">${o.now || '▶ 주간 매출 요약 · 12분째 · 최근 14:05'}</div><div class="progress" style="margin-top:8px"><i style="width:${o.pct ?? 66}%"></i></div><div class="small muted" style="margin-top:4px">${o.step || '2/3단계'}</div></div>
+      <div class="card"><div class="lbl-s">오늘</div><div class="small">✓ 끝낸 일 ${o.fin ?? 3}건 · 보고 ${o.rep ?? 2}건</div><button class="more-link">보고·결과물 ›</button></div></div>`;
+
+  const head = {
+    active: 'staff-panel', title: '직원', sub: '직원을 누르면 옆에 패널이 열려요 · 예시 자료',
+    actions: `<div class="inp" style="width:220px;height:40px">${ic('search', 16)}<span class="ph">이름·직무 찾기</span></div>${btn('＋ 새 직원', 'primary')}`
+  };
+  const page = (k, o) => R.shell({ ...head, back: '직원', phoneTitle: NAME[k], phoneActions: `<button class="iconbtn" aria-label="일 시키기">${ic('plus')}</button>`, ...o, body: CSS + o.body });
+  const split = (sel, pnl, side) => `<div class="split has-aside show-detail"><div class="list">${staffList(sel)}</div><div class="detail">${pnl}</div>${side}</div>`;
+
+  R.page('staff-panel', {
+    empty: () => page('chae', {
+      body: split('chae', panel('chae', 'chat', chatTab(`<div class="empty" style="border:0;background:none;padding:24px 8px">${face('chae', 48)}<h4>아직 기록이 없어요</h4><p>아래 칸에 첫 지시를 적어 보세요. 채컬러가 하는 일과 보고가 여기에 쌓여요.</p>
+          <div class="chiprow" style="justify-content:center;margin-top:16px">${R.chip('로그인 화면 시안 3개 만들어 줘')}${R.chip('배너 색 맞춰 줘')}</div></div>`, { name: '채컬러' }), { status: '– 쉬는 중' }),
+        `<div class="aside"><div class="card"><div class="lbl-s">채컬러 · 지금 하는 일</div><div class="small">– 쉬는 중 · 맡은 일 없음</div><div class="act">${btn('일 시키기', 'primary')}</div></div></div>`)
+    }),
+    loading: () => page('ryu', {
+      body: split('ryu', panel('ryu', 'chat', `${'<div class="pane-pad">' + R.loading('이전 기록을 불러오는 중…') + '</div>'}<div class="staff-panel-log" aria-hidden="true">
+          <div class="hstack"><span class="sk av"></span><span class="sk" style="width:55%;height:44px"></span></div><div class="hstack" style="justify-content:flex-end"><span class="sk" style="width:40%;height:36px"></span></div><div class="hstack"><span class="sk av"></span><span class="sk" style="width:65%;height:66px"></span></div></div>
+          <div class="staff-panel-foot">${R.composer('기록을 불러오면 보낼 수 있어요', { disabled: true })}</div>`), `<div class="aside"><div class="card"><span class="sk l"></span><span class="sk s" style="margin-top:10px"></span></div></div>`)
+    }),
+    progress: () => page('ryu', {
+      body: split('ryu', panel('ryu', 'chat', chatTab(`${meBub('주간 매출 요약해 주세요. 지난주와 비교도요.', '13:53')}
+          ${staffBub('ryu', '매출 표 7개를 읽었어요. 지금 지난주와 비교하는 중이에요.', '14:05')}
+          <div class="chat-line small muted" style="align-self:center">${face('ryu', 20)} 류데이터가 보고 쓰는 중…</div>`, {
+          top: `<div class="staff-panel-run">${badge('info', '▶ 진행 중')}<span class="grow">주간 매출 요약 · 12분째 · 최근 14:05</span>${btn('멈추기', 'ghost', { icon: 'pause' })}</div>`,
+          foot: `<div class="hstack small muted"><span>일하는 중이에요. 보낼 때:</span>${R.chip('끝나면 보내기', true)}${R.chip('지금 끼어들기')}</div>` })), aside('ryu'))
+    }),
+    waiting: () => page('pyo', {
+      body: split('pyo', panel('pyo', 'approve', approveTab({ waitN: 2, waitBody: `<div class="staff-panel-sub wait">처리 대기 2 · 오래된 순</div><div style="padding-top:12px">${approveCard()}${approveCard({ badge: badge('wait', '? 질문'), title: '테스트 범위', wait: '8분 기다림', desc: '“결제 취소 흐름까지 테스트할까요?”', act: `${btn('답변 보내기', 'primary')}${btn('알아서 판단', 'ghost')}` })}</div>` }), { status: '⏳ 확인 필요', waitN: 2 }),
+        aside('pyo', { now: '⏳ 결제 모듈 설치 승인 기다림 · 1시간 12분째', pct: 40, step: '출시 준비 기획 · 2/3단계에서 멈춤' })),
+      actbar: `${btn('반려', 'secondary', { lg: true })}${btn('승인', 'primary', { lg: true })}`
+    }),
+    done: () => page('pyo', {
+      body: split('pyo', panel('pyo', 'approve', `<div class="pane-pad" style="padding-bottom:0"><div class="donebox"><div class="dh">✓ 승인했어요</div><div class="dd">결제 모듈 설치 · 14:22 · 표테스트가 이어서 하고 있어요. 이 결재는 아래 기록과 결재함 완료·보관에 남아요.</div></div></div>` +
+          approveTab({ hist: true, waitN: 0, histN: 24, rows: [{ f: 'pyo', t: '결제 모듈 설치', k: '승인함', b: ['ok', '✓ 승인'], m: '오늘 14:22 · 방금', sel: true }, ...HIST] }), { status: '▶ 일하는 중', waitN: 0 }),
+        aside('pyo', { now: '▶ 결제 모듈 설치 중 · 1분째', pct: 55, step: '출시 준비 기획 · 2/3단계' })),
+      overlay: toast({ title: '승인했어요', desc: '결제 모듈 설치 · 표테스트가 이어서 해요', actions: btn('결과 보기', 'ghost') })
+    }),
+    error: () => page('ryu', {
+      body: split('ryu', panel('ryu', 'chat', `<div class="pane-pad" style="padding-bottom:0">${R.banner('err', '! 이전 기록을 불러오지 못했어요', '오늘 기록만 보여요. 어제 이전 기록은 다시 시도해 주세요.', btn('다시 시도', 'secondary', { icon: 'retry' }))}</div>` + chatTab(`
+          ${staffBub('ryu', '고객 안내 메일 120통 보냈어요.', '13:52')}
+          ${meBub('남은 180통도 보내 주세요.', '14:10', `<div class="failbox" style="margin-top:8px"><b>! 보내지 못했어요</b><div class="small">류데이터의 AI 계정 연결이 끊겼어요. 적은 글은 그대로 있어요.</div><div class="hstack" style="margin-top:8px">${btn('다시 보내기', 'primary', { icon: 'retry' })}${btn('계정 연결 확인', 'ghost')}</div></div>`)}`), { status: '! 문제 생김' }),
+        aside('ryu', { now: '! 고객 안내 메일 발송 멈춤', pct: 40, step: '300통 중 120통' })),
+      overlay: toast({ kind: 'err', title: '메시지를 보내지 못했어요', desc: 'AI 계정 연결 끊김 · 닫을 때까지 보여요', actions: btn('다시 시도', 'ghost') })
+    }),
+    long: () => page('ryu', {
+      body: split('ryu', panel('ryu', 'chat', chatTab(`${meBub('상담 기록 정리해서 자주 묻는 질문 답변 초안 만들어 주세요.', '12:10')}
+          ${staffBub('ryu', `<b style="display:block;margin-bottom:6px">보고 · ${R.LONG_TITLE}</b><div class="clamp3">${R.LONG_TEXT}</div><button class="more-link">더 보기 (전체 8줄)</button>`, '14:32',
+            `<div class="att"><span class="chip-file">${ic('file', 16)}상담 기록 분류표_2027년1분기_최종_검토본_v3.xlsx</span><span class="chip-file">${ic('file', 16)}자주 묻는 질문 답변 초안(법무 확인 필요 3건 표시).docx</span></div>`)}`, {
+          top: `<div class="staff-panel-strip">${badge('wait', '⏳ 결재 1')}<span class="grow">결재 1건이 기다려요 · 환불 문구 법무 확인</span>${btn('결재 보기')}</div>`,
+          foot: `<div class="hstack">${btn('검토 완료', 'primary', { icon: 'check' })}${btn('다시 요청')}</div>` }), { waitN: 1 }), aside('ryu', { now: `<span class="clamp2">✓ ${R.LONG_TITLE}</span>`, pct: 100, step: '보고 올림 · 검토 대기' }))
+    }),
+    many: () => page('pyo', {
+      body: split('pyo', panel('pyo', 'approve', approveTab({ hist: true, waitN: 12, histN: 240,
+          histBody: `<div class="pane-pad" style="padding-top:0"><div class="inp" style="height:40px">${ic('search', 16)}<span class="ph">결재 기록 찾기</span></div></div><div class="staff-panel-sub">오늘 · 14건</div>${R.rows(HIST.concat([{ f: 'pyo', t: '패키지 목록 갱신', k: '자동 승인', b: ['ok', '✓ 자동'], m: '오늘 09:02' }, { f: 'pyo', t: '테스트 결과 올리기', k: '답변함', b: ['ok', '✓ 답변'], m: '오늘 08:40 · “요약만”' }]))}`,
+          more: '이전 기록 더 보기 (240건 중 5건 표시) ›' }), { status: '⏳ 확인 필요 12', waitN: 12 }), aside('pyo', { now: '⏳ 결재 12건 기다림 · 가장 오래된 것 3시간', pct: 40, fin: 9, rep: 6 }))
+    })
+  });
+})();

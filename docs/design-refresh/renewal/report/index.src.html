@@ -35,9 +35,10 @@ select{min-height:36px;border:1px solid #748299;border-radius:8px;padding:0 8px;
 .nav button{border:1px solid #748299;background:#fff;border-radius:8px;min-height:36px;padding:0 12px;font-weight:600;cursor:pointer}
 .stage{padding:20px 24px 48px}
 .note{font-size:13px;color:var(--muted);margin:0 0 12px}
-.frames{display:flex;gap:24px;align-items:flex-start}
-.fbox{flex:none}
-.fcap{font-size:12px;font-weight:700;color:var(--muted);margin:0 0 6px}
+.frames{display:flex;gap:24px;align-items:flex-start;max-width:100%}
+.frames.stacked{flex-direction:column;gap:20px}
+.fbox{flex:none;max-width:100%;min-width:0}
+.fcap{font-size:12px;font-weight:700;color:var(--muted);margin:0 0 6px;overflow-wrap:anywhere}
 .fwrap{position:relative;overflow:hidden;background:#fff;border:1px solid #C5CEDC;border-radius:10px;box-shadow:0 8px 24px rgba(23,32,51,.10)}
 .fwrap iframe{border:0;display:block;transform-origin:0 0;background:#fff}
 .miss{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;color:var(--muted);padding:48px 24px;background:#fff;border:1px dashed #9AA4B5;border-radius:12px;min-height:240px}
@@ -160,11 +161,16 @@ table.t td.none{color:#9AA4B5}
   });
   function layout() {
     const stage = $('stage');
-    const avail = stage.clientWidth - 48;
+    const cs = getComputedStyle(stage);
+    const avail = stage.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
     const list = Object.values(frames);
     const total = list.reduce((a, f) => a + f.w, 0) + 24 * (list.length - 1);
-    const scale = Math.min(1, avail / total);
+    // 세 폭 나란히: 넓은 화면은 가로로 줄여 나란히, 좁은 화면(폰·태블릿)은 세로로 쌓고 칸마다 화면 폭에 맞춘다
+    const stacked = list.length > 1 && avail < 1000;
+    const box = stage.querySelector('.frames');
+    if (box) box.classList.toggle('stacked', stacked);
     for (const f of list) {
+      const scale = stacked ? Math.min(1, avail / f.w) : Math.min(1, avail / total);
       const h = st.fit === 'full' ? Math.max(f.h || 0, M.heights[f.w]) : M.heights[f.w];
       f.iframe.style.width = f.w + 'px';
       f.iframe.style.height = h + 'px';
@@ -182,7 +188,7 @@ table.t td.none{color:#9AA4B5}
     const pg = pageOf(st.p);
     const plan = M.plans.find((p) => p.id === st.k);
     if (!has(st.k, st.p)) {
-      stage.innerHTML = `<div class="miss"><b>${plan.name} · ${pg.label}</b><span>이 안의 이 페이지는 아직 그리지 않았어요. 다음 단계에서 채웁니다.</span>${hasComp(st.k) ? `<button id="toComp">이 안의 부품·핵심 화면 보기</button>` : ''}</div>`;
+      stage.innerHTML = `<div class="miss"><b>${plan.name} · ${pg.label}</b><span>이 안의 이 페이지는 아직 그리지 않았어요.</span>${hasComp(st.k) ? `<button id="toComp">이 안의 부품·핵심 화면 보기</button>` : ''}</div>`;
       const b = $('toComp'); if (b) b.onclick = () => { st.p = COMP; go(); };
       return;
     }
@@ -214,30 +220,30 @@ table.t td.none{color:#9AA4B5}
     $('stage').innerHTML = `<div class="doc">
       <h2>세 안 비교</h2>
       <p>세 안 모두 같은 일(오늘 할 일 찾기 → 확인 → 끝내기 → 결과 다시 찾기)을 하도록 그렸습니다. 다른 점은 <b>무엇을 먼저 보여 주느냐</b>와 <b>꾸밈 정도</b>입니다. 섞어서 고르셔도 됩니다(예: A의 메뉴 + B의 색).</p>
-      <div class="thumbs">${M.plans.map((p) => `<div class="thumb">${thumbs[p.id] ? `<img src="${thumbs[p.id]}" alt="${p.name} PC 첫 화면">` : ''}<div><b>${p.name}</b><br><span class="pagenote">${cells(p.id) ? `전체 페이지 칸 ${cells(p.id)} / ${all}` : '전체 페이지는 다음 단계 · 지금은 부품·핵심 화면 16장'}</span><br><button data-go="${p.id}" data-comp="${cells(p.id) ? '' : '1'}">이 안 보기</button></div></div>`).join('')}</div>
+      <div class="thumbs">${M.plans.map((p) => `<div class="thumb">${thumbs[p.id] ? `<img src="${thumbs[p.id]}" alt="${p.name} PC 첫 화면">` : ''}<div><b>${p.name}</b><br><span class="pagenote">${cells(p.id) ? `전체 페이지 칸 ${cells(p.id)} / ${all}` : '이 안은 아직 부품·핵심 화면 16장만 있어요'}</span><br><button data-go="${p.id}" data-comp="${cells(p.id) ? '' : '1'}">이 안 보기</button></div></div>`).join('')}</div>
       <div class="xs"><table class="t">
         <thead><tr><th></th>${M.plans.map((p) => `<th>${p.name}</th>`).join('')}</tr></thead>
         <tbody>
           <tr><th>한 줄 요약</th><td>할 일을 줄 목록으로 빠르게 훑고 처리</td><td>직원과 대화하듯, 넉넉한 카드로 맥락을 보며 처리</td><td>어두운 바탕 가운데 큰 사무실 지도로 현황을 보며 처리</td></tr>
-          <tr><th>먼저 보이는 것</th><td>처리 대기 목록 + 고른 업무 상세</td><td>대화방과 오늘 처리 카드</td><td>업무 대기열 + 사무실 지도</td></tr>
-          <tr><th>PC 메뉴</th><td>왼쪽 글자 메뉴(넓이 208)</td><td>위쪽 가로 메뉴</td><td>왼쪽 아이콘+이름 메뉴(88)</td></tr>
+          <tr><th>먼저 보이는 것</th><td>처리 대기 목록 + 고른 업무 상세</td><td>인사 한 줄 + 오늘 처리 카드 → 이어서 하기 → 대화방. 고른 업무는 그 대화 위에 업무 카드로 고정</td><td>업무 대기열(늘 첫 칸) + 사무실 지도. 지도 위에 대기·진행 수를 글자로, 아래에 직원별 상태 목록</td></tr>
+          <tr><th>PC 메뉴</th><td>왼쪽 글자 메뉴(넓이 208)</td><td>위쪽 가로 메뉴 + 그 아래 보조 메뉴 줄(회의·직원·일정 …)</td><td>왼쪽 아이콘+짧은 이름 메뉴(88), 사무실 보기도 주요 메뉴</td></tr>
           <tr><th>정보 밀도</th><td>높음(한 화면에 많이)</td><td>낮음(여유 있게)</td><td>중간</td></tr>
           <tr><th>꾸밈·개성</th><td>낮음. 직원 얼굴과 작은 사무실 그림만</td><td>중간. 따뜻한 색, 둥근 카드</td><td>높음. 진한 바탕, 픽셀 테두리, 큰 지도</td></tr>
           <tr><th>좋은 점</th><td>여러 건을 빨리 훑고 연달아 처리. 누르는 횟수가 가장 적음</td><td>처음 쓰는 사람도 무슨 일인지 이해하기 쉬움</td><td>AI Office다운 사무실 경험이 가장 살아 있음</td></tr>
           <tr><th>아쉬운 점</th><td>업무 도구처럼 건조해 보일 수 있음</td><td>항목이 많으면 스크롤이 길어짐</td><td>지도에 눈이 먼저 가서 할 일을 놓칠 수 있음. 작은 글씨가 생김</td></tr>
           <tr><th>이런 분께 추천</th><td>하루에 처리할 결재·검토가 많고 빨리 끝내고 싶은 분</td><td>직원과 대화하며 맡기는 방식이 편한 분, 처음 쓰는 분</td><td>직원들이 일하는 모습을 보는 재미를 중시하는 분, 큰 화면 위주</td></tr>
-          <tr><th>폰 390</th><td>아래 메뉴 5칸, 목록 → 상세 전환, 아래 고정 버튼</td><td>아래 메뉴 5칸, 카드 위주</td><td>아래 메뉴, 지도는 접힌 요약</td></tr>
-          <tr><th>태블릿 820</th><td>왼쪽 아이콘 메뉴 + 목록·상세 두 칸</td><td>방 목록 + 대화 두 칸</td><td>대기열 + 지도/상세</td></tr>
-          <tr><th>PC 1400</th><td>목록 + 상세 + 현황 세 칸</td><td>방 목록 + 대화 + 업무·결과 세 칸</td><td>대기열 + 큰 지도 + 고른 업무</td></tr>
+          <tr><th>폰 390</th><td>아래 메뉴 5칸, 목록 → 상세 전환, 아래 고정 버튼</td><td>아래 메뉴 5칸이 화면 아래에 늘 고정, 본문만 스크롤. 큰 카드 위주</td><td>아래 메뉴 5칸. 처리 대기 → 이어서 하기 → 진행 중 → 지도(높이 180) 순</td></tr>
+          <tr><th>태블릿 820</th><td>왼쪽 아이콘 메뉴 + 목록·상세 두 칸</td><td>위 메뉴(짧은 이름) + 오늘 목록·대화 두 칸</td><td>왼쪽 아이콘 메뉴(72) + 대기열·상세 두 칸, 지도는 아래</td></tr>
+          <tr><th>PC 1400</th><td>목록 + 상세 + 현황 세 칸</td><td>오늘 목록·대화방 + 대화 + 진행 중·결과 카드 세 칸</td><td>대기열 + 큰 지도(가운데) + 고른 업무 세 칸</td></tr>
         </tbody></table></div>
-      <p class="pagenote" style="margin-top:8px">디자이너 추천(대표 미확인): A를 쓰기 편한 정도의 기준으로 삼아 비교. 세 안 모두 같은 후보입니다.</p>
+      <p class="pagenote" style="margin-top:8px">디자이너 추천(대표 미확인): A를 쓰기 편한 정도의 기준으로 삼아 비교. 세 안 모두 같은 후보입니다. 세 안 모두 같은 29페이지·220개 상황을 그렸습니다. B·C의 오늘의 업무는 안의 성격대로 따로 짰고, 나머지 페이지는 A와 같은 칸 구성에 B·C의 메뉴·색·카드 모양을 입혔습니다.</p>
 
       <h3>보는 법</h3>
       <div class="how"><div><b>안</b><br>위 단추로 A·B·C를 바꿉니다.</div><div><b>페이지</b><br>오늘의 업무, 결재함, 창·안내까지 ${M.pages.length}개.</div><div><b>상황</b><br>비어 있음·불러오는 중·진행 중·승인 대기·완료·오류·긴 글·많음. 창은 창 종류별.</div><div><b>폭</b><br>폰 390 / 태블릿 820 / PC 1400, 또는 세 폭 나란히. ← → 키로 다음 상황.</div></div>
 
       <h3>칸 현황</h3>
       <div class="xs"><table class="t"><thead><tr><th>페이지</th><th>상황 수</th>${M.plans.map((p) => `<th>${p.name}</th>`).join('')}</tr></thead><tbody>
-        ${M.pages.map((pg) => `<tr><th>${pg.label}</th><td class="c">${pg.states.length}</td>${M.plans.map((p) => has(p.id, pg.id) ? `<td class="c full">✓ ${pg.states.length}/${pg.states.length}</td>` : `<td class="c none">– 다음 단계</td>`).join('')}</tr>`).join('')}
+        ${M.pages.map((pg) => `<tr><th>${pg.label}</th><td class="c">${pg.states.length}</td>${M.plans.map((p) => has(p.id, pg.id) ? `<td class="c full">✓ ${pg.states.length}/${pg.states.length}</td>` : `<td class="c none">– 아직 없음</td>`).join('')}</tr>`).join('')}
       </tbody></table></div>
     </div>`;
     $('stage').querySelectorAll('[data-go]').forEach((b) => { b.onclick = () => { st.k = b.dataset.go; st.p = b.dataset.comp ? COMP : 'today'; go(); }; });

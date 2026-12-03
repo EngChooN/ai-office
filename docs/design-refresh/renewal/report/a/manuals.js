@@ -11,8 +11,8 @@
     .manuals-steps li .sm span{display:block;font-size:12px;line-height:18px;color:var(--muted)}
     .manuals-scope{display:inline-flex;align-items:center;height:24px;padding:0 8px;border-radius:4px;font-size:12px;line-height:18px;font-weight:600;background:var(--surface2);color:var(--text);white-space:nowrap}
     .manuals-who{display:flex;flex-wrap:wrap;gap:8px}
-    .manuals-who span{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 12px 0 6px;border:1px solid var(--input);border-radius:8px;font-size:13px;font-weight:600;background:var(--surface)}
-    .manuals-who span.on{background:var(--sel);border-color:var(--primary);color:var(--press)}
+    .manuals-who>span{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 12px 0 6px;border:1px solid var(--input);border-radius:8px;font-size:13px;font-weight:600;background:var(--surface)}
+    .manuals-who>span.on{background:var(--sel);border-color:var(--primary);color:var(--press)}
   </style>`;
 
   // { id, t, team(여러 명), users:[직원], steps, scope }

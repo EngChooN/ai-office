@@ -67,7 +67,10 @@ def main():
         comp = MOCK / f"components-{k}.html"
         if comp.exists():
             bundle["comps"][k] = comp.read_text(encoding="utf-8")
-        shot = MOCK / "captures" / k / "1440-1-today.png"
+        # 첫 장 그림: 전체 페이지 캡처(check.mjs --shots)가 있으면 그것, 없으면 2단계 시안 캡처
+        shot = ROOT / "captures" / k / "today" / "waiting-1400.png"
+        if not shot.exists():
+            shot = MOCK / "captures" / k / "1440-1-today.png"
         if shot.exists():
             bundle["thumbs"][k] = thumb(shot)
 

@@ -98,7 +98,7 @@
     }),
 
     done: () => page({
-      body: `${dateBar({ right: btn('✓ 복사했어요', 'secondary', { icon: 'check' }) })}${stats()}
+      body: `${dateBar({ right: btn('복사했어요', 'secondary', { icon: 'check' }) })}${stats()}
         <div class="split has-aside"><div class="list">${listPane(DEFAULT().join(''))}</div>
         <div class="detail">${homeDetail()}</div>${reportAside({ copied: true })}</div>`,
       overlay: toast({ title: '보고서를 복사했어요', desc: '12월 3일 · 메일이나 메신저에 붙여 넣으세요', actions: btn('다시 복사', 'ghost') })

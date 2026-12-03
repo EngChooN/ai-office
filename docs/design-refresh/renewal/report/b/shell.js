@@ -1,0 +1,122 @@
+// B · (A안과 같은 칸 구성, 모양은 b/kit.js·theme.css) 공통 틀(메뉴·머리 막대·알림·연결 끊김·더보기 시트). 본문은 '오늘의 업무' 요약을 깔고 틀 요소만 상황별로 바꾼다.
+// 폰: 위 막대 56(제목 한 번만) + 아래 메뉴 5칸(오늘·대화·업무·결재·더보기) / 태블릿: 왼쪽 메뉴 72(아이콘+짧은 이름) / PC: 글자 메뉴 176·208 + 머리 오른쪽 연결 기기·알림
+// 메뉴 숫자 = 미처리 건수(결재함 4 = 알림 '확인 필요 4건'과 같은 숫자). 알림은 폰에서도 뜨고, 성공 4초·오류는 닫을 때까지.
+(() => {
+  const { ic, face, badge, btn, toast } = R;
+
+  const CSS = `<style>
+    .shell-bell{position:relative}
+    .shell-dev{display:inline-flex;align-items:center;gap:6px;height:40px;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:var(--surface);font-size:13px;line-height:20px;font-weight:600;white-space:nowrap}
+    .shell-dev.off{border-color:#F09A90;color:var(--err);background:var(--errbg)}
+    .shell-run{display:inline-flex;align-items:center;gap:6px;height:40px;padding:0 12px;border-radius:8px;background:var(--sel);color:var(--press);font-size:13px;line-height:20px;font-weight:700;white-space:nowrap}
+    .shell-dim{opacity:.45;pointer-events:none}
+    .shell-veil{position:fixed;inset:0;z-index:29;background:rgba(0,0,0,.2)}
+    .shell-drawer h2{font-size:18px;line-height:26px;margin:0}
+    .shell-ngrp{font-size:12px;line-height:18px;font-weight:700;color:var(--muted);margin:4px 0 -4px}
+    .shell-ngrp.wait{color:var(--wait)}
+    .shell-note{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--line);min-width:0}
+    .shell-note .nm{flex:1;min-width:0;font-size:13px;line-height:20px}
+    .shell-note .nm b{display:block;font-size:14px;overflow-wrap:anywhere}
+    .shell-note .nm span{display:block;font-size:12px;line-height:18px;color:var(--muted)}
+    .shell-note .na{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+    .shell-more{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+    .shell-more div{display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 4px;border:1px solid var(--line);border-radius:12px;font-size:12px;line-height:16px;font-weight:600;text-align:center;position:relative;min-width:0}
+    .shell-more div.first{grid-column:1/-1;flex-direction:row;justify-content:flex-start;gap:10px;padding:12px;font-size:14px;line-height:20px;background:var(--sel);border-color:var(--primary);color:var(--press)}
+    .shell-more .count{position:absolute;top:6px;right:6px}
+    .shell-parts{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:8px}
+    .shell-parts div{border:1px dashed var(--input);border-radius:8px;padding:8px 10px;font-size:12px;line-height:18px;color:var(--muted);min-width:0}
+    .shell-parts b{display:block;color:var(--text);font-size:13px}
+  </style>`;
+
+  const PEND = [
+    { f: 'ryu', t: '고객 안내 메일 발송', k: '다시 시도', b: ['err', '! 실패'], m: '류데이터 · 25분 전 실패' },
+    { f: 'pyo', t: '결제 모듈 설치', k: '권한 승인', b: ['wait', '⏳ 승인 대기'], m: '표테스트 · 1시간 12분 기다림' },
+    { f: 'baek', t: '홈페이지 검토', k: '결과 검토', b: ['info', '◎ 검토 대기'], m: '백서버 · 마감 오늘 18:00' }
+  ];
+  const RUN = [
+    { f: 'chae', t: '랜딩 시안 정리', b: ['info', '▶ 진행 중'], m: '채컬러 · 12분째' },
+    { f: 'baek', t: '서버 로그 정리', b: ['info', '▶ 진행 중'], m: '백서버 · 3분째' }
+  ];
+  const parts = (list) => `<div class="card"><div class="lbl-s">이 칸에서 보는 틀 요소</div><div class="shell-parts">${list.map(([t, d]) => `<div><b>${t}</b>${d}</div>`).join('')}</div></div>`;
+  const body = (o = {}) => `${o.top || ''}<div class="${o.dim ? 'shell-dim stack' : 'stack'}"><div class="cols2">
+      ${R.sec('처리 대기', o.pendN ?? 3, '내가 할 일', o.pend ?? R.rows(PEND))}
+      ${R.sec('진행 중', o.runN ?? 2, 'AI가 하는 일', o.run ?? R.rows(RUN))}</div></div>${o.parts ? parts(o.parts) : ''}`;
+
+  const bell = (n = 4) => `<button class="iconbtn shell-bell" aria-label="알림 · 확인 필요 ${n}건">${ic('bell')}${R.count(n)}</button>`;
+  const actions = (o = {}) => `${o.run || ''}<span class="shell-dev${o.off ? ' off' : ''}"><span class="dev${o.off ? ' off' : ''}"></span>${o.off ? '사무실 맥북 · 끊김' : '사무실 맥북'}</span>
+      <div class="inp pc-wide-only" style="width:200px;height:40px">${ic('search', 16)}<span class="ph">찾기 ⌘K</span></div>${bell(o.n)}<button class="iconbtn" aria-label="도움말">${ic('help')}</button>${btn('새 업무', 'primary', { icon: 'plus' })}`;
+  const phoneActions = (n = 4) => `${bell(n)}<button class="iconbtn" aria-label="찾기">${ic('search')}</button>`;
+
+  const head = { active: 'today', title: '오늘의 업무', sub: '12월 3일 목요일 · 공통 틀 시연 · 예시 자료' };
+  const page = (o) => R.shell({ ...head, actions: actions(o.a), phoneActions: phoneActions(o.a?.n), ...o, body: CSS + o.body });
+
+  const note = (f, t, d, a = '') => `<div class="shell-note">${f ? face(f, 28) : `<span style="width:28px;flex:none;text-align:center">${ic('bell', 20)}</span>`}<div class="nm"><b>${t}</b><span>${d}</span>${a ? `<div class="na">${a}</div>` : ''}</div></div>`;
+  const drawer = (inner, cls = '') => `<div class="shell-veil${cls ? ' ' + cls : ''}"></div><aside class="drawer shell-drawer${cls ? ' ' + cls : ''}" role="dialog" aria-label="알림"><div class="grab ph-only"></div>${inner}</aside>`;
+
+  R.page('shell', {
+    empty: () => page({
+      counts: { today: 0, inbox: 0 }, a: { n: 0 },
+      body: body({
+        top: R.banner('info', '아직 직원이 없어요', '첫 직원을 추가하면 오늘의 업무와 사무실이 채워져요. 처음 안내를 다시 볼 수도 있어요.', `${btn('＋ 새 직원', 'primary')}${btn('안내 다시 보기', 'ghost')}`),
+        pendN: 0, runN: 0, pend: `<div class="pane-pad small muted" style="border-top:1px solid var(--line)">✓ 처리할 일이 없어요.</div>`, run: `<div class="pane-pad small muted" style="border-top:1px solid var(--line)">일하는 직원이 없어요.</div>`,
+        parts: [['빈 사무실 띠', '본문 맨 위 한 줄 · 직원이 생기면 사라짐'], ['메뉴 숫자 없음', '미처리 0건이면 숫자를 숨김'], ['알림 0', '종 아이콘만 표시']]
+      })
+    }),
+    loading: () => page({
+      counts: { today: '–', inbox: '–' },
+      body: `${R.loading('화면을 불러오는 중… 10초가 넘으면 연결 상태를 알려 드려요')}<div class="cols2">${R.sec('처리 대기', null, '', R.skRows(3))}${R.sec('진행 중', null, '', R.skRows(2))}</div>
+        ${parts([['빈 칸 대신 회색 줄', '실제 줄과 같은 자리에 3줄'], ['메뉴 숫자 –', '숫자를 모를 땐 0이 아니라 –'], ['글자 안내', '“불러오는 중…”을 꼭 함께']])}`
+    }),
+    progress: () => page({
+      a: { run: `<span class="shell-run">▶ 일하는 중 3</span>` },
+      body: body({ runN: 3, run: R.rows([...RUN, { f: 'ryu', t: '주간 매출 요약', b: ['info', '▶ 진행 중'], m: '류데이터 · 1분째' }]),
+        top: `<div class="ph-only collapse"><span class="badge info">▶ 3</span><div class="cm"><b>직원 3명이 일하는 중</b><span>끝나면 알림으로 알려 드려요</span></div>${ic('chev', 16)}</div>`,
+        parts: [['일하는 중 표시', 'PC 머리 오른쪽 · 폰은 본문 첫 줄'], ['배지만 깜빡이지 않음', '글자 “일하는 중 3”으로'], ['연결 기기', '사무실 맥북 · 초록 점 = 연결됨']] })
+    }),
+    waiting: () => page({
+      body: body({ parts: [['확인 필요 = 건수', '결재함 숫자 4와 같아요'], ['알림 서랍', 'PC 오른쪽 360 · 폰 아래 시트']] }),
+      overlay: drawer(`<div class="between"><h2>알림</h2><button class="iconbtn" aria-label="닫기">${ic('close')}</button></div>
+          ${R.tabs([['확인 필요', 4, true], ['지난 알림', 12]])}
+          <div class="shell-ngrp wait">⏳ 처리 대기 4건 · 오래된 순</div>
+          <div>${note('pyo', '결제 모듈 설치 · 권한 승인', '표테스트 · 1시간 12분 기다림', `${btn('승인', 'primary')}${btn('반려')}`)}
+          ${note('baek', 'API 문서 갱신 · 질문', '백서버 · 48분 기다림', btn('답변 보내기'))}
+          ${note('baek', '홈페이지 검토 · 결과 검토', '백서버 · 마감 오늘 18:00', btn('결과 보기'))}
+          ${note('ryu', '고객 안내 메일 발송 · 실패', '류데이터 · 25분 전', btn('다시 시도'))}</div>
+          ${btn('결재함에서 모두 보기', 'secondary', { block: true })}`)
+    }),
+    done: () => page({
+      counts: { today: 2, inbox: 3 }, a: { n: 3 },
+      body: body({ pendN: 2, pend: R.rows(PEND.slice(0, 2)), parts: [['완료 알림', '폰에서도 아래 메뉴 위 12에 4초'], ['기록 연결', '“결과 보기”로 보고·결과물 열기'], ['숫자 줄어듦', '오늘 3→2 · 결재 4→3']] }),
+      overlay: toast({ title: '검토 완료했어요', desc: '홈페이지 검토 · 완료·보관으로 옮김', actions: btn('결과 보기', 'ghost') })
+    }),
+    error: () => page({
+      a: { off: true },
+      body: body({
+        top: R.banner('err', '! 사무실 맥북과 연결이 끊겼어요 · 3분째', '직원들이 맥북에서 하던 일이 멈췄어요. 맥북이 켜져 있고 인터넷에 연결돼 있는지 확인해 주세요. 보던 내용은 그대로 남아 있어요.', `${btn('다시 연결', 'secondary', { icon: 'retry' })}${btn('연결 기기 보기', 'ghost')}`),
+        dim: true, parts: [['연결 끊김 띠', '무엇이·어느 기기가·얼마나'], ['본문 흐리게', '누를 수 없다는 걸 함께 표시'], ['오류 알림', '닫을 때까지 남아요']]
+      }),
+      overlay: toast({ kind: 'err', title: '화면을 새로 고치지 못했어요', desc: '사무실 맥북 연결 끊김 · 닫을 때까지 보여요', actions: btn('다시 시도', 'ghost') })
+    }),
+    long: () => page({
+      back: '오늘', phoneTitle: `<span class="clamp2">${R.LONG_TITLE}</span>`,
+      title: R.LONG_TITLE, sub: '오늘의 업무 › 처리 대기 · 긴 화면 이름 예시 · 예시 자료',
+      body: body({
+        top: R.banner('wait', `⏳ ${R.LONG_TITLE}`, '류데이터 · 검토 대기 · 마감 12월 5일(금) 18:00', btn('결과 보기')),
+        pend: R.rows([{ ...PEND[2], f: 'ryu', t: `<span class="clamp2">${R.LONG_TITLE}</span>`, m: '류데이터 · 마감 12월 5일(금) 18:00' }, ...PEND.slice(0, 2)]),
+        parts: [['긴 화면 이름', '폰 위 막대는 2줄까지, PC 제목은 줄바꿈'], ['제목은 한 번만', '폰은 위 막대, 태블릿·PC는 본문 머리'], ['띠도 줄바꿈', '말줄임으로 행동·마감을 숨기지 않음']]
+      })
+    }),
+    many: () => page({
+      counts: { today: 27, inbox: 128, chat: 46, board: 12 }, a: { n: 128 },
+      body: body({ pendN: 27, parts: [['99+ 숫자', '읽어 주는 이름은 “99건 이상”'], ['폰 더보기 시트', '보고·결과물을 첫 칸에'], ['PC 알림 서랍', '종류 필터 + 50건씩 더 보기']] }),
+      overlay: drawer(`<div class="between"><h2>더보기</h2><button class="iconbtn" aria-label="닫기">${ic('close')}</button></div>
+          <div class="shell-more"><div class="first">${ic('results')}보고·결과물 ${R.count(8, '새 결과')}</div>${[['office', '사무실 보기'], ['meeting', '회의'], ['people', '직원·조직'], ['calendar', '일정'], ['book', '매뉴얼·지식'], ['shop', '상점·급여'], ['sparkle', '비서'], ['gear', '설정'], ['help', '도움말']].map(([i, t]) => `<div>${ic(i, 22)}${t}</div>`).join('')}</div>
+          <div class="hint">업무 모드에서는 상점·꾸미기가 숨겨져요.</div>`, 'ph-only') +
+        drawer(`<div class="between"><h2>알림 <span class="count" aria-label="확인 필요 99건 이상">99+</span></h2><button class="iconbtn" aria-label="닫기">${ic('close')}</button></div>
+          ${R.tabs([['확인 필요', 128, true], ['지난 알림', '1.2천']])}
+          <div class="chiprow">${R.chip('전체', true)}${R.chip('승인 61')}${R.chip('질문 22')}${R.chip('검토 36')}${R.chip('실패 9')}</div>
+          <div>${note('ryu', '고객 안내 메일 발송 · 실패', '류데이터 · 25분 전', btn('다시 시도'))}${note('pyo', '결제 모듈 설치 · 권한 승인', '표테스트 · 1시간 12분')}${note('baek', '서버 재시작 · 권한 승인', '백서버 · 1시간 3분')}${note('chae', '배너 3종 색 확인 · 결과 검토', '채컬러 · 마감 내일')}</div>
+          <button class="more-link">50건 더 보기 (128건 중 4건 표시) ›</button>`, 'pc-only')
+    })
+  });
+})();
