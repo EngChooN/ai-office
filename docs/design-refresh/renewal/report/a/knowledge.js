@@ -20,8 +20,8 @@
   // { id, k, t, sum, by, when }
   const KN = [
     { id: 'refund', k: 'dec', t: '환불 문구는 법무 확인 뒤에 쓴다', sum: '고객 안내에 환불 조건을 쓸 때는 법무 확인을 먼저 받기로 했어요.', by: 'me', when: '오늘' },
-    { id: 'font', k: 'fb', t: '폰 화면 글자는 14px 아래로 줄이지 않기', sum: '대표 피드백: 390 폭에서 12px 글자는 읽기 어렵다.', by: 'chae', when: '어제' },
-    { id: 'log', k: 'learn', t: '서버 로그는 오류 종류별로 먼저 센다', sum: '전체를 읽기 전에 종류별 수를 세면 토큰을 70% 아껴요.', by: 'baek', when: '12월 1일' },
+    { id: 'font', k: 'fb', t: '폰 화면 글자는 너무 작게 줄이지 않기', sum: '대표 피드백: 폰에서 작은 글자는 읽기 어렵다.', by: 'chae', when: '어제' },
+    { id: 'log', k: 'learn', t: '서버 로그는 오류 종류별로 먼저 센다', sum: '전체를 읽기 전에 종류별 수를 세면 AI 사용량을 70% 아껴요.', by: 'baek', when: '12월 1일' },
     { id: 'sales', k: 'learn', t: '매출 표는 바뀐 줄만 다시 읽는다', sum: '지난 표와 비교해 바뀐 줄만 읽어도 결과가 같았어요.', by: 'ryu', when: '11월 28일' }
   ];
   const who = (by) => (by === 'me' ? '대표' : NAME[by]);
@@ -55,10 +55,11 @@
 
   R.page('knowledge', {
     empty: () => page({
-      body: `${filters()}<div class="split has-aside"><div class="list">
-          ${empty({ f: 'ryu', title: '아직 쌓인 지식이 없어요', desc: '직원이 일하며 배운 점과 대표님의 피드백·결정이 여기에 모여요. 먼저 하나 남겨 보세요.', action: btn('＋ 새 지식', 'primary') })}
-          <div class="card"><div class="lbl-s">이런 걸 남겨 보세요</div><div class="chiprow">${R.chip('결정: 환불 문구는 법무 확인 뒤')}${R.chip('피드백: 폰 글자 14px 이상')}</div></div></div>
-        <div class="detail pc-only"><section class="pane det"><h2 class="ctitle">지식을 고르면 여기에 전체 내용이 보여요</h2><p class="muted" style="margin:0">찾기로 없으면 ‘조건에 맞는 지식이 없어요’와 필터 지우기를 보여 드려요.</p></section></div>${aside({ tags: ['태그 없음'] })}</div>`
+      // 빈 화면: 찾기·태그·예시 칩 대신 시작 버튼 하나 먼저(D11과 같은 위계)
+      actions: '',
+      body: `<div class="split"><div class="list">
+          ${empty({ f: 'ryu', title: '아직 쌓인 지식이 없어요', desc: '직원이 일하며 배운 점과 대표님의 피드백·결정이 여기에 모여요. 예: “환불 문구는 법무 확인 뒤에 쓴다” 같은 결정을 먼저 하나 남겨 보세요.', action: btn('＋ 첫 지식 남기기', 'primary', { lg: true }) })}</div>
+        <div class="detail pc-only"><section class="pane det"><h2 class="ctitle">지식을 남기면 여기에 전체 내용이 보여요</h2><p class="muted" style="margin:0">쌓이면 제목·내용·#태그로 찾고, 자주 쓰는 지식은 매뉴얼로 옮길 수 있어요.</p></section></div></div>`
     }),
 
     loading: () => page({

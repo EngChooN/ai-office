@@ -266,10 +266,11 @@ button{font-family:inherit}
   .side .mi .lbl-long{display:block;flex:1;min-width:0}
   .side .mi .lbl-short{display:none}
   .side .mi .count{position:static}
-  .side .mi.sub{display:flex;min-height:36px;font-weight:500;color:var(--muted);padding-left:12px}
+  .side.open .mi.sub{display:flex;min-height:36px;font-weight:500;color:var(--muted);padding-left:12px}
   .side .mi.sub.on{color:var(--press);font-weight:700}
-  .side .mgrp,.side .mdiv{display:block}
-  .side .mi.more{display:none}
+  .side.open .mgrp,.side.open .mdiv{display:block}
+  .side.open .mi.more{display:none}
+  .side .mi.more{flex-direction:row;justify-content:flex-start}
   .main{padding:24px;gap:20px}
   .tab-only{display:none!important}
 }
@@ -385,3 +386,35 @@ button{font-family:inherit}
 .mi.sub{min-height:40px;font-weight:500;color:var(--muted);padding-left:12px}
 .mgrp{font-size:12px;line-height:18px;color:var(--muted);padding:16px 10px 4px;font-weight:600}
 .mdiv{height:1px;background:var(--line);margin:8px 4px}
+
+/* ===== 처음 쓰는 사람용: 고급·자세히 접기, 영향 줄 ===== */
+.adv{border:1px solid var(--line);border-radius:12px;background:var(--surface);min-width:0}
+.adv>summary{list-style:none;display:flex;align-items:center;gap:8px;min-height:44px;padding:8px 14px;cursor:pointer;font-size:13px;line-height:20px;font-weight:650;color:var(--muted)}
+.adv>summary::-webkit-details-marker{display:none}
+.adv>summary::after{content:'';margin-left:auto;flex:none;width:8px;height:8px;border-right:1.6px solid currentColor;border-bottom:1.6px solid currentColor;transform:rotate(45deg) translate(-2px,-2px)}
+.adv[open]>summary::after{transform:rotate(-135deg)}
+.adv .al{flex:none;display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:4px;background:var(--surface2);color:var(--text);font-size:12px}
+.adv .an{min-width:0;overflow-wrap:anywhere}
+.adv-b{padding:4px 14px 14px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.impact{display:flex;flex-wrap:wrap;gap:4px 8px;font-size:13px;line-height:20px;color:var(--text);min-width:0}
+.impact span{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:4px;background:var(--surface2);overflow-wrap:anywhere}
+
+/* ===== 폰: 본문 16/24, 누르는 칸 48 (directions §5) ===== */
+@media (max-width:767px){
+  body{font-size:16px;line-height:24px}
+  .btn{min-height:48px;font-size:16px;line-height:22px}
+  .inp{height:48px;font-size:16px}
+  .tab{height:48px;font-size:15px}
+  .fchip{min-height:48px;font-size:14px}
+  .row .rt{font-size:16px;line-height:24px}
+  .bub .body,.quote,.empty p,.dlg .dh p,.win textarea,.composer .ta{font-size:16px;line-height:24px}
+  .banner,.field label,.failbox b,.mrow .mm b,.collapse .cm b{font-size:16px;line-height:24px}
+  .collapse .cm span,.impact,.adv>summary{font-size:14px;line-height:22px}
+  .adv>summary{min-height:48px}
+  .more-link{min-height:48px;font-size:14px}
+  /* 알림은 작게: 설명은 본문에 있으니 제목·행동만 */
+  .toast-host .toast{padding:8px 10px;gap:8px;align-items:center}
+  .toast-host .toast .tb span{display:none}
+  .toast-host .toast .tb b{font-size:15px;line-height:22px}
+  .toast-host .toast .x{margin:0}
+}

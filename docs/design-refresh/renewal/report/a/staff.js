@@ -28,7 +28,7 @@
     ryu: { s: 'work', m: '주간 매출 요약 · 12분째' },
     baek: { s: 'work', m: '서버 로그 정리 · 3분째' },
     chae: { s: 'rest', m: '최근: 로그인 화면 수정 · 어제 17:20' },
-    pyo: { s: 'wait', m: '결제 모듈 설치 승인 요청 · 1시간 12분째' }
+    pyo: { s: 'wait', m: '결제 기능에 필요한 도구 설치 승인 요청 · 1시간 12분째' }
   };
 
   // 목록: groups = [[이름, kind, [{key,s,m,sel,name,role}]]]
@@ -50,14 +50,14 @@
 
   const doneList = (items) => items.map(([t, k, w]) => `<div class="mrow">${R.ic('check', 16)}<div class="mm"><b>${t}</b><span>${k} · ${w}</span></div>${btn('결과 보기', 'ghost')}</div>`).join('');
   const DONE = { ryu: [['주간 매출 요약', '보고', '오늘 11:40'], ['고객 문의 분류표', '파일 1', '어제 16:10']], baek: [['홈페이지 검토', '화면 2 · 문서 1', '오늘 14:32']], chae: [['로그인 화면 수정', '화면 2', '어제 17:20']], pyo: [['결제 화면 점검표', '문서 1', '오늘 10:05']] };
-  const CAN = { ryu: ['매출 표 요약해 줘', '문의 기록 분류해 줘'], baek: ['서버 로그 정리해 줘', 'API 문서 갱신해 줘'], chae: ['배너 3종 만들어 줘', '화면 색 맞춰 줘'], pyo: ['결제 화면 점검해 줘', '출시 전 확인 목록 만들어 줘'] };
+  const CAN = { ryu: ['매출 표 요약해 줘', '문의 기록 분류해 줘'], baek: ['서버 로그 정리해 줘', '기능 안내 문서 갱신해 줘'], chae: ['배너 3종 만들어 줘', '화면 색 맞춰 줘'], pyo: ['결제 화면 점검해 줘', '출시 전 확인 목록 만들어 줘'] };
 
   // 프로필 상세
   const profile = (k, o = {}) => `<section class="pane det">
       <div><div class="crumb">직원·조직 ${ic('chev', 12)} 직원 목록</div>
         <div class="staff-ph" style="margin-top:8px">${face(k, 64)}<div class="pm"><h2 class="dt">${o.name || NAME[k]}</h2>
           <div class="dmeta">${badge(...ST[o.s || BASE[k].s])}<b>${o.role || ROLE[k]}</b><span>· ${o.team || TEAM[k]}</span>${k === 'baek' ? '<span>· ★ 리더</span>' : ''}</div></div></div>
-        <div class="dact pc-only">${o.actions || `${btn('일 시키기', 'primary', { icon: 'send' })}${btn('대화')}${btn('도구·소개', 'ghost')}`}</div></div>
+        <div class="dact pc-only">${o.actions || `${btn('일 시키기', 'primary', { icon: 'send' })}${btn('대화')}${btn('소개', 'ghost')}`}</div></div>
       ${o.top || ''}
       <div class="dsec"><h3>지금 하는 일</h3>${o.now || `<div class="quote">${BASE[k].m}</div>`}</div>
       <div class="dsec"><h3>오늘 끝낸 일 · 완료·보관 <button class="more-link">보고·결과물 ›</button></h3>${doneList(o.done || DONE[k])}</div>
@@ -77,7 +77,8 @@
   };
   const page = (o) => R.shell({ ...head, ...o, body: CSS + o.body });
 
-  const pyoAsk = `<div class="staff-ask"><b>⏳ 승인 대기 · 결제 모듈 설치</b><div class="small" style="margin-top:4px">표테스트가 <b style="color:var(--text)">사무실 맥북</b>에서 설치 명령을 실행하려고 해요. 프로젝트 폴더에 파일이 추가되고 설치 파일 약 12MB를 받아요. 돈이 나가는 일은 없어요.</div>
+  const pyoAsk = `<div class="staff-ask"><b>⏳ 승인 대기 · 결제 기능에 필요한 도구 설치</b><div class="small" style="margin-top:4px">표테스트가 <b style="color:var(--text)">사무실 맥북</b>에서 설치 명령을 실행하려고 해요. 프로젝트 폴더에 파일이 추가되고 설치 파일 약 12MB를 받아요. 돈이 나가는 일은 없어요.</div>
+      <div style="margin-top:8px">${R.impact(['폴더에 파일 추가 · 약 12MB', '돈·외부 전송 없음'])}</div>
       <div class="dact"><span class="pc-only hstack">${btn('승인', 'primary')}${btn('반려')}</span>${btn('결재함에서 보기', 'ghost')}</div></div>`;
 
   R.page('staff', {
@@ -85,7 +86,7 @@
       sub: '직원 0명 · 예시 자료', counts: { today: 0, inbox: 0 },
       body: `${subtabs(0)}<div class="split has-aside"><div class="list">${empty({ f: 'ryu', title: '아직 직원이 없어요', desc: '직무만 고르면 첫 직원을 바로 추가할 수 있어요. 추가한 직원은 여기에 급한 순으로 모여요.', action: btn('직원 추가', 'primary', { icon: 'plus' }) })}</div>
         <div class="detail pc-only"><section class="pane det"><h2 class="ctitle">직원을 고르면 여기에 프로필이 보여요</h2><p class="muted" style="margin:0">지금 하는 일, 확인 기다리는 일, 오늘 끝낸 일을 한곳에서 볼 수 있어요.</p>
-          <div class="chiprow">${R.chip('데이터 분석')}${R.chip('백엔드 개발')}${R.chip('디자이너')}${R.chip('QA')}</div><div class="why">자주 고르는 직무예요. 누르면 직원 추가 창이 그 직무로 열려요.</div></section></div>
+          <div class="chiprow">${R.chip('데이터 분석')}${R.chip('서버·기능 개발')}${R.chip('디자이너')}${R.chip('검수 담당')}</div><div class="why">자주 고르는 직무예요. 누르면 직원 추가 창이 그 직무로 열려요.</div></section></div>
         ${aside({ done: 0, wait: 0 })}</div>`
     }),
     loading: () => page({
@@ -102,12 +103,12 @@
     }),
     waiting: () => page({
       back: '직원', phoneTitle: '표테스트', phoneActions: '',
-      actbar: `${btn('반려', 'secondary', { lg: true })}${btn('승인', 'primary', { lg: true })}`,
+      actbar: `${btn('반려', 'secondary', { lg: true })}${btn('설치 승인', 'primary', { lg: true })}`,
       body: `<div class="pc-only">${subtabs()}</div><div class="split has-aside show-detail"><div class="list">${list(groupsOf({}, 'pyo'))}</div>
-        <div class="detail">${profile('pyo', { s: 'wait', top: pyoAsk, now: '<div class="quote">결제 모듈 설치 승인을 기다리며 멈춰 있어요. 승인하면 바로 이어서 해요.</div>' })}</div>${aside()}</div>`
+        <div class="detail">${profile('pyo', { s: 'wait', top: pyoAsk, now: '<div class="quote">결제 기능에 필요한 도구 설치 승인을 기다리며 멈춰 있어요. 승인하면 바로 이어서 해요.</div>' })}</div>${aside()}</div>`
     }),
     done: () => page({
-      body: `${subtabs()}<div class="split has-aside"><div class="list">${list(groupsOf({ pyo: { s: 'work', m: '결제 모듈 설치 · 방금 시작' }, chae: { s: 'rest', m: '최근: 배너 3종 · 방금 끝냄' } }, 'chae'), { summary: '<span>▶ 일하는 중 <b>3</b></span><span>– 쉬는 중 <b>1</b></span>', doneToday: 8 })}</div>
+      body: `${subtabs()}<div class="split has-aside"><div class="list">${list(groupsOf({ pyo: { s: 'work', m: '결제 기능에 필요한 도구 설치 · 방금 시작' }, chae: { s: 'rest', m: '최근: 배너 3종 · 방금 끝냄' } }, 'chae'), { summary: '<span>▶ 일하는 중 <b>3</b></span><span>– 쉬는 중 <b>1</b></span>', doneToday: 8 })}</div>
         <div class="detail">${profile('chae', {
           s: 'rest',
           top: `<div class="donebox"><div class="dh">✓ 배너 3종을 끝냈어요</div><div class="dd">14:40 완료 · 결과 3개를 보고·결과물에 모았어요. 채컬러는 지금 쉬는 중이에요.</div><div class="dact">${btn('결과 보기', 'primary')}${btn('일 시키기', 'secondary', { icon: 'send' })}</div></div>`,
@@ -131,7 +132,7 @@
       actbar: btn('일 시키기', 'primary', { lg: true, icon: 'send' }),
       body: `<div class="pc-only">${subtabs()}</div><div class="split has-aside show-detail"><div class="list">${list([['그 밖의 직원 · 급한 순', '', [
           { key: 'ryu', s: 'work', sel: true, role: '데이터 분석 · 고객경험 개선 태스크포스(2027 상반기)', m: `<span class="clamp2">${R.LONG_TITLE}</span>` },
-          { key: 'baek', ...BASE.baek }, { key: 'chae', ...BASE.chae }, { key: 'pyo', s: 'work', m: '결제 모듈 설치 · 5분째' }
+          { key: 'baek', ...BASE.baek }, { key: 'chae', ...BASE.chae }, { key: 'pyo', s: 'work', m: '결제 기능에 필요한 도구 설치 · 5분째' }
         ]]], { summary: '<span>▶ 일하는 중 <b>3</b></span><span>– 쉬는 중 <b>1</b></span>' })}</div>
         <div class="detail">${profile('ryu', {
           s: 'work', team: '고객경험 개선 태스크포스(2027 상반기) · 분석팀 겸임',
@@ -140,15 +141,15 @@
         })}</div>${aside({ wait: 0 })}</div>`
     }),
     many: () => {
-      const names = [['ryu', '김분석', '데이터 분석 · 분석팀'], ['baek', '오서버', '백엔드 개발 · 개발팀'], ['chae', '한색감', '디자이너 · 디자인팀'], ['pyo', '정점검', 'QA · 개발팀']];
-      const extra = names.map(([k, n, r], i) => ({ key: k, name: n, role: r, s: ['work', 'work', 'rest', 'work'][i], m: ['문의 기록 분류 · 30분째', 'API 응답 속도 점검 · 8분째', '최근: 아이콘 정리 · 어제', '회원가입 점검 · 2분째'][i] }));
+      const names = [['ryu', '김분석', '데이터 분석 · 분석팀'], ['baek', '오서버', '서버·기능 개발 · 개발팀'], ['chae', '한색감', '디자이너 · 디자인팀'], ['pyo', '정점검', '검수 담당 · 개발팀']];
+      const extra = names.map(([k, n, r], i) => ({ key: k, name: n, role: r, s: ['work', 'work', 'rest', 'work'][i], m: ['문의 기록 분류 · 30분째', '서버 응답 속도 점검 · 8분째', '최근: 아이콘 정리 · 어제', '회원가입 점검 · 2분째'][i] }));
       return page({
         sub: '직원 48명 · 예시 자료', counts: { inbox: 12 },
         body: `${subtabs(48)}<div class="split has-aside"><div class="list">${list([
             ['처리 대기 · 대표 확인 필요 6', 'wait', [{ key: 'pyo', ...BASE.pyo, sel: true }, { key: 'ryu', s: 'err', m: '고객 안내 메일 발송 · 25분 전 멈춤' }, { key: 'chae', name: '윤화면', role: '디자이너 · 디자인팀', s: 'wait', m: '배너 색 확인 질문 · 40분째' }]],
             ['그 밖의 직원 · 급한 순 42', '', [{ key: 'baek', ...BASE.baek }, ...extra]]
           ], { total: 48, doneToday: 63, filter: '팀: 전체', summary: '<span>⏳ 확인 6</span><span>! 문제 1</span><span>▶ 일하는 중 <b>29</b></span><span>– 쉬는 중 <b>12</b></span>', more: '모두 보기 48명 · 다음 38명 ›' })}</div>
-          <div class="detail">${profile('pyo', { s: 'wait', top: pyoAsk, now: '<div class="quote">결제 모듈 설치 승인을 기다리며 멈춰 있어요.</div>' })}</div>${aside({ done: 63, wait: 6 })}</div>`
+          <div class="detail">${profile('pyo', { s: 'wait', top: pyoAsk, now: '<div class="quote">결제 기능에 필요한 도구 설치 승인을 기다리며 멈춰 있어요.</div>' })}</div>${aside({ done: 63, wait: 6 })}</div>`
       });
     }
   });

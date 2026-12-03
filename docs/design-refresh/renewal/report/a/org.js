@@ -13,8 +13,16 @@
     .org-kind{display:inline-flex;align-items:center;font-size:11px;line-height:16px;font-weight:700;border-radius:4px;padding:1px 6px;background:var(--surface2);color:var(--muted)}
     .org-kind.lab{background:#EDE9FE;color:#5B21B6}
     .org-ask{border:1px solid #F3D58A;background:var(--waitbg);border-radius:12px;padding:4px 12px}
-    .org-ask .mrow{border-top-color:#F3D58A}
-    .org-ask .mrow:first-child{border-top:0}
+    .org-q{display:flex;flex-direction:column;gap:8px;padding:12px 0;border-top:1px solid #F3D58A;min-width:0}
+    .org-q:first-child{border-top:0}
+    .org-q .qh{display:flex;gap:10px;align-items:center;min-width:0}
+    .org-q .qh .mm{flex:1;min-width:0}
+    .org-q .qh b{display:block;font-weight:650;font-size:14px;line-height:20px;overflow-wrap:anywhere}
+    .org-q .qh span{font-size:12px;line-height:18px;color:var(--muted)}
+    .org-q .qa{display:flex;gap:8px;flex-wrap:wrap}
+    .org-q .qp{display:flex;gap:8px;flex-wrap:wrap}
+    .org-q .qp span{border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:6px 10px;font-size:13px;line-height:20px;min-width:0;overflow-wrap:anywhere}
+    @media (max-width:767px){.org-q .qh b{font-size:16px;line-height:24px}.org-q .qp span{font-size:14px;line-height:22px}}
     @media (min-width:768px){.split>.aside.org-aside{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr));align-items:start}}
     .org-new{display:flex;gap:12px;align-items:center;border:1px dashed var(--input);border-radius:12px;padding:12px 16px;background:var(--surface);min-width:0}
     .org-new .cm{flex:1;min-width:0}
@@ -63,7 +71,7 @@
         <div class="mrow"><div class="mm"><b>11월 이벤트 페이지</b><span>✓ 11월 28일 끝냄 · 결과 6</span></div></div>
         <div class="mrow"><div class="mm"><b>로그인 개편</b><span>✓ 11월 14일 끝냄 · 결과 3</span></div></div>
         <button class="more-link">끝낸 프로젝트 모두 보기 ›</button></div>
-      <div class="card"><div class="lbl-s">다른 창에서 일하는 직원 (보기만)</div><div class="small muted">집 아이맥 · 2명</div></div></div>`;
+      ${R.adv('<div class="small muted">다른 PC(집 아이맥)에서 일하는 직원 2명이에요. 여기서는 보기만 할 수 있어요.</div>', '앱 밖에서 일하는 직원 2명')}</div>`;
 
   const DEV = {
     title: '개발팀', st: ['info', '▶ 2명 일하는 중'], f: 'baek', meta: '팀원 2명 · 3층',
@@ -112,8 +120,12 @@
       body: `${subtabs()}${layout(list({ sel: 'launch' }), detail({
         ...LAUNCH,
         top: `<div class="dsec"><h3>처리 대기 · 확인 기다림 2</h3><div class="org-ask">
-          <div class="mrow">${face('pyo', 28)}<div class="mm"><b>결제 모듈 설치 · 권한 승인</b><span>⏳ 승인 대기 · 사무실 맥북 · 1시간 12분째</span></div><div class="hstack">${btn('승인', 'primary')}${btn('반려')}</div></div>
-          <div class="mrow">${face('chae', 28)}<div class="mm"><b>배너 문구 3안 · 결과 검토</b><span>◎ 검토 대기 · 20분 전 보고</span></div><div class="hstack">${btn('검토 완료', 'primary')}${btn('다시 요청')}</div></div>
+          <div class="org-q"><div class="qh">${face('pyo', 28)}<div class="mm"><b>결제 기능에 필요한 도구 설치 · 허락 요청</b><span>⏳ 승인 대기 · 사무실 맥북 · 1시간 12분째</span></div></div>
+            ${R.impact(['폴더에 결제 기능 파일 추가', '설치 파일 받기 약 12MB', '돈·외부 전송 없음'])}
+            <div class="qa">${btn('승인', 'primary')}${btn('반려')}${btn('열어서 확인', 'ghost', { icon: 'eye' })}</div></div>
+          <div class="org-q"><div class="qh">${face('chae', 28)}<div class="mm"><b>배너 문구 3안 · 결과 검토</b><span>◎ 검토 대기 · 20분 전 보고</span></div></div>
+            <div class="qp"><span>① 겨울 할인 시작</span><span>② 새해 준비 특가</span><span>③ 이번 주만 20%</span></div>
+            <div class="qa">${btn('결과 열기', 'secondary', { icon: 'eye' })}${btn('검토 완료', 'primary')}${btn('다시 요청', 'ghost')}</div></div>
         </div></div>`
       }), aside({ free: 0 }))}`
     }),
@@ -164,7 +176,7 @@
           tools: `<div class="inp" style="height:40px">${ic('search', 16)}<span class="ph">팀·프로젝트·리더 찾기</span></div><div class="hstack">${R.chip('전체 24', true)}${R.chip('⏳ 확인 기다림 5')}${R.chip('리더 없음 2')}</div>`,
           groups: [['팀', 14, ['dev', ...extra.slice(0, 3).map(toRow)]], ['프로젝트', 10, ['launch', toRow(extra[3])]]],
           more: '모두 보기 24개 · 다음 18개 ›'
-        }), detail({ ...LAUNCH, top: `<div class="banner wait"><div class="bm"><b>⏳ 확인 기다림 2</b><span>결제 모듈 설치 승인 · 배너 문구 검토</span></div><div class="ba">${btn('결재함에서 보기', 'secondary')}</div></div>` }), aside({ free: 3 }))}`
+        }), detail({ ...LAUNCH, top: `<div class="banner wait"><div class="bm"><b>⏳ 확인 기다림 2</b><span>결제 기능에 필요한 도구 설치 허락 · 배너 문구 검토</span></div><div class="ba">${btn('결재함에서 보기', 'secondary')}</div></div>` }), aside({ free: 3 }))}`
       });
     }
   });

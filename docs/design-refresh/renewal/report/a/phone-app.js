@@ -129,6 +129,7 @@
         title: '휴대폰이 연결하려고 해요',
         desc: '승인하면 이 폰에서 사무실 맥북의 업무·결재·대화를 볼 수 있어요.',
         body: `<div class="fileline">${ic('phone')}<div class="fm"><b>갤럭시 폴드 · 대표님 폰</b><span>방금 QR을 찍음 · 같은 와이파이 · 14:31</span></div>${badge('wait', '⏳ 승인 대기')}</div>
+          ${R.impact(['이 폰에서 업무·결재·대화 보기', '돈 나가는 일 없음', '언제든 연결 끊기 가능'])}
           <div class="hint">내가 찍은 게 아니면 반려해 주세요. 반려하면 QR을 새로 만들어요.</div>`,
         actions: `${btn('반려')}${btn('승인', 'primary')}`
       })

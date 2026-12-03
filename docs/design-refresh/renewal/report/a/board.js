@@ -32,6 +32,17 @@
     .board-seg{display:inline-flex;border:1px solid var(--input);border-radius:8px;overflow:hidden;background:var(--surface)}
     .board-seg button{border:0;background:none;min-height:38px;padding:0 12px;font:inherit;font-size:13px;font-weight:600;color:var(--muted);display:inline-flex;align-items:center;gap:6px}
     .board-seg button.on{background:var(--sel);color:var(--press)}
+    .board-pv{display:flex;flex-direction:column;gap:6px;border:1px solid var(--line);border-radius:8px;padding:8px;background:var(--surface2);min-width:0}
+    .board-pv .pl{font-size:12px;line-height:18px;font-weight:700;color:var(--muted)}
+    .board-pv .fs{display:flex;gap:6px;flex-wrap:wrap;min-width:0}
+    .board-pv .fs span{display:inline-flex;align-items:center;gap:4px;font-size:12px;line-height:18px;background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:2px 6px;min-width:0;overflow-wrap:anywhere}
+    .board-pv .btn{align-self:stretch}
+    .board-plan{display:flex;flex-direction:column;gap:6px;border:1px solid var(--line);border-radius:8px;padding:8px;min-width:0}
+    .board-plan dl{margin:0;display:flex;flex-direction:column;gap:2px;font-size:13px;line-height:20px}
+    .board-plan dl div{display:flex;gap:8px;min-width:0}
+    .board-plan dt{width:36px;flex:none;color:var(--muted);font-weight:600}
+    .board-plan dd{margin:0;flex:1;min-width:0;overflow-wrap:anywhere}
+    @media (max-width:767px){.board-pv .fs span,.board-pv .pl{font-size:14px;line-height:22px}.board-plan dl{font-size:15px;line-height:22px}.board-plan dt{width:40px}}
     .board-sk{display:flex;flex-direction:column;gap:8px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px}
   </style>`;
 
@@ -42,9 +53,16 @@
       ${c.desc ? `<div class="bd">${c.desc}</div>` : ''}
       <div class="bm">${c.b ? badge(c.b[0], c.b[1]) : ''}${c.f ? `${face(c.f, 20)}<span>${NAME[c.f]}</span>` : ''}${c.m ? `<span>· ${c.m}</span>` : ''}</div>
       ${c.prog ? `<div class="progress" role="img" aria-label="하위 업무 ${c.prog[0]}/${c.prog[1]}"><i style="width:${Math.round((c.prog[0] / c.prog[1]) * 100)}%"></i></div><div class="bm"><span>하위 업무 ${c.prog[0]}/${c.prog[1]}${c.step ? ` · ${c.step}` : ''}</span></div>` : ''}
+      ${c.pv || ''}
       ${c.why ? `<p class="why">${c.why}</p>` : ''}
       ${c.acts ? `<div class="ba">${c.acts}</div>` : ''}
     </article>`;
+
+  // 결과 미리보기: 검토 버튼보다 먼저 결과를 열어 보게 한다 (D07)
+  const pv = (files, n) => `<div class="board-pv"><span class="pl">결과 ${n ?? files.length}개 · 먼저 열어 보세요</span><div class="fs">${files.map((f) => `<span>${ic('file', 14)}${f}</span>`).join('')}</div>${btn('결과 열어 보기', 'secondary', { icon: 'eye' })}</div>`;
+  // 기획안 요약: 범위·담당·영향을 읽고 승인 (D07 · copy 기획 확인 영향 줄)
+  const planSum = (rows, imp) => `<div class="board-plan"><dl>${rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>${R.impact(imp)}</div>`;
+  const REVIEW_ACTS = `${btn('검토 완료', 'primary', { icon: 'check' })}${btn('다시 요청')}`;
 
   const COLS = [
     ['todo', '할 일', '담당을 고르고 시작하면 지시돼요'],
@@ -78,7 +96,7 @@
     { t: '서버 로그 정리', f: 'baek', b: ['info', '▶ 진행 중'], m: '3분째' }
   ];
   const REVIEW = [
-    { t: '홈페이지 검토', f: 'baek', b: ['info', '◎ 검토 대기'], m: '마감 오늘 18:00', desc: '첫 화면 문구를 바꾸고 폰·PC 화면 2장을 첨부했어요.', acts: `${btn('검토 완료', 'primary', { icon: 'check' })}${btn('다시 요청')}` }
+    { t: '홈페이지 검토', f: 'baek', b: ['info', '◎ 검토 대기'], m: '마감 오늘 18:00', desc: '첫 화면 문구를 바꾸고 폰·PC 화면 2장을 첨부했어요.', pv: pv(['PC 화면', '폰 화면', '바뀐 문구 정리']), acts: REVIEW_ACTS }
   ];
 
   const filters = (o = {}) => `<div class="hstack">${R.chip(`전체 ${o.all ?? 9}`, !o.mine)}${R.chip(`⏳ 내 확인 필요 ${o.mineN ?? 1}`, !!o.mine)}${R.chip('프로젝트: 출시 준비')}${R.chip('담당: 전체')}${o.extra || ''}</div>`;
@@ -123,9 +141,11 @@
           todo: { n: 2, cards: TODO },
           doing: { n: 2, cards: DOING },
           review: { n: 3, cards: [
-            { t: '출시 준비 기획', f: 'pyo', tag: '<span class="proposal">🗂 기획 확인 대기</span>', b: ['wait', '⏳ 승인 대기'], m: '1시간 12분째', desc: '하위 업무 5개로 나눠 백서버·채컬러에게 배정하려고 해요.', acts: `${btn('승인', 'primary')}${btn('반려')}`, cls: 'sel', why: '승인하면 하위 업무가 배정되고 진행 중으로 옮겨요.' },
+            { t: '출시 준비 기획', f: 'pyo', tag: '<span class="proposal">🗂 기획 확인 대기</span>', b: ['wait', '⏳ 승인 대기'], m: '1시간 12분째', desc: '하위 업무 5개로 나눠 백서버·채컬러에게 배정하려고 해요.',
+              pv: planSum([['범위', '결제·문구·화면 점검, 안내 메일 초안'], ['담당', '백서버 3개 · 채컬러 2개']], ['약 3시간', 'AI 사용량 보통', '돈·외부 전송 없음']),
+              acts: `${btn('기획안 열어 보기', 'secondary', { icon: 'eye' })}${btn('승인', 'primary')}${btn('반려', 'ghost')}`, cls: 'sel', why: '승인하면 하위 업무가 배정되고 진행 중으로 옮겨요.' },
             ...REVIEW,
-            { t: '배너 문구 3안', f: 'chae', b: ['info', '◎ 검토 대기'], m: '20분 전 보고', acts: `${btn('검토 완료', 'primary', { icon: 'check' })}${btn('다시 요청')}` }
+            { t: '배너 문구 3안', f: 'chae', b: ['info', '◎ 검토 대기'], m: '20분 전 보고', pv: pv(['① 겨울 할인 시작', '② 새해 준비 특가', '③ 이번 주만 20%'], 3), acts: REVIEW_ACTS }
           ] },
           done: { n: 12, cards: DONE, more: '완료·보관 모두 보기 12건 ›' }
         }, 'review')}`
@@ -146,7 +166,7 @@
         ${board({
           todo: { n: 3, cards: [
             { t: '고객 안내 메일 발송', f: 'ryu', b: ['err', '! 실패'], m: '25분 전', cls: 'fail sel', desc: '300통 중 120통 보낸 뒤 멈췄어요. 다시 시도하면 남은 180통만 보내요.', acts: `${btn('다시 시도', 'primary', { icon: 'retry' })}${btn('관련 대화')}` },
-            { t: 'API 문서 갱신', f: 'baek', b: ['err', '↺ 재검토 필요'], m: '대표가 다시 요청함', acts: btn('시작', 'secondary', { icon: 'play' }) },
+            { t: '기능 안내 문서 갱신', f: 'baek', b: ['err', '↺ 재검토 필요'], m: '대표가 다시 요청함', acts: btn('시작', 'secondary', { icon: 'play' }) },
             TODO[1]
           ] },
           doing: { n: 2, cards: DOING },
@@ -163,7 +183,8 @@
           t: R.LONG_TITLE, clamp: true, f: 'ryu', cls: 'sel', b: ['info', '◎ 검토 대기'], m: '마감 12월 5일(금) 18:00',
           tag: '<span class="board-tag">💬 고객지원 단체방에서 온 일</span><span class="board-tag">첨부 4</span>',
           desc: `<div class="clamp3">${R.LONG_TEXT}</div><button class="more-link">더 보기 (전체 8줄)</button>`,
-          acts: `${btn('검토 완료', 'primary', { icon: 'check' })}${btn('다시 요청')}`
+          pv: pv(['상담 기록 분류표', '자주 묻는 질문 답변 초안', '안내 메일 짧은 판', '근거 상담 번호 목록']),
+          acts: REVIEW_ACTS
         }] },
         done: { n: 12, cards: DONE, more: '완료·보관 모두 보기 12건 ›' }
       }, 'review')}`
@@ -177,7 +198,7 @@
           ${board({
             todo: { n: 32, ...many([TODO[0], TODO[1], { t: '결제 화면 문구 점검', f: 'pyo', b: ['neutral', '○ 대기'], m: '마감 금요일', acts: btn('시작', 'secondary', { icon: 'play' }) }], '모두 보기 32건 ›') },
             doing: { n: 14, ...many([...DOING, { t: '매출 표 갱신', f: 'ryu', b: ['info', '▶ 진행 중'], m: '40분째' }], '모두 보기 14건 ›') },
-            review: { n: 9, ...many([REVIEW[0], { t: 'API 문서 갱신', f: 'baek', b: ['info', '◎ 검토 대기'], m: '48분 전 보고', acts: `${btn('검토 완료', 'primary', { icon: 'check' })}${btn('다시 요청')}` }], '모두 보기 9건 ›') },
+            review: { n: 9, ...many([REVIEW[0], { t: '기능 안내 문서 갱신', f: 'baek', b: ['info', '◎ 검토 대기'], m: '48분 전 보고', pv: pv(['바뀐 문서 1개']), acts: REVIEW_ACTS }], '모두 보기 9건 ›') },
             done: { n: 280, ...many(DONE, '완료·보관 모두 보기 280건 ›') }
           }, 'todo')}
           <div class="small muted">칸마다 앞 3건만 보여 드려요. 나머지는 '모두 보기'에서 50건씩 나눠 봐요.</div>`

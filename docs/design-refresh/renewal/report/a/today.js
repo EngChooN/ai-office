@@ -5,7 +5,7 @@
 
   const PENDING = [
     { id: 'mail', f: 'ryu', t: '고객 안내 메일 발송', k: '다시 시도', b: ['err', '! 실패'], m: '류데이터 · 25분 전 실패' },
-    { id: 'pay', f: 'pyo', t: '결제 모듈 설치', k: '권한 승인', b: ['wait', '⏳ 승인 대기'], m: '표테스트 · 1시간 12분 기다림' },
+    { id: 'pay', f: 'pyo', t: '결제 기능에 필요한 도구 설치', k: '허락 요청', b: ['wait', '⏳ 승인 대기'], m: '표테스트 · 1시간 12분 기다림' },
     { id: 'home', f: 'baek', t: '홈페이지 검토', k: '결과 검토', b: ['info', '◎ 검토 대기'], m: '백서버 · 마감 오늘 18:00' }
   ];
   const RUNNING = [
@@ -29,7 +29,6 @@
   const list = (pend, run, o = {}) => `<section class="pane">
       ${tabs([['오늘 할 일', pend.length + run.length, true], ['완료·보관', o.doneCount ?? 12]])}
       <div class="sh"><h2>처리 대기 <span class="n">${o.pendCount ?? pend.length}</span></h2><span class="note">내가 할 일</span></div>
-      <div class="rule"><b>정렬</b> 실패 → 승인·질문(오래된 순) → 마감 가까운 순</div>
       ${pend.length ? R.rows(pend.map((p) => ({ ...p, sel: p.id === o.sel }))) : `<div class="pane-pad small muted" style="border-top:1px solid var(--line)">✓ 지금 처리할 일이 없어요.</div>`}
       ${o.more ? `<div class="pane-pad" style="border-top:1px solid var(--line);padding-top:8px;padding-bottom:8px"><button class="more-link">모두 보기 ${o.more}건 ›</button></div>` : ''}
     </section>
@@ -41,8 +40,10 @@
       <div><div class="crumb">오늘의 업무 ${ic('chev', 12)} ${o.crumb || '처리 대기'}</div>
         <h2 class="dt">${o.title}</h2>
         <div class="dmeta">${o.badge}${face(o.f, 20)}<b>${NAME[o.f]}</b><span>· ${o.meta}</span></div>
-        ${o.actions ? `<div class="dact pc-only">${o.actions}</div>` : ''}</div>
+        ${o.actions && !o.below ? `<div class="dact pc-only">${o.actions}</div>` : ''}</div>
       ${o.body}
+      ${o.actions && o.below ? `<div class="today-decide">${o.below}<div class="dact pc-only" style="margin-top:0">${o.actions}</div></div>` : ''}
+      ${o.after || ''}
     </section>`;
 
   const homeDetail = (state) => {
@@ -62,12 +63,14 @@
     });
   };
 
+  // 승인 상세: 무엇을 허락하나요 → 바뀌는 것 → 영향 한 줄 + 이번 승인·반려 → 자세히(명령 원문) → 고급(앞으로 자동 승인)
   const payDetail = () => detail({
-    f: 'pyo', title: '결제 모듈 설치', badge: badge('wait', '⏳ 승인 대기'), meta: '1시간 12분 기다림',
-    actions: `${btn('승인', 'primary')}${btn('반려')}${btn('앞으로 자동 승인', 'ghost')}`,
-    body: `<div class="dsec"><h3>무엇을 허락하나요</h3><div class="quote">표테스트가 <b>사무실 맥북</b>에서 결제 모듈 설치 명령을 실행하려고 해요.</div></div>
-      <div class="dsec"><h3>실행하면 바뀌는 것</h3><ul class="tl"><li>• 프로젝트 폴더에 결제 모듈 파일이 추가돼요</li><li>• 인터넷에서 설치 파일을 받아요 (약 12MB)</li><li>• 돈이 나가거나 외부로 보내는 일은 없어요</li></ul></div>
-      <div class="dsec"><h3>명령 <button class="more-link">명령 보기</button></h3><div class="hint">npm install @pay/checkout</div></div>`
+    f: 'pyo', title: '결제 기능에 필요한 도구 설치', badge: badge('wait', '⏳ 승인 대기'), meta: '1시간 12분 기다림',
+    actions: `${btn('승인', 'primary')}${btn('반려')}`,
+    below: R.impact(['폴더에 결제 기능 파일 추가', '설치 파일 받기 약 12MB', '돈·외부 전송 없음']),
+    body: `<div class="dsec"><h3>무엇을 허락하나요</h3><div class="quote">표테스트가 <b>사무실 맥북</b>에 결제 기능에 필요한 도구를 설치하려고 해요.</div></div>
+      <div class="dsec"><h3>실행하면 바뀌는 것</h3><ul class="tl"><li>• 프로젝트 폴더에 결제 기능 파일이 추가돼요</li><li>• 인터넷에서 설치 파일을 받아요 (약 12MB)</li><li>• 돈이 나가거나 외부로 보내는 일은 없어요</li></ul></div>`,
+    after: `${R.more('<div class="small muted">표테스트가 실행할 명령 원문이에요.</div><div class="hint">npm install @pay/checkout</div>', '자세히 · 실행할 명령')}${R.autoRule('표테스트의 설치')}`
   });
 
   const mailDetail = () => detail({
@@ -87,14 +90,25 @@
   });
 
   const head = { active: 'today', title: '오늘의 업무', sub: '12월 3일 목요일 · 예시 자료', actions: `<div class="inp" style="width:220px;height:40px">${ic('search', 16)}<span class="ph">업무·직원 찾기</span></div>${btn('새 업무', 'primary', { icon: 'plus' })}` };
-  const page = (o) => R.shell({ ...head, ...o });
+  const CSS = `<style>
+    .today-decide{display:flex;flex-direction:column;gap:10px;border-top:1px solid var(--line);padding-top:16px}
+    .today-try{display:flex;flex-direction:column;gap:10px}
+    .today-try .chiprow .btn{white-space:normal;text-align:left}
+    .today-try .go{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+    .today-try .go .inp{flex:1 1 220px}
+  </style>`;
+  const page = (o) => R.shell({ ...head, ...o, body: CSS + (o.body || '') });
 
   R.page('today', {
     empty: () => page({
       counts: { today: 0, inbox: 0 },
       body: `<div class="split has-aside"><div class="list">
-          ${empty({ f: 'chae', title: '아직 맡긴 일이 없어요', desc: '직원에게 첫 업무를 맡기면 여기에 처리할 일과 진행 상황이 모여요.', action: btn('새 업무', 'primary', { icon: 'plus' }) })}
-          <div class="card"><div class="lbl-s">이렇게 맡겨 보세요</div><div class="chiprow">${R.chip('주간 매출 요약해 줘')}${R.chip('홈페이지 문구 검토해 줘')}</div></div>
+          ${empty({ f: 'chae', title: '아직 맡긴 일이 없어요', desc: '아래 칸에 맡길 일을 적거나 예시를 눌러 보세요. 맡긴 일은 여기에 진행 상황과 함께 모여요.' })}
+          <div class="card today-try"><h3 class="ctitle" style="font-size:16px;line-height:24px">첫 일 맡기기</h3>
+            <div class="lbl-s" style="margin:0">예시를 누르면 아래 칸에 바로 채워져요</div>
+            <div class="chiprow">${btn('이번 주 할 일 정리해 줘')}${btn('이 글 쉽게 고쳐 줘')}${btn('주간 매출 요약해 줘')}</div>
+            <div class="go"><div class="inp"><span class="ph">무엇을 맡길까요?</span></div>${btn('류데이터에게 맡기기', 'primary', { icon: 'send' })}</div>
+            <div class="small muted">받을 직원은 맡기기 전에 바꿀 수 있어요. 직원이 한 명도 없으면 이 자리에 ‘첫 직원 데려오기’ 버튼이 나와요.</div></div>
         </div>
         <div class="detail pc-only"><section class="pane det"><h2 class="ctitle">업무를 고르면 여기에 내용이 보여요</h2><p class="muted" style="margin:0">처리 대기 → 진행 중 → 완료·보관 순서로 보여 드려요. 끝난 일은 보고·결과물에 모여요.</p></section></div>
         ${aside({ working: 0, waiting: 0, noRecent: true })}</div>`
@@ -142,7 +156,7 @@
     }),
     many: () => {
       const more = [
-        { f: 'baek', t: 'API 문서 갱신', k: '질문 답변', b: ['wait', '? 질문'], m: '백서버 · 48분 기다림' },
+        { f: 'baek', t: '기능 안내 문서 갱신', k: '질문 답변', b: ['wait', '? 질문'], m: '백서버 · 48분 기다림' },
         { f: 'chae', t: '배너 3종 색 확인', k: '결과 검토', b: ['info', '◎ 검토 대기'], m: '채컬러 · 마감 내일' }
       ];
       return page({

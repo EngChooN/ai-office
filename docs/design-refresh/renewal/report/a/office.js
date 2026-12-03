@@ -48,6 +48,11 @@
     .office-mini div{border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:12px;line-height:18px;min-width:0}
     .office-mini div.on{border-color:var(--primary);background:var(--sel)}
     .office-mini b{display:block;font-size:13px}
+    .office-blank{min-height:240px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;padding:24px 16px;border-radius:8px;background:var(--surface2);border:1px dashed var(--input)}
+    @media (min-width:768px){.office-blank{aspect-ratio:16/10}}
+    .office-blank b{font-size:18px;line-height:26px}
+    .office-blank p{margin:0;font-size:14px;line-height:22px;color:var(--muted);max-width:360px}
+    @media (max-width:767px){.office-blank p{font-size:16px;line-height:24px}}
   </style>`;
 
   // 지도 위 표시: [얼굴 키, x%, y%, kind, 글]
@@ -67,10 +72,11 @@
       ${o.more ? `<div class="pane-pad" style="border-top:1px solid var(--line);padding-top:8px;padding-bottom:8px"><button class="more-link">${o.more}</button></div>` : ''}
     </section>`;
   const askCard = () => `<div class="office-ask"><div class="hstack">${badge('wait', '⏳ 승인 대기')}<span class="small muted">1시간 12분 기다림</span></div>
-      <b>표테스트 · 결제 모듈 설치</b><div class="small">사무실 맥북에서 설치 명령을 실행하려고 해요. 돈이 나가거나 외부로 보내는 일은 없어요.</div>
+      <b>표테스트 · 결제 기능에 필요한 도구 설치</b><div class="small">결제 기능 검사에 쓸 도구를 사무실 맥북에 설치하려고 해요.</div>
+      ${R.impact(['사무실 맥북에 도구 1개 설치', '돈·외부 전송 없음'])}
       <div class="act">${btn('반려')}${btn('승인', 'primary')}</div><button class="more-link" style="padding:0;text-align:left">결재함에서 자세히 보기 ›</button></div>`;
   const BASE_GROUPS = [
-    ['확인 필요 1', 'wait', [['pyo', 'wait', '결제 모듈 설치 승인 요청 · 1시간 12분째']], askCard()],
+    ['확인 필요 1', 'wait', [['pyo', 'wait', '결제 기능 도구 설치 승인 요청 · 1시간 12분째']], askCard()],
     ['일하는 중 2', '', [['ryu', 'work', '주간 매출 요약 · 12분째'], ['baek', 'work', '서버 로그 정리 · 3분째']]],
     ['쉬는 중 1', '', [['chae', 'rest', '최근: 로그인 화면 수정 · 어제 17:20']]]
   ];
@@ -103,12 +109,14 @@
     </aside>`;
 
   R.page('office', {
+    // 빈 사무실: 직원이 가득한 지도 대신 중립 빈 면 + 안내 하나 (D03). 폰은 이 카드 하나만
     empty: () => page({
       sub: '1층 사무실 · 직원 0명 · 예시 자료',
       counts: { today: 0, inbox: 0 },
-      body: grid(stageBox({ dim: true, legend: legend(0, 0, 0), cover: `<div class="office-cover"><b>아직 사무실에 직원이 없어요</b><span>직원을 추가하면 자리에 앉아 일하는 모습이 보여요.</span>${btn('＋ 새 직원', 'primary')}</div>` }),
-        `<section class="pane"><div class="sh"><h2>1층 직원 <span class="n">0</span></h2></div><div style="padding:0 16px 16px">${empty({ f: 'chae', title: '직원이 없어요', desc: '첫 직원을 추가하면 이 목록과 지도에 함께 나와요.', action: btn('＋ 새 직원', 'primary') })}</div></section>
-         <div class="card"><div class="lbl-s">처음이라면</div><div class="small">직원 추가 → 첫 업무 맡기기 → 결재함에서 확인, 세 단계면 돼요.</div><button class="more-link">안내 다시 보기 ›</button></div>`)
+      actions: '',
+      body: grid(`<section class="office-stagebox" aria-label="빈 사무실">${floors([['1층 사무실', true]], { right: '' })}
+          <div class="office-blank"><b>아직 사무실에 직원이 없어요</b><p>첫 직원을 데려오면 빈자리에 앉아 일하는 모습이 여기에 보여요. 직원 추가 → 첫 업무 맡기기 → 결재함에서 확인, 세 단계면 돼요.</p>${btn('＋ 첫 직원 데려오기', 'primary', { lg: true })}<button class="more-link">처음 안내 다시 보기 ›</button></div></section>`,
+        `<section class="pane pc-only"><div class="sh"><h2>1층 직원 <span class="n">0</span></h2></div><div class="pane-pad small muted" style="padding-top:0">직원을 데려오면 이 목록에 이름과 하는 일이 나와요.</div></section>`)
     }),
     loading: () => page({
       body: `${R.loading('사무실 지도를 불러오는 중…')}` + grid(`<section class="office-stagebox" aria-hidden="true"><div class="hstack"><span class="sk" style="width:96px;height:36px"></span><span class="sk" style="width:96px;height:36px"></span></div><span class="sk" style="height:auto;aspect-ratio:16/10"></span><span class="sk s"></span></section>`,
@@ -116,22 +124,24 @@
     }),
     progress: () => page({
       body: grid(stageBox({ pins: [['ryu', 24, 42, 'info', '▶ 주간 매출 요약'], ['baek', 62, 34, 'info', '▶ 서버 로그 정리'], ['chae', 40, 72, 'info', '▶ 랜딩 시안 정리'], ['pyo', 78, 66, '', '– 쉬는 중']], legend: legend(3, 0, 1) }),
-        staffList([['일하는 중 3', '', [['ryu', 'work', '주간 매출 요약 · 12분째 · 최근 14:05', true], ['baek', 'work', '서버 로그 정리 · 3분째'], ['chae', 'work', '랜딩 시안 정리 · 2/3단계']]], ['쉬는 중 1', '', [['pyo', 'rest', '최근: 결제 모듈 설치 · 13:40']]]]),
+        staffList([['일하는 중 3', '', [['ryu', 'work', '주간 매출 요약 · 12분째 · 최근 14:05', true], ['baek', 'work', '서버 로그 정리 · 3분째'], ['chae', 'work', '랜딩 시안 정리 · 2/3단계']]], ['쉬는 중 1', '', [['pyo', 'rest', '최근: 결제 기능 도구 설치 · 13:40']]]]),
         { aside: aside('ryu') })
     }),
+    // 승인 대기: 폰은 대기 카드를 지도보다 먼저, 지도는 접어 둔다 (D04)
     waiting: () => page({
-      body: `${R.banner('wait', '⏳ 확인 필요 1건 · 표테스트', '결제 모듈 설치 승인을 1시간 12분째 기다리고 있어요.', btn('결재함 열기'))}` +
-        grid(stageBox({ pins: PINS }), staffList(BASE_GROUPS), { aside: aside('pyo', { now: '⏳ 결제 모듈 설치 승인 기다림 · 1시간 12분째' }) })
+      body: `<div class="pc-only">${R.banner('wait', '⏳ 확인 필요 1건 · 표테스트', '결제 기능 도구 설치 승인을 1시간 12분째 기다리고 있어요.', btn('결재함 열기'))}</div>
+        <div class="ph-only stack"><div class="office-grp wait" style="border-radius:8px;border:0">확인 필요 1 · 표테스트</div>${askCard().replace('class="office-ask"', 'class="office-ask" style="margin:0"')}${R.adv(stageBox({ pins: PINS }), '직원 자리와 상태를 그림으로 봐요', '사무실 지도')}</div>` +
+        grid(`<div class="pc-only">${stageBox({ pins: PINS })}</div>`, staffList(BASE_GROUPS.map((g, i) => (i === 0 ? [g[0], g[1], g[2], `<div class="pc-only">${g[3]}</div>`] : g))), { aside: aside('pyo', { now: '⏳ 결제 기능 도구 설치 승인 기다림 · 1시간 12분째' }) })
     }),
     done: () => page({
       body: grid(stageBox({ pins: [['ryu', 24, 42, 'ok', '✓ 주간 매출 요약 끝'], ['baek', 62, 34, 'info', '▶ 서버 로그 정리'], ['chae', 40, 72, '', '– 쉬는 중'], ['pyo', 78, 66, '', '– 쉬는 중']], right: btn('꾸미는 중', 'secondary', { icon: 'edit' }) }),
-        staffList([['방금 끝냄 1', '', [['ryu', 'done', '주간 매출 요약 · 14:32 완료 · 보고 1']]], ['일하는 중 1', '', [['baek', 'work', '서버 로그 정리 · 3분째']]], ['쉬는 중 2', '', [['chae', 'rest', '최근: 로그인 화면 수정'], ['pyo', 'rest', '최근: 결제 모듈 설치']]]], { doneToday: 8 })),
+        staffList([['방금 끝냄 1', '', [['ryu', 'done', '주간 매출 요약 · 14:32 완료 · 보고 1']]], ['일하는 중 1', '', [['baek', 'work', '서버 로그 정리 · 3분째']]], ['쉬는 중 2', '', [['chae', 'rest', '최근: 로그인 화면 수정'], ['pyo', 'rest', '최근: 결제 기능 도구 설치']]]], { doneToday: 8 })),
       overlay: drawer({ top: `<div class="donebox"><div class="dh">✓ 나무 책상을 놓았어요</div><div class="dd">류데이터 자리 옆 · 바로 저장했어요 · 되돌리려면 물건을 다시 누르세요</div></div>` })
     }),
     error: () => page({
       body: `${R.banner('err', '! 사무실 그림을 불러오지 못했어요', '그림 파일을 읽는 중 문제가 생겼어요. 직원 상태는 아래 목록에서 그대로 볼 수 있어요.', btn('다시 시도', 'secondary', { icon: 'retry' }))}` +
-        grid(stageBox({ noMap: true, legend: legend(), cover: `<div class="office-cover"><b>! 지도를 표시할 수 없어요</b><span>office-map 그림 읽기 실패 · 14:21</span>${btn('다시 시도', 'primary', { icon: 'retry' })}</div>` }),
-          staffList([['문제 생김 1', 'err', [['ryu', 'err', '고객 안내 메일 발송 · 25분 전 멈춤']]], ['일하는 중 2', '', [['baek', 'work', '서버 로그 정리 · 3분째'], ['chae', 'work', '랜딩 시안 정리']]], ['확인 필요 1', 'wait', [['pyo', 'wait', '결제 모듈 설치 승인 요청']]]]),
+        grid(stageBox({ noMap: true, legend: legend(), cover: `<div class="office-cover"><b>! 지도를 표시할 수 없어요</b><span>사무실 그림 파일 읽기 실패 · 14:21</span>${btn('다시 시도', 'primary', { icon: 'retry' })}</div>` }),
+          staffList([['문제 생김 1', 'err', [['ryu', 'err', '고객 안내 메일 발송 · 25분 전 멈춤']]], ['일하는 중 2', '', [['baek', 'work', '서버 로그 정리 · 3분째'], ['chae', 'work', '랜딩 시안 정리']]], ['확인 필요 1', 'wait', [['pyo', 'wait', '결제 기능 도구 설치 승인 요청']]]]),
           { aside: aside('ryu', { now: '! 고객 안내 메일 발송 멈춤 · 메일 서비스 로그인 만료' }) }),
       overlay: toast({ kind: 'err', title: '지도를 불러오지 못했어요', desc: '직원 목록은 그대로 쓸 수 있어요', actions: btn('다시 시도', 'ghost') })
     }),
@@ -144,17 +154,17 @@
          ${staffList(BASE_GROUPS.slice(1), { total: 4 })}`, { aside: aside('ryu', { now: `<span class="clamp2">▶ ${R.LONG_TITLE}</span>` }) })
     }),
     many: () => {
-      const rows = [['ryu', 'work', '주간 매출 요약 · 12분째'], ['baek', 'work', '서버 로그 정리 · 3분째'], ['chae', 'work', '배너 3종 색 확인'], ['pyo', 'work', '회귀 테스트 41/120'], ['ryu', 'work', '매출 표 갱신 · 40분째']];
+      const rows = [['ryu', 'work', '주간 매출 요약 · 12분째'], ['baek', 'work', '서버 로그 정리 · 3분째'], ['chae', 'work', '배너 3종 색 확인'], ['pyo', 'work', '기존 기능 다시 확인 41/120'], ['ryu', 'work', '매출 표 갱신 · 40분째']];
       return page({
         sub: '5개 층 · 직원 24명 · 예시 자료',
         body: grid(`<section class="office-stagebox" aria-label="사무실 지도">
             <div class="hscroll"><div class="office-floors" style="flex-wrap:nowrap">${[['1층 개발', true], ['2층 디자인'], ['3층 분석'], ['4층 회의실'], ['5층 휴게실'], ['옥상']].map(([t, on]) => R.chip(t, !!on)).join('')}</div></div>
             <div class="office-mini pc-only">${[['1층 개발', '▶ 6 · ⏳ 2', true], ['2층 디자인', '▶ 3 · ⏳ 1'], ['3층 분석', '▶ 4'], ['4층 회의실', '회의 1 진행 중']].map(([t, s, on]) => `<div class="${on ? 'on' : ''}"><b>${t}</b>${s}</div>`).join('')}</div>
             ${stage({ pins: PINS })}${legend(13, 3, 8)}</section>`,
-          staffList([['확인 필요 3', 'wait', [['pyo', 'wait', '결제 모듈 설치 · 1시간 12분'], ['baek', 'wait', 'API 문서 질문 · 48분'], ['chae', 'wait', '배너 시안 검토 · 20분']]], ['일하는 중 13', '', rows]], {
+          staffList([['확인 필요 3', 'wait', [['pyo', 'wait', '결제 기능 도구 설치 · 1시간 12분'], ['baek', 'wait', '기능 안내 문서 질문 · 48분'], ['chae', 'wait', '배너 시안 검토 · 20분']]], ['일하는 중 13', '', rows]], {
             title: '전체 직원', total: 24, doneToday: 41, more: '모두 보기 24명 ›',
             tools: `<div class="office-tools"><div class="inp">${ic('search', 16)}<span class="ph">이름·직무 찾기</span></div>${R.chip(`${ic('filter', 16)} 층: 1층`, true)}</div>`
-          }), { aside: aside('pyo', { now: '⏳ 결제 모듈 설치 승인 기다림' }) })
+          }), { aside: aside('pyo', { now: '⏳ 결제 기능 도구 설치 승인 기다림' }) })
       });
     }
   });

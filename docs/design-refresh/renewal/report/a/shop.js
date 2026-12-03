@@ -1,5 +1,5 @@
-// A · 상점. 탭 10개는 모든 폭에서 한 줄(.hscroll 가로 밀기), 탭마다 내용 폭을 같게 둔다.
-// 폰: 자금 줄 → 탭 → 내용 1칸 / 태블릿: 내용 전체 폭 / PC: 내용 + 오른쪽 현황 280(자금·받을 보상·최근 내역)
+// A · 꾸미기 상점. 게임 돈은 '코인'(₩는 진짜 돈인 AI 사용 비용에만). 분류 10개.
+// 폰·태블릿: 코인 줄 → '분류: 지금 분류 ▾ · 10개 중 n번째' 고르기 + 앞뒤 분류 → 내용 / PC(1024~): 분류 탭이 줄바꿈되어 모두 보임 + 오른쪽 현황 280
 (() => {
   const { ic, badge, btn, empty, toast } = R;
 
@@ -8,7 +8,14 @@
   .shop-grid>.shop-aside{display:none}
   @media (min-width:1024px){ .shop-grid{grid-template-columns:minmax(0,1fr) 280px;gap:24px} .shop-grid>.shop-aside{display:flex} }
   .shop-tabs{background:var(--surface);border:1px solid var(--line);border-radius:12px}
-  .shop-tabs .tabs{border-bottom:0;width:max-content;min-width:100%}
+  .shop-tabs .tabs{border-bottom:0;flex-wrap:wrap}
+  .shop-tabs{display:none}
+  .shop-cat{display:flex;flex-direction:column;gap:8px}
+  .shop-catsel{display:flex;align-items:center;gap:8px;min-height:48px;padding:0 14px;border:1px solid var(--input);border-radius:12px;background:var(--surface);font:inherit;font-size:15px;line-height:22px;color:var(--text);text-align:left;width:100%}
+  .shop-catsel .grow{min-width:0}
+  .shop-catsel .muted{font-size:13px}
+  .shop-catnb{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  @media (min-width:1024px){ .shop-tabs{display:block} .shop-cat{display:none} }
   .shop-fund{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 12px;border-radius:8px;background:var(--surface2);font-size:13px;line-height:20px;color:var(--muted)}
   .shop-fund b{color:var(--text);font-size:15px}
   .shop-fbar{display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:13px;line-height:20px;color:var(--muted);flex-wrap:wrap}
@@ -33,8 +40,15 @@
   .shop-long{white-space:normal}
   </style>`;
 
-  const TABS = ['오늘의 특가', '가구·소품', '레벨 전용', '벽지', '바닥', '책상', '의자', '도감', '미션·업적', '입출금 내역'];
-  const tabsBar = (on, mis = 3) => `<div class="hscroll shop-tabs">${R.tabs(TABS.map((t) => [t, t === '미션·업적' ? mis || null : null, t === on]))}</div>`;
+  const TABS = ['오늘의 특가', '가구·소품', '레벨 전용', '벽지', '바닥', '책상', '의자', '도감', '미션·업적', '코인 내역'];
+  // PC: 탭 10개가 줄바꿈되어 모두 보임 / 폰·태블릿: 지금 분류가 늘 보이는 고르기 단추 + 앞뒤 분류(분류가 더 있다는 표시)
+  const tabsBar = (on, mis = 3) => {
+    const i = TABS.indexOf(on);
+    const near = [TABS[i - 1], TABS[i + 1]].filter(Boolean);
+    return `<div class="shop-tabs">${R.tabs(TABS.map((t) => [t, t === '미션·업적' ? mis || null : null, t === on]))}</div>
+      <div class="shop-cat"><button class="shop-catsel" aria-haspopup="listbox" aria-label="분류 고르기, 지금 ${on}">${ic('menu', 18)}<span class="grow">분류 <b>${on}</b>${on === '미션·업적' && mis ? ` ${R.count(mis, '받을 보상')}` : ''}</span><span class="muted">${TABS.length}개 중 ${i + 1}번째</span>${ic('down', 16)}</button>
+        <div class="shop-catnb"><span class="small muted">다른 분류</span>${near.map((t) => R.chip(t)).join('')}${R.chip(`모두 ${TABS.length}개 ›`)}</div></div>`;
+  };
 
   const ITEMS = [
     ['화이트보드', ['neutral', '일반'], 120000, '회의실에 두면 회의 내용을 적어 둘 수 있어요. 회의가 조금 빨라져요.', 'whiteboard'],
@@ -46,7 +60,8 @@
     ['샌드백', ['neutral', '일반'], 36000, '스트레스를 푸는 곳. 휴게실 전용이에요.', 'punching-bag'],
     ['큰 책장', ['info', '고급'], 88000, '매뉴얼과 지식 문서를 꽂아 두는 책장이에요.', 'bookshelf']
   ];
-  const won = (n) => `₩${n.toLocaleString('ko-KR')}`;
+  // 게임 돈은 코인. ₩는 진짜 돈(AI 사용 비용)에만 쓴다
+  const won = (n) => `코인 ${n.toLocaleString('ko-KR')}`;
   const item = ([n, g, p, d, art], o = {}) => `<div class="card shop-item${o.sel ? ' sel' : ''}">
       <div class="shop-pic"><img src="${R.asset(`furn-${art}.png`)}" alt="${n} 그림"></div>
       <div class="hstack">${badge(g[0], g[1])}${o.sale ? badge('err', `할인 ${o.sale}`) : ''}${o.placed ? badge('ok', '✓ 놓음') : ''}</div>
@@ -61,7 +76,7 @@
       <div class="chips">${['전체', '일반', '고급', '★ 희귀', '◆ 전설'].map((g) => R.chip(g, g === (o.grade || '전체'))).join('')}</div>
       <div class="hstack">${R.chip(`${o.buyable ? '☑' : '☐'} 지금 살 수 있는 것만`, o.buyable)}${o.sort ? R.chip(`정렬: ${o.sort} ${ic('down', 14)}`) : ''}</div></div>`;
 
-  const fundBar = (amt = 1240000) => `<div class="shop-fbar ph-only"><span>${ic('coin', 16)} 회사 자금 <b>${won(amt)}</b></span><span>Lv.4 · 다음 레벨까지 ₩260,000</span></div>`;
+  const fundBar = (amt = 1240000) => `<div class="shop-fbar ph-only"><span>${ic('coin', 16)} 가진 코인 <b>${amt.toLocaleString('ko-KR')}</b></span><span>Lv.4 · 다음 레벨까지 코인 260,000</span></div>`;
 
   const MIS = [
     { t: '첫 결재 10건 처리하기', d: '결재함에서 승인·반려를 10번 해 보세요', now: 10, of: 10, r: 30000 },
@@ -83,24 +98,24 @@
   };
 
   const aside = (o = {}) => { o = { can: 3, ...o }; return `<aside class="shop-aside stack">
-      <div class="card"><div class="lbl-s">회사 자금</div><div class="big-num">${won(o.fund ?? 1240000)}</div>
-        <div class="small muted" style="margin-top:4px">Lv.4 · 다음 레벨까지 ₩260,000</div><div class="progress" style="margin-top:8px"><i style="width:72%"></i></div></div>
+      <div class="card"><div class="lbl-s">가진 코인 · 진짜 돈이 아니에요</div><div class="big-num">${(o.fund ?? 1240000).toLocaleString('ko-KR')}</div>
+        <div class="small muted" style="margin-top:4px">Lv.4 · 다음 레벨까지 코인 260,000</div><div class="progress" style="margin-top:8px"><i style="width:72%"></i></div></div>
       <div class="card"><div class="between"><h3 class="ctitle" style="font-size:15px;line-height:22px">받을 보상</h3>${o.can ? badge('wait', `⏳ ${o.can}건`) : badge('neutral', '0건')}</div>
-        <p class="small muted" style="margin:6px 0 0">${o.can ? `미션 ${o.can}개를 끝냈어요. 받기를 누르면 자금에 들어와요.` : '지금 받을 보상이 없어요.'}</p>
+        <p class="small muted" style="margin:6px 0 0">${o.can ? `미션 ${o.can}개를 끝냈어요. 받기를 누르면 코인이 들어와요.` : '지금 받을 보상이 없어요.'}</p>
         ${o.can ? `<div class="act" style="margin-top:12px">${btn(`모두 받기 (${o.can})`, 'primary', { block: true })}</div>` : ''}</div>
-      <div class="card"><div class="between" style="margin-bottom:4px"><h3 class="ctitle" style="font-size:15px;line-height:22px">최근 내역</h3><button class="more-link">입출금 내역 ›</button></div>
-        ${(o.hist || [['＋', '미션 보상', '+₩30,000', '오늘 10:12'], ['－', '초록 화분', '−₩18,000', '어제 17:40'], ['＋', '레벨업 보상', '+₩100,000', '12월 1일']]).map(([s, t, a, w]) => `<div class="mrow"><span class="badge ${s === '＋' ? 'ok' : 'neutral'}">${s}</span><div class="mm"><b>${t}</b><span>${w}</span></div><b class="small">${a}</b></div>`).join('')}</div>
+      <div class="card"><div class="between" style="margin-bottom:4px"><h3 class="ctitle" style="font-size:15px;line-height:22px">최근 코인 내역</h3><button class="more-link">코인 내역 ›</button></div>
+        ${(o.hist || [['＋', '미션 보상', '+30,000', '오늘 10:12'], ['－', '초록 화분', '−18,000', '어제 17:40'], ['＋', '레벨업 보상', '+100,000', '12월 1일']]).map(([s, t, a, w]) => `<div class="mrow"><span class="badge ${s === '＋' ? 'ok' : 'neutral'}">${s}</span><div class="mm"><b>${t}</b><span>${w}</span></div><b class="small">${a}</b></div>`).join('')}</div>
     </aside>`; };
 
   const head = {
-    active: 'shop', title: '상점', sub: '회사 자금으로 사무실 물건을 사고 미션 보상을 받아요 · 예시 자료',
-    actions: `<span class="shop-fund">${ic('coin', 16)} 회사 자금 <b>₩1,240,000</b></span><div class="inp pc-wide-only" style="width:200px;height:40px">${ic('search', 16)}<span class="ph">물건 찾기</span></div>`
+    active: 'shop', title: '꾸미기 상점', sub: '코인으로 사무실 물건을 사고 미션 보상을 받아요 · 코인은 진짜 돈이 아니에요 · 예시 자료',
+    actions: `<span class="shop-fund">${ic('coin', 16)} 가진 코인 <b>1,240,000</b></span><div class="inp pc-wide-only" style="width:200px;height:40px">${ic('search', 16)}<span class="ph">물건 찾기</span></div>`
   };
   const page = (main, o = {}) => R.shell({ ...head, ...o.shell, body: `${CSS}${fundBar(o.fund)}<div class="shop-grid"><div class="stack">${main}</div>${aside(o.aside)}</div>` });
 
   R.page('shop', {
     empty: () => page(`${tabsBar('가구·소품', 0)}${filters({ grade: '◆ 전설', buyable: true })}
-        ${empty({ f: 'chae', title: '조건에 맞는 물건이 없어요', desc: '‘◆ 전설’ 등급 중 지금 자금으로 살 수 있는 물건이 없어요. 필터를 지우거나 미션으로 자금을 모아 보세요.', action: `<div class="hstack" style="justify-content:center;margin-top:16px">${btn('필터 지우기', 'primary')}${btn('미션 보기')}</div>` })}`, { aside: { can: 0 } }),
+        ${empty({ f: 'chae', title: '조건에 맞는 물건이 없어요', desc: '‘◆ 전설’ 등급 중 지금 코인으로 살 수 있는 물건이 없어요. 필터를 지우거나 미션으로 코인을 모아 보세요.', action: `<div class="hstack" style="justify-content:center;margin-top:16px">${btn('필터 지우기', 'primary')}${btn('미션 보기')}</div>` })}`, { aside: { can: 0 } }),
 
     loading: () => page(`${tabsBar('미션·업적', null)}${R.loading('미션과 업적을 불러오는 중…')}
         <section class="pane" aria-hidden="true">${[1, 2, 3, 4].map(() => `<div class="shop-mis"><div class="mm" style="display:flex;flex-direction:column;gap:8px"><span class="sk l"></span><span class="sk s"></span><span class="sk" style="height:8px"></span></div><span class="sk" style="width:64px;height:32px"></span></div>`).join('')}</section>`,
@@ -112,32 +127,31 @@
         ${R.sec('숨은 업적', 4, '조건은 비밀이에요', `<div class="pane-pad small muted" style="border-top:1px solid var(--line)">🔒 숨은 업적 4개 · 사무실에서 여러 가지를 해 보면 열려요.</div>`)}`, { aside: { can: 0 } }),
 
     waiting: () => page(`${tabsBar('미션·업적', 3)}
-        ${R.banner('wait', '⏳ 받을 수 있는 보상 3건', '미션을 끝냈어요. 받기를 눌러야 회사 자금에 들어와요.', btn('모두 받기 (3)', 'primary'))}
+        ${R.banner('wait', '⏳ 받을 수 있는 보상 3건', '미션을 끝냈어요. 받기를 눌러야 코인이 들어와요.', btn('모두 받기 (3)', 'primary'))}
         ${R.sec('받을 수 있음', 3, '오래된 순', MIS.slice(0, 3).map((m) => mission(m, 'can')).join(''))}
         ${R.sec('진행 중', 3, '', MIS.slice(3).map((m) => mission(m, 'run')).join(''))}`, { aside: { can: 3 } }),
 
     done: () => R.shell({
-      ...head, actions: `<span class="shop-fund">${ic('coin', 16)} 회사 자금 <b>₩1,340,000</b></span>`,
+      ...head, actions: `<span class="shop-fund">${ic('coin', 16)} 가진 코인 <b>1,340,000</b></span>`,
       body: `${CSS}${fundBar(1340000)}<div class="shop-grid"><div class="stack">${tabsBar('미션·업적', 0)}
-        ${R.banner('ok', '✓ 보상 3건 ₩100,000을 받았어요', '회사 자금에 들어왔어요. 입출금 내역에도 남겼어요.', btn('입출금 내역 보기', 'secondary'))}
+        ${R.banner('ok', '✓ 보상 3건 코인 100,000을 받았어요', '가진 코인에 들어왔어요. 코인 내역에도 남겼어요.', btn('코인 내역 보기', 'secondary'))}
         ${R.sec('받음', 3, '방금', MIS.slice(0, 3).map((m) => mission(m, 'got')).join(''))}
         ${R.sec('진행 중', 3, '', MIS.slice(3).map((m) => mission(m, 'run')).join(''))}</div>
-        ${aside({ fund: 1340000, can: 0, hist: [['＋', '미션 보상 3건', '+₩100,000', '방금'], ['＋', '미션 보상', '+₩30,000', '오늘 10:12'], ['－', '초록 화분', '−₩18,000', '어제 17:40']] })}</div>`,
-      overlay: toast({ title: '보상 ₩100,000을 받았어요', desc: '미션 3개 · 회사 자금 ₩1,340,000', actions: btn('입출금 내역', 'ghost') })
+        ${aside({ fund: 1340000, can: 0, hist: [['＋', '미션 보상 3건', '+100,000', '방금'], ['＋', '미션 보상', '+30,000', '오늘 10:12'], ['－', '초록 화분', '−18,000', '어제 17:40']] })}</div>`,
+      overlay: toast({ title: '보상 코인 100,000을 받았어요', desc: '미션 3개 · 가진 코인 1,340,000', actions: btn('코인 내역', 'ghost') })
     }),
 
     error: () => R.shell({
       ...head,
       body: `${CSS}${fundBar()}<div class="shop-grid"><div class="stack">${tabsBar('가구·소품')}
-        ${R.banner('err', '! ‘오락기’를 사지 못했어요', '상점 서버에 연결하지 못했어요. 자금은 빠지지 않았어요. 잠시 뒤 다시 시도해 주세요.', btn('다시 시도', 'secondary', { icon: 'retry' }))}
+        ${R.banner('err', '! ‘오락기’를 사지 못했어요', '상점 서버에 연결하지 못했어요. 코인은 빠지지 않았어요. 잠시 뒤 다시 시도해 주세요.', btn('다시 시도', 'secondary', { icon: 'retry' }))}
         ${filters()}
         <div class="cards sm">
           ${item(ITEMS[5], { sel: true, action: btn('다시 시도', 'primary', { icon: 'retry' }) })}
-          ${item(['대형 수족관', ['info', '◆ 전설'], 1800000, '사무실 가운데 두는 큰 수족관이에요. 손님이 오면 놀라요.', 'aquarium'], { action: btn('사기', 'secondary', { disabled: true }), lock: '자금이 ₩560,000 모자라요' })}
+          ${item(['대형 수족관', ['info', '◆ 전설'], 1800000, '사무실 가운데 두는 큰 수족관이에요. 손님이 오면 놀라요.', 'aquarium'], { action: btn('사기', 'secondary', { disabled: true }), lock: '코인이 560,000 모자라요' })}
           ${item(['유리 회의 탁자', ['info', '◆ 전설'], 900000, '레벨 전용 가구예요.', 'lv-glass-table'], { action: btn('사기', 'secondary', { disabled: true }), lock: '회사 Lv.6부터 살 수 있어요' })}
           ${item(ITEMS[1])}
         </div></div>${aside()}</div>`,
-      overlay: toast({ kind: 'err', title: '사지 못했어요', desc: '오락기 · 서버 연결 실패 · 닫을 때까지 보여요', actions: btn('다시 시도', 'ghost') })
     }),
 
     long: () => page(`${tabsBar('가구·소품')}${filters()}
@@ -148,7 +162,7 @@
         </div>
         <section class="pane pane-pad"><div class="lbl-s">고른 물건 · 전체 설명</div><h3 class="ctitle shop-long" style="overflow-wrap:anywhere">양면 자석 화이트보드와 이동식 바퀴 받침대 세트(보드 마커 12색·지우개·자석 단추 포함)</h3>
           <p class="read" style="margin:8px 0 0">앞뒤 두 면에 쓸 수 있는 큰 화이트보드예요. 바퀴가 달려 회의실과 휴게실 사이를 옮길 수 있고, 높이를 4단계로 바꿀 수 있어요. 마커 12색과 자석 단추가 함께 와요. 이 보드 옆에서 회의하면 결정이 조금 빨라지고, 회의록에 보드 사진이 함께 남아요. 겨울 시즌 한정 색상(눈 흰색)도 고를 수 있어요.</p>
-          <div class="hstack" style="margin-top:12px">${btn('사기 · ₩340,000', 'primary')}${btn('접기', 'ghost')}</div></section>`),
+          <div class="hstack" style="margin-top:12px">${btn('사기 · 코인 340,000', 'primary')}${btn('접기', 'ghost')}</div></section>`),
 
     many: () => page(`${tabsBar('가구·소품', 9)}
         <div class="between"><div class="inp" style="flex:1 1 220px;max-width:360px">${ic('search', 16)}<span class="ph">물건 248개에서 찾기</span></div><span class="small muted">248개 중 8개 보는 중</span></div>

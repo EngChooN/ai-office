@@ -14,6 +14,18 @@
     .results-link .lm{flex:1;min-width:0}
     .results-link .lm b{display:block;font-size:13px;line-height:20px;overflow-wrap:anywhere}
     .results-link .lm span{font-size:12px;line-height:18px;color:var(--muted)}
+    .results-site{flex:1;display:flex;flex-direction:column;gap:4px;background:#fff;border-radius:3px;overflow:hidden;font-size:8px;line-height:11px;color:#172033;min-height:0}
+    .results-site .rs-nav{display:flex;justify-content:space-between;align-items:center;padding:3px 6px;background:#172033;color:#fff}
+    .results-site .rs-nav span{opacity:.8}
+    .results-site .rs-hero{flex:1;display:flex;flex-direction:column;justify-content:center;gap:3px;padding:4px 8px;background:linear-gradient(120deg,#E8EEFF,#C9D6FB)}
+    .results-site .rs-hero b{font-size:11px;line-height:14px}
+    .results-site .rs-hero i{align-self:flex-start;font-style:normal;background:#3156C8;color:#fff;border-radius:3px;padding:2px 6px;font-weight:700}
+    .results-site .rs-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:0 6px 5px}
+    .results-site .rs-cards span{border:1px solid #DCE2EC;border-radius:3px;padding:2px 3px;text-align:center}
+    .results-site.m{font-size:6px;line-height:9px}
+    .results-site.m .rs-hero{padding:3px 4px}
+    .results-site.m .rs-hero b{font-size:8px;line-height:10px}
+    .results-site.m .rs-nav{padding:2px 4px}
     .results-proposal{display:inline-flex;align-items:center;gap:4px;font-size:11px;line-height:16px;color:var(--press);background:var(--sel);border-radius:4px;padding:1px 6px;font-weight:600}
   </style>`;
 
@@ -26,7 +38,7 @@
     { id: 'sales', f: 'ryu', t: '주간 매출 요약', types: [['report']], when: '오늘 11:40', dev: '사무실 맥북', proj: '경영' },
     { id: 'login', f: 'chae', t: '로그인 화면 수정', types: [['screen', 2]], when: '어제 17:20', dev: '집 PC', proj: '앱' },
     { id: 'qa', f: 'pyo', t: '결제 흐름 테스트 결과', types: [['doc', 1], ['file', 3]], when: '어제 15:02', dev: '사무실 맥북', proj: '앱' },
-    { id: 'api', f: 'baek', t: 'API 문서 갱신', types: [['doc', 2]], when: '12월 1일 18:10', dev: '사무실 맥북', proj: '앱' }
+    { id: 'api', f: 'baek', t: '기능 안내 문서 갱신', types: [['doc', 2]], when: '12월 1일 18:10', dev: '사무실 맥북', proj: '앱' }
   ];
 
   const resRow = (r, sel) => `<div class="row${sel ? ' sel' : ''}" role="button" tabindex="0">${face(r.f, 32)}
@@ -52,9 +64,13 @@
 
   const defaultList = (sel, o = {}) => list(`${day('오늘', RES.slice(0, 2), sel)}${day('어제', RES.slice(2, 4), sel)}${day('12월 1일', RES.slice(4), sel)}`, o);
 
+  // 결과 미리보기: 회색 막대 대신 실제 결과(바뀐 홈페이지 첫 화면) 예시 (D26)
+  const site = (o = {}) => `<div class="results-site${o.m ? ' m' : ''}"><div class="rs-nav"><b>우리 가게</b>${o.m ? '<span>☰</span>' : '<span>메뉴 · 가격 · 문의</span>'}</div>
+      <div class="rs-hero"><b>주문부터 배송까지<br>한 화면에서 쉽게</b><span>오늘 주문하면 내일 도착해요</span><i>지금 주문하기</i></div>
+      ${o.m ? '' : '<div class="rs-cards"><span>무료 배송</span><span>30일 환불</span><span>1:1 상담</span></div>'}</div>`;
   const previews = () => `<div class="pvs">
-      <div class="pv"><div class="pv-shot"><i class="n"></i><i class="h"></i><i class="l"></i><i class="l s"></i></div><div class="pv-cap"><b>home-1440.png</b><span>화면 · PC</span></div></div>
-      <div class="pv"><div class="pv-shot m"><div class="frame"><i class="n" style="height:8%;background:#172033"></i><i style="flex:1;background:linear-gradient(120deg,#3156C8,#7C9BF0)"></i></div></div><div class="pv-cap"><b>home-390.png</b><span>화면 · 폰</span></div></div>
+      <div class="pv"><div class="pv-shot">${site()}</div><div class="pv-cap"><b>home-1440.png</b><span>화면 · PC · 바뀐 첫 화면</span></div></div>
+      <div class="pv"><div class="pv-shot m"><div class="frame">${site({ m: true })}</div></div><div class="pv-cap"><b>home-390.png</b><span>화면 · 폰 · 바뀐 첫 화면</span></div></div>
     </div>`;
   const fileLine = (name, kind, dev, o = {}) => `<div class="fileline" style="margin-top:8px">${ic('file')}<div class="fm"><b>${name}</b><span>${kind} · <span class="dev${o.off ? ' off' : ''}">${dev}${o.off ? ' · 연결 끊김' : ''}</span></span></div>${btn(o.btn || '결과 보기', 'ghost')}</div>`;
   const links = (task, talk) => `<div class="results-links">
@@ -74,7 +90,7 @@
     f: 'baek', title: '홈페이지 검토', meta: '오늘 14:40 완료 · 프로젝트 홈페이지',
     actions: `${btn('결과 보기', 'primary', { icon: 'eye' })}${btn('관련 업무')}${btn('관련 대화')}`,
     body: `${o.top || ''}
-      <div class="dsec"><h3>보고 <span class="small">14:32</span></h3><div class="quote">첫 화면 문구를 바꾸고 390·1440 폭에서 확인했어요. 바뀐 화면 2장과 정리 문서를 첨부합니다.</div></div>
+      <div class="dsec"><h3>보고 <span class="small">14:32</span></h3><div class="quote">첫 화면 문구를 바꾸고 폰·PC 화면에서 확인했어요. 바뀐 화면 2장과 정리 문서를 첨부합니다.</div></div>
       <div class="dsec"><h3>첨부 3 <span class="small">출처: 사무실 맥북</span></h3>${previews()}${fileLine('바뀐 문구 정리.md', '문서', '사무실 맥북')}</div>
       <div class="dsec"><h3>연결 <span class="results-proposal">제안 · 업무별 묶음</span></h3>${links('홈페이지 검토', '백서버와 대화')}</div>
       <div class="dsec"><h3>처리 이력</h3><ul class="tl"><li><time>13:10</time>업무 시작</li><li><time>14:32</time>보고 올림</li><li class="now"><time>14:40</time>✓ 대표 검토 완료</li></ul></div>`
@@ -99,14 +115,14 @@
   const page = (o) => CSS + R.shell({ ...head, ...o });
 
   R.page('results', {
+    // 빈 화면: 0인 요약 칸은 빼고 새 업무 하나 먼저 (D27과 같은 원칙)
     empty: () => page({
       body: `${filters()}
-        <div class="split has-aside"><div class="list">
+        <div class="split"><div class="list">
           ${empty({ f: 'baek', title: '아직 끝난 업무가 없어요', desc: '업무가 끝나면 결과·보고·첨부가 업무별로 여기에 모여요. 먼저 직원에게 일을 맡겨 보세요.', action: btn('＋ 새 업무', 'primary') })}
           <div class="card"><div class="lbl-s">필터 때문에 안 보일 수도 있어요</div><div class="small muted">기간을 ‘전체’로 바꾸면 예전 결과도 함께 찾아요.</div><div class="act">${btn('필터 지우기')}</div></div>
         </div>
-        <div class="detail pc-only"><section class="pane det"><h2 class="ctitle">결과를 고르면 여기에 보여요</h2><p class="muted" style="margin:0">보고 본문, 첨부 미리보기, 원래 업무와 관련 대화를 한 화면에서 봐요.</p></section></div>
-        ${aside({ total: 0, report: 0, screen: 0, doc: 0 })}</div>`
+        <div class="detail pc-only"><section class="pane det"><h2 class="ctitle">결과를 고르면 여기에 보여요</h2><p class="muted" style="margin:0">보고 본문, 첨부 미리보기, 원래 업무와 관련 대화를 한 화면에서 봐요.</p></section></div></div>`
     }),
 
     loading: () => page({

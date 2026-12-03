@@ -68,11 +68,11 @@
 
   R.page('schedule', {
     empty: () => page({
-      body: `<div class="split has-aside"><div class="list">
-          ${empty({ f: 'ryu', title: '예약된 업무가 없어요', desc: '매일 같은 시각에 시킬 일을 예약하면 직원이 알아서 시작해요. 앱이 켜져 있을 때 실행돼요.', action: btn('＋ 새 예약', 'primary') })}
-          <div class="card"><div class="lbl-s">자주 쓰는 예약으로 시작하기</div><div class="schedule-tpl">${R.chip('출근 브리핑 · 평일 09:00')}${R.chip('퇴근 보고 · 평일 18:00')}${R.chip('주간 정리 · 금 17:00')}</div></div></div>
-        <div class="detail pc-only"><section class="pane det"><h2 class="ctitle">예약을 고르면 여기에서 고쳐요</h2><p class="muted" style="margin:0">담당 직원·시각·요일·보낼 지시를 정하고 저장하면, 다음 실행 시각이 목록에 보여요.</p></section></div>
-        ${today({ items: '<li class="muted">오늘 예정된 예약이 없어요.</li>' })}</div>`
+      // 빈 화면: 시작 버튼 하나 먼저(D11과 같은 위계). 자주 쓰는 예약은 누른 다음 고른다
+      actions: '',
+      body: `<div class="split"><div class="list">
+          ${empty({ f: 'ryu', title: '예약된 업무가 없어요', desc: '매일 같은 시각에 시킬 일을 예약하면 직원이 알아서 시작해요. 앱이 켜져 있을 때 실행돼요. 누르면 출근 브리핑·퇴근 보고·주간 정리 같은 자주 쓰는 예약에서도 고를 수 있어요.', action: btn('＋ 첫 예약 만들기', 'primary', { lg: true }) })}</div>
+        <div class="detail pc-only"><section class="pane det"><h2 class="ctitle">예약을 만들면 여기에서 고쳐요</h2><p class="muted" style="margin:0">담당 직원·시각·요일·보낼 지시를 정하고 저장하면, 다음 실행 시각이 목록에 보여요.</p></section></div></div>`
     }),
 
     loading: () => page({

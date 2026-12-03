@@ -53,7 +53,7 @@
 
   /* ---------- 직원 (지금 앱 그림 그대로) ---------- */
   R.NAME = { ryu: '류데이터', baek: '백서버', chae: '채컬러', pyo: '표테스트' };
-  R.ROLE = { ryu: '데이터 분석', baek: '백엔드 개발', chae: '디자이너', pyo: 'QA' };
+  R.ROLE = { ryu: '데이터 분석', baek: '서버·기능 개발', chae: '디자이너', pyo: '검수 담당' };
   R.STAFF = ['ryu', 'baek', 'chae', 'pyo'];
   R.face = (k, s = 32) => `<span class="av" style="width:${s}px;height:${s}px"><img src="${R.asset(`face-${k}.png`)}" alt="${R.NAME[k]}" width="${s}" height="${s}"></span>`;
   R.faces = (keys, s = 24) => `<span class="faces">${keys.map((k) => R.face(k, s)).join('')}</span>`;
@@ -108,6 +108,16 @@
   R.field = (label, value = '', o = {}) => `<div class="field"><label>${label}${o.req ? ' (필수)' : ''}</label>${o.area ? `<div class="inp${o.error ? ' is-error' : ''}" style="height:auto;min-height:96px;align-items:flex-start;padding-top:10px;padding-bottom:10px">${value || `<span class="ph">${o.ph || ''}</span>`}</div>` : `<div class="inp${o.error ? ' is-error' : ''}${o.disabled ? ' is-disabled' : ''}">${value || `<span class="ph">${o.ph || ''}</span>`}</div>`}${o.error ? `<div class="help err">${o.error}</div>` : o.help ? `<div class="help">${o.help}</div>` : ''}</div>`;
   R.composer = (ph = '직원에게 지시를 적어 주세요', o = {}) => `<div class="composer">${R.ic('clip', 20)}<div class="ta">${ph}</div>${R.btn('보내기', 'primary', { icon: 'send', disabled: o.disabled })}</div>`;
 
+  /* ---------- 처음 쓰는 사람용: 접기·영향 ---------- */
+  // 고급: 처음 쓰는 사람에게 필요 없는 설정·개발자용 내용을 접어 둔다(기본 닫힘). note는 접힌 줄 오른쪽 한 줄 설명
+  R.adv = (inner, note = '', label = '고급') => `<details class="adv"><summary><span class="al">${label}</span>${note ? `<span class="an">${note}</span>` : ''}</summary><div class="adv-b">${inner}</div></details>`;
+  // 자세히: 원문·경로·숫자 같은 근거를 접어 둔다(기본 닫힘)
+  R.more = (inner, label = '자세히') => R.adv(inner, '', label);
+  // 영향 한 줄: 승인 버튼 옆에 '무슨 일이 생기는지'를 쉬운 말로. 예) R.impact(['폴더에 파일 1개 추가', '돈·외부 전송 없음'])
+  R.impact = (items) => `<div class="impact">${items.map((t) => `<span>${t}</span>`).join('')}</div>`;
+  // 앞으로 자동 승인: 범위(누구·어떤 일)를 적고 '고급' 안에 둔다. 예) R.autoRule('표테스트의 설치')
+  R.autoRule = (scope) => R.adv(`<div class="hstack"><span class="grow small">앞으로 <b>${scope}</b>는 묻지 않고 승인해요. 설정 › 고급에서 언제든 끌 수 있어요.</span>${R.btn('앞으로 묻지 않기', 'ghost')}</div>`, '앞으로 자동 승인', '고급');
+
   /* ---------- 예시 글 ---------- */
   R.LONG_TITLE = '2027년 1분기 고객 문의 응답 품질 개선을 위한 상담 기록 분류 기준 정리와 자주 묻는 질문 답변 초안 작성 및 검토 요청';
   R.LONG_TEXT = '지난 3개월 상담 기록 4,812건을 문의 종류별로 나눴어요. 결제·환불이 38%로 가장 많았고, 로그인 문제가 21%, 배송 문의가 17%였어요. 같은 질문이 여러 번 들어온 경우가 많아서 자주 묻는 질문 12개의 답변 초안을 만들었어요. 답변마다 근거가 된 상담 기록 번호를 붙였고, 법무 확인이 필요한 환불 문구 3개는 따로 표시했어요. 초안은 첨부한 문서에 있고, 고객 안내 메일에 바로 쓰실 수 있게 짧은 판도 함께 넣었어요. 확인해 주시면 다음 주 월요일부터 상담 화면에 넣겠습니다.';
@@ -115,9 +125,9 @@
   /* ---------- 틀 ---------- */
   // 메뉴: [열쇠, 긴 이름, 짧은 이름, 아이콘]
   const MAIN = [['today', '오늘의 업무', '오늘', 'today'], ['chat', '대화', '대화', 'chat'], ['board', '업무 보드', '업무', 'board'], ['inbox', '결재함', '결재', 'inbox'], ['results', '보고·결과물', '결과', 'results']];
-  const SUB = [['office', '사무실 보기'], ['meeting', '회의'], ['staff', '직원·조직'], ['schedule', '일정'], ['manuals', '매뉴얼·지식'], ['shop', '상점·급여'], ['settings', '설정'], ['secretary', '비서']];
+  const SUB = [['office', '사무실 보기'], ['meeting', '회의'], ['staff', '직원·조직'], ['schedule', '일정'], ['manuals', '매뉴얼·지식'], ['shop', '꾸미기 상점'], ['payroll', 'AI 사용 비용'], ['settings', '설정'], ['secretary', '비서']];
   // 페이지 → 메뉴 위치
-  const OWNER = { 'staff-panel': 'staff', org: 'staff', 'staff-tools': 'staff', knowledge: 'manuals', payroll: 'shop', report: 'results', quickchat: 'chat', updates: 'settings' };
+  const OWNER = { 'staff-panel': 'staff', org: 'staff', 'staff-tools': 'staff', knowledge: 'manuals', report: 'results', quickchat: 'chat', updates: 'settings' };
   const PHONE = [['today', '오늘', 'today'], ['chat', '대화', 'chat'], ['board', '업무', 'board'], ['inbox', '결재', 'inbox'], ['more', '더보기', 'more']];
   const DEFAULT_COUNTS = { today: 3, inbox: 4 };
 
@@ -127,7 +137,8 @@
     const active = OWNER[o.active] || o.active;
     const counts = Object.assign({}, DEFAULT_COUNTS, o.counts || {});
     const subOn = SUB.some(([k]) => k === active);
-    const side = `<nav class="side" aria-label="주요 메뉴">
+    // 처음엔 주요 5개만. 더보기 묶음은 그 안의 페이지에 있을 때만 펼친다
+    const side = `<nav class="side${subOn ? ' open' : ''}" aria-label="주요 메뉴">
         <div class="brand"><span class="lg">AI</span><span class="nm">AI Office</span></div>
         ${MAIN.map(([k, l, s, i]) => `<button class="mi${k === active ? ' on' : ''}">${R.ic(i)}<span class="lbl-long">${l}</span><span class="lbl-short">${s}</span>${R.count(counts[k])}</button>`).join('')}
         <button class="mi more${subOn ? ' on' : ''}">${R.ic('more')}<span class="lbl-long">더보기</span><span class="lbl-short">더보기</span></button>

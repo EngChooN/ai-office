@@ -1,4 +1,6 @@
-// A · 설정. 분류 4개(일반 / AI·업무 / 사무실 / 연결). 바꾸면 그 줄 옆에 "✓ 저장했어요"를 새로 보여 준다.
+// A · 설정. 분류 5개(일반 / AI·업무 / 사무실 / 연결 / 고급 설정). 바꾸면 그 줄 옆에 "✓ 저장했어요"를 새로 보여 준다.
+// 첫 화면은 화면·AI 계정·휴대폰·비서처럼 처음 쓰는 사람에게 필요한 것만. 자동 승인 같은 '앞으로의 규칙', 아껴 쓰기 모드,
+// 여러 PC 연결, 앱 밖에서 일하는 직원은 각 분류 아래 '고급 설정' 접기(그리고 '고급 설정' 분류)로 모은다.
 // 폰: 분류는 가로 칩(.hscroll), 묶음 카드 1칸 / 태블릿: 분류 칩 + 카드 1칸 / PC: 왼쪽 분류 200 + 카드 2칸(넓은 폭을 채움)
 (() => {
   const { ic, badge, btn, toast } = R;
@@ -45,7 +47,7 @@
   .settings-dis{opacity:.55}
   </style>`;
 
-  const CATS = [['general', '일반', 'gear'], ['ai', 'AI·업무', 'sparkle'], ['office', '사무실', 'office'], ['link', '연결', 'link']];
+  const CATS = [['general', '일반', 'gear'], ['ai', 'AI·업무', 'sparkle'], ['office', '사무실', 'office'], ['link', '연결', 'link'], ['adv', '고급 설정', 'lock']];
   const nav = (on) => `<nav class="settings-nav" aria-label="설정 분류">${CATS.map(([k, l, i]) => `<button class="${k === on ? 'on' : ''}">${ic(i, 18)}${l}</button>`).join('')}</nav>`;
   const navPh = (on) => `<div class="settings-navph hscroll"><div class="chips">${CATS.map(([k, l]) => R.chip(l, k === on)).join('')}</div></div>`;
 
@@ -58,6 +60,11 @@
       ${o.changed ? `<div class="note ok" role="status">✓ 저장했어요 · ${o.changed}</div>` : ''}
       ${o.failed ? `<div class="note err" role="alert">! 저장하지 못했어요 · ${o.failed}</div>` : ''}</div>`;
   const card = (title, desc, rows) => `<section class="settings-card"><h3>${title}</h3>${desc ? `<p>${desc}</p>` : ''}${rows}</section>`;
+  // 고급 설정 접기: 카드 격자 아래 전체 폭. open=true면 펼친 채로(오류가 그 안에 있을 때)
+  const advBox = (cards, note, open) => {
+    const h = R.adv(`<div class="settings-cards">${cards}</div>`, note, '고급 설정');
+    return `<div style="grid-column:1/-1">${open ? h.replace('<details class="adv">', '<details class="adv" open>') : h}</div>`;
+  };
 
   const head = (state) => ({
     active: 'settings', title: '설정', sub: '바꾸면 바로 저장돼요 · 예시 자료',
@@ -83,30 +90,37 @@
         ${card('AI 계정', '직원이 쓰는 AI 서비스예요', `
           ${row('Claude', '로그인됨 · 직원 3명이 사용 중', `${badge('ok', '✓ 연결됨')}${btn('바꾸기', 'ghost')}`)}
           ${row('GPT', '로그인하면 GPT 직원을 쓸 수 있어요', `${badge('neutral', '○ 연결 안 됨')}${btn('연결하기')}`)}`)}
-        ${card('자리 비울 때 자동결재', '정한 시간에는 직원이 안전한 일을 알아서 처리해요', `
-          ${row('자동결재', '켜면 근무시간 밖의 안전한 결재를 대신 승인해요', sw(true), { changed: '14:20 · 방금 켰어요' })}
-          ${row('근무시간', '이 시간 밖에서만 자동결재해요', `${sel('09:00')}<span class="muted">~</span>${sel('18:00')}`)}
-          ${row('자동 승인 규칙', '파일 읽기·검색만 자동 승인', btn('규칙 보기 3개', 'ghost'))}`)}
-        ${card('보고와 비용', '', `
+        ${card('보고와 비서', '', `
           ${row('보고 말투', '', seg(['짧게', '보통', '자세히'], '보통'))}
-          ${row('토큰 절약 모드', '쉬운 일은 싼 모델로 처리해요', sw(false))}
           ${row('비서 아침 요약', '매일 9시에 오늘 할 일을 알려 줘요', sw(true))}`)}
-        ${card('빠른 대화', '', `${row('파일 고칠 때', '임시 직원이 파일을 고치기 전에', seg(['매번 묻기', '자동 허용'], '매번 묻기'))}`)}`, {
-      overlay: toast({ title: '저장했어요', desc: '자동결재를 켰어요 · 18:00~09:00', actions: btn('되돌리기', 'ghost') })
+        ${advBox(`
+          ${card('자리 비울 때 자동 승인', '앞으로의 규칙이에요. 결재 한 건을 이번에만 승인하는 것과 달라요.', `
+            ${row('자동 승인', '근무시간 밖에는 안전한 일(파일 읽기·검색)만 대신 승인해요. 설치·돈·외부 보내기는 늘 물어봐요.', sw(true), { changed: '14:20 · 방금 켰어요' })}
+            ${row('근무시간', '이 시간 밖에서만 자동 승인해요', `${sel('09:00')}<span class="muted">~</span>${sel('18:00')}`)}
+            ${row('자동 승인 규칙', '누가·어떤 일: 모든 직원의 파일 읽기·검색 · 언제까지: 끌 때까지', btn('규칙 보기 3개', 'ghost'))}`)}
+          ${card('AI 사용량', '', `${row('아껴 쓰기 모드', '쉬운 일은 값싼 AI로 처리해요', sw(false))}`)}
+          ${card('빠른 대화', '', `${row('파일 고칠 때', '빠른 대화 직원이 파일을 고치기 전에', seg(['매번 묻기', '자동 승인'], '매번 묻기'))}`)}`,
+          '방금 바꿈: 자리 비울 때 자동 승인 켬 · 아껴 쓰기 모드 · 빠른 대화 파일 허락')}`, {
+      overlay: toast({ title: '저장했어요', desc: '자리 비울 때 자동 승인을 켰어요 · 18:00~09:00', actions: btn('되돌리기', 'ghost') })
     }),
 
     error: () => page('error', 'link', `
-        ${card('다른 기기 연결', '이 PC에서 일하는 다른 기기예요', `
-          ${row('이 PC (사무실 맥북)', '지금 쓰는 기기', `<span class="dev">연결됨</span>`)}
-          ${row('집 PC', '마지막 연결 12월 2일 22:10', `<span class="dev off">! 끊김</span>${btn('다시 연결', 'ghost', { icon: 'retry' })}`)}
-          ${row('휴대폰 (갤럭시 폴드)', 'QR로 연결됨', `<span class="dev">연결됨</span>${btn('끊기', 'ghost')}`)}
-          <div class="settings-row">${btn('＋ 새 기기 연결')}</div>`)}
-        ${card('다른 창 직원', '터미널 등 다른 창에서 일하는 직원', `
-          ${row('실시간 알림', '다른 창 직원이 일을 끝내면 알려 줘요', `${sw(true)}${btn('다시 시도', 'secondary', { icon: 'retry' })}`, { failed: '집 PC와 연결이 끊겨서 바꾸지 못했어요. 켜짐으로 남겨 두었어요.' })}
-          ${row('질문을 사무실에서 받기', '다른 창 직원의 질문을 결재함으로 모아요', sw(true))}
-          <div class="settings-row"><button class="more-link">자세히 (파일 이름 등) ▾</button></div>`)}`, {
-      top: R.banner('err', '! 설정 1개를 저장하지 못했어요', '‘실시간 알림 끄기’를 집 PC에 보내지 못했어요. 집 PC가 꺼져 있거나 인터넷이 끊겼어요. 다시 연결한 뒤 다시 시도해 주세요.', btn('다시 시도', 'secondary', { icon: 'retry' })),
-      overlay: toast({ kind: 'err', title: '저장하지 못했어요', desc: '실시간 알림 · 집 PC 연결 끊김 · 닫을 때까지 보여요', actions: btn('다시 시도', 'ghost') })
+        ${card('휴대폰', '밖에서도 결재·보고를 볼 수 있어요', `
+          ${row('갤럭시 폴드', 'QR로 연결됨', `<span class="dev">연결됨</span>${btn('끊기', 'ghost')}`)}`)}
+        ${card('AI 계정', '직원이 쓰는 AI 서비스예요', `
+          ${row('Claude', '로그인됨', badge('ok', '✓ 연결됨'))}
+          ${row('GPT', '연결 안 됨', btn('연결하기'))}`)}
+        ${advBox(`
+          ${card('여러 PC 연결', '이 PC 말고 다른 PC에서도 직원이 일하게 해요', `
+            ${row('이 PC (사무실 맥북)', '지금 쓰는 기기', `<span class="dev">연결됨</span>`)}
+            ${row('집 PC', '마지막 연결 12월 2일 22:10', `<span class="dev off">! 끊김</span>${btn('다시 연결', 'ghost', { icon: 'retry' })}`)}
+            <div class="settings-row">${btn('＋ 새 PC 연결')}</div>`)}
+          ${card('앱 밖에서 일하는 직원', '이 앱이 아닌 다른 프로그램에서 일하는 AI 직원이에요', `
+            ${row('일 끝나면 알림', '앱 밖에서 일하는 직원이 일을 끝내면 알려 줘요', `${sw(true)}${btn('다시 시도', 'secondary', { icon: 'retry' })}`, { failed: '집 PC와 연결이 끊겨서 바꾸지 못했어요. 켜짐으로 남겨 두었어요.' })}
+            ${row('질문을 사무실에서 받기', '앱 밖에서 일하는 직원의 질문을 결재함으로 모아요', sw(true))}
+            <div class="settings-row">${R.more('<div class="small muted">연결 기록 파일: ~/.ai-office/outside-staff.json · 마지막 받은 알림 12월 2일 22:08</div>', '자세히 (파일 이름 등)')}</div>`)}`,
+          '여러 PC 연결 · 앱 밖에서 일하는 직원 · 저장 못 한 설정 1개', true)}`, {
+      top: R.banner('err', '! 설정 1개를 저장하지 못했어요', '고급 설정의 ‘일 끝나면 알림 끄기’를 집 PC에 보내지 못했어요. 집 PC가 꺼져 있거나 인터넷이 끊겼어요. 다시 연결한 뒤 다시 시도해 주세요.', btn('다시 시도', 'secondary', { icon: 'retry' }))
     })
   });
 })();

@@ -52,12 +52,16 @@
   .onboarding-mapwrap{position:relative}
   .onboarding-mapwrap .map{height:240px;filter:grayscale(1) brightness(.55)}
   .onboarding-mapwrap .lab{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:rgba(23,32,51,.85);color:#fff;font-weight:700;border-radius:8px;padding:8px 14px;text-align:center;max-width:calc(100% - 32px)}
+  .onboarding-opt.big{padding:16px}
+  .onboarding-opt.big b{font-size:16px;line-height:24px}
+  .onboarding-blank{min-height:200px;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px 16px;border-radius:8px;background:var(--surface2);border:1px dashed var(--input);color:var(--muted);font-weight:650}
+  @media (max-width:767px){.onboarding-opt b,.onboarding-flow b{font-size:16px;line-height:24px}.onboarding-opt span.d,.onboarding-flow span.d{font-size:14px;line-height:22px}}
   .onboarding-wrap.banner{flex-wrap:wrap}
   .onboarding-wrap.banner .bm{flex:1 1 240px}
   </style>`;
 
   const full = (o) => R.win(o).replace('class="overlay"', 'class="overlay onboarding-full"');
-  const opt = (sel, title, d, right = '') => `<div class="onboarding-opt${sel ? ' sel' : ''}" role="radio" aria-checked="${sel}"><span class="onboarding-dot"></span><div class="om"><b>${title}</b><span class="d">${d}</span></div>${right}</div>`;
+  const opt = (sel, title, d, right = '', cls = '') => `<div class="onboarding-opt${sel ? ' sel' : ''}${cls ? ` ${cls}` : ''}" role="radio" aria-checked="${sel}"><span class="onboarding-dot"></span><div class="om"><b>${title}</b><span class="d">${d}</span></div>${right}</div>`;
   const stepLi = (mark, text, cls = '') => `<li class="${cls}"><span aria-hidden="true">${mark}</span><span>${text}</span></li>`;
   const LATER_NOTE = '<div class="small muted">나중에 하기를 누르면 안내를 닫아요. 도움말(?) › 처음 안내 다시 보기에서 언제든 다시 열 수 있어요.</div>';
 
@@ -71,7 +75,7 @@
   });
 
   const PEND = [
-    { f: 'pyo', t: '결제 모듈 설치', k: '권한 승인', b: ['wait', '⏳ 승인 대기'], m: '표테스트 · 1시간 12분 기다림' },
+    { f: 'pyo', t: '결제 기능에 필요한 도구 설치', k: '허락 요청', b: ['wait', '⏳ 승인 대기'], m: '표테스트 · 1시간 12분 기다림' },
     { f: 'baek', t: '홈페이지 검토', k: '결과 검토', b: ['info', '◎ 검토 대기'], m: '백서버 · 마감 오늘 18:00' },
     { f: 'ryu', t: '주간 매출 요약', k: '질문 답변', b: ['wait', '? 질문'], m: '류데이터 · 20분 기다림' }
   ];
@@ -81,7 +85,7 @@
       steps: [1, 4, '환영'],
       title: 'AI Office에 오신 걸 환영해요',
       desc: 'AI 직원에게 일을 맡기고, 허락할 일만 확인하고, 결과를 받아 보는 사무실이에요.',
-      body: `<div class="onboarding-hero">${R.faces(R.STAFF, 40)}<div class="grow small">류데이터·백서버·채컬러·표테스트가 기다리고 있어요.</div></div>
+      body: `<div class="onboarding-hero">${R.faces(R.STAFF, 40)}<div class="grow small"><b>연습 회사 직원</b> 류데이터·백서버·채컬러·표테스트가 연습을 도와줘요. 대표님의 진짜 회사는 아직 비어 있고, 연습이 끝나면 첫 직원을 데려와요.</div></div>
         <div class="onboarding-flow">
           <div class="card"><span class="no">1</span><div><b>일 시키기</b><span class="d">직원에게 할 일을 적어 보내요</span></div></div>
           <div class="card"><span class="no">2</span><div><b>결재하기</b><span class="d">설치·발송처럼 중요한 일만 허락해요</span></div></div>
@@ -98,11 +102,10 @@
       title: 'AI 계정을 연결해 주세요',
       desc: '직원은 대표님의 AI 계정으로 일해요. 이미 쓰는 계정을 고르면 돼요.',
       body: `<div class="onboarding-opts" role="radiogroup" aria-label="AI 계정">
-          ${opt(true, 'Claude 계정', '추천 · 이 PC에 로그인 기록이 있어요', badge('neutral', '◎ 확인 전'))}
-          ${opt(false, 'ChatGPT 계정', '로그인 창에서 로그인해요')}
-          ${opt(false, 'Gemini 계정', '로그인 창에서 로그인해요')}</div>
-        <ol class="onboarding-steps">${stepLi('1', '쓸 계정을 골라요', 'ok')}${stepLi('2', '로그인 창이 열리면 로그인해요', 'now')}${stepLi('3', '돌아와서 ‘확인하고 연습 시작’을 눌러요')}</ol>
-        <div class="small muted">계정 없이도 연습은 할 수 있어요. 진짜 일을 맡길 때 다시 물어볼게요.</div>`,
+          ${opt(true, 'Claude 계정 · 추천', '이 PC에 로그인 기록이 있어요. 처음이면 이걸로 시작하세요.', badge('neutral', '◎ 확인 전'), 'big')}</div>
+        ${R.more(`<div class="onboarding-opts" role="radiogroup" aria-label="다른 AI 계정">${opt(false, 'ChatGPT 계정', '로그인 창에서 로그인해요')}${opt(false, 'Gemini 계정', '로그인 창에서 로그인해요')}</div>`, '다른 AI 계정 고르기 (ChatGPT·Gemini)')}
+        <div class="mrow">${ic('help')}<div class="mm"><b>AI 계정이 없어요</b><span>만드는 법을 차례로 알려 드려요. 그동안 연습은 먼저 할 수 있어요.</span></div>${btn('만드는 법 보기', 'secondary')}</div>
+        <ol class="onboarding-steps">${stepLi('1', '쓸 계정을 골라요', 'ok')}${stepLi('2', '로그인 창이 열리면 로그인해요', 'now')}${stepLi('3', '돌아와서 ‘확인하고 연습 시작’을 눌러요')}</ol>`,
       left: `${btn('‹ 이전', 'ghost')}${btn('계정은 나중에 · 연습 먼저', 'ghost')}`,
       actions: btn('확인하고 연습 시작', 'primary', { lg: true })
     })),
@@ -114,16 +117,16 @@
       body: `<div class="failbox" role="alert"><b>! Claude 계정을 확인하지 못했어요</b><div class="small">로그인 창에서 로그인을 마치지 않았거나, 5분이 지나 로그인 창이 닫혔어요(14:12). 로그인 창을 다시 열어 로그인을 마친 뒤 다시 시도해 주세요.</div>
           <div class="dact">${btn('로그인 창 다시 열기', 'secondary', { icon: 'link' })}</div></div>
         <div class="onboarding-opts" role="radiogroup" aria-label="AI 계정">
-          ${opt(true, 'Claude 계정', '로그인 창 열림 · 14:07', badge('err', '! 확인 실패'))}
-          ${opt(false, 'ChatGPT 계정', '로그인 창에서 로그인해요')}</div>
-        <div class="small muted">계정 없이도 연습은 할 수 있어요.</div>`,
+          ${opt(true, 'Claude 계정 · 추천', '로그인 창 열림 · 14:07', badge('err', '! 확인 실패'), 'big')}</div>
+        ${R.more(`<div class="onboarding-opts" role="radiogroup" aria-label="다른 AI 계정">${opt(false, 'ChatGPT 계정', '로그인 창에서 로그인해요')}${opt(false, 'Gemini 계정', '로그인 창에서 로그인해요')}</div>`, '다른 AI 계정 고르기 (ChatGPT·Gemini)')}
+        <div class="mrow">${ic('help')}<div class="mm"><b>AI 계정이 없어요</b><span>만드는 법을 알려 드려요. 계정 없이도 연습은 할 수 있어요.</span></div>${btn('만드는 법 보기', 'secondary')}</div>`,
       left: `${btn('‹ 이전', 'ghost')}${btn('계정은 나중에 · 연습 먼저', 'ghost')}`,
       actions: btn('다시 시도', 'primary', { lg: true, icon: 'retry' })
     })),
 
     'practice-pick': () => CSS + emptyToday(full({
       steps: [3, 4, '연습'],
-      title: '한 사이클 해 보기',
+      title: '처음부터 끝까지 한 번 해 보기',
       desc: '연습 회사에서 해 봐요. AI 사용량이 들지 않고, 끝나면 정리돼요.',
       body: `<div class="onboarding-opts" role="radiogroup" aria-label="연습 고르기">
           ${opt(true, '업무 맡기기 · 추천', '류데이터에게 일 맡기기 → 결재 → 결과 받기 · 약 2분')}
@@ -157,14 +160,15 @@
     'practice-done': () => CSS + emptyToday(full({
       steps: [4, 4, '끝'],
       title: '해냈어요!',
-      body: `<div class="onboarding-done"><span class="mk" aria-hidden="true">✓</span><b style="font-size:16px;line-height:24px">한 사이클을 끝까지 해 봤어요</b><span class="small muted">일 시키기 → 결재하기 → 결과 받기</span></div>
-        <div class="stats"><div class="stat"><span>연습 보상</span><b>${ic('coin', 16)} 회사 자금 +300</b></div><div class="stat"><span>걸린 시간</span><b>2분 10초</b></div></div>
+      body: `<div class="onboarding-done"><span class="mk" aria-hidden="true">✓</span><b style="font-size:16px;line-height:24px">처음부터 끝까지 한 번 해 봤어요</b><span class="small muted">일 시키기 → 결재하기 → 결과 받기</span></div>
+        <div class="card" style="background:var(--sel);border-color:#B9C6F2"><b style="display:block;font-size:16px;line-height:24px;color:var(--press)">다음: 첫 직원 데려오고 일 맡기기</b><div class="small" style="margin-top:4px">이제 진짜 회사 차례예요. 직원 한 명을 고르면 바로 방금처럼 첫 일을 적는 칸이 열려요. 직원 고르기 → 첫 일 적기, 두 단계로 이어져요.</div></div>
+        <div class="stats"><div class="stat"><span>연습 보상</span><b>${ic('coin', 16)} 코인 +300</b></div><div class="stat"><span>걸린 시간</span><b>2분 10초</b></div></div>
         <div><div class="lbl-s">원하면 더 해 보기 (선택)</div>
           <div class="mrow">${ic('meeting')}<div class="mm"><b>회의 열기 연습</b><span>약 3분 · AI 사용량 없음</span></div>${btn('시작', 'secondary')}</div>
           <div class="mrow">${ic('eye')}<div class="mm"><b>화면 둘러보기</b><span>6곳 · 결과물·지식 포함</span></div>${btn('시작', 'secondary')}</div></div>
         <div class="small muted">연습으로 만든 업무와 대화는 이 창을 닫으면 정리돼요.</div>`,
       left: btn('나중에 하기', 'ghost'),
-      actions: btn('새 직원', 'primary', { lg: true, icon: 'plus' })
+      actions: btn('첫 직원 데려오고 일 맡기기', 'primary', { lg: true, icon: 'plus' })
     })),
 
     tour: () => CSS + R.shell({
@@ -194,8 +198,8 @@
     'empty-office': () => CSS + R.shell({
       active: 'office', title: '사무실 보기', sub: '직원 0명 · 예시 자료', counts: { today: 0, inbox: 0 },
       body: `${wb('info', '아직 직원이 없어요', '직원을 데려오면 빈자리에 앉아 일을 시작해요. 처음이면 직원 마켓에서 고르는 게 빨라요.', `${btn('새 직원', 'primary', { icon: 'plus' })}${btn('직원 마켓에서 고르기')}${btn('처음 안내 다시 보기', 'ghost')}`)}
-        <div class="card"><div class="onboarding-mapwrap">${R.map()}<span class="lab">빈 사무실 · 직원이 오면 자리에 앉아요</span></div><div class="small muted" style="margin-top:8px">책상 4자리 · 모두 비어 있음</div></div>
-        <div class="onboarding-seats">${['데이터 분석', '개발', '디자인', 'QA'].map((r, i) => `<div class="onboarding-seat"><b>빈자리 ${i + 1}</b>추천: ${r}</div>`).join('')}</div>`
+        <div class="card"><div class="onboarding-blank">빈 사무실 · 직원이 오면 자리에 앉아요</div><div class="small muted" style="margin-top:8px">책상 4자리 · 모두 비어 있음</div></div>
+        <div class="onboarding-seats">${['데이터 분석', '서버·기능 개발', '디자인', '검수 담당'].map((r, i) => `<div class="onboarding-seat"><b>빈자리 ${i + 1}</b>추천: ${r}</div>`).join('')}</div>`
     }),
 
     'account-banner': () => CSS + emptyToday('', {
@@ -210,10 +214,10 @@
           ${wb('wait', '⏳ AI 요금제를 82% 썼어요', '15:00에 다시 채워져요. 다 쓰면 직원이 잠깐 쉬어요.', `${btn('비용 보기', 'secondary')}${btn('오늘은 그만 보기', 'ghost')}`)}
         </div>
         <section class="pane">${R.rows([
-          { f: 'baek', t: '백서버', k: '백엔드 개발', b: ['err', '! 멈춤'], m: '고객 안내 메일 발송 · 25분 전' },
+          { f: 'baek', t: '백서버', k: R.ROLE.baek, b: ['err', '! 멈춤'], m: '고객 안내 메일 발송 · 25분 전' },
           { f: 'chae', t: '채컬러', k: '디자이너', b: ['info', '▶ 일하는 중'], m: '랜딩 시안 정리 · 12분째' },
           { f: 'ryu', t: '류데이터', k: '데이터 분석', b: ['wait', '⏳ 확인 필요'], m: '질문 1건 · 20분 기다림' },
-          { f: 'pyo', t: '표테스트', k: 'QA', b: ['neutral', '쉬는 중'], m: '마지막 일 13:10' }
+          { f: 'pyo', t: '표테스트', k: R.ROLE.pyo, b: ['neutral', '쉬는 중'], m: '마지막 일 13:10' }
         ])}</section>`
     })
   });

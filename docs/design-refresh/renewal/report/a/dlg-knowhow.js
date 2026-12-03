@@ -31,6 +31,11 @@
   .dlg-knowhow-tabs{display:flex;gap:8px;flex-wrap:wrap}
   .dlg-knowhow-wrap.banner{flex-wrap:wrap}
   .dlg-knowhow-wrap.banner .bm{flex:1 1 240px}
+  .dlg-knowhow-svc{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  @media (min-width:768px){.dlg-knowhow-svc{grid-template-columns:repeat(3,minmax(0,1fr))}}
+  .dlg-knowhow-svc .dlg-knowhow-opt{align-items:center;min-height:56px}
+  .dlg-knowhow-linked{display:flex;flex-direction:column}
+  .dlg-knowhow-linked .mrow{padding:8px 0}
   </style>`;
 
   const ck = (on, label, sub = '') => `<div class="dlg-knowhow-ck${on ? ' on' : ''}" role="checkbox" aria-checked="${on}"><span class="box">${on ? '✓' : ''}</span><div class="ckm">${label}${sub ? `<small>${sub}</small>` : ''}</div></div>`;
@@ -60,13 +65,13 @@
   });
   const toolBg = (overlay) => R.shell({
     active: 'staff-tools', title: '백서버 · 도구', sub: '직원·조직 › 백서버 · 예시 자료', back: '직원', phoneTitle: '백서버 · 도구',
-    actions: btn('새 연결 도구', 'primary', { icon: 'plus' }),
-    body: `<section class="pane"><div class="pane-pad hstack">${face('baek', 40)}<div class="grow"><b>백서버</b><div class="small muted">백엔드 개발 · 사무실 맥북</div></div></div>
-      ${R.tabs([['소개'], ['도구', 3, true], ['기록']])}
+    actions: btn('서비스 연결하기', 'primary', { icon: 'plus' }),
+    body: `<section class="pane"><div class="pane-pad hstack">${face('baek', 40)}<div class="grow"><b>백서버</b><div class="small muted">${R.ROLE.baek} · 사무실 맥북</div></div></div>
+      ${R.tabs([['대화'], ['결재'], ['소개'], ['고급 · 도구', 3, true]])}
       ${R.rows([
-        { t: '깃허브', k: '저장소 읽기·쓰기', b: ['ok', '✓ 사용 가능'], m: '주소(URL) · 오늘 09:12 확인', right: '<span class="small muted">켜짐</span>' },
-        { t: '사내 위키', k: '문서 읽기', b: ['err', '! 로그인 필요'], m: '주소(URL) · 어제 18:40', right: '<span class="small muted">켜짐</span>' },
-        { t: '데이터베이스 보기', k: '조회만', b: ['neutral', '꺼 둠'], m: '프로그램 실행', right: '<span class="small muted">꺼짐</span>' }
+        { t: '깃허브', k: '코드 보관함 읽기·쓰기', b: ['ok', '✓ 사용 가능'], m: '오늘 09:12 확인', right: '<span class="small muted">켜짐</span>' },
+        { t: '사내 위키', k: '문서 읽기', b: ['err', '! 로그인 필요'], m: '어제 18:40', right: '<span class="small muted">켜짐</span>' },
+        { t: '데이터베이스 보기', k: '조회만', b: ['neutral', '꺼 둠'], m: '직접 연결', right: '<span class="small muted">꺼짐</span>' }
       ])}</section>`,
     overlay
   });
@@ -98,6 +103,21 @@
     left: o.err ? R.saved('fail') : R.saved('ok', '14:20'),
     actions: `${btn('닫기')}${btn('저장', 'primary')}`
   });
+
+  /* ---------- 연결 도구: 연결된 서비스 목록 + 연결하기가 먼저, 연결 방법(주소·프로그램 실행·JSON)과 앞으로의 규칙은 고급 ---------- */
+  const linked = (wikiErr) => `<div class="dlg-knowhow-linked" aria-label="연결된 서비스"><div class="lbl-s" style="margin:0">연결된 서비스 2</div>
+      <div class="mrow">${ic('link', 20)}<div class="mm"><b>깃허브</b><span>코드 보관함 읽기·쓰기 · 오늘 09:12 확인</span></div>${badge('ok', '✓ 연결됨')}</div>
+      <div class="mrow">${ic('link', 20)}<div class="mm"><b>사내 위키</b><span>문서 읽기 · ${wikiErr ? '방금 연결 실패' : '어제 18:40'}</span></div>${badge('err', wikiErr ? '! 연결 안 됨' : '! 로그인 필요')}</div></div>`;
+  const svc = (on) => `<div><div class="lbl-s">새로 연결할 서비스</div><div class="dlg-knowhow-svc" role="radiogroup" aria-label="연결할 서비스">
+      ${[['노션', '문서 읽기'], ['구글 드라이브', '파일 읽기'], ['슬랙', '메시지 읽기'], ['사내 위키', '다시 연결'], ['지라', '할 일 읽기'], ['목록에 없음', '고급에서 직접']].map(([t, d]) => opt(t === on, t, d)).join('')}</div></div>`;
+  const howAdv = (o = {}) => {
+    const h = R.adv(`<div class="small muted">목록에 없는 서비스는 연결 방법을 직접 골라요. 서비스가 알려 준 설정이 필요해요.</div>
+        <div class="dlg-knowhow-tabs" role="tablist" aria-label="연결 방법">${R.chip('✓ 주소(URL)', true)}${R.chip('프로그램 실행')}${R.chip('설정 붙여넣기(JSON)')}</div>
+        ${R.field('이름', '사내 위키', { req: true })}
+        ${R.field('주소', o.url || 'https://wiki.example.co.kr/mcp', { req: true, error: o.err, help: o.err ? '' : '서비스 설정 화면의 “연결 주소”를 붙여 넣어 주세요.' })}
+        <div class="field"><label>앞으로의 규칙</label>${ck(true, '읽기만 하는 일은 승인 없이 쓰기', '백서버가 이 서비스를 읽을 때만 해당돼요. 쓰기·지우기는 늘 승인을 받아요.')}</div>`, o.note || '목록에 없는 서비스 직접 연결 · 앞으로의 규칙');
+    return o.open ? h.replace('<details class="adv">', '<details class="adv" open>') : h;
+  };
 
   R.page('dlg-knowhow', {
     'manual-new': () => CSS + libBg('manual', R.win({
@@ -162,24 +182,20 @@
     })),
 
     'tool-add': () => CSS + toolBg(R.win({
-      title: '새 연결 도구 · 백서버',
-      desc: '백서버가 쓸 바깥 서비스를 연결해요. 보통은 서비스가 알려 준 주소를 넣으면 돼요.',
-      body: `<div class="dlg-knowhow-tabs" role="tablist" aria-label="연결 방법">${R.chip('✓ 주소(URL)', true)}${R.chip('프로그램 실행')}${R.chip('설정 붙여넣기(JSON)')}</div>
-        ${R.field('이름', '사내 위키', { req: true })}
-        ${R.field('주소', 'https://wiki.example.co.kr/mcp', { req: true, help: '서비스 설정 화면의 “연결 주소”를 붙여 넣어 주세요.' })}
-        <div class="field"><label>쓰는 방식</label>
-          ${ck(true, '켠 뒤 결재 없이 쓰기', '읽기만 하는 서비스에 추천해요. 쓰기·지우기는 늘 결재를 받아요.')}</div>
-        <div class="hint">연결하면 백서버가 이 서비스의 문서를 읽을 수 있어요. 비용은 서비스 요금제를 따라요.</div>`,
-      actions: `${btn('닫기')}${btn('연결 확인하고 저장', 'primary')}`
+      title: '서비스 연결하기 · 백서버',
+      desc: '백서버가 일할 때 쓸 바깥 서비스를 골라요. 연결하기를 누르면 그 서비스 로그인 창이 열려요.',
+      body: `${linked()}${svc('노션')}
+        ${R.impact(['백서버가 노션 문서를 읽어요', '쓰기·지우기는 늘 승인 받음', '추가 요금 없음(노션 요금제 따름)'])}
+        ${howAdv()}`,
+      actions: `${btn('닫기')}${btn('노션 연결하기', 'primary', { icon: 'link' })}`
     })),
 
     'tool-error': () => CSS + toolBg(R.win({
-      title: '새 연결 도구 · 백서버',
-      desc: '백서버가 쓸 바깥 서비스를 연결해요.',
-      body: `<div class="dlg-knowhow-tabs" role="tablist" aria-label="연결 방법">${R.chip('✓ 주소(URL)', true)}${R.chip('프로그램 실행')}${R.chip('설정 붙여넣기(JSON)')}</div>
-        ${R.field('이름', '사내 위키', { req: true })}
-        ${R.field('주소', 'https://wiki.example.co.kr/mpc', { req: true, error: '이 주소에서 답이 없어요. 주소 끝이 /mcp 인지 확인해 주세요' })}
-        <div class="failbox" role="alert"><b>! 연결을 확인하지 못했어요</b><div class="small">30초 동안 서비스가 답하지 않았어요(14:31, 사무실 맥북에서 시도). 주소를 고치거나, 서비스에 먼저 로그인한 뒤 다시 시도해 주세요. 지금은 저장하지 않았어요.</div></div>`,
+      title: '서비스 연결하기 · 백서버',
+      desc: '백서버가 일할 때 쓸 바깥 서비스를 골라요.',
+      body: `<div class="failbox" role="alert"><b>! 사내 위키에 연결하지 못했어요</b><div class="small">30초 동안 사내 위키가 답하지 않았어요(14:31, 사무실 맥북에서 시도). 사내 위키에 먼저 로그인했는지 확인한 뒤 다시 시도해 주세요. 지금은 저장하지 않았어요.</div></div>
+        ${linked(true)}${svc('사내 위키')}
+        ${howAdv({ open: true, url: 'https://wiki.example.co.kr/mpc', err: '이 주소에서 답이 없어요. 주소 끝이 /mcp 인지 확인해 주세요', note: '직접 연결 설정 · 주소를 확인해 주세요' })}`,
       left: btn('저장만 하고 나중에 확인', 'ghost'),
       actions: `${btn('닫기')}${btn('다시 시도', 'primary', { icon: 'retry' })}`
     }))

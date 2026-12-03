@@ -62,6 +62,7 @@
     .chat-inp{flex:1;min-width:0;display:flex;align-items:center;gap:6px;min-height:44px;padding:4px 6px 4px 14px;border:1px solid var(--input);border-radius:22px;background:var(--surface)}
     .chat-inp .ph{flex:1;min-width:0;color:var(--muted);font-size:14px;line-height:20px}
     .chat-mode{flex:none;display:inline-flex;align-items:center;gap:2px;height:32px;padding:0 10px;border:1px solid var(--line);border-radius:16px;background:var(--surface);color:var(--text);font:inherit;font-size:12px;font-weight:600;white-space:nowrap}
+    .chat-modebar{display:none}
     .chat-send{flex:none;width:44px;height:44px;border:0;border-radius:50%;background:var(--primary);color:var(--on-primary);display:inline-flex;align-items:center;justify-content:center}
     .chat-send:disabled{background:var(--surface2);color:var(--muted)}
     .chat-rh .rm{flex:1;min-width:0}
@@ -97,6 +98,32 @@
       .chat-sum{display:none}
     }
     @media (max-width:1023px){ .chat-find{display:none} }
+    /* 폰: 대화 글 16/24, 누르는 칸 48, 전달 방식은 입력칸 아래 작은 메뉴 (단체방 검토 ②③④) */
+    @media (max-width:767px){
+      .cm-txt{font-size:16px;line-height:24px}
+      .cm-who{font-size:13px;line-height:20px}
+      .cm-who b{font-size:15px}
+      .cc-h b{font-size:16px;line-height:24px}
+      .cc-b{font-size:16px;line-height:24px}
+      .cc-b .muted{font-size:14px;line-height:22px}
+      .cc-done{font-size:15px;line-height:22px;min-height:44px}
+      .chat-mem,.chat-sum{font-size:14px;line-height:22px}
+      .chat-sum{min-height:48px}
+      .chat-hello h3{font-size:18px;line-height:26px}
+      .chat-hello p{font-size:16px;line-height:24px}
+      .chat-line,.chat-day{font-size:13px;line-height:20px}
+      .chat-new{min-height:48px;font-size:14px}
+      .chip-file{min-height:48px}
+      .chat-comp .iconbtn{width:48px;height:48px}
+      .chat-send{width:48px;height:48px}
+      .chat-inp{min-height:48px}
+      .chat-inp .ph{font-size:16px;line-height:24px}
+      .chat-inp .chat-mode{display:none}
+      .chat-modebar{display:flex;align-items:center;gap:4px;margin:-4px 0 -8px 52px}
+      .chat-modebar .chat-mode{height:auto;min-height:48px;border:0;padding:0 8px;background:none;font-size:14px;color:var(--muted)}
+      .chat-modebar .chat-mode b{color:var(--text);font-weight:700}
+      .chat-foot{padding-bottom:26px}
+    }
   </style>`;
 
   /* ---------- 예시 자료 ---------- */
@@ -121,11 +148,12 @@
   const files = (list) => `<div class="chat-files">${list.map((f) => `<span class="chip-file">${ic('file', 16)}${f}</span>`).join('')}</div>`;
 
   const planCard = (o = {}) => card({ icon: 'file', title: `${ROOM.task} 기획안`, done: o.done,
-    body: kv([['목표', '결제를 3단계에서 2단계로 줄이기'], ['담당', '채컬러 시안 / 표테스트 검수'], ['완료 기준', 'PC 1400·폰 390 시안 2장, 검수 보고']]),
+    body: kv([['목표', '결제를 3단계에서 2단계로 줄이기'], ['담당', '채컬러 시안 / 표테스트 검수'], ['완료 기준', 'PC·폰 시안 2장, 검수 보고']]) + R.more('<div class="small">시안 크기: PC 1400px · 폰 390px</div>'),
     foot: `${btn('승인', 'primary')}${btn('수정 요청')}` });
+  // 처리 뒤에는 대기 배지·노란 강조 없이 '✓ 대표 허용(이번만) · 시각' 한 줄만 (단체방 검토 ①)
   const permitCard = (o = {}) => card({ icon: 'download', title: '검수 도구 설치 요청', wait: !o.done, done: o.done,
-    badge: badge('wait', '⏳ 승인 대기 · 12분'),
-    body: `<div>화면 검수용 도구를 프로젝트 폴더에 추가해요(약 12MB).</div><div class="muted">외부 전송 없음 · 비용 없음 · 사무실 맥북</div>`,
+    badge: o.done ? '' : badge('wait', '⏳ 허용 대기 · 12분'),
+    body: `<div>화면 검수에 쓰는 도구를 프로젝트 폴더에 추가해요.</div>${R.impact(['폴더에 도구 1개 추가(약 12MB)', '돈·외부 전송 없음', '사무실 맥북'])}`,
     foot: `${btn('이번만 허용', 'primary')}${btn('반려')}` });
   const reportCard = (o = {}) => card({ icon: 'results', title: '종합 보고', done: o.done,
     body: `<ul><li>결제 화면 PC·폰 시안 2장과 검수를 마쳤어요.</li><li>결제 단계가 3단계에서 2단계로 줄었어요.</li></ul><button class="more-link" style="padding:0;align-self:flex-start">${ic('file', 16)} 결과 이미지 2장 보기 ›</button>`,
@@ -150,6 +178,8 @@
   const roomRow = (r, sel) => `<div class="row${r.id === sel ? ' sel' : ''}" role="button" tabindex="0">${R.faces(r.faces.slice(0, 2), 28)}
       <div class="rm"><div class="rt"><b>${r.t}</b></div><div class="rmeta"><span class="clamp2">${r.m}</span></div></div>
       ${r.n ? R.count(r.n, '안 읽음') : ''}</div>`;
+  // 상황마다 왼쪽 '개발팀 방' 미리보기를 그 상황의 마지막 대화와 맞춘다 (단체방 검토 ⑥)
+  const withDev = (m) => [{ ...ROOMS[0], m }, ...ROOMS.slice(1)];
   const list = (rooms = ROOMS, o = {}) => `<section class="pane chat-list" aria-label="방 목록"><div class="sh"><h2>방 목록 <span class="n">${o.total ?? rooms.length}</span></h2><button class="more-link">＋ 새 방</button></div>
       ${o.tools || ''}<div class="rows" style="border-top:1px solid var(--line)">${rooms.map((r) => roomRow(r, o.sel ?? 'dev')).join('')}</div>
       ${o.more ? `<div class="pane-pad" style="border-top:1px solid var(--line)"><button class="more-link">${o.more}</button></div>` : ''}</section>`;
@@ -157,7 +187,8 @@
   const members = (o) => o.members || `리더 ${NAME[LEAD]} · ${NAME.chae} · ${NAME.pyo} · 대표`;
   const comp = (o = {}) => `<div class="chat-foot">${o.above || ''}<div class="chat-comp"><button class="iconbtn" aria-label="파일 첨부">${ic('plus')}</button>
       <div class="chat-inp"><span class="ph">${o.ph || '방에 메시지 보내기…'}</span><button class="chat-mode" aria-label="전달 방식 고르기">${o.mode || '지금 전달'} ${ic('down', 14)}</button></div>
-      <button class="chat-send" aria-label="보내기"${o.disabled ? ' disabled' : ''}>${ic('send')}</button></div></div>`;
+      <button class="chat-send" aria-label="보내기"${o.disabled ? ' disabled' : ''}>${ic('send')}</button></div>
+      <div class="chat-modebar"><button class="chat-mode" aria-label="전달 방식 고르기">전달: <b>${o.mode || '지금 전달'}</b> ${ic('down', 14)}</button></div></div>`;
   // o: { title, members, sum:[글, calm], log, foot(comp 옵션) }
   const room = (o) => `<section class="pane chat-room" aria-label="${o.title || ROOM.t}">
       <div class="chat-rh"><span class="hico">${ic('people')}</span><div class="rm"><b>${o.title || ROOM.t}</b><span>${members(o)}</span></div>
@@ -193,6 +224,7 @@
       aside: `<aside class="chat-aside"><div class="card">${R.loading('불러오는 중…')}<span class="sk l" style="margin-top:10px"></span><span class="sk s" style="margin-top:10px"></span></div></aside>`
     }),
     progress: () => page({
+      list: list(withDev('채컬러: 시안 작업 중 · 25분째 · 09:30')),
       room: room({ sum: [`${ROOM.task} · 2명 진행 중 · 승인 기다림 없음`, true], log: `${F.order}${F.plan({ done: PLAN_OK })}${F.assign}${F.start}${F.mid}
         ${msg('chae', '09:30', '', `<div class="hstack small">${badge('info', '▶ 진행 중')}<span class="muted">채컬러 · 시안 25분째 · 최근 09:30</span></div>`)}
         ${line(`${face('pyo', 20)} 표테스트가 쓰는 중…`)}`, foot: { mode: '끝나면 전달' } }),
@@ -200,8 +232,9 @@
     }),
     waiting: () => page({
       counts: { inbox: 5 },
+      list: list(withDev('표테스트: 검수 도구 설치 허용을 기다려요 · 09:14')),
       room: room({ sum: [`${ROOM.task} · 승인 1건 기다림`], log: `${F.order}${F.plan({ done: PLAN_OK })}${F.assign}${F.start}${F.mid}${F.permit()}` }),
-      aside: aside([['info', '▶', '시안', '채컬러 · 진행 중'], ['wait', '⏳', '검수', '표테스트 · 설치 승인 대기'], ['neutral', '·', '종합 보고', `${NAME[LEAD]} · 시작 전`]])
+      aside: aside([['info', '▶', '시안', '채컬러 · 진행 중'], ['wait', '⏳', '검수', '표테스트 · 설치 허용 기다림'], ['neutral', '·', '종합 보고', `${NAME[LEAD]} · 시작 전`]])
     }),
     done: () => page({
       room: room({ sum: [`${ROOM.task} · 시안·검수 완료 · 보고 확인 기다림`], log: `${F.order}${F.plan({ done: PLAN_OK })}${F.assign}${F.start}${F.mid}${F.permit({ done: PERMIT_OK })}
@@ -209,6 +242,7 @@
       aside: aside([['ok', '✓', '시안', '채컬러 · 완료'], ['ok', '✓', '검수', '표테스트 · 완료'], ['ok', '✓', '종합 보고', `${NAME[LEAD]} · 보고 완료`]], { report: true })
     }),
     error: () => page({
+      list: list(withDev('! 보내지 못한 메시지 1개 · 검수 멈춤 · 09:22')),
       room: room({ sum: [`${ROOM.task} · ! 검수 멈춤 · 연결 끊김`], log: `${F.order}${F.plan({ done: PLAN_OK })}${F.assign}${F.start}${F.mid}
         ${msg('pyo', '09:20', '', card({ icon: 'alert', title: '검수가 멈췄어요', done: '! 사무실 맥북 연결 끊김 · 09:20 · 연결되면 이어서 해요', err: true }))}
         ${me('09:22', `${at('pyo')} 연결되면 남은 검수 이어서 해 주세요. 설정 파일도 같이요.`, `<div class="failbox"><b>! 보내지 못했어요</b><div class="small">연결이 끊겨 전달되지 않았어요. 적은 글은 그대로 있어요. 첨부 <b>server-config.zip (24MB)</b>은 20MB를 넘어 빠졌어요.</div><div class="hstack" style="margin-top:8px">${btn('다시 보내기', 'primary', { icon: 'retry' })}${btn('첨부 빼고 보내기', 'ghost')}</div></div>`)}`,
@@ -219,10 +253,11 @@
       const t = '2027년 1분기 결제·환불 화면 개선과 고객 문의 응답 품질 개선 전담 방';
       return page({
         phoneTitle: `<span class="clamp2">${t}</span>`,
-        list: list([{ ...ROOMS[0], t, m: `${NAME[LEAD]}: ${R.LONG_TITLE}` }, ...ROOMS.slice(1)]),
+        list: list([{ ...ROOMS[0], t, m: '류데이터: 상담 기록 분류표 올렸어요 · 기획안 승인 기다림 · 09:02' }, ...ROOMS.slice(1)]),
         room: room({ title: t, sum: [`<span class="clamp2">${R.LONG_TITLE} · 승인 1건 기다림</span>`], log: `${me('09:00', `<div class="clamp3">${R.LONG_TEXT}</div><button class="more-link" style="padding:0">더 보기 (전체 9줄)</button>`)}
           ${msg(LEAD, '09:01', '확인했습니다. 이렇게 나눌게요.', card({ icon: 'file', title: R.LONG_TITLE,
-            body: kv([['목표', '<span class="clamp2">결제·환불 문의를 38%에서 20% 아래로 줄이고, 자주 묻는 질문 12개 답변을 상담 화면과 안내 메일에 함께 넣기</span>'], ['담당', '채컬러 시안 / 표테스트 검수 / 류데이터 상담 기록 분류'], ['완료 기준', '<span class="clamp2">PC 1400·폰 390 시안 2장, 답변 초안 12개, 법무 확인이 필요한 환불 문구 3개 표시, 검수 보고</span>']]) + '<button class="more-link" style="padding:0;align-self:flex-start">기획안 전체 보기 ›</button>',
+            body: kv([['목표', '결제·환불 문의를 줄이고, 자주 묻는 질문 답변 12개를 상담 화면과 안내 메일에 넣기'], ['담당', '채컬러 시안 / 표테스트 검수 / 류데이터 상담 기록 분류'], ['완료 기준', 'PC·폰 시안 2장, 답변 초안 12개, 법무 확인 문구 3개 표시, 검수 보고']])
+              + R.more('<div class="small">문의 줄이기 목표: 결제·환불 문의 비율 38% → 20% 아래<br>시안 크기: PC 1400px · 폰 390px<br>법무 확인: 환불 조건이 들어간 문구 3개는 확인 전까지 ‘확인 필요’ 표시</div>') + '<button class="more-link" style="padding:0;align-self:flex-start">기획안 전체 보기 ›</button>',
             foot: `${btn('승인', 'primary')}${btn('수정 요청')}` }))}
           ${msg('ryu', '09:02', '상담 기록 분류표 먼저 올려요.', files(['상담 기록 분류표_2027년1분기_최종_검토본_v3.xlsx', '자주 묻는 질문 답변 초안.docx']))}` }),
         aside: aside([['neutral', '·', '상담 기록 분류 기준 정리와 자주 묻는 질문 답변 초안', '류데이터 · 기획안 승인 뒤 시작'], ['neutral', '·', '시안', '채컬러 · 기획안 승인 뒤 시작'], ['neutral', '·', '검수', '표테스트 · 기획안 승인 뒤 시작']], { task: `<span class="clamp2">${R.LONG_TITLE}</span>` })
@@ -230,19 +265,19 @@
     },
     many: () => {
       const more = [
-        { id: 'r4', t: '출시 준비 방', faces: ['pyo', 'ryu'], m: '표테스트: 회귀 테스트 41/120 · 10:02', n: 12 },
+        { id: 'r4', t: '출시 준비 방', faces: ['pyo', 'ryu'], m: '표테스트: 기존 기능 다시 확인 41/120 · 10:02', n: 12 },
         { id: 'r5', t: '고객 문의 방', faces: ['ryu'], m: '류데이터: 문의 분류 끝 · 09:20', n: 99 },
         { id: 'r6', t: '배너 작업 방', faces: ['chae', 'baek'], m: '채컬러: 색 확인 부탁해요 · 08:58' }
       ];
       const tk = [['ok', '✓', '시안', '채컬러 · 완료'], ['ok', '✓', '검수', '표테스트 · 완료'], ['info', '▶', '결제 서버 연결', '백서버 · 진행 중'], ['info', '▶', '환불 문구', '류데이터 · 진행 중'],
-        ['wait', '⏳', '결제 모듈 설치', '백서버 · 승인 대기'], ['wait', '?', '보관 기간 질문', '류데이터 · 답 기다림'], ['neutral', '·', '영수증 화면', '채컬러 · 시작 전'], ['neutral', '·', '회귀 테스트', '표테스트 · 시작 전']];
+        ['wait', '⏳', '결제 기능에 필요한 도구 설치', '백서버 · 허용 대기'], ['wait', '?', '보관 기간 질문', '류데이터 · 답 기다림'], ['neutral', '·', '영수증 화면', '채컬러 · 시작 전'], ['neutral', '·', '기존 기능 다시 확인', '표테스트 · 시작 전']];
       return page({
         counts: { chat: 128 },
-        list: list([...ROOMS, ...more], { total: 46, more: '모두 보기 46개 ›', tools: `<div class="pane-pad" style="padding-top:0"><div class="inp" style="height:40px">${ic('search', 16)}<span class="ph">방 이름·직원 찾기</span></div></div>` }),
+        list: list([...withDev('표테스트: 기존 기능 다시 확인 41/120 통과 · 10:18'), ...more], { total: 46, more: '모두 보기 46개 ›', tools: `<div class="pane-pad" style="padding-top:0"><div class="inp" style="height:40px">${ic('search', 16)}<span class="ph">방 이름·직원 찾기</span></div></div>` }),
         room: room({ members: `리더 ${NAME[LEAD]} · ${NAME.chae} · ${NAME.pyo} · ${NAME.ryu} 외 5명 · 대표`, sum: [`${ROOM.task} · 하위 업무 12 · 승인 2건 기다림`],
           log: `<button class="more-link" style="align-self:center">이전 대화 더 보기 (1,240개)</button>${F.design}${F.qa}
             ${msg('ryu', '10:16', '환불 문구 3개 중 2개 정리했어요.')}${msg(LEAD, '10:17', `${at('ryu')} 남은 1개는 법무 확인 뒤에 넣어 주세요.`)}
-            ${msg('pyo', '10:18', '회귀 테스트 120개 중 41개 통과했어요.')}<span class="chat-new">${ic('down', 14)} 새 메시지 23 · 맨 아래로</span>` }),
+            ${msg('pyo', '10:18', '기존 기능 다시 확인 120개 중 41개 통과했어요.')}<span class="chat-new">${ic('down', 14)} 새 메시지 23 · 맨 아래로</span>` }),
         aside: aside(tk, { n: '12개 중 8개', more: '하위 업무 모두 보기 12개 ›', report: true })
       });
     }

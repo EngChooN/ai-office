@@ -26,6 +26,13 @@
     .meeting-todo{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;font-size:13px;line-height:20px}
     .meeting-todo li{display:flex;gap:8px;align-items:flex-start;min-width:0}
     .meeting-todo li .mm{flex:1;min-width:0;overflow-wrap:anywhere}
+    .meeting-end{display:flex;align-items:center;gap:8px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:12px;font-size:12px;line-height:18px;color:var(--muted)}
+    .meeting-dec .dh{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+    @media (max-width:767px){
+      .meeting-opt label,.meeting-todo{font-size:16px;line-height:24px}
+      .meeting-seg span{min-height:48px;font-size:14px}
+      .meeting-who .p{font-size:14px;line-height:22px}
+    }
   </style>`;
 
   // 목록 줄
@@ -66,16 +73,19 @@
 
   const liveDetail = (o = {}) => detail({
     title: '출시 전 점검 우선순위', badge: o.dec ? badge('wait', '⏳ 결정 요청') : badge('info', '▶ 진행 중'), meta: '참석 3명 · 14:00 시작 · 18분째',
-    actions: `${btn('여기까지 정리하고 끝내기', 'primary')}${btn('정리 없이 끝내기', 'ghost')}`,
-    body: `<div class="dsec"><h3>참석자</h3>${who(['pyo', 'baek', 'chae'], o.dec ? null : 'chae')}</div>
-      <div class="meeting-round"><span>2/3바퀴 · 발언 7/9</span><div class="progress"><i style="width:66%"></i></div><span>최근 14:18</span></div>
-      ${o.dec ? `<div class="meeting-dec" role="group" aria-label="결정 요청"><h3>⏳ 표테스트의 결정 요청 · 답 대기</h3>
+    actions: o.dec ? '' : `${btn('여기까지 정리하고 끝내기', 'primary')}${btn('정리 없이 끝내기', 'ghost')}`,
+    body: `${o.dec ? '' : `<div class="dsec"><h3>참석자</h3>${who(['pyo', 'baek', 'chae'], 'chae')}</div>
+      <div class="meeting-round"><span>2/3바퀴 · 발언 7/9</span><div class="progress"><i style="width:66%"></i></div><span>최근 14:18</span></div>`}
+      ${o.dec ? `<div class="meeting-dec" role="group" aria-label="결정 요청"><div class="dh"><h3>⏳ 지금 답해 주세요 · 표테스트의 결정 요청</h3><span class="small">6분째 기다림 · 회의 멈춤</span></div>
           <div style="font-size:14px;line-height:22px">출시 전 점검을 어떤 순서로 할까요? 결정해 주시면 다음 바퀴에서 그 순서로 나눠요.</div>
           <div class="meeting-opt"><label class="on"><span class="rd"></span>결제 → 회원가입 → 문구 (결제 실패가 가장 많아요)</label><label><span class="rd"></span>문구 → 결제 → 회원가입 (출시 안내가 먼저예요)</label></div>
           ${R.field('직접 답하기 (선택)', '', { ph: '다른 순서나 조건을 적어 주세요' })}
           <div class="hstack pc-only">${btn('답변 보내기', 'primary')}${btn('직원에게 맡기기', 'ghost')}</div>
-          <div class="why">직원에게 맡기면 표테스트가 정하고 회의록에 ‘위임’으로 남아요.</div></div>` : ''}
-      <div class="dsec"><h3>회의 내용</h3><div class="meeting-log">${LOG}${o.dec ? say('pyo', '순서를 대표님께 여쭤 볼게요.', '14:12') : `<div class="bub staff"><div class="who">${face('chae', 20)}<b>채컬러</b><span>14:18</span></div><div class="body"><span class="loading-note">말하는 중…</span></div></div>`}</div></div>`
+          <div class="why">직원에게 맡기면 표테스트가 정하고 회의록에 ‘위임’으로 남아요.</div></div>
+      <div class="dsec"><h3>참석자</h3>${who(['pyo', 'baek', 'chae'], null)}</div>
+      <div class="meeting-round"><span>2/3바퀴 · 발언 7/9</span><div class="progress"><i style="width:66%"></i></div><span>최근 14:12</span></div>` : ''}
+      <div class="dsec"><h3>회의 내용</h3><div class="meeting-log">${LOG}${o.dec ? say('pyo', '순서를 대표님께 여쭤 볼게요.', '14:12') : `<div class="bub staff"><div class="who">${face('chae', 20)}<b>채컬러</b><span>14:18</span></div><div class="body"><span class="loading-note">말하는 중…</span></div></div>`}</div></div>
+      ${o.dec ? `<div class="meeting-end pc-only"><span>답하지 않고 회의를 끝낼 수도 있어요</span>${btn('여기까지 정리하고 끝내기', 'ghost')}${btn('정리 없이 끝내기', 'ghost')}</div>` : ''}`
   });
 
   const minutes = (o = {}) => detail({
@@ -89,7 +99,7 @@
   });
 
   const newForm = () => `<section class="pane det"><div><div class="crumb">회의 ${ic('chev', 12)} 새 회의</div><h2 class="dt">＋ 새 회의</h2><div class="dmeta"><span>직원 2명 이상이 돌아가며 말하고, 끝나면 결과를 골라요. 발언할 때마다 AI 사용량이 조금씩 들어요.</span></div></div>
-      ${R.field('회의 주제', '', { req: true, ph: '예: 다음 스프린트 우선순위' })}
+      ${R.field('회의 주제', '', { req: true, ph: '예: 다음 주 할 일 우선순위' })}
       <div class="field"><label>팀·프로젝트</label><div class="chiprow">${R.chip('개발팀 2/2', true)}${R.chip('디자인팀')}${R.chip('출시 준비')}</div></div>
       <div class="field"><label>직원</label><div class="chiprow">${R.chip(`${face('baek', 20)} 백서버`, true)}${R.chip(`${face('pyo', 20)} 표테스트`, true)}${R.chip(`${face('chae', 20)} 채컬러`)}${R.chip(`${face('ryu', 20)} 류데이터`)}</div><div class="help">참석 2/6명 · 최소 2명</div></div>
       <div class="field"><label>발언 바퀴</label><div class="meeting-seg"><span>1바퀴</span><span class="on">2바퀴</span><span>3바퀴</span></div></div>
@@ -110,7 +120,7 @@
   R.page('meeting', {
     empty: () => page({
       body: layout(`${list({ wait: [], run: [], nowN: 0, pastN: 0 })}${empty({ f: 'pyo', title: '지난 회의가 아직 없어요', desc: '주제와 참석 직원을 고르면 회의를 열 수 있어요. 직원이 2명 이상 있어야 해요.', action: btn('＋ 새 회의', 'primary') })}`,
-        newForm(), aside({ title: '이렇게 열어 보세요', who: ['baek', 'pyo'], st: { baek: '백엔드 개발', pyo: 'QA' } }))
+        newForm(), aside({ title: '이렇게 열어 보세요', who: ['baek', 'pyo'], st: { baek: R.ROLE.baek, pyo: R.ROLE.pyo } }))
     }),
     loading: () => page({
       body: `${R.loading('회의 목록을 불러오는 중…')}${layout(`<section class="pane">${R.tabs([['지금', '–', true], ['지난 회의', '–']])}<div class="sh"><h2>처리 대기</h2></div>${R.skRows(2)}<div class="sh"><h2>진행 중</h2></div>${R.skRows(1)}</section>`,

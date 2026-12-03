@@ -61,10 +61,11 @@
 
   R.page('manuals', {
     empty: () => page({
-      body: `<div class="split has-aside"><div class="list">
-          ${empty({ f: 'pyo', title: '아직 매뉴얼이 없어요', desc: '자주 시키는 일의 순서를 매뉴얼로 정해 두면, 직원이 매번 같은 방법으로 일해요.', action: btn('＋ 새 매뉴얼', 'primary') })}
-          <div class="card"><div class="lbl-s">이렇게 시작해 보세요</div><div class="chiprow">${R.chip('말로 설명해서 만들기 (추천)')}${R.chip('예시에서 고르기')}${R.chip('직접 쓰기')}</div></div></div>
-        <div class="detail pc-only"><section class="pane det"><h2 class="ctitle">매뉴얼을 고르면 여기에서 읽고 고쳐요</h2><p class="muted" style="margin:0">언제 쓰는지, 단계, 쓰는 직원을 한 화면에서 봐요. 아무도 안 쓰는 매뉴얼은 처리 대기에 따로 모여요.</p></section></div>${aside()}</div>`
+      // 빈 화면: 최근 목록은 숨기고 시작 버튼 하나 먼저. 만드는 방식은 누른 다음 고른다 (D11)
+      actions: '',
+      body: `<div class="split"><div class="list">
+          ${empty({ f: 'pyo', title: '아직 매뉴얼이 없어요', desc: '자주 시키는 일의 순서를 매뉴얼로 정해 두면, 직원이 매번 같은 방법으로 일해요. 누르면 말로 설명하기·예시에서 고르기·직접 쓰기 중에서 골라요.', action: btn('＋ 첫 매뉴얼 만들기', 'primary', { lg: true }) })}</div>
+        <div class="detail pc-only"><section class="pane det"><h2 class="ctitle">매뉴얼을 만들면 여기에서 읽고 고쳐요</h2><p class="muted" style="margin:0">언제 쓰는지, 단계, 쓰는 직원을 한 화면에서 봐요. 매뉴얼에 넣기 전 배운 점·결정은 지식 창고에 모여요.</p></section></div></div>`
     }),
 
     loading: () => page({

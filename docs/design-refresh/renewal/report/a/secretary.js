@@ -35,8 +35,14 @@
     .secretary-foot .why{flex:1 1 200px;margin:0}
     .secretary-queue{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:12px;line-height:18px;color:var(--muted);justify-content:flex-end}
     .secretary-sum{border:1px dashed var(--input);border-radius:12px;padding:10px 12px;font-size:13px;line-height:20px;color:var(--muted);display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+    /* 검색: 폰은 입력 한 줄 + (건수·이전·다음) 한 줄, 넓으면 한 줄 */
     .secretary-find{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-    .secretary-find .inp{flex:1 1 200px;height:40px}
+    .secretary-find .inp{flex:1 1 100%;height:48px}
+    .secretary-find .nav{flex:1 1 100%;display:flex;gap:8px;align-items:center;min-width:0}
+    .secretary-find .nav .cnt{flex:1;min-width:0}
+    @media (max-width:767px){.secretary-find .nav .cnt{font-size:14px;line-height:22px}}
+    @media (min-width:768px){.secretary-find .inp{flex:1 1 200px;height:40px}.secretary-find .nav{flex:0 0 auto}}
+    .secretary-ask{display:flex;flex-direction:column;gap:8px;margin-top:8px;border:2px solid #E7B949;border-radius:12px;padding:12px;background:var(--surface);min-width:0}
     .secretary-qk{display:flex;flex-direction:column;gap:12px}
     .secretary-kbd{display:inline-flex;align-items:center;height:22px;padding:0 6px;border:1px solid var(--line);border-radius:4px;font-size:12px;font-weight:700;color:var(--muted);background:var(--surface2)}
   </style>`;
@@ -53,7 +59,7 @@
       <h3${c.clamp ? ' class="clamp2"' : ''}>${c.title}</h3>
       ${c.warn ? `<div class="failbox"><b>! ${c.warn}</b></div>` : ''}
       <ol class="secretary-steps">${c.steps.map(([s, t, d], i) => `<li class="${s}"><span class="no">${STEP_MARK[s] || i + 1}</span><div class="sm">${t}${d ? `<span>${d}</span>` : ''}</div></li>`).join('')}</ol>
-      ${c.impact ? `<div class="hint"><b style="color:var(--text)">바뀌는 것</b> · ${c.impact}</div>` : ''}
+      ${c.impact ? `<div class="stack" style="gap:6px"><b class="small" style="color:var(--text)">바뀌는 것</b>${R.impact(c.impact)}</div>` : ''}
       ${c.cmp ? `<div class="secretary-cmp"><div><b>지금</b>${c.cmp[0]}</div><div><b>바꿀 내용</b>${c.cmp[1]}</div></div>` : ''}
       ${c.body || ''}
       ${c.foot ? `<div class="secretary-foot">${c.foot}</div>` : ''}
@@ -82,13 +88,13 @@
 
   const head = {
     active: 'secretary', title: '비서', sub: '말로 묻고 시켜요 · 바꾸는 일은 확인 카드에서 승인해야 실행돼요 · 예시 자료',
-    actions: `<span class="small muted">오늘 비서 사용 12,400 토큰</span>${btn('대화 찾기', 'secondary', { icon: 'search' })}${btn('대화 지우기', 'ghost', { icon: 'trash' })}`,
+    actions: `<span class="small muted">오늘 비서 AI 사용량 · 적음</span>${btn('대화 찾기', 'secondary', { icon: 'search' })}${btn('대화 지우기', 'ghost', { icon: 'trash' })}`,
     phoneActions: `<button class="iconbtn" aria-label="대화 찾기">${ic('search')}</button><button class="iconbtn" aria-label="대화 지우기">${ic('trash')}</button>`
   };
   const page = (o) => R.shell({ ...head, ...o, body: CSS + o.body });
   const grid = (main, aside) => `<div class="secretary-grid"><div class="stack">${main}</div>${aside}</div>`;
 
-  const statusAnswer = `지금 사무실 상황이에요.<ul class="tl" style="margin-top:6px"><li>▶ 채컬러 · 랜딩 시안 정리 (12분째)</li><li>▶ 백서버 · 서버 로그 정리 (3분째)</li><li>⏳ 표테스트 · 결제 모듈 설치 승인 기다림</li><li>– 류데이터 · 쉬는 중</li></ul>`;
+  const statusAnswer = `지금 사무실 상황이에요.<ul class="tl" style="margin-top:6px"><li>▶ 채컬러 · 랜딩 시안 정리 (12분째)</li><li>▶ 백서버 · 서버 로그 정리 (3분째)</li><li>⏳ 표테스트 · 결제 기능에 필요한 도구 설치 승인 기다림</li><li>– 류데이터 · 쉬는 중</li></ul>`;
 
   // ⌘K 창 밑에 까는 화면(오늘의 업무 요약)
   const todayUnder = () => R.shell({
@@ -96,7 +102,7 @@
     actions: `${btn('빠른 비서', 'secondary', { icon: 'sparkle' })}<span class="secretary-kbd">⌘K</span>${btn('새 업무', 'primary', { icon: 'plus' })}`,
     body: `${R.sec('처리 대기', 3, '내가 할 일', R.rows([
       { f: 'ryu', t: '고객 안내 메일 발송', k: '다시 시도', b: ['err', '! 실패'], m: '류데이터 · 25분 전 실패' },
-      { f: 'pyo', t: '결제 모듈 설치', k: '권한 승인', b: ['wait', '⏳ 승인 대기'], m: '표테스트 · 1시간 12분 기다림' },
+      { f: 'pyo', t: '결제 기능에 필요한 도구 설치', k: '허락 요청', b: ['wait', '⏳ 승인 대기'], m: '표테스트 · 1시간 12분 기다림' },
       { f: 'baek', t: '홈페이지 검토', k: '결과 검토', b: ['info', '◎ 검토 대기'], m: '백서버 · 마감 오늘 18:00' }
     ]))}`
   });
@@ -137,11 +143,14 @@
       body: grid(`${phonePending(2)}${conv(`
           ${me('디자인팀 만들고 채컬러를 리더로 넣어 줘. 첫 일로 배너 3종도 맡겨 줘.', '14:20')}
           ${sec('세 가지를 차례로 할게요. 아래 카드를 확인하고 승인해 주세요. 승인하기 전에는 아무것도 바뀌지 않아요.', '14:21')}
-          ${confirmCard({ state: 'wait', title: '디자인팀 만들고 첫 일 맡기기', steps: TEAM_STEPS(), impact: '팀 1개 추가 · 채컬러 소속 변경 · 업무 보드에 할 일 1건', cmp: ['채컬러: 무소속', '채컬러: 디자인팀 · ★ 리더'], foot: waitFoot })}
-          ${sec(`표테스트의 결재도 기다리고 있어요.<div class="hint" style="margin-top:8px">${face('pyo', 20)} <b>결제 모듈 설치</b> · 사무실 맥북 · 1시간 12분째</div><div class="dact">${btn('승인', 'primary')}${btn('반려')}${btn('결재함에서 모두 보기', 'ghost')}</div>`, '14:21')}`)}`,
+          ${confirmCard({ state: 'wait', title: '디자인팀 만들고 첫 일 맡기기', steps: TEAM_STEPS(), impact: ['팀 1개 추가', '채컬러 소속 변경', '업무 보드에 할 일 1건', '돈·외부 전송 없음'], cmp: ['채컬러: 무소속', '채컬러: 디자인팀 · ★ 리더'], foot: waitFoot })}
+          ${sec(`표테스트의 결재도 기다리고 있어요.<div class="secretary-ask"><div class="hstack">${face('pyo', 20)}<b>결제 기능에 필요한 도구 설치 · 허락 요청</b></div><span class="small muted">사무실 맥북 · 1시간 12분째</span>
+            <div class="small" style="color:var(--text)">표테스트가 결제 기능에 필요한 도구를 설치하려고 해요.</div>
+            ${R.impact(['폴더에 결제 기능 파일 추가', '설치 파일 받기 약 12MB', '돈·외부 전송 없음'])}
+            <div class="hstack">${btn('승인', 'primary')}${btn('반려')}${btn('결재함에서 열어 보기', 'ghost')}</div></div>`, '14:21')}`)}`,
         side({ waitN: 2, doneN: 6, rows: [
           { t: '디자인팀 만들고 첫 일 맡기기', k: '확인 카드', b: ['wait', '⏳ 확인 대기'], m: '3단계 · 10분 안에 승인', sel: true },
-          { f: 'pyo', t: '결제 모듈 설치', k: '결재', b: ['wait', '⏳ 승인 대기'], m: '표테스트 · 1시간 12분째' }
+          { f: 'pyo', t: '결제 기능에 필요한 도구 설치', k: '허락 요청', b: ['wait', '⏳ 승인 대기'], m: '표테스트 · 1시간 12분째' }
         ] }))
     }),
     done: () => page({
@@ -152,7 +161,7 @@
           ${sec('다 했어요. 채컬러가 배너 3종을 시작했어요. 끝나면 오늘의 업무 처리 대기에 검토로 올라와요.', '14:23')}`, { chips: ['배너 진행 상황 알려 줘', '디자인팀에 한 명 더 넣어 줘'] }),
         side({ waitN: 0, doneN: 7, doneTab: true, rows: [
           { t: '디자인팀 만들고 첫 일 맡기기', k: '확인 카드', b: ['ok', '✓ 모두 했어요'], m: '오늘 14:23', sel: true },
-          { f: 'pyo', t: '결제 모듈 설치', k: '결재', b: ['ok', '✓ 승인함'], m: '오늘 14:22' },
+          { f: 'pyo', t: '결제 기능에 필요한 도구 설치', k: '결재', b: ['ok', '✓ 승인함'], m: '오늘 14:22' },
           { t: '매뉴얼 “출시 점검” 다듬기', k: '첨삭', b: ['ok', '✓ 적용함'], m: '어제 17:02' }
         ], more: '완료·보관 모두 보기 7건 ›' })),
       overlay: toast({ title: '확인 카드를 실행했어요', desc: '디자인팀 만들고 첫 일 맡기기 · 3단계 완료', actions: btn('결과 보기', 'ghost') })
@@ -175,21 +184,21 @@
           ${sec(`<div class="clamp3">${R.LONG_TEXT} 이 일은 분석·작성·검토 세 갈래로 나눠야 해서 고객경험 태스크포스를 새로 만들고, 류데이터를 리더로, 표테스트를 검토 담당으로 넣는 것을 제안해요.</div><button class="more-link">더 보기 (전체 12줄)</button>`, '14:21')}
           ${confirmCard({ state: 'wait', title: R.LONG_TITLE + '를 위한 고객경험 개선 태스크포스(2027 상반기) 만들기', clamp: true,
             steps: [['', '고객경험 개선 태스크포스(2027 상반기) 프로젝트 만들기', '목표: 2027년 1분기 상담 기록 4,812건을 분류하고 자주 묻는 질문 12개의 답변 초안과 고객 안내 메일 짧은 판을 만든다'], ['', '류데이터를 리더로, 표테스트를 검토 담당으로 넣기', ''], ['', '먼저 읽을 문서 3개 연결', '상담 기록 분류표_2027년1분기_최종_검토본_v3.xlsx 외 2개']],
-            impact: '프로젝트 1개 추가 · 직원 2명 소속 추가(기존 팀은 그대로) · 돈이 드는 일 없음', foot: waitFoot })}`)}`,
+            impact: ['프로젝트 1개 추가', '직원 2명 소속 추가(기존 팀은 그대로)', '돈·외부 전송 없음'], foot: waitFoot })}`)}`,
         side({ waitN: 1, rows: [{ t: R.LONG_TITLE, k: '확인 카드', b: ['wait', '⏳ 확인 대기'], m: '3단계', sel: true }] }))
     }),
     many: () => page({
       counts: { inbox: 32 },
-      body: grid(`${phonePending(14)}<div class="secretary-find"><div class="inp is-focus">${ic('search', 16)}<span>배너</span></div><span class="small muted">12개 중 3번째</span>${btn('이전', 'ghost')}${btn('다음', 'ghost')}</div>
+      body: grid(`${phonePending(14)}<div class="secretary-find"><div class="inp is-focus">${ic('search', 16)}<span>배너</span></div><div class="nav"><span class="cnt small muted">12개 중 3번째</span>${btn('이전', 'ghost')}${btn('다음', 'ghost')}</div></div>
         ${conv(`<div class="secretary-sum">${ic('down', 16)}<span><b style="color:var(--text)">앞 대화 요약</b> · 11월 28일 ~ 12월 2일 · 대화 214개</span><button class="more-link">펼치기</button></div>
           ${me('<span class="mark">배너</span> 진행 상황 알려 줘', '13:50')}
           ${sec(`채컬러가 <span class="mark">배너</span> 3종 중 2종을 끝냈어요. 하나는 색 확인 질문을 기다리고 있어요.`, '13:50')}
           ${me('결재 기다리는 거 있어?', '14:05')}
-          ${sec(`승인 대기 9건, 결과 검토 5건이 있어요. 오래된 순으로 3건만 보여 드려요.<ul class="tl" style="margin-top:6px"><li>⏳ 결제 모듈 설치 · 표테스트 · 1시간 12분</li><li>⏳ 서버 재시작 · 백서버 · 58분</li><li>◎ 홈페이지 검토 · 백서버 · 마감 18:00</li></ul><div class="dact">${btn('결재함에서 모두 보기 14건', 'secondary')}</div>`, '14:05')}`)}`,
+          ${sec(`승인 대기 9건, 결과 검토 5건이 있어요. 오래된 순으로 3건만 보여 드려요.<ul class="tl" style="margin-top:6px"><li>⏳ 결제 기능에 필요한 도구 설치 · 표테스트 · 1시간 12분</li><li>⏳ 로그 정리 도구 설치 · 백서버 · 1시간 3분</li><li>◎ 홈페이지 검토 · 백서버 · 마감 18:00</li></ul><div class="dact">${btn('결재함에서 모두 보기 14건', 'secondary')}</div>`, '14:05')}`)}`,
         side({ waitN: 14, doneN: 312, rows: [
           { t: '디자인팀 만들고 첫 일 맡기기', k: '확인 카드', b: ['wait', '⏳ 확인 대기'], m: '3단계 · 8분 남음', sel: true },
-          { f: 'pyo', t: '결제 모듈 설치', k: '결재', b: ['wait', '⏳ 승인 대기'], m: '1시간 12분째' },
-          { f: 'baek', t: '서버 재시작', k: '결재', b: ['wait', '⏳ 승인 대기'], m: '58분째' },
+          { f: 'pyo', t: '결제 기능에 필요한 도구 설치', k: '허락 요청', b: ['wait', '⏳ 승인 대기'], m: '1시간 12분째' },
+          { f: 'baek', t: '로그 정리 도구 설치', k: '허락 요청', b: ['wait', '⏳ 승인 대기'], m: '1시간 3분째' },
           { t: '매뉴얼 “출시 점검” 다듬기', k: '첨삭', b: ['wait', '⏳ 확인 대기'], m: '바뀐 곳 6군데' },
           { t: '직원 3명 도구 바꾸기', k: '확인 카드', b: ['neutral', '– 오래된 제안'], m: '다시 확인할까요?' }
         ], more: '확인 대기 모두 보기 14건 ›' }))

@@ -45,7 +45,7 @@
   const chips = (o = {}) => `<div class="hstack">${R.chip(`전체 ${o.all ?? 29}`, !o.on)}${R.chip('끝낸 일', o.on === 'done')}${R.chip('지시')}${R.chip('결재')}${R.chip('문제', o.on === 'bad')}<span class="grow"></span>${R.chip(`${ic('people', 16)} 직원: ${o.who || '모두'}`, !!o.who)}${R.chip(o.time ? '시간순' : '직원별', true)}</div>`;
 
   const DEFAULT = () => [
-    group('baek', '끝낸 일 3 · 지시 4 · 결재 2', [line('14:40', 'done', '홈페이지 검토 — 결과 3개', { sel: true }), line('13:52', 'appr', '서버 재시작 승인'), line('11:05', 'order', 'API 문서 갱신 지시')], '4건 더 보기'),
+    group('baek', '끝낸 일 3 · 지시 4 · 결재 2', [line('14:40', 'done', '홈페이지 검토 — 결과 3개', { sel: true }), line('13:52', 'appr', '서버 재시작 승인'), line('11:05', 'order', '기능 안내 문서 갱신 지시')], '4건 더 보기'),
     group('ryu', '끝낸 일 2 · 지시 3 · 결재 1', [line('13:53', 'bad', '고객 안내 메일 발송 멈춤 — 로그인 만료'), line('11:40', 'done', '주간 매출 요약 보고'), line('09:00', 'order', '출근 브리핑(예약)')], '3건 더 보기'),
     group('chae', '끝낸 일 2 · 지시 2', [line('12:30', 'done', '배너 3종 색 정리'), line('10:02', 'order', '랜딩 시안 정리 지시')])
   ];
@@ -59,7 +59,7 @@
   const homeDetail = () => detail({
     f: 'baek', title: '홈페이지 검토', badge: badge('ok', '✓ 끝낸 일'), meta: '14:40 · 결과 3개',
     actions: `${btn('결과 보기', 'primary')}${btn('대화로 가기')}`,
-    body: `<div class="dsec"><h3>기록 전체</h3><div class="quote read">첫 화면 문구를 바꾸고 390·1440 폭에서 확인했어요. 바뀐 화면 2장과 정리 문서를 첨부합니다. 대표님이 14:40에 검토 완료했어요.</div></div>
+    body: `<div class="dsec"><h3>기록 전체</h3><div class="quote read">첫 화면 문구를 바꾸고 폰·PC 화면에서 확인했어요. 바뀐 화면 2장과 정리 문서를 첨부합니다. 대표님이 14:40에 검토 완료했어요.</div></div>
       <div class="dsec"><h3>첨부 3</h3><div class="fileline">${ic('file')}<div class="fm"><b>home-1440.png 외 2개</b><span>화면 2 · 문서 1 · 사무실 맥북</span></div>${btn('결과 보기', 'ghost')}</div></div>`
   });
 
@@ -76,8 +76,10 @@
 
   R.page('report', {
     empty: () => page({
-      body: `${dateBar({ label: '12월 1일(화)', today: false })}${stats({ done: 0, res: 0, order: 0, appr: 0, apprSub: '승인 0 · 반려 0 · 자동 0', bad: 0, badSub: '없음' })}
-        <div class="split"><div class="list">${empty({ f: 'ryu', title: '이날은 기록이 없어요', desc: '12월 1일에는 직원이 일한 기록이 없어요. 다른 날을 보거나 새 업무를 맡겨 보세요.', action: `<div class="hstack" style="justify-content:center;margin-top:16px">${btn('기록 있는 날로 가기 (11월 30일)')}${btn('＋ 새 업무', 'primary')}</div>` })}</div>
+      // 빈 화면: 0인 수치 칸은 빼고 다음 행동 하나 먼저 (D27)
+      actions: '',
+      body: `${dateBar({ label: '12월 1일(화)', today: false })}
+        <div class="split"><div class="list">${empty({ f: 'ryu', title: '이날은 기록이 없어요', desc: '12월 1일에는 직원이 일한 기록이 없어요. 직원에게 일을 맡기면 끝낸 일·지시·결재가 날짜별로 여기에 쌓여요.', action: `${btn('＋ 새 업무 맡기기', 'primary', { lg: true })}<button class="more-link" style="margin-top:8px">기록 있는 날 보기 (11월 30일) ›</button>` })}</div>
         <div class="detail pc-only"><section class="pane det"><h2 class="ctitle">기록을 고르면 여기에 전체 글이 보여요</h2><p class="muted" style="margin:0">끝낸 일·지시·결재·문제를 직원별로 모아 보여 드려요. 결과물은 보고·결과물에서 함께 볼 수 있어요.</p></section></div></div>`
     }),
 
@@ -125,7 +127,7 @@
 
     many: () => page({
       body: `${dateBar()}${stats({ done: 48, res: 31, order: 76, appr: 92, apprSub: '승인 40 · 반려 6 · 자동 46', bad: 5, badSub: '다시 시도 필요 5' })}${chips({ all: 221 })}
-        <div class="split has-aside"><div class="list">${listPane(`${group('baek', '끝낸 일 14 · 지시 22 · 결재 31', [line('14:40', 'done', '홈페이지 검토 — 결과 3개', { sel: true }), line('14:12', 'appr', '서버 재시작 승인'), line('13:30', 'order', '로그 정리 지시')], '64건 더 보기')}${group('ryu', '끝낸 일 12 · 지시 20 · 결재 24', [line('13:53', 'bad', '고객 안내 메일 발송 멈춤'), line('11:40', 'done', '주간 매출 요약 보고'), line('10:15', 'appr', '자동 결재 · 표 읽기')], '53건 더 보기')}${group('chae', '끝낸 일 11 · 지시 18 · 결재 20', [line('12:30', 'done', '배너 3종 색 정리')], '48건 더 보기')}
+        <div class="split has-aside"><div class="list">${listPane(`${group('baek', '끝낸 일 14 · 지시 22 · 결재 31', [line('14:40', 'done', '홈페이지 검토 — 결과 3개', { sel: true }), line('14:12', 'appr', '서버 재시작 승인'), line('13:30', 'order', '로그 정리 지시')], '64건 더 보기')}${group('ryu', '끝낸 일 12 · 지시 20 · 결재 24', [line('13:53', 'bad', '고객 안내 메일 발송 멈춤'), line('11:40', 'done', '주간 매출 요약 보고'), line('10:15', 'appr', '자동 승인 · 표 읽기')], '53건 더 보기')}${group('chae', '끝낸 일 11 · 지시 18 · 결재 20', [line('12:30', 'done', '배너 3종 색 정리')], '48건 더 보기')}
             <div class="pane-pad" style="border-top:1px solid var(--line);padding-top:8px;padding-bottom:8px"><button class="more-link">직원 1명 더 · 모두 보기 221건 ›</button></div>`, { n: 221, note: '직원별 3건씩 · 시간순은 50건씩' })}</div>
         <div class="detail">${homeDetail()}</div>${reportAside()}</div>`
     })

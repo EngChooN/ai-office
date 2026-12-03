@@ -1,5 +1,5 @@
-// A · 비용(급여) = AI 사용 비용. 처리 대기(한도 보류 띠) → 기간 고르기 → 요약 수치 → 직원별 사용량 + 요금제 사용량.
-// 폰: 직원별 사용량은 카드 목록(표 대신) / 태블릿: 표 + 아래 요금제 카드 / PC: 표 + 오른쪽 요금제 칸 360
+// A · AI 사용 비용. 처리 대기(한도 보류 띠) → 기간 고르기 → 비용·남은 사용 가능량 요약(먼저) → 직원별 사용량(적음·보통·많음·%) + 요금제별 남은 양.
+// 토큰 숫자는 '자세히' 안에만. 폰: 직원별 사용량은 카드 목록(표 대신) / 태블릿: 표 + 아래 요금제 카드 / PC: 표 + 오른쪽 요금제 칸 360
 (() => {
   const { ic, face, badge, btn, empty, toast, NAME } = R;
 
@@ -26,45 +26,50 @@
     .payroll-dim{opacity:.55}
   </style>`;
 
-  // [직원, 완료 업무, 입력 토큰, 출력 토큰, 비중%]
+  // [직원, 완료 업무, 입력 토큰, 출력 토큰, 비중%] — 토큰은 '자세히'에서만 보인다
   const ROWS = [['baek', 14, '1,240,000', '182,000', 38], ['ryu', 11, '820,000', '96,000', 26], ['chae', 9, '610,000', '71,000', 20], ['pyo', 6, '480,000', '40,000', 16]];
+  const level = (p) => (p >= 30 ? badge('wait', '많음') : p >= 15 ? badge('neutral', '보통') : badge('ok', '적음'));
   const share = (p) => `<div class="payroll-bar"><div class="progress"><i style="width:${p}%"></i></div><span>${p}%</span></div>`;
-  const table = (rows) => `<div class="hscroll"><table class="table"><thead><tr><th>직원</th><th class="num">완료 업무</th><th class="num">입력 토큰</th><th class="num">출력 토큰</th><th style="width:30%">비중</th></tr></thead>
-      <tbody>${rows.map(([f, n, i, o, p, name]) => `<tr><td><span class="hstack" style="flex-wrap:nowrap">${face(f, 24)}<b style="font-weight:600">${name || NAME[f]}</b></span></td><td class="num">${n}건</td><td class="num">${i}</td><td class="num">${o}</td><td>${share(p)}</td></tr>`).join('')}</tbody></table></div>`;
-  const cards = (rows) => rows.map(([f, n, i, o, p, name]) => `<div class="payroll-card">${face(f, 32)}<div class="pcm"><div class="between"><b>${name || NAME[f]}</b><span class="small muted">완료 ${n}건</span></div>${share(p)}<dl class="kv"><dt>입력</dt><dd>${i} 토큰</dd><dt>출력</dt><dd>${o} 토큰</dd></dl></div></div>`).join('');
+  const table = (rows) => `<div class="hscroll"><table class="table"><thead><tr><th>직원</th><th class="num">완료 업무</th><th>AI 사용량</th><th style="width:36%">전체 중 비중</th></tr></thead>
+      <tbody>${rows.map(([f, n, i, o, p, name]) => `<tr><td><span class="hstack" style="flex-wrap:nowrap">${face(f, 24)}<b style="font-weight:600">${name || NAME[f]}</b></span></td><td class="num">${n}건</td><td>${level(p)}</td><td>${share(p)}</td></tr>`).join('')}</tbody></table></div>`;
+  const cards = (rows) => rows.map(([f, n, i, o, p, name]) => `<div class="payroll-card">${face(f, 32)}<div class="pcm"><div class="between"><b>${name || NAME[f]}</b><span class="hstack">${level(p)}<span class="small muted">완료 ${n}건</span></span></div>${share(p)}</div></div>`).join('');
+  const tokenTable = (rows) => `<div class="hscroll"><table class="table"><thead><tr><th>직원</th><th class="num">입력 토큰</th><th class="num">출력 토큰</th></tr></thead>
+      <tbody>${rows.map(([f, n, i, o, p, name]) => `<tr><td>${name || NAME[f]}</td><td class="num">${i}</td><td class="num">${o}</td></tr>`).join('')}</tbody></table></div>`;
   const usage = (rows, o = {}) => `<section class="pane">
-      <div class="sh"><h2>직원별 사용량 <span class="n">${o.n ?? rows.length}</span></h2><span class="note">${o.note || '이번 주 · 비중 큰 순'}</span></div>
+      <div class="sh"><h2>직원별 사용량 <span class="n">${o.n ?? rows.length}</span></h2><span class="note">${o.note || '이번 주 · 많이 쓴 순'}</span></div>
       ${o.tools || ''}
       <div class="pc-only" style="padding:8px 16px 16px">${table(rows)}</div>
       <div class="ph-only">${cards(o.phoneRows || rows)}</div>
       ${o.more ? `<div class="pane-pad" style="border-top:1px solid var(--line);padding-top:8px;padding-bottom:8px"><button class="more-link">${o.more}</button></div>` : ''}
+      <div class="pane-pad" style="border-top:1px solid var(--line)">${R.more(`<div class="small muted">AI가 읽고 쓴 글의 양(토큰) 원래 숫자예요. ${o.tok || '합계 3.54M · 아껴 쓴 양 약 0.41M'}</div>${tokenTable(o.phoneRows || rows)}`, '자세히 · 토큰 숫자')}</div>
     </section>`;
 
   const period = (on = '이번 주') => `<div class="hstack">${['오늘', '이번 주', '이번 달'].map((t) => R.chip(t, t === on)).join('')}<span class="grow"></span>${R.chip(`${ic('calendar', 16)} 12월`)}</div>`;
+  // 먼저 보는 요약: 돈(추가로 나간 돈) · 남은 사용 가능량 · 완료 업무 · 전체 사용량(적음·보통·많음)
   const stats = (v = {}) => `<div class="stats">
-      <div class="stat"><span>합계 토큰</span><b class="big-num">${v.total ?? '3.54M'}</b></div>
+      <div class="stat"><span>추가로 나간 돈</span><b class="big-num">${v.cost ?? '₩0'}</b><span>${v.costNote ?? '요금제 안에서 썼어요'}</span></div>
+      <div class="stat"><span>남은 사용 가능량</span><b class="big-num">${v.left ?? '36%'}</b><span>${v.leftNote ?? 'Claude · 17:00에 다시 채워져요'}</span></div>
       <div class="stat"><span>완료 업무</span><b class="big-num">${v.done ?? '40건'}</b></div>
-      <div class="stat"><span>절약된 토큰</span><b class="big-num">${v.saved ?? '약 0.41M'}</b></div>
-      <div class="stat"><span>요금제 사용률</span><b class="big-num">${v.rate ?? '64%'}</b></div></div>`;
+      <div class="stat"><span>AI 사용량</span><b class="big-num">${v.amount ?? '보통'}</b><span>${v.amountNote ?? '아껴 쓰기로 약 12% 줄임'}</span></div></div>`;
 
   const plan = (o = {}) => `<section class="pane pane-pad${o.dim ? '' : ''}">
-      <div class="between"><b style="font-size:15px">AI 요금제 사용량</b>${o.status || `<span class="small muted">마지막 갱신 ${o.at || '14:02'}</span>`}</div>
+      <div class="between"><b style="font-size:15px">요금제별 남은 양</b>${o.status || `<span class="small muted">마지막 갱신 ${o.at || '14:02'}</span>`}</div>
       <div class="small muted" style="margin:4px 0 8px">참고용이에요. 실제 청구 금액과 다를 수 있어요.</div>
       ${o.inner || `<div class="${o.dim ? 'payroll-dim' : ''}">
-        <div class="payroll-plan"><div class="between"><b>Claude</b><span class="small muted">${o.cReset || '17:00 초기화'}</span></div><div class="payroll-bar${o.c >= 90 ? ' full' : o.c >= 75 ? ' hot' : ''}"><div class="progress"><i style="width:${o.c ?? 64}%"></i></div><span>${o.c ?? 64}%${o.c >= 90 ? ' · 거의 다 씀' : ''}</span></div></div>
-        <div class="payroll-plan"><div class="between"><b>GPT(Codex)</b><span class="small muted">내일 09:00 초기화</span></div><div class="payroll-bar"><div class="progress"><i style="width:${o.g ?? 31}%"></i></div><span>${o.g ?? 31}%</span></div></div></div>`}
+        <div class="payroll-plan"><div class="between"><b>Claude</b><span class="small muted">${o.cReset || '17:00에 다시 채워져요'}</span></div><div class="payroll-bar${o.c >= 90 ? ' full' : o.c >= 75 ? ' hot' : ''}"><div class="progress"><i style="width:${o.c ?? 64}%"></i></div><span>${o.c ?? 64}% 씀 · ${100 - (o.c ?? 64)}% 남음${o.c >= 90 ? ' · 거의 다 씀' : ''}</span></div></div>
+        <div class="payroll-plan"><div class="between"><b>GPT</b><span class="small muted">내일 09:00에 다시 채워져요</span></div><div class="payroll-bar"><div class="progress"><i style="width:${o.g ?? 31}%"></i></div><span>${o.g ?? 31}% 씀 · ${100 - (o.g ?? 31)}% 남음</span></div></div></div>`}
       <div class="act" style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">${o.btn || btn('지금 확인', 'secondary', { icon: 'retry' })}</div></section>`;
-  const saver = () => `<section class="pane pane-pad"><b style="font-size:15px">토큰 아끼기 추천</b>
-      <div class="mrow" style="margin-top:6px">${face('baek', 28)}<div class="mm"><b>긴 로그는 요약해서 읽게 하기</b><span>백서버 · 하루 약 120,000 토큰 절약</span></div></div>
-      <div class="mrow">${face('ryu', 28)}<div class="mm"><b>매출 표는 바뀐 줄만 다시 읽기</b><span>류데이터 · 하루 약 60,000 토큰 절약</span></div></div></section>`;
+  const saver = () => `<section class="pane pane-pad"><b style="font-size:15px">AI 아껴 쓰기 추천</b>
+      <div class="mrow" style="margin-top:6px">${face('baek', 28)}<div class="mm"><b>긴 기록은 요약해서 읽게 하기</b><span>백서버 · 하루 사용량 약 10% 줄어요</span></div></div>
+      <div class="mrow">${face('ryu', 28)}<div class="mm"><b>매출 표는 바뀐 줄만 다시 읽기</b><span>류데이터 · 하루 사용량 약 5% 줄어요</span></div></div></section>`;
 
-  const head = { active: 'payroll', title: 'AI 사용 비용', sub: '상점·급여 › 비용 · 요금제 사용률과 직원별 토큰 · 예시 자료', actions: btn('지금 확인', 'secondary', { icon: 'retry' }) };
+  const head = { active: 'payroll', title: 'AI 사용 비용', sub: '돈이 얼마나 들었는지, AI를 얼마나 더 쓸 수 있는지 봐요 · 예시 자료', actions: btn('지금 확인', 'secondary', { icon: 'retry' }) };
   const page = (o) => CSS + R.shell({ ...head, ...o });
   const grid = (main, side) => `<div class="payroll-grid"><div class="pm">${main}</div><div class="ps">${side}</div></div>`;
 
   R.page('payroll', {
     empty: () => page({
-      body: `${period('오늘')}${grid(`${stats({ total: '0', done: '0건', saved: '0', rate: '–' })}
+      body: `${period('오늘')}${grid(`${stats({ cost: '₩0', costNote: '아직 쓴 것이 없어요', left: '–', leftNote: '‘지금 확인’을 눌러 받아 와요', done: '0건', amount: '없음', amountNote: '' })}
           ${empty({ f: 'pyo', title: '이 기간에는 기록이 없어요', desc: '오늘은 아직 AI를 쓴 업무가 없어요. 기간을 넓히거나 직원에게 일을 맡기면 사용량이 쌓여요.', action: `<div class="hstack" style="justify-content:center">${btn('이번 주 보기')}${btn('＋ 새 업무', 'primary')}</div>` })}`,
         plan({ inner: '<div class="hint">아직 받은 값이 없어요. ‘지금 확인’을 누르면 AI 계정에서 사용량을 받아 와요.</div>', status: badge('neutral', '값 없음'), btn: btn('지금 확인', 'primary', { icon: 'retry' }) }))}`
     }),
@@ -80,8 +85,8 @@
       counts: { today: 4 },
       body: `${R.banner('wait', '⏳ AI 요금제 한도 92% — 급하지 않은 일 3건을 대기 중이에요', '한도가 회복되면 자동으로 이어 가요 (17:00). 급한 일은 지금 바로 시작할 수 있어요.', btn('보류 3건 보기'))}
         ${period()}${grid(`<section class="pane"><div class="sh"><h2>처리 대기 · 보류 <span class="n">3</span></h2><span class="note">17:00에 자동으로 이어 가요</span></div>
-            ${[['baek', 'API 문서 갱신', '13:40부터 대기'], ['ryu', '매출 표 갱신', '14:05부터 대기'], ['chae', '배너 3종 색 확인', '14:20부터 대기']].map(([f, t, m]) => `<div class="payroll-held">${face(f, 32)}<div class="hm"><b>${t}</b><span>${badge('wait', '⏳ 보류')} ${NAME[f]} · ${m}</span></div>${btn('바로 시작', 'secondary')}</div>`).join('')}</section>
-          ${stats({ rate: '92%' })}${usage(ROWS)}`,
+            ${[['baek', '기능 안내 문서 갱신', '13:40부터 대기'], ['ryu', '매출 표 갱신', '14:05부터 대기'], ['chae', '배너 3종 색 확인', '14:20부터 대기']].map(([f, t, m]) => `<div class="payroll-held">${face(f, 32)}<div class="hm"><b>${t}</b><span>${badge('wait', '⏳ 보류')} ${NAME[f]} · ${m}</span></div>${btn('바로 시작', 'secondary')}</div>`).join('')}</section>
+          ${stats({ left: '8%', leftNote: 'Claude · 거의 다 씀 · 17:00에 다시 채워져요', amount: '많음' })}${usage(ROWS)}`,
         `${plan({ c: 92, g: 48, cReset: '17:00 초기화 · 2시간 40분 뒤' })}${saver()}`)}`
     }),
 
@@ -92,10 +97,9 @@
     }),
 
     error: () => page({
-      body: `${period()}${grid(`${stats({ rate: '– (확인 실패)' })}${usage(ROWS, { note: '이번 주 · 기록은 정상' })}`,
+      body: `${period()}${grid(`${stats({ left: '–', leftNote: '확인 실패 · 3시간 전엔 36%' })}${usage(ROWS, { note: '이번 주 · 기록은 정상' })}`,
         `<div class="failbox"><b>! 요금제 사용량을 받지 못했어요</b><div class="small">Claude 계정 로그인이 만료됐어요. 아래 막대는 3시간 전 값이라 지금과 다를 수 있어요. 직원별 사용량 기록은 이 PC에 남아 있어 정상이에요.</div></div>
-          ${plan({ dim: true, at: '3시간 전 (11:20)', status: badge('err', '! 확인 실패'), btn: btn('다시 시도', 'primary', { icon: 'retry' }) + btn('AI 계정 연결 보기', 'ghost') })}${saver()}`)}`,
-      overlay: toast({ kind: 'err', title: '사용량을 받지 못했어요', desc: 'Claude 로그인 만료 · 닫을 때까지 보여요', actions: btn('다시 시도', 'ghost') })
+          ${plan({ dim: true, at: '3시간 전 (11:20)', status: badge('err', '! 확인 실패'), btn: btn('다시 시도', 'primary', { icon: 'retry' }) + btn('AI 계정 연결 보기', 'ghost') })}${saver()}`)}`
     }),
 
     many: () => {
@@ -104,10 +108,10 @@
       const extra = names.map((n, i) => [keys[i % 4], 8 - (i % 5), `${(420 - i * 30)},000`, `${(52 - i * 4)},000`, 9 - i, `${n} 담당 ${String.fromCharCode(65 + i)}`]);
       const rows = [...ROWS.map((r) => [...r.slice(0, 4), Math.round(r[4] * 0.5)]), ...extra];
       return page({
-        body: `${period('이번 달')}${grid(`${stats({ total: '41.2M', done: '512건', saved: '약 5.8M', rate: '71%' })}
+        body: `${period('이번 달')}${grid(`${stats({ left: '29%', done: '512건', amount: '많음', amountNote: '아껴 쓰기로 약 14% 줄임' })}
             ${usage(rows, {
-              n: 24, note: '12월 · 비중 큰 순',
-              tools: `<div class="hstack" style="padding:4px 16px 8px"><div class="inp" style="flex:1 1 200px;max-width:280px;height:40px">${ic('search', 16)}<span class="ph">직원 찾기</span></div>${R.chip('정렬: 비중 큰 순', true)}${R.chip('팀: 전체')}</div>`,
+              n: 24, note: '12월 · 많이 쓴 순', tok: '합계 41.2M · 아껴 쓴 양 약 5.8M',
+              tools: `<div class="hstack" style="padding:4px 16px 8px"><div class="inp" style="flex:1 1 200px;max-width:280px;height:40px">${ic('search', 16)}<span class="ph">직원 찾기</span></div>${R.chip('정렬: 많이 쓴 순', true)}${R.chip('팀: 전체')}</div>`,
               phoneRows: rows.slice(0, 5), more: '모두 보기 24명 (12명 더) ›'
             })}`, `${plan({ c: 71, g: 40 })}${saver()}`)}`
       });

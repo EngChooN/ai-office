@@ -14,6 +14,7 @@
     .quickchat-foot{padding:12px 16px 16px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:8px}
     .quickchat-ask{margin-top:8px;border:2px solid #E7B949;border-radius:12px;padding:12px;background:var(--surface);display:flex;flex-direction:column;gap:8px}
     .quickchat-ask .act{display:flex;gap:8px;flex-wrap:wrap}
+    .quickchat-ask .path{font-size:12px;line-height:18px;color:var(--muted);overflow-wrap:anywhere}
     .quickchat-line{align-self:center;font-size:12px;line-height:18px;color:var(--muted);text-align:center;display:inline-flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:center}
     .quickchat-line.ok{color:var(--ok);font-weight:600}
     .quickchat-tabs{display:flex;gap:8px;flex-wrap:wrap}
@@ -43,8 +44,15 @@
       <div class="quickchat-rh">${face(k, 32)}<div class="rm"><b>${title}</b><span>${NAME[k]}와 1:1 · ${o.sub || '열린 대화'}</span></div>${btn('단체방으로 옮기기', 'ghost')}<button class="iconbtn" aria-label="대화 닫기">${ic('close')}</button></div>
       <div class="quickchat-log">${log}</div><div class="quickchat-foot">${o.foot || ''}${R.composer(o.ph || '편하게 물어보세요 · 업무로 만들려면 “업무로 만들기”', { disabled: o.disabled })}</div></section>`;
 
+  // 파일 읽기 허락: 쉬운 이름이 제목, 경로는 작게. 영향 한 줄 → 이번 승인·반려 → 고급(앞으로 자동 승인)
+  const askCard = (o = {}) => `<div class="quickchat-ask"><div class="hstack">${badge('wait', '⏳ 승인 대기')}<span class="small muted">6분 기다림 · 사무실 맥북</span></div>
+      <b>파일 읽기 · 결제 테스트 설정 파일</b><span class="path">tests/pay.config.json</span>
+      ${R.impact(['읽기만 해요 · 파일은 그대로', '돈·외부 전송 없음'])}
+      <div class="act${o.pc ? ' pc-only' : ''}">${btn('승인', 'primary')}${btn('반려')}</div>
+      ${o.rule ? R.autoRule('표테스트의 파일 읽기') : ''}</div>`;
+
   const aside = (o = {}) => `<div class="aside wide-only"><div class="card"><div class="lbl-s">빠른 대화는</div><ul class="tl"><li>• 한 명에게 가볍게 묻는 곳이에요</li><li>• 일이 커지면 “업무로 만들기”</li><li>• 여럿이 필요하면 단체방으로</li></ul></div>
-      <div class="card"><div class="lbl-s">이 대화</div><div class="small">${o.info || '메시지 4 · 첨부 0 · AI 사용 1,200 토큰'}</div><button class="more-link">업무로 만들기 ›</button></div></div>`;
+      <div class="card"><div class="lbl-s">이 대화</div><div class="small">${o.info || '메시지 4 · 첨부 0 · AI 사용량 적음'}</div><button class="more-link">업무로 만들기 ›</button></div></div>`;
 
   const head = {
     active: 'quickchat', title: '빠른 대화', sub: '직원 한 명에게 가볍게 묻기 · 예시 자료',
@@ -76,8 +84,7 @@
       ...inConv('결제 테스트 카드 번호?'),
       actbar: `${btn('반려', 'secondary', { lg: true })}${btn('승인', 'primary', { lg: true })}`,
       body: split(list(OPEN(), { sel: 'pay' }), conv('pyo', '결제 테스트 카드 번호?', `${meBub('결제 테스트할 때 쓰는 카드 번호가 뭐였죠?', '14:10')}
-          ${staffBub('pyo', '테스트 설정 파일을 열어 봐야 알 수 있어요. 읽어도 될까요?', '14:11', `<div class="quickchat-ask"><div class="hstack">${badge('wait', '⏳ 승인 대기')}<span class="small muted">6분 기다림 · 사무실 맥북</span></div>
-            <b>파일 읽기 · tests/pay.config.json</b><div class="small">읽기만 하고 고치지 않아요.</div><div class="act pc-only">${btn('승인', 'primary')}${btn('반려')}${btn('앞으로 자동 승인', 'ghost')}</div></div>`)}`), aside(), true)
+          ${staffBub('pyo', '테스트 설정 파일을 열어 봐야 알 수 있어요. 읽어도 될까요?', '14:11', askCard({ pc: true, rule: true }))}`), aside(), true)
     }),
     done: () => page({
       ...inConv('지난주 매출 합계'),
@@ -100,14 +107,14 @@
       body: split(list([['최근', [{ ...Q.sale, id: 'l', t: `<span class="clamp2">${R.LONG_TITLE}</span>` }, Q.log]]], { sel: 'l' }),
         conv('ryu', R.LONG_TITLE, `${meBub(`<div class="clamp3">${R.LONG_TITLE}. 상담 기록을 어떤 기준으로 나누면 좋을지, 예시와 함께 알려 주세요. ${R.LONG_TEXT}</div><button class="more-link">더 보기</button>`, '14:20')}
           ${staffBub('ryu', `<div class="clamp3">${R.LONG_TEXT}</div><button class="more-link">더 보기 (전체 8줄)</button>`, '14:24')}
-          <div class="quickchat-line">답이 길어요 · 원문 복사 · 업무로 만들면 보고·결과물에 남아요</div>`, { foot: `<div class="hstack">${btn('업무로 만들기', 'secondary')}${btn('지식으로 남기기', 'ghost')}</div>` }), aside({ info: '메시지 2 · 글자 2,400자 · AI 사용 6,800 토큰' }), true)
+          <div class="quickchat-line">답이 길어요 · 원문 복사 · 업무로 만들면 보고·결과물에 남아요</div>`, { foot: `<div class="hstack">${btn('업무로 만들기', 'secondary')}${btn('지식으로 남기기', 'ghost')}</div>` }), aside({ info: '메시지 2 · 글자 2,400자 · AI 사용량 보통' }), true)
     }),
     many: () => page({
       sub: '열린 대화 12 · 닫힌 대화 48 · 예시 자료',
       body: split(list([['답을 기다려요 3', [Q.pay, { ...Q.pay, id: 'p2', f: 'baek', t: '배포 시간 정해도 돼?', m: '백서버 · 결정 · 20분' }]], ['최근', [Q.log, Q.sale, { ...Q.sale, id: 's2', f: 'chae', t: '아이콘 크기 몇?', m: '채컬러 · 12:10' }]]], {
           sel: 'pay', openN: 12, closedN: 48, more: '모두 보기 (60) ›',
           tools: `<div class="quickchat-tools"><div class="inp">${ic('search', 16)}<span class="ph">질문·직원 찾기</span></div>${R.chip(`${ic('filter', 16)} 직원: 전체`)}</div>` }),
-        conv('pyo', '결제 테스트 카드 번호?', `${meBub('결제 테스트할 때 쓰는 카드 번호가 뭐였죠?', '14:10')}${staffBub('pyo', '테스트 설정 파일을 열어 봐야 알 수 있어요. 읽어도 될까요?', '14:11', `<div class="quickchat-ask"><div class="hstack">${badge('wait', '⏳ 승인 대기')}</div><div class="act">${btn('승인', 'primary')}${btn('반려')}</div></div>`)}`),
+        conv('pyo', '결제 테스트 카드 번호?', `${meBub('결제 테스트할 때 쓰는 카드 번호가 뭐였죠?', '14:10')}${staffBub('pyo', '테스트 설정 파일을 열어 봐야 알 수 있어요. 읽어도 될까요?', '14:11', askCard())}`),
         aside({ info: '오래 쓰지 않은 대화 31개는 7일 뒤 자동으로 닫혀요.' }))
     })
   });

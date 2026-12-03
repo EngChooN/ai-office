@@ -24,17 +24,20 @@
     .staff-panel-card .act{display:flex;gap:8px;flex-wrap:wrap}
     .staff-panel-sub{font-size:12px;line-height:18px;font-weight:700;color:var(--muted);padding:8px 16px 6px;border-top:1px solid var(--line);background:var(--surface2)}
     .staff-panel-sub.wait{color:var(--wait);background:var(--waitbg)}
+    .staff-panel-tabs .tabs{align-items:center}
+    .staff-panel-tabs .tab.adv-tab{margin-left:auto;color:var(--muted);font-weight:600}
+    .staff-panel-tabs .tab.adv-tab .al{display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:4px;background:var(--surface2);color:var(--text);font-size:12px}
   </style>`;
 
   const ST = { work: ['info', '▶ 일하는 중'], wait: ['wait', '⏳ 확인 필요'], rest: ['neutral', '– 쉬는 중'], err: ['err', '! 문제 생김'] };
   const staffList = (sel, o = {}) => `<section class="pane"><div class="sh"><h2>직원 <span class="n">${o.total ?? 4}</span></h2><button class="more-link">＋ 새 직원</button></div>
       ${o.tools || ''}
-      ${R.rows((o.rows || [['pyo', 'wait', '결제 모듈 설치 승인 요청'], ['ryu', 'work', '주간 매출 요약 · 12분째'], ['baek', 'work', '서버 로그 정리 · 3분째'], ['chae', 'rest', '최근: 로그인 화면 수정']]).map(([k, s, m]) => ({ f: k, t: NAME[k], k: ROLE[k], b: ST[s], m, sel: k === sel })))}
+      ${R.rows((o.rows || [['pyo', 'wait', '결제 기능에 필요한 도구 설치 승인 요청'], ['ryu', 'work', '주간 매출 요약 · 12분째'], ['baek', 'work', '서버 로그 정리 · 3분째'], ['chae', 'rest', '최근: 로그인 화면 수정']]).map(([k, s, m]) => ({ f: k, t: NAME[k], k: ROLE[k], b: ST[s], m, sel: k === sel })))}
       ${o.more ? `<div class="pane-pad" style="border-top:1px solid var(--line);padding-top:8px;padding-bottom:8px"><button class="more-link">${o.more}</button></div>` : ''}</section>`;
 
   const panel = (k, tab, inner, o = {}) => `<section class="pane" aria-label="${NAME[k]} 패널">
       <div class="staff-panel-ph">${face(k, 48)}<div class="pm"><b>${NAME[k]}</b><span>${ROLE[k]} · ${o.status || '▶ 일하는 중'}</span></div><div class="pa">${btn('일 시키기')}<button class="iconbtn" aria-label="닫기">${ic('close')}</button></div></div>
-      <div class="staff-panel-tabs hscroll">${R.tabs([['대화', null, tab === 'chat'], ['결재', o.waitN ?? 0, tab === 'approve'], ['도구', null], ['바뀐 파일', null], ['소개', null]])}</div>
+      <div class="staff-panel-tabs hscroll">${R.tabs([['대화', null, tab === 'chat'], ['결재', o.waitN ?? 0, tab === 'approve'], ['소개', null]]).replace(/<\/div>$/, `<button class="tab adv-tab" aria-haspopup="menu" aria-label="고급: 도구·바뀐 파일"><span class="al">고급</span>도구·바뀐 파일 ${ic('down', 14)}</button></div>`)}</div>
       ${inner}</section>`;
 
   const staffBub = (k, t, time = '14:05', extra = '') => `<div class="bub staff"><div class="who">${face(k, 24)}<b>${NAME[k]}</b><span>${time}</span></div><div class="body">${t}</div>${extra}</div>`;
@@ -42,8 +45,9 @@
   const chatTab = (log, o = {}) => `${o.top || ''}<div class="staff-panel-log">${log}</div><div class="staff-panel-foot">${o.foot || ''}${R.composer(o.ph || `${o.name || '류데이터'}에게 지시를 적어 주세요`, { disabled: o.disabled })}</div>`;
 
   const approveCard = (o = {}) => `<div class="staff-panel-card"><div class="hstack">${o.badge || badge('wait', '⏳ 승인 대기')}<span class="small muted">${o.wait || '1시간 12분 기다림 · 사무실 맥북'}</span></div>
-      <b>${o.title || '결제 모듈 설치'}</b><div class="small">${o.desc || '프로젝트 폴더에 결제 모듈 파일이 추가돼요(약 12MB). 돈이 나가거나 외부로 보내는 일은 없어요.'}</div>
-      ${o.extra || ''}<div class="act">${o.act ?? `${btn('승인', 'primary')}${btn('반려')}${btn('앞으로 자동 승인', 'ghost')}`}</div></div>`;
+      <b>${o.title || '결제 기능에 필요한 도구 설치'}</b><div class="small">${o.desc || '프로젝트 폴더에 결제 기능 파일이 추가돼요(약 12MB). 돈이 나가거나 외부로 보내는 일은 없어요.'}</div>
+      ${o.impact === false ? '' : R.impact(o.impact || ['폴더에 파일 추가 · 약 12MB', '돈·외부 전송 없음'])}
+      ${o.extra || ''}<div class="act">${o.act ?? `${btn('승인', 'primary')}${btn('반려')}`}</div>${o.auto === false ? '' : R.autoRule(o.auto || '표테스트의 설치')}</div>`;
   const HIST = [
     { f: 'pyo', t: '데이터 폴더 읽기', k: '승인함', b: ['ok', '✓ 승인'], m: '오늘 10:12 · 내가 결정' },
     { f: 'pyo', t: '테스트 서버 끄기', k: '반려함', b: ['neutral', '↩ 반려'], m: '어제 18:02 · “내일 아침에”' },
@@ -83,22 +87,20 @@
           foot: `<div class="hstack small muted"><span>일하는 중이에요. 보낼 때:</span>${R.chip('끝나면 보내기', true)}${R.chip('지금 끼어들기')}</div>` })), aside('ryu'))
     }),
     waiting: () => page('pyo', {
-      body: split('pyo', panel('pyo', 'approve', approveTab({ waitN: 2, waitBody: `<div class="staff-panel-sub wait">처리 대기 2 · 오래된 순</div><div style="padding-top:12px">${approveCard()}${approveCard({ badge: badge('wait', '? 질문'), title: '테스트 범위', wait: '8분 기다림', desc: '“결제 취소 흐름까지 테스트할까요?”', act: `${btn('답변 보내기', 'primary')}${btn('알아서 판단', 'ghost')}` })}</div>` }), { status: '⏳ 확인 필요', waitN: 2 }),
-        aside('pyo', { now: '⏳ 결제 모듈 설치 승인 기다림 · 1시간 12분째', pct: 40, step: '출시 준비 기획 · 2/3단계에서 멈춤' })),
-      actbar: `${btn('반려', 'secondary', { lg: true })}${btn('승인', 'primary', { lg: true })}`
+      body: split('pyo', panel('pyo', 'approve', approveTab({ waitN: 2, waitBody: `<div class="staff-panel-sub wait">처리 대기 2 · 오래된 순</div><div style="padding-top:12px">${approveCard()}${approveCard({ badge: badge('wait', '? 질문'), title: '테스트 범위', wait: '8분 기다림', desc: '“결제 취소 흐름까지 테스트할까요?”', impact: false, auto: false, act: `${btn('답변 보내기', 'primary')}${btn('알아서 판단', 'ghost')}` })}</div>` }), { status: '⏳ 확인 필요', waitN: 2 }),
+        aside('pyo', { now: '⏳ 결제 기능에 필요한 도구 설치 승인 기다림 · 1시간 12분째', pct: 40, step: '출시 준비 기획 · 2/3단계에서 멈춤' })),
     }),
     done: () => page('pyo', {
-      body: split('pyo', panel('pyo', 'approve', `<div class="pane-pad" style="padding-bottom:0"><div class="donebox"><div class="dh">✓ 승인했어요</div><div class="dd">결제 모듈 설치 · 14:22 · 표테스트가 이어서 하고 있어요. 이 결재는 아래 기록과 결재함 완료·보관에 남아요.</div></div></div>` +
-          approveTab({ hist: true, waitN: 0, histN: 24, rows: [{ f: 'pyo', t: '결제 모듈 설치', k: '승인함', b: ['ok', '✓ 승인'], m: '오늘 14:22 · 방금', sel: true }, ...HIST] }), { status: '▶ 일하는 중', waitN: 0 }),
-        aside('pyo', { now: '▶ 결제 모듈 설치 중 · 1분째', pct: 55, step: '출시 준비 기획 · 2/3단계' })),
-      overlay: toast({ title: '승인했어요', desc: '결제 모듈 설치 · 표테스트가 이어서 해요', actions: btn('결과 보기', 'ghost') })
+      body: split('pyo', panel('pyo', 'approve', `<div class="pane-pad" style="padding-bottom:0"><div class="donebox"><div class="dh">✓ 승인했어요</div><div class="dd">결제 기능에 필요한 도구 설치 · 14:22 · 표테스트가 이어서 하고 있어요. 이 결재는 아래 기록과 결재함 완료·보관에 남아요.</div></div></div>` +
+          approveTab({ hist: true, waitN: 0, histN: 24, rows: [{ f: 'pyo', t: '결제 기능에 필요한 도구 설치', k: '승인함', b: ['ok', '✓ 승인'], m: '오늘 14:22 · 방금', sel: true }, ...HIST] }), { status: '▶ 일하는 중', waitN: 0 }),
+        aside('pyo', { now: '▶ 결제 기능에 필요한 도구 설치 중 · 1분째', pct: 55, step: '출시 준비 기획 · 2/3단계' })),
+      overlay: toast({ title: '승인했어요', desc: '결제 기능에 필요한 도구 설치 · 표테스트가 이어서 해요', actions: btn('결과 보기', 'ghost') })
     }),
     error: () => page('ryu', {
-      body: split('ryu', panel('ryu', 'chat', `<div class="pane-pad" style="padding-bottom:0">${R.banner('err', '! 이전 기록을 불러오지 못했어요', '오늘 기록만 보여요. 어제 이전 기록은 다시 시도해 주세요.', btn('다시 시도', 'secondary', { icon: 'retry' }))}</div>` + chatTab(`
+      body: split('ryu', panel('ryu', 'chat', `<div class="pane-pad" style="padding-bottom:0">${R.banner('err', '! 어제 이전 기록을 못 불러왔어요', '', btn('다시 불러오기', 'ghost', { icon: 'retry' }))}</div>` + chatTab(`
           ${staffBub('ryu', '고객 안내 메일 120통 보냈어요.', '13:52')}
           ${meBub('남은 180통도 보내 주세요.', '14:10', `<div class="failbox" style="margin-top:8px"><b>! 보내지 못했어요</b><div class="small">류데이터의 AI 계정 연결이 끊겼어요. 적은 글은 그대로 있어요.</div><div class="hstack" style="margin-top:8px">${btn('다시 보내기', 'primary', { icon: 'retry' })}${btn('계정 연결 확인', 'ghost')}</div></div>`)}`), { status: '! 문제 생김' }),
-        aside('ryu', { now: '! 고객 안내 메일 발송 멈춤', pct: 40, step: '300통 중 120통' })),
-      overlay: toast({ kind: 'err', title: '메시지를 보내지 못했어요', desc: 'AI 계정 연결 끊김 · 닫을 때까지 보여요', actions: btn('다시 시도', 'ghost') })
+        aside('ryu', { now: '! 고객 안내 메일 발송 멈춤', pct: 40, step: '300통 중 120통' }))
     }),
     long: () => page('ryu', {
       body: split('ryu', panel('ryu', 'chat', chatTab(`${meBub('상담 기록 정리해서 자주 묻는 질문 답변 초안 만들어 주세요.', '12:10')}
