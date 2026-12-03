@@ -58,7 +58,10 @@
     @media (max-width:767px){
       .secretary-qh,.secretary-qdiv,.secretary-tell .tm b,.secretary-tell .tm span,.secretary-qk .small,.secretary-queue,.secretary-kbd,.secretary-qk .badge,.dlg .da .small,.secretary-hits .rmeta,.secretary-hits .rt .k{font-size:16px;line-height:24px}
       .secretary-kbd,.secretary-qk .badge{height:auto}
+      /* 긴 창 스크롤 단서: 본문 아래에 붙는 흐림 + 글. 끝까지 내리면 사라짐(지원 브라우저) */
+      .secretary-cue{position:sticky;bottom:-16px;margin:-16px -16px -16px;padding:28px 16px 8px;background:linear-gradient(to bottom,rgba(255,255,255,0),var(--surface) 45%);text-align:center;font-size:16px;line-height:24px;color:var(--muted);font-weight:600;pointer-events:none;animation:secretary-cue linear both;animation-timeline:scroll(nearest block)}
     }
+    @keyframes secretary-cue{0%,92%{opacity:1}100%{opacity:0}}
   </style>`;
 
   const me = (t, time = '14:20', extra = '') => `<div class="bub me"><div class="who"><span>${time}</span><b>나</b></div><div class="body">${t}</div>${extra}</div>`;
@@ -158,7 +161,7 @@
           ${me('채컬러에게 배너 3종 맡겨 줘', '14:20')}
           ${sec('<span class="loading-note">생각하는 중… 확인 카드를 만들고 있어요</span>', '14:20')}
           <div class="secretary-queue"><span class="badge neutral">⏸ 차례 기다림 · 1번째</span><span>“결재 기다리는 거 있어?”</span>${btn('빼기', 'ghost')}</div>
-        </div>`,
+        </div><div class="secretary-cue ph-only" aria-hidden="true">↓ 아래로 더 있어요</div>`,
       left: `<span class="small muted">이번에 연 뒤의 대화만 보여요</span>`,
       actions: `${btn('닫기')}${btn('비서 화면에서 이어 보기', 'primary')}`
     })}`,

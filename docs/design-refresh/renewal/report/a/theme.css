@@ -435,7 +435,8 @@ button{font-family:inherit}
 @media (max-width:767px){ .ckeys{font-size:16px;line-height:24px} }
 
 /* ===== 폰 재수정(이디자 §14): 알림 띠·누르는 칸 48·간격 8 ===== */
-/* 폰 알림: 떠서 가리지 않고 본문(창이면 창 본문) 맨 위에 자리를 차지하는 띠. 닫기 48px */
+/* 폰·태블릿 알림: 떠서 가리지 않고 본문(창이면 창 본문) 맨 위에 자리를 차지하는 띠. 닫기 48px. 넓은 PC는 뜨는 알림 */
+@media (min-width:1024px){ .toast-band{display:none!important} }
 .toast-band .toast{width:100%;max-width:none;box-shadow:none;border-color:var(--line);border-left-color:var(--ok);padding:4px 4px 8px 12px;align-items:flex-start}
 .toast-band .toast.err{border-left-color:var(--err)}
 .toast-band .toast .ti{width:24px;height:24px;margin-top:12px}

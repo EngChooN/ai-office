@@ -175,6 +175,9 @@
   const grid = (main, side, o = {}) => `<div class="office-grid${o.aside ? ' has-aside' : ''}"><div class="stack">${main}${o.aside ? `<div class="office-aside-in">${o.aside}</div>` : ''}</div><div class="stack">${side}</div>${o.aside || ''}</div>`;
 
   // 꾸미기 서랍: 머리(고정) · 본문(여기만 스크롤) · 스크롤 단서 · 행동 줄(고정). 마지막 물건은 행동 줄 위까지 올라온다
+  // 전부 치우기로 서랍에 들어갈 물건 수. 총수는 종류별 수의 합으로만 낸다(따로 적은 숫자끼리 어긋나지 않게)
+  const CLEAR = [['가구', 9], ['벽 장식', 2], ['바닥 깔개', 1]];
+  const CLEAR_TOTAL = CLEAR.reduce((a, [, n]) => a + n, 0);
   const ITEMS = [['나무 책상', true], ['화분', false], ['샌드백', false], ['소파', false], ['칠판', false], ['커피머신', false]];
   const MANY_ITEMS = [['나무 책상', true], ['화분', 'sel'], ['샌드백', false], ['소파', false], ['칠판', false], ['커피머신', false], ['책장', false], ['스탠드', false], ['러그', true], ['벽시계', false], ['정수기', false], ['게시판', false]];
   const drawer = (o = {}) => `<div class="office-veil"></div><aside class="drawer office-drawer${o.cls ? ` ${o.cls}` : ''}" role="dialog" aria-label="꾸미기"${o.behind ? ' aria-hidden="true"' : ''}>
@@ -303,9 +306,9 @@
       // 서랍은 확인 창 뒤에 그대로 보임(확인 창이 떠 있는 동안은 누를 수 없음)
       overlay: drawer({ cls: 'office-de', items: ITEMS, foot: dfoot({ noSel: true }), behind: true }) + R.win({
         title: '1층 물건을 모두 서랍에 넣을까요?',
-        desc: '1층에 놓은 물건 12개를 한꺼번에 꾸미기 서랍으로 옮겨요.',
+        desc: `1층에 놓은 물건 ${CLEAR_TOTAL}개를 한꺼번에 꾸미기 서랍으로 옮겨요.`,
         body: `<ul class="office-clr">
-            <li><b>서랍으로 들어가는 것</b><span>1층에 놓은 가구 9개 · 벽 장식 2개 · 바닥 깔개 1개</span></li>
+            <li><b>서랍으로 들어가는 것 · 모두 ${CLEAR_TOTAL}개</b><span>${CLEAR.map(([t, n]) => `${t} ${n}개`).join(' + ')} = ${CLEAR_TOTAL}개</span></li>
             <li><b>그대로 남는 것</b><span>직원 자리(책상·의자) · 바닥·벽 색 · 건물 밖 꾸밈</span></li>
             <li><b>없어지지 않아요</b><span>산 물건은 지우지 않아요. 서랍에서 하나씩 다시 놓을 수 있어요.</span></li>
             <li><b>다시 놓기</b><span>치운 물건은 서랍에서 하나씩 골라 다시 놓을 수 있어요.</span></li>

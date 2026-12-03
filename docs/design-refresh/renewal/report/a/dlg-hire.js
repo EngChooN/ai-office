@@ -108,11 +108,17 @@
     .dlg-hire-opt .om span,.dlg-hire-check .mm span,.dlg-hire-mi .mm span,.dlg-hire-picked .mm span{font-size:max(var(--fs-min),14px);line-height:max(var(--lh-min),22px)}
     .dlg-hire-sel,.dlg-hire-folders .f{min-height:48px;font-size:max(var(--fs-min),14px)}
     .dlg-hire-faces .fc{font-size:max(var(--fs-min),13px);line-height:max(var(--lh-min),18px)}
+    /* 긴 창 스크롤 단서: 본문 아래에 붙는 흐림 + 글. 끝까지 내리면 사라짐(지원 브라우저) */
+    .dlg-hire-cue{position:sticky;bottom:-16px;margin:-16px -16px -16px;padding:28px 16px 8px;background:linear-gradient(to bottom,rgba(255,255,255,0),var(--surface) 45%);text-align:center;font-size:16px;line-height:24px;color:var(--muted);font-weight:600;pointer-events:none;animation:dlg-hire-cue linear both;animation-timeline:scroll(nearest block)}
   }
+  @keyframes dlg-hire-cue{0%,92%{opacity:1}100%{opacity:0}}
   </style>`;
 
   // 창: R.win + 페이지 표시(폰 아래 줄 한 줄) + 제목 옆 닫기(o.x)
+  // 폰에서 아래로 이어지는 긴 창 본문 끝 '더 있어요' 단서(o.cue, PC는 숨김)
+  const CUE = '<div class="dlg-hire-cue ph-only" aria-hidden="true">↓ 아래로 더 있어요</div>';
   const win = (o) => {
+    if (o.cue) o = Object.assign({}, o, { body: `${o.body || ''}${CUE}` });
     let h = R.win(o).replace('class="dlg', 'class="dlg dlg-hire-win');
     // 아래 행동 줄은 본문 스크롤과 따로 고정된 층(폰 검사에서 .actbar 층으로 셈). 감싼 상자는 display:contents라 모양은 그대로
     h = h.replace(/<div class="da">([\s\S]*)<\/div><\/div><\/div>$/, '<div class="da"><div class="actbar">$1</div></div></div></div>');
@@ -167,7 +173,7 @@
 
   const hire = (n, body, o = {}) => win({
     title: '직원 추가', desc: ['어떤 일을 맡길까요?', '이름과 쓸 AI를 정해 주세요', '무슨 일부터 할까요?'][n - 1],
-    steps: [n, 3, ['직무', '쓸 AI', '첫 일'][n - 1]], body,
+    steps: [n, 3, ['직무', '쓸 AI', '첫 일'][n - 1]], body, cue: o.cue,
     left: o.left || (n === 1 ? btn('취소') : btn('‹ 이전')),
     actions: o.actions || (n === 3 ? btn('일 시작하기', 'primary') : btn('다음 ›', 'primary'))
   });
@@ -206,7 +212,7 @@
   ];
   const swatch = (n, [c, name], on) => `<span class="dlg-hire-sw${on ? ' on' : ''}" role="radio" aria-checked="${on}" aria-label="${n} ${name}" tabindex="0"><i style="background:${c}" aria-hidden="true">${on ? '✓' : ''}</i><span class="nm ph-only">${name}</span></span>`;
   const look = () => win({
-    wide: true, title: `${NAME.ryu} 생김새 바꾸기`,
+    cue: true, wide: true, title: `${NAME.ryu} 생김새 바꾸기`,
     body: `<div class="dlg-hire-look">
         <div class="dlg-hire-pv">${face('ryu', 128)}<b>${NAME.ryu}</b>${btn('아무거나 골라 보기', 'secondary', { icon: 'retry' })}</div>
         <div class="stack" style="gap:12px"><div class="hscroll">${R.tabs([['머리 모양', null, true], ['옷', null], ['얼굴 소품', null], ['머리 소품', null]])}</div>
@@ -220,25 +226,25 @@
   R.page('dlg-hire', {
     retire: () => back({ overlay: retire() }),
     look: () => back({ overlay: look() }),
-    step1: () => back({ overlay: hire(1, step1()) }),
+    step1: () => back({ overlay: hire(1, step1(), { cue: true }) }),
     step2: () => back({ overlay: hire(2, step2('ok')) }),
     step3: () => back({ overlay: hire(3, step3()) }),
     checking: () => back({ overlay: hire(2, step2('checking'), { actions: btn('확인 중…', 'primary', { busy: true, disabled: true }) }) }),
     // D15: 아래 주 행동도 복구(다시 확인). 연결되면 '다음 ›'으로 바뀐다
     notlinked: () => back({ overlay: hire(2, `${step2('fail')}<div class="why">GPT가 연결되거나 Claude로 바꾸면 ‘다음 ›’으로 넘어가요.</div>`, { actions: btn('다시 확인', 'primary', { icon: 'retry' }) }) }),
     market: () => back({
-      overlay: `${toast({ title: '문서 정리 담당을 데려왔어요', desc: '직원·조직에 추가했어요', actions: btn('직원 보기', 'ghost') })}${win({ x: true, title: '직원 마켓', desc: '만들어 둔 직원을 골라 바로 데려와요. 쓸 AI는 데려온 뒤에도 바꿀 수 있어요.', body: market({ added: true }) })}`
+      overlay: `${toast({ title: '문서 정리 담당을 데려왔어요', desc: '직원·조직에 추가했어요', actions: btn('직원 보기', 'ghost') })}${win({ cue: true, x: true, title: '직원 마켓', desc: '만들어 둔 직원을 골라 바로 데려와요. 쓸 AI는 데려온 뒤에도 바꿀 수 있어요.', body: market({ added: true }) })}`
     }),
     'market-fail': () => back({
       overlay: `${toast({ kind: 'err', title: '데려오지 못했어요', desc: '마케팅 기획자 · 인터넷 연결 끊김 · 닫을 때까지 보여요', actions: btn('다시 시도', 'ghost') })}${win({
-        x: true, title: '직원 마켓', desc: '만들어 둔 직원을 골라 바로 데려와요.',
+        cue: true, x: true, title: '직원 마켓', desc: '만들어 둔 직원을 골라 바로 데려와요.',
         body: `<div class="failbox" role="alert"><b>! ‘마케팅 기획자’를 데려오지 못했어요</b><div class="small">마켓에서 직원 정보를 받다가 인터넷이 끊겼어요. 직원은 추가되지 않았어요. 연결을 확인하고 다시 시도해 주세요.</div></div>${market({ fail: true })}`
       })}`
     }),
     // D23: 저장할 곳은 폴더 고르기·최근 폴더가 기본, 파일 이름·직접 경로는 고급
     export: () => back({
       overlay: win({
-        x: true, title: '직원 내보내기', desc: '다른 PC로 직원을 옮길 때 써요. 고른 직원을 파일 하나로 저장하면, 다른 PC에서 ‘다른 PC의 직원 파일 불러오기’로 데려올 수 있어요.',
+        cue: true, x: true, title: '직원 내보내기', desc: '다른 PC로 직원을 옮길 때 써요. 고른 직원을 파일 하나로 저장하면, 다른 PC에서 ‘다른 PC의 직원 파일 불러오기’로 데려올 수 있어요.',
         body: `<div class="between"><span class="small"><b>3명</b> 고름 · 4명 중</span>${btn('모두 선택', 'ghost')}</div>
           <div class="dlg-hire-box">${R.STAFF.map((k, i) => `<div class="dlg-hire-check" role="checkbox" aria-checked="${i < 3}" tabindex="0"><span class="cb${i < 3 ? ' on' : ''}" aria-hidden="true">${i < 3 ? '✓' : ''}</span>${face(k, 32)}<div class="mm"><b>${NAME[k]}</b><span>${ROLE[k]} · ${['데이터팀', '개발팀', '디자인팀', '무소속'][i]}</span></div></div>`).join('')}</div>
           <div><div class="lbl-s">저장할 곳</div><div class="dlg-hire-folders" role="radiogroup">

@@ -254,7 +254,7 @@
         <div class="field"><label>업무 종류</label><div class="chips">${R.chip('여러 명이 이어서 하는 일', true)}${R.chip('한 명이 하는 일')}</div></div>
         <div class="dlg-knowhow-draft" role="status">${R.loading('류데이터가 초안을 쓰는 중… 약 20초')}
           <div class="progress"><i style="width:55%"></i></div>
-          <ol><li>✓ 할 일 나누기</li><li>▶ 단계별 담당 정하기</li><li class="muted">확인할 곳 표시하기</li></ol></div>`,
+          <ol><li>✓ 할 일 나누기</li><li>▶ 단계별 담당 정하기</li><li class="muted">확인할 곳 표시하기</li></ol></div>${CUE}`,
       left: btn('닫기', 'ghost'),
       actions: btn('초안을 쓰는 중…', 'primary', { busy: true, disabled: true })
     })),
@@ -287,7 +287,7 @@
         ${R.field('제목', '환불 문구는 법무 확인 뒤 보내기', { req: true })}
         ${R.field('내용', '환불·보상 금액이 들어간 안내 문구는 법무 담당 확인을 받은 뒤 고객에게 보내요. 확인 전에는 “확인 후 다시 안내드릴게요”로 답해요.', { area: true, req: true })}
         <div class="field"><label>태그</label><div class="chips">${R.chip('#환불', true)}${R.chip('#고객문의', true)}${R.chip('＋ 태그')}</div></div>
-        <div class="field"><label>연결할 참고 문서 (선택)</label><div class="fileline">${ic('file')}<div class="fm"><b>환불 정책 2026.pdf</b><span>사무실 맥북 · 문서</span></div>${btn('빼기', 'ghost')}</div></div>`,
+        <div class="field"><label>연결할 참고 문서 (선택)</label><div class="fileline">${ic('file')}<div class="fm"><b>환불 정책 2026.pdf</b><span>사무실 맥북 · 문서</span></div>${btn('빼기', 'ghost')}</div></div>${CUE}`,
       left: R.saved('ok', '14:22'),
       actions: `${btn('닫기')}${btn('저장', 'primary')}`
     })),
@@ -299,7 +299,7 @@
           <div class="dact">${btn('다시 시도', 'secondary', { icon: 'retry' })}${btn('연결 상태 보기', 'ghost')}</div></div>
         <div class="field"><label>종류</label><div class="chips">${R.chip('배운 점')}${R.chip('피드백')}${R.chip('✓ 결정', true)}</div></div>
         ${R.field('제목', '환불 문구는 법무 확인 뒤 보내기', { req: true })}
-        ${R.field('내용', '환불·보상 금액이 들어간 안내 문구는 법무 담당 확인을 받은 뒤 고객에게 보내요.', { area: true, req: true })}`,
+        ${R.field('내용', '환불·보상 금액이 들어간 안내 문구는 법무 담당 확인을 받은 뒤 고객에게 보내요.', { area: true, req: true })}${CUE}`,
       left: R.saved('fail'),
       actions: `${btn('닫기')}${btn('다시 시도', 'primary', { icon: 'retry' })}`
     })),
@@ -309,7 +309,7 @@
       desc: '백서버가 일할 때 쓸 바깥 서비스를 골라요. 연결하기를 누르면 그 서비스 로그인 창이 열려요.',
       body: `${linked()}${svc('노션')}
         ${R.impact(['백서버가 노션 문서를 읽어요', '쓰기·지우기는 늘 승인 받음', '추가 요금 없음(노션 요금제 따름)'])}
-        ${howAdv()}`,
+        ${howAdv()}${CUE}`,
       actions: `${btn('닫기')}${btn('노션 연결하기', 'primary', { icon: 'link' })}`
     })),
 
@@ -318,7 +318,7 @@
       desc: '백서버가 일할 때 쓸 바깥 서비스를 골라요.',
       body: `<div class="failbox" role="alert"><b>! 사내 위키에 연결하지 못했어요</b><div class="small">30초 동안 사내 위키가 답하지 않았어요(14:31, 사무실 맥북에서 시도). 사내 위키에 먼저 로그인했는지 확인한 뒤 다시 시도해 주세요. 지금은 저장하지 않았어요.</div></div>
         ${linked(true)}${svc('사내 위키')}
-        ${howAdv({ open: true, url: 'https://wiki.example.co.kr/mpc', err: '이 주소에서 답이 없어요. 주소 끝이 /mcp 인지 확인해 주세요', note: '직접 연결 설정 · 주소를 확인해 주세요' })}`,
+        ${howAdv({ open: true, url: 'https://wiki.example.co.kr/mpc', err: '이 주소에서 답이 없어요. 주소 끝이 /mcp 인지 확인해 주세요', note: '직접 연결 설정 · 주소를 확인해 주세요' })}${CUE}`,
       left: btn('저장만 하고 나중에 확인', 'ghost'),
       actions: `${btn('닫기')}${btn('다시 시도', 'primary', { icon: 'retry' })}`
     })),
@@ -368,7 +368,7 @@
       wide: true,
       title: '연결한 서비스',
       desc: '직원이 일할 때 쓰는 바깥 서비스예요. 끄면 직원이 그 서비스를 쓰지 않아요.',
-      body: `<div class="dlg-knowhow-tl" aria-label="연결한 서비스 4">${TOOLS.map(toolRow).join('')}</div>`,
+      body: `<div class="dlg-knowhow-tl" aria-label="연결한 서비스 4">${TOOLS.map(toolRow).join('')}</div>${CUE}`,
       actions: `${btn('닫기')}${btn('＋ 서비스 연결하기', 'primary')}`
     }), `<span class="hstack">${btn('목록 다시 확인', 'ghost', { icon: 'retry' })}<span class="dlg-knowhow-at">방금 확인함 · 14:20</span></span>`)),
 
@@ -385,7 +385,7 @@
             <li><b>노션</b><span>“오늘 회의록을 노션 회의 페이지에 정리해 줘”</span></li>
             <li><b>슬랙</b><span>“이번 주 공지 채널에서 중요한 것만 요약해 줘”</span></li>
             <li><b>구글 캘린더</b><span>“다음 주 비어 있는 오후 시간 알려 줘”</span></li></ul></div>
-        <div class="hint">연결은 그 서비스 로그인 창에서 ‘허락’만 누르면 끝나요. 쓰기·지우기는 연결한 뒤에도 늘 먼저 물어봐요.</div>`,
+        <div class="hint">연결은 그 서비스 로그인 창에서 ‘허락’만 누르면 끝나요. 쓰기·지우기는 연결한 뒤에도 늘 먼저 물어봐요.</div>${CUE}`,
       actions: `${btn('닫기')}${btn('＋ 서비스 연결하기', 'primary')}`
     }), `<span class="hstack">${btn('목록 다시 확인', 'ghost', { icon: 'retry' })}<span class="dlg-knowhow-at">방금 확인함 · 14:20</span></span>`), true),
 

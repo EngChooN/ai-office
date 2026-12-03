@@ -241,7 +241,7 @@
       overlay: toast({ title: '검토 완료했어요', desc: '홈페이지 검토 · 완료 칸으로 옮김', actions: btn('결과 보기', 'ghost') })
     }),
     error: () => page({
-      body: `<div class="ph-only">${R.banner('err', '! 새 업무를 보내지 못했어요', '쓴 내용은 입력 칸에 그대로 두었어요.', btn('다시 시도', 'secondary', { icon: 'retry' }))}</div>
+      body: `
         ${R.banner('err', '! 끝내지 못하고 돌아온 일 1건', '고객 안내 메일 발송: 메일 서비스 로그인이 만료됐어요. 다시 로그인한 뒤 다시 시도해 주세요.', btn('다시 시도', 'secondary', { icon: 'retry' }))}
         ${filters()}
         ${board({
@@ -254,7 +254,7 @@
           review: { n: 1, cards: REVIEW },
           done: { n: 12, cards: DONE, more: '완료·보관 모두 보기 12건 ›' }
         }, 'todo')}`,
-      overlay: toast({ kind: 'err', pcOnly: true, title: '새 업무를 보내지 못했어요', desc: '쓴 내용은 입력 칸에 그대로 두었어요 · 닫을 때까지 보여요', actions: btn('다시 시도', 'ghost') })
+      overlay: toast({ kind: 'err', title: '새 업무를 보내지 못했어요', desc: '쓴 내용은 입력 칸에 그대로 두었어요 · 닫을 때까지 보여요', actions: btn('다시 시도', 'ghost') })
     }),
     long: () => page({
       body: `${filters()}${board({

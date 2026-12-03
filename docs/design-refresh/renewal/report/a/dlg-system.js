@@ -145,7 +145,11 @@
     .dlg-system-p16 .badge{height:auto;min-height:24px;white-space:normal}
     .dlg-system-p16 .dlg-system-ck{min-height:48px;align-items:center}
     .dlg-system-p16 .dlg-system-ck .box{width:24px;height:24px}
+    /* 긴 창·서랍 스크롤 단서: 본문 아래에 붙는 흐림 + 글. 끝까지 내리면 사라짐(지원 브라우저) */
+    .dlg-system-cue{position:sticky;bottom:-16px;margin:-16px -16px -16px;padding:28px 16px 8px;background:linear-gradient(to bottom,rgba(255,255,255,0),var(--surface) 45%);text-align:center;font-size:16px;line-height:24px;color:var(--muted);font-weight:600;pointer-events:none;animation:dlg-system-cue linear both;animation-timeline:scroll(nearest block)}
+    .dlg-system-drawer>.dlg-system-cue{bottom:-34px;margin:-12px -16px -34px}
   }
+  @keyframes dlg-system-cue{0%,92%{opacity:1}100%{opacity:0}}
   </style>`;
 
   const ck = (on, label, sub = '') => `<div class="dlg-system-ck${on ? ' on' : ''}" role="checkbox" aria-checked="${on}"><span class="box">${on ? '✓' : ''}</span><div class="ckm">${label}${sub ? `<small>${sub}</small>` : ''}</div></div>`;
@@ -166,7 +170,10 @@
   };
 
   // 창: R.win + 페이지 표시(폰 아래 줄 한 줄, D17) + 제목 옆 닫기(o.x)
+  // 폰에서 아래로 이어지는 긴 창 본문 끝 '더 있어요' 단서(o.cue, PC는 숨김)
+  const CUE = '<div class="dlg-system-cue ph-only" aria-hidden="true">↓ 아래로 더 있어요</div>';
   const win = (o) => {
+    if (o.cue) o = Object.assign({}, o, { body: `${o.body || ''}${CUE}` });
     let h = R.win(o).replace('class="dlg', 'class="dlg dlg-system-win');
     // 아래 행동 줄은 본문 스크롤과 따로 고정된 층(폰 검사에서 .actbar 층으로 셈). 감싼 상자는 display:contents라 모양은 그대로
     h = h.replace(/<div class="da">([\s\S]*)<\/div><\/div><\/div>$/, '<div class="da"><div class="actbar">$1</div></div></div></div>');
@@ -263,7 +270,7 @@
     })),
 
     'whats-new': () => CSS + today({ overlay: win({
-      x: true, wide: true, title: '1.11.0에서 새로워진 점', desc: '12월 3일 업데이트 · 이 창은 버전마다 한 번만 떠요.',
+      cue: true, x: true, wide: true, title: '1.11.0에서 새로워진 점', desc: '12월 3일 업데이트 · 이 창은 버전마다 한 번만 떠요.',
       body: `<div class="dlg-system-notes stack">
           <div><h3>첫 화면이 ‘오늘의 업무’로 바뀌었어요</h3><p>대표님이 처리할 일이 급한 순서로 맨 위에 모여요. 사무실 지도는 오른쪽 현황과 ‘사무실 보기’에서 그대로 볼 수 있어요.</p>
             <div class="pvs"><div class="pv">${miniPC()}<div class="pv-cap"><b>PC 첫 화면</b><span>처리할 일 목록 + 고른 일의 내용</span></div></div><div class="pv">${miniPhone()}<div class="pv-cap"><b>폰 첫 화면</b><span>처리 대기 3건 먼저</span></div></div></div></div>
@@ -386,6 +393,7 @@
             <div class="mrow">${ic('eye')}<div class="mm"><b>화면 둘러보기</b><span>6곳 · 결과물·지식 포함</span></div>${ic('chev', 16)}</div>
             <div class="mrow">${ic('sparkle')}<div class="mm"><b>처음 힌트 다시 보기</b><span>꺼 둔 힌트를 다시 켜요</span></div>${ic('chev', 16)}</div>
             <div class="mrow">${ic('book')}<div class="mm"><b>처음 안내 다시 보기</b><span>환영 → 계정 연결 → 연습</span></div>${ic('chev', 16)}</div></div>
+          ${CUE}
         </aside>`
     })),
 
@@ -444,7 +452,7 @@
 
     // 연결 코드·직접 입력(B7-③, 대조 1622·1623·1625). PC 왼쪽 보내는 쪽 / 오른쪽 받는 쪽, 폰은 위아래
     'pair-receive': () => CSS + settings(win({
-      x: true, p16: true, wide: true, title: '연결 코드로 PC 연결',
+      cue: true, x: true, p16: true, wide: true, title: '연결 코드로 PC 연결',
       desc: '한 PC에서 만든 코드를 다른 PC에 넣으면 두 PC가 연결돼요.',
       body: `<div class="dlg-system-pair">
           <section class="card"><div class="lbl-s" style="margin:0">보내는 쪽 · 이 PC의 연결 코드</div>

@@ -106,7 +106,10 @@
     .settings-where,.settings-dl,.settings-dlh{font-size:16px;line-height:24px}
     .settings-wrap .banner{flex-direction:column;align-items:stretch;gap:12px}
     .settings-wrap .banner .ba .btn{flex:1 1 auto}
+    /* 긴 분류 스크롤 단서: 아래 메뉴(98px) 바로 위에 붙는 흐림 + 무엇이 더 있는지. 끝까지 내리면 사라짐(지원 브라우저) */
+    .settings-cue{position:sticky;bottom:98px;margin:-16px -16px 0;padding:28px 16px 8px;background:linear-gradient(to bottom,rgba(244,246,250,0),var(--page) 45%);text-align:center;font-size:16px;line-height:24px;color:var(--muted);font-weight:600;pointer-events:none;animation:settings-cue linear both;animation-timeline:scroll(nearest block)}
   }
+  @keyframes settings-cue{0%,92%{opacity:1}100%{opacity:0}}
   </style>`;
 
   const CATS = [['general', '일반', 'gear'], ['ai', 'AI·업무', 'sparkle'], ['office', '사무실', 'office'], ['link', '연결', 'link'], ['adv', '고급 설정', 'lock']];
@@ -154,7 +157,7 @@
   });
   const page = (state, cat, cards, o = {}) => R.shell({
     ...head(state), ...o,
-    body: `${CSS}<div class="settings-wrap">${nav(cat)}<div class="stack">${navPh(cat)}<h2 class="settings-cath">${catName(cat)}</h2>${o.top || ''}<div class="settings-cards">${cards}</div></div></div>`
+    body: `${CSS}<div class="settings-wrap">${nav(cat)}<div class="stack">${navPh(cat)}<h2 class="settings-cath">${catName(cat)}</h2>${o.top || ''}<div class="settings-cards">${cards}</div>${o.cue ? `<div class="settings-cue ph-only" aria-hidden="true">↓ 아래로 더 있어요 · ${o.cue}</div>` : ''}</div></div>`
   });
 
   const skCard = (n) => `<section class="settings-card" aria-hidden="true"><div style="padding:16px 16px 8px"><span class="sk t"></span></div>${Array.from({ length: n }, () => `<div class="settings-row"><div class="lm" style="display:flex;flex-direction:column;gap:8px"><span class="sk l"></span><span class="sk s"></span></div><span class="sk" style="width:88px;height:32px"></span></div>`).join('')}</section>`;
@@ -262,7 +265,7 @@
         ${card('일하는 화면', '', `
           ${row('업무 모드', '사무실 그림·상점·레벨 같은 꾸밈을 숨기고 일 목록만 보여 줘요', sw(false))}
           ${foot('<span class="small muted">PC에서는 왼쪽 메뉴 맨 아래에서도 켜고 끌 수 있어요</span>')}`)}
-        ${generalLower()}`),
+        ${generalLower()}`, { cue: '자동 실행·앱 정보' }),
 
     // 일반을 아래로 내린 모습: '컴퓨터를 켜면 AI Office도 켜기'와 설명이 화면 안에 보이게. 위쪽(화면·일하는 화면)은 접힌 줄로 위치만 알림
     'cat-general-bottom': () => page('cat', 'general', `

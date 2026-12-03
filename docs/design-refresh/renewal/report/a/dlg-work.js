@@ -107,7 +107,10 @@
   </style>`;
 
   // 창: R.win + 페이지 표시(폰 아래 줄 한 줄, D17) + 제목 옆 닫기(o.x)
+  // 폰에서 아래로 이어지는 긴 창 본문 끝 '더 있어요' 단서(o.cue, PC는 숨김)
+  const CUE = '<div class="dlg-work-cue ph-only" aria-hidden="true">↓ 아래로 더 있어요</div>';
   const win = (o) => {
+    if (o.cue) o = Object.assign({}, o, { body: `${o.body || ''}${CUE}` });
     let h = R.win(o).replace('class="dlg', 'class="dlg dlg-work-win');
     // 아래 행동 줄은 본문 스크롤과 따로 고정된 층(폰 검사에서 .actbar 층으로 셈). 감싼 상자는 display:contents라 모양은 그대로
     h = h.replace(/<div class="da">([\s\S]*)<\/div><\/div><\/div>$/, '<div class="da"><div class="actbar">$1</div></div></div></div>');
@@ -171,7 +174,7 @@
     return `<div class="dlg-work-view">${site()}<span class="small muted">PC 화면 · 실제 결과의 첫 화면</span></div>`;
   };
   const viewer = (state) => win({
-    x: true, wide: true, title: '홈페이지 시안 (PC)',
+    cue: state === 'error', x: true, wide: true, title: '홈페이지 시안 (PC)',
     desc: '백서버 · 홈페이지 검토 · 오늘 14:32',
     body: `<div class="between"><div class="hscroll dlg-work-tabs" style="border-bottom:0">${R.tabs([['실제 화면', null, true], ['원본 파일', null, false]])}</div><span style="display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 10px;border:1px solid var(--input);border-radius:8px;font-size:max(var(--fs-min),13px);font-weight:600">2번째 판 · 오늘 14:32${ic('down', 14)}</span></div>${artifactBody(state)}`,
     actions: `${btn('브라우저로 열기', 'secondary', { disabled: state !== 'ok' })}${btn('파일 위치 열기', 'secondary', { disabled: state !== 'ok' })}`
@@ -198,7 +201,7 @@
         ${sel('어느 프로젝트의 일인가요? (선택)', detail ? '경영' : '프로젝트 없음')}
         ${R.field('자세한 설명·완료 기준 (선택)', detail ? LONG_DESC : '', { area: true, ph: '어떻게 되면 끝난 건지 적어 주면 결과가 더 정확해요' })}
         <div class="field"><label>첨부 (선택)</label><div class="dlg-work-attach">${detail ? `${chip('eye', '매출표_캡처.png', '사진')}${chip('file', '11월 매출.xlsx', '파일')}` : ''}${btn('파일 붙이기', 'secondary', { icon: 'clip' })}</div><div class="help">사진은 복사해서 여기에 붙여 넣어도 돼요</div></div>
-        ${open(more)}${open(adv)}${detail ? '<div class="dlg-work-cue ph-only" aria-hidden="true">↓ 아래로 더 있어요</div>' : ''}`,
+        ${open(more)}${open(adv)}${CUE}`,
       // 담당을 안 고르면 [맡기고 시작] 비활성 + 이유를 버튼 위(PC는 버튼 줄 왼쪽)에
       left: detail ? '' : '<span class="dlg-work-why">누구에게 맡길지 고르면 바로 시작할 수 있어요</span>',
       actions: `${btn('취소')}${btn('할 일에 넣기')}${btn('맡기고 시작', 'primary', { icon: 'play', disabled: !detail })}`
@@ -208,7 +211,7 @@
   R.page('dlg-work', {
     // D16: 폰에서도 설명·하위 업무·보고·기획안 탭이 보이게(탭 줄이 줄어들지 않게)
     card: () => board(win({
-      x: true, wide: true, title: '홈페이지 검토',
+      cue: true, x: true, wide: true, title: '홈페이지 검토',
       desc: '첫 화면 문구를 쉬운 말로 바꾸고 폰·PC에서 깨지지 않는지 확인',
       body: `${meta('baek', `${badge('info', '◎ 검토 대기')}<span>· 보고 도착 14:32 · 마감 오늘 18:00</span>`)}${tabs('설명')}
         <div class="dlg-work-two"><div class="stack">
@@ -222,7 +225,7 @@
     })),
 
     plan: () => board(win({
-      x: true, wide: true, title: '출시 준비 기획',
+      cue: true, x: true, wide: true, title: '출시 준비 기획',
       desc: '표테스트가 기획안을 올렸어요. 승인하면 하위 업무 4개를 직원에게 나눠 맡겨요.',
       body: `${meta('pyo', `${badge('wait', '⏳ 기획 확인 대기')}<span>· 35분째 기다림</span>`)}${tabs('기획안', 4)}
         <div class="dsec"><h3>목표</h3><div class="quote">12월 10일 출시 전에 결제·안내 메일·화면 점검을 끝내요.</div></div>
@@ -234,7 +237,7 @@
     }), { counts: { inbox: 5 } }),
 
     subtasks: () => board(win({
-      x: true, wide: true, title: '홈페이지 검토 · 하위 업무',
+      cue: true, x: true, wide: true, title: '홈페이지 검토 · 하위 업무',
       desc: '24개 중 9개 완료 · 1개 실패',
       body: `<div><div class="progress"><i style="width:38%"></i></div><div class="small muted" style="margin-top:4px">하위 9/24 완료 · ▶ 진행 중 5 · ! 실패 1</div></div>
         <div class="between"><div class="hscroll"><div class="chips" style="flex-wrap:nowrap">${R.chip('전체 24', true)}${R.chip('! 실패 1')}${R.chip('▶ 진행 중 5')}${R.chip('○ 할 일 9')}${R.chip('✓ 완료 9')}</div></div></div>
@@ -245,14 +248,14 @@
     })),
 
     waitlist: () => board(win({
-      x: true, title: '대표 응답을 기다리는 일', desc: '7건 · 오래 기다린 순. 허락 요청은 무슨 일이 생기는지 보고 처리해요.',
+      cue: true, x: true, title: '대표 응답을 기다리는 일', desc: '7건 · 오래 기다린 순. 허락 요청은 무슨 일이 생기는지 보고 처리해요.',
       body: `<div class="dlg-work-box">${WAIT.map(([f, t, k, w, a, imp, warn], i) => `<div class="dlg-work-sub">${face(f, 32)}<div class="mm"><b>${t}</b><span>${k} · ${w}</span>${imp ? `<div class="dlg-work-imp${warn ? ' warn' : ''}">${R.impact(imp)}</div>` : ''}</div>${btn(a, i === 0 ? 'primary' : 'secondary')}</div>`).join('')}</div>`,
       actions: btn('결재함에서 모두 보기', 'secondary')
     }), { top: R.banner('wait', '⏳ 대표 응답 대기 7건', '결제 기능에 필요한 도구 설치 1시간 12분째 · 서버 안내 문서 고치기 48분째 · +5건', btn('모두 보기')), counts: { inbox: 7 } }),
 
     // D26: 결과 자리에 실제 시안 예시
     artifact: () => board(win({
-      x: true, wide: true, title: '홈페이지 시안 (PC)',
+      cue: true, x: true, wide: true, title: '홈페이지 시안 (PC)',
       desc: '홈페이지 검토의 결과물이에요.',
       body: `${meta('baek', `${badge('ok', '✓ 완료')}<span>· 오늘 14:32 · 화면</span>`)}
         <div class="dlg-work-two"><div class="stack">${artifactBody('ok')}
@@ -272,7 +275,7 @@
       active: 'staff-tools', title: '바뀐 파일', sub: '백서버 · home 폴더 · 예시 자료',
       body: `${CSS}${R.rows(FILES.map(([n], i) => ({ t: n, b: ['info', i === 4 ? '＋ 새 파일' : '± 고침'], m: i === 4 ? '그림' : '내용 고침' })))}`,
       overlay: win({
-        title: '작업 전으로 되돌릴까요?',
+        cue: true, title: '작업 전으로 되돌릴까요?',
         desc: '백서버가 ‘홈페이지 검토’에서 바꾼 파일 5개를 일을 시작하기 전 상태로 돌려요.',
         body: `<div class="failbox"><b>! 되돌리면 이 변경은 사라져요</b><div class="small">고친 파일 4개는 원래 내용으로, 새로 만든 파일 1개는 지워져요. 이미 ‘이대로 두기’로 남긴 변경과 결과물에 올린 캡처는 남아요.</div></div>
           ${R.impact(['고친 파일 4개 → 원래대로', '새 파일 1개 → 지움', '돈·외부 전송 없음'])}
@@ -305,7 +308,7 @@
 
     // B5-①: 매뉴얼 단계 확인(결재 상세 구조 재사용). 단계 줄 → 이번 단계 결과물 → 단계 기록 → 버튼
     'manual-step': () => board(win({
-      x: true, wide: true, cls: 'dlg-work-vert',
+      cue: true, x: true, wide: true, cls: 'dlg-work-vert',
       title: '신규 기능 출시 · 2/4단계 ‘디자인’ 끝',
       desc: '채컬러가 2단계를 끝냈어요. 확인하면 다음 단계가 시작돼요.',
       body: `${meta('chae', `${badge('wait', '📘 매뉴얼 단계 확인')}<span>· 6분째 기다림</span>`)}

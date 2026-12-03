@@ -44,6 +44,8 @@
     @media (max-width:767px){ .stafftools-sum ul{font-size:16px;line-height:24px} }
     .stafftools-state{display:flex;align-items:center;gap:8px;margin-top:10px}
     .stafftools-ws{display:flex;flex-direction:column;gap:0}
+    .stafftools-where{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:max(var(--fs-min),13px);line-height:max(var(--lh-min),20px);color:var(--muted)}
+    .stafftools-where b{color:var(--text)}
     .stafftools-ws h3{margin:0;font-size:16px;line-height:24px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
     .stafftools-ws .al{display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:4px;background:var(--surface2);color:var(--text);font-size:max(var(--fs-min),12px);font-weight:650}
     .stafftools-ws .cd{font-size:max(var(--fs-min),13px);line-height:max(var(--lh-min),20px);color:var(--muted);margin:4px 0 8px}
@@ -145,6 +147,16 @@
   const head = (o) => ({ active: 'staff-tools', title: `${NAME.baek} · 직원 패널`, sub: '직원·조직 › 직원 패널의 바뀐 파일·도구·소개 탭 · 예시 자료', back: '직원', phoneTitle: o.phoneTitle || '백서버', phoneActions: '<span style="width:48px"></span>', actions: btn('대화로 가기', 'secondary', { icon: 'chat' }) });
   const page = (o) => CSS + R.shell({ ...head(o), ...o });
 
+  // 도구 탭 아래쪽: 터미널에서 이어 하기(#7)·실패 상자(#8), 이 직원이 쓸 도구. work-style 과 work-style-bottom 이 같이 씀
+  const resumeSec = () => `
+        <section class="pane pane-pad stafftools-ws stafftools-resume stack" style="gap:8px" aria-label="터미널에서 이어 하기"><h3><span class="al">고급</span>터미널에서 이어 하기</h3>
+          <div class="hstack"><span class="grow rd" style="min-width:180px">터미널(명령을 입력하는 검은 창)에서 Claude 프로그램을 열어 이 직원과의 대화를 이어 가요. 앱에서 하던 대화가 그대로 이어져요.</span>${btn('터미널에서 이어 하기', 'secondary')}</div>
+          <div class="failbox" role="alert"><b>! 터미널에서 이어 하지 못했어요 · Claude 프로그램이 이 PC에 설치돼 있어야 해요</b><div class="hstack" style="margin-top:8px">${btn('설치 방법 보기', 'secondary')}</div></div>
+          ${R.more('<div class="small muted">터미널이 열리면 아래 명령이 저절로 들어가 같은 대화를 이어요.</div><div class="hscroll"><pre class="stafftools-out">cd ~/projects/shop && claude --resume 3f2a9c1e</pre></div>')}
+        </section>`;
+  const toolsSec = () => `<div class="between"><div><b>이 직원이 쓸 도구</b><div class="small muted">지금 하는 일이 끝나면 다음 일부터 바뀐 도구로 일해요.</div></div></div>
+        <div class="cards">${TOOLS(false)}</div>`;
+
   R.page('staff-tools', {
     empty: () => page({
       body: `${staffHead()}${panelTabs('files', { files: 0 })}
@@ -221,14 +233,17 @@ Please commit your changes or stash them before you merge.</pre></div>`, '실행
           <div class="stafftools-wr"><div class="wl">생각 깊이</div><span class="stafftools-sg seg" role="radiogroup" aria-label="생각 깊이">${['보통', '깊게', '아주 깊게'].map((t, i) => `<span class="${i === 0 ? 'on' : ''}" role="radio" aria-checked="${i === 0}">${i === 0 ? '✓ ' : ''}${t}</span>`).join('')}</span></div>
           <div class="stafftools-wr"><div class="wl">대화 기억</div><span class="stafftools-sg seg" role="radiogroup" aria-label="대화 기억">${['짧게', '보통', '길게', '최대'].map((t, i) => `<span class="${i === 1 ? 'on' : ''}" role="radio" aria-checked="${i === 1}">${i === 1 ? '✓ ' : ''}${t}</span>`).join('')}</span></div>
         </section>
-        <section class="pane pane-pad stafftools-ws stafftools-resume stack" style="gap:8px" aria-label="터미널에서 이어 하기"><h3><span class="al">고급</span>터미널에서 이어 하기</h3>
-          <div class="hstack"><span class="grow rd" style="min-width:180px">터미널(명령을 입력하는 검은 창)에서 Claude 프로그램을 열어 이 직원과의 대화를 이어 가요. 앱에서 하던 대화가 그대로 이어져요.</span>${btn('터미널에서 이어 하기', 'secondary')}</div>
-          <div class="failbox" role="alert"><b>! 터미널에서 이어 하지 못했어요 · Claude 프로그램이 이 PC에 설치돼 있어야 해요</b><div class="hstack" style="margin-top:8px">${btn('설치 방법 보기', 'secondary')}</div></div>
-          ${R.more('<div class="small muted">터미널이 열리면 아래 명령이 저절로 들어가 같은 대화를 이어요.</div><div class="hscroll"><pre class="stafftools-out">cd ~/projects/shop && claude --resume 3f2a9c1e</pre></div>')}
-        </section>
-        <div class="between"><div><b>이 직원이 쓸 도구</b><div class="small muted">지금 하는 일이 끝나면 다음 일부터 바뀐 도구로 일해요.</div></div></div>
-        <div class="cards">${TOOLS(false)}</div>`
+        ${resumeSec()}
+        ${toolsSec()}`
     }),
+    // 일하는 방식을 아래로 내린 모습: '터미널에서 이어 하기'와 설치 오류 안내가 화면 안에 보이게(이디자 §14-7). 위쪽 설정은 위치만 알림
+    'work-style-bottom': () => page({
+      phoneTitle: '백서버 · 도구',
+      body: `<div class="stafftools-where" role="note">${ic('gear', 16)}<span>직원 패널 › <b>도구</b> › 아래쪽</span><span>(위로 올리면 쓸 AI 종류·생각 깊이 같은 일하는 방식이 있어요)</span></div>
+        ${resumeSec()}
+        ${toolsSec()}`
+    }),
+
 
     many: () => {
       const many = [...FILES, ['app/src/pay/hooks/usePayment.ts', '고침', 12, 4, '결제 진행 상태', '결제 중·실패 상태를 한곳에서 알려 줘요'], ['app/src/pay/__tests__/checkout.test.tsx', '새 파일', 88, 0, '결제 화면 점검', '결제 화면이 잘 되는지 자동으로 확인해요'], ['app/src/i18n/en.json', '고침', 3, 1, '영어 문구', '버튼·안내 문구 3줄을 고쳤어요']];

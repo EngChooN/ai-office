@@ -2,6 +2,7 @@
 // 사용: node phone-check.mjs a                 (전체)
 //       node phone-check.mjs a today inbox     (특정 페이지만)
 //       node phone-check.mjs a --list          (칸마다 문제 요소를 적음)
+//       node phone-check.mjs a --w=820         (태블릿 폭: 알림 가림·접기만)
 // 세는 법
 //  - 글자: 보이는 요소 중 글자(텍스트 노드)를 직접 가진 요소의 계산된 글자 크기 < 16px.
 //    빼는 것: svg 안, aria-hidden 안(그림·꾸밈), .sk(회색 줄), .pv-shot·.map(축소 그림).
@@ -11,7 +12,8 @@
 //    위 막대·아래 메뉴·창 아래 버튼 줄처럼 고정된 층과 본문 사이 간격은 재지 않는다(본문이 그 밑으로 스크롤됨).
 //  - 간격: 서로 포함 관계가 아닌 두 조작 영역의 가장 가까운 거리 < 8px. 같은 .tabs/.bnav/.seg 묶음 안 이웃은
 //    붙어 있는 한 덩어리 분절 버튼이라 뺀다(한 칸씩 48px 이상은 위에서 따로 잰다). 위아래로 붙은 목록 줄(둘 다 폭 280·높이 48 이상)도 뺀다.
-//  - 알림 가림: 보이는 .toast 가 바깥의 조작 영역과 겹치면 그 칸을 '가림'으로 센다.
+//  - 알림 가림: 떠 있는(fixed) .toast 가 바깥의 조작 영역이나 글자(실제 글자 줄 영역)와 겹치면 그 칸을 '가림'으로 센다.
+//  - --w=820(또는 1400): 그 폭에서 알림 가림·접기 눌림만 센다(글자 16px·48px·간격은 폰 규격이라 390에서만).
 //  - 접기 눌림: 보이는 접기(summary)를 화면 가운데로 스크롤한 뒤 그 가운데 점에 실제로 닿는 요소가 접기 자신인지 본다(알림 등을 닫지 않은 상태).
 //    창(.overlay)이 열려 있으면 창 안의 접기만 본다(뒤 화면은 창이 덮는 게 맞음).
 import { createRequire } from 'node:module';
@@ -27,6 +29,8 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const args = process.argv.slice(2);
 const list = args.includes('--list');
 const [plan = 'a', ...only] = args.filter((a) => !a.startsWith('--'));
+const W = Number((args.find((a) => a.startsWith('--w=')) || '--w=390').slice(4));
+const phone = W < 768;
 
 const ctx = { window: {} };
 vm.runInNewContext(fs.readFileSync(path.join(here, 'pages.js'), 'utf8'), ctx);
@@ -34,7 +38,7 @@ const M = ctx.window.MANIFEST;
 const pages = M.pages.filter((p) => !only.length || only.includes(p.id));
 
 const browser = await chromium.launch();
-const page = await browser.newPage({ viewport: { width: 390, height: M.heights[390] }, deviceScaleFactor: 1 });
+const page = await browser.newPage({ viewport: { width: W, height: M.heights[W] }, deviceScaleFactor: 1 });
 let cells = 0;
 const tot = { sums: 0, sumBlocked: 0, fontCells: 0, fontEls: 0, tapEls: 0, tapCells: 0, gapPairs: 0, gapCells: 0, coverCells: 0 };
 const lines = [];
@@ -43,7 +47,7 @@ for (const pg of pages) {
     cells++;
     await page.goto(`file://${path.join(here, 'frame.html')}?k=${plan}&p=${pg.id}&s=${st.id}`);
     await page.waitForTimeout(60);
-    const r = await page.evaluate(() => {
+    const r = await page.evaluate((phone) => {
       // 창(.overlay)이 열리면 뒤 화면은 창이 덮으므로 뺀다. 닫힌 접기 안쪽(펼치기 전엔 안 보임)도 뺀다
       const ovl = document.querySelector('.overlay');
       const skipF = (el) => el.closest('svg, .sk, .pv-shot, .map, details:not([open]) > :not(summary)') || (el.closest('[aria-hidden="true"], [inert]') && !(ovl && el.closest('.app')));
@@ -57,7 +61,7 @@ for (const pg of pages) {
         const own = [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim());
         if (!own) continue;
         const fs = parseFloat(getComputedStyle(el).fontSize);
-        if (fs < 15.95) small.push(`${fs}px ${lab(el)}`);
+        if (phone && fs < 15.95) small.push(`${fs}px ${lab(el)}`);
       }
       // 조작 영역
       const SEL = 'button, a, summary, input, select, label:has(input, .rd, .cb, .sw, [class*="-cb"], [class*="-sw"], [role]), [role=button], [role=tab], [role=switch], [role=checkbox], [role=radio], [role=menuitem], [role=option], [role=slider], .bn, .fchip, .tap';
@@ -65,9 +69,9 @@ for (const pg of pages) {
       const targets = all.filter((el) => !all.some((o) => o !== el && o.contains(el)));
       const tiny = [];
       const boxes = targets.map((el) => ({ el, b: el.getBoundingClientRect(), grp: el.closest('.tabs, .bnav, .seg') }));
-      for (const { el, b } of boxes) if (b.width < 47.5 || b.height < 47.5) tiny.push(`${Math.round(b.width)}×${Math.round(b.height)} ${lab(el)}`);
+      for (const { el, b } of boxes) if (phone && (b.width < 47.5 || b.height < 47.5)) tiny.push(`${Math.round(b.width)}×${Math.round(b.height)} ${lab(el)}`);
       const gaps = [];
-      for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) {
+      for (let i = 0; phone && i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) {
         const a = boxes[i], c = boxes[j];
         if (a.grp && a.grp === c.grp) continue;
         // 위아래로 붙은 목록 줄(둘 다 폭 280px 이상·높이 48px 이상)은 구분선으로 나뉜 한 목록이라 뺀다
@@ -83,6 +87,7 @@ for (const pg of pages) {
       }
       // 알림 가림
       const covers = [];
+      const texts = [...document.body.querySelectorAll('*')].filter((el) => !skipF(el) && shown(el) && [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()));
       for (const t of document.querySelectorAll('.toast')) {
         if (!shown(t)) continue;
         const tb = t.getBoundingClientRect();
@@ -90,6 +95,12 @@ for (const pg of pages) {
         for (const { el, b } of boxes) {
           if (t.contains(el) || el.closest('.bnav, .actbar')) continue;
           if (b.left < tb.right && b.right > tb.left && b.top < tb.bottom && b.bottom > tb.top) covers.push(lab(el));
+        }
+        // 글자는 요소 상자가 아니라 실제 글자 줄 영역(Range)으로 잰다(짧은 제목의 빈 오른쪽은 가려도 괜찮음)
+        for (const el of texts) {
+          if (t.contains(el) || el.contains(t) || el.closest('.bnav, .actbar')) continue;
+          const rects = [...el.childNodes].filter((n) => n.nodeType === 3 && n.textContent.trim()).flatMap((n) => { const rg = document.createRange(); rg.selectNodeContents(n); return [...rg.getClientRects()]; });
+          if (rects.some((b) => b.left < tb.right && b.right > tb.left && b.top < tb.bottom && b.bottom > tb.top)) covers.push('글자 ' + lab(el));
         }
       }
       // 접기 눌림
@@ -105,7 +116,7 @@ for (const pg of pages) {
       }
       scrollTo(0, 0);
       return { small, tiny, gaps, covers, sums, blocked };
-    });
+    }, phone);
     const where = `${pg.id}/${st.id}`;
     if (r.small.length) { tot.fontCells++; tot.fontEls += r.small.length; }
     if (r.tiny.length) { tot.tapCells++; tot.tapEls += r.tiny.length; }
@@ -127,5 +138,5 @@ for (const pg of pages) {
 }
 await browser.close();
 for (const l of lines) console.log(l);
-console.log(`${plan} 폰 390: 칸 ${cells}개 | 16px 미만 글자 ${tot.fontCells}칸(${tot.fontEls}개) | 48px 미만 조작 ${tot.tapEls}개(${tot.tapCells}칸) | 8px 미만 간격 ${tot.gapPairs}쌍(${tot.gapCells}칸) | 알림 가림 ${tot.coverCells}칸 | 접기 ${tot.sums}곳 중 못 누름 ${tot.sumBlocked}곳`);
+console.log(`${plan} ${phone ? '폰' : '폭'} ${W}: 칸 ${cells}개 | 16px 미만 글자 ${tot.fontCells}칸(${tot.fontEls}개) | 48px 미만 조작 ${tot.tapEls}개(${tot.tapCells}칸) | 8px 미만 간격 ${tot.gapPairs}쌍(${tot.gapCells}칸) | 알림 가림 ${tot.coverCells}칸 | 접기 ${tot.sums}곳 중 못 누름 ${tot.sumBlocked}곳`);
 process.exit(tot.fontCells + tot.tapEls + tot.gapPairs + tot.coverCells + tot.sumBlocked ? 1 : 0);

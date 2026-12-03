@@ -14,7 +14,7 @@ report/
   index.src.html  보고서 틀(선택기·비교표·칸 현황)
   build.py        한 파일 보고서 만들기 → index.html (그림·코드 모두 안에 넣음, 5MB 이하 확인)
   check.mjs       칸 검사: node check.mjs a [페이지…] [--shots]
-  phone-check.mjs 폰(390) 기준 검사: 16px 미만 글자·48px 미만 조작·8px 미만 간격·알림 가림·접기 눌림 (node phone-check.mjs a [페이지…] [--list])
+  phone-check.mjs 폰(390) 기준 검사: 16px 미만 글자·48px 미만 조작·8px 미만 간격·알림 가림·접기 눌림 (node phone-check.mjs a [페이지…] [--list] [--w=820])
   assets/         지금 앱 그림(직원 얼굴, 사무실 지도). R.asset('face-ryu.png')로만 부름
   a/              A안 폴더
     theme.css     색·부품·폭별 틀 CSS
@@ -47,7 +47,8 @@ report/
 
 ## 완료 기준
 
-- `node phone-check.mjs a` 마지막 줄 전부 0: 폰 글자는 `font-size:max(var(--fs-min),Npx)` 형태로 써서 폰에서 16px·줄 24px 아래로 안 내려가게, 직접 만든 체크·스위치·슬라이더는 role을 붙이고 라벨째 48×48 이상. 알림(`R.toast`)은 폰에서 본문(창이면 창 본문) 맨 위 띠로 바뀌므로 `R.win`보다 먼저 부릅니다.
+- `node phone-check.mjs a` 마지막 줄 전부 0: 폰 글자는 `font-size:max(var(--fs-min),Npx)` 형태로 써서 폰에서 16px·줄 24px 아래로 안 내려가게, 직접 만든 체크·스위치·슬라이더는 role을 붙이고 라벨째 48×48 이상. 알림(`R.toast`)은 폰·태블릿(1023폭 이하)에서 본문(창이면 창 본문) 맨 위 띠로 바뀌므로 `R.win`보다 먼저 부릅니다.
+- `node phone-check.mjs a --w=820` 알림 가림 0칸(태블릿에서도 알림이 설명·버튼을 덮지 않음).
 - `node check.mjs a` 문제 0건: 빈칸 없음, 세 폭에서 가로 스크롤·글자 잘림·화면 밖 요소·스크립트 오류·외부 연결 없음.
 - 일부러 줄인 글은 `.clamp2`/`.clamp3` + "더 보기" 버튼, 일부러 가로로 미는 곳(코드 비교·표)은 `.hscroll` 안에 둡니다. 검사가 잘림·화면 밖 검사에서 빼는 것은 `.hscroll`, `.clamp2`, `.clamp3`, `svg`, `.map`, `.pv-shot`, `.progress`, `.sk` 안쪽뿐입니다. 이 이름을 다른 뜻으로 쓰지 마세요.
 - 검사는 배치만 봅니다. "오류 칸에 오류 문구가 있는지" 같은 상황의 뜻은 QA가 목록표(inventory.md 7번)와 대조해 확인합니다.

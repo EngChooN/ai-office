@@ -10,7 +10,10 @@
     .onboarding-full .dh{padding-top:24px}
     .onboarding-full .dh .grab{display:none}
     .onboarding-full .db{flex:1}
+    /* 긴 창 스크롤 단서: 본문 아래에 붙는 흐림 + 글. 끝까지 내리면 사라짐(지원 브라우저) */
+    .onboarding-cue{position:sticky;bottom:-16px;margin:-16px -16px -16px;padding:28px 16px 8px;background:linear-gradient(to bottom,rgba(255,255,255,0),var(--surface) 45%);text-align:center;font-size:16px;line-height:24px;color:var(--muted);font-weight:600;pointer-events:none;animation:onboarding-cue linear both;animation-timeline:scroll(nearest block)}
   }
+  @keyframes onboarding-cue{0%,92%{opacity:1}100%{opacity:0}}
   .onboarding-flow{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
   @media (min-width:768px){.onboarding-flow{grid-template-columns:repeat(3,minmax(0,1fr))}}
   .onboarding-flow .card{display:flex;gap:10px;align-items:flex-start;padding:12px}
@@ -63,7 +66,9 @@
   .onboarding-full details.adv:not([open])>.adv-b{display:none}
   </style>`;
 
-  const full = (o) => R.win(o).replace('class="overlay"', 'class="overlay onboarding-full"');
+  // 폰에서 아래로 이어지는 긴 창 본문 끝 '더 있어요' 단서(o.cue, PC는 숨김)
+  const CUE = '<div class="onboarding-cue ph-only" aria-hidden="true">↓ 아래로 더 있어요</div>';
+  const full = (o) => R.win(o.cue ? Object.assign({}, o, { body: `${o.body || ''}${CUE}` }) : o).replace('class="overlay"', 'class="overlay onboarding-full"');
   const opt = (sel, title, d, right = '', cls = '') => `<div class="onboarding-opt${sel ? ' sel' : ''}${cls ? ` ${cls}` : ''}" role="radio" aria-checked="${sel}"><span class="onboarding-dot"></span><div class="om"><b>${title}</b><span class="d">${d}</span></div>${right}</div>`;
   const stepLi = (mark, text, cls = '') => `<li class="${cls}"><span aria-hidden="true">${mark}</span><span>${text}</span></li>`;
   const LATER_NOTE = '<div class="small muted">나중에 하기를 누르면 안내를 닫아요. 도움말(?) › 처음 안내 다시 보기에서 언제든 다시 열 수 있어요.</div>';
@@ -85,7 +90,7 @@
 
   R.page('onboarding', {
     welcome: () => CSS + emptyToday(full({
-      steps: [1, 4, '환영'],
+      cue: true, steps: [1, 4, '환영'],
       title: 'AI Office에 오신 걸 환영해요',
       desc: 'AI 직원에게 일을 맡기고, 허락할 일만 확인하고, 결과를 받아 보는 사무실이에요.',
       body: `<div class="onboarding-hero">${R.faces(R.STAFF, 40)}<div class="grow small"><b>연습 회사 직원</b> 류데이터·백서버·채컬러·표테스트가 연습을 도와줘요. 대표님의 진짜 회사는 아직 비어 있고, 연습이 끝나면 첫 직원을 데려와요.</div></div>
@@ -161,7 +166,7 @@
     }),
 
     'practice-done': () => CSS + emptyToday(full({
-      steps: [4, 4, '끝'],
+      cue: true, steps: [4, 4, '끝'],
       title: '해냈어요!',
       body: `<div class="onboarding-done"><span class="mk" aria-hidden="true">✓</span><b style="font-size:16px;line-height:24px">처음부터 끝까지 한 번 해 봤어요</b><span class="small muted">일 시키기 → 결재하기 → 결과 받기</span></div>
         <div class="card" style="background:var(--sel);border-color:#B9C6F2"><b style="display:block;font-size:16px;line-height:24px;color:var(--press)">다음: 첫 직원 데려오고 일 맡기기</b><div class="small" style="margin-top:4px">이제 진짜 회사 차례예요. 직원 한 명을 고르면 바로 방금처럼 첫 일을 적는 칸이 열려요. 직원 고르기 → 첫 일 적기, 두 단계로 이어져요.</div></div>

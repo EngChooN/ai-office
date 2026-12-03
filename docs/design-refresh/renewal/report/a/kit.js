@@ -93,16 +93,17 @@
   R.skRows = (n = 4) => `<div class="rows" style="border-top:1px solid var(--line)" aria-hidden="true">${Array.from({ length: n }, () => `<div class="row"><span class="sk av"></span><div class="rm" style="display:flex;flex-direction:column;gap:8px"><span class="sk l"></span><span class="sk s"></span></div></div>`).join('')}</div>`;
   R.loading = (text = '불러오는 중…') => `<div class="loading-note" role="status">${text}</div>`;
 
-  // 알림(토스트): { kind:'ok'|'err', title, desc, actions, pcOnly(폰에선 숨김 — 본문 띠로 대신) }
-  // PC는 오른쪽 아래에 뜨는 알림. 폰은 가리지 않게 본문 맨 위(창이면 창 본문 맨 위)에 자리를 차지하는 띠로 바뀐다:
+  // 알림(토스트): { kind:'ok'|'err', title, desc, actions }
+  // 넓은 PC(1024 이상)는 오른쪽 아래에 뜨는 알림. 폰·태블릿은 가리지 않게 본문 맨 위(창이면 창 본문 맨 위)에 자리를 차지하는 띠로 바뀐다
+  // (태블릿은 본문이 좁아 뜨는 알림이 설명을 덮음, 이디자 §14-7):
   // R.toast가 띠 내용을 R._toasts에 맡겨 두면, 다음에 부르는 R.win 또는 R.shell이 가져가 그린다.
   const toastBox = (o) => `<div class="toast${o.kind === 'err' ? ' err' : ''}" role="status"><span class="ti">${o.kind === 'err' ? '!' : '✓'}</span>
       <div class="tb"><b>${o.title}</b>${o.desc ? `<span>${o.desc}</span>` : ''}${o.actions ? `<div class="ta">${o.actions}</div>` : ''}</div>
       <button class="x" aria-label="닫기">×</button></div>`;
   R._toasts = [];
   R.toast = (o) => {
-    if (!o.pcOnly) R._toasts.push(`<div class="toast-band ph-only">${toastBox(o)}</div>`);
-    return `<div class="toast-host pc-only">${toastBox(o)}</div>`;
+    R._toasts.push(`<div class="toast-band">${toastBox(o)}</div>`);
+    return `<div class="toast-host pc-wide-only">${toastBox(o)}</div>`;
   };
   const takeToasts = () => R._toasts.splice(0).join('');
   // 띠: kind wait/err/info/ok

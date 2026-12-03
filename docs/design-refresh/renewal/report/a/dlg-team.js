@@ -63,11 +63,18 @@
     .dlg-team-color i{width:48px;height:48px}
     .dlg-team-scroll .more-link{margin-top:8px}
     .dlg-team-win .adv .help,.dlg-team-win .adv .why{font-size:16px;line-height:24px}
+    /* 긴 창 스크롤 단서: 본문 아래에 붙는 흐림 + 글. 끝까지 내리면 사라짐(지원 브라우저) */
+    .dlg-team-cue{position:sticky;bottom:-16px;margin:-16px -16px -16px;padding:28px 16px 8px;background:linear-gradient(to bottom,rgba(255,255,255,0),var(--surface) 45%);text-align:center;font-size:16px;line-height:24px;color:var(--muted);font-weight:600;pointer-events:none;animation:dlg-team-cue linear both;animation-timeline:scroll(nearest block)}
+    .dlg-team-scroll>.dlg-team-cue{bottom:0;margin:0;padding:20px 12px 4px}
   }
+  @keyframes dlg-team-cue{0%,92%{opacity:1}100%{opacity:0}}
   </style>`;
 
   // 창: R.win + 페이지 표시(폰 아래 줄 한 줄, D17) + 제목 옆 닫기(o.x)
+  // 폰에서 아래로 이어지는 긴 창 본문 끝 '더 있어요' 단서(o.cue, PC는 숨김)
+  const CUE = '<div class="dlg-team-cue ph-only" aria-hidden="true">↓ 아래로 더 있어요</div>';
   const win = (o) => {
+    if (o.cue) o = Object.assign({}, o, { body: `${o.body || ''}${CUE}` });
     let h = R.win(o).replace('class="dlg', 'class="dlg dlg-team-win');
     // 아래 행동 줄은 본문 스크롤과 따로 고정된 층(폰 검사에서 .actbar 층으로 셈). 감싼 상자는 display:contents라 모양은 그대로
     h = h.replace(/<div class="da">([\s\S]*)<\/div><\/div><\/div>$/, '<div class="da"><div class="actbar">$1</div></div></div></div>');
@@ -108,7 +115,7 @@
       ? R.more(`<div class="dlg-team-minutes"><h4>1. 출시일</h4><p>${MIN_SHORT}</p><h4>2. 결제</h4><p>${R.LONG_TEXT}</p><h4>3. 안내 메일</h4><p>${R.LONG_TEXT}</p><h4>4. 남은 질문</h4><p>환불 문구 3개는 법무 확인이 필요해요. 확인이 늦어지면 출시를 하루 미루는 안도 이야기했어요.</p></div>`, '회의록 전체 보기 (4개 주제)')
       : R.more(`<div class="dlg-team-minutes">${MIN_SHORT}</div>`, '회의록 전체 보기');
     return win({
-      wide: long,
+      cue: true, wide: long,
       title: '회의가 끝났어요. 결과를 어떻게 할까요?',
       desc: `출시 준비 회의 · 진행 표테스트 · ${long ? '2시간 14분 · 참여 4명' : '42분'}`,
       body: `${long ? `${choice}${summary}` : `${summary}${choice}`}${full}
@@ -174,7 +181,7 @@
 
     // D20: 한 팀과 그 리더·구성원으로 바로 시작이 기본, 다른 팀·프로젝트 초대는 추가 선택
     'room-new': () => bg('chat', win({
-      title: '＋ 새 단체방', desc: '한 팀이 리더와 함께 이야기하는 방이에요. 대표님이 말하면 리더가 기획하고 구성원에게 나눠요.',
+      cue: true, title: '＋ 새 단체방', desc: '한 팀이 리더와 함께 이야기하는 방이에요. 대표님이 말하면 리더가 기획하고 구성원에게 나눠요.',
       body: `<div><div class="lbl-s">어느 팀의 방인가요?</div><div class="dlg-team-g2" role="radiogroup">
           ${opt('개발팀', '리더 백서버 · 구성원 1명', true)}
           ${opt('디자인팀', '리더 채컬러 · 구성원 1명', false)}
@@ -193,7 +200,7 @@
 
     // copy: '터미널' 안내 → '로그인 방법 보기'. 작업 폴더·파일 고칠 때는 '자세히'. D15와 같게 복구 조작을 고른 AI 바로 아래에
     'quick-start': () => bg('chat', win({
-      title: '＋ 새 빠른 대화', desc: '임시 직원과 1:1로 가볍게 물어봐요. 파일도 읽고 고칠 수 있어요.',
+      cue: true, title: '＋ 새 빠른 대화', desc: '임시 직원과 1:1로 가볍게 물어봐요. 파일도 읽고 고칠 수 있어요.',
       body: `<div><div class="lbl-s">누구와 이야기할까요?</div><div class="stack" style="gap:8px" role="radiogroup">
           ${opt('GPT', 'OpenAI 계정이 필요해요', true, { err: true, right: badge('err', '! 로그인 필요') })}
           <div class="dlg-team-fix" role="alert"><b>! GPT에 로그인해야 시작할 수 있어요</b><div class="small">‘로그인 방법 보기’를 따라 로그인한 뒤 아래 ‘다시 확인’을 눌러 주세요. 지금 바로 이야기하려면 Claude를 고르세요.</div>
@@ -209,7 +216,7 @@
 
     // 빠른 대화 시작 창의 '자세히'를 펼친 모습(fill-spec §2 #3). 맨 위 '쓸 AI 종류', 그 아래 작업 폴더·파일 고칠 때
     'quick-detail': () => bg('chat', win({
-      title: '＋ 새 빠른 대화', desc: '임시 직원과 1:1로 가볍게 물어봐요. 파일도 읽고 고칠 수 있어요.',
+      cue: true, title: '＋ 새 빠른 대화', desc: '임시 직원과 1:1로 가볍게 물어봐요. 파일도 읽고 고칠 수 있어요.',
       body: `<div><div class="lbl-s">누구와 이야기할까요?</div><div class="stack" style="gap:8px" role="radiogroup">
           ${opt('Claude', '로그인됨', true, { right: badge('ok', '✓ 로그인됨') })}
           ${opt('GPT', 'OpenAI 계정이 필요해요', false, { right: badge('neutral', '○ 로그인 전') })}</div></div>
@@ -228,7 +235,7 @@
         <div class="chips">${R.chip('전체 42', true)}${R.chip('▶ 진행 중 2')}${R.chip('○ 닫힘 40')}${R.chip('Claude 31')}${R.chip('GPT 11')}</div>
         <div class="between"><span class="small"><b>3개</b> 고름 · 보기: 전체</span>${btn('모두 선택', 'ghost')}</div>
         <div class="dlg-team-scroll" tabindex="0" aria-label="빠른 대화 목록(스크롤)"><div class="dlg-team-box">${QUICK.map(([st, t, m, use], i) => `<div class="dlg-team-li" ${ckattr(i >= 4)}>${cb(i >= 4)}<div class="mm"><b>${t}</b><span>${m} · ₩${(120 + i * 37).toLocaleString('ko-KR')} · AI 사용량 ${use}</span></div>${st === 'run' ? badge('info', '▶ 진행 중') : badge('neutral', '○ 닫힘')}</div>`).join('')}</div>
-          <button class="more-link" style="text-align:left">모두 보기 42건 (35건 더)</button></div>`,
+          <button class="more-link" style="text-align:left">모두 보기 42건 (35건 더)</button>${CUE}</div>`,
       left: btn('선택 삭제 (3)', 'danger', { icon: 'trash' }), actions: btn('대화 열기', 'primary')
     }))
   });

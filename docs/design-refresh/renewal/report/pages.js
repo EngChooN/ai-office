@@ -33,7 +33,7 @@ window.MANIFEST = (() => {
       ['schedule', '일정(예약 업무)', without('waiting'), '정해진 시간에 하는 일'],
       ['manuals', '매뉴얼', without('progress', 'waiting'), '매뉴얼실'],
       ['knowledge', '지식', without('progress', 'waiting'), '회사 지식 창고'],
-      ['staff-tools', '직원 도구·바뀐 파일·소개', without('waiting').concat([['work-style', '일하는 방식·터미널에서 이어 하기']]), '직원 패널의 나머지 탭'],
+      ['staff-tools', '직원 도구·바뀐 파일·소개', without('waiting').concat([['work-style', '일하는 방식·터미널에서 이어 하기'], ['work-style-bottom', '일하는 방식(아래: 터미널에서 이어 하기·설치 오류)']]), '직원 패널의 나머지 탭'],
       ['shop', '상점', std(ALL).concat([['dex', '도감'], ['titles', '칭호'], ['ledger', '코인 내역'], ['apply', '벽지 적용·놓기']]), '물건·미션·내역. 업무 모드에서는 메뉴에서 숨김'],
       ['settings', '설정', std(['loading', 'done', 'error']).concat([['cat-general', '일반'], ['cat-general-bottom', '일반(아래: 컴퓨터 켜면 켜기)'], ['cat-ai', 'AI·업무(상태 여러 개)'], ['cat-office', '사무실'], ['layout-reset', '사무실 배치 처음으로 확인'], ['cat-link', '연결(문제 띠)'], ['link-empty', '연결한 기기 없음'], ['link-off', '연결 끄기·끊기 확인']]), '일반 / AI·업무 / 사무실 / 연결'],
       ['updates', '업데이트 소식', std(ALL), '새 버전·바뀐 점']

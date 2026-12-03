@@ -61,7 +61,10 @@
       .main .badge,.drawer .badge{height:auto;min-height:28px}
       .shell-more div{min-height:88px;justify-content:center}
       .drawer .more-link{font-size:16px}
+      /* 긴 서랍 스크롤 단서: 아래에 붙는 흐림 + 글. 끝까지 내리면 사라짐(지원 브라우저) */
+      .shell-cue{position:sticky;bottom:-34px;margin:-12px -16px -34px;padding:28px 16px 8px;background:linear-gradient(to bottom,rgba(255,255,255,0),var(--surface) 45%);text-align:center;font-size:16px;line-height:24px;color:var(--muted);font-weight:600;pointer-events:none;animation:shell-cue linear both;animation-timeline:scroll(nearest block)}
     }
+    @keyframes shell-cue{0%,92%{opacity:1}100%{opacity:0}}
   </style>`;
 
   const PEND = [
@@ -91,8 +94,8 @@
   // o.modal: 서랍(뒤 막 포함)이 열려 있으면 뒤 화면은 누를 수 없으므로 보조기술에서도 숨김
   const page = (o) => { const h = R.shell({ ...head, actions: actions(o.a), phoneActions: phoneActions(o.a?.n), sideFoot: workMode(), ...o, body: CSS + o.body }); return o.modal ? h.replace('<div class="app', '<div aria-hidden="true" class="app') : h; };
   // 알림 여러 개를 한 자리에 쌓기
-  // PC 전용(폰은 R.toast가 맡긴 본문 맨 위 띠로 대신 보임)
-  const toasts = (...list) => `<div class="toast-host pc-only">${list.map((h) => h.replace(/^<div class="toast-host[^"]*">/, '').replace(/<\/div>$/, '')).join('')}</div>`;
+  // 넓은 PC 전용(폰·태블릿은 R.toast가 맡긴 본문 맨 위 띠로 대신 보임)
+  const toasts = (...list) => `<div class="toast-host pc-wide-only">${list.map((h) => h.replace(/^<div class="toast-host[^"]*">/, '').replace(/<\/div>$/, '')).join('')}</div>`;
 
   const note = (f, t, d, a = '') => `<div class="shell-note">${f ? face(f, 28) : `<span style="width:28px;flex:none;text-align:center">${ic('bell', 20)}</span>`}<div class="nm"><b>${t}</b><span>${d}</span>${a ? `<div class="na">${a}</div>` : ''}</div></div>`;
   const drawer = (inner, cls = '') => `<div class="shell-veil${cls ? ' ' + cls : ''}"></div><aside class="drawer shell-drawer${cls ? ' ' + cls : ''}" role="dialog" aria-label="알림"><div class="grab ph-only"></div>${inner}</aside>`;
@@ -127,7 +130,8 @@
           ${note('baek', '기능 안내 문서 갱신 · 질문', '백서버 · 48분 기다림', btn('답변 보내기'))}
           ${note('baek', '홈페이지 검토 · 결과 검토', '백서버 · 마감 오늘 18:00', btn('결과 보기'))}
           ${note('ryu', '고객 안내 메일 발송 · 실패', '류데이터 · 25분 전', btn('다시 시도'))}</div>
-          ${btn('결재함에서 모두 보기', 'secondary', { block: true })}`)
+          ${btn('결재함에서 모두 보기', 'secondary', { block: true })}
+          <div class="shell-cue ph-only" aria-hidden="true">↓ 아래로 더 있어요</div>`)
     }),
     done: () => page({
       counts: { today: 2, inbox: 3 }, a: { n: 3 },
