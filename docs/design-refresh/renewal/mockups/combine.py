@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""components-a/b/c.html 세 시안을 대표 확인용 HTML 한 장(../renewal-sian.html)으로 묶는다.
+"""components-a.html(A안 2단계 시안)을 대표 확인용 HTML 한 장(../renewal-sian.html)으로 묶는다.
+B·C안은 2026-12-03 대표 지시로 제외(기록은 git f5e588bb).
 
-첫 장: 3안 비교표 + 첫 화면(1440·390) 나란히. 안 탭: 각 시안을 iframe(srcdoc)으로 그대로 보여 준다.
+첫 장: A안 첫 화면(1440·390). A안 탭: 시안을 iframe(srcdoc)으로 그대로 보여 준다.
 먼저 build.py와 capture.mjs를 돌려 두어야 한다.
 사용: python3 combine.py
 """
@@ -15,19 +16,6 @@ OUT = ROOT.parent / "renewal-sian.html"
 
 PLANS = [
     ("a", "A. 오늘의 데스크", "빠른 확인·일괄 검토", "#3156C8"),
-    ("b", "B. 함께 일하는 라운지", "읽기 쉬운 대화와 맥락", "#6544A6"),
-    ("c", "C. 픽셀 컨트롤룸", "사무실 개성과 현황 조망", "#2E7D5B"),
-]
-
-COMPARE = [
-    ("우선 가치", "빠른 확인·일괄 검토", "읽기 쉬운 대화와 맥락", "사무실 개성과 현황 조망"),
-    ("PC 메뉴", "왼쪽 글자 메뉴", "위쪽 가로 메뉴", "왼쪽 아이콘+이름 메뉴"),
-    ("PC 구성", "업무 목록 + 상세 + 작은 현황", "대화방 목록 + 대화 + 업무/결과", "업무 목록 + 사무실 지도 + 선택 업무"),
-    ("한 화면 정보량", "많음 (줄 목록)", "적음 (넉넉한 카드·말풍선)", "중간 (각진 계기판 카드)"),
-    ("꾸밈", "적음, 캐릭터는 이름 옆", "중간, 따뜻한 색·둥근 모서리", "많음, 어두운 바탕·픽셀 테두리"),
-    ("사무실 그림", "접을 수 있는 작은 미리보기", "위쪽 가로 미리보기", "PC 가운데 큰 지도"),
-    ("좋은 점", "여러 건을 빨리 훑어봄", "처음 쓰는 사람도 흐름을 이해", "AI Office다운 사무실 느낌"),
-    ("주의할 점", "업무 도구처럼 딱딱할 수 있음", "항목이 많으면 스크롤이 길어짐", "지도에 눈이 먼저 갈 수 있음"),
 ]
 
 
@@ -53,20 +41,17 @@ def main():
             f'<figure class="shot" style="--c:{color}"><figcaption><b>{name}</b><span>{value}</span></figcaption>'
             f'<div class="pair"><img class="pc" alt="{name} PC 첫 화면" src="data:image/jpeg;base64,{pc}">'
             f'<img class="ph" alt="{name} 폰 첫 화면" src="data:image/jpeg;base64,{ph}"></div>'
-            f'<button class="go" data-k="{k}">이 안 자세히 보기 ›</button></figure>')
-
-    head = "".join(f"<th style='--c:{c}'>{n}</th>" for _, n, _, c in PLANS)
-    rows = "".join(f"<tr><th>{r[0]}</th><td>{r[1]}</td><td>{r[2]}</td><td>{r[3]}</td></tr>" for r in COMPARE)
+            f'<button class="go" data-k="{k}">A안 자세히 보기 ›</button></figure>')
 
     page = TEMPLATE.replace("{{TABS}}", "".join(tabs)).replace("{{SHOTS}}", "".join(shots)) \
-        .replace("{{HEAD}}", head).replace("{{ROWS}}", rows).replace("{{PANES}}", "".join(panes))
+        .replace("{{PANES}}", "".join(panes))
     OUT.write_text(page, encoding="utf-8")
     print(f"{OUT.name}  {len(page.encode()) // 1024} KB")
 
 
 TEMPLATE = """<!doctype html>
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>AI Office 개편 시안 3안 — 한 번에 보기</title>
+<title>AI Office 개편 시안 A안 — 한 번에 보기</title>
 <style>
 *{box-sizing:border-box}html,body{margin:0;height:100%}
 body{font:15px/1.6 Pretendard,-apple-system,'Apple SD Gothic Neo',sans-serif;color:#1d2230;background:#f3f4f7;word-break:keep-all}
@@ -80,7 +65,7 @@ body{font:15px/1.6 Pretendard,-apple-system,'Apple SD Gothic Neo',sans-serif;col
 .lead{background:#fff;border:1px solid #e3e6ee;border-radius:14px;padding:18px 20px;margin-bottom:20px}
 .lead h2{margin:0 0 6px;font-size:20px}.lead p{margin:4px 0;color:#4b5468}
 .lead .warn{color:#8a5a00;background:#fff5dc;border-radius:8px;padding:8px 12px;margin-top:10px;font-size:14px}
-.shots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-bottom:24px}
+.shots{display:grid;grid-template-columns:minmax(0,1fr);max-width:960px;gap:16px;margin-bottom:24px}
 .shot{margin:0;background:#fff;border:1px solid #e3e6ee;border-top:4px solid var(--c);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:10px}
 .shot figcaption b{display:block;font-size:17px}.shot figcaption span{color:#5b6478;font-size:13px}
 .pair{display:flex;gap:8px;align-items:flex-start}
@@ -100,19 +85,18 @@ tbody th{background:#fafbfc;width:14%;color:#4b5468;font-weight:600}
 @media (max-width:600px){table{display:block;overflow-x:auto}}
 </style></head><body>
 <div class="bar"><h1>AI Office 개편 시안</h1>
-<button class="tab on" data-k="home">한눈에 비교</button>{{TABS}}
-<span class="hint">안 탭: 색·글꼴 → 부품 10종 → 핵심 화면 4단계 × 4폭 순서</span></div>
+<button class="tab on" data-k="home">개요</button>{{TABS}}
+<span class="hint">A안 탭: 색·글꼴 → 부품 10종 → 핵심 화면 4단계 × 4폭 순서</span></div>
 
 <main class="view on home" id="v-home">
-<section class="lead"><h2>세 가지 방향 중 마음에 드는 안을 골라 주세요</h2>
-<p>세 안 모두 같은 흐름을 보여 줍니다. 첫 화면에서 <b>오늘의 업무</b>를 고르고, 결과를 보고, 검토를 끝내고, <b>보고·결과물</b>에서 다시 찾는 흐름입니다.</p>
-<p>폭은 폰 390, 태블릿 768·1024, PC 1440입니다. 섞어서 고르셔도 됩니다. 예: A의 메뉴 + C의 사무실 지도.</p>
-<p class="warn">이번 시안은 <b>방향을 고르기 위한 1차분</b>입니다. 범위는 부품과 핵심 화면 4단계입니다. 고르신 안으로 나머지 모든 페이지와 상황(비어 있음·오류·항목 많음 등)을 이어서 그려 드립니다. 이름·건수는 시연용 예시입니다.</p></section>
+<section class="lead"><h2>A안 · 오늘의 데스크</h2>
+<p>첫 화면에서 <b>오늘의 업무</b>를 고르고, 결과를 보고, 검토를 끝내고, <b>보고·결과물</b>에서 다시 찾는 흐름입니다.</p>
+<p>폭은 폰 390, 태블릿 768·1024, PC 1440입니다.</p>
+<p class="warn">B·C안은 2026-12-03 대표 지시로 제외했습니다. 이 파일은 부품과 핵심 화면 4단계(2단계 시안)입니다. 모든 페이지·상황은 <b>report/index.html</b>에서 봅니다. 이름·건수는 시연용 예시입니다.</p></section>
 <div class="shots">{{SHOTS}}</div>
-<table><thead><tr><th></th>{{HEAD}}</tr></thead><tbody>{{ROWS}}</tbody></table>
-<p class="how">사진을 누르면 크게 보입니다. 위쪽 A·B·C 탭을 누르면 그 안의 전체 시안(실제 크기)이 열립니다.</p>
+<p class="how">사진을 누르면 크게 보입니다. 위쪽 A안 탭을 누르면 전체 시안(실제 크기)이 열립니다.</p>
 </main>
-<div class="view" id="v-a"></div><div class="view" id="v-b"></div><div class="view" id="v-c"></div>
+<div class="view" id="v-a"></div>
 <div class="zoom" id="zoom"><img alt=""></div>
 {{PANES}}
 <script>

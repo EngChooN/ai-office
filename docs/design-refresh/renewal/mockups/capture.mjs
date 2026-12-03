@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 const require = createRequire(path.join(os.homedir(), 'gwanak-hiking', 'node_modules', 'x.js'));
 const { chromium } = require('playwright');
 const here = path.dirname(fileURLToPath(import.meta.url));
-const keys = process.argv.slice(2).length ? process.argv.slice(2) : ['a', 'b', 'c'];
+const keys = process.argv.slice(2).length ? process.argv.slice(2) : ['a'];
 
 const browser = await chromium.launch();
 let failed = false;

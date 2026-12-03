@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""src/components-*.src.html 의 assets/파일 참조를 data URI로 바꿔 단독 HTML을 만든다.
+"""src/components-a.src.html 의 assets/파일 참조를 data URI로 바꿔 단독 HTML을 만든다.
 
-사용: python3 build.py [a b c]
+사용: python3 build.py [a]
 """
 import base64
 import pathlib
@@ -23,7 +23,7 @@ def inline(html: str) -> str:
 
 
 def main():
-    keys = sys.argv[1:] or ["a", "b", "c"]
+    keys = sys.argv[1:] or ["a"]
     for k in keys:
         src = ROOT / "src" / f"components-{k}.src.html"
         out = ROOT / f"components-{k}.html"

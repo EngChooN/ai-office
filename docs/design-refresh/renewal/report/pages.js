@@ -1,6 +1,6 @@
-// 보고서의 페이지·상황 목록 (세 안 공통). inventory.md 1·2·6·7번 표 기준.
+// 보고서의 페이지·상황 목록 (A안). inventory.md 1·2·6·7번 표 기준.
 // 상황 id는 S 의 열쇠를 쓰고, 창·안내 페이지는 자기 상황 목록을 따로 적는다.
-// 이 파일을 고치면 세 안 모두 같은 칸을 채워야 한다(check.mjs가 빈칸을 찾는다).
+// 이 파일을 고치면 a/에 같은 칸을 채워야 한다(check.mjs가 빈칸을 찾는다).
 window.MANIFEST = (() => {
   const S = {
     empty: '비어 있음', loading: '불러오는 중', progress: '진행 중', waiting: '승인 대기',
@@ -86,9 +86,7 @@ window.MANIFEST = (() => {
     widths: [390, 820, 1400],
     heights: { 390: 844, 820: 1180, 1400: 900 },
     plans: [
-      { id: 'a', name: 'A 오늘의 데스크' },
-      { id: 'b', name: 'B 함께 일하는 라운지' },
-      { id: 'c', name: 'C 픽셀 컨트롤룸' }
+      { id: 'a', name: 'A 오늘의 데스크' }
     ],
     pages
   };

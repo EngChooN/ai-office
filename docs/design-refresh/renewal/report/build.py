@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""보고서 한 파일 만들기: index.src.html + pages.js + core.js + 안별(a/b/c) 코드 + 그림 → index.html
+"""보고서 한 파일 만들기: index.src.html + pages.js + core.js + A안(a/) 코드 + 그림 → index.html
 
 사용: python3 build.py
-- 안 폴더의 theme.css·kit.js가 없으면 그 안은 2단계 시안(부품·핵심 화면)만 들어간다.
+- a/의 theme.css·kit.js가 없으면 2단계 시안(부품·핵심 화면)만 들어간다.
 - 결과가 5MB를 넘거나 외부 주소를 부르면 실패한다.
 """
 import base64
@@ -18,7 +18,7 @@ ROOT = pathlib.Path(__file__).resolve().parent
 MOCK = ROOT.parent / "mockups"
 MIME = {".png": "image/png", ".webp": "image/webp", ".jpg": "image/jpeg", ".svg": "image/svg+xml"}
 LIMIT = 5 * 1024 * 1024
-PLANS = ["a", "b", "c"]
+PLANS = ["a"]  # B·C안은 2026-12-03 대표 지시로 제외(기록 git f5e588bb)
 
 
 def data_uri(path: pathlib.Path) -> str:
