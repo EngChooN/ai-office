@@ -4,13 +4,13 @@
   const { ic, face, badge, btn, tabs, empty, toast, NAME } = R;
 
   const CSS = `<style>
-    .knowledge-kind{display:inline-flex;align-items:center;height:24px;padding:0 8px;border-radius:4px;font-size:12px;line-height:18px;font-weight:600;white-space:nowrap}
+    .knowledge-kind{display:inline-flex;align-items:center;height:24px;padding:0 8px;border-radius:4px;font-size:max(var(--fs-min),12px);line-height:max(var(--lh-min),18px);font-weight:600;white-space:nowrap}
     .knowledge-kind.learn{background:var(--sel);color:var(--press)}
     .knowledge-kind.fb{background:var(--waitbg);color:var(--wait)}
     .knowledge-kind.dec{background:var(--okbg);color:var(--ok)}
     .knowledge-tags{display:flex;flex-wrap:wrap;gap:6px}
-    .knowledge-tags span{font-size:12px;line-height:18px;padding:3px 8px;border-radius:4px;background:var(--surface2);color:var(--text);overflow-wrap:anywhere;max-width:100%}
-    .knowledge-sum{font-size:12px;line-height:18px;color:var(--muted);margin-top:4px}
+    .knowledge-tags span{font-size:max(var(--fs-min),12px);line-height:max(var(--lh-min),18px);padding:3px 8px;border-radius:4px;background:var(--surface2);color:var(--text);overflow-wrap:anywhere;max-width:100%}
+    .knowledge-sum{font-size:max(var(--fs-min),12px);line-height:max(var(--lh-min),18px);color:var(--muted);margin-top:4px}
     .knowledge-search{display:flex;gap:8px;align-items:center;flex-wrap:wrap;min-width:0}
     .knowledge-search .inp{flex:1 1 220px;max-width:420px}
   </style>`;
@@ -25,7 +25,7 @@
     { id: 'sales', k: 'learn', t: '매출 표는 바뀐 줄만 다시 읽는다', sum: '지난 표와 비교해 바뀐 줄만 읽어도 결과가 같았어요.', by: 'ryu', when: '11월 28일' }
   ];
   const who = (by) => (by === 'me' ? '대표' : NAME[by]);
-  const krow = (n, sel) => `<div class="row${sel ? ' sel' : ''}" role="button" tabindex="0">${n.by === 'me' ? `<span class="av" style="width:32px;height:32px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:var(--press)">대표</span>` : face(n.by, 32)}
+  const krow = (n, sel) => `<div class="row${sel ? ' sel' : ''}" role="button" tabindex="0">${n.by === 'me' ? `<span class="av" style="width:32px;height:32px;display:flex;align-items:center;justify-content:center;font-size:max(var(--fs-min),12px);font-weight:700;color:var(--press)">대표</span>` : face(n.by, 32)}
       <div class="rm"><div class="rt clamp2"><b>${n.t}</b></div><div class="knowledge-sum clamp2">${n.sum}</div>
         <div class="rmeta">${kind(n.k)}${n.st ? badge(...n.st) : ''}<span>${who(n.by)} · ${n.when}</span></div></div><span class="go">${ic('chev', 16)}</span></div>`;
   const list = (items, sel, o = {}) => `<section class="pane">${tabs([['매뉴얼', null], ['지식', o.n ?? items.length, true]])}

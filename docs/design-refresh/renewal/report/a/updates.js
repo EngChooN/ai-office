@@ -10,15 +10,15 @@
   .updates-ver.new{border-color:#E8C35A;box-shadow:inset 0 3px 0 #D4A106}
   .updates-ver.cur{box-shadow:inset 0 3px 0 var(--ok)}
   .updates-ver h3{font-size:18px;line-height:26px;margin:0;overflow-wrap:anywhere}
-  .updates-arrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px;line-height:20px;color:var(--muted)}
+  .updates-arrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:max(var(--fs-min),13px);line-height:max(var(--lh-min),20px);color:var(--muted)}
   .updates-arrow b{color:var(--text)}
-  .updates-list{margin:0;padding:0 0 0 20px;font-size:14px;line-height:22px}
+  .updates-list{margin:0;padding:0 0 0 20px;font-size:max(var(--fs-min),14px);line-height:max(var(--lh-min),22px)}
   .updates-list li{margin:2px 0;overflow-wrap:anywhere}
   .updates-old{display:flex;align-items:center;gap:12px;min-height:56px;padding:8px 16px;border-top:1px solid var(--line);flex-wrap:wrap}
   .updates-old:first-child{border-top:0}
   .updates-old .mm{flex:1 1 200px;min-width:0}
-  .updates-old .mm b{font-size:14px;line-height:20px}
-  .updates-old .mm span{display:block;font-size:12px;line-height:18px;color:var(--muted)}
+  .updates-old .mm b{font-size:max(var(--fs-min),14px);line-height:max(var(--lh-min),20px)}
+  .updates-old .mm span{display:block;font-size:max(var(--fs-min),12px);line-height:max(var(--lh-min),18px);color:var(--muted)}
   .updates-dl{display:flex;flex-direction:column;gap:6px}
   .updates-dl .progress{height:10px}
   </style>`;

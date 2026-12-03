@@ -9,11 +9,11 @@
     .stafftools-head{display:flex;align-items:center;gap:12px;min-width:0;flex-wrap:wrap}
     .stafftools-head .hm{flex:1 1 160px;min-width:0}
     .stafftools-head .hm b{display:block;font-size:18px;line-height:26px}
-    .stafftools-head .hm span{font-size:12px;line-height:18px;color:var(--muted)}
-    .stafftools-folder{display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:4px 10px;border:1px solid var(--line);border-radius:8px;font-size:12px;line-height:18px;background:var(--surface);overflow-wrap:anywhere}
+    .stafftools-head .hm span{font-size:max(var(--fs-min),12px);line-height:max(var(--lh-min),18px);color:var(--muted)}
+    .stafftools-folder{display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:4px 10px;border:1px solid var(--line);border-radius:8px;font-size:max(var(--fs-min),12px);line-height:max(var(--lh-min),18px);background:var(--surface);overflow-wrap:anywhere}
     .stafftools-tabs .tabs{min-width:max-content;border-bottom:0}
     .stafftools-tabs{border-bottom:1px solid var(--line)}
-    .stafftools-diff{font:12px/20px ui-monospace,SFMono-Regular,Menlo,monospace;margin:0;background:var(--surface);min-width:max-content}
+    .stafftools-diff{font:max(var(--fs-min),12px)/max(var(--lh-min),20px) ui-monospace,SFMono-Regular,Menlo,monospace;margin:0;background:var(--surface);min-width:max-content}
     .stafftools-diff div{white-space:pre;padding:0 12px 0 0;display:flex}
     .stafftools-diff div i{font-style:normal;width:40px;flex:none;text-align:right;padding-right:8px;color:var(--muted);user-select:none}
     .stafftools-diff div b{font-weight:400;width:16px;flex:none;text-align:center}
@@ -23,52 +23,58 @@
     .stafftools-file{display:flex;align-items:center;gap:10px;min-height:56px;padding:8px 16px;border-top:1px solid var(--line);min-width:0}
     .stafftools-file.sel{background:var(--sel);box-shadow:inset 3px 0 0 var(--primary)}
     .stafftools-file .fm{flex:1;min-width:0}
-    .stafftools-file .fm b{display:block;font-size:13px;line-height:20px;font-weight:600;overflow-wrap:anywhere}
-    .stafftools-file .fm span{font-size:12px;line-height:18px;color:var(--muted);overflow-wrap:anywhere}
-    .stafftools-num{font-size:12px;line-height:18px;font-weight:600;white-space:nowrap;flex:none}
+    .stafftools-file .fm b{display:block;font-size:max(var(--fs-min),13px);line-height:max(var(--lh-min),20px);font-weight:600;overflow-wrap:anywhere}
+    .stafftools-file .fm span{font-size:max(var(--fs-min),12px);line-height:max(var(--lh-min),18px);color:var(--muted);overflow-wrap:anywhere}
+    .stafftools-num{font-size:max(var(--fs-min),12px);line-height:max(var(--lh-min),18px);font-weight:600;white-space:nowrap;flex:none}
     .stafftools-num .a{color:var(--ok)} .stafftools-num .d{color:var(--err)}
     .stafftools-seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1px solid var(--input);border-radius:8px;overflow:hidden;margin-top:12px}
-    .stafftools-seg span{display:flex;align-items:center;justify-content:center;min-height:40px;padding:4px;font-size:13px;line-height:18px;font-weight:600;color:var(--muted);text-align:center;border-left:1px solid var(--input)}
+    .stafftools-seg span{display:flex;align-items:center;justify-content:center;min-height:40px;padding:4px;font-size:max(var(--fs-min),13px);line-height:max(var(--lh-min),18px);font-weight:600;color:var(--muted);text-align:center;border-left:1px solid var(--input)}
     .stafftools-seg span:first-child{border-left:0}
     .stafftools-seg span.on{background:var(--sel);color:var(--press)}
     .stafftools-tool .tt{display:flex;align-items:center;gap:8px}
-    .stafftools-tool .tt b{flex:1;min-width:0;font-size:15px;line-height:22px}
-    .stafftools-out{font:12px/18px ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--surface2);border-radius:8px;padding:10px 12px;white-space:pre;margin:0;min-width:max-content}
+    .stafftools-tool .tt b{flex:1;min-width:0;font-size:max(var(--fs-min),15px);line-height:max(var(--lh-min),22px)}
+    .stafftools-out{font:max(var(--fs-min),12px)/max(var(--lh-min),18px) ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--surface2);border-radius:8px;padding:10px 12px;white-space:pre;margin:0;min-width:max-content}
     .stafftools-cmt{display:flex;flex-direction:column;gap:12px}
     .stafftools-tabs .tabs{align-items:center}
     .stafftools-tabs .advgrp{display:inline-flex;align-items:center;gap:4px;margin-left:8px;padding-left:12px;border-left:1px solid var(--line)}
-    .stafftools-tabs .advgrp .al{display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:4px;background:var(--surface2);color:var(--text);font-size:12px;font-weight:650;white-space:nowrap}
+    .stafftools-tabs .advgrp .al{display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:4px;background:var(--surface2);color:var(--text);font-size:max(var(--fs-min),12px);font-weight:650;white-space:nowrap}
     .stafftools-sum{display:flex;flex-direction:column;gap:12px}
     .stafftools-sum h3{margin:0;font-size:17px;line-height:26px}
-    .stafftools-sum ul{margin:0;padding-left:20px;font-size:14px;line-height:22px}
+    .stafftools-sum ul{margin:0;padding-left:20px;font-size:max(var(--fs-min),14px);line-height:max(var(--lh-min),22px)}
     @media (max-width:767px){ .stafftools-sum ul{font-size:16px;line-height:24px} }
     .stafftools-state{display:flex;align-items:center;gap:8px;margin-top:10px}
     .stafftools-ws{display:flex;flex-direction:column;gap:0}
     .stafftools-ws h3{margin:0;font-size:16px;line-height:24px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-    .stafftools-ws .al{display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:4px;background:var(--surface2);color:var(--text);font-size:12px;font-weight:650}
-    .stafftools-ws .cd{font-size:13px;line-height:20px;color:var(--muted);margin:4px 0 8px}
+    .stafftools-ws .al{display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:4px;background:var(--surface2);color:var(--text);font-size:max(var(--fs-min),12px);font-weight:650}
+    .stafftools-ws .cd{font-size:max(var(--fs-min),13px);line-height:max(var(--lh-min),20px);color:var(--muted);margin:4px 0 8px}
     .stafftools-wr{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;min-height:56px;padding:8px 0;border-top:1px solid var(--line);min-width:0}
-    .stafftools-wr .wl{flex:1 1 180px;min-width:0;font-size:14px;line-height:20px;font-weight:600}
-    .stafftools-wr .wl span{display:block;font-size:12px;line-height:18px;font-weight:400;color:var(--muted)}
-    .stafftools-sel{display:inline-flex;align-items:center;justify-content:space-between;gap:8px;min-width:180px;min-height:40px;padding:0 12px;border:1px solid var(--input);border-radius:8px;background:var(--surface);font-size:14px;font-weight:600}
+    .stafftools-wr .wl{flex:1 1 180px;min-width:0;font-size:max(var(--fs-min),14px);line-height:max(var(--lh-min),20px);font-weight:600}
+    .stafftools-wr .wl span{display:block;font-size:max(var(--fs-min),12px);line-height:max(var(--lh-min),18px);font-weight:400;color:var(--muted)}
+    .stafftools-sel{display:inline-flex;align-items:center;justify-content:space-between;gap:8px;min-width:180px;min-height:40px;padding:0 12px;border:1px solid var(--input);border-radius:8px;background:var(--surface);font-size:max(var(--fs-min),14px);font-weight:600}
     .stafftools-sw{flex:none;width:44px;height:26px;border-radius:13px;background:var(--input);position:relative;border:0}
     .stafftools-sw::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff}
     .stafftools-sw.on{background:var(--primary)}
     .stafftools-sw.on::after{left:21px}
-    .stafftools-swl{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--muted);min-height:40px}
+    .stafftools-swl{display:inline-flex;align-items:center;gap:8px;font-size:max(var(--fs-min),13px);color:var(--muted);min-height:40px}
+    /* 스위치 줄: 이름·설명까지 줄 전체가 스위치 */
+    .stafftools-swrow{cursor:pointer}
+    .stafftools-swrow:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+    /* 닫힌 '고급' 안 내용은 자리를 차지하지 않게(닫혀 있을 때 안쪽 버튼이 다른 줄과 겹쳐 잡히지 않게) */
+    .stafftools-sum details.adv:not([open])>.adv-b{display:none}
+    .stafftools-resume .rd{font-size:max(var(--fs-min),14px);line-height:max(var(--lh-min),22px)}
     .stafftools-sg{display:inline-flex;border:1px solid var(--input);border-radius:8px;overflow:hidden;max-width:100%}
-    .stafftools-sg span{display:flex;align-items:center;justify-content:center;min-height:38px;padding:0 12px;font-size:13px;font-weight:600;color:var(--muted);border-left:1px solid var(--input);white-space:nowrap}
+    .stafftools-sg span{display:flex;align-items:center;justify-content:center;min-height:38px;padding:0 12px;font-size:max(var(--fs-min),13px);font-weight:600;color:var(--muted);border-left:1px solid var(--input);white-space:nowrap}
     .stafftools-sg span:first-child{border-left:0}
     .stafftools-sg span.on{background:var(--sel);color:var(--press)}
-    .stafftools-use{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:14px;line-height:22px}
+    .stafftools-use{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:max(var(--fs-min),14px);line-height:max(var(--lh-min),22px)}
     .stafftools-lv{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:8px}
-    .stafftools-lv .lm{flex:1 1 160px;min-width:0;font-size:13px;line-height:20px}
-    .stafftools-lv .lm b{display:block;font-size:15px;line-height:22px}
+    .stafftools-lv .lm{flex:1 1 160px;min-width:0;font-size:max(var(--fs-min),13px);line-height:max(var(--lh-min),20px)}
+    .stafftools-lv .lm b{display:block;font-size:max(var(--fs-min),15px);line-height:max(var(--lh-min),22px)}
     .stafftools-head .iconbtn{width:40px;height:40px}
     @media (max-width:767px){
       .stafftools-head .iconbtn{width:48px;height:48px}
       .stafftools-ws h3{font-size:18px;line-height:26px}
-      .stafftools-ws .cd,.stafftools-wr .wl,.stafftools-wr .wl span,.stafftools-swl,.stafftools-use,.stafftools-lv .lm{font-size:16px;line-height:24px}
+      .stafftools-resume .rd,.stafftools-ws .cd,.stafftools-wr .wl,.stafftools-wr .wl span,.stafftools-swl,.stafftools-use,.stafftools-lv .lm{font-size:16px;line-height:24px}
       .stafftools-lv .lm b,.stafftools-ws .small,.stafftools-ws .kv{font-size:16px;line-height:24px}
       .stafftools-sel{min-height:48px;font-size:16px;flex:1 1 100%}
       .stafftools-swl{min-height:48px}
@@ -201,7 +207,8 @@ Please commit your changes or stash them before you merge.</pre></div>`, '실행
         <section class="pane pane-pad stack" style="gap:8px"><div class="stafftools-use"><b>오늘 AI 사용량: 보통 · ₩1,240</b></div>
           ${R.more('<dl class="kv"><dt>오늘 쓴 양</dt><dd>입력 182,400 토큰 · 출력 21,300 토큰</dd><dt>이번 달 누적</dt><dd>₩18,760 · 2,914,000 토큰</dd><dt>직원 추가 뒤 누적</dt><dd>₩41,320</dd></dl>')}</section>`
     }),
-    // 고급 › 도구 탭 맨 위: 일하는 방식(fill-spec §2 #4·#5) + 다른 프로그램에서 이어 하기(#7)·실패 상자(#8)
+    // 고급 › 도구 탭 맨 위: 일하는 방식(fill-spec §2 #4·#5) + 터미널에서 이어 하기(#7)·실패 상자(#8)
+    // '이어 하기'만으로는 어디로 가는지 몰라서 목적지(터미널)를 이름에 넣고, 터미널이 무엇인지 한 줄로 푼다
     'work-style': () => page({
       phoneTitle: '백서버 · 도구',
       body: `${staffHead()}${panelTabs('tools')}
@@ -209,15 +216,15 @@ Please commit your changes or stash them before you merge.</pre></div>`, '실행
           <div class="cd">잘 모르겠으면 그대로 두세요. 깊게·길게일수록 AI 사용량이 늘어요.</div>
           <div class="stafftools-wr"><div class="wl">쓸 AI 종류</div><span class="stafftools-sel" role="combobox" aria-label="쓸 AI 종류">기본 (추천)${ic('down', 16)}</span>
             <div style="flex:1 0 100%">${R.more('<dl class="kv"><dt>기본 (추천)</dt><dd>Claude Sonnet</dd><dt>빠른 AI</dt><dd>Claude Haiku</dd><dt>깊게 생각하는 AI</dt><dd>Claude Opus</dd></dl>')}</div></div>
-          <div class="stafftools-wr"><div class="wl">중간 확인 없이 끝까지<span>기획 확인·결과 검토를 건너뛰어요. 설치·돈·외부 보내기는 그래도 물어봐요.</span></div><span class="stafftools-swl"><span class="stafftools-sw" role="switch" aria-checked="false" aria-label="중간 확인 없이 끝까지"></span>꺼짐</span></div>
-          <div class="stafftools-wr"><div class="wl">빠르게 하기</div><span class="stafftools-swl"><span class="stafftools-sw" role="switch" aria-checked="false" aria-label="빠르게 하기"></span>꺼짐</span></div>
-          <div class="stafftools-wr"><div class="wl">생각 깊이</div><span class="stafftools-sg" role="radiogroup" aria-label="생각 깊이">${['보통', '깊게', '아주 깊게'].map((t, i) => `<span class="${i === 0 ? 'on' : ''}" role="radio" aria-checked="${i === 0}">${i === 0 ? '✓ ' : ''}${t}</span>`).join('')}</span></div>
-          <div class="stafftools-wr"><div class="wl">대화 기억</div><span class="stafftools-sg" role="radiogroup" aria-label="대화 기억">${['짧게', '보통', '길게', '최대'].map((t, i) => `<span class="${i === 1 ? 'on' : ''}" role="radio" aria-checked="${i === 1}">${i === 1 ? '✓ ' : ''}${t}</span>`).join('')}</span></div>
+          <div class="stafftools-wr stafftools-swrow" role="switch" tabindex="0" aria-checked="false" aria-label="중간 확인 없이 끝까지"><div class="wl">중간 확인 없이 끝까지<span>기획 확인·결과 검토를 건너뛰어요. 설치·돈·외부 보내기는 그래도 물어봐요.</span></div><span class="stafftools-swl"><span class="stafftools-sw" aria-hidden="true"></span>꺼짐</span></div>
+          <div class="stafftools-wr stafftools-swrow" role="switch" tabindex="0" aria-checked="false" aria-label="빠르게 하기"><div class="wl">빠르게 하기</div><span class="stafftools-swl"><span class="stafftools-sw" aria-hidden="true"></span>꺼짐</span></div>
+          <div class="stafftools-wr"><div class="wl">생각 깊이</div><span class="stafftools-sg seg" role="radiogroup" aria-label="생각 깊이">${['보통', '깊게', '아주 깊게'].map((t, i) => `<span class="${i === 0 ? 'on' : ''}" role="radio" aria-checked="${i === 0}">${i === 0 ? '✓ ' : ''}${t}</span>`).join('')}</span></div>
+          <div class="stafftools-wr"><div class="wl">대화 기억</div><span class="stafftools-sg seg" role="radiogroup" aria-label="대화 기억">${['짧게', '보통', '길게', '최대'].map((t, i) => `<span class="${i === 1 ? 'on' : ''}" role="radio" aria-checked="${i === 1}">${i === 1 ? '✓ ' : ''}${t}</span>`).join('')}</span></div>
         </section>
-        <section class="pane pane-pad stafftools-ws stack" style="gap:8px" aria-label="다른 프로그램에서 이어 하기"><h3><span class="al">고급</span>다른 프로그램에서 이어 하기</h3>
-          <div class="hstack"><span class="grow small" style="min-width:180px">이 직원과의 대화를 Claude 프로그램에서 계속해요.</span>${btn('이어 하기', 'secondary')}</div>
-          <div class="failbox" role="alert"><b>! 이어 하지 못했어요 · Claude 프로그램이 이 PC에 설치돼 있어야 해요</b><div class="hstack" style="margin-top:8px">${btn('설치 방법 보기', 'secondary')}</div></div>
-          ${R.more('<div class="small muted">이 PC에서 아래 명령으로 같은 대화를 이어요.</div><div class="hscroll"><pre class="stafftools-out">cd ~/projects/shop && claude --resume 3f2a9c1e</pre></div>')}
+        <section class="pane pane-pad stafftools-ws stafftools-resume stack" style="gap:8px" aria-label="터미널에서 이어 하기"><h3><span class="al">고급</span>터미널에서 이어 하기</h3>
+          <div class="hstack"><span class="grow rd" style="min-width:180px">터미널(명령을 입력하는 검은 창)에서 Claude 프로그램을 열어 이 직원과의 대화를 이어 가요. 앱에서 하던 대화가 그대로 이어져요.</span>${btn('터미널에서 이어 하기', 'secondary')}</div>
+          <div class="failbox" role="alert"><b>! 터미널에서 이어 하지 못했어요 · Claude 프로그램이 이 PC에 설치돼 있어야 해요</b><div class="hstack" style="margin-top:8px">${btn('설치 방법 보기', 'secondary')}</div></div>
+          ${R.more('<div class="small muted">터미널이 열리면 아래 명령이 저절로 들어가 같은 대화를 이어요.</div><div class="hscroll"><pre class="stafftools-out">cd ~/projects/shop && claude --resume 3f2a9c1e</pre></div>')}
         </section>
         <div class="between"><div><b>이 직원이 쓸 도구</b><div class="small muted">지금 하는 일이 끝나면 다음 일부터 바뀐 도구로 일해요.</div></div></div>
         <div class="cards">${TOOLS(false)}</div>`

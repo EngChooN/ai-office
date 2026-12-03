@@ -2,8 +2,12 @@
 // 긴 내용(카드 상세·기획·결과물)은 800 넓은 창, 확인 창은 560. 폰은 아래 시트, 행동은 아래 고정.
 (() => {
   const { ic, face, badge, btn, toast, NAME } = R;
+  // 창이 열리면 뒤 화면은 누를 수 없음(inert) — 폰 검사에서 뒤 화면 줄과 창 버튼을 같은 흐름으로 세지 않게
+  const modal = (h) => h.replace('<div class="app', '<div inert aria-hidden="true" class="app');
 
   const CSS = `<style>
+  .dlg-work-win .da>.actbar{display:contents}
+  .dlg-work-win details:not([open])>.adv-b{display:none}
   .dlg-work-win .db>*{flex-shrink:0}
   .dlg-work-th{display:flex;align-items:flex-start;gap:4px}
   .dlg-work-th h2{flex:1;min-width:0}
@@ -27,10 +31,10 @@
   .dlg-work-imp.warn .impact span{background:var(--waitbg);color:var(--wait);font-weight:600}
   @media (max-width:767px){
     body .dlg-work-sub .mm b{font-size:16px;line-height:24px}
-    body .dlg-work-sub .mm span{font-size:14px;line-height:22px}
-    body .dlg-work-meta{font-size:14px;line-height:22px}
+    body .dlg-work-sub .mm span{font-size:max(var(--fs-min),14px);line-height:max(var(--lh-min),22px)}
+    body .dlg-work-meta{font-size:max(var(--fs-min),14px);line-height:max(var(--lh-min),22px)}
   }
-  .dlg-work-meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px;line-height:18px;color:var(--muted)}
+  .dlg-work-meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:max(var(--fs-min),12px);line-height:max(var(--lh-min),18px);color:var(--muted)}
   .dlg-work-meta b{color:var(--text);font-weight:600}
   .dlg-work-tabs{border-bottom:1px solid var(--line)}
   .dlg-work-tabs .tabs{border-bottom:0;width:max-content;padding:0}
@@ -39,14 +43,14 @@
   .dlg-work-sub{display:flex;gap:10px;align-items:center;min-height:52px;padding:8px 12px;border-top:1px solid var(--line);min-width:0;flex-wrap:wrap}
   .dlg-work-sub:first-child{border-top:0}
   .dlg-work-sub .mm{flex:1 1 180px;min-width:0}
-  .dlg-work-sub .mm b{display:block;font-size:14px;line-height:20px;font-weight:600;overflow-wrap:anywhere}
-  .dlg-work-sub .mm span{display:block;font-size:12px;line-height:18px;color:var(--muted)}
+  .dlg-work-sub .mm b{display:block;font-size:max(var(--fs-min),14px);line-height:max(var(--lh-min),20px);font-weight:600;overflow-wrap:anywhere}
+  .dlg-work-sub .mm span{display:block;font-size:max(var(--fs-min),12px);line-height:max(var(--lh-min),18px);color:var(--muted)}
   .dlg-work-sub.done .mm b{color:var(--muted)}
   .dlg-work-box{border:1px solid var(--line);border-radius:8px;min-width:0}
-  .dlg-work-num{flex:none;width:24px;height:24px;border-radius:50%;background:var(--surface2);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700}
+  .dlg-work-num{flex:none;width:24px;height:24px;border-radius:50%;background:var(--surface2);display:flex;align-items:center;justify-content:center;font-size:max(var(--fs-min),12px);font-weight:700}
   .dlg-work-view{border:1px solid var(--line);border-radius:8px;background:var(--surface2);min-height:280px;display:flex;flex-direction:column;gap:8px;padding:16px;min-width:0}
   .dlg-work-view .pv-shot{aspect-ratio:16/9;border:1px solid var(--line);border-radius:6px}
-  .dlg-work-file{font-family:ui-monospace,Menlo,monospace;font-size:12px;line-height:18px;overflow-wrap:anywhere}
+  .dlg-work-file{font-family:ui-monospace,Menlo,monospace;font-size:max(var(--fs-min),12px);line-height:max(var(--lh-min),18px);overflow-wrap:anywhere}
   /* 새 업무(B2-①): 폰은 전체 화면 시트, 버튼 셋은 취소 → 할 일에 넣기 → 맡기고 시작(맨 아래) 세로 */
   @media (max-width:767px){
     .dlg-work-full .dlg{height:100vh;max-height:100vh;border-radius:0}
@@ -58,24 +62,25 @@
   .dlg-work-sel{justify-content:space-between}
   .dlg-work-sel .grow{flex:1;min-width:0}
   .dlg-work-attach{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-  .dlg-work-chip{display:inline-flex;align-items:center;gap:6px;max-width:100%;min-height:40px;padding:0 0 0 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface2);font-size:13px;line-height:20px;min-width:0}
+  .dlg-work-chip{display:inline-flex;align-items:center;gap:6px;max-width:100%;min-height:40px;padding:0 0 0 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface2);font-size:max(var(--fs-min),13px);line-height:max(var(--lh-min),20px);min-width:0}
   .dlg-work-chip span{min-width:0;overflow-wrap:anywhere}
   .dlg-work-chip .x{flex:none;width:40px;height:40px;border:0;background:none;color:var(--muted);font-size:18px;border-radius:8px}
-  .dlg-work-swrow{display:flex;align-items:flex-start;gap:12px;min-width:0}
+  .dlg-work-swrow{display:flex;align-items:flex-start;gap:12px;min-width:0;cursor:pointer}
+  .dlg-work-kvlink{padding:0}
   .dlg-work-swrow .sm{flex:1;min-width:0}
-  .dlg-work-swrow .sm b{display:block;font-size:14px;line-height:20px}
-  .dlg-work-swrow .sm span{display:block;font-size:12px;line-height:18px;color:var(--muted)}
+  .dlg-work-swrow .sm b{display:block;font-size:max(var(--fs-min),14px);line-height:max(var(--lh-min),20px)}
+  .dlg-work-swrow .sm span{display:block;font-size:max(var(--fs-min),12px);line-height:max(var(--lh-min),18px);color:var(--muted)}
   .dlg-work-sw{flex:none;width:44px;height:24px;border-radius:12px;background:var(--input);position:relative;border:0;margin-top:2px}
   .dlg-work-sw::after{content:'';position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff}
   .dlg-work-sw.on{background:var(--primary)}
   .dlg-work-sw.on::after{left:23px}
-  .dlg-work-why{font-size:13px;line-height:20px;color:var(--muted);text-align:right}
+  .dlg-work-why{font-size:max(var(--fs-min),13px);line-height:max(var(--lh-min),20px);color:var(--muted);text-align:right}
   .dlg-work-pts{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px}
-  .dlg-work-pts li{display:flex;gap:10px;align-items:flex-start;font-size:14px;line-height:22px;min-width:0}
-  .dlg-work-pts li .lb{flex:none;font-size:12px;line-height:18px;font-weight:700;border-radius:4px;padding:2px 8px;margin-top:2px}
+  .dlg-work-pts li{display:flex;gap:10px;align-items:flex-start;font-size:max(var(--fs-min),14px);line-height:max(var(--lh-min),22px);min-width:0}
+  .dlg-work-pts li .lb{flex:none;font-size:max(var(--fs-min),12px);line-height:max(var(--lh-min),18px);font-weight:700;border-radius:4px;padding:2px 8px;margin-top:2px}
   .dlg-work-pts li .lb.gone{background:var(--errbg);color:var(--err)}
   .dlg-work-pts li .lb.stay{background:var(--okbg);color:var(--ok)}
-  .dlg-work-steps{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:14px;line-height:20px}
+  .dlg-work-steps{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:max(var(--fs-min),14px);line-height:max(var(--lh-min),20px)}
   .dlg-work-steps li{display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:0 10px;border:1px solid var(--line);border-radius:16px;background:var(--surface)}
   .dlg-work-steps li.ok{color:var(--ok);background:var(--okbg);border-color:#A7E3BC}
   .dlg-work-steps li.now{color:var(--press);background:var(--sel);border-color:var(--primary);font-weight:700}
@@ -90,12 +95,22 @@
     .dlg-work-chip .x{width:48px;height:48px}
     .dlg-work-why{text-align:left}
     .dlg-work-full .help,.dlg-work-full .saved,.dlg-work-vert .lbl-s{font-size:16px;line-height:24px}
+    .dlg-work-swrow{min-height:48px;padding:4px 0;margin-top:4px;align-items:center}
+    .dlg-work-win .kv{row-gap:8px}
+    .dlg-work-kvlink{min-height:48px}
+    .dlg-work-win .dh h2{word-break:keep-all;overflow-wrap:anywhere}
+    /* 긴 창 스크롤 단서: 본문 아래에 붙는 흐림 + 글. 끝까지 내리면 사라짐(지원 브라우저) */
+    .dlg-work-cue{position:sticky;bottom:-16px;margin:-16px -16px -16px;padding:28px 16px 8px;background:linear-gradient(to bottom,rgba(255,255,255,0),var(--surface) 45%);text-align:center;font-size:16px;line-height:24px;color:var(--muted);font-weight:600;pointer-events:none;animation:dlg-work-cue linear both;animation-timeline:scroll(nearest block)}
+    .dlg-work-full .db{padding-bottom:16px}
   }
+  @keyframes dlg-work-cue{0%,92%{opacity:1}100%{opacity:0}}
   </style>`;
 
   // 창: R.win + 페이지 표시(폰 아래 줄 한 줄, D17) + 제목 옆 닫기(o.x)
   const win = (o) => {
     let h = R.win(o).replace('class="dlg', 'class="dlg dlg-work-win');
+    // 아래 행동 줄은 본문 스크롤과 따로 고정된 층(폰 검사에서 .actbar 층으로 셈). 감싼 상자는 display:contents라 모양은 그대로
+    h = h.replace(/<div class="da">([\s\S]*)<\/div><\/div><\/div>$/, '<div class="da"><div class="actbar">$1</div></div></div></div>');
     if (o.cls) h = h.replace('class="overlay"', `class="overlay ${o.cls}"`);
     if (o.x) h = h.replace(/<h2>([\s\S]*?)<\/h2>/, `<div class="dlg-work-th"><h2>$1</h2><button class="iconbtn" aria-label="닫기">${ic('close')}</button></div>`);
     return h;
@@ -108,7 +123,7 @@
       <div class="ft"><div><b>맡기기</b><span>말로 적으면 끝</span></div><div><b>확인하기</b><span>중요한 일만 물어봐요</span></div><div><b>받기</b><span>결과는 한곳에</span></div></div></div></div>`;
 
   // 뒤 화면: 업무 보드 몇 줄
-  const board = (overlay, o = {}) => R.shell({
+  const board = (overlay, o = {}) => modal(R.shell({
     active: o.active || 'board', title: o.title || '업무 보드', sub: o.sub || '할 일 / 진행 중 / 검토 / 완료 · 예시 자료',
     actions: btn('＋ 새 업무', 'primary'), counts: o.counts,
     body: `${CSS}${o.top || ''}${R.rows(o.rows || [
@@ -117,7 +132,7 @@
       { f: 'chae', t: '랜딩 시안 정리', b: ['info', '▶ 진행 중'], m: '채컬러 · 하위 2/3' }
     ])}`,
     overlay
-  });
+  }));
 
   const meta = (f, extra) => `<div class="dlg-work-meta">${face(f, 20)}<b>${NAME[f]}</b>${extra}</div>`;
   const tabs = (on, sub = 3) => `<div class="hscroll dlg-work-tabs">${R.tabs([['설명', null, on === '설명'], ['하위 업무', sub, on === '하위 업무'], ['보고', 2, on === '보고'], ['기획안', null, on === '기획안']])}</div>`;
@@ -158,7 +173,7 @@
   const viewer = (state) => win({
     x: true, wide: true, title: '홈페이지 시안 (PC)',
     desc: '백서버 · 홈페이지 검토 · 오늘 14:32',
-    body: `<div class="between"><div class="hscroll dlg-work-tabs" style="border-bottom:0">${R.tabs([['실제 화면', null, true], ['원본 파일', null, false]])}</div><span style="display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 10px;border:1px solid var(--input);border-radius:8px;font-size:13px;font-weight:600">2번째 판 · 오늘 14:32${ic('down', 14)}</span></div>${artifactBody(state)}`,
+    body: `<div class="between"><div class="hscroll dlg-work-tabs" style="border-bottom:0">${R.tabs([['실제 화면', null, true], ['원본 파일', null, false]])}</div><span style="display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 10px;border:1px solid var(--input);border-radius:8px;font-size:max(var(--fs-min),13px);font-weight:600">2번째 판 · 오늘 14:32${ic('down', 14)}</span></div>${artifactBody(state)}`,
     actions: `${btn('브라우저로 열기', 'secondary', { disabled: state !== 'ok' })}${btn('파일 위치 열기', 'secondary', { disabled: state !== 'ok' })}`
   });
 
@@ -166,7 +181,8 @@
 
   /* ---------- 새 업무 (fill-spec B2-①) ---------- */
   const sel = (label, value, o = {}) => `<div class="field"><label>${label}</label><div class="inp dlg-work-sel"${o.open ? ' aria-expanded="true"' : ''}>${value}<span class="grow"></span>${ic('down', 16)}</div>${o.list || ''}${o.help ? `<div class="help">${o.help}</div>` : ''}</div>`;
-  const sw = (on, label, desc) => `<div class="dlg-work-swrow"><div class="sm"><b>${label}</b><span>${desc}</span></div><button class="dlg-work-sw${on ? ' on' : ''}" role="switch" aria-checked="${on}" aria-label="${label}"></button></div>`;
+  // 스위치는 글까지 포함한 줄 전체를 누르는 곳으로(폰 48px)
+  const sw = (on, label, desc) => `<div class="dlg-work-swrow" role="switch" aria-checked="${on}" aria-label="${label}" tabindex="0"><div class="sm"><b>${label}</b><span>${desc}</span></div><span class="dlg-work-sw${on ? ' on' : ''}" aria-hidden="true"></span></div>`;
   // 담당 고르기 목록은 직원(얼굴) → 팀 순 (fill-spec B2-①). 칸에는 닫힌 모습만 그린다
   const LONG_DESC = ['11월 한 달 매출을 주 단위로 나눠 표로 정리해 주세요.', '1. 매장·온라인을 따로 나눠 주세요.', '2. 환불은 빼고, 환불 건수는 맨 아래에 따로 적어 주세요.', '3. 지난달과 비교해 10% 넘게 바뀐 칸은 색을 칠해 주세요.', '4. 첨부한 캡처의 표 모양을 그대로 따라 주세요.', '5. 금액은 원 단위, 천 단위 쉼표를 넣어 주세요.', '완료 기준:', '- 표 1장(엑셀)과 세 줄 요약이 있으면 끝이에요.', '- 숫자가 맞지 않는 칸이 있으면 표 아래에 적어 주세요.', '- 금요일 17시 전에 보고해 주세요.'].join('<br>');
   const chip = (icon, name, kind) => `<span class="dlg-work-chip">${ic(icon, 16)}<span>${name} · ${kind}</span><button class="x" aria-label="${name} 빼기">×</button></span>`;
@@ -182,7 +198,7 @@
         ${sel('어느 프로젝트의 일인가요? (선택)', detail ? '경영' : '프로젝트 없음')}
         ${R.field('자세한 설명·완료 기준 (선택)', detail ? LONG_DESC : '', { area: true, ph: '어떻게 되면 끝난 건지 적어 주면 결과가 더 정확해요' })}
         <div class="field"><label>첨부 (선택)</label><div class="dlg-work-attach">${detail ? `${chip('eye', '매출표_캡처.png', '사진')}${chip('file', '11월 매출.xlsx', '파일')}` : ''}${btn('파일 붙이기', 'secondary', { icon: 'clip' })}</div><div class="help">사진은 복사해서 여기에 붙여 넣어도 돼요</div></div>
-        ${open(more)}${open(adv)}`,
+        ${open(more)}${open(adv)}${detail ? '<div class="dlg-work-cue ph-only" aria-hidden="true">↓ 아래로 더 있어요</div>' : ''}`,
       // 담당을 안 고르면 [맡기고 시작] 비활성 + 이유를 버튼 위(PC는 버튼 줄 왼쪽)에
       left: detail ? '' : '<span class="dlg-work-why">누구에게 맡길지 고르면 바로 시작할 수 있어요</span>',
       actions: `${btn('취소')}${btn('할 일에 넣기')}${btn('맡기고 시작', 'primary', { icon: 'play', disabled: !detail })}`
@@ -199,7 +215,7 @@
           <div class="dsec"><h3>업무 원문</h3><div class="quote">첫 화면 문구를 쉬운 말로 바꾸고 폰·PC에서 깨지지 않는지 확인해 주세요. 영문 페이지는 이번엔 빼도 돼요.</div></div>
           <div class="dsec"><h3>완료 기준</h3><ul class="tl"><li>✓ 폰·PC 화면 캡처 첨부</li><li>✓ 바뀐 문구 목록 문서</li><li>○ 대표 검토 완료</li></ul></div>
           <div class="dsec"><h3>첨부 3</h3><div class="fileline">${ic('file')}<div class="fm"><b>바뀐 문구 정리</b><span>문서 · 사무실 맥북</span></div>${btn('열기', 'ghost')}</div></div></div>
-          <div class="stack" style="gap:8px">${facts([['담당', '백서버'], ['칸', '검토'], ['프로젝트', '홈페이지'], ['하위 업무', '6개 중 2개 완료'], ['AI 사용 비용', '₩1,240 · 사용량 보통'], ['관련 대화', '<button class="more-link" style="padding:0">개발팀 단체방 ›</button>']])}
+          <div class="stack" style="gap:8px">${facts([['담당', '백서버'], ['칸', '검토'], ['프로젝트', '홈페이지'], ['하위 업무', '6개 중 2개 완료'], ['AI 사용 비용', '₩1,240 · 사용량 보통'], ['관련 대화', '<button class="more-link dlg-work-kvlink">개발팀 단체방 ›</button>']])}
           ${R.adv('<dl class="kv"><dt>AI 사용 단위</dt><dd>토큰 31k</dd></dl>', 'AI 사용 단위', '자세히')}</div></div>`,
       left: btn('멈추기', 'ghost', { icon: 'pause' }),
       actions: `${btn('다시 요청')}${btn('검토 완료', 'primary', { icon: 'check' })}`
@@ -241,18 +257,18 @@
       body: `${meta('baek', `${badge('ok', '✓ 완료')}<span>· 오늘 14:32 · 화면</span>`)}
         <div class="dlg-work-two"><div class="stack">${artifactBody('ok')}
           <div class="dsec"><h3>요약</h3><div class="quote">첫 화면 문구 12곳을 쉬운 말로 바꿨어요. 폰·PC 폭에서 줄바꿈과 버튼 크기를 확인했어요.</div></div></div>
-          <div class="stack" style="gap:8px">${facts([['종류', '화면(웹 페이지)'], ['판', '2번째 판'], ['있는 곳', '<span class="dev">사무실 맥북</span> · home 폴더'], ['관련 업무', '<button class="more-link" style="padding:0">홈페이지 검토 ›</button>'], ['관련 대화', '<button class="more-link" style="padding:0">개발팀 단체방 ›</button>']])}
+          <div class="stack" style="gap:8px">${facts([['종류', '화면(웹 페이지)'], ['판', '2번째 판'], ['있는 곳', '<span class="dev">사무실 맥북</span> · home 폴더'], ['관련 업무', '<button class="more-link dlg-work-kvlink">홈페이지 검토 ›</button>'], ['관련 대화', '<button class="more-link dlg-work-kvlink">개발팀 단체방 ›</button>']])}
           ${R.adv('<dl class="kv"><dt>파일</dt><dd class="dlg-work-file">~/projects/home/out/home-1440.html</dd></dl>', '파일 경로', '자세히')}</div></div>`,
       actions: `${btn('파일 위치 열기')}${btn('결과 보기', 'primary', { icon: 'eye' })}`
     }), { active: 'results', title: '보고·결과물', sub: '최근 30일 · 예시 자료' }),
 
     'viewer-loading': () => board(viewer('loading'), { active: 'results', title: '보고·결과물', sub: '최근 30일 · 예시 자료' }),
-    'viewer-error': () => R.shell({
+    'viewer-error': () => modal(R.shell({
       active: 'results', title: '보고·결과물', sub: '최근 30일 · 예시 자료', body: `${CSS}${R.rows([{ f: 'baek', t: '홈페이지 시안 (PC)', b: ['ok', '✓ 완료'], m: '백서버 · 오늘 14:32' }, { f: 'ryu', t: '주간 매출 요약', b: ['ok', '✓ 완료'], m: '류데이터 · 오늘 11:40' }])}`,
-      overlay: `${viewer('error')}${toast({ kind: 'err', title: '결과를 열지 못했어요', desc: '사무실 맥북 연결 끊김 · 닫을 때까지 보여요', actions: btn('다시 시도', 'ghost') })}`
-    }),
+      overlay: `${toast({ kind: 'err', title: '결과를 열지 못했어요', desc: '사무실 맥북 연결 끊김 · 닫을 때까지 보여요', actions: btn('다시 시도', 'ghost') })}${viewer('error')}`
+    })),
 
-    revert: () => R.shell({
+    revert: () => modal(R.shell({
       active: 'staff-tools', title: '바뀐 파일', sub: '백서버 · home 폴더 · 예시 자료',
       body: `${CSS}${R.rows(FILES.map(([n], i) => ({ t: n, b: ['info', i === 4 ? '＋ 새 파일' : '± 고침'], m: i === 4 ? '그림' : '내용 고침' })))}`,
       overlay: win({
@@ -265,7 +281,7 @@
           ${R.more(`<div class="kv"><dt>폴더 경로</dt><dd class="dlg-work-file">~/projects/home</dd>${FILES.map(([n, p]) => `<dt>${n}</dt><dd class="dlg-work-file">${p}</dd>`).join('')}</div>`, '파일 경로', '자세히')}`,
         left: btn('취소'), actions: btn('되돌리기', 'danger', { icon: 'retry' })
       })
-    }),
+    })),
 
     // B2-①: 새 업무. 버튼 [취소] [할 일에 넣기] [맡기고 시작] — 두 실행 버튼은 추천안(대표 미확인)
     new: () => board(newWork(false)),
@@ -301,7 +317,8 @@
         ${R.more('<ul class="tl"><li><time>12:40</time>1단계 ‘기획’ 확인함 (대표)</li><li><time>13:02</time>채컬러 시작</li><li class="now"><time>14:10</time>결과 올림</li></ul>', '단계 기록')}`,
       left: btn('멈추기', 'ghost', { icon: 'pause' }),
       actions: `${btn('다시 하게 하기')}${btn('확인하고 다음 단계로', 'primary', { icon: 'check' })}`
-    }), { active: 'inbox', title: '결재함', sub: '직원이 허락·답변·검토를 기다리는 일 · 예시 자료', counts: { inbox: 5 }, rows: [
+    // 폰: 제목이 오른쪽 닫기 버튼에 밀려 끝이 잘려 보이지 않게 '·' 뒤에서 줄을 나눔
+    }).replace('<h2>신규 기능 출시 · ', '<h2>신규 기능 출시 ·<br class="ph-only"> '), { active: 'inbox', title: '결재함', sub: '직원이 허락·답변·검토를 기다리는 일 · 예시 자료', counts: { inbox: 5 }, rows: [
       { f: 'chae', t: '신규 기능 출시 · 2/4단계 ‘디자인’ 끝', b: ['wait', '📘 매뉴얼 단계 확인'], m: '확인하면 3단계 ‘개발’을 백서버가 시작해요 · 돈·외부 전송 없음', sel: true },
       { f: 'pyo', t: '결제 기능에 필요한 도구 설치', b: ['wait', '⏳ 승인 대기'], m: '표테스트 · 1시간 12분 기다림' }
     ] })

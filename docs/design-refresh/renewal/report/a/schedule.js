@@ -5,14 +5,14 @@
 
   const CSS = `<style>
     .schedule-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;max-width:420px}
-    .schedule-days span{display:flex;align-items:center;justify-content:center;height:40px;border:1px solid var(--input);border-radius:8px;font-size:13px;font-weight:600;background:var(--surface);color:var(--muted)}
+    .schedule-days span{display:flex;align-items:center;justify-content:center;height:40px;border:1px solid var(--input);border-radius:8px;font-size:max(var(--fs-min),13px);font-weight:600;background:var(--surface);color:var(--muted)}
     .schedule-days span.on{background:var(--sel);border-color:var(--primary);color:var(--press)}
     .schedule-form{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
     @media (min-width:1024px){ .schedule-form{grid-template-columns:repeat(2,minmax(0,1fr))} .schedule-form .full{grid-column:1/-1} }
-    .schedule-time{font-size:15px;line-height:22px;font-weight:700;width:48px;flex:none;padding-top:5px}
+    .schedule-time{font-size:max(var(--fs-min),15px);line-height:max(var(--lh-min),22px);font-weight:700;width:48px;flex:none;padding-top:5px}
     .schedule-row.off{background:var(--page)}
     .schedule-row.off .rt b{color:var(--muted)}
-    .schedule-sw{display:inline-flex;align-items:center;gap:6px;font-size:12px;line-height:18px;font-weight:600;color:var(--ok);flex:none;margin-top:6px}
+    .schedule-sw{display:inline-flex;align-items:center;gap:6px;font-size:max(var(--fs-min),12px);line-height:max(var(--lh-min),18px);font-weight:600;color:var(--ok);flex:none;margin-top:6px}
     .schedule-sw i{width:32px;height:18px;border-radius:9px;background:var(--ok);position:relative}
     .schedule-sw i::after{content:"";position:absolute;top:2px;right:2px;width:14px;height:14px;border-radius:50%;background:#fff}
     .schedule-sw.off{color:var(--muted)}

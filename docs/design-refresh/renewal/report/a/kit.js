@@ -94,16 +94,24 @@
   R.loading = (text = '불러오는 중…') => `<div class="loading-note" role="status">${text}</div>`;
 
   // 알림(토스트): { kind:'ok'|'err', title, desc, actions, pcOnly(폰에선 숨김 — 본문 띠로 대신) }
-  R.toast = (o) => `<div class="toast-host${o.pcOnly ? ' pc-only' : ''}"><div class="toast${o.kind === 'err' ? ' err' : ''}" role="status"><span class="ti">${o.kind === 'err' ? '!' : '✓'}</span>
+  // PC는 오른쪽 아래에 뜨는 알림. 폰은 가리지 않게 본문 맨 위(창이면 창 본문 맨 위)에 자리를 차지하는 띠로 바뀐다:
+  // R.toast가 띠 내용을 R._toasts에 맡겨 두면, 다음에 부르는 R.win 또는 R.shell이 가져가 그린다.
+  const toastBox = (o) => `<div class="toast${o.kind === 'err' ? ' err' : ''}" role="status"><span class="ti">${o.kind === 'err' ? '!' : '✓'}</span>
       <div class="tb"><b>${o.title}</b>${o.desc ? `<span>${o.desc}</span>` : ''}${o.actions ? `<div class="ta">${o.actions}</div>` : ''}</div>
-      <button class="x" aria-label="닫기">×</button></div></div>`;
+      <button class="x" aria-label="닫기">×</button></div>`;
+  R._toasts = [];
+  R.toast = (o) => {
+    if (!o.pcOnly) R._toasts.push(`<div class="toast-band ph-only">${toastBox(o)}</div>`);
+    return `<div class="toast-host pc-only">${toastBox(o)}</div>`;
+  };
+  const takeToasts = () => R._toasts.splice(0).join('');
   // 띠: kind wait/err/info/ok
   R.banner = (kind, title, desc = '', actions = '') => `<div class="banner ${kind}" role="status"><div class="bm"><b>${title}</b>${desc ? `<span>${desc}</span>` : ''}</div>${actions ? `<div class="ba">${actions}</div>` : ''}</div>`;
 
   // 창: { title, desc, body, actions(오른쪽), left(왼쪽 보조), wide, steps:[현재, 전체, 이름] }
   R.win = (o) => `<div class="overlay"><div class="dlg${o.wide ? ' wide' : ''}" role="dialog" aria-modal="true" aria-label="${o.title}">
       <div class="dh"><div class="grab"></div>${o.steps ? `<div class="steps">${Array.from({ length: o.steps[1] }, (_, i) => `<i class="${i < o.steps[0] ? 'on' : ''}"></i>`).join('')}<span>${o.steps[0]}/${o.steps[1]} ${o.steps[2] || ''}</span></div>` : ''}<h2>${o.title}</h2>${o.desc ? `<p>${o.desc}</p>` : ''}</div>
-      <div class="db">${o.body || ''}</div>
+      <div class="db">${takeToasts()}${o.body || ''}</div>
       ${o.actions || o.left ? `<div class="da">${o.left || ''}${o.left ? '<span class="sp"></span>' : ''}${o.actions || ''}</div>` : ''}</div></div>`;
   R.field = (label, value = '', o = {}) => `<div class="field"><label>${label}${o.req ? ' (필수)' : ''}</label>${o.area ? `<div class="inp${o.error ? ' is-error' : ''}" style="height:auto;min-height:96px;align-items:flex-start;padding-top:10px;padding-bottom:10px">${value || `<span class="ph">${o.ph || ''}</span>`}</div>` : `<div class="inp${o.error ? ' is-error' : ''}${o.disabled ? ' is-disabled' : ''}">${value || `<span class="ph">${o.ph || ''}</span>`}</div>`}${o.error ? `<div class="help err">${o.error}</div>` : o.help ? `<div class="help">${o.help}</div>` : ''}</div>`;
   // 입력창 왼쪽 ＋: 파일 붙이기·매뉴얼대로 시키기·(고급) 명령어 목록 (fill-spec §2)
@@ -155,6 +163,6 @@
     const phead = o.noHead ? '' : `<header class="phead"><div class="pt">${o.sub ? `<div class="sub">${o.sub}</div>` : ''}<h1>${o.title}</h1></div>${o.actions ? `<div class="pa">${o.actions}</div>` : ''}</header>`;
     const bnav = `<nav class="bnav" aria-label="아래 메뉴">${PHONE.map(([k, l, i]) => `<div class="bn${k === active || (k === 'more' && (subOn || active === 'results')) ? ' on' : ''}">${R.ic(i, 22)}<span>${l}</span>${R.count(k === 'more' ? subSum : counts[k])}</div>`).join('')}</nav>`;
     const actbar = o.actbar ? `<div class="actbar">${o.actbar}</div>` : '';
-    return `<div class="app${o.actbar ? ' has-actbar' : ''}">${side}<div style="min-width:0">${appbar}<main class="main">${phead}${o.body || ''}</main></div>${bnav}${actbar}</div>${o.overlay || ''}`;
+    return `<div class="app${o.actbar ? ' has-actbar' : ''}">${side}<div style="min-width:0">${appbar}<main class="main">${takeToasts()}${phead}${o.body || ''}</main></div>${bnav}${actbar}</div>${o.overlay || ''}`;
   };
 })();

@@ -5,22 +5,22 @@
   const { ic, face, badge, btn, empty, toast, NAME } = R;
 
   const CSS = `<style>
-    .inbox-grp{font-size:12px;line-height:18px;font-weight:700;color:var(--muted);padding:8px 16px 6px;border-top:1px solid var(--line);background:var(--surface2);display:flex;justify-content:space-between;gap:8px}
+    .inbox-grp{font-size:max(var(--fs-min),12px);line-height:max(var(--lh-min),18px);font-weight:700;color:var(--muted);padding:8px 16px 6px;border-top:1px solid var(--line);background:var(--surface2);display:flex;justify-content:space-between;gap:8px}
     .inbox-tools{display:flex;gap:8px;flex-wrap:wrap;padding:12px 16px}
     .inbox-tools .inp{flex:1 1 180px;height:40px}
     .inbox-impact{border:1px solid var(--line);border-radius:12px;overflow:hidden}
-    .inbox-impact div{display:flex;gap:10px;padding:10px 12px;border-top:1px solid var(--line);font-size:13px;line-height:20px;min-width:0}
+    .inbox-impact div{display:flex;gap:10px;padding:10px 12px;border-top:1px solid var(--line);font-size:max(var(--fs-min),13px);line-height:max(var(--lh-min),20px);min-width:0}
     .inbox-impact div:first-child{border-top:0}
     .inbox-impact dt{width:72px;flex:none;color:var(--muted);font-weight:600}
     .inbox-impact dd{margin:0;flex:1;min-width:0;overflow-wrap:anywhere}
     .inbox-plan{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
-    .inbox-plan li{display:flex;gap:10px;font-size:13px;line-height:20px;min-width:0}
-    .inbox-plan .no{width:22px;height:22px;border-radius:50%;background:var(--surface2);display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex:none}
+    .inbox-plan li{display:flex;gap:10px;font-size:max(var(--fs-min),13px);line-height:max(var(--lh-min),20px);min-width:0}
+    .inbox-plan .no{width:22px;height:22px;border-radius:50%;background:var(--surface2);display:inline-flex;align-items:center;justify-content:center;font-size:max(var(--fs-min),12px);font-weight:700;flex:none}
     .inbox-plan .sm{flex:1;min-width:0;overflow-wrap:anywhere}
-    .inbox-rule{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line);font-size:13px;line-height:20px;min-width:0}
+    .inbox-rule{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line);font-size:max(var(--fs-min),13px);line-height:max(var(--lh-min),20px);min-width:0}
     .inbox-rule:first-of-type{border-top:0}
     .inbox-rule .rm{flex:1;min-width:0}
-    .inbox-rule .rm span{display:block;font-size:12px;line-height:18px;color:var(--muted)}
+    .inbox-rule .rm span{display:block;font-size:max(var(--fs-min),12px);line-height:max(var(--lh-min),18px);color:var(--muted)}
     .inbox-decide{display:flex;flex-direction:column;gap:10px;border-top:1px solid var(--line);padding-top:16px}
   </style>`;
 

@@ -13,10 +13,10 @@ window.MANIFEST = (() => {
   const groups = [
     ['자주 쓰는 화면', [
       ['today', '오늘의 업무(첫 화면)', std(ALL), '사무실 첫 화면 자리. 처리 대기 → 이어서 하기 → 진행 중 → 최근 결과'],
-      ['office', '사무실 보기(지도·꾸미기)', std(ALL).concat([['outside', '건물 외관'], ['decor-edit', '꾸미기 중 물건 고름']]), '사무실 지도, 층 이동, 꾸미기 서랍'],
+      ['office', '사무실 보기(지도·꾸미기)', std(ALL).concat([['outside', '건물 외관'], ['decor-edit', '꾸미기 중 물건 고름'], ['clear-all', '이 층 전부 치우기 확인']]), '사무실 지도, 층 이동, 꾸미기 서랍'],
       ['inbox', '결재함', std(ALL), '처리 대기와 완료·보관을 나눠 봄'],
       ['chat', '대화(단체방)', std(ALL).concat([['plus-menu', '＋ 메뉴·명령어(고급)']]), '단체방 = 여러 직원이 함께 있는 방. 팀·프로젝트 방(저절로 생김)과 직접 만든 방. 그림은 팀 방 예: 지시 → 기획안·배정 → 보고·결재 → 종합 보고'],
-      ['staff-panel', '직원 패널(대화·결재)', std(ALL).concat([['menu', '⋯ 메뉴(퇴사 등)']]), '직원을 누르면 열리는 패널. 입력창 ＋ 메뉴는 chat · plus-menu와 같음'],
+      ['staff-panel', '직원 패널(대화·결재)', std(ALL).concat([['menu', '⋯ 메뉴(퇴사 등)'], ['menu-work', '⋯ 메뉴(업무 모드: 생김새 숨김)']]), '직원을 누르면 열리는 패널. 입력창 ＋ 메뉴는 chat · plus-menu와 같음'],
       ['board', '업무 보드', std(ALL).concat([['card-menu', '카드 메뉴·칸 옮기기'], ['plan-control', '기획 멈추기·다시·모두 시작'], ['manual-run', '매뉴얼로 진행 중']]), '할 일 / 진행 중 / 검토 / 완료'],
       ['staff', '직원 목록', std(ALL), '직원 카드·상태'],
       ['secretary', '비서(+빠른 비서 ⌘K)', std(ALL), '비서 화면과 확인 카드']
@@ -24,7 +24,7 @@ window.MANIFEST = (() => {
     ['기록·결과', [
       ['results', '보고·결과물', without('progress', 'waiting'), '결과 한곳 보기'],
       ['report', '하루 기록(보고)', without('waiting'), '날짜별 하루 기록'],
-      ['payroll', '비용(급여)', without('waiting', 'long'), 'AI 사용 비용']
+      ['payroll', '비용(급여)', without('waiting', 'long').concat([['saver-applied', '아껴 쓰기 바꿈·되돌리기'], ['saver-fail', '아껴 쓰기 바꾸기 실패']]), 'AI 사용 비용']
     ]],
     ['회사 운영', [
       ['org', '직원·조직(팀 구성)', std(ALL), '팀·프로젝트 카드'],
@@ -33,9 +33,9 @@ window.MANIFEST = (() => {
       ['schedule', '일정(예약 업무)', without('waiting'), '정해진 시간에 하는 일'],
       ['manuals', '매뉴얼', without('progress', 'waiting'), '매뉴얼실'],
       ['knowledge', '지식', without('progress', 'waiting'), '회사 지식 창고'],
-      ['staff-tools', '직원 도구·바뀐 파일·소개', without('waiting').concat([['work-style', '일하는 방식·다른 프로그램에서 이어 하기']]), '직원 패널의 나머지 탭'],
+      ['staff-tools', '직원 도구·바뀐 파일·소개', without('waiting').concat([['work-style', '일하는 방식·터미널에서 이어 하기']]), '직원 패널의 나머지 탭'],
       ['shop', '상점', std(ALL).concat([['dex', '도감'], ['titles', '칭호'], ['ledger', '코인 내역'], ['apply', '벽지 적용·놓기']]), '물건·미션·내역. 업무 모드에서는 메뉴에서 숨김'],
-      ['settings', '설정', std(['loading', 'done', 'error']).concat([['cat-general', '일반'], ['cat-ai', 'AI·업무(상태 여러 개)'], ['cat-office', '사무실'], ['cat-link', '연결(문제 띠)']]), '일반 / AI·업무 / 사무실 / 연결'],
+      ['settings', '설정', std(['loading', 'done', 'error']).concat([['cat-general', '일반'], ['cat-general-bottom', '일반(아래: 컴퓨터 켜면 켜기)'], ['cat-ai', 'AI·업무(상태 여러 개)'], ['cat-office', '사무실'], ['layout-reset', '사무실 배치 처음으로 확인'], ['cat-link', '연결(문제 띠)'], ['link-empty', '연결한 기기 없음'], ['link-off', '연결 끄기·끊기 확인']]), '일반 / AI·업무 / 사무실 / 연결'],
       ['updates', '업데이트 소식', std(ALL), '새 버전·바뀐 점']
     ]],
     ['틀·창·안내', [
@@ -63,7 +63,7 @@ window.MANIFEST = (() => {
         ['manual-who', '쓸 사람 고르기'], ['knowledge-edit', '지식 남기기'], ['knowledge-fail', '지식 저장 실패'],
         ['tool-add', '연결 도구 추가'], ['tool-error', '연결 도구 오류'],
         ['manual-solo', '한 명 업무 절차 편집'], ['manual-delete', '매뉴얼 지우기 확인'], ['refdocs', '먼저 읽을 문서'],
-        ['tool-list', '연결한 서비스 관리'], ['tool-edit', '연결 고치기']
+        ['tool-list', '연결한 서비스 관리'], ['tool-edit', '연결 고치기'], ['tool-empty', '연결한 서비스 없음'], ['tool-delete', '연결 지우기 확인']
       ], '매뉴얼실·지식·직원 도구에서 여는 창'],
       ['dlg-system', '창: 새 버전·폰 연결·기기·기타', [
         ['new-version', '새 버전 안내'], ['update-confirm', '업데이트 확인'], ['whats-new', '새로워진 점'],

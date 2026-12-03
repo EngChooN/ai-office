@@ -23,28 +23,28 @@
   }
 
   /* 앱 아이콘: kit 브랜드 "AI" 글자 상자 */
-  .desktop-app{width:40px;height:40px;border-radius:10px;background:var(--primary);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:15px;font-weight:800;flex:none;letter-spacing:-.3px}
-  .desktop-app.sm{width:32px;height:32px;border-radius:8px;font-size:12px}
+  .desktop-app{width:40px;height:40px;border-radius:10px;background:var(--primary);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:max(var(--fs-min),15px);font-weight:800;flex:none;letter-spacing:-.3px}
+  .desktop-app.sm{width:32px;height:32px;border-radius:8px;font-size:max(var(--fs-min),12px)}
   .desktop-app.stop{background:var(--errbg);color:var(--err);border-radius:50%}
 
   /* 메뉴바 아이콘(단색 AI 상자 + 확인 필요 수 + 자동 + 새 버전 점) */
   .desktop-tic{display:inline-flex;align-items:center;gap:6px;height:48px;padding:0 10px;border-radius:8px;position:relative;color:#172033;font-weight:700}
-  .desktop-tic .mk{width:26px;height:22px;border:2px solid currentColor;border-radius:6px;display:inline-flex;align-items:center;justify-content:center;font-size:11px;line-height:1;font-weight:800}
+  .desktop-tic .mk{width:26px;height:22px;border:2px solid currentColor;border-radius:6px;display:inline-flex;align-items:center;justify-content:center;font-size:max(var(--fs-min),11px);line-height:1;font-weight:800}
   .desktop-tic b{font-size:16px}
-  .desktop-tic em{font-style:normal;font-size:14px;line-height:20px;border:1px solid currentColor;border-radius:4px;padding:0 4px}
+  .desktop-tic em{font-style:normal;font-size:max(var(--fs-min),14px);line-height:max(var(--lh-min),20px);border:1px solid currentColor;border-radius:4px;padding:0 4px}
   .desktop-tic i{position:absolute;top:10px;left:30px;width:8px;height:8px;border-radius:50%;background:var(--primary);box-shadow:0 0 0 2px #fff}
   .desktop-tic.on{background:rgba(23,32,51,.12)}
   .desktop-ticcard{display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:#E3E8EF;border-radius:12px;padding:8px 12px;min-width:0}
 
   /* 메뉴바 */
   @media (min-width:1400px){
-    .desktop-mbar{display:flex;align-items:center;justify-content:space-between;height:24px;padding:0 12px 0 16px;background:rgba(236,240,245,.92);border-bottom:1px solid rgba(23,32,51,.08);font-size:13px;line-height:24px;color:#172033;position:relative;z-index:2}
+    .desktop-mbar{display:flex;align-items:center;justify-content:space-between;height:24px;padding:0 12px 0 16px;background:rgba(236,240,245,.92);border-bottom:1px solid rgba(23,32,51,.08);font-size:max(var(--fs-min),13px);line-height:24px;color:#172033;position:relative;z-index:2}
     .desktop-mbl,.desktop-mbr{display:flex;align-items:center;gap:16px}
     .desktop-mbl b{font-weight:700}
     .desktop-mbr .desktop-tic{height:22px;padding:0 6px;gap:4px;border-radius:5px}
-    .desktop-mbr .desktop-tic .mk{width:20px;height:15px;border-width:1.5px;border-radius:4px;font-size:8px}
-    .desktop-mbr .desktop-tic b{font-size:13px}
-    .desktop-mbr .desktop-tic em{font-size:11px;line-height:14px;padding:0 3px}
+    .desktop-mbr .desktop-tic .mk{width:20px;height:15px;border-width:1.5px;border-radius:4px;font-size:max(var(--fs-min),8px)}
+    .desktop-mbr .desktop-tic b{font-size:max(var(--fs-min),13px)}
+    .desktop-mbr .desktop-tic em{font-size:max(var(--fs-min),11px);line-height:max(var(--lh-min),14px);padding:0 3px}
     .desktop-mbr .desktop-tic i{top:2px;left:22px;width:6px;height:6px}
   }
 
@@ -54,7 +54,7 @@
   .desktop-mi>span:first-child{min-width:0;overflow-wrap:anywhere}
   .desktop-mi .arr,.desktop-mi .ck,.desktop-mi .st{margin-left:auto;flex:none}
   .desktop-mi .arr,.desktop-mi .st{color:var(--muted)}
-  .desktop-mi .arr{font-size:20px;line-height:20px}
+  .desktop-mi .arr{font-size:20px;line-height:max(var(--lh-min),20px)}
   .desktop-mi .ck{color:var(--primary);font-weight:700}
   .desktop-mi.on{background:var(--sel);color:var(--press);font-weight:600}
   .desktop-mi.danger{color:var(--err);font-weight:600}
@@ -69,15 +69,15 @@
   @media (min-width:768px){ .desktop-menu{width:var(--mw,360px)} }
   @media (min-width:1400px){
     .desktop-menu{width:var(--mw,328px);padding:5px}
-    .desktop-mi{min-height:32px;padding:0 10px;font-size:14px;line-height:20px;border-radius:6px}
+    .desktop-mi{min-height:32px;padding:0 10px;font-size:max(var(--fs-min),14px);line-height:max(var(--lh-min),20px);border-radius:6px}
     .desktop-mi.ind{padding-left:20px}
     .desktop-mi .av{width:20px!important;height:20px!important}
     .desktop-mi .ndot{width:6px;height:6px}
-    .desktop-msum{font-size:13px;line-height:20px;padding:8px 10px}
-    .desktop-mgrp{padding:8px 10px 2px;font-size:12px;line-height:18px}
+    .desktop-msum{font-size:max(var(--fs-min),13px);line-height:max(var(--lh-min),20px);padding:8px 10px}
+    .desktop-mgrp{padding:8px 10px 2px;font-size:max(var(--fs-min),12px);line-height:max(var(--lh-min),18px)}
     .desktop-mreq{padding:6px 10px 0}
-    .desktop-mreq b{font-size:14px;line-height:20px}
-    .desktop-mreq span{font-size:12px;line-height:18px}
+    .desktop-mreq b{font-size:max(var(--fs-min),14px);line-height:max(var(--lh-min),20px)}
+    .desktop-mreq span{font-size:max(var(--fs-min),12px);line-height:max(var(--lh-min),18px)}
     .desktop-msep{margin:4px 6px}
   }
 
@@ -96,7 +96,7 @@
   .desktop-os.alert .desktop-osb{flex-direction:column;align-items:center;text-align:center}
   .desktop-os.alert .desktop-osm{align-items:center}
   .desktop-ul{margin:0;padding:0 0 0 20px;display:flex;flex-direction:column;gap:2px}
-  .desktop-url{display:block;background:var(--surface2);border:1px solid var(--line);border-radius:8px;padding:8px 12px;font-family:ui-monospace,Menlo,monospace;font-size:14px;line-height:22px;overflow-wrap:anywhere;user-select:all}
+  .desktop-url{display:block;background:var(--surface2);border:1px solid var(--line);border-radius:8px;padding:8px 12px;font-family:ui-monospace,Menlo,monospace;font-size:max(var(--fs-min),14px);line-height:max(var(--lh-min),22px);overflow-wrap:anywhere;user-select:all}
   .desktop-url b{color:var(--text)}
   .desktop-pre{background:var(--surface2);border-radius:8px;padding:8px 12px;color:var(--text)}
   @media (min-width:768px){
@@ -107,9 +107,9 @@
   }
   @media (min-width:1400px){
     .desktop-osm h2{font-size:16px;line-height:24px}
-    .desktop-osm,.desktop-osm p{font-size:14px;line-height:22px}
+    .desktop-osm,.desktop-osm p{font-size:max(var(--fs-min),14px);line-height:max(var(--lh-min),22px)}
     .desktop-osa .btn{min-height:32px;padding:5px 14px}
-    .desktop-url{font-size:13px;line-height:20px}
+    .desktop-url{font-size:max(var(--fs-min),13px);line-height:max(var(--lh-min),20px)}
   }
 
   /* 컴퓨터 알림(맥 알림 모양) */
@@ -120,7 +120,7 @@
   .desktop-nt .d{color:var(--muted);overflow-wrap:anywhere}
   .desktop-nts{display:flex;flex-direction:column;gap:8px;min-width:0}
   @media (min-width:768px){ .desktop-nt,.desktop-nts{width:360px;max-width:100%} }
-  @media (min-width:1400px){ .desktop-nt{font-size:13px;line-height:19px;padding:12px} .desktop-nt .top{font-size:12px;line-height:18px} .desktop-nt .t{font-size:14px;line-height:20px} }
+  @media (min-width:1400px){ .desktop-nt{font-size:max(var(--fs-min),13px);line-height:max(var(--lh-min),19px);padding:12px} .desktop-nt .top{font-size:max(var(--fs-min),12px);line-height:max(var(--lh-min),18px)} .desktop-nt .t{font-size:max(var(--fs-min),14px);line-height:max(var(--lh-min),20px)} }
 
   /* 알림 종류 19가지(설명 자료) */
   .desktop-ntl{background:#fff;border:1px solid var(--line);border-radius:12px;padding:8px 16px 12px;min-width:0}
@@ -139,7 +139,7 @@
     .desktop-ntl .hd>*{color:var(--muted)}
   }
   @media (min-width:1400px){
-    .desktop-ntl{width:900px;font-size:13px;line-height:20px}
+    .desktop-ntl{width:900px;font-size:max(var(--fs-min),13px);line-height:max(var(--lh-min),20px)}
     .desktop-ntl h2{font-size:16px;line-height:24px}
     .desktop-ntl .r{padding:4px 0}
   }
@@ -156,8 +156,8 @@
   .desktop-drag{display:inline-flex;align-items:center;gap:6px;color:var(--muted)}
   @media (min-width:768px){ .desktop-pets{grid-template-columns:repeat(3,200px)} }
   @media (min-width:1400px){
-    .desktop-pet .bub{font-size:14px;line-height:20px}
-    .desktop-pet .lab,.desktop-drag{font-size:12px;line-height:18px;color:#26334A}
+    .desktop-pet .bub{font-size:max(var(--fs-min),14px);line-height:max(var(--lh-min),20px)}
+    .desktop-pet .lab,.desktop-drag{font-size:max(var(--fs-min),12px);line-height:max(var(--lh-min),18px);color:#26334A}
     .desktop-pets{gap:24px}
   }
 
@@ -189,16 +189,16 @@
     .desktop-pp .ft .btn{width:auto}
   }
   @media (min-width:1400px){
-    .desktop-pp{font-size:14px;line-height:20px}
-    .desktop-pp h3{font-size:14px;line-height:20px}
+    .desktop-pp{font-size:max(var(--fs-min),14px);line-height:max(var(--lh-min),20px)}
+    .desktop-pp h3{font-size:max(var(--fs-min),14px);line-height:max(var(--lh-min),20px)}
     .desktop-pp .hd,.desktop-pp .sc{padding:10px 14px}
     .desktop-pp .ft{padding:10px 14px}
     .desktop-pp .btn{min-height:32px;padding:5px 12px}
     .desktop-sel{min-height:36px;min-width:104px}
     .desktop-say .inp{height:36px}
-    .desktop-pp .impact{font-size:12px;line-height:18px}
+    .desktop-pp .impact{font-size:max(var(--fs-min),12px);line-height:max(var(--lh-min),18px)}
     .desktop-pp .adv>summary{min-height:36px}
-    .desktop-pp .small{font-size:12px;line-height:18px}
+    .desktop-pp .small{font-size:max(var(--fs-min),12px);line-height:max(var(--lh-min),18px)}
   }
 
   /* 다른 PC 사무실 창 */
@@ -221,15 +221,15 @@
   @media (min-width:768px){ .desktop-aw{width:560px} }
   @media (min-width:1400px){
     .desktop-aw{width:auto}
-    .desktop-aw .tb{min-height:28px;padding:4px 10px;font-size:13px;line-height:20px}
-    .desktop-aw .band{font-size:13px;line-height:20px;padding:6px 12px}
+    .desktop-aw .tb{min-height:28px;padding:4px 10px;font-size:max(var(--fs-min),13px);line-height:max(var(--lh-min),20px)}
+    .desktop-aw .band{font-size:max(var(--fs-min),13px);line-height:max(var(--lh-min),20px);padding:6px 12px}
     .desktop-aw .nb{display:none}
     .desktop-aw .wb{display:block}
   }
 
   /* 폰: 16px · 48px */
   @media (max-width:767px){
-    .desktop .badge{font-size:16px;line-height:22px;height:auto;min-height:28px;padding:2px 8px}
+    .desktop .badge{font-size:16px;line-height:max(var(--lh-min),22px);height:auto;min-height:28px;padding:2px 8px}
     .desktop .adv>summary{font-size:16px;line-height:24px;min-height:48px}
     .desktop .small{font-size:16px;line-height:24px}
     .desktop .ckeys{font-size:16px}
@@ -239,16 +239,16 @@
 
   /* 1400: 바탕화면 흉내 */
   @media (min-width:1400px){
-    .desktop{position:relative;padding:0;gap:0;background:linear-gradient(160deg,#D5DDE8 0%,#B7C4D6 60%,#A9B8CC 100%);font-size:14px;line-height:22px}
+    .desktop{position:relative;padding:0;gap:0;background:linear-gradient(160deg,#D5DDE8 0%,#B7C4D6 60%,#A9B8CC 100%);font-size:max(var(--fs-min),14px);line-height:max(var(--lh-min),22px)}
     .desktop-strip,.desktop-nar{display:none!important}
     .desktop-stage{position:absolute;left:0;right:0;top:24px;bottom:0;display:block}
     .desktop-it{position:absolute;left:var(--l,auto);top:var(--t,auto);right:var(--r,auto);bottom:var(--b,auto);gap:6px;max-width:none}
-    .desktop-cap{align-self:flex-start;font-size:12px;line-height:18px;font-weight:600;color:#fff;background:rgba(23,32,51,.66);border-radius:4px;padding:2px 8px}
+    .desktop-cap{align-self:flex-start;font-size:max(var(--fs-min),12px);line-height:max(var(--lh-min),18px);font-weight:600;color:#fff;background:rgba(23,32,51,.66);border-radius:4px;padding:2px 8px}
     .desktop-it.nocap>.desktop-cap{display:none}
-    .desktop-note{font-size:12px;line-height:18px;color:#26334A}
+    .desktop-note{font-size:max(var(--fs-min),12px);line-height:max(var(--lh-min),18px);color:#26334A}
     .desktop-head{position:absolute;left:24px;bottom:24px;width:340px;background:rgba(255,255,255,.78);border:1px solid rgba(255,255,255,.9);border-radius:12px;padding:12px 16px;z-index:1}
-    .desktop-head h1{font-size:15px;line-height:22px}
-    .desktop-head p{font-size:12px;line-height:18px;margin-top:2px}
+    .desktop-head h1{font-size:max(var(--fs-min),15px);line-height:max(var(--lh-min),22px)}
+    .desktop-head p{font-size:max(var(--fs-min),12px);line-height:max(var(--lh-min),18px);margin-top:2px}
     .desktop-head.top{bottom:auto;top:48px}
   }
   </style>`;
@@ -454,7 +454,7 @@
               ['도움 요청', `${NAME.baek}가 ${NAME.pyo}에게 도움을 청했어요`, '결제 화면 검사를 부탁해요'],
               ['도움 거절', `${NAME.pyo}가 도움 요청을 넘겼어요`, '지금 다른 검사를 하고 있어요'],
               ['예약 놓침', '예약한 일을 못 했어요', '앱이 꺼져 있었어요 · 아침 매출 정리'],
-              ['레벨업', '회사가 Lv.5가 됐어요', '사무실이 넓어졌어요<small>업무 모드에서는 보내지 않아요</small>'],
+              ['레벨업', '회사가 Lv.5가 됐어요', '유리벽 회의실이 생겼어요<small>업무 모드에서는 보내지 않아요</small>'],
               // 확인 필요: 16번 '보관'이 무엇을 보관하는 알림인지(fill-spec §7-6)
               ['보관', '3개를 보관했어요', '끝낸 업무'],
               ['원격 변경', '다른 기기에서 바꿨어요', '갤럭시 폴드에서 업무 보드를 바꿨어요'],

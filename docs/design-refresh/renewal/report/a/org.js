@@ -7,27 +7,27 @@
   const CSS = `<style>
     .org-mem{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,200px),1fr));gap:8px}
     .org-mem .m{display:flex;gap:10px;align-items:center;border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-width:0}
-    .org-mem .m .mm{flex:1;min-width:0;font-size:13px;line-height:20px}
+    .org-mem .m .mm{flex:1;min-width:0;font-size:max(var(--fs-min),13px);line-height:max(var(--lh-min),20px)}
     .org-mem .m .mm b{display:block;font-weight:650;overflow-wrap:anywhere}
-    .org-mem .m .mm span{font-size:12px;line-height:18px;color:var(--muted)}
-    .org-kind{display:inline-flex;align-items:center;font-size:11px;line-height:16px;font-weight:700;border-radius:4px;padding:1px 6px;background:var(--surface2);color:var(--muted)}
+    .org-mem .m .mm span{font-size:max(var(--fs-min),12px);line-height:max(var(--lh-min),18px);color:var(--muted)}
+    .org-kind{display:inline-flex;align-items:center;font-size:max(var(--fs-min),11px);line-height:max(var(--lh-min),16px);font-weight:700;border-radius:4px;padding:1px 6px;background:var(--surface2);color:var(--muted)}
     .org-kind.lab{background:#EDE9FE;color:#5B21B6}
     .org-ask{border:1px solid #F3D58A;background:var(--waitbg);border-radius:12px;padding:4px 12px}
     .org-q{display:flex;flex-direction:column;gap:8px;padding:12px 0;border-top:1px solid #F3D58A;min-width:0}
     .org-q:first-child{border-top:0}
     .org-q .qh{display:flex;gap:10px;align-items:center;min-width:0}
     .org-q .qh .mm{flex:1;min-width:0}
-    .org-q .qh b{display:block;font-weight:650;font-size:14px;line-height:20px;overflow-wrap:anywhere}
-    .org-q .qh span{font-size:12px;line-height:18px;color:var(--muted)}
+    .org-q .qh b{display:block;font-weight:650;font-size:max(var(--fs-min),14px);line-height:max(var(--lh-min),20px);overflow-wrap:anywhere}
+    .org-q .qh span{font-size:max(var(--fs-min),12px);line-height:max(var(--lh-min),18px);color:var(--muted)}
     .org-q .qa{display:flex;gap:8px;flex-wrap:wrap}
     .org-q .qp{display:flex;gap:8px;flex-wrap:wrap}
-    .org-q .qp span{border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:6px 10px;font-size:13px;line-height:20px;min-width:0;overflow-wrap:anywhere}
-    @media (max-width:767px){.org-q .qh b{font-size:16px;line-height:24px}.org-q .qp span{font-size:14px;line-height:22px}}
+    .org-q .qp span{border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:6px 10px;font-size:max(var(--fs-min),13px);line-height:max(var(--lh-min),20px);min-width:0;overflow-wrap:anywhere}
+    @media (max-width:767px){.org-q .qh b{font-size:16px;line-height:24px}.org-q .qp span{font-size:max(var(--fs-min),14px);line-height:max(var(--lh-min),22px)}}
     @media (min-width:768px){.split>.aside.org-aside{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr));align-items:start}}
     .org-new{display:flex;gap:12px;align-items:center;border:1px dashed var(--input);border-radius:12px;padding:12px 16px;background:var(--surface);min-width:0}
     .org-new .cm{flex:1;min-width:0}
-    .org-new .cm b{display:block;font-size:14px;line-height:20px}
-    .org-new .cm span{font-size:12px;line-height:18px;color:var(--muted)}
+    .org-new .cm b{display:block;font-size:max(var(--fs-min),14px);line-height:max(var(--lh-min),20px)}
+    .org-new .cm span{font-size:max(var(--fs-min),12px);line-height:max(var(--lh-min),18px);color:var(--muted)}
   </style>`;
 
   // 팀 목록 줄
@@ -65,7 +65,7 @@
     </section>`;
 
   const aside = (o = {}) => `<div class="aside org-aside">
-      <div class="card"><div class="between" style="margin-bottom:4px"><h3 class="ctitle" style="font-size:15px;line-height:22px">무소속</h3><span class="small muted">${o.free ?? 0}명</span></div>
+      <div class="card"><div class="between" style="margin-bottom:4px"><h3 class="ctitle" style="font-size:max(var(--fs-min),15px);line-height:max(var(--lh-min),22px)">무소속</h3><span class="small muted">${o.free ?? 0}명</span></div>
         ${o.free ? `<div class="mrow">${faces(['chae'], 28)}<div class="mm"><b>채컬러</b><span>팀에 넣으면 리더가 일을 나눠요</span></div></div>` : '<div class="small muted">모든 직원이 팀에 있어요.</div>'}</div>
       <div class="card"><div class="lbl-s">끝낸 프로젝트 · 보관</div>
         <div class="mrow"><div class="mm"><b>11월 이벤트 페이지</b><span>✓ 11월 28일 끝냄 · 결과 6</span></div></div>
@@ -74,7 +74,7 @@
       ${R.adv('<div class="small muted">이 PC의 다른 프로그램에서 일하는 직원 2명이에요. 여기서는 보기만 해요. 답은 그 프로그램에서 해 주세요.</div>', '앱 밖에서 일하는 직원 2명')}</div>`;
 
   const DEV = {
-    title: '개발팀', st: ['info', '▶ 2명 일하는 중'], f: 'baek', meta: '팀원 2명 · 3층',
+    title: '개발팀', st: ['info', '▶ 2명 일하는 중'], f: 'baek', meta: '팀원 2명 · 1층',
     goal: '<div class="quote">서버와 결제 기능을 만들고 출시 전에 점검해요.</div>',
     members: member('baek', '▶ 서버 로그 정리 · 3분째', '★ 리더') + member('pyo', '▶ 결제 화면 점검 · 8분째'), memN: 2
   };
@@ -132,7 +132,7 @@
     done: () => page({
       sub: '팀 4 · 프로젝트 1 · 예시 자료',
       body: `${subtabs(4)}${layout(list({ sel: 'design', liveN: 5, groups: [['팀', 4, ['design', 'dev', 'data', { f: 'ryu', t: '고객지원팀', b: ['neutral', '– 모두 쉬는 중'], m: '<span class="org-kind">팀</span> 류데이터 ★ · 1명' }]], ['프로젝트', 1, ['launch']]], over: { design: { st: ['ok', '✓ 방금 만듦'] } } }), detail({
-        title: '디자인팀', st: ['ok', '✓ 방금 만듦'], f: 'chae', meta: '팀원 1명 · 2층',
+        title: '디자인팀', st: ['ok', '✓ 방금 만듦'], f: 'chae', meta: '팀원 1명 · 1층',
         top: `<div class="donebox"><div class="dh">✓ 디자인팀을 만들었어요</div><div class="dd">채컬러가 리더예요. 리더에게 첫 일을 시키면 업무 보드에 카드가 생겨요.</div><div class="dact">${btn('리더에게 첫 일 시키기', 'primary', { icon: 'send' })}${btn('대화방 열기')}</div></div>`,
         goal: '<div class="quote">화면 시안과 배너, 아이콘을 맡아요.</div>',
         members: member('chae', '– 쉬는 중', '★ 리더'), memN: 1

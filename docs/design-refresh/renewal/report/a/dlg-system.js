@@ -2,8 +2,12 @@
 // 기본 창 560 / 긴 글 800 / 폰 아래 시트. 메뉴·녹화 막대는 화면을 덮지 않는 작은 판, 데모데이는 본문 자리에만 그린다(위 막대·아래 메뉴와 안 겹침).
 (() => {
   const { ic, face, badge, btn, NAME } = R;
+  // 창이 열리면 뒤 화면은 누를 수 없음(inert) — 폰 검사에서 뒤 화면 줄과 창 버튼을 같은 흐름으로 세지 않게
+  const modal = (h) => h.replace('<div class="app', '<div inert aria-hidden="true" class="app');
 
   const CSS = `<style>
+  .dlg-system-win .da>.actbar{display:contents}
+  .dlg-system-win details:not([open])>.adv-b{display:none}
   .dlg-system-win .db>*{flex-shrink:0}
   .dlg-system-th{display:flex;align-items:flex-start;gap:4px}
   .dlg-system-th h2{flex:1;min-width:0}
@@ -52,28 +56,28 @@
   .dlg-system-prac .why{margin:0}
   @media (max-width:767px){
     body .dlg-system-mi .mm b,body .dlg-system-ck{font-size:16px;line-height:24px}
-    body .dlg-system-mi .mm span,body .dlg-system-ck small{font-size:14px;line-height:22px}
+    body .dlg-system-mi .mm span,body .dlg-system-ck small{font-size:max(var(--fs-min),14px);line-height:max(var(--lh-min),22px)}
     body .dlg-system-list{font-size:16px;line-height:24px}
     body .dlg-system-notes p{font-size:16px;line-height:24px}
   }
-  .dlg-system-ck{display:flex;gap:10px;align-items:flex-start;min-height:40px;padding:8px 0;font-size:14px;line-height:20px;min-width:0}
-  .dlg-system-ck .box{width:20px;height:20px;border:1.5px solid var(--input);border-radius:4px;flex:none;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;color:#fff}
+  .dlg-system-ck{display:flex;gap:10px;align-items:flex-start;min-height:40px;padding:8px 0;font-size:max(var(--fs-min),14px);line-height:max(var(--lh-min),20px);min-width:0}
+  .dlg-system-ck .box{width:20px;height:20px;border:1.5px solid var(--input);border-radius:4px;flex:none;display:flex;align-items:center;justify-content:center;font-size:max(var(--fs-min),13px);font-weight:800;color:#fff}
   .dlg-system-ck.on .box{background:var(--primary);border-color:var(--primary)}
   .dlg-system-ck .ckm{flex:1;min-width:0}
-  .dlg-system-ck small{display:block;color:var(--muted);font-size:12px;line-height:18px}
-  .dlg-system-list{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px;font-size:14px;line-height:22px}
+  .dlg-system-ck small{display:block;color:var(--muted);font-size:max(var(--fs-min),12px);line-height:max(var(--lh-min),18px)}
+  .dlg-system-list{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px;font-size:max(var(--fs-min),14px);line-height:max(var(--lh-min),22px)}
   .dlg-system-list li{display:flex;gap:8px;min-width:0}
   .dlg-system-list li>span:first-child{flex:none;width:20px;text-align:center;font-weight:700;color:var(--primary)}
   .dlg-system-list li.ok>span:first-child{color:var(--ok)}
   .dlg-system-list li.dim{color:var(--muted)}
   .dlg-system-list li.dim>span:first-child{color:var(--muted)}
-  .dlg-system-notes h3{font-size:15px;line-height:22px;margin:0 0 8px}
+  .dlg-system-notes h3{font-size:max(var(--fs-min),15px);line-height:max(var(--lh-min),22px);margin:0 0 8px}
   .dlg-system-notes p{margin:0 0 4px;color:var(--muted)}
   .dlg-system-lv{display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px;padding:8px 0}
   .dlg-system-lv .n{width:88px;height:88px;border-radius:44px;background:var(--sel);color:var(--press);display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:800;font-size:28px;line-height:32px;border:3px solid var(--primary)}
-  .dlg-system-lv .n small{font-size:12px;line-height:16px;font-weight:700}
+  .dlg-system-lv .n small{font-size:max(var(--fs-min),12px);line-height:max(var(--lh-min),16px);font-weight:700}
   .dlg-system-gift{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr));gap:8px}
-  .dlg-system-gift .stat b{display:block;font-size:15px;line-height:22px}
+  .dlg-system-gift .stat b{display:block;font-size:max(var(--fs-min),15px);line-height:max(var(--lh-min),22px)}
   .dlg-system-qr{display:grid;grid-template-columns:repeat(21,1fr);width:132px;aspect-ratio:1;background:#fff;padding:6px;border:1px solid var(--line);border-radius:8px;flex:none}
   .dlg-system-qr i{display:block}
   .dlg-system-qr i.b{background:#172033}
@@ -86,28 +90,28 @@
   .dlg-system-mi{display:flex;align-items:center;gap:10px;min-height:56px;padding:8px 10px;border-radius:8px;border:0;background:none;text-align:left;font:inherit;color:var(--text);width:100%;min-width:0}
   .dlg-system-mi.on{background:var(--sel);box-shadow:inset 3px 0 0 var(--primary)}
   .dlg-system-mi .mm{flex:1;min-width:0}
-  .dlg-system-mi .mm b{display:block;font-size:14px;line-height:20px}
-  .dlg-system-mi .mm span{font-size:12px;line-height:18px;color:var(--muted)}
+  .dlg-system-mi .mm b{display:block;font-size:max(var(--fs-min),14px);line-height:max(var(--lh-min),20px)}
+  .dlg-system-mi .mm span{font-size:max(var(--fs-min),12px);line-height:max(var(--lh-min),18px);color:var(--muted)}
   .dlg-system-mi.act{min-height:48px;color:var(--primary);font-weight:600}
-  .dlg-system-kbd{font-size:12px;line-height:18px;color:var(--muted);border:1px solid var(--line);border-radius:4px;padding:0 6px;flex:none}
+  .dlg-system-kbd{font-size:max(var(--fs-min),12px);line-height:max(var(--lh-min),18px);color:var(--muted);border:1px solid var(--line);border-radius:4px;padding:0 6px;flex:none}
   .dlg-system-rec{position:fixed;z-index:30;left:16px;right:16px;bottom:calc(98px + 12px);background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--err);border-radius:12px;box-shadow:var(--shadow-win);padding:12px;display:flex;flex-direction:column;gap:8px}
   @media (min-width:768px){.dlg-system-rec{left:auto;right:24px;bottom:24px;width:380px}}
   .dlg-system-recdot{color:var(--err);font-weight:700}
   .dlg-system-area{position:relative;border:2px dashed var(--err);border-radius:10px;padding:4px}
-  .dlg-system-area .lab{position:absolute;top:10px;left:10px;background:var(--err);color:#fff;font-size:12px;line-height:18px;font-weight:700;border-radius:4px;padding:1px 8px}
+  .dlg-system-area .lab{position:absolute;top:10px;left:10px;background:var(--err);color:#fff;font-size:max(var(--fs-min),12px);line-height:max(var(--lh-min),18px);font-weight:700;border-radius:4px;padding:1px 8px}
   .dlg-system-stagewrap{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-items:start}
   @media (min-width:1024px){.dlg-system-stagewrap{grid-template-columns:minmax(0,1fr) 300px;gap:24px}}
   .dlg-system-stage{background:#172033;color:#fff;border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:16px;min-width:0}
-  .dlg-system-stage .muted2{color:#C5CEDC;font-size:12px;line-height:18px}
+  .dlg-system-stage .muted2{color:#C5CEDC;font-size:max(var(--fs-min),12px);line-height:max(var(--lh-min),18px)}
   .dlg-system-screen{border-radius:8px;overflow:hidden;max-width:720px;width:100%;align-self:center}
   .dlg-system-screen .pv-shot{aspect-ratio:16/9;border:0}
   .dlg-system-say{display:flex;gap:12px;align-items:flex-start;min-width:0}
-  .dlg-system-say .sb{flex:1;min-width:0;background:#fff;color:var(--text);border-radius:12px;border-top-left-radius:4px;padding:12px;font-size:14px;line-height:22px}
+  .dlg-system-say .sb{flex:1;min-width:0;background:#fff;color:var(--text);border-radius:12px;border-top-left-radius:4px;padding:12px;font-size:max(var(--fs-min),14px);line-height:max(var(--lh-min),22px)}
   .dlg-system-stage .btn.secondary{background:transparent;color:#fff;border-color:#8B97AD}
   .dlg-system-order .mrow .mm span{display:block}
   .dlg-system-drawer h2{font-size:18px;line-height:26px;margin:0}
   .dlg-system-errs .mrow{align-items:flex-start}
-  .dlg-system-errs time{flex:none;width:44px;font-size:12px;line-height:20px;color:var(--muted)}
+  .dlg-system-errs time{flex:none;width:44px;font-size:max(var(--fs-min),12px);line-height:max(var(--lh-min),20px);color:var(--muted)}
   /* 설정 배경: 분류 5개(일반 / AI·업무 / 사무실 / 연결 / 고급 설정). PC 왼쪽 목록, 폰·태블릿 가로 칩 (fill-spec §3-4) */
   .dlg-system-set{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-items:start}
   .dlg-system-snav{display:none}
@@ -116,7 +120,7 @@
     .dlg-system-snav{display:flex;flex-direction:column;gap:4px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:8px}
     .dlg-system-schips{display:none}
   }
-  .dlg-system-snav button{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 12px;border:0;border-radius:8px;background:none;font:inherit;font-size:14px;font-weight:600;color:var(--text);text-align:left}
+  .dlg-system-snav button{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 12px;border:0;border-radius:8px;background:none;font:inherit;font-size:max(var(--fs-min),14px);font-weight:600;color:var(--text);text-align:left}
   .dlg-system-snav button.on{background:var(--sel);color:var(--press);box-shadow:inset 3px 0 0 var(--primary)}
   .dlg-system-schips .chips{flex-wrap:nowrap}
   .dlg-system-stitle{font-size:18px;line-height:26px;margin:0}
@@ -127,9 +131,9 @@
   .dlg-system-opt{display:flex;gap:12px;align-items:flex-start;min-height:48px;padding:14px 16px;border:1px solid var(--input);border-radius:12px;background:var(--surface);min-width:0}
   .dlg-system-opt.on{border-color:var(--primary);box-shadow:inset 0 0 0 1px var(--primary);background:var(--sel)}
   .dlg-system-opt .om{flex:1;min-width:0}
-  .dlg-system-opt .om b{display:block;font-size:15px;line-height:22px}
-  .dlg-system-opt .om span{display:block;font-size:13px;line-height:20px;color:var(--muted)}
-  .dlg-system-opt .tk{flex:none;width:24px;height:24px;border-radius:50%;border:1.5px solid var(--input);display:flex;align-items:center;justify-content:center;color:#fff;font-size:14px;font-weight:800}
+  .dlg-system-opt .om b{display:block;font-size:max(var(--fs-min),15px);line-height:max(var(--lh-min),22px)}
+  .dlg-system-opt .om span{display:block;font-size:max(var(--fs-min),13px);line-height:max(var(--lh-min),20px);color:var(--muted)}
+  .dlg-system-opt .tk{flex:none;width:24px;height:24px;border-radius:50%;border:1.5px solid var(--input);display:flex;align-items:center;justify-content:center;color:#fff;font-size:max(var(--fs-min),14px);font-weight:800}
   .dlg-system-opt.on .tk{background:var(--primary);border-color:var(--primary)}
   .dlg-system-pair{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-items:start}
   @media (min-width:768px){.dlg-system-pair{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -164,6 +168,8 @@
   // 창: R.win + 페이지 표시(폰 아래 줄 한 줄, D17) + 제목 옆 닫기(o.x)
   const win = (o) => {
     let h = R.win(o).replace('class="dlg', 'class="dlg dlg-system-win');
+    // 아래 행동 줄은 본문 스크롤과 따로 고정된 층(폰 검사에서 .actbar 층으로 셈). 감싼 상자는 display:contents라 모양은 그대로
+    h = h.replace(/<div class="da">([\s\S]*)<\/div><\/div><\/div>$/, '<div class="da"><div class="actbar">$1</div></div></div></div>');
     if (o.x) h = h.replace(/<h2>([\s\S]*?)<\/h2>/, `<div class="dlg-system-th"><h2>$1</h2><button class="iconbtn" aria-label="닫기">${ic('close')}</button></div>`);
     if (o.p16) h = h.replace('class="dlg dlg-system-win', 'class="dlg dlg-system-win dlg-system-p16');
     if (o.stepLabel) h = h.replace(/(<div class="steps">[\s\S]*?<span>)[^<]*(<\/span>)/, `$1${o.stepLabel}$2`);
@@ -200,10 +206,10 @@
   ];
   const todayBody = `<div class="split"><div class="list">${R.sec('처리 대기', 2, '내가 할 일', R.rows(PEND))}${R.sec('진행 중', 1, 'AI가 하는 일', R.rows([{ f: 'chae', t: '랜딩 시안 정리', b: ['info', '▶ 진행 중'], m: '채컬러 · 12분째' }]))}</div>
     <div class="detail"><section class="pane det"><div><div class="crumb">오늘의 업무 ${ic('chev', 12)} 처리 대기</div><h2 class="dt">결제 기능에 필요한 도구 설치</h2><div class="dmeta">${badge('wait', '⏳ 승인 대기')}${face('pyo', 20)}<b>표테스트</b><span>· 1시간 12분 기다림</span></div></div><div class="quote">표테스트가 사무실 맥북에 결제 기능에 필요한 도구를 설치하려고 해요.</div></section></div></div>`;
-  const today = (o = {}) => R.shell({ active: 'today', title: '오늘의 업무', sub: '12월 3일 목요일 · 예시 자료', actions: btn('새 업무', 'primary', { icon: 'plus' }), body: todayBody, ...o });
+  const today = (o = {}) => modal(R.shell({ active: 'today', title: '오늘의 업무', sub: '12월 3일 목요일 · 예시 자료', actions: btn('새 업무', 'primary', { icon: 'plus' }), body: todayBody, ...o }));
   // 설정 배경: 분류 5개 줄(fill-spec §3-4). '앱 정보'는 따로 분류가 아니라 '일반' 안의 카드(B6-①)
   const SCATS = [['일반', 'gear'], ['AI·업무', 'sparkle'], ['사무실', 'office'], ['연결', 'link'], ['고급 설정', 'lock']];
-  const settings = (overlay) => R.shell({
+  const settings = (overlay) => modal(R.shell({
     active: 'settings', title: '설정', sub: '바꾸면 바로 저장돼요 · 예시 자료', overlay,
     body: `<div class="dlg-system-set"><nav class="dlg-system-snav" aria-label="설정 분류">${SCATS.map(([l, i]) => `<button class="${l === '일반' ? 'on' : ''}">${ic(i, 18)}${l}</button>`).join('')}</nav>
       <div class="stack"><div class="dlg-system-schips hscroll"><div class="chips">${SCATS.map(([l]) => R.chip(l, l === '일반')).join('')}</div></div>
@@ -212,15 +218,15 @@
         <div class="between"><div><b>버전 1.10.1</b><div class="small muted">마지막 확인 오늘 14:02</div></div>${badge('info', '▲ 새 버전 1.11.0')}</div>
         <div class="dact">${btn('새 버전 확인')}${btn('처음 안내 다시 보기')}${btn('피드백 보내기')}</div>
         <button class="more-link">후원하기</button></section></div></div>`
-  });
+  }));
   // 보고·결과물 배경(데모데이 열기 창 뒤). 머리 actions 맨 왼쪽 [🎤 데모데이 열기], 폰은 머리 ⋯ 메뉴 안. 업무 모드에서는 숨김
-  const results = (overlay, o = {}) => R.shell({
+  const results = (overlay, o = {}) => modal(R.shell({
     active: 'results', title: '보고·결과물', sub: '이번 주 끝난 결과물 · 예시 자료', overlay,
     actions: btn('🎤 데모데이 열기'),
     phoneActions: `<button class="iconbtn" aria-label="더 보기: 데모데이 열기">${ic('more')}</button><button class="iconbtn" aria-label="찾기">${ic('search')}</button>`,
     body: o.empty ? R.sec('결과물', 5, '모두 지난 데모데이에서 발표했어요', R.rows(DEMO.map(([f, t, w]) => ({ f, t, b: ['neutral', '발표함'], m: `${NAME[f]} · ${w}` }))))
       : R.sec('새로 끝난 결과물', 5, '데모데이에서 발표할 수 있어요', R.rows(DEMO.map(([f, t, w]) => ({ f, t, b: ['ok', '✓ 완료'], m: `${NAME[f]} · ${w}` }))))
-  });
+  }));
   // 장치 고르기 카드
   const opt = (on, icon, title, desc) => `<div class="dlg-system-opt${on ? ' on' : ''}" role="radio" aria-checked="${on}">${ic(icon, 24)}<div class="om"><b>${title}</b>${desc ? `<span>${desc}</span>` : ''}</div><span class="tk" aria-hidden="true">${on ? '✓' : ''}</span></div>`;
   // 기기 추가 1~4단계 공통 창(B7-②). 버튼 [취소] [‹ 이전] [다음 ›], 1단계는 이전 없음
@@ -276,7 +282,7 @@
         <div class="dlg-system-gift">
           <div class="stat"><span>받은 보상</span><b>${ic('coin', 16)} 코인 +500,000</b></div>
           <div class="stat"><span>상점에 새로 열림</span><b>회의 테이블 · 화분 2종</b><button class="more-link" style="padding:4px 0 0">상점에서 보기 ›</button></div>
-          <div class="stat"><span>사무실</span><b>책상 1자리 늘어남</b><button class="more-link" style="padding:4px 0 0">사무실에서 보기 ›</button></div></div>
+          <div class="stat"><span>사무실</span><b>유리벽 회의실이 생겼어요</b><button class="more-link" style="padding:4px 0 0">사무실에서 보기 ›</button></div></div>
         <div class="small muted">보상은 이미 받았어요. 상점·사무실은 나중에 메뉴에서 언제든 볼 수 있어요.</div>`,
       actions: btn('하던 업무 계속', 'primary')
     }) }),
@@ -364,7 +370,7 @@
       left: btn('닫기'), actions: btn('피드백 쓰러 가기', 'primary', { icon: 'send' })
     }) }),
 
-    help: () => CSS + R.shell({
+    help: () => CSS + modal(R.shell({
       active: 'inbox', title: '결재함', sub: '승인 대기 4 · 예시 자료',
       actions: `<button class="iconbtn" aria-label="도움말" aria-expanded="true">${ic('help')}</button>`,
       body: R.sec('승인 대기', 4, '오래된 순', R.rows([PEND[0], { f: 'baek', t: '서버 재시작', k: '허락 요청', b: ['wait', '⏳ 승인 대기'], m: '백서버 · 40분 기다림' }])),
@@ -381,9 +387,9 @@
             <div class="mrow">${ic('sparkle')}<div class="mm"><b>처음 힌트 다시 보기</b><span>꺼 둔 힌트를 다시 켜요</span></div>${ic('chev', 16)}</div>
             <div class="mrow">${ic('book')}<div class="mm"><b>처음 안내 다시 보기</b><span>환영 → 계정 연결 → 연습</span></div>${ic('chev', 16)}</div></div>
         </aside>`
-    }),
+    })),
 
-    'path-sheet': () => CSS + R.shell({
+    'path-sheet': () => CSS + modal(R.shell({
       active: 'staff', title: '백서버 · 작업 폴더', sub: '직원·조직 › 백서버 · 예시 자료', back: '직원',
       body: `<section class="pane pane-pad read"><div class="lbl-s">작업 폴더</div><div class="between"><span>지정 안 함</span>${btn('폴더 지정')}</div></section>`,
       overlay: win({
@@ -396,7 +402,7 @@
           ${R.adv(`${R.field('폴더 경로', '/Users/office/projects/homepage', { help: '✓ 있는 폴더예요 · 사무실 맥북' })}<div class="small muted">최근 폴더 경로: /Users/office/projects/homepage · /Users/office/projects/landing-2027 · /Users/office/Documents</div>`, '경로 직접 입력')}`,
         left: btn('취소'), actions: btn('homepage 폴더로 저장', 'primary')
       })
-    }),
+    })),
 
     // 레벨업 여러 단계 + 레벨표 바뀜(B4-③, 대조 1273·1275·1276)
     // 띄우는 규칙(그림 없음): 연습·화면 둘러보기 중이면 끝난 뒤 띄움, 업무 모드에서는 띄우지 않음(대조 1279·1280)

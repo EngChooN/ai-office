@@ -16,20 +16,20 @@
   .onboarding-flow .card{display:flex;gap:10px;align-items:flex-start;padding:12px}
   @media (min-width:768px){.onboarding-flow .card{flex-direction:column}}
   .onboarding-flow .no{width:28px;height:28px;border-radius:14px;background:var(--sel);color:var(--press);font-weight:800;display:flex;align-items:center;justify-content:center;flex:none}
-  .onboarding-flow b{display:block;font-size:14px;line-height:20px}
-  .onboarding-flow span.d{font-size:12px;line-height:18px;color:var(--muted)}
+  .onboarding-flow b{display:block;font-size:max(var(--fs-min),14px);line-height:max(var(--lh-min),20px)}
+  .onboarding-flow span.d{font-size:max(var(--fs-min),12px);line-height:max(var(--lh-min),18px);color:var(--muted)}
   .onboarding-hero{display:flex;align-items:center;gap:12px;padding:12px;border-radius:12px;background:var(--surface2)}
   .onboarding-opt{border:1px solid var(--input);border-radius:12px;padding:12px;display:flex;gap:10px;align-items:flex-start;min-width:0;background:var(--surface)}
   .onboarding-opt.sel{border-color:var(--primary);box-shadow:inset 0 0 0 1px var(--primary);background:var(--sel)}
   .onboarding-opt .om{flex:1;min-width:0}
-  .onboarding-opt b{display:block;font-size:14px;line-height:20px}
-  .onboarding-opt span.d{font-size:12px;line-height:18px;color:var(--muted)}
+  .onboarding-opt b{display:block;font-size:max(var(--fs-min),14px);line-height:max(var(--lh-min),20px)}
+  .onboarding-opt span.d{font-size:max(var(--fs-min),12px);line-height:max(var(--lh-min),18px);color:var(--muted)}
   .onboarding-dot{width:20px;height:20px;border-radius:50%;border:1.5px solid var(--input);flex:none;margin-top:1px;background:var(--surface)}
   .onboarding-opt.sel .onboarding-dot{border:6px solid var(--primary)}
   .onboarding-opts{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
-  .onboarding-steps{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px;font-size:14px;line-height:22px}
+  .onboarding-steps{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px;font-size:max(var(--fs-min),14px);line-height:max(var(--lh-min),22px)}
   .onboarding-steps li{display:flex;gap:8px;min-width:0}
-  .onboarding-steps li>span:first-child{flex:none;width:22px;height:22px;border-radius:11px;background:var(--surface2);font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;margin-top:0}
+  .onboarding-steps li>span:first-child{flex:none;width:22px;height:22px;border-radius:11px;background:var(--surface2);font-size:max(var(--fs-min),12px);font-weight:700;display:flex;align-items:center;justify-content:center;margin-top:0}
   .onboarding-steps li.ok>span:first-child{background:var(--okbg);color:var(--ok)}
   .onboarding-steps li.now>span:first-child{background:var(--primary);color:#fff}
   .onboarding-done{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;padding:8px 0}
@@ -40,24 +40,27 @@
   .onboarding-spot{position:relative;z-index:31;box-shadow:0 0 0 4px var(--primary),0 0 0 9999px rgba(0,0,0,.45)}
   .onboarding-coach{position:relative;z-index:32;background:var(--surface);border-radius:12px;padding:16px;box-shadow:var(--shadow-win);display:flex;flex-direction:column;gap:10px;max-width:480px}
   .onboarding-coach::before{content:"";position:absolute;top:-8px;left:32px;width:16px;height:16px;background:var(--surface);transform:rotate(45deg)}
-  .onboarding-pips{display:flex;gap:6px;align-items:center;font-size:12px;line-height:18px;color:var(--muted);flex-wrap:wrap}
+  .onboarding-pips{display:flex;gap:6px;align-items:center;font-size:max(var(--fs-min),12px);line-height:max(var(--lh-min),18px);color:var(--muted);flex-wrap:wrap}
   .onboarding-pips i{display:inline-block;width:20px;height:4px;border-radius:2px;background:var(--line)}
   .onboarding-pips i.on{background:var(--primary)}
   .onboarding-hint{position:relative;background:var(--sel);border:1px solid #B9C6F2;border-radius:12px;padding:12px 16px;display:flex;flex-direction:column;gap:8px;color:var(--text)}
   .onboarding-hint::before{content:"";position:absolute;bottom:-8px;left:28px;width:14px;height:14px;background:var(--sel);border-right:1px solid #B9C6F2;border-bottom:1px solid #B9C6F2;transform:rotate(45deg)}
   .onboarding-x{width:40px;height:40px;border:0;background:none;border-radius:8px;color:inherit;display:inline-flex;align-items:center;justify-content:center;flex:none}
   .onboarding-seats{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr));gap:12px}
-  .onboarding-seat{border:1px dashed var(--input);border-radius:12px;padding:12px;min-height:72px;display:flex;flex-direction:column;justify-content:center;color:var(--muted);font-size:13px;line-height:20px;background:var(--surface)}
-  .onboarding-seat b{color:var(--text);font-size:14px}
+  .onboarding-seat{border:1px dashed var(--input);border-radius:12px;padding:12px;min-height:72px;display:flex;flex-direction:column;justify-content:center;color:var(--muted);font-size:max(var(--fs-min),13px);line-height:max(var(--lh-min),20px);background:var(--surface)}
+  .onboarding-seat b{color:var(--text);font-size:max(var(--fs-min),14px)}
   .onboarding-mapwrap{position:relative}
   .onboarding-mapwrap .map{height:240px;filter:grayscale(1) brightness(.55)}
   .onboarding-mapwrap .lab{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:rgba(23,32,51,.85);color:#fff;font-weight:700;border-radius:8px;padding:8px 14px;text-align:center;max-width:calc(100% - 32px)}
   .onboarding-opt.big{padding:16px}
   .onboarding-opt.big b{font-size:16px;line-height:24px}
   .onboarding-blank{min-height:200px;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px 16px;border-radius:8px;background:var(--surface2);border:1px dashed var(--input);color:var(--muted);font-weight:650}
-  @media (max-width:767px){.onboarding-opt b,.onboarding-flow b{font-size:16px;line-height:24px}.onboarding-opt span.d,.onboarding-flow span.d{font-size:14px;line-height:22px}}
+  @media (max-width:767px){.onboarding-opt b,.onboarding-flow b{font-size:16px;line-height:24px}.onboarding-opt span.d,.onboarding-flow span.d{font-size:max(var(--fs-min),14px);line-height:max(var(--lh-min),22px)}}
   .onboarding-wrap.banner{flex-wrap:wrap}
   .onboarding-wrap.banner .bm{flex:1 1 240px}
+  @media (max-width:767px){.onboarding-x{width:48px;height:48px}}
+  /* 접힌 '자세히' 안쪽은 접혀 있는 동안 자리를 차지하지 않음 */
+  .onboarding-full details.adv:not([open])>.adv-b{display:none}
   </style>`;
 
   const full = (o) => R.win(o).replace('class="overlay"', 'class="overlay onboarding-full"');
@@ -72,7 +75,7 @@
     body: `${o.top || ''}<div class="split"><div class="list">${R.empty({ f: 'chae', title: '아직 맡긴 일이 없어요', desc: '직원에게 첫 업무를 맡기면 여기에 처리할 일과 진행 상황이 모여요.', action: btn('새 업무', 'primary', { icon: 'plus' }) })}</div>
       <div class="detail"><section class="pane det"><h2 class="ctitle">업무를 고르면 여기에 내용이 보여요</h2><p class="muted" style="margin:0">처리 대기 → 진행 중 → 완료·보관 순서로 보여 드려요.</p></section></div></div>`,
     overlay
-  });
+  }).replace('<div class="app', overlay && overlay.includes('class="overlay') ? '<div aria-hidden="true" class="app' : '<div class="app'); // 안내 창(모달) 뒤 화면은 누를 수 없음
 
   const PEND = [
     { f: 'pyo', t: '결제 기능에 필요한 도구 설치', k: '허락 요청', b: ['wait', '⏳ 승인 대기'], m: '표테스트 · 1시간 12분 기다림' },
@@ -143,7 +146,7 @@
       phoneActions: `${badge('info', '▶ 연습 1/3')}<span style="width:8px"></span>`,
       body: `${wb('info', '연습 중이에요 · 진짜 업무가 아니에요', 'AI 사용량이 들지 않아요. 끝나면 연습으로 만든 업무는 정리돼요.')}
         <div class="split"><div class="list">
-          <section class="card onboarding-ring stack" style="gap:12px"><div class="between"><h3 class="ctitle" style="font-size:15px;line-height:22px">새 업무</h3>${badge('info', '◎ 여기를 채워요')}</div>
+          <section class="card onboarding-ring stack" style="gap:12px"><div class="between"><h3 class="ctitle" style="font-size:max(var(--fs-min),15px);line-height:max(var(--lh-min),22px)">새 업무</h3>${badge('info', '◎ 여기를 채워요')}</div>
             <div class="field"><label>맡을 직원</label><div class="inp">${face('ryu', 24)}<span>류데이터</span><span class="grow"></span>${ic('down', 16)}</div></div>
             ${R.field('할 일', '지난주 매출을 세 줄로 요약해 줘', {})}
             <div>${btn('보내기', 'primary', { icon: 'send' })}</div></section>

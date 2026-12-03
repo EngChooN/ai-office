@@ -11,12 +11,12 @@
     @media (max-width:767px){.quickchat-rh{display:none}}
     .quickchat-rh .rm{flex:1;min-width:0}
     .quickchat-rh .rm b{display:block;font-size:16px;line-height:24px;overflow-wrap:anywhere}
-    .quickchat-rh .rm span{font-size:12px;line-height:18px;color:var(--muted)}
+    .quickchat-rh .rm span{font-size:max(var(--fs-min),12px);line-height:max(var(--lh-min),18px);color:var(--muted)}
     .quickchat-foot{padding:12px 16px 16px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:8px}
     .quickchat-ask{margin-top:8px;border:2px solid #E7B949;border-radius:12px;padding:12px;background:var(--surface);display:flex;flex-direction:column;gap:8px}
     .quickchat-ask .act{display:flex;gap:8px;flex-wrap:wrap}
-    .quickchat-ask .path{font-size:12px;line-height:18px;color:var(--muted);overflow-wrap:anywhere}
-    .quickchat-line{align-self:center;font-size:12px;line-height:18px;color:var(--muted);text-align:center;display:inline-flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:center}
+    .quickchat-ask .path{font-size:max(var(--fs-min),12px);line-height:max(var(--lh-min),18px);color:var(--muted);overflow-wrap:anywhere}
+    .quickchat-line{align-self:center;font-size:max(var(--fs-min),12px);line-height:max(var(--lh-min),18px);color:var(--muted);text-align:center;display:inline-flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:center}
     .quickchat-line.ok{color:var(--ok);font-weight:600}
     .quickchat-tabs{display:flex;gap:8px;flex-wrap:wrap}
     .quickchat-who{display:flex;gap:8px;flex-wrap:wrap}
@@ -26,6 +26,8 @@
     .quickchat-ico{flex:none;display:inline-flex;align-items:center;justify-content:center;border-radius:50%;background:var(--sel);color:var(--primary)}
     .quickchat-rh .rm b .k{font-weight:400;color:var(--muted)}
     .quickchat-who .fchip .quickchat-ico{width:24px;height:24px}
+    /* 접힌 '고급'의 안쪽은 접혀 있는 동안 자리를 차지하지 않음(누를 곳으로 세지 않게) */
+    .quickchat-log details.adv:not([open])>.adv-b{display:none}
   </style>`;
 
   const Q = {
@@ -40,7 +42,7 @@
   const list = (groups, o = {}) => `<section class="pane">
       ${R.tabs([['열린 대화', o.openN ?? 3, !o.closedTab], ['닫힌 대화', o.closedN ?? 14, !!o.closedTab]])}
       ${o.tools || ''}
-      ${groups.map(([t, rows]) => `<div class="sh" style="padding-top:12px"><h2 style="font-size:13px">${t}</h2></div>${qrows(rows.map((r) => ({ ...r, sel: r.id === o.sel })))}`).join('')}
+      ${groups.map(([t, rows]) => `<div class="sh" style="padding-top:12px"><h2 style="font-size:max(var(--fs-min),13px)">${t}</h2></div>${qrows(rows.map((r) => ({ ...r, sel: r.id === o.sel })))}`).join('')}
       ${o.more ? `<div class="pane-pad" style="border-top:1px solid var(--line);padding-top:8px;padding-bottom:8px"><button class="more-link">${o.more}</button></div>` : ''}
     </section>`;
   const OPEN = (sel) => [['답을 기다려요', [Q.pay]], ['최근', [Q.log, Q.sale]]];

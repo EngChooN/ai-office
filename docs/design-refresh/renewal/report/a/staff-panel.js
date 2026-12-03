@@ -9,20 +9,20 @@
     .staff-panel-ph .av{border-radius:12px}
     .staff-panel-ph .pm{flex:1;min-width:0}
     .staff-panel-ph .pm b{display:block;font-size:18px;line-height:26px}
-    .staff-panel-ph .pm span{font-size:12px;line-height:18px;color:var(--muted)}
+    .staff-panel-ph .pm span{font-size:max(var(--fs-min),12px);line-height:max(var(--lh-min),18px);color:var(--muted)}
     .staff-panel-ph .pa{display:flex;gap:8px;flex-wrap:wrap}
     @media (max-width:767px){.staff-panel-ph .pa{display:none}}
     .staff-panel-tabs .tabs{border-top:1px solid var(--line)}
     .staff-panel-log{display:flex;flex-direction:column;gap:16px;padding:16px;background:var(--page);min-width:0}
     .staff-panel-foot{padding:12px 16px 16px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:8px}
-    .staff-panel-strip{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 16px;background:var(--waitbg);color:var(--wait);font-size:13px;line-height:20px;border-top:1px solid #F3D58A}
+    .staff-panel-strip{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 16px;background:var(--waitbg);color:var(--wait);font-size:max(var(--fs-min),13px);line-height:max(var(--lh-min),20px);border-top:1px solid #F3D58A}
     .staff-panel-strip .grow{min-width:140px}
-    .staff-panel-run{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 16px;background:var(--sel);color:var(--press);font-size:13px;line-height:20px}
+    .staff-panel-run{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 16px;background:var(--sel);color:var(--press);font-size:max(var(--fs-min),13px);line-height:max(var(--lh-min),20px)}
     .staff-panel-run .grow{min-width:140px}
     .staff-panel-seg{display:flex;gap:8px;flex-wrap:wrap;padding:12px 16px}
     .staff-panel-card{border:2px solid #E7B949;border-radius:12px;padding:12px;margin:0 16px 12px;display:flex;flex-direction:column;gap:8px;background:var(--surface)}
     .staff-panel-card .act{display:flex;gap:8px;flex-wrap:wrap}
-    .staff-panel-sub{font-size:12px;line-height:18px;font-weight:700;color:var(--muted);padding:8px 16px 6px;border-top:1px solid var(--line);background:var(--surface2)}
+    .staff-panel-sub{font-size:max(var(--fs-min),12px);line-height:max(var(--lh-min),18px);font-weight:700;color:var(--muted);padding:8px 16px 6px;border-top:1px solid var(--line);background:var(--surface2)}
     .staff-panel-sub.wait{color:var(--wait);background:var(--waitbg)}
     .staff-panel-tabs .tabs{align-items:center}
     .staff-panel-tabs .tab.adv-tab{margin-left:auto;color:var(--muted);font-weight:600}
@@ -30,29 +30,31 @@
     .staff-panel-ph .pa .iconbtn{width:40px;height:40px}
     .staff-panel-ph .pa .iconbtn.on{background:var(--sel);color:var(--press)}
     .staff-panel-pop{position:absolute;top:calc(100% + 4px);right:0;z-index:20;width:264px;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow-win);padding:4px 0}
-    .staff-panel-mi{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;padding:6px 14px;border:0;background:none;font:inherit;font-size:14px;line-height:20px;color:var(--text);text-align:left}
+    .staff-panel-mi{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;padding:6px 14px;border:0;background:none;font:inherit;font-size:max(var(--fs-min),14px);line-height:max(var(--lh-min),20px);color:var(--text);text-align:left}
     .staff-panel-mi .mm{flex:1;min-width:0;display:flex;flex-direction:column}
-    .staff-panel-mi .mm span{font-size:12px;line-height:18px;color:var(--muted)}
-    .staff-panel-mi .cb{flex:none;width:20px;height:20px;border-radius:6px;border:2px solid var(--input);display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;color:#fff}
+    .staff-panel-mi .mm span{font-size:max(var(--fs-min),12px);line-height:max(var(--lh-min),18px);color:var(--muted)}
+    .staff-panel-mi .cb{flex:none;width:20px;height:20px;border-radius:6px;border:2px solid var(--input);display:inline-flex;align-items:center;justify-content:center;font-size:max(var(--fs-min),12px);font-weight:800;color:#fff}
     .staff-panel-mi .cb.on{background:var(--primary);border-color:var(--primary)}
     .staff-panel-mi.danger{color:var(--err);font-weight:650}
     .staff-panel-mdiv{height:1px;background:var(--line);margin:4px 0}
+    .staff-panel-mnote{display:flex;align-items:flex-start;gap:8px;margin:4px 8px 4px;padding:8px 10px;border-radius:8px;background:var(--surface2);color:var(--muted);font-size:max(var(--fs-min),12px);line-height:max(var(--lh-min),18px)}
+    .staff-panel-mnote .ic{flex:none;margin-top:1px}
     .staff-panel-sheet{position:fixed;inset:0;z-index:30;background:rgba(0,0,0,.36);display:flex;align-items:flex-end}
     .staff-panel-sheet .sh-in{width:100%;background:var(--surface);border-radius:12px 12px 0 0;box-shadow:var(--shadow-win);padding:8px 8px 34px}
     .staff-panel-sheet h2{font-size:18px;line-height:26px;margin:0 8px 8px}
     .staff-panel-sheet .staff-panel-mi{font-size:16px;line-height:24px;padding:8px}
     .staff-panel-sheet .staff-panel-mi .mm span{font-size:16px;line-height:24px}
     .staff-panel-help{display:inline-block;align-self:flex-start}
-    .staff-panel-help>summary{list-style:none;display:inline-flex;align-items:center;gap:4px;min-height:32px;padding:0 10px;border-radius:16px;background:var(--surface);border:1px solid var(--line);color:var(--press);font-size:13px;line-height:20px;font-weight:650;cursor:pointer}
+    .staff-panel-help>summary{list-style:none;display:inline-flex;align-items:center;gap:4px;min-height:32px;padding:0 10px;border-radius:16px;background:var(--surface);border:1px solid var(--line);color:var(--press);font-size:max(var(--fs-min),13px);line-height:max(var(--lh-min),20px);font-weight:650;cursor:pointer}
     .staff-panel-help>summary::-webkit-details-marker{display:none}
-    .staff-panel-help ul{margin:6px 0 0;padding:8px 12px;list-style:none;background:var(--surface);border:1px solid var(--line);border-radius:8px;font-size:13px;line-height:20px;color:var(--text)}
+    .staff-panel-help ul{margin:6px 0 0;padding:8px 12px;list-style:none;background:var(--surface);border:1px solid var(--line);border-radius:8px;font-size:max(var(--fs-min),13px);line-height:max(var(--lh-min),20px);color:var(--text)}
     .staff-panel-help ul span{color:var(--muted)}
     @media (max-width:767px){
       .staff-panel-help>summary{min-height:48px;font-size:16px;padding:0 14px}
       .staff-panel-help ul{font-size:16px;line-height:24px}
       .staff-panel-run{font-size:16px;line-height:24px}
     }
-    .staff-panel-tabs .tab.adv-tab .al{display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:4px;background:var(--surface2);color:var(--text);font-size:12px}
+    .staff-panel-tabs .tab.adv-tab .al{display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:4px;background:var(--surface2);color:var(--text);font-size:max(var(--fs-min),12px)}
   </style>`;
 
   const ST = { work: ['info', '▶ 일하는 중'], wait: ['wait', '⏳ 확인 필요'], rest: ['neutral', '– 쉬는 중'], err: ['err', '! 문제 생김'] };
@@ -63,18 +65,21 @@
 
   // ⋯ 메뉴(fill-spec B1①): 매뉴얼대로 일 시키기 / 지시·보고만 보기 / 대화 기록 저장하기 / ─ / 퇴사시키기…
   // 입력창 ＋ 메뉴(파일 붙이기·매뉴얼대로 시키기·고급: 명령어 목록)는 chat · plus-menu와 같음 — 이 칸에 따로 그리지 않음
-  const menuItems = () => `<button class="staff-panel-mi" role="menuitem">${ic('book', 18)}<span class="mm">매뉴얼대로 일 시키기</span></button>
+  // o.work: 업무 모드 — 꾸미기 성격인 '생김새 바꾸기'를 숨기고 메뉴 아래에 이유·끄는 곳 한 줄
+  const menuItems = (o = {}) => `<button class="staff-panel-mi" role="menuitem">${ic('book', 18)}<span class="mm">매뉴얼대로 일 시키기</span></button>
       <button class="staff-panel-mi" role="menuitemcheckbox" aria-checked="false"><span class="cb"></span><span class="mm">지시·보고만 보기<span>도구를 쓴 기록은 숨겨요</span></span></button>
       <button class="staff-panel-mi" role="menuitem">${ic('download', 18)}<span class="mm">대화 기록 저장하기</span></button>
+      ${o.work ? '' : `<button class="staff-panel-mi" role="menuitem">${ic('edit', 18)}<span class="mm">생김새 바꾸기</span></button>`}
       <div class="staff-panel-mdiv" role="separator"></div>
-      <button class="staff-panel-mi danger" role="menuitem">${ic('trash', 18)}<span class="mm">퇴사시키기…</span></button>`;
-  const menuPop = (k) => `<div class="staff-panel-pop" role="menu" aria-label="${NAME[k]}에게 더 할 일">${menuItems()}</div>`;
-  const menuSheet = (k) => `<div class="staff-panel-sheet ph-only"><div class="sh-in" role="menu" aria-label="${NAME[k]}에게 더 할 일"><div class="grab"></div><h2>${NAME[k]}에게 더 할 일</h2>${menuItems()}</div></div>`;
+      <button class="staff-panel-mi danger" role="menuitem">${ic('trash', 18)}<span class="mm">퇴사시키기…</span></button>
+      ${o.work ? `<div class="staff-panel-mnote" role="note">${ic('eye', 16)}<span>업무 모드라 생김새 바꾸기는 숨겨 두었어요 · <span style="white-space:nowrap">설정 › 일반</span>에서 끌 수 있어요</span></div>` : ''}`;
+  const menuPop = (k, o) => `<div class="staff-panel-pop" role="menu" aria-label="${NAME[k]}에게 더 할 일">${menuItems(o)}</div>`;
+  const menuSheet = (k, o) => `<div class="staff-panel-sheet ph-only"><div class="sh-in" role="menu" aria-label="${NAME[k]}에게 더 할 일"><div class="grab"></div><h2>${NAME[k]}에게 더 할 일</h2>${menuItems(o)}</div></div>`;
   // 도우미 칩(fill-spec §4-4): 누르면 '도우미가 하는 일' 2줄
   const helpers = (open) => `<details class="staff-panel-help"${open ? ' open' : ''}><summary>${ic('people', 16)}도우미 2명 ${ic('down', 14)}</summary><ul><li>• 지난주 매출 표 읽기 <span>· 1분째</span></li><li>• 지역별 합계 비교 <span>· 40초째</span></li></ul></details>`;
 
   const panel = (k, tab, inner, o = {}) => `<section class="pane" aria-label="${NAME[k]} 패널">
-      <div class="staff-panel-ph">${face(k, 48)}<div class="pm"><b>${NAME[k]}</b><span>${ROLE[k]} · ${o.status || '▶ 일하는 중'}</span></div><div class="pa">${btn('일 시키기')}<button class="iconbtn${o.menu ? ' on' : ''}" aria-label="더 할 일" aria-haspopup="menu"${o.menu ? ' aria-expanded="true"' : ''}>${ic('more')}</button><button class="iconbtn" aria-label="닫기">${ic('close')}</button>${o.menu ? menuPop(k) : ''}</div></div>
+      <div class="staff-panel-ph">${face(k, 48)}<div class="pm"><b>${NAME[k]}</b><span>${ROLE[k]} · ${o.status || '▶ 일하는 중'}</span></div><div class="pa">${btn('일 시키기')}<button class="iconbtn${o.menu ? ' on' : ''}" aria-label="더 할 일" aria-haspopup="menu"${o.menu ? ' aria-expanded="true"' : ''}>${ic('more')}</button><button class="iconbtn" aria-label="닫기">${ic('close')}</button>${o.menu ? menuPop(k, { work: o.work }) : ''}</div></div>
       <div class="staff-panel-tabs hscroll">${R.tabs([['대화', null, tab === 'chat'], ['결재', o.waitN ?? 0, tab === 'approve'], ['소개', null]]).replace(/<\/div>$/, `<button class="tab adv-tab" aria-haspopup="menu" aria-label="고급: 도구·바뀐 파일"><span class="al">고급</span>도구·바뀐 파일 ${ic('down', 14)}</button></div>`)}</div>
       ${inner}</section>`;
 
@@ -153,6 +158,11 @@
       body: split('ryu', panel('ryu', 'chat', chatTab(`${meBub('주간 매출 요약해 주세요. 지난주와 비교도요.', '13:53')}
           ${staffBub('ryu', '매출 표 7개를 읽었어요. 지금 지난주와 비교하는 중이에요.', '14:05')}`, { hint: true }), { menu: true }), aside('ryu')),
       overlay: menuSheet('ryu')
+    }),
+    // 업무 모드(설정 › 일반)에서 ⋯ 메뉴: '생김새 바꾸기'만 빠지고 메뉴 아래에 안내 한 줄
+    'menu-work': () => page('ryu', {
+      body: split('ryu', panel('ryu', 'chat', chatTab(`${staffBub('ryu', '주간 매출 요약 끝냈어요. 지난주보다 8% 늘었어요.', '14:30')}`, { hint: true }), { menu: true, work: true, status: '– 쉬는 중' }), aside('ryu')),
+      overlay: menuSheet('ryu', { work: true })
     }),
     many: () => page('pyo', {
       body: split('pyo', panel('pyo', 'approve', approveTab({ hist: true, waitN: 12, histN: 240,

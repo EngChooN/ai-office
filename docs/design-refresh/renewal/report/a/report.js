@@ -8,31 +8,32 @@
     .report-date .dd{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 12px;border:1px solid var(--input);border-radius:8px;background:var(--surface);font-weight:650}
     .report-date .nav{width:40px;height:40px;display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--input);border-radius:8px;background:var(--surface);color:var(--text);flex:none}
     .report-date .nav.off{color:var(--line);border-color:var(--line)}
+    @media (max-width:767px){.report-date .nav{width:48px;height:48px}.report-line{min-height:48px}}
     .report-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
     @media (min-width:768px){ .report-stats{grid-template-columns:repeat(4,minmax(0,1fr))} }
     .report-stat{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 16px;min-width:0;text-align:left}
     .report-stat.on{box-shadow:inset 0 0 0 2px var(--primary);border-color:var(--primary)}
-    .report-stat span{display:block;font-size:12px;line-height:18px;color:var(--muted)}
+    .report-stat span{display:block;font-size:max(var(--fs-min),12px);line-height:max(var(--lh-min),18px);color:var(--muted)}
     .report-stat b{display:block;font-size:24px;line-height:32px}
-    .report-stat i{display:block;font-style:normal;font-size:12px;line-height:18px;color:var(--muted)}
+    .report-stat i{display:block;font-style:normal;font-size:max(var(--fs-min),12px);line-height:max(var(--lh-min),18px);color:var(--muted)}
     .report-stat.bad b{color:var(--err)}
     .report-grp{border-top:1px solid var(--line)}
     .report-grp .gh{display:flex;align-items:center;gap:10px;padding:12px 16px 4px}
     .report-grp .gh .gm{flex:1;min-width:0}
-    .report-grp .gh b{display:block;font-size:14px;line-height:20px}
-    .report-grp .gh span{font-size:12px;line-height:18px;color:var(--muted)}
-    .report-line{display:flex;gap:8px;align-items:flex-start;padding:8px 16px;font-size:13px;line-height:20px;min-width:0}
+    .report-grp .gh b{display:block;font-size:max(var(--fs-min),14px);line-height:max(var(--lh-min),20px)}
+    .report-grp .gh span{font-size:max(var(--fs-min),12px);line-height:max(var(--lh-min),18px);color:var(--muted)}
+    .report-line{display:flex;gap:8px;align-items:flex-start;padding:8px 16px;font-size:max(var(--fs-min),13px);line-height:max(var(--lh-min),20px);min-width:0}
     .report-line.sel{background:var(--sel);box-shadow:inset 3px 0 0 var(--primary)}
     .report-line.new{background:#F2F6FF}
     .report-line time{width:40px;flex:none;color:var(--muted)}
     .report-line .lt{flex:1;min-width:0;overflow-wrap:anywhere}
-    .report-copy{font-size:13px;line-height:20px;white-space:pre-wrap;overflow-wrap:anywhere;background:var(--surface2);border-radius:8px;padding:10px 12px}
+    .report-copy{font-size:max(var(--fs-min),13px);line-height:max(var(--lh-min),20px);white-space:pre-wrap;overflow-wrap:anywhere;background:var(--surface2);border-radius:8px;padding:10px 12px}
   </style>`;
 
   const K = { done: ['ok', '✓ 끝낸 일'], order: ['info', '→ 지시'], appr: ['neutral', '✓ 결재'], bad: ['err', '! 문제'], run: ['info', '▶ 진행 중'] };
   const line = (time, kind, text, o = {}) => `<div class="report-line${o.sel ? ' sel' : ''}${o.new ? ' new' : ''}" role="button" tabindex="0"><time>${time}</time>${badge(...K[kind])}<span class="lt${o.clamp ? ' clamp2' : ''}">${text}</span></div>`;
   const group = (f, counts, lines, more) => `<div class="report-grp"><div class="gh">${face(f, 32)}<div class="gm"><b>${NAME[f]}</b><span>${counts}</span></div></div>${lines.join('')}
-      ${more ? `<div style="padding:0 16px 8px"><button class="more-link">${more}</button></div>` : '<div style="height:8px"></div>'}</div>`;
+      ${more ? `<div style="padding:8px 16px 8px"><button class="more-link">${more}</button></div>` : '<div style="height:8px"></div>'}</div>`;
 
   const dateBar = (o = {}) => `<div class="report-date"><button class="nav" aria-label="전날">${ic('back', 18)}</button><span class="dd">${ic('calendar', 16)}${o.label || '오늘 · 12월 3일(목)'}</span><button class="nav${o.today === false ? '' : ' off'}" aria-label="다음 날">${ic('chev', 18)}</button>
       <span class="grow"></span>${o.right || ''}</div>`;

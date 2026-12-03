@@ -6,31 +6,31 @@
   const CSS = `<style>
     .results-filter{display:flex;flex-wrap:wrap;gap:8px;align-items:center;min-width:0}
     .results-filter .inp{flex:1 1 220px;max-width:360px}
-    .results-type{display:inline-flex;align-items:center;gap:4px;height:24px;padding:0 8px;border-radius:4px;font-size:12px;line-height:18px;font-weight:600;background:var(--surface2);color:var(--text);white-space:nowrap}
-    .results-day{font-size:12px;line-height:18px;font-weight:700;color:var(--muted);padding:10px 16px 6px;border-top:1px solid var(--line);background:var(--page)}
+    .results-type{display:inline-flex;align-items:center;gap:4px;height:24px;padding:0 8px;border-radius:4px;font-size:max(var(--fs-min),12px);line-height:max(var(--lh-min),18px);font-weight:600;background:var(--surface2);color:var(--text);white-space:nowrap}
+    .results-day{font-size:max(var(--fs-min),12px);line-height:max(var(--lh-min),18px);font-weight:700;color:var(--muted);padding:10px 16px 6px;border-top:1px solid var(--line);background:var(--page)}
     .results-links{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
     @media (min-width:1024px){ .results-links{grid-template-columns:repeat(2,minmax(0,1fr))} }
     .results-link{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;min-width:0;background:var(--surface)}
     .results-link .lm{flex:1;min-width:0}
-    .results-link .lm b{display:block;font-size:13px;line-height:20px;overflow-wrap:anywhere}
-    .results-link .lm span{font-size:12px;line-height:18px;color:var(--muted)}
-    .results-site{flex:1;display:flex;flex-direction:column;gap:4px;background:#fff;border-radius:3px;overflow:hidden;font-size:8px;line-height:11px;color:#172033;min-height:0}
+    .results-link .lm b{display:block;font-size:max(var(--fs-min),13px);line-height:max(var(--lh-min),20px);overflow-wrap:anywhere}
+    .results-link .lm span{font-size:max(var(--fs-min),12px);line-height:max(var(--lh-min),18px);color:var(--muted)}
+    .results-site{flex:1;display:flex;flex-direction:column;gap:4px;background:#fff;border-radius:3px;overflow:hidden;font-size:max(var(--fs-min),8px);line-height:max(var(--lh-min),11px);color:#172033;min-height:0}
     .results-site .rs-nav{display:flex;justify-content:space-between;align-items:center;padding:3px 6px;background:#172033;color:#fff}
     .results-site .rs-nav span{opacity:.8}
     .results-site .rs-hero{flex:1;display:flex;flex-direction:column;justify-content:center;gap:3px;padding:4px 8px;background:linear-gradient(120deg,#E8EEFF,#C9D6FB)}
-    .results-site .rs-hero b{font-size:11px;line-height:14px}
+    .results-site .rs-hero b{font-size:max(var(--fs-min),11px);line-height:max(var(--lh-min),14px)}
     .results-site .rs-hero i{align-self:flex-start;font-style:normal;background:#3156C8;color:#fff;border-radius:3px;padding:2px 6px;font-weight:700}
     .results-site .rs-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:0 6px 5px}
     .results-site .rs-cards span{border:1px solid #DCE2EC;border-radius:3px;padding:2px 3px;text-align:center}
-    .results-site.m{font-size:6px;line-height:9px}
+    .results-site.m{font-size:max(var(--fs-min),6px);line-height:max(var(--lh-min),9px)}
     .results-site.m .rs-hero{padding:3px 4px}
-    .results-site.m .rs-hero b{font-size:8px;line-height:10px}
+    .results-site.m .rs-hero b{font-size:max(var(--fs-min),8px);line-height:max(var(--lh-min),10px)}
     .results-site.m .rs-nav{padding:2px 4px}
     .results-veil{position:fixed;inset:0;z-index:29;background:rgba(0,0,0,.36)}
     .results-sheet{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--surface);border-radius:12px 12px 0 0;box-shadow:var(--shadow-win);padding:8px 16px 34px;display:flex;flex-direction:column}
     .results-sheet h2{font-size:20px;line-height:28px;margin:0 0 4px}
     .results-mi{display:flex;align-items:center;gap:10px;min-height:48px;padding:0 8px;border:0;background:none;border-radius:8px;font:inherit;font-size:16px;line-height:24px;color:var(--text);text-align:left;width:100%}
-    .results-proposal{display:inline-flex;align-items:center;gap:4px;font-size:11px;line-height:16px;color:var(--press);background:var(--sel);border-radius:4px;padding:1px 6px;font-weight:600}
+    .results-proposal{display:inline-flex;align-items:center;gap:4px;font-size:max(var(--fs-min),11px);line-height:max(var(--lh-min),16px);color:var(--press);background:var(--sel);border-radius:4px;padding:1px 6px;font-weight:600}
   </style>`;
 
   const TYPE = { doc: '문서', screen: '화면', file: '파일', report: '보고' };
@@ -119,6 +119,7 @@
     phoneActions: `<button class="iconbtn" aria-label="찾기">${ic('search')}</button><button class="iconbtn" aria-label="더 할 일: 데모데이 열기·하루 기록" aria-haspopup="menu">${ic('more')}</button>`
   };
   const page = (o) => CSS + R.shell({ ...head, ...o });
+  const phoneSheetOpen = (h) => (window.matchMedia('(max-width:767px)').matches ? h.replace('<div class="app', '<div aria-hidden="true" class="app') : h);
   // 폰 머리 ⋯ 메뉴(열린 모습): 데모데이 열기 · 하루 기록 보기
   const phoneMore = `<div class="ph-only"><div class="results-veil"></div><div class="results-sheet" role="menu" aria-label="더 할 일"><div class="grab"></div><h2>더 할 일</h2>
       <button class="results-mi" role="menuitem">🎤 데모데이 열기</button><button class="results-mi" role="menuitem">${ic('calendar')}하루 기록 보기</button>${btn('닫기', 'secondary', { block: true })}</div></div>`;
@@ -183,13 +184,14 @@
         })}</div>${aside()}</div>`
     }),
 
-    many: () => page({
+    // 폰은 머리 ⋯ 메뉴(아래 시트)가 열린 모습 → 폰에서만 뒤 화면을 보조기술에서 숨김(PC는 메뉴 없음)
+    many: () => phoneSheetOpen(page({
       counts: { today: 3, inbox: 128 },
       overlay: phoneMore,
       body: `${filters({ q: '검토', period: 'all', type: '화면', proj: '앱' })}
         <div class="hstack small muted"><b style="color:var(--text)">342건 중 61건</b><span>· 조건: ‘검토’ · 화면 · 앱 · 전체 기간</span><button class="more-link">필터 지우기</button></div>
         <div class="split has-aside"><div class="list">${list(`${day('오늘 · 4건', [RES[0], { ...RES[2], id: 'b1', t: '배너 3종 색 검토', when: '오늘 10:02' }], 'home')}${day('이번 주 · 18건', [RES[2], { ...RES[3], id: 'b2', t: '결제 화면 검토', types: [['screen', 4]] }, { ...RES[0], id: 'b3', t: '설정 화면 검토', f: 'chae', when: '11월 30일 16:40' }])}${day('지난달 · 39건', [{ ...RES[2], id: 'b4', t: '온보딩 화면 검토', when: '11월 12일' }])}`, { count: 61, note: '‘검토’ 검색 · 완료 시각 순', more: '50건 더 보기 (남은 55건) ›' })}</div>
         <div class="detail">${homeDetail()}</div>${aside({ total: 342, report: 64, screen: 131, doc: 147 })}</div>`
-    })
+    }))
   });
 })();

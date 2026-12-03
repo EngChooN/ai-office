@@ -9,18 +9,18 @@
     .staff-ph .av{border-radius:12px}
     .staff-ph .pm{flex:1;min-width:200px}
     .staff-ph .dt{margin:0 0 4px}
-    .staff-sum{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13px;line-height:20px;color:var(--muted);padding:0 16px 12px}
+    .staff-sum{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:max(var(--fs-min),13px);line-height:max(var(--lh-min),20px);color:var(--muted);padding:0 16px 12px}
     .staff-sum b{color:var(--text)}
     .staff-tools{display:flex;gap:8px;flex-wrap:wrap;padding:0 16px 12px}
     .staff-tools .inp{flex:1 1 180px;height:40px}
-    .staff-grp{font-size:12px;line-height:18px;font-weight:700;color:var(--muted);padding:10px 16px 6px;border-top:1px solid var(--line);background:var(--surface2)}
+    .staff-grp{font-size:max(var(--fs-min),12px);line-height:max(var(--lh-min),18px);font-weight:700;color:var(--muted);padding:10px 16px 6px;border-top:1px solid var(--line);background:var(--surface2)}
     .staff-grp.wait{color:var(--wait);background:var(--waitbg)}
     .staff-ask{border:1px solid #F3D58A;background:var(--waitbg);border-radius:12px;padding:12px 16px}
     .staff-ask b{color:var(--wait)}
     .staff-help{display:inline-block;vertical-align:middle}
-    .staff-help>summary{list-style:none;display:inline-flex;align-items:center;gap:4px;min-height:28px;padding:0 10px;border-radius:14px;background:var(--sel);color:var(--press);font-size:12px;line-height:18px;font-weight:650;cursor:pointer}
+    .staff-help>summary{list-style:none;display:inline-flex;align-items:center;gap:4px;min-height:28px;padding:0 10px;border-radius:14px;background:var(--sel);color:var(--press);font-size:max(var(--fs-min),12px);line-height:max(var(--lh-min),18px);font-weight:650;cursor:pointer}
     .staff-help>summary::-webkit-details-marker{display:none}
-    .staff-help ul{margin:6px 0 0;padding:8px 12px;list-style:none;background:var(--surface2);border-radius:8px;font-size:13px;line-height:20px;color:var(--text)}
+    .staff-help ul{margin:6px 0 0;padding:8px 12px;list-style:none;background:var(--surface2);border-radius:8px;font-size:max(var(--fs-min),13px);line-height:max(var(--lh-min),20px);color:var(--text)}
     .staff-help ul span{color:var(--muted)}
     @media (max-width:767px){
       .staff-help>summary{min-height:48px;font-size:16px;line-height:24px;padding:0 14px;border-radius:24px}
@@ -75,10 +75,10 @@
       <div class="dsec"><h3>이런 일을 시킬 수 있어요</h3><div class="chiprow">${(CAN[k] || []).map((c) => R.chip(c)).join('')}</div><div class="why">누르면 지시 칸에 채워져요. 보내기는 직접 눌러요.</div></div>
     </section>`;
 
-  const aside = (o = {}) => `<div class="aside"><div class="card"><h3 class="ctitle" style="font-size:15px;line-height:22px;margin-bottom:8px">오늘 요약</h3>
+  const aside = (o = {}) => `<div class="aside"><div class="card"><h3 class="ctitle" style="font-size:max(var(--fs-min),15px);line-height:max(var(--lh-min),22px);margin-bottom:8px">오늘 요약</h3>
       <div class="stats" style="grid-template-columns:repeat(2,minmax(0,1fr))"><div class="stat"><span>끝낸 일</span><b class="big-num">${o.done ?? 7}</b></div><div class="stat"><span>확인 필요</span><b class="big-num">${o.wait ?? 1}</b></div></div>
       <button class="more-link">보고·결과물에서 보기 ›</button></div>
-      <div class="card"><div class="between" style="margin-bottom:8px"><h3 class="ctitle" style="font-size:15px;line-height:22px">사무실</h3><button class="more-link">사무실 보기 ›</button></div>${R.map()}</div></div>`;
+      <div class="card"><div class="between" style="margin-bottom:8px"><h3 class="ctitle" style="font-size:max(var(--fs-min),15px);line-height:max(var(--lh-min),22px)">사무실</h3><button class="more-link">사무실 보기 ›</button></div>${R.map()}</div></div>`;
 
   const subtabs = (n = 4) => R.tabs([['직원 목록', n, true], ['팀 구성', 3]]);
   const head = {

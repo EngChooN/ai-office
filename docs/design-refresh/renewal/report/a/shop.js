@@ -11,27 +11,27 @@
   .shop-tabs .tabs{border-bottom:0;flex-wrap:wrap}
   .shop-tabs{display:none}
   .shop-cat{display:flex;flex-direction:column;gap:8px}
-  .shop-catsel{display:flex;align-items:center;gap:8px;min-height:48px;padding:0 14px;border:1px solid var(--input);border-radius:12px;background:var(--surface);font:inherit;font-size:15px;line-height:22px;color:var(--text);text-align:left;width:100%}
+  .shop-catsel{display:flex;align-items:center;gap:8px;min-height:48px;padding:0 14px;border:1px solid var(--input);border-radius:12px;background:var(--surface);font:inherit;font-size:max(var(--fs-min),15px);line-height:max(var(--lh-min),22px);color:var(--text);text-align:left;width:100%}
   .shop-catsel .grow{min-width:0}
-  .shop-catsel .muted{font-size:13px}
+  .shop-catsel .muted{font-size:max(var(--fs-min),13px)}
   .shop-catnb{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
   @media (min-width:1024px){ .shop-tabs{display:block} .shop-cat{display:none} }
-  .shop-fund{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 12px;border-radius:8px;background:var(--surface2);font-size:13px;line-height:20px;color:var(--muted)}
-  .shop-fund b{color:var(--text);font-size:15px}
-  .shop-fbar{display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:13px;line-height:20px;color:var(--muted);flex-wrap:wrap}
+  .shop-fund{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 12px;border-radius:8px;background:var(--surface2);font-size:max(var(--fs-min),13px);line-height:max(var(--lh-min),20px);color:var(--muted)}
+  .shop-fund b{color:var(--text);font-size:max(var(--fs-min),15px)}
+  .shop-fbar{display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:max(var(--fs-min),13px);line-height:max(var(--lh-min),20px);color:var(--muted);flex-wrap:wrap}
   .shop-fbar b{color:var(--text);font-size:16px}
   .shop-item{display:flex;flex-direction:column;gap:8px;padding:12px}
   .shop-item h4{margin:0;overflow-wrap:anywhere}
   .shop-item p{margin:0}
   .shop-pic{aspect-ratio:4/3;border-radius:8px;background:var(--surface2);display:flex;align-items:center;justify-content:center;padding:10%;border:1px solid var(--line)}
   .shop-pic img{max-width:100%;max-height:100%;width:auto;height:auto;image-rendering:pixelated}
-  .shop-price{font-weight:700;font-size:15px;line-height:22px}
-  .shop-lock{font-size:12px;line-height:18px;color:var(--muted)}
+  .shop-price{font-weight:700;font-size:max(var(--fs-min),15px);line-height:max(var(--lh-min),22px)}
+  .shop-lock{font-size:max(var(--fs-min),12px);line-height:max(var(--lh-min),18px);color:var(--muted)}
   .shop-mis{display:flex;gap:12px;align-items:center;padding:14px 16px;border-top:1px solid var(--line);flex-wrap:wrap}
   .shop-mis:first-child{border-top:0}
   .shop-mis .mm{flex:1 1 220px;min-width:0}
-  .shop-mis .mm b{display:block;font-size:14px;line-height:20px;overflow-wrap:anywhere}
-  .shop-mis .mm span{font-size:12px;line-height:18px;color:var(--muted)}
+  .shop-mis .mm b{display:block;font-size:max(var(--fs-min),14px);line-height:max(var(--lh-min),20px);overflow-wrap:anywhere}
+  .shop-mis .mm span{font-size:max(var(--fs-min),12px);line-height:max(var(--lh-min),18px);color:var(--muted)}
   .shop-mis .pg{display:flex;align-items:center;gap:8px;margin-top:8px}
   .shop-mis .pg .progress{flex:1}
   .shop-mis.can{background:#FFFBEB;box-shadow:inset 3px 0 0 #D4A106}
@@ -45,23 +45,23 @@
   .shop-set{display:flex;flex-direction:column;gap:10px}
   .shop-set h4{margin:0}
   .shop-set4{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-  .shop-set4>div{display:flex;flex-direction:column;align-items:center;gap:2px;text-align:center;font-size:12px;line-height:18px;min-width:0}
+  .shop-set4>div{display:flex;flex-direction:column;align-items:center;gap:2px;text-align:center;font-size:max(var(--fs-min),12px);line-height:max(var(--lh-min),18px);min-width:0}
   .shop-set4 .shop-pic{width:100%;padding:12%}
   .shop-set4 .miss img{filter:brightness(0);opacity:.18}
   .shop-set4 .miss>span{color:var(--muted)}
-  .shop-set4 .more-link{padding:0;font-size:12px;line-height:18px}
+  .shop-set4 .more-link{padding:0;font-size:max(var(--fs-min),12px);line-height:max(var(--lh-min),18px)}
   .shop-ttl{display:flex;gap:12px;align-items:center;padding:12px 16px;border-top:1px solid var(--line);flex-wrap:wrap}
   .shop-ttl .mm{flex:1 1 200px;min-width:0}
-  .shop-ttl .mm b{display:block;font-size:14px;line-height:20px}
-  .shop-ttl .mm span{font-size:12px;line-height:18px;color:var(--muted)}
+  .shop-ttl .mm b{display:block;font-size:max(var(--fs-min),14px);line-height:max(var(--lh-min),20px)}
+  .shop-ttl .mm span{font-size:max(var(--fs-min),12px);line-height:max(var(--lh-min),18px);color:var(--muted)}
   .shop-ttl.on{background:var(--sel);box-shadow:inset 3px 0 0 var(--primary)}
   .shop-ttl .side-act{display:flex;gap:8px;align-items:center;flex:none}
-  .shop-day{font-size:12px;line-height:18px;font-weight:700;color:var(--muted);padding:8px 16px;background:var(--surface2);border-top:1px solid var(--line)}
-  .shop-led{display:flex;gap:12px;align-items:baseline;padding:12px 16px;border-top:1px solid var(--line);font-size:14px;line-height:20px;flex-wrap:wrap}
+  .shop-day{font-size:max(var(--fs-min),12px);line-height:max(var(--lh-min),18px);font-weight:700;color:var(--muted);padding:8px 16px;background:var(--surface2);border-top:1px solid var(--line)}
+  .shop-led{display:flex;gap:12px;align-items:baseline;padding:12px 16px;border-top:1px solid var(--line);font-size:max(var(--fs-min),14px);line-height:max(var(--lh-min),20px);flex-wrap:wrap}
   .shop-led .amt{flex:none;min-width:96px;font-variant-numeric:tabular-nums}
   .shop-led .amt.plus{color:var(--ok)}
   .shop-led .grow{min-width:0}
-  .shop-led time{flex:none;color:var(--muted);font-size:12px}
+  .shop-led time{flex:none;color:var(--muted);font-size:max(var(--fs-min),12px)}
   .shop-wall{aspect-ratio:4/3;border-radius:8px;border:1px solid var(--line)}
   @media (max-width:767px){ .shop-wall{aspect-ratio:3/1} }
   @media (max-width:767px){
@@ -69,7 +69,21 @@
     .shop-p16 .badge{height:auto;min-height:24px}
     .shop-p16 .shop-set4 .more-link{min-height:48px}
     .shop-p16 .shop-ttl .side-act,.shop-p16 .shop-ttl .side-act .btn{flex:1 1 100%}
+    /* 도감 물건: 폰은 1열 줄(그림 | 이름 + 없음·어디서 사나요?) */
+    .shop-set4{grid-template-columns:minmax(0,1fr);gap:0}
+    .shop-set4>div{display:grid;grid-template-columns:88px minmax(0,1fr);grid-template-rows:auto auto;align-items:center;column-gap:12px;text-align:left;padding:8px 0;border-top:1px solid var(--line)}
+    .shop-set4>div .shop-pic{grid-row:1 / span 2;padding:10%}
+    .shop-set4>div>span{align-self:end}
+    .shop-set4>div:not(.miss)>span{grid-row:1 / span 2;align-self:center}
+    .shop-set4 .more-link{justify-self:start;align-self:start}
+    .shop-set4 .shop-got{color:var(--ok);font-weight:600}
   }
+  .shop-set4 .shop-got{display:none}
+  @media (max-width:767px){ .shop-set4 .shop-got{display:inline} }
+  .shop-ledsum{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:baseline;padding:12px 16px;font-size:max(var(--fs-min),14px);line-height:max(var(--lh-min),20px)}
+  .shop-ledsum b{font-variant-numeric:tabular-nums}
+  .shop-ledsum .eq{flex:1 0 100%;color:var(--muted);font-size:max(var(--fs-min),12px);line-height:max(var(--lh-min),18px)}
+  @media (max-width:767px){ .shop-ledsum,.shop-ledsum .eq{font-size:16px;line-height:24px} }
   </style>`;
 
   const TABS = ['오늘의 특가', '가구·소품', '레벨 전용', '벽지', '바닥', '책상', '의자', '도감', '미션·업적', '코인 내역'];
@@ -132,10 +146,10 @@
   const aside = (o = {}) => { o = { can: 3, ...o }; return `<aside class="shop-aside stack">
       <div class="card"><div class="lbl-s">가진 코인 · 진짜 돈이 아니에요</div><div class="big-num">${(o.fund ?? 1240000).toLocaleString('ko-KR')}</div>
         <div class="small muted" style="margin-top:4px">Lv.4 · 다음 레벨까지 끝낸 업무 8건</div><div class="progress" style="margin-top:8px"><i style="width:72%"></i></div></div>
-      <div class="card"><div class="between"><h3 class="ctitle" style="font-size:15px;line-height:22px">받을 보상</h3>${o.can ? badge('wait', `⏳ ${o.can}건`) : badge('neutral', '0건')}</div>
+      <div class="card"><div class="between"><h3 class="ctitle" style="font-size:max(var(--fs-min),15px);line-height:max(var(--lh-min),22px)">받을 보상</h3>${o.can ? badge('wait', `⏳ ${o.can}건`) : badge('neutral', '0건')}</div>
         <p class="small muted" style="margin:6px 0 0">${o.can ? `미션 ${o.can}개를 끝냈어요. 받기를 누르면 코인이 들어와요.` : '지금 받을 보상이 없어요.'}</p>
         ${o.can ? `<div class="act" style="margin-top:12px">${btn(`모두 받기 (${o.can})`, 'primary', { block: true })}</div>` : ''}</div>
-      <div class="card"><div class="between" style="margin-bottom:4px"><h3 class="ctitle" style="font-size:15px;line-height:22px">최근 코인 내역</h3><button class="more-link">코인 내역 ›</button></div>
+      <div class="card"><div class="between" style="margin-bottom:4px"><h3 class="ctitle" style="font-size:max(var(--fs-min),15px);line-height:max(var(--lh-min),22px)">최근 코인 내역</h3><button class="more-link">코인 내역 ›</button></div>
         ${o.histEmpty ? '<p class="small muted" style="margin:4px 0 0">아직 코인 내역이 없어요. 미션을 끝내면 여기에 쌓여요.</p>' : ''}
         ${(o.hist || [['＋', '미션 보상', '+30,000', '오늘 10:12'], ['－', '초록 화분', '−18,000', '어제 17:40'], ['＋', '레벨업 보상', '+100,000', '12월 1일']]).map(([s, t, a, w]) => `<div class="mrow"><span class="badge ${s === '＋' ? 'ok' : 'neutral'}">${s}</span><div class="mm"><b>${t}</b><span>${w}</span></div><b class="small">${a}</b></div>`).join('')}</div>
     </aside>`; };
@@ -151,18 +165,22 @@
     const full = got === d.items.length;
     return `<div class="card shop-set"><div class="between"><h4>${d.n}</h4>${badge(full ? 'ok' : 'neutral', `${got}/${d.items.length}`)}</div>
       ${full ? badge('ok', '✓ 완성! 보너스 코인 50,000 받음') : ''}
-      <div class="shop-set4">${d.items.map(([n, art, have]) => `<div class="${have ? '' : 'miss'}"><div class="shop-pic"><img src="${R.asset(`furn-${art}.png`)}" alt="${have ? n : `${n} · 아직 없음`}"></div><span>${n}</span>${have ? '' : '<button class="more-link">어디서 사나요?</button>'}</div>`).join('')}</div></div>`;
+      <div class="shop-set4">${d.items.map(([n, art, have]) => `<div class="${have ? '' : 'miss'}"><div class="shop-pic"><img src="${R.asset(`furn-${art}.png`)}" alt="${have ? n : `${n} · 아직 없음`}"></div><span>${n}${have ? '<span class="shop-got"> · ✓ 가짐</span>' : '<span class="muted"> · 아직 없음</span>'}</span>${have ? '' : '<button class="more-link">어디서 사나요?</button>'}</div>`).join('')}</div></div>`;
   };
   // 칭호: [이름, 얻은 이유, 쓰는 중]
   const TITLES = [['결재 달인', '첫 결재 10건 처리하기로 얻었어요', true], ['회의 진행자', '회의 3번 열기로 얻었어요'], ['팀 만들기 선수', '직원 4명 모으기로 얻었어요']];
   const title = ([n, d, on]) => `<div class="shop-ttl${on ? ' on' : ''}"><div class="mm"><b>${n}</b><span>${d}</span></div>
       <div class="side-act">${on ? `${badge('info', '쓰는 중')}${btn('칭호 벗기', 'ghost')}` : btn('이 칭호 쓰기')}</div></div>`;
-  // 코인 내역: [날짜, [[증감, 내용, 시각]]]
+  // 코인 내역: [날짜, [[증감, 내용, 시각]]]. 다른 상황과 같은 하루로 맞춤(대표 미확인 · 리더 추천안):
+  //   주 시작(11월 30일 월) 1,128,000 → 12/1 레벨업 +100,000 = 1,228,000 → 12/3 초록 화분 −18,000 = 1,210,000
+  //   → 12/4 10:12 미션 보상 +30,000 = 1,240,000(대부분 상황의 '가진 코인') → 14:20 미션 보상 3건 +100,000 = 1,340,000(done)
+  //   → 14:35 오락기 −220,000(상점 값) = 1,120,000(ledger). error 칸의 오락기 실패는 그 전 시도라 코인이 빠지지 않음
   const LEDGER = [
-    ['오늘 · 12월 4일', [['+100,000', '미션 보상 3건', '14:20'], ['−340,000', '오락기 구입', '11:02']]],
-    ['어제 · 12월 3일', [['−18,000', '초록 화분 구입', '17:40'], ['+30,000', '미션 보상', '10:12']]],
+    ['오늘 · 12월 4일', [['−220,000', '오락기 구입', '14:35'], ['+100,000', '미션 보상 3건', '14:20'], ['+30,000', '미션 보상', '10:12']]],
+    ['어제 · 12월 3일', [['−18,000', '초록 화분 구입', '17:40']]],
     ['12월 1일', [['+100,000', '레벨업 보상', '09:00']]]
   ];
+  const LEDGER_FUND = 1120000;
   // 벽지: [이름, 색 견본, 상태 now|own|buy, 값, 겨울 한정]
   const WALLS = [
     ['하늘색 줄무늬 벽지', 'repeating-linear-gradient(90deg,#DDEBFA 0 14px,#C9DDF5 14px 28px)', 'now'],
@@ -176,11 +194,12 @@
       <h4>${n}</h4>
       <div class="between" style="margin-top:auto">${st === 'now' ? '<span class="small muted">사무실 벽에 붙어 있어요</span>' : st === 'own' ? `<span class="small muted">산 물건</span>${btn('적용', 'primary')}` : btn(`사기 · ${won(p)}`)}</div></div>`;
 
+  const fundActs = (amt = 1240000) => `<span class="shop-fund">${ic('coin', 16)} 가진 코인 <b>${amt.toLocaleString('ko-KR')}</b></span><div class="inp pc-wide-only" style="width:200px;height:40px">${ic('search', 16)}<span class="ph">물건 찾기</span></div>`;
   const head = {
     active: 'shop', title: '꾸미기 상점', sub: '코인으로 사무실 물건을 사고 미션 보상을 받아요 · 코인은 진짜 돈이 아니에요 · 예시 자료',
-    actions: `<span class="shop-fund">${ic('coin', 16)} 가진 코인 <b>1,240,000</b></span><div class="inp pc-wide-only" style="width:200px;height:40px">${ic('search', 16)}<span class="ph">물건 찾기</span></div>`
+    actions: fundActs()
   };
-  const page = (main, o = {}) => R.shell({ ...head, ...o.shell, body: `${CSS}${fundBar(o.fund)}<div class="shop-grid"><div class="stack">${main}</div>${aside(o.aside)}</div>` });
+  const page = (main, o = {}) => R.shell({ ...head, ...(o.fund ? { actions: fundActs(o.fund) } : {}), ...o.shell, body: `${CSS}${fundBar(o.fund)}<div class="shop-grid"><div class="stack">${main}</div>${aside(o.aside)}</div>` });
 
   R.page('shop', {
     empty: () => page(`${tabsBar('가구·소품', 0)}${filters({ grade: '◆ 전설', buyable: true })}
@@ -254,9 +273,13 @@
     // 코인 내역(대조 1262). 빈 상태 문구(대조 1255)는 shop · empty 오른쪽 '최근 코인 내역' 카드에 그림
     // 몇 건까지 보이는지 // 확인 필요: 코인 내역 최대 개수
     ledger: () => page(`<div class="stack shop-p16">${tabsBar('코인 내역', 0)}
-        <div class="between"><div class="chips">${R.chip('이번 주', true)}${R.chip('이번 달')}${R.chip('전체')}</div><span class="small muted">이번 주 +230,000 · −358,000</span></div>
-        <section class="pane">${LEDGER.map(([day, rows]) => `<div class="shop-day">${day}</div>${rows.map(([a, t, w]) => `<div class="shop-led"><b class="amt${a.startsWith('+') ? ' plus' : ''}">${a}</b><span class="grow">${t}</span><time>${w}</time></div>`).join('')}`).join('')}
-          <div class="pane-pad small muted" style="border-top:1px solid var(--line);text-align:center">최근 200건까지 보여요</div></section></div>`, { aside: { can: 0 } }),
+        <div class="between"><div class="chips">${R.chip('이번 주', true)}${R.chip('이번 달')}${R.chip('전체')}</div><span class="small muted">이번 주 11월 30일~12월 4일</span></div>
+        <section class="pane"><div class="shop-ledsum" aria-label="이번 주 합계"><span>들어옴 <b style="color:var(--ok)">+230,000</b></span><span>나감 <b>−238,000</b></span><span>지금 가진 코인 <b>${LEDGER_FUND.toLocaleString('ko-KR')}</b></span>
+            <span class="eq">주 시작 1,128,000 + 230,000 − 238,000 = 1,120,000</span></div>${LEDGER.map(([day, rows]) => `<div class="shop-day">${day}</div>${rows.map(([a, t, w]) => `<div class="shop-led"><b class="amt${a.startsWith('+') ? ' plus' : ''}">${a}</b><span class="grow">${t}</span><time>${w}</time></div>`).join('')}`).join('')}
+          <div class="pane-pad small muted" style="border-top:1px solid var(--line);text-align:center">최근 200건까지 보여요</div></section></div>`, {
+      fund: LEDGER_FUND,
+      aside: { can: 0, fund: LEDGER_FUND, hist: [['－', '오락기 구입', '−220,000', '오늘 14:35'], ['＋', '미션 보상 3건', '+100,000', '오늘 14:20'], ['＋', '미션 보상', '+30,000', '오늘 10:12']] }
+    }),
 
     // 벽지 적용·놓기(대조 1244·1245·1246): 쓰는 중 / 산 물건 [적용] / 안 산 물건 [사기 · 코인 n] / 시즌 배지. 가구는 산 물건이면 [놓기]
     apply: () => page(`<div class="stack shop-p16">${tabsBar('벽지', 0)}

@@ -10,7 +10,7 @@
   .phone-app-body{flex:1;padding:16px;display:flex;flex-direction:column;gap:16px;padding-bottom:calc(140px + 34px)}
   .phone-app-foot{position:fixed;left:0;right:0;bottom:0;padding:12px 16px 34px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:8px;background:var(--surface);z-index:5}
   .phone-app-foot .btn{min-height:48px}
-  .phone-app-sub{font-size:12px;line-height:18px;color:var(--muted)}
+  .phone-app-sub{font-size:max(var(--fs-min),12px);line-height:max(var(--lh-min),18px);color:var(--muted)}
   .phone-app-cam{background:#0F1524;border-radius:12px;aspect-ratio:1/1;position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden}
   .phone-app-cam .frm{width:64%;aspect-ratio:1/1;position:relative;display:flex;align-items:center;justify-content:center}
   .phone-app-cam .frm>b{position:absolute;width:28px;height:28px;border:4px solid #fff}
@@ -19,7 +19,7 @@
   .phone-app-cam .frm>b:nth-child(3){bottom:0;left:0;border-right:0;border-top:0;border-radius:0 0 0 8px}
   .phone-app-cam .frm>b:nth-child(4){bottom:0;right:0;border-left:0;border-top:0;border-radius:0 0 8px 0}
   .phone-app-cam .frm .phone-app-qr{width:72%;opacity:.55}
-  .phone-app-cam .cap{position:absolute;left:12px;right:12px;bottom:12px;color:#fff;font-size:13px;line-height:20px;text-align:center;background:rgba(0,0,0,.45);border-radius:8px;padding:6px 8px}
+  .phone-app-cam .cap{position:absolute;left:12px;right:12px;bottom:12px;color:#fff;font-size:max(var(--fs-min),13px);line-height:max(var(--lh-min),20px);text-align:center;background:rgba(0,0,0,.45);border-radius:8px;padding:6px 8px}
   .phone-app-qr{display:grid;grid-template-columns:repeat(21,1fr);aspect-ratio:1/1;background:#fff;padding:6px;border-radius:6px;width:200px;flex:none}
   .phone-app-qr i{display:block}
   .phone-app-qr i.b{background:#172033}
@@ -28,13 +28,13 @@
   .phone-app-pc.sel{border-color:var(--primary);box-shadow:inset 0 0 0 1px var(--primary);background:var(--sel)}
   .phone-app-pc .pm{flex:1;min-width:0}
   .phone-app-pc .pm b{display:block;font-size:16px;line-height:24px}
-  .phone-app-pc .pm span{display:block;font-size:13px;line-height:20px;color:var(--muted)}
+  .phone-app-pc .pm span{display:block;font-size:max(var(--fs-min),13px);line-height:max(var(--lh-min),20px);color:var(--muted)}
   .phone-app-dot{width:22px;height:22px;border-radius:50%;border:1.5px solid var(--input);flex:none;margin-top:1px;background:var(--surface)}
   .phone-app-pc.sel .phone-app-dot{border:7px solid var(--primary)}
   .phone-app-big{display:flex;flex-direction:column;align-items:center;text-align:center;gap:12px;padding:24px 0 8px}
   .phone-app-ring{width:72px;height:72px;border-radius:50%;border:6px solid var(--surface2);border-top-color:var(--primary)}
   .phone-app-mk{width:72px;height:72px;border-radius:50%;background:var(--errbg);color:var(--err);font-size:36px;font-weight:800;display:flex;align-items:center;justify-content:center}
-  .phone-app-steps{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:10px;font-size:15px;line-height:22px}
+  .phone-app-steps{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:10px;font-size:max(var(--fs-min),15px);line-height:max(var(--lh-min),22px)}
   .phone-app-steps li{display:flex;gap:10px;min-width:0}
   .phone-app-steps li>span:first-child{flex:none;width:22px;text-align:center;font-weight:700}
   .phone-app-steps li.ok>span:first-child{color:var(--ok)}
@@ -47,7 +47,7 @@
   .phone-app-qrcard{display:flex;gap:20px;align-items:flex-start;flex-wrap:wrap}
   .phone-app-qrcard .qm{flex:1;min-width:220px;display:flex;flex-direction:column;gap:8px}
   .phone-app-qrbox{position:relative;flex:none}
-  .phone-app-qrbox .lab{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:var(--surface);border:1px solid var(--err);color:var(--err);font-weight:700;font-size:13px;line-height:20px;border-radius:6px;padding:4px 10px;white-space:nowrap}
+  .phone-app-qrbox .lab{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:var(--surface);border:1px solid var(--err);color:var(--err);font-weight:700;font-size:max(var(--fs-min),13px);line-height:max(var(--lh-min),20px);border-radius:6px;padding:4px 10px;white-space:nowrap}
   .phone-app-code{font-size:22px;line-height:30px;font-weight:800;letter-spacing:3px}
   /* 설정 분류 5개(일반 / AI·업무 / 사무실 / 연결 / 고급 설정): PC 왼쪽 목록, 태블릿 가로 칩 (fill-spec §3-4) */
   .phone-app-set{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-items:start}
@@ -57,7 +57,7 @@
     .phone-app-snav{display:flex;flex-direction:column;gap:4px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:8px}
     .phone-app-schips{display:none}
   }
-  .phone-app-snav button{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 12px;border:0;border-radius:8px;background:none;font:inherit;font-size:14px;font-weight:600;color:var(--text);text-align:left}
+  .phone-app-snav button{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 12px;border:0;border-radius:8px;background:none;font:inherit;font-size:max(var(--fs-min),14px);font-weight:600;color:var(--text);text-align:left}
   .phone-app-snav button.on{background:var(--sel);color:var(--press);box-shadow:inset 3px 0 0 var(--primary)}
   .phone-app-schips .chips{flex-wrap:nowrap}
   </style>`;
@@ -100,7 +100,7 @@
   })}</div>`;
   const qrCard = (o = {}) => `<section class="card stack" style="gap:12px"><div class="between"><h3 class="ctitle" style="font-size:16px;line-height:24px">폰 앱으로 이 QR을 찍어 주세요</h3>${o.badge || badge('info', '◎ 기다리는 중')}</div>
       <div class="phone-app-qrcard"><div class="phone-app-qrbox">${qr(o.old ? 'old' : '')}${o.old ? '<span class="lab">! 만료됨</span>' : ''}</div>
-        <div class="qm"><ol class="phone-app-steps" style="font-size:14px">${li('1', '폰에서 AI Office 앱을 열어요')}${li('2', '‘QR 코드 찍기’를 눌러요')}${li('3', '이 QR을 비추면 연결돼요')}</ol>
+        <div class="qm"><ol class="phone-app-steps" style="font-size:max(var(--fs-min),14px)">${li('1', '폰에서 AI Office 앱을 열어요')}${li('2', '‘QR 코드 찍기’를 눌러요')}${li('3', '이 QR을 비추면 연결돼요')}</ol>
           <div class="small muted">${o.old ? '! 5분이 지나 이 QR은 쓸 수 없어요.' : 'QR은 4:32 뒤에 바뀌어요.'} 카메라를 못 쓰면 코드를 직접 넣어 주세요.</div>
           <div><div class="lbl-s" style="margin:0">직접 입력 코드</div><span class="phone-app-code" aria-label="코드 ${o.old ? '없음' : '731 205'}">${o.old ? '— — —' : '731 205'}</span></div></div></div>
       ${o.act || ''}</section>`;
@@ -117,7 +117,7 @@
 
     'pick-pc': () => CSS + phone({
       title: '어느 PC에 연결할까요?',
-      body: `<div class="phone-app-sub" style="font-size:14px;line-height:22px;color:var(--text)">이 폰에 연결한 적 있는 PC예요. 고르면 그 PC의 사무실이 열려요.</div>
+      body: `<div class="phone-app-sub" style="font-size:max(var(--fs-min),14px);line-height:max(var(--lh-min),22px);color:var(--text)">이 폰에 연결한 적 있는 PC예요. 고르면 그 PC의 사무실이 열려요.</div>
         <div class="stack" style="gap:8px" role="radiogroup" aria-label="PC 고르기">
           <div class="phone-app-pc sel" role="radio" aria-checked="true"><span class="phone-app-dot"></span><div class="pm"><b>사무실 맥북</b><span>● 켜져 있음 · 처리 대기 3</span><span>마지막 연결 오늘 14:20</span></div></div>
           <div class="phone-app-pc" role="radio" aria-checked="false"><span class="phone-app-dot"></span><div class="pm"><b>집 윈도우 PC</b><span>● 켜져 있음 · 처리 대기 2</span><span>마지막 연결 어제 22:10</span></div></div>

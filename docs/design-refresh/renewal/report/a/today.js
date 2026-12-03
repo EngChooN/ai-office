@@ -20,9 +20,9 @@
 
   const continueCard = () => `<div class="card"><div class="lbl-s">작성하던 업무 지시 · 이어서 하기</div><h4>주간 보고서 정리 요청</h4>
       <div class="small muted">류데이터에게 · ${R.saved('ok')}</div><div class="act">${btn('이어서 하기')}${btn('지우기', 'ghost')}</div></div>`;
-  const recent = (list = RESULTS) => `<div class="card"><div class="between" style="margin-bottom:4px"><h3 class="ctitle" style="font-size:15px;line-height:22px">최근 결과</h3><button class="more-link">보고·결과물 ›</button></div>
+  const recent = (list = RESULTS) => `<div class="card"><div class="between" style="margin-bottom:4px"><h3 class="ctitle" style="font-size:max(var(--fs-min),15px);line-height:max(var(--lh-min),22px)">최근 결과</h3><button class="more-link">보고·결과물 ›</button></div>
       ${list.map(([f, t, k, w]) => `<div class="mrow">${face(f, 28)}<div class="mm"><b>${t}</b><span>${k} · ${w}</span></div></div>`).join('')}</div>`;
-  const office = (working = 2, waiting = 1) => `<div class="card"><div class="between" style="margin-bottom:8px"><h3 class="ctitle" style="font-size:15px;line-height:22px">사무실</h3><button class="more-link">사무실 보기 ›</button></div>
+  const office = (working = 2, waiting = 1) => `<div class="card"><div class="between" style="margin-bottom:8px"><h3 class="ctitle" style="font-size:max(var(--fs-min),15px);line-height:max(var(--lh-min),22px)">사무실</h3><button class="more-link">사무실 보기 ›</button></div>
       ${R.map()}<div class="hstack small muted" style="margin-top:8px"><span>▶ 일하는 중 ${working}</span><span>⏳ 확인 필요 ${waiting}</span><span>쉬는 중 ${4 - working - waiting}</span></div></div>`;
   const aside = (o = {}) => `<div class="aside">${office(o.working, o.waiting)}${o.noRecent ? '' : recent(o.results)}</div>`;
 

@@ -19,6 +19,7 @@ window.R = window.R || {};
       document.body.innerHTML = `<div class="r-missing">이 칸은 아직 없어요<br><small>${pageId} · ${stateId}</small></div>`;
       document.body.dataset.missing = '1';
     } else {
+      if (R._toasts) R._toasts.length = 0;
       document.body.innerHTML = fn();
     }
     R.reportHeight();

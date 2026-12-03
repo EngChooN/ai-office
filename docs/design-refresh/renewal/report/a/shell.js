@@ -6,42 +6,42 @@
 
   const CSS = `<style>
     .shell-bell{position:relative}
-    .shell-dev{display:inline-flex;align-items:center;gap:6px;height:40px;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:var(--surface);font-size:13px;line-height:20px;font-weight:600;white-space:nowrap}
+    .shell-dev{display:inline-flex;align-items:center;gap:6px;height:40px;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:var(--surface);font-size:max(var(--fs-min),13px);line-height:max(var(--lh-min),20px);font-weight:600;white-space:nowrap}
     .shell-dev.off{border-color:#F09A90;color:var(--err);background:var(--errbg)}
-    .shell-run{display:inline-flex;align-items:center;gap:6px;height:40px;padding:0 12px;border-radius:8px;background:var(--sel);color:var(--press);font-size:13px;line-height:20px;font-weight:700;white-space:nowrap}
+    .shell-run{display:inline-flex;align-items:center;gap:6px;height:40px;padding:0 12px;border-radius:8px;background:var(--sel);color:var(--press);font-size:max(var(--fs-min),13px);line-height:max(var(--lh-min),20px);font-weight:700;white-space:nowrap}
     .shell-dim{opacity:.45;pointer-events:none}
     .shell-veil{position:fixed;inset:0;z-index:29;background:rgba(0,0,0,.2)}
     .shell-drawer h2{font-size:18px;line-height:26px;margin:0}
-    .shell-ngrp{font-size:12px;line-height:18px;font-weight:700;color:var(--muted);margin:4px 0 -4px}
+    .shell-ngrp{font-size:max(var(--fs-min),12px);line-height:max(var(--lh-min),18px);font-weight:700;color:var(--muted);margin:4px 0 -4px}
     .shell-ngrp.wait{color:var(--wait)}
     .shell-note{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--line);min-width:0}
-    .shell-note .nm{flex:1;min-width:0;font-size:13px;line-height:20px}
-    .shell-note .nm b{display:block;font-size:14px;overflow-wrap:anywhere}
-    .shell-note .nm span{display:block;font-size:12px;line-height:18px;color:var(--muted)}
+    .shell-note .nm{flex:1;min-width:0;font-size:max(var(--fs-min),13px);line-height:max(var(--lh-min),20px)}
+    .shell-note .nm b{display:block;font-size:max(var(--fs-min),14px);overflow-wrap:anywhere}
+    .shell-note .nm span{display:block;font-size:max(var(--fs-min),12px);line-height:max(var(--lh-min),18px);color:var(--muted)}
     .shell-note .na{display:flex;flex-direction:column;align-items:flex-start;gap:8px;margin-top:6px}
     .shell-note .na .hstack{flex-wrap:wrap}
     .shell-note .nm .impact span{display:inline-flex;font-size:inherit;line-height:inherit;color:var(--text)}
     .shell-more{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-    .shell-more div{display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 4px;border:1px solid var(--line);border-radius:12px;font-size:12px;line-height:16px;font-weight:600;text-align:center;position:relative;min-width:0}
-    .shell-more div.first{grid-column:1/-1;flex-direction:row;justify-content:flex-start;gap:10px;padding:12px;font-size:14px;line-height:20px;background:var(--sel);border-color:var(--primary);color:var(--press)}
+    .shell-more div{display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 4px;border:1px solid var(--line);border-radius:12px;font-size:max(var(--fs-min),12px);line-height:max(var(--lh-min),16px);font-weight:600;text-align:center;position:relative;min-width:0}
+    .shell-more div.first{grid-column:1/-1;flex-direction:row;justify-content:flex-start;gap:10px;padding:12px;font-size:max(var(--fs-min),14px);line-height:max(var(--lh-min),20px);background:var(--sel);border-color:var(--primary);color:var(--press)}
     .shell-more .count{position:absolute;top:6px;right:6px}
     .shell-parts{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:8px}
-    .shell-parts div{border:1px dashed var(--input);border-radius:8px;padding:8px 10px;font-size:12px;line-height:18px;color:var(--muted);min-width:0}
-    .shell-parts b{display:block;color:var(--text);font-size:13px}
+    .shell-parts div{border:1px dashed var(--input);border-radius:8px;padding:8px 10px;font-size:max(var(--fs-min),12px);line-height:max(var(--lh-min),18px);color:var(--muted);min-width:0}
+    .shell-parts b{display:block;color:var(--text);font-size:max(var(--fs-min),13px)}
     /* 빈 사무실·연결 오류 띠: 설명은 전체 폭, 버튼은 그 아래(복구 행동 하나를 먼저) */
     .shell-ban .banner{flex-direction:column;align-items:stretch;gap:12px}
     .shell-ban .banner .ba{flex-wrap:wrap}
     @media (max-width:767px){.shell-ban .banner .ba{flex-direction:column}.shell-ban .banner .ba .btn{width:100%}}
     /* 메뉴 맨 아래 업무 모드 스위치(PC만, 폰·태블릿은 설정 › 일반) */
-    .shell-wm{display:flex;align-items:center;gap:8px;min-height:40px;padding:0 6px;border:0;background:none;font:inherit;font-size:13px;line-height:18px;font-weight:600;color:var(--text);width:100%;text-align:left;border-radius:8px}
+    .shell-wm{display:flex;align-items:center;gap:8px;min-height:40px;padding:0 6px;border:0;background:none;font:inherit;font-size:max(var(--fs-min),13px);line-height:max(var(--lh-min),18px);font-weight:600;color:var(--text);width:100%;text-align:left;border-radius:8px}
     .shell-wm .wl{flex:1;min-width:0}
     .shell-wm i{width:36px;height:20px;border-radius:10px;background:#C5CEDC;position:relative;flex:none}
     .shell-wm i::after{content:"";position:absolute;top:3px;left:3px;width:14px;height:14px;border-radius:50%;background:#fff}
     .shell-wm.on i{background:var(--primary)}
     .shell-wm.on i::after{left:19px}
-    .shell-wm em{font-style:normal;font-size:12px;color:var(--muted)}
+    .shell-wm em{font-style:normal;font-size:max(var(--fs-min),12px);color:var(--muted)}
     /* 자동 승인 켜짐 배지(위 막대, 누르면 설정으로) */
-    .shell-auto{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 12px;border:1px solid #E7B949;border-radius:8px;background:var(--waitbg);color:var(--wait);font:inherit;font-size:13px;line-height:20px;font-weight:700;white-space:nowrap}
+    .shell-auto{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 12px;border:1px solid #E7B949;border-radius:8px;background:var(--waitbg);color:var(--wait);font:inherit;font-size:max(var(--fs-min),13px);line-height:max(var(--lh-min),20px);font-weight:700;white-space:nowrap}
     .shell-auto-ph{display:flex;align-items:center;gap:10px;min-height:56px;padding:8px 16px;border:1px solid #E7B949;border-radius:12px;background:var(--waitbg);color:var(--wait);min-width:0}
     .shell-auto-ph .cm{flex:1;min-width:0}
     .shell-auto-ph .cm b{display:block}
@@ -88,9 +88,11 @@
   const workMode = (on = false) => `<button class="shell-wm${on ? ' on' : ''}" role="switch" aria-checked="${on}"><span class="wl">업무 모드</span><em>${on ? '켜짐' : '꺼짐'}</em><i></i></button>`;
 
   const head = { active: 'today', title: '오늘의 업무', sub: '12월 3일 목요일 · 공통 틀 시연 · 예시 자료' };
-  const page = (o) => R.shell({ ...head, actions: actions(o.a), phoneActions: phoneActions(o.a?.n), sideFoot: workMode(), ...o, body: CSS + o.body });
+  // o.modal: 서랍(뒤 막 포함)이 열려 있으면 뒤 화면은 누를 수 없으므로 보조기술에서도 숨김
+  const page = (o) => { const h = R.shell({ ...head, actions: actions(o.a), phoneActions: phoneActions(o.a?.n), sideFoot: workMode(), ...o, body: CSS + o.body }); return o.modal ? h.replace('<div class="app', '<div aria-hidden="true" class="app') : h; };
   // 알림 여러 개를 한 자리에 쌓기
-  const toasts = (...list) => `<div class="toast-host">${list.map((h) => h.replace(/^<div class="toast-host[^"]*">/, '').replace(/<\/div>$/, '')).join('')}</div>`;
+  // PC 전용(폰은 R.toast가 맡긴 본문 맨 위 띠로 대신 보임)
+  const toasts = (...list) => `<div class="toast-host pc-only">${list.map((h) => h.replace(/^<div class="toast-host[^"]*">/, '').replace(/<\/div>$/, '')).join('')}</div>`;
 
   const note = (f, t, d, a = '') => `<div class="shell-note">${f ? face(f, 28) : `<span style="width:28px;flex:none;text-align:center">${ic('bell', 20)}</span>`}<div class="nm"><b>${t}</b><span>${d}</span>${a ? `<div class="na">${a}</div>` : ''}</div></div>`;
   const drawer = (inner, cls = '') => `<div class="shell-veil${cls ? ' ' + cls : ''}"></div><aside class="drawer shell-drawer${cls ? ' ' + cls : ''}" role="dialog" aria-label="알림"><div class="grab ph-only"></div>${inner}</aside>`;
@@ -116,7 +118,7 @@
         parts: [['일하는 중 표시', 'PC 머리 오른쪽 · 폰은 본문 첫 줄'], ['배지만 깜빡이지 않음', '글자 “일하는 중 3”으로'], ['연결 기기', '사무실 맥북 · 초록 점 = 연결됨']] })
     }),
     waiting: () => page({
-      counts: { shop: 2 },
+      counts: { shop: 2 }, modal: true,
       body: body({ parts: [['상점 배지 2', '받을 보상이 있으면 메뉴 ‘꾸미기 상점’ 옆 숫자 · 묶음이 닫혀 있으면 ‘더보기’ 숫자에 더해 보여 줌 · 폰 더보기 시트의 같은 줄에도 · 업무 모드에선 숨김'], ['확인 필요 = 건수', '결재함 숫자 4와 같아요'], ['알림 서랍', 'PC 오른쪽 360 · 폰 아래 시트'], ['승인 전 영향 한 줄', '바로 승인하는 알림엔 무엇이 바뀌는지 · 더 볼 땐 ‘열어서 확인’']] }),
       overlay: drawer(`<div class="between"><h2>알림</h2><button class="iconbtn" aria-label="닫기">${ic('close')}</button></div>
           ${R.tabs([['확인 필요', 4, true], ['지난 알림', 12]])}
@@ -166,7 +168,7 @@
       })
     }),
     many: () => page({
-      counts: { today: 27, inbox: 128, chat: 46, board: 12, shop: 2 }, a: { n: 128 },
+      counts: { today: 27, inbox: 128, chat: 46, board: 12, shop: 2 }, a: { n: 128 }, modal: true,
       body: body({ pendN: 27, parts: [['99+ 숫자', '읽어 주는 이름은 “99건 이상”'], ['폰 더보기 시트', '보고·결과물을 첫 칸에'], ['PC 알림 서랍', '종류 필터 + 50건씩 더 보기']] }),
       overlay: drawer(`<div class="between"><h2>더보기</h2><button class="iconbtn" aria-label="닫기">${ic('close')}</button></div>
           <div class="shell-more"><div class="first">${ic('results')}보고·결과물 ${R.count(8, '새 결과')}</div>${[['office', '사무실 보기'], ['meeting', '회의'], ['people', '직원·조직'], ['calendar', '일정'], ['book', '매뉴얼·지식'], ['shop', '꾸미기 상점', 2], ['coin', 'AI 사용 비용'], ['sparkle', '비서'], ['gear', '설정'], ['help', '도움말']].map(([i, t, n]) => `<div>${ic(i, 22)}${t}${n ? R.count(n, '받을 보상') : ''}</div>`).join('')}</div>

@@ -12,37 +12,37 @@
     .board-col{background:var(--surface2);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px;min-width:0}
     .board-col.mine{background:var(--waitbg);box-shadow:inset 0 0 0 1px #F3D58A}
     .board-ch{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0;flex-wrap:wrap}
-    .board-ch h2{font-size:15px;line-height:22px;margin:0;font-weight:700}
+    .board-ch h2{font-size:max(var(--fs-min),15px);line-height:max(var(--lh-min),22px);margin:0;font-weight:700}
     .board-ch h2 .n{color:var(--primary);margin-left:2px}
-    .board-hint{font-size:12px;line-height:18px;color:var(--muted)}
-    .board-mine{font-size:11px;line-height:16px;font-weight:700;color:var(--wait);background:#fff;border-radius:4px;padding:1px 6px}
+    .board-hint{font-size:max(var(--fs-min),12px);line-height:max(var(--lh-min),18px);color:var(--muted)}
+    .board-mine{font-size:max(var(--fs-min),11px);line-height:max(var(--lh-min),16px);font-weight:700;color:var(--wait);background:#fff;border-radius:4px;padding:1px 6px}
     .board-card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px;min-width:0}
     .board-card.sel{box-shadow:inset 0 0 0 2px var(--primary);border-color:var(--primary)}
     .board-card.fail{box-shadow:inset 3px 0 0 var(--err)}
     .board-card.fresh{box-shadow:inset 0 0 0 2px var(--ok);border-color:var(--ok)}
-    .board-card .bt{font-size:14px;line-height:20px;font-weight:650;overflow-wrap:anywhere;margin:0}
-    .board-card .bm{display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:12px;line-height:18px;color:var(--muted);min-width:0}
-    .board-card .bd{font-size:13px;line-height:20px;color:var(--text)}
+    .board-card .bt{font-size:max(var(--fs-min),14px);line-height:max(var(--lh-min),20px);font-weight:650;overflow-wrap:anywhere;margin:0}
+    .board-card .bm{display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:max(var(--fs-min),12px);line-height:max(var(--lh-min),18px);color:var(--muted);min-width:0}
+    .board-card .bd{font-size:max(var(--fs-min),13px);line-height:max(var(--lh-min),20px);color:var(--text)}
     .board-card .ba{display:flex;gap:8px;flex-wrap:wrap}
     .board-card .ba .btn{flex:1 1 auto}
     .board-card .why{margin:0}
-    .board-tag{display:inline-flex;align-items:center;font-size:11px;line-height:16px;font-weight:600;color:var(--muted);border:1px solid var(--line);border-radius:4px;padding:0 6px;background:var(--surface)}
+    .board-tag{display:inline-flex;align-items:center;font-size:max(var(--fs-min),11px);line-height:max(var(--lh-min),16px);font-weight:600;color:var(--muted);border:1px solid var(--line);border-radius:4px;padding:0 6px;background:var(--surface)}
     .board-more{display:flex;justify-content:center;border:1px dashed var(--input);border-radius:8px;background:var(--surface)}
-    .board-colempty{font-size:13px;line-height:20px;color:var(--muted);text-align:center;padding:20px 8px;border:1px dashed var(--input);border-radius:8px;background:var(--surface)}
+    .board-colempty{font-size:max(var(--fs-min),13px);line-height:max(var(--lh-min),20px);color:var(--muted);text-align:center;padding:20px 8px;border:1px dashed var(--input);border-radius:8px;background:var(--surface)}
     .board-seg{display:inline-flex;border:1px solid var(--input);border-radius:8px;overflow:hidden;background:var(--surface)}
-    .board-seg button{border:0;background:none;min-height:38px;padding:0 12px;font:inherit;font-size:13px;font-weight:600;color:var(--muted);display:inline-flex;align-items:center;gap:6px}
+    .board-seg button{border:0;background:none;min-height:38px;padding:0 12px;font:inherit;font-size:max(var(--fs-min),13px);font-weight:600;color:var(--muted);display:inline-flex;align-items:center;gap:6px}
     .board-seg button.on{background:var(--sel);color:var(--press)}
     .board-pv{display:flex;flex-direction:column;gap:6px;border:1px solid var(--line);border-radius:8px;padding:8px;background:var(--surface2);min-width:0}
-    .board-pv .pl{font-size:12px;line-height:18px;font-weight:700;color:var(--muted)}
+    .board-pv .pl{font-size:max(var(--fs-min),12px);line-height:max(var(--lh-min),18px);font-weight:700;color:var(--muted)}
     .board-pv .fs{display:flex;gap:6px;flex-wrap:wrap;min-width:0}
-    .board-pv .fs span{display:inline-flex;align-items:center;gap:4px;font-size:12px;line-height:18px;background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:2px 6px;min-width:0;overflow-wrap:anywhere}
+    .board-pv .fs span{display:inline-flex;align-items:center;gap:4px;font-size:max(var(--fs-min),12px);line-height:max(var(--lh-min),18px);background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:2px 6px;min-width:0;overflow-wrap:anywhere}
     .board-pv .btn{align-self:stretch}
     .board-plan{display:flex;flex-direction:column;gap:6px;border:1px solid var(--line);border-radius:8px;padding:8px;min-width:0}
-    .board-plan dl{margin:0;display:flex;flex-direction:column;gap:2px;font-size:13px;line-height:20px}
+    .board-plan dl{margin:0;display:flex;flex-direction:column;gap:2px;font-size:max(var(--fs-min),13px);line-height:max(var(--lh-min),20px)}
     .board-plan dl div{display:flex;gap:8px;min-width:0}
     .board-plan dt{width:36px;flex:none;color:var(--muted);font-weight:600}
     .board-plan dd{margin:0;flex:1;min-width:0;overflow-wrap:anywhere}
-    @media (max-width:767px){.board-pv .fs span,.board-pv .pl{font-size:14px;line-height:22px}.board-plan dl,.board-card .bd{font-size:16px;line-height:24px}.board-plan dt{width:44px}}
+    @media (max-width:767px){.board-pv .fs span,.board-pv .pl{font-size:max(var(--fs-min),14px);line-height:max(var(--lh-min),22px)}.board-plan dl,.board-card .bd{font-size:16px;line-height:24px}.board-plan dt{width:44px}}
     .board-sk{display:flex;flex-direction:column;gap:8px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px}
     /* 카드 ⋯ 메뉴 (fill-spec B2-②): PC 32px 그림·40px 누름 칸, 폰 48px. 제목과 겹치지 않게 자리를 따로 둔다 */
     .board-th{display:flex;align-items:flex-start;gap:4px;min-width:0}
@@ -51,15 +51,15 @@
     .board-kb>span{width:32px;height:32px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center}
     .board-kb.on>span{background:var(--sel);color:var(--press)}
     @media (max-width:767px){.board-kb{width:48px;height:48px;margin:-12px -12px -10px 0}}
-    .board-dnd{font-size:12px;line-height:18px;color:var(--muted)}
+    .board-dnd{font-size:max(var(--fs-min),12px);line-height:max(var(--lh-min),18px);color:var(--muted)}
     .board-card.has-pop{position:relative;z-index:5}
     .board-pop{position:absolute;top:36px;right:4px;z-index:6;width:232px;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow-win);padding:6px;display:flex;flex-direction:column}
-    .board-mi{display:flex;align-items:center;gap:8px;min-height:40px;padding:0 10px;border:0;background:none;border-radius:8px;font:inherit;font-size:14px;line-height:20px;color:var(--text);text-align:left;width:100%;min-width:0;cursor:pointer}
+    .board-mi{display:flex;align-items:center;gap:8px;min-height:40px;padding:0 10px;border:0;background:none;border-radius:8px;font:inherit;font-size:max(var(--fs-min),14px);line-height:max(var(--lh-min),20px);color:var(--text);text-align:left;width:100%;min-width:0;cursor:pointer}
     .board-mi .grow{flex:1;min-width:0}
     .board-mi.on{background:var(--sel);color:var(--press)}
     .board-mi.danger{color:var(--err);font-weight:600}
     .board-mi:disabled{color:var(--muted);cursor:default}
-    .board-mi .now{font-size:12px;line-height:18px;color:var(--muted)}
+    .board-mi .now{font-size:max(var(--fs-min),12px);line-height:max(var(--lh-min),18px);color:var(--muted)}
     .board-mwrap{position:relative}
     .board-sub{position:absolute;top:-6px;left:calc(100% + 10px);width:184px;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow-win);padding:6px;display:flex;flex-direction:column}
     @media (max-width:1399px){.board-sub{left:auto;right:calc(100% + 10px)}}
@@ -71,16 +71,16 @@
     .board-sheet .board-mi{min-height:48px;font-size:16px;line-height:24px;padding:0 8px}
     .board-sheet .board-mi .now{font-size:16px;line-height:24px}
     /* 기획 중 카드 다루기 (B2-③) */
-    .board-allgo{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:13px;line-height:20px;font-weight:600}
+    .board-allgo{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:max(var(--fs-min),13px);line-height:max(var(--lh-min),20px);font-weight:600}
     .board-allgo span{flex:1 1 120px;min-width:0}
-    .board-parent{display:inline-flex;align-items:center;min-height:32px;padding:0;border:0;background:none;font:inherit;font-size:12px;line-height:18px;color:var(--primary);font-weight:600;text-align:left;cursor:pointer}
+    .board-parent{display:inline-flex;align-items:center;min-height:32px;padding:0;border:0;background:none;font:inherit;font-size:max(var(--fs-min),12px);line-height:max(var(--lh-min),18px);color:var(--primary);font-weight:600;text-align:left;cursor:pointer}
     @media (max-width:767px){.board-parent{min-height:48px;font-size:16px;line-height:24px}}
     /* 매뉴얼로 진행 중 (B5-②) */
     .board-man .board-mrow{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;padding:10px 16px;border-top:1px solid var(--line);min-width:0}
     .board-mrow .mn{flex:1 1 200px;min-width:0}
-    .board-mrow .mn b{display:block;font-size:14px;line-height:20px;overflow-wrap:anywhere}
-    .board-mrow .mn span{font-size:12px;line-height:18px;color:var(--muted)}
-    .board-dots{font-size:13px;line-height:20px;color:var(--primary);font-weight:700;letter-spacing:1px;white-space:nowrap}
+    .board-mrow .mn b{display:block;font-size:max(var(--fs-min),14px);line-height:max(var(--lh-min),20px);overflow-wrap:anywhere}
+    .board-mrow .mn span{font-size:max(var(--fs-min),12px);line-height:max(var(--lh-min),18px);color:var(--muted)}
+    .board-dots{font-size:max(var(--fs-min),13px);line-height:max(var(--lh-min),20px);color:var(--primary);font-weight:700;letter-spacing:1px;white-space:nowrap}
     .board-dots em{font-style:normal;color:var(--muted);letter-spacing:0;font-weight:600;margin-left:4px}
     .board-manph{border:1px solid var(--line);border-radius:12px;background:var(--surface)}
     .board-manph>summary{list-style:none;display:flex;align-items:center;gap:8px;min-height:48px;padding:8px 16px;font-size:16px;line-height:24px;font-weight:650;cursor:pointer}
@@ -89,17 +89,19 @@
     @media (max-width:767px){.board-mrow .mn b,.board-mrow .mn span,.board-dots{font-size:16px;line-height:24px}}
     /* 도우미 칩 (§4-4) */
     .board-help{align-self:flex-start;max-width:100%;border:1px solid var(--line);border-radius:8px;background:var(--surface2);min-width:0}
-    .board-help>summary{list-style:none;display:flex;align-items:center;gap:6px;min-height:32px;padding:0 10px;font-size:12px;line-height:18px;font-weight:650;color:var(--press);cursor:pointer}
+    .board-help>summary{list-style:none;display:flex;align-items:center;gap:6px;min-height:32px;padding:0 10px;font-size:max(var(--fs-min),12px);line-height:max(var(--lh-min),18px);font-weight:650;color:var(--press);cursor:pointer}
     .board-help>summary::-webkit-details-marker{display:none}
     .board-help.done>summary{color:var(--ok)}
-    .board-help ul{list-style:none;margin:0;padding:0 10px 8px;display:flex;flex-direction:column;gap:2px;font-size:13px;line-height:20px}
-    .board-help .hl{font-size:12px;line-height:18px;color:var(--muted);font-weight:600;padding:0 10px}
+    .board-help ul{list-style:none;margin:0;padding:0 10px 8px;display:flex;flex-direction:column;gap:2px;font-size:max(var(--fs-min),13px);line-height:max(var(--lh-min),20px)}
+    .board-help .hl{font-size:max(var(--fs-min),12px);line-height:max(var(--lh-min),18px);color:var(--muted);font-weight:600;padding:0 10px}
     @media (max-width:767px){.board-help>summary{min-height:48px;font-size:16px;line-height:24px}.board-help ul,.board-help .hl{font-size:16px;line-height:24px}}
+    .board-manph:not([open])>.board-manb{display:none}
   </style>`;
 
   // 카드: { t, f, b:[kind,text], m, desc, prog:[done,total], acts, cls, tag, why, extra, pop(⋯ 메뉴 열림) }
   // 모든 카드 오른쪽 위에 ⋯(카드 메뉴): 끌기 대신 칸을 옮기는 길 (fill-spec B2-②)
-  const card = (c) => `<article class="board-card ${c.cls || ''}${c.pop ? ' has-pop' : ''}">
+  // c.under: 카드 메뉴가 열려 있는 동안 뒤에 깔린 다른 카드(누를 수 없음 → 보조기술에서도 숨김)
+  const card = (c) => `<article class="board-card ${c.cls || ''}${c.pop ? ' has-pop' : ''}"${c.under ? ' aria-hidden="true"' : ''}>
       ${c.tag ? `<div class="bm">${c.tag}</div>` : ''}
       <div class="board-th"><h3 class="bt${c.clamp ? ' clamp2' : ''}">${c.t}</h3><button class="board-kb${c.pop ? ' on' : ''}" aria-label="카드 메뉴" aria-haspopup="menu"${c.pop ? ' aria-expanded="true"' : ''}><span>${ic('more', 20)}</span></button></div>
       ${c.desc ? `<div class="bd">${c.desc}</div>` : ''}
@@ -289,7 +291,7 @@
       counts: { board: 1 },
       body: `${filters()}${board({
         todo: { n: 1, cards: [TODO[0]] },
-        doing: { n: 2, cards: [{ ...DOING[0], cls: 'sel', pop: cardPop('진행 중') }, DOING[1]] },
+        doing: { n: 2, cards: [{ ...DOING[0], cls: 'sel', pop: cardPop('진행 중') }, { ...DOING[1], under: true }] },
         review: { n: 1, cards: REVIEW },
         done: { n: 12, cards: DONE, more: '완료·보관 모두 보기 12건 ›' }
       }, 'doing')}`,
@@ -332,7 +334,7 @@
       return page({
         counts: { board: 2 },
         body: `<section class="pane board-man pc-only"><div class="sh"><h2>📘 매뉴얼로 진행 중 <span class="n">3</span>건</h2><span class="note">확인 필요 1 · 실패 1</span></div><div style="margin-top:8px">${MAN.map(mrow).join('')}</div></section>
-          <details class="board-manph board-man ph-only"><summary>📘 매뉴얼로 진행 중 3건 · 확인 필요 1</summary>${MAN.map(mrow).join('')}</details>
+          <details class="board-manph board-man ph-only"><summary>📘 매뉴얼로 진행 중 3건 · 확인 필요 1</summary><div class="board-manb">${MAN.map(mrow).join('')}</div></details>
           ${filters()}${board({
           todo: { n: 1, cards: [TODO[0]] },
           doing: { n: 3, cards: [
