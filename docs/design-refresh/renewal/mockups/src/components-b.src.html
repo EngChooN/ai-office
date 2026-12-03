@@ -1,0 +1,857 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI Office 개편 B안 · 함께 일하는 라운지 · 부품과 핵심 화면</title>
+<style>
+:root{
+  --page:#F7F4EF;--surface:#FFFFFF;--surface2:#EEE8F4;
+  --text:#2B2536;--muted:#645A70;
+  --primary:#6544A6;--hover:#53358F;--press:#422873;
+  --on:#FFFFFF;--sel:#EEE7FB;
+  --line:#DED7E5;--input:#86788F;
+  --ok:#216345;--ok-bg:#E2F3E8;--wait:#80520C;--wait-bg:#FFF0CE;--err:#A62940;--err-bg:#FCE7EC;
+  --focus:#5B3DB8;
+  --font:Pretendard,-apple-system,BlinkMacSystemFont,'Noto Sans KR',sans-serif;
+  --sh-card:0 2px 8px rgba(0,0,0,.04);--sh-win:0 16px 48px rgba(0,0,0,.12);
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:var(--font);color:var(--text);background:#E9E3DA;font-size:16px;line-height:26px;font-variant-numeric:tabular-nums;word-break:keep-all;overflow-wrap:break-word}
+h1,h2,h3,h4,p,ul,dl,dd,figure{margin:0;padding:0}
+ul{list-style:none}
+a{color:var(--primary);text-decoration:none;font-weight:600}
+button{font-family:var(--font)}
+img{display:block}
+
+/* ---------- 문서 틀 ---------- */
+.mock-flag{background:#2B2536;color:#fff;padding:12px 32px;font:700 15px/22px var(--font);display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center}
+.mock-flag .pill{background:#FFF0CE;color:#80520C;border-radius:12px;padding:2px 10px;font-size:13px}
+.doc-intro{padding:32px 32px 8px}
+.doc-intro h1{font:700 28px/38px var(--font)}
+.doc-intro p{color:var(--muted);max-width:880px;margin-top:8px}
+.doc-sec{overflow-x:auto;margin:24px 0}
+.doc-sec>.inner{min-width:1200px;padding:0 32px}
+.doc-h2{font:700 24px/34px var(--font);margin:0 0 16px}
+.doc-h3{font:700 18px/26px var(--font);margin:0 0 12px}
+.spec{font:400 13px/20px var(--font);color:var(--muted)}
+.blk{background:var(--page);border:1px solid var(--line);border-radius:20px;padding:24px;margin-bottom:24px}
+.blk-row{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start}
+.cap-l{font:600 13px/20px var(--font);color:var(--muted);display:block;margin-bottom:8px}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}
+
+/* 토큰 */
+.sw-grid{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:12px}
+.sw{background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.sw i{display:block;height:56px;border-bottom:1px solid var(--line)}
+.sw div{padding:8px 10px;font:400 12px/18px var(--font)}
+.sw b{display:block;font-size:13px}
+table.t{border-collapse:collapse;width:100%;background:#fff;border-radius:12px;overflow:hidden}
+table.t th,table.t td{border-bottom:1px solid var(--line);padding:10px 14px;text-align:left;font-size:14px;line-height:22px;vertical-align:top}
+table.t th{background:var(--surface2);font-weight:700}
+
+/* ---------- 글꼴 단계 ---------- */
+.h1{font:700 28px/38px var(--font)}
+.h2{font:700 20px/28px var(--font)}
+.h3{font:700 18px/26px var(--font)}
+.sub{font:400 13px/20px var(--font);color:var(--muted)}
+.muted{color:var(--muted)}
+
+/* ---------- 부품 ---------- */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:12px 20px;border-radius:12px;font:600 15px/22px var(--font);border:1px solid transparent;cursor:pointer;text-align:center;flex:none;max-width:100%}
+.btn.primary{background:var(--primary);color:var(--on)}
+.btn.primary.is-hover{background:var(--hover)}
+.btn.primary.is-press{background:var(--press)}
+.btn.secondary{background:var(--sel);color:var(--primary);border-color:#C8B8EA}
+.btn.secondary.is-hover{border-color:var(--primary);background:#E6DCF9}
+.btn.secondary.is-press{background:var(--surface2);border-color:var(--primary)}
+.btn.ghost{background:transparent;color:var(--primary);border-color:transparent}
+.btn.danger{background:#fff;color:var(--err);border-color:var(--err)}
+.btn.is-focus,.is-focus{outline:2px solid var(--focus);outline-offset:2px;box-shadow:0 0 0 2px #fff}
+.btn[disabled],.btn.is-disabled{background:var(--surface2);color:var(--muted);border-color:var(--input);cursor:not-allowed;box-shadow:none}
+.btn.is-busy{cursor:progress}
+.btn.sm{min-height:40px;padding:8px 16px}
+.btn.block{width:100%}
+.reason{display:block;margin-top:8px;font:400 13px/20px var(--font);color:var(--muted)}
+.iconbtn{width:40px;height:40px;border-radius:12px;border:1px solid transparent;background:transparent;color:var(--text);display:inline-flex;align-items:center;justify-content:center;flex:none;cursor:pointer;font-size:20px;line-height:1}
+.screen[data-w="390"] .iconbtn{width:48px;height:48px}
+
+.field{display:flex;flex-direction:column;gap:8px;min-width:0}
+.field label,.field .lb{font:600 15px/22px var(--font)}
+.input{height:52px;padding:0 16px;border:1px solid var(--input);border-radius:12px;background:#fff;font:400 16px/26px var(--font);color:var(--text);width:100%}
+.input::placeholder{color:var(--muted)}
+.input.is-focus{border-color:var(--primary)}
+.input.is-error{border:2px solid var(--err);padding:0 15px}
+.input[disabled],.input.is-disabled{background:var(--surface2);color:var(--muted)}
+.help{font:400 13px/20px var(--font);color:var(--muted)}
+.help.err{color:var(--err);font-weight:600}
+.ta{min-height:96px;max-height:240px;padding:12px 16px;border:1px solid var(--input);border-radius:12px;background:#fff;color:var(--muted)}
+
+.card{background:#fff;border:1px solid var(--line);border-radius:20px;padding:24px;box-shadow:var(--sh-card);min-width:0}
+.card.is-selected{border:2px solid var(--primary);padding:23px;background:#FDFBFF}
+.panel{background:#fff;border:1px solid var(--line);border-radius:20px;box-shadow:var(--sh-card);overflow:hidden;min-width:0}
+
+.badge{display:inline-flex;align-items:center;gap:4px;height:28px;padding:0 10px;border-radius:12px;font:600 13px/20px var(--font);white-space:nowrap;flex:none}
+.badge.wait{background:var(--wait-bg);color:var(--wait)}
+.badge.ok{background:var(--ok-bg);color:var(--ok)}
+.badge.err{background:var(--err-bg);color:var(--err)}
+.badge.info{background:var(--sel);color:var(--primary)}
+.badge.neutral{background:var(--surface2);color:var(--muted)}
+.badge.tap{height:48px;padding:0 16px;border:1px solid var(--input);background:#fff;color:var(--text);font-size:15px;line-height:22px}
+.badge.tap.on{background:var(--sel);color:var(--primary);border:2px solid var(--primary)}
+.cnt{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:var(--err);color:#fff;font:700 12px/16px var(--font)}
+
+.face{flex:none;display:inline-flex;align-items:center;justify-content:center;background:var(--surface2);border-radius:12px;overflow:hidden}
+.face img{width:100%;height:100%;object-fit:contain;image-rendering:pixelated}
+
+.lrow{display:flex;gap:12px;align-items:center;min-height:88px;padding:12px 20px 12px 17px;border-left:3px solid transparent;border-bottom:1px solid var(--line);min-width:0}
+.lrow:last-child{border-bottom:0}
+.lrow.is-hover{background:#FAF8FC}
+.lrow.is-selected{background:var(--sel);border-left-color:var(--primary)}
+.lrow .lt{flex:1;min-width:0}
+.lrow .t{font:600 16px/22px var(--font);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lrow.is-selected .t{font-weight:700}
+.lrow .p{font:400 14px/22px var(--font);color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lrow .m{font:600 13px/20px var(--font)}
+.m.wait{color:var(--wait)}.m.ok{color:var(--ok)}.m.err{color:var(--err)}.m.info{color:var(--primary)}.m.neutral{color:var(--muted)}
+.screen[data-w="390"] .lrow{min-height:96px}
+
+.tabs{display:inline-flex;gap:8px;padding:4px;background:var(--surface2);border-radius:16px;flex-wrap:wrap;max-width:100%}
+.tab{height:48px;padding:0 20px;border-radius:12px;border:0;background:transparent;color:var(--muted);font:600 15px/22px var(--font);display:inline-flex;align-items:center;gap:6px;position:relative;cursor:pointer}
+.tab.is-selected{background:#fff;color:var(--primary);font-weight:700}
+.tab.is-selected::after{content:"";position:absolute;left:20px;right:20px;bottom:4px;height:2px;border-radius:1px;background:var(--primary)}
+.tab .n{font-weight:700}
+
+.msg{display:flex;gap:12px;align-items:flex-start;max-width:640px;min-width:0}
+.msg .mb{min-width:0}
+.msg .who{font:400 13px/20px var(--font);color:var(--muted);margin-bottom:4px}
+.msg .who b{color:var(--text);font-weight:700}
+.msg .bubble{background:#fff;border:1px solid var(--line);border-radius:18px;padding:16px;font:400 16px/26px var(--font)}
+.msg.me{margin-left:auto;flex-direction:row-reverse;width:max-content;max-width:min(640px,100%)}
+.screen[data-w="390"] .msg.me{max-width:88%}
+.msg.me .who{text-align:right}
+.msg.me .bubble{background:var(--sel);border-color:#D8CBF1}
+.att{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.chip{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:8px 14px;border-radius:12px;border:1px solid var(--line);background:var(--page);font:600 14px/20px var(--font);color:var(--text);max-width:100%}
+.chip .ft{font:700 11px/16px var(--font);color:var(--primary);background:var(--sel);border-radius:6px;padding:1px 6px}
+.sys{align-self:center;font:600 13px/20px var(--font);color:var(--ok);background:var(--ok-bg);border-radius:12px;padding:6px 14px;text-align:center}
+.day{align-self:center;font:400 13px/20px var(--font);color:var(--muted)}
+
+.empty{text-align:center;padding:40px;display:flex;flex-direction:column;align-items:center}
+.empty .et{font:700 20px/28px var(--font);margin-top:16px}
+.empty .ed{font:400 16px/26px var(--font);color:var(--muted);margin-top:8px}
+.empty .ex{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:16px}
+.empty .btn{margin-top:20px}
+
+.toast{width:400px;max-width:100%;padding:16px;border-radius:16px;background:#fff;border:1px solid var(--line);box-shadow:var(--sh-win);display:flex;gap:12px;align-items:flex-start}
+.toast .ic{width:24px;height:24px;border-radius:12px;flex:none;display:flex;align-items:center;justify-content:center;font:700 14px/1 var(--font);margin-top:1px}
+.toast.ok .ic{background:var(--ok-bg);color:var(--ok)}
+.toast.err{border-color:#E9B8C4}
+.toast.err .ic{background:var(--err-bg);color:var(--err)}
+.toast .tb{flex:1;min-width:0}
+.toast .tt{font:700 16px/24px var(--font)}
+.toast .td{font:400 14px/22px var(--font);color:var(--muted)}
+.toast .ta2{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.toast .x{width:48px;height:48px;margin:-12px -12px -12px 0;border:0;background:transparent;color:var(--muted);font-size:22px;border-radius:12px;flex:none;cursor:pointer}
+
+.scrim{background:rgba(0,0,0,.36)}
+.dialog{width:600px;max-width:calc(100% - 32px);background:#fff;border-radius:24px;box-shadow:var(--sh-win);display:flex;flex-direction:column;overflow:hidden}
+.dialog .dh{padding:32px 32px 0;display:flex;gap:12px;align-items:flex-start}
+.dialog .dt{font:700 24px/34px var(--font)}
+.dialog .dd{font:400 16px/26px var(--font);color:var(--muted);margin-top:4px}
+.dialog .db{padding:24px 32px;display:flex;flex-direction:column;gap:20px}
+.dialog .df{padding:16px 32px 32px;display:flex;gap:8px;align-items:center;border-top:1px solid var(--line)}
+.steps{display:flex;gap:8px;align-items:center;font:600 13px/20px var(--font);color:var(--muted)}
+.steps i{display:inline-block;width:28px;height:6px;border-radius:3px;background:var(--line)}
+.steps i.on{background:var(--primary)}
+
+/* 결과 미리보기(정적 윤곽, 새 그림 아님) */
+.thumb{height:120px;border-radius:12px;background:var(--surface2);border:1px solid var(--line);padding:12px;display:flex;flex-direction:column;gap:6px;overflow:hidden;flex:none}
+.thumb i{display:block;height:8px;border-radius:4px;background:#D5CAE4;flex:none}
+.thumb .hero{height:36px;background:#CDBDEA;border-radius:6px}
+.thumb .bar{height:10px;width:100%;background:#fff}
+.thumb.big{height:180px}
+.thumb.big .hero{height:64px}
+.thumb .cols{display:flex;gap:6px;flex:none}
+.thumb .cols i{flex:1;height:26px;background:#fff;border:1px solid #D5CAE4}
+.thumb.alt{background:#F4EFE6}
+.thumb.alt i{background:#DCCFBC}
+.thumb .msgbox{margin:auto;text-align:center;font:600 13px/20px var(--font);color:var(--muted)}
+.thumb.fail{background:var(--err-bg);border-color:#EBC0CB}
+.thumb.fail .msgbox{color:var(--err)}
+
+.skel{background:#fff;border:1px solid var(--line);border-radius:20px;padding:20px;display:flex;gap:12px;align-items:center}
+.skel i{display:block;background:var(--surface2);border-radius:8px}
+
+/* ---------- 화면 묶음 ---------- */
+.step-group{padding:16px 0 40px}
+.step-group>h2{font:700 22px/30px var(--font);padding:0 32px}
+.step-group>p{padding:4px 32px 16px;color:var(--muted);max-width:960px}
+.row{display:flex;flex-wrap:wrap;gap:32px;padding:0 32px;align-items:flex-start;margin-bottom:32px}
+.row.full{padding:0}
+.frame{max-width:100%;overflow-x:auto;overflow-y:hidden}
+.frame .lbl{font:700 14px/22px var(--font);color:var(--muted);padding:0 0 8px}
+.row.full .frame .lbl{padding:0 32px 8px}
+
+.screen{position:relative;overflow:hidden;background:var(--page);flex:none;font:400 16px/26px var(--font);color:var(--text)}
+.screen[data-w="390"]{width:390px;min-height:844px}
+.screen[data-w="768"]{width:768px;min-height:900px}
+.screen[data-w="1024"]{width:1024px;min-height:900px}
+.screen[data-w="1440"]{width:1440px;min-height:900px}
+.screen.fixed-h[data-w="390"]{height:844px}
+.screen.fixed-h[data-w="768"],.screen.fixed-h[data-w="1024"],.screen.fixed-h[data-w="1440"]{height:900px}
+.fold{position:absolute;left:0;right:0;top:844px;border-top:2px dashed #A995CF;z-index:5;pointer-events:none}
+.fold span{position:absolute;right:8px;top:-26px;background:#fff;border:1px solid #A995CF;border-radius:8px;padding:0 8px;font:600 12px/20px var(--font);color:var(--primary)}
+
+/* PC 위 메뉴 64 */
+.topnav{height:64px;display:flex;align-items:center;gap:16px;padding:0 32px;background:#fff;border-bottom:1px solid var(--line)}
+.screen[data-w="768"] .topnav,.screen[data-w="1024"] .topnav{padding:0 24px}
+.brand{display:flex;align-items:center;gap:8px;font:700 18px/26px var(--font);white-space:nowrap;flex:none}
+.mark{width:32px;height:32px;border-radius:10px;background:var(--primary);color:#fff;display:inline-flex;align-items:center;justify-content:center;font:800 12px/1 var(--font)}
+.nav{display:flex;gap:4px;flex:1;min-width:0}
+.nav a{height:48px;padding:0 14px;border-radius:12px;display:inline-flex;align-items:center;gap:6px;font:600 15px/22px var(--font);color:var(--muted);position:relative;white-space:nowrap}
+.nav a.on{background:var(--sel);color:var(--primary);font-weight:700}
+.nav a.on::after{content:"";position:absolute;left:14px;right:14px;bottom:4px;height:2px;border-radius:1px;background:var(--primary)}
+.tn-r{display:flex;align-items:center;gap:8px;flex:none}
+.me{width:40px;height:40px;border-radius:20px;background:var(--surface2);display:inline-flex;align-items:center;justify-content:center;font:700 13px/1 var(--font);color:var(--primary)}
+.subtabs{height:48px;display:flex;align-items:center;gap:4px;padding:0 24px;background:#FBFAF7;border-bottom:1px solid var(--line)}
+.subtabs a{height:40px;padding:0 16px;border-radius:12px;display:inline-flex;align-items:center;gap:6px;font:600 15px/22px var(--font);color:var(--muted);position:relative;white-space:nowrap}
+.subtabs a.on{color:var(--primary);background:#fff;border:1px solid var(--line);font-weight:700}
+.subtabs a.on::after{content:"";position:absolute;left:16px;right:16px;bottom:3px;height:2px;background:var(--primary)}
+.subtabs .crumb{margin-left:auto;font:400 13px/20px var(--font);color:var(--muted)}
+
+/* 폭별 칸 배치 */
+.body{display:grid;align-items:start;min-width:0}
+.screen[data-w="768"] .body{grid-template-columns:280px minmax(0,1fr);gap:24px;padding:24px}
+.screen[data-w="1024"] .body{grid-template-columns:240px minmax(0,1fr);gap:24px;padding:24px}
+.screen[data-w="1440"] .body{grid-template-columns:240px minmax(0,1fr) 320px;gap:24px;padding:24px 32px}
+.screen.fixed-h .body{align-items:stretch;height:836px}
+.screen.fixed-h[data-w="1024"] .body{height:788px}
+.col{display:flex;flex-direction:column;gap:24px;min-width:0}
+.read{max-width:640px;margin:0 auto;width:100%}
+
+/* 대화방 목록 */
+.rooms .ph{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:16px 16px 12px 20px;border-bottom:1px solid var(--line)}
+.rooms .foot{padding:12px 20px;font:400 13px/20px var(--font);color:var(--muted);border-top:1px solid var(--line)}
+
+/* 오늘 */
+.greet{font:400 16px/26px var(--font);color:var(--muted)}
+.sec-h{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.sec-h .h2{display:flex;align-items:center;gap:8px}
+.stack{display:flex;flex-direction:column;gap:12px}
+.pend{display:flex;gap:16px;align-items:flex-start}
+.pend .pm{flex:1;min-width:0}
+.pend .pt{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.pend .pti{font:700 20px/28px var(--font);margin-top:8px}
+.pend .pd{font:400 16px/26px var(--font);margin-top:4px}
+.pend .pa{align-self:center;flex:none}
+.pend.stacked{flex-wrap:wrap}
+.pend.stacked .pa{flex-basis:100%;padding-left:64px;align-self:auto}
+.cont{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.cont .cm{flex:1;min-width:200px}
+.progress-row{display:flex;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.progress-row:last-child{border-bottom:0}
+.progress-row .lt{flex:1;min-width:0}
+.progress-row .t{font:600 15px/22px var(--font)}
+.office{border-radius:16px;overflow:hidden;border:1px solid var(--line);background:#fff;box-shadow:var(--sh-card)}
+.office img{width:100%;height:96px;object-fit:cover;object-position:50% 40%}
+.office.h144 img{height:144px}
+.office figcaption{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 16px;font:400 13px/20px var(--font);color:var(--muted)}
+.office figcaption a{font-size:14px;white-space:nowrap}
+.result .rt{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:16px}
+.result .rti{font:700 18px/26px var(--font);margin-top:8px}
+.result .rs{font:400 15px/24px var(--font);margin-top:4px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.result .btn{margin-top:16px}
+.folded{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 24px;border:1px dashed var(--input);border-radius:20px;background:#fff}
+.head-row{display:flex;gap:24px;align-items:flex-end}
+.head-row .hl{flex:1;min-width:0}
+.head-row .office{width:240px;flex:none}
+
+/* 대화 */
+.chat{display:flex;flex-direction:column;position:relative;min-height:0}
+.chat-h{display:flex;align-items:center;gap:12px;padding:14px 20px;border-bottom:1px solid var(--line);flex:none}
+.chat-h .ct{flex:1;min-width:0}
+.chat-h .ct .h3{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pin{padding:16px 20px 12px;flex:none;background:#fff;position:relative;z-index:1;box-shadow:0 6px 8px -6px rgba(0,0,0,.10)}
+.pin-card{background:#FBF9FE;border:1px solid #CDBEEA;border-left:4px solid var(--primary);border-radius:20px;padding:20px}
+.pin-card.done{border-color:#BFDCCB;border-left-color:var(--ok);background:#F6FBF8}
+.pin-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.pin-label{font:700 13px/20px var(--font);color:var(--primary)}
+.pin-card.done .pin-label{color:var(--ok)}
+.pin-title{font:700 20px/28px var(--font);margin-top:8px}
+.pin-act{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+.kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 16px;margin-top:8px;font:400 15px/24px var(--font)}
+.kv dt{color:var(--muted)}
+.kv dd{min-width:0}
+.pin-res{display:grid;grid-template-columns:220px minmax(0,1fr);gap:16px;margin-top:16px;padding-top:16px;border-top:1px solid var(--line)}
+.msgs{flex:1;min-height:0;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;gap:16px;padding:16px 20px}
+.composer{flex:none;padding:0 20px 20px}
+.composer .ta{display:flex;flex-direction:column;justify-content:space-between}
+.composer .ca{display:flex;align-items:center;justify-content:space-between;gap:8px}
+
+/* 결과 패널 */
+.rp{display:flex;flex-direction:column;min-height:0;background:#fff}
+.rp-h{display:flex;align-items:flex-start;gap:8px;padding:20px 20px 12px}
+.rp-h .rh{flex:1;min-width:0}
+.rp-b{flex:1;min-height:0;overflow:hidden;padding:0 20px;display:flex;flex-direction:column;gap:16px}
+.rp-f{flex:none;padding:16px 20px 20px;border-top:1px solid var(--line);display:flex;gap:8px;flex-wrap:wrap}
+.files li{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line)}
+.files li:last-child{border-bottom:0}
+.files .fi{width:40px;height:40px;border-radius:10px;background:var(--sel);color:var(--primary);display:flex;align-items:center;justify-content:center;font:700 11px/1 var(--font);flex:none}
+.files .fn{font:600 15px/22px var(--font)}
+.files .lt{flex:1;min-width:0}
+.src{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:var(--page);border-radius:12px;padding:10px 12px;font:400 14px/22px var(--font)}
+.note{border-radius:12px;padding:10px 12px;font:400 14px/22px var(--font)}
+.note.wait{background:var(--wait-bg);color:var(--wait)}
+.note.err{background:var(--err-bg);color:var(--err)}
+.links{display:flex;flex-wrap:wrap;gap:8px}
+
+.drawer-scrim{position:absolute;left:0;right:0;top:64px;bottom:0;z-index:8}
+.drawer{position:absolute;top:64px;right:0;bottom:0;width:440px;border-radius:24px 0 0 24px;box-shadow:var(--sh-win);z-index:9;overflow:hidden;display:flex}
+.drawer .rp{flex:1}
+.toast-wrap{position:absolute;left:16px;right:16px;bottom:152px;display:flex;justify-content:center;z-index:10}
+
+/* 폰 */
+.ptop{height:56px;display:flex;align-items:center;gap:4px;padding:0 4px 0 16px;background:#fff;border-bottom:1px solid var(--line)}
+.ptop.back{padding-left:0}
+.ptop .pt-t{flex:1;min-width:0}
+.ptop .pt-t b{display:block;font:700 17px/24px var(--font);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pbody{padding:16px 16px 130px;display:flex;flex-direction:column;gap:32px}
+.bnav{position:absolute;left:0;right:0;bottom:0;height:98px;padding-bottom:34px;background:#fff;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));z-index:6}
+.bnav a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font:600 12px/16px var(--font);color:var(--muted);min-height:64px;position:relative}
+.bnav a .ib{width:56px;height:30px;border-radius:15px;display:flex;align-items:center;justify-content:center}
+.bnav a.on{color:var(--primary);font-weight:700}
+.bnav a.on .ib{background:var(--sel)}
+.bnav a .cnt{position:absolute;top:4px;left:calc(50% + 8px)}
+.pgroup{padding:0}
+.pgroup .gh{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:16px 16px 12px 20px;border-bottom:1px solid var(--line)}
+.pgroup .lrow{padding-right:16px}
+.pgroup .more{display:flex;justify-content:center;padding:4px}
+.sheet{position:absolute;left:0;right:0;bottom:0;top:236px;background:#fff;border-radius:24px 24px 0 0;box-shadow:var(--sh-win);z-index:9;display:flex;flex-direction:column;overflow:hidden}
+.sheet .grab{width:40px;height:4px;border-radius:2px;background:var(--line);margin:8px auto 0;flex:none}
+.sheet .rp{flex:1}
+.sheet .rp-f{padding-bottom:50px;flex-wrap:nowrap}
+.sheet .rp-f .btn.primary{flex:1}
+.sheet .rp-b{gap:12px}
+.sheet .thumb{height:88px}
+.sheet .files li{padding:6px 0}
+.drawer .rp-f .btn.primary{flex:1}
+.p-composer{position:absolute;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);padding:12px 16px 46px;z-index:6}
+.p-composer .ta{min-height:96px;display:flex;flex-direction:column;justify-content:space-between}
+.chat-phone{display:flex;flex-direction:column;height:788px}
+.chat-phone .msgs{padding:16px}
+.chat-phone .pin{padding:12px 16px 0}
+
+/* 보고·결과물 */
+.filters{display:flex;flex-wrap:wrap;gap:8px}
+.fsel{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:8px 14px;border-radius:12px;border:1px solid var(--input);background:#fff;font:600 14px/20px var(--font);white-space:nowrap}
+.screen[data-w="390"] .fsel{min-height:48px}
+.searchbox{display:flex;align-items:center;gap:8px;height:52px;padding:0 16px;border:1px solid var(--input);border-radius:12px;background:#fff;color:var(--muted)}
+.rgrid{display:grid;grid-template-columns:repeat(2,minmax(288px,1fr));gap:24px}
+.cat a{display:flex;justify-content:space-between;align-items:center;min-height:48px;padding:0 20px 0 17px;border-left:3px solid transparent;color:var(--text);font-weight:600}
+.cat a.on{background:var(--sel);border-left-color:var(--primary);color:var(--primary);font-weight:700}
+.cat .ch{padding:16px 20px 8px;font:700 13px/20px var(--font);color:var(--muted)}
+.rd{display:flex;flex-direction:column;gap:16px;padding:24px}
+.rd .sh{font:700 16px/24px var(--font);margin-bottom:4px}
+.rd p{font:400 15px/24px var(--font)}
+.proposal{font:600 12px/18px var(--font);color:var(--wait);background:var(--wait-bg);border-radius:8px;padding:4px 8px;display:inline-block}
+</style>
+</head>
+<body>
+
+<div class="mock-flag"><span>비교용 시안 · 대표 미확정 · 예시 자료</span><span class="pill">B안 · 함께 일하는 라운지</span><span style="font-weight:400;opacity:.85">직원 이름·시간·건수는 시연용 가짜 예시입니다.</span></div>
+
+<div class="doc-intro">
+  <h1>B안 — 함께 일하는 라운지</h1>
+  <p>대화가 중심이고, 오늘의 업무와 결과는 고정 카드·오른쪽 칸으로 분리해 대화 속에 묻히지 않게 합니다. 넉넉한 카드·말풍선, 따뜻한 바탕, 큰 모서리. PC는 위쪽 가로 메뉴 64, 1440에서 방목록 240 + 대화 768 + 업무·결과 320.</p>
+</div>
+
+<!-- ============ 토큰 ============ -->
+<section id="tokens" class="doc-sec"><div class="inner">
+  <h2 class="doc-h2">1. 토큰 — 색·글꼴·간격·모서리</h2>
+  <div class="blk">
+    <h3 class="doc-h3">팔레트 (7장)</h3>
+    <div class="sw-grid">
+      <div class="sw"><i style="background:#F7F4EF"></i><div><b>페이지</b>#F7F4EF</div></div>
+      <div class="sw"><i style="background:#FFFFFF"></i><div><b>면</b>#FFFFFF</div></div>
+      <div class="sw"><i style="background:#EEE8F4"></i><div><b>보조 면</b>#EEE8F4</div></div>
+      <div class="sw"><i style="background:#2B2536"></i><div><b>본문</b>#2B2536 · 13.47:1</div></div>
+      <div class="sw"><i style="background:#645A70"></i><div><b>보조 글자</b>#645A70 · 6.48:1</div></div>
+      <div class="sw"><i style="background:#6544A6"></i><div><b>주요</b>#6544A6 · 흰 글자 7.17:1</div></div>
+      <div class="sw"><i style="background:#53358F"></i><div><b>올림</b>#53358F</div></div>
+      <div class="sw"><i style="background:#422873"></i><div><b>누름</b>#422873</div></div>
+      <div class="sw"><i style="background:#EEE7FB"></i><div><b>선택 배경</b>#EEE7FB</div></div>
+      <div class="sw"><i style="background:#DED7E5"></i><div><b>구분선(장식)</b>#DED7E5</div></div>
+      <div class="sw"><i style="background:#86788F"></i><div><b>입력 경계</b>#86788F · 4.12:1</div></div>
+      <div class="sw"><i style="background:#5B3DB8"></i><div><b>초점 고리</b>#5B3DB8 · 2px+2px 띄움</div></div>
+      <div class="sw"><i style="background:#E2F3E8;box-shadow:inset 0 -14px 0 #216345"></i><div><b>성공</b>#216345 / #E2F3E8</div></div>
+      <div class="sw"><i style="background:#FFF0CE;box-shadow:inset 0 -14px 0 #80520C"></i><div><b>대기</b>#80520C / #FFF0CE</div></div>
+      <div class="sw"><i style="background:#FCE7EC;box-shadow:inset 0 -14px 0 #A62940"></i><div><b>오류</b>#A62940 / #FCE7EC</div></div>
+      <div class="sw"><i style="background:rgba(0,0,0,.36)"></i><div><b>창 바깥</b>검정 36%</div></div>
+    </div>
+  </div>
+  <div class="grid2">
+    <div class="blk">
+      <h3 class="doc-h3">글꼴 (Pretendard → 시스템 대체, 외부 글꼴 없음)</h3>
+      <table class="t">
+        <tr><th>역할</th><th>크기/줄높이 · 굵기</th><th>보기</th></tr>
+        <tr><td>화면 제목</td><td>28/38 · 700</td><td><span class="h1">오늘의 업무</span></td></tr>
+        <tr><td>구역 제목</td><td>20/28 · 700</td><td><span class="h2">처리 대기 3</span></td></tr>
+        <tr><td>카드 제목</td><td>18/26 · 700 (중요 카드 20/28)</td><td><span class="h3">홈페이지 검토</span></td></tr>
+        <tr><td>본문 · 폰 본문</td><td>16/26 · 400</td><td>시안 2장과 점검 보고를 올렸어요.</td></tr>
+        <tr><td>보조문</td><td>13/20 · 400</td><td><span class="sub">백서연 · 디자인 · 2시간 기다림</span></td></tr>
+        <tr><td>버튼·탭</td><td>15/22 · 600</td><td><b style="font-weight:600;font-size:15px">검토 완료</b></td></tr>
+        <tr><td>숫자</td><td>폭 일정(tabular-nums)</td><td>12:05 · 14:32 · 24건</td></tr>
+      </table>
+    </div>
+    <div class="blk">
+      <h3 class="doc-h3">간격 · 모서리 · 그림자 (단위 4)</h3>
+      <table class="t">
+        <tr><th>항목</th><th>값</th></tr>
+        <tr><td>부품 내부</td><td>12 / 16</td></tr>
+        <tr><td>카드 패딩</td><td>24 (폰 20), 카드 안 간격 12</td></tr>
+        <tr><td>구역 사이</td><td>32</td></tr>
+        <tr><td>바깥 여백</td><td>1440: 32 · 768/1024: 24 · 폰 16</td></tr>
+        <tr><td>모서리</td><td>버튼·입력 12 · 카드 20 · 창 24 · 말풍선 18 · 배지 12</td></tr>
+        <tr><td>테두리</td><td>1px (선택 카드 2px, 오류 입력 2px)</td></tr>
+        <tr><td>그림자</td><td>카드 0 2 8 검정 4% · 창 0 16 48 검정 12%</td></tr>
+        <tr><td>조작 크기</td><td>폰 48×48 이상 · PC 작은 버튼 40 · 인접 간격 8</td></tr>
+        <tr><td>동작</td><td>이동·창 160ms · 작은 상태 120ms · 모션 줄이기 0ms</td></tr>
+      </table>
+    </div>
+  </div>
+</div></section>
+
+<!-- ============ 부품 ============ -->
+<section id="components" class="doc-sec"><div class="inner">
+  <h2 class="doc-h2">2. 부품 10종 — 실제 크기</h2>
+
+  <div class="blk">
+    <h3 class="doc-h3">① 버튼 <span class="spec">높이 48 · 좌우 20 · 아이콘 20+8 · 모서리 12 · 15/22 600</span></h3>
+    <span class="cap-l">주요</span>
+    <div class="blk-row">
+      <div><button class="btn primary" type="button">검토 완료</button><span class="reason">기본</span></div>
+      <div><button class="btn primary is-hover" type="button">검토 완료</button><span class="reason">올림 #53358F</span></div>
+      <div><button class="btn primary is-press" type="button">검토 완료</button><span class="reason">누름 #422873</span></div>
+      <div><button class="btn primary is-focus" type="button">검토 완료</button><span class="reason">초점 고리</span></div>
+      <div><button class="btn primary" type="button" disabled aria-describedby="r1">업무 맡기기</button><span class="reason" id="r1">! 직원을 먼저 골라 주세요</span></div>
+      <div><button class="btn primary is-busy" type="button" aria-busy="true" style="min-width:132px">⏳ 처리 중…</button><span class="reason">처리 중 · 폭 유지, 다시 누를 수 없음</span></div>
+    </div>
+    <span class="cap-l" style="margin-top:20px">보조 (선택 배경 + 주요 글자 + 경계)</span>
+    <div class="blk-row">
+      <div><button class="btn secondary" type="button">결과 보기</button><span class="reason">기본</span></div>
+      <div><button class="btn secondary is-hover" type="button">결과 보기</button><span class="reason">올림</span></div>
+      <div><button class="btn secondary is-press" type="button" aria-pressed="true">결과 보기</button><span class="reason">누름 · 보조 면</span></div>
+      <div><button class="btn secondary is-focus" type="button">결과 보기</button><span class="reason">초점</span></div>
+      <div><button class="btn secondary" type="button" disabled>다시 요청</button><span class="reason">! 완료된 업무는 다시 요청할 수 없어요</span></div>
+      <div><button class="btn danger" type="button">반려</button><span class="reason">위험 · 오류색 경계</span></div>
+      <div><button class="btn ghost" type="button">닫기</button><span class="reason">글자 버튼</span></div>
+      <div><button class="btn secondary sm" type="button">새 대화</button><span class="reason">PC 작은 버튼 40</span></div>
+    </div>
+  </div>
+
+  <div class="blk">
+    <h3 class="doc-h3">② 입력 <span class="spec">높이 52 · 좌우 16 · 라벨 15 위 8 · 도움말 13 아래 8 · 대화 작성칸 최소 96 / 최대 240</span></h3>
+    <div class="grid3" style="grid-template-columns:repeat(4,minmax(0,1fr))">
+      <div class="field"><label for="i1">업무 제목 (필수)</label><input id="i1" class="input" value="홈페이지 검토"><span class="help">목록에 보일 짧은 이름이에요.</span></div>
+      <div class="field"><label for="i2">업무 제목 (필수)</label><input id="i2" class="input is-focus" value="홈페이지 검토|"><span class="help">초점 · 경계 주요색 + 고리</span></div>
+      <div class="field"><label for="i3">업무 제목 (필수)</label><input id="i3" class="input is-error" value="" placeholder="예: 홈페이지 검토" aria-invalid="true"><span class="help err">! 업무 제목을 적어 주세요</span></div>
+      <div class="field"><label for="i4">마감일</label><input id="i4" class="input" disabled value="선택할 수 없음"><span class="help">담당 직원을 먼저 골라 주세요</span></div>
+    </div>
+    <div class="field" style="margin-top:20px;max-width:640px"><span class="lb">대화 작성칸</span><div class="ta" style="display:flex;flex-direction:column;justify-content:space-between"><span>백서연에게 메시지 쓰기…</span><span style="display:flex;justify-content:space-between;align-items:center"><span class="sub">임시 저장됨 · 14:20</span><button class="btn primary sm" type="button">보내기</button></span></div></div>
+  </div>
+
+  <div class="blk">
+    <h3 class="doc-h3">③ 카드 <span class="spec">패딩 24/폰 20 · 내부 12 · 최소폭 288 · 결과 썸네일 높이 120 · 요약 2줄 · `결과 보기` 명시</span></h3>
+    <div class="blk-row">
+      <article class="card pend" style="width:560px">
+        <span class="face" style="width:48px;height:48px"><img src="assets/face-baek.png" alt="백서연"></span>
+        <div class="pm"><div class="pt"><span class="badge wait">⏳ 결과 검토</span><span class="sub">2시간 기다림</span></div><h3 class="pti">홈페이지 검토</h3><p class="pd">새 첫 화면 시안 2장과 링크 점검 보고를 올렸어요.</p><div class="sub">백서연 · 디자인</div></div>
+        <div class="pa"><button class="btn primary" type="button">결과 보기</button></div>
+      </article>
+      <article class="card result" style="width:320px">
+        <div class="thumb alt"><i class="hero" style="width:60%"></i><i style="width:90%"></i><i style="width:80%"></i><i style="width:70%"></i></div>
+        <div class="rt"><span class="badge info">문서</span><span class="sub">12-02 17:05</span></div>
+        <h3 class="rti">3분기 마케팅 계획</h3>
+        <p class="rs">채널별 예산 배분안과 주간 일정표예요. 광고 상한을 확인한 뒤 확정해요.</p>
+        <div class="sub" style="margin-top:8px">류도윤 · 류도윤 노트북</div>
+        <button class="btn secondary" type="button">결과 보기</button>
+      </article>
+      <article class="card result is-selected" style="width:320px">
+        <div class="thumb"><i class="bar"></i><i class="hero"></i><div class="cols"><i></i><i></i><i></i></div><i style="width:70%"></i></div>
+        <div class="rt"><span class="badge ok">✓ 완료</span><span class="badge info">화면</span></div>
+        <h3 class="rti">홈페이지 검토</h3>
+        <p class="rs">선택됨 · 2px 주요색 경계. 색만이 아니라 선 굵기로도 구분해요.</p>
+        <button class="btn secondary" type="button">결과 보기</button>
+      </article>
+    </div>
+  </div>
+
+  <div class="grid2">
+    <div class="blk">
+      <h3 class="doc-h3">④ 목록 줄 <span class="spec">높이 88/폰 96 · 좌우 20 · 얼굴 40</span></h3>
+      <div class="panel" style="max-width:420px">
+        <div class="lrow"><span class="face" style="width:40px;height:40px"><img src="assets/face-pyo.png" alt="표지훈"></span><div class="lt"><div class="t">결제 오류 수정</div><div class="p">표지훈: 서버를 5분 재시작해야 해요</div><div class="m wait">! 승인 대기 · 25분 · 기본</div></div></div>
+        <div class="lrow is-hover"><span class="face" style="width:40px;height:40px"><img src="assets/face-ryu.png" alt="류도윤"></span><div class="lt"><div class="t">3분기 마케팅 계획</div><div class="p">류도윤: 광고 예산 상한을 알려 주세요</div><div class="m info">? 질문 · 10분 · 올림</div></div></div>
+        <div class="lrow is-selected"><span class="face" style="width:40px;height:40px"><img src="assets/face-baek.png" alt="백서연"></span><div class="lt"><div class="t">홈페이지 리뉴얼</div><div class="p">백서연: 시안 2장과 점검 보고를 올렸어요</div><div class="m wait">⏳ 결과 검토 · 2시간 · 선택</div></div></div>
+      </div>
+    </div>
+    <div class="blk">
+      <h3 class="doc-h3">⑤ 탭 <span class="spec">높이 48 · 좌우 20 · 간격 8 · 선택은 흰 면+굵기+아래 2px</span></h3>
+      <div class="tabs" role="tablist"><button class="tab is-selected" role="tab" aria-selected="true" type="button">처리 대기 <span class="n">3</span></button><button class="tab" role="tab" type="button">진행 중 <span class="n">4</span></button><button class="tab is-focus" role="tab" type="button">완료·보관 <span class="n">12</span></button></div>
+      <p class="spec" style="margin-top:8px">세 번째 탭은 키보드 초점 상태</p>
+      <h3 class="doc-h3" style="margin-top:24px">⑥ 배지 <span class="spec">높이 28 · 좌우 10 · 13 · 기호+글자 · 눌러 여는 배지 48</span></h3>
+      <div class="blk-row" style="gap:8px">
+        <span class="badge wait">⏳ 결과 검토</span><span class="badge wait">! 승인 대기</span><span class="badge info">? 질문</span><span class="badge neutral">● 진행 중</span><span class="badge ok">✓ 완료</span><span class="badge err">! 실패</span><span class="badge neutral">첨부 없음</span>
+      </div>
+      <div class="blk-row" style="gap:8px;margin-top:12px"><button class="badge tap on" type="button" aria-pressed="true">✓ 화면 6</button><button class="badge tap" type="button">문서 8</button><span class="sub" style="align-self:center">필터 배지 · 터치 48</span></div>
+    </div>
+  </div>
+
+  <div class="blk">
+    <h3 class="doc-h3">⑦ 말풍선 <span class="spec">본문 16/26 · 패딩 16 · 최대 640/폰 88% · 모서리 18 · 이름+역할+시각 · 승인은 말풍선 밖 고정 카드</span></h3>
+    <div style="display:flex;flex-direction:column;gap:16px;max-width:900px">
+      <div class="msg me"><div class="mb"><div class="who"><b>대표</b> · 09:10</div><div class="bubble">홈페이지 첫 화면을 새 소개 문구에 맞게 고쳐 주고, 깨진 링크도 점검해 줘요.</div></div></div>
+      <div class="msg"><span class="face" style="width:40px;height:40px"><img src="assets/face-baek.png" alt="백서연"></span><div class="mb"><div class="who"><b>백서연</b> · 디자인 · 11:58</div><div class="bubble">첫 화면 시안 2장과 링크 점검 보고를 올렸어요. 깨진 링크 3개는 고쳤고, 가격 문구 1곳은 대표님 확인이 필요해요.<div class="att"><span class="chip"><span class="ft">화면</span>첫 화면 시안 A</span><span class="chip"><span class="ft">보고</span>링크 점검 보고</span></div></div></div></div>
+      <div class="pin-card" style="max-width:640px"><div class="pin-top"><span class="pin-label">고정 · 승인 카드</span><span class="badge wait">! 승인 대기</span><span class="sub">25분 기다림</span></div><div class="pin-title">결제 오류 수정 배포</div><dl class="kv"><dt>하려는 일</dt><dd>결제 서버를 5분 재시작해요</dd><dt>영향</dt><dd>재시작 동안 새 결제가 멈춰요</dd><dt>대상 기기</dt><dd>사무실 맥미니</dd></dl><div class="pin-act"><button class="btn primary" type="button">승인</button><button class="btn danger" type="button">반려</button></div><p class="sub" style="margin-top:8px">승인하면 진행 중으로 옮겨요. 완료로 표시하지 않아요.</p></div>
+    </div>
+  </div>
+
+  <div class="grid2">
+    <div class="blk">
+      <h3 class="doc-h3">⑧ 빈 상태 <span class="spec">패딩 40 · 얼굴 64 · 제목 20 · 설명 16 · 버튼 위 20</span></h3>
+      <div class="card empty" style="padding:40px">
+        <span class="face" style="width:64px;height:64px"><img src="assets/face-chae.png" alt="채하린"></span>
+        <div class="et">직원에게 첫 일을 맡겨 보세요</div>
+        <div class="ed">맡긴 일과 결과가 이곳에 모여요.</div>
+        <div class="ex"><button class="chip" type="button">“홈페이지 링크 점검해 줘”</button><button class="chip" type="button">“이번 주 보고 정리해 줘”</button></div>
+        <button class="btn primary" type="button">새 업무</button>
+      </div>
+      <div class="card empty" style="padding:24px;margin-top:16px"><div class="et" style="margin-top:0">조건에 맞는 결과가 없어요</div><div class="ed">기간을 ‘이번 주’에서 넓혀 보세요.</div><button class="btn secondary" type="button">필터 지우기</button></div>
+    </div>
+    <div class="blk">
+      <h3 class="doc-h3">⑨ 알림 <span class="spec">폭 400/폰 358 · 패딩 16 · 아이콘 24 · 닫기 48</span></h3>
+      <div style="display:flex;flex-direction:column;gap:16px">
+        <div class="toast ok" role="status"><span class="ic">✓</span><div class="tb"><div class="tt">임시 저장했어요</div><div class="td">신규 가입 안내 메일 초안 · 14:20</div></div><button class="x" type="button" aria-label="닫기">×</button></div>
+        <div class="toast err" role="alert"><span class="ic">!</span><div class="tb"><div class="tt">임시 저장 실패</div><div class="td">입력한 내용은 그대로 남아 있어요. 사무실 맥미니 연결을 확인해 주세요.</div><div class="ta2"><button class="btn primary sm" type="button">다시 시도</button></div></div><button class="x" type="button" aria-label="닫기">×</button></div>
+        <div class="toast ok" role="status"><span class="ic">✓</span><div class="tb"><div class="tt">검토 완료했어요</div><div class="td">홈페이지 검토를 완료·보관으로 옮겼어요.</div><div class="ta2"><button class="btn secondary sm" type="button">보고·결과물에서 보기</button></div></div><button class="x" type="button" aria-label="닫기">×</button></div>
+      </div>
+      <h3 class="doc-h3" style="margin-top:24px">공통 상황 · 불러오는 중 / 진행 중</h3>
+      <div style="display:flex;flex-direction:column;gap:8px">
+        <div class="skel"><i style="width:40px;height:40px"></i><div style="flex:1"><i style="height:14px;width:60%"></i><i style="height:12px;width:40%;margin-top:8px"></i></div></div>
+        <div class="skel"><i style="width:40px;height:40px"></i><div style="flex:1"><i style="height:14px;width:70%"></i><i style="height:12px;width:30%;margin-top:8px"></i></div></div>
+        <div class="sub">⏳ 불러오는 중… (10초 넘으면 연결 확인 안내)</div>
+        <div><span class="badge neutral">● 진행 중 · 채하린 · 3분째</span> <span class="sub">최근 활동 14:18</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="blk">
+    <h3 class="doc-h3">⑩ 창 <span class="spec">기본 600 · 긴 편집 840 · 패딩 32/폰 20 · 제목 24 · 설명 16 · 모서리 24 · 바깥 검정 36% · 단계 표시·이전/다음 위치 고정</span></h3>
+    <div class="scrim" style="border-radius:20px;padding:40px;display:flex;justify-content:center">
+      <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="dlg-t">
+        <div class="dh"><div style="flex:1"><div class="steps"><i class="on"></i><i class="on"></i><i></i> 2/3단계</div><div class="dt" id="dlg-t" style="margin-top:8px">새 업무 맡기기</div><div class="dd">누구에게, 언제까지 맡길지 정해 주세요.</div></div><button class="iconbtn" type="button" aria-label="닫기" style="width:48px;height:48px">×</button></div>
+        <div class="db">
+          <div class="field"><label>담당 직원 (필수)</label><div class="input" style="display:flex;align-items:center;gap:12px;padding-left:8px"><span class="face" style="width:40px;height:40px"><img src="assets/face-baek.png" alt="백서연"></span>백서연 · 디자인 ▾</div></div>
+          <div class="field"><label>마감</label><div class="input" style="display:flex;align-items:center">12월 5일 금요일 18:00</div><span class="help">임시 저장됨 · 14:20</span></div>
+        </div>
+        <div class="df"><button class="btn ghost" type="button">이전</button><span style="flex:1"></span><button class="btn secondary" type="button">닫기</button><button class="btn primary" type="button">다음</button></div>
+      </div>
+    </div>
+  </div>
+</div></section>
+
+<!-- ============ 화면 16개 (스크립트로 같은 부품을 조립) ============ -->
+<section id="screens">
+  <div class="doc-intro" style="padding-top:8px"><h2 class="doc-h2" style="margin:0">3. 핵심 화면 4단계 × 4폭</h2><p>첫 화면 <b>홈페이지 검토</b> → 대화+고정 업무 카드(1회) → <b>결과 보기</b>(2회) → <b>검토 완료</b>(3회) → <b>보고·결과물에서 보기</b>(4회). 각 화면은 실제 픽셀 크기입니다. 폰 첫 화면이 844보다 길면 점선 아래는 스크롤 영역입니다.</p></div>
+  <div id="screen-root"></div>
+</section>
+
+<script>
+const FACE = {baek:'assets/face-baek.png', chae:'assets/face-chae.png', pyo:'assets/face-pyo.png', ryu:'assets/face-ryu.png'};
+const MAP = 'assets/office-map.webp';
+const PEOPLE = {baek:['백서연','디자인'], chae:['채하린','기획'], pyo:['표지훈','개발'], ryu:['류도윤','마케팅']};
+
+const face = (k, s = 40) => `<span class="face" style="width:${s}px;height:${s}px"><img src="${FACE[k]}" alt="${PEOPLE[k][0]}"></span>`;
+const badge = (kind, t) => `<span class="badge ${kind}">${t}</span>`;
+const btn = (t, cls = 'primary', extra = '') => `<button type="button" class="btn ${cls}" ${extra}>${t}</button>`;
+const sv = (d) => `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const IC = {
+  home: sv('<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>'),
+  chat: sv('<path d="M4 5h16v11H9l-5 4z"/>'),
+  task: sv('<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 12l3 3 5-6"/>'),
+  stamp: sv('<path d="M9 4h6v5l3 3v4H6v-4l3-3z"/><path d="M5 20h14"/>'),
+  more: sv('<circle cx="6" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="18" cy="12" r="1"/>'),
+  search: sv('<circle cx="11" cy="11" r="6"/><path d="M16 16l4 4"/>'),
+};
+
+/* ---------- 예시 자료 ---------- */
+const PENDING = [
+  {k:'baek', title:'홈페이지 검토', b:['wait','⏳ 결과 검토'], wait:'2시간 기다림', desc:'새 첫 화면 시안 2장과 링크 점검 보고를 올렸어요.', act:'결과 보기', cls:'primary'},
+  {k:'pyo', title:'결제 오류 수정 배포', b:['wait','! 승인 대기'], wait:'25분 기다림', desc:'결제 서버를 5분 재시작해요. 대상: 사무실 맥미니', act:'승인', cls:'secondary'},
+  {k:'ryu', title:'3분기 마케팅 예산', b:['info','? 질문'], wait:'10분 기다림', desc:'광고 예산 상한을 물어요.', act:'답변 보내기', cls:'secondary'},
+];
+const PROGRESS = [
+  {k:'chae', t:'신규 기능 기획서', m:'● 진행 중 · 채하린 · 3분째', r:'최근 활동 14:18'},
+  {k:'pyo', t:'결제 로그 정리', m:'● 진행 중 · 표지훈 · 12분째', r:'최근 활동 14:09'},
+  {k:'ryu', t:'인스타 글 초안 3편', m:'● 진행 중 · 류도윤 · 20분째', r:'최근 활동 14:02'},
+];
+const ROOMS = (done) => [
+  {id:'home', k:'baek', t:'홈페이지 리뉴얼', p:'백서연: 시안 2장과 점검 보고를 올렸어요', m: done ? '✓ 검토 완료 · 14:32' : '⏳ 결과 검토 · 2시간', c: done ? 'ok' : 'wait'},
+  {k:'pyo', t:'결제 오류 수정', p:'표지훈: 서버를 5분 재시작해야 해요', m:'! 승인 대기 · 25분', c:'wait'},
+  {k:'ryu', t:'3분기 마케팅 계획', p:'류도윤: 광고 예산 상한을 알려 주세요', m:'? 질문 · 10분', c:'info'},
+  {k:'chae', t:'신규 기능 기획', p:'채하린: 2단계 화면 흐름 정리 중이에요', m:'● 진행 중 · 3분째', c:'neutral'},
+];
+const RESULTS = [
+  {id:'home', k:'baek', t:'홈페이지 검토', type:'화면', kind:'page', st:'ok', sum:'첫 화면 시안 2장과 링크 점검 보고. 깨진 링크 3개 수정, 가격 문구 1곳 확인.', when:'12-03 14:32', dev:'사무실 맥미니'},
+  {k:'ryu', t:'3분기 마케팅 계획', type:'문서', kind:'doc', st:'ok', sum:'채널별 예산 배분안과 주간 일정표예요. 광고 상한을 확인한 뒤 확정해요.', when:'12-02 17:05', dev:'류도윤 노트북'},
+  {k:'pyo', t:'결제 오류 원인 보고', type:'보고', kind:'none', st:'ok', sum:'카드사 응답이 늦어 생긴 오류예요. 재시도 간격을 늘려 해결했어요.', when:'12-02 11:20', dev:'첨부 없음'},
+  {k:'chae', t:'신규 기능 기획서', type:'파일', kind:'fail', st:'fail', sum:'2단계 화면 흐름과 필요한 직원 수를 정리한 기획서예요.', when:'12-01 16:40', dev:'채하린 노트북'},
+];
+
+/* ---------- 작은 조각 ---------- */
+function thumb(kind, big) {
+  const b = big ? ' big' : '';
+  if (kind === 'page') return `<div class="thumb${b}" role="img" aria-label="홈페이지 첫 화면 시안 미리보기"><i class="bar"></i><i class="hero" style="width:100%"></i><div class="cols"><i></i><i></i><i></i></div><i style="width:70%"></i><i style="width:50%"></i></div>`;
+  if (kind === 'doc') return `<div class="thumb alt${b}" role="img" aria-label="문서 미리보기"><i class="hero" style="width:55%;height:20px"></i><i style="width:92%"></i><i style="width:84%"></i><i style="width:88%"></i><i style="width:60%"></i></div>`;
+  if (kind === 'none') return `<div class="thumb${b}" style="background:#fff"><div class="msgbox">첨부 파일이 없어요<br><span style="font-weight:400">보고 본문으로 볼 수 있어요</span></div></div>`;
+  if (kind === 'fail') return `<div class="thumb fail${b}"><div class="msgbox">! 결과를 열지 못했어요<br><span style="font-weight:400">채하린 노트북 연결 끊김</span></div></div>`;
+  return '';
+}
+function officeThumb(cls = '') {
+  return `<figure class="office ${cls}"><img src="${MAP}" alt="사무실 지도 미리보기: 직원 4명 출근, 회의실 비어 있음"><figcaption><span>사무실 · 출근 4명 · 회의실 비어 있음</span><a href="#">사무실 보기 ›</a></figcaption></figure>`;
+}
+function topnav(w, active) {
+  const items = w === 768 ? ['오늘','대화','업무','결재','더보기'] : ['오늘','대화','업무','결재','보고·결과물','더보기'];
+  if (w === 768 && active === '보고·결과물') active = '더보기';
+  return `<header class="topnav"><div class="brand"><span class="mark">AI</span>AI Office</div><nav class="nav" aria-label="주요 메뉴">${items.map(t => `<a href="#" class="${t === active ? 'on' : ''}" ${t === active ? 'aria-current="page"' : ''}>${t}${t === '결재' ? ' <span class="cnt" aria-label="미처리 2건">2</span>' : ''}${t === '더보기' ? ' ▾' : ''}</a>`).join('')}</nav><div class="tn-r"><button type="button" class="iconbtn" aria-label="검색">${IC.search}</button><span class="me" aria-label="대표">대표</span></div></header>`;
+}
+function subtabs(step) {
+  const S = {
+    '1-today': [['처리 대기 3', 1], ['진행 중 4'], ['완료·보관 12']],
+    '2-detail': [['대화', 1], ['업무 카드 1'], ['결과·파일 3']],
+    '3-done': [['대화', 1], ['업무 카드 1'], ['결과·파일 3']],
+    '4-reports': [['전체 24', 1], ['화면 6'], ['문서 8'], ['파일 5'], ['보고 5']],
+  }[step];
+  const crumb = {'1-today':'오늘의 업무', '2-detail':'대화 › 홈페이지 리뉴얼', '3-done':'대화 › 홈페이지 리뉴얼', '4-reports':'보고·결과물 · 목업 제안'}[step];
+  return `<div class="subtabs">${S.map(([t, on]) => `<a href="#" class="${on ? 'on' : ''}">${t}</a>`).join('')}<span class="crumb">${crumb}</span></div>`;
+}
+function bnav(active) {
+  const it = [['오늘', IC.home], ['대화', IC.chat], ['업무', IC.task], ['결재', IC.stamp], ['더보기', IC.more]];
+  return `<nav class="bnav" aria-label="주요 메뉴">${it.map(([t, i]) => `<a href="#" class="${t === active ? 'on' : ''}"><span class="ib">${i}</span>${t}${t === '결재' ? '<span class="cnt" aria-label="미처리 2건">2</span>' : ''}</a>`).join('')}</nav>`;
+}
+function lrow(r, sel) {
+  return `<div class="lrow ${sel ? 'is-selected' : ''}">${face(r.k)}<div class="lt"><div class="t">${r.t}</div><div class="p">${r.p}</div><div class="m ${r.c}">${r.m}</div></div></div>`;
+}
+function rooms(selId, done) {
+  return `<section class="panel rooms" aria-label="대화방"><div class="ph"><h2 class="h3">대화방</h2>${btn('새 대화', 'secondary sm')}</div>${ROOMS(done).map(r => lrow(r, r.id && r.id === selId)).join('')}<div class="foot">대화방 9개 · 모두 보기 ›</div></section>`;
+}
+
+/* ---------- 1. 오늘 ---------- */
+function pendCard(p, mode) {
+  return `<article class="card pend ${mode}">${face(p.k, 48)}<div class="pm"><div class="pt">${badge(...p.b)}<span class="sub">${p.wait}</span></div><h3 class="pti">${p.title}</h3><p class="pd">${p.desc}</p><div class="sub">${PEOPLE[p.k][0]} · ${PEOPLE[p.k][1]}</div></div><div class="pa">${btn(p.act, p.cls)}</div></article>`;
+}
+function pendingSection(mode) {
+  return `<section><div class="sec-h"><h2 class="h2">처리 대기 <span class="cnt" style="background:var(--primary)">3</span></h2><a href="#">모두 보기 3건 ›</a></div><div class="stack">${PENDING.map(p => pendCard(p, mode)).join('')}</div></section>`;
+}
+function continueCard() {
+  return `<section><div class="sec-h"><h2 class="h2">이어서 하기</h2></div><article class="card cont"><div class="cm"><div class="sub">작성하던 업무 지시 · 임시 저장됨 14:20</div><h3 class="h3" style="margin-top:4px">신규 가입 안내 메일 초안</h3><div class="sub">받는 사람 류도윤 · 3문단 중 2문단 작성</div></div>${btn('이어서 하기', 'secondary')}</article></section>`;
+}
+function progressCard() {
+  return `<section class="card" style="padding:20px 24px"><div class="sec-h" style="margin-bottom:4px"><h2 class="h3">진행 중 4</h2><a href="#">모두 보기 ›</a></div>${PROGRESS.map(r => `<div class="progress-row">${face(r.k, 32)}<div class="lt"><div class="t">${r.t}</div><div class="sub">${r.m}</div><div class="sub">${r.r}</div></div></div>`).join('')}</section>`;
+}
+function resultCard(r, opts = {}) {
+  const st = r.st === 'fail' ? badge('err', '! 열지 못함') : badge('ok', '✓ 완료');
+  const action = r.st === 'fail' ? btn('다시 시도', 'secondary') : btn('결과 보기', 'secondary');
+  return `<article class="card result ${opts.sel ? 'is-selected' : ''}">${thumb(r.kind)}<div class="rt">${st}${badge('info', r.type)}<span class="sub">${r.when}</span></div><h3 class="rti">${r.t}</h3><p class="rs">${r.sum}</p><div class="sub" style="margin-top:8px">${PEOPLE[r.k][0]} · 출처 ${r.dev}</div>${action}</article>`;
+}
+function recentResult(title = true) {
+  return `<section>${title ? `<div class="sec-h"><h2 class="h2">최근 결과</h2><a href="#">보고·결과물 ›</a></div>` : ''}${resultCard(RESULTS[1])}</section>`;
+}
+function greeting() {
+  return `<div><p class="greet">좋은 오후예요, 대표님. 확인할 일 3건이 기다리고 있어요.</p><h1 class="h1">오늘의 업무</h1></div>`;
+}
+function todayMain(w) {
+  if (w === 1440) {
+    return `<div class="col read" style="gap:32px">${greeting()}${pendingSection('inline')}${continueCard()}<div class="folded"><span><b>완료·보관 12건</b> <span class="sub">· 오늘 완료 2건</span></span><a href="#">펼치기 ▾</a></div></div>`;
+  }
+  if (w === 1024) {
+    return `<div class="col read" style="gap:32px"><div class="head-row"><div class="hl">${greeting()}</div>${officeThumb()}</div>${pendingSection('inline')}${continueCard()}<div class="grid2">${progressCard()}${recentResult(false)}</div></div>`;
+  }
+  // 768: 오른쪽 416 칸
+  return `<div class="col" style="gap:32px">${greeting()}${pendingSection('stacked')}${continueCard()}${progressCard()}${recentResult()}${officeThumb()}</div>`;
+}
+function todayAside() {
+  return `<aside class="col">${officeThumb('h144')}${progressCard()}${recentResult()}</aside>`;
+}
+
+/* ---------- 2·3. 대화 + 고정 업무 카드 ---------- */
+function resultFiles(compact) {
+  const F = [
+    ['화면', '첫 화면 시안 A.png', '사무실 맥미니 · 작업/홈페이지'],
+    ['화면', '첫 화면 시안 B.png', '사무실 맥미니 · 작업/홈페이지'],
+    ['보고', '링크 점검 보고', '깨진 링크 3개 수정 · 파일 없음'],
+  ];
+  return `<ul class="files">${F.map(([t, n, s]) => `<li><span class="fi">${t}</span><div class="lt"><div class="fn">${n}</div>${compact ? '' : `<div class="sub">${s}</div>`}</div></li>`).join('')}</ul>`;
+}
+function pinCard(w, done) {
+  if (done) {
+    return `<div class="pin-card done" role="region" aria-label="고정 업무"><div class="pin-top"><span class="pin-label">고정 업무</span>${badge('ok', '✓ 완료')}<span class="sub">완료·보관에 남아 있어요</span></div><div class="pin-title">홈페이지 검토</div><dl class="kv"><dt>완료</dt><dd>12-03 14:32 · 대표 확인</dd><dt>담당</dt><dd>백서연 (디자인)</dd><dt>결과</dt><dd><a href="#">첫 화면 시안 A 외 2건</a></dd></dl><div class="pin-act">${btn('보고·결과물에서 보기', 'primary')}${w >= 768 ? btn('완료·보관 보기', 'ghost') : ''}</div></div>`;
+  }
+  const inline = w === 1024 ? `<div class="pin-res">${thumb('page')}<div>${resultFiles(true)}<div class="links" style="margin-top:4px"><a href="#">전체 결과 열기 ›</a><span class="sub">출처 사무실 맥미니 ✓ 연결됨</span></div></div></div><div class="note wait" style="margin-top:12px">! 가격 문구 1곳 확인 필요: “월 9,900원부터”가 현재 요금표와 달라요.</div>` : '';
+  const acts = w === 390
+    ? btn('결과 보기 · 열림', 'secondary is-press', 'aria-pressed="true"')
+    : btn('결과 보기 · 열림', 'secondary is-press', 'aria-pressed="true"') + btn('검토 완료', 'primary') + btn('다시 요청', 'ghost');
+  return `<div class="pin-card" role="region" aria-label="고정 업무"><div class="pin-top"><span class="pin-label">고정 업무</span>${badge('wait', '⏳ 결과 검토')}<span class="sub">2시간 기다림</span></div><div class="pin-title">홈페이지 검토</div><div class="sub">담당 백서연 · 요청 12-03 09:10 · 결과 3건</div>${inline}<div class="pin-act">${acts}</div></div>`;
+}
+function messages(w, done) {
+  const m = [
+    `<div class="day">오늘 12월 3일</div>`,
+    `<div class="msg me"><div class="mb"><div class="who"><b>대표</b> · 09:10</div><div class="bubble">홈페이지 첫 화면을 새 소개 문구에 맞게 고쳐 주고, 깨진 링크도 점검해 줘요.</div></div></div>`,
+    `<div class="msg">${face('baek')}<div class="mb"><div class="who"><b>백서연</b> · 디자인 · 11:58</div><div class="bubble">첫 화면 시안 2장과 링크 점검 보고를 올렸어요. 깨진 링크 3개는 고쳤고, 가격 문구 1곳은 대표님 확인이 필요해요.<div class="att"><span class="chip"><span class="ft">화면</span>첫 화면 시안 A</span><span class="chip"><span class="ft">보고</span>링크 점검 보고</span></div></div></div></div>`,
+    `<div class="msg">${face('chae')}<div class="mb"><div class="who"><b>채하린</b> · 기획 · 12:05</div><div class="bubble">소개 문구는 기획 기준과 맞아요. 가격 문구만 봐 주세요.</div></div></div>`,
+  ];
+  if (done) {
+    m.push(`<div class="msg me"><div class="mb"><div class="who"><b>대표</b> · 14:31</div><div class="bubble">가격 문구는 요금표대로 고쳐 줘요. 나머지는 좋아요.</div></div></div>`);
+    m.push(`<div class="sys" role="status">✓ 대표가 14:32에 ‘홈페이지 검토’를 검토 완료했어요 · 완료·보관으로 이동</div>`);
+    if (w !== 390) m.push(`<div style="height:132px;flex:none" aria-hidden="true"></div>`);
+  }
+  return `<div class="msgs">${m.join('')}</div>`;
+}
+function composer(w) {
+  return `<div class="composer"><div class="${w >= 1024 ? 'read' : ''}"><div class="ta"><span>백서연에게 메시지 쓰기…</span><span class="ca"><span class="sub">초안은 자동 저장돼요</span>${btn('보내기', 'primary sm')}</span></div></div></div>`;
+}
+function doneToast() {
+  return `<div class="toast ok" role="status"><span class="ic">✓</span><div class="tb"><div class="tt">검토 완료했어요</div><div class="td">홈페이지 검토를 완료·보관으로 옮겼어요.</div><div class="ta2">${btn('보고·결과물에서 보기', 'secondary sm')}</div></div><button class="x" type="button" aria-label="닫기">×</button></div>`;
+}
+function chatCol(w, done) {
+  const read = w >= 1024;
+  return `<section class="panel chat" aria-label="홈페이지 리뉴얼 대화"><header class="chat-h">${face('baek')}<div class="ct"><h2 class="h3">홈페이지 리뉴얼</h2><div class="sub">백서연 디자인 · 채하린 기획 · 대표</div></div>${w === 1024 ? btn('업무·결과 서랍', 'secondary sm') : ''}</header><div class="pin"><div class="${read ? 'read' : ''}">${pinCard(w, done)}</div></div>${read ? `<div class="msgs" style="padding:0"><div class="read" style="display:flex;flex-direction:column;gap:16px;padding:16px 0;justify-content:flex-end;height:100%">${messages(w, done).replace(/^<div class="msgs">|<\/div>$/g, '')}</div></div>` : messages(w, done)}${composer(w)}${done ? `<div class="toast-wrap">${doneToast()}</div>` : ''}</section>`;
+}
+function resultPanel(done, mode) {
+  const head = done
+    ? `<div class="rh"><div class="sub">홈페이지 검토 · 결과 3건</div><h2 class="h2">결과</h2><div style="margin-top:8px">${badge('ok', '✓ 검토 완료 · 14:32')}</div></div>`
+    : `<div class="rh"><div class="sub">홈페이지 검토 · 결과 3건</div><h2 class="h2">결과 보기</h2></div><button type="button" class="iconbtn" aria-label="결과 닫기" style="width:48px;height:48px">×</button>`;
+  const note = done
+    ? `<div class="note" style="background:var(--ok-bg);color:var(--ok)">✓ 가격 문구는 요금표대로 고치도록 요청했어요.</div>`
+    : `<div class="note wait">! 가격 문구 1곳 확인 필요: “월 9,900원부터”가 현재 요금표와 달라요.</div>`;
+  let foot;
+  if (done) foot = btn('보고·결과물에서 보기', 'primary block');
+  else if (mode === 'col') foot = `<span class="sub" style="width:100%">검토가 끝나면 대화 위 고정 카드의 <b>검토 완료</b>를 눌러요.</span>${btn('원본 파일 열기', 'secondary block')}`;
+  else foot = `${btn('검토 완료', 'primary')}${btn('다시 요청', 'secondary')}`;
+  return `<div class="rp ${mode === 'col' ? 'panel' : ''}" ${mode === 'col' ? 'style="border-radius:20px"' : ''}><div class="rp-h">${head}</div><div class="rp-b">${thumb('page', mode !== 'sheet')}${resultFiles(false)}<div class="src">출처 기기 <b>사무실 맥미니</b>${badge('ok', '✓ 연결됨')}</div>${note}<div class="links"><a href="#">관련 업무 ›</a><a href="#">관련 대화 ›</a></div></div><div class="rp-f">${foot}</div></div>`;
+}
+
+/* ---------- 4. 보고·결과물 ---------- */
+function reportDetail(size) {
+  const r = RESULTS[0];
+  const wide = size === 'wide';
+  const prev = thumb('page', true);
+  const files = `<div><div class="sh">결과 3건</div>${resultFiles(false)}</div>`;
+  const report = `<div><div class="sh">보고</div><p>깨진 링크 3개(가격, 문의, 블로그)를 고쳤어요. 가격 문구 “월 9,900원부터”는 대표 확인 뒤 요금표대로 고쳤어요.</p></div>`;
+  const att = `<div><div class="sh">첨부</div><ul class="files"><li><span class="fi">파일</span><div class="lt"><div class="fn">링크-점검표.csv</div><div class="sub">사무실 맥미니 · 작업/홈페이지</div></div></li></ul></div>`;
+  const rel = `<div><div class="sh">관련</div><div class="links">${btn('관련 업무: 홈페이지 검토', 'secondary sm')}${btn('관련 대화: 메시지 14개', 'secondary sm')}</div></div>`;
+  const src = `<div class="src">원래 파일 출처 <b>사무실 맥미니</b> › 작업/홈페이지 ${badge('ok', '✓ 연결됨')}</div>`;
+  const head = `<div><div class="pt" style="display:flex;gap:8px;flex-wrap:wrap">${badge('ok', '✓ 완료')}${badge('info', '화면 · 보고')}</div><h2 class="${size === 'narrow' ? 'h2' : 'h1'}" style="margin-top:8px">${r.t}</h2><dl class="kv"><dt>담당</dt><dd>백서연 (디자인)</dd><dt>완료</dt><dd>${r.when} · 대표 확인</dd></dl></div>`;
+  const body = wide
+    ? `${head}${prev}<div class="grid2" style="gap:24px">${files}<div style="display:flex;flex-direction:column;gap:16px">${report}${att}</div></div>${src}${rel}`
+    : `${head}${prev}${src}${files}${report}${att}${rel}`;
+  return `<section class="panel" aria-label="결과 상세"><div class="rd ${wide ? 'read' : ''}" ${wide ? 'style="max-width:664px"' : ''}>${body}</div></section>`;
+}
+function reportList(w) {
+  const rows = RESULTS.map((r, i) => {
+    const c = r.st === 'fail' ? 'err' : 'ok';
+    const m = r.st === 'fail' ? '! 결과를 열지 못했어요' : (r.kind === 'none' ? '✓ 완료 · 첨부 없음' : `✓ 완료 · ${r.type}`);
+    return lrow({k:r.k, t:r.t, p:`${PEOPLE[r.k][0]} · ${r.when} · ${r.dev}`, m, c}, i === 0);
+  }).join('');
+  return `<section class="panel"><div style="padding:16px"><div class="searchbox">${IC.search}<span>제목·담당으로 찾기</span></div><div class="filters" style="margin-top:12px"><span class="fsel">이번 주 ▾</span><span class="fsel">종류 ▾</span></div></div>${rows}<div class="rooms"><div class="foot">24건 중 4건 · 더 보기 ›</div></div></section>`;
+}
+function reportsHead() {
+  return `<div><h1 class="h1">보고·결과물</h1><p class="greet">업무별 결과·보고·첨부·관련 대화를 한곳에서 봐요. <span class="proposal">목업 제안 · 현재 앱에 없는 묶음</span></p></div>`;
+}
+function catCol() {
+  const C = [['전체', 24, 1], ['화면', 6], ['문서', 8], ['파일', 5], ['보고', 5]];
+  const P = [['홈페이지 리뉴얼', 7], ['3분기 마케팅', 6], ['결제 안정화', 5], ['신규 기능', 6]];
+  return `<nav class="panel cat" aria-label="결과 분류"><div class="ch">결과 종류</div>${C.map(([t, n, on]) => `<a href="#" class="${on ? 'on' : ''}">${t}<span>${n}</span></a>`).join('')}<div class="ch">프로젝트</div>${P.map(([t, n]) => `<a href="#">${t}<span class="sub">${n}</span></a>`).join('')}<div class="ch">기간</div><a href="#" class="on">이번 주<span>✓</span></a><a href="#">이번 달</a></nav>`;
+}
+function reportsGrid() {
+  return `<div class="col">${reportsHead()}<div style="display:flex;gap:12px;flex-wrap:wrap"><div class="searchbox" style="flex:1;min-width:240px">${IC.search}<span>제목·담당으로 찾기</span></div><div class="filters"><span class="fsel">기간: 이번 주 ▾</span><span class="fsel">종류: 전체 ▾</span><span class="fsel">프로젝트: 전체 ▾</span></div></div><div class="sub">24건 중 4건 표시 · 최근 완료 순</div><div class="rgrid">${RESULTS.map((r, i) => resultCard(r, {sel: i === 0})).join('')}</div><div style="display:flex;justify-content:center">${btn('더 보기 (20건 남음)', 'secondary')}</div></div>`;
+}
+
+/* ---------- PC 조립 ---------- */
+function pc(w, step) {
+  const active = {'1-today':'오늘', '2-detail':'대화', '3-done':'대화', '4-reports':'보고·결과물'}[step];
+  let h = topnav(w, active) + (w === 1024 ? subtabs(step) : '');
+  let cols = [], over = '';
+  if (step === '1-today') {
+    cols = [rooms(null, false), todayMain(w)];
+    if (w === 1440) cols.push(todayAside());
+  } else if (step === '2-detail' || step === '3-done') {
+    const done = step === '3-done';
+    cols = [rooms('home', done), chatCol(w, done)];
+    if (w === 1440) cols.push(resultPanel(done, 'col'));
+    if (w === 768 && !done) over = `<div class="drawer-scrim scrim"></div><aside class="drawer" aria-label="결과 서랍">${resultPanel(false, 'drawer')}</aside>`;
+  } else {
+    if (w === 1440) cols = [catCol(), reportsGrid(), reportDetail('narrow')];
+    else cols = [`<div class="col">${w === 768 ? `<h1 class="h2">보고·결과물 <span class="proposal">목업 제안</span></h1>` : `<div><h1 class="h2">보고·결과물</h1><span class="proposal">목업 제안 · 현재 앱에 없는 묶음</span></div>`}${reportList(w)}</div>`, reportDetail(w === 1024 ? 'wide' : 'mid')];
+  }
+  return `${h}<main class="body">${cols.join('')}</main>${over}`;
+}
+
+/* ---------- 폰 조립 ---------- */
+function phoneTop(title, sub, back) {
+  return back
+    ? `<header class="ptop back"><button type="button" class="iconbtn" aria-label="뒤로">‹</button>${face('baek', 32)}<div class="pt-t" style="margin-left:8px"><b>${title}</b><div class="sub">${sub}</div></div><button type="button" class="iconbtn" aria-label="더보기">⋯</button></header>`
+    : `<header class="ptop"><div class="pt-t"><span class="brand"><span class="mark">AI</span>${title}</span></div><button type="button" class="iconbtn" aria-label="검색">${IC.search}</button><span class="me" style="margin-right:4px">대표</span></header>`;
+}
+function phonePending() {
+  const rows = PENDING.map((p, i) => `<div class="lrow ${i === 0 ? '' : ''}">${face(p.k)}<div class="lt"><div class="t" style="white-space:normal">${p.title}</div><div class="m ${p.b[0]}">${p.b[1]} · ${p.wait.replace(' 기다림', '')}</div><div class="sub">${PEOPLE[p.k][0]} · ${PEOPLE[p.k][1]}</div></div>${btn(p.act, p.cls + ' sm', 'style="min-height:48px;padding:8px 14px"')}</div>`).join('');
+  return `<section class="card pgroup"><div class="gh"><h2 class="h2">오늘 처리 3</h2><a href="#">모두 보기 ›</a></div>${rows}</section>`;
+}
+function phone(step) {
+  if (step === '1-today') {
+    const roomsCard = `<section class="card pgroup"><div class="gh"><h2 class="h2">대화방</h2><a href="#">모두 보기 9 ›</a></div>${ROOMS(false).slice(0, 2).map(r => lrow(r, false)).join('')}</section>`;
+    return `${phoneTop('AI Office')}<div class="pbody">${greeting()}${phonePending()}${continueCard()}${roomsCard}${recentResult()}${progressCard()}${officeThumb()}</div>${bnav('오늘')}`;
+  }
+  if (step === '2-detail' || step === '3-done') {
+    const done = step === '3-done';
+    const msgs = messages(390, done);
+    let tail;
+    if (done) {
+      tail = `<div class="p-composer"><div class="ta"><span>백서연에게 메시지 쓰기…</span><span class="ca" style="display:flex;justify-content:space-between;align-items:center"><span class="sub">초안 자동 저장</span>${btn('보내기', 'primary sm', 'style="min-height:48px"')}</span></div></div><div class="toast-wrap" style="bottom:206px">${doneToast()}</div>`;
+    } else {
+      tail = `<div class="scrim" style="position:absolute;inset:0;z-index:8"></div><aside class="sheet" aria-label="결과 보기"><div class="grab"></div>${resultPanel(false, 'sheet')}</aside>`;
+    }
+    return `${phoneTop('홈페이지 리뉴얼', '백서연 · 채하린', true)}<div class="chat-phone"><div class="pin">${pinCard(390, done)}</div>${msgs}<div style="height:${done ? 336 : 0}px;flex:none"></div></div>${tail}`;
+  }
+  // 4-reports
+  const others = RESULTS.slice(1).map(r => resultCard(r)).join('');
+  return `${phoneTop('AI Office')}<div class="pbody" style="gap:24px">${reportsHead()}<div class="searchbox">${IC.search}<span>제목·담당으로 찾기</span></div><div class="filters"><span class="fsel">기간: 이번 주 ▾</span><span class="fsel">종류: 전체 ▾</span><span class="fsel">프로젝트 ▾</span></div><div class="sub">24건 중 4건 · 최근 완료 순 · 선택한 결과는 펼쳐서 봐요</div>${reportDetail('mid')}<h2 class="h2">다른 결과</h2>${others}${btn('더 보기 (20건 남음)', 'secondary block')}</div>${bnav('더보기')}`;
+}
+
+/* ---------- 화면 16개 ---------- */
+const STEPS = [
+  ['1-today', '1 · 오늘의 업무 첫 화면', '인사 한 줄 → 오늘 처리(홈페이지 검토 포함) → 이어서 하기 → 대화방 → 결과 카드 → 사무실 가로 썸네일.'],
+  ['2-detail', '2 · 홈페이지 검토 대화 + 고정 업무 카드 + 결과 보기', '1440은 오른쪽 칸, 1024는 고정 카드 안, 768은 서랍, 390은 아래 시트로 결과를 엽니다. 검토 완료는 고정 카드(폰·서랍은 아래 행동 막대)에 있습니다.'],
+  ['3-done', '3 · 검토 완료 뒤', '고정 카드가 완료 상태(완료 시각·담당·결과 링크)로 바뀌고 대화 속으로 사라지지 않습니다. 완료 안내 알림에 보고·결과물에서 보기.'],
+  ['4-reports', '4 · 보고·결과물', '카드 모음 + 상세. 결과 종류·출처 기기·관련 업무/대화, 첨부 없음과 열기 실패를 구분합니다.'],
+];
+const root = document.getElementById('screen-root');
+let html = '';
+for (const [step, title, desc] of STEPS) {
+  const sc = (w) => {
+    const fixed = (step === '2-detail' || step === '3-done') ? 'fixed-h' : '';
+    const inner = w === 390 ? phone(step) : pc(w, step);
+    return `<div class="frame"><div class="lbl">${w}px · ${step}</div><div class="screen ${fixed}" data-w="${w}" data-step="${step}">${inner}</div></div>`;
+  };
+  html += `<div class="step-group"><h2>${title}</h2><p>${desc}</p><div class="row">${sc(390)}${sc(768)}</div><div class="row">${sc(1024)}</div><div class="row full">${sc(1440)}</div></div>`;
+}
+root.innerHTML = html;
+for (const s of document.querySelectorAll('.screen[data-w="390"]')) {
+  if (s.offsetHeight > 860) s.insertAdjacentHTML('beforeend', '<div class="fold" aria-hidden="true"><span>폰 첫 화면 끝 844 · 아래는 스크롤</span></div>');
+}
+</script>
+</body>
+</html>

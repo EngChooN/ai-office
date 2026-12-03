@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI Office 개편 시안 보고서</title>
+<!--PAGES-->
+<script src="pages.js"></script>
+<!--/PAGES-->
+<!--BUNDLE-->
+<style>
+:root{--bg:#EEF1F6;--panel:#fff;--text:#172033;--muted:#526078;--line:#DCE2EC;--pri:#172033;--sel:#E8EDFF;--acc:#3156C8;--font:Pretendard,-apple-system,BlinkMacSystemFont,'Noto Sans KR',sans-serif}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:var(--font);color:var(--text);background:var(--bg);font-size:14px;line-height:22px;word-break:keep-all;-webkit-font-smoothing:antialiased}
+button,select{font-family:inherit;font-size:14px}
+.top{background:#172033;color:#fff;padding:14px 24px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.top h1{font-size:18px;line-height:26px;margin:0}
+.top .s{font-size:12px;color:#C5CEDC}
+.top .tag{background:#FEF3C7;color:#854D0E;border-radius:4px;padding:2px 8px;font-size:12px;font-weight:700}
+.bar{position:sticky;top:0;z-index:5;background:var(--panel);border-bottom:1px solid var(--line);padding:10px 24px;display:flex;flex-direction:column;gap:8px}
+.line{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.lb{font-size:12px;font-weight:700;color:var(--muted);min-width:36px}
+.seg{display:inline-flex;border:1px solid #748299;border-radius:8px;overflow:hidden;flex-wrap:wrap}
+.seg button{border:0;background:#fff;padding:7px 12px;min-height:36px;font-weight:600;color:var(--text);cursor:pointer;border-left:1px solid var(--line)}
+.seg button:first-child{border-left:0}
+.seg button.on{background:var(--pri);color:#fff}
+.seg button:focus-visible,.chip:focus-visible,select:focus-visible,.nav button:focus-visible{outline:2px solid #1D4ED8;outline-offset:2px}
+select{min-height:36px;border:1px solid #748299;border-radius:8px;padding:0 8px;background:#fff;color:var(--text);max-width:100%}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:4px 12px;min-height:32px;font-weight:600;cursor:pointer;color:var(--text)}
+.chip.on{background:var(--sel);border-color:var(--acc);color:#203A8C}
+.chip.miss{color:#9AA4B5;border-style:dashed}
+.nav{margin-left:auto;display:flex;gap:6px}
+.nav button{border:1px solid #748299;background:#fff;border-radius:8px;min-height:36px;padding:0 12px;font-weight:600;cursor:pointer}
+.stage{padding:20px 24px 48px}
+.note{font-size:13px;color:var(--muted);margin:0 0 12px}
+.frames{display:flex;gap:24px;align-items:flex-start}
+.fbox{flex:none}
+.fcap{font-size:12px;font-weight:700;color:var(--muted);margin:0 0 6px}
+.fwrap{position:relative;overflow:hidden;background:#fff;border:1px solid #C5CEDC;border-radius:10px;box-shadow:0 8px 24px rgba(23,32,51,.10)}
+.fwrap iframe{border:0;display:block;transform-origin:0 0;background:#fff}
+.miss{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;color:var(--muted);padding:48px 24px;background:#fff;border:1px dashed #9AA4B5;border-radius:12px;min-height:240px}
+.miss b{color:var(--text);font-size:16px}
+.miss button{border:1px solid #748299;background:#fff;border-radius:8px;min-height:40px;padding:0 16px;font-weight:600;cursor:pointer}
+.doc{max-width:1200px}
+.doc h2{font-size:22px;line-height:30px;margin:8px 0 8px}
+.doc h3{font-size:16px;margin:24px 0 8px}
+.doc p{margin:0 0 8px}
+.xs{overflow-x:auto}
+table.t{border-collapse:collapse;width:100%;min-width:720px;background:#fff;font-size:13px;line-height:20px}
+table.t th,table.t td{border:1px solid var(--line);padding:10px 12px;text-align:left;vertical-align:top}
+table.t thead th{background:#172033;color:#fff;font-size:14px}
+table.t tbody th{background:#F4F6FA;white-space:nowrap}
+table.t td.c{text-align:center;white-space:nowrap}
+table.t td.full{color:#166534;font-weight:700}
+table.t td.part{color:#854D0E;font-weight:700}
+table.t td.none{color:#9AA4B5}
+.thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px;margin:12px 0 4px}
+.thumb{background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.thumb img{display:block;width:100%;height:auto;border-bottom:1px solid var(--line)}
+.thumb div{padding:10px 12px}
+.thumb button{margin-top:8px;border:1px solid #748299;background:#fff;border-radius:8px;min-height:36px;padding:0 12px;font-weight:600;cursor:pointer}
+.how{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
+.how div{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.pagenote{font-size:13px;color:var(--muted)}
+@media (max-width:720px){.bar,.stage,.top{padding-left:12px;padding-right:12px}.nav{margin-left:0}}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>AI Office 개편 시안 보고서</h1><span class="tag">시안 · 대표 미확정</span>
+  <span class="s">안 / 페이지 / 상황 / 폭을 골라 봅니다. 예시 자료(이름·건수·시간)는 시연용입니다.</span>
+</header>
+<div class="bar" id="bar">
+  <div class="line"><span class="lb">안</span><div class="seg" id="plans"></div>
+    <span class="lb" style="margin-left:8px">폭</span><div class="seg" id="widths"></div>
+    <span class="lb" style="margin-left:8px">높이</span><div class="seg" id="fits"></div>
+    <div class="nav"><button id="prev" aria-label="이전 상황">‹ 이전</button><button id="next" aria-label="다음 상황">다음 ›</button></div></div>
+  <div class="line" id="pageLine"><span class="lb">페이지</span><select id="page" aria-label="페이지 고르기"></select><span class="pagenote" id="pagenote"></span></div>
+  <div class="line" id="stateLine"><span class="lb">상황</span><div class="chips" id="states"></div></div>
+</div>
+<main class="stage" id="stage"></main>
+
+<script>
+(() => {
+  const M = window.MANIFEST;
+  const B = window.BUNDLE || null; // 빌드본이면 코드·그림이 모두 들어 있음
+  const $ = (id) => document.getElementById(id);
+  const W = M.widths;
+  const LABEL = { 390: '폰 390', 820: '태블릿·폴드 820', 1400: 'PC 1400' };
+  const OVERVIEW = '_overview', COMP = '_components';
+
+  const st = { k: OVERVIEW, p: 'today', s: 'empty', w: 'all', fit: 'screen' };
+  for (const [key, v] of new URLSearchParams(location.hash.slice(1))) if (key in st) st[key] = v;
+
+  const pageOf = (id) => M.pages.find((p) => p.id === id);
+  const has = (k, p) => (B ? !!(B.plans[k] && B.plans[k].pages[p]) : true);
+  const hasComp = (k) => (B ? !!(B.comps && B.comps[k]) : true);
+
+  /* ---------- 선택기 ---------- */
+  function seg(el, items, cur, on) {
+    el.innerHTML = items.map(([v, t]) => `<button data-v="${v}" class="${v === cur ? 'on' : ''}" aria-pressed="${v === cur}">${t}</button>`).join('');
+    el.onclick = (e) => { const b = e.target.closest('button'); if (b) on(b.dataset.v); };
+  }
+  function drawBar() {
+    seg($('plans'), [[OVERVIEW, '개요·비교표'], ...M.plans.map((p) => [p.id, p.name])], st.k, (v) => { st.k = v; go(); });
+    const isPlan = st.k !== OVERVIEW;
+    $('pageLine').style.display = isPlan ? '' : 'none';
+    $('stateLine').style.display = isPlan && st.p !== COMP ? '' : 'none';
+    const cellView = isPlan && st.p !== COMP ? '' : 'none';
+    for (const el of [$('widths'), $('widths').previousElementSibling, $('fits'), $('fits').previousElementSibling, $('prev'), $('next')]) el.style.display = cellView;
+    if (!isPlan) return;
+    seg($('widths'), [...W.map((w) => [String(w), LABEL[w]]), ['all', '세 폭 나란히']], st.w, (v) => { st.w = v; go(); });
+    seg($('fits'), [['screen', '한 화면'], ['full', '전체 길이']], st.fit, (v) => { st.fit = v; go(); });
+    const groups = [...new Set(M.pages.map((p) => p.group))];
+    $('page').innerHTML = groups.map((g) => `<optgroup label="${g}">${M.pages.filter((p) => p.group === g).map((p) => `<option value="${p.id}"${p.id === st.p ? ' selected' : ''}>${p.label}${has(st.k, p.id) ? '' : ' (아직 없음)'}</option>`).join('')}</optgroup>`).join('')
+      + `<optgroup label="참고"><option value="${COMP}"${st.p === COMP ? ' selected' : ''}>부품·핵심 화면 (2단계 시안)</option></optgroup>`;
+    $('page').onchange = (e) => { st.p = e.target.value; go(); };
+    const pg = pageOf(st.p);
+    $('pagenote').textContent = pg ? pg.note : '2단계에서 만든 색·부품 규격과 핵심 화면 16장';
+    if (pg) {
+      if (!pg.states.some((s) => s.id === st.s)) st.s = pg.states[0].id;
+      $('states').innerHTML = pg.states.map((s) => `<button class="chip${s.id === st.s ? ' on' : ''}${has(st.k, pg.id) ? '' : ' miss'}" data-v="${s.id}" aria-pressed="${s.id === st.s}">${s.label}</button>`).join('');
+      $('states').onclick = (e) => { const b = e.target.closest('button'); if (b) { st.s = b.dataset.v; go(); } };
+    }
+  }
+  function step(d) {
+    const pg = pageOf(st.p); if (!pg) return;
+    let i = pg.states.findIndex((s) => s.id === st.s) + d;
+    let pi = M.pages.indexOf(pg);
+    if (i < 0) { pi = (pi - 1 + M.pages.length) % M.pages.length; st.p = M.pages[pi].id; st.s = M.pages[pi].states.at(-1).id; }
+    else if (i >= pg.states.length) { pi = (pi + 1) % M.pages.length; st.p = M.pages[pi].id; st.s = M.pages[pi].states[0].id; }
+    else st.s = pg.states[i].id;
+    go();
+  }
+  $('prev').onclick = () => step(-1);
+  $('next').onclick = () => step(1);
+  document.addEventListener('keydown', (e) => {
+    if (e.target.tagName === 'SELECT') return;
+    if (e.key === 'ArrowRight') step(1);
+    if (e.key === 'ArrowLeft') step(-1);
+  });
+
+  /* ---------- 칸 띄우기 ---------- */
+  const esc = (s) => s.replace(/<\/script/gi, '<\\/script');
+  function srcdoc(k, p, s, id) {
+    const P = B.plans[k];
+    return `<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">`
+      + `<script>window.ASSETS=${esc(JSON.stringify(B.assets))};window.FRAME_ID=${JSON.stringify(id)};<\/script>`
+      + `<script>${esc(B.core)}<\/script><style>${P.css}</style><script>${esc(P.kit)}<\/script><script>${esc(P.pages[p])}<\/script>`
+      + `</head><body><script>R.render(${JSON.stringify(p)},${JSON.stringify(s)});<\/script></body></html>`;
+  }
+  const frames = {};
+  window.addEventListener('message', (e) => {
+    const d = e.data;
+    if (!d || d.type !== 'r-height' || !frames[d.id]) return;
+    frames[d.id].h = d.h;
+    if (st.fit === 'full') layout();
+  });
+  function layout() {
+    const stage = $('stage');
+    const avail = stage.clientWidth - 48;
+    const list = Object.values(frames);
+    const total = list.reduce((a, f) => a + f.w, 0) + 24 * (list.length - 1);
+    const scale = Math.min(1, avail / total);
+    for (const f of list) {
+      const h = st.fit === 'full' ? Math.max(f.h || 0, M.heights[f.w]) : M.heights[f.w];
+      f.iframe.style.width = f.w + 'px';
+      f.iframe.style.height = h + 'px';
+      f.iframe.style.transform = `scale(${scale})`;
+      f.wrap.style.width = Math.round(f.w * scale) + 'px';
+      f.wrap.style.height = Math.round(h * scale) + 'px';
+      f.cap.textContent = `${LABEL[f.w]} · ${Math.round(scale * 100)}%로 줄여 보임${st.fit === 'full' ? ' · 전체 길이' : ''}`;
+    }
+  }
+  window.addEventListener('resize', () => layout());
+
+  function drawCells() {
+    const stage = $('stage');
+    for (const key in frames) delete frames[key];
+    const pg = pageOf(st.p);
+    const plan = M.plans.find((p) => p.id === st.k);
+    if (!has(st.k, st.p)) {
+      stage.innerHTML = `<div class="miss"><b>${plan.name} · ${pg.label}</b><span>이 안의 이 페이지는 아직 그리지 않았어요. 다음 단계에서 채웁니다.</span>${hasComp(st.k) ? `<button id="toComp">이 안의 부품·핵심 화면 보기</button>` : ''}</div>`;
+      const b = $('toComp'); if (b) b.onclick = () => { st.p = COMP; go(); };
+      return;
+    }
+    const ws = st.w === 'all' ? W : [Number(st.w)];
+    stage.innerHTML = `<p class="note"><b>${plan.name}</b> · ${pg.label} · ${pg.states.find((s) => s.id === st.s).label}</p><div class="frames">${ws.map((w) => `<div class="fbox"><p class="fcap" id="cap${w}"></p><div class="fwrap" id="wrap${w}"><iframe id="f${w}" title="${pg.label} ${LABEL[w]}" loading="eager"></iframe></div></div>`).join('')}</div>`;
+    for (const w of ws) {
+      const id = `${st.k}-${st.p}-${st.s}-${w}`;
+      const iframe = $('f' + w);
+      frames[id] = { w, h: 0, iframe, wrap: $('wrap' + w), cap: $('cap' + w) };
+      if (B) iframe.srcdoc = srcdoc(st.k, st.p, st.s, id);
+      else iframe.src = `frame.html?k=${st.k}&p=${st.p}&s=${st.s}&id=${encodeURIComponent(id)}`;
+    }
+    layout();
+  }
+  function drawComp() {
+    const stage = $('stage');
+    if (!hasComp(st.k)) { stage.innerHTML = '<div class="miss"><b>2단계 시안이 없어요</b></div>'; return; }
+    stage.innerHTML = `<p class="note">2단계 시안(색·부품 규격과 핵심 화면 16장)을 그대로 넣었습니다. 이 칸 안에서 위아래·좌우로 움직여 보세요.</p><div class="fwrap"><iframe id="comp" title="부품·핵심 화면" style="width:100%;height:80vh"></iframe></div>`;
+    if (B) $('comp').srcdoc = B.comps[st.k];
+    else $('comp').src = `../mockups/components-${st.k}.html`;
+  }
+
+  /* ---------- 첫 장: 개요·비교표 ---------- */
+  function drawOverview() {
+    const cover = (k) => M.pages.filter((p) => has(k, p.id));
+    const cells = (k) => cover(k).reduce((a, p) => a + p.states.length, 0);
+    const all = M.pages.reduce((a, p) => a + p.states.length, 0);
+    const thumbs = B && B.thumbs ? B.thumbs : {};
+    $('stage').innerHTML = `<div class="doc">
+      <h2>세 안 비교</h2>
+      <p>세 안 모두 같은 일(오늘 할 일 찾기 → 확인 → 끝내기 → 결과 다시 찾기)을 하도록 그렸습니다. 다른 점은 <b>무엇을 먼저 보여 주느냐</b>와 <b>꾸밈 정도</b>입니다. 섞어서 고르셔도 됩니다(예: A의 메뉴 + B의 색).</p>
+      <div class="thumbs">${M.plans.map((p) => `<div class="thumb">${thumbs[p.id] ? `<img src="${thumbs[p.id]}" alt="${p.name} PC 첫 화면">` : ''}<div><b>${p.name}</b><br><span class="pagenote">${cells(p.id) ? `전체 페이지 칸 ${cells(p.id)} / ${all}` : '전체 페이지는 다음 단계 · 지금은 부품·핵심 화면 16장'}</span><br><button data-go="${p.id}" data-comp="${cells(p.id) ? '' : '1'}">이 안 보기</button></div></div>`).join('')}</div>
+      <div class="xs"><table class="t">
+        <thead><tr><th></th>${M.plans.map((p) => `<th>${p.name}</th>`).join('')}</tr></thead>
+        <tbody>
+          <tr><th>한 줄 요약</th><td>할 일을 줄 목록으로 빠르게 훑고 처리</td><td>직원과 대화하듯, 넉넉한 카드로 맥락을 보며 처리</td><td>어두운 바탕 가운데 큰 사무실 지도로 현황을 보며 처리</td></tr>
+          <tr><th>먼저 보이는 것</th><td>처리 대기 목록 + 고른 업무 상세</td><td>대화방과 오늘 처리 카드</td><td>업무 대기열 + 사무실 지도</td></tr>
+          <tr><th>PC 메뉴</th><td>왼쪽 글자 메뉴(넓이 208)</td><td>위쪽 가로 메뉴</td><td>왼쪽 아이콘+이름 메뉴(88)</td></tr>
+          <tr><th>정보 밀도</th><td>높음(한 화면에 많이)</td><td>낮음(여유 있게)</td><td>중간</td></tr>
+          <tr><th>꾸밈·개성</th><td>낮음. 직원 얼굴과 작은 사무실 그림만</td><td>중간. 따뜻한 색, 둥근 카드</td><td>높음. 진한 바탕, 픽셀 테두리, 큰 지도</td></tr>
+          <tr><th>좋은 점</th><td>여러 건을 빨리 훑고 연달아 처리. 누르는 횟수가 가장 적음</td><td>처음 쓰는 사람도 무슨 일인지 이해하기 쉬움</td><td>AI Office다운 사무실 경험이 가장 살아 있음</td></tr>
+          <tr><th>아쉬운 점</th><td>업무 도구처럼 건조해 보일 수 있음</td><td>항목이 많으면 스크롤이 길어짐</td><td>지도에 눈이 먼저 가서 할 일을 놓칠 수 있음. 작은 글씨가 생김</td></tr>
+          <tr><th>이런 분께 추천</th><td>하루에 처리할 결재·검토가 많고 빨리 끝내고 싶은 분</td><td>직원과 대화하며 맡기는 방식이 편한 분, 처음 쓰는 분</td><td>직원들이 일하는 모습을 보는 재미를 중시하는 분, 큰 화면 위주</td></tr>
+          <tr><th>폰 390</th><td>아래 메뉴 5칸, 목록 → 상세 전환, 아래 고정 버튼</td><td>아래 메뉴 5칸, 카드 위주</td><td>아래 메뉴, 지도는 접힌 요약</td></tr>
+          <tr><th>태블릿 820</th><td>왼쪽 아이콘 메뉴 + 목록·상세 두 칸</td><td>방 목록 + 대화 두 칸</td><td>대기열 + 지도/상세</td></tr>
+          <tr><th>PC 1400</th><td>목록 + 상세 + 현황 세 칸</td><td>방 목록 + 대화 + 업무·결과 세 칸</td><td>대기열 + 큰 지도 + 고른 업무</td></tr>
+        </tbody></table></div>
+      <p class="pagenote" style="margin-top:8px">디자이너 추천(대표 미확인): A를 쓰기 편한 정도의 기준으로 삼아 비교. 세 안 모두 같은 후보입니다.</p>
+
+      <h3>보는 법</h3>
+      <div class="how"><div><b>안</b><br>위 단추로 A·B·C를 바꿉니다.</div><div><b>페이지</b><br>오늘의 업무, 결재함, 창·안내까지 ${M.pages.length}개.</div><div><b>상황</b><br>비어 있음·불러오는 중·진행 중·승인 대기·완료·오류·긴 글·많음. 창은 창 종류별.</div><div><b>폭</b><br>폰 390 / 태블릿 820 / PC 1400, 또는 세 폭 나란히. ← → 키로 다음 상황.</div></div>
+
+      <h3>칸 현황</h3>
+      <div class="xs"><table class="t"><thead><tr><th>페이지</th><th>상황 수</th>${M.plans.map((p) => `<th>${p.name}</th>`).join('')}</tr></thead><tbody>
+        ${M.pages.map((pg) => `<tr><th>${pg.label}</th><td class="c">${pg.states.length}</td>${M.plans.map((p) => has(p.id, pg.id) ? `<td class="c full">✓ ${pg.states.length}/${pg.states.length}</td>` : `<td class="c none">– 다음 단계</td>`).join('')}</tr>`).join('')}
+      </tbody></table></div>
+    </div>`;
+    $('stage').querySelectorAll('[data-go]').forEach((b) => { b.onclick = () => { st.k = b.dataset.go; st.p = b.dataset.comp ? COMP : 'today'; go(); }; });
+  }
+
+  function go() {
+    history.replaceState(null, '', '#' + new URLSearchParams(st).toString());
+    drawBar();
+    if (st.k === OVERVIEW) drawOverview();
+    else if (st.p === COMP) drawComp();
+    else drawCells();
+  }
+  go();
+})();
+</script>
+</body>
+</html>

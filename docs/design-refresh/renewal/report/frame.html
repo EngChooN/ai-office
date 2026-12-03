@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>칸 보기 (개발용)</title>
+<script src="core.js"></script>
+<script>
+  // 개발용: frame.html?k=a&p=inbox&s=empty — 안의 theme.css·kit.js·페이지 파일을 차례로 붙인다.
+  // 빌드본(index.html)은 같은 내용을 한 덩어리로 붙여 쓴다.
+  const q = new URLSearchParams(location.search);
+  const k = q.get('k') || 'a';
+  const p = q.get('p');
+  document.write(`<link rel="stylesheet" href="${k}/theme.css">`);
+  document.write(`<script src="${k}/kit.js"><\/script>`);
+  document.write(`<script src="${k}/${p}.js"><\/script>`);
+</script>
+<style>.r-missing{font:600 16px/1.6 -apple-system,sans-serif;color:#526078;text-align:center;padding:120px 16px}</style>
+</head>
+<body>
+<script>R.boot();</script>
+</body>
+</html>

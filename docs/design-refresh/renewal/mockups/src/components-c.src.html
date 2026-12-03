@@ -1,0 +1,863 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>C안 픽셀 컨트롤룸 · 부품과 핵심 화면 (비교용 시안)</title>
+<style>
+:root{
+  --page:#111C23;--surf:#1B2B35;--surf2:#263B47;
+  --text:#F1F6F8;--sub:#B8C9D3;
+  --pri:#8BDFBD;--pri-h:#A6EACF;--pri-p:#70C6A5;--on-pri:#102B23;--sel:#2B4C43;
+  --line:#3E5564;--input:#809BAA;
+  --ok:#A0E8C1;--ok-bg:#203E34;--wait:#F8D783;--wait-bg:#4B3D23;--err:#FFB5B5;--err-bg:#502F38;
+  --focus:#FDE68A;--shadow:#080F14;
+  --font:Pretendard,-apple-system,BlinkMacSystemFont,'Noto Sans KR',sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:#0A1217;color:var(--text);font:400 15px/24px var(--font);font-variant-numeric:tabular-nums;word-break:keep-all;overflow-wrap:anywhere}
+h1,h2,h3,h4,p,dl,dd,ul{margin:0;padding:0}
+ul{list-style:none}
+a{color:var(--pri);text-underline-offset:3px}
+button{font:inherit;color:inherit}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px;line-height:20px;color:var(--sub)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* ---------- 문서 틀 ---------- */
+.notice{position:relative;background:var(--wait-bg);color:var(--wait);border-bottom:2px solid var(--wait);padding:10px 24px;font-weight:700;font-size:14px;line-height:20px}
+.doc-head{padding:32px 24px 8px;max-width:1440px}
+.doc-head h1{font-size:28px;line-height:36px;font-weight:700}
+.doc-head p{color:var(--sub);margin-top:8px;max-width:820px}
+.doc-sec{padding:24px;overflow-x:auto;max-width:1440px}
+.doc-sec > h2{font-size:22px;line-height:30px;font-weight:700;margin-bottom:4px}
+.doc-sec > .lead{color:var(--sub);font-size:13px;line-height:20px;margin-bottom:20px}
+.group-h{font-size:18px;line-height:26px;font-weight:700;margin:28px 0 12px;display:flex;align-items:center;gap:10px}
+.group-h::before{content:"";width:10px;height:10px;background:var(--pri);box-shadow:2px 2px 0 var(--shadow)}
+.screens-wrap{overflow-x:auto;padding:8px 0 40px}
+.screens-wrap > h2{font-size:22px;line-height:30px;font-weight:700;padding:16px 24px 4px}
+.screens-wrap > .lead{color:var(--sub);font-size:13px;line-height:20px;padding:0 24px 8px}
+.shot-label{padding:24px 24px 8px;font-size:14px;line-height:20px;font-weight:700;color:var(--sub)}
+.shot-label b{color:var(--pri)}
+
+/* ---------- 토큰 ---------- */
+.swatches{display:grid;grid-template-columns:repeat(6,1fr);gap:12px}
+.sw{background:var(--surf);border:2px solid var(--line);border-radius:4px;padding:8px}
+.sw i{display:block;height:48px;border:2px solid var(--shadow);border-radius:2px;margin-bottom:8px}
+.sw b{display:block;font-size:13px;line-height:20px}
+.sw span{display:block;font-size:12px;line-height:18px;color:var(--sub);font-family:ui-monospace,Menlo,monospace}
+.tok-grid{display:grid;grid-template-columns:1.3fr 1fr;gap:20px;margin-top:20px}
+table.tok{width:100%;border-collapse:collapse;background:var(--surf);border:2px solid var(--line)}
+table.tok th,table.tok td{text-align:left;padding:8px 12px;border-bottom:2px solid var(--line);vertical-align:middle}
+table.tok th{font-size:13px;line-height:20px;color:var(--sub);background:var(--surf2);font-weight:650}
+table.tok td{font-size:13px;line-height:20px}
+.contrast{margin-top:12px;font-size:13px;line-height:20px;color:var(--sub)}
+
+/* ---------- 글자 ---------- */
+.t-h1{font-size:24px;line-height:32px;font-weight:700}
+.t-h2{font-size:18px;line-height:26px;font-weight:700}
+.t-body{font-size:15px;line-height:24px}
+.t-sub{font-size:13px;line-height:20px;color:var(--sub)}
+.t-btn{font-size:14px;line-height:20px;font-weight:650}
+.sub{color:var(--sub);font-size:13px;line-height:20px}
+
+/* ---------- 버튼 ---------- */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:10px 16px;border:2px solid var(--shadow);border-radius:4px;font-size:14px;line-height:20px;font-weight:650;cursor:pointer;text-align:center;box-shadow:3px 3px 0 var(--shadow);transition:background-color 120ms,box-shadow 120ms}
+.btn .ic{font-size:16px;width:20px;display:inline-flex;justify-content:center}
+.btn-pri{background:var(--pri);color:var(--on-pri)}
+.btn-pri.is-hover{background:var(--pri-h)}
+.btn-pri.is-press{background:var(--pri-p);box-shadow:0 0 0 var(--shadow)}
+.btn-sec{background:var(--surf2);color:var(--text);border-color:var(--input)}
+.btn-sec.is-hover{background:var(--sel)}
+.btn-sec.is-press{background:var(--surf);box-shadow:0 0 0 var(--shadow)}
+.btn-danger{background:var(--err-bg);color:var(--err);border-color:var(--err)}
+.is-focus{outline:2px solid var(--focus);outline-offset:2px}
+.btn[disabled],.btn.is-disabled{background:var(--surf2);color:var(--sub);border-color:var(--line);box-shadow:none;cursor:not-allowed}
+.btn.is-busy{cursor:progress}
+.btn-sm{min-height:40px;padding:8px 12px}
+.btn-m{min-height:48px}
+.btn-block{width:100%}
+.btn-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.reason{display:block;font-size:13px;line-height:20px;color:var(--sub);margin-top:6px}
+
+/* ---------- 입력 ---------- */
+.field{display:flex;flex-direction:column;min-width:0}
+.field label{font-size:14px;line-height:20px;font-weight:650;margin-bottom:8px}
+.inp{height:48px;padding:0 12px;background:var(--page);border:2px solid var(--input);border-radius:4px;display:flex;align-items:center;color:var(--text);font-size:15px;min-width:0}
+.inp.ph{color:var(--sub)}
+.inp.is-focus{border-color:var(--pri)}
+.inp.is-error{border-color:var(--err);background:#1A1C23}
+.inp.is-disabled{background:var(--surf2);border-color:var(--line);color:var(--sub)}
+.help{font-size:13px;line-height:20px;color:var(--sub);margin-top:4px}
+.help.err{color:var(--err);font-weight:650}
+.caret{display:inline-block;width:2px;height:20px;background:var(--pri);margin-left:2px}
+.area{height:auto;min-height:96px;align-items:flex-start;padding:10px 12px;line-height:24px}
+
+/* ---------- 패널·카드 ---------- */
+.panel{background:var(--surf);border:2px solid var(--line);border-radius:4px;min-width:0}
+.card{background:var(--surf);border:2px solid var(--line);border-radius:4px;padding:16px;min-width:0;position:relative;box-shadow:4px 4px 0 var(--shadow)}
+.card.st{padding-left:20px}
+.card.st::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px}
+.card.st-wait::before{background:var(--wait)}
+.card.st-ok::before{background:var(--ok)}
+.card.st-err::before{background:var(--err)}
+.card.is-selected{border-color:var(--pri)}
+.card > * + *{margin-top:12px}
+.card-title{font-size:18px;line-height:26px;font-weight:700}
+
+/* ---------- 배지 ---------- */
+.badge{display:inline-flex;align-items:center;gap:4px;height:26px;padding:0 8px;border-radius:2px;font-size:13px;line-height:20px;font-weight:650;white-space:nowrap;border:2px solid transparent}
+.b-wait{background:var(--wait-bg);color:var(--wait);border-color:#6B5630}
+.b-ok{background:var(--ok-bg);color:var(--ok);border-color:#2F5A4B}
+.b-err{background:var(--err-bg);color:var(--err);border-color:#74434F}
+.b-run{background:var(--surf2);color:var(--text);border-color:var(--input)}
+.b-plain{background:var(--page);color:var(--sub);border-color:var(--line)}
+.badge.tap{height:auto;min-height:48px;padding:0 14px;cursor:pointer}
+.badge.tap.on{background:var(--sel);color:var(--text);border-color:var(--pri)}
+
+/* ---------- 목록 줄 ---------- */
+.face{display:inline-flex;align-items:flex-end;justify-content:center;overflow:hidden;background:var(--surf2);border:2px solid var(--line);border-radius:2px;flex:none;vertical-align:middle}
+.face img{height:100%;width:auto;display:block;image-rendering:pixelated}
+.row{display:grid;grid-template-columns:32px minmax(0,1fr) 60px;gap:10px;align-items:center;min-height:76px;padding:10px 12px;border-top:2px solid var(--line);position:relative;cursor:pointer}
+.row:first-child{border-top:0}
+.row.is-selected{background:var(--surf2);box-shadow:inset 4px 0 0 var(--pri)}
+.row.is-hover{background:#21333E}
+.row-title{font-size:15px;line-height:20px;font-weight:650;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.row-meta{font-size:13px;line-height:20px;color:var(--sub);margin-top:2px}
+.row-st{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;font-size:12px;line-height:16px;font-weight:650;gap:2px}
+.row-st b{font-size:16px;line-height:20px;width:26px;height:26px;display:flex;align-items:center;justify-content:center;border:2px solid;border-radius:2px}
+.st-wait{color:var(--wait)} .st-wait b{background:var(--wait-bg)}
+.st-err{color:var(--err)} .st-err b{background:var(--err-bg)}
+.st-ok{color:var(--ok)} .st-ok b{background:var(--ok-bg)}
+.st-run{color:var(--sub)} .st-run b{background:var(--surf2);color:var(--text)}
+.sec-h{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;background:var(--surf2);border-bottom:2px solid var(--line);font-size:14px;line-height:20px;font-weight:700}
+.sec-h .k{display:flex;align-items:center;gap:8px}
+.sec-h .k::before{content:"";width:4px;height:16px;background:var(--sub)}
+.sec-h.wait .k::before{background:var(--wait)}
+.sec-h.ok .k::before{background:var(--ok)}
+.sec-h.run .k::before{background:var(--input)}
+.sec-h a,.sec-h .more{font-size:13px;font-weight:650;color:var(--pri)}
+.fold{display:flex;justify-content:space-between;align-items:center;width:100%;min-height:48px;padding:0 12px;background:var(--surf);border:0;border-top:2px solid var(--line);font-size:14px;font-weight:650;cursor:pointer;text-align:left}
+.fold span{color:var(--sub);font-weight:400;font-size:13px}
+.skel{display:grid;grid-template-columns:32px 1fr;gap:10px;align-items:center;min-height:76px;padding:10px 12px;border-top:2px solid var(--line)}
+.skel i{display:block;background:var(--surf2);height:12px;border-radius:2px}
+.skel i.sq{height:32px}
+.skel div i + i{margin-top:8px;width:60%}
+
+/* ---------- 탭 ---------- */
+.tabs{display:flex;gap:4px;border-bottom:2px solid var(--line)}
+.tab{min-height:48px;padding:0 16px;background:var(--surf);border:2px solid var(--line);border-bottom:0;border-radius:4px 4px 0 0;color:var(--sub);font-size:14px;font-weight:650;display:flex;align-items:center;gap:6px;position:relative;cursor:pointer}
+.tab.on{color:var(--text);font-weight:800;background:var(--surf2)}
+.tab.on::after{content:"";position:absolute;left:-2px;right:-2px;bottom:-2px;height:3px;background:var(--pri)}
+.tab .n{font-size:12px;background:var(--page);border:1px solid var(--line);padding:0 6px;border-radius:2px;color:var(--text)}
+
+/* ---------- 말풍선 ---------- */
+.bubbles{display:flex;flex-direction:column;gap:16px}
+.bub{display:flex;gap:10px;align-items:flex-start;max-width:560px}
+.bub.me{align-self:flex-end;flex-direction:row-reverse}
+.bub-body{position:relative;background:var(--surf2);border:1px solid var(--input);border-radius:4px;padding:12px;font-size:15px;line-height:24px;min-width:0}
+.bub.me .bub-body{background:var(--sel);border-color:var(--pri-p)}
+.bub-body::before{content:"";position:absolute;top:12px;left:-6px;width:10px;height:10px;background:var(--surf2);border-left:1px solid var(--input);border-bottom:1px solid var(--input);transform:rotate(45deg)}
+.bub.me .bub-body::before{left:auto;right:-6px;background:var(--sel);border:0;border-right:1px solid var(--pri-p);border-top:1px solid var(--pri-p)}
+.bub-who{font-size:13px;line-height:20px;color:var(--sub);margin-bottom:4px}
+.bub-who b{color:var(--text)}
+.att{margin-top:8px;display:flex;align-items:center;gap:8px;background:var(--page);border:2px solid var(--line);border-radius:4px;padding:6px 10px;font-size:13px;line-height:20px}
+
+/* ---------- 빈 상태 ---------- */
+.empty{padding:32px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:8px;border:2px dashed var(--line);border-radius:4px;background:var(--surf)}
+.empty h4{font-size:18px;line-height:26px;font-weight:700;margin-top:8px}
+.empty p{font-size:15px;line-height:24px;color:var(--sub)}
+.empty .btn{margin-top:8px}
+
+/* ---------- 알림 ---------- */
+.toast{width:380px;max-width:100%;background:var(--surf);border:2px solid var(--line);border-radius:4px;padding:12px;box-shadow:4px 4px 0 var(--shadow);display:grid;grid-template-columns:1fr auto;gap:4px 12px;align-items:start}
+.toast.ok{border-color:var(--ok)}
+.toast.err{border-color:var(--err)}
+.toast .t-name{font-size:13px;line-height:20px;font-weight:800;display:flex;gap:6px;align-items:center}
+.toast.ok .t-name{color:var(--ok)}
+.toast.err .t-name{color:var(--err)}
+.toast .t-msg{grid-column:1/2;font-size:15px;line-height:24px}
+.toast .t-act{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap;margin-top:4px}
+.x{width:44px;height:44px;display:flex;align-items:center;justify-content:center;background:transparent;border:2px solid var(--line);border-radius:4px;font-size:18px;cursor:pointer;flex:none}
+.toast .x{grid-row:1/3;grid-column:2}
+
+/* ---------- 창 ---------- */
+.modal-stage{position:relative;height:460px;background:var(--page);border:2px solid var(--line);border-radius:4px;overflow:hidden}
+.modal-stage .ghost{position:absolute;inset:16px;display:grid;grid-template-columns:200px 1fr;gap:16px}
+.modal-stage .ghost i{background:var(--surf);border:2px solid var(--line);display:block}
+.scrim{position:absolute;inset:0;background:rgba(0,0,0,.56)}
+.modal{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:600px;max-width:calc(100% - 32px);background:var(--surf);border:2px solid var(--input);border-radius:8px;box-shadow:4px 4px 0 var(--shadow);overflow:hidden}
+.modal-h{height:48px;display:flex;align-items:center;justify-content:space-between;padding:0 4px 0 16px;background:var(--surf2);border-bottom:2px solid var(--line);font-size:18px;font-weight:700}
+.modal-h .x{border:0}
+.modal-b{padding:24px;display:flex;flex-direction:column;gap:12px}
+.modal-f{padding:0 24px 24px;display:flex;justify-content:flex-end;gap:8px}
+
+/* ---------- 부품 배치 ---------- */
+.comp-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+.comp{background:#0E171D;border:2px solid var(--line);border-radius:4px;padding:16px;min-width:0}
+.comp > h3{font-size:14px;line-height:20px;font-weight:700;color:var(--sub);margin-bottom:12px;display:flex;justify-content:space-between;gap:8px}
+.comp > h3 span{font-weight:400;font-size:12px}
+.comp.span2{grid-column:span 2}
+.comp.span3{grid-column:span 3}
+.state-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:16px;align-items:start}
+.state{display:flex;flex-direction:column;gap:8px;align-items:flex-start;min-width:0}
+.state > small{font-size:12px;line-height:18px;color:var(--sub)}
+.inputs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px}
+
+/* ---------- 화면 공통 ---------- */
+.screen{position:relative;background:var(--page);overflow:hidden;margin:0}
+.screen[data-w="1440"],.screen[data-w="1024"],.screen[data-w="768"]{display:grid;column-gap:20px;grid-template-rows:76px 1fr;align-items:start;min-height:900px;padding:0 20px 0 0}
+.screen[data-w="1440"]{width:1440px;grid-template-columns:88px 300px minmax(0,1fr) 340px;grid-template-areas:"rail top top top" "rail q m s"}
+.screen[data-w="1024"]{width:1024px;grid-template-columns:88px 300px minmax(0,1fr);grid-template-areas:"rail top top" "rail q m"}
+.screen[data-w="768"]{width:768px;column-gap:16px;padding:0 16px 0 0;grid-template-columns:72px 280px minmax(0,1fr);grid-template-areas:"rail top top" "rail q m"}
+.screen[data-w="390"]{width:390px;min-height:844px;padding-bottom:104px}
+.a-rail{grid-area:rail;align-self:stretch}
+.a-top{grid-area:top}
+.a-q{grid-area:q;min-width:0;display:flex;flex-direction:column;gap:16px}
+.a-m{grid-area:m;min-width:0;display:flex;flex-direction:column;gap:16px}
+.a-s{grid-area:s;min-width:0;display:flex;flex-direction:column;gap:16px}
+
+/* 왼쪽 메뉴 */
+.rail{background:var(--surf);border-right:2px solid var(--line);display:flex;flex-direction:column;align-items:stretch;padding:12px 0;gap:4px}
+.logo{height:52px;display:flex;align-items:center;justify-content:center;margin-bottom:8px}
+.logo span{display:flex;align-items:center;justify-content:center;width:40px;height:40px;background:var(--pri);color:var(--on-pri);font-weight:800;font-size:14px;border:2px solid var(--shadow);box-shadow:3px 3px 0 var(--shadow);border-radius:4px}
+.nav-i{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:64px;padding:6px 4px;font-size:12px;line-height:16px;color:var(--sub);text-align:center;font-weight:600}
+.nav-i .ic{font-size:20px;line-height:20px;height:20px}
+.nav-i.on{background:var(--sel);color:var(--text);font-weight:800;box-shadow:inset 4px 0 0 var(--pri)}
+.nav-i .cnt{position:absolute;top:6px;right:14px;min-width:20px;height:20px;padding:0 4px;background:var(--wait);color:#2A2010;font-size:12px;font-weight:800;line-height:16px;border:2px solid var(--shadow);border-radius:2px;display:flex;align-items:center;justify-content:center}
+.rail hr{border:0;border-top:2px solid var(--line);margin:6px 12px}
+.screen[data-w="768"] .nav-i{font-size:11px}
+.screen[data-w="768"] .nav-i .cnt{right:8px}
+
+/* 위 막대 */
+.top{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:76px;padding-left:20px}
+.screen[data-w="768"] .top{padding-left:16px}
+.top h1{font-size:24px;line-height:32px;font-weight:700}
+.top .top-act{display:flex;gap:8px;align-items:center}
+.search{height:44px;width:240px;display:flex;align-items:center;gap:8px;padding:0 12px;background:var(--page);border:2px solid var(--input);border-radius:4px;color:var(--sub);font-size:14px}
+.screen[data-w="768"] .search{display:none}
+.a-q,.a-m,.a-s{padding-bottom:20px}
+.a-q{margin-left:20px}
+.screen[data-w="768"] .a-q{margin-left:16px}
+
+/* 지도 */
+.map-h{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;background:var(--surf2);border-bottom:2px solid var(--line);flex-wrap:wrap}
+.map-h .stat{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.map-h h2{font-size:18px;line-height:26px;font-weight:700}
+.map-box{position:relative;aspect-ratio:16/10;background:#1C1C24;overflow:hidden}
+.map-box img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block}
+.map-over{position:absolute;left:10px;top:10px;display:flex;gap:6px;flex-wrap:wrap}
+.map-over .badge{box-shadow:2px 2px 0 var(--shadow)}
+.map-pin{position:absolute;transform:translate(-50%,-100%);white-space:nowrap}
+.map-pin .badge{box-shadow:2px 2px 0 var(--shadow);border-color:var(--shadow)}
+.map-note{font-size:12px;line-height:18px;color:var(--sub);padding:8px 12px;border-top:2px solid var(--line)}
+.staff{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;border-top:2px solid var(--line)}
+.staff > div{display:flex;gap:10px;align-items:center;padding:10px 12px;border-left:2px solid var(--line);min-height:64px;min-width:0}
+.staff > div:first-child{border-left:0}
+.staff b{display:block;font-size:14px;line-height:20px}
+.staff small{display:block;font-size:12px;line-height:16px}
+.screen[data-w="768"] .staff{grid-template-columns:repeat(2,minmax(0,1fr))}
+.screen[data-w="768"] .staff > div:nth-child(3){border-left:0}
+.screen[data-w="768"] .staff > div:nth-child(n+3){border-top:2px solid var(--line)}
+.screen[data-w="390"] .map-box{aspect-ratio:auto;height:180px}
+
+/* 상세 */
+.detail{padding:16px;display:flex;flex-direction:column;gap:12px;box-shadow:4px 4px 0 var(--shadow)}
+.detail.st-left{box-shadow:inset 4px 0 0 var(--wait),4px 4px 0 var(--shadow);padding-left:20px}
+.detail.st-done{box-shadow:inset 4px 0 0 var(--ok),4px 4px 0 var(--shadow);padding-left:20px;border-color:var(--ok)}
+.d-title{display:flex;flex-direction:column;align-items:flex-start;gap:6px}
+.d-title h2{font-size:18px;line-height:26px;font-weight:700}
+.screen[data-w="1024"] .d-title h2,.screen[data-w="768"] .d-title h2{font-size:22px;line-height:30px}
+.meta{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 12px;font-size:14px;line-height:22px}
+.meta dt{color:var(--sub);font-size:13px}
+.meta dd{display:flex;align-items:center;gap:6px;min-width:0;flex-wrap:wrap}
+.blk{background:var(--page);border:2px solid var(--line);border-radius:4px;padding:10px 12px}
+.blk .lbl{font-size:13px;line-height:20px;color:var(--sub);font-weight:650;margin-bottom:4px;display:flex;justify-content:space-between;gap:8px}
+.blk p{font-size:14px;line-height:22px}
+.file{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;border:2px solid var(--line);border-radius:4px;padding:8px 10px;background:var(--surf2)}
+.file .fn{font-size:14px;line-height:20px;font-weight:650}
+.file .fs{font-size:12px;line-height:18px;color:var(--sub)}
+.hint{font-size:13px;line-height:20px;color:var(--sub)}
+.big{font-size:16px;line-height:24px;font-weight:650}
+
+/* 결과 미리보기 (결과 파일을 그대로 보여 주는 자리) */
+.pv{border:2px solid var(--pri);border-radius:4px;overflow:hidden;background:var(--page)}
+.pv-h{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 10px;background:var(--sel);font-size:13px;line-height:20px;font-weight:650;flex-wrap:wrap}
+.site{background:#F7F7F2;color:#1E2328;padding:10px;font-size:11px;line-height:16px}
+.site-nav{display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid #D4D4CC;padding-bottom:6px}
+.site-nav span{color:#5B6168}
+.site-hero{padding:14px 4px;display:flex;flex-direction:column;gap:6px;align-items:flex-start}
+.site-hero .h{font-size:16px;line-height:22px;font-weight:800}
+.site-hero .btnx{background:#1E2328;color:#fff;padding:3px 10px;border-radius:2px;font-weight:700}
+.site-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.site-cards i{font-style:normal;border:1px solid #D4D4CC;background:#fff;padding:8px 6px;border-radius:2px;min-height:44px}
+.pv.large .site{padding:20px;font-size:13px;line-height:20px}
+.pv.large .site-hero{padding:40px 8px}
+.pv.large .site-hero .h{font-size:28px;line-height:36px}
+.pv.large .site-cards i{min-height:96px;padding:12px}
+
+/* 결과물 */
+.filters{display:flex;gap:8px;flex-wrap:wrap;padding:12px;border-bottom:2px solid var(--line)}
+.filters .badge.tap{min-height:40px}
+.q-search{padding:12px 12px 0}
+.info dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 12px;font-size:14px;line-height:22px}
+.info dt{color:var(--sub);font-size:13px}
+.dot{display:inline-block;width:10px;height:10px;background:var(--ok);border:2px solid var(--shadow)}
+.dot.off{background:var(--err)}
+.links{display:flex;flex-direction:column;gap:8px}
+.links a{display:flex;align-items:center;justify-content:space-between;min-height:44px;padding:0 12px;border:2px solid var(--line);border-radius:4px;background:var(--surf2);color:var(--text);text-decoration:none;font-weight:650;font-size:14px}
+.links a span{color:var(--pri)}
+.qlist{display:flex;flex-direction:column}
+.res-row{display:grid;grid-template-columns:32px minmax(0,1fr);gap:10px;align-items:center;padding:10px 12px;min-height:56px;border-top:2px solid var(--line)}
+.res-row:first-child{border-top:0}
+.res-row b{display:block;font-size:14px;line-height:20px}
+.res-row small{display:block;font-size:12px;line-height:18px;color:var(--sub)}
+.resume{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:12px;flex-wrap:wrap}
+
+/* 화면 안 알림 위치 */
+.screen .toast{position:absolute;right:20px;bottom:20px;z-index:3}
+.screen[data-w="768"] .toast{right:16px;bottom:16px}
+.screen[data-w="390"] .toast{left:16px;right:16px;bottom:96px;width:auto}
+
+/* ---------- 폰 ---------- */
+.m-top{height:56px;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 4px 0 16px;background:var(--surf);border-bottom:2px solid var(--line)}
+.m-top h1{font-size:20px;line-height:28px;font-weight:700}
+.m-top .back{display:flex;align-items:center;gap:4px;min-height:48px;padding:0 12px 0 4px;background:transparent;border:0;font-size:15px;font-weight:650;color:var(--pri)}
+.m-top .x{width:48px;height:48px;border:0}
+.m-body{padding:16px;display:flex;flex-direction:column;gap:16px}
+.screen[data-w="390"] .row{min-height:88px;padding:12px}
+.screen[data-w="390"] .btn{min-height:48px}
+.m-nav{position:absolute;left:0;right:0;bottom:0;height:84px;padding-bottom:20px;display:grid;grid-template-columns:repeat(5,1fr);background:var(--surf);border-top:2px solid var(--line);z-index:2}
+.m-nav .nav-i{min-height:64px;font-size:12px}
+.m-nav .nav-i.on{box-shadow:inset 0 3px 0 var(--pri)}
+.m-nav .nav-i .cnt{right:16px;top:4px}
+.m-act{position:absolute;left:0;right:0;bottom:0;padding:12px 16px 32px;display:grid;grid-template-columns:1fr 1.4fr;gap:8px;background:var(--surf);border-top:2px solid var(--line);z-index:2}
+.home-ind{position:absolute;left:50%;bottom:7px;width:134px;height:5px;margin-left:-67px;background:var(--sub);border-radius:3px;z-index:4}
+</style>
+</head>
+<body>
+<div class="notice">비교용 시안 · 대표 미확정 · 예시 자료 — C안 “픽셀 컨트롤룸”. 이름·시간·건수는 모두 시연용 가짜 값입니다.</div>
+
+<header class="doc-head">
+  <h1>C안 · 픽셀 컨트롤룸</h1>
+  <p>진한 바탕 위에 2px 테두리·각진 모서리·4px 그림자로 픽셀 느낌을 냅니다. 본문 글꼴은 일반 한국어 글꼴이고, 업무 큐가 언제나 왼쪽 첫 칸, 사무실 지도는 PC 가운데에 크게 둡니다. 지도는 보조 경로이며 같은 정보는 글자 목록에도 있습니다.</p>
+</header>
+
+<!-- ================= 토큰 ================= -->
+<section id="tokens" class="doc-sec">
+  <h2>1. 팔레트 · 글꼴 · 간격</h2>
+  <p class="lead">directions.md 8장 값 그대로. 초점 고리는 밝은 노랑 #FDE68A(2px, 2px 띄움).</p>
+  <div class="swatches">
+    <div class="sw"><i style="background:#111C23"></i><b>페이지</b><span>#111C23</span></div>
+    <div class="sw"><i style="background:#1B2B35"></i><b>면</b><span>#1B2B35</span></div>
+    <div class="sw"><i style="background:#263B47"></i><b>보조 면</b><span>#263B47</span></div>
+    <div class="sw"><i style="background:#F1F6F8"></i><b>본문</b><span>#F1F6F8</span></div>
+    <div class="sw"><i style="background:#B8C9D3"></i><b>보조 글자</b><span>#B8C9D3</span></div>
+    <div class="sw"><i style="background:#FDE68A"></i><b>초점 고리</b><span>#FDE68A</span></div>
+    <div class="sw"><i style="background:#8BDFBD"></i><b>주요</b><span>#8BDFBD</span></div>
+    <div class="sw"><i style="background:#A6EACF"></i><b>주요 올림</b><span>#A6EACF</span></div>
+    <div class="sw"><i style="background:#70C6A5"></i><b>주요 누름</b><span>#70C6A5</span></div>
+    <div class="sw"><i style="background:#102B23"></i><b>주요 버튼 글자</b><span>#102B23</span></div>
+    <div class="sw"><i style="background:#2B4C43"></i><b>선택 배경</b><span>#2B4C43</span></div>
+    <div class="sw"><i style="background:#080F14"></i><b>그림자</b><span>#080F14</span></div>
+    <div class="sw"><i style="background:#3E5564"></i><b>구분선</b><span>#3E5564</span></div>
+    <div class="sw"><i style="background:#809BAA"></i><b>입력 경계</b><span>#809BAA</span></div>
+    <div class="sw"><i style="background:linear-gradient(90deg,#A0E8C1 50%,#203E34 50%)"></i><b>성공 글자·면</b><span>#A0E8C1 / #203E34</span></div>
+    <div class="sw"><i style="background:linear-gradient(90deg,#F8D783 50%,#4B3D23 50%)"></i><b>대기 글자·면</b><span>#F8D783 / #4B3D23</span></div>
+    <div class="sw"><i style="background:linear-gradient(90deg,#FFB5B5 50%,#502F38 50%)"></i><b>오류 글자·면</b><span>#FFB5B5 / #502F38</span></div>
+    <div class="sw"><i style="background:rgba(0,0,0,.56)"></i><b>창 바깥</b><span>검정 56%</span></div>
+  </div>
+  <p class="contrast">대비(계산값, 8장): 본문/면 13.35:1 · 보조/면 8.54:1 · 버튼 글자/주요 9.62:1 · 입력 경계/페이지 5.92:1. 지도 위 글자는 진한 배지 면 위에만 올립니다.</p>
+
+  <div class="tok-grid">
+    <table class="tok">
+      <thead><tr><th>역할</th><th>크기/줄높이 · 굵기</th><th>보기</th></tr></thead>
+      <tbody>
+        <tr><td>화면 제목</td><td>24/32 · 700</td><td class="t-h1">오늘의 업무</td></tr>
+        <tr><td>구역 제목</td><td>18/26 · 700</td><td class="t-h2">처리 대기 3건</td></tr>
+        <tr><td>본문</td><td>15/24 · 400</td><td class="t-body">채디자가 홈페이지 첫 화면을 만들었어요.</td></tr>
+        <tr><td>보조문</td><td>13/20 · 400</td><td class="t-sub">채디자 · 12분 기다림</td></tr>
+        <tr><td>버튼·탭</td><td>14/20 · 650</td><td class="t-btn">검토 완료</td></tr>
+        <tr><td>폰 본문</td><td>16/24 · 400</td><td style="font-size:16px;line-height:24px">폰에서는 한 단계 크게</td></tr>
+        <tr><td>글꼴</td><td colspan="2"><code>Pretendard, -apple-system, BlinkMacSystemFont, 'Noto Sans KR', sans-serif</code> · 숫자 폭 고정 · 픽셀 글꼴 쓰지 않음</td></tr>
+      </tbody>
+    </table>
+    <table class="tok">
+      <thead><tr><th>항목</th><th>값</th></tr></thead>
+      <tbody>
+        <tr><td>간격 단위</td><td>4 · 부품 안 8/12 · 카드 16 · 구역 20 · 바깥 20(폰 16)</td></tr>
+        <tr><td>모서리</td><td>버튼·입력 4 · 카드 4 · 창 8 · 배지 2</td></tr>
+        <tr><td>테두리</td><td>2px (말풍선만 1px)</td></tr>
+        <tr><td>그림자</td><td><code>4px 4px 0 #080F14</code> 장식 카드·창에 한 번만, 버튼은 3px → 누르면 0</td></tr>
+        <tr><td>터치 크기</td><td>폰 48 이상 · PC 40 이상 · 인접 간격 8</td></tr>
+        <tr><td>움직임</td><td>창 160ms · 상태 120ms · 모션 줄이기 0ms · 점멸 없음</td></tr>
+        <tr><td>폭별 칸</td><td>1440: 메뉴88+큐300+지도632+상세340 · 1024: 88+300+576 · 768: 72+280+368 · 390: 16+358+16</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ================= 부품 ================= -->
+<section id="components" class="doc-sec">
+  <h2>2. 부품 10종 (실제 크기)</h2>
+  <p class="lead">상태는 클래스로 강제 표시(.is-hover · .is-press · .is-focus · .is-disabled · .is-busy · .is-error · .is-selected).</p>
+
+  <div class="comp-grid">
+    <div class="comp span3">
+      <h3>① 버튼 <span>높이 44 / 폰 48 · 좌우 16 · 아이콘 20+8 · 누르면 그림자만 0 (자리 이동 없음)</span></h3>
+      <div class="state-grid">
+        <div class="state"><small>기본</small><button class="btn btn-pri"><span class="ic">✓</span>검토 완료</button><button class="btn btn-sec">다시 요청</button></div>
+        <div class="state"><small>올림 .is-hover</small><button class="btn btn-pri is-hover"><span class="ic">✓</span>검토 완료</button><button class="btn btn-sec is-hover">다시 요청</button></div>
+        <div class="state"><small>누름 .is-press</small><button class="btn btn-pri is-press"><span class="ic">✓</span>검토 완료</button><button class="btn btn-sec is-press">다시 요청</button></div>
+        <div class="state"><small>초점 .is-focus</small><button class="btn btn-pri is-focus"><span class="ic">✓</span>검토 완료</button><button class="btn btn-sec is-focus">다시 요청</button></div>
+        <div class="state"><small>비활성 + 이유</small><div><button class="btn btn-pri is-disabled" disabled>업무 맡기기</button><span class="reason">직원을 먼저 골라 주세요</span></div></div>
+        <div class="state"><small>처리 중 (폭 유지)</small><button class="btn btn-pri is-busy" aria-busy="true"><span class="ic">⏳</span>처리 중…</button><button class="btn btn-danger">반려</button></div>
+      </div>
+    </div>
+
+    <div class="comp span3">
+      <h3>② 입력 <span>높이 48 · 좌우 12 · 라벨 14 위 8 · 도움말 13 아래 4 · 입력면은 진한 페이지색</span></h3>
+      <div class="inputs">
+        <div class="field"><label>업무 제목 (필수)</label><div class="inp ph">예: 홈페이지 첫 화면 검토</div><div class="help">기본 · 한 줄로 적어 주세요</div></div>
+        <div class="field"><label>업무 제목 (필수)</label><div class="inp is-focus">홈페이지 검토<span class="caret"></span></div><div class="help">초점 · 경계 민트 + 노란 고리</div></div>
+        <div class="field"><label>업무 제목 (필수)</label><div class="inp is-error"></div><div class="help err">! 업무 제목을 적어 주세요</div></div>
+        <div class="field"><label>담당 직원</label><div class="inp is-disabled">선택할 수 없음</div><div class="help">비활성 · 프로젝트를 먼저 골라 주세요</div></div>
+      </div>
+    </div>
+
+    <div class="comp">
+      <h3>③ 카드 <span>패딩 16 · 왼쪽 상태 4px+글자</span></h3>
+      <div style="display:flex;flex-direction:column;gap:16px">
+        <div class="card st st-wait is-selected">
+          <div class="btn-row"><span class="badge b-wait">! 결과 검토</span><span class="sub">선택됨 · 민트 경계</span></div>
+          <div class="card-title">홈페이지 검토</div>
+          <p class="sub">채디자 · 12분 기다림 · 결과 1개</p>
+          <div class="btn-row"><button class="btn btn-pri btn-sm">결과 보기</button></div>
+        </div>
+        <div class="card st st-ok">
+          <div class="btn-row"><span class="badge b-ok">✓ 완료</span></div>
+          <div class="card-title">서버 비용 보고</div>
+          <p class="sub">백서버 · 13:05 완료</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="comp">
+      <h3>④ 목록 줄 <span>높이 76 / 폰 88 · 얼굴 32</span></h3>
+      <div class="panel">
+        <div class="sec-h wait"><span class="k">처리 대기 3</span><span class="more">모두 보기</span></div>
+        <div class="qlist" id="comp-rows"></div>
+        <div class="skel"><i class="sq"></i><div><i></i><i></i></div></div>
+        <div class="sec-h" style="border-top:2px solid var(--line);border-bottom:0;background:var(--surf)"><span class="sub">불러오는 중… (같은 자리 윤곽)</span></div>
+      </div>
+    </div>
+
+    <div class="comp">
+      <h3>⑤ 탭 · ⑥ 배지 <span>탭 48 · 배지 26</span></h3>
+      <div class="tabs">
+        <div class="tab on">처리 대기 <span class="n">3</span></div>
+        <div class="tab">진행 중 <span class="n">2</span></div>
+        <div class="tab is-focus">완료·보관 <span class="n">12</span></div>
+      </div>
+      <p class="sub" style="margin:8px 0 16px">선택: 민트 아래 3px + 굵기 · 세 번째는 초점</p>
+      <div class="btn-row">
+        <span class="badge b-wait">⏳ 승인 대기</span>
+        <span class="badge b-wait">! 결과 검토</span>
+        <span class="badge b-ok">✓ 완료</span>
+        <span class="badge b-err">! 실패</span>
+        <span class="badge b-run">▶ 진행 중</span>
+        <span class="badge b-plain">첨부 없음</span>
+      </div>
+      <p class="sub" style="margin:12px 0 8px">눌러 거르는 배지(높이 48)</p>
+      <div class="btn-row">
+        <span class="badge tap on">✓ 오늘</span>
+        <span class="badge tap b-plain">종류: 전체 ▾</span>
+      </div>
+    </div>
+
+    <div class="comp span2">
+      <h3>⑦ 말풍선 <span>본문 15/24 · 패딩 12 · 최대 560 · 테두리 1 · 꼬리는 장식</span></h3>
+      <div class="bubbles" id="comp-bubbles"></div>
+    </div>
+
+    <div class="comp">
+      <h3>⑧ 빈 상태 <span>패딩 32 · 얼굴 48</span></h3>
+      <div class="empty" id="comp-empty"></div>
+    </div>
+
+    <div class="comp">
+      <h3>⑨ 알림 <span>폭 380 · 패딩 12 · 위에 상태명</span></h3>
+      <div style="display:flex;flex-direction:column;gap:16px">
+        <div class="toast ok"><div class="t-name">✓ 완료</div><button class="x" aria-label="닫기">×</button><div class="t-msg">홈페이지 검토를 완료·보관으로 옮겼어요.</div><div class="t-act"><a href="#">보고·결과물에서 보기</a></div></div>
+        <div class="toast err"><div class="t-name">! 임시 저장 실패</div><button class="x" aria-label="닫기">×</button><div class="t-msg">적은 내용은 남아 있어요. 연결을 확인해 주세요.</div><div class="t-act"><button class="btn btn-sec btn-sm">다시 시도</button></div></div>
+      </div>
+    </div>
+
+    <div class="comp span2">
+      <h3>⑩ 창 <span>기본 600 · 제목 줄 48 · 닫기 44 · 패딩 24 · 바깥 검정 56%</span></h3>
+      <div class="modal-stage">
+        <div class="ghost"><i></i><i></i></div>
+        <div class="scrim"></div>
+        <div class="modal" role="dialog" aria-label="다시 요청">
+          <div class="modal-h">다시 요청 · 홈페이지 검토<button class="x" aria-label="닫기">×</button></div>
+          <div class="modal-b">
+            <div class="field"><label>무엇을 고칠까요? (필수)</label><div class="inp area">가격 표를 첫 화면 아래로 옮기고, 폰에서 버튼을 크게 해 주세요.<span class="caret"></span></div><div class="help">채디자에게 보내요 · 임시 저장됨 14:20</div></div>
+          </div>
+          <div class="modal-f"><button class="btn btn-sec">닫기</button><button class="btn btn-pri">다시 요청</button></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 화면 ================= -->
+<section class="screens-wrap" id="screens">
+  <h2>3. 핵심 화면 16개 (실제 크기)</h2>
+  <p class="lead">흐름: 오늘 큐의 <b>홈페이지 검토</b> → 상세·결과 보기 → 검토 완료 → 보고·결과물에서 보기. 각 화면 묶음은 이 영역 안에서만 가로로 스크롤됩니다.</p>
+
+  <div class="shot-label"><b>1440</b> · 메뉴 88 + 업무 큐 300 + 지도 632 + 상세 340</div>
+  <div class="screen" data-w="1440" data-step="1-today"></div>
+  <div class="shot-label"><b>1440</b> · 2 상세·결과 보기</div>
+  <div class="screen" data-w="1440" data-step="2-detail"></div>
+  <div class="shot-label"><b>1440</b> · 3 검토 완료</div>
+  <div class="screen" data-w="1440" data-step="3-done"></div>
+  <div class="shot-label"><b>1440</b> · 4 보고·결과물</div>
+  <div class="screen" data-w="1440" data-step="4-reports"></div>
+
+  <div class="shot-label"><b>1024</b> · 메뉴 88 + 큐 300 + 지도/상세 576</div>
+  <div class="screen" data-w="1024" data-step="1-today"></div>
+  <div class="shot-label"><b>1024</b> · 2 상세 (지도 대신)</div>
+  <div class="screen" data-w="1024" data-step="2-detail"></div>
+  <div class="shot-label"><b>1024</b> · 3 검토 완료</div>
+  <div class="screen" data-w="1024" data-step="3-done"></div>
+  <div class="shot-label"><b>1024</b> · 4 보고·결과물</div>
+  <div class="screen" data-w="1024" data-step="4-reports"></div>
+
+  <div class="shot-label"><b>768</b> · 메뉴 72 + 큐 280 + 지도/상세 368</div>
+  <div class="screen" data-w="768" data-step="1-today"></div>
+  <div class="shot-label"><b>768</b> · 2 상세 (지도 대신)</div>
+  <div class="screen" data-w="768" data-step="2-detail"></div>
+  <div class="shot-label"><b>768</b> · 3 검토 완료</div>
+  <div class="screen" data-w="768" data-step="3-done"></div>
+  <div class="shot-label"><b>768</b> · 4 보고·결과물</div>
+  <div class="screen" data-w="768" data-step="4-reports"></div>
+
+  <div class="shot-label"><b>390</b> · 위 56 + 아래 메뉴 64+안전 여백</div>
+  <div class="screen" data-w="390" data-step="1-today"></div>
+  <div class="shot-label"><b>390</b> · 2 상세·결과 보기</div>
+  <div class="screen" data-w="390" data-step="2-detail"></div>
+  <div class="shot-label"><b>390</b> · 3 검토 완료</div>
+  <div class="screen" data-w="390" data-step="3-done"></div>
+  <div class="shot-label"><b>390</b> · 4 보고·결과물</div>
+  <div class="screen" data-w="390" data-step="4-reports"></div>
+</section>
+
+<script>
+(function () {
+  // 그림 경로는 빌드 때 그대로 내장된다 (assets/... 글자 그대로 둘 것)
+  var IMG = {
+    baek: 'assets/face-baek.png',
+    chae: 'assets/face-chae.png',
+    pyo: 'assets/face-pyo.png',
+    ryu: 'assets/face-ryu.png'
+  };
+  var MAP = 'assets/office-map.webp';
+  var NAME = { baek: '백서버', chae: '채디자', pyo: '표테스트', ryu: '류데이터' };
+
+  function face(k, s) {
+    s = s || 32;
+    return '<span class="face" style="width:' + s + 'px;height:' + s + 'px"><img src="' + IMG[k] + '" alt="' + NAME[k] + '"></span>';
+  }
+  function badge(kind, sym, text) {
+    return '<span class="badge b-' + kind + '"><span aria-hidden="true">' + sym + '</span>' + text + '</span>';
+  }
+
+  var T = {
+    fail: { f: 'ryu', title: '고객 데이터 정리', meta: '류데이터 · 40분 전 실패', st: ['err', '!', '실패'] },
+    appr: { f: 'baek', title: '서버 비용 사용 승인', meta: '백서버 · 25분 기다림', st: ['wait', '⏳', '승인 대기'] },
+    home: { f: 'chae', title: '홈페이지 검토', meta: '채디자 · 12분 기다림', st: ['wait', '!', '결과 검토'] },
+    test: { f: 'pyo', title: '로그인 화면 테스트', meta: '표테스트 · 3분째', st: ['run', '▶', '진행 중'] },
+    deploy: { f: 'baek', title: '배포 스크립트 정리', meta: '백서버 · 8분째', st: ['run', '▶', '진행 중'] },
+    homeDone: { f: 'chae', title: '홈페이지 검토', meta: '채디자 · 14:32 완료', st: ['ok', '✓', '완료'] }
+  };
+
+  function row(t, cls) {
+    return '<div class="row ' + (cls || '') + '">' + face(t.f) +
+      '<div><div class="row-title">' + t.title + '</div><div class="row-meta">' + t.meta + '</div></div>' +
+      '<div class="row-st st-' + t.st[0] + '"><b aria-hidden="true">' + t.st[1] + '</b><span>' + t.st[2] + '</span></div></div>';
+  }
+
+  // ---------- 부품 영역 채우기 ----------
+  document.getElementById('comp-rows').innerHTML =
+    row(T.fail) + row(T.home, 'is-selected') + row(T.appr, 'is-hover');
+  document.getElementById('comp-bubbles').innerHTML =
+    '<div class="bub">' + face('chae', 32) + '<div class="bub-body"><div class="bub-who"><b>채디자</b> · 디자인 · 14:18</div>첫 화면과 가격 표를 만들었어요. 폰 390 폭에서도 확인했어요.<div class="att">▤ homepage-v2.html · 화면</div></div></div>' +
+    '<div class="bub me"><div class="bub-body"><div class="bub-who"><b>대표</b> · 14:21</div>좋아요. 가격 표는 첫 화면 아래로 옮겨 주세요.</div></div>';
+  document.getElementById('comp-empty').innerHTML =
+    face('pyo', 48) + '<h4>아직 처리할 일이 없어요</h4><p>직원에게 일을 맡기면 여기에 모여요.</p><button class="btn btn-pri">＋ 새 업무</button>' +
+    '<p class="sub" style="margin-top:12px">필터 결과 0건: “조건에 맞는 일이 없어요” + <a href="#">필터 지우기</a></p>';
+
+  // ---------- 화면 조각 ----------
+  var NAV = [
+    ['today', '◉', '오늘'], ['chat', '✉', '대화'], ['board', '▦', '업무 보드'],
+    ['appr', '✓', '결재함', 1], ['reports', '▤', '보고·<wbr>결과물']
+  ];
+  function rail(active) {
+    var h = '<nav class="rail a-rail" aria-label="주요 메뉴"><div class="logo"><span>AI</span></div>';
+    NAV.forEach(function (n) {
+      h += '<div class="nav-i ' + (n[0] === active ? 'on' : '') + '"><span class="ic" aria-hidden="true">' + n[1] + '</span><span>' + n[2] + '</span>' +
+        (n[3] ? '<span class="cnt" aria-label="미처리 ' + n[3] + '건">' + n[3] + '</span>' : '') + '</div>';
+    });
+    h += '<hr><div class="nav-i"><span class="ic" aria-hidden="true">⌂</span><span>사무실 보기</span></div>' +
+      '<div class="nav-i"><span class="ic" aria-hidden="true">⋯</span><span>더보기</span></div></nav>';
+    return h;
+  }
+  function topbar(title, sub) {
+    return '<header class="top a-top"><div><h1>' + title + '</h1><p class="sub">' + sub + '</p></div>' +
+      '<div class="top-act"><div class="search"><span aria-hidden="true">⌕</span>업무·직원 검색</div>' +
+      '<button class="btn btn-pri"><span class="ic">＋</span>새 업무</button></div></header>';
+  }
+
+  function queue(step, w) {
+    var pend, done, sel = step === '2-detail' ? 'home' : null;
+    if (step === '3-done') {
+      pend = [T.fail, T.appr];
+    } else {
+      pend = [T.fail, T.appr, T.home];
+    }
+    var h = '<section class="panel" aria-label="업무 큐">';
+    h += '<div class="sec-h wait"><span class="k">처리 대기 ' + pend.length + '</span><span class="more">모두 보기 ' + pend.length + '건</span></div>';
+    pend.forEach(function (t) { h += row(t, t === T.home && sel ? 'is-selected' : ''); });
+    h += '<div class="sec-h run" style="border-top:2px solid var(--line)"><span class="k">진행 중 2</span><span class="sub">AI가 하는 일</span></div>';
+    h += row(T.test) + row(T.deploy);
+    if (step === '3-done') {
+      h += '<div class="sec-h ok" style="border-top:2px solid var(--line)"><span class="k">완료·보관 13</span><span class="more">접기 ▴</span></div>';
+      h += row(T.homeDone, 'is-selected');
+    } else {
+      h += '<button class="fold">완료·보관 12건 <span>▸ 펼치기</span></button>';
+    }
+    h += '</section>';
+    return h;
+  }
+
+  function shortcuts(limit) {
+    var items = [
+      ['baek', '서버 비용 보고', '보고 · 13:05'],
+      ['pyo', '회원가입 테스트 결과', '보고 · 11:40'],
+      ['ryu', '11월 매출 정리', '파일 · 어제']
+    ].slice(0, limit || 3);
+    var h = '<section class="panel" aria-label="결과 바로가기"><div class="sec-h ok"><span class="k">최근 결과</span><a href="#">보고·결과물 ›</a></div><div class="qlist">';
+    items.forEach(function (r) {
+      h += '<div class="res-row">' + face(r[0]) + '<div><b>' + r[1] + '</b><small>' + NAME[r[0]] + ' · ' + r[2] + '</small></div></div>';
+    });
+    return h + '</div></section>';
+  }
+
+  function staffStrip(step) {
+    var s = [
+      ['chae', step === '3-done' ? ['st-ok', '✓ 방금 완료'] : ['st-wait', '! 결과 검토']],
+      ['baek', ['st-wait', '⏳ 승인 대기']],
+      ['pyo', ['st-run', '▶ 테스트 중']],
+      ['ryu', ['st-err', '! 실패']]
+    ];
+    var h = '<div class="staff" aria-label="직원 현황 글자 목록">';
+    s.forEach(function (x) {
+      h += '<div>' + face(x[0], 40) + '<div style="min-width:0"><b>' + NAME[x[0]] + '</b><small class="' + x[1][0] + '">' + x[1][1] + '</small></div></div>';
+    });
+    return h + '</div>';
+  }
+
+  function mapPanel(step, w) {
+    var p = step === '3-done' ? 2 : 3;
+    var h = '<section class="panel" aria-label="사무실 지도" style="box-shadow:4px 4px 0 var(--shadow)">';
+    h += '<div class="map-h"><div class="stat"><h2>사무실</h2><span class="sub">처리 대기 ' + p + '건 · 진행 중 2건</span></div>' +
+      '<button class="btn btn-sec btn-sm">⤢ 확대해서 보기</button></div>';
+    h += '<div class="map-box"><img src="' + MAP + '" alt="사무실 지도(장식). 직원 자리와 상태는 아래 글자 목록과 같습니다.">' +
+      '<div class="map-over">' + badge('wait', '⏳', '처리 대기 ' + p) + badge('run', '▶', '진행 중 2') + '</div>';
+    if (step === '2-detail') h += '<div class="map-pin" style="left:50%;top:56%">' + badge('wait', '!', '채디자 · 선택됨') + '</div>';
+    if (step === '3-done') h += '<div class="map-pin" style="left:50%;top:56%">' + badge('ok', '✓', '채디자 · 완료') + '</div>';
+    h += '</div>';
+    if (w !== 390) h += staffStrip(step);
+    h += '<p class="map-note">지도는 보조 경로예요. 직원을 눌러도 왼쪽 큐의 같은 업무가 열립니다.</p>';
+    return h + '</section>';
+  }
+
+  function sitePreview(large) {
+    return '<div class="site" aria-label="결과 화면 미리보기(예시)"><div class="site-nav"><b>AI Office</b><span>소개 · 가격 · 문의</span></div>' +
+      '<div class="site-hero"><div class="h">AI 직원과 함께 일하는 사무실</div><div>업무를 맡기고, 결과만 확인하세요.</div><span class="btnx">무료로 시작</span></div>' +
+      '<div class="site-cards"><i>업무 큐<br>한눈에</i><i>결재<br>한곳에</i><i>보고<br>자동 정리</i></div></div>';
+  }
+
+  function detail(w) {
+    var back = (w === 1024 || w === 768) ? '<div><button class="btn btn-sec btn-sm">← 사무실로 돌아가기</button></div>' : '';
+    var actions = w === 390 ? '' :
+      '<div class="btn-row"><button class="btn btn-pri is-focus"><span class="ic">✓</span>검토 완료</button><button class="btn btn-sec">다시 요청</button></div>' +
+      '<p class="hint">검토 완료는 업무를 끝내는 판단이에요(승인과 다름). 완료·보관으로 옮겨요.</p>';
+    return '<section class="panel detail st-left" aria-label="선택 업무 상세">' + back +
+      '<div class="d-title">' + badge('wait', '!', '결과 검토') + '<h2>홈페이지 검토</h2></div>' +
+      '<dl class="meta"><dt>담당</dt><dd>' + face('chae', 24) + '채디자 · 디자인</dd><dt>요청</dt><dd>12:20 · 12분 기다림</dd><dt>프로젝트</dt><dd>홈페이지 개편</dd></dl>' +
+      '<div class="blk"><div class="lbl">업무 원문 <a href="#">원문 복사</a></div><p>새 홈페이지 첫 화면 시안을 만들어 주세요. 폰에서도 깨지지 않게 확인해 주세요.</p></div>' +
+      '<div class="bub" style="max-width:100%">' + face('chae', 32) + '<div class="bub-body"><div class="bub-who"><b>최근 보고</b> · 14:18</div>첫 화면과 가격 표를 만들었어요. 결과 파일 1개를 붙였어요.</div></div>' +
+      '<div class="file"><div><div class="fn">▤ homepage-v2.html</div><div class="fs">화면 · 대표 맥북 · 연결됨</div></div><button class="btn btn-sec btn-sm is-press" aria-expanded="true">결과 보기 ▴</button></div>' +
+      '<div class="pv"><div class="pv-h"><span>결과 미리보기 · 열림</span><a href="#">새 창으로</a></div>' + sitePreview() + '</div>' +
+      actions + '</section>';
+  }
+
+  function doneCard(w) {
+    var back = (w === 1024 || w === 768) ? '<div><button class="btn btn-sec btn-sm">← 사무실로 돌아가기</button></div>' : '';
+    return '<section class="panel detail st-done" aria-label="완료된 업무">' + back +
+      '<div class="d-title">' + badge('ok', '✓', '완료') + '<h2>홈페이지 검토</h2></div>' +
+      '<p class="big">검토 완료했어요. 완료·보관 탭에 남겨 두었어요.</p>' +
+      '<dl class="meta"><dt>완료 시각</dt><dd>12월 3일 14:32</dd><dt>담당</dt><dd>' + face('chae', 24) + '채디자 · 디자인</dd>' +
+      '<dt>결과</dt><dd><a href="#">homepage-v2.html</a> · 화면</dd><dt>처리</dt><dd>대표 · 검토 완료</dd></dl>' +
+      '<div class="btn-row"><button class="btn btn-pri ' + (w === 390 ? 'btn-block' : '') + '">▤ 보고·결과물에서 보기</button><button class="btn btn-sec ' + (w === 390 ? 'btn-block' : '') + '">관련 대화</button></div>' +
+      '<p class="hint">결과를 다시 고쳐야 하면 완료·보관에서 “다시 요청”을 누를 수 있어요.</p></section>';
+  }
+
+  function nextCard() {
+    return '<section class="panel" aria-label="다음 처리 대기"><div class="sec-h wait"><span class="k">다음 처리 대기</span><span class="sub">2건 남음</span></div>' +
+      row(T.fail) + row(T.appr) + '</section>';
+  }
+
+  function toastDone() {
+    return '<div class="toast ok" role="status"><div class="t-name">✓ 완료</div><button class="x" aria-label="닫기">×</button>' +
+      '<div class="t-msg">홈페이지 검토를 완료·보관으로 옮겼어요.</div><div class="t-act"><a href="#">보고·결과물에서 보기</a><a href="#">기록 보기</a></div></div>';
+  }
+
+  function resumeCard() {
+    return '<section class="panel"><div class="sec-h"><span class="k">작성하던 업무 지시</span><span class="sub">임시 저장됨 · 11:02</span></div>' +
+      '<div class="resume"><span>“12월 뉴스레터 초안…”</span><button class="btn btn-sec btn-sm">이어서 하기</button></div></section>';
+  }
+
+  function selectHint() {
+    return '<section class="panel" style="padding:16px"><div class="t-h2" style="margin-bottom:4px">선택한 업무</div><p class="sub">왼쪽 큐에서 업무를 고르면 이 칸에 상세가 열려요. 지도는 그대로 남아요.</p></section>';
+  }
+
+  // 결과물
+  var RES = [
+    ['chae', '홈페이지 검토', '화면 · 14:32', ['ok', '✓', '열림']],
+    ['baek', '서버 비용 보고', '보고 · 13:05', ['ok', '✓', '열림']],
+    ['pyo', '로그인 화면 테스트', '보고 · 11:40', ['run', '—', '첨부 없음']],
+    ['ryu', '고객 데이터 정리', '파일 · 10:12', ['err', '!', '열지 못함']]
+  ];
+  function resQueue(w) {
+    var h = '<section class="panel" aria-label="결과 큐"><div class="q-search"><div class="field"><label>결과 찾기</label><div class="inp ph">⌕ 제목·담당으로 검색</div></div></div>' +
+      '<div class="filters"><span class="badge tap on">기간: 오늘</span><span class="badge tap b-plain">종류: 전체 ▾</span><span class="badge tap b-plain">프로젝트 ▾</span></div>' +
+      '<div class="sec-h ok"><span class="k">결과 8건</span><span class="sub">최근 완료 순</span></div>';
+    RES.forEach(function (r, i) {
+      h += row({ f: r[0], title: r[1], meta: NAME[r[0]] + ' · ' + r[2], st: r[3] }, i === 0 ? 'is-selected' : '');
+    });
+    h += '<button class="fold">더 보기 <span>4건 더</span></button>';
+    return h + '</section>';
+  }
+  function resPreview(w) {
+    return '<section class="panel" aria-label="결과 미리보기" style="box-shadow:4px 4px 0 var(--shadow)">' +
+      '<div class="map-h"><div class="stat"><h2>homepage-v2.html</h2>' + badge('plain', '▤', '화면') + '</div>' +
+      '<div class="btn-row"><button class="btn btn-sec btn-sm">폴더 보기</button><button class="btn btn-pri btn-sm">파일 열기</button></div></div>' +
+      '<div style="padding:12px"><div class="pv' + (w >= 1024 ? ' large' : '') + '" style="border-color:var(--line)">' + sitePreview() + '</div></div></section>';
+  }
+  function resInfo() {
+    return '<section class="panel info" style="padding:16px;display:flex;flex-direction:column;gap:12px"><div class="t-h2">결과 정보</div>' +
+      '<dl><dt>업무</dt><dd>홈페이지 검토</dd><dt>담당</dt><dd>채디자</dd><dt>완료 시각</dt><dd>12월 3일 14:32</dd><dt>결과 종류</dt><dd>화면(HTML)</dd>' +
+      '<dt>파일 출처</dt><dd><code>~/work/homepage/dist/index.html</code></dd><dt>출처 기기</dt><dd><span class="dot"></span> 대표 맥북 · 연결됨</dd></dl>' +
+      '<div class="links"><a href="#">관련 업무 <span>›</span></a><a href="#">관련 대화 <span>›</span></a></div></section>';
+  }
+  function resError() {
+    return '<section class="panel" style="border-color:var(--err);padding:12px;display:flex;flex-direction:column;gap:8px">' +
+      '<div class="toast-like" style="color:var(--err);font-weight:800;font-size:13px">! 결과를 열지 못했어요</div>' +
+      '<p style="font-size:14px;line-height:22px">고객 데이터 정리 · 류데이터</p>' +
+      '<p class="sub"><span class="dot off"></span> 사무실 PC · 연결 끊김(10:40부터). 업무 완료 상태는 그대로예요.</p>' +
+      '<div><button class="btn btn-sec btn-sm">다시 시도</button></div></section>';
+  }
+
+  // 폰 조각
+  function mNav(active) {
+    var items = [['today', '◉', '오늘'], ['chat', '✉', '대화'], ['board', '▦', '업무'], ['appr', '✓', '결재', 1], ['more', '⋯', '더보기']];
+    var h = '<nav class="m-nav" aria-label="주요 메뉴">';
+    items.forEach(function (n) {
+      h += '<div class="nav-i ' + (n[0] === active ? 'on' : '') + '"><span class="ic" aria-hidden="true">' + n[1] + '</span><span>' + n[2] + '</span>' +
+        (n[3] ? '<span class="cnt" aria-label="미처리 ' + n[3] + '건">' + n[3] + '</span>' : '') + '</div>';
+    });
+    return h + '</nav><div class="home-ind"></div>';
+  }
+
+  function phone(step) {
+    var h = '';
+    if (step === '1-today') {
+      h += '<header class="m-top"><h1>오늘의 업무</h1><button class="btn btn-sec btn-sm" aria-label="알림 2건">알림 2</button></header><div class="m-body">';
+      h += '<section class="panel" aria-label="처리 대기" style="box-shadow:4px 4px 0 var(--shadow)"><div class="sec-h wait"><span class="k">처리 대기 3</span><span class="more">모두 보기</span></div>' +
+        row(T.fail) + row(T.appr) + row(T.home) + '</section>';
+      h += '<section class="panel" aria-label="진행 중"><div class="sec-h run"><span class="k">진행 중 2</span><span class="sub">AI가 하는 일</span></div>' +
+        row(T.test) + row(T.deploy) + '<button class="fold">완료·보관 12건 <span>▸ 펼치기</span></button></section>';
+      h += shortcuts(2);
+      h += mapPanel('1-today', 390);
+      h += '</div>' + mNav('today');
+    } else if (step === '2-detail') {
+      h += '<header class="m-top"><button class="back">‹ 오늘</button><button class="x" aria-label="더보기">⋯</button></header><div class="m-body">';
+      h += detail(390);
+      h += '<p class="hint">검토 완료는 업무를 끝내는 판단이에요(승인과 다름).</p></div>';
+      h += '<div class="m-act"><button class="btn btn-sec">다시 요청</button><button class="btn btn-pri"><span class="ic">✓</span>검토 완료</button></div><div class="home-ind"></div>';
+    } else if (step === '3-done') {
+      h += '<header class="m-top"><button class="back">‹ 오늘</button><button class="x" aria-label="더보기">⋯</button></header><div class="m-body">';
+      h += doneCard(390) + nextCard();
+      h += '</div>' + toastDone() + mNav('today');
+    } else {
+      h += '<header class="m-top"><button class="back">‹ 더보기</button><h1 style="margin-right:auto">보고·결과물</h1></header><div class="m-body">';
+      h += resQueue(390);
+      h += '<section class="panel" aria-label="선택한 결과"><div class="sec-h ok"><span class="k">홈페이지 검토 · 미리보기</span><a href="#">열기 ›</a></div><div style="padding:12px"><div class="pv" style="border-color:var(--line)">' + sitePreview() + '</div>' +
+        '<p class="sub" style="margin-top:8px"><span class="dot"></span> 대표 맥북 · <code>~/work/homepage/dist/index.html</code></p></div></section>';
+      h += '</div>' + mNav('more');
+    }
+    return h;
+  }
+
+  function pc(step, w) {
+    var h = '';
+    var wide = w === 1440;
+    if (step === '4-reports') {
+      h += rail('reports') + topbar('보고·결과물', '업무별 결과·보고·첨부를 한곳에서 · 예시 자료');
+      h += '<div class="a-q">' + resQueue(w) + '</div>';
+      if (wide) {
+        h += '<div class="a-m">' + resPreview(w) + '</div>';
+        h += '<div class="a-s">' + resInfo() + resError() + '</div>';
+      } else {
+        h += '<div class="a-m">' + resPreview(w) + resInfo() + resError() + '</div>';
+      }
+      return h;
+    }
+    h += rail('today') + topbar('오늘의 업무', '12월 3일 목요일 · 처리 대기 ' + (step === '3-done' ? 2 : 3) + '건 · 예시 자료');
+    var q = queue(step, w);
+    if (step === '1-today') {
+      if (!wide) q += shortcuts(w === 768 ? 2 : 3);
+      h += '<div class="a-q">' + q + '</div>';
+      h += '<div class="a-m">' + mapPanel(step, w) + '</div>';
+      if (wide) h += '<div class="a-s">' + selectHint() + shortcuts(3) + resumeCard() + '</div>';
+    } else if (step === '2-detail') {
+      h += '<div class="a-q">' + q + '</div>';
+      if (wide) {
+        h += '<div class="a-m">' + mapPanel(step, w) + '</div>';
+        h += '<div class="a-s">' + detail(w) + '</div>';
+      } else {
+        h += '<div class="a-m">' + detail(w) + '</div>';
+      }
+    } else if (step === '3-done') {
+      h += '<div class="a-q">' + q + '</div>';
+      if (wide) {
+        h += '<div class="a-m">' + mapPanel(step, w) + '</div>';
+        h += '<div class="a-s">' + doneCard(w) + '</div>';
+      } else {
+        h += '<div class="a-m">' + doneCard(w) + nextCard() + '</div>';
+      }
+      h += toastDone();
+    }
+    return h;
+  }
+
+  Array.prototype.forEach.call(document.querySelectorAll('.screen[data-w][data-step]'), function (el) {
+    var w = Number(el.dataset.w);
+    el.innerHTML = w === 390 ? phone(el.dataset.step) : pc(el.dataset.step, w);
+  });
+})();
+</script>
+</body>
+</html>
