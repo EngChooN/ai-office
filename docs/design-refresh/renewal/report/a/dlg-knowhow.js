@@ -104,7 +104,7 @@
     actions: `${btn('닫기')}${btn('저장', 'primary')}`
   });
 
-  /* ---------- 연결 도구: 연결된 서비스 목록 + 연결하기가 먼저, 연결 방법(주소·프로그램 실행·JSON)과 앞으로의 규칙은 고급 ---------- */
+  /* ---------- 연결 도구: 연결된 서비스 목록 + 연결하기가 먼저, 연결 방법(주소·프로그램 실행·설정 글)과 앞으로의 규칙은 고급 ---------- */
   const linked = (wikiErr) => `<div class="dlg-knowhow-linked" aria-label="연결된 서비스"><div class="lbl-s" style="margin:0">연결된 서비스 2</div>
       <div class="mrow">${ic('link', 20)}<div class="mm"><b>깃허브</b><span>코드 보관함 읽기·쓰기 · 오늘 09:12 확인</span></div>${badge('ok', '✓ 연결됨')}</div>
       <div class="mrow">${ic('link', 20)}<div class="mm"><b>사내 위키</b><span>문서 읽기 · ${wikiErr ? '방금 연결 실패' : '어제 18:40'}</span></div>${badge('err', wikiErr ? '! 연결 안 됨' : '! 로그인 필요')}</div></div>`;
@@ -112,7 +112,7 @@
       ${[['노션', '문서 읽기'], ['구글 드라이브', '파일 읽기'], ['슬랙', '메시지 읽기'], ['사내 위키', '다시 연결'], ['지라', '할 일 읽기'], ['목록에 없음', '고급에서 직접']].map(([t, d]) => opt(t === on, t, d)).join('')}</div></div>`;
   const howAdv = (o = {}) => {
     const h = R.adv(`<div class="small muted">목록에 없는 서비스는 연결 방법을 직접 골라요. 서비스가 알려 준 설정이 필요해요.</div>
-        <div class="dlg-knowhow-tabs" role="tablist" aria-label="연결 방법">${R.chip('✓ 주소(URL)', true)}${R.chip('프로그램 실행')}${R.chip('설정 붙여넣기(JSON)')}</div>
+        <div class="dlg-knowhow-tabs" role="tablist" aria-label="연결 방법">${R.chip('✓ 연결 주소', true)}${R.chip('프로그램 실행')}${R.chip('설정 글 붙여넣기')}</div>
         ${R.field('이름', '사내 위키', { req: true })}
         ${R.field('주소', o.url || 'https://wiki.example.co.kr/mcp', { req: true, error: o.err, help: o.err ? '' : '서비스 설정 화면의 “연결 주소”를 붙여 넣어 주세요.' })}
         <div class="field"><label>앞으로의 규칙</label>${ck(true, '읽기만 하는 일은 승인 없이 쓰기', '백서버가 이 서비스를 읽을 때만 해당돼요. 쓰기·지우기는 늘 승인을 받아요.')}</div>`, o.note || '목록에 없는 서비스 직접 연결 · 앞으로의 규칙');

@@ -41,7 +41,7 @@
       <div class="pc-only" style="padding:8px 16px 16px">${table(rows)}</div>
       <div class="ph-only">${cards(o.phoneRows || rows)}</div>
       ${o.more ? `<div class="pane-pad" style="border-top:1px solid var(--line);padding-top:8px;padding-bottom:8px"><button class="more-link">${o.more}</button></div>` : ''}
-      <div class="pane-pad" style="border-top:1px solid var(--line)">${R.more(`<div class="small muted">AI가 읽고 쓴 글의 양(토큰) 원래 숫자예요. ${o.tok || '합계 3.54M · 아껴 쓴 양 약 0.41M'}</div>${tokenTable(o.phoneRows || rows)}`, '자세히 · 토큰 숫자')}</div>
+      <div class="pane-pad" style="border-top:1px solid var(--line)">${R.more(`<div class="small muted">AI가 읽고 쓴 글의 양(토큰) 원래 숫자예요. ${o.tok || '합계 3.54M · 아껴 쓴 양 약 0.41M'}</div>${tokenTable(o.phoneRows || rows)}`, '자세히 · 사용량 원래 숫자')}</div>
     </section>`;
 
   const period = (on = '이번 주') => `<div class="hstack">${['오늘', '이번 주', '이번 달'].map((t) => R.chip(t, t === on)).join('')}<span class="grow"></span>${R.chip(`${ic('calendar', 16)} 12월`)}</div>`;

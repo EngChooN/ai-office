@@ -101,7 +101,7 @@
     /* 폰: 대화 글 16/24, 누르는 칸 48, 전달 방식은 입력칸 아래 작은 메뉴 (단체방 검토 ②③④) */
     @media (max-width:767px){
       .cm-txt{font-size:16px;line-height:24px}
-      .cm-who{font-size:13px;line-height:20px}
+      .cm-who{font-size:14px;line-height:20px}
       .cm-who b{font-size:15px}
       .cc-h b{font-size:16px;line-height:24px}
       .cc-b{font-size:16px;line-height:24px}
@@ -111,7 +111,7 @@
       .chat-sum{min-height:48px}
       .chat-hello h3{font-size:18px;line-height:26px}
       .chat-hello p{font-size:16px;line-height:24px}
-      .chat-line,.chat-day{font-size:13px;line-height:20px}
+      .chat-line,.chat-day{font-size:14px;line-height:20px}
       .chat-new{min-height:48px;font-size:14px}
       .chip-file{min-height:48px}
       .chat-comp .iconbtn{width:48px;height:48px}

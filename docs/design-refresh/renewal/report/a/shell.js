@@ -99,9 +99,8 @@
       a: { off: true },
       body: body({
         top: `<div class="shell-ban">${R.banner('err', '! 사무실 맥북과 연결이 끊겼어요 · 3분째', '직원들이 맥북에서 하던 일이 멈췄어요. 맥북이 켜져 있고 인터넷에 연결돼 있는지 확인한 뒤 ‘다시 연결’을 눌러 주세요. 보던 내용은 그대로 남아 있어요.', `${btn('다시 연결', 'primary', { icon: 'retry' })}${btn('연결 기기 보기', 'ghost')}`)}</div>`,
-        dim: true, parts: [['연결 끊김 띠', '무엇이·어느 기기가·얼마나 · 복구 행동 ‘다시 연결’ 하나를 강조'], ['본문 흐리게', '누를 수 없다는 걸 함께 표시'], ['오류 알림', '닫을 때까지 남아요']]
-      }),
-      overlay: toast({ kind: 'err', title: '화면을 새로 고치지 못했어요', desc: '사무실 맥북 연결 끊김 · 닫을 때까지 보여요', actions: btn('다시 시도', 'ghost') })
+        dim: true, parts: [['연결 끊김 띠', '무엇이·어느 기기가·얼마나 · 복구 행동 ‘다시 연결’ 하나를 강조'], ['본문 흐리게', '누를 수 없다는 걸 함께 표시']]
+      })
     }),
     long: () => page({
       back: '오늘', phoneTitle: `<span class="clamp2">${R.LONG_TITLE}</span>`,

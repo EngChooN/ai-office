@@ -41,6 +41,7 @@
     .stafftools-sum{display:flex;flex-direction:column;gap:12px}
     .stafftools-sum h3{margin:0;font-size:17px;line-height:26px}
     .stafftools-sum ul{margin:0;padding-left:20px;font-size:14px;line-height:22px}
+    @media (max-width:767px){ .stafftools-sum ul{font-size:16px;line-height:24px} }
     .stafftools-state{display:flex;align-items:center;gap:8px;margin-top:10px}
   </style>`;
 

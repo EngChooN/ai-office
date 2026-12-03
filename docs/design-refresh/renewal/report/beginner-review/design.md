@@ -2,7 +2,21 @@
 
 # 처음 쓰는 사람 기준 디자인 점검
 
-작성: 이디자 · 2026-12-03 · 상태: 검토 목록 완료 · 수정 필요
+작성: 이디자 · 2026-12-03 · 상태: 수정 목록 반영 보고 수신 · 주요 화면 재확인 · 전체 최종 판정 전
+
+## 반영 보고 후 표본 재확인 (2026-12-03)
+
+정리드의 `98111161` 반영 보고 이후 새 캡처 8장을 직접 확인했습니다. 대상은 inbox/waiting의 1400·820, dlg-work/card의 390, chat/done의 1400·390, chat/long의 390, today/empty의 390, office/empty의 390입니다. 자동 검사 660칸 문제 0건은 정리드 보고이며 이디자의 재실행 결과가 아닙니다.
+
+- 확인: PC·태블릿 결재 상세는 영향 설명이 승인 버튼보다 앞에 있고, 명령과 자동 승인은 접혀 있습니다(D02).
+- 확인: 폰 업무 상세에 설명·하위 업무·보고·기획안 탭과 첨부 열기가 보입니다(D16).
+- 확인: PC 단체방 완료 요청은 대기 배지 없이 허용 기록만 보입니다. 폰 작성칸에서는 전달 선택이 밖으로 이동했습니다. 긴 기획안의 완료 기준도 줄임표 없이 보입니다. 다만 목표는 현재 캡처의 스크롤 위쪽에 있어 이 사진만으로 전체 판정하지 않습니다.
+- 확인: 폰 빈 사무실에는 직원이 그려진 지도가 없고 첫 직원 데려오기 행동이 먼저 보입니다(D03).
+- 추가 확인 필요: 폰 오늘 빈 화면은 예시 3개와 맡기기가 함께 보입니다. 예시를 입력 보조 선택으로 볼 수 있으나, 첫 방문자가 첫 직원 연결까지 이해하는지는 정적 사진만으로 판단하지 않습니다. 직원 0명 상황의 실제 버튼 전환도 미확인입니다.
+
+이번 표본에서 새로 확정한 수정 요청은 없습니다. 30건 전체·단체방 7건 전체를 통과 처리하지 않습니다. 61건 한꺼번에 승인 확인 창, 실제 접기·펼치기·스크롤·키보드, 단체방 만들기 제안의 기능 결정도 남아 있습니다.
+
+**아래 고칠 목록은 수정 전 발견 기록입니다.** `captures/a/`는 새 캡처로 교체되어 아래의 ‘원본’ 링크도 현재는 수정 후 사진을 가리킵니다. 수정 전 일반 화면의 근거는 이전 기록과 comparison.png를 참고하되, 설명용 그림을 정확한 화면 증거로 대체하지 않습니다. 수정 전 단체방 사진은 별도 a-review-source에 보존되어 있습니다.
 
 ## 인수인계 후 재확인 (2026-12-03)
 
@@ -114,3 +128,78 @@ P1: 승인 판단·첫 업무 시작·결과 확인을 방해함. P2: 읽기·�
 ## 조사
 
 2026-12-03 확인. [W3C 관련 입력 묶기](https://www.w3.org/WAI/tutorials/forms/grouping/)는 관련 조작을 시각적으로 묶는 이유, [W3C 단계별 입력](https://www.w3.org/WAI/tutorials/forms/multi-page/)은 처음 쓰는 사람에게 단계를 나누는 이유, [NN/g 고급 기능을 나중에 보여 주기](https://www.nngroup.com/articles/progressive-disclosure/)는 기본 행동과 드문 고급 행동을 나누는 근거로 참고했습니다. 공개 자료 조사이며 사용자 실험은 하지 않았습니다.
+
+## 98111161 반영 후 항목별 시각 판정 (2026-12-03 · 이디자)
+
+**일반 30건: 통과 28건·재수정 2건. 단체방 7건: 통과 6건·재수정 1건.** 재수정은 D10의 폰 알림 겹침, D24와 단체방 ②의 판단에 필요한 작은 글자입니다. 글자 문제는 같은 원인이므로 한 번에 반영합니다. 나머지 항목의 통과는 아래에 적힌 캡처에서 수정 의도가 보인다는 뜻이며, 전체 기능·접힌 내용·모든 상황이 통과했다는 뜻은 아닙니다.
+
+이번에는 수정 목록에 해당하는 새 A안 사진을 PC 1400·태블릿 820·폰 390에서 골라 직접 대조했습니다. 660장 전체 재검토·재촬영·검사 명령 실행은 하지 않았습니다. 크기 수치는 캡처 대조와 관련 화면 스타일의 읽기만으로 보완했으며 실제 누르는 영역 전수 측정은 아닙니다. 제품·시안 구현은 수정하지 않았습니다. B·C 삭제는 요청된 범위 축소이며 누락 오류로 세지 않았습니다.
+
+아래 파일 표기는 모두 `report/captures/a/` 아래의 **수정 후 사진**입니다. 목록 위쪽 수정 전 기록과 구분해 읽습니다. 앞서 ‘표본 8장’만 확인했던 기록은 중간 보고이며 이번 항목별 판정으로 갱신합니다.
+
+### 일반 화면 30건
+
+| 항목 | 판정 | 직접 본 결과·남은 수정 방향 | 확인 사진 |
+|---|---|---|---|
+| D01 PC 메뉴 | 통과 | 오늘·대화·업무·결재·결과가 먼저이고 보조 목적지는 더보기로 접힙니다. 보조 페이지에 들어가 더보기가 열린 상태는 문제로 세지 않습니다. | [today/empty-1400](../captures/a/today/empty-1400.png) |
+| D02 승인 설명 순서 | 통과 | PC·태블릿 상세는 대상·변경·돈·외부 설명 뒤에 승인·반려가 있고, 명령과 자동 승인은 각각 자세히·고급으로 접혀 있습니다. 폰은 목록에서 상세로 가는 구성이 보입니다. | [inbox/waiting-1400](../captures/a/inbox/waiting-1400.png) · [820](../captures/a/inbox/waiting-820.png) · [390](../captures/a/inbox/waiting-390.png) |
+| D03 빈 사무실 | 통과 | 세 폭 모두 사람이 있는 지도 대신 빈 면·첫 직원 안내를 사용합니다. 폰의 같은 안내 중복도 없습니다. | [office/empty-1400](../captures/a/office/empty-1400.png) · [820](../captures/a/office/empty-820.png) · [390](../captures/a/office/empty-390.png) |
+| D04 폰 사무실 대기 | 통과 | 승인 카드가 지도보다 먼저 보이고 지도는 접혀 있습니다. | [office/waiting-390](../captures/a/office/waiting-390.png) |
+| D05 직원 기본 탭 | 통과 | 세 폭에서 대화·결재·소개와 고급 도구·파일 묶음이 구분됩니다. | [staff-panel/empty-1400](../captures/a/staff-panel/empty-1400.png) · [820](../captures/a/staff-panel/empty-820.png) · [390](../captures/a/staff-panel/empty-390.png) |
+| D06 폰 직원 결재 | 통과 | 해당 요청 카드 안에 승인·반려가 있고, 별도의 대상 없는 고정 승인 막대가 없습니다. | [staff-panel/waiting-390](../captures/a/staff-panel/waiting-390.png) · [820](../captures/a/staff-panel/waiting-820.png) |
+| D07 업무 결과 확인 | 통과 | PC·태블릿 검토 카드의 첨부·결과 열기가 검토 완료보다 앞에 있습니다. 폰 long도 첨부 목록과 결과 열기가 먼저 보입니다. 기획 카드에도 범위·담당·영향 요약과 기획안 열기가 생겼습니다. 폰 하단의 검토 조작까지 실제 스크롤하는 확인은 남깁니다. | [board/error-1400](../captures/a/board/error-1400.png) · [waiting-1400](../captures/a/board/waiting-1400.png) · [waiting-390](../captures/a/board/waiting-390.png) · [long-820](../captures/a/board/long-820.png) · [long-390](../captures/a/board/long-390.png) |
+| D08 비서 승인 | 통과 | 설치 카드에도 설치 파일 추가·크기·돈·외부 설명이 승인보다 앞에 있고 상세 확인 길이 보입니다. | [secretary/waiting-820](../captures/a/secretary/waiting-820.png) |
+| D09 비서 폰 검색 | 통과 | 검색 입력 다음에 결과 건수·이전·다음이 한 줄로 모였습니다. | [secretary/many-390](../captures/a/secretary/many-390.png) |
+| D10 폰 알림 | **재수정 · P2** | 직원 오류의 입력부는 복구됐습니다. 다만 board/error의 토스트는 여전히 카드 조작 행 아래쪽을 덮고, shell/error도 본문 연결 오류와 하단 오류 알림이 함께 남습니다. 지속 오류는 본문을 우선하고 토스트를 생략하거나 가리는 조작이 없는 위치·형태로 조정합니다. | [staff-panel/error-390](../captures/a/staff-panel/error-390.png) · [board/error-390](../captures/a/board/error-390.png) · [shell/error-390](../captures/a/shell/error-390.png) |
+| D11 빈 매뉴얼 등 | 통과 | 빈 매뉴얼의 최근 목록이 사라지고 첫 만들기 한 가지를 강조합니다. 폰 일정·지식도 첫 행동이 먼저입니다. | [manuals/empty-1400](../captures/a/manuals/empty-1400.png) · [390](../captures/a/manuals/empty-390.png) · [schedule/empty-390](../captures/a/schedule/empty-390.png) · [knowledge/empty-390](../captures/a/knowledge/empty-390.png) |
+| D12 여러 곳의 승인·검토 | 통과 | 조직·응답 대기 창·알림 서랍·빠른 대화에서 영향 요약 또는 상세 확인 길이 생겼고 조직 결과 검토에 결과 열기가 있습니다. 글자 크기는 D24에서 재수정합니다. | [org/waiting-1400](../captures/a/org/waiting-1400.png) · [dlg-work/waitlist-390](../captures/a/dlg-work/waitlist-390.png) · [shell/waiting-390](../captures/a/shell/waiting-390.png) · [quickchat/many-1400](../captures/a/quickchat/many-1400.png) |
+| D13 고급 기능 분리 | 통과 | 빠른 대화 자동 승인은 접힌 고급 안에 있습니다. 설정은 기본 AI 연결·보고 설정과 고급을 구분합니다. 직원 도구 화면은 고급 목적지로 표시되고 기본 카드에는 현재 방식만 보입니다. 연결 창은 서비스 선택이 먼저입니다. | [quickchat/waiting-1400](../captures/a/quickchat/waiting-1400.png) · [settings/done-1400](../captures/a/settings/done-1400.png) · [390](../captures/a/settings/done-390.png) · [staff-tools/done-390](../captures/a/staff-tools/done-390.png) · [dlg-knowhow/tool-add-390](../captures/a/dlg-knowhow/tool-add-390.png) · [820](../captures/a/dlg-knowhow/tool-add-820.png) |
+| D14 상점 분류 | 통과 | 820·390 모두 현재 분류와 전체 10개 중 위치가 보이고 전체 분류를 여는 길이 있습니다. | [shop/done-820](../captures/a/shop/done-820.png) · [390](../captures/a/shop/done-390.png) |
+| D15 직원 연결 실패 | 통과 | 선택한 AI 바로 아래에 실패 이유·로그인·대체 AI가 보이고 하단 주 행동이 다시 확인으로 바뀌었습니다. | [dlg-hire/notlinked-390](../captures/a/dlg-hire/notlinked-390.png) · [820](../captures/a/dlg-hire/notlinked-820.png) |
+| D16 폰 업무 이동 | 통과 | 폰에도 설명·하위 업무·보고·기획안 탭이 유지되고 본문과 첨부 열기가 보입니다. | [dlg-work/card-390](../captures/a/dlg-work/card-390.png) · [820](../captures/a/dlg-work/card-820.png) |
+| D17 폰 창 아래 조작 | 통과 | 직원 추가·내보내기에서 보조 행동과 주 행동이 한 줄입니다. 내보내기는 제목 옆 닫기도 보입니다. | [dlg-hire/step1-390](../captures/a/dlg-hire/step1-390.png) · [export-390](../captures/a/dlg-hire/export-390.png) |
+| D18 긴 회의 결과 | 통과 | 세 폭에서 결과 방식과 문서 형식 선택이 회의록보다 앞에 있고 하단에 현재 선택도 표시됩니다. 긴 회의록은 펼침입니다. | [dlg-team/meeting-long-1400](../captures/a/dlg-team/meeting-long-1400.png) · [820](../captures/a/dlg-team/meeting-long-820.png) · [390](../captures/a/dlg-team/meeting-long-390.png) |
+| D19 빠른 대화 관리 | 통과 | 세 폭에서 검색과 전체·진행·닫힘·AI 필터가 잘리지 않고 목록보다 앞에 보입니다. | [dlg-team/quick-manage-1400](../captures/a/dlg-team/quick-manage-1400.png) · [820](../captures/a/dlg-team/quick-manage-820.png) · [390](../captures/a/dlg-team/quick-manage-390.png) |
+| D20 단체방 만들기 | 통과 · 시안 배치만 | 세 폭에서 한 팀 선택 → 리더·구성원 확인 → 방 이름 순서입니다. 다른 팀 초대는 추가 선택입니다. 실제 제품 기능으로 확정됐다는 뜻은 아닙니다. | [dlg-team/room-new-1400](../captures/a/dlg-team/room-new-1400.png) · [820](../captures/a/dlg-team/room-new-820.png) · [390](../captures/a/dlg-team/room-new-390.png) |
+| D21 레벨업 복귀 | 통과 | 제목 옆 닫기와 하던 업무 계속이 보여 이동을 강요하지 않습니다. | [dlg-system/levelup-390](../captures/a/dlg-system/levelup-390.png) |
+| D22 폰 도움말 | 통과 | 회의 연습 옆에 폰 불가 설명과 PC에서 이어 하기 버튼이 붙었습니다. | [dlg-system/help-390](../captures/a/dlg-system/help-390.png) |
+| D23 폴더 선택 | 통과 | 최근 폴더·다른 폴더 고르기와 내보내기 저장 위치가 먼저이고 경로 직접 쓰기는 고급에 접혀 있습니다. | [dlg-system/path-sheet-390](../captures/a/dlg-system/path-sheet-390.png) · [dlg-hire/export-390](../captures/a/dlg-hire/export-390.png) |
+| D24 폰 글자·조작 | **재수정 · P2** | 일반 본문·입력·주 버튼은 커졌지만 업무 카드 본문과 기획 범위·영향, 바뀐 내용 요약에는 작은 글자가 남습니다. 관련 스타일에서 board-card .bd 13/20px, board-plan dl 15/22px, impact 14/22px, stafftools-sum ul 14/22px를 확인했습니다. 판단에 필요한 본문은 16/24px로 맞춥니다. 시간·비조작 배지를 전부 키우라는 뜻은 아닙니다. 실제 터치 영역 전수 검증은 별도입니다. | [board/waiting-390](../captures/a/board/waiting-390.png) · [staff-panel/waiting-390](../captures/a/staff-panel/waiting-390.png) · [staff-tools/many-390](../captures/a/staff-tools/many-390.png) · [knowledge/long-390](../captures/a/knowledge/long-390.png) |
+| D25 빈 사무실·오류 띠 | 통과 | 설명이 전체 폭을 쓰고 주요 복구·직원 추가 조작은 그 아래에 있습니다. 알림 중복·겹침은 D10에서 따로 처리합니다. | [shell/empty-390](../captures/a/shell/empty-390.png) · [error-390](../captures/a/shell/error-390.png) |
+| D26 결과 예시 | 통과 | 결과 창에는 문구·메뉴·버튼이 있는 홈페이지 예시가 보입니다. 새로워진 점과 발표장에도 내용을 읽을 수 있는 화면 예시가 있습니다. 실제 연동 결과라는 검증은 아닙니다. | [dlg-work/artifact-1400](../captures/a/dlg-work/artifact-1400.png) · [390](../captures/a/dlg-work/artifact-390.png) · [dlg-system/whats-new-390](../captures/a/dlg-system/whats-new-390.png) · [820](../captures/a/dlg-system/whats-new-820.png) · [demoday-1400](../captures/a/dlg-system/demoday-1400.png) · [390](../captures/a/dlg-system/demoday-390.png) |
+| D27 빈 하루 기록 | 통과 | 0 수치 박스 대신 기록 없음 설명과 새 업무 맡기기가 먼저 보입니다. | [report/empty-390](../captures/a/report/empty-390.png) · [820](../captures/a/report/empty-820.png) |
+| D28 비용 | 통과 | 추가로 나간 돈·남은 사용 가능량이 위에 모이고 기술 사용량 숫자는 자세히로 접혔습니다. 숫자의 실제 정확성은 점검하지 않았습니다. | [payroll/done-390](../captures/a/payroll/done-390.png) · [820](../captures/a/payroll/done-820.png) |
+| D29 회의 답변 | 통과 | PC·태블릿 모두 답변 카드와 답변 보내기가 먼저 강조되고 종료는 아래 보조 위치입니다. | [meeting/waiting-1400](../captures/a/meeting/waiting-1400.png) · [820](../captures/a/meeting/waiting-820.png) |
+| D30 바뀐 파일 확인 | 통과 | 세 폭에서 달라지는 점·파일 수·영향을 먼저 읽고 바로 아래에서 결정합니다. 코드 비교는 고급이고 폰의 대상 불분명한 고정 확정 막대는 없어졌습니다. 전체 48개 파일의 개별 내용 일치까지 검증하지 않았습니다. 글자 크기는 D24로 묶습니다. | [staff-tools/many-1400](../captures/a/staff-tools/many-1400.png) · [820](../captures/a/staff-tools/many-820.png) · [390](../captures/a/staff-tools/many-390.png) |
+
+### 단체방 기존 7건
+
+원래 번호를 유지합니다. 고칠 목록을 새로 복제한 것이 아니라 [기존 검토](../captures/team-room/review.md)의 반영 판정입니다.
+
+| 기존 항목 | 판정 | 확인 결과·남은 수정 방향 | 확인 사진 |
+|---|---|---|---|
+| ① 완료 뒤 대기 표시 | 통과 | PC·태블릿 완료 요청은 허용 기록만 남고 노란 대기 배지가 없습니다. 폰 완료 사진은 해당 요청 카드가 위쪽에 있어, 폰 해당 카드 전체의 재확인은 남깁니다. | [chat/done-1400](../captures/a/chat/done-1400.png) · [820](../captures/a/chat/done-820.png) · [390](../captures/a/chat/done-390.png) |
+| ② 폰 글자 | **재수정 · P2** | 대화·카드 본문은 16/24px로 커졌지만 설치 영향의 파일 추가·돈·외부 설명은 impact의 14/22px입니다. 판단에 필요한 영향 문장도 16/24px로 올립니다. D24와 같은 원인입니다. | [chat/waiting-390](../captures/a/chat/waiting-390.png) · [long-390](../captures/a/chat/long-390.png) |
+| ③ 폰 버튼·첨부·전달 | 통과 | 승인·반려·확인, 첨부·보내기·전달 선택의 공간이 커졌습니다. 관련 스타일에서 일반 버튼·첨부·보내기·전달의 최소 48px 규칙도 읽어 확인했습니다. 실제 터치 테스트는 아닙니다. | [chat/waiting-390](../captures/a/chat/waiting-390.png) · [done-390](../captures/a/chat/done-390.png) |
+| ④ 폰 입력 공간 | 통과 | 전달 선택이 작성칸 아래로 나가 작성 안내와 보내기가 한 줄에 유지됩니다. | [chat/done-390](../captures/a/chat/done-390.png) |
+| ⑤ 긴 승인 판단 내용 | 통과 | PC·태블릿에서 목표·담당·완료 기준이 줄임표 없이 보이고, 폰에서도 법무 확인·검수 보고까지 완료 기준이 보입니다. 폰 목표의 위쪽은 현재 사진의 스크롤 밖이므로 해당 부분의 실제 스크롤 확인은 별도입니다. | [chat/long-1400](../captures/a/chat/long-1400.png) · [820](../captures/a/chat/long-820.png) · [390](../captures/a/chat/long-390.png) |
+| ⑥ 방 목록의 진행 상태 | 통과 | 대기는 설치 허용 대기, 진행은 시안 작업 중, 오류는 보내지 못한 메시지·검수 멈춤, 완료는 종합 보고, 긴 기획안은 승인 대기로 구분됩니다. 불러오는 중은 빈 뼈대여서 완료 미리보기가 남지 않습니다. | [chat/waiting-1400](../captures/a/chat/waiting-1400.png) · [progress-1400](../captures/a/chat/progress-1400.png) · [error-1400](../captures/a/chat/error-1400.png) · [done-820](../captures/a/chat/done-820.png) · [long-820](../captures/a/chat/long-820.png) · [loading-820](../captures/a/chat/loading-820.png) |
+| ⑦ 어려운 말 | 통과 · 해당 위치 | 많은 항목의 회귀 테스트가 기존 기능 다시 확인으로, 설치 항목이 결제 기능에 필요한 도구 설치로 바뀌어 읽힙니다. 다른 화면의 문구 전수 판정은 김기획 담당입니다. | [chat/many-1400](../captures/a/chat/many-1400.png) · [820](../captures/a/chat/many-820.png) |
+
+### 의견이 충돌했던 세 선택
+
+| 선택 | 디자인 판단 | 근거와 적용 범위 |
+|---|---|---|
+| 기획 승인 / 이번만 허용 구분 | 통과 · 구분 방향 유지 | 단체방의 기획 기록은 대표 승인, 설치 기록은 대표 허용(이번만)으로 나뉘어 일의 계획 확인과 실행 허락을 구별할 수 있습니다. long의 승인과 waiting의 이번만 허용도 다릅니다. 다만 결재함·직원 패널의 설치 버튼은 승인으로 남아 있어 화면 사이 최종 이름 통일은 김기획이 확인해야 합니다. 이 판정은 구분 방향에 대한 동의이지 문구 전수 통과가 아닙니다. |
+| 앞으로 자동 승인 → 고급 | 통과 | inbox/waiting·quickchat/waiting·staff-panel/waiting에서 이번 행동의 버튼 뒤에 접힌 고급으로 분리되어 있습니다. 이번 한 번과 앞으로의 규칙을 구별하는 배치가 맞습니다. |
+| 커밋 → 이대로 두기 | 통과 · 행동 이름과 위치 | staff-tools/many 세 폭에서 바뀐 내용 요약 바로 아래에 이대로 두기와 되돌리기가 나란히 있습니다. 무엇을 유지하는지 먼저 읽을 수 있습니다. 기술 용어는 고급에 남겨도 됩니다. 실제 저장·되돌리기 동작은 미확인입니다. |
+
+### 남은 조치·확인 범위
+
+정리드 인계: D10의 폰 알림과 D24·단체방 ②의 핵심 글자를 재수정합니다. 문구 담당에게는 설치 허락의 화면 간 이름 일치를 확인해 주시도록 인계합니다. D20은 A안 배치 제안으로 통과하며 제품 기능 확정으로 취급하지 않습니다. 61건 한꺼번에 승인 확인 창은 이번 37건의 기존 항목에는 없지만 별도 시안·실제 동작 검증이 남아 있으므로 전체 승인 흐름 완료로 보고하지 않습니다.
+
+실제 클릭·접기 펼치기·스크롤·가상 키보드·초점·화면 읽기·연동은 확인하지 않았습니다. 특히 폰에서 첫 화면 밖인 결과 카드와 완료된 설치 요청은 사진만으로 이용 불가라고 판단하지 않았습니다. 자동 검사 문제 0건은 정리드 보고이며 위 재수정 발견과 모순되지 않습니다.
+
+재확인 조사(2026-12-03): [W3C 좁은 화면 재배치](https://www.w3.org/WAI/WCAG22/Understanding/reflow), [W3C 누르는 영역](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum)을 다시 읽었습니다. 좁은 화면에서 내용과 조작에 계속 접근할 수 있어야 하고 큰 조작 영역이 사용에 도움이 된다는 근거로 사용했습니다. WCAG의 최소치와 프로젝트의 폰 48px 기준을 동일하게 쓰지 않았습니다. 새로운 유행 조사나 사용자 실험 결과로 표현하지 않습니다.
+
+비교 그림: [수정 전후 단체방 처리 상태](comparison-after-98111161.png). 보존한 수정 전 `team-room/a-review-source/done-1400.png`와 새 `a/chat/done-1400.png`를 참고한 설명용 이미지입니다. 실제 캡처의 정확한 글자·상태는 두 원본을 우선하며, 그림을 전체 수정 완료의 증거로 쓰지 않습니다.

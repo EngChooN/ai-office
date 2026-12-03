@@ -42,7 +42,7 @@
     .board-plan dl div{display:flex;gap:8px;min-width:0}
     .board-plan dt{width:36px;flex:none;color:var(--muted);font-weight:600}
     .board-plan dd{margin:0;flex:1;min-width:0;overflow-wrap:anywhere}
-    @media (max-width:767px){.board-pv .fs span,.board-pv .pl{font-size:14px;line-height:22px}.board-plan dl{font-size:15px;line-height:22px}.board-plan dt{width:40px}}
+    @media (max-width:767px){.board-pv .fs span,.board-pv .pl{font-size:14px;line-height:22px}.board-plan dl,.board-card .bd{font-size:16px;line-height:24px}.board-plan dt{width:44px}}
     .board-sk{display:flex;flex-direction:column;gap:8px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px}
   </style>`;
 
@@ -161,7 +161,8 @@
       overlay: toast({ title: '검토 완료했어요', desc: '홈페이지 검토 · 완료 칸으로 옮김', actions: btn('결과 보기', 'ghost') })
     }),
     error: () => page({
-      body: `${R.banner('err', '! 끝내지 못하고 돌아온 일 1건', '고객 안내 메일 발송: 메일 서비스 로그인이 만료됐어요. 다시 로그인한 뒤 다시 시도해 주세요.', btn('다시 시도', 'secondary', { icon: 'retry' }))}
+      body: `<div class="ph-only">${R.banner('err', '! 새 업무를 보내지 못했어요', '쓴 내용은 입력 칸에 그대로 두었어요.', btn('다시 시도', 'secondary', { icon: 'retry' }))}</div>
+        ${R.banner('err', '! 끝내지 못하고 돌아온 일 1건', '고객 안내 메일 발송: 메일 서비스 로그인이 만료됐어요. 다시 로그인한 뒤 다시 시도해 주세요.', btn('다시 시도', 'secondary', { icon: 'retry' }))}
         ${filters()}
         ${board({
           todo: { n: 3, cards: [
@@ -173,7 +174,7 @@
           review: { n: 1, cards: REVIEW },
           done: { n: 12, cards: DONE, more: '완료·보관 모두 보기 12건 ›' }
         }, 'todo')}`,
-      overlay: toast({ kind: 'err', title: '새 업무를 보내지 못했어요', desc: '쓴 내용은 입력 칸에 그대로 두었어요 · 닫을 때까지 보여요', actions: btn('다시 시도', 'ghost') })
+      overlay: toast({ kind: 'err', pcOnly: true, title: '새 업무를 보내지 못했어요', desc: '쓴 내용은 입력 칸에 그대로 두었어요 · 닫을 때까지 보여요', actions: btn('다시 시도', 'ghost') })
     }),
     long: () => page({
       body: `${filters()}${board({

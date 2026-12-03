@@ -418,3 +418,8 @@ button{font-family:inherit}
   .toast-host .toast .tb b{font-size:15px;line-height:22px}
   .toast-host .toast .x{margin:0}
 }
+/* 폰: 알림 닫기 48px, 판단에 필요한 영향 설명은 본문 크기 (처음 쓰는 사람 기준) */
+@media (max-width:767px){
+  .toast .x{width:48px;height:48px}
+  .impact{font-size:16px;line-height:24px}
+}

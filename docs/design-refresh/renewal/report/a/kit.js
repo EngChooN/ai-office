@@ -93,8 +93,8 @@
   R.skRows = (n = 4) => `<div class="rows" style="border-top:1px solid var(--line)" aria-hidden="true">${Array.from({ length: n }, () => `<div class="row"><span class="sk av"></span><div class="rm" style="display:flex;flex-direction:column;gap:8px"><span class="sk l"></span><span class="sk s"></span></div></div>`).join('')}</div>`;
   R.loading = (text = '불러오는 중…') => `<div class="loading-note" role="status">${text}</div>`;
 
-  // 알림(토스트): { kind:'ok'|'err', title, desc, actions }
-  R.toast = (o) => `<div class="toast-host"><div class="toast${o.kind === 'err' ? ' err' : ''}" role="status"><span class="ti">${o.kind === 'err' ? '!' : '✓'}</span>
+  // 알림(토스트): { kind:'ok'|'err', title, desc, actions, pcOnly(폰에선 숨김 — 본문 띠로 대신) }
+  R.toast = (o) => `<div class="toast-host${o.pcOnly ? ' pc-only' : ''}"><div class="toast${o.kind === 'err' ? ' err' : ''}" role="status"><span class="ti">${o.kind === 'err' ? '!' : '✓'}</span>
       <div class="tb"><b>${o.title}</b>${o.desc ? `<span>${o.desc}</span>` : ''}${o.actions ? `<div class="ta">${o.actions}</div>` : ''}</div>
       <button class="x" aria-label="닫기">×</button></div></div>`;
   // 띠: kind wait/err/info/ok

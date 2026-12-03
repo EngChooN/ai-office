@@ -45,6 +45,14 @@
   .settings-seg span.on{background:var(--sel);color:var(--press)}
   .settings-sel{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 10px 0 12px;border:1px solid var(--input);border-radius:8px;font-size:13px;font-weight:600;background:var(--surface)}
   .settings-dis{opacity:.55}
+  /* 폰: 보조 설명 14px 이상, 누르는 칸 48px (처음 쓰는 사람 기준) */
+  @media (max-width:767px){
+    .settings-card>h3{font-size:17px;line-height:24px}
+    .settings-card>p,.settings-row .lm span,.settings-row .note{font-size:14px;line-height:20px}
+    .settings-row .lm b{font-size:16px;line-height:24px}
+    .settings-sw,.settings-sel{min-height:48px;font-size:15px}
+    .settings-seg span{min-height:46px;font-size:15px}
+  }
   </style>`;
 
   const CATS = [['general', '일반', 'gear'], ['ai', 'AI·업무', 'sparkle'], ['office', '사무실', 'office'], ['link', '연결', 'link'], ['adv', '고급 설정', 'lock']];
