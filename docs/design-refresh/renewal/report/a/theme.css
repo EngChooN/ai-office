@@ -423,3 +423,15 @@ button{font-family:inherit}
   .toast .x{width:48px;height:48px}
   .impact{font-size:16px;line-height:24px}
 }
+
+/* 입력창 ＋ 버튼, 왼쪽 메뉴 맨 아래 줄 (fill-spec §2·B6) */
+.composer .cplus{width:40px;height:40px;color:var(--muted)}
+.composer .cplus.on{background:var(--sel);color:var(--press)}
+@media (max-width:767px){ .composer .cplus{width:48px;height:48px} }
+.side .sfoot{display:none}
+@media (min-width:1024px){ .side .sfoot{display:flex;flex-direction:column;gap:4px;margin-top:auto;padding:8px 4px 0;border-top:1px solid var(--line);font-size:13px;line-height:18px;color:var(--muted)} }
+
+/* 입력창 아래 키 안내 (fill-spec §4-4) */
+.composer-wrap{display:flex;flex-direction:column;gap:4px;min-width:0}
+.ckeys{font-size:12px;line-height:16px;color:var(--muted);padding:0 4px}
+@media (max-width:767px){ .ckeys{font-size:16px;line-height:24px} }

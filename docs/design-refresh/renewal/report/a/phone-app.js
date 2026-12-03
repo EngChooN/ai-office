@@ -49,6 +49,17 @@
   .phone-app-qrbox{position:relative;flex:none}
   .phone-app-qrbox .lab{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:var(--surface);border:1px solid var(--err);color:var(--err);font-weight:700;font-size:13px;line-height:20px;border-radius:6px;padding:4px 10px;white-space:nowrap}
   .phone-app-code{font-size:22px;line-height:30px;font-weight:800;letter-spacing:3px}
+  /* 설정 분류 5개(일반 / AI·업무 / 사무실 / 연결 / 고급 설정): PC 왼쪽 목록, 태블릿 가로 칩 (fill-spec §3-4) */
+  .phone-app-set{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-items:start}
+  .phone-app-snav{display:none}
+  @media (min-width:1024px){
+    .phone-app-set{grid-template-columns:176px minmax(0,1fr);gap:24px}
+    .phone-app-snav{display:flex;flex-direction:column;gap:4px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:8px}
+    .phone-app-schips{display:none}
+  }
+  .phone-app-snav button{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 12px;border:0;border-radius:8px;background:none;font:inherit;font-size:14px;font-weight:600;color:var(--text);text-align:left}
+  .phone-app-snav button.on{background:var(--sel);color:var(--press);box-shadow:inset 3px 0 0 var(--primary)}
+  .phone-app-schips .chips{flex-wrap:nowrap}
   </style>`;
 
   const qr = (cls = '') => {
@@ -78,10 +89,13 @@
     { t: '갤럭시 폴드', k: '대표님 폰', b: o.foldBadge || ['ok', '✓ 연결됨'], m: o.foldMeta || '마지막 연결 오늘 14:20 · 같은 와이파이', right: btn('연결 끊기', 'ghost') },
     { t: '갤럭시 탭', k: '회의실 태블릿', b: ['neutral', '꺼져 있음'], m: '마지막 연결 어제 18:02', right: btn('연결 끊기', 'ghost') }
   ]);
+  const SCATS = [['일반', 'gear'], ['AI·업무', 'sparkle'], ['사무실', 'office'], ['연결', 'link'], ['고급 설정', 'lock']];
   const pc = (o) => `<div class="pc-only">${R.shell({
     active: 'settings', title: '휴대폰 연결', sub: '설정 › 연결 · 이 PC: 사무실 맥북 · 예시 자료',
     actions: btn('QR 새로 만들기', 'secondary', { icon: 'retry' }),
-    body: `${R.tabs([['일반'], ['연결', null, true], ['앱 정보']])}${o.top || ''}<div class="phone-app-pair">${o.body}</div>`,
+    body: `<div class="phone-app-set"><nav class="phone-app-snav" aria-label="설정 분류">${SCATS.map(([l, i]) => `<button class="${l === '연결' ? 'on' : ''}">${ic(i, 18)}${l}</button>`).join('')}</nav>
+      <div class="stack"><div class="phone-app-schips hscroll"><div class="chips">${SCATS.map(([l]) => R.chip(l, l === '연결')).join('')}</div></div>
+      ${o.top || ''}<div class="phone-app-pair">${o.body}</div></div></div>`,
     overlay: o.overlay
   })}</div>`;
   const qrCard = (o = {}) => `<section class="card stack" style="gap:12px"><div class="between"><h3 class="ctitle" style="font-size:16px;line-height:24px">폰 앱으로 이 QR을 찍어 주세요</h3>${o.badge || badge('info', '◎ 기다리는 중')}</div>

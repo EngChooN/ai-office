@@ -71,7 +71,7 @@
         <div class="mrow"><div class="mm"><b>11월 이벤트 페이지</b><span>✓ 11월 28일 끝냄 · 결과 6</span></div></div>
         <div class="mrow"><div class="mm"><b>로그인 개편</b><span>✓ 11월 14일 끝냄 · 결과 3</span></div></div>
         <button class="more-link">끝낸 프로젝트 모두 보기 ›</button></div>
-      ${R.adv('<div class="small muted">다른 PC(집 아이맥)에서 일하는 직원 2명이에요. 여기서는 보기만 할 수 있어요.</div>', '앱 밖에서 일하는 직원 2명')}</div>`;
+      ${R.adv('<div class="small muted">이 PC의 다른 프로그램에서 일하는 직원 2명이에요. 여기서는 보기만 해요. 답은 그 프로그램에서 해 주세요.</div>', '앱 밖에서 일하는 직원 2명')}</div>`;
 
   const DEV = {
     title: '개발팀', st: ['info', '▶ 2명 일하는 중'], f: 'baek', meta: '팀원 2명 · 3층',

@@ -32,6 +32,36 @@
     .shell-ban .banner{flex-direction:column;align-items:stretch;gap:12px}
     .shell-ban .banner .ba{flex-wrap:wrap}
     @media (max-width:767px){.shell-ban .banner .ba{flex-direction:column}.shell-ban .banner .ba .btn{width:100%}}
+    /* 메뉴 맨 아래 업무 모드 스위치(PC만, 폰·태블릿은 설정 › 일반) */
+    .shell-wm{display:flex;align-items:center;gap:8px;min-height:40px;padding:0 6px;border:0;background:none;font:inherit;font-size:13px;line-height:18px;font-weight:600;color:var(--text);width:100%;text-align:left;border-radius:8px}
+    .shell-wm .wl{flex:1;min-width:0}
+    .shell-wm i{width:36px;height:20px;border-radius:10px;background:#C5CEDC;position:relative;flex:none}
+    .shell-wm i::after{content:"";position:absolute;top:3px;left:3px;width:14px;height:14px;border-radius:50%;background:#fff}
+    .shell-wm.on i{background:var(--primary)}
+    .shell-wm.on i::after{left:19px}
+    .shell-wm em{font-style:normal;font-size:12px;color:var(--muted)}
+    /* 자동 승인 켜짐 배지(위 막대, 누르면 설정으로) */
+    .shell-auto{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 12px;border:1px solid #E7B949;border-radius:8px;background:var(--waitbg);color:var(--wait);font:inherit;font-size:13px;line-height:20px;font-weight:700;white-space:nowrap}
+    .shell-auto-ph{display:flex;align-items:center;gap:10px;min-height:56px;padding:8px 16px;border:1px solid #E7B949;border-radius:12px;background:var(--waitbg);color:var(--wait);min-width:0}
+    .shell-auto-ph .cm{flex:1;min-width:0}
+    .shell-auto-ph .cm b{display:block}
+    .shell-auto-ph .cm span{display:block;color:var(--text)}
+    .shell-msw{display:flex;align-items:center;gap:12px;min-height:56px;padding:8px 12px;border:1px solid var(--line);border-radius:12px;min-width:0}
+    .shell-msw .cm{flex:1;min-width:0}
+    .shell-msw .cm b{display:block}
+    .shell-msw .cm span{display:block;color:var(--muted)}
+    .shell-msw i{width:44px;height:24px;border-radius:12px;background:#C5CEDC;position:relative;flex:none}
+    .shell-msw i::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff}
+    /* 폰: 글자 16px 이상, 누르는 칸 48px */
+    @media (max-width:767px){
+      .shell-drawer h2{font-size:20px;line-height:28px}
+      .shell-ngrp,.shell-note .nm,.shell-note .nm b,.shell-note .nm span,.shell-more div,.shell-parts div,.shell-parts b,.shell-auto-ph .cm b,.shell-auto-ph .cm span,.shell-msw .cm b,.shell-msw .cm span{font-size:16px;line-height:24px}
+      .shell-more div.first{font-size:16px;line-height:24px}
+      .main .small,.main .hint,.main .rmeta,.main .sh .note,.main .lbl-s,.main .badge,.drawer .hint,.drawer .badge,.collapse .cm span{font-size:16px;line-height:24px}
+      .main .badge,.drawer .badge{height:auto;min-height:28px}
+      .shell-more div{min-height:88px;justify-content:center}
+      .drawer .more-link{font-size:16px}
+    }
   </style>`;
 
   const PEND = [
@@ -49,12 +79,18 @@
       ${R.sec('진행 중', o.runN ?? 2, 'AI가 하는 일', o.run ?? R.rows(RUN))}</div></div>${o.parts ? parts(o.parts) : ''}`;
 
   const bell = (n = 4) => `<button class="iconbtn shell-bell" aria-label="알림 · 확인 필요 ${n}건">${ic('bell')}${R.count(n)}</button>`;
-  const actions = (o = {}) => `${o.run || ''}<span class="shell-dev${o.off ? ' off' : ''}"><span class="dev${o.off ? ' off' : ''}"></span>${o.off ? '사무실 맥북 · 끊김' : '사무실 맥북'}</span>
-      <div class="inp pc-wide-only" style="width:200px;height:40px">${ic('search', 16)}<span class="ph">찾기 ⌘K</span></div>${bell(o.n)}<button class="iconbtn" aria-label="도움말">${ic('help')}</button>${btn('새 업무', 'primary', { icon: 'plus' })}`;
-  const phoneActions = (n = 4) => `${bell(n)}<button class="iconbtn" aria-label="찾기">${ic('search')}</button>`;
+  const actions = (o = {}) => `${o.run || ''}${o.auto ? autoBadge : ''}<span class="shell-dev${o.off ? ' off' : ''}"><span class="dev${o.off ? ' off' : ''}"></span>${o.off ? '사무실 맥북 · 끊김' : '사무실 맥북'}</span>
+      <div class="inp pc-wide-only" style="width:248px;height:40px" role="button" aria-label="찾기·비서에게 묻기 (⌘K)">${ic('search', 16)}<span class="ph">찾기·비서에게 묻기 ⌘K</span></div>${bell(o.n)}<button class="iconbtn" aria-label="도움말">${ic('help')}</button>${btn('새 업무', 'primary', { icon: 'plus' })}`;
+  const phoneActions = (n = 4) => `${bell(n)}<button class="iconbtn" aria-label="찾기·비서에게 묻기">${ic('search')}</button>`;
+  // 자동 승인 켜짐 배지: 누르면 설정 › AI·업무 › 고급 설정 '자리 비울 때 자동 승인'으로 (fill-spec B6-②)
+  const autoBadge = `<button class="shell-auto" aria-label="자동 승인 켜짐 · 18:00까지 · 눌러서 설정 보기">🤖 자동 승인 켜짐 · 18:00까지</button>`;
+  // 메뉴 맨 아래 업무 모드 스위치(o.sideFoot, PC만). 폰·태블릿은 설정 › 일반 '일하는 화면' 카드와 폰 더보기 시트
+  const workMode = (on = false) => `<button class="shell-wm${on ? ' on' : ''}" role="switch" aria-checked="${on}"><span class="wl">업무 모드</span><em>${on ? '켜짐' : '꺼짐'}</em><i></i></button>`;
 
   const head = { active: 'today', title: '오늘의 업무', sub: '12월 3일 목요일 · 공통 틀 시연 · 예시 자료' };
-  const page = (o) => R.shell({ ...head, actions: actions(o.a), phoneActions: phoneActions(o.a?.n), ...o, body: CSS + o.body });
+  const page = (o) => R.shell({ ...head, actions: actions(o.a), phoneActions: phoneActions(o.a?.n), sideFoot: workMode(), ...o, body: CSS + o.body });
+  // 알림 여러 개를 한 자리에 쌓기
+  const toasts = (...list) => `<div class="toast-host">${list.map((h) => h.replace(/^<div class="toast-host[^"]*">/, '').replace(/<\/div>$/, '')).join('')}</div>`;
 
   const note = (f, t, d, a = '') => `<div class="shell-note">${f ? face(f, 28) : `<span style="width:28px;flex:none;text-align:center">${ic('bell', 20)}</span>`}<div class="nm"><b>${t}</b><span>${d}</span>${a ? `<div class="na">${a}</div>` : ''}</div></div>`;
   const drawer = (inner, cls = '') => `<div class="shell-veil${cls ? ' ' + cls : ''}"></div><aside class="drawer shell-drawer${cls ? ' ' + cls : ''}" role="dialog" aria-label="알림"><div class="grab ph-only"></div>${inner}</aside>`;
@@ -80,7 +116,8 @@
         parts: [['일하는 중 표시', 'PC 머리 오른쪽 · 폰은 본문 첫 줄'], ['배지만 깜빡이지 않음', '글자 “일하는 중 3”으로'], ['연결 기기', '사무실 맥북 · 초록 점 = 연결됨']] })
     }),
     waiting: () => page({
-      body: body({ parts: [['확인 필요 = 건수', '결재함 숫자 4와 같아요'], ['알림 서랍', 'PC 오른쪽 360 · 폰 아래 시트'], ['승인 전 영향 한 줄', '바로 승인하는 알림엔 무엇이 바뀌는지 · 더 볼 땐 ‘열어서 확인’']] }),
+      counts: { shop: 2 },
+      body: body({ parts: [['상점 배지 2', '받을 보상이 있으면 메뉴 ‘꾸미기 상점’ 옆 숫자 · 묶음이 닫혀 있으면 ‘더보기’ 숫자에 더해 보여 줌 · 폰 더보기 시트의 같은 줄에도 · 업무 모드에선 숨김'], ['확인 필요 = 건수', '결재함 숫자 4와 같아요'], ['알림 서랍', 'PC 오른쪽 360 · 폰 아래 시트'], ['승인 전 영향 한 줄', '바로 승인하는 알림엔 무엇이 바뀌는지 · 더 볼 땐 ‘열어서 확인’']] }),
       overlay: drawer(`<div class="between"><h2>알림</h2><button class="iconbtn" aria-label="닫기">${ic('close')}</button></div>
           ${R.tabs([['확인 필요', 4, true], ['지난 알림', 12]])}
           <div class="shell-ngrp wait">⏳ 처리 대기 4건 · 오래된 순</div>
@@ -92,8 +129,10 @@
     }),
     done: () => page({
       counts: { today: 2, inbox: 3 }, a: { n: 3 },
-      body: body({ pendN: 2, pend: R.rows(PEND.slice(0, 2)), parts: [['완료 알림', '폰에서도 아래 메뉴 위 12에 4초'], ['기록 연결', '“결과 보기”로 보고·결과물 열기'], ['숫자 줄어듦', '오늘 3→2 · 결재 4→3']] }),
-      overlay: toast({ title: '검토 완료했어요', desc: '홈페이지 검토 · 완료·보관으로 옮김', actions: btn('결과 보기', 'ghost') })
+      body: body({ pendN: 2, pend: R.rows(PEND.slice(0, 2)), parts: [['완료 알림', '폰에서도 아래 메뉴 위 12에 4초'], ['다시 연결 알림', '끊겼던 기기가 다시 붙으면 “다시 연결됐어요” · PC·폰 공통'], ['기록 연결', '“결과 보기”로 보고·결과물 열기'], ['숫자 줄어듦', '오늘 3→2 · 결재 4→3']] }),
+      overlay: toasts(
+        toast({ title: '다시 연결됐어요', desc: '사무실 맥북 · 멈췄던 일을 이어서 해요' }),
+        toast({ title: '검토 완료했어요', desc: '홈페이지 검토 · 완료·보관으로 옮김', actions: btn('결과 보기', 'ghost') }))
     }),
     error: () => page({
       a: { off: true },
@@ -111,12 +150,27 @@
         parts: [['긴 화면 이름', '폰 위 막대는 2줄까지, PC 제목은 줄바꿈'], ['제목은 한 번만', '폰은 위 막대, 태블릿·PC는 본문 머리'], ['띠도 줄바꿈', '말줄임으로 행동·마감을 숨기지 않음']]
       })
     }),
+    // fill-spec B6-② · 대조 1321: 자동 승인이 켜져 있으면 위 막대에 배지. 폰은 본문 첫 줄
+    'auto-on': () => page({
+      a: { auto: true },
+      body: body({
+        top: `<button class="ph-only shell-auto-ph" aria-label="자동 승인 켜짐 · 18:00까지 · 눌러서 설정 보기"><span aria-hidden="true">🤖</span><div class="cm"><b>자동 승인 켜짐 · 18:00까지</b><span>안전한 일만 대신 승인해요 · 누르면 설정</span></div>${ic('chev', 16)}</button>`,
+        parts: [['자동 승인 배지', 'PC 위 막대 오른쪽 · 폰 본문 첫 줄 · 누르면 설정 › AI·업무 › 고급 설정 ‘자리 비울 때 자동 승인’'], ['언제까지를 글로', '“18:00까지” · 끌 때까지면 “끌 때까지”'], ['색만으로 알리지 않음', '🤖 표시와 글자를 함께']]
+      })
+    }),
+    // fill-spec B8-⑤ · 대조 1637·1638: 데모데이 진행 중 띠(위 막대 아래, 본문을 가리지 않고 자리를 차지)
+    'demoday-live': () => page({
+      body: body({
+        top: `<div class="shell-ban">${R.banner('info', '🎤 데모데이 진행 중 · 2/5번째 발표', '', btn('발표장 가기', 'primary'))}</div>`,
+        parts: [['데모데이 띠', '위 막대 바로 아래 · 발표가 끝나면 사라짐'], ['업무 모드', '데모데이가 저절로 열리지 않고 이 띠도 숨김(규칙)'], ['몇 번째 발표', '“2/5번째”처럼 글로']]
+      })
+    }),
     many: () => page({
-      counts: { today: 27, inbox: 128, chat: 46, board: 12 }, a: { n: 128 },
+      counts: { today: 27, inbox: 128, chat: 46, board: 12, shop: 2 }, a: { n: 128 },
       body: body({ pendN: 27, parts: [['99+ 숫자', '읽어 주는 이름은 “99건 이상”'], ['폰 더보기 시트', '보고·결과물을 첫 칸에'], ['PC 알림 서랍', '종류 필터 + 50건씩 더 보기']] }),
       overlay: drawer(`<div class="between"><h2>더보기</h2><button class="iconbtn" aria-label="닫기">${ic('close')}</button></div>
-          <div class="shell-more"><div class="first">${ic('results')}보고·결과물 ${R.count(8, '새 결과')}</div>${[['office', '사무실 보기'], ['meeting', '회의'], ['people', '직원·조직'], ['calendar', '일정'], ['book', '매뉴얼·지식'], ['shop', '꾸미기 상점'], ['coin', 'AI 사용 비용'], ['sparkle', '비서'], ['gear', '설정'], ['help', '도움말']].map(([i, t]) => `<div>${ic(i, 22)}${t}</div>`).join('')}</div>
-          <div class="hint">업무 모드에서는 상점·꾸미기가 숨겨져요.</div>`, 'ph-only') +
+          <div class="shell-more"><div class="first">${ic('results')}보고·결과물 ${R.count(8, '새 결과')}</div>${[['office', '사무실 보기'], ['meeting', '회의'], ['people', '직원·조직'], ['calendar', '일정'], ['book', '매뉴얼·지식'], ['shop', '꾸미기 상점', 2], ['coin', 'AI 사용 비용'], ['sparkle', '비서'], ['gear', '설정'], ['help', '도움말']].map(([i, t, n]) => `<div>${ic(i, 22)}${t}${n ? R.count(n, '받을 보상') : ''}</div>`).join('')}</div>
+          <div class="shell-msw" role="switch" aria-checked="false"><div class="cm"><b>업무 모드 · 꺼짐</b><span>켜면 상점·꾸미기·레벨을 숨겨요. 설정 › 일반에서도 바꿀 수 있어요.</span></div><i></i></div>`, 'ph-only') +
         drawer(`<div class="between"><h2>알림 <span class="count" aria-label="확인 필요 99건 이상">99+</span></h2><button class="iconbtn" aria-label="닫기">${ic('close')}</button></div>
           ${R.tabs([['확인 필요', 128, true], ['지난 알림', '1.2천']])}
           <div class="chiprow">${R.chip('전체', true)}${R.chip('허락 요청 61')}${R.chip('질문 22')}${R.chip('검토 36')}${R.chip('실패 9')}</div>

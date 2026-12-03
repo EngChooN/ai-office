@@ -17,7 +17,18 @@
     .staff-grp.wait{color:var(--wait);background:var(--waitbg)}
     .staff-ask{border:1px solid #F3D58A;background:var(--waitbg);border-radius:12px;padding:12px 16px}
     .staff-ask b{color:var(--wait)}
+    .staff-help{display:inline-block;vertical-align:middle}
+    .staff-help>summary{list-style:none;display:inline-flex;align-items:center;gap:4px;min-height:28px;padding:0 10px;border-radius:14px;background:var(--sel);color:var(--press);font-size:12px;line-height:18px;font-weight:650;cursor:pointer}
+    .staff-help>summary::-webkit-details-marker{display:none}
+    .staff-help ul{margin:6px 0 0;padding:8px 12px;list-style:none;background:var(--surface2);border-radius:8px;font-size:13px;line-height:20px;color:var(--text)}
+    .staff-help ul span{color:var(--muted)}
+    @media (max-width:767px){
+      .staff-help>summary{min-height:48px;font-size:16px;line-height:24px;padding:0 14px;border-radius:24px}
+      .staff-help ul{font-size:16px;line-height:24px}
+    }
   </style>`;
+  // 도우미 칩(fill-spec §4-4): 직원 목록 줄·프로필 지금 하는 일. 누르면 '도우미가 하는 일' 2줄
+  const helpers = (open) => `<details class="staff-help"${open ? ' open' : ''}><summary>${R.ic('people', 14)}도우미 2명 ${R.ic('down', 12)}</summary><ul><li>• 시안 3종 색 맞추기 <span>· 2분째</span></li><li>• 글자 크기 표 만들기 <span>· 1분째</span></li></ul></details>`;
 
   const ST = {
     wait: ['wait', '⏳ 확인 기다림'], err: ['err', '! 문제 생김'], work: ['info', '▶ 일하는 중'], rest: ['neutral', '– 쉬는 중'], lead: ['info', '▶ 팀원 일 기다림']
@@ -95,10 +106,10 @@
         <div class="aside"><div class="card"><span class="sk" style="height:160px"></span></div></div></div>`
     }),
     progress: () => page({
-      body: `${subtabs()}<div class="split has-aside"><div class="list">${list(groupsOf({ chae: { s: 'work', m: '랜딩 시안 정리 · 2/3단계 · 12분째' }, baek: { s: 'lead', m: '팀원 2명의 일을 기다리는 중' } }, 'chae'), { summary: '<span>⏳ 확인 기다림 <b>1</b></span><span>▶ 일하는 중 <b>3</b></span>' })}</div>
+      body: `${subtabs()}<div class="split has-aside"><div class="list">${list(groupsOf({ chae: { s: 'work', m: `랜딩 시안 정리 · 2/3단계 · 12분째 ${helpers(false)}` }, baek: { s: 'lead', m: '팀원 2명의 일을 기다리는 중' } }, 'chae'), { summary: '<span>⏳ 확인 기다림 <b>1</b></span><span>▶ 일하는 중 <b>3</b></span>' })}</div>
         <div class="detail">${profile('chae', {
           s: 'work', actions: `${btn('대화 보기', 'primary')}${btn('멈추기', 'ghost', { icon: 'pause' })}`,
-          now: `<div class="quote">랜딩 페이지 시안 3종의 색과 글자 크기를 맞추는 중이에요.</div><div class="progress" style="margin-top:8px"><i style="width:66%"></i></div><div class="small muted" style="margin-top:4px">▶ 진행 중 · 2/3단계 · 12분째 · 최근 활동 14:05</div>`
+          now: `<div class="quote">랜딩 페이지 시안 3종의 색과 글자 크기를 맞추는 중이에요.</div><div class="progress" style="margin-top:8px"><i style="width:66%"></i></div><div class="small muted" style="margin-top:4px">▶ 진행 중 · 2/3단계 · 12분째 · 최근 활동 14:05</div><div style="margin-top:8px">${helpers(true)}</div>`
         })}</div>${aside({ wait: 1 })}</div>`
     }),
     waiting: () => page({

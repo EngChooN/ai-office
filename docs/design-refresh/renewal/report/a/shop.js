@@ -38,6 +38,38 @@
   .shop-mis.got .mm b{color:var(--muted)}
   .shop-mis .side-act{display:flex;align-items:center;gap:8px;flex:none}
   .shop-long{white-space:normal}
+  /* 새 칸(도감·칭호·코인 내역·적용): 폰 글자 16 이상, 누르는 칸 48 */
+  .shop-dex{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+  @media (min-width:768px){ .shop-dex{grid-template-columns:repeat(2,minmax(0,1fr))} }
+  @media (min-width:1400px){ .shop-dex{grid-template-columns:repeat(3,minmax(0,1fr))} }
+  .shop-set{display:flex;flex-direction:column;gap:10px}
+  .shop-set h4{margin:0}
+  .shop-set4{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .shop-set4>div{display:flex;flex-direction:column;align-items:center;gap:2px;text-align:center;font-size:12px;line-height:18px;min-width:0}
+  .shop-set4 .shop-pic{width:100%;padding:12%}
+  .shop-set4 .miss img{filter:brightness(0);opacity:.18}
+  .shop-set4 .miss>span{color:var(--muted)}
+  .shop-set4 .more-link{padding:0;font-size:12px;line-height:18px}
+  .shop-ttl{display:flex;gap:12px;align-items:center;padding:12px 16px;border-top:1px solid var(--line);flex-wrap:wrap}
+  .shop-ttl .mm{flex:1 1 200px;min-width:0}
+  .shop-ttl .mm b{display:block;font-size:14px;line-height:20px}
+  .shop-ttl .mm span{font-size:12px;line-height:18px;color:var(--muted)}
+  .shop-ttl.on{background:var(--sel);box-shadow:inset 3px 0 0 var(--primary)}
+  .shop-ttl .side-act{display:flex;gap:8px;align-items:center;flex:none}
+  .shop-day{font-size:12px;line-height:18px;font-weight:700;color:var(--muted);padding:8px 16px;background:var(--surface2);border-top:1px solid var(--line)}
+  .shop-led{display:flex;gap:12px;align-items:baseline;padding:12px 16px;border-top:1px solid var(--line);font-size:14px;line-height:20px;flex-wrap:wrap}
+  .shop-led .amt{flex:none;min-width:96px;font-variant-numeric:tabular-nums}
+  .shop-led .amt.plus{color:var(--ok)}
+  .shop-led .grow{min-width:0}
+  .shop-led time{flex:none;color:var(--muted);font-size:12px}
+  .shop-wall{aspect-ratio:4/3;border-radius:8px;border:1px solid var(--line)}
+  @media (max-width:767px){ .shop-wall{aspect-ratio:3/1} }
+  @media (max-width:767px){
+    .shop-p16 .small,.shop-p16 .shop-set4>div,.shop-p16 .shop-set4 .more-link,.shop-p16 .shop-ttl .mm span,.shop-p16 .shop-day,.shop-p16 .shop-led time,.shop-p16 .badge,.shop-p16 .shop-ttl .mm b,.shop-p16 .shop-led,.shop-p16 .sh .note{font-size:16px;line-height:24px}
+    .shop-p16 .badge{height:auto;min-height:24px}
+    .shop-p16 .shop-set4 .more-link{min-height:48px}
+    .shop-p16 .shop-ttl .side-act,.shop-p16 .shop-ttl .side-act .btn{flex:1 1 100%}
+  }
   </style>`;
 
   const TABS = ['오늘의 특가', '가구·소품', '레벨 전용', '벽지', '바닥', '책상', '의자', '도감', '미션·업적', '코인 내역'];
@@ -64,11 +96,11 @@
   const won = (n) => `코인 ${n.toLocaleString('ko-KR')}`;
   const item = ([n, g, p, d, art], o = {}) => `<div class="card shop-item${o.sel ? ' sel' : ''}">
       <div class="shop-pic"><img src="${R.asset(`furn-${art}.png`)}" alt="${n} 그림"></div>
-      <div class="hstack">${badge(g[0], g[1])}${o.sale ? badge('err', `할인 ${o.sale}`) : ''}${o.placed ? badge('ok', '✓ 놓음') : ''}</div>
+      <div class="hstack">${badge(g[0], g[1])}${o.sale ? badge('err', `할인 ${o.sale}`) : ''}${o.placed ? badge('ok', '✓ 놓음') : ''}${o.season ? badge('wait', '겨울 한정') : ''}</div>
       <h4 class="${o.long ? '' : 'clamp2'}">${n}</h4>
       <p class="small muted ${o.long ? '' : 'clamp2'}">${d}</p>
       ${o.more ? '<button class="more-link" style="padding:0;text-align:left">더 보기</button>' : ''}
-      <div class="between" style="margin-top:auto"><span class="shop-price">${won(p)}</span>${o.action ?? (o.placed ? btn('서랍으로', 'ghost') : btn('사기'))}</div>
+      <div class="between" style="margin-top:auto">${o.owned ? '<span class="small muted">산 물건</span>' : `<span class="shop-price">${won(p)}</span>`}${o.action ?? (o.placed ? btn('서랍으로', 'ghost') : btn('사기'))}</div>
       ${o.lock ? `<div class="shop-lock">${ic('lock', 14)} ${o.lock}</div>` : ''}
     </div>`;
 
@@ -76,7 +108,7 @@
       <div class="chips">${['전체', '일반', '고급', '★ 희귀', '◆ 전설'].map((g) => R.chip(g, g === (o.grade || '전체'))).join('')}</div>
       <div class="hstack">${R.chip(`${o.buyable ? '☑' : '☐'} 지금 살 수 있는 것만`, o.buyable)}${o.sort ? R.chip(`정렬: ${o.sort} ${ic('down', 14)}`) : ''}</div></div>`;
 
-  const fundBar = (amt = 1240000) => `<div class="shop-fbar ph-only"><span>${ic('coin', 16)} 가진 코인 <b>${amt.toLocaleString('ko-KR')}</b></span><span>Lv.4 · 다음 레벨까지 코인 260,000</span></div>`;
+  const fundBar = (amt = 1240000) => `<div class="shop-fbar ph-only"><span>${ic('coin', 16)} 가진 코인 <b>${amt.toLocaleString('ko-KR')}</b></span><span>Lv.4 · 다음 레벨까지 끝낸 업무 8건</span></div>`;
 
   const MIS = [
     { t: '첫 결재 10건 처리하기', d: '결재함에서 승인·반려를 10번 해 보세요', now: 10, of: 10, r: 30000 },
@@ -99,13 +131,50 @@
 
   const aside = (o = {}) => { o = { can: 3, ...o }; return `<aside class="shop-aside stack">
       <div class="card"><div class="lbl-s">가진 코인 · 진짜 돈이 아니에요</div><div class="big-num">${(o.fund ?? 1240000).toLocaleString('ko-KR')}</div>
-        <div class="small muted" style="margin-top:4px">Lv.4 · 다음 레벨까지 코인 260,000</div><div class="progress" style="margin-top:8px"><i style="width:72%"></i></div></div>
+        <div class="small muted" style="margin-top:4px">Lv.4 · 다음 레벨까지 끝낸 업무 8건</div><div class="progress" style="margin-top:8px"><i style="width:72%"></i></div></div>
       <div class="card"><div class="between"><h3 class="ctitle" style="font-size:15px;line-height:22px">받을 보상</h3>${o.can ? badge('wait', `⏳ ${o.can}건`) : badge('neutral', '0건')}</div>
         <p class="small muted" style="margin:6px 0 0">${o.can ? `미션 ${o.can}개를 끝냈어요. 받기를 누르면 코인이 들어와요.` : '지금 받을 보상이 없어요.'}</p>
         ${o.can ? `<div class="act" style="margin-top:12px">${btn(`모두 받기 (${o.can})`, 'primary', { block: true })}</div>` : ''}</div>
       <div class="card"><div class="between" style="margin-bottom:4px"><h3 class="ctitle" style="font-size:15px;line-height:22px">최근 코인 내역</h3><button class="more-link">코인 내역 ›</button></div>
+        ${o.histEmpty ? '<p class="small muted" style="margin:4px 0 0">아직 코인 내역이 없어요. 미션을 끝내면 여기에 쌓여요.</p>' : ''}
         ${(o.hist || [['＋', '미션 보상', '+30,000', '오늘 10:12'], ['－', '초록 화분', '−18,000', '어제 17:40'], ['＋', '레벨업 보상', '+100,000', '12월 1일']]).map(([s, t, a, w]) => `<div class="mrow"><span class="badge ${s === '＋' ? 'ok' : 'neutral'}">${s}</span><div class="mm"><b>${t}</b><span>${w}</span></div><b class="small">${a}</b></div>`).join('')}</div>
     </aside>`; };
+
+  // 도감 세트: [이름, 그림, 가짐]
+  const DEX = [
+    { n: '휴게실 세트', items: [['초록 소파', 'sofa-green', 1], ['커피 머신', 'coffee-machine', 1], ['오락기', 'arcade', 1], ['샌드백', 'punching-bag', 1]] },
+    { n: '회의실 세트', items: [['화이트보드', 'whiteboard', 1], ['큰 책장', 'bookshelf', 1], ['스탠드 조명', 'arc-lamp', 1], ['유리 회의 탁자', 'lv-glass-table', 0]] },
+    { n: '손님맞이 세트', items: [['초록 화분', 'flower-pot', 1], ['크리스마스 트리', 'xmas-tree', 0], ['대형 수족관', 'aquarium', 0], ['초록 소파', 'sofa-green', 1]] }
+  ];
+  const dexCard = (d) => {
+    const got = d.items.filter((x) => x[2]).length;
+    const full = got === d.items.length;
+    return `<div class="card shop-set"><div class="between"><h4>${d.n}</h4>${badge(full ? 'ok' : 'neutral', `${got}/${d.items.length}`)}</div>
+      ${full ? badge('ok', '✓ 완성! 보너스 코인 50,000 받음') : ''}
+      <div class="shop-set4">${d.items.map(([n, art, have]) => `<div class="${have ? '' : 'miss'}"><div class="shop-pic"><img src="${R.asset(`furn-${art}.png`)}" alt="${have ? n : `${n} · 아직 없음`}"></div><span>${n}</span>${have ? '' : '<button class="more-link">어디서 사나요?</button>'}</div>`).join('')}</div></div>`;
+  };
+  // 칭호: [이름, 얻은 이유, 쓰는 중]
+  const TITLES = [['결재 달인', '첫 결재 10건 처리하기로 얻었어요', true], ['회의 진행자', '회의 3번 열기로 얻었어요'], ['팀 만들기 선수', '직원 4명 모으기로 얻었어요']];
+  const title = ([n, d, on]) => `<div class="shop-ttl${on ? ' on' : ''}"><div class="mm"><b>${n}</b><span>${d}</span></div>
+      <div class="side-act">${on ? `${badge('info', '쓰는 중')}${btn('칭호 벗기', 'ghost')}` : btn('이 칭호 쓰기')}</div></div>`;
+  // 코인 내역: [날짜, [[증감, 내용, 시각]]]
+  const LEDGER = [
+    ['오늘 · 12월 4일', [['+100,000', '미션 보상 3건', '14:20'], ['−340,000', '오락기 구입', '11:02']]],
+    ['어제 · 12월 3일', [['−18,000', '초록 화분 구입', '17:40'], ['+30,000', '미션 보상', '10:12']]],
+    ['12월 1일', [['+100,000', '레벨업 보상', '09:00']]]
+  ];
+  // 벽지: [이름, 색 견본, 상태 now|own|buy, 값, 겨울 한정]
+  const WALLS = [
+    ['하늘색 줄무늬 벽지', 'repeating-linear-gradient(90deg,#DDEBFA 0 14px,#C9DDF5 14px 28px)', 'now'],
+    ['나무 판자 벽지', 'repeating-linear-gradient(0deg,#C99A6B 0 18px,#B9875A 18px 20px)', 'own'],
+    ['눈 내리는 밤 벽지', 'radial-gradient(circle at 20% 30%,#fff 0 3px,transparent 4px),radial-gradient(circle at 70% 60%,#fff 0 3px,transparent 4px),#2B3A67', 'buy', 45000, true],
+    ['민트 타일 벽지', 'repeating-conic-gradient(#CDEFE3 0 25%,#B5E4D3 0 50%) 0 0/24px 24px', 'buy', 30000]
+  ];
+  const wall = ([n, bg, st, p, season]) => `<div class="card shop-item${st === 'now' ? ' sel' : ''}">
+      <div class="shop-wall" style="background:${bg}" role="img" aria-label="${n} 견본"></div>
+      <div class="hstack">${st === 'now' ? badge('ok', '✓ 지금 쓰는 중') : st === 'own' ? badge('neutral', '산 물건') : badge('neutral', '일반')}${season ? badge('wait', '겨울 한정') : ''}</div>
+      <h4>${n}</h4>
+      <div class="between" style="margin-top:auto">${st === 'now' ? '<span class="small muted">사무실 벽에 붙어 있어요</span>' : st === 'own' ? `<span class="small muted">산 물건</span>${btn('적용', 'primary')}` : btn(`사기 · ${won(p)}`)}</div></div>`;
 
   const head = {
     active: 'shop', title: '꾸미기 상점', sub: '코인으로 사무실 물건을 사고 미션 보상을 받아요 · 코인은 진짜 돈이 아니에요 · 예시 자료',
@@ -115,7 +184,7 @@
 
   R.page('shop', {
     empty: () => page(`${tabsBar('가구·소품', 0)}${filters({ grade: '◆ 전설', buyable: true })}
-        ${empty({ f: 'chae', title: '조건에 맞는 물건이 없어요', desc: '‘◆ 전설’ 등급 중 지금 코인으로 살 수 있는 물건이 없어요. 필터를 지우거나 미션으로 코인을 모아 보세요.', action: `<div class="hstack" style="justify-content:center;margin-top:16px">${btn('필터 지우기', 'primary')}${btn('미션 보기')}</div>` })}`, { aside: { can: 0 } }),
+        ${empty({ f: 'chae', title: '조건에 맞는 물건이 없어요', desc: '‘◆ 전설’ 등급 중 지금 코인으로 살 수 있는 물건이 없어요. 필터를 지우거나 미션으로 코인을 모아 보세요.', action: `<div class="hstack" style="justify-content:center;margin-top:16px">${btn('필터 지우기', 'primary')}${btn('미션 보기')}</div>` })}`, { aside: { can: 0, hist: [], histEmpty: true } }),
 
     loading: () => page(`${tabsBar('미션·업적', null)}${R.loading('미션과 업적을 불러오는 중…')}
         <section class="pane" aria-hidden="true">${[1, 2, 3, 4].map(() => `<div class="shop-mis"><div class="mm" style="display:flex;flex-direction:column;gap:8px"><span class="sk l"></span><span class="sk s"></span><span class="sk" style="height:8px"></span></div><span class="sk" style="width:64px;height:32px"></span></div>`).join('')}</section>`,
@@ -170,6 +239,32 @@
         <section class="pane"><div class="sh"><h2>사무실에 놓은 가구 <span class="n">36</span></h2><button class="more-link">모두 보기 36건 ›</button></div>
           <div class="pane-pad small muted" style="padding-top:4px">화이트보드 ×4 · 초록 소파 ×6 · 초록 화분 ×9 · 큰 책장 ×3 · 그 밖에 14개</div></section>
         <div class="cards sm">${ITEMS.map((it, i) => item(it, { placed: i === 1 || i === 6, sale: i === 4 ? '10%' : '' })).join('')}</div>
-        <div class="between"><span class="small muted">1–8 / 248</span>${btn('물건 더 보기 (240개 남음)')}</div>`, { aside: { can: 9 } })
+        <div class="between"><span class="small muted">1–8 / 248</span>${btn('물건 더 보기 (240개 남음)')}</div>`, { aside: { can: 9 } }),
+
+    // 도감(대조 1247): 세트 카드 격자 PC 3열·820 2열·폰 1열. 빈 칸은 회색 실루엣 + 이름 + '어디서 사나요?'
+    dex: () => page(`<div class="stack shop-p16">${tabsBar('도감', 0)}
+        <div class="between"><span class="small muted">세트 3개 중 1개 완성 · 세트를 다 모으면 보너스 코인을 받아요</span></div>
+        <div class="shop-dex">${DEX.map(dexCard).join('')}</div></div>`, { aside: { can: 0 } }),
+
+    // 칭호(대조 1251): '미션·업적' 탭 아래 '칭호' 구역
+    titles: () => page(`<div class="stack shop-p16">${tabsBar('미션·업적', 0)}
+        <div class="between"><div class="chips">${R.chip('진행 중 3')}${R.chip('받을 수 있음 0')}${R.chip('받음 12')}${R.chip('칭호 3', true)}</div></div>
+        ${R.sec('칭호', 3, '하나만 골라 이름 옆에 달 수 있어요', TITLES.map(title).join('') + '<div class="pane-pad small muted" style="border-top:1px solid var(--line)">🔒 아직 얻지 못한 칭호 5개 · 미션과 업적을 끝내면 열려요</div>')}</div>`, { aside: { can: 0 } }),
+
+    // 코인 내역(대조 1262). 빈 상태 문구(대조 1255)는 shop · empty 오른쪽 '최근 코인 내역' 카드에 그림
+    // 몇 건까지 보이는지 // 확인 필요: 코인 내역 최대 개수
+    ledger: () => page(`<div class="stack shop-p16">${tabsBar('코인 내역', 0)}
+        <div class="between"><div class="chips">${R.chip('이번 주', true)}${R.chip('이번 달')}${R.chip('전체')}</div><span class="small muted">이번 주 +230,000 · −358,000</span></div>
+        <section class="pane">${LEDGER.map(([day, rows]) => `<div class="shop-day">${day}</div>${rows.map(([a, t, w]) => `<div class="shop-led"><b class="amt${a.startsWith('+') ? ' plus' : ''}">${a}</b><span class="grow">${t}</span><time>${w}</time></div>`).join('')}`).join('')}
+          <div class="pane-pad small muted" style="border-top:1px solid var(--line);text-align:center">최근 200건까지 보여요</div></section></div>`, { aside: { can: 0 } }),
+
+    // 벽지 적용·놓기(대조 1244·1245·1246): 쓰는 중 / 산 물건 [적용] / 안 산 물건 [사기 · 코인 n] / 시즌 배지. 가구는 산 물건이면 [놓기]
+    apply: () => page(`<div class="stack shop-p16">${tabsBar('벽지', 0)}
+        <div class="between"><span class="small muted">벽지 6개 중 4개 · 산 벽지 2개</span>${btn('기본 벽지로 돌리기', 'ghost', { icon: 'retry' })}</div>
+        <div class="cards sm">${WALLS.map(wall).join('')}</div>
+        ${R.sec('산 가구는 바로 놓을 수 있어요', null, '가구·소품 분류에서도 같은 버튼이에요', `<div class="pane-pad"><div class="cards sm">
+          ${item(ITEMS[1], { action: btn('놓기', 'primary'), owned: true })}
+          ${item(['크리스마스 트리', ['info', '고급'], 98000, '12월 한 달 동안만 살 수 있어요. 밤이 되면 전구가 반짝여요.', 'xmas-tree'], { action: btn('사기 · 코인 98,000'), season: true })}
+        </div><div class="small muted" style="margin-top:8px">‘놓기’를 누르면 사무실 꾸미기 화면으로 가요.</div></div>`)}</div>`, { aside: { can: 0 } })
   });
 })();

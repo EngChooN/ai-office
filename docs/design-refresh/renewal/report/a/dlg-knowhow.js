@@ -36,6 +36,58 @@
   .dlg-knowhow-svc .dlg-knowhow-opt{align-items:center;min-height:56px}
   .dlg-knowhow-linked{display:flex;flex-direction:column}
   .dlg-knowhow-linked .mrow{padding:8px 0}
+  .dlg-knowhow-th{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 4px}
+  .dlg-knowhow-th h2{flex:1 1 auto;margin:0!important;min-width:0}
+  .dlg-knowhow-cnt{font-size:13px;line-height:20px;font-weight:700;color:var(--muted)}
+  .dlg-knowhow-at{font-size:12px;line-height:18px;color:var(--muted)}
+  /* 되돌릴 단계 줄 (B5-③) */
+  .dlg-knowhow-back{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px;line-height:20px;background:var(--surface2);border-radius:8px;padding:8px 10px}
+  .dlg-knowhow-back .inp{width:auto;flex:0 1 220px;height:40px}
+  @media (max-width:767px){.dlg-knowhow-back .inp{height:48px;flex:1 1 100%}}
+  /* 한 명 업무 절차 (B5-④) */
+  .dlg-knowhow-proc{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+  .dlg-knowhow-proc li{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0}
+  .dlg-knowhow-proc li .inp{flex:1 1 220px}
+  .dlg-knowhow-proc li .ops{display:flex;gap:4px;flex:none}
+  /* 먼저 읽을 문서 (B5-⑤) */
+  .dlg-knowhow-doc{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 0;border-top:1px solid var(--line);min-width:0}
+  .dlg-knowhow-doc:first-child{border-top:0}
+  .dlg-knowhow-doc .dm{flex:1 1 200px;min-width:0}
+  .dlg-knowhow-doc .dm b{display:block;font-size:14px;line-height:20px;overflow-wrap:anywhere}
+  .dlg-knowhow-doc .dm span{display:block;font-size:12px;line-height:18px;color:var(--muted);overflow-wrap:anywhere}
+  .dlg-knowhow-doc.miss .dm span.err{color:var(--err);font-weight:600}
+  /* 확인 창 점 목록 */
+  .dlg-knowhow-pts{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px}
+  .dlg-knowhow-pts li{font-size:14px;line-height:22px}
+  /* 연결한 서비스 (B6-⑤) */
+  .dlg-knowhow-tl{border:1px solid var(--line);border-radius:12px;min-width:0}
+  .dlg-knowhow-tl .tr{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 12px;border-top:1px solid var(--line);min-width:0}
+  .dlg-knowhow-tl .tr:first-child{border-top:0}
+  .dlg-knowhow-tl .tr.open{background:var(--surface2);border-radius:0}
+  .dlg-knowhow-tl .tm{flex:1 1 180px;min-width:0}
+  .dlg-knowhow-tl .tm b{display:block;font-size:14px;line-height:20px}
+  .dlg-knowhow-tl .tm span{display:block;font-size:12px;line-height:18px;color:var(--muted)}
+  .dlg-knowhow-tl .tx{flex:1 1 100%;display:flex;flex-direction:column;gap:8px;padding:4px 0 2px;min-width:0}
+  .dlg-knowhow-tl .why2{font-size:13px;line-height:20px}
+  .dlg-knowhow-sw{flex:none;width:44px;height:24px;border-radius:12px;background:var(--input);position:relative;border:0}
+  .dlg-knowhow-sw::after{content:'';position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff}
+  .dlg-knowhow-sw.on{background:var(--primary)}
+  .dlg-knowhow-sw.on::after{left:23px}
+  .dlg-knowhow-sw:disabled{opacity:.45}
+  .dlg-knowhow-swhit{flex:none;width:48px;height:40px;display:inline-flex;align-items:center;justify-content:center}
+  @media (max-width:767px){.dlg-knowhow-swhit{height:48px}}
+  .dlg-knowhow-red{color:var(--err)!important}
+  .dlg-knowhow-mono{font-family:ui-monospace,Menlo,monospace;font-size:12px;line-height:18px;overflow-wrap:anywhere}
+  /* 폰: 위로·아래로·빼기 48px, 설명 글 16px */
+  @media (max-width:767px){
+    .dlg-knowhow-ib{width:48px;height:48px}
+    .dlg-knowhow-ck{min-height:48px;font-size:16px;line-height:24px}
+    .dlg-knowhow-ck small,.dlg-knowhow-opt span,.dlg-knowhow-proc .help,.dlg-knowhow-doc .dm span,.dlg-knowhow-tl .tm span,.dlg-knowhow-tl .why2,.dlg-knowhow-pts li,.dlg-knowhow-back,.dlg-knowhow-cnt,.dlg-knowhow-at{font-size:16px;line-height:24px}
+    .dlg-knowhow-tl .tm{flex:1 1 0}
+    .dlg-knowhow-tl .tr>.badge{order:5;margin-left:30px}
+    .dlg-knowhow-tl .tx{order:6}
+    .dlg-knowhow-opt b,.dlg-knowhow-doc .dm b,.dlg-knowhow-tl .tm b{font-size:16px;line-height:24px}
+  }
   </style>`;
 
   const ck = (on, label, sub = '') => `<div class="dlg-knowhow-ck${on ? ' on' : ''}" role="checkbox" aria-checked="${on}"><span class="box">${on ? '✓' : ''}</span><div class="ckm">${label}${sub ? `<small>${sub}</small>` : ''}</div></div>`;
@@ -83,6 +135,7 @@
       <div class="cols2"><div class="field"><label>맡을 사람</label><div class="inp">${pick(who)}</div></div>
         ${R.field('할 일', text, { ph: '예: 상담 기록을 종류별로 나누기', error: o.err ? '이 단계에서 할 일을 적어 주세요' : '' })}</div>
       ${ck(!!o.check, '끝나면 내 확인 받기', o.check ? '확인 전에는 다음 단계로 넘어가지 않아요' : '')}
+      ${o.back ? `<div class="dlg-knowhow-back">검토에서 고쳐야 하면 → <div class="inp" role="button" aria-haspopup="listbox" aria-label="되돌릴 단계">${o.back}<span class="grow"></span>${ic('down', 16)}</div> 단계로 되돌리기</div>` : ''}
     </div>`;
 
   const editor = (o = {}) => R.win({
@@ -96,7 +149,7 @@
         <div class="stack" style="gap:12px">
           ${step(1, 'ryu', '상담 기록을 문의 종류별로 나누기', { first: true })}
           ${step(2, 'ryu', o.err ? '' : '자주 묻는 질문 답변 초안 쓰기', { err: o.err, check: true })}
-          ${step(3, 'pyo', '답변 문구 검토하고 틀린 곳 고치기', { last: true })}
+          ${step(3, 'pyo', '답변 문구 검토하고 틀린 곳 고치기', { last: true, back: '② 답변 초안 쓰기' })}
           <div>${btn('단계 추가', 'secondary', { icon: 'plus' })}</div>
         </div></div>
       <div class="collapse"><div class="cm"><b>더 보기 · 어디서 쓰나요 · 파일 이름 · 공통 안내</b><span>내 계정 전체 · customer-reply.md</span></div>${ic('down')}</div>`,
@@ -118,6 +171,38 @@
         <div class="field"><label>앞으로의 규칙</label>${ck(true, '읽기만 하는 일은 승인 없이 쓰기', '백서버가 이 서비스를 읽을 때만 해당돼요. 쓰기·지우기는 늘 승인을 받아요.')}</div>`, o.note || '목록에 없는 서비스 직접 연결 · 앞으로의 규칙');
     return o.open ? h.replace('<details class="adv">', '<details class="adv" open>') : h;
   };
+
+  /* ---------- 새 칸 도우미 ---------- */
+  // 창 제목 오른쪽에 작은 글·버튼 (R.win 제목은 글자만 받으므로 그린 뒤 바꿔 끼운다)
+  const titled = (h, right) => h.replace(/<h2>([\s\S]*?)<\/h2>/, `<div class="dlg-knowhow-th"><h2>$1</h2>${right}</div>`);
+  const sw = (on, label, dis) => `<span class="dlg-knowhow-swhit"><button class="dlg-knowhow-sw${on ? ' on' : ''}" role="switch" aria-checked="${on}" aria-label="${label}"${dis ? ' disabled' : ''}></button></span>`;
+  const orgBg = (overlay) => R.shell({
+    active: 'org', title: '직원·조직', sub: '팀과 직원 · 예시 자료',
+    body: `<section class="pane pane-pad"><div class="between"><b style="font-size:16px">개발팀</b>${badge('ok', '✓ 일하는 중 2')}</div>
+      <div class="mrow" style="margin-top:8px">${R.faces(['baek', 'pyo'], 28)}<div class="mm"><b>리더 백서버 · 구성원 표테스트</b><span>서버·기능 개발과 검수</span></div></div>
+      <div class="mrow">${ic('book', 20)}<div class="mm"><b>먼저 읽을 문서 3</b><span>일을 시작하기 전에 먼저 읽어요</span></div>${btn('고치기', 'secondary', { icon: 'edit' })}</div></section>`,
+    overlay
+  });
+  const setBg = (overlay) => R.shell({
+    active: 'settings', title: '설정', sub: 'AI·업무 · 예시 자료',
+    body: `<section class="pane pane-pad"><b style="font-size:16px">연결한 서비스</b>
+      <div class="mrow" style="margin-top:8px">${ic('link', 20)}<div class="mm"><b>노션·슬랙 2개 연결됨</b><span>직원이 일할 때 쓰는 바깥 서비스</span></div>${btn('관리')}</div></section>`,
+    overlay
+  });
+
+  // 연결한 서비스 줄: [이름, 하는 일, 상태 배지, 켜짐, 펼침 내용]
+  const TOOLS = [
+    ['노션', '문서 읽기·쓰기 · 직원 3명이 씀', badge('ok', '✓ 쓸 수 있어요'), true, 'open'],
+    ['슬랙', '메시지 읽기 · 직원 2명이 씀', badge('err', '! 로그인이 필요해요'), true],
+    ['사내 위키', '문서 읽기', badge('neutral', '꺼 둠'), false],
+    ['구글 캘린더', 'claude.ai 웹에서 연결함', badge('neutral', '여기서는 못 써요'), false, 'web']
+  ];
+  const toolRow = ([n, d, b, on, x]) => `<div class="tr${x === 'open' ? ' open' : ''}">${ic('link', 20)}<div class="tm"><b>${n}</b><span>${d}</span></div>${b}${sw(on, `${n} 쓰기`, x === 'web')}
+      ${x === 'open' ? `<div class="tx"><div class="why2">어디서 왔나요: 직접 연결 · 연결 이유: 회의록 저장</div>
+        ${R.more('<div class="small muted">이 서비스를 열 때 실행하는 명령이에요.</div><div class="dlg-knowhow-mono hint">npx -y @notionhq/notion-mcp-server</div>', '자세히')}
+        <div class="hstack">${btn('고치기', 'secondary', { icon: 'edit' })}${btn('지우기', 'ghost', { icon: 'trash' }).replace('class="btn ghost', 'class="btn ghost dlg-knowhow-red')}</div></div>` : ''}
+      ${x === 'web' ? '<div class="tx"><div class="why2 muted">claude.ai 웹에서 연결한 서비스라 이 앱에서는 쓸 수 없어요</div></div>' : ''}
+    </div>`;
 
   R.page('dlg-knowhow', {
     'manual-new': () => CSS + libBg('manual', R.win({
@@ -198,6 +283,68 @@
         ${howAdv({ open: true, url: 'https://wiki.example.co.kr/mpc', err: '이 주소에서 답이 없어요. 주소 끝이 /mcp 인지 확인해 주세요', note: '직접 연결 설정 · 주소를 확인해 주세요' })}`,
       left: btn('저장만 하고 나중에 확인', 'ghost'),
       actions: `${btn('닫기')}${btn('다시 시도', 'primary', { icon: 'retry' })}`
+    })),
+
+    // B5-④: 한 명이 하는 업무(절차) 편집. 위로/아래로/빼기는 끌기와 따로 둔다
+    'manual-solo': () => {
+      const PROC = ['매출 파일 3개(매장·온라인·환불) 열기', '주 단위로 나눠 합계 내기', '지난주와 비교해 10% 넘게 바뀐 곳 표시', '세 줄 요약 쓰기', '표와 요약을 보고로 올리기'];
+      return CSS + libBg('manual', R.win({
+        wide: true,
+        title: '업무 절차 고치기 · 주간 매출 보고',
+        desc: '류데이터 혼자 하는 일이에요. 적은 절차대로 위에서부터 해요. 고친 내용은 잠깐씩 임시 저장돼요.',
+        body: `<div class="cols2">${R.field('이름', '주간 매출 보고', { req: true })}${R.field('언제 쓰나요?', '매주 월요일 아침, 지난주 매출을 정리할 때', { req: true })}</div>
+          <div class="dsec"><h3>절차 ${PROC.length} <span class="small">위에서부터 차례로 해요</span></h3>
+            <ol class="dlg-knowhow-proc">${PROC.map((t, i) => `<li><span class="dlg-knowhow-num">${i + 1}</span><div class="inp">${t}</div><span class="ops">${ib('up', `${i + 1}번 위로`, i === 0)}${ib('down', `${i + 1}번 아래로`, i === PROC.length - 1)}${ib('trash', `${i + 1}번 빼기`)}</span></li>`).join('')}</ol>
+            <div style="margin-top:12px">${btn('＋ 절차 추가', 'secondary')}</div></div>`,
+        left: R.saved('ok', '14:20'),
+        actions: `${btn('닫기')}${btn('저장', 'primary')}`
+      }));
+    },
+
+    // B5-⑥: 매뉴얼 지우기 확인(위험 확인 창)
+    'manual-delete': () => CSS + libBg('manual', R.win({
+      title: '‘신규 기능 출시’ 매뉴얼을 지울까요?',
+      desc: '지우면 되돌릴 수 없어요.',
+      body: `<ul class="dlg-knowhow-pts"><li>이 매뉴얼을 쓰던 직원 3명이 더는 쓸 수 없어요</li><li>매뉴얼 파일도 함께 지워져요</li></ul>
+        ${R.more('<dl class="kv"><dt>파일 위치</dt><dd class="dlg-knowhow-mono">~/AI Office/manuals/new-feature-launch.md</dd><dt>기기</dt><dd>사무실 맥북</dd></dl>', '자세히')}`,
+      actions: `${btn('취소')}${btn('지우기', 'danger', { icon: 'trash' })}`
+    })),
+
+    // B5-⑤: 먼저 읽을 문서 고치기. 문서 이름 먼저, 파일 위치는 고급 안에
+    // 10개가 차면 [파일 고르기]·[추천 문서 넣기] 비활성 + "한 곳에 10개까지 넣을 수 있어요" // 확인 필요: 최대 개수
+    refdocs: () => CSS + orgBg(titled(R.win({
+      title: '먼저 읽을 문서',
+      desc: '개발팀 직원이 일을 시작하기 전에 먼저 읽어요.',
+      body: `<div>
+          <div class="dlg-knowhow-doc">${ic('file', 20)}<div class="dm"><b>서버 운영 규칙</b><span>문서 폴더 › 개발팀</span></div>${btn('빼기', 'ghost')}</div>
+          <div class="dlg-knowhow-doc">${ic('file', 20)}<div class="dm"><b>배포 전 확인 목록</b><span>문서 폴더 › 개발팀 › 출시</span></div>${btn('빼기', 'ghost')}</div>
+          <div class="dlg-knowhow-doc miss">${ic('alert', 20)}<div class="dm"><b>결제 오류 대응 방법</b><span class="err">! 파일을 찾지 못했어요 · 옮겨졌거나 지워졌어요</span></div>${btn('다시 고르기', 'secondary')}${btn('빼기', 'ghost')}</div></div>
+        <div class="hstack">${btn('파일 고르기', 'secondary', { icon: 'file' })}${btn('추천 문서 넣기', 'secondary', { icon: 'sparkle' })}</div>
+        ${R.adv(`${R.field('파일 위치 직접 적기', '', { ph: '예: ~/문서/개발팀/서버 운영 규칙.md' })}<div>${btn('넣기')}</div>`, '파일 위치 직접 적기', '고급')}`,
+      actions: `${btn('닫기')}${btn('저장', 'primary')}`
+    }), '<span class="dlg-knowhow-cnt">3 / 10개</span>')),
+
+    // B6-⑤: 연결한 서비스 관리. 지우기는 앱 안 확인 창 "노션 연결을 지울까요? 직원이 더는 노션을 쓸 수 없어요." [취소] [지우기]
+    // 빈 상태 문구: "아직 연결한 서비스가 없어요" + [＋ 서비스 연결하기] 하나
+    'tool-list': () => CSS + setBg(titled(R.win({
+      wide: true,
+      title: '연결한 서비스',
+      desc: '직원이 일할 때 쓰는 바깥 서비스예요. 끄면 직원이 그 서비스를 쓰지 않아요.',
+      body: `<div class="dlg-knowhow-tl" aria-label="연결한 서비스 4">${TOOLS.map(toolRow).join('')}</div>`,
+      actions: `${btn('닫기')}${btn('＋ 서비스 연결하기', 'primary')}`
+    }), `<span class="hstack">${btn('목록 다시 확인', 'ghost', { icon: 'retry' })}<span class="dlg-knowhow-at">방금 확인함 · 14:20</span></span>`)),
+
+    // B6-⑤: 연결 고치기 — tool-add와 같은 모양, 값이 채워진 채
+    'tool-edit': () => CSS + setBg(R.win({
+      title: '노션 연결 고치기',
+      desc: '바꾼 내용은 저장을 누르면 바로 써요.',
+      body: `${R.field('이름', '노션', { req: true })}
+        ${R.field('연결 이유', '회의록 저장', { help: '직원이 언제 이 서비스를 쓰면 되는지 짧게 적어 주세요.' })}
+        ${R.impact(['직원 3명이 노션 문서를 읽고 써요', '지우기는 늘 승인 받음', '추가 요금 없음(노션 요금제 따름)'])}
+        ${R.adv(`<div class="dlg-knowhow-tabs" role="tablist" aria-label="연결 방법">${R.chip('연결 주소')}${R.chip('✓ 프로그램 실행', true)}${R.chip('설정 글 붙여넣기')}</div>
+          ${R.field('실행 명령', '<span class="dlg-knowhow-mono">npx -y @notionhq/notion-mcp-server</span>', { req: true })}
+          <div class="field"><label>앞으로의 규칙</label>${ck(true, '읽기만 하는 일은 승인 없이 쓰기', '쓰기·지우기는 늘 승인을 받아요.')}</div>`, '연결 방법 · 앞으로의 규칙')}`,
+      actions: `${btn('취소')}${btn('저장', 'primary')}`
     }))
   });
 })();

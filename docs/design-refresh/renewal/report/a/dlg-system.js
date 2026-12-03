@@ -108,6 +108,40 @@
   .dlg-system-drawer h2{font-size:18px;line-height:26px;margin:0}
   .dlg-system-errs .mrow{align-items:flex-start}
   .dlg-system-errs time{flex:none;width:44px;font-size:12px;line-height:20px;color:var(--muted)}
+  /* 설정 배경: 분류 5개(일반 / AI·업무 / 사무실 / 연결 / 고급 설정). PC 왼쪽 목록, 폰·태블릿 가로 칩 (fill-spec §3-4) */
+  .dlg-system-set{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-items:start}
+  .dlg-system-snav{display:none}
+  @media (min-width:1024px){
+    .dlg-system-set{grid-template-columns:176px minmax(0,1fr);gap:24px}
+    .dlg-system-snav{display:flex;flex-direction:column;gap:4px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:8px}
+    .dlg-system-schips{display:none}
+  }
+  .dlg-system-snav button{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 12px;border:0;border-radius:8px;background:none;font:inherit;font-size:14px;font-weight:600;color:var(--text);text-align:left}
+  .dlg-system-snav button.on{background:var(--sel);color:var(--press);box-shadow:inset 3px 0 0 var(--primary)}
+  .dlg-system-schips .chips{flex-wrap:nowrap}
+  .dlg-system-stitle{font-size:18px;line-height:26px;margin:0}
+  /* 기기 추가 단계·연결 코드 (B7) */
+  .dlg-system-q{font-size:16px;line-height:24px;font-weight:700;margin:0}
+  .dlg-system-pick{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+  @media (min-width:768px){.dlg-system-pick{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  .dlg-system-opt{display:flex;gap:12px;align-items:flex-start;min-height:48px;padding:14px 16px;border:1px solid var(--input);border-radius:12px;background:var(--surface);min-width:0}
+  .dlg-system-opt.on{border-color:var(--primary);box-shadow:inset 0 0 0 1px var(--primary);background:var(--sel)}
+  .dlg-system-opt .om{flex:1;min-width:0}
+  .dlg-system-opt .om b{display:block;font-size:15px;line-height:22px}
+  .dlg-system-opt .om span{display:block;font-size:13px;line-height:20px;color:var(--muted)}
+  .dlg-system-opt .tk{flex:none;width:24px;height:24px;border-radius:50%;border:1.5px solid var(--input);display:flex;align-items:center;justify-content:center;color:#fff;font-size:14px;font-weight:800}
+  .dlg-system-opt.on .tk{background:var(--primary);border-color:var(--primary)}
+  .dlg-system-pair{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-items:start}
+  @media (min-width:768px){.dlg-system-pair{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  .dlg-system-pair>section{display:flex;flex-direction:column;gap:12px}
+  .dlg-system-lvs .mrow .badge{min-width:52px;justify-content:center}
+  /* 새 창(B4·B7·B8) 폰: 글자 16 이상, 누르는 칸 48 */
+  @media (max-width:767px){
+    .dlg-system-p16 .small,.dlg-system-p16 .why,.dlg-system-p16 .hint,.dlg-system-p16 .badge,.dlg-system-p16 .lbl-s,.dlg-system-p16 .steps,.dlg-system-p16 .dsec h3,.dlg-system-p16 .mrow .mm span,.dlg-system-p16 .saved,.dlg-system-p16 .help,.dlg-system-p16 .banner span,.dlg-system-p16 .dlg-system-opt .om span,.dlg-system-p16 .dlg-system-opt .om b,.dlg-system-p16 .empty p,.dlg-system-p16 .adv>summary,.dlg-system-p16 .adv-b{font-size:16px;line-height:24px}
+    .dlg-system-p16 .badge{height:auto;min-height:24px;white-space:normal}
+    .dlg-system-p16 .dlg-system-ck{min-height:48px;align-items:center}
+    .dlg-system-p16 .dlg-system-ck .box{width:24px;height:24px}
+  }
   </style>`;
 
   const ck = (on, label, sub = '') => `<div class="dlg-system-ck${on ? ' on' : ''}" role="checkbox" aria-checked="${on}"><span class="box">${on ? '✓' : ''}</span><div class="ckm">${label}${sub ? `<small>${sub}</small>` : ''}</div></div>`;
@@ -131,6 +165,8 @@
   const win = (o) => {
     let h = R.win(o).replace('class="dlg', 'class="dlg dlg-system-win');
     if (o.x) h = h.replace(/<h2>([\s\S]*?)<\/h2>/, `<div class="dlg-system-th"><h2>$1</h2><button class="iconbtn" aria-label="닫기">${ic('close')}</button></div>`);
+    if (o.p16) h = h.replace('class="dlg dlg-system-win', 'class="dlg dlg-system-win dlg-system-p16');
+    if (o.stepLabel) h = h.replace(/(<div class="steps">[\s\S]*?<span>)[^<]*(<\/span>)/, `$1${o.stepLabel}$2`);
     return h;
   };
 
@@ -156,6 +192,8 @@
       <div class="ft"><span>무료 포장</span><span>당일 발송</span><span>매장 픽업</span></div></div></div>`;
 
   /* ---------- 뒤 화면 ---------- */
+  // 데모데이 발표 예시(발표장 순서와 같음): [직원, 결과물, 끝난 때]
+  const DEMO = [['baek', '홈페이지 검토', '오늘 11:20'], ['chae', '랜딩 시안 정리', '오늘 14:05'], ['ryu', '주간 매출 요약', '오늘 14:32'], ['pyo', '로그인 화면 검사', '어제 17:10'], ['baek', '서버 기록 정리', '어제 16:02']];
   const PEND = [
     { f: 'pyo', t: '결제 기능에 필요한 도구 설치', k: '허락 요청', b: ['wait', '⏳ 승인 대기'], m: '표테스트 · 1시간 12분 기다림' },
     { f: 'baek', t: '홈페이지 검토', k: '결과 검토', b: ['info', '◎ 검토 대기'], m: '백서버 · 마감 오늘 18:00' }
@@ -163,12 +201,35 @@
   const todayBody = `<div class="split"><div class="list">${R.sec('처리 대기', 2, '내가 할 일', R.rows(PEND))}${R.sec('진행 중', 1, 'AI가 하는 일', R.rows([{ f: 'chae', t: '랜딩 시안 정리', b: ['info', '▶ 진행 중'], m: '채컬러 · 12분째' }]))}</div>
     <div class="detail"><section class="pane det"><div><div class="crumb">오늘의 업무 ${ic('chev', 12)} 처리 대기</div><h2 class="dt">결제 기능에 필요한 도구 설치</h2><div class="dmeta">${badge('wait', '⏳ 승인 대기')}${face('pyo', 20)}<b>표테스트</b><span>· 1시간 12분 기다림</span></div></div><div class="quote">표테스트가 사무실 맥북에 결제 기능에 필요한 도구를 설치하려고 해요.</div></section></div></div>`;
   const today = (o = {}) => R.shell({ active: 'today', title: '오늘의 업무', sub: '12월 3일 목요일 · 예시 자료', actions: btn('새 업무', 'primary', { icon: 'plus' }), body: todayBody, ...o });
+  // 설정 배경: 분류 5개 줄(fill-spec §3-4). '앱 정보'는 따로 분류가 아니라 '일반' 안의 카드(B6-①)
+  const SCATS = [['일반', 'gear'], ['AI·업무', 'sparkle'], ['사무실', 'office'], ['연결', 'link'], ['고급 설정', 'lock']];
   const settings = (overlay) => R.shell({
-    active: 'settings', title: '설정', sub: '앱 정보·업데이트 · 예시 자료', overlay,
-    body: `${R.tabs([['일반'], ['연결'], ['앱 정보', null, true]])}
-      <section class="pane pane-pad read"><div class="between"><div><b>현재 버전 1.10.1</b><div class="small muted">마지막 확인 오늘 14:02</div></div>${badge('info', '▲ 새 버전 1.11.0')}</div>
-      <div class="dact">${btn('업데이트', 'primary')}${btn('지금 확인')}</div></section>`
+    active: 'settings', title: '설정', sub: '바꾸면 바로 저장돼요 · 예시 자료', overlay,
+    body: `<div class="dlg-system-set"><nav class="dlg-system-snav" aria-label="설정 분류">${SCATS.map(([l, i]) => `<button class="${l === '일반' ? 'on' : ''}">${ic(i, 18)}${l}</button>`).join('')}</nav>
+      <div class="stack"><div class="dlg-system-schips hscroll"><div class="chips">${SCATS.map(([l]) => R.chip(l, l === '일반')).join('')}</div></div>
+      <h2 class="dlg-system-stitle">일반</h2>
+      <section class="pane pane-pad read"><h3 class="ctitle" style="font-size:16px;line-height:24px;margin-bottom:8px">앱 정보</h3>
+        <div class="between"><div><b>버전 1.10.1</b><div class="small muted">마지막 확인 오늘 14:02</div></div>${badge('info', '▲ 새 버전 1.11.0')}</div>
+        <div class="dact">${btn('새 버전 확인')}${btn('처음 안내 다시 보기')}${btn('피드백 보내기')}</div>
+        <button class="more-link">후원하기</button></section></div></div>`
   });
+  // 보고·결과물 배경(데모데이 열기 창 뒤). 머리 actions 맨 왼쪽 [🎤 데모데이 열기], 폰은 머리 ⋯ 메뉴 안. 업무 모드에서는 숨김
+  const results = (overlay, o = {}) => R.shell({
+    active: 'results', title: '보고·결과물', sub: '이번 주 끝난 결과물 · 예시 자료', overlay,
+    actions: btn('🎤 데모데이 열기'),
+    phoneActions: `<button class="iconbtn" aria-label="더 보기: 데모데이 열기">${ic('more')}</button><button class="iconbtn" aria-label="찾기">${ic('search')}</button>`,
+    body: o.empty ? R.sec('결과물', 5, '모두 지난 데모데이에서 발표했어요', R.rows(DEMO.map(([f, t, w]) => ({ f, t, b: ['neutral', '발표함'], m: `${NAME[f]} · ${w}` }))))
+      : R.sec('새로 끝난 결과물', 5, '데모데이에서 발표할 수 있어요', R.rows(DEMO.map(([f, t, w]) => ({ f, t, b: ['ok', '✓ 완료'], m: `${NAME[f]} · ${w}` }))))
+  });
+  // 장치 고르기 카드
+  const opt = (on, icon, title, desc) => `<div class="dlg-system-opt${on ? ' on' : ''}" role="radio" aria-checked="${on}">${ic(icon, 24)}<div class="om"><b>${title}</b>${desc ? `<span>${desc}</span>` : ''}</div><span class="tk" aria-hidden="true">${on ? '✓' : ''}</span></div>`;
+  // 기기 추가 1~4단계 공통 창(B7-②). 버튼 [취소] [‹ 이전] [다음 ›], 1단계는 이전 없음
+  const devStep = (n, body, o = {}) => settings(win({
+    p16: true, title: '새 기기 연결', steps: [n, 4, ''], stepLabel: `${n}/4단계`,
+    body,
+    left: btn('취소'),
+    actions: `${n > 1 ? btn('‹ 이전') : ''}${btn('다음 ›', 'primary', { disabled: o.nextOff })}`
+  }));
 
   R.page('dlg-system', {
     'new-version': () => CSS + today({ overlay: win({
@@ -213,7 +274,7 @@
       desc: '이번 주 끝낸 업무 32건으로 경험치를 다 채웠어요.',
       body: `<div class="dlg-system-lv"><div class="n" aria-label="레벨 5"><small>LEVEL</small>5</div><b>★ AI Office 주식회사 · Lv.4 → Lv.5</b><span class="small muted">다음 레벨까지 업무 40건</span></div>
         <div class="dlg-system-gift">
-          <div class="stat"><span>받은 보상</span><b>${ic('coin', 16)} 회사 자금 +500</b></div>
+          <div class="stat"><span>받은 보상</span><b>${ic('coin', 16)} 코인 +500,000</b></div>
           <div class="stat"><span>상점에 새로 열림</span><b>회의 테이블 · 화분 2종</b><button class="more-link" style="padding:4px 0 0">상점에서 보기 ›</button></div>
           <div class="stat"><span>사무실</span><b>책상 1자리 늘어남</b><button class="more-link" style="padding:4px 0 0">사무실에서 보기 ›</button></div></div>
         <div class="small muted">보상은 이미 받았어요. 상점·사무실은 나중에 메뉴에서 언제든 볼 수 있어요.</div>`,
@@ -335,6 +396,92 @@
           ${R.adv(`${R.field('폴더 경로', '/Users/office/projects/homepage', { help: '✓ 있는 폴더예요 · 사무실 맥북' })}<div class="small muted">최근 폴더 경로: /Users/office/projects/homepage · /Users/office/projects/landing-2027 · /Users/office/Documents</div>`, '경로 직접 입력')}`,
         left: btn('취소'), actions: btn('homepage 폴더로 저장', 'primary')
       })
-    })
+    }),
+
+    // 레벨업 여러 단계 + 레벨표 바뀜(B4-③, 대조 1273·1275·1276)
+    // 띄우는 규칙(그림 없음): 연습·화면 둘러보기 중이면 끝난 뒤 띄움, 업무 모드에서는 띄우지 않음(대조 1279·1280)
+    // 레벨 이름·새로 생기는 것은 지금 앱 shared/officeLevel.ts LEVEL_TABLE 그대로
+    'levelup-multi': () => CSS + today({ overlay: win({
+      x: true, p16: true, title: '회사가 Lv.7이 됐어요',
+      desc: '끝낸 업무가 쌓여 Lv.4 → Lv.7, 한꺼번에 3단계 올랐어요.',
+      body: `${R.banner('info', '🏢 사무실이 새로 바뀌었어요', '회사 레벨이 20단계로 늘었어요. 산 물건·코인은 그대로예요.')}
+        <div class="dsec dlg-system-lvs"><h3>단계별로 새로 생긴 것</h3><div class="card" style="padding:4px 16px">
+          ${[['Lv.5', '회의실 독립 — 유리벽 회의실'], ['Lv.6', '2층 상가 입주 — 2층과 계단'], ['Lv.7', '탕비실·휴게실 — 쉬는 공간']].map(([l, t]) => `<div class="mrow">${badge('info', l)}<div class="mm"><b>${t}</b></div></div>`).join('')}</div></div>
+        <div class="small muted">💡 사무실 모양이 바뀌면서 자리가 없어진 가구는 꾸미기 서랍에 들어갔어요. 서랍에서 다시 놓을 수 있어요.</div>`,
+      left: btn('사무실에서 보기'),
+      actions: btn('하던 업무 계속', 'primary')
+    }) }),
+
+    // 기기 추가 1단계(B7-②, 대조 1618·1620). 꽉 찼을 때 띠를 같은 칸에 그림
+    'device-step1': () => CSS + devStep(1, `<h3 class="dlg-system-q">무엇을 연결할까요?</h3>
+        <div class="dlg-system-pick" role="radiogroup" aria-label="연결할 기기">
+          ${opt(false, 'phone', '휴대폰·태블릿', '밖에서 결재·보고 보기')}
+          ${opt(true, 'pc', '다른 PC', '그 PC의 직원도 여기서 보기')}</div>
+        ${R.banner('wait', 'PC는 3대까지 연결돼요. 지금 3대예요.', '', btn('목록에서 하나 빼고 계속'))}
+        <div class="why">PC 하나를 목록에서 빼면 다음으로 갈 수 있어요.</div>`, { nextOff: true }),
+
+    // 기기 추가 2단계: 어디에 있나요?
+    'device-step2': () => CSS + devStep(2, `<dl class="kv"><dt>연결할 것</dt><dd>휴대폰·태블릿</dd></dl>
+        <h3 class="dlg-system-q">어디에 있나요?</h3>
+        <div class="dlg-system-pick" role="radiogroup" aria-label="기기 위치">
+          ${opt(true, 'wifi', '같은 와이파이(집·사무실 안)', '')}
+          ${opt(false, 'link', '다른 곳(밖에서)', '')}</div>
+        <div class="hint">밖에서 쓰려면 Tailscale이 필요해요</div>`),
+
+    // 기기 추가 3단계: 준비할 것. '준비했어요'를 체크해야 [다음 ›]이 켜짐
+    'device-step3': () => CSS + devStep(3, `<dl class="kv"><dt>연결할 것</dt><dd>휴대폰·태블릿</dd><dt>위치</dt><dd>같은 와이파이</dd></dl>
+        <h3 class="dlg-system-q">준비할 것</h3>
+        <ul class="dlg-system-list">${li('•', '휴대폰에 AI Office 앱 설치')}${li('•', '같은 와이파이 연결')}</ul>
+        <div>${btn('설치 방법 보기', 'secondary', { icon: 'help' })}</div>
+        ${ck(false, '준비했어요')}
+        <div class="why">‘준비했어요’에 체크하면 다음으로 갈 수 있어요.</div>`, { nextOff: true }),
+
+    // 연결 코드·직접 입력(B7-③, 대조 1622·1623·1625). PC 왼쪽 보내는 쪽 / 오른쪽 받는 쪽, 폰은 위아래
+    'pair-receive': () => CSS + settings(win({
+      x: true, p16: true, wide: true, title: '연결 코드로 PC 연결',
+      desc: '한 PC에서 만든 코드를 다른 PC에 넣으면 두 PC가 연결돼요.',
+      body: `<div class="dlg-system-pair">
+          <section class="card"><div class="lbl-s" style="margin:0">보내는 쪽 · 이 PC의 연결 코드</div>
+            <span class="dlg-system-code" aria-label="연결 코드 4821 7730">4821-7730</span>
+            <div class="small muted">남은 시간 4:32</div>
+            <div class="hstack">${btn('코드 복사', 'secondary', { icon: 'link' })}<span class="saved" role="status">✓ 복사했어요</span></div>
+            <div class="hstack">${btn('새 코드 만들기', 'secondary', { icon: 'retry' })}${btn('코드 끄기', 'ghost')}</div></section>
+          <section class="card"><div class="lbl-s" style="margin:0">받는 쪽 · 다른 PC의 코드 넣기</div>
+            ${R.field('다른 PC의 연결 코드를 넣어 주세요', '4821-7730')}
+            <div>${btn('연결하기', 'primary')}</div>
+            ${R.banner('ok', '✓ 집 PC에 연결했어요', '', btn('다른 PC도 연결하기'))}
+            <div class="small muted">연결하지 못했을 때는 이렇게 보여요</div>
+            ${R.banner('err', '연결하지 못했어요 · 코드가 맞는지 확인해 주세요', '', btn('다시 시도', 'secondary', { icon: 'retry' }))}</section>
+        </div>`,
+      left: btn('닫기')
+    })),
+
+    // 휴대폰 연결 새 방식 안내(B7-④, 대조 1612) // 확인 필요: 지금 앱 '휴대폰 연결 새 옵션' 창의 실제 내용
+    'phone-option': () => CSS + today({ overlay: win({
+      p16: true, title: '휴대폰 연결을 더 쉽게 바꿀 수 있어요',
+      desc: '켜 두면 앱을 열 때마다 휴대폰이 바로 들어올 수 있어요.',
+      left: btn('지금처럼 두기'),
+      actions: btn('바로 켜기', 'primary')
+    }) }),
+
+    // 데모데이 열기 확인(B8-②). 연 뒤 알림: "데모데이를 열었어요 · 발표장으로 가요". 업무 모드에서는 여는 버튼을 숨김
+    'demoday-open': () => CSS + results(win({
+      p16: true, title: '지금 데모데이를 열까요?',
+      desc: '발표할 결과물 5개 · 직원 4명이 차례로 발표해요 · 약 10분',
+      body: `<div class="dsec"><h3>발표 순서</h3><div class="card" style="padding:4px 16px">
+          ${DEMO.slice(0, 3).map(([f, t], i) => `<div class="mrow"><b style="width:20px;text-align:center;flex:none">${i + 1}</b>${face(f, 28)}<div class="mm"><b>${t}</b><span>${NAME[f]}</span></div></div>`).join('')}
+          <div class="mrow"><span class="small muted">외 2개</span></div></div></div>
+        ${R.more('<div class="small">AI가 발표 글을 써요(AI 사용량 보통)</div>')}`,
+      left: btn('닫기'),
+      actions: btn('데모데이 열기', 'primary')
+    })),
+
+    // 발표할 결과물이 없을 때(B8-④, 대조 1636)
+    'demoday-empty': () => CSS + results(win({
+      p16: true, title: '데모데이 열기',
+      body: R.empty({ title: '발표할 새 결과물이 없어요', desc: '지난 데모데이 뒤로 새로 끝난 결과물이 없어요. 일이 끝나면 다시 열어 보세요.' }),
+      left: btn('닫기'),
+      actions: btn('보고·결과물 보기', 'primary')
+    }), { empty: true })
   });
 })();

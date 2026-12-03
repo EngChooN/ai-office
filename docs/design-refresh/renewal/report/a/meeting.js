@@ -28,10 +28,12 @@
     .meeting-todo li .mm{flex:1;min-width:0;overflow-wrap:anywhere}
     .meeting-end{display:flex;align-items:center;gap:8px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:12px;font-size:12px;line-height:18px;color:var(--muted)}
     .meeting-dec .dh{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+    .meeting-room{margin-top:2px}
     @media (max-width:767px){
       .meeting-opt label,.meeting-todo{font-size:16px;line-height:24px}
       .meeting-seg span{min-height:48px;font-size:14px}
       .meeting-who .p{font-size:14px;line-height:22px}
+      .meeting-room,.meeting-form .help{font-size:16px;line-height:24px}
     }
   </style>`;
 
@@ -98,10 +100,12 @@
       <div class="dsec"><h3>회의록 요약</h3><div class="quote read">${o.log || '파랑 계열 배너 3종을 다음 주 수요일까지 만들고, 문구 두 가지를 나눠 시험해 보기로 했어요.'}</div></div>`
   });
 
-  const newForm = () => `<section class="pane det"><div><div class="crumb">회의 ${ic('chev', 12)} 새 회의</div><h2 class="dt">＋ 새 회의</h2><div class="dmeta"><span>직원 2명 이상이 돌아가며 말하고, 끝나면 결과를 골라요. 발언할 때마다 AI 사용량이 조금씩 들어요.</span></div></div>
+  // o.full: 직원이 많을 때 — 회의실 자리(6명)가 다 찬 모습 + 회의실 크기 안내(fill-spec B4-⑤, 업무 모드에서 숨김)
+  const newForm = (o = {}) => `<section class="pane det meeting-form"><div><div class="crumb">회의 ${ic('chev', 12)} 새 회의</div><h2 class="dt">＋ 새 회의</h2><div class="dmeta"><span>직원 2명 이상이 돌아가며 말하고, 끝나면 결과를 골라요. 발언할 때마다 AI 사용량이 조금씩 들어요.</span></div></div>
       ${R.field('회의 주제', '', { req: true, ph: '예: 다음 주 할 일 우선순위' })}
       <div class="field"><label>팀·프로젝트</label><div class="chiprow">${R.chip('개발팀 2/2', true)}${R.chip('디자인팀')}${R.chip('출시 준비')}</div></div>
-      <div class="field"><label>직원</label><div class="chiprow">${R.chip(`${face('baek', 20)} 백서버`, true)}${R.chip(`${face('pyo', 20)} 표테스트`, true)}${R.chip(`${face('chae', 20)} 채컬러`)}${R.chip(`${face('ryu', 20)} 류데이터`)}</div><div class="help">참석 2/6명 · 최소 2명</div></div>
+      <div class="field"><label>직원</label><div class="chiprow">${R.chip(`${face('baek', 20)} 백서버`, true)}${R.chip(`${face('pyo', 20)} 표테스트`, true)}${R.chip(`${face('chae', 20)} 채컬러`, !!o.full)}${R.chip(`${face('ryu', 20)} 류데이터`, !!o.full)}${o.full ? `${R.chip('디자인팀 2명', true)}${R.chip('＋ 다른 직원 6명')}` : ''}</div>
+        <div class="help">${o.full ? '참석 6/6명 · 회의실이 꽉 찼어요' : '참석 2/6명 · 최소 2명'}</div><div class="help meeting-room">회사 Lv.6이 되면 회의실이 8명으로 커져요</div></div>
       <div class="field"><label>발언 바퀴</label><div class="meeting-seg"><span>1바퀴</span><span class="on">2바퀴</span><span>3바퀴</span></div></div>
       <div class="dact">${btn('회의 시작', 'primary', { icon: 'play' })}</div></section>`;
 
@@ -171,11 +175,11 @@
     many: () => page({
       counts: { inbox: 12 },
       body: layout(list({
-        past: true, pastN: 86, nowN: 2, sel: 'd1',
+        past: true, pastN: 86, nowN: 2,
         tools: `<div class="inp" style="height:40px">${ic('search', 16)}<span class="ph">주제·참석자 찾기</span></div><div class="hstack">${R.chip('기간: 이번 달', true)}${R.chip('결과: 전체')}${R.chip('팀: 전체')}</div>`,
-        pastRows: rows(['d1', 'd2', 'd3', { f: 'pyo', t: '회원가입 점검 범위', k: '결재 올림', b: ['ok', '✓ 종료'], m: '11월 28일 · 결정 1' }, { f: 'chae', t: '아이콘 스타일 정하기', k: '회의록만', b: ['ok', '✓ 종료'], m: '11월 27일' }], 'd1'),
+        pastRows: rows(['d1', 'd2', 'd3', { f: 'pyo', t: '회원가입 점검 범위', k: '결재 올림', b: ['ok', '✓ 종료'], m: '11월 28일 · 결정 1' }, { f: 'chae', t: '아이콘 스타일 정하기', k: '회의록만', b: ['ok', '✓ 종료'], m: '11월 27일' }]),
         more: '더 보기 50건 · 86건 중 5건 표시 ›'
-      }), minutes(), aside({ title: '참석자', who: ['chae', 'ryu', 'pyo'] }))
+      }), newForm({ full: true }), aside({ title: '이번 회의', who: ['baek', 'pyo', 'chae', 'ryu'], st: { baek: '참석', pyo: '참석', chae: '참석', ryu: '참석' } }))
     })
   });
 })();

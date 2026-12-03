@@ -1,4 +1,5 @@
-// A · 대화(단체방) — 실제 팀 단체방. 기준 그림: captures/team-room/team-room-pc-1400.png · team-room-phone-390.png
+// 단체방 = 여러 직원이 함께 있는 방. 팀·프로젝트마다 저절로 생기고 직접 만들 수도 있음
+// A · 대화(단체방) — 그림은 그중 '팀 방' 한 예(실제 팀 단체방). 기준 그림: captures/team-room/team-room-pc-1400.png · team-room-phone-390.png
 // 흐름: 대표 지시 → 리더 '이렇게 나눌게요' + 기획안 카드(방 안 승인) → 리더 @배정 → 구성원 시작·중간 보고·권한 결재 카드 → 완료 보고(첨부) → 리더 종합 보고 카드.
 // 처리한 카드는 '✓ 대표 승인 · 시각' 한 줄로 접는다. 같은 결재를 고정 칸·오른쪽 칸에 되풀이하지 않는다(결재함은 모아 보기만).
 // 폰: 방 하나가 화면 전체(위 막대 아래 구성원 한 줄 + 진행 요약), 입력창은 맨 아래 고정 / 768+: 방 목록 240 + 방 / 1400+: + 오른쪽 '이 방의 업무' 280
@@ -98,6 +99,23 @@
       .chat-sum{display:none}
     }
     @media (max-width:1023px){ .chat-find{display:none} }
+    .chat-what{padding:0 16px 10px;font-size:12px;line-height:18px;color:var(--muted)}
+    .chat-foot{position:relative}
+    .chat-comp .iconbtn.on{background:var(--sel);color:var(--press);border-color:var(--primary)}
+    .chat-keys{font-size:12px;line-height:16px;color:var(--muted);padding:0 4px 0 52px}
+    .chat-pm{position:absolute;left:12px;bottom:calc(100% - 4px);z-index:10;width:340px;max-width:calc(100% - 24px);background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow-win);padding:4px 0}
+    .chat-pmi{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;padding:6px 14px;border:0;background:none;font:inherit;font-size:14px;line-height:20px;color:var(--text);text-align:left}
+    .chat-pmi.on{background:var(--sel);color:var(--press);font-weight:650}
+    .chat-pmi .al{display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:4px;background:var(--surface2);color:var(--text);font-size:12px;font-weight:650}
+    .chat-pmi .grow{flex:1;min-width:0}
+    .chat-pdiv{height:1px;background:var(--line);margin:4px 0}
+    .chat-cmds{margin:0 8px 4px;border:1px solid var(--line);border-radius:8px;background:var(--surface2)}
+    .chat-cmds .lbl{display:block;padding:6px 10px 0;font-size:12px;line-height:18px;color:var(--muted);font-weight:700}
+    .chat-cmd{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;min-height:40px;padding:8px 10px;border-top:1px solid var(--line);font-size:13px;line-height:20px}
+    .chat-cmd:first-of-type{border-top:0}
+    .chat-cmd code{font:600 13px/20px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--press)}
+    .chat-cmd span{color:var(--muted);min-width:0}
+    .chat-pnote{padding:6px 14px 8px;font-size:12px;line-height:18px;color:var(--muted)}
     /* 폰: 대화 글 16/24, 누르는 칸 48, 전달 방식은 입력칸 아래 작은 메뉴 (단체방 검토 ②③④) */
     @media (max-width:767px){
       .cm-txt{font-size:16px;line-height:24px}
@@ -123,6 +141,12 @@
       .chat-modebar .chat-mode{height:auto;min-height:48px;border:0;padding:0 8px;background:none;font-size:14px;color:var(--muted)}
       .chat-modebar .chat-mode b{color:var(--text);font-weight:700}
       .chat-foot{padding-bottom:26px}
+      .chat-what{font-size:16px;line-height:24px}
+      .chat-keys{font-size:16px;line-height:24px;padding-left:4px}
+      .chat-pmi{font-size:16px;line-height:24px}
+      .chat-cmds .lbl,.chat-pnote{font-size:16px;line-height:24px}
+      .chat-cmd{min-height:48px;font-size:16px;line-height:24px}
+      .chat-cmd code{font-size:16px;line-height:24px}
     }
   </style>`;
 
@@ -181,14 +205,25 @@
   // 상황마다 왼쪽 '개발팀 방' 미리보기를 그 상황의 마지막 대화와 맞춘다 (단체방 검토 ⑥)
   const withDev = (m) => [{ ...ROOMS[0], m }, ...ROOMS.slice(1)];
   const list = (rooms = ROOMS, o = {}) => `<section class="pane chat-list" aria-label="방 목록"><div class="sh"><h2>방 목록 <span class="n">${o.total ?? rooms.length}</span></h2><button class="more-link">＋ 새 방</button></div>
+      <div class="chat-what">여러 직원이 함께 있는 방이에요. 팀·프로젝트마다 저절로 생기고, 직접 만들 수도 있어요.</div>
       ${o.tools || ''}<div class="rows" style="border-top:1px solid var(--line)">${rooms.map((r) => roomRow(r, o.sel ?? 'dev')).join('')}</div>
       ${o.more ? `<div class="pane-pad" style="border-top:1px solid var(--line)"><button class="more-link">${o.more}</button></div>` : ''}</section>`;
 
   const members = (o) => o.members || `리더 ${NAME[LEAD]} · ${NAME.chae} · ${NAME.pyo} · 대표`;
-  const comp = (o = {}) => `<div class="chat-foot">${o.above || ''}<div class="chat-comp"><button class="iconbtn" aria-label="파일 첨부">${ic('plus')}</button>
+  // ＋ 메뉴(fill-spec §2 #1): 파일 붙이기 / 매뉴얼대로 시키기 / ─ / 고급: 명령어 목록. "/"를 쳐도 같은 목록. 직원 패널 입력창도 같음
+  const CMDS = [['/compact', '지금까지 대화를 짧게 줄여 정리해요'], ['/clear', '대화를 비우고 새로 시작해요'], ['/review', '바뀐 내용을 검토해요'], ['/context', '지금 기억하고 있는 양을 보여 줘요']];
+  const plusMenu = () => `<div class="chat-pm" role="menu" aria-label="더 하기">
+      <button class="chat-pmi" role="menuitem">${ic('clip', 18)}<span class="grow">파일 붙이기</span></button>
+      <button class="chat-pmi" role="menuitem">${ic('book', 18)}<span class="grow">매뉴얼대로 시키기</span></button>
+      <div class="chat-pdiv" role="separator"></div>
+      <button class="chat-pmi on" role="menuitem" aria-expanded="true"><span class="al">고급</span><span class="grow">명령어 목록</span>${ic('down', 16)}</button>
+      <div class="chat-cmds" role="group" aria-label="명령어 목록"><span class="lbl">AI 명령 · 기본 명령</span>${CMDS.map(([c, d]) => `<div class="chat-cmd" role="menuitem"><code>${c}</code><span>${d}</span></div>`).join('')}</div>
+      <div class="chat-pnote">명령어를 몰라도 말로 시키면 돼요</div></div>`;
+  const comp = (o = {}) => `<div class="chat-foot">${o.menu ? plusMenu() : ''}${o.above || ''}<div class="chat-comp"><button class="iconbtn${o.menu ? ' on' : ''}" aria-label="더 하기: 파일·매뉴얼·명령어" aria-haspopup="menu"${o.menu ? ' aria-expanded="true"' : ''}>${ic('plus')}</button>
       <div class="chat-inp"><span class="ph">${o.ph || '방에 메시지 보내기…'}</span><button class="chat-mode" aria-label="전달 방식 고르기">${o.mode || '지금 전달'} ${ic('down', 14)}</button></div>
       <button class="chat-send" aria-label="보내기"${o.disabled ? ' disabled' : ''}>${ic('send')}</button></div>
-      <div class="chat-modebar"><button class="chat-mode" aria-label="전달 방식 고르기">전달: <b>${o.mode || '지금 전달'}</b> ${ic('down', 14)}</button></div></div>`;
+      <div class="chat-modebar"><button class="chat-mode" aria-label="전달 방식 고르기">전달: <b>${o.mode || '지금 전달'}</b> ${ic('down', 14)}</button></div>
+      ${o.hint ? '<div class="chat-keys"><span class="pc-only">Enter 보내기 · ⌘+Enter 줄바꿈 (윈도우는 Ctrl)</span><span class="ph-only">줄바꿈은 Enter, 보내기는 버튼</span></div>' : ''}</div>`;
   // o: { title, members, sum:[글, calm], log, foot(comp 옵션) }
   const room = (o) => `<section class="pane chat-room" aria-label="${o.title || ROOM.t}">
       <div class="chat-rh"><span class="hico">${ic('people')}</span><div class="rm"><b>${o.title || ROOM.t}</b><span>${members(o)}</span></div>
@@ -227,7 +262,13 @@
       list: list(withDev('채컬러: 시안 작업 중 · 25분째 · 09:30')),
       room: room({ sum: [`${ROOM.task} · 2명 진행 중 · 승인 기다림 없음`, true], log: `${F.order}${F.plan({ done: PLAN_OK })}${F.assign}${F.start}${F.mid}
         ${msg('chae', '09:30', '', `<div class="hstack small">${badge('info', '▶ 진행 중')}<span class="muted">채컬러 · 시안 25분째 · 최근 09:30</span></div>`)}
-        ${line(`${face('pyo', 20)} 표테스트가 쓰는 중…`)}`, foot: { mode: '끝나면 전달' } }),
+        ${line(`${face('pyo', 20)} 표테스트가 쓰는 중…`)}`, foot: { mode: '끝나면 전달', hint: true } }),
+      aside: aside([['info', '▶', '시안', '채컬러 · 진행 중'], ['info', '▶', '검수', '표테스트 · 진행 중'], ['neutral', '·', '종합 보고', `${NAME[LEAD]} · 시작 전`]])
+    }),
+    // ＋ 메뉴 열림 + 고급 '명령어 목록' 펼침(fill-spec §2 #1·#2)
+    'plus-menu': () => page({
+      list: list(withDev('채컬러: 시안 작업 중 · 25분째 · 09:30')),
+      room: room({ sum: [`${ROOM.task} · 2명 진행 중 · 승인 기다림 없음`, true], log: `${F.order}${F.plan({ done: PLAN_OK })}${F.assign}${F.start}${F.mid}`, foot: { mode: '끝나면 전달', hint: true, menu: true } }),
       aside: aside([['info', '▶', '시안', '채컬러 · 진행 중'], ['info', '▶', '검수', '표테스트 · 진행 중'], ['neutral', '·', '종합 보고', `${NAME[LEAD]} · 시작 전`]])
     }),
     waiting: () => page({

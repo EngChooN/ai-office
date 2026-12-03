@@ -43,10 +43,42 @@
     .stafftools-sum ul{margin:0;padding-left:20px;font-size:14px;line-height:22px}
     @media (max-width:767px){ .stafftools-sum ul{font-size:16px;line-height:24px} }
     .stafftools-state{display:flex;align-items:center;gap:8px;margin-top:10px}
+    .stafftools-ws{display:flex;flex-direction:column;gap:0}
+    .stafftools-ws h3{margin:0;font-size:16px;line-height:24px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+    .stafftools-ws .al{display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:4px;background:var(--surface2);color:var(--text);font-size:12px;font-weight:650}
+    .stafftools-ws .cd{font-size:13px;line-height:20px;color:var(--muted);margin:4px 0 8px}
+    .stafftools-wr{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;min-height:56px;padding:8px 0;border-top:1px solid var(--line);min-width:0}
+    .stafftools-wr .wl{flex:1 1 180px;min-width:0;font-size:14px;line-height:20px;font-weight:600}
+    .stafftools-wr .wl span{display:block;font-size:12px;line-height:18px;font-weight:400;color:var(--muted)}
+    .stafftools-sel{display:inline-flex;align-items:center;justify-content:space-between;gap:8px;min-width:180px;min-height:40px;padding:0 12px;border:1px solid var(--input);border-radius:8px;background:var(--surface);font-size:14px;font-weight:600}
+    .stafftools-sw{flex:none;width:44px;height:26px;border-radius:13px;background:var(--input);position:relative;border:0}
+    .stafftools-sw::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff}
+    .stafftools-sw.on{background:var(--primary)}
+    .stafftools-sw.on::after{left:21px}
+    .stafftools-swl{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--muted);min-height:40px}
+    .stafftools-sg{display:inline-flex;border:1px solid var(--input);border-radius:8px;overflow:hidden;max-width:100%}
+    .stafftools-sg span{display:flex;align-items:center;justify-content:center;min-height:38px;padding:0 12px;font-size:13px;font-weight:600;color:var(--muted);border-left:1px solid var(--input);white-space:nowrap}
+    .stafftools-sg span:first-child{border-left:0}
+    .stafftools-sg span.on{background:var(--sel);color:var(--press)}
+    .stafftools-use{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:14px;line-height:22px}
+    .stafftools-lv{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:8px}
+    .stafftools-lv .lm{flex:1 1 160px;min-width:0;font-size:13px;line-height:20px}
+    .stafftools-lv .lm b{display:block;font-size:15px;line-height:22px}
+    .stafftools-head .iconbtn{width:40px;height:40px}
+    @media (max-width:767px){
+      .stafftools-head .iconbtn{width:48px;height:48px}
+      .stafftools-ws h3{font-size:18px;line-height:26px}
+      .stafftools-ws .cd,.stafftools-wr .wl,.stafftools-wr .wl span,.stafftools-swl,.stafftools-use,.stafftools-lv .lm{font-size:16px;line-height:24px}
+      .stafftools-lv .lm b,.stafftools-ws .small,.stafftools-ws .kv{font-size:16px;line-height:24px}
+      .stafftools-sel{min-height:48px;font-size:16px;flex:1 1 100%}
+      .stafftools-swl{min-height:48px}
+      .stafftools-sg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);width:100%}
+      .stafftools-sg span{min-height:48px;font-size:16px;padding:0 4px}
+    }
   </style>`;
 
   const staffHead = (k = 'baek', o = {}) => `<div class="card stafftools-head">${face(k, 48)}<div class="hm"><b>${NAME[k]}</b><span>${ROLE[k]} · ${o.status || '쉬는 중'}</span></div>
-      <span class="stafftools-folder">${ic('results', 16)}shop 폴더 · 사무실 맥북</span></div>`;
+      <span class="stafftools-folder">${ic('results', 16)}shop 폴더 · 사무실 맥북</span><button class="iconbtn" aria-label="더 할 일" aria-haspopup="menu">${ic('more')}</button></div>`;
   // 기본 탭: 대화·결재·소개 / 고급 묶음: 바뀐 파일·도구 (고급 탭을 보고 있을 때만 펼쳐 보임)
   const panelTabs = (on, n = {}) => {
     const t = (label, k, cnt) => `<button class="tab${on === k ? ' on' : ''}" role="tab">${label}${cnt != null ? ` <span class="n">${cnt}</span>` : ''}</button>`;
@@ -152,6 +184,8 @@ Please commit your changes or stash them before you merge.</pre></div>`, '실행
         <div class="detail">${diffDetail({ badge: badge('err', '! 겹침') })}</div></div>`
     }),
 
+    // 소개 탭(fill-spec §6-2): 직원 레벨·[생김새 바꾸기](→ dlg-hire · look)·맨 아래 오늘 AI 사용량(+자세히: 토큰 수·누적)
+    // 업무 모드에서는 레벨 줄과 [생김새 바꾸기]를 숨김
     long: () => page({
       phoneTitle: '백서버 · 소개',
       actbar: `${btn('닫기', 'secondary', { lg: true })}${btn('저장', 'primary', { lg: true })}`,
@@ -159,11 +193,34 @@ Please commit your changes or stash them before you merge.</pre></div>`, '실행
         <div class="cols2"><div class="stack">
             <section class="pane pane-pad stack"><div class="between"><b>이름·직무</b>${R.saved('ok')}</div>
               ${R.field('이름', '백서버')}${R.field('직무', '서버·기능 개발 · 결제·정산·서버 운영·장애 대응·데이터베이스 관리·외부 결제 대행사 연동 담당', { area: true, help: '저장하면 다음 지시부터 새 이름·직무로 일해요.' })}</section>
-            <section class="pane pane-pad"><b>꾸미기</b><div class="hstack" style="margin-top:8px">${face('baek', 64)}<div class="small muted">얼굴·옷은 꾸미기에서 골라요.</div>${btn('꾸미기 열기', 'ghost')}</div></section></div>
+            <section class="pane pane-pad"><b>생김새·레벨</b><div class="stafftools-lv">${face('baek', 64)}<div class="lm"><b>Lv.3 · 지금까지 끝낸 일 42건</b><span class="muted">머리 모양·옷은 생김새 바꾸기에서 골라요.</span></div>${btn('생김새 바꾸기', 'ghost', { icon: 'edit' })}</div></section></div>
           <section class="pane pane-pad stack"><div class="between"><b>업무 지침</b><span class="small muted">14줄</span></div>
             <div class="quote read" style="max-width:none"><div class="clamp3">결제 관련 코드를 고칠 때는 반드시 테스트용 카드로 먼저 확인하고, 실제 결제가 일어나는 명령은 대표 결재를 받으세요. ${R.LONG_TEXT} 장애가 나면 먼저 고객에게 보이는 화면을 안전한 안내로 바꾼 뒤 원인을 찾으세요. 데이터베이스를 지우거나 바꾸는 명령은 백업을 확인한 뒤에만 실행하세요.</div><button class="more-link">더 보기 (전체 14줄)</button></div>
             <div class="hint">저장하면 다음 지시부터 새 지침을 따라요. 지금 하는 일에는 바뀌지 않아요.</div>
-            <div class="hstack pc-only">${btn('저장', 'primary')}${btn('닫기')}</div></section></div>`
+            <div class="hstack pc-only">${btn('저장', 'primary')}${btn('닫기')}</div></section></div>
+        <section class="pane pane-pad stack" style="gap:8px"><div class="stafftools-use"><b>오늘 AI 사용량: 보통 · ₩1,240</b></div>
+          ${R.more('<dl class="kv"><dt>오늘 쓴 양</dt><dd>입력 182,400 토큰 · 출력 21,300 토큰</dd><dt>이번 달 누적</dt><dd>₩18,760 · 2,914,000 토큰</dd><dt>직원 추가 뒤 누적</dt><dd>₩41,320</dd></dl>')}</section>`
+    }),
+    // 고급 › 도구 탭 맨 위: 일하는 방식(fill-spec §2 #4·#5) + 다른 프로그램에서 이어 하기(#7)·실패 상자(#8)
+    'work-style': () => page({
+      phoneTitle: '백서버 · 도구',
+      body: `${staffHead()}${panelTabs('tools')}
+        <section class="pane pane-pad stafftools-ws" aria-label="일하는 방식"><h3>일하는 방식</h3>
+          <div class="cd">잘 모르겠으면 그대로 두세요. 깊게·길게일수록 AI 사용량이 늘어요.</div>
+          <div class="stafftools-wr"><div class="wl">쓸 AI 종류</div><span class="stafftools-sel" role="combobox" aria-label="쓸 AI 종류">기본 (추천)${ic('down', 16)}</span>
+            <div style="flex:1 0 100%">${R.more('<dl class="kv"><dt>기본 (추천)</dt><dd>Claude Sonnet</dd><dt>빠른 AI</dt><dd>Claude Haiku</dd><dt>깊게 생각하는 AI</dt><dd>Claude Opus</dd></dl>')}</div></div>
+          <div class="stafftools-wr"><div class="wl">중간 확인 없이 끝까지<span>기획 확인·결과 검토를 건너뛰어요. 설치·돈·외부 보내기는 그래도 물어봐요.</span></div><span class="stafftools-swl"><span class="stafftools-sw" role="switch" aria-checked="false" aria-label="중간 확인 없이 끝까지"></span>꺼짐</span></div>
+          <div class="stafftools-wr"><div class="wl">빠르게 하기</div><span class="stafftools-swl"><span class="stafftools-sw" role="switch" aria-checked="false" aria-label="빠르게 하기"></span>꺼짐</span></div>
+          <div class="stafftools-wr"><div class="wl">생각 깊이</div><span class="stafftools-sg" role="radiogroup" aria-label="생각 깊이">${['보통', '깊게', '아주 깊게'].map((t, i) => `<span class="${i === 0 ? 'on' : ''}" role="radio" aria-checked="${i === 0}">${i === 0 ? '✓ ' : ''}${t}</span>`).join('')}</span></div>
+          <div class="stafftools-wr"><div class="wl">대화 기억</div><span class="stafftools-sg" role="radiogroup" aria-label="대화 기억">${['짧게', '보통', '길게', '최대'].map((t, i) => `<span class="${i === 1 ? 'on' : ''}" role="radio" aria-checked="${i === 1}">${i === 1 ? '✓ ' : ''}${t}</span>`).join('')}</span></div>
+        </section>
+        <section class="pane pane-pad stafftools-ws stack" style="gap:8px" aria-label="다른 프로그램에서 이어 하기"><h3><span class="al">고급</span>다른 프로그램에서 이어 하기</h3>
+          <div class="hstack"><span class="grow small" style="min-width:180px">이 직원과의 대화를 Claude 프로그램에서 계속해요.</span>${btn('이어 하기', 'secondary')}</div>
+          <div class="failbox" role="alert"><b>! 이어 하지 못했어요 · Claude 프로그램이 이 PC에 설치돼 있어야 해요</b><div class="hstack" style="margin-top:8px">${btn('설치 방법 보기', 'secondary')}</div></div>
+          ${R.more('<div class="small muted">이 PC에서 아래 명령으로 같은 대화를 이어요.</div><div class="hscroll"><pre class="stafftools-out">cd ~/projects/shop && claude --resume 3f2a9c1e</pre></div>')}
+        </section>
+        <div class="between"><div><b>이 직원이 쓸 도구</b><div class="small muted">지금 하는 일이 끝나면 다음 일부터 바뀐 도구로 일해요.</div></div></div>
+        <div class="cards">${TOOLS(false)}</div>`
     }),
 
     many: () => {

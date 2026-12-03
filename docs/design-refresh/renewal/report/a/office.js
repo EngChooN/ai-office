@@ -53,15 +53,61 @@
     .office-blank b{font-size:18px;line-height:26px}
     .office-blank p{margin:0;font-size:14px;line-height:22px;color:var(--muted);max-width:360px}
     @media (max-width:767px){.office-blank p{font-size:16px;line-height:24px}}
+    /* 회사 레벨 줄(B4-①): 층 칩 오른쪽, 폰은 층 칩 아래 한 줄 */
+    .office-lv{display:flex;align-items:center;gap:4px 8px;flex-wrap:wrap;font-size:13px;line-height:20px;color:var(--muted);min-width:0}
+    .office-lv b{color:var(--text)}
+    .office-lv .progress{width:72px;flex:none}
+    .office-lv .more-link{padding:0;min-height:0}
+    .office-next{background:var(--sel);border:1px solid #A9B9EE;border-radius:8px;padding:8px 12px;font-size:13px;line-height:20px;color:var(--press)}
+    @media (max-width:767px){.office-floors .office-lv{order:5}.office-lv{flex-basis:100%;font-size:16px;line-height:24px}.office-lv .more-link{font-size:16px;min-height:48px}.office-next{font-size:16px;line-height:24px}}
+    /* 지도 확대·축소(B3-①): 오른쪽 아래 세로 묶음, PC 40 / 폰 48 */
+    .office-zoom{position:absolute;right:8px;bottom:8px;display:flex;flex-direction:column;gap:4px;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:4px;box-shadow:0 2px 8px rgba(0,0,0,.18)}
+    .office-zoom button{width:40px;height:40px;border:0;border-radius:8px;background:none;display:flex;align-items:center;justify-content:center;font:inherit;font-size:20px;line-height:20px;font-weight:700;color:var(--text);padding:0}
+    .office-zoom button:disabled{color:var(--muted);opacity:.5}
+    @media (max-width:767px){.office-zoom{gap:2px;padding:2px}.office-zoom button{width:48px;height:48px}}
+    .office-gest{font-size:12px;line-height:18px;color:var(--muted)}
+    @media (max-width:767px){.office-gest,.office-legend{font-size:16px;line-height:24px}}
+    /* 꾸미기 중 고른 물건(B3-②) */
+    .office-selbox{position:absolute;width:11%;aspect-ratio:1;transform:translate(-50%,-50%);border:2px solid var(--primary);border-radius:6px;background:rgba(49,86,200,.12);display:flex;align-items:center;justify-content:center}
+    .office-selbox img{width:78%;height:auto;image-rendering:pixelated}
+    .office-tbar{position:absolute;left:50%;bottom:calc(100% + 8px);transform:translateX(-50%);display:flex;align-items:center;gap:6px;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:6px;box-shadow:0 4px 12px rgba(0,0,0,.22);white-space:nowrap}
+    .office-tbar .btn{min-height:40px;padding:8px 10px;white-space:nowrap}
+    @media (max-width:1023px){.office-tbar .tn{display:none}.office-tbar .btn{padding:8px}}
+    .office-tbar .tn{font-size:12px;line-height:18px;font-weight:700;color:var(--muted);padding:0 4px}
+    @media (max-width:767px){.office-tbar{display:none}}
+    .office-tools4{display:none}
+    @media (max-width:767px){.office-tools4{display:flex;flex-direction:column;gap:8px}.office-tools4 .g{display:grid;grid-template-columns:1fr 1fr;gap:8px}.office-tools4 .btn{min-height:48px}}
+    .office-red.btn{color:var(--err)}
+    @media (max-width:767px){.office-drawer.office-de{max-height:42vh}.office-drawer .hint,.office-item,.office-drawer .saved{font-size:16px;line-height:24px}.office-drawer .fchip{font-size:16px}}
+    .office-dfoot{display:flex;gap:8px;flex-wrap:wrap;justify-content:space-between}
+    @media (max-width:767px){.office-dfoot .btn{flex:1 1 100%}}
+    /* 건물 외관(B4-②) */
+    .office-outbox{display:flex;flex-direction:column;gap:2px;border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:var(--surface2)}
+    .office-outbox b{font-size:18px;line-height:26px}
+    .office-outbox span{font-size:13px;line-height:20px;color:var(--muted)}
+    .office-outimg{display:block;width:100%;aspect-ratio:720/479;object-fit:cover;border-radius:8px;image-rendering:pixelated}
+    .office-outpic{aspect-ratio:16/10;border:2px dashed var(--input);border-radius:8px;background:var(--surface2);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;text-align:center;padding:16px 72px 16px 16px;font-size:13px;line-height:20px;color:var(--muted)}
+    .office-outpic b{font-size:15px;line-height:22px;color:var(--text)}
+    .office-outact{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+    @media (max-width:767px){.office-outbox span,.office-outpic{font-size:16px;line-height:24px}.office-outpic{padding-right:64px}.office-outact .btn{flex:1 1 100%}}
   </style>`;
 
   // 지도 위 표시: [얼굴 키, x%, y%, kind, 글]
   const PINS = [['ryu', 24, 42, 'info', '▶ 주간 매출 요약'], ['baek', 62, 34, 'info', '▶ 서버 로그 정리'], ['chae', 40, 72, '', '– 쉬는 중'], ['pyo', 78, 66, 'wait', '? 확인 필요']];
   const pin = ([k, x, y, kind, t]) => `<div class="office-pin" style="left:${x}%;top:${y}%"><span class="bb ${kind}">${t}</span><span class="nm">${NAME[k]}</span></div>`;
-  const stage = (o = {}) => `<div class="office-stage${o.dim ? ' dim' : ''}">${o.noMap ? `<div style="aspect-ratio:16/10;background:var(--surface2)"></div>` : R.map()}${(o.pins || []).map(pin).join('')}${o.cover || ''}</div>`;
-  const floors = (list = [['1층 사무실', true], ['2층 회의실'], ['옥상 휴게실']], o = {}) => `<div class="office-floors">${list.map(([t, on]) => R.chip(t, !!on)).join('')}<span class="grow"></span>${o.right ?? btn('꾸미기', 'secondary', { icon: 'edit' })}</div>`;
-  const legend = (w = 2, q = 1, r = 1) => `<div class="office-legend"><span>▶ 일하는 중 ${w}</span><span>⏳ 확인 필요 ${q}</span><span>– 쉬는 중 ${r}</span><span>지도는 보기 전용 · 직원을 누르면 직원 패널이 열려요</span></div>`;
-  const stageBox = (o = {}) => `<section class="office-stagebox" aria-label="사무실 지도">${floors(o.floors, o)}${stage(o)}${o.legend ?? legend()}</section>`;
+  const stage = (o = {}) => `<div class="office-stage${o.dim ? ' dim' : ''}">${o.noMap ? `<div style="aspect-ratio:16/10;background:var(--surface2)"></div>` : R.map()}${(o.pins || []).map(pin).join('')}${o.sel || ''}${o.cover || ''}${zoom(o.noMap)}</div>`;
+  // 회사 레벨 줄(B4-①). 레벨은 끝낸 업무로 오른다. 레벨 이름은 지금 앱 shared/officeLevel.ts LEVEL_TABLE 그대로. 업무 모드에서는 숨김
+  const lvRow = (o = {}) => `<div class="office-lv"><b>회사 Lv.4 · 작은 사무실</b><div class="progress" role="progressbar" aria-label="다음 확장까지" aria-valuenow="72" aria-valuemin="0" aria-valuemax="100"><i style="width:72%"></i></div><span>다음 확장까지 끝낸 업무 8건</span><button class="more-link" aria-expanded="${!!o.nextOpen}">다음 확장 보기</button></div>`;
+  // 다음 확장 보기를 누르면 열리는 작은 설명 상자(마우스 올림만으로 열지 않음)
+  const nextBox = () => '<div class="office-next" role="note">Lv.5 ‘회의실 독립’이 되면 유리벽 회의실이 생겨요</div>';
+  // 층 칩 줄: 맨 앞 [밖으로] 칩(B4-②) → 층 칩 → 회사 레벨 → 꾸미기
+  const floors = (list = [['1층 사무실', true], ['2층 회의실'], ['옥상 휴게실']], o = {}) => `<div class="office-floors">${R.chip('‹ 밖으로')}${list.map(([t, on]) => R.chip(t, !!on)).join('')}${o.noLv ? '' : lvRow(o)}<span class="grow"></span>${o.right ?? btn('꾸미기', 'secondary', { icon: 'edit' })}</div>${o.nextOpen ? nextBox() : ''}`;
+  // 범례: '지도는 보기 전용' 문구는 뺌(확대는 됨, B3-①)
+  const legend = (w = 2, q = 1, r = 1) => `<div class="office-legend"><span>▶ 일하는 중 ${w}</span><span>⏳ 확인 필요 ${q}</span><span>– 쉬는 중 ${r}</span><span>직원을 누르면 직원 패널이 열려요</span></div>`;
+  // 확대·축소·전체 보기(아이콘만, 이름은 aria-label) + 지도 아래 조작 안내
+  const zoom = (dis) => `<div class="office-zoom" role="group" aria-label="지도 크기"><button aria-label="크게"${dis ? ' disabled' : ''}>＋</button><button aria-label="작게"${dis ? ' disabled' : ''}>－</button><button aria-label="전체 보기"${dis ? ' disabled' : ''}>⤢</button></div>`;
+  const gest = () => '<div class="office-gest"><span class="pc-only">⌘ 누른 채 스크롤하면 크게·작게 볼 수 있어요</span><span class="ph-only">두 손가락으로 벌리면 크게 볼 수 있어요</span></div>';
+  const stageBox = (o = {}) => `<section class="office-stagebox" aria-label="사무실 지도">${floors(o.floors, o)}${stage(o)}${gest()}${o.legend ?? legend()}</section>`;
 
   const ST = { work: ['info', '▶ 일하는 중'], wait: ['wait', '⏳ 확인 필요'], rest: ['neutral', '– 쉬는 중'], err: ['err', '! 문제 생김'], done: ['ok', '✓ 방금 끝냄'] };
   const sRow = ([k, s, m, sel]) => R.row({ f: k, t: NAME[k], k: ROLE[k], b: ST[s], m, sel });
@@ -81,7 +127,7 @@
     ['쉬는 중 1', '', [['chae', 'rest', '최근: 로그인 화면 수정 · 어제 17:20']]]
   ];
 
-  const aside = (k = 'ryu', o = {}) => `<aside class="office-aside stack"><div class="card"><div class="hstack">${face(k, 40)}<div class="grow"><b>${NAME[k]}</b><div class="small muted">${ROLE[k]} · 1층 창가 자리</div></div></div>
+  const aside = (k = 'ryu', o = {}) => `<aside class="office-aside stack"><div class="card"><div class="hstack">${face(k, 40)}<div class="grow"><b>${NAME[k]}</b><div class="small muted">${ROLE[k]} · 1층 창가 자리</div><div class="small muted">Lv.3 · 지금까지 끝낸 일 42건</div></div></div>
       <hr class="divider" style="margin:12px 0">
       <div class="lbl-s">지금 하는 일</div><div class="small">${o.now || '▶ 주간 매출 요약 · 12분째 · 최근 14:05'}</div>
       <div class="act">${btn('대화 열기', 'primary')}${btn('일 시키기')}</div></div>
@@ -97,15 +143,15 @@
 
   // 꾸미기 서랍
   const ITEMS = [['나무 책상', true], ['화분', false], ['샌드백', false], ['소파', false], ['칠판', false], ['커피머신', false]];
-  const drawer = (o = {}) => `<div class="office-veil"></div><aside class="drawer office-drawer" role="dialog" aria-label="꾸미기">
+  const drawer = (o = {}) => `<div class="office-veil"></div><aside class="drawer office-drawer${o.cls ? ` ${o.cls}` : ''}" role="dialog" aria-label="꾸미기">
       <div class="grab ph-only"></div>
       <div class="between"><h2>꾸미기 · 1층</h2><button class="iconbtn" aria-label="닫기">${ic('close')}</button></div>
       ${o.top || ''}
       <div class="hstack">${R.chip('가구', true)}${R.chip('바닥')}${R.chip('벽')}${R.chip('직원 옷')}</div>
-      <div class="office-items">${(o.items || ITEMS).map(([t, on]) => `<div class="office-item${on ? ' on' : ''}"><i></i><b>${t}</b><div class="muted">${on ? '✓ 놓음' : '가진 것'}</div></div>`).join('')}</div>
+      <div class="office-items">${(o.items || ITEMS).map(([t, on]) => `<div class="office-item${on ? ' on' : ''}"><i></i><b>${t}</b><div class="muted">${on === 'sel' ? '▶ 고름' : on ? '✓ 놓음' : '가진 것'}</div></div>`).join('')}</div>
       ${o.more || ''}
-      <div class="hint">놓은 물건은 바로 저장돼요. 업무 모드에서는 꾸미기가 숨겨져요.</div>
-      <div class="hstack" style="justify-content:flex-end">${o.saved || R.saved('ok', '14:22')}${btn('닫기')}</div>
+      <div class="hint">놓은 물건은 바로 저장돼요. 업무 모드에서는 꾸미기가 숨겨져요.${o.hint || ''}</div>
+      ${o.foot || `<div class="hstack" style="justify-content:flex-end">${o.saved || R.saved('ok', '14:22')}${btn('닫기')}</div>`}
     </aside>`;
 
   R.page('office', {
@@ -114,16 +160,16 @@
       sub: '1층 사무실 · 직원 0명 · 예시 자료',
       counts: { today: 0, inbox: 0 },
       actions: '',
-      body: grid(`<section class="office-stagebox" aria-label="빈 사무실">${floors([['1층 사무실', true]], { right: '' })}
+      body: grid(`<section class="office-stagebox" aria-label="빈 사무실">${floors([['1층 사무실', true]], { right: '', noLv: true })}
           <div class="office-blank"><b>아직 사무실에 직원이 없어요</b><p>첫 직원을 데려오면 빈자리에 앉아 일하는 모습이 여기에 보여요. 직원 추가 → 첫 업무 맡기기 → 결재함에서 확인, 세 단계면 돼요.</p>${btn('＋ 첫 직원 데려오기', 'primary', { lg: true })}<button class="more-link">처음 안내 다시 보기 ›</button></div></section>`,
         `<section class="pane pc-only"><div class="sh"><h2>1층 직원 <span class="n">0</span></h2></div><div class="pane-pad small muted" style="padding-top:0">직원을 데려오면 이 목록에 이름과 하는 일이 나와요.</div></section>`)
     }),
     loading: () => page({
-      body: `${R.loading('사무실 지도를 불러오는 중…')}` + grid(`<section class="office-stagebox" aria-hidden="true"><div class="hstack"><span class="sk" style="width:96px;height:36px"></span><span class="sk" style="width:96px;height:36px"></span></div><span class="sk" style="height:auto;aspect-ratio:16/10"></span><span class="sk s"></span></section>`,
+      body: `${R.loading('사무실 지도를 불러오는 중…')}` + grid(`<section class="office-stagebox" aria-hidden="true"><div class="hstack"><span class="sk" style="width:96px;height:36px"></span><span class="sk" style="width:96px;height:36px"></span><span class="sk" style="width:200px;height:20px"></span></div><div class="office-stage"><span class="sk" style="height:auto;aspect-ratio:16/10"></span>${zoom(true)}</div><span class="sk s"></span></section>`,
         `<section class="pane"><div class="sh"><h2>1층 직원</h2></div>${R.skRows(4)}</section>`)
     }),
     progress: () => page({
-      body: grid(stageBox({ pins: [['ryu', 24, 42, 'info', '▶ 주간 매출 요약'], ['baek', 62, 34, 'info', '▶ 서버 로그 정리'], ['chae', 40, 72, 'info', '▶ 랜딩 시안 정리'], ['pyo', 78, 66, '', '– 쉬는 중']], legend: legend(3, 0, 1) }),
+      body: grid(stageBox({ pins: [['ryu', 24, 42, 'info', '▶ 주간 매출 요약'], ['baek', 62, 34, 'info', '▶ 서버 로그 정리'], ['chae', 40, 72, 'info', '▶ 랜딩 시안 정리'], ['pyo', 78, 66, '', '– 쉬는 중']], legend: legend(3, 0, 1), nextOpen: true }),
         staffList([['일하는 중 3', '', [['ryu', 'work', '주간 매출 요약 · 12분째 · 최근 14:05', true], ['baek', 'work', '서버 로그 정리 · 3분째'], ['chae', 'work', '랜딩 시안 정리 · 2/3단계']]], ['쉬는 중 1', '', [['pyo', 'rest', '최근: 결제 기능 도구 설치 · 13:40']]]]),
         { aside: aside('ryu') })
     }),
@@ -158,13 +204,48 @@
       return page({
         sub: '5개 층 · 직원 24명 · 예시 자료',
         body: grid(`<section class="office-stagebox" aria-label="사무실 지도">
-            <div class="hscroll"><div class="office-floors" style="flex-wrap:nowrap">${[['1층 개발', true], ['2층 디자인'], ['3층 분석'], ['4층 회의실'], ['5층 휴게실'], ['옥상']].map(([t, on]) => R.chip(t, !!on)).join('')}</div></div>
+            <div class="hscroll"><div class="office-floors" style="flex-wrap:nowrap">${R.chip('‹ 밖으로')}${[['1층 개발', true], ['2층 디자인'], ['3층 분석'], ['4층 회의실'], ['5층 휴게실'], ['옥상']].map(([t, on]) => R.chip(t, !!on)).join('')}</div></div>
+            ${lvRow()}
             <div class="office-mini pc-only">${[['1층 개발', '▶ 6 · ⏳ 2', true], ['2층 디자인', '▶ 3 · ⏳ 1'], ['3층 분석', '▶ 4'], ['4층 회의실', '회의 1 진행 중']].map(([t, s, on]) => `<div class="${on ? 'on' : ''}"><b>${t}</b>${s}</div>`).join('')}</div>
-            ${stage({ pins: PINS })}${legend(13, 3, 8)}</section>`,
-          staffList([['확인 필요 3', 'wait', [['pyo', 'wait', '결제 기능 도구 설치 · 1시간 12분'], ['baek', 'wait', '기능 안내 문서 질문 · 48분'], ['chae', 'wait', '배너 시안 검토 · 20분']]], ['일하는 중 13', '', rows]], {
+            ${stage({ pins: PINS })}${gest()}${legend(13, 3, 8)}</section>`,
+          // 자리 부족 띠(B4-①, 대조 104) // 동작 확인 필요: 자리가 모자랄 때 실제로 휴게실에서 일하는지
+          R.banner('info', '책상이 모자라 2명은 휴게실에서 일해요', '회사가 Lv.5가 되면 책상이 늘어요', btn('상점에서 책상 보기')) + staffList([['확인 필요 3', 'wait', [['pyo', 'wait', '결제 기능 도구 설치 · 1시간 12분'], ['baek', 'wait', '기능 안내 문서 질문 · 48분'], ['chae', 'wait', '배너 시안 검토 · 20분']]], ['일하는 중 13', '', rows]], {
             title: '전체 직원', total: 24, doneToday: 41, more: '모두 보기 24명 ›',
             tools: `<div class="office-tools"><div class="inp">${ic('search', 16)}<span class="ph">이름·직무 찾기</span></div>${R.chip(`${ic('filter', 16)} 층: 1층`, true)}</div>`
           }), { aside: aside('pyo', { now: '⏳ 결제 기능 도구 설치 승인 기다림' }) })
+      });
+    },
+
+    // 건물 외관(B4-②). 그림은 지금 앱 외관 E2 1층 상가 Lv.4(차양) 그대로(docs/specs/office-iso-art/c3-exterior-e2.png).
+    // 업무 모드에서는 외관·확장 전체를 숨김
+    outside: () => page({
+      sub: '건물 밖 · 직원 4명 · 예시 자료',
+      phoneActions: `<button class="iconbtn" aria-label="직원 찾기">${ic('search')}</button>`,
+      body: grid(`<section class="office-stagebox" aria-label="건물 외관">
+          <div class="office-outbox"><b>Lv.4 작은 사무실</b><span>1층 상가 · 건물을 누르면 들어가요</span></div>
+          <div class="office-stage"><img class="office-outimg" src="${R.asset('exterior-lv4.webp')}" alt="Lv.4 건물 외관: 차양 달린 1층 상가">${zoom()}</div>
+          ${gest()}
+          ${nextBox()}
+          <div class="office-outact">${btn('다음 확장 보기')}${btn('들어가기', 'primary')}</div></section>`,
+        staffList(BASE_GROUPS, { title: '건물 안 직원' }), { aside: aside('ryu') })
+    }),
+
+    // 꾸미기 중 물건 하나(화분)를 고른 상태(B3-②). PC: 물건 바로 위 도구 줄 / 폰: 서랍 맨 위 2×2 버튼. 순서 고정: 옮기기 → 돌리기 → 서랍에 넣기 → 놓기
+    // [이 층 전부 치우기…]를 누르면 확인 창: "1층 물건 12개를 모두 서랍에 넣을까요? 지우지는 않아요. 서랍에서 다시 놓을 수 있어요." [취소] [모두 넣기]
+    // 꾸미는 동안 직원을 눌러도 직원 패널이 열리지 않는다(대조 119, 규칙은 서랍 안내 글로). 업무 모드에서는 꾸미기 버튼 자체가 없음
+    'decor-edit': () => {
+      const TOOLS = [btn('옮기기'), btn('돌리기 ↻'), btn('서랍에 넣기'), btn('놓기', 'primary')];
+      const sel = `<div class="office-selbox" style="left:50%;top:62%"><img src="${R.asset('furn-flower-pot.png')}" alt="고른 물건: 화분">
+        <div class="office-tbar" role="toolbar" aria-label="고른 물건 화분"><span class="tn">화분</span>${TOOLS.join('')}</div></div>`;
+      return page({
+        body: grid(stageBox({ pins: PINS.filter(([k]) => k !== 'chae'), sel, right: btn('꾸미는 중', 'secondary', { icon: 'edit' }) }), staffList(BASE_GROUPS)),
+        overlay: drawer({
+          cls: 'office-de',
+          items: [['나무 책상', true], ['화분', 'sel'], ['샌드백', false], ['소파', false], ['칠판', false], ['커피머신', false]],
+          top: `<div class="office-tools4" role="toolbar" aria-label="고른 물건 화분"><b>고른 물건: 화분</b><div class="g">${TOOLS.join('')}</div></div>`,
+          hint: '<br>꾸미는 동안은 직원 패널이 열리지 않아요.<span class="pc-only"><br>R 돌리기 · Shift+R 반대로 · Enter 놓기 · Delete 서랍에 넣기 · Esc 취소</span>',
+          foot: `<div class="office-dfoot">${btn('고르기 취소')}${btn('이 층 전부 치우기…', 'ghost').replace('class="btn ghost"', 'class="btn ghost office-red"')}</div>`
+        })
       });
     }
   });

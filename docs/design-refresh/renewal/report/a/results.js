@@ -26,6 +26,10 @@
     .results-site.m .rs-hero{padding:3px 4px}
     .results-site.m .rs-hero b{font-size:8px;line-height:10px}
     .results-site.m .rs-nav{padding:2px 4px}
+    .results-veil{position:fixed;inset:0;z-index:29;background:rgba(0,0,0,.36)}
+    .results-sheet{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--surface);border-radius:12px 12px 0 0;box-shadow:var(--shadow-win);padding:8px 16px 34px;display:flex;flex-direction:column}
+    .results-sheet h2{font-size:20px;line-height:28px;margin:0 0 4px}
+    .results-mi{display:flex;align-items:center;gap:10px;min-height:48px;padding:0 8px;border:0;background:none;border-radius:8px;font:inherit;font-size:16px;line-height:24px;color:var(--text);text-align:left;width:100%}
     .results-proposal{display:inline-flex;align-items:center;gap:4px;font-size:11px;line-height:16px;color:var(--press);background:var(--sel);border-radius:4px;padding:1px 6px;font-weight:600}
   </style>`;
 
@@ -110,9 +114,14 @@
 
   const head = {
     active: 'results', title: '보고·결과물', sub: '끝난 업무의 결과·보고·첨부·관련 대화를 한곳에 · 예시 자료',
-    actions: btn('하루 기록 보기', 'secondary', { icon: 'calendar' })
+    // B8: 데모데이 여는 곳 — 머리 맨 왼쪽 보조 버튼, 폰은 머리 ⋯ 메뉴 안 "데모데이 열기". 업무 모드에서는 숨김
+    actions: `${btn('🎤 데모데이 열기')}${btn('하루 기록 보기', 'secondary', { icon: 'calendar' })}`,
+    phoneActions: `<button class="iconbtn" aria-label="찾기">${ic('search')}</button><button class="iconbtn" aria-label="더 할 일: 데모데이 열기·하루 기록" aria-haspopup="menu">${ic('more')}</button>`
   };
   const page = (o) => CSS + R.shell({ ...head, ...o });
+  // 폰 머리 ⋯ 메뉴(열린 모습): 데모데이 열기 · 하루 기록 보기
+  const phoneMore = `<div class="ph-only"><div class="results-veil"></div><div class="results-sheet" role="menu" aria-label="더 할 일"><div class="grab"></div><h2>더 할 일</h2>
+      <button class="results-mi" role="menuitem">🎤 데모데이 열기</button><button class="results-mi" role="menuitem">${ic('calendar')}하루 기록 보기</button>${btn('닫기', 'secondary', { block: true })}</div></div>`;
 
   R.page('results', {
     // 빈 화면: 0인 요약 칸은 빼고 새 업무 하나 먼저 (D27과 같은 원칙)
@@ -176,6 +185,7 @@
 
     many: () => page({
       counts: { today: 3, inbox: 128 },
+      overlay: phoneMore,
       body: `${filters({ q: '검토', period: 'all', type: '화면', proj: '앱' })}
         <div class="hstack small muted"><b style="color:var(--text)">342건 중 61건</b><span>· 조건: ‘검토’ · 화면 · 앱 · 전체 기간</span><button class="more-link">필터 지우기</button></div>
         <div class="split has-aside"><div class="list">${list(`${day('오늘 · 4건', [RES[0], { ...RES[2], id: 'b1', t: '배너 3종 색 검토', when: '오늘 10:02' }], 'home')}${day('이번 주 · 18건', [RES[2], { ...RES[3], id: 'b2', t: '결제 화면 검토', types: [['screen', 4]] }, { ...RES[0], id: 'b3', t: '설정 화면 검토', f: 'chae', when: '11월 30일 16:40' }])}${day('지난달 · 39건', [{ ...RES[2], id: 'b4', t: '온보딩 화면 검토', when: '11월 12일' }])}`, { count: 61, note: '‘검토’ 검색 · 완료 시각 순', more: '50건 더 보기 (남은 55건) ›' })}</div>

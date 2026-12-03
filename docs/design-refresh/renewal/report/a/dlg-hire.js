@@ -53,6 +53,41 @@
   .dlg-hire-folders{display:flex;gap:8px;flex-wrap:wrap}
   .dlg-hire-folders .f{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 12px;border:1px solid var(--input);border-radius:8px;font-size:13px;font-weight:600;background:var(--surface)}
   .dlg-hire-folders .f.on{border-color:var(--primary);background:var(--sel);color:var(--press)}
+  .dlg-hire-who{display:flex;align-items:center;gap:10px;min-width:0}
+  .dlg-hire-who b{font-size:15px;line-height:22px}
+  .dlg-hire-who span{font-size:13px;line-height:20px;color:var(--muted)}
+  .dlg-hire-fx{display:flex;flex-direction:column;gap:12px}
+  .dlg-hire-fx h3{margin:0 0 2px;font-size:13px;line-height:20px;color:var(--muted);font-weight:700}
+  .dlg-hire-fx h3.stop{color:var(--err)}
+  .dlg-hire-fx ul{margin:0;padding-left:20px;font-size:14px;line-height:22px}
+  .dlg-hire-jobsbox{background:var(--surface2);border-radius:8px;padding:10px 12px;font-size:14px;line-height:22px;margin-top:8px}
+  .dlg-hire-jobsbox ul{list-style:none;padding:0;margin:0 0 4px}
+  .dlg-hire-jobsbox li{overflow-wrap:anywhere}
+  .dlg-hire-jobsbox .n{color:var(--muted);font-size:13px}
+  .dlg-hire-look{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+  @media (min-width:768px){ .dlg-hire-look{grid-template-columns:220px minmax(0,1fr)} }
+  .dlg-hire-pv{display:flex;flex-direction:column;align-items:center;gap:12px;padding:16px;background:var(--surface2);border-radius:12px}
+  .dlg-hire-pv .av{border-radius:16px}
+  .dlg-hire-pv b{font-size:15px;line-height:22px}
+  .dlg-hire-parts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+  .dlg-hire-part{display:flex;align-items:center;justify-content:center;gap:4px;min-height:48px;padding:4px 8px;border:1px solid var(--input);border-radius:8px;font-size:13px;line-height:18px;font-weight:600;text-align:center;background:var(--surface)}
+  .dlg-hire-part.on{border:2px solid var(--primary);background:var(--sel);color:var(--press)}
+  .dlg-hire-cl{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;padding:8px 0;border-top:1px solid var(--line)}
+  .dlg-hire-cl .cn{flex:0 0 64px;font-size:13px;line-height:20px;font-weight:600}
+  .dlg-hire-cl .sws{display:flex;gap:6px;flex-wrap:wrap}
+  .dlg-hire-cl i{width:32px;height:32px;border-radius:50%;border:1px solid var(--line);display:inline-flex;align-items:center;justify-content:center;color:#fff;font-style:normal;font-size:13px;font-weight:800}
+  .dlg-hire-cl i.on{outline:2px solid var(--primary);outline-offset:2px}
+  .dlg-hire-saved{font-size:13px;line-height:20px;color:var(--muted);text-align:right}
+  .dlg-hire-look .tabs{min-width:max-content}
+  @media (max-width:767px){
+    .dlg-hire-who b,.dlg-hire-fx ul,.dlg-hire-jobsbox,.dlg-hire-pv b,.dlg-hire-saved{font-size:16px;line-height:24px}
+    .dlg-hire-fx h3,.dlg-hire-jobsbox .n,.dlg-hire-who span,.dlg-hire-cl .cn{font-size:16px;line-height:24px}
+    .dlg-hire-part{font-size:16px;line-height:22px}
+    .dlg-hire-parts{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .dlg-hire-cl i{width:48px;height:48px}
+    .dlg-hire-cl .cn{flex:1 0 100%}
+    .dlg-hire-saved{text-align:left}
+  }
   @media (max-width:767px){
     .dlg-hire-opt .om b,.dlg-hire-check .mm b,.dlg-hire-mi .mm b,.dlg-hire-picked .mm b,.dlg-hire-fix b{font-size:16px;line-height:24px}
     .dlg-hire-opt .om span,.dlg-hire-check .mm span,.dlg-hire-mi .mm span,.dlg-hire-picked .mm span{font-size:14px;line-height:22px}
@@ -129,7 +164,38 @@
           <div class="ctl"><span class="dlg-hire-sel" aria-label="쓸 AI">${e}${ic('down', 14)}</span>${added ? badge('ok', '✓ 추가함') : fail ? btn('다시 시도', 'primary', { icon: 'retry' }) : btn('추가')}</div></div>`;
       }).join('')}</div>`;
 
+  // 퇴사 확인(fill-spec B1②): 멈추는 것 / 남는 것 / 되돌릴 수 없음. 첫 초점은 [취소], 닫으면 패널 ⋯로 돌아감
+  // 끝나면 알림(이 칸에는 그리지 않음): "류데이터가 퇴사했어요" / "멈춘 일 2건은 업무 보드에 있어요" / [업무 보드 보기]
+  const retire = () => win({
+    title: `${NAME.ryu}를 퇴사시킬까요?`,
+    body: `<div class="dlg-hire-who">${face('ryu', 40)}<div><b>${NAME.ryu}</b> <span>· ${ROLE.ryu} · 분석팀</span></div></div>
+      <div class="dlg-hire-fx">
+        <div><h3 class="stop">멈추는 것</h3><ul><li>지금 하던 일 2건이 멈춰요. 기다리던 결재 1건은 ‘퇴사로 취소됨’이 돼요.</li></ul>
+          <div class="dlg-hire-jobsbox"><ul><li>▶ 주간 매출 요약 · 12분째</li><li>▶ 고객 문의 분류표 정리 · 3분째</li></ul><span class="n">업무 보드에서 다른 직원에게 맡길 수 있어요</span></div></div>${'' /* 확인 필요: 멈춘 업무가 보드에 남는지 */}
+        <div><h3>남는 것</h3><ul><li>대화 기록·보고·결과물은 그대로 남아요. 기록에는 ‘퇴사자’로 보여요.</li></ul></div>
+        <div><h3>되돌릴 수 없음</h3><ul><li>되돌릴 수 없어요. 같은 일을 하려면 새 직원을 데려와야 해요.</li></ul></div>${'' /* 확인 필요: 같은 직원을 다시 들이는 기능이 있는지 */}
+      </div>`,
+    actions: `${btn('취소')}${btn('퇴사시키기', 'danger')}`
+  });
+
+  // 생김새 바꾸기(fill-spec B3③): 지금 앱(1.10.1) 부품 고르기 기준. 부품은 글 칸으로만 표시(새 그림 없음), 얼굴은 지금 앱 그림
+  // 업무 모드에서는 '생김새 바꾸기' 버튼 자체를 숨김
+  const COLORS = [['머리색', ['#2B2118', '#6B4A2B', '#C99A5B', '#8A8F99', '#B5473A']], ['피부', ['#F6D7BD', '#E9BE97', '#C98F64', '#8D5A3B']], ['옷 색', ['#3156C8', '#2F7D4B', '#C2577A', '#E0A526', '#4A4F5C']], ['바지 색', ['#26324A', '#5B6578', '#7A5A3A', '#1F1F1F']]];
+  const look = () => win({
+    wide: true, title: `${NAME.ryu} 생김새 바꾸기`,
+    body: `<div class="dlg-hire-look">
+        <div class="dlg-hire-pv">${face('ryu', 128)}<b>${NAME.ryu}</b>${btn('아무거나 골라 보기', 'secondary', { icon: 'retry' })}</div>
+        <div class="stack" style="gap:12px"><div class="hscroll">${R.tabs([['머리 모양', null, true], ['옷', null], ['얼굴 소품', null], ['머리 소품', null]])}</div>
+          <div class="dlg-hire-parts" role="radiogroup" aria-label="머리 모양">${['짧은 머리', '단발', '긴 머리', '묶은 머리', '곱슬 머리', '올린 머리'].map((t, i) => `<span class="dlg-hire-part${i === 0 ? ' on' : ''}" role="radio" aria-checked="${i === 0}">${i === 0 ? '✓ ' : ''}${t}</span>`).join('')}</div>
+          <div>${COLORS.map(([n, cs], j) => `<div class="dlg-hire-cl"><span class="cn">${n}</span><span class="sws" role="radiogroup" aria-label="${n}">${cs.map((c, i) => `<i class="${i === (j === 2 ? 0 : 1) ? 'on' : ''}" style="background:${c}" role="radio" aria-checked="${i === (j === 2 ? 0 : 1)}" aria-label="${n} ${i + 1}">${i === (j === 2 ? 0 : 1) ? '✓' : ''}</i>`).join('')}</span></div>`).join('')}</div>
+        </div></div>
+      <div class="dlg-hire-saved">고르면 바로 저장돼요</div>`,
+    actions: btn('닫기')
+  });
+
   R.page('dlg-hire', {
+    retire: () => back({ overlay: retire() }),
+    look: () => back({ overlay: look() }),
     step1: () => back({ overlay: hire(1, step1()) }),
     step2: () => back({ overlay: hire(2, step2('ok')) }),
     step3: () => back({ overlay: hire(3, step3()) }),

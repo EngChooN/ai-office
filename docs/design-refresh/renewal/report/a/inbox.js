@@ -29,8 +29,17 @@
     plan: { id: 'plan', f: 'chae', t: '랜딩 개편 기획안', k: '기획 확인', b: ['wait', '⏳ 기획 확인'], m: '채컬러 · 3단계 · 40분 기다림' },
     ask: { id: 'ask', f: 'baek', t: '기능 안내 문서 갱신', k: '답변 보내기', b: ['wait', '? 질문'], m: '백서버 · 48분 기다림' },
     home: { id: 'home', f: 'baek', t: '홈페이지 검토', k: '결과 검토', b: ['info', '◎ 검토 대기'], m: '백서버 · 마감 오늘 18:00' },
+    // 매뉴얼 단계 확인(fill-spec B5-①): 영향 한 줄을 보조 줄에
+    manual: { id: 'manual', f: 'chae', t: '신규 기능 출시 · 2/4단계 ‘디자인’ 끝', b: ['wait', '📘 매뉴얼 단계 확인'], m: '확인하면 3단계 ‘개발’을 백서버가 시작해요 · 돈·외부 전송 없음' },
     meet: { id: 'meet', f: 'ryu', t: '주간 회의 결정 · 출시일', k: '결정', b: ['wait', '? 결정 대기'], m: '회의 · 류데이터 외 2명 · 20분 기다림' }
   };
+  // 앱 밖에서 일하는 직원 = 이 PC의 다른 프로그램(창)에서 일하는 AI (fill-spec §3-6). 다른 PC와 상관없음. 여기서는 보기만, 답은 그 프로그램에서
+  // [어디서 답하나요?]는 보조 줄 끝에(제목을 좁히지 않게), 이 줄은 여기서 열리는 상세가 없으므로 › 없음
+  const where = btn('어디서 답하나요?', 'ghost', { icon: 'help' });
+  const OUTSIDE = [
+    { id: 'o1', t: '결제 폴더 파일 고치기', k: '허락 요청', b: ['neutral', '앱 밖 직원'], m: `Claude 프로그램 창 1 · 이 PC · 12분 기다림</span>${where}<span>`, right: ' ' },
+    { id: 'o2', t: '테스트 다시 돌릴까요?', k: '질문', b: ['neutral', '앱 밖 직원'], m: `Claude 프로그램 창 2 · 이 PC · 4분 기다림</span>${where}<span>`, right: ' ' }
+  ];
   const DONE = [
     { id: 'd1', f: 'pyo', t: '결제 기능에 필요한 도구 설치', k: '승인함', b: ['ok', '✓ 승인'], m: '오늘 14:22 · 내가 결정' },
     { id: 'd2', f: 'chae', t: '배너 색 바꾸기', k: '반려함', b: ['neutral', '↩ 반려'], m: '오늘 11:05 · “파랑 계열로 다시”' },
@@ -100,7 +109,8 @@
           top: `<div class="dsec"><h3>처리 상황</h3><ul class="tl"><li><time>14:21</time>승인 누름</li><li class="now" style="color:var(--primary)"><time>14:21</time>▶ 표테스트에게 전하는 중… 끝나면 진행 중으로 옮겨요</li></ul></div>` })}</div>${aside()}</div>`
     }),
     waiting: () => page({
-      body: `<div class="split has-aside"><div class="list">${list(PEND_GROUPS(), { sel: 'pay', pendN: 5 })}</div>
+      counts: { inbox: 6 },
+      body: `<div class="split has-aside"><div class="list">${list([...PEND_GROUPS().slice(0, 2), ['매뉴얼 단계 확인', [P.manual]], ...PEND_GROUPS().slice(2)], { sel: 'pay', pendN: 6 })}</div>
         <div class="detail">${payDetail()}</div>${aside()}</div>`
     }),
     done: () => page({
@@ -141,7 +151,7 @@
     many: () => page({
       counts: { inbox: 128 },
       body: `<div class="hstack">${R.chip('전체 128', true)}${R.chip('허락 요청 61')}${R.chip('기획 확인 9')}${R.chip('질문·결정 22')}${R.chip('결과 검토 36')}<span class="grow"></span>${R.chip(`${ic('filter', 16)} 직원: 전체`)}</div>
-        <div class="split has-aside"><div class="list">${list([['허락 요청 · 모두 설치', [P.pay, { id: 'x1', f: 'baek', t: '로그 정리 도구 설치', k: '허락 요청', b: ['wait', '⏳ 승인 대기'], m: '백서버 · 1시간 3분 기다림' }, { id: 'x2', f: 'ryu', t: '표 계산 도구 설치', k: '허락 요청', b: ['wait', '⏳ 승인 대기'], m: '류데이터 · 58분 기다림' }], 61], ['질문·결정', [P.ask, P.meet], 22]], {
+        <div class="split has-aside"><div class="list">${list([['허락 요청 · 모두 설치', [P.pay, { id: 'x1', f: 'baek', t: '로그 정리 도구 설치', k: '허락 요청', b: ['wait', '⏳ 승인 대기'], m: '백서버 · 1시간 3분 기다림' }, { id: 'x2', f: 'ryu', t: '표 계산 도구 설치', k: '허락 요청', b: ['wait', '⏳ 승인 대기'], m: '류데이터 · 58분 기다림' }], 61], ['질문·결정', [P.ask, P.meet], 22], ['앱 밖에서 일하는 직원 · 그 프로그램에서 확인해 주세요', OUTSIDE, 2]], {
           sel: 'pay', pendN: 128, doneN: 1204, more: '50건 더 보기 (128건 중 5건 표시) ›',
           tools: `<div class="inbox-tools"><div class="inp">${ic('search', 16)}<span class="ph">제목·직원 찾기</span></div>${btn('설치 승인 61건 한꺼번에…', 'secondary')}</div>` })}</div>
         <div class="detail">${payDetail({ top: R.banner('info', '설치 허락 요청 61건 중 1건', '하나씩 확인하는 것이 안전해요. ‘설치 승인 61건 한꺼번에’를 누르면 61건의 목록·직원·영향(돈·외부 전송 여부)을 보여 주는 확인 창이 한 번 더 떠요.') })}</div>${aside({ ok: 42, no: 6, auto: 71 })}</div>`

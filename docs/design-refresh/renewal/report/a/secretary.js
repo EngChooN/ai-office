@@ -45,6 +45,20 @@
     .secretary-ask{display:flex;flex-direction:column;gap:8px;margin-top:8px;border:2px solid #E7B949;border-radius:12px;padding:12px;background:var(--surface);min-width:0}
     .secretary-qk{display:flex;flex-direction:column;gap:12px}
     .secretary-kbd{display:inline-flex;align-items:center;height:22px;padding:0 6px;border:1px solid var(--line);border-radius:4px;font-size:12px;font-weight:700;color:var(--muted);background:var(--surface2)}
+    /* 빠른 비서(⌘K): 위 = 맞는 업무·직원 3줄, 아래 = 비서에게 시키기 (fill-spec §3-1) */
+    .secretary-qh{font-size:12px;line-height:18px;font-weight:700;color:var(--muted);margin:0 0 -4px}
+    .secretary-hits{border:1px solid var(--line);border-radius:12px;overflow:hidden;min-width:0}
+    .secretary-hits .rows{border-top:0!important}
+    .secretary-tell{display:flex;align-items:center;gap:10px;min-height:56px;padding:8px 12px;border:2px solid var(--primary);border-radius:12px;background:var(--sel);color:var(--press);width:100%;font:inherit;text-align:left;min-width:0}
+    .secretary-tell .tm{flex:1;min-width:0}
+    .secretary-tell .tm b{display:block;font-size:14px;line-height:20px}
+    .secretary-tell .tm span{display:block;font-size:12px;line-height:18px;color:var(--text)}
+    .secretary-qdiv{display:flex;align-items:center;gap:8px;font-size:12px;line-height:18px;color:var(--muted)}
+    .secretary-qdiv::before,.secretary-qdiv::after{content:"";flex:1;height:1px;background:var(--line)}
+    @media (max-width:767px){
+      .secretary-qh,.secretary-qdiv,.secretary-tell .tm b,.secretary-tell .tm span,.secretary-qk .small,.secretary-queue,.secretary-kbd,.secretary-qk .badge,.dlg .da .small,.secretary-hits .rmeta,.secretary-hits .rt .k{font-size:16px;line-height:24px}
+      .secretary-kbd,.secretary-qk .badge{height:auto}
+    }
   </style>`;
 
   const me = (t, time = '14:20', extra = '') => `<div class="bub me"><div class="who"><span>${time}</span><b>나</b></div><div class="body">${t}</div>${extra}</div>`;
@@ -99,7 +113,7 @@
   // ⌘K 창 밑에 까는 화면(오늘의 업무 요약)
   const todayUnder = () => R.shell({
     active: 'today', title: '오늘의 업무', sub: '12월 3일 목요일 · 예시 자료',
-    actions: `${btn('빠른 비서', 'secondary', { icon: 'sparkle' })}<span class="secretary-kbd">⌘K</span>${btn('새 업무', 'primary', { icon: 'plus' })}`,
+    actions: `${btn('찾기·비서에게 묻기', 'secondary', { icon: 'search' })}<span class="secretary-kbd">⌘K</span>${btn('새 업무', 'primary', { icon: 'plus' })}`,
     body: `${R.sec('처리 대기', 3, '내가 할 일', R.rows([
       { f: 'ryu', t: '고객 안내 메일 발송', k: '다시 시도', b: ['err', '! 실패'], m: '류데이터 · 25분 전 실패' },
       { f: 'pyo', t: '결제 기능에 필요한 도구 설치', k: '허락 요청', b: ['wait', '⏳ 승인 대기'], m: '표테스트 · 1시간 12분 기다림' },
@@ -125,11 +139,21 @@
           <div style="padding:0 16px 16px">${R.composer('대화를 불러오면 보낼 수 있어요', { disabled: true })}</div></section>`,
         `<aside class="secretary-side stack"><section class="pane">${R.tabs([['확인 대기', '–', true], ['완료·보관', '–']])}${R.skRows(3)}</section></aside>`)
     }),
+    // ⌘K = 빠른 비서 하나(fill-spec §3-1, 추천안). 글을 치면 맨 위에 맞는 업무·직원 3줄, 그 아래 '비서에게 시키기'.
+    // 페이지 안의 찾기 칸(업무·담당 찾기 등)은 단축키 없이 그대로
     progress: () => `${CSS}${todayUnder()}${R.win({
       title: '빠른 비서',
-      desc: '어느 화면에서나 짧게 물어요. 바꾸는 일은 확인 카드로 만들어 비서 화면에 모아요.',
+      desc: '업무·직원을 찾거나, 비서에게 짧게 묻고 시켜요. 바꾸는 일은 확인 카드로 만들어 비서 화면에 모아요.',
       body: `<div class="secretary-qk">
-          <div class="inp is-focus">${ic('sparkle', 16)}<span style="flex:1;min-width:0">채컬러에게 배너 3종 맡겨 줘</span><span class="secretary-kbd">⌘K</span></div>
+          <div class="inp is-focus" role="combobox" aria-expanded="true" aria-label="찾기·비서에게 묻기">${ic('search', 16)}<span style="flex:1;min-width:0">배너</span><span class="secretary-kbd">⌘K</span></div>
+          <div class="secretary-qh" id="secretary-hits-h">맞는 업무·직원 3</div>
+          <div class="secretary-hits" role="listbox" aria-labelledby="secretary-hits-h">${R.rows([
+            { f: 'chae', t: '<span class="mark">배너</span> 3종 만들기', k: '업무', b: ['info', '▶ 진행 중'], m: `${NAME.chae} · 업무 보드 진행 중 칸` },
+            { f: 'chae', t: '<span class="mark">배너</span> 3종 색 확인', k: '업무', b: ['wait', '⏳ 질문'], m: `${NAME.chae} · 답을 기다려요` },
+            { f: 'chae', t: NAME.chae, k: '직원', m: `${R.ROLE.chae} · <span class="mark">배너</span> 담당` }
+          ])}</div>
+          <button class="secretary-tell"><span class="secretary-av" style="width:32px;height:32px">${ic('sparkle', 18)}</span><span class="tm"><b>비서에게 시키기</b><span>“배너”를 비서에게 묻거나 시켜요</span></span><span class="secretary-kbd">Enter</span></button>
+          <div class="secretary-qdiv">이번에 연 뒤의 대화</div>
           ${me('지금 다들 뭐 해?', '14:18')}${sec(statusAnswer, '14:18')}
           ${me('채컬러에게 배너 3종 맡겨 줘', '14:20')}
           ${sec('<span class="loading-note">생각하는 중… 확인 카드를 만들고 있어요</span>', '14:20')}

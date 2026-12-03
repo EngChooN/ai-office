@@ -26,6 +26,32 @@
     .staff-panel-sub.wait{color:var(--wait);background:var(--waitbg)}
     .staff-panel-tabs .tabs{align-items:center}
     .staff-panel-tabs .tab.adv-tab{margin-left:auto;color:var(--muted);font-weight:600}
+    .staff-panel-ph .pa{position:relative}
+    .staff-panel-ph .pa .iconbtn{width:40px;height:40px}
+    .staff-panel-ph .pa .iconbtn.on{background:var(--sel);color:var(--press)}
+    .staff-panel-pop{position:absolute;top:calc(100% + 4px);right:0;z-index:20;width:264px;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow-win);padding:4px 0}
+    .staff-panel-mi{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;padding:6px 14px;border:0;background:none;font:inherit;font-size:14px;line-height:20px;color:var(--text);text-align:left}
+    .staff-panel-mi .mm{flex:1;min-width:0;display:flex;flex-direction:column}
+    .staff-panel-mi .mm span{font-size:12px;line-height:18px;color:var(--muted)}
+    .staff-panel-mi .cb{flex:none;width:20px;height:20px;border-radius:6px;border:2px solid var(--input);display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;color:#fff}
+    .staff-panel-mi .cb.on{background:var(--primary);border-color:var(--primary)}
+    .staff-panel-mi.danger{color:var(--err);font-weight:650}
+    .staff-panel-mdiv{height:1px;background:var(--line);margin:4px 0}
+    .staff-panel-sheet{position:fixed;inset:0;z-index:30;background:rgba(0,0,0,.36);display:flex;align-items:flex-end}
+    .staff-panel-sheet .sh-in{width:100%;background:var(--surface);border-radius:12px 12px 0 0;box-shadow:var(--shadow-win);padding:8px 8px 34px}
+    .staff-panel-sheet h2{font-size:18px;line-height:26px;margin:0 8px 8px}
+    .staff-panel-sheet .staff-panel-mi{font-size:16px;line-height:24px;padding:8px}
+    .staff-panel-sheet .staff-panel-mi .mm span{font-size:16px;line-height:24px}
+    .staff-panel-help{display:inline-block;align-self:flex-start}
+    .staff-panel-help>summary{list-style:none;display:inline-flex;align-items:center;gap:4px;min-height:32px;padding:0 10px;border-radius:16px;background:var(--surface);border:1px solid var(--line);color:var(--press);font-size:13px;line-height:20px;font-weight:650;cursor:pointer}
+    .staff-panel-help>summary::-webkit-details-marker{display:none}
+    .staff-panel-help ul{margin:6px 0 0;padding:8px 12px;list-style:none;background:var(--surface);border:1px solid var(--line);border-radius:8px;font-size:13px;line-height:20px;color:var(--text)}
+    .staff-panel-help ul span{color:var(--muted)}
+    @media (max-width:767px){
+      .staff-panel-help>summary{min-height:48px;font-size:16px;padding:0 14px}
+      .staff-panel-help ul{font-size:16px;line-height:24px}
+      .staff-panel-run{font-size:16px;line-height:24px}
+    }
     .staff-panel-tabs .tab.adv-tab .al{display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:4px;background:var(--surface2);color:var(--text);font-size:12px}
   </style>`;
 
@@ -35,14 +61,26 @@
       ${R.rows((o.rows || [['pyo', 'wait', '결제 기능에 필요한 도구 설치 승인 요청'], ['ryu', 'work', '주간 매출 요약 · 12분째'], ['baek', 'work', '서버 로그 정리 · 3분째'], ['chae', 'rest', '최근: 로그인 화면 수정']]).map(([k, s, m]) => ({ f: k, t: NAME[k], k: ROLE[k], b: ST[s], m, sel: k === sel })))}
       ${o.more ? `<div class="pane-pad" style="border-top:1px solid var(--line);padding-top:8px;padding-bottom:8px"><button class="more-link">${o.more}</button></div>` : ''}</section>`;
 
+  // ⋯ 메뉴(fill-spec B1①): 매뉴얼대로 일 시키기 / 지시·보고만 보기 / 대화 기록 저장하기 / ─ / 퇴사시키기…
+  // 입력창 ＋ 메뉴(파일 붙이기·매뉴얼대로 시키기·고급: 명령어 목록)는 chat · plus-menu와 같음 — 이 칸에 따로 그리지 않음
+  const menuItems = () => `<button class="staff-panel-mi" role="menuitem">${ic('book', 18)}<span class="mm">매뉴얼대로 일 시키기</span></button>
+      <button class="staff-panel-mi" role="menuitemcheckbox" aria-checked="false"><span class="cb"></span><span class="mm">지시·보고만 보기<span>도구를 쓴 기록은 숨겨요</span></span></button>
+      <button class="staff-panel-mi" role="menuitem">${ic('download', 18)}<span class="mm">대화 기록 저장하기</span></button>
+      <div class="staff-panel-mdiv" role="separator"></div>
+      <button class="staff-panel-mi danger" role="menuitem">${ic('trash', 18)}<span class="mm">퇴사시키기…</span></button>`;
+  const menuPop = (k) => `<div class="staff-panel-pop" role="menu" aria-label="${NAME[k]}에게 더 할 일">${menuItems()}</div>`;
+  const menuSheet = (k) => `<div class="staff-panel-sheet ph-only"><div class="sh-in" role="menu" aria-label="${NAME[k]}에게 더 할 일"><div class="grab"></div><h2>${NAME[k]}에게 더 할 일</h2>${menuItems()}</div></div>`;
+  // 도우미 칩(fill-spec §4-4): 누르면 '도우미가 하는 일' 2줄
+  const helpers = (open) => `<details class="staff-panel-help"${open ? ' open' : ''}><summary>${ic('people', 16)}도우미 2명 ${ic('down', 14)}</summary><ul><li>• 지난주 매출 표 읽기 <span>· 1분째</span></li><li>• 지역별 합계 비교 <span>· 40초째</span></li></ul></details>`;
+
   const panel = (k, tab, inner, o = {}) => `<section class="pane" aria-label="${NAME[k]} 패널">
-      <div class="staff-panel-ph">${face(k, 48)}<div class="pm"><b>${NAME[k]}</b><span>${ROLE[k]} · ${o.status || '▶ 일하는 중'}</span></div><div class="pa">${btn('일 시키기')}<button class="iconbtn" aria-label="닫기">${ic('close')}</button></div></div>
+      <div class="staff-panel-ph">${face(k, 48)}<div class="pm"><b>${NAME[k]}</b><span>${ROLE[k]} · ${o.status || '▶ 일하는 중'}</span></div><div class="pa">${btn('일 시키기')}<button class="iconbtn${o.menu ? ' on' : ''}" aria-label="더 할 일" aria-haspopup="menu"${o.menu ? ' aria-expanded="true"' : ''}>${ic('more')}</button><button class="iconbtn" aria-label="닫기">${ic('close')}</button>${o.menu ? menuPop(k) : ''}</div></div>
       <div class="staff-panel-tabs hscroll">${R.tabs([['대화', null, tab === 'chat'], ['결재', o.waitN ?? 0, tab === 'approve'], ['소개', null]]).replace(/<\/div>$/, `<button class="tab adv-tab" aria-haspopup="menu" aria-label="고급: 도구·바뀐 파일"><span class="al">고급</span>도구·바뀐 파일 ${ic('down', 14)}</button></div>`)}</div>
       ${inner}</section>`;
 
   const staffBub = (k, t, time = '14:05', extra = '') => `<div class="bub staff"><div class="who">${face(k, 24)}<b>${NAME[k]}</b><span>${time}</span></div><div class="body">${t}</div>${extra}</div>`;
   const meBub = (t, time = '14:00', extra = '') => `<div class="bub me"><div class="who"><span>${time}</span><b>나</b></div><div class="body">${t}</div>${extra}</div>`;
-  const chatTab = (log, o = {}) => `${o.top || ''}<div class="staff-panel-log">${log}</div><div class="staff-panel-foot">${o.foot || ''}${R.composer(o.ph || `${o.name || '류데이터'}에게 지시를 적어 주세요`, { disabled: o.disabled })}</div>`;
+  const chatTab = (log, o = {}) => `${o.top || ''}<div class="staff-panel-log">${log}</div><div class="staff-panel-foot">${o.foot || ''}${R.composer(o.ph || `${o.name || '류데이터'}에게 지시를 적어 주세요`, { disabled: o.disabled, hint: o.hint })}</div>`;
 
   const approveCard = (o = {}) => `<div class="staff-panel-card"><div class="hstack">${o.badge || badge('wait', '⏳ 승인 대기')}<span class="small muted">${o.wait || '1시간 12분 기다림 · 사무실 맥북'}</span></div>
       <b>${o.title || '결제 기능에 필요한 도구 설치'}</b><div class="small">${o.desc || '프로젝트 폴더에 결제 기능 파일이 추가돼요(약 12MB). 돈이 나가거나 외부로 보내는 일은 없어요.'}</div>
@@ -65,7 +103,7 @@
     active: 'staff-panel', title: '직원', sub: '직원을 누르면 옆에 패널이 열려요 · 예시 자료',
     actions: `<div class="inp" style="width:220px;height:40px">${ic('search', 16)}<span class="ph">이름·직무 찾기</span></div>${btn('＋ 새 직원', 'primary')}`
   };
-  const page = (k, o) => R.shell({ ...head, back: '직원', phoneTitle: NAME[k], phoneActions: `<button class="iconbtn" aria-label="일 시키기">${ic('plus')}</button>`, ...o, body: CSS + o.body });
+  const page = (k, o) => R.shell({ ...head, back: '직원', phoneTitle: NAME[k], phoneActions: `<button class="iconbtn" aria-label="일 시키기">${ic('plus')}</button><button class="iconbtn" aria-label="더 할 일" aria-haspopup="menu">${ic('more')}</button>`, ...o, body: CSS + o.body });
   const split = (sel, pnl, side) => `<div class="split has-aside show-detail"><div class="list">${staffList(sel)}</div><div class="detail">${pnl}</div>${side}</div>`;
 
   R.page('staff-panel', {
@@ -83,7 +121,8 @@
       body: split('ryu', panel('ryu', 'chat', chatTab(`${meBub('주간 매출 요약해 주세요. 지난주와 비교도요.', '13:53')}
           ${staffBub('ryu', '매출 표 7개를 읽었어요. 지금 지난주와 비교하는 중이에요.', '14:05')}
           <div class="chat-line small muted" style="align-self:center">${face('ryu', 20)} 류데이터가 보고 쓰는 중…</div>`, {
-          top: `<div class="staff-panel-run">${badge('info', '▶ 진행 중')}<span class="grow">주간 매출 요약 · 12분째 · 최근 14:05</span>${btn('멈추기', 'ghost', { icon: 'pause' })}</div>`,
+          top: `<div class="staff-panel-run">${badge('info', '▶ 진행 중')}<span class="grow">주간 매출 요약 · 12분째 · 최근 14:05</span>${btn('멈추기', 'ghost', { icon: 'pause' })}<div style="flex:1 0 100%">${helpers(true)}</div></div>`,
+          hint: true,
           foot: `<div class="hstack small muted"><span>일하는 중이에요. 보낼 때:</span>${R.chip('끝나면 보내기', true)}${R.chip('지금 끼어들기')}</div>` })), aside('ryu'))
     }),
     waiting: () => page('pyo', {
@@ -108,6 +147,12 @@
             `<div class="att"><span class="chip-file">${ic('file', 16)}상담 기록 분류표_2027년1분기_최종_검토본_v3.xlsx</span><span class="chip-file">${ic('file', 16)}자주 묻는 질문 답변 초안(법무 확인 필요 3건 표시).docx</span></div>`)}`, {
           top: `<div class="staff-panel-strip">${badge('wait', '⏳ 결재 1')}<span class="grow">결재 1건이 기다려요 · 환불 문구 법무 확인</span>${btn('결재 보기')}</div>`,
           foot: `<div class="hstack">${btn('검토 완료', 'primary', { icon: 'check' })}${btn('다시 요청')}</div>` }), { waitN: 1 }), aside('ryu', { now: `<span class="clamp2">✓ ${R.LONG_TITLE}</span>`, pct: 100, step: '보고 올림 · 검토 대기' }))
+    }),
+    // ⋯ 메뉴 열림. PC·태블릿은 ⋯ 아래 떠 있는 메뉴, 폰은 아래에서 올라오는 시트
+    menu: () => page('ryu', {
+      body: split('ryu', panel('ryu', 'chat', chatTab(`${meBub('주간 매출 요약해 주세요. 지난주와 비교도요.', '13:53')}
+          ${staffBub('ryu', '매출 표 7개를 읽었어요. 지금 지난주와 비교하는 중이에요.', '14:05')}`, { hint: true }), { menu: true }), aside('ryu')),
+      overlay: menuSheet('ryu')
     }),
     many: () => page('pyo', {
       body: split('pyo', panel('pyo', 'approve', approveTab({ hist: true, waitN: 12, histN: 240,

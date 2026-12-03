@@ -55,6 +55,7 @@
     .dlg-team-minutes{font-size:16px;line-height:24px}
     .dlg-team-seg span{min-height:48px;font-size:14px}
     .dlg-team-color i{width:48px;height:48px}
+    .dlg-team-win .adv .help,.dlg-team-win .adv .why{font-size:16px;line-height:24px}
   }
   </style>`;
 
@@ -193,6 +194,20 @@
         <div class="why">로그인되면 아래 버튼이 ‘대화 시작’으로 바뀌어요.</div>`,
       left: btn('취소'),
       actions: btn('다시 확인', 'primary', { icon: 'retry' })
+    })),
+
+    // 빠른 대화 시작 창의 '자세히'를 펼친 모습(fill-spec §2 #3). 맨 위 '쓸 AI 종류', 그 아래 작업 폴더·파일 고칠 때
+    'quick-detail': () => bg('chat', win({
+      title: '＋ 새 빠른 대화', desc: '임시 직원과 1:1로 가볍게 물어봐요. 파일도 읽고 고칠 수 있어요.',
+      body: `<div><div class="lbl-s">누구와 이야기할까요?</div><div class="stack" style="gap:8px" role="radiogroup">
+          ${opt('Claude', '로그인됨', true, { right: badge('ok', '✓ 로그인됨') })}
+          ${opt('GPT', 'OpenAI 계정이 필요해요', false, { right: badge('neutral', '○ 로그인 전') })}</div></div>
+        ${R.field('무엇을 물어볼까요? (선택)', '', { ph: '예: 이 엑셀 수식이 왜 틀렸는지 봐 줘' })}
+        ${R.adv(`<div class="field"><label>쓸 AI 종류</label><div class="inp" style="justify-content:space-between" role="combobox" aria-label="쓸 AI 종류"><span>기본 (추천)</span>${ic('down', 16)}</div><div class="help">잘 모르겠으면 기본으로 두세요</div></div>
+          <div class="field"><label>작업 폴더 (선택)</label><div class="inp" style="justify-content:space-between"><span class="ph">폴더 없이 대화만</span>${btn('폴더 고르기', 'ghost', { icon: 'results' })}</div></div>
+          <div><div class="lbl-s">파일 고칠 때</div>${seg(['매번 묻기', '자동 승인'], '매번 묻기')}<div class="why">자동 승인을 고르면 고른 폴더 안 파일은 묻지 않고 고쳐요.</div></div>`, '기본 AI · 폴더 없이 대화만 · 파일 고칠 땐 매번 묻기', '자세히').replace('<details class="adv">', '<details class="adv" open>')}`,
+      left: btn('취소'),
+      actions: btn('대화 시작', 'primary')
     })),
 
     // D19: 검색·필터는 높이 그대로, 목록만 남은 자리에서 스크롤

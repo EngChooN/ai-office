@@ -24,6 +24,13 @@
     .payroll-held .hm b{display:block;font-size:14px;line-height:20px}
     .payroll-held .hm span{font-size:12px;line-height:18px;color:var(--muted)}
     .payroll-dim{opacity:.55}
+    .payroll-save{flex-wrap:wrap}
+    .payroll-save .mm{flex:1 1 160px}
+    .payroll-sa{display:flex;align-items:center;gap:4px 8px;flex-wrap:wrap;margin-left:auto}
+    .payroll-sv{font-size:13px;line-height:20px;font-weight:650}
+    .payroll-sv.ok{color:var(--ok)}
+    .payroll-sv.fail{color:var(--err)}
+    @media (max-width:767px){.payroll-sv{font-size:16px;line-height:24px}.payroll-save .mm span{font-size:16px;line-height:24px}}
   </style>`;
 
   // [직원, 완료 업무, 입력 토큰, 출력 토큰, 비중%] — 토큰은 '자세히'에서만 보인다
@@ -59,9 +66,14 @@
         <div class="payroll-plan"><div class="between"><b>Claude</b><span class="small muted">${o.cReset || '17:00에 다시 채워져요'}</span></div><div class="payroll-bar${o.c >= 90 ? ' full' : o.c >= 75 ? ' hot' : ''}"><div class="progress"><i style="width:${o.c ?? 64}%"></i></div><span>${o.c ?? 64}% 씀 · ${100 - (o.c ?? 64)}% 남음${o.c >= 90 ? ' · 거의 다 씀' : ''}</span></div></div>
         <div class="payroll-plan"><div class="between"><b>GPT</b><span class="small muted">내일 09:00에 다시 채워져요</span></div><div class="payroll-bar"><div class="progress"><i style="width:${o.g ?? 31}%"></i></div><span>${o.g ?? 31}% 씀 · ${100 - (o.g ?? 31)}% 남음</span></div></div></div>`}
       <div class="act" style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">${o.btn || btn('지금 확인', 'secondary', { icon: 'retry' })}</div></section>`;
-  const saver = () => `<section class="pane pane-pad"><b style="font-size:15px">AI 아껴 쓰기 추천</b>
-      <div class="mrow" style="margin-top:6px">${face('baek', 28)}<div class="mm"><b>긴 기록은 요약해서 읽게 하기</b><span>백서버 · 하루 사용량 약 10% 줄어요</span></div></div>
-      <div class="mrow">${face('ryu', 28)}<div class="mm"><b>매출 표는 바뀐 줄만 다시 읽기</b><span>류데이터 · 하루 사용량 약 5% 줄어요</span></div></div></section>`;
+  // AI 아껴 쓰기 추천(fill-spec B6-⑥): 줄마다 [이렇게 바꾸기] → "✓ 바꿨어요 · [되돌리기]", 실패면 "바꾸지 못했어요 · [다시 시도]"
+  const SAVE = [['baek', '긴 기록은 요약해서 읽게 하기', '백서버 · 하루 사용량 약 10% 줄어요'], ['ryu', '매출 표는 바뀐 줄만 다시 읽기', '류데이터 · 하루 사용량 약 5% 줄어요']];
+  const saveAct = (st) => ({
+    ok: `<span class="payroll-sv ok">✓ 바꿨어요</span>${btn('되돌리기', 'ghost', { icon: 'retry' })}`,
+    fail: `<span class="payroll-sv fail">바꾸지 못했어요</span>${btn('다시 시도', 'secondary', { icon: 'retry' })}`
+  })[st] || btn('이렇게 바꾸기', 'secondary');
+  const saver = (states = []) => `<section class="pane pane-pad"><b style="font-size:15px">AI 아껴 쓰기 추천</b>
+      ${SAVE.map(([f, t, d], i) => `<div class="mrow payroll-save"${i === 0 ? ' style="margin-top:6px"' : ''}>${face(f, 28)}<div class="mm"><b>${t}</b><span>${d}</span></div><div class="payroll-sa">${saveAct(states[i])}</div></div>`).join('')}</section>`;
 
   const head = { active: 'payroll', title: 'AI 사용 비용', sub: '돈이 얼마나 들었는지, AI를 얼마나 더 쓸 수 있는지 봐요 · 예시 자료', actions: btn('지금 확인', 'secondary', { icon: 'retry' }) };
   const page = (o) => CSS + R.shell({ ...head, ...o });
@@ -92,7 +104,7 @@
 
     done: () => page({
       body: `${period()}${grid(`${stats()}${usage(ROWS)}`,
-        `${plan({ status: '<span class="saved">✓ 방금 받아 왔어요 · 14:20</span>' })}${saver()}`)}`,
+        `${plan({ status: '<span class="saved">✓ 방금 받아 왔어요 · 14:20</span>' })}${saver(['ok'])}`)}`,
       overlay: toast({ title: '사용량을 새로 받아 왔어요', desc: 'Claude 64% · GPT 31% · 14:20 기준' })
     }),
 

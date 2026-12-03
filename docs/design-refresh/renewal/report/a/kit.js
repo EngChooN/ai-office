@@ -106,7 +106,9 @@
       <div class="db">${o.body || ''}</div>
       ${o.actions || o.left ? `<div class="da">${o.left || ''}${o.left ? '<span class="sp"></span>' : ''}${o.actions || ''}</div>` : ''}</div></div>`;
   R.field = (label, value = '', o = {}) => `<div class="field"><label>${label}${o.req ? ' (필수)' : ''}</label>${o.area ? `<div class="inp${o.error ? ' is-error' : ''}" style="height:auto;min-height:96px;align-items:flex-start;padding-top:10px;padding-bottom:10px">${value || `<span class="ph">${o.ph || ''}</span>`}</div>` : `<div class="inp${o.error ? ' is-error' : ''}${o.disabled ? ' is-disabled' : ''}">${value || `<span class="ph">${o.ph || ''}</span>`}</div>`}${o.error ? `<div class="help err">${o.error}</div>` : o.help ? `<div class="help">${o.help}</div>` : ''}</div>`;
-  R.composer = (ph = '직원에게 지시를 적어 주세요', o = {}) => `<div class="composer">${R.ic('clip', 20)}<div class="ta">${ph}</div>${R.btn('보내기', 'primary', { icon: 'send', disabled: o.disabled })}</div>`;
+  // 입력창 왼쪽 ＋: 파일 붙이기·매뉴얼대로 시키기·(고급) 명령어 목록 (fill-spec §2)
+  // o.hint: 입력창 아래 키 안내(fill-spec §4-4). PC와 폰 문구가 다름
+  R.composer = (ph = '직원에게 지시를 적어 주세요', o = {}) => o.hint ? `<div class="composer-wrap">${R.composer(ph, Object.assign({}, o, { hint: false }))}<div class="ckeys"><span class="pc-only">Enter 보내기 · ⌘+Enter 줄바꿈 (윈도우는 Ctrl)</span><span class="ph-only">줄바꿈은 Enter, 보내기는 버튼</span></div></div>` : `<div class="composer"><button class="iconbtn cplus${o.plusOn ? ' on' : ''}" aria-label="더 하기: 파일·매뉴얼·명령어" aria-haspopup="menu">${R.ic('plus', 20)}</button><div class="ta">${ph}</div>${R.btn('보내기', 'primary', { icon: 'send', disabled: o.disabled })}</div>`;
 
   /* ---------- 처음 쓰는 사람용: 접기·영향 ---------- */
   // 고급: 처음 쓰는 사람에게 필요 없는 설정·개발자용 내용을 접어 둔다(기본 닫힘). note는 접힌 줄 오른쪽 한 줄 설명
@@ -132,24 +134,26 @@
   const DEFAULT_COUNTS = { today: 3, inbox: 4 };
 
   // o: { active, title, sub, actions(PC 머리 오른쪽), phoneActions(폰 위 막대 오른쪽), back(폰 뒤로 글자),
-  //      body, actbar(폰 아래 고정 행동), overlay(창·서랍·알림), counts, noHead }
+  //      body, actbar(폰 아래 고정 행동), overlay(창·서랍·알림), counts(더보기 메뉴 열쇠도 됨: { shop: 2 }), sideFoot(왼쪽 메뉴 맨 아래, PC만), noHead }
   R.shell = (o) => {
     const active = OWNER[o.active] || o.active;
     const counts = Object.assign({}, DEFAULT_COUNTS, o.counts || {});
     const subOn = SUB.some(([k]) => k === active);
+    const subSum = SUB.reduce((n, [k]) => n + (counts[k] || 0), 0);
     // 처음엔 주요 5개만. 더보기 묶음은 그 안의 페이지에 있을 때만 펼친다
     const side = `<nav class="side${subOn ? ' open' : ''}" aria-label="주요 메뉴">
         <div class="brand"><span class="lg">AI</span><span class="nm">AI Office</span></div>
         ${MAIN.map(([k, l, s, i]) => `<button class="mi${k === active ? ' on' : ''}">${R.ic(i)}<span class="lbl-long">${l}</span><span class="lbl-short">${s}</span>${R.count(counts[k])}</button>`).join('')}
-        <button class="mi more${subOn ? ' on' : ''}">${R.ic('more')}<span class="lbl-long">더보기</span><span class="lbl-short">더보기</span></button>
+        <button class="mi more${subOn ? ' on' : ''}">${R.ic('more')}<span class="lbl-long">더보기</span><span class="lbl-short">더보기</span>${R.count(subSum)}</button>
         <div class="mdiv"></div><div class="mgrp">더 보기</div>
-        ${SUB.map(([k, l]) => `<button class="mi sub${k === active ? ' on' : ''}"><span class="lbl-long">${l}</span></button>`).join('')}
+        ${SUB.map(([k, l]) => `<button class="mi sub${k === active ? ' on' : ''}"><span class="lbl-long">${l}</span>${R.count(counts[k], '받을 보상')}</button>`).join('')}
+        ${o.sideFoot ? `<div class="sfoot">${o.sideFoot}</div>` : ''}
       </nav>`;
     const appbar = o.back
       ? `<header class="appbar has-back"><button class="backbtn">${R.ic('back')}${o.back}</button><h1>${o.phoneTitle || o.title}</h1>${o.phoneActions || '<span style="width:48px"></span>'}</header>`
       : `<header class="appbar"><h1>${o.phoneTitle || o.title}</h1>${o.phoneActions != null ? o.phoneActions : `<button class="iconbtn" aria-label="비서">${R.ic('sparkle')}</button><button class="iconbtn" aria-label="찾기">${R.ic('search')}</button>`}</header>`;
     const phead = o.noHead ? '' : `<header class="phead"><div class="pt">${o.sub ? `<div class="sub">${o.sub}</div>` : ''}<h1>${o.title}</h1></div>${o.actions ? `<div class="pa">${o.actions}</div>` : ''}</header>`;
-    const bnav = `<nav class="bnav" aria-label="아래 메뉴">${PHONE.map(([k, l, i]) => `<div class="bn${k === active || (k === 'more' && (subOn || active === 'results')) ? ' on' : ''}">${R.ic(i, 22)}<span>${l}</span>${R.count(counts[k])}</div>`).join('')}</nav>`;
+    const bnav = `<nav class="bnav" aria-label="아래 메뉴">${PHONE.map(([k, l, i]) => `<div class="bn${k === active || (k === 'more' && (subOn || active === 'results')) ? ' on' : ''}">${R.ic(i, 22)}<span>${l}</span>${R.count(k === 'more' ? subSum : counts[k])}</div>`).join('')}</nav>`;
     const actbar = o.actbar ? `<div class="actbar">${o.actbar}</div>` : '';
     return `<div class="app${o.actbar ? ' has-actbar' : ''}">${side}<div style="min-width:0">${appbar}<main class="main">${phead}${o.body || ''}</main></div>${bnav}${actbar}</div>${o.overlay || ''}`;
   };
