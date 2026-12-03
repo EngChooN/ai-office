@@ -73,6 +73,7 @@
 | [intro.html](intro.html) | 서비스 소개 슬라이드(브라우저로 열어 발표) |
 | `docs/specs/` | 기능별 상세 결정(`manuals.md`, `economy-levels.md`) |
 | [docs/versioning.md](docs/versioning.md) | 버전 올리는 기준(메이저/마이너/패치)과 빌드·설치 순서 |
+| [docs/branching.md](docs/branching.md) | **브랜치(갈래) 규칙** — 작업은 `feature/`·`fix/` 갈래에서, main은 출시본만, 합치기 전 검사·화면 확인·대표 승인 |
 | [docs/specs/remote-protocol-v1.md](docs/specs/remote-protocol-v1.md) | 휴대폰 원격 프로토콜 v1 규격(PC·안드로이드가 함께 보는 계약) |
 | [docs/release-notes/](docs/release-notes/) | 릴리스 노트(버전·설치 파일·알아 둘 것). 안드로이드 앱은 `android/README.md` |
 | `docs/spike-integration.md` | Agent SDK 연동 검증 기록 |
