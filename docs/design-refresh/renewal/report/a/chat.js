@@ -1,143 +1,249 @@
-// A · 대화(단체방). 방 목록 + 대화 + (넓은 PC) 이 방의 업무 요약.
-// 폰: 방 목록 1칸, 대화가 핵심인 상황은 대화 화면(뒤로=대화) / 태블릿: 방 목록 42% + 대화 / PC: 방 목록 320 + 대화(말풍선 최대 560) (+ 넓은 PC 업무 요약 240)
-// 처리 대기 = 입력창 바로 위 '이 방에서 기다리는 일' 고정 칸. 처리한 결재는 대화 속에 '✓ 승인함' 결과 줄로 남고, 보관은 오른쪽 요약의 '완료·보관' 탭.
+// A · 대화(단체방) — 실제 팀 단체방. 기준 그림: captures/team-room/team-room-pc-1400.png · team-room-phone-390.png
+// 흐름: 대표 지시 → 리더 '이렇게 나눌게요' + 기획안 카드(방 안 승인) → 리더 @배정 → 구성원 시작·중간 보고·권한 결재 카드 → 완료 보고(첨부) → 리더 종합 보고 카드.
+// 처리한 카드는 '✓ 대표 승인 · 시각' 한 줄로 접는다. 같은 결재를 고정 칸·오른쪽 칸에 되풀이하지 않는다(결재함은 모아 보기만).
+// 폰: 방 하나가 화면 전체(위 막대 아래 구성원 한 줄 + 진행 요약), 입력창은 맨 아래 고정 / 768+: 방 목록 240 + 방 / 1400+: + 오른쪽 '이 방의 업무' 280
 (() => {
-  const { ic, face, badge, btn, empty, toast, NAME } = R;
+  const { ic, face, badge, btn, NAME } = R;
+  // 안마다 다른 값: PC에서 방 칸 높이 = 100vh - 위아래 여백(틀 메뉴·본문 여백). 768+ / 1024+ / 1400+
+  const OFF = [32, 48, 48];
 
   const CSS = `<style>
-    .chat-room{display:flex;flex-direction:column;min-width:0}
-    .chat-rh{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line);min-width:0}
-    @media (max-width:767px){.chat-rh{display:none}}
+    .chat-wrap{min-width:0}
+    .chat-list,.chat-aside,.chat-rh{display:none}
+    .chat-room{position:fixed;top:56px;left:0;right:0;bottom:0;z-index:5;display:flex;flex-direction:column;min-width:0;background:var(--surface)}
+    .bnav{display:none!important}
+    @media (max-width:767px){ .chat-room.pane{border:0;border-radius:0;box-shadow:none} }
+    .chat-mem{flex:none;display:flex;align-items:center;gap:6px;padding:8px 16px;font-size:13px;line-height:20px;color:var(--muted);border-bottom:1px solid var(--line);min-width:0;flex-wrap:wrap}
+    .chat-sum{flex:none;display:flex;align-items:center;gap:6px;width:100%;padding:8px 16px;border:0;border-bottom:1px solid var(--line);background:var(--waitbg);color:var(--text);font:inherit;font-size:13px;line-height:20px;font-weight:700;text-align:left;min-width:0}
+    .chat-sum.calm{background:var(--surface2)}
+    .chat-sum .grow{min-width:0}
+    .chat-scroll{flex:1 1 auto;min-height:0;overflow-y:auto;display:flex;flex-direction:column-reverse;background:var(--page)}
+    .chat-log{display:flex;flex-direction:column;gap:14px;padding:16px;min-width:0}
+    .cm{display:flex;gap:10px;align-items:flex-start;min-width:0;max-width:640px}
+    .cm .av{border-radius:50%}
+    .cm-b{display:flex;flex-direction:column;gap:6px;align-items:flex-start;min-width:0;flex:1}
+    .cm-who{display:flex;align-items:center;gap:6px;font-size:12px;line-height:18px;color:var(--muted);flex-wrap:wrap}
+    .cm-who b{color:var(--text);font-size:13px;font-weight:700}
+    .chat-lead{display:inline-flex;align-items:center;height:20px;padding:0 6px;border-radius:4px;background:var(--sel);color:var(--press);font-size:11px;line-height:16px;font-weight:700}
+    .cm-txt{background:var(--surface);border:1px solid var(--line);border-radius:4px 12px 12px 12px;padding:8px 12px;font-size:14px;line-height:22px;overflow-wrap:anywhere;max-width:100%}
+    .cm.me{margin-left:auto;justify-content:flex-end}
+    .cm.me .cm-b{align-items:flex-end}
+    .cm.me .cm-txt{background:var(--sel);border-color:transparent;border-radius:12px 4px 12px 12px}
+    .chat-at{color:var(--primary);font-weight:700}
+    .cc{padding:0;width:100%;max-width:520px;overflow:hidden}
+    .cc-h{display:flex;align-items:center;gap:8px;padding:12px 14px 8px;min-width:0;flex-wrap:wrap}
+    .cc-h .ic{color:var(--primary);flex:none}
+    .cc-h b{font-size:15px;line-height:22px;flex:1;min-width:0}
+    .cc-b{padding:0 14px 12px;font-size:13px;line-height:20px;display:flex;flex-direction:column;gap:6px;min-width:0}
+    .cc-b ul{margin:0;padding-left:18px}
+    .cc-b .muted{font-size:12px;line-height:18px}
+    .cc-kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;margin:0;border-top:1px solid var(--line);padding-top:8px}
+    .cc-kv dt{color:var(--muted);font-weight:600}
+    .cc-kv dd{margin:0;overflow-wrap:anywhere}
+    .cc-f{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:0 14px 14px}
+    .cc-f .btn{flex:1 1 120px}
+    .cc-done{display:flex;align-items:center;gap:6px;margin:0 10px 10px;padding:6px 10px;border-radius:8px;background:var(--okbg);color:var(--ok);font-size:13px;line-height:20px;font-weight:700;flex-wrap:wrap}
+    .cc-done .grow{min-width:0}
+    .cc-done .more-link{padding:0;font-size:12px}
+    .cc-err{background:var(--errbg);color:var(--err)}
+    .cc.wait{box-shadow:inset 3px 0 0 var(--wait)}
+    .chat-files{display:flex;gap:8px;flex-wrap:wrap;min-width:0}
+    .chat-files .chip-file .ic{color:var(--primary)}
+    .chat-line{align-self:center;display:inline-flex;align-items:center;gap:6px;font-size:12px;line-height:18px;color:var(--muted);text-align:center;max-width:100%;flex-wrap:wrap;justify-content:center}
+    .chat-day{align-self:center;font-size:12px;line-height:18px;color:var(--muted);background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:2px 10px}
+    .chat-new{align-self:center;display:inline-flex;align-items:center;gap:6px;background:var(--primary);color:var(--on-primary);border-radius:16px;padding:6px 12px;font-size:12px;line-height:18px;font-weight:700}
+    .chat-hello{align-self:center;max-width:440px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:8px;padding:24px 8px}
+    .chat-hello h3{margin:0;font-size:16px;line-height:24px}
+    .chat-hello p{margin:0;font-size:13px;line-height:20px;color:var(--muted)}
+    .chat-hello .chiprow{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+    .chat-foot{flex:none;display:flex;flex-direction:column;gap:8px;padding:8px 12px 34px;border-top:1px solid var(--line);background:var(--surface)}
+    .chat-comp{display:flex;align-items:center;gap:8px;min-width:0}
+    .chat-comp .iconbtn{width:44px;height:44px;border:1px solid var(--line);border-radius:50%}
+    .chat-inp{flex:1;min-width:0;display:flex;align-items:center;gap:6px;min-height:44px;padding:4px 6px 4px 14px;border:1px solid var(--input);border-radius:22px;background:var(--surface)}
+    .chat-inp .ph{flex:1;min-width:0;color:var(--muted);font-size:14px;line-height:20px}
+    .chat-mode{flex:none;display:inline-flex;align-items:center;gap:2px;height:32px;padding:0 10px;border:1px solid var(--line);border-radius:16px;background:var(--surface);color:var(--text);font:inherit;font-size:12px;font-weight:600;white-space:nowrap}
+    .chat-send{flex:none;width:44px;height:44px;border:0;border-radius:50%;background:var(--primary);color:var(--on-primary);display:inline-flex;align-items:center;justify-content:center}
+    .chat-send:disabled{background:var(--surface2);color:var(--muted)}
     .chat-rh .rm{flex:1;min-width:0}
     .chat-rh .rm b{display:block;font-size:16px;line-height:24px;overflow-wrap:anywhere}
-    .chat-rh .rm span{font-size:12px;line-height:18px;color:var(--muted)}
-    .chat-log{display:flex;flex-direction:column;gap:16px;padding:16px;min-width:0;background:var(--page)}
-    .chat-day{align-self:center;font-size:12px;line-height:18px;color:var(--muted);background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:2px 10px}
-    .chat-line{align-self:center;display:inline-flex;align-items:center;gap:6px;font-size:12px;line-height:18px;color:var(--muted);text-align:center;max-width:100%;flex-wrap:wrap;justify-content:center}
-    .chat-line.ok{color:var(--ok);font-weight:600}
-    .chat-line.err{color:var(--err);font-weight:600}
-    .chat-ask{margin-top:8px;border:2px solid #E7B949;border-radius:12px;padding:12px;background:var(--surface);display:flex;flex-direction:column;gap:8px;max-width:560px}
-    .chat-ask .act{display:flex;gap:8px;flex-wrap:wrap}
-    .chat-run{display:flex;align-items:center;gap:8px;font-size:12px;line-height:18px;color:var(--press);margin-top:6px;flex-wrap:wrap}
-    .chat-pin{border-top:1px solid var(--line);background:var(--waitbg);padding:10px 16px;display:flex;flex-direction:column;gap:6px}
-    .chat-pin .pl{display:flex;align-items:center;gap:8px;font-size:13px;line-height:20px;min-width:0;flex-wrap:wrap}
-    .chat-pin .pl .grow{min-width:120px}
-    .chat-foot{padding:12px 16px 16px;display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--line);background:var(--surface)}
-    .chat-new{align-self:center;display:inline-flex;align-items:center;gap:6px;background:var(--primary);color:#fff;border-radius:16px;padding:6px 12px;font-size:12px;line-height:18px;font-weight:700}
-    .chat-tools{display:flex;gap:8px;flex-wrap:wrap;padding:12px 16px}
-    .chat-tools .inp{flex:1 1 180px;height:40px}
-    .chat-unread{min-width:20px}
+    .chat-rh .rm span{display:block;font-size:12px;line-height:18px;color:var(--muted)}
+    .chat-rh .hico{width:40px;height:40px;border-radius:50%;background:var(--sel);color:var(--primary);display:inline-flex;align-items:center;justify-content:center;flex:none}
+    .chat-find{width:200px;height:36px;flex:none}
+    .chat-tk{display:flex;align-items:flex-start;gap:10px;padding:10px 16px;border-top:1px solid var(--line);min-width:0}
+    .chat-tk .rm{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+    .chat-tk .rm span{font-size:12px;line-height:18px;color:var(--muted)}
+    .chat-tk .dot{flex:none;width:22px;height:22px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;margin-top:1px}
+    .chat-tk .dot.ok{background:var(--ok);color:var(--surface)}
+    .chat-tk .dot.info{background:var(--sel);color:var(--press)}
+    .chat-tk .dot.wait{background:var(--waitbg);color:var(--wait)}
+    .chat-tk .dot.err{background:var(--errbg);color:var(--err)}
+    .chat-tk .dot.neutral{background:var(--surface2);color:var(--muted)}
+    .chat-tkh{display:flex;align-items:center;gap:8px;padding:4px 16px 12px;min-width:0}
+    .chat-tkh .ic{color:var(--primary);flex:none}
+    .chat-aside .pad{padding:8px 16px 12px;border-top:1px solid var(--line);display:flex;flex-direction:column;align-items:flex-start}
+    .chat-aside .pad .more-link{padding:6px 0}
+    @media (min-width:768px){
+      .chat-wrap{display:grid;grid-template-columns:240px minmax(0,1fr);gap:16px;height:calc(100vh - ${OFF[0]}px)}
+      .chat-list{display:flex;flex-direction:column;min-height:0;overflow-y:auto}
+      .chat-room{position:static;min-height:0;z-index:auto}
+      .chat-rh{display:flex;flex:none;align-items:center;gap:10px;padding:10px 12px 10px 16px;border-bottom:1px solid var(--line);min-width:0}
+      .chat-mem{display:none}
+      .chat-foot{padding:12px 16px}
+    }
+    @media (min-width:1024px){ .chat-wrap{height:calc(100vh - ${OFF[1]}px)} }
+    @media (min-width:1400px){
+      .chat-wrap{grid-template-columns:240px minmax(0,1fr) 280px;height:calc(100vh - ${OFF[2]}px)}
+      .chat-aside{display:flex;flex-direction:column;gap:16px;min-height:0;overflow-y:auto}
+      .chat-sum{display:none}
+    }
+    @media (max-width:1023px){ .chat-find{display:none} }
   </style>`;
 
+  /* ---------- 예시 자료 ---------- */
+  const LEAD = 'baek';
+  const ROOM = { t: '개발팀 방', task: '결제 화면 개선' };
   const ROOMS = [
-    { id: 'dev', t: '개발팀 방', faces: ['baek', 'pyo'], m: '백서버: 서버 로그 정리 시작할게요 · 14:05', n: 2 },
-    { id: 'design', t: '디자인 방', faces: ['chae'], m: '채컬러: 시안 3종 올렸어요 · 13:40' },
-    { id: 'all', t: '전체 방', faces: ['ryu', 'baek', 'chae', 'pyo'], m: '류데이터: 주간 매출 요약 끝 · 11:40' }
+    { id: 'dev', t: '개발팀 방', faces: ['baek', 'chae'], m: '백서버: 종합 보고 올렸어요 · 10:20' },
+    { id: 'design', t: '디자인 방', faces: ['chae'], m: '채컬러: 배너 시안 3종 올렸어요 · 09:40', n: 2 },
+    { id: 'all', t: '전체 방', faces: ['ryu', 'baek'], m: '류데이터: 주간 매출 요약 끝 · 08:50' }
   ];
-  const roomRow = (r, sel) => `<div class="row${r.id === sel ? ' sel' : ''}" role="button" tabindex="0">${R.faces(r.faces.slice(0, 2), 28)}
-      <div class="rm"><div class="rt"><b>${r.t}</b>${r.k ? `<span class="k"> · ${r.k}</span>` : ''}</div><div class="rmeta">${r.b ? badge(r.b[0], r.b[1]) : ''}<span class="clamp2">${r.m}</span></div></div>
-      ${r.n ? R.count(r.n, '안 읽음') : `<span class="go">${ic('chev', 16)}</span>`}</div>`;
-  const rooms = (list, o = {}) => `<section class="pane">
-      <div class="sh"><h2>단체방 <span class="n">${o.total ?? list.length}</span></h2><button class="more-link">＋ 새 단체방</button></div>
-      ${o.tools || ''}
-      <div class="rows" style="border-top:1px solid var(--line)">${list.map((r) => roomRow(r, o.sel)).join('')}</div>
-      ${o.more ? `<div class="pane-pad" style="border-top:1px solid var(--line);padding-top:8px;padding-bottom:8px"><button class="more-link">${o.more}</button></div>` : ''}
-      <div class="pane-pad small muted" style="border-top:1px solid var(--line)">1:1 가벼운 질문은 <button class="more-link" style="padding:0">빠른 대화 ›</button></div>
-    </section>`;
 
-  const staffBub = (k, t, time = '14:05', extra = '') => `<div class="bub staff"><div class="who">${face(k, 24)}<b>${NAME[k]}</b><span>${time}</span></div><div class="body">${t}</div>${extra}</div>`;
-  const meBub = (t, time = '14:00', extra = '') => `<div class="bub me"><div class="who"><span>${time}</span><b>나</b></div><div class="body">${t}</div>${extra}</div>`;
-  const line = (t, kind = '') => `<div class="chat-line ${kind}">${t}</div>`;
+  /* ---------- 부품 ---------- */
+  const who = (k, time) => `<div class="cm-who"><b>${NAME[k]}</b>${k === LEAD ? '<span class="chat-lead">리더</span>' : ''}<span>${time}</span></div>`;
+  const msg = (k, time, text, extra = '') => `<div class="cm">${face(k, 36)}<div class="cm-b">${who(k, time)}${text ? `<div class="cm-txt">${text}</div>` : ''}${extra}</div></div>`;
+  const me = (time, text, extra = '') => `<div class="cm me"><div class="cm-b"><div class="cm-who"><b>대표</b><span>${time}</span></div><div class="cm-txt">${text}</div>${extra}</div></div>`;
+  const at = (k) => `<span class="chat-at">@${NAME[k]}</span>`;
+  const line = (t) => `<div class="chat-line">${t}</div>`;
+  // 방 안 카드: { icon, title, badge, body, foot, done:'✓ 대표 승인 · 09:03'(접힘), wait }
+  const card = (o) => `<div class="card cc${o.wait ? ' wait' : ''}"><div class="cc-h">${ic(o.icon || 'file', 18)}<b>${o.title}</b>${o.badge || ''}</div>
+      ${o.done ? `<div class="cc-done${o.err ? ' cc-err' : ''}">${o.err ? '' : ic('check', 16)}<span class="grow">${o.done}</span>${o.err ? '' : '<button class="more-link">내용 펼치기 ▾</button>'}</div>` : `<div class="cc-b">${o.body}</div>${o.foot ? `<div class="cc-f">${o.foot}</div>` : ''}`}</div>`;
+  const kv = (rows) => `<dl class="cc-kv">${rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>`;
+  const files = (list) => `<div class="chat-files">${list.map((f) => `<span class="chip-file">${ic('file', 16)}${f}</span>`).join('')}</div>`;
 
-  const roomHead = (o = {}) => `<div class="chat-rh">${R.faces(['baek', 'pyo'], 28)}<div class="rm"><b>${o.title || '개발팀 방'}</b><span>${o.sub || '백서버 · 표테스트 · 나 · 직원 2명'}</span></div>
-      <button class="iconbtn" aria-label="이 방 찾기">${ic('search')}</button><button class="iconbtn" aria-label="방 설정">${ic('more')}</button></div>`;
-  const pin = (items) => items.length ? `<div class="chat-pin" aria-label="이 방에서 기다리는 일"><div class="small" style="color:var(--wait);font-weight:700">⏳ 이 방에서 기다리는 일 ${items.length}</div>${items.map((t) => `<div class="pl">${t}</div>`).join('')}</div>` : '';
-  const room = (log, o = {}) => `<section class="pane chat-room">${roomHead(o)}<div class="chat-log">${log}</div>${pin(o.pin || [])}
-      <div class="chat-foot">${o.foot || ''}${R.composer(o.ph || '이 방에 지시나 질문을 적어 주세요 (@이름으로 한 명에게)', { disabled: o.disabled })}</div></section>`;
+  const planCard = (o = {}) => card({ icon: 'file', title: `${ROOM.task} 기획안`, done: o.done,
+    body: kv([['목표', '결제를 3단계에서 2단계로 줄이기'], ['담당', '채컬러 시안 / 표테스트 검수'], ['완료 기준', 'PC 1400·폰 390 시안 2장, 검수 보고']]),
+    foot: `${btn('승인', 'primary')}${btn('수정 요청')}` });
+  const permitCard = (o = {}) => card({ icon: 'download', title: '검수 도구 설치 요청', wait: !o.done, done: o.done,
+    badge: badge('wait', '⏳ 승인 대기 · 12분'),
+    body: `<div>화면 검수용 도구를 프로젝트 폴더에 추가해요(약 12MB).</div><div class="muted">외부 전송 없음 · 비용 없음 · 사무실 맥북</div>`,
+    foot: `${btn('이번만 허용', 'primary')}${btn('반려')}` });
+  const reportCard = (o = {}) => card({ icon: 'results', title: '종합 보고', done: o.done,
+    body: `<ul><li>결제 화면 PC·폰 시안 2장과 검수를 마쳤어요.</li><li>결제 단계가 3단계에서 2단계로 줄었어요.</li></ul><button class="more-link" style="padding:0;align-self:flex-start">${ic('file', 16)} 결과 이미지 2장 보기 ›</button>`,
+    foot: `${btn('확인했어요', 'primary')}${btn('수정 요청')}` });
 
-  const aside = (o = {}) => `<div class="aside wide-only"><section class="pane">${R.tabs([['기다리는 일', o.wait ?? 1, !o.doneTab], ['완료·보관', o.done ?? 9, !!o.doneTab]])}
-      ${R.rows(o.rows || [{ f: 'pyo', t: '결제 모듈 설치', k: '권한 승인', b: ['wait', '⏳ 승인 대기'], m: '1시간 12분' }])}</section>
-      <div class="card"><div class="lbl-s">이 방 업무</div><div class="small">▶ 진행 중 ${o.run ?? 1} · ✓ 오늘 끝냄 ${o.fin ?? 2}</div><button class="more-link">업무 보드에서 보기 ›</button></div></div>`;
-
-  const BASE_LOG = `<div class="chat-day">오늘 12월 3일</div>
-      ${meBub('@백서버 서버 로그 정리해 주세요. 오류만 모아서 알려 주세요.', '14:00')}
-      ${staffBub('baek', '네, 지난 7일 로그부터 볼게요.', '14:01')}`;
-
-  const head = {
-    active: 'chat', title: '대화', sub: '단체방 3 · 안 읽음 2 · 예시 자료',
-    actions: `<div class="inp" style="width:220px;height:40px">${ic('search', 16)}<span class="ph">모든 방에서 찾기</span></div>${btn('＋ 새 단체방', 'primary')}`
+  /* ---------- 흐름(대화 순서대로) ---------- */
+  const F = {
+    order: me('09:00', '결제 화면을 더 쉽게 고쳐 주세요. PC와 폰 시안으로 보고해 주세요.'),
+    plan: (o) => msg(LEAD, '09:01', '확인했습니다. 이렇게 나눌게요.', planCard(o)),
+    assign: msg(LEAD, '09:04', `${at('chae')} 시안 맡아 주세요. ${at('pyo')} 결제 흐름 검수 부탁해요.`),
+    start: msg('chae', '09:05', '시작합니다. 결제 버튼을 한 화면에 모아 볼게요.'),
+    mid: msg('pyo', '09:12', '중간 보고예요. 폰에서도 결제 버튼이 첫 화면에 보여요.'),
+    permit: (o) => msg('pyo', '09:14', '', permitCard(o)),
+    design: msg('chae', '10:10', '시안 완료했습니다. PC와 폰 2장 첨부해요.', files(['PC 시안.png', '폰 시안.png'])),
+    qa: msg('pyo', '10:15', '검수 완료했습니다. 2단계 결제와 방 안 승인 흐름 확인했어요.'),
+    report: (o) => msg(LEAD, '10:20', '', reportCard(o))
   };
-  const page = (o) => R.shell({ ...head, counts: { chat: 2, ...(o.counts || {}) }, ...o, body: CSS + o.body });
-  const inRoom = { back: '대화', phoneTitle: '개발팀 방', phoneActions: `<button class="iconbtn" aria-label="이 방 찾기">${ic('search')}</button>` };
-  const split = (list, conv, side = aside(), o = {}) => `<div class="split has-aside${o.show ? ' show-detail' : ''}"><div class="list">${list}</div><div class="detail">${conv}</div>${side}</div>`;
+  const PLAN_OK = '대표 승인 · 09:03';
+  const PERMIT_OK = '대표 허용(이번만) · 09:16';
+
+  /* ---------- 칸 ---------- */
+  const roomRow = (r, sel) => `<div class="row${r.id === sel ? ' sel' : ''}" role="button" tabindex="0">${R.faces(r.faces.slice(0, 2), 28)}
+      <div class="rm"><div class="rt"><b>${r.t}</b></div><div class="rmeta"><span class="clamp2">${r.m}</span></div></div>
+      ${r.n ? R.count(r.n, '안 읽음') : ''}</div>`;
+  const list = (rooms = ROOMS, o = {}) => `<section class="pane chat-list" aria-label="방 목록"><div class="sh"><h2>방 목록 <span class="n">${o.total ?? rooms.length}</span></h2><button class="more-link">＋ 새 방</button></div>
+      ${o.tools || ''}<div class="rows" style="border-top:1px solid var(--line)">${rooms.map((r) => roomRow(r, o.sel ?? 'dev')).join('')}</div>
+      ${o.more ? `<div class="pane-pad" style="border-top:1px solid var(--line)"><button class="more-link">${o.more}</button></div>` : ''}</section>`;
+
+  const members = (o) => o.members || `리더 ${NAME[LEAD]} · ${NAME.chae} · ${NAME.pyo} · 대표`;
+  const comp = (o = {}) => `<div class="chat-foot">${o.above || ''}<div class="chat-comp"><button class="iconbtn" aria-label="파일 첨부">${ic('plus')}</button>
+      <div class="chat-inp"><span class="ph">${o.ph || '방에 메시지 보내기…'}</span><button class="chat-mode" aria-label="전달 방식 고르기">${o.mode || '지금 전달'} ${ic('down', 14)}</button></div>
+      <button class="chat-send" aria-label="보내기"${o.disabled ? ' disabled' : ''}>${ic('send')}</button></div></div>`;
+  // o: { title, members, sum:[글, calm], log, foot(comp 옵션) }
+  const room = (o) => `<section class="pane chat-room" aria-label="${o.title || ROOM.t}">
+      <div class="chat-rh"><span class="hico">${ic('people')}</span><div class="rm"><b>${o.title || ROOM.t}</b><span>${members(o)}</span></div>
+        <div class="inp chat-find">${ic('search', 16)}<span class="ph">방에서 검색</span></div><button class="iconbtn" aria-label="방 설정">${ic('more')}</button></div>
+      <div class="chat-mem">${members(o)}</div>
+      ${o.sum ? `<button class="chat-sum${o.sum[1] ? ' calm' : ''}"><span class="grow">${o.sum[0]}</span>${ic('down', 16)}</button>` : ''}
+      <div class="chat-scroll"><div class="chat-log">${o.log}</div></div>${comp(o.foot)}</section>`;
+
+  // 이 방의 업무: rows [kind, 기호, 이름, 담당·상태]
+  const aside = (rows, o = {}) => `<aside class="chat-aside"><section class="pane"><div class="sh"><h2>이 방의 업무</h2>${o.n ? `<span class="note">${o.n}</span>` : ''}</div>
+      ${rows.length ? `<div class="chat-tkh">${ic('file', 18)}<b>${o.task || ROOM.task}</b></div>
+      ${rows.map(([k, s, t, m]) => `<div class="chat-tk"><span class="dot ${k}">${s}</span><div class="rm"><b>${t}</b><span>${m}</span></div></div>`).join('')}` : `<div class="pane-pad small muted">지시를 보내면 리더가 나눈 하위 업무가 여기에 생겨요.</div>`}
+      <div class="pad">${o.more ? `<button class="more-link">${o.more}</button>` : ''}${o.report ? `<button class="more-link">${ic('chat', 16)} 대화 속 종합 보고로 이동 ›</button>` : ''}<button class="more-link">결재함에서 모아 보기 ›</button></div></section></aside>`;
+
+  const page = (o) => R.shell({ active: 'chat', title: '대화', noHead: true, back: '대화', phoneTitle: o.phoneTitle || ROOM.t,
+    phoneActions: `<button class="iconbtn" aria-label="방에서 검색">${ic('search')}</button>`, counts: { chat: 2, ...(o.counts || {}) },
+    body: CSS + `<div class="chat-wrap">${o.list ?? list()}${o.room}${o.aside ?? ''}</div>`, overlay: o.overlay });
 
   R.page('chat', {
     empty: () => page({
-      sub: '단체방 0 · 예시 자료', counts: { chat: 0 },
-      body: split(`<section class="pane"><div class="sh"><h2>단체방 <span class="n">0</span></h2></div><div style="padding:8px 16px 16px">${empty({ f: 'baek', title: '아직 단체방이 없어요', desc: '직원 여럿과 함께 이야기할 방을 만들어 보세요. 한 명에게만 물을 땐 빠른 대화가 편해요.', action: btn('＋ 새 단체방', 'primary') })}</div></section>`,
-        `<section class="pane det pc-only"><h2 class="ctitle">방을 고르면 대화가 여기에 보여요</h2><p class="muted" style="margin:0">방에서 직원이 허락을 구하면 입력창 위에 따로 모아 보여 드려요.</p><div class="chiprow">${R.chip('개발팀 방 만들기')}${R.chip('전체 방 만들기')}</div></section>`, '')
+      list: list([{ id: 'dev', t: '개발팀 방', faces: ['baek', 'chae'], m: '방을 만들었어요 · 방금' }, ...ROOMS.slice(1)]),
+      room: room({ sum: ['아직 업무가 없어요 · 지시를 보내 주세요', true], log: `<div class="chat-day">오늘 12월 3일</div>${line(`대표가 방을 만들었어요 · 리더 ${NAME[LEAD]} · 구성원 2명`)}
+        <div class="chat-hello">${face(LEAD, 48)}<h3>이 방에 지시를 적어 주세요</h3><p>리더 ${NAME[LEAD]}가 기획안으로 나눠 보여 드리고, 승인하시면 구성원에게 맡겨요. 승인·보고도 모두 이 방에서 이어져요.</p>
+          <div class="chiprow">${R.chip('결제 화면을 쉽게 고쳐 주세요')}${R.chip('이번 주 할 일 정리해 줘')}</div></div>` }),
+      aside: aside([])
     }),
     loading: () => page({
-      body: `${R.loading('대화를 불러오는 중…')}` + split(`<section class="pane"><div class="sh"><h2>단체방</h2></div>${R.skRows(4)}</section>`,
-        `<section class="pane chat-room" aria-hidden="true"><div class="chat-rh"><span class="sk av"></span><span class="sk" style="width:40%"></span></div><div class="chat-log">
-          <div class="hstack"><span class="sk av"></span><span class="sk" style="width:55%;height:44px"></span></div><div class="hstack" style="justify-content:flex-end"><span class="sk" style="width:40%;height:36px"></span></div><div class="hstack"><span class="sk av"></span><span class="sk" style="width:65%;height:66px"></span></div></div>
-          <div class="chat-foot">${R.composer('대화를 불러오면 보낼 수 있어요', { disabled: true })}</div></section>`, '<div class="aside wide-only"><div class="card"><span class="sk l"></span><span class="sk s" style="margin-top:10px"></span></div></div>')
+      list: `<section class="pane chat-list"><div class="sh"><h2>방 목록</h2></div>${R.skRows(3)}</section>`,
+      room: `<section class="pane chat-room" aria-busy="true"><div class="chat-rh"><span class="sk av"></span><span class="sk" style="width:40%"></span></div><div class="chat-mem">${R.loading('대화를 불러오는 중…')}</div>
+        <div class="chat-scroll"><div class="chat-log" aria-hidden="true"><div class="hstack" style="justify-content:flex-end"><span class="sk" style="width:55%;height:40px"></span></div>
+          <div class="hstack"><span class="sk av"></span><span class="sk" style="width:45%;height:40px"></span></div><div class="hstack"><span class="sk av"></span><span class="sk" style="width:65%;height:120px"></span></div>
+          <div class="hstack"><span class="sk av"></span><span class="sk" style="width:60%;height:40px"></span></div></div></div>${comp({ ph: '불러오는 중…', disabled: true })}</section>`,
+      aside: `<aside class="chat-aside"><div class="card">${R.loading('불러오는 중…')}<span class="sk l" style="margin-top:10px"></span><span class="sk s" style="margin-top:10px"></span></div></aside>`
     }),
     progress: () => page({
-      ...inRoom,
-      body: split(rooms(ROOMS, { sel: 'dev' }), room(`${BASE_LOG}
-          ${staffBub('baek', '로그 7일치 중 4일치를 읽었어요. 지금까지 오류 23건이에요.', '14:05', `<div class="chat-run">${badge('info', '▶ 진행 중')}<span>백서버 · 5분째 · 최근 14:05</span><button class="more-link" style="padding:0">멈추기</button></div>`)}
-          ${line(`${face('pyo', 20)} 표테스트가 쓰는 중…`)}`, {
-          foot: `<div class="hstack small muted"><span>직원이 일하는 중이에요. 보낼 때:</span>${R.chip('끝나면 보내기', true)}${R.chip('지금 끼어들기')}</div>` }), aside({ wait: 0, run: 2, rows: [{ f: 'baek', t: '서버 로그 정리', b: ['info', '▶ 진행 중'], m: '5분째' }] }), { show: true })
+      room: room({ sum: [`${ROOM.task} · 2명 진행 중 · 승인 기다림 없음`, true], log: `${F.order}${F.plan({ done: PLAN_OK })}${F.assign}${F.start}${F.mid}
+        ${msg('chae', '09:30', '', `<div class="hstack small">${badge('info', '▶ 진행 중')}<span class="muted">채컬러 · 시안 25분째 · 최근 09:30</span></div>`)}
+        ${line(`${face('pyo', 20)} 표테스트가 쓰는 중…`)}`, foot: { mode: '끝나면 전달' } }),
+      aside: aside([['info', '▶', '시안', '채컬러 · 진행 중'], ['info', '▶', '검수', '표테스트 · 진행 중'], ['neutral', '·', '종합 보고', `${NAME[LEAD]} · 시작 전`]])
     }),
     waiting: () => page({
-      ...inRoom,
-      body: split(rooms(ROOMS, { sel: 'dev' }), room(`${BASE_LOG}
-          ${meBub('@표테스트 결제 모듈 붙여 주세요.', '13:08')}
-          ${staffBub('pyo', '설치 명령을 실행해야 해요. 허락해 주시겠어요?', '13:10', `<div class="chat-ask"><div class="hstack">${badge('wait', '⏳ 승인 대기')}<span class="small muted">1시간 12분 기다림 · 사무실 맥북</span></div>
-            <b>결제 모듈 설치</b><div class="small">프로젝트 폴더에 파일이 추가돼요(약 12MB). 돈이 나가거나 외부로 보내는 일은 없어요.</div>
-            <div class="act">${btn('승인', 'primary')}${btn('반려')}${btn('앞으로 자동 승인', 'ghost')}</div></div>`)}`, {
-          pin: [`${badge('wait', '⏳ 승인')}<span class="grow"><b>결제 모듈 설치</b> · 표테스트 · 1시간 12분</span>${btn('승인', 'primary')}`, `${badge('wait', '? 질문')}<span class="grow"><b>로그 보관 기간</b> · 백서버 · 8분</span>${btn('답변 보내기')}`] }),
-        aside({ wait: 2, rows: [{ f: 'pyo', t: '결제 모듈 설치', k: '권한 승인', b: ['wait', '⏳ 승인 대기'], m: '1시간 12분' }, { f: 'baek', t: '로그 보관 기간', k: '질문', b: ['wait', '? 질문'], m: '8분' }] }), { show: true })
+      counts: { inbox: 5 },
+      room: room({ sum: [`${ROOM.task} · 승인 1건 기다림`], log: `${F.order}${F.plan({ done: PLAN_OK })}${F.assign}${F.start}${F.mid}${F.permit()}` }),
+      aside: aside([['info', '▶', '시안', '채컬러 · 진행 중'], ['wait', '⏳', '검수', '표테스트 · 설치 승인 대기'], ['neutral', '·', '종합 보고', `${NAME[LEAD]} · 시작 전`]])
     }),
     done: () => page({
-      ...inRoom,
-      body: split(rooms(ROOMS, { sel: 'dev' }), room(`${BASE_LOG}
-          ${staffBub('pyo', '설치 명령을 실행해야 해요. 허락해 주시겠어요?', '13:10')}
-          ${line('✓ 내가 승인함 · 결제 모듈 설치 · 14:22', 'ok')}
-          ${staffBub('baek', '서버 로그 정리 끝났어요. 오류 41건을 종류별로 묶었어요.', '14:32', `<div class="att"><span class="chip-file">${ic('file', 16)}오류 정리.md</span></div><div class="chat-run" style="color:var(--ok)">${badge('ok', '✓ 완료')}<span>14:32 · 보고·결과물에 모음</span></div>`)}
-          ${line('✓ 검토 완료 · 서버 로그 정리 · 14:35', 'ok')}`, { foot: `<div class="hstack">${btn('결과 보기', 'secondary')}${btn('다시 요청', 'ghost')}</div>` }),
-        aside({ wait: 0, done: 11, doneTab: true, rows: [{ f: 'baek', t: '서버 로그 정리', b: ['ok', '✓ 검토 완료'], m: '14:35' }, { f: 'pyo', t: '결제 모듈 설치', b: ['ok', '✓ 승인'], m: '14:22' }] }), { show: true }),
-      overlay: toast({ title: '검토 완료했어요', desc: '서버 로그 정리 · 보고·결과물에 모았어요', actions: btn('결과 보기', 'ghost') })
+      room: room({ sum: [`${ROOM.task} · 시안·검수 완료 · 보고 확인 기다림`], log: `${F.order}${F.plan({ done: PLAN_OK })}${F.assign}${F.start}${F.mid}${F.permit({ done: PERMIT_OK })}
+        ${F.design}${F.qa}${F.report()}` }),
+      aside: aside([['ok', '✓', '시안', '채컬러 · 완료'], ['ok', '✓', '검수', '표테스트 · 완료'], ['ok', '✓', '종합 보고', `${NAME[LEAD]} · 보고 완료`]], { report: true })
     }),
     error: () => page({
-      ...inRoom,
-      body: split(rooms(ROOMS, { sel: 'dev' }), room(`${BASE_LOG}
-          ${staffBub('baek', '로그 7일치 중 4일치를 읽었어요.', '14:05', `<div class="chat-run" style="color:var(--err)">${badge('err', '! 오류로 멈춤')}<span>14:09 · 사무실 맥북 연결 끊김</span></div>`)}
-          ${meBub('남은 3일치도 이어서 봐 주세요. 첨부한 설정 파일도 같이요.', '14:10', `<div class="failbox" style="margin-top:8px"><b>! 보내지 못했어요</b><div class="small">사무실 맥북과 연결이 끊겼어요. 적은 글은 그대로 남아 있어요. 첨부 <b>server-config.zip (24MB)</b>은 20MB를 넘어 빠졌어요.</div><div class="hstack" style="margin-top:8px">${btn('다시 보내기', 'primary', { icon: 'retry' })}${btn('첨부 빼고 보내기', 'ghost')}</div></div>`)}`, {
-          foot: R.banner('err', '! 사무실 맥북 연결 끊김 · 3분째', '연결되면 멈춘 일을 이어서 할 수 있어요.', btn('다시 연결', 'secondary')) }), aside(), { show: true }),
-      overlay: toast({ kind: 'err', title: '메시지를 보내지 못했어요', desc: '연결 끊김 · 글은 입력창에 남아 있어요', actions: btn('다시 시도', 'ghost') })
+      room: room({ sum: [`${ROOM.task} · ! 검수 멈춤 · 연결 끊김`], log: `${F.order}${F.plan({ done: PLAN_OK })}${F.assign}${F.start}${F.mid}
+        ${msg('pyo', '09:20', '', card({ icon: 'alert', title: '검수가 멈췄어요', done: '! 사무실 맥북 연결 끊김 · 09:20 · 연결되면 이어서 해요', err: true }))}
+        ${me('09:22', `${at('pyo')} 연결되면 남은 검수 이어서 해 주세요. 설정 파일도 같이요.`, `<div class="failbox"><b>! 보내지 못했어요</b><div class="small">연결이 끊겨 전달되지 않았어요. 적은 글은 그대로 있어요. 첨부 <b>server-config.zip (24MB)</b>은 20MB를 넘어 빠졌어요.</div><div class="hstack" style="margin-top:8px">${btn('다시 보내기', 'primary', { icon: 'retry' })}${btn('첨부 빼고 보내기', 'ghost')}</div></div>`)}`,
+        foot: { above: R.banner('err', '! 사무실 맥북 연결 끊김 · 3분째', '연결되면 멈춘 일을 이어서 해요.', btn('다시 연결', 'secondary')) } }),
+      aside: aside([['info', '▶', '시안', '채컬러 · 진행 중'], ['err', '!', '검수', '표테스트 · 연결 끊김으로 멈춤'], ['neutral', '·', '종합 보고', `${NAME[LEAD]} · 시작 전`]])
     }),
-    long: () => page({
-      ...inRoom,
-      body: split(rooms([{ ...ROOMS[0], m: `류데이터: ${R.LONG_TITLE}` }, ...ROOMS.slice(1)], { sel: 'dev' }), room(`${BASE_LOG}
-          ${staffBub('ryu', `<b style="display:block;margin-bottom:6px">${R.LONG_TITLE}</b><div class="clamp3">${R.LONG_TEXT} ${R.LONG_TEXT}</div><button class="more-link">더 보기 (전체 16줄)</button>`, '14:32',
-            `<div class="att"><span class="chip-file">${ic('file', 16)}상담 기록 분류표_2027년1분기_최종_검토본_v3.xlsx</span><span class="chip-file">${ic('file', 16)}자주 묻는 질문 답변 초안.docx</span></div>`)}
-          ${line('원문 복사 · 업무 카드 열기 · 보고·결과물에서 보기')}`, { foot: `<div class="hstack">${btn('검토 완료', 'primary', { icon: 'check' })}${btn('다시 요청')}</div>` }), aside(), { show: true })
-    }),
+    long: () => {
+      const t = '2027년 1분기 결제·환불 화면 개선과 고객 문의 응답 품질 개선 전담 방';
+      return page({
+        phoneTitle: `<span class="clamp2">${t}</span>`,
+        list: list([{ ...ROOMS[0], t, m: `${NAME[LEAD]}: ${R.LONG_TITLE}` }, ...ROOMS.slice(1)]),
+        room: room({ title: t, sum: [`<span class="clamp2">${R.LONG_TITLE} · 승인 1건 기다림</span>`], log: `${me('09:00', `<div class="clamp3">${R.LONG_TEXT}</div><button class="more-link" style="padding:0">더 보기 (전체 9줄)</button>`)}
+          ${msg(LEAD, '09:01', '확인했습니다. 이렇게 나눌게요.', card({ icon: 'file', title: R.LONG_TITLE,
+            body: kv([['목표', '<span class="clamp2">결제·환불 문의를 38%에서 20% 아래로 줄이고, 자주 묻는 질문 12개 답변을 상담 화면과 안내 메일에 함께 넣기</span>'], ['담당', '채컬러 시안 / 표테스트 검수 / 류데이터 상담 기록 분류'], ['완료 기준', '<span class="clamp2">PC 1400·폰 390 시안 2장, 답변 초안 12개, 법무 확인이 필요한 환불 문구 3개 표시, 검수 보고</span>']]) + '<button class="more-link" style="padding:0;align-self:flex-start">기획안 전체 보기 ›</button>',
+            foot: `${btn('승인', 'primary')}${btn('수정 요청')}` }))}
+          ${msg('ryu', '09:02', '상담 기록 분류표 먼저 올려요.', files(['상담 기록 분류표_2027년1분기_최종_검토본_v3.xlsx', '자주 묻는 질문 답변 초안.docx']))}` }),
+        aside: aside([['neutral', '·', '상담 기록 분류 기준 정리와 자주 묻는 질문 답변 초안', '류데이터 · 기획안 승인 뒤 시작'], ['neutral', '·', '시안', '채컬러 · 기획안 승인 뒤 시작'], ['neutral', '·', '검수', '표테스트 · 기획안 승인 뒤 시작']], { task: `<span class="clamp2">${R.LONG_TITLE}</span>` })
+      });
+    },
     many: () => {
       const more = [
-        { id: 'r4', t: '출시 준비 방', faces: ['pyo', 'ryu'], m: '표테스트: 회귀 테스트 41/120 · 14:02', n: 12 },
-        { id: 'r5', t: '고객 문의 방', faces: ['ryu'], m: '류데이터: 문의 분류 끝 · 13:20', n: 99 },
-        { id: 'r6', t: '배너 작업 방', faces: ['chae', 'baek'], m: '채컬러: 색 확인 부탁해요 · 12:58' }
+        { id: 'r4', t: '출시 준비 방', faces: ['pyo', 'ryu'], m: '표테스트: 회귀 테스트 41/120 · 10:02', n: 12 },
+        { id: 'r5', t: '고객 문의 방', faces: ['ryu'], m: '류데이터: 문의 분류 끝 · 09:20', n: 99 },
+        { id: 'r6', t: '배너 작업 방', faces: ['chae', 'baek'], m: '채컬러: 색 확인 부탁해요 · 08:58' }
       ];
+      const tk = [['ok', '✓', '시안', '채컬러 · 완료'], ['ok', '✓', '검수', '표테스트 · 완료'], ['info', '▶', '결제 서버 연결', '백서버 · 진행 중'], ['info', '▶', '환불 문구', '류데이터 · 진행 중'],
+        ['wait', '⏳', '결제 모듈 설치', '백서버 · 승인 대기'], ['wait', '?', '보관 기간 질문', '류데이터 · 답 기다림'], ['neutral', '·', '영수증 화면', '채컬러 · 시작 전'], ['neutral', '·', '회귀 테스트', '표테스트 · 시작 전']];
       return page({
-        sub: '단체방 46 · 안 읽음 128 · 예시 자료', counts: { chat: 128 },
-        body: split(rooms([...ROOMS, ...more], { sel: 'dev', total: 46, more: '모두 보기 46개 ›',
-            tools: `<div class="chat-tools"><div class="inp">${ic('search', 16)}<span class="ph">방 이름·직원 찾기</span></div>${R.chip('안 읽음', true)}${R.chip('기다리는 일')}</div>` }),
-          room(`<button class="more-link" style="align-self:center">이전 대화 더 보기 (1,240개)</button>${BASE_LOG}
-            ${staffBub('pyo', '테스트 12개 실패 원인 정리했어요.', '14:06')}${staffBub('baek', '로그 7일치 끝, 오류 41건.', '14:07')}
-            <span class="chat-new">${ic('down', 14)} 새 메시지 23 · 맨 아래로</span>`), aside({ wait: 6, done: 214 }))
+        counts: { chat: 128 },
+        list: list([...ROOMS, ...more], { total: 46, more: '모두 보기 46개 ›', tools: `<div class="pane-pad" style="padding-top:0"><div class="inp" style="height:40px">${ic('search', 16)}<span class="ph">방 이름·직원 찾기</span></div></div>` }),
+        room: room({ members: `리더 ${NAME[LEAD]} · ${NAME.chae} · ${NAME.pyo} · ${NAME.ryu} 외 5명 · 대표`, sum: [`${ROOM.task} · 하위 업무 12 · 승인 2건 기다림`],
+          log: `<button class="more-link" style="align-self:center">이전 대화 더 보기 (1,240개)</button>${F.design}${F.qa}
+            ${msg('ryu', '10:16', '환불 문구 3개 중 2개 정리했어요.')}${msg(LEAD, '10:17', `${at('ryu')} 남은 1개는 법무 확인 뒤에 넣어 주세요.`)}
+            ${msg('pyo', '10:18', '회귀 테스트 120개 중 41개 통과했어요.')}<span class="chat-new">${ic('down', 14)} 새 메시지 23 · 맨 아래로</span>` }),
+        aside: aside(tk, { n: '12개 중 8개', more: '하위 업무 모두 보기 12개 ›', report: true })
       });
     }
   });
