@@ -9,6 +9,7 @@
 //  - 조작 영역: button, a, summary, input, select, 체크·라디오·스위치를 품은 label(입력칸 제목 label은 뺌), [role=button|tab|switch|checkbox|radio|menuitem|option], .bn, .fchip, .tap.
 //    다른 조작 영역 안에 들어 있는 것은 바깥 것만 잰다(라벨째 누르는 체크 등). 가로·세로 둘 다 48px 이상이어야 함.
 //    disabled 도 잰다(크기는 같아야 하므로). 빼는 것: aria-hidden·inert 안, .pv-shot·.map 안, 닫힌 접기 안쪽, 창(또는 폰 아래 시트의 어두운 막)이 열렸을 때 뒤 화면, 크기 0.
+//    스크롤 영역 밖으로 완전히 넘어간 것도 뺀다(조금이라도 보이면 잰다).
 //    위 막대·아래 메뉴·창 아래 버튼 줄처럼 고정된 층과 본문 사이 간격은 재지 않는다(본문이 그 밑으로 스크롤됨).
 //  - 간격: 서로 포함 관계가 아닌 두 조작 영역의 가장 가까운 거리 < 8px. 같은 .tabs/.bnav/.seg 묶음 안 이웃은
 //    붙어 있는 한 덩어리 분절 버튼이라 뺀다(한 칸씩 48px 이상은 위에서 따로 잰다). 위아래로 붙은 목록 줄(둘 다 폭 280·높이 48 이상)도 뺀다.
@@ -66,7 +67,9 @@ for (const pg of pages) {
       }
       // 조작 영역
       const SEL = 'button, a, summary, input, select, label:has(input, .rd, .cb, .sw, [class*="-cb"], [class*="-sw"], [role]), [role=button], [role=tab], [role=switch], [role=checkbox], [role=radio], [role=menuitem], [role=option], [role=slider], .bn, .fchip, .tap';
-      const all = [...document.body.querySelectorAll(SEL)].filter((el) => !skip(el) && shown(el));
+      // 스크롤 영역 밖으로 완전히 넘어가 안 보이는 것은 그 순간 누를 수 없으니 뺀다(조금이라도 보이면 잰다)
+      const clipped = (el) => { const b = el.getBoundingClientRect(); for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) { if (!/(auto|scroll|hidden)/.test(getComputedStyle(p).overflowY)) continue; const c = p.getBoundingClientRect(); if (b.bottom <= c.top || b.top >= c.bottom) return true; } return false; };
+      const all = [...document.body.querySelectorAll(SEL)].filter((el) => !skip(el) && shown(el) && !clipped(el));
       const targets = all.filter((el) => !all.some((o) => o !== el && o.contains(el)));
       const tiny = [];
       const boxes = targets.map((el) => ({ el, b: el.getBoundingClientRect(), grp: el.closest('.tabs, .bnav, .seg') }));

@@ -21,8 +21,19 @@ window.R = window.R || {};
     } else {
       if (R._toasts) R._toasts.length = 0;
       document.body.innerHTML = fn();
+      R.alignMsgStart();
     }
     R.reportHeight();
+  };
+
+  // 폰: data-msg-start 목록은 처음 열 때 맨 위에서 잘린 메시지의 시작점(얼굴·이름)부터 보이게 맞춘다
+  R.alignMsgStart = () => {
+    if (!matchMedia('(max-width:767px)').matches) return;
+    for (const box of document.querySelectorAll('[data-msg-start]')) {
+      const top = box.getBoundingClientRect().top;
+      const cut = [...box.firstElementChild.children].find((el) => { const b = el.getBoundingClientRect(); return b.top < top && b.bottom > top; });
+      if (cut) box.scrollTop -= top - cut.getBoundingClientRect().top;
+    }
   };
 
   R.reportHeight = () => {
