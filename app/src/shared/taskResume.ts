@@ -14,12 +14,13 @@ export function tasksToReturnToTodo(tasks: Card[]): string[] {
 
 /**
  * 앱을 켤 때 담당자 없는 할 일로 바로잡을 카드: 예전 퇴사 처리가 담당만 지우고 진행 중으로 남긴 카드(담당 없음·진행 중),
- * 그리고 담당자가 이미 없는(퇴사한) 끝나지 않은 카드. 완료·연습 카드는 그대로
+ * 그리고 담당자가 이미 없는(퇴사한) 끝나지 않은 카드. 완료·연습 카드는 그대로.
+ * runTaskIds: 살아 있는(진행·확인 대기) 매뉴얼 실행에 이어진 카드 — 원래 담당 없이 진행 중이라 고르지 않는다
  */
-export function orphanTasksOnStart(tasks: (Card & Pick<Task, 'assigneeId'>)[], staffIds: ReadonlySet<string>): string[] {
+export function orphanTasksOnStart(tasks: (Card & Pick<Task, 'assigneeId'>)[], staffIds: ReadonlySet<string>, runTaskIds: ReadonlySet<string> = new Set()): string[] {
   return tasks
     .filter((t) => t.status !== 'done' && !t.isPractice)
-    .filter((t) => (t.assigneeId ? !staffIds.has(t.assigneeId) : t.status === 'doing'))
+    .filter((t) => (t.assigneeId ? !staffIds.has(t.assigneeId) : t.status === 'doing' && !runTaskIds.has(t.id)))
     .map((t) => t.id)
 }
 

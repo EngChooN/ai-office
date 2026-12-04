@@ -1653,13 +1653,19 @@ export class Office extends EventEmitter<{
     if (t.parentId) this.pausePlan(t.parentId)
   }
 
-  /** 담당자가 퇴사한 카드: 완료가 아니면 담당 없는 할 일로 돌리고 기록에 까닭을 남긴다. 기획안은 접는다 (기획한 담당이 없어 이어 갈 수 없다). 완료 카드는 담당만 뗀다 */
+  /**
+   * 담당자가 퇴사한 카드: 완료가 아니면 담당 없는 할 일로 돌리고 기록에 까닭을 남긴다. 완료 카드는 담당만 뗀다.
+   * 승인된 기획안은 남긴다 — 하위 업무 연결과 결과를 지키고, 이미 하던 하위 업무는 끝까지 한다. 담당이 없는 동안 advancePlan이
+   * 다음 하위 업무·취합을 멈추고, 새 담당을 정하면(assignTask → takeOverPlan) 남은 단계부터 이어 간다. 승인 전 기획안은 접는다
+   */
   private releaseLeftCard(taskId: string) {
     const t = this.tasks.get(taskId)
     if (!t) return
     if (t.status === 'done') return this.saveTask({ ...t, assigneeId: null })
     const now = Date.now()
-    this.saveTask({ ...t, status: 'todo', assigneeId: null, plan: t.plan ? null : t.plan, history: noteTaskHistory(t.history, 'queued', now, 'assigneeLeft'), updatedAt: now })
+    // 취합 중이었으면 그 취합은 끊겼으니 새 담당이 다시 모은다
+    const plan = t.plan?.status === 'approved' ? { ...t.plan, isAggregating: false } : t.plan ? null : t.plan
+    this.saveTask({ ...t, status: 'todo', assigneeId: null, plan, history: noteTaskHistory(t.history, 'queued', now, 'assigneeLeft'), updatedAt: now })
     if (t.parentId && t.status === 'doing') this.pausePlan(t.parentId)
   }
 
@@ -4393,7 +4399,9 @@ export class Office extends EventEmitter<{
   private resumeTasks() {
     // 연습 카드는 튜토리얼이 이어 간다
     // 담당자가 퇴사한 채 남은 옛 카드부터 담당 없는 할 일로 바로잡는다 (예전 퇴사 처리는 담당만 지우고 진행 중으로 남겼다)
-    for (const id of orphanTasksOnStart([...this.tasks.values()], new Set(this.hired.keys()))) this.releaseLeftCard(id)
+    // 매뉴얼 실행이 살아 있는 카드는 원래 담당 없이 진행 중이라 빼 둔다
+    const runTaskIds = new Set(this.runs.flatMap((r) => (r.taskId && (r.status === 'running' || r.status === 'checking') ? [r.taskId] : [])))
+    for (const id of orphanTasksOnStart([...this.tasks.values()], new Set(this.hired.keys()), runTaskIds)) this.releaseLeftCard(id)
     const all = [...this.tasks.values()]
     for (const id of tasksToReturnToTodo(all)) this.saveTask({ ...this.tasks.get(id)!, status: 'todo', updatedAt: Date.now() })
     for (const id of plansToAdvanceOnStart(all)) this.advancePlan(id)
@@ -4451,6 +4459,8 @@ export class Office extends EventEmitter<{
     if (!countsAsStaff(s)) return
     // 이미 이 카드를 하는 중이면 다시 보내지 않는다 (시작을 두 번 눌러도 지시는 한 번)
     if (this.isWorkingOn(staffId, taskId)) return
+    // 담당이 퇴사해 할 일로 돌아온 기획 카드는 처음부터 다시 기획하지 않고 남은 단계부터 이어 간다
+    if (!task.parentId && task.status === 'todo' && task.plan?.status === 'approved' && task.plan.childIds?.length) return this.takeOverPlan(task, staffId)
     this.taskStartedAt.set(taskId, Date.now())
     // 이미 다른 카드를 하는 중이면 대기열에 넣는다 (같이 보내면 한 응답으로 뭉쳐 두 카드가 같은 보고로 끝난다)
     const isBusyWithTask = (this.origins.get(staffId) ?? []).some((o) => o.kind === 'task' && o.taskId !== taskId)
@@ -4530,6 +4540,13 @@ export class Office extends EventEmitter<{
 
   private isWorkingOn(staffId: string, taskId: string) {
     return cardIdsOf(this.origins.get(staffId) ?? []).includes(taskId)
+  }
+
+  /** 승인된 기획 카드를 새 담당(리더)이 넘겨받는다: 기획안·하위 업무는 그대로, 멈춘 채로 맡긴 뒤 resumePlan으로 다음 하위 업무나 취합부터 이어 간다 */
+  private takeOverPlan(task: Task, staffId: string) {
+    if (!task.plan) return
+    this.saveTask({ ...task, assigneeId: staffId, status: 'doing', plan: { ...task.plan, isPaused: true, isAggregating: false }, updatedAt: Date.now() })
+    this.resumePlan(task.id)
   }
 
   resumePlan(taskId: string) {

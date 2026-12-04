@@ -181,6 +181,81 @@ test('앱을 켤 때: 담당 없이 진행 중으로 남은 옛 카드·퇴사�
   assert.equal(task('old-done').status, 'done')
 })
 
+test('리더 퇴사: 기획안·하위 연결은 남고, 하던 하위 업무는 끝까지 하되 다음 업무·취합은 새 담당을 정할 때까지 멈췄다가 이어 간다', async () => {
+  const lead = hire('퇴사할 리더')
+  const member = hire('팀원')
+  await settle()
+  rt(member).sdk({ type: 'system', subtype: 'init', session_id: 'sess-m', terminal_slash_commands: [] })
+  const parent = office.createTask({ title: '기획 업무', detail: '', teamId: null, assigneeId: lead })
+  const now = Date.now()
+  const subtasks = [
+    { title: '첫 하위', detail: '', assigneeId: member },
+    { title: '둘째 하위', detail: '', assigneeId: member },
+  ]
+  ;(office as unknown as { saveTask(t: Task): void }).saveTask({ ...task(parent.id), status: 'doing', plan: { spec: '설계', subtasks, status: 'waiting', feedback: '', isAggregating: false, proposedAt: now } })
+  assert.equal(office.reviewPlan(parent.id, true, ''), true)
+  const [first, second] = task(parent.id).plan!.childIds!
+  assert.equal(task(first).status, 'doing', '첫 하위 업무가 시작됨')
+
+  office.fire(lead)
+  await settle()
+
+  const p = task(parent.id)
+  assert.equal(p.status, 'todo', '상위 카드는 할 일로')
+  assert.equal(p.assigneeId, null, '상위 카드 담당 없음')
+  assert.equal(p.plan?.status, 'approved', '기획안을 지우지 않는다')
+  assert.deepEqual(p.plan?.childIds, [first, second], '하위 업무 연결 유지')
+  assert.equal(lastNote(parent.id)?.note, 'assigneeLeft')
+  assert.equal(task(first).status, 'doing', '하던 하위 업무는 계속')
+
+  // 첫 하위가 끝나도 담당 없는 기획은 다음 업무를 시작하지 않는다 — 결과는 하위 카드에 남는다
+  rt(member).sdk({ type: 'result', subtype: 'success', is_error: false, result: '첫 결과', num_turns: 1, total_cost_usd: 0, modelUsage: {} })
+  await settle()
+  assert.equal(task(first).status, 'review')
+  assert.match(task(first).result, /첫 결과/)
+  assert.equal(task(second).status, 'todo', '다음 하위 업무는 멈춰 둔다')
+  assert.equal(task(parent.id).plan?.isAggregating, false)
+
+  // 새 담당을 정하면 기획을 새로 세우지 않고 남은 단계(둘째 하위)부터 이어 간다
+  const newLead = hire('새 리더')
+  await settle()
+  office.assignTask(parent.id, newLead)
+  await settle()
+  assert.equal(task(parent.id).status, 'doing')
+  assert.equal(task(parent.id).assigneeId, newLead)
+  assert.deepEqual(task(parent.id).plan?.childIds, [first, second], '기획안 그대로')
+  assert.equal(task(second).status, 'doing', '둘째 하위 업무 시작')
+  assert.equal(task(first).status, 'review', '끝난 하위 결과는 그대로')
+
+  // 마지막 하위가 끝나면 새 리더에게 취합을 맡긴다 (첫 결과도 함께)
+  rt(member).sdk({ type: 'result', subtype: 'success', is_error: false, result: '둘째 결과', num_turns: 1, total_cost_usd: 0, modelUsage: {} })
+  await settle()
+  assert.equal(task(parent.id).plan?.isAggregating, true, '새 리더가 취합')
+  assert.equal((office as unknown as { isWorkingOn(s: string, t: string): boolean }).isWorkingOn(newLead, parent.id), true)
+})
+
+test('앱을 켤 때: 담당 없이 매뉴얼로 진행 중인 정상 카드에는 퇴사 기록을 달지 않는다', async () => {
+  const now = Date.now()
+  const base = { detail: '', teamId: null, labId: null, result: '', createdAt: now, updatedAt: now }
+  db.upsertTask({ ...base, id: 'manual-doing', title: '매뉴얼 카드', status: 'doing', assigneeId: null, work: { state: 'working', waitingSince: null, reviewCommit: null } })
+  db.saveRun({ id: 'run-1', manualName: 'm', manualTitle: '매뉴얼', steps: [], scope: { kind: 'team', id: 't', name: '팀' }, input: '', taskId: 'manual-doing', status: 'running', stepIndex: 0, currentStaffId: null, history: [], loops: {}, pendingOutput: '', createdAt: now, updatedAt: now })
+
+  office.stop()
+  await settle()
+  boot()
+  await settle()
+
+  assert.equal(Boolean(task('manual-doing').history?.some((h) => h.note === 'assigneeLeft')), false, '퇴사 기록 없음')
+})
+
+test('orphanTasksOnStart: 살아 있는 매뉴얼 실행에 이어진 카드는 고르지 않는다', () => {
+  const cards = [
+    { id: 'm', status: 'doing' as const, assigneeId: null },
+    { id: 'o', status: 'doing' as const, assigneeId: null },
+  ]
+  assert.deepEqual(orphanTasksOnStart(cards, new Set(), new Set(['m'])), ['o'])
+})
+
 test('orphanTasksOnStart: 바로잡을 카드 고르기', () => {
   const staff = new Set(['a'])
   const cards = [
