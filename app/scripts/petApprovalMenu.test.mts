@@ -1,4 +1,4 @@
-// 바탕화면 비서 결재 카드 ⋯ 메뉴(③): 자동 승인 판단 공유·main 확인 창·일 멈추기 · ⌘K 결재 요약 · 펼침 창 다시 칠하기 · 레트로 — pnpm test
+// 바탕화면 비서 결재 카드 ⋯ 메뉴(③): 자동 승인 판단 공유·main 확인 창·일 멈추기 · ⌘K 결재 요약 · 펼침 창 다시 칠하기 — pnpm test
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import { test } from 'node:test'
@@ -112,9 +112,4 @@ test('⌘K 결재 요약: 효과 문장이 있으면 카드 제목과 같은 문
   assert.match(text, /\[e1\] 김직원 · .*x\.ts.* \(Write\)/)
   assert.doesNotMatch(text, /\[e1\] 김직원 · Write: /)
   assert.match(text, /\[p1\] 김직원 · Read: a\.txt/)
-})
-
-test('레트로: 펼침 창 규칙도 [data-theme=retro] 아래에만', () => {
-  const css = read('src/renderer/theme-retro.css')
-  for (const sel of ['.pet-panel > header', '.pet-panel .pet-card', '.pet-panel .pet-bubble', '.pet-panel .pet-chip', '.pet-composer']) assert.ok(css.includes(`[data-theme='retro'] ${sel}`), sel)
 })

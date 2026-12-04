@@ -47,6 +47,7 @@ export function SecretaryPage() {
     <Page
       title={t('secretary.name')}
       description={t('secretary.page.desc')}
+      fill
       className="flex flex-col overflow-hidden p-0 phone:p-0"
       actions={
         <div className="flex items-center gap-2">

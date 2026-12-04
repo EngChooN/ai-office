@@ -138,15 +138,15 @@ function DesktopShell({ children }: { children?: React.ReactNode }) {
   return (
     <div className="flex h-full flex-col">
       {/* 상단 바를 창 드래그 영역으로 쓴다. 맥은 왼쪽 신호등 자리, 윈도우는 오른쪽 위 창 버튼(최소화·최대화·닫기) 자리를 비운다.
-          높이는 창 버튼(main titleBarOverlay height 44)과 맞춘 고정 44px — 간격을 키우는 테마(레트로 --spacing)에서도 어긋나지 않게 h-11 대신 픽셀로 */}
-      <header className="pc-header flex h-[44px] shrink-0 items-center gap-3 border-b pr-3 pl-20 [-webkit-app-region:drag] win:pr-[144px] win:pl-3 android:pl-3">
+          높이는 창 버튼(main titleBarOverlay height 44)과 맞춘 고정 44px. 막대 자체는 바탕에 바로, 버튼만 하나씩 유리(index.css .pc-header) */}
+      <header className="pc-header flex h-[44px] shrink-0 items-center gap-2 pr-3 pl-20 [-webkit-app-region:drag] win:pr-[144px] win:pl-3 android:pl-3">
         {/* 연결 PC가 없으면 지금과 같은 'AI Office' 글자, 있으면 PC 전환 드롭다운 */}
         <WorkspaceSwitcher />
         {!isWorkMode && (
           <button
             type="button"
             onClick={() => setView('shop')}
-            className="bg-accent shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold tabular-nums [-webkit-app-region:no-drag]"
+            className="bg-fill hover:bg-fill-hover flex h-8 shrink-0 items-center rounded-full px-3 text-xs font-semibold tabular-nums [-webkit-app-region:no-drag]"
             title={t('shell.funds.title')}
           >
             <DuoIcon name="money" size={14} className="mr-1" />{formatWon(funds)}
@@ -159,7 +159,7 @@ function DesktopShell({ children }: { children?: React.ReactNode }) {
           <HelpButton className="mr-1" />
           <AutoApproveBadge />
           {waitingCount > 0 && (
-            <Button size="sm" variant="outline" className="border-status-waiting text-status-waiting" onClick={() => setView('inbox')}>
+            <Button size="sm" variant="outline" data-keep-color className="text-status-waiting" onClick={() => setView('inbox')}>
               <BellIcon /> {t('shell.needsAttention', { n: waitingCount })}
             </Button>
           )}
@@ -177,7 +177,7 @@ function DesktopShell({ children }: { children?: React.ReactNode }) {
       {isLoaded && !staff.some((s) => !s.isQuick) && <EmptyOfficeHint />}
       {/* 공급자 연결은 PC에서 (휴대폰에서 누르면 휴대폰 설정 화면으로 가 버린다) */}
       {!IS_REMOTE_SCREEN && <ProviderBanner />}
-      <div className="relative flex min-h-0 flex-1 overflow-hidden">
+      <div className="relative flex min-h-0 flex-1 overflow-hidden pt-1">
         <Sidebar />
         <main className="flex min-h-0 min-w-0 flex-1 flex-col">
           {/* '대화' 묶음은 왼쪽 방 목록의 회의실 줄로 오가므로 PC에서는 탭 줄을 그리지 않는다 */}
@@ -202,7 +202,7 @@ function EmptyOfficeHint() {
   const openMarket = useOffice((s) => s.openMarket)
   const setHireOpen = useOffice((s) => s.setHireOpen)
   return (
-    <div className="bg-accent/50 flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 border-b px-4 py-2 text-sm">
+    <div className="bg-sel mx-3 mb-2 flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 rounded-card px-4 py-2 text-sm">
       <StoreIcon className="size-4 shrink-0" />
       <span>{t('guideHint.empty.hint')}</span>
       <div className="ml-auto flex gap-1.5">

@@ -1,0 +1,64 @@
+// 폰 아래 탭 아이콘 (시안 kit.js NAV_IC: 24칸·선 1.8). 고른 탭은 꽉 찬 모양이라 색이 아닌 모양으로도 구분된다
+export type NavGlyphName = 'home' | 'chat' | 'board' | 'inbox' | 'more'
+
+const OUTLINE: Record<NavGlyphName, React.ReactNode> = {
+  home: <path d="M3.5 10.6 12 3.6l8.5 7V20.5h-5.6v-6.2H9.1v6.2H3.5z" />,
+  chat: <path d="M12 4c4.7 0 8.5 3.1 8.5 7s-3.8 7-8.5 7c-1 0-2-.1-2.9-.4L4.6 19.6l1.6-3.8C4.5 14.5 3.5 12.8 3.5 11c0-3.9 3.8-7 8.5-7z" />,
+  board: (
+    <>
+      <rect x="3.5" y="3.5" width="6.5" height="6.5" rx="2" />
+      <rect x="14" y="3.5" width="6.5" height="6.5" rx="2" />
+      <rect x="3.5" y="14" width="6.5" height="6.5" rx="2" />
+      <rect x="14" y="14" width="6.5" height="6.5" rx="2" />
+    </>
+  ),
+  inbox: (
+    <>
+      <path d="M3.5 13.5 6 5.5h12l2.5 8v5.5a1 1 0 0 1-1 1h-15a1 1 0 0 1-1-1z" />
+      <path d="M3.5 13.5h5l1 2.5h5l1-2.5h5" />
+    </>
+  ),
+  more: (
+    <>
+      <circle cx="12" cy="12" r="8.5" />
+      <circle cx="8" cy="12" r="1.2" fill="currentColor" stroke="none" />
+      <circle cx="12" cy="12" r="1.2" fill="currentColor" stroke="none" />
+      <circle cx="16" cy="12" r="1.2" fill="currentColor" stroke="none" />
+    </>
+  ),
+}
+
+const FILLED: Record<NavGlyphName, React.ReactNode> = {
+  home: <path fill="currentColor" d="M3.5 10.6 12 3.6l8.5 7V20.5h-5.6v-6.2H9.1v6.2H3.5z" />,
+  chat: <path fill="currentColor" d="M12 4c4.7 0 8.5 3.1 8.5 7s-3.8 7-8.5 7c-1 0-2-.1-2.9-.4L4.6 19.6l1.6-3.8C4.5 14.5 3.5 12.8 3.5 11c0-3.9 3.8-7 8.5-7z" />,
+  board: (
+    <g fill="currentColor" stroke="none">
+      <rect x="2.6" y="2.6" width="8.3" height="8.3" rx="2.6" />
+      <rect x="13.1" y="2.6" width="8.3" height="8.3" rx="2.6" />
+      <rect x="2.6" y="13.1" width="8.3" height="8.3" rx="2.6" />
+      <rect x="13.1" y="13.1" width="8.3" height="8.3" rx="2.6" />
+    </g>
+  ),
+  inbox: (
+    <>
+      <path fill="currentColor" d="M3.5 13.5 6 5.5h12l2.5 8v5.5a1 1 0 0 1-1 1h-15a1 1 0 0 1-1-1z" />
+      <path stroke="#fff" d="M5.5 13.5h3l1 2.5h5l1-2.5h3" />
+    </>
+  ),
+  more: (
+    <>
+      <circle fill="currentColor" cx="12" cy="12" r="8.5" />
+      <circle cx="8" cy="12" r="1.2" fill="#fff" stroke="none" />
+      <circle cx="12" cy="12" r="1.2" fill="#fff" stroke="none" />
+      <circle cx="16" cy="12" r="1.2" fill="#fff" stroke="none" />
+    </>
+  ),
+}
+
+export function NavGlyph({ name, isFilled = false, size = 24 }: { name: NavGlyphName; isFilled?: boolean; size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="shrink-0">
+      {isFilled ? FILLED[name] : OUTLINE[name]}
+    </svg>
+  )
+}

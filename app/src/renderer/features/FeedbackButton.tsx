@@ -27,7 +27,7 @@ export function FeedbackButton() {
       <button
         type="button"
         onClick={() => void start()}
-        className="text-muted-foreground hover:bg-accent/60 hover:text-foreground mt-1 flex shrink-0 items-center gap-1.5 rounded-md px-2.5 py-1.5 text-left text-xs"
+        className="text-muted-foreground hover:bg-fill hover:text-foreground flex min-h-9 shrink-0 items-center gap-1.5 rounded-full px-3 text-left text-xs"
       >
         <MessageSquareIcon className="size-3.5 shrink-0" />
         <span className="min-w-0 flex-1 truncate whitespace-nowrap" title={t('settingsPage.guide.feedback')}>{t('settingsPage.guide.feedback')}</span>

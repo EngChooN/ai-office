@@ -8,17 +8,16 @@
       content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: office-file:; font-src 'self' data:; media-src 'self' blob:; connect-src 'self' ws://localhost:* http://localhost:*; worker-src 'self' blob:; object-src 'none'; frame-src office-artifact:; base-uri 'none'; form-action 'none'"
     />
     <title>AI Office</title>
-    <!-- 첫 페인트 전에 바깥 UI 화면 모드·색 테마를 칠한다 (캐시: lib/uiTheme.ts, 규칙: shared/uiTheme.ts resolveMode) -->
+    <!-- 첫 페인트 전에 바깥 UI 화면 모드를 칠한다 (캐시: lib/uiTheme.ts, 규칙: shared/uiTheme.ts resolveMode) -->
     <script id="ui-theme-boot">
       (function () {
+        // 다크 색이 준비되면 true로 (shared/uiTheme.ts DARK_COLORS_READY와 같이 바꾼다) — false면 늘 라이트
+        var DARK_READY = false
         var c = {}
         try { c = JSON.parse(localStorage.getItem('office.uiTheme') || '{}') || {} } catch (e) {}
-        var theme = /^(lavender|blue|terracotta|sage|rose|mono|aurora|twilight|candy|meadow|holly|evergreen|snowfall|retro|christmas)$/.test(c.theme) ? c.theme : 'lavender'
-        // 다크 전용 테마(shared/uiTheme.ts DARK_ONLY_THEMES)는 모드 설정과 상관없이 다크
-        var mode = theme === 'retro' || theme === 'christmas' ? 'dark' : c.mode === 'light' || c.mode === 'dark' ? c.mode : window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+        var mode = !DARK_READY ? 'light' : c.mode === 'light' || c.mode === 'dark' ? c.mode : window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
         var r = document.documentElement
         r.dataset.mode = mode
-        r.dataset.theme = theme
         r.style.colorScheme = mode
       })()
     </script>

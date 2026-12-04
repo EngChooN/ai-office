@@ -9,7 +9,7 @@ export function DonateButton() {
     <button
       type="button"
       onClick={() => window.open(DONATE_URL)}
-      className="text-muted-foreground hover:bg-accent/60 hover:text-foreground flex shrink-0 items-center gap-1.5 rounded-md px-2.5 py-1.5 text-left text-xs"
+      className="text-muted-foreground hover:bg-fill hover:text-foreground flex min-h-9 shrink-0 items-center gap-1.5 rounded-full px-3 text-left text-xs"
     >
       <HeartIcon className="size-3.5 shrink-0 text-rose-500" />
       <span className="min-w-0 flex-1 truncate whitespace-nowrap" title={t('sidebar.donate')}>

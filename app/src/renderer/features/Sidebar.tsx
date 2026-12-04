@@ -10,6 +10,15 @@ import { useUpdateBadge } from './AppUpdate'
 import { FeedbackButton } from './FeedbackButton'
 import { DonateButton } from './DonateButton'
 
+/** 메뉴 숫자: 파란 알약(시안 .count) */
+function NavCount({ n }: { n: number }) {
+  return (
+    <span data-nav-badge className="bg-primary text-primary-foreground inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full px-1.5 text-xs font-bold max-[1023px]:absolute max-[1023px]:top-0.5 max-[1023px]:right-1 max-[1023px]:h-[18px] max-[1023px]:min-w-[18px] max-[1023px]:text-[11px]">
+      {n > 99 ? '99+' : n}
+    </span>
+  )
+}
+
 export function Sidebar() {
   const view = useOffice((s) => s.view)
   const isWorkMode = useWorkMode()
@@ -21,30 +30,34 @@ export function Sidebar() {
   const currentId = groupOfView(NAV_GROUP_DEFS, view)?.id
 
   return (
-    <nav className="flex min-h-0 w-44 shrink-0 flex-col gap-0.5 border-r p-2" style={{ backgroundImage: 'var(--sidebar-bg, none)' }}>
+    // 시안 .side: 왼쪽·아래 12 띄운 유리 메뉴판(큰 판 모서리). 폭 176(넓은 PC 208), 좁은 창(1024 미만)은 아이콘+짧은 이름 72
+    <nav className="sidebar glass glass-strong rounded-card mb-3 ml-3 flex min-h-0 w-[176px] shrink-0 flex-col gap-0.5 overflow-hidden px-2 pt-3 pb-2 min-[1400px]:w-[208px] max-[1023px]:w-[72px]">
       {/* 창이 낮으면 메뉴만 스크롤하고 아래 의견 보내기는 남긴다. 포커스 테두리가 잘리지 않게 안쪽 여백을 둔다 */}
-      <div className="-m-1 flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto p-1">
+      <div className="-m-1 flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto p-1 [scrollbar-width:none]">
         {groups.map((g) => {
           const Icon = g.icon
           const badge = groupBadge(g, badges, isWorkMode)
+          const isOn = currentId === g.id
           return (
             <button
               key={g.id}
               type="button"
               onClick={() => openGroup(g)}
               data-tour={`nav-${g.id}`}
-              aria-current={currentId === g.id ? 'page' : undefined}
+              aria-current={isOn ? 'page' : undefined}
+              title={g.label}
               className={cn(
-                'flex shrink-0 items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-sm',
-                currentId === g.id ? 'bg-accent text-foreground font-medium' : 'text-muted-foreground hover:bg-accent/60 hover:text-foreground',
+                'relative flex min-h-12 shrink-0 items-center gap-3 rounded-full px-3 text-left text-sm font-medium',
+                'max-[1023px]:min-h-14 max-[1023px]:flex-col max-[1023px]:justify-center max-[1023px]:gap-0.5 max-[1023px]:px-0 max-[1023px]:text-center max-[1023px]:text-xs',
+                isOn ? 'gsel text-foreground font-semibold' : 'text-foreground hover:bg-fill',
               )}
             >
-              <Icon className="size-4" />
-              <span className="flex-1">{g.label}</span>
-              {badge > 0 && <span data-nav-badge className="bg-status-waiting shrink-0 rounded-full px-1.5 text-[10px] font-semibold text-background">{badge}</span>}
+              <Icon className="text-primary size-5 shrink-0" strokeWidth={1.8} />
+              <span className="min-w-0 flex-1 truncate max-[1023px]:flex-none">{g.label}</span>
+              {badge > 0 && <NavCount n={badge} />}
               {/* 새 버전은 '설정' 묶음에 (탭 '업데이트 소식'에도 같은 표시) */}
               {g.id === 'config' && newVersion && (
-                <span className="bg-status-waiting shrink-0 rounded-full px-1.5 text-[10px] font-semibold text-background" title={t('update.badge', { version: newVersion })}>
+                <span className="bg-primary text-primary-foreground shrink-0 rounded-full px-1.5 text-[11px] leading-[18px] font-bold max-[1023px]:absolute max-[1023px]:top-0.5 max-[1023px]:right-1" title={t('update.badge', { version: newVersion })}>
                   {t('update.badgeShort')}
                 </span>
               )}
@@ -52,9 +65,12 @@ export function Sidebar() {
           )
         })}
       </div>
-      {!IS_REMOTE_SCREEN && <WorkModeRow />}
-      <FeedbackButton />
-      <DonateButton />
+      {/* 맨 아래 줄(업무 모드·의견·후원): 좁은 창에선 숨긴다(설정에도 같은 것이 있다) */}
+      <div className="border-line mt-1 flex shrink-0 flex-col gap-0.5 border-t pt-1 max-[1023px]:hidden">
+        {!IS_REMOTE_SCREEN && <WorkModeRow />}
+        <FeedbackButton />
+        <DonateButton />
+      </div>
     </nav>
   )
 }
@@ -64,7 +80,7 @@ export function Sidebar() {
 function WorkModeRow() {
   const isWorkMode = useWorkMode()
   return (
-    <div data-slot="work-mode-row" className="mt-1 shrink-0 border-t pt-1">
+    <div data-slot="work-mode-row" className="shrink-0">
       <button
         type="button"
         role="switch"
@@ -72,7 +88,7 @@ function WorkModeRow() {
         onClick={() => void window.office.updateSettings({ isWorkMode: !isWorkMode })}
         title={t('sidebar.workMode.tip')}
         className={cn(
-          'hover:bg-accent/60 focus-ring flex w-full items-center gap-1.5 rounded-md px-2.5 py-1.5 text-left text-xs',
+          'hover:bg-fill focus-ring flex min-h-9 w-full items-center gap-1.5 rounded-full px-3 text-left text-xs',
           isWorkMode ? 'text-foreground font-medium' : 'text-muted-foreground hover:text-foreground',
         )}
       >

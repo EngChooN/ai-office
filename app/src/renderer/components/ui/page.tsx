@@ -1,20 +1,65 @@
 import * as React from 'react'
 import { cn } from '@/lib/utils'
 
-/** 사이드바 각 화면의 공통 틀 */
-function Page({ title, description, actions, className, children }: { title: string; description?: string; actions?: React.ReactNode; className?: string; children: React.ReactNode }) {
+/**
+ * 사이드바 각 화면의 공통 틀 (시안 theme.css .phead).
+ * 머리(제목·설명·버튼)는 본문과 같은 스크롤 안에 붙어 있어, 내리면 내용이 머리 밑으로 흐리게 지나간다(.head-blur).
+ * fill: 본문이 남은 높이를 꽉 채우고 스크롤을 스스로 맡는 화면(업무 보드·비서 등) — 틀은 스크롤하지 않는다.
+ * 폰: 위 막대가 화면 이름을 보여 주므로 머리에는 버튼만 남긴다. 위 막대·아래 탭 밑으로 지나가게 --phone-head/--phone-foot만큼 비운다(PhoneShell)
+ */
+function Page({
+  title,
+  description,
+  actions,
+  className,
+  fill = false,
+  children,
+}: {
+  title: string
+  description?: string
+  actions?: React.ReactNode
+  className?: string
+  fill?: boolean
+  children: React.ReactNode
+}) {
+  // 머리 높이를 --page-head-h로 알려 준다 — 본문 안 sticky 요소(설정 분류 메뉴 등)가 머리 밑에 붙게
+  const headRef = React.useRef<HTMLElement>(null)
+  React.useLayoutEffect(() => {
+    const head = headRef.current
+    const box = head?.parentElement
+    if (!head || !box) return
+    const set = () => box.style.setProperty('--page-head-h', `${head.offsetHeight}px`)
+    set()
+    const ro = new ResizeObserver(set)
+    ro.observe(head)
+    return () => ro.disconnect()
+  }, [])
   return (
-    <div className="@container/page flex h-full flex-col">
-      {/* 가로 폰: 제목·버튼을 한 줄로, 설명은 숨긴다 */}
-      <div className="phone:flex-col phone:items-stretch phone:gap-2 phone:px-4 phone:py-3 short:flex-row short:items-center short:py-1.5 typing:hidden flex items-end gap-4 border-b px-6 py-4">
-        <div className="min-w-0 flex-1">
-          <h1 className="short:text-base short:truncate text-lg font-semibold">{title}</h1>
-          {description && <p className="text-muted-foreground short:hidden text-xs">{description}</p>}
+    <div
+      data-page-scroll
+      className={cn(
+        '@container/page phone:pt-(--phone-head) phone:pb-(--phone-foot) flex h-full flex-col',
+        fill ? 'overflow-hidden' : 'overflow-y-auto',
+      )}
+    >
+      <header
+        ref={headRef}
+        className={cn(
+          'page-head head-blur typing:hidden sticky top-0 z-10 flex shrink-0 flex-wrap items-center gap-3 px-6 pt-4 pb-2',
+          'phone:px-4 phone:pt-2 short:py-1.5',
+          // 폰에 버튼이 없으면 머리를 그리지 않는다 (제목은 위 막대에)
+          !actions && 'phone:hidden',
+          'phone:static phone:before:hidden',
+        )}
+      >
+        <div className="phone:hidden min-w-0 flex-1 pl-1">
+          <h1 className="text-[24px] leading-8 font-bold tracking-[-0.4px] break-words">{title}</h1>
+          {description && <p className="text-muted-foreground mt-0.5 text-[13px] leading-[18px]">{description}</p>}
         </div>
-        {actions}
-      </div>
+        {actions && <div className="page-actions phone:w-full flex flex-wrap items-center gap-2">{actions}</div>}
+      </header>
       {/* 맨 아래까지 내려도 마지막 카드가 창 끝에 붙지 않게 아래만 넉넉히 */}
-      <div className={cn('phone:p-4 phone:pb-8 min-h-0 flex-1 overflow-y-auto p-6 pb-12', className)}>{children}</div>
+      <div className={cn('phone:p-4 phone:pb-8 p-6 pt-2 pb-12', fill ? 'min-h-0 flex-1' : 'flex-[1_0_auto]', className)}>{children}</div>
     </div>
   )
 }

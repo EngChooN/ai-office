@@ -173,7 +173,7 @@ const snapshot = {
   ...(params.get('tut') === '1'
     ? { tutorial: { scenario: 'task' as const, step: 'p2', stepAt: now, hint: null, note: null, until: null, view: null, waitMs: null, completed: [], reward: 0, hasPractice: true, cast: null, taskId: null, meetingId: null, chatRoom: null } }
     : {}),
-  settings: { ...DEFAULT_SETTINGS, isOnboarded: params.get('onb') !== '0', ...(params.get('hints') === '1' ? { seenHints: [] } : {}), tokenBudget: { day: 2_000_000, week: 10_000_000, month: 30_000_000 }, isWorkMode: params.get('work') === '1', ...(params.get('theme') ? sanitizeUi({ uiTheme: params.get('theme'), uiMode: params.get('mode') ?? DEFAULT_SETTINGS.uiMode }) : {}) },
+  settings: { ...DEFAULT_SETTINGS, isOnboarded: params.get('onb') !== '0', ...(params.get('hints') === '1' ? { seenHints: [] } : {}), tokenBudget: { day: 2_000_000, week: 10_000_000, month: 30_000_000 }, isWorkMode: params.get('work') === '1', ...(params.get('mode') ? sanitizeUi({ uiMode: params.get('mode') }) : {}) },
   monthCostUsd: 31.2,
   planUsage: [
     { type: 'five_hour', percent: 42, resetsAt: now + 2 * 3600_000, status: 'allowed', updatedAt: now - 5 * min },

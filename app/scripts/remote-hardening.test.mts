@@ -89,11 +89,11 @@ test('기본 작업 폴더는 원격에서 바꾸지 못한다 (다른 설정은
   assert.equal(patch.language, 'ko')
 })
 
-test('화면 모드·색 테마는 원격(휴대폰)에서도 바꾼다 — 모르는 값만 버린다', () => {
+test('화면 모드는 원격(휴대폰)에서도 바꾼다 — 모르는 값과 옛 색 테마(uiTheme)는 조용히 버린다', () => {
   const [kept] = pickFields('updateSettings', [{ uiMode: 'dark', uiTheme: 'retro', isDeskPetOn: true }]) as [Record<string, unknown>]
-  assert.deepEqual(kept, { uiMode: 'dark', uiTheme: 'retro' })
+  assert.deepEqual(kept, { uiMode: 'dark' })
   const ok = restrictRemoteArgs('updateSettings', [{ uiMode: 'light', uiTheme: 'christmas', language: 'ko' }], { defaultCwd: '' })
-  assert.deepEqual(ok, [{ uiMode: 'light', uiTheme: 'christmas', language: 'ko' }])
+  assert.deepEqual(ok, [{ uiMode: 'light', language: 'ko' }])
   const bad = restrictRemoteArgs('updateSettings', [{ uiMode: 'x', uiTheme: 'nope', language: 'ko' }], { defaultCwd: '' })
   assert.deepEqual(bad, [{ language: 'ko' }])
 })

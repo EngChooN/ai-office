@@ -35,7 +35,7 @@ import { configureAi } from './ai'
 import { codexBinaryPath } from './ai/codex'
 import { refreshCodexAssets } from './ai/codexAssets'
 import { lastProviderStatus, providerStatus } from './setup'
-import { DEFAULT_UI_THEME, themeMode, windowBg, type UiMode, type UiThemeId } from '../shared/uiTheme'
+import { effectiveMode, WINDOW_BG, type UiMode } from '../shared/uiTheme'
 import { errorLog } from './errorLog'
 import { createWorkspaces, type Workspaces } from './workspace/index.ts'
 
@@ -235,22 +235,15 @@ function broadcast(channel: string, payload: unknown) {
   for (const w of [win, ...pet.windows()]) if (w && !w.isDestroyed()) w.webContents.send(channel, payload)
 }
 
-/** 바깥 UI 화면 모드를 nativeTheme에 맞춘다 — 화면의 prefers-color-scheme와 창 배경·윈도우 제목 표시줄 색이 같은 모드를 따른다 */
+/** 바깥 UI 화면 모드를 nativeTheme에 맞춘다 — 화면의 prefers-color-scheme와 창 배경·윈도우 제목 표시줄 색이 같은 모드를 따른다.
+ *  다크 색이 아직 없으면(shared/uiTheme.ts DARK_COLORS_READY) 저장된 모드와 상관없이 라이트 */
 function syncNativeTheme(mode: UiMode) {
-  if (nativeTheme.themeSource !== mode) nativeTheme.themeSource = mode
+  const source = effectiveMode(mode)
+  if (nativeTheme.themeSource !== source) nativeTheme.themeSource = source
 }
 
-/** 지금 색 테마 — 창 배경색이 테마마다 다를 수 있다 (레트로) */
-let windowTheme: UiThemeId = DEFAULT_UI_THEME
-
-function syncWindowTheme(theme: UiThemeId) {
-  if (windowTheme === theme) return
-  windowTheme = theme
-  paintWindowChrome()
-}
-
-/** 지금 모드·테마의 창 배경색 (첫 페인트 전·크기 바꿀 때 보이는 색) */
-const windowColors = () => windowBg(windowTheme, nativeTheme.shouldUseDarkColors ? 'dark' : 'light')
+/** 지금 모드의 창 배경색 (첫 페인트 전·크기 바꿀 때 보이는 색) */
+const windowColors = () => WINDOW_BG[nativeTheme.shouldUseDarkColors ? 'dark' : 'light']
 
 function paintWindowChrome() {
   pet.repaint()
@@ -269,7 +262,7 @@ function createWindow(isHidden = false) {
     minHeight: 680,
     title: 'AI Office',
     show: !isHidden,
-    // 맥은 신호등만 남기고, 윈도우는 오른쪽 위 창 버튼을 상단 바(App.tsx header h-[44px], 테마 간격과 무관한 고정값) 위에 겹쳐 그린다 (색은 지금 모드·테마의 --background, shared/uiTheme.ts windowBg)
+    // 맥은 신호등만 남기고, 윈도우는 오른쪽 위 창 버튼을 상단 바(App.tsx header h-[44px], 테마 간격과 무관한 고정값) 위에 겹쳐 그린다 (색은 지금 모드의 --background, shared/uiTheme.ts WINDOW_BG)
     ...(IS_WINDOWS ? { titleBarStyle: 'hidden', titleBarOverlay: { color: windowColors().background, symbolColor: windowColors().symbol, height: 44 } } : { titleBarStyle: 'hiddenInset' }),
     backgroundColor: windowColors().background,
     // 다른 창에 가려져도 사무실 애니메이션·상태 갱신이 멈추지 않게 한다
@@ -320,9 +313,7 @@ function registerIpc() {
   })
 
   office.on('snapshot', (s) => {
-    // 다크 전용 테마(레트로)면 창·기본 부품도 다크로
-    syncNativeTheme(themeMode(s.settings.uiTheme, s.settings.uiMode))
-    syncWindowTheme(s.settings.uiTheme)
+    syncNativeTheme(s.settings.uiMode)
     syncLoginItem(s.settings.launchAtLogin)
     broadcast('office:onSnapshot', s)
     tray.update(s)
@@ -417,8 +408,7 @@ app.whenReady().then(async () => {
   registerSceneExport(() => win)
   // 로그인으로 켜졌으면 창을 띄우지 않는다 — 윈도우는 트레이를 끈 경우 보일 곳이 없어 띄운다
   const isHidden = startedHidden() && (process.platform === 'darwin' || office.snapshot().settings.isTrayOn)
-  windowTheme = office.snapshot().settings.uiTheme
-  syncNativeTheme(themeMode(windowTheme, office.snapshot().settings.uiMode))
+  syncNativeTheme(office.snapshot().settings.uiMode)
   // 기기 모드가 바뀌거나 themeSource를 바꾸면 창 배경·제목 표시줄 색도 바꾼다
   nativeTheme.on('updated', paintWindowChrome)
   createWindow(isHidden)

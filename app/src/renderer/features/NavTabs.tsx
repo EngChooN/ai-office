@@ -17,8 +17,10 @@ export function NavTabs() {
   if (tabs.length < 2) return null
 
   return (
-    // 폰에서 입력 중이면 화면 제목처럼 숨긴다. 탭이 넘치면 가로로 밀어 본다 (스크롤바는 숨김 — 탭 밑줄 -mb-px 때문에 세로 스크롤바가 생겼음)
-    <div role="tablist" className="typing:hidden flex shrink-0 gap-1 overflow-x-auto overflow-y-hidden [scrollbar-width:none] border-b px-4 phone:px-2">
+    // 시안 .seg: PC는 회색 트랙 안 흰 선택 알약. 폰은 하나씩 떨어진 유리 알약(가로로 밀어 본다, 시안 .hscroll>.tabs)
+    // 폰에서 입력 중이면 화면 제목처럼 숨긴다
+    <div className="typing:hidden phone:px-4 phone:pt-2 phone:pb-1 flex shrink-0 overflow-x-auto overflow-y-hidden px-6 pt-3 [scrollbar-width:none]">
+      <div role="tablist" className="phone:gap-2 phone:bg-transparent phone:p-0 bg-fill flex w-max gap-0 rounded-full p-[3px]">
       {tabs.map(({ view: v, labelKey }) => {
         const isSelected = view === v
         const isUpdates = v === 'updates'
@@ -35,20 +37,23 @@ export function NavTabs() {
             }}
             data-tour={`nav-${v}`}
             className={cn(
-              '-mb-px flex shrink-0 items-center gap-1.5 border-b-2 px-2.5 py-2 text-sm whitespace-nowrap short:py-1.5',
-              isSelected ? 'border-primary text-foreground font-medium' : 'text-muted-foreground hover:text-foreground border-transparent',
+              'flex h-10 shrink-0 items-center gap-1.5 rounded-full px-4 text-sm whitespace-nowrap short:h-9',
+              // 폰 모양(떨어진 유리 알약)은 index.css .nav-tab 규칙 — 배치 판정은 phone: 변형·CSS에서만
+              'nav-tab phone:h-12 phone:min-w-12 phone:text-[15px]',
+              isSelected ? 'bg-surface font-semibold shadow-[0_3px_8px_rgba(0,0,0,.12),0_0_0_.5px_rgba(0,0,0,.04)]' : 'text-foreground font-medium',
             )}
           >
             {t(labelKey)}
-            {Boolean(badges[v]) && <span data-nav-badge className="bg-status-waiting rounded-full px-1.5 text-[10px] font-semibold text-background">{badges[v]}</span>}
+            {Boolean(badges[v]) && <span data-nav-badge className="bg-primary text-primary-foreground rounded-full px-1.5 text-xs leading-5 font-bold">{badges[v]}</span>}
             {isUpdates && newVersion && (
-              <span className="bg-status-waiting rounded-full px-1.5 text-[10px] font-semibold text-background" title={t('update.badge', { version: newVersion })}>
+              <span className="bg-primary text-primary-foreground rounded-full px-1.5 text-xs leading-5 font-bold" title={t('update.badge', { version: newVersion })}>
                 {t('update.badgeShort')}
               </span>
             )}
           </button>
         )
       })}
+      </div>
     </div>
   )
 }

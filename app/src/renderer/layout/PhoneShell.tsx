@@ -1,10 +1,11 @@
-import { Suspense, useEffect, useState } from 'react'
-import { SparklesIcon, BellIcon, SearchIcon, CheckCircle2Icon, EllipsisIcon, FolderIcon, LayoutGridIcon, UserPlusIcon, WifiOffIcon } from 'lucide-react'
+import { Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { SparklesIcon, SearchIcon, CheckCircle2Icon, FolderIcon, UserPlusIcon, WifiOffIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { NAV_GROUPS, NAV_ITEMS, useNavBadges, useOpenGroup, type NavGroup } from '@/features/nav'
+import { NavGlyph, type NavGlyphName } from './NavGlyph'
 import { NAV_GROUP_DEFS, groupBadge, groupOfView, visibleGroups, visibleTabs } from '@/features/navGroups'
 import { NavTabs } from '@/features/NavTabs'
 import { notifiableVersion, useUpdateStore } from '@/lib/update'
@@ -15,11 +16,9 @@ import { cn } from '@/lib/utils'
 import { recentFolders } from '@/mobile/recentFolders'
 import { useMobileUi } from '@/mobile/ui'
 import { useOffice, useWorkMode, type View } from '@/store'
-import { formatWon } from '@shared/economy'
 import { renderPage, retryPage } from './pages'
 import { LoadErrorBoundary } from '@/components/load-error-boundary'
 import { fmtDate, t } from '@shared/i18n'
-import { DuoIcon } from '@/components/duo-icon'
 import { useIsSlim, useIsSplit } from './useLayout'
 import { useChatRoom } from '@/features/chatRoomHooks'
 import { GroupRoomDeleteButton } from '@/features/GroupRoomAbout'
@@ -46,22 +45,49 @@ export function PhoneShell({ children }: { children?: React.ReactNode }) {
   // 세로 폰 대화방: 상단 앱 바·묶음 탭 줄 대신 대화방의 한 줄 머리(ChatSlimBar: 방 이름 ▾ 안에 회의실)
   const isSlimChat = useIsSlim() && view === 'chat'
 
+  // 시안 폰 틀: 위 막대(+연결 띠·묶음 탭)와 아래 탭은 본문 위에 떠 있고, 본문은 그 밑으로 지나간다(머리 흐림·유리 탭이 비치게).
+  // 본문이 가려지지 않게 떠 있는 층 높이를 --phone-head/--phone-foot로 알려 준다 — 공통 틀(ui/page)은 스크롤 안쪽을, 그 밖의 화면은 main이 비운다
+  const headRef = useRef<HTMLDivElement>(null)
+  const footRef = useRef<HTMLDivElement>(null)
+  const mainRef = useRef<HTMLElement>(null)
+  useLayoutEffect(() => {
+    const main = mainRef.current
+    if (!main) return
+    const set = () => {
+      main.style.setProperty('--phone-head', `${headRef.current?.offsetHeight ?? 0}px`)
+      // 아래 탭 + 화면 끝 여백 + 마지막 칸과 띄우기(시안 .main 아래 여백 62 + 16 + 34)
+      const foot = footRef.current?.offsetHeight ?? 0
+      main.style.setProperty('--phone-foot', foot ? `${foot + 16 + 34}px` : '0px')
+    }
+    set()
+    const ro = new ResizeObserver(set)
+    if (headRef.current) ro.observe(headRef.current)
+    if (footRef.current) ro.observe(footRef.current)
+    return () => ro.disconnect()
+  })
+  // 흰 바탕 대화 화면은 흰 머리(시안 .app:has(.room) .appbar)
+  const isWhiteHead = view === 'chat' || view === 'secretary'
+
   return (
     // 가로 폰: 노치·카메라 구멍이 있는 좌우를 비운다
     <div className="flex h-full flex-col pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)]">
-      {!isSlimChat && <PhoneTopBar />}
-      <ConnectionBanner />
-      <main className={cn('flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden', isOffline && 'pointer-events-none opacity-60')}>
-        {/* 묶음 화면 위쪽 탭 (PC와 같은 탭 줄) */}
-        {!isSplitChat && !isSlimChat && <NavTabs />}
-        <div className="min-h-0 flex-1">
-          <LoadErrorBoundary key={view} onRetry={() => retryPage(view)}>
-            {() => <Suspense fallback={null}>{renderPage(view)}</Suspense>}
-          </LoadErrorBoundary>
+      <div className="relative min-h-0 flex-1">
+        <main ref={mainRef} className={cn('phone-main absolute inset-0 flex min-w-0 flex-col overflow-hidden', isOffline && 'pointer-events-none opacity-60')}>
+          <div className="min-h-0 flex-1">
+            <LoadErrorBoundary key={view} onRetry={() => retryPage(view)}>
+              {() => <Suspense fallback={null}>{renderPage(view)}</Suspense>}
+            </LoadErrorBoundary>
+          </div>
+        </main>
+        <div ref={headRef} className={cn('head-blur absolute inset-x-0 top-0 z-20 flex flex-col', isWhiteHead && 'head-white')}>
+          {!isSlimChat && <PhoneTopBar />}
+          <ConnectionBanner />
+          {/* 묶음 화면 위쪽 탭 (PC와 같은 탭 줄) */}
+          {!isSplitChat && !isSlimChat && <NavTabs />}
         </div>
-      </main>
+        <PhoneTabBar ref={footRef} />
+      </div>
       <NoticeBar />
-      <PhoneTabBar />
       <StaffPanel />
       <MoreSheet />
       <PathInputSheet />
@@ -70,50 +96,38 @@ export function PhoneShell({ children }: { children?: React.ReactNode }) {
   )
 }
 
-// 위 줄 버튼은 32px 원: 공용 폰 규칙(40px)대로면 48px 줄에 꽉 차 보여 자금 표시·결재 대기와 같은 높이로 줄인다
-const HEADER_ICON = 'size-8 phone:min-h-8 phone:min-w-8'
+// 위 막대 오른쪽 아이콘: 48 원을 유리 알약 하나에 묶는다(시안 .abtns)
+const HEADER_ICON = 'size-12 rounded-full text-foreground hover:bg-fill'
 
 function PhoneTopBar() {
   const view = useOffice((s) => s.view)
   const setView = useOffice((s) => s.setView)
-  const funds = useOffice((s) => s.funds)
-  const waitingCount = useOffice((s) => s.staff.filter((x) => x.status === 'waiting').length)
   const setHireOpen = useOffice((s) => s.setHireOpen)
-  const isWorkMode = useWorkMode()
-  const isAuto = useOffice((s) => s.autoApprove.isActive)
   const requestChatSearch = useOffice((s) => s.requestChatSearch)
-  // 좌우 분할 대화방: 46px 한 줄에 대화 · 결재 대기 · 🔍 · ＋ (자금은 숨긴다 — 시안). 비서 ✨는 진입점이 여기뿐이라 남긴다
+  // 좌우 분할 대화방: 찾기·방 지우기를 같은 유리 알약에 더한다. 비서 ✨는 진입점이 여기뿐이라 남긴다
   const isSplitChat = useIsSplit() && view === 'chat'
   const chatRoom = useChatRoom()
   return (
-    // 가로 폰에서도 세로 폰처럼 제목 줄을 보인다 (PC 칩이 이 안에 들어간다)
-    <header className="pc-header split:h-[46px] flex h-12 shrink-0 items-center gap-2 border-b px-3">
-      <span className="min-w-0 flex-1 truncate font-semibold">{labelOf(view)}</span>
-      {/* 자동결재 표시가 뜨면 폭이 모자라 자금은 숨긴다 (상점·급여 명세서에 같은 값) */}
-      {!isWorkMode && !isAuto && !isSplitChat && (
-        <button type="button" onClick={() => setView('shop')} className="bg-accent flex h-8 shrink-0 items-center rounded-full px-2.5 text-xs font-semibold tabular-nums">
-          <DuoIcon name="money" size={14} className="mr-1" />{formatWon(funds)}
-        </button>
-      )}
+    // 시안 .appbar: 높이 64(버튼 48 + 위아래 8), 좌우 16. 막대는 바탕에 바로, 버튼만 유리. 가로 폰에서도 제목 줄을 보인다 (PC 칩이 이 안에 들어간다)
+    <header className="pc-header split:h-[56px] short:h-[52px] flex h-16 shrink-0 items-center gap-2 px-4">
+      <h1 className="min-w-0 flex-1 truncate pl-1 text-[20px] leading-7 font-bold">{labelOf(view)}</h1>
+      {/* 시안 폰 머리는 제목 + 아이콘 몇 개뿐: 자금은 상점·급여 명세서에, 결재 대기 수는 아래 탭 결재함 숫자에 있어 뺐다 (390폭에서 제목이 밀려 사라졌음) */}
       <AutoApproveBadge isCompact />
-      {waitingCount > 0 && (
-        <Button size="sm" variant="outline" className="border-status-waiting text-status-waiting phone:min-h-8 h-8 shrink-0 px-2" onClick={() => setView('inbox')} aria-label={t('shell.needsAttention', { n: waitingCount })}>
-          <BellIcon /> {waitingCount}
+      <div className="glass glass-btn flex shrink-0 items-center rounded-full">
+        {isSplitChat && (
+          <Button size="icon" variant="ghost" className={HEADER_ICON} onClick={requestChatSearch} aria-label={t('chat.search.open')}>
+            <SearchIcon className="size-5" />
+          </Button>
+        )}
+        {isSplitChat && chatRoom?.kind === 'group' && <GroupRoomDeleteButton room={chatRoom} />}
+        <Button size="icon" variant="ghost" className={cn(HEADER_ICON, view === 'secretary' && 'gsel text-primary')} onClick={() => setView('secretary')} aria-label={t('shell.secretary')}>
+          <SparklesIcon className="size-5" />
         </Button>
-      )}
-      {isSplitChat && (
-        <Button size="icon" variant="ghost" className={cn('shrink-0', HEADER_ICON)} onClick={requestChatSearch} aria-label={t('chat.search.open')}>
-          <SearchIcon />
+        <Button size="icon" variant="ghost" className={HEADER_ICON} onClick={() => setHireOpen(true)} aria-label={t('shell.hire')} data-tour="hire">
+          <UserPlusIcon className="size-5" />
         </Button>
-      )}
-      {isSplitChat && chatRoom?.kind === 'group' && <GroupRoomDeleteButton room={chatRoom} />}
-      <Button size="icon" variant="outline" className={cn('shrink-0', HEADER_ICON, view === 'secretary' && 'border-primary text-primary')} onClick={() => setView('secretary')} aria-label={t('shell.secretary')}>
-        <SparklesIcon />
-      </Button>
-      <Button size="icon" className={cn('shrink-0', HEADER_ICON)} onClick={() => setHireOpen(true)} aria-label={t('shell.hire')} data-tour="hire">
-        <UserPlusIcon />
-      </Button>
-      <HelpButton className="size-8" />
+        <HelpButton className="text-foreground hover:bg-fill size-12 border-0 text-lg" />
+      </div>
     </header>
   )
 }
@@ -135,16 +149,16 @@ function ConnectionBanner() {
     const text =
       connection === 'reconnecting' ? (at ? t('shell.conn.lostAt', { time: at }) : t('shell.conn.lost')) : t('shell.conn.unreachable')
     return (
-      <div role="status" className="border-status-waiting/40 bg-status-waiting/10 flex shrink-0 items-center gap-2 border-b px-3 py-2 text-xs">
-        <WifiOffIcon className="text-status-waiting size-4 shrink-0" />
+      <div role="status" className="bg-wait-bg text-wait mx-4 mb-2 flex shrink-0 items-center gap-2 rounded-card px-4 py-2 text-sm">
+        <WifiOffIcon className="size-4 shrink-0" />
         <span className="flex-1">{text}</span>
       </div>
     )
   }
   if (connection === 'open' && reconnectedAt && Date.now() - reconnectedAt < RECONNECTED_MS) {
     return (
-      <div role="status" className="border-status-working/40 bg-status-working/10 flex shrink-0 items-center gap-2 border-b px-3 py-2 text-xs">
-        <CheckCircle2Icon className="text-status-working size-4 shrink-0" /> {t('shell.conn.back')}
+      <div role="status" className="bg-ok-bg text-ok mx-4 mb-2 flex shrink-0 items-center gap-2 rounded-card px-4 py-2 text-sm">
+        <CheckCircle2Icon className="size-4 shrink-0" /> {t('shell.conn.back')}
       </div>
     )
   }
@@ -162,13 +176,15 @@ function NoticeBar() {
   if (!notice) return null
   return (
     // 직원 패널(전체 화면 시트)·대화상자 위에도 보이게 떠 있는 한 줄
-    <div role="status" className="bg-card text-foreground short:bottom-[calc(3.5rem+var(--ime,0px))] split:bottom-[calc(3.875rem+var(--ime,0px))] slim:bottom-[calc(4rem+var(--ime,0px))] fixed inset-x-3 bottom-[calc(5rem+var(--ime,0px))] z-[60] rounded-lg border px-3 py-2 text-xs shadow-lg">
+    <div role="status" className="bg-card text-foreground short:bottom-[calc(4.5rem+var(--ime,0px))] fixed inset-x-4 bottom-[calc(90px+env(safe-area-inset-bottom,0px)+var(--ime,0px))] z-[60] rounded-card px-4 py-3 text-base shadow-(--shadow-win)">
       {notice.text}
     </div>
   )
 }
 
-function PhoneTabBar() {
+const TAB_GLYPH: Partial<Record<View, NavGlyphName>> = { map: 'home', dashboard: 'home', chat: 'chat', board: 'board', inbox: 'inbox' }
+
+function PhoneTabBar({ ref }: { ref: React.Ref<HTMLDivElement> }) {
   const view = useOffice((s) => s.view)
   const setView = useOffice((s) => s.setView)
   const isWorkMode = useWorkMode()
@@ -184,31 +200,35 @@ function PhoneTabBar() {
   // 키보드가 열리면 입력칸이 키보드 바로 위에 붙도록 탭을 숨긴다
   if (isKeyboardOpen) return null
   return (
-    // 좌우 분할: 50px 아이콘만 (배지는 그대로). 세로 폰: 52px (글씨는 남긴다)
-    <nav className="short:h-11 split:h-[50px] slim:h-[52px] flex h-16 shrink-0 border-t">
-      {tabs.map((v) => {
-        const item = NAV_ITEMS.find((i) => i.view === v)!
-        const Icon = v === 'dashboard' ? LayoutGridIcon : item.icon
-        return <Tab key={v} label={item.label} icon={<Icon className="size-5" />} isSelected={view === v} badge={badges[v]} onClick={() => setView(v)} tour={`nav-${v}`} />
-      })}
-      <Tab label={t('shell.more')} icon={<EllipsisIcon className="size-5" />} isSelected={isMoreSelected} badge={moreBadge} onClick={() => setMoreOpen(true)} tour="nav-more" />
-    </nav>
+    // 시안 .bnav/.tabbar: 화면 좌·우·아래 16 띄운 유리 알약(높이 62, 안 여백 5). 아이콘만(이름은 읽어 주기용), 고른 탭은 파랑 + 꽉 찬 아이콘 + 회색 알약
+    <div ref={ref} className="absolute inset-x-4 bottom-[calc(16px+env(safe-area-inset-bottom,0px))] z-20">
+      <nav aria-label={t('shell.moreDesc')} className="glass short:h-[52px] grid h-[62px] grid-cols-5 rounded-full p-[5px]">
+        {tabs.map((v) => {
+          const item = NAV_ITEMS.find((i) => i.view === v)!
+          return <Tab key={v} label={item.label} glyph={TAB_GLYPH[v] ?? 'home'} isSelected={view === v} badge={badges[v]} onClick={() => setView(v)} tour={`nav-${v}`} />
+        })}
+        <Tab label={t('shell.more')} glyph="more" isSelected={isMoreSelected} badge={moreBadge} onClick={() => setMoreOpen(true)} tour="nav-more" />
+      </nav>
+    </div>
   )
 }
 
-function Tab({ label, icon, isSelected, badge, onClick, tour }: { label: string; icon: React.ReactNode; isSelected: boolean; badge?: number; onClick: () => void; tour: string }) {
+function Tab({ label, glyph, isSelected, badge, onClick, tour }: { label: string; glyph: NavGlyphName; isSelected: boolean; badge?: number; onClick: () => void; tour: string }) {
   return (
     <button
       type="button"
       onClick={onClick}
       data-tour={tour}
+      aria-label={label}
       aria-current={isSelected ? 'page' : undefined}
-      className={cn('relative flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 text-[11px]', isSelected ? 'text-foreground font-medium' : 'text-muted-foreground')}
+      className={cn('relative flex min-w-0 items-center justify-center rounded-full', isSelected ? 'gsel text-primary' : 'text-foreground')}
     >
-      <span className={cn('slim:py-0 rounded-full px-4 py-0.5', isSelected && 'bg-accent')}>{icon}</span>
-      {/* 가로 폰은 아이콘만 (이름은 읽어 주기용으로 남긴다) */}
-      <span className="short:sr-only split:sr-only truncate">{label}</span>
-      {Boolean(badge) && <span data-nav-badge className="bg-status-waiting short:top-0.5 split:top-1 absolute top-1.5 left-1/2 ml-2 rounded-full px-1.5 text-[10px] font-semibold text-background">{badge}</span>}
+      <NavGlyph name={glyph} isFilled={isSelected} size={27} />
+      {Boolean(badge) && (
+        <span data-nav-badge className="bg-primary text-primary-foreground absolute top-1 left-[calc(50%+6px)] inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full px-[5px] text-[11px] font-bold">
+          {badge! > 99 ? '99+' : badge}
+        </span>
+      )}
     </button>
   )
 }
@@ -251,12 +271,12 @@ function MoreSheet() {
                 type="button"
                 onClick={() => go(g)}
                 data-tour={`nav-${g.id}`}
-                className={cn('flex min-h-12 items-center gap-2 rounded-md px-2.5 text-left text-sm', currentId === g.id ? 'bg-accent text-foreground font-medium' : 'text-muted-foreground')}
+                className={cn('flex min-h-12 items-center gap-3 rounded-full px-4 text-left text-base', currentId === g.id ? 'gsel text-foreground font-semibold' : 'text-foreground')}
               >
-                <Icon className="size-4" />
+                <Icon className="text-primary size-5" strokeWidth={1.8} />
                 <span className="flex-1">{g.label}</span>
-                {badge > 0 && <span data-nav-badge className="bg-status-waiting rounded-full px-1.5 text-[10px] font-semibold text-background">{badge}</span>}
-                {g.id === 'config' && newVersion && <span data-nav-badge className="bg-status-waiting rounded-full px-1.5 text-[10px] font-semibold text-background">{t('update.badgeShort')}</span>}
+                {badge > 0 && <span data-nav-badge className="bg-primary text-primary-foreground rounded-full px-1.5 text-xs leading-5 font-bold">{badge}</span>}
+                {g.id === 'config' && newVersion && <span data-nav-badge className="bg-primary text-primary-foreground rounded-full px-1.5 text-xs leading-5 font-bold">{t('update.badgeShort')}</span>}
               </button>
             )
           })}
@@ -298,7 +318,7 @@ function PathInputSheet() {
           <div className="flex flex-col gap-1">
             <span className="text-muted-foreground text-xs">{t('shell.recentFolders')}</span>
             {recent.map((p) => (
-              <button key={p} type="button" onClick={() => finishPath(p)} className="hover:bg-accent flex min-h-12 items-center gap-2 rounded-md border px-2.5 text-left font-mono text-xs break-all">
+              <button key={p} type="button" onClick={() => finishPath(p)} className="bg-fill hover:bg-fill-hover flex min-h-12 items-center gap-2 rounded-in px-4 text-left font-mono text-sm break-all">
                 <FolderIcon className="text-muted-foreground size-4 shrink-0" />
                 {p}
               </button>

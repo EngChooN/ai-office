@@ -14,12 +14,9 @@ import { SECTION_ID } from './settingsSections'
 import { QuickApprovalToggle } from './QuickChat'
 import { PROVIDER_SECTION_ID, ProviderSection } from './ProviderCards'
 import { COMPANY_LEVELS, type DayNight, type HooksStatus, type Settings, type ThemeId } from '@shared/types'
-import { DARK_ONLY_THEMES, DEFAULT_UI_THEME, swatchBackground, UI_THEME_GROUPS, type UiMode } from '@shared/uiTheme'
-import { CheckIcon } from 'lucide-react'
+import type { UiMode } from '@shared/uiTheme'
 import { moreTourCount } from './CoachTour'
 import { showToast } from '@/lib/toast'
-import { ChristmasThemePreview } from './ChristmasThemePreview'
-import { RetroThemePreview } from './RetroThemePreview'
 import { PET_OPACITY_RANGE, PET_SIZE_RANGE, petOpacity, petSize } from '@shared/deskPet'
 import { officeOf } from '@shared/officeLevel'
 import { ApprovalRulesList, AutoApproveSection } from './AutoApprove'
@@ -202,7 +199,7 @@ export function SettingsPage() {
   return (
     <Page title={t('nav.settings')} className="phone:flex-col narrow:flex-col narrow:gap-4 flex gap-6">
       {/* 슬랙·디스코드처럼 왼쪽 분류 → 오른쪽엔 고른 분류만. 폰·좁은 본문은 위쪽 가로 탭(넘치면 가로로 밀어 본다) */}
-      <nav className="phone:static phone:w-auto phone:flex-row phone:overflow-x-auto narrow:static narrow:w-auto narrow:max-w-full narrow:flex-row narrow:overflow-x-auto narrow:p-1 narrow:-m-1 sticky top-0 flex w-40 shrink-0 flex-col gap-1 self-start" aria-label={t('nav.settings')}>
+      <nav className="phone:static phone:w-auto phone:flex-row phone:overflow-x-auto narrow:static narrow:w-auto narrow:max-w-full narrow:flex-row narrow:overflow-x-auto narrow:p-1 narrow:-m-1 sticky top-(--page-head-h) flex w-40 shrink-0 flex-col gap-1 self-start" aria-label={t('nav.settings')}>
         {CATEGORIES.map((c) => (
           <button
             key={c.id}
@@ -244,68 +241,8 @@ export function SettingsPage() {
                   </button>
                 ))}
               </div>
-              {/* 화면 모드·색 테마는 휴대폰에서도 바꾼다 — PC 설정 하나를 같이 쓴다 (main/remoteGuard.ts) */}
-            </Section>
-            <Section title={t('settingsPage.uiTheme.title')} description={t('settingsPage.uiTheme.desc')}>
-              {UI_THEME_GROUPS.map((g) => (
-                <div key={g.id} className="flex flex-col gap-2">
-                  {/* 묶음이 하나면 제목 없이 */}
-                  {UI_THEME_GROUPS.length > 1 && g.titleKey && <h3 className="text-sm font-semibold">{t(g.titleKey)}</h3>}
-                  {g.id === 'special' && <p className="text-muted-foreground text-xs">{t('uiTheme.special.desc')}</p>}
-                  <div className="phone:grid-cols-2 narrow:grid-cols-2 @max-xs/page:grid-cols-1 grid grid-cols-3 gap-3" role="radiogroup" aria-label={t('settingsPage.uiTheme.title')}>
-                    {g.themes.map((theme) => {
-                      const isOn = settings.uiTheme === theme.id
-                      // 특별 테마는 이름만으로 알기 어려워 줄을 다 쓰고 미리보기 그림·한 줄 설명·사용 중 표시를 함께 둔다
-                      if (theme.descKey)
-                        return (
-                          <button
-                            key={theme.id}
-                            type="button"
-                            role="radio"
-                            aria-checked={isOn}
-                            onClick={() => update({ uiTheme: theme.id })}
-                            className={cn('enabled:hover:bg-accent/50 focus-ring col-span-full flex min-w-0 items-center gap-3 rounded-2xl border p-3 text-left disabled:opacity-60', isOn && 'border-ring ring-ring ring-2')}
-                          >
-                            {theme.id === 'christmas' ? <ChristmasThemePreview /> : <RetroThemePreview />}
-                            <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                              <span className="text-sm font-semibold">{t(theme.labelKey)}</span>
-                              <span className="text-muted-foreground text-xs">{t(theme.descKey)}</span>
-                              {DARK_ONLY_THEMES.includes(theme.id) && <span className="text-muted-foreground text-xs">{t('uiTheme.darkOnly')}</span>}
-                            </span>
-                            {isOn && (
-                              <span className="bg-primary text-primary-foreground flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold">
-                                <CheckIcon className="size-3.5" />
-                                {t('uiTheme.inUse')}
-                              </span>
-                            )}
-                          </button>
-                        )
-                      return (
-                        <button
-                          key={theme.id}
-                          type="button"
-                          role="radio"
-                          aria-checked={isOn}
-                          onClick={() => update({ uiTheme: theme.id })}
-                          className={cn('enabled:hover:bg-accent/50 focus-ring flex min-w-0 items-center gap-3 rounded-2xl border p-3 text-left disabled:opacity-60', isOn && 'border-ring ring-ring ring-2')}
-                        >
-                          <span className="size-10 shrink-0 rounded-full border border-black/10" style={{ background: swatchBackground(theme) }} />
-                          <span className="truncate text-sm font-medium">{t(theme.labelKey)}</span>
-                        </button>
-                      )
-                    })}
-                  </div>
-                  {/* 갈무리 글꼴 라이선스(SIL OFL 1.1) 표기 — 원문은 fonts/galmuri/OFL.md와 글꼴 파일 안에 함께 있다 */}
-                  {/* 특별 테마를 쓰는 중이면 기본 테마로 한 번에 돌아가는 버튼 */}
-                  {g.id === 'special' && g.themes.some((x) => x.id === settings.uiTheme) && (
-                    <Button variant="outline" size="sm" className="self-start" onClick={() => update({ uiTheme: DEFAULT_UI_THEME })}>
-                      {t('uiTheme.backToDefault')}
-                    </Button>
-                  )}
-                  {g.id === 'special' && <p className="text-muted-foreground text-[11px]">{t('uiTheme.retro.fontCredit')}</p>}
-                </div>
-              ))}
-              {IS_REMOTE_SCREEN && <p className="text-muted-foreground text-xs">{t('settingsPage.uiTheme.sharedWithPc')}</p>}
+              {/* 화면 모드는 휴대폰에서도 바꾼다 — PC 설정 하나를 같이 쓴다 (main/remoteGuard.ts) */}
+              {IS_REMOTE_SCREEN && <p className="text-muted-foreground text-xs">{t('settingsPage.uiMode.sharedWithPc')}</p>}
             </Section>
             <Section id={SECTION_ID.workMode} title={t('settingsPage.workMode.title')} description={t('settingsPage.workMode.desc')}>
               <label className="flex items-center gap-2 text-sm">

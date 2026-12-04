@@ -12,7 +12,7 @@ import { showToast } from '@/lib/toast'
 import { useShallow } from 'zustand/react/shallow'
 import { handleComposerKey, NEWLINE_HINT, SEND_HINT, STOP_HINT } from '@/lib/composerKeys'
 import { useOffice, useWorkMode } from '@/store'
-import { DEFAULT_LOG_FONT_SIZE, logFontSizes, logFontStep, sanitizeLogFont } from '@/lib/logFont'
+import { DEFAULT_LOG_FONT_SIZE, LOG_FONT_SIZES, logFontStep, sanitizeLogFont } from '@/lib/logFont'
 import { newStaffApprovalMode, ROLE_PRESETS, type AiProvider, type ApprovalMode, type LogEntry, type LogType, type ModelChoice, type Staff } from '@shared/types'
 import { ENGINE_NAME } from '@shared/engineModel'
 import { AvatarEditor } from './AvatarEditor'
@@ -456,9 +456,9 @@ function PanelBody({ staff, width, onResize }: { staff: Staff; width: number; on
     return live.length ? [...base, ...live] : base
   }, [history.logs, liveLogs, staff.id, isHired])
   const [isConversationOnly, setIsConversationOnly] = useState(readConversationOnly)
-  // 저장값은 px 그대로 두고, 지금 테마의 단계(레트로는 3단계) 중 가장 가까운 칸으로 읽는다
+  // 저장값은 px 그대로 두고, 단계 중 가장 가까운 칸으로 읽는다 (옛 레트로 테마 크기 15·24가 남아 있어도)
   const [savedLogFont, setSavedLogFont] = useState(readLogFont)
-  const logFontSteps = logFontSizes(useOffice((s) => s.settings.uiTheme))
+  const logFontSteps = LOG_FONT_SIZES
   const logFont = logFontStep(savedLogFont, logFontSteps)
   const fontSize = logFontSteps[logFont]
   const handleLogFont = (step: number) => {

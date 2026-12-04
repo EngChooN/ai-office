@@ -127,7 +127,7 @@ function FloatingHint({ id, target, sides, boxRef, children }: { id: FirstHintId
       className={cn(
         'first-hint bg-foreground text-background fixed z-[80] flex flex-col gap-1 rounded-xl px-3 py-2.5 shadow-xl',
         place ? 'top-(--tip-top) left-(--tip-left) w-(--tip-w)' : 'bottom-4 left-1/2 w-[min(360px,calc(100vw-24px))] -translate-x-1/2',
-        'phone:top-auto phone:bottom-20 phone:left-1/2 phone:w-[min(360px,calc(100vw-24px))] phone:-translate-x-1/2',
+        'phone:top-auto phone:bottom-[calc(90px+env(safe-area-inset-bottom,0px))] phone:left-1/2 phone:w-[min(360px,calc(100vw-24px))] phone:-translate-x-1/2',
       )}
       style={place ? ({ '--tip-top': `${place.top}px`, '--tip-left': `${place.left}px`, '--tip-w': `${place.width}px`, maxHeight: view.h - TIP_MARGIN * 2 } as React.CSSProperties) : undefined}
     >

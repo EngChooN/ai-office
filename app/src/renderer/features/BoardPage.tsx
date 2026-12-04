@@ -120,7 +120,7 @@ export function BoardPage() {
   }
 
   return (
-    <Page title={t('board.title')} description={t('board.description')} className="flex flex-col gap-4">
+    <Page title={t('board.title')} description={t('board.description')} fill className="flex flex-col gap-4">
       {/* 처음 열 때 한 번: 사이드바 '업무 보드' 옆 (폰은 화면 아래) */}
       <FirstHint id="board" target={navTourTarget('board')} sides={['right', 'below']} />
       <AwaitingBand tasks={awaiting} onOpen={(tk) => setBandTaskId(tk.id)} />

@@ -3,26 +3,35 @@ import { Slot } from '@radix-ui/react-slot'
 import { cva, type VariantProps } from 'class-variance-authority'
 import { cn } from '@/lib/utils'
 
+/** 알약 버튼 (시안 theme.css .btn). 테두리·그라데이션·색 그림자 없음.
+ *  default = 주 버튼(꽉 찬 파랑), secondary = 보조(회색 채움 + 파란 글자), outline = 보조와 같은 채움 + 본문색 글자,
+ *  ghost = 투명 + 파란 글자, destructive = 빨강.
+ *  끈 버튼은 흐리게 하지 않고 회색 채움 + 진회색 글자. 폰은 누르는 칸 48×48, 글자 16 */
 const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-[var(--radius-pill)] text-sm font-medium transition-[color,background-color,box-shadow,opacity] duration-(--transition-fast) disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4 shrink-0 [&_svg]:shrink-0 outline-none focus-visible:shadow-(--focus-ring) phone:min-h-10",
+  "inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-(--r-pill) border-0 text-sm font-semibold transition-[color,background-color,box-shadow] duration-(--transition-fast) focus-visible:outline-3 focus-visible:outline-solid focus-visible:outline-(--focus) focus-visible:outline-offset-2 disabled:pointer-events-none disabled:cursor-not-allowed disabled:bg-(--fill) disabled:text-[#636366] disabled:shadow-none [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4 shrink-0 [&_svg]:shrink-0 phone:min-h-12 phone:min-w-12 phone:text-base",
   {
     variants: {
       variant: {
-        // 같은 보라 계열 바탕 위에선 옅은 바깥 링이 잘 안 보여 안쪽에 밝은 선을 한 줄 더한다
-        default: 'bg-primary bg-[image:var(--grad-primary)] text-primary-foreground shadow-(--shadow-primary) hover:bg-[image:var(--grad-primary-hover)] focus-visible:shadow-[inset_0_0_0_2px_color-mix(in_oklab,var(--primary-foreground)_75%,transparent),var(--focus-ring)]',
-        destructive: 'bg-destructive text-destructive-foreground hover:bg-(--destructive-hover)',
-        outline: 'border bg-transparent hover:bg-accent hover:text-accent-foreground',
-        secondary: 'bg-secondary text-secondary-foreground hover:bg-secondary/80',
-        ghost: 'hover:bg-accent hover:text-accent-foreground',
+        default: 'bg-primary text-primary-foreground hover:bg-(--primary-hover) active:bg-(--primary-press)',
+        destructive: 'bg-(--err) text-white hover:bg-(--err)/90 active:bg-(--err)/85',
+        // 시안엔 테두리 버튼이 없다 → 보조와 같은 회색 채움. 화면 곳곳의 '그 밖의 버튼'이라 글자는 파랑 대신 본문색
+        outline: 'bg-(--fill) text-foreground hover:bg-(--fill-hover) active:bg-(--fill-press)',
+        secondary: 'bg-(--fill) text-primary hover:bg-(--fill-hover) active:bg-(--fill-press)',
+        ghost: 'bg-transparent text-primary hover:bg-(--fill) active:bg-(--fill-hover)',
       },
       size: {
-        default: 'h-9 px-4 py-2',
-        sm: 'h-8 gap-1.5 px-3',
-        lg: 'h-10 px-6',
-        // 폰: 위 phone:min-h-10에 폭도 맞춰 정원으로 (size-7·8을 줘도 세로로 긴 타원이 되지 않게)
-        icon: 'size-9 phone:min-w-10',
+        default: 'h-10 px-[18px]',
+        sm: 'h-8 gap-1 px-3',
+        lg: 'h-12 px-4',
+        icon: 'size-10 rounded-full p-0',
       },
     },
+    // 시안 .btn.ghost: 좌우 여백을 줄인다
+    compoundVariants: [
+      { variant: 'ghost', size: 'default', class: 'px-2.5 phone:px-3' },
+      // 아이콘만 있는 투명 버튼(닫기·메뉴 등)은 단색 (시안 .iconbtn: 막대 위 기호는 단색)
+      { variant: 'ghost', size: 'icon', class: 'text-foreground' },
+    ],
     defaultVariants: { variant: 'default', size: 'default' },
   },
 )
@@ -35,7 +44,7 @@ function Button({
   ...props
 }: React.ComponentProps<'button'> & VariantProps<typeof buttonVariants> & { asChild?: boolean }) {
   const Comp = asChild ? Slot : 'button'
-  // data-variant: 레트로 테마(theme-retro.css)가 종류마다 다른 받침·테두리를 그린다
+  // data-variant: 머리 막대 유리 버튼용(index.css .page-actions)
   return <Comp data-slot="button" data-variant={variant ?? 'default'} className={cn(buttonVariants({ variant, size, className }))} {...props} />
 }
 
