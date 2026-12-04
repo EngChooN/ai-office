@@ -1,5 +1,6 @@
 import { useEffect, useState, type RefObject } from 'react'
-import { DownloadIcon, ExternalLinkIcon, FolderOpenIcon } from 'lucide-react'
+import { DownloadIcon, ExternalLinkIcon, FolderOpenIcon, RotateCwIcon } from 'lucide-react'
+import { Segmented } from '@/components/ui/segmented'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { NativeSelect } from '@/components/ui/select'
@@ -52,8 +53,10 @@ function ViewerBody({ artifact }: { artifact: ArtifactRef }) {
   // 처음엔 최신 버전 (undefined = 최신)
   const [version, setVersion] = useState<number | undefined>(undefined)
   const [load, setLoad] = useState<Load>({ status: 'loading' })
+  // 못 열었을 때 '다시 시도'로 다시 받는다
+  const [attempt, setAttempt] = useState(0)
 
-  // 버전을 바꿀 때마다 다시 받아 iframe을 새 주소로 만든다
+  // 버전을 바꿀 때마다(또는 다시 시도) 다시 받아 iframe을 새 주소로 만든다
   useEffect(() => {
     let isCancelled = false
     setLoad({ status: 'loading' })
@@ -64,7 +67,7 @@ function ViewerBody({ artifact }: { artifact: ArtifactRef }) {
     return () => {
       isCancelled = true
     }
-  }, [artifact.id, version])
+  }, [artifact.id, version, attempt])
 
   const [actionError, setActionError] = useState<ReturnType<typeof actionFailureKey> | null>(null)
   // 열기·파일 위치 실패는 창을 닫지 않고 안에서 알린다
@@ -87,13 +90,13 @@ function ViewerBody({ artifact }: { artifact: ArtifactRef }) {
         </DialogDescription>
       </DialogHeader>
       <div className="flex flex-wrap items-center gap-2">
-        <div role="tablist" aria-label={t('artifact.view')} className="flex gap-1">
-          {(['live', 'source'] as const).map((k) => (
-            <Button key={k} role="tab" aria-selected={tab === k} size="sm" variant={tab === k ? 'secondary' : 'ghost'} onClick={() => setTab(k)}>
-              {t(`artifact.tab.${k}`)}
-            </Button>
-          ))}
-        </div>
+        <Segmented<Tab>
+          role="tablist"
+          aria-label={t('artifact.view')}
+          value={tab}
+          onValueChange={setTab}
+          options={(['live', 'source'] as const).map((k) => ({ value: k, label: t(`artifact.tab.${k}`) }))}
+        />
         {view && view.versions.length > 1 && (
           <NativeSelect aria-label={t('artifact.version')} className="h-8 text-xs" value={view.version} onChange={(e) => setVersion(Number(e.target.value))}>
             {[...view.versions].reverse().map((v) => (
@@ -135,9 +138,27 @@ function ViewerBody({ artifact }: { artifact: ArtifactRef }) {
           {t(actionError)}
         </p>
       )}
-      <div className="min-h-0 flex-1 overflow-hidden rounded-md border">
-        {load.status !== 'ready' ? (
-          <p className="text-muted-foreground p-4 text-sm">{t(LOAD_TEXT[load.status])}</p>
+      <div className="min-h-0 flex-1 overflow-hidden rounded-(--r-in) bg-(--surface-2)">
+        {load.status === 'loading' ? (
+          // 불러오는 동안: 회색 윤곽 + 안내 (시안 dlg-work viewer-loading)
+          <div className="flex size-full flex-col gap-2 p-4" aria-busy>
+            <span aria-hidden className="h-4 w-2/5 animate-pulse rounded-full bg-(--fill) motion-reduce:animate-none" />
+            <span aria-hidden className="min-h-0 flex-1 animate-pulse rounded-(--r-in) bg-(--fill) motion-reduce:animate-none" />
+            <p role="status" className="text-muted-foreground m-0 text-sm phone:text-base">
+              {t('wk.view.loading')}
+            </p>
+          </div>
+        ) : load.status !== 'ready' ? (
+          // 못 열었을 때: 이유 + 다시 시도 (시안 dlg-work viewer-error)
+          <div role="alert" className="m-4 flex flex-col gap-2 rounded-(--r-in) bg-(--err-bg) p-4">
+            <b className="text-(--err)">! {t('wk.view.failTitle')}</b>
+            <p className="m-0 text-sm leading-[22px] phone:text-base phone:leading-6">{load.status === 'offline' ? t('wk.view.failOffline') : t(LOAD_TEXT[load.status])}</p>
+            {load.status !== 'missing' && load.status !== 'tooBig' && (
+              <Button className="self-start" onClick={() => setAttempt((n) => n + 1)}>
+                <RotateCwIcon /> {t('wk.act.retry')}
+              </Button>
+            )}
+          </div>
         ) : tab === 'live' ? (
           // allow-same-origin을 주지 않아 앱과 다른 출처로 갇힌다. 바탕은 칠하지 않는다 — 색 모드를 정하지 않은 html은 브라우저가 흰 캔버스를 깔고, md는 앱 라이트·다크를 따른다
           <iframe key={load.view.url} sandbox="allow-scripts" src={load.view.url} title={load.view.title} className="size-full" />

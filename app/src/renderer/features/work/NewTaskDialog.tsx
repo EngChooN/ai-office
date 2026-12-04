@@ -1,4 +1,259 @@
-// 새 업무 창 — 시안 report/a/dlg-work.js 'new'. store.newTask가 있으면 열린다 (자리 잡기: 도우미가 채운다)
+// 새 업무 창 (대표 확정, 시안 report/a/dlg-work.js new·new-detail). store.newTask가 있으면 열린다 — 보드 머리·오늘의 업무 '＋ 새 업무', 폰 아래 ＋.
+// 칸: 무엇을(필수) → 누구에게(직원 → 팀) → 프로젝트 → 자세한 설명 → 첨부 → 자세히(매뉴얼) → 고급(중간 확인 없이).
+// 버튼: [취소] [할 일에 넣기] [▶ 맡기고 시작] — 담당을 안 고르면 맡기고 시작은 끄고 이유를 적는다. 쓰던 내용은 닫아도 남는다(lib/drafts)
+import { useEffect, useMemo, useState } from 'react'
+import { FileIcon, ImageIcon, PaperclipIcon, PlayIcon, XIcon } from 'lucide-react'
+import { useShallow } from 'zustand/react/shallow'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { NativeSelect } from '@/components/ui/select'
+import { Textarea } from '@/components/ui/textarea'
+import { SwitchTrack } from '@/components/ui/switch'
+import { AttachButton, useDraftAttachments } from '@/components/attachments'
+import { useManualLabelOf } from '@/components/slash-menu'
+import { keepNewer, useDraft } from '@/lib/drafts'
+import { showToast } from '@/lib/toast'
+import { IS_REMOTE_SCREEN } from '@/shell'
+import { useOffice } from '@/store'
+import { t } from '@shared/i18n'
+import { roleLabel } from '@shared/roleLabel'
+import { clockLabel, More } from './parts'
+import { WorkDialog } from './WorkDialog'
+
+const K = 'work:new:'
+
 export function NewTaskDialog() {
-  return null
+  const preset = useOffice((s) => s.newTask)
+  const close = useOffice((s) => s.closeNewTask)
+  const staff = useOffice(useShallow((s) => s.staff.filter((x) => x.kind === 'hired' && !x.isQuick)))
+  const teams = useOffice(useShallow((s) => s.teams.filter((tm) => tm.kind === 'hired')))
+  const labs = useOffice((s) => s.labs)
+  const parent = useOffice((s) => (preset?.parentId ? s.tasks.find((tk) => tk.id === preset.parentId) : undefined))
+  const labelOf = useManualLabelOf()
+  const [title, setTitle] = useDraft(`${K}title`, '')
+  const [who, setWho] = useDraft(`${K}who`, '')
+  const [labId, setLabId] = useDraft(`${K}lab`, '')
+  const [detail, setDetail] = useDraft(`${K}detail`, '')
+  const [manual, setManual] = useDraft(`${K}manual`, '')
+  const [isAutonomous, setIsAutonomous] = useDraft(`${K}auto`, false)
+  const files = useDraftAttachments(`${K}files`)
+  const [savedAt, setSavedAt] = useState<number | null>(null)
+
+  // 미리 채울 값 (카드 '새 하위 업무', 직원 '업무 맡기기' 등) — 창을 열 때마다 한 번
+  useEffect(() => {
+    if (!preset) return
+    if (preset.title) setTitle(preset.title)
+    if (preset.assigneeId) setWho(`staff:${preset.assigneeId}`)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [preset?.nonce])
+  // 쓰는 대로 저장된다(drafts) — 마지막으로 바뀐 시각만 보여 준다
+  const hasContent = Boolean(title || detail || files.files.length)
+  useEffect(() => {
+    if (hasContent) setSavedAt(Date.now())
+  }, [title, detail, who, labId, files.files.length, hasContent])
+
+  // 담당: 직원 id 또는 팀(→ 리더)
+  const target = useMemo(() => {
+    const [kind, id] = who.split(':')
+    if (kind === 'staff') {
+      const s = staff.find((x) => x.id === id)
+      return s ? { assigneeId: s.id, teamId: s.teamId ?? null, name: s.name } : null
+    }
+    if (kind === 'team') {
+      const tm = teams.find((x) => x.id === id)
+      const lead = tm?.leadId ? staff.find((x) => x.id === tm.leadId) : undefined
+      return tm && lead ? { assigneeId: lead.id, teamId: tm.id, name: lead.name } : null
+    }
+    return null
+  }, [who, staff, teams])
+
+  // 매뉴얼: 프로젝트·팀에 교육된 매뉴얼 (프로젝트를 골랐으면 그 프로젝트 것 먼저)
+  const manualOptions = useMemo(() => {
+    const out: { value: string; label: string }[] = []
+    for (const l of labs) if (l.manuals?.length && (!labId || l.id === labId)) for (const m of l.manuals) out.push({ value: `lab|${l.id}|${m}`, label: `${labelOf(m)} · ${l.name}` })
+    for (const tm of teams) if (tm.manuals?.length) for (const m of tm.manuals) out.push({ value: `team|${tm.id}|${m}`, label: `${labelOf(m)} · ${tm.name}` })
+    return out
+  }, [labs, teams, labId, labelOf])
+  const manualPick = manualOptions.some((o) => o.value === manual) ? manual : ''
+
+  if (!preset) return null
+  const canStart = Boolean(title.trim()) && (Boolean(target) || Boolean(manualPick))
+
+  const send = async (isStart: boolean) => {
+    if (!title.trim()) return
+    // 보낼 값을 떼어 두고 먼저 비운 뒤 창을 닫는다 — 못 보내면 되돌리고 띠 알림의 '다시 시도'로 다시 연다
+    const kept = { title, who, labId, detail, manual: manualPick, isAutonomous, files: files.files }
+    const parentId = preset.parentId ?? null
+    setTitle('')
+    setDetail('')
+    setManual('')
+    setIsAutonomous(false)
+    files.clear()
+    close()
+    try {
+      const attachments = await files.upload(kept.files)
+      const [kind, scopeId, manualName] = kept.manual.split('|')
+      const useManual = isStart && Boolean(manualName)
+      const task = await window.office.createTask({
+        title: kept.title.trim(),
+        detail: kept.detail.trim(),
+        teamId: target?.teamId ?? null,
+        labId: kept.labId || null,
+        attachments,
+        assigneeId: target?.assigneeId ?? null,
+        parentId,
+        start: isStart && !useManual && Boolean(target),
+        ...(kept.isAutonomous && !IS_REMOTE_SCREEN ? { isAutonomous: true } : {}),
+      })
+      if (useManual) await window.office.startRun({ manualName, scope: { kind: kind as 'lab' | 'team', id: scopeId }, input: `${task.title}${task.detail ? `\n${task.detail}` : ''}`, attachments, taskId: task.id })
+      setWho('')
+      setLabId('')
+      showToast(isStart && target ? t('wk.toast.started', { name: target.name }) : t('wk.toast.added'))
+    } catch {
+      setTitle((v) => keepNewer(v, kept.title))
+      setDetail((v) => keepNewer(v, kept.detail))
+      setManual((v) => v || kept.manual)
+      setIsAutonomous((v) => v || kept.isAutonomous)
+      files.restore(kept.files)
+      showToast({ kind: 'err', title: t('wk.toast.sendFail'), desc: t('wk.toast.sendFailDesc'), actions: [{ label: t('wk.act.retry'), onClick: () => useOffice.getState().openNewTask({ parentId: parentId ?? undefined }) }] })
+    }
+  }
+
+  const label = 'text-[13px] leading-5 font-semibold phone:text-base phone:leading-6'
+  return (
+    <WorkDialog
+      open
+      onOpenChange={(o) => !o && close()}
+      isFull
+      isVertical
+      title={t('wk.board.new')}
+      desc={savedAt && hasContent ? t('wk.new.saved', { time: clockLabel(savedAt) }) : undefined}
+      left={!canStart && <span className="text-muted-foreground text-[13px] leading-5 phone:text-base phone:leading-6">{t('wk.new.why')}</span>}
+      actions={
+        <>
+          <Button variant="outline" onClick={close}>
+            {t('common.cancel')}
+          </Button>
+          <Button variant="secondary" disabled={!title.trim()} onClick={() => void send(false)}>
+            {t('wk.new.todo')}
+          </Button>
+          <Button disabled={!canStart} onClick={() => void send(true)}>
+            <PlayIcon />
+            {t('wk.new.start')}
+          </Button>
+        </>
+      }
+    >
+      {parent && <p className="text-muted-foreground m-0 text-sm phone:text-base">{t('wk.new.parent', { title: parent.title })}</p>}
+      <label className="flex flex-col gap-1.5">
+        <span className={label}>
+          {t('wk.new.what')} <span className="text-(--err)" aria-hidden>*</span>
+        </span>
+        <Input
+          autoFocus
+          required
+          value={title}
+          onChange={(e) => setTitle(e.target.value)}
+          onKeyDown={(e) => e.key === 'Enter' && !e.nativeEvent.isComposing && title.trim() && void send(Boolean(target))}
+          placeholder={t('wk.new.whatPh')}
+        />
+      </label>
+      <label className="flex flex-col gap-1.5">
+        <span className={label}>{t('wk.new.who')}</span>
+        <NativeSelect value={who} onChange={(e) => setWho(e.target.value)} className="w-full">
+          <option value="">{t('wk.new.whoNone')}</option>
+          {staff.length > 0 && (
+            <optgroup label={t('wk.new.staffGroup')}>
+              {staff.map((s) => (
+                <option key={s.id} value={`staff:${s.id}`}>
+                  {s.name} · {roleLabel(s.role)}
+                </option>
+              ))}
+            </optgroup>
+          )}
+          {teams.length > 0 && (
+            <optgroup label={t('wk.new.teamGroup')}>
+              {teams.map((tm) => {
+                const lead = tm.leadId ? staff.find((x) => x.id === tm.leadId) : undefined
+                return (
+                  <option key={tm.id} value={`team:${tm.id}`} disabled={!lead}>
+                    {lead ? t('wk.new.teamLead', { team: tm.name, name: lead.name }) : tm.name}
+                  </option>
+                )
+              })}
+            </optgroup>
+          )}
+        </NativeSelect>
+      </label>
+      {labs.length > 0 && (
+        <label className="flex flex-col gap-1.5">
+          <span className={label}>{t('wk.new.project')}</span>
+          <NativeSelect value={labId} onChange={(e) => setLabId(e.target.value)} className="w-full">
+            <option value="">{t('wk.new.projectNone')}</option>
+            {labs.map((l) => (
+              <option key={l.id} value={l.id}>
+                {l.name}
+              </option>
+            ))}
+          </NativeSelect>
+        </label>
+      )}
+      <label className="flex flex-col gap-1.5">
+        <span className={label}>{t('wk.new.detail')}</span>
+        <Textarea value={detail} onChange={(e) => setDetail(e.target.value)} {...files.bind} placeholder={t('wk.new.detailPh')} className="max-h-72 min-h-24" />
+      </label>
+      <div className="flex flex-col gap-1.5">
+        <span className={label}>{t('wk.new.attach')}</span>
+        <div className="flex flex-wrap items-center gap-2">
+          {files.files.map((f, i) => {
+            const isImg = f.type.startsWith('image/')
+            const name = f.name || t('attach.pastedImage')
+            return (
+              <span key={`${name}-${i}`} className="inline-flex min-h-10 max-w-full min-w-0 items-center gap-1.5 rounded-full bg-(--fill) pl-3 text-[13px] phone:min-h-12 phone:text-base">
+                {isImg ? <ImageIcon className="size-4 shrink-0" /> : <FileIcon className="size-4 shrink-0" />}
+                <span className="min-w-0 [overflow-wrap:anywhere]">
+                  {name} · {t(isImg ? 'wk.new.photo' : 'wk.new.file')}
+                </span>
+                <button type="button" onClick={() => files.remove(i)} aria-label={t('wk.new.remove', { name })} className="text-muted-foreground focus-ring inline-flex size-10 shrink-0 items-center justify-center rounded-full hover:bg-(--fill-hover) phone:size-12">
+                  <XIcon className="size-4" />
+                </button>
+              </span>
+            )
+          })}
+          <AttachButton onPick={files.add} className="focus-ring inline-flex h-10 items-center gap-1.5 rounded-full bg-(--fill) px-[18px] text-sm font-semibold text-primary hover:bg-(--fill-hover) phone:h-12 phone:text-base">
+            <PaperclipIcon className="size-4" />
+            {t('wk.new.attachBtn')}
+          </AttachButton>
+        </div>
+        <span className="text-muted-foreground text-[13px] phone:text-base">{t('wk.new.attachHelp')}</span>
+      </div>
+      {manualOptions.length > 0 && (
+        <More label={t('wk.new.more')} defaultOpen={Boolean(manualPick)}>
+          <label className="flex flex-col gap-1.5">
+            <span className={label}>{t('wk.new.manual')}</span>
+            <NativeSelect value={manualPick} onChange={(e) => setManual(e.target.value)} className="w-full">
+              <option value="">{t('wk.new.manualNone')}</option>
+              {manualOptions.map((o) => (
+                <option key={o.value} value={o.value}>
+                  {o.label}
+                </option>
+              ))}
+            </NativeSelect>
+            <span className="text-muted-foreground text-[13px] phone:text-base">{t('wk.new.manualHelp')}</span>
+          </label>
+        </More>
+      )}
+      {!IS_REMOTE_SCREEN && (
+        <More label={t('wk.new.adv')} defaultOpen={isAutonomous}>
+          <button type="button" role="switch" aria-checked={isAutonomous} onClick={() => setIsAutonomous(!isAutonomous)} className="focus-ring flex min-w-0 items-start gap-3 rounded-(--r-in) text-left phone:min-h-12 phone:items-center">
+            <span className="min-w-0 flex-1">
+              <b className="block text-sm leading-5 phone:text-base phone:leading-6">{t('wk.new.auto')}</b>
+              <span className="text-muted-foreground block text-xs leading-[18px] phone:text-base phone:leading-6">{t('wk.new.autoDesc')}</span>
+            </span>
+            <SwitchTrack checked={isAutonomous} className="mt-0.5" />
+          </button>
+        </More>
+      )}
+    </WorkDialog>
+  )
 }

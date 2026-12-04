@@ -1,0 +1,95 @@
+// 업무 창 틀 (시안 dlg-work.js win): 넓은 창 800·확인 창 560. 머리(제목·설명·메타) / 스크롤 본문 / 아래 고정 행동 줄.
+// 폰은 아래 시트(새 업무는 전체 화면), 본문이 더 있으면 끝에 '↓ 아래로 더 있어요' 단서
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { ArrowDownIcon } from 'lucide-react'
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
+import { cn } from '@/lib/utils'
+import { t } from '@shared/i18n'
+
+export function WorkDialog({
+  open,
+  onOpenChange,
+  title,
+  desc,
+  head,
+  size = 'wide',
+  isFull,
+  isVertical,
+  left,
+  actions,
+  children,
+  bodyClassName,
+}: {
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  title: ReactNode
+  desc?: ReactNode
+  /** 제목 아래 메타 줄·탭 줄처럼 스크롤하지 않는 머리 부분 */
+  head?: ReactNode
+  size?: 'wide' | 'confirm' | 'viewer'
+  /** 폰에서 전체 화면 (새 업무) */
+  isFull?: boolean
+  /** 폰에서 버튼을 세로로 (취소 → … → 주 버튼이 맨 아래) */
+  isVertical?: boolean
+  left?: ReactNode
+  actions?: ReactNode
+  children: ReactNode
+  bodyClassName?: string
+}) {
+  const bodyRef = useRef<HTMLDivElement>(null)
+  const [hasMore, setHasMore] = useState(false)
+  useEffect(() => {
+    const el = bodyRef.current
+    if (!open || !el) return
+    const check = () => setHasMore(el.scrollHeight - el.scrollTop - el.clientHeight > 8)
+    check()
+    el.addEventListener('scroll', check, { passive: true })
+    const ro = new ResizeObserver(check)
+    ro.observe(el)
+    if (el.firstElementChild) ro.observe(el.firstElementChild)
+    return () => {
+      el.removeEventListener('scroll', check)
+      ro.disconnect()
+    }
+  }, [open])
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent
+        className={cn(
+          'flex flex-col gap-0 overflow-hidden p-0 phone:px-0 phone:pt-0 phone:pb-0 phone:pr-0 phone:pl-0',
+          size === 'wide' && 'max-w-[min(800px,calc(100vw-32px))]',
+          size === 'viewer' && 'h-[85vh] max-w-[min(1100px,calc(100vw-32px))]',
+          size === 'confirm' && 'max-w-[min(560px,calc(100vw-32px))]',
+          isFull && 'phone:h-dvh phone:max-h-dvh phone:rounded-none phone:[&>div:first-child]:hidden',
+        )}
+      >
+        <div className={cn('flex shrink-0 flex-col gap-2 px-6 pt-6 pr-14 phone:px-4 phone:pt-[25px] phone:pr-14', isFull && 'phone:pt-4')}>
+          <DialogTitle className="[word-break:keep-all]">{title}</DialogTitle>
+          {desc ? <DialogDescription asChild><div>{desc}</div></DialogDescription> : <DialogDescription className="sr-only">{typeof title === 'string' ? title : ''}</DialogDescription>}
+          {head}
+        </div>
+        <div ref={bodyRef} className="relative min-h-0 flex-1 overflow-y-auto">
+          <div className={cn('flex flex-col gap-4 px-6 pt-4 pb-5 phone:px-4', bodyClassName)}>{children}</div>
+          {hasMore && (
+            <div aria-hidden className="pointer-events-none sticky bottom-0 hidden bg-gradient-to-b from-transparent to-(--surface) to-45% px-4 pt-7 pb-2 text-center text-base leading-6 font-semibold text-muted-foreground phone:block">
+              <ArrowDownIcon className="mr-1 inline size-4 align-[-2px]" />
+              {t('wk.card.cue')}
+            </div>
+          )}
+        </div>
+        {(left || actions) && (
+          <div
+            className={cn(
+              'flex shrink-0 flex-wrap items-center gap-2 border-t border-(--line) bg-(--surface) px-6 py-4 phone:px-4 phone:pt-2 phone:pb-[max(1rem,env(safe-area-inset-bottom))] phone:[&_button]:flex-auto',
+              isVertical && 'phone:flex-col phone:items-stretch',
+            )}
+          >
+            {left}
+            <span className="flex-1 phone:hidden" />
+            {actions}
+          </div>
+        )}
+      </DialogContent>
+    </Dialog>
+  )
+}

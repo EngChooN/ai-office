@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { GitCommitIcon, GitPullRequestIcon, RefreshCwIcon, SparklesIcon, Undo2Icon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { cn } from '@/lib/utils'
@@ -12,6 +11,7 @@ import type { Staff, WorkChanges, WorkRevertInfo } from '@shared/types'
 import { t, type TKey } from '@shared/i18n'
 import { shortPath } from './status'
 import { IconText } from '@/components/duo-icon'
+import { RevertDialog } from './work/RevertDialog'
 
 const STATUS_LABEL: Record<string, TKey> = { M: 'review.file.modified', A: 'review.file.added', D: 'review.file.deleted', R: 'review.file.renamed', '??': 'review.file.new', '?': 'review.file.changed' }
 
@@ -174,29 +174,8 @@ export function ReviewTab({ staff }: { staff: Staff }) {
           {output && <pre className="bg-muted selectable max-h-24 overflow-auto rounded p-2 text-[11px] whitespace-pre-wrap"><IconText text={output} size={12} isLeadingOnly /></pre>}
         </footer>
       )}
-      <Dialog open={isConfirming} onOpenChange={setIsConfirming}>
-        <DialogContent className="max-w-lg">
-          <DialogHeader>
-            <DialogTitle>{t('review.revert.confirmTitle')}</DialogTitle>
-            <DialogDescription>{t('review.revert.confirmBody', { n: revert?.files.length ?? 0 })}</DialogDescription>
-          </DialogHeader>
-          <ul className="selectable max-h-48 overflow-auto rounded border p-2 font-mono text-[11px]">
-            {revert?.files.map((f) => (
-              <li key={f.path} className="truncate">
-                {f.status} {f.path}
-              </li>
-            ))}
-          </ul>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setIsConfirming(false)}>
-              {t('common.cancel')}
-            </Button>
-            <Button variant="destructive" onClick={handleRevert}>
-              {t('review.revert.confirm')}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      {/* 되돌리기 확인 (시안 dlg-work revert) */}
+      <RevertDialog open={isConfirming} onOpenChange={setIsConfirming} staffName={staff.name} info={revert} cwd={staff.cwd} onConfirm={handleRevert} isBusy={isBusy} />
     </section>
   )
 }

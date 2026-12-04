@@ -1,0 +1,142 @@
+// 업무 보드 B안 계산 (renderer/features/work/boardModel.ts): 묶음·순서·5단계·배지·카드 버튼·단계 바꾸기·하위 업무·되돌리기·조사 — npm test
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import {
+  activeRuns, badgeOf, canMoveTo, cardActions, FRESH_MS, groupBoard, groupOf, josa, matchesFilter, mineSummary, movePlan, planProgress, planWho,
+  revertCounts, shownCount, sortSubtasks, stageIndex, subjectName, subtaskStats, weekStart, workSummary,
+} from '../src/renderer/features/work/boardModel.ts'
+import type { ProcessRun, Task, WorkState } from '../src/shared/types.ts'
+
+const NOW = 1_800_000_000_000
+const task = (over: Partial<Task> = {}): Task => ({
+  id: over.id ?? 't', title: '일', detail: '', status: 'todo', assigneeId: null, teamId: null, labId: null, result: '', createdAt: NOW - 1000, updatedAt: NOW - 1000, ...over,
+})
+const w = (state: WorkState, waitingSince: number | null = null) => ({ state, waitingSince, reviewCommit: null })
+
+test('묶음: 대표 답 기다림·검토 = 내 차례, 대기·진행 중(실패 포함) = 직원, 완료 = 완료', () => {
+  assert.equal(groupOf(task({ status: 'doing', work: w('awaitingUser', NOW) })), 'mine')
+  assert.equal(groupOf(task({ status: 'review' })), 'mine')
+  assert.equal(groupOf(task({ status: 'todo', failure: { at: 1, reason: 'x' } })), 'work')
+  assert.equal(groupOf(task({ status: 'doing' })), 'work')
+  assert.equal(groupOf(task({ status: 'done' })), 'done')
+})
+
+test('순서: 내 차례는 답 기다림(오래된 순) 먼저, 직원은 실패 → 진행 중 → 대기', () => {
+  const g = groupBoard([
+    task({ id: 'r', status: 'review', updatedAt: NOW }),
+    task({ id: 'a2', status: 'doing', work: w('awaitingUser', NOW - 10) }),
+    task({ id: 'a1', status: 'doing', work: w('awaitingUser', NOW - 100) }),
+    task({ id: 'q', status: 'todo', updatedAt: NOW }),
+    task({ id: 'f', status: 'todo', failure: { at: 1, reason: 'x' }, updatedAt: 1 }),
+    task({ id: 'd', status: 'doing' }),
+  ])
+  assert.deepEqual(g.mine.map((x) => x.id), ['a1', 'a2', 'r'])
+  assert.deepEqual(g.work.map((x) => x.id), ['f', 'd', 'q'])
+  assert.deepEqual(workSummary(g.work), { doing: 1, waiting: 2, failed: 1 })
+  const ms = mineSummary(g.mine)
+  assert.equal(ms.reviews, 1)
+  assert.equal(ms.oldest, NOW - 100)
+})
+
+test('5단계 막대 위치는 WorkState 순서, work 없으면 칸에서', () => {
+  assert.equal(stageIndex(task({ status: 'todo' })), 0)
+  assert.equal(stageIndex(task({ status: 'doing', work: w('awaitingUser') })), 2)
+  assert.equal(stageIndex(task({ status: 'review' })), 3)
+  assert.equal(stageIndex(task({ status: 'done' })), 4)
+})
+
+test('찾기: 제목·설명·담당 이름, 프로젝트·담당 거르기', () => {
+  const tk = task({ title: 'Sales 표', assigneeId: 's1', labId: 'L' })
+  const nameOf = (id: string | null) => (id === 's1' ? '류데이터' : '')
+  assert.ok(matchesFilter(tk, { query: 'sales' }, nameOf))
+  assert.ok(matchesFilter(tk, { query: '데이터' }, nameOf))
+  assert.ok(!matchesFilter(tk, { labId: 'X' }, nameOf))
+  assert.ok(!matchesFilter(tk, { assigneeId: 'none' }, nameOf))
+  assert.ok(matchesFilter(task(), { assigneeId: 'none' }, nameOf))
+})
+
+test('배지: 실패·기획·다시 요청·방금 검토 완료', () => {
+  assert.equal(badgeOf(task({ failure: { at: 1, reason: 'x' } }), NOW), 'failed')
+  const plan = { spec: '', subtasks: [], feedback: '', isAggregating: false, proposedAt: 1 }
+  assert.equal(badgeOf(task({ status: 'doing', work: w('awaitingUser'), plan: { ...plan, status: 'waiting' } }), NOW), 'planWaiting')
+  assert.equal(badgeOf(task({ status: 'doing', plan: { ...plan, status: 'approved', isPaused: true } }), NOW), 'planPaused')
+  assert.equal(badgeOf(task({ status: 'doing', plan: { ...plan, status: 'approved', isAggregating: true } }), NOW), 'aggregating')
+  // 다시 요청 뒤 차례 기다림 / 하는 중 / 새 보고가 오면 보통 검토
+  assert.equal(badgeOf(task({ status: 'doing', work: w('queued'), reworkAt: NOW - 50, history: [{ state: 'review', at: NOW - 100 }] }), NOW), 'reworked')
+  assert.equal(badgeOf(task({ status: 'doing', work: w('working'), reworkAt: NOW - 50 }), NOW), 'reworkedWorking')
+  assert.equal(badgeOf(task({ status: 'review', reworkAt: NOW - 50, history: [{ state: 'review', at: NOW - 10 }] }), NOW), 'review')
+  const reviewed = task({ status: 'done', history: [{ state: 'review', at: NOW - 100 }, { state: 'done', at: NOW - 50 }] })
+  assert.equal(badgeOf(reviewed, NOW), 'reviewed')
+  assert.equal(badgeOf(reviewed, NOW + FRESH_MS), 'done')
+})
+
+test('카드 버튼: 상황별 (시안 board.js)', () => {
+  const o = { hasChat: false, runChecking: false, hasRun: false }
+  assert.deepEqual(cardActions(task({ assigneeId: 's' }), o), ['start'])
+  assert.deepEqual(cardActions(task(), o), ['pickAssignee'])
+  assert.deepEqual(cardActions(task({ assigneeId: 's', failure: { at: 1, reason: 'x' } }), { ...o, hasChat: true }), ['retry', 'relatedChat'])
+  assert.deepEqual(cardActions(task({ status: 'doing', assigneeId: 's' }), o), ['chat', 'stop'])
+  assert.deepEqual(cardActions(task({ status: 'doing', assigneeId: 's' }), { ...o, hasRun: true }), [])
+  assert.deepEqual(cardActions(task({ status: 'review' }), o), ['reviewDone', 'rework'])
+  assert.deepEqual(cardActions(task({ status: 'done' }), o), ['result'])
+  const plan = { spec: '', subtasks: [], feedback: '', isAggregating: false, proposedAt: 1 }
+  assert.deepEqual(cardActions(task({ status: 'doing', work: w('awaitingUser'), plan: { ...plan, status: 'waiting' } }), o), ['approve', 'reject', 'openPlan'])
+  assert.deepEqual(cardActions(task({ status: 'doing', plan: { ...plan, status: 'approved', isPaused: true } }), o), ['resume'])
+  assert.deepEqual(cardActions(task({ status: 'doing', assigneeId: 's', work: w('awaitingUser') }), { ...o, runChecking: true }), ['check'])
+})
+
+test('단계 바꾸기: 진행 중이면 먼저 멈춤, 진행 중으로는 담당이 있어야', () => {
+  assert.deepEqual(movePlan({ status: 'doing', assigneeId: 's' }, 'todo'), [{ kind: 'stop' }])
+  assert.deepEqual(movePlan({ status: 'doing', assigneeId: 's' }, 'done'), [{ kind: 'stop' }, { kind: 'status', status: 'done' }])
+  assert.deepEqual(movePlan({ status: 'todo', assigneeId: 's' }, 'doing'), [{ kind: 'assign', staffId: 's' }])
+  assert.equal(movePlan({ status: 'todo', assigneeId: null }, 'doing'), null)
+  assert.equal(canMoveTo({ status: 'todo', assigneeId: null }, 'doing'), false)
+  assert.equal(canMoveTo({ status: 'todo', assigneeId: null }, 'todo'), false)
+  assert.equal(canMoveTo({ status: 'todo', assigneeId: null }, 'review'), true)
+})
+
+test('하위 업무: 실패가 맨 위, 건수, 기획 진행은 이번 기획안 하위만', () => {
+  const list = [
+    task({ id: 'd', status: 'done', createdAt: 1 }),
+    task({ id: 'f', status: 'todo', failure: { at: 1, reason: 'x' }, createdAt: 2 }),
+    task({ id: 'w', status: 'doing', createdAt: 3 }),
+    task({ id: 'q', status: 'todo', createdAt: 4 }),
+  ]
+  assert.deepEqual(sortSubtasks(list).map((x) => x.id), ['f', 'w', 'q', 'd'])
+  assert.deepEqual(subtaskStats(list), { all: 4, failed: 1, working: 1, todo: 1, review: 0, done: 1 })
+  const plan = { spec: '', subtasks: [], feedback: '', isAggregating: false, proposedAt: 1, status: 'approved' as const, childIds: ['d', 'w', 'zz'] }
+  assert.deepEqual(planProgress({ plan }, list), { done: 1, total: 2 })
+  assert.equal(planProgress({ plan: null }, list), null)
+  assert.deepEqual(planWho([{ assigneeName: '백서버' }, { assigneeName: '채컬러' }, { assigneeName: '백서버' }]), [{ name: '백서버', n: 2 }, { name: '채컬러', n: 1 }])
+})
+
+test('많음: 묶음마다 앞 몇 건, 모두 보기는 50건씩', () => {
+  assert.equal(shownCount('mine', 9, 0), 5)
+  assert.equal(shownCount('work', 46, 1), 46)
+  assert.equal(shownCount('done', 280, 1), 50)
+  assert.equal(shownCount('done', 280, 2), 100)
+  const mon = new Date(weekStart(new Date(2026, 11, 4, 15).getTime()))
+  assert.equal(mon.getDay(), 1)
+  assert.equal(mon.getDate(), 30) // 2026-12-04(금) → 11-30(월)
+})
+
+test('매뉴얼 진행 구역: 확인 기다림 먼저, 멈춘 것·오래된 실패는 뺀다', () => {
+  const run = (id: string, status: ProcessRun['status'], updatedAt: number) => ({ id, status, updatedAt }) as ProcessRun
+  const out = activeRuns([run('a', 'running', NOW - 5), run('b', 'checking', NOW - 1), run('c', 'stopped', NOW), run('d', 'failed', NOW - 10), run('e', 'failed', NOW - 2 * 86_400_000)], NOW)
+  assert.deepEqual(out.map((r) => r.id), ['b', 'd', 'a'])
+})
+
+test('되돌리기 파일 종류: 새 파일·지운 파일·고친 파일', () => {
+  assert.deepEqual(revertCounts([{ status: '??' }, { status: 'A' }, { status: 'M' }, { status: 'D' }, { status: 'R' }]), { new: 2, deleted: 1, modified: 2 })
+})
+
+test('조사: 한국어 화면이면 받침에 따라 이/가, 다른 언어는 이름 그대로', () => {
+  assert.equal(subjectName('백서버', true), '백서버가')
+  assert.equal(subjectName('표테스트', true), '표테스트가')
+  assert.equal(subjectName('김민준', true), '김민준이')
+  assert.equal(subjectName('Bob', true), 'Bob가')
+  assert.equal(subjectName('백서버', false), '백서버')
+  assert.equal(subjectName('', true), '')
+  assert.equal(josa('홈페이지 검토', '을를'), '를')
+  assert.equal(josa('주간 매출 요약', '을를'), '을')
+})

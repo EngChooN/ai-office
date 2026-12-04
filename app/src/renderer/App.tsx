@@ -1,5 +1,5 @@
 import { Suspense, useEffect, useMemo, useState } from 'react'
-import { BellIcon, SparklesIcon, StoreIcon, UserPlusIcon } from 'lucide-react'
+import { BellIcon, SearchIcon, StoreIcon, UserPlusIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { CoachTour } from '@/features/CoachTour'
 import { Onboarding } from '@/features/Onboarding'
@@ -33,6 +33,7 @@ import { useLang } from '@/lib/i18n'
 import { connectOffice, useOffice, useWorkMode } from './store'
 import { ToastHost } from '@/lib/toast'
 import { NewTaskDialog } from '@/features/work/NewTaskDialog'
+import { WorkDialogs } from '@/features/work/WorkDialogs'
 import { pruneDrafts } from '@/lib/drafts'
 import { keyName } from '@/lib/keyName'
 import { t } from '@shared/i18n'
@@ -102,13 +103,16 @@ function AppBody() {
       <WhatsNew isBusy={isTourOpen || isPickerOpen} />
       <UpdateNotice isBusy={isTourOpen || isPickerOpen} />
       <LevelUp isBusy={isTourOpen || isPickerOpen} />
-      {!isPhone && <QuickSecretary />}
+      {/* 빠른 비서(⌘K): PC는 가운데 창, 폰은 아래 시트 (폰은 위 막대 찾기 버튼으로 연다) */}
+      <QuickSecretary />
       {/* PC 주인에게만 (휴대폰에서 QR을 다시 만들면 그 휴대폰이 끊긴다) */}
       {!IS_REMOTE_SCREEN && <RemoteUpgradeNotice />}
       {!IS_REMOTE_SCREEN && <RemoteLanNotice />}
       <DemoStage />
       {/* 새 업무 창(오늘의 업무·보드 머리 '＋ 새 업무', 폰 아래 ＋) */}
       <NewTaskDialog />
+      {/* 업무 카드·지우기 확인·결과물 상세 등 업무 창 (어디서든 openWorkCard 등으로 연다) */}
+      <WorkDialogs />
       <ToastHost />
     </>
   )
@@ -168,7 +172,7 @@ function DesktopShell({ children }: { children?: React.ReactNode }) {
             </Button>
           )}
           <Button size="sm" variant="outline" onClick={() => useOffice.getState().setQuickSecretaryOpen(true)}>
-            <SparklesIcon /> {t('shell.secretary')} <span className="text-muted-foreground text-[11px]">{MOD_KEY}K</span>
+            <SearchIcon /> {t('v2sec.topbar')} <span className="text-muted-foreground text-[11px]">{MOD_KEY}K</span>
           </Button>
           <Button size="sm" onClick={() => setHireOpen(true)} data-tour="hire">
             <UserPlusIcon /> {t('shell.hire')}

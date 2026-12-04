@@ -1,0 +1,448 @@
+// 업무 카드 창 (시안 dlg-work.js card·plan·subtasks): 제목·설명·메타 줄, 탭 4개(설명 / 하위 업무 / 보고 / 기획안),
+// 설명 탭은 왼쪽 원문·첨부·결과물 + 오른쪽 사실 칸, 아래 고정 행동 줄(멈추기 | 다시 요청 · 검토 완료 등)
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { CheckIcon, PauseIcon, PlayIcon, PlusIcon, RotateCwIcon, SearchIcon } from 'lucide-react'
+import { useShallow } from 'zustand/react/shallow'
+import { Button } from '@/components/ui/button'
+import { Chip } from '@/components/ui/chip'
+import { Input } from '@/components/ui/input'
+import { Segmented } from '@/components/ui/segmented'
+import { Textarea } from '@/components/ui/textarea'
+import { Markdown } from '@/components/markdown'
+import { AttachmentView } from '@/components/attachments'
+import { ArtifactCards } from '@/components/artifact-card'
+import { HelpersBar } from '@/components/helper-badge'
+import { cn } from '@/lib/utils'
+import { useOffice } from '@/store'
+import { findRoom } from '@shared/chatRooms'
+import { fmtDate, t } from '@shared/i18n'
+import { workStateOf } from '@shared/workWait'
+import type { Task } from '@shared/types'
+import { useChatGroups } from '../chatRoomHooks'
+import { formatCost, formatTokens, useNow } from '../status'
+import { useTutorialTaskId } from '../Tutorial'
+import { TaskAutonomy } from '../Autonomy'
+import { Avatar } from '../StaffCard'
+import { badgeOf, isFailed, lastAt, planProgress, sortSubtasks, subKind, subtaskStats, type SubFilter } from './boardModel'
+import { clockLabel, FaceName, Facts, Impact, LinkButton, More, Quote, Section, sinceLabel, STAGE_KEY, WorkBadge, subj } from './parts'
+import { hasTaskChat, markReviewed, openResult, openTaskChat, stopWithConfirm } from './BoardCard'
+import { WorkDialog } from './WorkDialog'
+import { openAssign, openManualStep, openRework, openWorkCard, runWork, type CardTab } from './workUi'
+
+const NO_TASKS: Task[] = []
+/** 하위 업무 창은 앞 20건만, 나머지는 '모두 보기' */
+const SUB_SHOW = 20
+
+export function TaskCardDialog({ taskId, initialTab, open, onOpenChange }: { taskId: string; initialTab?: CardTab; open: boolean; onOpenChange: (open: boolean) => void }) {
+  const task = useOffice((s) => s.tasks.find((tk) => tk.id === taskId))
+  const children = useOffice(useShallow((s) => (task ? s.tasks.filter((tk) => tk.parentId === task.id) : NO_TASKS)))
+  const parent = useOffice((s) => (task?.parentId ? s.tasks.find((tk) => tk.id === task.parentId) : undefined))
+  const assignee = useOffice((s) => (task?.assigneeId ? s.staff.find((x) => x.id === task.assigneeId) : undefined))
+  const run = useOffice((s) => s.runs.find((r) => r.taskId === taskId && r.status === 'checking'))
+  const now = useNow(60_000)
+  const defaultTab: CardTab = initialTab ?? (task?.plan?.status === 'waiting' ? 'plan' : 'desc')
+  const [tab, setTab] = useState<CardTab>(defaultTab)
+  const [feedback, setFeedback] = useState('')
+  const [isReviseBlocked, setIsReviseBlocked] = useState(false)
+  const tutorialTaskId = useTutorialTaskId()
+  // 다른 카드·탭으로 다시 열면 그 탭으로
+  useEffect(() => {
+    if (open) setTab(defaultTab)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, taskId, initialTab])
+  // 카드가 지워지면 닫는다
+  useEffect(() => {
+    if (open && !task) onOpenChange(false)
+  }, [open, task, onOpenChange])
+  if (!task) return null
+
+  const state = workStateOf(task)
+  const badge = badgeOf(task, now)
+  const plan = task.plan
+  const isPlanWaiting = plan?.status === 'waiting' && state === 'awaitingUser'
+  const failed = isFailed(task)
+  const go = (fn: () => Promise<unknown>) => void runWork(task.title, fn)
+
+  const metaExtra =
+    state === 'review'
+      ? t('wk.card.reportAt', { time: clockLabel(lastAt(task, 'review') || task.updatedAt, now) })
+      : state === 'awaitingUser' && task.work?.waitingSince
+        ? t('wk.meta.waiting', { time: sinceLabel(task.work.waitingSince, now) })
+        : ''
+  const head = (
+    <>
+      <div className="flex min-w-0 flex-wrap items-center gap-2">
+        <FaceName staff={assignee} />
+        {isPlanWaiting ? (
+          <span className="inline-flex h-6 items-center rounded-full bg-(--wait-bg) px-2.5 text-xs font-semibold text-(--wait)">{t('wk.plan.waiting')}</span>
+        ) : (
+          <WorkBadge kind={badge} pausedAt={task.updatedAt} />
+        )}
+        {metaExtra && <span className="text-muted-foreground text-xs phone:text-sm">· {metaExtra}</span>}
+      </div>
+      <div className="-mx-1 overflow-x-auto px-1 pb-1">
+        <Segmented<CardTab>
+          role="tablist"
+          aria-label={t('wk.card.tabs')}
+          value={tab}
+          onValueChange={setTab}
+          options={[
+            { value: 'desc', label: t('wk.card.tab.desc') },
+            { value: 'sub', label: `${t('wk.card.tab.sub')}${children.length ? ` ${children.length}` : ''}` },
+            { value: 'report', label: t('wk.card.tab.report') },
+            ...(plan ? [{ value: 'plan' as const, label: t('wk.card.tab.plan') }] : []),
+          ]}
+          className="w-max max-w-none"
+        />
+      </div>
+    </>
+  )
+
+  const desc = isPlanWaiting && plan ? t('wk.plan.desc', { name: subj(assignee?.name ?? ''), n: plan.subtasks.length }) : task.detail.includes('\n') ? firstLine(task.detail) : undefined
+
+  // ── 아래 행동 줄
+  let left: ReactNode = null
+  let actions: ReactNode = null
+  if (isPlanWaiting) {
+    left = (
+      <Button variant="ghost" onClick={() => window.confirm(t('planCard.stopConfirm')) && go(() => window.office.stopTask(task.id))}>
+        {t('wk.plan.quit')}
+      </Button>
+    )
+    actions = (
+      <>
+        <Button
+          variant="outline"
+          onClick={() => {
+            if (task.isPractice) return setIsReviseBlocked(true)
+            setTab('plan')
+            go(() => window.office.reviewPlan(task.id, false, feedback.trim()))
+            setFeedback('')
+          }}
+        >
+          {t('wk.act.rework')}
+        </Button>
+        <Button data-tour={tutorialTaskId === task.id ? 'tut-approve' : undefined} onClick={() => (go(() => window.office.reviewPlan(task.id, true, feedback.trim())), setFeedback(''))}>
+          {t('wk.plan.approve')}
+        </Button>
+      </>
+    )
+  } else if (tab === 'sub') {
+    actions = (
+      <Button onClick={() => useOffice.getState().openNewTask({ parentId: task.id })}>
+        <PlusIcon />
+        {t('wk.sub.new')}
+      </Button>
+    )
+  } else {
+    if (task.status === 'doing' && plan?.isPaused)
+      left = (
+        <Button variant="ghost" onClick={() => go(() => window.office.resumePlan(task.id))}>
+          <PlayIcon />
+          {t('wk.act.resume')}
+        </Button>
+      )
+    else if (task.status === 'doing')
+      left = (
+        <Button variant="ghost" onClick={() => stopWithConfirm(task)}>
+          <PauseIcon />
+          {t(plan?.status === 'approved' ? 'wk.act.stopPlan' : 'wk.act.stop')}
+        </Button>
+      )
+    if (state === 'review')
+      actions = (
+        <>
+          <Button variant="outline" onClick={() => openRework(task.id)}>
+            {t('wk.act.rework')}
+          </Button>
+          <Button onClick={() => (void markReviewed(task), onOpenChange(false))}>
+            <CheckIcon />
+            {t('wk.act.reviewDone')}
+          </Button>
+        </>
+      )
+    else if (state === 'done')
+      actions = (
+        <>
+          {task.assigneeId && (
+            <Button variant="outline" onClick={() => openRework(task.id)}>
+              {t('wk.act.rework')}
+            </Button>
+          )}
+          {task.artifacts?.length ? <Button onClick={() => openResult(task)}>{t('wk.act.result')}</Button> : null}
+        </>
+      )
+    else if (failed)
+      actions = task.assigneeId ? (
+        <Button onClick={() => go(() => window.office.assignTask(task.id, task.assigneeId!))}>
+          <RotateCwIcon />
+          {t('wk.act.retry')}
+        </Button>
+      ) : (
+        <Button onClick={() => openAssign(task.id)}>{t('wk.act.pickAssignee')}</Button>
+      )
+    else if (state === 'queued' && task.status === 'todo')
+      actions = task.assigneeId ? (
+        <Button onClick={() => go(() => window.office.assignTask(task.id, task.assigneeId!))}>
+          <PlayIcon />
+          {t('wk.act.start')}
+        </Button>
+      ) : (
+        <Button onClick={() => openAssign(task.id)}>{t('wk.act.pickAssignee')}</Button>
+      )
+    else if (state === 'awaitingUser')
+      actions = run ? (
+        <Button onClick={() => openManualStep(run.id)}>{t('wk.act.check')}</Button>
+      ) : task.assigneeId ? (
+        <Button onClick={() => (useOffice.getState().openStaffApprovals(task.assigneeId!), onOpenChange(false))}>{t('wk.act.answer')}</Button>
+      ) : null
+    else if (state === 'working' && task.assigneeId)
+      actions = (
+        <Button variant="outline" onClick={() => (useOffice.getState().select(task.assigneeId), onOpenChange(false))}>
+          {t('wk.act.chat')}
+        </Button>
+      )
+  }
+
+  return (
+    <WorkDialog open={open} onOpenChange={onOpenChange} title={tab === 'sub' && children.length ? t('wk.sub.title', { title: task.title }) : task.title} desc={desc} head={head} left={left} actions={actions}>
+      {tab === 'desc' && <DescTab task={task} parent={parent} children_={children} onSub={() => setTab('sub')} />}
+      {tab === 'sub' && <SubtasksTab list={children} />}
+      {tab === 'report' && <ReportTab task={task} />}
+      {tab === 'plan' && plan && (
+        <PlanTab task={task} feedback={feedback} setFeedback={setFeedback} isWaiting={isPlanWaiting}>
+          {isReviseBlocked && <p className="text-muted-foreground text-sm">{t('tutorial.task.reviseBlocked')}</p>}
+        </PlanTab>
+      )}
+      {task.status === 'doing' && assignee && tab === 'desc' && <HelpersBar staff={assignee} className="rounded-(--r-in)" />}
+    </WorkDialog>
+  )
+}
+
+const firstLine = (s: string) => {
+  const line = s.split('\n').find((l) => l.trim())?.trim() ?? ''
+  return line.length > 120 ? `${line.slice(0, 120)}…` : line
+}
+
+function DescTab({ task, parent, children_, onSub }: { task: Task; parent: Task | undefined; children_: Task[]; onSub: () => void }) {
+  const lab = useOffice((s) => s.labs.find((l) => l.id === task.labId))
+  const team = useOffice((s) => s.teams.find((tm) => tm.id === task.teamId))
+  const assignee = useOffice((s) => (task.assigneeId ? s.staff.find((x) => x.id === task.assigneeId) : undefined))
+  const teams = useOffice((s) => s.teams)
+  const labs = useOffice((s) => s.labs)
+  const groups = useChatGroups()
+  const chatRoom = task.fromChat?.room ?? task.room
+  const roomName = hasTaskChat(task) ? (findRoom(chatRoom || undefined, teams, labs, groups)?.name ?? t('chat.room.allName')) : ''
+  const prog = planProgress(task, children_) ?? (children_.length ? { total: children_.length, done: children_.filter((c) => c.status === 'done' || c.status === 'review').length } : null)
+  const failed = isFailed(task)
+  const rows: [ReactNode, ReactNode][] = [
+    [t('wk.fact.assignee'), assignee?.name ?? t('wk.meta.none')],
+    [t('wk.fact.stage'), t(STAGE_KEY[workStateOf(task)])],
+  ]
+  if (lab) rows.push([t('wk.fact.project'), lab.name])
+  if (team) rows.push([t('wk.fact.team'), team.name])
+  if (prog) rows.push([t('wk.fact.sub'), <LinkButton onClick={onSub}>{t('wk.fact.subVal', { n: prog.total, d: prog.done })} ›</LinkButton>])
+  if (parent) rows.push([t('wk.fact.parent'), <LinkButton onClick={() => openWorkCard(parent.id)}>{parent.title} ›</LinkButton>])
+  if (roomName) rows.push([t('wk.fact.chat'), <LinkButton onClick={() => openTaskChat(task)}>{roomName} ›</LinkButton>])
+  rows.push([t('wk.fact.created'), fmtDate(task.createdAt, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false })])
+  const n = task.attachments?.length ?? 0
+  return (
+    <div className="grid grid-cols-1 gap-4 md:grid-cols-[minmax(0,1fr)_220px] phone:grid-cols-1">
+      <div className="flex min-w-0 flex-col gap-4">
+        {failed && task.failure?.reason && <div role="note" className="rounded-(--r-in) bg-(--err-bg) px-3 py-2 text-sm text-(--err) phone:text-base">{task.failure.reason}</div>}
+        <Section title={t('wk.card.original')}>
+          <Quote>{task.detail ? <Markdown>{task.detail}</Markdown> : task.title}</Quote>
+        </Section>
+        {n > 0 && (
+          <Section title={t('wk.card.attach', { n })}>
+            <AttachmentView attachments={task.attachments} />
+          </Section>
+        )}
+        {task.artifacts && task.artifacts.length > 0 && (
+          <Section title={t('wk.card.results', { n: task.artifacts.length })}>
+            <ArtifactCards artifacts={task.artifacts} />
+          </Section>
+        )}
+        <TaskAutonomy task={task} />
+      </div>
+      <div className="flex min-w-0 flex-col gap-2">
+        <Facts rows={rows} />
+        {task.usage && (
+          <More label={t('wk.fact.more')}>
+            <Facts rows={[[t('wk.fact.usage'), t('wk.fact.usageVal', { tokens: formatTokens(task.usage.tokens), cost: formatCost(task.usage.costUsd) })]]} />
+          </More>
+        )}
+      </div>
+    </div>
+  )
+}
+
+function ReportTab({ task }: { task: Task }) {
+  const history = task.history ?? []
+  return (
+    <>
+      {task.result ? (
+        <Quote>
+          <Markdown>{task.result}</Markdown>
+        </Quote>
+      ) : (
+        <p className="text-muted-foreground text-sm phone:text-base">{t('wk.card.noReport')}</p>
+      )}
+      {task.artifacts && task.artifacts.length > 0 && (
+        <Section title={t('wk.card.results', { n: task.artifacts.length })}>
+          <ArtifactCards artifacts={task.artifacts} />
+        </Section>
+      )}
+      {history.length > 0 && (
+        <More label={t('wk.card.history')}>
+          <ol className="m-0 flex list-none flex-col gap-1 p-0 text-[13px] leading-5 phone:text-base phone:leading-6">
+            {[...history].reverse().map((h, i) => (
+              <li key={`${h.at}-${i}`} className="flex gap-3">
+                <time className="text-muted-foreground w-28 shrink-0 tabular-nums">{clockLabel(h.at)}</time>
+                <span>{t(STAGE_KEY[h.state])}</span>
+              </li>
+            ))}
+          </ol>
+        </More>
+      )}
+    </>
+  )
+}
+
+function PlanTab({ task, feedback, setFeedback, isWaiting, children }: { task: Task; feedback: string; setFeedback: (v: string) => void; isWaiting: boolean; children?: ReactNode }) {
+  const plan = task.plan!
+  const staff = useOffice((s) => s.staff)
+  return (
+    <>
+      {plan.status === 'revise' && <p className="text-muted-foreground text-sm phone:text-base">{t('wk.plan.revising')}{plan.feedback && `: ${plan.feedback}`}</p>}
+      <Section title={t('wk.plan.goal')}>
+        <Quote className="max-h-72 overflow-y-auto">
+          <Markdown>{plan.spec}</Markdown>
+        </Quote>
+      </Section>
+      <Section title={t('wk.plan.split', { n: plan.subtasks.length })}>
+        <div className="rounded-(--r-in) bg-(--surface-2)">
+          {plan.subtasks.map((st, i) => {
+            const m = staff.find((s) => s.id === st.assigneeId)
+            return (
+              <div key={i} className="flex min-h-[52px] min-w-0 items-center gap-2.5 border-t border-(--line) px-3 py-2 first:border-t-0">
+                <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-(--surface) text-xs font-bold">{i + 1}</span>
+                {m && <Avatar avatar={m.avatar} name={m.name} teamId={m.teamId} className="size-7 shrink-0" />}
+                <div className="min-w-0 flex-1">
+                  <b className="block text-sm leading-5 font-semibold [overflow-wrap:anywhere] phone:text-base phone:leading-6">{st.title}</b>
+                  <span className="text-muted-foreground block text-xs leading-[18px] phone:text-sm phone:leading-[22px]">{st.assigneeName}</span>
+                  {st.detail && <span className="text-muted-foreground line-clamp-2 block text-xs phone:text-sm">{st.detail}</span>}
+                </div>
+              </div>
+            )
+          })}
+        </div>
+      </Section>
+      {isWaiting && (
+        <>
+          <Section title={t('wk.plan.effect')}>
+            <Impact items={[{ text: t('wk.plan.effectCards', { n: plan.subtasks.length }) }]} />
+          </Section>
+          <label className="flex flex-col gap-1.5">
+            <span className="text-muted-foreground text-[13px] font-semibold phone:text-base">{t('wk.plan.feedback')}</span>
+            <Textarea value={feedback} onChange={(e) => setFeedback(e.target.value)} placeholder={t('wk.plan.feedbackPh')} className="min-h-16" />
+          </label>
+        </>
+      )}
+      {children}
+    </>
+  )
+}
+
+const SUB_BADGE: Record<Exclude<SubFilter, 'all'>, { cls: string; key: 'wk.badge.failed' | 'wk.stage.working' | 'wk.stage.review' | 'wk.stage.queued' | 'wk.stage.done' }> = {
+  failed: { cls: 'bg-(--err-bg) text-(--err)', key: 'wk.badge.failed' },
+  working: { cls: 'bg-(--sel) text-(--primary-press)', key: 'wk.stage.working' },
+  review: { cls: 'bg-(--sel) text-(--primary-press)', key: 'wk.stage.review' },
+  todo: { cls: 'bg-(--fill) text-muted-foreground', key: 'wk.stage.queued' },
+  done: { cls: 'bg-(--ok-bg) text-(--ok)', key: 'wk.stage.done' },
+}
+
+/** 하위 업무 (시안 subtasks): 진행 막대 + 상태 칩 + 찾기 + 줄(실패가 맨 위, 실패 줄엔 다시 시도) */
+function SubtasksTab({ list }: { list: Task[] }) {
+  const staff = useOffice((s) => s.staff)
+  const now = useNow(60_000)
+  const [filter, setFilter] = useState<SubFilter>('all')
+  const [query, setQuery] = useState('')
+  const [isAll, setIsAll] = useState(false)
+  const stats = useMemo(() => subtaskStats(list), [list])
+  const rows = useMemo(() => {
+    const q = query.trim().toLowerCase()
+    return sortSubtasks(list).filter((tk) => (filter === 'all' || subKind(tk) === filter) && (!q || tk.title.toLowerCase().includes(q)))
+  }, [list, filter, query])
+  if (list.length === 0) return <p className="text-muted-foreground text-sm phone:text-base">{t('wk.sub.none')}</p>
+  const done = stats.done + stats.review
+  const shown = isAll ? rows : rows.slice(0, SUB_SHOW)
+  const chips: [SubFilter, string][] = [
+    ['all', t('wk.sub.all', { n: stats.all })],
+    ['failed', t('wk.sub.failed', { n: stats.failed })],
+    ['working', t('wk.sub.working', { n: stats.working })],
+    ['todo', t('wk.sub.todo', { n: stats.todo })],
+    ['review', t('wk.sub.review', { n: stats.review })],
+    ['done', t('wk.sub.done', { n: stats.done })],
+  ]
+  return (
+    <>
+      <div>
+        <div className="h-1.5 overflow-hidden rounded-[3px] bg-(--fill)" role="img" aria-label={t('wk.sub.desc', { n: stats.all, d: done })}>
+          <i className="bg-primary block h-full" style={{ width: `${Math.round((done / stats.all) * 100)}%` }} />
+        </div>
+        <p className="text-muted-foreground mt-1 mb-0 text-[13px] phone:text-base">{t('wk.sub.summary', { d: done, n: stats.all, w: stats.working, f: stats.failed })}</p>
+      </div>
+      <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
+        {chips
+          .filter(([k], i) => i === 0 || stats[k] > 0)
+          .map(([k, label]) => (
+            <Chip key={k} selected={filter === k} onClick={() => setFilter(k)}>
+              {label}
+            </Chip>
+          ))}
+      </div>
+      {list.length > 8 && (
+        <label className="relative">
+          <span className="sr-only">{t('wk.sub.search')}</span>
+          <SearchIcon aria-hidden className="text-muted-foreground pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2" />
+          <Input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('wk.sub.search')} className="pl-9" />
+        </label>
+      )}
+      {rows.length === 0 ? (
+        <p className="text-muted-foreground text-sm phone:text-base">{t('wk.sub.empty')}</p>
+      ) : (
+        <div className="rounded-(--r-in) bg-(--surface-2)">
+          {shown.map((tk, i) => {
+            const kind = subKind(tk)
+            const who = staff.find((s) => s.id === tk.assigneeId)?.name ?? t('wk.meta.none')
+            const when = kind === 'failed' ? (tk.failure?.reason ?? '') : kind === 'done' ? t('wk.meta.doneAt', { time: clockLabel(lastAt(tk, 'done') || tk.updatedAt, now) }) : kind === 'working' ? t('wk.meta.working', { time: sinceLabel(lastAt(tk, 'working') || tk.updatedAt, now) }) : t(STAGE_KEY[workStateOf(tk)])
+            return (
+              <div key={tk.id} className={cn('flex min-h-[52px] min-w-0 flex-wrap items-center gap-2.5 border-t border-(--line) px-3 py-2 first:border-t-0')}>
+                <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-(--surface) text-xs font-bold">{i + 1}</span>
+                <div className="min-w-0 flex-[1_1_180px]">
+                  <button type="button" onClick={() => openWorkCard(tk.id)} className={cn('focus-ring block rounded-sm text-left text-sm leading-5 font-semibold [overflow-wrap:anywhere] hover:underline phone:text-base phone:leading-6', kind === 'done' && 'text-muted-foreground')}>
+                    {tk.title}
+                  </button>
+                  <span className="text-muted-foreground block text-xs leading-[18px] phone:text-sm phone:leading-[22px]">{t('wk.sub.rowMeta', { name: who, state: when })}</span>
+                </div>
+                <span className={cn('inline-flex h-6 items-center rounded-full px-2.5 text-xs font-semibold', SUB_BADGE[kind].cls)}>{t(SUB_BADGE[kind].key)}</span>
+                {kind === 'failed' && tk.assigneeId && (
+                  <Button variant="ghost" onClick={() => void runWork(tk.title, () => window.office.assignTask(tk.id, tk.assigneeId!))}>
+                    <RotateCwIcon />
+                    {t('wk.act.retry')}
+                  </Button>
+                )}
+              </div>
+            )
+          })}
+        </div>
+      )}
+      {!isAll && rows.length > SUB_SHOW && (
+        <LinkButton onClick={() => setIsAll(true)} className="text-sm phone:text-base">
+          {t('wk.sub.more', { n: rows.length, m: rows.length - SUB_SHOW })}
+        </LinkButton>
+      )}
+    </>
+  )
+}
