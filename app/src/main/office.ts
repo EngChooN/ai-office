@@ -1297,7 +1297,11 @@ export class Office extends EventEmitter<{
     }
     const { cwd, effort, fast, ...rest } = patch
     Object.assign(s, rest)
-    if (cwd !== undefined) s.ownCwd = cwd
+    // 작업 폴더는 바로 맞춘다 — 쉬는 중이면 다음 지시부터 새 폴더 (일하는 중이면 syncWorkDir가 하던 일을 마친 뒤로 미룬다)
+    if (cwd !== undefined) {
+      s.ownCwd = cwd
+      this.syncWorkDir(s)
+    }
     // 생각 깊이·빠른 모드는 세션을 닫지 않고 바로 바꾼다 (없는 값 = 엔진 기본·끔)
     if (effort !== undefined || fast !== undefined) {
       if (effort === 'default') delete s.effort
@@ -1353,6 +1357,8 @@ export class Office extends EventEmitter<{
       void this.manager.interrupt(staffId, { text: parseSlash(text) ? text : `${t('staff.msg.withdrawn')}\n\n${text}`, attachments })
       return
     }
+    // 일하는 동안 미뤄 둔 작업 폴더 변경은 손이 빈 뒤 첫 지시 전에 적용한다 (끝나자마자 이어 받은 다음 업무가 옛 폴더에서 돌지 않게)
+    this.syncWorkDir(s)
     this.manager.instruct(staffId, text, attachments, isNewCard)
   }
 
