@@ -302,6 +302,83 @@ test('리더가 하위 업무를 맡겨 두고 쉬는 중에 퇴사해도 "새 �
   assert.equal(myChats().filter((x) => x.includes('대기 기획') && x.includes('퇴사')).length, 1, '안내는 한 번만')
 })
 
+const restart = async () => {
+  office.stop()
+  await settle()
+  boot()
+  await settle()
+}
+
+test('취합 중에 앱을 다시 켠 뒤(카드는 할 일, 취합 표시는 남음) 리더가 퇴사하면 인계 표시·안내 1회, 새 담당이 남은 취합을 잇는다', async () => {
+  const lead = hire('퇴사할 리더')
+  const member = hire('팀원')
+  await settle()
+  rt(member).sdk({ type: 'system', subtype: 'init', session_id: 'sess-m', terminal_slash_commands: [] })
+  const parent = office.createTask({ title: '재시작 취합 기획', detail: '', teamId: null, assigneeId: lead })
+  const plan = { spec: '설계', subtasks: [{ title: '하위', detail: '', assigneeId: member }], status: 'waiting' as const, feedback: '', isAggregating: false, proposedAt: Date.now() }
+  ;(office as unknown as { saveTask(t: Task): void }).saveTask({ ...task(parent.id), status: 'doing', plan })
+  assert.equal(office.reviewPlan(parent.id, true, ''), true)
+  rt(member).sdk({ type: 'result', subtype: 'success', is_error: false, result: '하위 결과', num_turns: 1, total_cost_usd: 0, modelUsage: {} })
+  await settle()
+  assert.equal(task(parent.id).plan?.isAggregating, true, '리더가 취합 중')
+
+  await restart()
+  assert.equal(task(parent.id).status, 'todo', '재시작하면 카드는 할 일로')
+  assert.equal(task(parent.id).plan?.isAggregating, true, '취합 표시는 남는다')
+
+  const myChats = () => office.chatHistory().filter((m) => m.from === 'me').map((m) => m.text)
+  const before = myChats().length
+  office.fire(lead)
+  await settle()
+  assert.equal(task(parent.id).plan?.awaitsHandover, true, '인계 표시')
+  assert.deepEqual(myChats().slice(before).filter((x) => x.includes('재시작 취합 기획')), ['⏸ 담당 리더가 퇴사해 "재시작 취합 기획" 기획을 잠시 멈췄어요. 새 담당을 정하면 남은 단계부터 이어 가요.'])
+
+  const newLead = hire('새 리더')
+  await settle()
+  office.assignTask(parent.id, newLead)
+  await settle()
+  const p = task(parent.id)
+  assert.equal(p.status, 'doing')
+  assert.equal(p.assigneeId, newLead)
+  assert.equal(p.plan?.awaitsHandover, undefined, '넘겨받으면 인계 표시를 뗀다')
+  assert.equal(p.plan?.isAggregating, true, '새 리더가 남은 취합을 맡는다')
+  assert.equal((office as unknown as { isWorkingOn(s: string, t: string): boolean }).isWorkingOn(newLead, parent.id), true)
+})
+
+test('하위 업무를 기다리는 중에 앱을 다시 켠 뒤 리더가 퇴사해도 인계 표시·안내 1회, 새 담당이 남은 단계부터 잇는다', async () => {
+  const lead = hire('퇴사할 리더')
+  const member = hire('팀원')
+  await settle()
+  const parent = office.createTask({ title: '재시작 대기 기획', detail: '', teamId: null, assigneeId: lead })
+  const subtasks = [
+    { title: '첫 하위', detail: '', assigneeId: member },
+    { title: '둘째 하위', detail: '', assigneeId: member },
+  ]
+  ;(office as unknown as { saveTask(t: Task): void }).saveTask({ ...task(parent.id), status: 'doing', plan: { spec: '설계', subtasks, status: 'waiting', feedback: '', isAggregating: false, proposedAt: Date.now() } })
+  assert.equal(office.reviewPlan(parent.id, true, ''), true)
+  const childIds = task(parent.id).plan!.childIds!
+
+  await restart()
+  assert.equal(task(parent.id).status, 'doing', '하위를 기다리는 기획은 재시작해도 진행 중')
+
+  const myChats = () => office.chatHistory().filter((m) => m.from === 'me').map((m) => m.text)
+  const before = myChats().length
+  office.fire(lead)
+  await settle()
+  assert.equal(task(parent.id).plan?.awaitsHandover, true, '인계 표시')
+  assert.deepEqual(myChats().slice(before).filter((x) => x.includes('재시작 대기 기획') && x.includes('퇴사')), ['⏸ 담당 리더가 퇴사해 "재시작 대기 기획" 기획을 잠시 멈췄어요. 새 담당을 정하면 남은 단계부터 이어 가요.'])
+
+  const newLead = hire('새 리더')
+  await settle()
+  office.assignTask(parent.id, newLead)
+  await settle()
+  const p = task(parent.id)
+  assert.equal(p.status, 'doing')
+  assert.equal(p.assigneeId, newLead)
+  assert.equal(p.plan?.awaitsHandover, undefined)
+  assert.deepEqual(p.plan?.childIds, childIds, '기획안을 새로 세우지 않는다')
+})
+
 /** 승인된 기획 + 끝난 하위 2개를 만든다 (하위 결과는 '첫 결과'·'둘째 결과') */
 function finishedPlan(lead: string, member: string, parentStatus: Task['status']) {
   const parent = office.createTask({ title: '끝난 기획', detail: '', teamId: null, assigneeId: lead })
@@ -344,8 +421,12 @@ test('끝난 기획을 할 일로 옮긴 뒤 담당이 퇴사하면 인계 표�
   const member = hire('팀원')
   const newLead = hire('새 리더')
   await settle()
-  const { parent, childIds } = finishedPlan(lead, member, 'done')
+  // 실제 흐름처럼 취합 보고로 검토에 올라온 카드(취합 표시가 켜진 채)를 완료한 뒤 할 일로 옮긴다
+  const { parent, childIds } = finishedPlan(lead, member, 'review')
+  ;(office as unknown as { saveTask(t: Task): void }).saveTask({ ...task(parent), plan: { ...task(parent).plan!, isAggregating: true } })
+  office.updateTask(parent, { status: 'done' })
   office.updateTask(parent, { status: 'todo' })
+  assert.equal(task(parent).plan?.isAggregating, false, '끝난 기획을 옮기면 취합 표시를 뗀다')
   const myChats = () => office.chatHistory().filter((m) => m.from === 'me').map((m) => m.text)
   const before = myChats().length
 

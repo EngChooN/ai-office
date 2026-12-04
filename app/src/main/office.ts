@@ -1671,8 +1671,9 @@ export class Office extends EventEmitter<{
     const now = Date.now()
     // 취합 중이었으면 그 취합은 끊겼으니 새 담당이 다시 모은다
     // 진행 중이던(하위 대기·취합 중) 기획이면 '퇴사 인계 대기' 표시를 남긴다 — 새 담당을 정할 때 이 표시가 있어야만 남은 단계부터 잇는다
-    // (끝난 기획을 할 일로 옮겨 둔 카드는 진행 중이 아니라 표시하지 않는다 — 새 담당이 새로 시작한다)
-    const awaitsHandover = t.plan?.status === 'approved' && !t.parentId && Boolean(t.plan.childIds?.length) && (t.status === 'doing' || Boolean(t.plan.awaitsHandover))
+    // 취합 중에 앱을 다시 켜면 카드는 할 일로 돌아가도 취합 표시는 남는다. 끝난 기획을 할 일로 옮긴 카드는 updateTask가 그 표시를 지워 여기서 빠진다
+    const wasRunning = t.status === 'doing' || Boolean(t.plan?.awaitsHandover) || Boolean(t.plan?.isAggregating)
+    const awaitsHandover = t.plan?.status === 'approved' && !t.parentId && Boolean(t.plan.childIds?.length) && wasRunning
     const plan = t.plan?.status === 'approved' ? { ...t.plan, isAggregating: false, ...(awaitsHandover ? { awaitsHandover: true } : {}) } : t.plan ? null : t.plan
     this.saveTask({ ...t, status: 'todo', assigneeId: null, plan, history: noteTaskHistory(t.history, 'queued', now, 'assigneeLeft'), updatedAt: now })
     if (t.parentId && t.status === 'doing') this.pausePlan(t.parentId)
@@ -4470,9 +4471,10 @@ export class Office extends EventEmitter<{
     if (!t) return
     // 휴대폰에서 자율 진행을 켜면 PC에 알린다
     if (patch.isAutonomous && !t.isAutonomous) this.notifyRemoteChange('notify.remoteAutonomy')
-    // 인계를 기다리던 기획을 손으로 완료하면 인계 표시를 뗀다 — 나중에 다시 맡기면 끝난 업무를 다시 시작하는 것
-    const handoverDone = patch.status === 'done' && t.plan?.awaitsHandover ? { plan: (({ awaitsHandover: _, ...p }) => p)(t.plan) } : {}
-    this.saveTask({ ...t, ...patch, ...handoverDone, updatedAt: Date.now() })
+    // 기획을 손으로 완료하거나 끝난(검토·완료) 기획을 다른 칸으로 옮기면 인계·취합 표시를 뗀다 — 나중에 다시 맡기면 끝난 업무를 다시 시작하는 것
+    const leavesRun = patch.status !== undefined && patch.status !== t.status && (patch.status === 'done' || t.status === 'review' || t.status === 'done')
+    const runEnded = leavesRun && (t.plan?.awaitsHandover || t.plan?.isAggregating) ? { plan: { ...(({ awaitsHandover: _, ...p }) => p)(t.plan), isAggregating: false } } : {}
+    this.saveTask({ ...t, ...patch, ...runEnded, updatedAt: Date.now() })
     if (t.parentId && patch.status) this.advancePlan(t.parentId)
     if (t.isPractice && patch.status === 'done') this.tutorial.notify('taskDone', taskId)
   }
