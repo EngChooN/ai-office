@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { Fragment, useMemo, useState } from 'react'
 import { ChevronRightIcon, PlusIcon, SearchIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useOffice } from '@/store'
@@ -24,6 +24,8 @@ const SEARCH_MIN = 7
 const SHOWN_MAX = 8
 
 const KIND_TAG: Record<Exclude<RoomEntry['group'], 'all'>, TKey> = { team: 'chat.head.tagTeam', lab: 'chat.head.tagLab', group: 'chat.group.tag' }
+/** 묶음 제목 (찾는 중이 아닐 때) */
+const GROUP_LABEL: Record<Exclude<RoomEntry['group'], 'all'>, TKey> = { team: 'chat.room.groupTeams', lab: 'chat.room.groupLabs', group: 'chat.group.listHeading' }
 
 /** 한 줄 미리보기 시각: 오늘이면 시:분, 아니면 월/일 */
 const whenOf = (ts: number) => {
@@ -84,7 +86,8 @@ export function ChatRoomList({ className, current }: { className?: string; curre
     if (waiter) return { text: `${nameOf.get(waiter) ?? t('common.formerStaff')}: ${t('talk.list.waitApproval')}${last ? ` · ${whenOf(last.ts)}` : ''}` }
     if (!last) return { text: t('talk.list.noMessage') }
     const who = last.from === 'me' ? t('talk.me') : (nameOf.get(last.from) ?? t('common.formerStaff'))
-    const body = last.text.replace(/\s+/g, ' ').trim() || (last.attachments?.length ? t('talk.list.attachment') : '')
+    // 미리보기엔 굵게·코드 서식 기호(**, `)를 떼고 글만
+    const body = last.text.replace(/\*\*|`/g, '').replace(/\s+/g, ' ').trim() || (last.attachments?.length ? t('talk.list.attachment') : '')
     return { text: `${who}: ${body} · ${whenOf(last.ts)}` }
   }
 
@@ -121,35 +124,39 @@ export function ChatRoomList({ className, current }: { className?: string; curre
             </div>
           ))}
         {isLoaded &&
-          shown.map(({ e, k, faces }) => {
+          shown.map(({ e, k, faces }, i) => {
             const p = preview(k)
+            // 묶음 제목(팀 / 프로젝트 / 단체방): 찾는 중이 아닐 때 묶음이 바뀌는 자리에. 찾는 중엔 줄마다 꼬리표로
+            const heading = !q && e.group !== 'all' && shown[i - 1]?.e.group !== e.group ? GROUP_LABEL[e.group] : null
             return (
-              <button
-                key={e.key}
-                type="button"
-                data-room-item
-                aria-current={e.isActive ? 'true' : undefined}
-                onClick={() => {
-                  e.select()
-                  setPhoneList(false)
-                }}
-                className={cn('flex min-h-16 w-full items-start gap-3 px-4 py-3 text-left', e.isActive ? 'bg-sel' : 'hover:bg-fill')}
-              >
-                <span className="flex shrink-0 pt-0.5">
-                  {faces.length === 0 && <span className="bg-sel size-7 rounded-full" />}
-                  {faces.map((s, i) => (
-                    <Avatar key={s.id} avatar={s.avatar} name={s.name} teamId={s.teamId} className={cn('ring-surface size-7 rounded-full ring-2', i > 0 && '-ml-1.5')} />
-                  ))}
-                </span>
-                <span className="flex min-w-0 flex-1 flex-col">
-                  <span className="flex min-w-0 items-baseline gap-1.5 text-sm leading-5 max-md:text-base">
-                    <b className="min-w-0 truncate font-[650]">{e.label}</b>
-                    {e.group !== 'all' && <span className="text-muted-foreground shrink-0 text-[11px] max-md:text-xs">{t(KIND_TAG[e.group])}</span>}
+              <Fragment key={e.key}>
+                {heading && <h3 className="text-muted-foreground m-0 px-4 pt-3 pb-1 text-xs leading-[18px] font-bold max-md:text-sm">{t(heading)}</h3>}
+                <button
+                  type="button"
+                  data-room-item
+                  aria-current={e.isActive ? 'true' : undefined}
+                  onClick={() => {
+                    e.select()
+                    setPhoneList(false)
+                  }}
+                  className={cn('flex min-h-16 w-full items-start gap-3 px-4 py-3 text-left', e.isActive ? 'bg-sel' : 'hover:bg-fill')}
+                >
+                  <span className="flex shrink-0 pt-0.5">
+                    {faces.length === 0 && <span className="bg-sel size-7 rounded-full" />}
+                    {faces.map((s, i) => (
+                      <Avatar key={s.id} avatar={s.avatar} name={s.name} teamId={s.teamId} className={cn('ring-surface size-7 rounded-full ring-2', i > 0 && '-ml-1.5')} />
+                    ))}
                   </span>
-                  <span className={cn('mt-1 line-clamp-2 text-xs leading-[18px] [overflow-wrap:anywhere] max-md:text-sm', p.isErr ? 'text-err font-semibold' : waitByRoom.has(k) ? 'text-wait' : 'text-muted-foreground')}>{p.text}</span>
-                </span>
-                <CountBadge n={e.unread} label={t('chat.unread.count', { count: e.unread })} />
-              </button>
+                  <span className="flex min-w-0 flex-1 flex-col">
+                    <span className="flex min-w-0 items-baseline gap-1.5 text-sm leading-5 max-md:text-base">
+                      <b className="min-w-0 truncate font-[650]">{e.label}</b>
+                      {q && e.group !== 'all' && <span className="text-muted-foreground shrink-0 text-[11px] max-md:text-xs">{t(KIND_TAG[e.group])}</span>}
+                    </span>
+                    <span className={cn('mt-1 line-clamp-2 text-xs leading-[18px] [overflow-wrap:anywhere] max-md:text-sm', p.isErr ? 'text-err font-semibold' : waitByRoom.has(k) ? 'text-wait' : 'text-muted-foreground')}>{p.text}</span>
+                  </span>
+                  <CountBadge n={e.unread} label={t('chat.unread.count', { count: e.unread })} />
+                </button>
+              </Fragment>
             )
           })}
         {isLoaded && q && filtered.length === 0 && <p className="text-muted-foreground px-4 py-3 text-sm">{t('talk.list.noMatch')}</p>}

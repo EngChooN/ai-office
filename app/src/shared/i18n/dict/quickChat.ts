@@ -81,6 +81,12 @@ export default {
   'quick.model.label': { ko: '모델', en: 'Model', ja: 'モデル', zh: '模型' },
   'quick.model.default': { ko: '기본', en: 'Default', ja: 'デフォルト', zh: '默认' },
   'quick.model.hint': { ko: '같은 엔진 안에서 바꿔요. 다음 메시지부터 적용돼요.', en: 'Switch within the same engine. Applies from your next message.', ja: '同じエンジン内で切り替えます。次のメッセージから適用されます。', zh: '在同一引擎内切换，从下一条消息开始生效。' },
+  'quick.needLoginReason': { ko: '{engine} 계정에 로그인이 필요해요.', en: 'You need to sign in to {engine}.', ja: '{engine}アカウントへのログインが必要です。', zh: '需要登录 {engine} 账号。' },
+  'quick.long.lead': { ko: '답이 길어요', en: 'Long answer', ja: '長い回答です', zh: '回答较长' },
+  'quick.long.copy': { ko: '원문 복사', en: 'Copy full text', ja: '原文をコピー', zh: '复制原文' },
+  'quick.long.tail': { ko: '업무로 만들면 보고·결과물에 남아요', en: 'Make it a task to keep it in reports and results', ja: '業務にすると報告・成果物に残ります', zh: '转为任务后会保留在报告和成果中' },
+  'quick.long.copied': { ko: '원문을 복사했어요', en: 'Copied the full text', ja: '原文をコピーしました', zh: '已复制原文' },
+  'quick.long.copyFail': { ko: '복사하지 못했어요', en: "Couldn't copy", ja: 'コピーできませんでした', zh: '无法复制' },
   'quick.settings.title': { ko: '빠른 대화', en: 'Quick chat', ja: 'クイックチャット', zh: '快速对话' },
   'quick.settings.desc': {
     ko: '빠른 대화 시작 창의 기본값이에요. 시작할 때마다 바꿀 수 있어요.',

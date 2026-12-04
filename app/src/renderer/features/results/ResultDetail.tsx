@@ -79,7 +79,7 @@ export function ResultDetail({ entry: e, device, onBack }: { entry: GalleryEntry
     }
     try {
       const view = await window.office.artifactOpen(target.artifact.id, target.artifact.version)
-      if (!view) return fail(target, 'gone')
+      if (!view) return fail(target, 'missing')
       setFailure(e.id, null)
       setViewer(target.artifact)
     } catch (err) {
@@ -94,8 +94,12 @@ export function ResultDetail({ entry: e, device, onBack }: { entry: GalleryEntry
   const retry = () => void open(lastTarget ?? first!)
 
   const copyReport = async () => {
-    await navigator.clipboard.writeText(body)
-    showToast(t('v2results.copied'))
+    try {
+      await navigator.clipboard.writeText(body)
+      showToast(t('v2results.copied'))
+    } catch {
+      showToast(t('v2results.copyFail'))
+    }
   }
 
   const fileButtonLabel = failure ? t('v2results.retry') : t('v2results.view')
@@ -175,7 +179,14 @@ export function ResultDetail({ entry: e, device, onBack }: { entry: GalleryEntry
         {failure && (
           <div className="rounded-card bg-(--err-bg) p-3" role="alert">
             <b className="block text-sm leading-5 text-(--err)">! {t('v2results.fail.title')}</b>
-            <div className="mt-0.5 text-xs leading-[18px]">{failure === 'offline' ? t('v2results.fail.offline', { device: device.name }) : failure === 'gone' ? t('v2results.fail.gone') : t('v2results.fail.other')}</div>
+            <div className="mt-0.5 text-xs leading-[18px]">
+              {failure === 'offline'
+                ? t('v2results.fail.offline', { device: device.name })
+                : failure === 'other'
+                  ? t('v2results.fail.other')
+                  : // 보기 창과 같은 실패 문구 (v1-diff 394 '다음 차례': artifact.missing / artifact.gone)
+                    t('v2results.fail.kept', { reason: t(failure === 'gone' ? 'artifact.gone' : 'artifact.missing') })}
+            </div>
             <div className="mt-3 flex flex-wrap gap-2">
               {first && (
                 <Button variant="secondary" onClick={retry}>

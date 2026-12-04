@@ -10,8 +10,8 @@ import type { GalleryEntry } from '@shared/gallery'
 import { t } from '@shared/i18n'
 
 export type ResultsStatus = 'loading' | 'ready' | 'error'
-/** 결과 열기 실패: offline = 결과 파일이 있는 PC와 끊김 · gone = 파일이 이미 없음 · other = 그 밖 */
-export type OpenFailure = 'offline' | 'gone' | 'other'
+/** 결과 열기 실패: offline = 결과 파일이 있는 PC와 끊김 · gone = 파일이 이미 없음 · missing = 그 버전을 못 찾음 · other = 그 밖 */
+export type OpenFailure = 'offline' | 'gone' | 'missing' | 'other'
 
 interface ResultsState {
   status: ResultsStatus

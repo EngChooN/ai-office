@@ -1,17 +1,17 @@
 import { useMemo, useState, type KeyboardEvent } from 'react'
-import { FolderIcon, PlusIcon, RotateCcwIcon, XIcon } from 'lucide-react'
+import { CheckIcon, FolderIcon, PlusIcon, RotateCcwIcon, XIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { NativeSelect } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
 import { cn } from '@/lib/utils'
-import { showToast } from '@/lib/toast'
 import { useOffice } from '@/store'
 import { IS_REMOTE_SCREEN } from '@/shell'
 import type { AiProvider, ApprovalMode, ModelChoice, Staff } from '@shared/types'
 import { quickRoomId, quickStaffIdOf, sortQuickChats } from '@shared/quickChat'
 import { t } from '@shared/i18n'
+import { ipcErrorText } from '@shared/ipcError'
 import { useProviders } from './ProviderCards'
 import { CLAUDE_MODEL_ROWS, claudeModelName } from './modelOptions'
 import { Adv, FailBox, QuickIcon } from './talkKit'
@@ -157,17 +157,23 @@ function StartForm({ onClose }: { onClose: () => void }) {
       presetProvider = null
       onClose()
     } catch (e) {
-      const reason = e instanceof Error && e.message ? e.message : t('quick.start.failed')
-      setError(reason)
-      showToast({ kind: 'err', title: t('talk.quick.startFailToast'), desc: t('talk.quick.startFailToastDesc'), actions: [{ label: t('talk.quick.retry'), onClick: () => void start() }] })
+      // 창 안 실패 상자로만 알린다 (다시 시도는 상자 안)
+      setError(ipcErrorText(e, t('quick.start.failed')))
     } finally {
       setIsStarting(false)
     }
   }
   const login = () => void (provider === 'codex' ? window.office.openCodexLogin() : window.office.openClaudeLogin())
   const badgeOf = (p: AiProvider) => {
-    if (!status) return <Badge variant="neutral">{t('quick.start.checking')}</Badge>
-    if (isReady(p)) return <Badge variant="ok">{t('talk.quick.signedIn')}</Badge>
+    // 로그인 상태를 못 받았으면(확인 실패) 배지 없이 둔다
+    if (!status) return isChecking ? <Badge variant="neutral">{t('quick.start.checking')}</Badge> : null
+    if (isReady(p))
+      return (
+        <Badge variant="ok">
+          <CheckIcon />
+          {t('talk.quick.signedIn')}
+        </Badge>
+      )
     return p === provider ? <Badge variant="err">! {t('quick.start.notReady')}</Badge> : <Badge variant="neutral">{t('talk.quick.notSignedIn')}</Badge>
   }
   const option = (p: AiProvider) => {
@@ -282,7 +288,22 @@ function StartForm({ onClose }: { onClose: () => void }) {
           )}
         </Adv>
         {error && (
-          <FailBox title={t('talk.quick.startFail')} actions={<Button size="sm" onClick={() => void start()}><RotateCcwIcon />{t('talk.quick.retry')}</Button>}>
+          <FailBox
+            title={t('talk.quick.startFail')}
+            actions={
+              <>
+                <Button size="sm" disabled={isStarting} onClick={() => void start()}>
+                  <RotateCcwIcon />
+                  {t('talk.quick.retry')}
+                </Button>
+                {!IS_REMOTE_SCREEN && (
+                  <Button size="sm" variant="secondary" onClick={login}>
+                    {t('talk.quick.connect')}
+                  </Button>
+                )}
+              </>
+            }
+          >
             {error}
             {question.trim() && ` ${t('talk.quick.questionKept', { text: question.trim() })}`}
           </FailBox>
@@ -299,7 +320,7 @@ function StartForm({ onClose }: { onClose: () => void }) {
             {isChecking ? t('quick.start.checking') : t('talk.quick.recheck')}
           </Button>
         ) : (
-          <Button disabled={isStarting || !status} onClick={() => void start()}>
+          <Button disabled={isStarting || (!status && isChecking)} onClick={() => void start()}>
             {isStarting ? t('approval.processing') : t('quick.start.go')}
           </Button>
         )}

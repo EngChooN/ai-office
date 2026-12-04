@@ -45,7 +45,9 @@ import { ChatRoomList } from './ChatRoomList'
 import { ChatRoomAside, RoomSummaryLine } from './ChatRoomAside'
 import { RoomSettingsMenu } from './GroupRoomAbout'
 import { useChatView, type FailedSend } from './chatView'
-import { Adv, FailBox, hhmm, KeyHint, LoadingNote, Pane, Sk } from './talkKit'
+import { Adv, FailBox, hhmm, Impact, KeyHint, LoadingNote, Pane, Sk } from './talkKit'
+import { approvalImpact } from '@shared/todayQueue'
+import { impactShortItems } from './staffPanel/parts'
 import { typingNames } from '@shared/midReply'
 
 // 대화(단체방) — 시안 docs/design-refresh/renewal/report/a/chat.js.
@@ -147,7 +149,9 @@ function RoomChatPage() {
           <Button variant="ghost" size="icon" className="glass glass-btn size-12 shrink-0 rounded-full" onClick={() => setPhoneList(true)} aria-label={t('talk.backTo', { name: t('nav.chat') })}>
             <ChevronLeftIcon className="size-6" />
           </Button>
-          <h1 className="line-clamp-2 min-w-0 flex-1 text-[17px] leading-[22px] font-bold [overflow-wrap:anywhere]">{name}</h1>
+          {/* 불러오기 전엔 방을 몰라 '전체 방'으로 보이지 않게 윤곽 (시안 loading) */}
+          {isLoaded ? <h1 className="line-clamp-2 min-w-0 flex-1 text-[17px] leading-[22px] font-bold [overflow-wrap:anywhere]">{name}</h1> : <Sk className="h-5 w-2/5 flex-none" />}
+          {!isLoaded && <span className="flex-1" />}
           <div className="glass glass-btn flex shrink-0 items-center rounded-full">
             <Button variant="ghost" size="icon" className="size-12 rounded-full" onClick={openSearch} aria-label={t('talk.room.search')}>
               <SearchIcon className="size-5" />
@@ -160,10 +164,16 @@ function RoomChatPage() {
           <span className="bg-sel text-primary inline-flex size-10 shrink-0 items-center justify-center rounded-full">
             <UsersIcon className="size-5" />
           </span>
-          <div className="min-w-0 flex-1">
-            <h1 className="m-0 line-clamp-2 text-base leading-6 font-bold [overflow-wrap:anywhere]">{name}</h1>
-            <p className="text-muted-foreground m-0 truncate text-xs leading-[18px]">{members}</p>
-          </div>
+          {isLoaded ? (
+            <div className="min-w-0 flex-1">
+              <h1 className="m-0 line-clamp-2 text-base leading-6 font-bold [overflow-wrap:anywhere]">{name}</h1>
+              <p className="text-muted-foreground m-0 truncate text-xs leading-[18px]">{members}</p>
+            </div>
+          ) : (
+            <div className="min-w-0 flex-1">
+              <Sk className="w-2/5" />
+            </div>
+          )}
           <button type="button" onClick={openSearch} className="bg-fill text-muted-foreground hover:bg-fill-hover hidden h-9 w-[200px] shrink-0 items-center gap-2 rounded-full px-3 text-sm lg:flex" aria-expanded={isSearchOpen}>
             <SearchIcon className="size-4" />
             {t('talk.room.search')}
@@ -173,7 +183,7 @@ function RoomChatPage() {
           </Button>
           <RoomSettingsMenu room={room} description={description} />
         </div>
-        <p className="border-line text-muted-foreground m-0 shrink-0 border-b px-4 py-2 text-sm leading-[22px] [overflow-wrap:anywhere] md:hidden">{members}</p>
+        {isLoaded && <p className="border-line text-muted-foreground m-0 shrink-0 border-b px-4 py-2 text-sm leading-[22px] [overflow-wrap:anywhere] md:hidden">{members}</p>}
         {isLoaded && <RoomSummaryLine room={room?.room} />}
         {isSearchOpen && (
           <div className="border-line border-b px-4 pb-2">
@@ -189,7 +199,15 @@ function RoomChatPage() {
         {/* 처음 열 때 한 번 (업무 연습을 해 본 사람에게는 안 띄움): 보내기 위 */}
         <FirstHint id="chat" target="tut-send" sides={['above', 'left']} />
       </Pane>
-      {isLoaded && <ChatRoomAside room={room?.room} className="hidden w-[280px] shrink-0 min-[1400px]:flex" />}
+      {isLoaded ? (
+        <ChatRoomAside room={room?.room} className="hidden w-[280px] shrink-0 min-[1400px]:flex" />
+      ) : (
+        <Pane as="aside" label={t('talk.work.title')} className="hidden w-[280px] shrink-0 flex-col gap-2.5 self-start p-4 min-[1400px]:flex">
+          <LoadingNote text={t('talk.loadingShort')} />
+          <Sk className="w-4/5" />
+          <Sk className="w-1/2" />
+        </Pane>
+      )}
     </div>
   )
 }
@@ -222,9 +240,15 @@ export function LoadingLog({ text }: { text: string }) {
 function RoomHello({ room }: { room: RoomInfo | undefined }) {
   const lead = useOffice((s) => (room?.leadId ? s.staff.find((x) => x.id === room.leadId) : undefined))
   const setChatDraft = useOffice((s) => s.setChatDraft)
+  // 구성원 수는 리더 빼고 (시안 '리더 백서버 · 구성원 2명')
+  const count = useRoomPeople(room).filter((s) => s.id !== room?.leadId).length
   const examples = [t('talk.hello.ex1'), t('talk.hello.ex2')]
+  // 시스템 줄 (시안 chat-line): 대표가 만든 단체방 / 팀·프로젝트마다 저절로 생긴 방 + 리더·구성원 수. 만든 시각은 데이터에 없어 날짜 줄은 뺀다
+  const made = room?.kind === 'group'
+  const systemLine = !room ? null : lead ? t(made ? 'talk.hello.madeLead' : 'talk.hello.autoLead', { name: lead.name, count }) : t(made ? 'talk.hello.made' : 'talk.hello.auto', { count })
   return (
     <div className="mx-auto flex max-w-[440px] flex-col items-center gap-2 px-2 py-6 text-center">
+      {systemLine && <p className="text-muted-foreground m-0 mb-2 text-xs leading-[18px] [overflow-wrap:anywhere] max-md:text-sm">{systemLine}</p>}
       {lead ? <Avatar avatar={lead.avatar} name={lead.name} teamId={lead.teamId} className="size-12 rounded-full" /> : <span className="bg-sel text-primary inline-flex size-12 items-center justify-center rounded-full"><UsersIcon className="size-6" /></span>}
       <h3 className="m-0 text-base leading-6 font-bold max-md:text-lg">{t('talk.hello.title')}</h3>
       <p className="text-muted-foreground m-0 text-[13px] leading-5 max-md:text-base max-md:leading-6">{lead ? t('talk.hello.descLead', { name: lead.name }) : t('talk.hello.desc')}</p>
@@ -718,7 +742,8 @@ const Bubble = memo(function Bubble({
 function ApprovalCard({ link, pending, text, staffName, isQuick }: { link: ChatApproval; pending: Approval | undefined; text: string; staffName: string; isQuick: boolean }) {
   const view = chatApprovalView(link, pending)
   if (view.kind === 'done') {
-    const label = view.result ? t(RESULT_LABEL[view.result], { answer: view.answer ?? '' }) : t('chat.approval.done')
+    // 허용은 시안대로 '대표 허용' (앞 ✅는 카드의 ✓와 겹친다). 처리 시각은 ChatApproval에 없어 붙이지 않는다
+    const label = view.result === 'approved' ? t('talk.card.permitOk') : view.result ? t(RESULT_LABEL[view.result], { answer: view.answer ?? '' }) : t('chat.approval.done')
     return (
       <RoomCard icon={<ShieldCheckIcon />} title={t('talk.card.permit')} done={<IconText text={label} size={13} />} isErr={view.result === 'rejected'}>
         <p className="m-0 whitespace-pre-wrap [overflow-wrap:anywhere]">{text}</p>
@@ -769,6 +794,8 @@ function PermitCard({ approval: a, staffName, isQuick }: { approval: Approval; s
       }
     >
       <ApprovalSummary approval={a} boxClassName="bg-surface-2" />
+      {/* 영향 칩 (시안 R.impact): 파일·밖으로 보냄·돈 — 질문엔 없다 */}
+      <Impact items={impactShortItems(approvalImpact(a))} />
       {isFailed && <p className="text-err m-0 text-xs">{t('secretary.approvals.failed')}</p>}
       {isQuick && a.alwaysRule && (
         <Adv label={t('talk.plus.advanced')} note={t('talk.card.autoRule')}>

@@ -131,8 +131,8 @@ function ManageBody({ onClose }: { onClose: () => void }) {
       </label>
       <div className="flex shrink-0 flex-wrap gap-2">
         {chip(t('talk.manage.all', { count: chats.length }), status === 'all', () => setStatus('all'))}
-        {chip(t('talk.manage.running', { count: openN }), status === 'open', () => setStatus(status === 'open' ? 'all' : 'open'))}
-        {chip(t('talk.manage.closed', { count: closedN }), status === 'closed', () => setStatus(status === 'closed' ? 'all' : 'closed'))}
+        {chip(`▶ ${t('talk.manage.running', { count: openN })}`, status === 'open', () => setStatus(status === 'open' ? 'all' : 'open'))}
+        {chip(`○ ${t('talk.manage.closed', { count: closedN })}`, status === 'closed', () => setStatus(status === 'closed' ? 'all' : 'closed'))}
         {(['claude', 'codex'] as const).map((p) => chip(`${engineName(p)} ${chats.filter((s) => s.provider === p).length}`, engine === p, () => setEngine(engine === p ? null : p)))}
       </div>
       <div className="flex shrink-0 items-center justify-between gap-2">
@@ -154,7 +154,7 @@ function ManageBody({ onClose }: { onClose: () => void }) {
                 <span className="text-muted-foreground text-xs leading-[18px] [overflow-wrap:anywhere] max-md:text-sm">{meta}</span>
               </span>
               {s.quickClosedAt ? (
-                <Badge variant="neutral">{t('talk.quick.stClosed')}</Badge>
+                <Badge variant="neutral">○ {t('talk.quick.stClosed')}</Badge>
               ) : (
                 <Badge variant="info">
                   <PlayIcon className="fill-current" />

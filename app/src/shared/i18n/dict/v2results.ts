@@ -300,6 +300,12 @@ export default {
     ja: '報告をコピーしました',
     zh: '已复制报告',
   },
+  'v2results.copyFail': {
+    ko: '보고를 복사하지 못했어요. 다시 눌러 주세요.',
+    en: 'Couldn’t copy the report. Please try again.',
+    ja: '報告をコピーできませんでした。もう一度押してください。',
+    zh: '无法复制报告，请再试一次。',
+  },
   'v2results.finished': {
     ko: '{time} 완료',
     en: 'Finished {time}',
@@ -464,11 +470,12 @@ export default {
     ja: '成果ファイルがある{device}との接続が切れました。{device}をつけてAI Officeを開くと、もう一度試せます。業務は完了のままです。',
     zh: '与存放成果文件的{device}断开了连接。打开{device}并启动 AI Office 后即可重试。任务仍保持已完成。',
   },
-  'v2results.fail.gone': {
-    ko: '이 결과 파일은 이미 없어졌어요. 업무는 완료 상태 그대로예요.',
-    en: 'This result file no longer exists. The task stays done.',
-    ja: 'この成果ファイルはもうありません。業務は完了のままです。',
-    zh: '该成果文件已不存在。任务仍保持已完成。',
+  // {reason} = 보기 창과 같은 실패 문구 (artifact.gone / artifact.missing)
+  'v2results.fail.kept': {
+    ko: '{reason} 업무는 완료 상태 그대로예요.',
+    en: '{reason} The task stays done.',
+    ja: '{reason}業務は完了のままです。',
+    zh: '{reason}任务仍保持已完成。',
   },
   'v2results.fail.other': {
     ko: '잠시 뒤 다시 시도해 주세요. 업무는 완료 상태 그대로예요.',

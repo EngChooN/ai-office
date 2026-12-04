@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { ChevronLeftIcon, FilterIcon, MessageSquareIcon, PaperclipIcon, PlayIcon, PlusIcon, RotateCcwIcon, SearchIcon, SendIcon, XIcon } from 'lucide-react'
+import { CheckIcon, ChevronLeftIcon, FilterIcon, MessageSquareIcon, PaperclipIcon, PlayIcon, PlusIcon, RotateCcwIcon, SearchIcon, SendIcon, XIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { AttachButton, DraftAttachments, useDraftAttachments } from '@/components/attachments'
@@ -9,14 +9,17 @@ import { useDraft } from '@/lib/drafts'
 import { showToast } from '@/lib/toast'
 import { handleComposerKey } from '@/lib/composerKeys'
 import { useOffice } from '@/store'
+import { IS_REMOTE_SCREEN } from '@/shell'
 import type { AiProvider, ChatMessage, QuickChatStats, Staff } from '@shared/types'
-import { quickRoomId } from '@shared/quickChat'
+import { isLongAnswer, quickRoomId } from '@shared/quickChat'
+import { ipcErrorText } from '@shared/ipcError'
 import { roomKey } from '@shared/chatUnread'
 import { fmtDate, t, type TKey } from '@shared/i18n'
 import { MessageList } from './ChatPage'
 import { usePendingSends } from './usePendingSends'
 import { engineName, openQuickStart, quickStateOf, quickTitleOf, startQuick, usageLevel, useQuickChats, type QuickState } from './QuickChat'
 import { QuickManageDialog } from './QuickManageDialog'
+import { useProviders } from './ProviderCards'
 import { openRoomsTab, useChatView } from './chatView'
 import { useNow } from './status'
 import { useDecide } from './useDecide'
@@ -238,18 +241,24 @@ function StartPanel() {
   const [text, setText] = useState('')
   const [isBusy, setIsBusy] = useState(false)
   const [error, setError] = useState<{ engine: AiProvider; reason: string } | null>(null)
+  const { status } = useProviders(true)
   const examples = [t('talk.quick.ex1'), t('talk.quick.ex2'), t('talk.quick.ex3')]
+  const fail = (p: AiProvider, reason: string, question: string) => {
+    setError({ engine: p, reason })
+    showToast({ kind: 'err', title: t('talk.quick.startFailToast'), desc: t('talk.quick.startFailToastDesc'), actions: [{ label: t('talk.quick.retry'), onClick: () => void start(question, p) }] })
+  }
   const start = async (question = text, p = provider) => {
     if (!question.trim()) return
     setIsBusy(true)
     setError(null)
     try {
+      // 로그인 안 된 AI는 대화를 만들지 않고 이유를 보여 준다 (다시 시도 때는 로그인 상태를 다시 본다)
+      const latest = error ? await window.office.providerStatus().catch(() => status) : status
+      if (latest && latest[p].state !== 'ready') return fail(p, t('quick.needLoginReason', { engine: engineName(p) }), question)
       await startQuick({ provider: p, cwd: '', approvalMode: defaultApproval, model: 'default', question })
       setText('')
     } catch (e) {
-      const reason = e instanceof Error && e.message ? e.message : t('quick.start.failed')
-      setError({ engine: p, reason })
-      showToast({ kind: 'err', title: t('talk.quick.startFailToast'), desc: t('talk.quick.startFailToastDesc'), actions: [{ label: t('talk.quick.retry'), onClick: () => void start(question, p) }] })
+      fail(p, ipcErrorText(e, t('quick.start.failed')), question)
     } finally {
       setIsBusy(false)
     }
@@ -260,6 +269,7 @@ function StartPanel() {
         <button key={p} type="button" role="radio" aria-checked={p === on} onClick={() => (setProvider(p), error && void start(text, p))} className={cn('inline-flex min-h-10 items-center gap-1.5 rounded-full py-0 pr-4 pl-1.5 text-[13px] font-semibold max-md:min-h-12 max-md:text-sm', p === on ? 'bg-foreground text-background' : 'bg-fill')}>
           <QuickIcon size={24} />
           {engineName(p)}
+          {p === on && <CheckIcon className="size-4" />}
         </button>
       ))}
     </div>
@@ -276,9 +286,11 @@ function StartPanel() {
                   <RotateCcwIcon />
                   {t('talk.quick.retry')}
                 </Button>
-                <Button size="sm" variant="secondary" onClick={() => void (error.engine === 'codex' ? window.office.openCodexLogin() : window.office.openClaudeLogin())}>
-                  {t('talk.quick.connect')}
-                </Button>
+                {!IS_REMOTE_SCREEN && (
+                  <Button size="sm" variant="secondary" onClick={() => void (error.engine === 'codex' ? window.office.openCodexLogin() : window.office.openClaudeLogin())}>
+                    {t('talk.quick.connect')}
+                  </Button>
+                )}
               </>
             }
           >
@@ -415,7 +427,7 @@ function Conversation({ staff: s }: { staff: Staff }) {
         )}
       </div>
       <MessageList room={room} searchQuery="" pending={pendingSends.items} onRetry={pendingSends.retry} isQuick hello={<p className="text-muted-foreground m-auto py-10 text-center text-sm max-md:text-base">{t('talk.quick.helloConv', { engine })}</p>} />
-      <QuickFoot staff={s} state={state} lastTs={last?.ts} onTask={() => void makeTask(s, messages)} onKnow={() => void saveAsKnowledge(s, messages)} hasAnswer={hasAnswer} />
+      <QuickFoot staff={s} state={state} lastTs={last?.ts} longAnswer={last && last.from === s.id && isLongAnswer(last.text) ? last.text : undefined} onTask={() => void makeTask(s, messages)} onKnow={() => void saveAsKnowledge(s, messages)} hasAnswer={hasAnswer} />
       <QuickComposer staff={s} onSend={pendingSends.send} hasActBar={Boolean(permit)} />
       {permit && <QuickActBar key={permit.id} approvalId={permit.id} />}
     </Pane>
@@ -441,8 +453,18 @@ function QuickActBar({ approvalId }: { approvalId: string }) {
   )
 }
 
-/** 입력 줄 위 상태: 쓰는 중(엔진 · n초째 · 멈추기) / 답변 받음 · 닫힘 + 지식으로 남기기·업무로 만들기 */
-function QuickFoot({ staff: s, state, lastTs, onTask, onKnow, hasAnswer }: { staff: Staff; state: QuickState; lastTs: number | undefined; onTask: () => void; onKnow: () => void; hasAnswer: boolean }) {
+/** 긴 답 원문을 클립보드로 */
+async function copyAnswer(text: string) {
+  try {
+    await navigator.clipboard.writeText(text)
+    showToast({ kind: 'ok', title: t('quick.long.copied') })
+  } catch {
+    showToast({ kind: 'err', title: t('quick.long.copyFail') })
+  }
+}
+
+/** 입력 줄 위 상태: 쓰는 중(엔진 · n초째 · 멈추기) / 답변 받음 · 닫힘 + 지식으로 남기기·업무로 만들기. 답이 길면(시안 long) 원문 복사 안내 + 업무로 만들기를 앞에 */
+function QuickFoot({ staff: s, state, lastTs, longAnswer, onTask, onKnow, hasAnswer }: { staff: Staff; state: QuickState; lastTs: number | undefined; longAnswer?: string; onTask: () => void; onKnow: () => void; hasAnswer: boolean }) {
   const now = useNow(5_000)
   if (state === 'writing') {
     const sec = Math.max(1, Math.floor((now - s.statusSince) / 1000))
@@ -461,14 +483,36 @@ function QuickFoot({ staff: s, state, lastTs, onTask, onKnow, hasAnswer }: { sta
     <div className="flex shrink-0 flex-col items-center gap-1 px-4 pt-2">
       {state === 'answered' && lastTs && <p className="text-ok m-0 text-xs font-semibold max-md:text-sm">{t('talk.quick.answeredAt', { time: hhmm(lastTs) })}</p>}
       {state === 'closed' && <p className="text-muted-foreground m-0 text-xs max-md:text-sm">{t('quick.head.closed')}</p>}
+      {longAnswer && (
+        <p className="text-muted-foreground m-0 flex flex-wrap items-center justify-center gap-x-1 text-center text-xs max-md:text-sm">
+          <span>{t('quick.long.lead')} ·</span>
+          <MoreLink className="py-0" onClick={() => void copyAnswer(longAnswer)}>
+            {t('quick.long.copy')}
+          </MoreLink>
+          <span>· {t('quick.long.tail')}</span>
+        </p>
+      )}
       {hasAnswer && (
         <div className="flex flex-wrap justify-center gap-2 pt-1">
-          <Button size="sm" variant="secondary" onClick={onKnow}>
-            {t('talk.quick.toKnowledge')}
-          </Button>
-          <Button size="sm" variant="ghost" onClick={onTask}>
-            {t('talk.quick.toTask')}
-          </Button>
+          {longAnswer ? (
+            <>
+              <Button size="sm" variant="secondary" onClick={onTask}>
+                {t('talk.quick.toTask')}
+              </Button>
+              <Button size="sm" variant="ghost" onClick={onKnow}>
+                {t('talk.quick.toKnowledge')}
+              </Button>
+            </>
+          ) : (
+            <>
+              <Button size="sm" variant="secondary" onClick={onKnow}>
+                {t('talk.quick.toKnowledge')}
+              </Button>
+              <Button size="sm" variant="ghost" onClick={onTask}>
+                {t('talk.quick.toTask')}
+              </Button>
+            </>
+          )}
         </div>
       )}
     </div>

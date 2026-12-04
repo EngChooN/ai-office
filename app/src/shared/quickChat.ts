@@ -45,3 +45,11 @@ export function quickModel(provider: AiProvider, model: unknown): ModelChoice {
   const fit = fitEngineModel(provider, m)
   return fit.provider === provider ? fit.model : 'default'
 }
+
+/** 긴 답으로 보는 기준: 8줄 넘음 또는 800자 넘음 — 대화 아래 '답이 길어요 · 원문 복사' 안내를 띄운다 */
+export const QUICK_LONG_LINES = 8
+export const QUICK_LONG_CHARS = 800
+export function isLongAnswer(text: string): boolean {
+  const body = text.trim()
+  return body.length > QUICK_LONG_CHARS || body.split('\n').length > QUICK_LONG_LINES
+}

@@ -9,6 +9,7 @@ import { cn } from '@/lib/utils'
 import { GROUP_NAME_MAX, groupRoomId, groupRoomMembers, roomLabs, roomMembers, roomTeams } from '@shared/chatRooms'
 import { TEAM_COLORS, type Staff } from '@shared/types'
 import { t } from '@shared/i18n'
+import { ipcErrorText } from '@shared/ipcError'
 import { roleLabel } from '@shared/roleLabel'
 import { countsAsStaff } from '@shared/quickChat'
 import { Avatar } from './StaffCard'
@@ -75,7 +76,7 @@ function GroupForm({ onClose }: { onClose: () => void }) {
       openChatRoom(groupRoomId(group.id))
       onClose()
     } catch (e) {
-      setError(e instanceof Error && e.message ? e.message : t('talk.newRoom.failDesc'))
+      setError(ipcErrorText(e, t('talk.newRoom.failDesc')))
     } finally {
       setIsSaving(false)
     }
@@ -199,7 +200,7 @@ function GroupForm({ onClose }: { onClose: () => void }) {
         )}
         <p className="text-muted-foreground m-0 text-xs max-md:text-sm">{t('talk.newRoom.rules')}</p>
         {error && (
-          <FailBox title={t('talk.newRoom.fail')} actions={<Button size="sm" onClick={() => void handleCreate()}><RotateCcwIcon />{t('talk.quick.retry')}</Button>}>
+          <FailBox title={t('talk.newRoom.fail')} actions={<Button size="sm" disabled={isSaving} onClick={() => void handleCreate()}><RotateCcwIcon />{t('talk.quick.retry')}</Button>}>
             {error}
           </FailBox>
         )}

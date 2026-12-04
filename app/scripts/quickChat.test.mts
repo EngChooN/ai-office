@@ -4,7 +4,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { test } from 'node:test'
-import { countsAsStaff, quickModel, quickRoomId, quickStaffIdOf, quickTitleFrom, sortQuickChats, QUICK_TITLE_MAX } from '../src/shared/quickChat.ts'
+import { countsAsStaff, isLongAnswer, quickModel, quickRoomId, quickStaffIdOf, quickTitleFrom, sortQuickChats, QUICK_TITLE_MAX } from '../src/shared/quickChat.ts'
 import { chatLines, findRoom, parseRoom } from '../src/shared/chatRooms.ts'
 import { deleteSessionFile } from '../src/main/quickSession.ts'
 import type { ChatMessage } from '../src/shared/types.ts'
@@ -151,4 +151,13 @@ test('빠른 대화 시작 모델: 엔진에 맞는 값만, 아니면 default', 
   assert.equal(quickModel('codex', 'gpt-5'), 'gpt-5')
   assert.equal(quickModel('codex', 'opus'), 'default')
   assert.equal(quickModel('claude', 42), 'default')
+})
+
+test('isLongAnswer: 8줄 또는 800자를 넘으면 긴 답 — 앞뒤 빈칸은 세지 않는다', () => {
+  assert.equal(isLongAnswer('짧은 답'), false)
+  assert.equal(isLongAnswer(Array(8).fill('줄').join('\n')), false)
+  assert.equal(isLongAnswer(Array(9).fill('줄').join('\n')), true)
+  assert.equal(isLongAnswer('가'.repeat(800)), false)
+  assert.equal(isLongAnswer('가'.repeat(801)), true)
+  assert.equal(isLongAnswer(`\n\n\n${'a'.repeat(10)}\n\n\n\n\n\n\n`), false)
 })

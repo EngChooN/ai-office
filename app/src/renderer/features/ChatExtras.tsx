@@ -170,7 +170,7 @@ export function ReplyBar({ reply, onCancel }: { reply: { id: number; mode: 'repl
       <ReplyIcon className="text-primary size-3.5 shrink-0" />
       <span className="shrink-0 font-medium">{t(reply.mode === 'redo' ? 'chat.reply.redoTo' : 'chat.reply.to', { name })}</span>
       <span className="text-muted-foreground min-w-0 truncate">· {m.text.replace(/\s+/g, ' ')}</span>
-      <button type="button" onClick={onCancel} aria-label={t('chat.reply.cancel')} className="text-muted-foreground hover:text-foreground ml-auto shrink-0">
+      <button type="button" onClick={onCancel} aria-label={t('chat.reply.cancel')} className="hit-44 text-muted-foreground hover:text-foreground relative ml-auto shrink-0">
         <XIcon className="size-3.5" />
       </button>
     </div>
@@ -427,7 +427,7 @@ export function ReserveMenu({ onPick, onSendNow, onClose }: { onPick: (p: Reserv
       document.removeEventListener('keydown', onKey)
     }
   }, [onClose])
-  const pill = 'hover:bg-accent rounded-full border px-2 py-0.5 text-[11px]'
+  const pill = 'hover:bg-accent rounded-full border px-2 py-0.5 text-[11px] max-md:min-h-11 max-md:px-3 max-md:text-sm'
   const today18 = at(now, 0, 18)
   const save = () => {
     if (custom === 'once') {
@@ -438,9 +438,10 @@ export function ReserveMenu({ onPick, onSendNow, onClose }: { onPick: (p: Reserv
     if (days.length === 0) return setError(t('chat.reserve.noDays'))
     onPick({ kind: 'repeat', time, weekdays: days })
   }
+  // 폰은 ＋·전달 방식 메뉴처럼 화면 아래 시트(뒤 흐림은 그림자로 + 손잡이), 버튼은 44px 이상
   return (
-    <div ref={ref} role="menu" className="bg-popover absolute right-4 bottom-full z-20 mb-1 flex w-72 flex-col gap-1 rounded-lg border p-1.5 text-sm shadow-lg">
-      <button type="button" onClick={onSendNow} className="hover:bg-accent flex justify-between rounded px-2 py-1 text-left">
+    <div ref={ref} role="menu" aria-label={t('talk.mode.reserve')} className="bg-popover absolute right-4 bottom-full z-20 mb-1 flex w-72 flex-col gap-1 rounded-lg border p-1.5 text-sm shadow-lg max-md:fixed max-md:inset-x-0 max-md:top-auto max-md:bottom-0 max-md:z-40 max-md:mb-0 max-md:max-h-[80dvh] max-md:w-auto max-md:overflow-y-auto max-md:rounded-t-card max-md:rounded-b-none max-md:border-0 max-md:px-3 max-md:pt-2 max-md:pb-[34px] max-md:text-base max-md:shadow-[0_0_0_100vmax_rgba(0,0,0,.2)] max-md:before:mx-auto max-md:before:mb-2 max-md:before:block max-md:before:h-[5px] max-md:before:w-9 max-md:before:shrink-0 max-md:before:rounded-[3px] max-md:before:bg-(--grabber)">
+      <button type="button" onClick={onSendNow} className="hover:bg-accent flex justify-between rounded px-2 py-1 text-left max-md:min-h-12 max-md:items-center">
         <span>➤ {t('chat.reserve.sendNow')}</span>
         <span className="text-muted-foreground text-[11px]">Enter</span>
       </button>
@@ -528,8 +529,9 @@ export function ReservationCards({ room }: { room: string | undefined }) {
     useOffice.getState().setChatDraft(r.text)
     act(r.id, 'cancel')
   }
-  const btn = 'rounded-md border px-2 py-0.5 text-[11px] text-muted-foreground hover:bg-accent hover:text-foreground shrink-0'
-  const primary = 'bg-primary text-primary-foreground hover:bg-primary/90 rounded-md px-2 py-0.5 text-[11px] font-medium shrink-0'
+  // 폰은 누르는 칸 44px 이상·글자 14, 카드는 줄을 넘겨 버튼을 아래로
+  const btn = 'rounded-md border px-2 py-0.5 text-[11px] text-muted-foreground hover:bg-accent hover:text-foreground shrink-0 max-md:min-h-11 max-md:px-3 max-md:text-sm'
+  const primary = 'bg-primary text-primary-foreground hover:bg-primary/90 rounded-md px-2 py-0.5 text-[11px] font-medium shrink-0 max-md:min-h-11 max-md:px-3 max-md:text-sm'
   return (
     <div className="mx-auto mb-2 flex max-w-3xl flex-col gap-1.5">
       {items.map((r) => {
@@ -545,7 +547,7 @@ export function ReservationCards({ room }: { room: string | undefined }) {
             </div>
           )
         return (
-          <div key={r.id} className={cn('border-primary/45 bg-primary/5 flex items-center gap-2 rounded-lg border px-2.5 py-1.5 text-xs', !r.enabled && 'opacity-60')}>
+          <div key={r.id} className={cn('border-primary/45 bg-primary/5 flex items-center gap-2 rounded-lg border px-2.5 py-1.5 text-xs max-md:flex-wrap max-md:text-sm', !r.enabled && 'opacity-60')}>
             <span className="text-primary shrink-0 text-[11px] font-semibold">
               <DuoIcon name={r.kind === 'once' ? 'schedule' : 'repeat'} size={13} className="mr-1" />{when}
               {!r.enabled && ` · ${t('chat.reserve.paused')}`}

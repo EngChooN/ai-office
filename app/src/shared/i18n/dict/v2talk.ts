@@ -90,6 +90,10 @@ export default {
   },
   'talk.hello.ex1': { ko: '결제 화면을 쉽게 고쳐 주세요', en: 'Make the payment screen easier', ja: '決済画面をわかりやすく直してください', zh: '请把支付页面改得更简单' },
   'talk.hello.ex2': { ko: '이번 주 할 일 정리해 줘', en: "Sort out this week's to-dos", ja: '今週のやることを整理して', zh: '整理一下本周要做的事' },
+  'talk.hello.madeLead': { ko: '대표가 만든 방이에요 · 리더 {name} · 구성원 {count}명', en: 'A room you made · Leader {name} · {count} members', ja: '代表が作ったルームです · リーダー {name} · メンバー {count}人', zh: '你创建的群 · 负责人 {name} · 成员 {count} 人' },
+  'talk.hello.made': { ko: '대표가 만든 방이에요 · 구성원 {count}명', en: 'A room you made · {count} members', ja: '代表が作ったルームです · メンバー {count}人', zh: '你创建的群 · 成员 {count} 人' },
+  'talk.hello.autoLead': { ko: '팀·프로젝트마다 저절로 생긴 방이에요 · 리더 {name} · 구성원 {count}명', en: 'Created automatically for this team or project · Leader {name} · {count} members', ja: 'チーム・プロジェクトごとに自動でできたルームです · リーダー {name} · メンバー {count}人', zh: '每个团队·项目自动生成的群 · 负责人 {name} · 成员 {count} 人' },
+  'talk.hello.auto': { ko: '팀·프로젝트마다 저절로 생긴 방이에요 · 구성원 {count}명', en: 'Created automatically for this team or project · {count} members', ja: 'チーム・プロジェクトごとに自動でできたルームです · メンバー {count}人', zh: '每个团队·项目自动生成的群 · 成员 {count} 人' },
   // 입력 줄: ＋ 메뉴·전달 방식
   'talk.plus.label': { ko: '더 하기: 파일·매뉴얼·명령어', en: 'More: files, manuals, commands', ja: 'その他: ファイル・マニュアル・コマンド', zh: '更多：文件·手册·命令' },
   'talk.plus.attach': { ko: '파일 붙이기', en: 'Attach files', ja: 'ファイルを添付', zh: '添加文件' },
@@ -133,6 +137,7 @@ export default {
   'talk.card.planMore': { ko: '하위 업무 {count}개 더', en: '{count} more subtasks', ja: 'サブタスクあと{count}件', zh: '还有 {count} 个子任务' },
   'talk.card.planAll': { ko: '기획안 전체 보기 ›', en: 'See the whole plan ›', ja: '企画案をすべて見る ›', zh: '查看完整规划 ›' },
   'talk.card.planApproved': { ko: '대표 승인', en: 'Approved by you', ja: '代表が承認', zh: '已批准' },
+  'talk.card.permitOk': { ko: '대표 허용', en: 'Allowed by you', ja: '代表が許可', zh: '已允许' },
   'talk.card.detail': { ko: '자세히', en: 'Details', ja: '詳しく', zh: '详情' },
   'talk.card.approve': { ko: '승인', en: 'Approve', ja: '承認', zh: '批准' },
   'talk.card.permit': { ko: '허용 요청', en: 'Permission request', ja: '許可のお願い', zh: '许可请求' },
