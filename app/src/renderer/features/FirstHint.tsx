@@ -79,10 +79,10 @@ export function FirstHint({ id, target, sides, inline = false, isOn = true }: { 
       <span className="text-[11px] opacity-70">{t('firstHint.badge')}</span>
       <p className="text-[13px] leading-snug">{t(TEXT[id])}</p>
       <div className="flex items-center justify-end gap-3 text-xs">
-        <button type="button" className="opacity-70 hover:opacity-100" onClick={turnOff}>
+        <button type="button" className="hit-44 relative opacity-70 hover:opacity-100" onClick={turnOff}>
           {t('firstHint.allOff')}
         </button>
-        <button type="button" className="font-bold" onClick={close}>
+        <button type="button" className="hit-44 relative font-bold" onClick={close}>
           {t('firstHint.ok')}
         </button>
       </div>

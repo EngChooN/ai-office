@@ -691,7 +691,7 @@ const Bubble = memo(function Bubble({
             <DuoIcon name="new" size={18} />
           </span>
         ) : (
-          <button type="button" onClick={() => senderId && onSelect(senderId)} className="shrink-0 rounded-full">
+          <button type="button" onClick={() => senderId && onSelect(senderId)} className="hit-44 relative shrink-0 rounded-full" aria-label={senderName}>
             <Avatar avatar={senderAvatar} name={senderName} teamId={senderTeamId} className="size-9 rounded-full" />
           </button>
         ))}

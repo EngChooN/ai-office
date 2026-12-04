@@ -49,7 +49,7 @@ export function TaskAutonomy({ task }: { task: Task }) {
   }
   if (task.status === 'done' || task.isPractice) return null
   return (
-    <label className="text-muted-foreground flex w-fit cursor-pointer items-center gap-1 text-[10px]" title={t('autonomy.hint')}>
+    <label className="hit-44 text-muted-foreground relative flex w-fit cursor-pointer items-center gap-1 text-[10px]" title={t('autonomy.hint')}>
       <input type="checkbox" className="size-3" checked={false} onChange={() => set(true)} />
       {t('autonomy.label')}
     </label>

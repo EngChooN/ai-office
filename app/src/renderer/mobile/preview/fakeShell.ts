@@ -519,6 +519,7 @@ const impl: Record<string, (...args: never[]) => unknown> = {
   storeItem: (uid: string) => setGrid(snapshot.shop.grid.filter((g) => g.uid !== uid)),
   approveAlways: async () => true,
   approvalRules: async () => [],
+  approvalHistoryAll: async () => ({ records: [], hasMore: false }),
   deleteApprovalRule: async () => {},
   knowledgeList: async () => [],
   saveKnowledge: async (input: KnowledgeInput) => ({ id: input.id ?? 'k1', kind: input.kind, title: input.title, body: input.body, tags: input.tags ?? [], staffId: null, staffName: '', docPath: input.docPath ?? null, createdAt: now, updatedAt: now }),
@@ -579,7 +580,8 @@ const port: Port = {
       if (PC_ONLY[msg.method]) return fail(422, 'pc_only', '휴대폰에서는 할 수 없어요. PC에서 해 주세요', PC_ONLY[msg.method])
       const isCutting = msg.method === 'regenerateRemoteQr' || (msg.method === 'setRemoteEnabled' && msg.args[0] === false)
       if (isCutting && !msg.confirm) return fail(400, 'confirm_required', '이 휴대폰의 연결이 끊어져요. 확인한 뒤 다시 보내 주세요')
-      return ok(impl[msg.method]?.(...(msg.args as never[])))
+      // async 가짜 함수는 값이 나온 뒤 보낸다 (Promise를 그대로 JSON으로 만들면 {}가 된다)
+      return void Promise.resolve(impl[msg.method]?.(...(msg.args as never[]))).then(ok)
     }
     if (msg.type === 'upload') return ok({ id: crypto.randomUUID(), name: msg.name, mime: msg.mime, size: Math.floor((msg.base64.length * 3) / 4) })
     // 예전 PC(1.4.5 전)는 결과물 받기 주소를 몰라 not_found로 답한다

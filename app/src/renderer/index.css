@@ -373,6 +373,15 @@
     box-shadow: inset 0 0 0 2px var(--focus-border);
   }
 }
+/* 겉모양은 그대로 두고 누르는 영역만 44×44까지 투명하게 넓힌다(작은 쪽만). 요소에 relative/absolute가 있어야 하고,
+   조상에 overflow:hidden이 있으면 그 안에서 잘린다 */
+@utility hit-44 {
+  &::after {
+    content: '';
+    position: absolute;
+    inset: min(0px, calc(50% - 22px));
+  }
+}
 
 /* 레벨업 축하 꽃가루 */
 @keyframes confetti-fall {

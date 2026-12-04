@@ -118,9 +118,10 @@ export const BoardCard = memo(function BoardCard({ task, parent, subtasks, assig
           <div className="flex flex-wrap items-center gap-1.5">
             <WorkBadge kind={badge} pausedAt={task.updatedAt} />
           </div>
-          <h3 className="m-0 line-clamp-2 text-[15px] leading-[22px] font-bold [overflow-wrap:anywhere] phone:text-base phone:leading-6">
-            <button type="button" onClick={() => openWorkCard(task.id)} className="focus-ring rounded-sm text-left hover:underline">
-              {task.title}
+          {/* 두 줄 자르기는 글자에만 — h3에 두면 누르는 영역(hit-44)까지 잘린다 */}
+          <h3 className="m-0 text-[15px] leading-[22px] font-bold [overflow-wrap:anywhere] phone:text-base phone:leading-6">
+            <button type="button" onClick={() => openWorkCard(task.id)} className="focus-ring hit-44 relative rounded-sm text-left hover:underline">
+              <span className="line-clamp-2">{task.title}</span>
             </button>
           </h3>
           <FaceName staff={assignee}>{metaText(task, badge, now, prog) && ` · ${metaText(task, badge, now, prog)}`}</FaceName>
@@ -226,7 +227,8 @@ function CardTags({ task, parent, isPlanWaiting }: { task: Task; parent: Task | 
     )
   if (n > 0) items.push(<span key="att" className={tagClass}>{t('wk.tag.attach', { n })}</span>)
   if (items.length === 0) return null
-  return <div className="flex min-w-0 flex-wrap items-center gap-1.5">{items}</div>
+  // 아래 제목의 넓힌 누르는 영역이 겹쳐도 표시 버튼이 위에 오게
+  return <div className="relative z-[1] flex min-w-0 flex-wrap items-center gap-1.5">{items}</div>
 }
 
 function ActionButton({ action, task, run, isFresh }: { action: CardAction; task: Task; run: ProcessRun | undefined; isFresh: boolean }) {
