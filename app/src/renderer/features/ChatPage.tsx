@@ -140,6 +140,8 @@ function RoomChatPage() {
     <div className="flex h-full min-h-0 gap-4 md:p-4 lg:px-6 lg:pt-4 lg:pb-6">
       <ChatRoomList current={room?.room} className={cn('md:flex md:w-60 md:shrink-0', isPhoneList ? 'flex w-full max-md:rounded-none max-md:shadow-none' : 'max-md:hidden')} />
       <Pane label={name} className={cn('flex min-h-0 min-w-0 flex-1 flex-col max-md:rounded-none max-md:shadow-none', isPhoneList && 'max-md:hidden')}>
+        {/* 폰에서 방을 열면 아래 탭을 숨긴다 (PhoneShell — index.css .phone-shell:has([data-phone-room])) */}
+        {!isPhoneList && <span data-phone-room hidden />}
         {/* 폰 위 막대: 뒤로 '대화'(방 목록) + 방 이름(긴 이름 2줄) + 🔍 · ⋯ */}
         <div className="flex h-16 shrink-0 items-center gap-2 px-2 md:hidden">
           <Button variant="ghost" size="icon" className="glass glass-btn size-12 shrink-0 rounded-full" onClick={() => setPhoneList(true)} aria-label={t('talk.backTo', { name: t('nav.chat') })}>
@@ -753,6 +755,8 @@ function PermitCard({ approval: a, staffName, isQuick }: { approval: Approval; s
         </Badge>
       }
       isWait
+      // 빠른 대화의 폰 화면은 아래 고정 줄(QuickChatPage QuickActBar)에 승인·반려가 있어 카드에선 뺀다 (시안 quickchat.js .act.pc-only)
+      footClassName={isQuick ? 'max-md:hidden' : undefined}
       foot={
         <>
           <Button size="sm" disabled={isBusy} onClick={() => void decide(true)}>

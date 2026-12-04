@@ -642,6 +642,8 @@ html[data-mode='dark'][data-layout='phone'] .nav-tab[aria-selected='true'] { bac
 @media (prefers-contrast: more) { html[data-layout='phone'] .nav-tab { box-shadow: inset 0 0 0 1.5px var(--text); } }
 /* 폰 틀: 공통 틀(ui/page)을 쓰지 않는 화면은 떠 있는 위 막대·아래 탭 밑에 가리지 않게 main이 비운다 */
 .phone-main:not(:has([data-page-scroll])) { padding-top: var(--phone-head, 0px); padding-bottom: var(--phone-foot, 0px); }
+/* 폰(768 미만)에서 대화방(단체방·빠른 대화)을 열면 아래 탭을 숨겨 입력 줄이 맨 아래에 붙는다 (시안 theme.css .app:has(.room) .bnav). 뒤로는 방 머리 ‹ */
+@media (max-width: 767px) { .phone-shell:has([data-phone-room]) .phone-tabbar { display: none; } }
 
 /* 다크: 꽉 찬 파랑 바탕(bg-primary + text-primary-foreground — 주 버튼·개수·보내기)은 글자용 밝은 파랑 대신 진한 파랑 + 흰 글자(시안 .btn.primary·.count·.chat-send).
    점·진행 막대처럼 글자 없는 bg-primary는 밝은 파랑 그대로. 못 누르는 버튼은 버튼 자체 disabled 색을 따른다 */

@@ -180,7 +180,7 @@ export function ReplyBar({ reply, onCancel }: { reply: { id: number; mode: 'repl
 // ── 3. 방 안 카드 (시안 chat.js .cc): 종합 보고 · 기획안 ─────────
 
 /** 방 안 카드 껍데기: 아이콘 + 제목 + 배지, 본문·버튼. 처리한 카드는 done 한 줄로 접고 '내용 펼치기 ▾'로 본문을 연다 */
-export function RoomCard({ icon, title, badge, isWait, done, isErr, children, foot, className }: { icon: ReactNode; title: ReactNode; badge?: ReactNode; isWait?: boolean; done?: ReactNode; isErr?: boolean; children?: ReactNode; foot?: ReactNode; className?: string }) {
+export function RoomCard({ icon, title, badge, isWait, done, isErr, children, foot, footClassName, className }: { icon: ReactNode; title: ReactNode; badge?: ReactNode; isWait?: boolean; done?: ReactNode; isErr?: boolean; children?: ReactNode; foot?: ReactNode; footClassName?: string; className?: string }) {
   const [isOpen, setIsOpen] = useState(false)
   return (
     <div className={cn('bg-surface w-full max-w-[520px] min-w-0 overflow-hidden rounded-[20px] text-left shadow-[inset_0_0_0_1px_var(--line),var(--shadow-card)]', isWait && 'shadow-[inset_3px_0_0_var(--wait),inset_0_0_0_1px_var(--line),var(--shadow-card)]', className)}>
@@ -206,7 +206,7 @@ export function RoomCard({ icon, title, badge, isWait, done, isErr, children, fo
       ) : (
         <>
           {children && <div className="flex min-w-0 flex-col gap-1.5 px-3.5 pb-3 text-[13px] leading-5 max-md:text-base max-md:leading-6">{children}</div>}
-          {foot && <div className="flex flex-wrap items-center gap-2 px-3.5 pb-3.5 [&>button]:flex-[1_1_120px]">{foot}</div>}
+          {foot && <div className={cn('flex flex-wrap items-center gap-2 px-3.5 pb-3.5 [&>button]:flex-[1_1_120px]', footClassName)}>{foot}</div>}
         </>
       )}
     </div>

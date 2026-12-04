@@ -70,7 +70,8 @@ export function PhoneShell({ children }: { children?: React.ReactNode }) {
 
   return (
     // 가로 폰: 노치·카메라 구멍이 있는 좌우를 비운다
-    <div className="flex h-full flex-col pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)]">
+    // 대화방 화면(data-phone-room)이면 아래 탭을 숨긴다 — index.css .phone-shell:has([data-phone-room])
+    <div className="phone-shell flex h-full flex-col pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)]">
       <div className="relative min-h-0 flex-1">
         <main ref={mainRef} className={cn('phone-main absolute inset-0 flex min-w-0 flex-col overflow-hidden', isOffline && 'pointer-events-none opacity-60')}>
           <div className="min-h-0 flex-1">
@@ -209,7 +210,7 @@ function PhoneTabBar({ ref }: { ref: React.Ref<HTMLDivElement> }) {
   return (
     // 시안 .bnav/.tabbar: 화면 좌·우·아래 16 띄운 유리 알약(높이 62, 안 여백 5). 아이콘만(이름은 읽어 주기용), 고른 탭은 파랑 + 꽉 찬 아이콘 + 회색 알약
     // 탭 막대 오른쪽에 둥근 ＋(새 업무) 유리 버튼 (시안 .bnav .fab 62, 사이 8)
-    <div ref={ref} className="absolute inset-x-4 bottom-[calc(16px+env(safe-area-inset-bottom,0px))] z-20 flex items-center gap-2">
+    <div ref={ref} className="phone-tabbar absolute inset-x-4 bottom-[calc(16px+env(safe-area-inset-bottom,0px))] z-20 flex items-center gap-2">
       <nav aria-label={t('shell.moreDesc')} className="glass short:h-[52px] grid h-[62px] min-w-0 flex-1 grid-cols-5 rounded-full p-[5px]">
         {tabs.map((v) => {
           const item = NAV_ITEMS.find((i) => i.view === v)!

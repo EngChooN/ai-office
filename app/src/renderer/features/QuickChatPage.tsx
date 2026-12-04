@@ -19,6 +19,7 @@ import { engineName, openQuickStart, quickStateOf, quickTitleOf, startQuick, usa
 import { QuickManageDialog } from './QuickManageDialog'
 import { openRoomsTab, useChatView } from './chatView'
 import { useNow } from './status'
+import { useDecide } from './useDecide'
 import { FailBox, hhmm, KeyHint, LoadingNote, MoreLink, Pane, QuickIcon, Sk } from './talkKit'
 
 // 빠른 대화 = 임시 직원과 1:1 (시안 report/a/quickchat.js). '대화' 안 두 번째 탭.
@@ -377,8 +378,13 @@ function Conversation({ staff: s }: { staff: Staff }) {
   const engine = engineName(s.provider)
   const title = quickTitleOf(s)
   const hasAnswer = messages.some((m) => m.from === s.id)
+  const isPhoneList = useChatView((st) => st.isPhoneList)
+  // 폰 아래 고정 승인·반려: 기다리는 허락 요청 중 가장 먼저 온 것 (질문은 카드에서 답한다)
+  const permit = s.approvals.find((a) => !a.questions)
   return (
     <Pane label={title} className="flex min-h-0 flex-1 flex-col max-md:rounded-none max-md:shadow-none">
+      {/* 폰에서 대화를 열면 아래 탭을 숨긴다 (PhoneShell — index.css .phone-shell:has([data-phone-room])) */}
+      {!isPhoneList && <span data-phone-room hidden />}
       {/* 폰 막대: 뒤로 '빠른 대화' + 제목 + ✕ 대화 닫기 */}
       <div className="flex h-16 shrink-0 items-center gap-2 px-2 md:hidden">
         <Button variant="ghost" size="icon" className="glass glass-btn size-12 shrink-0 rounded-full" onClick={() => useChatView.setState({ isPhoneList: true })} aria-label={t('talk.backTo', { name: t('talk.tab.quick') })}>
@@ -410,8 +416,28 @@ function Conversation({ staff: s }: { staff: Staff }) {
       </div>
       <MessageList room={room} searchQuery="" pending={pendingSends.items} onRetry={pendingSends.retry} isQuick hello={<p className="text-muted-foreground m-auto py-10 text-center text-sm max-md:text-base">{t('talk.quick.helloConv', { engine })}</p>} />
       <QuickFoot staff={s} state={state} lastTs={last?.ts} onTask={() => void makeTask(s, messages)} onKnow={() => void saveAsKnowledge(s, messages)} hasAnswer={hasAnswer} />
-      <QuickComposer staff={s} onSend={pendingSends.send} />
+      <QuickComposer staff={s} onSend={pendingSends.send} hasActBar={Boolean(permit)} />
+      {permit && <QuickActBar key={permit.id} approvalId={permit.id} />}
     </Pane>
+  )
+}
+
+/** 폰 아래 고정 행동 줄 (시안 quickchat.js waiting actbar): 반려(보조) · 승인(주). 아래 탭 자리에 뜬 유리 알약, 입력 줄은 그 위. 키보드가 열리면 숨긴다 */
+function QuickActBar({ approvalId }: { approvalId: string }) {
+  const { isBusy, isDone, isFailed, decide } = useDecide(approvalId)
+  if (isDone) return null
+  return (
+    <div className="bg-surface shrink-0 px-4 pb-[max(16px,env(safe-area-inset-bottom))] md:hidden in-data-keyboard:hidden">
+      {isFailed && <p className="text-err m-0 px-2 pb-2 text-sm">{t('secretary.approvals.failed')}</p>}
+      <div className="glass flex gap-2 rounded-full p-2">
+        <Button size="lg" variant="secondary" className="flex-1" disabled={isBusy} onClick={() => void decide(false)}>
+          {t('inbox.reject')}
+        </Button>
+        <Button size="lg" className="flex-1" disabled={isBusy} onClick={() => void decide(true)}>
+          {isBusy ? t('approval.processing') : t('inbox.approve')}
+        </Button>
+      </div>
+    </div>
   )
 }
 
@@ -450,7 +476,7 @@ function QuickFoot({ staff: s, state, lastTs, onTask, onKnow, hasAnswer }: { sta
 }
 
 /** 빠른 대화 입력 줄: ＋(첨부) · 글 · 보내기 + 키 안내. 전달 방식은 없다(일하는 중이면 끝나면 전달). 닫힌 대화도 보내면 다시 열린다 */
-function QuickComposer({ staff: s, onSend }: { staff: Staff; onSend: ReturnType<typeof usePendingSends>['send'] }) {
+function QuickComposer({ staff: s, onSend, hasActBar }: { staff: Staff; onSend: ReturnType<typeof usePendingSends>['send']; hasActBar: boolean }) {
   const room = quickRoomId(s.id)
   const [draft, setDraft] = useDraft(`chat:${room}:draft`, '')
   const files = useDraftAttachments(`chat:${room}:files`)
@@ -469,7 +495,8 @@ function QuickComposer({ staff: s, onSend }: { staff: Staff; onSend: ReturnType<
     }
   }
   return (
-    <div className="border-line bg-surface mt-2 flex shrink-0 flex-col gap-2 border-t px-3 pt-2 pb-[34px] md:px-4 md:py-3">
+    // 아래 고정 줄이 있으면 화면 끝 여백은 그 줄이 가진다 (시안 .app.has-actbar .room-foot)
+    <div className={cn('border-line bg-surface mt-2 flex shrink-0 flex-col gap-2 border-t px-3 pt-2 md:px-4 md:py-3', hasActBar ? 'pb-3 in-data-keyboard:pb-[34px]' : 'pb-[34px]')}>
       <DraftAttachments files={files.files} onRemove={files.remove} />
       <div className="flex min-w-0 items-end gap-2">
         <AttachButton onPick={files.add} className="bg-fill text-foreground hover:bg-fill-hover inline-flex size-11 shrink-0 items-center justify-center rounded-full max-md:size-12">
