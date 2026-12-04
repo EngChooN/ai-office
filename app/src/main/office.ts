@@ -1671,20 +1671,22 @@ export class Office extends EventEmitter<{
     const now = Date.now()
     // 취합 중이었으면 그 취합은 끊겼으니 새 담당이 다시 모은다
     // 하위 업무가 있는 기획이면 '퇴사 인계 대기' 표시를 남긴다 — 새 담당을 정할 때 이 표시가 있어야만 남은 단계부터 잇는다
-    const plan = t.plan?.status === 'approved' ? { ...t.plan, isAggregating: false, ...(!t.parentId && t.plan.childIds?.length ? { awaitsHandover: true } : {}) } : t.plan ? null : t.plan
+    const awaitsHandover = t.plan?.status === 'approved' && !t.parentId && Boolean(t.plan.childIds?.length)
+    const plan = t.plan?.status === 'approved' ? { ...t.plan, isAggregating: false, ...(awaitsHandover ? { awaitsHandover: true } : {}) } : t.plan ? null : t.plan
     this.saveTask({ ...t, status: 'todo', assigneeId: null, plan, history: noteTaskHistory(t.history, 'queued', now, 'assigneeLeft'), updatedAt: now })
     if (t.parentId && t.status === 'doing') this.pausePlan(t.parentId)
+    // 인계 대기가 되는 순간 한 번만 알린다 — 리더가 취합 중이든 하위 업무를 기다리며 쉬는 중이든 (pausePlan은 퇴사 리더 안내를 띄우지 않는다)
+    if (awaitsHandover && !t.plan?.awaitsHandover)
+      this.postChat('me', `⏸ 담당 리더가 퇴사해 "${t.title}" 기획을 잠시 멈췄어요. 새 담당을 정하면 남은 단계부터 이어 가요.`.slice(0, CHAT_TEXT_MAX), undefined, undefined, this.planRoom(t.id))
   }
 
-  /** leavingId: 퇴사로 멈추면 그 직원 — 이 기획의 담당 리더면 '새 담당을 정하면 이어 간다'고 알린다 (assignTask → takeOverPlan이 저절로 잇는다) */
+  /** leavingId: 퇴사로 멈추면 그 직원 — 이 기획의 담당 리더면 안내 없이 멈추기만 한다 ('새 담당을 정하면 이어 간다' 안내는 releaseLeftCard가 한 번 띄운다) */
   private pausePlan(taskId: string, leavingId?: string) {
     const t = this.tasks.get(taskId)
     if (!t?.plan || t.plan.status !== 'approved' || t.plan.isPaused) return
     this.saveTask({ ...t, plan: { ...t.plan, isPaused: true }, updatedAt: Date.now() })
-    const text = leavingId && t.assigneeId === leavingId
-      ? `⏸ 담당 리더가 퇴사해 "${t.title}" 기획을 잠시 멈췄어요. 새 담당을 정하면 남은 단계부터 이어 가요.`
-      : `⏸ "${t.title}" 기획을 멈췄어요. 업무 보드에서 "다시 진행"을 누르면 이어서 해요.`
-    this.postChat('me', text.slice(0, CHAT_TEXT_MAX), undefined, undefined, this.planRoom(t.id))
+    if (leavingId && t.assigneeId === leavingId) return
+    this.postChat('me', `⏸ "${t.title}" 기획을 멈췄어요. 업무 보드에서 "다시 진행"을 누르면 이어서 해요.`.slice(0, CHAT_TEXT_MAX), undefined, undefined, this.planRoom(t.id))
   }
 
   /** 촬영용 데모: demo-seed가 남긴 실시간 상태(직원 상태·결재·사용률·터미널 세션)를 채운다. 꺼져 있으면 아무것도 안 한다 */

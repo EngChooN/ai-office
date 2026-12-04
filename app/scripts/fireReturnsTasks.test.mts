@@ -271,6 +271,29 @@ test('리더가 취합하다 퇴사하면 "새 담당을 정하면 이어 간다
   assert.deepEqual(posted, ['⏸ "멈춘 기획" 기획을 멈췄어요. 업무 보드에서 "다시 진행"을 누르면 이어서 해요.'], '다른 멈춤은 원래 안내')
 })
 
+test('리더가 하위 업무를 맡겨 두고 쉬는 중에 퇴사해도 "새 담당을 정하면 이어 간다" 안내가 한 번 뜬다', async () => {
+  const lead = hire('쉬는 리더')
+  const member = hire('팀원')
+  await settle()
+  rt(member).sdk({ type: 'system', subtype: 'init', session_id: 'sess-m', terminal_slash_commands: [] })
+  const parent = office.createTask({ title: '대기 기획', detail: '', teamId: null, assigneeId: lead })
+  const plan = { spec: '설계', subtasks: [{ title: '하위', detail: '', assigneeId: member }], status: 'waiting' as const, feedback: '', isAggregating: false, proposedAt: Date.now() }
+  ;(office as unknown as { saveTask(t: Task): void }).saveTask({ ...task(parent.id), status: 'doing', plan })
+  assert.equal(office.reviewPlan(parent.id, true, ''), true)
+  const [child] = task(parent.id).plan!.childIds!
+  assert.equal(task(child).status, 'doing', '팀원이 하위 업무 중')
+  assert.equal((office as unknown as { isWorkingOn(s: string, t: string): boolean }).isWorkingOn(lead, parent.id), false, '리더는 쉬는 중')
+  const myChats = () => office.chatHistory().filter((m) => m.from === 'me').map((m) => m.text)
+
+  const before = myChats().length
+  office.fire(lead)
+  await settle()
+
+  const posted = myChats().slice(before).filter((x) => x.includes('대기 기획'))
+  assert.deepEqual(posted, ['⏸ 담당 리더가 퇴사해 "대기 기획" 기획을 잠시 멈췄어요. 새 담당을 정하면 남은 단계부터 이어 가요.'])
+  assert.equal(task(parent.id).plan?.awaitsHandover, true)
+})
+
 /** 승인된 기획 + 끝난 하위 2개를 만든다 (하위 결과는 '첫 결과'·'둘째 결과') */
 function finishedPlan(lead: string, member: string, parentStatus: Task['status']) {
   const parent = office.createTask({ title: '끝난 기획', detail: '', teamId: null, assigneeId: lead })
