@@ -1,25 +1,104 @@
-import { useCallback, useEffect, useState } from 'react'
-import { SearchIcon, Trash2Icon } from 'lucide-react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { ChevronRightIcon, SearchIcon, Trash2Icon } from 'lucide-react'
 import { useShallow } from 'zustand/react/shallow'
 import { Button } from '@/components/ui/button'
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Page } from '@/components/ui/page'
+import { MOD_KEY } from '@/lib/platform'
+import { showToast } from '@/lib/toast'
 import { useOffice } from '@/store'
-import { EMPTY_SECRETARY, formatTokens } from '@shared/types'
+import { EMPTY_SECRETARY, type SecretaryCard } from '@shared/types'
+import { failedStepNo, usageLevel } from '@shared/secretaryShelf'
+import { t, tr } from '@shared/i18n'
 import { ExampleChips, SecretaryComposer, SecretaryMessages, SecretarySearch, type SecretaryFocus } from './SecretaryChat'
 import { useFindShortcut } from '../ChatExtras'
 import { SecretaryFace } from './SecretaryFace'
-import { t } from '@shared/i18n'
+import { CanHelpCard, CardShelf, useShelf } from './CardShelf'
+import { NOT_REPEATABLE } from './cardView'
+import { resultViewOf } from './ConfirmCard'
+import { Banner, BubbleSkeleton, LoadingNote, StateBadge } from '../staffPanel/parts'
 
-// 비서 화면 (secretary-ui.md 2절): 대화 · 확인 카드 · 첨삭 비교 · 예시 질문 칩 · 입력창
+// 비서 화면 (시안 report/a/secretary.js): 대화 | 카드 모음(태블릿 280 · PC 320 · 넓은 PC 360). 폰은 대화 한 칸 + 위 접힌 줄.
+// 대화 칸은 대화방 틀(흰 판, 입력줄 맨 아래). 확인 카드는 대화에 그대로 두고, 오른쪽에 기다리는 것·끝난 것을 모아 보여 준다
 
+/** 빈 대화: 얼굴 48 + 무엇을 도와드릴까요? + 설명 + 칩 4개 */
 function Empty() {
   return (
-    <div className="mx-auto flex max-w-md flex-col items-center gap-3 py-12 text-center">
+    <div className="mx-auto flex max-w-md flex-col items-center px-4 py-12 text-center">
       <SecretaryFace className="size-12" />
-      <span className="font-semibold">{t('secretary.empty.title')}</span>
-      <p className="text-muted-foreground text-xs">{t('secretary.empty.desc')}</p>
-      <ExampleChips className="flex-wrap justify-center" />
+      <h4 className="mt-3 mb-1 text-lg leading-[26px] font-bold">{t('secretary.empty.title')}</h4>
+      <p className="text-muted-foreground text-sm leading-[22px] phone:text-base phone:leading-6">{t('v2sec.empty.desc')}</p>
+      <ExampleChips className="mt-4 justify-center" max={4} />
     </div>
+  )
+}
+
+/** 확인 카드가 끝나는 순간(실행 중 → 끝남·멈춤) 알림 — 결과 보기 / 이어서 하기 (시안 done·error 토스트) */
+function useCardToasts(onGo: (msgId: number) => void) {
+  const messages = useOffice((s) => (s.secretary ?? EMPTY_SECRETARY).messages)
+  const setView = useOffice((s) => s.setView)
+  const prev = useRef<Map<string, SecretaryCard['status']> | null>(null)
+  useEffect(() => {
+    const now = new Map(messages.flatMap((m) => (m.card ? [[m.card.id, m.card.status] as const] : [])))
+    const before = prev.current
+    prev.current = now
+    if (!before) return
+    for (const m of messages) {
+      const card = m.card
+      if (!card || card.kind === 'edit' || before.get(card.id) !== 'running') continue
+      if (card.status === 'done') {
+        const view = resultViewOf(card)
+        showToast({
+          title: t('v2sec.toast.done'),
+          desc: t('v2sec.toast.doneDesc', { title: card.title, n: card.steps.length }),
+          actions: [{ label: t('v2sec.card.see'), onClick: () => (view ? setView(view) : onGo(m.id)) }],
+        })
+      } else if (card.status === 'failed') {
+        const no = failedStepNo(card)
+        const step = card.steps[no - 1]
+        // 다시 하면 하나 더 생기는 단계는 카드에서 경고를 읽고 이어 하게 한다
+        const canResume = no > 0 && step && !NOT_REPEATABLE.has(step.method)
+        showToast({
+          kind: 'err',
+          title: t('v2sec.toast.fail', { n: Math.max(no, 1) }),
+          desc: step ? (step.labelI18n ? tr(step.labelI18n) : step.label) : card.title,
+          actions: [canResume ? { label: t('v2sec.toast.resume'), onClick: () => void window.office.secretaryRun(card.id, { fromStep: no }) } : { label: t('v2sec.toast.see'), onClick: () => onGo(m.id) }],
+        })
+      }
+    }
+  }, [messages, setView, onGo])
+}
+
+/** 폰: 대화 위 접힌 줄 "확인 기다리는 카드 n건 · 누르면 카드 모음이 열려요" → 아래 시트 (시안 phonePending) */
+function PendingFold({ onGo, selectedId }: { onGo: (msgId: number) => void; selectedId: number | null }) {
+  const { waiting } = useShelf()
+  const [isOpen, setIsOpen] = useState(false)
+  if (waiting.length === 0) return null
+  return (
+    <>
+      <button type="button" onClick={() => setIsOpen(true)} className="bg-card flex min-h-14 w-full shrink-0 items-center gap-2.5 rounded-(--r-card) px-4 py-2 text-left shadow-(--shadow-card) min-[768px]:hidden">
+        <StateBadge tone="wait">{waiting.length}</StateBadge>
+        <span className="min-w-0 flex-1">
+          <b className="block text-sm leading-5 font-semibold phone:text-base phone:leading-6">{t('v2sec.phone.pending', { n: waiting.length })}</b>
+          <span className="text-muted-foreground text-xs phone:text-base">{t('v2sec.phone.pendingHint')}</span>
+        </span>
+        <ChevronRightIcon aria-hidden className="text-muted-foreground size-4 shrink-0" />
+      </button>
+      <Dialog open={isOpen} onOpenChange={setIsOpen}>
+        <DialogContent className="gap-3">
+          <DialogTitle>{t('v2sec.side.label')}</DialogTitle>
+          <DialogDescription className="sr-only">{t('v2sec.phone.pendingHint')}</DialogDescription>
+          <CardShelf
+            className="shadow-none"
+            selectedId={selectedId}
+            onGo={(id) => {
+              setIsOpen(false)
+              onGo(id)
+            }}
+          />
+        </DialogContent>
+      </Dialog>
+    </>
   )
 }
 
@@ -31,53 +110,107 @@ export function SecretaryPage() {
       return { usageTodayTokens: sec.usageTodayTokens, isLimited: sec.isLimited, hasMessages: sec.messages.length > 0 }
     }),
   )
+  // 첫 스냅샷 전: 대화를 불러오는 중 (빈 대화와 구분)
+  const isLoading = !useOffice((s) => s.isLoaded)
   useEffect(() => {
     void window.office.secretaryOpened()
   }, [])
-  // 대화 찾기 (#18): 위 🔍 또는 ⌘F·Ctrl+F — 단체방 찾기 줄과 같은 모양·키
+  // 대화 찾기 (#18): 위 [대화 찾기] 또는 ⌘F·Ctrl+F — 단체방 찾기 줄과 같은 키
   const [isSearchOpen, setIsSearchOpen] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
   const [focus, setFocus] = useState<SecretaryFocus | null>(null)
+  const [isClearOpen, setIsClearOpen] = useState(false)
   useFindShortcut(() => setIsSearchOpen(true))
   const goTo = useCallback((id: number) => setFocus((f) => ({ id, seq: (f?.seq ?? 0) + 1 })), [])
-  const handleClear = () => {
-    if (window.confirm(t('secretary.clearConfirm'))) void window.office.secretaryClear()
-  }
+  useCardToasts(goTo)
+  const level = usageLevel(usageTodayTokens)
   return (
     <Page
       title={t('secretary.name')}
-      description={t('secretary.page.desc')}
+      description={t('v2sec.page.desc')}
       fill
-      className="flex flex-col overflow-hidden p-0 phone:p-0"
+      className="flex min-h-0 flex-col pb-6 phone:p-0 phone:pb-0"
       actions={
-        <div className="flex items-center gap-2">
-          <span className="text-muted-foreground text-xs tabular-nums">{t('secretary.todayTokens', { n: formatTokens(usageTodayTokens) })}</span>
-          <Button size="sm" variant="ghost" className="size-8 p-0" onClick={() => setIsSearchOpen((v) => !v)} disabled={!hasMessages} title={t('chat.search.open')} aria-label={t('chat.search.open')}>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-muted-foreground text-xs phone:hidden">{t('v2sec.usage', { level: t(`v2sec.usage.${level}`) })}</span>
+          <Button variant="secondary" className="phone:hidden" onClick={() => setIsSearchOpen((v) => !v)} disabled={!hasMessages}>
+            <SearchIcon /> {t('v2sec.find')}
+          </Button>
+          <Button variant="ghost" className="phone:hidden" onClick={() => setIsClearOpen(true)} disabled={!hasMessages}>
+            <Trash2Icon /> {t('v2sec.clear')}
+          </Button>
+          {/* 폰: 아이콘 두 개 */}
+          <Button variant="ghost" size="icon" className="hidden phone:inline-flex" onClick={() => setIsSearchOpen((v) => !v)} disabled={!hasMessages} aria-label={t('v2sec.find')}>
             <SearchIcon />
           </Button>
-          <Button size="sm" variant="ghost" onClick={handleClear} disabled={!hasMessages}>
-            <Trash2Icon /> {t('secretary.clear')}
+          <Button variant="ghost" size="icon" className="hidden phone:inline-flex" onClick={() => setIsClearOpen(true)} disabled={!hasMessages} aria-label={t('v2sec.clear')}>
+            <Trash2Icon />
           </Button>
         </div>
       }
     >
-      {isSearchOpen && (
-        <div className="border-b px-6 py-2 phone:px-4">
-          <div className="mx-auto max-w-3xl">
-            <SecretarySearch onClose={() => setIsSearchOpen(false)} onQuery={setSearchQuery} onGo={goTo} />
+      <div className="grid h-full min-h-0 grid-cols-1 items-stretch gap-4 min-[768px]:grid-cols-[minmax(0,1fr)_280px] min-[1024px]:grid-cols-[minmax(0,1fr)_320px] min-[1024px]:gap-6 min-[1400px]:grid-cols-[minmax(0,1fr)_360px]">
+        <div className="flex min-h-0 min-w-0 flex-col gap-3 phone:gap-2">
+          {isLoading && <LoadingNote className="phone:px-4">{t('v2sec.loading')}</LoadingNote>}
+          <div className="phone:px-4">
+            <PendingFold onGo={goTo} selectedId={focus?.id ?? null} />
           </div>
+          {isSearchOpen && (
+            <div className="phone:px-4">
+              <SecretarySearch onClose={() => setIsSearchOpen(false)} onQuery={setSearchQuery} onGo={goTo} />
+            </div>
+          )}
+          {/* 대화 칸 (대화방 틀): 위 대화 스크롤, 아래 띠·칩·입력줄 */}
+          <section className="bg-card flex min-h-0 flex-1 flex-col overflow-hidden rounded-(--r-card) shadow-(--shadow-card) phone:rounded-none phone:shadow-none">
+            <div data-secretary-scroll className="min-h-0 flex-1 overflow-y-auto">
+              {isLoading ? (
+                <div className="p-4">
+                  <BubbleSkeleton tall={88} />
+                </div>
+              ) : (
+                <SecretaryMessages className="p-4" empty={<Empty />} searchQuery={isSearchOpen ? searchQuery : ''} focus={focus} />
+              )}
+            </div>
+            <div className="flex shrink-0 flex-col gap-2 border-t px-3 pt-2 pb-3 phone:pb-3">
+              {/* 한도 안내도 보내기 거절과 같은 띠 모양 (시안 error ③) */}
+              {isLimited && <Banner tone="wait" title={t('v2sec.band.limited')} desc={t('secretary.limited')} />}
+              {hasMessages && <ExampleChips max={4} />}
+              <SecretaryComposer draftKey="secretary:draft" disabled={isLoading} />
+            </div>
+          </section>
+          {!hasMessages && !isLoading && (
+            <p className="bg-(--surface-2) text-muted-foreground rounded-(--r-in) px-3 py-2.5 text-[13px] leading-5 phone:hidden">
+              {t('v2sec.hintK', { key: `${MOD_KEY}K` })}
+            </p>
+          )}
         </div>
-      )}
-      <div className="min-h-0 flex-1 overflow-y-auto px-6 py-4 phone:px-4">
-        <SecretaryMessages className="mx-auto max-w-3xl" empty={<Empty />} searchQuery={isSearchOpen ? searchQuery : ''} focus={focus} />
+        <aside className="hidden min-h-0 flex-col gap-4 overflow-y-auto min-[768px]:flex">
+          <CardShelf onGo={goTo} selectedId={focus?.id ?? null} isLoading={isLoading} />
+          {!isLoading && <CanHelpCard />}
+        </aside>
       </div>
-      <div className="flex flex-col gap-2 border-t px-6 py-3 phone:px-4">
-        {isLimited && <p className="text-status-waiting text-xs">{t('secretary.limited')}</p>}
-        {hasMessages && <ExampleChips className="mx-auto w-full max-w-3xl overflow-x-auto [scrollbar-width:none]" />}
-        <div className="mx-auto w-full max-w-3xl">
-          <SecretaryComposer draftKey="secretary:draft" />
-        </div>
-      </div>
+      <Dialog open={isClearOpen} onOpenChange={setIsClearOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{t('v2sec.clear.title')}</DialogTitle>
+            <DialogDescription>{t('secretary.clearConfirm')}</DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setIsClearOpen(false)}>
+              {t('v2sec.clear.cancel')}
+            </Button>
+            <Button
+              variant="destructive"
+              onClick={() => {
+                setIsClearOpen(false)
+                void window.office.secretaryClear()
+              }}
+            >
+              {t('v2sec.clear')}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </Page>
   )
 }

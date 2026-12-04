@@ -1,18 +1,29 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
-import { CheckIcon, ChevronRightIcon } from 'lucide-react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { ChevronRightIcon, SearchIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { Chip } from '@/components/ui/chip'
+import { Input } from '@/components/ui/input'
 import { cn } from '@/lib/utils'
+import { showToast } from '@/lib/toast'
+import { IS_REMOTE_SCREEN } from '@/shell'
 import type { Approval, ApprovalHistoryFilter, ApprovalRecord, Staff } from '@shared/types'
 import { approvalHeadline } from '@shared/approvalEffect'
+import { alwaysApproveOffer } from '@shared/approvalRules'
+import { formatElapsed } from '@shared/dashboard'
 import { APPROVAL_HISTORY_PAGE_SIZE, groupByDay, mergeNewer, prependRecord, shownResult } from '@shared/approvalHistory'
 import { dayKey } from '@shared/recordLogs'
 import { fmtDate, t, trOr, type TKey } from '@shared/i18n'
-import { QuestionBox, StopWorkButton } from './QuestionBox'
+import { QuestionBox } from './QuestionBox'
 import { WaitReasonLine } from './WaitReasonLine'
 import { ApprovalSummary } from './ApprovalSummary'
+import { AlwaysApproveButton } from './AutoApprove'
+import { Avatar } from './StaffCard'
+import { useNow } from './status'
 import { useDecide } from './useDecide'
+import { AdvDetails, approvalImpactItems, DoneBox, ImpactList, LoadingNote, StateBadge, type Tone } from './staffPanel/parts'
 
 const DAY_LABEL: Intl.DateTimeFormatOptions = { month: 'long', day: 'numeric', weekday: 'short' }
+const HM: Intl.DateTimeFormatOptions = { hour: '2-digit', minute: '2-digit', hour12: false }
 
 /** 날짜 머리 글 (오늘 · 11월 13일 (금) / 어제 · … / 11월 10일 (화), 올해가 아니면 연도도) */
 export function dayLabel(ts: number) {
@@ -24,71 +35,173 @@ export function dayLabel(ts: number) {
   return date
 }
 
-const FILTERS: ApprovalHistoryFilter[] = ['all', 'approved', 'rejected', 'answered', 'auto']
-const RESULT_CLASS: Record<ReturnType<typeof shownResult>, string> = {
-  approved: 'bg-status-working/15 text-status-working',
-  rejected: 'bg-status-error/15 text-status-error',
-  answered: 'bg-primary/15 text-primary',
-  skipped: 'bg-muted text-muted-foreground',
-  canceled: 'bg-muted text-muted-foreground',
-  auto: 'bg-accent-b/15 text-accent-b',
+/** 기록 줄 시각: 오늘 10:12 / 어제 18:02 / 11월 30일 09:00 */
+function whenLabel(ts: number) {
+  const now = new Date()
+  const time = fmtDate(ts, HM)
+  const key = dayKey(ts)
+  if (key === dayKey(now.getTime())) return t('v2staff.appr.today', { time })
+  if (key === dayKey(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1).getTime())) return t('v2staff.appr.yesterday', { time })
+  return fmtDate(ts, { month: 'short', day: 'numeric', ...HM })
 }
 
-/** 직원 패널 '결재' 탭: 위는 기다리는 결재·질문 카드, 아래는 그 직원에게 내가 내린 결재 기록 */
-export function ApprovalTab({ staff }: { staff: Staff }) {
+const FILTERS: ApprovalHistoryFilter[] = ['all', 'approved', 'rejected', 'answered', 'auto']
+type Shown = ReturnType<typeof shownResult>
+const RESULT_TONE: Record<Shown, Tone> = { approved: 'ok', auto: 'ok', answered: 'ok', rejected: 'neutral', skipped: 'neutral', canceled: 'neutral' }
+
+type Pane = 'wait' | 'hist'
+/** 방금 처리한 결재 — 결재 탭 위 완료 상자 */
+type Done = { title: string; at: number; allow: boolean }
+
+/**
+ * 직원 패널 '결재' 탭 (시안 staff-panel waiting·done·many): 위 칩 두 개로 '기다리는 결재 n' / '내가 내린 결재'를 바꿔 본다.
+ * 승인·반려하면 위에 완료 상자 + 알림, 기다리는 결재가 없으면 기록 쪽으로 넘어간다
+ */
+export function ApprovalTab({ staff, onSeeResult }: { staff: Staff; onSeeResult?: () => void }) {
+  const n = staff.approvals.length
+  const [pane, setPane] = useState<Pane>(n > 0 ? 'wait' : 'hist')
+  const [done, setDone] = useState<Done | null>(null)
+  // 누른 결재 — 카드가 결과를 받기 전에 목록에서 빠져도(스냅샷이 먼저 옴) 완료로 본다
+  const pressed = useRef(new Map<string, Omit<Done, 'at'>>())
+  const finish = useCallback(
+    (id: string) => {
+      const p = pressed.current.get(id)
+      if (!p) return
+      pressed.current.delete(id)
+      setDone({ ...p, at: Date.now() })
+      showToast({
+        title: t(p.allow ? 'v2staff.appr.doneApproved' : 'v2staff.appr.doneRejected'),
+        desc: p.allow ? t('v2staff.appr.toastDesc', { title: p.title, name: staff.name }) : p.title,
+        actions: p.allow && onSeeResult ? [{ label: t('v2staff.appr.seeResult'), onClick: onSeeResult }] : undefined,
+      })
+    },
+    [staff.name, onSeeResult],
+  )
+  const pendingKey = staff.approvals.map((a) => a.id).join(',')
+  useEffect(() => {
+    const now = new Set(pendingKey.split(','))
+    for (const id of [...pressed.current.keys()]) if (!now.has(id)) finish(id)
+  }, [pendingKey, finish])
+  // 기다리는 결재가 다 끝나면 기록으로, 새로 들어오면 기다리는 쪽으로
+  const prevN = useRef(n)
+  useEffect(() => {
+    if (n === 0 && prevN.current > 0) setPane('hist')
+    if (n > prevN.current) setPane('wait')
+    prevN.current = n
+  }, [n])
+
   const isHired = staff.kind === 'hired'
   return (
-    <section className="split:pt-3 slim:pt-3 flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-4 pt-3 pb-4">
-      <h3 className={cn('text-xs font-semibold', staff.approvals.length ? 'text-status-waiting' : 'text-muted-foreground')}>
-        {staff.approvals.length ? t('approvalTab.waiting', { n: staff.approvals.length }) : t('approvalTab.waitingNone')}
-      </h3>
-      {staff.approvals.map((a) => (
-        <ApprovalCard key={a.id} approval={a} staffId={staff.id} isHired={isHired} />
-      ))}
-      <ApprovalHistory staffId={staff.id} pendingKey={staff.approvals.map((a) => a.id).join(',')} />
+    <section className="flex min-h-0 flex-1 flex-col overflow-y-auto pb-4">
+      {done && (
+        <div className="px-4 pt-3">
+          <DoneBox title={t(done.allow ? 'v2staff.appr.doneApproved' : 'v2staff.appr.doneRejected')}>
+            {t(done.allow ? 'v2staff.appr.doneDesc' : 'v2staff.appr.doneRejectedDesc', { title: done.title, time: fmtDate(done.at, HM), name: staff.name })}
+          </DoneBox>
+        </div>
+      )}
+      <div role="group" aria-label={t('approvalTab.tab')} className="flex flex-wrap gap-2 px-4 py-3">
+        <Chip selected={pane === 'wait'} onClick={() => setPane('wait')}>
+          {t('v2staff.appr.waitChip', { n })}
+        </Chip>
+        <Chip selected={pane === 'hist'} onClick={() => setPane('hist')}>
+          {t('v2staff.appr.histChip')}
+        </Chip>
+      </div>
+      {pane === 'wait' ? (
+        n === 0 ? (
+          <p className="text-muted-foreground px-4 py-3 text-sm phone:text-base">{t('v2staff.appr.none')}</p>
+        ) : (
+          <>
+            <div className="bg-(--wait-bg) border-t px-4 pt-2 pb-1.5 text-xs leading-[18px] font-bold text-(--wait) phone:text-base phone:leading-6">{t('v2staff.appr.sub', { n })}</div>
+            <div className="flex flex-col gap-3 px-4 pt-3">
+              {/* 오래된 순 (먼저 온 결재부터) */}
+              {[...staff.approvals]
+                .sort((a, b) => a.createdAt - b.createdAt)
+                .map((a) => (
+                  <ApprovalCard
+                    key={a.id}
+                    approval={a}
+                    staff={staff}
+                    isHired={isHired}
+                    onPress={(allow) => pressed.current.set(a.id, { title: approvalHeadline(a), allow })}
+                    onSettled={(ok) => (ok ? finish(a.id) : pressed.current.delete(a.id))}
+                  />
+                ))}
+            </div>
+          </>
+        )
+      ) : (
+        <ApprovalHistory staff={staff} pendingKey={pendingKey} />
+      )}
     </section>
   )
 }
 
-/** 기다리는 결재·질문 카드 하나 — 승인·반려는 누르자마자 '처리 중', 결과를 확인한 뒤에 카드를 치운다 */
-function ApprovalCard({ approval: a, staffId, isHired }: { approval: Approval; staffId: string; isHired: boolean }) {
+/** 기다리는 결재·질문 카드 하나 (시안 .staff-panel-card: 왼쪽 노란 줄) — 승인·반려는 누르자마자 '처리 중', 결과를 확인한 뒤에 카드를 치운다 */
+function ApprovalCard({ approval: a, staff, isHired, onPress, onSettled }: { approval: Approval; staff: Staff; isHired: boolean; onPress: (allow: boolean) => void; onSettled: (ok: boolean) => void }) {
   const { isBusy, isDone, isFailed, decide } = useDecide(a.id)
+  const now = useNow(30_000)
+  useEffect(() => {
+    if (isDone) onSettled(true)
+    else if (isFailed) onSettled(false)
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 결과가 바뀔 때 한 번
+  }, [isDone, isFailed])
   if (isDone) return null
+  const press = (allow: boolean) => {
+    onPress(allow)
+    void decide(allow)
+  }
+  const offer = isHired ? alwaysApproveOffer(a, IS_REMOTE_SCREEN) : null
   return (
-    <div className="bg-muted flex flex-col gap-2 rounded-lg p-3">
-      {a.requestedBy && <div className="text-muted-foreground text-xs">{t('approval.requestedBy', { name: a.requestedBy })}</div>}
-      {a.questions && (
+    <article className="bg-(--surface-2) flex flex-col gap-2 rounded-(--r-in) py-3 pr-3 pl-4 shadow-[inset_4px_0_0_var(--wait)]">
+      <div className="flex flex-wrap items-center gap-2">
+        <StateBadge tone={a.questions ? 'question' : 'wait'}>{t(a.questions ? 'v2staff.appr.badgeQ' : 'v2staff.appr.badgeWait')}</StateBadge>
+        <span className="text-muted-foreground text-xs phone:text-base">{t('v2staff.appr.waited', { time: formatElapsed(now - a.createdAt) })}</span>
+      </div>
+      {a.requestedBy && <div className="text-muted-foreground text-xs phone:text-base">{t('approval.requestedBy', { name: a.requestedBy })}</div>}
+      {a.questions ? (
         <>
           <WaitReasonLine reason={a.waitReason} />
-          {a.isRestored && <div className="text-muted-foreground text-xs">↻ {t('approval.restored')}</div>}
+          {/* 질문: 선택지·직접 답하기는 그대로, 버튼 이름은 시안대로. 하던 일 멈추기는 진행 띠의 [멈추기]로 */}
+          <QuestionBox approval={a} answerLabel={t('v2staff.appr.answer')} skipLabel={t('v2staff.appr.skip')} hideStop />
         </>
-      )}
-      {a.questions ? (
-        <QuestionBox approval={a} />
       ) : (
         <>
           <ApprovalSummary approval={a} boxClassName="bg-card" />
-          {isFailed && <div className="text-destructive text-xs">{t('secretary.approvals.failed')}</div>}
+          {/* 영향 목록 (시안 R.impact): 파일·밖으로 보내기·설치 */}
+          <ImpactList items={approvalImpactItems(a)} />
+          {isFailed && <div className="text-destructive text-xs phone:text-base">{t('secretary.approvals.failed')}</div>}
           <div className="flex flex-wrap items-center gap-2">
-            <Button size="sm" disabled={isBusy} onClick={() => void decide(true)}>
-              <CheckIcon /> {t('staffPanel.approvals.approve')}
+            <Button size="sm" disabled={isBusy} onClick={() => press(true)}>
+              {t('v2staff.appr.approve')}
             </Button>
-            <Button size="sm" variant="outline" disabled={isBusy} onClick={() => void decide(false)}>
-              {t('staffPanel.approvals.reject')}
+            <Button size="sm" variant="outline" disabled={isBusy} onClick={() => press(false)}>
+              {t('v2staff.appr.reject')}
             </Button>
-            {isBusy && <span className="text-muted-foreground text-xs">{t('approval.processing')}</span>}
-            {isHired && <StopWorkButton staffId={staffId} className="ml-auto" />}
+            {isBusy && <span className="text-muted-foreground text-xs phone:text-base">{t('approval.processing')}</span>}
           </div>
+          {offer && (
+            <AdvDetails note={t('v2staff.appr.autoAdv')}>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="min-w-0 flex-1 text-[13px] leading-5 phone:text-base phone:leading-6">{t('v2staff.appr.autoDesc', { name: staff.name })}</span>
+                <AlwaysApproveButton approval={a} staffName={staff.name} isDisabled={isBusy} />
+              </div>
+            </AdvDetails>
+          )}
         </>
       )}
-    </div>
+    </article>
   )
 }
 
 type Load = { state: 'loading' } | { state: 'failed'; isOldPc: boolean } | { state: 'ready'; records: readonly ApprovalRecord[]; hasMore: boolean; isMoreLoading?: boolean }
 
-function ApprovalHistory({ staffId, pendingKey }: { staffId: string; pendingKey: string }) {
+/** '내가 내린 결재': 거르기 칩 5개 · 찾기 칸(불러온 기록 안에서) · 날짜 묶음 "오늘 · n건" · 이전 기록 더 보기 */
+function ApprovalHistory({ staff, pendingKey }: { staff: Staff; pendingKey: string }) {
+  const staffId = staff.id
   const [filter, setFilter] = useState<ApprovalHistoryFilter>('all')
+  const [query, setQuery] = useState('')
   const [load, setLoad] = useState<Load>({ state: 'loading' })
   // 걸러보기를 빠르게 바꾸면 늦게 온 앞 응답을 버린다
   const seq = useRef(0)
@@ -125,8 +238,7 @@ function ApprovalHistory({ staffId, pendingKey }: { staffId: string; pendingKey:
     [staffId, filter],
   )
 
-  // 기다리던 결재가 하나라도 끝나면 첫 쪽을 조용히 다시 받아 새 줄만 앞에 붙인다 — 휴대폰은 결재 기록 알림을 받지 않는다(원본 명령이 있어 스트림에 안 보냄)
-  // 건수 대신 id를 본다: 한 건이 끝나는 순간 다른 건이 들어와 수가 같아도 놓치지 않게
+  // 기다리던 결재가 하나라도 끝나면 첫 쪽을 조용히 다시 받아 새 줄만 앞에 붙인다 — 휴대폰은 결재 기록 알림을 받지 않는다
   const prevPending = useRef(pendingKey)
   useEffect(() => {
     const now = new Set(pendingKey.split(','))
@@ -143,57 +255,62 @@ function ApprovalHistory({ staffId, pendingKey }: { staffId: string; pendingKey:
       .catch(() => {})
   }, [pendingKey, staffId, filter])
 
+  // 찾기: 불러온 기록 안에서 (쉬운 문장·원래 명령·답)
+  const q = query.trim().toLowerCase()
+  const shown = useMemo(() => {
+    if (load.state !== 'ready') return []
+    if (!q) return load.records
+    return load.records.filter((r) => [approvalHeadline(r), trOr(r.summaryI18n, r.summary), r.answer ?? ''].some((s) => s.toLowerCase().includes(q)))
+  }, [load, q])
+
   return (
-    <div className="mt-2 flex flex-col gap-1.5">
-      <div className="flex flex-wrap items-center gap-1.5">
-        <h3 className="mr-auto text-xs font-semibold">{t('approvalTab.history')}</h3>
+    <div className="flex flex-col">
+      <div role="group" aria-label={t('approvalTab.history')} className="flex flex-wrap gap-2 px-4 pb-3">
         {FILTERS.map((f) => (
-          <button
-            key={f}
-            type="button"
-            aria-pressed={filter === f}
-            onClick={() => setFilter(f)}
-            className={cn(
-              'focus-ring phone:min-h-8 rounded-full border px-2 py-0.5 text-[11px]',
-              filter === f ? 'bg-primary text-primary-foreground border-primary' : 'text-muted-foreground hover:bg-accent hover:text-foreground',
-            )}
-          >
+          <Chip key={f} selected={filter === f} onClick={() => setFilter(f)}>
             {t(`approvalTab.filter.${f}`)}
-          </button>
+          </Chip>
         ))}
       </div>
+      <label className="bg-(--fill) mx-4 mb-3 flex h-10 items-center gap-2 rounded-(--r-pill) px-3.5 phone:h-12">
+        <SearchIcon aria-hidden className="text-muted-foreground size-4 shrink-0" />
+        <Input
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder={t('v2staff.appr.search')}
+          aria-label={t('v2staff.appr.search')}
+          className="h-full min-w-0 flex-1 border-0 bg-transparent px-0 shadow-none focus-visible:ring-0 dark:bg-transparent"
+        />
+      </label>
       {load.state === 'loading' ? (
-        <p className="text-muted-foreground py-3 text-xs">{t('approvalTab.loading')}</p>
+        <LoadingNote className="px-4 py-3">{t('approvalTab.loading')}</LoadingNote>
       ) : load.state === 'failed' ? (
-        <div className="flex flex-wrap items-center gap-2 py-3 text-xs">
+        <div className="flex flex-wrap items-center gap-2 px-4 py-3 text-sm phone:text-base">
           <span className="text-muted-foreground">{t(load.isOldPc ? 'approvalTab.oldPc' : 'approvalTab.loadFailed')}</span>
           {!load.isOldPc && (
-            <Button size="sm" variant="outline" className="h-6 px-2 text-xs" onClick={() => void fetchPage()}>
+            <Button size="sm" variant="outline" onClick={() => void fetchPage()}>
               {t('approvalTab.retry')}
             </Button>
           )}
         </div>
-      ) : load.records.length === 0 ? (
-        <p className="text-muted-foreground py-3 text-xs">{t(filter === 'all' ? 'approvalTab.empty' : 'approvalTab.emptyFilter')}</p>
+      ) : shown.length === 0 ? (
+        <p className="text-muted-foreground px-4 py-3 text-sm phone:text-base">{q ? t('v2staff.appr.searchNone') : t(filter === 'all' ? 'approvalTab.empty' : 'approvalTab.emptyFilter')}</p>
       ) : (
         <>
-          {groupByDay(load.records).map((g) => (
+          {groupByDay(shown).map((g) => (
             <div key={g.key} className="flex flex-col">
-              <div className="text-muted-foreground pt-1.5 pb-0.5 text-[11px] font-medium">{dayLabel(g.ts)}</div>
+              <div className="text-muted-foreground bg-(--surface-2) border-t px-4 pt-2 pb-1.5 text-xs leading-[18px] font-bold phone:text-base phone:leading-6">{t('v2staff.appr.day', { day: dayLabel(g.ts), n: g.records.length })}</div>
               {g.records.map((r) => (
-                <HistoryRow key={r.id} record={r} />
+                <HistoryRow key={r.id} record={r} staff={staff} />
               ))}
             </div>
           ))}
           {load.hasMore && (
-            <button
-              type="button"
-              disabled={load.isMoreLoading}
-              onClick={() => void fetchPage(load.records.at(-1)?.id)}
-              className="text-primary self-start py-1.5 text-[11px] font-semibold disabled:opacity-50"
-            >
-              {load.isMoreLoading ? t('approvalTab.loading') : t('approvalTab.more')}
-            </button>
+            <div className="border-t px-4 py-2">
+              <button type="button" disabled={load.isMoreLoading} onClick={() => void fetchPage(load.records.at(-1)?.id)} className="text-primary py-2 text-[13px] font-semibold disabled:opacity-50 phone:text-base">
+                {load.isMoreLoading ? t('approvalTab.loading') : `${t('v2staff.olderMore')} ›`}
+              </button>
+            </div>
           )}
         </>
       )}
@@ -201,37 +318,37 @@ function ApprovalHistory({ staffId, pendingKey }: { staffId: string; pendingKey:
   )
 }
 
-/** 한 줄: 결과 · 쉬운 문장(답이면 → 답) · 시각 · 누가. 누르면 원래 명령이 펼쳐진다 */
-function HistoryRow({ record: r }: { record: ApprovalRecord }) {
+/** 기록 한 줄 (시안 R.row): 얼굴 · 제목 · 종류 / 배지 · "오늘 10:12 · 내가 결정". 누르면 원래 명령이 펼쳐진다 */
+function HistoryRow({ record: r, staff }: { record: ApprovalRecord; staff: Staff }) {
   const [isOpen, setIsOpen] = useState(false)
   const result = shownResult(r)
   const command = trOr(r.summaryI18n, r.summary)
-  const headline = approvalHeadline(r)
+  const by = r.result === 'answered' && r.answer ? `“${r.answer}”` : r.actor === 'auto' ? t('v2staff.appr.by.auto') : r.actor === 'rule' ? t('v2staff.appr.by.rule') : r.actor === 'phone' ? t('v2staff.appr.by.phone') : r.actor === 'pc' ? t('v2staff.appr.by.me') : ''
   return (
-    <div className="border-b last:border-b-0">
-      <button type="button" aria-expanded={isOpen} onClick={() => setIsOpen((v) => !v)} className="hover:bg-accent/50 flex w-full items-start gap-2 rounded px-1 py-1.5 text-left text-xs">
-        <span className={cn('mt-px shrink-0 rounded px-1.5 text-[10px] font-semibold', RESULT_CLASS[result])}>{t(`approvalTab.result.${result}` as TKey)}</span>
+    <div className="border-t first:border-t-0">
+      <button type="button" aria-expanded={isOpen} onClick={() => setIsOpen((v) => !v)} className="hover:bg-(--fill) flex min-h-16 w-full items-start gap-3 px-4 py-3 text-left">
+        <Avatar avatar={staff.avatar} name={staff.name} teamId={staff.teamId} className="size-8 shrink-0" />
         <span className="min-w-0 flex-1">
-          <span className={cn('block break-words', !isOpen && 'line-clamp-2')}>{headline}</span>
-          {r.answer && <span className="text-muted-foreground block truncate">→ {r.answer}</span>}
+          <span className={cn('block text-sm leading-5 [overflow-wrap:anywhere] phone:text-base phone:leading-6', !isOpen && 'line-clamp-2')}>
+            <b className="font-semibold">{approvalHeadline(r)}</b>
+            <span className="text-muted-foreground"> · {t(`v2staff.appr.kind.${result}` as TKey)}</span>
+          </span>
+          <span className="text-muted-foreground mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs phone:text-base">
+            <StateBadge tone={RESULT_TONE[result]}>{t(`v2staff.appr.badge.${result}` as TKey)}</StateBadge>
+            <span className="min-w-0 truncate">
+              {whenLabel(r.decidedAt)}
+              {by && ` · ${by}`}
+            </span>
+          </span>
         </span>
-        <span className="text-muted-foreground shrink-0 text-right text-[10px] leading-tight tabular-nums">
-          {fmtDate(r.decidedAt, { hour: '2-digit', minute: '2-digit' })}
-          {r.actor && (
-            <>
-              <br />
-              {t(`approvalTab.actor.${r.actor}`)}
-            </>
-          )}
-        </span>
-        <ChevronRightIcon className={cn('text-muted-foreground mt-0.5 size-3.5 shrink-0 transition-transform', isOpen && 'rotate-90')} />
+        <ChevronRightIcon aria-hidden className={cn('text-muted-foreground mt-1.5 size-4 shrink-0 transition-transform', isOpen && 'rotate-90')} />
       </button>
       {isOpen && (
-        <div className="mb-1.5 ml-1 flex flex-col gap-1 text-[11px]">
+        <div className="mx-4 mb-3 flex flex-col gap-1 pl-11 text-xs phone:text-base">
           <span className="text-muted-foreground">
-            {t('approvalTab.command')} · {r.toolName}
+            {t('v2staff.appr.command')} · {r.toolName}
           </span>
-          <pre className="bg-muted max-h-40 overflow-auto rounded p-2 font-mono break-all whitespace-pre-wrap">{command}</pre>
+          <pre className="bg-(--surface-2) max-h-40 overflow-auto rounded-lg p-2 font-mono text-[11px] break-all whitespace-pre-wrap">{command}</pre>
         </div>
       )}
     </div>

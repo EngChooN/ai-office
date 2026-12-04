@@ -1,0 +1,49 @@
+// 직원 패널 2.0 (시안 report/a/staff-panel.js) — 소스 확인: 머리·탭·대화방 입력줄·결재 탭·⋯ 메뉴 — npm test
+import assert from 'node:assert/strict'
+import fs from 'node:fs'
+import { test } from 'node:test'
+
+const read = (p: string) => fs.readFileSync(new URL(`../src/renderer/features/${p}`, import.meta.url), 'utf8')
+
+test('머리: 미니 뷰·글자 크기·토큰/비용 줄이 없고, [일 시키기]는 새 업무 창(담당 미리 채움)', () => {
+  const panel = read('StaffPanel.tsx')
+  assert.doesNotMatch(panel, /LiveMiniView|logFont|staffPanel\.usage\.tokens|staffPanel\.font\./)
+  assert.match(panel, /openNewTask\(\{ assigneeId: staff\.id \}\)/)
+  assert.match(panel, /<PanelMenu\n/)
+})
+
+test('대화 탭: 멈추기는 진행 띠로, 일하는 중엔 "끝나면 보내기·지금 끼어들기" 고르기 칩 + 보내기 버튼 하나', () => {
+  const panel = read('StaffPanel.tsx')
+  assert.match(panel, /<RunStrip /)
+  assert.match(panel, /setSendMode\('now'\)/)
+  assert.equal((panel.match(/<SendIcon \/>/g) ?? []).length >= 1, true)
+  assert.doesNotMatch(panel, /<ZapIcon|staffPanel\.composer\.queue\)|CircleStopIcon/)
+  // 보내기 실패는 알림 대신 내 말풍선 아래 실패 상자 (다시 보내기·계정 연결 확인·고쳐 보내기) — 알림은 외부 직원 분신 보내기에만 남는다
+  assert.equal(panel.match(/common\.sendFailedKept/g)?.length, 1)
+  assert.match(panel, /setFailed\(payload\)/)
+  assert.match(panel, /v2staff\.sendFail\.retry/)
+})
+
+test('결재 띠: 바로 [승인] 없이 [결재 보기]만 (design D12)', () => {
+  const band = read('ApprovalBand.tsx')
+  assert.doesNotMatch(band, /office\.decide|bandApproveId/)
+  assert.match(band, /v2staff\.band\.view/)
+})
+
+test('결재 탭: 칩 두 개로 기다리는/내린 결재, 카드에 이 일 멈추기 없음, 자동 승인은 고급 안에', () => {
+  const tab = read('ApprovalTab.tsx')
+  assert.match(tab, /v2staff\.appr\.waitChip/)
+  assert.match(tab, /v2staff\.appr\.histChip/)
+  assert.doesNotMatch(tab, /<StopWorkButton/)
+  assert.match(tab, /<QuestionBox [^>]*hideStop/)
+  assert.match(tab, /<AdvDetails note=\{t\('v2staff\.appr\.autoAdv'\)\}>/)
+})
+
+test('⋯ 메뉴: 퇴사는 window.confirm 대신 앱 확인 창, 업무 모드면 생김새 바꾸기 대신 안내', () => {
+  const menu = read('staffPanel/PanelMenu.tsx')
+  assert.doesNotMatch(menu, /window\.confirm\(/)
+  assert.match(menu, /function RetireDialog/)
+  assert.match(menu, /isHired && !isWorkMode && \(/)
+  assert.match(menu, /v2staff\.menu\.workNote/)
+  assert.match(menu, /saveStaffLog\(staff\.id\)/)
+})

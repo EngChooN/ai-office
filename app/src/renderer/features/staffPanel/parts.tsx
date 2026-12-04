@@ -1,0 +1,185 @@
+import { useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { CheckIcon, HourglassIcon, PauseIcon, PlayIcon } from 'lucide-react'
+import { Badge } from '@/components/ui/badge'
+import { cn } from '@/lib/utils'
+import { t, type TKey } from '@shared/i18n'
+import { approvalImpact } from '@shared/todayQueue'
+import type { Approval } from '@shared/types'
+
+// 직원 패널·비서 화면이 같이 쓰는 작은 부품 (시안 kit.js: badge·impact·adv·clamp·loading·skeleton)
+
+/** 상태 배지 색 = 시안 badge 종류. 앞 기호는 글자 대신 아이콘 (20종 이모지 규칙) */
+export type Tone = 'ok' | 'wait' | 'info' | 'err' | 'neutral' | 'question' | 'pause'
+
+const TONE_VARIANT: Record<Tone, 'ok' | 'wait' | 'info' | 'err' | 'neutral'> = { ok: 'ok', wait: 'wait', info: 'info', err: 'err', neutral: 'neutral', question: 'wait', pause: 'neutral' }
+
+/** 배지 앞 표시: ✓ / 모래시계 / ▶ / ! / – / ? / 일시정지 */
+export function ToneMark({ tone, className }: { tone: Tone; className?: string }) {
+  const icon = 'size-3 shrink-0'
+  if (tone === 'ok') return <CheckIcon aria-hidden className={cn(icon, className)} strokeWidth={3} />
+  if (tone === 'wait') return <HourglassIcon aria-hidden className={cn(icon, className)} strokeWidth={2.4} />
+  if (tone === 'info') return <PlayIcon aria-hidden className={cn(icon, 'fill-current', className)} />
+  if (tone === 'pause') return <PauseIcon aria-hidden className={cn(icon, className)} strokeWidth={3} />
+  return (
+    <span aria-hidden className={cn('font-extrabold', className)}>
+      {tone === 'err' ? '!' : tone === 'question' ? '?' : '–'}
+    </span>
+  )
+}
+
+export function StateBadge({ tone, children, className }: { tone: Tone; children: ReactNode; className?: string }) {
+  return (
+    <Badge variant={TONE_VARIANT[tone]} className={cn('phone:h-auto phone:min-h-6 phone:text-base phone:whitespace-normal', className)}>
+      <ToneMark tone={tone} />
+      {children}
+    </Badge>
+  )
+}
+
+/** 영향 한 줄 (시안 R.impact): 승인 전에 '무슨 일이 생기는지'를 쉬운 말 알약으로 */
+export function ImpactList({ items, className }: { items: readonly string[]; className?: string }) {
+  if (items.length === 0) return null
+  return (
+    <ul className={cn('flex min-w-0 flex-wrap gap-x-2 gap-y-1', className)}>
+      {items.map((it) => (
+        <li key={it} className="bg-(--fill) text-foreground inline-flex items-center rounded-(--r-pill) px-2.5 py-0.5 text-[13px] leading-5 [overflow-wrap:anywhere] phone:text-base phone:leading-6">
+          {it}
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+/** 결재 영향 한 줄 — 결재함 상세와 같은 계산(approvalImpact)·같은 문구. 모르는 것은 '확인 못 함'으로 (안전하다고 지어내지 않는다) */
+export function approvalImpactItems(a: Pick<Approval, 'toolName' | 'summary' | 'effectGuess' | 'questions'>): string[] {
+  if (a.questions) return []
+  const imp = approvalImpact(a)
+  const items = [t(`pending.impact.short.files.${imp.files}` as TKey), t(`pending.impact.short.outside.${imp.outside}` as TKey)]
+  if (imp.install) items.unshift(t('pending.impact.short.install'))
+  return [...new Set(items)]
+}
+
+/** 고급 접기 (시안 R.adv): 처음 쓰는 사람에게 필요 없는 설정을 접어 둔다(기본 닫힘). note는 접힌 줄 설명 */
+export function AdvDetails({ note, label = t('v2staff.tab.adv'), children, className }: { note: string; label?: string; children: ReactNode; className?: string }) {
+  return (
+    <details className={cn('group bg-(--surface) min-w-0 rounded-(--r-in)', className)}>
+      <summary className="text-muted-foreground flex min-h-11 cursor-pointer list-none items-center gap-2 px-3.5 py-2 text-[13px] leading-5 font-semibold phone:min-h-12 phone:text-base phone:leading-6 [&::-webkit-details-marker]:hidden">
+        <span className="bg-(--fill) text-foreground inline-flex h-[22px] shrink-0 items-center rounded-(--r-pill) px-2.5 text-xs phone:h-auto phone:text-base">{label}</span>
+        <span className="min-w-0 [overflow-wrap:anywhere]">{note}</span>
+        <span aria-hidden className="ml-auto size-2 shrink-0 translate-x-[-2px] translate-y-[-2px] rotate-45 border-r-[1.6px] border-b-[1.6px] border-current transition-transform group-open:translate-y-[2px] group-open:rotate-[-135deg]" />
+      </summary>
+      <div className="flex min-w-0 flex-col gap-2.5 px-3.5 pt-1 pb-3.5">{children}</div>
+    </details>
+  )
+}
+
+/** 불러오는 중 한 줄 (시안 .loading-note): 돌아가는 고리 + 글 */
+export function LoadingNote({ children, className }: { children: ReactNode; className?: string }) {
+  return (
+    <div role="status" className={cn('text-muted-foreground flex items-center gap-2 text-[13px] leading-5 phone:text-base phone:leading-6', className)}>
+      <span aria-hidden className="size-3.5 shrink-0 animate-spin rounded-full border-2 border-(--line) border-t-primary motion-reduce:animate-none" />
+      {children}
+    </div>
+  )
+}
+
+/** 말풍선 자리 회색 막대 3개 (시안 loading 상태) — 화면 읽기에는 숨긴다 */
+export function BubbleSkeleton({ tall = 66 }: { tall?: number }) {
+  return (
+    <div aria-hidden className="flex flex-col gap-4">
+      <div className="flex items-center gap-3">
+        <span className="bg-(--surface-2) size-8 shrink-0 rounded-full" />
+        <span className="bg-(--surface-2) h-11 w-[55%] rounded-md" />
+      </div>
+      <div className="flex justify-end">
+        <span className="bg-(--surface-2) h-9 w-[40%] rounded-md" />
+      </div>
+      <div className="flex items-center gap-3">
+        <span className="bg-(--surface-2) size-8 shrink-0 rounded-full" />
+        <span className="bg-(--surface-2) w-[65%] rounded-md" style={{ height: tall }} />
+      </div>
+    </div>
+  )
+}
+
+/** 긴 글 접기: lines줄이 넘으면 접고 '더 보기 (전체 n줄)'. 폭이 바뀌면 다시 잰다 */
+export function Clamp({ lines, children, moreKey = 'v2staff.clampMore', lessKey = 'v2staff.clampLess', className }: { lines: number; children: ReactNode; moreKey?: 'v2staff.clampMore' | 'v2sec.more'; lessKey?: 'v2staff.clampLess' | 'v2sec.less'; className?: string }) {
+  const id = useId()
+  const ref = useRef<HTMLDivElement>(null)
+  const [isOpen, setIsOpen] = useState(false)
+  const [total, setTotal] = useState(0) // 넘칠 때만 전체 줄 수, 아니면 0
+  useLayoutEffect(() => {
+    const el = ref.current
+    if (!el || isOpen) return
+    const measure = () => {
+      if (el.scrollHeight <= el.clientHeight + 1) return setTotal(0)
+      const p = el.querySelector('p') ?? el
+      const lh = parseFloat(getComputedStyle(p).lineHeight) || parseFloat(getComputedStyle(p).fontSize) * 1.5
+      setTotal(Math.max(lines + 1, Math.round(el.scrollHeight / lh)))
+    }
+    measure()
+    const ro = new ResizeObserver(measure)
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [isOpen, lines, children])
+  return (
+    <div className={cn('min-w-0', className)}>
+      <div id={id} ref={ref} className="overflow-hidden" style={isOpen ? undefined : { display: '-webkit-box', WebkitLineClamp: lines, WebkitBoxOrient: 'vertical' }}>
+        {children}
+      </div>
+      {(total > 0 || isOpen) && (
+        <button type="button" aria-expanded={isOpen} aria-controls={id} onClick={() => setIsOpen((v) => !v)} className="text-primary py-1 text-[13px] leading-5 font-semibold hover:underline phone:text-base phone:leading-6">
+          {isOpen ? t(lessKey) : t(moreKey, { n: total })}
+        </button>
+      )}
+    </div>
+  )
+}
+
+/** 띠 (시안 R.banner): wait·err·info·ok */
+export function Banner({ tone, title, desc, actions, className }: { tone: 'wait' | 'err' | 'info' | 'ok'; title: ReactNode; desc?: ReactNode; actions?: ReactNode; className?: string }) {
+  return (
+    <div
+      role={tone === 'err' ? 'alert' : 'status'}
+      className={cn(
+        'flex min-w-0 flex-wrap items-start gap-x-2.5 gap-y-2 rounded-(--r-in) px-4 py-3 text-sm leading-5 phone:text-base phone:leading-6',
+        tone === 'wait' && 'bg-(--wait-bg) text-(--wait)',
+        tone === 'err' && 'bg-(--err-bg) text-(--err)',
+        tone === 'info' && 'bg-(--sel) text-(--primary-press)',
+        tone === 'ok' && 'bg-(--ok-bg) text-(--ok)',
+        className,
+      )}
+    >
+      <div className="min-w-[140px] flex-1">
+        <b className="block font-semibold">{title}</b>
+        {desc && <span className="block">{desc}</span>}
+      </div>
+      {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
+    </div>
+  )
+}
+
+/** 완료 상자 (시안 .donebox) */
+export function DoneBox({ title, children, actions, className }: { title: ReactNode; children?: ReactNode; actions?: ReactNode; className?: string }) {
+  return (
+    <div role="status" className={cn('bg-(--ok-bg) text-foreground rounded-(--r-in) p-4', className)}>
+      <div className="flex items-center gap-1.5 text-base leading-6 font-bold text-(--ok)">
+        <CheckIcon aria-hidden className="size-4 shrink-0" strokeWidth={3} />
+        {title}
+      </div>
+      {children && <div className="mt-1 text-[13px] leading-5 phone:text-base phone:leading-6">{children}</div>}
+      {actions && <div className="mt-3 flex flex-wrap gap-2">{actions}</div>}
+    </div>
+  )
+}
+
+/** 실패 상자 (시안 .failbox) */
+export function FailBox({ title, children, actions, className }: { title: ReactNode; children?: ReactNode; actions?: ReactNode; className?: string }) {
+  return (
+    <div role="alert" className={cn('bg-(--err-bg) rounded-(--r-in) p-3', className)}>
+      <b className="block text-sm leading-5 font-semibold text-(--err) phone:text-base phone:leading-6">! {title}</b>
+      {children && <div className="text-foreground mt-0.5 text-[13px] leading-5 phone:text-base phone:leading-6">{children}</div>}
+      {actions && <div className="mt-2 flex flex-wrap gap-2">{actions}</div>}
+    </div>
+  )
+}

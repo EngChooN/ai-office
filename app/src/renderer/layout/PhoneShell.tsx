@@ -123,6 +123,12 @@ function PhoneTopBar() {
         <Button size="icon" variant="ghost" className={cn(HEADER_ICON, view === 'secretary' && 'gsel text-primary')} onClick={() => setView('secretary')} aria-label={t('shell.secretary')}>
           <SparklesIcon className="size-5" />
         </Button>
+        {/* 빠른 비서(⌘K 창과 같은 것): 업무·직원 찾기·비서에게 묻기 — 아래 시트로 열린다 */}
+        {!isSplitChat && (
+          <Button size="icon" variant="ghost" className={HEADER_ICON} onClick={() => useOffice.getState().setQuickSecretaryOpen(true)} aria-label={t('v2sec.topbar')}>
+            <SearchIcon className="size-5" />
+          </Button>
+        )}
         <Button size="icon" variant="ghost" className={HEADER_ICON} onClick={() => setHireOpen(true)} aria-label={t('shell.hire')} data-tour="hire">
           <UserPlusIcon className="size-5" />
         </Button>

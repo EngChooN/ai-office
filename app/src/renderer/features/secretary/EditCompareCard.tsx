@@ -3,12 +3,12 @@ import { CheckIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { useNow } from '@/features/status'
-import { CARD_TTL_MS } from '@shared/secretaryTools'
 import { applyHunks, changeCount, diffHunks, type Hunk } from '@shared/textDiff'
 import type { SecretaryCard } from '@shared/types'
 import { Words } from './CompareView'
 import { requestSecretaryDraft } from './draft'
 import { t } from '@shared/i18n'
+import { CardHead, cardFrameClass, cardPhase, isCardExpired, useClosedCards } from './cardView'
 
 // 첨삭 비교 (secretary-ui.md 4-4): 원문·다듬은 안을 나란히(좁으면 위아래). 지운 말은 취소선, 더한 말은 밑줄 — 색만으로 구분하지 않는다
 // [적용]·[일부 적용]은 확인 카드와 같은 길(secretaryRun)로, 그사이 원문이 바뀌었으면 main이 멈춘다
@@ -49,7 +49,11 @@ export function EditCompareCard({ card }: { card: SecretaryCard }) {
   const [chosen, setChosen] = useState<Set<number>>(() => new Set(ids))
   const [isSending, setIsSending] = useState(false)
   const isPending = card.status === 'pending'
-  const isExpired = card.status === 'expired' || (isPending && now - card.createdAt > CARD_TTL_MS)
+  const isExpired = isCardExpired(card, now)
+  const closed = useClosedCards((st) => st.ids)
+  const phase = cardPhase(card, now, closed)
+  // 카드 머리 (시안 확인 카드와 같은 틀): 배지 + "첨삭 · 바뀐 곳 n군데"
+  const head = <CardHead card={card} phase={phase} kindLabel={`${t('v2sec.kind.edit')} · ${t('v2sec.meta.changes', { n: changeCount(hunks) })}`} />
 
   const apply = async (revised?: string) => {
     setIsSending(true)
@@ -69,7 +73,8 @@ export function EditCompareCard({ card }: { card: SecretaryCard }) {
 
   if (card.status === 'done')
     return (
-      <div className="bg-card flex flex-col gap-2 rounded-xl border p-4 text-sm">
+      <div className={cardFrameClass(phase)}>
+        {head}
         <span className="flex items-center gap-1.5 font-semibold">
           <CheckIcon className="text-status-working size-4" /> {t('secretary.diff.applied', { target: edit.targetLabel })}
         </span>
@@ -81,14 +86,11 @@ export function EditCompareCard({ card }: { card: SecretaryCard }) {
     )
 
   return (
-    <div className={cn('bg-card @container flex flex-col gap-3 rounded-xl border p-4 text-sm', (card.status === 'cancelled' || card.status === 'replaced') && 'opacity-60')}>
-      <div className="flex flex-wrap items-baseline gap-2">
-        <span className="font-semibold">{card.title}</span>
-        {isExpired && <span className="text-status-waiting text-xs">{t('secretary.expired')}</span>}
-        {card.status === 'cancelled' && <span className="text-muted-foreground text-xs">{t('secretary.cancelled')}</span>}
-      </div>
+    <div className={cardFrameClass(phase)}>
+      {head}
+      <h3 className="line-clamp-2 text-base leading-6 font-semibold [overflow-wrap:anywhere]">{card.title}</h3>
       {edit.reasons.length > 0 && (
-        <div className="bg-muted rounded-lg p-3 text-xs">
+        <div className="bg-(--surface-2) rounded-(--r-in) p-3 text-xs phone:text-base">
           <span className="font-semibold">{t('secretary.diff.reason')}</span>
           <ul className="mt-1 list-disc pl-4">
             {edit.reasons.map((r) => (
@@ -115,11 +117,11 @@ export function EditCompareCard({ card }: { card: SecretaryCard }) {
           </Button>
         </div>
       )}
-      {card.status === 'failed' && <p className="text-status-error text-xs">{card.steps[0]?.error ?? t('secretary.diff.applyFailed')}</p>}
+      {card.status === 'failed' && <p className="text-xs text-(--err) phone:text-base">{card.steps[0]?.error ?? t('secretary.diff.applyFailed')}</p>}
       {isPending && !isExpired && !isPartial && (
         <div className="flex flex-wrap items-center gap-2 border-t pt-3">
-          <Button size="sm" variant="ghost" className="mr-auto" disabled={isSending} onClick={() => void window.office.secretaryCancel(card.id)}>
-            {t('common.cancel')}
+          <Button size="sm" variant="outline" className="mr-auto" disabled={isSending} onClick={() => void window.office.secretaryCancel(card.id)}>
+            {t('v2sec.card.reject')}
           </Button>
           <Button size="sm" variant="outline" disabled={isSending} onClick={() => requestSecretaryDraft(t('secretary.diff.morePrefill'))}>
             {t('secretary.diff.refine')}
@@ -130,7 +132,7 @@ export function EditCompareCard({ card }: { card: SecretaryCard }) {
             </Button>
           )}
           <Button size="sm" disabled={isSending} onClick={() => void apply()}>
-            <CheckIcon /> {isSending ? t('secretary.diff.applying') : t('secretary.diff.apply')}
+            {isSending ? t('secretary.diff.applying') : t('secretary.diff.apply')}
           </Button>
         </div>
       )}
@@ -150,7 +152,7 @@ export function EditCompareCard({ card }: { card: SecretaryCard }) {
       {isExpired && (
         <div className="flex justify-end border-t pt-3">
           <Button size="sm" variant="outline" onClick={() => void window.office.secretaryAsk(t('secretary.ask.refine', { target: edit.targetLabel }))}>
-            {t('secretary.recheck')}
+            {t('v2sec.meta.recheck')}
           </Button>
         </div>
       )}

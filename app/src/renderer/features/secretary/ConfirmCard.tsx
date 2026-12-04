@@ -1,23 +1,46 @@
 import { useState } from 'react'
-import { AlertTriangleIcon, CheckIcon, MinusIcon, RotateCwIcon, XIcon } from 'lucide-react'
+import { AlertTriangleIcon, CheckIcon, MinusIcon, PencilIcon, RotateCwIcon, XIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { cn } from '@/lib/utils'
+import { useOffice, type View } from '@/store'
 import { useNow } from '@/features/status'
-import { CARD_TTL_MS } from '@shared/secretaryTools'
 import type { SecretaryBatchItem, SecretaryCard, SecretaryStep } from '@shared/types'
 import { t, tr, type TKey } from '@shared/i18n'
 import { NativeSelect } from '@/components/ui/select'
 import { useProviders } from '../ProviderCards'
 import { CompareList } from './CompareView'
+import { DoneBox, FailBox, ImpactList, ToneMark } from '../staffPanel/parts'
+import { CardHead, cardFrameClass, cardPhase, NOT_REPEATABLE, useClosedCards } from './cardView'
 
-// 확인 카드 (secretary-ui.md 4-1~4-3): 기획 카드 틀 + 하위 업무 줄. [실행]을 눌러야만 앱이 실행한다 (main secretaryCore)
-
-/** 다시 하면 하나 더 생기는 일 — [이어서 하기] 전에 이미 됐는지 확인하라고 알린다 (한리뷰 낮음) */
-const NOT_REPEATABLE = new Set(['hire', 'createTeam', 'createLab', 'createTask', 'sendChat', 'instruct', 'interrupt', 'forkExternal', 'startMeeting', 'startRun', 'saveSchedule', 'runScheduleNow', 'recruitExternal'])
+// 확인 카드 (시안 secretary.js confirmCard): 상태 배지 + "확인 카드 · n단계" · 제목 · 번호 원 단계 · 바뀌는 것 · 비교 ·
+// "10분 안에 승인하지 않으면 다시 확인해요" + [반려] [고치기] [승인]. [승인]을 눌러야만 앱이 실행한다 (main secretaryCore)
 
 /** 위험 카드의 동사 버튼 */
 const DANGER_VERB: Record<string, TKey> = { fire: 'secretary.danger.fire', deleteTeam: 'secretary.danger.deleteTeam', deleteLab: 'secretary.danger.deleteLab', deleteManual: 'secretary.danger.deleteManual' }
+
+/** 끝난 카드 [결과 보기]가 여는 화면 — 마지막으로 성공한 단계의 일 */
+const RESULT_VIEW: Record<string, View> = {
+  hire: 'org', updateStaff: 'org', fire: 'org', changeEngine: 'org', setEquipment: 'org', setRefDocs: 'org', moveStaff: 'org', recruitExternal: 'org',
+  createTeam: 'org', updateTeam: 'org', deleteTeam: 'org', mergeTeams: 'org', createLab: 'org', updateLab: 'org', deleteLab: 'org',
+  createTask: 'board', updateTask: 'board', assignTask: 'board', deleteTask: 'board', deleteTasks: 'board', mergeTasks: 'board', startTasks: 'board', stopTask: 'board', resumePlan: 'board', reviewPlan: 'board',
+  instruct: 'chat', interrupt: 'chat', sendChat: 'chat', saveChatReservation: 'chat', chatReservationAction: 'chat',
+  startMeeting: 'meeting', answerMeetingDecision: 'meeting', endMeeting: 'meeting', resolveMeetingOutcome: 'meeting',
+  saveSchedule: 'schedule', deleteSchedule: 'schedule', runScheduleNow: 'schedule',
+  saveManual: 'manuals', deleteManual: 'manuals', trainStaff: 'manuals', trainGroups: 'manuals', startRun: 'manuals',
+  saveKnowledge: 'knowledge', deleteKnowledge: 'knowledge',
+  decide: 'inbox', answerQuestion: 'inbox', setAutoApprove: 'inbox', approveAlways: 'inbox', deleteApprovalRule: 'settings', updateSettings: 'settings',
+}
+const BOARD_METHODS = new Set(['createTask', 'updateTask', 'assignTask', 'startTasks', 'stopTask', 'mergeTasks', 'resumePlan'])
+const methodsOf = (card: SecretaryCard) => card.steps.flatMap((s) => (s.items ?? [s]).filter((x) => x.status === 'done').map((x) => x.method))
+/** 끝난 카드가 보여 줄 화면 (모르면 null) */
+export function resultViewOf(card: SecretaryCard): View | null {
+  const views = methodsOf(card)
+    .map((m) => RESULT_VIEW[m])
+    .filter(Boolean)
+  return views.at(-1) ?? null
+}
+export const touchesBoard = (card: SecretaryCard) => methodsOf(card).some((m) => BOARD_METHODS.has(m))
 
 /** 단계 이름·내용을 지금 언어로 — 키가 없는 예전 카드는 저장된 글자 그대로 */
 const labelOf = (s: SecretaryStep | SecretaryBatchItem) => (s.labelI18n ? tr(s.labelI18n) : s.label)
@@ -27,45 +50,50 @@ const detailOf = (s: SecretaryStep | SecretaryBatchItem) => (s.detailI18n ? s.de
 function BatchItem({ item, isChoosing, isOn, onToggle }: { item: SecretaryBatchItem; isChoosing: boolean; isOn: boolean; onToggle: () => void }) {
   const isOff = isChoosing ? !isOn : item.isExcluded
   return (
-    <li className={cn('flex items-start gap-1.5 text-[11px]', isOff && 'opacity-50')}>
+    <li className={cn('flex items-start gap-1.5 text-xs leading-[18px] phone:text-base phone:leading-6', isOff && 'opacity-50')}>
       {isChoosing ? (
         <input type="checkbox" checked={isOn} onChange={onToggle} aria-label={t('secretary.batch.include')} className="mt-0.5 shrink-0" />
       ) : item.status === 'done' ? (
-        <CheckIcon className="text-status-working size-3.5 shrink-0" aria-label={t('secretary.step.done')} />
+        <CheckIcon className="text-(--ok) size-3.5 shrink-0" aria-label={t('secretary.step.done')} />
       ) : item.status === 'failed' ? (
-        <XIcon className="text-status-error size-3.5 shrink-0" aria-label={t('secretary.step.failed')} />
+        <XIcon className="text-(--err) size-3.5 shrink-0" aria-label={t('secretary.step.failed')} />
       ) : (
         <MinusIcon className={cn('size-3.5 shrink-0', item.status === 'running' ? 'text-primary animate-pulse' : 'text-muted-foreground')} aria-label={item.isExcluded ? t('secretary.batch.excluded') : t('secretary.step.skipped')} />
       )}
       <div className="flex min-w-0 flex-1 flex-col">
-        <span className={cn('break-words', item.risk === 'caution' && 'text-status-waiting', isOff && 'line-through')}>
+        <span className={cn('break-words', item.risk === 'caution' && 'text-(--wait)', isOff && 'line-through')}>
           <span className="font-medium">{labelOf(item)}</span> {item.detail && <span className="selectable whitespace-pre-wrap">{detailOf(item)}</span>}
         </span>
-        {item.status === 'failed' && item.error && <span className="text-status-error">{item.error}</span>}
+        {item.status === 'failed' && item.error && <span className="text-(--err)">{item.error}</span>}
       </div>
     </li>
   )
 }
 
-function StepMark({ step, no }: { step: SecretaryStep; no: number }) {
-  if (step.status === 'done') return <CheckIcon className="text-status-working size-5 shrink-0" aria-label={t('secretary.step.done')} />
-  if (step.status === 'failed') return <XIcon className="text-status-error size-5 shrink-0" aria-label={t('secretary.step.failed')} />
-  if (step.status === 'skipped') return <MinusIcon className="text-muted-foreground size-5 shrink-0" aria-label={t('secretary.step.skipped')} />
-  return <span className={cn('bg-muted flex size-5 shrink-0 items-center justify-center rounded-full text-[11px] tabular-nums', step.status === 'running' && 'bg-primary text-primary-foreground animate-pulse')}>{no}</span>
+/** 단계 번호 원 (시안 .secretary-steps .no): 끝남 ✓ · 실패 ! · 실행 중 ▶ · 건너뜀 – · 그 밖엔 번호 */
+function StepNo({ step, no }: { step: SecretaryStep; no: number }) {
+  const base = 'inline-flex size-[22px] shrink-0 items-center justify-center rounded-full text-xs font-bold tabular-nums'
+  if (step.status === 'done') return <span className={cn(base, 'bg-(--ok-bg) text-(--ok)')} aria-label={t('secretary.step.done')}><ToneMark tone="ok" /></span>
+  if (step.status === 'failed') return <span className={cn(base, 'bg-(--err-bg) text-(--err)')} aria-label={t('secretary.step.failed')}>!</span>
+  if (step.status === 'running') return <span className={cn(base, 'bg-(--sel) text-(--primary-press) animate-pulse motion-reduce:animate-none')} aria-label={t('secretary.running')}><ToneMark tone="info" /></span>
+  if (step.status === 'skipped') return <span className={cn(base, 'bg-(--surface-2) text-muted-foreground')} aria-label={t('secretary.step.skipped')}>–</span>
+  return <span className={cn(base, 'bg-(--surface-2)')}>{no}</span>
 }
 
 export function ConfirmCard({ card }: { card: SecretaryCard }) {
   const now = useNow(30_000)
+  const closed = useClosedCards((s) => s.ids)
+  const closeCard = useClosedCards((s) => s.close)
+  const setView = useOffice((s) => s.setView)
   const [isEditing, setIsEditing] = useState(false)
   const [edits, setEdits] = useState<Record<number, Record<string, string>>>({})
   const [isSending, setIsSending] = useState(false)
   const { status: providers } = useProviders(isEditing)
   // 묶음에서 뺀 항목: 단계 번호 → 항목 번호들 (1부터 — secretaryRun의 excluded와 같은 모양)
   const [excluded, setExcluded] = useState<Record<number, number[]>>({})
-  const isPending = card.status === 'pending'
-  const isExpired = card.status === 'expired' || (isPending && now - card.createdAt > CARD_TTL_MS)
+  const phase = cardPhase(card, now, closed)
+  const isWaiting = phase === 'wait'
   const isDanger = card.risk === 'danger'
-  const isResult = card.status === 'done' || card.status === 'failed' || card.status === 'running'
   const failedAt = card.steps.findIndex((s) => s.status === 'failed')
   const canEdit = !isDanger && card.steps.some((s) => s.editable)
 
@@ -89,55 +117,36 @@ export function ConfirmCard({ card }: { card: SecretaryCard }) {
   // 고를 수 있는 항목이 모두 빠지면 실행할 게 없다
   const isAllExcluded = card.steps.every((s, i) => s.items && (excluded[i + 1]?.length ?? 0) >= s.items.length)
   const dangerKey = card.steps.flatMap((s) => s.items ?? [s]).map((s) => DANGER_VERB[s.method]).find(Boolean)
-  const dangerVerb = dangerKey ? t(dangerKey) : t('secretary.run')
-
-  const summary =
-    card.status === 'done'
-      ? t('secretary.result.allDone')
-      : card.status === 'failed'
-        ? failedAt > 0
-          ? t('secretary.result.stoppedAt', { done: failedAt, at: failedAt + 1 })
-          : t('secretary.result.stoppedAtFirst')
-        : card.status === 'running'
-          ? t('secretary.running')
-          : ''
+  const view = resultViewOf(card)
+  const doneSummary = card.steps.map(labelOf).join(' · ')
 
   return (
-    <div
-      className={cn(
-        'bg-card @container flex flex-col gap-3 rounded-xl border p-4 text-sm',
-        isPending && !isExpired && (isDanger ? 'border-status-error' : 'border-status-waiting'),
-        (card.status === 'cancelled' || card.status === 'replaced') && 'opacity-60',
-      )}
-    >
-      <div className="flex flex-wrap items-baseline gap-2">
-        <span className="font-semibold">{isResult ? t('secretary.result.title') : card.title}</span>
-        {isResult ? <span className="text-muted-foreground text-xs">{summary}</span> : card.steps.length > 1 && <span className="text-muted-foreground text-xs">{t('secretary.stepCount', { n: card.steps.length })}</span>}
-        {isExpired && <span className="text-status-waiting text-xs">{t('secretary.expired')}</span>}
-        {card.status === 'cancelled' && <span className="text-muted-foreground text-xs">{t('secretary.cancelled')}</span>}
-        {card.status === 'replaced' && <span className="text-muted-foreground text-xs">{t('secretary.replaced')}</span>}
-      </div>
-      {isDanger && isPending && !isExpired && <p className="text-status-error text-xs font-medium">{t('secretary.dangerWarn')}</p>}
+    <article className={cardFrameClass(phase)} aria-label={`${t('v2sec.kind.card')} ${card.title}`}>
+      <CardHead card={card} phase={phase} kindLabel={t('v2sec.card.head', { n: card.steps.length })} />
+      <h3 className="line-clamp-2 text-base leading-6 font-semibold [overflow-wrap:anywhere]" title={card.title}>
+        {card.title}
+      </h3>
+      {isDanger && isWaiting && <FailBox title={t('secretary.dangerWarn')} />}
       <ol className="flex flex-col gap-1.5">
         {card.steps.map((s, i) => (
-          <li key={i} className={cn('flex gap-2 rounded-lg border p-2', s.status === 'skipped' && 'opacity-60')}>
-            <StepMark step={s} no={i + 1} />
-            <div className="flex min-w-0 flex-1 flex-col gap-1">
-              <span className={cn('text-xs font-medium break-words', s.risk === 'caution' && 'text-status-waiting', s.risk === 'danger' && 'text-status-error')}>{labelOf(s)}</span>
+          <li key={i} className={cn('flex min-w-0 items-start gap-2.5 text-[13px] leading-5 phone:text-base phone:leading-6', s.status === 'skipped' && 'text-muted-foreground')}>
+            <StepNo step={s} no={i + 1} />
+            <div className="flex min-w-0 flex-1 flex-col gap-0.5 [overflow-wrap:anywhere]">
+              <span className={cn('font-medium', s.risk === 'caution' && 'text-(--wait)', s.risk === 'danger' && 'text-(--err)')}>{labelOf(s)}</span>
               {/* 앱이 실제 인자로 만든 내용 — 실행될 지시 문장·시간·폴더·권한 값을 줄이지 않고 보인다 */}
-              {s.detail && <span className="selectable text-[11px] break-words whitespace-pre-wrap">{detailOf(s)}</span>}
+              {s.detail && <span className="text-muted-foreground selectable text-xs leading-[18px] whitespace-pre-wrap phone:text-base phone:leading-6">{detailOf(s)}</span>}
               {/* 비서(모델)가 붙인 설명은 보조로만 */}
-              {s.note && <span className="text-muted-foreground text-[11px] break-words">{t('secretary.stepNote', { note: s.note })}</span>}
-              {s.status === 'failed' && s.error && <span className="text-status-error text-[11px]">{s.error}</span>}
-              {s.status === 'skipped' && !s.items && <span className="text-muted-foreground text-[11px]">{t('secretary.step.skippedNote')}</span>}
+              {s.note && <span className="text-muted-foreground text-xs phone:text-base">{t('secretary.stepNote', { note: s.note })}</span>}
+              {s.status === 'failed' && s.error && <span className="text-xs text-(--err) phone:text-base">{s.error}</span>}
+              {s.status === 'skipped' && !s.items && <span className="text-xs phone:text-base">{t('secretary.step.skippedNote')}</span>}
               {s.items && (
                 <>
-                  {isPending && !isExpired && s.items.length > 1 && (
-                    <span className="text-muted-foreground text-[11px]">{t('secretary.batch.chosen', { total: s.items.length, n: s.items.length - (excluded[i + 1]?.length ?? 0) })}</span>
+                  {isWaiting && s.items.length > 1 && (
+                    <span className="text-muted-foreground text-xs phone:text-base">{t('secretary.batch.chosen', { total: s.items.length, n: s.items.length - (excluded[i + 1]?.length ?? 0) })}</span>
                   )}
                   <ul className="flex max-h-72 flex-col gap-1 overflow-y-auto">
                     {s.items.map((it, j) => (
-                      <BatchItem key={j} item={it} isChoosing={isPending && !isExpired} isOn={!excluded[i + 1]?.includes(j + 1)} onToggle={() => toggleItem(i + 1, j + 1)} />
+                      <BatchItem key={j} item={it} isChoosing={isWaiting} isOn={!excluded[i + 1]?.includes(j + 1)} onToggle={() => toggleItem(i + 1, j + 1)} />
                     ))}
                   </ul>
                 </>
@@ -149,7 +158,7 @@ export function ConfirmCard({ card }: { card: SecretaryCard }) {
                     const models = engine === 'codex' ? ['default', ...(providers?.codex.models ?? [])] : ['default', 'fable', 'opus', 'sonnet', 'haiku']
                     const cur = edits[i + 1]?.[name] ?? value
                     return (
-                      <label key={name} className="text-muted-foreground flex items-center gap-1.5 text-[11px]">
+                      <label key={name} className="text-muted-foreground flex items-center gap-1.5 text-xs">
                         <span className="w-14 shrink-0">{name}</span>
                         {name === '엔진' ? (
                           <NativeSelect value={cur} onChange={(e) => setEdits((ed) => ({ ...ed, [i + 1]: { ...ed[i + 1], 엔진: e.target.value, ...(s.editable?.모델 !== undefined ? { 모델: 'default' } : {}) } }))}>
@@ -165,7 +174,7 @@ export function ConfirmCard({ card }: { card: SecretaryCard }) {
                             ))}
                           </NativeSelect>
                         ) : (
-                          <Input value={cur} onChange={(e) => setEdit(i + 1, name, e.target.value)} placeholder={name === '작업 폴더' ? t('secretary.cwdEmpty') : undefined} className="h-7 text-xs" />
+                          <Input value={cur} onChange={(e) => setEdit(i + 1, name, e.target.value)} placeholder={name === '작업 폴더' ? t('secretary.cwdEmpty') : undefined} className="h-8 text-xs" />
                         )}
                       </label>
                     )
@@ -176,53 +185,87 @@ export function ConfirmCard({ card }: { card: SecretaryCard }) {
           </li>
         ))}
       </ol>
-      {card.compares && card.compares.length > 0 && <CompareList compares={card.compares} />}
-      {card.notes && card.notes.length > 0 && isPending && (
-        <p className="text-muted-foreground text-[11px]">{t('secretary.memo', { notes: card.notes.join(' · ') })}</p>
+      {/* 바뀌는 것 (main secretaryDescribe) — 확인을 기다릴 때만. 예전 카드는 없다 */}
+      {card.impact && card.impact.length > 0 && (isWaiting || phase === 'run') && (
+        <div className="flex flex-col gap-1.5">
+          <b className="text-xs font-semibold phone:text-base">{t('v2sec.card.impact')}</b>
+          <ImpactList items={card.impact.map((x) => tr(x))} />
+        </div>
       )}
-      {card.warnings.length > 0 && isPending && (
+      {card.compares && card.compares.length > 0 && <CompareList compares={card.compares} />}
+      {card.notes && card.notes.length > 0 && isWaiting && <p className="text-muted-foreground text-xs phone:text-base">{t('secretary.memo', { notes: card.notes.join(' · ') })}</p>}
+      {card.warnings.length > 0 && isWaiting && (
         <div className="flex flex-col gap-1">
           {card.warnings.map((w) => (
-            <p key={w} className="text-status-waiting flex items-start gap-1.5 text-xs">
+            <p key={w} className="flex items-start gap-1.5 text-xs text-(--wait) phone:text-base">
               <AlertTriangleIcon className="mt-0.5 size-3.5 shrink-0" /> {w}
             </p>
           ))}
         </div>
       )}
-      {isPending && !isExpired && (
+      {phase === 'run' && <p className="text-muted-foreground text-xs phone:text-base">{t('secretary.running')}</p>}
+      {phase === 'ok' && (
+        <DoneBox
+          title={card.steps.length > 1 ? t('v2sec.card.doneTitle', { n: card.steps.length }) : t('v2sec.card.doneOne')}
+          actions={
+            (view || touchesBoard(card)) && (
+              <>
+                {view && (
+                  <Button size="sm" onClick={() => setView(view)}>
+                    {t('v2sec.card.see')}
+                  </Button>
+                )}
+                {touchesBoard(card) && view !== 'board' && (
+                  <Button size="sm" variant="outline" onClick={() => setView('board')}>
+                    {t('v2sec.card.board')}
+                  </Button>
+                )}
+              </>
+            )
+          }
+        >
+          {doneSummary}
+        </DoneBox>
+      )}
+      {(phase === 'err' || phase === 'closed') && (
+        <FailBox title={failedAt > 0 ? t('v2sec.card.failTitle', { done: failedAt, at: failedAt + 1 }) : t('v2sec.card.failFirst')}>
+          {phase === 'closed' ? t('v2sec.card.closedNote') : failedAt > 0 ? t('v2sec.card.failKeep', { done: failedAt, at: failedAt + 1 }) : t('v2sec.card.failKeepFirst')}
+          {phase === 'err' && failedAt >= 0 && NOT_REPEATABLE.has(card.steps[failedAt].method) && <span className="mt-1 block text-(--wait)">{t('secretary.resumeWarn', { n: failedAt + 1 })}</span>}
+        </FailBox>
+      )}
+      {isWaiting && (
         <div className="flex flex-wrap items-center gap-2 border-t pt-3">
-          <span className="text-muted-foreground mr-auto text-[11px]">{t('secretary.ttlHint')}</span>
-          <Button size="sm" variant="ghost" disabled={isSending} onClick={() => void window.office.secretaryCancel(card.id)}>
-            {t('common.cancel')}
+          <p className="text-muted-foreground min-w-0 flex-[1_1_200px] text-xs leading-[18px] phone:text-base phone:leading-6">{t('v2sec.card.ttl')}</p>
+          <Button size="sm" variant="outline" disabled={isSending} onClick={() => void window.office.secretaryCancel(card.id)}>
+            {t('v2sec.card.reject')}
           </Button>
           {canEdit && (
-            <Button size="sm" variant="outline" disabled={isSending} onClick={() => setIsEditing((v) => !v)}>
-              {isEditing ? t('secretary.editClose') : t('secretary.edit')}
+            <Button size="sm" variant="ghost" disabled={isSending} onClick={() => setIsEditing((v) => !v)}>
+              <PencilIcon /> {isEditing ? t('secretary.editClose') : t('secretary.edit')}
             </Button>
           )}
           <Button size="sm" variant={isDanger ? 'destructive' : 'default'} disabled={isSending || isAllExcluded} onClick={() => void run()}>
-            {!isDanger && <CheckIcon />} {isSending ? t('secretary.running') : isDanger ? dangerVerb : t('secretary.run')}
+            {isSending ? t('v2sec.card.approving') : isDanger && dangerKey ? t(dangerKey) : t('v2sec.card.approve')}
           </Button>
         </div>
       )}
-      {isExpired && (
+      {phase === 'old' && (
         <div className="flex justify-end border-t pt-3">
           <Button size="sm" variant="outline" onClick={() => void window.office.secretaryAsk(t('secretary.ask.recheck'))}>
-            {t('secretary.recheck')}
+            {t('v2sec.meta.recheck')}
           </Button>
         </div>
       )}
-      {card.status === 'failed' && failedAt >= 0 && (
-        <div className="flex flex-wrap items-center gap-2 border-t pt-3">
+      {phase === 'err' && failedAt >= 0 && (
+        <div className="flex flex-wrap justify-end gap-2 border-t pt-3">
+          <Button size="sm" variant="outline" disabled={isSending} onClick={() => closeCard(card.id)}>
+            {t('v2sec.card.cancel')}
+          </Button>
           <Button size="sm" disabled={isSending} onClick={() => void run(failedAt + 1)}>
             <RotateCwIcon /> {t('secretary.resumeFrom', { n: failedAt + 1 })}
           </Button>
-          {failedAt > 0 && <span className="text-muted-foreground text-[11px]">{failedAt === 1 ? t('secretary.keepDoneOne') : t('secretary.keepDone', { n: failedAt })}</span>}
-          {NOT_REPEATABLE.has(card.steps[failedAt].method) && (
-            <span className="text-status-waiting w-full text-[11px]">{t('secretary.resumeWarn', { n: failedAt + 1 })}</span>
-          )}
         </div>
       )}
-    </div>
+    </article>
   )
 }

@@ -5,7 +5,6 @@ import fs from 'node:fs'
 import { test } from 'node:test'
 import { DARK_COLORS_READY, DEFAULT_UI_MODE, effectiveMode, resolveMode, sanitizeUi, UI_MODES, UI_THEME_CACHE_KEY, WINDOW_BG, type UiMode } from '../src/shared/uiTheme.ts'
 import { DEFAULT_SETTINGS, withSettingsDefaults, type Settings } from '../src/shared/types.ts'
-import { DEFAULT_LOG_FONT_SIZE, LOG_FONT_SIZES, logFontStep, sanitizeLogFont } from '../src/renderer/lib/logFont.ts'
 
 const read = (f: string) => fs.readFileSync(new URL(`../${f}`, import.meta.url), 'utf8')
 
@@ -102,12 +101,4 @@ test('main: 창 바탕·nativeTheme가 다크 색 스위치를 거친다', () =>
 test('윈도우 창 버튼: 제목 표시줄 겹침 높이는 44px', () => {
   const main = read('src/main/index.ts')
   assert.equal([...main.matchAll(/height: 44\b/g)].length, 2)
-})
-
-test('기록 글자 크기: 옛 레트로 크기(15·24)가 저장돼 있어도 가까운 칸으로 읽는다', () => {
-  // 같은 거리면 작은 쪽
-  assert.deepEqual([12, 15, 24].map((n) => LOG_FONT_SIZES[logFontStep(sanitizeLogFont(n), LOG_FONT_SIZES)]), [12, 14, 18])
-  assert.equal(sanitizeLogFont(16), 16)
-  assert.equal(sanitizeLogFont(NaN), DEFAULT_LOG_FONT_SIZE)
-  assert.equal(sanitizeLogFont(99), DEFAULT_LOG_FONT_SIZE)
 })

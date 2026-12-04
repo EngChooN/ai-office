@@ -1,491 +1,418 @@
-import {
-  memo,
-  useEffect,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-  type KeyboardEvent,
-} from "react";
-import { RotateCwIcon, SendIcon } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
-import { pasteCodeBlock } from "@/components/attachments";
-import { Markdown } from "@/components/markdown";
-import { handleComposerKey, NEWLINE_HINT } from "@/lib/composerKeys";
-import { cn } from "@/lib/utils";
-import { useOffice } from "@/store";
-import {
-  EMPTY_SECRETARY,
-  formatTokens,
-  type SecretaryMessage,
-} from "@shared/types";
-import { ApprovalCards } from "./ApprovalCards";
-import { ConfirmCard } from "./ConfirmCard";
-import { EditCompareCard } from "./EditCompareCard";
-import { useDraft } from "@/lib/drafts";
-import { useSecretaryDraft } from "./draft";
-import { SecretaryFace } from "./SecretaryFace";
-import { QueuedBadge, useQueuePosition } from "./QueuedBadge";
-import { fmtDate, t } from "@shared/i18n";
-import { QUEUE_MAX } from "@shared/secretaryQueue";
-import { countsAsStaff } from "@shared/quickChat";
-import { isResumable, type SecretaryResumeFail } from "@shared/secretaryProgress";
-import { IS_TOUCH } from "@/shell";
-import { findSecretaryHits, stepIndex } from "@shared/chatFind";
-import { SearchField, useSearchHighlight } from "../ChatExtras";
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { ChevronDownIcon, RotateCwIcon, SendIcon } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { Chip } from '@/components/ui/chip'
+import { Textarea } from '@/components/ui/textarea'
+import { pasteCodeBlock } from '@/components/attachments'
+import { Markdown } from '@/components/markdown'
+import { handleComposerKey, NEWLINE_HINT } from '@/lib/composerKeys'
+import { cn } from '@/lib/utils'
+import { useOffice } from '@/store'
+import { EMPTY_SECRETARY, type SecretaryMessage } from '@shared/types'
+import { ApprovalCards } from './ApprovalCards'
+import { ConfirmCard } from './ConfirmCard'
+import { EditCompareCard } from './EditCompareCard'
+import { useDraft } from '@/lib/drafts'
+import { useSecretaryDraft } from './draft'
+import { SecretaryFace } from './SecretaryFace'
+import { QueuedBadge, useQueuePosition } from './QueuedBadge'
+import { fmtDate, t } from '@shared/i18n'
+import { QUEUE_MAX } from '@shared/secretaryQueue'
+import { countsAsStaff } from '@shared/quickChat'
+import { isResumable, type SecretaryResumeFail } from '@shared/secretaryProgress'
+import { IS_TOUCH } from '@/shell'
+import { findSecretaryHits, stepIndex } from '@shared/chatFind'
+import { SearchField, useSearchHighlight } from '../ChatExtras'
+import { Banner, Clamp } from '../staffPanel/parts'
 
-// 비서 대화: 단체방 말풍선·입력창과 같은 모양 (secretary-ui.md 2·3절). 비서 화면과 ⌘K 빠른 창이 함께 쓴다
+// 비서 대화: 대화방 말풍선·입력줄과 같은 모양 (시안 secretary.js .bub · R.roomInput). 비서 화면과 ⌘K 빠른 창이 함께 쓴다
 
-export const useSecretary = () =>
-  useOffice((s) => s.secretary ?? EMPTY_SECRETARY);
+export const useSecretary = () => useOffice((s) => s.secretary ?? EMPTY_SECRETARY)
 
-const timeText = (ts: number) =>
-  fmtDate(ts, {
-    month: "numeric",
-    day: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
+const HM: Intl.DateTimeFormatOptions = { hour: '2-digit', minute: '2-digit', hour12: false }
+const timeText = (ts: number) => fmtDate(ts, HM)
 
 /** 예시 질문 (완료 기준 ★ 질문에서) — 이름이 들어가는 칩은 이 사무실 직원으로 채운다 */
 export function useExampleQuestions() {
-  const staff = useOffice((s) => s.staff);
+  const staff = useOffice((s) => s.staff)
   // 연습·빠른 대화 임시 직원은 예시에 이름을 쓰지 않는다
-  const hired = staff.filter((s) => s.kind === "hired" && countsAsStaff(s));
-  const qa = hired.find((s) => /QA|큐에이|테스트/i.test(s.role)) ?? hired[0];
-  const designer = hired.find((s) => /디자/.test(s.role));
+  const hired = staff.filter((s) => s.kind === 'hired' && countsAsStaff(s))
+  const qa = hired.find((s) => /QA|큐에이|테스트/i.test(s.role)) ?? hired[0]
+  const designer = hired.find((s) => /디자/.test(s.role))
   return [
-    t("secretary.ex.hire"),
-    t("secretary.ex.status"),
-    t("secretary.ex.approvals"),
-    t("secretary.ex.overnight"),
-    designer
-      ? t("secretary.ex.designNamed", { name: designer.name })
-      : t("secretary.ex.design"),
-    qa
-      ? t("secretary.ex.guideNamed", { name: qa.name })
-      : t("secretary.ex.guide"),
-  ];
+    t('secretary.ex.status'),
+    t('secretary.ex.approvals'),
+    t('secretary.ex.overnight'),
+    t('secretary.ex.hire'),
+    designer ? t('secretary.ex.designNamed', { name: designer.name }) : t('secretary.ex.design'),
+    qa ? t('secretary.ex.guideNamed', { name: qa.name }) : t('secretary.ex.guide'),
+  ]
 }
 
-export function ExampleChips({
-  className,
-  onPick,
-}: {
-  className?: string;
-  onPick?: () => void;
-}) {
-  const questions = useExampleQuestions();
-  const isBusy = useOffice((s) => (s.secretary ?? EMPTY_SECRETARY).isBusy);
+/** 예시 질문 칩 줄 (시안 .chiprow: 줄바꿈). max = 보일 칩 수 */
+export function ExampleChips({ className, onPick, max }: { className?: string; onPick?: () => void; max?: number }) {
+  const questions = useExampleQuestions().slice(0, max)
+  const isBusy = useOffice((s) => (s.secretary ?? EMPTY_SECRETARY).isBusy)
   return (
-    <div className={cn("flex gap-1.5", className)}>
+    <div role="group" aria-label={t('v2sec.quick.faq')} className={cn('flex flex-wrap gap-2', className)}>
       {questions.map((q) => (
-        <button
+        <Chip
           key={q}
-          type="button"
           disabled={isBusy}
+          className="h-auto min-h-9 max-w-full py-1.5 whitespace-normal"
           onClick={() => {
-            void window.office.secretaryAsk(q);
-            onPick?.();
+            void window.office.secretaryAsk(q)
+            onPick?.()
           }}
-          className="hover:bg-accent shrink-0 rounded-full border px-2.5 py-1 text-xs disabled:opacity-50"
         >
           {q}
-        </button>
+        </Chip>
       ))}
     </div>
-  );
+  )
 }
 
 /** 아침 요약 아래 [다시 안 보기] — 누르면 설정이 꺼지고 안내 문구로 바뀐다 */
 function BriefOff() {
-  const isOn = useOffice((s) => s.settings.isSecretaryBriefOn);
-  if (!isOn)
-    return (
-      <span className="text-muted-foreground text-xs">
-        {t("secretary.brief.offDone")}
-      </span>
-    );
+  const isOn = useOffice((s) => s.settings.isSecretaryBriefOn)
+  if (!isOn) return <span className="text-muted-foreground text-xs phone:text-base">{t('secretary.brief.offDone')}</span>
   return (
-    <button
-      type="button"
-      onClick={() => void window.office.updateSettings({ isSecretaryBriefOn: false })}
-      className="text-muted-foreground self-start text-xs underline-offset-2 hover:underline"
-    >
-      {t("secretary.brief.off")}
+    <button type="button" onClick={() => void window.office.updateSettings({ isSecretaryBriefOn: false })} className="text-muted-foreground self-start text-xs underline-offset-2 hover:underline phone:text-base">
+      {t('secretary.brief.off')}
     </button>
-  );
+  )
 }
 
 /** 상한에 걸려 멈춘 안내 아래 [이어서 하기] — 누르면 답하는 동안 꺼지고, 비서가 실제로 일을 시작하면 서버가 '썼음'으로 바꿔 사라진다 (시작 전에 실패하면 다시 누를 수 있다). 그 뒤 새 질문을 했으면 안 보인다.
  *  다른 기기에서 먼저 눌러 늦게 누른 쪽은 버튼이 사라져도 안내 한 줄을 남긴다 */
 function ResumeButton({ noticeId }: { noticeId: number }) {
-  const { messages, isBusy } = useSecretary();
-  const [failed, setFailed] = useState<SecretaryResumeFail | null>(null);
-  const isOpen = isResumable(messages, noticeId);
-  if (!isOpen && !failed) return null;
+  const { messages, isBusy } = useSecretary()
+  const [failed, setFailed] = useState<SecretaryResumeFail | null>(null)
+  const isOpen = isResumable(messages, noticeId)
+  if (!isOpen && !failed) return null
   const press = async () => {
-    const r = await window.office.secretaryResume(noticeId);
-    setFailed(r.ok ? null : r.reason);
-  };
+    const r = await window.office.secretaryResume(noticeId)
+    setFailed(r.ok ? null : r.reason)
+  }
   // 버튼이 없어졌으면(다른 기기에서 먼저 시작 등) 어떤 이유로 못 눌렀든 "이미 이어서 하는 중"
-  const error = !failed
-    ? ""
-    : !isOpen || failed === "gone"
-      ? t("secretary.resume.gone")
-      : failed === "rate"
-        ? t("secretary.queue.rate")
-        : t("secretary.resume.busy");
+  const error = !failed ? '' : !isOpen || failed === 'gone' ? t('secretary.resume.gone') : failed === 'rate' ? t('secretary.queue.rate') : t('secretary.resume.busy')
   return (
     <>
       {isOpen && (
-        <Button
-          size="sm"
-          variant="outline"
-          disabled={isBusy}
-          onClick={() => void press()}
-          className={cn(IS_TOUCH && "min-h-9 px-4")}
-        >
+        <Button size="sm" variant="outline" disabled={isBusy} onClick={() => void press()} className={cn(IS_TOUCH && 'min-h-9 px-4')}>
           <RotateCwIcon />
-          {t("secretary.resume.button")}
+          {t('secretary.resume.button')}
         </Button>
       )}
-      {error && (
-        <span className="text-muted-foreground text-xs">{error}</span>
-      )}
+      {error && <span className="text-muted-foreground text-xs phone:text-base">{error}</span>}
     </>
-  );
+  )
 }
 
-export const SecretaryBubble = memo(function SecretaryBubble({
-  message: m,
-  onRetry,
-}: {
-  message: SecretaryMessage;
-  onRetry?: () => void;
-}) {
-  if (m.role === "notice")
+/** 말풍선 머리: 얼굴·이름·시각 (내 말은 시각·나) */
+function Who({ isMe, ts }: { isMe?: boolean; ts: number }) {
+  return (
+    <div className={cn('text-muted-foreground mb-1 flex items-center gap-2 text-xs leading-[18px] phone:text-sm', isMe && 'justify-end')}>
+      {isMe ? (
+        <>
+          <span className="tabular-nums">{timeText(ts)}</span>
+          <b className="text-foreground font-semibold">{t('v2sec.me')}</b>
+        </>
+      ) : (
+        <>
+          <SecretaryFace className="size-6" />
+          <b className="text-foreground font-semibold">{t('secretary.name')}</b>
+          <span className="tabular-nums">{timeText(ts)}</span>
+        </>
+      )}
+    </div>
+  )
+}
+
+export const SecretaryBubble = memo(function SecretaryBubble({ message: m, onRetry }: { message: SecretaryMessage; onRetry?: () => void }) {
+  if (m.role === 'notice')
     return (
       <div className="flex flex-col items-center gap-1.5">
-        <span className="bg-muted text-muted-foreground max-w-[90%] rounded-2xl px-3 py-1 text-xs whitespace-pre-wrap">
-          {m.text}
-        </span>
+        <span className="bg-(--surface-2) text-muted-foreground max-w-[90%] rounded-(--r-in) px-3 py-1 text-xs whitespace-pre-wrap phone:text-base">{m.text}</span>
         {m.resume && <ResumeButton noticeId={m.id} />}
       </div>
-    );
-  if (m.role === "me") return <MyBubble message={m} />;
+    )
+  if (m.role === 'me') return <MyBubble message={m} />
+  const hasBox = Boolean(m.card || m.approvalIds)
   return (
-    <div className="flex gap-2">
-      <SecretaryFace />
-      <div
-        className={cn(
-          "flex min-w-0 flex-col gap-0.5",
-          m.card || m.approvalIds ? "flex-1" : "max-w-[75%]",
-        )}
-      >
-        <span className="text-muted-foreground text-xs">
-          {t("secretary.name")}
-        </span>
-        {m.approvalIds ? (
-          <ApprovalCards ids={m.approvalIds} />
-        ) : m.card ? (
-          m.card.kind === "edit" ? (
-            <EditCompareCard card={m.card} />
-          ) : (
-            <ConfirmCard card={m.card} />
-          )
-        ) : (
-          <div className="bg-card selectable min-w-0 rounded-2xl border px-3 py-2 text-sm">
-            {m.isError ? (
-              <div className="flex flex-wrap items-center gap-2">
-                {/* 앱이 쓴 안내라 마크다운으로 (로그인 안내의 화면 링크·번호 목록 #20) */}
-                <Markdown className="text-status-error text-xs">{m.text}</Markdown>
-                {onRetry && (
-                  <Button size="sm" variant="outline" onClick={onRetry}>
-                    {t("secretary.resend")}
-                  </Button>
-                )}
-              </div>
-            ) : (
+    <div className={cn('flex min-w-0 flex-col', hasBox ? 'w-full' : 'max-w-[min(560px,92%)]')}>
+      <Who ts={m.ts} />
+      {(m.text.trim() || m.isError) && (
+        <div
+          className={cn(
+            'selectable min-w-0 self-start rounded-[18px] rounded-tl-[4px] px-3 py-2 text-sm leading-[22px] [overflow-wrap:anywhere] phone:text-base phone:leading-6',
+            m.isError ? 'bg-(--err-bg) text-foreground' : 'bg-(--fill)',
+            hasBox && 'max-w-[min(560px,92%)]',
+          )}
+        >
+          {m.isError ? (
+            // 앱이 쓴 안내라 마크다운으로 (로그인 안내의 화면 링크·번호 목록 #20)
+            <div className="flex flex-col gap-2">
+              <b className="font-semibold text-(--err)">! {t('v2sec.error.title')}</b>
               <Markdown>{m.text}</Markdown>
-            )}
-          </div>
-        )}
-        {m.isBrief && <BriefOff />}
-        <span className="text-muted-foreground text-[10px]">
-          {timeText(m.ts)}
-          {m.tokens
-            ? ` · ${t("secretary.replyTokens", { n: formatTokens(m.tokens) })}`
-            : ""}
-        </span>
-      </div>
+              <span className="text-muted-foreground">{t('v2sec.error.kept')}</span>
+              {onRetry && (
+                <Button size="sm" variant="secondary" className="self-start" onClick={onRetry}>
+                  <RotateCwIcon /> {t('v2sec.error.retry')}
+                </Button>
+              )}
+            </div>
+          ) : (
+            <Clamp lines={6} moreKey="v2sec.more" lessKey="v2sec.less">
+              <Markdown>{m.text}</Markdown>
+            </Clamp>
+          )}
+        </div>
+      )}
+      {m.approvalIds ? (
+        <ApprovalCards ids={m.approvalIds} />
+      ) : m.card ? (
+        <div className="mt-2 min-w-0">{m.card.kind === 'edit' ? <EditCompareCard card={m.card} /> : <ConfirmCard card={m.card} />}</div>
+      ) : null}
+      {m.isBrief && (
+        <div className="mt-1">
+          <BriefOff />
+        </div>
+      )}
     </div>
-  );
-});
+  )
+})
 
 /** 내 말풍선: 차례를 기다리는 동안은 흐리게 + '차례 기다림 · n번째' 줄 */
 function MyBubble({ message: m }: { message: SecretaryMessage }) {
-  const isQueued = useQueuePosition(m.id) > 0;
+  const isQueued = useQueuePosition(m.id) > 0
   return (
-    <div className="flex flex-col items-end gap-0.5">
-      <div
-        className={cn(
-          "bubble-me bg-primary text-primary-foreground dark:bg-(--sel) dark:text-foreground selectable max-w-[75%] rounded-2xl px-3 py-2 text-sm whitespace-pre-wrap",
-          isQueued && "opacity-60",
-        )}
-      >
-        {m.text}
-      </div>
-      {isQueued ? (
-        <QueuedBadge msgId={m.id} />
-      ) : (
-        <span className="text-muted-foreground text-[10px]">
-          {timeText(m.ts)}
-        </span>
+    <div className="ml-auto flex max-w-[min(560px,88%)] min-w-0 flex-col items-end">
+      <Who isMe ts={m.ts} />
+      <div className={cn('bg-(--sel) text-foreground selectable rounded-[18px] rounded-tr-[4px] px-3 py-2 text-sm leading-[22px] whitespace-pre-wrap [overflow-wrap:anywhere] phone:text-base phone:leading-6', isQueued && 'opacity-60')}>{m.text}</div>
+      {isQueued && (
+        <div className="mt-1">
+          <QueuedBadge msgId={m.id} />
+        </div>
       )}
     </div>
-  );
+  )
 }
 
 /** 찾기 결과로 갈 말풍선 — seq는 같은 말풍선으로 다시 갈 때도 움직이게 */
 export interface SecretaryFocus {
-  id: number;
-  seq: number;
+  id: number
+  seq: number
 }
 
-/** 대화 목록 (아래로 스크롤 고정). since를 주면 그 뒤 대화만 (빠른 창). searchQuery·focus는 비서 화면의 대화 찾기 */
-export function SecretaryMessages({
-  since,
-  className,
-  empty,
-  searchQuery = "",
-  focus = null,
-}: {
-  since?: number;
-  className?: string;
-  empty?: React.ReactNode;
-  searchQuery?: string;
-  focus?: SecretaryFocus | null;
-}) {
-  const { messages, isBusy, activity, summary } = useSecretary();
-  const shown = since ? messages.filter((m) => m.ts >= since) : messages;
-  const endRef = useRef<HTMLDivElement>(null);
+/** 앞 대화 요약 줄 (시안 .secretary-sum): "앞 대화 요약 · [펼치기]" */
+function SummaryRow({ text }: { text: string }) {
+  const [isOpen, setIsOpen] = useState(false)
+  return (
+    <div className="bg-(--surface-2) text-muted-foreground rounded-(--r-in) px-3 py-2.5 text-[13px] leading-5 phone:text-base phone:leading-6">
+      <div className="flex flex-wrap items-center gap-2">
+        <ChevronDownIcon aria-hidden className={cn('size-4 shrink-0 transition-transform', isOpen && 'rotate-180')} />
+        <b className="text-foreground font-semibold">{t('v2sec.summary.title')}</b>
+        <button type="button" aria-expanded={isOpen} onClick={() => setIsOpen((v) => !v)} className="text-primary font-semibold hover:underline">
+          {t(isOpen ? 'v2sec.summary.close' : 'v2sec.summary.open')}
+        </button>
+      </div>
+      {isOpen && <p className="selectable text-foreground mt-2 whitespace-pre-wrap">{text}</p>}
+    </div>
+  )
+}
+
+/** 과거를 읽는 중인지 (맨 아래에서 이만큼 넘게 올라가 있으면) — 새 글이 와도 끌어내리지 않는다 (dir §5) */
+const NEAR_BOTTOM_PX = 160
+
+/**
+ * 대화 목록. since를 주면 그 뒤 대화만 (빠른 창). searchQuery·focus는 비서 화면의 대화 찾기.
+ * 스크롤 칸(data-secretary-scroll)이 위에 있으면 맨 아래 가까울 때만 새 글을 따라 내려간다 — 내가 보낸 글은 늘 보이게
+ */
+export function SecretaryMessages({ since, className, empty, searchQuery = '', focus = null }: { since?: number; className?: string; empty?: ReactNode; searchQuery?: string; focus?: SecretaryFocus | null }) {
+  const { messages, isBusy, activity, summary } = useSecretary()
+  const shown = useMemo(() => (since ? messages.filter((m) => m.ts >= since) : messages), [messages, since])
+  const endRef = useRef<HTMLDivElement>(null)
+  const [box, setBox] = useState<HTMLDivElement | null>(null)
+  const isNearRef = useRef(true)
+  useEffect(() => {
+    const el = box?.closest<HTMLElement>('[data-secretary-scroll]')
+    if (!el) return
+    const onScroll = () => {
+      isNearRef.current = el.scrollHeight - el.scrollTop - el.clientHeight < NEAR_BOTTOM_PX
+    }
+    onScroll()
+    el.addEventListener('scroll', onScroll, { passive: true })
+    return () => el.removeEventListener('scroll', onScroll)
+  }, [box])
+  const last = shown.at(-1)
   // 중괄호로 감싼다: 요즘 Chrome의 scrollIntoView는 Promise를 돌려줘서 그대로 돌려주면 React가 정리 함수로 부른다
   useLayoutEffect(() => {
-    endRef.current?.scrollIntoView({ block: "end" });
-  }, [shown.length, isBusy, shown.at(-1)?.card?.status]);
+    if (isNearRef.current || last?.role === 'me') endRef.current?.scrollIntoView({ block: 'end' })
+  }, [shown.length, isBusy, last?.card?.status, last?.role])
   // 대화 찾기: 찾는 말 표시 · 결과로 고른 말풍선으로 스크롤하고 잠깐 강조 (단체방과 같은 방식)
-  const [box, setBox] = useState<HTMLDivElement | null>(null);
-  useSearchHighlight(box, searchQuery, shown);
-  const [flashId, setFlashId] = useState<number | null>(null);
+  useSearchHighlight(box, searchQuery, shown)
+  const [flashId, setFlashId] = useState<number | null>(null)
   useEffect(() => {
-    if (!focus) return;
-    box
-      ?.querySelector(`[data-secretary-id="${focus.id}"]`)
-      ?.scrollIntoView({ block: "center" });
-    setFlashId(focus.id);
-    const timer = setTimeout(() => setFlashId(null), 1600);
-    return () => clearTimeout(timer);
-  }, [focus, box]);
-  const lastMine = [...messages].reverse().find((m) => m.role === "me");
-  const retry = lastMine
-    ? () => void window.office.secretaryAsk(lastMine.text)
-    : undefined;
-  if (shown.length === 0 && !isBusy) return <>{empty}</>;
+    if (!focus) return
+    box?.querySelector(`[data-secretary-id="${focus.id}"]`)?.scrollIntoView({ block: 'center' })
+    setFlashId(focus.id)
+    const timer = setTimeout(() => setFlashId(null), 1600)
+    return () => clearTimeout(timer)
+  }, [focus, box])
+  const lastMine = [...messages].reverse().find((m) => m.role === 'me')
+  const retry = lastMine ? () => void window.office.secretaryAsk(lastMine.text) : undefined
+  if (shown.length === 0 && !isBusy) return <>{empty}</>
   return (
-    <div ref={setBox} className={cn("flex flex-col gap-3", className)}>
-      {summary && !since && (
-        <details className="text-muted-foreground bg-muted/50 rounded-xl px-3 py-1.5 text-xs">
-          <summary className="cursor-pointer select-none">
-            {t("secretary.summary.title")}
-          </summary>
-          <p className="selectable mt-1 whitespace-pre-wrap">{summary}</p>
-        </details>
-      )}
+    <div ref={setBox} className={cn('flex flex-col gap-4', className)}>
+      {summary && !since && <SummaryRow text={summary} />}
       {shown.map((m) => (
-        <div
-          key={m.id}
-          data-secretary-id={m.id}
-          className={cn(
-            "rounded-2xl transition-shadow",
-            flashId === m.id &&
-              "ring-primary/70 ring-offset-background ring-2 ring-offset-4",
-          )}
-        >
-          <SecretaryBubble
-            message={m}
-            onRetry={m.isError ? retry : undefined}
-          />
+        <div key={m.id} data-secretary-id={m.id} className={cn('flex min-w-0 rounded-(--r-in) transition-shadow', flashId === m.id && 'ring-primary/70 ring-offset-background ring-2 ring-offset-4')}>
+          <SecretaryBubble message={m} onRetry={m.isError ? retry : undefined} />
         </div>
       ))}
       {isBusy && (
-        <div className="flex items-center gap-2">
-          <SecretaryFace />
-          <span className="text-muted-foreground animate-pulse text-xs">
-            {activity || t("secretary.thinking")}
+        <div className="flex min-w-0 flex-col">
+          <Who ts={Date.now()} />
+          <span role="status" className="text-muted-foreground bg-(--fill) self-start rounded-[18px] rounded-tl-[4px] px-3 py-2 text-sm phone:text-base">
+            {activity || t('secretary.thinking')}
           </span>
         </div>
       )}
       <div ref={endRef} />
     </div>
-  );
+  )
 }
 
-const SEARCH_GO_DELAY_MS = 250;
+const SEARCH_GO_DELAY_MS = 250
 
 /** 비서 대화 찾기 줄 (#18): 단체방 찾기 줄을 그대로 쓰고, 결과는 화면에 있는 비서 대화에서 바로 찾는다 */
-export function SecretarySearch({
-  onClose,
-  onQuery,
-  onGo,
-}: {
-  onClose: () => void;
-  onQuery: (q: string) => void;
-  onGo: (id: number) => void;
-}) {
-  const { messages } = useSecretary();
-  const [query, setQuery] = useState("");
-  const [index, setIndex] = useState(0);
-  const hits = useMemo(
-    () => findSecretaryHits(messages, query),
-    [messages, query],
-  );
+export function SecretarySearch({ onClose, onQuery, onGo }: { onClose: () => void; onQuery: (q: string) => void; onGo: (id: number) => void }) {
+  const { messages } = useSecretary()
+  const [query, setQuery] = useState('')
+  const [index, setIndex] = useState(0)
+  const hits = useMemo(() => findSecretaryHits(messages, query), [messages, query])
   // 새 대화가 와서 결과가 줄어도 칸을 넘지 않게
-  const current = Math.min(index, Math.max(hits.length - 1, 0));
-  const hitsRef = useRef(hits);
-  hitsRef.current = hits;
+  const current = Math.min(index, Math.max(hits.length - 1, 0))
+  const hitsRef = useRef(hits)
+  hitsRef.current = hits
   useEffect(() => {
-    const q = query.trim();
-    onQuery(q);
-    setIndex(0);
-    if (!q) return;
+    const q = query.trim()
+    onQuery(q)
+    setIndex(0)
+    if (!q) return
     // 치는 동안 매번 끌려가지 않게 잠깐 멈췄을 때 가장 최근 결과로
     const timer = setTimeout(() => {
-      const first = hitsRef.current[0];
-      if (first !== undefined) onGo(first);
-    }, SEARCH_GO_DELAY_MS);
-    return () => clearTimeout(timer);
+      const first = hitsRef.current[0]
+      if (first !== undefined) onGo(first)
+    }, SEARCH_GO_DELAY_MS)
+    return () => clearTimeout(timer)
     // eslint-disable-next-line react-hooks/exhaustive-deps -- 찾는 말이 바뀔 때만
-  }, [query]);
-  useEffect(() => () => onQuery(""), [onQuery]);
+  }, [query])
+  useEffect(() => () => onQuery(''), [onQuery])
   const move = (step: number) => {
-    const next = stepIndex(current, step, hits.length);
-    if (next === null) return;
-    setIndex(next);
-    onGo(hits[next]);
-  };
-  return (
-    <SearchField
-      query={query}
-      onChange={setQuery}
-      total={hits.length}
-      index={current}
-      onMove={move}
-      onClose={onClose}
-    />
-  );
+    const next = stepIndex(current, step, hits.length)
+    if (next === null) return
+    setIndex(next)
+    onGo(hits[next])
+  }
+  return <SearchField query={query} onChange={setQuery} total={hits.length} index={current} onMove={move} onClose={onClose} />
 }
 
-const askFailText = (reason: "full" | "rate" | "empty") =>
-  reason === "full"
-    ? t("secretary.queue.full", { n: QUEUE_MAX })
-    : reason === "rate"
-      ? t("secretary.queue.rate")
-      : "";
+/** 보내지 못한 까닭 — 입력 위 띠로 보인다 (시안 error ③) */
+export type SendFail = { kind: 'full' | 'rate' | 'failed' } | { kind: 'custom'; text: string }
 
-/** placeholder: 좁은 창(바탕화면 비서 펼침 창)은 짧은 안내로 바꿔 끼운다 */
-/** onSubmit을 주면 비서 대신 그쪽으로 보낸다 (바탕화면 비서 펼침 창에서 직원·대화방에 보낼 때).
- * 보내기가 실패하면 쓴 내용을 입력창에 되돌리고 sendFailedText를 보여 준다 — 그 사이 새로 쓴 글은 덮어쓰지 않는다 */
+export function FailBand({ fail }: { fail: SendFail }) {
+  if (fail.kind === 'custom') return <Banner tone="wait" title={fail.text} />
+  if (fail.kind === 'full') return <Banner tone="wait" title={t('v2sec.band.full', { n: QUEUE_MAX })} desc={t('v2sec.band.fullDesc')} />
+  if (fail.kind === 'rate') return <Banner tone="wait" title={t('v2sec.band.rate')} desc={t('v2sec.band.rateDesc')} />
+  return <Banner tone="wait" title={t('v2sec.band.failed')} desc={t('v2sec.band.failedDesc')} />
+}
+
+/**
+ * 비서 입력줄 (시안 R.roomInput: 둥근 입력칸 + 보내기). 보내지 못하면 쓴 글을 되돌리고 입력 위에 띠로 까닭을 보인다 — 그 사이 새로 쓴 글은 덮어쓰지 않는다.
+ * onSubmit을 주면 비서 대신 그쪽으로 보낸다 (바탕화면 비서 펼침 창에서 직원·대화방에 보낼 때). placeholder: 좁은 창은 짧은 안내로 바꿔 끼운다
+ */
 export function SecretaryComposer({
   autoFocus,
   onSent,
   placeholder,
   onSubmit,
-  sendFailedText = t("deskPet.sendFailed"),
+  sendFailedText = t('deskPet.sendFailed'),
   draftKey,
+  disabled = false,
 }: {
-  autoFocus?: boolean;
-  onSent?: () => void;
-  placeholder?: string;
-  onSubmit?: (text: string) => Promise<unknown> | void;
-  sendFailedText?: string;
+  autoFocus?: boolean
+  onSent?: () => void
+  placeholder?: string
+  onSubmit?: (text: string) => Promise<unknown> | void
+  sendFailedText?: string
   /** 주면 쓰던 글을 다른 페이지에 갔다 와도 남긴다 (비서 페이지만 — ⌘K·펫 창은 창이 따로라 저장소를 같이 못 쓴다) */
-  draftKey?: string;
+  draftKey?: string
+  /** 대화를 불러오는 동안 잠근다 */
+  disabled?: boolean
 }) {
-  const local = useState("");
-  const kept = useDraft(draftKey ?? "", "");
-  const [draft, setDraft] = draftKey ? kept : local;
-  // 보내지 못한 까닭 (빈 글이면 안내 없음). 쓴 글은 입력창에 되돌린다
-  const [failText, setFailText] = useState("");
-  const ref = useRef<HTMLTextAreaElement>(null);
-  const prefill = useSecretaryDraft((s) => s.prefill);
+  const local = useState('')
+  const kept = useDraft(draftKey ?? '', '')
+  const [draft, setDraft] = draftKey ? kept : local
+  const [fail, setFail] = useState<SendFail | null>(null)
+  const ref = useRef<HTMLTextAreaElement>(null)
+  const prefill = useSecretaryDraft((s) => s.prefill)
   // 채우기 신호는 한 번만 쓴다 — 남겨 두면 다른 페이지에 갔다 와서 다시 그려질 때 고쳐 쓴 글을 덮어쓴다
   useEffect(() => {
-    if (!prefill) return;
-    setDraft(prefill.text);
-    useSecretaryDraft.setState({ prefill: null });
-    ref.current?.focus();
-  }, [prefill]);
+    if (!prefill) return
+    setDraft(prefill.text)
+    useSecretaryDraft.setState({ prefill: null })
+    ref.current?.focus()
+  }, [prefill])
   const send = () => {
-    const text = draft.trim();
-    if (!text) return;
-    setDraft("");
-    setFailText("");
+    const text = draft.trim()
+    if (!text || disabled) return
+    setDraft('')
+    setFail(null)
     // 그 사이 새로 쓴 글은 덮어쓰지 않는다
-    const restore = (why: string) => {
-      setDraft((now) => (now.trim() ? now : text));
-      setFailText(why);
-    };
+    const restore = (why: SendFail | null) => {
+      setDraft((now) => (now.trim() ? now : text))
+      setFail(why)
+    }
     if (onSubmit) {
-      void Promise.resolve(onSubmit(text)).catch(() => restore(sendFailedText));
+      void Promise.resolve(onSubmit(text)).catch(() => restore({ kind: 'custom', text: sendFailedText }))
     } else {
       // 비서: 기다리는 줄이 꽉 찼거나 너무 잦으면 main이 받지 않는다 — 대화에 남지 않으니 입력창에 그대로 둔다
       void window.office
         .secretaryAsk(text)
         .then((r) => {
-          if (r && !r.ok) restore(askFailText(r.reason));
+          if (r && !r.ok) restore(r.reason === 'empty' ? null : { kind: r.reason })
         })
-        .catch(() => restore(sendFailedText));
+        .catch(() => restore({ kind: 'failed' }))
     }
-    onSent?.();
-  };
-  const handleKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) =>
-    handleComposerKey(e, send, setDraft);
+    onSent?.()
+  }
+  const handleKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => handleComposerKey(e, send, setDraft)
   return (
-    <div>
-      {failText && (
-        <p role="alert" className="text-destructive mb-1.5 text-xs">
-          {failText}
-        </p>
-      )}
+    <div className="flex flex-col gap-2">
+      {fail && <FailBand fail={fail} />}
       <div className="flex items-end gap-2">
         <Textarea
           ref={ref}
           autoFocus={autoFocus}
           value={draft}
+          disabled={disabled}
           onChange={(e) => {
-            setDraft(e.target.value);
-            setFailText("");
+            setDraft(e.target.value)
+            setFail(null)
           }}
           onKeyDown={handleKeyDown}
           onPaste={pasteCodeBlock}
           rows={1}
-          placeholder={
-            placeholder ??
-            t("secretary.placeholder", { hint: String(NEWLINE_HINT) })
-          }
-          className="field-sizing-content placeholder:truncate placeholder-shown:field-sizing-fixed placeholder-shown:h-9 placeholder-shown:overflow-hidden placeholder-shown:whitespace-nowrap max-h-32 min-h-9 resize-none py-[7px]"
+          aria-label={t('v2sec.placeholder')}
+          placeholder={disabled ? t('v2sec.loadingPh') : (placeholder ?? (IS_TOUCH ? t('v2sec.placeholder') : t('secretary.placeholder', { hint: String(NEWLINE_HINT) })))}
+          className="field-sizing-content placeholder:truncate placeholder-shown:field-sizing-fixed placeholder-shown:h-11 placeholder-shown:overflow-hidden placeholder-shown:whitespace-nowrap max-h-32 min-h-11 resize-none rounded-[22px] px-4 py-[11px] leading-[22px] phone:min-h-12 phone:placeholder-shown:h-12 phone:py-3 phone:leading-6"
         />
-        <Button
-          size="icon"
-          onClick={send}
-          disabled={!draft.trim()}
-          aria-label={t("secretary.send")}
-        >
+        <Button size="icon" className="size-11 shrink-0 rounded-full phone:size-12" onClick={send} disabled={!draft.trim() || disabled} aria-label={t('secretary.send')}>
           <SendIcon />
         </Button>
       </div>
     </div>
-  );
+  )
 }

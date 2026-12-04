@@ -636,11 +636,12 @@ test('축소형: slim: 변형은 data-slim(install.ts)일 때만 — 폴드(data
   assert.match(read('src/renderer/mobile/install.ts'), /if \(next\.isSlim\) root\.dataset\.slim = ''/)
 })
 
-test('축소형: 대화방·직원 패널은 한 벌 마크업에 slim: 클래스만 — 입력칸은 두 벌 만들지 않는다', () => {
+test('축소형: 대화방·직원 패널은 한 벌 마크업 — 입력칸은 두 벌 만들지 않는다 (2.0 대화방은 폭 768 미만에서 방 막대만 바꾼다)', () => {
   const chat = read('src/renderer/features/ChatPage.tsx')
-  assert.match(chat, /<ChatSlimBar /)
+  // 폰 위 막대(뒤로 '대화' + 방 이름 + 🔍)와 768+ 방 머리는 같은 화면 안에서 md:hidden / max-md:hidden으로 갈린다
+  assert.match(chat, /flex h-16 shrink-0 items-center gap-2 px-2 md:hidden/)
+  assert.match(chat, /border-b py-2\.5 pr-3 pl-4 max-md:hidden/)
   assert.equal((chat.match(/<MentionTextarea/g) ?? []).length, 1)
-  assert.match(read('src/renderer/features/ChatSlimBar.tsx'), /slim:flex hidden/)
   const panel = read('src/renderer/features/StaffPanel.tsx')
   assert.match(panel, /<ApprovalBand /)
   assert.equal((panel.match(/<Textarea\n\s+ref=\{composerRef\}/g) ?? []).length, 1)
@@ -699,12 +700,15 @@ test('분할: <html data-split>은 install.ts만 붙이고, split:·side: 변형
   assert.match(read('src/renderer/mobile/install.ts'), /if \(next\.isSplit\) root\.dataset\.split = ''/)
 })
 
-test('분할: 대화방은 왼쪽 칸(ChatSide)을 키보드가 닫힌 분할에서만 보이고, 직원 패널은 한 벌의 화면을 두 칸으로 나눈다', () => {
+test('분할: 대화방은 768 미만이면 방 목록 화면과 방 화면 중 하나만(뒤로 = 목록), 직원 패널은 한 벌의 화면을 두 칸으로 나눈다', () => {
   const chat = read('src/renderer/features/ChatPage.tsx')
-  assert.match(chat, /<ChatSide room=\{room\} [^\n]*className="side:flex hidden" \/>/)
+  assert.match(chat, /<ChatRoomList current=\{room\?\.room\} className=\{cn\('md:flex md:w-60 md:shrink-0', isPhoneList \? 'flex w-full[^']*' : 'max-md:hidden'\)\} \/>/)
+  assert.match(chat, /isPhoneList && 'max-md:hidden'/)
+  assert.match(chat, /onClick=\{\(\) => setPhoneList\(true\)\}/)
   const panel = read('src/renderer/features/StaffPanel.tsx')
   assert.match(panel, /split:hidden side:flex side:w-\[200px\][^"]* contents/)
   assert.match(panel, /split:flex split:min-w-0 split:flex-1 split:flex-col contents/)
-  // 미니 뷰는 하나만 (분할용으로 따로 만들지 않는다)
-  assert.equal(panel.match(/<HeaderPortrait /g)?.length, 1)
+  // 2.0 머리: 미니 뷰 대신 얼굴 하나 (분할용으로 머리를 따로 만들지 않는다)
+  assert.doesNotMatch(panel, /<LiveMiniView |<HeaderPortrait /)
+  assert.equal(panel.match(/<header /g)?.length, 1)
 })

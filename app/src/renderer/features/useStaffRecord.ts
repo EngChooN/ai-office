@@ -19,15 +19,25 @@ export function useStaffRecord(staffId: string, isHired: boolean, costUsd: numbe
   const [usage, setUsage] = useState<DailyRecord | null>(null)
   const [loaded, setLoaded] = useState<Loaded | null>(null)
   const [older, setOlder] = useState<OlderState>('idle')
+  /** 첫 기록을 받지 못했다 (아직 아무것도 불러오지 못한 채) — '다시 불러오기'로 retry를 올린다 */
+  const [isFirstFailed, setIsFirstFailed] = useState(false)
+  const [retry, setRetry] = useState(0)
 
   useEffect(() => {
     let isLive = true
+    setIsFirstFailed(false)
     const load = () =>
-      void window.office.getRecord(staffId).then((r) => {
-        if (!isLive) return
-        setUsage(r)
-        setLoaded((prev) => mergeRecent(prev, { logs: r.logs, hasMore: r.hasMore ?? false }))
-      })
+      void window.office.getRecord(staffId).then(
+        (r) => {
+          if (!isLive) return
+          setUsage(r)
+          setLoaded((prev) => mergeRecent(prev, { logs: r.logs, hasMore: r.hasMore ?? false }))
+        },
+        () => {
+          // 이미 보이는 기록이 있으면 그대로 둔다 (화면에는 기록이 없을 때만 실패로 보인다)
+          if (isLive) setIsFirstFailed(true)
+        },
+      )
     load()
     // 앱 창을 숨기거나 최소화한 동안은 쉬고, 다시 보이면 바로 한 번 읽는다
     const stop = isHired ? undefined : everyWhileShown(load, EXTERNAL_REFRESH_MS, window.officeWindow?.onShown)
@@ -36,7 +46,7 @@ export function useStaffRecord(staffId: string, isHired: boolean, costUsd: numbe
       stop?.()
     }
     // 고용 직원은 턴이 끝나 비용이 바뀔 때마다 오늘 사용량을 다시 읽는다 (새 기록은 실시간 줄로 붙는다)
-  }, [staffId, isHired, costUsd])
+  }, [staffId, isHired, costUsd, retry])
 
   // 이전 기록을 앞에 붙이기 직전의 스크롤 위치 — 붙인 뒤 늘어난 높이만큼 내려 보던 줄을 제자리에 둔다
   const anchorRef = useRef<{ height: number; top: number } | null>(null)
@@ -73,5 +83,6 @@ export function useStaffRecord(staffId: string, isHired: boolean, costUsd: numbe
     if (el && el.scrollTop < LOAD_OLDER_PX && older === 'idle') void loadOlder()
   }, [scrollRef, older, loadOlder])
 
-  return { usage, logs: loaded?.logs, hasMore: loaded?.hasMore ?? false, older, loadOlder, maybeLoadOlder }
+  const reload = useCallback(() => setRetry((n) => n + 1), [])
+  return { usage, logs: loaded?.logs, hasMore: loaded?.hasMore ?? false, older, loadOlder, maybeLoadOlder, isFirstFailed: isFirstFailed && !loaded, reload }
 }
