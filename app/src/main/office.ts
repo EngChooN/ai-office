@@ -1670,7 +1670,8 @@ export class Office extends EventEmitter<{
     if (t.status === 'done') return this.saveTask({ ...t, assigneeId: null })
     const now = Date.now()
     // 취합 중이었으면 그 취합은 끊겼으니 새 담당이 다시 모은다
-    const plan = t.plan?.status === 'approved' ? { ...t.plan, isAggregating: false } : t.plan ? null : t.plan
+    // 하위 업무가 있는 기획이면 '퇴사 인계 대기' 표시를 남긴다 — 새 담당을 정할 때 이 표시가 있어야만 남은 단계부터 잇는다
+    const plan = t.plan?.status === 'approved' ? { ...t.plan, isAggregating: false, ...(!t.parentId && t.plan.childIds?.length ? { awaitsHandover: true } : {}) } : t.plan ? null : t.plan
     this.saveTask({ ...t, status: 'todo', assigneeId: null, plan, history: noteTaskHistory(t.history, 'queued', now, 'assigneeLeft'), updatedAt: now })
     if (t.parentId && t.status === 'doing') this.pausePlan(t.parentId)
   }
@@ -4453,7 +4454,9 @@ export class Office extends EventEmitter<{
     if (!t) return
     // 휴대폰에서 자율 진행을 켜면 PC에 알린다
     if (patch.isAutonomous && !t.isAutonomous) this.notifyRemoteChange('notify.remoteAutonomy')
-    this.saveTask({ ...t, ...patch, updatedAt: Date.now() })
+    // 인계를 기다리던 기획을 손으로 완료하면 인계 표시를 뗀다 — 나중에 다시 맡기면 끝난 업무를 다시 시작하는 것
+    const handoverDone = patch.status === 'done' && t.plan?.awaitsHandover ? { plan: (({ awaitsHandover: _, ...p }) => p)(t.plan) } : {}
+    this.saveTask({ ...t, ...patch, ...handoverDone, updatedAt: Date.now() })
     if (t.parentId && patch.status) this.advancePlan(t.parentId)
     if (t.isPractice && patch.status === 'done') this.tutorial.notify('taskDone', taskId)
   }
@@ -4470,7 +4473,8 @@ export class Office extends EventEmitter<{
     // 이미 이 카드를 하는 중이면 다시 보내지 않는다 (시작을 두 번 눌러도 지시는 한 번)
     if (this.isWorkingOn(staffId, taskId)) return
     // 담당이 퇴사해 할 일로 돌아온 기획 카드는 처음부터 다시 기획하지 않고 남은 단계부터 이어 간다
-    if (!task.parentId && task.status === 'todo' && task.plan?.status === 'approved' && task.plan.childIds?.length) return this.takeOverPlan(task, staffId)
+    // (끝난 기획을 손으로 할 일로 옮겨 다시 맡기면 표시가 없으니 아래 일반 업무처럼 새로 시작한다)
+    if (!task.parentId && task.status === 'todo' && task.plan?.status === 'approved' && task.plan.awaitsHandover && task.plan.childIds?.length) return this.takeOverPlan(task, staffId)
     this.taskStartedAt.set(taskId, Date.now())
     // 이미 다른 카드를 하는 중이면 대기열에 넣는다 (같이 보내면 한 응답으로 뭉쳐 두 카드가 같은 보고로 끝난다)
     const isBusyWithTask = (this.origins.get(staffId) ?? []).some((o) => o.kind === 'task' && o.taskId !== taskId)
@@ -4555,7 +4559,8 @@ export class Office extends EventEmitter<{
   /** 승인된 기획 카드를 새 담당(리더)이 넘겨받는다: 기획안·하위 업무는 그대로, 멈춘 채로 맡긴 뒤 resumePlan으로 다음 하위 업무나 취합부터 이어 간다 */
   private takeOverPlan(task: Task, staffId: string) {
     if (!task.plan) return
-    this.saveTask({ ...task, assigneeId: staffId, status: 'doing', plan: { ...task.plan, isPaused: true, isAggregating: false }, updatedAt: Date.now() })
+    const { awaitsHandover: _, ...plan } = task.plan
+    this.saveTask({ ...task, assigneeId: staffId, status: 'doing', plan: { ...plan, isPaused: true, isAggregating: false }, updatedAt: Date.now() })
     this.resumePlan(task.id)
   }
 

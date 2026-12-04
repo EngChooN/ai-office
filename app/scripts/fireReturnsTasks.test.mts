@@ -205,6 +205,7 @@ test('리더 퇴사: 기획안·하위 연결은 남고, 하던 하위 업무는
   assert.equal(p.assigneeId, null, '상위 카드 담당 없음')
   assert.equal(p.plan?.status, 'approved', '기획안을 지우지 않는다')
   assert.deepEqual(p.plan?.childIds, [first, second], '하위 업무 연결 유지')
+  assert.equal(p.plan?.awaitsHandover, true, '퇴사 인계 대기 표시')
   assert.equal(lastNote(parent.id)?.note, 'assigneeLeft')
   assert.equal(task(first).status, 'doing', '하던 하위 업무는 계속')
 
@@ -224,6 +225,7 @@ test('리더 퇴사: 기획안·하위 연결은 남고, 하던 하위 업무는
   assert.equal(task(parent.id).status, 'doing')
   assert.equal(task(parent.id).assigneeId, newLead)
   assert.deepEqual(task(parent.id).plan?.childIds, [first, second], '기획안 그대로')
+  assert.equal(task(parent.id).plan?.awaitsHandover, undefined, '넘겨받으면 인계 표시를 뗀다')
   assert.equal(task(second).status, 'doing', '둘째 하위 업무 시작')
   assert.equal(task(first).status, 'review', '끝난 하위 결과는 그대로')
 
@@ -267,6 +269,62 @@ test('리더가 취합하다 퇴사하면 "새 담당을 정하면 이어 간다
   await settle()
   posted = myChats().slice(before).filter((x) => x.includes('멈춘 기획'))
   assert.deepEqual(posted, ['⏸ "멈춘 기획" 기획을 멈췄어요. 업무 보드에서 "다시 진행"을 누르면 이어서 해요.'], '다른 멈춤은 원래 안내')
+})
+
+/** 승인된 기획 + 끝난 하위 2개를 만든다 (하위 결과는 '첫 결과'·'둘째 결과') */
+function finishedPlan(lead: string, member: string, parentStatus: Task['status']) {
+  const parent = office.createTask({ title: '끝난 기획', detail: '', teamId: null, assigneeId: lead })
+  const now = Date.now()
+  const childIds = ['첫', '둘째'].map((n) => {
+    const c = office.createTask({ title: `${n} 하위`, detail: '', teamId: null, assigneeId: member })
+    ;(office as unknown as { saveTask(t: Task): void }).saveTask({ ...task(c.id), parentId: parent.id, status: 'done', result: `${n} 결과` })
+    return c.id
+  })
+  const subtasks = childIds.map((id) => ({ title: task(id).title, detail: '', assigneeId: member, assigneeName: '팀원' }))
+  ;(office as unknown as { saveTask(t: Task): void }).saveTask({ ...task(parent.id), status: parentStatus, result: '취합 보고', plan: { spec: '설계', subtasks, status: 'approved', feedback: '', isAggregating: false, childIds, proposedAt: now } })
+  return { parent: parent.id, childIds }
+}
+
+/** 끝난 업무를 다시 맡겼을 때: 기획을 새로 세우게 리더에게 일반 업무로 맡긴다 (퇴사 인계처럼 하위 결과를 다시 모으지 않는다) */
+function assertRestartedFresh(parent: string, lead: string, childIds: string[]) {
+  const p = task(parent)
+  assert.equal(p.status, 'doing')
+  assert.equal(p.assigneeId, lead)
+  assert.equal(p.plan, null, '지난 기획안을 비우고 새로 기획한다 (퇴사 처리 전 동작)')
+  assert.equal((office as unknown as { isWorkingOn(s: string, t: string): boolean }).isWorkingOn(lead, parent), true, '리더에게 업무로 맡김')
+  for (const id of childIds) assert.equal(task(id).status, 'done', '끝난 하위 업무는 그대로')
+}
+
+test('끝난 기획 카드를 손으로 할 일로 옮겨 담당을 정하면 퇴사 인계가 아니라 새 업무로 다시 시작한다', async () => {
+  const lead = hire('리더')
+  const member = hire('팀원')
+  await settle()
+  const { parent, childIds } = finishedPlan(lead, member, 'done')
+
+  office.updateTask(parent, { status: 'todo' })
+  office.assignTask(parent, lead)
+  await settle()
+
+  assertRestartedFresh(parent, lead, childIds)
+})
+
+test('퇴사 인계를 기다리던 기획을 손으로 완료했다가 다시 맡기면 인계 대신 새 업무로 시작한다', async () => {
+  const lead = hire('퇴사할 리더')
+  const member = hire('팀원')
+  const newLead = hire('새 리더')
+  await settle()
+  const { parent, childIds } = finishedPlan(lead, member, 'doing')
+  office.fire(lead)
+  await settle()
+  assert.equal(task(parent).plan?.awaitsHandover, true, '퇴사로 풀린 기획에는 인계 표시')
+
+  office.updateTask(parent, { status: 'done' })
+  assert.equal(task(parent).plan?.awaitsHandover, undefined, '손으로 완료하면 인계 표시를 뗀다')
+  office.updateTask(parent, { status: 'todo' })
+  office.assignTask(parent, newLead)
+  await settle()
+
+  assertRestartedFresh(parent, newLead, childIds)
 })
 
 test('앱을 켤 때: 담당 없이 매뉴얼로 진행 중인 정상 카드에는 퇴사 기록을 달지 않는다', async () => {

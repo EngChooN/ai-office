@@ -529,6 +529,10 @@ export interface WorkRevertInfo {
   files: ChangeFile[]
   /** 같은 폴더의 다른 직원도 바꿔서 건드리지 않을 파일 경로 */
   skipped: string[]
+  /** 실제로 되돌릴 폴더 (작업을 시작할 때의 일하는 곳 — 그 뒤 일하는 곳을 바꿨으면 지금과 다르다) */
+  cwd?: string
+  /** 되돌릴 파일을 실제로 고친 일(업무 카드) id, 기록 순서 */
+  taskIds?: string[]
 }
 
 export type LogType = 'instruction' | 'reply' | 'tool' | 'approval' | 'status' | 'result' | 'error' | 'delegate' | 'commit'
@@ -656,6 +660,8 @@ export interface TaskPlan {
   isAggregating: boolean
   /** 대표가 기획 진행을 멈춤 — 다시 진행을 누를 때까지 다음 하위 업무를 시작하지 않는다 */
   isPaused?: boolean
+  /** 담당 리더가 퇴사해 새 담당을 기다리는 기획 — 새 담당을 정하면 처음부터 기획하지 않고 남은 단계부터 이어 간다 */
+  awaitsHandover?: boolean
   /** 승인 후 만든 하위 카드 — 이 순서대로 하나씩 진행한다 */
   childIds?: string[]
   /** 이 기획이 대신 처리하는 보드 카드 (회의에서 나온 할 일 등) — 기획이 끝나면 함께 완료 */
