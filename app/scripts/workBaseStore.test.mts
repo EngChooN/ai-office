@@ -14,12 +14,13 @@ test('되돌리기 기록은 다시 시작한 뒤에도 남고, 지우면 사라
   const first = new DatabaseSync(file)
   const store1 = createWorkBaseStore(first)
   store1.save('s1', { cwd: '/p', root: '/p', tree: 'abc', at: 123 }, ['a.txt', 'sub/b.txt'])
-  store1.save('s2', { cwd: '/q', root: '/q', tree: 'def', at: 456 })
+  store1.save('s2', { cwd: '/q', root: '/q', tree: 'def', at: 456, taskIds: ['t1', 't2'] })
   first.close()
 
   const store2 = createWorkBaseStore(new DatabaseSync(file)) // 앱을 다시 켠 것
   const loaded = store2.load()
   assert.deepEqual(loaded.get('s1'), { cwd: '/p', root: '/p', tree: 'abc', at: 123, touched: ['a.txt', 'sub/b.txt'] })
+  assert.deepEqual(loaded.get('s2')?.taskIds, ['t1', 't2']) // 어떤 일이 고쳤는지도 남는다
   assert.equal(loaded.size, 2)
 
   store2.remove('s1') // 해고

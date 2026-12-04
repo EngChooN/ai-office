@@ -3999,7 +3999,7 @@ export class Office extends EventEmitter<{
   }
 
   // 작업 전 되돌리기: 직원별로 "일을 시작한 시점의 폴더 상태"(git 트리)와 직접 고친 파일을 기억한다 (office.db에 저장해 앱을 다시 켜도 남는다)
-  private workBases = new Map<string, { cwd: string; root: string; tree: string; at: number; state?: { head: string; branch: string; snap: string } }>()
+  private workBases = new Map<string, { cwd: string; root: string; tree: string; at: number; state?: { head: string; branch: string; snap: string }; taskIds?: string[] }>()
   private workBaseCheck: Promise<void> = Promise.resolve()
   /** 앱을 다시 켜는 사이 폴더가 바뀌어 기록을 버린 직원 */
   private staleWork = new Set<string>()
@@ -4041,13 +4041,25 @@ export class Office extends EventEmitter<{
     const set = this.touchedFiles.get(staffId) ?? new Set<string>()
     set.add(rel.split(path.sep).join('/'))
     this.touchedFiles.set(staffId, set)
+    // 파일을 고친 지금 일(업무 카드)을 남긴다 — 되돌리기 창이 '어떤 일의 변경'인지 보여 줄 근거
+    const taskId = this.currentTaskCardOf(staffId)
+    if (taskId && !base.taskIds?.includes(taskId)) base.taskIds = [...(base.taskIds ?? []), taskId]
     void this.persistWork(staffId)
+  }
+
+  /** 지금 도는 턴의 업무 카드 (보드 카드 또는 대화 지시로 만든 카드) */
+  private currentTaskCardOf(staffId: string): string | null {
+    for (const o of this.currentOrigins(staffId)) {
+      const id = o.kind === 'task' ? o.taskId : o.cardId
+      if (id) return id
+    }
+    return null
   }
 
   /** 되돌릴 파일과 건드리지 않을 파일. 같은 폴더를 쓰는 다른 직원이 있으면 이 직원이 직접 고친 파일만, 다른 직원도 고친 파일은 제외 */
   private async revertPlan(staffId: string) {
     await this.workBaseCheck
-    const none = { available: false, stale: this.staleWork.has(staffId), startedAt: 0, files: [] as ChangeFile[], skipped: [] as string[], base: '', cwd: '', root: '' }
+    const none = { available: false, stale: this.staleWork.has(staffId), startedAt: 0, files: [] as ChangeFile[], skipped: [] as string[], base: '', cwd: '', root: '', taskIds: [] as string[] }
     const base = this.workBases.get(staffId)
     if (!base || !fs.existsSync(base.cwd)) return none
     const now = await snapshotTree(base.cwd)
@@ -4064,12 +4076,13 @@ export class Office extends EventEmitter<{
       else if (mine.has(f.path) && !othersTouched.has(f.path)) files.push(f)
       else skipped.push(f.path)
     }
-    return { available: true, stale: false, startedAt: base.at, files, skipped, base: base.tree, cwd: base.cwd, root: base.root }
+    return { available: true, stale: false, startedAt: base.at, files, skipped, base: base.tree, cwd: base.cwd, root: base.root, taskIds: base.taskIds ?? [] }
   }
 
   async workRevertInfo(staffId: string): Promise<WorkRevertInfo> {
-    const { available, stale, startedAt, files, skipped } = await this.revertPlan(staffId)
-    return { available, stale, startedAt, files, skipped }
+    const { available, stale, startedAt, files, skipped, cwd, taskIds } = await this.revertPlan(staffId)
+    // cwd: 실제로 되돌릴 폴더(작업을 시작한 곳) — 그 뒤 일하는 곳을 바꿨어도 창에 이 폴더를 보여 준다
+    return { available, stale, startedAt, files, skipped, ...(available ? { cwd, taskIds } : {}) }
   }
 
   async revertWork(staffId: string) {

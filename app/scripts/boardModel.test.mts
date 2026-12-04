@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import {
   activeRuns, badgeOf, canMoveTo, cardActions, FRESH_MS, groupBoard, groupOf, josa, matchesFilter, mineSummary, movePlan, planProgress, planWho,
-  revertCounts, shownCount, sortSubtasks, stageIndex, subjectName, subtaskStats, weekStart, workSummary,
+  revertCounts, revertTarget, revertTaskTitles, shownCount, sortSubtasks, stageIndex, subjectName, subtaskStats, weekStart, workSummary,
 } from '../src/renderer/features/work/boardModel.ts'
 import type { ProcessRun, Task, WorkState } from '../src/shared/types.ts'
 
@@ -139,4 +139,19 @@ test('조사: 한국어 화면이면 받침에 따라 이/가, 다른 언어는 
   assert.equal(subjectName('', true), '')
   assert.equal(josa('홈페이지 검토', '을를'), '를')
   assert.equal(josa('주간 매출 요약', '을를'), '을')
+})
+
+test('되돌리기: 실제로 되돌릴 폴더는 저장된 기준 폴더, 일하는 곳을 바꿨으면 다르다고 알림', () => {
+  assert.deepEqual(revertTarget({ cwd: '/w/A' }, '/w/B'), { cwd: '/w/A', isOther: true })
+  assert.deepEqual(revertTarget({ cwd: '/w/A/' }, '/w/A'), { cwd: '/w/A/', isOther: false })
+  // 예전 기록(폴더 정보 없음)은 지금 일하는 곳
+  assert.deepEqual(revertTarget({}, '/w/B'), { cwd: '/w/B', isOther: false })
+  assert.deepEqual(revertTarget(null, '/w/B'), { cwd: '/w/B', isOther: false })
+})
+
+test('되돌리기: 일 이름은 실제로 파일을 고친 일만, 최근 것부터 — 연결 기록이 없으면 빈 목록', () => {
+  const tasks = [task({ id: 'a', title: '첫 일' }), task({ id: 'b', title: '둘째 일' }), task({ id: 'c', title: '제목만 바꾼 일', updatedAt: NOW })]
+  assert.deepEqual(revertTaskTitles(['a', 'b'], tasks), ['둘째 일', '첫 일'])
+  assert.deepEqual(revertTaskTitles(undefined, tasks), [])
+  assert.deepEqual(revertTaskTitles(['gone', 'a'], tasks), ['첫 일'])
 })

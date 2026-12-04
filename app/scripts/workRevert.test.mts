@@ -46,6 +46,20 @@ test('스냅샷 → 수정·추가·삭제 → 차이 → 선택한 파일만 �
   assert.equal(sh(dir, 'diff', '--cached', '--name-only').trim(), '')
 })
 
+test('그사이 앱 밖에서 커밋했어도 파일 내용은 작업 전으로 돌아가고 커밋 기록만 남는다 (되돌리기 창 안내 문구의 근거)', async () => {
+  const dir = makeRepo()
+  const base = await snapshotTree(dir)
+  fs.writeFileSync(path.join(dir, 'a.txt'), 'a2-committed\n')
+  sh(dir, 'commit', '-qam', 'outside')
+  const head = sh(dir, 'rev-parse', 'HEAD').trim()
+  const files = await treeDiff(dir, base!, (await snapshotTree(dir))!)
+  assert.deepEqual(files.map((f) => f.path), ['a.txt'])
+  const r = await restoreFiles(dir, base!, ['a.txt'])
+  assert.deepEqual([r.restored, r.failed], [1, []])
+  assert.equal(fs.readFileSync(path.join(dir, 'a.txt'), 'utf8'), 'a1\n')
+  assert.equal(sh(dir, 'rev-parse', 'HEAD').trim(), head)
+})
+
 test('하위 폴더에서도 저장소 맨 위 기준 경로, 작업 폴더 밖 경로는 거부', async () => {
   const dir = makeRepo()
   const sub = path.join(dir, 'sub')

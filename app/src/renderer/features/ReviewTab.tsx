@@ -13,6 +13,7 @@ import { t, type TKey } from '@shared/i18n'
 import { shortPath } from './status'
 import { IconText } from '@/components/duo-icon'
 import { RevertDialog } from './work/RevertDialog'
+import { revertTarget, revertTaskTitles } from './work/boardModel'
 
 const STATUS_LABEL: Record<string, TKey> = { M: 'review.file.modified', A: 'review.file.added', D: 'review.file.deleted', R: 'review.file.renamed', '??': 'review.file.new', '?': 'review.file.changed' }
 
@@ -36,17 +37,10 @@ export function ReviewTab({ staff }: { staff: Staff }) {
   const [revertDone, setRevertDone] = useState('')
   const isHired = staff.kind === 'hired'
   const tasks = useOffice((s) => s.tasks)
-  // 되돌릴 변경이 생긴 뒤 이 직원이 맡은 일 (최근 것부터) — 확인 창에 어떤 일의 변경인지 보여 준다
-  const taskTitles = useMemo(
-    () =>
-      revert?.available
-        ? tasks
-            .filter((x) => x.assigneeId === staff.id && x.updatedAt >= revert.startedAt)
-            .sort((a, b) => b.updatedAt - a.updatedAt)
-            .map((x) => x.title)
-        : [],
-    [tasks, staff.id, revert],
-  )
+  // 되돌릴 파일을 실제로 고친 일 (최근 것부터) — 연결 기록이 없으면 일 이름은 보여 주지 않는다
+  const taskTitles = useMemo(() => (revert?.available ? revertTaskTitles(revert.taskIds, tasks) : []), [tasks, revert])
+  // 실제로 되돌릴 폴더 (작업을 시작한 곳) — 그 뒤 일하는 곳을 바꿨으면 지금 폴더와 다르다
+  const target = revertTarget(revert, staff.cwd)
   // 다른 직원으로 가거나 새 일을 시작하면 지난 결과는 지운다
   useEffect(() => setRevertDone(''), [staff.id, staff.status])
 
@@ -200,7 +194,7 @@ export function ReviewTab({ staff }: { staff: Staff }) {
         </footer>
       )}
       {/* 되돌리기 확인 (시안 dlg-work revert) */}
-      <RevertDialog open={isConfirming} onOpenChange={setIsConfirming} staffName={staff.name} info={revert} cwd={staff.cwd} taskTitles={taskTitles} onConfirm={handleRevert} isBusy={isBusy} />
+      <RevertDialog open={isConfirming} onOpenChange={setIsConfirming} staffName={staff.name} info={revert} cwd={target.cwd} currentCwd={target.isOther ? staff.cwd : undefined} taskTitles={taskTitles} onConfirm={handleRevert} isBusy={isBusy} />
     </section>
   )
 }

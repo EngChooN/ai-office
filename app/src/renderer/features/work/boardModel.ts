@@ -239,6 +239,18 @@ export function revertCounts(files: readonly Pick<ChangeFile, 'status'>[]): Reco
   return out
 }
 
+const samePath = (a: string, b: string) => a.replace(/[\\/]+$/, '') === b.replace(/[\\/]+$/, '')
+/** 되돌리기가 실제로 복원할 폴더 — 저장된 기준 폴더(없으면 지금 일하는 곳). 지금 일하는 곳과 다르면 isOther */
+export function revertTarget(info: { cwd?: string } | null, staffCwd: string): { cwd: string; isOther: boolean } {
+  const cwd = info?.cwd || staffCwd
+  return { cwd, isOther: !!staffCwd && !samePath(cwd, staffCwd) }
+}
+/** 되돌릴 변경을 실제로 만든 일의 제목 (기록 순서 → 최근 것부터). 연결 기록이 없거나 지워진 카드면 빈 목록 */
+export function revertTaskTitles(taskIds: readonly string[] | undefined, tasks: readonly Pick<Task, 'id' | 'title'>[]): string[] {
+  const byId = new Map(tasks.map((x) => [x.id, x.title]))
+  return [...(taskIds ?? [])].reverse().flatMap((id) => (byId.has(id) ? [byId.get(id)!] : []))
+}
+
 // ───────────────────────── 한국어 조사 ─────────────────────────
 
 /** 받침 있으면 앞 글자, 없으면 뒤 글자 (이/가·을/를·은/는). 한글이 아니면 받침 없음으로 본다 ('ㄹ'+로 같은 예외는 쓰지 않는다) */

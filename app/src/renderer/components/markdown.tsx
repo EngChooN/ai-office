@@ -24,11 +24,11 @@ const COMPONENTS: Components = {
   a: ({ children, href }) =>
     // 화면 이동 링크 (비서 답의 [결재함 열기](#view=inbox)) — 앱 안에서 그 화면으로
     href?.startsWith(VIEW_LINK) ? (
-      <button type="button" onClick={() => openView(href.slice(VIEW_LINK.length))} className="hit-44 text-primary relative underline underline-offset-2">
+      <button type="button" onClick={() => openView(href.slice(VIEW_LINK.length))} className="hit-line text-primary underline underline-offset-2">
         {children}
       </button>
     ) : (
-      <a href={href} target="_blank" rel="noreferrer" className="hit-44 text-primary relative underline underline-offset-2">
+      <a href={href} target="_blank" rel="noreferrer" className="hit-line text-primary underline underline-offset-2">
         {children}
       </a>
     ),

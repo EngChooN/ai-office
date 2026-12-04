@@ -11,8 +11,8 @@ import { WorkDialog } from './WorkDialog'
 const ROW: Record<RevertKind, 'wk.rv.rowMod' | 'wk.rv.rowNew' | 'wk.rv.rowDel'> = { modified: 'wk.rv.rowMod', new: 'wk.rv.rowNew', deleted: 'wk.rv.rowDel' }
 const baseName = (p: string) => p.split(/[\\/]/).filter(Boolean).pop() ?? p
 
-/** taskTitles: 되돌릴 변경이 생긴 뒤 이 직원이 맡은 일 (최근 것부터) */
-export function RevertDialog({ open, onOpenChange, staffName, info, cwd, taskTitles = [], onConfirm, isBusy }: { open: boolean; onOpenChange: (open: boolean) => void; staffName: string; info: WorkRevertInfo | null; cwd?: string; taskTitles?: string[]; onConfirm: () => void; isBusy?: boolean }) {
+/** cwd: 실제로 되돌릴 폴더 · currentCwd: 지금 일하는 곳이 cwd와 다를 때만 · taskTitles: 되돌릴 파일을 실제로 고친 일 (최근 것부터) */
+export function RevertDialog({ open, onOpenChange, staffName, info, cwd, currentCwd, taskTitles = [], onConfirm, isBusy }: { open: boolean; onOpenChange: (open: boolean) => void; staffName: string; info: WorkRevertInfo | null; cwd?: string; currentCwd?: string; taskTitles?: string[]; onConfirm: () => void; isBusy?: boolean }) {
   const ws = useWorkspaces()
   const device = currentWorkspace(ws)?.name ?? t('pending.device.thisPc')
   const files = info?.files ?? []
@@ -45,6 +45,11 @@ export function RevertDialog({ open, onOpenChange, staffName, info, cwd, taskTit
         </Button>
       }
     >
+      {currentCwd && (
+        <p role="note" className="m-0 rounded-(--r-in) bg-(--surface-2) p-3 text-[13px] leading-5 font-semibold phone:text-base phone:leading-6">
+          {t('wk.rv.otherFolder', { folder, current: baseName(currentCwd) })}
+        </p>
+      )}
       <div role="note" className="flex flex-col gap-1 rounded-(--r-in) bg-(--err-bg) p-3">
         <b className="text-(--err)">! {t('wk.rv.warn')}</b>
         <p className="m-0 text-[13px] leading-5 phone:text-base phone:leading-6">
@@ -74,6 +79,11 @@ export function RevertDialog({ open, onOpenChange, staffName, info, cwd, taskTit
           {cwd && (
             <li className="text-muted-foreground">
               {t('wk.rv.folderPath')} {cwd}
+            </li>
+          )}
+          {currentCwd && (
+            <li className="text-muted-foreground">
+              {t('wk.rv.currentPath')} {currentCwd}
             </li>
           )}
           {files.map((f) => (
