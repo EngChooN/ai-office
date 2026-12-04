@@ -342,6 +342,8 @@ button{font-family:inherit}
 .app.has-actbar~.toast-host{bottom:calc(90px + 12px)}
 .toast-host .toast{width:100%;max-width:358px}
 @media (min-width:768px){ .toast-host{left:auto;right:24px;bottom:24px;align-items:flex-end} .toast-host .toast{max-width:360px} .app.has-actbar~.toast-host{bottom:24px} }
+/* 오른쪽 칸(240px)이 있는 넓은 화면: 알림을 그 칸 폭에 맞춰 가운데 내용(접기 화살표 등)에 걸치지 않게 */
+@media (min-width:1400px){ .app:has(.split.has-aside)~.toast-host .toast{max-width:240px} }
 
 /* 창: 폰은 아래 시트(최대 92%), 그 외 가운데(560/800, 최대 85%) */
 .overlay{position:fixed;inset:0;z-index:30;background:rgba(0,0,0,.36);display:flex;align-items:flex-end;justify-content:center}
