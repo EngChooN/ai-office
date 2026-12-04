@@ -702,7 +702,9 @@ test('분할: <html data-split>은 install.ts만 붙이고, split:·side: 변형
 
 test('분할: 대화방은 768 미만이면 방 목록 화면과 방 화면 중 하나만(뒤로 = 목록), 직원 패널은 한 벌의 화면을 두 칸으로 나눈다', () => {
   const chat = read('src/renderer/features/ChatPage.tsx')
-  assert.match(chat, /<ChatRoomList current=\{room\?\.room\} className=\{cn\('md:flex md:w-60 md:shrink-0', isPhoneList \? 'flex w-full[^']*' : 'max-md:hidden'\)\} \/>/)
+  // 768+는 펼친 목록(사람이 접으면 띠), 768 미만은 목록 화면과 방 화면 중 하나
+  assert.match(chat, /className=\{cn\(isListFolded \? 'md:hidden' : 'md:flex md:w-60 md:shrink-0', isPhoneList \? 'flex w-full[^']*' : 'max-md:hidden'\)\}/)
+  assert.match(chat, /\{isListFolded && \(\s*<div className="flex max-md:hidden">\s*<ChatRoomRail/)
   assert.match(chat, /isPhoneList && 'max-md:hidden'/)
   assert.match(chat, /onClick=\{\(\) => setPhoneList\(true\)\}/)
   const panel = read('src/renderer/features/StaffPanel.tsx')

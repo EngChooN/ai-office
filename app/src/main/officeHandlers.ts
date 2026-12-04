@@ -206,20 +206,22 @@ export function createOfficeHandlers(office: Office, remoteApi: () => RemoteServ
     chatReservationAction: (id: string, action: string) =>
       office.chatReservationAction(id, action === 'send' || action === 'skip' || action === 'pause' || action === 'resume' ? action : 'cancel'),
     timeline: (since: number, until?: number) => office.timeline(since, typeof until === 'number' ? until : undefined),
-    approvalHistory: (staffId: string, opts?: { beforeId?: number; limit?: number; filter?: string }) => {
+    approvalHistory: (staffId: string, opts?: { beforeId?: number; limit?: number; filter?: string; query?: string }) => {
       const f = opts?.filter
       return office.approvalHistory(String(staffId ?? ''), {
         beforeId: typeof opts?.beforeId === 'number' ? opts.beforeId : undefined,
         limit: typeof opts?.limit === 'number' ? opts.limit : undefined,
         filter: f === 'approved' || f === 'rejected' || f === 'answered' || f === 'auto' ? f : 'all',
+        query: typeof opts?.query === 'string' ? opts.query : undefined,
       })
     },
-    approvalHistoryAll: (opts?: { beforeId?: number; limit?: number; filter?: string }) => {
+    approvalHistoryAll: (opts?: { beforeId?: number; limit?: number; filter?: string; query?: string }) => {
       const f = opts?.filter
       return office.approvalHistoryAll({
         beforeId: typeof opts?.beforeId === 'number' ? opts.beforeId : undefined,
         limit: typeof opts?.limit === 'number' ? opts.limit : undefined,
         filter: f === 'approved' || f === 'rejected' || f === 'answered' || f === 'auto' ? f : 'all',
+        query: typeof opts?.query === 'string' ? opts.query : undefined,
       })
     },
     approvalTodayCounts: () => office.approvalTodayCounts(),

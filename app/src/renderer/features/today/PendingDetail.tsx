@@ -22,8 +22,7 @@ import { useTutorialTaskId } from '../Tutorial'
 import { useDecide, type DecidePhase } from '../useDecide'
 import { noteDecidePhase } from './decidePhases'
 import { currentSend, planRequestKey, questionRequestKey, runRequestKey, sendResult, type SendFailKind, type SendState } from './pendingOutcome'
-import { currentWorkspace, useWorkspaces } from '../workspace/useWorkspaces'
-import { impactShortItems } from '../staffPanel/parts'
+import { impactShortItems, useDeviceName } from '../staffPanel/parts'
 import { Adv, ClampQuote, ConfirmButton, DetailFrame, DoneBox, DSec, FailBox, FileLine, fmtDur, fmtWhen, hhmm, ImpactLine, ImpactTable, Quote, StatusBadge, Timeline, type TimelineItem, type Tone } from './parts'
 import { openWorkCard } from '@/features/work/workUi'
 import { openResult } from '@/features/results/useResults'
@@ -150,12 +149,6 @@ export function openRelatedChat(task: Pick<Task, 'fromChat' | 'room'> | null | u
   if (task?.fromChat) return s.openChatRoom(task.fromChat.room)
   if (task?.room !== undefined) return s.openChatRoom(task.room || null)
   if (staffId) s.select(staffId)
-}
-
-/** 지금 보는 PC 이름 (원격 PC 창이면 그 이름) */
-function useDeviceName(): string {
-  const ws = useWorkspaces()
-  return currentWorkspace(ws)?.name ?? t('pending.device.thisPc')
 }
 
 /** 영향 → 쉬운 말 (표 · 한 줄) */

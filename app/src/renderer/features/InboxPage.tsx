@@ -175,7 +175,7 @@ export function InboxPage() {
                   onChange={switchTab}
                   options={[
                     { value: 'pending', label: t('inboxv2.tab.pending'), n: items.length },
-                    { value: 'done', label: t('pending.tab.done'), n: records.isLoaded ? `${records.list.length}${records.hasMore ? '+' : ''}` : '–' },
+                    { value: 'done', label: t('pending.tab.done'), n: records.isLoaded ? (records.total ?? `${records.list.length}${records.hasMore ? '+' : ''}`) : '–' },
                   ]}
                 />
                 {tab === 'pending' ? pendingList() : doneList()}
@@ -376,6 +376,8 @@ function useRecords(isActive: boolean) {
   const [filter, setFilterState] = useState<ApprovalHistoryFilter>('all')
   const [list, setList] = useState<ApprovalRecord[]>([])
   const [hasMore, setHasMore] = useState(false)
+  // 같은 거르기 조건의 전체 건수 (옛 PC는 안 준다 → 'n+')
+  const [total, setTotal] = useState<number | undefined>(undefined)
   const [isLoaded, setIsLoaded] = useState(false)
   const [error, setError] = useState<'old' | 'failed' | null>(null)
   const load = useCallback(async (f: ApprovalHistoryFilter, beforeId?: number) => {
@@ -384,6 +386,7 @@ function useRecords(isActive: boolean) {
       const page = await window.office.approvalHistoryAll({ filter: f, limit: RECORD_PAGE, beforeId })
       setList((prev) => (beforeId ? [...prev, ...page.records] : page.records))
       setHasMore(page.hasMore)
+      setTotal(page.total)
       setError(null)
     } catch (e) {
       // 옛 PC(원격 창): 그 메서드를 모른다
@@ -409,6 +412,7 @@ function useRecords(isActive: boolean) {
     },
     list,
     hasMore,
+    total,
     isLoaded,
     error,
     reload: () => void load(filter),

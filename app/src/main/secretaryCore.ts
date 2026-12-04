@@ -361,7 +361,10 @@ export class SecretaryDesk {
   }
 
   private update(next: SecretaryCard) {
-    const card = SETTLED.has(next.status) ? dropImages(next) : next
+    // 끝난 시각: 처음 끝날 때 한 번 적고, 이어서 하기로 다시 돌면 지운다
+    const isEnded = next.status === 'done' || next.status === 'failed'
+    const stamped: SecretaryCard = isEnded ? { ...next, finishedAt: next.finishedAt ?? Date.now() } : next.finishedAt ? { ...next, finishedAt: undefined } : next
+    const card = SETTLED.has(stamped.status) ? dropImages(stamped) : stamped
     this.cards.set(card.id, card)
     this.deps.cardChanged(card)
     return card

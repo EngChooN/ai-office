@@ -120,9 +120,12 @@ test('실패: 앞 단계가 실패하면 뒤는 건너뛰고, [이어서 하기]
   const done = await desk.run(r.card.id)
   assert.deepEqual(done?.steps.map((s) => s.status), ['done', 'failed', 'skipped'])
   assert.equal(done?.steps[1].error, '담당자가 퇴사했어요')
+  // 끝난 시각: 멈춰도 적고, 이어서 하는 동안은 지웠다가 다시 끝나면 새로 적는다
+  assert.equal(typeof done?.finishedAt, 'number')
   isBroken = false
   const again = await desk.run(r.card.id, { fromStep: 2 })
   assert.equal(again?.status, 'done')
+  assert.ok((again?.finishedAt ?? 0) >= (done?.finishedAt ?? Infinity))
   // 이미 된 1번은 다시 하지 않는다
   assert.deepEqual(calls.map((c) => c.method), ['createTask', 'assignTask', 'assignTask', 'instruct'])
 })

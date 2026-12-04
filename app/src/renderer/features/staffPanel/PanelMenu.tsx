@@ -1,13 +1,16 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { BookOpenIcon, CheckIcon, DownloadIcon, EllipsisIcon, EyeIcon, PencilIcon, SquareTerminalIcon, Trash2Icon, UploadIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { cn } from '@/lib/utils'
 import { showToast } from '@/lib/toast'
-import { useWorkMode } from '@/store'
+import { useShallow } from 'zustand/react/shallow'
+import { useOffice, useWorkMode } from '@/store'
 import type { Staff } from '@shared/types'
 import { t } from '@shared/i18n'
+import { roleLabel } from '@shared/roleLabel'
 import { AvatarEditor } from '../AvatarEditor'
+import { Avatar } from '../StaffCard'
 import { StaffExportDialog } from '../StaffExportDialog'
 
 /**
@@ -184,30 +187,94 @@ function MenuItem({ icon, children, desc, onClick, isDanger, disabled, role = 'm
   )
 }
 
-/** 퇴사 확인 창 (시안 dlg-hire · retire 자리) — window.confirm 대신 앱 창 */
+/**
+ * 퇴사 확인 창 (시안 dlg-hire · retire, fill-spec B1②): 멈추는 것 / 남는 것 / 되돌릴 수 없음. 첫 초점은 [취소].
+ * 퇴사하면 끝나지 않은 카드는 담당 없는 '할 일'로 돌아가고(office.fire → releaseLeftCard) 예약 업무는 지워진다 — 문구도 그대로 말한다
+ */
 function RetireDialog({ staff, isOpen, onClose }: { staff: Staff; isOpen: boolean; onClose: () => void }) {
   const [isBusy, setIsBusy] = useState(false)
+  const cancelRef = useRef<HTMLButtonElement>(null)
+  // 스토어에서는 그대로인 값만 꺼내고 거르기는 useMemo로 (매번 새 배열을 고르면 끝없이 다시 그린다)
+  const { tasks, scheduleCount, teamName } = useOffice(
+    useShallow((s) => ({
+      tasks: s.tasks,
+      scheduleCount: s.schedules.filter((x) => x.staffId === staff.id).length,
+      teamName: s.teams.find((x) => x.id === staff.teamId)?.name ?? '',
+    })),
+  )
+  const jobs = useMemo(() => tasks.filter((x) => x.assigneeId === staff.id && x.status !== 'done'), [tasks, staff.id])
+  const approvalCount = staff.approvals.length
   const handleRetire = async () => {
     setIsBusy(true)
+    const n = jobs.length
     try {
       // 쓰던 글은 직원 목록에서 빠지면 App이 정리한다
       await window.office.fire(staff.id)
       onClose()
+      showToast({
+        kind: 'ok',
+        title: t('v2staff.retire.done', { name: staff.name }),
+        desc: n > 0 ? t('v2staff.retire.doneJobs', { n }) : undefined,
+        actions: n > 0 ? [{ label: t('v2staff.retire.toBoard'), onClick: () => useOffice.getState().setView('board') }] : undefined,
+      })
     } catch {
-      showToast({ kind: 'err', title: t('v2staff.review.failed') })
+      showToast({ kind: 'err', title: t('v2staff.retire.failed', { name: staff.name }) })
     } finally {
       setIsBusy(false)
     }
   }
   return (
     <Dialog open={isOpen} onOpenChange={(v) => !v && onClose()}>
-      <DialogContent>
+      <DialogContent
+        onOpenAutoFocus={(e) => {
+          e.preventDefault()
+          cancelRef.current?.focus()
+        }}
+      >
         <DialogHeader>
           <DialogTitle>{t('v2staff.retire.title', { name: staff.name })}</DialogTitle>
-          <DialogDescription>{t('v2staff.retire.desc')}</DialogDescription>
+          <DialogDescription className="sr-only">{t('v2staff.retire.desc')}</DialogDescription>
         </DialogHeader>
+        <div className="flex items-center gap-3">
+          <Avatar avatar={staff.avatar} name={staff.name} teamId={staff.teamId} className="size-10 rounded-xl" />
+          <div className="min-w-0 text-sm leading-5 phone:text-base phone:leading-6">
+            <b>{staff.name}</b>
+            <span className="text-muted-foreground"> · {[roleLabel(staff.role), teamName].filter(Boolean).join(' · ')}</span>
+          </div>
+        </div>
+        <div className="flex flex-col gap-3 text-sm leading-5 phone:text-base phone:leading-6">
+          <RetireSection title={t('v2staff.retire.stopTitle')} isStop>
+            <li>
+              {jobs.length > 0 ? t('v2staff.retire.stopJobs', { n: jobs.length }) : t('v2staff.retire.stopNone')}
+              {approvalCount > 0 && ` ${t('v2staff.retire.stopApprovals', { n: approvalCount })}`}
+            </li>
+            {scheduleCount > 0 && <li>{t('v2staff.retire.stopSchedules', { n: scheduleCount })}</li>}
+            {jobs.length > 0 && (
+              <li className="list-none">
+                <div className="bg-(--surface-2) mt-1 flex flex-col gap-1 rounded-(--r-in) px-3 py-2">
+                  <ul className="m-0 flex list-none flex-col gap-0.5 p-0">
+                    {jobs.slice(0, 3).map((x) => (
+                      <li key={x.id} className="truncate">
+                        {x.status === 'doing' ? '▶ ' : '– '}
+                        {x.title}
+                      </li>
+                    ))}
+                    {jobs.length > 3 && <li className="text-muted-foreground">{t('v2staff.retire.moreJobs', { n: jobs.length - 3 })}</li>}
+                  </ul>
+                  <span className="text-muted-foreground text-xs leading-[18px] phone:text-sm">{t('v2staff.retire.jobsNote')}</span>
+                </div>
+              </li>
+            )}
+          </RetireSection>
+          <RetireSection title={t('v2staff.retire.keepTitle')}>
+            <li>{t('v2staff.retire.keep')}</li>
+          </RetireSection>
+          <RetireSection title={t('v2staff.retire.undoTitle')}>
+            <li>{t('v2staff.retire.undo')}</li>
+          </RetireSection>
+        </div>
         <DialogFooter>
-          <Button variant="outline" onClick={onClose}>
+          <Button ref={cancelRef} variant="outline" onClick={onClose}>
             {t('common.cancel')}
           </Button>
           <Button variant="destructive" disabled={isBusy} onClick={() => void handleRetire()}>
@@ -216,5 +283,14 @@ function RetireDialog({ staff, isOpen, onClose }: { staff: Staff; isOpen: boolea
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  )
+}
+
+function RetireSection({ title, isStop, children }: { title: string; isStop?: boolean; children: ReactNode }) {
+  return (
+    <section>
+      <h3 className={cn('m-0 mb-1 text-sm leading-5 font-semibold phone:text-base phone:leading-6', isStop && 'text-(--err)')}>{title}</h3>
+      <ul className="m-0 flex flex-col gap-1 pl-5">{children}</ul>
+    </section>
   )
 }

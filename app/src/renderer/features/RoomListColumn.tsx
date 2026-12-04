@@ -13,7 +13,7 @@ import { ChatRoomRail } from './ChatRoomRail'
 const ROOM_LIST_KEY = 'office:chatRoomList'
 
 /** 방 목록 모양(자동·고정·직접 접음)은 이 기기에서만 기억한다 — 기기마다 창 크기가 다르다 (못 읽으면 자동) */
-function useRoomListPref() {
+export function useRoomListPref() {
   const [pref, setPref] = useState<RoomListPref>(() => {
     try {
       const saved = localStorage.getItem(ROOM_LIST_KEY)

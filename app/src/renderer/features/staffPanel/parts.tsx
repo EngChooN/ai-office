@@ -5,6 +5,7 @@ import { cn } from '@/lib/utils'
 import { t, type TKey } from '@shared/i18n'
 import { approvalImpact, type ApprovalImpact } from '@shared/todayQueue'
 import type { Approval } from '@shared/types'
+import { currentWorkspace, useWorkspaces } from '../workspace/useWorkspaces'
 
 // 직원 패널·비서 화면이 같이 쓰는 작은 부품 (시안 kit.js: badge·impact·adv·clamp·loading·skeleton)
 
@@ -186,4 +187,10 @@ export function FailBox({ title, children, actions, className }: { title: ReactN
       {actions && <div className="mt-2 flex flex-wrap gap-2">{actions}</div>}
     </div>
   )
+}
+
+/** 지금 보는 PC 이름 (원격 PC 창이면 그 이름) — 결재함·직원 패널·비서 결재 상자가 함께 쓴다 */
+export function useDeviceName(): string {
+  const ws = useWorkspaces()
+  return currentWorkspace(ws)?.name ?? t('pending.device.thisPc')
 }

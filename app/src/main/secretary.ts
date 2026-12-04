@@ -233,7 +233,11 @@ export class Secretary {
     const since = new Date()
     since.setHours(0, 0, 0, 0)
     const u = db.usageSince(SECRETARY_ID, since.getTime())
-    return { ...EMPTY_SECRETARY, messages: this.messages.slice(-MESSAGES_SHOWN), isBusy: this.isBusy, activity: this.activity, usageTodayTokens: u.tokensIn + u.tokensOut, isLimited: this.isLimited(), summary: this.summary?.text ?? '', queued: this.queue.ids() }
+    // 요약 줄의 기간·개수: 아직 갖고 있는 메시지 중 요약에 담긴 것(안내 문구 제외)
+    const sum = this.summary
+    const covered = sum ? this.messages.filter((m) => m.id <= sum.upTo && m.role !== 'notice') : []
+    const range = sum && covered.length ? { summaryFrom: covered[0].ts, summaryTo: sum.coveredTs, summaryCount: covered.length } : {}
+    return { ...EMPTY_SECRETARY, messages: this.messages.slice(-MESSAGES_SHOWN), isBusy: this.isBusy, activity: this.activity, usageTodayTokens: u.tokensIn + u.tokensOut, isLimited: this.isLimited(), summary: sum?.text ?? '', ...range, queued: this.queue.ids() }
   }
 
   /** 토큰 한도(일·주·월) 중 하나라도 100%에 닿았는지 — 닿으면 조회·사용법 답만 (제안·AI 조회·대신 답하기는 쉰다) */

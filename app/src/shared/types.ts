@@ -1566,9 +1566,10 @@ export interface OfficeApi {
   /** since부터 기록. untilMs가 있으면 그 시각 전까지만 (없으면 지금까지) */
   timeline(sinceMs: number, untilMs?: number): Promise<LogEntry[]>
   /** 직원이 내린 결재 기록 — 최신순. beforeId보다 앞선 것만, 기본 limit 20. filter 'auto' = 자동결재·규칙 */
-  approvalHistory(staffId: string, opts?: { beforeId?: number; limit?: number; filter?: ApprovalHistoryFilter }): Promise<{ records: ApprovalRecord[]; hasMore: boolean }>
+  /** query = 찾을 글자(요약·효과·답), total = 같은 조건(쪽과 무관)의 전체 건수 — 옛 PC는 total을 안 준다 */
+  approvalHistory(staffId: string, opts?: { beforeId?: number; limit?: number; filter?: ApprovalHistoryFilter; query?: string }): Promise<{ records: ApprovalRecord[]; hasMore: boolean; total?: number }>
   /** 모든 직원의 결재 기록 (결재함 '완료·보관') — 최신순, 쪽 나누기·거르기는 approvalHistory와 같다 */
-  approvalHistoryAll(opts?: { beforeId?: number; limit?: number; filter?: ApprovalHistoryFilter }): Promise<{ records: ApprovalRecord[]; hasMore: boolean }>
+  approvalHistoryAll(opts?: { beforeId?: number; limit?: number; filter?: ApprovalHistoryFilter; query?: string }): Promise<{ records: ApprovalRecord[]; hasMore: boolean; total?: number }>
   /** 오늘(PC 시간 자정부터) 모든 직원의 결재 건수 — 승인·반려·답은 대표가 직접, auto는 자동결재·규칙 */
   approvalTodayCounts(): Promise<ApprovalTodayCounts>
   /** 직원 한 명의 세션 활동 (마지막 활동·상태·대기 결재·최근 도구·오류·대기열) — 읽기 전용 */
@@ -1747,6 +1748,8 @@ export interface SecretaryCard {
   notes?: string[]
   status: 'pending' | 'running' | 'done' | 'failed' | 'cancelled' | 'expired' | 'replaced' | 'stale'
   createdAt: number
+  /** 실행이 끝난(모두 했어요·중간에 멈춤) 시각 — 예전 카드는 없음 */
+  finishedAt?: number
   edit?: SecretaryEdit
   /** 원문 ↔ 수정본 · 전 ↔ 후 비교 보기 (확인 카드에 함께 보인다) */
   compares?: SecretaryCompare[]
@@ -1800,6 +1803,10 @@ export interface SecretaryState {
   isLimited: boolean
   /** 8개 밖으로 밀려난 오래된 대화의 요약 (없으면 빈 글) */
   summary: string
+  /** 요약에 담긴 대화의 기간(처음·끝 시각)과 개수 — "11월 28일 ~ 12월 2일 · 대화 214개". 예전 PC는 없음 */
+  summaryFrom?: number
+  summaryTo?: number
+  summaryCount?: number
   /** 차례를 기다리는 질문('me' 메시지 id, 먼저 답할 순서) */
   queued: number[]
 }

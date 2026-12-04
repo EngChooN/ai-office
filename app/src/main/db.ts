@@ -482,16 +482,19 @@ export function insertApprovalRecord(r: NewApprovalRecord): ApprovalRecord {
 }
 
 /** 직원의 결재 기록을 최신순으로 limit개 (beforeId가 있으면 그보다 앞선 것만). staffId가 null이면 모든 직원 */
-export function approvalRecordsPage(staffId: string | null, opts: { beforeId?: number; limit: number; filter?: ApprovalHistoryFilter }): { records: ApprovalRecord[]; hasMore: boolean } {
+export function approvalRecordsPage(staffId: string | null, opts: { beforeId?: number; limit: number; filter?: ApprovalHistoryFilter; query?: string }): { records: ApprovalRecord[]; hasMore: boolean; total: number } {
   const where = ['1 = 1']
   const params: (string | number)[] = []
   if (staffId !== null) {
     where.push('staff_id = ?')
     params.push(staffId)
   }
-  if (opts.beforeId !== undefined) {
-    where.push('id < ?')
-    params.push(opts.beforeId)
+  // 찾기: 요약·쉬운 말 요약·효과·답·도구 이름에 글자가 들어 있는 것 (%·_는 글자 그대로)
+  const q = opts.query?.trim().slice(0, 100)
+  if (q) {
+    const like = `%${q.replace(/[\\%_]/g, (c) => `\\${c}`)}%`
+    where.push("(summary LIKE ? ESCAPE '\\' OR summary_i18n LIKE ? ESCAPE '\\' OR effect_i18n LIKE ? ESCAPE '\\' OR answer LIKE ? ESCAPE '\\' OR tool_name LIKE ? ESCAPE '\\')")
+    params.push(like, like, like, like, like)
   }
   const f = opts.filter ?? 'all'
   if (f === 'approved' || f === 'rejected' || f === 'answered') {
@@ -500,8 +503,14 @@ export function approvalRecordsPage(staffId: string | null, opts: { beforeId?: n
     // '자동' 딱지로 보이는 자동결재·규칙 승인은 '승인'에 섞지 않는다 (shownResult와 같은 규칙)
     if (f === 'approved') where.push("actor NOT IN ('auto', 'rule')")
   } else if (f === 'auto') where.push("actor IN ('auto', 'rule')")
+  // 전체 건수는 쪽(beforeId)과 상관없이 같은 조건 — "내가 내린 결재 n" · "n건 중 m건 표시"
+  const total = all<{ n: number }>(`SELECT COUNT(*) AS n FROM approval_record WHERE ${where.join(' AND ')}`, ...params)[0]?.n ?? 0
+  if (opts.beforeId !== undefined) {
+    where.push('id < ?')
+    params.push(opts.beforeId)
+  }
   const rows = all<ApprovalRecordRow>(`SELECT * FROM approval_record WHERE ${where.join(' AND ')} ORDER BY id DESC LIMIT ?`, ...params, opts.limit + 1)
-  return { records: rows.slice(0, opts.limit).map(toApprovalRecord), hasMore: rows.length > opts.limit }
+  return { records: rows.slice(0, opts.limit).map(toApprovalRecord), hasMore: rows.length > opts.limit, total }
 }
 
 /** since(ms) 이후 모든 직원의 결재 건수 — 승인·반려·답은 대표가 직접 한 것만, 자동결재·규칙은 auto에 (shownResult와 같은 규칙) */

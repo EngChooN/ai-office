@@ -20,7 +20,7 @@ import { AlwaysApproveButton } from './AutoApprove'
 import { Avatar } from './StaffCard'
 import { useNow } from './status'
 import { useDecide } from './useDecide'
-import { AdvDetails, approvalImpactItems, DoneBox, ImpactList, LoadingNote, StateBadge, type Tone } from './staffPanel/parts'
+import { AdvDetails, approvalImpactItems, DoneBox, FailBox, ImpactList, LoadingNote, StateBadge, useDeviceName, type Tone } from './staffPanel/parts'
 
 const DAY_LABEL: Intl.DateTimeFormatOptions = { month: 'long', day: 'numeric', weekday: 'short' }
 const HM: Intl.DateTimeFormatOptions = { hour: '2-digit', minute: '2-digit', hour12: false }
@@ -90,6 +90,19 @@ export function ApprovalTab({ staff, onSeeResult }: { staff: Staff; onSeeResult?
     prevN.current = n
   }, [n])
 
+  // '내가 내린 결재 n' — 전체 건수만 한 줄로 묻는다 (결재가 끝날 때마다 다시). 옛 PC·실패면 숫자 없이
+  const [histTotal, setHistTotal] = useState<number | undefined>(undefined)
+  useEffect(() => {
+    let isLive = true
+    window.office
+      .approvalHistory(staff.id, { limit: 1 })
+      .then((page) => isLive && setHistTotal(page.total))
+      .catch(() => isLive && setHistTotal(undefined))
+    return () => {
+      isLive = false
+    }
+  }, [staff.id, pendingKey])
+
   const isHired = staff.kind === 'hired'
   return (
     <section className="flex min-h-0 flex-1 flex-col overflow-y-auto pb-4">
@@ -105,7 +118,7 @@ export function ApprovalTab({ staff, onSeeResult }: { staff: Staff; onSeeResult?
           {t('v2staff.appr.waitChip', { n })}
         </Chip>
         <Chip selected={pane === 'hist'} onClick={() => setPane('hist')}>
-          {t('v2staff.appr.histChip')}
+          {histTotal !== undefined ? t('v2staff.appr.histChipN', { n: histTotal }) : t('v2staff.appr.histChip')}
         </Chip>
       </div>
       {pane === 'wait' ? (
@@ -140,8 +153,9 @@ export function ApprovalTab({ staff, onSeeResult }: { staff: Staff; onSeeResult?
 
 /** 기다리는 결재·질문 카드 하나 (시안 .staff-panel-card: 왼쪽 노란 줄) — 승인·반려는 누르자마자 '처리 중', 결과를 확인한 뒤에 카드를 치운다 */
 function ApprovalCard({ approval: a, staff, isHired, onPress, onSettled }: { approval: Approval; staff: Staff; isHired: boolean; onPress: (allow: boolean) => void; onSettled: (ok: boolean) => void }) {
-  const { isBusy, isDone, isFailed, decide } = useDecide(a.id)
+  const { isBusy, isDone, isFailed, decide, last } = useDecide(a.id)
   const now = useNow(30_000)
+  const device = useDeviceName()
   useEffect(() => {
     if (isDone) onSettled(true)
     else if (isFailed) onSettled(false)
@@ -157,7 +171,7 @@ function ApprovalCard({ approval: a, staff, isHired, onPress, onSettled }: { app
     <article className="bg-(--surface-2) flex flex-col gap-2 rounded-(--r-in) py-3 pr-3 pl-4 shadow-[inset_4px_0_0_var(--wait)]">
       <div className="flex flex-wrap items-center gap-2">
         <StateBadge tone={a.questions ? 'question' : 'wait'}>{t(a.questions ? 'v2staff.appr.badgeQ' : 'v2staff.appr.badgeWait')}</StateBadge>
-        <span className="text-muted-foreground text-xs phone:text-base">{t('v2staff.appr.waited', { time: formatElapsed(now - a.createdAt) })}</span>
+        <span className="text-muted-foreground text-xs phone:text-base">{t('v2staff.appr.waited', { time: formatElapsed(now - a.createdAt), device })}</span>
       </div>
       {a.requestedBy && <div className="text-muted-foreground text-xs phone:text-base">{t('approval.requestedBy', { name: a.requestedBy })}</div>}
       {a.questions ? (
@@ -171,10 +185,15 @@ function ApprovalCard({ approval: a, staff, isHired, onPress, onSettled }: { app
           <ApprovalSummary approval={a} boxClassName="bg-card" />
           {/* 영향 목록 (시안 R.impact): 파일·밖으로 보내기·설치 */}
           <ImpactList items={approvalImpactItems(a)} />
-          {isFailed && <div className="text-destructive text-xs phone:text-base">{t('secretary.approvals.failed')}</div>}
+          {/* 결재 실패 (234): 결재함 inbox:error와 같은 상자 — 누른 쪽·까닭(이미 끝남 / 전하지 못함)·기기 이름 + [다시 시도] */}
+          {isFailed && last && (
+            <FailBox title={t(last.allow ? 'pending.fail.approveTitle' : 'pending.fail.rejectTitle')}>
+              {t(last.failKind === 'stale' ? 'pending.fail.staleDesc' : 'pending.fail.errorDesc', { name: staff.name, device })}
+            </FailBox>
+          )}
           <div className="flex flex-wrap items-center gap-2">
-            <Button size="sm" disabled={isBusy} onClick={() => press(true)}>
-              {t('v2staff.appr.approve')}
+            <Button size="sm" disabled={isBusy} onClick={() => press(isFailed && last ? last.allow : true)}>
+              {isFailed && last ? t('pending.retry') : t('v2staff.appr.approve')}
             </Button>
             <Button size="sm" variant="outline" disabled={isBusy} onClick={() => press(false)}>
               {t('v2staff.appr.reject')}
@@ -195,13 +214,19 @@ function ApprovalCard({ approval: a, staff, isHired, onPress, onSettled }: { app
   )
 }
 
-type Load = { state: 'loading' } | { state: 'failed'; isOldPc: boolean } | { state: 'ready'; records: readonly ApprovalRecord[]; hasMore: boolean; isMoreLoading?: boolean }
+type Load = { state: 'loading' } | { state: 'failed'; isOldPc: boolean } | { state: 'ready'; records: readonly ApprovalRecord[]; hasMore: boolean; isMoreLoading?: boolean; total?: number }
 
-/** '내가 내린 결재': 거르기 칩 5개 · 찾기 칸(불러온 기록 안에서) · 날짜 묶음 "오늘 · n건" · 이전 기록 더 보기 */
+/** '내가 내린 결재': 거르기 칩 5개 · 찾기 칸(PC가 찾음 — 옛 PC면 불러온 기록 안에서) · 날짜 묶음 "오늘 · n건" · 이전 기록 더 보기 (n건 중 m건) */
 function ApprovalHistory({ staff, pendingKey }: { staff: Staff; pendingKey: string }) {
   const staffId = staff.id
   const [filter, setFilter] = useState<ApprovalHistoryFilter>('all')
   const [query, setQuery] = useState('')
+  // 글자를 칠 때마다 부르지 않게 잠깐 기다렸다가 PC에 묻는다
+  const [asked, setAsked] = useState('')
+  useEffect(() => {
+    const id = window.setTimeout(() => setAsked(query.trim()), 300)
+    return () => window.clearTimeout(id)
+  }, [query])
   const [load, setLoad] = useState<Load>({ state: 'loading' })
   // 걸러보기를 빠르게 바꾸면 늦게 온 앞 응답을 버린다
   const seq = useRef(0)
@@ -212,16 +237,16 @@ function ApprovalHistory({ staff, pendingKey }: { staff: Staff; pendingKey: stri
       if (beforeId === undefined) setLoad({ state: 'loading' })
       else setLoad((l) => (l.state === 'ready' ? { ...l, isMoreLoading: true } : l))
       try {
-        const page = await window.office.approvalHistory(staffId, { beforeId, limit: APPROVAL_HISTORY_PAGE_SIZE, filter })
+        const page = await window.office.approvalHistory(staffId, { beforeId, limit: APPROVAL_HISTORY_PAGE_SIZE, filter, query: asked || undefined })
         if (my !== seq.current) return
-        setLoad((l) => ({ state: 'ready', records: beforeId !== undefined && l.state === 'ready' ? [...l.records, ...page.records] : page.records, hasMore: page.hasMore }))
+        setLoad((l) => ({ state: 'ready', records: beforeId !== undefined && l.state === 'ready' ? [...l.records, ...page.records] : page.records, hasMore: page.hasMore, total: page.total }))
       } catch (e) {
         if (my !== seq.current) return
         // 휴대폰 화면에서 예전 PC는 이 기능을 모른다
         setLoad({ state: 'failed', isOldPc: (e as { code?: string }).code === 'unknown_method' })
       }
     },
-    [staffId, filter],
+    [staffId, filter, asked],
   )
 
   useEffect(() => {
@@ -232,10 +257,15 @@ function ApprovalHistory({ staff, pendingKey }: { staff: Staff; pendingKey: stri
   useEffect(
     () =>
       window.office.onApprovalRecord((rec) => {
-        if (rec.staffId !== staffId) return
-        setLoad((l) => (l.state === 'ready' ? { ...l, records: prependRecord(l.records, rec, filter) } : l))
+        // 찾는 중이면 맞는지 알 수 없어 붙이지 않는다 (찾기를 지우면 다시 받는다)
+        if (rec.staffId !== staffId || asked) return
+        setLoad((l) => {
+          if (l.state !== 'ready') return l
+          const records = prependRecord(l.records, rec, filter)
+          return { ...l, records, total: l.total !== undefined && records !== l.records ? l.total + 1 : l.total }
+        })
       }),
-    [staffId, filter],
+    [staffId, filter, asked],
   )
 
   // 기다리던 결재가 하나라도 끝나면 첫 쪽을 조용히 다시 받아 새 줄만 앞에 붙인다 — 휴대폰은 결재 기록 알림을 받지 않는다
@@ -247,19 +277,19 @@ function ApprovalHistory({ staff, pendingKey }: { staff: Staff; pendingKey: stri
     if (!isClosed) return
     const my = seq.current
     void window.office
-      .approvalHistory(staffId, { limit: APPROVAL_HISTORY_PAGE_SIZE, filter })
+      .approvalHistory(staffId, { limit: APPROVAL_HISTORY_PAGE_SIZE, filter, query: asked || undefined })
       .then((page) => {
         if (my !== seq.current) return
-        setLoad((l) => (l.state === 'ready' ? { ...l, records: mergeNewer(l.records, page.records) } : l))
+        setLoad((l) => (l.state === 'ready' ? { ...l, records: mergeNewer(l.records, page.records), total: page.total } : l))
       })
       .catch(() => {})
-  }, [pendingKey, staffId, filter])
+  }, [pendingKey, staffId, filter, asked])
 
-  // 찾기: 불러온 기록 안에서 (쉬운 문장·원래 명령·답)
+  // 찾기: PC가 찾아 준다. 옛 PC(전체 건수를 안 줌 = 찾기도 모름)면 불러온 기록 안에서 (쉬운 문장·원래 명령·답)
   const q = query.trim().toLowerCase()
   const shown = useMemo(() => {
     if (load.state !== 'ready') return []
-    if (!q) return load.records
+    if (!q || load.total !== undefined) return load.records
     return load.records.filter((r) => [approvalHeadline(r), trOr(r.summaryI18n, r.summary), r.answer ?? ''].some((s) => s.toLowerCase().includes(q)))
   }, [load, q])
 
@@ -308,7 +338,7 @@ function ApprovalHistory({ staff, pendingKey }: { staff: Staff; pendingKey: stri
           {load.hasMore && (
             <div className="border-t px-4 py-2">
               <button type="button" disabled={load.isMoreLoading} onClick={() => void fetchPage(load.records.at(-1)?.id)} className="text-primary py-2 text-[13px] font-semibold disabled:opacity-50 phone:text-base">
-                {load.isMoreLoading ? t('approvalTab.loading') : `${t('v2staff.olderMore')} ›`}
+                {load.isMoreLoading ? t('approvalTab.loading') : `${load.total !== undefined ? t('v2staff.appr.moreOf', { total: load.total, n: load.records.length }) : t('v2staff.olderMore')} ›`}
               </button>
             </div>
           )}

@@ -123,15 +123,21 @@ function ShelfItem({ row, now, isDone, isSelected, canGo, onGo }: { row: ShelfRo
   )
 }
 
+/** 확인 대기 탭에 처음 보이는 줄 수 */
+const WAIT_SHOWN = 5
+
 /** 카드 모음 판 — 확인 대기 / 완료·보관 탭 */
 export function CardShelf({ onGo, selectedId, className, isLoading }: { onGo: (msgId: number) => void; selectedId: number | null; className?: string; isLoading?: boolean }) {
   const { messages, waiting, now, closed } = useShelf()
   const { history, load } = useHistory(messages)
   const [tab, setTab] = useState<'wait' | 'done'>('wait')
+  // 확인 대기가 많으면 앞의 몇 줄만 — "확인 대기 모두 보기 n건 ›"로 펼친다
+  const [isAllWait, setIsAllWait] = useState(false)
   const done = useMemo(() => doneRows(history.state === 'ready' ? history.messages : null, messages, waiting, now, closed), [history, messages, waiting, now, closed])
   const loaded = new Set(messages.map((m) => m.id))
   const doneN = history.state === 'ready' ? Math.max(history.total, done.length) : done.length
-  const rows = tab === 'wait' ? waiting : done
+  const isWaitCut = tab === 'wait' && !isAllWait && waiting.length > WAIT_SHOWN
+  const rows = tab === 'wait' ? (isWaitCut ? waiting.slice(0, WAIT_SHOWN) : waiting) : done
   const isEmptyAll = waiting.length === 0 && doneN === 0
   return (
     <section aria-label={t('v2sec.side.label')} className={cn('bg-card overflow-hidden rounded-(--r-card) shadow-(--shadow-card)', className)}>
@@ -178,6 +184,13 @@ export function CardShelf({ onGo, selectedId, className, isLoading }: { onGo: (m
             {rows.map((r) => (
               <ShelfItem key={r.kind === 'ask' ? `a:${r.approval.id}` : `c:${r.card.id}`} row={r} now={now} isDone={tab === 'done'} isSelected={selectedId === r.msgId} canGo={loaded.has(r.msgId)} onGo={() => onGo(r.msgId)} />
             ))}
+          </div>
+        )}
+        {isWaitCut && (
+          <div className="border-t px-4 py-2">
+            <button type="button" onClick={() => setIsAllWait(true)} className="text-primary py-2 text-[13px] font-semibold phone:text-base">
+              {`${t('v2sec.side.moreWait', { n: waiting.length })} ›`}
+            </button>
           </div>
         )}
         {tab === 'done' && history.state === 'failed' && (

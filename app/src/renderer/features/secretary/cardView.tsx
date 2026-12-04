@@ -85,6 +85,8 @@ export function cardFrameClass(phase: CardPhase) {
   )
 }
 
+const HM = { hour: '2-digit', minute: '2-digit', hour12: false } as const
+
 /** 카드 머리 한 줄: 배지 + "확인 카드 · n단계" … 시각 */
 export function CardHead({ card, phase, kindLabel }: { card: SecretaryCard; phase: CardPhase; kindLabel: string }) {
   return (
@@ -93,7 +95,10 @@ export function CardHead({ card, phase, kindLabel }: { card: SecretaryCard; phas
         <PhaseBadge card={card} phase={phase} />
         <span className="text-muted-foreground text-xs phone:text-base">{kindLabel}</span>
       </div>
-      <span className="text-muted-foreground text-xs tabular-nums phone:text-base">{fmtDate(card.createdAt, { hour: '2-digit', minute: '2-digit', hour12: false })}</span>
+      {/* 끝난 카드는 끝난 시각 "14:23 완료" (예전 카드는 끝난 시각이 없어 만든 시각) */}
+      <span className="text-muted-foreground text-xs tabular-nums phone:text-base">
+        {card.status === 'done' && card.finishedAt ? t('v2sec.card.doneAt', { time: fmtDate(card.finishedAt, HM) }) : fmtDate(card.createdAt, HM)}
+      </span>
     </div>
   )
 }

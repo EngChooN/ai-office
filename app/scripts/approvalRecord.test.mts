@@ -210,6 +210,23 @@ test('approvalHistory: 최신순·beforeId로 이어 받기·기본 20건·filte
   assert.equal(history(id, { limit: 3 }).records.length, 3)
 })
 
+test('approvalHistory: 전체 건수(total)는 쪽과 상관없이 같은 조건, query는 요약·답에서 찾는다(%·_는 글자 그대로)', () => {
+  const id = hire()
+  for (let i = 0; i < 4; i++) office.decide(ask(id, { toolName: 'Bash', summary: `npm run build-${i}` }).id, true)
+  office.decide(ask(id, { toolName: 'Bash', summary: 'rm 50%_temp' }).id, false)
+  const first = history(id, { limit: 2 })
+  assert.equal(first.total, 5)
+  assert.equal(history(id, { limit: 2, beforeId: first.records.at(-1)!.id }).total, 5)
+  assert.equal(history(id, { filter: 'rejected' }).total, 1)
+  const found = history(id, { query: 'build' })
+  assert.equal(found.total, 4)
+  assert.ok(found.records.every((r) => r.summary.includes('build')))
+  assert.equal(history(id, { query: '50%_' }).total, 1)
+  // %·_ 자체는 아무 글자와 맞지 않는다
+  assert.equal(history(id, { query: '%' }).records.length, 1)
+  assert.equal(history(id, { query: '  ' }).total, 5)
+})
+
 // ── 보관 90일 ───────────────────────────────────────────
 
 test('90일 지난 결재 기록은 지우고 최근 것은 남긴다', () => {

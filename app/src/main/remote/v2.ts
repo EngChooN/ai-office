@@ -267,10 +267,10 @@ export const V2_FIELDS: Partial<Record<OfficeMethod, Record<number, string[]>>> 
   startQuickChat: { 0: fieldsExcept('startQuickChat', 0, ['cwd', 'approvalMode'], { provider: true, model: true }) },
   updateStaff: { 1: fieldsExcept('updateStaff', 1, ['cwd'], { teamId: true, name: true, role: true, model: true, avatar: true, systemPrompt: true, memory: true, effort: true, fast: true }) },
   updateTeam: { 1: fieldsOf('updateTeam', 1, { name: true, color: true, leadId: true, floor: true, description: true }) },
-  approvalHistory: { 1: fieldsOf('approvalHistory', 1, { beforeId: true, limit: true, filter: true }) },
+  approvalHistory: { 1: fieldsOf('approvalHistory', 1, { beforeId: true, limit: true, filter: true, query: true }) },
   chatPage: { 1: fieldsOf('chatPage', 1, { beforeId: true, limit: true }) },
   secretaryCardHistory: { 0: fieldsOf('secretaryCardHistory', 0, { beforeId: true, limit: true }) },
-  approvalHistoryAll: { 0: fieldsOf('approvalHistoryAll', 0, { beforeId: true, limit: true, filter: true }) },
+  approvalHistoryAll: { 0: fieldsOf('approvalHistoryAll', 0, { beforeId: true, limit: true, filter: true, query: true }) },
   // 랩 작업 폴더는 직원 작업 폴더처럼 PC에서만 (restrict가 새 랩은 폴더 없음으로 채운다)
   createLab: { 0: fieldsExcept('createLab', 0, ['cwd'], { name: true, color: true, goal: true, leadId: true, memberIds: true, manuals: true }) },
   updateLab: { 1: fieldsExcept('updateLab', 1, ['cwd'], { name: true, color: true, goal: true, leadId: true, memberIds: true, manuals: true }) },

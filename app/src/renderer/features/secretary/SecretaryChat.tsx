@@ -32,6 +32,9 @@ export const useSecretary = () => useOffice((s) => s.secretary ?? EMPTY_SECRETAR
 const HM: Intl.DateTimeFormatOptions = { hour: '2-digit', minute: '2-digit', hour12: false }
 const timeText = (ts: number) => fmtDate(ts, HM)
 
+/** 칩에 넣을 카드 제목 — 길면 앞부분만 */
+const clipTitle = (title: string) => (title.length > 24 ? `${title.slice(0, 24)}…` : title)
+
 /** 예시 질문 (완료 기준 ★ 질문에서) — 이름이 들어가는 칩은 이 사무실 직원으로 채운다 */
 export function useExampleQuestions() {
   const staff = useOffice((s) => s.staff)
@@ -39,7 +42,12 @@ export function useExampleQuestions() {
   const hired = staff.filter((s) => s.kind === 'hired' && countsAsStaff(s))
   const qa = hired.find((s) => /QA|큐에이|테스트/i.test(s.role)) ?? hired[0]
   const designer = hired.find((s) => /디자/.test(s.role))
+  // 방금 끝낸 확인 카드가 있으면 이어 묻기 칩을 앞에 (시안 done: "배너 진행 상황 알려 줘")
+  const lastCard = useOffice((s) => (s.secretary ?? EMPTY_SECRETARY).messages.findLast((m) => m.card?.kind === 'confirm')?.card)
+  const doneTitle = lastCard?.status === 'done' ? clipTitle(lastCard.title) : ''
+  const follow = doneTitle ? [t('v2sec.follow.progress', { title: doneTitle }), t('v2sec.follow.next')] : []
   return [
+    ...follow,
     t('secretary.ex.status'),
     t('secretary.ex.approvals'),
     t('secretary.ex.overnight'),
@@ -163,7 +171,7 @@ export const SecretaryBubble = memo(function SecretaryBubble({ message: m, onRet
               )}
             </div>
           ) : (
-            <Clamp lines={6} moreKey="v2sec.more" lessKey="v2sec.less">
+            <Clamp lines={3} moreKey="v2sec.more" lessKey="v2sec.less">
               <Markdown>{m.text}</Markdown>
             </Clamp>
           )}
@@ -205,14 +213,17 @@ export interface SecretaryFocus {
   seq: number
 }
 
-/** 앞 대화 요약 줄 (시안 .secretary-sum): "앞 대화 요약 · [펼치기]" */
-function SummaryRow({ text }: { text: string }) {
+const MD = { month: 'long', day: 'numeric' } as const
+
+/** 앞 대화 요약 줄 (시안 .secretary-sum): "앞 대화 요약 · 11월 28일 ~ 12월 2일 · 대화 214개 · [펼치기]" */
+function SummaryRow({ text, from, to, count }: { text: string; from?: number; to?: number; count?: number }) {
   const [isOpen, setIsOpen] = useState(false)
   return (
     <div className="bg-(--surface-2) text-muted-foreground rounded-(--r-in) px-3 py-2.5 text-[13px] leading-5 phone:text-base phone:leading-6">
       <div className="flex flex-wrap items-center gap-2">
         <ChevronDownIcon aria-hidden className={cn('size-4 shrink-0 transition-transform', isOpen && 'rotate-180')} />
         <b className="text-foreground font-semibold">{t('v2sec.summary.title')}</b>
+        {from && to && count ? <span>· {t('v2sec.summary.range', { from: fmtDate(from, MD), to: fmtDate(to, MD), n: count })}</span> : null}
         <button type="button" aria-expanded={isOpen} onClick={() => setIsOpen((v) => !v)} className="text-primary font-semibold hover:underline">
           {t(isOpen ? 'v2sec.summary.close' : 'v2sec.summary.open')}
         </button>
@@ -230,7 +241,7 @@ const NEAR_BOTTOM_PX = 160
  * 스크롤 칸(data-secretary-scroll)이 위에 있으면 맨 아래 가까울 때만 새 글을 따라 내려간다 — 내가 보낸 글은 늘 보이게
  */
 export function SecretaryMessages({ since, className, empty, searchQuery = '', focus = null }: { since?: number; className?: string; empty?: ReactNode; searchQuery?: string; focus?: SecretaryFocus | null }) {
-  const { messages, isBusy, activity, summary } = useSecretary()
+  const { messages, isBusy, activity, summary, summaryFrom, summaryTo, summaryCount } = useSecretary()
   const shown = useMemo(() => (since ? messages.filter((m) => m.ts >= since) : messages), [messages, since])
   const endRef = useRef<HTMLDivElement>(null)
   const [box, setBox] = useState<HTMLDivElement | null>(null)
@@ -265,7 +276,7 @@ export function SecretaryMessages({ since, className, empty, searchQuery = '', f
   if (shown.length === 0 && !isBusy) return <>{empty}</>
   return (
     <div ref={setBox} className={cn('flex flex-col gap-4', className)}>
-      {summary && !since && <SummaryRow text={summary} />}
+      {summary && !since && <SummaryRow text={summary} from={summaryFrom} to={summaryTo} count={summaryCount} />}
       {shown.map((m) => (
         <div key={m.id} data-secretary-id={m.id} className={cn('flex min-w-0 rounded-(--r-in) transition-shadow', flashId === m.id && 'ring-primary/70 ring-offset-background ring-2 ring-offset-4')}>
           <SecretaryBubble message={m} onRetry={m.isError ? retry : undefined} />

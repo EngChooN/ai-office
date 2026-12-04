@@ -1776,15 +1776,15 @@ export class Office extends EventEmitter<{
     }
   }
 
-  approvalHistory(staffId: string, opts: { beforeId?: number; limit?: number; filter?: ApprovalHistoryFilter } = {}) {
+  approvalHistory(staffId: string, opts: { beforeId?: number; limit?: number; filter?: ApprovalHistoryFilter; query?: string } = {}) {
     const limit = Math.min(Math.max(Math.floor(opts.limit ?? APPROVAL_HISTORY_PAGE), 1), APPROVAL_HISTORY_PAGE_MAX)
-    return db.approvalRecordsPage(staffId, { limit, beforeId: opts.beforeId, filter: opts.filter })
+    return db.approvalRecordsPage(staffId, { limit, beforeId: opts.beforeId, filter: opts.filter, query: opts.query })
   }
 
   /** 모든 직원의 결재 기록 (결재함 '완료·보관') — 쪽 나누기·거르기는 approvalHistory와 같다 */
-  approvalHistoryAll(opts: { beforeId?: number; limit?: number; filter?: ApprovalHistoryFilter } = {}) {
+  approvalHistoryAll(opts: { beforeId?: number; limit?: number; filter?: ApprovalHistoryFilter; query?: string } = {}) {
     const limit = Math.min(Math.max(Math.floor(opts.limit ?? APPROVAL_HISTORY_PAGE), 1), APPROVAL_HISTORY_PAGE_MAX)
-    return db.approvalRecordsPage(null, { limit, beforeId: opts.beforeId, filter: opts.filter })
+    return db.approvalRecordsPage(null, { limit, beforeId: opts.beforeId, filter: opts.filter, query: opts.query })
   }
 
   /** 오늘(이 PC 시간 자정부터) 모든 직원의 결재 건수 */

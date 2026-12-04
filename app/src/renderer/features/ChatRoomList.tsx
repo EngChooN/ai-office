@@ -1,5 +1,6 @@
 import { Fragment, useMemo, useState } from 'react'
-import { ChevronRightIcon, PlusIcon, SearchIcon } from 'lucide-react'
+import { ChevronRightIcon, PanelLeftCloseIcon, PlusIcon, SearchIcon } from 'lucide-react'
+import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { useOffice } from '@/store'
 import type { ChatMessage, Staff } from '@shared/types'
@@ -34,7 +35,8 @@ const whenOf = (ts: number) => {
   return d.toDateString() === now.toDateString() ? fmtDate(ts, { hour: '2-digit', minute: '2-digit', hour12: false }) : fmtDate(ts, { month: 'numeric', day: 'numeric' })
 }
 
-export function ChatRoomList({ className, current }: { className?: string; current: string | undefined }) {
+/** onCollapse가 있으면 머리에 '목록 접기'(768+만) — 접힌 띠에서 다시 편다 (v1-diff 479) */
+export function ChatRoomList({ className, current, onCollapse }: { className?: string; current: string | undefined; onCollapse?: () => void }) {
   const entries = useRoomEntries(current, t('chat.room.allName'))
   const chat = useOffice((s) => s.chat)
   const staff = useOffice((s) => s.staff)
@@ -97,10 +99,17 @@ export function ChatRoomList({ className, current }: { className?: string; curre
         title={t('talk.list.title')}
         count={entries.length}
         right={
-          <MoreLink onClick={() => openGroupDialog(true)} className="py-0">
-            <PlusIcon className="size-3.5" />
-            {t('talk.list.newRoom')}
-          </MoreLink>
+          <span className="flex items-center gap-1">
+            <MoreLink onClick={() => openGroupDialog(true)} className="py-0">
+              <PlusIcon className="size-3.5" />
+              {t('talk.list.newRoom')}
+            </MoreLink>
+            {onCollapse && (
+              <Button variant="ghost" size="icon" className="size-8 max-md:hidden" onClick={onCollapse} title={t('chat.side.collapse')} aria-label={t('chat.side.collapse')}>
+                <PanelLeftCloseIcon className="size-4" />
+              </Button>
+            )}
+          </span>
         }
       />
       <p className="text-muted-foreground m-0 px-4 pb-2.5 text-xs leading-[18px] max-md:text-base">{t('talk.list.what')}</p>

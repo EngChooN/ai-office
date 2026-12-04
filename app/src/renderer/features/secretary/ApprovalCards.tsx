@@ -8,7 +8,7 @@ import { decideOutcome, type DecideOutcome } from './decideOutcome'
 import { ApprovalSummary } from '../ApprovalSummary'
 import { Avatar } from '../StaffCard'
 import { useNow } from '../status'
-import { approvalImpactItems, ImpactList } from '../staffPanel/parts'
+import { approvalImpactItems, ImpactList, useDeviceName } from '../staffPanel/parts'
 
 /** 답 하나에 펼쳐 보이는 결재 수 — 넘으면 '결재함에서 모두 보기 n건' */
 const SHOWN_MAX = 3
@@ -21,6 +21,7 @@ export function ApprovalCards({ ids }: { ids: string[] }) {
   const staff = useOffice((s) => s.staff)
   const setView = useOffice((s) => s.setView)
   const now = useNow(30_000)
+  const device = useDeviceName()
   const [done, setDone] = useState<Record<string, DecideOutcome>>({})
   const [busy, setBusy] = useState<Record<string, boolean>>({})
   const found = new Map(staff.flatMap((s) => s.approvals.map((a) => [a.id, { a, s }] as const)))
@@ -51,7 +52,8 @@ export function ApprovalCards({ ids }: { ids: string[] }) {
               <b className="min-w-0 text-sm leading-5 font-semibold [overflow-wrap:anywhere] phone:text-base phone:leading-6">{t('v2sec.ask.title', { title: a.questions ? (a.questions[0]?.question ?? s.name) : approvalHeadline(a) })}</b>
             </div>
             <span className="text-muted-foreground text-xs phone:text-base">
-              {s.name} · {formatElapsed(now - a.createdAt)}
+              {/* 시안: "{기기} · 1시간 12분째" — 누가 올렸는지도 함께 */}
+              {s.name} · {device} · {formatElapsed(now - a.createdAt)}
             </span>
             {a.requestedBy && <div className="text-muted-foreground text-xs phone:text-base">{t('approval.requestedBy', { name: a.requestedBy })}</div>}
             {!a.questions && <ApprovalSummary approval={a} boxClassName="bg-card" />}

@@ -51,6 +51,7 @@ import { DuoIcon, IconText } from '@/components/duo-icon'
 import { PopMenu, PopMenuItem } from '@/components/pop-menu'
 import { Banner, BubbleSkeleton, Clamp, FailBox, LoadingNote, StateBadge, ToneMark, type Tone } from './staffPanel/parts'
 import { PanelMenu } from './staffPanel/PanelMenu'
+import { ConfirmButton } from './today/parts'
 import { NowAside } from './staffPanel/NowAside'
 import { staffStatusText, staffTone } from './staffPanel/staffTone'
 
@@ -1399,12 +1400,12 @@ function ExternalActions({ staff }: { staff: Staff }) {
     }
   }
 
+  // 확인은 ConfirmButton 앱 창에서 받는다 (window.confirm 대신)
   const handleFire = async () => {
-    if (!window.confirm(t('staffPanel.external.fireConfirm', { name: staff.name }))) return
-    if (!(await window.office.fireExternal(staff.id))) window.alert(t('staffPanel.external.fireFailed'))
+    const isDone = await window.office.fireExternal(staff.id).catch(() => false)
+    if (!isDone) showToast(t('staffPanel.external.fireFailed'))
   }
   const handleRecruit = async () => {
-    if (!window.confirm(t('staffPanel.external.recruitConfirm', { name: staff.name }))) return
     const hired = await window.office.recruitExternal(staff.id, {
       role,
       model,
@@ -1466,9 +1467,15 @@ function ExternalActions({ staff }: { staff: Staff }) {
           </div>
           {IS_REMOTE_SCREEN && <PcOnlyState />}
           <div className="flex gap-2">
-            <Button size="sm" onClick={handleRecruit}>
-              {t('staffPanel.external.recruit')}
-            </Button>
+            <ConfirmButton
+              variant="default"
+              size="sm"
+              label={t('staffPanel.external.recruit')}
+              title={t('staffPanel.external.recruit')}
+              desc={t('staffPanel.external.recruitConfirm', { name: staff.name })}
+              confirmLabel={t('staffPanel.external.recruit')}
+              onConfirm={handleRecruit}
+            />
             <Button size="sm" variant="ghost" onClick={() => setIsRecruiting(false)}>
               {t('common.cancel')}
             </Button>
@@ -1479,9 +1486,18 @@ function ExternalActions({ staff }: { staff: Staff }) {
           <Button size="sm" onClick={() => setIsRecruiting(true)} disabled={!staff.sessionId}>
             {t('staffPanel.external.recruit')}
           </Button>
-          <Button size="sm" variant="ghost" className="text-muted-foreground ml-auto" onClick={handleFire} disabled={!staff.pid}>
-            <UserMinusIcon /> {t('staffPanel.external.fire')}
-          </Button>
+          <ConfirmButton
+            size="sm"
+            className="text-muted-foreground ml-auto"
+            icon={<UserMinusIcon />}
+            label={t('staffPanel.external.fire')}
+            title={t('staffPanel.external.fire')}
+            desc={t('staffPanel.external.fireConfirm', { name: staff.name })}
+            confirmLabel={t('staffPanel.external.fire')}
+            isDanger
+            disabled={!staff.pid}
+            onConfirm={handleFire}
+          />
         </div>
       )}
     </footer>

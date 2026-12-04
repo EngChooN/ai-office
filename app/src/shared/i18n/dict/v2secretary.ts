@@ -24,6 +24,7 @@ export default {
   'v2sec.side.empty': { ko: '아직 확인 카드가 없어요. 비서에게 무언가를 시키면 여기에 모여요.', en: 'No confirm cards yet. They collect here when you ask the secretary to do something.', ja: 'まだ確認カードはありません。秘書に何か頼むとここに集まります。', zh: '还没有确认卡。让秘书做事后，卡片会汇集在这里。' },
   'v2sec.side.emptyDone': { ko: '아직 끝난 카드가 없어요.', en: 'No finished cards yet.', ja: 'まだ終わったカードはありません。', zh: '还没有已完成的卡片。' },
   'v2sec.side.moreDone': { ko: '완료·보관 더 보기 ({n}건 중 {shown}건 표시)', en: 'Show more ({shown} of {n})', ja: '完了・保管をもっと見る（{n}件中{shown}件表示）', zh: '查看更多（共 {n} 项，已显示 {shown} 项）' },
+  'v2sec.side.moreWait': { ko: '확인 대기 모두 보기 {n}건', en: 'Show all waiting ({n})', ja: '確認待ちをすべて見る（{n}件）', zh: '查看全部待确认（{n} 项）' },
   'v2sec.side.loadFailed': { ko: '완료·보관을 불러오지 못했어요.', en: "Couldn't load finished cards.", ja: '完了・保管を読み込めませんでした。', zh: '无法加载已完成的卡片。' },
   'v2sec.side.retry': { ko: '다시 시도', en: 'Try again', ja: 'もう一度', zh: '重试' },
   'v2sec.side.notHere': { ko: '이 카드는 화면의 최근 대화 밖에 있어요', en: 'This card is older than the chat shown here', ja: 'このカードは表示中の最近の会話より前にあります', zh: '这张卡片早于当前显示的对话' },
@@ -100,6 +101,9 @@ export default {
   'v2sec.ask.busy': { ko: '처리 중…', en: 'Processing…', ja: '処理中…', zh: '处理中…' },
   // 앞 대화 요약
   'v2sec.summary.title': { ko: '앞 대화 요약', en: 'Summary of earlier chat', ja: '前の会話の要約', zh: '之前对话的摘要' },
+  'v2sec.follow.progress': { ko: '‘{title}’ 진행 상황 알려 줘', en: 'How is “{title}” going?', ja: '「{title}」の進み具合を教えて', zh: '告诉我“{title}”的进展' },
+  'v2sec.follow.next': { ko: '이어서 할 일 있으면 알려 줘', en: 'Anything to do next?', ja: '続けてやることがあれば教えて', zh: '接下来还有要做的吗？' },
+  'v2sec.summary.range': { ko: '{from} ~ {to} · 대화 {n}개', en: '{from} – {to} · {n} messages', ja: '{from}〜{to} · 会話{n}件', zh: '{from} ~ {to} · 对话 {n} 条' },
   'v2sec.summary.open': { ko: '펼치기', en: 'Expand', ja: '開く', zh: '展开' },
   'v2sec.summary.close': { ko: '접기', en: 'Collapse', ja: '閉じる', zh: '收起' },
   // 빠른 비서(⌘K)
@@ -110,7 +114,7 @@ export default {
   'v2sec.quick.noHits': { ko: '맞는 업무·직원이 없어요', en: 'No matching work or staff', ja: '一致する業務・スタッフはありません', zh: '没有匹配的工作或员工' },
   'v2sec.quick.kindTask': { ko: '업무', en: 'Task', ja: '業務', zh: '工作' },
   'v2sec.quick.kindStaff': { ko: '직원', en: 'Staff', ja: 'スタッフ', zh: '员工' },
-  'v2sec.quick.taskMeta': { ko: '{name} · 업무 보드 {state} 칸', en: '{name} · board column: {state}', ja: '{name} · 業務ボード「{state}」', zh: '{name} · 任务看板「{state}」栏' },
+  'v2sec.quick.taskMeta': { ko: '담당 {name}', en: 'Assigned to {name}', ja: '担当 {name}', zh: '负责人 {name}' },
   'v2sec.quick.noAssignee': { ko: '담당 없음', en: 'Unassigned', ja: '担当なし', zh: '未分配' },
   'v2sec.quick.tell': { ko: '비서에게 시키기', en: 'Ask the secretary', ja: '秘書に頼む', zh: '交给秘书' },
   'v2sec.quick.tellDesc': { ko: '“{q}”를 비서에게 묻거나 시켜요', en: 'Ask or tell the secretary “{q}”', ja: '「{q}」を秘書に聞くか頼みます', zh: '把“{q}”交给秘书询问或执行' },

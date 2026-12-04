@@ -184,7 +184,7 @@ export function QuickSecretary() {
                             {h.kind === 'task' ? (
                               <>
                                 <StateBadge tone={TASK_BADGE[h.task.status].tone}>{t(TASK_BADGE[h.task.status].key)}</StateBadge>
-                                <span>{t('v2sec.quick.taskMeta', { name: h.who?.name ?? t('v2sec.quick.noAssignee'), state: t(TASK_BADGE[h.task.status].key) })}</span>
+                                <span>{h.who ? t('v2sec.quick.taskMeta', { name: h.who.name }) : t('v2sec.quick.noAssignee')}</span>
                               </>
                             ) : (
                               <span>

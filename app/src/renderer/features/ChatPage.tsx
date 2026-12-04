@@ -42,6 +42,8 @@ import { splitLeadingIcon } from '@shared/iconText'
 import { useChatGroups, useChatRoom, useRoomPeople } from './chatRoomHooks'
 import { ChatGroupDialog } from './ChatGroupDialog'
 import { ChatRoomList } from './ChatRoomList'
+import { ChatRoomRail } from './ChatRoomRail'
+import { useRoomListPref } from './RoomListColumn'
 import { ChatRoomAside, RoomSummaryLine } from './ChatRoomAside'
 import { RoomSettingsMenu } from './GroupRoomAbout'
 import { useChatView, type FailedSend } from './chatView'
@@ -70,6 +72,8 @@ const RESULT_LABEL: Record<ChatApprovalResult, TKey> = {
 }
 /** 구성원 줄에 이름을 펼쳐 두는 사람 수 (리더 빼고) — 넘으면 '외 n명' */
 const MEMBERS_SHOWN = 3
+/** 방 머리 꼬리표 */
+const ROOM_KIND_TAG: Record<RoomInfo['kind'], TKey> = { team: 'chat.head.tagTeam', lab: 'chat.head.tagLab', group: 'chat.group.tag' }
 
 type RoomInfo = ChatRoomInfo<Team, Lab, ChatGroup>
 
@@ -138,9 +142,22 @@ function RoomChatPage() {
   const [searchQuery, setSearchQuery] = useState('')
   useFindShortcut(() => setIsSearchOpen(true))
   const openSearch = () => setIsSearchOpen((v) => !v)
+  // 방 목록은 시안대로 늘 펼쳐 두고, 사람이 접었을 때만 띠로 (폭에 따라 저절로 접지 않는다)
+  const [listPref, setListPref] = useRoomListPref()
+  const isListFolded = listPref === 'rail'
   return (
     <div className="flex h-full min-h-0 gap-4 md:p-4 lg:px-6 lg:pt-4 lg:pb-6">
-      <ChatRoomList current={room?.room} className={cn('md:flex md:w-60 md:shrink-0', isPhoneList ? 'flex w-full max-md:rounded-none max-md:shadow-none' : 'max-md:hidden')} />
+      <ChatRoomList
+        current={room?.room}
+        onCollapse={() => setListPref('rail')}
+        className={cn(isListFolded ? 'md:hidden' : 'md:flex md:w-60 md:shrink-0', isPhoneList ? 'flex w-full max-md:rounded-none max-md:shadow-none' : 'max-md:hidden')}
+      />
+      {/* 접은 방 목록: 56px 띠 (회의실과 같은 부품·같은 기기 설정) — 펼치기로 돌아간다 */}
+      {isListFolded && (
+        <div className="flex max-md:hidden">
+          <ChatRoomRail room={room} onPin={() => setListPref('open')} />
+        </div>
+      )}
       <Pane label={name} className={cn('flex min-h-0 min-w-0 flex-1 flex-col max-md:rounded-none max-md:shadow-none', isPhoneList && 'max-md:hidden')}>
         {/* 폰에서 방을 열면 아래 탭을 숨긴다 (PhoneShell — index.css .phone-shell:has([data-phone-room])) */}
         {!isPhoneList && <span data-phone-room hidden />}
@@ -167,7 +184,11 @@ function RoomChatPage() {
           {isLoaded ? (
             <div className="min-w-0 flex-1">
               <h1 className="m-0 line-clamp-2 text-base leading-6 font-bold [overflow-wrap:anywhere]">{name}</h1>
-              <p className="text-muted-foreground m-0 truncate text-xs leading-[18px]">{members}</p>
+              <p className="text-muted-foreground m-0 truncate text-xs leading-[18px]">
+                {/* 방 꼬리표 (v1-diff 455): 팀 / 프로젝트 / 단체방 */}
+                {room && <span className="text-foreground font-semibold">{t(ROOM_KIND_TAG[room.kind])} · </span>}
+                {members}
+              </p>
             </div>
           ) : (
             <div className="min-w-0 flex-1">
@@ -183,7 +204,12 @@ function RoomChatPage() {
           </Button>
           <RoomSettingsMenu room={room} description={description} />
         </div>
-        {isLoaded && <p className="border-line text-muted-foreground m-0 shrink-0 border-b px-4 py-2 text-sm leading-[22px] [overflow-wrap:anywhere] md:hidden">{members}</p>}
+        {isLoaded && (
+          <p className="border-line text-muted-foreground m-0 shrink-0 border-b px-4 py-2 text-sm leading-[22px] [overflow-wrap:anywhere] md:hidden">
+            {room && <span className="text-foreground font-semibold">{t(ROOM_KIND_TAG[room.kind])} · </span>}
+            {members}
+          </p>
+        )}
         {isLoaded && <RoomSummaryLine room={room?.room} />}
         {isSearchOpen && (
           <div className="border-line border-b px-4 pb-2">
