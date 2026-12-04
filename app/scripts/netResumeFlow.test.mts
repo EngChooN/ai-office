@@ -585,3 +585,56 @@ test('7) 연결 대기 중 차례를 기다리던 카드를 지우면, 하던 �
   assert.deepEqual(claude(a).sent.slice(before + 1), [], '지운 카드는 시작하지 않는다')
   assert.equal(staff(a).status, 'idle')
 })
+
+// ── 8) 연결 대기 중 대표가 직접 지우거나 멈춘 일은 '오류'가 아니라 '멈춤'으로 안내한다 ─────────
+
+/** 대화방 지시로 시작해 카드가 붙은 일을 하다 끊긴 상태 (대화 말풍선 id·카드 id) */
+async function parkedChatWork(a: string) {
+  await settle()
+  const card = office.createTask({ title: '대화로 시작한 일', detail: '', teamId: null })
+  // 대화 지시로 일을 시작하면 카드는 진행 중으로 만들어진다 (cardForChatWork)
+  ;(office as unknown as { saveTask(x: Task): void }).saveTask({ ...task(card.id), status: 'doing' })
+  const mine = (office as unknown as { postChat(from: string, text: string): { id: number } }).postChat('me', '로그인 고쳐 줘')
+  office.instruct(a, '로그인 고쳐 줘', { kind: 'chat', chatId: mine.id, cardId: card.id })
+  claude(a).sdk({ type: 'system', subtype: 'init', session_id: `sess-${a}`, terminal_slash_commands: [] })
+  await flush()
+  online = false
+  await dropClaude(a)
+  assert.equal(hasParked(a), true)
+  return { chatId: mine.id, card: card.id }
+}
+const deliveryOf = (chatId: number, a: string) => db.getChat(chatId)?.deliveries?.find((d) => d.staffId === a)?.state
+const chatsOf = (a: string) => office.chatHistory().filter((m) => m.from === a).map((m) => m.text)
+const RUN_ERROR = t('chat.runError', { error: '' }).split('(')[0].trim()
+
+for (const how of ['지우기', '멈추기'] as const) {
+  test(`8) 연결 대기 중 카드 ${how}: 대화방에 오류 안내 대신 멈춤 안내, 처리 상태도 오류가 아니라 멈춤`, async () => {
+    const a = hire(`안내${how}`)
+    const { chatId, card } = await parkedChatWork(a)
+    const before = chatsOf(a).length
+    if (how === '지우기') office.deleteTask(card)
+    else office.stopTask(card)
+    await settle()
+    const posted = chatsOf(a).slice(before)
+    assert.ok(!posted.some((x) => x.includes(RUN_ERROR)), `오류 안내가 뜨지 않는다: ${posted.join(' / ')}`)
+    assert.deepEqual(posted, [t('officeMsg.stopped')])
+    assert.equal(deliveryOf(chatId, a), 'stopped')
+  })
+}
+
+for (const how of ['지우기', '멈추기'] as const) {
+  test(`8) 연결 대기 중 업무 카드 ${how}: 대화방에 오류 안내 대신 멈춤 안내, 카드에 실패 표시 없음`, async () => {
+    const a = hire(`카드${how}`)
+    const card = await startTask(a)
+    online = false
+    await dropClaude(a)
+    const before = chatsOf(a).length
+    if (how === '지우기') office.deleteTask(card)
+    else office.stopTask(card)
+    await settle()
+    const posted = chatsOf(a).slice(before)
+    assert.ok(!posted.some((x) => x.includes(RUN_ERROR)), `오류 안내가 뜨지 않는다: ${posted.join(' / ')}`)
+    assert.deepEqual(posted, [t('officeMsg.stopped')])
+    if (how === '멈추기') assert.equal(task(card).failure, undefined)
+  })
+}
