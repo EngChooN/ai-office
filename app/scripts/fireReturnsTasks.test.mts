@@ -292,6 +292,14 @@ test('리더가 하위 업무를 맡겨 두고 쉬는 중에 퇴사해도 "새 �
   const posted = myChats().slice(before).filter((x) => x.includes('대기 기획'))
   assert.deepEqual(posted, ['⏸ 담당 리더가 퇴사해 "대기 기획" 기획을 잠시 멈췄어요. 새 담당을 정하면 남은 단계부터 이어 가요.'])
   assert.equal(task(parent.id).plan?.awaitsHandover, true)
+
+  // 인계를 기다리는 채로 앱을 다시 켜도 표시는 남고 안내는 다시 뜨지 않는다
+  office.stop()
+  await settle()
+  boot()
+  await settle()
+  assert.equal(task(parent.id).plan?.awaitsHandover, true, '재시작 뒤에도 인계 표시 유지')
+  assert.equal(myChats().filter((x) => x.includes('대기 기획') && x.includes('퇴사')).length, 1, '안내는 한 번만')
 })
 
 /** 승인된 기획 + 끝난 하위 2개를 만든다 (하위 결과는 '첫 결과'·'둘째 결과') */
@@ -329,6 +337,28 @@ test('끝난 기획 카드를 손으로 할 일로 옮겨 담당을 정하면 �
   await settle()
 
   assertRestartedFresh(parent, lead, childIds)
+})
+
+test('끝난 기획을 할 일로 옮긴 뒤 담당이 퇴사하면 인계 표시 없이, 새 담당이 새로 시작한다', async () => {
+  const lead = hire('퇴사할 리더')
+  const member = hire('팀원')
+  const newLead = hire('새 리더')
+  await settle()
+  const { parent, childIds } = finishedPlan(lead, member, 'done')
+  office.updateTask(parent, { status: 'todo' })
+  const myChats = () => office.chatHistory().filter((m) => m.from === 'me').map((m) => m.text)
+  const before = myChats().length
+
+  office.fire(lead)
+  await settle()
+  assert.equal(task(parent).status, 'todo')
+  assert.equal(task(parent).assigneeId, null)
+  assert.equal(task(parent).plan?.awaitsHandover, undefined, '진행 중이 아니었으니 인계 표시 없음')
+  assert.deepEqual(myChats().slice(before).filter((x) => x.includes('끝난 기획')), [], '퇴사 인계 안내도 없음')
+
+  office.assignTask(parent, newLead)
+  await settle()
+  assertRestartedFresh(parent, newLead, childIds)
 })
 
 test('퇴사 인계를 기다리던 기획을 손으로 완료했다가 다시 맡기면 인계 대신 새 업무로 시작한다', async () => {

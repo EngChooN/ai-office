@@ -1670,8 +1670,9 @@ export class Office extends EventEmitter<{
     if (t.status === 'done') return this.saveTask({ ...t, assigneeId: null })
     const now = Date.now()
     // 취합 중이었으면 그 취합은 끊겼으니 새 담당이 다시 모은다
-    // 하위 업무가 있는 기획이면 '퇴사 인계 대기' 표시를 남긴다 — 새 담당을 정할 때 이 표시가 있어야만 남은 단계부터 잇는다
-    const awaitsHandover = t.plan?.status === 'approved' && !t.parentId && Boolean(t.plan.childIds?.length)
+    // 진행 중이던(하위 대기·취합 중) 기획이면 '퇴사 인계 대기' 표시를 남긴다 — 새 담당을 정할 때 이 표시가 있어야만 남은 단계부터 잇는다
+    // (끝난 기획을 할 일로 옮겨 둔 카드는 진행 중이 아니라 표시하지 않는다 — 새 담당이 새로 시작한다)
+    const awaitsHandover = t.plan?.status === 'approved' && !t.parentId && Boolean(t.plan.childIds?.length) && (t.status === 'doing' || Boolean(t.plan.awaitsHandover))
     const plan = t.plan?.status === 'approved' ? { ...t.plan, isAggregating: false, ...(awaitsHandover ? { awaitsHandover: true } : {}) } : t.plan ? null : t.plan
     this.saveTask({ ...t, status: 'todo', assigneeId: null, plan, history: noteTaskHistory(t.history, 'queued', now, 'assigneeLeft'), updatedAt: now })
     if (t.parentId && t.status === 'doing') this.pausePlan(t.parentId)
