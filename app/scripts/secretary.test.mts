@@ -748,3 +748,17 @@ test('deleteTasks: 위험(danger)이라 묶음에 못 섞이고 단독 카드로
   assert.match(text, /425장/)
   assert.match(text, /되돌릴 수 없어요/)
 })
+
+test("확인 카드 '바뀌는 것': 담당과 start가 있는 createTask는 바로 직원 일이 나가 AI 사용량 안내, 아니면 '돈·밖으로 보내기 없음'", async () => {
+  const { cardImpact } = await import('../src/main/secretaryDescribe.ts')
+  const last = (calls: { method: string; args?: unknown[] }[]) => cardImpact(calls).at(-1)?.key
+  assert.equal(last([{ method: 'createTask', args: [{ title: '로그인 고치기', detail: '', teamId: null, assigneeId: 's1', start: true }] }]), 'secretary.impact.aiWork')
+  assert.equal(last([{ method: 'createTask', args: [{ title: '로그인 고치기', detail: '', teamId: null, assigneeId: 's1' }] }]), 'secretary.impact.noMoney', '시작하지 않으면 일이 나가지 않는다')
+  assert.equal(last([{ method: 'createTask', args: [{ title: '로그인 고치기', detail: '', teamId: null, start: true }] }]), 'secretary.impact.noMoney', '담당이 없으면 시작해도 맡기지 않는다')
+  assert.equal(last([{ method: 'createTask', args: [{ title: '로그인 고치기', detail: '', teamId: null }] }]), 'secretary.impact.noMoney')
+  // 실제 카드도 같은 판단 (묶음 항목으로 넣어도 펼쳐서 본다)
+  const { desk } = setup()
+  const r = desk.propose({ steps: [{ method: BATCH_METHOD, label: '카드 만들어 맡기기', items: [{ method: 'createTask', args: [{ title: '로그인 고치기', detail: '', teamId: null, assigneeId: 's1', start: true }] }] }] })
+  assert.ok('card' in r)
+  assert.equal(r.card.impact?.at(-1)?.key, 'secretary.impact.aiWork')
+})

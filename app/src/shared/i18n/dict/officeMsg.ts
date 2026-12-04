@@ -57,6 +57,8 @@ export default {
   'officeMsg.errReworkNoTask': { ko: '다시 요청할 업무 카드를 찾지 못했어요', en: 'Could not find the task to rework', ja: 'やり直すカードが見つかりません', zh: '找不到要重新要求的任务卡片' },
   'officeMsg.errReworkNoAssignee': { ko: '담당 직원이 없어 다시 요청할 수 없어요. 먼저 담당을 정해 주세요', en: 'This task has no assignee, so it cannot be reworked. Assign someone first', ja: '担当者がいないため、やり直しを依頼できません。先に担当を決めてください', zh: '该任务没有负责人，无法重新要求。请先指定负责人' },
   'officeMsg.errReworkBusy': { ko: '이미 진행 중인 업무예요', en: 'This task is already in progress', ja: 'すでに進行中の業務です', zh: '该任务已在进行中' },
+  'officeMsg.errRetryRunNoTask': { ko: '이 절차에 이어진 업무 카드가 지워져서 다시 시도할 수 없어요. 새로 시작해 주세요', en: 'The task linked to this process was deleted, so it cannot be retried. Please start it again', ja: 'この手順に紐づくカードが削除されたため、再試行できません。新しく開始してください', zh: '与此流程关联的任务卡片已被删除，无法重试。请重新开始' },
+  'officeMsg.errRetryRunBusy': { ko: '이 절차의 업무 카드를 이미 다른 직원이 진행했거나 진행 중이에요. 카드 상태를 확인해 주세요', en: 'The task for this process has already been picked up or finished by someone else. Please check the card', ja: 'この手順のカードはすでに他のスタッフが進めたか、進行中です。カードの状態を確認してください', zh: '此流程的任务卡片已由其他员工处理或正在处理。请检查卡片状态' },
   'officeMsg.errDeleteDays': { ko: '며칠 이상 지난 카드를 지울지(olderThanDays, 1 이상) 정해 주세요', en: 'Set how many days old a card must be to delete (olderThanDays, 1 or more)', ja: '何日以上経過したカードを削除するか（olderThanDays、1以上）を指定してください', zh: '请指定要删除超过多少天的卡片（olderThanDays，至少为 1）' },
   'officeMsg.errNoMergeCards': { ko: '합칠 수 있는 카드가 없어요 (시작 안 한 카드만 합쳐요)', en: 'There are no cards to merge (only cards not yet started can be merged)', ja: '統合できるカードがありません（未着手のカードのみ統合できます）', zh: '没有可合并的卡片（只能合并尚未开始的卡片）' },
   'officeMsg.shopNoItem': { ko: '없는 물건이에요.', en: 'That item does not exist.', ja: 'そのアイテムはありません。', zh: '没有这个物品。' },

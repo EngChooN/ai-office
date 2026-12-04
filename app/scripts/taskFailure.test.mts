@@ -338,3 +338,47 @@ test('실패 턴에서도 리더 멈춤 방지 점검은 그대로 돈다', asyn
   await settle()
   assert.equal(inner().autoChecked.has(a), true)
 })
+
+// ── '다시 요청': 지난 보고는 새 보고가 올 때까지 카드에 남는다 (대기열을 거쳐도) ──
+
+test('다시 요청한 카드가 대기열로 갔다가 차례가 와도 지난 보고를 비우지 않고, 새 보고가 오면 바뀐다', async () => {
+  const { b, taskId } = await working()
+  rt(b).result('첫 보고')
+  await settle()
+  assert.equal(card(taskId).status, 'review')
+  assert.equal(card(taskId).result, '첫 보고')
+  // 담당이 다른 카드를 하는 중에 다시 요청 → 대기열
+  const other = nextCard(b)
+  await flush()
+  assert.equal(card(other).status, 'doing')
+  office.reworkTask(taskId, '제목을 더 짧게')
+  await flush()
+  assert.equal(card(taskId).status, 'doing')
+  assert.ok(card(taskId).reworkAt)
+  assert.equal(card(taskId).result, '첫 보고', '줄 선 동안에도 남는다')
+  // 앞 카드가 끝나 차례가 오면 시작하되 지난 보고는 그대로
+  rt(b).result('다음 카드 완료')
+  await settle()
+  assert.equal(card(other).status, 'review')
+  assert.equal(card(taskId).status, 'doing')
+  assert.equal(card(taskId).result, '첫 보고', '차례가 와 시작해도 새 보고 전까지 남는다')
+  assert.equal(db.loadTasks().find((x) => x.id === taskId)?.result, '첫 보고')
+  rt(b).result('고친 보고')
+  await settle()
+  assert.equal(card(taskId).status, 'review')
+  assert.equal(card(taskId).result, '고친 보고')
+})
+
+test('일반 맡기기는 대기열을 거쳐 차례가 오면 지난 보고를 비운다 (다시 요청만 남긴다)', async () => {
+  const { b, taskId } = await working()
+  rt(b).result('첫 보고')
+  await settle()
+  const other = nextCard(b)
+  await flush()
+  office.assignTask(taskId, b)
+  rt(b).result('다음 카드 완료')
+  await settle()
+  assert.equal(card(other).status, 'review')
+  assert.equal(card(taskId).status, 'doing')
+  assert.equal(card(taskId).result, '')
+})

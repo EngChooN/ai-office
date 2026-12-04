@@ -174,7 +174,7 @@ import {
 } from '../shared/economy'
 import { HiredStaffManager } from './hired'
 import { askAsProvider, askOnce, type createRuntime, type RateLimitInfo } from './ai'
-import { createApprovalEffectAi } from './approvalEffectAi'
+import { createApprovalEffectAi, type AskFn } from './approvalEffectAi'
 import { parseLegacyApproval } from './approvalLegacy'
 import { effectOf } from '../shared/approvalEffect'
 import { aiGuessInput, mergeGuess } from '../shared/approvalAiGuess'
@@ -324,7 +324,7 @@ export class Office extends EventEmitter<{
   private commandTextBusy = new Set<string>()
   /** 규칙으로 못 푼 셸 결재의 AI 추정 (가벼운 모델, 메모리 캐시) */
   private effectAi = createApprovalEffectAi({
-    ask: (opts) => askOnce({ ...opts, tier: 'light', cwd: os.homedir(), onRateLimit: (info) => this.onRateLimit(info) }),
+    ask: (opts) => this.effectAsk(opts),
     // 플랜 한도로 보류 중이면 부르지 않는다 (규칙 줄·위험 동작 줄만 보인다)
     isPaused: () => this.currentHold('claude').isHeld,
   })
@@ -344,9 +344,10 @@ export class Office extends EventEmitter<{
   /** 지금까지 오른 최고 회사 레벨 (직원을 내보내도 레벨이 내려가지 않게) */
   private companyLevelMax = 0
   /** 업무 카드는 한 사람에게 한 번에 하나씩 — 일하는 중이면 끝날 때까지 기다리는 카드 */
-  private taskQueue = new Map<string, { taskId: string; context: string }[]>()
+  /** keepResult: '다시 요청'으로 줄 선 카드 — 차례가 와도 지난 보고를 새 보고가 올 때까지 남긴다 */
+  private taskQueue = new Map<string, { taskId: string; context: string; keepResult?: boolean }[]>()
   /** 인터넷이 끊겨 멈춘 직원의 받은 일·대기 카드 — 연결되면 이어 간다 (저장하지 않는다: 앱을 끄면 사라진다) */
-  private netParked = new NetParking<Origin, { taskId: string; context: string }>()
+  private netParked = new NetParking<Origin, { taskId: string; context: string; keepResult?: boolean }>()
   /** 보관한 일이 있을 때만 도는 연결 확인 타이머 */
   private netTimer: ReturnType<typeof setInterval> | null = null
   private isNetChecking = false
@@ -416,11 +417,14 @@ export class Office extends EventEmitter<{
 
   /** 인터넷이 돌아왔나 (보관한 일이 있을 때 NET_CHECK_INTERVAL_MS마다) — 시험에서는 끊김·복구를 흉내 내는 함수로 바꾼다 */
   private isNetBack: () => Promise<boolean>
+  /** 결재 카드 AI 추정 호출 (가벼운 모델) — 시험에서는 가짜로 바꿔 진짜 AI를 부르지 않는다 */
+  private effectAsk: AskFn
 
-  /** opts: 시험에서 가짜 엔진(makeRuntime)과 연결 확인(isNetBack)을 끼울 때만 넘긴다 */
-  constructor(opts: { makeRuntime?: typeof createRuntime; isNetBack?: () => Promise<boolean> } = {}) {
+  /** opts: 시험에서 가짜 엔진(makeRuntime)·연결 확인(isNetBack)·결재 AI 추정(effectAsk)을 끼울 때만 넘긴다 */
+  constructor(opts: { makeRuntime?: typeof createRuntime; isNetBack?: () => Promise<boolean>; effectAsk?: AskFn } = {}) {
     super()
     this.isNetBack = opts.isNetBack ?? (async () => net.isOnline() && (await this.isApiReachable()))
+    this.effectAsk = opts.effectAsk ?? ((o) => askOnce({ ...o, tier: 'light', cwd: os.homedir(), onRateLimit: (info) => this.onRateLimit(info) }))
     this.manager = new HiredStaffManager({
       update: (id, patch) => this.patch(id, patch),
       log: (id, type, text) => {
@@ -2032,7 +2036,7 @@ export class Office extends EventEmitter<{
       const queued = this.taskQueue.get(staffId) ?? []
       const nextTask = queued.shift()
       this.taskQueue.set(staffId, queued)
-      if (nextTask) this.assignTask(nextTask.taskId, staffId, nextTask.context)
+      if (nextTask) this.assignTask(nextTask.taskId, staffId, nextTask.context, { keepResult: nextTask.keepResult })
       else if (!origins.some((o) => o.kind === 'task')) this.resumeStopped(staffId)
     }
     this.checkStall(staffId, summary, isAutoCheckTurn, backgroundTasks, room, this.hasAutonomousOrigin(origins))
@@ -3788,12 +3792,15 @@ export class Office extends EventEmitter<{
   retryRun(runId: string) {
     const run = this.runs.find((r) => r.id === runId)
     if (!run || run.status !== 'failed' || !run.steps[run.stepIndex]) return
+    // 실패 뒤 카드가 지워졌거나, 다른 직원·다른 절차가 이미 맡아 진행/검토/완료로 바뀌었으면 다시 돌리지 않는다 (한 카드를 두 사람이 하지 않게)
+    const card = run.taskId ? this.tasks.get(run.taskId) : undefined
+    if (run.taskId && !card) throw new InvalidArgsError(t('officeMsg.errRetryRunNoTask'))
+    const taskId = run.taskId
+    if (card && taskId && (card.status !== 'todo' || this.isBusyTask(taskId) || this.runs.some((r) => r.id !== run.id && r.taskId === taskId && (r.status === 'running' || r.status === 'checking'))))
+      throw new InvalidArgsError(t('officeMsg.errRetryRunBusy'))
     delete run.failReason
     run.pendingOutput = ''
-    if (run.taskId) {
-      const t = this.tasks.get(run.taskId)
-      if (t && t.status === 'todo') this.saveTask({ ...t, status: 'doing', updatedAt: Date.now() })
-    }
+    if (card) this.saveTask({ ...card, status: 'doing', updatedAt: Date.now() })
     this.runStep(run)
   }
 
@@ -3803,6 +3810,18 @@ export class Office extends EventEmitter<{
     run.status = 'stopped'
     run.currentStaffId = null
     this.saveRunObj(run)
+  }
+
+  /** 절차를 멈추고, 지금 그 절차 단계를 하던 직원도 멈춘다 (이어 가지 않는 중단) */
+  private haltRun(runId: string) {
+    const run = this.runs.find((r) => r.id === runId)
+    if (!run || run.status === 'done' || run.status === 'stopped') return
+    const staffId = run.currentStaffId
+    this.stopRun(runId)
+    if (staffId && (this.origins.get(staffId) ?? []).some((o) => o.kind === 'process' && o.runId === runId)) {
+      this.hardStops.add(staffId)
+      void this.interrupt(staffId)
+    }
   }
 
   // ── 장비 ──────────────────────────────────────────────
@@ -4367,7 +4386,8 @@ export class Office extends EventEmitter<{
     if (t.isPractice && patch.status === 'done') this.tutorial.notify('taskDone', taskId)
   }
 
-  assignTask(taskId: string, staffId: string, context = '') {
+  /** keepResult: 지난 보고(result)를 비우지 않는다 — '다시 요청'은 새 보고가 올 때까지 남긴다 (대기열을 거쳐도) */
+  assignTask(taskId: string, staffId: string, context = '', { keepResult = false }: { keepResult?: boolean } = {}) {
     const task = this.tasks.get(taskId)
     const s = this.hired.get(staffId)
     if (!task || !s) return
@@ -4381,14 +4401,14 @@ export class Office extends EventEmitter<{
     // 이미 다른 카드를 하는 중이면 대기열에 넣는다 (같이 보내면 한 응답으로 뭉쳐 두 카드가 같은 보고로 끝난다)
     const isBusyWithTask = (this.origins.get(staffId) ?? []).some((o) => o.kind === 'task' && o.taskId !== taskId)
     if (isBusyWithTask) {
-      this.taskQueue.set(staffId, [...(this.taskQueue.get(staffId) ?? []).filter((q) => q.taskId !== taskId), { taskId, context }])
-      this.saveTask({ ...task, assigneeId: staffId, status: 'doing', result: '', plan: task.parentId ? task.plan : null, updatedAt: Date.now() })
+      this.taskQueue.set(staffId, [...(this.taskQueue.get(staffId) ?? []).filter((q) => q.taskId !== taskId), { taskId, context, ...(keepResult ? { keepResult: true } : {}) }])
+      this.saveTask({ ...task, assigneeId: staffId, status: 'doing', result: keepResult ? task.result : '', plan: task.parentId ? task.plan : null, updatedAt: Date.now() })
       this.log(staffId, 'status', tk('log.queued', { title: task.title }))
       return
     }
     // 다시 돌리는 카드면 지난 보고·기획안을 비우고 새로 시작한다 (자율 진행의 글 질문 재지시 횟수도 새로)
     this.textAskRetries.delete(taskId)
-    this.saveTask({ ...task, assigneeId: staffId, status: 'doing', result: '', plan: null, updatedAt: Date.now() })
+    this.saveTask({ ...task, assigneeId: staffId, status: 'doing', result: keepResult ? task.result : '', plan: null, updatedAt: Date.now() })
     const leadGuide = !task.parentId && this.delegatesOf(staffId).length ? `\n\n${t('staff.leadGuide')}` : ''
     // 지식 창고에서 이 업무와 관련 있는 상위 몇 개만 짧게 (토큰 절약 — 없으면 아무것도 붙이지 않는다)
     const brief = knowledgeBrief(pickKnowledge(this.knowledge, `${task.title}\n${task.detail}`))
@@ -4440,12 +4460,12 @@ export class Office extends EventEmitter<{
       note ? `\n\n---\n${t('staff.msg.reworkFeedback', { feedback: note })}` : '',
       prevReport ? `\n\n${t('staff.msg.reworkPrevReport', { report: prevReport.slice(0, PREV_RESULT_MAX) })}` : '',
     ].join('')
-    this.assignTask(taskId, staffId, context)
+    // 지난 보고는 새 보고가 올 때까지 카드에 남긴다 — 담당이 바빠 대기열로 가도 차례가 올 때 비우지 않게 keepResult를 넘긴다
+    this.assignTask(taskId, staffId, context, { keepResult: true })
     const cur = this.tasks.get(taskId)
     // 연습 카드·빠른 대화 직원 등 assignTask가 맡기지 않은 경우
     if (!cur || cur.status !== 'doing') throw new InvalidArgsError(t('officeMsg.errReworkNoAssignee'))
-    // assignTask는 지난 보고를 비운다 — 새 보고가 올 때까지 카드에 남겨 둔다
-    this.saveTask({ ...cur, reworkAt: Date.now(), ...(prevReport && !cur.result ? { result: prevReport } : {}) })
+    this.saveTask({ ...cur, reworkAt: Date.now() })
     return this.tasks.get(taskId) ?? cur
   }
 
@@ -4559,6 +4579,8 @@ export class Office extends EventEmitter<{
   /** 카드 한 줄만 지운다 — 결과물·대화 기록은 남고, 하위 카드(parentId)도 보드에 남는다. 진행 중이면 먼저 멈춘다(stopTask와 같은 길) */
   deleteTask(taskId: string) {
     if (this.tasks.get(taskId)?.status === 'doing') this.stopTask(taskId)
+    // 절차에 이어진 카드면 절차도 멈춘다 — 단계를 하던 직원(process 출처라 stopTask가 못 멈춤)도 멈춰 다음 단계가 시작되지 않게
+    for (const run of this.runs) if (run.taskId === taskId) this.haltRun(run.id)
     db.deleteTaskRow(taskId)
     this.tasks.delete(taskId)
     this.leadAssigned.delete(taskId)

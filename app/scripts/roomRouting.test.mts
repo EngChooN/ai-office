@@ -64,13 +64,20 @@ type OfficeT = InstanceType<typeof Office>
 let office: OfficeT
 const runtimes = new Map<string, FakeClaude>()
 let lastRuntime: FakeClaude | null = null
+/** 결재 카드 AI 추정은 가짜로 — 진짜 AI를 부르지 않고, 부른 것은 시험이 끝나기 전에 다 기다린다 (임시 폴더를 지운 뒤 늦게 DB에 쓰지 않게) */
+const effectAsks: Promise<unknown>[] = []
+const effectAsk = () => {
+  const p = Promise.resolve({ text: '{"does":[]}', costUsd: 0, tokensIn: 0, tokensOut: 0 })
+  effectAsks.push(p)
+  return p
+}
 
 beforeEach(() => {
   db.closeDb()
   userData = fs.mkdtempSync(path.join(root, 'ud-'))
   db.openDb()
   runtimes.clear()
-  office = new Office({ makeRuntime: (_p, onEvent) => (lastRuntime = new FakeClaude(onEvent)), isNetBack: async () => true })
+  office = new Office({ makeRuntime: (_p, onEvent) => (lastRuntime = new FakeClaude(onEvent)), isNetBack: async () => true, effectAsk })
   office.start()
 })
 const flush = async () => {
@@ -82,6 +89,8 @@ const settle = async () => {
 }
 afterEach(async () => {
   office.stop()
+  // 남은 AI 추정(가짜)과 그 뒤 저장까지 끝낸 다음 정리한다
+  await Promise.allSettled(effectAsks.splice(0))
   await settle()
 })
 
