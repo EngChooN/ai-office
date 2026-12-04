@@ -236,7 +236,8 @@ function broadcast(channel: string, payload: unknown) {
 }
 
 /** 바깥 UI 화면 모드를 nativeTheme에 맞춘다 — 화면의 prefers-color-scheme와 창 배경·윈도우 제목 표시줄 색이 같은 모드를 따른다.
- *  다크 색이 아직 없으면(shared/uiTheme.ts DARK_COLORS_READY) 저장된 모드와 상관없이 라이트 */
+ *  shared/uiTheme.ts DARK_COLORS_READY(2026-12-04부터 true)를 거친다 — 켜져 있으면 저장된 모드 그대로(system·light·dark), 끄면 늘 라이트.
+ *  창 바탕·윈도우 제목 표시줄 색은 nativeTheme 'updated' 때 paintWindowChrome이 WINDOW_BG로 다시 칠한다 */
 function syncNativeTheme(mode: UiMode) {
   const source = effectiveMode(mode)
   if (nativeTheme.themeSource !== source) nativeTheme.themeSource = source

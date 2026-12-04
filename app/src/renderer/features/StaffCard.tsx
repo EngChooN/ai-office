@@ -128,7 +128,7 @@ const CARD_TONE: Record<Staff['status'], string> = {
 
 const ACTION_CLASS: Record<Exclude<CardAction, 'none'>, string> = {
   confirm: 'bg-status-waiting text-background hover:bg-status-waiting/90',
-  retry: 'bg-status-error text-white hover:bg-status-error/90',
+  retry: 'bg-status-error text-white hover:bg-status-error/90 dark:bg-(--danger-fill) dark:hover:bg-(--danger-fill)/90',
   assign: '',
 }
 

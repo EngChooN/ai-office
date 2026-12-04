@@ -7,7 +7,7 @@ import { cn } from '@/lib/utils'
 const trackClass = (checked: boolean) =>
   cn(
     'relative inline-flex h-6 w-11 shrink-0 items-center rounded-full p-[3px] transition-colors',
-    checked ? 'bg-primary' : 'bg-[#C5CEDC]',
+    checked ? 'bg-primary' : 'bg-(--switch-off)',
   )
 const Knob = ({ checked }: { checked: boolean }) => (
   <span

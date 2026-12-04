@@ -52,6 +52,17 @@
   --text-2: #545458;
   --primary-hover: #0957BC;
   --primary-press: #0A55B5;
+  /* 주 버튼(꽉 찬 파랑) 바탕 — 라이트는 --primary와 같고, 다크는 글자용 밝은 파랑과 나눈 진한 파랑 */
+  --primary-fill: #0A64D6;
+  --primary-fill-hover: #0957BC;
+  --primary-fill-press: #0A55B5;
+  /* 위험 버튼 바탕(흰 글자) */
+  --danger-fill: #C0231B;
+  /* 3단계 글자(못 누르는 버튼 등) */
+  --text-3: #636366;
+  /* 스위치 꺼짐 트랙·시트 손잡이 */
+  --switch-off: #C5CEDC;
+  --grabber: #C7C7CC;
   --sel: #E5EEFB;
   --line: #E3E3E8;
   /* 보조 버튼·세그먼트 트랙·칩·입력칸: 반투명 회색이라 유리 위에서도 흰 받침이 되지 않는다 */
@@ -160,14 +171,63 @@
   --transition-fast: .15s;
 }
 
-/* 다크: 자리만 만들어 둔다. 색은 이디자 다크 시안을 대표가 확인한 뒤 넣는다(2026-12-04).
-   그 전까지는 shared/uiTheme.ts DARK_COLORS_READY=false라 data-mode가 늘 light로 칠해져 이 묶음은 쓰이지 않는다.
-   넣을 이름: --page --page-glow --surface --surface-2 --text --text-2 --primary --primary-hover --primary-press --sel --line
-   --fill --fill-hover --fill-press --ok(-bg) --wait(-bg) --err(-bg) --focus --shadow-card --shadow-win
-   --glass-bg --glass-bg-strong --glass-solid --glass-sel --glass-sel-edge --glass-edge --glass-rim --glass-primary --glass-muted
-   --glass-primary-bg(-hover) --head-blur-bg --input --hud --status-idle --status-rereview --overlay-bg --select-chevron */
+/* 다크 — 이디자 다크 시안(docs/design-refresh/renewal/style/dark-tokens.md·report/dark-theme.css), 2026-12-04 대표 승인.
+   바탕 #111216 → 큰 판 #1C1E24 → 작은 판 #292C34. 글자·링크용 밝은 파랑(--primary)과 주 버튼 바탕용 진한 파랑(--primary-fill)을 나눈다.
+   바꾸면 shared/uiTheme.ts의 WINDOW_BG.dark도 같이 고친다 */
 [data-mode='dark'] {
   color-scheme: dark;
+  --page: #111216;
+  --page-glow: radial-gradient(40vmax 40vmax at 6% 8%, rgba(55,100,165,.16), transparent 70%), radial-gradient(36vmax 36vmax at 96% 26%, rgba(112,82,160,.12), transparent 70%), radial-gradient(44vmax 44vmax at 44% 100%, rgba(135,90,65,.10), transparent 70%);
+  --surface: #1C1E24;
+  --surface-2: #292C34;
+  --text: #F2F3F7;
+  --text-2: #C2C5CF;
+  --text-3: #A5AAB8;
+  --primary: #80B6FF;
+  --primary-hover: #9AC5FF;
+  --primary-press: #ACD0FF;
+  --primary-foreground: #FFFFFF;
+  --primary-fill: #1765C1;
+  --primary-fill-hover: #1257AB;
+  --primary-fill-press: #104C96;
+  --danger-fill: #A6322B;
+  --destructive-foreground: #111216;
+  --sel: #263B58;
+  --line: #454A56;
+  --fill: rgba(190,197,215,.12);
+  --fill-hover: rgba(190,197,215,.18);
+  --fill-press: rgba(190,197,215,.24);
+  --ok: #91D9AA; --ok-bg: #19382A;
+  --wait: #FFD291; --wait-bg: #3B2D1C;
+  --err: #FFABA5; --err-bg: #422725;
+  --focus: #A8CEFF;
+  --shadow-card: 0 1px 3px rgba(0,0,0,.18);
+  --shadow-win: 0 16px 48px rgba(0,0,0,.48);
+  --glass-bg: rgba(30,33,41,.90);
+  --glass-bg-strong: rgba(30,33,41,.94);
+  --glass-solid: #22252D;
+  --glass-sel: rgba(190,197,215,.14);
+  --glass-sel-edge: inset 0 0 0 1px rgba(235,241,255,.18), inset 1px 1px 1px rgba(255,255,255,.12);
+  --glass-edge: inset 0 0 0 1px rgba(235,241,255,.18), inset 1px 1px 1px rgba(255,255,255,.12), 0 4px 20px rgba(0,0,0,.28);
+  --glass-rim: inset 0 0 0 1px rgba(235,241,255,.18), inset 1px 1px 1px rgba(255,255,255,.12), 0 8px 28px rgba(0,0,0,.36);
+  --glass-primary: #80B6FF;
+  --glass-muted: #C2C5CF;
+  --glass-primary-bg: rgba(23,101,193,.96);
+  --glass-primary-bg-hover: #1257AB;
+  --head-blur-bg: rgba(17,18,22,.82);
+  --input: #A5AAB8;
+  --accent-a: #7CC4EA;
+  --accent-b: #B3A8FF;
+  --hud: rgba(28,30,36,.92);
+  --shadow-color: rgba(0,0,0,.4);
+  --status-idle: #A5AAB8;
+  --status-rereview: #7CC4EA;
+  --hover-mix: #FFFFFF;
+  --overlay-bg: rgba(0,0,0,.56);
+  --focus-ring: 0 0 0 2px var(--focus), 0 0 0 5px rgba(168,206,255,.22);
+  --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23C2C5CF' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  --switch-off: #4A4F5C;
+  --grabber: #5A5F6C;
   --duo-fill-opacity: .6;
 }
 
@@ -178,6 +238,15 @@
     --line: #C7C7CC;
     --input: #8A8A8E;
     --fill: rgba(118,118,128,.2);
+  }
+  /* 다크(시안): 선을 밝히고 3단계 글자를 2단계 값으로. :root보다 뒤·더 구체적이라 위 라이트 값을 이긴다 */
+  :root[data-mode='dark'] {
+    --text-2: #D6D9E1;
+    --text-3: #C2C5CF;
+    --line: #7C8495;
+    --input: #C2C5CF;
+    --fill: rgba(190,197,215,.2);
+    --glass-muted: #D6D9E1;
   }
 }
 
@@ -501,7 +570,7 @@ html[data-pcchip] .pc-header .pc-header-avatars { display: none; }
   right: 0;
   top: 100%;
   height: 14px;
-  background: linear-gradient(var(--surface), rgba(255,255,255,0));
+  background: linear-gradient(var(--surface), transparent);
   pointer-events: none;
 }
 
@@ -509,13 +578,13 @@ html[data-pcchip] .pc-header .pc-header-avatars { display: none; }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .glass::before { background: var(--glass-solid); }
   .head-blur::before { background: var(--page); -webkit-mask-image: none; mask-image: none; bottom: 0; }
-  .glass-primary { background: var(--primary); }
+  .glass-primary { background: var(--primary-fill); }
 }
 @media (prefers-reduced-transparency: reduce) {
   body { background: var(--page); }
   .glass::before { background: var(--glass-solid); backdrop-filter: none; -webkit-backdrop-filter: none; }
   .head-blur::before { background: var(--page); backdrop-filter: none; -webkit-backdrop-filter: none; -webkit-mask-image: none; mask-image: none; bottom: 0; }
-  .glass-primary { background: #0A64D6; backdrop-filter: none; -webkit-backdrop-filter: none; }
+  .glass-primary { background: var(--primary-fill); backdrop-filter: none; -webkit-backdrop-filter: none; }
 }
 /* 대비 높이기: 유리를 불투명 흰색 + 진한 테두리로 */
 @media (prefers-contrast: more) {
@@ -548,13 +617,14 @@ html:not([data-layout='phone']) :is(.page-actions, .pc-header) [data-slot='butto
 }
 html:not([data-layout='phone']) :is(.page-actions, .pc-header) [data-slot='button']:is([data-variant='default'], :not([data-variant])):hover { background: var(--glass-primary-bg-hover); }
 html:not([data-layout='phone']) :is(.page-actions, .pc-header) [data-slot='button']:disabled { color: #3A3A3C; }
+[data-mode='dark']:not([data-layout='phone']) :is(.page-actions, .pc-header) [data-slot='button']:disabled { color: var(--text-3); }
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
   html:not([data-layout='phone']) :is(.page-actions, .pc-header) :is([data-slot='button'], [data-slot='input'], [data-slot='select']) { background: var(--glass-solid); backdrop-filter: none; -webkit-backdrop-filter: none; }
-  html:not([data-layout='phone']) :is(.page-actions, .pc-header) [data-slot='button']:is([data-variant='default'], :not([data-variant])) { background: #0A64D6; backdrop-filter: none; -webkit-backdrop-filter: none; }
+  html:not([data-layout='phone']) :is(.page-actions, .pc-header) [data-slot='button']:is([data-variant='default'], :not([data-variant])) { background: var(--primary-fill); backdrop-filter: none; -webkit-backdrop-filter: none; }
 }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   html:not([data-layout='phone']) :is(.page-actions, .pc-header) :is([data-slot='button'], [data-slot='input'], [data-slot='select']) { background: var(--glass-solid); }
-  html:not([data-layout='phone']) :is(.page-actions, .pc-header) [data-slot='button']:is([data-variant='default'], :not([data-variant])) { background: #0A64D6; }
+  html:not([data-layout='phone']) :is(.page-actions, .pc-header) [data-slot='button']:is([data-variant='default'], :not([data-variant])) { background: var(--primary-fill); }
 }
 
 /* 폰 묶음 탭 줄: 회색 트랙 대신 하나씩 떨어진 유리 알약(잘려도 어색하지 않게, 시안 .hscroll>.tabs). 선택은 회색 유리 */
@@ -565,9 +635,16 @@ html[data-layout='phone'] .nav-tab {
   box-shadow: var(--glass-edge);
 }
 html[data-layout='phone'] .nav-tab[aria-selected='true'] { background: rgba(118,118,128,.18); font-weight: 700; box-shadow: var(--glass-sel-edge); }
+html[data-mode='dark'][data-layout='phone'] .nav-tab[aria-selected='true'] { background: var(--glass-sel); }
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
   html[data-layout='phone'] .nav-tab { background: var(--glass-solid); backdrop-filter: none; -webkit-backdrop-filter: none; }
 }
 @media (prefers-contrast: more) { html[data-layout='phone'] .nav-tab { box-shadow: inset 0 0 0 1.5px var(--text); } }
 /* 폰 틀: 공통 틀(ui/page)을 쓰지 않는 화면은 떠 있는 위 막대·아래 탭 밑에 가리지 않게 main이 비운다 */
 .phone-main:not(:has([data-page-scroll])) { padding-top: var(--phone-head, 0px); padding-bottom: var(--phone-foot, 0px); }
+
+/* 다크: 꽉 찬 파랑 바탕(bg-primary + text-primary-foreground — 주 버튼·개수·보내기)은 글자용 밝은 파랑 대신 진한 파랑 + 흰 글자(시안 .btn.primary·.count·.chat-send).
+   점·진행 막대처럼 글자 없는 bg-primary는 밝은 파랑 그대로. 못 누르는 버튼은 버튼 자체 disabled 색을 따른다 */
+html[data-mode='dark'] .bg-primary.text-primary-foreground:not(:disabled, .bubble-me) { background-color: var(--primary-fill); }
+html[data-mode='dark'] .bg-primary.text-primary-foreground:not(:disabled, .bubble-me):hover { background-color: var(--primary-fill-hover); }
+html[data-mode='dark'] .bg-primary.text-primary-foreground:not(:disabled, .bubble-me):active { background-color: var(--primary-fill-press); }

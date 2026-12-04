@@ -8,7 +8,8 @@ import { mentionSpans, type MentionTarget } from '@shared/mention'
 // 굵기·여백을 바꾸면 입력칸 겹침 레이어와 글자 자리가 어긋나므로 배경·글자색만 바꾼다
 const MENTION = 'rounded-[3px] bg-primary/15 text-primary dark:bg-primary/25'
 /** 강조색 바탕의 말풍선(내가 보낸 말) 안에서는 뒤집어 칩처럼 */
-const MENTION_ON_PRIMARY = 'rounded-[3px] bg-primary-foreground text-primary'
+// 다크: 내 말풍선이 진한 남색(--sel)이라 흰 받침 대신 옅은 채움 + 밝은 파랑 글자
+const MENTION_ON_PRIMARY = 'rounded-[3px] bg-primary-foreground text-primary dark:bg-(--fill) dark:text-(--primary-press)'
 
 function highlight(text: string, targets: MentionTarget[], className: string): ReactNode[] {
   const out: ReactNode[] = []

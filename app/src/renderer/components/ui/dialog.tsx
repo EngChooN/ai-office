@@ -26,7 +26,7 @@ function DialogContent({ className, children, ...props }: React.ComponentProps<t
         )}
         {...props}
       >
-        <div aria-hidden className="phone:block absolute top-2 left-1/2 hidden h-[5px] w-9 -translate-x-1/2 rounded-[3px] bg-[#C7C7CC]" />
+        <div aria-hidden className="phone:block absolute top-2 left-1/2 hidden h-[5px] w-9 -translate-x-1/2 rounded-[3px] bg-(--grabber)" />
         {children}
         <DialogPrimitive.Close className="text-muted-foreground phone:size-10 phone:top-2 phone:right-2 absolute top-4 right-4 flex size-8 items-center justify-center rounded-full bg-(--fill) hover:bg-(--fill-hover) focus-visible:outline-3 focus-visible:outline-solid focus-visible:outline-(--focus) focus-visible:outline-offset-2">
           <XIcon className="size-4" />

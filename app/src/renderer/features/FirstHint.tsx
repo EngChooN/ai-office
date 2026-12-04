@@ -90,7 +90,7 @@ export function FirstHint({ id, target, sides, inline = false, isOn = true }: { 
   )
   if (inline)
     return (
-      <div ref={boxRef} role="note" data-first-hint={id} className="first-hint bg-foreground text-background flex flex-col gap-1 rounded-xl px-3 py-2.5">
+      <div ref={boxRef} role="note" data-first-hint={id} className="first-hint bg-foreground text-background dark:bg-(--surface-2) dark:text-foreground dark:ring-1 dark:ring-(--line) flex flex-col gap-1 rounded-xl px-3 py-2.5">
         {body}
       </div>
     )
@@ -125,7 +125,7 @@ function FloatingHint({ id, target, sides, boxRef, children }: { id: FirstHintId
       role="note"
       data-first-hint={id}
       className={cn(
-        'first-hint bg-foreground text-background fixed z-[80] flex flex-col gap-1 rounded-xl px-3 py-2.5 shadow-xl',
+        'first-hint bg-foreground text-background dark:bg-(--surface-2) dark:text-foreground dark:ring-1 dark:ring-(--line) fixed z-[80] flex flex-col gap-1 rounded-xl px-3 py-2.5 shadow-xl',
         place ? 'top-(--tip-top) left-(--tip-left) w-(--tip-w)' : 'bottom-4 left-1/2 w-[min(360px,calc(100vw-24px))] -translate-x-1/2',
         'phone:top-auto phone:bottom-[calc(90px+env(safe-area-inset-bottom,0px))] phone:left-1/2 phone:w-[min(360px,calc(100vw-24px))] phone:-translate-x-1/2',
       )}

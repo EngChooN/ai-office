@@ -30,7 +30,7 @@ export function ToastHost() {
   if (!message) return null
   return (
     <div role="status" aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-6 z-[100] flex justify-center px-4">
-      <div className="bg-foreground text-background pointer-events-auto max-w-md rounded-lg px-4 py-2.5 text-sm shadow-lg">{message}</div>
+      <div className="bg-foreground text-background dark:bg-(--surface-2) dark:text-foreground dark:ring-1 dark:ring-(--line) pointer-events-auto max-w-md rounded-lg px-4 py-2.5 text-sm shadow-lg">{message}</div>
     </div>
   )
 }

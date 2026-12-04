@@ -259,7 +259,7 @@ function SourceChip({ source }: { source: NonNullable<InstructionParts['source']
   const tail = isManual ? source.name : t(source.kind === 'help' ? 'staffPanel.instr.help' : 'staffPanel.instr.order')
   return (
     <span className="border-border bg-card text-muted-foreground inline-flex max-w-full items-center gap-1 rounded-full border py-0 pr-[7px] pl-[3px] text-[11px] leading-[18px] whitespace-nowrap">
-      <span className={cn('grid size-[13px] shrink-0 place-items-center rounded-full text-[8.5px] leading-[13px] font-bold text-white', isManual ? 'bg-status-waiting' : 'bg-accent-a')}>
+      <span className={cn('grid size-[13px] shrink-0 place-items-center rounded-full text-[8.5px] leading-[13px] font-bold text-white dark:text-background', isManual ? 'bg-status-waiting' : 'bg-accent-a')}>
         {isManual ? <BookOpenIcon className="size-2" /> : Array.from(name)[0]}
       </span>
       <b className="text-foreground font-semibold">{name}</b>
@@ -712,7 +712,7 @@ function PanelBody({ staff, width, onResize }: { staff: Staff; width: number; on
               {t(STAFF_PANEL_TAB_LABEL[key])}
               {key === 'approvals' && staff.approvals.length > 0 && (
                 <span
-                  className="bg-status-waiting ml-1 inline-flex min-w-4 items-center justify-center rounded-full px-1 text-[10px] leading-4 font-semibold text-white"
+                  className="bg-status-waiting ml-1 inline-flex min-w-4 items-center justify-center rounded-full px-1 text-[10px] leading-4 font-semibold text-white dark:text-background"
                   aria-label={t('approvalTab.tabCount', { n: staff.approvals.length })}
                 >
                   {staff.approvals.length}

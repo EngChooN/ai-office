@@ -1,7 +1,7 @@
 import { resolveMode, UI_THEME_CACHE_KEY, type UiMode } from '@shared/uiTheme'
 
 // 바깥 UI 화면 모드를 <html data-mode>에 반영한다 (색 값은 index.css 토큰).
-// 다크 색이 아직 없으면(shared/uiTheme.ts DARK_COLORS_READY) 무엇을 골라도 라이트로 칠한다.
+// shared/uiTheme.ts DARK_COLORS_READY가 false면 무엇을 골라도 라이트로 칠한다(2026-12-04부터 true — 다크 칠함).
 // 첫 페인트는 index.html 인라인 스크립트가 같은 캐시로 먼저 칠한다
 
 const DARK_QUERY = '(prefers-color-scheme: dark)'

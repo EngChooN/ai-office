@@ -509,7 +509,7 @@ function PendingBubble({ pending: p, onRetry }: { pending: PendingSend; onRetry:
   return (
     <div className="flex flex-row-reverse gap-2" data-pending={p.tempId}>
       <div className="split:max-w-[82%] flex max-w-[75%] flex-col items-end gap-0.5">
-        <div className={cn('bg-primary text-primary-foreground max-w-full min-w-0 rounded-2xl px-3 py-2 text-sm break-words whitespace-pre-wrap', !isFailed && 'opacity-60')}>
+        <div className={cn('bubble-me bg-primary text-primary-foreground dark:bg-(--sel) dark:text-foreground max-w-full min-w-0 rounded-2xl px-3 py-2 text-sm break-words whitespace-pre-wrap', !isFailed && 'opacity-60')}>
           {p.text}
           {p.attachments.length > 0 && (
             <div className="mt-2">
@@ -636,7 +636,7 @@ const Bubble = memo(function Bubble({
         )}
         {/* 말풍선은 메신저처럼 줄바꿈 한 번도 그대로 보인다 (문단 안만 — 블록 사이 빈 줄은 늘리지 않게) */}
         {/* 기획안 확인 요청은 글 대신 카드로만 (같은 말을 두 번 보이지 않게) */}
-        <div className={cn('group selectable relative max-w-full min-w-0 rounded-2xl px-3 py-2 text-sm', isMe ? 'bg-primary text-primary-foreground whitespace-pre-wrap' : 'bg-card border', m.plan && 'hidden')}>
+        <div className={cn('group selectable relative max-w-full min-w-0 rounded-2xl px-3 py-2 text-sm', isMe ? 'bubble-me bg-primary text-primary-foreground dark:bg-(--sel) dark:text-foreground whitespace-pre-wrap' : 'bg-card border', m.plan && 'hidden')}>
           <BubbleMenu message={m} isMe={isMe} />
           {m.replyTo && <ReplyQuote reply={m.replyTo} isMe={isMe} />}
           <FoldableText text={m.text}>{isMe ? <MeText text={m.text} targets={mentions} /> : <Markdown plugins={plugins} className="[&_p]:whitespace-pre-line">{m.text}</Markdown>}</FoldableText>

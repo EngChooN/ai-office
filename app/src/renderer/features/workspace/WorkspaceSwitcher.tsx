@@ -128,7 +128,7 @@ export function WorkspaceBand() {
   if (!current) return null
   return (
     <div className="flex shrink-0 flex-col">
-      <div className="flex items-center gap-2 bg-[var(--ws-current)] px-3 py-1 text-xs font-medium text-white">
+      <div className="flex items-center gap-2 bg-[var(--ws-current)] px-3 py-1 text-xs font-medium text-white dark:text-background">
         <MonitorIcon className="size-3.5" />
         <span className="min-w-0 flex-1 truncate">{t('workspace.band.viewing', { name: current.name })}</span>
         {current.status !== 'ready' && <span className="opacity-90">{t(`workspace.status.${current.status}`)}</span>}

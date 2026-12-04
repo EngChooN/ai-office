@@ -580,7 +580,7 @@ function FeedRow({
           <div
             className={cn(
               "pet-bubble rounded-xl px-3 py-2",
-              item.isMine ? "bg-primary text-primary-foreground" : "bg-muted",
+              item.isMine ? "bubble-me bg-primary text-primary-foreground dark:bg-(--sel) dark:text-foreground" : "bg-muted",
               item.isError && "text-destructive",
               isQueued && "opacity-60",
             )}

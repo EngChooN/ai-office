@@ -34,7 +34,7 @@ function ErrorAlert({ errored, onShowErrors }: { errored: Staff[]; onShowErrors:
         <>
           <Button
             size="sm"
-            className="bg-status-error hover:bg-status-error/90 h-7 text-xs text-white"
+            className="bg-status-error hover:bg-status-error/90 dark:bg-(--danger-fill) dark:hover:bg-(--danger-fill)/90 h-7 text-xs text-white"
             onClick={() => {
               // 카드의 '다시 시도'와 같다 — 패널을 열고 지시창만 채운다 (보내기는 대표가)
               select(one.id)

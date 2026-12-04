@@ -42,15 +42,15 @@ const FILLED: Record<NavGlyphName, React.ReactNode> = {
   inbox: (
     <>
       <path fill="currentColor" d="M3.5 13.5 6 5.5h12l2.5 8v5.5a1 1 0 0 1-1 1h-15a1 1 0 0 1-1-1z" />
-      <path stroke="#fff" d="M5.5 13.5h3l1 2.5h5l1-2.5h3" />
+      <path style={{ stroke: 'var(--surface)' }} d="M5.5 13.5h3l1 2.5h5l1-2.5h3" />
     </>
   ),
   more: (
     <>
       <circle fill="currentColor" cx="12" cy="12" r="8.5" />
-      <circle cx="8" cy="12" r="1.2" fill="#fff" stroke="none" />
-      <circle cx="12" cy="12" r="1.2" fill="#fff" stroke="none" />
-      <circle cx="16" cy="12" r="1.2" fill="#fff" stroke="none" />
+      <circle cx="8" cy="12" r="1.2" style={{ fill: 'var(--surface)' }} stroke="none" />
+      <circle cx="12" cy="12" r="1.2" style={{ fill: 'var(--surface)' }} stroke="none" />
+      <circle cx="16" cy="12" r="1.2" style={{ fill: 'var(--surface)' }} stroke="none" />
     </>
   ),
 }

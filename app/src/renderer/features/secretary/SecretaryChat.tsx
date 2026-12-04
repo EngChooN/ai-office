@@ -231,7 +231,7 @@ function MyBubble({ message: m }: { message: SecretaryMessage }) {
     <div className="flex flex-col items-end gap-0.5">
       <div
         className={cn(
-          "bg-primary text-primary-foreground selectable max-w-[75%] rounded-2xl px-3 py-2 text-sm whitespace-pre-wrap",
+          "bubble-me bg-primary text-primary-foreground dark:bg-(--sel) dark:text-foreground selectable max-w-[75%] rounded-2xl px-3 py-2 text-sm whitespace-pre-wrap",
           isQueued && "opacity-60",
         )}
       >

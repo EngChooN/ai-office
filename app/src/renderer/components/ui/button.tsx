@@ -8,12 +8,12 @@ import { cn } from '@/lib/utils'
  *  ghost = 투명 + 파란 글자, destructive = 빨강.
  *  끈 버튼은 흐리게 하지 않고 회색 채움 + 진회색 글자. 폰은 누르는 칸 48×48, 글자 16 */
 const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-(--r-pill) border-0 text-sm font-semibold transition-[color,background-color,box-shadow] duration-(--transition-fast) focus-visible:outline-3 focus-visible:outline-solid focus-visible:outline-(--focus) focus-visible:outline-offset-2 disabled:pointer-events-none disabled:cursor-not-allowed disabled:bg-(--fill) disabled:text-[#636366] disabled:shadow-none [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4 shrink-0 [&_svg]:shrink-0 phone:min-h-12 phone:min-w-12 phone:text-base",
+  "inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-(--r-pill) border-0 text-sm font-semibold transition-[color,background-color,box-shadow] duration-(--transition-fast) focus-visible:outline-3 focus-visible:outline-solid focus-visible:outline-(--focus) focus-visible:outline-offset-2 disabled:pointer-events-none disabled:cursor-not-allowed disabled:bg-(--fill) disabled:text-(--text-3) disabled:shadow-none [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4 shrink-0 [&_svg]:shrink-0 phone:min-h-12 phone:min-w-12 phone:text-base",
   {
     variants: {
       variant: {
         default: 'bg-primary text-primary-foreground hover:bg-(--primary-hover) active:bg-(--primary-press)',
-        destructive: 'bg-(--err) text-white hover:bg-(--err)/90 active:bg-(--err)/85',
+        destructive: 'bg-(--danger-fill) text-white hover:bg-(--danger-fill)/90 active:bg-(--danger-fill)/85',
         // 시안엔 테두리 버튼이 없다 → 보조와 같은 회색 채움. 화면 곳곳의 '그 밖의 버튼'이라 글자는 파랑 대신 본문색
         outline: 'bg-(--fill) text-foreground hover:bg-(--fill-hover) active:bg-(--fill-press)',
         secondary: 'bg-(--fill) text-primary hover:bg-(--fill-hover) active:bg-(--fill-press)',

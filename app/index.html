@@ -7,7 +7,7 @@
     <script id="ui-theme-boot">
       (function () {
         // 다크 색이 준비되면 true로 (shared/uiTheme.ts DARK_COLORS_READY와 같이 바꾼다) — false면 늘 라이트
-        var DARK_READY = false
+        var DARK_READY = true
         var c = {}
         try { c = JSON.parse(localStorage.getItem('office.uiTheme') || '{}') || {} } catch (e) {}
         var mode = !DARK_READY ? 'light' : c.mode === 'light' || c.mode === 'dark' ? c.mode : window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'

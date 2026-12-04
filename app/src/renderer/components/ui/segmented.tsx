@@ -29,7 +29,7 @@ const trackClass = 'flex w-max max-w-full min-w-0 rounded-(--r-pill) bg-(--fill)
 const itemClass =
   'inline-flex h-10 items-center justify-center gap-1.5 whitespace-nowrap rounded-(--r-pill) border-0 px-4 text-sm font-medium text-foreground transition-[background-color,box-shadow] duration-(--transition-fast) focus-visible:outline-3 focus-visible:outline-solid focus-visible:outline-(--focus) focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:text-muted-foreground phone:h-12 phone:min-w-12 phone:text-base'
 const itemOnClass = 'bg-(--surface) font-semibold shadow-[0_3px_8px_rgba(0,0,0,.12),0_0_0_.5px_rgba(0,0,0,.04)]'
-const itemOffClass = 'bg-transparent hover:bg-white/50'
+const itemOffClass = 'bg-transparent hover:bg-white/50 dark:hover:bg-white/10'
 
 function Segmented<T extends string>({ value, onValueChange, options, role = 'group', block, className, itemClassName, 'aria-label': ariaLabel }: SegmentedProps<T>) {
   const isTabs = role === 'tablist'

@@ -8,12 +8,11 @@ export const DEFAULT_UI_MODE: UiMode = 'system'
 export const UI_MODES: UiMode[] = ['system', 'light', 'dark']
 
 /**
- * 다크 색 준비 스위치 — 다크 색(디자이너 시안)이 확정되기 전까지 false.
- * false인 동안은 무엇을 골라도 실제로 칠하는 모드(html data-mode·colorScheme·창 바탕·nativeTheme)는 라이트.
- * 저장되는 uiMode는 고른 그대로 둔다. true로 바꾸면 다크가 다시 칠해진다.
- * index.html·remote.html 첫 페인트 스크립트의 `var DARK_READY = false`도 같이 바꾼다 (scripts/uiTheme.test.mts가 맞는지 본다)
+ * 다크 색 준비 스위치 — 2026-12-04 다크 시안(이디자) 대표 승인으로 true.
+ * false로 돌리면 무엇을 골라도 실제로 칠하는 모드(html data-mode·colorScheme·창 바탕·nativeTheme)는 라이트(저장된 uiMode는 그대로).
+ * index.html·remote.html 첫 페인트 스크립트의 `var DARK_READY = true`도 같이 바꾼다 (scripts/uiTheme.test.mts가 맞는지 본다)
  */
-export const DARK_COLORS_READY: boolean = false
+export const DARK_COLORS_READY: boolean = true
 
 /** 실제로 칠할 모드 — 'system'이면 기기 설정, 다크 색이 아직 없으면 늘 라이트 */
 export const resolveMode = (mode: UiMode, prefersDark: boolean): ResolvedMode => {
@@ -32,9 +31,9 @@ export function sanitizeUi(raw: { uiMode?: unknown } | null | undefined): { uiMo
 /** 첫 페인트 전에 index.html 인라인 스크립트가 읽는 캐시 키 — 값: { mode } */
 export const UI_THEME_CACHE_KEY = 'office.uiTheme'
 
-/** 창 배경색(첫 페인트 전 깜빡임 방지·윈도우 제목 표시줄) — index.css 토큰의 --background·--foreground 근사.
- *  다크 값은 다크 색 확정 때 같이 고친다 (DARK_COLORS_READY가 false인 동안은 쓰이지 않는다) */
+/** 창 배경색(첫 페인트 전 깜빡임 방지·윈도우 제목 표시줄) — index.css 토큰의 --page·--text와 같은 값.
+ *  다크는 시안(dark-tokens.md) 바탕 #111216·글자 #F2F3F7 */
 export const WINDOW_BG: Record<ResolvedMode, { background: string; symbol: string }> = {
   light: { background: '#F2F2F7', symbol: '#1C1C1E' },
-  dark: { background: '#14131C', symbol: '#E8E6F5' },
+  dark: { background: '#111216', symbol: '#F2F3F7' },
 }
