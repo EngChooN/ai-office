@@ -4,7 +4,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { test } from 'node:test'
-import { countsAsStaff, quickRoomId, quickStaffIdOf, quickTitleFrom, sortQuickChats, QUICK_TITLE_MAX } from '../src/shared/quickChat.ts'
+import { countsAsStaff, quickModel, quickRoomId, quickStaffIdOf, quickTitleFrom, sortQuickChats, QUICK_TITLE_MAX } from '../src/shared/quickChat.ts'
 import { chatLines, findRoom, parseRoom } from '../src/shared/chatRooms.ts'
 import { deleteSessionFile } from '../src/main/quickSession.ts'
 import type { ChatMessage } from '../src/shared/types.ts'
@@ -142,4 +142,13 @@ test('세션 파일 삭제: 프로젝트 폴더를 못 열면 없는 것으로 �
     if (fs.existsSync(dir)) fs.chmodSync(dir, 0o700)
     fs.rmSync(home, { recursive: true, force: true })
   }
+})
+
+test('빠른 대화 시작 모델: 엔진에 맞는 값만, 아니면 default', () => {
+  assert.equal(quickModel('claude', 'opus'), 'opus')
+  assert.equal(quickModel('claude', undefined), 'default')
+  assert.equal(quickModel('claude', 'gpt-5'), 'default')
+  assert.equal(quickModel('codex', 'gpt-5'), 'gpt-5')
+  assert.equal(quickModel('codex', 'opus'), 'default')
+  assert.equal(quickModel('claude', 42), 'default')
 })

@@ -25,6 +25,12 @@ export interface GalleryEntry {
   /** 작업 폴더에서 바뀐 파일 (git으로 볼 수 있을 때만) */
   files: GalleryFile[]
   finishedAt: number
+  /** 업무를 시작한 시각 (맡긴 때, 모르면 카드 만든 때) — 예전 항목엔 없다 */
+  startedAt?: number
+  /** 대화방 지시로 생긴 카드면 그 방·메시지 (Task.fromChat 사본 — 카드를 지워도 남는다) */
+  fromChat?: { room: string | null; chatId: number }
+  /** 직원이 일하다 만든 카드면 그 일이 온 방 (Task.room 사본, '' = 전체 방) */
+  room?: string
   /** 남긴 까닭 (앱이 붙인다). 없으면 이번 정리 전의 예전 항목 — 갤러리에서 '예전 결과물' 칸에 접어 둔다 */
   origin?: ArtifactOrigin
 }

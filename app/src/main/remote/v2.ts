@@ -148,6 +148,7 @@ export const V2_METHODS: Record<OfficeMethod, MethodSpec> = {
   startRun: R('o', ['0.attachments']),
   reviewRun: R('s b s'),
   stopRun: R('s'),
+  retryRun: R('s'),
   workChanges: S('s'),
   suggestCommitMessage: R('s'),
   commitChanges: S('s s'),
@@ -166,6 +167,7 @@ export const V2_METHODS: Record<OfficeMethod, MethodSpec> = {
   endMeeting: R('s s'),
   resolveMeetingOutcome: R('s o'),
   stopTask: R('s'),
+  reworkTask: R('s s'),
   resumePlan: R('s'),
   reviewPlan: R('s b s'),
   answerQuestion: R('s o'),
@@ -220,10 +222,16 @@ export const V2_METHODS: Record<OfficeMethod, MethodSpec> = {
   reactChat: R('n s'),
   searchChat: R('s ~s?'),
   chatAround: R('n'),
+  chatPage: R('~s o?'),
+  // 대화 기록 파일 저장은 PC 저장 창이 필요하다 — 휴대폰은 이전 대화 더 보기(chatPage)로 읽는다
+  saveRoomChatLog: P('open_on_pc', '~s'),
+  saveStaffLog: P('open_on_pc', 's'),
   saveChatReservation: R('o'),
   chatReservationAction: R('s s'),
   timeline: R('n n?'),
   approvalHistory: R('s o?'),
+  approvalHistoryAll: R('o?'),
+  approvalTodayCounts: R(),
   staffActivity: R('s'),
   dailyReport: R('n'),
   payslip: R('s'),
@@ -237,6 +245,7 @@ export const V2_METHODS: Record<OfficeMethod, MethodSpec> = {
   secretaryCancel: R('s'),
   secretaryClear: R(),
   secretaryOpened: R(),
+  secretaryCardHistory: R('o?'),
 }
 
 // ── 객체 인자: 메서드별 허용 필드 ─────────────────────────
@@ -255,10 +264,13 @@ const fieldsExcept = <M extends OfficeMethod, I extends number, X extends keyof 
 export const V2_FIELDS: Partial<Record<OfficeMethod, Record<number, string[]>>> = {
   // 원격은 작업 폴더·승인 방식을 정하지 못한다 (restrict가 기본 폴더와 'ask'로 채운다)
   hire: { 0: fieldsExcept('hire', 0, ['cwd', 'approvalMode'], { name: true, role: true, avatar: true, model: true, provider: true, systemPrompt: true, teamId: true, labIds: true, memory: true }) },
-  startQuickChat: { 0: fieldsExcept('startQuickChat', 0, ['cwd', 'approvalMode'], { provider: true }) },
+  startQuickChat: { 0: fieldsExcept('startQuickChat', 0, ['cwd', 'approvalMode'], { provider: true, model: true }) },
   updateStaff: { 1: fieldsExcept('updateStaff', 1, ['cwd'], { teamId: true, name: true, role: true, model: true, avatar: true, systemPrompt: true, memory: true, effort: true, fast: true }) },
   updateTeam: { 1: fieldsOf('updateTeam', 1, { name: true, color: true, leadId: true, floor: true, description: true }) },
   approvalHistory: { 1: fieldsOf('approvalHistory', 1, { beforeId: true, limit: true, filter: true }) },
+  chatPage: { 1: fieldsOf('chatPage', 1, { beforeId: true, limit: true }) },
+  secretaryCardHistory: { 0: fieldsOf('secretaryCardHistory', 0, { beforeId: true, limit: true }) },
+  approvalHistoryAll: { 0: fieldsOf('approvalHistoryAll', 0, { beforeId: true, limit: true, filter: true }) },
   // 랩 작업 폴더는 직원 작업 폴더처럼 PC에서만 (restrict가 새 랩은 폴더 없음으로 채운다)
   createLab: { 0: fieldsExcept('createLab', 0, ['cwd'], { name: true, color: true, goal: true, leadId: true, memberIds: true, manuals: true }) },
   updateLab: { 1: fieldsExcept('updateLab', 1, ['cwd'], { name: true, color: true, goal: true, leadId: true, memberIds: true, manuals: true }) },
@@ -271,7 +283,7 @@ export const V2_FIELDS: Partial<Record<OfficeMethod, Record<number, string[]>>> 
   startRun: { 0: fieldsOf('startRun', 0, { manualName: true, scope: true, input: true, attachments: true, taskId: true }) },
   instruct: { 3: fieldsOf('instruct', 3, { isAutonomous: true }) },
   // 자율 진행 켜기도 휴대폰에서 (위험 작업은 자율 진행이어도 건너뛰고, 켜면 PC에 알린다)
-  createTask: { 0: fieldsOf('createTask', 0, { title: true, detail: true, teamId: true, labId: true, attachments: true, isAutonomous: true }) },
+  createTask: { 0: fieldsOf('createTask', 0, { title: true, detail: true, teamId: true, labId: true, attachments: true, isAutonomous: true, assigneeId: true, parentId: true, start: true }) },
   deleteTasks: { 0: fieldsOf('deleteTasks', 0, { olderThanDays: true, teamId: true, labId: true }) },
   moveStaff: { 1: fieldsOf('moveStaff', 1, { teamId: true, joinLabIds: true, leaveLabIds: true }) },
   // isAutonomous 켜기·끄기 모두 (켜면 office가 PC에 알린다)

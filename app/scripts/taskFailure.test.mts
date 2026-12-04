@@ -219,7 +219,9 @@ test('절차 단계가 실패로 끝나면 다음 단계·절차 완료로 넘�
   priv().origins.set(b, [{ kind: 'process', runId: run.id, stepId: 'last' }])
   rt(b).result('실행 횟수 초과', true, 'error_max_turns')
   await settle()
-  assert.equal(run.status, 'stopped')
+  // 실패로 남겨 이유를 보이고, [다시 시도]는 실패한 단계부터
+  assert.equal(run.status, 'failed')
+  assert.ok((run as { failReason?: string }).failReason)
   assert.equal(card(taskId).status, 'todo')
   assert.ok(card(taskId).failure)
 })

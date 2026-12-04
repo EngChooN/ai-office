@@ -262,3 +262,18 @@ export function stepRisk(method: OfficeMethod, args: unknown[]): { risk: Secreta
 }
 
 export const maxRisk = (risks: SecretaryRisk[]) => risks.reduce(max, 'normal' as SecretaryRisk)
+
+/** 직원에게 일이 나가 AI 사용량이 드는 변경 */
+const WORK_METHODS = new Set<string>(['instruct', 'forkExternal', 'sendChat', 'saveSchedule', 'runScheduleNow', 'releasePlanHold', 'startRun', 'reviewRun', 'retryRun', 'assignTask', 'startTasks', 'startMeeting', 'reviewPlan', 'resumePlan', 'trainStaff', 'trainGroups', 'chatReservationAction'])
+
+/**
+ * 확인 카드 '바뀌는 것' 목록: 메서드별 건수(묶음은 항목으로 펼쳐 센다) + AI 사용 여부 또는 '돈·밖으로 보내기 없음'.
+ * 비서는 돈 쓰기(buyItem 등)·밖으로 보내는 메서드를 쓸 수 없어(SECRETARY_TOOLS exclude) 카드 자체로는 늘 없음 — 직원 일은 따로 결재
+ */
+export function cardImpact(calls: { method: string }[]): I18nText[] {
+  const counts = new Map<string, number>()
+  for (const c of calls) counts.set(c.method, (counts.get(c.method) ?? 0) + 1)
+  const lines = [...counts].map(([m, n]) => L('secretary.impact.count', { label: { key: `secretary.tool.${m}` as TKey, fallback: SECRETARY_TOOLS[m as OfficeMethod]?.label ?? m }, n }))
+  lines.push(L(calls.some((c) => WORK_METHODS.has(c.method)) ? 'secretary.impact.aiWork' : 'secretary.impact.noMoney'))
+  return lines
+}

@@ -12,8 +12,8 @@ import { app } from 'electron'
 import { z } from 'zod'
 import type { OfficeMethod } from '../shared/officeApiShape'
 import { selectDoneToDelete } from '../shared/boardCleanup'
-import { BATCH_GUIDE, BATCH_ITEMS_MAX, BATCH_METHOD, CARD_STEPS_MAX, methodsOfKind, SECRETARY_SIGNATURES } from '../shared/secretaryTools'
-import { EMPTY_SECRETARY, SECRETARY_ID, type AutoHandled, type ChatMessage, type DailyRecord, type EngineChangeResult, type LogEntry, type Manual, type OfficeSnapshot, type Payslip, type SecretaryCard, type SecretaryCompare, type SecretaryMessage, type SecretaryRunOptions, type SecretaryState, type Staff, type StaffActivity, type StaffQuestion } from '../shared/types'
+import { BATCH_GUIDE, BATCH_ITEMS_MAX, BATCH_METHOD, CARD_STEPS_MAX, CARD_TTL_MS, methodsOfKind, SECRETARY_SIGNATURES } from '../shared/secretaryTools'
+import { EMPTY_SECRETARY, SECRETARY_ID, type AutoHandled, type ChatMessage, type DailyRecord, type EngineChangeResult, type LogEntry, type Manual, type OfficeSnapshot, type Payslip, type SecretaryCard, type SecretaryCardPage, type SecretaryCompare, type SecretaryMessage, type SecretaryRunOptions, type SecretaryState, type Staff, type StaffActivity, type StaffQuestion } from '../shared/types'
 import * as db from './db'
 import { aiBackend, askOnce, type SecretaryEvent, type SecretaryRun } from './ai'
 import { defineTool, registerLocalMcp, whenLocalMcpReady, type LocalMcpHandle } from './mcp/localMcp'
@@ -362,6 +362,22 @@ export class Secretary {
 
   cancel(cardId: string) {
     this.desk.cancel(cardId)
+  }
+
+  /** 카드 모음 '완료·보관' 전체 (보관 기간 안) — 지금 메모리에 있는 카드는 그 상태로, 저장만 남은 대기·실행 카드는 만료·실패로 보인다 */
+  cardHistory(opts?: { beforeId?: number; limit?: number }): SecretaryCardPage {
+    const limit = Math.min(Math.max(Math.floor(Number(opts?.limit) || 50), 1), 200)
+    const beforeId = typeof opts?.beforeId === 'number' && Number.isFinite(opts.beforeId) ? opts.beforeId : undefined
+    const now = Date.now()
+    const page = db.secretaryCardsPage({ since: now - KEEP_DAYS * 86_400_000, staleBefore: now - CARD_TTL_MS, limit, beforeId })
+    const settle = (c: SecretaryCard): SecretaryCard => {
+      const live = this.desk.get(c.id) ?? c
+      if (live.status === 'pending' || live.status === 'stale') return { ...live, status: 'expired' }
+      return live.status === 'running' && !this.desk.get(c.id) ? { ...live, status: 'failed' } : live
+    }
+    // 메모리에서 아직 진행 중인 카드는 끝난 목록에서 뺀다 (staleBefore로 함께 걸린 오래 도는 묶음 카드)
+    const messages = page.messages.flatMap((m) => (m.card ? [{ ...m, card: settle(m.card) }] : [])).filter((m) => m.card.status !== 'running')
+    return { ...page, messages }
   }
 
   /** 비서 화면을 열었다: 오래 비웠다 돌아왔으면(또는 앱을 새로 켠 뒤 첫 열기) 그동안 요약을 대화에 한 번 올린다 — 내용이 없으면 조용히 */

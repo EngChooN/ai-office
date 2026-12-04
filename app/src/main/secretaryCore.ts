@@ -9,7 +9,7 @@ import path from 'node:path'
 import { checkArgs, V2_METHODS } from './remote/v2.ts'
 import { REMOTE_BLOCKED_METHODS, remoteBlockedSettingKeys } from './remoteGuard.ts'
 import { isRemoteCall } from './remoteContext.ts'
-import { describeLines, linesText, maxRisk, stepRisk, type NameOf } from './secretaryDescribe.ts'
+import { cardImpact, describeLines, linesText, maxRisk, stepRisk, type NameOf } from './secretaryDescribe.ts'
 
 const REMOTE_FILE_BLOCKED = '파일 열기는 이 PC 앞에서만 할 수 있어요. 카드를 만들지 말고, 이 PC 앞에서 다시 말해 달라고 안내하세요.'
 const REMOTE_SETTING_BLOCKED = '이 설정은 다른 기기(휴대폰)에서는 바꿀 수 없어요. 카드를 만들지 말고, 이 PC 앞에서 설정 화면을 열어 바꾸라고 안내하세요.'
@@ -266,6 +266,7 @@ export class SecretaryDesk {
       warnings,
       ...(notes.length ? { notes } : {}),
       ...(compares.length ? { compares } : {}),
+      impact: cardImpact(calls),
       status: 'pending',
       createdAt: this.deps.now(),
     }

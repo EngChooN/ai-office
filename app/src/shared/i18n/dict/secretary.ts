@@ -67,6 +67,7 @@ export default {
   'secretary.tool.startRun': { ko: '매뉴얼 단계 진행 시작', en: 'Start manual steps', ja: 'マニュアル段階進行を開始', zh: '开始按手册步骤进行' },
   'secretary.tool.reviewRun': { ko: '매뉴얼 단계 진행 확인', en: 'Review manual steps', ja: 'マニュアル段階進行の確認', zh: '确认手册步骤' },
   'secretary.tool.stopRun': { ko: '매뉴얼 단계 진행 멈추기', en: 'Stop manual steps', ja: 'マニュアル段階進行を止める', zh: '停止手册步骤' },
+  'secretary.tool.retryRun': { ko: '매뉴얼 단계 다시 시도', en: 'Retry manual steps', ja: 'マニュアル段階を再試行', zh: '重试手册步骤' },
   'secretary.tool.setAutoApprove': { ko: '자동결재 설정', en: 'Auto-approval settings', ja: '自動決裁の設定', zh: '自动审批设置' },
   'secretary.tool.approveAlways': { ko: '결재 승인하고 앞으로 자동 승인', en: 'Approve and always approve from now on', ja: '決裁を承認し、今後は自動承認', zh: '批准并以后自动批准' },
   'secretary.tool.deleteApprovalRule': { ko: '자동 승인 규칙 지우기', en: 'Delete auto-approval rule', ja: '自動承認ルールを削除', zh: '删除自动批准规则' },
@@ -160,6 +161,11 @@ export default {
   'secretary.d.stowNote': { ko: '파는 게 아니라 서랍에 넣어요. 끝나면 되돌리기 카드를 올려요', en: 'Items are stored, not sold. An undo card is posted when done', ja: '売るのではなく引き出しにしまいます。終わったら元に戻すカードを出します', zh: '不是卖掉，而是收进抽屉。完成后会发出还原卡片' },
   'secretary.d.moveSeatSet': { ko: '책상 세트(책상+의자)를 옮겨요', en: 'Moves a desk set (desk + chair)', ja: '机セット（机＋椅子）を移動します', zh: '移动桌椅套组（桌子+椅子）' },
   'secretary.d.restore': { ko: '되놓을 가구: {n}개 (치우기 전 자리로 — 그사이 막힌 자리는 건너뛰어요)', en: 'Furniture to put back: {n} (to their old spots — spots blocked since then are skipped)', ja: '戻す家具: {n}個（片付ける前の場所へ — その間にふさがった場所は飛ばします）', zh: '要放回的家具：{n} 件（放回原位 — 期间被占用的位置会跳过）' },
+
+  // 카드 '바뀌는 것' (secretaryDescribe.cardImpact)
+  'secretary.impact.count': { ko: '{label} {n}건', en: '{label} ×{n}', ja: '{label} {n}件', zh: '{label} {n} 项' },
+  'secretary.impact.aiWork': { ko: '직원이 일을 시작해 AI 사용량이 들어요 (직원 일의 결재는 따로 물어요)', en: 'Staff will start working and use AI (their approvals are asked separately)', ja: 'スタッフが作業を始めAI使用量がかかります（スタッフ作業の承認は別に確認します）', zh: '员工将开始工作并消耗 AI 用量（员工工作的审批另行确认）' },
+  'secretary.impact.noMoney': { ko: '돈·밖으로 보내기 없음', en: 'No spending or sending outside', ja: 'お金・外部送信なし', zh: '无花费·无外部发送' },
 
   // 값
   'secretary.v.none': { ko: '없음', en: 'None', ja: 'なし', zh: '无' },

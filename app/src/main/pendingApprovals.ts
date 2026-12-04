@@ -70,6 +70,7 @@ export const toRestoredApproval = (p: PendingApproval): Approval => ({
   ...(p.effectGuess ? { effectGuess: p.effectGuess } : {}),
   createdAt: p.createdAt,
   ...(p.questions ? { questions: p.questions } : {}),
+  ...(p.taskId ? { taskId: p.taskId } : {}),
   isRestored: true,
 })
 

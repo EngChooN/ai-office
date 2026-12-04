@@ -138,6 +138,18 @@ export default {
   // ── 앱이 직원에게 보내는 안내문 ──
   'staff.msg.boardMark': { ko: '업무 보드', en: 'Task Board', ja: '業務ボード', zh: '任务看板' },
   'staff.msg.board': { ko: '[업무 보드] {title}', en: '[Task Board] {title}', ja: '[業務ボード] {title}', zh: '[任务看板] {title}' },
+  'staff.msg.reworkFeedback': {
+    ko: '[다시 요청] 대표가 지난 결과를 보고 다시 요청했어요. 고칠 점:\n{feedback}',
+    en: '[Rework] The owner reviewed your last result and asked for changes:\n{feedback}',
+    ja: '[やり直し] 代表が前回の結果を確認し、やり直しを依頼しました。直す点:\n{feedback}',
+    zh: '[重新要求] 老板看了上次的结果，要求重做。需要修改：\n{feedback}',
+  },
+  'staff.msg.reworkPrevReport': {
+    ko: '[지난 보고]\n{report}',
+    en: '[Previous report]\n{report}',
+    ja: '[前回の報告]\n{report}',
+    zh: '[上次的报告]\n{report}',
+  },
   'staff.msg.memberReportCut': {
     ko: '…(보고가 길어 {n}자를 생략했습니다. 전체는 단체방의 이 직원 보고나 업무 카드 결과에서 보세요)',
     en: '…({n} characters omitted because the report is long. See the full text in this teammate\'s report in the group chat or the task card result)',

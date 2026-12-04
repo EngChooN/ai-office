@@ -1,6 +1,6 @@
 import { headCommit } from './review.ts'
 import { cleanTime } from '../shared/workWait.ts'
-import type { ReReview, TaskStatus, WorkState, WorkStatus, WorkStatusSnapshot } from '../shared/types.ts'
+import type { ReReview, Task, TaskStatus, WorkState, WorkStatus, WorkStatusSnapshot } from '../shared/types.ts'
 
 export type { ReReview, WorkState, WorkStatus, WorkStatusSnapshot }
 // 대기 시간·상태 이름은 화면도 쓰므로 shared에 둔다 (git을 부르지 않는 순수 계산)
@@ -55,6 +55,16 @@ export function moveWork(cur: WorkStatus, to: WorkState, at: { now: number; head
 export function followTask(cur: WorkStatus, taskStatus: TaskStatus, isAwaiting: boolean, at: { now: number; head?: string | null }): WorkStatus {
   const to: WorkState = taskStatus !== 'done' && isAwaiting ? 'awaitingUser' : FROM_TASK[taskStatus] ?? cur.state
   return to === cur.state ? cur : enter(cur, to, at)
+}
+
+/** Task.history 최대 길이 */
+export const TASK_HISTORY_MAX = 50
+
+/** 단계 시각 기록에 한 줄 더한다 — 마지막 줄과 같은 단계면 그대로, 최근 TASK_HISTORY_MAX개만 남긴다 */
+export function appendTaskHistory(list: Task['history'], state: WorkState, at: number): NonNullable<Task['history']> {
+  const cur = list ?? []
+  if (cur.at(-1)?.state === state) return cur
+  return [...cur, { state, at }].slice(-TASK_HISTORY_MAX)
 }
 
 /** 검토 커밋을 그대로 두는 상태 — 검토 중, 검토 중 대표 응답 대기, 완료 (할 일·진행 중으로 가면 지운다) */

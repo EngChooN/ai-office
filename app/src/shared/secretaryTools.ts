@@ -27,6 +27,11 @@ export const SECRETARY_TOOLS: Record<OfficeMethod, ToolSpec> = {
   chatHistory: read,
   timeline: read,
   approvalHistory: exclude,
+  // 결재함 '완료·보관'·오늘 숫자용 화면 조회 — 비서는 autoApproveLog·getRecord로 충분하다
+  approvalHistoryAll: exclude,
+  approvalTodayCounts: exclude,
+  // 검토 카드 '다시 요청' — 보드·결재함 화면 버튼용 (비서는 assignTask로 다시 맡긴다)
+  reworkTask: exclude,
   staffActivity: read,
   dailyReport: read,
   payslip: read,
@@ -101,6 +106,10 @@ export const SECRETARY_TOOLS: Record<OfficeMethod, ToolSpec> = {
   searchChat: read,
   reactChat: exclude,
   chatAround: exclude,
+  chatPage: exclude,
+  // 대화 기록 파일 저장은 PC 저장 창을 띄운다 — 대표가 직접
+  saveRoomChatLog: exclude,
+  saveStaffLog: exclude,
   saveManual: change('매뉴얼 저장'),
   deleteManual: change('매뉴얼 지우기', 'danger'),
   trainStaff: change('직원 교육'),
@@ -108,6 +117,7 @@ export const SECRETARY_TOOLS: Record<OfficeMethod, ToolSpec> = {
   startRun: change('프로세스 시작'),
   reviewRun: change('프로세스 확인'),
   stopRun: change('프로세스 멈추기', 'caution'),
+  retryRun: change('프로세스 다시 시도'),
   setAutoApprove: change('자동결재 설정'),
   approveAlways: change('결재 승인하고 앞으로 자동 승인', 'caution'),
   deleteApprovalRule: change('자동 승인 규칙 지우기'),
@@ -211,6 +221,7 @@ export const SECRETARY_TOOLS: Record<OfficeMethod, ToolSpec> = {
   secretaryCancel: exclude,
   secretaryClear: exclude,
   secretaryOpened: exclude,
+  secretaryCardHistory: exclude,
 }
 
 /**
@@ -363,6 +374,7 @@ export const SECRETARY_SIGNATURES: Partial<Record<OfficeMethod, string>> = {
   startRun: '({ manualName, scope: { kind: "lab"|"team", id }, input, taskId?: string|null })',
   reviewRun: '(runId, approve: boolean, feedback)',
   stopRun: '(runId)',
+  retryRun: '(runId) — 실패한 절차를 실패한 단계부터',
   setAutoApprove: '({ mode: "off"|"hours"|"daily", hours?: 1|4|8|12, start?: "HH:MM", end?: "HH:MM" })',
   approveAlways: '(approvalId)',
   deleteApprovalRule: '(ruleId)',

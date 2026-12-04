@@ -1,4 +1,7 @@
-import { dialog, shell } from 'electron'
+import { app, BrowserWindow, dialog, shell } from 'electron'
+import { writeFile } from 'node:fs/promises'
+import path from 'node:path'
+import { safeFileName } from '../shared/chatLogExport'
 import type { AutoApprovePlan } from '../shared/autoApprove'
 import type { DeleteTasksCond } from '../shared/boardCleanup'
 import type { DemoReaction } from '../shared/gallery'
@@ -27,6 +30,21 @@ import { hireMarket } from './staffPack'
 
 // OfficeApi 메서드 하나 = 처리 함수 하나. PC 화면(IPC)과 휴대폰(원격 v2 /v2/call)이 이 표를 함께 쓴다 — 같은 코드 경로
 // 키는 OfficeMethod와 정확히 같아야 한다 (빠지거나 남으면 tsc 오류)
+
+/** 대화 기록을 저장 창으로 고른 곳에 글 파일(.md)로 쓴다 — 저장한 경로, 취소면 null. PC 전용 (원격 v2는 P로 막는다) */
+async function saveLogFile(log: { title: string; text: string } | null): Promise<string | null> {
+  if (!log) throw new InvalidArgsError(t('chatLog.notFound'))
+  const options = {
+    title: t('chatLog.saveTitle'),
+    defaultPath: path.join(app.getPath('documents'), `${safeFileName(t('chatLog.title', { name: log.title }))}.md`),
+    filters: [{ name: t('chatLog.filter'), extensions: ['md', 'txt'] }],
+  }
+  const win = BrowserWindow.getFocusedWindow()
+  const r = win ? await dialog.showSaveDialog(win, options) : await dialog.showSaveDialog(options)
+  if (r.canceled || !r.filePath) return null
+  await writeFile(r.filePath, log.text, 'utf8')
+  return r.filePath
+}
 
 export type OfficeHandlers = { [K in OfficeMethod]: (...args: never[]) => unknown }
 
@@ -132,6 +150,7 @@ export function createOfficeHandlers(office: Office, remoteApi: () => RemoteServ
     endMeeting: (meetingId: string, mode: 'wrapup' | 'discard') => office.endMeeting(meetingId, mode),
     resolveMeetingOutcome: (meetingId: string, choice: MeetingOutcomeChoice) => office.resolveMeetingOutcome(meetingId, choice),
     stopTask: (taskId: string) => office.stopTask(taskId),
+    reworkTask: (taskId: string, feedback: string) => office.reworkTask(String(taskId ?? ''), String(feedback ?? '')),
     resumePlan: (taskId: string) => office.resumePlan(taskId),
     reviewPlan: (taskId: string, isApproved: boolean, feedback: string) => office.reviewPlan(taskId, isApproved, feedback),
     answerQuestion: (approvalId: string, answers: Record<string, string>) => office.answerQuestion(approvalId, answers),
@@ -180,6 +199,9 @@ export function createOfficeHandlers(office: Office, remoteApi: () => RemoteServ
     reactChat: (id: number, kind: string) => office.reactChat(id, kind === 'like' ? 'like' : 'none'),
     searchChat: (query: string, room?: string | null) => office.searchChat(String(query ?? ''), room === null ? null : typeof room === 'string' ? room : undefined),
     chatAround: (id: number) => office.chatAround(id),
+    chatPage: (room: string | null, opts?: { beforeId?: number; limit?: number }) => office.chatPage(room, opts),
+    saveRoomChatLog: (room: string | null) => saveLogFile(office.roomChatLog(room)),
+    saveStaffLog: (staffId: string) => saveLogFile(office.staffChatLog(staffId)),
     saveChatReservation: (input: Parameters<Office['saveChatReservation']>[0]) => office.saveChatReservation(input),
     chatReservationAction: (id: string, action: string) =>
       office.chatReservationAction(id, action === 'send' || action === 'skip' || action === 'pause' || action === 'resume' ? action : 'cancel'),
@@ -192,6 +214,15 @@ export function createOfficeHandlers(office: Office, remoteApi: () => RemoteServ
         filter: f === 'approved' || f === 'rejected' || f === 'answered' || f === 'auto' ? f : 'all',
       })
     },
+    approvalHistoryAll: (opts?: { beforeId?: number; limit?: number; filter?: string }) => {
+      const f = opts?.filter
+      return office.approvalHistoryAll({
+        beforeId: typeof opts?.beforeId === 'number' ? opts.beforeId : undefined,
+        limit: typeof opts?.limit === 'number' ? opts.limit : undefined,
+        filter: f === 'approved' || f === 'rejected' || f === 'answered' || f === 'auto' ? f : 'all',
+      })
+    },
+    approvalTodayCounts: () => office.approvalTodayCounts(),
     staffActivity: (id: string) => office.staffActivity(id),
     dailyReport: (date: number) => office.dailyReport(date),
     payslip: (month: string) => office.payslip(month),
@@ -208,6 +239,7 @@ export function createOfficeHandlers(office: Office, remoteApi: () => RemoteServ
     startRun: (input: Parameters<Office['startRun']>[0]) => office.startRun(input),
     reviewRun: (id: string, approve: boolean, feedback: string) => office.reviewRun(id, approve, feedback),
     stopRun: (id: string) => office.stopRun(id),
+    retryRun: (id: string) => office.retryRun(id),
     openClaudeLogin: () => openClaudeLogin(),
     openCodexLogin: () => openCodexLogin(),
     forkExternal: (id: string, text: string, attachments?: Parameters<Office['forkExternal']>[2]) => office.forkExternal(id, text, attachments ?? []),
@@ -239,5 +271,6 @@ export function createOfficeHandlers(office: Office, remoteApi: () => RemoteServ
     secretaryCancel: (cardId: string) => secretary().cancel(cardId),
     secretaryClear: () => secretary().clear(),
     secretaryOpened: () => secretary().opened(),
+    secretaryCardHistory: (opts?: { beforeId?: number; limit?: number }) => secretary().cardHistory(opts),
   }
 }

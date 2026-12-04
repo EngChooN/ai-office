@@ -102,6 +102,8 @@ export interface Approval {
   waitReason?: ApprovalWaitReason
   /** 브라우저 결재 카드의 "이 직원 브라우저 자동 허용" 버튼을 보일지 (자동 허용으로 넘길 수 있는 조작이고 아직 꺼져 있을 때) */
   browserAutoOffer?: boolean
+  /** 결재가 올라올 때 직원이 하던 업무 카드 (모르면 없음 — 대화 지시·도움 요청 등) */
+  taskId?: string
 }
 
 /** 결재 기록의 결과: 승인·반려·질문 답·넘기기(질문 반려)·취소(이미 끝남·되돌림) */
@@ -126,6 +128,17 @@ export interface ApprovalRecord {
   /** 쉬운 요약 한 문장 (규칙으로 풀 수 있던 명령만) */
   effectI18n?: I18nText
   answer?: string
+  /** 결재가 올라올 때 직원이 하던 업무 카드 (모르면 없음 — 예전 기록·대화 지시 등). 카드가 지워졌을 수 있다 */
+  taskId?: string
+}
+
+/** 오늘(로컬 자정부터) 처리한 결재 건수 — approvalTodayCounts. 승인·반려는 대표가 직접 한 것, auto는 자동결재·'항상 승인' 규칙 */
+export interface ApprovalTodayCounts {
+  approved: number
+  rejected: number
+  auto: number
+  /** 대표가 질문에 답한 건수 (자동 답은 auto에 센다) */
+  answered: number
 }
 
 export type ApprovalHistoryFilter = 'all' | 'approved' | 'rejected' | 'answered' | 'auto'
@@ -364,6 +377,8 @@ export interface ProcessRun {
   loops: Record<string, number>
   /** checking일 때 확인을 기다리는 단계 결과 */
   pendingOutput: string
+  /** status가 failed일 때 실패 이유 (오류 첫 줄, 짧게) — 실패한 단계는 stepIndex. 다시 시도는 retryRun */
+  failReason?: string
   createdAt: number
   updatedAt: number
 }
@@ -577,6 +592,10 @@ export interface Task {
   failure?: TaskFailure
   /** 상태 보드 칸 (main/workStatus.ts) — 옛 기록은 없고, 읽을 때 보드 칸에서 기본값을 만든다 */
   work?: WorkStatus
+  /** 상태 보드 단계가 바뀐 시각 기록 (오래된 순, 최근 50개 — main/workStatus.ts TASK_HISTORY_MAX) — 옛 카드엔 없다 */
+  history?: { state: WorkState; at: number }[]
+  /** 대표가 검토 카드를 '다시 요청'(reworkTask)한 마지막 시각 */
+  reworkAt?: number
 }
 
 export interface TaskFailure {
@@ -864,6 +883,15 @@ export interface ChatSearchHit {
   isOld: boolean
 }
 
+/** 방 하나의 대화 한 쪽 (이전 대화 더 보기) — messages는 id 오름차순 */
+export interface ChatPage {
+  messages: ChatMessage[]
+  /** 이보다 앞선 글이 더 있는지 */
+  hasMore: boolean
+  /** 방 전체 글 수 ("이전 대화 더 보기 (1,240개)") */
+  total: number
+}
+
 /** approved·rejected: 결재 승인·반려 / answered: 질문에 답함 / skipped: 질문 넘김 / canceled: 세션 쪽에서 사라짐 */
 /** withdrawn: 대표가 직접 새 지시를 해서 거둠 · superseded: 같은 직원의 새 글 질문으로 바뀜 */
 export type ChatApprovalResult = 'approved' | 'rejected' | 'answered' | 'skipped' | 'canceled' | 'withdrawn' | 'superseded'
@@ -892,12 +920,16 @@ export interface QuickChatInput {
   /** 작업 폴더 (없으면 홈 폴더) */
   cwd?: string
   approvalMode: ApprovalMode
+  /** 쓸 AI 종류 (없으면 'default'). 고른 엔진에 맞지 않는 값은 'default'로 바뀐다 */
+  model?: ModelChoice
 }
 
 /** 빠른 대화 관리 창: 빠른 대화 사용량 합계(업무 수당과 따로) + 대화마다 AI 세션 파일 크기(바이트, 못 찾으면 0) */
 export interface QuickChatStats {
   usage: { costUsd: number; tokensIn: number; tokensOut: number }
   sizes: Record<string, number>
+  /** 대화(임시 직원 id)마다 사용량 누적 합계 — 쓴 적 없는 대화는 빠진다 (옛 PC는 없음) */
+  perChat?: Record<string, { costUsd: number; tokensIn: number; tokensOut: number }>
 }
 
 export interface Settings {
@@ -1258,6 +1290,8 @@ export interface OfficeApi {
   secretaryClear(): Promise<void>
   /** 비서 화면을 열었다 — 오래 비웠다 돌아왔다면 아침 요약을 대화에 올린다 */
   secretaryOpened(): Promise<void>
+  /** 비서 카드 모음 '완료·보관' 전체: 처리가 끝난 카드(완료·실패·취소·만료·대체)를 최근부터 limit개(기본 50, 최대 200). beforeId(메시지 id)보다 앞선 것만. 보관 기간(30일) 안의 것만 */
+  secretaryCardHistory(opts?: { beforeId?: number; limit?: number }): Promise<SecretaryCardPage>
   onRemoteStatus(cb: (status: RemoteStatus) => void): () => void
   snapshot(): Promise<OfficeSnapshot>
   /** 첫 업무 튜토리얼 (모의 진행 — AI 호출 없음): 시나리오 시작(연습 회사가 없으면 만든다) · 진행(화면이 본 일·건너뛰기·지금 보기·끝내기) · 연습 회사 정리 */
@@ -1371,6 +1405,8 @@ export interface OfficeApi {
   /** 확인 단계: approve = 다음으로, 피드백을 주면 그 단계를 다시 */
   reviewRun(runId: string, approve: boolean, feedback: string): Promise<void>
   stopRun(runId: string): Promise<void>
+  /** 실패한 절차(status failed)를 실패한 단계부터 다시 — 처음부터는 startRun */
+  retryRun(runId: string): Promise<void>
 
   workChanges(staffId: string): Promise<WorkChanges>
   suggestCommitMessage(staffId: string): Promise<string>
@@ -1381,8 +1417,11 @@ export interface OfficeApi {
   revertWork(staffId: string): Promise<{ ok: boolean; output: string; restored: number }>
   pushAndCreatePr(staffId: string, title: string, body: string): Promise<{ ok: boolean; output: string }>
 
-  /** isAutonomous(자율 진행) 켜기는 PC에서만 */
-  createTask(input: { title: string; detail: string; teamId: string | null; labId?: string | null; attachments?: Attachment[]; isAutonomous?: boolean }): Promise<Task>
+  /**
+   * isAutonomous(자율 진행) 켜기는 PC에서만. assigneeId: 담당을 정한 채 할 일로 · parentId: 하위 업무로(기획 childIds엔 안 넣음)
+   * · start: 담당이 있으면 바로 맡긴다(= createTask + assignTask). 없는 직원·카드 id는 무시. 돌려주는 카드는 맡긴 뒤 상태
+   */
+  createTask(input: { title: string; detail: string; teamId: string | null; labId?: string | null; attachments?: Attachment[]; isAutonomous?: boolean; assigneeId?: string | null; parentId?: string | null; start?: boolean }): Promise<Task>
   /** isAutonomous: 휴대폰에서는 끄기만 */
   updateTask(taskId: string, patch: Partial<Pick<Task, 'title' | 'detail' | 'status' | 'teamId' | 'labId' | 'assigneeId' | 'isAutonomous'>>): Promise<void>
   assignTask(taskId: string, staffId: string): Promise<void>
@@ -1402,6 +1441,11 @@ export interface OfficeApi {
   resolveMeetingOutcome(meetingId: string, choice: MeetingOutcomeChoice): Promise<boolean>
   /** 진행 중인 카드를 멈춰 할 일로 되돌린다 (기획 카드면 기획 전체를 멈춤) */
   stopTask(taskId: string): Promise<void>
+  /**
+   * 검토(·완료) 카드 '다시 요청': 같은 담당에게 고칠 점(feedback)과 지난 보고를 붙여 다시 맡긴다 → 진행 중, reworkAt 표시.
+   * 카드의 지난 보고(result)는 새 보고가 올 때까지 남는다. 카드 없음·담당 없음·이미 진행 중이면 오류(InvalidArgs)
+   */
+  reworkTask(taskId: string, feedback: string): Promise<Task>
   /** 멈춘 기획을 다시 진행한다 */
   resumePlan(taskId: string): Promise<void>
   reviewPlan(taskId: string, isApproved: boolean, feedback: string): Promise<void>
@@ -1480,6 +1524,12 @@ export interface OfficeApi {
   searchChat(query: string, room?: string | null): Promise<ChatSearchHit[]>
   /** 한 메시지 앞뒤 대화 (화면에 불러온 범위 밖의 검색 결과로 갈 때) */
   chatAround(messageId: number): Promise<ChatMessage[]>
+  /** 방 하나의 이전 대화 더 보기: 최근부터 limit개(기본 100, 최대 500), beforeId가 있으면 그보다 앞선 것만. room null·'' = 전체 방. total = 방 전체 글 수 */
+  chatPage(room: string | null, opts?: { beforeId?: number; limit?: number }): Promise<ChatPage>
+  /** 방 대화 기록을 글 파일(.md)로 저장 — PC 저장 창을 띄운다. 저장한 경로 (취소면 null). room null·'' = 전체 방 */
+  saveRoomChatLog(room: string | null): Promise<string | null>
+  /** 직원 1:1 대화 기록을 글 파일(.md)로 저장 — PC 저장 창. 저장한 경로 (취소면 null) */
+  saveStaffLog(staffId: string): Promise<string | null>
   /** 대화방 예약·반복 지시 저장 (id가 같으면 고친다) */
   saveChatReservation(input: ChatReservationInput): Promise<void>
   /** send = 지금 보내기 · cancel = 지우기 · skip = 놓친 반복을 이번만 건너뛰기 · pause/resume = 반복 멈추기·다시 */
@@ -1489,6 +1539,10 @@ export interface OfficeApi {
   timeline(sinceMs: number, untilMs?: number): Promise<LogEntry[]>
   /** 직원이 내린 결재 기록 — 최신순. beforeId보다 앞선 것만, 기본 limit 20. filter 'auto' = 자동결재·규칙 */
   approvalHistory(staffId: string, opts?: { beforeId?: number; limit?: number; filter?: ApprovalHistoryFilter }): Promise<{ records: ApprovalRecord[]; hasMore: boolean }>
+  /** 모든 직원의 결재 기록 (결재함 '완료·보관') — 최신순, 쪽 나누기·거르기는 approvalHistory와 같다 */
+  approvalHistoryAll(opts?: { beforeId?: number; limit?: number; filter?: ApprovalHistoryFilter }): Promise<{ records: ApprovalRecord[]; hasMore: boolean }>
+  /** 오늘(PC 시간 자정부터) 모든 직원의 결재 건수 — 승인·반려·답은 대표가 직접, auto는 자동결재·규칙 */
+  approvalTodayCounts(): Promise<ApprovalTodayCounts>
   /** 직원 한 명의 세션 활동 (마지막 활동·상태·대기 결재·최근 도구·오류·대기열) — 읽기 전용 */
   staffActivity(staffId: string): Promise<StaffActivity>
   dailyReport(dateMs: number): Promise<string>
@@ -1668,6 +1722,16 @@ export interface SecretaryCard {
   edit?: SecretaryEdit
   /** 원문 ↔ 수정본 · 전 ↔ 후 비교 보기 (확인 카드에 함께 보인다) */
   compares?: SecretaryCompare[]
+  /** '바뀌는 것' 목록 — 쉬운 말(메서드별 건수 + AI 사용 여부/돈·밖으로 보내기 없음). 확인 카드만, 예전 카드는 없음 */
+  impact?: I18nText[]
+}
+
+/** 비서 카드 모음 한 쪽 — 카드가 달린 비서 메시지, id 내림차순(최근 먼저) */
+export interface SecretaryCardPage {
+  messages: SecretaryMessage[]
+  hasMore: boolean
+  /** 보관 기간 안의 끝난 카드 전체 수 ("완료·보관 312") */
+  total: number
 }
 
 export interface SecretaryRunOptions {

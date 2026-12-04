@@ -151,10 +151,16 @@ export const METHOD_ACCESS: Record<OfficeMethod, MethodAccess> = {
   reactChat: 'write',
   searchChat: 'read',
   chatAround: 'read',
+  chatPage: 'read',
+  // 저장 창은 그 PC 화면에 뜬다 — 저쪽 PC에서 무언가를 여는 것이라 write
+  saveRoomChatLog: 'write',
+  saveStaffLog: 'write',
   saveChatReservation: 'write',
   chatReservationAction: 'write',
   timeline: 'read',
   approvalHistory: 'read',
+  approvalHistoryAll: 'read',
+  approvalTodayCounts: 'read',
   staffActivity: 'read',
   dailyReport: 'read',
   payslip: 'read',
@@ -193,6 +199,7 @@ export const METHOD_ACCESS: Record<OfficeMethod, MethodAccess> = {
   endMeeting: 'write',
   resolveMeetingOutcome: 'write',
   stopTask: 'write',
+  reworkTask: 'write',
   resumePlan: 'write',
   reviewPlan: 'write',
   answerQuestion: 'write',
@@ -246,6 +253,7 @@ export const METHOD_ACCESS: Record<OfficeMethod, MethodAccess> = {
   startRun: 'write',
   reviewRun: 'write',
   stopRun: 'write',
+  retryRun: 'write',
   remoteStatus: 'read',
   setRemoteEnabled: 'write',
   regenerateRemoteQr: 'write',
@@ -273,6 +281,7 @@ export const METHOD_ACCESS: Record<OfficeMethod, MethodAccess> = {
   secretaryCancel: 'write',
   secretaryClear: 'write',
   secretaryOpened: 'write',
+  secretaryCardHistory: 'read',
 }
 
 /** 화면이 보낸 이름의 구분 — 표에 없는 이름(옛·새 화면, 잘못된 값)은 write */
