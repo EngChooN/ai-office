@@ -10,7 +10,7 @@ import { showToast } from '@/lib/toast'
 import { cn } from '@/lib/utils'
 import { useOffice } from '@/store'
 import type { Approval, ApprovalRecord, Meeting, MeetingDecision, ProcessRun, Staff, Task, WorkState } from '@shared/types'
-import { approvalImpact, planProgress, taskTimeline, type ApprovalImpact, type PendingItem } from '@shared/todayQueue'
+import { approvalImpact, planProgress, taskTimeline, wasReviewed, type ApprovalImpact, type PendingItem } from '@shared/todayQueue'
 import { approvalHeadline } from '@shared/approvalEffect'
 import { alwaysApproveConfirm, alwaysApproveOffer } from '@shared/approvalRules'
 import { maskSecrets } from '@shared/redact'
@@ -23,6 +23,7 @@ import { useDecide, type DecidePhase } from '../useDecide'
 import { noteDecidePhase } from './decidePhases'
 import { currentSend, planRequestKey, questionRequestKey, runRequestKey, sendResult, type SendFailKind, type SendState } from './pendingOutcome'
 import { currentWorkspace, useWorkspaces } from '../workspace/useWorkspaces'
+import { impactShortItems } from '../staffPanel/parts'
 import { Adv, ClampQuote, ConfirmButton, DetailFrame, DoneBox, DSec, FailBox, FileLine, fmtDur, fmtWhen, hhmm, ImpactLine, ImpactTable, Quote, StatusBadge, Timeline, type TimelineItem, type Tone } from './parts'
 import { openWorkCard } from '@/features/work/workUi'
 import { openResult } from '@/features/results/useResults'
@@ -161,9 +162,14 @@ function useDeviceName(): string {
 function impactTexts(imp: ApprovalImpact) {
   const files = t(`pending.impact.files.${imp.files}` as TKey)
   const outside = t(`pending.impact.outside.${imp.outside}` as TKey)
-  const short = [t(`pending.impact.short.files.${imp.files}` as TKey), t(`pending.impact.short.outside.${imp.outside}` as TKey)]
-  if (imp.install) short.unshift(t('pending.impact.short.install'))
-  return { files, outside, short: [...new Set(short)] }
+  // 돈은 '안 든다'가 확실할 때만 표 줄 이름에 넣는다 — 모르면 외부 전송만 말한다
+  const isNoMoney = imp.money === 'none'
+  return {
+    files,
+    outsideLabel: t(isNoMoney ? 'pending.ap.moneyOutside' : 'pending.ap.outside'),
+    outside: isNoMoney ? `${t('pending.impact.money.none')} · ${outside}` : outside,
+    short: impactShortItems(imp),
+  }
 }
 
 /** 고칠 점 적기 칸 + 보내기 (다시 요청) */
@@ -345,7 +351,7 @@ function ApprovalDetail(p: DetailProps & { a: Approval }) {
         rows={[
           [t('pending.ap.device'), device],
           [t('pending.ap.files'), imp.files],
-          [t('pending.ap.outside'), imp.outside],
+          [imp.outsideLabel, imp.outside],
           ...(task ? ([[t('pending.ap.task'), task.title]] as [string, string][]) : []),
         ]}
       />
@@ -434,6 +440,18 @@ function ApprovalDetail(p: DetailProps & { a: Approval }) {
         name={v.who}
         meta={t(last.allow ? 'pending.meta.sendingApprove' : 'pending.meta.sendingReject', { device })}
         actions={busyBtns}
+        phoneActions={
+          // 폰 아래 고정 줄은 반려(왼쪽) → 처리 중(오른쪽), 평소 승인 자리 그대로
+          <>
+            <Button variant="outline" size="lg" disabled>
+              {t('inbox.reject')}
+            </Button>
+            <Button size="lg" disabled className="min-w-28" aria-busy>
+              <span aria-hidden className="size-3.5 animate-spin rounded-full border-2 border-current border-t-transparent motion-reduce:animate-none" />
+              {t('approval.processing')}
+            </Button>
+          </>
+        }
         decide={<ImpactLine items={imp.short} />}
         top={
           <DSec title={t('pending.ap.progress')}>
@@ -489,7 +507,18 @@ function ApprovalDetail(p: DetailProps & { a: Approval }) {
       meta={isFailed ? t(last.allow ? 'pending.meta.approveNotSent' : 'pending.meta.rejectNotSent', { time: hhmm(last.settledAt ?? Date.now()) }) : t('pending.meta.waited', { dur: fmtDur(ctx.now - a.createdAt) })}
       actions={actions}
       phoneActions={
-        isFailed ? undefined : (
+        isFailed ? (
+          <>
+            {last.allow && (
+              <Button variant="outline" size="lg" onClick={() => void decide(false)}>
+                {t('inbox.reject')}
+              </Button>
+            )}
+            <Button size="lg" onClick={() => void decide(last.allow)}>
+              <RotateCcwIcon /> {t('pending.retry')}
+            </Button>
+          </>
+        ) : (
           <>
             <Button variant="outline" size="lg" onClick={() => void decide(false)}>
               {t('inbox.reject')}
@@ -1113,7 +1142,7 @@ export function DoneTaskDetail({ task, ctx, isJustReviewed, isPhoneOpen, onBack,
       backLabel={crumb[0]}
       phoneTitle={t('pending.taskDetail')}
       title={task.title}
-      badge={<StatusBadge tone="ok" icon={<CheckIcon className={ICON} />}>{t('pending.badge.reviewDone')}</StatusBadge>}
+      badge={<StatusBadge tone="ok" icon={<CheckIcon className={ICON} />}>{t(isJustReviewed || wasReviewed(task) ? 'pending.badge.reviewDone' : 'pending.badge.done')}</StatusBadge>}
       staff={staff}
       name={staff?.name}
       meta={t('pending.meta.doneAt', { when: fmtWhen(task.updatedAt, ctx.now) })}

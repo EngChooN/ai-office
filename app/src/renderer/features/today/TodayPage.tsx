@@ -13,7 +13,7 @@ import { showToast } from '@/lib/toast'
 import { useOffice, useWorkMode } from '@/store'
 import type { Staff, Task } from '@shared/types'
 import type { GalleryEntry } from '@shared/gallery'
-import { countKinds, currentTaskOf, doneTasks, matchesQuery, officeCounts, pendingQueue, planProgress, runningStaff, type PendingItem, type PendingKind } from '@shared/todayQueue'
+import { countKinds, currentTaskOf, doneTasks, matchesQuery, officeCounts, pendingQueue, planProgress, runningStaff, wasReviewed, type PendingItem, type PendingKind } from '@shared/todayQueue'
 import { countsAsStaff } from '@shared/quickChat'
 import { fmtDate, t } from '@shared/i18n'
 import { useNow } from '../status'
@@ -211,7 +211,7 @@ export function TodayPage() {
                         title={v.title}
                         kind={v.kind}
                         badge={ph?.phase === 'busy' ? <StatusBadge tone="info" icon={<PlayIcon className="size-3" />}>{t('pending.badge.busy')}</StatusBadge> : ph?.phase === 'failed' ? <StatusBadge tone="err" icon={<AlertCircleIcon className="size-3" />}>{t('pending.badge.decideFailed')}</StatusBadge> : <KindBadge kind={it.kind} />}
-                        meta={<span>{v.meta}</span>}
+                        meta={<span>{ph?.phase === 'busy' ? `${v.who} · ${t(ph.allow ? 'inboxv2.sendingApprove' : 'inboxv2.sendingReject')}` : ph?.phase === 'failed' ? `${v.who} · ${t(ph.allow ? 'pending.meta.approveNotSent' : 'pending.meta.rejectNotSent', { time: hhmm(ph.at) })}` : v.meta}</span>}
                         isSelected={cur?.kind === 'pending' && cur.key === it.key}
                         onClick={() => open({ kind: 'pending', key: it.key })}
                       />
@@ -239,7 +239,7 @@ export function TodayPage() {
                       key={tk.id}
                       face={<Face staff={tk.assigneeId ? staffById.get(tk.assigneeId) : null} />}
                       title={tk.title}
-                      badge={<StatusBadge tone="ok" icon={<CheckIcon className="size-3" />}>{t('pending.badge.reviewDone')}</StatusBadge>}
+                      badge={<StatusBadge tone="ok" icon={<CheckIcon className="size-3" />}>{t(wasReviewed(tk) ? 'pending.badge.reviewDone' : 'pending.badge.done')}</StatusBadge>}
                       meta={<span>{[nameOf(tk.assigneeId), t('pending.meta.doneAt', { when: fmtWhen(tk.updatedAt, now) })].filter(Boolean).join(' · ')}</span>}
                       isSelected={cur?.kind === 'done' && cur.taskId === tk.id}
                       onClick={() => open({ kind: 'done', taskId: tk.id })}
@@ -305,8 +305,8 @@ export function TodayPage() {
           onBack={back}
           backLabel={t('today.back')}
           onReviewed={(task: Task) => {
+            // 시안 done: 목록은 '오늘 할 일' 그대로 두고 상세만 완료 상자로 (완료·보관 숫자만 하나 늘어난다)
             setJustReviewed(task.id)
-            setTab('done')
             setSel({ kind: 'done', taskId: task.id })
           }}
           onShowRecord={() => useOffice.getState().setView('inbox')}

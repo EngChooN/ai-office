@@ -140,6 +140,11 @@ export function matchesQuery(fields: readonly (string | null | undefined)[], que
   return fields.some((f) => !!f && f.toLowerCase().includes(q))
 }
 
+/** 끝난 업무가 대표 검토를 거쳤는지 (단계 기록에 검토가 있을 때만 — 기록 없는 옛 카드는 그냥 '완료') */
+export function wasReviewed(task: Pick<Task, 'history'>): boolean {
+  return !!task.history?.some((h) => h.state === 'review')
+}
+
 /** 업무 카드 처리 이력: 단계 시각 기록(history)이 있으면 그것, 옛 카드면 만든 때(+ 끝난 카드는 마지막 바뀐 때)만 */
 export function taskTimeline(task: Pick<Task, 'history' | 'createdAt' | 'updatedAt' | 'status'>): { state: WorkState; at: number }[] {
   if (task.history?.length) return task.history
@@ -160,13 +165,24 @@ export interface ApprovalImpact {
   run: boolean
   /** 관리자 권한·시스템 설정 */
   system: boolean
+  /** 돈: 'none'은 이 PC 안에서 끝나는 게 확실할 때만 — 그 밖은 단언하지 않는다 */
+  money: 'none' | 'unknown'
 }
 
 const READ_TOOLS = new Set(['Read', 'Glob', 'Grep', 'LS', 'NotebookRead', 'TodoWrite'])
 const EDIT_TOOLS = new Set(['Edit', 'MultiEdit', 'NotebookEdit'])
 
-export function approvalImpact(a: Pick<Approval, 'toolName' | 'summary' | 'effectGuess'>): ApprovalImpact {
-  const base: ApprovalImpact = { files: 'none', outside: 'none', install: false, run: false, system: false }
+/** 앱 안쪽이 계산해 실은 영향(Approval.impact)이 있으면 그것을 따르고, 예전 결재·원격처럼 없으면 화면에서 계산한다 */
+export function approvalImpact(a: Pick<Approval, 'toolName' | 'summary' | 'effectGuess' | 'impact'>): ApprovalImpact {
+  const local = localImpact(a)
+  if (!a.impact) return { ...local, money: local.outside === 'none' && !local.install && local.files !== 'unknown' ? 'none' : 'unknown' }
+  // 'change'는 만들기·고치기를 묶은 값 — 화면 계산이 '새로 만듦'을 알아냈으면 그 말을 쓴다
+  const files = a.impact.files === 'change' ? (local.files === 'create' ? 'create' : 'modify') : a.impact.files
+  return { ...local, files, outside: a.impact.external, money: a.impact.money }
+}
+
+function localImpact(a: Pick<Approval, 'toolName' | 'summary' | 'effectGuess'>): Omit<ApprovalImpact, 'money'> {
+  const base = { files: 'none', outside: 'none', install: false, run: false, system: false } as const
   if (READ_TOOLS.has(a.toolName)) return base
   if (a.toolName === 'Write') return { ...base, files: 'create' }
   if (EDIT_TOOLS.has(a.toolName)) return { ...base, files: 'modify' }

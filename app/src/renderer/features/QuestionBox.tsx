@@ -6,16 +6,21 @@ import { cn } from '@/lib/utils'
 import type { Approval } from '@shared/types'
 import { collectAnswers, togglePick, type Custom, type Picked } from '@shared/questionAnswer'
 import { t } from '@shared/i18n'
+import { ConfirmButton } from './today/parts'
 
 /** 결재·질문 대신 그 직원이 하던 일을 통째로 멈춘다 (업무 카드는 할 일로 돌아간다) */
 export function StopWorkButton({ staffId, className }: { staffId: string; className?: string }) {
-  const handleStop = () => {
-    if (window.confirm(t('question.interruptConfirm'))) void window.office.interrupt(staffId)
-  }
   return (
-    <Button size="sm" variant="ghost" onClick={handleStop} className={cn('text-muted-foreground', className)}>
-      <SquareIcon /> {t('question.interrupt')}
-    </Button>
+    <ConfirmButton
+      size="sm"
+      icon={<SquareIcon />}
+      label={t('question.interrupt')}
+      title={t('question.interruptConfirm')}
+      confirmLabel={t('question.interrupt')}
+      isDanger
+      onConfirm={() => window.office.interrupt(staffId)}
+      className={cn('text-muted-foreground', className)}
+    />
   )
 }
 

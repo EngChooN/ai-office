@@ -27,6 +27,7 @@ export function fmtDur(ms: number): string {
 
 /** 오늘이면 '14:32', 어제면 '어제 14:32', 그 전이면 '12월 2일 14:32' */
 export function fmtWhen(ts: number, now: number): string {
+  if (now - ts >= 0 && now - ts < 60_000) return t('pending.when.justNow')
   const d = new Date(ts)
   const n = new Date(now)
   if (d.toDateString() === n.toDateString()) return t('pending.when.today', { time: hhmm(ts) })
@@ -40,14 +41,14 @@ export function fmtWhen(ts: number, now: number): string {
 const GRID = 'grid grid-cols-1 items-start gap-4 @min-[640px]/page:grid-cols-[minmax(260px,42%)_minmax(0,1fr)] @min-[900px]/page:grid-cols-[320px_minmax(0,1fr)] @min-[900px]/page:gap-6'
 const GRID_ASIDE = '@min-[1150px]/page:grid-cols-[320px_minmax(0,1fr)_240px]'
 
-/** 목록 + 상세 (+ 넓으면 오른쪽 칸). 폰은 목록만 — 상세는 DetailFrame이 새 화면으로 덮는다 */
+/** 목록 + 상세 (+ 넓으면 오른쪽 칸). 폰은 목록 아래에 오른쪽 칸 — 상세는 DetailFrame이 새 화면으로 덮는다 (시안 .split) */
 export function SplitLayout({ list, detail, aside }: { list: ReactNode; detail: ReactNode; aside?: ReactNode }) {
   return (
     // data-toast-narrow: 넓은 PC에서 알림 카드를 오른쪽 칸 폭(240)에 맞춘다 (lib/toast)
     <div className={cn(GRID, aside && GRID_ASIDE)} data-toast-narrow={aside ? '' : undefined}>
       <div className="flex min-w-0 flex-col gap-4">{list}</div>
       <div className="flex min-w-0 flex-col gap-4">{detail}</div>
-      {aside && <div className="phone:hidden flex min-w-0 flex-col gap-4 @min-[640px]/page:col-span-full @min-[1150px]/page:col-span-1">{aside}</div>}
+      {aside && <div className="flex min-w-0 flex-col gap-4 @min-[640px]/page:col-span-full @min-[1150px]/page:col-span-1">{aside}</div>}
     </div>
   )
 }
@@ -506,8 +507,11 @@ export function ConfirmButton({
   isDanger = false,
   disabled,
   className,
+  size,
+  ariaLabel,
+  buttonTitle,
 }: {
-  label: string
+  label?: string
   icon?: ReactNode
   title: string
   desc?: string
@@ -517,11 +521,16 @@ export function ConfirmButton({
   isDanger?: boolean
   disabled?: boolean
   className?: string
+  size?: 'sm' | 'icon'
+  /** 글자 없는 아이콘 버튼의 이름 */
+  ariaLabel?: string
+  /** 마우스를 올리면 보이는 설명 */
+  buttonTitle?: string
 }) {
   const [isOpen, setIsOpen] = useState(false)
   return (
     <>
-      <Button variant={variant} disabled={disabled} onClick={() => setIsOpen(true)} className={className}>
+      <Button variant={variant} size={size} disabled={disabled} onClick={() => setIsOpen(true)} className={className} aria-label={ariaLabel} title={buttonTitle}>
         {icon}
         {label}
       </Button>

@@ -15,6 +15,7 @@ import { fmtDate, t, trOr } from '@shared/i18n'
 import { toolDisplayName } from '@shared/computerTools'
 import { IS_REMOTE_SCREEN } from '@/shell'
 import { DuoIcon } from '@/components/duo-icon'
+import { ConfirmButton } from './today/parts'
 
 // 자동결재(대표 부재 중) 화면 3곳: 설정 칸 · 상단 바 표시 · 결재함 "자동 처리됨" 목록
 // + "앞으로 항상 승인" 규칙: 결재 승인 옆 버튼 · 설정의 규칙 목록 (approveAlways·approvalRules·deleteApprovalRule)
@@ -307,23 +308,24 @@ export function AlwaysApproveButton({ approval, staffName, isDisabled = false }:
   // 브라우저 결재는 '브라우저 자동 허용', 명령 규칙은 PC에서만 — 판단은 바탕화면 비서와 같은 alwaysApproveOffer
   const offer = alwaysApproveOffer(approval, IS_REMOTE_SCREEN)
   if (!offer) return null
-  const handleClick = async () => {
-    if (!window.confirm(alwaysApproveConfirm(offer, staffName))) return
+  const handleConfirm = async () => {
     setIsBusy(true)
     await window.office.approveAlways(approval.id)
     setIsBusy(false)
   }
+  const label = t(offer.kind === 'browser' ? 'browserAuto.button' : 'rule.button')
   return (
-    <Button
+    <ConfirmButton
       size="sm"
-      variant="ghost"
       className="text-xs"
       disabled={isBusy || isDisabled}
-      title={offer.kind === 'browser' ? t('equipment.browserAuto.hint') : t('rule.buttonHint', { name: staffName, rule: offer.rule })}
-      onClick={() => void handleClick()}
-    >
-      <CheckCheckIcon /> {t(offer.kind === 'browser' ? 'browserAuto.button' : 'rule.button')}
-    </Button>
+      buttonTitle={offer.kind === 'browser' ? t('equipment.browserAuto.hint') : t('rule.buttonHint', { name: staffName, rule: offer.rule })}
+      icon={<CheckCheckIcon />}
+      label={label}
+      title={alwaysApproveConfirm(offer, staffName)}
+      confirmLabel={label}
+      onConfirm={handleConfirm}
+    />
   )
 }
 
@@ -335,7 +337,6 @@ export function ApprovalRulesList() {
   useEffect(refresh, [])
   const nameOf = (id: string) => staff.find((s) => s.id === id)?.name ?? '—'
   const handleDelete = async (r: ApprovalRule) => {
-    if (!window.confirm(t('rule.confirmDelete', { name: nameOf(r.staffId), rule: ruleLabel(r) }))) return
     await window.office.deleteApprovalRule(r.id)
     refresh()
   }
@@ -351,9 +352,16 @@ export function ApprovalRulesList() {
               <span className="w-20 shrink-0 truncate font-medium">{nameOf(r.staffId)}</span>
               <span className="min-w-0 flex-1 font-mono break-all">{ruleLabel(r)}</span>
               <span className="text-muted-foreground shrink-0 tabular-nums">{fmtDate(r.createdAt, { month: 'numeric', day: 'numeric' })}</span>
-              <Button size="icon" variant="ghost" className="size-7" aria-label={t('rule.delete')} onClick={() => void handleDelete(r)}>
-                <Trash2Icon className="size-3.5" />
-              </Button>
+              <ConfirmButton
+                size="icon"
+                className="size-7"
+                ariaLabel={t('rule.delete')}
+                icon={<Trash2Icon className="size-3.5" />}
+                title={t('rule.confirmDelete', { name: nameOf(r.staffId), rule: ruleLabel(r) })}
+                confirmLabel={t('rule.delete')}
+                isDanger
+                onConfirm={() => handleDelete(r)}
+              />
             </li>
           ))}
         </ul>

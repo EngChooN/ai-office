@@ -113,7 +113,7 @@ test('처리 이력: history가 있으면 그대로, 옛 카드는 만든 때(+ 
 })
 
 test('승인 영향: 읽기는 바뀌는 것 없음, 설치는 파일·받기, 보내기는 밖으로, 모르면 unknown', () => {
-  assert.deepEqual(approvalImpact({ toolName: 'Read', summary: '' }), { files: 'none', outside: 'none', install: false, run: false, system: false })
+  assert.deepEqual(approvalImpact({ toolName: 'Read', summary: '' }), { files: 'none', outside: 'none', install: false, run: false, system: false, money: 'none' })
   assert.equal(approvalImpact({ toolName: 'Edit', summary: '' }).files, 'modify')
   assert.equal(approvalImpact({ toolName: 'WebFetch', summary: '' }).outside, 'fetch')
   const npm = approvalImpact({ toolName: 'Bash', summary: 'npm install @pay/checkout' })
@@ -125,6 +125,22 @@ test('승인 영향: 읽기는 바뀌는 것 없음, 설치는 파일·받기, �
   assert.deepEqual(approvalImpact({ toolName: 'Bash', summary: 'ls', effectGuess: { verbs: ['read'], unsure: true } }).outside, 'unknown')
   // 브라우저·외부 도구는 모른다
   assert.equal(approvalImpact({ toolName: 'mcp__x__send', summary: '' }).outside, 'unknown')
+})
+
+test('승인 영향: 앱 안쪽이 실은 impact가 있으면 그것을 따르고, 돈은 확실할 때만 none', () => {
+  // 화면 계산은 모른다고 하지만 앱 안쪽이 규칙으로 푼 값을 따른다
+  const fromMain = approvalImpact({ toolName: 'Bash', summary: 'git push', impact: { files: 'none', external: 'send', money: 'unknown' } })
+  assert.equal(fromMain.outside, 'send')
+  assert.equal(fromMain.files, 'none')
+  assert.equal(fromMain.money, 'unknown')
+  // 'change'는 화면 계산이 새로 만듦을 알면 create, 아니면 modify
+  assert.equal(approvalImpact({ toolName: 'Write', summary: '', impact: { files: 'change', external: 'none', money: 'none' } }).files, 'create')
+  assert.equal(approvalImpact({ toolName: 'Edit', summary: '', impact: { files: 'change', external: 'none', money: 'none' } }).files, 'modify')
+  // 예전 결재(impact 없음): 받기·설치·모름은 돈을 단언하지 않는다
+  assert.equal(approvalImpact({ toolName: 'Edit', summary: '' }).money, 'none')
+  assert.equal(approvalImpact({ toolName: 'WebFetch', summary: '' }).money, 'unknown')
+  assert.equal(approvalImpact({ toolName: 'Bash', summary: 'npm install @pay/checkout' }).money, 'unknown')
+  assert.equal(approvalImpact({ toolName: 'mcp__x__send', summary: '' }).money, 'unknown')
 })
 
 test('한꺼번에 승인: 질문이 아닌 같은 도구 요청이 2건 이상일 때 가장 많은 묶음', () => {

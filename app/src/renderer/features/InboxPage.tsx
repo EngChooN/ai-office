@@ -20,7 +20,7 @@ import { countsAsStaff } from '@shared/quickChat'
 import { t, type TKey } from '@shared/i18n'
 import { useNow } from './status'
 import { itemView, KindBadge, PendingDetail, RecordBadge, RecordDetail, recordMeta, recordTitle, useDecidePhases, type ViewCtx } from './today/PendingDetail'
-import { Adv, Banner, DetailHint, EmptyCard, Face, GroupBand, LoadingNote, MoreLink, Pane, PaneNote, PaneTabs, Row, SkDetail, SkRows, SplitLayout, StatusBadge } from './today/parts'
+import { Adv, Banner, DetailHint, EmptyCard, Face, GroupBand, hhmm, LoadingNote, MoreLink, Pane, PaneNote, PaneTabs, Row, SkDetail, SkRows, SplitLayout, StatusBadge } from './today/parts'
 
 type Tab = 'pending' | 'done'
 type Sel = { kind: 'pending'; key: string } | { kind: 'record'; id: number }
@@ -248,7 +248,12 @@ export function InboxPage() {
                     ) : (
                       <KindBadge kind={it.kind} />
                     )
-                  const meta = ph?.phase === 'busy' ? `${v.who} · ${t(ph.allow ? 'inboxv2.sendingApprove' : 'inboxv2.sendingReject')}` : v.meta
+                  const meta =
+                    ph?.phase === 'busy'
+                      ? `${v.who} · ${t(ph.allow ? 'inboxv2.sendingApprove' : 'inboxv2.sendingReject')}`
+                      : ph?.phase === 'failed'
+                        ? `${v.who} · ${t(ph.allow ? 'pending.meta.approveNotSent' : 'pending.meta.rejectNotSent', { time: hhmm(ph.at) })}`
+                        : v.meta
                   return (
                     <Row
                       key={it.key}
@@ -304,9 +309,14 @@ export function InboxPage() {
             )}
           </div>
         ) : !records.isLoaded ? (
-          <SkRows n={4} />
+          <>
+            <div className="px-4 pt-3">
+              <LoadingNote text={t('approvalTab.loading')} />
+            </div>
+            <SkRows n={4} />
+          </>
         ) : shownRecords.length === 0 ? (
-          <PaneNote>{t(query ? 'today.noMatch' : 'inboxv2.done.empty')}</PaneNote>
+          <PaneNote>{t(query ? 'today.noMatch' : records.filter !== 'all' ? 'approvalTab.emptyFilter' : 'inboxv2.done.empty')}</PaneNote>
         ) : (
           <div className="mt-3">
             {(['today', 'yesterday', 'earlier'] as const).map((b) => {

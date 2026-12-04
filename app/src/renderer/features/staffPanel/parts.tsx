@@ -3,7 +3,7 @@ import { CheckIcon, HourglassIcon, PauseIcon, PlayIcon } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { cn } from '@/lib/utils'
 import { t, type TKey } from '@shared/i18n'
-import { approvalImpact } from '@shared/todayQueue'
+import { approvalImpact, type ApprovalImpact } from '@shared/todayQueue'
 import type { Approval } from '@shared/types'
 
 // 직원 패널·비서 화면이 같이 쓰는 작은 부품 (시안 kit.js: badge·impact·adv·clamp·loading·skeleton)
@@ -51,10 +51,14 @@ export function ImpactList({ items, className }: { items: readonly string[]; cla
 }
 
 /** 결재 영향 한 줄 — 결재함 상세와 같은 계산(approvalImpact)·같은 문구. 모르는 것은 '확인 못 함'으로 (안전하다고 지어내지 않는다) */
-export function approvalImpactItems(a: Pick<Approval, 'toolName' | 'summary' | 'effectGuess' | 'questions'>): string[] {
-  if (a.questions) return []
-  const imp = approvalImpact(a)
-  const items = [t(`pending.impact.short.files.${imp.files}` as TKey), t(`pending.impact.short.outside.${imp.outside}` as TKey)]
+export function approvalImpactItems(a: Pick<Approval, 'toolName' | 'summary' | 'effectGuess' | 'impact' | 'questions'>): string[] {
+  return a.questions ? [] : impactShortItems(approvalImpact(a))
+}
+
+/** 영향 → 짧은 알약 글자들. 돈은 '안 든다'가 확실할 때만 말한다 */
+export function impactShortItems(imp: ApprovalImpact): string[] {
+  const outside = imp.money === 'none' && imp.outside === 'none' ? t('pending.impact.short.noMoneyOutside') : t(`pending.impact.short.outside.${imp.outside}` as TKey)
+  const items = [t(`pending.impact.short.files.${imp.files}` as TKey), outside]
   if (imp.install) items.unshift(t('pending.impact.short.install'))
   return [...new Set(items)]
 }

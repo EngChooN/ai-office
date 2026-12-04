@@ -7,6 +7,7 @@ export default {
   'pending.dur.h': { ko: '{h}시간', en: '{h}h', ja: '{h}時間', zh: '{h}小时' },
   'pending.dur.m': { ko: '{m}분', en: '{m}m', ja: '{m}分', zh: '{m}分钟' },
   'pending.dur.now': { ko: '방금', en: 'just now', ja: 'たった今', zh: '刚刚' },
+  'pending.when.justNow': { ko: '방금', en: 'Just now', ja: 'たった今', zh: '刚刚' },
   'pending.when.today': { ko: '오늘 {time}', en: 'Today {time}', ja: '今日 {time}', zh: '今天 {time}' },
   'pending.when.yesterday': { ko: '어제 {time}', en: 'Yesterday {time}', ja: '昨日 {time}', zh: '昨天 {time}' },
 
@@ -46,6 +47,7 @@ export default {
   'pending.badge.rejectedMine': { ko: '반려함', en: 'Rejected', ja: '差し戻し済み', zh: '已驳回' },
   'pending.badge.revised': { ko: '다시 요청함', en: 'Redo requested', ja: 'やり直し依頼済み', zh: '已要求重做' },
   'pending.badge.checked': { ko: '확인함', en: 'Checked', ja: '確認済み', zh: '已确认' },
+  'pending.badge.done': { ko: '완료', en: 'Done', ja: '完了', zh: '已完成' },
   'pending.badge.reviewDone': { ko: '검토 완료', en: 'Reviewed', ja: '確認完了', zh: '已审阅' },
   'pending.badge.approved': { ko: '승인', en: 'Approved', ja: '承認', zh: '批准' },
   'pending.badge.rejected': { ko: '반려', en: 'Rejected', ja: '差し戻し', zh: '驳回' },
@@ -133,6 +135,9 @@ export default {
   'pending.impact.short.outside.fetch': { ko: '받기만 함 · 보내기 없음', en: 'Download only · no sending', ja: '取得のみ・送信なし', zh: '只获取·不发送' },
   'pending.impact.short.outside.send': { ko: '밖으로 보낼 수 있음', en: 'May send outside', ja: '外部送信の可能性', zh: '可能对外发送' },
   'pending.impact.short.outside.unknown': { ko: '외부 전송 확인 못 함', en: 'Outside sending unclear', ja: '外部送信は不明', zh: '是否对外发送不明' },
+  'pending.impact.short.noMoneyOutside': { ko: '돈·외부 전송 없음', en: 'No cost · nothing sent outside', ja: 'お金・外部送信なし', zh: '无费用·不对外发送' },
+  'pending.impact.money.none': { ko: '돈이 드는 일은 없어요', en: 'Costs no money', ja: 'お金はかかりません', zh: '不会产生费用' },
+  'pending.ap.moneyOutside': { ko: '돈·외부', en: 'Money · outside', ja: 'お金・外部', zh: '费用·外部' },
   'pending.impact.short.install': { ko: '프로그램 설치', en: 'Installs software', ja: 'プログラムをインストール', zh: '安装程序' },
   'pending.impact.nothingYet': { ko: '아직 아무것도 바뀌지 않음', en: 'Nothing has changed yet', ja: 'まだ何も変わっていません', zh: '尚未有任何变化' },
 
