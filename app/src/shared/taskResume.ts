@@ -34,6 +34,7 @@ export function plansToAdvanceOnStart(tasks: Card[]): string[] {
  * 진행 중 칸: 하위 대기·취합·결재 대기 모두 진행 중. 검토·완료 칸: 끝난 기획 (취합 보고로 검토에 넘어가도 취합 표시는 남는다).
  * 할 일 칸: 인계 대기·취합 표시가 남은 것만 (취합 중에 앱을 다시 켜면 할 일로 돌아간다). 단, 단계 기록에서 마지막으로 거친 단계가
  * 검토·완료면 끝난 기획을 할 일로 옮긴 카드다 — 예전 버전은 옮길 때 표시를 지우지 않았다
+ * 단계 기록이 아예 없는 옛 카드는 끝났는지 알 근거가 없어 진행 중으로 본다 — 표시를 지우지 않고 인계한다
  */
 export function isRunningPlan(t: Pick<Task, 'status' | 'plan' | 'parentId' | 'history'>): boolean {
   if (t.parentId || t.plan?.status !== 'approved' || !t.plan.childIds?.length) return false

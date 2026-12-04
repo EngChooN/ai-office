@@ -516,6 +516,29 @@ test('앱을 켤 때: 예전 방식으로 할 일에 옮긴 끝난 기획의 남
   assert.equal(task(parent).assigneeId, lead, '담당은 그대로')
 })
 
+test('앱을 켤 때: 예전 버전이 끝난 기획을 잘못 인계 처리해 인계 표시만 남은 카드는 표시를 떼고, 새 담당이 새로 시작한다', async () => {
+  const lead = hire('퇴사한 리더')
+  const member = hire('팀원')
+  const newLead = hire('새 리더')
+  await settle()
+  // 취합 보고로 검토에 넘어간 뒤 예전 버전에서 퇴사: 할 일·담당 없음·취합 표시는 꺼지고 인계 표시만 남았다
+  const { parent, childIds } = finishedPlan(lead, member, 'review')
+  ;(office as unknown as { saveTask(t: Task): void }).saveTask({ ...task(parent), status: 'todo', assigneeId: null, plan: { ...task(parent).plan!, isAggregating: false, awaitsHandover: true } })
+  // 검토 칸에 인계 표시만 남은 카드도 함께 본다 (그 칸의 취합 표시는 정상이라 남긴다)
+  const { parent: inReview } = finishedPlan(lead, member, 'review')
+  ;(office as unknown as { saveTask(t: Task): void }).saveTask({ ...task(inReview), plan: { ...task(inReview).plan!, isAggregating: true, awaitsHandover: true } })
+
+  await restart()
+  assert.equal(task(parent).plan?.awaitsHandover, undefined, '끝난 기획의 인계 표시를 뗀다')
+  assert.equal(task(parent).plan?.isAggregating, false)
+  assert.equal(task(inReview).plan?.awaitsHandover, undefined, '검토 칸도 인계 표시를 뗀다')
+  assert.equal(task(inReview).plan?.isAggregating, true, '검토 칸의 취합 표시는 그대로')
+
+  office.assignTask(parent, newLead)
+  await settle()
+  assertRestartedFresh(parent, newLead, childIds)
+})
+
 test('퇴사 인계를 기다리던 기획을 손으로 완료했다가 다시 맡기면 인계 대신 새 업무로 시작한다', async () => {
   const lead = hire('퇴사할 리더')
   const member = hire('팀원')
