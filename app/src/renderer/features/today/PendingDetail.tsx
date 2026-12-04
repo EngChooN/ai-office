@@ -1,7 +1,6 @@
 // 처리 대기 한 건의 목록 줄 글자와 상세 판 — 오늘의 업무·결재함이 같이 쓴다 (시안 report/a/today.js·inbox.js 상세 칸)
 // 결재 버튼은 모두 useDecide를 거친다(누르면 바로 처리 중 → 결과 확인 뒤 완료·실패). 처리해도 상세는 바로 사라지지 않고 완료·실패 상자를 보여 준다
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { create } from 'zustand'
 import { AlertCircleIcon, BookOpenIcon, CheckIcon, CircleDotIcon, CopyIcon, HelpCircleIcon, HourglassIcon, PauseIcon, PlayIcon, RotateCcwIcon, SquareIcon, Undo2Icon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
@@ -21,6 +20,7 @@ import { QuestionBox } from '../QuestionBox'
 import { WaitReasonLine } from '../WaitReasonLine'
 import { useTutorialTaskId } from '../Tutorial'
 import { useDecide, type DecidePhase } from '../useDecide'
+import { noteDecidePhase } from './decidePhases'
 import { currentSend, planRequestKey, questionRequestKey, runRequestKey, sendResult, type SendFailKind, type SendState } from './pendingOutcome'
 import { currentWorkspace, useWorkspaces } from '../workspace/useWorkspaces'
 import { Adv, ClampQuote, ConfirmButton, DetailFrame, DoneBox, DSec, FailBox, FileLine, fmtDur, fmtWhen, hhmm, ImpactLine, ImpactTable, Quote, StatusBadge, Timeline, type TimelineItem, type Tone } from './parts'
@@ -31,8 +31,8 @@ import { openResult } from '@/features/results/useResults'
 const DecisionBox = lazy(() => import('../MeetingPage').then((m) => ({ default: m.DecisionBox })))
 const EndMeetingButtons = lazy(() => import('../MeetingPage').then((m) => ({ default: m.EndMeetingButtons })))
 
-// ── 결재 처리 상태 (목록 줄 배지 '처리 중 · 승인 보내는 중'·'처리 실패'를 상세 밖에서도 보이게) ──
-export const useDecidePhases = create<Record<string, { phase: DecidePhase; allow: boolean; at: number }>>(() => ({}))
+// 결재 처리 상태 저장소는 decidePhases.ts (목록 줄 배지용) — 결재함·오늘의 업무가 여기서 함께 가져간다
+export { useDecidePhases } from './decidePhases'
 
 // ── 공통 글자 ──
 
@@ -300,7 +300,9 @@ function ApprovalDetail(p: DetailProps & { a: Approval }) {
   // 목록 줄 배지에 알리고, 끝나면 알림
   const announced = useRef<DecidePhase>('idle')
   useEffect(() => {
-    if (last) useDecidePhases.setState({ [a.id]: { phase, allow: last.allow, at: last.pressedAt } })
+    if (last) noteDecidePhase(a.id, { phase, allow: last.allow, at: last.pressedAt })
+  }, [a.id, phase, last])
+  useEffect(() => {
     if (phase === announced.current) return
     announced.current = phase
     if (phase === 'done' && last)
