@@ -11,7 +11,7 @@
   const CSS = `<style>
     .chat-wrap{min-width:0}
     .chat-list,.chat-aside,.chat-rh{display:none}
-    .chat-room{position:fixed;top:56px;left:0;right:0;bottom:0;z-index:5;display:flex;flex-direction:column;min-width:0;background:var(--surface)}
+    .chat-room{position:fixed;top:64px;left:0;right:0;bottom:0;z-index:5;display:flex;flex-direction:column;min-width:0;background:var(--surface)}
     .bnav{display:none!important}
     @media (max-width:767px){ .chat-room.pane{border:0;border-radius:0;box-shadow:none} }
     .chat-mem{flex:none;display:flex;align-items:center;gap:6px;padding:8px 16px;font-size:max(var(--fs-min),13px);line-height:max(var(--lh-min),20px);color:var(--muted);border-bottom:1px solid var(--line);min-width:0;flex-wrap:wrap}
@@ -52,8 +52,10 @@
     .chat-files .chip-file .ic{color:var(--primary)}
     .chat-line{align-self:center;display:inline-flex;align-items:center;gap:6px;font-size:max(var(--fs-min),12px);line-height:max(var(--lh-min),18px);color:var(--muted);text-align:center;max-width:100%;flex-wrap:wrap;justify-content:center}
     .chat-day{align-self:center;font-size:max(var(--fs-min),12px);line-height:max(var(--lh-min),18px);color:var(--muted);background:var(--fill);border:0;border-radius:999px;padding:2px 10px}
-    .chat-newbar{display:flex;justify-content:center}
-    .chat-new{align-self:center;display:inline-flex;align-items:center;gap:6px;background:var(--primary);color:var(--on-primary);border-radius:999px;padding:6px 12px;font-size:max(var(--fs-min),12px);line-height:max(var(--lh-min),18px);font-weight:700}
+    /* 새 메시지: 줄을 차지하지 않고 대화 목록 맨 아래 가운데에 떠 있음 */
+    .chat-newbar{position:absolute;left:0;right:0;bottom:calc(100% + 12px);display:flex;justify-content:center;pointer-events:none;z-index:6}
+    .chat-scroll.has-float .chat-log{padding-bottom:76px}
+    .chat-new{pointer-events:auto;display:inline-flex;align-items:center;gap:6px;background:var(--primary);color:var(--on-primary);border:0;border-radius:999px;padding:6px 14px;box-shadow:0 4px 16px rgba(0,0,0,.18);font-family:inherit;font-size:max(var(--fs-min),12px);line-height:max(var(--lh-min),18px);font-weight:700}
     .chat-hello{align-self:center;max-width:440px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:8px;padding:24px 8px}
     .chat-hello h3{margin:0;font-size:16px;line-height:24px}
     .chat-hello p{margin:0;font-size:max(var(--fs-min),13px);line-height:max(var(--lh-min),20px);color:var(--muted)}
@@ -64,7 +66,6 @@
     .chat-inp{flex:1;min-width:0;display:flex;align-items:center;gap:6px;min-height:44px;padding:4px 6px 4px 14px;border:1px solid var(--input);border-radius:22px;background:var(--surface)}
     .chat-inp .ph{flex:1;min-width:0;color:var(--muted);font-size:max(var(--fs-min),14px);line-height:max(var(--lh-min),20px)}
     .chat-mode{flex:none;display:inline-flex;align-items:center;gap:2px;height:32px;padding:0 10px;border:0;border-radius:999px;background:var(--fill);color:var(--text);font:inherit;font-size:max(var(--fs-min),12px);font-weight:600;white-space:nowrap}
-    .chat-modebar{display:none}
     .chat-send{flex:none;width:44px;height:44px;border:0;border-radius:50%;background:var(--primary);color:var(--on-primary);display:inline-flex;align-items:center;justify-content:center}
     .chat-send:disabled{background:var(--surface2);color:var(--muted)}
     .chat-rh .rm{flex:1;min-width:0}
@@ -117,7 +118,7 @@
     .chat-cmd code{font:600 max(var(--fs-min),13px)/max(var(--lh-min),20px) ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--press)}
     .chat-cmd span{color:var(--muted);min-width:0}
     .chat-pnote{padding:6px 14px 8px;font-size:max(var(--fs-min),12px);line-height:max(var(--lh-min),18px);color:var(--muted)}
-    /* 폰: 대화 글 16/24, 누르는 칸 48, 전달 방식은 입력칸 아래 작은 메뉴 (단체방 검토 ②③④) */
+    /* 폰: 대화 글 16/24, 누르는 칸 48, 전달 방식은 입력칸 안 오른쪽 (단체방 검토 ②③④ → 12-04 대표 지시로 옮김) */
     @media (max-width:767px){
       .cm-txt{font-size:16px;line-height:24px}
       .cm-who{font-size:max(var(--fs-min),14px);line-height:max(var(--lh-min),20px)}
@@ -138,10 +139,9 @@
       .chat-send{width:48px;height:48px}
       .chat-inp{min-height:48px}
       .chat-inp .ph{font-size:16px;line-height:24px}
-      .chat-inp .chat-mode{display:none}
-      .chat-modebar{display:flex;align-items:center;gap:4px;margin:0 0 -8px 52px}
-      .chat-modebar .chat-mode{height:auto;min-height:48px;border:0;padding:0 8px;background:none;font-size:max(var(--fs-min),14px);color:var(--muted)}
-      .chat-modebar .chat-mode b{color:var(--text);font-weight:700}
+      /* 전달 방식: 입력칸 안 오른쪽 글자 버튼(누르는 칸 48) */
+      .chat-inp{padding:0 0 0 14px}
+      .chat-inp .chat-mode{height:48px;margin:-1px 0;padding:0 12px 0 8px;border-radius:0 24px 24px 0;background:none;font-size:max(var(--fs-min),14px);color:var(--muted)}
       .chat-foot{padding-bottom:26px}
       .chat-what{font-size:16px;line-height:24px}
       .chat-keys{font-size:16px;line-height:24px;padding-left:4px}
@@ -221,18 +221,18 @@
       <button class="chat-pmi on" role="menuitem" aria-expanded="true"><span class="al">고급</span><span class="grow">명령어 목록</span>${ic('down', 16)}</button>
       <div class="chat-cmds" role="group" aria-label="명령어 목록"><span class="lbl">AI 명령 · 기본 명령</span>${CMDS.map(([c, d]) => `<div class="chat-cmd" role="menuitem"><code>${c}</code><span>${d}</span></div>`).join('')}</div>
       <div class="chat-pnote">명령어를 몰라도 말로 시키면 돼요</div></div>`;
-  const comp = (o = {}) => `<div class="chat-foot">${o.menu ? plusMenu() : ''}${o.above || ''}<div class="chat-comp"><button class="iconbtn${o.menu ? ' on' : ''}" aria-label="더 하기: 파일·매뉴얼·명령어" aria-haspopup="menu"${o.menu ? ' aria-expanded="true"' : ''}>${ic('plus')}</button>
+  const comp = (o = {}) => `<div class="chat-foot">${o.menu ? plusMenu() : ''}${o.float ? `<div class="chat-newbar">${o.float}</div>` : ''}${o.above || ''}<div class="chat-comp"><button class="iconbtn${o.menu ? ' on' : ''}" aria-label="더 하기: 파일·매뉴얼·명령어" aria-haspopup="menu"${o.menu ? ' aria-expanded="true"' : ''}>${ic('plus')}</button>
       <div class="chat-inp"><span class="ph">${o.ph || '방에 메시지 보내기…'}</span><button class="chat-mode" aria-label="전달 방식 고르기">${o.mode || '지금 전달'} ${ic('down', 14)}</button></div>
       <button class="chat-send" aria-label="보내기"${o.disabled ? ' disabled' : ''}>${ic('send')}</button></div>
-      <div class="chat-modebar"><button class="chat-mode" aria-label="전달 방식 고르기">전달: <b>${o.mode || '지금 전달'}</b> ${ic('down', 14)}</button></div>
       ${o.hint ? '<div class="chat-keys"><span class="pc-only">Enter 보내기 · ⌘+Enter 줄바꿈 (윈도우는 Ctrl)</span><span class="ph-only">줄바꿈은 Enter, 보내기는 버튼</span></div>' : ''}</div>`;
+  // foot: { mode, hint, menu(＋ 메뉴 열림), above(입력칸 위 띠), float(목록 아래 떠 있는 버튼) }
   // o: { title, members, sum:[글, calm], log, foot(comp 옵션), readPos(읽던 자리에서 열림: 맨 위 메시지 시작점에 맞춤) }
   const room = (o) => `<section class="pane chat-room" aria-label="${o.title || ROOM.t}">
       <div class="chat-rh"><span class="hico">${ic('people')}</span><div class="rm"><b>${o.title || ROOM.t}</b><span>${members(o)}</span></div>
         <div class="inp chat-find">${ic('search', 16)}<span class="ph">방에서 검색</span></div><button class="iconbtn" aria-label="방 설정">${ic('more')}</button></div>
       <div class="chat-mem">${members(o)}</div>
       ${o.sum ? `<button class="chat-sum${o.sum[1] ? ' calm' : ''}"><span class="grow">${o.sum[0]}</span>${ic('down', 16)}</button>` : ''}
-      <div class="chat-scroll${o.foot && o.foot.menu ? ' is-under" aria-hidden="true' : ''}"${o.readPos ? ' data-msg-start' : ''}><div class="chat-log">${o.log}</div></div>${comp(o.foot)}</section>`;
+      <div class="chat-scroll${o.foot && o.foot.float ? ' has-float' : ''}${o.foot && o.foot.menu ? ' is-under" aria-hidden="true' : ''}"${o.readPos ? ' data-msg-start' : ''}><div class="chat-log">${o.log}</div></div>${comp(o.foot)}</section>`;
 
   // 이 방의 업무: rows [kind, 기호, 이름, 담당·상태]
   const aside = (rows, o = {}) => `<aside class="chat-aside"><section class="pane"><div class="sh"><h2>이 방의 업무</h2>${o.n ? `<span class="note">${o.n}</span>` : ''}</div>
@@ -321,7 +321,7 @@
           log: `<button class="more-link" style="align-self:center">이전 대화 더 보기 (1,240개)</button>${F.design}${F.qa}
             ${msg('ryu', '10:16', '환불 문구 3개 중 2개 정리했어요.')}${msg(LEAD, '10:17', `${at('ryu')} 남은 1개는 법무 확인 뒤에 넣어 주세요.`)}
             ${msg('pyo', '10:18', '기존 기능 다시 확인 120개 중 41개 통과했어요.')}`,
-          foot: { above: `<div class="chat-newbar"><span class="chat-new">${ic('down', 14)} 새 메시지 23 · 맨 아래로</span></div>` } }),
+          foot: { float: `<button class="chat-new">${ic('down', 14)} 새 메시지 23 · 맨 아래로</button>` } }),
         aside: aside(tk, { n: '12개 중 8개', more: '하위 업무 모두 보기 12개 ›', report: true })
       });
     }

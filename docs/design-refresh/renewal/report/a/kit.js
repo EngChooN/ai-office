@@ -179,10 +179,14 @@
         ${SUB.map(([k, l]) => `<button class="mi sub${k === active ? ' on' : ''}"><span class="lbl-long">${l}</span>${R.count(counts[k], '받을 보상')}</button>`).join('')}
         ${o.sideFoot ? `<div class="sfoot">${o.sideFoot}</div>` : ''}
       </nav>`;
+    // 폰 위 막대: 막대 자체는 알약 없이 비우고, 왼쪽 뒤로·오른쪽 아이콘만 유리 버튼(아이콘 여러 개는 유리 알약 하나로 묶음)
+    const glassActs = (h) => (h && h.includes('iconbtn') ? `<div class="abtns glass">${h}</div>` : h);
     const appbar = o.back
-      ? `<header class="appbar glass has-back"><button class="backbtn">${R.ic('back')}${o.back}</button><h1>${o.phoneTitle || o.title}</h1>${o.phoneActions || '<span style="width:48px"></span>'}</header>`
-      : `<header class="appbar glass"><h1>${o.phoneTitle || o.title}</h1>${o.phoneActions != null ? o.phoneActions : `<button class="iconbtn" aria-label="비서">${R.ic('sparkle')}</button><button class="iconbtn" aria-label="찾기">${R.ic('search')}</button>`}</header>`;
-    const phead = o.noHead ? '' : `<header class="phead glass"><div class="pt">${o.sub ? `<div class="sub">${o.sub}</div>` : ''}<h1>${o.title}</h1></div>${o.actions ? `<div class="pa">${o.actions}</div>` : ''}</header>`;
+      ? `<header class="appbar has-back"><button class="backbtn glass" aria-label="뒤로: ${o.back}">${R.ic('back')}</button><h1>${o.phoneTitle || o.title}</h1>${glassActs(o.phoneActions) || '<span style="width:48px"></span>'}</header>`
+      : `<header class="appbar"><h1>${o.phoneTitle || o.title}</h1>${glassActs(o.phoneActions != null ? o.phoneActions : `<button class="iconbtn" aria-label="비서">${R.ic('sparkle')}</button><button class="iconbtn" aria-label="찾기">${R.ic('search')}</button>`)}</header>`;
+    // PC 머리: 날짜·제목은 페이지 바탕에 바로, 오른쪽 검색칸·버튼만 하나씩 유리 표면
+    const glassEach = (h) => h.replace(/class="(btn|inp)\b/g, 'class="$1 glass');
+    const phead = o.noHead ? '' : `<header class="phead"><div class="pt">${o.sub ? `<div class="sub">${o.sub}</div>` : ''}<h1>${o.title}</h1></div>${o.actions ? `<div class="pa">${glassEach(o.actions)}</div>` : ''}</header>`;
     const fab = o.fab === false ? '' : `<button class="fab glass" aria-label="${o.fab || '새 업무'}">${R.navIc('plus', false, 27)}</button>`;
     const bnav = `<div class="bnav"><nav class="tabbar glass" aria-label="아래 메뉴">${PHONE.map(([k, l]) => {
       const on = k === active || (k === 'more' && (subOn || active === 'results'));
