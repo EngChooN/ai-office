@@ -116,7 +116,7 @@ import { InvalidArgsError } from '../shared/errors'
 import { addUnread, clearUnread, unreadOf, type UnreadReports } from '../shared/unreadReports'
 import { planBoardCleanup, selectDoneToDelete, type BoardCleanupPlan, type DeleteTasksCond } from '../shared/boardCleanup'
 import { APP_ASK_PREFIX, OneShotAllow, isPersistable, restoredInstruction, splitRestorable, toPending, toRestoredApproval, withPending, withoutPending, type PendingApproval } from './pendingApprovals.ts'
-import { plansToAdvanceOnStart, shouldReopenForAnswer, tasksToReturnToTodo } from '../shared/taskResume'
+import { orphanTasksOnStart, plansToAdvanceOnStart, shouldReopenForAnswer, tasksToReturnToTodo } from '../shared/taskResume'
 import { remoteSafeEquipment } from '../shared/staffPack'
 import * as shopGrid from './shopGrid'
 import { MAX_FLOORS, meetingRoomOf } from '../shared/officeLevel'
@@ -189,7 +189,7 @@ import { autoWaitReason, autoActionKey, autoKindOf, autoStep, autoSummaryText, a
 import { HELP_MAX_PER_TASK, HELP_TEXT_MAX, HelpLedger, mustUseHelp, helpTargetIds, helpCtxOf, inHelpContext, isHelpWaiting, type HelpCtx } from '../shared/helpRequest'
 import { AUTONOMY_TEXT_ASK_MAX, autonomyVerdict, fallbackAnswers, isFullAutonomy, isTaskAutonomous, markProxyAnswers, nextTextAskRetry, resolveAutonomy } from '../shared/autonomy'
 import { clipLeaderReport } from '../shared/memberReport'
-import { appendTaskHistory, followTask, hasReviewRound, normalizeWork, snapshotFor, type ReReview } from './workStatus'
+import { appendTaskHistory, followTask, hasReviewRound, normalizeWork, noteTaskHistory, snapshotFor, type ReReview } from './workStatus'
 import { commitAll, folderState, headCommit, pushAndPr, repoRoot, restoreFiles, snapshotTree, treeDiff, workBaseStillValid, workChanges } from './review'
 import { readCodexExternalDay, readExternalDay } from './transcript'
 import { Tutorial } from './tutorial'
@@ -1118,6 +1118,10 @@ export class Office extends EventEmitter<{
     if (s) this.closeCards(s, s.approvals, 'canceled')
     this.lastTextAsk.delete(staffId)
     this.waitingMsgs.clear(staffId)
+    // 받은 일을 모두 내려놓는다 (하던 카드·대기 카드·절차 단계·위임·도움 요청) — 실행은 아래 manager.remove가 끈다
+    this.dropWork(staffId)
+    this.hardStops.delete(staffId)
+    this.helpHeld.delete(staffId)
     // 인터넷 연결을 기다리며 보관한 카드는 할 일로 되돌린다
     const parked = this.netParked.cancel(staffId)
     if (parked) for (const id of [...parked.origins.flatMap((o) => (o.kind === 'task' ? [o.taskId] : [])), ...parked.queued.map((q) => q.taskId)]) this.returnToTodo(id)
@@ -1133,7 +1137,8 @@ export class Office extends EventEmitter<{
     for (const l of this.labs.values()) {
       if (l.memberIds.includes(staffId) || l.leadId === staffId) this.saveLabObj({ ...l, memberIds: l.memberIds.filter((m) => m !== staffId), leadId: l.leadId === staffId ? null : l.leadId })
     }
-    for (const t of this.tasks.values()) if (t.assigneeId === staffId) t.assigneeId = null
+    // 끝나지 않은 카드는 담당 없는 할 일로 (진행 중·검토로 남으면 보드 어디에도 안 보인다)
+    for (const t of [...this.tasks.values()]) if (t.assigneeId === staffId) this.releaseLeftCard(t.id)
     for (const sc of [...this.schedules.values()]) if (sc.staffId === staffId) this.schedules.delete(sc.id)
     if (s && !isSilent) this.postChat('me', t('officeMsg.staffLeft', { name: s.name }))
     this.markReportsRead(staffId)
@@ -1646,6 +1651,16 @@ export class Office extends EventEmitter<{
     // 확인 대기·다시 기획 중이던 기획안은 접는다 (결재함에 남지 않게)
     this.saveTask({ ...t, status: 'todo', plan: t.plan ? null : t.plan, ...(failure ? { failure } : {}), updatedAt: Date.now() })
     if (t.parentId) this.pausePlan(t.parentId)
+  }
+
+  /** 담당자가 퇴사한 카드: 완료가 아니면 담당 없는 할 일로 돌리고 기록에 까닭을 남긴다. 기획안은 접는다 (기획한 담당이 없어 이어 갈 수 없다). 완료 카드는 담당만 뗀다 */
+  private releaseLeftCard(taskId: string) {
+    const t = this.tasks.get(taskId)
+    if (!t) return
+    if (t.status === 'done') return this.saveTask({ ...t, assigneeId: null })
+    const now = Date.now()
+    this.saveTask({ ...t, status: 'todo', assigneeId: null, plan: t.plan ? null : t.plan, history: noteTaskHistory(t.history, 'queued', now, 'assigneeLeft'), updatedAt: now })
+    if (t.parentId && t.status === 'doing') this.pausePlan(t.parentId)
   }
 
   private pausePlan(taskId: string) {
@@ -4377,6 +4392,8 @@ export class Office extends EventEmitter<{
   /** 앱이 꺼지면 직원 세션도 끊기므로, 진행 중이던 카드는 할 일로 돌리고 승인된 기획안은 다음 단계부터 이어간다 */
   private resumeTasks() {
     // 연습 카드는 튜토리얼이 이어 간다
+    // 담당자가 퇴사한 채 남은 옛 카드부터 담당 없는 할 일로 바로잡는다 (예전 퇴사 처리는 담당만 지우고 진행 중으로 남겼다)
+    for (const id of orphanTasksOnStart([...this.tasks.values()], new Set(this.hired.keys()))) this.releaseLeftCard(id)
     const all = [...this.tasks.values()]
     for (const id of tasksToReturnToTodo(all)) this.saveTask({ ...this.tasks.get(id)!, status: 'todo', updatedAt: Date.now() })
     for (const id of plansToAdvanceOnStart(all)) this.advancePlan(id)

@@ -8,6 +8,7 @@ export default {
   'officeMsg.waitApproval': { ko: '결재 대기: {tool}', en: 'Awaiting approval: {tool}', ja: '承認待ち: {tool}', zh: '待审批：{tool}' },
   'officeMsg.levelUp': { ko: '🎉 회사가 성장했어요! Lv.{level} {title} — 사무실이 넓어졌습니다.', en: '🎉 The company grew! Lv.{level} {title} — the office got bigger.', ja: '🎉 会社が成長しました！Lv.{level} {title} — オフィスが広くなりました。', zh: '🎉 公司成长了！Lv.{level} {title} — 办公室变大了。' },
   'officeMsg.staffLeft': { ko: '{name} 님이 퇴사했습니다.', en: '{name} has left the company.', ja: '{name}さんが退職しました。', zh: '{name} 已离职。' },
+  'officeMsg.taskAssigneeLeft': { ko: '담당자 퇴사로 할 일로 돌아옴', en: 'Returned to To do because the assignee left', ja: '担当者の退職により「やること」に戻りました', zh: '因负责人离职退回待办' },
   'officeMsg.stoppedWillResume': { ko: '하던 일을 멈췄어요. 이야기가 끝나면 하던 업무를 이어서 할게요. (완전히 멈추려면 업무 보드에서 멈추기)', en: 'I paused what I was doing. Once we finish talking, I will pick the work back up. (To stop it completely, use Stop on the task board.)', ja: '作業を止めました。話が終わったら続きを再開します。（完全に止めるにはタスクボードで停止してください）', zh: '我先停下了手头的工作。聊完后会继续做。（要彻底停止，请在任务看板上点“停止”）' },
   'officeMsg.stopped': { ko: '하던 일을 멈췄어요. 다시 시켜 주시면 이어서 할게요.', en: 'I paused what I was doing. Give me the task again and I will continue.', ja: '作業を止めました。もう一度指示をいただければ続けます。', zh: '我先停下了手头的工作。您再交代一次我就继续。' },
   'officeMsg.leaderSet': { ko: '{name} 님을 {team} 리더로 정했습니다.', en: '{name} is now the leader of {team}.', ja: '{name}さんを{team}のリーダーにしました。', zh: '已将 {name} 设为 {team} 的负责人。' },

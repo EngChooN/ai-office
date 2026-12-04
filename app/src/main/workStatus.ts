@@ -1,6 +1,6 @@
 import { headCommit } from './review.ts'
 import { cleanTime } from '../shared/workWait.ts'
-import type { ReReview, Task, TaskStatus, WorkState, WorkStatus, WorkStatusSnapshot } from '../shared/types.ts'
+import type { ReReview, Task, TaskHistoryNote, TaskStatus, WorkState, WorkStatus, WorkStatusSnapshot } from '../shared/types.ts'
 
 export type { ReReview, WorkState, WorkStatus, WorkStatusSnapshot }
 // 대기 시간·상태 이름은 화면도 쓰므로 shared에 둔다 (git을 부르지 않는 순수 계산)
@@ -65,6 +65,11 @@ export function appendTaskHistory(list: Task['history'], state: WorkState, at: n
   const cur = list ?? []
   if (cur.at(-1)?.state === state) return cur
   return [...cur, { state, at }].slice(-TASK_HISTORY_MAX)
+}
+
+/** 단계 기록에 까닭이 붙은 줄을 더한다 — 같은 단계여도 새 줄로 (그 일이 언제 왜 일어났는지 남게), 최근 TASK_HISTORY_MAX개 */
+export function noteTaskHistory(list: Task['history'], state: WorkState, at: number, note: TaskHistoryNote): NonNullable<Task['history']> {
+  return [...(list ?? []), { state, at, note }].slice(-TASK_HISTORY_MAX)
 }
 
 /** 검토 커밋을 그대로 두는 상태 — 검토 중, 검토 중 대표 응답 대기, 완료 (할 일·진행 중으로 가면 지운다) */

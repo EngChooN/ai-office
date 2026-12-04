@@ -597,10 +597,13 @@ export interface Task {
   /** 상태 보드 칸 (main/workStatus.ts) — 옛 기록은 없고, 읽을 때 보드 칸에서 기본값을 만든다 */
   work?: WorkStatus
   /** 상태 보드 단계가 바뀐 시각 기록 (오래된 순, 최근 50개 — main/workStatus.ts TASK_HISTORY_MAX) — 옛 카드엔 없다 */
-  history?: { state: WorkState; at: number }[]
+  history?: { state: WorkState; at: number; note?: TaskHistoryNote }[]
   /** 대표가 검토 카드를 '다시 요청'(reworkTask)한 마지막 시각 */
   reworkAt?: number
 }
+
+/** 카드 기록 한 줄에 붙는 까닭 — assigneeLeft: 담당자가 퇴사해 할 일로 돌아옴 (officeMsg.taskAssigneeLeft) */
+export type TaskHistoryNote = 'assigneeLeft'
 
 export interface TaskFailure {
   at: number
