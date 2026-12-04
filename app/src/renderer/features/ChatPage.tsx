@@ -1,57 +1,62 @@
 import { memo, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
-import { createPortal } from 'react-dom'
-import { CheckIcon, ChevronDownIcon, ChevronRightIcon, FlaskConicalIcon, InfoIcon, MegaphoneIcon, MessagesSquareIcon, PaperclipIcon, PlusIcon, SearchIcon, SendIcon, UsersIcon, ZapIcon } from 'lucide-react'
+import { BookOpenIcon, ChevronDownIcon, ChevronLeftIcon, FlaskConicalIcon, HourglassIcon, MegaphoneIcon, MessageCircleQuestionIcon, PaperclipIcon, PlusIcon, RotateCcwIcon, SearchIcon, SendIcon, ShieldCheckIcon, UsersIcon, XIcon } from 'lucide-react'
 import { useShallow } from 'zustand/react/shallow'
 import { Button } from '@/components/ui/button'
+import { Badge } from '@/components/ui/badge'
 import { AttachButton, AttachmentView, DraftAttachments, useDraftAttachments } from '@/components/attachments'
 import { cn } from '@/lib/utils'
 import { keepNewer, useDraft } from '@/lib/drafts'
 import { showToast } from '@/lib/toast'
-import { handleComposerKey, NEWLINE_HINT } from '@/lib/composerKeys'
+import { handleComposerKey } from '@/lib/composerKeys'
 import { commandDescription, commandItem, manualItem, SlashMenu, usePersonalManuals, useSlashKeys, useStaffCommands, type SlashMode } from '@/components/slash-menu'
 import { matchCommands, runsOnEnter } from '@shared/slashCommands'
 import { manualLabel } from '@shared/manualName'
 import { useOffice } from '@/store'
 import type { Approval, ChatApproval, ChatApprovalResult, ChatGroup, ChatMessage, ChatSendMode, Lab, Staff, Team } from '@shared/types'
 import { chatApprovalView } from '@shared/chatApproval'
-import { chatLines, chatResponder, chatRoomMembers, chatRoomMentionTargets, findRoom, groupAffiliations, parseRoom, type ChatLine, type ChatRoomInfo } from '@shared/chatRooms'
+import { chatLines, chatResponder, chatRoomMembers, chatRoomMentionTargets, findRoom, parseRoom, type ChatLine, type ChatRoomInfo } from '@shared/chatRooms'
 import { ALL_MENTION, mentionTargets, mentionToken, OFFICE_SENDER, parseMentions, slashButtonDraft, type MentionKind, type MentionTarget } from '@shared/mention'
-import { fmtDate, t, tr, type TKey } from '@shared/i18n'
+import { fmtDate, t, type TKey } from '@shared/i18n'
 import { roleLabel } from '@shared/roleLabel'
 import { Avatar, PracticeBadge } from './StaffCard'
 import { FirstHint } from './FirstHint'
 import { Markdown } from '@/components/markdown'
 import { MentionText, MentionTextarea, remarkMentions } from '@/components/mention-text'
-import { JumpToBottom, useStickToBottom } from '@/components/stick-to-bottom'
+import { useStickToBottom } from '@/components/stick-to-bottom'
 import { QuestionBox } from './QuestionBox'
 import { useDecide } from './useDecide'
 import { usePendingSends, type SendInput } from './usePendingSends'
-import { QuickChatHead, QuickComposer, QuickEmpty, useQuickRoomStaff } from './QuickChat'
+import { useQuickRoomStaff } from './QuickChat'
+import { QuickChatPage } from './QuickChatPage'
 import type { PendingSend } from '@shared/pendingSend'
 import { ProgressLine, WaitingCards } from './ProgressLine'
-import { statusMetaOf } from './status'
+import { useNow } from './status'
 import { progressesForRoom } from '@shared/progressView'
-import { countsAsStaff, quickRoomId, quickStaffIdOf } from '@shared/quickChat'
+import { countsAsStaff, quickStaffIdOf } from '@shared/quickChat'
+import { ApprovalSummary } from './ApprovalSummary'
 import { AlwaysApproveButton } from './AutoApprove'
-import { BubbleMenu, ChatSearch, DeliveryLine, PlanNotice, ReplyBar, ReplyQuote, ReportActions, ReservationCards, ReserveMenu, reservationInput, useFindShortcut, useSearchHighlight } from './ChatExtras'
+import { BubbleMenu, ChatSearch, DeliveryLine, PlanNotice, ReplyBar, ReplyQuote, ReportCard, ReservationCards, ReserveMenu, reservationInput, RoomCard, useFindShortcut, useSearchHighlight } from './ChatExtras'
 import { firstUnread, roomKey, seenOf } from '@shared/chatUnread'
 import { DuoIcon, IconText } from '@/components/duo-icon'
 import { splitLeadingIcon } from '@shared/iconText'
-import { doingOf, stripHead, unreadText, useChatGroups, useChatRoom, useRoomEntries, useRoomPeople } from './chatRoomHooks'
+import { useChatGroups, useChatRoom, useRoomPeople } from './chatRoomHooks'
 import { ChatGroupDialog } from './ChatGroupDialog'
-import { ChatSide } from './ChatSide'
-import { RoomListColumn, useRoomListLayout } from './RoomListColumn'
-import { chatWidthOf, CHIP_MIN_WIDTH, summarizeRoomPeople } from '@shared/chatRoomLayout'
-import { ChatSlimBar } from './ChatSlimBar'
-import { GroupRoomAbout, GroupRoomDeleteButton } from './GroupRoomAbout'
-import { PopMenu, PopMenuItem } from '@/components/pop-menu'
+import { ChatRoomList } from './ChatRoomList'
+import { ChatRoomAside, RoomSummaryLine } from './ChatRoomAside'
+import { RoomSettingsMenu } from './GroupRoomAbout'
+import { useChatView, type FailedSend } from './chatView'
+import { Adv, FailBox, hhmm, KeyHint, LoadingNote, Pane, Sk } from './talkKit'
 import { typingNames } from '@shared/midReply'
+
+// 대화(단체방) — 시안 docs/design-refresh/renewal/report/a/chat.js.
+// 폰(768 미만): 방 하나가 화면 전체(뒤로 = 방 목록 화면) · 768+: 방 목록 240 + 방 · 1400+: + 오른쪽 '이 방의 업무' 280.
+// 흰 바탕 대화: 남의 말풍선 연회색, 내 말풍선 연파랑, 리더 말에 '리더' 배지. 처리한 카드는 한 줄로 접는다
 
 const MENTION_MAX = 6
 const KIND_ORDER: MentionKind[] = ['all', 'team', 'lab', 'staff']
 /** 자동완성 묶음 제목 */
 const KIND_LABEL: Record<MentionKind, TKey> = { all: 'chat.kind.all', team: 'chat.kind.team', lab: 'chat.kind.lab', staff: 'chat.kind.staff' }
-/** 처리된 결재·질문 말풍선에 붙는 결과 */
+/** 처리된 결재·질문 카드에 붙는 결과 */
 const RESULT_LABEL: Record<ChatApprovalResult, TKey> = {
   approved: 'chat.approval.approved',
   rejected: 'chat.approval.rejected',
@@ -61,6 +66,8 @@ const RESULT_LABEL: Record<ChatApprovalResult, TKey> = {
   withdrawn: 'chat.approval.withdrawn',
   superseded: 'chat.approval.superseded',
 }
+/** 구성원 줄에 이름을 펼쳐 두는 사람 수 (리더 빼고) — 넘으면 '외 n명' */
+const MEMBERS_SHOWN = 3
 
 type RoomInfo = ChatRoomInfo<Team, Lab, ChatGroup>
 
@@ -70,52 +77,56 @@ const byKind = <K extends TKey>(room: RoomInfo | undefined, keys: { all?: K; tea
 /** 내 말풍선(대표 글·앱이 대표 이름으로 남긴 알림) — 맨 앞 이모지가 아이콘 20종이면 아이콘으로 보여 준다(저장 글은 그대로) */
 function MeText({ text, targets }: { text: string; targets: MentionTarget[] }) {
   const { icon, rest } = splitLeadingIcon(text)
-  if (!icon) return <MentionText text={text} targets={targets} onPrimary />
+  if (!icon) return <MentionText text={text} targets={targets} />
   return (
     <>
       <DuoIcon name={icon} size={15} label={text.slice(0, text.length - rest.length).trim()} className="mr-1" />
-      <MentionText text={rest} targets={targets} onPrimary />
+      <MentionText text={rest} targets={targets} />
     </>
   )
 }
 
-/** 사무실 단체방: 직원 보고·결재 요청·위임이 채팅으로 흐르고, @직원·@팀·@랩·@전체 로 바로 지시한다. 전체 방 + 팀별 방 + 랩별 방 */
+/** 사무실 대화: 단체방(전체·팀·프로젝트·직접 만든 방)과 빠른 대화(임시 직원 1:1) 두 탭 */
 export function ChatPage() {
-  // 빠른 대화 방은 따로 그린다 (방을 오갈 때 각자 다시 붙게 — 방 목록 폭 재기 등)
+  const tab = useChatView((s) => s.tab)
   const quick = useQuickRoomStaff()
-  return quick ? <QuickChatPage staff={quick} /> : <RoomChatPage />
+  return (
+    <>
+      {tab === 'quick' || quick ? <QuickChatPage staff={quick} /> : <RoomChatPage />}
+      <ChatGroupDialog />
+    </>
+  )
 }
 
-/** 빠른 대화 방: 임시 직원 한 명과 주고받는 대화 — 머리·입력창만 다르고 말풍선 목록·방 목록은 같이 쓴다 */
-function QuickChatPage({ staff }: { staff: Staff }) {
-  const pendingSends = usePendingSends()
-  const listLayout = useRoomListLayout()
-  const room = quickRoomId(staff.id)
-  const isEmpty = useOffice((s) => !s.chat.some((m) => m.room === room)) && !pendingSends.items.some((p) => p.room === room)
-  return (
-    <div className="flex h-full flex-col">
-      <QuickChatHead staff={staff} />
-      <div ref={listLayout.rowRef} className="flex min-h-0 flex-1">
-        <RoomListColumn room={undefined} layout={listLayout} />
-        <ChatSide room={undefined} className="side:flex hidden" />
-        <div className="flex min-w-0 flex-1 flex-col">
-          {isEmpty ? <div className="min-h-0 flex-1"><QuickEmpty /></div> : <MessageList room={room} searchQuery="" pending={pendingSends.items} onRetry={pendingSends.retry} />}
-          <RoomWaiting room={room} />
-          {/* 다른 빠른 대화로 옮기면 쓰던 글을 가져가지 않게 */}
-          <QuickComposer key={staff.id} staff={staff} onSend={pendingSends.send} />
-        </div>
-      </div>
-    </div>
-  )
+/** 방 이름 (전체 방은 '전체 방') */
+const roomNameOf = (room: RoomInfo | undefined) => (room ? room.name : t('chat.room.allName'))
+
+/** 구성원 한 줄: '리더 백서버 · 채컬러 · 표테스트 · 대표' (많으면 '… 외 n명 · 대표'), 전체 방은 '직원 n명 · 대표' */
+function useMembersLine(room: RoomInfo | undefined): string {
+  const staff = useOffice((s) => s.staff)
+  return useMemo(() => {
+    const hired = staff.filter((s) => s.kind === 'hired' && countsAsStaff(s))
+    if (!room) return t('talk.members.all', { count: hired.length })
+    const members = chatRoomMembers(room, hired)
+    const lead = room.leadId ? members.find((s) => s.id === room.leadId) : undefined
+    const others = members.filter((s) => s !== lead)
+    const shown = others.slice(0, MEMBERS_SHOWN).map((s) => s.name)
+    const rest = others.length - shown.length
+    return [lead ? t('talk.members.lead', { name: lead.name }) : null, ...shown, rest > 0 ? t('talk.members.more', { count: rest }) : null, t('talk.me')].filter(Boolean).join(' · ')
+  }, [staff, room])
 }
 
 function RoomChatPage() {
   const room = useChatRoom()
   // 휴대폰·원격 화면: 보낸 글이 PC에서 돌아올 때까지 보여 줄 '보내는 중' 말풍선
   const pendingSends = usePendingSends()
-  const title = !room ? t('chat.title') : room.kind === 'group' ? t('chat.group.title', { name: room.name }) : room.kind === 'lab' ? t('chat.labRoom.title', { lab: room.name }) : t('chat.room.title', { team: room.name })
+  const isLoaded = useOffice((s) => s.isLoaded)
+  const isPhoneList = useChatView((s) => s.isPhoneList)
+  const setPhoneList = useChatView((s) => s.setPhoneList)
   const description = t(byKind(room, { all: 'chat.description', team: 'chat.room.description', lab: 'chat.labRoom.description', group: 'chat.group.description' }), { all: ALL_MENTION })
-  // 대화 찾기: 제목 옆 🔍 또는 ⌘F·Ctrl+F (분할 화면은 상단 바 🔍가 store 신호로 연다)
+  const members = useMembersLine(room)
+  const name = roomNameOf(room)
+  // 대화 찾기: 방 머리 '방에서 검색' 또는 ⌘F·Ctrl+F (폰 분할 화면은 상단 바 🔍가 store 신호로 연다)
   const [isSearchOpen, setIsSearchOpen] = useState(false)
   const searchRequest = useOffice((s) => s.chatSearchRequest)
   const firstRequest = useRef(searchRequest)
@@ -124,218 +135,109 @@ function RoomChatPage() {
   }, [searchRequest])
   const [searchQuery, setSearchQuery] = useState('')
   useFindShortcut(() => setIsSearchOpen(true))
-  // 데스크톱 왼쪽 방 목록: 행 폭을 재서 좁으면 56px 띠로 (회의실 화면과 같은 판정)
-  const listLayout = useRoomListLayout()
-  const { rowRef, rowWidth, mode: listMode } = listLayout
-  // 좌우 분할(split:): 머리는 찾기 칸만 남기고, 방 목록·지금 하는 일은 왼쪽 칸(ChatSide, 키보드가 열리면 숨김)으로
+  const openSearch = () => setIsSearchOpen((v) => !v)
   return (
-    <div className="flex h-full flex-col">
-      {/* 세로 폰(slim:): 머리 4줄 대신 46px 한 줄 — 방 이름 ▾(방·회의실)·일하는 직원·결재 대기·찾기·방 설명 ⓘ */}
-      <ChatSlimBar room={room} title={room ? room.name : t('nav.chat')} description={description} onSearch={() => setIsSearchOpen((v) => !v)} />
-      {/* 데스크톱: 머리 2줄(방 이름·꼬리표·ⓘ·🔍 / 직원 줄) + 왼쪽 방 목록(좁으면 56px 띠) */}
-      <div className="phone:hidden border-b px-4 pt-3 pb-2">
-        <div className="flex h-8 items-center gap-1.5">
-          <h1 className="min-w-0 truncate text-base font-semibold">{room ? room.name : t('chat.room.allName')}</h1>
-          {room && <span className="text-muted-foreground shrink-0 rounded-full border px-1.5 text-[10px] leading-4">{t(byKind(room, { team: 'chat.head.tagTeam', lab: 'chat.head.tagLab', group: 'chat.group.tag' }))}</span>}
-          <span className="flex-1" />
-          <PopMenu opens="down" icon={<InfoIcon />} label={t('chat.slim.about')} buttonClassName="size-8 p-0">
-            {() => (
-              <div className="max-w-72 p-1.5">
-                <p className="text-muted-foreground text-xs">{description}</p>
-                {/* 띠일 때는 방 목록 맨 아래 '다른 PC' 줄이 안 보이므로 여기서 */}
-                {room?.kind === 'group' && <GroupRoomAbout room={room} />}
-              </div>
-            )}
-          </PopMenu>
-          <Button size="sm" variant="ghost" className="size-8 p-0" onClick={() => setIsSearchOpen((v) => !v)} title={t('chat.search.open')} aria-label={t('chat.search.open')}>
-            <SearchIcon />
+    <div className="flex h-full min-h-0 gap-4 md:p-4 lg:px-6 lg:pt-4 lg:pb-6">
+      <ChatRoomList current={room?.room} className={cn('md:flex md:w-60 md:shrink-0', isPhoneList ? 'flex w-full max-md:rounded-none max-md:shadow-none' : 'max-md:hidden')} />
+      <Pane label={name} className={cn('flex min-h-0 min-w-0 flex-1 flex-col max-md:rounded-none max-md:shadow-none', isPhoneList && 'max-md:hidden')}>
+        {/* 폰 위 막대: 뒤로 '대화'(방 목록) + 방 이름(긴 이름 2줄) + 🔍 · ⋯ */}
+        <div className="flex h-16 shrink-0 items-center gap-2 px-2 md:hidden">
+          <Button variant="ghost" size="icon" className="glass glass-btn size-12 shrink-0 rounded-full" onClick={() => setPhoneList(true)} aria-label={t('talk.backTo', { name: t('nav.chat') })}>
+            <ChevronLeftIcon className="size-6" />
           </Button>
-          {room?.kind === 'group' && <GroupRoomDeleteButton room={room} />}
+          <h1 className="line-clamp-2 min-w-0 flex-1 text-[17px] leading-[22px] font-bold [overflow-wrap:anywhere]">{name}</h1>
+          <div className="glass glass-btn flex shrink-0 items-center rounded-full">
+            <Button variant="ghost" size="icon" className="size-12 rounded-full" onClick={openSearch} aria-label={t('talk.room.search')}>
+              <SearchIcon className="size-5" />
+            </Button>
+            <RoomSettingsMenu room={room} description={description} />
+          </div>
         </div>
-        <RoomStatusStrip room={room} isSummary isFaces={chatWidthOf(rowWidth, listMode) < CHIP_MIN_WIDTH && rowWidth > 0} />
-      </div>
-      {/* 폰 배치(가로 짧은 폰·분할·세로 폰)는 예전 머리 그대로 */}
-      <div className="phone:block phone:px-4 phone:py-3 short:py-1.5 typing:hidden split:hidden slim:hidden hidden border-b px-6 py-4">
-        <div className="split:hidden slim:hidden flex items-start gap-2">
-          <h1 className="short:text-base flex-1 text-lg font-semibold">{title}</h1>
-          <Button size="sm" variant="ghost" className="size-8 p-0" onClick={() => setIsSearchOpen((v) => !v)} title={t('chat.search.open')} aria-label={t('chat.search.open')}>
-            <SearchIcon />
-          </Button>
-          {room?.kind === 'group' && <GroupRoomDeleteButton room={room} />}
-        </div>
-        <div className="split:hidden slim:hidden">
-          <p className="text-muted-foreground short:hidden text-xs">{description}</p>
-          <RoomTabs current={room?.room} />
-        </div>
-        <div className="split:hidden slim:hidden">
-          <RoomStatusStrip room={room} />
-        </div>
-      </div>
-      {/* 찾기 줄은 한 곳에만 — 두 머리에 따로 두면 숨은 쪽이 방을 바꿀 때 onQuery('')로 보이는 쪽 검색어를 지운다 */}
-      {isSearchOpen && (
-        <div className="border-b px-4 pb-2">
-          <ChatSearch room={room?.room} onClose={() => setIsSearchOpen(false)} onQuery={setSearchQuery} />
-        </div>
-      )}
-      <div ref={rowRef} className="flex min-h-0 flex-1">
-        <RoomListColumn room={room} layout={listLayout} />
-        <ChatSide room={room} className="side:flex hidden" />
-        <div className="flex min-w-0 flex-1 flex-col">
-          <MessageList room={room?.room} searchQuery={isSearchOpen ? searchQuery : ''} pending={pendingSends.items} onRetry={pendingSends.retry} />
-          <Composer room={room} onSend={pendingSends.send} />
-          {/* 처음 열 때 한 번 (업무 연습을 해 본 사람에게는 안 띄움): 보내기 위 */}
-          <FirstHint id="chat" target="tut-send" sides={['above', 'left']} />
-        </div>
-      </div>
-      <ChatGroupDialog />
-    </div>
-  )
-}
-
-/** 상태 줄에 펼쳐 두는 사람 수 — 넘으면 "+N명"으로 접는다 */
-const STRIP_MAX = 6
-/** 대화 칸이 좁을 때 겹쳐 보여 주는 얼굴 수 */
-const FACES_MAX = 3
-
-/**
- * 구성원 상태 줄 (방 제목 아래): 누가 무슨 일을 하는지 — 이 방에서 시킨 일뿐 아니라 업무 카드·1:1 지시로 하는 일도 보인다.
- * 팀·랩 방은 구성원 전원, 전체 방은 일하는 중·확인 필요·오류인 사람만. 마우스를 올리면 자세히, 누르면 직원 패널
- */
-function RoomStatusStrip({ room, isSummary, isFaces }: { room: RoomInfo | undefined; /** 앞에 'N명 · M명 일하는 중' (데스크톱 머리 2줄) */ isSummary?: boolean; /** 대화 칸이 좁으면 칩 대신 얼굴 겹침 — 누르면 모두 펼침 */ isFaces?: boolean }) {
-  const select = useOffice((s) => s.select)
-  const [isOpen, setIsOpen] = useState(false)
-  const [tip, setTip] = useState<{ staff: Staff; rect: DOMRect } | null>(null)
-  const people = useRoomPeople(room)
-  if (people.length === 0) return null
-  const shown = isOpen ? people : people.slice(0, STRIP_MAX)
-  // 단체방은 이름 옆에 소속 팀·프로젝트 (여럿이면 첫 소속 + 나머지는 마우스를 올리면)
-  const affOf = (s: Staff) => (room?.kind === 'group' ? groupAffiliations(room, s) : [])
-  const tipStaff = tip && people.find((p) => p.id === tip.staff.id)
-  const chips = (
-    <div
-      aria-label={t('chat.status.list')}
-      // 접힌 줄은 가로로 넘긴다 — 마우스 휠(세로)도 가로 이동으로 바꿔 준다
-      onWheel={(e) => {
-        const el = e.currentTarget
-        if (isOpen || e.deltaY === 0 || Math.abs(e.deltaX) > Math.abs(e.deltaY) || el.scrollWidth <= el.clientWidth) return
-        el.scrollLeft += e.deltaY
-      }}
-      onScroll={() => setTip(null)}
-      className={cn('short:hidden flex gap-1.5', !isSummary && 'mt-2', isOpen ? 'flex-wrap' : 'overflow-x-auto overflow-y-hidden [scrollbar-width:none]')}
-    >
-      {shown.map((s) => {
-        const meta = statusMetaOf(s)
-        const doing = doingOf(s)
-        return (
-          <button
-            key={s.id}
-            type="button"
-            onClick={() => select(s.id)}
-            onMouseEnter={(e) => setTip({ staff: s, rect: e.currentTarget.getBoundingClientRect() })}
-            onMouseLeave={() => setTip(null)}
-            onFocus={(e) => setTip({ staff: s, rect: e.currentTarget.getBoundingClientRect() })}
-            onBlur={() => setTip(null)}
-            className={cn(
-              'bg-card hover:bg-accent flex max-w-60 min-w-0 shrink-0 items-center gap-1.5 rounded-full border py-0.5 pr-2.5 pl-0.5 text-xs',
-              s.status === 'working' && 'border-status-working/50',
-              (s.status === 'waiting' || s.status === 'netWait') && 'border-status-waiting/50',
-              s.status === 'error' && 'border-status-error/50',
-            )}
-          >
-            <Avatar avatar={s.avatar} name={s.name} teamId={s.teamId} className="size-5" />
-            <span className="shrink-0 font-medium">{s.name}</span>
-            <AffiliationTag groups={affOf(s)} />
-            <span className={cn('size-2 shrink-0 rounded-full', meta.dot, s.status === 'working' && 'animate-pulse')} />
-            <span className={cn('min-w-0 truncate', doing ? 'text-muted-foreground' : meta.text)}>{doing || meta.label}</span>
-          </button>
-        )
-      })}
-      {people.length > STRIP_MAX && (
-        <button type="button" onClick={() => setIsOpen((v) => !v)} className="text-muted-foreground hover:bg-accent shrink-0 rounded-full border px-2.5 py-0.5 text-xs">
-          {isOpen ? t('chat.status.less') : t('chat.status.more', { count: people.length - STRIP_MAX })}
-        </button>
-      )}
-      {tip && tipStaff && createPortal(<StatusTip staff={tipStaff} rect={tip.rect} groups={affOf(tipStaff)} />, document.body)}
-    </div>
-  )
-  if (isSummary) {
-    const { total, working } = summarizeRoomPeople(people)
-    const summary = (
-      <span className="text-muted-foreground shrink-0 text-xs">
-        {t('chat.head.total', { total })} · {working > 0 ? <span className="text-status-working font-medium">{t('chat.head.working', { working })}</span> : t('chat.head.idle')}
-      </span>
-    )
-    if (isFaces && !isOpen)
-      return (
-        <button type="button" onClick={() => setIsOpen(true)} className="hover:bg-accent mt-1.5 flex items-center gap-2 rounded-full pr-2" aria-label={t('chat.status.list')}>
-          <span className="flex shrink-0 -space-x-1.5">
-            {people.slice(0, FACES_MAX).map((s) => (
-              <Avatar key={s.id} avatar={s.avatar} name={s.name} teamId={s.teamId} className="ring-background size-5 ring-2" />
-            ))}
+        {/* 768+ 방 머리: 방 아이콘 + 이름 + 구성원 줄 + '방에서 검색'(1024+) + ⋯ 방 설정 */}
+        <div className="border-line flex shrink-0 items-center gap-2.5 border-b py-2.5 pr-3 pl-4 max-md:hidden">
+          <span className="bg-sel text-primary inline-flex size-10 shrink-0 items-center justify-center rounded-full">
+            <UsersIcon className="size-5" />
           </span>
-          {summary}
-        </button>
-      )
-    return (
-      <div className={cn('mt-1.5 flex gap-2', isOpen ? 'items-start' : 'items-center')}>
-        <span className={cn('flex shrink-0', isOpen && 'py-1')}>{summary}</span>
-        <div className="min-w-0 flex-1">{chips}</div>
-      </div>
-    )
-  }
-  return chips
-}
-
-/** 단체방 참여자 소속 꼬리표: 첫 소속 팀·프로젝트 색 점과 이름 (+N) */
-function AffiliationTag({ groups }: { groups: { id: string; name: string; color: string }[] }) {
-  if (groups.length === 0) return null
-  const [first] = groups
-  return (
-    <span className="text-muted-foreground flex max-w-24 min-w-0 shrink-0 items-center gap-1 rounded-full border px-1.5 text-[10px] leading-4">
-      <span className="size-1.5 shrink-0 rounded-full" style={{ background: first.color }} />
-      <span className="truncate">{first.name}</span>
-      {groups.length > 1 && <span className="shrink-0">+{groups.length - 1}</span>}
-    </span>
-  )
-}
-
-/** 상태 줄 칸에 마우스를 올리면 뜨는 설명: (단체방 소속) · 맡은 일 · 지금 하는 것 · 뒤에 기다리는 일 */
-function StatusTip({ staff: s, rect, groups = [] }: { staff: Staff; rect: DOMRect; groups?: { id: string; name: string }[] }) {
-  const meta = statusMetaOf(s)
-  const task = s.progress?.text ? stripHead(s.progress.text) : ''
-  const queued = s.progress?.queued ?? 0
-  return (
-    <div
-      role="tooltip"
-      className="bg-popover text-popover-foreground pointer-events-none fixed z-50 flex w-72 flex-col gap-1 rounded-lg border p-3 text-xs shadow-lg"
-      style={{ left: Math.min(rect.left, window.innerWidth - 296), top: rect.bottom + 6 }}
-    >
-      <div className="flex items-center gap-1.5 font-medium">
-        {s.name} · {roleLabel(s.role)}
-        <span className={cn('ml-1 size-2 shrink-0 rounded-full', meta.dot)} />
-        <span className={meta.text}>{meta.label}</span>
-      </div>
-      {groups.length > 0 && <span className="text-muted-foreground">{t('chat.group.memberOf', { groups: groups.map((g) => g.name).join(', ') })}</span>}
-      {task && (
-        <>
-          <span className="text-muted-foreground mt-1 text-[11px]">{t('chat.status.task')}</span>
-          <p className="line-clamp-2">{task}</p>
-        </>
-      )}
-      {s.status === 'working' && s.activity && (
-        <>
-          <span className="text-muted-foreground text-[11px]">{t('chat.status.now')}</span>
-          <p className="line-clamp-2">{s.activity}</p>
-        </>
-      )}
-      {queued > 0 && <span className="text-muted-foreground text-[11px]">{t('chat.status.queued', { count: queued })}</span>}
-      <span className="text-primary mt-1 text-[11px]">{t('chat.status.open')}</span>
+          <div className="min-w-0 flex-1">
+            <h1 className="m-0 line-clamp-2 text-base leading-6 font-bold [overflow-wrap:anywhere]">{name}</h1>
+            <p className="text-muted-foreground m-0 truncate text-xs leading-[18px]">{members}</p>
+          </div>
+          <button type="button" onClick={openSearch} className="bg-fill text-muted-foreground hover:bg-fill-hover hidden h-9 w-[200px] shrink-0 items-center gap-2 rounded-full px-3 text-sm lg:flex" aria-expanded={isSearchOpen}>
+            <SearchIcon className="size-4" />
+            {t('talk.room.search')}
+          </button>
+          <Button variant="ghost" size="icon" className="lg:hidden" onClick={openSearch} aria-label={t('talk.room.search')}>
+            <SearchIcon className="size-5" />
+          </Button>
+          <RoomSettingsMenu room={room} description={description} />
+        </div>
+        <p className="border-line text-muted-foreground m-0 shrink-0 border-b px-4 py-2 text-sm leading-[22px] [overflow-wrap:anywhere] md:hidden">{members}</p>
+        {isLoaded && <RoomSummaryLine room={room?.room} />}
+        {isSearchOpen && (
+          <div className="border-line border-b px-4 pb-2">
+            <ChatSearch room={room?.room} onClose={() => setIsSearchOpen(false)} onQuery={setSearchQuery} />
+          </div>
+        )}
+        {isLoaded ? (
+          <MessageList room={room?.room} leadId={room?.leadId ?? null} searchQuery={isSearchOpen ? searchQuery : ''} pending={pendingSends.items} onRetry={pendingSends.retry} hello={<RoomHello room={room} />} />
+        ) : (
+          <LoadingLog text={t('talk.loading')} />
+        )}
+        <Composer room={room} onSend={pendingSends.send} isDisabled={!isLoaded} />
+        {/* 처음 열 때 한 번 (업무 연습을 해 본 사람에게는 안 띄움): 보내기 위 */}
+        <FirstHint id="chat" target="tut-send" sides={['above', 'left']} />
+      </Pane>
+      {isLoaded && <ChatRoomAside room={room?.room} className="hidden w-[280px] shrink-0 min-[1400px]:flex" />}
     </div>
   )
 }
 
-/** 이 방에서 보낸 대기 메시지 (일하는 직원에게 '끝나면 보내기'로 보낸 말) — 입력칸 바로 위.
- *  기본 max-h-[40%]는 여기서 너무 작게 잡혀 한 장에도 스크롤이 생기므로 고정 높이로 둔다 */
+/** 불러오는 중: 안내 + 말풍선 윤곽 4개 */
+export function LoadingLog({ text }: { text: string }) {
+  return (
+    <div className="flex min-h-0 flex-1 flex-col gap-3.5 overflow-hidden p-4" aria-busy="true">
+      <LoadingNote text={text} />
+      <div aria-hidden className="flex justify-end">
+        <Sk className="h-10 w-[55%]" />
+      </div>
+      <div aria-hidden className="flex gap-2.5">
+        <Sk className="size-8 rounded-full" />
+        <Sk className="h-10 w-[45%]" />
+      </div>
+      <div aria-hidden className="flex gap-2.5">
+        <Sk className="size-8 rounded-full" />
+        <Sk className="h-28 w-[65%]" />
+      </div>
+      <div aria-hidden className="flex gap-2.5">
+        <Sk className="size-8 rounded-full" />
+        <Sk className="h-10 w-[60%]" />
+      </div>
+    </div>
+  )
+}
+
+/** 빈 방: 리더 얼굴 + '이 방에 지시를 적어 주세요' + 설명 + 예시 칩 (누르면 입력칸에 넣는다) */
+function RoomHello({ room }: { room: RoomInfo | undefined }) {
+  const lead = useOffice((s) => (room?.leadId ? s.staff.find((x) => x.id === room.leadId) : undefined))
+  const setChatDraft = useOffice((s) => s.setChatDraft)
+  const examples = [t('talk.hello.ex1'), t('talk.hello.ex2')]
+  return (
+    <div className="mx-auto flex max-w-[440px] flex-col items-center gap-2 px-2 py-6 text-center">
+      {lead ? <Avatar avatar={lead.avatar} name={lead.name} teamId={lead.teamId} className="size-12 rounded-full" /> : <span className="bg-sel text-primary inline-flex size-12 items-center justify-center rounded-full"><UsersIcon className="size-6" /></span>}
+      <h3 className="m-0 text-base leading-6 font-bold max-md:text-lg">{t('talk.hello.title')}</h3>
+      <p className="text-muted-foreground m-0 text-[13px] leading-5 max-md:text-base max-md:leading-6">{lead ? t('talk.hello.descLead', { name: lead.name }) : t('talk.hello.desc')}</p>
+      <div className="flex flex-wrap justify-center gap-2">
+        {examples.map((x) => (
+          <button key={x} type="button" onClick={() => setChatDraft(x)} className="bg-fill hover:bg-fill-hover min-h-10 rounded-full px-4 text-[13px] font-semibold max-md:min-h-12 max-md:text-sm">
+            {x}
+          </button>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+/** 이 방에서 보낸 대기 메시지 (일하는 직원에게 '끝나면 전달'로 보낸 말) — 입력칸 바로 위 */
 function RoomWaiting({ room }: { room: string | undefined }) {
   const staff = useOffice((s) => s.staff)
   const items = useMemo(
@@ -343,56 +245,82 @@ function RoomWaiting({ room }: { room: string | undefined }) {
     [staff, room],
   )
   if (items.length === 0) return null
-  return <WaitingCards items={items} className="mx-auto max-h-40 w-full max-w-3xl border-t-0 px-0" />
-}
-
-/** 가로 방 탭(가로 짧은 폰 머리): 전체 / 팀들 / 랩들 (project 종류·연습 팀, 연습 랩은 방이 없다) — 계산은 왼쪽 방 목록과 같은 useRoomEntries */
-function RoomTabs({ current }: { current: string | undefined }) {
-  const entries = useRoomEntries(current, t('chat.room.all'))
-  const openGroupDialog = useOffice((s) => s.setChatGroupDialogOpen)
-  if (entries.length === 1) return null
-  return (
-    <div className="mt-2 flex gap-1.5 overflow-x-auto overflow-y-hidden [scrollbar-width:none]" role="tablist" aria-label={t('chat.rooms')}>
-      {entries.flatMap((e, i) => [
-        // 묶음이 바뀌는 자리에 '팀'·'랩' 제목
-        ...(e.group !== 'all' && entries[i - 1]?.group !== e.group
-          ? [
-              <span key={`group:${e.group}`} className="text-muted-foreground/70 ml-1 flex shrink-0 items-center text-[11px] font-medium">
-                {t(e.group === 'team' ? 'chat.room.groupTeams' : e.group === 'group' ? 'chat.group.listHeading' : 'chat.room.groupLabs')}
-              </span>,
-            ]
-          : []),
-        <button
-          key={e.key}
-          type="button"
-          role="tab"
-          aria-selected={e.isActive}
-          onClick={e.select}
-          title={e.sub}
-          className={cn('flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs', e.isActive ? 'bg-primary text-primary-foreground border-primary' : 'hover:bg-accent text-muted-foreground')}
-        >
-          {e.color && <span className="size-2 rounded-full" style={{ background: e.color }} />}
-          {e.label}
-          {e.unread > 0 && (
-            <span className="bg-status-error dark:text-background rounded-full px-1.5 text-[10px] leading-4 font-semibold text-white" aria-label={t('chat.unread.count', { count: e.unread })}>
-              {unreadText(e.unread)}
-            </span>
-          )}
-          {e.hasApproval && <span className="bg-status-waiting size-1.5 rounded-full" title={t('chat.unread.approval')} />}
-        </button>,
-      ])}
-      <button type="button" onClick={() => openGroupDialog(true)} className="hover:bg-accent text-muted-foreground flex shrink-0 items-center gap-1 rounded-full border border-dashed px-2.5 py-0.5 text-xs">
-        <PlusIcon className="size-3" />
-        {t('chat.group.new')}
-      </button>
-    </div>
-  )
+  return <WaitingCards items={items} className="max-h-40 w-full border-t-0 px-0" />
 }
 
 const lineKey = (l: ChatLine) => (l.kind === 'message' ? String(l.message.id) : `room:${l.room}:${l.lastId}`)
+const dayOf = (ts: number) => new Date(ts).toDateString()
+
+/** 날짜 구분 글: '오늘 12월 3일' · '어제 12월 2일' · '12월 1일 (월)' */
+function dayLabel(ts: number) {
+  const date = fmtDate(ts, { month: 'long', day: 'numeric' })
+  const today = new Date()
+  const yesterday = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 1)
+  if (dayOf(ts) === today.toDateString()) return t('talk.day.today', { date })
+  if (dayOf(ts) === yesterday.toDateString()) return t('talk.day.yesterday', { date })
+  return fmtDate(ts, { month: 'long', day: 'numeric', weekday: 'short' })
+}
+
+/** 이전 대화 더 보기: 이 방에서 지금 불러온 것보다 앞선 글이 몇 개 있는지 (chatPage) — 누르면 100개씩 더 */
+function useOlder(room: string | undefined, firstId: number | undefined) {
+  const [state, setState] = useState<{ key: string; hasMore: boolean; count: number } | null>(null)
+  const [isBusy, setIsBusy] = useState(false)
+  const key = `${roomKey(room)}:${firstId ?? 0}`
+  useEffect(() => {
+    if (!firstId) return
+    let isLive = true
+    window.office
+      .chatPage(room ?? null, { beforeId: firstId, limit: 1 })
+      .then((p) => isLive && setState({ key, hasMore: p.hasMore || p.messages.length > 0, count: p.messages.length > 0 ? Math.max(1, p.total - countLoaded(room)) : 0 }))
+      .catch(() => isLive && setState(null))
+    return () => {
+      isLive = false
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 방·맨 위 글이 바뀔 때만
+  }, [key])
+  const loadMore = async (onBefore: () => void) => {
+    if (!firstId || isBusy) return
+    setIsBusy(true)
+    try {
+      const p = await window.office.chatPage(room ?? null, { beforeId: firstId, limit: 100 })
+      onBefore()
+      useOffice.getState().mergeChat(p.messages)
+    } catch {
+      showToast({ kind: 'err', title: t('talk.older.failed') })
+    } finally {
+      setIsBusy(false)
+    }
+  }
+  const info = state && state.key === key ? state : null
+  return { count: info?.hasMore ? info.count : 0, isBusy, loadMore }
+}
+
+const countLoaded = (room: string | undefined) => {
+  const k = roomKey(room)
+  return useOffice.getState().chat.filter((m) => roomKey(m.room) === k).length
+}
 
 // 입력 중엔 메시지 목록이 다시 그려지지 않도록 목록과 입력창을 나눠 각자 구독한다
-function MessageList({ room, searchQuery, pending, onRetry }: { room: string | undefined; searchQuery: string; pending: PendingSend[]; onRetry: (tempId: string) => void }) {
+export function MessageList({
+  room,
+  leadId = null,
+  searchQuery,
+  pending,
+  onRetry,
+  hello,
+  isQuick = false,
+}: {
+  room: string | undefined
+  /** 방 리더 — 말풍선에 '리더' 배지 */
+  leadId?: string | null
+  searchQuery: string
+  pending: PendingSend[]
+  onRetry: (tempId: string) => void
+  /** 글이 하나도 없을 때 가운데 보이는 안내 */
+  hello?: ReactNode
+  /** 빠른 대화(임시 직원 1:1): 받은 사람 줄·리더 배지 없이 */
+  isQuick?: boolean
+}) {
   const chat = useOffice((s) => s.chat)
   const staff = useOffice((s) => s.staff)
   const teams = useOffice((s) => s.teams)
@@ -400,29 +328,31 @@ function MessageList({ room, searchQuery, pending, onRetry }: { room: string | u
   const groups = useChatGroups()
   const select = useOffice((s) => s.select)
   const setChatRoom = useOffice((s) => s.setChatRoom)
+  const failed = useChatView((s) => s.failed)
   const lines = useMemo(() => chatLines(chat, room), [chat, room])
   // 말풍선 속 @이름 강조: 지금 있는 직원·팀·랩 이름과 맞을 때만
   const hiredKey = staff.flatMap((s) => (s.kind === 'hired' && countsAsStaff(s) ? [`${s.id}\t${s.name}\t${s.teamId ?? ''}`] : [])).join('\n')
   // eslint-disable-next-line react-hooks/exhaustive-deps -- 직원 상태가 바뀔 때마다 말풍선을 다시 그리지 않게 이름·팀이 바뀔 때만
   const hired = useMemo(() => staff.filter((s) => s.kind === 'hired' && countsAsStaff(s)), [hiredKey])
   const mentions = useMemo(() => mentionTargets(hired, teams.filter((x) => !x.isPractice), labs.filter((x) => !x.isPractice)), [hired, teams, labs])
-  // 아직 기다리는 결재·질문 — 말풍선에서 바로 처리한다
+  // 아직 기다리는 결재·질문 — 카드에서 바로 처리한다
   const pendingById = useMemo(() => new Map(staff.flatMap((s) => s.approvals.map((a) => [a.id, a]))), [staff])
   const scroll = useStickToBottom(lines, lineKey, `chat:${room ?? ''}`)
   const roomPending = useMemo(() => pending.filter((p) => roomKey(p.room) === roomKey(room)), [pending, room])
+  const roomFailed = useMemo(() => failed.filter((f) => f.room === roomKey(room)), [failed, room])
   const prevPendingCount = useRef(0)
   useEffect(() => {
-    // 보내는 중 말풍선이 새로 생길 때(개수가 늘 때)만 맨 아래로
-    if (roomPending.length > prevPendingCount.current) scroll.scrollToBottom()
-    prevPendingCount.current = roomPending.length
+    // 보내는 중·보내지 못한 말풍선이 새로 생길 때(개수가 늘 때)만 맨 아래로
+    const n = roomPending.length + roomFailed.length
+    if (n > prevPendingCount.current) scroll.scrollToBottom()
+    prevPendingCount.current = n
     // eslint-disable-next-line react-hooks/exhaustive-deps -- 개수가 바뀔 때만 (scroll은 매번 새 객체라 넣으면 그릴 때마다 돈다)
-  }, [roomPending.length])
+  }, [roomPending.length, roomFailed.length])
   const lastLine = lines.at(-1)
   const last = lastLine?.kind === 'message' ? lastLine.message : undefined
   // 내가 보낸 말은 위를 읽던 중이어도 바로 보이게
   useEffect(() => {
     if (last?.from === 'me') scroll.scrollToBottom()
-    // 새 말이 붙을 때만 본다 (상한 500에 닿아도 개수 대신 마지막 id로)
     // eslint-disable-next-line react-hooks/exhaustive-deps -- 마지막 말 id가 바뀔 때만 (last·scroll 객체가 바뀔 때마다 돌면 위를 읽다 끌려 내려간다)
   }, [last?.id])
 
@@ -440,6 +370,13 @@ function MessageList({ room, searchQuery, pending, onRetry }: { room: string | u
   useEffect(() => {
     if (lastInRoom) markChatSeen(room, lastInRoom)
   }, [lastInRoom, room, markChatSeen])
+  // 읽던 자리에서 열 때: '여기부터 새 메시지' 줄이 맨 위에 오게 (시안 many readPos)
+  useLayoutEffect(() => {
+    if (!divider) return
+    const el = scroll.ref.current?.querySelector(`[data-chat-id="${divider.id}"]`)
+    if (el) el.scrollIntoView({ block: 'start' })
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 방에 들어와 줄을 그은 때 한 번
+  }, [divider?.id])
 
   // 답장 인용·보고 보기·검색 결과로 갈 때: 그 말풍선으로 스크롤하고 잠깐 강조한다
   const chatFocus = useOffice((s) => s.chatFocus)
@@ -461,10 +398,30 @@ function MessageList({ room, searchQuery, pending, onRetry }: { room: string | u
   }, [flashId])
   useSearchHighlight(scroll.contentRef.current, searchQuery, lines)
 
+  // 이전 대화 더 보기 — 불러온 뒤에도 보던 자리를 지킨다
+  const firstId = lines.find((l) => l.kind === 'message')?.kind === 'message' ? (lines.find((l) => l.kind === 'message') as Extract<ChatLine, { kind: 'message' }>).message.id : undefined
+  const older = useOlder(room, firstId)
+  const keepPlace = () => {
+    const el = scroll.ref.current
+    if (!el) return
+    const fromBottom = el.scrollHeight - el.scrollTop
+    requestAnimationFrame(() => (el.scrollTop = el.scrollHeight - fromBottom))
+  }
+
+  const isEmpty = lines.length === 0 && roomPending.length === 0 && roomFailed.length === 0
+  // 새 메시지: 줄을 차지하지 않고 목록 맨 아래 가운데에 떠 있는 버튼 (시안 chat-new)
+  const isAway = !scroll.isNear
+  let lastDay = ''
   return (
     <div className="relative flex min-h-0 flex-1 flex-col">
-      <div ref={scroll.ref} onScroll={scroll.onScroll} className="min-h-0 flex-1 overflow-y-auto px-6 py-4">
-        <div ref={scroll.contentRef} className="mx-auto flex max-w-3xl flex-col gap-3">
+      <div ref={scroll.ref} onScroll={scroll.onScroll} className="min-h-0 flex-1 overflow-y-auto">
+        <div ref={scroll.contentRef} className={cn('flex min-w-0 flex-col gap-3.5 p-4', isAway && 'pb-[76px]')}>
+          {older.count > 0 && (
+            <button type="button" disabled={older.isBusy} onClick={() => void older.loadMore(keepPlace)} className="text-primary self-center py-2 text-[13px] font-semibold hover:underline disabled:opacity-60 max-md:min-h-12 max-md:text-sm">
+              {older.isBusy ? t('talk.older.loading') : t('talk.older.more', { count: older.count.toLocaleString() })}
+            </button>
+          )}
+          {isEmpty && hello}
           {lines.map((line) => {
             if (line.kind === 'roomSummary') {
               const info = findRoom(line.room, teams, labs, groups)
@@ -474,63 +431,146 @@ function MessageList({ room, searchQuery, pending, onRetry }: { room: string | u
             }
             const m = line.message
             const sender = staff.find((s) => s.id === m.from)
+            const day = dayOf(m.ts)
+            const isNewDay = day !== lastDay
+            lastDay = day
             return (
-              <div key={m.id} data-chat-id={m.id} className={cn('flex flex-col gap-3 rounded-2xl transition-shadow', flashId === m.id && 'ring-primary/70 ring-2 ring-offset-4 ring-offset-background')}>
-              {divider?.id === m.id && (
-                <div className="text-status-error flex items-center gap-2 text-[11px] before:h-px before:flex-1 before:bg-status-error/40 after:h-px after:flex-1 after:bg-status-error/40">{t('chat.unread.divider', { count: divider.count })}</div>
-              )}
-              <Bubble
-                message={m}
-                senderId={sender?.id}
-                senderName={sender?.name ?? t('common.formerStaff')}
-                senderAvatar={sender?.avatar ?? 0}
-                senderTeamId={sender?.teamId ?? null}
-                pendingApproval={m.approval && pendingById.get(m.approval.id)}
-                mentions={mentions}
-                onSelect={select}
-              />
+              <div key={m.id} data-chat-id={m.id} className={cn('flex flex-col gap-3.5 rounded-2xl transition-shadow', flashId === m.id && 'ring-primary/70 ring-offset-background ring-2 ring-offset-4')}>
+                {isNewDay && <span className="bg-fill text-muted-foreground self-center rounded-full px-2.5 py-0.5 text-xs leading-[18px] max-md:text-sm">{dayLabel(m.ts)}</span>}
+                {divider?.id === m.id && (
+                  <div className="text-err before:bg-err/40 after:bg-err/40 flex items-center gap-2 text-[11px] before:h-px before:flex-1 after:h-px after:flex-1 max-md:text-sm">{t('chat.unread.divider', { count: divider.count })}</div>
+                )}
+                <Bubble
+                  message={m}
+                  senderId={sender?.id}
+                  senderName={sender?.name ?? t('common.formerStaff')}
+                  senderAvatar={sender?.avatar ?? 0}
+                  senderTeamId={sender?.teamId ?? null}
+                  isLead={!isQuick && Boolean(leadId) && m.from === leadId}
+                  isQuickStaff={Boolean(sender?.isQuick)}
+                  pendingApproval={m.approval && pendingById.get(m.approval.id)}
+                  mentions={mentions}
+                  onSelect={select}
+                />
               </div>
             )
           })}
           {roomPending.map((p) => (
             <PendingBubble key={p.tempId} pending={p} onRetry={onRetry} />
           ))}
+          {roomFailed.map((f) => (
+            <FailedBubble key={f.id} failed={f} />
+          ))}
           <ProgressLines room={room} />
         </div>
       </div>
-      <JumpToBottom isNear={scroll.isNear} unread={scroll.unread} onClick={() => scroll.scrollToBottom(true)} />
+      {isAway && (
+        <div className="pointer-events-none absolute inset-x-0 bottom-3 z-[6] flex justify-center">
+          <button type="button" onClick={() => scroll.scrollToBottom(true)} className="bg-primary text-primary-foreground pointer-events-auto inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold shadow-[0_4px_16px_rgba(0,0,0,.18)] max-md:min-h-12 max-md:text-sm">
+            <ChevronDownIcon className="size-3.5" />
+            {scroll.unread > 0 ? t('talk.newBelow', { count: scroll.unread > 99 ? '99+' : scroll.unread }) : t('common.toBottom')}
+          </button>
+        </div>
+      )}
     </div>
   )
 }
 
-/** 휴대폰·원격 화면에서 막 보낸 내 글 — PC가 돌려주기 전까지 '보내는 중', 실패하면 '보내지 못했어요 · 다시 보내기' */
+/** 휴대폰·원격 화면에서 막 보낸 내 글 — PC가 돌려주기 전까지 '보내는 중', 실패하면 '보내지 못했어요' 상자 + 다시 보내기 */
 function PendingBubble({ pending: p, onRetry }: { pending: PendingSend; onRetry: (tempId: string) => void }) {
   const isFailed = p.status === 'failed'
   return (
-    <div className="flex flex-row-reverse gap-2" data-pending={p.tempId}>
-      <div className="split:max-w-[82%] flex max-w-[75%] flex-col items-end gap-0.5">
-        <div className={cn('bubble-me bg-primary text-primary-foreground dark:bg-(--sel) dark:text-foreground max-w-full min-w-0 rounded-2xl px-3 py-2 text-sm break-words whitespace-pre-wrap', !isFailed && 'opacity-60')}>
-          {p.text}
-          {p.attachments.length > 0 && (
-            <div className="mt-2">
-              <AttachmentView attachments={p.attachments} />
-            </div>
-          )}
-        </div>
-        <span className={cn('text-[10px]', isFailed ? 'text-destructive' : 'text-muted-foreground')} role={isFailed ? 'alert' : 'status'}>
-          {isFailed ? t('chat.pending.failed') : t('chat.pending.sending')}
-          {isFailed && (
-            <>
-              {' · '}
-              <button type="button" className="focus-ring phone:min-h-8 font-semibold underline" onClick={() => onRetry(p.tempId)}>
-                {t('chat.pending.retry')}
-              </button>
-            </>
-          )}
-        </span>
+    <div className="ml-auto flex max-w-[640px] flex-col items-end gap-1.5 max-md:max-w-[92%]" data-pending={p.tempId}>
+      <div className={cn('bg-sel max-w-full min-w-0 rounded-[18px_4px_18px_18px] px-3 py-2 text-sm leading-[22px] break-words whitespace-pre-wrap max-md:text-base max-md:leading-6', !isFailed && 'opacity-60')}>
+        {p.text}
+        {p.attachments.length > 0 && (
+          <div className="mt-2">
+            <AttachmentView attachments={p.attachments} />
+          </div>
+        )}
       </div>
+      {isFailed ? (
+        <FailBox title={t('talk.fail.title')} actions={<Button size="sm" onClick={() => onRetry(p.tempId)}><RotateCcwIcon />{t('chat.pending.retry')}</Button>}>
+          {t('talk.fail.body')}
+        </FailBox>
+      ) : (
+        <span role="status" className="text-muted-foreground text-[11px]">{t('chat.pending.sending')}</span>
+      )}
     </div>
   )
+}
+
+const sizeText = (n: number) => `${Math.max(1, Math.round(n / 1024 / 1024))}MB`
+
+/** PC 창에서 보내지 못한 글: 적은 글·첨부는 그대로 두고 '다시 보내기 / 첨부 빼고 보내기' */
+function FailedBubble({ failed: f }: { failed: FailedSend }) {
+  const removeFailed = useChatView((s) => s.removeFailed)
+  const [isBusy, setIsBusy] = useState(false)
+  const retry = async (withFiles: boolean) => {
+    setIsBusy(true)
+    try {
+      const uploaded = withFiles && f.files.length ? await uploadFiles(f.files) : []
+      const ok = await window.office.sendChat(f.text, [...(withFiles ? (f.attachments ?? []) : []), ...uploaded], f.room || undefined, f.mode, f.replyTo)
+      if ((ok as unknown) === false) throw new Error('send failed')
+      removeFailed(f.id)
+    } catch {
+      showToast({ kind: 'err', title: t('talk.fail.again') })
+    } finally {
+      setIsBusy(false)
+    }
+  }
+  const hasFiles = f.files.length > 0 || (f.attachments?.length ?? 0) > 0
+  return (
+    <div className="ml-auto flex max-w-[640px] flex-col items-end gap-1.5 max-md:max-w-[92%]">
+      <div className="text-muted-foreground flex items-center gap-1.5 text-xs max-md:text-sm">
+        <b className="text-foreground text-[13px]">{t('talk.me')}</b>
+        <span>{hhmm(f.at)}</span>
+      </div>
+      <div className="bg-sel max-w-full min-w-0 rounded-[18px_4px_18px_18px] px-3 py-2 text-sm leading-[22px] break-words whitespace-pre-wrap max-md:text-base max-md:leading-6">
+        {f.text}
+        {hasFiles && (
+          <span className="mt-1.5 flex flex-wrap gap-1.5">
+            {[...f.files.map((x) => x.name), ...(f.attachments ?? []).map((x) => x.name)].map((n) => (
+              <span key={n} className="bg-fill inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs">
+                <PaperclipIcon className="size-3" />
+                {n}
+              </span>
+            ))}
+          </span>
+        )}
+      </div>
+      <FailBox
+        title={t('talk.fail.title')}
+        actions={
+          <>
+            <Button size="sm" disabled={isBusy} onClick={() => void retry(true)}>
+              <RotateCcwIcon />
+              {t('talk.fail.retry')}
+            </Button>
+            {hasFiles && (
+              <Button size="sm" variant="ghost" disabled={isBusy} onClick={() => void retry(false)}>
+                {t('talk.fail.withoutFiles')}
+              </Button>
+            )}
+            <Button size="sm" variant="ghost" disabled={isBusy} onClick={() => removeFailed(f.id)}>
+              {t('talk.fail.discard')}
+            </Button>
+          </>
+        }
+      >
+        {t('talk.fail.body')}
+        {f.skipped?.map((x) => (
+          <span key={x.name}> {t('talk.attach.tooBig', { name: x.name, size: sizeText(x.size) })}</span>
+        ))}
+      </FailBox>
+    </div>
+  )
+}
+
+/** 파일을 앱 첨부 폴더에 올린다 (다시 보내기) */
+async function uploadFiles(files: File[]) {
+  const payload = await Promise.all(files.map(async (f) => ({ name: f.name, mime: f.type, data: await f.arrayBuffer() })))
+  return window.office.saveAttachments(payload)
 }
 
 /** 이 방에서 받은 지시를 아직 처리 중인 직원들 (#9) — 작업 내용이 바뀔 때 말풍선 목록이 다시 그려지지 않게 따로 구독한다 */
@@ -542,7 +582,7 @@ function ProgressLines({ room }: { room: string | undefined }) {
   if (working.length === 0) return null
   // 쓰는 글은 지금 하는 지시의 방에만 — 다른 방 지시가 대기로 섞여 보이는 방에는 안 띄운다
   const writingOf = (s: (typeof working)[number]) => (s.status === 'working' && (staff.find((x) => x.id === s.id)?.progress?.room ?? undefined) === (room || undefined) ? drafts[s.id] : undefined)
-  // 글자가 흐르는 상자는 1:1 대화(빠른 대화 방)에서만. 단체방은 문단이 끝나면 메시지로 올라오고, 쓰는 동안은 이름만 한 줄로 (여러 명이어도 화면이 흔들리지 않게)
+  // 글자가 흐르는 상자는 1:1 대화(빠른 대화 방)에서만. 단체방은 문단이 끝나면 메시지로 올라오고, 쓰는 동안은 이름만 한 줄로
   const isOneOnOne = Boolean(quickStaffIdOf(room))
   const typing = isOneOnOne ? [] : working.filter((s) => writingOf(s)).map((s) => s.name)
   return (
@@ -560,8 +600,8 @@ function TypingLine({ names }: { names: string[] }) {
   const { shown, rest } = typingNames(names)
   const label = rest ? t('chat.typingMore', { names: shown.join('·'), count: rest }) : t('chat.typing', { names: shown.join('·') })
   return (
-    <p aria-live="off" title={names.join(', ')} className="text-status-working min-w-0 truncate pl-7 text-xs font-medium">
-      <span className="animate-pulse">{label}</span>
+    <p aria-live="off" title={names.join(', ')} className="text-muted-foreground m-0 min-w-0 self-center truncate text-xs max-md:text-sm">
+      <span className="animate-pulse motion-reduce:animate-none">{label}</span>
     </p>
   )
 }
@@ -574,20 +614,11 @@ function RoomSummary({ info, kind, count, onOpen }: { info: RoomInfo | undefined
       : kind === 'lab'
         ? t('chat.labRoom.summary', { lab: info?.name ?? t('chat.labRoom.deleted'), count })
         : t('chat.room.summary', { team: info?.name ?? t('chat.room.deletedTeam'), count })
-  const color = !info ? undefined : info.kind === 'group' ? info.group.color : info.kind === 'lab' ? info.lab.color : info.team.color
   return (
-    <div className="flex justify-center">
-      <button
-        type="button"
-        disabled={!onOpen}
-        onClick={onOpen}
-        className="text-muted-foreground hover:bg-accent flex items-center gap-1.5 rounded-full border border-dashed px-3 py-1 text-xs disabled:hover:bg-transparent"
-      >
-        <MessagesSquareIcon className="size-3.5 shrink-0" style={color ? { color } : undefined} />
-        {label}
-        {onOpen && <ChevronRightIcon className="size-3.5 shrink-0" />}
-      </button>
-    </div>
+    <button type="button" disabled={!onOpen} onClick={onOpen} className="bg-fill text-muted-foreground hover:bg-fill-hover self-center rounded-full px-3 py-1 text-xs disabled:hover:bg-(--fill) max-md:min-h-11 max-md:text-sm">
+      {label}
+      {onOpen && ' ›'}
+    </button>
   )
 }
 
@@ -598,6 +629,8 @@ const Bubble = memo(function Bubble({
   senderName,
   senderAvatar,
   senderTeamId,
+  isLead,
+  isQuickStaff,
   pendingApproval,
   mentions,
   onSelect,
@@ -607,6 +640,8 @@ const Bubble = memo(function Bubble({
   senderName: string
   senderAvatar: number
   senderTeamId: string | null
+  isLead: boolean
+  isQuickStaff: boolean
   pendingApproval: Approval | undefined
   mentions: MentionTarget[]
   onSelect: (id: string) => void
@@ -615,60 +650,147 @@ const Bubble = memo(function Bubble({
   const plugins = useMemo(() => [remarkMentions(mentions)], [mentions])
   if (m.from === OFFICE_SENDER)
     return (
-      <div className="flex justify-center">
-        <span className="bg-muted text-muted-foreground rounded-full px-3 py-1 text-xs"><IconText text={m.text} size={13} isLeadingOnly /></span>
-      </div>
+      <p className="text-muted-foreground m-0 max-w-full self-center text-center text-xs leading-[18px] [overflow-wrap:anywhere] max-md:text-sm">
+        <IconText text={m.text} size={13} isLeadingOnly />
+      </p>
     )
+  const text = <FoldableText text={m.text}>{isMe ? <MeText text={m.text} targets={mentions} /> : <Markdown plugins={plugins} className="[&_p]:whitespace-pre-line">{m.text}</Markdown>}</FoldableText>
+  const files = m.attachments?.length ? (
+    <div className="mt-2">
+      <AttachmentView attachments={m.attachments} />
+    </div>
+  ) : null
+  const bubble = (
+    <div className={cn('group selectable relative max-w-full min-w-0 px-3 py-2 text-sm leading-[22px] [overflow-wrap:anywhere] max-md:text-base max-md:leading-6', isMe ? 'bubble-me bg-sel rounded-[18px_4px_18px_18px] whitespace-pre-wrap' : 'bg-fill rounded-[4px_18px_18px_18px]')}>
+      <BubbleMenu message={m} isMe={isMe} />
+      {m.replyTo && <ReplyQuote reply={m.replyTo} isMe={false} />}
+      {text}
+      {files}
+    </div>
+  )
+  // 기획안은 글 대신 카드로만 (같은 말을 두 번 보이지 않게) · 결재·질문은 카드 · 직원 보고는 보고 카드
+  const content = m.plan ? (
+    <PlanNotice plan={m.plan} />
+  ) : m.approval ? (
+    <ApprovalCard link={m.approval} pending={pendingApproval} text={m.text} staffName={senderName} isQuick={isQuickStaff} />
+  ) : !isMe && m.isReport && !isQuickStaff ? (
+    <ReportCard message={m} isLeadReport={isLead}>
+      <div className="selectable [overflow-wrap:anywhere]">{text}</div>
+      {files}
+    </ReportCard>
+  ) : (
+    bubble
+  )
   return (
-    <div className={cn('flex gap-2', isMe && 'flex-row-reverse')}>
-      {!isMe && (
-        <button type="button" onClick={() => senderId && onSelect(senderId)}>
-          <Avatar avatar={senderAvatar} name={senderName} teamId={senderTeamId} className="size-8" />
-        </button>
-      )}
-      <div className={cn('split:max-w-[82%] flex max-w-[75%] flex-col gap-0.5', isMe && 'items-end')} data-tour={m.isPractice && m.isReport ? 'tut-report' : undefined}>
-        {!isMe && (
-          <span className="text-muted-foreground text-xs">
-            {senderName}
-            {m.isPractice && <PracticeBadge className="ml-1" />}
-            {m.isReport && ` · ${t('chat.report.label')}`}
+    <div className={cn('flex max-w-[640px] min-w-0 items-start gap-2.5 max-md:max-w-[92%]', isMe && 'ml-auto justify-end')} data-tour={m.isPractice && m.isReport ? 'tut-report' : undefined}>
+      {!isMe &&
+        (isQuickStaff ? (
+          <span aria-hidden className="bg-sel text-primary inline-flex size-9 shrink-0 items-center justify-center rounded-full">
+            <DuoIcon name="new" size={18} />
           </span>
-        )}
-        {/* 말풍선은 메신저처럼 줄바꿈 한 번도 그대로 보인다 (문단 안만 — 블록 사이 빈 줄은 늘리지 않게) */}
-        {/* 기획안 확인 요청은 글 대신 카드로만 (같은 말을 두 번 보이지 않게) */}
-        <div className={cn('group selectable relative max-w-full min-w-0 rounded-2xl px-3 py-2 text-sm', isMe ? 'bubble-me bg-primary text-primary-foreground dark:bg-(--sel) dark:text-foreground whitespace-pre-wrap' : 'bg-card border', m.plan && 'hidden')}>
-          <BubbleMenu message={m} isMe={isMe} />
-          {m.replyTo && <ReplyQuote reply={m.replyTo} isMe={isMe} />}
-          <FoldableText text={m.text}>{isMe ? <MeText text={m.text} targets={mentions} /> : <Markdown plugins={plugins} className="[&_p]:whitespace-pre-line">{m.text}</Markdown>}</FoldableText>
-          {m.attachments?.length ? (
-            <div className="mt-2">
-              <AttachmentView attachments={m.attachments} />
-            </div>
-          ) : null}
-          {m.approval && <ApprovalActions link={m.approval} pending={pendingApproval} staffName={senderName} />}
+        ) : (
+          <button type="button" onClick={() => senderId && onSelect(senderId)} className="shrink-0 rounded-full">
+            <Avatar avatar={senderAvatar} name={senderName} teamId={senderTeamId} className="size-9 rounded-full" />
+          </button>
+        ))}
+      <div className={cn('flex min-w-0 flex-1 flex-col items-start gap-1.5', isMe && 'items-end')}>
+        <div className="text-muted-foreground flex flex-wrap items-center gap-1.5 text-xs leading-[18px] max-md:text-sm">
+          <b className="text-foreground text-[13px] font-bold max-md:text-[15px]">{isMe ? t('talk.me') : senderName}</b>
+          {isLead && <span className="bg-sel text-primary-press inline-flex h-5 items-center rounded-full px-2 text-[11px] font-bold max-md:text-xs">{t('talk.lead')}</span>}
+          {m.isPractice && <PracticeBadge />}
+          {m.scheduled && (
+            <span className="text-primary">
+              <IconText text={t(m.scheduled.kind === 'once' ? 'chat.reserve.sentOnce' : 'chat.reserve.sentRepeat')} size={12} />
+            </span>
+          )}
+          <span>{hhmm(m.ts)}</span>
         </div>
-        {m.plan && <PlanNotice plan={m.plan} />}
-        {!isMe && m.isReport && !m.plan && <ReportActions message={m} />}
+        {content}
         {isMe && <DeliveryLine message={m} />}
-        <span className="text-muted-foreground text-[10px]">
-          {m.scheduled && <span className="text-primary mr-1"><IconText text={t(m.scheduled.kind === 'once' ? 'chat.reserve.sentOnce' : 'chat.reserve.sentRepeat')} size={12} /></span>}
-          {fmtDate(m.ts, { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
-        </span>
       </div>
     </div>
   )
 })
 
-/** 긴 말풍선: 몇 줄로 접고 '더보기 / 접기' 버튼으로 펼친다. 넘치지 않으면 버튼을 그리지 않는다 */
+/** 결재·질문 카드: 기다리면 '이번만 허용 / 반려'(질문은 답하기), 처리했으면 결과 한 줄로 접는다 (원문은 '내용 펼치기') */
+function ApprovalCard({ link, pending, text, staffName, isQuick }: { link: ChatApproval; pending: Approval | undefined; text: string; staffName: string; isQuick: boolean }) {
+  const view = chatApprovalView(link, pending)
+  if (view.kind === 'done') {
+    const label = view.result ? t(RESULT_LABEL[view.result], { answer: view.answer ?? '' }) : t('chat.approval.done')
+    return (
+      <RoomCard icon={<ShieldCheckIcon />} title={t('talk.card.permit')} done={<IconText text={label} size={13} />} isErr={view.result === 'rejected'}>
+        <p className="m-0 whitespace-pre-wrap [overflow-wrap:anywhere]">{text}</p>
+      </RoomCard>
+    )
+  }
+  const a = view.approval
+  if (a.questions)
+    return (
+      <RoomCard icon={<MessageCircleQuestionIcon />} title={t('talk.card.question')} badge={<Badge variant="wait">{t('talk.card.waitAnswer')}</Badge>} isWait>
+        <QuestionBox approval={a} />
+      </RoomCard>
+    )
+  return <PermitCard approval={a} staffName={staffName} isQuick={isQuick} />
+}
+
+/**
+ * 허용 요청 카드 (기다리는 중): 기다린 시간 배지 + 무엇을 하는지 + '이번만 허용'(파랑) / '반려'.
+ * 단체방엔 '앞으로 자동 승인'이 없다(결재함·빠른 대화의 접힌 '고급'으로). 빠른 대화는 '승인 / 반려' + 고급 › 앞으로 자동 승인
+ */
+function PermitCard({ approval: a, staffName, isQuick }: { approval: Approval; staffName: string; isQuick: boolean }) {
+  const { isBusy, isDone, isFailed, decide } = useDecide(a.id)
+  const now = useNow(30_000)
+  const minutes = Math.max(0, Math.floor((now - a.createdAt) / 60_000))
+  if (isDone) return null
+  return (
+    <RoomCard
+      icon={<ShieldCheckIcon />}
+      title={t('talk.card.permit')}
+      badge={
+        <Badge variant="wait">
+          <HourglassIcon />
+          {t('talk.card.permitWait', { count: minutes })}
+        </Badge>
+      }
+      isWait
+      foot={
+        <>
+          <Button size="sm" disabled={isBusy} onClick={() => void decide(true)}>
+            {isBusy ? t('approval.processing') : t(isQuick ? 'inbox.approve' : 'talk.card.allowOnce')}
+          </Button>
+          <Button size="sm" variant="secondary" disabled={isBusy} onClick={() => void decide(false)}>
+            {t('inbox.reject')}
+          </Button>
+        </>
+      }
+    >
+      <ApprovalSummary approval={a} boxClassName="bg-surface-2" />
+      {isFailed && <p className="text-err m-0 text-xs">{t('secretary.approvals.failed')}</p>}
+      {isQuick && a.alwaysRule && (
+        <Adv label={t('talk.plus.advanced')} note={t('talk.card.autoRule')}>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="min-w-0 flex-1 text-xs max-md:text-sm">{t('talk.card.autoRuleDesc')}</span>
+            <AlwaysApproveButton approval={a} staffName={staffName} isDisabled={isBusy} />
+          </div>
+        </Adv>
+      )}
+    </RoomCard>
+  )
+}
+
+/** 긴 말풍선: 3줄로 접고 '더 보기 (전체 n줄)'로 펼친다. 넘치지 않으면 버튼을 그리지 않는다 */
 function FoldableText({ text, children }: { text: string; children: ReactNode }) {
   const id = useId()
   const ref = useRef<HTMLDivElement>(null)
   const [isOpen, setIsOpen] = useState(false)
-  const [hasMore, setHasMore] = useState(false)
+  const [lines, setLines] = useState(0)
   useLayoutEffect(() => {
     const el = ref.current
     if (!el || isOpen) return
-    const measure = () => setHasMore(el.scrollHeight > el.clientHeight + 1)
+    const measure = () => {
+      const lh = parseFloat(getComputedStyle(el).lineHeight) || 22
+      setLines(el.scrollHeight > el.clientHeight + 1 ? Math.round(el.scrollHeight / lh) : 0)
+    }
     measure()
     // 창 폭이 바뀌면 줄 수도 바뀌니 다시 잰다
     const ro = new ResizeObserver(measure)
@@ -677,18 +799,12 @@ function FoldableText({ text, children }: { text: string; children: ReactNode })
   }, [isOpen, text])
   return (
     <>
-      <div id={id} ref={ref} className={cn(!isOpen && 'max-h-[12lh] overflow-hidden')}>
+      <div id={id} ref={ref} className={cn(!isOpen && 'max-h-[3lh] overflow-hidden')}>
         {children}
       </div>
-      {hasMore && (
-        <button
-          type="button"
-          aria-expanded={isOpen}
-          aria-controls={id}
-          onClick={() => setIsOpen((v) => !v)}
-          className="mt-1 flex items-center gap-0.5 text-xs font-medium opacity-70 hover:opacity-100"
-        >
-          {isOpen ? t('chat.bubble.less') : t('chat.bubble.more')}
+      {lines > 0 && (
+        <button type="button" aria-expanded={isOpen} aria-controls={id} onClick={() => setIsOpen((v) => !v)} className="text-primary mt-1 flex items-center gap-0.5 text-[13px] font-semibold max-md:min-h-11 max-md:text-sm">
+          {isOpen ? t('chat.bubble.less') : t('talk.bubble.more', { count: lines })}
           <ChevronDownIcon className={cn('size-3.5 transition-transform duration-150 ease-out motion-reduce:transition-none', isOpen && 'rotate-180')} />
         </button>
       )}
@@ -696,51 +812,17 @@ function FoldableText({ text, children }: { text: string; children: ReactNode })
   )
 }
 
-/** 결재 요청·질문 말풍선 아래: 기다리는 중이면 결재함과 같은 버튼, 처리됐으면 결과 */
-function ApprovalActions({ link, pending, staffName }: { link: ChatApproval; pending: Approval | undefined; staffName: string }) {
-  const view = chatApprovalView(link, pending)
-  if (view.kind === 'done')
-    return <p className="text-muted-foreground mt-2 border-t pt-2 text-xs break-words"><IconText text={view.result ? t(RESULT_LABEL[view.result], { answer: view.answer ?? '' }) : t('chat.approval.done')} size={13} /></p>
-  const a = view.approval
-  if (a.questions)
-    return (
-      <div className="mt-2 border-t pt-2">
-        <QuestionBox approval={a} />
-      </div>
-    )
-  return <PendingApprovalButtons approval={a} staffName={staffName} />
-}
+/** 전달 방식: 지금 전달(하던 일을 멈추고 바로) / 끝나면 전달(하던 일이 끝나면) */
+const MODE_LABEL: Record<ChatSendMode, TKey> = { now: 'talk.mode.now', wait: 'talk.mode.wait' }
 
-/** 말풍선 글(저장된 원문)은 그대로 두고, 효과 문장이 있으면 버튼 위에 제목처럼 한 줄 (화면 언어를 바꾸면 다시 번역된다).
- * 승인·반려는 누르자마자 '처리 중', 결과를 확인한 뒤에 치운다 (처리된 뒤 결과 글은 위 'done'이 보여 준다) */
-function PendingApprovalButtons({ approval: a, staffName }: { approval: Approval; staffName: string }) {
-  const { isBusy, isDone, isFailed, decide } = useDecide(a.id)
-  if (isDone) return null
-  return (
-    <div className="mt-2 flex flex-col gap-2 border-t pt-2">
-      {a.effectI18n && <p className="text-sm font-medium break-keep [overflow-wrap:anywhere]">{tr(a.effectI18n)}</p>}
-      {isFailed && <p className="text-destructive text-xs">{t('secretary.approvals.failed')}</p>}
-      <div className="flex flex-wrap items-center gap-2">
-        <Button size="sm" disabled={isBusy} onClick={() => void decide(true)}>
-          <CheckIcon /> {t('inbox.approve')}
-        </Button>
-        <AlwaysApproveButton approval={a} staffName={staffName} isDisabled={isBusy} />
-        <Button size="sm" variant="outline" disabled={isBusy} onClick={() => void decide(false)}>
-          {t('inbox.reject')}
-        </Button>
-        {isBusy && <span className="text-muted-foreground text-xs">{t('approval.processing')}</span>}
-      </div>
-    </div>
-  )
-}
-
-function Composer({ room, onSend }: { room: RoomInfo | undefined; onSend: (input: SendInput) => Promise<boolean> }) {
+function Composer({ room, onSend, isDisabled = false }: { room: RoomInfo | undefined; onSend: (input: SendInput) => Promise<boolean>; isDisabled?: boolean }) {
   // 방마다 쓰던 글·첨부를 따로 들고 있는다 — 다른 방·페이지에 갔다 와도 남는다
   const draftKey = `chat:${room?.room ?? 'all'}`
   const [draft, setDraft] = useDraft(`${draftKey}:draft`, '')
   const hired = useOffice(useShallow((s) => s.staff.filter((x) => x.kind === 'hired' && countsAsStaff(x))))
   const teams = useOffice((s) => s.teams)
   const labs = useOffice((s) => s.labs)
+  const addFailed = useChatView((s) => s.addFailed)
   // 팀·랩 방에서는 방 참여자와 @전체(= 팀·랩 전원)만 부른다
   const targets = useMemo(() => (room ? chatRoomMentionTargets(room, hired) : mentionTargets(hired, teams, labs)), [room, hired, teams, labs])
   const staffById = useMemo(() => new Map(hired.map((s) => [s.id, s])), [hired])
@@ -764,7 +846,7 @@ function Composer({ room, onSend }: { room: RoomInfo | undefined; onSend: (input
   const manualNames = new Set(personalManuals.map((m) => m.name))
   const manualTitles = new Map(personalManuals.map((m) => [m.name, manualLabel(m)]))
   const matched = slashQuery === null || !commands ? [] : matchCommands(commands, slashQuery)
-  // 📘 매뉴얼·/ 명령 버튼으로 열면 그쪽만 보인다
+  // ＋ 메뉴 '매뉴얼대로 시키기'로 열면 매뉴얼만 보인다
   const [slashMode, setSlashMode] = useState<SlashMode>('all')
   useEffect(() => {
     if (slashQuery === null) setSlashMode('all')
@@ -778,7 +860,7 @@ function Composer({ room, onSend }: { room: RoomInfo | undefined; onSend: (input
   const handleSlashPick = (i: number, isEnter = false) => {
     const command = slashCommands[i]
     const filled = draft.replace(/\/\S*$/, `/${command.name}`)
-    // 버튼을 누를 때 쓰고 있던 글은 명령 뒤에 다시 붙인다
+    // 메뉴로 열 때 쓰고 있던 글은 명령 뒤에 다시 붙인다
     const rest = slashRest.current
     slashRest.current = ''
     if (rest) return setDraft(`${filled} ${rest}`)
@@ -787,13 +869,15 @@ function Composer({ room, onSend }: { room: RoomInfo | undefined; onSend: (input
   }
   const slashKeys = useSlashKeys(slashCommands.length, slashQuery, handleSlashPick)
 
-  const draftFiles = useDraftAttachments(`${draftKey}:files`)
+  // 20MB를 넘어 빠진 첨부 — 입력칸 위에 알리고, 보내지 못하면 실패 상자에도 적는다
+  const [tooBig, setTooBig] = useState<File[]>([])
+  const draftFiles = useDraftAttachments(`${draftKey}:files`, (big) => setTooBig((prev) => [...prev, ...big]))
   // 답장: 입력칸 위 인용 줄. 멘션 없이 직원 말에 답하면 그 직원이 받는다
   const reply = useOffice((s) => s.chatReply)
   const setReply = useOffice((s) => s.setChatReply)
   const replied = useOffice((s) => (s.chatReply ? s.chat.find((m) => m.id === s.chatReply!.id) : undefined))
   const replyStaff = replied && (!parsed || parsed.matched.length === 0) ? staffById.get(replied.from) : undefined
-  // 다른 화면이 넣어 달라는 글(예약 고치기·다시 보내기·🔁)
+  // 다른 화면이 넣어 달라는 글(예약 고치기·다시 보내기·수정 요청·빈 방 예시)
   const chatDraft = useOffice((s) => s.chatDraft)
   useEffect(() => {
     if (!chatDraft) return
@@ -809,33 +893,34 @@ function Composer({ room, onSend }: { room: RoomInfo | undefined; onSend: (input
   }, [reply?.id, reply?.mode])
   // 방을 옮기면 답장 줄을 내린다 (다른 방 메시지에 답하지 않게)
   useEffect(() => () => setReply(null), [room?.room, setReply])
-  // 직원 패널처럼: 일하는 직원에게는 기본(Enter)이 '끝나면 보내기'(대기 메시지), '지금 끼어들기'는 하던 일을 멈추고 바로 전한다
-  const handleSend = async (typed = draft, mode: ChatSendMode = 'wait') => {
+  // 전달 방식(시안 '전달 방식 고르기'): 기본 '끝나면 전달'(일하는 직원은 하던 일이 끝나면 받는다), '지금 전달'은 하던 일을 멈추고 바로
+  const [mode, setMode] = useState<ChatSendMode>('wait')
+  const [menu, setMenu] = useState<'plus' | 'mode' | 'reserve' | null>(null)
+  const handleSend = async (typed = draft, sendMode: ChatSendMode = mode) => {
     const text = typed.trim()
     if (!text && draftFiles.files.length === 0) return
-    // 보낼 글·첨부를 떼어 두고 먼저 비운다 — 연타로 두 번 가지 않고, 그새 붙인 새 파일은 지우지 않는다. 못 보내면 되돌린다
+    // 보낼 글·첨부를 떼어 두고 먼저 비운다 — 연타로 두 번 가지 않고, 그새 붙인 새 파일은 지우지 않는다. 못 보내면 '보내지 못했어요' 상자로
     const files = draftFiles.files
+    const skipped = tooBig.map((f) => ({ name: f.name, size: f.size }))
     setDraft('')
     draftFiles.clear()
+    setTooBig([])
     slashRest.current = ''
     const replyTo = reply?.id
     setReply(null)
     try {
       const attachments = await draftFiles.upload(files)
-      if (!(await onSend({ text, attachments, room: room?.room, mode, replyTo }))) throw new Error('send failed')
+      if (!(await onSend({ text, attachments, room: room?.room, mode: sendMode, replyTo }))) throw new Error('send failed')
     } catch {
-      setDraft((d) => keepNewer(d, typed))
-      draftFiles.restore(files)
-      showToast(t('common.sendFailedKept'))
+      addFailed({ room: roomKey(room?.room), text, files, mode: sendMode, replyTo, ...(skipped.length ? { skipped } : {}) })
     }
   }
-  // 보내기 옆 ▾: 예약 보내기·반복 지시
-  const [isReserveOpen, setIsReserveOpen] = useState(false)
+  // 예약 보내기·반복 지시 (전달 방식 메뉴의 '예약…')
   const [reserveNote, setReserveNote] = useState('')
   const handleReserve = async (pick: Parameters<typeof reservationInput>[0]) => {
     const text = draft.trim()
     if (!text) return setReserveNote(t('chat.reserve.empty'))
-    setIsReserveOpen(false)
+    setMenu(null)
     setReserveNote('')
     const files = draftFiles.files
     setDraft('')
@@ -847,7 +932,7 @@ function Composer({ room, onSend }: { room: RoomInfo | undefined; onSend: (input
     } catch {
       setDraft((d) => keepNewer(d, text))
       draftFiles.restore(files)
-      showToast(t('common.sendFailedKept'))
+      showToast({ kind: 'err', title: t('common.sendFailedKept') })
     }
   }
   // 같은 이름의 직원·팀·랩이 있으면 "@디자인(팀)"처럼 종류를 붙여 고른 대상에게 가게 한다
@@ -884,25 +969,31 @@ function Composer({ room, onSend }: { room: RoomInfo | undefined; onSend: (input
   }
   const handleKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => slashKeys.onKeyDown(e) || mentionKeys.onKeyDown(e) || closeMentions(e) || handleComposerKey(e, () => void handleSend(), setDraft)
 
-  // 멘션 없이 보내면 누가 받는지: 전체 방은 알맞은 한 명, 팀·랩 방은 팀장·랩 리드(없으면 방 안에서 한 명)
+  // 멘션 없이 보내면 누가 받는지: 전체 방은 알맞은 한 명, 팀·랩 방·리더 있는 단체방은 리더(없으면 방 안에서 한 명)
   const roomLead = room?.leadId ? staffById.get(room.leadId) : undefined
 
-  // 📘 매뉴얼·/ 명령 버튼: 받는 사람(멘션 → 없으면 멘션 없이 보낼 때 받을 직원: 팀장·랩장, 전체 방은 알맞은 한 명)의
-  // "@이름 /"를 넣어 바로 메뉴를 띄운다. 쓰던 글은 고른 명령 뒤에 다시 붙인다
+  // ＋ 메뉴 '매뉴얼대로 시키기'·'명령어 목록': 받는 사람(멘션 → 없으면 멘션 없이 보낼 때 받을 직원)의 "@이름 /"를 넣는다. 쓰던 글은 고른 명령 뒤에 다시 붙인다
   const slashRest = useRef('')
-  const openSlash = (mode: 'manual' | 'command') => {
+  const fallbackId = useMemo(() => {
     const members = (room ? chatRoomMembers(room, hired) : hired).filter(countsAsStaff)
     const leadIds = new Set([...teams, ...labs].map((g) => g.leadId))
-    const fallbackId = chatResponder('', room, members.map((s) => ({ id: s.id, role: s.role, status: s.status, isOverBudget: false, isLead: leadIds.has(s.id) })))
+    return chatResponder('', room, members.map((s) => ({ id: s.id, role: s.role, status: s.status, isOverBudget: false, isLead: leadIds.has(s.id) })))
+  }, [room, hired, teams, labs])
+  const openSlash = (slash: 'manual' | 'command', command?: string) => {
     const next = slashButtonDraft(draft, targets, fallbackId)
     if (!next) return
+    setMenu(null)
+    if (command) {
+      setDraft(`${next.draft}${command} ${next.rest}`.trimEnd() + ' ')
+      return focusEnd()
+    }
     slashRest.current = next.rest
-    setSlashMode(mode)
+    setSlashMode(slash)
     setDraft(next.draft)
     focusEnd()
   }
 
-  // 받는 사람 중 지금 일하는 직원 — 있으면 보내기 버튼이 '끝나면 보내기 · 지금 끼어들기'로 바뀐다 (결재 대기·/명령·다른 PC 직원은 바로 보낸다)
+  // 받는 사람 중 지금 일하는 직원 — 있으면 입력칸 위에 '일하는 중' 안내 (전달 방식이 뜻을 갖는다)
   const targetIds = parsed && parsed.matched.length > 0 ? parsed.recipientIds : replyStaff ? [replyStaff.id] : roomLead ? [roomLead.id] : []
   const busy = targetIds.flatMap((id) => {
     const s = staffById.get(id)
@@ -914,17 +1005,17 @@ function Composer({ room, onSend }: { room: RoomInfo | undefined; onSend: (input
   const noneLabel = replyStaff
     ? t('chat.reply.to', { name: replyStaff.name })
     : !room
-    ? t('chat.recipientsNone')
-    : room.kind === 'group'
-      ? t('chat.group.recipients')
+      ? t('chat.recipientsNone')
       : roomLead
         ? t(isLab ? 'chat.labRoom.recipientsLead' : 'chat.room.recipientsLead', { name: roomLead.name })
-        : t(isLab ? 'chat.labRoom.recipientsNoLead' : 'chat.room.recipientsNoLead')
-
-  // 세로 폰: 멘션 없이 보내면 기본 받는 사람(답장 상대·팀장·랩 리드)에게 가는 게 당연하니 따로 표시하지 않는다
+        : room.kind === 'group'
+          ? t('chat.group.recipients')
+          : t(isLab ? 'chat.labRoom.recipientsNoLead' : 'chat.room.recipientsNoLead')
+  // 멘션 없이 보내면 기본 받는 사람(답장 상대·리더)에게 가는 게 당연하니 받는 사람 줄은 @를 쓸 때·기본이 없을 때만
   const hasDefaultRecipient = Boolean(replyStaff ?? roomLead)
+  const room4netWait = useRoomPeople(room).filter((s) => s.status === 'netWait')
   return (
-    <div className="typing:py-2 split:px-3 split:py-2 slim:px-3 slim:py-2 relative border-t p-4">
+    <div className="border-line bg-surface relative flex shrink-0 flex-col gap-2 border-t px-3 pt-2 pb-[34px] md:px-4 md:py-3">
       {slashQuery !== null && (
         <SlashMenu
           query={slashQuery}
@@ -971,106 +1062,247 @@ function Composer({ room, onSend }: { room: RoomInfo | undefined; onSend: (input
           ))}
         </div>
       )}
-      <ReservationCards room={room?.room} />
-      <RoomWaiting room={room?.room} />
-      {/* 세로 폰: 여백을 보이는 줄에만 줘서, 비어 있을 때 입력줄 위가 아래보다 넓어지지 않게 (위아래 8 = 8) */}
-      <div className="slim:mb-0 slim:[&>*]:mb-1 mx-auto mb-2 max-w-3xl">
-        {reply && <ReplyBar reply={reply} onCancel={() => setReply(null)} />}
-        <DraftAttachments files={draftFiles.files} onRemove={draftFiles.remove} />
-        {/* 분할·세로 폰은 받는 사람 줄을 @를 쓸 때만 */}
-        {parsed && <div className={cn(parsed.matched.length === 0 && 'split:hidden', parsed.matched.length === 0 && hasDefaultRecipient && 'slim:hidden')}><Recipients parsed={parsed} staffOf={(id) => staffById.get(id)} hasStaff={hired.length > 0} noneLabel={noneLabel} /></div>}
-        {isBusySend && (
-          <p className="text-status-working mt-1 flex items-center gap-1.5 text-xs">
-            <span className="bg-status-working size-1.5 shrink-0 animate-pulse rounded-full" />
-            {t('chat.busyNote', { names: busy.map((s) => s.name).join(', ') })}
-          </p>
-        )}
-      </div>
-      <div className="mx-auto flex max-w-3xl items-end gap-2">
-        <AttachButton onPick={draftFiles.add} className="split:hidden slim:hidden size-9" />
-        {/* 분할·세로 폰: 첨부·예약·매뉴얼·명령을 ＋ 하나에 (기존 버튼·흐름 그대로). 폰은 ＋도 보내기처럼 원으로, 입력창도 버튼과 같은 높이(40)로 맞춘다 */}
-        <PopMenu icon={<PlusIcon />} label={t('chat.plusMenu')} className="split:block slim:block hidden" buttonClassName="phone:bg-primary/10 phone:text-primary phone:hover:bg-primary/15">
-          {(close) => (
-            <>
-              <AttachButton onPick={(files) => (draftFiles.add(files), close())} className="hover:bg-accent flex min-h-9 items-center gap-2 rounded-lg px-2.5 text-left text-sm">
-                <PaperclipIcon className="size-4" />
-                {t('attach.attach')}
-              </AttachButton>
-              <PopMenuItem icon={<DuoIcon name="schedule" size={16} />} onClick={() => (close(), setIsReserveOpen(true))}>
-                {t('chat.reserve.menu')}
-              </PopMenuItem>
-              {hired.length > 0 && (
-                <>
-                  <PopMenuItem onClick={() => (close(), openSlash('manual'))}>
-                    <IconText text={t('slashMenu.manualButton')} size={16} />
-                  </PopMenuItem>
-                  <PopMenuItem onClick={() => (close(), openSlash('command'))}>{t('slashMenu.button')}</PopMenuItem>
-                </>
-              )}
-            </>
-          )}
-        </PopMenu>
-        <MentionTextarea
-          id={inputId}
-          aria-expanded={isMentionOpen}
-          aria-controls={isMentionOpen ? `${inputId}-mentions` : undefined}
-          aria-activedescendant={isMentionOpen ? mentionOptionId(mentionKeys.active) : undefined}
-          value={draft}
-          targets={targets}
-          onChange={(e) => {
-            setDraft(e.target.value)
-            setClosedDraft(null)
-          }}
-          onKeyDown={handleKeyDown}
-          {...draftFiles.bind}
-          rows={1}
-          placeholder={t(byKind(room, { all: 'chat.placeholder', team: 'chat.room.placeholder', lab: 'chat.labRoom.placeholder', group: 'chat.group.placeholder' }), { all: ALL_MENTION, newline: String(NEWLINE_HINT) })}
-          className="field-sizing-content placeholder:truncate placeholder-shown:field-sizing-fixed placeholder-shown:h-9 placeholder-shown:overflow-hidden placeholder-shown:whitespace-nowrap max-h-32 min-h-9 resize-none py-[7px] phone:min-h-10 phone:placeholder-shown:h-10"
+      {menu === 'plus' && (
+        <PlusMenu
+          hasStaff={hired.length > 0}
+          commandsFor={fallbackId}
+          onAttach={(files) => (draftFiles.add(files), setMenu(null))}
+          onManual={() => openSlash('manual')}
+          onCommand={(name) => openSlash('command', `/${name}`)}
+          onClose={() => setMenu(null)}
         />
-        {isBusySend ? (
-          <div className="flex shrink-0 gap-1">
-            <Button variant="ghost" className="px-2 text-xs" onClick={() => void handleSend()} title={t('staffPanel.composer.queueTitle')}>
-              {t('staffPanel.composer.queue')}
-            </Button>
-            <Button className="px-2.5 text-xs" onClick={() => void handleSend(draft, 'now')} title={t('staffPanel.composer.interruptTitle')}>
-              <ZapIcon /> {t('staffPanel.composer.interrupt')}
-            </Button>
-          </div>
-        ) : (
-          /* 폰: 직원 패널·비서 보내기처럼 정원 */
-          <Button onClick={() => void handleSend()} disabled={!hasDraft} className="phone:w-10 phone:px-0" title={t('secretary.send')} aria-label={t('secretary.send')} data-tour="tut-send">
-            <SendIcon />
-          </Button>
-        )}
-        <Button variant="ghost" className="split:hidden slim:hidden w-6 shrink-0 px-0" onClick={() => setIsReserveOpen((v) => !v)} title={t('chat.reserve.menu')} aria-label={t('chat.reserve.menu')} aria-expanded={isReserveOpen}>
-          <ChevronDownIcon />
-        </Button>
-      </div>
-      {isReserveOpen && (
+      )}
+      {menu === 'mode' && (
+        <ModeMenu
+          mode={mode}
+          onPick={(m) => (setMode(m), setMenu(null))}
+          onReserve={() => setMenu('reserve')}
+          onClose={() => setMenu(null)}
+        />
+      )}
+      {menu === 'reserve' && (
         <ReserveMenu
           onPick={(p) => void handleReserve(p)}
           onSendNow={() => {
-            setIsReserveOpen(false)
+            setMenu(null)
             void handleSend()
           }}
           onClose={() => {
-            setIsReserveOpen(false)
+            setMenu(null)
             setReserveNote('')
           }}
         />
       )}
-      {reserveNote && <p className="text-status-waiting mx-auto mt-1 max-w-3xl text-xs">{reserveNote}</p>}
-      {hired.length > 0 && (
-        <div className="typing:hidden split:hidden slim:hidden mx-auto mt-1 flex max-w-3xl items-center gap-1">
-          <Button size="sm" variant="ghost" className="h-7 px-2 text-xs" onClick={() => openSlash('manual')} title={t('chat.manualButtonTitle')}>
-            <IconText text={t('slashMenu.manualButton')} size={13} />
-          </Button>
-          <Button size="sm" variant="ghost" className="h-7 px-2 text-xs" onClick={() => openSlash('command')} title={t('chat.commandButtonTitle')}>
-            {t('slashMenu.button')}
-          </Button>
+      {/* 연결 끊김: 이 방 사람이 인터넷 연결을 기다리는 중이면 입력 줄 위 띠 */}
+      {room4netWait.length > 0 && <NetWaitBanner people={room4netWait} />}
+      <ReservationCards room={room?.room} />
+      <RoomWaiting room={room?.room} />
+      {(reply || draftFiles.files.length > 0 || tooBig.length > 0 || parsed || isBusySend) && (
+        <div className="flex flex-col gap-1 empty:hidden">
+          {reply && <ReplyBar reply={reply} onCancel={() => setReply(null)} />}
+          <DraftAttachments files={draftFiles.files} onRemove={draftFiles.remove} />
+          {tooBig.length > 0 && (
+            <p className="text-wait m-0 flex items-start gap-1.5 text-xs max-md:text-sm">
+              <span className="flex-1">{tooBig.map((f) => t('talk.attach.tooBig', { name: f.name, size: sizeText(f.size) })).join(' ')}</span>
+              <button type="button" onClick={() => setTooBig([])} aria-label={t('common.close')} className="shrink-0">
+                <XIcon className="size-3.5" />
+              </button>
+            </p>
+          )}
+          {parsed && (parsed.matched.length > 0 || !hasDefaultRecipient) && <Recipients parsed={parsed} staffOf={(id) => staffById.get(id)} hasStaff={hired.length > 0} noneLabel={noneLabel} />}
+          {isBusySend && (
+            <p className="text-muted-foreground m-0 flex items-center gap-1.5 text-xs max-md:text-sm">
+              <span className="bg-status-working size-1.5 shrink-0 animate-pulse rounded-full motion-reduce:animate-none" />
+              {t('talk.busyNote', { names: busy.map((s) => s.name).join(', '), mode: t(MODE_LABEL[mode]) })}
+            </p>
+          )}
         </div>
       )}
+      <div className="flex min-w-0 items-end gap-2">
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          disabled={isDisabled}
+          onClick={() => setMenu((v) => (v === 'plus' ? null : 'plus'))}
+          aria-label={t('talk.plus.label')}
+          aria-haspopup="menu"
+          aria-expanded={menu === 'plus'}
+          className={cn('bg-fill size-11 shrink-0 rounded-full max-md:size-12', menu === 'plus' && 'bg-sel text-primary-press shadow-[inset_0_0_0_2px_var(--primary)]')}
+        >
+          <PlusIcon className="size-5" />
+        </Button>
+        <div className={cn('bg-fill flex min-h-11 min-w-0 flex-1 items-end gap-1.5 rounded-[22px] py-1 pr-1.5 pl-4 max-md:min-h-12 max-md:pr-0', menu === 'plus' && 'pointer-events-none')} inert={menu === 'plus' || undefined}>
+          <MentionTextarea
+            id={inputId}
+            aria-expanded={isMentionOpen}
+            aria-controls={isMentionOpen ? `${inputId}-mentions` : undefined}
+            aria-activedescendant={isMentionOpen ? mentionOptionId(mentionKeys.active) : undefined}
+            value={draft}
+            targets={targets}
+            disabled={isDisabled}
+            onChange={(e) => {
+              setDraft(e.target.value)
+              setClosedDraft(null)
+            }}
+            onKeyDown={handleKeyDown}
+            {...draftFiles.bind}
+            rows={1}
+            placeholder={isDisabled ? t('talk.loadingInput') : t('talk.input.room')}
+            className="field-sizing-content placeholder-shown:field-sizing-fixed placeholder:text-muted-foreground max-h-32 min-h-9 flex-1 resize-none border-0 bg-transparent px-0 py-[7px] text-sm leading-5 shadow-none placeholder-shown:h-9 placeholder-shown:overflow-hidden placeholder-shown:whitespace-nowrap focus-visible:ring-0 max-md:min-h-10 max-md:text-base max-md:leading-6"
+          />
+          <button
+            type="button"
+            disabled={isDisabled}
+            onClick={() => setMenu((v) => (v === 'mode' ? null : 'mode'))}
+            aria-label={t('talk.mode.label')}
+            aria-haspopup="menu"
+            aria-expanded={menu === 'mode' || menu === 'reserve'}
+            className="bg-fill hover:bg-fill-hover mb-0.5 inline-flex h-8 shrink-0 items-center gap-0.5 rounded-full px-2.5 text-xs font-semibold whitespace-nowrap max-md:mb-0 max-md:h-12 max-md:rounded-l-none max-md:bg-transparent max-md:pr-3 max-md:pl-2 max-md:text-sm max-md:text-muted-foreground"
+          >
+            {t(MODE_LABEL[mode])}
+            <ChevronDownIcon className="size-3.5" />
+          </button>
+        </div>
+        <Button onClick={() => void handleSend()} disabled={!hasDraft || isDisabled} size="icon" className="size-11 shrink-0 rounded-full max-md:size-12" title={t('secretary.send')} aria-label={t('secretary.send')} data-tour="tut-send">
+          <SendIcon className="size-5" />
+        </Button>
+      </div>
+      {reserveNote && <p className="text-wait m-0 text-xs">{reserveNote}</p>}
+      <KeyHint />
     </div>
+  )
+}
+
+/** 입력 줄 위 연결 끊김 띠: '! 류데이터 인터넷 연결 대기 · 3분째' — 연결되면 직원이 이어서 한다 */
+function NetWaitBanner({ people }: { people: Staff[] }) {
+  const now = useNow(30_000)
+  const first = people[0]
+  const minutes = Math.max(1, Math.floor((now - first.statusSince) / 60_000))
+  return (
+    <div role="status" className="bg-err-bg flex items-start gap-2.5 rounded-card px-4 py-3 text-sm leading-5 max-md:text-base">
+      <div className="min-w-0 flex-1">
+        <b className="text-err block">! {t('talk.net.title', { names: people.map((s) => s.name).join(', '), count: minutes })}</b>
+        <span className="text-muted-foreground text-xs max-md:text-sm">{t('talk.net.desc')}</span>
+      </div>
+    </div>
+  )
+}
+
+/** 메뉴 바깥을 누르거나 Esc면 닫는다 */
+function useDismiss(ref: React.RefObject<HTMLElement | null>, onClose: () => void) {
+  useEffect(() => {
+    const onDown = (e: PointerEvent) => {
+      const target = e.target as HTMLElement
+      // ＋·전달 방식 단추를 다시 누르면 그 단추가 닫는다 (여기서 닫고 다시 여는 깜빡임 없이)
+      if (ref.current?.contains(target) || target.closest('[aria-haspopup="menu"]')) return
+      onClose()
+    }
+    const onKey = (e: globalThis.KeyboardEvent) => e.key === 'Escape' && onClose()
+    document.addEventListener('pointerdown', onDown)
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('pointerdown', onDown)
+      document.removeEventListener('keydown', onKey)
+    }
+  }, [ref, onClose])
+}
+
+/** 메뉴 한 줄 (시안 .chat-pmi) */
+function MenuRow({ icon, children, onClick, isOn, hint }: { icon?: ReactNode; children: ReactNode; onClick: () => void; isOn?: boolean; hint?: string }) {
+  return (
+    <button type="button" role="menuitem" onClick={onClick} className={cn('text-foreground flex min-h-12 w-full items-center gap-2.5 rounded-full px-3.5 py-1.5 text-left text-sm leading-5 hover:bg-(--fill) max-md:text-base max-md:leading-6', isOn && 'bg-fill font-semibold')}>
+      {icon && <span className="flex shrink-0 [&_svg]:size-[18px]">{icon}</span>}
+      <span className="flex min-w-0 flex-1 flex-col">
+        {children}
+        {hint && <span className="text-muted-foreground text-xs font-normal max-md:text-sm">{hint}</span>}
+      </span>
+    </button>
+  )
+}
+
+/** 메뉴 판: PC는 입력 줄 위 팝오버(340), 폰은 화면 아래 시트 + 손잡이 */
+function MenuSheet({ label, children, onClose, align = 'left' }: { label: string; children: ReactNode; onClose: () => void; align?: 'left' | 'right' }) {
+  const ref = useRef<HTMLDivElement>(null)
+  useDismiss(ref, onClose)
+  return (
+    <>
+      <div aria-hidden className="fixed inset-0 z-30 bg-black/20 md:hidden" />
+      <div
+        ref={ref}
+        role="menu"
+        aria-label={label}
+        className={cn(
+          'bg-surface z-40 rounded-card p-1.5 shadow-(--shadow-win)',
+          'md:absolute md:bottom-[calc(100%-4px)] md:w-[340px] md:max-w-[calc(100%-24px)]',
+          align === 'left' ? 'md:left-3' : 'md:right-3',
+          'max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:rounded-b-none max-md:px-2 max-md:pt-2 max-md:pb-[34px] max-md:before:mx-auto max-md:before:mb-2 max-md:before:block max-md:before:h-[5px] max-md:before:w-9 max-md:before:rounded-[3px] max-md:before:bg-(--grabber)',
+        )}
+      >
+        {children}
+      </div>
+    </>
+  )
+}
+
+/** ＋ 메뉴 (시안 plus-menu): 파일 붙이기 / 매뉴얼대로 시키기 / ─ / 고급: 명령어 목록 ▾, 맨 아래 '명령어를 몰라도 말로 시키면 돼요' */
+function PlusMenu({ hasStaff, commandsFor, onAttach, onManual, onCommand, onClose }: { hasStaff: boolean; commandsFor: string | null; onAttach: (files: FileList | null) => void; onManual: () => void; onCommand: (name: string) => void; onClose: () => void }) {
+  const [isCmdsOpen, setIsCmdsOpen] = useState(false)
+  const commands = useStaffCommands(isCmdsOpen && commandsFor ? [commandsFor] : [], isCmdsOpen && Boolean(commandsFor))
+  return (
+    <MenuSheet label={t('talk.plus.label')} onClose={onClose}>
+      <AttachButton onPick={onAttach} className="text-foreground flex min-h-12 w-full items-center gap-2.5 rounded-full px-3.5 py-1.5 text-left text-sm hover:bg-(--fill) max-md:text-base">
+        <PaperclipIcon className="size-[18px]" />
+        {t('talk.plus.attach')}
+      </AttachButton>
+      {hasStaff && (
+        <MenuRow icon={<BookOpenIcon />} onClick={onManual}>
+          {t('talk.plus.manual')}
+        </MenuRow>
+      )}
+      {hasStaff && (
+        <>
+          <div role="separator" className="bg-line mx-0 my-1 h-px" />
+          <button type="button" role="menuitem" aria-expanded={isCmdsOpen} onClick={() => setIsCmdsOpen((v) => !v)} className={cn('text-foreground flex min-h-12 w-full items-center gap-2.5 rounded-full px-3.5 py-1.5 text-left text-sm hover:bg-(--fill) max-md:text-base', isCmdsOpen && 'bg-fill font-semibold')}>
+            <span className="bg-surface-2 inline-flex h-[22px] shrink-0 items-center rounded-full px-2 text-xs font-semibold">{t('talk.plus.advanced')}</span>
+            <span className="min-w-0 flex-1">{t('talk.plus.commands')}</span>
+            <ChevronDownIcon className={cn('size-4 transition-transform', isCmdsOpen && 'rotate-180')} />
+          </button>
+          {isCmdsOpen && (
+            <div role="group" aria-label={t('talk.plus.commands')} className="bg-surface-2 mx-0.5 mb-1 max-h-60 overflow-y-auto rounded-in">
+              <span className="text-muted-foreground block px-2.5 pt-1.5 text-xs font-bold max-md:text-sm">{t('talk.plus.commandsHead')}</span>
+              {!commandsFor && <p className="text-muted-foreground m-0 px-2.5 py-2 text-[13px]">{t('talk.plus.noOne')}</p>}
+              {commandsFor && !commands && <p className="text-muted-foreground m-0 px-2.5 py-2 text-[13px]">{t('talk.loadingShort')}</p>}
+              {commands?.map((c) => (
+                <button key={c.name} type="button" role="menuitem" onClick={() => onCommand(c.name)} className="border-line flex min-h-10 w-full flex-wrap items-baseline gap-2 border-t px-2.5 py-2 text-left text-[13px] leading-5 first-of-type:border-t-0 hover:bg-(--fill) max-md:min-h-12 max-md:text-base">
+                  <code className="text-primary-press font-mono font-semibold">/{c.name}</code>
+                  <span className="text-muted-foreground min-w-0">{commandDescription(c)}</span>
+                </button>
+              ))}
+            </div>
+          )}
+        </>
+      )}
+      <p className="text-muted-foreground m-0 px-3.5 pt-1.5 pb-2 text-xs max-md:text-base">{t('talk.plus.note')}</p>
+    </MenuSheet>
+  )
+}
+
+/** 전달 방식 메뉴: 지금 전달 / 끝나면 전달 / ─ / 예약… */
+function ModeMenu({ mode, onPick, onReserve, onClose }: { mode: ChatSendMode; onPick: (m: ChatSendMode) => void; onReserve: () => void; onClose: () => void }) {
+  return (
+    <MenuSheet label={t('talk.mode.label')} onClose={onClose} align="right">
+      <MenuRow isOn={mode === 'now'} onClick={() => onPick('now')} hint={t('talk.mode.nowHint')}>
+        {t('talk.mode.now')}
+      </MenuRow>
+      <MenuRow isOn={mode === 'wait'} onClick={() => onPick('wait')} hint={t('talk.mode.waitHint')}>
+        {t('talk.mode.wait')}
+      </MenuRow>
+      <div role="separator" className="bg-line my-1 h-px" />
+      <MenuRow onClick={onReserve} hint={t('talk.mode.reserveHint')}>
+        {t('talk.mode.reserve')}
+      </MenuRow>
+    </MenuSheet>
   )
 }
 
@@ -1083,12 +1315,12 @@ function TargetIcon({ target: tg, staff }: { target: MentionTarget; staff: Staff
 /** 보내기 전에 누가 받는지 보여 주는 줄 */
 function Recipients({ parsed, staffOf, hasStaff, noneLabel }: { parsed: ReturnType<typeof parseMentions>; staffOf: (id: string) => Staff | undefined; hasStaff: boolean; noneLabel: string }) {
   if (!hasStaff) return null
-  if (parsed.matched.length === 0) return <p className="text-muted-foreground mt-1 text-xs">{noneLabel}</p>
+  if (parsed.matched.length === 0) return <p className="text-muted-foreground m-0 text-xs max-md:text-sm">{noneLabel}</p>
   return (
-    <div className="text-muted-foreground mt-1 flex flex-wrap items-center gap-1.5 text-xs">
+    <div className="text-muted-foreground flex flex-wrap items-center gap-1.5 text-xs max-md:text-sm">
       {t('chat.recipients')} ·
       {parsed.matched.map((tg) => (
-        <span key={tg.key} className={cn('flex items-center gap-1 rounded-md border px-1.5 py-0.5', tg.memberIds.length === 0 && 'border-dashed opacity-60')}>
+        <span key={tg.key} className={cn('bg-fill flex items-center gap-1 rounded-full px-2 py-0.5', tg.memberIds.length === 0 && 'opacity-60')}>
           <TargetIcon target={tg} staff={staffOf(tg.memberIds[0])} />
           <span className="text-foreground max-w-[10rem] truncate">{tg.name}</span>
           {tg.kind !== 'staff' && <span className="tabular-nums">{tg.memberIds.length === 0 ? t('chat.noMembers') : tg.memberIds.length}</span>}

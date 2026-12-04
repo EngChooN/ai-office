@@ -299,6 +299,8 @@ export interface ChatGroup {
   color: string
   teamIds: string[]
   labIds: string[]
+  /** 주 팀 — 이 팀 리더가 방의 리더(멘션 없는 글을 받아 기획·배정). 옛 단체방은 없음(리더 없음, 방 안에서 알맞은 한 명) */
+  leadTeamId?: string
 }
 
 /** 업무 매뉴얼 = Claude Code 스킬. 개인 매뉴얼은 직원에게, 프로세스 매뉴얼은 팀·랩에 교육한다 */

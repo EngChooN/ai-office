@@ -15,13 +15,16 @@ const FILE_MAX_BYTES = 20 * 1024 * 1024
 const NO_FILES: File[] = []
 
 /** 입력창에 붙일 파일 상태: 붙여넣기·끌어다 놓기·파일 선택 → 보낼 때 앱 첨부 폴더에 저장. key를 주면 다른 화면에 갔다 와도 남는다 (lib/drafts) */
-export function useDraftAttachments(key?: string) {
+/** onTooBig: 20MB를 넘어 빠진 파일을 알려 받는다 (대화방은 '…은 20MB를 넘어 빠졌어요' 안내, 없으면 예전처럼 조용히 뺀다) */
+export function useDraftAttachments(key?: string, onTooBig?: (files: File[]) => void) {
   const local = useState<File[]>(NO_FILES)
   const kept = useDraft<File[]>(key ?? '', NO_FILES)
   const [files, setFiles] = key ? kept : local
   const add = (list: FileList | File[] | null) => {
-    const picked = [...(list ?? [])].filter((f) => f.size <= FILE_MAX_BYTES)
+    const all = [...(list ?? [])]
+    const picked = all.filter((f) => f.size <= FILE_MAX_BYTES)
     if (picked.length) setFiles((prev) => [...prev, ...picked])
+    if (onTooBig && picked.length < all.length) onTooBig(all.filter((f) => f.size > FILE_MAX_BYTES))
   }
   const remove = (i: number) => setFiles((prev) => prev.filter((_, idx) => idx !== i))
   const clear = () => setFiles([])

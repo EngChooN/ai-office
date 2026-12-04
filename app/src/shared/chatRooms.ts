@@ -8,7 +8,7 @@ import type { ChatGroup, ChatMessage, Lab, Staff, Team } from './types'
 
 type TeamLike = Pick<Team, 'id' | 'name' | 'leadId' | 'kind'> & { isPractice?: boolean; color?: string }
 type LabLike = Pick<Lab, 'id' | 'name' | 'leadId' | 'memberIds'> & { isPractice?: boolean; color?: string }
-type GroupLike = Pick<ChatGroup, 'id' | 'name' | 'teamIds' | 'labIds'> & { color?: string }
+type GroupLike = Pick<ChatGroup, 'id' | 'name' | 'teamIds' | 'labIds'> & { color?: string; leadTeamId?: string }
 type StaffLike = Pick<Staff, 'id' | 'name' | 'teamId'>
 
 /** 방이 있는 팀 — project 종류(외부 프로젝트 묶음)와 튜토리얼 연습 팀은 방을 만들지 않는다 */
@@ -85,11 +85,11 @@ export function labRoomMentionTargets(lab: Pick<Lab, 'leadId' | 'memberIds'>, hi
   return mentionTargets(labRoomMembers(lab, hired), [], [])
 }
 
-/** 팀 방·랩 방·단체방 공통 정보. 단체방은 리드가 없고(멘션 없으면 방 안에서 알맞은 한 명), 지금 남아 있는 팀·프로젝트만 싣는다 */
+/** 팀 방·랩 방·단체방 공통 정보. 단체방 리드는 주 팀 리더(옛 단체방·리더 없는 팀은 없음 → 방 안에서 알맞은 한 명), 지금 남아 있는 팀·프로젝트만 싣는다 */
 export type ChatRoomInfo<T extends TeamLike = TeamLike, L extends LabLike = LabLike, G extends GroupLike = GroupLike> =
   | { kind: 'team'; room: string; name: string; leadId: string | null; team: T }
   | { kind: 'lab'; room: string; name: string; leadId: string | null; lab: L }
-  | { kind: 'group'; room: string; name: string; leadId: null; group: G; teams: T[]; labs: L[] }
+  | { kind: 'group'; room: string; name: string; leadId: string | null; group: G; teams: T[]; labs: L[] }
 
 /** room 값 → 지금 있는 팀 방·랩 방·단체방 (없어졌거나 방이 없는 팀·랩이면 undefined = 전체 방) */
 export function findRoom<T extends TeamLike, L extends LabLike, G extends GroupLike = GroupLike>(room: string | null | undefined, teams: T[], labs: L[], groups: G[] = []): ChatRoomInfo<T, L, G> | undefined {
@@ -101,7 +101,8 @@ export function findRoom<T extends TeamLike, L extends LabLike, G extends GroupL
     if (!group) return undefined
     const inTeams = roomTeams(teams).filter((t) => group.teamIds.includes(t.id))
     const inLabs = roomLabs(labs).filter((l) => group.labIds.includes(l.id))
-    return { kind: 'group', room, name: group.name, leadId: null, group, teams: inTeams, labs: inLabs }
+    const leadTeam = group.leadTeamId ? inTeams.find((t) => t.id === group.leadTeamId) : undefined
+    return { kind: 'group', room, name: group.name, leadId: leadTeam?.leadId ?? null, group, teams: inTeams, labs: inLabs }
   }
   if (parsed.kind === 'lab') {
     const lab = roomLabs(labs).find((l) => l.id === parsed.id)
@@ -140,15 +141,19 @@ export function groupAffiliations<T extends TeamLike, L extends LabLike>(info: {
 }
 
 /**
- * 새 단체방 입력 정리: 방이 있는 팀·프로젝트만 남기고(중복 제거) 둘 이상이어야 만든다. 이름이 비면 고른 이름을 이어 붙인다.
- * 둘 미만이면 null (하나면 이미 있는 팀·프로젝트 방을 쓰면 된다)
+ * 새 단체방 입력 정리: 방이 있는 팀·프로젝트만 남기고(중복 제거), 이름이 비면 고른 이름을 이어 붙인다.
+ * 주 팀(leadTeamId)이 있으면 그 팀 하나만으로도 만든다 — 주 팀은 맨 앞, 그 팀 리더가 방의 리더(시안 room-new '한 팀 + 리더').
+ * 주 팀이 없으면(옛 방식) 둘 이상이어야 한다. 모자라면 null
  */
-export function normalizeChatGroup<T extends TeamLike, L extends LabLike>(input: { name: string; teamIds: string[]; labIds: string[] }, teams: T[], labs: L[]): { name: string; teamIds: string[]; labIds: string[] } | null {
-  const pickedTeams = roomTeams(teams).filter((t) => input.teamIds.includes(t.id))
+export function normalizeChatGroup<T extends TeamLike, L extends LabLike>(input: { name: string; teamIds: string[]; labIds: string[]; leadTeamId?: string }, teams: T[], labs: L[]): { name: string; teamIds: string[]; labIds: string[]; leadTeamId?: string } | null {
+  const lead = input.leadTeamId ? roomTeams(teams).find((t) => t.id === input.leadTeamId) : undefined
+  if (input.leadTeamId && !lead) return null
+  const pickedTeams = roomTeams(teams).filter((t) => t.id !== lead?.id && input.teamIds.includes(t.id))
+  if (lead) pickedTeams.unshift(lead)
   const pickedLabs = roomLabs(labs).filter((l) => input.labIds.includes(l.id))
-  if (pickedTeams.length + pickedLabs.length < 2) return null
+  if (pickedTeams.length + pickedLabs.length < (lead ? 1 : 2)) return null
   const name = input.name.trim().slice(0, GROUP_NAME_MAX) || [...pickedTeams, ...pickedLabs].map((g) => g.name).join(' · ').slice(0, GROUP_NAME_MAX)
-  return { name, teamIds: pickedTeams.map((t) => t.id), labIds: pickedLabs.map((l) => l.id) }
+  return { name, teamIds: pickedTeams.map((t) => t.id), labIds: pickedLabs.map((l) => l.id), ...(lead ? { leadTeamId: lead.id } : {}) }
 }
 
 /** 단체방 이름 최대 길이 */

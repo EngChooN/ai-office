@@ -1,7 +1,8 @@
-// 대화방 메신저 기능 부품: 처리 상태 줄 · 답장 인용 · 보고 빠른 버튼 · 기획안 카드 · 예약 보내기 · 대화 찾기
+// 대화방 메신저 기능 부품: 처리 상태 줄 · 답장 인용 · 방 안 카드(보고·기획안) · 예약 보내기 · 대화 찾기
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
-import { ChevronDownIcon, ChevronUpIcon, CopyIcon, ReplyIcon, SearchIcon, XIcon } from 'lucide-react'
+import { CheckIcon, ChevronDownIcon, ChevronUpIcon, CopyIcon, FileTextIcon, ReplyIcon, SearchIcon, XIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { Badge } from '@/components/ui/badge'
 import { cn } from '@/lib/utils'
 import { keyName } from '@/lib/keyName'
 import { useOffice } from '@/store'
@@ -12,6 +13,7 @@ import { stepIndex } from '@shared/chatFind'
 import { useChatGroups } from './chatRoomHooks'
 import type { ChatDelivery, ChatMessage, ChatReservation, ChatReservationInput, ChatSearchHit, Staff } from '@shared/types'
 import { DuoIcon, IconText } from '@/components/duo-icon'
+import { openWorkCard } from '@/features/work/workUi'
 
 const TIME_FMT: Intl.DateTimeFormatOptions = { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }
 
@@ -69,7 +71,7 @@ export function DeliveryLine({ message: m, isStatic = false }: { message: ChatMe
   const cardId = list.find((d) => d.taskId && tasks.some((x) => x.id === d.taskId))?.taskId
   const card = cardId ? tasks.find((x) => x.id === cardId) : undefined
   const cardLink = card && !isStatic && (
-    <button type="button" onClick={() => useOffice.getState().setView('board')} title={t('chat.delivery.cardTitle')} className="hover:text-foreground max-w-48 truncate underline-offset-2 hover:underline">
+    <button type="button" onClick={() => openWorkCard(card.id)} title={t('chat.delivery.cardTitle')} className="hover:text-foreground max-w-48 truncate underline-offset-2 hover:underline">
       <DuoIcon name="meeting" size={14} className="mr-1" />{card.title}
     </button>
   )
@@ -175,20 +177,60 @@ export function ReplyBar({ reply, onCancel }: { reply: { id: number; mode: 'repl
   )
 }
 
-// ── 3. 완료 보고 빠른 버튼 ───────────────────────────────
+// ── 3. 방 안 카드 (시안 chat.js .cc): 종합 보고 · 기획안 ─────────
 
-export function ReportActions({ message: m }: { message: ChatMessage }) {
+/** 방 안 카드 껍데기: 아이콘 + 제목 + 배지, 본문·버튼. 처리한 카드는 done 한 줄로 접고 '내용 펼치기 ▾'로 본문을 연다 */
+export function RoomCard({ icon, title, badge, isWait, done, isErr, children, foot, className }: { icon: ReactNode; title: ReactNode; badge?: ReactNode; isWait?: boolean; done?: ReactNode; isErr?: boolean; children?: ReactNode; foot?: ReactNode; className?: string }) {
+  const [isOpen, setIsOpen] = useState(false)
+  return (
+    <div className={cn('bg-surface w-full max-w-[520px] min-w-0 overflow-hidden rounded-[20px] text-left shadow-[inset_0_0_0_1px_var(--line),var(--shadow-card)]', isWait && 'shadow-[inset_3px_0_0_var(--wait),inset_0_0_0_1px_var(--line),var(--shadow-card)]', className)}>
+      <div className="flex min-w-0 flex-wrap items-center gap-2 px-3.5 pt-3 pb-2">
+        <span className="text-primary flex shrink-0 [&_svg]:size-[18px]">{icon}</span>
+        <b className="min-w-0 flex-1 text-[15px] leading-[22px] [overflow-wrap:anywhere] max-md:text-base max-md:leading-6">{title}</b>
+        {badge}
+      </div>
+      {done ? (
+        <>
+          <div className={cn('mx-2.5 mb-2.5 flex flex-wrap items-center gap-1.5 rounded-in px-2.5 py-1.5 text-[13px] leading-5 font-bold max-md:min-h-11 max-md:text-[15px]', isErr ? 'bg-err-bg text-err' : 'bg-ok-bg text-ok')}>
+            {!isErr && <CheckIcon className="size-4 shrink-0" />}
+            <span className="min-w-0 flex-1">{done}</span>
+            {children && (
+              <button type="button" aria-expanded={isOpen} onClick={() => setIsOpen((v) => !v)} className="text-primary flex items-center gap-0.5 text-xs font-semibold max-md:min-h-11 max-md:text-sm">
+                {t(isOpen ? 'talk.card.fold' : 'talk.card.unfold')}
+                <ChevronDownIcon className={cn('size-3.5 transition-transform motion-reduce:transition-none', isOpen && 'rotate-180')} />
+              </button>
+            )}
+          </div>
+          {isOpen && children && <div className="flex min-w-0 flex-col gap-1.5 px-3.5 pb-3 text-[13px] leading-5 max-md:text-base max-md:leading-6">{children}</div>}
+        </>
+      ) : (
+        <>
+          {children && <div className="flex min-w-0 flex-col gap-1.5 px-3.5 pb-3 text-[13px] leading-5 max-md:text-base max-md:leading-6">{children}</div>}
+          {foot && <div className="flex flex-wrap items-center gap-2 px-3.5 pb-3.5 [&>button]:flex-[1_1_120px]">{foot}</div>}
+        </>
+      )}
+    </div>
+  )
+}
+
+/** 완료·종합 보고 카드: '확인했어요'(파랑) / '수정 요청', 아래 '더 자세히'·'카드 열기'. 확인하면 '확인했어요 · 시각' 한 줄로 접는다 */
+export function ReportCard({ message: m, isLeadReport, children }: { message: ChatMessage; isLeadReport: boolean; children: ReactNode }) {
   const hasCard = useOffice((s) => Boolean(m.taskId && s.tasks.some((x) => x.id === m.taskId)))
-  const chip = 'bg-background hover:bg-accent rounded-full border px-2.5 py-0.5 text-[11px]'
-  if (m.isPractice) return <PracticeReportDone message={m} />
+  const title = t(isLeadReport ? 'talk.card.leadReport' : 'talk.card.report')
+  if (m.isPractice)
+    return (
+      <RoomCard icon={<FileTextIcon />} title={title} foot={<PracticeReportDone message={m} />}>
+        {children}
+      </RoomCard>
+    )
   if (m.reaction?.kind === 'like')
     return (
-      <div className="mt-1 flex flex-wrap gap-1.5">
-        <button type="button" onClick={() => void window.office.reactChat(m.id, 'none')} title={t('chat.quick.unlike')} className={cn(chip, 'border-status-working/50 text-status-working')}>
-          <IconText text={t('chat.quick.liked', { time: fmtDate(m.reaction.at, { hour: '2-digit', minute: '2-digit' }) })} size={13} />
+      <RoomCard icon={<FileTextIcon />} title={title} done={t('talk.card.checked', { time: fmtDate(m.reaction.at, { hour: '2-digit', minute: '2-digit', hour12: false }) })}>
+        {children}
+        <button type="button" onClick={() => void window.office.reactChat(m.id, 'none')} className="text-muted-foreground w-fit text-xs underline-offset-2 hover:underline">
+          {t('chat.quick.unlike')}
         </button>
-        {hasCard && <CardChip className={chip} />}
-      </div>
+      </RoomCard>
     )
   const redo = () => {
     const st = useOffice.getState()
@@ -196,18 +238,32 @@ export function ReportActions({ message: m }: { message: ChatMessage }) {
     st.setChatDraft(t('chat.quick.redoPrefix'))
   }
   return (
-    <div className="mt-1 flex flex-wrap gap-1.5">
-      <button type="button" onClick={() => void window.office.reactChat(m.id, 'like')} title={t('chat.quick.likeTitle')} className={chip}>
-        <IconText text={t('chat.quick.like')} size={13} />
-      </button>
-      <button type="button" onClick={redo} className={chip}>
-        <IconText text={t('chat.quick.redo')} size={13} />
-      </button>
-      <button type="button" onClick={() => void window.office.sendChat(t('chat.quick.moreText'), [], m.room, 'wait', m.id)} className={chip}>
-        {t('chat.quick.more')}
-      </button>
-      {hasCard && <CardChip className={chip} />}
-    </div>
+    <RoomCard
+      icon={<FileTextIcon />}
+      title={title}
+      foot={
+        <>
+          <Button size="sm" onClick={() => void window.office.reactChat(m.id, 'like')} title={t('chat.quick.likeTitle')}>
+            {t('talk.card.check')}
+          </Button>
+          <Button size="sm" variant="secondary" onClick={redo}>
+            {t('talk.card.revise')}
+          </Button>
+          <span className="flex basis-full flex-wrap gap-x-3">
+            <button type="button" onClick={() => void window.office.sendChat(t('chat.quick.moreText'), [], m.room, 'wait', m.id)} className="text-primary text-xs font-semibold hover:underline max-md:min-h-11 max-md:text-sm">
+              {t('talk.card.more')}
+            </button>
+            {hasCard && (
+              <button type="button" onClick={() => m.taskId && openWorkCard(m.taskId)} title={t('chat.delivery.cardTitle')} className="text-primary text-xs font-semibold hover:underline max-md:min-h-11 max-md:text-sm">
+                {t('talk.card.openCard')}
+              </button>
+            )}
+          </span>
+        </>
+      }
+    >
+      {children}
+    </RoomCard>
   )
 }
 
@@ -222,46 +278,114 @@ function PracticeReportDone({ message: m }: { message: ChatMessage }) {
   )
 }
 
-function CardChip({ className }: { className: string }) {
-  return (
-    <button type="button" onClick={() => useOffice.getState().setView('board')} title={t('chat.delivery.cardTitle')} className={className}>
-      <IconText text={t('chat.quick.openCard')} size={13} />
-    </button>
-  )
-}
+/** 기획안 카드에 펼쳐 두는 하위 업무 수 */
+const SUBTASKS_SHOWN = 3
 
-// ── 기획안 확인 카드 ─────────────────────────────────────
-
-const NAMES_SHOWN = 3
-
+/**
+ * 기획안 카드 (방 안에서 바로 승인·수정 요청): 하위 업무·담당, '자세히'(기획안 원문), '기획안 전체 보기 ›'(결재함).
+ * 승인한 카드는 '대표 승인' 한 줄로 접고, 수정 요청·새 기획안으로 바뀜·닫힘은 배지로
+ */
 export function PlanNotice({ plan }: { plan: NonNullable<ChatMessage['plan']> }) {
   const task = useOffice((s) => s.tasks.find((x) => x.id === plan.taskId))
   const cur = task?.plan
   const status = !cur ? 'closed' : cur.proposedAt !== plan.proposedAt ? 'replaced' : cur.status === 'waiting' ? 'waiting' : cur.status === 'approved' ? 'approved' : 'revise'
-  const isWaiting = status === 'waiting'
-  const names = [...new Set((cur && cur.proposedAt === plan.proposedAt ? cur.subtasks : []).map((st) => st.assigneeName).filter(Boolean))]
-  const namesText = names.length > NAMES_SHOWN ? t('chat.plan.namesMore', { names: names.slice(0, NAMES_SHOWN).join(', '), count: names.length - NAMES_SHOWN }) : names.join(', ')
-  const pill = { waiting: 'bg-status-waiting/20 text-status-waiting', approved: 'bg-status-working/15 text-status-working', revise: 'bg-muted text-muted-foreground', replaced: 'bg-muted text-muted-foreground', closed: 'bg-muted text-muted-foreground' }[status]
+  const [isRevising, setIsRevising] = useState(false)
+  const [feedback, setFeedback] = useState('')
+  const [isBusy, setIsBusy] = useState(false)
+  const [isFailed, setIsFailed] = useState(false)
+  const subtasks = cur && cur.proposedAt === plan.proposedAt ? cur.subtasks : []
+  const review = async (isApproved: boolean) => {
+    setIsBusy(true)
+    setIsFailed(false)
+    try {
+      await window.office.reviewPlan(plan.taskId, isApproved, isApproved ? '' : feedback.trim())
+      setIsRevising(false)
+      setFeedback('')
+    } catch {
+      setIsFailed(true)
+    } finally {
+      setIsBusy(false)
+    }
+  }
+  const title = t('talk.card.planTitle', { title: task?.title ?? '' })
+  const body = (
+    <>
+      {subtasks.length > 0 && (
+        <dl className="border-line m-0 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 border-t pt-2">
+          {subtasks.slice(0, SUBTASKS_SHOWN).map((st, i) => (
+            <div key={i} className="contents">
+              <dt className="text-muted-foreground font-semibold">{st.assigneeName || t('talk.work.noOne')}</dt>
+              <dd className="m-0 [overflow-wrap:anywhere]">{st.title}</dd>
+            </div>
+          ))}
+          {subtasks.length > SUBTASKS_SHOWN && <dd className="text-muted-foreground col-span-2 m-0 text-xs">{t('talk.card.planMore', { count: subtasks.length - SUBTASKS_SHOWN })}</dd>}
+        </dl>
+      )}
+      {status === 'revise' && cur?.feedback && <p className="text-muted-foreground m-0 text-xs [overflow-wrap:anywhere]">{t('chat.plan.feedback', { text: cur.feedback })}</p>}
+      {cur?.spec && (
+        <details className="group">
+          <summary className="text-muted-foreground flex cursor-pointer list-none items-center gap-1 text-xs font-semibold max-md:min-h-11 max-md:text-sm">
+            {t('talk.card.detail')}
+            <ChevronDownIcon className="size-3.5 transition-transform group-open:rotate-180" />
+          </summary>
+          <div className="bg-surface-2 mt-1 max-h-60 overflow-y-auto rounded-in p-2.5 text-xs leading-[18px] whitespace-pre-wrap [overflow-wrap:anywhere]">{cur.spec}</div>
+        </details>
+      )}
+      <button type="button" onClick={() => useOffice.getState().openPlanInInbox(plan.taskId)} className="text-primary w-fit text-[13px] font-semibold hover:underline max-md:min-h-11 max-md:text-sm">
+        {t('talk.card.planAll')}
+      </button>
+    </>
+  )
+  if (status === 'approved')
+    return (
+      <RoomCard icon={<FileTextIcon />} title={title} done={t('talk.card.planApproved')}>
+        {body}
+      </RoomCard>
+    )
+  const badge = status === 'waiting' ? <Badge variant="wait">{t('chat.plan.waiting')}</Badge> : <Badge variant="neutral">{t(`chat.plan.${status}`)}</Badge>
   return (
-    <div className={cn('bg-card mt-1 flex w-80 max-w-full flex-col gap-1.5 rounded-xl border p-3', isWaiting && 'border-primary/50')}>
-      <div className="text-primary flex items-center gap-1.5 text-[11px] font-bold">
-        <IconText text={t(isWaiting ? 'chat.plan.title' : 'chat.plan.titleDone')} size={16} />
-        <span className={cn('rounded-full px-2 text-[10px]', pill)}>{t(`chat.plan.${status}`)}</span>
-      </div>
-      <div className="text-sm font-semibold break-words">{task?.title ?? ''}</div>
-      {names.length > 0 && <div className="text-muted-foreground text-[11px]">{t('chat.plan.meta', { count: cur?.subtasks.length ?? 0, names: namesText })}</div>}
-      {status === 'revise' && cur?.feedback && <div className="text-muted-foreground text-[11px] break-words">{t('chat.plan.feedback', { text: cur.feedback })}</div>}
-      {isWaiting && (
-        <Button size="sm" className="mt-0.5 w-fit" onClick={() => useOffice.getState().openPlanInInbox(plan.taskId)}>
-          {t('chat.plan.open')}
-        </Button>
-      )}
-      {status === 'approved' && (
-        <button type="button" onClick={() => useOffice.getState().setView('board')} className="text-primary w-fit text-[11px] underline-offset-2 hover:underline">
-          {t('chat.plan.board')}
-        </button>
-      )}
-    </div>
+    <RoomCard
+      icon={<FileTextIcon />}
+      title={title}
+      badge={badge}
+      isWait={status === 'waiting'}
+      foot={
+        status === 'waiting' &&
+        (isRevising ? (
+          <div className="flex w-full flex-col gap-2">
+            <textarea
+              autoFocus
+              value={feedback}
+              onChange={(e) => setFeedback(e.target.value)}
+              placeholder={t('talk.card.revisePlaceholder')}
+              aria-label={t('talk.card.revise')}
+              rows={2}
+              className="bg-fill w-full resize-none rounded-in px-3 py-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-(--focus) max-md:text-base"
+            />
+            <div className="flex flex-wrap gap-2">
+              <Button size="sm" disabled={isBusy || !feedback.trim()} onClick={() => void review(false)}>
+                {t('talk.card.reviseSend')}
+              </Button>
+              <Button size="sm" variant="outline" onClick={() => setIsRevising(false)}>
+                {t('common.cancel')}
+              </Button>
+            </div>
+          </div>
+        ) : (
+          <>
+            <Button size="sm" disabled={isBusy} onClick={() => void review(true)}>
+              {isBusy ? t('approval.processing') : t('talk.card.approve')}
+            </Button>
+            <Button size="sm" variant="secondary" disabled={isBusy} onClick={() => setIsRevising(true)}>
+              {t('talk.card.revise')}
+            </Button>
+          </>
+        ))
+      }
+    >
+      {body}
+      {isFailed && <p className="text-err m-0 text-xs">{t('secretary.approvals.failed')}</p>}
+    </RoomCard>
   )
 }
 

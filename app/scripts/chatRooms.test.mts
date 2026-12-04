@@ -399,6 +399,23 @@ test('새 단체방 입력: 방이 있는 팀·프로젝트 둘 이상, 이름�
   assert.equal(normalizeChatGroup({ name: ' 출시 ', teamIds: ['dev', 'design'], labIds: [] }, teams, groupLabs)?.name, '출시')
 })
 
+test('새 단체방 주 팀(시안 room-new): 한 팀만으로도 만들고 그 팀 리더가 방의 리더, 주 팀은 맨 앞', async () => {
+  const { normalizeChatGroup } = await import('../src/shared/chatRooms.ts')
+  assert.deepEqual(normalizeChatGroup({ name: '', teamIds: [], labIds: [], leadTeamId: 'dev' }, groupTeams, groupLabs), { name: '개발팀', teamIds: ['dev'], labIds: [], leadTeamId: 'dev' })
+  assert.deepEqual(normalizeChatGroup({ name: '출시', teamIds: ['design', 'dev'], labIds: ['app'], leadTeamId: 'dev' }, groupTeams, groupLabs), { name: '출시', teamIds: ['dev', 'design'], labIds: ['app'], leadTeamId: 'dev' })
+  // 방이 없는 팀(외부 프로젝트 묶음)·없는 팀은 주 팀이 될 수 없다
+  const teams = [...groupTeams, { id: 'p', name: '외부', leadId: null, kind: 'project' as const }]
+  assert.equal(normalizeChatGroup({ name: '', teamIds: ['dev', 'design'], labIds: [], leadTeamId: 'p' }, teams, groupLabs), null)
+  // 방 정보: 주 팀 리더가 리드 → 멘션 없는 글은 그 리더가 받는다
+  const info = findRoom('group:g1', groupTeams, groupLabs, [{ id: 'g1', name: 'x', teamIds: ['dev', 'design'], labIds: [], leadTeamId: 'dev' }])!
+  const lead = groupTeams.find((x) => x.id === 'dev')!.leadId
+  assert.equal(info.leadId, lead)
+  const candidates: ResponderCandidate[] = chatRoomMembers(info, groupHired).map((s) => ({ id: s.id, role: '', status: 'idle', isOverBudget: false, isLead: false }))
+  assert.equal(chatResponder('확인해 줘', info, candidates), lead)
+  // 주 팀이 방에서 빠졌으면(팀 삭제) 리더 없음
+  assert.equal(findRoom('group:g1', groupTeams.filter((x) => x.id !== 'dev'), groupLabs, [{ id: 'g1', name: 'x', teamIds: ['dev', 'design'], labIds: [], leadTeamId: 'dev' }])?.leadId, null)
+})
+
 test('단체방 결과 방: 단체방에서 시작된 일은 그 방, 단체방을 지우면 소속 방으로', async () => {
   const { roomExists } = await import('../src/shared/chatRooms.ts')
   const group = { id: 'g1', name: 'x', teamIds: ['dev'], labIds: ['app'] }

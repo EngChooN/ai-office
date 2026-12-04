@@ -1,0 +1,546 @@
+import { useEffect, useMemo, useState } from 'react'
+import { ChevronLeftIcon, FilterIcon, MessageSquareIcon, PaperclipIcon, PlayIcon, PlusIcon, RotateCcwIcon, SearchIcon, SendIcon, XIcon } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { Badge } from '@/components/ui/badge'
+import { AttachButton, DraftAttachments, useDraftAttachments } from '@/components/attachments'
+import { MentionTextarea } from '@/components/mention-text'
+import { cn } from '@/lib/utils'
+import { useDraft } from '@/lib/drafts'
+import { showToast } from '@/lib/toast'
+import { handleComposerKey } from '@/lib/composerKeys'
+import { useOffice } from '@/store'
+import type { AiProvider, ChatMessage, QuickChatStats, Staff } from '@shared/types'
+import { quickRoomId } from '@shared/quickChat'
+import { roomKey } from '@shared/chatUnread'
+import { fmtDate, t, type TKey } from '@shared/i18n'
+import { MessageList } from './ChatPage'
+import { usePendingSends } from './usePendingSends'
+import { engineName, openQuickStart, quickStateOf, quickTitleOf, startQuick, usageLevel, useQuickChats, type QuickState } from './QuickChat'
+import { QuickManageDialog } from './QuickManageDialog'
+import { openRoomsTab, useChatView } from './chatView'
+import { useNow } from './status'
+import { FailBox, hhmm, KeyHint, LoadingNote, MoreLink, Pane, QuickIcon, Sk } from './talkKit'
+
+// 빠른 대화 = 임시 직원과 1:1 (시안 report/a/quickchat.js). '대화' 안 두 번째 탭.
+// 폰: 목록 1칸(대화는 뒤로='빠른 대화' 전체 화면) · 태블릿: 목록 42% + 대화 · PC: 목록 320 + 대화 · 넓은 PC: + 오른쪽 240 '빠른 대화는'·'이 대화'
+
+/** 찾기·AI 거르기를 보이는 대화 수 */
+const TOOLS_MIN = 7
+/** 목록에 펼쳐 두는 줄 수 — 넘으면 '모두 보기 (n) ›'(관리 창) */
+const ROWS_MAX = 8
+
+const BADGE: Record<Exclude<QuickState, 'open'>, { variant: 'wait' | 'info' | 'ok' | 'neutral'; key: TKey }> = {
+  waiting: { variant: 'wait', key: 'talk.quick.stWaiting' },
+  writing: { variant: 'info', key: 'talk.quick.stWriting' },
+  answered: { variant: 'ok', key: 'talk.quick.stAnswered' },
+  closed: { variant: 'neutral', key: 'talk.quick.stClosed' },
+}
+
+/** 대화마다 마지막 글을 쓴 사람 (답변 받음 판단) */
+function useLastFrom() {
+  const chat = useOffice((s) => s.chat)
+  return useMemo(() => {
+    const last = new Map<string, ChatMessage>()
+    for (const m of chat) if (m.room?.startsWith('quick:')) last.set(m.room, m)
+    return last
+  }, [chat])
+}
+
+export function QuickChatPage({ staff }: { staff: Staff | undefined }) {
+  const chats = useQuickChats()
+  const isLoaded = useOffice((s) => s.isLoaded)
+  const isPhoneList = useChatView((s) => s.isPhoneList)
+  const [isManageOpen, setIsManageOpen] = useState(false)
+  const openCount = chats.filter((s) => !s.quickClosedAt).length
+  const closedCount = chats.length - openCount
+  const showDetail = Boolean(staff) && !isPhoneList
+  return (
+    <div className="flex h-full min-h-0 flex-col">
+      {/* 머리: 제목 + 설명 · '단체방'(보조) · '＋ 새 빠른 대화'(주). 폰에서 대화를 열면 대화 막대가 대신한다 */}
+      <header className={cn('flex shrink-0 flex-wrap items-center gap-3 px-4 pt-3 pb-2 md:px-6 md:pt-4', showDetail && 'max-md:hidden')}>
+        <div className="min-w-0 flex-1 pl-1">
+          <h1 className="m-0 text-[20px] leading-7 font-bold tracking-[-0.4px] md:text-[24px] md:leading-8">{t('talk.tab.quick')}</h1>
+          <p className="text-muted-foreground m-0 text-[13px] leading-[18px] max-md:text-sm">{chats.length > TOOLS_MIN ? t('talk.quick.counts', { open: openCount, closed: closedCount }) : t('talk.quick.sub')}</p>
+        </div>
+        <Button variant="secondary" onClick={openRoomsTab}>
+          <MessageSquareIcon />
+          {t('talk.tab.rooms')}
+        </Button>
+        <Button onClick={() => openQuickStart()} className="max-md:hidden">
+          <PlusIcon />
+          {t('talk.quick.new')}
+        </Button>
+        <Button size="icon" onClick={() => openQuickStart()} className="md:hidden" aria-label={t('talk.quick.new')}>
+          <PlusIcon />
+        </Button>
+      </header>
+      <div className={cn('grid min-h-0 flex-1 grid-cols-1 gap-4 min-[768px]:grid-cols-[minmax(260px,42%)_minmax(0,1fr)] md:px-4 md:pb-4 min-[1024px]:grid-cols-[320px_minmax(0,1fr)] lg:gap-6 lg:px-6 lg:pb-6 min-[1400px]:grid-cols-[320px_minmax(0,1fr)_240px]')}>
+        <QuickList current={staff} className={cn(showDetail && 'max-md:hidden')} onManage={() => setIsManageOpen(true)} isLoaded={isLoaded} />
+        <div className={cn('flex min-h-0 min-w-0 flex-col', !showDetail && 'max-md:hidden')}>
+          {!isLoaded ? <LoadingConv /> : staff ? <Conversation key={staff.id} staff={staff} /> : <StartPanel />}
+        </div>
+        <QuickAside staff={staff} className="hidden min-[1400px]:flex" />
+      </div>
+      <QuickManageDialog open={isManageOpen} onOpenChange={setIsManageOpen} />
+    </div>
+  )
+}
+
+/** 왼쪽 목록: 열린 대화 / 닫힌 대화 탭, 묶음 '답을 기다려요'·'최근', 찾기·AI 거르기(많을 때), 모두 보기(관리 창) */
+function QuickList({ current, className, onManage, isLoaded }: { current: Staff | undefined; className?: string; onManage: () => void; isLoaded: boolean }) {
+  const chats = useQuickChats()
+  const openChatRoom = useOffice((s) => s.openChatRoom)
+  const lastFrom = useLastFrom()
+  const [tab, setTab] = useState<'open' | 'closed'>(() => (current?.quickClosedAt ? 'closed' : 'open'))
+  useEffect(() => {
+    if (current) setTab(current.quickClosedAt ? 'closed' : 'open')
+  }, [current?.id, current?.quickClosedAt])
+  const [query, setQuery] = useState('')
+  const [engine, setEngine] = useState<AiProvider | null>(null)
+  const now = useNow(60_000)
+  const q = query.trim()
+  const list = chats.filter((s) => (tab === 'closed') === Boolean(s.quickClosedAt) && (!engine || s.provider === engine) && (!q || quickTitleOf(s).includes(q)))
+  const stateOf = (s: Staff) => quickStateOf(s, lastFrom.get(quickRoomId(s.id))?.from)
+  const waiting = list.filter((s) => stateOf(s) === 'waiting')
+  const recent = list.filter((s) => stateOf(s) !== 'waiting')
+  const groups: [string, Staff[]][] = tab === 'open' ? [[t('talk.quick.groupWaiting', { count: waiting.length }), waiting], [t('talk.quick.groupRecent'), recent]] : [[t('talk.quick.groupRecent'), list]]
+  let left = ROWS_MAX
+  const metaOf = (s: Staff) => {
+    const st = stateOf(s)
+    const last = lastFrom.get(quickRoomId(s.id))
+    if (st === 'waiting') return `${engineName(s.provider)} · ${t('talk.quick.metaAsk')} · ${t('talk.quick.minutes', { count: Math.max(1, Math.floor((now - s.statusSince) / 60_000)) })}`
+    const ts = s.quickClosedAt ?? last?.ts ?? s.hiredAt
+    const isToday = new Date(ts).toDateString() === new Date(now).toDateString()
+    return `${engineName(s.provider)} · ${isToday ? hhmm(ts) : fmtDate(ts, { month: 'numeric', day: 'numeric' })}`
+  }
+  const nextEngine = () => setEngine((e) => (e === null ? 'claude' : e === 'claude' ? 'codex' : null))
+  return (
+    <Pane label={t('talk.tab.quick')} className={cn('flex min-h-0 flex-col max-md:rounded-none max-md:shadow-none', className)}>
+      <div role="tablist" className="bg-fill mx-4 mt-4 flex rounded-full p-[3px]">
+        {(['open', 'closed'] as const).map((k) => (
+          <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={cn('flex h-10 flex-1 items-center justify-center gap-1.5 rounded-full px-3 text-sm max-md:h-12 max-md:text-base', tab === k ? 'bg-surface font-semibold shadow-[0_3px_8px_rgba(0,0,0,.12),0_0_0_.5px_rgba(0,0,0,.04)]' : 'font-medium')}>
+            {t(k === 'open' ? 'talk.quick.tabOpen' : 'talk.quick.tabClosed')}
+            <span className="text-muted-foreground">{k === 'open' ? chats.filter((s) => !s.quickClosedAt).length : chats.filter((s) => s.quickClosedAt).length}</span>
+          </button>
+        ))}
+      </div>
+      {chats.length >= TOOLS_MIN && (
+        <div className="flex flex-wrap gap-2 px-4 pt-3">
+          <label className="bg-fill flex h-10 min-w-0 flex-[1_1_180px] items-center gap-2 rounded-full px-3.5 max-md:h-12">
+            <SearchIcon className="text-muted-foreground size-4 shrink-0" />
+            <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('talk.quick.find')} aria-label={t('talk.quick.find')} className="placeholder:text-muted-foreground min-w-0 flex-1 bg-transparent text-sm outline-none max-md:text-base" />
+          </label>
+          <button type="button" onClick={nextEngine} className="bg-fill inline-flex min-h-10 items-center gap-1.5 rounded-full px-4 text-[13px] font-semibold max-md:min-h-12 max-md:text-sm">
+            <FilterIcon className="size-4" />
+            {t('talk.quick.aiFilter', { name: engine ? engineName(engine) : t('talk.quick.all') })}
+          </button>
+        </div>
+      )}
+      <div className="min-h-0 flex-1 overflow-y-auto">
+        {!isLoaded && (
+          <div aria-hidden className="flex flex-col gap-3 p-4">
+            <Sk className="h-4 w-4/5" />
+            <Sk className="h-4 w-1/2" />
+            <Sk className="h-4 w-3/5" />
+          </div>
+        )}
+        {isLoaded && chats.length === 0 && (
+          <div className="flex flex-col items-center gap-2 px-6 py-8 text-center">
+            <QuickIcon size={48} />
+            <h4 className="m-0 mt-2 text-lg leading-[26px] font-bold">{t('talk.quick.emptyTitle')}</h4>
+            <p className="text-muted-foreground m-0 text-sm leading-[22px] max-md:text-base">{t('talk.quick.emptyDesc')}</p>
+            <Button className="mt-3" onClick={() => openQuickStart()}>
+              <PlusIcon />
+              {t('talk.quick.new')}
+            </Button>
+          </div>
+        )}
+        {isLoaded &&
+          chats.length > 0 &&
+          groups.map(([title, rows]) => {
+            if (rows.length === 0) return null
+            const shown = rows.slice(0, Math.max(0, left))
+            left -= shown.length
+            if (shown.length === 0) return null
+            return (
+              <div key={title}>
+                <h2 className="m-0 px-4 pt-3 pb-1 text-[13px] leading-5 font-bold max-md:text-base">{title}</h2>
+                <div className="border-line border-t">
+                  {shown.map((s) => {
+                    const st = stateOf(s)
+                    const isSel = current?.id === s.id
+                    return (
+                      <button key={s.id} type="button" aria-current={isSel ? 'true' : undefined} onClick={() => (openChatRoom(quickRoomId(s.id)), useChatView.setState({ isPhoneList: false }))} className={cn('flex min-h-16 w-full items-start gap-3 px-4 py-3 text-left', isSel ? 'bg-sel' : 'hover:bg-fill')}>
+                        <QuickIcon size={32} />
+                        <span className="flex min-w-0 flex-1 flex-col">
+                          <b className="line-clamp-2 text-sm leading-5 font-[650] [overflow-wrap:anywhere] max-md:text-base max-md:leading-6">{quickTitleOf(s)}</b>
+                          <span className="text-muted-foreground mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs leading-[18px] max-md:text-sm">
+                            {st !== 'open' && <QuickBadge state={st} />}
+                            <span>{metaOf(s)}</span>
+                          </span>
+                        </span>
+                      </button>
+                    )
+                  })}
+                </div>
+              </div>
+            )
+          })}
+        {isLoaded && chats.length > 0 && list.length === 0 && <p className="text-muted-foreground px-4 py-4 text-sm">{q || engine ? t('talk.list.noMatch') : t(tab === 'open' ? 'talk.quick.noneOpen' : 'talk.quick.noneClosed')}</p>}
+      </div>
+      {chats.length > 0 && (
+        <div className="border-line border-t px-4">
+          <MoreLink onClick={onManage}>{t('talk.quick.manageAll', { count: chats.length })}</MoreLink>
+        </div>
+      )}
+    </Pane>
+  )
+}
+
+function QuickBadge({ state }: { state: Exclude<QuickState, 'open'> }) {
+  const b = BADGE[state]
+  return (
+    <Badge variant={b.variant}>
+      {state === 'writing' && <PlayIcon className="fill-current" />}
+      {t(b.key)}
+    </Badge>
+  )
+}
+
+/** 대화를 여는 중 (시안 loading) */
+function LoadingConv() {
+  return (
+    <Pane className="flex min-h-0 flex-1 flex-col">
+      <div className="p-4">
+        <LoadingNote text={t('talk.quick.opening')} />
+      </div>
+      <div aria-hidden className="flex flex-1 flex-col gap-4 p-4">
+        <div className="flex justify-end">
+          <Sk className="h-9 w-[45%]" />
+        </div>
+        <div className="flex gap-2.5">
+          <Sk className="size-8 rounded-full" />
+          <Sk className="h-[60px] w-[60%]" />
+        </div>
+      </div>
+      <div className="border-line border-t p-3">
+        <div className="bg-fill text-muted-foreground flex min-h-11 items-center rounded-full px-4 text-sm">{t('talk.quick.openingInput')}</div>
+      </div>
+    </Pane>
+  )
+}
+
+/** 대화를 고르지 않았을 때 (빈 화면·처음): 어떤 AI와 + 예시 칩 + 입력칸에서 바로 시작. 실패하면 이유·다시 시도·다른 AI */
+function StartPanel() {
+  const defaultApproval = useOffice((s) => s.settings.quickApproval ?? 'ask')
+  const [provider, setProvider] = useState<AiProvider>('claude')
+  const [text, setText] = useState('')
+  const [isBusy, setIsBusy] = useState(false)
+  const [error, setError] = useState<{ engine: AiProvider; reason: string } | null>(null)
+  const examples = [t('talk.quick.ex1'), t('talk.quick.ex2'), t('talk.quick.ex3')]
+  const start = async (question = text, p = provider) => {
+    if (!question.trim()) return
+    setIsBusy(true)
+    setError(null)
+    try {
+      await startQuick({ provider: p, cwd: '', approvalMode: defaultApproval, model: 'default', question })
+      setText('')
+    } catch (e) {
+      const reason = e instanceof Error && e.message ? e.message : t('quick.start.failed')
+      setError({ engine: p, reason })
+      showToast({ kind: 'err', title: t('talk.quick.startFailToast'), desc: t('talk.quick.startFailToastDesc'), actions: [{ label: t('talk.quick.retry'), onClick: () => void start(question, p) }] })
+    } finally {
+      setIsBusy(false)
+    }
+  }
+  const who = (on: AiProvider | null) => (
+    <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={t('talk.quick.whoTitle')}>
+      {(['claude', 'codex'] as const).map((p) => (
+        <button key={p} type="button" role="radio" aria-checked={p === on} onClick={() => (setProvider(p), error && void start(text, p))} className={cn('inline-flex min-h-10 items-center gap-1.5 rounded-full py-0 pr-4 pl-1.5 text-[13px] font-semibold max-md:min-h-12 max-md:text-sm', p === on ? 'bg-foreground text-background' : 'bg-fill')}>
+          <QuickIcon size={24} />
+          {engineName(p)}
+        </button>
+      ))}
+    </div>
+  )
+  return (
+    <Pane className="flex flex-col gap-5 overflow-y-auto p-5 max-md:rounded-none max-md:shadow-none">
+      {error ? (
+        <>
+          <FailBox
+            title={t('talk.quick.startFail')}
+            actions={
+              <>
+                <Button size="sm" disabled={isBusy} onClick={() => void start(text, error.engine)}>
+                  <RotateCcwIcon />
+                  {t('talk.quick.retry')}
+                </Button>
+                <Button size="sm" variant="secondary" onClick={() => void (error.engine === 'codex' ? window.office.openCodexLogin() : window.office.openClaudeLogin())}>
+                  {t('talk.quick.connect')}
+                </Button>
+              </>
+            }
+          >
+            {error.reason} {text.trim() && t('talk.quick.questionKept', { text: text.trim() })}
+          </FailBox>
+          <div>
+            <div className="text-muted-foreground mb-1.5 text-xs font-semibold max-md:text-sm">{t('talk.quick.otherAi')}</div>
+            {who(null)}
+          </div>
+        </>
+      ) : (
+        <>
+          <h2 className="m-0 text-lg leading-[26px] font-[650]">{t('talk.quick.whoTitle')}</h2>
+          {who(provider)}
+          <div className="flex flex-wrap gap-2">
+            {examples.map((x) => (
+              <button key={x} type="button" onClick={() => setText(x)} className="bg-fill hover:bg-fill-hover min-h-10 rounded-full px-4 text-[13px] font-semibold max-md:min-h-12 max-md:text-sm">
+                {x}
+              </button>
+            ))}
+          </div>
+        </>
+      )}
+      <div className="bg-fill flex min-h-12 items-end gap-2 rounded-[24px] py-1 pr-1 pl-4">
+        <textarea
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          onKeyDown={(e) => handleComposerKey(e, () => void start(), setText)}
+          rows={1}
+          placeholder={t('talk.quick.askPh', { engine: engineName(provider) })}
+          aria-label={t('talk.quick.askPh', { engine: engineName(provider) })}
+          className="field-sizing-content placeholder:text-muted-foreground max-h-32 min-h-10 flex-1 resize-none bg-transparent py-2 text-sm outline-none max-md:text-base"
+        />
+        <Button disabled={!text.trim() || isBusy} onClick={() => void start()} className="shrink-0">
+          <SendIcon />
+          {isBusy ? t('approval.processing') : t('quick.send')}
+        </Button>
+      </div>
+      <KeyHint className="pl-1" />
+    </Pane>
+  )
+}
+
+/** 대화 글을 업무 카드 본문·지식으로 옮길 때 쓰는 기록 (최근부터 글자 수 안에서) */
+function transcript(messages: ChatMessage[], staffName: string, max: number) {
+  const out: string[] = []
+  let size = 0
+  for (const m of [...messages].reverse()) {
+    const line = `${m.from === 'me' ? t('talk.me') : staffName}: ${m.text.trim()}`
+    if (size + line.length > max) break
+    out.unshift(line)
+    size += line.length + 2
+  }
+  return out.join('\n\n')
+}
+
+/** 업무로 만들기: 대화 제목·내용으로 업무 카드를 만든다 (업무 보드에 생기고, 보고·결과물에 남는다) */
+async function makeTask(s: Staff, messages: ChatMessage[]) {
+  try {
+    await window.office.createTask({ title: quickTitleOf(s), detail: `${t('talk.quick.taskFrom')}\n\n${transcript(messages, engineName(s.provider), 4000)}`, teamId: null })
+    showToast({ kind: 'ok', title: t('talk.quick.taskMade'), desc: quickTitleOf(s), actions: [{ label: t('talk.quick.toBoard'), onClick: () => useOffice.getState().setView('board') }] })
+  } catch {
+    showToast({ kind: 'err', title: t('talk.quick.taskFail') })
+  }
+}
+
+/** 지식으로 남기기: 마지막 답을 회사 지식(배운 점)으로 */
+async function saveAsKnowledge(s: Staff, messages: ChatMessage[]) {
+  const answer = [...messages].reverse().find((m) => m.from === s.id)
+  if (!answer) return
+  try {
+    await window.office.saveKnowledge({ kind: 'learning', title: quickTitleOf(s).slice(0, 80), body: answer.text.trim().slice(0, 1000), tags: ['quick'] })
+    showToast({ kind: 'ok', title: t('talk.quick.knowSaved'), desc: quickTitleOf(s), actions: [{ label: t('talk.quick.toKnow'), onClick: () => useOffice.getState().setView('knowledge') }] })
+  } catch {
+    showToast({ kind: 'err', title: t('talk.quick.knowFail') })
+  }
+}
+
+/** 대화 닫기: 닫힌 대화로 보관하고 알림 (결과 보기 = 그 대화) */
+async function closeChat(s: Staff) {
+  try {
+    await window.office.closeQuickChat(s.id)
+    showToast({ kind: 'ok', title: t('talk.quick.closed'), desc: t('talk.quick.closedDesc', { title: quickTitleOf(s) }), actions: [{ label: t('talk.quick.seeResult'), onClick: () => useOffice.getState().openChatRoom(quickRoomId(s.id)) }] })
+  } catch {
+    showToast({ kind: 'err', title: t('talk.quick.closeFail') })
+  }
+}
+
+/** 대화 한 개: 머리(제목·빠른 대화·엔진, 업무로 만들기, ✕ 닫기) + 대화 + 상태 줄 + 입력 줄(＋ 첨부) */
+function Conversation({ staff: s }: { staff: Staff }) {
+  const room = quickRoomId(s.id)
+  const pendingSends = usePendingSends()
+  const chat = useOffice((st) => st.chat)
+  const messages = useMemo(() => chat.filter((m) => m.room === room), [chat, room])
+  const last = messages.at(-1)
+  const state = quickStateOf(s, last?.from)
+  const engine = engineName(s.provider)
+  const title = quickTitleOf(s)
+  const hasAnswer = messages.some((m) => m.from === s.id)
+  return (
+    <Pane label={title} className="flex min-h-0 flex-1 flex-col max-md:rounded-none max-md:shadow-none">
+      {/* 폰 막대: 뒤로 '빠른 대화' + 제목 + ✕ 대화 닫기 */}
+      <div className="flex h-16 shrink-0 items-center gap-2 px-2 md:hidden">
+        <Button variant="ghost" size="icon" className="glass glass-btn size-12 shrink-0 rounded-full" onClick={() => useChatView.setState({ isPhoneList: true })} aria-label={t('talk.backTo', { name: t('talk.tab.quick') })}>
+          <ChevronLeftIcon className="size-6" />
+        </Button>
+        <h1 className="line-clamp-2 min-w-0 flex-1 text-[17px] leading-[22px] font-bold [overflow-wrap:anywhere]">{title}</h1>
+        {!s.quickClosedAt && (
+          <Button variant="ghost" size="icon" className="glass glass-btn size-12 shrink-0 rounded-full" onClick={() => void closeChat(s)} aria-label={t('talk.quick.close')}>
+            <XIcon className="size-5" />
+          </Button>
+        )}
+      </div>
+      <div className="border-line flex shrink-0 items-center gap-2.5 border-b px-4 py-3 max-md:hidden">
+        <QuickIcon size={32} />
+        <div className="min-w-0 flex-1">
+          <b className="block text-base leading-6 [overflow-wrap:anywhere]">
+            {title} <span className="text-muted-foreground font-normal">· {t('talk.tab.quick')} · {engine}</span>
+          </b>
+          <span className="text-muted-foreground text-xs leading-[18px]">{t('talk.quick.headSub', { state: t(s.quickClosedAt ? 'talk.quick.stClosed' : 'talk.quick.openChat') })}</span>
+        </div>
+        <Button variant="ghost" disabled={!hasAnswer} onClick={() => void makeTask(s, messages)}>
+          {t('talk.quick.toTask')}
+        </Button>
+        {!s.quickClosedAt && (
+          <Button variant="ghost" size="icon" onClick={() => void closeChat(s)} aria-label={t('talk.quick.close')} title={t('talk.quick.close')}>
+            <XIcon className="size-5" />
+          </Button>
+        )}
+      </div>
+      <MessageList room={room} searchQuery="" pending={pendingSends.items} onRetry={pendingSends.retry} isQuick hello={<p className="text-muted-foreground m-auto py-10 text-center text-sm max-md:text-base">{t('talk.quick.helloConv', { engine })}</p>} />
+      <QuickFoot staff={s} state={state} lastTs={last?.ts} onTask={() => void makeTask(s, messages)} onKnow={() => void saveAsKnowledge(s, messages)} hasAnswer={hasAnswer} />
+      <QuickComposer staff={s} onSend={pendingSends.send} />
+    </Pane>
+  )
+}
+
+/** 입력 줄 위 상태: 쓰는 중(엔진 · n초째 · 멈추기) / 답변 받음 · 닫힘 + 지식으로 남기기·업무로 만들기 */
+function QuickFoot({ staff: s, state, lastTs, onTask, onKnow, hasAnswer }: { staff: Staff; state: QuickState; lastTs: number | undefined; onTask: () => void; onKnow: () => void; hasAnswer: boolean }) {
+  const now = useNow(5_000)
+  if (state === 'writing') {
+    const sec = Math.max(1, Math.floor((now - s.statusSince) / 1000))
+    return (
+      <div className="text-primary-press flex shrink-0 flex-wrap items-center gap-2 px-4 pt-2 text-xs max-md:text-sm">
+        <QuickBadge state="writing" />
+        <span>{t(sec < 60 ? 'talk.quick.writingSec' : 'talk.quick.writingMin', { engine: engineName(s.provider), count: sec < 60 ? sec : Math.floor(sec / 60) })}</span>
+        <MoreLink className="py-0" onClick={() => void window.office.interrupt(s.id)}>
+          {t('talk.quick.stop')}
+        </MoreLink>
+      </div>
+    )
+  }
+  if (state !== 'answered' && state !== 'closed') return null
+  return (
+    <div className="flex shrink-0 flex-col items-center gap-1 px-4 pt-2">
+      {state === 'answered' && lastTs && <p className="text-ok m-0 text-xs font-semibold max-md:text-sm">{t('talk.quick.answeredAt', { time: hhmm(lastTs) })}</p>}
+      {state === 'closed' && <p className="text-muted-foreground m-0 text-xs max-md:text-sm">{t('quick.head.closed')}</p>}
+      {hasAnswer && (
+        <div className="flex flex-wrap justify-center gap-2 pt-1">
+          <Button size="sm" variant="secondary" onClick={onKnow}>
+            {t('talk.quick.toKnowledge')}
+          </Button>
+          <Button size="sm" variant="ghost" onClick={onTask}>
+            {t('talk.quick.toTask')}
+          </Button>
+        </div>
+      )}
+    </div>
+  )
+}
+
+/** 빠른 대화 입력 줄: ＋(첨부) · 글 · 보내기 + 키 안내. 전달 방식은 없다(일하는 중이면 끝나면 전달). 닫힌 대화도 보내면 다시 열린다 */
+function QuickComposer({ staff: s, onSend }: { staff: Staff; onSend: ReturnType<typeof usePendingSends>['send'] }) {
+  const room = quickRoomId(s.id)
+  const [draft, setDraft] = useDraft(`chat:${room}:draft`, '')
+  const files = useDraftAttachments(`chat:${room}:files`)
+  const addFailed = useChatView((st) => st.addFailed)
+  const send = async () => {
+    const text = draft.trim()
+    if (!text && files.files.length === 0) return
+    const picked = files.files
+    setDraft('')
+    files.clear()
+    try {
+      const attachments = await files.upload(picked)
+      if (!(await onSend({ text, attachments, room, mode: 'wait', replyTo: undefined }))) throw new Error('send failed')
+    } catch {
+      addFailed({ room: roomKey(room), text, files: picked, mode: 'wait' })
+    }
+  }
+  return (
+    <div className="border-line bg-surface mt-2 flex shrink-0 flex-col gap-2 border-t px-3 pt-2 pb-[34px] md:px-4 md:py-3">
+      <DraftAttachments files={files.files} onRemove={files.remove} />
+      <div className="flex min-w-0 items-end gap-2">
+        <AttachButton onPick={files.add} className="bg-fill text-foreground hover:bg-fill-hover inline-flex size-11 shrink-0 items-center justify-center rounded-full max-md:size-12">
+          <span className="sr-only">{t('talk.plus.attach')}</span>
+          <PaperclipIcon className="size-5" />
+        </AttachButton>
+        <div className="bg-fill flex min-h-11 min-w-0 flex-1 items-end rounded-[22px] py-1 pr-1.5 pl-4 max-md:min-h-12">
+          <MentionTextarea
+            value={draft}
+            targets={[]}
+            onChange={(e) => setDraft(e.target.value)}
+            onKeyDown={(e) => handleComposerKey(e, () => void send(), setDraft)}
+            {...files.bind}
+            rows={1}
+            placeholder={t('talk.input.quick')}
+            aria-label={t('talk.input.quick')}
+            className="field-sizing-content placeholder-shown:field-sizing-fixed placeholder:text-muted-foreground max-h-32 min-h-9 flex-1 resize-none border-0 bg-transparent px-0 py-[7px] text-sm leading-5 shadow-none placeholder-shown:h-9 focus-visible:ring-0 max-md:min-h-10 max-md:text-base max-md:leading-6"
+          />
+        </div>
+        <Button onClick={() => void send()} disabled={!draft.trim() && files.files.length === 0} size="icon" className="size-11 shrink-0 rounded-full max-md:size-12" aria-label={t('quick.send')} title={t('quick.send')}>
+          <SendIcon className="size-5" />
+        </Button>
+      </div>
+      <KeyHint />
+    </div>
+  )
+}
+
+/** 넓은 PC 오른쪽 240: '빠른 대화는'(설명 3줄) · '이 대화'(메시지·첨부·글자 수·AI 사용량 + 업무로 만들기) */
+function QuickAside({ staff: s, className }: { staff: Staff | undefined; className?: string }) {
+  const chat = useOffice((st) => st.chat)
+  const room = s ? quickRoomId(s.id) : ''
+  const messages = useMemo(() => (s ? chat.filter((m) => m.room === room) : []), [chat, room, s])
+  const [stats, setStats] = useState<QuickChatStats | null>(null)
+  const lastId = messages.at(-1)?.id
+  useEffect(() => {
+    if (!s) return
+    let isLive = true
+    window.office
+      .quickChatStats()
+      .then((v) => isLive && setStats(v))
+      .catch(() => isLive && setStats(null))
+    return () => {
+      isLive = false
+    }
+    // 대화가 바뀌거나 새 글이 올 때 다시 잰다
+  }, [s?.id, lastId])
+  const files = messages.reduce((n, m) => n + (m.attachments?.length ?? 0), 0)
+  const chars = messages.reduce((n, m) => n + m.text.length, 0)
+  const use = s && stats?.perChat?.[s.id]
+  return (
+    <aside className={cn('flex min-h-0 flex-col gap-4 overflow-y-auto', className)}>
+      <Pane className="p-4">
+        <div className="text-muted-foreground mb-1.5 text-xs font-semibold">{t('talk.quick.asideWhat')}</div>
+        <ul className="m-0 flex list-none flex-col gap-1 p-0 text-[13px] leading-5">
+          <li>· {t('talk.quick.aside1')}</li>
+          <li>· {t('talk.quick.aside2')}</li>
+          <li>· {t('talk.quick.aside3')}</li>
+        </ul>
+      </Pane>
+      {s && (
+        <Pane className="p-4">
+          <div className="text-muted-foreground mb-1.5 text-xs font-semibold">{t('talk.quick.asideThis')}</div>
+          <p className="m-0 text-[13px] leading-5">
+            {[t('talk.quick.msgCount', { count: messages.length }), t('talk.quick.fileCount', { count: files }), chars > 1000 ? t('talk.quick.charCount', { count: chars.toLocaleString() }) : null, use ? t('talk.quick.usage', { level: usageLevel(use.tokensIn + use.tokensOut) }) : null].filter(Boolean).join(' · ')}
+          </p>
+          <MoreLink disabled={!messages.some((m) => m.from === s.id)} onClick={() => void makeTask(s, messages)}>
+            {t('talk.quick.toTask')} ›
+          </MoreLink>
+        </Pane>
+      )}
+    </aside>
+  )
+}
