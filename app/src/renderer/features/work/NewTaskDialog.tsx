@@ -1,6 +1,6 @@
 // 새 업무 창 (대표 확정, 시안 report/a/dlg-work.js new·new-detail). store.newTask가 있으면 열린다 — 보드 머리·오늘의 업무 '＋ 새 업무', 폰 아래 ＋.
 // 칸: 무엇을(필수) → 누구에게(직원 → 팀) → 프로젝트 → 자세한 설명 → 첨부 → 자세히(매뉴얼) → 고급(중간 확인 없이).
-// 버튼: [취소] [할 일에 넣기] [▶ 맡기고 시작] — 담당을 안 고르면 맡기고 시작은 끄고 이유를 적는다. 쓰던 내용은 닫아도 남는다(lib/drafts)
+// 버튼: [취소] [할 일에 넣기] [▶ 맡기고 시작] — 담당을 안 고르거나 무엇을이 비면 맡기고 시작은 끄고 이유를 적는다(리더 없는 팀은 목록에 까닭과 함께 꺼 둔다). 쓰던 내용은 닫아도 남는다(lib/drafts)
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { FileIcon, ImageIcon, PaperclipIcon, PlayIcon, XIcon } from 'lucide-react'
 import { useShallow } from 'zustand/react/shallow'
@@ -87,6 +87,8 @@ export function NewTaskDialog() {
 
   if (!preset) return null
   const canStart = Boolean(title.trim()) && (Boolean(target) || Boolean(manualPick))
+  // 맡기고 시작이 꺼진 까닭: 담당(또는 매뉴얼)을 안 골랐으면 담당 안내, 골랐는데 무엇을이 비었으면 그 칸 안내
+  const why = canStart ? '' : !target && !manualPick ? t('wk.new.why') : t('wk.new.whyTitle')
 
   const send = async (isStart: boolean) => {
     if (!title.trim()) return
@@ -147,7 +149,7 @@ export function NewTaskDialog() {
       isVertical
       title={t('wk.board.new')}
       desc={savedAt && hasContent ? t('wk.new.saved', { time: clockLabel(savedAt) }) : undefined}
-      left={!canStart && <span className="text-muted-foreground text-[13px] leading-5 phone:text-base phone:leading-6">{t('wk.new.why')}</span>}
+      left={why && <span className="text-muted-foreground text-[13px] leading-5 phone:text-base phone:leading-6">{why}</span>}
       actions={
         <>
           <Button variant="outline" onClick={dismiss}>
@@ -173,7 +175,7 @@ export function NewTaskDialog() {
           required
           value={title}
           onChange={(e) => setTitle(e.target.value)}
-          onKeyDown={(e) => e.key === 'Enter' && !e.nativeEvent.isComposing && title.trim() && void send(Boolean(target))}
+          onKeyDown={(e) => e.key === 'Enter' && !e.nativeEvent.isComposing && title.trim() && void send(canStart)}
           placeholder={t('wk.new.whatPh')}
         />
       </label>
@@ -196,7 +198,7 @@ export function NewTaskDialog() {
                 const lead = tm.leadId ? staff.find((x) => x.id === tm.leadId) : undefined
                 return (
                   <option key={tm.id} value={`team:${tm.id}`} disabled={!lead}>
-                    {lead ? t('wk.new.teamLead', { team: tm.name, name: lead.name }) : tm.name}
+                    {lead ? t('wk.new.teamLead', { team: tm.name, name: lead.name }) : t('wk.new.teamNoLead', { team: tm.name })}
                   </option>
                 )
               })}

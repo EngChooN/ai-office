@@ -27,7 +27,7 @@ import { badgeOf, isFailed, lastAt, planProgress, sortSubtasks, subKind, subtask
 import { clockLabel, FaceName, Facts, Impact, LinkButton, More, Quote, Section, sinceLabel, STAGE_KEY, WorkBadge, subj } from './parts'
 import { hasTaskChat, markReviewed, openResult, openTaskChat, stopWithConfirm } from './BoardCard'
 import { WorkDialog } from './WorkDialog'
-import { openAssign, openManualStep, openRework, openWorkCard, runWork, type CardTab } from './workUi'
+import { openArtifactDetail, openAssign, openManualStep, openRework, openStopTask, openWorkCard, runWork, type CardTab } from './workUi'
 
 const NO_TASKS: Task[] = []
 /** 하위 업무 창은 앞 20건만, 나머지는 '모두 보기' */
@@ -89,7 +89,7 @@ export function TaskCardDialog({ taskId, initialTab, open, onOpenChange }: { tas
           options={[
             { value: 'desc', label: t('wk.card.tab.desc') },
             { value: 'sub', label: `${t('wk.card.tab.sub')}${children.length ? ` ${children.length}` : ''}` },
-            { value: 'report', label: t('wk.card.tab.report') },
+            { value: 'report', label: `${t('wk.card.tab.report')}${reportCount(task) ? ` ${reportCount(task)}` : ''}` },
             ...(plan ? [{ value: 'plan' as const, label: t('wk.card.tab.plan') }] : []),
           ]}
           className="w-max max-w-none"
@@ -98,14 +98,21 @@ export function TaskCardDialog({ taskId, initialTab, open, onOpenChange }: { tas
     </>
   )
 
-  const desc = isPlanWaiting && plan ? t('wk.plan.desc', { name: subj(assignee?.name ?? ''), n: plan.subtasks.length }) : task.detail.includes('\n') ? firstLine(task.detail) : undefined
+  // 설명 줄: 하위 업무 탭은 '24개 중 9개 완료 · 1개 실패', 기획 확인 대기는 기획 안내, 그 밖엔 업무 첫 줄
+  const subStats = subtaskStats(children)
+  const desc =
+    tab === 'sub' && children.length > 0
+      ? `${t('wk.sub.desc', { n: subStats.all, d: subStats.done + subStats.review })}${subStats.failed ? ` · ${t('wk.sub.descFail', { f: subStats.failed })}` : ''}`
+      : isPlanWaiting && plan
+        ? t('wk.plan.desc', { name: subj(assignee?.name ?? ''), n: plan.subtasks.length })
+        : firstLine(task.detail) || undefined
 
   // ── 아래 행동 줄
   let left: ReactNode = null
   let actions: ReactNode = null
   if (isPlanWaiting) {
     left = (
-      <Button variant="ghost" onClick={() => window.confirm(t('planCard.stopConfirm')) && go(() => window.office.stopTask(task.id))}>
+      <Button variant="ghost" onClick={() => openStopTask(task.id, 'drop')}>
         {t('wk.plan.quit')}
       </Button>
     )
@@ -219,6 +226,9 @@ export function TaskCardDialog({ taskId, initialTab, open, onOpenChange }: { tas
   )
 }
 
+/** 보고 횟수 — 검토로 넘어간 기록 수 (기록이 없어도 보고 글이 있으면 1) */
+const reportCount = (task: Task) => Math.max((task.history ?? []).filter((h) => h.state === 'review').length, task.result ? 1 : 0)
+
 const firstLine = (s: string) => {
   const line = s.split('\n').find((l) => l.trim())?.trim() ?? ''
   return line.length > 120 ? `${line.slice(0, 120)}…` : line
@@ -260,7 +270,7 @@ function DescTab({ task, parent, children_, onSub }: { task: Task; parent: Task 
         )}
         {task.artifacts && task.artifacts.length > 0 && (
           <Section title={t('wk.card.results', { n: task.artifacts.length })}>
-            <ArtifactCards artifacts={task.artifacts} />
+            <ArtifactCards artifacts={task.artifacts} onOpen={(a) => openArtifactDetail({ ...a, taskId: task.id, staffId: task.assigneeId ?? undefined })} />
           </Section>
         )}
         <TaskAutonomy task={task} />
@@ -293,7 +303,7 @@ function ReportTab({ task }: { task: Task }) {
       )}
       {task.artifacts && task.artifacts.length > 0 && (
         <Section title={t('wk.card.results', { n: task.artifacts.length })}>
-          <ArtifactCards artifacts={task.artifacts} />
+          <ArtifactCards artifacts={task.artifacts} onOpen={(a) => openArtifactDetail({ ...a, taskId: task.id, staffId: task.assigneeId ?? undefined })} />
         </Section>
       )}
       {history.length > 0 && (

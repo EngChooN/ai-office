@@ -25,10 +25,15 @@ export function sinceLabel(since: number | null | undefined, now: number): strin
   return w ? waitLabel(w) : ''
 }
 
-/** 오늘이면 '14:32', 아니면 '12월 3일 14:32' */
+/** 오늘이면 '14:32', 어제면 '어제 14:32', 그 전이면 '12월 3일 14:32' */
 export function clockLabel(ts: number, now = Date.now()): string {
-  const isToday = new Date(ts).toDateString() === new Date(now).toDateString()
-  return fmtDate(ts, isToday ? { hour: '2-digit', minute: '2-digit', hour12: false } : { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false })
+  const day = new Date(ts).toDateString()
+  const time = { hour: '2-digit', minute: '2-digit', hour12: false } as const
+  if (day === new Date(now).toDateString()) return fmtDate(ts, time)
+  const yesterday = new Date(now)
+  yesterday.setDate(yesterday.getDate() - 1)
+  if (day === yesterday.toDateString()) return t('wk.time.yesterday', { time: fmtDate(ts, time) })
+  return fmtDate(ts, { month: 'short', day: 'numeric', ...time })
 }
 
 /**
@@ -51,7 +56,7 @@ export function StageBar({ index, className }: { index: number; className?: stri
 }
 
 /** 상태 배지 (시안: 대기 / 진행 중 / ● 대표 답 기다림 / 검토 / ✓ 완료, 실패·다시 요청·기획 상태) */
-export function WorkBadge({ kind, pausedAt }: { kind: BadgeKind; pausedAt?: number }) {
+export function WorkBadge({ kind, pausedAt, hasAssignee = true }: { kind: BadgeKind; pausedAt?: number; hasAssignee?: boolean }) {
   switch (kind) {
     case 'failed':
       return (
@@ -121,7 +126,7 @@ export function WorkBadge({ kind, pausedAt }: { kind: BadgeKind; pausedAt?: numb
     case 'review':
       return <Badge variant="info">{t(STAGE_KEY[kind])}</Badge>
     default:
-      return <Badge variant="neutral">{t(STAGE_KEY[kind])}</Badge>
+      return <Badge variant="neutral">{t(kind === 'queued' && !hasAssignee ? 'wk.badge.queuedNone' : STAGE_KEY[kind])}</Badge>
   }
 }
 

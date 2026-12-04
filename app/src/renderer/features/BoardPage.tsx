@@ -20,7 +20,7 @@ import { navTourTarget } from './nav'
 import { useNow } from './status'
 import { Avatar } from './StaffCard'
 import {
-  activeRuns, groupBoard, isFailed, MANY_TASKS, matchesFilter, mineSummary, PAGE_SIZE, shownCount, weekStart, workSummary, type BoardGroup,
+  activeRuns, groupBoard, isFailed, isFreshReviewed, MANY_TASKS, matchesFilter, mineSummary, PAGE_SIZE, shownCount, weekStart, workSummary, type BoardGroup,
 } from './work/boardModel'
 import { BoardCard } from './work/BoardCard'
 import { sinceLabel } from './work/parts'
@@ -80,6 +80,11 @@ export function BoardPage() {
   const allMine = useMemo(() => groupBoard(visible).mine.length, [visible])
   const failed = useMemo(() => visible.filter(isFailed).sort((a, b) => (b.failure?.at ?? 0) - (a.failure?.at ?? 0)), [visible])
   const assignees = useMemo(() => staff.filter((s) => s.kind === 'hired' && !s.isQuick), [staff])
+  // 방금 검토를 끝낸 카드가 생기면 완료 묶음을 펼쳐 초록 카드를 보여 준다 (시안 board done)
+  const freshId = useMemo(() => groups.done.find((tk) => isFreshReviewed(tk, now))?.id ?? null, [groups.done, now])
+  useEffect(() => {
+    if (freshId) setIsDoneOpen(true)
+  }, [freshId])
 
   // 메뉴가 열린 카드가 사라지면 닫는다
   useEffect(() => {
@@ -190,7 +195,7 @@ export function BoardPage() {
             <GroupEmpty>{t('wk.board.noMatch')}</GroupEmpty>
           ) : (
             <>
-              <MineGroup tasks={groups.mine} now={now} pages={pages.mine} setPages={(n) => setPages((p) => ({ ...p, mine: n }))} card={card} isFirst={visible.every((tk) => tk.status === 'todo')} hasFresh={groups.done.some((tk) => now - tk.updatedAt < 10 * 60_000)} />
+              <MineGroup tasks={groups.mine} now={now} pages={pages.mine} setPages={(n) => setPages((p) => ({ ...p, mine: n }))} card={card} isFirst={visible.every((tk) => tk.status === 'todo')} hasFresh={freshId !== null} />
               {seg === 'all' && (
                 <>
                   <WorkGroup tasks={groups.work} pages={pages.work} setPages={(n) => setPages((p) => ({ ...p, work: n }))} card={card} isUnder={isUnder} />
@@ -379,6 +384,8 @@ function ManualRuns({ now }: { now: number }) {
   if (runs.length === 0) return null
   const checking = runs.filter((r) => r.status === 'checking').length
   const failedN = runs.filter((r) => r.status === 'failed').length
+  // '확인 필요 1 · 실패 1' — 0인 쪽은 뺀다
+  const note = [checking > 0 && t('wk.manual.noteCheck', { n: checking }), failedN > 0 && t('wk.manual.noteFail', { n: failedN })].filter(Boolean).join(' · ')
   const rows = runs.map((r) => {
     const step = r.steps[r.stepIndex]
     const who = staff.find((s) => s.id === r.currentStaffId)?.name ?? r.history[r.history.length - 1]?.staffName ?? ''
@@ -429,14 +436,14 @@ function ManualRuns({ now }: { now: number }) {
       <section className="rounded-(--r-card) bg-(--surface) pt-4 shadow-(--shadow-card) phone:hidden">
         <div className="flex flex-wrap items-baseline justify-between gap-2 px-4 pb-2">
           <h2 className="m-0 flex items-center gap-1.5 text-base leading-6 font-bold">{title}</h2>
-          {(checking > 0 || failedN > 0) && <span className="text-muted-foreground text-[13px]">{t('wk.manual.note', { c: checking, f: failedN })}</span>}
+          {note && <span className="text-muted-foreground text-[13px]">{note}</span>}
         </div>
         {rows}
       </section>
       <details className="group hidden rounded-(--r-card) bg-(--surface) phone:block">
         <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2 px-4 py-2 text-base leading-6 font-semibold [&::-webkit-details-marker]:hidden">
           {title}
-          {checking > 0 && <span className="text-muted-foreground font-normal"> · {t('wk.manual.note', { c: checking, f: failedN })}</span>}
+          {note && <span className="text-muted-foreground font-normal"> · {note}</span>}
           <ChevronRightIcon aria-hidden className="ml-auto size-4 rotate-90 group-open:-rotate-90" />
         </summary>
         {rows}
@@ -480,7 +487,7 @@ function BoardEmpty({ onNew }: { onNew: () => void }) {
         <GroupEmpty>{t('wk.mine.emptyFirst')}</GroupEmpty>
       </section>
       <section className="flex flex-col gap-2">
-        <GroupHead title={t('wk.work.title')} n={0} hint={t('wk.work.empty')} />
+        <GroupHead title={t('wk.work.title')} n={0} hint={t('wk.work.hintEmpty')} />
         <div className="flex flex-col items-center gap-3 rounded-(--r-card) bg-(--surface) px-6 py-8 text-center">
           {face && <Avatar avatar={face.avatar} name={face.name} teamId={face.teamId} className="size-14" />}
           <h3 className="m-0 text-lg leading-[26px] font-bold">{t('wk.empty.title')}</h3>

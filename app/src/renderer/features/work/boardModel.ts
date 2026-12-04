@@ -137,9 +137,11 @@ export function isFreshReviewed(tk: Pick<Task, 'history' | 'status'>, now: numbe
 }
 
 /** 카드 버튼 (시안 board.js 상황별). 배열 앞이 주 버튼 쪽 */
-export type CardAction = 'retry' | 'relatedChat' | 'start' | 'pickAssignee' | 'chat' | 'stop' | 'stopPlan' | 'resume' | 'approve' | 'reject' | 'openPlan' | 'check' | 'answer' | 'reviewDone' | 'rework' | 'result'
-export function cardActions(tk: Task, o: { hasChat: boolean; runChecking: boolean; hasRun: boolean }): CardAction[] {
+export type CardAction = 'retry' | 'retryRun' | 'relatedChat' | 'start' | 'pickAssignee' | 'chat' | 'stop' | 'stopPlan' | 'resume' | 'approve' | 'reject' | 'openPlan' | 'check' | 'answer' | 'reviewDone' | 'rework' | 'result'
+export function cardActions(tk: Task, o: { hasChat: boolean; runChecking: boolean; hasRun: boolean; runFailed?: boolean }): CardAction[] {
   const s = workStateOf(tk)
+  // 매뉴얼 실행이 한 단계에서 실패: 그 단계부터 다시 (retryRun)
+  if (o.runFailed) return ['retryRun', ...(o.hasChat ? (['relatedChat'] as const) : [])]
   if (isFailed(tk)) return [...(tk.assigneeId ? (['retry'] as const) : (['pickAssignee'] as const)), ...(o.hasChat ? (['relatedChat'] as const) : [])]
   if (tk.plan?.isPaused && tk.status === 'doing') return ['resume']
   switch (s) {
@@ -192,6 +194,13 @@ export function planProgress(tk: Pick<Task, 'plan'>, children: readonly Task[]):
   const steps = children.filter((c) => ids.includes(c.id))
   if (steps.length === 0) return null
   return { done: steps.filter((c) => c.status === 'review' || c.status === 'done').length, total: steps.length }
+}
+
+/** 기획 하위 카드 담당 이름 (이번 기획안 하위만, 겹치면 한 번) — '보고 모으는 중' 설명 줄 */
+export function planReporters(tk: Pick<Task, 'plan'>, children: readonly Task[], nameOf: (id: string | null) => string): string[] {
+  const ids = tk.plan?.childIds
+  if (!ids?.length) return []
+  return [...new Set(children.filter((c) => ids.includes(c.id)).map((c) => nameOf(c.assigneeId)).filter(Boolean))]
 }
 
 /** 기획안 '담당' 줄: 담당별 하위 업무 수 (많은 순) */

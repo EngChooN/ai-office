@@ -19,7 +19,7 @@ import { workStateOf } from '@shared/workWait'
 import type { Approval, Task } from '@shared/types'
 import { useNow } from '../status'
 import { Avatar } from '../StaffCard'
-import { lastAt } from './boardModel'
+import { josa, lastAt } from './boardModel'
 import { openResult } from './BoardCard'
 import { clockLabel, FaceName, Impact, More, Quote, Section, sinceLabel, subj } from './parts'
 import { TaskCardDialog } from './TaskCardDialog'
@@ -34,6 +34,7 @@ export function WorkDialogs() {
     <>
       {card && <TaskCardDialog key={card.nonce} taskId={card.taskId} initialTab={card.tab} open onOpenChange={(o) => !o && closeWorkCard()} />}
       <DeleteTaskDialog />
+      <StopTaskDialog />
       <ReworkDialog />
       <AssignDialog />
       <WaitListDialog />
@@ -96,6 +97,47 @@ function DeleteTaskDialog() {
           </li>
         ))}
       </ul>
+    </WorkDialog>
+  )
+}
+
+const STOP_TEXT = {
+  task: { title: 'wk.stopDlg.task', desc: 'wk.stopDlg.taskDesc', confirm: 'wk.act.stop' },
+  plan: { title: 'wk.stopDlg.plan', desc: 'wk.stopDlg.planDesc', confirm: 'wk.act.stopPlan' },
+  drop: { title: 'wk.stopDlg.drop', desc: 'wk.stopDlg.dropDesc', confirm: 'planCard.stop' },
+} as const
+
+/** 멈추기 확인 (window.confirm 대신 앱 창): 업무 멈추기 · 기획 전체 멈추기 · 기획 확인 대기 카드 그만두기 — 모두 stopTask */
+function StopTaskDialog() {
+  const stop = useWorkUi((s) => s.stop)
+  const task = useTask(stop?.taskId ?? null)
+  const close = () => useWorkUi.setState({ stop: null })
+  if (!stop || !task) return null
+  const text = STOP_TEXT[stop.kind]
+  const confirm = () => {
+    close()
+    void runWork(task.title, () => window.office.stopTask(task.id))
+  }
+  return (
+    <WorkDialog
+      open
+      onOpenChange={(o) => !o && close()}
+      size="confirm"
+      isVertical
+      title={t(text.title, { title: task.title })}
+      actions={
+        <>
+          <Button variant="outline" onClick={close}>
+            {t('common.cancel')}
+          </Button>
+          <Button variant="destructive" onClick={confirm}>
+            <PauseIcon />
+            {t(text.confirm)}
+          </Button>
+        </>
+      }
+    >
+      <p className="m-0 text-sm leading-[22px] phone:text-base phone:leading-6">{t(text.desc)}</p>
     </WorkDialog>
   )
 }
@@ -285,20 +327,23 @@ function WaitListDialog() {
 
 const OUTPUT_CLAMP = 600
 
-/** 매뉴얼 단계 확인 (B5-①): 단계 줄 → 이번 단계 결과물 → 확인하면 생기는 일 → 단계 기록, 다시 하게 하기는 고칠 점 입력을 연다 */
+/** 매뉴얼 단계 확인 (B5-①): 단계 줄 → 이번 단계 결과물 → 확인하면 생기는 일 → 단계 기록, 다시 하게 하기는 고칠 점 입력을 연다. 멈추기는 앱 확인 창을 한 번 거친다 */
 function ManualStepDialog() {
   const id = useWorkUi((s) => s.runId)
   const run = useOffice((s) => (id ? s.runs.find((r) => r.id === id) : undefined))
   const staffList = useOffice((s) => s.staff)
+  const labs = useOffice((s) => s.labs)
   const labelOf = useManualLabelOf()
   const now = useNow(60_000)
   const [isRedo, setIsRedo] = useState(false)
   const [feedback, setFeedback] = useState('')
   const [isFull, setIsFull] = useState(false)
+  const [isStopAsk, setIsStopAsk] = useState(false)
   useEffect(() => {
     setIsRedo(false)
     setFeedback('')
     setIsFull(false)
+    setIsStopAsk(false)
   }, [id])
   const close = () => useWorkUi.setState({ runId: null })
   // 확인이 끝나 다음 단계로 넘어가면(checking이 아니면) 닫는다
@@ -317,94 +362,129 @@ function ManualStepDialog() {
   const output = run.pendingOutput
   const isLong = output.length > OUTPUT_CLAMP
   const go = (fn: () => Promise<unknown>) => void runWork(manual, fn)
+  // 다음 단계 담당: 메인 staffForStep과 같은 규칙(범위 안 직원 중 직무에 역할 말이 든 사람)으로 찾아, 딱 한 명일 때만 이름을 쓴다.
+  // 여럿이면 메인이 그때 쉬는 사람을 먼저 고르므로 화면에선 확실히 알 수 없다 → 이름 없이
+  const nextWho = (() => {
+    if (!next) return undefined
+    const lab = run.scope.kind === 'lab' ? labs.find((l) => l.id === run.scope.id) : undefined
+    const members = staffList.filter((s) => s.kind === 'hired' && (run.scope.kind === 'lab' ? Boolean(lab?.memberIds.includes(s.id)) : s.teamId === run.scope.id))
+    const key = next.role.trim().toLowerCase()
+    const matches = members.filter((m) => m.role.toLowerCase().includes(key) || m.name === next.role)
+    return matches.length === 1 ? matches[0].name : undefined
+  })()
+  const isKo = t('wk.lang') === 'ko'
+  const effect = !next ? t('wk.ms.effectEnd') : nextWho ? t('wk.ms.effectNextWho', { i: i + 1, step: next.title, obj: isKo ? josa(next.title, '을를') : '', name: subj(nextWho) }) : t('wk.ms.effectNext', { i: i + 1, step: next.title })
   return (
-    <WorkDialog
-      open
-      onOpenChange={(o) => !o && close()}
-      isVertical
-      title={t('wk.ms.title', { manual, i, n, step: step?.title ?? '' })}
-      desc={t(next ? 'wk.ms.desc' : 'wk.ms.descLast', { name: subj(who), i })}
-      head={
-        <div className="flex flex-wrap items-center gap-2">
-          <FaceName staff={staff} />
-          <span className="inline-flex h-6 items-center rounded-full bg-(--wait-bg) px-2.5 text-xs font-semibold text-(--wait)">{t('wk.ms.badge')}</span>
-          <span className="text-muted-foreground text-xs phone:text-sm">· {t('wk.meta.waiting', { time: sinceLabel(run.updatedAt, now) })}</span>
-        </div>
-      }
-      left={
-        <Button variant="ghost" onClick={() => (close(), go(() => window.office.stopRun(run.id)))}>
-          <PauseIcon />
-          {t('wk.act.stop')}
-        </Button>
-      }
-      actions={
-        <>
-          <Button variant="outline" disabled={isRedo && !feedback.trim()} onClick={() => (isRedo ? (close(), go(() => window.office.reviewRun(run.id, false, feedback.trim()))) : setIsRedo(true))}>
-            {t(isRedo ? 'wk.ms.redoSend' : 'wk.ms.redo')}
-          </Button>
-          <Button onClick={() => (close(), go(() => window.office.reviewRun(run.id, true, '')))}>
-            <CheckIcon />
-            {t(next ? 'wk.ms.ok' : 'wk.ms.okLast')}
-          </Button>
-        </>
-      }
-    >
-      <Section title={t('wk.ms.steps')}>
-        <ol aria-label={t('wk.ms.stepsAria', { i, n })} className="m-0 flex list-none flex-wrap items-center gap-1.5 p-0 phone:flex-col phone:items-stretch">
-          {run.steps.map((s, k) => {
-            const isNow = k === run.stepIndex
-            const isDone = !isNow && (k < run.stepIndex || doneIds.has(s.id))
-            return (
-              <li key={s.id} aria-current={isNow ? 'step' : undefined} className="contents">
-                {k > 0 && <span aria-hidden className="text-muted-foreground phone:hidden">→</span>}
-                <span className={cn('inline-flex min-h-8 items-center gap-1.5 rounded-full px-3 text-sm phone:min-h-12 phone:rounded-(--r-in) phone:text-base', isNow ? 'text-primary bg-(--surface) font-bold shadow-[inset_0_0_0_2px_var(--primary)]' : isDone ? 'bg-(--ok-bg) text-(--ok)' : 'bg-(--fill)')}>
-                  {k + 1}. {s.title}
-                  {isDone && <CheckIcon aria-hidden className="size-3.5" />}
-                  {isNow && ` ${t('wk.ms.now')}`}
-                </span>
-              </li>
-            )
-          })}
-        </ol>
-      </Section>
-      <Section title={t('wk.ms.output')}>
-        <Quote>
-          <div className={cn(!isFull && isLong && 'line-clamp-4')}>
-            <Markdown>{isFull ? output : output.slice(0, OUTPUT_CLAMP * 2)}</Markdown>
+    <>
+      <WorkDialog
+        open
+        onOpenChange={(o) => !o && close()}
+        isVertical
+        title={t('wk.ms.title', { manual, i, n, step: step?.title ?? '' })}
+        desc={t(next ? 'wk.ms.desc' : 'wk.ms.descLast', { name: subj(who), i })}
+        head={
+          <div className="flex flex-wrap items-center gap-2">
+            <FaceName staff={staff} />
+            <span className="inline-flex h-6 items-center rounded-full bg-(--wait-bg) px-2.5 text-xs font-semibold text-(--wait)">{t('wk.ms.badge')}</span>
+            <span className="text-muted-foreground text-xs phone:text-sm">· {t('wk.meta.waiting', { time: sinceLabel(run.updatedAt, now) })}</span>
           </div>
-          {isLong && (
-            <button type="button" onClick={() => setIsFull((v) => !v)} className="text-primary focus-ring mt-1 rounded-sm text-sm font-semibold phone:min-h-12 phone:text-base">
-              {t(isFull ? 'wk.ms.fold' : 'wk.ms.showAll')}
-            </button>
-          )}
-        </Quote>
-        <AttachmentView attachments={run.attachments} size="sm" />
-      </Section>
-      <Section title={t('wk.ms.effect')}>
-        <Impact items={[{ text: next ? t('wk.ms.effectNext', { i: i + 1, step: next.title }) : t('wk.ms.effectEnd') }]} />
-      </Section>
-      {isRedo && (
-        <label className="flex flex-col gap-1.5">
-          <span className="text-muted-foreground text-[13px] font-semibold phone:text-base">{t('wk.rework.ph')}</span>
-          <Textarea autoFocus value={feedback} onChange={(e) => setFeedback(e.target.value)} placeholder={t('wk.rework.ph')} />
-        </label>
-      )}
-      {run.history.length > 0 && (
-        <More label={t('wk.ms.log')}>
-          <ol className="m-0 flex list-none flex-col gap-1 p-0 text-[13px] leading-5 phone:text-base phone:leading-6">
-            {run.history.map((h, k) => {
-              const idx = run.steps.findIndex((s) => s.id === h.stepId)
+        }
+        left={
+          <Button variant="ghost" onClick={() => setIsStopAsk(true)}>
+            <PauseIcon />
+            {t('wk.act.stop')}
+          </Button>
+        }
+        actions={
+          <>
+            <Button variant="outline" disabled={isRedo && !feedback.trim()} onClick={() => (isRedo ? (close(), go(() => window.office.reviewRun(run.id, false, feedback.trim()))) : setIsRedo(true))}>
+              {t(isRedo ? 'wk.ms.redoSend' : 'wk.ms.redo')}
+            </Button>
+            <Button onClick={() => (close(), go(() => window.office.reviewRun(run.id, true, '')))}>
+              <CheckIcon />
+              {t(next ? 'wk.ms.ok' : 'wk.ms.okLast')}
+            </Button>
+          </>
+        }
+      >
+        <Section title={t('wk.ms.steps')}>
+          <ol aria-label={t('wk.ms.stepsAria', { i, n })} className="m-0 flex list-none flex-wrap items-center gap-1.5 p-0 phone:flex-col phone:items-stretch">
+            {run.steps.map((s, k) => {
+              const isNow = k === run.stepIndex
+              const isDone = !isNow && (k < run.stepIndex || doneIds.has(s.id))
               return (
-                <li key={k} className="flex gap-3">
-                  <time className="text-muted-foreground w-28 shrink-0 tabular-nums">{clockLabel(h.ts, now)}</time>
-                  <span className="min-w-0 [overflow-wrap:anywhere]">{t('wk.ms.logRow', { i: idx + 1, step: run.steps[idx]?.title ?? '', name: h.staffName })}</span>
+                <li key={s.id} aria-current={isNow ? 'step' : undefined} className="contents">
+                  {k > 0 && <span aria-hidden className="text-muted-foreground phone:hidden">→</span>}
+                  <span className={cn('inline-flex min-h-8 items-center gap-1.5 rounded-full px-3 text-sm phone:min-h-12 phone:rounded-(--r-in) phone:text-base', isNow ? 'text-primary bg-(--surface) font-bold shadow-[inset_0_0_0_2px_var(--primary)]' : isDone ? 'bg-(--ok-bg) text-(--ok)' : 'bg-(--fill)')}>
+                    {k + 1}. {s.title}
+                    {isDone && <CheckIcon aria-hidden className="size-3.5" />}
+                    {isNow && ` ${t('wk.ms.now')}`}
+                  </span>
                 </li>
               )
             })}
           </ol>
-        </More>
-      )}
-    </WorkDialog>
+        </Section>
+        <Section title={t('wk.ms.output')}>
+          <Quote>
+            <div className={cn(!isFull && isLong && 'line-clamp-4')}>
+              <Markdown>{isFull ? output : output.slice(0, OUTPUT_CLAMP * 2)}</Markdown>
+            </div>
+            {isLong && (
+              <button type="button" onClick={() => setIsFull((v) => !v)} className="text-primary focus-ring mt-1 rounded-sm text-sm font-semibold phone:min-h-12 phone:text-base">
+                {t(isFull ? 'wk.ms.fold' : 'wk.ms.showAll')}
+              </button>
+            )}
+          </Quote>
+          <AttachmentView attachments={run.attachments} size="sm" />
+        </Section>
+        <Section title={t('wk.ms.effect')}>
+          <Impact items={[{ text: effect }]} />
+        </Section>
+        {isRedo && (
+          <label className="flex flex-col gap-1.5">
+            <span className="text-muted-foreground text-[13px] font-semibold phone:text-base">{t('wk.rework.ph')}</span>
+            <Textarea autoFocus value={feedback} onChange={(e) => setFeedback(e.target.value)} placeholder={t('wk.rework.ph')} />
+          </label>
+        )}
+        {run.history.length > 0 && (
+          <More label={t('wk.ms.log')}>
+            <ol className="m-0 flex list-none flex-col gap-1 p-0 text-[13px] leading-5 phone:text-base phone:leading-6">
+              {run.history.map((h, k) => {
+                const idx = run.steps.findIndex((s) => s.id === h.stepId)
+                return (
+                  <li key={k} className="flex gap-3">
+                    <time className="text-muted-foreground w-28 shrink-0 tabular-nums">{clockLabel(h.ts, now)}</time>
+                    <span className="min-w-0 [overflow-wrap:anywhere]">{t('wk.ms.logRow', { i: idx + 1, step: run.steps[idx]?.title ?? '', name: h.staffName })}</span>
+                  </li>
+                )
+              })}
+            </ol>
+          </More>
+        )}
+      </WorkDialog>
+      {/* 멈추기 확인 (window.confirm 대신 앱 창) — 멈추면 이어서 할 수 없어(retryRun은 실패만) 한 번 묻는다 */}
+      <WorkDialog
+        open={isStopAsk}
+        onOpenChange={setIsStopAsk}
+        size="confirm"
+        isVertical
+        title={t('wk.ms.stopTitle', { manual })}
+        actions={
+          <>
+            <Button variant="outline" onClick={() => setIsStopAsk(false)}>
+              {t('common.cancel')}
+            </Button>
+            <Button variant="destructive" onClick={() => (setIsStopAsk(false), close(), go(() => window.office.stopRun(run.id)))}>
+              <PauseIcon />
+              {t('wk.act.stop')}
+            </Button>
+          </>
+        }
+      >
+        <p className="m-0 text-sm leading-[22px] phone:text-base phone:leading-6">{t('wk.ms.stopDesc')}</p>
+      </WorkDialog>
+    </>
   )
 }
 

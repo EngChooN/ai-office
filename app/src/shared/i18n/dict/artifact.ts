@@ -32,18 +32,14 @@ export default {
     ja: '実際の画面',
     zh: '实际画面',
   },
-  'artifact.tab.source': { ko: '원본', en: 'Source', ja: '原本', zh: '源文件' },
-  'artifact.version': {
-    ko: '버전',
-    en: 'Version',
-    ja: 'バージョン',
-    zh: '版本',
-  },
+  'artifact.tab.source': { ko: '원본 파일', en: 'Source file', ja: '元のファイル', zh: '源文件' },
+  'artifact.version': { ko: '판', en: 'Version', ja: '版', zh: '版本' },
+  // 판 고르기 한 줄 — date는 오늘이면 시각만, 아니면 날짜+시각 (work/parts clockLabel)
   'artifact.versionOption': {
-    ko: 'v{version} · {date}',
-    en: 'v{version} · {date}',
-    ja: 'v{version} · {date}',
-    zh: 'v{version} · {date}',
+    ko: '{version}번째 판 · {date}',
+    en: 'Version {version} · {date}',
+    ja: '第{version}版 · {date}',
+    zh: '第 {version} 版 · {date}',
   },
   'artifact.openExternal': {
     ko: '브라우저로 열기',
@@ -57,12 +53,13 @@ export default {
     ja: 'ファイルの場所を開く',
     zh: '打开文件位置',
   },
-  'artifact.loading': {
-    ko: '불러오는 중…',
-    en: 'Loading…',
-    ja: '読み込み中…',
-    zh: '加载中…',
-  },
+  // 불러오는 중 뒤에 붙는 말 — name은 결과물이 있는 원격 PC 이름
+  'artifact.loadingFrom': { ko: '{name}에서 받는 중이에요', en: 'Getting it from {name}', ja: '{name}から受け取っています', zh: '正在从 {name} 获取' },
+  'artifact.connectionStatus': { ko: '연결 상태 보기', en: 'See connection status', ja: '接続状態を見る', zh: '查看连接状态' },
+  'artifact.deviceLink': { ko: '기기 연결', en: 'Device connection', ja: '機器の接続', zh: '设备连接' },
+  'artifact.reportBody': { ko: '보고 본문', en: 'Report', ja: '報告の本文', zh: '报告正文' },
+  // 결과물 상세 사실 칸: 결과물이 있는 기기
+  'artifact.where': { ko: '있는 곳', en: 'Location', ja: '保存場所', zh: '所在位置' },
   'artifact.missing': {
     ko: '이 버전을 찾지 못했어요. 파일이 지워졌을 수 있어요.',
     en: 'Could not find this version. The file may have been deleted.',
@@ -98,12 +95,6 @@ export default {
     en: 'Could not download it. The file may be gone, the connection lost, or that PC’s app older than 1.4.5.',
     ja: 'ダウンロードできませんでした。ファイルの削除、接続切れ、またはその PC のアプリが 1.4.5 より古い可能性があります。',
     zh: '无法下载，文件可能已被删除、连接已断开，或那台电脑的应用低于 1.4.5。',
-  },
-  'artifact.offline': {
-    ko: '그 PC와 연결이 끊겨서 불러오지 못했어요. 연결을 확인하고 다시 열어 주세요.',
-    en: 'The connection to that PC was lost, so it could not be loaded. Check the connection and open it again.',
-    ja: 'その PC との接続が切れたため読み込めませんでした。接続を確認してもう一度開いてください。',
-    zh: '与那台电脑的连接已断开，无法加载。请检查连接后重新打开。',
   },
   'artifact.gone': {
     ko: '이 결과물은 이미 없어졌어요. 그 PC에서 지워졌을 수 있어요.',

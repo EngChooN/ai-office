@@ -5,6 +5,7 @@ import { showToast } from '@/lib/toast'
 import { t } from '@shared/i18n'
 
 export type CardTab = 'desc' | 'sub' | 'report' | 'plan'
+export type StopKind = 'task' | 'plan' | 'drop'
 
 /** 결과물 상세 창에 줄 것 — 목록(ArtifactInfo)에서 오면 올린 직원·업무를 안다 */
 export type ArtifactTarget = ArtifactRef & Partial<Pick<ArtifactInfo, 'staffId' | 'staffName' | 'taskId' | 'updatedAt' | 'versionCount'>>
@@ -14,6 +15,8 @@ interface WorkUi {
   card: { taskId: string; tab?: CardTab; nonce: number } | null
   /** 지우기 확인 */
   deleteId: string | null
+  /** 멈추기 확인 — task: 이 업무 멈추기 / plan: 기획 전체 멈추기 / drop: 기획 확인 대기 카드 '이 일 그만두기' */
+  stop: { taskId: string; kind: StopKind } | null
   /** 검토 카드 '다시 요청' */
   reworkId: string | null
   /** 담당 없는 카드 '담당 고르기' */
@@ -24,21 +27,22 @@ interface WorkUi {
   runId: string | null
   /** 결과물 상세 → 결과 보기 */
   artifact: ArtifactTarget | null
-  viewer: ArtifactRef | null
+  viewer: ArtifactTarget | null
 }
 
-export const useWorkUi = create<WorkUi>(() => ({ card: null, deleteId: null, reworkId: null, assignId: null, isWaitListOpen: false, runId: null, artifact: null, viewer: null }))
+export const useWorkUi = create<WorkUi>(() => ({ card: null, deleteId: null, stop: null, reworkId: null, assignId: null, isWaitListOpen: false, runId: null, artifact: null, viewer: null }))
 
 const set = (patch: Partial<WorkUi>) => useWorkUi.setState(patch)
 export const openWorkCard = (taskId: string, tab?: CardTab) => set({ card: { taskId, tab, nonce: (useWorkUi.getState().card?.nonce ?? 0) + 1 } })
 export const closeWorkCard = () => set({ card: null })
 export const openDeleteTask = (taskId: string) => set({ deleteId: taskId })
+export const openStopTask = (taskId: string, kind: StopKind) => set({ stop: { taskId, kind } })
 export const openRework = (taskId: string) => set({ reworkId: taskId })
 export const openAssign = (taskId: string) => set({ assignId: taskId })
 export const openWaitList = () => set({ isWaitListOpen: true })
 export const openManualStep = (runId: string) => set({ runId })
 export const openArtifactDetail = (artifact: ArtifactTarget) => set({ artifact })
-export const openArtifactViewer = (artifact: ArtifactRef) => set({ viewer: artifact })
+export const openArtifactViewer = (artifact: ArtifactTarget) => set({ viewer: artifact })
 
 /** 메인 호출 한 번 — 실패하면 닫을 때까지 남는 알림(무엇이 안 됐는지 제목에) */
 export async function runWork<T>(title: string, act: () => Promise<T>): Promise<T | undefined> {

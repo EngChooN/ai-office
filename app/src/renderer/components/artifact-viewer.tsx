@@ -1,12 +1,18 @@
 import { useEffect, useState, type RefObject } from 'react'
-import { DownloadIcon, ExternalLinkIcon, FolderOpenIcon, RotateCwIcon } from 'lucide-react'
+import { DownloadIcon, ExternalLinkIcon, FolderOpenIcon, MonitorIcon, RotateCwIcon } from 'lucide-react'
 import { Segmented } from '@/components/ui/segmented'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { NativeSelect } from '@/components/ui/select'
-import type { ArtifactRef, ArtifactView } from '@shared/types'
-import { fmtDate, t } from '@shared/i18n'
+import { Markdown } from '@/components/markdown'
+import type { ArtifactInfo, ArtifactRef, ArtifactView } from '@shared/types'
+import { t } from '@shared/i18n'
 import { IS_REMOTE_SCREEN } from '@/shell'
+import { useOffice } from '@/store'
+import { clockLabel, Quote, Section } from '@/features/work/parts'
+import { requestSettingsSection } from '@/features/SettingsPage'
+import { SECTION_ID } from '@/features/settingsSections'
+import { canManageWorkspaces, currentWorkspace, useWorkspaces } from '@/features/workspace/useWorkspaces'
 
 type Tab = 'live' | 'source'
 type Load = { status: 'loading' } | { status: 'ready'; view: ArtifactView } | { status: 'missing' } | { status: 'tooBig' } | { status: 'offline' } | { status: 'error' }
@@ -28,8 +34,11 @@ export function actionFailureKey(e: unknown) {
   return isOffline(code) ? ('artifact.downloadOffline' as const) : ('artifact.actionFailed' as const)
 }
 
+/** 보기 창에 줄 것 — 목록(ArtifactInfo)·결과물 상세에서 오면 올린 직원·업무·시각을 함께 안다 (없으면 업무 카드에서 찾는다) */
+export type ViewerArtifact = ArtifactRef & Partial<Pick<ArtifactInfo, 'staffId' | 'staffName' | 'taskId' | 'updatedAt'>>
+
 /** 아티팩트 크게 보기: 실제 화면(격리 iframe)·원본 탭, 버전 고르기, 브라우저로 열기·파일 위치 열기 (원격 화면에서는 브라우저·파일 위치 대신 내려받기) */
-export function ArtifactViewer({ artifact, returnFocusRef, onClose }: { artifact: ArtifactRef | null; returnFocusRef?: RefObject<HTMLElement | null>; onClose: () => void }) {
+export function ArtifactViewer({ artifact, returnFocusRef, onClose }: { artifact: ViewerArtifact | null; returnFocusRef?: RefObject<HTMLElement | null>; onClose: () => void }) {
   // 트리거 없이 여는 창이라 Radix가 초점을 돌려주지 않는다 — 닫으면 열었던 버튼으로
   const handleCloseAutoFocus = (e: Event) => {
     const el = returnFocusRef?.current
@@ -46,9 +55,17 @@ export function ArtifactViewer({ artifact, returnFocusRef, onClose }: { artifact
   )
 }
 
-const LOAD_TEXT = { loading: 'artifact.loading', missing: 'artifact.missing', tooBig: 'artifact.tooBig', offline: 'artifact.offline', error: 'artifact.error' } as const
+const LOAD_TEXT = { missing: 'artifact.missing', tooBig: 'artifact.tooBig', offline: 'wk.view.failOffline', error: 'artifact.error' } as const
 
-function ViewerBody({ artifact }: { artifact: ArtifactRef }) {
+/** 설명 줄·오류 칸에 쓸 업무·직원: 받은 값 → 그 업무 카드 → 결과물이 붙은 업무 카드 순으로 찾는다 */
+function useArtifactOwner(artifact: ViewerArtifact) {
+  const task = useOffice((s) => (artifact.taskId ? s.tasks.find((tk) => tk.id === artifact.taskId) : s.tasks.find((tk) => tk.artifacts?.some((a) => a.id === artifact.id))))
+  const staffId = artifact.staffId ?? task?.assigneeId ?? undefined
+  const staffName = useOffice((s) => (staffId ? s.staff.find((x) => x.id === staffId)?.name : undefined)) ?? artifact.staffName
+  return { task, staffName }
+}
+
+function ViewerBody({ artifact }: { artifact: ViewerArtifact }) {
   const [tab, setTab] = useState<Tab>('live')
   // 처음엔 최신 버전 (undefined = 최신)
   const [version, setVersion] = useState<number | undefined>(undefined)
@@ -77,17 +94,23 @@ function ViewerBody({ artifact }: { artifact: ArtifactRef }) {
   }
 
   const view = load.status === 'ready' ? load.view : null
-  const shownVersion = view?.version ?? version
+  const { task, staffName } = useArtifactOwner(artifact)
+  // 원격 PC 창이면 결과물이 있는 기기 = 지금 보는 PC (이 PC 창·휴대폰은 null)
+  const device = currentWorkspace(useWorkspaces())
+  const at = view?.versions.find((v) => v.version === view.version)?.createdAt ?? artifact.updatedAt
+  // 시안: "백서버 · 홈페이지 검토 · 오늘 14:32" — 아는 것만
+  const desc = [staffName, task?.title, at ? clockLabel(at) : undefined].filter(Boolean).join(' · ')
+  const openConnection = () => {
+    useOffice.getState().setView('settings')
+    requestSettingsSection(SECTION_ID.remote)
+  }
   return (
     <>
       <DialogHeader>
         <DialogTitle className="truncate pr-6" title={view?.title ?? artifact.title}>
           {view?.title ?? artifact.title}
         </DialogTitle>
-        <DialogDescription>
-          {t(`artifact.kind.${artifact.kind}`)}
-          {shownVersion !== undefined && ` · v${shownVersion}`}
-        </DialogDescription>
+        <DialogDescription className="truncate">{desc || t(`artifact.kind.${artifact.kind}`)}</DialogDescription>
       </DialogHeader>
       <div className="flex flex-wrap items-center gap-2">
         <Segmented<Tab>
@@ -101,16 +124,7 @@ function ViewerBody({ artifact }: { artifact: ArtifactRef }) {
           <NativeSelect aria-label={t('artifact.version')} className="h-8 text-xs" value={view.version} onChange={(e) => setVersion(Number(e.target.value))}>
             {[...view.versions].reverse().map((v) => (
               <option key={v.version} value={v.version}>
-                {t('artifact.versionOption', {
-                  version: v.version,
-                  date: fmtDate(v.createdAt, {
-                    month: 'numeric',
-                    day: 'numeric',
-                    hour: '2-digit',
-                    minute: '2-digit',
-                    hour12: false,
-                  }),
-                })}
+                {t('artifact.versionOption', { version: v.version, date: clockLabel(v.createdAt) })}
               </option>
             ))}
           </NativeSelect>
@@ -146,17 +160,44 @@ function ViewerBody({ artifact }: { artifact: ArtifactRef }) {
             <span aria-hidden className="min-h-0 flex-1 animate-pulse rounded-(--r-in) bg-(--fill) motion-reduce:animate-none" />
             <p role="status" className="text-muted-foreground m-0 text-sm phone:text-base">
               {t('wk.view.loading')}
+              {device && ` ${t('artifact.loadingFrom', { name: device.name })}`}
             </p>
           </div>
         ) : load.status !== 'ready' ? (
-          // 못 열었을 때: 이유 + 다시 시도 (시안 dlg-work viewer-error)
-          <div role="alert" className="m-4 flex flex-col gap-2 rounded-(--r-in) bg-(--err-bg) p-4">
-            <b className="text-(--err)">! {t('wk.view.failTitle')}</b>
-            <p className="m-0 text-sm leading-[22px] phone:text-base phone:leading-6">{load.status === 'offline' ? t('wk.view.failOffline') : t(LOAD_TEXT[load.status])}</p>
-            {load.status !== 'missing' && load.status !== 'tooBig' && (
-              <Button className="self-start" onClick={() => setAttempt((n) => n + 1)}>
-                <RotateCwIcon /> {t('wk.act.retry')}
-              </Button>
+          // 못 열었을 때: 이유 + 다시 시도·연결 상태 보기, 기기 연결, 보고 본문 (시안 dlg-work viewer-error)
+          <div className="flex size-full flex-col gap-4 overflow-auto p-4">
+            <div role="alert" className="flex flex-col gap-2 rounded-(--r-in) bg-(--err-bg) p-4">
+              <b className="text-(--err)">! {t('wk.view.failTitle')}</b>
+              <p className="m-0 text-sm leading-[22px] phone:text-base phone:leading-6">{t(LOAD_TEXT[load.status])}</p>
+              {load.status !== 'missing' && load.status !== 'tooBig' && (
+                <div className="flex flex-wrap gap-2">
+                  <Button onClick={() => setAttempt((n) => n + 1)}>
+                    <RotateCwIcon /> {t('wk.act.retry')}
+                  </Button>
+                  {/* 연결 상태 화면(설정 › 연결)은 이 PC 창에만 있다 */}
+                  {load.status === 'offline' && canManageWorkspaces() && (
+                    <Button variant="ghost" onClick={openConnection}>
+                      {t('artifact.connectionStatus')}
+                    </Button>
+                  )}
+                </div>
+              )}
+            </div>
+            {load.status === 'offline' && device && (
+              <Section title={t('artifact.deviceLink')}>
+                <span className="flex items-center gap-2 text-sm phone:text-base">
+                  <MonitorIcon aria-hidden className="text-muted-foreground size-4 shrink-0" />
+                  <b className="min-w-0 truncate">{device.name}</b>
+                  <span className={device.status === 'ready' ? 'text-muted-foreground' : 'text-(--err)'}>· {t(`workspace.status.${device.status}`)}</span>
+                </span>
+              </Section>
+            )}
+            {task?.result && (
+              <Section title={t('artifact.reportBody')}>
+                <Quote className="line-clamp-6">
+                  <Markdown>{task.result}</Markdown>
+                </Quote>
+              </Section>
             )}
           </div>
         ) : tab === 'live' ? (

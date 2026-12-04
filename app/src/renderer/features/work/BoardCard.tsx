@@ -19,9 +19,9 @@ import type { ProcessRun, Staff, Task, TaskStatus } from '@shared/types'
 import { useChatGroups } from '../chatRoomHooks'
 import { useTutorialTaskId } from '../Tutorial'
 import { useManualLabelOf } from '@/components/slash-menu'
-import { badgeOf, canMoveTo, cardActions, isFailed, lastAt, movePlan, MOVE_TARGETS, planProgress, planWho, stageIndex, type CardAction } from './boardModel'
+import { badgeOf, canMoveTo, cardActions, isFailed, lastAt, movePlan, MOVE_TARGETS, planProgress, planReporters, planWho, stageIndex, type CardAction } from './boardModel'
 import { clockLabel, FaceName, sinceLabel, StageBar, WorkBadge } from './parts'
-import { openArtifactViewer, openAssign, openDeleteTask, openManualStep, openRework, openWorkCard, runWork } from './workUi'
+import { openArtifactViewer, openAssign, openDeleteTask, openManualStep, openRework, openStopTask, openWorkCard, runWork } from './workUi'
 
 const MOVE_LABEL: Record<TaskStatus, TKey> = { todo: 'wk.stage.queued', doing: 'wk.stage.working', review: 'wk.stage.review', done: 'wk.stage.done' }
 
@@ -60,10 +60,9 @@ export function openResult(task: Task) {
   openResultsPage(task.id)
 }
 
+/** 멈추기는 확인 창을 거친다 (승인된 기획이면 기획 전체 멈추기) */
 export function stopWithConfirm(task: Task) {
-  const isPlan = task.plan?.status === 'approved'
-  if (!window.confirm(t(isPlan ? 'board.confirmStopPlan' : 'board.confirmStopTask'))) return
-  void runWork(task.title, () => window.office.stopTask(task.id))
+  openStopTask(task.id, task.plan?.status === 'approved' ? 'plan' : 'task')
 }
 
 type Props = {
@@ -100,8 +99,13 @@ export const BoardCard = memo(function BoardCard({ task, parent, subtasks, assig
   const isFresh = badge === 'reviewed'
   const prog = planProgress(task, subtasks)
   const labelOf = useManualLabelOf()
-  const actions = cardActions(task, { hasChat: hasTaskChat(task), runChecking: run?.status === 'checking', hasRun: Boolean(run && run.status !== 'failed') })
-  const shadows = [isMine && 'inset 4px 0 0 var(--wait)', failed && 'inset 4px 0 0 var(--err)', isFresh && 'inset 0 0 0 2px var(--ok)', isSelected && 'inset 0 0 0 2px var(--primary)', 'var(--shadow-card)'].filter(Boolean)
+  const runFailed = run?.status === 'failed'
+  const actions = cardActions(task, { hasChat: hasTaskChat(task), runChecking: run?.status === 'checking', hasRun: Boolean(run && !runFailed), runFailed })
+  const staffAll = useOffice((s) => s.staff)
+  const reporters = badge === 'aggregating' ? planReporters(task, subtasks, (id) => staffAll.find((x) => x.id === id)?.name ?? '') : []
+  const desc = badge === 'planPaused' ? t('wk.plan.pausedDesc') : reporters.length ? t('wk.plan.gatherDesc', { names: reporters.join('·') }) : null
+  const showDetail = !desc && !prog && !run && Boolean(task.detail.trim()) && (state === 'queued' || state === 'working' || (state === 'awaitingUser' && badge !== 'planWaiting'))
+  const shadows = [isMine && 'inset 4px 0 0 var(--wait)', (failed || runFailed) && 'inset 4px 0 0 var(--err)', isFresh && 'inset 0 0 0 2px var(--ok)', isSelected && 'inset 0 0 0 2px var(--primary)', 'var(--shadow-card)'].filter(Boolean)
   const style: CSSProperties = { boxShadow: shadows.join(',') }
 
   return (
@@ -116,7 +120,7 @@ export const BoardCard = memo(function BoardCard({ task, parent, subtasks, assig
         <div className="flex min-w-0 flex-col gap-1 pr-10 @min-[640px]/page:pr-0">
           <CardTags task={task} parent={parent} isPlanWaiting={badge === 'planWaiting'} />
           <div className="flex flex-wrap items-center gap-1.5">
-            <WorkBadge kind={badge} pausedAt={task.updatedAt} />
+            <WorkBadge kind={badge} pausedAt={task.updatedAt} hasAssignee={Boolean(task.assigneeId)} />
           </div>
           {/* 두 줄 자르기는 글자에만 — h3에 두면 누르는 영역(hit-44)까지 잘린다 */}
           <h3 className="m-0 text-[15px] leading-[22px] font-bold [overflow-wrap:anywhere] phone:text-base phone:leading-6">
@@ -124,7 +128,7 @@ export const BoardCard = memo(function BoardCard({ task, parent, subtasks, assig
               <span className="line-clamp-2">{task.title}</span>
             </button>
           </h3>
-          <FaceName staff={assignee}>{metaText(task, badge, now, prog) && ` · ${metaText(task, badge, now, prog)}`}</FaceName>
+          <FaceName staff={assignee}>{metaText(task, badge, now) && ` · ${metaText(task, badge, now)}`}</FaceName>
         </div>
         <StageBar index={stageIndex(task)} className="order-3 @min-[640px]/page:order-none @min-[640px]/page:col-span-2 @min-[640px]/page:row-start-2 @min-[1060px]/page:col-span-1 @min-[1060px]/page:col-start-2 @min-[1060px]/page:row-start-1" />
         {actions.length > 0 && (
@@ -136,13 +140,21 @@ export const BoardCard = memo(function BoardCard({ task, parent, subtasks, assig
         )}
       </div>
       <CardMenuButton task={task} isOpen={isMenuOpen} onMenu={onMenu} />
+      {desc && <p className="m-0 text-[13px] leading-5 phone:text-base phone:leading-6">{desc}</p>}
+      {showDetail && <DetailPreview task={task} />}
+      {run && runFailed && (
+        <div role="note" className="rounded-(--r-in) bg-(--err-bg) px-2.5 py-2 text-[13px] leading-5 text-(--err) phone:text-base phone:leading-6">
+          {t('wk.run.failNote', { i: Math.min(run.stepIndex + 1, run.steps.length), step: run.steps[run.stepIndex]?.title ?? '' })}
+          {run.failReason ? ` · ${run.failReason}` : ''}
+        </div>
+      )}
       {failed && task.failure?.reason && (
         <div role="note" className="rounded-(--r-in) bg-(--err-bg) px-2.5 py-2 text-[13px] leading-5 text-(--err) phone:text-base phone:leading-6">
           {task.failure.reason}
         </div>
       )}
       {isFresh && <p className="m-0 text-[13px] leading-5 phone:text-base phone:leading-6">{task.artifacts?.length ? t('wk.fresh.desc', { n: task.artifacts.length }) : t('wk.fresh.descReport')}</p>}
-      {run && run.status !== 'failed' && (
+      {run && !runFailed && (
         <p className="m-0 flex items-center gap-1.5 text-[13px] leading-5 phone:text-base phone:leading-6">
           <DuoIcon name="manual" size={16} />
           {t('wk.tag.manual', { manual: labelOf(run.manualName), i: Math.min(run.stepIndex + 1, run.steps.length), n: run.steps.length })}
@@ -155,7 +167,9 @@ export const BoardCard = memo(function BoardCard({ task, parent, subtasks, assig
           </div>
           <span className="text-muted-foreground text-[13px] leading-5 phone:text-sm">
             {t('wk.prog.sub', { done: prog.done, total: prog.total })}
-            {subtasks.length > 0 && ` · ${t('wk.prog.recent', { time: clockLabel(Math.max(...subtasks.map((c) => c.updatedAt)), now) })}`}
+            {planTeam(task) > 0
+              ? ` · ${t('wk.meta.planTeam', { n: planTeam(task) })}`
+              : subtasks.length > 0 && ` · ${t('wk.prog.recent', { time: clockLabel(Math.max(...subtasks.map((c) => c.updatedAt)), now) })}`}
           </span>
         </div>
       )}
@@ -168,19 +182,16 @@ export const BoardCard = memo(function BoardCard({ task, parent, subtasks, assig
   )
 }, sameProps)
 
-function metaText(task: Task, badge: ReturnType<typeof badgeOf>, now: number, prog: ReturnType<typeof planProgress>): string {
+function metaText(task: Task, badge: ReturnType<typeof badgeOf>, now: number): string {
   const state = workStateOf(task)
   if (badge === 'failed') return task.failure ? t('wk.meta.stopped', { time: sinceLabel(task.failure.at, now) }) : ''
   if (badge === 'reworked') return t('wk.meta.reworked')
+  if (badge === 'planPaused') return ''
   switch (state) {
     case 'queued':
       if (task.parentId) return t('wk.meta.subtask')
       return now - task.createdAt < 60_000 ? t('wk.meta.createdNow') : t('wk.meta.created', { time: sinceLabel(task.createdAt, now) })
     case 'working': {
-      if (task.plan?.status === 'approved' && prog) {
-        const n = new Set(task.plan.subtasks.map((s) => s.assigneeName)).size
-        if (n > 0) return t('wk.meta.planTeam', { n })
-      }
       const since = lastAt(task, 'working') || task.updatedAt
       return t('wk.meta.working', { time: sinceLabel(since, now) })
     }
@@ -193,6 +204,26 @@ function metaText(task: Task, badge: ReturnType<typeof badgeOf>, now: number, pr
     case 'done':
       return t('wk.meta.doneAt', { time: clockLabel(lastAt(task, 'done') || task.updatedAt, now) })
   }
+}
+
+/** 승인된 기획을 나눠 맡은 사람 수 (0 = 기획 아님) */
+const planTeam = (task: Task) => (task.plan?.status === 'approved' ? new Set(task.plan.subtasks.map((s) => s.assigneeName).filter(Boolean)).size : 0)
+
+/** 설명 3줄 + 넘치면 '더 보기 (전체 n줄)' → 카드 창 (시안 board long) */
+function DetailPreview({ task }: { task: Task }) {
+  const text = task.detail.trim()
+  const lines = text.split('\n').length
+  const isLong = lines > 3 || text.length > 140
+  return (
+    <div className="flex min-w-0 flex-col items-start gap-0.5">
+      <p className="text-muted-foreground m-0 line-clamp-3 text-[13px] leading-5 whitespace-pre-line [overflow-wrap:anywhere] phone:text-base phone:leading-6">{text}</p>
+      {isLong && (
+        <button type="button" onClick={() => openWorkCard(task.id)} className="text-primary focus-ring hit-44 relative rounded-sm text-[13px] font-semibold hover:underline phone:text-base">
+          {lines > 3 ? t('wk.card.moreLines', { n: lines }) : t('wk.card.more')}
+        </button>
+      )}
+    </div>
+  )
 }
 
 const tagClass = 'inline-flex max-w-full items-center gap-1 rounded-full bg-(--fill) px-2 text-[11px] leading-4 font-semibold text-muted-foreground phone:text-sm phone:leading-[22px]'
@@ -244,6 +275,8 @@ function ActionButton({ action, task, run, isFresh }: { action: CardAction; task
   switch (action) {
     case 'retry':
       return b('wk.act.retry', () => task.assigneeId && go(() => window.office.assignTask(task.id, task.assigneeId!)), 'default', <RotateCwIcon />)
+    case 'retryRun':
+      return b('wk.act.retry', () => run && go(() => window.office.retryRun(run.id)), 'default', <RotateCwIcon />)
     case 'relatedChat':
       return b('wk.act.relatedChat', () => openTaskChat(task), 'outline')
     case 'start':

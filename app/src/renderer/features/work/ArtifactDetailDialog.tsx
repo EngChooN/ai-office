@@ -9,6 +9,7 @@ import { IS_REMOTE_SCREEN } from '@/shell'
 import { useOffice } from '@/store'
 import { t } from '@shared/i18n'
 import type { ArtifactVersionInfo, ArtifactView } from '@shared/types'
+import { currentWorkspace, useWorkspaces } from '../workspace/useWorkspaces'
 import { hasTaskChat, openTaskChat } from './BoardCard'
 import { clockLabel, FaceName, Facts, LinkButton, More, Quote, Section, subj } from './parts'
 import { WorkDialog } from './WorkDialog'
@@ -23,6 +24,8 @@ export function ArtifactDetailDialog() {
   const [versions, setVersions] = useState<ArtifactVersionInfo[]>([])
   const [view, setView] = useState<ArtifactView | null | 'loading' | 'failed'>('loading')
   const [actionError, setActionError] = useState<ReturnType<typeof actionFailureKey> | null>(null)
+  // 있는 곳(기기): 원격 PC 창이면 그 PC 이름, 이 PC 창이면 '이 PC'. 휴대폰은 모른다. 폴더는 화면에 오는 데이터가 없어 뺀다
+  const remotePc = currentWorkspace(useWorkspaces())
   useEffect(() => {
     if (!target) return
     let isCurrent = true
@@ -44,6 +47,8 @@ export function ArtifactDetailDialog() {
     [t('wk.art.kind'), t(`artifact.kind.${target.kind}`)],
     [t('wk.art.version'), t('wk.art.versionVal', { n: version })],
   ]
+  const where = remotePc?.name ?? (IS_REMOTE_SCREEN ? '' : t('workspace.self'))
+  if (where) rows.push([t('artifact.where'), where])
   if (name) rows.push([t('wk.art.by'), name])
   if (task) rows.push([t('wk.art.task'), <LinkButton onClick={() => (close(), openWorkCard(task.id))}>{task.title} ›</LinkButton>])
   if (task && hasTaskChat(task)) rows.push([t('wk.fact.chat'), <LinkButton onClick={() => (close(), openTaskChat(task))}>{t('wk.act.relatedChat')} ›</LinkButton>])
@@ -102,6 +107,7 @@ export function ArtifactDetailDialog() {
         </div>
         <div className="flex min-w-0 flex-col gap-2">
           <Facts rows={rows} />
+          {/* 파일: 실제 경로는 화면에 오지 않아(ArtifactRef엔 원본 파일 이름만) 이름을 보여 준다 */}
           <More label={t('wk.fact.more')}>
             <Facts rows={[[t('wk.art.file'), <span className="font-mono text-xs [overflow-wrap:anywhere]">{target.name}</span>]]} />
           </More>

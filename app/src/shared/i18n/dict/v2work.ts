@@ -155,7 +155,8 @@ export default {
 
   // ── 매뉴얼로 진행 중 (보드 위 구역)
   'wk.manual.title': { ko: '매뉴얼로 진행 중 {n}건', en: '{n} running by manual', ja: 'マニュアルで進行中 {n}件', zh: '按手册进行中 {n} 项' },
-  'wk.manual.note': { ko: '확인 필요 {c} · 실패 {f}', en: '{c} to check · {f} failed', ja: '確認待ち {c} · 失敗 {f}', zh: '待确认 {c} · 失败 {f}' },
+  'wk.manual.noteCheck': { ko: '확인 필요 {n}', en: '{n} to check', ja: '確認待ち {n}', zh: '待确认 {n}' },
+  'wk.manual.noteFail': { ko: '실패 {n}', en: '{n} failed', ja: '失敗 {n}', zh: '失败 {n}' },
   'wk.manual.step': { ko: "{i}단계 '{step}' · {name}", en: "Step {i} '{step}' · {name}", ja: "{i}段階「{step}」 · {name}", zh: '第 {i} 步“{step}” · {name}' },
   'wk.manual.stepDone': { ko: "{i}단계 '{step}' 끝 · {name} → 다음은 '{next}'", en: "Step {i} '{step}' done · {name} → next '{next}'", ja: "{i}段階「{step}」完了 · {name} → 次は「{next}」", zh: '第 {i} 步“{step}”完成 · {name} → 下一步“{next}”' },
   'wk.manual.dots': { ko: '{n}단계 중 {i}단계', en: 'Step {i} of {n}', ja: '{n}段階中{i}段階', zh: '共 {n} 步中的第 {i} 步' },
@@ -257,6 +258,20 @@ export default {
   'wk.new.parent': { ko: '하위 업무로 넣어요: {title}', en: 'Added as a subtask of: {title}', ja: 'サブタスクとして追加: {title}', zh: '作为子任务加入：{title}' },
 
   // ── 지우기 확인
+  'wk.work.hintEmpty': { ko: '직원이 진행 중이거나 차례를 기다리는 일이에요', en: 'Work your staff are doing or waiting to start', ja: 'スタッフが進行中、または順番待ちの仕事です', zh: '员工正在进行或等待开始的工作' },
+  'wk.plan.pausedDesc': { ko: '기획을 멈췄어요', en: 'The plan is paused', ja: '企画を停止しました', zh: '计划已暂停' },
+  'wk.plan.gatherDesc': { ko: '{names}의 보고를 모아 정리하고 있어요', en: 'Putting together the reports from {names}', ja: '{names}の報告をまとめています', zh: '正在汇总 {names} 的报告' },
+  'wk.card.more': { ko: '더 보기', en: 'More', ja: 'もっと見る', zh: '查看更多' },
+  'wk.card.moreLines': { ko: '더 보기 (전체 {n}줄)', en: 'More ({n} lines)', ja: 'もっと見る（全{n}行）', zh: '查看更多（共 {n} 行）' },
+  'wk.run.failNote': { ko: "매뉴얼 {i}단계 '{step}'에서 멈췄어요", en: "The manual stopped at step {i} '{step}'", ja: "マニュアルの{i}段階「{step}」で止まりました", zh: '手册在第 {i} 步“{step}”停下了' },
+  'wk.time.yesterday': { ko: '어제 {time}', en: 'Yesterday {time}', ja: '昨日 {time}', zh: '昨天 {time}' },
+  'wk.badge.queuedNone': { ko: '대기 · 담당 없음', en: 'Waiting · no one assigned', ja: '待機 · 担当なし', zh: '等待 · 未指派' },
+  'wk.stopDlg.task': { ko: "'{title}' 업무를 멈출까요?", en: "Stop '{title}'?", ja: '「{title}」を停止しますか？', zh: '要停止“{title}”吗？' },
+  'wk.stopDlg.taskDesc': { ko: '하던 일을 멈추고 대기로 돌려요. 지금까지 한 기록은 남아요.', en: 'The work stops and the card goes back to waiting. What was done so far is kept.', ja: '作業を止めて待機に戻します。ここまでの記録は残ります。', zh: '会停止工作并退回到等待。已有记录会保留。' },
+  'wk.stopDlg.plan': { ko: "'{title}' 기획 전체를 멈출까요?", en: "Pause the whole plan '{title}'?", ja: '「{title}」の企画全体を停止しますか？', zh: '要暂停整个计划“{title}”吗？' },
+  'wk.stopDlg.planDesc': { ko: "진행 중인 하위 업무도 멈춰요. '다시 진행'을 누르면 멈춘 곳부터 이어서 해요.", en: "Subtasks in progress stop too. Press 'Resume' to pick up where it left off.", ja: '進行中のサブタスクも止まります。「再開」を押すと続きから進めます。', zh: '进行中的子任务也会停止。点击“继续”即可从停下处接着做。' },
+  'wk.stopDlg.drop': { ko: "'{title}' 일을 그만둘까요?", en: "Stop '{title}'?", ja: '「{title}」をやめますか？', zh: '要停止“{title}”吗？' },
+  'wk.stopDlg.dropDesc': { ko: '기획안은 사라지고 카드는 대기로 돌아가요.', en: 'The plan is discarded and the card goes back to waiting.', ja: '企画案は消え、カードは待機に戻ります。', zh: '方案会被删除，卡片退回到等待。' },
   'wk.del.title': { ko: "'{title}' 업무를 지울까요?", en: "Delete '{title}'?", ja: '「{title}」を削除しますか？', zh: '要删除“{title}”吗？' },
   'wk.del.desc': { ko: '업무 보드에서 이 카드가 없어져요.', en: 'This card will be removed from the board.', ja: '仕事ボードからこのカードがなくなります。', zh: '这张卡将从任务板上移除。' },
   'wk.del.stays': { ko: '남아요', en: 'Stays', ja: '残ります', zh: '保留' },
@@ -358,4 +373,10 @@ export default {
   'wk.assign.title': { ko: '담당 고르기', en: 'Pick assignee', ja: '担当を選ぶ', zh: '选择负责人' },
   'wk.assign.desc': { ko: "'{title}' 업무를 누구에게 맡길까요?", en: "Who should do '{title}'?", ja: '「{title}」を誰に任せますか？', zh: '“{title}”交给谁？' },
   'wk.assign.only': { ko: '담당만 정하기', en: 'Just set assignee', ja: '担当だけ決める', zh: '只设定负责人' },
+  // ── 새 업무: 맡기고 시작이 꺼진 까닭 · 리더 없는 팀 / 매뉴얼 단계 확인: 다음 담당 · 멈추기 확인
+  'wk.new.whyTitle': { ko: '무엇을 할지 적으면 바로 시작할 수 있어요', en: 'Write what should be done to start right away', ja: '何をするか書くとすぐ開始できます', zh: '写下要做什么后即可立即开始' },
+  'wk.new.teamNoLead': { ko: '{team} (리더 없음)', en: '{team} (no lead)', ja: '{team} (リーダーなし)', zh: '{team}（无负责人）' },
+  'wk.ms.effectNextWho': { ko: '확인하면 {i}단계 ‘{step}’{obj} {name} 시작해요', en: '{name} starts step {i} ‘{step}’{obj}', ja: '{name}が{i}段階「{step}」{obj}を始めます', zh: '{name} 开始第 {i} 步“{step}”{obj}' },
+  'wk.ms.stopTitle': { ko: '‘{manual}’ 진행을 멈출까요?', en: 'Stop ‘{manual}’?', ja: '「{manual}」の進行を止めますか？', zh: '要停止“{manual}”的进行吗？' },
+  'wk.ms.stopDesc': { ko: '다음 단계로 넘어가지 않고 여기서 끝나요. 멈춘 뒤에는 이어서 할 수 없어요. 지금까지의 단계 기록은 남아요.', en: 'It ends here without moving to the next step, and can’t be resumed. The step log so far is kept.', ja: '次の段階に進まずここで終わります。止めた後は続きから再開できません。これまでの段階の記録は残ります。', zh: '不会进入下一步，在这里结束，停止后无法继续。目前的步骤记录会保留。' },
 } satisfies Record<string, { ko: string; en: string; ja: string; zh: string }>

@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import {
-  activeRuns, badgeOf, canMoveTo, cardActions, FRESH_MS, groupBoard, groupOf, josa, matchesFilter, mineSummary, movePlan, planProgress, planWho,
+  activeRuns, badgeOf, canMoveTo, cardActions, FRESH_MS, groupBoard, groupOf, josa, matchesFilter, mineSummary, movePlan, planProgress, planReporters, planWho,
   revertCounts, revertTarget, revertTaskTitles, shownCount, sortSubtasks, stageIndex, subjectName, subtaskStats, weekStart, workSummary,
 } from '../src/renderer/features/work/boardModel.ts'
 import type { ProcessRun, Task, WorkState } from '../src/shared/types.ts'
@@ -154,4 +154,19 @@ test('되돌리기: 일 이름은 실제로 파일을 고친 일만, 최근 것�
   assert.deepEqual(revertTaskTitles(['a', 'b'], tasks), ['둘째 일', '첫 일'])
   assert.deepEqual(revertTaskTitles(undefined, tasks), [])
   assert.deepEqual(revertTaskTitles(['gone', 'a'], tasks), ['첫 일'])
+})
+
+test('매뉴얼 실행이 실패한 카드: 그 단계부터 다시 시도가 먼저, 관련 대화가 있으면 함께', () => {
+  const doing = task({ status: 'doing', work: w('working') })
+  assert.deepEqual(cardActions(doing, { hasChat: false, runChecking: false, hasRun: false, runFailed: true }), ['retryRun'])
+  assert.deepEqual(cardActions(doing, { hasChat: true, runChecking: false, hasRun: false, runFailed: true }), ['retryRun', 'relatedChat'])
+  assert.deepEqual(cardActions(doing, { hasChat: false, runChecking: false, hasRun: false }), ['chat', 'stop'])
+})
+
+test('보고 모으는 중: 이번 기획안 하위 담당 이름만, 겹치면 한 번', () => {
+  const plan = { spec: '', subtasks: [], status: 'approved' as const, feedback: '', isAggregating: true, childIds: ['c1', 'c2', 'c3'], proposedAt: 0 }
+  const kids = [task({ id: 'c1', assigneeId: 'a' }), task({ id: 'c2', assigneeId: 'b' }), task({ id: 'c3', assigneeId: 'a' }), task({ id: 'old', assigneeId: 'z' })]
+  const names: Record<string, string> = { a: '채컬러', b: '표테스트', z: '옛사람' }
+  assert.deepEqual(planReporters({ plan }, kids, (id) => (id ? (names[id] ?? '') : '')), ['채컬러', '표테스트'])
+  assert.deepEqual(planReporters({ plan: undefined }, kids, () => 'x'), [])
 })

@@ -24,7 +24,7 @@ export function ArtifactCard({ artifact: a, onOpen }: { artifact: ArtifactRef; o
           {a.title}
         </p>
         <p className="text-muted-foreground truncate text-[11px]">
-          {t(`artifact.kind.${a.kind}`)} · v{a.version}
+          {t(`artifact.kind.${a.kind}`)} · {t('wk.art.versionVal', { n: a.version })}
         </p>
       </div>
       <div className="flex shrink-0 gap-1.5">
@@ -46,8 +46,8 @@ export function ArtifactCard({ artifact: a, onOpen }: { artifact: ArtifactRef; o
   )
 }
 
-/** 아티팩트 카드 묶음 — 크게 보기 창(열린 아티팩트) 상태를 여기서 갖는다 */
-export function ArtifactCards({ artifacts, className }: { artifacts?: ArtifactRef[]; className?: string }) {
+/** 아티팩트 카드 묶음 — 크게 보기 창(열린 아티팩트) 상태를 여기서 갖는다. onOpen을 주면 보기 창 대신 그것을 부른다 (업무 카드 창 → 결과물 상세) */
+export function ArtifactCards({ artifacts, className, onOpen }: { artifacts?: ArtifactRef[]; className?: string; onOpen?: (artifact: ArtifactRef) => void }) {
   const [opened, setOpened] = useState<ArtifactRef | null>(null)
   // 닫은 뒤 초점을 돌려줄 열기 버튼 (닫을 때 opened를 먼저 비우므로 따로 둔다)
   const openerRef = useRef<HTMLButtonElement | null>(null)
@@ -60,6 +60,7 @@ export function ArtifactCards({ artifacts, className }: { artifacts?: ArtifactRe
           key={`${a.id}-${a.version}`}
           artifact={a}
           onOpen={(button) => {
+            if (onOpen) return onOpen(a)
             openerRef.current = button
             setOpened(a)
           }}
