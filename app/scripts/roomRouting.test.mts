@@ -107,8 +107,10 @@ const reportRooms = (id: string) => reportsOf(id).map((m) => m.room ?? '')
 const inst = (id: string, room: string | undefined, text = '일') => office.instruct(id, text, { kind: 'user', ...(room !== undefined ? { room } : {}) })
 const delegate = (leadId: string, member: string, instruction: string, interrupt?: 'continue') => (office as unknown as { delegateFrom(l: string, m: string, i: string, x?: string): string }).delegateFrom(leadId, member, instruction, interrupt)
 
+// 같은 이름 팀은 createTeam이 거절하므로 부를 때마다 이름을 바꾼다
+let teamSeq = 0
 async function oneTeam() {
-  const team = office.createTeam('프론트', '#888')
+  const team = office.createTeam(`프론트${++teamSeq > 1 ? teamSeq : ''}`, '#888')
   const a = hire('정리드', team.id)
   const b = hire('최팀원', team.id)
   office.updateTeam(team.id, { leadId: a })

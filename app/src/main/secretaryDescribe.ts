@@ -264,7 +264,7 @@ export function stepRisk(method: OfficeMethod, args: unknown[]): { risk: Secreta
 export const maxRisk = (risks: SecretaryRisk[]) => risks.reduce(max, 'normal' as SecretaryRisk)
 
 /** 직원에게 일이 나가 AI 사용량이 드는 변경 */
-const WORK_METHODS = new Set<string>(['instruct', 'forkExternal', 'sendChat', 'saveSchedule', 'runScheduleNow', 'releasePlanHold', 'startRun', 'reviewRun', 'retryRun', 'assignTask', 'startTasks', 'startMeeting', 'reviewPlan', 'resumePlan', 'trainStaff', 'trainGroups', 'chatReservationAction'])
+const WORK_METHODS = new Set<string>(['instruct', 'forkExternal', 'sendChat', 'saveSchedule', 'runScheduleNow', 'releasePlanHold', 'releasePlanHoldItem', 'startRun', 'reviewRun', 'retryRun', 'assignTask', 'startTasks', 'startMeeting', 'reviewPlan', 'resumePlan', 'trainStaff', 'trainGroups', 'chatReservationAction'])
 
 /** 직원에게 일이 나가는 호출인가 — createTask도 담당(assigneeId)과 start가 있으면 바로 맡겨(= assignTask) 일이 나간다 */
 function sendsWork(c: { method: string; args?: unknown[] }): boolean {

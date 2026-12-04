@@ -52,6 +52,7 @@ const update: OfficeUpdateApi = {
   check: () => ipcRenderer.invoke('update:check'),
   download: () => ipcRenderer.invoke('update:download'),
   install: () => ipcRenderer.invoke('update:install'),
+  cancelInstall: () => ipcRenderer.invoke('update:cancelInstall'),
   skip: (version) => ipcRenderer.invoke('update:skip', version),
   onStatus: (cb) => {
     const listener = (_e: IpcRendererEvent, status: UpdateStatus) => cb(status)
@@ -66,8 +67,10 @@ contextBridge.exposeInMainWorld('officeUpdate', update)
 // 직원·랩 파일 내보내기/가져오기 (파일 대화상자가 필요한 PC 전용 pack:* 채널 — OfficeApi 밖에 둔다. 마켓 채용은 OfficeApi.hireMarket)
 const pack: OfficePackApi = {
   importFile: () => ipcRenderer.invoke('pack:import'),
-  exportStaff: (ids) => ipcRenderer.invoke('pack:exportStaff', ids),
-  exportLab: (labId) => ipcRenderer.invoke('pack:exportLab', labId),
+  exportStaff: (ids, target) => ipcRenderer.invoke('pack:exportStaff', ids, target),
+  exportLab: (labId, target) => ipcRenderer.invoke('pack:exportLab', labId, target),
+  exportFolders: () => ipcRenderer.invoke('pack:exportFolders'),
+  pickExportFolder: () => ipcRenderer.invoke('pack:pickExportFolder'),
 }
 contextBridge.exposeInMainWorld('officePack', pack)
 

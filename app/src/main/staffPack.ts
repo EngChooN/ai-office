@@ -13,6 +13,7 @@ import {
   importSafeEquipment,
   validatePackObject,
   validatePackText,
+  type PackExportFolders,
   type PackExportStaff,
   type PackFile,
   type PackKnown,
@@ -25,7 +26,7 @@ import type { Staff } from '../shared/types.ts'
 import { equipmentCatalog } from './equipment'
 import type { Office } from './office'
 import { lastProviderStatus } from './setup'
-import { readPackFile, writePackFile } from './staffPackFile.ts'
+import { PACK_FOLDER_KEYS, readPackFile, safePackName, writePackFile, writePackFileAt, type PackFolderKey } from './staffPackFile.ts'
 
 // 직원·랩 파일 채널 (pack:*). PC 화면에서만 쓰므로 OfficeApi·원격 v2 목록에는 넣지 않는다.
 // 가져오기는 검증을 다 통과한 뒤에만 매뉴얼·직원·랩을 만든다. 실패하면 아무것도 만들지 않는다.
@@ -99,19 +100,34 @@ function toExportStaff(office: Office, s: Staff): PackExportStaff {
   return { name: s.name, role: s.role, avatar: s.avatar, provider: s.provider, model: s.model, approvalMode: s.approvalMode, systemPrompt: s.systemPrompt, equipment: s.equipment, manuals }
 }
 
-/** 저장 대화상자 → 파일 쓰기. 취소하면 null */
-async function saveFile(getWin: () => BrowserWindow | null, baseName: string, text: string, doneMessage: string): Promise<PackResult | null> {
+/** 저장 위치 인자: 'desktop'·'documents'·'downloads' 폴더 칩 또는 절대 경로(폴더·.json 파일). 그 밖의 값은 undefined(대화상자) */
+function targetPath(target: unknown): string | null | undefined {
+  if (target === undefined || target === null || target === '') return undefined
+  if (typeof target !== 'string') return null
+  if ((PACK_FOLDER_KEYS as readonly string[]).includes(target)) return app.getPath(target as PackFolderKey)
+  return target
+}
+
+/** 저장 위치를 주면 대화상자 없이 그곳에(덮어쓰지 않고 번호), 안 주면 저장 대화상자 → 파일 쓰기. 대화상자를 취소하면 null */
+async function saveFile(getWin: () => BrowserWindow | null, baseName: string, text: string, doneMessage: string, target?: unknown): Promise<PackResult | null> {
+  const where = targetPath(target)
+  if (where === null) return failed({ key: 'pack.err.target' })
+  if (where !== undefined) {
+    const w = writePackFileAt(where, baseName, text)
+    if (!w.ok) return failed(w.reason)
+    return { ok: true, message: doneMessage, staffIds: [], path: w.file }
+  }
   const win = getWin()
   const options = {
     title: t('pack.dialog.save'),
-    defaultPath: path.join(app.getPath('documents'), `${baseName.replace(/[\\/:*?"<>|]/g, '_') || 'staff'}.json`),
+    defaultPath: path.join(app.getPath('documents'), `${safePackName(baseName)}.json`),
     filters: [{ name: t('pack.dialog.filter'), extensions: ['json'] }],
   }
   const r = win ? await dialog.showSaveDialog(win, options) : await dialog.showSaveDialog(options)
   if (r.canceled || !r.filePath) return null
   const err = writePackFile(r.filePath, text)
   if (err) return failed(err)
-  return { ok: true, message: doneMessage, staffIds: [] }
+  return { ok: true, message: doneMessage, staffIds: [], path: r.filePath }
 }
 
 function exportStaff(office: Office, ids: string[]): PackExportStaff[] | PackReason {
@@ -135,7 +151,7 @@ export function registerPack(getOffice: () => Office, getWin: () => BrowserWindo
     return applyPack(office, check.pack, check.excluded)
   })
 
-  ipcMain.handle('pack:exportStaff', async (_e, ids: unknown): Promise<PackResult | null> => {
+  ipcMain.handle('pack:exportStaff', async (_e, ids: unknown, target?: unknown): Promise<PackResult | null> => {
     const office = getOffice()
     const list = Array.isArray(ids) ? ids.filter((x): x is string => typeof x === 'string') : []
     const entries = exportStaff(office, list)
@@ -143,10 +159,10 @@ export function registerPack(getOffice: () => Office, getWin: () => BrowserWindo
     const built = buildPackText(entries)
     if (!built.ok) return failed(built.reason)
     const name = entries.length === 1 ? entries[0].name : 'staff'
-    return saveFile(getWin, name, built.text, t('pack.done.exported', { count: entries.length }))
+    return saveFile(getWin, name, built.text, t('pack.done.exported', { count: entries.length }), target)
   })
 
-  ipcMain.handle('pack:exportLab', async (_e, labId: unknown): Promise<PackResult | null> => {
+  ipcMain.handle('pack:exportLab', async (_e, labId: unknown, target?: unknown): Promise<PackResult | null> => {
     const office = getOffice()
     const snap = office.snapshot()
     const lab = snap.labs.find((l) => l.id === labId)
@@ -160,6 +176,18 @@ export function registerPack(getOffice: () => Office, getWin: () => BrowserWindo
       { name: lab.name.trim().slice(0, PACK_LIMITS.nameMax), color: lab.color, goal: lab.goal.trim().slice(0, PACK_LIMITS.descMax), leader: leader >= 0 ? leader : null },
     )
     if (!built.ok) return failed(built.reason)
-    return saveFile(getWin, lab.name, built.text, t('pack.done.exportedLab', { lab: lab.name, count: members.length }))
+    return saveFile(getWin, lab.name, built.text, t('pack.done.exportedLab', { lab: lab.name, count: members.length }), target)
+  })
+
+  // 저장 폴더 칩(바탕화면·문서·다운로드)에 보일 실제 경로
+  ipcMain.handle('pack:exportFolders', (): PackExportFolders => ({ desktop: app.getPath('desktop'), documents: app.getPath('documents'), downloads: app.getPath('downloads') }))
+
+  // [다른 폴더 고르기] — 폴더만 고르고 저장은 exportStaff(ids, 고른 경로)로. 취소하면 null
+  ipcMain.handle('pack:pickExportFolder', async (): Promise<string | null> => {
+    const win = getWin()
+    const options = { title: t('pack.dialog.pickFolder'), defaultPath: app.getPath('documents'), properties: ['openDirectory' as const, 'createDirectory' as const] }
+    const r = win ? await dialog.showOpenDialog(win, options) : await dialog.showOpenDialog(options)
+    const dir = r.canceled ? undefined : r.filePaths[0]
+    return dir && path.isAbsolute(dir) ? dir : null
   })
 }

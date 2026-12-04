@@ -99,12 +99,12 @@ test('대화 지우기·멈추기(clear)는 줄을 비운다', () => {
 
 test('Secretary: 꽉 차거나 잦으면 말풍선 없이 ok:false, 답할 때는 그 칸의 원격 여부를 쓴다, 상태에 queued', () => {
   const src = fs.readFileSync(new URL('../src/main/secretary.ts', import.meta.url), 'utf8')
-  const ask = src.slice(src.indexOf('  ask(text: string)'), src.indexOf('  cancelQueued('))
+  const ask = src.slice(src.indexOf('  ask(text: string'), src.indexOf('  cancelQueued('))
   // 받지 않을 때는 add(말풍선) 전에 돌아간다
   assert.ok(ask.indexOf("reason: 'full'") < ask.indexOf("this.add({ role: 'me'"))
   assert.ok(ask.indexOf("reason: 'rate'") < ask.indexOf("this.add({ role: 'me'"))
-  assert.match(ask, /this\.queue\.push\(\{ msgId: mine\.id, text: body, remote: isRemoteCall\(\) \}\)/)
-  assert.match(src, /await this\.turn\(item\.text, item\.remote, null\)/)
+  assert.match(ask, /this\.queue\.push\(\{ msgId: mine\.id, text: body \|\| '[^']+', remote: isRemoteCall\(\), \.\.\.\(kept\.length \? \{ attachments: kept \} : \{\}\) \}\)/)
+  assert.match(src, /await this\.turn\(item\.text, item\.remote, null, item\.attachments \?\? \[\]\)/)
   assert.match(src, /this\.turnRemote = remote\n/)
   assert.match(src, /queued: this\.queue\.ids\(\)/)
   assert.match(src, /private closeSession\(\) \{[\s\S]*?this\.queue\.clear\(\)/)

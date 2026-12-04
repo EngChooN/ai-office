@@ -2,7 +2,7 @@
 // 순서: 버전·업데이트 → 요약 → 자동결재 → 결재 대기 → 결재함·보드 열기 → 직원 전체 → 빠른 동작(비서·할 일·휴대폰·전체 멈추기) → 사무실·설정·종료
 
 import type { MenuItemConstructorOptions } from 'electron'
-import { AUTO_DAILY_DEFAULT, AUTO_HOURS, formatRemaining, type AutoApprovePlan } from '../shared/autoApprove.ts'
+import { AUTO_DAILY_DEFAULT, AUTO_HOURS, AUTO_TODAY_UNTIL, formatRemaining, isTodayUntil, todayUntilEndsAt, type AutoApprovePlan } from '../shared/autoApprove.ts'
 import { remoteActivity } from './remote/protocol.ts'
 import type { OfficeSnapshot, Staff } from '../shared/types'
 import { t } from '../shared/i18n/index.ts'
@@ -26,8 +26,10 @@ export interface TrayMenuActions {
   installUpdate(): void
   decide(approvalId: string, allow: boolean): void
   setAutoApprove(plan: AutoApprovePlan): void
-  /** 자동결재 단계: '완전 자율' 켜기·끄기 */
+  /** 자동결재 단계: '완전 자율' 켜기·끄기. 메뉴는 끌 때만 바로 부른다 (켜기는 askAutoFull로 확인을 거친다) */
   setAutoFull(isFull: boolean): void
+  /** '모든 결재 맡기기…': 확인 창을 띄우고 [맡기기]를 누를 때만 완전 자율을 켠다 (확인 창은 호출 쪽이 띄운다) */
+  askAutoFull(): void
   /** 전체 멈추기 (확인 창은 호출 쪽이 띄운다) */
   stopAll(): void
   /** 클립보드 글로 업무 보드에 할 일 추가 */
@@ -135,6 +137,14 @@ function autoMenu(snap: OfficeSnapshot, extra: TrayExtra, actions: TrayMenuActio
       label: t('tray.autoHours', { hours }),
       click: () => actions.setAutoApprove({ mode: 'hours', hours }),
     })),
+    // 오늘 18시까지 — 18시가 지났으면 고를 수 없게 비활성 (그 뒤엔 'N시간'·'매일'을 고른다)
+    {
+      label: t('tray.autoTodayUntil', { time: AUTO_TODAY_UNTIL }),
+      type: 'checkbox',
+      checked: isTodayUntil(a.config, extra.now),
+      enabled: todayUntilEndsAt(extra.now) !== null,
+      click: () => actions.setAutoApprove(isTodayUntil(a.config, extra.now) ? { mode: 'off' } : { mode: 'today', until: AUTO_TODAY_UNTIL }),
+    },
     {
       label: t('tray.autoEveryDay', { start: AUTO_DAILY_DEFAULT.start, end: AUTO_DAILY_DEFAULT.end }),
       type: 'checkbox',
@@ -143,7 +153,10 @@ function autoMenu(snap: OfficeSnapshot, extra: TrayExtra, actions: TrayMenuActio
     },
     { type: 'separator' },
     // 단계: 완전 자율 (기간 동안 모든 직원이 묻지 않고 끝까지 — 위험 작업은 건너뛰고 보고)
-    { label: t('tray.autoFull'), type: 'checkbox', checked: Boolean(a.config.isFull), click: () => actions.setAutoFull(!a.config.isFull) },
+    // 켜기는 확인 창을 거친다 (askAutoFull), 이미 켜져 있으면 체크된 항목을 눌러 바로 끈다
+    a.config.isFull
+      ? { label: t('tray.autoFull'), type: 'checkbox', checked: true, click: () => actions.setAutoFull(false) }
+      : { label: t('tray.autoFullAsk'), click: () => actions.askAutoFull() },
     { label: t('tray.autoWaits'), enabled: false },
   ]
   return { label: autoApproveLine(snap, extra.now), submenu }

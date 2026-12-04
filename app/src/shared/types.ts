@@ -8,6 +8,7 @@ import type { StaffCommand } from './slashCommands'
 import type { SecretaryAskResult } from './secretaryQueue'
 import type { SecretaryResume, SecretaryResumeResult } from './secretaryProgress'
 import type { PlanHoldState } from './planHold'
+import type { ChangeSummary } from './changeSummary'
 import type { ApprovalRule, ApprovalRuleDraft } from './approvalRules'
 import type { KnowledgeEntry, KnowledgeInput } from './knowledge'
 import type { DemoDayConfig, DemoReaction, DemoStage, GalleryEntry, Praise } from './gallery'
@@ -306,6 +307,11 @@ export interface Lab {
   refDocs?: string[]
   /** 튜토리얼 연습 회사 데이터 — '연습 회사 정리'와 첫 실제 고용 때 지운다 */
   isPractice?: boolean
+  /**
+   * 프로젝트를 끝낸(보관한) 시각(ms). 없거나 null이면 진행 중.
+   * 끝낸 프로젝트는 snapshot.labs가 아니라 snapshot.archivedLabs에 있다 — 방·시키기·직원 labIds에서 빠지고 멤버 기록만 남는다
+   */
+  endedAt?: number | null
 }
 
 /** 여러 팀·프로젝트 단체방: 대표가 팀·프로젝트를 골라 만드는 방. 참여자는 고른 팀·프로젝트 방 참여자를 합친 사람들 */
@@ -351,6 +357,8 @@ export interface Manual {
   steps: ProcessStep[]
   /** 단계 JSON이 잘못됐을 때 사유 — 있으면 실행하지 않는다 */
   error?: string
+  /** 마지막으로 고친 시각(ms, SKILL.md 파일 mtime). 읽지 못하면 없음 */
+  updatedAt?: number
 }
 
 export interface ManualInput {
@@ -529,6 +537,8 @@ export interface WorkChanges {
   diff: string
   hasGh: boolean
   ahead: number
+  /** 비개발자용 쉬운 요약 (파일마다 쉬운 이름·바뀐 점 한 줄 + 맨 위 문장) — main이 화면 언어로 붙인다. 예전 PC는 없음 */
+  summary?: ChangeSummary
 }
 
 /** 작업 시작 시점 이후 이 직원이 바꾼 파일 (변경 탭의 요약과 '작업 전으로 되돌리기') */
@@ -547,6 +557,8 @@ export interface WorkRevertInfo {
   cwd?: string
   /** 되돌릴 파일을 실제로 고친 일(업무 카드) id, 기록 순서 */
   taskIds?: string[]
+  /** 되돌리면 어떻게 되는지 쉬운 요약 (files 기준, '새 파일 → 지움' 같은 줄) — 예전 PC는 없음 */
+  summary?: ChangeSummary
 }
 
 export type LogType = 'instruction' | 'reply' | 'tool' | 'approval' | 'status' | 'result' | 'error' | 'delegate' | 'commit'
@@ -765,6 +777,54 @@ export interface Schedule {
   instruction: string
   enabled: boolean
   lastRunDate: string | null
+  /** 가장 최근 실행 기록 (스냅숏에만 — 저장하지 않는다). result가 'running'이면 지금 실행 중 */
+  lastRun?: ScheduleRun
+}
+
+/** 예약 업무 실행 결과: 실행 중 · 끝남 · 실패 · 건너뜀(한도 보류로 그날 못 돎) · 놓침(앱이 꺼져 있었음) · 멈춤 */
+export type ScheduleRunResult = 'running' | 'done' | 'failed' | 'skipped' | 'missed' | 'stopped'
+/**
+ * 실패·건너뜀·멈춤 원인: no_staff 맡은 직원 없음(퇴사·연습 직원 등) · held 요금 한도 보류 · missed 앱이 꺼져 놓침 ·
+ * error 일하다 오류 · not_started 지시가 시작되지 못함 · user_stop 대표가 멈춤 · app_quit 실행 중에 앱이 꺼짐
+ */
+export type ScheduleRunReason = 'no_staff' | 'held' | 'missed' | 'error' | 'not_started' | 'user_stop' | 'app_quit'
+
+/** 예약 업무 한 번 실행한 기록 (일정마다 최근 SCHEDULE_RUN_KEEP건만 남긴다) */
+export interface ScheduleRun {
+  id: string
+  scheduleId: string
+  staffId: string
+  /** 이 실행이 맡은 날 YYYY-MM-DD (그 PC 시간대) */
+  date: string
+  /** auto = 정해진 시각에 저절로 · manual = [지금 실행] */
+  trigger: 'auto' | 'manual'
+  /** 시작 시각 (놓침이면 원래 돌았어야 할 시각) */
+  startedAt: number
+  /** 끝난 시각 (실행 중이면 null) */
+  endedAt: number | null
+  result: ScheduleRunResult
+  reason?: ScheduleRunReason
+  /** 실패 원인 글 (엔진 오류 요약 등, 짧게) */
+  detail?: string
+  /** 보고가 올라간 대화방 ('' = 전체 방, 'team id', 'lab:<id>') */
+  room?: string
+  /** 끝났을 때 올린 보고 말풍선 id (대화로 가기) */
+  reportChatId?: number
+  /** 이어진 업무 카드 id (있을 때만) */
+  taskId?: string
+}
+
+/** 데모데이 열기 전 미리보기: ready 열 수 있음 · empty 지난번 이후 끝낸 결과물이 없음 · running 이미 진행 중 */
+export interface DemoDayPreview {
+  state: 'ready' | 'empty' | 'running'
+  /** 발표할 결과물 수 */
+  entryCount: number
+  /** 이 시각 뒤에 끝낸 결과물이 대상 (지난 데모데이, 처음이면 1주 전) */
+  since: number
+  /** 발표 순서대로 (처음 끝낸 순) */
+  presenters: { staffId: string; staffName: string; count: number; titles: string[] }[]
+  /** 대략 걸리는 시간 (ms, AI 발표 문장 길이에 따라 달라진다) */
+  estimatedMs: number
 }
 
 /** 지시·보고·단체방·업무 카드에 붙는 파일 (앱 첨부 폴더에 복사해 둔다) */
@@ -1028,7 +1088,10 @@ export type CodexUsageNote = 'binary' | 'noResponse' | 'unreadable' | 'noWindow'
 export interface OfficeSnapshot {
   staff: Staff[]
   teams: Team[]
+  /** 진행 중인 프로젝트(랩)만 — 끝낸 프로젝트는 archivedLabs */
   labs: Lab[]
+  /** 끝낸(보관한) 프로젝트 — endedAt이 있다. 최근에 끝낸 것부터 */
+  archivedLabs?: Lab[]
   company: Company
   runs: ProcessRun[]
   tasks: Task[]
@@ -1260,7 +1323,42 @@ export interface RemoteStatus {
   pairOpen: PairKind | null
   /** 코드를 3번 틀려 새 코드로 바뀐 마지막 시각 (코드 자체는 싣지 않는다 — 화면이 이 값이 바뀌면 새 코드를 다시 읽는다) */
   pairRotatedAt: number | null
+  /** 지금 QR(휴대폰 토큰)이 만료되는 시각 — 5분. 이미 연결된 휴대폰 토큰이거나 QR이 없으면 null (예전 PC·미리보기 셸은 없음) */
+  qrExpiresAt?: number | null
+  /** 승인을 기다리는 새 휴대폰 — 있으면 PC 화면에 승인 창을 띄우고 remoteDecideDevice로 결정한다 (없으면 null) */
+  deviceRequest?: RemoteDeviceRequest | null
+  /** 마지막 휴대폰 연결 실패 (PC 화면 띠). at이 바뀌면 새 실패 */
+  lastConnectFail?: RemoteConnectFail | null
 }
+
+/** 승인을 기다리는 새 휴대폰 (원격 상태 deviceRequest) */
+export interface RemoteDeviceRequest {
+  /** remoteDecideDevice에 넘길 id */
+  id: string
+  /** 휴대폰 주소 (표시용) */
+  ip: string
+  /** 연결 코드로 짝지었으면 휴대폰이 알려 준 이름, QR이면 null */
+  label: string | null
+  /** QR로 왔는지 연결 코드로 왔는지 */
+  via: 'qr' | 'code'
+  requestedAt: number
+  /** 이때까지 결정하지 않으면 거절(approval_timeout) */
+  expiresAt: number
+}
+
+/** 휴대폰 연결 실패 이유: 연결 코드 틀림 · QR 만료 · PC에서 반려 · 승인 시간 초과 */
+export type RemoteConnectFailReason = 'wrong_code' | 'qr_expired' | 'denied' | 'approval_timeout'
+
+export interface RemoteConnectFail {
+  reason: RemoteConnectFailReason
+  at: number
+  ip: string | null
+  /** wrong_code: 코드가 바뀌기 전까지 남은 기회 (모르면 없음) */
+  remaining?: number
+}
+
+/** 연결 통로 자동으로 고치기 결과. ok면 port가 새 통로 번호. reason — not_enabled: 원격이 꺼져 있음 · no_free_port: 빈 번호를 못 찾음 · start_failed: 새 번호로도 켜지 못함 */
+export type RemoteAutoFixResult = { ok: true; port: number; status: RemoteStatus } | { ok: false; reason: 'not_enabled' | 'no_free_port' | 'start_failed'; status: RemoteStatus }
 
 /** 지금 보여 줄 연결 QR (토큰이 담겨 있으므로 화면에만, 파일·클립보드로 남기지 않는다) */
 /** 짝짓기 성공 결과: 연결된 PC + 눈으로 확인할 지문 앞 8자리 */
@@ -1272,6 +1370,8 @@ export interface RemoteQr {
   /** 같은 와이파이에서 쓰는 이 PC의 주소 (외부 주소와 같으면 null) */
   lan: string | null
   port: number
+  /** 이 QR이 만료되는 시각 (5분, 모르면 null — 예전 PC는 없음) */
+  expiresAt?: number | null
 }
 
 export interface OfficeApi {
@@ -1293,6 +1393,10 @@ export interface OfficeApi {
   refreshRemoteTailscale(): Promise<RemoteStatus>
   dismissRemoteTsNotice(): Promise<RemoteStatus>
   dismissRemoteLanNotice(): Promise<RemoteStatus>
+  /** 연결 통로 충돌(error 'port_in_use') [자동으로 고치기]: 빈 통로 번호를 골라 설정을 바꾸고 다시 켠다. PC에서만 (원격 v2는 open_on_pc) */
+  remoteAutoFixPort(): Promise<RemoteAutoFixResult>
+  /** 새 휴대폰 연결 승인(true)·반려(false). id는 RemoteStatus.deviceRequest.id — 이미 끝났거나 다른 요청이면 false. PC에서만 */
+  remoteDecideDevice(id: string, isApproved: boolean): Promise<boolean>
 
   /** 다른 PC 연결 (docs/specs/multi-pc-protocol.md). B컴: 짝짓기 창 열기(시간 제한 없음, 코드·지문)·닫기, 이 PC에 연결된 PC 슬롯 목록·해제. 휴대폰용(kind 'phone')은 QR 옆에 코드를 보여 준다 */
   peerPairStart(kind?: PairKind): Promise<PairWindowView>
@@ -1307,7 +1411,8 @@ export interface OfficeApi {
 
   /** 비서 (docs/specs/secretary.md): 말 보내기 · 확인 카드 실행(첨삭은 고른 수정본·고친 값과 함께) · 카드 취소 · 대화 지우기. 대화는 스냅샷 secretary로 받는다 */
   /** 줄이 꽉 찼거나 너무 잦으면 받지 않고 ok:false — 화면은 입력창에 글을 남긴다 */
-  secretaryAsk(text: string): Promise<SecretaryAskResult>
+  /** attachments: saveAttachments로 저장한 첨부 (id로 저장소에서 다시 찾는다 — 20MB 넘는 것·10개 넘는 것은 빼고 결과 dropped로 알린다). 글 없이 첨부만 보내도 된다 */
+  secretaryAsk(text: string, attachments?: Attachment[]): Promise<SecretaryAskResult>
   /** 차례를 기다리는 질문 빼기 · 대기 질문을 하나로 합쳐 묻기 (이미 답을 시작했으면 false) */
   secretaryCancelQueued(msgId: number): Promise<boolean>
   secretaryMergeQueued(): Promise<boolean>
@@ -1384,11 +1489,16 @@ export interface OfficeApi {
   moveStaff(staffId: string, move: { teamId?: string | null; joinLabIds?: string[]; leaveLabIds?: string[] }): Promise<void>
 
   // 참고 문서는 setRefDocs로만 바꾼다 (경로 검사·상한·세션 다시 열기를 한 곳에서)
-  createLab(input: Omit<Lab, 'id' | 'refDocs' | 'isPractice'>): Promise<Lab>
+  createLab(input: Omit<Lab, 'id' | 'refDocs' | 'isPractice' | 'endedAt'>): Promise<Lab>
   createChatGroup(input: Omit<ChatGroup, 'id'>): Promise<ChatGroup>
   deleteChatGroup(id: string): Promise<void>
-  updateLab(labId: string, patch: Partial<Omit<Lab, 'id' | 'refDocs' | 'isPractice'>>): Promise<void>
+  updateLab(labId: string, patch: Partial<Omit<Lab, 'id' | 'refDocs' | 'isPractice' | 'endedAt'>>): Promise<void>
+  /** 줄을 지운다 (연습 회사 정리용). 화면의 '프로젝트 끝내기'는 archiveLab */
   deleteLab(labId: string): Promise<void>
+  /** 프로젝트 끝내기 = 보관. 진행 중인 업무·절차가 있으면 BlockedError('lab_busy'). 이미 끝낸 프로젝트면 그대로 돌려준다 */
+  archiveLab(labId: string): Promise<Lab>
+  /** 끝낸 프로젝트 다시 열기 */
+  unarchiveLab(labId: string): Promise<Lab>
 
   /** 참고 문서 목록 전체를 저장한다. 저장된(정규화된) 목록과 받지 않은 입력을 돌려준다 */
   setRefDocs(target: RefDocTarget, docs: string[]): Promise<RefDocsSaveResult>
@@ -1498,6 +1608,8 @@ export interface OfficeApi {
   galleryList(): Promise<GalleryEntry[]>
   deleteGalleryEntry(id: string): Promise<void>
   runDemoDayNow(): Promise<void>
+  /** 데모데이를 시작하지 않고 발표 수·직원·순서만 본다 (열기 확인 창·빈 상태 창용) */
+  demoDayPreview(): Promise<DemoDayPreview>
   /** 데모데이 발표에 대표가 반응: 박수·MVP(회의당 1명)·한마디(지식 창고 피드백) */
   demoReact(meetingId: string, staffId: string, kind: DemoReaction, text?: string): Promise<void>
   /** 대표가 직원 패널을 열어 보고를 확인했다 — 그 직원 카드의 안 읽은 보고 배지를 지운다 */
@@ -1535,11 +1647,18 @@ export interface OfficeApi {
   /** 담당자가 정해진 할 일 카드를 한꺼번에 시작(지시) */
   startTasks(taskIds: string[]): Promise<void>
 
-  saveSchedule(schedule: Omit<Schedule, 'lastRunDate'>): Promise<void>
+  /** lastRun(스냅숏 전용)은 보내도 저장하지 않는다 */
+  saveSchedule(schedule: Omit<Schedule, 'lastRunDate' | 'lastRun'>): Promise<void>
   deleteSchedule(scheduleId: string): Promise<void>
   runScheduleNow(scheduleId: string): Promise<void>
+  /** 예약 업무 실행 기록 (최근 것부터, limit 기본 20·최대 SCHEDULE_RUN_KEEP) */
+  scheduleRuns(scheduleId: string, limit?: number): Promise<ScheduleRun[]>
+  /** 실행 중인 예약 업무를 멈춘다 (하던 직원도 멈춤). 이미 끝났으면 그대로. 없는 기록이면 400 */
+  stopScheduleRun(runId: string): Promise<void>
   /** 한도 때문에 보류 중인 예약·보드 업무를 지금 시작한다 (회복 시각까지는 다시 보류하지 않는다) */
   releasePlanHold(): Promise<void>
+  /** 보류 중인 항목 하나(HeldItem.id)만 지금 시작한다. 다른 보류 항목·회복 시각은 그대로. 없는 항목이면 InvalidArgsError */
+  releasePlanHoldItem(itemId: string): Promise<void>
 
   chatHistory(): Promise<ChatMessage[]>
   /** room: 팀 대화방(팀 id)·랩 대화방('lab:<랩 id>') — 비우면 전체 방 */
@@ -1575,6 +1694,8 @@ export interface OfficeApi {
   /** 직원 한 명의 세션 활동 (마지막 활동·상태·대기 결재·최근 도구·오류·대기열) — 읽기 전용 */
   staffActivity(staffId: string): Promise<StaffActivity>
   dailyReport(dateMs: number): Promise<string>
+  /** dateMs가 속한 날보다 앞(before)·뒤(after)에서 가장 가까운 기록 있는 날의 0시(ms). 없으면 null — 기록 = timeline·dailyReport와 같은 로그 */
+  nearestRecordDay(dateMs: number, direction?: 'before' | 'after'): Promise<number | null>
   payslip(month: string): Promise<Payslip>
   updateSettings(patch: Partial<Settings>): Promise<void>
 
@@ -1791,6 +1912,8 @@ export interface SecretaryMessage {
   isBrief?: boolean
   /** 상한에 걸려 멈춘 안내(notice) — 아래에 [이어서 하기]가 붙는다 */
   resume?: SecretaryResume
+  /** 대표가 질문('me')에 붙인 파일 */
+  attachments?: Attachment[]
 }
 
 export interface SecretaryState {

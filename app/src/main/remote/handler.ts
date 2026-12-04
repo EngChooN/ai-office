@@ -64,6 +64,8 @@ export interface RemoteContext {
 export const isPeerPathAllowed = (path: string) => path === '/v2/events' || path === '/v2/call' || path.startsWith('/v2/peer/') || /^\/v2\/(files|artifacts)\//.test(path)
 
 const RETRY_SEC_WHEN_UNAVAILABLE = 5
+/** 승인 대기 중 휴대폰이 다시 물어볼 간격 (초) */
+export const APPROVAL_POLL_SEC = 2
 const STATUS_PATH = '/v1/status'
 const DECISIONS_PATH = '/v1/decisions'
 const INSTRUCTIONS_PATH = '/v1/instructions'
@@ -105,7 +107,12 @@ export function preflight(req: Pick<RemoteRequest, 'url' | 'authorization' | 'ip
   if (version && !SUPPORTED_VERSIONS.includes(Number(version[1]))) return fail('protocol_unsupported', { supported: SUPPORTED_VERSIONS })
   // ③④ 잠금·인증 (잠금 중이면 맞는 토큰도 auth_locked)
   const auth = guard.check(bearerToken(req.authorization), req.ip, now)
-  if (!auth.ok) return auth.code === 'auth_locked' ? fail('auth_locked', { retryAt: auth.retryAt }) : fail(auth.code)
+  if (!auth.ok) {
+    if (auth.code === 'auth_locked') return fail('auth_locked', { retryAt: auth.retryAt })
+    // 승인 대기: 휴대폰은 retryAfterSec마다 다시 묻다가 approval_denied·approval_timeout이면 멈춘다 (expiresAt = 승인 마감 시각)
+    if (auth.code === 'approval_pending') return fail('approval_pending', { retryAfterSec: APPROVAL_POLL_SEC, ...('expiresAt' in auth && auth.expiresAt !== undefined ? { expiresAt: auth.expiresAt } : {}) })
+    return fail(auth.code)
+  }
   // 피어 토큰은 휴대폰 토큰보다 좁다: v1·v2 대부분의 경로는 막고 /v2/events·/v2/peer/*·/v2/call(결재 메서드만, 아래에서 다시 거른다)만 지나간다 (설계서 8-1)
   if (auth.slot !== 'phone' && !isPeerPathAllowed(path)) return { status: 403, headers: {}, body: { protocolVersion: version ? Number(version[1]) : 1, error: 'scope_denied', message: '이 연결로는 할 수 없는 일이에요' } }
   const retryAfterSec = guard.rateLimit(now, auth.slot)

@@ -65,6 +65,21 @@ function toContent(text: string, attachments: Attachment[]): SDKUserMessage['mes
   ]
 }
 
+/** 비서 질문 + 대표가 붙인 그림 → 메시지 하나짜리 입력 (그림은 직원 대화처럼 이미지 블록으로 — 크기·종류는 비서가 미리 거른다).
+ *  입력이 끝나도 SDK가 답(result)을 다 받을 때까지 기다렸다 닫는다 (canUseTool이 있어 양방향) */
+async function* secretaryInput(text: string, images: { path: string; mime: string }[]): AsyncGenerator<SDKUserMessage> {
+  const blocks = images
+    .filter((a) => (IMAGE_TYPES as readonly string[]).includes(a.mime))
+    .flatMap((a) => {
+      try {
+        return [{ type: 'image' as const, source: { type: 'base64' as const, media_type: a.mime as ImageType, data: fs.readFileSync(a.path).toString('base64') } }]
+      } catch {
+        return []
+      }
+    })
+  yield { type: 'user', message: { role: 'user', content: [{ type: 'text', text }, ...blocks] }, parent_tool_use_id: null }
+}
+
 /** 지시 없이 세션만 띄워 두는 입력 (명령 목록·연결 상태를 묻고 닫는 용도) */
 function idleInput() {
   let release = () => {}
@@ -382,7 +397,7 @@ export class ClaudeBackend implements AiBackend {
   /** 비서: 질문 하나 = 새 query 하나 (세션을 이어 쓰지 않는다) */
   secretary(o: SecretaryRunOpts): SecretaryRun {
     const q = sdk.query({
-      prompt: o.prompt,
+      prompt: o.images?.length ? secretaryInput(o.prompt, o.images) : o.prompt,
       options: {
         cwd: o.cwd,
         pathToClaudeCodeExecutable: app.isPackaged ? claudeBinaryPath() : undefined,

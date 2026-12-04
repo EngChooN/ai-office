@@ -11,7 +11,7 @@ import path from 'node:path'
 import { Readable, Transform } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
 import { promisify } from 'node:util'
-import type { InstallStatus, ReleaseAsset, ReleaseInfo } from '../shared/updateCheck.ts'
+import { progressPct, shouldReportProgress, type InstallStatus, type ReleaseAsset, type ReleaseInfo } from '../shared/updateCheck.ts'
 
 const run = promisify(execFile)
 const DOWNLOAD_TIMEOUT_MS = 30 * 60_000
@@ -22,6 +22,16 @@ export class InstallFailure extends Error {
     super(code)
   }
 }
+
+/** 사용자가 [취소]로 멈춤 — 실패(InstallFailure)와 따로 다룬다 */
+export class InstallCanceled extends Error {
+  constructor() {
+    super('canceled')
+  }
+}
+
+/** 내려받기 진행 — 받은 바이트·전체 크기(모르면 null)·비율 */
+export type DownloadProgress = { receivedBytes: number; totalBytes: number | null; pct: number | null }
 
 /** 지금 켜진 앱이 있는 위치 — 맥은 .app 묶음, 윈도우는 실행 파일이 든 폴더. 패키지 앱이 아니면 null (개발 실행) */
 export function installedLocation(): string | null {
@@ -63,34 +73,41 @@ async function sha256Of(file: string): Promise<string> {
   return hash.digest('hex')
 }
 
-/** 설치 파일을 내려받는다. 진행률은 10% 단위가 아니라 1% 단위로 알린다 (총 크기를 모르면 null) */
-async function download(asset: ReleaseAsset, file: string, onProgress: (pct: number | null) => void) {
-  const res = await fetch(asset.url, {
-    headers: { 'User-Agent': `ClaudeOffice/${app.getVersion()}` },
-    signal: AbortSignal.timeout(DOWNLOAD_TIMEOUT_MS),
-  })
+/** 설치 파일을 내려받는다. 진행은 DOWNLOAD_PROGRESS_INTERVAL_MS 간격으로 알린다 (끝은 바로). signal로 멈추면 InstallCanceled */
+async function download(asset: ReleaseAsset, file: string, onProgress: (p: DownloadProgress) => void, signal?: AbortSignal) {
+  const timeout = AbortSignal.timeout(DOWNLOAD_TIMEOUT_MS)
+  let res: Response
+  try {
+    res = await fetch(asset.url, {
+      headers: { 'User-Agent': `ClaudeOffice/${app.getVersion()}` },
+      signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
+    })
+  } catch {
+    if (signal?.aborted) throw new InstallCanceled()
+    throw new InstallFailure('download')
+  }
   if (!res.ok || !res.body) throw new InstallFailure('download')
   const total = asset.size ?? (Number(res.headers.get('content-length')) || null)
   let received = 0
-  let lastPct = -1
+  let lastAt: number | null = null
   const meter = new Transform({
     transform(chunk: Buffer, _enc, cb) {
       received += chunk.length
-      if (total) {
-        const pct = Math.min(100, Math.floor((received * 100) / total))
-        if (pct !== lastPct) {
-          lastPct = pct
-          onProgress(pct)
-        }
+      const now = Date.now()
+      if (shouldReportProgress(lastAt, now, received, total)) {
+        lastAt = now
+        onProgress({ receivedBytes: received, totalBytes: total, pct: progressPct(received, total) })
       }
       cb(null, chunk)
     },
   })
   try {
-    await pipeline(Readable.fromWeb(res.body as Parameters<typeof Readable.fromWeb>[0]), meter, createWriteStream(file))
+    await pipeline(Readable.fromWeb(res.body as Parameters<typeof Readable.fromWeb>[0]), meter, createWriteStream(file), signal ? { signal } : {})
   } catch {
+    if (signal?.aborted) throw new InstallCanceled()
     throw new InstallFailure('download')
   }
+  onProgress({ receivedBytes: received, totalBytes: total, pct: progressPct(received, total) })
 }
 
 /** 내려받은 파일이 GitHub가 알려 준 크기·sha256과 같은지 본다 */
@@ -122,22 +139,47 @@ async function prepareMac(dmg: string, staged: string, version: string) {
   return staged
 }
 
-/** 내려받기·검사까지 한다(맥은 새 .app 꺼내기까지). 바꿔 끼우거나 설치하는 일은 launchReplacer가 한다 */
-export async function prepareInstall(release: ReleaseInfo, onPhase: (phase: 'downloading' | 'preparing', pct: number | null) => void): Promise<{ source: string; target: string }> {
+/** 내려받기·검사까지 한다(맥은 새 .app 꺼내기까지). 바꿔 끼우거나 설치하는 일은 launchReplacer가 한다.
+ * signal로 멈추면 단계 사이에서 InstallCanceled를 던지고 임시 폴더를 지운다 (내려받기는 바로 끊긴다) */
+export async function prepareInstall(
+  release: ReleaseInfo,
+  onPhase: (phase: 'downloading' | 'preparing', progress: DownloadProgress | null) => void,
+  signal?: AbortSignal,
+): Promise<{ source: string; target: string }> {
   const asset = release.asset
   const target = installedLocation()
   if (!asset || !target || !canInstallHere(asset)) throw new InstallFailure('prepare')
-  const staging = path.join(app.getPath('temp'), 'claude-office-update', release.version)
+  const staging = stagingDir(release.version)
+  const stop = () => {
+    if (signal?.aborted) throw new InstallCanceled()
+  }
   await fs.rm(staging, { recursive: true, force: true })
   await fs.mkdir(staging, { recursive: true })
-  const file = path.join(staging, path.basename(new URL(asset.url).pathname))
-  onPhase('downloading', 0)
-  await download(asset, file, (pct) => onPhase('downloading', pct))
-  onPhase('preparing', null)
-  await verify(file, asset)
-  if (process.platform === 'darwin') return { source: await prepareMac(file, path.join(staging, 'new'), release.version), target }
-  return { source: file, target }
+  try {
+    const file = path.join(staging, path.basename(new URL(asset.url).pathname))
+    onPhase('downloading', { receivedBytes: 0, totalBytes: asset.size, pct: 0 })
+    await download(asset, file, (p) => onPhase('downloading', p), signal)
+    stop()
+    onPhase('preparing', null)
+    await verify(file, asset)
+    stop()
+    if (process.platform === 'darwin') {
+      const source = await prepareMac(file, path.join(staging, 'new'), release.version)
+      stop()
+      return { source, target }
+    }
+    return { source: file, target }
+  } catch (e) {
+    if (e instanceof InstallCanceled || signal?.aborted) {
+      await fs.rm(staging, { recursive: true, force: true }).catch(() => {})
+      throw new InstallCanceled()
+    }
+    throw e
+  }
 }
+
+/** 버전별 임시 폴더 (취소하면 통째로 지운다) */
+export const stagingDir = (version: string) => path.join(app.getPath('temp'), 'claude-office-update', version)
 
 /** 앱이 꺼진 뒤 설치 위치를 새 것으로 바꾸고 다시 연다. 바꾸다 실패하면 예전 것을 되돌린다 */
 const MAC_SWAP_SCRIPT = `

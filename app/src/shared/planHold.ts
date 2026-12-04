@@ -36,6 +36,8 @@ export interface HeldItem {
   id: string
   label: string
   staffId: string
+  /** 보류(대기)를 시작한 시각(ms) — 화면의 "13:40부터 대기" */
+  heldAt: number
 }
 
 export interface PlanHoldState extends PlanHold {

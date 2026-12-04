@@ -1,6 +1,7 @@
 import os from 'node:os'
 import path from 'node:path'
 import { UI_MODES } from '../shared/uiTheme.ts'
+import { AUTO_TODAY_UNTIL, todayUntilEndsAt } from '../shared/autoApprove.ts'
 
 // 원격(휴대폰) 호출 중 S 분류(PC 파일·명령에 영향)의 인자 제한 — v2의 허용 필드(V2_FIELDS)가 위험 필드를 뺀 뒤, 빠진 값을 안전한 값으로 채운다
 
@@ -42,10 +43,20 @@ function dropBadUi(patch: Record<string, unknown>) {
   return out
 }
 
-/** 원격에서 자동결재는 끄기와 '지금부터 N시간'(최대 12시간, 저절로 꺼짐)만 — 매일 반복하는 시간대는 PC에서만 */
+/**
+ * 원격에서 자동결재는 끄기와 '지금부터 N시간'(최대 12시간, 저절로 꺼짐)만 — 매일 반복하는 시간대는 PC에서만.
+ * '오늘 HH:MM까지'도 저절로 꺼지므로, 남은 시간이 12시간 안이면 휴대폰에서도 켤 수 있다
+ */
 export const REMOTE_AUTO_MAX_HOURS = 12
-export const isRemoteAutoAllowed = (plan: { mode: string; hours?: number }) =>
-  plan.mode === 'off' || (plan.mode === 'hours' && typeof plan.hours === 'number' && Number.isFinite(plan.hours) && plan.hours > 0 && plan.hours <= REMOTE_AUTO_MAX_HOURS)
+export const isRemoteAutoAllowed = (plan: { mode: string; hours?: number; until?: string }, now = Date.now()) => {
+  if (plan.mode === 'off') return true
+  if (plan.mode === 'hours') return typeof plan.hours === 'number' && Number.isFinite(plan.hours) && plan.hours > 0 && plan.hours <= REMOTE_AUTO_MAX_HOURS
+  if (plan.mode === 'today') {
+    const endsAt = todayUntilEndsAt(now, plan.until ?? AUTO_TODAY_UNTIL)
+    return endsAt !== null && endsAt - now <= REMOTE_AUTO_MAX_HOURS * 3600_000
+  }
+  return false
+}
 
 /** "앞으로 항상 승인" 규칙을 원격에서 만들 수 없는 도구 (Bash — 한 번 누른 승인이 모든 명령 허가가 되지 않게) */
 export const isRemoteRuleBlocked = (toolName: string) => /^bash$/i.test(toolName.trim())

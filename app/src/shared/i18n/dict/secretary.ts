@@ -41,6 +41,8 @@ export default {
   'secretary.tool.createLab': { ko: '프로젝트 만들기', en: 'Create project', ja: 'プロジェクトを作成', zh: '创建项目' },
   'secretary.tool.updateLab': { ko: '프로젝트 바꾸기', en: 'Edit project', ja: 'プロジェクトを変更', zh: '修改项目' },
   'secretary.tool.deleteLab': { ko: '프로젝트 없애기', en: 'Delete project', ja: 'プロジェクトを削除', zh: '删除项目' },
+  'secretary.tool.archiveLab': { ko: '프로젝트 끝내기', en: 'End project', ja: 'プロジェクトを終える', zh: '结束项目' },
+  'secretary.tool.unarchiveLab': { ko: '끝낸 프로젝트 다시 열기', en: 'Reopen ended project', ja: '終えたプロジェクトを再開', zh: '重新开启已结束的项目' },
   'secretary.tool.createTask': { ko: '업무 카드 만들기', en: 'Create task card', ja: '業務カードを作成', zh: '创建任务卡' },
   'secretary.tool.updateTask': { ko: '업무 카드 바꾸기', en: 'Edit task card', ja: '業務カードを変更', zh: '修改任务卡' },
   'secretary.tool.assignTask': { ko: '업무 맡기기', en: 'Assign task', ja: '業務を任せる', zh: '分配任务' },
@@ -56,7 +58,9 @@ export default {
   'secretary.tool.saveSchedule': { ko: '예약 업무 저장', en: 'Save scheduled task', ja: '予約業務を保存', zh: '保存定时任务' },
   'secretary.tool.deleteSchedule': { ko: '예약 업무 지우기', en: 'Delete scheduled task', ja: '予約業務を削除', zh: '删除定时任务' },
   'secretary.tool.runScheduleNow': { ko: '예약 업무 지금 실행', en: 'Run scheduled task now', ja: '予約業務を今すぐ実行', zh: '立即执行定时任务' },
+  'secretary.tool.stopScheduleRun': { ko: '실행 중인 예약 업무 멈추기', en: 'Stop a running scheduled task', ja: '実行中の予約業務を止める', zh: '停止正在执行的定时任务' },
   'secretary.tool.releasePlanHold': { ko: '한도 보류 중인 업무 바로 시작', en: 'Start work held by plan limit now', ja: '上限で保留中の業務をすぐ開始', zh: '立即开始因额度暂停的任务' },
+  'secretary.tool.releasePlanHoldItem': { ko: '한도 보류 중인 업무 하나 바로 시작', en: 'Start one held task now', ja: '上限で保留中の業務を1件すぐ開始', zh: '立即开始一项暂停的任务' },
   'secretary.tool.sendChat': { ko: '단체방에 말하기', en: 'Post to group chat', ja: 'グループチャットに書く', zh: '在群聊发言' },
   'secretary.tool.saveChatReservation': { ko: '대화방 예약 보내기 저장', en: 'Save a scheduled chat message', ja: 'チャット予約送信を保存', zh: '保存聊天室定时消息' },
   'secretary.tool.chatReservationAction': { ko: '대화방 예약 보내기·취소', en: 'Send or cancel a scheduled chat message', ja: 'チャット予約の送信・取り消し', zh: '发送或取消聊天室定时消息' },
@@ -241,6 +245,9 @@ export default {
   'secretary.queue.mergeHint': { ko: '기다리는 질문 {n}개를 한 번에 물어요', en: 'Ask the {n} waiting questions in one go', ja: '待っている質問 {n}件を一度に聞きます', zh: '一次性提问排队中的 {n} 个问题' },
   'secretary.queue.mergeTooLong': { ko: '합치면 질문이 너무 길어져 합치지 않았어요. 차례대로 하나씩 답할게요.', en: 'Not merged: the combined question would be too long. They will be answered one by one.', ja: 'まとめると質問が長すぎるため、まとめませんでした。順番に一つずつ答えます。', zh: '合并后问题太长，未合并。将按顺序逐个回答。' },
   'secretary.queue.mergedIntro': { ko: '아래 질문에 한꺼번에 답해 주세요.', en: 'Please answer these questions together.', ja: '次の質問にまとめて答えてください。', zh: '请一并回答以下问题。' },
+  // 비서 첨부: 크기·개수 상한으로 뺀 파일 (이름 뒤에 조사를 두지 않는다)
+  'secretary.attach.tooBig': { ko: '20MB를 넘어 빼고 보낸 파일: {names}', en: 'Left out (over 20MB): {names}', ja: '20MBを超えたため外したファイル: {names}', zh: '超过 20MB 未发送的文件：{names}' },
+  'secretary.attach.tooMany': { ko: '첨부는 한 번에 {max}개까지라 빼고 보낸 파일: {names}', en: 'Up to {max} files per message. Left out: {names}', ja: '添付は一度に{max}件までのため外したファイル: {names}', zh: '每次最多附加 {max} 个文件，未发送：{names}' },
   'secretary.queue.full': { ko: '기다리는 질문이 {n}개라 지금은 못 보내요. 앞 질문의 답을 받은 뒤 보내 주세요.', en: '{n} questions are already waiting, so this one can’t be sent yet. Send it after the earlier answers arrive.', ja: '待っている質問が {n}件あるため、今は送れません。前の質問の回答が来てから送ってください。', zh: '已有 {n} 个问题在排队，暂时无法发送。请在前面的问题得到回答后再发送。' },
   'secretary.queue.rate': { ko: '질문이 너무 잦아요. 잠시 뒤에 다시 보내 주세요.', en: 'Too many questions at once. Please send it again in a moment.', ja: '質問が多すぎます。少ししてからもう一度送ってください。', zh: '提问太频繁了，请稍后再发送。' },
   // 한도에 걸려 멈춤 → [이어서 하기] (secretaryProgress.ts)

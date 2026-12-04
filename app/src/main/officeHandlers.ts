@@ -73,6 +73,8 @@ export function createOfficeHandlers(office: Office, remoteApi: () => RemoteServ
     setRemoteMode: (mode: RemoteMode) => remoteApi().setMode(mode),
     refreshRemoteTailscale: () => remoteApi().refreshTailscale(),
     dismissRemoteTsNotice: () => remoteApi().dismissTsNotice(),
+    remoteAutoFixPort: () => remoteApi().autoFixPort(),
+    remoteDecideDevice: (id: string, isApproved: boolean) => remoteApi().decideDevice(id, isApproved),
     peerPairStart: async (kind?: PairKind) => {
       const v = await remoteApi().openPairing(kind === 'phone' ? 'phone' : kind === 'view' ? 'view' : 'peer')
       if (!v) throw new InvalidArgsError(t('peer.error.pair_off'))
@@ -167,6 +169,7 @@ export function createOfficeHandlers(office: Office, remoteApi: () => RemoteServ
     galleryList: () => office.galleryList(),
     deleteGalleryEntry: (id: string) => office.deleteGalleryEntry(id),
     runDemoDayNow: () => office.runDemoDayNow(),
+    demoDayPreview: () => office.demoDayPreview(),
     demoReact: (meetingId: string, staffId: string, kind: DemoReaction, text?: string) => office.demoReact(meetingId, staffId, kind, text),
     markReportsRead: (staffId: string) => office.markReportsRead(staffId),
     refreshPlanUsage: () => office.refreshPlanUsage(),
@@ -190,7 +193,10 @@ export function createOfficeHandlers(office: Office, remoteApi: () => RemoteServ
     saveSchedule: (s: Parameters<Office['saveSchedule']>[0]) => office.saveSchedule(s),
     deleteSchedule: (id: string) => office.deleteSchedule(id),
     runScheduleNow: (id: string) => office.runScheduleNow(id),
+    scheduleRuns: (id: string, limit?: number) => office.scheduleRuns(String(id ?? ''), typeof limit === 'number' ? limit : undefined),
+    stopScheduleRun: (runId: string) => office.stopScheduleRun(String(runId ?? '')),
     releasePlanHold: () => office.releasePlanHold(),
+    releasePlanHoldItem: (itemId: string) => office.releasePlanHoldItem(itemId),
     chatHistory: () => office.chatHistory(),
     sendChat: async (text: string, attachments?: Parameters<Office['sendChat']>[1], room?: string, mode?: string, replyTo?: number) => {
       await needMcp()
@@ -227,6 +233,7 @@ export function createOfficeHandlers(office: Office, remoteApi: () => RemoteServ
     approvalTodayCounts: () => office.approvalTodayCounts(),
     staffActivity: (id: string) => office.staffActivity(id),
     dailyReport: (date: number) => office.dailyReport(date),
+    nearestRecordDay: (date: number, direction?: string) => office.nearestRecordDay(date, direction === 'after' ? 'after' : 'before'),
     payslip: (month: string) => office.payslip(month),
     updateSettings: (patch: Parameters<Office['updateSettings']>[0]) => office.updateSettings(patch),
     createLab: (input: Parameters<Office['createLab']>[0]) => office.createLab(input),
@@ -247,6 +254,8 @@ export function createOfficeHandlers(office: Office, remoteApi: () => RemoteServ
     forkExternal: (id: string, text: string, attachments?: Parameters<Office['forkExternal']>[2]) => office.forkExternal(id, text, attachments ?? []),
     updateLab: (id: string, patch: Parameters<Office['updateLab']>[1]) => office.updateLab(id, patch),
     deleteLab: (id: string) => office.deleteLab(id),
+    archiveLab: (id: string) => office.archiveLab(id),
+    unarchiveLab: (id: string) => office.unarchiveLab(id),
     createChatGroup: (input: Parameters<Office['createChatGroup']>[0]) => office.createChatGroup(input),
     deleteChatGroup: (id: string) => office.deleteChatGroup(id),
     fireExternal: (id: string) => office.fireExternal(id),
@@ -265,7 +274,7 @@ export function createOfficeHandlers(office: Office, remoteApi: () => RemoteServ
     revertWork: (id: string) => office.revertWork(id),
     pushAndCreatePr: (id: string, title: string, body: string) => office.pushAndCreatePr(id, title, body),
     // 비서: 실행(secretaryRun)은 대표가 카드에서 누른 것 — 카드 안의 단계는 이 표의 다른 처리 함수로 돈다
-    secretaryAsk: (text: string) => secretary().ask(text),
+    secretaryAsk: (text: string, attachments?: Attachment[]) => secretary().ask(text, attachments),
     secretaryCancelQueued: (msgId: number) => secretary().cancelQueued(msgId),
     secretaryResume: (noticeId: number) => secretary().resume(noticeId),
     secretaryMergeQueued: () => secretary().mergeQueued(),

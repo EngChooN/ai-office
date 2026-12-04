@@ -48,6 +48,7 @@ import v2talk from './v2talk.ts'
 import v2staff from './v2staff.ts'
 import v2results from './v2results.ts'
 import v2secretary from './v2secretary.ts'
+import changeSummary from './changeSummary.ts'
 
 export interface Entry {
   ko: string
@@ -57,7 +58,7 @@ export interface Entry {
 }
 
 /** 영역별 조각 (같은 키가 두 파일에 있으면 테스트가 잡는다) */
-export const DICT_PARTS = { common, settings, featuresA, featuresB, shell, game, main, staff, logs, update, tools, knowledge, pack, gallery, tutorial, board, secretary, sceneExport, autonomy, deskPet, artifact, peer, memory, guideHint, chatStatus, chatMessenger, tokenSaving, workspace, manualTemplates, manualStart, connect, roleInfo, staffCard, alertBar, orgCard, approvalTab, recordDay, officeMsg, helpers, workStatus, quickChat, tuning, v2shell, v2today, v2work, v2talk, v2staff, v2results, v2secretary }
+export const DICT_PARTS = { common, settings, featuresA, featuresB, shell, game, main, staff, logs, update, tools, knowledge, pack, gallery, tutorial, board, secretary, sceneExport, autonomy, deskPet, artifact, peer, memory, guideHint, chatStatus, chatMessenger, tokenSaving, workspace, manualTemplates, manualStart, connect, roleInfo, staffCard, alertBar, orgCard, approvalTab, recordDay, officeMsg, helpers, workStatus, quickChat, tuning, v2shell, v2today, v2work, v2talk, v2staff, v2results, v2secretary, changeSummary }
 
-export const DICT = { ...common, ...settings, ...featuresA, ...featuresB, ...shell, ...game, ...main, ...staff, ...logs, ...update, ...tools, ...knowledge, ...pack, ...gallery, ...tutorial, ...board, ...secretary, ...sceneExport, ...autonomy, ...deskPet, ...artifact, ...peer, ...memory, ...guideHint, ...chatStatus, ...chatMessenger, ...tokenSaving, ...workspace, ...manualTemplates, ...manualStart, ...connect, ...roleInfo, ...staffCard, ...alertBar, ...orgCard, ...approvalTab, ...recordDay, ...officeMsg, ...helpers, ...workStatus, ...quickChat, ...tuning, ...v2shell, ...v2today, ...v2work, ...v2talk, ...v2staff, ...v2results, ...v2secretary } satisfies Record<string, Entry>
+export const DICT = { ...common, ...settings, ...featuresA, ...featuresB, ...shell, ...game, ...main, ...staff, ...logs, ...update, ...tools, ...knowledge, ...pack, ...gallery, ...tutorial, ...board, ...secretary, ...sceneExport, ...autonomy, ...deskPet, ...artifact, ...peer, ...memory, ...guideHint, ...chatStatus, ...chatMessenger, ...tokenSaving, ...workspace, ...manualTemplates, ...manualStart, ...connect, ...roleInfo, ...staffCard, ...alertBar, ...orgCard, ...approvalTab, ...recordDay, ...officeMsg, ...helpers, ...workStatus, ...quickChat, ...tuning, ...v2shell, ...v2today, ...v2work, ...v2talk, ...v2staff, ...v2results, ...v2secretary, ...changeSummary } satisfies Record<string, Entry>
 export type TKey = keyof typeof DICT

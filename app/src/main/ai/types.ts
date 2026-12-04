@@ -132,6 +132,8 @@ export interface SecretaryRunOpts {
   tools: RuntimeMcpServer
   /** 웹 검색·웹 읽기를 연다 (설정 '비서 웹 검색'). 파일·명령 도구는 이와 상관없이 막는다 */
   webSearch: boolean
+  /** 대표가 붙인 그림 — 질문과 함께 AI가 직접 본다 (png·jpeg·gif·webp, 5MB까지만 넘긴다 — shared/secretaryAttach) */
+  images?: { path: string; mime: string }[]
 }
 export type SecretaryEvent =
   | { type: 'text'; text: string }

@@ -12,11 +12,13 @@ export type AutoVerdict = 'allow' | 'wait'
 /** 요약에 쓰는 종류: 파일 수정·명령·그 밖 */
 export type AutoKind = 'edit' | 'command' | 'other'
 
-/** 기간 고르기: 지금부터 N시간 · 매일 시간대(HH:MM–HH:MM, 자정을 넘겨도 됨) · 끄기 */
+/** 기간 고르기: 지금부터 N시간 · 오늘 특정 시각까지 · 매일 시간대(HH:MM–HH:MM, 자정을 넘겨도 됨) · 끄기 */
 export interface AutoApprovePlan {
-  mode: 'off' | 'hours' | 'daily'
+  mode: 'off' | 'hours' | 'daily' | 'today'
   /** mode 'hours': 1·4·8·12 */
   hours?: number
+  /** mode 'today': 오늘 이 시각까지 'HH:MM' (없으면 AUTO_TODAY_UNTIL = 18:00). 이미 지났으면 고를 수 없다(planToConfig가 null) */
+  until?: string
   /** mode 'daily': 예 '23:00' → '08:00' */
   start?: string
   end?: string
@@ -32,6 +34,8 @@ export type AutoApproveConfig = ({ mode: 'off' } | { mode: 'hours'; until: numbe
 
 export const AUTO_HOURS = [1, 4, 8, 12] as const
 export const AUTO_DAILY_DEFAULT = { start: '23:00', end: '08:00' }
+/** '오늘 18시까지'의 기본 끝 시각 */
+export const AUTO_TODAY_UNTIL = '18:00'
 /** 대표 부재 중 질문에 하는 답 (비서가 생기기 전까지) */
 export const AWAY_ANSWER = '대표 부재 중, 알아서 판단하고 진행'
 
@@ -1046,6 +1050,11 @@ export function planToConfig(plan: AutoApprovePlan, now: number): AutoApproveCon
     if (typeof h !== 'number' || !Number.isFinite(h) || h <= 0 || h > 24) return null
     return { mode: 'hours', until: now + Math.round(h * 3600_000), ...full }
   }
+  if (plan.mode === 'today') {
+    // 저장은 'hours'와 같은 끝 시각 설정으로 — 앱을 다시 켜도 그 시각에 끝나고, 끝나면 꺼진다
+    const until = todayUntilEndsAt(now, plan.until ?? AUTO_TODAY_UNTIL)
+    return until === null ? null : { mode: 'hours', until, ...full }
+  }
   if (plan.mode === 'daily') {
     const start = plan.start ?? AUTO_DAILY_DEFAULT.start
     const end = plan.end ?? AUTO_DAILY_DEFAULT.end
@@ -1053,6 +1062,26 @@ export function planToConfig(plan: AutoApprovePlan, now: number): AutoApproveCon
     return { mode: 'daily', start, end, ...full }
   }
   return null
+}
+
+/**
+ * '오늘 HH:MM까지'의 끝 시각(ms). 이미 그 시각이 지났거나(같은 분 포함) 시각 형식이 틀리면 null —
+ * 화면·메뉴는 null이면 그 항목을 고를 수 없게(비활성) 보여 준다
+ */
+export function todayUntilEndsAt(now: number, until: string = AUTO_TODAY_UNTIL): number | null {
+  if (!HHMM.test(until)) return null
+  const d = new Date(now)
+  const m = minutesOf(until)
+  const at = new Date(d.getFullYear(), d.getMonth(), d.getDate(), Math.floor(m / 60), m % 60).getTime()
+  return at > now ? at : null
+}
+
+/** 지금 설정이 '오늘 HH:MM까지'로 켠 것인지 (끝 시각이 오늘 그 시각과 같은 N시간 설정) — 메뉴·화면의 체크 표시용 */
+export function isTodayUntil(config: AutoApproveConfig, now: number, until: string = AUTO_TODAY_UNTIL): boolean {
+  if (config.mode !== 'hours' || !HHMM.test(until)) return false
+  const d = new Date(now)
+  const m = minutesOf(until)
+  return config.until === new Date(d.getFullYear(), d.getMonth(), d.getDate(), Math.floor(m / 60), m % 60).getTime()
 }
 
 /**

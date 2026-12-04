@@ -1,4 +1,7 @@
 // 비서에게 연달아 물을 때의 대기 줄 — electron 없음 (scripts/secretaryQueue.test.mts)
+import type { Attachment } from './types.ts'
+import type { AttachDropped } from './secretaryAttach.ts'
+
 // 줄은 main(Secretary)이 하나만 갖고, 화면은 스냅샷의 queued(대기 중인 'me' 메시지 id, 순서대로)로 '차례 기다림 · n번째'를 그린다
 
 /** 밀린 질문 한도 (답하는 중인 질문은 빼고) — 꽉 차면 질문을 받지 않고 입력창에 남긴다 */
@@ -13,9 +16,12 @@ export interface QueuedAsk {
   text: string
   /** 휴대폰(원격)에서 온 질문 — 원격 제한(①)을 그 질문의 답에도 건다 */
   remote: boolean
+  /** 이 질문에 붙인 파일 (저장소에서 다시 찾은 것만 — shared/secretaryAttach) */
+  attachments?: Attachment[]
 }
 
-export type SecretaryAskResult = { ok: true } | { ok: false; reason: 'full' | 'rate' | 'empty' }
+/** dropped: 붙인 파일 중 크기·개수 상한으로 뺀 것 (없으면 생략) */
+export type SecretaryAskResult = { ok: true; dropped?: AttachDropped[] } | { ok: false; reason: 'full' | 'rate' | 'empty' }
 
 /** 대기 몇 번째인지 (1부터). 대기 중이 아니면 0 */
 export const queuePosition = (queued: readonly number[], msgId: number) => queued.indexOf(msgId) + 1
@@ -64,7 +70,9 @@ export class AskQueue {
     const text = mergedText(this.items.map((x) => x.text), intro)
     if (text.length > ASK_TEXT_MAX) return 'tooLong'
     const [first, ...rest] = this.items
-    const kept: QueuedAsk = { msgId: first.msgId, text, remote: this.items.some((x) => x.remote) }
+    // 붙인 파일도 한 칸으로 모은다 (질문 하나 상한은 받을 때 이미 걸렀고, 합친 질문은 상한 없이 다 넘긴다 — 대기 최대 QUEUE_MAX개)
+    const files = this.items.flatMap((x) => x.attachments ?? [])
+    const kept: QueuedAsk = { msgId: first.msgId, text, remote: this.items.some((x) => x.remote), ...(files.length ? { attachments: files } : {}) }
     this.items = [kept]
     return { kept, removed: rest.map((x) => x.msgId) }
   }

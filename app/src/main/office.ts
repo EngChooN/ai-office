@@ -43,6 +43,9 @@ import {
   type BudgetPeriod,
   type PeriodUsage,
   type Schedule,
+  type ScheduleRun,
+  type ScheduleRunReason,
+  type DemoDayPreview,
   type ChatDelivery,
   type ChatReservation,
   type ChatReservationAction,
@@ -96,7 +99,11 @@ import { isAbsorbedOpen, matchAbsorbed, meetingCardItems, pickPlanCard, uniqueBy
 import { buildMeetingPlan, isOutcomeChoice } from '../shared/meetingOutcome'
 import { shouldNudgeBackground, shouldNudgeLead } from '../shared/leadNudge'
 import { NO_HOLD, planHold, type HeldItem, type PlanHoldState } from '../shared/planHold'
+import { summarizeChanges } from '../shared/changeSummary'
 import { isScheduleDue } from '../shared/schedule'
+import { clampScheduleRunLimit, missedScheduleSlots, SCHEDULE_RUN_DETAIL_MAX } from '../shared/scheduleRuns'
+import { demoDayPreview } from '../shared/demoPreview'
+import { nearestRecordDayOf } from '../shared/recordDayNearest'
 import { detectTextQuestion, toTextQuestions } from '../shared/textQuestion'
 import { mentionTargets, OFFICE_SENDER, parseMentions } from '../shared/mention'
 import { deleteSessionFile, sessionFileSize } from './quickSession'
@@ -112,7 +119,8 @@ import { findPendingDuplicate } from '../shared/pendingAsk'
 import { KNOWLEDGE_MAX, knowledgeBrief, normalizeKnowledge, pickKnowledge, type KnowledgeEntry, type KnowledgeInput } from '../shared/knowledge'
 import { maskSecrets } from '../shared/redact'
 import { abortable, demoOutcome, addPraise, cleanSpeech, settleStaleMeeting, dateKeyOf, DEMO_COMMENT_MAX, DEMO_REACTIONS, demoPhaseMs, type DemoPhase, type DemoReaction, type DemoStage, type Praise, demoCoverImages, demoEntries, demoImages, demoLine, demoPresentInput, demoSummary, extractLinks, GALLERY_FILES_MAX, GALLERY_IMAGES_MAX, GALLERY_MAX, galleryBody, groupByStaff, isDemoDue, bumpGalleryRefs, looseArtifactEntry, looseImageEntry, storeGalleryEntry, summarize, type GalleryEntry, type GalleryStoreIo, type LooseGalleryWho } from '../shared/gallery'
-import { InvalidArgsError } from '../shared/errors'
+import { BlockedError, InvalidArgsError } from '../shared/errors'
+import { findSameNameTeam } from '../shared/teamName'
 import { addUnread, clearUnread, unreadOf, type UnreadReports } from '../shared/unreadReports'
 import { planBoardCleanup, selectDoneToDelete, type BoardCleanupPlan, type DeleteTasksCond } from '../shared/boardCleanup'
 import { APP_ASK_PREFIX, OneShotAllow, isPersistable, restoredInstruction, splitRestorable, toPending, toRestoredApproval, withPending, withoutPending, type PendingApproval } from './pendingApprovals.ts'
@@ -186,7 +194,7 @@ import { expireMissed, isReservationDue, reservationDay, settleMissedOnStart, sk
 import { codexBinaryPath } from './ai/codex'
 import { codexUsageAfterFailure, readCodexRateLimits, refreshCodexAssets, shareInFlight } from './ai/codexAssets'
 import { defineTool, registerLocalMcp, type LocalMcpHandle } from './mcp/localMcp'
-import { autoWaitReason, autoActionKey, autoKindOf, autoStep, autoSummaryText, autoWindow, AWAY_ANSWER, formatRemaining, planToConfig, type AutoApprovePlan } from '../shared/autoApprove'
+import { autoWaitReason, autoActionKey, autoKindOf, autoStep, autoSummaryText, autoWindow, AUTO_TODAY_UNTIL, AWAY_ANSWER, formatRemaining, planToConfig, todayUntilEndsAt, type AutoApprovePlan } from '../shared/autoApprove'
 import { HELP_MAX_PER_TASK, HELP_TEXT_MAX, HelpLedger, mustUseHelp, helpTargetIds, helpCtxOf, inHelpContext, isHelpWaiting, type HelpCtx } from '../shared/helpRequest'
 import { AUTONOMY_TEXT_ASK_MAX, autonomyVerdict, fallbackAnswers, isFullAutonomy, isTaskAutonomous, markProxyAnswers, nextTextAskRetry, resolveAutonomy } from '../shared/autonomy'
 import { clipLeaderReport } from '../shared/memberReport'
@@ -247,7 +255,7 @@ const REPLY_CONTEXT_MAX = 1500
 
 const cardIdsOf = (origins: readonly Origin[]) => origins.flatMap((o) => (o.kind === 'task' ? [o.taskId] : o.cardId ? [o.cardId] : []))
 
-type Origin = ({ kind: 'user' | 'chat' | 'schedule' } | { kind: 'task'; taskId: string } | { kind: 'delegate'; leadId: string } | { kind: 'help'; fromId: string; reqId: string } | { kind: 'process'; runId: string; stepId: string }) & { room?: string; isAutonomous?: boolean; text?: string; /** 대화방에서 내가 보낸 메시지 id (처리 상태를 그 말풍선에 남긴다) */ chatId?: number; /** 이 대화 지시로 일을 시작하며 만든 업무 카드 */ cardId?: string; /** 도움 요청 사슬(원업무·경로) — 받은 일과 결과로 재개된 일 모두에 붙어 깊이·횟수·순환 제한을 이어 간다 */ help?: HelpCtx }
+type Origin = ({ kind: 'user' | 'chat' | 'schedule' } | { kind: 'task'; taskId: string } | { kind: 'delegate'; leadId: string } | { kind: 'help'; fromId: string; reqId: string } | { kind: 'process'; runId: string; stepId: string }) & { room?: string; isAutonomous?: boolean; text?: string; /** 대화방에서 내가 보낸 메시지 id (처리 상태를 그 말풍선에 남긴다) */ chatId?: number; /** 이 대화 지시로 일을 시작하며 만든 업무 카드 */ cardId?: string; /** 도움 요청 사슬(원업무·경로) — 받은 일과 결과로 재개된 일 모두에 붙어 깊이·횟수·순환 제한을 이어 간다 */ help?: HelpCtx; /** 예약 업무 실행 기록 id (kind 'schedule') — 끝·실패·멈춤을 그 기록에 남긴다 */ scheduleRunId?: string }
 
 type Counters = Partial<Record<LogType, number>>
 
@@ -268,6 +276,8 @@ export class Office extends EventEmitter<{
   private external: db.StoredStaff[] = []
   private teams = new Map<string, Team>()
   private labs = new Map<string, Lab>()
+  /** 끝낸(보관한) 프로젝트 — 방·시키기·직원 labIds 계산에서 빠지도록 진행 중인 labs와 따로 둔다 */
+  private archivedLabs = new Map<string, Lab>()
   /** 여러 팀·프로젝트 단체방 */
   private chatGroups = new Map<string, ChatGroup>()
   private runs: ProcessRun[] = []
@@ -302,8 +312,12 @@ export class Office extends EventEmitter<{
   private heldJobs: (HeldItem & { parentId?: string })[] = []
   /** 대표가 "바로 시작"한 뒤 이 시각까지는 보류하지 않는다 */
   private holdBypassUntil = 0
+  /** 대표가 보류 항목 하나만 "바로 시작"할 때, 그 항목만 이번 한 번 보류 검사를 건너뛴다 ('kind:id') */
+  private holdBypassOnce = new Set<string>()
   private meetings: Meeting[] = []
   private schedules = new Map<string, Schedule>()
+  /** 일정마다 가장 최근 실행 기록 (스냅숏 lastRun — 원본은 db.scheduleRuns()) */
+  private lastScheduleRun = new Map<string, ScheduleRun>()
   private chatReservations = new Map<string, ChatReservation>()
   private settings!: Settings
   private counters = new Map<string, Counters>()
@@ -574,7 +588,7 @@ export class Office extends EventEmitter<{
     // 재시작해도 이번 기간에 이미 보낸 예산 알림은 다시 보내지 않는다
     this.budgetWarned = new Set(pruneAlertKeys(db.loadBudgetAlerts(), new Date()))
     for (const t of db.loadTeams()) this.teams.set(t.id, t)
-    for (const l of db.loadLabs()) this.labs.set(l.id, l)
+    for (const l of db.loadLabs()) (l.endedAt ? this.archivedLabs : this.labs).set(l.id, l)
     for (const g of db.loadChatGroups()) this.chatGroups.set(g.id, g)
     // 앱이 꺼지면 진행 중이던 단계의 지시 연결이 끊기므로, 다시 켜면 이어서 할지 확인을 받는다
     this.runs = db
@@ -593,6 +607,7 @@ export class Office extends EventEmitter<{
     this.shop = db.loadShop()
     this.companyLevelMax = db.loadCompanyLevelMax()
     for (const s of db.loadSchedules()) this.schedules.set(s.id, s)
+    this.settleScheduleRunsOnStart()
     for (const r of db.loadChatReservations()) this.chatReservations.set(r.id, r)
     // 꺼져 있는 동안 지난 예약은 바로 보내지 않고 '놓침'으로 두어 대표가 고르게 한다
     const missed = settleMissedOnStart([...this.chatReservations.values()], new Date())
@@ -715,12 +730,16 @@ export class Office extends EventEmitter<{
       staff: [...[...this.hired.values()].map((s) => this.liveStaff(s)), ...external.map((s) => this.liveStaff(s))],
       teams: [...this.teams.values(), ...projectTeams.values()],
       labs: [...this.labs.values()],
+      archivedLabs: [...this.archivedLabs.values()].sort((a, b) => (b.endedAt ?? 0) - (a.endedAt ?? 0)),
       chatGroups: [...this.chatGroups.values()],
       runs: this.runs,
       company: { ...this.company(), badge: this.badgeLabel() },
       tasks: [...this.tasks.values()],
       meetings: this.meetings,
-      schedules: [...this.schedules.values()],
+      schedules: [...this.schedules.values()].map((s) => {
+        const lastRun = this.lastScheduleRun.get(s.id)
+        return lastRun ? { ...s, lastRun } : s
+      }),
       chatReservations: [...this.chatReservations.values()],
       settings: this.settings,
       monthCostUsd,
@@ -847,6 +866,8 @@ export class Office extends EventEmitter<{
     this.failHelpRequests(staffId, origins, why)
     if (notifyLeads) this.failDelegations(staffId, origins, why, isFailure ? error : '')
     for (const o of origins) for (const id of cardIdsOf([o])) this.returnToTodo(id, ran.includes(o) ? failure : undefined)
+    // 예약 업무 실행 기록: 하던 것은 실패(오류 원인), 시작 전이었거나 정리면 멈춤
+    for (const o of origins) if (o.scheduleRunId) this.finishScheduleOrigins([o], failure && ran.includes(o) ? 'failed' : 'stopped', failure && ran.includes(o) ? { reason: 'error', detail: failure.reason || error } : { reason: 'user_stop' })
     for (const q of queued) this.returnToTodo(q.taskId)
     for (const o of origins) this.setDelivery(o.chatId, staffId, { state: why })
     // 쉬는 중에 세션만 끊긴 경우는 다시 보낼 지시가 없으니 대화방에 알리지 않는다 (상태·기록에는 남는다)
@@ -1644,6 +1665,7 @@ export class Office extends EventEmitter<{
     for (const id of taskIds) this.returnToTodo(id, undefined, leavingId)
     for (const o of origins) this.setDelivery(o.chatId, staffId, { state: 'stopped' })
     for (const o of origins) if (o.kind === 'process') this.stopRun(o.runId)
+    this.finishScheduleOrigins(origins, 'stopped', { reason: 'user_stop' })
     this.failHelpRequests(staffId, origins, 'stopped')
     if (notifyLeads) this.failDelegations(staffId, origins, 'stopped')
     return taskIds
@@ -2096,8 +2118,18 @@ export class Office extends EventEmitter<{
     if (isError) {
       for (const r of rooms) this.postChat(staffId, t('chat.runError', { error: summary.slice(0, 200) }), undefined, undefined, r)
       for (const o of origins) this.setDelivery(o.chatId, staffId, { state: 'error' })
+      this.finishScheduleOrigins(origins, 'failed', { reason: 'error', detail: failure?.reason || summary })
       this.scheduleEmit()
-    } else this.postReports(staffId, s.name, summary, short, origins, rooms, reportTaskId, isAutoCheckTurn, mid, posted)
+    } else {
+      const reports = this.postReports(staffId, s.name, summary, short, origins, rooms, reportTaskId, isAutoCheckTurn, mid, posted)
+      // 예약 업무 실행 기록: 끝남 + 보고가 올라간 방·말풍선 (대화로 가기)
+      for (const o of origins) {
+        if (!o.scheduleRunId) continue
+        const r = this.originRoomOf(o, room)
+        const report = reports.get(r) ?? reports.get(room)
+        this.finishScheduleRun(o.scheduleRunId, 'done', { room: r, ...(report ? { reportChatId: report.id } : {}), ...(o.cardId ? { taskId: o.cardId } : {}) })
+      }
+    }
     // 아직 답할 지시가 남았으면 다음 업무 카드는 그 답까지 마친 뒤에 맡긴다
     // 대표가 일하는 중에 보낸 대기 메시지가 다음 업무 카드보다 먼저다
     if (pending === 0 && !this.releaseWaiting(staffId)) {
@@ -2145,6 +2177,8 @@ export class Office extends EventEmitter<{
     } finally {
       this.finishingRoom.delete(staffId)
     }
+    // 방별 보고 말풍선 (예약 업무 실행 기록이 '대화로 가기'에 쓴다)
+    return reports
   }
 
   /**
@@ -2337,12 +2371,15 @@ export class Office extends EventEmitter<{
   setAutoApprove(plan: AutoApprovePlan): AutoApproveState {
     // 휴대폰에서는 끄기와 'N시간' 켜기만 — 매일 시간대·완전 자율은 PC에서만. 휴대폰에서 바꾸면 PC에 알린다
     if (isRemoteCall()) {
-      if (!isRemoteAutoAllowed(plan)) throw new InvalidArgsError(t(plan.mode === 'hours' ? 'autoApprove.remoteMaxHours' : 'autoApprove.dailyPcOnly'))
+      if (plan.mode === 'today' && todayUntilEndsAt(Date.now(), plan.until) === null) throw new InvalidArgsError(t('autoApprove.todayPassed', { time: plan.until ?? AUTO_TODAY_UNTIL }))
+      if (!isRemoteAutoAllowed(plan)) throw new InvalidArgsError(t(plan.mode === 'hours' || plan.mode === 'today' ? 'autoApprove.remoteMaxHours' : 'autoApprove.dailyPcOnly'))
       this.notifyRemoteChange(plan.mode === 'off' ? 'notify.remoteAuto' : 'notify.remoteAutoOn')
     }
     // '완전 자율' 단계는 고르지 않았으면 지금 단계를 따른다. 원격에서 끄면 단계도 내린다 (다시 켜기는 PC에서)
     const isFull = isRemoteCall() ? false : (plan.isFull ?? Boolean(this.auto.config.isFull))
     const config = planToConfig({ ...plan, isFull }, Date.now())
+    // '오늘 18시까지'를 18시가 지나서 고르면 이유를 알려 준다 (화면·메뉴는 todayUntilEndsAt으로 미리 막는다)
+    if (!config && plan.mode === 'today') throw new InvalidArgsError(t('autoApprove.todayPassed', { time: plan.until ?? AUTO_TODAY_UNTIL }))
     if (!config) throw new InvalidArgsError(t('officeMsg.errAutoPeriod'))
     this.auto = { ...this.auto, config }
     this.saveAuto()
@@ -2768,8 +2805,16 @@ export class Office extends EventEmitter<{
 
   // ── 팀 ────────────────────────────────────────────────
 
+  /** 같은 이름(앞뒤 공백·대소문자 무시)의 팀이 있으면 BlockedError('team_name_taken') — 화면은 message를 그대로 보여 준다 */
+  private assertTeamNameFree(name: string, exceptId?: string) {
+    const same = findSameNameTeam(name, this.teams.values(), exceptId)
+    if (same) throw new BlockedError('team_name_taken', t('officeMsg.teamNameTaken', { name: same.name }))
+  }
+
   createTeam(name: string, color: string): Team {
-    const team: Team = { id: crypto.randomUUID(), name, color, leadId: null, kind: 'hired' }
+    this.assertTeamNameFree(name)
+    // 앞뒤 공백은 지워서 저장한다 (다 지우면 빈 이름이 되는 경우만 받은 그대로)
+    const team: Team = { id: crypto.randomUUID(), name: name.trim() || name, color, leadId: null, kind: 'hired' }
     db.insertTeam(team)
     this.teams.set(team.id, team)
     this.scheduleEmit()
@@ -2779,6 +2824,11 @@ export class Office extends EventEmitter<{
   updateTeam(teamId: string, patch: { name?: string; color?: string; leadId?: string | null; floor?: number; description?: string }) {
     const t = this.teams.get(teamId)
     if (!t) return
+    // 이름을 바꿀 때도 다른 팀과 겹치면 거절 (자기 이름 그대로·대소문자만 바꾸기는 통과)
+    if (patch.name !== undefined) {
+      this.assertTeamNameFree(patch.name, teamId)
+      patch = { ...patch, name: patch.name.trim() || patch.name }
+    }
     // 층은 가장 큰 건물의 층수 안에서만 저장한다 (지금 레벨에 없는 층은 그릴 때 1층으로 보정 — 레벨 미리보기로도 미리 정해 둘 수 있게)
     if (patch.floor !== undefined && !(Number.isInteger(patch.floor) && patch.floor >= 1 && patch.floor <= MAX_FLOORS)) delete patch.floor
     // 설명은 80자까지 (비우면 지운다)
@@ -3436,7 +3486,7 @@ export class Office extends EventEmitter<{
 
   // ── 랩 ────────────────────────────────────────────────
 
-  createLab(input: Omit<Lab, 'id' | 'refDocs' | 'isPractice'>): Lab {
+  createLab(input: Omit<Lab, 'id' | 'refDocs' | 'isPractice' | 'endedAt'>): Lab {
     const lab: Lab = { ...input, refDocs: [], id: crypto.randomUUID(), memberIds: [...new Set([...input.memberIds, ...(input.leadId ? [input.leadId] : [])])] }
     this.saveLabObj(lab)
     const names = lab.memberIds.map((id) => this.hired.get(id)?.name).filter(Boolean)
@@ -3444,7 +3494,7 @@ export class Office extends EventEmitter<{
     return lab
   }
 
-  updateLab(labId: string, patch: Partial<Omit<Lab, 'id' | 'refDocs' | 'isPractice'>>) {
+  updateLab(labId: string, patch: Partial<Omit<Lab, 'id' | 'refDocs' | 'isPractice' | 'endedAt'>>) {
     const lab = this.labs.get(labId)
     if (!lab) return
     // 참고 문서는 setRefDocs로만 바꾼다
@@ -3453,9 +3503,45 @@ export class Office extends EventEmitter<{
     this.saveLabObj(next)
   }
 
+  /**
+   * 프로젝트 끝내기 = 보관. 줄은 남기고 endedAt을 적어 진행 중 목록(labs)에서 끝낸 목록(archivedLabs)으로 옮긴다.
+   * 멤버·리더·목표는 기록으로 그대로 두지만 방·시키기·직원 labIds에서는 빠진다. 카드의 labId도 기록으로 남긴다.
+   * 진행 중인 업무 카드(doing)나 절차(running·checking)가 있으면 거절한다 — 먼저 멈추거나 끝내야 한다
+   */
+  archiveLab(labId: string): Lab {
+    const ended = this.archivedLabs.get(labId)
+    if (ended) return ended
+    const lab = this.labs.get(labId)
+    if (!lab) throw new InvalidArgsError(t('officeMsg.labMissing'))
+    const busyTasks = [...this.tasks.values()].filter((x) => x.labId === labId && x.status === 'doing').length
+    const busyRuns = this.runs.filter((r) => r.scope.kind === 'lab' && r.scope.id === labId && (r.status === 'running' || r.status === 'checking')).length
+    if (busyTasks + busyRuns > 0) throw new BlockedError('lab_busy', t('officeMsg.labBusy', { name: lab.name, n: busyTasks + busyRuns }))
+    const next: Lab = { ...lab, endedAt: Date.now() }
+    db.saveLab(next)
+    this.labs.delete(labId)
+    this.archivedLabs.set(labId, next)
+    this.scheduleEmit()
+    return next
+  }
+
+  /** 끝낸 프로젝트 다시 열기 — 그사이 퇴사한 멤버·리더는 빼고 진행 중 목록으로 되돌린다 */
+  unarchiveLab(labId: string): Lab {
+    const live = this.labs.get(labId)
+    if (live) return live
+    const lab = this.archivedLabs.get(labId)
+    if (!lab) throw new InvalidArgsError(t('officeMsg.labMissing'))
+    const { endedAt: _e, ...rest } = lab
+    const memberIds = rest.memberIds.filter((id) => this.hired.has(id))
+    const next: Lab = { ...rest, memberIds, leadId: rest.leadId && this.hired.has(rest.leadId) ? rest.leadId : null }
+    this.archivedLabs.delete(labId)
+    this.saveLabObj(next)
+    return next
+  }
+
   deleteLab(labId: string) {
     db.deleteLabRow(labId)
     this.labs.delete(labId)
+    this.archivedLabs.delete(labId)
     for (const t of this.tasks.values()) if (t.labId === labId) t.labId = null
     this.scheduleEmit()
   }
@@ -4084,7 +4170,7 @@ export class Office extends EventEmitter<{
   async workRevertInfo(staffId: string): Promise<WorkRevertInfo> {
     const { available, stale, startedAt, files, skipped, cwd, taskIds } = await this.revertPlan(staffId)
     // cwd: 실제로 되돌릴 폴더(작업을 시작한 곳) — 그 뒤 일하는 곳을 바꿨어도 창에 이 폴더를 보여 준다
-    return { available, stale, startedAt, files, skipped, ...(available ? { cwd, taskIds } : {}) }
+    return { available, stale, startedAt, files, skipped, ...(available ? { cwd, taskIds, summary: summarizeChanges(files, 'revert') } : {}) }
   }
 
   async revertWork(staffId: string) {
@@ -4781,6 +4867,8 @@ export class Office extends EventEmitter<{
       if (l.isPractice) this.deleteLab(l.id)
       else if (l.memberIds.some((m) => staffIds.includes(m))) this.saveLabObj({ ...l, memberIds: l.memberIds.filter((m) => !staffIds.includes(m)), leadId: l.leadId && staffIds.includes(l.leadId) ? null : l.leadId })
     }
+    // 끝낸 연습 프로젝트도 함께 지운다
+    for (const l of [...this.archivedLabs.values()]) if (l.isPractice) this.deleteLab(l.id)
     for (const team of [...this.teams.values()]) {
       if (team.isPractice) this.deleteTeam(team.id)
       else if (team.leadId && staffIds.includes(team.leadId)) this.updateTeam(team.id, { leadId: null })
@@ -4948,6 +5036,12 @@ export class Office extends EventEmitter<{
 
   runDemoDayNow() {
     this.runDemoDay(new Date())
+  }
+
+  /** 데모데이를 시작하지 않고 발표 대상·순서만 (runDemoDay와 같은 기준). 지난 데모데이 시각도 바꾸지 않는다 */
+  demoDayPreview(): DemoDayPreview {
+    const isRunning = this.isDemoRunning || this.meetings.some((m) => m.kind === 'demo' && isMeetingLive(m))
+    return demoDayPreview(this.gallery, this.demoDayLast?.at ?? null, Date.now(), isRunning)
   }
 
   private runDemoDayIfDue() {
@@ -5454,7 +5548,9 @@ ${m.summary}`, teamId: this.teamOf(chair.id)?.id ?? null, labId: lab?.id ?? null
 
   saveSchedule(input: Omit<Schedule, 'lastRunDate'>) {
     const prev = this.schedules.get(input.id)
-    const s: Schedule = { ...input, lastRunDate: prev?.lastRunDate ?? null }
+    // 스냅숏에서 받은 lastRun을 그대로 돌려보내도 일정에 붙여 두지 않는다 (실행 기록은 따로 저장)
+    const { lastRun: _lastRun, ...rest } = input as Omit<Schedule, 'lastRunDate'> & Pick<Schedule, 'lastRun'>
+    const s: Schedule = { ...rest, lastRunDate: prev?.lastRunDate ?? null }
     db.upsertSchedule(s)
     this.schedules.set(s.id, s)
     this.scheduleEmit()
@@ -5462,8 +5558,70 @@ ${m.summary}`, teamId: this.teamOf(chair.id)?.id ?? null, labId: lab?.id ?? null
 
   deleteSchedule(id: string) {
     db.deleteScheduleRow(id)
+    db.scheduleRuns().removeSchedule(id)
+    this.lastScheduleRun.delete(id)
     this.schedules.delete(id)
     this.scheduleEmit()
+  }
+
+  // ── 예약 업무 실행 기록 ─────────────────────────────────
+
+  /** 실행 기록을 저장하고 스냅숏 lastRun을 고친다 */
+  private putScheduleRun(run: ScheduleRun) {
+    db.scheduleRuns().put(run)
+    const cur = this.lastScheduleRun.get(run.scheduleId)
+    if (!cur || cur.id === run.id || run.startedAt >= cur.startedAt) this.lastScheduleRun.set(run.scheduleId, run)
+  }
+
+  /** 실행 중인 기록을 끝낸다 (이미 끝났으면 그대로 — 멈추기와 늦게 온 결과가 겹쳐도 한 번만) */
+  private finishScheduleRun(runId: string, result: 'done' | 'failed' | 'stopped', extra: { reason?: ScheduleRunReason; detail?: string; room?: string; reportChatId?: number; taskId?: string } = {}) {
+    const run = db.scheduleRuns().get(runId)
+    if (!run || run.result !== 'running') return
+    const detail = extra.detail?.trim().slice(0, SCHEDULE_RUN_DETAIL_MAX)
+    this.putScheduleRun({ ...run, ...extra, ...(detail ? { detail } : { detail: undefined }), result, endedAt: Date.now() })
+    this.scheduleEmit()
+  }
+
+  /** 받은 일 가운데 예약 업무 실행을 한꺼번에 끝낸다 (끝·실패·멈춤 경로 공용) */
+  private finishScheduleOrigins(origins: readonly Origin[], result: 'done' | 'failed' | 'stopped', extra: { reason?: ScheduleRunReason; detail?: string } = {}) {
+    for (const o of origins) if (o.scheduleRunId) this.finishScheduleRun(o.scheduleRunId, result, { ...extra, ...(o.cardId ? { taskId: o.cardId } : {}) })
+  }
+
+  /**
+   * 앱을 켰을 때: ① 지난번에 실행 중이던 기록은 '멈춤(앱 꺼짐)'으로 닫고 ② 꺼져 있던 동안 지난 차례는 '놓침'으로 적는다.
+   * 놓친 차례는 몰아서 돌리지 않는다 (단체방 예약처럼 꺼져 있던 동안 일은 보내지 않음). 오늘 차례는 평소처럼 켜자마자 돈다
+   */
+  private settleScheduleRunsOnStart() {
+    const store = db.scheduleRuns()
+    const now = new Date()
+    for (const r of store.running()) store.put({ ...r, result: 'stopped', reason: 'app_quit', endedAt: r.endedAt ?? now.getTime() })
+    this.lastScheduleRun = store.latestPerSchedule()
+    this.recordMissedSince(now)
+  }
+
+  /** 예약 업무 실행 기록 (최근 것부터) */
+  scheduleRuns(scheduleId: string, limit?: number): ScheduleRun[] {
+    return db.scheduleRuns().list(scheduleId, clampScheduleRunLimit(limit))
+  }
+
+  /** 실행 중인 예약 업무를 멈춘다: 연결 대기 보관·미뤄 둔 지시에서 빼고, 하던 직원은 멈춘다 (이어 가지 않는 중단) */
+  stopScheduleRun(runId: string) {
+    const run = db.scheduleRuns().get(runId)
+    if (!run) throw new InvalidArgsError(t('officeMsg.errScheduleRunNotFound'))
+    if (run.result !== 'running') return
+    const isThis = (o: Origin) => o.scheduleRunId === runId
+    this.dropParked(isThis)
+    const local = this.heldLocal.get(run.staffId)
+    if (local?.some((h) => isThis(h.origin))) {
+      const left = local.filter((h) => !isThis(h.origin))
+      if (left.length) this.heldLocal.set(run.staffId, left)
+      else this.heldLocal.delete(run.staffId)
+    }
+    if ((this.origins.get(run.staffId) ?? []).some(isThis)) {
+      this.hardStops.add(run.staffId)
+      void this.interrupt(run.staffId)
+    }
+    this.finishScheduleRun(runId, 'stopped', { reason: 'user_stop' })
   }
 
   // ── 플랜 한도 보류 ────────────────────────────────────
@@ -5488,11 +5646,13 @@ ${m.summary}`, teamId: this.teamOf(chair.id)?.id ?? null, labId: lab?.id ?? null
   }
 
   /** 보류해야 하면 목록에 넣고 true (처음 보류될 때 단체방에 한 번 알린다) */
-  private holdJob(job: HeldItem & { parentId?: string }) {
-    const hold = this.currentHold(this.jobProvider(job.staffId))
+  private holdJob(input: Omit<HeldItem, 'heldAt'> & { parentId?: string }) {
+    if (this.holdBypassOnce.has(`${input.kind}:${input.id}`)) return false
+    const hold = this.currentHold(this.jobProvider(input.staffId))
     if (!hold.isHeld) return false
-    if (this.heldJobs.some((j) => j.kind === job.kind && j.id === job.id)) return true
+    if (this.heldJobs.some((j) => j.kind === input.kind && j.id === input.id)) return true
     const isFirst = this.heldJobs.length === 0
+    const job = { ...input, heldAt: Date.now() }
     this.heldJobs = [...this.heldJobs, job]
     this.log(job.staffId, 'status', tk('log.planHeld', { label: job.label }))
     if (isFirst) {
@@ -5530,28 +5690,93 @@ ${m.summary}`, teamId: this.teamOf(chair.id)?.id ?? null, labId: lab?.id ?? null
     this.releaseHeldIfRecovered()
   }
 
+  /**
+   * 대표가 보류 항목 하나만 "바로 시작": 그 일만 목록에서 빼고 지금 시작한다. 다른 보류 항목과 회복 시각(holdBypassUntil)은 그대로.
+   * 없는 항목이면 InvalidArgsError (이미 시작됐거나 한도가 회복돼 풀렸을 수 있다)
+   */
+  releasePlanHoldItem(itemId: string) {
+    const job = this.heldJobs.find((j) => j.id === itemId)
+    if (!job) throw new InvalidArgsError(t('planHold.itemMissing'))
+    this.heldJobs = this.heldJobs.filter((j) => j !== job)
+    const key = `${job.kind}:${job.id}`
+    this.holdBypassOnce.add(key)
+    try {
+      if (job.kind === 'schedule') {
+        const today = dateKey(new Date())
+        const sc = this.schedules.get(job.id)
+        if (sc?.enabled && sc.lastRunDate !== today) this.runSchedule(sc, today)
+      } else if (job.parentId) this.advancePlan(job.parentId)
+    } finally {
+      this.holdBypassOnce.delete(key)
+    }
+    this.scheduleEmit()
+  }
+
   runScheduleNow(id: string) {
     const s = this.schedules.get(id)
-    if (s) this.runSchedule(s, dateKey(new Date()))
+    if (s) this.runSchedule(s, dateKey(new Date()), 'manual')
   }
 
   private runDueSchedules() {
     const now = new Date()
     const today = dateKey(now)
+    // 잠자기 등으로 1분 확인이 날을 넘겨 멈춰 있었으면 그동안 지난 차례도 '놓침'으로 적는다
+    if (this.recordMissedSince(now)) this.scheduleEmit()
     for (const s of this.schedules.values()) {
       if (!isScheduleDue(s, now)) continue
       // 한도가 거의 찼으면 오늘 한 것으로 치지 않고 보류 — 회복되면 같은 날 안에 자동으로 돈다
-      if (this.holdJob({ kind: 'schedule', id: s.id, label: s.label, staffId: s.staffId })) continue
+      if (this.holdJob({ kind: 'schedule', id: s.id, label: s.label, staffId: s.staffId })) {
+        // 기록은 '건너뜀(보류)'으로 한 번만 — 회복돼 돌면 이 기록이 실행으로 바뀐다
+        if (!db.scheduleRuns().findHeld(s.id, today)) {
+          this.putScheduleRun({ id: crypto.randomUUID(), scheduleId: s.id, staffId: s.staffId, date: today, trigger: 'auto', startedAt: now.getTime(), endedAt: now.getTime(), result: 'skipped', reason: 'held' })
+          this.scheduleEmit()
+        }
+        continue
+      }
       this.runSchedule(s, today)
     }
   }
 
-  private runSchedule(s: Schedule, today: string) {
-    if (!this.hired.has(s.staffId)) return
+  /** 지난 확인(살아 있던 시각) 뒤 오늘 0시 전에 지난 차례를 '놓침'으로 적고, 살아 있는 시각을 지금으로 */
+  private recordMissedSince(now: Date) {
+    const store = db.scheduleRuns()
+    const aliveAt = store.aliveAt()
+    let isAdded = false
+    if (aliveAt !== null) {
+      for (const s of this.schedules.values()) {
+        for (const slot of missedScheduleSlots(s, aliveAt, now)) {
+          this.putScheduleRun({ id: crypto.randomUUID(), scheduleId: s.id, staffId: s.staffId, date: slot.date, trigger: 'auto', startedAt: slot.at, endedAt: slot.at, result: 'missed', reason: 'missed' })
+          isAdded = true
+        }
+      }
+    }
+    store.saveAliveAt(now.getTime())
+    return isAdded
+  }
+
+  /**
+   * 예약 업무 한 번 실행: 기록을 남기고(그날 보류 기록이 있으면 그것을 실행으로) 직원에게 지시한다.
+   * 직원이 없거나 지시가 시작되지 못하면 '실패'로 남기고, 그날 몫은 돈 것으로 친다 (1분마다 같은 실패가 쌓이지 않게)
+   */
+  private runSchedule(s: Schedule, today: string, trigger: 'auto' | 'manual' = 'auto') {
+    const now = Date.now()
+    const held = trigger === 'auto' ? db.scheduleRuns().findHeld(s.id, today) : null
+    const base: ScheduleRun = { id: held?.id ?? crypto.randomUUID(), scheduleId: s.id, staffId: s.staffId, date: today, trigger, startedAt: now, endedAt: null, result: 'running' }
     const next = { ...s, lastRunDate: today }
     db.upsertSchedule(next)
     this.schedules.set(s.id, next)
-    this.instruct(s.staffId, `[예약 업무 · ${s.label}] ${s.instruction}`, { kind: 'schedule' })
+    const staff = this.hired.get(s.staffId)
+    if (!staff || staff.isPractice) {
+      this.putScheduleRun({ ...base, endedAt: now, result: 'failed', reason: 'no_staff' })
+      this.scheduleEmit()
+      return
+    }
+    const origin: Origin = { kind: 'schedule', scheduleRunId: base.id }
+    this.putScheduleRun({ ...base, room: this.roomForOrigins(s.staffId, [origin]) })
+    this.instruct(s.staffId, `[예약 업무 · ${s.label}] ${s.instruction}`, origin)
+    // 지시가 받은 일·연결 대기 줄 어디에도 들어가지 않았으면(/명령으로 처리됨 등) 실행 중으로 남기지 않는다
+    const isQueued = (this.origins.get(s.staffId) ?? []).some((o) => o.scheduleRunId === base.id) || (this.heldLocal.get(s.staffId) ?? []).some((h) => h.origin.scheduleRunId === base.id)
+    if (!isQueued) this.finishScheduleRun(base.id, 'failed', { reason: 'not_started' })
     this.scheduleEmit()
   }
 
@@ -5990,6 +6215,12 @@ ${m.summary}`, teamId: this.teamOf(chair.id)?.id ?? null, labId: lab?.id ?? null
   /** 지금이 속한 일·주·월의 예산 토큰 사용량 */
   private periodUsage(period: BudgetPeriod, now = new Date()): PeriodUsage {
     return { period, usedTokens: budgetTokens(db.usageTotalBetween(periodStart(period, now), Date.now() + 1)), limitTokens: this.settings.tokenBudget[period] }
+  }
+
+  /** dateMs가 속한 날 앞·뒤에서 가장 가까운 기록 있는 날의 0시 (없으면 null) — 기록은 timeline·dailyReport와 같은 로그 */
+  nearestRecordDay(dateMs: number, direction: 'before' | 'after' = 'before'): number | null {
+    if (typeof dateMs !== 'number' || !Number.isFinite(dateMs)) throw new InvalidArgsError(t('officeMsg.errRecordDayDate'))
+    return nearestRecordDayOf(dateMs, direction === 'after' ? 'after' : 'before', (bound, dir) => db.nearestLogTs(bound, dir))
   }
 
   /** 하루치 로그·보드·사용량으로 만드는 일일 보고서 (AI 호출 없음) */

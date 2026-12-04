@@ -143,3 +143,139 @@
   - QA: 좁은 창 페이지 제목이 세로로 쌓이던 것(제목 칸 최소 16rem), '앞으로 묻지 않기'도 승인과 같은 처리 흐름·다른 곳에서 처리돼 빠진 결재는 상세에서 놓음, 결재 처리 상태를 결재 id별 저장소(`decidePhases.runDecide`)로 옮겨 실패 상자·다시 시도가 남음, 외부 직원 채용 확인 문구 '{name} 님을', 성공·일반 알림 4초 뒤 닫힘(오류만 남음, 올려 두면 멈춤), 비서 카드 모음 시각을 카드 머리와 같은 `cardShownAt`(완료면 끝난 시각).
   - 보류: 비서 입력 ＋ — 비서는 글만 받는 구조(`secretaryAsk(text)`)라 첨부 통로를 만든 뒤 넣음.
 - 2026-12-04 **2단계 마무리 — 대표 결정 2건**: ①비서 입력 ＋(파일 붙이기)는 **3단계에서** 비서 첨부 통로를 만든 뒤 넣는다 ②폰 말풍선 답장·복사 메뉴는 **말풍선 길게 누르기**로 연다(3단계). 오큐에이 재확인(`ba2d14bd`) 8항목 통과. 폰 비서 머리 아래 연한 파란 띠는 48d72887 이전부터 있던 것 — 3단계 시안 대조 때 함께 판단(추천안, 대표 미확인).
+
+## 9. 3단계 백엔드 — 새 데이터·통로 (2026-12-05, 강백엔, `v2`)
+
+화면(renderer)은 손대지 않았습니다. 아래 이름 그대로 `window.office.*`(원격 v2도 같은 목록), `window.officePack.*`, `window.officeUpdate.*`로 부르면 됩니다. 오류는 PC에선 문구만 넘어오므로 `ipcErrorText(e)`로 보여 주고, 휴대폰(원격 v2)은 `BlockedError`가 422 `{ reason }`, 인자 오류가 400입니다.
+
+### ① 예약 일정 실행 기록 (schedule)
+```ts
+interface Schedule { /* 기존 */ lastRun?: ScheduleRun }   // 스냅숏에만. result==='running'이면 지금 실행 중
+type ScheduleRunResult = 'running' | 'done' | 'failed' | 'skipped' | 'missed' | 'stopped'
+type ScheduleRunReason = 'no_staff' | 'held' | 'missed' | 'error' | 'not_started' | 'user_stop' | 'app_quit'
+interface ScheduleRun {
+  id: string; scheduleId: string; staffId: string; date: string /* YYYY-MM-DD */
+  trigger: 'auto' | 'manual'; startedAt: number; endedAt: number | null
+  result: ScheduleRunResult; reason?: ScheduleRunReason; detail?: string /* 실패 원인 글 */
+  room?: string /* 보고 방, '' = 전체 */; reportChatId?: number /* 보고 말풍선 → 대화로 가기 */; taskId?: string
+}
+scheduleRuns(scheduleId: string, limit?: number): Promise<ScheduleRun[]>   // 최근 것부터, 기본 20·최대 30
+stopScheduleRun(runId: string): Promise<void>                            // 실행 중이면 멈춤, 끝난 기록이면 무시, 없는 id면 오류
+```
+- 남는 경우: 시작 `running` → `done`(보고 방·말풍선) / 엔진 오류 `failed·error` / 멈춤·새 지시로 끊김 `stopped·user_stop` / 직원 없음 `failed·no_staff` / 시작 못 함 `failed·not_started` / 한도 보류 `skipped·held`(풀려서 돌면 같은 기록이 running으로) / 앱 꺼져 중단 `stopped·app_quit` / 꺼져 있던 날 `missed·missed`(최근 7일까지).
+- 놓친 날은 **몰아서 실행하지 않고 기록만** 남깁니다(단체방 예약과 같은 방식). 오늘 시각이 지난 차례는 지금처럼 켜자마자 돕니다. 일정당 최근 30건 보관. 새 이벤트 없음 — 스냅숏 `schedules[].lastRun`으로 갱신.
+- 바뀐 동작: 직원이 없으면 예전엔 1분마다 조용히 재시도 → 이제 실패 1건 남기고 그날 몫은 끝난 것으로 칩니다.
+- `stopScheduleRun`은 그 직원의 지금 일을 통째로 멈춥니다(기존 멈추기와 같음).
+
+### ② 프로젝트 끝내기 = 보관 (org)
+```ts
+interface Lab { /* 기존 */ endedAt?: number | null }       // 끝낸 시각, 없으면 진행 중
+interface OfficeSnapshot { /* 기존 */ archivedLabs?: Lab[] } // 끝낸 프로젝트(최근 끝낸 순). snapshot.labs엔 진행 중만
+archiveLab(labId: string): Promise<Lab>     // '프로젝트 끝내기'. 진행 중 카드·절차 있으면 BlockedError 'lab_busy'
+unarchiveLab(labId: string): Promise<Lab>   // 다시 열기. 그사이 퇴사한 멤버·리더는 빠짐
+deleteLab(labId)                            // 그대로(완전히 지움, 연습 회사 정리용). 화면 '끝내기'는 archiveLab으로 바꿔 주세요
+```
+- 끝낸 프로젝트는 `updateLab`으로 못 고침(다시 연 뒤 고침), 절차 시작 안 됨. 카드·멤버 기록은 남습니다. 비서 표시: archiveLab '프로젝트 끝내기', deleteLab '프로젝트 없애기'.
+
+### ③ 매뉴얼 고친 시각
+`Manual.updatedAt?: number` — SKILL.md 파일 고친 시각(ms). "12월 1일 고침" 표시에 씁니다.
+
+### ④ 급여·사용량: 보류 한 건만 시작
+```ts
+interface HeldItem { /* 기존 */ heldAt: number }        // "13:40부터 대기"
+releasePlanHoldItem(itemId: string): Promise<void>      // planHold.items[].id 하나만 시작, 없으면 오류(planHold.itemMissing)
+```
+
+### ⑤ 같은 이름 팀 거절
+- `createTeam`·`updateTeam(name)`: 앞뒤 공백·대소문자 무시하고 겹치면 `BlockedError` reason `'team_name_taken'`, 문구 "같은 이름의 팀이 있어요: {name}. 다른 이름을 지어 주세요."
+- 화면 미리 검사용: `@shared/teamName` — `teamNameKey(name)`, `findSameNameTeam(name, teams, exceptId?) → Team | null`.
+
+### ⑥ 직원 내보내기 저장 위치 (`window.officePack`, PC 전용)
+```ts
+type PackExportTarget = 'desktop' | 'documents' | 'downloads' | (string & {})  // 칩 이름 또는 절대 경로(폴더 / .json 파일)
+exportStaff(ids: string[], target?: PackExportTarget): Promise<PackResult | null>
+exportLab(labId: string, target?: PackExportTarget): Promise<PackResult | null>
+exportFolders(): Promise<{ desktop: string; documents: string; downloads: string }>  // 칩에 보일 실제 경로
+pickExportFolder(): Promise<string | null>                                         // 폴더만 고르기
+interface PackResult { /* 기존 */ path?: string }   // 저장한 파일
+```
+- target 없으면 지금처럼 저장 창. 폴더면 `이름.json`, 같은 이름 있으면 `이름 (2).json`… 오류: `pack.err.target`(잘못된 위치), `pack.err.write`.
+
+### ⑦ 업데이트 받은 크기·취소 (`window.officeUpdate`)
+```ts
+interface InstallStatus { /* 기존 */ receivedBytes: number | null; totalBytes: number | null; isCanceled: boolean }
+cancelInstall(): Promise<UpdateStatus>   // 내려받기 중단·임시 파일 정리 → phase 'idle', isCanceled true (실패와 구분)
+```
+- 진행은 0.25초마다 갱신. 검사(preparing) 중 취소는 그 단계가 끝난 뒤 멈춤, 바꿔 끼우기 시작 뒤엔 취소 불가.
+
+### ⑧ 연결 통로 겹침 '자동으로 고치기'
+```ts
+remoteAutoFixPort(): Promise<
+  | { ok: true; port: number; status: RemoteStatus }
+  | { ok: false; reason: 'not_enabled' | 'no_free_port' | 'start_failed'; status: RemoteStatus }>
+```
+- 47900–47999에서 빈 번호를 실제로 열어 보고 다시 켭니다(최대 3번). 이미 연결된 폰은 새 QR을 찍어야 다시 붙습니다(안내 문구 필요).
+
+### ⑨ 새 폰 연결 PC 승인·QR 5분·연결 실패 알림
+```ts
+interface RemoteStatus { /* 기존 */
+  qrExpiresAt?: number | null                 // QR 만료 시각(5분)
+  deviceRequest?: RemoteDeviceRequest | null  // 승인 기다리는 새 폰 → 승인 창 띄우기
+  lastConnectFail?: RemoteConnectFail | null  // at이 바뀌면 새 실패 → 띠
+}
+interface RemoteQr { /* 기존 */ expiresAt?: number | null }
+interface RemoteDeviceRequest { id: string; ip: string; label: string | null; via: 'qr' | 'code'; requestedAt: number; expiresAt: number }
+type RemoteConnectFailReason = 'wrong_code' | 'qr_expired' | 'denied' | 'approval_timeout'   // 문구: connect.fail.<reason>
+interface RemoteConnectFail { reason: RemoteConnectFailReason; at: number; ip: string | null; remaining?: number }
+remoteDecideDevice(id: string, isApproved: boolean): Promise<boolean>   // 이미 끝났거나 다른 id면 false. PC에서만
+```
+- 새 이벤트 대신 기존 `onRemoteStatus`로 옵니다. 승인 요청 때 PC 알림도 뜹니다. 승인 대기 2분, 지나면 거절.
+- 이미 등록된 폰은 승인 없이 그대로 연결.
+- 휴대폰이 받는 응답(임안드 참고): `403 approval_pending`(`retryAfterSec: 2`, `expiresAt` — 2초마다 다시 요청) / `403 approval_denied` / `403 approval_timeout` / `401 qr_expired` / 기존 `401 pair_failed`(`remaining`). **옛 안드로이드 앱은 approval_pending을 몰라 새 폰 첫 연결이 실패로 보이므로, 안드로이드도 같이 내야 합니다.**
+
+### ⑩ 데모데이 미리보기
+```ts
+demoDayPreview(): Promise<DemoDayPreview>   // 시작하지 않고 대상만. runDemoDay와 같은 기준
+interface DemoDayPreview {
+  state: 'ready' | 'empty' | 'running'; entryCount: number; since: number
+  presenters: { staffId: string; staffName: string; count: number; titles: string[] /* 최대 3 */ }[]  // 발표 순서
+  estimatedMs: number   // 대략 걸리는 시간(어림값)
+}
+```
+
+### ⑪ 자동 승인 '오늘 18시까지'·'모든 결재 맡기기' 확인
+- `AutoApprovePlan.mode`에 `'today'` 추가, `until?: 'HH:MM'`(기본 `AUTO_TODAY_UNTIL='18:00'`). 저장은 기존 hours 방식이라 설정 모양은 그대로.
+- `@shared/autoApprove`: `todayUntilEndsAt(now, until?) → number | null`(지났으면 null → 항목 끄기), `isTodayUntil(config, now, until?)`(체크 표시). 지난 뒤 고르면 `setAutoApprove`가 오류(`autoApprove.todayPassed`). 휴대폰은 남은 시간 12시간 이하일 때만.
+- 메뉴바: '오늘 18:00까지' 항목 추가. '모든 결재 맡기기…'는 확인 창([맡기기]를 눌러야 켜짐, 기본은 취소)을 거칩니다. 화면 설정의 같은 버튼도 확인 창을 붙여 주세요(문구 `dialog.autoFullAsk`·`dialog.autoFullWarn` 재사용 가능).
+
+### ⑫ 바뀐 파일 쉬운 요약 (staff-tools)
+```ts
+interface WorkChanges { /* 기존 */ summary?: ChangeSummary }      // 바뀐 점: "3줄 고쳤어요", "새로 만들었어요"
+interface WorkRevertInfo { /* 기존 */ summary?: ChangeSummary }   // 되돌리면: "새 파일 → 지움"
+interface ChangeSummary {
+  count: number; headline: string /* "파일 3개를 바꿨어요: 코드 2개, 문서 1개" */; detail: string
+  kinds: { kind: ChangeFileKind; label: string; count: number }[]; actions: Record<ChangeAction, number>
+  files: ChangeFileEasy[]   // { path, name, folder, kind, kindLabel, easyName /* "문서 · 회의록.md" */, action, line, additions, deletions }
+}
+```
+- 옛 PC 대비: `c.summary ?? summarizeChanges(c.files)` (되돌리기 창은 `summarizeChanges(info.files, 'revert')`), `@shared/changeSummary`. AI 없이 규칙으로 만들어 빠릅니다.
+
+### ⑬ 비서 파일 첨부
+```ts
+secretaryAsk(text: string, attachments?: Attachment[]): Promise<SecretaryAskResult>
+type SecretaryAskResult = { ok: true; dropped?: { name: string; reason: 'tooBig' | 'tooMany' }[] } | { ok: false; reason: 'full' | 'rate' | 'empty' }
+interface SecretaryMessage { /* 기존 */ attachments?: Attachment[] }   // '나' 말풍선의 파일 칩
+```
+- 올리기는 대화와 같은 방식(`useDraftAttachments` → `saveAttachments`) 뒤 id로 넘깁니다. 한 파일 20MB, 한 번에 10개. 글 없이 파일만 보내도 됩니다.
+- 비서 AI에는 사진은 그대로(5MB까지), 글 파일은 앞부분(파일당 12,000자), 나머지는 이름·크기만 갑니다.
+
+### ⑭ 보고서 '기록 있는 가장 가까운 날'
+```ts
+nearestRecordDay(dateMs: number, direction?: 'before' | 'after'): Promise<number | null>   // 그날 제외, 기본 before, 그날 0시(ms), 없으면 null
+```
+
+### 확인 못 한 것·남은 일
+- 실제 앱 화면·실제 AI 호출로는 확인하지 않았습니다(자동 시험만): 업데이트 실제 내려받기 취소, 비서 사진 첨부의 Claude·Codex 실제 전달.
+- 비서 답을 [이어서 하기]로 이어 갈 땐 첨부를 다시 보내지 않습니다(파일 이름만 기억).
+- 직접 입력하는 연결 코드에는 5분 제한을 두지 않았습니다(QR만). 필요하면 정함.
+- 시안의 프로젝트 '마감 날짜'는 대표 결정(12-04: 빼기)대로 넣지 않았습니다.

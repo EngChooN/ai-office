@@ -449,6 +449,7 @@ export default {
   'planHold.title': { ko: 'AI 요금제 한도 {percent}% — 급하지 않은 일을 대기 중', en: 'AI plan limit at {percent}% — non-urgent work is waiting', ja: 'AIプランの上限 {percent}% — 急ぎでない仕事を待機中', zh: 'AI 套餐额度 {percent}% — 非紧急任务等待中' },
   'planHold.resume': { ko: '한도가 회복되면 자동으로 이어 가요 ({time})', en: 'Resumes automatically when the limit recovers ({time})', ja: '上限が回復すると自動で再開します（{time}）', zh: '额度恢复后自动继续（{time}）' },
   'planHold.resumeUnknown': { ko: '한도가 회복되면 자동으로 이어 가요', en: 'Resumes automatically when the limit recovers', ja: '上限が回復すると自動で再開します', zh: '额度恢复后自动继续' },
+  'planHold.itemMissing': { ko: '보류 중인 일을 찾지 못했어요. 이미 시작됐을 수 있어요.', en: "Couldn't find that held task. It may have started already.", ja: '保留中の業務が見つかりません。すでに開始されている可能性があります。', zh: '找不到该暂缓任务，可能已经开始了。' },
   'planHold.items': { ko: '보류 {n}건', en: '{n} held', ja: '保留 {n}件', zh: '暂缓 {n} 项' },
   'planHold.startNow': { ko: '바로 시작', en: 'Start now', ja: '今すぐ開始', zh: '立即开始' },
   'planUsage.codexNote.binary': {
@@ -946,6 +947,7 @@ export default {
     ja: '毎日の時間帯は PC でのみ設定できます。リモート画面では「今から」でオンにしてください。',
     zh: '每天的时间段只能在电脑上设置。在远程画面中请用“从现在起”开启。',
   },
+  'autoApprove.todayPassed': { ko: '오늘 {time}이 이미 지났어요. "지금부터"나 "매일"로 켜 주세요.', en: 'It is already past {time} today. Turn it on with "From now" or "Daily".', ja: '今日の{time}はもう過ぎています。「今から」か「毎日」でオンにしてください。', zh: '今天的 {time} 已经过了。请用“从现在起”或“每天”开启。' },
   'autoApprove.remoteMaxHours': {
     ko: '원격 화면에서는 자동결재를 최대 12시간까지 켤 수 있어요.',
     en: 'On a remote screen, auto-approval can be turned on for at most 12 hours.',

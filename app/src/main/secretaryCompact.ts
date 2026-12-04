@@ -70,6 +70,12 @@ export function compactOverview(snap: OfficeSnapshot, section: OverviewSection =
     for (const t of snap.teams.filter((x) => x.kind === 'hired')) out.push(`- ${t.name} [${t.id}] · 리더 ${name(t.leadId) || '없음'} · ${hired.filter((s) => s.teamId === t.id).map((s) => s.name).join(', ') || '팀원 없음'}`)
     out.push('## 프로젝트')
     for (const l of snap.labs) out.push(`- ${l.name} [${l.id}] · 리더 ${name(l.leadId) || '없음'} · 멤버 ${l.memberIds.map(name).filter(Boolean).join(', ') || '없음'} · 목표: ${clip(l.goal, 80)}${l.cwd ? ` · 일하는 곳 ${l.cwd}` : ''}`)
+    // 끝낸(보관한) 프로젝트 — 다시 열기(unarchiveLab)용. 많으면 최근 20개만
+    const ended = snap.archivedLabs ?? []
+    if (ended.length) {
+      out.push(`## 끝낸 프로젝트 (${ended.length}개)`)
+      for (const l of ended.slice(0, 20)) out.push(`- ${l.name} [${l.id}] · 끝낸 날 ${l.endedAt ? new Date(l.endedAt).toLocaleDateString('ko-KR') : '?'}`)
+    }
   }
   if (section === 'schedules') {
     out.push(`## 예약 업무 (${snap.schedules.length}개)`)

@@ -3,6 +3,7 @@
 
 import { maskSecrets } from '../shared/redact.ts'
 import type { SecretaryMessage } from '../shared/types.ts'
+import { attachNamesLine } from '../shared/secretaryAttach.ts'
 
 export const CONTEXT_MESSAGES = 8
 export const CONTEXT_TEXT_MAX = 400
@@ -20,7 +21,7 @@ export interface StoredSummary {
   coveredTs: number
 }
 
-type Msg = Pick<SecretaryMessage, 'id' | 'ts' | 'role' | 'text' | 'card' | 'approvalIds'>
+type Msg = Pick<SecretaryMessage, 'id' | 'ts' | 'role' | 'text' | 'card' | 'approvalIds'> & Partial<Pick<SecretaryMessage, 'attachments'>>
 
 /** 지금 질문(마지막 메시지)을 뺀 앞 대화 (안내 문구 제외) */
 export const priorMessages = <T extends Msg>(messages: T[]): T[] => messages.slice(0, -1).filter((m) => m.role !== 'notice')
@@ -30,7 +31,7 @@ export function memoryLine(m: Msg): string {
   if (m.card) return `비서: [카드 "${m.card.title}" — ${m.card.status}]`
   if (m.approvalIds) return `비서: [결재 카드 ${m.approvalIds.length}개]`
   const t = m.text.replace(/\s+/g, ' ')
-  return `${m.role === 'me' ? '대표' : '비서'}: ${t.length > CONTEXT_TEXT_MAX ? `${t.slice(0, CONTEXT_TEXT_MAX)}…` : t}`
+  return `${m.role === 'me' ? '대표' : '비서'}: ${t.length > CONTEXT_TEXT_MAX ? `${t.slice(0, CONTEXT_TEXT_MAX)}…` : t}${attachNamesLine(m.attachments)}`
 }
 
 /** 앞 대화를 최근(그대로 넣을 것)과 오래된 것 중 아직 요약에 안 담긴 것(overflow)으로 가른다 */

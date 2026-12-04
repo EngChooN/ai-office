@@ -25,6 +25,8 @@ export interface OneShotOpts {
   cwd: string
   system: string
   prompt: string
+  /** 질문과 함께 보낼 그림 파일 경로 (비서 첨부) */
+  images?: string[]
   tier: AiTier
   /** 직원의 GPT 모델 id (목록에 있을 때만) */
   modelId?: string
@@ -174,7 +176,7 @@ export function runCodexOneShot(o: OneShotOpts): Promise<void> {
       const thread = (t.result as { thread?: { id?: string } } | undefined)?.thread
       if (!thread?.id) return end(new Error(t.error?.message ?? '대화를 열지 못했습니다'))
       threadId = thread.id
-      const r = await call('turn/start', { threadId, model, input: [{ type: 'text', text: o.prompt, text_elements: [] }] })
+      const r = await call('turn/start', { threadId, model, input: [{ type: 'text', text: o.prompt, text_elements: [] }, ...(o.images ?? []).map((path) => ({ type: 'localImage', path }))] })
       if (r.error) end(new Error(r.error.message ?? '지시를 보내지 못했습니다'))
     })()
   })
@@ -223,6 +225,7 @@ export class CodexBackend implements AiBackend {
       cwd: o.cwd,
       system: o.system,
       prompt: o.prompt,
+      ...(o.images?.length ? { images: o.images.map((x) => x.path) } : {}),
       tier: o.tier,
       mcpServers: { [o.toolsName]: o.tools },
       allowTool: (name) => name.startsWith(prefix),

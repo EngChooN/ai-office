@@ -26,6 +26,10 @@ import { briefCounts, briefDue, briefText, isBriefEmpty } from './secretaryBrief
 import { awayAnswers, decideAway, mustHoldQuestion, RateWindow, SecretaryDesk, wrapDocument, type EditTarget } from './secretaryCore'
 import { maskSecrets } from '../shared/redact'
 import { AskQueue, ASK_TEXT_MAX, type SecretaryAskResult } from '../shared/secretaryQueue'
+import { isSecretaryImage, isSecretaryText, pickSecretaryAttachments, SECRETARY_ATTACH_MAX, SECRETARY_TEXT_READ_BYTES, secretaryAttachPrompt, type AttachDropped } from '../shared/secretaryAttach'
+import { attachmentById } from './attachments'
+import { resolveAttachments, V2_METHODS } from './remote/v2'
+import type { Attachment } from '../shared/types'
 import { addStep, canOfferResume, isResumable, markResumeUsed, nextResume, resumePrompt, startsWork, stopNotice, toolKind, type ProgressSteps, type SecretaryResume, type SecretaryResumeResult } from '../shared/secretaryProgress'
 import { autoArrange } from '../shared/iso/autoArrange'
 import type { GridItem } from '../shared/iso/furniture'
@@ -189,7 +193,8 @@ export class Secretary {
     this.office = office
     this.handlers = handlers
     this.desk = new SecretaryDesk({
-      call: (method, args) => {
+      call: (method, rawArgs) => {
+        const args = secretaryCallArgs(method, rawArgs)
         const r = (this.handlers()[method] as (...a: unknown[]) => unknown)(...args)
         // 전부 치우기는 치운 가구를 돌려준다 — 카드가 끝나면 되돌리기 카드로
         if (method === 'stowAllGrid') {
@@ -293,17 +298,20 @@ export class Secretary {
 
   // ── 대표가 부르는 기능 (OfficeApi) ─────────────────────
 
-  ask(text: string): SecretaryAskResult {
-    const body = text.trim().slice(0, ASK_TEXT_MAX)
-    if (!body) return { ok: false, reason: 'empty' }
+  ask(text: string, attachments?: Attachment[]): SecretaryAskResult {
+    const body = String(text ?? '').trim().slice(0, ASK_TEXT_MAX)
+    // 붙인 파일은 id로 저장소에서 다시 찾는다 (화면·휴대폰이 보낸 경로·이름은 믿지 않는다) — 크기·개수 상한은 대화방 첨부와 같은 규칙
+    const { kept, dropped } = pickSecretaryAttachments(ownAttachments(attachments))
+    if (!body && kept.length === 0) return { ok: false, reason: 'empty' }
     // 밀린 질문이 많거나 너무 잦으면 받지 않는다 — 대화에 남기지 않고 입력창이 글을 그대로 둔다 (휴대폰에서도 부를 수 있다 — 한리뷰 M1)
     if (this.queue.isFull) return { ok: false, reason: 'full' }
     if (!this.askRate.take(Date.now())) return { ok: false, reason: 'rate' }
-    const mine = this.add({ role: 'me', text: body })
-    this.queue.push({ msgId: mine.id, text: body, remote: isRemoteCall() })
+    const mine = this.add({ role: 'me', text: body, ...(kept.length ? { attachments: kept } : {}) })
+    if (dropped.length) this.add({ role: 'notice', text: droppedNotice(dropped) })
+    this.queue.push({ msgId: mine.id, text: body || '첨부한 파일을 확인해 주세요.', remote: isRemoteCall(), ...(kept.length ? { attachments: kept } : {}) })
     if (!this.isBusy) void this.next()
     else this.changed()
-    return { ok: true }
+    return dropped.length ? { ok: true, dropped } : { ok: true }
   }
 
   /** 차례를 기다리는 질문 하나 빼기 (그 말풍선도 지운다). 이미 답을 시작했으면 false */
@@ -323,7 +331,7 @@ export class Secretary {
     if (!r) return false
     const i = this.messages.findIndex((m) => m.id === r.kept.msgId)
     if (i >= 0) {
-      const next = { ...this.messages[i], text: r.kept.text }
+      const next = { ...this.messages[i], text: r.kept.text, ...(r.kept.attachments?.length ? { attachments: r.kept.attachments } : {}) }
       this.messages = this.messages.map((m, j) => (j === i ? next : m))
       db.updateSecretaryMessage(next)
     }
@@ -436,11 +444,11 @@ export class Secretary {
       this.changed()
       return
     }
-    await this.turn(item.text, item.remote, null)
+    await this.turn(item.text, item.remote, null, item.attachments ?? [])
   }
 
   /** 질문 하나(또는 이어 하기 한 번)에 답하고 다음 질문으로 */
-  private async turn(text: string, remote: boolean, resume: SecretaryResume | null) {
+  private async turn(text: string, remote: boolean, resume: SecretaryResume | null, attachments: Attachment[] = []) {
     const gen = this.generation
     this.turnRemote = remote
     this.isBusy = true
@@ -452,7 +460,7 @@ export class Secretary {
     this.turnResume = resume
     this.turnStartId = this.messages.at(-1)?.id ?? 0
     this.changed()
-    await this.answer(resume ? resumePrompt(resume, this.recentContext().includes(resume.question)) : `대표의 새 질문: ${text}`)
+    await this.answer(resume ? resumePrompt(resume, this.recentContext().includes(resume.question)) : `대표의 새 질문: ${text}`, attachments)
     if (gen === this.generation) {
       this.pendingResumeId = null
       void this.maybeSummarize()
@@ -495,7 +503,7 @@ export class Secretary {
   }
 
   /** 질문 하나 = 새 query 하나 (세션을 이어 쓰지 않아 토큰이 쌓이지 않는다 — QA 12만~27만 토큰): 최근 대화만 넣고 턴·비용 상한 */
-  private async answer(ask: string) {
+  private async answer(ask: string, attachments: Attachment[] = []) {
     const cwd = path.join(app.getPath('userData'), 'secretary')
     fs.mkdirSync(cwd, { recursive: true })
     const now = new Date()
@@ -509,8 +517,12 @@ export class Secretary {
       return
     }
     const toolsHandle = this.tools()
+    // 붙인 파일: 그림은 AI가 직접 보게, 글 파일은 앞부분 내용을 붙이고, 나머지는 이름·크기만 (비서는 파일 읽기 도구가 없다)
+    const attachNote = secretaryAttachPrompt(attachments, readAttachmentTexts(attachments))
+    const images = attachments.filter(isSecretaryImage).map((a) => ({ path: a.path, mime: a.mime }))
     const q = aiBackend().secretary({
-      prompt: [status, context, ask].filter(Boolean).join('\n\n'),
+      prompt: [status, context, ask, attachNote].filter(Boolean).join('\n\n'),
+      ...(images.length ? { images } : {}),
       system: `${SYSTEM_PROMPT}${engineGuide(lastProviderStatus())}\n\n${t('staff.language')}\n${reportStyleRule(this.office.snapshot().settings.reportStyle)}\n오늘은 ${now.getFullYear()}년 ${now.getMonth() + 1}월 ${now.getDate()}일 ${now.getHours()}시 ${now.getMinutes()}분입니다.`,
       cwd,
       tier: 'standard',
@@ -955,4 +967,56 @@ export class Secretary {
   }
 
 
+}
+
+// ── 비서 첨부 ─────────────────────────────────────────────
+
+/** 받은 첨부를 저장소 값으로 다시 만든다 (id만 믿는다 — 없는 id는 뺀다) */
+function ownAttachments(list: unknown): Attachment[] {
+  if (!Array.isArray(list)) return []
+  return list.flatMap((a) => {
+    const id = a && typeof a === 'object' ? (a as { id?: unknown }).id : undefined
+    const found = typeof id === 'string' ? attachmentById(id) : null
+    return found ? [found] : []
+  })
+}
+
+/** 뺀 파일 안내 (크기 초과·개수 초과를 따로 한 줄씩) */
+function droppedNotice(dropped: AttachDropped[]) {
+  const names = (reason: AttachDropped['reason']) => dropped.filter((d) => d.reason === reason).map((d) => d.name).join(', ')
+  return [
+    names('tooBig') && t('secretary.attach.tooBig', { names: names('tooBig') }),
+    names('tooMany') && t('secretary.attach.tooMany', { max: SECRETARY_ATTACH_MAX, names: names('tooMany') }),
+  ].filter(Boolean).join('\n')
+}
+
+/** 글 파일의 앞부분을 읽는다 (그림은 빼고, 깨진 글·못 읽은 파일은 없는 것으로) */
+function readAttachmentTexts(list: Attachment[]): Map<string, string> {
+  const out = new Map<string, string>()
+  for (const a of list) {
+    if (isSecretaryImage(a) || !isSecretaryText(a)) continue
+    try {
+      const fd = fs.openSync(a.path, 'r')
+      try {
+        const buf = Buffer.alloc(Math.min(SECRETARY_TEXT_READ_BYTES, Math.max(0, a.size)))
+        const n = fs.readSync(fd, buf, 0, buf.length, 0)
+        const body = buf.subarray(0, n).toString('utf8')
+        if (!body.includes('\u0000')) out.set(a.id, maskSecrets(body))
+      } finally {
+        fs.closeSync(fd)
+      }
+    } catch {
+      // 지워졌거나 못 읽는 파일 — 이름·크기만 알린다
+    }
+  }
+  return out
+}
+
+/** 비서 카드가 직원에게 첨부를 넘길 때(createTask·instruct·sendChat …): 휴대폰과 같은 자리 표(V2_METHODS attach)로 id만 믿고 저장소 값으로 바꾼다. 없는 id면 그 단계를 실패로 */
+function secretaryCallArgs(method: OfficeMethod, args: unknown[]): unknown[] {
+  const spec = V2_METHODS[method]
+  if (!spec?.attach?.length) return args
+  const r = resolveAttachments(args, spec, attachmentById)
+  if ('bad' in r) throw new Error(`첨부를 찾지 못했어요 (${r.bad}) — 대표가 붙인 파일의 첨부 id만 쓸 수 있어요`)
+  return r.args
 }

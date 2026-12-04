@@ -4,6 +4,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { promisify } from 'node:util'
 import type { ChangeFile, WorkChanges } from '../shared/types'
+import { summarizeChanges } from '../shared/changeSummary.ts'
 import { toolEnv, WHICH } from './platform.ts'
 
 // 작업 결과 검토: 직원 작업 폴더의 git 변경을 보여 주고, 사용자가 결재하면 커밋·푸시·PR까지 한다
@@ -174,7 +175,7 @@ export async function workChanges(cwd: string): Promise<WorkChanges> {
   } catch {
     // 업스트림이 없는 새 브랜치
   }
-  return { cwd, isGit: true, branch, files, diff: diff.length > DIFF_MAX ? `${diff.slice(0, DIFF_MAX)}\n… (너무 길어 잘림)` : diff, hasGh, ahead }
+  return { cwd, isGit: true, branch, files, diff: diff.length > DIFF_MAX ? `${diff.slice(0, DIFF_MAX)}\n… (너무 길어 잘림)` : diff, hasGh, ahead, summary: summarizeChanges(files) }
 }
 
 export async function commitAll(cwd: string, message: string) {

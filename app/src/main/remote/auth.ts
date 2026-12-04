@@ -19,6 +19,10 @@ const SWEEP_EVERY = 100
 const RATE_WINDOW_MS = 60_000
 /** 토큰당 분당 요청 수 (v1·v2 합산, v2 규격 9절 — v1의 120에서 늘림) */
 const RATE_MAX = 300
+/** 휴대폰 연결 QR(토큰 원문)의 유효 시간 — 이 안에 처음 연결을 시작해야 한다 (시안 5분) */
+export const QR_TTL_MS = 5 * 60_000
+/** 새 휴대폰이 처음 연결할 때 PC 앞에서 승인을 기다리는 시간 — 넘으면 거절(approval_timeout) */
+export const APPROVAL_TIMEOUT_MS = 2 * 60_000
 
 /** 무작위 32바이트 → base64url 43자 (패딩 없음) */
 export const newToken = () => crypto.randomBytes(TOKEN_BYTES).toString('base64url')
@@ -80,7 +84,50 @@ export interface AuthState {
 /** 인증을 통과한 토큰 칸: 'phone' 또는 'peer:<슬롯 id>' */
 export type AuthSlot = 'phone' | `peer:${string}`
 
-export type AuthResult = { ok: true; slot: AuthSlot } | { ok: false; code: 'unauthorized' | 'token_revoked' } | { ok: false; code: 'auth_locked'; retryAt: number }
+/** 새 휴대폰 승인 단계에서 휴대폰에 돌려주는 코드: 승인 대기 · 반려 · 승인 시간 초과 · QR 만료 */
+export type PhoneGateCode = 'approval_pending' | 'approval_denied' | 'approval_timeout' | 'qr_expired'
+
+export type AuthResult =
+  | { ok: true; slot: AuthSlot }
+  | { ok: false; code: 'unauthorized' | 'token_revoked' }
+  | { ok: false; code: 'auth_locked'; retryAt: number }
+  | { ok: false; code: PhoneGateCode; expiresAt?: number }
+
+/** 승인을 기다리는 새 휴대폰 (PC 화면 승인 창) */
+export interface PhoneRequest {
+  id: string
+  ip: string
+  requestedAt: number
+  /** 이때까지 결정이 없으면 approval_timeout으로 거절 */
+  expiresAt: number
+}
+
+/** 승인 단계 알림: 새 요청 · 거절로 끝남(반려·시간 초과·QR 만료). 같은 토큰의 만료는 한 번만 알린다 */
+export type PhoneGateEvent = { type: 'request'; request: PhoneRequest } | { type: 'closed'; reason: 'approval_denied' | 'approval_timeout' | 'qr_expired'; ip: string; at: number }
+
+/** 새 휴대폰 승인 단계 설정. 없으면(테스트·예전 동작) 코드가 맞으면 바로 연결 */
+export interface PhoneGateOptions {
+  /** 지금 휴대폰 토큰이 이미 승인된(등록된) 기기 것인지 — 저장된 isTokenUsed */
+  isApproved: boolean
+  qrTtlMs?: number
+  approvalTimeoutMs?: number
+  onEvent?(e: PhoneGateEvent): void
+}
+
+/** 승인 단계의 판단 (순수 함수 — 테스트용): 지금 휴대폰 토큰 요청에 무엇을 돌려줄지 */
+export function phoneGateDecision(
+  g: { approved: boolean; closed: 'approval_denied' | 'approval_timeout' | null; pending: PhoneRequest | null; issuedAt: number | null },
+  now: number,
+  qrTtlMs: number,
+): 'ok' | 'denied' | 'timeout' | 'pending' | 'pending_timeout' | 'expired' | 'request' {
+  if (g.approved) return 'ok'
+  if (g.closed === 'approval_denied') return 'denied'
+  if (g.closed === 'approval_timeout') return 'timeout'
+  if (g.pending) return now >= g.pending.expiresAt ? 'pending_timeout' : 'pending'
+  // 발급 시각을 모르면(앱을 다시 켜기 전에 낸 QR) 만료로 본다
+  if (g.issuedAt === null || now - g.issuedAt > qrTtlMs) return 'expired'
+  return 'request'
+}
 
 /**
  * PC 알림용: 'ip' = 주소를 15분 잠갔음(until = 풀리는 시각), 'global' = 여러 곳 합쳐 실패가 많음(잠그지는 않고 알리기만, until = 알린 시각).
@@ -106,10 +153,81 @@ export class AuthGuard {
   /** 종류별 마지막 알림 시각과 그 뒤로 쌓인 횟수 */
   private alerted: Record<'ip' | 'global', { at: number; pending: number }> = { ip: { at: -Infinity, pending: 0 }, global: { at: -Infinity, pending: 0 } }
 
+  /** 새 휴대폰 승인 단계 (없으면 꺼짐) */
+  private gateOpts: PhoneGateOptions | null
+  private gate: { approved: boolean; closed: 'approval_denied' | 'approval_timeout' | null; pending: PhoneRequest | null; issuedAt: number | null; isExpiredNotified: boolean }
+
   // (테스트가 타입만 지우고 돌리므로 생성자 매개변수 속성은 쓰지 않는다)
-  constructor(state: AuthState, onLock: LockListener = () => {}) {
+  constructor(state: AuthState, onLock: LockListener = () => {}, phoneGate: PhoneGateOptions | null = null) {
     this.state = state
     this.onLock = onLock
+    this.gateOpts = phoneGate
+    this.gate = { approved: phoneGate?.isApproved ?? true, closed: null, pending: null, issuedAt: null, isExpiredNotified: false }
+  }
+
+  /** 승인 단계가 켜져 있는지 */
+  get isPhoneGateOn() {
+    return this.gateOpts !== null
+  }
+
+  /** 지금 승인을 기다리는 새 휴대폰 (없으면 null) */
+  get phoneRequest(): PhoneRequest | null {
+    return this.gate.pending
+  }
+
+  /** 지금 QR(휴대폰 토큰 원문)이 만료되는 시각 — 승인 단계가 꺼져 있거나, 이미 승인됐거나, 발급 시각을 모르면 null */
+  get qrExpiresAt(): number | null {
+    if (!this.gateOpts || this.gate.approved || this.gate.issuedAt === null) return null
+    return this.gate.issuedAt + (this.gateOpts.qrTtlMs ?? QR_TTL_MS)
+  }
+
+  /** PC 앞에서 승인(true)·반려(false). 지금 기다리는 요청 id가 아니면 false */
+  decidePhone(id: string, isApproved: boolean, now: number = Date.now()): boolean {
+    const p = this.gate.pending
+    if (!p || p.id !== id) return false
+    this.gate.pending = null
+    if (isApproved) this.gate.approved = true
+    else {
+      this.gate.closed = 'approval_denied'
+      this.gateOpts?.onEvent?.({ type: 'closed', reason: 'approval_denied', ip: p.ip, at: now })
+    }
+    return true
+  }
+
+  /** 승인 시간이 지났으면 거절로 끝낸다 (휴대폰이 다시 묻지 않아도 PC 화면이 알 수 있게 service 타이머가 부른다). 끝냈으면 true */
+  expirePhoneRequest(now: number): boolean {
+    const p = this.gate.pending
+    if (!p || now < p.expiresAt) return false
+    this.gate.pending = null
+    this.gate.closed = 'approval_timeout'
+    this.gateOpts?.onEvent?.({ type: 'closed', reason: 'approval_timeout', ip: p.ip, at: now })
+    return true
+  }
+
+  /** 휴대폰 토큰이 맞았을 때 승인 단계를 거친다. 통과면 null */
+  private phoneGate(ip: string, now: number): AuthResult | null {
+    const opts = this.gateOpts
+    if (!opts) return null
+    const d = phoneGateDecision(this.gate, now, opts.qrTtlMs ?? QR_TTL_MS)
+    if (d === 'ok') return null
+    if (d === 'denied') return { ok: false, code: 'approval_denied' }
+    if (d === 'timeout') return { ok: false, code: 'approval_timeout' }
+    if (d === 'pending_timeout') {
+      this.expirePhoneRequest(now)
+      return { ok: false, code: 'approval_timeout' }
+    }
+    if (d === 'pending') return { ok: false, code: 'approval_pending', expiresAt: this.gate.pending!.expiresAt }
+    if (d === 'expired') {
+      if (!this.gate.isExpiredNotified) {
+        this.gate.isExpiredNotified = true
+        opts.onEvent?.({ type: 'closed', reason: 'qr_expired', ip, at: now })
+      }
+      return { ok: false, code: 'qr_expired' }
+    }
+    const request: PhoneRequest = { id: crypto.randomBytes(6).toString('base64url'), ip, requestedAt: now, expiresAt: now + (opts.approvalTimeoutMs ?? APPROVAL_TIMEOUT_MS) }
+    this.gate.pending = request
+    opts.onEvent?.({ type: 'request', request })
+    return { ok: false, code: 'approval_pending', expiresAt: request.expiresAt }
   }
 
   get current(): AuthState {
@@ -158,6 +276,9 @@ export class AuthGuard {
     if (!token) return { ok: false, code: 'unauthorized' }
     const hash = hashToken(token)
     if (this.state.tokenHash && sameHash(hash, this.state.tokenHash)) {
+      // 새 휴대폰이면 PC 앞의 승인을 먼저 (승인 전에는 '붙은 적 있음'으로 치지 않는다 — QR도 그대로 보인다)
+      const gated = this.phoneGate(ip, now)
+      if (gated) return gated
       this.isUsed = true
       this.phoneSeen = now
       return { ok: true, slot: 'phone' }
@@ -297,8 +418,10 @@ export class AuthGuard {
   }
 
   /** 토큰 재발급: 이전 토큰을 폐기 목록에 넣고, 실패 횟수·잠금을 초기화한다 (PC 앞의 소유자가 직접 한 조작). 새 토큰 원문을 돌려준다 */
-  rotate(): { token: string; state: AuthState } {
+  rotate(now: number | null = null): { token: string; state: AuthState } {
     const token = newToken()
+    // 새 토큰은 아직 승인 전 — now(발급 시각)부터 QR 유효 시간을 잰다. 기다리던 요청은 버린다
+    this.gate = { approved: !this.gateOpts, closed: null, pending: null, issuedAt: now, isExpiredNotified: false }
     const revoked = this.state.tokenHash ? [this.state.tokenHash, ...this.state.revoked].slice(0, REVOKED_KEEP) : this.state.revoked
     this.state = { tokenHash: hashToken(token), revoked, peers: this.state.peers ?? [] }
     this.ipFailures.clear()
@@ -311,4 +434,4 @@ export class AuthGuard {
   }
 }
 
-export const AUTH_LIMITS = { WINDOW_MS, LOCK_MS, IP_FAILURES_MAX, GLOBAL_FAILURES_MAX, RATE_MAX, REVOKED_KEEP, IP_TRACK_MAX, SWEEP_EVERY, ALERT_INTERVAL_MS }
+export const AUTH_LIMITS = { QR_TTL_MS, APPROVAL_TIMEOUT_MS, WINDOW_MS, LOCK_MS, IP_FAILURES_MAX, GLOBAL_FAILURES_MAX, RATE_MAX, REVOKED_KEEP, IP_TRACK_MAX, SWEEP_EVERY, ALERT_INTERVAL_MS }

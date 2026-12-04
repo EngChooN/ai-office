@@ -51,6 +51,7 @@ import { settleGrid } from './shopGrid.ts'
 import { cardRoom, labRoomId } from '../shared/chatRooms.ts'
 import { inferTaskRooms, type BackfillChat, type BackfillLog, type BackfillResult, type KnownCard } from './taskRoomBackfill.ts'
 import { createWorkBaseStore } from './workBaseStore.ts'
+import { createScheduleRunStore, type ScheduleRunStore } from './scheduleRunStore.ts'
 import { ensurePeerTables, sqlitePeerStore, type PeerStore } from './peer/peerStore.ts'
 import { cleanupLegacyPeerData, type LegacyPeerCleanupResult } from './peer/legacyPeerCleanup.ts'
 import { grantedLevels, grantedZones, runIsoMigration, runLevelGrants } from './isoMigrate.ts'
@@ -58,6 +59,7 @@ import { grantedLevels, grantedZones, runIsoMigration, runLevelGrants } from './
 // 사무실의 모든 영속 데이터는 사용자 데이터 폴더의 office.db 한 파일에 둔다
 let db: DatabaseSync
 let workBaseStore: ReturnType<typeof createWorkBaseStore>
+let scheduleRunStore: ScheduleRunStore
 
 /** 연결을 닫는다 (테스트가 닫았다 다시 열기를 재현하는 데 쓴다) */
 export function closeDb() {
@@ -123,6 +125,8 @@ export function openDb() {
     CREATE INDEX IF NOT EXISTS approval_record_staff ON approval_record (staff_id, decided_at);
   `)
   workBaseStore = createWorkBaseStore(db)
+  // 예약 업무 실행 기록(schedule_run) — 표 모양은 scheduleRunStore.ts가 안다
+  scheduleRunStore = createScheduleRunStore(db)
   // 다른 PC 연결(짝 기록 peer) — 표 모양은 peer/peerStore.ts가 안다
   ensurePeerTables(db)
   const staffCols = (db.prepare('PRAGMA table_info(staff)').all() as { name: string }[]).map((c) => c.name)
@@ -205,6 +209,8 @@ export function openDb() {
   if (!secretaryCols.includes('is_brief')) db.exec('ALTER TABLE secretary_message ADD COLUMN is_brief INTEGER')
   // 상한에 걸려 멈춘 안내의 이어 하기 정보 (JSON — secretaryProgress)
   if (!secretaryCols.includes('resume')) db.exec('ALTER TABLE secretary_message ADD COLUMN resume TEXT')
+  // 대표가 질문에 붙인 파일 (JSON 배열 — Attachment)
+  if (!secretaryCols.includes('attachments')) db.exec('ALTER TABLE secretary_message ADD COLUMN attachments TEXT')
   db.exec('CREATE TABLE IF NOT EXISTS chat_reservation (id TEXT PRIMARY KEY, data TEXT NOT NULL, created_at INTEGER NOT NULL)')
   db.exec('CREATE TABLE IF NOT EXISTS chat_group (id TEXT PRIMARY KEY, data TEXT NOT NULL, created_at INTEGER NOT NULL)')
 }
@@ -348,11 +354,14 @@ export const cleanupLegacyPeer = (userDataDir: string): LegacyPeerCleanupResult 
 export const saveWorkBase = (...a: Parameters<typeof workBaseStore.save>) => workBaseStore.save(...a)
 export const removeWorkBase = (id: string) => workBaseStore.remove(id)
 export const loadWorkBases = () => workBaseStore.load()
+/** 예약 업무 실행 기록 (office.ts가 직접 쓴다) */
+export const scheduleRuns = (): ScheduleRunStore => scheduleRunStore
 
 export function deleteStaff(id: string) {
   workBaseStore.remove(id)
   run('DELETE FROM staff WHERE id = ?', id)
   run('DELETE FROM schedule WHERE staff_id = ?', id)
+  scheduleRunStore.removeStaff(id)
   run('UPDATE task SET assignee_id = NULL WHERE assignee_id = ?', id)
   run('UPDATE team SET lead_id = NULL WHERE lead_id = ?', id)
 }
@@ -654,6 +663,12 @@ export function backfillTaskRooms(homeRoom: (staffId: string) => string | undefi
 
 export function allLogsBetween(since: number, until: number): LogEntry[] {
   return all<LogRow>('SELECT * FROM log WHERE ts >= ? AND ts < ? ORDER BY ts', since, until).map(toLog)
+}
+
+/** bound보다 앞의 가장 늦은 기록 시각(before) / bound 이후 가장 이른 기록 시각(after). 없으면 null — 하루 기록 '기록 있는 날 보기' */
+export function nearestLogTs(bound: number, direction: 'before' | 'after'): number | null {
+  const row = get<{ ts: number | null }>(direction === 'before' ? 'SELECT MAX(ts) ts FROM log WHERE ts < ?' : 'SELECT MIN(ts) ts FROM log WHERE ts >= ?', bound)
+  return typeof row?.ts === 'number' ? row.ts : null
 }
 
 /** 성장 지표용: 직원별 로그 종류 개수 */
@@ -1108,12 +1123,23 @@ interface SecretaryRow {
   approval_ids: string | null
   is_brief: number | null
   resume: string | null
+  attachments?: string | null
 }
 
 /** 이어 하기 정보가 깨졌으면 버튼만 빼고 대화는 그대로 읽는다 (한리뷰) */
 const resumeOf = (raw: string | null) => {
   const resume = raw ? parseResume(raw) : undefined
   return resume ? { resume } : {}
+}
+
+/** 붙인 파일 기록이 깨졌으면 파일만 빼고 대화는 그대로 읽는다 */
+const secretaryAttachmentsOf = (raw: string | null | undefined): { attachments?: Attachment[] } => {
+  try {
+    const list = raw ? (JSON.parse(raw) as unknown) : null
+    return Array.isArray(list) && list.length ? { attachments: list as Attachment[] } : {}
+  } catch {
+    return {}
+  }
 }
 
 const toSecretaryMessage = (r: SecretaryRow): SecretaryMessage & { target?: unknown } => ({
@@ -1128,18 +1154,19 @@ const toSecretaryMessage = (r: SecretaryRow): SecretaryMessage & { target?: unkn
   ...(r.approval_ids ? { approvalIds: JSON.parse(r.approval_ids) as string[] } : {}),
   ...(r.is_brief ? { isBrief: true } : {}),
   ...resumeOf(r.resume),
+  ...secretaryAttachmentsOf(r.attachments),
 })
 
 export function insertSecretaryMessage(m: Omit<SecretaryMessage, 'id'>, target?: unknown): SecretaryMessage {
   const { lastInsertRowid } = run(
-    'INSERT INTO secretary_message (ts, role, text, card, target, tokens, is_error, approval_ids, is_brief, resume) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-    m.ts, m.role, m.text, m.card ? JSON.stringify(m.card) : null, target ? JSON.stringify(target) : null, m.tokens ?? null, m.isError ? 1 : null, m.approvalIds?.length ? JSON.stringify(m.approvalIds) : null, m.isBrief ? 1 : null, m.resume ? JSON.stringify(m.resume) : null,
+    'INSERT INTO secretary_message (ts, role, text, card, target, tokens, is_error, approval_ids, is_brief, resume, attachments) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+    m.ts, m.role, m.text, m.card ? JSON.stringify(m.card) : null, target ? JSON.stringify(target) : null, m.tokens ?? null, m.isError ? 1 : null, m.approvalIds?.length ? JSON.stringify(m.approvalIds) : null, m.isBrief ? 1 : null, m.resume ? JSON.stringify(m.resume) : null, m.attachments?.length ? JSON.stringify(m.attachments) : null,
   )
   return { ...m, id: Number(lastInsertRowid) }
 }
 
 export function updateSecretaryMessage(m: SecretaryMessage) {
-  run('UPDATE secretary_message SET text = ?, card = ?, tokens = ?, is_error = ?, resume = ? WHERE id = ?', m.text, m.card ? JSON.stringify(m.card) : null, m.tokens ?? null, m.isError ? 1 : null, m.resume ? JSON.stringify(m.resume) : null, m.id)
+  run('UPDATE secretary_message SET text = ?, card = ?, tokens = ?, is_error = ?, resume = ?, attachments = ? WHERE id = ?', m.text, m.card ? JSON.stringify(m.card) : null, m.tokens ?? null, m.isError ? 1 : null, m.resume ? JSON.stringify(m.resume) : null, m.attachments?.length ? JSON.stringify(m.attachments) : null, m.id)
 }
 
 /** 차례를 기다리던 질문을 빼거나 합쳐 사라진 말풍선 */

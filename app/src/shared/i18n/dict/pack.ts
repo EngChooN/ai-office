@@ -102,6 +102,7 @@ export default {
   // ── 파일 대화상자 ──
   'pack.dialog.save': { ko: '직원 파일 저장', en: 'Save staff file', ja: 'スタッフファイルを保存', zh: '保存员工文件' },
   'pack.dialog.open': { ko: '직원 파일 고르기', en: 'Choose staff file', ja: 'スタッフファイルを選ぶ', zh: '选择员工文件' },
+  'pack.dialog.pickFolder': { ko: '저장할 폴더 고르기', en: 'Choose a folder to save to', ja: '保存するフォルダを選ぶ', zh: '选择保存文件夹' },
   'pack.dialog.filter': { ko: '직원 파일', en: 'Staff file', ja: 'スタッフファイル', zh: '员工文件' },
 
   // ── 결과 문구 ──
@@ -130,6 +131,12 @@ export default {
   },
   'pack.err.read': { ko: '파일을 읽을 수 없어요.', en: 'The file cannot be read.', ja: 'ファイルを読み込めません。', zh: '无法读取文件。' },
   'pack.err.write': { ko: '파일을 저장하지 못했어요.', en: 'The file could not be saved.', ja: 'ファイルを保存できませんでした。', zh: '无法保存文件。' },
+  'pack.err.target': {
+    ko: '저장할 폴더를 찾을 수 없어요. 다른 폴더를 골라 주세요.',
+    en: 'The save folder cannot be found. Choose another folder.',
+    ja: '保存先のフォルダが見つかりません。別のフォルダを選んでください。',
+    zh: '找不到保存文件夹，请选择其他文件夹。',
+  },
   'pack.err.parse': {
     ko: '파일 내용을 읽을 수 없어요. 직원 파일이 맞는지 확인해 주세요.',
     en: 'The file content cannot be read. Check that it is a staff file.',

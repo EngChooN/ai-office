@@ -100,4 +100,12 @@ export default {
   'connect.dropAll.desc': { ko: '지금 연결된 휴대폰이 바로 끊기고, 예전 QR과 코드는 더는 쓸 수 없어요. 다시 쓰려면 새 QR을 찍어 주세요. 다른 PC 연결은 그대로예요.', en: 'The connected phone is disconnected right away, and old QR codes and codes stop working. Scan a new QR code to use it again. Connections to other PCs stay as they are.', ja: 'いまつながっているスマホはすぐに切れ、以前のQRとコードは使えなくなります。また使うには新しいQRを読み取ってください。別のPCとの接続はそのままです。', zh: '当前连接的手机会立即断开，旧的二维码和验证码将无法再使用。要再次使用请扫描新的二维码。与其他电脑的连接保持不变。' },
   'connect.dropAll.button': { ko: '휴대폰 모두 끊기', en: 'Disconnect all phones', ja: 'スマホをすべて切断', zh: '断开所有手机' },
   'connect.dropAll.confirm': { ko: '휴대폰 연결을 모두 끊고 새 QR을 만들까요?', en: 'Disconnect all phones and make a new QR code?', ja: 'スマホの接続をすべて切り、新しいQRを作りますか？', zh: '要断开所有手机并生成新的二维码吗？' },
+
+  // 새 휴대폰 연결 승인 (PC 알림·승인 창) · 연결 실패 띠 · 통로 자동 고치기
+  'connect.device.askTitle': { ko: '새 휴대폰이 연결하려고 해요', en: 'A new phone wants to connect', ja: '新しいスマホが接続しようとしています', zh: '有新手机想要连接' },
+  'connect.device.askBody': { ko: '내 휴대폰이 맞으면 AI Office에서 [허락]을 눌러 주세요. {sec}초 안에 고르지 않으면 거절돼요.', en: 'If this is your phone, click [Allow] in AI Office. It is refused if you do not choose within {sec} seconds.', ja: '自分のスマホならAI Officeで[許可]を押してください。{sec}秒以内に選ばないと拒否されます。', zh: '如果是你的手机，请在 AI Office 中点击[允许]。{sec} 秒内未选择将自动拒绝。' },
+  'connect.fail.wrong_code': { ko: '연결 코드가 맞지 않아 휴대폰을 연결하지 못했어요.', en: 'The phone could not connect because the code was wrong.', ja: '接続コードが違うため、スマホを接続できませんでした。', zh: '连接码不正确，手机未能连接。' },
+  'connect.fail.qr_expired': { ko: 'QR 유효 시간(5분)이 지나 휴대폰을 연결하지 못했어요. 새 QR을 만들어 주세요.', en: 'The QR code expired (5 minutes), so the phone could not connect. Make a new QR code.', ja: 'QRの有効時間(5分)が過ぎたため、スマホを接続できませんでした。新しいQRを作ってください。', zh: '二维码已过期（5 分钟），手机未能连接。请生成新的二维码。' },
+  'connect.fail.denied': { ko: '새 휴대폰 연결을 거절했어요.', en: 'You refused the new phone connection.', ja: '新しいスマホの接続を拒否しました。', zh: '已拒绝新手机的连接。' },
+  'connect.fail.approval_timeout': { ko: '허락을 기다리다 시간이 지나 새 휴대폰 연결을 멈췄어요.', en: 'The new phone connection stopped because no one allowed it in time.', ja: '許可を待つ間に時間が過ぎたため、新しいスマホの接続を止めました。', zh: '等待允许超时，已停止新手机的连接。' },
 } satisfies Record<string, Entry>

@@ -5,8 +5,9 @@
 import { app, ipcMain, powerMonitor, shell, type BrowserWindow } from 'electron'
 import { loadSkippedUpdate, saveSkippedUpdate } from './db'
 import { getLang, onLangChange } from '../shared/i18n/index.ts'
-import { assetTargetFor, parseNewsList, parseRelease, RELEASE_API_URL, RELEASES_API_URL, shouldNotify, shouldRecheck, summarizeNotes, UPDATE_CHECK_INTERVAL_MS, type InstallStatus, type ReleaseInfo, type UpdateNews, type UpdateStatus } from '../shared/updateCheck.ts'
-import { canInstallHere, InstallFailure, isWinZipInstall, launchReplacer, prepareInstall } from './appInstall'
+import { assetTargetFor, parseNewsList, parseRelease, RELEASE_API_URL, RELEASES_API_URL, shouldNotify, shouldRecheck, summarizeNotes, UPDATE_CHECK_INTERVAL_MS, IDLE_INSTALL, type InstallStatus, type ReleaseInfo, type UpdateNews, type UpdateStatus } from '../shared/updateCheck.ts'
+import { promises as fs } from 'node:fs'
+import { canInstallHere, InstallCanceled, InstallFailure, isWinZipInstall, launchReplacer, prepareInstall, stagingDir } from './appInstall'
 
 const FETCH_TIMEOUT_MS = 15_000
 
@@ -34,8 +35,10 @@ export class UpdateChecker {
   private attemptedAt: number | null = null
   private skippedVersion = loadSkippedUpdate()
   private inflight: Promise<UpdateStatus> | null = null
-  private install: InstallStatus = { phase: 'idle', progress: null, installError: null }
+  private install: InstallStatus = IDLE_INSTALL
   private isInstalling = false
+  /** 진행 중인 앱 안 설치를 멈추는 손잡이 ([취소]) */
+  private installAbort: AbortController | null = null
   private timer: NodeJS.Timeout | null = null
   private offLang: (() => void) | null = null
   /** 새 버전 소식용 Release 목록 원문 — 어느 최신 버전 때 읽었는지와 함께. 읽기 성공한 것만 둔다 */
@@ -157,17 +160,49 @@ export class UpdateChecker {
       return this.status()
     }
     this.isInstalling = true
-    this.setInstall({ phase: 'downloading', progress: 0, installError: null })
+    const abort = new AbortController()
+    this.installAbort = abort
+    const totalBytes = release.asset?.size ?? null
+    this.setInstall({ phase: 'downloading', progress: 0, receivedBytes: 0, totalBytes, installError: null, isCanceled: false })
     try {
-      const plan = await prepareInstall(release, (phase, progress) => this.setInstall({ phase, progress, installError: null }))
+      const plan = await prepareInstall(
+        release,
+        (phase, p) => {
+          if (abort.signal.aborted) return
+          this.setInstall({ phase, progress: p ? p.pct : null, receivedBytes: p ? p.receivedBytes : this.install.receivedBytes, totalBytes: p ? p.totalBytes : this.install.totalBytes, installError: null, isCanceled: false })
+        },
+        abort.signal,
+      )
+      if (abort.signal.aborted) throw new InstallCanceled()
+      // 여기부터는 멈출 수 없다 (바꿔 끼우기를 띄운다)
+      this.installAbort = null
       // 바꿔 끼우기(맥)·설치 파일 실행(윈도우)은 별도 프로세스가 한다 — 띄운 뒤 응답을 먼저 보내고 끈다
       await launchReplacer(plan)
       setImmediate(() => app.quit())
     } catch (e) {
+      if (e instanceof InstallCanceled || abort.signal.aborted) {
+        await fs.rm(stagingDir(release.version), { recursive: true, force: true }).catch(() => {})
+        this.setInstall({ ...IDLE_INSTALL, isCanceled: true })
+      } else {
+        const installError = e instanceof InstallFailure ? e.code : 'prepare'
+        this.setInstall({ phase: 'failed', progress: null, receivedBytes: this.install.receivedBytes, totalBytes: this.install.totalBytes, installError, isCanceled: false })
+      }
+      // 상태를 다 정한 뒤에 내린다 (cancelInstall이 이 값을 보고 취소된 상태를 돌려준다)
       this.isInstalling = false
-      const installError = e instanceof InstallFailure ? e.code : 'prepare'
-      this.setInstall({ phase: 'failed', progress: null, installError })
+    } finally {
+      if (this.installAbort === abort) this.installAbort = null
     }
+    return this.status()
+  }
+
+  /** [취소]: 진행 중인 내려받기·검사를 멈춘다. 임시 파일 정리와 상태 되돌리기는 installNow가 끝나며 한다. 이미 바꿔 끼우기를 띄웠으면 못 멈춘다 */
+  async cancelInstall(): Promise<UpdateStatus> {
+    const abort = this.installAbort
+    if (!abort || abort.signal.aborted) return this.status()
+    abort.abort()
+    // installNow가 정리를 끝낼 때까지 잠깐 기다려 취소된 상태를 돌려준다
+    const until = Date.now() + 5_000
+    while (this.isInstalling && Date.now() < until) await new Promise((r) => setTimeout(r, 50))
     return this.status()
   }
 
@@ -196,6 +231,7 @@ export function registerUpdates(getWin: () => BrowserWindow | null, onChange?: (
   ipcMain.handle('update:check', () => checker.check(true))
   ipcMain.handle('update:download', () => checker.openDownload())
   ipcMain.handle('update:install', () => checker.installNow())
+  ipcMain.handle('update:cancelInstall', () => checker.cancelInstall())
   ipcMain.handle('update:skip', (_e, version: unknown) => (typeof version === 'string' ? checker.skip(version) : checker.status()))
   return checker
 }

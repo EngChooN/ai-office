@@ -71,6 +71,9 @@ export const V2_METHODS: Record<OfficeMethod, MethodSpec> = {
   peerUnpair: P('open_on_pc', 's'),
   peerReconnect: P('open_on_pc', 's'),
   dismissRemoteTsNotice: P('open_on_pc'),
+  // 통로 번호 바꾸기·새 휴대폰 승인은 PC 앞에서만 (휴대폰이 다른 휴대폰을 허락하지 못하게)
+  remoteAutoFixPort: P('open_on_pc'),
+  remoteDecideDevice: P('open_on_pc', 's b'),
   snapshot: R(),
   // 첫 업무 튜토리얼: 모의 진행(AI 호출 없음)이라 휴대폰에서도 그대로
   // 연습(튜토리얼)은 PC에서만 — 휴대폰·원격 화면은 진행 상태를 받지 않고 시작·진행·정리도 못 한다
@@ -119,6 +122,8 @@ export const V2_METHODS: Record<OfficeMethod, MethodSpec> = {
   createLab: S('o'),
   updateLab: S('s o'),
   deleteLab: R('s'),
+  archiveLab: R('s'),
+  unarchiveLab: R('s'),
   createChatGroup: R('o'),
   deleteChatGroup: R('s'),
   setRefDocs: S('o S'),
@@ -189,6 +194,7 @@ export const V2_METHODS: Record<OfficeMethod, MethodSpec> = {
   galleryList: R(),
   deleteGalleryEntry: R('s'),
   runDemoDayNow: R(),
+  demoDayPreview: R(),
   // 반응은 휴대폰에서도 (발표장 화면 자체는 PC 전용이라 휴대폰은 회의 기록을 본다)
   demoReact: R('s s s s?'),
   // 안 읽은 보고 배지: 휴대폰에서 직원 대화를 열어도 읽은 것으로
@@ -214,7 +220,10 @@ export const V2_METHODS: Record<OfficeMethod, MethodSpec> = {
   saveSchedule: R('o'),
   deleteSchedule: R('s'),
   runScheduleNow: R('s'),
+  scheduleRuns: R('s n?'),
+  stopScheduleRun: R('s'),
   releasePlanHold: R(),
+  releasePlanHoldItem: R('s'),
   chatHistory: R(),
   // 세 번째 room(팀 id 또는 'lab:<랩 id>')은 선택 — 없으면 전체 방 (예전 앱 호환). 네 번째 mode(wait·now)도 선택 — 없으면 예전처럼 바로 보낸다
   // 다섯째 replyTo(답장할 메시지 id)도 선택
@@ -234,10 +243,11 @@ export const V2_METHODS: Record<OfficeMethod, MethodSpec> = {
   approvalTodayCounts: R(),
   staffActivity: R('s'),
   dailyReport: R('n'),
+  nearestRecordDay: R('n s?'),
   payslip: R('s'),
   updateSettings: S('o'),
   // 비서: 말 보내기·카드 실행(대표가 [실행]을 누른 것)·취소·지우기 — 휴대폰에서도 같은 화면
-  secretaryAsk: R('s'),
+  secretaryAsk: R('s a?', [1]),
   secretaryCancelQueued: R('n'),
   secretaryMergeQueued: R(),
   secretaryResume: R('n'),
@@ -289,7 +299,7 @@ export const V2_FIELDS: Partial<Record<OfficeMethod, Record<number, string[]>>> 
   // isAutonomous 켜기·끄기 모두 (켜면 office가 PC에 알린다)
   updateTask: { 1: fieldsOf('updateTask', 1, { title: true, detail: true, status: true, teamId: true, labId: true, assigneeId: true, isAutonomous: true }) },
   // 완전 자율 단계는 PC에서만
-  setAutoApprove: { 0: fieldsExcept('setAutoApprove', 0, ['isFull'], { mode: true, hours: true, start: true, end: true }) },
+  setAutoApprove: { 0: fieldsExcept('setAutoApprove', 0, ['isFull'], { mode: true, hours: true, until: true, start: true, end: true }) },
   saveKnowledge: { 0: fieldsOf('saveKnowledge', 0, { id: true, kind: true, title: true, body: true, tags: true, docPath: true }) },
   startMeeting: { 0: fieldsOf('startMeeting', 0, { topic: true, participantIds: true, rounds: true }) },
   // 고르기는 종류마다 필드가 달라(artifact만 format) 공통 키로 고를 수 없어 직접 적는다
