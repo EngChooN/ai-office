@@ -29,6 +29,7 @@ export function QuestionBox({
   answerLabel,
   skipLabel,
   hideStop = false,
+  isBusy = false,
 }: {
   approval: Approval
   onAnswer?: (answers: Record<string, string>) => void
@@ -38,6 +39,8 @@ export function QuestionBox({
   answerLabel?: string
   skipLabel?: string
   hideStop?: boolean
+  /** 보내는 중: 답하기·넘기기를 잠근다 (고른 답·적은 글은 그대로) */
+  isBusy?: boolean
 }) {
   const questions = approval.questions ?? []
   // 외부 직원 질문은 넘기면 원래 창에 다시 뜬다
@@ -96,10 +99,10 @@ export function QuestionBox({
       ))}
       {/* 좁은 칸(말풍선·좁은 창·가로 폰)에서는 버튼이 다음 줄로 내려가 가로 스크롤이 생기지 않게 */}
       <div className="flex flex-wrap gap-2">
-        <Button size="sm" onClick={handleSend} disabled={!answers}>
+        <Button size="sm" onClick={handleSend} disabled={isBusy || !answers}>
           <SendIcon /> {answerLabel ?? t('question.answer')}
         </Button>
-        <Button size="sm" variant="ghost" onClick={onSkip}>
+        <Button size="sm" variant="ghost" onClick={onSkip} disabled={isBusy}>
           {isExternal ? t('question.answerExternal') : (skipLabel ?? t('question.skip'))}
         </Button>
         {!isExternal && !isCompact && !hideStop && <StopWorkButton staffId={approval.staffId} className="ml-auto" />}

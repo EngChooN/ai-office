@@ -75,10 +75,14 @@ export function runningStaff(staff: readonly Staff[]): Staff[] {
   return staff.filter((s) => s.status === 'working' && s.kind === 'hired' && countsAsStaff(s)).sort((a, b) => (a.statusSince || 0) - (b.statusSince || 0))
 }
 
-/** 직원이 지금 하는 카드: 진행 중 카드 중 가장 최근에 바뀐 것 */
-export function currentTaskOf(staffId: string, tasks: readonly Task[]): Task | null {
+/**
+ * 직원이 지금 하는 카드: 진행 중 카드 중 차례를 기다리는 것(staff.queuedTaskIds)을 뺀 것, 그중 가장 최근에 바뀐 것.
+ * 대기 카드도 진행 중 칸에 있고 맡긴 순간 updatedAt이 더 크므로, 빼지 않으면 '멈추기'가 실행 중인 일 대신 대기 카드를 멈춘다
+ */
+export function currentTaskOf(staff: Pick<Staff, 'id' | 'queuedTaskIds'>, tasks: readonly Task[]): Task | null {
+  const queued = new Set(staff.queuedTaskIds ?? [])
   let best: Task | null = null
-  for (const tk of tasks) if (tk.assigneeId === staffId && tk.status === 'doing' && (!best || tk.updatedAt > best.updatedAt)) best = tk
+  for (const tk of tasks) if (tk.assigneeId === staff.id && tk.status === 'doing' && !queued.has(tk.id) && (!best || tk.updatedAt > best.updatedAt)) best = tk
   return best
 }
 

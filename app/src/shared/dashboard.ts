@@ -95,9 +95,10 @@ export function attentionItems(staff: Pick<Staff, 'id' | 'status' | 'statusSince
   return items.sort((a, b) => KIND_ORDER[a.kind] - KIND_ORDER[b.kind] || a.createdAt - b.createdAt)
 }
 
-/** 직원이 지금 맡은 보드 업무: 진행 중(doing) 중 가장 최근 것 + 나머지 수 */
-export function currentTask(tasks: Pick<Task, 'title' | 'status' | 'assigneeId' | 'updatedAt'>[], staffId: string) {
-  const doing = tasks.filter((t) => t.assigneeId === staffId && t.status === 'doing').sort((a, b) => b.updatedAt - a.updatedAt)
+/** 직원이 지금 맡은 보드 업무: 진행 중(doing) 중 실제로 하는 것(대기열 queued에 없는 것) 우선, 그다음 가장 최근 것 + 나머지 수 (todayQueue currentTaskOf와 같은 기준) */
+export function currentTask(tasks: Pick<Task, 'id' | 'title' | 'status' | 'assigneeId' | 'updatedAt'>[], staffId: string, queued: readonly string[] = []) {
+  const isQueued = (t: { id: string }) => (queued.includes(t.id) ? 1 : 0)
+  const doing = tasks.filter((t) => t.assigneeId === staffId && t.status === 'doing').sort((a, b) => isQueued(a) - isQueued(b) || b.updatedAt - a.updatedAt)
   return doing.length ? { title: doing[0].title, more: doing.length - 1 } : null
 }
 

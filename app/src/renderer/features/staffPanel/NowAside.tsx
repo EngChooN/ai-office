@@ -3,6 +3,7 @@ import { cn } from '@/lib/utils'
 import { useOffice } from '@/store'
 import { approvalHeadline } from '@shared/approvalEffect'
 import { formatElapsed } from '@shared/dashboard'
+import { currentTaskOf } from '@shared/todayQueue'
 import type { Staff, Task } from '@shared/types'
 import { t } from '@shared/i18n'
 import { useNow } from '../status'
@@ -10,19 +11,13 @@ import { ToneMark } from './parts'
 import { staffTone } from './staffTone'
 
 /** 직원이 맡은 기획의 단계: 하위 업무 중 끝난 수 / 전체 (기획이 아니면 null) */
-export function planSteps(task: Task | undefined, tasks: readonly Task[]): { title: string; done: number; total: number } | null {
+export function planSteps(task: Task | null | undefined, tasks: readonly Task[]): { title: string; done: number; total: number } | null {
   if (!task) return null
   const plan = task.plan ? task : task.parentId ? tasks.find((x) => x.id === task.parentId) : undefined
   if (!plan) return null
   const kids = tasks.filter((x) => x.parentId === plan.id)
   if (kids.length === 0) return null
   return { title: plan.title, done: kids.filter((k) => k.status === 'done').length, total: kids.length }
-}
-
-/** 직원이 지금 하고 있는 카드 (진행 중 칸, 최근 것) */
-export function currentTask(staffId: string, tasks: readonly Task[]): Task | undefined {
-  const mine = tasks.filter((x) => x.assigneeId === staffId).sort((a, b) => b.updatedAt - a.updatedAt)
-  return mine.find((x) => x.status === 'doing')
 }
 
 /**
@@ -35,7 +30,7 @@ export function NowAside({ staff, className }: { staff: Staff; className?: strin
   const openNewTask = useOffice((s) => s.openNewTask)
   const now = useNow(30_000)
   const tone = staffTone(staff)
-  const task = currentTask(staff.id, tasks)
+  const task = currentTaskOf(staff, tasks)
   const steps = planSteps(task, tasks)
   const elapsed = formatElapsed(now - staff.statusSince)
   const isIdle = tone === 'neutral'

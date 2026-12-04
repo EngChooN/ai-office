@@ -66,9 +66,12 @@ test('진행 중: 일하는 진짜 직원만(빠른 대화·연습 제외), 오�
     list.map((s) => s.id),
     ['a', 'b'],
   )
-  const cur = currentTaskOf('a', [task('t1', { status: 'doing', updatedAt: 3 }), task('t2', { status: 'doing', updatedAt: 8 }), task('t3', { status: 'review', updatedAt: 99 })])
-  assert.equal(cur?.id, 't2')
-  assert.equal(currentTaskOf('z', []), null)
+  const cards = [task('t1', { status: 'doing', updatedAt: 3 }), task('t2', { status: 'doing', updatedAt: 8 }), task('t3', { status: 'review', updatedAt: 99 })]
+  assert.equal(currentTaskOf({ id: 'a' }, cards)?.id, 't2')
+  // 차례를 기다리는 카드(대기열)는 더 최근에 바뀌었어도 '지금 하는 일'이 아니다
+  assert.equal(currentTaskOf({ id: 'a', queuedTaskIds: ['t2'] }, cards)?.id, 't1')
+  assert.equal(currentTaskOf({ id: 'a', queuedTaskIds: ['t1', 't2'] }, cards), null)
+  assert.equal(currentTaskOf({ id: 'z' }, []), null)
 })
 
 test('기획 단계 진행·완료 목록·사무실 숫자', () => {

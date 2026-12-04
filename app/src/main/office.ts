@@ -772,7 +772,12 @@ export class Office extends EventEmitter<{
     const statusSince = seen && seen.status === s.status ? seen.since : Date.now()
     if (seen?.since !== statusSince) this.statusSeen.set(s.id, { status: s.status, since: statusSince })
     const todayDone = db.resultCountBetween(s.id, startOfDay(new Date()), Date.now() + 1)
-    return Object.assign(s, { stats: this.statsOf(s.id), meetingId: meeting?.id ?? null, labIds, statusSince, todayDone, progress: this.progressOf(s), praise: this.praise[s.id], unreadReports: unreadOf(this.unreadReports, s.id), isAutonomous: this.isAutonomous(s.id), awaitingTeam: this.isAwaitingTeamOf(s) }) as Staff
+    return Object.assign(s, { stats: this.statsOf(s.id), meetingId: meeting?.id ?? null, labIds, statusSince, todayDone, progress: this.progressOf(s), queuedTaskIds: this.queuedTaskIdsOf(s.id), praise: this.praise[s.id], unreadReports: unreadOf(this.unreadReports, s.id), isAutonomous: this.isAutonomous(s.id), awaitingTeam: this.isAwaitingTeamOf(s) }) as Staff
+  }
+
+  /** 차례를 기다리는 업무 카드 (대기열 + 인터넷 대기로 보관한 대기열) — 진행 중 칸이지만 아직 하지 않는 카드 */
+  private queuedTaskIdsOf(staffId: string): string[] {
+    return [...(this.netParked.peek(staffId)?.queued ?? []), ...(this.taskQueue.get(staffId) ?? [])].map((q) => q.taskId)
   }
 
   private progressOf(s: db.StoredStaff) {
@@ -3795,12 +3800,14 @@ export class Office extends EventEmitter<{
     this.emit('notify', { title: t('notify.processDone'), body: `${run.manualTitle || run.manualName} · ${run.scope.name}`, staffId: '' })
   }
 
+  /** 확인을 기다리던 단계를 처리했으면 true (이미 처리됐거나 사라진 실행이면 false) */
   reviewRun(runId: string, approve: boolean, feedback: string) {
     const run = this.runs.find((r) => r.id === runId)
-    if (!run || run.status !== 'checking') return
+    if (!run || run.status !== 'checking') return false
     run.pendingOutput = ''
     if (approve) this.advanceRun(run)
     else this.runStep(run, feedback.trim())
+    return true
   }
 
   /** 절차 단계가 실패로 끝났다: 절차를 멈추고, 이어진 업무 카드는 '실패' 표시로 할 일에 */

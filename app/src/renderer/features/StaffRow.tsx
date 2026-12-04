@@ -33,7 +33,7 @@ const ROW_TONE: Record<Staff['status'], string> = {
 /** 대시보드 목록 보기의 한 줄 — 직원이 많을 때 훑어 찾기 위한 것. 누르면 카드와 같은 onSelect */
 export function StaffRow({ staff, isLead = false, isLab = false, isSelected, onSelect }: Props) {
   const tasks = useOffice((s) => s.tasks)
-  const task = useMemo(() => (staff.kind === 'hired' ? currentTask(tasks, staff.id) : null), [tasks, staff.kind, staff.id])
+  const task = useMemo(() => (staff.kind === 'hired' ? currentTask(tasks, staff.id, staff.queuedTaskIds) : null), [tasks, staff.kind, staff.id, staff.queuedTaskIds])
   // 지금 하는 일: 카드와 같은 쉬운 말 문장 (도구 이름·오류 원문은 패널에서)
   const summary = tr(nowLine(staff, task))
   // 팀원 기다리는 리더는 카드처럼 일하는 줄로 본다

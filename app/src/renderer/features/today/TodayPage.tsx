@@ -76,7 +76,7 @@ export function TodayPage() {
   const nameOf = (id: string | null) => (id ? (staffById.get(id)?.name ?? '') : '')
   const kindsOn = chip === 'all' ? null : CHIP_KINDS[chip]
   const shownItems = items.filter((it) => (!kindsOn || kindsOn.includes(it.kind)) && (!owner || it.staffId === owner) && matchesQuery([itemView(it, ctx).title, nameOf(it.staffId)], query))
-  const shownRunning = running.filter((s) => (!owner || s.id === owner) && matchesQuery([s.name, s.activity, currentTaskOf(s.id, tasks)?.title], query))
+  const shownRunning = running.filter((s) => (!owner || s.id === owner) && matchesQuery([s.name, s.activity, currentTaskOf(s, tasks)?.title], query))
   const shownDone = done.filter((tk) => (!owner || tk.assigneeId === owner) && matchesQuery([tk.title, nameOf(tk.assigneeId)], query))
   const isFolded = !isAllShown && shownItems.length > PEND_FOLD
   const visibleItems = isFolded ? shownItems.slice(0, PEND_SHOWN) : shownItems
@@ -264,7 +264,7 @@ export function TodayPage() {
             {shownRunning.length > 0 ? (
               <div className="mt-1">
                 {shownRunning.map((s) => {
-                  const task = currentTaskOf(s.id, tasks)
+                  const task = currentTaskOf(s, tasks)
                   const parent = task?.parentId ? tasks.find((x) => x.id === task.parentId) : task
                   const prog = parent ? planProgress(parent, tasks) : null
                   const meta = [s.name, t('pending.meta.for', { dur: fmtDur(now - s.statusSince) }), prog ? t('pending.stepOf', { i: Math.min(prog.done + 1, prog.total), n: prog.total }) : null, task ? t('today.recent', { time: hhmm(task.updatedAt) }) : null].filter(Boolean).join(' · ')
@@ -316,7 +316,7 @@ export function TodayPage() {
     if (cur.kind === 'running') {
       const s = staffById.get(cur.staffId)
       if (!s) return <DetailHint title={t('today.hint.title')} desc={t('today.hint.desc')} />
-      return <RunningDetail key={s.id} staff={s} task={currentTaskOf(s.id, tasks)} ctx={ctx} runs={runs} isPhoneOpen={isPhoneOpen} onBack={back} crumb={[crumbRoot]} />
+      return <RunningDetail key={s.id} staff={s} task={currentTaskOf(s, tasks)} ctx={ctx} runs={runs} isPhoneOpen={isPhoneOpen} onBack={back} crumb={[crumbRoot]} />
     }
     const task = tasks.find((x) => x.id === cur.taskId)
     if (!task) return <DetailHint title={t('today.hint.title')} desc={t('today.hint.desc')} />

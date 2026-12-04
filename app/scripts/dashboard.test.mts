@@ -51,12 +51,14 @@ test('확인 필요: 오류가 맨 위, 결재·질문은 오래된 것부터, �
 
 test('맡은 업무: 진행 중 가장 최근 것 + 나머지 수', () => {
   const tasks = [
-    { title: 'A', status: 'doing' as const, assigneeId: 's', updatedAt: 1 },
-    { title: 'B', status: 'doing' as const, assigneeId: 's', updatedAt: 5 },
-    { title: 'C', status: 'todo' as const, assigneeId: 's', updatedAt: 9 },
+    { id: 'a', title: 'A', status: 'doing' as const, assigneeId: 's', updatedAt: 1 },
+    { id: 'b', title: 'B', status: 'doing' as const, assigneeId: 's', updatedAt: 5 },
+    { id: 'c', title: 'C', status: 'todo' as const, assigneeId: 's', updatedAt: 9 },
   ]
   assert.deepEqual(currentTask(tasks, 's'), { title: 'B', more: 1 })
   assert.equal(currentTask(tasks, 'x'), null)
+  // A를 하는 중에 맡긴 B는 대기열에 있다 — 최근에 바뀌었어도 지금 하는 일은 A (리뷰 ① 같은 기준)
+  assert.deepEqual(currentTask(tasks, 's', ['b']), { title: 'A', more: 1 })
 })
 
 test('사용 비율: 한도가 없으면 null', () => {

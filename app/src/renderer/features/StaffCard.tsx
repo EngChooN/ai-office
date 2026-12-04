@@ -138,7 +138,7 @@ export function StaffCard({ staff, isLead = false, isLab = false, isSelected, on
   const team = useOffice((s) => s.teams.find((tm) => tm.id === staff.teamId))
   const setStaffDraft = useOffice((s) => s.setStaffDraft)
   const openStaffApprovals = useOffice((s) => s.openStaffApprovals)
-  const task = useMemo(() => (staff.kind === 'hired' ? currentTask(tasks, staff.id) : null), [tasks, staff.kind, staff.id])
+  const task = useMemo(() => (staff.kind === 'hired' ? currentTask(tasks, staff.id, staff.queuedTaskIds) : null), [tasks, staff.kind, staff.id, staff.queuedTaskIds])
   const action = cardAction(staff)
   const info = roleInfo(staff.role)
   const tone = isAwaitingTeam(staff) ? 'working' : staff.status

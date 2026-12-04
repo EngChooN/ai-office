@@ -21,6 +21,7 @@ import { QuestionBox } from '../QuestionBox'
 import { WaitReasonLine } from '../WaitReasonLine'
 import { useTutorialTaskId } from '../Tutorial'
 import { useDecide, type DecidePhase } from '../useDecide'
+import { currentSend, planRequestKey, questionRequestKey, runRequestKey, sendResult, type SendFailKind, type SendState } from './pendingOutcome'
 import { currentWorkspace, useWorkspaces } from '../workspace/useWorkspaces'
 import { Adv, ClampQuote, ConfirmButton, DetailFrame, DoneBox, DSec, FailBox, FileLine, fmtDur, fmtWhen, hhmm, ImpactLine, ImpactTable, Quote, StatusBadge, Timeline, type TimelineItem, type Tone } from './parts'
 import { openWorkCard } from '@/features/work/workUi'
@@ -191,6 +192,44 @@ function FeedbackForm({ placeholder, sendLabel, onSend, onCancel, isRequired = f
         </Button>
       </div>
     </div>
+  )
+}
+
+/** 확인 요청 하나(질문·기획 확인·매뉴얼 단계 확인)의 보내기 — useDecide와 같은 흐름:
+ * 누르면 바로 '처리 중'(버튼 잠금), 응답이 true일 때만 완료, false·오류면 실패(입력은 그대로 두고 다시 시도).
+ * 상태는 요청 키(reqKey)와 함께 저장해, 같은 상세에 다음 단계·고친 기획안이 오면 처음 상태로 본다 (pendingOutcome.ts) */
+function useRequestSend<A extends string>(reqKey: string) {
+  const [saved, setSaved] = useState<SendState<A> | null>(null)
+  const lock = useRef<string | null>(null)
+  const last = useRef<{ key: string; act: A; call: () => Promise<unknown> | unknown } | null>(null)
+  const cur = currentSend(saved, reqKey)
+  const send = async (act: A, call: () => Promise<unknown> | unknown): Promise<boolean> => {
+    if (lock.current === reqKey) return false
+    lock.current = reqKey
+    last.current = { key: reqKey, act, call }
+    setSaved({ key: reqKey, phase: 'busy', act, failKind: null })
+    const r = await sendResult(call)
+    if (r.phase === 'failed' && lock.current === reqKey) lock.current = null
+    setSaved({ key: reqKey, phase: r.phase, act, failKind: r.failKind })
+    return r.phase === 'done'
+  }
+  const retry = () => {
+    const l = last.current
+    if (l && l.key === reqKey) void send(l.act, l.call)
+  }
+  return { phase: cur?.phase ?? 'idle', act: cur?.act ?? null, failKind: cur?.failKind ?? null, isBusy: cur?.phase === 'busy', send, retry }
+}
+
+/** 보내기 실패 상자: 까닭 + (입력이 남아 있으면 안내) + 다시 시도 */
+function SendFailBox({ title, failKind, name, device, isInputKept, onRetry }: { title: string; failKind: SendFailKind | null; name: string; device: string; isInputKept?: boolean; onRetry: () => void }) {
+  return (
+    <FailBox title={title}>
+      {t(failKind === 'error' ? 'pending.fail.errorDesc' : 'pending.fail.staleDesc', { name, device })}
+      {isInputKept && <span className="mt-1 block">{t('pending.fail.keptInput')}</span>}
+      <Button size="sm" variant="outline" className="mt-2" onClick={onRetry}>
+        <RotateCcwIcon /> {t('pending.retry')}
+      </Button>
+    </FailBox>
   )
 }
 
@@ -481,16 +520,17 @@ function ApprovalDetail(p: DetailProps & { a: Approval }) {
   )
 }
 
-/** 질문: 선택지 + 직접 답하기 → '답변 보내기' / '알아서 판단' */
+/** 질문: 선택지 + 직접 답하기 → '답변 보내기' / '알아서 판단' — 처리된 것을 확인한 뒤에만 완료 상자 */
 function QuestionDetail(p: DetailProps & { a: Approval }) {
   const { a, ctx } = p
   const v = itemView(p.item, ctx)
-  const [sent, setSent] = useState<'answer' | 'skip' | null>(null)
+  const device = useDeviceName()
+  const s = useRequestSend<'answer' | 'skip'>(questionRequestKey(a.id))
   const kindName = t('pending.badge.question')
   const stopBtn = v.staff?.kind === 'hired' && (
     <ConfirmButton label={t('question.interrupt')} icon={<PauseIcon />} title={t('pending.stop.title', { name: v.who })} desc={t('question.interruptConfirm')} confirmLabel={t('question.interrupt')} onConfirm={() => window.office.interrupt(a.staffId)} />
   )
-  if (sent)
+  if (s.phase === 'done')
     return (
       <DetailFrame
         {...frame(p, kindName)}
@@ -500,28 +540,40 @@ function QuestionDetail(p: DetailProps & { a: Approval }) {
         staff={v.staff}
         name={v.who}
         actions={<Button onClick={() => openRelatedChat(null, a.staffId)}>{t('pending.relatedChat')}</Button>}
-        top={<DoneBox icon={<CheckIcon className="size-4" />} title={t(sent === 'answer' ? 'pending.done.answered' : 'pending.done.skipped')} desc={t('pending.done.answeredDesc', { name: v.who || t('pending.someone') })} />}
+        top={<DoneBox icon={<CheckIcon className="size-4" />} title={t(s.act === 'answer' ? 'pending.done.answered' : 'pending.done.skipped')} desc={t('pending.done.answeredDesc', { name: v.who || t('pending.someone') })} />}
       />
     )
   return (
-    <DetailFrame {...frame(p, kindName)} title={v.title} badge={<KindBadge kind="question" />} staff={v.staff} name={v.who} meta={t('pending.meta.waited', { dur: fmtDur(ctx.now - a.createdAt) })} actions={stopBtn || undefined} phoneActions={null}>
+    <DetailFrame
+      {...frame(p, kindName)}
+      title={v.title}
+      badge={<KindBadge kind="question" />}
+      staff={v.staff}
+      name={v.who}
+      meta={t('pending.meta.waited', { dur: fmtDur(ctx.now - a.createdAt) })}
+      actions={stopBtn || undefined}
+      phoneActions={null}
+      top={
+        s.phase === 'failed' ? (
+          <SendFailBox title={t(s.act === 'skip' ? 'pending.fail.skipTitle' : 'pending.fail.answerTitle')} failKind={s.failKind} name={v.who || t('pending.someone')} device={device} isInputKept={s.act === 'answer'} onRetry={s.retry} />
+        ) : undefined
+      }
+    >
       {a.requestedBy && <div className="text-muted-foreground text-xs">{t('approval.requestedBy', { name: a.requestedBy })}</div>}
       <WaitReasonLine reason={a.waitReason} />
       <DSec title={t('pending.q.answerTitle')}>
+        {/* 보내는 동안·실패 뒤에도 그대로 두어 고른 답·적은 글이 남는다 */}
         <QuestionBox
           approval={a}
           hideStop
+          isBusy={s.isBusy}
           answerLabel={t('pending.q.send')}
           skipLabel={t('pending.q.skip')}
-          onAnswer={(answers) => {
-            setSent('answer')
-            void window.office.answerQuestion(a.id, answers)
-          }}
+          onAnswer={(answers) => void s.send('answer', () => window.office.answerQuestion(a.id, answers))}
+          // 질문 넘기기 = 직원이 알아서 판단 (QuestionBox 기본 동작과 같다 — 결재 승인·반려가 아니라 useDecide를 거치지 않는다)
           onSkip={() => {
-            // 질문 넘기기 = 직원이 알아서 판단 (QuestionBox 기본 동작과 같다)
             const questionId = a.id
-            setSent('skip')
-            void window.office.decide(questionId, false)
+            void s.send('skip', () => window.office.decide(questionId, false))
           }}
         />
       </DSec>
@@ -536,40 +588,43 @@ function PlanDetail(p: DetailProps & { task: Task }) {
   const plan = task.plan
   const device = useDeviceName()
   const isTutorialTask = useTutorialTaskId() === task.id
-  const [mode, setMode] = useState<'idle' | 'feedback' | 'approved' | 'revised'>('idle')
+  // 고쳐 올린 기획안은 다른 요청 — 앞 기획안의 '다시 요청함'·의견 칸이 남지 않게 요청 키로 상태를 나눈다
+  const reqKey = planRequestKey(task.id, { proposedAt: plan?.proposedAt ?? 0 })
+  const s = useRequestSend<'approve' | 'revise'>(reqKey)
+  const [feedbackKey, setFeedbackKey] = useState<string | null>(null)
+  const isFeedback = feedbackKey === reqKey
   const kindName = t('pending.kind.plan')
   if (!plan) return null
-  const names = [...new Set(plan.subtasks.map((s) => s.assigneeName).filter(Boolean))]
-  if (mode === 'approved' || mode === 'revised')
+  const names = [...new Set(plan.subtasks.map((st) => st.assigneeName).filter(Boolean))]
+  if (s.phase === 'done') {
+    const isApproved = s.act === 'approve'
     return (
       <DetailFrame
         {...frame(p, kindName)}
         crumb={[p.crumb[0], t('pending.tab.done'), kindName]}
         title={task.title}
-        badge={<StatusBadge tone={mode === 'approved' ? 'ok' : 'neutral'} icon={mode === 'approved' ? <CheckIcon className={ICON} /> : <Undo2Icon className={ICON} />}>{t(mode === 'approved' ? 'pending.badge.approvedMine' : 'pending.badge.revised')}</StatusBadge>}
+        badge={<StatusBadge tone={isApproved ? 'ok' : 'neutral'} icon={isApproved ? <CheckIcon className={ICON} /> : <Undo2Icon className={ICON} />}>{t(isApproved ? 'pending.badge.approvedMine' : 'pending.badge.revised')}</StatusBadge>}
         staff={v.staff}
         name={v.who}
         actions={<Button onClick={() => openWorkCard(task.id)}>{t('pending.relatedTask')}</Button>}
-        top={<DoneBox icon={<CheckIcon className="size-4" />} title={t(mode === 'approved' ? 'pending.done.planApproved' : 'pending.done.planRevised')} desc={t(mode === 'approved' ? 'pending.done.planApprovedDesc' : 'pending.done.planRevisedDesc', { name: v.who || t('pending.someone') })} />}
+        top={<DoneBox icon={<CheckIcon className="size-4" />} title={t(isApproved ? 'pending.done.planApproved' : 'pending.done.planRevised')} desc={t(isApproved ? 'pending.done.planApprovedDesc' : 'pending.done.planRevisedDesc', { name: v.who || t('pending.someone') })} />}
       />
     )
-  const approve = () => {
-    void window.office.reviewPlan(task.id, true, '')
-    setMode('approved')
-    showToast({ title: t('pending.done.planApproved'), desc: t('pending.toast.movedDone', { title: task.title }) })
   }
-  const actions =
-    mode === 'feedback' ? undefined : (
-      <>
-        <Button onClick={approve} data-tour={isTutorialTask ? 'tut-approve' : undefined}>
-          <CheckIcon /> {t('inbox.approve')}
-        </Button>
-        <Button variant="outline" disabled={task.isPractice} title={task.isPractice ? t('tutorial.task.reviseBlocked') : undefined} onClick={() => setMode('feedback')}>
-          {t('pending.rework')}
-        </Button>
-        <ConfirmButton label={t('question.interrupt')} icon={<PauseIcon />} title={t('planCard.stop')} desc={t('planCard.stopConfirm')} confirmLabel={t('planCard.stop')} onConfirm={() => window.office.stopTask(task.id)} />
-      </>
-    )
+  const approve = async () => {
+    if (await s.send('approve', () => window.office.reviewPlan(task.id, true, ''))) showToast({ title: t('pending.done.planApproved'), desc: t('pending.toast.movedDone', { title: task.title }) })
+  }
+  const actions = isFeedback ? undefined : (
+    <>
+      <Button disabled={s.isBusy} onClick={() => void approve()} data-tour={isTutorialTask ? 'tut-approve' : undefined}>
+        <CheckIcon /> {t('inbox.approve')}
+      </Button>
+      <Button variant="outline" disabled={s.isBusy || task.isPractice} title={task.isPractice ? t('tutorial.task.reviseBlocked') : undefined} onClick={() => setFeedbackKey(reqKey)}>
+        {t('pending.rework')}
+      </Button>
+      <ConfirmButton label={t('question.interrupt')} icon={<PauseIcon />} title={t('planCard.stop')} desc={t('planCard.stopConfirm')} confirmLabel={t('planCard.stop')} onConfirm={() => window.office.stopTask(task.id)} />
+    </>
+  )
   return (
     <DetailFrame
       {...frame(p, kindName)}
@@ -582,25 +637,30 @@ function PlanDetail(p: DetailProps & { task: Task }) {
       phoneActions={
         actions && (
           <>
-            <Button variant="outline" size="lg" disabled={task.isPractice} onClick={() => setMode('feedback')}>
+            <Button variant="outline" size="lg" disabled={s.isBusy || task.isPractice} onClick={() => setFeedbackKey(reqKey)}>
               {t('pending.rework')}
             </Button>
-            <Button size="lg" onClick={approve}>
+            <Button size="lg" disabled={s.isBusy} onClick={() => void approve()}>
               <CheckIcon /> {t('inbox.approve')}
             </Button>
           </>
         )
       }
+      top={
+        s.phase === 'failed' ? (
+          <SendFailBox title={t(s.act === 'revise' ? 'pending.fail.reworkTitle' : 'pending.fail.approveTitle')} failKind={s.failKind} name={v.who || t('pending.someone')} device={device} isInputKept={s.act === 'revise' && isFeedback} onRetry={s.retry} />
+        ) : undefined
+      }
       decide={
-        mode === 'feedback' ? (
+        isFeedback ? (
+          // 보내기 실패면 의견 칸이 그대로 남아 적은 글을 고쳐 다시 보낼 수 있다
           <FeedbackForm
             placeholder={t('planCard.feedbackPlaceholder')}
             sendLabel={t('pending.rework')}
-            onSend={(text) => {
-              void window.office.reviewPlan(task.id, false, text)
-              setMode('revised')
+            onSend={async (text) => {
+              await s.send('revise', () => window.office.reviewPlan(task.id, false, text))
             }}
-            onCancel={() => setMode('idle')}
+            onCancel={() => setFeedbackKey(null)}
           />
         ) : (
           <ImpactLine items={[t('pending.plan.impactSteps', { n: plan.subtasks.length }), t('pending.plan.impactStaff', { n: Math.max(names.length, 1) }), t('pending.plan.impactAsk')]} />
@@ -659,37 +719,40 @@ function ClampMarkdown({ text }: { text: string }) {
 function RunDetail(p: DetailProps & { run: ProcessRun }) {
   const { run, ctx } = p
   const v = itemView(p.item, ctx)
-  const [mode, setMode] = useState<'idle' | 'feedback' | 'ok' | 'revised'>('idle')
+  const device = useDeviceName()
+  // 같은 매뉴얼의 다음 단계·다시 해 온 같은 단계는 다른 요청 — 앞 단계의 '확인함'·의견 칸이 남지 않게 요청 키로 상태를 나눈다
+  const reqKey = runRequestKey(run)
+  const s = useRequestSend<'ok' | 'revise'>(reqKey)
+  const [feedbackKey, setFeedbackKey] = useState<string | null>(null)
+  const isFeedback = feedbackKey === reqKey
   const kindName = t('pending.badge.run')
-  if (mode === 'ok' || mode === 'revised')
+  if (s.phase === 'done') {
+    const isOk = s.act === 'ok'
     return (
       <DetailFrame
         {...frame(p, kindName)}
         crumb={[p.crumb[0], t('pending.tab.done'), kindName]}
         title={v.title}
-        badge={<StatusBadge tone={mode === 'ok' ? 'ok' : 'neutral'} icon={<CheckIcon className={ICON} />}>{t(mode === 'ok' ? 'pending.badge.checked' : 'pending.badge.revised')}</StatusBadge>}
+        badge={<StatusBadge tone={isOk ? 'ok' : 'neutral'} icon={<CheckIcon className={ICON} />}>{t(isOk ? 'pending.badge.checked' : 'pending.badge.revised')}</StatusBadge>}
         staff={v.staff}
         name={v.who}
         actions={<Button onClick={() => useOffice.getState().setView('manuals')}>{t('pending.run.open')}</Button>}
-        top={<DoneBox icon={<CheckIcon className="size-4" />} title={t(mode === 'ok' ? 'pending.done.runOk' : 'pending.done.planRevised')} desc={mode === 'ok' ? runNext(run, ctx.staffById) : t('pending.done.planRevisedDesc', { name: v.who || t('pending.someone') })} />}
+        top={<DoneBox icon={<CheckIcon className="size-4" />} title={t(isOk ? 'pending.done.runOk' : 'pending.done.planRevised')} desc={isOk ? runNext(run, ctx.staffById) : t('pending.done.planRevisedDesc', { name: v.who || t('pending.someone') })} />}
       />
     )
-  const ok = () => {
-    void window.office.reviewRun(run.id, true, '')
-    setMode('ok')
   }
-  const actions =
-    mode === 'feedback' ? undefined : (
-      <>
-        <Button onClick={ok}>
-          <CheckIcon /> {t('pending.run.confirm')}
-        </Button>
-        <Button variant="outline" onClick={() => setMode('feedback')}>
-          {t('pending.rework')}
-        </Button>
-        <ConfirmButton label={t('runCard.stop')} icon={<SquareIcon />} title={t('runCard.stop')} desc={t('pending.run.stopDesc')} confirmLabel={t('runCard.stop')} onConfirm={() => window.office.stopRun(run.id)} />
-      </>
-    )
+  const ok = () => void s.send('ok', () => window.office.reviewRun(run.id, true, ''))
+  const actions = isFeedback ? undefined : (
+    <>
+      <Button disabled={s.isBusy} onClick={ok}>
+        <CheckIcon /> {t('pending.run.confirm')}
+      </Button>
+      <Button variant="outline" disabled={s.isBusy} onClick={() => setFeedbackKey(reqKey)}>
+        {t('pending.rework')}
+      </Button>
+      <ConfirmButton label={t('runCard.stop')} icon={<SquareIcon />} title={t('runCard.stop')} desc={t('pending.run.stopDesc')} confirmLabel={t('runCard.stop')} onConfirm={() => window.office.stopRun(run.id)} />
+    </>
+  )
   return (
     <DetailFrame
       {...frame(p, kindName)}
@@ -699,17 +762,22 @@ function RunDetail(p: DetailProps & { run: ProcessRun }) {
       name={v.who}
       meta={t('pending.meta.waited', { dur: fmtDur(ctx.now - p.item.since) })}
       actions={actions}
+      top={
+        s.phase === 'failed' ? (
+          <SendFailBox title={t(s.act === 'revise' ? 'pending.fail.reworkTitle' : 'pending.fail.runOkTitle')} failKind={s.failKind} name={v.who || t('pending.someone')} device={device} isInputKept={s.act === 'revise' && isFeedback} onRetry={s.retry} />
+        ) : undefined
+      }
       decide={
-        mode === 'feedback' ? (
+        isFeedback ? (
+          // 보내기 실패면 의견 칸이 그대로 남아 적은 글을 고쳐 다시 보낼 수 있다
           <FeedbackForm
             placeholder={t('runCard.feedbackPlaceholder')}
             sendLabel={t('pending.rework')}
             isRequired
-            onSend={(text) => {
-              void window.office.reviewRun(run.id, false, text)
-              setMode('revised')
+            onSend={async (text) => {
+              await s.send('revise', () => window.office.reviewRun(run.id, false, text))
             }}
-            onCancel={() => setMode('idle')}
+            onCancel={() => setFeedbackKey(null)}
           />
         ) : (
           <ImpactLine items={[runNext(run, ctx.staffById), t('pending.meta.noMoney')]} />

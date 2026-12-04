@@ -234,6 +234,8 @@ export interface Staff {
   unreadReports?: number
   /** 처리 중인 지시 정보 (없으면 처리할 지시가 없다) — main이 채운다 */
   progress?: StaffProgress | null
+  /** 진행 중 칸에 있지만 앞 업무가 끝나길 기다리는 업무 카드 id (대기열·인터넷 대기 보관 포함) — 화면 표시용, main이 채운다 (shared/todayQueue.ts currentTaskOf) */
+  queuedTaskIds?: string[]
   /** 지금 자율 진행(묻지 않고 끝까지) 중인지 — 자율 업무를 하는 중이거나 '완전 자율'이 켜져 있으면 true (화면 표시용, main이 채운다) */
   isAutonomous?: boolean
   /** 리더가 쉬는 중(idle)이지만 맡긴 팀원 일이 남아 기다리는 중 — 화면 표시용, main이 채운다 (shared/delegation.ts isAwaitingTeam) */
@@ -1405,7 +1407,7 @@ export interface OfficeApi {
   trainGroups(manualName: string, labIds: string[], teamIds: string[]): Promise<void>
   startRun(input: { manualName: string; scope: { kind: 'lab' | 'team'; id: string }; input: string; attachments?: Attachment[]; taskId?: string | null }): Promise<ProcessRun | null>
   /** 확인 단계: approve = 다음으로, 피드백을 주면 그 단계를 다시 */
-  reviewRun(runId: string, approve: boolean, feedback: string): Promise<void>
+  reviewRun(runId: string, approve: boolean, feedback: string): Promise<boolean>
   stopRun(runId: string): Promise<void>
   /** 실패한 절차(status failed)를 실패한 단계부터 다시 — 처음부터는 startRun */
   retryRun(runId: string): Promise<void>
@@ -1450,9 +1452,9 @@ export interface OfficeApi {
   reworkTask(taskId: string, feedback: string): Promise<Task>
   /** 멈춘 기획을 다시 진행한다 */
   resumePlan(taskId: string): Promise<void>
-  reviewPlan(taskId: string, isApproved: boolean, feedback: string): Promise<void>
+  reviewPlan(taskId: string, isApproved: boolean, feedback: string): Promise<boolean>
   /** 직원 질문에 답한다 (질문 문장 → 답, 여러 개 고르면 쉼표로). 답하지 않고 넘기려면 decide(id, false) */
-  answerQuestion(approvalId: string, answers: Record<string, string>): Promise<void>
+  answerQuestion(approvalId: string, answers: Record<string, string>): Promise<boolean>
   /** 자동결재(대표 부재 중): 지금 상태 · 켜기(N시간·매일 시간대)/끄기 · 대신 처리한 목록(최근 것부터) */
   autoApproveStatus(): Promise<AutoApproveState>
   setAutoApprove(plan: AutoApprovePlan): Promise<AutoApproveState>
