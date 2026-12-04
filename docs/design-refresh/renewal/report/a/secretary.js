@@ -12,10 +12,10 @@
     @media (max-width:767px){.secretary-side{display:none!important}}
     .secretary-conv{display:flex;flex-direction:column;gap:16px;padding:16px;min-width:0}
     .secretary-av{width:24px;height:24px;border-radius:8px;background:var(--primary);color:#fff;display:inline-flex;align-items:center;justify-content:center;flex:none}
-    .secretary-cc{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:12px;min-width:0}
-    .secretary-cc.wait{border:2px solid #E7B949;padding:15px}
-    .secretary-cc.ok{border:2px solid #7BCF98;padding:15px}
-    .secretary-cc.err{border:2px solid #F09A90;padding:15px}
+    .secretary-cc{background:var(--page);border:0;border-radius:var(--r-card);padding:16px;display:flex;flex-direction:column;gap:12px;min-width:0}
+    .secretary-cc.wait{box-shadow:inset 4px 0 0 var(--wait)}
+    .secretary-cc.ok{box-shadow:inset 4px 0 0 var(--ok)}
+    .secretary-cc.err{box-shadow:inset 4px 0 0 var(--err)}
     .secretary-cc.old{background:var(--surface2)}
     .secretary-cc h3{font-size:16px;line-height:24px;margin:0;overflow-wrap:anywhere}
     .secretary-steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
@@ -29,12 +29,12 @@
     .secretary-steps .sm span{display:block;font-size:max(var(--fs-min),12px);line-height:max(var(--lh-min),18px);color:var(--muted)}
     .secretary-cmp{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
     @media (min-width:1024px){.secretary-cmp{grid-template-columns:repeat(2,minmax(0,1fr))}}
-    .secretary-cmp div{border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:max(var(--fs-min),13px);line-height:max(var(--lh-min),20px);min-width:0}
+    .secretary-cmp div{border:0;border-radius:var(--r-in);padding:8px 10px;font-size:max(var(--fs-min),13px);line-height:max(var(--lh-min),20px);min-width:0;background:var(--surface)}
     .secretary-cmp b{display:block;font-size:max(var(--fs-min),12px);line-height:max(var(--lh-min),18px);color:var(--muted)}
     .secretary-foot{display:flex;gap:8px;align-items:center;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:12px}
     .secretary-foot .why{flex:1 1 200px;margin:0}
     .secretary-queue{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:max(var(--fs-min),12px);line-height:max(var(--lh-min),18px);color:var(--muted);justify-content:flex-end}
-    .secretary-sum{border:1px dashed var(--input);border-radius:12px;padding:10px 12px;font-size:max(var(--fs-min),13px);line-height:max(var(--lh-min),20px);color:var(--muted);display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+    .secretary-sum{border:0;border-radius:var(--r-card);padding:10px 12px;font-size:max(var(--fs-min),13px);line-height:max(var(--lh-min),20px);color:var(--muted);display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:var(--surface2)}
     /* 검색: 폰은 입력 한 줄 + (건수·이전·다음) 한 줄, 넓으면 한 줄 */
     .secretary-find{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
     .secretary-find .inp{flex:1 1 100%;height:48px}
@@ -42,14 +42,15 @@
     .secretary-find .nav .cnt{flex:1;min-width:0}
     @media (max-width:767px){.secretary-find .nav .cnt{font-size:max(var(--fs-min),14px);line-height:max(var(--lh-min),22px)}}
     @media (min-width:768px){.secretary-find .inp{flex:1 1 200px;height:40px}.secretary-find .nav{flex:0 0 auto}}
-    .secretary-ask{display:flex;flex-direction:column;gap:8px;margin-top:8px;border:2px solid #E7B949;border-radius:12px;padding:12px;background:var(--surface);min-width:0}
+    .secretary-ask{display:flex;flex-direction:column;gap:8px;margin-top:8px;border:0;border-radius:var(--r-in);padding:12px 12px 12px 16px;background:var(--surface2);min-width:0;box-shadow:inset 4px 0 0 var(--wait)}
     .secretary-qk{display:flex;flex-direction:column;gap:12px}
-    .secretary-kbd{display:inline-flex;align-items:center;height:22px;padding:0 6px;border:1px solid var(--line);border-radius:4px;font-size:max(var(--fs-min),12px);font-weight:700;color:var(--muted);background:var(--surface2)}
+    .secretary-kbd{display:inline-flex;align-items:center;height:22px;padding:0 8px;border:0;border-radius:999px;font-size:max(var(--fs-min),12px);font-weight:700;color:var(--muted);background:var(--fill)}
     /* 빠른 비서(⌘K): 위 = 맞는 업무·직원 3줄, 아래 = 비서에게 시키기 (fill-spec §3-1) */
     .secretary-qh{font-size:max(var(--fs-min),12px);line-height:max(var(--lh-min),18px);font-weight:700;color:var(--muted);margin:0 0 -4px}
-    .secretary-hits{border:1px solid var(--line);border-radius:12px;overflow:hidden;min-width:0}
+    .secretary-hits{border:0;border-radius:var(--r-in);overflow:hidden;min-width:0;background:var(--surface2)}
     .secretary-hits .rows{border-top:0!important}
-    .secretary-tell{display:flex;align-items:center;gap:10px;min-height:56px;padding:8px 12px;border:2px solid var(--primary);border-radius:12px;background:var(--sel);color:var(--press);width:100%;font:inherit;text-align:left;min-width:0}
+    .secretary-hits .row{background:var(--surface2)}
+    .secretary-tell{display:flex;align-items:center;gap:10px;min-height:56px;padding:8px 12px;border:0;border-radius:var(--r-in);background:var(--fill);color:var(--text);width:100%;font:inherit;text-align:left;min-width:0}
     .secretary-tell .tm{flex:1;min-width:0}
     .secretary-tell .tm b{display:block;font-size:max(var(--fs-min),14px);line-height:max(var(--lh-min),20px)}
     .secretary-tell .tm span{display:block;font-size:max(var(--fs-min),12px);line-height:max(var(--lh-min),18px);color:var(--text)}

@@ -5,8 +5,8 @@
 
   const CSS = `<style>
     .schedule-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;max-width:420px}
-    .schedule-days span{display:flex;align-items:center;justify-content:center;height:40px;border:1px solid var(--input);border-radius:8px;font-size:max(var(--fs-min),13px);font-weight:600;background:var(--surface);color:var(--muted)}
-    .schedule-days span.on{background:var(--sel);border-color:var(--primary);color:var(--press)}
+    .schedule-days span{display:flex;align-items:center;justify-content:center;height:40px;border:0;border-radius:999px;font-size:max(var(--fs-min),13px);font-weight:600;background:var(--fill);color:var(--muted)}
+    .schedule-days span.on{background:var(--text);color:#fff}
     .schedule-form{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
     @media (min-width:1024px){ .schedule-form{grid-template-columns:repeat(2,minmax(0,1fr))} .schedule-form .full{grid-column:1/-1} }
     .schedule-time{font-size:max(var(--fs-min),15px);line-height:max(var(--lh-min),22px);font-weight:700;width:48px;flex:none;padding-top:5px}

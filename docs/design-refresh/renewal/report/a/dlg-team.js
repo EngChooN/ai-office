@@ -13,17 +13,17 @@
   .dlg-team-th h2{flex:1;min-width:0}
   .dlg-team-th .iconbtn{margin:-10px -12px 0 0}
   @media (max-width:767px){ .dlg-team-win .da .sp{display:none} .dlg-team-win .da{padding-top:8px} }
-  .dlg-team-win .db>.dlg-team-scroll{flex:1 1 auto;min-height:120px;overflow:auto;border:1px solid var(--line);border-radius:8px}
-  .dlg-team-scroll .dlg-team-box{border:0;border-radius:0}
+  .dlg-team-win .db>.dlg-team-scroll{flex:1 1 auto;min-height:120px;overflow:auto;border:0;border-radius:var(--r-in);background:var(--surface2)}
+  .dlg-team-scroll .dlg-team-box{border:0;border-radius:0;background:none}
   .dlg-team-scroll .more-link{padding-left:12px}
   .dlg-team-pick{display:flex;align-items:center;gap:6px;font-size:max(var(--fs-min),13px);line-height:max(var(--lh-min),20px);color:var(--text);min-width:0;flex:1 1 100%}
   @media (max-width:767px){ .dlg-team-pick{order:-1} }
   @media (min-width:768px){ .dlg-team-pick{flex:0 1 auto} }
-  .dlg-team-fix{border-left:3px solid var(--err);background:var(--errbg);border-radius:0 8px 8px 0;padding:10px 12px;margin:-2px 0 0 12px;display:flex;flex-direction:column;gap:8px;min-width:0}
+  .dlg-team-fix{border-left:3px solid var(--err);background:var(--errbg);border-radius:0 var(--r-in) var(--r-in) 0;padding:10px 12px;margin:-2px 0 0 12px;display:flex;flex-direction:column;gap:8px;min-width:0}
   .dlg-team-fix b{color:var(--err);font-size:max(var(--fs-min),14px);line-height:max(var(--lh-min),20px)}
-  .dlg-team-opt{display:flex;gap:10px;align-items:flex-start;padding:12px;border:1px solid var(--input);border-radius:8px;background:var(--surface);min-width:0}
-  .dlg-team-opt.on{border-color:var(--primary);box-shadow:inset 0 0 0 1px var(--primary);background:var(--sel)}
-  .dlg-team-opt.err{border-color:var(--err);box-shadow:inset 0 0 0 1px var(--err);background:#FFF5F4}
+  .dlg-team-opt{display:flex;gap:10px;align-items:flex-start;padding:12px;border:0;border-radius:var(--r-in);background:var(--surface2);min-width:0}
+  .dlg-team-opt.on{box-shadow:inset 0 0 0 2px var(--primary);background:var(--surface)}
+  .dlg-team-opt.err{box-shadow:inset 0 0 0 2px var(--err);background:#FFF5F4}
   .dlg-team-opt .mk{flex:none;width:20px;height:20px;border-radius:50%;border:2px solid var(--input);display:flex;align-items:center;justify-content:center;font-size:max(var(--fs-min),12px);font-weight:800;margin-top:1px}
   .dlg-team-opt.on .mk{border-color:var(--primary);background:var(--primary);color:#fff}
   .dlg-team-opt .om{flex:1;min-width:0}
@@ -31,7 +31,7 @@
   .dlg-team-opt .om>span{display:block;font-size:max(var(--fs-min),12px);line-height:max(var(--lh-min),18px);color:var(--muted)}
   .dlg-team-g2{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
   @media (min-width:768px){ .dlg-team-g2{grid-template-columns:repeat(2,minmax(0,1fr))} }
-  .dlg-team-box{border:1px solid var(--line);border-radius:8px;min-width:0}
+  .dlg-team-box{border:0;border-radius:var(--r-in);background:var(--surface2);min-width:0}
   .dlg-team-li{display:flex;gap:10px;align-items:center;min-height:52px;padding:8px 12px;border-top:1px solid var(--line);min-width:0;flex-wrap:wrap}
   .dlg-team-li:first-child{border-top:0}
   .dlg-team-li .mm{flex:1 1 160px;min-width:0}
@@ -41,19 +41,18 @@
   .dlg-team-li[role=checkbox],.dlg-team-opt[role=checkbox]{cursor:pointer}
   .dlg-team-cb{flex:none;width:22px;height:22px;border-radius:6px;border:2px solid var(--input);display:flex;align-items:center;justify-content:center;font-size:max(var(--fs-min),13px);font-weight:800;color:#fff}
   .dlg-team-cb.on{background:var(--primary);border-color:var(--primary)}
-  .dlg-team-minutes{background:var(--surface2);border-radius:8px;padding:12px;font-size:max(var(--fs-min),14px);line-height:max(var(--lh-min),22px)}
-  .dlg-team-minutes.open{max-height:280px;overflow:auto;background:var(--surface);border:1px solid var(--line)}
+  .dlg-team-minutes{background:var(--surface2);border-radius:var(--r-in);padding:12px;font-size:max(var(--fs-min),14px);line-height:max(var(--lh-min),22px)}
+  .dlg-team-minutes.open{max-height:280px;overflow:auto;background:var(--surface2);border:0}
   .dlg-team-minutes p{margin:0 0 8px}
   .dlg-team-minutes h4{margin:12px 0 4px;font-size:max(var(--fs-min),13px);line-height:max(var(--lh-min),20px);color:var(--muted)}
   .dlg-team-minutes h4:first-child{margin-top:0}
   .dlg-team-sum{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:max(var(--fs-min),13px);line-height:max(var(--lh-min),20px)}
-  .dlg-team-seg{display:inline-flex;border:1px solid var(--input);border-radius:8px;overflow:hidden;flex-wrap:wrap}
-  .dlg-team-seg span{min-height:38px;padding:0 12px;display:flex;align-items:center;font-size:max(var(--fs-min),13px);font-weight:600;border-left:1px solid var(--line)}
-  .dlg-team-seg span:first-child{border-left:0}
-  .dlg-team-seg span.on{background:var(--sel);color:var(--press)}
+  .dlg-team-seg{display:inline-flex;border:0;border-radius:999px;padding:3px;background:var(--fill);overflow:hidden;flex-wrap:wrap}
+  .dlg-team-seg span{min-height:38px;padding:0 12px;display:flex;align-items:center;font-size:max(var(--fs-min),13px);font-weight:600;border-radius:999px}
+  .dlg-team-seg span.on{background:var(--surface);color:var(--text);font-weight:600;box-shadow:0 3px 8px rgba(0,0,0,.12),0 0 0 .5px rgba(0,0,0,.04)}
   .dlg-team-color{display:flex;gap:8px;flex-wrap:wrap}
-  .dlg-team-color i{width:32px;height:32px;border-radius:8px;display:flex;align-items:center;justify-content:center;color:#fff;font-style:normal;font-weight:800;font-size:max(var(--fs-min),14px)}
-  .dlg-team-run{border:1px solid var(--line);border-radius:8px;padding:10px 12px;min-width:0}
+  .dlg-team-color i{width:32px;height:32px;border-radius:999px;display:flex;align-items:center;justify-content:center;color:#fff;font-style:normal;font-weight:800;font-size:max(var(--fs-min),14px)}
+  .dlg-team-run{border:0;border-radius:var(--r-in);background:var(--surface2);padding:10px 12px;min-width:0}
   .dlg-team-run b{display:block;font-size:max(var(--fs-min),13px);line-height:max(var(--lh-min),20px);overflow-wrap:anywhere}
   @media (max-width:767px){
     .dlg-team-opt .om b,.dlg-team-li .mm b,.dlg-team-fix b{font-size:16px;line-height:24px}

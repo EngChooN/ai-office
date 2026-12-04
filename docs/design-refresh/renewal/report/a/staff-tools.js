@@ -10,34 +10,33 @@
     .stafftools-head .hm{flex:1 1 160px;min-width:0}
     .stafftools-head .hm b{display:block;font-size:18px;line-height:26px}
     .stafftools-head .hm span{font-size:max(var(--fs-min),12px);line-height:max(var(--lh-min),18px);color:var(--muted)}
-    .stafftools-folder{display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:4px 10px;border:1px solid var(--line);border-radius:8px;font-size:max(var(--fs-min),12px);line-height:max(var(--lh-min),18px);background:var(--surface);overflow-wrap:anywhere}
+    .stafftools-folder{display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:4px 12px;border:0;border-radius:999px;font-size:max(var(--fs-min),12px);line-height:max(var(--lh-min),18px);background:var(--fill);overflow-wrap:anywhere}
     .stafftools-tabs .tabs{min-width:max-content;border-bottom:0}
     .stafftools-tabs{border-bottom:1px solid var(--line)}
-    .stafftools-diff{font:max(var(--fs-min),12px)/max(var(--lh-min),20px) ui-monospace,SFMono-Regular,Menlo,monospace;margin:0;background:var(--surface);min-width:max-content}
+    .stafftools-diff{font:max(var(--fs-min),12px)/max(var(--lh-min),20px) ui-monospace,SFMono-Regular,Menlo,monospace;margin:0;background:transparent;min-width:max-content}
     .stafftools-diff div{white-space:pre;padding:0 12px 0 0;display:flex}
     .stafftools-diff div i{font-style:normal;width:40px;flex:none;text-align:right;padding-right:8px;color:var(--muted);user-select:none}
     .stafftools-diff div b{font-weight:400;width:16px;flex:none;text-align:center}
     .stafftools-diff .add{background:#E6F6EC}
     .stafftools-diff .del{background:#FDECEA}
-    .stafftools-diff .hunk{background:var(--surface2);color:var(--muted)}
+    .stafftools-diff .hunk{background:var(--fill);color:var(--muted)}
     .stafftools-file{display:flex;align-items:center;gap:10px;min-height:56px;padding:8px 16px;border-top:1px solid var(--line);min-width:0}
-    .stafftools-file.sel{background:var(--sel);box-shadow:inset 3px 0 0 var(--primary)}
+    .stafftools-file.sel{background:var(--fill)}
     .stafftools-file .fm{flex:1;min-width:0}
     .stafftools-file .fm b{display:block;font-size:max(var(--fs-min),13px);line-height:max(var(--lh-min),20px);font-weight:600;overflow-wrap:anywhere}
     .stafftools-file .fm span{font-size:max(var(--fs-min),12px);line-height:max(var(--lh-min),18px);color:var(--muted);overflow-wrap:anywhere}
     .stafftools-num{font-size:max(var(--fs-min),12px);line-height:max(var(--lh-min),18px);font-weight:600;white-space:nowrap;flex:none}
     .stafftools-num .a{color:var(--ok)} .stafftools-num .d{color:var(--err)}
-    .stafftools-seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1px solid var(--input);border-radius:8px;overflow:hidden;margin-top:12px}
-    .stafftools-seg span{display:flex;align-items:center;justify-content:center;min-height:40px;padding:4px;font-size:max(var(--fs-min),13px);line-height:max(var(--lh-min),18px);font-weight:600;color:var(--muted);text-align:center;border-left:1px solid var(--input)}
-    .stafftools-seg span:first-child{border-left:0}
-    .stafftools-seg span.on{background:var(--sel);color:var(--press)}
+    .stafftools-seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:0;border-radius:999px;margin-top:12px;background:var(--fill);padding:3px}
+    .stafftools-seg span{display:flex;align-items:center;justify-content:center;min-height:40px;padding:4px;font-size:max(var(--fs-min),13px);line-height:max(var(--lh-min),18px);font-weight:600;color:var(--muted);text-align:center;border:0;border-radius:999px}
+    .stafftools-seg span.on{background:var(--surface);color:var(--text);font-weight:600;box-shadow:0 3px 8px rgba(0,0,0,.12),0 0 0 .5px rgba(0,0,0,.04)}
     .stafftools-tool .tt{display:flex;align-items:center;gap:8px}
     .stafftools-tool .tt b{flex:1;min-width:0;font-size:max(var(--fs-min),15px);line-height:max(var(--lh-min),22px)}
-    .stafftools-out{font:max(var(--fs-min),12px)/max(var(--lh-min),18px) ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--surface2);border-radius:8px;padding:10px 12px;white-space:pre;margin:0;min-width:max-content}
+    .stafftools-out{font:max(var(--fs-min),12px)/max(var(--lh-min),18px) ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--surface2);border-radius:var(--r-in);padding:10px 12px;white-space:pre;margin:0;min-width:max-content}
     .stafftools-cmt{display:flex;flex-direction:column;gap:12px}
     .stafftools-tabs .tabs{align-items:center}
     .stafftools-tabs .advgrp{display:inline-flex;align-items:center;gap:4px;margin-left:8px;padding-left:12px;border-left:1px solid var(--line)}
-    .stafftools-tabs .advgrp .al{display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:4px;background:var(--surface2);color:var(--text);font-size:max(var(--fs-min),12px);font-weight:650;white-space:nowrap}
+    .stafftools-tabs .advgrp .al{display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:999px;background:var(--surface2);color:var(--text);font-size:max(var(--fs-min),12px);font-weight:650;white-space:nowrap}
     .stafftools-sum{display:flex;flex-direction:column;gap:12px}
     .stafftools-sum h3{margin:0;font-size:17px;line-height:26px}
     .stafftools-sum ul{margin:0;padding-left:20px;font-size:max(var(--fs-min),14px);line-height:max(var(--lh-min),22px)}
@@ -47,12 +46,12 @@
     .stafftools-where{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:max(var(--fs-min),13px);line-height:max(var(--lh-min),20px);color:var(--muted)}
     .stafftools-where b{color:var(--text)}
     .stafftools-ws h3{margin:0;font-size:16px;line-height:24px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-    .stafftools-ws .al{display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:4px;background:var(--surface2);color:var(--text);font-size:max(var(--fs-min),12px);font-weight:650}
+    .stafftools-ws .al{display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:999px;background:var(--surface2);color:var(--text);font-size:max(var(--fs-min),12px);font-weight:650}
     .stafftools-ws .cd{font-size:max(var(--fs-min),13px);line-height:max(var(--lh-min),20px);color:var(--muted);margin:4px 0 8px}
     .stafftools-wr{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;min-height:56px;padding:8px 0;border-top:1px solid var(--line);min-width:0}
     .stafftools-wr .wl{flex:1 1 180px;min-width:0;font-size:max(var(--fs-min),14px);line-height:max(var(--lh-min),20px);font-weight:600}
     .stafftools-wr .wl span{display:block;font-size:max(var(--fs-min),12px);line-height:max(var(--lh-min),18px);font-weight:400;color:var(--muted)}
-    .stafftools-sel{display:inline-flex;align-items:center;justify-content:space-between;gap:8px;min-width:180px;min-height:40px;padding:0 12px;border:1px solid var(--input);border-radius:8px;background:var(--surface);font-size:max(var(--fs-min),14px);font-weight:600}
+    .stafftools-sel{display:inline-flex;align-items:center;justify-content:space-between;gap:8px;min-width:180px;min-height:40px;padding:0 12px;border:1px solid var(--input);border-radius:var(--r-in);background:var(--surface);font-size:max(var(--fs-min),14px);font-weight:600}
     .stafftools-sw{flex:none;width:44px;height:26px;border-radius:13px;background:var(--input);position:relative;border:0}
     .stafftools-sw::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff}
     .stafftools-sw.on{background:var(--primary)}
@@ -64,10 +63,9 @@
     /* 닫힌 '고급' 안 내용은 자리를 차지하지 않게(닫혀 있을 때 안쪽 버튼이 다른 줄과 겹쳐 잡히지 않게) */
     .stafftools-sum details.adv:not([open])>.adv-b{display:none}
     .stafftools-resume .rd{font-size:max(var(--fs-min),14px);line-height:max(var(--lh-min),22px)}
-    .stafftools-sg{display:inline-flex;border:1px solid var(--input);border-radius:8px;overflow:hidden;max-width:100%}
-    .stafftools-sg span{display:flex;align-items:center;justify-content:center;min-height:38px;padding:0 12px;font-size:max(var(--fs-min),13px);font-weight:600;color:var(--muted);border-left:1px solid var(--input);white-space:nowrap}
-    .stafftools-sg span:first-child{border-left:0}
-    .stafftools-sg span.on{background:var(--sel);color:var(--press)}
+    .stafftools-sg{display:inline-flex;border:0;border-radius:999px;max-width:100%;background:var(--fill);padding:3px}
+    .stafftools-sg span{display:flex;align-items:center;justify-content:center;min-height:38px;padding:0 12px;font-size:max(var(--fs-min),13px);font-weight:600;color:var(--muted);white-space:nowrap;border:0;border-radius:999px}
+    .stafftools-sg span.on{background:var(--surface);color:var(--text);font-weight:600;box-shadow:0 3px 8px rgba(0,0,0,.12),0 0 0 .5px rgba(0,0,0,.04)}
     .stafftools-use{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:max(var(--fs-min),14px);line-height:max(var(--lh-min),22px)}
     .stafftools-lv{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:8px}
     .stafftools-lv .lm{flex:1 1 160px;min-width:0;font-size:max(var(--fs-min),13px);line-height:max(var(--lh-min),20px)}
@@ -111,7 +109,7 @@
       ${o.tools || ''}<div>${files.map((f, i) => fileRow(f, i === (o.sel ?? 0))).join('')}</div>
       ${o.more ? `<div class="pane-pad" style="border-top:1px solid var(--line);padding-top:8px;padding-bottom:8px"><button class="more-link">${o.more}</button></div>` : ''}</section>`;
   const DIFF = [['hunk', '', '', '@@ 결제 버튼 문구 · 24줄 근처 @@'], ['', '24', ' ', '  return ('], ['del', '25', '−', '    <Button onClick={pay}>결제</Button>'], ['add', '25', '+', '    <Button onClick={pay} disabled={busy}>{busy ? \'결제하는 중…\' : \'결제하기\'}</Button>'], ['add', '26', '+', '    {error && <ErrorLine text="결제하지 못했어요. 카드 정보를 확인한 뒤 다시 시도해 주세요." onRetry={pay} />}'], ['', '27', ' ', '  );'], ['hunk', '', '', '@@ 영수증 열기 · 58줄 근처 @@'], ['add', '58', '+', '  const receipt = await api.receipt(orderId, { locale: \'ko-KR\', currency: \'KRW\' });']];
-  const diff = () => `<div class="hscroll" style="border:1px solid var(--line);border-radius:8px"><div class="stafftools-diff">${DIFF.map(([c, n, s, t]) => `<div class="${c}"><i>${n}</i><b>${s}</b>${t.replace(/</g, '&lt;')}</div>`).join('')}</div></div>`;
+  const diff = () => `<div class="hscroll" style="border:0;border-radius:var(--r-in);background:var(--surface2)"><div class="stafftools-diff">${DIFF.map(([c, n, s, t]) => `<div class="${c}"><i>${n}</i><b>${s}</b>${t.replace(/</g, '&lt;')}</div>`).join('')}</div></div>`;
   // 바뀐 내용 요약: 기본 판단 자료. 버튼(이대로 두기·되돌리기)은 요약을 읽은 바로 아래에만 둔다
   const summary = (o = {}) => `<section class="pane pane-pad stafftools-sum" aria-label="바뀐 내용 요약">
       <div class="lbl-s" style="margin:0">${NAME.baek}가 바꾼 것 · ${o.at || '최근 14:12'}</div>

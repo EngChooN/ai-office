@@ -6,8 +6,8 @@
   const CSS = `<style>
   .updates-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-items:start}
   @media (min-width:1024px){ .updates-grid{grid-template-columns:minmax(0,1fr) 300px;gap:24px} }
-  .updates-ver{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:12px;min-width:0}
-  .updates-ver.new{border-color:#E8C35A;box-shadow:inset 0 3px 0 #D4A106}
+  .updates-ver{background:var(--surface);border:0;border-radius:var(--r-card);padding:16px;display:flex;flex-direction:column;gap:12px;min-width:0;box-shadow:var(--shadow-card)}
+  .updates-ver.new{box-shadow:inset 0 3px 0 #D4A106}
   .updates-ver.cur{box-shadow:inset 0 3px 0 var(--ok)}
   .updates-ver h3{font-size:18px;line-height:26px;margin:0;overflow-wrap:anywhere}
   .updates-arrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:max(var(--fs-min),13px);line-height:max(var(--lh-min),20px);color:var(--muted)}
@@ -100,7 +100,7 @@
     many: () => page(`${newCard({
       tag: '⏳ 새 버전 5개',
       body: `<p class="small muted" style="margin:0">v1.10.2부터 v1.11.0까지 5개를 한 번에 받아요. 건너뛴 버전 1개도 함께 설치돼요.</p>
-        <div style="border:1px solid var(--line);border-radius:8px">${[['v1.11.0', '12월 3일', '바뀐 점 5가지'], ['v1.10.5', '12월 1일', '바뀐 점 3가지'], ['v1.10.4', '11월 30일', '건너뛴 버전 · 바뀐 점 2가지']].map(([v, d, t]) => `<div class="updates-old"><div class="mm"><b>${v}</b><span>${d} · ${t}</span></div>${btn('펼치기', 'ghost', { icon: 'down' })}</div>`).join('')}
+        <div style="border:0;border-radius:var(--r-in);background:var(--surface2);overflow:hidden">${[['v1.11.0', '12월 3일', '바뀐 점 5가지'], ['v1.10.5', '12월 1일', '바뀐 점 3가지'], ['v1.10.4', '11월 30일', '건너뛴 버전 · 바뀐 점 2가지']].map(([v, d, t]) => `<div class="updates-old"><div class="mm"><b>${v}</b><span>${d} · ${t}</span></div>${btn('펼치기', 'ghost', { icon: 'down' })}</div>`).join('')}
           <div class="updates-old"><span class="small muted grow">함께 받는 이전 새 버전</span>${btn('2개 더 보기', 'ghost')}</div></div>`
     })}${curCard()}
       <div class="between"><div class="inp" style="flex:1 1 220px;max-width:360px">${ic('search', 16)}<span class="ph">지난 버전 38개에서 찾기</span></div><div class="chips">${R.chip('전체', true)}${R.chip('새 기능')}${R.chip('고친 점')}</div></div>

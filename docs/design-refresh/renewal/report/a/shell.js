@@ -6,9 +6,11 @@
 
   const CSS = `<style>
     .shell-bell{position:relative}
-    .shell-dev{display:inline-flex;align-items:center;gap:6px;height:40px;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:var(--surface);font-size:max(var(--fs-min),13px);line-height:max(var(--lh-min),20px);font-weight:600;white-space:nowrap}
-    .shell-dev.off{border-color:#F09A90;color:var(--err);background:var(--errbg)}
-    .shell-run{display:inline-flex;align-items:center;gap:6px;height:40px;padding:0 12px;border-radius:8px;background:var(--sel);color:var(--press);font-size:max(var(--fs-min),13px);line-height:max(var(--lh-min),20px);font-weight:700;white-space:nowrap}
+    .shell-dev{display:inline-flex;align-items:center;gap:6px;height:40px;padding:0 14px;border:0;border-radius:999px;background:var(--fill);font-size:max(var(--fs-min),13px);line-height:max(var(--lh-min),20px);font-weight:600;white-space:nowrap}
+    .shell-dev.off{color:var(--err);background:rgba(192,35,27,.12)}
+    .glass .shell-dev.off{color:#6E120C}
+    .glass .shell-auto{color:#5C3200}
+    .shell-run{display:inline-flex;align-items:center;gap:6px;height:40px;padding:0 14px;border-radius:999px;background:rgba(10,100,214,.12);color:var(--press);font-size:max(var(--fs-min),13px);line-height:max(var(--lh-min),20px);font-weight:700;white-space:nowrap}
     .shell-dim{opacity:.45;pointer-events:none}
     .shell-veil{position:fixed;inset:0;z-index:29;background:rgba(0,0,0,.2)}
     .shell-drawer h2{font-size:18px;line-height:26px;margin:0}
@@ -22,18 +24,18 @@
     .shell-note .na .hstack{flex-wrap:wrap}
     .shell-note .nm .impact span{display:inline-flex;font-size:inherit;line-height:inherit;color:var(--text)}
     .shell-more{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-    .shell-more div{display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 4px;border:1px solid var(--line);border-radius:12px;font-size:max(var(--fs-min),12px);line-height:max(var(--lh-min),16px);font-weight:600;text-align:center;position:relative;min-width:0}
-    .shell-more div.first{grid-column:1/-1;flex-direction:row;justify-content:flex-start;gap:10px;padding:12px;font-size:max(var(--fs-min),14px);line-height:max(var(--lh-min),20px);background:var(--sel);border-color:var(--primary);color:var(--press)}
+    .shell-more div{display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 4px;border:0;border-radius:var(--r-in);background:var(--surface2);font-size:max(var(--fs-min),12px);line-height:max(var(--lh-min),16px);font-weight:600;text-align:center;position:relative;min-width:0}
+    .shell-more div.first{grid-column:1/-1;flex-direction:row;justify-content:flex-start;gap:10px;padding:12px;font-size:max(var(--fs-min),14px);line-height:max(var(--lh-min),20px);background:var(--sel);color:var(--press)}
     .shell-more .count{position:absolute;top:6px;right:6px}
     .shell-parts{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:8px}
-    .shell-parts div{border:1px dashed var(--input);border-radius:8px;padding:8px 10px;font-size:max(var(--fs-min),12px);line-height:max(var(--lh-min),18px);color:var(--muted);min-width:0}
+    .shell-parts div{border:0;border-radius:var(--r-in);background:var(--surface2);padding:8px 10px;font-size:max(var(--fs-min),12px);line-height:max(var(--lh-min),18px);color:var(--muted);min-width:0}
     .shell-parts b{display:block;color:var(--text);font-size:max(var(--fs-min),13px)}
     /* 빈 사무실·연결 오류 띠: 설명은 전체 폭, 버튼은 그 아래(복구 행동 하나를 먼저) */
     .shell-ban .banner{flex-direction:column;align-items:stretch;gap:12px}
     .shell-ban .banner .ba{flex-wrap:wrap}
     @media (max-width:767px){.shell-ban .banner .ba{flex-direction:column}.shell-ban .banner .ba .btn{width:100%}}
     /* 메뉴 맨 아래 업무 모드 스위치(PC만, 폰·태블릿은 설정 › 일반) */
-    .shell-wm{display:flex;align-items:center;gap:8px;min-height:40px;padding:0 6px;border:0;background:none;font:inherit;font-size:max(var(--fs-min),13px);line-height:max(var(--lh-min),18px);font-weight:600;color:var(--text);width:100%;text-align:left;border-radius:8px}
+    .shell-wm{display:flex;align-items:center;gap:8px;min-height:40px;padding:0 6px;border:0;background:none;font:inherit;font-size:max(var(--fs-min),13px);line-height:max(var(--lh-min),18px);font-weight:600;color:var(--text);width:100%;text-align:left;border-radius:10px}
     .shell-wm .wl{flex:1;min-width:0}
     .shell-wm i{width:36px;height:20px;border-radius:10px;background:#C5CEDC;position:relative;flex:none}
     .shell-wm i::after{content:"";position:absolute;top:3px;left:3px;width:14px;height:14px;border-radius:50%;background:#fff}
@@ -41,12 +43,12 @@
     .shell-wm.on i::after{left:19px}
     .shell-wm em{font-style:normal;font-size:max(var(--fs-min),12px);color:var(--muted)}
     /* 자동 승인 켜짐 배지(위 막대, 누르면 설정으로) */
-    .shell-auto{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 12px;border:1px solid #E7B949;border-radius:8px;background:var(--waitbg);color:var(--wait);font:inherit;font-size:max(var(--fs-min),13px);line-height:max(var(--lh-min),20px);font-weight:700;white-space:nowrap}
-    .shell-auto-ph{display:flex;align-items:center;gap:10px;min-height:56px;padding:8px 16px;border:1px solid #E7B949;border-radius:12px;background:var(--waitbg);color:var(--wait);min-width:0}
+    .shell-auto{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 14px;border:0;border-radius:999px;background:rgba(255,149,0,.16);color:var(--wait);font:inherit;font-size:max(var(--fs-min),13px);line-height:max(var(--lh-min),20px);font-weight:700;white-space:nowrap}
+    .shell-auto-ph{display:flex;align-items:center;gap:10px;min-height:56px;padding:8px 16px;border:0;border-radius:var(--r-card);background:var(--waitbg);color:var(--wait);min-width:0}
     .shell-auto-ph .cm{flex:1;min-width:0}
     .shell-auto-ph .cm b{display:block}
     .shell-auto-ph .cm span{display:block;color:var(--text)}
-    .shell-msw{display:flex;align-items:center;gap:12px;min-height:56px;padding:8px 12px;border:1px solid var(--line);border-radius:12px;min-width:0}
+    .shell-msw{display:flex;align-items:center;gap:12px;min-height:56px;padding:8px 12px;border:0;border-radius:var(--r-in);background:var(--surface2);min-width:0}
     .shell-msw .cm{flex:1;min-width:0}
     .shell-msw .cm b{display:block}
     .shell-msw .cm span{display:block;color:var(--muted)}

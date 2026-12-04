@@ -5,14 +5,14 @@
 
   const CSS = `<style>
     .manuals-steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px;counter-reset:st}
-    .manuals-steps li{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid var(--line);border-radius:8px;min-width:0;font-size:max(var(--fs-min),14px);line-height:max(var(--lh-min),20px)}
-    .manuals-steps li::before{counter-increment:st;content:counter(st);width:24px;height:24px;border-radius:50%;background:var(--sel);color:var(--press);font-size:max(var(--fs-min),12px);font-weight:700;display:flex;align-items:center;justify-content:center;flex:none}
+    .manuals-steps li{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:0;border-radius:var(--r-in);min-width:0;font-size:max(var(--fs-min),14px);line-height:max(var(--lh-min),20px);background:var(--surface2)}
+    .manuals-steps li::before{counter-increment:st;content:counter(st);width:24px;height:24px;border-radius:50%;background:var(--fill);color:var(--text);font-size:max(var(--fs-min),12px);font-weight:700;display:flex;align-items:center;justify-content:center;flex:none}
     .manuals-steps li .sm{flex:1;min-width:0;overflow-wrap:anywhere}
     .manuals-steps li .sm span{display:block;font-size:max(var(--fs-min),12px);line-height:max(var(--lh-min),18px);color:var(--muted)}
-    .manuals-scope{display:inline-flex;align-items:center;height:24px;padding:0 8px;border-radius:4px;font-size:max(var(--fs-min),12px);line-height:max(var(--lh-min),18px);font-weight:600;background:var(--surface2);color:var(--text);white-space:nowrap}
+    .manuals-scope{display:inline-flex;align-items:center;height:24px;padding:0 8px;border-radius:999px;font-size:max(var(--fs-min),12px);line-height:max(var(--lh-min),18px);font-weight:600;background:var(--fill);color:var(--text);white-space:nowrap}
     .manuals-who{display:flex;flex-wrap:wrap;gap:8px}
-    .manuals-who>span{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 12px 0 6px;border:1px solid var(--input);border-radius:8px;font-size:max(var(--fs-min),13px);font-weight:600;background:var(--surface)}
-    .manuals-who>span.on{background:var(--sel);border-color:var(--primary);color:var(--press)}
+    .manuals-who>span{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 12px 0 6px;border:0;border-radius:999px;font-size:max(var(--fs-min),13px);font-weight:600;background:var(--fill)}
+    .manuals-who>span.on{background:var(--surface);box-shadow:inset 0 0 0 2px var(--primary);color:var(--text)}
   </style>`;
 
   // { id, t, team(여러 명), users:[직원], steps, scope }

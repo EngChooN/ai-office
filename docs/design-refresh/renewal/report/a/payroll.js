@@ -30,8 +30,8 @@
     .payroll-sv{font-size:max(var(--fs-min),13px);line-height:max(var(--lh-min),20px);font-weight:650}
     .payroll-sv.ok{color:var(--ok)}
     .payroll-sv.fail{color:var(--err)}
-    .payroll-save.is-ok{background:var(--okbg);border-radius:8px;padding:8px}
-    .payroll-save.is-fail{background:var(--errbg);border-radius:8px;padding:8px}
+    .payroll-save.is-ok{background:var(--okbg);border-radius:var(--r-in);padding:8px}
+    .payroll-save.is-fail{background:var(--errbg);border-radius:var(--r-in);padding:8px}
     .payroll-svn{flex:1 1 100%;font-size:max(var(--fs-min),13px);line-height:max(var(--lh-min),20px);color:var(--text);padding-left:40px}
     .payroll-svn b{font-weight:650}
     @media (max-width:767px){.payroll-sv{font-size:16px;line-height:24px}.payroll-save .mm span{font-size:16px;line-height:24px}.payroll-svn{padding-left:0}}

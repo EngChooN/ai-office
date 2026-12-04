@@ -4,12 +4,12 @@
   const { ic, face, badge, btn, tabs, empty, toast, NAME } = R;
 
   const CSS = `<style>
-    .knowledge-kind{display:inline-flex;align-items:center;height:24px;padding:0 8px;border-radius:4px;font-size:max(var(--fs-min),12px);line-height:max(var(--lh-min),18px);font-weight:600;white-space:nowrap}
+    .knowledge-kind{display:inline-flex;align-items:center;height:24px;padding:0 10px;border-radius:999px;font-size:max(var(--fs-min),12px);line-height:max(var(--lh-min),18px);font-weight:600;white-space:nowrap}
     .knowledge-kind.learn{background:var(--sel);color:var(--press)}
     .knowledge-kind.fb{background:var(--waitbg);color:var(--wait)}
     .knowledge-kind.dec{background:var(--okbg);color:var(--ok)}
     .knowledge-tags{display:flex;flex-wrap:wrap;gap:6px}
-    .knowledge-tags span{font-size:max(var(--fs-min),12px);line-height:max(var(--lh-min),18px);padding:3px 8px;border-radius:4px;background:var(--surface2);color:var(--text);overflow-wrap:anywhere;max-width:100%}
+    .knowledge-tags span{font-size:max(var(--fs-min),12px);line-height:max(var(--lh-min),18px);padding:3px 10px;border-radius:999px;background:var(--fill);color:var(--text);overflow-wrap:anywhere;max-width:100%}
     .knowledge-sum{font-size:max(var(--fs-min),12px);line-height:max(var(--lh-min),18px);color:var(--muted);margin-top:4px}
     .knowledge-search{display:flex;gap:8px;align-items:center;flex-wrap:wrap;min-width:0}
     .knowledge-search .inp{flex:1 1 220px;max-width:420px}

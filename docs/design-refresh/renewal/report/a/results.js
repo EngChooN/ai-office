@@ -6,11 +6,11 @@
   const CSS = `<style>
     .results-filter{display:flex;flex-wrap:wrap;gap:8px;align-items:center;min-width:0}
     .results-filter .inp{flex:1 1 220px;max-width:360px}
-    .results-type{display:inline-flex;align-items:center;gap:4px;height:24px;padding:0 8px;border-radius:4px;font-size:max(var(--fs-min),12px);line-height:max(var(--lh-min),18px);font-weight:600;background:var(--surface2);color:var(--text);white-space:nowrap}
+    .results-type{display:inline-flex;align-items:center;gap:4px;height:24px;padding:0 10px;border-radius:999px;font-size:max(var(--fs-min),12px);line-height:max(var(--lh-min),18px);font-weight:600;background:var(--surface2);color:var(--text);white-space:nowrap}
     .results-day{font-size:max(var(--fs-min),12px);line-height:max(var(--lh-min),18px);font-weight:700;color:var(--muted);padding:10px 16px 6px;border-top:1px solid var(--line);background:var(--page)}
     .results-links{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
     @media (min-width:1024px){ .results-links{grid-template-columns:repeat(2,minmax(0,1fr))} }
-    .results-link{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;min-width:0;background:var(--surface)}
+    .results-link{display:flex;align-items:center;gap:10px;padding:10px 12px;border:0;border-radius:var(--r-in);min-width:0;background:var(--surface2)}
     .results-link .lm{flex:1;min-width:0}
     .results-link .lm b{display:block;font-size:max(var(--fs-min),13px);line-height:max(var(--lh-min),20px);overflow-wrap:anywhere}
     .results-link .lm span{font-size:max(var(--fs-min),12px);line-height:max(var(--lh-min),18px);color:var(--muted)}
@@ -27,10 +27,10 @@
     .results-site.m .rs-hero b{font-size:max(var(--fs-min),8px);line-height:max(var(--lh-min),10px)}
     .results-site.m .rs-nav{padding:2px 4px}
     .results-veil{position:fixed;inset:0;z-index:29;background:rgba(0,0,0,.36)}
-    .results-sheet{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--surface);border-radius:12px 12px 0 0;box-shadow:var(--shadow-win);padding:8px 16px 34px;display:flex;flex-direction:column}
+    .results-sheet{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--surface);border-radius:24px 24px 0 0;box-shadow:var(--shadow-win);padding:8px 16px 34px;display:flex;flex-direction:column}
     .results-sheet h2{font-size:20px;line-height:28px;margin:0 0 4px}
-    .results-mi{display:flex;align-items:center;gap:10px;min-height:48px;padding:0 8px;border:0;background:none;border-radius:8px;font:inherit;font-size:16px;line-height:24px;color:var(--text);text-align:left;width:100%}
-    .results-proposal{display:inline-flex;align-items:center;gap:4px;font-size:max(var(--fs-min),11px);line-height:max(var(--lh-min),16px);color:var(--press);background:var(--sel);border-radius:4px;padding:1px 6px;font-weight:600}
+    .results-mi{display:flex;align-items:center;gap:10px;min-height:48px;padding:0 8px;border:0;background:none;border-radius:10px;font:inherit;font-size:16px;line-height:24px;color:var(--text);text-align:left;width:100%}
+    .results-proposal{display:inline-flex;align-items:center;gap:4px;font-size:max(var(--fs-min),11px);line-height:max(var(--lh-min),16px);color:var(--press);background:var(--sel);border-radius:999px;padding:1px 8px;font-weight:600}
   </style>`;
 
   const TYPE = { doc: '문서', screen: '화면', file: '파일', report: '보고' };

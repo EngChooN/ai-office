@@ -46,10 +46,10 @@
   .dlg-work-sub .mm b{display:block;font-size:max(var(--fs-min),14px);line-height:max(var(--lh-min),20px);font-weight:600;overflow-wrap:anywhere}
   .dlg-work-sub .mm span{display:block;font-size:max(var(--fs-min),12px);line-height:max(var(--lh-min),18px);color:var(--muted)}
   .dlg-work-sub.done .mm b{color:var(--muted)}
-  .dlg-work-box{border:1px solid var(--line);border-radius:8px;min-width:0}
+  .dlg-work-box{border:0;border-radius:var(--r-in);background:var(--surface2);min-width:0}
   .dlg-work-num{flex:none;width:24px;height:24px;border-radius:50%;background:var(--surface2);display:flex;align-items:center;justify-content:center;font-size:max(var(--fs-min),12px);font-weight:700}
-  .dlg-work-view{border:1px solid var(--line);border-radius:8px;background:var(--surface2);min-height:280px;display:flex;flex-direction:column;gap:8px;padding:16px;min-width:0}
-  .dlg-work-view .pv-shot{aspect-ratio:16/9;border:1px solid var(--line);border-radius:6px}
+  .dlg-work-view{border:0;border-radius:var(--r-in);background:var(--surface2);min-height:280px;display:flex;flex-direction:column;gap:8px;padding:16px;min-width:0}
+  .dlg-work-view .pv-shot{aspect-ratio:16/9;border:0;border-radius:var(--r-in);box-shadow:var(--shadow-card)}
   .dlg-work-file{font-family:ui-monospace,Menlo,monospace;font-size:max(var(--fs-min),12px);line-height:max(var(--lh-min),18px);overflow-wrap:anywhere}
   /* 새 업무(B2-①): 폰은 전체 화면 시트, 버튼 셋은 취소 → 할 일에 넣기 → 맡기고 시작(맨 아래) 세로 */
   @media (max-width:767px){
@@ -62,9 +62,9 @@
   .dlg-work-sel{justify-content:space-between}
   .dlg-work-sel .grow{flex:1;min-width:0}
   .dlg-work-attach{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-  .dlg-work-chip{display:inline-flex;align-items:center;gap:6px;max-width:100%;min-height:40px;padding:0 0 0 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface2);font-size:max(var(--fs-min),13px);line-height:max(var(--lh-min),20px);min-width:0}
+  .dlg-work-chip{display:inline-flex;align-items:center;gap:6px;max-width:100%;min-height:40px;padding:0 0 0 12px;border:0;border-radius:999px;background:var(--fill);font-size:max(var(--fs-min),13px);line-height:max(var(--lh-min),20px);min-width:0}
   .dlg-work-chip span{min-width:0;overflow-wrap:anywhere}
-  .dlg-work-chip .x{flex:none;width:40px;height:40px;border:0;background:none;color:var(--muted);font-size:18px;border-radius:8px}
+  .dlg-work-chip .x{flex:none;width:40px;height:40px;border:0;background:none;color:var(--muted);font-size:18px;border-radius:999px}
   .dlg-work-swrow{display:flex;align-items:flex-start;gap:12px;min-width:0;cursor:pointer}
   .dlg-work-kvlink{padding:0}
   .dlg-work-swrow .sm{flex:1;min-width:0}
@@ -77,18 +77,18 @@
   .dlg-work-why{font-size:max(var(--fs-min),13px);line-height:max(var(--lh-min),20px);color:var(--muted);text-align:right}
   .dlg-work-pts{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px}
   .dlg-work-pts li{display:flex;gap:10px;align-items:flex-start;font-size:max(var(--fs-min),14px);line-height:max(var(--lh-min),22px);min-width:0}
-  .dlg-work-pts li .lb{flex:none;font-size:max(var(--fs-min),12px);line-height:max(var(--lh-min),18px);font-weight:700;border-radius:4px;padding:2px 8px;margin-top:2px}
+  .dlg-work-pts li .lb{flex:none;font-size:max(var(--fs-min),12px);line-height:max(var(--lh-min),18px);font-weight:700;border-radius:999px;padding:2px 10px;margin-top:2px}
   .dlg-work-pts li .lb.gone{background:var(--errbg);color:var(--err)}
   .dlg-work-pts li .lb.stay{background:var(--okbg);color:var(--ok)}
   .dlg-work-steps{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:max(var(--fs-min),14px);line-height:max(var(--lh-min),20px)}
-  .dlg-work-steps li{display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:0 10px;border:1px solid var(--line);border-radius:16px;background:var(--surface)}
-  .dlg-work-steps li.ok{color:var(--ok);background:var(--okbg);border-color:#A7E3BC}
-  .dlg-work-steps li.now{color:var(--press);background:var(--sel);border-color:var(--primary);font-weight:700}
+  .dlg-work-steps li{display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:0 12px;border:0;border-radius:999px;background:var(--fill)}
+  .dlg-work-steps li.ok{color:var(--ok);background:var(--okbg)}
+  .dlg-work-steps li.now{color:var(--primary);background:var(--surface);box-shadow:inset 0 0 0 2px var(--primary);font-weight:700}
   .dlg-work-steps .ar{border:0;background:none;padding:0;min-height:0;color:var(--muted)}
   @media (max-width:767px){
     .dlg-work-steps{flex-direction:column;align-items:stretch}
     .dlg-work-steps .ar{display:none}
-    .dlg-work-steps li{min-height:48px;font-size:16px;line-height:24px;border-radius:8px}
+    .dlg-work-steps li{min-height:48px;font-size:16px;line-height:24px;border-radius:var(--r-in)}
     .dlg-work-why,.dlg-work-swrow .sm span,.dlg-work-chip,.dlg-work-pts li .lb{font-size:16px;line-height:24px}
     .dlg-work-swrow .sm b,.dlg-work-pts li{font-size:16px;line-height:24px}
     .dlg-work-chip{min-height:48px}
@@ -176,7 +176,7 @@
   const viewer = (state) => win({
     cue: state === 'error', x: true, wide: true, title: '홈페이지 시안 (PC)',
     desc: '백서버 · 홈페이지 검토 · 오늘 14:32',
-    body: `<div class="between"><div class="hscroll dlg-work-tabs" style="border-bottom:0">${R.tabs([['실제 화면', null, true], ['원본 파일', null, false]])}</div><span style="display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 10px;border:1px solid var(--input);border-radius:8px;font-size:max(var(--fs-min),13px);font-weight:600">2번째 판 · 오늘 14:32${ic('down', 14)}</span></div>${artifactBody(state)}`,
+    body: `<div class="between"><div class="hscroll dlg-work-tabs" style="border-bottom:0">${R.tabs([['실제 화면', null, true], ['원본 파일', null, false]])}</div><span style="display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 12px;border:0;border-radius:999px;background:var(--fill);font-size:max(var(--fs-min),13px);font-weight:600">2번째 판 · 오늘 14:32${ic('down', 14)}</span></div>${artifactBody(state)}`,
     actions: `${btn('브라우저로 열기', 'secondary', { disabled: state !== 'ok' })}${btn('파일 위치 열기', 'secondary', { disabled: state !== 'ok' })}`
   });
 

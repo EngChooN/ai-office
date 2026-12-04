@@ -231,8 +231,17 @@ async function pixelCheck(page) {
         for (const b of r.getClientRects()) if (b.width > 2 && b.height > 2)
           items.push({ t: el.innerText.replace(/\s+/g, ' ').slice(0, 20), x: b.left + scrollX + 1, y: b.top + scrollY + 1, w: b.width - 2, h: b.height - 2, c: m.slice(0, 3) });
       }
+      // 유리 위 아이콘(비글자 3:1): 아이콘을 지운 캡처에서 아이콘 상자 안 모든 픽셀과 아이콘 색(currentColor)의 최저 대비
+      for (const sv of document.querySelectorAll('.glass svg, .gsub svg')) {
+        const b = sv.getBoundingClientRect();
+        if (b.width < 4 || sv.closest('.logo,.primary') || !sv.getClientRects().length) continue;
+        const host = sv.closest('[aria-label], button, a, .navitem') || sv.parentElement;
+        const name = (host.getAttribute('aria-label') || host.innerText || '').replace(/\s+/g, ' ').trim().slice(0, 14) || '아이콘';
+        const m = getComputedStyle(sv).color.match(/[\d.]+/g).map(Number);
+        items.push({ ic: true, t: name, x: b.left + scrollX, y: b.top + scrollY, w: b.width, h: b.height, c: m.slice(0, 3) });
+      }
       const st = document.createElement('style'); st.id = 'pxs';
-      st.textContent = '.glass,.glass *,.gsub,.gsub *{color:transparent!important;text-shadow:none!important}';
+      st.textContent = '.glass,.glass *,.gsub,.gsub *{color:transparent!important;text-shadow:none!important}.glass svg,.gsub svg{visibility:hidden!important}';
       document.head.append(st);
       if (fill) { const d = document.createElement('div'); d.id = 'pxf'; d.style.cssText = 'position:fixed;inset:0;z-index:1;background:' + fill; document.body.append(d); }
       return items;
@@ -245,7 +254,8 @@ async function pixelCheck(page) {
       const cv = document.createElement('canvas'); cv.width = im.width; cv.height = im.height;
       const g = cv.getContext('2d'); g.drawImage(im, 0, 0);
       const L = (r, gg, b) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(gg) + 0.0722 * f(b); };
-      let worst = { v: 99 };
+      let worst = { v: 99 }, worstIc = { v: 99 };
+      const icons = {};
       for (const it of items) {
         const w = Math.max(1, Math.floor(it.w)), h = Math.max(1, Math.floor(it.h));
         const d = g.getImageData(Math.floor(it.x), Math.floor(it.y), w, h).data;
@@ -253,10 +263,13 @@ async function pixelCheck(page) {
         for (let i = 0; i < d.length; i += 4) {
           const lb = L(d[i], d[i + 1], d[i + 2]);
           const v = (Math.max(lf, lb) + 0.05) / (Math.min(lf, lb) + 0.05);
-          if (v < worst.v) worst = { v, t: it.t, px: [d[i], d[i + 1], d[i + 2]] };
+          if (it.ic) {
+            if (v < worstIc.v) worstIc = { v, t: it.t, px: [d[i], d[i + 1], d[i + 2]] };
+            if (!(it.t in icons) || v < icons[it.t]) icons[it.t] = v;
+          } else if (v < worst.v) worst = { v, t: it.t, px: [d[i], d[i + 1], d[i + 2]] };
         }
       }
-      return { n: items.length, worst };
+      return { n: items.filter((x) => !x.ic).length, nIc: items.filter((x) => x.ic).length, worst, worstIc, icons };
     }, { shot, items });
     out[name] = res;
   }
@@ -447,6 +460,24 @@ for (const r of results) {
   }
 }
 console.log(`  전체 최저 ${pxMin.toFixed(2)} ${pxMin < MIN_CONTRAST ? '← 기준 미달' : '(기준 4.5 이상)'}`);
+
+// 아이콘: 칸·모드·배경(그대로/검정/흰색/줄무늬) 중 가장 나쁜 값을 아이콘별로
+console.log('\n── 유리 위 아이콘: 실제 합성 픽셀 최저 대비 (아이콘 상자 모든 픽셀, 기준 3) ──');
+let icMin = 99;
+for (const r of results) {
+  if (!r.px) continue;
+  const per = {};
+  let worstAt = '';
+  for (const [mode, fills] of Object.entries(r.px)) for (const [fill, v] of Object.entries(fills)) {
+    if (!v || !v.icons) continue;
+    for (const [k, x] of Object.entries(v.icons)) if (!(k in per) || x < per[k].v) per[k] = { v: x, at: `${mode}·${fill}` };
+  }
+  const list = Object.entries(per).sort((a, b) => a[1].v - b[1].v);
+  if (!list.length) continue;
+  list.forEach(([, x]) => { icMin = Math.min(icMin, x.v); });
+  console.log(`  ${r.theme} ${pad(r.page, 7)} ${pad(r.kind === 'phone' ? 390 : 1400, 5)} ` + list.map(([k, x]) => `${k} ${x.v.toFixed(2)}${x.v < 3 ? '!' : ''}(${x.at})`).join(' · '));
+}
+console.log(`  전체 최저 ${icMin.toFixed(2)} ${icMin < 3 ? '← 기준 미달' : '(기준 3 이상)'}`);
 
 console.log('\n── 흐림 보임: 그림 위 유리 빈 곳 선명도 (원본=1, 낮을수록 흐림) ──');
 for (const r of results) {

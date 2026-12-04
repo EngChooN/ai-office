@@ -21,9 +21,9 @@
   .onboarding-flow .no{width:28px;height:28px;border-radius:14px;background:var(--sel);color:var(--press);font-weight:800;display:flex;align-items:center;justify-content:center;flex:none}
   .onboarding-flow b{display:block;font-size:max(var(--fs-min),14px);line-height:max(var(--lh-min),20px)}
   .onboarding-flow span.d{font-size:max(var(--fs-min),12px);line-height:max(var(--lh-min),18px);color:var(--muted)}
-  .onboarding-hero{display:flex;align-items:center;gap:12px;padding:12px;border-radius:12px;background:var(--surface2)}
-  .onboarding-opt{border:1px solid var(--input);border-radius:12px;padding:12px;display:flex;gap:10px;align-items:flex-start;min-width:0;background:var(--surface)}
-  .onboarding-opt.sel{border-color:var(--primary);box-shadow:inset 0 0 0 1px var(--primary);background:var(--sel)}
+  .onboarding-hero{display:flex;align-items:center;gap:12px;padding:12px;border-radius:var(--r-card);background:var(--surface2)}
+  .onboarding-opt{border:0;border-radius:var(--r-card);padding:12px;display:flex;gap:10px;align-items:flex-start;min-width:0;background:var(--surface);box-shadow:var(--shadow-card)}
+  .onboarding-opt.sel{box-shadow:inset 0 0 0 2px var(--primary)}
   .onboarding-opt .om{flex:1;min-width:0}
   .onboarding-opt b{display:block;font-size:max(var(--fs-min),14px);line-height:max(var(--lh-min),20px)}
   .onboarding-opt span.d{font-size:max(var(--fs-min),12px);line-height:max(var(--lh-min),18px);color:var(--muted)}
@@ -37,27 +37,28 @@
   .onboarding-steps li.now>span:first-child{background:var(--primary);color:#fff}
   .onboarding-done{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;padding:8px 0}
   .onboarding-done .mk{width:64px;height:64px;border-radius:32px;background:var(--okbg);color:var(--ok);font-size:32px;font-weight:800;display:flex;align-items:center;justify-content:center}
-  .onboarding-guide{position:fixed;z-index:30;left:16px;right:16px;bottom:calc(98px + 12px);background:var(--surface);border:2px solid var(--primary);border-radius:12px;box-shadow:var(--shadow-win);padding:12px 16px;display:flex;flex-direction:column;gap:8px}
+  .onboarding-guide{position:fixed;z-index:30;left:16px;right:16px;bottom:calc(98px + 12px);background:var(--surface);border:2px solid var(--primary);border-radius:var(--r-card);box-shadow:var(--shadow-win);padding:12px 16px;display:flex;flex-direction:column;gap:8px}
   @media (min-width:768px){.onboarding-guide{left:auto;right:24px;bottom:24px;width:380px}}
-  .onboarding-ring{box-shadow:0 0 0 3px var(--surface),0 0 0 6px var(--primary);border-radius:12px}
+  .onboarding-ring{box-shadow:0 0 0 3px var(--surface),0 0 0 6px var(--primary);border-radius:var(--r-card)}
   .onboarding-spot{position:relative;z-index:31;box-shadow:0 0 0 4px var(--primary),0 0 0 9999px rgba(0,0,0,.45)}
-  .onboarding-coach{position:relative;z-index:32;background:var(--surface);border-radius:12px;padding:16px;box-shadow:var(--shadow-win);display:flex;flex-direction:column;gap:10px;max-width:480px}
+  .onboarding-coach{position:relative;z-index:32;background:var(--surface);border-radius:var(--r-card);padding:16px;box-shadow:var(--shadow-win);display:flex;flex-direction:column;gap:10px;max-width:480px}
   .onboarding-coach::before{content:"";position:absolute;top:-8px;left:32px;width:16px;height:16px;background:var(--surface);transform:rotate(45deg)}
   .onboarding-pips{display:flex;gap:6px;align-items:center;font-size:max(var(--fs-min),12px);line-height:max(var(--lh-min),18px);color:var(--muted);flex-wrap:wrap}
   .onboarding-pips i{display:inline-block;width:20px;height:4px;border-radius:2px;background:var(--line)}
   .onboarding-pips i.on{background:var(--primary)}
-  .onboarding-hint{position:relative;background:var(--sel);border:1px solid #B9C6F2;border-radius:12px;padding:12px 16px;display:flex;flex-direction:column;gap:8px;color:var(--text)}
-  .onboarding-hint::before{content:"";position:absolute;bottom:-8px;left:28px;width:14px;height:14px;background:var(--sel);border-right:1px solid #B9C6F2;border-bottom:1px solid #B9C6F2;transform:rotate(45deg)}
-  .onboarding-x{width:40px;height:40px;border:0;background:none;border-radius:8px;color:inherit;display:inline-flex;align-items:center;justify-content:center;flex:none}
+  .onboarding-hint{position:relative;background:var(--sel);border:0;border-radius:var(--r-card);padding:12px 16px;display:flex;flex-direction:column;gap:8px;color:var(--text)}
+  .onboarding-hint::before{content:"";position:absolute;bottom:-8px;left:28px;width:14px;height:14px;background:var(--sel);transform:rotate(45deg);border:0}
+  .glass .badge.info{background:rgba(10,100,214,.14)}
+  .onboarding-x{width:40px;height:40px;border:0;background:none;border-radius:999px;color:inherit;display:inline-flex;align-items:center;justify-content:center;flex:none}
   .onboarding-seats{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr));gap:12px}
-  .onboarding-seat{border:1px dashed var(--input);border-radius:12px;padding:12px;min-height:72px;display:flex;flex-direction:column;justify-content:center;color:var(--muted);font-size:max(var(--fs-min),13px);line-height:max(var(--lh-min),20px);background:var(--surface)}
+  .onboarding-seat{border:0;border-radius:var(--r-card);padding:12px;min-height:72px;display:flex;flex-direction:column;justify-content:center;color:var(--muted);font-size:max(var(--fs-min),13px);line-height:max(var(--lh-min),20px);background:var(--fill)}
   .onboarding-seat b{color:var(--text);font-size:max(var(--fs-min),14px)}
   .onboarding-mapwrap{position:relative}
   .onboarding-mapwrap .map{height:240px;filter:grayscale(1) brightness(.55)}
-  .onboarding-mapwrap .lab{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:rgba(23,32,51,.85);color:#fff;font-weight:700;border-radius:8px;padding:8px 14px;text-align:center;max-width:calc(100% - 32px)}
+  .onboarding-mapwrap .lab{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:rgba(23,32,51,.85);color:#fff;font-weight:700;border-radius:var(--r-in);padding:8px 14px;text-align:center;max-width:calc(100% - 32px)}
   .onboarding-opt.big{padding:16px}
   .onboarding-opt.big b{font-size:16px;line-height:24px}
-  .onboarding-blank{min-height:200px;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px 16px;border-radius:8px;background:var(--surface2);border:1px dashed var(--input);color:var(--muted);font-weight:650}
+  .onboarding-blank{min-height:200px;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px 16px;border-radius:var(--r-in);background:var(--surface2);border:0;color:var(--muted);font-weight:650}
   @media (max-width:767px){.onboarding-opt b,.onboarding-flow b{font-size:16px;line-height:24px}.onboarding-opt span.d,.onboarding-flow span.d{font-size:max(var(--fs-min),14px);line-height:max(var(--lh-min),22px)}}
   .onboarding-wrap.banner{flex-wrap:wrap}
   .onboarding-wrap.banner .bm{flex:1 1 240px}
@@ -169,7 +170,7 @@
       cue: true, steps: [4, 4, '끝'],
       title: '해냈어요!',
       body: `<div class="onboarding-done"><span class="mk" aria-hidden="true">✓</span><b style="font-size:16px;line-height:24px">처음부터 끝까지 한 번 해 봤어요</b><span class="small muted">일 시키기 → 결재하기 → 결과 받기</span></div>
-        <div class="card" style="background:var(--sel);border-color:#B9C6F2"><b style="display:block;font-size:16px;line-height:24px;color:var(--press)">다음: 첫 직원 데려오고 일 맡기기</b><div class="small" style="margin-top:4px">이제 진짜 회사 차례예요. 직원 한 명을 고르면 바로 방금처럼 첫 일을 적는 칸이 열려요. 직원 고르기 → 첫 일 적기, 두 단계로 이어져요.</div></div>
+        <div class="card" style="background:var(--sel)"><b style="display:block;font-size:16px;line-height:24px;color:var(--press)">다음: 첫 직원 데려오고 일 맡기기</b><div class="small" style="margin-top:4px">이제 진짜 회사 차례예요. 직원 한 명을 고르면 바로 방금처럼 첫 일을 적는 칸이 열려요. 직원 고르기 → 첫 일 적기, 두 단계로 이어져요.</div></div>
         <div class="stats"><div class="stat"><span>연습 보상</span><b>${ic('coin', 16)} 코인 +300</b></div><div class="stat"><span>걸린 시간</span><b>2분 10초</b></div></div>
         <div><div class="lbl-s">원하면 더 해 보기 (선택)</div>
           <div class="mrow">${ic('meeting')}<div class="mm"><b>회의 열기 연습</b><span>약 3분 · AI 사용량 없음</span></div>${btn('시작', 'secondary')}</div>

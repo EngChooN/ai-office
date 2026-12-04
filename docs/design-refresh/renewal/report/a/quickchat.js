@@ -13,7 +13,7 @@
     .quickchat-rh .rm b{display:block;font-size:16px;line-height:24px;overflow-wrap:anywhere}
     .quickchat-rh .rm span{font-size:max(var(--fs-min),12px);line-height:max(var(--lh-min),18px);color:var(--muted)}
     .quickchat-foot{padding:12px 16px 16px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:8px}
-    .quickchat-ask{margin-top:8px;border:2px solid #E7B949;border-radius:12px;padding:12px;background:var(--surface);display:flex;flex-direction:column;gap:8px}
+    .quickchat-ask{margin-top:8px;border:0;border-radius:var(--r-card);padding:12px;background:var(--surface);display:flex;flex-direction:column;gap:8px;box-shadow:inset 0 0 0 2px #E7B949}
     .quickchat-ask .act{display:flex;gap:8px;flex-wrap:wrap}
     .quickchat-ask .path{font-size:max(var(--fs-min),12px);line-height:max(var(--lh-min),18px);color:var(--muted);overflow-wrap:anywhere}
     .quickchat-line{align-self:center;font-size:max(var(--fs-min),12px);line-height:max(var(--lh-min),18px);color:var(--muted);text-align:center;display:inline-flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:center}

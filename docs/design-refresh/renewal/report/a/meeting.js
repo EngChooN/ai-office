@@ -7,22 +7,22 @@
   const CSS = `<style>
     @media (min-width:768px){.split>.aside.meeting-aside{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr));align-items:start}}
     .meeting-who{display:flex;gap:8px;flex-wrap:wrap}
-    .meeting-who .p{display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:8px;padding:4px 10px 4px 4px;font-size:max(var(--fs-min),13px);line-height:max(var(--lh-min),20px);background:var(--surface)}
-    .meeting-who .p.talk{border:2px solid var(--primary);padding:3px 9px 3px 3px;background:var(--sel);font-weight:650}
+    .meeting-who .p{display:flex;align-items:center;gap:6px;border:0;border-radius:999px;padding:4px 12px 4px 4px;font-size:max(var(--fs-min),13px);line-height:max(var(--lh-min),20px);background:var(--fill)}
+    .meeting-who .p.talk{background:var(--sel);font-weight:650;box-shadow:inset 0 0 0 2px var(--primary)}
     .meeting-log{display:flex;flex-direction:column;gap:12px;max-width:720px}
-    .meeting-dec{border:2px solid #E7B949;background:var(--waitbg);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:10px}
+    .meeting-dec{border:0;background:var(--waitbg);border-radius:var(--r-card);padding:14px;display:flex;flex-direction:column;gap:10px}
     .meeting-dec h3{margin:0;font-size:max(var(--fs-min),15px);line-height:max(var(--lh-min),22px);color:var(--wait)}
     .meeting-opt{display:flex;flex-direction:column;gap:8px}
-    .meeting-opt label{display:flex;gap:10px;align-items:flex-start;background:var(--surface);border:1px solid var(--input);border-radius:8px;padding:10px 12px;font-size:max(var(--fs-min),14px);line-height:max(var(--lh-min),20px);min-width:0}
-    .meeting-opt label.on{border:2px solid var(--primary);padding:9px 11px;background:var(--sel)}
+    .meeting-opt label{display:flex;gap:10px;align-items:flex-start;background:var(--surface);border:0;border-radius:var(--r-in);padding:10px 12px;font-size:max(var(--fs-min),14px);line-height:max(var(--lh-min),20px);min-width:0}
+    .meeting-opt label.on{background:var(--sel);box-shadow:inset 0 0 0 2px var(--primary)}
     .meeting-opt .rd{width:18px;height:18px;border-radius:50%;border:2px solid var(--input);flex:none;margin-top:1px;background:#fff}
     .meeting-opt label.on .rd{border:5px solid var(--primary)}
     .meeting-round{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:max(var(--fs-min),12px);line-height:max(var(--lh-min),18px);color:var(--muted)}
     .meeting-round .progress{flex:1 1 160px}
-    .meeting-seg{display:inline-flex;border:1px solid var(--input);border-radius:8px;overflow:hidden}
-    .meeting-seg span{min-height:40px;padding:0 16px;display:inline-flex;align-items:center;font-size:max(var(--fs-min),13px);font-weight:600;color:var(--muted);border-left:1px solid var(--line)}
+    .meeting-seg{display:inline-flex;border:0;border-radius:999px;overflow:hidden;background:var(--fill)}
+    .meeting-seg span{min-height:40px;padding:0 16px;display:inline-flex;align-items:center;font-size:max(var(--fs-min),13px);font-weight:600;color:var(--muted);border-left:0;border-radius:999px}
     .meeting-seg span:first-child{border-left:0}
-    .meeting-seg span.on{background:var(--sel);color:var(--press)}
+    .meeting-seg span.on{background:var(--surface);color:var(--text);box-shadow:0 3px 8px rgba(0,0,0,.12),0 0 0 .5px rgba(0,0,0,.04)}
     .meeting-todo{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;font-size:max(var(--fs-min),13px);line-height:max(var(--lh-min),20px)}
     .meeting-todo li{display:flex;gap:8px;align-items:flex-start;min-width:0}
     .meeting-todo li .mm{flex:1;min-width:0;overflow-wrap:anywhere}

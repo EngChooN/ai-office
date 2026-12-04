@@ -49,6 +49,17 @@
     download: '<path d="M10 3.5v9M6 9l4 4 4-4M4 16.5h12"/>',
     eye: '<path d="M2.5 10s2.8-5 7.5-5 7.5 5 7.5 5-2.8 5-7.5 5-7.5-5-7.5-5z"/><circle cx="10" cy="10" r="2"/>'
   };
+  // 메뉴 아이콘: 4차 애플식 시안과 같은 24칸·선 1.8. on이면 채운 모양(폰 아래 메뉴 선택)
+  const NAV_IC = {
+    today: { o: '<path d="M3.5 10.6 12 3.6l8.5 7V20.5h-5.6v-6.2H9.1v6.2H3.5z"/>', f: '<path fill="currentColor" d="M3.5 10.6 12 3.6l8.5 7V20.5h-5.6v-6.2H9.1v6.2H3.5z"/>' },
+    chat: { o: '<path d="M12 4c4.7 0 8.5 3.1 8.5 7s-3.8 7-8.5 7c-1 0-2-.1-2.9-.4L4.6 19.6l1.6-3.8C4.5 14.5 3.5 12.8 3.5 11c0-3.9 3.8-7 8.5-7z"/>', f: '<path fill="currentColor" d="M12 4c4.7 0 8.5 3.1 8.5 7s-3.8 7-8.5 7c-1 0-2-.1-2.9-.4L4.6 19.6l1.6-3.8C4.5 14.5 3.5 12.8 3.5 11c0-3.9 3.8-7 8.5-7z"/>' },
+    board: { o: '<rect x="3.5" y="3.5" width="6.5" height="6.5" rx="2"/><rect x="14" y="3.5" width="6.5" height="6.5" rx="2"/><rect x="3.5" y="14" width="6.5" height="6.5" rx="2"/><rect x="14" y="14" width="6.5" height="6.5" rx="2"/>', f: '<g fill="currentColor" stroke="none"><rect x="2.6" y="2.6" width="8.3" height="8.3" rx="2.6"/><rect x="13.1" y="2.6" width="8.3" height="8.3" rx="2.6"/><rect x="2.6" y="13.1" width="8.3" height="8.3" rx="2.6"/><rect x="13.1" y="13.1" width="8.3" height="8.3" rx="2.6"/></g>' },
+    inbox: { o: '<path d="M3.5 13.5 6 5.5h12l2.5 8v5.5a1 1 0 0 1-1 1h-15a1 1 0 0 1-1-1z"/><path d="M3.5 13.5h5l1 2.5h5l1-2.5h5"/>', f: '<path fill="currentColor" d="M3.5 13.5 6 5.5h12l2.5 8v5.5a1 1 0 0 1-1 1h-15a1 1 0 0 1-1-1z"/><path stroke="#fff" d="M5.5 13.5h3l1 2.5h5l1-2.5h3"/>' },
+    results: { o: '<path d="M6.5 3.5h7L18 8v12.5H6.5z"/><path d="M13.5 3.5V8H18"/>', f: '<path fill="currentColor" d="M6.5 3.5h7L18 8v12.5H6.5z"/>' },
+    more: { o: '<circle cx="12" cy="12" r="8.5"/><circle cx="8" cy="12" r="1.2" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.2" fill="currentColor" stroke="none"/><circle cx="16" cy="12" r="1.2" fill="currentColor" stroke="none"/>', f: '<circle fill="currentColor" cx="12" cy="12" r="8.5"/><circle cx="8" cy="12" r="1.2" fill="#fff" stroke="none"/><circle cx="12" cy="12" r="1.2" fill="#fff" stroke="none"/><circle cx="16" cy="12" r="1.2" fill="#fff" stroke="none"/>' },
+    plus: { o: '<path d="M12 5v14M5 12h14"/>' }
+  };
+  R.navIc = (n, on = false, s = 22) => `<svg class="ic" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${on && NAV_IC[n].f ? NAV_IC[n].f : NAV_IC[n].o}</svg>`;
   R.ic = (n, s = 20) => `<svg class="ic" width="${s}" height="${s}" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[n] || IC.file}</svg>`;
 
   /* ---------- 직원 (지금 앱 그림 그대로) ---------- */
@@ -70,6 +81,8 @@
     return `<button class="${cls}"${o.disabled ? ' disabled' : ''}>${inner}</button>`;
   };
   R.chip = (text, on = false) => `<span class="fchip${on ? ' on' : ''}">${text}</span>`;
+  // 세그먼트(iOS): 서로 바꿔 고르는 2~3개. items: [[글자, 선택?], …]
+  R.seg = (items, label = '거르기') => `<div class="seg" role="group" aria-label="${label}">${items.map(([t, on]) => `<button class="tab" aria-pressed="${on ? 'true' : 'false'}">${t}</button>`).join('')}</div>`;
   R.tabs = (items, o = {}) => `<div class="tabs${o.phone ? ' tph' : ''}" role="tablist">${items.map(([t, n, on]) => `<button class="tab${on ? ' on' : ''}" role="tab">${t}${n != null ? ` <span class="n">${n}</span>` : ''}</button>`).join('')}</div>`;
   R.sec = (title, n, note, inner, o = {}) => `<section class="pane"${o.style ? ` style="${o.style}"` : ''}><div class="sh"><h2>${title}${n != null ? ` <span class="n">${n}</span>` : ''}</h2>${note ? `<span class="note">${note}</span>` : ''}</div>${inner}</section>`;
   R.saved = (state = 'ok', at = '14:20') => ({
@@ -84,13 +97,13 @@
       <div class="rm"><div class="rt"><b>${p.t}</b>${p.k ? `<span class="k"> · ${p.k}</span>` : ''}</div>
         <div class="rmeta">${p.b ? R.badge(p.b[0], p.b[1]) : ''}<span>${p.m || ''}</span></div></div>
       ${p.right || `<span class="go">${R.ic('chev', 16)}</span>`}</div>`;
-  R.rows = (list) => `<div class="rows" style="border-top:1px solid var(--line)">${list.map(R.row).join('')}</div>`;
+  R.rows = (list) => `<div class="rows">${list.map(R.row).join('')}</div>`;
 
   // 빈 상태: { f, title, desc, action }
   R.empty = (o) => `<div class="empty">${o.f ? R.face(o.f, 48) : ''}<h4>${o.title}</h4>${o.desc ? `<p>${o.desc}</p>` : ''}${o.action || ''}</div>`;
 
   // 불러오는 중: 회색 줄 n개 + 글자 안내
-  R.skRows = (n = 4) => `<div class="rows" style="border-top:1px solid var(--line)" aria-hidden="true">${Array.from({ length: n }, () => `<div class="row"><span class="sk av"></span><div class="rm" style="display:flex;flex-direction:column;gap:8px"><span class="sk l"></span><span class="sk s"></span></div></div>`).join('')}</div>`;
+  R.skRows = (n = 4) => `<div class="rows" aria-hidden="true">${Array.from({ length: n }, () => `<div class="row"><span class="sk av"></span><div class="rm" style="display:flex;flex-direction:column;gap:8px"><span class="sk l"></span><span class="sk s"></span></div></div>`).join('')}</div>`;
   R.loading = (text = '불러오는 중…') => `<div class="loading-note" role="status">${text}</div>`;
 
   // 알림(토스트): { kind:'ok'|'err', title, desc, actions }
@@ -139,31 +152,43 @@
   const SUB = [['office', '사무실 보기'], ['meeting', '회의'], ['staff', '직원·조직'], ['schedule', '일정'], ['manuals', '매뉴얼·지식'], ['shop', '꾸미기 상점'], ['payroll', 'AI 사용 비용'], ['settings', '설정'], ['secretary', '비서']];
   // 페이지 → 메뉴 위치
   const OWNER = { 'staff-panel': 'staff', org: 'staff', 'staff-tools': 'staff', knowledge: 'manuals', report: 'results', quickchat: 'chat', updates: 'settings' };
-  const PHONE = [['today', '오늘', 'today'], ['chat', '대화', 'chat'], ['board', '업무', 'board'], ['inbox', '결재', 'inbox'], ['more', '더보기', 'more']];
+  // 폰 아래 메뉴: 아이콘만. 글자는 이름(aria-label)으로만
+  const PHONE = [['today', '오늘의 업무'], ['chat', '대화'], ['board', '업무 보드'], ['inbox', '결재함'], ['more', '더 보기']];
   const DEFAULT_COUNTS = { today: 3, inbox: 4 };
 
+  // 유리 굴절(크롬 계열만, 참고 글 atlaspuplabs 방식): 가운데는 그대로, 가장자리로 갈수록 안쪽으로 당기는 변위 지도 + 옅은 잔물결
+  const stops = (c) => `<stop offset="0" stop-color="${c}" stop-opacity="1"/><stop offset=".07" stop-color="${c}" stop-opacity=".6"/><stop offset=".93" stop-color="${c}" stop-opacity=".4"/><stop offset="1" stop-color="${c}" stop-opacity="0"/>`;
+  const MAP = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400" viewBox="0 0 400 400"><defs><linearGradient id="r" x1="0" x2="1" y1="0" y2="0">${stops('#f00')}</linearGradient><linearGradient id="b" x1="0" x2="0" y1="0" y2="1">${stops('#00f')}</linearGradient></defs><rect width="400" height="400" fill="#000"/><rect width="400" height="400" fill="url(#r)" style="mix-blend-mode:lighten"/><rect width="400" height="400" fill="url(#b)" style="mix-blend-mode:lighten"/></svg>`);
+  const REFRACT = `<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><filter id="lg-refract" x="0" y="0" width="1" height="1" color-interpolation-filters="sRGB"><feImage href="${MAP}" preserveAspectRatio="none" result="map"/><feTurbulence type="turbulence" baseFrequency="0.008" numOctaves="2" seed="4" result="noise"/><feDisplacementMap in="SourceGraphic" in2="noise" scale="4" result="rip"/><feDisplacementMap in="rip" in2="map" scale="26" xChannelSelector="R" yChannelSelector="B"/></filter></svg>`;
+  if (/Chrome\//.test(navigator.userAgent)) document.documentElement.classList.add('refract');
+
   // o: { active, title, sub, actions(PC 머리 오른쪽), phoneActions(폰 위 막대 오른쪽), back(폰 뒤로 글자),
-  //      body, actbar(폰 아래 고정 행동), overlay(창·서랍·알림), counts(더보기 메뉴 열쇠도 됨: { shop: 2 }), sideFoot(왼쪽 메뉴 맨 아래, PC만), noHead }
+  //      body, actbar(폰 아래 고정 행동), overlay(창·서랍·알림), counts(더보기 메뉴 열쇠도 됨: { shop: 2 }), sideFoot(왼쪽 메뉴 맨 아래, PC만), noHead,
+  //      fab(폰 아래 메뉴 옆 둥근 ＋ 버튼 이름, 기본 '새 업무'. false면 뺌) }
   R.shell = (o) => {
     const active = OWNER[o.active] || o.active;
     const counts = Object.assign({}, DEFAULT_COUNTS, o.counts || {});
     const subOn = SUB.some(([k]) => k === active);
     const subSum = SUB.reduce((n, [k]) => n + (counts[k] || 0), 0);
     // 처음엔 주요 5개만. 더보기 묶음은 그 안의 페이지에 있을 때만 펼친다
-    const side = `<nav class="side${subOn ? ' open' : ''}" aria-label="주요 메뉴">
+    const side = `<nav class="side glass${subOn ? ' open' : ''}" aria-label="주요 메뉴">
         <div class="brand"><span class="lg">AI</span><span class="nm">AI Office</span></div>
-        ${MAIN.map(([k, l, s, i]) => `<button class="mi${k === active ? ' on' : ''}">${R.ic(i)}<span class="lbl-long">${l}</span><span class="lbl-short">${s}</span>${R.count(counts[k])}</button>`).join('')}
-        <button class="mi more${subOn ? ' on' : ''}">${R.ic('more')}<span class="lbl-long">더보기</span><span class="lbl-short">더보기</span>${R.count(subSum)}</button>
+        ${MAIN.map(([k, l, s, i]) => `<button class="mi${k === active ? ' on' : ''}"${k === active ? ' aria-current="page"' : ''}>${R.navIc(i)}<span class="lbl-long">${l}</span><span class="lbl-short">${s}</span>${R.count(counts[k])}</button>`).join('')}
+        <button class="mi more${subOn ? ' on' : ''}">${R.navIc('more')}<span class="lbl-long">더보기</span><span class="lbl-short">더보기</span>${R.count(subSum)}</button>
         <div class="mdiv"></div><div class="mgrp">더 보기</div>
         ${SUB.map(([k, l]) => `<button class="mi sub${k === active ? ' on' : ''}"><span class="lbl-long">${l}</span>${R.count(counts[k], '받을 보상')}</button>`).join('')}
         ${o.sideFoot ? `<div class="sfoot">${o.sideFoot}</div>` : ''}
       </nav>`;
     const appbar = o.back
-      ? `<header class="appbar has-back"><button class="backbtn">${R.ic('back')}${o.back}</button><h1>${o.phoneTitle || o.title}</h1>${o.phoneActions || '<span style="width:48px"></span>'}</header>`
-      : `<header class="appbar"><h1>${o.phoneTitle || o.title}</h1>${o.phoneActions != null ? o.phoneActions : `<button class="iconbtn" aria-label="비서">${R.ic('sparkle')}</button><button class="iconbtn" aria-label="찾기">${R.ic('search')}</button>`}</header>`;
-    const phead = o.noHead ? '' : `<header class="phead"><div class="pt">${o.sub ? `<div class="sub">${o.sub}</div>` : ''}<h1>${o.title}</h1></div>${o.actions ? `<div class="pa">${o.actions}</div>` : ''}</header>`;
-    const bnav = `<nav class="bnav" aria-label="아래 메뉴">${PHONE.map(([k, l, i]) => `<div class="bn${k === active || (k === 'more' && (subOn || active === 'results')) ? ' on' : ''}">${R.ic(i, 22)}<span>${l}</span>${R.count(k === 'more' ? subSum : counts[k])}</div>`).join('')}</nav>`;
-    const actbar = o.actbar ? `<div class="actbar">${o.actbar}</div>` : '';
-    return `<div class="app${o.actbar ? ' has-actbar' : ''}">${side}<div style="min-width:0">${appbar}<main class="main">${takeToasts()}${phead}${o.body || ''}</main></div>${bnav}${actbar}</div>${o.overlay || ''}`;
+      ? `<header class="appbar glass has-back"><button class="backbtn">${R.ic('back')}${o.back}</button><h1>${o.phoneTitle || o.title}</h1>${o.phoneActions || '<span style="width:48px"></span>'}</header>`
+      : `<header class="appbar glass"><h1>${o.phoneTitle || o.title}</h1>${o.phoneActions != null ? o.phoneActions : `<button class="iconbtn" aria-label="비서">${R.ic('sparkle')}</button><button class="iconbtn" aria-label="찾기">${R.ic('search')}</button>`}</header>`;
+    const phead = o.noHead ? '' : `<header class="phead glass"><div class="pt">${o.sub ? `<div class="sub">${o.sub}</div>` : ''}<h1>${o.title}</h1></div>${o.actions ? `<div class="pa">${o.actions}</div>` : ''}</header>`;
+    const fab = o.fab === false ? '' : `<button class="fab glass" aria-label="${o.fab || '새 업무'}">${R.navIc('plus', false, 27)}</button>`;
+    const bnav = `<div class="bnav"><nav class="tabbar glass" aria-label="아래 메뉴">${PHONE.map(([k, l]) => {
+      const on = k === active || (k === 'more' && (subOn || active === 'results'));
+      return `<button class="bn${on ? ' on gsel' : ''}" aria-label="${l}"${on ? ' aria-current="page"' : ''}>${R.navIc(k, on, 27)}${R.count(k === 'more' ? subSum : counts[k])}</button>`;
+    }).join('')}</nav>${fab}</div>`;
+    const actbar = o.actbar ? `<div class="actbar glass">${o.actbar}</div>` : '';
+    return `${REFRACT}<div class="app${o.actbar ? ' has-actbar' : ''}">${side}<div style="min-width:0">${appbar}<main class="main">${takeToasts()}${phead}${o.body || ''}</main></div>${bnav}${actbar}</div>${o.overlay || ''}`;
   };
 })();

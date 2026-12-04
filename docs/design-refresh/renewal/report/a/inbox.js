@@ -8,7 +8,7 @@
     .inbox-grp{font-size:max(var(--fs-min),12px);line-height:max(var(--lh-min),18px);font-weight:700;color:var(--muted);padding:8px 16px 6px;border-top:1px solid var(--line);background:var(--surface2);display:flex;justify-content:space-between;gap:8px}
     .inbox-tools{display:flex;gap:8px;flex-wrap:wrap;padding:12px 16px}
     .inbox-tools .inp{flex:1 1 180px;height:40px}
-    .inbox-impact{border:1px solid var(--line);border-radius:12px;overflow:hidden}
+    .inbox-impact{border:0;border-radius:var(--r-in);overflow:hidden;background:var(--surface2)}
     .inbox-impact div{display:flex;gap:10px;padding:10px 12px;border-top:1px solid var(--line);font-size:max(var(--fs-min),13px);line-height:max(var(--lh-min),20px);min-width:0}
     .inbox-impact div:first-child{border-top:0}
     .inbox-impact dt{width:72px;flex:none;color:var(--muted);font-weight:600}

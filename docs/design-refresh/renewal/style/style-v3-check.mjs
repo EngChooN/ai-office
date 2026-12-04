@@ -1,11 +1,16 @@
 // 분위기 3차 유리 시안 검사. style-v2-check.mjs 에 유리용 검사를 더함:
+//  - 유리 구조(계약): .glass 자체는 투명, 효과는 .glass::before(backdrop-filter 흐림·tint·굴절)와 ::after.
+//    폰 폭에선 .seg/.proj-wrap 이 .gsub 로 같은 ::before/::after 를 가짐
 //  - 반투명 층이 있으면 맨 밑을 검정·흰색으로 바꿔 계산한 최악 대비(보수적 계산)
 //  - 실제 합성 화면 픽셀: 유리 안 글자를 지운 캡처에서 글자 자리 픽셀과의 최저 대비
-//    (뒤 그대로 / 검정 / 흰색 / 검정·흰 줄무늬 4조건)
+//    (뒤 그대로 / 검정 / 흰색 / 검정·흰 줄무늬 4조건) × 3모드(html 클래스):
+//    굴절(기본 refract) / 굴절없음(refract 뺌) / 흐림없음(refract 뺌 + noblur). 모드마다 글자·누르기·대비·넘침도
+//  - 흐림 적용: .glass·.gsub 의 ::before backdrop-filter 가 blur(:root --blurpx) 인지, 원문에 -webkit- 접두 둘 다 있는지
+//  - 흐림 보임: zoom(.tabbar)·office(.mapbar) 칸에서 유리 빈 곳 선명도 비율(원본 대비 S1 유리, S2 흐림 끈 유리)
 //  - 그림 깨짐, 외부 요청, 유리 끔(html.solid) 상태의 글자·누르는 곳·넘침
 // 사용: source ~/.nvm/nvm.sh && nvm use 24
-//       node style-v2-check.mjs [대상.html] [--json] [--all]
-//   대상 기본값: 같은 폴더의 style-v2.html
+//       node style-v3-check.mjs [대상.html] [--json] [--all]
+//   대상 기본값: 같은 폴더의 style-v3-glass.html
 //   --json : 같은 폴더에 <대상이름>-check.json 저장
 //   --all  : 문제 상세를 칸마다 다 출력(기본은 항목당 12건까지)
 // 검사: 1) 글자 < 16px  2) 누르는 요소 높이·폭 < 48px  3) 글자 대비 < 4.5 (배경 그림 위는 '측정 불가')
@@ -30,6 +35,12 @@ if (!fs.existsSync(target)) {
   console.error(`대상 파일 없음: ${target}`);
   process.exit(2);
 }
+
+// 원문에 접두 있는/없는 backdrop-filter 가 둘 다 있는지(맨 처음 한 번)
+const srcText = fs.readFileSync(target, 'utf8');
+const srcCheck = { webkit: srcText.includes('-webkit-backdrop-filter'), plain: /(^|[^-])backdrop-filter/.test(srcText) };
+console.log(`원문 backdrop-filter: -webkit-backdrop-filter ${srcCheck.webkit ? '있음' : '없음'} · backdrop-filter ${srcCheck.plain ? '있음' : '없음'}`
+  + (srcCheck.webkit && srcCheck.plain ? '' : '  ← 둘 다 있어야 함'));
 
 const MIN_FONT = 16, MIN_TAP = 48, MIN_CONTRAST = 4.5, PHONE_W = 390, MIN_OUTLINE = 2;
 const VIEW = { pc: { width: 1400, height: 900 }, phone: { width: 390, height: 844 } };
@@ -203,7 +214,7 @@ async function pixelCheck(page) {
   for (const [name, fill] of Object.entries(FILLS)) {
     const items = await page.evaluate((fill) => {
       const items = [];
-      for (const el of document.querySelectorAll('.glass *, .glass')) {
+      for (const el of document.querySelectorAll('.glass, .glass *, .gsub, .gsub *')) {
         const tn = [...el.childNodes].filter((n) => n.nodeType === 3 && n.textContent.trim());
         if (!tn.length || el.getBoundingClientRect().width < 1 || getComputedStyle(el).visibility === 'hidden') continue;
         const r = document.createRange(); r.setStartBefore(tn[0]); r.setEndAfter(tn[tn.length - 1]);
@@ -212,7 +223,7 @@ async function pixelCheck(page) {
           items.push({ t: el.innerText.replace(/\s+/g, ' ').slice(0, 20), x: b.left + scrollX + 1, y: b.top + scrollY + 1, w: b.width - 2, h: b.height - 2, c: m.slice(0, 3) });
       }
       const st = document.createElement('style'); st.id = 'pxs';
-      st.textContent = '.glass,.glass *{color:transparent!important;text-shadow:none!important}';
+      st.textContent = '.glass,.glass *,.gsub,.gsub *{color:transparent!important;text-shadow:none!important}';
       document.head.append(st);
       if (fill) { const d = document.createElement('div'); d.id = 'pxf'; d.style.cssText = 'position:fixed;inset:0;z-index:1;background:' + fill; document.body.append(d); }
       return items;
@@ -243,6 +254,87 @@ async function pixelCheck(page) {
   return out;
 }
 
+// 유리 모드(html 클래스). 바꾸기 전 className 을 돌려주고, restoreMode 로 되돌림
+const MODES = ['굴절', '굴절없음', '흐림없음'];
+async function setMode(page, mode) {
+  return page.evaluate((mode) => {
+    const cl = document.documentElement.classList;
+    const saved = document.documentElement.className;
+    if (mode !== '굴절') cl.remove('refract');
+    if (mode === '흐림없음') cl.add('noblur');
+    return saved;
+  }, mode);
+}
+const restoreMode = (page, saved) => page.evaluate((s) => { document.documentElement.className = s; }, saved);
+
+// 흐림 적용: 보이는 .glass/.gsub 의 ::before backdrop-filter 가 blur(--blurpx) 인지
+function blurInspect() {
+  const want = getComputedStyle(document.documentElement).getPropertyValue('--blurpx').trim();
+  const wantPx = parseFloat(want);
+  const shown = (e) => e.getClientRects().length > 0; // display:none(조상 포함)이면 상자 없음
+  const sel = (e) => e.tagName.toLowerCase() + (e.id ? '#' + e.id : '') + [...e.classList].slice(0, 3).map((c) => '.' + c).join('');
+  const out = [];
+  if (!want) out.push({ sel: ':root', text: '', value: '--blurpx 없음' });
+  for (const el of document.querySelectorAll('.glass, .gsub')) {
+    if (!shown(el)) continue;
+    // 폰 폭: 안쪽 .gsub 가 유리를 맡는 .glass(.filters 등)는 건너뜀
+    if (el.classList.contains('glass') && [...el.querySelectorAll('.gsub')].some(shown)) continue;
+    const b = getComputedStyle(el, '::before');
+    const bf = b.backdropFilter && b.backdropFilter !== 'none' ? b.backdropFilter : (b.webkitBackdropFilter || 'none');
+    const m = bf.match(/blur\(([\d.]+)px\)/);
+    const text = (el.innerText || '').replace(/\s+/g, ' ').trim().slice(0, 30);
+    if (!bf.includes('blur(')) out.push({ sel: sel(el), text, value: `::before backdrop-filter ${bf}` });
+    else if (!m || (want && Math.abs(parseFloat(m[1]) - wantPx) > 0.01)) out.push({ sel: sel(el), text, value: `${bf} ≠ --blurpx ${want || '?'}` });
+  }
+  return out;
+}
+
+// 흐림 보임: 그림 위 유리 상자 안쪽(8px 들임)의 선명도. S0 원본(유리 숨김), S1 유리(자손 숨김), S2 흐림 끈 유리
+const SHARP_SEL = { zoom: '.tabbar', office: '.mapbar' };
+async function sharpCheck(page, pageKind) {
+  const base = SHARP_SEL[pageKind];
+  if (!base) return null;
+  const box = await page.evaluate((base) => {
+    scrollTo(0, 0);
+    const el = [...document.querySelectorAll(base + '.glass'), ...document.querySelectorAll(base)].find((e) => e.getClientRects().length);
+    if (!el) return null;
+    el.setAttribute('data-sharp', '1');
+    const r = el.getBoundingClientRect();
+    return { x: Math.round(r.left + 8), y: Math.round(r.top + 8), width: Math.round(r.width - 16), height: Math.round(r.height - 16) };
+  }, base);
+  if (!box || box.width < 4 || box.height < 4) return { sel: base, note: box ? '상자 너무 작음' : '요소 없음' };
+  const CSS = {
+    S0: '[data-sharp],[data-sharp] *{visibility:hidden!important}',
+    S1: '[data-sharp] *{visibility:hidden!important}',
+    S2: '[data-sharp] *{visibility:hidden!important}.glass::before,.gsub::before{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;filter:none!important}',
+  };
+  const S = {};
+  for (const [k, css] of Object.entries(CSS)) {
+    await page.evaluate((css) => { const st = document.createElement('style'); st.id = 'sharp-st'; st.textContent = css; document.head.append(st); }, css);
+    await page.waitForTimeout(150);
+    const shot = (await page.screenshot({ clip: box })).toString('base64');
+    await page.evaluate(() => document.getElementById('sharp-st')?.remove());
+    S[k] = await page.evaluate(async (shot) => {
+      const im = new Image(); im.src = 'data:image/png;base64,' + shot; await im.decode();
+      const cv = document.createElement('canvas'); cv.width = im.width; cv.height = im.height;
+      const g = cv.getContext('2d'); g.drawImage(im, 0, 0);
+      const d = g.getImageData(0, 0, im.width, im.height).data, W = im.width, H = im.height;
+      const Y = new Float32Array(W * H);
+      for (let i = 0; i < W * H; i++) Y[i] = 0.299 * d[i * 4] + 0.587 * d[i * 4 + 1] + 0.114 * d[i * 4 + 2];
+      let sx = 0, nx = 0, sy = 0, ny = 0;
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+        const i = y * W + x;
+        if (x + 1 < W) { sx += Math.abs(Y[i + 1] - Y[i]); nx++; }
+        if (y + 1 < H) { sy += Math.abs(Y[i + W] - Y[i]); ny++; }
+      }
+      return (nx ? sx / nx : 0) + (ny ? sy / ny : 0);
+    }, shot);
+  }
+  await page.evaluate(() => document.querySelector('[data-sharp]')?.removeAttribute('data-sharp'));
+  const rat = (v) => (S.S0 > 0 ? v / S.S0 : null);
+  return { sel: base, box, S0: S.S0, S1: S.S1, S2: S.S2, r1: rat(S.S1), r2: rat(S.S2) };
+}
+
 async function runCell(browser, label, kind, load) {
   const ctx = await browser.newContext({ viewport: VIEW[kind], deviceScaleFactor: 1 });
   const page = await ctx.newPage();
@@ -255,9 +347,24 @@ async function runCell(browser, label, kind, load) {
   const f = await focusCheck(page);
   r.focus = f.issue ? [f.issue] : [];
   r.focusNote = f.note;
-  r.px = label.theme === 'outer' ? null : await pixelCheck(page);
+  const opt = { phone: kind === 'phone', phoneW: PHONE_W, minFont: MIN_FONT, minTap: MIN_TAP, minContrast: MIN_CONTRAST };
+  const outer = label.theme === 'outer';
+  r.px = null; r.modes = []; r.blur = []; r.sharp = null;
+  if (!outer) {
+    r.px = {};
+    for (const mode of MODES) {
+      const saved = await setMode(page, mode);
+      await page.waitForTimeout(100);
+      const mr = await page.evaluate(inspect, opt);
+      r.modes.push(...[...mr.font, ...mr.tap, ...mr.contrast, ...mr.overflow].map((x) => ({ ...x, value: mode + ': ' + x.value })));
+      r.px[mode] = await pixelCheck(page);
+      await restoreMode(page, saved);
+    }
+    r.blur = await page.evaluate(blurInspect);
+    r.sharp = await sharpCheck(page, label.page);
+  }
   await page.evaluate(() => document.documentElement.classList.add('solid'));
-  const sr = await page.evaluate(inspect, { phone: kind === 'phone', phoneW: PHONE_W, minFont: MIN_FONT, minTap: MIN_TAP, minContrast: MIN_CONTRAST });
+  const sr = await page.evaluate(inspect, opt);
   r.solid = [...sr.font, ...sr.tap, ...sr.contrast, ...sr.overflow].map((x) => ({ ...x, value: '유리 끔: ' + x.value }));
   r.errors = errors;
   r.external = external.map((u) => ({ sel: 'request', text: '', value: u }));
@@ -289,8 +396,8 @@ for (const fr of frames) {
 await browser.close();
 
 // 출력
-const KEYS = ['font', 'tap', 'contrast', 'unmeasurable', 'overflow', 'focus', 'broken', 'external', 'solid'];
-const HEAD = { font: '글자<16', tap: '터치<48', contrast: '대비<4.5', unmeasurable: '측정불가', overflow: '가로넘침', focus: '포커스<2', broken: '그림깨짐', external: '외부요청', solid: '유리끔문제' };
+const KEYS = ['font', 'tap', 'contrast', 'unmeasurable', 'overflow', 'focus', 'broken', 'external', 'solid', 'modes', 'blur'];
+const HEAD = { font: '글자<16', tap: '터치<48', contrast: '대비<4.5', unmeasurable: '측정불가', overflow: '가로넘침', focus: '포커스<2', broken: '그림깨짐', external: '외부요청', solid: '유리끔문제', modes: '모드문제', blur: '흐림없음' };
 const pad = (s, n) => String(s).padEnd(n);
 const lpad = (s, n) => String(s).padStart(n);
 console.log(`\n대상: ${target}  (iframe ${frames.length}개 + 바깥 페이지)\n`);
