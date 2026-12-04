@@ -1,0 +1,50 @@
+{
+  "date": "2026-12-04",
+  "node": "v24.22.2",
+  "deviceScaleFactor": 1,
+  "errors": [],
+  "images": [
+    {
+      "source": "../glass-reference/ios26/phone.jpg",
+      "width": 1306,
+      "height": 1828,
+      "displayWidth": 653,
+      "displayHeight": 914
+    },
+    {
+      "source": "../v4-shots/v4-phone-board.png",
+      "width": 780,
+      "height": 1688,
+      "displayWidth": 390,
+      "displayHeight": 844
+    },
+    {
+      "source": "../v4-shots/v4-phone-office.png",
+      "width": 780,
+      "height": 1688,
+      "displayWidth": 390,
+      "displayHeight": 844
+    },
+    {
+      "source": "../glass-reference/ios26/phone.jpg",
+      "width": 1306,
+      "height": 1828,
+      "displayWidth": 522.390625,
+      "displayHeight": 731.171875
+    },
+    {
+      "source": "../v4-shots/v4-glass-pc.png",
+      "width": 2800,
+      "height": 1800,
+      "displayWidth": 980,
+      "displayHeight": 630
+    }
+  ],
+  "originalsUnchanged": true,
+  "sha256": {
+    "../glass-reference/ios26/phone.jpg": "e501794baeaa4c532430178ab2d2fe01ea6b7cae00742c18d84f38afb69fb182",
+    "../v4-shots/v4-phone-board.png": "aede3f27047da11ae36246542be2fdabe704d15367821ea1061395df436d1408",
+    "../v4-shots/v4-phone-office.png": "7b9e4c7dd066ffd3e8ef5516a96f827a74b56e10d48e3f2e08338beea9925b82",
+    "../v4-shots/v4-glass-pc.png": "441e24f2762af566d96185ae6d03e95a357be7d6f8e48fdd556ea7e2b976802a"
+  }
+}
