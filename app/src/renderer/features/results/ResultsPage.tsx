@@ -11,6 +11,7 @@ import { Input } from '@/components/ui/input'
 import { Page } from '@/components/ui/page'
 import { liveDemoOf } from '@/features/DemoStageHost'
 import { PaneTabs } from '@/features/today/parts'
+import { openWorkCard } from '@/features/work/workUi'
 import { showToast } from '@/lib/toast'
 import { cn } from '@/lib/utils'
 import { useOffice, useWorkMode } from '@/store'
@@ -85,12 +86,15 @@ export function ResultsPage() {
     setIsDetailOpen(true)
   }
 
-  // 다른 화면의 '결과 보기'로 들어오면 그 결과를 고른다 (기간 밖이면 '전체'로)
+  // 다른 화면의 '결과 보기'로 들어오면 그 결과를 고른다 (기간 밖이면 '전체'로). 아직 결과가 없는 업무(검토 전에 지운 결과 등)면 카드의 보고 탭을 연다
   useEffect(() => {
     if (!pickId || status !== 'ready') return
     const e = entries.find((x) => x.id === pickId)
     useResults.getState().pick(null)
-    if (!e) return
+    if (!e) {
+      if (useOffice.getState().tasks.some((x) => x.id === pickId)) openWorkCard(pickId, 'report')
+      return
+    }
     if (!filterResults([e], filter, Date.now()).length) clearFilter({ period: 'all' })
     select(e.id)
     // eslint-disable-next-line react-hooks/exhaustive-deps

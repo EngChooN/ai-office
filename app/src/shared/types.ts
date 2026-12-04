@@ -603,7 +603,8 @@ export interface Task {
 }
 
 /** 카드 기록 한 줄에 붙는 까닭 — assigneeLeft: 담당자가 퇴사해 할 일로 돌아옴 (officeMsg.taskAssigneeLeft) */
-export type TaskHistoryNote = 'assigneeLeft'
+/** 단계 기록 줄의 까닭: 담당자 퇴사로 할 일로 돌아옴 · 대표가 '다시 요청'함 */
+export type TaskHistoryNote = 'assigneeLeft' | 'rework'
 
 export interface TaskFailure {
   at: number

@@ -189,7 +189,7 @@ import { autoWaitReason, autoActionKey, autoKindOf, autoStep, autoSummaryText, a
 import { HELP_MAX_PER_TASK, HELP_TEXT_MAX, HelpLedger, mustUseHelp, helpTargetIds, helpCtxOf, inHelpContext, isHelpWaiting, type HelpCtx } from '../shared/helpRequest'
 import { AUTONOMY_TEXT_ASK_MAX, autonomyVerdict, fallbackAnswers, isFullAutonomy, isTaskAutonomous, markProxyAnswers, nextTextAskRetry, resolveAutonomy } from '../shared/autonomy'
 import { clipLeaderReport } from '../shared/memberReport'
-import { appendTaskHistory, followTask, hasReviewRound, normalizeWork, noteTaskHistory, snapshotFor, type ReReview } from './workStatus'
+import { appendTaskHistory, followTask, hasReviewRound, normalizeWork, noteTaskHistory, snapshotFor, tagTaskHistory, type ReReview } from './workStatus'
 import { commitAll, folderState, headCommit, pushAndPr, repoRoot, restoreFiles, snapshotTree, treeDiff, workBaseStillValid, workChanges } from './review'
 import { readCodexExternalDay, readExternalDay } from './transcript'
 import { Tutorial } from './tutorial'
@@ -4517,11 +4517,14 @@ export class Office extends EventEmitter<{
       prevReport ? `\n\n${t('staff.msg.reworkPrevReport', { report: prevReport.slice(0, PREV_RESULT_MAX) })}` : '',
     ].join('')
     // 지난 보고는 새 보고가 올 때까지 카드에 남긴다 — 담당이 바빠 대기열로 가도 차례가 올 때 비우지 않게 keepResult를 넘긴다
+    const since = Date.now()
     this.assignTask(taskId, staffId, context, { keepResult: true })
     const cur = this.tasks.get(taskId)
     // 연습 카드·빠른 대화 직원 등 assignTask가 맡기지 않은 경우
     if (!cur || cur.status !== 'doing') throw new InvalidArgsError(t('officeMsg.errReworkNoAssignee'))
-    this.saveTask({ ...cur, reworkAt: Date.now() })
+    // 카드 기록에 '다시 요청'을 남긴다 — 검토 → 진행 중(바쁘면 대기)으로 바뀐 그 줄에 까닭을 붙인다
+    const now = Date.now()
+    this.saveTask({ ...cur, reworkAt: now, history: tagTaskHistory(cur.history, since, cur.work?.state ?? 'working', now, 'rework') })
     return this.tasks.get(taskId) ?? cur
   }
 

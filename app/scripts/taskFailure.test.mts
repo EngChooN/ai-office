@@ -356,6 +356,11 @@ test('다시 요청한 카드가 대기열로 갔다가 차례가 와도 지난 
   assert.equal(card(taskId).status, 'doing')
   assert.ok(card(taskId).reworkAt)
   assert.equal(card(taskId).result, '첫 보고', '줄 선 동안에도 남는다')
+  // 카드 기록: 검토 다음 줄이 '다시 요청' 까닭을 달고 남는다 (한 번만)
+  const hist = card(taskId).history ?? []
+  assert.equal(hist.at(-1)?.note, 'rework')
+  assert.equal(hist.at(-2)?.state, 'review')
+  assert.equal(hist.filter((h) => h.note === 'rework').length, 1)
   // 앞 카드가 끝나 차례가 오면 시작하되 지난 보고는 그대로
   rt(b).result('다음 카드 완료')
   await settle()

@@ -67,6 +67,17 @@ export function appendTaskHistory(list: Task['history'], state: WorkState, at: n
   return [...cur, { state, at }].slice(-TASK_HISTORY_MAX)
 }
 
+/**
+ * 방금(since 이후) 더해진 마지막 단계 줄에 까닭을 붙인다 — '다시 요청'처럼 단계가 바뀌며 생긴 줄에 이유를 달 때.
+ * 그런 줄이 없으면(단계가 그대로였으면) state로 까닭 붙은 새 줄을 더한다
+ */
+export function tagTaskHistory(list: Task['history'], since: number, state: WorkState, at: number, note: TaskHistoryNote): NonNullable<Task['history']> {
+  const cur = list ?? []
+  const last = cur.at(-1)
+  if (last && last.at >= since && !last.note) return [...cur.slice(0, -1), { ...last, note }]
+  return noteTaskHistory(cur, state, at, note)
+}
+
 /** 단계 기록에 까닭이 붙은 줄을 더한다 — 같은 단계여도 새 줄로 (그 일이 언제 왜 일어났는지 남게), 최근 TASK_HISTORY_MAX개 */
 export function noteTaskHistory(list: Task['history'], state: WorkState, at: number, note: TaskHistoryNote): NonNullable<Task['history']> {
   return [...(list ?? []), { state, at, note }].slice(-TASK_HISTORY_MAX)

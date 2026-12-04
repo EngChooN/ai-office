@@ -15,9 +15,9 @@ import { HelpersBar } from '@/components/helper-badge'
 import { cn } from '@/lib/utils'
 import { useOffice } from '@/store'
 import { findRoom } from '@shared/chatRooms'
-import { fmtDate, t } from '@shared/i18n'
+import { fmtDate, t, type TKey } from '@shared/i18n'
 import { workStateOf } from '@shared/workWait'
-import type { Task } from '@shared/types'
+import type { Task, TaskHistoryNote } from '@shared/types'
 import { useChatGroups } from '../chatRoomHooks'
 import { formatCost, formatTokens, useNow } from '../status'
 import { useTutorialTaskId } from '../Tutorial'
@@ -277,6 +277,9 @@ function DescTab({ task, parent, children_, onSub }: { task: Task; parent: Task 
   )
 }
 
+/** 단계 기록 줄의 까닭 (담당자 퇴사 · 다시 요청) */
+const HISTORY_NOTE_KEY = { assigneeLeft: 'officeMsg.taskAssigneeLeft', rework: 'wk.card.historyRework' } as const satisfies Record<TaskHistoryNote, TKey>
+
 function ReportTab({ task }: { task: Task }) {
   const history = task.history ?? []
   return (
@@ -299,7 +302,10 @@ function ReportTab({ task }: { task: Task }) {
             {[...history].reverse().map((h, i) => (
               <li key={`${h.at}-${i}`} className="flex gap-3">
                 <time className="text-muted-foreground w-28 shrink-0 tabular-nums">{clockLabel(h.at)}</time>
-                <span>{t(STAGE_KEY[h.state])}</span>
+                <span>
+                  {t(STAGE_KEY[h.state])}
+                  {h.note && <span className="text-muted-foreground"> · {t(HISTORY_NOTE_KEY[h.note])}</span>}
+                </span>
               </li>
             ))}
           </ol>

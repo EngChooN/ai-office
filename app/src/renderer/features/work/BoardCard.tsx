@@ -10,6 +10,7 @@ import { HelperIcon } from '@/components/helper-badge'
 import { cn } from '@/lib/utils'
 import { showToast } from '@/lib/toast'
 import { useOffice } from '@/store'
+import { openResult as openResultsPage } from '@/features/results/useResults'
 import { findRoom } from '@shared/chatRooms'
 import { helperHeadline } from '@shared/helpers'
 import { t, type TKey } from '@shared/i18n'
@@ -20,7 +21,7 @@ import { useTutorialTaskId } from '../Tutorial'
 import { useManualLabelOf } from '@/components/slash-menu'
 import { badgeOf, canMoveTo, cardActions, isFailed, lastAt, movePlan, MOVE_TARGETS, planProgress, planWho, stageIndex, type CardAction } from './boardModel'
 import { clockLabel, FaceName, sinceLabel, StageBar, WorkBadge } from './parts'
-import { openArtifactDetail, openArtifactViewer, openAssign, openDeleteTask, openManualStep, openRework, openWorkCard, runWork } from './workUi'
+import { openArtifactViewer, openAssign, openDeleteTask, openManualStep, openRework, openWorkCard, runWork } from './workUi'
 
 const MOVE_LABEL: Record<TaskStatus, TKey> = { todo: 'wk.stage.queued', doing: 'wk.stage.working', review: 'wk.stage.review', done: 'wk.stage.done' }
 
@@ -54,11 +55,9 @@ export async function markReviewed(task: Task) {
   showToast({ kind: 'ok', title: t('wk.toast.reviewed'), desc: t('wk.toast.reviewedDesc', { title: task.title }), actions: [{ label: t('wk.act.result'), onClick: () => openResult(task) }] })
 }
 
-/** 결과 보기: 결과물이 있으면 가장 최근 결과물 상세, 없으면 카드의 보고 탭 */
+/** 결과 보기: 보고·결과물 화면에서 이 업무의 결과를 고른다 (QA: 보드 카드 창이 아니라 결과 화면으로). 결과가 아직 목록에 없으면 그 화면이 카드의 보고 탭을 연다 */
 export function openResult(task: Task) {
-  const last = task.artifacts?.[task.artifacts.length - 1]
-  if (last) openArtifactDetail({ ...last, taskId: task.id, staffId: task.assigneeId ?? undefined })
-  else openWorkCard(task.id, 'report')
+  openResultsPage(task.id)
 }
 
 export function stopWithConfirm(task: Task) {
