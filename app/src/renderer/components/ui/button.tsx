@@ -4,7 +4,7 @@ import { cva, type VariantProps } from 'class-variance-authority'
 import { cn } from '@/lib/utils'
 
 /** 알약 버튼 (시안 theme.css .btn). 테두리·그라데이션·색 그림자 없음.
- *  default = 주 버튼(꽉 찬 파랑), secondary = 보조(회색 채움 + 파란 글자), outline = 보조와 같은 채움 + 본문색 글자,
+ *  default = 주 버튼(꽉 찬 파랑), secondary = 보조(회색 채움 + 파란 글자), outline = 보조와 같음(회색 채움 + 파란 글자),
  *  ghost = 투명 + 파란 글자, destructive = 빨강.
  *  끈 버튼은 흐리게 하지 않고 회색 채움 + 진회색 글자. 폰은 누르는 칸 48×48, 글자 16 */
 const buttonVariants = cva(
@@ -14,8 +14,8 @@ const buttonVariants = cva(
       variant: {
         default: 'bg-primary text-primary-foreground hover:bg-(--primary-hover) active:bg-(--primary-press)',
         destructive: 'bg-(--danger-fill) text-white hover:bg-(--danger-fill)/90 active:bg-(--danger-fill)/85',
-        // 시안엔 테두리 버튼이 없다 → 보조와 같은 회색 채움. 화면 곳곳의 '그 밖의 버튼'이라 글자는 파랑 대신 본문색
-        outline: 'bg-(--fill) text-foreground hover:bg-(--fill-hover) active:bg-(--fill-press)',
+        // 시안엔 테두리 버튼·검정 글자 회색 버튼이 없다 → 보조(.btn.secondary)와 같은 회색 채움 + 파란 글자 (반려·다시 요청·취소 등)
+        outline: 'bg-(--fill) text-primary hover:bg-(--fill-hover) active:bg-(--fill-press)',
         secondary: 'bg-(--fill) text-primary hover:bg-(--fill-hover) active:bg-(--fill-press)',
         ghost: 'bg-transparent text-primary hover:bg-(--fill) active:bg-(--fill-hover)',
       },

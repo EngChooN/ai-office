@@ -20,7 +20,6 @@ import { QuestionBox } from '../QuestionBox'
 import { WaitReasonLine } from '../WaitReasonLine'
 import { useTutorialTaskId } from '../Tutorial'
 import { useDecide, type DecidePhase } from '../useDecide'
-import { noteDecidePhase } from './decidePhases'
 import { currentSend, planRequestKey, questionRequestKey, runRequestKey, sendResult, type SendFailKind, type SendState } from './pendingOutcome'
 import { impactShortItems, useDeviceName } from '../staffPanel/parts'
 import { Adv, ClampQuote, ConfirmButton, DetailFrame, DoneBox, DSec, FailBox, FileLine, fmtDur, fmtWhen, hhmm, ImpactLine, ImpactTable, Quote, StatusBadge, Timeline, type TimelineItem, type Tone } from './parts'
@@ -286,7 +285,7 @@ const frame = (p: DetailProps, kindName: string) => ({
 /** 허락 요청: 무엇을 허락하나요 → 실행하면 바뀌는 것 → 영향 한 줄 + 승인·반려·멈추기 → 자세히(명령 원문) → 고급(앞으로 자동 승인) */
 function ApprovalDetail(p: DetailProps & { a: Approval }) {
   const { a, ctx } = p
-  const { phase, decide, last } = useDecide(a.id)
+  const { phase, decide, retry, last } = useDecide(a.id)
   const v = itemView(p.item, ctx)
   const device = useDeviceName()
   const imp = useMemo(() => impactTexts(approvalImpact(a)), [a])
@@ -296,18 +295,16 @@ function ApprovalDetail(p: DetailProps & { a: Approval }) {
   const offer = alwaysApproveOffer(a, IS_REMOTE_SCREEN)
   const kindName = t('pending.kind.approval')
 
-  // 목록 줄 배지에 알리고, 끝나면 알림
-  const announced = useRef<DecidePhase>('idle')
-  useEffect(() => {
-    if (last) noteDecidePhase(a.id, { phase, allow: last.allow, at: last.pressedAt })
-  }, [a.id, phase, last])
+  // 끝나면 알림 (처리 상태는 useDecide가 저장소에 두어 목록 줄 배지에도 보인다).
+  // 처음 값은 지금 상태 — 상세가 다시 그려져도(이미 실패·완료한 결재) 알림을 또 띄우지 않게
+  const announced = useRef<DecidePhase>(phase)
   useEffect(() => {
     if (phase === announced.current) return
     announced.current = phase
     if (phase === 'done' && last)
       showToast({
         title: t(last.allow ? 'pending.toast.approved' : 'pending.toast.rejected'),
-        desc: t('pending.toast.movedDone', { title: headline }),
+        desc: last.via === 'rule' ? t('pending.ap.ruleMade', { name: v.who }) : t('pending.toast.movedDone', { title: headline }),
         actions: p.onShowRecord ? [{ label: t('pending.toast.seeResult'), onClick: p.onShowRecord }] : undefined,
       })
     if (phase === 'failed' && last)
@@ -315,9 +312,9 @@ function ApprovalDetail(p: DetailProps & { a: Approval }) {
         kind: 'err',
         title: t(last.allow ? 'pending.fail.approveTitle' : 'pending.fail.rejectTitle'),
         desc: t(last.failKind === 'stale' ? 'pending.fail.staleShort' : 'pending.fail.errorShort'),
-        actions: last.failKind === 'error' ? [{ label: t('pending.retry'), onClick: () => void decide(last.allow) }] : undefined,
+        actions: last.failKind === 'error' ? [{ label: t('pending.retry'), onClick: () => void retry() }] : undefined,
       })
-  }, [phase, last, a.id, headline, decide, p.onShowRecord])
+  }, [phase, last, a.id, headline, retry, v.who, p.onShowRecord])
 
   const stopBtn = v.staff?.kind === 'hired' && (
     <ConfirmButton
@@ -371,9 +368,8 @@ function ApprovalDetail(p: DetailProps & { a: Approval }) {
           desc={alwaysApproveConfirm(offer, v.who)}
           confirmLabel={t('pending.ap.autoRuleBtn')}
           disabled={phase === 'busy' || phase === 'done'}
-          onConfirm={async () => {
-            if (await window.office.approveAlways(a.id)) showToast({ title: t('pending.toast.approved'), desc: t('pending.ap.ruleMade', { name: v.who }) })
-          }}
+          // 승인·반려와 같은 흐름(useDecide)을 거친다 — 처리되면 상세가 완료 상자로 바뀌어 승인 버튼이 남지 않고, 실패하면 실패 상자가 남는다
+          onConfirm={() => void decide(true, 'rule')}
         />
       </div>
     </Adv>
@@ -467,7 +463,7 @@ function ApprovalDetail(p: DetailProps & { a: Approval }) {
   const isFailed = phase === 'failed' && last
   const actions = isFailed ? (
     <>
-      <Button onClick={() => void decide(last.allow)}>
+      <Button onClick={() => void retry()}>
         <RotateCcwIcon /> {t('pending.retry')}
       </Button>
       {last.allow && (
@@ -507,7 +503,7 @@ function ApprovalDetail(p: DetailProps & { a: Approval }) {
                 {t('inbox.reject')}
               </Button>
             )}
-            <Button size="lg" onClick={() => void decide(last.allow)}>
+            <Button size="lg" onClick={() => void retry()}>
               <RotateCcwIcon /> {t('pending.retry')}
             </Button>
           </>

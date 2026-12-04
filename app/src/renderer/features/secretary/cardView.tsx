@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import { cn } from '@/lib/utils'
-import { failedStepNo, type CardPhase } from '@shared/secretaryShelf'
+import { cardShownAt, failedStepNo, type CardPhase } from '@shared/secretaryShelf'
 import type { SecretaryCard } from '@shared/types'
 import { fmtDate, t } from '@shared/i18n'
 import { StateBadge, type Tone } from '../staffPanel/parts'
@@ -97,7 +97,7 @@ export function CardHead({ card, phase, kindLabel }: { card: SecretaryCard; phas
       </div>
       {/* 끝난 카드는 끝난 시각 "14:23 완료" (예전 카드는 끝난 시각이 없어 만든 시각) */}
       <span className="text-muted-foreground text-xs tabular-nums phone:text-base">
-        {card.status === 'done' && card.finishedAt ? t('v2sec.card.doneAt', { time: fmtDate(card.finishedAt, HM) }) : fmtDate(card.createdAt, HM)}
+        {card.status === 'done' && card.finishedAt ? t('v2sec.card.doneAt', { time: fmtDate(cardShownAt(card), HM) }) : fmtDate(cardShownAt(card), HM)}
       </span>
     </div>
   )

@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import { test } from 'node:test'
-import { cardPhase, doneRows, findHits, isCardWaiting, OLD_KEEP_MS, usageLevel, waitingRows } from '../src/shared/secretaryShelf.ts'
+import { cardPhase, cardShownAt, doneRows, findHits, isCardWaiting, OLD_KEEP_MS, usageLevel, waitingRows } from '../src/shared/secretaryShelf.ts'
 import { CARD_TTL_MS } from '../src/shared/secretaryTools.ts'
 import type { Approval, SecretaryCard, SecretaryMessage, Staff, Task } from '../src/shared/types.ts'
 
@@ -98,4 +98,19 @@ test('비서 화면·빠른 비서: 토큰 수·window.confirm 대신 사용량 
   assert.match(confirm, /t\('v2sec\.card\.approve'\)/)
   assert.match(confirm, /t\('v2sec\.card\.reject'\)/)
   assert.doesNotMatch(confirm, /t\('secretary\.run'\)/)
+})
+
+test('카드 시각: 끝난 카드는 끝난 시각, 나머지·예전 카드는 만든 시각 — 카드 머리와 카드 모음이 같은 값', () => {
+  const done = { ...card('t1', 'done', NOW - 120_000), finishedAt: NOW - 5_000 }
+  assert.equal(cardShownAt(done), NOW - 5_000)
+  assert.equal(cardShownAt(card('t2', 'done', NOW - 120_000)), NOW - 120_000) // 예전 카드(끝난 시각 없음)
+  assert.equal(cardShownAt(card('t3', 'pending', NOW - 60_000)), NOW - 60_000)
+  assert.equal(cardShownAt({ ...card('t4', 'cancelled', NOW - 60_000), finishedAt: NOW }), NOW - 60_000)
+  // 완료·보관 줄은 메시지 시각(m.ts)이 아니라 카드 시각을 쓴다
+  const rows = doneRows(null, [msg(1, done)], [], NOW, [])
+  assert.equal(rows.length, 1)
+  const r = rows[0]
+  assert.ok(r.kind === 'card')
+  assert.notEqual(r.ts, cardShownAt(r.card))
+  assert.equal(cardShownAt(r.card), NOW - 5_000)
 })

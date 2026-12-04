@@ -449,6 +449,16 @@ const impl: Record<string, (...args: never[]) => unknown> = {
   },
   // 마켓 채용: PC처럼 같은 모양의 결과만 돌려준다 (직원은 늘리지 않는다)
   hireMarket: (id: string) => ({ ok: true, message: `${t(`pack.market.${id}.name` as never)} 채용 (미리보기)`, staffIds: [] }),
+  // 비서 카드 모음 '완료·보관' — 화면에 있는 대화의 끝난 카드 (최근 먼저)
+  secretaryCardHistory: () => {
+    const done = (snapshot.secretary?.messages ?? []).filter((m) => m.card && m.card.status !== 'pending' && m.card.status !== 'running').reverse()
+    return { messages: done, hasMore: false, total: done.length }
+  },
+  // 설정 바꾸기: PC처럼 저장하고 새 스냅샷을 보낸다 (처음 힌트 '본 것'·힌트 끄기가 남아 같은 힌트가 다시 뜨지 않게)
+  updateSettings: (patch: Partial<OfficeSnapshot['settings']>) => {
+    snapshot.settings = { ...snapshot.settings, ...patch }
+    setTimeout(() => port.onmessage?.({ data: JSON.stringify({ type: 'event', name: 'snapshot', data: { ...snapshot } }) }), 60)
+  },
   chatHistory: () => chat,
   remoteStatus: () => remoteStatus,
   listManuals: () => [

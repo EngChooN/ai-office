@@ -3,6 +3,7 @@ import { ChevronDownIcon, SparklesIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { IS_TOUCH } from '@/shell'
 import { IS_WINDOWS } from '@/lib/platform'
+import { NEWLINE_HINT } from '@/lib/composerKeys'
 import { t } from '@shared/i18n'
 
 // 대화 4종(단체방·빠른 대화·단체방 만들기·빠른 대화 창)이 같이 쓰는 작은 부품 — 시안 kit.js·theme.css의 .pane·.sh·.more-link·.impact·.adv·.failbox·키 안내
@@ -58,7 +59,7 @@ export function Adv({ label, note, children, defaultOpen = false, className }: {
   const id = useId()
   const [isOpen, setIsOpen] = useState(defaultOpen)
   return (
-    <div className={cn('bg-surface-2 rounded-in', className)}>
+    <div className={cn('bg-(--surface) rounded-in', className)}>
       <button type="button" aria-expanded={isOpen} aria-controls={id} onClick={() => setIsOpen((v) => !v)} className="text-muted-foreground flex min-h-11 w-full items-center gap-2 px-3.5 py-2 text-left text-[13px] leading-5 font-semibold max-md:min-h-12 max-md:text-sm">
         <span className="bg-fill text-foreground inline-flex h-[22px] shrink-0 items-center rounded-full px-2.5 text-xs">{label}</span>
         {note && <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{note}</span>}
@@ -84,9 +85,15 @@ export function FailBox({ title, children, actions, className }: { title: string
   )
 }
 
-/** 입력창 아래 키 안내 (시안 .chat-keys): PC는 Enter 보내기·줄바꿈 키, 휴대폰은 '줄바꿈은 Enter, 보내기는 버튼' */
-export function KeyHint({ className }: { className?: string }) {
-  return <p className={cn('text-muted-foreground m-0 pl-[52px] text-xs leading-4 max-md:pl-1 max-md:text-sm', className)}>{t(IS_TOUCH ? 'talk.keys.touch' : IS_WINDOWS ? 'talk.keys.win' : 'talk.keys.mac')}</p>
+/** 키 안내 글 (시안 .chat-keys): PC는 Enter 보내기·줄바꿈 키, 휴대폰은 '줄바꿈은 Enter, 보내기는 버튼' */
+export const keyHintText = () => t(IS_TOUCH ? 'talk.keys.touch' : IS_WINDOWS ? 'talk.keys.win' : 'talk.keys.mac')
+
+/**
+ * 입력칸 키 안내: 입력 아래 줄을 따로 두지 않고(입력부 높이 = 시안 R.roomInput) 자리표시 뒤에 줄바꿈 키를 붙인다 — 비서 입력칸과 같은 방식.
+ * 휴대폰(터치)은 Enter가 원래 줄바꿈이라 자리표시는 그대로. 전체 안내는 title(마우스 올림·화면 읽기 설명)로 늘 남긴다
+ */
+export function keyHintProps(placeholder: string) {
+  return { placeholder: IS_TOUCH ? placeholder : `${placeholder} · ${String(NEWLINE_HINT)}`, title: keyHintText() }
 }
 
 /** 빠른 대화 임시 직원 표시: 얼굴 대신 sparkle 원 (시안 quickchat .quickchat-ico) */

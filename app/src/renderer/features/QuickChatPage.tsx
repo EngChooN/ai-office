@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { CheckIcon, ChevronLeftIcon, FilterIcon, MessageSquareIcon, PaperclipIcon, PlayIcon, PlusIcon, RotateCcwIcon, SearchIcon, SendIcon, XIcon } from 'lucide-react'
+import { CheckIcon, ChevronLeftIcon, FilterIcon, MessageSquareIcon, PlayIcon, PlusIcon, RotateCcwIcon, SearchIcon, SendIcon, XIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { AttachButton, DraftAttachments, useDraftAttachments } from '@/components/attachments'
@@ -23,7 +23,7 @@ import { useProviders } from './ProviderCards'
 import { openRoomsTab, useChatView } from './chatView'
 import { useNow } from './status'
 import { useDecide } from './useDecide'
-import { FailBox, hhmm, KeyHint, LoadingNote, MoreLink, Pane, QuickIcon, Sk } from './talkKit'
+import { FailBox, hhmm, keyHintProps, LoadingNote, MoreLink, Pane, QuickIcon, Sk } from './talkKit'
 
 // 빠른 대화 = 임시 직원과 1:1 (시안 report/a/quickchat.js). '대화' 안 두 번째 탭.
 // 폰: 목록 1칸(대화는 뒤로='빠른 대화' 전체 화면) · 태블릿: 목록 42% + 대화 · PC: 목록 320 + 대화 · 넓은 PC: + 오른쪽 240 '빠른 대화는'·'이 대화'
@@ -66,17 +66,20 @@ export function QuickChatPage({ staff }: { staff: Staff | undefined }) {
           <h1 className="m-0 text-[20px] leading-7 font-bold tracking-[-0.4px] md:text-[24px] md:leading-8">{t('talk.tab.quick')}</h1>
           <p className="text-muted-foreground m-0 text-[13px] leading-[18px] max-md:text-sm">{chats.length > TOOLS_MIN ? t('talk.quick.counts', { open: openCount, closed: closedCount }) : t('talk.quick.sub')}</p>
         </div>
-        <Button variant="secondary" onClick={openRoomsTab}>
-          <MessageSquareIcon />
-          {t('talk.tab.rooms')}
-        </Button>
-        <Button onClick={() => openQuickStart()} className="max-md:hidden">
-          <PlusIcon />
-          {t('talk.quick.new')}
-        </Button>
-        <Button size="icon" onClick={() => openQuickStart()} className="md:hidden" aria-label={t('talk.quick.new')}>
-          <PlusIcon />
-        </Button>
+        {/* page-actions: PC 머리 버튼을 하나씩 유리(보조 = 흰 유리, 주 = 파란 유리)로 — 다른 페이지 머리와 같은 규칙(index.css). 막대 통째 판은 두지 않는다 */}
+        <div className="page-actions flex items-center gap-2">
+          <Button variant="secondary" onClick={openRoomsTab}>
+            <MessageSquareIcon />
+            {t('talk.tab.rooms')}
+          </Button>
+          <Button onClick={() => openQuickStart()} className="max-md:hidden">
+            <PlusIcon />
+            {t('talk.quick.new')}
+          </Button>
+          <Button size="icon" onClick={() => openQuickStart()} className="md:hidden" aria-label={t('talk.quick.new')}>
+            <PlusIcon />
+          </Button>
+        </div>
       </header>
       <div className={cn('grid min-h-0 flex-1 grid-cols-1 gap-4 min-[768px]:grid-cols-[minmax(260px,42%)_minmax(0,1fr)] md:px-4 md:pb-4 min-[1024px]:grid-cols-[320px_minmax(0,1fr)] lg:gap-6 lg:px-6 lg:pb-6 min-[1400px]:grid-cols-[320px_minmax(0,1fr)_240px]')}>
         <QuickList current={staff} className={cn(showDetail && 'max-md:hidden')} onManage={() => setIsManageOpen(true)} isLoaded={isLoaded} />
@@ -119,10 +122,10 @@ function QuickList({ current, className, onManage, isLoaded }: { current: Staff 
   }
   const nextEngine = () => setEngine((e) => (e === null ? 'claude' : e === 'claude' ? 'codex' : null))
   return (
-    <Pane label={t('talk.tab.quick')} className={cn('flex min-h-0 flex-col max-md:rounded-none max-md:shadow-none', className)}>
-      <div role="tablist" className="bg-fill mx-4 mt-4 flex rounded-full p-[3px]">
+    <Pane label={t('talk.tab.quick')} className={cn('flex min-h-0 flex-col max-md:mx-4 max-md:max-h-full max-md:self-start', className)}>
+      <div role="tablist" className="bg-fill mx-4 mt-4 flex w-max max-w-[calc(100%-2rem)] rounded-full p-[3px] max-md:p-0.5">
         {(['open', 'closed'] as const).map((k) => (
-          <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={cn('flex h-10 flex-1 items-center justify-center gap-1.5 rounded-full px-3 text-sm max-md:h-12 max-md:text-base', tab === k ? 'bg-surface font-semibold shadow-[0_3px_8px_rgba(0,0,0,.12),0_0_0_.5px_rgba(0,0,0,.04)]' : 'font-medium')}>
+          <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={cn('flex h-10 items-center justify-center gap-1.5 rounded-full px-4 text-sm max-md:h-12 max-md:text-base', tab === k ? 'bg-surface font-semibold shadow-[0_3px_8px_rgba(0,0,0,.12),0_0_0_.5px_rgba(0,0,0,.04)]' : 'font-medium')}>
             {t(k === 'open' ? 'talk.quick.tabOpen' : 'talk.quick.tabClosed')}
             <span className="text-muted-foreground">{k === 'open' ? chats.filter((s) => !s.quickClosedAt).length : chats.filter((s) => s.quickClosedAt).length}</span>
           </button>
@@ -320,16 +323,15 @@ function StartPanel() {
           onChange={(e) => setText(e.target.value)}
           onKeyDown={(e) => handleComposerKey(e, () => void start(), setText)}
           rows={1}
-          placeholder={t('talk.quick.askPh', { engine: engineName(provider) })}
+          {...keyHintProps(t('talk.quick.askPh', { engine: engineName(provider) }))}
           aria-label={t('talk.quick.askPh', { engine: engineName(provider) })}
-          className="field-sizing-content placeholder:text-muted-foreground max-h-32 min-h-10 flex-1 resize-none bg-transparent py-2 text-sm outline-none max-md:text-base"
+          className="field-sizing-content placeholder:text-muted-foreground placeholder:truncate max-h-32 min-h-10 flex-1 resize-none bg-transparent py-2 text-sm outline-none max-md:text-base"
         />
         <Button disabled={!text.trim() || isBusy} onClick={() => void start()} className="shrink-0">
           <SendIcon />
           {isBusy ? t('approval.processing') : t('quick.send')}
         </Button>
       </div>
-      <KeyHint className="pl-1" />
     </Pane>
   )
 }
@@ -519,7 +521,7 @@ function QuickFoot({ staff: s, state, lastTs, longAnswer, onTask, onKnow, hasAns
   )
 }
 
-/** 빠른 대화 입력 줄: ＋(첨부) · 글 · 보내기 + 키 안내. 전달 방식은 없다(일하는 중이면 끝나면 전달). 닫힌 대화도 보내면 다시 열린다 */
+/** 빠른 대화 입력 줄: ＋(첨부) · 글(자리표시에 키 안내) · 보내기. 전달 방식은 없다(일하는 중이면 끝나면 전달). 닫힌 대화도 보내면 다시 열린다 */
 function QuickComposer({ staff: s, onSend, hasActBar }: { staff: Staff; onSend: ReturnType<typeof usePendingSends>['send']; hasActBar: boolean }) {
   const room = quickRoomId(s.id)
   const [draft, setDraft] = useDraft(`chat:${room}:draft`, '')
@@ -543,9 +545,10 @@ function QuickComposer({ staff: s, onSend, hasActBar }: { staff: Staff; onSend: 
     <div className={cn('border-line bg-surface mt-2 flex shrink-0 flex-col gap-2 border-t px-3 pt-2 md:px-4 md:py-3', hasActBar ? 'pb-3 in-data-keyboard:pb-[34px]' : 'pb-[34px]')}>
       <DraftAttachments files={files.files} onRemove={files.remove} />
       <div className="flex min-w-0 items-end gap-2">
-        <AttachButton onPick={files.add} className="bg-fill text-foreground hover:bg-fill-hover inline-flex size-11 shrink-0 items-center justify-center rounded-full max-md:size-12">
+        {/* ＋ (시안 R.roomInput .iconbtn: 회색 원 + 파란 ＋). 빠른 대화의 ＋는 파일 붙이기 하나라 메뉴 없이 바로 고르기 */}
+        <AttachButton onPick={files.add} className="bg-fill text-primary hover:bg-fill-hover inline-flex size-11 shrink-0 items-center justify-center rounded-full max-md:size-12">
           <span className="sr-only">{t('talk.plus.attach')}</span>
-          <PaperclipIcon className="size-5" />
+          <PlusIcon aria-hidden className="size-5" />
         </AttachButton>
         <div className="bg-fill flex min-h-11 min-w-0 flex-1 items-end rounded-[22px] py-1 pr-1.5 pl-4 max-md:min-h-12">
           <MentionTextarea
@@ -555,16 +558,15 @@ function QuickComposer({ staff: s, onSend, hasActBar }: { staff: Staff; onSend: 
             onKeyDown={(e) => handleComposerKey(e, () => void send(), setDraft)}
             {...files.bind}
             rows={1}
-            placeholder={t('talk.input.quick')}
+            {...keyHintProps(t('talk.input.quick'))}
             aria-label={t('talk.input.quick')}
-            className="field-sizing-content placeholder-shown:field-sizing-fixed placeholder:text-muted-foreground max-h-32 min-h-9 flex-1 resize-none border-0 bg-transparent px-0 py-[7px] text-sm leading-5 shadow-none placeholder-shown:h-9 focus-visible:ring-0 max-md:min-h-10 max-md:text-base max-md:leading-6"
+            className="field-sizing-content placeholder-shown:field-sizing-fixed placeholder-shown:overflow-hidden placeholder-shown:whitespace-nowrap placeholder:truncate placeholder:text-muted-foreground max-h-32 min-h-9 flex-1 resize-none border-0 bg-transparent px-0 py-[7px] text-sm leading-5 shadow-none placeholder-shown:h-9 focus-visible:ring-0 max-md:min-h-10 max-md:text-base max-md:leading-6"
           />
         </div>
         <Button onClick={() => void send()} disabled={!draft.trim() && files.files.length === 0} size="icon" className="size-11 shrink-0 rounded-full max-md:size-12" aria-label={t('quick.send')} title={t('quick.send')}>
           <SendIcon className="size-5" />
         </Button>
       </div>
-      <KeyHint />
     </div>
   )
 }

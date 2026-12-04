@@ -24,6 +24,12 @@ export function cardPhase(card: Pick<SecretaryCard, 'id' | 'status' | 'createdAt
   return card.status === 'replaced' ? 'replaced' : 'cancelled'
 }
 
+/**
+ * 카드에 보일 시각 — 끝난(done) 카드는 끝난 시각, 나머지(그리고 끝난 시각이 없는 예전 카드)는 만든 시각.
+ * 대화 속 카드 머리(cardView CardHead)와 오른쪽 카드 모음 '완료·보관' 줄이 같은 값을 쓴다 (메시지 시각 m.ts와 다를 수 있다)
+ */
+export const cardShownAt = (card: Pick<SecretaryCard, 'status' | 'createdAt' | 'finishedAt'>): number => (card.status === 'done' && card.finishedAt ? card.finishedAt : card.createdAt)
+
 /** 대표가 무언가 해야 하는 카드 */
 export const isCardWaiting = (phase: CardPhase) => phase === 'wait' || phase === 'run' || phase === 'err' || phase === 'stale'
 

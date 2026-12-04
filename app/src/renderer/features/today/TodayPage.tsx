@@ -10,6 +10,7 @@ import { NativeSelect } from '@/components/ui/select'
 import { Page } from '@/components/ui/page'
 import { readDraft, writeDraft } from '@/lib/drafts'
 import { showToast } from '@/lib/toast'
+import { cn } from '@/lib/utils'
 import { useOffice, useWorkMode } from '@/store'
 import type { Staff, Task } from '@shared/types'
 import type { GalleryEntry } from '@shared/gallery'
@@ -18,8 +19,10 @@ import { countsAsStaff } from '@shared/quickChat'
 import { fmtDate, t } from '@shared/i18n'
 import { useNow } from '../status'
 import { DoneTaskDetail, itemView, KindBadge, PendingDetail, retryTask, RunningDetail, useDecidePhases, type ViewCtx } from './PendingDetail'
+import { keepsGoneItem } from './decidePhases'
 import { Banner, DetailHint, EmptyCard, Face, fmtDur, fmtWhen, hhmm, LoadingNote, MoreLink, Pane, PaneNote, PaneTabs, Row, SectionHead, SkDetail, SkRows, SplitLayout, StatusBadge } from './parts'
 import { openResult } from '@/features/results/useResults'
+import { usePageSearch } from '@/mobile/ui'
 
 type Sel = { kind: 'pending'; key: string } | { kind: 'running'; staffId: string } | { kind: 'done'; taskId: string }
 type Tab = 'today' | 'done'
@@ -48,6 +51,7 @@ export function TodayPage() {
 
   const [tab, setTab] = useState<Tab>('today')
   const [query, setQuery] = useState('')
+  const search = usePageSearch(query)
   const [chip, setChip] = useState<KindChip>('all')
   const [owner, setOwner] = useState('')
   const [isAllShown, setIsAllShown] = useState(false)
@@ -84,15 +88,20 @@ export function TodayPage() {
   const realTasks = tasks.filter((tk) => !tk.isPractice)
   const isEmpty = isLoaded && realTasks.length === 0 && items.length === 0 && running.length === 0
 
+  const phases = useDecidePhases()
   // 지금 상세에 보일 것
   const fallback: Sel | null = tab === 'done' ? (shownDone[0] ? { kind: 'done', taskId: shownDone[0].id } : null) : visibleItems[0] ? { kind: 'pending', key: visibleItems[0].key } : shownRunning[0] ? { kind: 'running', staffId: shownRunning[0].id } : null
+  // 처리 대기 줄: 목록에 있거나, 빠졌어도 여기서 눌러 처리 중·완료·실패 상자를 보여 주는 동안만 (다른 곳에서 처리된 결재는 놓아 다음 줄로 — keepsGoneItem)
   const isValid = (x: Sel | null): x is Sel =>
-    !!x && (x.kind === 'pending' ? seen.current.has(x.key) : x.kind === 'running' ? running.some((s) => s.id === x.staffId) : tasks.some((tk) => tk.id === x.taskId))
+    !!x && (x.kind === 'pending' ? items.some((it) => it.key === x.key) || keepsGoneItem(seen.current.get(x.key), phases) : x.kind === 'running' ? running.some((s) => s.id === x.staffId) : tasks.some((tk) => tk.id === x.taskId))
   const cur = isValid(sel) ? sel : fallback
   // PC는 맨 위 줄을 고른 것으로 붙잡아 둔다 — 처리해서 목록에서 빠져도 그 상세(완료 상자)가 남게
   const curKey = cur ? JSON.stringify(cur) : ''
   useEffect(() => {
-    if (!isValid(sel) && cur) setSel(cur)
+    if (isValid(sel)) return
+    // 폰에서 열어 둔 줄이 사라졌으면 다른 줄 상세를 대신 띄우지 않고 목록으로
+    if (sel) setIsPhoneDetail(false)
+    if (cur) setSel(cur)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [curKey])
   const isPhoneOpen = isPhoneDetail && cur !== null
@@ -102,17 +111,18 @@ export function TodayPage() {
     setIsPhoneDetail(true)
   }
   const crumbRoot = t('nav.today')
-  const phases = useDecidePhases()
 
   const head = (
     <Page
       title={t('nav.today')}
       description={fmtDate(now, { month: 'long', day: 'numeric', weekday: 'long' })}
+      isPhoneHeadHidden={!search.isShown}
       actions={
         <>
-          <div className="phone:w-full relative w-[220px]">
+          {/* 폰: 위 막대 찾기 버튼을 눌러야 펼쳐진다 (본문이 한 줄 밀리지 않게) */}
+          <div className={cn('phone:w-full relative w-[220px]', !search.isShown && 'phone:hidden')}>
             <SearchIcon aria-hidden className="text-muted-foreground pointer-events-none absolute top-1/2 left-4 z-10 size-4 -translate-y-1/2" />
-            <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('today.search')} aria-label={t('today.search')} className="h-10 pl-10" />
+            <Input ref={search.ref} value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('today.search')} aria-label={t('today.search')} className="h-10 pl-10" />
           </div>
           <Button className="phone:hidden" onClick={() => openNewTask()}>
             <PlusIcon /> {t('shell.newTask')}

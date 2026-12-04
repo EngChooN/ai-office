@@ -38,7 +38,8 @@ export function HelpButton({ className }: { className?: string }) {
   )
 }
 
-function HelpDrawer({ onClose }: { onClose: () => void }) {
+/** 도움말 서랍 — 폰은 더보기 시트의 '도움말'에서도 연다 (PhoneShell) */
+export function HelpDrawer({ onClose }: { onClose: () => void }) {
   const isWorkMode = useWorkMode()
   const view = useOffice((s) => s.view)
   const completed = useOffice((s) => s.tutorial?.completed ?? NO_COMPLETED)

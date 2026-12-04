@@ -13,7 +13,7 @@ import { ifUnchanged, keepNewer, useDraft } from '@/lib/drafts'
 import { showToast } from '@/lib/toast'
 import { useShallow } from 'zustand/react/shallow'
 import { handleComposerKey } from '@/lib/composerKeys'
-import { MOD_KEY } from '@/lib/platform'
+import { keyHintProps } from './talkKit'
 import { useOffice, useWorkMode } from '@/store'
 import { newStaffApprovalMode, ROLE_PRESETS, type AiProvider, type ApprovalMode, type Attachment, type LogEntry, type LogType, type ModelChoice, type Staff, type StaffProgress, type Task } from '@shared/types'
 import { ENGINE_NAME } from '@shared/engineModel'
@@ -39,7 +39,7 @@ import { mergeRefDocs, REF_DOCS_TOTAL } from '@shared/refDocs'
 import { formatElapsed } from '@shared/dashboard'
 import { fmtDate, t, trOr, type TKey } from '@shared/i18n'
 import { roleLabel } from '@shared/roleLabel'
-import { IS_REMOTE_SCREEN, IS_TOUCH } from '@/shell'
+import { IS_REMOTE_SCREEN } from '@/shell'
 import { PcOnlyState } from '@/components/pc-only-state'
 import { ApprovalStatusChips } from './AutoApprove'
 import { ApprovalBand } from './ApprovalBand'
@@ -438,7 +438,8 @@ function PanelTabs({ tabs, tab, onTab, approvals }: { tabs: readonly StaffPanelT
         aria-label={t('v2staff.more')}
         value={tab}
         onValueChange={onTab}
-        className="side:w-full side:flex-col side:rounded-(--r-in) min-w-0 overflow-hidden phone:hidden"
+        variant="pills"
+        className="side:w-full side:flex-col min-w-0 overflow-hidden phone:hidden"
         itemClassName="side:justify-start"
         options={main.map((k) => ({ value: k, label: tabLabel(k, approvals) }))}
       />
@@ -449,6 +450,7 @@ function PanelTabs({ tabs, tab, onTab, approvals }: { tabs: readonly StaffPanelT
         value={tab}
         onValueChange={onTab}
         block
+        variant="pills"
         className="side:hidden hidden min-w-0 overflow-hidden phone:flex"
         itemClassName="min-w-0 flex-1 px-1.5"
         options={tabs.map((k) => ({ value: k, label: tabLabel(k, approvals) }))}
@@ -461,7 +463,7 @@ function PanelTabs({ tabs, tab, onTab, approvals }: { tabs: readonly StaffPanelT
             aria-expanded={isAdvOpen}
             aria-label={`${t('v2staff.tab.adv')}: ${t('v2staff.tab.advMenu')}`}
             onClick={() => setIsAdvOpen((v) => !v)}
-            className={cn('text-muted-foreground inline-flex h-10 items-center gap-1.5 rounded-(--r-pill) px-2.5 text-sm font-semibold whitespace-nowrap hover:bg-(--fill)', isAdvOn && 'bg-(--surface) text-foreground shadow-[0_3px_8px_rgba(0,0,0,.12)]')}
+            className={cn('text-foreground inline-flex h-10 items-center gap-1.5 rounded-(--r-pill) px-2.5 text-sm font-medium whitespace-nowrap', isAdvOn ? 'bg-(--glass-sel) font-bold shadow-(--glass-sel-edge)' : 'bg-(--glass-bg) shadow-(--glass-edge) hover:bg-(--fill)')}
           >
             <span className="bg-(--fill) text-foreground inline-flex h-[22px] items-center rounded-(--r-pill) px-2 text-xs">{t('v2staff.tab.adv')}</span>
             <span className="@max-[379px]/panel:hidden">{isAdvOn ? t(TAB_LABEL[tab]) : t('v2staff.tab.advMenu')}</span>
@@ -863,7 +865,7 @@ function PanelBody({ staff, width, onResize }: { staff: Staff; width: number; on
               onResume={isHired && !isQuick && staff.sessionId ? () => void handleResume() : null}
               isResumeBusy={isBusy}
             />
-            <Button variant="ghost" size="icon" className="phone:hidden" onClick={handleClose} aria-label={t('common.close')}>
+            <Button variant="ghost" size="icon" className="text-primary phone:hidden" onClick={handleClose} aria-label={t('common.close')}>
               <XIcon />
             </Button>
           </div>
@@ -1023,7 +1025,7 @@ function PanelBody({ staff, width, onResize }: { staff: Staff; width: number; on
                   )}
                   <div data-tour="staff-composer" className="flex items-end gap-2">
                     {/* ＋: 파일 붙이기 · 매뉴얼대로 시키기 · 고급(명령어 목록 · 일하는 방식). 자율 진행이 켜져 있으면 점 */}
-                    <PopMenu icon={<PlusIcon />} label={t('v2staff.plus')} hasDot={isAutonomous} buttonClassName="size-11 bg-(--fill) hover:bg-(--fill-hover) phone:size-12">
+                    <PopMenu icon={<PlusIcon />} label={t('v2staff.plus')} hasDot={isAutonomous} buttonClassName="size-11 bg-(--fill) text-primary hover:bg-(--fill-hover) phone:size-12">
                       {(close) => (
                         <>
                           <AttachButton onPick={(files) => (draftFiles.add(files), close())} className="hover:bg-accent flex min-h-9 items-center gap-2 rounded-lg px-2.5 text-left text-sm">
@@ -1056,7 +1058,8 @@ function PanelBody({ staff, width, onResize }: { staff: Staff; width: number; on
                       onKeyDown={handleKeyDown}
                       {...draftFiles.bind}
                       disabled={isFirstLoading}
-                      placeholder={isFirstLoading ? t('v2staff.loadingPh') : t('v2staff.composer.ph', { name: staff.name })}
+                      {...keyHintProps(t('v2staff.composer.ph', { name: staff.name }))}
+                      placeholder={isFirstLoading ? t('v2staff.loadingPh') : keyHintProps(t('v2staff.composer.ph', { name: staff.name })).placeholder}
                       aria-label={t('v2staff.composer.ph', { name: staff.name })}
                       className="field-sizing-content placeholder:truncate placeholder-shown:field-sizing-fixed placeholder-shown:h-11 placeholder-shown:overflow-hidden placeholder-shown:whitespace-nowrap max-h-40 min-h-11 min-w-0 flex-1 resize-none rounded-[22px] px-4 py-[11px] leading-[22px] phone:min-h-12 phone:placeholder-shown:h-12 phone:py-3 phone:leading-6"
                     />
@@ -1072,7 +1075,6 @@ function PanelBody({ staff, width, onResize }: { staff: Staff; width: number; on
                       <SendIcon />
                     </Button>
                   </div>
-                  <p className="text-muted-foreground pl-[52px] text-xs leading-4 phone:pl-14 phone:text-sm">{IS_TOUCH ? t('v2staff.composer.keysTouch') : t('v2staff.composer.keysPc', { mod: MOD_KEY })}</p>
                 </footer>
               ) : (
                 <ExternalActions staff={staff} />

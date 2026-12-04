@@ -1,7 +1,7 @@
 // 보고·결과물 (시안 docs/design-refresh/renewal/report/a/results.js): 끝난 업무의 결과·보고·첨부·관련 대화를 업무별로 한곳에.
 // PC: 거르기 줄 → 목록 320 + 상세 (+ 1400 이상 오른쪽 요약 240) / 폰·좁은 창: 목록 한 칸, 줄을 누르면 상세 화면 + 아래 고정 행동
 // 상황: loading(뼈대) · empty(새 업무) · 결과 없음(필터 지우기) · error(불러오기 실패 / 결과 열기 실패 상자+알림) · done(막 모인 결과 상자+알림) · long(더 보기·보고 복사) · many(건수·큰 날짜 묶음·더 보기)
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { CalendarIcon, CheckIcon, ChevronRightIcon, FilterIcon, MicIcon, MoreHorizontalIcon, PlusIcon, RotateCwIcon, SearchIcon } from 'lucide-react'
 import { PopMenu, PopMenuItem } from '@/components/pop-menu'
 import { Button } from '@/components/ui/button'
@@ -10,12 +10,13 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Input } from '@/components/ui/input'
 import { Page } from '@/components/ui/page'
 import { liveDemoOf } from '@/features/DemoStageHost'
-import { PaneTabs } from '@/features/today/parts'
+import { Face as StaffFace, PaneTabs } from '@/features/today/parts'
 import { openWorkCard } from '@/features/work/workUi'
 import { showToast } from '@/lib/toast'
 import { cn } from '@/lib/utils'
 import { useOffice, useWorkMode } from '@/store'
 import type { GalleryEntry, GalleryPeriod } from '@shared/gallery'
+import { countsAsStaff } from '@shared/quickChat'
 import {
   DEFAULT_RESULTS_FILTER,
   RESULT_KINDS,
@@ -50,6 +51,7 @@ export function ResultsPage() {
   const entries = useResults((s) => s.entries)
   const pickId = useResults((s) => s.pickId)
   const tasks = useOffice((s) => s.tasks)
+  const staff = useOffice((s) => s.staff)
   const labs = useOffice((s) => s.labs)
   const setView = useOffice((s) => s.setView)
   const openNewTask = useOffice((s) => s.openNewTask)
@@ -158,6 +160,8 @@ export function ResultsPage() {
   )
 
   const isEmpty = status === 'ready' && entries.length === 0
+  // 빈 안내 얼굴: 첫 직원 (없으면 빈 원) — 결재함·오늘의 업무 빈 화면과 같다
+  const emptyFace = <StaffFace staff={staff.find((s) => s.kind === 'hired' && countsAsStaff(s))} size={48} />
   const hasAside = status === 'ready' && entries.length > 0
 
   return (
@@ -180,22 +184,18 @@ export function ResultsPage() {
           >
             <div className={cn('flex min-w-0 flex-col gap-4', listHide)}>
               {isEmpty ? (
-                <EmptyCard onNew={() => openNewTask()} />
+                // 시안 results empty: 기간 등 거르기가 걸려 있으면 '필터 때문에 안 보일 수도' 판도 같이
+                <>
+                  <EmptyCard face={emptyFace} onNew={() => openNewTask()} />
+                  {(filter.period !== 'all' || isFiltered(filter)) && <FilterHintCard onClear={() => clearFilter({ period: 'all' })} />}
+                </>
               ) : shown.length === 0 ? (
                 isFiltered(filter) ? (
                   <NoMatchCard onClear={() => clearFilter()} />
                 ) : (
                   <>
-                    <EmptyCard onNew={() => openNewTask()} />
-                    <Card>
-                      <Label>{t('v2results.filterHint.title')}</Label>
-                      <div className="text-muted-foreground text-xs leading-[18px]">{t('v2results.filterHint.desc')}</div>
-                      <div className="mt-4">
-                        <Button variant="secondary" onClick={() => clearFilter({ period: 'all' })}>
-                          {t('v2results.clearFilter')}
-                        </Button>
-                      </div>
-                    </Card>
+                    <EmptyCard face={emptyFace} onNew={() => openNewTask()} />
+                    <FilterHintCard onClear={() => clearFilter({ period: 'all' })} />
                   </>
                 )
               ) : (
@@ -275,8 +275,8 @@ function Filters({ filter, labs, onChange, onMore, className }: { filter: Result
       <Button size="icon" variant="ghost" className="glass phone:inline-flex hidden size-12 shrink-0" onClick={onMore} aria-label={t('v2results.moreMenuAria')} aria-haspopup="menu">
         <MoreHorizontalIcon className="size-5" />
       </Button>
-      {/* 폰: 칩은 한 줄로 밀어 본다 (PC는 찾기 칸 옆으로 이어 감싼다) */}
-      <div className="phone:flex phone:w-full phone:gap-2 phone:overflow-x-auto phone:[scrollbar-width:none] contents">
+      {/* 폰: 칩은 찾기 줄 아래에서 줄을 바꿔 감싼다 — 오른쪽에서 잘리지 않게 (시안 results-filter flex-wrap). PC는 찾기 칸 옆으로 이어 감싼다 */}
+      <div className="phone:flex phone:w-full phone:flex-wrap phone:gap-2 contents">
       {PERIODS.map((p) => (
         <Chip key={p} selected={filter.period === p} onClick={() => onChange({ period: p })}>
           {t(`gallery.period.${p}`)}
@@ -530,7 +530,8 @@ function ResultRow({
 /** 오른쪽 요약: 최근 30일 숫자 · 결과가 있는 기기 · 하루 기록 (넓은 PC는 오른쪽 240, 그보다 좁으면 아래) */
 function Aside({ stats, device, className, onDailyLog }: { stats: ReturnType<typeof resultsStats>; device: ResultDevice; className?: string; onDailyLog: () => void }) {
   const stat = (label: string, n: number) => (
-    <div className="bg-card min-w-0 rounded-(--r-in) px-4 py-3 shadow-[inset_0_0_0_1px_var(--line)]">
+    // 시안 theme.css .stat: 선 없이 둥근 작은 판(모서리 --r-card, 옅은 그림자만)
+    <div className="bg-card min-w-0 rounded-(--r-card) px-4 py-3 shadow-(--shadow-card)">
       <span className="text-muted-foreground block text-xs leading-[18px]">{label}</span>
       <b className="text-2xl leading-8 font-bold">{fmtNumber(n)}</b>
     </div>
@@ -573,12 +574,26 @@ function Aside({ stats, device, className, onDailyLog }: { stats: ReturnType<typ
   )
 }
 
-function EmptyCard({ onNew }: { onNew: () => void }) {
+/** 거르기 도움말 판: '필터 때문에 안 보일 수도 있어요' + 필터 지우기 (시안 results empty 아래 카드) */
+function FilterHintCard({ onClear }: { onClear: () => void }) {
+  return (
+    <Card>
+      <Label>{t('v2results.filterHint.title')}</Label>
+      <div className="text-muted-foreground text-xs leading-[18px]">{t('v2results.filterHint.desc')}</div>
+      <div className="mt-4">
+        <Button variant="secondary" onClick={onClear}>
+          {t('v2results.clearFilter')}
+        </Button>
+      </div>
+    </Card>
+  )
+}
+
+/** 빈 안내: 직원 얼굴(시안 R.empty f) · 제목 · 설명 · 새 업무. 얼굴은 결재함·오늘의 업무 빈 화면과 같은 부품 */
+function EmptyCard({ face, onNew }: { face: ReactNode; onNew: () => void }) {
   return (
     <div className="bg-card rounded-card flex flex-col items-center p-8 text-center">
-      <span aria-hidden className="text-primary inline-flex size-12 items-center justify-center rounded-full bg-(--sel)">
-        <CheckIcon className="size-6" />
-      </span>
+      {face}
       <h4 className="mt-3 mb-1 text-lg leading-[26px] font-bold">{t('v2results.empty.title')}</h4>
       <p className="text-muted-foreground m-0 text-sm leading-[22px]">{t('v2results.empty.desc')}</p>
       <Button className="mt-4" onClick={onNew}>

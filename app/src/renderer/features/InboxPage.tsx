@@ -10,6 +10,8 @@ import { NativeSelect } from '@/components/ui/select'
 import { Page } from '@/components/ui/page'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { showToast } from '@/lib/toast'
+import { cn } from '@/lib/utils'
+import { usePageSearch } from '@/mobile/ui'
 import { useOffice } from '@/store'
 import { FirstHint } from './FirstHint'
 import type { ApprovalHistoryFilter, ApprovalRecord, ApprovalTodayCounts } from '@shared/types'
@@ -20,6 +22,7 @@ import { countsAsStaff } from '@shared/quickChat'
 import { t, type TKey } from '@shared/i18n'
 import { useNow } from './status'
 import { itemView, KindBadge, PendingDetail, RecordBadge, RecordDetail, recordMeta, recordTitle, useDecidePhases, type ViewCtx } from './today/PendingDetail'
+import { keepsGoneItem } from './today/decidePhases'
 import { Adv, Banner, DetailHint, EmptyCard, Face, GroupBand, hhmm, LoadingNote, MoreLink, Pane, PaneNote, PaneTabs, Row, SkDetail, SkRows, SplitLayout, StatusBadge } from './today/parts'
 
 type Tab = 'pending' | 'done'
@@ -63,6 +66,7 @@ export function InboxPage() {
 
   const [tab, setTab] = useState<Tab>('pending')
   const [query, setQuery] = useState('')
+  const search = usePageSearch(query)
   const [group, setGroup] = useState<InboxGroup | 'all'>('all')
   const [owner, setOwner] = useState('')
   const [limit, setLimit] = useState(PAGE)
@@ -104,11 +108,17 @@ export function InboxPage() {
           const first = tut ?? groups[0]?.items[0]
           return first ? { kind: 'pending', key: first.key } : null
         })()
-  const isValid = (x: Sel | null): x is Sel => !!x && (x.kind === 'pending' ? seen.current.has(x.key) && tab === 'pending' : tab === 'done' && records.list.some((r) => r.id === x.id))
+  // 처리 대기 줄은 목록에 있거나, 빠졌어도 여기서 눌러 처리 중·완료·실패 상자를 보여 주는 동안만 붙잡는다.
+  // 다른 곳에서 처리돼 빠진 결재는 놓아 다음 줄(없으면 빈 상세)로 — 승인 버튼이 남지 않게 (keepsGoneItem)
+  const isValid = (x: Sel | null): x is Sel =>
+    !!x && (x.kind === 'pending' ? tab === 'pending' && (items.some((it) => it.key === x.key) || keepsGoneItem(seen.current.get(x.key), phases)) : tab === 'done' && records.list.some((r) => r.id === x.id))
   const cur = isValid(sel) ? sel : fallback
   const curKey = cur ? JSON.stringify(cur) : ''
   useEffect(() => {
-    if (!isValid(sel) && cur) setSel(cur)
+    if (isValid(sel)) return
+    // 폰에서 열어 둔 줄이 사라졌으면 다른 줄 상세를 대신 띄우지 않고 목록으로
+    if (sel) setIsPhoneDetail(false)
+    if (cur) setSel(cur)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [curKey])
   const isPhoneOpen = isPhoneDetail && cur !== null
@@ -131,10 +141,12 @@ export function InboxPage() {
     <Page
       title={t('inbox.title')}
       description={t('inboxv2.desc')}
+      isPhoneHeadHidden={!search.isShown}
       actions={
-        <div className="phone:w-full relative w-[220px]">
+        // 폰: 위 막대 찾기 버튼을 눌러야 펼쳐진다 (본문이 한 줄 밀리지 않게)
+        <div className={cn('phone:w-full relative w-[220px]', !search.isShown && 'phone:hidden')}>
           <SearchIcon aria-hidden className="text-muted-foreground pointer-events-none absolute top-1/2 left-4 z-10 size-4 -translate-y-1/2" />
-          <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('inboxv2.search')} aria-label={t('inboxv2.search')} className="h-10 pl-10" />
+          <Input ref={search.ref} value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('inboxv2.search')} aria-label={t('inboxv2.search')} className="h-10 pl-10" />
         </div>
       }
     >

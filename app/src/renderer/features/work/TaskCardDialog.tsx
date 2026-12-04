@@ -80,9 +80,10 @@ export function TaskCardDialog({ taskId, initialTab, open, onOpenChange }: { tas
         )}
         {metaExtra && <span className="text-muted-foreground text-xs phone:text-sm">· {metaExtra}</span>}
       </div>
-      <div className="-mx-1 overflow-x-auto px-1 pb-1">
+      <div className="-mx-1 overflow-x-auto px-1 py-1">
         <Segmented<CardTab>
           role="tablist"
+          variant="pills"
           aria-label={t('wk.card.tabs')}
           value={tab}
           onValueChange={setTab}

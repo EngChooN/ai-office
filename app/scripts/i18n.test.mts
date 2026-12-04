@@ -92,3 +92,14 @@ test('영역별 사전 파일끼리 같은 키를 두 번 쓰지 않는다', () 
   }
   assert.deepEqual(dup, [])
 })
+
+test('외부 직원 확인 창 한국어 문구에 "을(를)" 같은 조사 묶음이 없다 (이름이 joonyoung-5e처럼 영문·숫자라 받침을 고를 수 없다)', () => {
+  const keys = Object.keys(DICT).filter((k) => k.startsWith('staffPanel.external.'))
+  assert.ok(keys.length > 0)
+  for (const k of keys) assert.doesNotMatch(DICT[k as keyof typeof DICT].ko, /\((을|를|이|가|은|는|와|과|으)\)/, `${k}: 조사 묶음이 그대로 보여요`)
+  setLang('ko')
+  assert.equal(t('staffPanel.external.recruitConfirm', { name: 'joonyoung-5e' }).startsWith('joonyoung-5e 님을 정식 채용할까요?'), true)
+  setLang('en')
+  assert.equal(t('staffPanel.external.recruitConfirm', { name: 'joonyoung-5e' }).startsWith('Hire joonyoung-5e officially?'), true)
+  setLang('ko')
+})

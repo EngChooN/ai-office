@@ -7,6 +7,7 @@ import { cn } from '@/lib/utils'
  * 머리(제목·설명·버튼)는 본문과 같은 스크롤 안에 붙어 있어, 내리면 내용이 머리 밑으로 흐리게 지나간다(.head-blur).
  * fill: 본문이 남은 높이를 꽉 채우고 스크롤을 스스로 맡는 화면(업무 보드·비서 등) — 틀은 스크롤하지 않는다.
  * 폰: 위 막대가 화면 이름을 보여 주므로 머리에는 버튼만 남긴다. 위 막대·아래 탭 밑으로 지나가게 --phone-head/--phone-foot만큼 비운다(PhoneShell)
+ * isPhoneHeadHidden: 폰에서 머리에 보일 버튼이 없을 때(찾기 칸을 접은 화면 등) 빈 머리 자리를 없앤다
  * toastBand: 알림을 떠 있는 카드 대신 본문 맨 위 띠로 받는 화면(업무 보드). 띠는 페이지 제목 위에 둔다 (시안 kit.js R.shell: main 안 takeToasts() 다음에 phead)
  */
 function Page({
@@ -16,6 +17,7 @@ function Page({
   className,
   fill = false,
   toastBand = false,
+  isPhoneHeadHidden = false,
   children,
 }: {
   title: string
@@ -24,6 +26,7 @@ function Page({
   className?: string
   fill?: boolean
   toastBand?: boolean
+  isPhoneHeadHidden?: boolean
   children: React.ReactNode
 }) {
   // 머리 높이를 --page-head-h로 알려 준다 — 본문 안 sticky 요소(설정 분류 메뉴 등)가 머리 밑에 붙게
@@ -54,11 +57,12 @@ function Page({
           'page-head head-blur typing:hidden sticky top-0 z-10 flex shrink-0 flex-wrap items-center gap-3 px-6 pt-4 pb-2',
           'phone:px-4 phone:pt-2 short:py-1.5',
           // 폰에 버튼이 없으면 머리를 그리지 않는다 (제목은 위 막대에)
-          !actions && 'phone:hidden',
+          (!actions || isPhoneHeadHidden) && 'phone:hidden',
           'phone:static phone:before:hidden',
         )}
       >
-        <div className="phone:hidden min-w-0 flex-1 pl-1">
+        {/* 제목 칸은 16rem 아래로 줄지 않고 버튼이 다음 줄로 내려간다 — flex-1(기준 0)이면 좁은 창(390폭 등)에서 찾기 칸에 밀려 폭이 0이 되어 제목·설명이 한 글자씩 세로로 쌓였다 */}
+        <div className="phone:hidden min-w-0 flex-[1_1_16rem] pl-1">
           <h1 className="text-[24px] leading-8 font-bold tracking-[-0.4px] break-words">{title}</h1>
           {description && <p className="text-muted-foreground mt-0.5 text-[13px] leading-[18px]">{description}</p>}
         </div>

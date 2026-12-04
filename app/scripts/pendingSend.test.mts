@@ -56,9 +56,12 @@ test('결재 버튼은 모두 같은 훅(useDecide)을 거치고 직접 decide�
     assert.match(src, /useDecide\(a\.id\)/, f)
     assert.doesNotMatch(src.replace(/handleAll[\s\S]*?\n {2}\}\n/, ''), /office\.decide\(a\.id, (true|false)\)/, f)
   }
+  // 몸통(보내기·잠금·결과 확인)은 결재 id마다 상태를 두는 저장소 쪽 runDecide — 상세가 다시 그려져도 처리 중·실패가 이어진다
   const hook = read('src/renderer/features/useDecide.ts')
-  assert.match(hook, /decideOutcome\(/)
-  assert.match(hook, /lock\.current/)
+  assert.match(hook, /runDecide\(/)
+  const body = read('src/renderer/features/today/decidePhases.ts')
+  assert.match(body, /decideOutcome\(/)
+  assert.match(body, /locks\.has\(approvalId\)/)
 })
 
 test('보내는 중 말풍선: 휴대폰·원격 화면에서만, 첨부 업로드 뒤에 띄운다', () => {

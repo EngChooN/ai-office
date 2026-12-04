@@ -1,5 +1,6 @@
 import { Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { SparklesIcon, SearchIcon, CheckCircle2Icon, FolderIcon, UserPlusIcon, WifiOffIcon, PlusIcon } from 'lucide-react'
+import { createPortal } from 'react-dom'
+import { SparklesIcon, SearchIcon, CheckCircle2Icon, FolderIcon, UserPlusIcon, WifiOffIcon, PlusIcon, HelpCircleIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
@@ -10,7 +11,8 @@ import { NAV_GROUP_DEFS, groupBadge, groupOfView, visibleGroups, visibleTabs } f
 import { NavTabs } from '@/features/NavTabs'
 import { notifiableVersion, useUpdateStore } from '@/lib/update'
 import { StaffPanel } from '@/features/StaffPanel'
-import { HelpButton } from '@/features/HelpMenu'
+import { HelpDrawer } from '@/features/HelpMenu'
+import { useTutorialStep } from '@/features/Tutorial'
 import { AutoApproveBadge } from '@/features/AutoApprove'
 import { cn } from '@/lib/utils'
 import { recentFolders } from '@/mobile/recentFolders'
@@ -67,6 +69,8 @@ export function PhoneShell({ children }: { children?: React.ReactNode }) {
   })
   // 흰 바탕 대화 화면은 흰 머리(시안 .app:has(.room) .appbar)
   const isWhiteHead = view === 'chat' || view === 'secretary'
+  // 도움말 서랍: 위 막대에서 빼고 더보기 시트 맨 아래 '도움말'로 연다 (시안 폰 머리는 아이콘 1~2개)
+  const [isHelpOpen, setIsHelpOpen] = useState(false)
 
   return (
     // 가로 폰: 노치·카메라 구멍이 있는 좌우를 비운다
@@ -90,7 +94,8 @@ export function PhoneShell({ children }: { children?: React.ReactNode }) {
       </div>
       <NoticeBar />
       <StaffPanel />
-      <MoreSheet />
+      <MoreSheet onHelp={() => setIsHelpOpen(true)} />
+      {isHelpOpen && createPortal(<HelpDrawer onClose={() => setIsHelpOpen(false)} />, document.body)}
       <PathInputSheet />
       {children}
     </div>
@@ -99,17 +104,27 @@ export function PhoneShell({ children }: { children?: React.ReactNode }) {
 
 // 위 막대 오른쪽 아이콘: 48 원을 유리 알약 하나에 묶는다(시안 .abtns)
 const HEADER_ICON = 'size-12 rounded-full text-foreground hover:bg-fill'
+/** 화면 안에 찾기 칸이 있는 화면: 머리 찾기 버튼이 그 칸을 펼친다 (시안: 찾기는 머리 오른쪽 하나, 본문 위 찾기 줄 없음) */
+const PAGE_SEARCH_VIEWS: View[] = ['today', 'inbox', 'board']
 
 function PhoneTopBar() {
   const view = useOffice((s) => s.view)
   const setView = useOffice((s) => s.setView)
   const setHireOpen = useOffice((s) => s.setHireOpen)
   const requestChatSearch = useOffice((s) => s.requestChatSearch)
-  // 좌우 분할 대화방: 찾기·방 지우기를 같은 유리 알약에 더한다. 비서 ✨는 진입점이 여기뿐이라 남긴다
+  const isPageSearchOpen = useMobileUi((s) => s.isPageSearchOpen)
+  const setPageSearchOpen = useMobileUi((s) => s.setPageSearchOpen)
+  // 연습 '직원 추가' 단계는 이 버튼(data-tour=hire)을 가리킨다 — 그때만 보인다. 평소 직원 추가는 더보기 › 직원 화면의 ＋
+  const isHireStep = useTutorialStep() === 'p1'
+  // 좌우 분할 대화방: 찾기·방 지우기를 같은 유리 알약에 더한다
   const isSplitChat = useIsSplit() && view === 'chat'
   const chatRoom = useChatRoom()
+  const hasPageSearch = PAGE_SEARCH_VIEWS.includes(view)
+  // 화면을 옮기면 펼친 찾기 칸을 접는다
+  useEffect(() => setPageSearchOpen(false), [view, setPageSearchOpen])
   return (
     // 시안 .appbar: 높이 64(버튼 48 + 위아래 8), 좌우 16. 막대는 바탕에 바로, 버튼만 유리. 가로 폰에서도 제목 줄을 보인다 (PC 칩이 이 안에 들어간다)
+    // 시안 폰 머리 버튼은 화면에 필요한 1~2개: 기본 비서 ✨ + 찾기, 업무 보드는 찾기 하나 (kit.js R.shell · board.js phoneActions)
     <header className="pc-header split:h-[56px] short:h-[52px] flex h-16 shrink-0 items-center gap-2 px-4">
       <h1 className="min-w-0 flex-1 truncate pl-1 text-[20px] leading-7 font-bold">{labelOf(view)}</h1>
       {/* 시안 폰 머리는 제목 + 아이콘 몇 개뿐: 자금은 상점·급여 명세서에, 결재 대기 수는 아래 탭 결재함 숫자에 있어 뺐다 (390폭에서 제목이 밀려 사라졌음) */}
@@ -121,19 +136,28 @@ function PhoneTopBar() {
           </Button>
         )}
         {isSplitChat && chatRoom?.kind === 'group' && <GroupRoomDeleteButton room={chatRoom} />}
-        <Button size="icon" variant="ghost" className={cn(HEADER_ICON, view === 'secretary' && 'gsel text-primary')} onClick={() => setView('secretary')} aria-label={t('shell.secretary')}>
-          <SparklesIcon className="size-5" />
-        </Button>
-        {/* 빠른 비서(⌘K 창과 같은 것): 업무·직원 찾기·비서에게 묻기 — 아래 시트로 열린다 */}
-        {!isSplitChat && (
-          <Button size="icon" variant="ghost" className={HEADER_ICON} onClick={() => useOffice.getState().setQuickSecretaryOpen(true)} aria-label={t('v2sec.topbar')}>
-            <SearchIcon className="size-5" />
+        {/* 비서 ✨: 업무 보드만 시안대로 뺀다 (다른 화면 머리·⌘K 찾기 시트에서 열 수 있다) */}
+        {view !== 'board' && (
+          <Button size="icon" variant="ghost" className={cn(HEADER_ICON, view === 'secretary' && 'gsel text-primary')} onClick={() => setView('secretary')} aria-label={t('shell.secretary')}>
+            <SparklesIcon className="size-5" />
           </Button>
         )}
-        <Button size="icon" variant="ghost" className={HEADER_ICON} onClick={() => setHireOpen(true)} aria-label={t('shell.hire')} data-tour="hire">
-          <UserPlusIcon className="size-5" />
-        </Button>
-        <HelpButton className="text-foreground hover:bg-fill size-12 border-0 text-lg" />
+        {/* 찾기: 화면 안 찾기 칸이 있으면 그 칸을 펼치고, 없으면 빠른 비서(⌘K 창과 같은 것: 업무·직원 찾기·비서에게 묻기)를 아래 시트로 */}
+        {!isSplitChat &&
+          (hasPageSearch ? (
+            <Button size="icon" variant="ghost" className={cn(HEADER_ICON, isPageSearchOpen && 'gsel text-primary')} onClick={() => setPageSearchOpen(!isPageSearchOpen)} aria-label={t('wk.board.searchOpen')} aria-expanded={isPageSearchOpen}>
+              <SearchIcon className="size-5" />
+            </Button>
+          ) : (
+            <Button size="icon" variant="ghost" className={HEADER_ICON} onClick={() => useOffice.getState().setQuickSecretaryOpen(true)} aria-label={t('v2sec.topbar')}>
+              <SearchIcon className="size-5" />
+            </Button>
+          ))}
+        {isHireStep && (
+          <Button size="icon" variant="ghost" className={HEADER_ICON} onClick={() => setHireOpen(true)} aria-label={t('shell.hire')} data-tour="hire">
+            <UserPlusIcon className="size-5" />
+          </Button>
+        )}
       </div>
     </header>
   )
@@ -251,7 +275,7 @@ function moreGroups(isWorkMode: boolean): NavGroup[] {
   return visibleGroups(NAV_GROUPS, isWorkMode).filter((g) => g.id !== 'secretary' && visibleTabs(g, isWorkMode).some((x) => !tabs.includes(x.view)))
 }
 
-function MoreSheet() {
+function MoreSheet({ onHelp }: { onHelp: () => void }) {
   const isOpen = useMobileUi((s) => s.isMoreOpen)
   const setMoreOpen = useMobileUi((s) => s.setMoreOpen)
   const view = useOffice((s) => s.view)
@@ -292,6 +316,19 @@ function MoreSheet() {
               </button>
             )
           })}
+          {/* 도움말(지금 화면 설명·연습·둘러보기·힌트 다시 보기): 위 막대에서 옮겨 옴 */}
+          <button
+            type="button"
+            onClick={() => {
+              setMoreOpen(false)
+              onHelp()
+            }}
+            data-tour="help"
+            className="text-foreground flex min-h-12 items-center gap-3 rounded-full px-4 text-left text-base"
+          >
+            <HelpCircleIcon className="text-primary size-5" strokeWidth={1.8} />
+            <span className="flex-1">{t('helpMenu.open')}</span>
+          </button>
         </div>
       </DialogContent>
     </Dialog>

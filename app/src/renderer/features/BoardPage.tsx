@@ -15,6 +15,7 @@ import { isAbsorbedOpen } from '@shared/planTasks'
 import { t } from '@shared/i18n'
 import type { ProcessRun, ReReview, Task } from '@shared/types'
 import { useManualLabelOf } from '@/components/slash-menu'
+import { usePageSearch } from '@/mobile/ui'
 import { FirstHint } from './FirstHint'
 import { navTourTarget } from './nav'
 import { useNow } from './status'
@@ -43,7 +44,8 @@ export function BoardPage() {
   const [assigneeId, setAssigneeId] = useState('')
   const [isWeek, setIsWeek] = useState(false)
   const [query, setQuery] = useState('')
-  const [isSearchOpen, setIsSearchOpen] = useState(false)
+  // 폰 찾기 칸: 위 막대 오른쪽 찾기 버튼 하나로 펼친다 (시안 board phoneActions — 본문 안 찾기 버튼은 두지 않는다)
+  const search = usePageSearch(query)
   const [pages, setPages] = useState<Record<BoardGroup, number>>({ mine: 0, work: 0, done: 0 })
   const [isDoneOpen, setIsDoneOpen] = useState(false)
   const [menuId, setMenuId] = useState<string | null>(null)
@@ -119,9 +121,6 @@ export function BoardPage() {
         <SearchIcon aria-hidden className="text-muted-foreground pointer-events-none absolute top-1/2 left-3.5 z-10 size-4 -translate-y-1/2" />
         <Input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('wk.board.search')} className="h-10 w-[200px] pl-9" />
       </label>
-      <Button type="button" variant="ghost" size="icon" className="hidden phone:inline-flex phone:ml-auto" aria-label={t('wk.board.searchOpen')} aria-expanded={isSearchOpen} onClick={() => setIsSearchOpen((v) => !v)}>
-        <SearchIcon className="size-5" />
-      </Button>
       <Button type="button" onClick={() => openNewTask()} className="phone:hidden">
         <PlusIcon />
         {t('wk.board.new')}
@@ -130,13 +129,13 @@ export function BoardPage() {
   )
 
   return (
-    <Page title={t('board.title')} description={t('wk.board.desc')} actions={actions} toastBand className="flex flex-col gap-4">
+    <Page title={t('board.title')} description={t('wk.board.desc')} actions={actions} isPhoneHeadHidden toastBand className="flex flex-col gap-4">
       {/* 처음 열 때 한 번: 사이드바 '업무 보드' 옆 (폰은 화면 아래) */}
       <FirstHint id="board" target={navTourTarget('board')} sides={['right', 'below']} />
-      {isSearchOpen && (
+      {search.isShown && (
         <label className="hidden phone:block">
           <span className="sr-only">{t('wk.board.search')}</span>
-          <Input type="search" autoFocus value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('wk.board.search')} />
+          <Input ref={search.ref} type="search" autoFocus value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('wk.board.search')} />
         </label>
       )}
       {!isLoaded ? (
@@ -147,24 +146,27 @@ export function BoardPage() {
         <>
           {failed.length > 0 && <FailBand failed={failed} />}
           <ManualRuns now={now} />
+          {/* 폰: 첫 줄 전체/내 차례, 둘째 줄 프로젝트·담당 (시안 board.js) — 묶음 칸을 한 줄 전체로. PC는 한 줄로 이어 감싼다 */}
           <div className="flex flex-wrap items-center gap-2" aria-hidden={isUnder || undefined}>
-            <Segmented<Seg>
-              aria-label={t('wk.board.filter')}
-              value={seg}
-              onValueChange={setSeg}
-              options={[
-                { value: 'all', label: t('wk.board.all', { n: visible.length }) },
-                {
-                  value: 'mine',
-                  label: (
-                    <>
-                      <HourglassIcon aria-hidden className="size-4" />
-                      {t('wk.board.mineSeg', { n: allMine })}
-                    </>
-                  ),
-                },
-              ]}
-            />
+            <div className="phone:w-full">
+              <Segmented<Seg>
+                aria-label={t('wk.board.filter')}
+                value={seg}
+                onValueChange={setSeg}
+                options={[
+                  { value: 'all', label: t('wk.board.all', { n: visible.length }) },
+                  {
+                    value: 'mine',
+                    label: (
+                      <>
+                        <HourglassIcon aria-hidden className="size-4" />
+                        {t('wk.board.mineSeg', { n: allMine })}
+                      </>
+                    ),
+                  },
+                ]}
+              />
+            </div>
             {labs.length > 0 && (
               <ChipSelect label={t('wk.board.project', { name: labs.find((l) => l.id === labId)?.name ?? t('wk.board.anyAll') })} value={labId} onChange={setLabId}>
                 <option value="">{t('wk.board.anyAll')}</option>

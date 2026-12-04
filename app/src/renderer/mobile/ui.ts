@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react'
 import { create } from 'zustand'
 import type { View } from '@/store'
 import type { ConnectionState } from './bridge'
@@ -25,6 +26,9 @@ interface MobileUiState {
   isKeyboardOpen: boolean
   /** 연결된 PC가 예전 버전이라 칸 배치를 못 함 (hello 404·능력 없음) — 꾸미기 서랍이 "PC를 업데이트" 안내로 바뀐다 */
   isPcOutdated: boolean
+  /** 폰 위 막대 찾기 버튼으로 펼친 화면 안 찾기 칸 (오늘의 업무·결재함·업무 보드 — 시안처럼 찾기는 머리 버튼 하나, 누르면 칸이 펼쳐진다) */
+  isPageSearchOpen: boolean
+  setPageSearchOpen(v: boolean): void
   requestPath(kind: PathKind): Promise<string | string[] | null>
   finishPath(value: string | string[] | null): void
   showNotice(text: string): void
@@ -42,6 +46,8 @@ export const useMobileUi = create<MobileUiState>((set, get) => ({
   history: [],
   isKeyboardOpen: false,
   isPcOutdated: false,
+  isPageSearchOpen: false,
+  setPageSearchOpen: (isPageSearchOpen) => set({ isPageSearchOpen }),
   requestPath: (kind) =>
     new Promise((resolve) => {
       get().pathRequest?.resolve(null)
@@ -54,3 +60,16 @@ export const useMobileUi = create<MobileUiState>((set, get) => ({
   showNotice: (text) => set({ notice: { text, at: Date.now() } }),
   setMoreOpen: (isMoreOpen) => set({ isMoreOpen }),
 }))
+
+/**
+ * 폰 화면 안 찾기 칸: 위 막대 찾기 버튼으로 펼쳤거나 찾는 말이 남아 있을 때만 보인다(시안: 본문 위 찾기 줄 없음).
+ * 펼치면 칸에 바로 커서를 둔다. PC는 늘 보이므로 isShown은 phone: 클래스에만 쓴다
+ */
+export function usePageSearch(query: string) {
+  const isOpen = useMobileUi((s) => s.isPageSearchOpen)
+  const ref = useRef<HTMLInputElement>(null)
+  useEffect(() => {
+    if (isOpen) ref.current?.focus()
+  }, [isOpen])
+  return { isShown: isOpen || query.trim() !== '', ref }
+}

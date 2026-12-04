@@ -47,7 +47,7 @@ import { useRoomListPref } from './RoomListColumn'
 import { ChatRoomAside, RoomSummaryLine } from './ChatRoomAside'
 import { RoomSettingsMenu } from './GroupRoomAbout'
 import { useChatView, type FailedSend } from './chatView'
-import { Adv, FailBox, hhmm, Impact, KeyHint, LoadingNote, Pane, Sk } from './talkKit'
+import { Adv, FailBox, hhmm, Impact, keyHintProps, LoadingNote, Pane, Sk } from './talkKit'
 import { approvalImpact } from '@shared/todayQueue'
 import { impactShortItems } from './staffPanel/parts'
 import { typingNames } from '@shared/midReply'
@@ -466,8 +466,9 @@ export function MessageList({
   let lastDay = ''
   return (
     <div className="relative flex min-h-0 flex-1 flex-col">
-      <div ref={scroll.ref} onScroll={scroll.onScroll} className="min-h-0 flex-1 overflow-y-auto">
-        <div ref={scroll.contentRef} className={cn('flex min-w-0 flex-col gap-3.5 p-4', isAway && 'pb-[76px]')}>
+      {/* 짧은 대화는 입력 줄 바로 위에 모인다 (시안 .room-scroll column-reverse) — 목록을 아래로 밀고, 길어지면 그대로 스크롤. 빈 방 인사는 가운데 */}
+      <div ref={scroll.ref} onScroll={scroll.onScroll} className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+        <div ref={scroll.contentRef} className={cn('flex min-w-0 shrink-0 flex-col gap-3.5 p-4', !isEmpty && 'mt-auto', isAway && 'pb-[76px]')}>
           {older.count > 0 && (
             <button type="button" disabled={older.isBusy} onClick={() => void older.loadMore(keepPlace)} className="text-primary self-center py-2 text-[13px] font-semibold hover:underline disabled:opacity-60 max-md:min-h-12 max-md:text-sm">
               {older.isBusy ? t('talk.older.loading') : t('talk.older.more', { count: older.count.toLocaleString() })}
@@ -1185,7 +1186,7 @@ function Composer({ room, onSend, isDisabled = false }: { room: RoomInfo | undef
           aria-label={t('talk.plus.label')}
           aria-haspopup="menu"
           aria-expanded={menu === 'plus'}
-          className={cn('bg-fill size-11 shrink-0 rounded-full max-md:size-12', menu === 'plus' && 'bg-sel text-primary-press shadow-[inset_0_0_0_2px_var(--primary)]')}
+          className={cn('bg-fill text-primary size-11 shrink-0 rounded-full max-md:size-12', menu === 'plus' && 'bg-sel text-primary-press shadow-[inset_0_0_0_2px_var(--primary)]')}
         >
           <PlusIcon className="size-5" />
         </Button>
@@ -1205,7 +1206,8 @@ function Composer({ room, onSend, isDisabled = false }: { room: RoomInfo | undef
             onKeyDown={handleKeyDown}
             {...draftFiles.bind}
             rows={1}
-            placeholder={isDisabled ? t('talk.loadingInput') : t('talk.input.room')}
+            {...keyHintProps(t('talk.input.room'))}
+            placeholder={isDisabled ? t('talk.loadingInput') : keyHintProps(t('talk.input.room')).placeholder}
             className="field-sizing-content placeholder-shown:field-sizing-fixed placeholder:text-muted-foreground max-h-32 min-h-9 flex-1 resize-none border-0 bg-transparent px-0 py-[7px] text-sm leading-5 shadow-none placeholder-shown:h-9 placeholder-shown:overflow-hidden placeholder-shown:whitespace-nowrap focus-visible:ring-0 max-md:min-h-10 max-md:text-base max-md:leading-6"
           />
           <button
@@ -1226,7 +1228,6 @@ function Composer({ room, onSend, isDisabled = false }: { room: RoomInfo | undef
         </Button>
       </div>
       {reserveNote && <p className="text-wait m-0 text-xs">{reserveNote}</p>}
-      <KeyHint />
     </div>
   )
 }

@@ -1,13 +1,16 @@
-import { useEffect, type ReactNode } from 'react'
+import { useEffect, type FocusEvent, type ReactNode } from 'react'
 import { create } from 'zustand'
 import { CheckIcon, XIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { t } from '@shared/i18n'
 
 // 앱 안 알림 (window.alert 대신). 시안 R.toast: 넓은 PC는 오른쪽 아래에 뜨는 카드, 폰은 본문 맨 위 띠.
-// 글 한 줄(showToast('…'))은 예전처럼 4초 뒤 저절로 닫히고,
-// 제목·설명·버튼이 있는 알림(showToast({ title, … }))은 대표가 닫을 때까지 남는다 — 결과를 놓치지 않게 (dev-plan §2 공통 알림)
+// 성공·일반 알림(글 한 줄, kind 'ok'·없음)은 4초 뒤 저절로 닫히고, 오류(kind 'err')만 대표가 닫을 때까지 남는다
+// (directions.md §알림 '성공4초+기록 연결, 오류는 닫을 때까지'). 마우스를 올리거나 초점이 들어가 있으면 닫히지 않고 기다린다 — 버튼을 누르기 전에 사라지지 않게
 const TOAST_MS = 4000
+
+/** 이 알림이 저절로 닫히기까지의 시간(ms). 오류는 null = 닫을 때까지 남는다 */
+export const toastAutoCloseMs = (toast: Pick<ToastInput, 'kind'>): number | null => (toast.kind === 'err' ? null : TOAST_MS)
 
 export interface ToastAction {
   label: string
@@ -23,6 +26,7 @@ export interface ToastInput {
 }
 
 interface ToastItem extends ToastInput {
+  /** 제목·설명·버튼이 있는 카드 모양 (showToast({ … })). false = 글 한 줄 알약 */
   isSticky: boolean
 }
 
@@ -31,6 +35,9 @@ interface ToastState {
   id: number
   /** 본문 맨 위 띠(ToastBand)를 그리는 화면 수 — 1 이상이면 떠 있는 알림 대신 그 띠에 보인다 (업무 보드: 카드 버튼·⋯를 가리지 않게) */
   bandHosts: number
+  /** 마우스가 올라가 있거나 초점이 안에 있음 — 그동안은 저절로 닫지 않는다 */
+  isPaused: boolean
+  setPaused(isPaused: boolean): void
   show(input: string | ToastInput): void
   clear(): void
 }
@@ -39,19 +46,24 @@ export const useToast = create<ToastState>((set) => ({
   toast: null,
   id: 0,
   bandHosts: 0,
+  isPaused: false,
+  setPaused: (isPaused) => set({ isPaused }),
   show: (input) => set((s) => ({ toast: typeof input === 'string' ? { title: input, isSticky: false } : { ...input, isSticky: true }, id: s.id + 1 })),
-  clear: () => set({ toast: null }),
+  clear: () => set({ toast: null, isPaused: false }),
 }))
 
 export const showToast = (input: string | ToastInput) => useToast.getState().show(input)
 
 export function ToastHost() {
-  const { toast, id, clear, bandHosts } = useToast()
+  const { toast, id, clear, bandHosts, isPaused } = useToast()
+  // 떠 있는 알림·본문 띠(ToastBand) 모두 이 타이머 하나로 닫는다 (ToastHost는 띠가 있을 때도 늘 붙어 있다)
   useEffect(() => {
-    if (!toast || toast.isSticky) return
-    const timer = setTimeout(clear, TOAST_MS)
+    if (!toast || isPaused) return
+    const ms = toastAutoCloseMs(toast)
+    if (ms == null) return
+    const timer = setTimeout(clear, ms)
     return () => clearTimeout(timer)
-  }, [toast, id, clear])
+  }, [toast, id, clear, isPaused])
   if (!toast || bandHosts > 0) return null
   // 글 한 줄은 예전 모양(아래 가운데 어두운 알약)
   if (!toast.isSticky)
@@ -93,11 +105,22 @@ export function ToastBand({ className }: { className?: string }) {
   )
 }
 
+/** 올려 두면·초점이 있으면 멈춤 (나가면 다시 4초) */
+const pauseHandlers = {
+  onMouseEnter: () => useToast.getState().setPaused(true),
+  onMouseLeave: () => useToast.getState().setPaused(false),
+  onFocus: () => useToast.getState().setPaused(true),
+  onBlur: (e: FocusEvent<HTMLElement>) => {
+    if (!e.currentTarget.contains(e.relatedTarget as Node | null)) useToast.getState().setPaused(false)
+  },
+}
+
 function ToastBody({ toast, onClose, icon, isFloating }: { toast: ToastItem; onClose(): void; icon?: ReactNode; isFloating?: boolean }) {
   const isErr = toast.kind === 'err'
   return (
     // 띠 모양(본문 띠·폰 띠)은 시안 .toast-band .toast: 여백 위4·오른4·아래8·왼12, 글은 위 12 띄우고, 닫기 48칸을 모서리에 붙인다
     <div
+      {...pauseHandlers}
       className={cn(
         'bg-card rounded-card flex items-start gap-2.5',
         isFloating ? 'phone:pt-1 phone:pr-1 phone:pb-2 phone:pl-3 p-3 shadow-(--shadow-win)' : 'pt-1 pr-1 pb-2 pl-3 shadow-(--shadow-card)',

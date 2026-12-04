@@ -9,7 +9,7 @@ import { approvalHeadline } from '@shared/approvalEffect'
 import { formatElapsed } from '@shared/dashboard'
 import { dayKey } from '@shared/recordLogs'
 import { CARD_TTL_MS } from '@shared/secretaryTools'
-import { doneRows, failedStepNo, waitingRows, type ShelfRow } from '@shared/secretaryShelf'
+import { cardShownAt, doneRows, failedStepNo, waitingRows, type ShelfRow } from '@shared/secretaryShelf'
 import { changeCount, diffHunks } from '@shared/textDiff'
 import type { Approval, SecretaryMessage } from '@shared/types'
 import { fmtDate, t } from '@shared/i18n'
@@ -76,7 +76,8 @@ function useHistory(messages: readonly SecretaryMessage[]) {
 /** 줄 보조 글 (시안 m) */
 function rowMeta(r: ShelfRow, now: number, isDone: boolean, nameOf: (id: string) => string) {
   if (r.kind === 'ask') return `${nameOf(r.approval.staffId)} · ${formatElapsed(now - r.approval.createdAt)}`
-  if (isDone) return whenLabel(r.ts, now)
+  // 카드 머리와 같은 시각 (끝난 카드는 끝난 시각) — 메시지 시각 r.ts는 카드를 제안한 때라 다르다
+  if (isDone) return whenLabel(cardShownAt(r.card), now)
   const c = r.card
   const changes = c.kind === 'edit' && c.edit ? t('v2sec.meta.changes', { n: changeCount(diffHunks(c.edit.original, c.edit.revised)) }) : ''
   if (r.phase === 'old') return t('v2sec.meta.recheck')

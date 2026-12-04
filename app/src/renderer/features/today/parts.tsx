@@ -3,7 +3,7 @@
 // 배치: 페이지 틀(ui/page)의 @container/page 폭으로 나눈다 — 좁으면 1칸, 640 이상 목록 42% + 상세, 900 이상 목록 320 + 상세, 1150 이상 오른쪽 240 칸.
 // 폰(phone:)은 목록 1칸이고 상세는 화면 전체를 덮는 새 화면(뒤로 버튼 + 아래 고정 버튼 줄)으로 연다.
 import { useState, type ReactNode } from 'react'
-import { ChevronLeftIcon, ChevronRightIcon, FileIcon } from 'lucide-react'
+import { ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon, FileIcon } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Segmented } from '@/components/ui/segmented'
@@ -71,8 +71,6 @@ export function PaneTabs<T extends string>({ value, onChange, options, label }: 
         aria-label={label}
         value={value}
         onValueChange={onChange}
-        className="phone:w-full"
-        itemClassName="phone:flex-1"
         options={options.map((o) => ({
           value: o.value,
           label: (
@@ -392,11 +390,11 @@ export function ImpactTable({ rows }: { rows: [string, ReactNode][] }) {
 /** 접힌 칸 (시안 R.adv / R.more): '고급' 또는 '자세히' 꼬리표 + 한 줄 설명, 기본 닫힘 */
 export function Adv({ tag, note, children, isOpen }: { tag: string; note?: string; children: ReactNode; isOpen?: boolean }) {
   return (
-    <details open={isOpen} className="group min-w-0 rounded-(--r-card) bg-(--surface) shadow-[inset_0_0_0_1px_var(--line)]">
+    <details open={isOpen} className="group min-w-0 rounded-(--r-card) bg-(--surface)">
       <summary className="text-muted-foreground phone:min-h-12 phone:text-base flex min-h-11 cursor-pointer list-none items-center gap-2 px-3.5 py-2 text-[13px] font-[650] [&::-webkit-details-marker]:hidden">
         <span className="text-foreground inline-flex h-[22px] shrink-0 items-center rounded-full bg-(--fill) px-2.5 text-xs">{tag}</span>
         {note && <span className="min-w-0 [overflow-wrap:anywhere]">{note}</span>}
-        <ChevronRightIcon aria-hidden className="ml-auto size-4 shrink-0 transition-transform group-open:rotate-90" />
+        <ChevronDownIcon aria-hidden className="ml-auto size-4 shrink-0 transition-transform motion-reduce:transition-none group-open:rotate-180" />
       </summary>
       <div className="flex min-w-0 flex-col gap-2.5 px-3.5 pt-1 pb-3.5">{children}</div>
     </details>

@@ -16,6 +16,12 @@ const HINT_H_GUESS = 110
 // 휴대폰·원격 화면에는 연습이 없어 회의 힌트에서 '? › 회의 열기' 연습 안내를 뺀다
 const TEXT: Record<FirstHintId, TKey> = { hire: 'firstHint.hire', board: 'firstHint.board', meeting: IS_REMOTE_SCREEN ? 'firstHint.meeting.remote' : 'firstHint.meeting', chat: 'firstHint.chat', inbox: 'firstHint.inbox' }
 
+/**
+ * 띄웠지만 '본 것'이 아직 설정에 돌아오지 않은 힌트. 휴대폰 원격은 저장이 PC를 거쳐 늦게 돌아와서,
+ * 그 사이 바깥을 눌러 닫으면(예: ＋ 새 업무) 같은 힌트가 곧바로 다시 떠 막 열린 시트·창 위를 덮었다. 설정에 들어오면 지운다(힌트 다시 보기가 되게)
+ */
+const savingSeen = new Set<FirstHintId>()
+
 /** 이 힌트를 지금 띄워도 되는지 (다른 힌트·연습·둘러보기·첫 실행 안내가 떠 있으면 기다린다) */
 function useCanShow(id: FirstHintId, isOn: boolean) {
   return useOffice((s) => {
@@ -37,12 +43,17 @@ export function FirstHint({ id, target, sides, inline = false, isOn = true }: { 
   const boxRef = useRef<HTMLDivElement>(null)
 
   // 띄우는 순간 본 것으로 저장한다 (바깥을 누르거나 다른 화면으로 가도 다시 안 뜬다)
+  const isSaved = useOffice((s) => s.settings.seenHints.includes(id))
   useEffect(() => {
-    if (!canShow || isShowing) return
+    if (isSaved) savingSeen.delete(id)
+  }, [isSaved, id])
+  useEffect(() => {
+    if (!canShow || isShowing || savingSeen.has(id)) return
     // 떠 있는 말풍선은 다른 창(업데이트 소식·레벨업 등)이 열려 있으면 기다린다
     if (!inline && document.querySelector('[role="dialog"]')) return
     const s = useOffice.getState()
     s.setActiveHint(id)
+    savingSeen.add(id)
     setIsShowing(true)
     void window.office.updateSettings({ seenHints: [...new Set([...s.settings.seenHints, id])] })
   }, [canShow, isShowing, inline, id])
@@ -68,6 +79,18 @@ export function FirstHint({ id, target, sides, inline = false, isOn = true }: { 
     return () => document.removeEventListener('pointerdown', onDown, true)
     // eslint-disable-next-line react-hooks/exhaustive-deps -- 떠 있는 동안만
   }, [isShowing])
+  // 떠 있는 말풍선은 시트·창(새 업무·업무 창 등)이 열리면 닫는다 — 창의 아래 버튼을 가리지 않게 (이미 본 것으로 저장됐다).
+  // 창 안에 붙은 힌트(inline)는 그 창의 일부라 그대로
+  useEffect(() => {
+    if (!isShowing || inline) return
+    const check = () => {
+      if (document.querySelector('[role="dialog"]')) close()
+    }
+    const observer = new MutationObserver(check)
+    observer.observe(document.body, { childList: true, subtree: true })
+    return () => observer.disconnect()
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 떠 있는 동안만
+  }, [isShowing, inline])
 
   if (!isShowing) return null
   const turnOff = () => {
