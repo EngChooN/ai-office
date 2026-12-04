@@ -71,6 +71,18 @@ export type ApprovalWaitReason =
 /** 결재 카드 추정 줄의 동작 낱말 (위험한 것부터: shared/approvalGuess.ts VERB_ORDER) */
 export type EffectVerb = 'read' | 'create' | 'modify' | 'delete' | 'send' | 'fetch' | 'install' | 'run' | 'system'
 
+/**
+ * 결재 카드의 영향 표 (shared/approvalImpact.ts) — 파일·밖으로 보냄·돈. 앱이 확실히 모르면 'unknown'으로 두고 단언하지 않는다.
+ * files: 'none' 읽기만 · 'change' 만들기/고치기 · 'delete' 지움 (설치·실행처럼 무엇을 바꿀지 모르면 'unknown')
+ * external: 'none' 이 PC 안에서만 · 'fetch' 받아오기만 · 'send' 밖으로 보냄
+ * money: 'none'은 이 PC 안에서 끝나는 일만 (AI 사용량은 따로 셈) — 그 밖은 'unknown'
+ */
+export interface ApprovalImpact {
+  files: 'none' | 'change' | 'delete' | 'unknown'
+  external: 'none' | 'fetch' | 'send' | 'unknown'
+  money: 'none' | 'unknown'
+}
+
 /** AI 추정 = 글자에서 찾은 낱말 ∪ AI 낱말. unsure면 무엇을 바꾸는지 확인하지 못한 것 */
 export interface EffectGuess {
   verbs: EffectVerb[]
@@ -89,6 +101,8 @@ export interface Approval {
   effectI18n?: I18nText
   /** 규칙으로 못 푼 셸 명령의 AI 추정 (shared/approvalAiGuess.ts) — 도착하면 채운다. 결재함·직원 패널 카드에만 보이고 허용 판정에는 쓰지 않는다 */
   effectGuess?: EffectGuess
+  /** 영향 표 (파일·밖으로 보냄·돈) — 결재가 올라올 때 계산, AI 추정이 오면 다시 계산. 질문·예전 결재엔 없음 */
+  impact?: ApprovalImpact
   createdAt: number
   /** 직원의 질문(AskUserQuestion)이면 질문 목록 — 승인·반려 대신 답을 고른다 */
   questions?: StaffQuestion[]
