@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { GitCommitIcon, GitPullRequestIcon, RefreshCwIcon, SparklesIcon, Undo2Icon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -7,6 +7,7 @@ import { cn } from '@/lib/utils'
 import { ifUnchanged, useDraft } from '@/lib/drafts'
 import { NotOnWindows } from '@/components/not-on-windows'
 import { IS_REMOTE_SCREEN } from '@/shell'
+import { useOffice } from '@/store'
 import type { Staff, WorkChanges, WorkRevertInfo } from '@shared/types'
 import { t, type TKey } from '@shared/i18n'
 import { shortPath } from './status'
@@ -31,7 +32,23 @@ export function ReviewTab({ staff }: { staff: Staff }) {
   const [output, setOutput] = useState('')
   const [revert, setRevert] = useState<WorkRevertInfo | null>(null)
   const [isConfirming, setIsConfirming] = useState(false)
+  // 방금 되돌린 결과 ('파일 n개를 작업 전으로 되돌렸어요.') — 빈 목록 안내 대신 이 한 줄만 보인다
+  const [revertDone, setRevertDone] = useState('')
   const isHired = staff.kind === 'hired'
+  const tasks = useOffice((s) => s.tasks)
+  // 되돌릴 변경이 생긴 뒤 이 직원이 맡은 일 (최근 것부터) — 확인 창에 어떤 일의 변경인지 보여 준다
+  const taskTitles = useMemo(
+    () =>
+      revert?.available
+        ? tasks
+            .filter((x) => x.assigneeId === staff.id && x.updatedAt >= revert.startedAt)
+            .sort((a, b) => b.updatedAt - a.updatedAt)
+            .map((x) => x.title)
+        : [],
+    [tasks, staff.id, revert],
+  )
+  // 다른 직원으로 가거나 새 일을 시작하면 지난 결과는 지운다
+  useEffect(() => setRevertDone(''), [staff.id, staff.status])
 
   const load = useCallback(() => {
     void window.office.workChanges(staff.id).then(setChanges)
@@ -51,7 +68,10 @@ export function ReviewTab({ staff }: { staff: Staff }) {
     setIsBusy(true)
     try {
       const r = await window.office.revertWork(staff.id)
-      setOutput(`${r.ok ? '✅' : '⚠️'} ${r.output}`)
+      if (r.ok && r.restored > 0) {
+        setRevertDone(r.output)
+        setOutput('')
+      } else setOutput(`${r.ok ? '✅' : '⚠️'} ${r.output}`)
     } finally {
       setIsBusy(false)
       load()
@@ -115,7 +135,11 @@ export function ReviewTab({ staff }: { staff: Staff }) {
                 )}
               </div>
             ) : revert.files.length === 0 && revert.skipped.length === 0 ? (
-              <p className="text-muted-foreground">{t('review.revert.none')}</p>
+              revertDone ? (
+                <p role="status">✅ {revertDone}</p>
+              ) : (
+                <p className="text-muted-foreground">{t('review.revert.none')}</p>
+              )
             ) : (
               <>
                 <div className="flex items-center gap-2">
@@ -132,7 +156,8 @@ export function ReviewTab({ staff }: { staff: Staff }) {
             )}
           </div>
         )}
-        {changes.files.length === 0 && <p className="text-muted-foreground p-4 text-xs">{t('review.noChanges')}</p>}
+        {/* 위 되돌리기 줄이 이미 '바뀐 파일 없음'(또는 방금 되돌림)을 말하면 다시 쓰지 않는다 */}
+        {changes.files.length === 0 && !(isHired && revert?.available && revert.files.length === 0 && revert.skipped.length === 0) && <p className="text-muted-foreground p-4 text-xs">{t('review.noChanges')}</p>}
         {changes.files.length > 0 && (
           <ul className="border-b px-4 py-2 text-xs">
             {changes.files.map((f) => (
@@ -175,7 +200,7 @@ export function ReviewTab({ staff }: { staff: Staff }) {
         </footer>
       )}
       {/* 되돌리기 확인 (시안 dlg-work revert) */}
-      <RevertDialog open={isConfirming} onOpenChange={setIsConfirming} staffName={staff.name} info={revert} cwd={staff.cwd} onConfirm={handleRevert} isBusy={isBusy} />
+      <RevertDialog open={isConfirming} onOpenChange={setIsConfirming} staffName={staff.name} info={revert} cwd={staff.cwd} taskTitles={taskTitles} onConfirm={handleRevert} isBusy={isBusy} />
     </section>
   )
 }

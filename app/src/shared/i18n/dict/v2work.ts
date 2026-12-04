@@ -329,7 +329,18 @@ export default {
 
   // ── 되돌리기
   'wk.rv.title': { ko: '작업 전으로 되돌릴까요?', en: 'Revert to before the work?', ja: '作業前に戻しますか？', zh: '要还原到工作前吗？' },
-  'wk.rv.desc': { ko: '{name} 바꾼 파일 {n}개를 일을 시작하기 전 상태로 돌려요.', en: 'Puts the {n} files {name} changed back to how they were before the work.', ja: '{name}が変えたファイル{n}件を作業前の状態に戻します。', zh: '把 {name} 修改的 {n} 个文件还原到开始工作前的状态。' },
+  // 무엇을 되돌리는지: 폴더 이름(+ 이 바탕 위에서 한 일). 전체 경로는 '자세히' 안에만
+  'wk.rv.desc': { ko: '{name} {folder} 폴더에서 바꾼 파일 {n}개를 일을 시작하기 전 상태로 돌려요.', en: 'Puts the {n} files {name} changed in the {folder} folder back to how they were before the work.', ja: '{name}が{folder}フォルダで変えたファイル{n}件を作業前の状態に戻します。', zh: '把 {name} 在 {folder} 文件夹中修改的 {n} 个文件还原到开始工作前的状态。' },
+  'wk.rv.descTask': { ko: '{name} ‘{task}’ 일로 {folder} 폴더에서 바꾼 파일 {n}개를 일을 시작하기 전 상태로 돌려요.', en: 'Puts the {n} files {name} changed in the {folder} folder for “{task}” back to how they were before the work.', ja: '{name}が「{task}」で{folder}フォルダの中で変えたファイル{n}件を作業前の状態に戻します。', zh: '把 {name} 为“{task}”在 {folder} 文件夹中修改的 {n} 个文件还原到开始工作前的状态。' },
+  'wk.rv.descTasks': { ko: '{name} ‘{task}’ 외 {more}개 일로 {folder} 폴더에서 바꾼 파일 {n}개를 일을 시작하기 전 상태로 돌려요.', en: 'Puts the {n} files {name} changed in the {folder} folder for “{task}” and {more} more back to how they were before the work.', ja: '{name}が「{task}」ほか{more}件で{folder}フォルダの中で変えたファイル{n}件を作業前の状態に戻します。', zh: '把 {name} 为“{task}”等 {more} 项工作在 {folder} 文件夹中修改的 {n} 个文件还原到开始工作前的状态。' },
+  // 남는 것·사라지는 것 (office.ts revertPlan·restoreFiles: 커밋 결재하면 기준이 새로 잡혀 빠지고, 결과물은 앱 보관함 사본, 기준에 없던 파일은 지움)
+  'wk.rv.backMod': { ko: '고친 파일 {n}개는 원래 내용으로 돌아가요.', en: '{n} edited files go back to their original content.', ja: '直したファイル{n}件は元の内容に戻ります。', zh: '修改的 {n} 个文件会恢复原来的内容。' },
+  'wk.rv.backDel': { ko: '지운 파일 {n}개는 다시 살아나요.', en: '{n} deleted files come back.', ja: '消したファイル{n}件は元に戻ります。', zh: '已删除的 {n} 个文件会恢复。' },
+  'wk.rv.stays': { ko: '이미 확정(커밋)한 변경과 결과물에 올린 캡처는 남아요.', en: 'Changes already saved (committed) and screenshots added to results stay.', ja: 'すでに確定（コミット）した変更と成果物に載せたキャプチャは残ります。', zh: '已确认（提交）的更改和上传到成果的截图会保留。' },
+  'wk.rv.newGone': { ko: '새로 만든 파일 {n}개는 지워져요.', en: '{n} newly created files will be deleted.', ja: '新しく作ったファイル{n}件は削除されます。', zh: '新建的 {n} 个文件会被删除。' },
+  'wk.rv.device': { ko: '기기', en: 'Device', ja: '機器', zh: '设备' },
+  'wk.rv.folder': { ko: '폴더', en: 'Folder', ja: 'フォルダ', zh: '文件夹' },
+  'wk.rv.folderPath': { ko: '폴더 경로', en: 'Folder path', ja: 'フォルダの場所', zh: '文件夹路径' },
   'wk.rv.warn': { ko: '되돌리면 이 변경은 사라져요', en: 'These changes will be lost', ja: '戻すとこの変更は消えます', zh: '还原后这些更改会消失' },
   'wk.rv.impMod': { ko: '고친 파일 {n}개 → 원래대로', en: '{n} edited → restored', ja: '直したファイル{n}件 → 元どおり', zh: '修改的文件 {n} 个 → 恢复原样' },
   'wk.rv.impNew': { ko: '새 파일 {n}개 → 지움', en: '{n} new → deleted', ja: '新しいファイル{n}件 → 削除', zh: '新文件 {n} 个 → 删除' },

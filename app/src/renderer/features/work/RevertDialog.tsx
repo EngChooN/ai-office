@@ -1,18 +1,26 @@
-// 작업 전으로 되돌리기 확인 (시안 dlg-work.js revert): 빨간 경고 상자 · 영향 줄 · 파일 목록(쉬운 이름 + 무엇이 되는지) · '자세히'에 경로
+// 작업 전으로 되돌리기 확인 (시안 dlg-work.js revert): 누가·어느 폴더에서(+어떤 일로) · 빨간 경고 상자(돌아가는 것·지워지는 것·남는 것) · 영향 줄 · 파일 목록 · 기기·폴더 · '자세히'에 전체 경로
 import { RotateCcwIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { t } from '@shared/i18n'
 import type { WorkRevertInfo } from '@shared/types'
 import { revertCounts, revertKind, type RevertKind } from './boardModel'
-import { Impact, More, subj } from './parts'
+import { Facts, Impact, More, subj } from './parts'
+import { currentWorkspace, useWorkspaces } from '../workspace/useWorkspaces'
 import { WorkDialog } from './WorkDialog'
 
 const ROW: Record<RevertKind, 'wk.rv.rowMod' | 'wk.rv.rowNew' | 'wk.rv.rowDel'> = { modified: 'wk.rv.rowMod', new: 'wk.rv.rowNew', deleted: 'wk.rv.rowDel' }
-const baseName = (p: string) => p.split('/').filter(Boolean).pop() ?? p
+const baseName = (p: string) => p.split(/[\\/]/).filter(Boolean).pop() ?? p
 
-export function RevertDialog({ open, onOpenChange, staffName, info, cwd, onConfirm, isBusy }: { open: boolean; onOpenChange: (open: boolean) => void; staffName: string; info: WorkRevertInfo | null; cwd?: string; onConfirm: () => void; isBusy?: boolean }) {
+/** taskTitles: 되돌릴 변경이 생긴 뒤 이 직원이 맡은 일 (최근 것부터) */
+export function RevertDialog({ open, onOpenChange, staffName, info, cwd, taskTitles = [], onConfirm, isBusy }: { open: boolean; onOpenChange: (open: boolean) => void; staffName: string; info: WorkRevertInfo | null; cwd?: string; taskTitles?: string[]; onConfirm: () => void; isBusy?: boolean }) {
+  const ws = useWorkspaces()
+  const device = currentWorkspace(ws)?.name ?? t('pending.device.thisPc')
   const files = info?.files ?? []
   const c = revertCounts(files)
+  const folder = cwd ? baseName(cwd) : ''
+  const descVars = { name: subj(staffName), folder, n: files.length, task: taskTitles[0] ?? '', more: taskTitles.length - 1 }
+  const desc = t(taskTitles.length > 1 ? 'wk.rv.descTasks' : taskTitles.length ? 'wk.rv.descTask' : 'wk.rv.desc', descVars)
+  const back = [c.modified ? t('wk.rv.backMod', { n: c.modified }) : '', c.deleted ? t('wk.rv.backDel', { n: c.deleted }) : ''].filter(Boolean).join(' ')
   const impact = [
     ...(c.modified ? [{ text: t('wk.rv.impMod', { n: c.modified }) }] : []),
     ...(c.new ? [{ text: t('wk.rv.impNew', { n: c.new }), warn: true }] : []),
@@ -24,7 +32,7 @@ export function RevertDialog({ open, onOpenChange, staffName, info, cwd, onConfi
       onOpenChange={onOpenChange}
       size="confirm"
       title={t('wk.rv.title')}
-      desc={t('wk.rv.desc', { name: subj(staffName), n: files.length })}
+      desc={desc}
       left={
         <Button variant="outline" onClick={() => onOpenChange(false)}>
           {t('common.cancel')}
@@ -39,7 +47,12 @@ export function RevertDialog({ open, onOpenChange, staffName, info, cwd, onConfi
     >
       <div role="note" className="flex flex-col gap-1 rounded-(--r-in) bg-(--err-bg) p-3">
         <b className="text-(--err)">! {t('wk.rv.warn')}</b>
-        <Impact items={impact} />
+        <p className="m-0 text-[13px] leading-5 phone:text-base phone:leading-6">
+          {back && `${back} `}
+          {t('wk.rv.stays')}
+        </p>
+        {c.new > 0 && <p className="m-0 text-[13px] leading-5 font-semibold text-(--err) phone:text-base phone:leading-6">{t('wk.rv.newGone', { n: c.new })}</p>}
+        <Impact items={impact} className="mt-1" />
       </div>
       <div className="rounded-(--r-in) bg-(--surface-2)">
         {files.map((f) => (
@@ -50,9 +63,19 @@ export function RevertDialog({ open, onOpenChange, staffName, info, cwd, onConfi
         ))}
       </div>
       {info && info.skipped.length > 0 && <p className="text-muted-foreground text-sm phone:text-base">{t('review.revert.skipped', { n: info.skipped.length })}</p>}
+      <Facts
+        rows={[
+          [t('wk.rv.device'), device],
+          ...(folder ? [[t('wk.rv.folder'), folder] as [string, string]] : []),
+        ]}
+      />
       <More label={t('wk.rv.paths')}>
         <ul className="selectable m-0 flex list-none flex-col gap-0.5 p-0 font-mono text-xs [overflow-wrap:anywhere]">
-          {cwd && <li className="text-muted-foreground">{cwd}</li>}
+          {cwd && (
+            <li className="text-muted-foreground">
+              {t('wk.rv.folderPath')} {cwd}
+            </li>
+          )}
           {files.map((f) => (
             <li key={f.path}>
               {f.status} {f.path}
