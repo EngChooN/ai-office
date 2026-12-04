@@ -8,7 +8,7 @@
 //    빼는 것: svg 안, aria-hidden 안(그림·꾸밈), .sk(회색 줄), .pv-shot·.map(축소 그림).
 //  - 조작 영역: button, a, summary, input, select, 체크·라디오·스위치를 품은 label(입력칸 제목 label은 뺌), [role=button|tab|switch|checkbox|radio|menuitem|option], .bn, .fchip, .tap.
 //    다른 조작 영역 안에 들어 있는 것은 바깥 것만 잰다(라벨째 누르는 체크 등). 가로·세로 둘 다 48px 이상이어야 함.
-//    disabled 도 잰다(크기는 같아야 하므로). 빼는 것: aria-hidden·inert 안, .pv-shot·.map 안, 닫힌 접기 안쪽, 창이 열렸을 때 뒤 화면, 크기 0.
+//    disabled 도 잰다(크기는 같아야 하므로). 빼는 것: aria-hidden·inert 안, .pv-shot·.map 안, 닫힌 접기 안쪽, 창(또는 폰 아래 시트의 어두운 막)이 열렸을 때 뒤 화면, 크기 0.
 //    위 막대·아래 메뉴·창 아래 버튼 줄처럼 고정된 층과 본문 사이 간격은 재지 않는다(본문이 그 밑으로 스크롤됨).
 //  - 간격: 서로 포함 관계가 아닌 두 조작 영역의 가장 가까운 거리 < 8px. 같은 .tabs/.bnav/.seg 묶음 안 이웃은
 //    붙어 있는 한 덩어리 분절 버튼이라 뺀다(한 칸씩 48px 이상은 위에서 따로 잰다). 위아래로 붙은 목록 줄(둘 다 폭 280·높이 48 이상)도 뺀다.
@@ -49,7 +49,8 @@ for (const pg of pages) {
     await page.waitForTimeout(60);
     const r = await page.evaluate((phone) => {
       // 창(.overlay)이 열리면 뒤 화면은 창이 덮으므로 뺀다. 닫힌 접기 안쪽(펼치기 전엔 안 보임)도 뺀다
-      const ovl = document.querySelector('.overlay');
+      // 창(.overlay)이나 폰 아래 시트의 어두운 막(-veil)이 보이면 뒤 화면(.app)은 누를 수 없으니 뺀다
+      const ovl = document.querySelector('.overlay') || [...document.querySelectorAll('.board-veil, .results-veil')].some((v) => v.getClientRects().length);
       const skipF = (el) => el.closest('svg, .sk, .pv-shot, .map, details:not([open]) > :not(summary)') || (el.closest('[aria-hidden="true"], [inert]') && !(ovl && el.closest('.app')));
       const skip = (el) => el.closest('svg, [aria-hidden="true"], [inert], .sk, .pv-shot, .map, details:not([open]) > :not(summary)') || (ovl && el.closest('.app'));
       const shown = (el) => { const cs = getComputedStyle(el); if (cs.display === 'none' || cs.visibility === 'hidden') return false; const b = el.getBoundingClientRect(); return b.width > 0 && b.height > 0; };
