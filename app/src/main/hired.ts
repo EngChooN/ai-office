@@ -6,6 +6,7 @@ import { toQuestions } from './external'
 import { isRefDocRead } from '../shared/refDocs'
 import { ruleDraftFor } from '../shared/approvalRules'
 import { effectOf } from '../shared/approvalEffect'
+import { approvalImpactOf } from '../shared/approvalImpact'
 import { t, tk, type I18nArg } from '../shared/i18n/index.ts'
 import { reportStyleRule } from '../shared/reportStyle'
 import os from 'node:os'
@@ -487,6 +488,8 @@ class Worker {
       summaryI18n: (!questions && computerSummaryI18n(toolName, input)) || undefined,
       // 카드 제목의 효과 한 줄 — 표시용이라 summary(규칙·일회 허용 매칭 키)는 그대로 둔다
       effectI18n: (!questions && effectOf(toolName, input)) || undefined,
+      // 영향 표 (파일·밖으로 보냄·돈) — AI 추정이 오면 office.ts가 다시 계산한다
+      impact: questions ? undefined : approvalImpactOf(toolName, input),
       createdAt: Date.now(),
       waitReason: this.hooks.takeWaitReason(this.staff.id) ?? (this.staff.approvalMode === 'acceptEdits' && isEditTool(toolName) && autoWaitReason(toolName, input) === 'danger-path' ? 'danger-path' : undefined),
       questions,

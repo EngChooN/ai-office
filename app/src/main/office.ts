@@ -178,6 +178,7 @@ import { createApprovalEffectAi, type AskFn } from './approvalEffectAi'
 import { parseLegacyApproval } from './approvalLegacy'
 import { effectOf } from '../shared/approvalEffect'
 import { aiGuessInput, mergeGuess } from '../shared/approvalAiGuess'
+import { approvalImpactOf } from '../shared/approvalImpact'
 import { probeMcpStatus, sdk } from './ai/claude'
 import { splitFinished } from './ai/pendingSends'
 import { buildStaffProgress, summarizeInstruction } from '../shared/staffProgress'
@@ -2317,7 +2318,8 @@ export class Office extends EventEmitter<{
       const s = this.hired.get(a.staffId)
       const cur = s?.approvals.find((x) => x.id === a.id)
       if (!ai || !s || !cur) return
-      const next = { ...cur, effectGuess: mergeGuess(command, ai) }
+      const effectGuess = mergeGuess(command, ai)
+      const next = { ...cur, effectGuess, impact: approvalImpactOf(cur.toolName, { command: cur.summary }, effectGuess) ?? cur.impact }
       s.approvals = s.approvals.map((x) => (x.id === a.id ? next : x))
       this.persistApproval(next)
       this.scheduleEmit()
