@@ -89,6 +89,14 @@ export function unquoted(cmd: string): string | null {
   return out
 }
 
+/** 첫 명령의 실행 파일 이름 (/usr/bin/wget → wget). 앞말·치환이 없는 한 토막일 때만, 아니면 null */
+export function commandName(command: string): string | null {
+  const segs = lexSegments(command)
+  if (segs.length !== 1 || segs[0].hasSubst) return null
+  const { cmd, via, assigns } = resolveCommand(segs[0])
+  return cmd && !via.length && !assigns.length ? base(cmd) : null
+}
+
 /** 규칙 문장 → (못 풀면) 글자에서 찾은 위험 동작 줄 → null */
 function bashEffect(command: string): I18nText | null {
   if (HIDDEN_CHARS.test(command)) return null

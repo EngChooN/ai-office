@@ -1,7 +1,7 @@
 // 결재 카드의 영향 표 (파일·밖으로 보냄·돈) — 도구 입력과 AI 추정에서 계산하는 순수 로직 (electron 없이 테스트한다)
 // 확실할 때만 'none'·'change'·'delete'·'fetch'·'send'를 적고, 조금이라도 애매하면 'unknown'. 돈이 든다고 단언하지 않는다. 허용 판정에는 쓰지 않는다
 
-import { effectOf, HIDDEN_CHARS } from './approvalEffect.ts'
+import { commandName, effectOf, HIDDEN_CHARS } from './approvalEffect.ts'
 import { hintVerbs } from './approvalGuess.ts'
 import { BROWSER_TOOL_PREFIX } from './browserTools.ts'
 import type { ApprovalImpact, EffectGuess, EffectVerb } from './types'
@@ -43,7 +43,11 @@ const RULE_IMPACT: [RegExp, Files, External][] = [
 function bashImpact(command: string, guess?: EffectGuess): ApprovalImpact {
   if (HIDDEN_CHARS.test(command)) return UNKNOWN
   const key = effectOf('Bash', { command })?.key
-  if (key === 'approval.effect.fetchGet') return impact(/^\s*wget\b/.test(command) ? 'change' : 'none', 'fetch') // wget은 받은 것을 파일로 쓴다
+  if (key === 'approval.effect.fetchGet') {
+    // wget은 받은 것을 파일로 쓴다. 실행 파일 이름을 못 구하면 단언하지 않는다
+    const name = commandName(command)
+    return impact(name === 'wget' ? 'change' : name === 'curl' ? 'none' : 'unknown', 'fetch')
+  }
   const rule = key && RULE_IMPACT.find(([re]) => re.test(key))
   if (rule) return impact(rule[1], rule[2])
   // 규칙으로 못 푼 명령: 글자에서 찾은 낱말 ∪ AI 낱말

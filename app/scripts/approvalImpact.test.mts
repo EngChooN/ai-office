@@ -41,6 +41,15 @@ test('셸 규칙으로 푼 명령', () => {
   assert.deepEqual(bash('git pull origin main'), imp('change', 'fetch', 'unknown'))
 })
 
+test('경로가 붙은 실행 파일도 이름으로 판단한다', () => {
+  const wget = bash('/usr/bin/wget https://example.com/a.zip')
+  assert.equal(wget?.files, 'change')
+  assert.equal(wget?.external, 'fetch')
+  assert.equal(bash('/usr/bin/curl https://example.com/a')?.files, 'none')
+  assert.equal(bash('/bin/mkdir out')?.files, 'change')
+  assert.equal(bash('/bin/rm -rf out')?.files, 'delete')
+})
+
 test('내려받기: curl은 화면으로만, wget은 파일로 쓴다', () => {
   const curl = bash('curl https://example.com')
   const wget = bash('wget https://example.com/a.zip')

@@ -6,7 +6,7 @@ import { isWorkState, normalizeWork } from './workStatus.ts'
 import type { KnowledgeEntry } from '../shared/knowledge'
 import type { GalleryEntry, Praise } from '../shared/gallery'
 import type { UnreadReports } from '../shared/unreadReports'
-import type { I18nArg, I18nText } from '../shared/i18n/index.ts'
+import { LANGS, t as tDict, tr, type I18nArg, type I18nText, type TKey } from '../shared/i18n/index.ts'
 import { app } from 'electron'
 import path from 'node:path'
 import {
@@ -174,6 +174,9 @@ export function openDb() {
   const recordCols = (db.prepare('PRAGMA table_info(approval_record)').all() as { name: string }[]).map((c) => c.name)
   if (!recordCols.includes('task_id')) db.exec('ALTER TABLE approval_record ADD COLUMN task_id TEXT')
   db.exec('CREATE INDEX IF NOT EXISTS approval_record_decided ON approval_record (decided_at)')
+  // 찾기용 글(search_text): 화면에 보이는 문장을 모든 언어로 번역해 합친 것 — 저장 때 채우고, 예전 기록은 여기서 한 번 채운다
+  if (!recordCols.includes('search_text')) db.exec('ALTER TABLE approval_record ADD COLUMN search_text TEXT')
+  backfillApprovalSearchText()
   // 첨부(JSON 배열)는 로그·단체방·업무 카드에 붙는다
   const teamCols = (db.prepare('PRAGMA table_info(team)').all() as { name: string }[]).map((c) => c.name)
   if (!teamCols.includes('manuals')) db.exec('ALTER TABLE team ADD COLUMN manuals TEXT')
@@ -470,13 +473,54 @@ const toApprovalRecord = (r: ApprovalRecordRow): ApprovalRecord => ({
   ...(r.task_id ? { taskId: r.task_id } : {}),
 })
 
+/**
+ * 결재 기록 줄에 화면으로 보이는 문장을 모든 언어(LANGS)로 번역해 합친 글 — 보이는 대로 찾히게 하고, 언어를 바꿔도 찾힌다.
+ * 보이는 것: 제목(효과 문장 → 쉬운 말 요약 → 원문), 원래 명령, 결과 말·배지·누가 결정했는지, 답
+ * (도구 이름·원문 summary·답은 열 자체로도 찾는다)
+ */
+export function approvalSearchText(r: Pick<ApprovalRecord, 'result' | 'actor' | 'summary' | 'summaryI18n' | 'effectI18n'>): string {
+  const shown = r.result === 'approved' && (r.actor === 'auto' || r.actor === 'rule') ? 'auto' : r.result
+  const by = ({ auto: 'v2staff.appr.by.auto', rule: 'v2staff.appr.by.rule', phone: 'v2staff.appr.by.phone', pc: 'v2staff.appr.by.me' } as Record<string, TKey>)[r.actor]
+  const parts = new Set<string>()
+  for (const lang of LANGS) {
+    try {
+      if (r.effectI18n) parts.add(tr(r.effectI18n, lang))
+      parts.add(r.summaryI18n === undefined ? r.summary : tr(r.summaryI18n, lang))
+      parts.add(tDict(`v2staff.appr.kind.${shown}` as TKey, undefined, lang))
+      parts.add(tDict(`v2staff.appr.badge.${shown}` as TKey, undefined, lang))
+      if (by) parts.add(tDict(by, undefined, lang))
+    } catch {
+      // 번역 실패는 찾기만 덜 될 뿐 — 기록 저장을 막지 않는다
+    }
+  }
+  return [...parts].filter(Boolean).join('\n')
+}
+
+/** search_text가 비어 있는 예전 기록을 채운다 (이주 때 1회, 한 번에 다 해도 90일치라 작다) */
+function backfillApprovalSearchText(): void {
+  const rows = all<ApprovalRecordRow>('SELECT * FROM approval_record WHERE search_text IS NULL')
+  if (!rows.length) return
+  const upd = db.prepare('UPDATE approval_record SET search_text = ? WHERE id = ?')
+  db.exec('BEGIN')
+  try {
+    for (const r of rows) {
+      const rec = toApprovalRecord(r)
+      upd.run(approvalSearchText(rec), r.id)
+    }
+    db.exec('COMMIT')
+  } catch (e) {
+    db.exec('ROLLBACK')
+    console.error('[db] 결재 기록 찾기용 글 채우기 실패 — 새 기록부터만 번역문으로 찾힌다', e)
+  }
+}
+
 export type NewApprovalRecord = Omit<ApprovalRecord, 'id'>
 
 export function insertApprovalRecord(r: NewApprovalRecord): ApprovalRecord {
   const { lastInsertRowid } = run(
-    'INSERT INTO approval_record (staff_id, approval_id, requested_at, decided_at, result, actor, tool_name, summary, summary_i18n, effect_i18n, answer, task_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+    'INSERT INTO approval_record (staff_id, approval_id, requested_at, decided_at, result, actor, tool_name, summary, summary_i18n, effect_i18n, answer, task_id, search_text) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
     r.staffId, r.approvalId, r.requestedAt ?? null, r.decidedAt, r.result, r.actor, r.toolName, r.summary,
-    r.summaryI18n === undefined ? null : JSON.stringify(r.summaryI18n), r.effectI18n ? JSON.stringify(r.effectI18n) : null, r.answer || null, r.taskId || null,
+    r.summaryI18n === undefined ? null : JSON.stringify(r.summaryI18n), r.effectI18n ? JSON.stringify(r.effectI18n) : null, r.answer || null, r.taskId || null, approvalSearchText(r),
   )
   return { ...r, id: Number(lastInsertRowid) }
 }
@@ -489,12 +533,12 @@ export function approvalRecordsPage(staffId: string | null, opts: { beforeId?: n
     where.push('staff_id = ?')
     params.push(staffId)
   }
-  // 찾기: 요약·쉬운 말 요약·효과·답·도구 이름에 글자가 들어 있는 것 (%·_는 글자 그대로)
+  // 찾기: 화면에 보이는 문장(search_text: 모든 언어 번역 합본)·원문 요약·답·도구 이름에 글자가 들어 있는 것 (%·_는 글자 그대로)
   const q = opts.query?.trim().slice(0, 100)
   if (q) {
     const like = `%${q.replace(/[\\%_]/g, (c) => `\\${c}`)}%`
-    where.push("(summary LIKE ? ESCAPE '\\' OR summary_i18n LIKE ? ESCAPE '\\' OR effect_i18n LIKE ? ESCAPE '\\' OR answer LIKE ? ESCAPE '\\' OR tool_name LIKE ? ESCAPE '\\')")
-    params.push(like, like, like, like, like)
+    where.push("(search_text LIKE ? ESCAPE '\\' OR summary LIKE ? ESCAPE '\\' OR answer LIKE ? ESCAPE '\\' OR tool_name LIKE ? ESCAPE '\\')")
+    params.push(like, like, like, like)
   }
   const f = opts.filter ?? 'all'
   if (f === 'approved' || f === 'rejected' || f === 'answered') {

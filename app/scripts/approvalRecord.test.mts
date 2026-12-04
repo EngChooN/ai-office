@@ -26,7 +26,7 @@ const { ClaudeRuntime } = await import('../src/main/ai/claude.ts')
 const db = await import('../src/main/db.ts')
 const { REMOTE_MARK, runAsRemote, remoteMarked, remoteMarkedI18n } = await import('../src/main/remoteContext.ts')
 const { parseLegacyApproval } = await import('../src/main/approvalLegacy.ts')
-const { tr } = await import('../src/shared/i18n/index.ts')
+const { tr, tk } = await import('../src/shared/i18n/index.ts')
 const { startLocalMcp, stopLocalMcp } = await import('../src/main/mcp/localMcp.ts')
 
 await startLocalMcp()
@@ -225,6 +225,41 @@ test('approvalHistory: 전체 건수(total)는 쪽과 상관없이 같은 조건
   // %·_ 자체는 아무 글자와 맞지 않는다
   assert.equal(history(id, { query: '%' }).records.length, 1)
   assert.equal(history(id, { query: '  ' }).total, 5)
+})
+
+test('approvalHistory: 화면에 보이는 문장(효과 문장·결과 말)으로도 찾는다 — 어느 언어로든, total도 같은 조건', () => {
+  const id = hire()
+  office.decide(ask(id, { toolName: 'Bash', summary: 'mkdir out', effectI18n: tk('approval.effect.mkdir', { path: 'out' }) }).id, true)
+  office.decide(ask(id, { toolName: 'Bash', summary: 'ls' }).id, false)
+  const byFolder = history(id, { query: '폴더' })
+  assert.equal(byFolder.records.length, 1)
+  assert.equal(byFolder.total, 1)
+  assert.equal(byFolder.records[0]!.summary, 'mkdir out')
+  assert.equal(history(id, { query: 'out 폴더를 만들어요' }).total, 1)
+  assert.equal(history(id, { query: 'Creates the folder' }).total, 1, '앱 언어와 달라도 찾힌다')
+  assert.equal(history(id, { query: 'フォルダ' }).total, 1)
+  assert.equal(history(id, { query: '文件夹' }).total, 1)
+  assert.equal(history(id, { query: '반려함' }).total, 1, '결과 말도 보이는 문장')
+  assert.equal(history(id, { query: '폴더', filter: 'rejected' }).total, 0)
+  assert.equal(history(id, { query: '폴더', limit: 1 }).total, 1)
+  assert.equal(history(id, { query: 'approval.effect' }).total, 0, '번역 키 이름으로는 찾히지 않는다')
+})
+
+test('approvalHistory: 찾기용 글이 없던 예전 기록도 이주 때 채워져 보이는 문장으로 찾힌다', () => {
+  const id = hire()
+  db.closeDb()
+  const raw = new DatabaseSync(path.join(userData, 'office.db'))
+  raw.exec('ALTER TABLE approval_record DROP COLUMN search_text') // 예전 모양
+  raw.prepare("INSERT INTO approval_record (staff_id, approval_id, requested_at, decided_at, result, actor, tool_name, summary, effect_i18n) VALUES (?, 'old', NULL, ?, 'approved', 'pc', 'Bash', 'mkdir out', ?)")
+    .run(id, Date.now(), JSON.stringify(tk('approval.effect.mkdir', { path: 'out' })))
+  raw.close()
+  db.openDb()
+  const found = history(id, { query: '폴더' })
+  assert.equal(found.total, 1)
+  assert.equal(found.records[0]!.summary, 'mkdir out')
+  assert.equal(history(id, { query: 'Creates the folder' }).total, 1)
+  db.openDb() // 다시 열어도 그대로
+  assert.equal(history(id, { query: '폴더' }).total, 1)
 })
 
 // ── 보관 90일 ───────────────────────────────────────────
