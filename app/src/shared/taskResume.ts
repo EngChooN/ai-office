@@ -29,5 +29,19 @@ export function plansToAdvanceOnStart(tasks: Card[]): string[] {
   return tasks.filter((t) => t.status === 'doing' && t.plan?.status === 'approved' && !t.isPractice).map((t) => t.id)
 }
 
+/**
+ * 진행 중이던 기획인가 — 담당이 퇴사할 때 인계(남은 단계부터 잇기)를 할지는 이것 하나로 정한다. 하위 업무가 있는 승인된 맨 위 기획만.
+ * 진행 중 칸: 하위 대기·취합·결재 대기 모두 진행 중. 검토·완료 칸: 끝난 기획 (취합 보고로 검토에 넘어가도 취합 표시는 남는다).
+ * 할 일 칸: 인계 대기·취합 표시가 남은 것만 (취합 중에 앱을 다시 켜면 할 일로 돌아간다). 단, 단계 기록에서 마지막으로 거친 단계가
+ * 검토·완료면 끝난 기획을 할 일로 옮긴 카드다 — 예전 버전은 옮길 때 표시를 지우지 않았다
+ */
+export function isRunningPlan(t: Pick<Task, 'status' | 'plan' | 'parentId' | 'history'>): boolean {
+  if (t.parentId || t.plan?.status !== 'approved' || !t.plan.childIds?.length) return false
+  if (t.status === 'doing') return true
+  if (t.status !== 'todo' || !(t.plan.awaitsHandover || t.plan.isAggregating)) return false
+  const lastRun = [...(t.history ?? [])].reverse().find((h) => h.state === 'working' || h.state === 'review' || h.state === 'done')
+  return lastRun?.state !== 'review' && lastRun?.state !== 'done'
+}
+
 /** 글 질문에 답이 오면 첫 턴으로 검토에 넘어간 카드를 다시 진행 중으로 — 이어지는 턴의 비용과 결과가 그 카드에 쌓이게 */
 export const shouldReopenForAnswer = (task: Pick<Task, 'status'> | undefined) => task?.status === 'review'

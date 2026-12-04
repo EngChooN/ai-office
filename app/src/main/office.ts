@@ -116,7 +116,7 @@ import { InvalidArgsError } from '../shared/errors'
 import { addUnread, clearUnread, unreadOf, type UnreadReports } from '../shared/unreadReports'
 import { planBoardCleanup, selectDoneToDelete, type BoardCleanupPlan, type DeleteTasksCond } from '../shared/boardCleanup'
 import { APP_ASK_PREFIX, OneShotAllow, isPersistable, restoredInstruction, splitRestorable, toPending, toRestoredApproval, withPending, withoutPending, type PendingApproval } from './pendingApprovals.ts'
-import { orphanTasksOnStart, plansToAdvanceOnStart, shouldReopenForAnswer, tasksToReturnToTodo } from '../shared/taskResume'
+import { isRunningPlan, orphanTasksOnStart, plansToAdvanceOnStart, shouldReopenForAnswer, tasksToReturnToTodo } from '../shared/taskResume'
 import { remoteSafeEquipment } from '../shared/staffPack'
 import * as shopGrid from './shopGrid'
 import { MAX_FLOORS, meetingRoomOf } from '../shared/officeLevel'
@@ -1670,10 +1670,8 @@ export class Office extends EventEmitter<{
     if (t.status === 'done') return this.saveTask({ ...t, assigneeId: null })
     const now = Date.now()
     // 취합 중이었으면 그 취합은 끊겼으니 새 담당이 다시 모은다
-    // 진행 중이던(하위 대기·취합 중) 기획이면 '퇴사 인계 대기' 표시를 남긴다 — 새 담당을 정할 때 이 표시가 있어야만 남은 단계부터 잇는다
-    // 취합 중에 앱을 다시 켜면 카드는 할 일로 돌아가도 취합 표시는 남는다. 끝난 기획을 할 일로 옮긴 카드는 updateTask가 그 표시를 지워 여기서 빠진다
-    const wasRunning = t.status === 'doing' || Boolean(t.plan?.awaitsHandover) || Boolean(t.plan?.isAggregating)
-    const awaitsHandover = t.plan?.status === 'approved' && !t.parentId && Boolean(t.plan.childIds?.length) && wasRunning
+    // 진행 중이던 기획이면 '퇴사 인계 대기' 표시를 남긴다 — 새 담당을 정할 때 이 표시가 있어야만 남은 단계부터 잇는다
+    const awaitsHandover = isRunningPlan(t)
     const plan = t.plan?.status === 'approved' ? { ...t.plan, isAggregating: false, ...(awaitsHandover ? { awaitsHandover: true } : {}) } : t.plan ? null : t.plan
     this.saveTask({ ...t, status: 'todo', assigneeId: null, plan, history: noteTaskHistory(t.history, 'queued', now, 'assigneeLeft'), updatedAt: now })
     if (t.parentId && t.status === 'doing') this.pausePlan(t.parentId)
@@ -4426,6 +4424,8 @@ export class Office extends EventEmitter<{
   /** 앱이 꺼지면 직원 세션도 끊기므로, 진행 중이던 카드는 할 일로 돌리고 승인된 기획안은 다음 단계부터 이어간다 */
   private resumeTasks() {
     // 연습 카드는 튜토리얼이 이어 간다
+    // 예전 버전이 끝난 기획을 할 일로 옮기며 남긴 취합 표시를 뗀다 (대화방에 종합 보고가 진행 중으로 보이지 않게)
+    for (const t of this.tasks.values()) if (t.status === 'todo' && t.plan?.isAggregating && !isRunningPlan(t)) this.saveTask({ ...t, plan: { ...t.plan, isAggregating: false } })
     // 담당자가 퇴사한 채 남은 옛 카드부터 담당 없는 할 일로 바로잡는다 (예전 퇴사 처리는 담당만 지우고 진행 중으로 남겼다)
     // 매뉴얼 실행이 살아 있는 카드는 원래 담당 없이 진행 중이라 빼 둔다
     const runTaskIds = new Set(this.runs.flatMap((r) => (r.taskId && (r.status === 'running' || r.status === 'checking') ? [r.taskId] : [])))

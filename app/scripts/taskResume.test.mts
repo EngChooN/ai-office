@@ -1,7 +1,7 @@
 // 질문에 답한 뒤 카드 갱신, 앱 재시작 때 검토 카드 보존
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { plansToAdvanceOnStart, shouldReopenForAnswer, tasksToReturnToTodo } from '../src/shared/taskResume.ts'
+import { isRunningPlan, plansToAdvanceOnStart, shouldReopenForAnswer, tasksToReturnToTodo } from '../src/shared/taskResume.ts'
 import type { Task } from '../src/shared/types.ts'
 
 const plan = (over: Partial<NonNullable<Task['plan']>> = {}) => ({ status: 'approved', ...over }) as NonNullable<Task['plan']>
@@ -22,4 +22,30 @@ test('글 질문 답: 첫 턴으로 검토에 넘어간 카드만 진행 중으�
   assert.equal(shouldReopenForAnswer({ status: 'review' }), true)
   for (const status of ['todo', 'doing', 'done'] as const) assert.equal(shouldReopenForAnswer({ status }), false, status)
   assert.equal(shouldReopenForAnswer(undefined), false)
+})
+
+test('isRunningPlan: 퇴사 인계를 받을 진행 중이던 기획인지 — 경우별 점검 표', () => {
+  const h = (...states: NonNullable<Task['history']>[number]['state'][]) => states.map((state, i) => ({ state, at: i }))
+  const run = (over: Partial<NonNullable<Task['plan']>> = {}) => plan({ childIds: ['c'], isAggregating: false, ...over })
+  const cases: [string, Pick<Task, 'status' | 'plan' | 'parentId' | 'history'>, boolean][] = [
+    ['진행 중(첫 턴·하위 배정 직후)', { status: 'doing', plan: run(), history: h('queued', 'working') }, true],
+    ['하위 대기', { status: 'doing', plan: run(), history: h('working') }, true],
+    ['취합 중', { status: 'doing', plan: run({ isAggregating: true }), history: h('working') }, true],
+    ['진행 중 결재 대기', { status: 'doing', plan: run(), history: h('working', 'awaitingUser') }, true],
+    ['취합 중 재시작(할 일 + 취합 표시)', { status: 'todo', plan: run({ isAggregating: true }), history: h('working', 'queued') }, true],
+    ['취합 중 재시작 + 결재 대기', { status: 'todo', plan: run({ isAggregating: true }), history: h('working', 'awaitingUser') }, true],
+    ['인계 대기(이미 퇴사로 풀림)', { status: 'todo', plan: run({ awaitsHandover: true }), history: h('working', 'queued') }, true],
+    ['단계 기록 없는 옛 카드 + 취합 표시', { status: 'todo', plan: run({ isAggregating: true }) }, true],
+    ['취합 보고 → 자동 검토(표시 남음)', { status: 'review', plan: run({ isAggregating: true }), history: h('working', 'review') }, false],
+    ['완료', { status: 'done', plan: run({ isAggregating: true }), history: h('working', 'review', 'done') }, false],
+    ['예전 방식 완료 → 할 일(표시 남음)', { status: 'todo', plan: run({ isAggregating: true }), history: h('working', 'review', 'done', 'queued') }, false],
+    ['예전 방식 검토 → 할 일(표시 남음)', { status: 'todo', plan: run({ isAggregating: true }), history: h('working', 'review', 'queued') }, false],
+    ['완료 → 할 일 → 재시작', { status: 'todo', plan: run({ isAggregating: true }), history: h('working', 'done', 'queued') }, false],
+    ['완료 → 할 일(표시 지워짐)', { status: 'todo', plan: run(), history: h('working', 'done', 'queued') }, false],
+    ['기획안 결재 대기(승인 전)', { status: 'doing', plan: plan({ status: 'waiting' }), history: h('working', 'awaitingUser') }, false],
+    ['하위 업무 없는 기획', { status: 'doing', plan: plan({ childIds: [] }) }, false],
+    ['하위 업무 카드', { status: 'doing', plan: run(), parentId: 'p' }, false],
+    ['기획 없는 카드', { status: 'doing', plan: null }, false],
+  ]
+  for (const [label, t, want] of cases) assert.equal(isRunningPlan(t), want, label)
 })
