@@ -1,0 +1,58 @@
+[
+  {
+    "p": "today",
+    "w": 1400,
+    "count": 81,
+    "min": 5.73,
+    "fails": []
+  },
+  {
+    "p": "today",
+    "w": 390,
+    "count": 50,
+    "min": 5.73,
+    "fails": []
+  },
+  {
+    "p": "inbox",
+    "w": 1400,
+    "count": 81,
+    "min": 5.73,
+    "fails": []
+  },
+  {
+    "p": "inbox",
+    "w": 390,
+    "count": 45,
+    "min": 5.73,
+    "fails": []
+  },
+  {
+    "p": "chat",
+    "w": 1400,
+    "count": 71,
+    "min": 5.73,
+    "fails": []
+  },
+  {
+    "p": "chat",
+    "w": 390,
+    "count": 37,
+    "min": 5.73,
+    "fails": []
+  },
+  {
+    "p": "board",
+    "w": 1400,
+    "count": 132,
+    "min": 5.09,
+    "fails": []
+  },
+  {
+    "p": "board",
+    "w": 390,
+    "count": 121,
+    "min": 5.09,
+    "fails": []
+  }
+]

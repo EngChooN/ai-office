@@ -1,0 +1,43 @@
+/* 다크 시안 전용. 앱 적용 전 대표 확인 필요. */
+:root{
+ color-scheme:dark;
+ --page:#111216;--surface:#1C1E24;--surface2:#292C34;
+ --text:#F2F3F7;--muted:#C2C5CF;--tertiary:#A5AAB8;--input:#A5AAB8;
+ --primary:#80B6FF;--hover:#9AC5FF;--press:#ACD0FF;--on-primary:#101A2B;--sel:#263B58;
+ --primary-fill:#1765C1;--primary-fill-hover:#1257AB;--primary-fill-press:#104C96;
+ --line:#454A56;--fill:rgba(190,197,215,.12);--focus:#A8CEFF;
+ --ok:#91D9AA;--okbg:#19382A;--wait:#FFD291;--waitbg:#3B2D1C;--err:#FFABA5;--errbg:#422725;
+ --bubble-other:#30343D;--bubble-me:#263B58;
+ --glass:rgba(30,33,41,.90);--glass-large:rgba(30,33,41,.94);--glass-solid:#22252D;
+ --glass-edge:inset 0 0 0 1px rgba(235,241,255,.18),inset 1px 1px 1px rgba(255,255,255,.12),0 4px 20px rgba(0,0,0,.28);
+ --page-glow:radial-gradient(40vmax 40vmax at 6% 8%,rgba(55,100,165,.16),transparent 70%),radial-gradient(36vmax 36vmax at 96% 26%,rgba(112,82,160,.12),transparent 70%),radial-gradient(44vmax 44vmax at 44% 100%,rgba(135,90,65,.10),transparent 70%);
+ --shadow-card:0 1px 3px rgba(0,0,0,.18);--shadow-win:0 16px 48px rgba(0,0,0,.48);
+}
+.glass{--primary:#80B6FF;--hover:#9AC5FF;--press:#ACD0FF;--muted:#C2C5CF}
+.glass::before{background:var(--glass)}
+.side::before{background:var(--glass-large)!important}
+.glass::after{box-shadow:var(--glass-edge)}
+.gsel,.side .mi.on{background:rgba(190,197,215,.14)!important;box-shadow:var(--glass-edge)!important}
+.btn.primary,.count,.chat-send,.chat-new,.brand .lg{background:var(--primary-fill);color:#FFFFFF}
+.btn.primary:hover,.btn.primary.is-hover{background:var(--primary-fill-hover)}
+.btn.primary:active,.btn.primary.is-active{background:var(--primary-fill-press)}
+.glass .btn.primary,.btn.primary.glass{background:rgba(23,101,193,.96)!important;color:#FFFFFF}
+.glass .btn.primary:hover,.glass .btn.primary.is-hover{background:var(--primary-fill-hover)!important}
+.glass .btn.primary:active,.glass .btn.primary.is-active{background:var(--primary-fill-press)!important}
+.btn.danger{background:#A6322B;color:#FFF}
+.btn:disabled,.btn.is-disabled,.glass .btn:disabled,.glass .btn.is-disabled{color:var(--tertiary)}
+.glass .saved{color:var(--ok)}.glass .saved.fail{color:var(--err)}
+.hscroll>.tabs .tab,.hscroll .chips .fchip:not(.on){background:var(--glass);box-shadow:var(--glass-edge)}
+.hscroll>.tabs .tab.on{background:rgba(190,197,215,.14);box-shadow:var(--glass-edge)}
+.fchip.on{background:var(--sel);color:var(--text)}
+.appbar::before,.phead::before{background:rgba(17,18,22,.82)}
+.cm-txt{background:var(--bubble-other)!important}.cm.me .cm-txt{background:var(--bubble-me)!important}
+.chat-tk .dot.ok{color:var(--page)}.toast .ti{color:var(--page)}
+.faces .av{border-color:var(--surface)}.mdiv{background:var(--line)}
+.tab.is-hover{background:var(--surface2)}
+.mark{background:#66531E;color:#FFF3CD}
+html.solid .glass::before,html.noblur .glass::before,html.solid .side::before,html.noblur .side::before{background:var(--glass-solid)!important}
+html.solid .hscroll>.tabs .tab,html.solid .hscroll .chips .fchip:not(.on){background:var(--glass-solid)}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.glass::before,.side::before{background:var(--glass-solid)!important}}
+@media(prefers-reduced-transparency:reduce){.glass::before,.side::before,.hscroll>.tabs .tab,.hscroll .chips .fchip:not(.on){background:var(--glass-solid)!important;backdrop-filter:none;-webkit-backdrop-filter:none}.glass .btn.primary,.btn.primary.glass{background:var(--primary-fill)!important}}
+@media(prefers-contrast:more){.glass::before,.side::before,.hscroll>.tabs .tab,.hscroll .chips .fchip:not(.on){background:var(--glass-solid)!important}.glass::after{box-shadow:inset 0 0 0 1.5px var(--text)!important}:root{--line:#7C8495;--tertiary:#C2C5CF}body{background:var(--page)}}
