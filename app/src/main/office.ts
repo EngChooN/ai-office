@@ -1119,12 +1119,12 @@ export class Office extends EventEmitter<{
     this.lastTextAsk.delete(staffId)
     this.waitingMsgs.clear(staffId)
     // 받은 일을 모두 내려놓는다 (하던 카드·대기 카드·절차 단계·위임·도움 요청) — 실행은 아래 manager.remove가 끈다
-    this.dropWork(staffId)
+    this.dropWork(staffId, { leavingId: staffId })
     this.hardStops.delete(staffId)
     this.helpHeld.delete(staffId)
     // 인터넷 연결을 기다리며 보관한 카드는 할 일로 되돌린다
     const parked = this.netParked.cancel(staffId)
-    if (parked) for (const id of [...parked.origins.flatMap((o) => (o.kind === 'task' ? [o.taskId] : [])), ...parked.queued.map((q) => q.taskId)]) this.returnToTodo(id)
+    if (parked) for (const id of [...parked.origins.flatMap((o) => (o.kind === 'task' ? [o.taskId] : [])), ...parked.queued.map((q) => q.taskId)]) this.returnToTodo(id, undefined, staffId)
     this.manager.remove(staffId)
     this.releaseBrowserFor(staffId)
     this.hired.delete(staffId)
@@ -1625,7 +1625,7 @@ export class Office extends EventEmitter<{
   }
 
   /** 받은 일을 모두 내려놓는다: 업무 카드·대기 카드는 할 일로, 프로세스는 멈추고, 피어 일·도움 요청은 중단으로 닫는다. 되돌린 카드 id */
-  private dropWork(staffId: string, { notifyLeads = true } = {}) {
+  private dropWork(staffId: string, { notifyLeads = true, leavingId }: { notifyLeads?: boolean; leavingId?: string } = {}) {
     const origins = this.origins.get(staffId) ?? []
     const queued = this.taskQueue.get(staffId) ?? []
     this.origins.set(staffId, [])
@@ -1634,7 +1634,7 @@ export class Office extends EventEmitter<{
     this.midPosted.delete(staffId)
     this.taskQueue.set(staffId, [])
     const taskIds = [...cardIdsOf(origins), ...queued.map((q) => q.taskId)]
-    for (const id of taskIds) this.returnToTodo(id)
+    for (const id of taskIds) this.returnToTodo(id, undefined, leavingId)
     for (const o of origins) this.setDelivery(o.chatId, staffId, { state: 'stopped' })
     for (const o of origins) if (o.kind === 'process') this.stopRun(o.runId)
     this.failHelpRequests(staffId, origins, 'stopped')
@@ -1642,15 +1642,15 @@ export class Office extends EventEmitter<{
     return taskIds
   }
 
-  /** failure: 담당 직원이 오류로 못 끝냈으면 '실패' 표시를 단다 (직접 중단·바꿔 맡기기는 표시 없이) */
-  private returnToTodo(taskId: string, failure?: TaskFailure) {
+  /** failure: 담당 직원이 오류로 못 끝냈으면 '실패' 표시를 단다 (직접 중단·바꿔 맡기기는 표시 없이). leavingId: 퇴사로 내려놓는 직원 */
+  private returnToTodo(taskId: string, failure?: TaskFailure, leavingId?: string) {
     const t = this.tasks.get(taskId)
     if (!t || t.status !== 'doing') return
     // 승인된 기획 카드(하위 진행·취합 중)는 기획째 멈춰 두고, 나머지는 할 일로 되돌린다
-    if (t.plan?.status === 'approved') return this.pausePlan(t.id)
+    if (t.plan?.status === 'approved') return this.pausePlan(t.id, leavingId)
     // 확인 대기·다시 기획 중이던 기획안은 접는다 (결재함에 남지 않게)
     this.saveTask({ ...t, status: 'todo', plan: t.plan ? null : t.plan, ...(failure ? { failure } : {}), updatedAt: Date.now() })
-    if (t.parentId) this.pausePlan(t.parentId)
+    if (t.parentId) this.pausePlan(t.parentId, leavingId)
   }
 
   /**
@@ -1669,11 +1669,15 @@ export class Office extends EventEmitter<{
     if (t.parentId && t.status === 'doing') this.pausePlan(t.parentId)
   }
 
-  private pausePlan(taskId: string) {
+  /** leavingId: 퇴사로 멈추면 그 직원 — 이 기획의 담당 리더면 '새 담당을 정하면 이어 간다'고 알린다 (assignTask → takeOverPlan이 저절로 잇는다) */
+  private pausePlan(taskId: string, leavingId?: string) {
     const t = this.tasks.get(taskId)
     if (!t?.plan || t.plan.status !== 'approved' || t.plan.isPaused) return
     this.saveTask({ ...t, plan: { ...t.plan, isPaused: true }, updatedAt: Date.now() })
-    this.postChat('me', `⏸ "${t.title}" 기획을 멈췄어요. 업무 보드에서 "다시 진행"을 누르면 이어서 해요.`.slice(0, CHAT_TEXT_MAX), undefined, undefined, this.planRoom(t.id))
+    const text = leavingId && t.assigneeId === leavingId
+      ? `⏸ 담당 리더가 퇴사해 "${t.title}" 기획을 잠시 멈췄어요. 새 담당을 정하면 남은 단계부터 이어 가요.`
+      : `⏸ "${t.title}" 기획을 멈췄어요. 업무 보드에서 "다시 진행"을 누르면 이어서 해요.`
+    this.postChat('me', text.slice(0, CHAT_TEXT_MAX), undefined, undefined, this.planRoom(t.id))
   }
 
   /** 촬영용 데모: demo-seed가 남긴 실시간 상태(직원 상태·결재·사용률·터미널 세션)를 채운다. 꺼져 있으면 아무것도 안 한다 */

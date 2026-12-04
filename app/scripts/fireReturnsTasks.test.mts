@@ -234,6 +234,41 @@ test('리더 퇴사: 기획안·하위 연결은 남고, 하던 하위 업무는
   assert.equal((office as unknown as { isWorkingOn(s: string, t: string): boolean }).isWorkingOn(newLead, parent.id), true)
 })
 
+test('리더가 취합하다 퇴사하면 "새 담당을 정하면 이어 간다"고 알리고, 직접 멈출 때는 원래 "다시 진행" 안내를 띄운다', async () => {
+  const lead = hire('퇴사할 리더')
+  const other = hire('남는 리더')
+  const member = hire('팀원')
+  await settle()
+  for (const id of [lead, other, member]) rt(id).sdk({ type: 'system', subtype: 'init', session_id: `sess-${id}`, terminal_slash_commands: [] })
+  /** 하위 업무 하나짜리 기획을 승인하고 팀원이 끝내 리더가 취합하는 중으로 만든다 */
+  const aggregating = async (title: string, leadId: string) => {
+    const parent = office.createTask({ title, detail: '', teamId: null, assigneeId: leadId })
+    const plan = { spec: '설계', subtasks: [{ title: `${title} 하위`, detail: '', assigneeId: member }], status: 'waiting' as const, feedback: '', isAggregating: false, proposedAt: Date.now() }
+    ;(office as unknown as { saveTask(t: Task): void }).saveTask({ ...task(parent.id), status: 'doing', plan })
+    assert.equal(office.reviewPlan(parent.id, true, ''), true)
+    rt(member).sdk({ type: 'result', subtype: 'success', is_error: false, result: '하위 결과', num_turns: 1, total_cost_usd: 0, modelUsage: {} })
+    await settle()
+    assert.equal(task(parent.id).plan?.isAggregating, true, `${title}: 리더가 취합 중`)
+    return parent.id
+  }
+  const myChats = () => office.chatHistory().filter((m) => m.from === 'me').map((m) => m.text)
+
+  const leftPlan = await aggregating('퇴사 기획', lead)
+  let before = myChats().length
+  office.fire(lead)
+  await settle()
+  let posted = myChats().slice(before).filter((x) => x.includes('퇴사 기획'))
+  assert.deepEqual(posted, ['⏸ 담당 리더가 퇴사해 "퇴사 기획" 기획을 잠시 멈췄어요. 새 담당을 정하면 남은 단계부터 이어 가요.'])
+  assert.equal(task(leftPlan).plan?.status, 'approved')
+
+  const stoppedPlan = await aggregating('멈춘 기획', other)
+  before = myChats().length
+  office.stopTask(stoppedPlan)
+  await settle()
+  posted = myChats().slice(before).filter((x) => x.includes('멈춘 기획'))
+  assert.deepEqual(posted, ['⏸ "멈춘 기획" 기획을 멈췄어요. 업무 보드에서 "다시 진행"을 누르면 이어서 해요.'], '다른 멈춤은 원래 안내')
+})
+
 test('앱을 켤 때: 담당 없이 매뉴얼로 진행 중인 정상 카드에는 퇴사 기록을 달지 않는다', async () => {
   const now = Date.now()
   const base = { detail: '', teamId: null, labId: null, result: '', createdAt: now, updatedAt: now }
