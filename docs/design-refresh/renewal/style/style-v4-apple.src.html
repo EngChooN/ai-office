@@ -1,0 +1,143 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AI Office · 분위기 4차 애플 스타일</title><style>
+*{box-sizing:border-box}body{margin:0;color:#1C1C1E;background:#F2F2F7;font:17px/1.5 -apple-system,"SF Pro","Apple SD Gothic Neo",BlinkMacSystemFont,"Noto Sans KR",sans-serif;letter-spacing:-.2px;word-break:keep-all}h1,h2,h3,p{margin:0}a{color:#0A64D6}a:focus-visible{outline:3px solid #0A64D6;outline-offset:3px}
+header{padding:44px 48px 32px;background:#fff;border-bottom:.5px solid rgba(60,60,67,.29)}.kicker{font-size:16px;font-weight:600;color:#545458}h1{font-size:40px;letter-spacing:-.8px;margin:8px 0 12px;line-height:1.25}.lead{font-size:18px;color:#3A3A3F;max-width:980px}.pill{display:inline-block;padding:6px 14px;border-radius:999px;background:rgba(118,118,128,.12);font-size:16px;margin-top:18px;color:#3A3A3F}
+.wrap{max-width:1480px;margin:auto;padding:32px 40px}.sec{margin:48px 0 16px;padding-top:32px;border-top:.5px solid rgba(60,60,67,.29)}.sec h2{font-size:28px;letter-spacing:-.5px;line-height:1.3}.sec>p{color:#3A3A3F;margin-top:6px;max-width:1040px}
+.refs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:0;margin:16px 0 0;list-style:none}.refs li{background:#fff;border-radius:16px;padding:16px 20px}.refs li.first{grid-column:1/-1;box-shadow:inset 0 0 0 2px #0A64D6}.refs .top{display:flex;justify-content:space-between;gap:12px;align-items:baseline}.refs b{font-size:18px}.refs .date{color:#545458;white-space:nowrap}.refs a{display:inline-flex;align-items:center;min-height:48px;overflow-wrap:anywhere}.refs p{color:#3A3A3F}
+.box{background:#fff;border-radius:16px;padding:16px 24px;margin:16px 0}.box ul{margin:6px 0 0;padding-left:20px}.box li{margin:4px 0}
+.sample-title{display:flex;justify-content:space-between;gap:12px;margin:24px 0 10px;color:#3A3A3F}.pc-viewport{width:100%;overflow:hidden;border-radius:12px;background:#fff;box-shadow:0 0 0 .5px rgba(0,0,0,.2)}.pc-inner{width:1400px;transform-origin:top left}.pc-inner iframe{width:1400px;height:900px}.phones{display:flex;gap:32px;flex-wrap:wrap}.phones>div{width:392px}.phone-viewport{width:392px;border:1px solid #8E8E93;border-radius:24px;overflow:hidden}.phone-viewport iframe{width:390px;height:844px}iframe{display:block;border:0}
+.zoomrow{display:flex;gap:32px;align-items:flex-start;flex-wrap:wrap;margin-top:12px}.zoomrow .phone-viewport{border-radius:12px}.zoomrow .phone-viewport iframe{height:200px}.z2{width:782px;height:402px;overflow:hidden;border:1px solid #8E8E93;border-radius:12px}.z2 .phone-viewport{border:0;transform:scale(2);transform-origin:top left}.muted{color:#545458}
+footer{padding:32px 40px 48px;background:#E5E5EA;color:#3A3A3F}footer p{max-width:1400px;margin:8px auto}
+@media(max-width:900px){header{padding:28px 20px}h1{font-size:30px}.wrap{padding:24px 16px}.refs{grid-template-columns:1fr}.phones{justify-content:center}.z2{display:none}}
+</style></head><body>
+<header><div class="kicker">AI OFFICE / 분위기 4차</div><h1>화면 전체를 애플 앱처럼 다듬었어요</h1><p class="lead">iOS 26·macOS 26의 '리퀴드 글래스' 앱처럼 글꼴, 색, 둥근 모서리, 버튼, 목록, 떠 있는 유리 메뉴를 한꺼번에 맞췄습니다. 폰 아래 메뉴는 글자를 빼고 아이콘만 남겨 낮게 만들었습니다. 업무 보드 B안과 첫 화면의 내용과 순서는 그대로입니다.</p><span class="pill">분위기 시안 · 예시 자료 · 실제 업무에는 반영되지 않습니다 · 웹으로 흉내 낸 유리(흐림·반사·굴절 근사)</span></header>
+<main class="wrap">
+<h2 style="font-size:28px">참고 자료</h2><p class="muted">확인일 2026-12-04. 첫 항목은 대표가 직접 준 글이고, 나머지는 애플 공식 자료입니다. '적용'은 이 앱에 맞춘 제안입니다.</p>
+<ol class="refs" id="refs"></ol>
+<div class="box"><b>유리를 쓰는 규칙</b><ul>
+<li>유리는 위쪽 제목 막대, 폰 아래 메뉴와 + 버튼, PC 왼쪽 메뉴판, 사무실 그림 위 막대처럼 내용 위에 떠 있는 것에만 씁니다. 업무 카드는 불투명한 흰 면입니다.</li>
+<li>유리 위에는 흰 받침이나 흰 알약을 올리지 않습니다. 글자와 아이콘은 유리 위에 바로 놓고, 유리 농도(흰색 74%)·흐림 14px·진한 글자색(#1C1C1E)으로 읽히게 했습니다.</li>
+<li>선택한 메뉴는 반투명한 회색 유리 알약과 밝은 테두리로 표시하고, 아이콘만 파란색으로 바꿉니다.</li>
+<li>크롬 계열 브라우저에서는 참고 글처럼 SVG 필터로 유리 가장자리를 살짝 굴절시킵니다. 다른 브라우저는 흐림과 그림자만 쓰고, 흐림을 못 쓰는 환경이나 '투명도 줄이기' 설정에서는 유리 면 전체가 불투명한 흰색으로 바뀝니다.</li></ul></div>
+<section class="sec" id="glass"><div class="kicker">유리 확인</div><h2>사무실 그림 위에 유리를 겹친 장면</h2><p>유리 밖 그림은 선명하고, 유리 안 그림은 흐리게 보여야 합니다. 실제 화면에서는 그림 대신 업무 카드가 유리 뒤를 지나갑니다.</p><div id="scenes"></div></section>
+<section class="sec" id="zoom"><div class="kicker">폰 아래 메뉴 확대</div><h2>아이콘만 남긴 떠 있는 탭바</h2><p>높이 62px 알약 하나에 메뉴 5개, 오른쪽에 따로 떨어진 둥근 + 버튼(새 업무)입니다. 왼쪽은 390폭 원래 크기, 오른쪽은 2배로 키운 것으로 실제 크기가 아닙니다.</p><div class="zoomrow"><div><div class="muted">390폭 원래 크기</div><div class="phone-viewport" id="z1"></div></div><div><div class="muted">2배 확대 (실제 크기 아님)</div><div class="z2"><div class="phone-viewport" aria-hidden="true" id="z2"></div></div></div></div></section>
+<section class="sec" id="screens"><div class="kicker">화면</div><h2>업무 보드 B안과 첫 화면</h2><p>PC 1400폭(창이 좁으면 비율대로 줄어듦)과 폰 390×844 원래 크기입니다. 폰 화면 안에서 스크롤하면 카드가 제목 막대와 아래 메뉴 뒤로 지나갑니다.</p><div id="screenbox"></div></section>
+</main>
+<footer><p><b>확인한 것과 못 한 것</b></p><p>버튼은 배치 확인용이라 눌러도 동작하지 않습니다. 웹으로 흉내 낸 유리라 애플 기기의 빛 굴절과 똑같지는 않습니다. 굴절 효과는 크롬 계열에서만 켜집니다. 실제 폰 터치와 보조기기(화면 읽기 프로그램) 사용은 확인하지 않았습니다.</p></footer>
+<script>
+const ASSETS=__ASSETS__;
+const HIG='https://developer.apple.com/design/human-interface-guidelines/';
+const REFS=[
+['대표 참고 글: CSS로 만드는 리퀴드 글래스','2025-06-19','https://atlaspuplabs.com/blog/liquid-glass-but-in-css','안쪽 그림자로 가장자리 반사광을, backdrop-filter로 흐림·채도를, SVG 변위 필터로 굴절을 만듭니다. 굴절은 크롬에서만 제대로 되고 GPU 부담이 크다고 적혀 있습니다.','흐림 14px + 채도 + 안쪽 반사 그림자 + 테두리 빛. 굴절 SVG는 크롬 계열에서만, 유리 판 몇 개에만 씁니다.'],
+['반투명 재질과 빛','2025-06-09','https://www.apple.com/newsroom/2025/06/apple-introduces-a-delightful-and-elegant-new-software-design/','반투명 재질에 빛의 반사·굴절과 뒤 색이 비칩니다.','얇은 밝은 테두리, 안쪽 반사, 부드러운 그림자, 뒤 흐림.'],
+['유리는 떠 있는 조작 층에만','HIG 현행',HIG+'materials','유리는 내용 위에 뜬 조작·탐색 층에 쓰고 내용 전체에 반복하지 않습니다.','업무 카드는 흰 면. 유리는 제목 막대·탭바·메뉴판·+ 버튼에만.'],
+['떠 있는 탭바','HIG 현행',HIG+'tab-bars','iOS 탭바는 내용 위에 떠 있는 알약입니다. iOS 26 전화 앱 사진에서는 검색이 탭바 옆 둥근 버튼으로 떨어져 있습니다.','아이콘 5개 알약 + 오른쪽 둥근 + 버튼. 글자는 빼고 각 버튼에 이름(aria-label)을 붙였습니다.'],
+['iOS 26 앱들의 탭바','2025-06-09','https://www.apple.com/newsroom/2025/06/apple-elevates-the-iphone-experience-with-ios-26/','탭바가 떠 있고 스크롤에 따라 줄었다 펼쳐집니다.','정적 시안이라 항상 펼친 모양입니다.'],
+['세그먼트 컨트롤','HIG 현행',HIG+'segmented-controls','한 묶음에는 서로 관련된 선택지만 넣습니다.','\'전체 / 내 차례\'는 회색 트랙 + 흰 선택 알약, \'프로젝트\'는 따로 떨어진 회색 알약 버튼.'],
+['버튼과 접근성','HIG 현행',HIG+'buttons','버튼은 역할로 중요도를 나누고, 접근성 설정에 따라 투명도가 달라질 수 있습니다.','주요 버튼은 파란 알약, 보조 버튼은 옅은 회색 알약. 투명도 줄이기에서는 유리가 불투명해집니다.']
+];
+// 원형 아이콘: 선 굵기 1.8 하나로 통일. f = 선택(채운) 모양
+const ICON={
+home:{o:'<path d="M3.5 10.6 12 3.6l8.5 7V20.5h-5.6v-6.2H9.1v6.2H3.5z"/>',f:'<path fill="currentColor" d="M3.5 10.6 12 3.6l8.5 7V20.5h-5.6v-6.2H9.1v6.2H3.5z"/>'},
+chat:{o:'<path d="M12 4c4.7 0 8.5 3.1 8.5 7s-3.8 7-8.5 7c-1 0-2-.1-2.9-.4L4.6 19.6l1.6-3.8C4.5 14.5 3.5 12.8 3.5 11c0-3.9 3.8-7 8.5-7z"/>',f:'<path fill="currentColor" d="M12 4c4.7 0 8.5 3.1 8.5 7s-3.8 7-8.5 7c-1 0-2-.1-2.9-.4L4.6 19.6l1.6-3.8C4.5 14.5 3.5 12.8 3.5 11c0-3.9 3.8-7 8.5-7z"/>'},
+board:{o:'<rect x="3.5" y="3.5" width="6.5" height="6.5" rx="2"/><rect x="14" y="3.5" width="6.5" height="6.5" rx="2"/><rect x="3.5" y="14" width="6.5" height="6.5" rx="2"/><rect x="14" y="14" width="6.5" height="6.5" rx="2"/>',f:'<g fill="currentColor" stroke="none"><rect x="2.6" y="2.6" width="8.3" height="8.3" rx="2.6"/><rect x="13.1" y="2.6" width="8.3" height="8.3" rx="2.6"/><rect x="2.6" y="13.1" width="8.3" height="8.3" rx="2.6"/><rect x="13.1" y="13.1" width="8.3" height="8.3" rx="2.6"/></g>'},
+inbox:{o:'<path d="M3.5 13.5 6 5.5h12l2.5 8v5.5a1 1 0 0 1-1 1h-15a1 1 0 0 1-1-1z"/><path d="M3.5 13.5h5l1 2.5h5l1-2.5h5"/>',f:'<path fill="currentColor" d="M3.5 13.5 6 5.5h12l2.5 8v5.5a1 1 0 0 1-1 1h-15a1 1 0 0 1-1-1z"/><path stroke="#fff" d="M5.5 13.5h3l1 2.5h5l1-2.5h3"/>'},
+doc:{o:'<path d="M6.5 3.5h7L18 8v12.5H6.5z"/><path d="M13.5 3.5V8H18"/>',f:'<path fill="currentColor" d="M6.5 3.5h7L18 8v12.5H6.5z"/>'},
+more:{o:'<circle cx="12" cy="12" r="8.5"/><circle cx="8" cy="12" r="1.2" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.2" fill="currentColor" stroke="none"/><circle cx="16" cy="12" r="1.2" fill="currentColor" stroke="none"/>',f:'<circle fill="currentColor" cx="12" cy="12" r="8.5"/><circle cx="8" cy="12" r="1.2" fill="#fff" stroke="none"/><circle cx="12" cy="12" r="1.2" fill="#fff" stroke="none"/><circle cx="16" cy="12" r="1.2" fill="#fff" stroke="none"/>'},
+plus:{o:'<path d="M12 5v14M5 12h14"/>'},
+down:{o:'<path d="m7 10 5 5 5-5"/>'}
+};
+const svg=(k,on,cls='ic')=>`<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">${on&&ICON[k].f?ICON[k].f:ICON[k].o}</svg>`;
+const img=(n,alt='',cls='')=>`<img src="${ASSETS[n]}" alt="${alt}" class="${cls}">`;
+// 참고 글의 굴절: 가운데는 그대로, 가장자리로 갈수록 안쪽으로 당기는 변위 지도(가장자리 압축) + 아주 옅은 잔물결
+const stops=c=>`<stop offset="0" stop-color="${c}" stop-opacity="1"/><stop offset=".07" stop-color="${c}" stop-opacity=".6"/><stop offset=".93" stop-color="${c}" stop-opacity=".4"/><stop offset="1" stop-color="${c}" stop-opacity="0"/>`;
+const MAP='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400" viewBox="0 0 400 400"><defs><linearGradient id="r" x1="0" x2="1" y1="0" y2="0">${stops('#f00')}</linearGradient><linearGradient id="b" x1="0" x2="0" y1="0" y2="1">${stops('#00f')}</linearGradient></defs><rect width="400" height="400" fill="#000"/><rect width="400" height="400" fill="url(#r)" style="mix-blend-mode:lighten"/><rect width="400" height="400" fill="url(#b)" style="mix-blend-mode:lighten"/></svg>`);
+const FILTER=`<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><filter id="lg-refract" x="0" y="0" width="1" height="1" color-interpolation-filters="sRGB"><feImage href="${MAP}" preserveAspectRatio="none" result="map"/><feTurbulence type="turbulence" baseFrequency="0.008" numOctaves="2" seed="4" result="noise"/><feDisplacementMap in="SourceGraphic" in2="noise" scale="4" result="rip"/><feDisplacementMap in="rip" in2="map" scale="26" xChannelSelector="R" yChannelSelector="B"/></filter></svg>`;
+const COMMON=`*{box-sizing:border-box}
+:root{--blurpx:14px;--blue:#0A64D6;--label:#1C1C1E;--label2:#545458;--sep:rgba(60,60,67,.29);--fill:rgba(118,118,128,.12)}
+body{margin:0;background:#F2F2F7;color:#1C1C1E;font:17px/1.5 -apple-system,"SF Pro","Apple SD Gothic Neo",BlinkMacSystemFont,"Noto Sans KR",sans-serif;letter-spacing:-.2px;word-break:keep-all;-webkit-font-smoothing:antialiased}
+h1,h2,h3,p{margin:0}h1{font-size:34px;font-weight:700;letter-spacing:-.4px;line-height:1.2;white-space:nowrap}h2{font-size:22px;font-weight:700;letter-spacing:-.3px;line-height:1.3}h3{font-size:17px;font-weight:600;line-height:1.4}.sub{color:#545458;font-size:16px}
+.ic{width:22px;height:22px;flex:none;display:block}
+button,summary{font:inherit;font-size:17px;font-weight:600;min-height:48px;cursor:pointer}
+button{border:0;padding:0 20px;border-radius:999px;background:var(--fill);color:var(--blue);white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.primary{background:var(--blue);color:#FFFFFF}
+button:focus-visible,summary:focus-visible,.navitem:focus-visible,.tab:focus-visible{outline:3px solid #0A64D6;outline-offset:3px}
+/* 유리: 판 자체는 투명. ::before = 흐림·채도·농도(+크롬 굴절), ::after = 안쪽 반사·테두리 빛·그림자. 글자·아이콘은 그 위 층 */
+.glass{position:relative;z-index:3;color:#1C1C1E}
+.glass::before,.glass::after{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:-1}
+.glass::before{background:rgba(255,255,255,.74);-webkit-backdrop-filter:blur(var(--blurpx)) saturate(1.8);backdrop-filter:blur(var(--blurpx)) saturate(1.8)}
+html.refract .glass::before{filter:url(#lg-refract);clip-path:inset(0 round var(--r,24px))}
+.glass::after{box-shadow:inset 0 0 0 1px rgba(255,255,255,.7),inset 1.5px 1.5px 1px -.5px rgba(255,255,255,.95),inset -1px -1px 1px -.5px rgba(255,255,255,.7),inset 10px 10px 20px rgba(153,192,255,.08),inset -10px -10px 20px rgba(229,253,190,.08),0 0 0 .5px rgba(0,0,0,.1),0 8px 28px rgba(0,0,0,.12)}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.glass::before{background:#FFFFFF;filter:none}}
+@media (prefers-reduced-transparency:reduce){.glass::before{background:#FFFFFF;backdrop-filter:none;-webkit-backdrop-filter:none;filter:none}}
+html.noblur .glass::before,html.solid .glass::before{background:#FFFFFF;backdrop-filter:none;-webkit-backdrop-filter:none;filter:none}
+/* 유리 위 선택·버튼: 반투명 회색/흰 유리 알약 + 밝은 테두리 (불투명 받침 없음) */
+.gsel{background:rgba(118,118,128,.16);box-shadow:inset 0 0 0 1px rgba(255,255,255,.75),inset 0 1px 1px rgba(255,255,255,.9)}
+.gbtn{background:rgba(255,255,255,.3);color:#1C1C1E;box-shadow:inset 0 0 0 1px rgba(255,255,255,.85),inset 0 1px 1px #fff,0 1px 4px rgba(0,0,0,.12)}
+/* PC 틀 */
+.shell{display:grid;grid-template-columns:264px minmax(0,1fr);min-height:900px}
+.sidebar{--r:24px;position:sticky;top:12px;margin:12px 0 12px 12px;height:876px;border-radius:24px;padding:16px 8px 8px;display:flex;flex-direction:column}
+.brand{display:flex;align-items:center;gap:10px;height:48px;padding:0 12px;margin-bottom:12px;font-size:20px;font-weight:700}.logo{display:grid;place-items:center;width:32px;height:32px;border-radius:9px;background:#0A64D6;color:#fff;font-size:16px;font-weight:700}
+.navitem{display:flex;align-items:center;gap:12px;height:48px;padding:0 12px;margin:2px 0;border-radius:16px;font-weight:500;white-space:nowrap}.navitem .ic{color:#0A64D6}.navitem.active{font-weight:600}
+.sidefoot{margin-top:auto;display:flex;align-items:center;gap:10px;height:56px;padding:0 12px;color:#3A3A3F;white-space:nowrap;border-top:.5px solid var(--sep)}.sidefoot img{width:36px;height:36px;object-fit:contain;image-rendering:pixelated}
+.main{padding:12px 32px 48px 20px;min-width:0}
+.pagehead{--r:32px;position:sticky;top:12px;display:flex;align-items:center;justify-content:space-between;gap:12px;height:64px;padding:8px 8px 8px 24px;border-radius:32px}
+.hint{color:#545458;font-size:16px;margin:12px 0 24px 24px}
+/* 업무 보드 */
+.filters{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:8px}
+.seg{display:grid;grid-template-columns:1fr 1fr;padding:3px;border-radius:27px;background:var(--fill);width:320px}.seg button{background:transparent;color:#1C1C1E;font-weight:500;border-radius:24px;padding:0 16px}.seg button[aria-pressed=true]{background:#FFFFFF;font-weight:600;box-shadow:0 3px 8px rgba(0,0,0,.12),0 0 0 .5px rgba(0,0,0,.04)}
+.projbtn{color:#1C1C1E;font-weight:500}.projbtn .ic{width:18px;height:18px;color:#545458}
+.group{display:flex;justify-content:space-between;align-items:baseline;margin:32px 4px 4px}.group .sub{font-size:17px}.group-note{color:#545458;font-size:16px;margin:0 4px 12px}
+.card{background:#FFFFFF;border-radius:20px;padding:20px;margin-bottom:12px;box-shadow:0 1px 3px rgba(0,0,0,.04);display:grid;grid-template-columns:minmax(0,1fr) 470px 236px;gap:24px;align-items:center}
+.badge{display:inline-flex;align-items:center;height:28px;padding:0 12px;border-radius:14px;font-size:16px;font-weight:600;background:rgba(10,100,214,.1);color:#0A55B5}.badge.wait{background:rgba(255,149,0,.15);color:#7A4300}
+.info h3{margin-top:8px}.meta{display:flex;align-items:center;gap:8px;color:#545458;font-size:16px;margin-top:4px}.face{width:28px;height:28px;object-fit:contain;image-rendering:pixelated}.desc{margin-top:8px}
+.steps{display:grid;grid-template-columns:1fr max-content max-content 1fr 1fr;column-gap:12px}.step{white-space:nowrap;text-align:center;color:#545458;font-size:16px}.step:before{content:'';display:block;height:6px;border-radius:3px;background:rgba(118,118,128,.2);margin-bottom:8px}.step.done:before{background:rgba(10,100,214,.45)}.step.now{color:#0A64D6;font-weight:600}.step.now:before{background:#0A64D6}
+.actions{display:flex;gap:8px;justify-content:end}
+.archive{background:#FFFFFF;border-radius:20px;padding:0 20px;margin-top:16px}.archive summary{display:flex;align-items:center;justify-content:space-between;list-style:none;color:#0A64D6}.archive summary::-webkit-details-marker{display:none}.archive p{padding:0 0 16px;color:#545458}
+/* 첫 화면 */
+.statrow{display:flex;gap:12px;margin:0 0 32px}.stat{flex:1;padding:16px 20px;background:#FFFFFF;border-radius:20px;box-shadow:0 1px 3px rgba(0,0,0,.04)}.stat .sub{font-size:16px}.num{font-size:28px;font-weight:700;letter-spacing:-.4px;font-variant-numeric:tabular-nums}
+.office-layout{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:24px;align-items:start}.office-layout .group{margin-top:0}
+.map{margin-top:8px;background:#FFFFFF;border-radius:20px;padding:12px;box-shadow:0 1px 3px rgba(0,0,0,.04)}.mapimg{position:relative;overflow:hidden;border-radius:8px}.mapimg img{display:block;width:100%;height:400px;object-fit:cover;object-position:50% 60%;image-rendering:pixelated}
+.mapbar{--r:28px;position:absolute;left:12px;right:12px;bottom:12px;display:flex;justify-content:space-between;align-items:center;gap:10px;height:56px;padding:4px 4px 4px 20px;border-radius:28px;font-weight:600;white-space:nowrap}
+.panel{background:#FFFFFF;border-radius:20px;padding:0 16px;box-shadow:0 1px 3px rgba(0,0,0,.04);margin-top:8px}.row{padding:16px 0;border-bottom:.5px solid var(--sep)}.row:last-child{border-bottom:0}.row h3{margin:8px 0 4px}.row button{width:100%;margin-top:12px}
+.foot{color:#545458;font-size:16px;margin:8px 16px 0}.deskdeco{display:flex;align-items:center;gap:12px;margin:16px 4px 0;color:#545458;font-size:16px}.deskdeco img{width:40px;height:48px;image-rendering:pixelated;object-fit:contain}
+/* 폰 아래 메뉴: 아이콘만, 떠 있는 알약 + 따로 떨어진 둥근 + 버튼 */
+.dock{display:none;position:fixed;z-index:5;left:16px;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));gap:10px;align-items:center}
+.tabbar{--r:31px;flex:1;height:62px;padding:5px;border-radius:31px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}
+.tab{display:grid;place-items:center;height:52px;border-radius:26px;color:#1C1C1E}.tab .ic{width:27px;height:27px}.tab.on{color:#0A64D6}
+.fab{--r:31px;width:62px;height:62px;flex:none;border-radius:31px;padding:0;background:transparent;color:#0A64D6}.fab .ic{width:27px;height:27px}
+/* 그림 위 장면 */
+.scene{position:fixed;inset:0;z-index:0}.scene img{width:100%;height:100%;object-fit:cover;image-rendering:pixelated}
+@media(max-width:700px){.shell{display:block;min-height:0}.sidebar{display:none}.main{padding:8px 16px 120px}.pagehead{top:8px;padding:8px 20px}.pagehead .primary{display:none}.hint{margin:12px 4px 20px}
+.dock{display:flex}.seg{width:100%}.filters{gap:8px}.projbtn{width:100%;justify-content:space-between}
+.card{display:flex;flex-direction:column;align-items:stretch;padding:16px;gap:16px}.steps{grid-template-columns:minmax(0,1fr) max-content max-content minmax(0,1fr) minmax(0,1fr);column-gap:4px}.step{letter-spacing:-.6px}.actions button{flex:1}
+.statrow{gap:8px;margin-bottom:24px}.stat{padding:12px 16px;border-radius:16px}.num{font-size:24px}.office-layout{display:block}.map{padding:8px}.mapimg{border-radius:12px}.mapimg img{height:232px}.mapbar{left:8px;right:8px;bottom:8px;padding-left:16px}.mapbar button{padding:0 16px}.office-layout aside{margin-top:32px}.panel{margin-top:16px}.deskdeco{display:none}}`;
+const NAV=[['오늘의 업무','home'],['대화','chat'],['업무 보드','board'],['결재함','inbox'],['보고·결과물','doc'],['더 보기','more']];
+const sidebar=a=>`<aside class="sidebar glass" aria-label="메뉴"><div class="brand"><span class="logo">AI</span>Office</div>${NAV.map(([t,k])=>`<div class="navitem ${a===t?'active gsel':''}" tabindex="0" ${a===t?'aria-current="page"':''}>${svg(k,false)}${t}</div>`).join('')}<div class="sidefoot">${img('pet.png')}함께 일하는 사무실</div></aside>`;
+const dock=(a,fab)=>`<div class="dock"><nav class="tabbar glass" aria-label="아래 메뉴">${[['오늘의 업무','home'],['대화','chat'],['업무 보드','board'],['결재함','inbox'],['더 보기','more']].map(([t,k])=>`<a class="tab ${a===t?'on gsel':''}" href="#" aria-label="${t}" ${a===t?'aria-current="page"':''}>${svg(k,a===t)}</a>`).join('')}</nav><button class="fab glass" aria-label="${fab}">${svg('plus')}</button></div>`;
+const STEPS=['대기','진행 중','대표 답 기다림','검토','완료'];
+const steps=c=>`<div class="steps" aria-label="진행 단계 ${c+1}/5 ${STEPS[c]}">${STEPS.map((t,n)=>`<div class="step ${n===c?'now':n<c?'done':''}">${t}</div>`).join('')}</div>`;
+const CARDS=[['대표 답 기다림','출시 준비 기획','face-chae.png','채컬러 · 10분 전','기획을 확인하면 직원에게 업무를 나눠요.',2,'기획 확인','관련 대화'],['검토','홈페이지 첫 화면 검토','face-baek.png','백서버 · 20분 전','PC·폰 화면 2장을 첨부했어요.',3,'검토 완료','결과 보기'],['진행 중','고객 안내 문구 정리','face-ryu.png','류데이터 · 3분 전','남은 안내 문구를 다듬고 있어요.',1,'관련 대화','']];
+const card=n=>{const d=CARDS[n];return `<article class="card"><div class="info"><span class="badge ${n===0?'wait':''}">${d[0]}</span><h3>${d[1]}</h3><div class="meta">${img(d[2],'','face')}${d[3]}</div><p class="desc">${d[4]}</p></div>${steps(d[5])}<div class="actions">${n===2?`<button>${d[6]}</button>`:`<button class="primary">${d[6]}</button><button>${d[7]}</button>`}</div></article>`;};
+const head=(t,b)=>`<div class="pagehead glass"><h1>${t}</h1><button class="primary">${svg('plus')}${b}</button></div>`;
+const board=()=>`${head('업무 보드','새 업무')}<p class="hint">내 차례는 위, 직원이 하는 일은 아래</p><div class="filters" role="group" aria-label="업무 거르기"><div class="seg"><button aria-pressed="true">전체 7</button><button aria-pressed="false">내 차례 2</button></div><button class="projbtn">프로젝트: 출시 준비${svg('down')}</button></div><div class="group"><h2>내 차례</h2><span class="sub">2건</span></div><p class="group-note">대표가 답하거나 확인할 일이에요</p>${card(0)}${card(1)}<div class="group"><h2>직원이 하는 일</h2><span class="sub">1건</span></div><p class="group-note">직원이 맡아 진행 중인 일이에요</p>${card(2)}<details class="archive"><summary>완료 4건 보기${svg('down')}</summary><p>안내 문서 정리 외 3건 · 완료</p></details>`;
+const office=()=>`${head('오늘의 업무','업무 맡기기')}<p class="hint">우리 사무실은 지금 이렇게 일해요</p><div class="statrow"><div class="stat"><div class="sub">내 확인</div><div class="num">2건</div></div><div class="stat"><div class="sub">진행 중</div><div class="num">3건</div></div><div class="stat"><div class="sub">오늘 완료</div><div class="num">4건</div></div></div><div class="office-layout"><section><div class="group"><h2>우리 사무실</h2><span class="sub">직원 8명</span></div><div class="map"><div class="mapimg">${img('office-map.webp','기존 도트 사무실과 일하는 직원들')}<div class="mapbar glass">직원 3명이 일하고 있어요<button class="gbtn">사무실 보기</button></div></div></div><div class="deskdeco">${img('furn-flower-pot.png')}${img('furn-coffee-machine.png')}작은 여유가 있는 일터</div></section><aside><h2 style="margin:0 4px">확인이 필요해요</h2><div class="panel"><div class="row"><span class="badge wait">대표 답 기다림</span><h3>출시 준비 기획</h3><div class="meta">${img('face-chae.png','','face')}채컬러</div><button class="primary">기획 확인</button></div><div class="row"><span class="badge">검토</span><h3>홈페이지 첫 화면</h3><p class="sub">화면 2장을 확인해 주세요</p><button>결과 보기</button></div></div><p class="foot">오늘 완료한 일 4건은 보고·결과물에서 볼 수 있어요.</p></aside></div>`;
+const doc=body=>`<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><script>if(/Chrome\\//.test(navigator.userAgent))document.documentElement.classList.add('refract')<\/script><style>${COMMON}</style></head><body>${FILTER}${body}</body></html>`;
+const PAGES={
+board:()=>doc(`<div class="shell">${sidebar('업무 보드')}<main class="main">${board()}</main></div>${dock('업무 보드','새 업무')}`),
+office:()=>doc(`<div class="shell">${sidebar('오늘의 업무')}<main class="main">${office()}</main></div>${dock('오늘의 업무','업무 맡기기')}`),
+scene:()=>doc(`<div class="scene">${img('office-map.webp','사무실 원본 그림(유리 확인용 배경)')}</div><div class="shell">${sidebar('업무 보드')}<main class="main">${head('업무 보드','새 업무')}</main></div>${dock('업무 보드','새 업무')}`),
+zoom:()=>doc(`<div class="scene">${img('office-map.webp','사무실 원본 그림(유리 확인용 배경)')}</div><style>.scene img{object-position:50% 80%}.dock{display:flex}</style>${dock('업무 보드','새 업무')}`)
+};
+const TITLES={board:'업무 보드 B안',office:'첫 화면',scene:'사무실 그림 위 유리',zoom:'아래 메뉴 확대'};
+const ifr=(page,kind)=>`<iframe title="${TITLES[page]} ${kind}" data-theme="A" data-page="${page}" data-kind="${kind}"></iframe>`;
+const pcBlock=page=>`<div class="sample-title"><b>${TITLES[page]} · PC</b><span>1400폭 (창이 좁으면 비율대로 축소)</span></div><div class="pc-viewport"><div class="pc-inner">${ifr(page,'PC')}</div></div>`;
+const phoneBlock=page=>`<div><div class="sample-title"><b>${TITLES[page]} · 폰</b><span>390×844 원래 크기</span></div><div class="phone-viewport">${ifr(page,'폰')}</div></div>`;
+document.querySelector('#refs').innerHTML=REFS.map((c,i)=>`<li class="${i?'':'first'}"><div class="top"><b>${i+1}. ${c[0]}</b><span class="date">${c[1]}</span></div><a href="${c[2]}" target="_blank" rel="noopener">${c[2]}</a><p>${c[3]} <b>적용</b> ${c[4]}</p></li>`).join('');
+document.querySelector('#scenes').innerHTML=`<div class="phones">${phoneBlock('scene')}</div>${pcBlock('scene')}`;
+document.querySelector('#z1').innerHTML=ifr('zoom','폰');document.querySelector('#z2').innerHTML=ifr('zoom','확대');
+document.querySelector('#screenbox').innerHTML=`<div class="phones">${phoneBlock('board')}${phoneBlock('office')}</div>${pcBlock('board')}${pcBlock('office')}`;
+function fit(f){try{const d=f.contentDocument;if(d&&d.body&&f.dataset.kind==='PC'&&f.dataset.page!=='scene')f.style.height=Math.max(d.documentElement.scrollHeight,900)+'px';}catch(e){}resize();}
+function resize(){document.querySelectorAll('.pc-viewport').forEach(e=>{const s=Math.min(1,e.clientWidth/1400),inner=e.firstElementChild;inner.style.transform='scale('+s+')';e.style.height=(inner.firstElementChild.offsetHeight*s)+'px';});}
+document.querySelectorAll('iframe').forEach(f=>{f.addEventListener('load',()=>fit(f));f.srcdoc=PAGES[f.dataset.page]();});
+window.addEventListener('resize',resize);resize();
+</script></body></html>
