@@ -127,9 +127,14 @@
       <div class="dh"><div class="grab"></div>${o.steps ? `<div class="steps">${Array.from({ length: o.steps[1] }, (_, i) => `<i class="${i < o.steps[0] ? 'on' : ''}"></i>`).join('')}<span>${o.steps[0]}/${o.steps[1]} ${o.steps[2] || ''}</span></div>` : ''}<h2>${o.title}</h2>${o.desc ? `<p>${o.desc}</p>` : ''}</div>
       <div class="db">${takeToasts()}${o.body || ''}</div>
       ${o.actions || o.left ? `<div class="da">${o.left || ''}${o.left ? '<span class="sp"></span>' : ''}${o.actions || ''}</div>` : ''}</div></div>`;
-  R.field = (label, value = '', o = {}) => `<div class="field"><label>${label}${o.req ? ' (필수)' : ''}</label>${o.area ? `<div class="inp${o.error ? ' is-error' : ''}" style="height:auto;min-height:96px;align-items:flex-start;padding-top:10px;padding-bottom:10px">${value || `<span class="ph">${o.ph || ''}</span>`}</div>` : `<div class="inp${o.error ? ' is-error' : ''}${o.disabled ? ' is-disabled' : ''}">${value || `<span class="ph">${o.ph || ''}</span>`}</div>`}${o.error ? `<div class="help err">${o.error}</div>` : o.help ? `<div class="help">${o.help}</div>` : ''}</div>`;
+  R.field = (label, value = '', o = {}) => `<div class="field"><label>${label}${o.req ? ' (필수)' : ''}</label>${o.area ? `<div class="inp area${o.error ? ' is-error' : ''}">${value || `<span class="ph">${o.ph || ''}</span>`}</div>` : `<div class="inp${o.error ? ' is-error' : ''}${o.disabled ? ' is-disabled' : ''}">${value || `<span class="ph">${o.ph || ''}</span>`}</div>`}${o.error ? `<div class="help err">${o.error}</div>` : o.help ? `<div class="help">${o.help}</div>` : ''}</div>`;
   // 입력창 왼쪽 ＋: 파일 붙이기·매뉴얼대로 시키기·(고급) 명령어 목록 (fill-spec §2)
   // o.hint: 입력창 아래 키 안내(fill-spec §4-4). PC와 폰 문구가 다름
+  // 대화방 입력 줄(단체방·빠른 대화 공통). o: { ph, mode(전달 방식 글자, false면 없음), menu(＋ 눌림), disabled, hint }
+  R.roomInput = (o = {}) => `<div class="chat-comp"><button class="iconbtn${o.menu ? ' on' : ''}" aria-label="더 하기: 파일·매뉴얼·명령어" aria-haspopup="menu"${o.menu ? ' aria-expanded="true"' : ''}>${R.ic('plus')}</button>
+      <div class="chat-inp"><span class="ph">${o.ph || '방에 메시지 보내기…'}</span>${o.mode === false ? '' : `<button class="chat-mode" aria-label="전달 방식 고르기">${o.mode || '지금 전달'} ${R.ic('down', 14)}</button>`}</div>
+      <button class="chat-send" aria-label="보내기"${o.disabled ? ' disabled' : ''}>${R.ic('send')}</button></div>
+      ${o.hint ? '<div class="chat-keys"><span class="pc-only">Enter 보내기 · ⌘+Enter 줄바꿈 (윈도우는 Ctrl)</span><span class="ph-only">줄바꿈은 Enter, 보내기는 버튼</span></div>' : ''}`;
   R.composer = (ph = '직원에게 지시를 적어 주세요', o = {}) => o.hint ? `<div class="composer-wrap">${R.composer(ph, Object.assign({}, o, { hint: false }))}<div class="ckeys"><span class="pc-only">Enter 보내기 · ⌘+Enter 줄바꿈 (윈도우는 Ctrl)</span><span class="ph-only">줄바꿈은 Enter, 보내기는 버튼</span></div></div>` : `<div class="composer"><button class="iconbtn cplus${o.plusOn ? ' on' : ''}" aria-label="더 하기: 파일·매뉴얼·명령어" aria-haspopup="menu">${R.ic('plus', 20)}</button><div class="ta">${ph}</div>${R.btn('보내기', 'primary', { icon: 'send', disabled: o.disabled })}</div>`;
 
   /* ---------- 처음 쓰는 사람용: 접기·영향 ---------- */
@@ -186,7 +191,7 @@
       : `<header class="appbar"><h1>${o.phoneTitle || o.title}</h1>${glassActs(o.phoneActions != null ? o.phoneActions : `<button class="iconbtn" aria-label="비서">${R.ic('sparkle')}</button><button class="iconbtn" aria-label="찾기">${R.ic('search')}</button>`)}</header>`;
     // PC 머리: 날짜·제목은 페이지 바탕에 바로, 오른쪽 검색칸·버튼만 하나씩 유리 표면
     const glassEach = (h) => h.replace(/class="(btn|inp)\b/g, 'class="$1 glass');
-    const phead = o.noHead ? '' : `<header class="phead"><div class="pt">${o.sub ? `<div class="sub">${o.sub}</div>` : ''}<h1>${o.title}</h1></div>${o.actions ? `<div class="pa">${glassEach(o.actions)}</div>` : ''}</header>`;
+    const phead = o.noHead ? '' : `<header class="phead"><div class="pt"><h1>${o.title}</h1>${o.sub ? `<div class="sub">${o.sub}</div>` : ''}</div>${o.actions ? `<div class="pa">${glassEach(o.actions)}</div>` : ''}</header>`;
     const fab = o.fab === false ? '' : `<button class="fab glass" aria-label="${o.fab || '새 업무'}">${R.navIc('plus', false, 27)}</button>`;
     const bnav = `<div class="bnav"><nav class="tabbar glass" aria-label="아래 메뉴">${PHONE.map(([k, l]) => {
       const on = k === active || (k === 'more' && (subOn || active === 'results'));

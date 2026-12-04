@@ -9,7 +9,7 @@ const { chromium } = require('playwright');
 const here = path.dirname(fileURLToPath(import.meta.url));
 const args = process.argv.slice(2);
 const full = args.includes('--full');
-const H = { 390: 844, 820: 1180, 1400: 900 };
+const H = { 360: 780, 390: 844, 820: 1180, 1400: 900 };
 const browser = await chromium.launch();
 for (const a of args.filter((x) => !x.startsWith('--'))) {
   const [ps, w = '390'] = a.split('@');

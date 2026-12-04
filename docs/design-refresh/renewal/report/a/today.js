@@ -18,7 +18,7 @@
     ['chae', '로그인 화면 수정', '화면 2', '어제 17:20']
   ];
 
-  const continueCard = () => `<div class="card"><div class="lbl-s">작성하던 업무 지시 · 이어서 하기</div><h4>주간 보고서 정리 요청</h4>
+  const continueCard = () => `<div class="card"><h4>주간 보고서 정리 요청</h4><div class="lbl-s" style="margin:2px 0 6px">작성하던 업무 지시 · 이어서 하기</div>
       <div class="small muted">류데이터에게 · ${R.saved('ok')}</div><div class="act">${btn('이어서 하기')}${btn('지우기', 'ghost')}</div></div>`;
   const recent = (list = RESULTS) => `<div class="card"><div class="between" style="margin-bottom:4px"><h3 class="ctitle" style="font-size:max(var(--fs-min),15px);line-height:max(var(--lh-min),22px)">최근 결과</h3><button class="more-link">보고·결과물 ›</button></div>
       ${list.map(([f, t, k, w]) => `<div class="mrow">${face(f, 28)}<div class="mm"><b>${t}</b><span>${k} · ${w}</span></div></div>`).join('')}</div>`;

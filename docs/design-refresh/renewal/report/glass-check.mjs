@@ -2,7 +2,7 @@
 // 칸마다 보이는 .glass(제목 막대·아래 메뉴·＋ 버튼·행동 막대·왼쪽 메뉴판·PC 머리 막대) 안쪽을 본다.
 //  1) 흰 받침: 유리 안 요소의 배경이 흰색에 가깝고(밝기 0.8 이상) 불투명도 0.5 이상이면 문제
 //  2) 글자 대비 < 4.5, 아이콘 대비 < 3: 유리 뒤를 가장 불리한 검정으로 두고(흐림이 도와주지 않는 경우)
-//     유리 농도(흰 74%) → 유리 안 요소 배경들을 차례로 겹친 색과 글자·아이콘 색을 비교(계산값, 보수적)
+//     유리 농도(::before 실제 값, 지금 흰 68%·왼쪽 메뉴판 80%) → 유리 안 요소 배경들을 차례로 겹친 색과 글자·아이콘 색을 비교(계산값, 보수적)
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import fs from 'node:fs';
@@ -43,7 +43,8 @@ for (const pg of pages) {
       for (const g of document.querySelectorAll('.glass')) {
         if (!shown(g)) continue;
         out.glass++;
-        const base = over(rgba(getComputedStyle(g, '::before').backgroundColor), { r: 0, g: 0, b: 0, a: 1 });
+        let base = over(rgba(getComputedStyle(g, '::before').backgroundColor), { r: 0, g: 0, b: 0, a: 1 });
+        const own = rgba(getComputedStyle(g).backgroundColor); if (own.a > 0) base = over(own, base); // 파랑을 입힌 유리 버튼(.btn.primary.glass)은 자기 바탕
         const bgOf = (el) => { const chain = []; for (let e = el; e && e !== g; e = e.parentElement) chain.unshift(e); let c = base; for (const e of chain) { const b = rgba(getComputedStyle(e).backgroundColor); if (b.a > 0) c = over(b, c); } return c; };
         for (const el of g.querySelectorAll('*')) {
           if (!shown(el) || el.closest('.lg, .count')) continue; // 파란 로고·숫자 배지는 유리 밖 색 규칙(파랑 위 흰 글자)

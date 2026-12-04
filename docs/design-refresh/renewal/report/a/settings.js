@@ -50,7 +50,7 @@
   .settings-seg{display:inline-flex;border:0;border-radius:999px;flex-wrap:wrap;background:var(--fill);padding:3px}
   .settings-seg span{min-height:38px;padding:0 12px;display:flex;align-items:center;font-size:max(var(--fs-min),13px);font-weight:600;background:none;border:0;border-radius:999px}
   .settings-seg span.on{background:var(--surface);color:var(--text);font-weight:600;box-shadow:0 3px 8px rgba(0,0,0,.12),0 0 0 .5px rgba(0,0,0,.04)}
-  .settings-sel{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 10px 0 12px;border:1px solid var(--input);border-radius:var(--r-in);font-size:max(var(--fs-min),13px);font-weight:600;background:var(--surface)}
+  .settings-sel{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 16px;border:0;background:var(--fill);border-radius:var(--r-pill);font-size:max(var(--fs-min),13px);font-weight:600;}
   .settings-dis{opacity:.55}
   .settings-red{color:var(--err)!important}
   /* 특별 테마 카드: 이름·색 견본·쓰기(색만으로 고르지 않게 이름을 함께) */

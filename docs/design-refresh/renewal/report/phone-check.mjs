@@ -51,7 +51,7 @@ for (const pg of pages) {
     const r = await page.evaluate((phone) => {
       // 창(.overlay)이 열리면 뒤 화면은 창이 덮으므로 뺀다. 닫힌 접기 안쪽(펼치기 전엔 안 보임)도 뺀다
       // 창(.overlay)이나 폰 아래 시트의 어두운 막(-veil)이 보이면 뒤 화면(.app)은 누를 수 없으니 뺀다
-      const ovl = document.querySelector('.overlay') || [...document.querySelectorAll('.board-veil, .results-veil')].some((v) => v.getClientRects().length);
+      const ovl = document.querySelector('.overlay') || [...document.querySelectorAll('.board-veil, .results-veil, .staff-panel-sheet')].some((v) => v.getClientRects().length);
       const skipF = (el) => el.closest('svg, .sk, .pv-shot, .map, details:not([open]) > :not(summary)') || (el.closest('[aria-hidden="true"], [inert]') && !(ovl && el.closest('.app')));
       const skip = (el) => el.closest('svg, [aria-hidden="true"], [inert], .sk, .pv-shot, .map, details:not([open]) > :not(summary)') || (ovl && el.closest('.app'));
       const shown = (el) => { const cs = getComputedStyle(el); if (cs.display === 'none' || cs.visibility === 'hidden') return false; const b = el.getBoundingClientRect(); return b.width > 0 && b.height > 0; };
@@ -84,7 +84,7 @@ for (const pg of pages) {
         const dx = Math.max(0, Math.max(a.b.left, c.b.left) - Math.min(a.b.right, c.b.right));
         const dy = Math.max(0, Math.max(a.b.top, c.b.top) - Math.min(a.b.bottom, c.b.bottom));
         // 서로 다른 고정 층(아래 메뉴 등)과 본문은 화면에서 실제로 겹쳐 보이지 않을 수 있으니 같은 흐름끼리만
-        const LAYER = '.bnav, .actbar, .toast-host, .appbar, .dlg .da';
+        const LAYER = '.bnav, .actbar, .toast-host, .appbar, .dlg .da, .main:has(.room)>.toast-band'; // 방 화면의 알림 띠는 위에 떠 있는 층
         const fa = a.el.closest(LAYER), fc = c.el.closest(LAYER);
         if (fa !== fc) continue;
         if (Math.max(dx, dy) < 7.5) gaps.push(`${lab(a.el)} ↔ ${lab(c.el)} ${Math.round(Math.max(dx, dy))}px`);

@@ -252,7 +252,7 @@
           ${opt(true, '말로 설명해서 만들기 · 추천', '하고 싶은 일을 적으면 초안을 써요')}
           ${opt(false, '예시에서 고르기', '자주 쓰는 매뉴얼 12개')}
           ${opt(false, '직접 쓰기', '빈 편집기로 시작')}</div>
-        <div class="field"><label>어떤 일을 정리할까요? (필수)</label><div class="inp" style="height:auto;min-height:96px;align-items:flex-start;padding-top:10px;padding-bottom:10px">고객 문의가 쌓이면 류데이터가 종류별로 나누고 답변 초안을 쓰고, 표테스트가 문구를 검토하게 해 주세요.</div></div>
+        <div class="field"><label>어떤 일을 정리할까요? (필수)</label><div class="inp area">고객 문의가 쌓이면 류데이터가 종류별로 나누고 답변 초안을 쓰고, 표테스트가 문구를 검토하게 해 주세요.</div></div>
         <div class="field"><label>업무 종류</label><div class="chips">${R.chip('여러 명이 이어서 하는 일', true)}${R.chip('한 명이 하는 일')}</div></div>
         <div class="dlg-knowhow-draft" role="status">${R.loading('류데이터가 초안을 쓰는 중… 약 20초')}
           <div class="progress"><i style="width:55%"></i></div>

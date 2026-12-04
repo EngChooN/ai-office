@@ -12,9 +12,10 @@
     .staff-panel-ph .pm span{font-size:max(var(--fs-min),12px);line-height:max(var(--lh-min),18px);color:var(--muted)}
     .staff-panel-ph .pa{display:flex;gap:8px;flex-wrap:wrap}
     @media (max-width:767px){.staff-panel-ph .pa{display:none}}
-    .staff-panel-tabs .tabs{border-top:1px solid var(--line)}
-    .staff-panel-log{display:flex;flex-direction:column;gap:16px;padding:16px;background:var(--page);min-width:0}
-    .staff-panel-foot{padding:12px 16px 16px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:8px}
+    .staff-panel-tabs{padding:0 16px 8px} /* 판 가장자리에서 띄우기(대표 12-04) */
+    .staff-panel-log{display:flex;flex-direction:column;gap:16px;padding:16px;min-width:0}
+    @media (min-width:768px){ .detail>.staff-panel-room{height:calc(100vh - 152px)} }
+    @media (max-width:767px){ .staff-panel-tabs{overflow:visible;-webkit-mask-image:none;mask-image:none} .staff-panel-tabs.hscroll>.tabs{width:100%;background:var(--fill);padding:2px;gap:0} .staff-panel-tabs.hscroll>.tabs .tab:not(.on){background:none;-webkit-backdrop-filter:none;backdrop-filter:none} .staff-panel-tabs .tab{flex:1 1 auto;padding:0 6px} }
     .staff-panel-strip{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 16px;background:var(--waitbg);color:var(--wait);font-size:max(var(--fs-min),13px);line-height:max(var(--lh-min),20px);border-top:0}
     .staff-panel-strip .grow{min-width:140px}
     .staff-panel-run{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 16px;background:var(--sel);color:var(--press);font-size:max(var(--fs-min),13px);line-height:max(var(--lh-min),20px)}
@@ -29,18 +30,18 @@
     .staff-panel-ph .pa{position:relative}
     .staff-panel-ph .pa .iconbtn{width:40px;height:40px}
     .staff-panel-ph .pa .iconbtn.on{background:var(--fill);color:var(--text)}
-    .staff-panel-pop{position:absolute;top:calc(100% + 4px);right:0;z-index:20;width:264px;background:var(--surface);border:0;border-radius:16px;box-shadow:var(--shadow-win);padding:6px}
-    .staff-panel-mi{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;padding:6px 10px;border:0;border-radius:10px;background:none;font:inherit;font-size:max(var(--fs-min),14px);line-height:max(var(--lh-min),20px);color:var(--text);text-align:left}
+    .staff-panel-pop{position:absolute;top:calc(100% + 4px);right:0;z-index:20;width:264px;background:var(--surface);border:0;border-radius:var(--r-card);box-shadow:var(--shadow-win);padding:6px}
+    .staff-panel-mi{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;padding:6px 12px;border:0;border-radius:var(--r-pill);background:none;font:inherit;font-size:max(var(--fs-min),14px);line-height:max(var(--lh-min),20px);color:var(--text);text-align:left}
     .staff-panel-mi .mm{flex:1;min-width:0;display:flex;flex-direction:column}
     .staff-panel-mi .mm span{font-size:max(var(--fs-min),12px);line-height:max(var(--lh-min),18px);color:var(--muted)}
     .staff-panel-mi .cb{flex:none;width:20px;height:20px;border-radius:6px;border:2px solid var(--input);display:inline-flex;align-items:center;justify-content:center;font-size:max(var(--fs-min),12px);font-weight:800;color:#fff}
     .staff-panel-mi .cb.on{background:var(--primary);border-color:var(--primary)}
     .staff-panel-mi.danger{color:var(--err);font-weight:650}
     .staff-panel-mdiv{height:1px;background:var(--line);margin:4px 0}
-    .staff-panel-mnote{display:flex;align-items:flex-start;gap:8px;margin:4px 2px 4px;padding:8px 10px;border-radius:10px;background:var(--surface2);color:var(--muted);font-size:max(var(--fs-min),12px);line-height:max(var(--lh-min),18px)}
+    .staff-panel-mnote{display:flex;align-items:flex-start;gap:8px;margin:4px 2px 4px;padding:8px 10px;border-radius:var(--r-in);background:var(--surface2);color:var(--muted);font-size:max(var(--fs-min),12px);line-height:max(var(--lh-min),18px)}
     .staff-panel-mnote .ic{flex:none;margin-top:1px}
     .staff-panel-sheet{position:fixed;inset:0;z-index:30;background:rgba(0,0,0,.36);display:flex;align-items:flex-end}
-    .staff-panel-sheet .sh-in{width:100%;background:var(--surface);border-radius:24px 24px 0 0;box-shadow:var(--shadow-win);padding:8px 8px 34px}
+    .staff-panel-sheet .sh-in{width:100%;background:var(--surface);border-radius:var(--r-card) var(--r-card) 0 0;box-shadow:var(--shadow-win);padding:8px 8px 34px}
     .staff-panel-sheet h2{font-size:18px;line-height:26px;margin:0 8px 8px}
     .staff-panel-sheet .staff-panel-mi{font-size:16px;line-height:24px;padding:8px}
     .staff-panel-sheet .staff-panel-mi .mm span{font-size:16px;line-height:24px}
@@ -78,14 +79,14 @@
   // 도우미 칩(fill-spec §4-4): 누르면 '도우미가 하는 일' 2줄
   const helpers = (open) => `<details class="staff-panel-help"${open ? ' open' : ''}><summary>${ic('people', 16)}도우미 2명 ${ic('down', 14)}</summary><ul><li>• 지난주 매출 표 읽기 <span>· 1분째</span></li><li>• 지역별 합계 비교 <span>· 40초째</span></li></ul></details>`;
 
-  const panel = (k, tab, inner, o = {}) => `<section class="pane" aria-label="${NAME[k]} 패널">
+  const panel = (k, tab, inner, o = {}) => `<section class="pane${tab === 'chat' ? ' room staff-panel-room' : ''}" aria-label="${NAME[k]} 패널">
       <div class="staff-panel-ph">${face(k, 48)}<div class="pm"><b>${NAME[k]}</b><span>${ROLE[k]} · ${o.status || '▶ 일하는 중'}</span></div><div class="pa">${btn('일 시키기')}<button class="iconbtn${o.menu ? ' on' : ''}" aria-label="더 할 일" aria-haspopup="menu"${o.menu ? ' aria-expanded="true"' : ''}>${ic('more')}</button><button class="iconbtn" aria-label="닫기">${ic('close')}</button>${o.menu ? menuPop(k, { work: o.work }) : ''}</div></div>
-      <div class="staff-panel-tabs hscroll">${R.tabs([['대화', null, tab === 'chat'], ['결재', o.waitN ?? 0, tab === 'approve'], ['소개', null]]).replace(/<\/div>$/, `<button class="tab adv-tab" aria-haspopup="menu" aria-label="고급: 도구·바뀐 파일"><span class="al">고급</span>도구·바뀐 파일 ${ic('down', 14)}</button></div>`)}</div>
+      <div class="staff-panel-tabs hscroll">${R.tabs([['대화', null, tab === 'chat'], ['결재', o.waitN ?? 0, tab === 'approve'], ['소개', null]]).replace(/<\/div>$/, `<button class="tab adv-tab pc-only" aria-haspopup="menu" aria-label="고급: 도구·바뀐 파일"><span class="al">고급</span>도구·바뀐 파일 ${ic('down', 14)}</button><button class="tab ph-only" role="tab">바뀐 파일</button><button class="tab ph-only" role="tab">도구</button></div>`)}</div>
       ${inner}</section>`;
 
   const staffBub = (k, t, time = '14:05', extra = '') => `<div class="bub staff"><div class="who">${face(k, 24)}<b>${NAME[k]}</b><span>${time}</span></div><div class="body">${t}</div>${extra}</div>`;
   const meBub = (t, time = '14:00', extra = '') => `<div class="bub me"><div class="who"><span>${time}</span><b>나</b></div><div class="body">${t}</div>${extra}</div>`;
-  const chatTab = (log, o = {}) => `${o.top || ''}<div class="staff-panel-log">${log}</div><div class="staff-panel-foot">${o.foot || ''}${R.composer(o.ph || `${o.name || '류데이터'}에게 지시를 적어 주세요`, { disabled: o.disabled, hint: o.hint })}</div>`;
+  const chatTab = (log, o = {}) => `${o.top || ''}<div class="room-scroll"><div class="staff-panel-log">${log}</div></div><div class="room-foot staff-panel-foot">${o.foot || ''}${R.roomInput({ ph: o.ph || `${o.name || '류데이터'}에게 지시하기`, mode: false, disabled: o.disabled, hint: o.hint })}</div>`;
 
   const approveCard = (o = {}) => `<div class="staff-panel-card"><div class="hstack">${o.badge || badge('wait', '⏳ 승인 대기')}<span class="small muted">${o.wait || '1시간 12분 기다림 · 사무실 맥북'}</span></div>
       <b>${o.title || '결제 기능에 필요한 도구 설치'}</b><div class="small">${o.desc || '프로젝트 폴더에 결제 기능 파일이 추가돼요(약 12MB). 돈이 나가거나 외부로 보내는 일은 없어요.'}</div>
@@ -118,9 +119,9 @@
         `<div class="aside"><div class="card"><div class="lbl-s">채컬러 · 지금 하는 일</div><div class="small">– 쉬는 중 · 맡은 일 없음</div><div class="act">${btn('일 시키기', 'primary')}</div></div></div>`)
     }),
     loading: () => page('ryu', {
-      body: split('ryu', panel('ryu', 'chat', `${'<div class="pane-pad">' + R.loading('이전 기록을 불러오는 중…') + '</div>'}<div class="staff-panel-log" aria-hidden="true">
-          <div class="hstack"><span class="sk av"></span><span class="sk" style="width:55%;height:44px"></span></div><div class="hstack" style="justify-content:flex-end"><span class="sk" style="width:40%;height:36px"></span></div><div class="hstack"><span class="sk av"></span><span class="sk" style="width:65%;height:66px"></span></div></div>
-          <div class="staff-panel-foot">${R.composer('기록을 불러오면 보낼 수 있어요', { disabled: true })}</div>`), `<div class="aside"><div class="card"><span class="sk l"></span><span class="sk s" style="margin-top:10px"></span></div></div>`)
+      body: split('ryu', panel('ryu', 'chat', `${'<div class="pane-pad">' + R.loading('이전 기록을 불러오는 중…') + '</div>'}<div class="room-scroll" aria-hidden="true"><div class="staff-panel-log">
+          <div class="hstack"><span class="sk av"></span><span class="sk" style="width:55%;height:44px"></span></div><div class="hstack" style="justify-content:flex-end"><span class="sk" style="width:40%;height:36px"></span></div><div class="hstack"><span class="sk av"></span><span class="sk" style="width:65%;height:66px"></span></div></div></div>
+          <div class="room-foot staff-panel-foot">${R.roomInput({ ph: '기록을 불러오면 보낼 수 있어요', mode: false, disabled: true })}</div>`), `<div class="aside"><div class="card"><span class="sk l"></span><span class="sk s" style="margin-top:10px"></span></div></div>`)
     }),
     progress: () => page('ryu', {
       body: split('ryu', panel('ryu', 'chat', chatTab(`${meBub('주간 매출 요약해 주세요. 지난주와 비교도요.', '13:53')}

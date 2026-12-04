@@ -35,6 +35,8 @@
     .stafftools-out{font:max(var(--fs-min),12px)/max(var(--lh-min),18px) ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--surface2);border-radius:var(--r-in);padding:10px 12px;white-space:pre;margin:0;min-width:max-content}
     .stafftools-cmt{display:flex;flex-direction:column;gap:12px}
     .stafftools-tabs .tabs{align-items:center}
+    .stafftools-tph{width:100%;min-width:0!important}
+    .stafftools-tph .tab{flex:1 1 auto;padding:0 6px;min-width:0;gap:4px}
     .stafftools-tabs .advgrp{display:inline-flex;align-items:center;gap:4px;margin-left:8px;padding-left:12px;border-left:1px solid var(--line)}
     .stafftools-tabs .advgrp .al{display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:999px;background:var(--surface2);color:var(--text);font-size:max(var(--fs-min),12px);font-weight:650;white-space:nowrap}
     .stafftools-sum{display:flex;flex-direction:column;gap:12px}
@@ -51,7 +53,7 @@
     .stafftools-wr{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;min-height:56px;padding:8px 0;border-top:1px solid var(--line);min-width:0}
     .stafftools-wr .wl{flex:1 1 180px;min-width:0;font-size:max(var(--fs-min),14px);line-height:max(var(--lh-min),20px);font-weight:600}
     .stafftools-wr .wl span{display:block;font-size:max(var(--fs-min),12px);line-height:max(var(--lh-min),18px);font-weight:400;color:var(--muted)}
-    .stafftools-sel{display:inline-flex;align-items:center;justify-content:space-between;gap:8px;min-width:180px;min-height:40px;padding:0 12px;border:1px solid var(--input);border-radius:var(--r-in);background:var(--surface);font-size:max(var(--fs-min),14px);font-weight:600}
+    .stafftools-sel{display:inline-flex;align-items:center;justify-content:space-between;gap:8px;min-width:180px;min-height:40px;padding:0 16px;border:0;background:var(--fill);border-radius:var(--r-pill);font-size:max(var(--fs-min),14px);font-weight:600}
     .stafftools-sw{flex:none;width:44px;height:26px;border-radius:13px;background:var(--input);position:relative;border:0}
     .stafftools-sw::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff}
     .stafftools-sw.on{background:var(--primary)}
@@ -91,7 +93,10 @@
     const inAdv = on === 'files' || on === 'tools';
     const adv = inAdv ? `<span class="advgrp"><span class="al">고급</span>${t('바뀐 파일', 'files', n.files ?? 5)}${t('도구', 'tools')}</span>`
       : `<button class="tab" aria-haspopup="menu" aria-label="고급: 바뀐 파일·도구"><span class="advgrp" style="margin:0;padding:0;border:0"><span class="al">고급</span></span>바뀐 파일·도구 ${ic('down', 14)}</button>`;
-    return `<div class="hscroll stafftools-tabs"><div class="tabs" role="tablist">${t('대화', 'chat')}${t('결재', 'appr', n.appr ?? 2)}${t('소개', 'intro')}${adv}</div></div>`;
+    // 폰: 접지 않고 5칸을 한 줄에(넘침 탭 '더 보기' 피하기 — 애플 HIG 탭 막대, 대표 12-04). '고급' 꼬리표만 빼서 360폭까지 스크롤 없이 들어감
+
+    return `<div class="hscroll stafftools-tabs pc-only"><div class="tabs" role="tablist">${t('대화', 'chat')}${t('결재', 'appr', n.appr ?? 2)}${t('소개', 'intro')}${adv}</div></div>
+      <div class="stafftools-tabs ph-only"><div class="tabs stafftools-tph" role="tablist">${t('대화', 'chat')}${t('결재', 'appr', n.appr ?? 2)}${t('소개', 'intro')}${t('바뀐 파일', 'files', n.files ?? 5)}${t('도구', 'tools')}</div></div>`;
   };
 
   /* ---------- 바뀐 파일 ---------- */

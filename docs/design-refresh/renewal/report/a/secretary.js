@@ -11,11 +11,19 @@
     @media (min-width:1400px){.secretary-grid{grid-template-columns:minmax(0,1fr) 360px}}
     @media (max-width:767px){.secretary-side{display:none!important}}
     .secretary-conv{display:flex;flex-direction:column;gap:16px;padding:16px;min-width:0}
-    .secretary-av{width:24px;height:24px;border-radius:8px;background:var(--primary);color:#fff;display:inline-flex;align-items:center;justify-content:center;flex:none}
-    .secretary-cc{background:var(--page);border:0;border-radius:var(--r-card);padding:16px;display:flex;flex-direction:column;gap:12px;min-width:0}
-    .secretary-cc.wait{box-shadow:inset 4px 0 0 var(--wait)}
-    .secretary-cc.ok{box-shadow:inset 4px 0 0 var(--ok)}
-    .secretary-cc.err{box-shadow:inset 4px 0 0 var(--err)}
+    .secretary-pane{display:flex;flex-direction:column;min-height:0}
+    @media (max-width:767px){
+      .secretary-main{gap:0}
+      .secretary-main>:not(.secretary-pane){flex:none;margin:8px 16px 0}
+      .secretary-main>.secretary-pane{flex:1 1 auto;border-radius:0;box-shadow:none}
+      .secretary-main.room{bottom:calc(16px + 62px + 12px)} .secretary-main .room-foot{padding-bottom:12px} /* 비서는 최상위 화면이라 아래 메뉴를 숨기지 않음(애플 HIG 탭 막대) */
+    }
+    @media (min-width:768px){ .secretary-main.room{display:flex;flex-direction:column;gap:16px;background:none} .secretary-pane{height:calc(100vh - 152px)} }
+    .secretary-av{width:24px;height:24px;border-radius:50%;background:var(--primary);color:#fff;display:inline-flex;align-items:center;justify-content:center;flex:none}
+    .secretary-cc{background:var(--surface);box-shadow:inset 0 0 0 1px var(--line);border:0;border-radius:var(--r-card);padding:16px;display:flex;flex-direction:column;gap:12px;min-width:0}
+    .secretary-cc.wait{box-shadow:inset 4px 0 0 var(--wait),inset 0 0 0 1px var(--line)}
+    .secretary-cc.ok{box-shadow:inset 4px 0 0 var(--ok),inset 0 0 0 1px var(--line)}
+    .secretary-cc.err{box-shadow:inset 4px 0 0 var(--err),inset 0 0 0 1px var(--line)}
     .secretary-cc.old{background:var(--surface2)}
     .secretary-cc h3{font-size:16px;line-height:24px;margin:0;overflow-wrap:anywhere}
     .secretary-steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
@@ -100,8 +108,8 @@
     <div class="card"><div class="lbl-s">비서가 할 수 있는 일</div><ul class="tl"><li>• 사무실 현황·사용법 답하기</li><li>• 팀·직원·매뉴얼 바꾸기 (승인 후 실행)</li><li>• 결재 기다리는 일 모아 보여 주기</li></ul></div></aside>`;
 
   const chips = (list = ['지금 다들 뭐 해?', '결재 기다리는 거 있어?', '밤사이 뭐 했어?', '직원은 어떻게 뽑아?']) => `<div class="chiprow" aria-label="예시 질문">${list.map((c) => R.chip(c)).join('')}</div>`;
-  const conv = (inner, o = {}) => `<section class="pane"><div class="secretary-conv">${inner}</div>
-      <div style="padding:0 16px 16px;display:flex;flex-direction:column;gap:8px">${o.notice || ''}${o.noChips ? '' : chips(o.chips)}${R.composer(o.ph || '비서에게 묻거나 시켜 보세요', { disabled: o.disabled })}</div></section>`;
+  const conv = (inner, o = {}) => `<section class="pane secretary-pane"><div class="room-scroll"><div class="secretary-conv">${inner}</div></div>
+      <div class="room-foot">${o.notice || ''}${o.noChips ? '' : chips(o.chips)}${R.roomInput({ ph: o.ph || '비서에게 묻거나 시켜 보세요', mode: false, disabled: o.disabled })}</div></section>`;
   const phonePending = (n) => `<div class="ph-only collapse"><span class="badge wait">⏳ ${n}</span><div class="cm"><b>확인 기다리는 카드 ${n}건</b><span>누르면 카드 모음이 열려요</span></div>${ic('chev', 16)}</div>`;
 
   const head = {
@@ -110,7 +118,8 @@
     phoneActions: `<button class="iconbtn" aria-label="대화 찾기">${ic('search')}</button><button class="iconbtn" aria-label="대화 지우기">${ic('trash')}</button>`
   };
   const page = (o) => R.shell({ ...head, ...o, body: CSS + o.body });
-  const grid = (main, aside) => `<div class="secretary-grid"><div class="stack">${main}</div>${aside}</div>`;
+  // 대화 칸은 대화방 틀(.room): 폰은 제목 막대 아래 화면 전체·입력 줄 맨 아래(대표 12-04)
+  const grid = (main, aside) => `<div class="secretary-grid"><div class="stack room secretary-main">${main}</div>${aside}</div>`;
 
   const statusAnswer = `지금 사무실 상황이에요.<ul class="tl" style="margin-top:6px"><li>▶ 채컬러 · 랜딩 시안 정리 (12분째)</li><li>▶ 백서버 · 서버 로그 정리 (3분째)</li><li>⏳ 표테스트 · 결제 기능에 필요한 도구 설치 승인 기다림</li><li>– 류데이터 · 쉬는 중</li></ul>`;
 
@@ -127,20 +136,20 @@
 
   R.page('secretary', {
     empty: () => page({
-      body: grid(`<section class="pane"><div class="empty" style="border:0">
-          <span class="secretary-av" style="width:48px;height:48px;border-radius:12px">${ic('sparkle', 28)}</span>
+      body: grid(`<section class="pane secretary-pane"><div class="room-scroll" style="justify-content:center"><div class="empty" style="border:0">
+          <span class="secretary-av" style="width:48px;height:48px">${ic('sparkle', 28)}</span>
           <h4>무엇을 도와드릴까요?</h4><p>사용법을 묻거나, 사무실 현황을 물어보거나, “팀 만들고 직원 뽑아 줘”처럼 시켜 보세요. 무언가를 바꾸는 일은 확인 카드로 먼저 보여 드려요.</p>
           <div class="chiprow" style="justify-content:center;margin-top:16px">${['지금 다들 뭐 해?', '결재 기다리는 거 있어?', '밤사이 뭐 했어?', '직원은 어떻게 뽑아?'].map((c) => R.chip(c)).join('')}</div></div>
-          <div style="padding:0 16px 16px">${R.composer('비서에게 묻거나 시켜 보세요')}</div></section>
+          </div><div class="room-foot">${R.roomInput({ ph: '비서에게 묻거나 시켜 보세요', mode: false })}</div></section>
           <div class="hint pc-only">어느 화면에서나 <span class="secretary-kbd">⌘K</span>를 누르면 빠른 비서 창이 열려요.</div>`,
         side({ waitN: 0, doneN: 0, emptyText: '아직 확인 카드가 없어요. 비서에게 무언가를 시키면 여기에 모여요.' }))
     }),
     loading: () => page({
-      body: grid(`${R.loading('비서 대화를 불러오는 중…')}<section class="pane"><div class="secretary-conv" aria-hidden="true">
+      body: grid(`${R.loading('비서 대화를 불러오는 중…')}<section class="pane secretary-pane"><div class="room-scroll" aria-hidden="true"><div class="secretary-conv">
           <div class="hstack"><span class="sk av"></span><span class="sk" style="width:55%;height:44px"></span></div>
           <div class="hstack" style="justify-content:flex-end"><span class="sk" style="width:40%;height:36px"></span></div>
           <div class="hstack"><span class="sk av"></span><span class="sk" style="width:70%;height:88px"></span></div></div>
-          <div style="padding:0 16px 16px">${R.composer('대화를 불러오면 보낼 수 있어요', { disabled: true })}</div></section>`,
+          </div><div class="room-foot">${R.roomInput({ ph: '대화를 불러오면 보낼 수 있어요', mode: false, disabled: true })}</div></section>`,
         `<aside class="secretary-side stack"><section class="pane">${R.tabs([['확인 대기', '–', true], ['완료·보관', '–']])}${R.skRows(3)}</section></aside>`)
     }),
     // ⌘K = 빠른 비서 하나(fill-spec §3-1, 추천안). 글을 치면 맨 위에 맞는 업무·직원 3줄, 그 아래 '비서에게 시키기'.

@@ -6,13 +6,13 @@
   const { ic, face, badge, btn, empty, toast, NAME } = R;
 
   const CSS = `<style>
-    .quickchat-log{display:flex;flex-direction:column;gap:16px;padding:16px;background:var(--page);min-width:0}
+    .quickchat-log{display:flex;flex-direction:column;gap:16px;padding:16px;min-width:0}
+    @media (min-width:768px){ .detail>.quickchat-room{height:calc(100vh - 152px)} }
     .quickchat-rh{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line);min-width:0}
     @media (max-width:767px){.quickchat-rh{display:none}}
     .quickchat-rh .rm{flex:1;min-width:0}
     .quickchat-rh .rm b{display:block;font-size:16px;line-height:24px;overflow-wrap:anywhere}
     .quickchat-rh .rm span{font-size:max(var(--fs-min),12px);line-height:max(var(--lh-min),18px);color:var(--muted)}
-    .quickchat-foot{padding:12px 16px 16px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:8px}
     .quickchat-ask{margin-top:8px;border:0;border-radius:var(--r-card);padding:12px;background:var(--surface);display:flex;flex-direction:column;gap:8px;box-shadow:inset 0 0 0 2px #E7B949}
     .quickchat-ask .act{display:flex;gap:8px;flex-wrap:wrap}
     .quickchat-ask .path{font-size:max(var(--fs-min),12px);line-height:max(var(--lh-min),18px);color:var(--muted);overflow-wrap:anywhere}
@@ -49,9 +49,9 @@
 
   const staffBub = (ai, t, time = '14:05', extra = '') => `<div class="bub staff"><div class="who">${tmp(24)}<b>${ai}</b><span>${time}</span></div><div class="body">${t}</div>${extra}</div>`;
   const meBub = (t, time = '14:00', extra = '') => `<div class="bub me"><div class="who"><span>${time}</span><b>나</b></div><div class="body">${t}</div>${extra}</div>`;
-  const conv = (ai, title, log, o = {}) => `<section class="pane">
+  const conv = (ai, title, log, o = {}) => `<section class="pane room quickchat-room">
       <div class="quickchat-rh">${tmp(32)}<div class="rm"><b>${title} <span class="k">· 빠른 대화 · ${ai}</span></b><span>임시 직원과 1:1 · ${o.sub || '열린 대화'}</span></div>${btn('업무로 만들기', 'ghost')}<button class="iconbtn" aria-label="대화 닫기">${ic('close')}</button></div>
-      <div class="quickchat-log">${log}</div><div class="quickchat-foot">${o.foot || ''}${R.composer(o.ph || '편하게 물어보세요 · 업무로 만들려면 “업무로 만들기”', { disabled: o.disabled, hint: o.hint })}</div></section>`;
+      <div class="room-scroll"><div class="quickchat-log">${log}</div></div><div class="room-foot quickchat-foot">${o.foot || ''}${R.roomInput({ ph: o.ph || '편하게 물어보세요', mode: false, disabled: o.disabled, hint: o.hint })}</div></section>`;
 
   // 파일 읽기 허락: 쉬운 이름이 제목, 경로는 작게. 영향 한 줄 → 이번 승인·반려 → 고급(앞으로 자동 승인)
   const askCard = (o = {}) => `<div class="quickchat-ask"><div class="hstack">${badge('wait', '⏳ 승인 대기')}<span class="small muted">6분 기다림 · 사무실 맥북</span></div>
@@ -80,9 +80,9 @@
     }),
     loading: () => page({
       ...inConv('빠른 대화 시작'),
-      body: split(list(OPEN(), {}), `<section class="pane"><div class="pane-pad">${R.loading('임시 직원과 대화를 여는 중… AI 계정을 확인하고 있어요')}</div>
-          <div class="quickchat-log" aria-hidden="true"><div class="hstack" style="justify-content:flex-end"><span class="sk" style="width:45%;height:36px"></span></div><div class="hstack"><span class="sk av"></span><span class="sk" style="width:60%;height:60px"></span></div></div>
-          <div class="quickchat-foot">${R.composer('대화가 열리면 보낼 수 있어요', { disabled: true })}</div></section>`, aside(), true)
+      body: split(list(OPEN(), {}), `<section class="pane room quickchat-room"><div class="pane-pad">${R.loading('임시 직원과 대화를 여는 중… AI 계정을 확인하고 있어요')}</div>
+          <div class="room-scroll" aria-hidden="true"><div class="quickchat-log"><div class="hstack" style="justify-content:flex-end"><span class="sk" style="width:45%;height:36px"></span></div><div class="hstack"><span class="sk av"></span><span class="sk" style="width:60%;height:60px"></span></div></div></div>
+          <div class="room-foot quickchat-foot">${R.roomInput({ ph: '대화가 열리면 보낼 수 있어요', mode: false, disabled: true })}</div></section>`, aside(), true)
     }),
     progress: () => page({
       ...inConv('로그 보관 기간'),

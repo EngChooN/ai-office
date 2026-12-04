@@ -49,8 +49,8 @@
   }
 
   /* 메뉴(메뉴바 드롭다운·하위 펼침) */
-  .desktop-menu{background:#fff;border:0;border-radius:16px;box-shadow:var(--shadow-win);padding:6px;display:flex;flex-direction:column;min-width:0;width:100%}
-  .desktop-mi{display:flex;align-items:center;gap:10px;min-height:48px;padding:0 12px;border-radius:10px;color:var(--text);font-size:16px;line-height:24px;min-width:0}
+  .desktop-menu{background:#fff;border:0;border-radius:var(--r-card);box-shadow:var(--shadow-win);padding:6px;display:flex;flex-direction:column;min-width:0;width:100%}
+  .desktop-mi{display:flex;align-items:center;gap:10px;min-height:48px;padding:0 12px;border-radius:var(--r-pill);color:var(--text);font-size:16px;line-height:24px;min-width:0}
   .desktop-mi>span:first-child{min-width:0;overflow-wrap:anywhere}
   .desktop-mi .arr,.desktop-mi .ck,.desktop-mi .st{margin-left:auto;flex:none}
   .desktop-mi .arr,.desktop-mi .st{color:var(--muted)}
@@ -69,7 +69,7 @@
   @media (min-width:768px){ .desktop-menu{width:var(--mw,360px)} }
   @media (min-width:1400px){
     .desktop-menu{width:var(--mw,328px);padding:5px}
-    .desktop-mi{min-height:32px;padding:0 10px;font-size:max(var(--fs-min),14px);line-height:max(var(--lh-min),20px);border-radius:8px}
+    .desktop-mi{min-height:32px;padding:0 10px;font-size:max(var(--fs-min),14px);line-height:max(var(--lh-min),20px);border-radius:var(--r-pill)}
     .desktop-mi.ind{padding-left:20px}
     .desktop-mi .av{width:20px!important;height:20px!important}
     .desktop-mi .ndot{width:6px;height:6px}
@@ -175,7 +175,7 @@
   .desktop-pq .qb{display:flex;gap:8px;margin-left:auto}
   .desktop-pf{display:flex;align-items:center;gap:8px;min-width:0}
   .desktop-pf>span:not(.av){flex:1;min-width:0;overflow-wrap:anywhere}
-  .desktop-sel{display:inline-flex;align-items:center;justify-content:space-between;gap:8px;min-height:48px;min-width:120px;padding:0 12px;border:1px solid var(--input);border-radius:var(--r-in);background:#fff;font-weight:600}
+  .desktop-sel{display:inline-flex;align-items:center;justify-content:space-between;gap:8px;min-height:48px;min-width:120px;padding:0 16px;border:0;background:var(--fill);border-radius:var(--r-pill);font-weight:600}
   .desktop-say{display:flex;gap:8px;align-items:center;min-width:0}
   .desktop-say .inp{flex:1}
   .desktop-pp .ft{display:flex;flex-direction:column;gap:8px;padding:12px 16px}
@@ -533,7 +533,7 @@
         item({ cap: '경고 창', cls: 'nocap', pos: 'l:calc(50% - 170px);t:200px', html: `${oswin({
           w: 340, alert: true, title: 'AI Office가 이미 켜져 있어요',
           body: '<p>같은 사무실을 두 번 열 수 없어요. 열려 있는 창을 써 주세요. 창이 안 보이면 메뉴바의 AI Office 아이콘을 눌러 주세요.</p>',
-          actions: btn('확인', 'primary')
+          actions: btn('열려 있는 창 보기', 'primary')
         })}<div class="desktop-note">확인을 누르면 새로 연 쪽은 닫혀요</div>` })
       ]
     }),

@@ -54,7 +54,7 @@
   .dlg-hire-mi .mm span{display:block;font-size:max(var(--fs-min),12px);line-height:max(var(--lh-min),18px);color:var(--muted)}
   .dlg-hire-mi .ctl{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
   .dlg-hire-mi.fail{background:#FFF5F4}
-  .dlg-hire-sel{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 10px;border:1px solid var(--input);border-radius:var(--r-in);font-size:max(var(--fs-min),13px);font-weight:600;background:var(--surface)}
+  .dlg-hire-sel{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 16px;border:0;background:var(--fill);border-radius:var(--r-pill);font-size:max(var(--fs-min),13px);font-weight:600;}
   .dlg-hire-folders{display:flex;gap:8px;flex-wrap:wrap}
   .dlg-hire-folders .f{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 14px;border:0;border-radius:999px;font-size:max(var(--fs-min),13px);font-weight:600;background:var(--fill)}
   .dlg-hire-folders .f.on{background:var(--surface);color:var(--press);box-shadow:inset 0 0 0 2px var(--primary)}

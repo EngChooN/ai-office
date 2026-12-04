@@ -11,14 +11,11 @@
   const CSS = `<style>
     .chat-wrap{min-width:0}
     .chat-list,.chat-aside,.chat-rh{display:none}
-    .chat-room{position:fixed;top:64px;left:0;right:0;bottom:0;z-index:5;display:flex;flex-direction:column;min-width:0;background:var(--surface)}
     .bnav{display:none!important}
-    @media (max-width:767px){ .chat-room.pane{border:0;border-radius:0;box-shadow:none} }
     .chat-mem{flex:none;display:flex;align-items:center;gap:6px;padding:8px 16px;font-size:max(var(--fs-min),13px);line-height:max(var(--lh-min),20px);color:var(--muted);border-bottom:1px solid var(--line);min-width:0;flex-wrap:wrap}
     .chat-sum{flex:none;display:flex;align-items:center;gap:6px;width:100%;padding:8px 16px;border:0;border-bottom:1px solid var(--line);background:var(--waitbg);color:var(--text);font:inherit;font-size:max(var(--fs-min),13px);line-height:max(var(--lh-min),20px);font-weight:700;text-align:left;min-width:0}
-    .chat-sum.calm{background:var(--surface2)}
+    .chat-sum.calm{background:var(--surface)} /* 대표 12-04: 위쪽부터 입력창까지 흰색으로 이어지게 */
     .chat-sum .grow{min-width:0}
-    .chat-scroll{flex:1 1 auto;min-height:0;overflow-y:auto;display:flex;flex-direction:column-reverse;background:var(--page)}
     .chat-log{display:flex;flex-direction:column;gap:14px;padding:16px;min-width:0}
     .cm{display:flex;gap:10px;align-items:flex-start;min-width:0;max-width:640px}
     .cm .av{border-radius:50%}
@@ -26,7 +23,8 @@
     .cm-who{display:flex;align-items:center;gap:6px;font-size:max(var(--fs-min),12px);line-height:max(var(--lh-min),18px);color:var(--muted);flex-wrap:wrap}
     .cm-who b{color:var(--text);font-size:max(var(--fs-min),13px);font-weight:700}
     .chat-lead{display:inline-flex;align-items:center;height:20px;padding:0 8px;border-radius:999px;background:var(--sel);color:var(--press);font-size:max(var(--fs-min),11px);line-height:max(var(--lh-min),16px);font-weight:700}
-    .cm-txt{background:var(--surface);border:0;border-radius:4px 18px 18px 18px;padding:8px 12px;font-size:max(var(--fs-min),14px);line-height:max(var(--lh-min),22px);overflow-wrap:anywhere;max-width:100%;box-shadow:var(--shadow-card)}
+    .cm-txt{background:var(--fill);border:0;border-radius:4px 18px 18px 18px;padding:8px 12px;font-size:max(var(--fs-min),14px);line-height:max(var(--lh-min),22px);overflow-wrap:anywhere;max-width:100%;box-shadow:none} /* 흰 바탕: 남의 말풍선은 연회색 채움(아이폰 메시지식) */
+    .chat-log .card{box-shadow:inset 0 0 0 1px var(--line),var(--shadow-card)} /* 흰 바탕 위 확인 카드 경계 */
     .cm.me{margin-left:auto;justify-content:flex-end}
     .cm.me .cm-b{align-items:flex-end}
     .cm.me .cm-txt{background:var(--sel);border-radius:18px 4px 18px 18px;box-shadow:none}
@@ -60,14 +58,6 @@
     .chat-hello h3{margin:0;font-size:16px;line-height:24px}
     .chat-hello p{margin:0;font-size:max(var(--fs-min),13px);line-height:max(var(--lh-min),20px);color:var(--muted)}
     .chat-hello .chiprow{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
-    .chat-foot{flex:none;display:flex;flex-direction:column;gap:8px;padding:8px 12px 34px;border-top:1px solid var(--line);background:var(--surface)}
-    .chat-comp{display:flex;align-items:center;gap:8px;min-width:0}
-    .chat-comp .iconbtn{width:44px;height:44px;border:0;border-radius:50%;background:var(--fill)}
-    .chat-inp{flex:1;min-width:0;display:flex;align-items:center;gap:6px;min-height:44px;padding:4px 6px 4px 14px;border:1px solid var(--input);border-radius:22px;background:var(--surface)}
-    .chat-inp .ph{flex:1;min-width:0;color:var(--muted);font-size:max(var(--fs-min),14px);line-height:max(var(--lh-min),20px)}
-    .chat-mode{flex:none;display:inline-flex;align-items:center;gap:2px;height:32px;padding:0 10px;border:0;border-radius:999px;background:var(--fill);color:var(--text);font:inherit;font-size:max(var(--fs-min),12px);font-weight:600;white-space:nowrap}
-    .chat-send{flex:none;width:44px;height:44px;border:0;border-radius:50%;background:var(--primary);color:var(--on-primary);display:inline-flex;align-items:center;justify-content:center}
-    .chat-send:disabled{background:var(--surface2);color:var(--muted)}
     .chat-rh .rm{flex:1;min-width:0}
     .chat-rh .rm b{display:block;font-size:16px;line-height:24px;overflow-wrap:anywhere}
     .chat-rh .rm span{display:block;font-size:max(var(--fs-min),12px);line-height:max(var(--lh-min),18px);color:var(--muted)}
@@ -89,10 +79,8 @@
     @media (min-width:768px){
       .chat-wrap{display:grid;grid-template-columns:240px minmax(0,1fr);gap:16px;height:calc(100vh - ${OFF[0]}px)}
       .chat-list{display:flex;flex-direction:column;min-height:0;overflow-y:auto}
-      .chat-room{position:static;min-height:0;z-index:auto}
       .chat-rh{display:flex;flex:none;align-items:center;gap:10px;padding:10px 12px 10px 16px;border-bottom:1px solid var(--line);min-width:0}
       .chat-mem{display:none}
-      .chat-foot{padding:12px 16px}
     }
     @media (min-width:1024px){ .chat-wrap{height:calc(100vh - ${OFF[1]}px)} }
     @media (min-width:1400px){
@@ -103,10 +91,10 @@
     @media (max-width:1023px){ .chat-find{display:none} }
     .chat-what{padding:0 16px 10px;font-size:max(var(--fs-min),12px);line-height:max(var(--lh-min),18px);color:var(--muted)}
     .chat-foot{position:relative}
-    .chat-comp .iconbtn.on{background:var(--sel);color:var(--press);box-shadow:inset 0 0 0 2px var(--primary)}
-    .chat-keys{font-size:max(var(--fs-min),12px);line-height:max(var(--lh-min),16px);color:var(--muted);padding:0 4px 0 52px}
-    .chat-pm{position:absolute;left:12px;bottom:calc(100% - 4px);z-index:10;width:340px;max-width:calc(100% - 24px);background:var(--surface);border:0;border-radius:16px;box-shadow:var(--shadow-win);padding:6px}
-    .chat-pmi{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;padding:6px 14px;border:0;border-radius:10px;background:none;font:inherit;font-size:max(var(--fs-min),14px);line-height:max(var(--lh-min),20px);color:var(--text);text-align:left}
+    .chat-pm{position:absolute;left:12px;bottom:calc(100% - 4px);z-index:10;width:340px;max-width:calc(100% - 24px);background:var(--surface);border:0;border-radius:var(--r-card);box-shadow:var(--shadow-win);padding:6px}
+    /* 폰: 팝오버 대신 아래 시트(애플 HIG) — 화면 아래 붙고 위쪽 손잡이 */
+    @media (max-width:767px){ .chat-pm{position:fixed;left:0;right:0;bottom:0;width:auto;max-width:none;border-radius:var(--r-card) var(--r-card) 0 0;padding:8px 8px 34px;z-index:40} .chat-pm::before{content:'';display:block;width:36px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 8px} }
+    .chat-pmi{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;padding:6px 14px;border:0;border-radius:var(--r-pill);background:none;font:inherit;font-size:max(var(--fs-min),14px);line-height:max(var(--lh-min),20px);color:var(--text);text-align:left}
     .chat-pmi.on{background:var(--fill);color:var(--text);font-weight:600}
     .chat-pmi .al{display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:999px;background:var(--surface2);color:var(--text);font-size:max(var(--fs-min),12px);font-weight:650}
     .chat-pmi .grow{flex:1;min-width:0}
@@ -135,16 +123,8 @@
       .chat-line,.chat-day{font-size:max(var(--fs-min),14px);line-height:max(var(--lh-min),20px)}
       .chat-new{min-height:48px;font-size:max(var(--fs-min),14px)}
       .chip-file{min-height:48px}
-      .chat-comp .iconbtn{width:48px;height:48px}
-      .chat-send{width:48px;height:48px}
-      .chat-inp{min-height:48px}
-      .chat-inp .ph{font-size:16px;line-height:24px}
-      /* 전달 방식: 입력칸 안 오른쪽 글자 버튼(누르는 칸 48) */
-      .chat-inp{padding:0 0 0 14px}
-      .chat-inp .chat-mode{height:48px;margin:-1px 0;padding:0 12px 0 8px;border-radius:0 24px 24px 0;background:none;font-size:max(var(--fs-min),14px);color:var(--muted)}
       .chat-foot{padding-bottom:26px}
       .chat-what{font-size:16px;line-height:24px}
-      .chat-keys{font-size:16px;line-height:24px;padding-left:4px}
       .chat-pmi{font-size:16px;line-height:24px}
       .chat-cmds .lbl,.chat-pnote{font-size:16px;line-height:24px}
       .chat-cmd{min-height:48px;font-size:16px;line-height:24px}
@@ -221,18 +201,15 @@
       <button class="chat-pmi on" role="menuitem" aria-expanded="true"><span class="al">고급</span><span class="grow">명령어 목록</span>${ic('down', 16)}</button>
       <div class="chat-cmds" role="group" aria-label="명령어 목록"><span class="lbl">AI 명령 · 기본 명령</span>${CMDS.map(([c, d]) => `<div class="chat-cmd" role="menuitem"><code>${c}</code><span>${d}</span></div>`).join('')}</div>
       <div class="chat-pnote">명령어를 몰라도 말로 시키면 돼요</div></div>`;
-  const comp = (o = {}) => `<div class="chat-foot">${o.menu ? plusMenu() : ''}${o.float ? `<div class="chat-newbar">${o.float}</div>` : ''}${o.above || ''}<div class="chat-comp"><button class="iconbtn${o.menu ? ' on' : ''}" aria-label="더 하기: 파일·매뉴얼·명령어" aria-haspopup="menu"${o.menu ? ' aria-expanded="true"' : ''}>${ic('plus')}</button>
-      <div class="chat-inp"><span class="ph">${o.ph || '방에 메시지 보내기…'}</span><button class="chat-mode" aria-label="전달 방식 고르기">${o.mode || '지금 전달'} ${ic('down', 14)}</button></div>
-      <button class="chat-send" aria-label="보내기"${o.disabled ? ' disabled' : ''}>${ic('send')}</button></div>
-      ${o.hint ? '<div class="chat-keys"><span class="pc-only">Enter 보내기 · ⌘+Enter 줄바꿈 (윈도우는 Ctrl)</span><span class="ph-only">줄바꿈은 Enter, 보내기는 버튼</span></div>' : ''}</div>`;
+  const comp = (o = {}) => `<div class="room-foot chat-foot">${o.menu ? plusMenu() : ''}${o.float ? `<div class="chat-newbar">${o.float}</div>` : ''}${o.above || ''}${o.menu ? `<div inert aria-hidden="true">${R.roomInput(o)}</div>` : R.roomInput(o)}</div>`; // ＋ 시트가 열리면 입력 줄은 뒤(누를 수 없음)
   // foot: { mode, hint, menu(＋ 메뉴 열림), above(입력칸 위 띠), float(목록 아래 떠 있는 버튼) }
   // o: { title, members, sum:[글, calm], log, foot(comp 옵션), readPos(읽던 자리에서 열림: 맨 위 메시지 시작점에 맞춤) }
-  const room = (o) => `<section class="pane chat-room" aria-label="${o.title || ROOM.t}">
+  const room = (o) => `<section class="pane room chat-room" aria-label="${o.title || ROOM.t}">
       <div class="chat-rh"><span class="hico">${ic('people')}</span><div class="rm"><b>${o.title || ROOM.t}</b><span>${members(o)}</span></div>
         <div class="inp chat-find">${ic('search', 16)}<span class="ph">방에서 검색</span></div><button class="iconbtn" aria-label="방 설정">${ic('more')}</button></div>
       <div class="chat-mem">${members(o)}</div>
       ${o.sum ? `<button class="chat-sum${o.sum[1] ? ' calm' : ''}"><span class="grow">${o.sum[0]}</span>${ic('down', 16)}</button>` : ''}
-      <div class="chat-scroll${o.foot && o.foot.float ? ' has-float' : ''}${o.foot && o.foot.menu ? ' is-under" aria-hidden="true' : ''}"${o.readPos ? ' data-msg-start' : ''}><div class="chat-log">${o.log}</div></div>${comp(o.foot)}</section>`;
+      <div class="room-scroll chat-scroll${o.foot && o.foot.float ? ' has-float' : ''}${o.foot && o.foot.menu ? ' is-under" aria-hidden="true' : ''}"${o.readPos ? ' data-msg-start' : ''}><div class="chat-log">${o.log}</div></div>${comp(o.foot)}</section>`;
 
   // 이 방의 업무: rows [kind, 기호, 이름, 담당·상태]
   const aside = (rows, o = {}) => `<aside class="chat-aside"><section class="pane"><div class="sh"><h2>이 방의 업무</h2>${o.n ? `<span class="note">${o.n}</span>` : ''}</div>
@@ -254,8 +231,8 @@
     }),
     loading: () => page({
       list: `<section class="pane chat-list"><div class="sh"><h2>방 목록</h2></div>${R.skRows(3)}</section>`,
-      room: `<section class="pane chat-room" aria-busy="true"><div class="chat-rh"><span class="sk av"></span><span class="sk" style="width:40%"></span></div><div class="chat-mem">${R.loading('대화를 불러오는 중…')}</div>
-        <div class="chat-scroll"><div class="chat-log" aria-hidden="true"><div class="hstack" style="justify-content:flex-end"><span class="sk" style="width:55%;height:40px"></span></div>
+      room: `<section class="pane room chat-room" aria-busy="true"><div class="chat-rh"><span class="sk av"></span><span class="sk" style="width:40%"></span></div><div class="chat-mem">${R.loading('대화를 불러오는 중…')}</div>
+        <div class="room-scroll chat-scroll"><div class="chat-log" aria-hidden="true"><div class="hstack" style="justify-content:flex-end"><span class="sk" style="width:55%;height:40px"></span></div>
           <div class="hstack"><span class="sk av"></span><span class="sk" style="width:45%;height:40px"></span></div><div class="hstack"><span class="sk av"></span><span class="sk" style="width:65%;height:120px"></span></div>
           <div class="hstack"><span class="sk av"></span><span class="sk" style="width:60%;height:40px"></span></div></div></div>${comp({ ph: '불러오는 중…', disabled: true })}</section>`,
       aside: `<aside class="chat-aside"><div class="card">${R.loading('불러오는 중…')}<span class="sk l" style="margin-top:10px"></span><span class="sk s" style="margin-top:10px"></span></div></aside>`

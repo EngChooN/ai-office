@@ -120,7 +120,7 @@
         body: `<div class="split has-aside show-detail"><div class="list">${list([ITEMS[0], { id: 'l', time: '16:00', t: longName, f: 'ryu', days: '금', next: '12월 4일(금) 16:00', last: '11월 27일 ✓', clamp: true }, ...ITEMS.slice(1, 3)], 'l')}</div>
           <div class="detail">${detail({ f: 'ryu', title: longName, badge: badge('ok', '✓ 켜짐'), meta: '금 16:00 · 다음 12월 4일(금) 16:00', saved: R.saved('ok'),
             actions: `${btn('저장', 'primary')}${btn('지금 실행', 'secondary', { icon: 'play' })}${btn('끄기', 'ghost')}`,
-            body: `<div class="dsec"><h3>예약 내용</h3>${form({ name: longName, time: '16:00', days: [5], instr: `<div class="field"><label>보낼 지시 <span class="small muted">· 612자</span></label><div class="quote read" style="max-width:none;background:var(--surface);border:1px solid var(--input)"><div class="clamp3">${R.LONG_TEXT}</div><button class="more-link">더 보기 (전체 8줄)</button></div></div>` })}</div>${history()}` })}</div>${today()}</div>`
+            body: `<div class="dsec"><h3>예약 내용</h3>${form({ name: longName, time: '16:00', days: [5], instr: `<div class="field"><label>보낼 지시 <span class="small muted">· 612자</span></label><div class="quote read" style="max-width:none;background:var(--fill)"><div class="clamp3">${R.LONG_TEXT}</div><button class="more-link">더 보기 (전체 8줄)</button></div></div>` })}</div>${history()}` })}</div>${today()}</div>`
       });
     },
 

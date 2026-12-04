@@ -84,10 +84,10 @@
   .dlg-system-qr.old{opacity:.35}
   .dlg-system-code{font-size:28px;line-height:36px;font-weight:800;letter-spacing:4px;font-variant-numeric:tabular-nums}
   .dlg-system-veil{position:fixed;inset:0;z-index:29;background:rgba(0,0,0,.2)}
-  .dlg-system-pop{position:fixed;z-index:30;left:0;right:0;bottom:0;background:var(--surface);border-radius:24px 24px 0 0;box-shadow:var(--shadow-win);padding:8px 8px 34px;display:flex;flex-direction:column}
-  @media (min-width:768px){.dlg-system-pop{left:auto;bottom:auto;top:76px;right:16px;width:340px;border-radius:16px;padding:8px;border:0}}
+  .dlg-system-pop{position:fixed;z-index:30;left:0;right:0;bottom:0;background:var(--surface);border-radius:var(--r-card) var(--r-card) 0 0;box-shadow:var(--shadow-win);padding:8px 8px 34px;display:flex;flex-direction:column}
+  @media (min-width:768px){.dlg-system-pop{left:auto;bottom:auto;top:76px;right:16px;width:340px;border-radius:var(--r-card);padding:8px;border:0}}
   @media (min-width:1024px){.dlg-system-pop{right:24px;top:84px}}
-  .dlg-system-mi{display:flex;align-items:center;gap:10px;min-height:56px;padding:8px 10px;border-radius:10px;border:0;background:none;text-align:left;font:inherit;color:var(--text);width:100%;min-width:0}
+  .dlg-system-mi{display:flex;align-items:center;gap:10px;min-height:56px;padding:8px 10px;border-radius:var(--r-pill);border:0;background:none;text-align:left;font:inherit;color:var(--text);width:100%;min-width:0}
   .dlg-system-mi.on{background:var(--fill);color:var(--text);font-weight:600}
   .dlg-system-mi .mm{flex:1;min-width:0}
   .dlg-system-mi .mm b{display:block;font-size:max(var(--fs-min),14px);line-height:max(var(--lh-min),20px)}
@@ -120,7 +120,7 @@
     .dlg-system-snav{display:flex;flex-direction:column;gap:4px;background:var(--surface);border:0;border-radius:var(--r-card);box-shadow:var(--shadow-card);padding:8px}
     .dlg-system-schips{display:none}
   }
-  .dlg-system-snav button{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 12px;border:0;border-radius:10px;background:none;font:inherit;font-size:max(var(--fs-min),14px);font-weight:600;color:var(--text);text-align:left}
+  .dlg-system-snav button{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 12px;border:0;border-radius:var(--r-pill);background:none;font:inherit;font-size:max(var(--fs-min),14px);font-weight:600;color:var(--text);text-align:left}
   .dlg-system-snav button.on{background:var(--fill);color:var(--text);font-weight:600}
   .dlg-system-schips .chips{flex-wrap:nowrap}
   .dlg-system-stitle{font-size:18px;line-height:26px;margin:0}
@@ -279,7 +279,7 @@
           <div><h3>고친 문제 12개</h3><p>폰에서 알림이 안 뜨던 문제, 데모데이 발표장이 위 막대를 가리던 문제, 직원 내보내기가 끝나면 경고창이 뜨던 문제 등을 고쳤어요.</p></div>
         </div>`,
       left: btn('전체 업데이트 이력', 'ghost'),
-      actions: btn('확인', 'primary')
+      actions: btn('시작하기', 'primary')
     }) }),
 
     levelup: () => CSS + today({ overlay: win({

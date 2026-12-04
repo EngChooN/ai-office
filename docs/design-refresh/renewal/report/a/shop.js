@@ -11,7 +11,7 @@
   .shop-tabs .tabs{border-bottom:0;flex-wrap:wrap}
   .shop-tabs{display:none}
   .shop-cat{display:flex;flex-direction:column;gap:8px}
-  .shop-catsel{display:flex;align-items:center;gap:8px;min-height:48px;padding:0 14px;border:1px solid var(--input);border-radius:var(--r-in);background:var(--surface);font:inherit;font-size:max(var(--fs-min),15px);line-height:max(var(--lh-min),22px);color:var(--text);text-align:left;width:100%}
+  .shop-catsel{display:flex;align-items:center;gap:8px;min-height:48px;padding:0 14px;border:0;background:var(--fill);border-radius:var(--r-pill);font:inherit;font-size:max(var(--fs-min),15px);line-height:max(var(--lh-min),22px);color:var(--text);text-align:left;width:100%}
   .shop-catsel .grow{min-width:0}
   .shop-catsel .muted{font-size:max(var(--fs-min),13px)}
   .shop-catnb{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
@@ -248,7 +248,7 @@
           ${item(['아주 긴 이름의 겨울 한정 크리스마스 트리 장식 세트 — 반짝이 전구와 선물 상자 여섯 개 포함', ['info', '고급'], 98000, '12월 한 달 동안만 살 수 있어요. 트리 옆에 선물 상자가 놓이고 밤이 되면 전구가 반짝여요. 직원들이 트리 앞에서 잠깐씩 쉬어 가요.', 'xmas-tree'], { more: true })}
           ${item(ITEMS[2])}${item(ITEMS[3])}
         </div>
-        <section class="pane pane-pad"><div class="lbl-s">고른 물건 · 전체 설명</div><h3 class="ctitle shop-long" style="overflow-wrap:anywhere">양면 자석 화이트보드와 이동식 바퀴 받침대 세트(보드 마커 12색·지우개·자석 단추 포함)</h3>
+        <section class="pane pane-pad"><h3 class="ctitle shop-long" style="overflow-wrap:anywhere">양면 자석 화이트보드와 이동식 바퀴 받침대 세트(보드 마커 12색·지우개·자석 단추 포함)</h3><div class="lbl-s" style="margin:2px 0 6px">고른 물건 · 전체 설명</div>
           <p class="read" style="margin:8px 0 0">앞뒤 두 면에 쓸 수 있는 큰 화이트보드예요. 바퀴가 달려 회의실과 휴게실 사이를 옮길 수 있고, 높이를 4단계로 바꿀 수 있어요. 마커 12색과 자석 단추가 함께 와요. 이 보드 옆에서 회의하면 결정이 조금 빨라지고, 회의록에 보드 사진이 함께 남아요. 겨울 시즌 한정 색상(눈 흰색)도 고를 수 있어요.</p>
           <div class="hstack" style="margin-top:12px">${btn('사기 · 코인 340,000', 'primary')}${btn('접기', 'ghost')}</div></section>`),
 

@@ -35,7 +35,7 @@
     .shell-ban .banner .ba{flex-wrap:wrap}
     @media (max-width:767px){.shell-ban .banner .ba{flex-direction:column}.shell-ban .banner .ba .btn{width:100%}}
     /* 메뉴 맨 아래 업무 모드 스위치(PC만, 폰·태블릿은 설정 › 일반) */
-    .shell-wm{display:flex;align-items:center;gap:8px;min-height:40px;padding:0 6px;border:0;background:none;font:inherit;font-size:max(var(--fs-min),13px);line-height:max(var(--lh-min),18px);font-weight:600;color:var(--text);width:100%;text-align:left;border-radius:10px}
+    .shell-wm{display:flex;align-items:center;gap:8px;min-height:40px;padding:0 6px;border:0;background:none;font:inherit;font-size:max(var(--fs-min),13px);line-height:max(var(--lh-min),18px);font-weight:600;color:var(--text);width:100%;text-align:left;border-radius:var(--r-pill)}
     .shell-wm .wl{flex:1;min-width:0}
     .shell-wm i{width:36px;height:20px;border-radius:10px;background:#C5CEDC;position:relative;flex:none}
     .shell-wm i::after{content:"";position:absolute;top:3px;left:3px;width:14px;height:14px;border-radius:50%;background:#fff}

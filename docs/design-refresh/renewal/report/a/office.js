@@ -63,7 +63,7 @@
     @media (max-width:767px){.office-floors .office-lv{order:5}.office-lv{flex-basis:100%;font-size:16px;line-height:24px}.office-lv .more-link{font-size:16px;min-height:48px}.office-next{font-size:16px;line-height:24px}}
     /* 지도 확대·축소(B3-①): 오른쪽 아래 세로 묶음, PC 40 / 폰 48 */
     .office-zoom{position:absolute;right:8px;bottom:8px;display:flex;flex-direction:column;gap:4px;background:var(--surface);border:0;border-radius:var(--r-in);padding:4px;box-shadow:0 2px 8px rgba(0,0,0,.18)}
-    .office-zoom button{width:40px;height:40px;border:0;border-radius:8px;background:none;display:flex;align-items:center;justify-content:center;font:inherit;font-size:20px;line-height:max(var(--lh-min),20px);font-weight:700;color:var(--text);padding:0}
+    .office-zoom button{width:40px;height:40px;border:0;border-radius:var(--r-pill);background:none;display:flex;align-items:center;justify-content:center;font:inherit;font-size:20px;line-height:max(var(--lh-min),20px);font-weight:700;color:var(--text);padding:0}
     .office-zoom button:disabled{color:var(--muted);opacity:.5}
     /* 폰: 지도 위 버튼이 말풍선·고른 물건을 덮지 않게 지도 아래 별도 줄로(각 48px, 8px 간격) */
     @media (max-width:767px){.office-stage .office-zoom{display:none}}
@@ -80,7 +80,7 @@
     /* 꾸미기 중 고른 물건(B3-②) */
     .office-selbox{position:absolute;width:11%;aspect-ratio:1;transform:translate(-50%,-50%);border:2px solid var(--primary);border-radius:6px;background:rgba(49,86,200,.12);display:flex;align-items:center;justify-content:center}
     .office-selbox img{width:78%;height:auto;image-rendering:pixelated}
-    .office-tbar{position:absolute;left:50%;bottom:calc(100% + 8px);transform:translateX(-50%);display:flex;align-items:center;gap:6px;background:var(--surface);border:0;border-radius:16px;padding:6px;box-shadow:0 4px 12px rgba(0,0,0,.22);white-space:nowrap}
+    .office-tbar{position:absolute;left:50%;bottom:calc(100% + 8px);transform:translateX(-50%);display:flex;align-items:center;gap:6px;background:var(--surface);border:0;border-radius:var(--r-pill);padding:6px;box-shadow:0 4px 12px rgba(0,0,0,.22);white-space:nowrap}
     .office-tbar .btn{min-height:40px;padding:8px 10px;white-space:nowrap}
     @media (max-width:1023px){.office-tbar .tn{display:none}.office-tbar .btn{padding:8px}}
     .office-tbar .tn{font-size:max(var(--fs-min),12px);line-height:max(var(--lh-min),18px);font-weight:700;color:var(--muted);padding:0 4px}
