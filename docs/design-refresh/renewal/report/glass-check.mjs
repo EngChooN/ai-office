@@ -1,5 +1,5 @@
 // 유리 검사: node glass-check.mjs a [페이지…] [--w=390|820|1400] [--list]
-// 칸마다 보이는 .glass(제목 막대·아래 메뉴·＋ 버튼·행동 막대·왼쪽 메뉴판·PC 머리 막대) 안쪽을 본다.
+// 칸마다 보이는 .glass와 폰 머리 막대(.appbar, 흐림 바탕)(제목 막대·아래 메뉴·＋ 버튼·행동 막대·왼쪽 메뉴판·PC 머리 막대) 안쪽을 본다.
 //  1) 흰 받침: 유리 안 요소의 배경이 흰색에 가깝고(밝기 0.8 이상) 불투명도 0.5 이상이면 문제
 //  2) 글자 대비 < 4.5, 아이콘 대비 < 3: 유리 뒤를 가장 불리한 검정으로 두고(흐림이 도와주지 않는 경우)
 //     유리 농도(::before 실제 값, 지금 흰 68%·왼쪽 메뉴판 80%) → 유리 안 요소 배경들을 차례로 겹친 색과 글자·아이콘 색을 비교(계산값, 보수적)
@@ -40,16 +40,17 @@ for (const pg of pages) {
       const cr = (a, b) => { const x = L(a), y = L(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
       const lab = (el) => `${el.tagName.toLowerCase()}.${String(el.className.baseVal ?? el.className).split(' ').filter(Boolean).slice(0, 2).join('.')} "${(el.innerText || el.closest('[aria-label]')?.getAttribute('aria-label') || '').trim().replace(/\s+/g, ' ').slice(0, 16)}"`;
       const out = { glass: 0, plates: [], text: [], icon: [], minT: 99, minI: 99, minTAt: '', minIAt: '' };
-      for (const g of document.querySelectorAll('.glass')) {
+      for (const g of document.querySelectorAll('.glass, .appbar')) { // 폰 머리 막대(흐림 ::before)도 같은 방식
         if (!shown(g)) continue;
         out.glass++;
         let base = over(rgba(getComputedStyle(g, '::before').backgroundColor), { r: 0, g: 0, b: 0, a: 1 });
         const own = rgba(getComputedStyle(g).backgroundColor); if (own.a > 0) base = over(own, base); // 파랑을 입힌 유리 버튼(.btn.primary.glass)은 자기 바탕
         const bgOf = (el) => { const chain = []; for (let e = el; e && e !== g; e = e.parentElement) chain.unshift(e); let c = base; for (const e of chain) { const b = rgba(getComputedStyle(e).backgroundColor); if (b.a > 0) c = over(b, c); } return c; };
         for (const el of g.querySelectorAll('*')) {
-          if (!shown(el) || el.closest('.lg, .count')) continue; // 파란 로고·숫자 배지는 유리 밖 색 규칙(파랑 위 흰 글자)
+          if (!shown(el) || el.closest('.lg, .count')) continue;
+          const inner = el.closest('.glass'); if (inner && inner !== g && g.contains(inner)) continue; // 머리 안 유리 버튼은 그 유리에서 따로 잰다 // 파란 로고·숫자 배지는 유리 밖 색 규칙(파랑 위 흰 글자)
           const b = rgba(getComputedStyle(el).backgroundColor);
-          if (b.a >= 0.5 && L(b) >= 0.8) out.plates.push(lab(el) + ` 배경 ${getComputedStyle(el).backgroundColor}`);
+          if (b.a >= 0.5 && L(b) >= 0.8 && !el.matches('.badge')) out.plates.push(lab(el) + ` 배경 ${getComputedStyle(el).backgroundColor}`);
           if (el.tagName.toLowerCase() === 'svg') {
             const v = cr(rgba(getComputedStyle(el).color), bgOf(el.parentElement));
             if (v < out.minI) { out.minI = v; out.minIAt = lab(el); }

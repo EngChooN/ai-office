@@ -6,7 +6,7 @@
 // 2) 입력칸 모양: .inp·textarea·.chat-inp·…-sel 은 테두리 0·불투명 흰 바탕 금지, 한 줄(<64)은 알약, 여러 줄은 --r-in
 // 3) 카드 안 알약 묶음 여백: .tabs·.seg·.chips·.chiprow 에서 가장 가까운 판(.pane·.card·.win·.dlg·.sheet)의 안쪽 가장자리까지
 //    위·왼·오른 거리가 최소(폰 10, 그 외 12) 이상. 판이 화면 전체(폰 대화방 등, 모서리 0)면 화면 가장자리 기준 같은 값
-// 4) 폰 머리 색: 390에서 .appbar 배경이 :root --surface 와 같은지
+// 4) 폰 머리 색: 390에서 흰 바탕 대화 화면(.room)의 .appbar는 --surface(흰 머리), 그 밖은 바탕 투명 + ::before 흐림(PC 머리와 같은 방식)
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import fs from 'node:fs';
@@ -82,7 +82,9 @@ for (const W of WS) {
         }
         if (W < 768) for (const el of document.querySelectorAll('.appbar')) {
           if (!shown(el)) continue;
-          const c = getComputedStyle(el).backgroundColor; if (c !== SURF) res.head.push(`appbar ${c} ≠ ${SURF}`);
+          const c = getComputedStyle(el).backgroundColor, b = getComputedStyle(el, '::before');
+          if (el.closest('.app:has(.room)')) { if (c !== SURF) res.head.push(`대화 화면 appbar ${c} ≠ ${SURF}(흰 머리)`); }
+          else if (c !== 'rgba(0, 0, 0, 0)' || b.display === 'none' || !/blur/.test(b.backdropFilter || b.webkitBackdropFilter)) res.head.push(`appbar 흐림 아님: 바탕 ${c}, ::before ${b.display} ${b.backdropFilter}`);
         }
         return res;
       }, W);
@@ -92,7 +94,7 @@ for (const W of WS) {
   await page.close();
 }
 await browser.close();
-const names = { radius: '모서리 단계 밖', input: '입력칸 모양', inset: '카드 안 알약 여백 부족', head: '폰 머리 색 다름' };
+const names = { radius: '모서리 단계 밖', input: '입력칸 모양', inset: '카드 안 알약 여백 부족', head: '폰 머리 규칙 다름' };
 let total = 0;
 console.log(`칸 ${cells}개(폭 ${WS.join('·')})`);
 for (const [k, n] of Object.entries(names)) {

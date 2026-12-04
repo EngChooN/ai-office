@@ -567,14 +567,18 @@ html.noblur .glass::before,html.solid .glass::before{background:#FFFFFF;backdrop
 /* 스위치: 누르는 동안만 손잡이가 커진 유리 */
 :is(.dlg-knowhow-sw,.dlg-work-sw,.stafftools-sw):is(:active,.is-active)::after,:is(.settings-sw,.schedule-sw,.shell-msw):is(:active,.is-active) i::after{transform:scale(1.3);background:rgba(255,255,255,.6);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);box-shadow:var(--glass-edge)}
 /* 스크롤 가장자리 흐려짐(scroll edge effect): 내용이 위 막대 밑으로 들어갈 때. 한 화면에 하나(위쪽만) */
-.appbar::after{content:'';position:absolute;left:0;right:0;top:100%;height:14px;background:linear-gradient(var(--surface),rgba(255,255,255,0));pointer-events:none}
+/* 폰 머리: PC 머리(.phead::before)와 같은 흐림 + 아래로 서서히 사라짐. 흰 바탕 대화 화면(.room)만 흰 머리 + 아래 흰 페이드 */
+.appbar{background:none;isolation:isolate}
+.appbar::before{content:'';position:absolute;inset:0 0 -12px;z-index:-1;pointer-events:none;background:rgba(242,242,247,.55);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);-webkit-mask-image:linear-gradient(#000 65%,transparent);mask-image:linear-gradient(#000 65%,transparent)}
+.app:has(.room) .appbar{background:var(--surface)} .app:has(.room) .appbar::before{display:none}
+.app:has(.room) .appbar::after{content:'';position:absolute;left:0;right:0;top:100%;height:14px;background:linear-gradient(var(--surface),rgba(255,255,255,0));pointer-events:none}
 @media (min-width:768px){
   .phead{background:none;isolation:isolate}
   .phead::before{content:'';position:absolute;inset:0 0 -12px;z-index:-1;pointer-events:none;background:rgba(242,242,247,.55);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);-webkit-mask-image:linear-gradient(#000 65%,transparent);mask-image:linear-gradient(#000 65%,transparent)}
 }
 /* 대체: 흐림 미지원·투명도 줄이기·유리 끔 → 불투명 */
-@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.glass .btn.primary,.btn.primary.glass{background:var(--primary)!important} .hscroll>.tabs .tab{background:#fff}}
-@media (prefers-reduced-transparency:reduce){body{background:var(--page)} .glass .btn.primary,.btn.primary.glass{background:var(--primary)!important;backdrop-filter:none;-webkit-backdrop-filter:none} .hscroll>.tabs .tab{background:#fff;backdrop-filter:none;-webkit-backdrop-filter:none} .side::before{background:#fff!important}}
-html.solid body{background:var(--page)} html.solid .glass .btn.primary,html.solid .btn.primary.glass{background:var(--primary)!important} html.solid .hscroll>.tabs .tab,html.solid .hscroll .chips .fchip:not(.on){background:#fff}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.appbar::before,.phead::before{background:var(--page);-webkit-mask-image:none;mask-image:none;bottom:0} .glass .btn.primary,.btn.primary.glass{background:var(--primary)!important} .hscroll>.tabs .tab{background:#fff}}
+@media (prefers-reduced-transparency:reduce){.appbar::before,.phead::before{background:var(--page);backdrop-filter:none;-webkit-backdrop-filter:none;-webkit-mask-image:none;mask-image:none;bottom:0} body{background:var(--page)} .glass .btn.primary,.btn.primary.glass{background:var(--primary)!important;backdrop-filter:none;-webkit-backdrop-filter:none} .hscroll>.tabs .tab{background:#fff;backdrop-filter:none;-webkit-backdrop-filter:none} .side::before{background:#fff!important}}
+html.noblur .appbar::before,html.noblur .phead::before,html.solid .appbar::before,html.solid .phead::before{background:var(--page);backdrop-filter:none;-webkit-backdrop-filter:none;-webkit-mask-image:none;mask-image:none;bottom:0} html.solid body{background:var(--page)} html.solid .glass .btn.primary,html.solid .btn.primary.glass{background:var(--primary)!important} html.solid .hscroll>.tabs .tab,html.solid .hscroll .chips .fchip:not(.on){background:#fff}
 /* 대비 높이기 설정: 유리를 불투명 흰색 + 테두리로 */
-@media (prefers-contrast:more){.glass::before{background:#fff!important;backdrop-filter:none;-webkit-backdrop-filter:none} .glass::after{box-shadow:inset 0 0 0 1.5px var(--text)!important} body{background:var(--page)} .hscroll>.tabs .tab,.hscroll .chips .fchip:not(.on){background:#fff;box-shadow:inset 0 0 0 1.5px var(--text)}}
+@media (prefers-contrast:more){.appbar::before,.phead::before{background:var(--page)!important;backdrop-filter:none;-webkit-backdrop-filter:none;-webkit-mask-image:none;mask-image:none;bottom:0} .glass::before{background:#fff!important;backdrop-filter:none;-webkit-backdrop-filter:none} .glass::after{box-shadow:inset 0 0 0 1.5px var(--text)!important} body{background:var(--page)} .hscroll>.tabs .tab,.hscroll .chips .fchip:not(.on){background:#fff;box-shadow:inset 0 0 0 1.5px var(--text)}}
