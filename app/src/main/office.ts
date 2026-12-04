@@ -915,8 +915,33 @@ export class Office extends EventEmitter<{
     return true
   }
 
+  /**
+   * 연결 대기로 보관한 일에서 지운·멈춘 카드/절차를 뺀다 (연결이 돌아와 다시 시작하지 않게).
+   * 하던 일이면 그 직원 보관을 통째로 푼다 — 이어 하기는 같은 세션에 '이어 하라'고만 보내 그 일을 계속하므로 (하던 직원을 멈추는 것과 같다).
+   * 차례를 기다리던 카드면 대기열에서만 뺀다
+   */
+  private dropParked(isDropped: (o: Origin) => boolean, taskId?: string) {
+    for (const id of this.netParked.ids()) {
+      const p = this.netParked.peek(id)
+      if (!p) continue
+      if (p.origins.some(isDropped)) this.cancelNetPark(id, { notifyLeads: false, isFailure: false })
+      else if (taskId && this.netParked.dropQueued(id, (q) => q.taskId === taskId) && !p.origins.length && !p.queued.length) this.cancelNetPark(id, { notifyLeads: false, isFailure: false })
+    }
+  }
+
+  /** 보관한 받은 일이 이미 지운 카드·멈춘 절차 단계인지 (다른 길로 지워졌어도 복구 때 건너뛰게) */
+  private isStaleOrigin(o: Origin) {
+    if (o.kind === 'process') return this.runs.find((r) => r.id === o.runId)?.status !== 'running'
+    return cardIdsOf([o]).some((id) => !this.tasks.has(id))
+  }
+
   /** 연결이 돌아왔다: 보관한 받은 일·카드를 되돌리고 같은 세션에 이어 하라고 보낸 뒤, 그동안 미뤄 둔 지시를 보낸다 */
   private resumeAfterNetwork(staffId: string) {
+    // 보관 중에 지운 카드·멈춘 절차가 섞였으면 이어 하지 않고 보관을 푼다 (지운 대기 카드는 대기열에서만 뺀다)
+    const parked = this.netParked.peek(staffId)
+    if (parked?.origins.some((o) => this.isStaleOrigin(o))) return this.cancelNetPark(staffId, { notifyLeads: false, isFailure: false })
+    this.netParked.dropQueued(staffId, (q) => !this.tasks.has(q.taskId))
+    if (parked && !parked.origins.length && !parked.queued.length) return this.cancelNetPark(staffId, { notifyLeads: false, isFailure: false })
     const p = this.netParked.resume(staffId)
     const s = this.hired.get(staffId)
     if (!p || !s) return
@@ -3818,6 +3843,8 @@ export class Office extends EventEmitter<{
     if (!run || run.status === 'done' || run.status === 'stopped') return
     const staffId = run.currentStaffId
     this.stopRun(runId)
+    // 인터넷이 끊겨 보관 중인 단계도 푼다 (연결이 돌아와 다시 하지 않게)
+    this.dropParked((o) => o.kind === 'process' && o.runId === runId)
     if (staffId && (this.origins.get(staffId) ?? []).some((o) => o.kind === 'process' && o.runId === runId)) {
       this.hardStops.add(staffId)
       void this.interrupt(staffId)
@@ -4429,6 +4456,8 @@ export class Office extends EventEmitter<{
       }
       return
     }
+    // 인터넷이 끊겨 보관 중인 카드면 보관에서 뺀다 (연결이 돌아와 다시 하지 않게)
+    this.dropParked((o) => cardIdsOf([o]).includes(taskId), taskId)
     const staffId = t.assigneeId
     const queue = staffId ? (this.taskQueue.get(staffId) ?? []) : []
     if (staffId && queue.some((q) => q.taskId === taskId)) {

@@ -62,6 +62,21 @@ export class NetParking<O, Q> {
     return [...this.parked.values()].flatMap((p) => p.origins)
   }
 
+  /** 보관한 것을 꺼내지 않고 본다 (지운·멈춘 일이 섞였는지 볼 때) */
+  peek(staffId: string): Readonly<NetParked<O, Q>> | null {
+    return this.parked.get(staffId) ?? null
+  }
+
+  /** 보관한 차례 대기 카드 중 조건에 맞는 것만 뺀다 (뺀 게 있으면 true) */
+  dropQueued(staffId: string, isDropped: (q: Q) => boolean) {
+    const p = this.parked.get(staffId)
+    if (!p) return false
+    const kept = p.queued.filter((q) => !isDropped(q))
+    if (kept.length === p.queued.length) return false
+    p.queued = kept
+    return true
+  }
+
   /** 연결이 돌아와 이어 간다: 보관한 것을 꺼내고 횟수를 1 올린다 */
   resume(staffId: string) {
     const p = this.parked.get(staffId)
