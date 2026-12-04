@@ -9,7 +9,6 @@ import { Page } from '@/components/ui/page'
 import { Segmented } from '@/components/ui/segmented'
 import { Badge } from '@/components/ui/badge'
 import { DuoIcon } from '@/components/duo-icon'
-import { ToastBand } from '@/lib/toast'
 import { cn } from '@/lib/utils'
 import { useOffice } from '@/store'
 import { isAbsorbedOpen } from '@shared/planTasks'
@@ -126,10 +125,9 @@ export function BoardPage() {
   )
 
   return (
-    <Page title={t('board.title')} description={t('wk.board.desc')} actions={actions} className="flex flex-col gap-4">
+    <Page title={t('board.title')} description={t('wk.board.desc')} actions={actions} toastBand className="flex flex-col gap-4">
       {/* 처음 열 때 한 번: 사이드바 '업무 보드' 옆 (폰은 화면 아래) */}
       <FirstHint id="board" target={navTourTarget('board')} sides={['right', 'below']} />
-      <ToastBand />
       {isSearchOpen && (
         <label className="hidden phone:block">
           <span className="sr-only">{t('wk.board.search')}</span>

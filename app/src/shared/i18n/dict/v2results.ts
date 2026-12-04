@@ -18,6 +18,25 @@ export default {
     ja: '一日の記録を見る',
     zh: '查看每日记录',
   },
+  // 목록 판 맨 위 탭 (시안 results.js list(): '업무별 결과 n · 하루 기록')
+  'v2results.tab.byTask': {
+    ko: '업무별 결과',
+    en: 'By task',
+    ja: '業務別の成果',
+    zh: '按任务的成果',
+  },
+  'v2results.tab.dailyLog': {
+    ko: '하루 기록',
+    en: 'Daily log',
+    ja: '一日の記録',
+    zh: '每日记录',
+  },
+  'v2results.tabs': {
+    ko: '보고·결과물 보기 방식',
+    en: 'Results view',
+    ja: '成果物の表示',
+    zh: '成果查看方式',
+  },
   'v2results.moreMenu': {
     ko: '더 할 일',
     en: 'More actions',

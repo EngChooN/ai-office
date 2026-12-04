@@ -16,13 +16,14 @@ import { WorkspaceWizard } from './WorkspaceWizard'
 
 const MOD_KEY = typeof navigator !== 'undefined' && /Mac/i.test(navigator.platform) ? '⌘' : 'Ctrl+'
 
-export function WorkspaceSwitcher() {
+/** isCompact: 좁은 메뉴판(아이콘 줄 72)용 — 연결 PC가 없으면 아무것도 그리지 않고(로고가 대신), 있으면 이름 없이 색 점·▾만 */
+export function WorkspaceSwitcher({ isCompact = false }: { isCompact?: boolean }) {
   const state = useWorkspaces()
   const [isWizardOpen, setIsWizardOpen] = useState(false)
   const list = state?.list ?? []
   const current = currentWorkspace(state)
   useSwitchKeys(list, state !== null)
-  if (!state || (list.length === 0 && !current)) return <span className="shrink-0 font-semibold">AI Office</span>
+  if (!state || (list.length === 0 && !current)) return isCompact ? null : <span className="truncate font-semibold">AI Office</span>
   const pendingElsewhere = list.filter((w) => w.id !== state.current).reduce((n, w) => n + w.pending, 0)
   const switchTo = (target: string) => void window.officeWorkspaces?.switchTo(target)
   return (
@@ -36,7 +37,7 @@ export function WorkspaceSwitcher() {
         icon={
           <>
             <span className={cn('size-2 rounded-full', !current && 'bg-primary')} style={current ? { background: `var(--ws-${current.color})` } : undefined} />
-            <span className="max-w-40 truncate">{current ? current.name : t('workspace.self')}</span>
+            {!isCompact && <span className="max-w-24 truncate min-[1400px]:max-w-32">{current ? current.name : t('workspace.self')}</span>}
             <ChevronDownIcon className="size-3.5 opacity-60" />
           </>
         }

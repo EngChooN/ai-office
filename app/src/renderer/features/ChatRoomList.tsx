@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { PlusIcon, SearchIcon } from 'lucide-react'
+import { ChevronRightIcon, PlusIcon, SearchIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useOffice } from '@/store'
 import type { ChatMessage, Staff } from '@shared/types'
@@ -10,12 +10,13 @@ import { OFFICE_SENDER } from '@shared/mention'
 import { fmtDate, t, type TKey } from '@shared/i18n'
 import { Avatar } from './StaffCard'
 import { roomArrowKeys, STATUS_ORDER, useChatGroups, useRoomEntries, type RoomEntry } from './chatRoomHooks'
-import { useChatView } from './chatView'
-import { CountBadge, MoreLink, Pane, PaneHead } from './talkKit'
-import { ChatTabs } from './ChatTabs'
+import { openQuickList, useChatView } from './chatView'
+import { CountBadge, MoreLink, Pane, PaneHead, QuickIcon } from './talkKit'
 
 // 단체방 방 목록 (시안 chat.js list): 머리 '방 목록 n · ＋ 새 방' + 설명, 줄 = 얼굴 2개 + 방 이름(꼬리표) + 마지막 대화 2줄 + 안 읽음 수.
 // 결재 기다림은 노란 점 대신 미리보기 글로, 보내지 못한 글은 '! 보내지 못한 메시지 n개'. 방이 많으면 찾기 칸·모두 보기
+// 머리에 '단체방 / 빠른 대화' 탭은 두지 않는다(시안 chat.js list 머리 = 제목 + ＋ 새 방). 빠른 대화로 가는 길은 목록 맨 아래 한 줄
+// (PC·폰 같음) — 빠른 대화 페이지 머리의 '단체방' 버튼(시안 quickchat.js actions)과 짝
 
 /** 찾기 칸을 보이는 방 수 */
 const SEARCH_MIN = 7
@@ -89,7 +90,6 @@ export function ChatRoomList({ className, current }: { className?: string; curre
 
   return (
     <Pane as="aside" label={t('chat.rooms')} className={cn('flex min-h-0 flex-col', className)}>
-      <ChatTabs />
       <PaneHead
         title={t('talk.list.title')}
         count={entries.length}
@@ -159,6 +159,14 @@ export function ChatRoomList({ className, current }: { className?: string; curre
           <MoreLink onClick={() => setIsAll((v) => !v)}>{isAll ? t('talk.list.less') : t('talk.list.all', { count: filtered.length })}</MoreLink>
         </div>
       )}
+      <button type="button" onClick={openQuickList} className="border-line hover:bg-fill flex min-h-14 w-full shrink-0 items-center gap-3 border-t px-4 py-2.5 text-left max-md:min-h-16">
+        <QuickIcon size={28} />
+        <span className="flex min-w-0 flex-1 flex-col">
+          <b className="text-sm leading-5 font-[650] max-md:text-base">{t('talk.tab.quick')}</b>
+          <span className="text-muted-foreground text-xs leading-[18px] [overflow-wrap:anywhere] max-md:text-sm">{t('talk.quick.sub')}</span>
+        </span>
+        <ChevronRightIcon aria-hidden className="text-muted-foreground size-4 shrink-0" />
+      </button>
     </Pane>
   )
 }

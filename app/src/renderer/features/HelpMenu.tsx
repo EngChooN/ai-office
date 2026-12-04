@@ -1,5 +1,6 @@
-// 오른쪽 위 ? 도움말: 지금 화면 설명 · 연습(AI 사용량 없음) · 화면 둘러보기 · 처음 힌트 다시 보기 · 처음 안내 다시 보기 (handoff onboarding-shorten ②)
+// ? 도움말(폰 위 막대 · PC 왼쪽 메뉴판 아래): 지금 화면 설명 · 연습(AI 사용량 없음) · 화면 둘러보기 · 처음 힌트 다시 보기 · 처음 안내 다시 보기 (handoff onboarding-shorten ②)
 import { useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { CheckIcon, XIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { showToast } from '@/lib/toast'
@@ -15,7 +16,7 @@ import { IS_REMOTE_SCREEN } from '@/shell'
 const PRACTICE_MINUTES = 1
 const NO_COMPLETED: TutorialScenario[] = []
 
-/** 위 막대의 ? 버튼 + 서랍 (PC는 오른쪽, 폰은 아래에서 올라오는 시트) */
+/** ? 버튼(폰 위 막대·PC 왼쪽 메뉴판 아래) + 서랍 (PC는 오른쪽, 폰은 아래에서 올라오는 시트) */
 export function HelpButton({ className }: { className?: string }) {
   const [isOpen, setIsOpen] = useState(false)
   return (
@@ -31,7 +32,8 @@ export function HelpButton({ className }: { className?: string }) {
       >
         ?
       </button>
-      {isOpen && <HelpDrawer onClose={() => setIsOpen(false)} />}
+      {/* 메뉴판(유리 판, isolation) 안에 둬도 본문 위에 덮이게 body에 띄운다 */}
+      {isOpen && createPortal(<HelpDrawer onClose={() => setIsOpen(false)} />, document.body)}
     </>
   )
 }

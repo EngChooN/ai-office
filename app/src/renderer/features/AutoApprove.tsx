@@ -1,8 +1,10 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
+import { createPortal } from 'react-dom'
 import { BotIcon, CheckCheckIcon, CheckIcon, MessageCircleQuestionIcon, Trash2Icon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { cn } from '@/lib/utils'
+import { menuPosition } from '@/lib/menuPosition'
 import { useOffice } from '@/store'
 import { AUTO_DAILY_DEFAULT, AUTO_HOURS, formatRemaining, type AutoApprovePlan } from '@shared/autoApprove'
 import { alwaysApproveConfirm, alwaysApproveOffer, ruleLabel, type ApprovalRule } from '@shared/approvalRules'
@@ -152,56 +154,76 @@ export function AutoApproveSection() {
   )
 }
 
-/** 상단 바: 켜져 있을 때만 "🤖 자동결재 중 · 남은 시간", 누르면 끄기·설정 */
-export function AutoApproveBadge({ isCompact = false }: { isCompact?: boolean }) {
+/**
+ * 켜져 있을 때만 "🤖 자동결재 중 · 남은 시간", 누르면 끄기·설정. 폰 위 막대(아래로 펼침)와 PC 왼쪽 메뉴판 아래(opens='up')에 둔다.
+ * opens='up': 메뉴판은 유리 판이라 안쪽이 잘리므로(overflow-hidden) 작은 창을 body에 띄워 버튼 위로 연다
+ */
+export function AutoApproveBadge({ isCompact = false, opens = 'down', className }: { isCompact?: boolean; opens?: 'down' | 'up'; className?: string }) {
   const { auto, remaining, activeLabel } = useAutoStatus()
   const setView = useOffice((s) => s.setView)
   const [isOpen, setIsOpen] = useState(false)
   const { error, isBusy, run: setPlan } = usePlan()
   const ref = useRef<HTMLDivElement>(null)
+  const popRef = useRef<HTMLDivElement>(null)
+  const [upStyle, setUpStyle] = useState<CSSProperties | null>(null)
   useEffect(() => {
     if (!isOpen) return
-    const close = (e: PointerEvent) => !ref.current?.contains(e.target as Node) && setIsOpen(false)
+    const close = (e: PointerEvent) => !ref.current?.contains(e.target as Node) && !popRef.current?.contains(e.target as Node) && setIsOpen(false)
     document.addEventListener('pointerdown', close)
     return () => document.removeEventListener('pointerdown', close)
   }, [isOpen])
+  useLayoutEffect(() => {
+    if (!isOpen || opens !== 'up') return setUpStyle(null)
+    const place = () => {
+      const rect = ref.current?.getBoundingClientRect()
+      if (rect) setUpStyle(menuPosition(rect, 'up', { width: window.innerWidth, height: window.innerHeight }))
+    }
+    place()
+    window.addEventListener('resize', place)
+    return () => window.removeEventListener('resize', place)
+  }, [isOpen, opens])
   if (!auto.isActive) return null
-  return (
-    <div ref={ref} className="relative [-webkit-app-region:no-drag]">
-      <Button size="sm" variant="outline" className="border-status-working/60 text-status-working shrink-0 px-2" onClick={() => setIsOpen((v) => !v)} aria-label={activeLabel}>
-        <BotIcon />
-        {isCompact ? remaining : activeLabel + (remaining ? ` · ${remaining}` : '')}
+  const pop = (
+    <div
+      ref={popRef}
+      style={opens === 'up' ? (upStyle ?? { visibility: 'hidden' }) : undefined}
+      className={cn('bg-popover z-50 flex w-56 flex-col gap-1 rounded-lg border p-2 text-xs shadow-lg', opens === 'up' ? 'fixed overflow-y-auto' : 'absolute top-full right-0 mt-1')}
+    >
+      <p className="text-muted-foreground px-1 pb-1">{autoScopeText()}</p>
+      <Button
+        size="sm"
+        variant="outline"
+        className="border-destructive/60 justify-start"
+        disabled={isBusy}
+        onClick={() => void setPlan({ mode: 'off' })}
+      >
+        {t('autoApprove.turnOff')}
       </Button>
-      {isOpen && (
-        <div className="bg-popover absolute top-full right-0 z-50 mt-1 flex w-56 flex-col gap-1 rounded-lg border p-2 text-xs shadow-lg">
-          <p className="text-muted-foreground px-1 pb-1">{autoScopeText()}</p>
-          <Button
-            size="sm"
-            variant="outline"
-            className="border-destructive/60 justify-start"
-            disabled={isBusy}
-            onClick={() => void setPlan({ mode: 'off' })}
-          >
-            {t('autoApprove.turnOff')}
-          </Button>
-          {error && (
-            <p role="alert" className="text-status-error px-1">
-              {error}
-            </p>
-          )}
-          <Button
-            size="sm"
-            variant="ghost"
-            className="justify-start"
-            onClick={() => {
-              setView('settings')
-              setIsOpen(false)
-            }}
-          >
-            {t('autoApprove.changeInSettings')}
-          </Button>
-        </div>
+      {error && (
+        <p role="alert" className="text-status-error px-1">
+          {error}
+        </p>
       )}
+      <Button
+        size="sm"
+        variant="ghost"
+        className="justify-start"
+        onClick={() => {
+          setView('settings')
+          setIsOpen(false)
+        }}
+      >
+        {t('autoApprove.changeInSettings')}
+      </Button>
+    </div>
+  )
+  return (
+    <div ref={ref} className={cn('relative [-webkit-app-region:no-drag]', className)}>
+      <Button size="sm" variant="outline" className="border-status-working/60 text-status-working max-w-full shrink-0 px-2" onClick={() => setIsOpen((v) => !v)} aria-label={activeLabel} aria-expanded={isOpen} title={activeLabel + (remaining ? ` · ${remaining}` : '')}>
+        <BotIcon />
+        <span className="min-w-0 truncate">{isCompact ? remaining : activeLabel + (remaining ? ` · ${remaining}` : '')}</span>
+      </Button>
+      {isOpen && (opens === 'up' ? createPortal(pop, document.body) : pop)}
     </div>
   )
 }

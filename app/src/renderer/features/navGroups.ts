@@ -89,6 +89,13 @@ export function tourTarget(groups: NavGroupDef[], view: View): string {
 }
 
 /**
+ * 화면 안에 묶음 탭을 스스로 그리는 화면 — 위쪽 탭 줄(NavTabs)을 빼서 제목 위에 '묶음 이름 / 탭' 줄이 겹쳐 나오지 않게 한다.
+ * 보고·결과물(gallery): 시안 results.js는 제목·설명·필터 뒤 곧바로 목록이고, 하루 기록은 목록 판 탭('업무별 결과 · 하루 기록')·
+ * 머리 '하루 기록 보기'(폰은 ⋯ 메뉴)·오른쪽 요약 카드로 간다. 하루 기록(report) 화면은 돌아갈 길로 탭 줄을 그대로 둔다
+ */
+export const OWN_TAB_VIEWS: ReadonlySet<View> = new Set<View>(['gallery'])
+
+/**
  * 묶음 화면 위쪽 탭 줄을 그릴지. PC에서는 '대화' 묶음(단체방·회의실)이 왼쪽 방 목록의 회의실 줄로 오가므로 탭 줄을 뺀다.
  * 폰은 방 목록이 없어 그대로 탭 줄을 쓴다 (PhoneShell은 이 함수를 부르지 않는다)
  */

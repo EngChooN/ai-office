@@ -1,7 +1,7 @@
 // 새 업무 창 (대표 확정, 시안 report/a/dlg-work.js new·new-detail). store.newTask가 있으면 열린다 — 보드 머리·오늘의 업무 '＋ 새 업무', 폰 아래 ＋.
 // 칸: 무엇을(필수) → 누구에게(직원 → 팀) → 프로젝트 → 자세한 설명 → 첨부 → 자세히(매뉴얼) → 고급(중간 확인 없이).
 // 버튼: [취소] [할 일에 넣기] [▶ 맡기고 시작] — 담당을 안 고르면 맡기고 시작은 끄고 이유를 적는다. 쓰던 내용은 닫아도 남는다(lib/drafts)
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { FileIcon, ImageIcon, PaperclipIcon, PlayIcon, XIcon } from 'lucide-react'
 import { useShallow } from 'zustand/react/shallow'
 import { Button } from '@/components/ui/button'
@@ -17,7 +17,10 @@ import { IS_REMOTE_SCREEN } from '@/shell'
 import { useOffice } from '@/store'
 import { t } from '@shared/i18n'
 import { roleLabel } from '@shared/roleLabel'
-import { clockLabel, More } from './parts'
+import type { Attachment, Task } from '@shared/types'
+import { createThenStartManual, type CreatedCard } from './newTaskSend'
+import { Adv } from '../talkKit'
+import { clockLabel } from './parts'
 import { WorkDialog } from './WorkDialog'
 
 const K = 'work:new:'
@@ -38,6 +41,12 @@ export function NewTaskDialog() {
   const [isAutonomous, setIsAutonomous] = useDraft(`${K}auto`, false)
   const files = useDraftAttachments(`${K}files`)
   const [savedAt, setSavedAt] = useState<number | null>(null)
+  // 만들었지만 매뉴얼 시작이 실패한 카드 — 같은 입력으로 다시 보내면 이 카드로 시작만 다시 한다. 사용자가 창을 닫으면(취소) 잊는다
+  const createdRef = useRef<CreatedCard<Task, Attachment> | null>(null)
+  const dismiss = () => {
+    createdRef.current = null
+    close()
+  }
 
   // 미리 채울 값 (카드 '새 하위 업무', 직원 '업무 맡기기' 등) — 창을 열 때마다 한 번
   useEffect(() => {
@@ -90,26 +99,36 @@ export function NewTaskDialog() {
     setIsAutonomous(false)
     files.clear()
     close()
-    try {
-      const attachments = await files.upload(kept.files)
-      const [kind, scopeId, manualName] = kept.manual.split('|')
-      const useManual = isStart && Boolean(manualName)
-      const task = await window.office.createTask({
-        title: kept.title.trim(),
-        detail: kept.detail.trim(),
-        teamId: target?.teamId ?? null,
-        labId: kept.labId || null,
-        attachments,
-        assigneeId: target?.assigneeId ?? null,
-        parentId,
-        start: isStart && !useManual && Boolean(target),
-        ...(kept.isAutonomous && !IS_REMOTE_SCREEN ? { isAutonomous: true } : {}),
-      })
-      if (useManual) await window.office.startRun({ manualName, scope: { kind: kind as 'lab' | 'team', id: scopeId }, input: `${task.title}${task.detail ? `\n${task.detail}` : ''}`, attachments, taskId: task.id })
+    const [kind, scopeId, manualName] = kept.manual.split('|')
+    const useManual = isStart && Boolean(manualName)
+    // 같은 입력이면 같은 카드 — 매뉴얼 시작만 실패해 다시 보낼 때 카드를 또 만들지 않게 기억해 둔 카드와 맞춰 본다
+    const key = JSON.stringify([kept.title.trim(), kept.detail.trim(), kept.who, kept.labId, kept.isAutonomous, parentId, kept.files.map((f) => [f.name, f.size, f.type])])
+    const res = await createThenStartManual({
+      key,
+      remembered: createdRef.current,
+      upload: () => files.upload(kept.files),
+      createTask: (attachments) =>
+        window.office.createTask({
+          title: kept.title.trim(),
+          detail: kept.detail.trim(),
+          teamId: target?.teamId ?? null,
+          labId: kept.labId || null,
+          attachments,
+          assigneeId: target?.assigneeId ?? null,
+          parentId,
+          start: isStart && !useManual && Boolean(target),
+          ...(kept.isAutonomous && !IS_REMOTE_SCREEN ? { isAutonomous: true } : {}),
+        }),
+      startManual: useManual
+        ? (task, attachments) => window.office.startRun({ manualName, scope: { kind: kind as 'lab' | 'team', id: scopeId }, input: `${task.title}${task.detail ? `\n${task.detail}` : ''}`, attachments, taskId: task.id })
+        : null,
+    })
+    createdRef.current = res.ok ? null : res.created
+    if (res.ok) {
       setWho('')
       setLabId('')
       showToast(isStart && target ? t('wk.toast.started', { name: target.name }) : t('wk.toast.added'))
-    } catch {
+    } else {
       setTitle((v) => keepNewer(v, kept.title))
       setDetail((v) => keepNewer(v, kept.detail))
       setManual((v) => v || kept.manual)
@@ -123,7 +142,7 @@ export function NewTaskDialog() {
   return (
     <WorkDialog
       open
-      onOpenChange={(o) => !o && close()}
+      onOpenChange={(o) => !o && dismiss()}
       isFull
       isVertical
       title={t('wk.board.new')}
@@ -131,7 +150,7 @@ export function NewTaskDialog() {
       left={!canStart && <span className="text-muted-foreground text-[13px] leading-5 phone:text-base phone:leading-6">{t('wk.new.why')}</span>}
       actions={
         <>
-          <Button variant="outline" onClick={close}>
+          <Button variant="outline" onClick={dismiss}>
             {t('common.cancel')}
           </Button>
           <Button variant="secondary" disabled={!title.trim()} onClick={() => void send(false)}>
@@ -228,7 +247,7 @@ export function NewTaskDialog() {
         <span className="text-muted-foreground text-[13px] phone:text-base">{t('wk.new.attachHelp')}</span>
       </div>
       {manualOptions.length > 0 && (
-        <More label={t('wk.new.more')} defaultOpen={Boolean(manualPick)}>
+        <Adv label={t('wk.new.more')} note={t('wk.new.manual')} defaultOpen={Boolean(manualPick)}>
           <label className="flex flex-col gap-1.5">
             <span className={label}>{t('wk.new.manual')}</span>
             <NativeSelect value={manualPick} onChange={(e) => setManual(e.target.value)} className="w-full">
@@ -241,10 +260,10 @@ export function NewTaskDialog() {
             </NativeSelect>
             <span className="text-muted-foreground text-[13px] phone:text-base">{t('wk.new.manualHelp')}</span>
           </label>
-        </More>
+        </Adv>
       )}
       {!IS_REMOTE_SCREEN && (
-        <More label={t('wk.new.adv')} defaultOpen={isAutonomous}>
+        <Adv label={t('wk.new.adv')} note={t('wk.new.advNote')} defaultOpen={isAutonomous}>
           <button type="button" role="switch" aria-checked={isAutonomous} onClick={() => setIsAutonomous(!isAutonomous)} className="focus-ring flex min-w-0 items-start gap-3 rounded-(--r-in) text-left phone:min-h-12 phone:items-center">
             <span className="min-w-0 flex-1">
               <b className="block text-sm leading-5 phone:text-base phone:leading-6">{t('wk.new.auto')}</b>
@@ -252,7 +271,7 @@ export function NewTaskDialog() {
             </span>
             <SwitchTrack checked={isAutonomous} className="mt-0.5" />
           </button>
-        </More>
+        </Adv>
       )}
     </WorkDialog>
   )

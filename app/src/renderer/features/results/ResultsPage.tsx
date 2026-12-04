@@ -10,6 +10,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Input } from '@/components/ui/input'
 import { Page } from '@/components/ui/page'
 import { liveDemoOf } from '@/features/DemoStageHost'
+import { PaneTabs } from '@/features/today/parts'
 import { showToast } from '@/lib/toast'
 import { cn } from '@/lib/utils'
 import { useOffice, useWorkMode } from '@/store'
@@ -205,6 +206,7 @@ export function ResultsPage() {
                   now={now}
                   onSelect={select}
                   onMore={() => setLimit((n) => n + RESULTS_PAGE)}
+                  onDailyLog={openDailyLog}
                 />
               )}
             </div>
@@ -378,7 +380,7 @@ function dayLabel(key: DayKey, now: number): string {
   }
 }
 
-/** 목록 판: 머리 '완료·보관 n' → 날짜 묶음 → 줄 → 'n건 더 보기' */
+/** 목록 판: 탭 '업무별 결과 n · 하루 기록' → 머리 '완료·보관 n' → 날짜 묶음 → 줄 → 'n건 더 보기' (시안 results.js list()) */
 function ResultList({
   groups,
   count,
@@ -390,6 +392,7 @@ function ResultList({
   now,
   onSelect,
   onMore,
+  onDailyLog,
 }: {
   groups: ReturnType<typeof groupByDay<GalleryEntry>>
   count: number
@@ -401,6 +404,7 @@ function ResultList({
   now: number
   onSelect: (id: string) => void
   onMore: () => void
+  onDailyLog: () => void
 }) {
   const isRange = filter.period === 'all'
   const note = filter.query.trim()
@@ -410,6 +414,16 @@ function ResultList({
       })
   return (
     <Pane>
+      {/* 하루 기록은 따로 화면(report)이라 탭을 누르면 그 화면으로 간다 — 위쪽 묶음 탭 줄 대신 (navGroups OWN_TAB_VIEWS) */}
+      <PaneTabs<'byTask' | 'dailyLog'>
+        label={t('v2results.tabs')}
+        value="byTask"
+        onChange={(v) => v === 'dailyLog' && onDailyLog()}
+        options={[
+          { value: 'byTask', label: t('v2results.tab.byTask'), n: fmtNumber(count) },
+          { value: 'dailyLog', label: t('v2results.tab.dailyLog') },
+        ]}
+      />
       <div className="flex min-w-0 flex-wrap items-baseline justify-between gap-2 px-4 pt-4 pb-1">
         <h2 className="m-0 text-[15px] leading-[22px] font-bold">
           {t('v2results.listTitle')} <span className="text-primary">{fmtNumber(count)}</span>

@@ -12,6 +12,7 @@ export default {
   'navGroup.shop': { ko: '꾸미기 상점', en: 'Decor shop', ja: 'デコショップ', zh: '装饰商店' },
   'navGroup.payroll': { ko: 'AI 사용 비용', en: 'AI usage cost', ja: 'AI利用コスト', zh: 'AI使用费用' },
   'navGroup.more': { ko: '더 보기', en: 'More', ja: 'もっと見る', zh: '更多' },
+  'sidebar.label': { ko: '주요 메뉴', en: 'Main menu', ja: 'メインメニュー', zh: '主菜单' },
   'shell.newTask': { ko: '새 업무', en: 'New task', ja: '新しい業務', zh: '新任务' },
   'toast.close': { ko: '닫기', en: 'Close', ja: '閉じる', zh: '关闭' },
 } satisfies Record<string, { ko: string; en: string; ja: string; zh: string }>

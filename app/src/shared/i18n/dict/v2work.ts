@@ -247,6 +247,7 @@ export default {
   'wk.new.manualNone': { ko: '쓰지 않음', en: "Don't use", ja: '使わない', zh: '不使用' },
   'wk.new.manualHelp': { ko: '고르면 맡기고 시작할 때 매뉴얼 단계대로 직원이 이어서 해요', en: 'If chosen, staff follow the manual steps when you start', ja: '選ぶと、開始時にマニュアルの段階通りにスタッフが進めます', zh: '选择后，开始时员工会按手册步骤接力完成' },
   'wk.new.adv': { ko: '고급', en: 'Advanced', ja: '詳細設定', zh: '高级' },
+  'wk.new.advNote': { ko: '중간 확인 없이 끝까지', en: 'Finish without check-ins', ja: '途中確認なしで最後まで', zh: '中途不确认，一直做完' },
   'wk.new.auto': { ko: '중간 확인 없이 끝까지 하게 하기', en: 'Let them finish without check-ins', ja: '途中確認なしで最後までやらせる', zh: '中途不确认，一直做完' },
   'wk.new.autoDesc': { ko: '기획 확인·결과 검토를 건너뛰어요. 설치·돈·외부 보내기는 그래도 물어봐요.', en: 'Skips plan checks and result reviews. Installs, money, and sending outside still ask you.', ja: '企画確認・結果レビューを省きます。インストール・お金・外部送信は確認します。', zh: '跳过计划确认和结果审核。安装、花钱、对外发送仍会询问你。' },
   'wk.new.todo': { ko: '할 일에 넣기', en: 'Add to waiting', ja: '待機に入れる', zh: '加入待办' },

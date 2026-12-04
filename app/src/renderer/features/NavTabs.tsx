@@ -2,10 +2,10 @@ import { cn } from '@/lib/utils'
 import { useOffice, useWorkMode } from '@/store'
 import { t } from '@shared/i18n'
 import { notifiableVersion, updateActions, useUpdateStore } from '@/lib/update'
-import { NAV_GROUP_DEFS, groupOfView, visibleTabs } from './navGroups'
+import { NAV_GROUP_DEFS, OWN_TAB_VIEWS, groupOfView, visibleTabs } from './navGroups'
 import { useNavBadges } from './nav'
 
-/** 묶음 화면 위쪽 탭 줄 (PC·폰 공용). 탭이 하나뿐인 묶음(비서·사무실·결재함·상점)이나 업무 모드에서 하나만 남으면 숨긴다 */
+/** 묶음 화면 위쪽 탭 줄 (PC·폰 공용). 탭이 하나뿐인 묶음(비서·사무실·결재함·상점)이나 업무 모드에서 하나만 남으면, 또 화면이 탭을 스스로 그리면(OWN_TAB_VIEWS) 숨긴다 */
 export function NavTabs() {
   const view = useOffice((s) => s.view)
   const setView = useOffice((s) => s.setView)
@@ -14,7 +14,8 @@ export function NavTabs() {
   const newVersion = notifiableVersion(useUpdateStore((s) => s.status))
   const group = groupOfView(NAV_GROUP_DEFS, view)
   const tabs = group ? visibleTabs(group, isWorkMode) : []
-  if (tabs.length < 2) return null
+  // 화면이 스스로 묶음 탭을 그리면(보고·결과물) 위쪽 줄은 뺀다
+  if (tabs.length < 2 || OWN_TAB_VIEWS.has(view)) return null
 
   return (
     // 시안 .seg: PC는 회색 트랙 안 흰 선택 알약. 폰은 하나씩 떨어진 유리 알약(가로로 밀어 본다, 시안 .hscroll>.tabs)

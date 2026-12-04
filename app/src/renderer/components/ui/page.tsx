@@ -1,4 +1,5 @@
 import * as React from 'react'
+import { ToastBand } from '@/lib/toast'
 import { cn } from '@/lib/utils'
 
 /**
@@ -6,6 +7,7 @@ import { cn } from '@/lib/utils'
  * 머리(제목·설명·버튼)는 본문과 같은 스크롤 안에 붙어 있어, 내리면 내용이 머리 밑으로 흐리게 지나간다(.head-blur).
  * fill: 본문이 남은 높이를 꽉 채우고 스크롤을 스스로 맡는 화면(업무 보드·비서 등) — 틀은 스크롤하지 않는다.
  * 폰: 위 막대가 화면 이름을 보여 주므로 머리에는 버튼만 남긴다. 위 막대·아래 탭 밑으로 지나가게 --phone-head/--phone-foot만큼 비운다(PhoneShell)
+ * toastBand: 알림을 떠 있는 카드 대신 본문 맨 위 띠로 받는 화면(업무 보드). 띠는 페이지 제목 위에 둔다 (시안 kit.js R.shell: main 안 takeToasts() 다음에 phead)
  */
 function Page({
   title,
@@ -13,6 +15,7 @@ function Page({
   actions,
   className,
   fill = false,
+  toastBand = false,
   children,
 }: {
   title: string
@@ -20,6 +23,7 @@ function Page({
   actions?: React.ReactNode
   className?: string
   fill?: boolean
+  toastBand?: boolean
   children: React.ReactNode
 }) {
   // 머리 높이를 --page-head-h로 알려 준다 — 본문 안 sticky 요소(설정 분류 메뉴 등)가 머리 밑에 붙게
@@ -42,6 +46,8 @@ function Page({
         fill ? 'overflow-hidden' : 'overflow-y-auto',
       )}
     >
+      {/* 알림이 있을 때만 그린다(없으면 빈 자리도 없다). 머리(sticky)보다 먼저라 내리면 띠는 같이 올라가고 머리만 붙어 남는다 */}
+      {toastBand && <ToastBand className="shrink-0 px-6 pt-4 phone:px-4 phone:pt-2 short:pt-1.5" />}
       <header
         ref={headRef}
         className={cn(

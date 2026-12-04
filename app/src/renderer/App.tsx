@@ -1,10 +1,9 @@
-import { Suspense, useEffect, useMemo, useState } from 'react'
-import { BellIcon, SearchIcon, StoreIcon, UserPlusIcon } from 'lucide-react'
+import { Suspense, useEffect, useState } from 'react'
+import { StoreIcon, UserPlusIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { CoachTour } from '@/features/CoachTour'
 import { Onboarding } from '@/features/Onboarding'
-import { TutorialChip, TutorialDone, TutorialGuide, TutorialPicker } from '@/features/Tutorial'
-import { HelpButton } from '@/features/HelpMenu'
+import { TutorialDone, TutorialGuide, TutorialPicker } from '@/features/Tutorial'
 import { HireDialog } from '@/features/HireDialog'
 import { QuickStartDialog } from '@/features/QuickChat'
 import { NavTabs } from '@/features/NavTabs'
@@ -18,26 +17,20 @@ import { UpdateNotice } from '@/features/AppUpdate'
 import { RemoteLanNotice, RemoteUpgradeNotice } from '@/features/RemoteUpgradeNotice'
 import { ProviderBanner } from '@/features/ProviderBanner'
 import { QuickSecretary } from '@/features/secretary/QuickSecretary'
-import { AutoApproveBadge } from '@/features/AutoApprove'
-import { MOD_KEY } from '@/lib/platform'
 import { IS_MOBILE_SHELL, IS_REMOTE_SCREEN } from '@/shell'
-import { WorkspaceBand, WorkspaceSwitcher } from '@/features/workspace/WorkspaceSwitcher'
-import { PlanUsageChip } from '@/features/PlanUsageCard'
-import { chipEngines } from '@shared/planUsageChip'
-import { formatWon } from '@shared/economy'
+import { WorkspaceBand } from '@/features/workspace/WorkspaceSwitcher'
 import { PhoneShell } from '@/layout/PhoneShell'
 import { preloadPages, renderPage, retryPage } from '@/layout/pages'
 import { LoadErrorBoundary } from '@/components/load-error-boundary'
 import { useLayout } from '@/layout/useLayout'
 import { useLang } from '@/lib/i18n'
-import { connectOffice, useOffice, useWorkMode } from './store'
+import { connectOffice, useOffice } from './store'
 import { ToastHost } from '@/lib/toast'
 import { NewTaskDialog } from '@/features/work/NewTaskDialog'
 import { WorkDialogs } from '@/features/work/WorkDialogs'
 import { pruneDrafts } from '@/lib/drafts'
 import { keyName } from '@/lib/keyName'
 import { t } from '@shared/i18n'
-import { DuoIcon } from '@/components/duo-icon'
 
 export default function App() {
   useEffect(() => connectOffice(), [])
@@ -128,66 +121,26 @@ function AppBody() {
 
 function DesktopShell({ children }: { children?: React.ReactNode }) {
   const view = useOffice((s) => s.view)
-  const setView = useOffice((s) => s.setView)
   const staff = useOffice((s) => s.staff)
   const isLoaded = useOffice((s) => s.isLoaded)
-  const funds = useOffice((s) => s.funds)
-  const isWorkMode = useWorkMode()
-  const planUsage = useOffice((s) => s.planUsage)
-  const codexUsage = useOffice((s) => s.codexUsage)
-  const usageEngines = useMemo(
-    () => chipEngines({ claude: planUsage, codex: codexUsage ?? [] }, new Set(staff.map((s) => s.provider))),
-    [planUsage, codexUsage, staff],
-  )
-  const setHireOpen = useOffice((s) => s.setHireOpen)
 
-  const waitingCount = staff.filter((s) => s.status === 'waiting').length
-
+  // 시안(kit.js R.shell): 맨 위 막대 없이 로고·메뉴는 왼쪽 메뉴판, 본문 제목은 위에서 바로 시작한다.
+  // 옛 위 막대의 로고·잔액·사용량·연습 표시·도움말·자동 승인·확인 필요·찾기(⌘K)·직원 추가는 메뉴판(Sidebar) 위·아래로 옮겼다.
+  // 창 끌기: 맥은 메뉴판 맨 위 줄(신호등 자리)·로고 줄 빈 곳과 본문 맨 위 12px 줄. 윈도우는 오른쪽 위 창 버튼(main titleBarOverlay height 44)이
+  // 본문·직원 패널 버튼을 덮지 않게 맨 위 44px을 끄는 줄로 남긴다. 안드로이드 태블릿은 끌 창이 없어 줄을 두지 않는다
   return (
     <div className="flex h-full flex-col">
-      {/* 상단 바를 창 드래그 영역으로 쓴다. 맥은 왼쪽 신호등 자리, 윈도우는 오른쪽 위 창 버튼(최소화·최대화·닫기) 자리를 비운다.
-          높이는 창 버튼(main titleBarOverlay height 44)과 맞춘 고정 44px. 막대 자체는 바탕에 바로, 버튼만 하나씩 유리(index.css .pc-header) */}
-      <header className="pc-header flex h-[44px] shrink-0 items-center gap-2 pr-3 pl-20 [-webkit-app-region:drag] win:pr-[144px] win:pl-3 android:pl-3">
-        {/* 연결 PC가 없으면 지금과 같은 'AI Office' 글자, 있으면 PC 전환 드롭다운 */}
-        <WorkspaceSwitcher />
-        {!isWorkMode && (
-          <button
-            type="button"
-            onClick={() => setView('shop')}
-            className="bg-fill hover:bg-fill-hover flex h-8 shrink-0 items-center rounded-full px-3 text-xs font-semibold tabular-nums [-webkit-app-region:no-drag]"
-            title={t('shell.funds.title')}
-          >
-            <DuoIcon name="money" size={14} className="mr-1" />{formatWon(funds)}
-          </button>
-        )}
-        {/* 실제 한도는 엔진 플랜 사용률 (앱이 환산하던 $·예산 대신) — 직원이 쓰는 엔진만, 둘 다면 엔진 이름을 붙여 */}
-        <PlanUsageChip engines={usageEngines} onOpen={() => setView('payroll')} />
-        <TutorialChip />
-        <div className="ml-auto flex shrink-0 items-center gap-1 [-webkit-app-region:no-drag]">
-          <HelpButton className="mr-1" />
-          <AutoApproveBadge />
-          {waitingCount > 0 && (
-            <Button size="sm" variant="outline" data-keep-color className="text-status-waiting" onClick={() => setView('inbox')}>
-              <BellIcon /> {t('shell.needsAttention', { n: waitingCount })}
-            </Button>
-          )}
-          <Button size="sm" variant="outline" onClick={() => useOffice.getState().setQuickSecretaryOpen(true)}>
-            <SearchIcon /> {t('v2sec.topbar')} <span className="text-muted-foreground text-[11px]">{MOD_KEY}K</span>
-          </Button>
-          <Button size="sm" onClick={() => setHireOpen(true)} data-tour="hire">
-            <UserPlusIcon /> {t('shell.hire')}
-          </Button>
-        </div>
-      </header>
-      {/* 다른 PC 화면(원격 창)일 때만: 'OO의 사무실을 보는 중' 띠와 끊김 안내 */}
-      <WorkspaceBand />
-      {/* 빠른 대화 임시 직원만 있으면 아직 빈 사무실이다 */}
-      {isLoaded && !staff.some((s) => !s.isQuick) && <EmptyOfficeHint />}
-      {/* 공급자 연결은 PC에서 (휴대폰에서 누르면 휴대폰 설정 화면으로 가 버린다) */}
-      {!IS_REMOTE_SCREEN && <ProviderBanner />}
-      <div className="relative flex min-h-0 flex-1 overflow-hidden pt-1">
+      <div aria-hidden className="hidden h-[44px] shrink-0 [-webkit-app-region:drag] win:block" />
+      <div className="relative flex min-h-0 flex-1 overflow-hidden">
         <Sidebar />
         <main className="flex min-h-0 min-w-0 flex-1 flex-col">
+          <div aria-hidden className="h-3 shrink-0 [-webkit-app-region:drag] win:hidden android:h-1" />
+          {/* 다른 PC 화면(원격 창)일 때만: 'OO의 사무실을 보는 중' 띠와 끊김 안내 */}
+          <WorkspaceBand />
+          {/* 빠른 대화 임시 직원만 있으면 아직 빈 사무실이다 (시안 shell empty: 본문 맨 위 띠) */}
+          {isLoaded && !staff.some((s) => !s.isQuick) && <EmptyOfficeHint />}
+          {/* 공급자 연결은 PC에서 (휴대폰에서 누르면 휴대폰 설정 화면으로 가 버린다) */}
+          {!IS_REMOTE_SCREEN && <ProviderBanner />}
           {/* '대화' 묶음은 왼쪽 방 목록의 회의실 줄로 오가므로 PC에서는 탭 줄을 그리지 않는다 */}
           {showsTabRow(groupOfView(NAV_GROUP_DEFS, view)?.id, 'desktop') && <NavTabs />}
           <div className="min-h-0 flex-1">

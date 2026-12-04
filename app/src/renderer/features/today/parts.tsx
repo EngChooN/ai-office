@@ -62,7 +62,7 @@ export function Pane({ className, children, pad = false, ...rest }: { className?
 }
 
 /** 판 맨 위 탭 (시안 .tabs, 모서리와 동심원이 되게 --tab-inset 띄움) */
-export function PaneTabs<T extends string>({ value, onChange, options, label }: { value: T; onChange: (v: T) => void; options: { value: T; label: string; n: number | string }[]; label: string }) {
+export function PaneTabs<T extends string>({ value, onChange, options, label }: { value: T; onChange: (v: T) => void; options: { value: T; label: string; n?: number | string }[]; label: string }) {
   return (
     <div className="phone:mx-2.5 phone:mt-2.5 mx-[13px] mt-[13px]">
       <Segmented
@@ -76,7 +76,8 @@ export function PaneTabs<T extends string>({ value, onChange, options, label }: 
           value: o.value,
           label: (
             <>
-              {o.label} <span className="text-muted-foreground tabular-nums">{o.n}</span>
+              {o.label}
+              {o.n != null && <span className="text-muted-foreground tabular-nums"> {o.n}</span>}
             </>
           ),
         }))}
