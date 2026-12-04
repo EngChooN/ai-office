@@ -1,6 +1,7 @@
 // 오늘의 업무·결재함이 같이 쓰는 '처리 대기' 계산 (dev-plan §2 today·inbox) — 화면 글자 없이 스냅샷 조각만으로 계산한다(테스트 가능)
 // 처리 대기 = 직원 결재(허락 요청·질문) + 기획 확인 + 매뉴얼 단계 확인 + 회의 결정 + 결과 검토 + 실패해 할 일로 돌아온 카드 (+ 앱 밖 직원 대기)
-import type { Approval, Meeting, MeetingDecision, ProcessRun, Staff, Task } from './types.ts'
+import type { Approval, EffectVerb, Meeting, MeetingDecision, ProcessRun, Staff, Task, WorkState } from './types.ts'
+import { hintVerbs } from './approvalGuess.ts'
 import { pendingMeetingDecisions } from './meetingDecisions.ts'
 import { countsAsStaff } from './quickChat.ts'
 
@@ -105,4 +106,85 @@ export function officeCounts(staff: readonly Staff[]): { working: number; waitin
   const working = real.filter((s) => s.status === 'working').length
   const waiting = real.filter((s) => s.status !== 'working' && (s.status === 'waiting' || s.approvals.length > 0)).length
   return { working, waiting, idle: real.length - working - waiting }
+}
+
+// ── 화면이 같이 쓰는 작은 계산 (글자 없이) ──
+
+/** 기다린·일한 시간 나누기: 일·시간·분 (1분 미만은 0분) */
+export function durationParts(ms: number): { d: number; h: number; m: number } {
+  const min = Math.max(0, Math.floor(ms / 60_000))
+  return { d: Math.floor(min / 1440), h: Math.floor((min % 1440) / 60), m: min % 60 }
+}
+
+export type DayBucket = 'today' | 'yesterday' | 'earlier'
+
+/** 완료·보관 날짜 묶음: 오늘 / 어제 / 그 전 (PC 시간 자정 기준) */
+export function dayBucket(ts: number, now: number): DayBucket {
+  const midnight = new Date(now)
+  midnight.setHours(0, 0, 0, 0)
+  const start = midnight.getTime()
+  if (ts >= start) return 'today'
+  const y = new Date(start)
+  y.setDate(y.getDate() - 1)
+  return ts >= y.getTime() ? 'yesterday' : 'earlier'
+}
+
+/** 찾기: 낱말이 비었으면 모두, 아니면 칸 중 하나라도 들어 있으면 (대소문자 무시) */
+export function matchesQuery(fields: readonly (string | null | undefined)[], query: string): boolean {
+  const q = query.trim().toLowerCase()
+  if (!q) return true
+  return fields.some((f) => !!f && f.toLowerCase().includes(q))
+}
+
+/** 업무 카드 처리 이력: 단계 시각 기록(history)이 있으면 그것, 옛 카드면 만든 때(+ 끝난 카드는 마지막 바뀐 때)만 */
+export function taskTimeline(task: Pick<Task, 'history' | 'createdAt' | 'updatedAt' | 'status'>): { state: WorkState; at: number }[] {
+  if (task.history?.length) return task.history
+  const out: { state: WorkState; at: number }[] = [{ state: 'queued', at: task.createdAt }]
+  if (task.status === 'done' && task.updatedAt > task.createdAt) out.push({ state: 'done', at: task.updatedAt })
+  return out
+}
+
+/** 승인하면 바뀌는 것 (결재 상세 '실행하면 바뀌는 것'·영향 한 줄). 모르는 것은 unknown — 안전하다고 지어내지 않는다 */
+export interface ApprovalImpact {
+  /** 파일: 안 바뀜 · 새로 만듦 · 고침 · 지움 · 모름 */
+  files: 'none' | 'create' | 'modify' | 'delete' | 'unknown'
+  /** 밖과 주고받기: 없음 · 받아오기만 · 밖으로 보냄 · 모름 */
+  outside: 'none' | 'fetch' | 'send' | 'unknown'
+  /** 프로그램 설치 */
+  install: boolean
+  /** 프로그램·스크립트 실행 (안에서 무엇을 할지는 모른다) */
+  run: boolean
+  /** 관리자 권한·시스템 설정 */
+  system: boolean
+}
+
+const READ_TOOLS = new Set(['Read', 'Glob', 'Grep', 'LS', 'NotebookRead', 'TodoWrite'])
+const EDIT_TOOLS = new Set(['Edit', 'MultiEdit', 'NotebookEdit'])
+
+export function approvalImpact(a: Pick<Approval, 'toolName' | 'summary' | 'effectGuess'>): ApprovalImpact {
+  const base: ApprovalImpact = { files: 'none', outside: 'none', install: false, run: false, system: false }
+  if (READ_TOOLS.has(a.toolName)) return base
+  if (a.toolName === 'Write') return { ...base, files: 'create' }
+  if (EDIT_TOOLS.has(a.toolName)) return { ...base, files: 'modify' }
+  if (a.toolName === 'WebFetch' || a.toolName === 'WebSearch') return { ...base, outside: 'fetch' }
+  if (a.toolName !== 'Bash') return { ...base, files: 'unknown', outside: 'unknown' }
+  const verbs = new Set<EffectVerb>([...hintVerbs(a.summary), ...(a.effectGuess?.verbs ?? [])])
+  // 아무 낱말도 못 찾았거나 AI도 확신하지 못하면 모른다고 둔다
+  if (verbs.size === 0 || a.effectGuess?.unsure) return { ...base, files: 'unknown', outside: 'unknown', run: verbs.has('run'), install: verbs.has('install'), system: verbs.has('system') }
+  const opaque = verbs.has('run') || verbs.has('system')
+  const files: ApprovalImpact['files'] = verbs.has('delete') ? 'delete' : opaque ? 'unknown' : verbs.has('modify') || verbs.has('install') ? 'modify' : verbs.has('create') ? 'create' : 'none'
+  const outside: ApprovalImpact['outside'] = verbs.has('send') ? 'send' : opaque ? 'unknown' : verbs.has('fetch') || verbs.has('install') ? 'fetch' : 'none'
+  return { files, outside, install: verbs.has('install'), run: verbs.has('run'), system: verbs.has('system') }
+}
+
+/** 결재(허락 요청·질문) 줄 */
+export type ApprovalItem = Extract<PendingItem, { approval: Approval }>
+
+/** 한꺼번에 승인할 수 있는 허락 요청: 질문이 아니고, 직원이 같은 종류(도구)를 묻는 것 — 가장 많은 도구 묶음 */
+export function bulkApprovable(items: readonly PendingItem[]): { toolName: string; items: ApprovalItem[] } | null {
+  const by = new Map<string, ApprovalItem[]>()
+  for (const it of items) if (it.kind === 'approval') by.set(it.approval.toolName, [...(by.get(it.approval.toolName) ?? []), it])
+  let best: { toolName: string; items: ApprovalItem[] } | null = null
+  for (const [toolName, list] of by) if (list.length >= 2 && (!best || list.length > best.items.length)) best = { toolName, items: list }
+  return best
 }

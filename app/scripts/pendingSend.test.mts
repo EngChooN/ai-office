@@ -50,7 +50,8 @@ test('결재 처리 결과: false·오류는 실패(되돌림), true만 성공(�
 })
 
 test('결재 버튼은 모두 같은 훅(useDecide)을 거치고 직접 decide를 부르지 않는다 (카드별 busy·결과)', () => {
-  for (const f of ['ApprovalTab', 'InboxPage', 'ChatPage']) {
+  // 결재함·오늘의 업무 상세는 today/PendingDetail이 같이 쓴다
+  for (const f of ['ApprovalTab', 'today/PendingDetail', 'ChatPage']) {
     const src = read(`src/renderer/features/${f}.tsx`)
     assert.match(src, /useDecide\(a\.id\)/, f)
     assert.doesNotMatch(src.replace(/handleAll[\s\S]*?\n {2}\}\n/, ''), /office\.decide\(a\.id, (true|false)\)/, f)

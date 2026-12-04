@@ -1,4 +1,575 @@
-// 오늘의 업무(첫 화면) — 시안 report/a/today.js. (자리 잡기: 도우미가 채운다)
+// 오늘의 업무(첫 화면) — 시안 report/a/today.js.
+// 목록: 처리 대기(내가 할 일) → 작성하던 업무 지시(이어서 하기) → 진행 중(AI가 하는 일). 오른쪽(넓은 PC): 사무실 숫자 · 최근 결과.
+// 상세: 고른 줄(처리 대기는 결재함과 같은 상세 부품). 폰은 목록 1칸, 상세는 새 화면(뒤로 '오늘').
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { AlertCircleIcon, CheckIcon, CoffeeIcon, FilterIcon, HourglassIcon, PlayIcon, PlusIcon, RotateCcwIcon, SearchIcon, SendIcon, UserPlusIcon } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { Chip } from '@/components/ui/chip'
+import { Input } from '@/components/ui/input'
+import { NativeSelect } from '@/components/ui/select'
+import { Page } from '@/components/ui/page'
+import { readDraft, writeDraft } from '@/lib/drafts'
+import { showToast } from '@/lib/toast'
+import { useOffice, useWorkMode } from '@/store'
+import type { Staff, Task } from '@shared/types'
+import type { GalleryEntry } from '@shared/gallery'
+import { countKinds, currentTaskOf, doneTasks, matchesQuery, officeCounts, pendingQueue, planProgress, runningStaff, type PendingItem, type PendingKind } from '@shared/todayQueue'
+import { countsAsStaff } from '@shared/quickChat'
+import { fmtDate, t } from '@shared/i18n'
+import { useNow } from '../status'
+import { DoneTaskDetail, itemView, KindBadge, PendingDetail, retryTask, RunningDetail, useDecidePhases, type ViewCtx } from './PendingDetail'
+import { Banner, DetailHint, EmptyCard, Face, fmtDur, fmtWhen, hhmm, LoadingNote, MoreLink, Pane, PaneNote, PaneTabs, Row, SectionHead, SkDetail, SkRows, SplitLayout, StatusBadge } from './parts'
+import { openResult } from '@/features/results/useResults'
+
+type Sel = { kind: 'pending'; key: string } | { kind: 'running'; staffId: string } | { kind: 'done'; taskId: string }
+type Tab = 'today' | 'done'
+/** 많음 칩: 전체 · 실패 · 승인(허락·기획·매뉴얼) · 질문(질문·결정·앱 밖) · 검토 */
+type KindChip = 'all' | 'failed' | 'approve' | 'ask' | 'review'
+const CHIP_KINDS: Record<Exclude<KindChip, 'all'>, PendingKind[]> = { failed: ['failed'], approve: ['approval', 'plan', 'run'], ask: ['question', 'decision', 'external'], review: ['review'] }
+/** 처리 대기는 이만큼 넘으면 5줄만 보이고 '모두 보기' */
+const PEND_FOLD = 6
+const PEND_SHOWN = 5
+const DONE_PAGE = 30
+
 export function TodayPage() {
-  return null
+  const isLoaded = useOffice((s) => s.isLoaded)
+  const staff = useOffice((s) => s.staff)
+  const tasks = useOffice((s) => s.tasks)
+  const runs = useOffice((s) => s.runs)
+  const meetings = useOffice((s) => s.meetings)
+  const openNewTask = useOffice((s) => s.openNewTask)
+  const now = useNow(30_000)
+
+  const items = useMemo(() => pendingQueue({ staff, tasks, runs, meetings }), [staff, tasks, runs, meetings])
+  const running = useMemo(() => runningStaff(staff), [staff])
+  const done = useMemo(() => doneTasks(tasks), [tasks])
+  const staffById = useMemo(() => new Map(staff.map((s) => [s.id, s])), [staff])
+  const ctx: ViewCtx = { staffById, tasks, now }
+
+  const [tab, setTab] = useState<Tab>('today')
+  const [query, setQuery] = useState('')
+  const [chip, setChip] = useState<KindChip>('all')
+  const [owner, setOwner] = useState('')
+  const [isAllShown, setIsAllShown] = useState(false)
+  const [doneLimit, setDoneLimit] = useState(DONE_PAGE)
+  // 고른 줄 (폰은 이것이 있을 때만 상세 화면을 연다). 없으면 PC는 맨 위 줄을 보여 준다
+  const [sel, setSel] = useState<Sel | null>(null)
+  const [isPhoneDetail, setIsPhoneDetail] = useState(false)
+  const [justReviewed, setJustReviewed] = useState<string | null>(null)
+  // 처리해서 목록에서 빠진 줄도 상세는 끝 상자와 함께 남긴다
+  const seen = useRef(new Map<string, PendingItem>())
+  for (const it of items) seen.current.set(it.key, it)
+
+  // 새로 실패한 일은 닫을 때까지 남는 알림으로 (처음 열 때 이미 있던 것은 위 띠로만)
+  const failedKeys = useRef<Set<string> | null>(null)
+  useEffect(() => {
+    if (!isLoaded) return
+    const nowFailed = items.filter((x) => x.kind === 'failed')
+    const before = failedKeys.current
+    failedKeys.current = new Set(nowFailed.map((x) => x.key))
+    if (!before) return
+    const fresh = nowFailed.find((x) => !before.has(x.key))
+    if (fresh?.kind === 'failed')
+      showToast({ kind: 'err', title: t('today.toast.failed', { title: fresh.task.title }), desc: fresh.task.failure?.reason, actions: fresh.task.assigneeId ? [{ label: t('pending.retry'), onClick: () => void retryTask(fresh.task) }] : undefined })
+  }, [items, isLoaded])
+
+  const nameOf = (id: string | null) => (id ? (staffById.get(id)?.name ?? '') : '')
+  const kindsOn = chip === 'all' ? null : CHIP_KINDS[chip]
+  const shownItems = items.filter((it) => (!kindsOn || kindsOn.includes(it.kind)) && (!owner || it.staffId === owner) && matchesQuery([itemView(it, ctx).title, nameOf(it.staffId)], query))
+  const shownRunning = running.filter((s) => (!owner || s.id === owner) && matchesQuery([s.name, s.activity, currentTaskOf(s.id, tasks)?.title], query))
+  const shownDone = done.filter((tk) => (!owner || tk.assigneeId === owner) && matchesQuery([tk.title, nameOf(tk.assigneeId)], query))
+  const isFolded = !isAllShown && shownItems.length > PEND_FOLD
+  const visibleItems = isFolded ? shownItems.slice(0, PEND_SHOWN) : shownItems
+  const failed = items.filter((x) => x.kind === 'failed')
+  const realTasks = tasks.filter((tk) => !tk.isPractice)
+  const isEmpty = isLoaded && realTasks.length === 0 && items.length === 0 && running.length === 0
+
+  // 지금 상세에 보일 것
+  const fallback: Sel | null = tab === 'done' ? (shownDone[0] ? { kind: 'done', taskId: shownDone[0].id } : null) : visibleItems[0] ? { kind: 'pending', key: visibleItems[0].key } : shownRunning[0] ? { kind: 'running', staffId: shownRunning[0].id } : null
+  const isValid = (x: Sel | null): x is Sel =>
+    !!x && (x.kind === 'pending' ? seen.current.has(x.key) : x.kind === 'running' ? running.some((s) => s.id === x.staffId) : tasks.some((tk) => tk.id === x.taskId))
+  const cur = isValid(sel) ? sel : fallback
+  // PC는 맨 위 줄을 고른 것으로 붙잡아 둔다 — 처리해서 목록에서 빠져도 그 상세(완료 상자)가 남게
+  const curKey = cur ? JSON.stringify(cur) : ''
+  useEffect(() => {
+    if (!isValid(sel) && cur) setSel(cur)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [curKey])
+  const isPhoneOpen = isPhoneDetail && cur !== null
+  const back = () => setIsPhoneDetail(false)
+  const open = (x: Sel) => {
+    setSel(x)
+    setIsPhoneDetail(true)
+  }
+  const crumbRoot = t('nav.today')
+  const phases = useDecidePhases()
+
+  const head = (
+    <Page
+      title={t('nav.today')}
+      description={fmtDate(now, { month: 'long', day: 'numeric', weekday: 'long' })}
+      actions={
+        <>
+          <div className="phone:w-full relative w-[220px]">
+            <SearchIcon aria-hidden className="text-muted-foreground pointer-events-none absolute top-1/2 left-4 z-10 size-4 -translate-y-1/2" />
+            <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('today.search')} aria-label={t('today.search')} className="h-10 pl-10" />
+          </div>
+          <Button className="phone:hidden" onClick={() => openNewTask()}>
+            <PlusIcon /> {t('shell.newTask')}
+          </Button>
+        </>
+      }
+    >
+      {!isLoaded ? <Loading /> : isEmpty ? <EmptyToday staff={staff} /> : body()}
+    </Page>
+  )
+  return head
+
+  function body() {
+    const counts = countKinds(items)
+    const isMany = items.length > PEND_FOLD
+    const realStaff = staff.filter((s) => s.kind === 'hired' && countsAsStaff(s))
+    return (
+      <div className="flex flex-col gap-4">
+        {failed.length > 0 && failed[0].kind === 'failed' && (
+          <Banner
+            tone="err"
+            title={t('today.banner.failed', { n: failed.length })}
+            desc={t('today.banner.failedDesc', { title: failed[0].task.title })}
+            actions={
+              failed[0].task.assigneeId && (
+                <Button variant="secondary" onClick={() => failed[0].kind === 'failed' && void retryTask(failed[0].task)}>
+                  <RotateCcwIcon /> {t('pending.retry')}
+                </Button>
+              )
+            }
+          />
+        )}
+        {isMany && tab === 'today' && (
+          <div className="flex flex-wrap items-center gap-2">
+            {(
+              [
+                ['all', t('today.chip.all', { n: items.length })],
+                ['failed', t('today.chip.failed', { n: counts.failed })],
+                ['approve', t('today.chip.approve', { n: counts.approval + counts.plan + counts.run })],
+                ['ask', t('today.chip.ask', { n: counts.question + counts.decision + counts.external })],
+                ['review', t('today.chip.review', { n: counts.review })],
+              ] as [KindChip, string][]
+            ).map(([k, label]) => (
+              <Chip key={k} selected={chip === k} onClick={() => setChip(k)}>
+                {label}
+              </Chip>
+            ))}
+            <span className="grow" />
+            <label className="relative inline-flex items-center">
+              <FilterIcon aria-hidden className="text-muted-foreground pointer-events-none absolute left-4 size-4" />
+              <NativeSelect value={owner} onChange={(e) => setOwner(e.target.value)} aria-label={t('today.owner')} className="pl-10">
+                <option value="">{t('today.ownerAll')}</option>
+                {realStaff.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {t('today.ownerIs', { name: s.name })}
+                  </option>
+                ))}
+              </NativeSelect>
+            </label>
+          </div>
+        )}
+        <SplitLayout list={list()} detail={detail()} aside={<TodayAside />} />
+      </div>
+    )
+  }
+
+  function list() {
+    return (
+      <>
+        <Pane>
+          <PaneTabs
+            label={t('nav.today')}
+            value={tab}
+            onChange={(v) => {
+              setTab(v)
+              setSel(null)
+              setIsPhoneDetail(false)
+            }}
+            options={[
+              { value: 'today', label: t('today.tab.today'), n: items.length + running.length },
+              { value: 'done', label: t('pending.tab.done'), n: done.length },
+            ]}
+          />
+          {tab === 'today' ? (
+            <>
+              <SectionHead title={t('today.pending')} n={shownItems.length} note={t('today.pendingNote')} />
+              {visibleItems.length > 0 ? (
+                <div className="mt-1">
+                  {visibleItems.map((it) => {
+                    const v = itemView(it, ctx)
+                    const ph = it.kind === 'approval' ? phases[it.approval.id] : undefined
+                    return (
+                      <Row
+                        key={it.key}
+                        face={<Face staff={v.staff} />}
+                        title={v.title}
+                        kind={v.kind}
+                        badge={ph?.phase === 'busy' ? <StatusBadge tone="info" icon={<PlayIcon className="size-3" />}>{t('pending.badge.busy')}</StatusBadge> : ph?.phase === 'failed' ? <StatusBadge tone="err" icon={<AlertCircleIcon className="size-3" />}>{t('pending.badge.decideFailed')}</StatusBadge> : <KindBadge kind={it.kind} />}
+                        meta={<span>{v.meta}</span>}
+                        isSelected={cur?.kind === 'pending' && cur.key === it.key}
+                        onClick={() => open({ kind: 'pending', key: it.key })}
+                      />
+                    )
+                  })}
+                </div>
+              ) : (
+                <PaneNote>
+                  <CheckIcon className="size-4" aria-hidden /> {query || chip !== 'all' || owner ? t('today.noMatch') : t('today.noPending')}
+                </PaneNote>
+              )}
+              {isFolded && (
+                <div className="border-t border-(--line) px-4">
+                  <MoreLink onClick={() => setIsAllShown(true)}>{t('today.showAll', { n: shownItems.length - PEND_SHOWN })}</MoreLink>
+                </div>
+              )}
+            </>
+          ) : (
+            <>
+              <SectionHead title={t('pending.tab.done')} n={shownDone.length} note={t('today.doneNote')} />
+              {shownDone.length > 0 ? (
+                <div className="mt-1">
+                  {shownDone.slice(0, doneLimit).map((tk) => (
+                    <Row
+                      key={tk.id}
+                      face={<Face staff={tk.assigneeId ? staffById.get(tk.assigneeId) : null} />}
+                      title={tk.title}
+                      badge={<StatusBadge tone="ok" icon={<CheckIcon className="size-3" />}>{t('pending.badge.reviewDone')}</StatusBadge>}
+                      meta={<span>{[nameOf(tk.assigneeId), t('pending.meta.doneAt', { when: fmtWhen(tk.updatedAt, now) })].filter(Boolean).join(' · ')}</span>}
+                      isSelected={cur?.kind === 'done' && cur.taskId === tk.id}
+                      onClick={() => open({ kind: 'done', taskId: tk.id })}
+                    />
+                  ))}
+                </div>
+              ) : (
+                <PaneNote>{t('today.noDone')}</PaneNote>
+              )}
+              {shownDone.length > doneLimit && (
+                <div className="border-t border-(--line) px-4">
+                  <MoreLink onClick={() => setDoneLimit((n) => n + DONE_PAGE)}>{t('today.moreDone', { n: shownDone.length - doneLimit })}</MoreLink>
+                </div>
+              )}
+            </>
+          )}
+        </Pane>
+        {tab === 'today' && <ContinueCards staff={staff} />}
+        {tab === 'today' && (
+          <Pane>
+            <SectionHead title={t('pending.running')} n={shownRunning.length} note={t('today.runningNote')} />
+            {shownRunning.length > 0 ? (
+              <div className="mt-1">
+                {shownRunning.map((s) => {
+                  const task = currentTaskOf(s.id, tasks)
+                  const parent = task?.parentId ? tasks.find((x) => x.id === task.parentId) : task
+                  const prog = parent ? planProgress(parent, tasks) : null
+                  const meta = [s.name, t('pending.meta.for', { dur: fmtDur(now - s.statusSince) }), prog ? t('pending.stepOf', { i: Math.min(prog.done + 1, prog.total), n: prog.total }) : null, task ? t('today.recent', { time: hhmm(task.updatedAt) }) : null].filter(Boolean).join(' · ')
+                  return (
+                    <Row
+                      key={s.id}
+                      face={<Face staff={s} />}
+                      title={task?.title || s.activity || s.name}
+                      badge={<StatusBadge tone="info" icon={<PlayIcon className="size-3" />}>{t('pending.running')}</StatusBadge>}
+                      meta={<span>{meta}</span>}
+                      isSelected={cur?.kind === 'running' && cur.staffId === s.id}
+                      onClick={() => open({ kind: 'running', staffId: s.id })}
+                    />
+                  )
+                })}
+              </div>
+            ) : (
+              <PaneNote>{t('today.noRunning')}</PaneNote>
+            )}
+          </Pane>
+        )}
+      </>
+    )
+  }
+
+  function detail() {
+    if (!cur) return <DetailHint title={t('today.hint.title')} desc={t('today.hint.desc')} />
+    if (cur.kind === 'pending') {
+      const it = items.find((x) => x.key === cur.key) ?? seen.current.get(cur.key)
+      if (!it) return <DetailHint title={t('today.hint.title')} desc={t('today.hint.desc')} />
+      return (
+        <PendingDetail
+          key={it.key}
+          item={it}
+          ctx={ctx}
+          crumb={[crumbRoot]}
+          isPhoneOpen={isPhoneOpen}
+          onBack={back}
+          backLabel={t('today.back')}
+          onReviewed={(task: Task) => {
+            setJustReviewed(task.id)
+            setTab('done')
+            setSel({ kind: 'done', taskId: task.id })
+          }}
+          onShowRecord={() => useOffice.getState().setView('inbox')}
+        />
+      )
+    }
+    if (cur.kind === 'running') {
+      const s = staffById.get(cur.staffId)
+      if (!s) return <DetailHint title={t('today.hint.title')} desc={t('today.hint.desc')} />
+      return <RunningDetail key={s.id} staff={s} task={currentTaskOf(s.id, tasks)} ctx={ctx} runs={runs} isPhoneOpen={isPhoneOpen} onBack={back} crumb={[crumbRoot]} />
+    }
+    const task = tasks.find((x) => x.id === cur.taskId)
+    if (!task) return <DetailHint title={t('today.hint.title')} desc={t('today.hint.desc')} />
+    return <DoneTaskDetail key={task.id} task={task} ctx={ctx} isJustReviewed={justReviewed === task.id} isPhoneOpen={isPhoneOpen} onBack={back} crumb={[crumbRoot]} />
+  }
+}
+
+/** 불러오는 중: 위 띠 + 목록·상세·오른쪽 뼈대 (탭 숫자 '–') */
+function Loading() {
+  return (
+    <div className="flex flex-col gap-4">
+      <LoadingNote text={t('today.loading')} />
+      <SplitLayout
+        list={
+          <>
+            <Pane>
+              <PaneTabs
+                label={t('nav.today')}
+                value="today"
+                onChange={() => {}}
+                options={[
+                  { value: 'today', label: t('today.tab.today'), n: '–' },
+                  { value: 'done', label: t('pending.tab.done'), n: '–' },
+                ]}
+              />
+              <SectionHead title={t('today.pending')} />
+              <SkRows n={3} />
+            </Pane>
+            <Pane>
+              <SectionHead title={t('pending.running')} />
+              <SkRows n={2} />
+            </Pane>
+          </>
+        }
+        detail={<SkDetail />}
+        aside={
+          <Pane pad aria-hidden>
+            <span className="block h-40 rounded-md bg-(--surface-2)" />
+          </Pane>
+        }
+      />
+    </div>
+  )
+}
+
+/** 작성하던 업무 지시 · 이어서 하기 — 직원 지시칸에 적다 만 글(lib/drafts `staff:<id>:draft`) */
+function ContinueCards({ staff }: { staff: Staff[] }) {
+  const [, setTick] = useState(0)
+  const drafts = staff
+    .filter((s) => s.kind === 'hired' && countsAsStaff(s))
+    .map((s) => ({ staff: s, text: readDraft(`staff:${s.id}:draft`, '') }))
+    .filter((d) => d.text.trim())
+    .slice(0, 2)
+  if (!drafts.length) return null
+  return (
+    <>
+      {drafts.map(({ staff: s, text }) => (
+        <Pane key={s.id} pad>
+          <h3 className="phone:text-base m-0 line-clamp-2 text-[15px] leading-[22px] font-semibold [overflow-wrap:anywhere]">{text.split('\n')[0]}</h3>
+          <div className="text-muted-foreground phone:text-base mt-0.5 mb-1.5 text-xs font-semibold">{t('today.continue.label')}</div>
+          <div className="text-muted-foreground phone:text-base text-xs">
+            {t('today.continue.to', { name: s.name })} · <span className="font-semibold text-(--ok)">{t('today.continue.saved')}</span>
+          </div>
+          <div className="mt-4 flex flex-wrap gap-2">
+            <Button variant="secondary" onClick={() => useOffice.getState().select(s.id)}>
+              {t('today.continue.go')}
+            </Button>
+            <Button
+              variant="ghost"
+              onClick={() => {
+                writeDraft(`staff:${s.id}:draft`, '', '')
+                setTick((n) => n + 1)
+              }}
+            >
+              {t('today.continue.clear')}
+            </Button>
+          </div>
+        </Pane>
+      ))}
+    </>
+  )
+}
+
+/** 오른쪽 칸(넓은 PC): 사무실 숫자 · 최근 결과 3줄 */
+function TodayAside() {
+  const staff = useOffice((s) => s.staff)
+  const setView = useOffice((s) => s.setView)
+  const isWorkMode = useWorkMode()
+  const now = useNow(60_000)
+  const counts = officeCounts(staff)
+  const real = staff.filter((s) => s.kind === 'hired' && countsAsStaff(s))
+  const recent = useRecentResults()
+  const staffById = new Map(staff.map((s) => [s.id, s]))
+  return (
+    <>
+      <Pane pad>
+        <div className="mb-2 flex items-center justify-between gap-2">
+          <h3 className="phone:text-base m-0 text-[15px] leading-[22px] font-semibold">{t('today.office')}</h3>
+          {!isWorkMode && <MoreLink onClick={() => setView('map')}>{t('today.officeOpen')}</MoreLink>}
+        </div>
+        {real.length > 0 && (
+          <div className="flex flex-wrap gap-1.5 rounded-(--r-in) bg-(--surface-2) p-2.5">
+            {real.slice(0, 12).map((s) => (
+              <button key={s.id} type="button" title={s.name} aria-label={s.name} onClick={() => useOffice.getState().select(s.id)} className="focus-ring relative rounded-full">
+                <Face staff={s} size={28} />
+                <span aria-hidden className={`absolute -right-0.5 -bottom-0.5 size-2.5 rounded-full ring-2 ring-(--surface-2) ${s.status === 'working' ? 'bg-(--ok)' : s.status === 'waiting' || s.approvals.length ? 'bg-(--wait)' : 'bg-(--status-idle)'}`} />
+              </button>
+            ))}
+          </div>
+        )}
+        <div className="text-muted-foreground phone:text-base mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs">
+          <span className="inline-flex items-center gap-1">
+            <PlayIcon aria-hidden className="size-3" /> {t('today.officeWorking', { n: counts.working })}
+          </span>
+          <span className="inline-flex items-center gap-1">
+            <HourglassIcon aria-hidden className="size-3" /> {t('today.officeWaiting', { n: counts.waiting })}
+          </span>
+          <span className="inline-flex items-center gap-1">
+            <CoffeeIcon aria-hidden className="size-3" /> {t('today.officeIdle', { n: counts.idle })}
+          </span>
+        </div>
+      </Pane>
+      {recent.length > 0 && (
+        <Pane pad>
+          <div className="mb-1 flex items-center justify-between gap-2">
+            <h3 className="phone:text-base m-0 text-[15px] leading-[22px] font-semibold">{t('today.recentResults')}</h3>
+            <MoreLink onClick={() => setView('gallery')}>{t('today.resultsOpen')}</MoreLink>
+          </div>
+          {recent.map((r, i) => (
+            <button key={r.id} type="button" onClick={() => openResult(r.id)} className={`flex w-full min-w-0 items-center gap-2.5 py-2.5 text-left ${i > 0 ? 'border-t border-(--line)' : ''}`}>
+              <Face staff={staffById.get(r.staffId)} size={28} />
+              <span className="min-w-0 flex-1">
+                <b className="phone:text-base block truncate text-sm leading-5 font-semibold">{r.title}</b>
+                <span className="text-muted-foreground phone:text-base text-xs">
+                  {resultKind(r)} · {fmtWhen(r.finishedAt, now)}
+                </span>
+              </span>
+            </button>
+          ))}
+        </Pane>
+      )}
+    </>
+  )
+}
+
+/** '화면 2 · 문서 1' / '보고 · 첨부 없음' */
+function resultKind(r: GalleryEntry): string {
+  const parts = [r.images.length ? t('today.kind.images', { n: r.images.length }) : null, r.files.length + (r.artifacts?.length ?? 0) ? t('today.kind.files', { n: r.files.length + (r.artifacts?.length ?? 0) }) : null].filter(Boolean)
+  return parts.length ? parts.join(' · ') : t('today.kind.reportOnly')
+}
+
+/** 최근 결과 3개 (보고·결과물 목록 앞쪽) — 바뀌면 다시 받는다 */
+function useRecentResults(): GalleryEntry[] {
+  const [list, setList] = useState<GalleryEntry[]>([])
+  useEffect(() => {
+    let isActive = true
+    const load = () =>
+      void window.office
+        .galleryList()
+        .then((all) => isActive && setList([...all].sort((a, b) => b.finishedAt - a.finishedAt).slice(0, 3)))
+        .catch(() => {})
+    load()
+    const off = window.office.onGalleryChanged?.(load)
+    return () => {
+      isActive = false
+      off?.()
+    }
+  }, [])
+  return list
+}
+
+/** 비었을 때: 큰 안내 + '첫 일 맡기기'(예시 칩 → 입력칸, 받을 직원 고르기). 직원이 없으면 '첫 직원 데려오기' */
+function EmptyToday({ staff }: { staff: Staff[] }) {
+  const real = staff.filter((s) => s.kind === 'hired' && countsAsStaff(s))
+  const [text, setText] = useState('')
+  const [assignee, setAssignee] = useState(() => (real.find((s) => s.status === 'idle') ?? real[0])?.id ?? '')
+  const [isBusy, setIsBusy] = useState(false)
+  const target = real.find((s) => s.id === assignee) ?? real[0]
+  const examples = [t('today.try.ex1'), t('today.try.ex2'), t('today.try.ex3')]
+  const send = async () => {
+    const body = text.trim()
+    if (!body || !target) return
+    setIsBusy(true)
+    try {
+      await window.office.createTask({ title: body.split('\n')[0].slice(0, 80), detail: body, teamId: target.teamId, assigneeId: target.id, start: true })
+      setText('')
+      showToast({ title: t('today.try.sent', { name: target.name }), desc: body.split('\n')[0].slice(0, 80) })
+    } catch (e) {
+      showToast({ kind: 'err', title: t('today.try.failed'), desc: e instanceof Error ? e.message.replace(/^Error invoking remote method '[^']+': (Error: )?/, '') : undefined })
+    } finally {
+      setIsBusy(false)
+    }
+  }
+  return (
+    <SplitLayout
+      list={
+        <>
+          <EmptyCard face={<Face staff={real[0]} size={48} />} title={t('today.empty.title')} desc={t('today.empty.desc')} />
+          <Pane pad className="flex flex-col gap-2.5">
+            <h3 className="m-0 text-base leading-6 font-semibold">{t('today.try.title')}</h3>
+            {real.length === 0 ? (
+              <>
+                <p className="text-muted-foreground phone:text-base m-0 text-sm">{t('today.try.noStaff')}</p>
+                <div>
+                  <Button onClick={() => useOffice.getState().setHireOpen(true)}>
+                    <UserPlusIcon /> {t('today.try.hire')}
+                  </Button>
+                </div>
+              </>
+            ) : (
+              <>
+                <div className="text-muted-foreground phone:text-base text-xs font-semibold">{t('today.try.hint')}</div>
+                <div className="flex flex-wrap gap-2">
+                  {examples.map((ex) => (
+                    <Button key={ex} variant="outline" className="h-auto min-h-10 text-left whitespace-normal" onClick={() => setText(ex)}>
+                      {ex}
+                    </Button>
+                  ))}
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <Input
+                    value={text}
+                    onChange={(e) => setText(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' && !e.nativeEvent.isComposing) void send()
+                    }}
+                    placeholder={t('today.try.ph')}
+                    aria-label={t('today.try.ph')}
+                    className="min-w-0 flex-[1_1_220px]"
+                  />
+                  <Button disabled={!text.trim() || isBusy || !target} onClick={() => void send()}>
+                    <SendIcon /> {t('today.try.send', { name: target?.name ?? '' })}
+                  </Button>
+                </div>
+                {real.length > 1 && (
+                  <label className="text-muted-foreground phone:text-base flex flex-wrap items-center gap-2 text-xs">
+                    {t('today.try.who')}
+                    <NativeSelect value={target?.id ?? ''} onChange={(e) => setAssignee(e.target.value)} className="h-9">
+                      {real.map((s) => (
+                        <option key={s.id} value={s.id}>
+                          {s.name}
+                        </option>
+                      ))}
+                    </NativeSelect>
+                  </label>
+                )}
+              </>
+            )}
+          </Pane>
+        </>
+      }
+      detail={<DetailHint title={t('today.hint.title')} desc={t('today.hint.desc')} />}
+      aside={<TodayAside />}
+    />
+  )
 }

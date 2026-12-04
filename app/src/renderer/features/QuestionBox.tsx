@@ -26,11 +26,18 @@ export function QuestionBox({
   onAnswer = (answers) => void window.office.answerQuestion(approval.id, answers),
   onSkip = () => void window.office.decide(approval.id, false),
   isCompact = false,
+  answerLabel,
+  skipLabel,
+  hideStop = false,
 }: {
   approval: Approval
   onAnswer?: (answers: Record<string, string>) => void
   onSkip?: () => void
   isCompact?: boolean
+  /** 결재함 상세: '답변 보내기'·'알아서 판단'으로 바꿔 부르고, 멈추기는 상세 쪽 버튼을 쓴다 */
+  answerLabel?: string
+  skipLabel?: string
+  hideStop?: boolean
 }) {
   const questions = approval.questions ?? []
   // 외부 직원 질문은 넘기면 원래 창에 다시 뜬다
@@ -90,12 +97,12 @@ export function QuestionBox({
       {/* 좁은 칸(말풍선·좁은 창·가로 폰)에서는 버튼이 다음 줄로 내려가 가로 스크롤이 생기지 않게 */}
       <div className="flex flex-wrap gap-2">
         <Button size="sm" onClick={handleSend} disabled={!answers}>
-          <SendIcon /> {t('question.answer')}
+          <SendIcon /> {answerLabel ?? t('question.answer')}
         </Button>
         <Button size="sm" variant="ghost" onClick={onSkip}>
-          {isExternal ? t('question.answerExternal') : t('question.skip')}
+          {isExternal ? t('question.answerExternal') : (skipLabel ?? t('question.skip'))}
         </Button>
-        {!isExternal && !isCompact && <StopWorkButton staffId={approval.staffId} className="ml-auto" />}
+        {!isExternal && !isCompact && !hideStop && <StopWorkButton staffId={approval.staffId} className="ml-auto" />}
       </div>
     </div>
   )

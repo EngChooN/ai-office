@@ -1,188 +1,566 @@
-import { CheckCheckIcon, CheckIcon, UserPlusIcon } from 'lucide-react'
-import { FirstHint } from './FirstHint'
+// 결재함 — 시안 report/a/inbox.js. 처리 대기(종류별 묶음) / 완료·보관(내가 내린 결재 + 자동 처리)을 탭으로 나눈다.
+// PC: 목록 320 + 판단 상세 (+ 넓은 PC 오른쪽 240: 자동 승인 규칙 · 오늘 처리). 폰: 목록 1칸 → 상세 새 화면 + 아래 고정 승인/반려.
+// 처리하면 줄이 사라지지 않고 상세에 완료 상자가 남으며 기록은 완료·보관으로 옮겨 간다. 결재 버튼은 모두 useDecide(a.id)를 거친다 (today/PendingDetail)
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { AlertCircleIcon, CheckCheckIcon, CheckIcon, FilterIcon, HelpCircleIcon, PlayIcon, SearchIcon, SettingsIcon, Undo2Icon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { EmptyGuide } from '@/components/empty-guide'
+import { Chip } from '@/components/ui/chip'
+import { Input } from '@/components/ui/input'
+import { NativeSelect } from '@/components/ui/select'
 import { Page } from '@/components/ui/page'
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { showToast } from '@/lib/toast'
 import { useOffice } from '@/store'
-import { pendingMeetingDecisions } from '@shared/meetingDecisions'
+import { FirstHint } from './FirstHint'
+import type { ApprovalHistoryFilter, ApprovalRecord, ApprovalTodayCounts } from '@shared/types'
+import type { ApprovalRule } from '@shared/approvalRules'
+import { ruleLabel } from '@shared/approvalRules'
+import { approvalImpact, bulkApprovable, dayBucket, groupInbox, inboxItems, matchesQuery, pendingQueue, type ApprovalItem, type InboxGroup, type PendingItem } from '@shared/todayQueue'
 import { countsAsStaff } from '@shared/quickChat'
-import { DecisionBox, EndMeetingButtons } from './MeetingPage'
-import { PlanCard } from './PlanCard'
-import { QuestionBox, StopWorkButton } from './QuestionBox'
-import { RunCard } from './RunCard'
-import { Avatar } from './StaffCard'
-import { AlwaysApproveButton, ApprovalStatusChips, AutoHandledList } from './AutoApprove'
-import { WaitReasonLine } from './WaitReasonLine'
-import { ApprovalSummary } from './ApprovalSummary'
-import { useDecide } from './useDecide'
-import type { Approval, Staff } from '@shared/types'
-import { shortPath, workDirLabel } from './status'
-import { fmtDate, t } from '@shared/i18n'
-import { roleLabel } from '@shared/roleLabel'
-import { DuoIcon, IconText } from '@/components/duo-icon'
+import { t, type TKey } from '@shared/i18n'
+import { useNow } from './status'
+import { itemView, KindBadge, PendingDetail, RecordBadge, RecordDetail, recordMeta, recordTitle, useDecidePhases, type ViewCtx } from './today/PendingDetail'
+import { Adv, Banner, DetailHint, EmptyCard, Face, GroupBand, LoadingNote, MoreLink, Pane, PaneNote, PaneTabs, Row, SkDetail, SkRows, SplitLayout, StatusBadge } from './today/parts'
 
-/** 결재함: 모든 직원의 권한 요청을 한곳에서 도장 찍는다 */
+type Tab = 'pending' | 'done'
+type Sel = { kind: 'pending'; key: string } | { kind: 'record'; id: number }
+
+const GROUP_LABEL: Record<InboxGroup, TKey> = {
+  approval: 'inboxv2.group.approval',
+  plan: 'inboxv2.group.plan',
+  run: 'inboxv2.group.run',
+  ask: 'inboxv2.group.ask',
+  review: 'inboxv2.group.review',
+  external: 'inboxv2.group.external',
+}
+const FILTERS: { value: ApprovalHistoryFilter; label: TKey }[] = [
+  { value: 'all', label: 'inboxv2.filter.all' },
+  { value: 'approved', label: 'inboxv2.filter.approved' },
+  { value: 'rejected', label: 'inboxv2.filter.rejected' },
+  { value: 'answered', label: 'inboxv2.filter.answered' },
+  { value: 'auto', label: 'inboxv2.filter.auto' },
+]
+/** 처리 대기 줄은 이만큼씩 (넘으면 'n건 더 보기') */
+const PAGE = 30
+const MORE_STEP = 50
+/** 이보다 많으면 '많음' 도구(종류 칩·직원 거르기·목록 안 찾기·한꺼번에 승인) */
+const MANY = 8
+const RECORD_PAGE = 50
+
+/** 결재함: 직원이 허락·답변·검토를 기다리는 일 */
 export function InboxPage() {
+  const isLoaded = useOffice((s) => s.isLoaded)
   const staff = useOffice((s) => s.staff)
-  const select = useOffice((s) => s.select)
-  const openStaffApprovals = useOffice((s) => s.openStaffApprovals)
-  const approvals = staff.flatMap((s) => s.approvals.map((a) => ({ ...a, staff: s }))).sort((a, b) => a.createdAt - b.createdAt)
-  // 질문을 사무실로 받은 외부 직원은 위 질문 카드로 보여 준다
-  const externalWaiting = staff.filter((s) => s.kind === 'external' && s.status === 'waiting' && s.approvals.length === 0)
+  const tasks = useOffice((s) => s.tasks)
+  const runs = useOffice((s) => s.runs)
   const meetings = useOffice((s) => s.meetings)
-  const checkingRuns = useOffice((s) => s.runs).filter((r) => r.status === 'checking')
-  const waitingPlans = useOffice((s) => s.tasks).filter((tk) => tk.plan?.status === 'waiting')
-  const decisions = pendingMeetingDecisions(meetings)
+  const planFocus = useOffice((s) => s.planFocus)
+  const now = useNow(30_000)
 
-  const handleAll = (allow: boolean) => {
-    if (!allow && !window.confirm(t('inbox.confirmRejectAll'))) return
-    // 질문은 답해야 하므로 모두 승인·반려에서 뺀다
-    for (const a of approvals) if (!a.questions) void window.office.decide(a.id, allow)
+  const items = useMemo(() => inboxItems(pendingQueue({ staff, tasks, runs, meetings })), [staff, tasks, runs, meetings])
+  const staffById = useMemo(() => new Map(staff.map((s) => [s.id, s])), [staff])
+  const ctx: ViewCtx = { staffById, tasks, now }
+
+  const [tab, setTab] = useState<Tab>('pending')
+  const [query, setQuery] = useState('')
+  const [group, setGroup] = useState<InboxGroup | 'all'>('all')
+  const [owner, setOwner] = useState('')
+  const [limit, setLimit] = useState(PAGE)
+  const [sel, setSel] = useState<Sel | null>(null)
+  const [isPhoneDetail, setIsPhoneDetail] = useState(false)
+  const [isBulkOpen, setIsBulkOpen] = useState(false)
+  const seen = useRef(new Map<string, PendingItem>())
+  for (const it of items) seen.current.set(it.key, it)
+  const records = useRecords(tab === 'done')
+  const today = useTodayCounts()
+  const phases = useDecidePhases()
+
+  // 대화방 기획안 카드 '결재함에서 보기'로 왔으면 그 기획을 고른다
+  useEffect(() => {
+    if (!planFocus) return
+    setTab('pending')
+    setSel({ kind: 'pending', key: `plan:${planFocus}` })
+    useOffice.getState().openPlanInInbox(null)
+  }, [planFocus])
+
+  const nameOf = (id: string | null) => (id ? (staffById.get(id)?.name ?? '') : '')
+  const filtered = items.filter((it) => (group === 'all' || groupOfItem(it) === group) && (!owner || it.staffId === owner) && matchesQuery([itemView(it, ctx).title, nameOf(it.staffId)], query))
+  const shown = filtered.slice(0, limit)
+  const groups = groupInbox(shown)
+  const totalGroups = groupInbox(filtered)
+  const isMany = items.length > MANY
+  const bulk = bulkApprovable(filtered)
+  const shownRecords = records.list.filter((r) => matchesQuery([recordTitle(r), nameOf(r.staffId)], query))
+
+  // 튜토리얼 기획은 먼저 고른다 (안내가 승인 버튼을 가리킨다)
+  const tutorialTaskId = useOffice((s) => s.tutorial?.taskId ?? null)
+  const fallback: Sel | null =
+    tab === 'done'
+      ? shownRecords[0]
+        ? { kind: 'record', id: shownRecords[0].id }
+        : null
+      : (() => {
+          const tut = tutorialTaskId ? shown.find((x) => x.key === `plan:${tutorialTaskId}`) : undefined
+          const first = tut ?? groups[0]?.items[0]
+          return first ? { kind: 'pending', key: first.key } : null
+        })()
+  const isValid = (x: Sel | null): x is Sel => !!x && (x.kind === 'pending' ? seen.current.has(x.key) && tab === 'pending' : tab === 'done' && records.list.some((r) => r.id === x.id))
+  const cur = isValid(sel) ? sel : fallback
+  const curKey = cur ? JSON.stringify(cur) : ''
+  useEffect(() => {
+    if (!isValid(sel) && cur) setSel(cur)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [curKey])
+  const isPhoneOpen = isPhoneDetail && cur !== null
+  const open = (x: Sel) => {
+    setSel(x)
+    setIsPhoneDetail(true)
   }
+  const back = () => setIsPhoneDetail(false)
+  const switchTab = (v: Tab) => {
+    setTab(v)
+    setSel(null)
+    setIsPhoneDetail(false)
+  }
+  const firstApprovalKey = items.find((x) => x.kind === 'approval')?.key
+
+  const realStaff = staff.filter((s) => s.kind === 'hired' && countsAsStaff(s))
+  const crumb = [t('inbox.title'), t(tab === 'done' ? 'pending.tab.done' : 'inboxv2.tab.pending')]
 
   return (
     <Page
       title={t('inbox.title')}
-      description={t('inbox.description')}
+      description={t('inboxv2.desc')}
       actions={
-        approvals.length > 1 && (
-          <div className="flex gap-2">
-            <Button size="sm" onClick={() => handleAll(true)}>
-              <CheckCheckIcon /> {t('inbox.approveAll')}
-            </Button>
-            <Button size="sm" variant="outline" onClick={() => handleAll(false)}>
-              {t('inbox.rejectAll')}
-            </Button>
-          </div>
-        )
+        <div className="phone:w-full relative w-[220px]">
+          <SearchIcon aria-hidden className="text-muted-foreground pointer-events-none absolute top-1/2 left-4 z-10 size-4 -translate-y-1/2" />
+          <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('inboxv2.search')} aria-label={t('inboxv2.search')} className="h-10 pl-10" />
+        </div>
       }
     >
-      <div className="mb-4 max-w-3xl">
-        <ApprovalStatusChips />
-      </div>
-      {waitingPlans.length > 0 && (
-        <div className="mb-6 flex max-w-3xl flex-col gap-3">
-          <h2 className="text-status-waiting text-sm font-semibold">{t('inbox.section.plans')}</h2>
-          {waitingPlans.map((tk) => (
-            <PlanCard key={tk.id} task={tk} />
-          ))}
-        </div>
-      )}
-      {checkingRuns.length > 0 && (
-        <div className="mb-6 flex max-w-3xl flex-col gap-3">
-          <h2 className="text-status-waiting text-sm font-semibold">{t('inbox.section.runs')}</h2>
-          {checkingRuns.map((r) => (
-            <RunCard key={r.id} run={r} />
-          ))}
-        </div>
-      )}
-      {decisions.length > 0 && (
-        <div className="mb-6 flex max-w-3xl flex-col gap-3">
-          <h2 className="text-status-waiting text-sm font-semibold">{t('inbox.section.decisions')}</h2>
-          {decisions.map(({ meeting, decision }) => (
-            <div key={decision.id} className="flex flex-col gap-1">
-              <span className="text-muted-foreground text-xs"><DuoIcon name="meeting" size={12} className="mr-1" />{meeting.topic}</span>
-              <DecisionBox meeting={meeting} decision={decision} />
-              <EndMeetingButtons meetingId={meeting.id} />
+      {!isLoaded ? (
+        <InboxLoading />
+      ) : (
+        <div className="flex flex-col gap-4">
+          {isMany && tab === 'pending' && (
+            <div className="flex flex-wrap items-center gap-2">
+              <Chip selected={group === 'all'} onClick={() => setGroup('all')}>
+                {t('inboxv2.chip.all', { n: items.length })}
+              </Chip>
+              {groupInbox(items).map((g) => (
+                <Chip key={g.group} selected={group === g.group} onClick={() => setGroup(g.group)}>
+                  {t('inboxv2.chip.group', { name: t(GROUP_LABEL[g.group]), n: g.items.length })}
+                </Chip>
+              ))}
+              <span className="grow" />
+              <label className="relative inline-flex items-center">
+                <FilterIcon aria-hidden className="text-muted-foreground pointer-events-none absolute left-4 size-4" />
+                <NativeSelect value={owner} onChange={(e) => setOwner(e.target.value)} aria-label={t('inboxv2.staffFilter')} className="pl-10">
+                  <option value="">{t('inboxv2.staffAll')}</option>
+                  {realStaff.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {t('inboxv2.staffIs', { name: s.name })}
+                    </option>
+                  ))}
+                </NativeSelect>
+              </label>
             </div>
-          ))}
+          )}
+          <SplitLayout
+            list={
+              <Pane>
+                <PaneTabs
+                  label={t('inbox.title')}
+                  value={tab}
+                  onChange={switchTab}
+                  options={[
+                    { value: 'pending', label: t('inboxv2.tab.pending'), n: items.length },
+                    { value: 'done', label: t('pending.tab.done'), n: records.isLoaded ? `${records.list.length}${records.hasMore ? '+' : ''}` : '–' },
+                  ]}
+                />
+                {tab === 'pending' ? pendingList() : doneList()}
+              </Pane>
+            }
+            detail={detail()}
+            aside={<InboxAside today={today} onShowDone={() => switchTab('done')} />}
+          />
         </div>
       )}
-      {approvals.length === 0 && externalWaiting.length === 0 && decisions.length === 0 && checkingRuns.length === 0 && waitingPlans.length === 0 && (
-        // 비었을 때: 결재가 언제 생기는지 알려 주고, 직원이 없으면 고용으로 보낸다
-        <EmptyGuide title={t('inbox.empty')} when={t('guideHint.inbox.emptyDesc')}>
-          {/* 연습·빠른 대화 임시 직원만 있으면 아직 직원이 없는 것 */}
-          {!staff.some((x) => x.kind === 'hired' && countsAsStaff(x)) && (
-            <>
-              <p className="text-xs">{t('guideHint.inbox.noStaff')}</p>
-              <Button size="sm" onClick={() => useOffice.getState().setHireOpen(true)}>
-                <UserPlusIcon /> {t('shell.hire')}
-              </Button>
-            </>
-          )}
-        </EmptyGuide>
-      )}
-      <div className="flex max-w-3xl flex-col gap-3">
-        {approvals.map((a, i) => (
-          <InboxApprovalCard key={a.id} approval={a} onOpenStaff={openStaffApprovals} isFirst={i === 0} />
-        ))}
-        {/* 진짜 결재가 처음 왔을 때 한 번 (업무 연습을 해 본 사람에게는 안 띄움): 첫 결재의 승인 버튼 위 */}
-        <FirstHint id="inbox" target="first-approve" sides={['above', 'below', 'right']} isOn={approvals.length > 0 || waitingPlans.some((tk) => !tk.isPractice)} />
-        {externalWaiting.length > 0 && (
-          <>
-            <h2 className="text-muted-foreground mt-4 text-sm font-semibold">{t('inbox.externalWaiting')}</h2>
-            {externalWaiting.map((s) => (
-              <button key={s.id} type="button" onClick={() => select(s.id)} className="bg-card flex items-center gap-3 rounded-xl border p-3 text-left">
-                <Avatar avatar={s.avatar} name={s.name} teamId={s.teamId} className="size-8" />
-                <div className="min-w-0 flex-1">
-                  <div className="text-sm font-medium">{s.name}</div>
-                  <div className="text-muted-foreground truncate text-xs">
-                    {s.activity} · {workDirLabel(s)}
-                  </div>
-                </div>
-              </button>
-            ))}
-          </>
-        )}
-      </div>
-      {/* 자리 비운 동안 대신 처리한 것 */}
-      <div className="mt-6">
-        <AutoHandledList />
-      </div>
+      {/* 진짜 결재가 처음 왔을 때 한 번: 첫 결재의 승인 버튼 */}
+      <FirstHint id="inbox" target="first-approve" sides={['above', 'below', 'right']} isOn={tab === 'pending' && cur?.kind === 'pending' && cur.key === firstApprovalKey} />
+      {bulk && <BulkDialog isOpen={isBulkOpen} onClose={() => setIsBulkOpen(false)} items={bulk.items} ctx={ctx} />}
     </Page>
+  )
+
+  function pendingList() {
+    return (
+      <>
+        {isMany && (
+          <div className="flex flex-wrap gap-2 px-4 pt-3 pb-1">
+            <div className="relative min-w-0 flex-[1_1_180px]">
+              <SearchIcon aria-hidden className="text-muted-foreground pointer-events-none absolute top-1/2 left-4 z-10 size-4 -translate-y-1/2" />
+              <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('inboxv2.listSearch')} aria-label={t('inboxv2.listSearch')} className="h-10 pl-10" />
+            </div>
+            {bulk && (
+              <Button variant="secondary" onClick={() => setIsBulkOpen(true)}>
+                <CheckCheckIcon /> {t('inboxv2.bulk.button', { n: bulk.items.length })}
+              </Button>
+            )}
+          </div>
+        )}
+        {items.length === 0 ? (
+          <div className="p-4">
+            <EmptyCard
+              face={<Face staff={realStaff[0]} size={48} />}
+              title={t('inboxv2.empty.title')}
+              desc={t('inboxv2.empty.desc')}
+              className="p-4"
+              action={
+                <Button variant="outline" onClick={() => switchTab('done')}>
+                  {t('inboxv2.empty.seeDone')}
+                </Button>
+              }
+            />
+          </div>
+        ) : shown.length === 0 ? (
+          <PaneNote>{t('today.noMatch')}</PaneNote>
+        ) : (
+          <div className="mt-3">
+            {groups.map((g) => (
+              <div key={g.group}>
+                <GroupBand label={t(GROUP_LABEL[g.group])} n={totalGroups.find((x) => x.group === g.group)?.items.length ?? g.items.length} />
+                {g.items.map((it) => {
+                  const v = itemView(it, ctx)
+                  const ph = it.kind === 'approval' ? phases[it.approval.id] : undefined
+                  const badge =
+                    ph?.phase === 'busy' ? (
+                      <StatusBadge tone="info" icon={<PlayIcon className="size-3" />}>
+                        {t('pending.badge.busy')}
+                      </StatusBadge>
+                    ) : ph?.phase === 'failed' ? (
+                      <StatusBadge tone="err" icon={<AlertCircleIcon className="size-3" />}>
+                        {t('pending.badge.decideFailed')}
+                      </StatusBadge>
+                    ) : ph?.phase === 'done' ? (
+                      <StatusBadge tone={ph.allow ? 'ok' : 'neutral'} icon={ph.allow ? <CheckIcon className="size-3" /> : <Undo2Icon className="size-3" />}>
+                        {t(ph.allow ? 'pending.badge.approvedMine' : 'pending.badge.rejectedMine')}
+                      </StatusBadge>
+                    ) : (
+                      <KindBadge kind={it.kind} />
+                    )
+                  const meta = ph?.phase === 'busy' ? `${v.who} · ${t(ph.allow ? 'inboxv2.sendingApprove' : 'inboxv2.sendingReject')}` : v.meta
+                  return (
+                    <Row
+                      key={it.key}
+                      face={<Face staff={v.staff} />}
+                      title={v.title}
+                      kind={v.kind}
+                      badge={badge}
+                      meta={
+                        <>
+                          <span>{meta}</span>
+                          {it.kind === 'external' && (
+                            <span className="text-primary inline-flex items-center gap-1 font-semibold">
+                              <HelpCircleIcon className="size-3.5" aria-hidden /> {t('inboxv2.whereAnswer')}
+                            </span>
+                          )}
+                        </>
+                      }
+                      isSelected={cur?.kind === 'pending' && cur.key === it.key}
+                      onClick={() => open({ kind: 'pending', key: it.key })}
+                    />
+                  )
+                })}
+              </div>
+            ))}
+          </div>
+        )}
+        {filtered.length > shown.length && (
+          <div className="border-t border-(--line) px-4">
+            <MoreLink onClick={() => setLimit((n) => n + MORE_STEP)}>{t('inboxv2.more', { n: Math.min(MORE_STEP, filtered.length - shown.length), total: filtered.length, shown: shown.length })}</MoreLink>
+          </div>
+        )}
+      </>
+    )
+  }
+
+  function doneList() {
+    return (
+      <>
+        <div className="flex flex-wrap gap-2 px-4 pt-3 pb-1">
+          {FILTERS.map((f) => (
+            <Chip key={f.value} selected={records.filter === f.value} onClick={() => records.setFilter(f.value)}>
+              {t(f.label)}
+            </Chip>
+          ))}
+        </div>
+        {records.error ? (
+          <div className="flex flex-col items-start gap-2 border-t border-(--line) p-4">
+            <span className="text-muted-foreground phone:text-base text-sm">{t(records.error === 'old' ? 'inboxv2.done.oldPc' : 'inboxv2.done.loadFailed')}</span>
+            {records.error === 'failed' && (
+              <Button variant="outline" onClick={records.reload}>
+                {t('pending.retry')}
+              </Button>
+            )}
+          </div>
+        ) : !records.isLoaded ? (
+          <SkRows n={4} />
+        ) : shownRecords.length === 0 ? (
+          <PaneNote>{t(query ? 'today.noMatch' : 'inboxv2.done.empty')}</PaneNote>
+        ) : (
+          <div className="mt-3">
+            {(['today', 'yesterday', 'earlier'] as const).map((b) => {
+              const list = shownRecords.filter((r) => dayBucket(r.decidedAt, now) === b)
+              if (!list.length) return null
+              return (
+                <div key={b}>
+                  <GroupBand label={t(`inboxv2.day.${b}` as TKey)} n={list.length} />
+                  {list.map((r) => (
+                    <Row
+                      key={r.id}
+                      face={<Face staff={staffById.get(r.staffId)} />}
+                      title={recordTitle(r)}
+                      badge={<RecordBadge r={r} />}
+                      meta={<span className="min-w-0 [overflow-wrap:anywhere]">{recordMeta(r, now)}</span>}
+                      isSelected={cur?.kind === 'record' && cur.id === r.id}
+                      onClick={() => open({ kind: 'record', id: r.id })}
+                    />
+                  ))}
+                </div>
+              )
+            })}
+          </div>
+        )}
+        {records.hasMore && !records.error && (
+          <div className="border-t border-(--line) px-4">
+            <MoreLink onClick={records.loadMore}>{t('inboxv2.done.more')}</MoreLink>
+          </div>
+        )}
+      </>
+    )
+  }
+
+  function detail() {
+    if (!cur) return <DetailHint title={t('inboxv2.hint.title')} desc={t('inboxv2.hint.desc')} />
+    if (cur.kind === 'record') {
+      const r = records.list.find((x) => x.id === cur.id)
+      if (!r) return <DetailHint title={t('inboxv2.hint.title')} desc={t('inboxv2.hint.desc')} />
+      return <RecordDetail key={r.id} r={r} ctx={ctx} isPhoneOpen={isPhoneOpen} onBack={back} crumb={[t('inbox.title')]} />
+    }
+    const it = items.find((x) => x.key === cur.key) ?? seen.current.get(cur.key)
+    if (!it) return <DetailHint title={t('inboxv2.hint.title')} desc={t('inboxv2.hint.desc')} />
+    const sameKind = it.kind === 'approval' && bulk && bulk.items.length > 2 && bulk.items.some((x) => x.key === it.key) ? bulk.items.length : 0
+    return (
+      <>
+        {sameKind > 0 && <Banner tone="info" title={t('inboxv2.bulk.bannerTitle', { n: sameKind })} desc={t('inboxv2.bulk.bannerDesc', { n: sameKind })} />}
+        <PendingDetail key={it.key} item={it} ctx={ctx} crumb={crumb} isPhoneOpen={isPhoneOpen} onBack={back} backLabel={t('inbox.title')} onShowRecord={() => switchTab('done')} isFirst={it.key === firstApprovalKey} />
+      </>
+    )
+  }
+}
+
+const groupOfItem = (it: PendingItem): InboxGroup | null => (it.kind === 'question' || it.kind === 'decision' ? 'ask' : it.kind === 'failed' ? null : it.kind)
+
+/** 완료·보관: 모든 직원의 결재 기록 (거르기·쪽 나누기), 새 기록이 오면 다시 받는다 */
+function useRecords(isActive: boolean) {
+  const [filter, setFilterState] = useState<ApprovalHistoryFilter>('all')
+  const [list, setList] = useState<ApprovalRecord[]>([])
+  const [hasMore, setHasMore] = useState(false)
+  const [isLoaded, setIsLoaded] = useState(false)
+  const [error, setError] = useState<'old' | 'failed' | null>(null)
+  const load = useCallback(async (f: ApprovalHistoryFilter, beforeId?: number) => {
+    if (typeof window.office.approvalHistoryAll !== 'function') return setError('old')
+    try {
+      const page = await window.office.approvalHistoryAll({ filter: f, limit: RECORD_PAGE, beforeId })
+      setList((prev) => (beforeId ? [...prev, ...page.records] : page.records))
+      setHasMore(page.hasMore)
+      setError(null)
+    } catch (e) {
+      // 옛 PC(원격 창): 그 메서드를 모른다
+      setError(e instanceof Error && /No handler|not a function|unknown method/i.test(e.message) ? 'old' : 'failed')
+    } finally {
+      setIsLoaded(true)
+    }
+  }, [])
+  // 탭 숫자를 위해 한 번은 바로 받고, 새 기록이 오면 다시
+  useEffect(() => {
+    void load(filter)
+    const off = window.office.onApprovalRecord?.(() => void load(filter))
+    return () => off?.()
+  }, [filter, load])
+  useEffect(() => {
+    if (isActive) void load(filter)
+  }, [isActive, filter, load])
+  return {
+    filter,
+    setFilter: (f: ApprovalHistoryFilter) => {
+      setIsLoaded(false)
+      setFilterState(f)
+    },
+    list,
+    hasMore,
+    isLoaded,
+    error,
+    reload: () => void load(filter),
+    loadMore: () => void load(filter, list.at(-1)?.id),
+  }
+}
+
+/** 오늘 처리 숫자 (승인·반려·자동) */
+function useTodayCounts(): ApprovalTodayCounts | null {
+  const [counts, setCounts] = useState<ApprovalTodayCounts | null>(null)
+  useEffect(() => {
+    if (typeof window.office.approvalTodayCounts !== 'function') return
+    const load = () =>
+      void window.office
+        .approvalTodayCounts()
+        .then(setCounts)
+        .catch(() => {})
+    load()
+    const off = window.office.onApprovalRecord?.(load)
+    return () => off?.()
+  }, [])
+  return counts
+}
+
+/** 오른쪽 칸(넓은 PC): 접힌 '자동 승인 규칙 n개' · 오늘 처리 숫자 */
+function InboxAside({ today, onShowDone }: { today: ApprovalTodayCounts | null; onShowDone: () => void }) {
+  const staff = useOffice((s) => s.staff)
+  const [rules, setRules] = useState<ApprovalRule[]>([])
+  useEffect(() => {
+    let isActive = true
+    const load = () =>
+      void window.office
+        .approvalRules()
+        .then((r) => isActive && setRules(r))
+        .catch(() => {})
+    load()
+    const off = window.office.onApprovalRecord?.(load)
+    return () => {
+      isActive = false
+      off?.()
+    }
+  }, [])
+  const nameOf = (id: string) => staff.find((s) => s.id === id)?.name ?? '—'
+  return (
+    <>
+      <Adv tag={t('pending.adv.advanced')} note={t('inboxv2.rules.title', { n: rules.length })}>
+        {rules.length === 0 ? (
+          <span className="text-muted-foreground phone:text-base text-xs">{t('rule.empty')}</span>
+        ) : (
+          <div>
+            {rules.slice(0, 5).map((r, i) => (
+              <div key={r.id} className={`phone:text-base flex min-w-0 items-center gap-2.5 py-2.5 text-[13px] leading-5 ${i > 0 ? 'border-t border-(--line)' : ''}`}>
+                <CheckIcon aria-hidden className="size-4 shrink-0" />
+                <div className="min-w-0 flex-1">
+                  <b className="block font-mono text-xs break-all">{ruleLabel(r)}</b>
+                  <span className="text-muted-foreground text-xs">{nameOf(r.staffId)}</span>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+        <span className="text-muted-foreground phone:text-base text-xs">{t('inboxv2.rules.note')}</span>
+        <div>
+          <Button variant="ghost" onClick={() => useOffice.getState().setView('settings')}>
+            <SettingsIcon /> {t('inboxv2.rules.change')}
+          </Button>
+        </div>
+      </Adv>
+      <Pane pad>
+        <div className="text-muted-foreground phone:text-base mb-1.5 text-xs font-semibold">{t('inboxv2.today.title')}</div>
+        <div className="phone:text-base text-xs">{today ? t('inboxv2.today.line', { ok: today.approved, no: today.rejected, auto: today.auto }) : '–'}</div>
+        <MoreLink onClick={onShowDone}>{t('inboxv2.today.seeDone')}</MoreLink>
+      </Pane>
+    </>
   )
 }
 
-/** 결재함 카드 하나 — 승인·반려는 누르자마자 '처리 중', 결과를 확인한 뒤에 카드를 치운다 */
-function InboxApprovalCard({ approval: a, onOpenStaff, isFirst }: { approval: Approval & { staff: Staff }; onOpenStaff: (staffId: string) => void; isFirst: boolean }) {
-  const { isBusy, isDone, isFailed, decide } = useDecide(a.id)
-  if (isDone) return null
+/** 불러오는 중: 띠 + 탭 숫자 '–' + 목록 4줄·상세·오른쪽 뼈대 */
+function InboxLoading() {
   return (
-    <div className="bg-card flex items-start gap-3 rounded-xl border p-4">
-      <button type="button" onClick={() => onOpenStaff(a.staff.id)}>
-        <Avatar avatar={a.staff.avatar} name={a.staff.name} teamId={a.staff.teamId} />
-      </button>
-      <div className="min-w-0 flex-1">
-        <div className="text-sm">
-          <span className="font-semibold">{a.staff.name}</span>
-          <span className="text-muted-foreground">
-            {' '}
-            · {roleLabel(a.staff.role)} ·{' '}
-            {fmtDate(a.createdAt, {
-              hour: '2-digit',
-              minute: '2-digit',
-            })}
-          </span>
-        </div>
-        {a.requestedBy && <div className="text-muted-foreground mt-0.5 text-xs">{t('approval.requestedBy', { name: a.requestedBy })}</div>}
-        {a.questions ? (
-          <>
-            <WaitReasonLine reason={a.waitReason} className="mt-0.5" />
-            {a.isRestored && <div className="text-muted-foreground mt-0.5 text-xs">↻ {t('approval.restored')}</div>}
-            <div className="mt-2">
-              <QuestionBox approval={a} />
-            </div>
-          </>
-        ) : (
-          <div className="mt-1">
-            <ApprovalSummary approval={a} />
-          </div>
-        )}
-      </div>
-      {!a.questions && (
-        <div className="flex flex-col gap-2">
-          <Button size="sm" disabled={isBusy} onClick={() => void decide(true)} data-tour={isFirst ? 'first-approve' : undefined}>
-            <CheckIcon /> {t('inbox.approve')}
-          </Button>
-          <AlwaysApproveButton approval={a} staffName={a.staff.name} isDisabled={isBusy} />
-          <Button size="sm" variant="outline" disabled={isBusy} onClick={() => void decide(false)}>
-            {t('inbox.reject')}
-          </Button>
-          {isBusy && <span className="text-muted-foreground text-xs">{t('approval.processing')}</span>}
-          {isFailed && <span className="text-destructive text-xs">{t('secretary.approvals.failed')}</span>}
-          {a.staff.kind === 'hired' && <StopWorkButton staffId={a.staff.id} />}
-        </div>
-      )}
+    <div className="flex flex-col gap-4">
+      <LoadingNote text={t('inboxv2.loading')} />
+      <SplitLayout
+        list={
+          <Pane>
+            <PaneTabs
+              label={t('inbox.title')}
+              value="pending"
+              onChange={() => {}}
+              options={[
+                { value: 'pending', label: t('inboxv2.tab.pending'), n: '–' },
+                { value: 'done', label: t('pending.tab.done'), n: '–' },
+              ]}
+            />
+            <SkRows n={4} />
+          </Pane>
+        }
+        detail={<SkDetail tall={140} />}
+        aside={
+          <Pane pad aria-hidden className="flex flex-col gap-2.5">
+            <span className="block h-3.5 w-4/5 rounded-md bg-(--surface-2)" />
+            <span className="block h-3.5 w-[55%] rounded-md bg-(--surface-2)" />
+          </Pane>
+        }
+      />
     </div>
+  )
+}
+
+/** 같은 종류 허락 요청 한꺼번에 승인: 목록·직원·영향(돈·외부 전송)을 보여 주는 확인 창 */
+function BulkDialog({ isOpen, onClose, items, ctx }: { isOpen: boolean; onClose: () => void; items: ApprovalItem[]; ctx: ViewCtx }) {
+  const [isBusy, setIsBusy] = useState(false)
+  const sendsOut = items.filter((it) => approvalImpact(it.approval).outside !== 'none' && approvalImpact(it.approval).outside !== 'fetch').length
+  // 질문은 답해야 하므로 여기 없다. 한 건씩 결과를 확인한다(결재 기록은 PC가 남긴다)
+  const handleAll = async () => {
+    setIsBusy(true)
+    let failed = 0
+    for (const it of items) {
+      try {
+        if (!(await window.office.decide(it.approval.id, true))) failed++
+      } catch {
+        failed++
+      }
+    }
+    setIsBusy(false)
+    onClose()
+    if (failed) showToast({ kind: 'err', title: t('inboxv2.bulk.failed', { n: failed }), desc: t('inboxv2.bulk.failedDesc') })
+    else showToast({ title: t('inboxv2.bulk.done', { n: items.length }), desc: t('inboxv2.bulk.doneDesc') })
+  }
+  return (
+    <Dialog open={isOpen} onOpenChange={(o) => !o && onClose()}>
+      <DialogContent className="max-w-[min(640px,calc(100vw-32px))]">
+        <DialogHeader>
+          <DialogTitle>{t('inboxv2.bulk.title', { n: items.length })}</DialogTitle>
+          <DialogDescription>{t(sendsOut ? 'inboxv2.bulk.descOut' : 'inboxv2.bulk.desc', { n: sendsOut })}</DialogDescription>
+        </DialogHeader>
+        <ul className="m-0 flex max-h-[45vh] list-none flex-col overflow-y-auto rounded-(--r-in) bg-(--surface-2) p-0">
+          {items.map((it, i) => {
+            const v = itemView(it, ctx)
+            const imp = approvalImpact(it.approval)
+            return (
+              <li key={it.key} className={`phone:text-base flex min-w-0 items-start gap-2.5 px-3 py-2.5 text-[13px] leading-5 ${i > 0 ? 'border-t border-(--line)' : ''}`}>
+                <Face staff={v.staff} size={20} />
+                <div className="min-w-0 flex-1">
+                  <b className="block [overflow-wrap:anywhere]">{v.title}</b>
+                  <span className="text-muted-foreground text-xs">
+                    {v.who} · {t(`pending.impact.short.outside.${imp.outside}` as TKey)}
+                  </span>
+                </div>
+              </li>
+            )
+          })}
+        </ul>
+        <DialogFooter>
+          <Button variant="outline" onClick={onClose}>
+            {t('common.cancel')}
+          </Button>
+          <Button disabled={isBusy} onClick={() => void handleAll()}>
+            <CheckCheckIcon /> {t('inboxv2.bulk.confirm', { n: items.length })}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   )
 }
