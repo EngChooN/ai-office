@@ -135,7 +135,7 @@
   // st: can(받을 수 있음) / got(받음) / run(진행 중)
   const mission = (m, st) => {
     const pct = Math.round((m.now / m.of) * 100);
-    const right = st === 'can' ? `${badge('wait', '⏳ 받을 수 있음')}${btn('받기', 'primary')}`
+    const right = st === 'can' ? `${badge('wait', '⏳ 받을 수 있음')}${btn('받기', 'secondary')}`
       : st === 'got' ? `${badge('ok', '✓ 받음')}`
       : `${badge('info', `▶ ${m.now} / ${m.of}`)}`;
     return `<div class="shop-mis ${st}"><div class="mm"><b>${m.t}</b><span>${m.d} · 보상 ${won(m.r)}</span>
@@ -148,7 +148,7 @@
         <div class="small muted" style="margin-top:4px">Lv.4 · 다음 레벨까지 끝낸 업무 8건</div><div class="progress" style="margin-top:8px"><i style="width:72%"></i></div></div>
       <div class="card"><div class="between"><h3 class="ctitle" style="font-size:max(var(--fs-min),15px);line-height:max(var(--lh-min),22px)">받을 보상</h3>${o.can ? badge('wait', `⏳ ${o.can}건`) : badge('neutral', '0건')}</div>
         <p class="small muted" style="margin:6px 0 0">${o.can ? `미션 ${o.can}개를 끝냈어요. 받기를 누르면 코인이 들어와요.` : '지금 받을 보상이 없어요.'}</p>
-        ${o.can ? `<div class="act" style="margin-top:12px">${btn(`모두 받기 (${o.can})`, 'primary', { block: true })}</div>` : ''}</div>
+        ${o.can ? `<div class="act" style="margin-top:12px">${btn(`모두 받기 (${o.can})`, 'secondary', { block: true })}</div>` : ''}</div>
       <div class="card"><div class="between" style="margin-bottom:4px"><h3 class="ctitle" style="font-size:max(var(--fs-min),15px);line-height:max(var(--lh-min),22px)">최근 코인 내역</h3><button class="more-link">코인 내역 ›</button></div>
         ${o.histEmpty ? '<p class="small muted" style="margin:4px 0 0">아직 코인 내역이 없어요. 미션을 끝내면 여기에 쌓여요.</p>' : ''}
         ${(o.hist || [['＋', '미션 보상', '+30,000', '오늘 10:12'], ['－', '초록 화분', '−18,000', '어제 17:40'], ['＋', '레벨업 보상', '+100,000', '12월 1일']]).map(([s, t, a, w]) => `<div class="mrow"><span class="badge ${s === '＋' ? 'ok' : 'neutral'}">${s}</span><div class="mm"><b>${t}</b><span>${w}</span></div><b class="small">${a}</b></div>`).join('')}</div>

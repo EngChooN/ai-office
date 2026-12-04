@@ -487,7 +487,7 @@
         item({ cap: '펼침 창', cls: 'nocap', pos: 'r:132px;b:24px', html: `<div class="desktop-pp" role="dialog" aria-label="바탕화면 비서">
             <div class="hd"><b>비서</b>${badge('info', '자동 승인 켜짐')}</div>
             <div class="sc"><h3><span>확인 필요 <span class="n">3</span></span></h3>
-              ${NEED.map(([f, t, imp]) => `<div class="desktop-pq"><b>${NAME[f]} · ${t}</b><div class="qa">${R.impact([imp])}<span class="qb">${btn('반려')}${btn('승인', 'primary')}</span></div></div>`).join('')}
+              ${NEED.map(([f, t, imp]) => `<div class="desktop-pq"><b>${NAME[f]} · ${t}</b><div class="qa">${R.impact([imp])}<span class="qb">${btn('반려')}${btn('승인', 'secondary')}</span></div></div>`).join('')}
             </div>
             <div class="sc"><h3><span>새로 끝난 일 2건</span>${btn('결과 열기')}</h3>
               <div class="desktop-pf">${face('ryu', 24)}<span>${NAME.ryu} · 주간 매출 요약</span></div>

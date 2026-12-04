@@ -132,7 +132,7 @@
       body: `${subtabs()}${R.banner('err', '! 류데이터 님이 문제로 멈췄어요', '고객 안내 메일 발송 중 메일 서비스 로그인이 만료됐어요. 다시 시도하면 남은 180통만 보내요.', btn('다시 시도', 'secondary', { icon: 'retry' }))}
         <div class="split has-aside"><div class="list">${list(groupsOf({ ryu: { s: 'err', m: '고객 안내 메일 발송 · 25분 전 멈춤' } }, 'ryu'), { summary: '<span>! 문제 생김 <b>1</b></span><span>⏳ 확인 기다림 <b>1</b></span><span>▶ 일하는 중 <b>1</b></span>' })}</div>
         <div class="detail">${profile('ryu', {
-          s: 'err', actions: `${btn('다시 시도', 'primary', { icon: 'retry' })}${btn('대화')}${btn('이 일 멈추기', 'ghost')}`,
+          s: 'err', actions: `${btn('다시 시도', 'secondary', { icon: 'retry' })}${btn('대화')}${btn('이 일 멈추기', 'ghost')}`,
           top: `<div class="failbox"><b>! 메일을 보내지 못했어요</b><div class="small">메일 서비스 로그인이 만료됐어요(사무실 맥북). 이미 보낸 120통은 다시 보내지 않아요.</div><div class="dact">${btn('다시 시도', 'primary', { icon: 'retry' })}</div></div>`,
           now: '<div class="progress"><i style="width:40%"></i></div><div class="small muted" style="margin-top:4px">300통 중 120통 보냄 · 13:53에 멈춤</div>'
         })}</div>${aside()}</div>`,

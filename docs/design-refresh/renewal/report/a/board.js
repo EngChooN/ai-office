@@ -175,7 +175,7 @@
   const pv = (files, n) => `<div class="board-pv"><span class="pl">결과 ${n ?? files.length}개 · 먼저 열어 보세요</span><div class="fs">${files.map((f) => `<span>${ic('file', 14)}${f}</span>`).join('')}</div>${btn('결과 열어 보기', 'secondary', { icon: 'eye' })}</div>`;
   // 기획안 요약: 범위·담당·영향을 읽고 승인 (D07 · copy 기획 확인 영향 줄)
   const planSum = (rows, imp) => `<div class="board-plan"><dl>${rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>${R.impact(imp)}</div>`;
-  const REVIEW_ACTS = `${btn('검토 완료', 'primary', { icon: 'check' })}${btn('다시 요청')}`;
+  const REVIEW_ACTS = `${btn('검토 완료', 'secondary', { icon: 'check' })}${btn('다시 요청')}`;
 
   // o: { mine:{cards, more, emptyText}, work:{cards, n, hint, more, body, top}, done:{n, cards, more, open}, mineN, workN }
   const grpEmpty = (t) => `<div class="board-grpempty">${t}</div>`;
@@ -350,7 +350,7 @@
     // B5-②: 매뉴얼로 진행 중인 일 — 묶음 위 구역. 폰은 접힌 한 줄(48px)
     'manual-run': () => {
       const MAN = [
-        ['신규 기능 출시', '2단계 ‘디자인’ 끝 · 채컬러 → 다음은 백서버', 2, 4, badge('wait', '● 대표 답 기다림'), btn('확인하기', 'primary')],
+        ['신규 기능 출시', '2단계 ‘디자인’ 끝 · 채컬러 → 다음은 백서버', 2, 4, badge('wait', '● 대표 답 기다림'), btn('확인하기', 'secondary')],
         ['고객 문의 답변', '1단계 ‘나누기’ · 류데이터', 1, 3, badge('info', '진행 중'), ''],
         ['배너 시안 만들기', '1단계 ‘시안’ · 채컬러 · 그림 파일을 저장하지 못함', 1, 2, badge('err', '! 실패 · 대기'), btn('다시 시도', 'secondary', { icon: 'retry' })]
       ];
@@ -362,7 +362,7 @@
           <details class="board-manph board-man ph-only"><summary>📘 매뉴얼로 진행 중 3건 · 확인 필요 1</summary><div class="board-manb">${MAN.map(mrow).join('')}</div></details>
           ${filters({ mineN: 2 })}${board({
           mine: { cards: [
-            { st: 2, t: '신규 기능 출시', f: 'chae', cls: 'sel', m: '6분째 기다림', desc: '📘 ‘신규 기능 출시’ 매뉴얼대로 진행 중 · 2/4단계', acts: btn('확인하기', 'primary') },
+            { st: 2, t: '신규 기능 출시', f: 'chae', cls: 'sel', m: '6분째 기다림', desc: '📘 ‘신규 기능 출시’ 매뉴얼대로 진행 중 · 2/4단계', acts: btn('확인하기', 'secondary') },
             ...REVIEW
           ] },
           work: { hint: workHint(2, 1), cards: [

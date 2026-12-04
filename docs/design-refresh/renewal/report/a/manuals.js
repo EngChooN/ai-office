@@ -30,7 +30,7 @@
       <div class="rm"><div class="rt${m.clamp ? ' clamp2' : ''}"><b>${m.t}</b></div>
         <div class="rmeta">${m.users.length ? `${faces(m.users, 20)}<span>쓰는 곳 ${m.users.length}</span>` : badge('wait', '○ 쓰는 곳 없음')}<span class="manuals-scope">${m.scope}</span></div>
         ${m.steps ? `<div class="rmeta" style="margin-top:2px"><span>${m.steps}</span></div>` : ''}</div>
-      ${m.users.length ? `<span class="go">${ic('chev', 16)}</span>` : `<span style="flex:none">${btn('쓸 수 있게 하기', 'primary')}</span>`}</div>`;
+      ${m.users.length ? `<span class="go">${ic('chev', 16)}</span>` : `<span style="flex:none">${btn('쓸 수 있게 하기', 'secondary')}</span>`}</div>`;
   const grp = (title, n, note, items, sel, extra = '') => `<div class="sh" style="border-top:1px solid var(--line)"><h2>${title} <span class="n">${n}</span></h2><span class="note">${note}</span></div>
       <div class="rows" style="border-top:1px solid var(--line)">${items.map((m) => mrow(m, m.id === sel)).join('')}</div>${extra}`;
   const list = (sel, o = {}) => `<section class="pane">${tabs([['매뉴얼', o.n ?? 6, true], ['지식', null]])}

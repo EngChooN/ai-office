@@ -122,17 +122,17 @@
         top: `<div class="dsec"><h3>처리 대기 · 확인 기다림 2</h3><div class="org-ask">
           <div class="org-q"><div class="qh">${face('pyo', 28)}<div class="mm"><b>결제 기능에 필요한 도구 설치 · 허락 요청</b><span>⏳ 승인 대기 · 사무실 맥북 · 1시간 12분째</span></div></div>
             ${R.impact(['폴더에 결제 기능 파일 추가', '설치 파일 받기 약 12MB', '돈·외부 전송 없음'])}
-            <div class="qa">${btn('승인', 'primary')}${btn('반려')}${btn('열어서 확인', 'ghost', { icon: 'eye' })}</div></div>
+            <div class="qa">${btn('승인', 'secondary')}${btn('반려')}${btn('열어서 확인', 'ghost', { icon: 'eye' })}</div></div>
           <div class="org-q"><div class="qh">${face('chae', 28)}<div class="mm"><b>배너 문구 3안 · 결과 검토</b><span>◎ 검토 대기 · 20분 전 보고</span></div></div>
             <div class="qp"><span>① 겨울 할인 시작</span><span>② 새해 준비 특가</span><span>③ 이번 주만 20%</span></div>
-            <div class="qa">${btn('결과 열기', 'secondary', { icon: 'eye' })}${btn('검토 완료', 'primary')}${btn('다시 요청', 'ghost')}</div></div>
+            <div class="qa">${btn('결과 열기', 'secondary', { icon: 'eye' })}${btn('검토 완료', 'secondary')}${btn('다시 요청', 'ghost')}</div></div>
         </div></div>`
       }), aside({ free: 0 }))}`
     }),
     done: () => page({
       sub: '팀 4 · 프로젝트 1 · 예시 자료',
       body: `${subtabs(4)}${layout(list({ sel: 'design', liveN: 5, groups: [['팀', 4, ['design', 'dev', 'data', { f: 'ryu', t: '고객지원팀', b: ['neutral', '– 모두 쉬는 중'], m: '<span class="org-kind">팀</span> 류데이터 ★ · 1명' }]], ['프로젝트', 1, ['launch']]], over: { design: { st: ['ok', '✓ 방금 만듦'] } } }), detail({
-        title: '디자인팀', st: ['ok', '✓ 방금 만듦'], f: 'chae', meta: '팀원 1명 · 1층',
+        title: '디자인팀', st: ['ok', '✓ 방금 만듦'], f: 'chae', meta: '팀원 1명 · 1층', actions: `${btn('일 시키기', 'secondary', { icon: 'send' })}${btn('대화방')}${btn('이름·사람 바꾸기', 'ghost', { icon: 'edit' })}`,
         top: `<div class="donebox"><div class="dh">✓ 디자인팀을 만들었어요</div><div class="dd">채컬러가 리더예요. 리더에게 첫 일을 시키면 업무 보드에 카드가 생겨요.</div><div class="dact">${btn('리더에게 첫 일 시키기', 'primary', { icon: 'send' })}${btn('대화방 열기')}</div></div>`,
         goal: '<div class="quote">화면 시안과 배너, 아이콘을 맡아요.</div>',
         members: member('chae', '– 쉬는 중', '★ 리더'), memN: 1

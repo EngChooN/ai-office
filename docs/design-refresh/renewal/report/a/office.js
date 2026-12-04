@@ -240,7 +240,7 @@
         `<section class="pane"><div class="sh"><h2>류데이터가 하는 일</h2><span class="note">12분째 · 최근 14:05</span></div>
           <div class="pane-pad stack" style="padding-top:8px"><b style="overflow-wrap:anywhere">${R.LONG_TITLE}</b>
             <div class="quote"><div class="clamp3">${R.LONG_TEXT}</div><button class="more-link">더 보기 (전체 8줄)</button></div>
-            <div class="hstack">${btn('대화 열기', 'primary')}${btn('업무 상세')}</div></div></section>
+            <div class="hstack">${btn('대화 열기', 'secondary')}${btn('업무 상세')}</div></div></section>
          ${staffList(BASE_GROUPS.slice(1), { total: 4 })}`, { aside: aside('ryu', { now: `<span class="clamp2">▶ ${R.LONG_TITLE}</span>` }) })
     }),
     many: () => {
