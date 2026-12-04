@@ -3,7 +3,7 @@
 import type { View } from '@/store'
 import type { TKey } from '@shared/i18n'
 
-export type NavGroupId = 'secretary' | 'map' | 'staff' | 'work' | 'inbox' | 'talk' | 'knowhow' | 'records' | 'shop' | 'config'
+export type NavGroupId = 'today' | 'talk' | 'work' | 'inbox' | 'results' | 'map' | 'meeting' | 'staff' | 'schedule' | 'knowhow' | 'shop' | 'payroll' | 'config' | 'secretary'
 
 export interface NavTabDef {
   view: View
@@ -14,22 +14,31 @@ export interface NavGroupDef {
   id: NavGroupId
   labelKey: TKey
   tabs: NavTabDef[]
+  /** 주 메뉴(시안 MAIN) — 사이드바에서 선 위에 둔다 */
+  isMain?: boolean
 }
 
 const tab = (view: View, labelKey: TKey): NavTabDef => ({ view, labelKey })
 
-/** 사이드바 순서. 탭이 하나인 묶음은 id를 View와 같게 둔다 (data-tour="nav-<id>"가 옛 메뉴와 같게) */
+/**
+ * 사이드바 순서 (시안 kit.js MAIN·SUB). 앞 다섯 묶음(isMain)이 주 메뉴, 나머지는 선 아래 '더 보기' 자리.
+ * 탭이 하나인 묶음은 id를 View와 같게 둔다 (data-tour="nav-<id>"가 옛 메뉴와 같게)
+ */
 export const NAV_GROUP_DEFS: NavGroupDef[] = [
-  { id: 'secretary', labelKey: 'nav.secretary', tabs: [tab('secretary', 'nav.secretary')] },
-  { id: 'map', labelKey: 'nav.map', tabs: [tab('map', 'nav.map')] },
-  { id: 'staff', labelKey: 'navGroup.staff', tabs: [tab('dashboard', 'nav.dashboard'), tab('org', 'nav.org')] },
-  { id: 'work', labelKey: 'navGroup.work', tabs: [tab('board', 'navTab.board'), tab('schedule', 'nav.schedule'), tab('gallery', 'navTab.gallery')] },
-  { id: 'inbox', labelKey: 'nav.inbox', tabs: [tab('inbox', 'nav.inbox')] },
-  { id: 'talk', labelKey: 'navGroup.talk', tabs: [tab('chat', 'nav.chat'), tab('meeting', 'nav.meeting')] },
-  { id: 'knowhow', labelKey: 'navGroup.knowhow', tabs: [tab('manuals', 'navTab.manuals'), tab('knowledge', 'nav.knowledge')] },
-  { id: 'records', labelKey: 'navGroup.records', tabs: [tab('report', 'nav.report'), tab('payroll', 'nav.payroll')] },
-  { id: 'shop', labelKey: 'nav.shop', tabs: [tab('shop', 'nav.shop')] },
+  { id: 'today', labelKey: 'nav.today', tabs: [tab('today', 'nav.today')], isMain: true },
+  { id: 'talk', labelKey: 'navGroup.talk', tabs: [tab('chat', 'navGroup.talk')], isMain: true },
+  { id: 'work', labelKey: 'nav.board', tabs: [tab('board', 'nav.board')], isMain: true },
+  { id: 'inbox', labelKey: 'nav.inbox', tabs: [tab('inbox', 'nav.inbox')], isMain: true },
+  { id: 'results', labelKey: 'navGroup.results', tabs: [tab('gallery', 'navTab.results'), tab('report', 'navTab.dailyLog')], isMain: true },
+  { id: 'map', labelKey: 'navGroup.office', tabs: [tab('map', 'navGroup.office')] },
+  { id: 'meeting', labelKey: 'navGroup.meeting', tabs: [tab('meeting', 'navGroup.meeting')] },
+  { id: 'staff', labelKey: 'navGroup.staffOrg', tabs: [tab('dashboard', 'nav.dashboard'), tab('org', 'nav.org')] },
+  { id: 'schedule', labelKey: 'navGroup.schedule', tabs: [tab('schedule', 'navGroup.schedule')] },
+  { id: 'knowhow', labelKey: 'navGroup.manualsKnowledge', tabs: [tab('manuals', 'navTab.manuals'), tab('knowledge', 'nav.knowledge')] },
+  { id: 'shop', labelKey: 'navGroup.shop', tabs: [tab('shop', 'navGroup.shop')] },
+  { id: 'payroll', labelKey: 'navGroup.payroll', tabs: [tab('payroll', 'navGroup.payroll')] },
   { id: 'config', labelKey: 'navGroup.config', tabs: [tab('settings', 'navTab.settings'), tab('updates', 'nav.updates')] },
+  { id: 'secretary', labelKey: 'nav.secretary', tabs: [tab('secretary', 'nav.secretary')] },
 ]
 
 /** 업무 모드에선 사무실(게임 화면)과 상점(게임 재화)을 메뉴에서 뺀다 */

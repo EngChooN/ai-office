@@ -32,6 +32,7 @@ import { useLayout } from '@/layout/useLayout'
 import { useLang } from '@/lib/i18n'
 import { connectOffice, useOffice, useWorkMode } from './store'
 import { ToastHost } from '@/lib/toast'
+import { NewTaskDialog } from '@/features/work/NewTaskDialog'
 import { pruneDrafts } from '@/lib/drafts'
 import { keyName } from '@/lib/keyName'
 import { t } from '@shared/i18n'
@@ -106,6 +107,9 @@ function AppBody() {
       {!IS_REMOTE_SCREEN && <RemoteUpgradeNotice />}
       {!IS_REMOTE_SCREEN && <RemoteLanNotice />}
       <DemoStage />
+      {/* 새 업무 창(오늘의 업무·보드 머리 '＋ 새 업무', 폰 아래 ＋) */}
+      <NewTaskDialog />
+      <ToastHost />
     </>
   )
   if (!IS_MOBILE_SHELL) return <DesktopShell>{overlays}</DesktopShell>
@@ -192,7 +196,6 @@ function DesktopShell({ children }: { children?: React.ReactNode }) {
         <StaffPanel />
       </div>
       {children}
-      <ToastHost />
     </div>
   )
 }

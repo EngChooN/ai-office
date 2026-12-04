@@ -11,7 +11,16 @@ import { remoteTutorialSnapshot } from '@shared/tutorial'
 import { IS_REMOTE_SCREEN } from '@/shell'
 import { shareUnchanged } from '@/lib/shareUnchanged'
 
-export type View = 'secretary' | 'map' | 'dashboard' | 'org' | 'board' | 'inbox' | 'chat' | 'meeting' | 'manuals' | 'knowledge' | 'gallery' | 'schedule' | 'report' | 'payroll' | 'settings' | 'updates' | 'shop'
+export type View = 'today' | 'secretary' | 'map' | 'dashboard' | 'org' | 'board' | 'inbox' | 'chat' | 'meeting' | 'manuals' | 'knowledge' | 'gallery' | 'schedule' | 'report' | 'payroll' | 'settings' | 'updates' | 'shop'
+
+/** 새 업무 창을 열 때 미리 채울 값 */
+export interface NewTaskPreset {
+  title?: string
+  assigneeId?: string
+  /** 이 카드의 하위 업무로 */
+  parentId?: string
+  nonce: number
+}
 
 interface OfficeState extends OfficeSnapshot {
   selectedId: string | null
@@ -34,6 +43,10 @@ interface OfficeState extends OfficeSnapshot {
   /** 빠른 대화 시작 창 (방 목록·회의실 어디서 눌러도 열리게 App이 그린다) */
   isQuickStartOpen: boolean
   setQuickStartOpen(isOpen: boolean): void
+  /** 새 업무 창(시안 dlg-work · new) — 오늘의 업무·보드 머리 '＋ 새 업무', 폰 아래 탭 옆 ＋. null이면 닫힘 */
+  newTask: NewTaskPreset | null
+  openNewTask(preset?: Omit<NewTaskPreset, 'nonce'>): void
+  closeNewTask(): void
   /** 랩 회의 열기 등에서 회의실 화면에 미리 채울 참석자 */
   meetingPreset: { topic: string; participantIds: string[] } | null
   /** 직원 카드의 예시·버튼이 그 직원 패널 지시창에 채울 글 (nonce가 바뀔 때마다 한 번 채움, 보내기는 대표가) */
@@ -138,7 +151,7 @@ export const useOffice = create<OfficeState>((set) => ({
   shop: EMPTY_SHOP,
   autoApprove: AUTO_APPROVE_OFF,
   selectedId: null,
-  view: 'map',
+  view: 'today',
   hireOpen: false,
   chatSearchRequest: 0,
   isMarketOpen: false,
@@ -150,6 +163,9 @@ export const useOffice = create<OfficeState>((set) => ({
   isChatGroupDialogOpen: false,
   setChatGroupDialogOpen: (isChatGroupDialogOpen) => set({ isChatGroupDialogOpen }),
   isQuickStartOpen: false,
+  newTask: null,
+  openNewTask: (preset = {}) => set((s) => ({ newTask: { ...preset, nonce: (s.newTask?.nonce ?? 0) + 1 } })),
+  closeNewTask: () => set({ newTask: null }),
   setQuickStartOpen: (isQuickStartOpen) => set({ isQuickStartOpen }),
   meetingPreset: null,
   staffDraft: null,

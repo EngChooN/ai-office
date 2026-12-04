@@ -1,4 +1,4 @@
-import { SparklesIcon, BookOpenIcon, LibraryIcon, GalleryHorizontalEndIcon, BanknoteIcon, StoreIcon, CalendarClockIcon, ClipboardCheckIcon, FileTextIcon, KanbanIcon, LayoutGridIcon, MapIcon, MessagesSquareIcon, NetworkIcon, PresentationIcon, SettingsIcon, UsersIcon } from 'lucide-react'
+import { HomeIcon, SparklesIcon, BookOpenIcon, LibraryIcon, GalleryHorizontalEndIcon, BanknoteIcon, StoreIcon, CalendarClockIcon, ClipboardCheckIcon, FileTextIcon, KanbanIcon, LayoutGridIcon, MapIcon, MessagesSquareIcon, NetworkIcon, PresentationIcon, SettingsIcon, UsersIcon } from 'lucide-react'
 import { useOffice, useWorkMode, type View } from '@/store'
 import { GAME_VIEWS, NAV_GROUP_DEFS, groupEntryView, groupOfView, rememberTab, tourTarget, type NavGroupDef, type NavGroupId } from './navGroups'
 import { pendingMeetingDecisions } from '@shared/meetingDecisions'
@@ -18,6 +18,7 @@ const item = (view: View, labelKey: TKey, icon: typeof MapIcon) => ({
 
 export const NAV_ITEMS: { view: View; readonly label: string; icon: typeof MapIcon }[] = [
   // 무엇이든 시키는 입구라 맨 위 (secretary-ui.md 1절)
+  item('today', 'nav.today', HomeIcon),
   item('secretary', 'nav.secretary', SparklesIcon),
   item('map', 'nav.map', MapIcon),
   item('dashboard', 'nav.dashboard', LayoutGridIcon),
@@ -39,16 +40,20 @@ export const NAV_ITEMS: { view: View; readonly label: string; icon: typeof MapIc
 export { GAME_VIEWS }
 
 const GROUP_ICONS: Record<NavGroupId, typeof MapIcon> = {
-  secretary: SparklesIcon,
-  map: MapIcon,
-  staff: UsersIcon,
+  today: HomeIcon,
+  talk: MessagesSquareIcon,
   work: KanbanIcon,
   inbox: ClipboardCheckIcon,
-  talk: MessagesSquareIcon,
+  results: GalleryHorizontalEndIcon,
+  map: MapIcon,
+  meeting: PresentationIcon,
+  staff: UsersIcon,
+  schedule: CalendarClockIcon,
   knowhow: BookOpenIcon,
-  records: FileTextIcon,
   shop: StoreIcon,
+  payroll: BanknoteIcon,
   config: SettingsIcon,
+  secretary: SparklesIcon,
 }
 
 export type NavGroup = NavGroupDef & { icon: typeof MapIcon; readonly label: string }
@@ -100,9 +105,14 @@ export function useNavBadges(): Partial<Record<View, number>> {
   const waitingPlans = useOffice((s) => s.tasks.filter((t) => t.plan?.status === 'waiting').length)
   const pendingDecisions = usePendingMeetingDecisions()
   const chatUnread = useOffice((s) => (s.chatSeen ? Object.values(unreadByRoom(s.chat, s.chatSeen)).reduce((n, c) => n + c, 0) : 0))
+  const inbox = staff.reduce((n, s) => n + s.approvals.length + (s.kind === 'external' && s.status === 'waiting' && s.approvals.length === 0 ? 1 : 0), 0) + pendingDecisions + checkingRuns + waitingPlans
+  // 오늘의 업무 = 결재함 + 검토 기다리는 카드 + 실패해 할 일로 돌아온 카드 (시안 counts.today '처리 대기')
+  const reviewTasks = tasks.filter((t) => t.status === 'review').length
+  const failedTasks = tasks.filter((t) => t.failure && t.status === 'todo').length
   return {
+    today: inbox + reviewTasks + failedTasks,
     chat: chatUnread,
-    inbox: staff.reduce((n, s) => n + s.approvals.length + (s.kind === 'external' && s.status === 'waiting' && s.approvals.length === 0 ? 1 : 0), 0) + pendingDecisions + checkingRuns + waitingPlans,
+    inbox,
     meeting: pendingDecisions,
     board: tasks.filter((t) => t.status === 'review').length,
     shop: claimable,

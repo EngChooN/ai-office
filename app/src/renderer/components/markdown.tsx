@@ -84,7 +84,7 @@ const REMARK_PLUGINS: NonNullable<Options['remarkPlugins']> = [[remarkGfm, { sin
 const UNTRUSTED_ELEMENTS = ['p', 'ul', 'ol', 'li', 'strong', 'em', 'del', 'code', 'blockquote', 'br']
 
 const VIEW_LINK = '#view='
-const VIEWS = new Set<View>(['secretary', 'map', 'dashboard', 'org', 'board', 'inbox', 'chat', 'meeting', 'manuals', 'knowledge', 'gallery', 'schedule', 'report', 'payroll', 'settings', 'updates', 'shop'])
+const VIEWS = new Set<View>(['today', 'secretary', 'map', 'dashboard', 'org', 'board', 'inbox', 'chat', 'meeting', 'manuals', 'knowledge', 'gallery', 'schedule', 'report', 'payroll', 'settings', 'updates', 'shop'])
 function openView(view: string) {
   const s = useOffice.getState()
   // 직원 고용은 화면이 아니라 창이라 따로

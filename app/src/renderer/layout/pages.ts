@@ -1,5 +1,5 @@
 // 메뉴(View)마다 그리는 화면 — PC 틀(DesktopShell)과 폰 틀(PhoneShell)이 같이 쓴다
-// 모든 화면은 열 때 불러온다. 처음 열리는 화면(사무실 지도)은 main.tsx가 App과 함께 받아 두고(loadPage) 첫 화면에 바로 그린다.
+// 모든 화면은 열 때 불러온다. 처음 열리는 화면(오늘의 업무)은 main.tsx가 App과 함께 받아 두고(loadPage) 첫 화면에 바로 그린다.
 // 나머지는 첫 화면이 뜬 뒤 쉬는 틈에 미리 불러 두어 메뉴를 바꿀 때 빈 화면이 거의 보이지 않는다
 import { createElement, lazy, type ComponentType } from 'react'
 import type { View } from '@/store'
@@ -7,6 +7,7 @@ import type { View } from '@/store'
 type Loader = () => Promise<ComponentType>
 
 const LOADERS: Record<View, Loader> = {
+  today: () => import('@/features/today/TodayPage').then((m) => m.TodayPage),
   map: () => import('@/map/OfficeMap').then((m) => m.OfficeMap),
   secretary: () => import('@/features/secretary/SecretaryPage').then((m) => m.SecretaryPage),
   dashboard: () => import('@/features/Dashboard').then((m) => m.Dashboard),

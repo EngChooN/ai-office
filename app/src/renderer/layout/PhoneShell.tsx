@@ -1,5 +1,5 @@
 import { Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { SparklesIcon, SearchIcon, CheckCircle2Icon, FolderIcon, UserPlusIcon, WifiOffIcon } from 'lucide-react'
+import { SparklesIcon, SearchIcon, CheckCircle2Icon, FolderIcon, UserPlusIcon, WifiOffIcon, PlusIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
@@ -26,9 +26,9 @@ import { GroupRoomDeleteButton } from '@/features/GroupRoomAbout'
 // 폰 틀 (docs/specs/android-pc-layout.md 2절): 상단 바 · 연결 배너 · 기존 화면 · 아래 탭 5칸 · 더보기 시트
 // 화면 컴포넌트·색·아이콘·문구는 PC 것을 그대로 쓰고, 틀만 바꾼다. 직원 패널은 전체 화면 시트(StaffPanel의 phone: 클래스)
 
-const PHONE_TABS: View[] = ['map', 'chat', 'board', 'inbox']
-/** 업무 모드에선 첫 탭 사무실 자리에 대시보드 */
-const WORK_TABS: View[] = ['dashboard', 'chat', 'board', 'inbox']
+// 시안 kit.js PHONE: 오늘의 업무·대화·업무 보드·결재함 + 더보기 (업무 모드도 같다 — 첫 화면이 오늘의 업무)
+const PHONE_TABS: View[] = ['today', 'chat', 'board', 'inbox']
+const WORK_TABS: View[] = PHONE_TABS
 const NOTICE_MS = 4000
 const RECONNECTED_MS = 1500
 
@@ -182,7 +182,7 @@ function NoticeBar() {
   )
 }
 
-const TAB_GLYPH: Partial<Record<View, NavGlyphName>> = { map: 'home', dashboard: 'home', chat: 'chat', board: 'board', inbox: 'inbox' }
+const TAB_GLYPH: Partial<Record<View, NavGlyphName>> = { today: 'home', chat: 'chat', board: 'board', inbox: 'inbox' }
 
 function PhoneTabBar({ ref }: { ref: React.Ref<HTMLDivElement> }) {
   const view = useOffice((s) => s.view)
@@ -191,6 +191,7 @@ function PhoneTabBar({ ref }: { ref: React.Ref<HTMLDivElement> }) {
   const badges = useNavBadges()
   const isKeyboardOpen = useMobileUi((s) => s.isKeyboardOpen)
   const setMoreOpen = useMobileUi((s) => s.setMoreOpen)
+  const openNewTask = useOffice((s) => s.openNewTask)
   const tabs = isWorkMode ? WORK_TABS : PHONE_TABS
   // 아래 탭에 이미 숫자가 보이는 화면(업무 보드 등)은 더보기 숫자에 다시 세지 않는다
   const moreViews = moreGroups(isWorkMode).flatMap((g) => visibleTabs(g, isWorkMode).map((x) => x.view)).filter((v) => !tabs.includes(v))
@@ -201,14 +202,18 @@ function PhoneTabBar({ ref }: { ref: React.Ref<HTMLDivElement> }) {
   if (isKeyboardOpen) return null
   return (
     // 시안 .bnav/.tabbar: 화면 좌·우·아래 16 띄운 유리 알약(높이 62, 안 여백 5). 아이콘만(이름은 읽어 주기용), 고른 탭은 파랑 + 꽉 찬 아이콘 + 회색 알약
-    <div ref={ref} className="absolute inset-x-4 bottom-[calc(16px+env(safe-area-inset-bottom,0px))] z-20">
-      <nav aria-label={t('shell.moreDesc')} className="glass short:h-[52px] grid h-[62px] grid-cols-5 rounded-full p-[5px]">
+    // 탭 막대 오른쪽에 둥근 ＋(새 업무) 유리 버튼 (시안 .bnav .fab 62, 사이 8)
+    <div ref={ref} className="absolute inset-x-4 bottom-[calc(16px+env(safe-area-inset-bottom,0px))] z-20 flex items-center gap-2">
+      <nav aria-label={t('shell.moreDesc')} className="glass short:h-[52px] grid h-[62px] min-w-0 flex-1 grid-cols-5 rounded-full p-[5px]">
         {tabs.map((v) => {
           const item = NAV_ITEMS.find((i) => i.view === v)!
           return <Tab key={v} label={item.label} glyph={TAB_GLYPH[v] ?? 'home'} isSelected={view === v} badge={badges[v]} onClick={() => setView(v)} tour={`nav-${v}`} />
         })}
         <Tab label={t('shell.more')} glyph="more" isSelected={isMoreSelected} badge={moreBadge} onClick={() => setMoreOpen(true)} tour="nav-more" />
       </nav>
+      <button type="button" onClick={() => openNewTask()} aria-label={t('shell.newTask')} data-tour="nav-new-task" className="glass text-primary short:size-[52px] inline-flex size-[62px] shrink-0 items-center justify-center rounded-full">
+        <PlusIcon className="size-[27px]" strokeWidth={2} />
+      </button>
     </div>
   )
 }

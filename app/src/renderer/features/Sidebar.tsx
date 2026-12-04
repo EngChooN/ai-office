@@ -1,3 +1,4 @@
+import { Fragment } from 'react'
 import { BriefcaseIcon } from 'lucide-react'
 import { SwitchTrack } from '@/components/ui/switch'
 import { cn } from '@/lib/utils'
@@ -34,13 +35,16 @@ export function Sidebar() {
     <nav className="sidebar glass glass-strong rounded-card mb-3 ml-3 flex min-h-0 w-[176px] shrink-0 flex-col gap-0.5 overflow-hidden px-2 pt-3 pb-2 min-[1400px]:w-[208px] max-[1023px]:w-[72px]">
       {/* 창이 낮으면 메뉴만 스크롤하고 아래 의견 보내기는 남긴다. 포커스 테두리가 잘리지 않게 안쪽 여백을 둔다 */}
       <div className="-m-1 flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto p-1 [scrollbar-width:none]">
-        {groups.map((g) => {
+        {groups.map((g, i) => {
           const Icon = g.icon
           const badge = groupBadge(g, badges, isWorkMode)
           const isOn = currentId === g.id
+          // 주 메뉴(오늘의 업무~보고·결과물)와 나머지 사이 가는 선 (시안 .side hr)
+          const isFirstSub = !g.isMain && i > 0 && groups[i - 1].isMain
           return (
+            <Fragment key={g.id}>
+            {isFirstSub && <div role="separator" className="bg-line mx-3 my-1.5 h-px shrink-0" />}
             <button
-              key={g.id}
               type="button"
               onClick={() => openGroup(g)}
               data-tour={`nav-${g.id}`}
@@ -62,6 +66,7 @@ export function Sidebar() {
                 </span>
               )}
             </button>
+            </Fragment>
           )
         })}
       </div>

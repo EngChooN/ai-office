@@ -29,9 +29,9 @@ if (window.officePet) {
     ),
   )
 } else {
-  // 첫 화면(store.ts의 처음 view = 사무실 지도)은 App과 동시에 받기 시작해, 둘 다 오면 그린다 — 틀만 뜨고 본문이 비는 순간이 없게.
+  // 첫 화면(store.ts의 처음 view = 오늘의 업무)은 App과 동시에 받기 시작해, 둘 다 오면 그린다 — 틀만 뜨고 본문이 비는 순간이 없게.
   // 받지 못해도 앱은 띄우고 그 자리는 "다시 시도" 안내로 (LoadErrorBoundary)
-  const firstPage = loadPage('map').catch(() => {})
+  const firstPage = loadPage('today').catch(() => {})
   void Promise.all([import('./App'), firstPage]).then(([{ default: App }]) =>
     root.render(
       <StrictMode>
