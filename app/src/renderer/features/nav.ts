@@ -29,7 +29,7 @@ export const NAV_ITEMS: { view: View; readonly label: string; icon: typeof MapIc
   item('meeting', 'nav.meeting', PresentationIcon),
   item('manuals', 'nav.manuals', BookOpenIcon),
   item('knowledge', 'nav.knowledge', LibraryIcon),
-  item('gallery', 'nav.gallery', GalleryHorizontalEndIcon),
+  item('gallery', 'navGroup.results', GalleryHorizontalEndIcon),
   item('schedule', 'nav.schedule', CalendarClockIcon),
   item('report', 'nav.report', FileTextIcon),
   item('payroll', 'nav.payroll', BanknoteIcon),

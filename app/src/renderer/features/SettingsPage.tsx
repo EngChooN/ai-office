@@ -21,6 +21,7 @@ import { PET_OPACITY_RANGE, PET_SIZE_RANGE, petOpacity, petSize } from '@shared/
 import { officeOf } from '@shared/officeLevel'
 import { ApprovalRulesList, AutoApproveSection } from './AutoApprove'
 import { UpdateSection } from './AppUpdate'
+import { DemoDaySettings } from './results/DemoDaySettings'
 import { updateActions } from '@/lib/update'
 import { LANG_NAMES, LANGS, t, type LangSetting, type TKey } from '@shared/i18n'
 
@@ -410,6 +411,9 @@ export function SettingsPage() {
               <label className="flex items-center gap-2 text-sm">
                 <input type="checkbox" checked={settings.isChatterOn} onChange={(e) => update({ isChatterOn: e.target.checked })} /> {t('settingsPage.props.chatter')}
               </label>
+            </Section>
+            <Section title={t('gallery.demo.title')} description={t('v2results.demoSettingsDesc')}>
+              <DemoDaySettings />
             </Section>
             <Section title={t('settingsPage.layout.title')} description={t('settingsPage.layout.desc')}>
               <Button variant="outline" size="sm" className="w-fit" onClick={() => update({ layout: {} })} disabled={Object.keys(settings.layout).length === 0}>
