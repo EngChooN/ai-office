@@ -61,12 +61,10 @@ export default {
   'chat.room.allName': { ko: '전체 방', en: 'All room', ja: '全体ルーム', zh: '全体群' },
 
   // 6. 예약·반복
-  'chat.side.doing': { ko: '지금 하는 일', en: 'Working on now', ja: 'いまの仕事', zh: '正在做' },
   // 데스크톱 왼쪽 방 목록·56px 띠, 머리 2줄
   'chat.side.collapse': { ko: '방 목록 접기', en: 'Collapse room list', ja: 'ルーム一覧をたたむ', zh: '收起聊天室列表' },
   'chat.side.expand': { ko: '방 목록 펼치기', en: 'Expand room list', ja: 'ルーム一覧を開く', zh: '展开聊天室列表' },
   'chat.side.pin': { ko: '펼친 채로 고정', en: 'Keep expanded', ja: '開いたまま固定', zh: '保持展开' },
-  'chat.side.unpin': { ko: '고정 풀기', en: 'Unpin', ja: '固定を解除', zh: '取消固定' },
   'chat.side.meetingPending': { ko: '답 기다리는 회의 결정 {count}건', en: '{count} meeting decisions awaiting your answer', ja: '回答待ちの会議の決定 {count}件', zh: '{count} 项会议决定待答复' },
   'chat.side.tipUnread': { ko: '안 읽은 글 {count}', en: '{count} unread', ja: '未読 {count}', zh: '{count} 条未读' },
   'chat.head.total': { ko: '{total}명', en: '{total} people', ja: '{total}人', zh: '{total} 人' },
@@ -154,7 +152,6 @@ export default {
   'chat.group.listHeading': { ko: '단체방', en: 'Group rooms', ja: 'グループルーム', zh: '联合群' },
   'chat.group.tag': { ko: '단체방', en: 'Group', ja: 'グループ', zh: '联合群' },
   'chat.group.title': { ko: '{name} 단체방', en: '{name} group room', ja: '{name}グループルーム', zh: '{name}联合群' },
-  'chat.group.new': { ko: '단체방 만들기', en: 'New group room', ja: 'グループルームを作成', zh: '新建联合群' },
   'chat.group.dialogTitle': { ko: '여러 팀·프로젝트 단체방 만들기', en: 'New room for several teams and projects', ja: '複数のチーム・プロジェクトのルームを作成', zh: '新建多团队·项目联合群' },
   'chat.group.dialogHint': {
     ko: '함께 이야기할 팀·프로젝트를 둘 이상 고르세요. 방이 생겨도 직원마다 권한·결재 규칙은 그대로예요.',

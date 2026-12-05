@@ -1,5 +1,5 @@
 import { Fragment, useMemo, useState } from 'react'
-import { ChevronRightIcon, PanelLeftCloseIcon, PlusIcon, SearchIcon } from 'lucide-react'
+import { ChevronRightIcon, PanelLeftCloseIcon, PinIcon, PlusIcon, SearchIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { useOffice } from '@/store'
@@ -35,20 +35,15 @@ const whenOf = (ts: number) => {
   return d.toDateString() === now.toDateString() ? fmtDate(ts, { hour: '2-digit', minute: '2-digit', hour12: false }) : fmtDate(ts, { month: 'numeric', day: 'numeric' })
 }
 
-/** onCollapse가 있으면 머리에 '목록 접기'(768+만) — 접힌 띠에서 다시 편다 (v1-diff 479) */
-export function ChatRoomList({ className, current, onCollapse }: { className?: string; current: string | undefined; onCollapse?: () => void }) {
+/** 방 줄 한 벌 — 펼친 목록과 접은 띠가 같은 얼굴(리더 먼저 2명)·미리보기 글을 쓴다 */
+export function useRoomRows(current: string | undefined) {
   const entries = useRoomEntries(current, t('chat.room.allName'))
   const chat = useOffice((s) => s.chat)
   const staff = useOffice((s) => s.staff)
   const teams = useOffice((s) => s.teams)
   const labs = useOffice((s) => s.labs)
   const groups = useChatGroups()
-  const isLoaded = useOffice((s) => s.isLoaded)
-  const openGroupDialog = useOffice((s) => s.setChatGroupDialogOpen)
   const failed = useChatView((s) => s.failed)
-  const setPhoneList = useChatView((s) => s.setPhoneList)
-  const [query, setQuery] = useState('')
-  const [isAll, setIsAll] = useState(false)
 
   const hired = useMemo(() => staff.filter((s) => s.kind === 'hired' && countsAsStaff(s)), [staff])
   const nameOf = useMemo(() => new Map(staff.map((s) => [s.id, s.name])), [staff])
@@ -65,7 +60,7 @@ export function ChatRoomList({ className, current, onCollapse }: { className?: s
     return { lastByRoom: last, waitByRoom: wait }
   }, [chat, staff])
 
-  const rows = useMemo(
+  const rows: RoomRow[] = useMemo(
     () =>
       entries.map((e) => {
         const room = e.key === 'all' ? undefined : findRoom(e.key, teams, labs, groups)
@@ -76,38 +71,61 @@ export function ChatRoomList({ className, current, onCollapse }: { className?: s
       }),
     [entries, teams, labs, groups, hired],
   )
-  const q = query.trim()
-  const filtered = q ? rows.filter((r) => r.e.label.includes(q) || r.members.some((s) => s.name.includes(q))) : rows
-  const shown = isAll || q ? filtered : filtered.slice(0, SHOWN_MAX)
 
-  const preview = (k: string): { text: string; isErr?: boolean } => {
+  const preview = (k: string): RoomPreview => {
     const fails = failed.filter((f) => f.room === k).length
     if (fails) return { text: t('talk.list.failed', { count: fails }), isErr: true }
     const waiter = waitByRoom.get(k)
     const last = lastByRoom.get(k)
-    if (waiter) return { text: `${nameOf.get(waiter) ?? t('common.formerStaff')}: ${t('talk.list.waitApproval')}${last ? ` · ${whenOf(last.ts)}` : ''}` }
+    if (waiter) return { text: `${nameOf.get(waiter) ?? t('common.formerStaff')}: ${t('talk.list.waitApproval')}${last ? ` · ${whenOf(last.ts)}` : ''}`, isWait: true }
     if (!last) return { text: t('talk.list.noMessage') }
     const who = last.from === 'me' ? t('talk.me') : (nameOf.get(last.from) ?? t('common.formerStaff'))
     // 미리보기엔 굵게·코드 서식 기호(**, `)를 떼고 글만
     const body = last.text.replace(/\*\*|`/g, '').replace(/\s+/g, ' ').trim() || (last.attachments?.length ? t('talk.list.attachment') : '')
     return { text: `${who}: ${body} · ${whenOf(last.ts)}` }
   }
+  return { rows, preview }
+}
+
+export type RoomRow = { e: RoomEntry; k: string; members: Staff[]; faces: Staff[] }
+export type RoomPreview = { text: string; isErr?: boolean; isWait?: boolean }
+
+/**
+ * onCollapse가 있으면 머리에 '목록 접기'(768+만). 접은 띠에서 겹쳐 펼칠 때는 그 자리에 onPin('펼친 채 고정')을 두고,
+ * 방을 고르면 onPicked로 닫는다 (dev-reference 28절)
+ */
+export function ChatRoomList({ className, current, onCollapse, onPin, onPicked }: { className?: string; current: string | undefined; onCollapse?: () => void; onPin?: () => void; onPicked?: () => void }) {
+  const { rows, preview } = useRoomRows(current)
+  const isLoaded = useOffice((s) => s.isLoaded)
+  const openGroupDialog = useOffice((s) => s.setChatGroupDialogOpen)
+  const setPhoneList = useChatView((s) => s.setPhoneList)
+  const [query, setQuery] = useState('')
+  const [isAll, setIsAll] = useState(false)
+  const q = query.trim()
+  const filtered = q ? rows.filter((r) => r.e.label.includes(q) || r.members.some((s) => s.name.includes(q))) : rows
+  const shown = isAll || q ? filtered : filtered.slice(0, SHOWN_MAX)
 
   return (
     <Pane as="aside" label={t('chat.rooms')} className={cn('flex min-h-0 flex-col', className)}>
       <PaneHead
         title={t('talk.list.title')}
-        count={entries.length}
+        count={rows.length}
         right={
           <span className="flex items-center gap-1">
             <MoreLink onClick={() => openGroupDialog(true)} className="py-0">
               <PlusIcon className="size-3.5" />
               {t('talk.list.newRoom')}
             </MoreLink>
-            {onCollapse && (
-              <Button variant="ghost" size="icon" className="size-8 max-md:hidden" onClick={onCollapse} title={t('chat.side.collapse')} aria-label={t('chat.side.collapse')}>
-                <PanelLeftCloseIcon className="size-4" />
+            {onPin ? (
+              <Button variant="ghost" size="icon" className="size-8 max-md:hidden" onClick={onPin} title={t('chat.side.pin')} aria-label={t('chat.side.pin')}>
+                <PinIcon className="size-4" />
               </Button>
+            ) : (
+              onCollapse && (
+                <Button variant="ghost" size="icon" className="size-8 max-md:hidden" onClick={onCollapse} title={t('chat.side.collapse')} aria-label={t('chat.side.collapse')}>
+                  <PanelLeftCloseIcon className="size-4" />
+                </Button>
+              )
             )}
           </span>
         }
@@ -147,6 +165,7 @@ export function ChatRoomList({ className, current, onCollapse }: { className?: s
                   onClick={() => {
                     e.select()
                     setPhoneList(false)
+                    onPicked?.()
                   }}
                   className={cn('flex min-h-16 w-full items-start gap-3 px-4 py-3 text-left', e.isActive ? 'bg-sel' : 'hover:bg-fill')}
                 >
@@ -161,7 +180,7 @@ export function ChatRoomList({ className, current, onCollapse }: { className?: s
                       <b className="min-w-0 truncate font-[650]">{e.label}</b>
                       {q && e.group !== 'all' && <span className="text-muted-foreground shrink-0 text-[11px] max-md:text-xs">{t(KIND_TAG[e.group])}</span>}
                     </span>
-                    <span className={cn('mt-1 line-clamp-2 text-xs leading-[18px] [overflow-wrap:anywhere] max-md:text-sm', p.isErr ? 'text-err font-semibold' : waitByRoom.has(k) ? 'text-wait' : 'text-muted-foreground')}>{p.text}</span>
+                    <span className={cn('mt-1 line-clamp-2 text-xs leading-[18px] [overflow-wrap:anywhere] max-md:text-sm', p.isErr ? 'text-err font-semibold' : p.isWait ? 'text-wait' : 'text-muted-foreground')}>{p.text}</span>
                   </span>
                   <CountBadge n={e.unread} label={t('chat.unread.count', { count: e.unread })} />
                 </button>
@@ -175,7 +194,13 @@ export function ChatRoomList({ className, current, onCollapse }: { className?: s
           <MoreLink onClick={() => setIsAll((v) => !v)}>{isAll ? t('talk.list.less') : t('talk.list.all', { count: filtered.length })}</MoreLink>
         </div>
       )}
-      <button type="button" onClick={openQuickList} className="border-line hover:bg-fill flex min-h-14 w-full shrink-0 items-center gap-3 border-t px-4 py-2.5 text-left max-md:min-h-16">
+      <button
+        type="button"
+        onClick={() => {
+          openQuickList()
+          onPicked?.()
+        }}
+        className="border-line hover:bg-fill flex min-h-14 w-full shrink-0 items-center gap-3 border-t px-4 py-2.5 text-left max-md:min-h-16">
         <QuickIcon size={28} />
         <span className="flex min-w-0 flex-1 flex-col">
           <b className="text-sm leading-5 font-[650] max-md:text-base">{t('talk.tab.quick')}</b>

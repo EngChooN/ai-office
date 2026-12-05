@@ -40,11 +40,10 @@ import { ChatSearch, DeliveryLine, PlanNotice, ReplyBar, ReplyQuote, ReportCard,
 import { firstUnread, roomKey, seenOf } from '@shared/chatUnread'
 import { DuoIcon, IconText } from '@/components/duo-icon'
 import { splitLeadingIcon } from '@shared/iconText'
-import { useChatGroups, useChatRoom, useRoomPeople } from './chatRoomHooks'
+import { useChatGroups, useChatRoom, useRoomListPref, useRoomPeople } from './chatRoomHooks'
 import { ChatGroupDialog } from './ChatGroupDialog'
 import { ChatRoomList } from './ChatRoomList'
 import { ChatRoomRail } from './ChatRoomRail'
-import { useRoomListPref } from './RoomListColumn'
 import { ChatRoomAside, RoomSummaryLine } from './ChatRoomAside'
 import { RoomMediaPanel, useRoomMedia } from './RoomMedia'
 import { ViewerListContext } from '@/components/image-viewer'
@@ -179,10 +178,10 @@ function RoomChatPage() {
         onCollapse={() => setListPref('rail')}
         className={cn(isListFolded ? 'md:hidden' : 'md:flex md:w-60 md:shrink-0', isPhoneList ? 'flex w-full max-md:rounded-none max-md:shadow-none' : 'max-md:hidden')}
       />
-      {/* 접은 방 목록: 56px 띠 (회의실과 같은 부품·같은 기기 설정) — 펼치기로 돌아간다 */}
+      {/* 접은 방 목록: 88px 얼굴+이름 띠 (28절 B안) — 펼치기로 겹쳐 열고, 그 안 고정 버튼으로 돌아간다 */}
       {isListFolded && (
         <div className="flex max-md:hidden">
-          <ChatRoomRail room={room} onPin={() => setListPref('open')} />
+          <ChatRoomRail current={room?.room} onPin={() => setListPref('open')} />
         </div>
       )}
       <Pane label={name} className={cn('flex min-h-0 min-w-0 flex-1 flex-col max-md:rounded-none max-md:shadow-none', isPhoneList && 'max-md:hidden')}>

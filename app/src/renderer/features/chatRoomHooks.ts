@@ -1,15 +1,15 @@
-import { useMemo, type KeyboardEvent } from 'react'
+import { useMemo, useState, type KeyboardEvent } from 'react'
 import { useOffice } from '@/store'
 import type { ChatGroup, Staff, StaffStatus, Team, Lab } from '@shared/types'
 import { chatRoomMembers, findRoom, groupRoomId, labRoomId, roomLabs, roomTeams, type ChatRoomInfo } from '@shared/chatRooms'
 import { roomKey, roomsWithPendingApproval, unreadByRoom } from '@shared/chatUnread'
-import { nextFocusIndex } from '@shared/chatRoomLayout'
+import { nextFocusIndex, type RoomListPref } from '@shared/chatRoomLayout'
 import { isAwaitingTeam } from '@shared/delegation'
 import { countsAsStaff, quickStaffIdOf } from '@shared/quickChat'
 import { t } from '@shared/i18n'
 import { usePendingMeetingDecisions } from './nav'
 
-// 대화방 방 목록·구성원 계산 — 가로 방 탭·구성원 상태 줄(ChatPage), 왼쪽 방 목록(ChatSide), 접힌 띠(ChatRoomRail)가 같이 쓴다
+// 대화방 방 목록·구성원 계산 — 가로 방 탭·구성원 상태 줄(ChatPage), 왼쪽 방 목록(ChatRoomList), 접은 띠(ChatRoomRail)가 같이 쓴다
 
 /** 일하는 사람·확인이 필요한 사람을 앞에 */
 export const STATUS_ORDER: Record<StaffStatus, number> = { working: 0, waiting: 1, error: 2, netWait: 3, idle: 4, offline: 5 }
@@ -68,7 +68,7 @@ export type RoomEntry = {
 }
 
 /**
- * 방 목록 한 벌 — 세로 목록(ChatSide)·56px 띠(ChatRoomRail)·가로 탭(RoomTabs)이 같은 안 읽음·결재 규칙으로 그리게 한다.
+ * 방 목록 한 벌 — 세로 목록(ChatRoomList)·접은 띠(ChatRoomRail)·가로 탭(RoomTabs)이 같은 안 읽음·결재 규칙으로 그리게 한다.
  * 회의실 화면에 놓인 목록에서는 어떤 방도 '보는 중'이 아니고, 방을 누르면 단체방으로 가서 그 방을 연다
  */
 export function useRoomEntries(current: string | undefined, allLabel: string): RoomEntry[] {
@@ -118,4 +118,27 @@ export function useRoomPeople(room: ChatRoomInfo<Team, Lab> | undefined) {
     const list = room ? chatRoomMembers(room, hired) : hired.filter((s) => (s.status !== 'idle' || isAwaitingTeam(s)) && s.status !== 'offline')
     return [...list].sort((a, b) => STATUS_ORDER[a.status] - STATUS_ORDER[b.status])
   }, [staff, room])
+}
+
+const ROOM_LIST_KEY = 'office:chatRoomList'
+
+/** 방 목록 모양(자동·고정·직접 접음)은 이 기기에서만 기억한다 — 기기마다 창 크기가 다르다 (못 읽으면 자동) */
+export function useRoomListPref() {
+  const [pref, setPref] = useState<RoomListPref>(() => {
+    try {
+      const saved = localStorage.getItem(ROOM_LIST_KEY)
+      return saved === 'open' || saved === 'rail' ? saved : 'auto'
+    } catch {
+      return 'auto'
+    }
+  })
+  const save = (next: RoomListPref) => {
+    setPref(next)
+    try {
+      localStorage.setItem(ROOM_LIST_KEY, next)
+    } catch {
+      // 저장 못 해도 이번 화면에서는 적용된다
+    }
+  }
+  return [pref, save] as const
 }

@@ -1,34 +1,59 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import { Fragment, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { MenuIcon, PinIcon, PresentationIcon } from 'lucide-react'
+import { PanelLeftOpenIcon, PresentationIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
-import type { Lab, Team } from '@shared/types'
-import type { ChatRoomInfo } from '@shared/chatRooms'
-import { roomInitial } from '@shared/chatRoomLayout'
 import { t } from '@shared/i18n'
-import { ChatSide } from './ChatSide'
-import { roomArrowKeys, unreadText, useMeetingEntry, useRoomEntries, type RoomEntry } from './chatRoomHooks'
+import { Avatar } from './StaffCard'
+import { ChatRoomList, useRoomRows, type RoomPreview, type RoomRow } from './ChatRoomList'
+import { roomArrowKeys, unreadText, useMeetingEntry, type RoomEntry } from './chatRoomHooks'
+import { Pane } from './talkKit'
+import type { Staff } from '@shared/types'
 
-/** 말풍선이 뜨기까지 */
+// 접은 방 목록 (dev-reference 28절 B안 · 시안 feedback-1206/rail-redesign.html): 펼친 목록과 같은 둥근 카드, 폭 88.
+// 칸 = 펼친 목록과 같은 얼굴 + 아래 방 이름 한 줄. 지금 방은 칸 전체 선택색, 안 읽은 수는 파란 숫자, 결재·질문 기다림은 노란 점.
+// 펼치기를 누르면 2.0 방 목록(ChatRoomList)이 띠 위에 겹쳐 뜨고(대화는 안 밀림), 그 머리의 고정 버튼으로 펼친 채 고정한다
+
+/** 말풍선이 뜨기까지 — 칸에 이름이 보이니 바로 띄우지 않는다 */
 const TIP_DELAY = 300
+/** 겹침 목록이 펼쳐지고 닫히는 시간 (duration-200과 같게) */
+const PEEK_MS = 200
 
-/**
- * 데스크톱 단체방 왼쪽 56px 띠 (방 목록을 접은 모습): ≡ · 방 머리 글자 아이콘(안 읽은 수·결재 점) · 회의실.
- * ≡를 누르면 방 목록(ChatSide)을 띠 위에 겹쳐 펼치고(대화는 밀리지 않음), 그 안 📌로 펼친 채 고정한다
- */
-export function ChatRoomRail({ room, onPin }: { room: ChatRoomInfo<Team, Lab> | undefined; onPin: () => void }) {
+/** 겹침 목록 단계: 없음 → 들어오는 중(첫 칠하기) → 펼침 → 나가는 중 → 없음 */
+type Peek = 'off' | 'in' | 'on' | 'out'
+
+type Tip = { entry: RoomEntry; preview: RoomPreview; rect: DOMRect }
+
+export function ChatRoomRail({ current, onPin }: { current: string | undefined; onPin: () => void }) {
   const meeting = useMeetingEntry()
-  const entries = useRoomEntries(room?.room, t('chat.room.allName'))
-  const [isPeekOpen, setIsPeekOpen] = useState(false)
-  const [tip, setTip] = useState<{ entry: RoomEntry; rect: DOMRect } | null>(null)
+  const { rows, preview } = useRoomRows(current)
+  const [peek, setPeek] = useState<Peek>('off')
+  const isPeekOpen = peek === 'in' || peek === 'on'
+  const peekTimer = useRef<number | undefined>(undefined)
+  const openPeek = () => {
+    window.clearTimeout(peekTimer.current)
+    setPeek('in')
+  }
+  const closePeek = () => {
+    setPeek((v) => (v === 'off' ? v : 'out'))
+    window.clearTimeout(peekTimer.current)
+    peekTimer.current = window.setTimeout(() => setPeek('off'), PEEK_MS)
+  }
+  // 닫힌 모양으로 한 번 칠한 뒤 펼친 모양으로 바꿔야 전환이 보인다
+  useEffect(() => {
+    if (peek !== 'in') return
+    const id = requestAnimationFrame(() => requestAnimationFrame(() => setPeek('on')))
+    return () => cancelAnimationFrame(id)
+  }, [peek])
+  useEffect(() => () => window.clearTimeout(peekTimer.current), [])
+  const [tip, setTip] = useState<Tip | null>(null)
   const tipTimer = useRef<number | undefined>(undefined)
   const ref = useRef<HTMLDivElement>(null)
   // 겹쳐 펼친 목록은 바깥을 누르거나 Esc로 닫는다
   useEffect(() => {
     if (!isPeekOpen) return
-    const onDown = (e: PointerEvent) => !ref.current?.contains(e.target as Node) && setIsPeekOpen(false)
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setIsPeekOpen(false)
+    const onDown = (e: PointerEvent) => !ref.current?.contains(e.target as Node) && closePeek()
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && closePeek()
     document.addEventListener('pointerdown', onDown)
     document.addEventListener('keydown', onKey)
     return () => {
@@ -37,19 +62,19 @@ export function ChatRoomRail({ room, onPin }: { room: ChatRoomInfo<Team, Lab> | 
     }
   }, [isPeekOpen])
   useEffect(() => () => window.clearTimeout(tipTimer.current), [])
-  const showTip = (entry: RoomEntry, el: HTMLElement) => {
+  const showTip = (row: RoomRow, el: HTMLElement) => {
     window.clearTimeout(tipTimer.current)
-    tipTimer.current = window.setTimeout(() => setTip({ entry, rect: el.getBoundingClientRect() }), TIP_DELAY)
+    tipTimer.current = window.setTimeout(() => setTip({ entry: row.e, preview: preview(row.k), rect: el.getBoundingClientRect() }), TIP_DELAY)
   }
   const hideTip = () => {
     window.clearTimeout(tipTimer.current)
     setTip(null)
   }
-  const icon = (e: RoomEntry) => {
+
+  const cell = ({ e, faces, ...row }: RoomRow) => {
     const label = [e.label, e.unread > 0 && t('chat.unread.count', { count: e.unread }), e.hasApproval && t('chat.unread.approval')].filter(Boolean).join(' · ')
     return (
       <button
-        key={e.key}
         type="button"
         data-room-item
         aria-label={label}
@@ -58,98 +83,110 @@ export function ChatRoomRail({ room, onPin }: { room: ChatRoomInfo<Team, Lab> | 
           hideTip()
           e.select()
         }}
-        onMouseEnter={(ev) => showTip(e, ev.currentTarget)}
+        onMouseEnter={(ev) => showTip({ e, faces, ...row }, ev.currentTarget)}
         onMouseLeave={hideTip}
-        onFocus={(ev) => showTip(e, ev.currentTarget)}
+        onFocus={(ev) => showTip({ e, faces, ...row }, ev.currentTarget)}
         onBlur={hideTip}
-        style={e.color ? ({ '--room': e.color } as CSSProperties) : undefined}
-        className={cn(
-          'text-foreground relative flex size-9 shrink-0 items-center justify-center text-[13px] font-semibold',
-          e.group === 'lab' ? 'rounded-full' : e.group === 'group' ? 'rounded-[4px]' : 'rounded-[10px]',
-          e.color ? 'bg-[color-mix(in_srgb,var(--room)_18%,transparent)] dark:bg-[color-mix(in_srgb,var(--room)_28%,transparent)]' : 'bg-primary/15',
-          e.isActive && 'ring-primary ring-2',
-        )}
+        className={cellClass(e.isActive)}
       >
-        {roomInitial(e.label)}
-        {e.unread > 0 && (
-          <span className="bg-status-error dark:text-background absolute -top-1 -right-1 min-w-4 rounded-full px-1 text-center text-[10px] leading-4 font-semibold text-white ring-2 ring-(--surface-chrome)">{unreadText(e.unread)}</span>
-        )}
-        {e.hasApproval && <span className="bg-status-waiting absolute -right-0.5 -bottom-0.5 size-2 rounded-full ring-2 ring-(--surface-chrome)" />}
+        <span className="relative flex">
+          <RoomFace faces={faces} color={e.color} />
+          {e.unread > 0 && <Badge className="bg-primary text-primary-foreground">{unreadText(e.unread)}</Badge>}
+          {e.hasApproval && <span aria-hidden className="bg-status-waiting ring-surface absolute -right-px bottom-0 size-2.5 rounded-full ring-2" />}
+        </span>
+        <CellName text={e.label} isActive={e.isActive} />
       </button>
     )
   }
-  // 묶음(전체 ↔ 팀 ↔ 랩) 사이는 제목 대신 얇은 선
-  const icons = (['all', 'team', 'lab', 'group'] as const).flatMap((g, i) => {
-    const list = entries.filter((e) => e.group === g)
-    if (list.length === 0) return []
-    return [
-      ...(i > 0 ? [<span key={`sep:${g}`} className="bg-border my-1 h-px w-6 shrink-0" />] : []),
-      ...list.map((e) => (
-        <div key={e.key} className="relative flex w-full shrink-0 justify-center">
-          {e.isActive && <span className="bg-primary absolute top-1/2 left-0 h-5 w-[3px] -translate-y-1/2 rounded-r-full" />}
-          {icon(e)}
-        </div>
-      )),
-    ]
-  })
+
   return (
     <div ref={ref} className="relative flex shrink-0">
-      <nav aria-label={t('chat.rooms')} onScroll={hideTip} onKeyDown={roomArrowKeys} className="bg-(--surface-chrome) flex w-14 shrink-0 flex-col items-center gap-1 overflow-y-auto border-r py-2">
-        <Button variant="ghost" className="size-9 shrink-0 p-0" onClick={() => setIsPeekOpen((v) => !v)} aria-expanded={isPeekOpen} title={t('chat.side.expand')} aria-label={t('chat.side.expand')}>
-          <MenuIcon className="size-4" />
-        </Button>
-        {icons}
-        {/* 회의실: 회의실 화면이면 방 아이콘처럼 왼쪽 막대·링, 답 기다리는 회의 결정 수는 노란 숫자 */}
-        <div className="relative mt-auto flex w-full shrink-0 justify-center">
-          {meeting.isActive && <span className="bg-primary absolute top-1/2 left-0 h-5 w-[3px] -translate-y-1/2 rounded-r-full" />}
-          <Button
-            variant="ghost"
+      <Pane as="aside" label={t('chat.rooms')} className={cn('flex w-[88px] flex-col transition-opacity duration-200 motion-reduce:transition-none', peek === 'on' && 'opacity-60')}>
+        <nav aria-label={t('chat.rooms')} onScroll={hideTip} onKeyDown={roomArrowKeys} className="flex min-h-0 flex-1 flex-col items-center gap-1 overflow-y-auto py-3.5">
+          <Button variant="ghost" size="icon" className="bg-surface border-line text-primary mb-1 size-10 shrink-0 rounded-full border shadow-(--shadow-card)" onClick={() => (isPeekOpen ? closePeek() : openPeek())} aria-expanded={isPeekOpen} title={t('chat.side.expand')} aria-label={t('chat.side.expand')}>
+            <PanelLeftOpenIcon className="size-[18px]" />
+          </Button>
+          {/* 묶음(전체 ↔ 팀 ↔ 프로젝트 ↔ 단체방) 사이는 제목 대신 얇은 선 */}
+          {rows.map((row, i) => (
+            <Fragment key={row.e.key}>
+              {i > 0 && rows[i - 1].e.group !== row.e.group && <span aria-hidden className="bg-line my-1 h-px w-[26px] shrink-0" />}
+              {cell(row)}
+            </Fragment>
+          ))}
+          {/* 회의실: 같은 칸 모양 — 회의실 화면이면 같은 선택 표시, 답 기다리는 회의 결정 수는 노란 숫자 */}
+                    <button
+            type="button"
             data-room-item
             data-tour="nav-meeting"
             aria-current={meeting.isActive ? 'true' : undefined}
-            className={cn('relative size-9 shrink-0 p-0', meeting.isActive && 'bg-accent ring-primary ring-2')}
             onClick={() => {
               hideTip()
               meeting.select()
             }}
             title={t('nav.meeting')}
             aria-label={[t('nav.meeting'), meeting.pending > 0 && t('chat.side.meetingPending', { count: meeting.pending })].filter(Boolean).join(' · ')}
+            className={cn(cellClass(meeting.isActive), 'mt-auto')}
           >
-            <PresentationIcon className="size-4" />
-            {meeting.pending > 0 && (
-              <span className="bg-status-waiting text-background absolute -top-1 -right-1 min-w-4 rounded-full px-1 text-center text-[10px] leading-4 font-semibold ring-2 ring-(--surface-chrome)">{unreadText(meeting.pending)}</span>
-            )}
-          </Button>
-        </div>
-      </nav>
-      {isPeekOpen && (
-        <ChatSide
-          room={room}
-          isDoingShown={false}
-          onPicked={() => setIsPeekOpen(false)}
-          className="absolute inset-y-0 left-0 z-30 flex shadow-lg"
-          headAction={
-            <Button variant="ghost" className="size-7 p-0" onClick={onPin} title={t('chat.side.pin')} aria-label={t('chat.side.pin')}>
-              <PinIcon className="size-4" />
-            </Button>
-          }
-        />
+            <span className="bg-surface border-line text-primary relative flex size-10 items-center justify-center rounded-full border">
+              <PresentationIcon className="size-[18px]" />
+              {meeting.pending > 0 && <Badge className="bg-status-waiting text-background">{unreadText(meeting.pending)}</Badge>}
+            </span>
+            <CellName text={t('nav.meeting')} isActive={meeting.isActive} />
+          </button>
+        </nav>
+      </Pane>
+      {/* 겹쳐 펼친 동안 바깥을 살짝 어둡게 (시안 .dim) — 덮개는 이 묶음 안이라 직접 눌러 닫는다. 펼치고 닫을 때 띠 쪽에서 살짝 밀려 나오고 들어간다 */}
+      {peek !== 'off' && (
+        <>
+          <div aria-hidden className={cn('fixed inset-0 z-20 bg-[rgba(10,15,30,.12)] transition-opacity duration-200 motion-reduce:transition-none', peek !== 'on' && 'pointer-events-none opacity-0')} onPointerDown={closePeek} />
+          <div className={cn('absolute inset-y-0 left-0 z-30 flex w-[250px] origin-left transition-[opacity,translate,scale] duration-200 ease-out motion-reduce:transition-none', peek !== 'on' && 'pointer-events-none -translate-x-3 scale-[.98] opacity-0')}>
+            <ChatRoomList current={current} onPin={onPin} onPicked={closePeek} className="flex flex-1 shadow-[0_24px_60px_rgba(20,30,60,.25)]" />
+          </div>
+        </>
       )}
-      {tip && !isPeekOpen && createPortal(<RailTip entry={tip.entry} rect={tip.rect} />, document.body)}
+      {tip && peek === 'off' && createPortal(<RailTip tip={tip} />, document.body)}
     </div>
   )
 }
 
-/** 띠 아이콘에 마우스·키보드 초점이 가면 오른쪽에 뜨는 말풍선: 방 이름 · 안 읽은 글 N / 결재·질문 기다림 */
-function RailTip({ entry: e, rect }: { entry: RoomEntry; rect: DOMRect }) {
+/** 칸 모양 (시안 .railB .cell): 폭 76, 모서리 16, 지금 방은 칸 전체 선택색 */
+const cellClass = (isActive: boolean) => cn('flex w-[76px] shrink-0 flex-col items-center gap-1 rounded-2xl px-0.5 pt-[7px] pb-1.5', isActive ? 'bg-sel' : 'hover:bg-fill')
+
+/** 칸 아래 방 이름 11px 한 줄 말줄임 — 지금 방은 파란 굵게 */
+function CellName({ text, isActive }: { text: string; isActive: boolean }) {
+  return <span className={cn('max-w-[72px] truncate text-[11px] leading-[13px]', isActive ? 'text-primary font-bold' : 'text-muted-foreground')}>{text}</span>
+}
+
+/** 얼굴 오른쪽 위 숫자 (안 읽은 글 = 파랑, 회의 결정 기다림 = 노랑) — 읽는 이름은 칸 aria-label에 있다 */
+function Badge({ className, children }: { className: string; children: ReactNode }) {
+  return <span aria-hidden className={cn('ring-surface absolute -top-[3px] -right-[5px] grid h-[19px] min-w-[19px] place-items-center rounded-full px-[5px] text-[11px] font-bold ring-2', className)}>{children}</span>
+}
+
+/** 방 얼굴 40 (시안 .av / .av.duo): 방 색을 옅게 깐 동그라미 안에 펼친 목록과 같은 얼굴(리더 먼저) 1~2명 */
+function RoomFace({ faces, color }: { faces: Staff[]; color?: string }) {
+  const [a, b] = faces
   return (
-    <div role="tooltip" className="bg-popover text-popover-foreground pointer-events-none fixed z-50 max-w-60 -translate-y-1/2 rounded-lg border px-2.5 py-1.5 text-xs shadow-lg" style={{ left: rect.right + 8, top: rect.top + rect.height / 2 }}>
-      <div>
-        <span className="font-medium">{e.label}</span>
-        {e.unread > 0 && <span className="text-muted-foreground"> · {t('chat.side.tipUnread', { count: unreadText(e.unread) })}</span>}
+    <span style={{ '--room': color ?? 'var(--primary)' } as CSSProperties} className="relative size-10 shrink-0 overflow-hidden rounded-full bg-[color-mix(in_srgb,var(--room)_16%,var(--surface))]">
+      {a && !b && <Avatar avatar={a.avatar} name={a.name} teamId={a.teamId} className="absolute inset-0 m-auto size-[74%] rounded-full" />}
+      {a && b && (
+        <>
+          <Avatar avatar={a.avatar} name={a.name} teamId={a.teamId} className="absolute top-[16%] left-[6%] size-[62%] rounded-full" />
+          <Avatar avatar={b.avatar} name={b.name} teamId={b.teamId} className="absolute top-[22%] right-[6%] size-[62%] rounded-full" />
+        </>
+      )}
+    </span>
+  )
+}
+
+/** 칸에 마우스·키보드 초점이 가면 오른쪽에 뜨는 유리 말풍선: 방 이름 · 안 읽은 글 N / 마지막 대화 한 줄 */
+function RailTip({ tip: { entry: e, preview: p, rect } }: { tip: Tip }) {
+  return (
+    <div role="tooltip" className="glass glass-strong pointer-events-none fixed z-50 w-max max-w-80 -translate-y-1/2 rounded-2xl px-3.5 py-2.5 text-[13px] leading-[1.45]" style={{ left: rect.right + 10, top: rect.top + rect.height / 2 }}>
+      <div className="truncate">
+        <b className="text-sm font-bold">{e.label}</b>
+        {e.unread > 0 && <span className="text-primary font-bold"> · {t('chat.side.tipUnread', { count: unreadText(e.unread) })}</span>}
       </div>
-      {e.sub && <div className="text-muted-foreground">{e.sub}</div>}
-      {e.hasApproval && <div className="text-status-waiting">{t('chat.unread.approval')}</div>}
+      <div className={cn('truncate', p.isErr ? 'text-err' : p.isWait ? 'text-wait' : 'text-muted-foreground')}>{p.text}</div>
     </div>
   )
 }

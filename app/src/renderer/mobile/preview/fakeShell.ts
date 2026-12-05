@@ -1,7 +1,7 @@
 // 개발 미리보기 전용 가짜 안드로이드 셸: OfficeBridge 계약(docs/specs/android-bridge.md)대로 답하고, 사무실은 고정 데이터
 // 실제 어댑터(remoteOffice.ts)·폰 틀을 그대로 거치므로 pc_only·confirm_required·첨부 올리기도 브라우저에서 확인할 수 있다
 // 앱(dist-mobile)에는 들어가지 않는다 — mobile-preview.html만 이 파일을 쓴다
-// 주소 쿼리: view=board · select=s4 · hire=1 · more=1 · banner=reconnecting|closed · work=1 · pc=old(hello·칸 배치를 모르는 예전 PC) · decor=1(꾸미기 서랍에 가구, 놓기·옮기기·넣기 응답) · xp=28000(회사 경험치 — 개편 안내 확인용) · ws=1(상태 보드: 대표 응답 대기·재검토 필요 카드) · kinds=1(개발팀 방 끝에 답·중간 보고·완료 보고, room=t1과 함께)
+// 주소 쿼리: view=board · select=s4 · hire=1 · more=1 · banner=reconnecting|closed · work=1 · pc=old(hello·칸 배치를 모르는 예전 PC) · decor=1(꾸미기 서랍에 가구, 놓기·옮기기·넣기 응답) · xp=28000(회사 경험치 — 개편 안내 확인용) · ws=1(상태 보드: 대표 응답 대기·재검토 필요 카드) · kinds=1(개발팀 방 끝에 답·중간 보고·완료 보고, room=t1과 함께) · rail=1(접은 방 목록 띠: 방마다 안 읽은 글·결재 기다림)
 
 import { APP_VERSION } from '@/lib/changelog'
 import { companyFromXp, DEFAULT_EQUIPMENT, DEFAULT_SETTINGS, type ChatMessage, type OfficeSnapshot, type Staff } from '@shared/types'
@@ -423,6 +423,18 @@ if (params.get('kinds') === '1') {
     { id: 303, ts: now - 2 * min, from: 's1', room: 't1', isReport: true, reportKind: 'step', taskId: 'kp2', text: '2단계 "설정에 소리 끄기 넣기"가 끝났어요.\n설정 > 알림에서 끄고 켤 수 있어요.' },
     { id: 304, ts: now - 1 * min, from: 's1', room: 't1', isReport: true, reportKind: 'final', taskId: 'kp', text: '결재함 알림 소리 넣기를 모두 마쳤어요.\n소리 2종과 끄기 설정이 들어갔어요.\n확인 부탁드려요.' },
   )
+}
+
+// ?rail=1: 접은 방 목록 띠 확인용 (dev-reference 28절) — 기획팀 안 읽은 글 3, 전담 랩 11, 디자인 팀에 결재 기다림(s4의 a1).
+// 읽은 자리를 이 글들 앞(300)으로 두어 여기 글만 안 읽음으로 센다. 방 목록 접기는 localStorage 'office:chatRoomList'='rail'
+if (params.get('rail') === '1') {
+  const at = (id: number, room: string, from: string, text: string, extra?: Partial<ChatMessage>) => ({ id, ts: now - (500 - id) * min, from, room, text, ...extra }) as ChatMessage
+  chat.push(
+    ...[0, 1, 2].map((i) => at(400 + i, 't2', 's5', ['기획서 초안을 올렸어요.', '화면 흐름도 같이 봐 주세요.', '오늘 안에 정리할게요.'][i])),
+    ...Array.from({ length: 11 }, (_, i) => at(410 + i, 'lab:lab1', 's1', i === 10 ? '테스트 2,097개 통과했어요' : `진행 상황 ${i + 1}`)),
+    at(430, 't3', 's4', '파일 수정 결재를 기다려요.', { approval: { id: 'a1' } } as Partial<ChatMessage>),
+  )
+  localStorage.setItem('aiOffice.chatSeen', JSON.stringify({ baseline: 300, rooms: {} }))
 }
 
 // ?media=1: 사진 크게 보기·방 사진·결과물 모음 확인용 (12-06 4·5단계). 미리보기는 첨부 주소 앞부분이 비어 있어(vite.mobile.config preview) id에 그림 data 주소를 넣는다
