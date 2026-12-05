@@ -1,5 +1,4 @@
 import { Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { createPortal } from 'react-dom'
 import { SparkleIcon, SearchIcon, CheckCircle2Icon, FolderIcon, UserPlusIcon, WifiOffIcon, PlusIcon, HelpCircleIcon, Trash2Icon, ChevronRightIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -16,6 +15,7 @@ import { useTutorialStep } from '@/features/Tutorial'
 import { AutoApproveBadge } from '@/features/AutoApprove'
 import { DemoLiveBand } from '@/features/DemoLiveBand'
 import { cn } from '@/lib/utils'
+import { useSlideThumb } from '@/lib/motion'
 import { folderName, recentFolderEntries } from '@/mobile/recentFolders'
 import { useDeviceName } from '@/features/staffPanel/parts'
 import { useMobileUi } from '@/mobile/ui'
@@ -104,7 +104,7 @@ export function PhoneShell({ children }: { children?: React.ReactNode }) {
       <NoticeBar />
       <StaffPanel />
       <MoreSheet onHelp={() => setIsHelpOpen(true)} />
-      {isHelpOpen && createPortal(<HelpDrawer onClose={() => setIsHelpOpen(false)} />, document.body)}
+      <HelpDrawer isOpen={isHelpOpen} onClose={() => setIsHelpOpen(false)} />
       <PathInputSheet />
       {children}
     </div>
@@ -270,13 +270,17 @@ function PhoneTabBar({ ref }: { ref: React.Ref<HTMLDivElement> }) {
   const moreBadge = moreViews.reduce((n, v) => n + (badges[v] ?? 0), 0)
   // 비서 화면은 상단 바 버튼이 선택 모양 — 아래 탭은 하나도 고르지 않는다
   const isMoreSelected = !tabs.includes(view) && view !== 'secretary'
+  const navRef = useRef<HTMLElement>(null)
+  const thumbRef = useSlideThumb(navRef)
   // 키보드가 열리면 입력칸이 키보드 바로 위에 붙도록 탭을 숨긴다
   if (isKeyboardOpen) return null
   return (
     // 시안 .bnav/.tabbar: 화면 좌·우·아래 16 띄운 유리 알약(높이 62, 안 여백 5). 아이콘 + 아래 짧은 이름 한 줄(12-05 대표 결정), 고른 탭은 파랑 + 꽉 찬 아이콘 + 회색 알약
     // 탭 막대 오른쪽에 둥근 ＋(새 업무) 유리 버튼 (시안 .bnav .fab 62, 사이 8)
     <div ref={ref} className="phone-tabbar absolute inset-x-4 bottom-[calc(16px+env(safe-area-inset-bottom,0px))] z-20 flex items-center gap-2">
-      <nav aria-label={t('shell.moreDesc')} className="glass glass-lg short:h-[52px] grid h-[62px] min-w-0 flex-1 grid-cols-5 rounded-full p-[5px]">
+      <nav ref={navRef} aria-label={t('shell.moreDesc')} className="glass glass-lg short:h-[52px] grid h-[62px] relative min-w-0 flex-1 grid-cols-5 rounded-full p-[5px]">
+        {/* 고른 탭의 회색 알약 — 탭을 바꾸면 옆으로 미끄러진다 (29절 8번) */}
+        <span ref={thumbRef} aria-hidden className="mo-thumb gsel" />
         {tabs.map((v) => {
           const item = NAV_ITEMS.find((i) => i.view === v)!
           return <Tab key={v} label={item.label} shortLabel={t(`shell.tab.${v}` as 'shell.tab.today')} glyph={TAB_GLYPH[v] ?? 'home'} isSelected={view === v} badge={badges[v]} onClick={() => setView(v)} tour={`nav-${v}`} />
@@ -298,7 +302,7 @@ function Tab({ label, shortLabel, glyph, isSelected, badge, onClick, tour }: { l
       data-tour={tour}
       aria-label={label}
       aria-current={isSelected ? 'page' : undefined}
-      className={cn('relative flex min-w-0 flex-col items-center justify-center gap-0.5 rounded-full', isSelected ? 'gsel text-primary' : 'text-foreground')}
+      className={cn('relative flex min-w-0 flex-col items-center justify-center gap-0.5 rounded-full', isSelected ? 'text-primary' : 'text-foreground')}
     >
       <NavGlyph name={glyph} isFilled={isSelected} size={23} />
       {/* 대표 결정 12-05: 아이콘 아래 짧은 이름, 두 줄 금지(한 줄 고정) */}

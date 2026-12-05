@@ -22,11 +22,13 @@ import { createThenStartManual, type CreatedCard } from './newTaskSend'
 import { Adv } from '../talkKit'
 import { clockLabel } from './parts'
 import { WorkDialog } from './WorkDialog'
+import { useHeld } from '@/lib/motion'
 
 const K = 'work:new:'
 
 export function NewTaskDialog() {
-  const preset = useOffice((s) => s.newTask)
+  // 닫힌 뒤에도 닫힘 움직임 동안 마지막 값으로 그려 둔다 (29절)
+  const { held: preset, isOpen } = useHeld(useOffice((s) => s.newTask))
   const close = useOffice((s) => s.closeNewTask)
   const staff = useOffice(useShallow((s) => s.staff.filter((x) => x.kind === 'hired' && !x.isQuick)))
   const teams = useOffice(useShallow((s) => s.teams.filter((tm) => tm.kind === 'hired')))
@@ -143,7 +145,7 @@ export function NewTaskDialog() {
   const label = 'text-[13px] leading-5 font-semibold phone:text-base phone:leading-6'
   return (
     <WorkDialog
-      open
+      open={isOpen}
       onOpenChange={(o) => !o && dismiss()}
       isFull
       isVertical

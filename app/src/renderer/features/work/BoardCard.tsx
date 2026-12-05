@@ -8,6 +8,7 @@ import { DuoIcon } from '@/components/duo-icon'
 import { Markdown } from '@/components/markdown'
 import { HelperIcon } from '@/components/helper-badge'
 import { cn } from '@/lib/utils'
+import { EXIT_MS, useExit } from '@/lib/motion'
 import { showToast } from '@/lib/toast'
 import { useOffice } from '@/store'
 import { openResult as openResultsPage } from '@/features/results/useResults'
@@ -95,6 +96,7 @@ const sameProps = (a: Props, b: Props) =>
 
 export const BoardCard = memo(function BoardCard({ task, parent, subtasks, assignee, run, now, isSelected, isMenuOpen, isUnder, onMenu }: Props) {
   const state = workStateOf(task)
+  const menuExit = useExit(isMenuOpen, EXIT_MS.menu)
   const badge = badgeOf(task, now)
   const failed = isFailed(task)
   const isMine = state === 'awaitingUser'
@@ -183,7 +185,7 @@ export const BoardCard = memo(function BoardCard({ task, parent, subtasks, assig
       {badge === 'planWaiting' && task.plan && <PlanSummary task={task} />}
       {state === 'review' && <ResultPreview task={task} />}
       {badge === 'planWaiting' && <p className="text-muted-foreground m-0 text-[13px] leading-5 phone:text-sm">{t('wk.plan.flow')}</p>}
-      {isMenuOpen && <CardMenu task={task} onClose={() => onMenu(null)} />}
+      {menuExit.isMounted && <CardMenu task={task} state={menuExit.state} onClose={() => onMenu(null)} />}
     </article>
   )
 }, sameProps)
@@ -418,11 +420,13 @@ function CardMenuButton({ task, isOpen, onMenu }: { task: Task; isOpen: boolean;
 const itemClass = 'focus-ring flex min-h-10 w-full min-w-0 items-center gap-2 rounded-full border-0 bg-transparent px-2.5 text-left text-sm leading-5 text-foreground hover:bg-(--fill) disabled:cursor-default disabled:text-muted-foreground disabled:hover:bg-transparent phone:min-h-12 phone:px-2 phone:text-base phone:leading-6'
 
 /** 카드 ⋯ 메뉴 — PC: 카드 위 떠 있는 메뉴(단계 바꾸기 ▸ 펼침) / 폰: 카드 이름이 제목인 아래 시트에 단계 목록을 한 번에 */
-function CardMenu({ task, onClose }: { task: Task; onClose: () => void }) {
+/** 열고 닫을 때: PC 떠 있는 메뉴는 ⋯ 쪽(오른쪽 위)에서 펼쳐지고, 폰 시트는 아래에서 올라온다 (29절). 닫히는 동안(state=closed)엔 누르기·키를 받지 않는다 */
+function CardMenu({ task, state, onClose }: { task: Task; state: 'open' | 'closed'; onClose: () => void }) {
   const [isSubOpen, setIsSubOpen] = useState(true)
   const popRef = useRef<HTMLDivElement>(null)
   const sheetRef = useRef<HTMLDivElement>(null)
   useEffect(() => {
+    if (state === 'closed') return
     const onDown = (e: PointerEvent) => {
       const el = e.target as HTMLElement
       if (popRef.current?.contains(el) || sheetRef.current?.contains(el) || el.closest(`[data-menu-button="${task.id}"]`)) return
@@ -442,7 +446,7 @@ function CardMenu({ task, onClose }: { task: Task; onClose: () => void }) {
       document.removeEventListener('pointerdown', onDown)
       document.removeEventListener('keydown', onKey)
     }
-  }, [task.id, onClose])
+  }, [task.id, onClose, state])
   const pick = (fn: () => void) => () => {
     onClose()
     fn()
@@ -485,7 +489,7 @@ function CardMenu({ task, onClose }: { task: Task; onClose: () => void }) {
   return (
     <>
       {/* PC: 카드 위 떠 있는 메뉴 */}
-      <div ref={popRef} role="menu" aria-label={t('wk.menu.label')} className="absolute top-12 right-1 z-30 flex w-[232px] flex-col rounded-(--r-card) bg-(--surface) p-1.5 shadow-(--shadow-win) phone:hidden">
+      <div ref={popRef} role="menu" aria-label={t('wk.menu.label')} data-state={state} className="mo-menu origin-top-right absolute top-12 right-1 z-30 flex w-[232px] flex-col rounded-(--r-card) bg-(--surface) p-1.5 shadow-(--shadow-win) phone:hidden">
         <div className="relative">
           <button type="button" role="menuitem" aria-haspopup="menu" aria-expanded={isSubOpen} onClick={() => setIsSubOpen((v) => !v)} className={cn(itemClass, isSubOpen && 'bg-(--fill) font-semibold')}>
             <span className="min-w-0 flex-1">{t('wk.menu.move')}</span>
@@ -501,13 +505,14 @@ function CardMenu({ task, onClose }: { task: Task; onClose: () => void }) {
       </div>
       {/* 폰: 아래 시트 (스크롤 상자·흐림 층 밖 body에) */}
       {createPortal(<>
-      <div className="fixed inset-0 z-40 hidden bg-black/36 phone:block" aria-hidden onClick={onClose} />
+      <div data-state={state} className="mo-shade fixed inset-0 z-40 hidden bg-black/36 phone:block" aria-hidden onClick={onClose} />
       <div
         ref={sheetRef}
         role="dialog"
         aria-modal
         aria-label={t('wk.menu.sheet', { title: task.title })}
-        className="fixed inset-x-0 bottom-0 z-50 hidden max-h-[88dvh] flex-col overflow-auto rounded-t-(--r-card) bg-(--surface) px-4 pt-2 pb-[max(2rem,env(safe-area-inset-bottom))] shadow-(--shadow-win) phone:flex"
+        data-state={state}
+        className="mo-sheet fixed inset-x-0 bottom-0 z-50 hidden max-h-[88dvh] flex-col overflow-auto rounded-t-(--r-card) bg-(--surface) px-4 pt-2 pb-[max(2rem,env(safe-area-inset-bottom))] shadow-(--shadow-win) phone:flex"
       >
         <div aria-hidden className="mx-auto mb-3 h-[5px] w-9 rounded-[3px] bg-(--grabber)" />
         <h2 className="m-0 mb-1 text-xl leading-7 font-semibold [overflow-wrap:anywhere]">{task.title}</h2>

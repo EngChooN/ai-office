@@ -777,3 +777,129 @@ html[data-mode='dark'] .bg-primary.text-primary-foreground:not(:disabled, .bubbl
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .glass:is(.glass-btn, .glass-lg)::before, .glass-field, .glass-menu { background: var(--glass-solid); }
 }
+
+/* ===== 움직임 (29절, 12-06 대표 결정: 시안 feedback-1206/motion-proposal.html 19개 모두 ① 추천) =====
+   시간·곡선은 여기 변수로만 정한다. 열기는 빠르게 멈추는 곡선(ease-out), 닫기는 기다리지 않고 바로 빠지는 곡선.
+   열림·닫힘은 keyframes로 한다 — Radix(data-state=closed)는 닫힘 animation이 끝날 때까지 기다렸다 지우고,
+   직접 만든 창은 useExit(lib/motion)로 닫힘 시간만큼 남겨 둔다. 폰 시트는 bottom(키보드 --ime)을 건드리지 않고 transform만 움직인다.
+   움직임 줄이기: 전역 규칙은 transition만 끄므로 이 절의 animation도 맨 아래에서 따로 끈다 */
+:root {
+  --ease-out: cubic-bezier(.2, .8, .2, 1);
+  --ease-in: cubic-bezier(.4, 0, 1, 1);
+  --dur-dialog-in: .22s;   /* 1 PC 대화창 */
+  --dur-dialog-out: .15s;
+  --dur-sheet-in: .25s;    /* 2 폰 시트 · 5 도움말 서랍 */
+  --dur-sheet-out: .18s;
+  --dur-menu-in: .2s;      /* 3·4 미트볼 메뉴 */
+  --dur-menu-out: .15s;
+  --dur-hold-in: .22s;     /* 6 길게 눌러 뜨는 메뉴 */
+  --dur-hold-out: .15s;
+  --dur-slide: .2s;        /* 7·8 선택 표시 미끄럼 */
+  --dur-band-in: .22s;     /* 9 결재 띠·질문·경고 */
+  --dur-band-out: .18s;
+  --dur-bubble: .2s;       /* 10 새 말풍선 */
+  --dur-typing: .9s;       /* 11 입력 중 점 세 개(한 바퀴) */
+  --dur-page: .18s;        /* 12 PC 화면 이동 */
+  --dur-room: .25s;        /* 13 폰 방 들어가기·나오기 */
+  --dur-press: .15s;       /* 14 버튼 누름 */
+  --dur-count: .18s;       /* 15 숫자 배지 */
+  --dur-list: .22s;        /* 16 목록 카드 추가·삭제 */
+  --dur-toast-out: .18s;   /* 17 알림 사라짐 */
+  --dur-image: .25s;       /* 18 이미지 보기 */
+  --dur-level: .3s;        /* 19 레벨업 */
+}
+
+@keyframes mo-fade-in { from { opacity: 0; } }
+@keyframes mo-fade-out { to { opacity: 0; } }
+@keyframes mo-zoom-in { from { opacity: 0; transform: scale(.92); } }
+@keyframes mo-zoom-out { to { opacity: 0; transform: scale(.92); } }
+@keyframes mo-up-in { from { transform: translateY(100%); } }
+@keyframes mo-up-out { to { transform: translateY(100%); } }
+@keyframes mo-left-in { from { transform: translateX(100%); } }
+@keyframes mo-left-out { to { transform: translateX(100%); } }
+@keyframes mo-rise { from { opacity: 0; transform: translateY(6px); } }
+@keyframes mo-band-in { from { opacity: 0; grid-template-rows: 0fr; } }
+@keyframes mo-band-out { to { opacity: 0; grid-template-rows: 0fr; } }
+@keyframes mo-count { 40% { transform: scale(1.18); } }
+@keyframes mo-shrink-out { to { opacity: 0; transform: scale(.9); } }
+@keyframes mo-typing { 0%, 60%, 100% { transform: none; opacity: .45; } 30% { transform: translateY(-3px); opacity: 1; } }
+@keyframes mo-level { from { opacity: 0; transform: scale(.85); } 60% { opacity: 1; transform: scale(1.04); } }
+
+/* 1·2 대화창: PC·태블릿은 가운데서 커짐, 폰은 아래에서 올라오는 시트. 덮개는 서서히 */
+.mo-overlay[data-state='open'] { animation: mo-fade-in var(--dur-dialog-in) var(--ease-out); }
+.mo-overlay[data-state='closed'] { animation: mo-fade-out var(--dur-dialog-out) var(--ease-in) forwards; }
+.mo-dialog[data-state='open'] { animation: mo-zoom-in var(--dur-dialog-in) var(--ease-out); }
+.mo-dialog[data-state='closed'] { animation: mo-zoom-out var(--dur-dialog-out) var(--ease-in) forwards; }
+html[data-layout='phone'] .mo-overlay[data-state='open'] { animation-duration: var(--dur-sheet-in); }
+html[data-layout='phone'] .mo-overlay[data-state='closed'] { animation-duration: var(--dur-sheet-out); }
+html[data-layout='phone'] .mo-dialog[data-state='open'] { animation: mo-up-in var(--dur-sheet-in) var(--ease-out); }
+html[data-layout='phone'] .mo-dialog[data-state='closed'] { animation: mo-up-out var(--dur-sheet-out) var(--ease-in) forwards; }
+
+/* 3·4 미트볼 메뉴: 버튼 쪽(transform-origin은 PopMenu가 넣는다)에서 펼쳐짐 */
+.mo-menu[data-state='open'] { animation: mo-zoom-in var(--dur-menu-in) var(--ease-out); }
+.mo-menu[data-state='closed'] { animation: mo-zoom-out var(--dur-menu-out) var(--ease-in) forwards; pointer-events: none; }
+
+/* 5·6 따로 만든 시트(도움말 서랍·길게 눌러 뜨는 메뉴·카드 메뉴): .mo-sheet=아래에서, .mo-drawer=오른쪽에서(폰은 아래에서), .mo-pop=제자리에서 커짐 */
+.mo-sheet[data-state='open'] { animation: mo-up-in var(--dur-sheet-in) var(--ease-out); }
+.mo-sheet[data-state='closed'] { animation: mo-up-out var(--dur-sheet-out) var(--ease-in) forwards; }
+.mo-drawer[data-state='open'] { animation: mo-left-in var(--dur-sheet-in) var(--ease-out); }
+.mo-drawer[data-state='closed'] { animation: mo-left-out var(--dur-sheet-out) var(--ease-in) forwards; }
+html[data-layout='phone'] .mo-drawer[data-state='open'] { animation-name: mo-up-in; }
+html[data-layout='phone'] .mo-drawer[data-state='closed'] { animation-name: mo-up-out; }
+.mo-pop[data-state='open'] { animation: mo-zoom-in var(--dur-hold-in) var(--ease-out); }
+.mo-pop[data-state='closed'] { animation: mo-zoom-out var(--dur-hold-out) var(--ease-in) forwards; }
+.mo-shade[data-state='open'] { animation: mo-fade-in var(--dur-sheet-in) var(--ease-out); }
+.mo-shade[data-state='closed'] { animation: mo-fade-out var(--dur-sheet-out) var(--ease-in) forwards; }
+.mo-hold-sheet[data-state='open'] { animation: mo-up-in var(--dur-hold-in) var(--ease-out); }
+.mo-hold-sheet[data-state='closed'] { animation: mo-up-out var(--dur-hold-out) var(--ease-in) forwards; }
+
+/* 7·8 선택 표시: 버튼 대신 뒤에 깔린 한 알약(.mo-thumb)이 고른 칸으로 미끄러진다 (lib/motion useSlideThumb) */
+.mo-thumb { position: absolute; left: 0; top: 0; pointer-events: none; border-radius: inherit; transition: translate var(--dur-slide) var(--ease-out), width var(--dur-slide) var(--ease-out), height var(--dur-slide) var(--ease-out); }
+.mo-thumb:not([data-ready]) { transition: none; }
+
+/* 9 띠 펼쳐짐: 바깥(.mo-band)은 grid 0fr→1fr로 내용 높이만큼, 안쪽 한 칸은 min-height:0으로 잘린다 */
+.mo-band { display: grid; grid-template-rows: 1fr; }
+.mo-band > * { min-height: 0; overflow: hidden; }
+.mo-band[data-state='open'] { animation: mo-band-in var(--dur-band-in) var(--ease-out); }
+.mo-band[data-state='closed'] { animation: mo-band-out var(--dur-band-out) var(--ease-in) forwards; }
+
+/* 10 새 말풍선 · 16 목록 카드 추가: 6px 아래에서 올라오며 */
+.mo-rise { animation: mo-rise var(--dur-bubble) var(--ease-out) backwards; }
+.mo-enter { animation: mo-rise var(--dur-list) var(--ease-out) backwards; }
+.mo-leave { animation: mo-shrink-out var(--dur-list) var(--ease-in) forwards; pointer-events: none; }
+
+/* 11 입력 중 점 세 개 */
+.mo-typing { display: inline-flex; align-items: center; gap: 3px; }
+.mo-typing > i { width: 5px; height: 5px; border-radius: 50%; background: currentColor; animation: mo-typing var(--dur-typing) ease-in-out infinite; }
+.mo-typing > i:nth-child(2) { animation-delay: calc(var(--dur-typing) / 6); }
+.mo-typing > i:nth-child(3) { animation-delay: calc(var(--dur-typing) / 3); }
+
+/* 12 PC 화면 이동 · 13 폰 방 들어가기(오른쪽에서)·나오기(왼쪽에서) */
+.mo-page { animation: mo-fade-in var(--dur-page) var(--ease-out); }
+@keyframes mo-room-in { from { transform: translateX(30%); opacity: 0; } }
+@keyframes mo-room-back { from { transform: translateX(-30%); opacity: 0; } }
+.mo-room-in { animation: mo-room-in var(--dur-room) var(--ease-out); }
+.mo-room-back { animation: mo-room-back var(--dur-room) var(--ease-out); }
+
+/* 14 버튼 누름 */
+.mo-press { transition-property: color, background-color, border-color, box-shadow, opacity, scale; }
+.mo-press:active:not(:disabled) { scale: .95; transition-duration: var(--dur-press); }
+
+/* 15 숫자 배지가 바뀔 때 (key를 바꿔 다시 그린다) */
+.mo-count { animation: mo-count var(--dur-count) var(--ease-out); }
+
+/* 17 알림 사라짐 */
+.mo-toast-out { animation: mo-shrink-out var(--dur-toast-out) var(--ease-in) forwards; }
+
+/* 18 이미지 보기: 작은 사진 위치(--mo-from-x/y·--mo-from-s, image-viewer가 넣는다)에서 커짐 */
+@keyframes mo-image-in { from { opacity: 0; transform: translate(var(--mo-from-x, 0), var(--mo-from-y, 0)) scale(var(--mo-from-s, .92)); } }
+.mo-image { animation: mo-image-in var(--dur-image) var(--ease-out); }
+
+/* 19 레벨업 */
+.mo-level { animation: mo-level var(--dur-level) var(--ease-out); }
+
+@media (prefers-reduced-motion: reduce) {
+  :is(.mo-overlay, .mo-dialog, .mo-menu, .mo-sheet, .mo-drawer, .mo-pop, .mo-shade, .mo-hold-sheet, .mo-band, .mo-rise, .mo-enter, .mo-leave, .mo-page, .mo-room-in, .mo-room-back, .mo-count, .mo-toast-out, .mo-image, .mo-level),
+  .mo-typing > i { animation: none !important; }
+  .mo-press:active:not(:disabled) { scale: none; }
+}

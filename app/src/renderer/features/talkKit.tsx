@@ -4,6 +4,7 @@ import { ChevronDownIcon, CopyIcon, SparklesIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { copyText } from '@/lib/copyText'
 import { showToast } from '@/lib/toast'
+import { EXIT_MS, useExit } from '@/lib/motion'
 import { IS_TOUCH } from '@/shell'
 import { IS_WINDOWS } from '@/lib/platform'
 import { NEWLINE_HINT } from '@/lib/composerKeys'
@@ -226,7 +227,7 @@ export interface SheetAction {
  * 폰 아래 시트 메뉴 (시안 sheet: 손잡이 + 한 줄 미리보기 + 48px 줄 버튼 + 닫기).
  * 열리면 첫 줄에 초점, ↑↓로 옮기고 Esc(안드로이드 뒤로 가기)·바깥 누르기로 닫으며, 닫히면 연 자리로 초점을 돌린다
  */
-export function ActionSheet({ label, preview, actions, onClose, isReturnFocus = true }: { label: string; preview?: string; actions: SheetAction[]; onClose: () => void; isReturnFocus?: boolean }) {
+export function ActionSheet({ label, preview, actions, onClose, isReturnFocus = true, state = 'open' }: { label: string; preview?: string; actions: SheetAction[]; onClose: () => void; isReturnFocus?: boolean; /** 닫히는 중(closed)이면 아래로 내려가며 사라진다 (29절 6번, useExit) */ state?: 'open' | 'closed' }) {
   const listRef = useRef<HTMLDivElement>(null)
   const isBackdropDown = useRef(false)
   useEffect(() => {
@@ -253,18 +254,19 @@ export function ActionSheet({ label, preview, actions, onClose, isReturnFocus = 
     items[next].focus()
   }
   return createPortal(
-    <div className="fixed inset-0 z-50 flex flex-col justify-end" onKeyDown={onKeyDown}>
+    <div className={cn('fixed inset-0 z-50 flex flex-col justify-end', state === 'closed' && 'pointer-events-none')} onKeyDown={onKeyDown}>
       {/* 바깥 누르기: 여기서 눌러 여기서 뗄 때만 닫는다 (길게 누른 손을 떼는 순간 닫히지 않게) */}
       <div
         aria-hidden
-        className="absolute inset-0 bg-black/20"
+        data-state={state}
+        className="mo-shade absolute inset-0 bg-black/20"
         onPointerDown={() => (isBackdropDown.current = true)}
         onClick={() => {
           if (isBackdropDown.current) onClose()
           isBackdropDown.current = false
         }}
       />
-      <div role="dialog" data-state="open" aria-label={label} className="bg-popover text-popover-foreground rounded-t-card relative flex max-h-[80dvh] flex-col overflow-y-auto px-3 pt-2 pb-[max(16px,env(safe-area-inset-bottom))] text-base shadow-lg">
+      <div role="dialog" data-state={state} aria-label={label} className="mo-hold-sheet bg-popover text-popover-foreground rounded-t-card relative flex max-h-[80dvh] flex-col overflow-y-auto px-3 pt-2 pb-[max(16px,env(safe-area-inset-bottom))] text-base shadow-lg">
         <span aria-hidden className="mx-auto mb-2 block h-[5px] w-9 shrink-0 rounded-[3px] bg-(--grabber)" />
         {preview && <p className="text-muted-foreground m-0 truncate px-3 pb-2 text-sm leading-5">{preview}</p>}
         <div ref={listRef} role="menu" aria-label={label} className="flex flex-col gap-0.5">
@@ -336,7 +338,11 @@ export function useBubbleActions({ actions, label, preview, onDesktop }: { actio
       ⋯
     </button>
   ) : null
-  const sheet = openedBy ? <ActionSheet label={label} preview={preview} actions={actions} isReturnFocus={openedBy === 'key'} onClose={() => setOpenedBy(null)} /> : null
+  // 닫힌 뒤에도 내려가는 동안 그려 둔다 — 어떻게 열었는지(초점 돌려주기)는 마지막 값을 쓴다
+  const sheetExit = useExit(openedBy !== null, EXIT_MS.hold)
+  const lastOpenedBy = useRef(openedBy)
+  if (openedBy) lastOpenedBy.current = openedBy
+  const sheet = sheetExit.isMounted ? <ActionSheet label={label} preview={preview} actions={actions} state={sheetExit.state} isReturnFocus={lastOpenedBy.current === 'key'} onClose={() => setOpenedBy(null)} /> : null
   return { pressProps, trigger, sheet, isOpen: openedBy !== null }
 }
 

@@ -6,6 +6,7 @@ import { CheckIcon, ChevronRightIcon, XIcon } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
+import { EXIT_MS, useExit } from '@/lib/motion'
 import { showToast } from '@/lib/toast'
 import { useOffice, useWorkMode } from '@/store'
 import { hasDoneFirstTask } from '@/lib/firstTaskDone'
@@ -36,19 +37,27 @@ export function HelpButton({ className }: { className?: string }) {
         ?
       </button>
       {/* 메뉴판(유리 판, isolation) 안에 둬도 본문 위에 덮이게 body에 띄운다 */}
-      {isOpen && createPortal(<HelpDrawer onClose={() => setIsOpen(false)} />, document.body)}
+      <HelpDrawer isOpen={isOpen} onClose={() => setIsOpen(false)} />
     </>
   )
 }
 
-/** 도움말 서랍 — 폰은 더보기 시트의 '도움말'에서도 연다 (PhoneShell) */
-export function HelpDrawer({ onClose }: { onClose: () => void }) {
+/** 도움말 서랍 — 폰은 더보기 시트의 '도움말'에서도 연다 (PhoneShell).
+ *  열고 닫을 때 PC는 오른쪽에서, 폰은 아래에서 밀려 나온다(29절 5번, index.css .mo-drawer). 닫히는 동안에도 그려 두고 누르기는 받지 않는다 */
+export function HelpDrawer({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) {
+  const exit = useExit(isOpen, EXIT_MS.sheet)
+  if (!exit.isMounted) return null
+  return createPortal(<HelpDrawerBody state={exit.state} onClose={onClose} />, document.body)
+}
+
+function HelpDrawerBody({ state, onClose }: { state: 'open' | 'closed'; onClose: () => void }) {
   const isWorkMode = useWorkMode()
   const view = useOffice((s) => s.view)
   const completed = useOffice((s) => s.tutorial?.completed ?? NO_COMPLETED)
   const here = screenHelp(view)
 
   useEffect(() => {
+    if (state === 'closed') return
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape' || e.defaultPrevented || e.isComposing) return
       e.preventDefault()
@@ -56,7 +65,7 @@ export function HelpDrawer({ onClose }: { onClose: () => void }) {
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [onClose])
+  }, [onClose, state])
 
   const run = (fn: () => void) => () => {
     onClose()
@@ -75,16 +84,17 @@ export function HelpDrawer({ onClose }: { onClose: () => void }) {
   const icon = 'flex size-8 shrink-0 items-center justify-center rounded-full bg-(--surface-2)'
 
   return (
-    <div className="fixed inset-0 z-[95]" onPointerDown={onClose}>
-      <div className="absolute inset-0 bg-black/36" />
+    <div className={cn('fixed inset-0 z-[95]', state === 'closed' && 'pointer-events-none')} onPointerDown={onClose}>
+      <div data-state={state} className="mo-shade absolute inset-0 bg-black/36" />
       <div
         role="dialog"
         aria-modal
         aria-label={t('helpMenu.open')}
         data-help-drawer
+        data-state={state}
         onPointerDown={(e) => e.stopPropagation()}
         // PC는 오른쪽 서랍, 폰은 아래에서 올라오는 시트(위쪽 모서리 --r-card · 맨 위 손잡이)
-        className="phone:top-auto phone:left-0 phone:w-full phone:max-h-[85%] phone:rounded-t-(--r-card) phone:rounded-b-none phone:px-4 phone:pt-[25px] phone:pb-[max(16px,env(safe-area-inset-bottom))] absolute top-0 right-0 bottom-0 flex w-[340px] max-w-full flex-col gap-4 overflow-y-auto bg-(--surface) p-4 shadow-(--shadow-win)"
+        className="mo-drawer phone:top-auto phone:left-0 phone:w-full phone:max-h-[85%] phone:rounded-t-(--r-card) phone:rounded-b-none phone:px-4 phone:pt-[25px] phone:pb-[max(16px,env(safe-area-inset-bottom))] absolute top-0 right-0 bottom-0 flex w-[340px] max-w-full flex-col gap-4 overflow-y-auto bg-(--surface) p-4 shadow-(--shadow-win)"
       >
         <div aria-hidden className="phone:block absolute top-2 left-1/2 hidden h-[5px] w-9 -translate-x-1/2 rounded-[3px] bg-(--grabber)" />
         <div className="flex items-center justify-between gap-2 pl-2.5">

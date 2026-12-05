@@ -1,4 +1,6 @@
+import { useRef } from 'react'
 import { cn } from '@/lib/utils'
+import { useSlideThumb } from '@/lib/motion'
 import { useOffice, useWorkMode } from '@/store'
 import { t } from '@shared/i18n'
 import { notifiableVersion, updateActions, useUpdateStore } from '@/lib/update'
@@ -17,6 +19,8 @@ export function NavTabs({ className }: { className?: string }) {
   const newVersion = notifiableVersion(useUpdateStore((s) => s.status))
   const group = groupOfView(NAV_GROUP_DEFS, view)
   const tabs = group ? visibleTabs(group, isWorkMode) : []
+  const listRef = useRef<HTMLDivElement>(null)
+  const thumbRef = useSlideThumb(listRef)
   // 화면이 스스로 묶음 탭을 그리면(보고·결과물) 위쪽 줄은 뺀다
   if (tabs.length < 2 || OWN_TAB_VIEWS.has(view)) return null
 
@@ -25,7 +29,9 @@ export function NavTabs({ className }: { className?: string }) {
     // 25절 유리 규칙: 머리 밑 분류 알약이라 바는 B안 유리(.glass-field), 고른 칸은 밝은 유리(.lg-on) — ui/segmented와 같다
     // 칸이 많으면 바째 가로로 밀어 본다. 폰에서 입력 중이면 화면 제목처럼 숨긴다
     <div className={cn('typing:hidden phone:px-4 phone:pt-2 phone:pb-1 flex shrink-0 overflow-x-auto overflow-y-hidden px-6 pt-3 [scrollbar-width:none]', className)}>
-      <div role="tablist" className="phone:p-[2px] glass-field flex w-max gap-0 rounded-full p-[3px]">
+      <div ref={listRef} role="tablist" className="phone:p-[2px] glass-field relative flex w-max gap-0 rounded-full p-[3px]">
+      {/* 고른 칸의 밝은 유리 — 탭을 바꾸면 옆으로 미끄러진다 (29절 7번) */}
+      <span ref={thumbRef} aria-hidden className="mo-thumb lg-on" />
       {tabs.map(({ view: v, labelKey }) => {
         const isSelected = view === v
         const isUpdates = v === 'updates'
@@ -42,9 +48,9 @@ export function NavTabs({ className }: { className?: string }) {
             }}
             data-tour={`nav-${v}`}
             className={cn(
-              'flex h-10 shrink-0 items-center gap-1.5 rounded-full px-4 text-sm whitespace-nowrap short:h-9',
+              'relative flex h-10 shrink-0 items-center gap-1.5 rounded-full px-4 text-sm whitespace-nowrap short:h-9',
               'phone:h-12 phone:min-w-12 phone:text-[15px] phone:px-5',
-              isSelected ? 'lg-on font-semibold' : 'text-foreground font-medium hover:bg-white/50 dark:hover:bg-white/10',
+              isSelected ? 'font-semibold' : 'text-foreground font-medium hover:bg-white/50 dark:hover:bg-white/10',
             )}
           >
             {t(labelKey)}

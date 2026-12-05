@@ -10,15 +10,16 @@ const DialogClose = DialogPrimitive.Close
 
 /** 창 (시안 .overlay/.dlg): PC·태블릿은 가운데 흰 창(모서리 --r-card, 여백 24),
  *  폰은 아래에서 올라오는 시트(위쪽만 둥글게, 최대 92%, 맨 위 손잡이).
+ *  열고 닫을 때: PC는 가운데서 92→100%, 폰은 아래에서 올라옴 (index.css .mo-dialog — bottom은 키보드 몫이라 transform만).
  *  옆·아래 여백은 --dlg-px·--dlg-pb로 둔다 — 버튼 줄(DialogFooter)이 같은 값만큼 밖으로 나가 창 아래에 붙어 있게 */
 function DialogContent({ className, children, isPhoneCloseHidden, ...props }: React.ComponentProps<typeof DialogPrimitive.Content> & { /** 폰에서 오른쪽 위 ×를 숨긴다 — 아래에 '닫기' 버튼이 따로 있는 시트 (시안 R.win은 × 없음) */ isPhoneCloseHidden?: boolean }) {
   return (
     <DialogPrimitive.Portal>
-      <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-black/36" />
+      <DialogPrimitive.Overlay className="mo-overlay fixed inset-0 z-50 bg-black/36" />
       <DialogPrimitive.Content
         data-slot="dialog"
         className={cn(
-          'bg-(--surface) text-foreground fixed top-1/2 left-1/2 z-50 grid max-h-[85vh] w-full max-w-[min(560px,calc(100vw-32px))] -translate-x-1/2 -translate-y-1/2 gap-4 overflow-y-auto rounded-(--r-card) border-0 px-(--dlg-px) pt-6 pb-(--dlg-pb) shadow-(--shadow-win) outline-none [--dlg-pb:1.5rem] [--dlg-px:1.5rem]',
+          'mo-dialog bg-(--surface) text-foreground fixed top-1/2 left-1/2 z-50 grid max-h-[85vh] w-full max-w-[min(560px,calc(100vw-32px))] -translate-x-1/2 -translate-y-1/2 gap-4 overflow-y-auto rounded-(--r-card) border-0 px-(--dlg-px) pt-6 pb-(--dlg-pb) shadow-(--shadow-win) outline-none [--dlg-pb:1.5rem] [--dlg-px:1.5rem]',
           // 휴대폰 앱(태블릿 배치): 키보드가 덮지 않게 키보드 위 영역의 가운데에
           'mobile:top-[calc((100%-var(--ime,0px))/2)] mobile:max-h-[calc(85dvh-var(--ime,0px))]',
           // 폰: 아래에서 올라오는 시트 (내용·버튼은 그대로), 키보드가 열리면 그 위로. 위 여백 25 = 손잡이(8+5+12)
