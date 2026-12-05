@@ -459,6 +459,17 @@ const impl: Record<string, (...args: never[]) => unknown> = {
     snapshot.settings = { ...snapshot.settings, ...patch }
     setTimeout(() => port.onmessage?.({ data: JSON.stringify({ type: 'event', name: 'snapshot', data: { ...snapshot } }) }), 60)
   },
+  // 예약 업무 실행 기록 — PC처럼 최근 것부터 (없는 일정이면 빈 목록)
+  scheduleRuns: (id: string) => {
+    if (!snapshot.schedules.some((s) => s.id === id)) return []
+    const day = (n: number) => new Date(now - n * 86_400_000).toISOString().slice(0, 10)
+    const at = (n: number) => now - n * 86_400_000
+    return [
+      { id: `${id}-r1`, scheduleId: id, staffId: 's1', date: day(1), trigger: 'auto', startedAt: at(1), endedAt: at(1) + 4 * min, result: 'done' },
+      { id: `${id}-r2`, scheduleId: id, staffId: 's1', date: day(2), trigger: 'auto', startedAt: at(2), endedAt: at(2) + min, result: 'failed', reason: 'error', detail: 'AI 연결이 끊겨 멈췄어요' },
+      { id: `${id}-r3`, scheduleId: id, staffId: 's1', date: day(3), trigger: 'auto', startedAt: at(3), endedAt: at(3), result: 'missed', reason: 'missed' },
+    ]
+  },
   chatHistory: () => chat,
   remoteStatus: () => remoteStatus,
   listManuals: () => [

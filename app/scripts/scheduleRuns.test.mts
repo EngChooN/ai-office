@@ -6,7 +6,7 @@ import path from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { test } from 'node:test'
 import { createScheduleRunStore } from '../src/main/scheduleRunStore.ts'
-import { clampScheduleRunLimit, missedScheduleSlots, SCHEDULE_RUN_KEEP, SCHEDULE_RUN_PAGE } from '../src/shared/scheduleRuns.ts'
+import { clampScheduleRunLimit, missedScheduleSlots, runList, SCHEDULE_RUN_KEEP, SCHEDULE_RUN_PAGE } from '../src/shared/scheduleRuns.ts'
 import { demoDayPreview, DEMO_PREVIEW_TITLES } from '../src/shared/demoPreview.ts'
 import { nearestRecordDayOf } from '../src/shared/recordDayNearest.ts'
 import { DEMO_CLAP_MS, DEMO_ENTER_MS, DEMO_REMARK_MS, DEMO_PRESENT_MIN_MS, type GalleryEntry } from '../src/shared/gallery.ts'
@@ -136,4 +136,12 @@ test('기록 있는 가장 가까운 날: 앞·뒤, 없으면 null, 그날은 �
   assert.equal(nearestRecordDayOf(new Date(2026, 11, 2, 12).getTime(), 'before', find), new Date(2026, 10, 30).getTime())
   assert.equal(nearestRecordDayOf(new Date(2026, 10, 30, 1).getTime(), 'before', find), null)
   assert.equal(nearestRecordDayOf(new Date(2026, 11, 9, 1).getTime(), 'after', find), null)
+})
+
+test('runList: 원격 응답이 null·빈칸이어도 목록으로 (폰 실행 기록 탭이 멈추지 않게)', () => {
+  const run = { id: 'r1', scheduleId: 's', staffId: 'a', date: '2026-12-05', trigger: 'auto', startedAt: 1, endedAt: 2, result: 'done' }
+  assert.deepEqual(runList(null), [])
+  assert.deepEqual(runList(undefined), [])
+  assert.deepEqual(runList({}), [])
+  assert.deepEqual(runList([null, run, undefined, 3]), [run])
 })

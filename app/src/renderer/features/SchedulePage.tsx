@@ -15,6 +15,7 @@ import { StatusMark, type MarkKind } from '@/components/status-mark'
 import { useOffice } from '@/store'
 import type { Schedule, ScheduleRun } from '@shared/types'
 import { t } from '@shared/i18n'
+import { runList } from '@shared/scheduleRuns'
 import { useNow } from './status'
 import { DeviceDot } from './results/parts'
 import { useResultDevice } from './results/useResults'
@@ -356,7 +357,8 @@ export function SchedulePage() {
                       )}
                     </>
                   }
-                  isSelected={cur?.kind === 'schedule' && cur.id === r.scheduleId}
+                  // 직접 고른 예약의 기록만 칠한다 — 자동으로 잡힌 첫 예약까지 칠하면 예약이 하나일 때 기록 전체가 파래짐
+                  isSelected={sel?.kind === 'schedule' && sel.id === r.scheduleId}
                 />
               )
             })}
@@ -385,7 +387,7 @@ function useAllRuns(schedules: Schedule[], isActive: boolean) {
     Promise.all(schedules.map((s) => window.office.scheduleRuns(s.id, LOG_PER)))
       .then((lists) => {
         if (!isLive) return
-        setRuns(lists.flat().sort((a, b) => b.startedAt - a.startedAt))
+        setRuns(lists.flatMap(runList).sort((a, b) => b.startedAt - a.startedAt))
         setError(null)
       })
       .catch((e) => isLive && setError(e instanceof Error && /No handler|not a function|unknown method/i.test(e.message) ? 'old' : 'failed'))

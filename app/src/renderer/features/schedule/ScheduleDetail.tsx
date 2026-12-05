@@ -18,6 +18,7 @@ import { t, type TKey } from '@shared/i18n'
 import { ConfirmButton, DetailFrame, DoneBox, DSec, FailBox, fmtDur, hhmm, LoadingNote, MoreLink, Quote, StatusBadge } from '../today/parts'
 import { openWorkCard } from '../work/workUi'
 import { daysText, fmtNext, fmtPast, isRunFailed, nextAt, reasonText, RESULT_LABEL, runTone, WEEKDAY_KEYS } from './scheduleView'
+import { runList } from '@shared/scheduleRuns'
 
 type Draft = Omit<Schedule, 'lastRunDate' | 'lastRun'>
 const WORKDAYS = [1, 2, 3, 4, 5]
@@ -52,7 +53,7 @@ export function useScheduleRuns(scheduleId: string | null, limit: number, reload
     if (!scheduleId) return
     if (typeof window.office.scheduleRuns !== 'function') return setError('old')
     try {
-      setRuns(await window.office.scheduleRuns(scheduleId, limit))
+      setRuns(runList(await window.office.scheduleRuns(scheduleId, limit)))
       setError(null)
     } catch (e) {
       setError(e instanceof Error && /No handler|not a function|unknown method/i.test(e.message) ? 'old' : 'failed')

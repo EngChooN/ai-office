@@ -1,4 +1,4 @@
-import type { Schedule } from './types.ts'
+import type { Schedule, ScheduleRun } from './types.ts'
 
 // 예약 업무 실행 기록의 규칙 (main/scheduleRunStore.ts가 저장, main/office.ts가 기록) — 화면도 같은 상수를 쓴다
 
@@ -10,6 +10,9 @@ export const SCHEDULE_RUN_PAGE = 20
 export const SCHEDULE_MISSED_DAYS = 7
 /** 실패 원인 글 길이 상한 */
 export const SCHEDULE_RUN_DETAIL_MAX = 200
+
+/** 받은 실행 기록에서 빈 값을 뺀다 — 원격 응답이 null·빈칸이어도 화면이 멈추지 않게 */
+export const runList = (v: unknown): ScheduleRun[] => (Array.isArray(v) ? v.filter((r): r is ScheduleRun => !!r && typeof r === 'object') : [])
 
 type ScheduleTiming = Pick<Schedule, 'time' | 'weekdays' | 'enabled' | 'lastRunDate'>
 
