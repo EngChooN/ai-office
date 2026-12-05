@@ -91,6 +91,7 @@ export default {
   "v3know.who.fail": { ko: "! 저장하지 못했어요", en: "! Couldn't save", ja: "! 保存できませんでした", zh: "! 无法保存" },
   "v3know.new.desc": { ko: "어떻게 시작할까요? 말로 설명하면 직원이 초안을 써 드려요.", en: "How do you want to start? Describe it and staff will write a draft.", ja: "どう始めますか？言葉で説明するとスタッフが下書きを書きます。", zh: "要怎么开始？口头描述后员工会帮你写草稿。" },
   "v3know.new.wayLabel": { ko: "시작 방법", en: "How to start", ja: "始め方", zh: "开始方式" },
+  "v3know.new.steps": { ko: "1/2 {name}", en: "1/2 {name}", ja: "1/2 {name}", zh: "1/2 {name}" },
   "v3know.new.way.describe": { ko: "말로 설명해서 만들기", en: "Describe it", ja: "言葉で説明して作る", zh: "口头描述来创建" },
   "v3know.new.way.describeDesc": { ko: "하고 싶은 일을 적으면 초안을 써요", en: "Write what you want done and get a draft", ja: "やりたいことを書くと下書きを作ります", zh: "写下想做的事就会生成草稿" },
   "v3know.new.way.templatesDesc": { ko: "자주 쓰는 매뉴얼 {n}개", en: "{n} common manuals", ja: "よく使うマニュアル {n}件", zh: "{n} 个常用手册" },

@@ -16,6 +16,7 @@ import { showToast } from '@/lib/toast'
 import { cn } from '@/lib/utils'
 import { StatusMark, type MarkKind } from '@/components/status-mark'
 import { useOffice, useViewLevel, useWorkMode } from '@/store'
+import { usePageNew } from '@/mobile/ui'
 import { officeOf, teamFloor } from '@shared/officeLevel'
 import { labRoomId, roomTeams } from '@shared/chatRooms'
 import { fmtDate, t } from '@shared/i18n'
@@ -92,6 +93,8 @@ export function OrgPage() {
   const [selId, setSelId] = useState<string | null>(null)
   const [isPhoneDetail, setIsPhoneDetail] = useState(false)
   const [creating, setCreating] = useState(false)
+  // 폰: 새 팀·프로젝트는 위 막대 ＋ (시안 org.js phoneActions — 본문 위 버튼 없음)
+  usePageNew(() => setCreating(true))
   const [newId, setNewId] = useState<string | null>(null)
   const [partial, setPartial] = useState<PartialSave | null>(null)
   const [dialog, setDialog] = useState<{ kind: OrgDialogKind; id: string } | null>(null)
@@ -205,10 +208,11 @@ export function OrgPage() {
       title={t('navGroup.staffOrg')}
       description={t('v3org.sub', { teams: teams.length, labs: labs.length })}
       actions={
-        <Button onClick={() => setCreating(true)}>
+        <Button className="phone:hidden" onClick={() => setCreating(true)}>
           <PlusIcon /> {t('v3org.new')}
         </Button>
       }
+      isPhoneHeadHidden
     >
       <div className="flex flex-col gap-4">
         {!isLoaded ? (

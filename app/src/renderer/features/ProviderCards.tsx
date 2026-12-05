@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { CheckCircle2Icon, CircleAlertIcon, Loader2Icon, LogInIcon, RefreshCwIcon } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Segmented } from '@/components/ui/segmented'
+import { NativeSelect } from '@/components/ui/select'
 import { cn } from '@/lib/utils'
 import type { AiProvider, ProvidersStatus, ProviderStatus } from '@shared/types'
 import { t, type TKey } from '@shared/i18n'
@@ -226,12 +226,14 @@ export function InternalAiRow() {
   const isUsable = (p: AiProvider) => (status ? status[p].state === 'ready' || (p === 'claude' && status[p].state === 'unknown') : p === 'claude')
   return (
     <SetRow rowKey="internalAi" label={t('v3set.internalAi.label')} desc={t('v3set.internalAi.hint')}>
-      <Segmented
-        aria-label={t('v3set.internalAi.label')}
-        value={selected}
-        onValueChange={(p) => save('internalAi', { internalAi: p })}
-        options={PROVIDERS.map((p) => ({ value: p, label: p === 'claude' ? t('v3set.internalAi.recommended', { name: PLAIN_NAME[p] }) : PLAIN_NAME[p], disabled: selected !== p && !isUsable(p) }))}
-      />
+      {/* 시안 settings cat-ai: 펼침 상자(.settings-sel). 준비 안 된 쪽은 고를 수 없게 */}
+      <NativeSelect aria-label={t('v3set.internalAi.label')} value={selected} onChange={(e) => save('internalAi', { internalAi: e.target.value as AiProvider })} className="min-w-[180px]">
+        {PROVIDERS.map((p) => (
+          <option key={p} value={p} disabled={selected !== p && !isUsable(p)}>
+            {p === 'claude' ? t('v3set.internalAi.recommended', { name: PLAIN_NAME[p] }) : PLAIN_NAME[p]}
+          </option>
+        ))}
+      </NativeSelect>
     </SetRow>
   )
 }

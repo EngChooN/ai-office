@@ -7,7 +7,7 @@ import { BookOpenIcon, CheckIcon, ChevronRightIcon, PencilIcon, PlusIcon, Search
 import { Button } from '@/components/ui/button'
 import { Chip } from '@/components/ui/chip'
 import { Input } from '@/components/ui/input'
-import { usePageSearch } from '@/mobile/ui'
+import { usePageNew, usePageSearch } from '@/mobile/ui'
 import { NativeSelect } from '@/components/ui/select'
 import { Page } from '@/components/ui/page'
 import { showToast } from '@/lib/toast'
@@ -87,6 +87,8 @@ export function ManualsPage() {
   const [query, setQuery] = useState('')
   // 폰: 찾기 칸은 위 막대 찾기 버튼을 눌러야 펼친다 (PhoneShell PAGE_SEARCH_VIEWS, 결재함과 같음)
   const pageSearch = usePageSearch(query)
+  // 폰: 새 매뉴얼은 위 막대 ＋ (본문 위 버튼은 PC만 — 시안 manuals.js 폰에는 본문 위 버튼이 없다)
+  usePageNew(() => setIsStarting(true))
   const [filter, setFilter] = useState<Filter>('all')
   const [owner, setOwner] = useState('')
   const [shownMore, setShownMore] = useState<Section[]>([])
@@ -164,7 +166,7 @@ export function ManualsPage() {
   )
   const search = hasTools ? searchInput('phone:hidden w-[220px]') : searchInput(cn('phone:w-full w-[220px]', !pageSearch.isShown && 'phone:hidden'), pageSearch.ref)
   const startButton = (
-    <Button onClick={() => setIsStarting(true)}>
+    <Button className="phone:hidden" onClick={() => setIsStarting(true)}>
       <PlusIcon /> {t('manualStart.button')}
     </Button>
   )
@@ -223,7 +225,7 @@ export function ManualsPage() {
   const aside = <ManualsAside manuals={manuals} />
 
   return (
-    <Page title={t('manuals.title')} description={t('v3know.manuals.desc')} actions={isEmpty ? undefined : (
+    <Page title={t('manuals.title')} description={t('v3know.manuals.desc')} isPhoneHeadHidden={hasTools || !pageSearch.isShown} actions={isEmpty ? undefined : (
       <>
         {search}
         {startButton}
@@ -278,11 +280,12 @@ export function ManualsPage() {
               </Chip>
               <label className="relative inline-flex items-center">
                 <UsersIcon aria-hidden className={cn('pointer-events-none absolute left-4 z-10 size-4', owner ? 'text-white dark:text-foreground' : 'text-foreground')} />
+                {/* 폰: 시안 칩('직원: 전체')처럼 글자 폭만큼, 꺾쇠 없이 (펼친 목록은 기기 기본). PC는 그대로 */}
                 <NativeSelect
                   value={owner}
                   onChange={(e) => setOwner(e.target.value)}
                   aria-label={t('v3know.manuals.staffFilter')}
-                  className={cn('phone:h-12 phone:text-base h-10 pl-10 text-[13px] font-semibold', owner && 'bg-foreground text-white dark:bg-(--sel) dark:text-foreground')}
+                  className={cn('phone:h-12 phone:text-base phone:field-sizing-content phone:bg-none phone:pr-4 h-10 pl-10 text-[13px] font-semibold', owner && 'bg-foreground text-white dark:bg-(--sel) dark:text-foreground')}
                 >
                   <option value="">{t('v3know.manuals.staffAll')}</option>
                   {staff.map((s) => (

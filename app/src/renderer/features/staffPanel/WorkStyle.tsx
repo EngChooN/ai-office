@@ -104,7 +104,8 @@ export function WorkStyleCard({ staff, modelSelect, isAutonomous, onAutonomous }
       <p className="text-muted-foreground mt-1 mb-2 text-[13px] leading-5 phone:text-base phone:leading-6">{t('v3tools.ws.desc')}</p>
       {/* 긴 설명은 '자세히'로 접는다 (시안 work-style: 쓸 AI 종류 아래 '자세히'). 중간 확인 없이 끝까지는 위험과 관련돼 설명을 늘 보인다 */}
       <Row label={t('v3tools.ws.ai')} more={staff.provider === 'codex' ? undefined : t('staffPanel.profile.dots')}>
-        <div className="min-w-[180px] flex-[0_1_240px] phone:flex-[1_1_100%]">{modelSelect}</div>
+        {/* 폰은 시안처럼 카드 전체 폭 (.stafftools-sel flex:1 1 100%) — 상자 안 select도 칸을 꽉 채운다 */}
+        <div className="min-w-[180px] flex-[0_1_240px] phone:flex-[1_1_100%] [&_select]:w-full">{modelSelect}</div>
       </Row>
       <SwitchRow label={t('v3tools.ws.auto')} desc={t('v3tools.ws.autoDesc')} checked={isAutonomous} onChange={onAutonomous} />
       <SwitchRow label={t('v3tools.ws.fast')} more={t('tuning.fast.hint')} checked={staff.fast === true} onChange={(fast) => void window.office.updateStaff(staff.id, { fast })} />

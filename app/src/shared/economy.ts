@@ -45,8 +45,8 @@ export const SHOP_CATEGORY_LABEL: Record<ShopCategory, string> = lazyLabels('sho
 /** 칸 위에 놓는 분류 — 여러 개 살 수 있고, 사면 서랍에 들어간다. 벽지·바닥·책상·의자(gear)는 한 번 사서 여러 곳에 쓴다 */
 export const isGridCategory = (category: ShopCategory) => category === 'furniture' || category === 'level'
 
-export type Rarity = 'common' | 'rare' | 'legend'
-export const RARITY_LABEL: Record<Rarity, string> = lazyLabels('rarity', { common: '일반', rare: '희귀', legend: '전설' })
+export type Rarity = 'common' | 'fine' | 'rare' | 'legend'
+export const RARITY_LABEL: Record<Rarity, string> = lazyLabels('rarity', { common: '일반', fine: '고급', rare: '희귀', legend: '전설' })
 
 export interface ShopItem {
   id: string
@@ -102,8 +102,8 @@ const WINTER = { get name() { return tx('season.winter', '겨울') }, from: '12-
 const LUNAR = { get name() { return tx('season.lunar', '설날') }, from: '01-15', to: '02-28' }
 const SPRING = { get name() { return tx('season.spring', '벚꽃') }, from: '03-15', to: '04-30' }
 
-/** 등급은 값으로 정한다 — 3천만 원부터 희귀, 3억부터 전설 */
-const rarityOf = (price: number): Rarity => (price >= 300 * M ? 'legend' : price >= 30 * M ? 'rare' : 'common')
+/** 등급은 값으로 정한다 — 1천만 원부터 고급, 3천만 원부터 희귀, 3억부터 전설 (저장하지 않고 값에서 매번 계산) */
+export const rarityOf = (price: number): Rarity => (price >= 300 * M ? 'legend' : price >= 30 * M ? 'rare' : price >= 10 * M ? 'fine' : 'common')
 // minLevel은 레벨 20단계 개편 때 같은 경험치 기준으로 옮긴 값이다(옛 5→4, 6→5, 7·8→6, 9→7, 10→8 — office-iso-levels.md 5절). 다시 잠기는 물건이 없다
 const item = (category: ShopCategory, id: string, name: string, price: number, minLevel: number, description: string, season?: ShopItem['season']): ShopItem => ({
   id,

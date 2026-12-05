@@ -115,6 +115,10 @@ export function PhoneShell({ children }: { children?: React.ReactNode }) {
 const HEADER_ICON = 'size-12 rounded-full text-foreground hover:bg-fill'
 /** 화면 안에 찾기 칸이 있는 화면: 머리 찾기 버튼이 그 칸을 펼친다 (시안: 찾기는 머리 오른쪽 하나, 본문 위 찾기 줄 없음) */
 const PAGE_SEARCH_VIEWS: View[] = ['today', 'inbox', 'board', 'manuals', 'knowledge', 'secretary']
+/** 새로 만들기가 있는 화면: 머리 버튼은 찾기 + ＋ (시안 org.js phoneActions — 본문 위 '새 ○○' 버튼 없음). ＋는 화면이 usePageNew로 받는다.
+ *  매뉴얼실·일정 시안은 머리가 ✨+찾기뿐이고 새로 만들기 자리가 없어, 기능을 지키려고 팀 구성과 같은 ＋를 ✨ 자리에 둔다 */
+const PAGE_NEW_VIEWS: View[] = ['org', 'manuals', 'schedule']
+const PAGE_NEW_LABEL: Partial<Record<View, () => string>> = { org: () => t('v3org.new'), manuals: () => t('manualStart.button'), schedule: () => t('v3sched.new') }
 
 function PhoneTopBar() {
   const view = useOffice((s) => s.view)
@@ -133,6 +137,8 @@ function PhoneTopBar() {
   const isSplitChat = useIsSplit() && view === 'chat'
   const chatRoom = useChatRoom()
   const hasPageSearch = PAGE_SEARCH_VIEWS.includes(view)
+  const hasPageNew = PAGE_NEW_VIEWS.includes(view)
+  const askPageNew = useMobileUi((s) => s.askPageNew)
   // 화면을 옮기면 펼친 찾기 칸을 접는다
   useEffect(() => setPageSearchOpen(false), [view, setPageSearchOpen])
   return (
@@ -149,7 +155,7 @@ function PhoneTopBar() {
         )}
         {isSplitChat && chatRoom?.kind === 'group' && <GroupRoomDeleteButton room={chatRoom} />}
         {/* 비서 ✨: 업무 보드와 비서 자신은 시안대로 뺀다 (다른 화면 머리·⌘K 찾기 시트에서 열 수 있다) */}
-        {view !== 'board' && view !== 'secretary' && !isStaffList && (
+        {view !== 'board' && view !== 'secretary' && !isStaffList && !hasPageNew && (
           <Button size="icon" variant="ghost" className={HEADER_ICON} onClick={() => setView('secretary')} aria-label={t('shell.secretary')}>
             <SparklesIcon className="size-5" />
           </Button>
@@ -169,6 +175,11 @@ function PhoneTopBar() {
         {view === 'secretary' && (
           <Button size="icon" variant="ghost" className={HEADER_ICON} onClick={askSecretaryClear} disabled={!hasSecretaryMessages} aria-label={t('v2sec.clear')}>
             <Trash2Icon className="size-5" />
+          </Button>
+        )}
+        {hasPageNew && (
+          <Button size="icon" variant="ghost" className={HEADER_ICON} onClick={askPageNew} aria-label={PAGE_NEW_LABEL[view]?.()}>
+            <PlusIcon className="size-5" />
           </Button>
         )}
         {isStaffList ? (

@@ -517,7 +517,8 @@ export default {
   'nav.chat': { ko: '단체방', en: 'Group chat', ja: 'グループチャット', zh: '群聊' },
   'nav.meeting': { ko: '회의실', en: 'Meeting room', ja: '会議室', zh: '会议室' },
   'nav.manuals': { ko: '매뉴얼실', en: 'Manuals', ja: 'マニュアル室', zh: '手册室' },
-  'nav.schedule': { ko: '예약 업무', en: 'Scheduled tasks', ja: '予約業務', zh: '定时任务' },
+  // 폰 위 막대 제목도 이 이름 — PC 메뉴(navGroup.schedule)·화면 제목(v3sched.title)과 같게 (시안 schedule.js title '일정')
+  'nav.schedule': { ko: '일정', en: 'Schedule', ja: '予定', zh: '日程' },
   'nav.report': { ko: '보고서', en: 'Reports', ja: 'レポート', zh: '报告' },
   'nav.payroll': { ko: 'AI 사용 비용', en: 'AI usage cost', ja: 'AI利用コスト', zh: 'AI使用费用' },
   'nav.shop': { ko: '상점', en: 'Shop', ja: 'ショップ', zh: '商店' },

@@ -117,6 +117,7 @@ export default {
   'shopCategory.desk': { ko: '책상', en: 'Desks', ja: '机', zh: '书桌' },
   'shopCategory.chair': { ko: '의자', en: 'Chairs', ja: '椅子', zh: '椅子' },
   'rarity.common': { ko: '일반', en: 'Common', ja: 'ノーマル', zh: '普通' },
+  'rarity.fine': { ko: '고급', en: 'Fine', ja: 'ハイクラス', zh: '高级' },
   'rarity.rare': { ko: '희귀', en: 'Rare', ja: 'レア', zh: '稀有' },
   'rarity.legend': { ko: '전설', en: 'Legendary', ja: 'レジェンド', zh: '传说' },
   'item.desk.name': { ko: '책상', en: 'Desk', ja: '机', zh: '书桌' },

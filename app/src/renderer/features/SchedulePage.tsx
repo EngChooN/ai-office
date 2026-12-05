@@ -1,7 +1,7 @@
 // 일정(예약 업무) — 시안 report/a/schedule.js. 예약 목록(다음 실행 순, 켜짐/꺼짐 스위치) + 고른 예약 상세(바로 고치기) (+ 넓은 PC 오른쪽 240: 오늘 예정 · 실행 조건).
 // 탭: '예약' · '실행 기록'(모든 예약의 최근 실행). 위 띠: 지금 실행 중(대화 보기·멈추기) / 오늘 실패(다시 시도). 많으면 찾기·켜짐/꺼짐/실패·담당·정렬.
 // 폰은 목록 1칸 → 상세 새 화면 + 아래 고정 [지금 실행][저장]
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { PlusIcon, SearchIcon, UsersIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Chip } from '@/components/ui/chip'
@@ -13,6 +13,7 @@ import { showToast } from '@/lib/toast'
 import { cn } from '@/lib/utils'
 import { StatusMark, type MarkKind } from '@/components/status-mark'
 import { useOffice } from '@/store'
+import { usePageNew } from '@/mobile/ui'
 import type { Schedule, ScheduleRun } from '@shared/types'
 import { t } from '@shared/i18n'
 import { runList } from '@shared/scheduleRuns'
@@ -25,8 +26,9 @@ import { daysText, filterSchedules, fmtNext, isRunFailed, lastRunMark, lastRunWh
 
 type Tab = 'list' | 'log'
 type Sel = { kind: 'schedule'; id: string } | { kind: 'new' }
-/** 칩처럼 보이는 고르기 (시안 many 줄의 '담당: 전체'·'정렬: 다음 실행 순' 칩: 높이 40·13px 굵게, 폰 48·16) */
-const CHIP_SELECT = 'h-10 shrink-0 text-[13px] font-semibold phone:h-12 phone:text-base'
+/** 칩처럼 보이는 고르기 (시안 many 줄의 '담당: 전체'·'정렬: 다음 실행 순' 칩: 높이 40·13px 굵게, 폰 48·16).
+ *  폰은 시안 칩처럼 글자 폭만큼·꺾쇠 없이 (매뉴얼실 '직원' 칩과 같게). PC는 그대로 */
+const CHIP_SELECT = 'h-10 shrink-0 text-[13px] font-semibold phone:h-12 phone:text-base phone:field-sizing-content phone:bg-none phone:pr-4'
 /** 이보다 많으면 찾기·거르기·정렬 */
 const MANY = 8
 const STEP = 50
@@ -83,6 +85,17 @@ export function SchedulePage() {
     setIsPhoneDetail(true)
   }
   const back = () => setIsPhoneDetail(false)
+  // 폰: 새 예약은 위 막대 ＋ (시안 schedule.js 폰에는 본문 위 '새 예약' 버튼이 없다)
+  usePageNew(() => open({ kind: 'new' }))
+  // 폰: 저장하면 목록으로 돌아가고(12-05 대표 결정, 시안 done) 저장한 줄이 보이게 내린다(PC 목록 칸도 같은 줄로, 이미 보이면 그대로). '✓ 방금 저장' 표시는 PC와 같은 규칙으로 잠시 뒤 사라진다
+  const listRef = useRef<HTMLDivElement>(null)
+  const savedId = saved?.id
+  const savedRowShown = !!savedId && shown.some((s) => s.id === savedId)
+  useEffect(() => {
+    if (!savedId || !savedRowShown) return
+    const row = listRef.current?.querySelector<HTMLElement>(`[data-schedule-id="${CSS.escape(savedId)}"]`)
+    row?.scrollIntoView({ block: 'nearest' })
+  }, [savedId, savedRowShown, saved?.at])
   const toggle = (s: Schedule, enabled: boolean) => {
     const { lastRunDate: _d, lastRun: _r, ...rest } = s
     window.office.saveSchedule({ ...rest, enabled }).catch(() => showToast({ kind: 'err', title: t('v3sched.saveFailed'), desc: s.label }))
@@ -100,11 +113,12 @@ export function SchedulePage() {
       description={t('v3sched.desc')}
       actions={
         schedules.length > 0 || cur?.kind === 'new' ? (
-          <Button onClick={() => open({ kind: 'new' })}>
+          <Button className="phone:hidden" onClick={() => open({ kind: 'new' })}>
             <PlusIcon /> {t('v3sched.new')}
           </Button>
         ) : undefined
       }
+      isPhoneHeadHidden
     >
       {!isLoaded ? (
         <ScheduleLoading />
@@ -226,6 +240,7 @@ export function SchedulePage() {
                   onBack={back}
                   onSaved={(id) => {
                     setSaved({ id, at: Date.now() })
+                    setIsPhoneDetail(false)
                     if (schedules.some((s) => s.id === id)) setSel({ kind: 'schedule', id })
                     else setPendingId(id)
                   }}
@@ -252,7 +267,7 @@ export function SchedulePage() {
         {shown.length === 0 ? (
           <PaneNote>{t('today.noMatch')}</PaneNote>
         ) : (
-          <div className="mt-1">
+          <div ref={listRef} className="mt-1">
             {shown.map((s) => {
               const next = nextAt(s, now)
               const isSel = cur?.kind === 'schedule' && cur.id === s.id
@@ -267,7 +282,7 @@ export function SchedulePage() {
                 ) : undefined
               const who = staffOf(s.staffId)
               return (
-                <div key={s.id} className={cn('relative flex min-w-0 items-start', isSel ? 'bg-(--sel)' : !s.enabled && 'bg-(--page)', '[&+&]:before:absolute [&+&]:before:top-0 [&+&]:before:right-0 [&+&]:before:left-4 [&+&]:before:h-px [&+&]:before:bg-(--line)')}>
+                <div key={s.id} data-schedule-id={s.id} className={cn('relative flex min-w-0 items-start', isSel ? 'bg-(--sel)' : !s.enabled && 'bg-(--page)', '[&+&]:before:absolute [&+&]:before:top-0 [&+&]:before:right-0 [&+&]:before:left-4 [&+&]:before:h-px [&+&]:before:bg-(--line)')}>
                   <button
                     type="button"
                     onClick={() => open({ kind: 'schedule', id: s.id })}

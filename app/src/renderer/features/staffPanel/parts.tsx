@@ -78,15 +78,16 @@ export function AdvDetails({ note, label = t('v2staff.tab.adv'), children, class
   )
 }
 
-/** 자세히 접기 (시안 R.more): 글자 단추 '자세히 ▾'만 보이고 누르면 아래로 펼친다. 토큰 수·원문처럼 처음 쓰는 사람에게 필요 없는 것 */
+/** 자세히 접기 (시안 R.more = R.adv(…, '자세히')): 회색 알약 '자세히' + 줄 오른쪽 끝 꺾쇠, 누르면 아래로 펼친다.
+ *  토큰 수·원문처럼 처음 쓰는 사람에게 필요 없는 것. 시안은 판과 같은 바탕이라 상자 없이 줄만 보이므로 바탕색은 깔지 않는다 */
 export function MoreDetails({ label = t('common.more'), children, className }: { label?: string; children: ReactNode; className?: string }) {
   return (
     <details className={cn('group min-w-0', className)}>
-      <summary className="text-primary inline-flex min-h-10 cursor-pointer list-none items-center gap-1.5 text-[13px] leading-5 font-semibold phone:min-h-12 phone:text-base phone:leading-6 [&::-webkit-details-marker]:hidden">
-        {label}
-        <span aria-hidden className="size-[7px] translate-y-[-2px] rotate-45 border-r-[1.6px] border-b-[1.6px] border-current transition-transform group-open:translate-y-[2px] group-open:rotate-[-135deg]" />
+      <summary className="text-muted-foreground flex min-h-11 cursor-pointer list-none items-center gap-2 px-3.5 py-2 text-[13px] leading-5 font-semibold phone:min-h-12 phone:text-base phone:leading-6 [&::-webkit-details-marker]:hidden">
+        <span className="bg-(--fill) text-foreground inline-flex h-[22px] shrink-0 items-center rounded-(--r-pill) px-2.5 text-xs phone:h-auto phone:text-base">{label}</span>
+        <span aria-hidden className="ml-auto size-2 shrink-0 translate-x-[-2px] translate-y-[-2px] rotate-45 border-r-[1.6px] border-b-[1.6px] border-current transition-transform group-open:translate-y-[2px] group-open:rotate-[-135deg]" />
       </summary>
-      <div className="flex min-w-0 flex-col gap-2 pt-1">{children}</div>
+      <div className="flex min-w-0 flex-col gap-2 px-3.5 pt-1 pb-3">{children}</div>
     </details>
   )
 }

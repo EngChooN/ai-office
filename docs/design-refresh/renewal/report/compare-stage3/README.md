@@ -105,3 +105,10 @@
 dlg-hire-step1-390(맨 위)·step2-390(이름 채움)·manual-new-390(초안 쓰는 중)·team-new-390(2단계)·whats-new-1400(바뀐 점 모두 펼침)·knowledge-many-1400(환불 찾기)·office-outside-390(Lv.4·지도 먼저)·payroll-done-390/1400('지금 확인' 뒤)·report-done-1400(복사 직후)·schedule-many-1400(목록)·settings-cat-ai-1400(고급 펼침)·shop-many-390(가구·소품)·staff-tools-many-390(바뀐 파일 48)·updates-many-390/1400(새 버전 5개).
 - 못 맞춘 것: whats-new는 앱 버전이 1.10.1이라 시안의 1.11.0 내용·화면 그림이 없음(그림은 2.0.x 버전에만). office-outside-1400은 사본 회사 레벨이 Lv.6이라 Lv.4로 못 맞춤. schedule-done-390은 위 B 동작 차이라 다시 찍지 않음.
 - 폰 업데이트 '새 버전 있음'은 미리보기에서 가짜 통로로 띄움. **실제 폰 앱은 업데이트 상태를 받지 않아** 이 카드가 나오지 않음(데스크톱 전용 통로).
+
+## 3차 — 2차 검수 '고쳐야 함' 반영 (2026-12-05, 정리드)
+
+다시 찍은 사진(`app/`, 같은 이름에 덮어씀). 판단·이유는 `dev-reference.md` §15.
+- 폰 390(미리보기 5299): `manuals-many`·`org-many`·`schedule-many`(`many=1`), `schedule-done`(출근 브리핑에 토요일 더하고 저장 → 목록 + '✓ 방금 저장'), `shop-many`(`many=1&decor=1`, 가구·소품, 놓은 가구 칸이 보이게 내림), `dlg-knowhow-manual-new`(초안 쓰는 중), `staff-tools-work-style`, `updates-many`(`upd=1`, 알림 창 닫은 뒤).
+- PC 1400(사본 앱 9334, 데이터 `/tmp/cmp3pc/data`): `shop-many`·`manuals-many`·`org-many`·`schedule-many`·`knowledge-many`, `dlg-knowhow-knowledge-edit`(내용 한 줄 더 적고 1.6초 뒤 '임시 저장됨'), `settings-cat-ai`(고급 설정 펼쳐 '보고 말투'부터 보이게), `updates-many`.
+- 바꾸지 않은 것: 지식 '쓰이는 곳'(기록 없음), 설정 '보고 말투' 3개(뜻이 다름, 추천안 대표 미확인). 실제 폰의 업데이트 카드는 확인 못 함(폰 앱은 업데이트 상태를 안 받음).

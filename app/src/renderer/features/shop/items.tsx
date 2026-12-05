@@ -37,9 +37,9 @@ import { coinNum, coinText } from './coin'
 /** 벽지는 위쪽 벽이 있는 구역에만. 칸 사무실에는 휴게실 구역이 따로 없어 업무 구역(방 전체)·회의실만 (예전에 고른 휴게실 바닥은 저장값에 그대로 둔다) */
 const ZONES_FOR: Record<'wallpaper' | 'floor', Zone[]> = { wallpaper: ['work', 'meeting'], floor: ['work', 'meeting'] }
 const isSurface = (item: ShopItem) => item.category === 'wallpaper' || item.category === 'floor'
-const RARITY_TONE: Record<Rarity, 'neutral' | 'info' | 'wait'> = { common: 'neutral', rare: 'info', legend: 'wait' }
-/** 등급 표시 (시안 shop: '일반' · '★ 희귀' · '◆ 전설') — 색 말고 기호로도 구분 */
-const RARITY_MARK: Record<Rarity, string> = { common: '', rare: '★ ', legend: '◆ ' }
+const RARITY_TONE: Record<Rarity, 'neutral' | 'info' | 'wait'> = { common: 'neutral', fine: 'info', rare: 'info', legend: 'wait' }
+/** 등급 표시 (시안 shop: '일반' · '고급' · '★ 희귀' · '◆ 전설') — 색 말고 기호로도 구분 */
+const RARITY_MARK: Record<Rarity, string> = { common: '', fine: '', rare: '★ ', legend: '◆ ' }
 export const rarityText = (r: Rarity) => `${RARITY_MARK[r]}${RARITY_LABEL[r]}`
 
 /** 벽지·바닥 견본 (CSS 배경) */
@@ -326,7 +326,7 @@ export function SearchResults({ query, onClear }: { query: string; onClear: () =
   )
 }
 
-const RARITIES: (Rarity | 'all')[] = ['all', 'common', 'rare', 'legend']
+const RARITIES: (Rarity | 'all')[] = ['all', 'common', 'fine', 'rare', 'legend']
 type SortKey = 'default' | 'cheap' | 'pricey' | 'name'
 const SORT_LABEL = { default: 'v3shop.sort.default', cheap: 'v3shop.sort.cheap', pricey: 'v3shop.sort.pricey', name: 'v3shop.sort.name' } as const satisfies Record<SortKey, string>
 const SORTS = Object.keys(SORT_LABEL) as SortKey[]
@@ -511,7 +511,8 @@ function PlacedList() {
     <Pane>
       <div className="flex flex-wrap items-center justify-between gap-2 pr-2">
         <SectionHead title={t('v3shop.placed.title')} n={placed.length} />
-        <Button variant="ghost" onClick={() => setIsOpen((v) => !v)} aria-expanded={isOpen}>
+        {/* 제목 줄(SectionHead 위 16·아래 4)과 가운데를 맞춘다 */}
+        <Button variant="ghost" className="mt-3" onClick={() => setIsOpen((v) => !v)} aria-expanded={isOpen}>
           {isOpen ? t('v3shop.placed.fold') : t('v3shop.placed.all', { n: placed.length })}
         </Button>
       </div>

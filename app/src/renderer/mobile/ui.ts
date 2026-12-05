@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useLayoutEffect, useRef } from 'react'
 import { create } from 'zustand'
 import type { View } from '@/store'
 import type { ConnectionState } from './bridge'
@@ -32,6 +32,9 @@ interface MobileUiState {
   /** 폰 비서 위 막대 [대화 지우기]를 누른 횟수 — 비서 화면이 바뀌면 확인 창을 연다 (시안: 비서 머리는 찾기·지우기) */
   secretaryClearSeq: number
   askSecretaryClear(): void
+  /** 폰 위 막대 ＋(새로 만들기)를 누른 횟수 — 매뉴얼실·일정·팀 구성 화면이 바뀌면 각자 새로 만들기를 연다 (시안 org.js phoneActions: 본문 위 '새 ○○' 버튼 대신 머리 ＋) */
+  pageNewSeq: number
+  askPageNew(): void
   requestPath(kind: PathKind): Promise<string | string[] | null>
   finishPath(value: string | string[] | null): void
   showNotice(text: string): void
@@ -53,6 +56,8 @@ export const useMobileUi = create<MobileUiState>((set, get) => ({
   setPageSearchOpen: (isPageSearchOpen) => set({ isPageSearchOpen }),
   secretaryClearSeq: 0,
   askSecretaryClear: () => set((s) => ({ secretaryClearSeq: s.secretaryClearSeq + 1 })),
+  pageNewSeq: 0,
+  askPageNew: () => set((s) => ({ pageNewSeq: s.pageNewSeq + 1 })),
   requestPath: (kind) =>
     new Promise((resolve) => {
       get().pathRequest?.resolve(null)
@@ -77,4 +82,17 @@ export function usePageSearch(query: string) {
     if (isOpen) ref.current?.focus()
   }, [isOpen])
   return { isShown: isOpen || query.trim() !== '', ref }
+}
+
+/** 폰 위 막대 ＋를 누르면 onNew를 부른다 (화면이 열릴 때의 값은 건너뛴다 — 다른 화면에서 누른 횟수로 열리지 않게) */
+export function usePageNew(onNew: () => void) {
+  const seq = useMobileUi((s) => s.pageNewSeq)
+  const first = useRef(seq)
+  const latest = useRef(onNew)
+  useLayoutEffect(() => {
+    latest.current = onNew
+  })
+  useEffect(() => {
+    if (seq !== first.current) latest.current()
+  }, [seq])
 }

@@ -101,6 +101,17 @@ export function NewManualDialog({ projectDir, onClose, onDone }: { projectDir: s
       onOpenChange={(o) => !o && close()}
       title={t('manualStart.button')}
       desc={t('v3know.new.desc')}
+      above={
+        // 단계 표시 (시안 manual-new steps:[1, 2, '시작 방법']): 1단계 시작 방법 → 2단계 편집 창
+        <div className="text-muted-foreground flex flex-wrap items-center gap-1.5 text-xs leading-[18px] phone:text-base phone:leading-6">
+          {[0, 1].map((i) => (
+            <i key={i} aria-hidden className={cn('inline-block h-1.5 w-6 rounded-[3px]', i === 0 ? 'bg-primary' : 'bg-(--fill)')} />
+          ))}
+          <span>{t('v3know.new.steps', { name: t('v3know.new.wayLabel') })}</span>
+        </div>
+      }
+      // 폰은 시안처럼 닫기 위·주 버튼 아래로 세로 (PC는 닫기 왼쪽·주 버튼 오른쪽 그대로)
+      isVertical
       left={
         <Button variant="ghost" onClick={close}>
           {t('common.close')}

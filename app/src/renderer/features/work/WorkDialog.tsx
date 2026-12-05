@@ -12,6 +12,7 @@ export function WorkDialog({
   title,
   desc,
   head,
+  above,
   size = 'wide',
   isFull,
   isVertical,
@@ -26,6 +27,8 @@ export function WorkDialog({
   desc?: ReactNode
   /** 제목 아래 메타 줄·탭 줄처럼 스크롤하지 않는 머리 부분 */
   head?: ReactNode
+  /** 제목 위 한 줄 (시안 R.win steps: 단계 막대 + '1/2 시작 방법') */
+  above?: ReactNode
   size?: 'wide' | 'confirm' | 'viewer'
   /** 폰에서 전체 화면 (새 업무) */
   isFull?: boolean
@@ -64,6 +67,7 @@ export function WorkDialog({
         )}
       >
         <div className={cn('flex shrink-0 flex-col gap-2 px-6 pt-6 pr-14 phone:px-4 phone:pt-[25px] phone:pr-14', isFull && 'phone:pt-4')}>
+          {above}
           <DialogTitle className="[word-break:keep-all]">{title}</DialogTitle>
           {desc ? <DialogDescription asChild><div>{desc}</div></DialogDescription> : <DialogDescription className="sr-only">{typeof title === 'string' ? title : ''}</DialogDescription>}
           {head}

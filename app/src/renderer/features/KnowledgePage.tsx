@@ -1,8 +1,8 @@
 // 지식 창고 — 시안 report/a/knowledge.js. 종류 칩(전체/배운 점/피드백/결정) + 찾기 → 지식 목록 + 읽기 상세 (+ 넓은 PC: 자주 쓰는 태그 · 매뉴얼 바로가기).
 // 폰: 목록 1칸 → 상세 새 화면. 남기기·고치기는 앱 안 창(시안 dlg-knowhow#knowledge-edit·#knowledge-fail), 지우기도 앱 안 확인 창.
 // 찾으면 관련도 순(태그 3·제목 2·내용 1 — shared/knowledge knowledgeScore), 아니면 최근 것이 위. 20건씩 더 보기
-import { useCallback, useEffect, useMemo, useState } from 'react'
-import { BookOpenIcon, CheckIcon, CopyIcon, ExternalLinkIcon, PencilIcon, PlusIcon, RotateCwIcon, SearchIcon, Trash2Icon } from 'lucide-react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { CheckIcon, CopyIcon, PencilIcon, PlusIcon, RotateCwIcon, SearchIcon, Trash2Icon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Chip } from '@/components/ui/chip'
 import { Input } from '@/components/ui/input'
@@ -11,6 +11,7 @@ import { Label } from '@/components/ui/label'
 import { Page } from '@/components/ui/page'
 import { Textarea } from '@/components/ui/textarea'
 import { copyText } from '@/lib/copyText'
+import { clearDraft, readDraft, writeDraft } from '@/lib/drafts'
 import { showToast } from '@/lib/toast'
 import { cn } from '@/lib/utils'
 import { useOffice } from '@/store'
@@ -43,6 +44,23 @@ const KIND_TONE: Record<KnowledgeKind, string> = {
 
 const emptyInput = (): KnowledgeInput => ({ kind: 'learning', title: '', body: '', tags: [], docPath: null })
 const toInput = (e: KnowledgeEntry): KnowledgeInput => ({ id: e.id, kind: e.kind, title: e.title, body: e.body, tags: e.tags, docPath: e.docPath })
+
+/** 임시 저장 (시안 dlg-knowhow '고친 내용은 잠깐씩 임시 저장돼요' · '마지막 임시 저장본은 남아 있어요'): 입력을 멈추고 이만큼 지나면 적는다.
+ * 닫아도 남아서 같은 지식(새 지식은 새 지식 창)을 다시 열면 이어 쓴다. 저장하거나 지우면 비운다 */
+const DRAFT_DELAY_MS = 800
+const draftKeyOf = (id?: string) => `knowledge:${id ?? 'new'}:`
+type KnowledgeDraft = { form: KnowledgeInput; tagDraft: string; at: number }
+const sameForm = (a: KnowledgeInput, b: KnowledgeInput) =>
+  a.kind === b.kind && a.title === b.title && a.body === b.body && (a.tags ?? []).join('\n') === (b.tags ?? []).join('\n') && (a.docPath ?? '') === (b.docPath ?? '')
+function readKnowledgeDraft(initial: KnowledgeInput): KnowledgeDraft | null {
+  try {
+    const raw = readDraft<string>(`${draftKeyOf(initial.id)}form`, '')
+    const saved = raw ? (JSON.parse(raw) as KnowledgeDraft) : null
+    return saved && (!sameForm(saved.form, initial) || saved.tagDraft) ? { ...saved, form: { ...saved.form, id: initial.id } } : null
+  } catch {
+    return null
+  }
+}
 
 /** 지식 창고 목록 — 화면을 열 때와 고친 뒤에 다시 받는다 (직원이 남긴 것은 다시 열면 보인다) */
 function useKnowledge() {
@@ -164,6 +182,7 @@ export function KnowledgePage() {
   const handleDelete = async (e: KnowledgeEntry) => {
     try {
       await window.office.deleteKnowledge(e.id)
+      clearDraft(draftKeyOf(e.id))
       showToast({ kind: 'ok', title: t('v3know.knowledge.toastDeleted'), desc: e.title })
     } catch (err) {
       showToast({ kind: 'err', title: t('v3know.knowledge.deleteFail'), desc: errorText(err) })
@@ -402,6 +421,8 @@ function KnowledgeDetail({
   const author = e.staffId ? staffOf.find((s) => s.id === e.staffId) : undefined
   const copy = async () => showToast(t((await copyText(`${e.title}\n\n${e.body}`)) ? 'v3know.knowledge.copied' : 'v3know.knowledge.copyFail'))
   const lines = e.body.split('\n').filter((l) => l.trim()).length
+  // 긴 글(ClampQuote가 접는 글)만 '원문 복사'를 머리 버튼 줄에 (시안 knowledge long: 고치기·원문 복사·지우기). 짧은 글은 내용 제목 옆 작은 글자 버튼 (시안 기본 상세 버튼 줄은 고치기·매뉴얼에 넣기·지우기)
+  const isLong = e.body.length > 160 || lines > 3
   const openDoc = () => window.office.openKnowledgeDoc(e.id).catch((err) => showToast({ kind: 'err', title: t('v3know.knowledge.openDocFail'), desc: errorText(err) }))
   const isEdited = e.updatedAt - e.createdAt > 60_000
   const meta = `${dayLabel(e.updatedAt)} ${hhmm(e.updatedAt)}${isEdited ? ` · ${t('v3know.knowledge.edited')}` : ''}`
@@ -428,11 +449,13 @@ function KnowledgeDetail({
           <Button onClick={onEdit}>
             <PencilIcon /> {t('manuals.edit')}
           </Button>
+          {isLong && (
+            <Button variant="secondary" onClick={() => void copy()}>
+              {t('v3know.knowledge.copy')}
+            </Button>
+          )}
           <Button variant="secondary" onClick={onToManual}>
-            <BookOpenIcon /> {t('v3know.knowledge.toManual')}
-          </Button>
-          <Button variant="secondary" onClick={() => void copy()}>
-            <CopyIcon /> {t('v3know.knowledge.copy')}
+            {t('v3know.knowledge.toManual')}
           </Button>
           <Button variant="ghost" onClick={onDelete}>
             <Trash2Icon /> {t('knowledge.delete')}
@@ -462,11 +485,24 @@ function KnowledgeDetail({
       backLabel={t('v3know.tab.knowledge')}
       phoneTitle={t('v3know.tab.knowledge')}
     >
-      <DSec title={t('knowledge.editor.body')} side={lines > 3 ? t('v3know.knowledge.linesN', { n: lines }) : undefined}>
+      <DSec
+        title={t('knowledge.editor.body')}
+        side={
+          isLong ? (
+            lines > 3 && t('v3know.knowledge.linesN', { n: lines })
+          ) : (
+            <MoreLink onClick={() => void copy()} className="min-h-0 py-0">
+              <CopyIcon aria-hidden className="mr-1 inline size-3.5 align-[-2px]" />
+              {t('v3know.knowledge.copy')}
+            </MoreLink>
+          )
+        }
+      >
         <ClampQuote text={e.body} />
       </DSec>
       {e.tags.length > 0 && (
-        <DSec title={t('v3know.knowledge.tagsN', { n: e.tags.length })}>
+        // 시안: 태그가 적으면 '태그', 많으면 '태그 6'
+        <DSec title={e.tags.length > 3 ? t('v3know.knowledge.tagsN', { n: e.tags.length }) : t('knowledge.editor.tags')}>
           <div className="flex flex-wrap gap-1.5">
             {/* 시안 .knowledge-tags span: 회색 알약 · 12px 보통 굵기 · 위아래 3 */}
             {e.tags.map((g) => (
@@ -486,7 +522,7 @@ function KnowledgeDetail({
               // 파일은 PC에서만 열린다 — 휴대폰 화면에서는 숨긴다
               !IS_REMOTE_SCREEN && (
                 <Button variant="ghost" onClick={() => void openDoc()}>
-                  <ExternalLinkIcon /> {t('v3know.knowledge.openDoc')}
+                  {t('v3know.knowledge.openDoc')}
                 </Button>
               )
             }
@@ -533,12 +569,40 @@ function KnowledgeAside({ entries, onTag }: { entries: KnowledgeEntry[]; onTag: 
 /** 지식 남기기·고치기 창 (시안 #knowledge-edit·#knowledge-fail): 종류 칩 · 제목 · 내용 · 태그 알약 · 연결할 참고 문서 카드. 저장에 실패하면 원인 + 적은 내용은 그대로 */
 function KnowledgeEditor({ initial, onClose, onSaved }: { initial: KnowledgeInput; onClose: () => void; onSaved: (saved: KnowledgeEntry, isNew: boolean) => void }) {
   const docs = useRegisteredDocs()
-  const [form, setForm] = useState(initial)
-  const [tagDraft, setTagDraft] = useState('')
+  const draftKey = draftKeyOf(initial.id)
+  // 고치던 임시 저장본이 있으면 그것부터 이어 쓴다
+  const [restored] = useState(() => readKnowledgeDraft(initial))
+  const [form, setForm] = useState(restored?.form ?? initial)
+  const [tagDraft, setTagDraft] = useState(restored?.tagDraft ?? '')
+  const [draftAt, setDraftAt] = useState<number | null>(restored?.at ?? null)
   const [error, setError] = useState<{ text: string; at: number } | null>(null)
   const [isSaving, setIsSaving] = useState(false)
   const update = (patch: Partial<KnowledgeInput>) => setForm((f) => ({ ...f, ...patch }))
   const isValid = form.title.trim() !== '' && form.body.trim() !== ''
+
+  // 적는 값이 바뀌면 잠깐 뒤 임시 저장 (처음 그릴 때는 건너뜀). 기다리는 중에 창을 닫아도 마지막 내용은 적고 닫는다
+  const isFirst = useRef(true)
+  const pending = useRef<(() => void) | null>(null)
+  useEffect(() => {
+    if (isFirst.current) {
+      isFirst.current = false
+      return
+    }
+    const write = () => {
+      pending.current = null
+      if (!sameForm(form, initial) || tagDraft.trim()) {
+        const at = Date.now()
+        writeDraft(`${draftKey}form`, JSON.stringify({ form, tagDraft, at } satisfies KnowledgeDraft), '')
+        return at
+      }
+      clearDraft(draftKey)
+      return null
+    }
+    pending.current = write
+    const timer = setTimeout(() => setDraftAt(write()), DRAFT_DELAY_MS)
+    return () => clearTimeout(timer)
+  }, [form, tagDraft, draftKey, initial])
+  useEffect(() => () => pending.current?.(), [])
 
   const handleSave = async () => {
     setIsSaving(true)
@@ -546,6 +610,8 @@ function KnowledgeEditor({ initial, onClose, onSaved }: { initial: KnowledgeInpu
       // 입력칸에 적다 만 태그도 함께 넣는다
       const tags = mergeTags(form.tags ?? [], tagDraft, KNOWLEDGE_TAGS_MAX)
       const saved = await window.office.saveKnowledge({ ...form, tags, docPath: form.docPath?.trim() || null })
+      pending.current = null
+      clearDraft(draftKey)
       onSaved(saved, !initial.id)
     } catch (e) {
       setError({ text: errorText(e) || t('knowledge.error.save'), at: Date.now() })
@@ -560,7 +626,7 @@ function KnowledgeEditor({ initial, onClose, onSaved }: { initial: KnowledgeInpu
       size="confirm"
       title={initial.id ? t('knowledge.edit') : t('v3know.knowledge.newTitle')}
       desc={t('v3know.knowledge.editorDesc')}
-      left={error ? <SavedState isFailed /> : undefined}
+      left={error ? <SavedState isFailed /> : <SavedState at={draftAt} />}
       actions={
         <>
           <Button variant="outline" onClick={onClose}>

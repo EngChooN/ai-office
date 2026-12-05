@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react'
-import { ChevronDownIcon, ChevronRightIcon, ChevronUpIcon, DownloadIcon, RefreshCwIcon } from 'lucide-react'
+import { ChevronDownIcon, ChevronUpIcon, DownloadIcon, RefreshCwIcon } from 'lucide-react'
 import { DuoIcon } from '@/components/duo-icon'
 import { Markdown } from '@/components/markdown'
 import { MoreToggle } from '@/components/more-toggle'
@@ -26,8 +26,8 @@ const KIND_STYLE: Record<DetailKind, { icon: DuoName; badgeKey: TKey; color: str
 }
 const isDetailKind = (kind: string | null): kind is DetailKind => DETAIL_KINDS.includes(kind as DetailKind)
 
-/** 이전 새 버전이 이보다 많으면 나머지는 접는다 */
-const INCLUDED_VISIBLE = 4
+/** 여러 새 버전을 한 번에 받을 때 회색 상자에 처음 보이는 버전 수 (시안 updates many: 3개 + 'n개 더 보기') */
+const BUNDLED_VISIBLE = 3
 
 const countBullets = (body: string) => body.split('\n').filter((l) => /^[-*] /.test(l)).length
 
@@ -141,28 +141,6 @@ function ReleaseHeader({ release, chip }: { release: Release; chip?: ReactNode }
   )
 }
 
-/** 지난 버전 한 줄 — 누르면 그 자리에서 펼친다 */
-function ReleaseRow({ release, isUntrusted = false }: { release: Release; isUntrusted?: boolean }) {
-  const [isOpen, setIsOpen] = useState(false)
-  return (
-    <div className="overflow-hidden rounded-(--r-card) bg-(--surface) shadow-(--shadow-card)">
-      <button type="button" aria-expanded={isOpen} onClick={() => setIsOpen((v) => !v)} className="phone:min-h-14 flex min-h-12 w-full flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2 text-left hover:bg-(--fill)">
-        <span className="font-semibold">v{release.version}</span>
-        <span className="text-muted-foreground phone:text-base text-xs">{release.date && shortDate(release.date)}</span>
-        <span className="ml-auto flex items-center gap-2">
-          <KindCounts release={release} />
-          {isOpen ? <ChevronDownIcon className="text-muted-foreground size-4" /> : <ChevronRightIcon className="text-muted-foreground size-4" />}
-        </span>
-      </button>
-      {isOpen && (
-        <div className="px-4 pb-4">
-          <ReleaseNotes release={release} isUntrusted={isUntrusted} />
-        </div>
-      )}
-    </div>
-  )
-}
-
 /** 마크다운 기호를 뗀 한 줄 (지난 버전 줄의 요약) */
 const plainLine = (text: string) => text.replace(/\*\*|__|`/g, '').replace(/\[([^\]]+)\]\([^)]*\)/g, '$1').trim()
 
@@ -220,6 +198,76 @@ function PastList({ releases }: { releases: Release[] }) {
   )
 }
 
+/** 한 버전의 바뀐 점 수: 상세 항목 수, 상세가 없으면 '한눈에 보기' 줄 수 */
+function changeCount(release: Release) {
+  const counts = kindCounts(release)
+  const detail = counts.feature + counts.improve + counts.fix
+  if (detail) return detail
+  const summary = release.sections.find((s) => s.kind === 'summary')
+  return summary ? summaryItems(summary.body).length : release.sections.reduce((n, s) => n + countBullets(s.body), 0)
+}
+
+/**
+ * 여러 새 버전이 밀렸을 때 (시안 updates many): 'v…부터 v…까지 n개를 한 번에 받아요' + 회색 상자 안에 버전마다 접힌 줄
+ * ('v1.11.0 / 12월 3일 · 바뀐 점 5가지' + [펼치기]). 처음엔 3개만, 나머지는 맨 아래 '함께 받는 이전 새 버전 · n개 더 보기'
+ */
+function BundledVersions({ releases, skippedVersion }: { releases: Release[]; skippedVersion: string | null }) {
+  const [openVersions, setOpenVersions] = useState<ReadonlySet<string>>(() => new Set())
+  const [isAll, setIsAll] = useState(false)
+  const toggle = (v: string) =>
+    setOpenVersions((cur) => {
+      const next = new Set(cur)
+      if (next.has(v)) next.delete(v)
+      else next.add(v)
+      return next
+    })
+  const visible = isAll ? releases : releases.slice(0, BUNDLED_VISIBLE)
+  const hidden = releases.length - visible.length
+  const skippedN = releases.filter((r) => r.version === skippedVersion).length
+  return (
+    <>
+      <p className="text-muted-foreground phone:text-base m-0 text-[13px] leading-5">
+        {t('v3upd.many.hint', { from: releases[releases.length - 1].version, to: releases[0].version, n: releases.length })}
+        {skippedN > 0 && ` ${t('v3upd.many.skippedHint', { n: skippedN })}`}
+      </p>
+      <div className="overflow-hidden rounded-(--r-in) bg-(--surface-2)">
+        {visible.map((r) => {
+          const isOpen = openVersions.has(r.version)
+          const panelId = `bundled-${r.version}`
+          const meta = [r.date && shortDate(r.date), r.version === skippedVersion && t('updates.new.skippedChip'), t('v3upd.many.changes', { n: changeCount(r) })].filter(Boolean).join(' · ')
+          return (
+            <div key={r.version} className="border-t border-(--line) first:border-t-0">
+              <div className="phone:min-h-16 flex min-h-14 flex-wrap items-center gap-3 px-4 py-2">
+                <div className="min-w-0 flex-[1_1_200px]">
+                  <b className="phone:text-base block text-sm leading-5 font-semibold">v{r.version}</b>
+                  <span className="text-muted-foreground phone:text-base phone:leading-6 block text-xs leading-[18px]">{meta}</span>
+                </div>
+                <Button variant="ghost" size="sm" aria-expanded={isOpen} aria-controls={panelId} aria-label={`v${r.version} ${t(isOpen ? 'v3upd.past.close' : 'v3upd.past.open')}`} onClick={() => toggle(r.version)}>
+                  {isOpen ? <ChevronUpIcon /> : <ChevronDownIcon />}
+                  {t(isOpen ? 'v3upd.past.close' : 'v3upd.past.open')}
+                </Button>
+              </div>
+              {isOpen && (
+                <div id={panelId} className="px-4 pb-4">
+                  <ReleaseNotes release={r} isUntrusted />
+                </div>
+              )}
+            </div>
+          )
+        })}
+        {hidden > 0 && (
+          <div className="phone:min-h-16 flex min-h-14 flex-wrap items-center gap-3 border-t border-(--line) px-4 py-2">
+            <span className="text-muted-foreground phone:text-base min-w-0 flex-1 text-xs">{t('updates.new.alsoIncluded')}</span>
+            <Button variant="ghost" size="sm" onClick={() => setIsAll(true)}>
+              {t('v3upd.many.more', { n: hidden })}
+            </Button>
+          </div>
+        )}
+      </div>
+    </>
+  )
+}
+
 /** 새 버전 카드 맨 위 배지: 설치 대기 · 내려받는 중 · 실패 · 건너뜀 · 새 버전 n개 */
 function NewBadge({ isSkipped, count }: { isSkipped: boolean; count: number }) {
   const install = useUpdateStore((s) => s.status?.install)
@@ -238,13 +286,11 @@ function NewBadge({ isSkipped, count }: { isSkipped: boolean; count: number }) {
 function NewVersionCard() {
   const status = useUpdateStore((s) => s.status)
   const [isConfirmOpen, setIsConfirmOpen] = useState(false)
-  const [isAllIncluded, setIsAllIncluded] = useState(false)
   const releases = status?.news?.releases.filter((r) => r.version !== APP_VERSION) ?? []
   if (status?.state !== 'available' || !status.latest || !releases.length) return null
 
   const [top, ...included] = releases
   const isSkipped = notifiableVersion(status) === null
-  const visibleIncluded = isAllIncluded || included.length <= INCLUDED_VISIBLE + 1 ? included : included.slice(0, INCLUDED_VISIBLE)
   const phase = status.install.phase
   const isBusy = phase === 'downloading' || phase === 'preparing'
   const total = status.install.totalBytes
@@ -260,17 +306,10 @@ function NewVersionCard() {
       <h2 className="phone:text-lg m-0 text-lg leading-[26px] font-bold [overflow-wrap:anywhere]">{t('v3upd.title', { version: status.latest.version })}</h2>
       <p className="text-muted-foreground phone:text-base m-0 text-[13px] leading-5">{t('v3upd.arrow', { current: status.current, latest: status.latest.version })}</p>
       {isSkipped && <p className="text-muted-foreground phone:text-base m-0 text-xs">{t('updates.new.skippedHint')}</p>}
-      <ReleaseNotes release={top} isUntrusted />
-      {included.length > 0 && (
-        <div className="flex flex-col gap-2">
-          <h3 className="text-muted-foreground phone:text-base m-0 text-xs font-semibold">{t('updates.new.alsoIncluded')}</h3>
-          {visibleIncluded.map((r) => (
-            <ReleaseRow key={r.version} release={r} isUntrusted />
-          ))}
-          {visibleIncluded.length < included.length && (
-            <MoreToggle open={false} onToggle={() => setIsAllIncluded(true)} moreLabel={t('updates.new.moreIncluded', { n: included.length - visibleIncluded.length })} />
-          )}
-        </div>
+      {included.length > 0 ? (
+        <BundledVersions releases={releases} skippedVersion={status.skippedVersion} />
+      ) : (
+        <ReleaseNotes release={top} isUntrusted />
       )}
       {status.news?.isCut && (
         <a href={RELEASES_PAGE_URL} target="_blank" rel="noreferrer" className="text-primary phone:text-base w-fit text-xs underline underline-offset-2">
