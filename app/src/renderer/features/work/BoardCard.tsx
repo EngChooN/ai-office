@@ -116,11 +116,11 @@ export const BoardCard = memo(function BoardCard({ task, parent, subtasks, assig
       aria-hidden={isUnder || undefined}
       inert={isUnder || undefined}
       data-task={task.id}
-      className={cn('relative flex min-w-0 flex-col gap-3 rounded-(--r-card) bg-(--surface) p-4', isMenuOpen && 'z-20')}
+      className={cn('@container/card relative flex min-w-0 flex-col gap-3 rounded-(--r-card) bg-(--surface) p-4', isMenuOpen && 'z-20')}
       style={style}
     >
-      <div className="flex min-w-0 flex-col gap-3 @min-[640px]/page:grid @min-[640px]/page:grid-cols-[minmax(0,1fr)_auto] @min-[640px]/page:items-center @min-[640px]/page:gap-x-4 @min-[640px]/page:pr-9 @min-[1060px]/page:grid-cols-[minmax(200px,1fr)_minmax(380px,1.15fr)_300px]">
-        <div className="flex min-w-0 flex-col gap-1 pr-10 @min-[640px]/page:pr-0">
+      <div className="flex min-w-0 flex-col gap-3 @min-[640px]/card:grid @min-[640px]/card:grid-cols-[minmax(0,1fr)_auto] @min-[640px]/card:items-center @min-[640px]/card:gap-x-4 @min-[640px]/card:pr-9 @min-[1060px]/card:grid-cols-[minmax(200px,1fr)_minmax(380px,1.15fr)_300px]">
+        <div className="flex min-w-0 flex-col gap-1 pr-10 @min-[640px]/card:pr-0">
           <CardTags task={task} parent={parent} isPlanWaiting={badge === 'planWaiting'} />
           <div className="flex flex-wrap items-center gap-1.5">
             <WorkBadge kind={badge} pausedAt={task.updatedAt} hasAssignee={Boolean(task.assigneeId)} />
@@ -135,9 +135,9 @@ export const BoardCard = memo(function BoardCard({ task, parent, subtasks, assig
           </h3>
           <FaceName staff={assignee}>{metaText(task, badge, now) && ` · ${metaText(task, badge, now)}`}</FaceName>
         </div>
-        <StageBar index={stageIndex(task)} quit={badge === 'quit'} className="order-3 @min-[640px]/page:order-none @min-[640px]/page:col-span-2 @min-[640px]/page:row-start-2 @min-[1060px]/page:col-span-1 @min-[1060px]/page:col-start-2 @min-[1060px]/page:row-start-1" />
+        <StageBar index={stageIndex(task)} quit={badge === 'quit'} className="order-3 @min-[640px]/card:order-none @min-[640px]/card:col-span-2 @min-[640px]/card:row-start-2 @min-[1060px]/card:col-span-1 @min-[1060px]/card:col-start-2 @min-[1060px]/card:row-start-1" />
         {actions.length > 0 && (
-          <div className="order-2 flex min-w-0 flex-wrap justify-end gap-2 @min-[640px]/page:order-none @min-[640px]/page:col-start-2 @min-[640px]/page:row-start-1 @min-[640px]/page:max-w-80 @min-[1060px]/page:col-start-3 max-[639px]:[&>button]:flex-auto phone:[&>button]:flex-auto">
+          <div className="order-2 flex min-w-0 flex-wrap justify-end gap-2 @min-[640px]/card:order-none @min-[640px]/card:col-start-2 @min-[640px]/card:row-start-1 @min-[640px]/card:max-w-80 @min-[1060px]/card:col-start-3 max-[639px]:[&>button]:flex-auto phone:[&>button]:flex-auto">
             {actions.map((a) => (
               <ActionButton key={a} action={a} task={task} run={run} isFresh={isFresh} />
             ))}

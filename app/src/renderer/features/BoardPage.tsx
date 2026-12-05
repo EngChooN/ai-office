@@ -218,7 +218,7 @@ export function BoardPage() {
                     </summary>
                     {isDoneOpen && (
                       <div className="flex flex-col gap-2">
-                        {groups.done.slice(0, shownCount('done', groups.done.length, pages.done)).map(card)}
+                        <CardGrid>{groups.done.slice(0, shownCount('done', groups.done.length, pages.done)).map(card)}</CardGrid>
                         <MoreLinks group="done" total={groups.done.length} pages={pages.done} setPages={(n) => setPages((p) => ({ ...p, done: n }))} moreKey="wk.done.more" moreN={groups.done.length - doneQuit} moreSuffix={doneSuffix} />
                       </div>
                     )}
@@ -297,6 +297,11 @@ function MoreLinks({ group, total, pages, setPages, moreKey, moreN = total, more
   )
 }
 
+/** 카드 목록 (12-06 8단계 A안): 순서는 그대로, 넓은 보드에선 2~3열. 열 수는 창이 아니라 보드 폭(@container/page)으로 — 직원 패널을 열면 줄어든다 */
+function CardGrid({ children }: { children: ReactNode }) {
+  return <div className="grid min-w-0 grid-cols-1 gap-2 @min-[760px]/page:grid-cols-2 @min-[1100px]/page:grid-cols-3">{children}</div>
+}
+
 function MineGroup({ tasks, now, pages, setPages, card, isFirst, hasFresh }: { tasks: Task[]; now: number; pages: number; setPages: (n: number) => void; card: (tk: Task) => ReactNode; isFirst: boolean; hasFresh: boolean }) {
   const sum = mineSummary(tasks)
   const parts = [
@@ -331,7 +336,7 @@ function MineGroup({ tasks, now, pages, setPages, card, isFirst, hasFresh }: { t
           )}
         </GroupEmpty>
       ) : (
-        tasks.slice(0, shownCount('mine', tasks.length, pages)).map(card)
+        <CardGrid>{tasks.slice(0, shownCount('mine', tasks.length, pages)).map(card)}</CardGrid>
       )}
       <MoreLinks group="mine" total={tasks.length} pages={pages} setPages={setPages} moreKey="wk.mine.more" />
     </section>
@@ -353,7 +358,7 @@ function WorkGroup({ tasks, pages, setPages, card, isUnder }: { tasks: Task[]; p
           </Button>
         </div>
       )}
-      {tasks.length === 0 ? <GroupEmpty>{t('wk.work.empty')}</GroupEmpty> : tasks.slice(0, shownCount('work', tasks.length, pages)).map(card)}
+      {tasks.length === 0 ? <GroupEmpty>{t('wk.work.empty')}</GroupEmpty> : <CardGrid>{tasks.slice(0, shownCount('work', tasks.length, pages)).map(card)}</CardGrid>}
       <MoreLinks group="work" total={tasks.length} pages={pages} setPages={setPages} moreKey="wk.work.more" />
     </section>
   )
