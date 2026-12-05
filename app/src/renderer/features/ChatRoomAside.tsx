@@ -8,6 +8,7 @@ import { labRoomId, roomLabs } from '@shared/chatRooms'
 import { roomKey } from '@shared/chatUnread'
 import { roomWork, type RoomRowAction, type RoomTaskRow, type RoomTaskState, type RoomWork } from '@shared/roomWork'
 import { t, type TKey } from '@shared/i18n'
+import { limitReasonText } from '@shared/limitReason'
 import { goToMessage } from './ChatExtras'
 import { openAssign, runWork } from './work/workUi'
 import { MoreLink, Pane, PaneHead } from './talkKit'
@@ -131,7 +132,7 @@ function WorkRows({ work, rows }: { work: RoomWork; rows: RoomTaskRow[] }) {
             <CircleAlertIcon aria-hidden className="text-wait mt-0.5 size-4 shrink-0" />
             <span className="flex min-w-0 flex-col gap-0.5">
               <b className="text-sm leading-5 max-md:text-base">{t('talk.work.paused')}</b>
-              <span className="text-muted-foreground line-clamp-2 text-xs leading-[18px] [overflow-wrap:anywhere] max-md:text-sm">{work.paused.reason ?? t('talk.work.pausedNoReason')}</span>
+              <span className="text-muted-foreground line-clamp-2 text-xs leading-[18px] [overflow-wrap:anywhere] max-md:text-sm">{work.paused.reason ? (limitReasonText(work.paused.reason) ?? work.paused.reason) : t('talk.work.pausedNoReason')}</span>
             </span>
           </span>
           <ActionPill action={work.paused.action} isLocked={isLocked(work.paused.action)} onPress={() => void press(work.paused!.action, work.title)} />

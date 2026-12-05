@@ -78,6 +78,8 @@ export default {
   // 멈춘 일 손쓰기 (12-05 대표 요청)
   'talk.work.paused': { ko: '기획이 멈췄어요', en: 'The plan has stopped', ja: '企画が止まりました', zh: '规划已暂停' },
   'talk.work.pausedNoReason': { ko: '이어서 진행하면 멈춘 차례부터 다시 맡겨요.', en: 'Resume to hand off again from where it stopped.', ja: '再開すると止まった順番から任せ直します。', zh: '继续后会从暂停的那一步重新交办。' },
+  'talk.work.limit': { ko: 'AI 사용 한도에 걸렸어요', en: 'Hit the AI usage limit', ja: 'AIの使用上限に達しました', zh: '已达到 AI 用量上限' },
+  'talk.work.limitAt': { ko: 'AI 사용 한도에 걸렸어요 · {when}에 풀려요', en: 'Hit the AI usage limit · resets at {when}', ja: 'AIの使用上限に達しました · {when}に解除されます', zh: '已达到 AI 用量上限 · {when} 恢复' },
   'talk.work.resume': { ko: '이어서 진행', en: 'Resume', ja: '続きを進める', zh: '继续进行' },
   'talk.work.retry': { ko: '다시 시도', en: 'Try again', ja: 'もう一度', zh: '重试' },
   'talk.work.pick': { ko: '담당 정하기', en: 'Choose assignee', ja: '担当を決める', zh: '指定负责人' },

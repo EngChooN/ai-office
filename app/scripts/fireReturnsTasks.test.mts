@@ -268,7 +268,7 @@ test('리더가 취합하다 퇴사하면 "새 담당을 정하면 이어 간다
   office.stopTask(stoppedPlan)
   await settle()
   posted = myChats().slice(before).filter((x) => x.includes('멈춘 기획'))
-  assert.deepEqual(posted, ['⏸ "멈춘 기획" 기획을 멈췄어요. 업무 보드에서 "다시 진행"을 누르면 이어서 해요.'], '다른 멈춤은 원래 안내')
+  assert.deepEqual(posted, ['⏸ "멈춘 기획" 기획을 멈췄어요. 이 방의 업무 칸에서 [이어서 진행]을 누르거나, 업무 보드에서 "다시 진행"을 누르면 이어서 해요.'], '다른 멈춤은 원래 안내')
 })
 
 test('리더가 하위 업무를 맡겨 두고 쉬는 중에 퇴사해도 "새 담당을 정하면 이어 간다" 안내가 한 번 뜬다', async () => {

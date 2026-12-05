@@ -424,3 +424,12 @@ nearestRecordDay(dateMs: number, direction?: 'before' | 'after'): Promise<number
 | 4언어 | `talk.work.paused·pausedNoReason·resume·retry·pick·startNow·held·toast*`, `talk.sum.paused` |
 | 확인 | 실데이터 사본(`/tmp/rvcopy3`, 시험 기획 3건만 열고 지시문을 '시험 확인만'으로 바꿈, 예약 끔)으로 새 코드 앱 9334: ①'3단계' [이어서 진행] → 묶음 3·4·5부터 다섯 장이 차례로 맡겨져 '시험 확인했습니다' 보고 ②'애니메이션 4종' 멈춤 줄 [다시 시도] → 코드 리뷰·QA 진행·보고 ③한도 99%로 둔 '#12·#13·#14' QA [지금 시작] → 보류 풀리고 바로 맡겨져 보고. 누른 뒤 버튼 사라짐, 진행·끝난 줄엔 버튼 없음. 테스트 `scripts/roomWork.test.mts` 7개 추가 |
 | 주의 (시험 중 일) | 사본에서 기획 하나가 끝나자 사본 리더가 취합 뒤 사본 직원에게 새 구현을 맡겨 실제 저장소를 읽기 시작 → 바로 사본 앱과 남은 직원 프로세스를 끔(파일 변경 없음 확인). 사본으로 기획을 돌려 볼 땐 취합 전에 멈추기 |
+
+## 20. 기획 멈춤 안내 후속 — 한도 까닭 앱 언어로·단체방 안내에 [이어서 진행] (2026-12-05, 대표 지시, 정리드, `v2`)
+
+| 항목 | 내용 |
+|---|---|
+| 한도 까닭 | '이 방의 업무' 칸 '기획이 멈췄어요' 아래 까닭이 한도 원문("You've hit your session limit · resets 4:40am (Asia/Seoul)")이면 `limitReasonText`(`shared/limitReason.ts`, 새로 — 비슷한 변환 함수가 없었음)로 'AI 사용 한도에 걸렸어요 · 오전 4:40에 풀려요'. 시각은 원문 그대로 옮기고(시간대 변환 없음) 앱 언어 형식으로. 'Dec 8, 4am'처럼 날짜가 붙으면 날짜도. 시각을 못 읽으면 'AI 사용 한도에 걸렸어요'만. 다른 까닭은 원문 그대로 |
+| 단체방 안내 | `pausePlan`의 안내를 `officeMsg.planPaused`로(4언어): '이 방의 업무 칸에서 [이어서 진행]을 누르거나, 업무 보드에서 "다시 진행"을 누르면 이어서 해요.' |
+| 4언어 | `talk.work.limit·limitAt`, `officeMsg.planPaused` |
+| 확인 | 테스트 `scripts/limitReason.test.mts` 3개 추가, `fireReturnsTasks` 안내 문구 갱신. 폰 미리보기 예시로 화면 확인(사본 직원 깨우는 시험은 안 함) |

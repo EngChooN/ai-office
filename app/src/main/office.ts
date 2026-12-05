@@ -1712,11 +1712,11 @@ export class Office extends EventEmitter<{
 
   /** leavingId: 퇴사로 멈추면 그 직원 — 이 기획의 담당 리더면 안내 없이 멈추기만 한다 ('새 담당을 정하면 이어 간다' 안내는 releaseLeftCard가 한 번 띄운다) */
   private pausePlan(taskId: string, leavingId?: string) {
-    const t = this.tasks.get(taskId)
-    if (!t?.plan || t.plan.status !== 'approved' || t.plan.isPaused) return
-    this.saveTask({ ...t, plan: { ...t.plan, isPaused: true }, updatedAt: Date.now() })
-    if (leavingId && t.assigneeId === leavingId) return
-    this.postChat('me', `⏸ "${t.title}" 기획을 멈췄어요. 업무 보드에서 "다시 진행"을 누르면 이어서 해요.`.slice(0, CHAT_TEXT_MAX), undefined, undefined, this.planRoom(t.id))
+    const task = this.tasks.get(taskId)
+    if (!task?.plan || task.plan.status !== 'approved' || task.plan.isPaused) return
+    this.saveTask({ ...task, plan: { ...task.plan, isPaused: true }, updatedAt: Date.now() })
+    if (leavingId && task.assigneeId === leavingId) return
+    this.postChat('me', t('officeMsg.planPaused', { title: task.title }).slice(0, CHAT_TEXT_MAX), undefined, undefined, this.planRoom(task.id))
   }
 
   /** 촬영용 데모: demo-seed가 남긴 실시간 상태(직원 상태·결재·사용률·터미널 세션)를 채운다. 꺼져 있으면 아무것도 안 한다 */
