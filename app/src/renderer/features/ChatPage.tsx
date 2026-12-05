@@ -165,9 +165,9 @@ function RoomChatPage() {
   const roomFirstId = useOffice((s) => s.chat.find((m) => roomKey(m.room) === roomKey(room?.room))?.id)
   const older = useOlder(room?.room, roomFirstId)
   const mediaButton = (
-    <Button variant="ghost" size="icon" className={cn('max-md:size-12 @min-[900px]/chat:w-auto @min-[900px]/chat:gap-1.5 @min-[900px]/chat:rounded-full @min-[900px]/chat:px-3', isMediaOpen && 'gsel text-primary')} onClick={() => setIsMediaOpen((v) => !v)} aria-label={t('media.button')} aria-pressed={isMediaOpen}>
-      <ImagesIcon className="size-5 @min-[900px]/chat:size-4" />
-      <span className="hidden text-sm font-semibold @min-[900px]/chat:inline">{t('media.button')}</span>
+    <Button variant="ghost" size="icon" className={cn('max-md:size-12 @min-[760px]/head:w-auto @min-[760px]/head:gap-1.5 @min-[760px]/head:rounded-full @min-[760px]/head:px-3', isMediaOpen && 'gsel text-primary')} onClick={() => setIsMediaOpen((v) => !v)} aria-label={t('media.button')} aria-pressed={isMediaOpen}>
+      <ImagesIcon className="size-5 @min-[760px]/head:size-4" />
+      <span className="hidden text-sm font-semibold @min-[760px]/head:inline">{t('media.button')}</span>
     </Button>
   )
   return (
@@ -203,8 +203,9 @@ function RoomChatPage() {
             <RoomSettingsMenu room={room} description={description} />
           </div>
         </div>
-        {/* 768+ 방 머리: 방 아이콘 + 이름 + 구성원 줄 + '방에서 검색'(1024+) + ⋯ 방 설정 */}
-        <div className="border-line flex shrink-0 items-center gap-2.5 border-b py-2.5 pr-3 pl-4 max-md:hidden">
+        {/* 768+ 방 머리: 방 아이콘 + 이름 + 구성원 줄 + '방에서 검색' + ⋯ 방 설정.
+            검색칸 알약은 창 폭이 아니라 머리 폭(@container/head) 600 이상에서만 — 직원 패널·방 목록이 열려 좁아지면 🔍 아이콘으로 접어 제목 자리를 남긴다 */}
+        <div className="@container/head border-line flex shrink-0 items-center gap-2.5 border-b py-2.5 pr-3 pl-4 max-md:hidden">
           <span className="bg-sel text-primary inline-flex size-10 shrink-0 items-center justify-center rounded-full">
             <UsersIcon className="size-5" />
           </span>
@@ -225,11 +226,11 @@ function RoomChatPage() {
           {/* page-actions: 머리 버튼·검색칸을 하나씩 B안 유리로(25절 유리 규칙, index.css). 막대 자체는 유리로 감싸지 않는다 */}
           <div className="page-actions flex shrink-0 items-center gap-2">
             {mediaButton}
-            <Button variant="ghost" onClick={openSearch} data-keep-color className="text-muted-foreground hidden h-10 w-[200px] justify-start gap-2 rounded-full px-3 font-normal lg:flex" aria-expanded={isSearchOpen}>
+            <Button variant="ghost" onClick={openSearch} data-keep-color className="text-muted-foreground hidden h-10 w-[200px] justify-start gap-2 rounded-full px-3 font-normal @min-[600px]/head:flex" aria-expanded={isSearchOpen}>
               <SearchIcon className="size-4" />
               {t('talk.room.search')}
             </Button>
-            <Button variant="ghost" size="icon" className="lg:hidden" onClick={openSearch} aria-label={t('talk.room.search')} aria-expanded={isSearchOpen}>
+            <Button variant="ghost" size="icon" className="@min-[600px]/head:hidden" onClick={openSearch} aria-label={t('talk.room.search')} aria-expanded={isSearchOpen}>
               <SearchIcon className="size-5" />
             </Button>
             <RoomSettingsMenu room={room} description={description} />
@@ -514,7 +515,8 @@ export function MessageList({
   return (
     <div className="relative flex min-h-0 flex-1 flex-col">
       {/* 짧은 대화는 입력 줄 바로 위에 모인다 (시안 .room-scroll column-reverse) — 목록을 아래로 밀고, 길어지면 그대로 스크롤. 빈 방 인사는 가운데 */}
-      <div ref={scroll.ref} onScroll={scroll.onScroll} className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+      {/* 가로로는 절대 밀리지 않게(마지막 안전장치). 넘침 원인은 말풍선 줄 w-full·overflow-wrap:anywhere로 막는다 */}
+      <div ref={scroll.ref} onScroll={scroll.onScroll} className="flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto">
         <div ref={scroll.contentRef} className={cn('flex min-w-0 shrink-0 flex-col gap-3.5 p-4', !isEmpty && 'mt-auto', isAway && 'pb-[76px]')}>
           {older.count > 0 && (
             <button type="button" disabled={older.isBusy} onClick={() => void older.loadMore(keepPlace)} className="text-primary self-center py-2 text-[13px] font-semibold hover:underline disabled:opacity-60 max-md:min-h-12 max-md:text-sm">
@@ -582,8 +584,8 @@ export function MessageList({
 function PendingBubble({ pending: p, onRetry }: { pending: PendingSend; onRetry: (tempId: string) => void }) {
   const isFailed = p.status === 'failed'
   return (
-    <div className="ml-auto flex max-w-[640px] flex-col items-end gap-1.5 max-md:max-w-[92%]" data-pending={p.tempId}>
-      <div className={cn('bg-sel max-w-full min-w-0 rounded-[18px_4px_18px_18px] px-3 py-2 text-sm leading-[22px] break-words whitespace-pre-wrap max-md:text-base max-md:leading-6', !isFailed && 'opacity-60')}>
+    <div className="ml-auto flex w-full max-w-[640px] min-w-0 flex-col items-end gap-1.5 max-md:max-w-[92%]" data-pending={p.tempId}>
+      <div className={cn('bg-sel max-w-full min-w-0 rounded-[18px_4px_18px_18px] px-3 py-2 text-sm leading-[22px] [overflow-wrap:anywhere] whitespace-pre-wrap max-md:text-base max-md:leading-6', !isFailed && 'opacity-60')}>
         {p.text}
         {p.attachments.length > 0 && (
           <div className="mt-2">
@@ -623,12 +625,12 @@ function FailedBubble({ failed: f }: { failed: FailedSend }) {
   }
   const hasFiles = f.files.length > 0 || (f.attachments?.length ?? 0) > 0
   return (
-    <div className="ml-auto flex max-w-[640px] flex-col items-end gap-1.5 max-md:max-w-[92%]">
+    <div className="ml-auto flex w-full max-w-[640px] min-w-0 flex-col items-end gap-1.5 max-md:max-w-[92%]">
       <div className="text-muted-foreground flex items-center gap-1.5 text-xs max-md:text-sm">
         <b className="text-foreground text-[13px]">{t('talk.me')}</b>
         <span>{hhmm(f.at)}</span>
       </div>
-      <div className="bg-sel max-w-full min-w-0 rounded-[18px_4px_18px_18px] px-3 py-2 text-sm leading-[22px] break-words whitespace-pre-wrap max-md:text-base max-md:leading-6">
+      <div className="bg-sel max-w-full min-w-0 rounded-[18px_4px_18px_18px] px-3 py-2 text-sm leading-[22px] [overflow-wrap:anywhere] whitespace-pre-wrap max-md:text-base max-md:leading-6">
         {f.text}
         {hasFiles && (
           <span className="mt-1.5 flex flex-wrap gap-1.5">
@@ -788,7 +790,8 @@ const Bubble = memo(function Bubble({
     bubble
   )
   return (
-    <div className={cn('flex max-w-[640px] min-w-0 items-start gap-2.5 max-md:max-w-[92%]', isMe && 'ml-auto justify-end')} data-tour={m.isPractice && m.isReport ? 'tut-report' : undefined}>
+    // w-full: 내 줄은 ml-auto라 내용 폭을 따르는데, 한 줄 말줄임(답장 인용)·긴 주소가 그 폭을 640까지 키워 좁은 방에서 가로로 넘쳤다
+    <div className={cn('flex w-full max-w-[640px] min-w-0 items-start gap-2.5 max-md:max-w-[92%]', isMe && 'ml-auto justify-end')} data-tour={m.isPractice && m.isReport ? 'tut-report' : undefined}>
       {!isMe &&
         (isQuickStaff ? (
           <span aria-hidden className="bg-sel text-primary inline-flex size-9 shrink-0 items-center justify-center rounded-full">

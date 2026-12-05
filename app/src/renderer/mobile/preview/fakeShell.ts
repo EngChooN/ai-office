@@ -374,6 +374,16 @@ const chat: ChatMessage[] = [
   { id: 5, ts: now - 4 * min, from: 'me', text: '@김버전님 빌드 부탁해요. @홍길동 은 없는 사람이에요' },
   { id: 6, ts: now - 2 * min, from: 's1', text: '@김기획 기획서 확인했어요. **@디자인 팀** 시안은 `@이디자` 확인 뒤에 반영할게요.' },
 ] as ChatMessage[]
+// ?wide=1: 좁은 방 가로 넘침 확인용 — 긴 답장 인용(내 말풍선) · 띄어쓰기 없는 긴 주소 · 긴 도구 이름
+if (params.get('wide') === '1') {
+  const long = '좋습니다. 방 머리 버튼과 직원 패널 머리는 유리로 바꿉니다. 완료 보고 카드의 확인했어요·수정 요청 버튼은 내용층이라 그대로 둡니다. 이렇게 긴 인용 한 줄이 말풍선 폭을 넘기지 않아야 합니다.'
+  chat.push(
+    { id: 7, ts: now - 1 * min, from: 's1', text: long },
+    { id: 8, ts: now - 1 * min, from: 'me', text: '그래서 이 작업은 언제 시작하는 건가요?', replyTo: { id: 7, from: 's1', text: long } },
+    { id: 9, ts: now - 1 * min, from: 'me', text: 'https://example.com/very/long/path/without/any/spaces/that/should/wrap/inside/the/bubble/and/never/push/the/list/sideways?query=aaaaaaaaaaaaaaaaaaaaaaaaaaaa' },
+    { id: 10, ts: now, from: 's1', text: '도구 확인: `mcp__office__team_very_long_tool_name_without_spaces_for_overflow_check {}` 그리고 Supercalifragilisticexpialidociouslylongenglishwordwithoutanybreaks' },
+  )
+}
 // ?rw=1: '이 방의 업무' [업무 개요]·[멈추기] 확인용 — 전체 방 맨 앞에 원래 요청 메시지 (개요의 [원래 요청 메시지로 가기]가 스크롤해 간다)
 if (params.get('rw') === '1') chat.unshift({ id: 100, ts: now - 26 * 3600_000, from: 'me', text: '사무실만 봐도 일이 보이도록 네 가지 움직임을 만들어 주세요.' } as ChatMessage)
 
