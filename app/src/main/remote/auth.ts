@@ -163,8 +163,8 @@ export class AuthGuard {
   /** 새 휴대폰 승인 단계 (없으면 꺼짐) */
   private gateOpts: PhoneGateOptions | null
   /**
-   * approvedIp: PC 앞에서 승인한 요청자의 주소 키 — 그 휴대폰이 처음 붙기 전까지는 같은 토큰이라도 다른 주소는 거절하고, 기기 토큰으로 바꿔 받기도 이 주소에서만 된다.
-   * 처음 붙은 뒤에는 주소가 바뀌어도(와이파이→LTE) 붙는다. 예전에 승인된 토큰(앱을 다시 켠 뒤)은 null — 주소에 묶지 않는다
+   * approvedIp: PC 앞에서 승인한 요청자의 주소 키 — 기기 토큰으로 바꾸기 전까지는(처음 붙은 뒤에도) 같은 토큰이라도 다른 주소는 거절하고, 기기 토큰으로 바꿔 받기도 이 주소에서만 된다.
+   * 기기 토큰으로 바꾼 뒤에는 주소가 바뀌어도(와이파이→LTE) 붙는다. 예전에 승인된 토큰(앱을 다시 켠 뒤)은 null — 주소에 묶지 않는다
    */
   private gate: { approved: boolean; approvedIp: string | null; closed: 'approval_denied' | 'approval_timeout' | null; pending: PhoneRequest | null; issuedAt: number | null; isExpiredNotified: boolean }
   /** 반려·시간 초과로 끝난 뒤 바꾼 토큰: 그 휴대폰이 다시 물으면 token_revoked 대신 끝난 이유를 그대로 알려 준다 (바로 앞 하나만) */
@@ -232,8 +232,9 @@ export class AuthGuard {
     const opts = this.gateOpts
     if (!opts) return null
     const d = phoneGateDecision(this.gate, now, opts.qrTtlMs ?? QR_TTL_MS)
-    // 승인받은 요청자가 아닌 주소는 같은 토큰이어도 거절한다 (QR을 엿본 사람이 승인을 가로채지 못하게). 기다리는 요청은 그대로 둔다
-    if (d === 'ok') return !this.isUsed && this.gate.approvedIp !== null && this.gate.approvedIp !== ip ? { ok: false, code: 'approval_denied' } : null
+    // 승인받은 요청자가 아닌 주소는 같은 토큰이어도 거절한다 (QR을 엿본 사람이 승인을 가로채지 못하게). 기다리는 요청은 그대로 둔다.
+    // 첫 접속 뒤에도 기기 토큰으로 바꾸기 전까지는 그 주소만 — 바꾸면 approvedIp가 비어 주소가 바뀌어도(와이파이→LTE) 붙는다
+    if (d === 'ok') return this.gate.approvedIp !== null && this.gate.approvedIp !== ip ? { ok: false, code: 'approval_denied' } : null
     if (d === 'denied') return { ok: false, code: 'approval_denied' }
     if (d === 'timeout') return { ok: false, code: 'approval_timeout' }
     if (d === 'pending_timeout') {

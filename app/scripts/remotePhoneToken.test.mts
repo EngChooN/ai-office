@@ -251,7 +251,7 @@ test('승인 대기 중 다른 주소가 같은 토큰으로 오면 거절 — �
   assert.equal(again.ok ? 'ok' : again.code, 'approval_pending')
 })
 
-test('승인은 그 요청자에게만: 승인 뒤 첫 연결 전 다른 주소는 거절, 요청자는 통과, 붙은 뒤에는 주소가 바뀌어도 통과', () => {
+test('승인은 그 요청자에게만: 기기 토큰으로 바꾸기 전에는 첫 연결 뒤에도 다른 주소 거절, 바꾼 뒤에는 주소가 바뀌어도 통과', () => {
   const { g, token } = issuedGuard()
   g.check(token, IP, NOW)
   assert.equal(g.decidePhone(g.phoneRequest!.id, true, NOW + 10), true)
@@ -259,7 +259,11 @@ test('승인은 그 요청자에게만: 승인 뒤 첫 연결 전 다른 주소�
   assert.equal(stranger.ok ? 'ok' : stranger.code, 'approval_denied')
   assert.equal(g.isTokenUsed, false, '거절된 요청은 붙은 것으로 치지 않는다')
   assert.deepEqual(g.check(token, IP, NOW + 30), { ok: true, slot: 'phone' })
-  assert.deepEqual(g.check(token, IP2, NOW + 40), { ok: true, slot: 'phone' }, '와이파이→LTE처럼 주소가 바뀌어도 끊기지 않는다')
+  const after = g.check(token, IP2, NOW + 40)
+  assert.equal(after.ok ? 'ok' : after.code, 'approval_denied', '첫 연결 뒤라도 기기 토큰 전에는 같은 QR을 가진 다른 주소를 들이지 않는다')
+  const device = g.claimPhoneToken(token, IP, NOW + 50)!
+  assert.ok(device)
+  assert.deepEqual(g.check(device, IP2, NOW + 60), { ok: true, slot: 'phone' }, '와이파이→LTE처럼 주소가 바뀌어도 끊기지 않는다')
 })
 
 test('기기 토큰 받기: 승인받은 주소에서만 · QR 토큰은 그 자리에서 폐기 · 기기 토큰은 다시 못 바꾼다', () => {
