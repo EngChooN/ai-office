@@ -2,8 +2,9 @@ import { cardRoom, GLOBAL_ROOM } from './chatRooms.ts'
 import type { Task } from './types'
 
 // 대화방 '이 방의 업무'(시안 chat.js aside)와 진행 요약 줄(chat-sum) — 방의 지금 업무 하나와 그 하위 업무 줄을 고르는 순수 함수.
-// 고르는 규칙: 이 방에서 시작된 맨 위 카드(하위 업무가 아닌 것) 가운데
-//   ① 아직 끝나지 않은 기획 카드(가장 최근에 바뀐 것) → ② 끝나지 않은 일반 카드 → ③ 최근(RECENT_MS 안)에 끝난 기획 카드.
+// 고르는 규칙: 이 방에서 시작된 맨 위 기획 카드(plan이 있는 것) 가운데
+//   ① 아직 끝나지 않은 것(가장 최근에 바뀐 것) → ② 최근(RECENT_MS 안)에 끝난 것.
+// 기획 없는 카드(대표가 리더에게 보낸 질문·대화 지시로 생긴 카드)는 띄우지 않고 업무 보드에만 둔다 (대표 결정 12-05).
 // 연습 카드는 뺀다. 방 값 ''(GLOBAL_ROOM)은 전체 방
 
 type TaskLike = Pick<Task, 'id' | 'title' | 'status' | 'assigneeId' | 'updatedAt' | 'parentId' | 'plan' | 'fromChat' | 'room' | 'labId' | 'failure' | 'work' | 'isPractice'>
@@ -23,6 +24,11 @@ export interface RoomTaskRow {
   isReport?: boolean
   /** 이 줄에서 누를 수 있는 것 — 멈췄거나 걸려서 손써야 할 때만 (진행 중·끝난 줄·앞 일이 진행 중인 시작 전 줄은 없음) */
   action?: RoomRowAction
+  /**
+   * 종합 보고가 올라와 대표 확인을 기다리는 줄(state 'review') — [보기]·[확인].
+   * since: 보고 메시지를 방에서 찾을 때의 시작 시각(취합 시작 무렵 — 하위 업무가 마지막으로 바뀐 때). 카드에 적힌 보고는 RoomWork.reportChatId
+   */
+  review?: { taskId: string; since: number }
 }
 
 /**
@@ -41,10 +47,12 @@ export type RoomRowAction =
 export interface RoomWork {
   taskId: string
   title: string
-  /** 기획 카드면 기획안 상태 */
-  planStatus?: 'waiting' | 'revise' | 'approved'
+  /** 기획안 상태 */
+  planStatus: 'waiting' | 'revise' | 'approved'
   rows: RoomTaskRow[]
   counts: Record<RoomTaskState, number>
+  /** 취합 뒤 리더가 올린 마지막 보고 메시지 id (카드에 적힌 것 — 없으면 화면이 방 메시지에서 찾는다) */
+  reportChatId?: number
   /** 기획이 멈춘 상태면 칸 맨 위 안내 — reason: 첫 멈춤 하위 업무의 실패 까닭, action: 이어서 진행(담당 리더가 없으면 담당 고르기) */
   paused?: { reason?: string; action: RoomRowAction }
 }
@@ -74,25 +82,26 @@ export function roomWork(room: string | null | undefined, tasks: readonly TaskLi
   const byId = new Map(tasks.map((x) => [x.id, x]))
   const inRoom = tasks.filter((x) => !x.parentId && !x.isPractice && cardRoom(x.id, (id) => byId.get(id), labRoom) === key).sort((a, b) => b.updatedAt - a.updatedAt)
   const isOpen = (x: TaskLike) => x.status !== 'done'
-  const pick = inRoom.find((x) => x.plan && isOpen(x)) ?? inRoom.find(isOpen) ?? inRoom.find((x) => x.plan && now - x.updatedAt < RECENT_MS)
-  if (!pick) return null
+  const pick = inRoom.find((x) => x.plan && isOpen(x)) ?? inRoom.find((x) => x.plan && now - x.updatedAt < RECENT_MS)
+  const plan = pick?.plan
+  if (!pick || !plan) return null
   const rows: RoomTaskRow[] = []
-  const plan = pick.plan
-  if (plan) {
-    const children = (plan.childIds ?? []).flatMap((id) => {
-      const c = byId.get(id)
-      return c ? [c] : []
-    })
-    if (children.length > 0) for (const c of children) rows.push({ id: c.id, title: c.title, assigneeId: c.assigneeId, state: taskRowState(c), ...childAction(c) })
-    else plan.subtasks.forEach((st, i) => rows.push({ id: `${pick.id}:${i}`, title: st.title, assigneeId: st.assigneeId, assigneeName: st.assigneeName, state: plan.status === 'approved' ? 'queued' : 'planned' }))
-    // 리더의 종합 보고: 카드가 끝났으면 완료, 취합 중이면 진행 중, 그 전은 시작 전
-    const reportState: RoomTaskState = pick.status === 'done' ? 'done' : plan.isAggregating ? 'working' : plan.status === 'approved' ? 'queued' : 'planned'
-    if (rows.length > 0) rows.push({ id: `${pick.id}:report`, title: '', assigneeId: pick.assigneeId, state: reportState, isReport: true })
-  } else rows.push({ id: pick.id, title: pick.title, assigneeId: pick.assigneeId, state: taskRowState(pick), ...failedAction(pick) })
+  const children = (plan.childIds ?? []).flatMap((id) => {
+    const c = byId.get(id)
+    return c ? [c] : []
+  })
+  if (children.length > 0) for (const c of children) rows.push({ id: c.id, title: c.title, assigneeId: c.assigneeId, state: taskRowState(c), ...childAction(c) })
+  else plan.subtasks.forEach((st, i) => rows.push({ id: `${pick.id}:${i}`, title: st.title, assigneeId: st.assigneeId, assigneeName: st.assigneeName, state: plan.status === 'approved' ? 'queued' : 'planned' }))
+  // 리더의 종합 보고: 카드가 끝났으면 완료, 보고가 올라와 검토 칸이면 확인 대기, 취합 중(진행 중 카드)이면 진행 중, 그 전은 시작 전
+  // (isAggregating은 검토로 가도 남아 있어 그것만 보면 다 끝난 보고가 '진행 중'으로 보인다)
+  const reportState: RoomTaskState =
+    pick.status === 'done' ? 'done' : pick.status === 'review' ? 'review' : pick.status === 'doing' && plan.isAggregating ? 'working' : plan.status === 'approved' ? 'queued' : 'planned'
+  const review = reportState === 'review' ? { review: { taskId: pick.id, since: Math.max(0, ...children.map((c) => c.updatedAt)) } } : {}
+  if (rows.length > 0) rows.push({ id: `${pick.id}:report`, title: '', assigneeId: pick.assigneeId, state: reportState, isReport: true, ...review })
   const counts = emptyCounts()
   for (const r of rows) counts[r.state] += 1
-  const paused = plan && isPlanPaused(pick) ? { ...pausedReason(rows, byId), action: pick.assigneeId ? resume(pick.id) : pickOf(pick.id) } : undefined
-  return { taskId: pick.id, title: pick.title, ...(plan ? { planStatus: plan.status } : {}), rows, counts, ...(paused ? { paused } : {}) }
+  const paused = isPlanPaused(pick) ? { ...pausedReason(rows, byId), action: pick.assigneeId ? resume(pick.id) : pickOf(pick.id) } : undefined
+  return { taskId: pick.id, title: pick.title, planStatus: plan.status, rows, counts, ...(plan.reportChatId !== undefined ? { reportChatId: plan.reportChatId } : {}), ...(paused ? { paused } : {}) }
 
   /** 기획 하위 줄: 멈춤이면 다시 시도, 아니면 '걸린 다음 차례'일 때만 지금 시작 */
   function childAction(c: TaskLike): Pick<RoomTaskRow, 'action'> {

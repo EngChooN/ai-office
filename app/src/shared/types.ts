@@ -682,8 +682,10 @@ export interface TaskPlan {
   subtasks: PlanSubtask[]
   status: PlanStatus
   feedback: string
-  /** 하위 업무가 다 끝나 리드에게 취합을 맡겼는지 */
+  /** 하위 업무가 다 끝나 리드에게 취합을 맡겼는지 (취합 보고가 올라와 검토로 가도 남는다 — 진행 중 판정은 status 'doing'과 함께 볼 것) */
   isAggregating: boolean
+  /** 취합을 맡긴 뒤 리더가 기획 방에 올린 마지막 보고 메시지 id — 추가 검토 뒤 최종 보고를 다시 올리면 바뀐다 ('이 방의 업무' 종합 보고 [보기]) */
+  reportChatId?: number
   /** 대표가 기획 진행을 멈춤 — 다시 진행을 누를 때까지 다음 하위 업무를 시작하지 않는다 */
   isPaused?: boolean
   /** 담당 리더가 퇴사해 새 담당을 기다리는 기획 — 새 담당을 정하면 처음부터 기획하지 않고 남은 단계부터 이어 간다 */

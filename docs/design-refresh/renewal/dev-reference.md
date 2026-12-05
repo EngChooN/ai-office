@@ -433,3 +433,16 @@ nearestRecordDay(dateMs: number, direction?: 'before' | 'after'): Promise<number
 | 단체방 안내 | `pausePlan`의 안내를 `officeMsg.planPaused`로(4언어): '이 방의 업무 칸에서 [이어서 진행]을 누르거나, 업무 보드에서 "다시 진행"을 누르면 이어서 해요.' |
 | 4언어 | `talk.work.limit·limitAt`, `officeMsg.planPaused` |
 | 확인 | 테스트 `scripts/limitReason.test.mts` 3개 추가, `fireReturnsTasks` 안내 문구 갱신. 폰 미리보기 예시로 화면 확인(사본 직원 깨우는 시험은 안 함) |
+
+## 21. '이 방의 업무' 종합 보고 '확인 대기'·[보기]·[확인], 기획 카드만 보여 주기 (2026-12-05, 대표 요청·결정, 정리드, `v2`)
+
+| 항목 | 내용 |
+|---|---|
+| 문제 | 보드에서 맡긴 기획은 리더가 취합 보고를 올리면 검토(review)로 가는데 `plan.isAggregating`이 남아, 종합 보고 줄이 '진행 중'으로 보였음 (실데이터 3단계 카드 984ee16f) |
+| 종합 보고 줄 | 완료 → 완료 · 검토 칸 → **확인 대기**(노랑 눈 아이콘) · 진행 중 카드+취합 → 진행 중(파란 재생) · 그 밖 → 시작 전. 폰 요약 줄은 '종합 보고 확인 대기'(노랑) |
+| [보기] | 그 보고 말풍선으로 이동·강조(`goToMessage`). 대상은 `plan.reportChatId` — 본체가 리더 턴 보고 뒤(`noteAggregateReport`) 그 리더의 취합 중·확인 대기 기획 중 기획 방이 같은 카드에 적음. 이어진 카드가 없는 턴(추가 검토 뒤 최종 보고)도 덮어써 마지막 보고를 가리킴. 다른 카드의 턴(대화 지시 카드 답)은 안 적음. 그 기록 전 데이터는 불러온 방 메시지에서 이 카드의 보고 또는 '하위 업무가 마지막으로 바뀐 뒤' 리더 보고 중 마지막. 폰은 누르면 펼친 목록을 접음. 아래 '대화 속 종합 보고로 이동'도 같은 대상 |
+| [확인] | 업무 보드 검토 승인과 같은 `markReviewed`(updateTask done + 알림) |
+| 기획 카드만 (대표 결정 12-05) | 칸은 이 방의 기획 카드(plan 있음)만 — 열린 것 → 최근 끝난 것. 대화 지시·질문 카드는 보드에만. 기획 없는 카드 분기 정리(멈춘 일반 카드 [다시 시도]는 보드 카드 버튼에 그대로) |
+| 다른 곳 점검 | `isAggregating`을 쓰는 다른 곳(보드 배지 `boardModel.ts`는 doing일 때만 등)은 오판 없음 |
+| 4언어 | `talk.work.reportReview·view·confirm`, `talk.sum.reportReview` |
+| 확인 | `roomWork.test.mts` 종합 보고 3개·기획만 2개, `aggregateReport.test.mts`(새, 실제 Office로 첫 보고→다른 카드 보고 건너뜀→최종 보고로 바뀜→완료 뒤 그대로). 미리보기 예시(랩 방에 첫·최종 보고를 넣음)로 폰 390·PC 1400에서 [보기] 누르면 최종 보고로 스크롤·강조 확인 |

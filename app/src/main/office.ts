@@ -2133,6 +2133,7 @@ export class Office extends EventEmitter<{
       this.scheduleEmit()
     } else {
       const reports = this.postReports(staffId, s.name, summary, short, origins, rooms, reportTaskId, isAutoCheckTurn, mid, posted)
+      this.noteAggregateReport(staffId, reports, reportTaskId)
       // 예약 업무 실행 기록: 끝남 + 보고가 올라간 방·말풍선 (대화로 가기)
       for (const o of origins) {
         if (!o.scheduleRunId) continue
@@ -2152,6 +2153,23 @@ export class Office extends EventEmitter<{
     }
     this.checkStall(staffId, summary, isAutoCheckTurn, backgroundTasks, room, this.hasAutonomousOrigin(origins))
     this.releaseHeld(staffId)
+  }
+
+  /**
+   * 취합 중이거나 취합 보고 뒤 확인을 기다리는 기획의 리더가 그 기획 방에 올린 보고 — 마지막 것을 카드에 적는다.
+   * 첫 취합 뒤 추가 검토를 맡기고 나중에 최종 보고를 다시 올리면(이어진 카드가 없는 턴) 그 보고로 바뀐다.
+   * 다른 카드의 턴(대화 지시 카드의 답 등)이면 적지 않는다 — 이 턴의 카드가 그 기획일 때와 이어진 카드가 없는 턴만
+   */
+  private noteAggregateReport(staffId: string, reports: ReadonlyMap<string, ChatMessage>, reportTaskId: string | undefined) {
+    const open = [...this.tasks.values()].filter((x) => x.assigneeId === staffId && x.plan?.isAggregating && (x.status === 'doing' || x.status === 'review'))
+    for (const [room, m] of reports) {
+      const here = open.filter((x) => this.planRoom(x.id) === room)
+      const targets = reportTaskId ? here.filter((x) => x.id === reportTaskId) : here
+      for (const x of targets) {
+        const cur = this.tasks.get(x.id)
+        if (cur?.plan) this.saveTask({ ...cur, plan: { ...cur.plan, reportChatId: m.id } })
+      }
+    }
   }
 
   /** 정상으로 끝난 턴의 보고: 방마다 보고를 올리고, 지시 말풍선을 완료로, 안 읽은 보고·알림, 끝 글의 질문 카드 */

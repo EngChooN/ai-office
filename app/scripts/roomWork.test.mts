@@ -44,17 +44,28 @@ test('방의 업무: 승인 전 기획안은 기획안 단계로 줄을 만든�
   assert.deepEqual(w.rows.map((r) => [r.title, r.state, r.assigneeName]), [['분류', 'planned', '류데이터'], ['', 'planned', undefined]])
 })
 
-test('방의 업무: 기획 카드가 없으면 끝나지 않은 일반 카드 한 장, 끝난 기획 카드는 최근 것만', () => {
-  const open = card({ id: 'c', title: '배너', fromChat: { room: 'dev', chatId: 1 }, status: 'doing' })
-  assert.deepEqual(roomWork('dev', [open], noLab, NOW)!.rows.map((r) => r.id), ['c'])
+test('방의 업무: 대화 지시 카드(기획 없음)만 열려 있으면 칸에 안 뜸 — 끝난 기획 카드는 최근 것만 (대표 결정 12-05)', () => {
+  const open = card({ id: 'c', title: '이 업무 뭐야?', fromChat: { room: 'dev', chatId: 1 }, status: 'doing', assigneeId: 'lead' })
+  assert.equal(roomWork('dev', [open], noLab, NOW), null)
+  assert.equal(roomWork('dev', [{ ...open, failure: { at: 1, reason: 'x' }, status: 'todo' }], noLab, NOW), null, '멈춘 대화 카드도 보드에서만')
   const done = card({ id: 'p', fromChat: { room: 'dev', chatId: 1 }, status: 'done', plan: plan({ status: 'approved' }), updatedAt: NOW - 1000 })
   assert.equal(roomWork('dev', [done], noLab, NOW)?.taskId, 'p')
   assert.equal(roomWork('dev', [{ ...done, updatedAt: NOW - RECENT_MS - 1 }], noLab, NOW), null)
   assert.equal(roomWork('dev', [], noLab, NOW), null)
 })
 
+test('방의 업무: 열린 기획과 대화 지시 카드가 같이 있으면 (대화 카드가 더 최근이어도) 기획만, 기획이 끝나 오래됐으면 대화 카드가 있어도 비움', () => {
+  const chatCard = card({ id: 'q', title: '질문', fromChat: { room: 'dev', chatId: 9 }, status: 'doing', assigneeId: 'lead', updatedAt: NOW })
+  const planCard = card({ id: 'p', title: '3단계', fromChat: { room: 'dev', chatId: 1 }, status: 'doing', assigneeId: 'lead', updatedAt: NOW - 5000, plan: plan({ status: 'approved' }) })
+  assert.equal(roomWork('dev', [chatCard, planCard], noLab, NOW)?.taskId, 'p')
+  const old = { ...planCard, status: 'done' as const, updatedAt: NOW - RECENT_MS - 1 }
+  assert.equal(roomWork('dev', [chatCard, old], noLab, NOW), null)
+  // 최근 끝난 기획은 그대로 보여 준다 (대화 카드가 열려 있어도)
+  assert.equal(roomWork('dev', [chatCard, { ...old, updatedAt: NOW - 1000 }], noLab, NOW)?.taskId, 'p')
+})
+
 test('방의 업무: 하위 업무 카드의 방은 기획 카드를 따라가고, 랩 카드는 랩 방', () => {
-  const lab = card({ id: 'L', labId: 'lab1', status: 'doing' })
+  const lab = card({ id: 'L', labId: 'lab1', status: 'doing', plan: plan({ status: 'approved' }) })
   assert.equal(roomWork('lab:lab1', [lab], (id) => `lab:${id}`, NOW)?.taskId, 'L')
   assert.equal(roomWork('lab:lab1', [lab], noLab, NOW), null)
 })
@@ -112,9 +123,34 @@ test('진행 중·끝난 일엔 버튼 없음: 앞 일이 진행/검토 중, 취
   assert.equal(done.paused, undefined)
 })
 
-test('일반 카드(기획 아님): 멈춤이면 다시 시도, 아니면 버튼 없음', () => {
-  const failed = roomWork('dev', [card({ id: 'x', assigneeId: 'kim', fromChat: { room: 'dev', chatId: 1 }, failure: fail })], noLab, NOW)!
-  assert.deepEqual(failed.rows[0].action, { kind: 'retry', taskId: 'x', staffId: 'kim' })
-  const doing = roomWork('dev', [card({ id: 'x', assigneeId: 'kim', status: 'doing', fromChat: { room: 'dev', chatId: 1 } })], noLab, NOW)!
-  assert.equal(doing.rows[0].action, undefined)
+
+// 종합 보고 줄 (12-05 대표 요청): 보고가 올라와 검토로 가도 isAggregating이 남아 '진행 중'으로 보이던 것
+const finished = { a: { status: 'done' as const, updatedAt: NOW - 5000 }, b: { status: 'done' as const, updatedAt: NOW - 3000 }, c: { status: 'done' as const, updatedAt: NOW - 4000 } }
+const reportRow = (w: ReturnType<typeof roomWork>) => w!.rows.find((r) => r.isReport)!
+
+test('종합 보고: 취합 중(진행 중 카드)만 진행 중 — 버튼 없음', () => {
+  const r = reportRow(roomWork('dev', planCards({ plan: { isAggregating: true }, ...finished }), noLab, NOW))
+  assert.equal(r.state, 'working')
+  assert.equal(r.review, undefined)
+})
+
+test('종합 보고: 보고가 올라와 검토 칸이면(취합 표시가 남아도) 확인 대기 + [보기]·[확인] 정보 — 카드에 적힌 마지막 보고 id, 찾기 시작은 하위가 마지막으로 바뀐 때', () => {
+  const w = roomWork('dev', planCards({ p: { status: 'review' }, plan: { isAggregating: true, reportChatId: 42 }, ...finished }), noLab, NOW)!
+  const r = reportRow(w)
+  assert.equal(r.state, 'review')
+  assert.deepEqual(r.review, { taskId: 'p', since: NOW - 3000 })
+  assert.equal(w.reportChatId, 42)
+  assert.equal(w.counts.working, 0)
+  // 보고 id를 적기 전 데이터면 id 없이 (화면이 방 메시지에서 찾는다)
+  assert.equal(roomWork('dev', planCards({ p: { status: 'review' }, plan: { isAggregating: true }, ...finished }), noLab, NOW)!.reportChatId, undefined)
+})
+
+test('종합 보고: 완료면 완료, 취합 표시만 남은 할 일 카드(멈춤·인계 대기)는 진행 중이 아님', () => {
+  const doneWork = roomWork('dev', planCards({ p: { status: 'done', updatedAt: NOW - 1000 }, plan: { reportChatId: 42 }, ...finished }), noLab, NOW)!
+  const done = reportRow(doneWork)
+  assert.equal(done.state, 'done')
+  assert.equal(done.review, undefined)
+  assert.equal(doneWork.reportChatId, 42, '확인 뒤에도 같은 마지막 보고로 이동')
+  const todo = reportRow(roomWork('dev', planCards({ p: { status: 'todo' }, plan: { isAggregating: true }, ...finished }), noLab, NOW))
+  assert.equal(todo.state, 'queued')
 })

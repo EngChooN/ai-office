@@ -49,11 +49,12 @@ export async function moveTask(task: Task, to: TaskStatus) {
   })
 }
 
-/** 검토 완료 → 완료 + 띠 알림(결과 보기) */
-export async function markReviewed(task: Task) {
+/** 검토 완료 → 완료 + 띠 알림(결과 보기). 대화방 '이 방의 업무' 종합 보고 [확인]도 이 길 */
+export async function markReviewed(task: Task): Promise<boolean> {
   const ok = await runWork(task.title, () => window.office.updateTask(task.id, { status: 'done' }).then(() => true))
-  if (!ok) return
+  if (!ok) return false
   showToast({ kind: 'ok', title: t('wk.toast.reviewed'), desc: t('wk.toast.reviewedDesc', { title: task.title }), actions: [{ label: t('wk.act.result'), onClick: () => openResult(task) }] })
+  return true
 }
 
 /** 결과 보기: 보고·결과물 화면에서 이 업무의 결과를 고른다 (QA: 보드 카드 창이 아니라 결과 화면으로). 결과가 아직 목록에 없으면 그 화면이 카드의 보고 탭을 연다 */
