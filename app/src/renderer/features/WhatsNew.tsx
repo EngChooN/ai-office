@@ -72,7 +72,15 @@ export function WhatsNew({ isBusy }: { isBusy: boolean }) {
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && close()}>
       {/* 긴 글 창: PC 800 (시안 R.win wide) / 폰은 아래 시트 */}
-      <DialogContent className="max-w-[min(800px,calc(100vw-32px))]">
+      {/* 처음 열릴 때 첫 버튼('바뀐 점 n가지 모두 보기')에 초점을 주면 마우스로 쓰는 사람에게도 포커스 테두리가 보인다 → 창 자체에 초점을 두고,
+          Tab을 누르면 그때부터 버튼에 테두리가 보이게 (키보드 사용자는 그대로 첫 버튼부터 차례로 간다) */}
+      <DialogContent
+        className="max-w-[min(800px,calc(100vw-32px))]"
+        onOpenAutoFocus={(e) => {
+          e.preventDefault()
+          ;(e.currentTarget as HTMLElement | null)?.focus({ preventScroll: true })
+        }}
+      >
         <DialogHeader className="pr-8">
           <DialogTitle>{t('v3lvl.news.title', { version: APP_VERSION })}</DialogTitle>
           <DialogDescription>{day ? t('v3lvl.news.descDate', { date: fmtDate(day, { month: 'long', day: 'numeric' }) }) : t('v3lvl.news.desc')}</DialogDescription>

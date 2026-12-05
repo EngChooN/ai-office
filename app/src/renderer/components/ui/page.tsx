@@ -10,6 +10,11 @@ import { cn } from '@/lib/utils'
  * isPhoneHeadHidden: 폰에서 머리에 보일 버튼이 없을 때(찾기 칸을 접은 화면 등) 빈 머리 자리를 없앤다
  * toastBand: 알림을 떠 있는 카드 대신 본문 맨 위 띠로 받는 화면(업무 보드). 띠는 페이지 제목 위에 둔다 (시안 kit.js R.shell: main 안 takeToasts() 다음에 phead)
  */
+/** 묶음 탭 줄(직원 목록/팀 구성 · 설정/업데이트 소식 · 결과물/하루 기록). PC 틀(App)이 넣어 주면 제목 아래에 그린다 (시안: 제목이 맨 위, 전환은 그 아래).
+ *  폰 틀은 넣지 않는다 — 폰은 위 막대가 제목을 맡고 탭 줄은 PhoneShell이 그 아래에 둔다 */
+const PageTabsContext = React.createContext<React.ReactNode>(null)
+const PageTabsProvider = PageTabsContext.Provider
+
 function Page({
   title,
   description,
@@ -29,6 +34,7 @@ function Page({
   isPhoneHeadHidden?: boolean
   children: React.ReactNode
 }) {
+  const tabs = React.useContext(PageTabsContext)
   // 머리 높이를 --page-head-h로 알려 준다 — 본문 안 sticky 요소(설정 분류 메뉴 등)가 머리 밑에 붙게
   const headRef = React.useRef<HTMLElement>(null)
   React.useLayoutEffect(() => {
@@ -68,10 +74,12 @@ function Page({
         </div>
         {actions && <div className="page-actions phone:w-full flex flex-wrap items-center gap-2">{actions}</div>}
       </header>
+      {/* 묶음 탭 줄: 제목 아래, 머리와 달리 붙어 있지 않고 본문과 함께 지나간다. 탭이 없는 화면이면 NavTabs가 아무것도 그리지 않아 자리도 없다 */}
+      {tabs && <div className="page-tabs phone:hidden shrink-0 px-6 pb-2 empty:hidden">{tabs}</div>}
       {/* 맨 아래까지 내려도 마지막 카드가 창 끝에 붙지 않게 아래만 넉넉히 */}
       <div className={cn('phone:p-4 phone:pb-8 p-6 pt-2 pb-12', fill ? 'min-h-0 flex-1' : 'flex-[1_0_auto]', className)}>{children}</div>
     </div>
   )
 }
 
-export { Page }
+export { Page, PageTabsProvider }

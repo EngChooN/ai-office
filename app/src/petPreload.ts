@@ -73,6 +73,7 @@ const pet: OfficePetApi = {
   dragEnd: () => ipcRenderer.send("pet:dragEnd"),
   togglePanel: () => ipcRenderer.send("pet:togglePanel"),
   closePanel: () => ipcRenderer.send("pet:closePanel"),
+  setPanelHeight: (height) => ipcRenderer.send("pet:panelHeight", height),
   openApp: (target: PetOpenTarget) => ipcRenderer.send("pet:openApp", target),
   decide: (approvalId, allow) =>
     ipcRenderer.invoke("pet:decide", approvalId, allow),

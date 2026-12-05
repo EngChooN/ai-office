@@ -32,7 +32,10 @@ function updatedAgoText(ms: number) {
   return t('planUsage.updatedAgo', { ago: agoText(ms) })
 }
 
-/** "마지막 갱신 3분 전 · 11/8 14:30 기준" — 1분마다 화면만 다시 그린다 (조회는 하지 않는다) */
+/**
+ * "마지막 갱신 14:02" (오늘이 아니면 "12. 4. 14:02") — 시안 payroll plan 머리. 얼마나 지났는지는 올려 보면(title) 보이고,
+ * 30분이 넘으면 주의 색. 1분마다 화면만 다시 그린다 (조회는 하지 않는다)
+ */
 function UpdatedAt({ at }: { at: number }) {
   const [now, setNow] = useState(() => Date.now())
   // 새 값을 받으면(at 바뀜) 바로 맞추고, 그 뒤로 1분마다
@@ -44,8 +47,8 @@ function UpdatedAt({ at }: { at: number }) {
   const ms = Math.max(0, now - at)
   const ago = updatedAgoText(ms)
   return (
-    <span className={cn('phone:text-base min-w-0 truncate text-xs', ms >= STALE_MS ? 'text-status-waiting' : 'text-muted-foreground')}>
-      {ago} · {t('planUsage.asOf', { time: fmtDate(at, { month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit' }) })}
+    <span title={ago} className={cn('phone:text-base min-w-0 truncate text-xs', ms >= STALE_MS ? 'text-status-waiting' : 'text-muted-foreground')}>
+      {t('v3pay.plan.updatedAt', { time: fmtDate(at, new Date(at).toDateString() === new Date(now).toDateString() ? { hour: '2-digit', minute: '2-digit', hour12: false } : { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false }) })}
     </span>
   )
 }

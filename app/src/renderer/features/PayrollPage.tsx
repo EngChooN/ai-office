@@ -93,6 +93,8 @@ export function PayrollPage() {
     <Page
       title={t('payroll.title')}
       description={t('v3pay.desc')}
+      // 폰은 머리 줄을 숨긴다 — 제목은 위 막대, [지금 확인]은 요금제 칸 안에 같은 버튼이 있다 (시안 payroll 390)
+      isPhoneHeadHidden
       actions={
         <Button variant="secondary" disabled={isChecking} onClick={() => void refresh()} title={t('planUsage.refreshTitle')}>
           <RefreshCwIcon className={cn(isChecking && 'animate-spin motion-reduce:animate-none')} />

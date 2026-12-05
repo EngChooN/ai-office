@@ -429,7 +429,9 @@ function tabLabel(k: StaffPanelTab, approvals: number) {
   )
 }
 
-/** 탭 줄 (시안 R.tabs 알약): PC '대화 · 결재 n · 소개' + 오른쪽 '고급 도구·바뀐 파일 ▾', 폰은 5칸 한 줄 (폰 판정은 phone: 변형으로만) */
+/** 탭 줄 (시안 R.tabs 알약): PC '대화 · 결재 n · 소개' + 오른쪽 '고급 도구·바뀐 파일 ▾', 폰은 5칸 한 줄 (폰 판정은 phone: 변형으로만).
+ *  좁은 패널(460 미만)은 알약 여백을 줄이고, 그래도 넘치면 고급 묶음이 다음 줄로 내려가 글자가 잘리지 않는다.
+ *  폰은 칸 폭을 글자 길이대로 나눠(flex-auto) 360폭에서도 '바뀐 파일'이 다 보인다 (dev-reference ⑨) */
 function PanelTabs({ tabs, tab, onTab, approvals }: { tabs: readonly StaffPanelTab[]; tab: StaffPanelTab; onTab: (tab: StaffPanelTab) => void; approvals: number }) {
   const [isAdvOpen, setIsAdvOpen] = useState(false)
   const advRef = useRef<HTMLDivElement>(null)
@@ -448,7 +450,7 @@ function PanelTabs({ tabs, tab, onTab, approvals }: { tabs: readonly StaffPanelT
   const adv = tabs.filter((k) => ADV_TABS.includes(k))
   const isAdvOn = adv.includes(tab)
   return (
-    <div className="side:px-0 side:pb-0 flex min-w-0 items-center gap-2 px-4 pb-2 phone:px-3">
+    <div className="side:px-0 side:pb-0 flex min-w-0 flex-wrap items-center gap-2 px-4 pb-2 phone:flex-nowrap phone:px-3 @max-[459px]/panel:gap-1.5">
       {/* PC·태블릿: 주 탭 + 고급 메뉴 */}
       <Segmented
         role="tablist"
@@ -456,8 +458,8 @@ function PanelTabs({ tabs, tab, onTab, approvals }: { tabs: readonly StaffPanelT
         value={tab}
         onValueChange={onTab}
         variant="pills"
-        className="side:w-full side:flex-col min-w-0 overflow-hidden phone:hidden"
-        itemClassName="side:justify-start"
+        className="side:w-full side:flex-col min-w-0 overflow-hidden phone:hidden @max-[459px]/panel:gap-1.5"
+        itemClassName="side:justify-start @max-[459px]/panel:px-3"
         options={main.map((k) => ({ value: k, label: tabLabel(k, approvals) }))}
       />
       {/* 폰: 5칸 한 줄 (360폭까지) */}
@@ -469,14 +471,23 @@ function PanelTabs({ tabs, tab, onTab, approvals }: { tabs: readonly StaffPanelT
         block
         variant="pills"
         className="side:hidden hidden min-w-0 overflow-hidden phone:flex"
-        itemClassName="min-w-0 flex-1 px-1.5"
+        itemClassName="min-w-0 flex-auto px-2 phone:min-w-0 phone:text-[15px] @max-[379px]/panel:px-1.5"
         options={tabs.map((k) => ({ value: k, label: tabLabel(k, approvals) }))}
       />
       {/* 고급 탭을 보고 있으면 '고급 [바뀐 파일][도구]'로 펼쳐 보인다 (시안 advgrp) */}
       {adv.length > 0 && isAdvOn && (
-        <div role="group" aria-label={t('v2staff.tab.adv')} className="side:ml-0 side:border-l-0 side:pl-0 flex min-w-0 items-center gap-2 border-l border-(--line) pl-3 phone:hidden">
-          <span className="bg-(--surface-2) text-foreground inline-flex h-[22px] shrink-0 items-center rounded-(--r-pill) px-2 text-xs font-semibold">{t('v2staff.tab.adv')}</span>
-          <Segmented role="tablist" aria-label={t('v2staff.tab.advMenu')} value={tab} onValueChange={onTab} variant="pills" className="min-w-0" options={adv.map((k) => ({ value: k, label: tabLabel(k, approvals) }))} />
+        <div role="group" aria-label={t('v2staff.tab.adv')} className="side:ml-0 side:border-l-0 side:pl-0 flex min-w-0 items-center gap-2 border-l border-(--line) pl-3 phone:hidden @max-[459px]/panel:gap-1.5 @max-[459px]/panel:pl-2">
+          <span className="bg-(--surface-2) text-foreground inline-flex h-[22px] shrink-0 items-center rounded-(--r-pill) px-2 text-xs font-semibold @max-[459px]/panel:px-1.5">{t('v2staff.tab.adv')}</span>
+          <Segmented
+            role="tablist"
+            aria-label={t('v2staff.tab.advMenu')}
+            value={tab}
+            onValueChange={onTab}
+            variant="pills"
+            className="min-w-0 @max-[459px]/panel:gap-1.5"
+            itemClassName="@max-[459px]/panel:px-3"
+            options={adv.map((k) => ({ value: k, label: tabLabel(k, approvals) }))}
+          />
         </div>
       )}
       {adv.length > 0 && !isAdvOn && (

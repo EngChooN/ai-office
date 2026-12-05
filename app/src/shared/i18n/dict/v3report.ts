@@ -163,6 +163,7 @@ export default {
   'v3pay.plan.checkingBtn': { ko: '확인하는 중…', en: 'Checking…', ja: '確認中…', zh: '正在查看…' },
   'v3pay.plan.failed': { ko: '확인 실패', en: 'Check failed', ja: '確認失敗', zh: '查看失败' },
   'v3pay.plan.noValue': { ko: '값 없음', en: 'No value', ja: '値なし', zh: '无数值' },
+  'v3pay.plan.updatedAt': { ko: '마지막 갱신 {time}', en: 'Last updated {time}', ja: '最終更新 {time}', zh: '最后更新 {time}' },
   'v3pay.plan.justNow': { ko: '방금 받아 왔어요 · {time}', en: 'Just fetched · {time}', ja: 'たった今取得 · {time}', zh: '刚刚获取 · {time}' },
   'v3pay.plan.empty': {
     ko: '아직 받은 값이 없어요. ‘지금 확인’을 누르면 AI 계정에서 사용량을 받아 와요.',

@@ -1,7 +1,7 @@
 // 직원별 사용량 (시안 payroll.js usage): PC는 표(직원 · 완료 업무 · AI 사용량 적음/보통/많음 · 전체 중 비중), 폰은 카드 목록.
 // 사람이 많으면 찾기 · 정렬 · 팀 거르기. 토큰 원래 숫자는 맨 아래 '자세히' 안에만
 import { useMemo, useState } from 'react'
-import { CheckIcon, ChevronRightIcon, FilterIcon, SearchIcon } from 'lucide-react'
+import { CheckIcon, ChevronRightIcon, SearchIcon } from 'lucide-react'
 import { PopMenu, PopMenuItem } from '@/components/pop-menu'
 import { Input } from '@/components/ui/input'
 import { cn } from '@/lib/utils'
@@ -86,7 +86,8 @@ export function UsagePane({ slip, periodLabel }: { slip: Payslip; periodLabel: s
             <SearchIcon aria-hidden className="text-muted-foreground pointer-events-none absolute top-1/2 left-4 size-4 -translate-y-1/2" />
             <Input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('v3pay.search')} aria-label={t('v3pay.search')} className="h-10 pl-10" />
           </div>
-          <PopMenu opens="down" label={sortLabel} buttonClassName={chipCls(sort !== 'used')} icon={sortLabel}>
+          {/* 정렬은 늘 하나가 골라져 있어 꽉 찬 칩, 팀은 거를 때만 (시안 payroll many: R.chip('정렬: 많이 쓴 순', true)·R.chip('팀: 전체')) */}
+          <PopMenu opens="down" label={sortLabel} buttonClassName={chipCls(true)} icon={sortLabel}>
             {(close) =>
               SORTS.map((s) => (
                 <PopMenuItem
@@ -107,12 +108,7 @@ export function UsagePane({ slip, periodLabel }: { slip: Payslip; periodLabel: s
               opens="down"
               label={teamLabel}
               buttonClassName={chipCls(teamId !== null)}
-              icon={
-                <>
-                  <FilterIcon />
-                  {teamLabel}
-                </>
-              }
+              icon={teamLabel}
             >
               {(close) =>
                 [null, ...usedTeams].map((tm) => (

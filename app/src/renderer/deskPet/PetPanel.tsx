@@ -153,6 +153,28 @@ export function PetPanel() {
     });
     return off;
   }, []);
+  // 창 높이를 내용에 맞춘다(시안 desktop pet-panel) — 머리·아래 줄 + 스크롤 칸 안 내용. 최대를 넘으면 main이 자르고 안에서 스크롤
+  const rootRef = useRef<HTMLDivElement>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const contentRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const root = rootRef.current;
+    const scrollEl = scrollRef.current;
+    const content = contentRef.current;
+    if (!root || !scrollEl || !content) return;
+    let last = 0;
+    const report = () => {
+      const want = root.offsetHeight - scrollEl.clientHeight + content.offsetHeight;
+      if (Math.abs(want - last) < 2) return;
+      last = want;
+      pet().setPanelHeight(want);
+    };
+    const ro = new ResizeObserver(report);
+    ro.observe(root);
+    ro.observe(content);
+    report();
+    return () => ro.disconnect();
+  }, []);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Escape" || e.defaultPrevented) return;
@@ -253,7 +275,7 @@ export function PetPanel() {
   const heading = "m-0 flex flex-wrap items-center justify-between gap-2 text-sm leading-5 font-semibold";
 
   return (
-    <div className="pet-panel bg-(--surface) text-foreground relative flex h-screen flex-col text-sm leading-5">
+    <div ref={rootRef} className="pet-panel bg-(--surface) text-foreground relative flex h-screen flex-col text-sm leading-5">
       <header className="flex items-center gap-2 border-b border-(--line) px-4 py-2.5 [-webkit-app-region:drag]">
         <SecretaryFace className="size-7 shrink-0" />
         <b className="mr-auto truncate text-[15px]">{t("secretary.name")}</b>
@@ -278,7 +300,8 @@ export function PetPanel() {
         </Button>
       </header>
 
-      <div className="min-h-0 flex-1 overflow-y-auto">
+      <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto">
+        <div ref={contentRef}>
         {actions.shown.length > 0 && (
           <section className={section} aria-label={t("v3desk.pet.need")}>
             <h3 className={heading}>
@@ -341,7 +364,11 @@ export function PetPanel() {
             />
           )}
           <p className="text-muted-foreground m-0 text-xs leading-[18px]">{t("v3desk.pet.whoHint")}</p>
-          <div className="pet-composer">
+          {/* 보내기는 아이콘 원 대신 '✈ 보내기' 알약 (시안 desktop-pet-panel: 파란 주 버튼). 입력창은 비서 화면과 같은 것이라 여기서만 모양을 바꾼다 */}
+          <div
+            className="pet-composer [&_.items-end>button:last-child]:w-auto [&_.items-end>button:last-child]:px-4 [&_.items-end>button:last-child]:after:content-(--send-label)"
+            style={{ "--send-label": JSON.stringify(t("secretary.send")) } as React.CSSProperties}
+          >
             <SecretaryComposer
               key={currentKey}
               placeholder={placeholder}
@@ -401,6 +428,7 @@ export function PetPanel() {
             </div>
           </details>
         </section>
+        </div>
       </div>
       <span className="sr-only" aria-live="polite">
         {actions.announce}

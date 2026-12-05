@@ -407,16 +407,20 @@ function LevelRow({ isNextOpen, onToggleNext }: { isNextOpen: boolean; onToggleN
         {t('v3office.lv.name', { level: company.level, title: levelTitle(company.level, company.title) })}
       </b>
       {!isMax && (
-        <div role="progressbar" aria-label={t('v3office.lv.progress')} aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} className="h-1.5 w-[72px] shrink-0 overflow-hidden rounded-full bg-(--fill)">
+        // 칸이 좁으면 막대가 먼저 줄어든다 (최소 24)
+        <div role="progressbar" aria-label={t('v3office.lv.progress')} aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} className="h-1.5 w-[72px] min-w-6 shrink overflow-hidden rounded-full bg-(--fill)">
           <i className="bg-primary block h-full" style={{ width: `${pct}%` }} />
         </div>
       )}
-      <span>{isMax ? t('v3office.lv.max') : t('v3office.lv.left', { xp: Math.max(0, company.nextXp - company.xp).toLocaleString() })}</span>
-      {!isMax && (
-        <button type="button" aria-expanded={isNextOpen} onClick={onToggleNext} className="text-primary phone:min-h-12 phone:text-base cursor-pointer bg-transparent text-[13px] font-semibold hover:underline">
-          {t('v3office.lv.next')}
-        </button>
-      )}
+      {/* '다음 확장까지 …'와 [다음 확장 보기]는 한 덩어리 — 넘치면 둘이 같이 다음 줄로 가고 글자 중간에서 꺾이지 않는다 (시안 office 레벨 줄) */}
+      <span className="inline-flex flex-wrap items-center gap-x-2">
+        <span className="whitespace-nowrap">{isMax ? t('v3office.lv.max') : t('v3office.lv.left', { xp: Math.max(0, company.nextXp - company.xp).toLocaleString() })}</span>
+        {!isMax && (
+          <button type="button" aria-expanded={isNextOpen} onClick={onToggleNext} className="text-primary phone:min-h-12 phone:text-base cursor-pointer bg-transparent text-[13px] font-semibold whitespace-nowrap hover:underline">
+            {t('v3office.lv.next')}
+          </button>
+        )}
+      </span>
       {previewLevel !== null && <span className="text-(--wait)">{t('map.previewDev', { level: previewLevel })}</span>}
     </div>
   )

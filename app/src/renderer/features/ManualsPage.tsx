@@ -21,7 +21,8 @@ import { shortPath } from './status'
 import { IS_REMOTE_SCREEN } from '@/shell'
 import { ManualEditor } from './ManualEditor'
 import { NewManualDialog } from './NewManualDialog'
-import { Adv, Banner, ClampQuote, DetailFrame, DetailHint, DoneBox, DSec, EmptyCard, Face, FailBox, FileLine, hhmm, LoadingNote, MoreLink, Pane, PaneNote, SectionHead, SkDetail, SkRows, SplitLayout, StatusBadge } from './today/parts'
+import { Markdown } from '@/components/markdown'
+import { Adv, Banner, DetailFrame, DetailHint, DoneBox, DSec, EmptyCard, Face, FailBox, FileLine, hhmm, LoadingNote, MoreLink, Pane, PaneNote, Quote, SectionHead, SkDetail, SkRows, SplitLayout, StatusBadge } from './today/parts'
 import { CheckRow, DeleteConfirm, errorText, KnowTabs, Pill } from './knowhow/parts'
 import { WorkDialog } from './work/WorkDialog'
 
@@ -395,6 +396,28 @@ function Faces({ people, size = 20 }: { people: Staff[]; size?: 20 | 28 }) {
 }
 
 /** '오늘 고침' · '12월 1일 고침' */
+/**
+ * 매뉴얼 설명·본문 인용 상자: SKILL.md는 마크다운이라 **굵게**·목록을 그대로 그린다 (기호가 보이지 않게).
+ * 길면 3줄 높이로 접고 '더 보기 (전체 n줄)' — 접힌 높이는 Quote 줄 높이(PC 22·폰 24) × 3
+ */
+function ClampMarkdown({ text, lines = 3 }: { text: string; lines?: number }) {
+  const [isOpen, setIsOpen] = useState(false)
+  const total = text.split('\n').filter((l) => l.trim()).length
+  const isLong = text.length > 160 || total > lines
+  return (
+    <Quote className="whitespace-normal">
+      <div className={cn(!isOpen && isLong && 'phone:max-h-[72px] max-h-[66px] overflow-hidden')}>
+        <Markdown>{text}</Markdown>
+      </div>
+      {isLong && (
+        <MoreLink onClick={() => setIsOpen((v) => !v)} className="mt-1 block">
+          {isOpen ? t('pending.less') : t('pending.moreLines', { n: Math.max(total, lines + 1) })}
+        </MoreLink>
+      )}
+    </Quote>
+  )
+}
+
 function editedLabel(at: number) {
   const isToday = new Date(at).toDateString() === new Date().toDateString()
   return isToday ? t('v3know.manuals.editedToday') : t('v3know.manuals.edited', { date: fmtDate(at, { month: 'short', day: 'numeric' }) })
@@ -499,7 +522,7 @@ function ManualDetail({
       phoneTitle={t('v3know.tab.manuals')}
     >
       <DSec title={t('manuals.editor.descriptionLabel')}>
-        <ClampQuote text={m.description || t('manuals.noDescription')} />
+        <ClampMarkdown text={m.description || t('manuals.noDescription')} />
       </DSec>
       {m.kind === 'process' ? (
         <DSec title={t('v3know.manuals.stepsN', { n: m.steps.length })}>
@@ -527,7 +550,7 @@ function ManualDetail({
         </DSec>
       ) : (
         <DSec title={t('manuals.editor.bodyPersonal')}>
-          <ClampQuote text={m.body || '—'} />
+          <ClampMarkdown text={m.body || '—'} />
         </DSec>
       )}
       <DSec title={t(m.kind === 'process' ? 'v3know.manuals.whoGroups' : 'v3know.manuals.whoStaff')}>

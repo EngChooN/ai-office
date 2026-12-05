@@ -298,10 +298,11 @@ export function OrgPage() {
         title={groupName(g.group)}
         badge={badge}
         meta={
-          <>
+          // 종류 꼬리표(팀·프로젝트)는 뒤 글과 한 덩어리 — 줄이 넘치면 꼬리표만 남지 않고 같이 내려간다 (시안 org 목록 줄)
+          <span className="inline-flex min-w-0 items-center gap-2">
             <KindTag kind={g.group.kind} />
-            <span>{g.lead ? t('v3org.row.lead', { name: g.lead.name, n: g.members.length }) : t('v3org.row.noLead', { n: g.members.length })}</span>
-          </>
+            <span className="min-w-0">{g.lead ? t('v3org.row.lead', { name: g.lead.name, n: g.members.length }) : t('v3org.row.noLead', { n: g.members.length })}</span>
+          </span>
         }
         isSelected={cur?.id === g.id}
         onClick={() => open(g.id)}
@@ -409,7 +410,7 @@ const endedDate = (g: OrgGroup) => (g.kind === 'project' && g.lab.endedAt ? fmtD
 
 function KindTag({ kind }: { kind: OrgGroup['kind'] }) {
   return (
-    <span className={cn('inline-flex items-center rounded-full px-2 text-[11px] leading-4 font-bold phone:text-sm', kind === 'project' ? 'bg-(--sel) text-(--primary-press) dark:text-primary' : 'text-muted-foreground bg-(--fill)')}>
+    <span className={cn('inline-flex shrink-0 items-center rounded-full px-2 text-[11px] leading-4 font-bold phone:text-sm', kind === 'project' ? 'bg-(--sel) text-(--primary-press) dark:text-primary' : 'text-muted-foreground bg-(--fill)')}>
       {t(kind === 'team' ? 'orgCard.kind.team' : 'orgCard.kind.project')}
     </span>
   )

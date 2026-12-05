@@ -151,7 +151,15 @@ export function MeetingForm({
         </div>
         <div className="flex flex-col gap-1.5">
           <span className="phone:text-base text-[13px] font-semibold">{t('meeting.rounds')}</span>
-          <Segmented aria-label={t('meeting.rounds')} value={String(rounds) as (typeof ROUND_OPTIONS)[number]} onValueChange={(v) => form.setRounds(Number(v))} options={ROUND_OPTIONS.map((r) => ({ value: r, label: t('meeting.roundN', { n: r }) }))} />
+          {/* 시안 meeting .meeting-seg: 트랙은 칸 폭 전체, 칸은 글자 폭(앞에서부터) · 고른 칸이 트랙 높이를 꽉 채운다 */}
+          <Segmented
+            aria-label={t('meeting.rounds')}
+            className="w-full max-w-none p-0 phone:p-0"
+            itemClassName="text-[13px] font-semibold"
+            value={String(rounds) as (typeof ROUND_OPTIONS)[number]}
+            onValueChange={(v) => form.setRounds(Number(v))}
+            options={ROUND_OPTIONS.map((r) => ({ value: r, label: t('meeting.roundN', { n: r }) }))}
+          />
         </div>
         <div className="phone:hidden flex flex-wrap items-center gap-3">
           {startButton()}

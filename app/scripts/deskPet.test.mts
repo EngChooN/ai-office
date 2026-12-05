@@ -89,6 +89,16 @@ test('펼침 창: 화면 안·여백 12px 안에 들어가고, 낮은 화면이�
   assert.equal(placePanel({ x: 1100, y: 100, ...PET_SIZE }, low).height, 400 - SCREEN_MARGIN * 2)
 })
 
+test('펼침 창: 내용 높이에 맞추되 최소~최대 안, 화면이 낮으면 더 줄인다', () => {
+  const pet = { x: 1100, y: 600, ...PET_SIZE }
+  assert.equal(placePanel(pet, AREA, 380).height, 380)
+  assert.equal(placePanel(pet, AREA, 100).height, PANEL_SIZE.minHeight)
+  assert.equal(placePanel(pet, AREA, 2000).height, PANEL_SIZE.maxHeight)
+  assert.equal(placePanel(pet, AREA).height, PANEL_SIZE.maxHeight)
+  const low = { x: 0, y: 0, width: 1440, height: 400 }
+  assert.equal(placePanel({ x: 1100, y: 100, ...PET_SIZE }, low, 500).height, 400 - SCREEN_MARGIN * 2)
+})
+
 test('펼침 창: 좁은 화면(양옆 모두 400px이 안 남음)에서도 화면 안에 들어간다', () => {
   const narrow = { x: 0, y: 0, width: 700, height: 600 }
   for (const x of [0, 250, 300, 628]) {

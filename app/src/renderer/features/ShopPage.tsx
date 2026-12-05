@@ -3,10 +3,12 @@
 // PC(본문 1024~): 분류 탭 10개가 줄바꿈되어 모두 보임 + 오른쪽 현황 칸 280(가진 코인·받을 보상·최근 코인 내역)
 // 폰·태블릿: 코인 줄 → '분류 ▾ · 10개 중 n번째' 고르기 + 앞뒤 분류 칩 → 내용
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { ChevronDownIcon, ClockIcon, CoinsIcon, MenuIcon } from 'lucide-react'
+import { ChevronDownIcon, ClockIcon, CoinsIcon, MenuIcon, SearchIcon } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Chip } from '@/components/ui/chip'
+import { Input } from '@/components/ui/input'
+import { Segmented } from '@/components/ui/segmented'
 import { Page } from '@/components/ui/page'
 import { fmtWhen, MoreLink, Pane } from '@/features/today/parts'
 import { cn } from '@/lib/utils'
@@ -16,7 +18,7 @@ import { MAX_LEVEL } from '@shared/officeLevel'
 import { fmtNumber, t, type TKey } from '@shared/i18n'
 import { coinNum, coinSigned } from './shop/coin'
 import { Collection } from './shop/dex'
-import { Catalog, Deals } from './shop/items'
+import { Catalog, Deals, SearchResults } from './shop/items'
 import { Ledger, ledgerLabel } from './shop/ledger'
 import { claimAll, Missions, splitMissions } from './shop/missions'
 
@@ -67,16 +69,21 @@ export function ShopPage() {
   const claimable = useOffice((s) => s.claimable)
   const [tab, setTab] = useState<Tab>('deals')
   const [focusId, setFocusId] = useState<string | null>(null)
+  // 머리 '물건 찾기' (넓은 PC만, 시안 shop fundActs .pc-wide-only) — 찾는 말이 있으면 분류 대신 모든 분류의 결과
+  const [query, setQuery] = useState('')
   const { view, rows, reload } = useShopData()
   const lv = useLevelLine()
+  const isSearching = query.trim() !== ''
 
   const go = (next: Tab) => {
     setTab(next)
     setFocusId(null)
+    setQuery('')
   }
   const findItem = (item: ShopItem) => {
     setTab(item.category)
     setFocusId(item.id)
+    setQuery('')
   }
 
   return (
@@ -85,9 +92,15 @@ export function ShopPage() {
       description={t('v3shop.desc')}
       isPhoneHeadHidden
       actions={
-        <span className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-(--fill) px-3.5 text-[13px] text-muted-foreground">
-          <CoinsIcon className="size-4" aria-hidden /> {t('v3shop.coins.have')} <b className="text-foreground text-[15px] tabular-nums">{coinNum(funds)}</b>
-        </span>
+        <>
+          <span className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-(--fill) px-3.5 text-[13px] text-muted-foreground">
+            <CoinsIcon className="size-4" aria-hidden /> {t('v3shop.coins.have')} <b className="text-foreground text-[15px] tabular-nums">{coinNum(funds)}</b>
+          </span>
+          <div className="relative hidden w-[200px] @min-[1024px]/page:block mobile:hidden!">
+            <SearchIcon aria-hidden className="text-muted-foreground pointer-events-none absolute top-1/2 left-4 size-4 -translate-y-1/2" />
+            <Input type="search" value={query} onChange={(e) => setQuery(e.target.value)} onKeyDown={(e) => e.key === 'Escape' && setQuery('')} placeholder={t('v3shop.search.label')} aria-label={t('v3shop.search.label')} className="h-10 pl-10" />
+          </div>
+        </>
       }
     >
       {/* 폰·태블릿 코인 줄 (PC는 오른쪽 칸) */}
@@ -100,11 +113,17 @@ export function ShopPage() {
       <div className="grid grid-cols-1 items-start gap-4 @min-[1024px]/page:grid-cols-[minmax(0,1fr)_280px] @min-[1024px]/page:gap-6">
         <div className="flex min-w-0 flex-col gap-4">
           <CategoryNav tab={tab} onTab={go} claimable={claimable} />
-          {tab === 'deals' && <Deals />}
-          {isCatalog(tab) && <Catalog key={tab} category={tab} focusId={focusId} onMissions={() => go('missions')} />}
-          {tab === 'collection' && <Collection onFind={findItem} />}
-          {tab === 'missions' && (view ? <Missions view={view} onReload={reload} onLedger={() => go('ledger')} /> : <LoadingPane />)}
-          {tab === 'ledger' && <Ledger rows={rows} funds={funds} />}
+          {isSearching ? (
+            <SearchResults query={query} onClear={() => setQuery('')} />
+          ) : (
+            <>
+              {tab === 'deals' && <Deals />}
+              {isCatalog(tab) && <Catalog key={tab} category={tab} focusId={focusId} onMissions={() => go('missions')} />}
+              {tab === 'collection' && <Collection onFind={findItem} />}
+              {tab === 'missions' && (view ? <Missions view={view} onReload={reload} onLedger={() => go('ledger')} /> : <LoadingPane />)}
+              {tab === 'ledger' && <Ledger rows={rows} funds={funds} />}
+            </>
+          )}
         </div>
         <Aside view={view} rows={rows} onReload={reload} onTab={go} />
       </div>
@@ -120,7 +139,10 @@ function LoadingPane() {
   )
 }
 
-/** 분류: PC는 탭이 줄바꿈되어 모두 보이고, 폰·태블릿은 지금 분류가 늘 보이는 고르기 + 앞뒤 분류 */
+/**
+ * 분류: PC는 흰 판 안 회색 트랙에 탭 10개가 줄바꿈되어 모두 보이고 고른 탭만 흰 알약 (시안 shop .shop-tabs > R.tabs),
+ * 폰·태블릿은 지금 분류가 늘 보이는 고르기 + 앞뒤 분류. 머리에서 물건을 찾는 동안 탭을 누르면 찾기를 지우고 그 분류로 간다
+ */
 function CategoryNav({ tab, onTab, claimable }: { tab: Tab; onTab: (t: Tab) => void; claimable: number }) {
   const selectRef = useRef<HTMLSelectElement>(null)
   const i = TABS.indexOf(tab)
@@ -136,23 +158,24 @@ function CategoryNav({ tab, onTab, claimable }: { tab: Tab; onTab: (t: Tab) => v
   }
   return (
     <>
-      <div role="tablist" aria-label={t('v3shop.nav.label')} className="mobile:hidden! hidden flex-wrap gap-1 rounded-(--r-card) bg-(--surface) p-2 shadow-(--shadow-card) @min-[1024px]/page:flex">
-        {TABS.map((tb) => (
-          <button
-            key={tb}
-            type="button"
-            role="tab"
-            aria-selected={tab === tb}
-            onClick={() => onTab(tb)}
-            className={cn(
-              'inline-flex min-h-10 items-center gap-1.5 rounded-(--r-pill) px-3.5 text-[13px] font-semibold focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-(--focus) focus-visible:outline-solid',
-              tab === tb ? 'bg-foreground text-white dark:bg-(--sel) dark:text-foreground' : 'text-foreground hover:bg-(--fill)',
-            )}
-          >
-            {t(TAB_LABEL[tb])}
-            {tb === 'missions' && claimable > 0 && <span className="text-primary tabular-nums">{claimable}</span>}
-          </button>
-        ))}
+      <div className="mobile:hidden! hidden rounded-(--r-card) bg-(--surface) shadow-(--shadow-card) @min-[1024px]/page:block">
+        <Segmented
+          role="tablist"
+          aria-label={t('v3shop.nav.label')}
+          value={tab}
+          onValueChange={onTab}
+          className="flex-wrap rounded-(--r-card)"
+          itemClassName="px-3.5 text-[13px]"
+          options={TABS.map((tb) => ({
+            value: tb,
+            label: (
+              <>
+                {t(TAB_LABEL[tb])}
+                {tb === 'missions' && claimable > 0 && <span className="text-muted-foreground tabular-nums">{claimable}</span>}
+              </>
+            ),
+          }))}
+        />
       </div>
       <div className="mobile:flex! flex flex-col gap-2 @min-[1024px]/page:hidden">
         <label className="relative flex min-h-12 w-full items-center gap-2 rounded-(--r-pill) bg-(--fill) px-3.5 text-[15px] phone:text-base">
@@ -235,6 +258,11 @@ function Aside({ view, rows, onReload, onTab }: { view: MissionsView | null; row
         {rows !== null && recent.length === 0 && <p className="text-muted-foreground mt-1 mb-0 text-xs">{t('v3shop.ledger.empty')}</p>}
         {recent.map((r, i) => (
           <div key={`${r.ts}-${i}`} className={cn('flex items-center gap-2.5 py-2', i > 0 && 'border-t border-(--line)')}>
+            {/* 들어옴 ＋ 초록 · 나감 － 회색 (시안 shop aside hist) */}
+            <Badge variant={r.amount > 0 ? 'ok' : 'neutral'} className="w-7 shrink-0 justify-center px-0">
+              <span aria-hidden>{r.amount > 0 ? '＋' : '－'}</span>
+              <span className="sr-only">{t(r.amount > 0 ? 'v3shop.ledger.inMark' : 'v3shop.ledger.outMark')}</span>
+            </Badge>
             <div className="min-w-0 flex-1">
               <b className="block truncate text-[13px] font-semibold">{ledgerLabel(r)}</b>
               <span className="text-muted-foreground text-xs">{fmtWhen(r.ts, now)}</span>

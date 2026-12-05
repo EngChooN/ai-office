@@ -519,7 +519,7 @@ export default {
   'nav.manuals': { ko: '매뉴얼실', en: 'Manuals', ja: 'マニュアル室', zh: '手册室' },
   'nav.schedule': { ko: '예약 업무', en: 'Scheduled tasks', ja: '予約業務', zh: '定时任务' },
   'nav.report': { ko: '보고서', en: 'Reports', ja: 'レポート', zh: '报告' },
-  'nav.payroll': { ko: '비용', en: 'Costs', ja: 'コスト', zh: '费用' },
+  'nav.payroll': { ko: 'AI 사용 비용', en: 'AI usage cost', ja: 'AI利用コスト', zh: 'AI使用费用' },
   'nav.shop': { ko: '상점', en: 'Shop', ja: 'ショップ', zh: '商店' },
   'nav.settings': { ko: '설정·꾸미기', en: 'Settings & decor', ja: '設定・デコ', zh: '设置与装饰' },
   'nav.updates': { ko: '업데이트 소식', en: "What's new", ja: 'アップデート情報', zh: '更新动态' },

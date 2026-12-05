@@ -153,7 +153,13 @@ export function LevelUp({ isBusy }: { isBusy: boolean }) {
 
   return (
     <Dialog open onOpenChange={(open) => !open && close()}>
-      <DialogContent>
+      {/* 저절로 뜨는 창이라 첫 링크('상점에서 보기')에 초점을 주면 마우스 사용자에게도 포커스 테두리가 보인다 → 창에 초점, Tab부터 테두리 (WhatsNew와 같게) */}
+      <DialogContent
+        onOpenAutoFocus={(e) => {
+          e.preventDefault()
+          ;(e.currentTarget as HTMLElement | null)?.focus({ preventScroll: true })
+        }}
+      >
         <DialogHeader className="pr-8">
           <DialogTitle>{t(josaIsI(level) ? 'v3lvl.title.i' : 'v3lvl.title.ga', { level })}</DialogTitle>
           <DialogDescription>{isMulti && !isRevamp ? t('v3lvl.descMulti', { from, level, n: gained.length }) : isRevamp ? t('levelUp.revamp.levels', { max: MAX_LEVEL }) : t('v3lvl.desc')}</DialogDescription>
@@ -220,11 +226,15 @@ export function LevelUp({ isBusy }: { isBusy: boolean }) {
         <p className="text-muted-foreground phone:text-base m-0 text-xs">
           {isMulti ? <IconText text={t('levelUp.drawerNote')} size={14} /> : t('v3lvl.note')}
         </p>
-        <DialogFooter>
+        {/* 시안 dlg-system levelup-multi: [사무실에서 보기]는 왼쪽 끝, [하던 업무 계속]은 오른쪽 끝 (폰은 둘이 줄을 나눠 채운다) */}
+        <DialogFooter className="items-center">
           {isMulti && (
-            <Button variant="secondary" onClick={() => goTo('map')}>
-              {t('v3lvl.toOfficeBtn')}
-            </Button>
+            <>
+              <Button variant="secondary" onClick={() => goTo('map')}>
+                {t('v3lvl.toOfficeBtn')}
+              </Button>
+              <span aria-hidden className="phone:hidden flex-1" />
+            </>
           )}
           <Button onClick={close}>{t('v3lvl.continue')}</Button>
         </DialogFooter>

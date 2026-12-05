@@ -1,27 +1,23 @@
-import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
-import { BellIcon, BriefcaseIcon, ChevronUpIcon, CircleEllipsisIcon, CoinsIcon, PlayIcon, SearchIcon, UserPlusIcon } from 'lucide-react'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { BellIcon, BriefcaseIcon, ChevronUpIcon, CircleEllipsisIcon, SearchIcon, UserPlusIcon } from 'lucide-react'
 import { SwitchTrack } from '@/components/ui/switch'
 import { cn } from '@/lib/utils'
 import { MOD_KEY } from '@/lib/platform'
 import { IS_REMOTE_SCREEN } from '@/shell'
 import { useOffice, useWorkMode } from '@/store'
-import { chipEngines } from '@shared/planUsageChip'
-import { fmtNumber, t } from '@shared/i18n'
+import { t } from '@shared/i18n'
 import { NAV_GROUPS, useNavBadges, useOpenGroup, type NavGroup } from './nav'
 import { NAV_GROUP_DEFS, groupBadge, groupOfView, visibleGroups } from './navGroups'
 import { useUpdateBadge } from './AppUpdate'
-import { FeedbackButton } from './FeedbackButton'
-import { DonateButton } from './DonateButton'
 import { WorkspaceSwitcher } from './workspace/WorkspaceSwitcher'
 import { AutoApproveBadge } from './AutoApprove'
 import { HelpButton } from './HelpMenu'
-import { PlanUsageChip } from './PlanUsageCard'
-import { TutorialChip, useIsTutorialRunning } from './Tutorial'
+import { TutorialChip, useIsTutorialRunning, useTutorialStep } from './Tutorial'
 
 // PC 왼쪽 메뉴판 (시안 kit.js R.shell의 side + theme.css .side). 맨 위 막대가 없어서 옛 위 막대 요소를 여기에 모은다:
 //  위 — 맥 신호등 자리(창 끌기) · 로고(연결 PC 바꾸기) · 찾기·비서에게 묻기(⌘K)
 //  가운데 — 주 메뉴 5개 + 더보기(보조 메뉴 9개는 접어 둔다. 보조 화면에 있을 때만 펼친 채로 — 시안 .side.open)
-//  아래 — 연습 중·자동 승인·일하는 중·확인 필요(있을 때만) · 코인·AI 사용량 · 직원 추가·도움말 · 업무 모드·의견·후원
+//  아래 — 연습 중·자동 승인·확인 필요(있을 때만) · 업무 모드 + ? 도움말 한 줄 (시안 sfoot)
 
 /** 글자 메뉴(176·208) 폭인지 — 1024 미만은 아이콘 줄 72 (시안 @media min-width:1024px) */
 const WIDE_QUERY = '(min-width: 1024px)'
@@ -81,6 +77,24 @@ export function Sidebar() {
   }, [view, isSubPage])
   const isOpen = isSubPage || isExpanded || isGuiding
   const canCollapse = !isSubPage && !isGuiding
+  // 메뉴 목록이 위·아래로 넘쳤는지 (넘친 쪽 끝을 흐리게)
+  const scrollRef = useRef<HTMLDivElement>(null)
+  const [edges, setEdges] = useState({ top: false, bottom: false })
+  const updateEdges = () => {
+    const el = scrollRef.current
+    if (!el) return
+    const next = { top: el.scrollTop > 1, bottom: el.scrollTop + el.clientHeight < el.scrollHeight - 1 }
+    setEdges((prev) => (prev.top === next.top && prev.bottom === next.bottom ? prev : next))
+  }
+  useEffect(() => {
+    const el = scrollRef.current
+    if (!el || typeof ResizeObserver !== 'function') return
+    const ro = new ResizeObserver(updateEdges)
+    ro.observe(el)
+    for (const child of Array.from(el.children)) ro.observe(child)
+    updateEdges()
+    return () => ro.disconnect()
+  })
   const subBadge = subs.reduce((n, g) => n + groupBadge(g, badges, isWorkMode), 0)
   const hasUpdateInSubs = !!newVersion && subs.some((g) => g.id === 'config')
 
@@ -138,8 +152,20 @@ export function Sidebar() {
         </div>
       )}
       <SearchButton isWide={isWide} />
-      {/* 창이 낮으면 메뉴만 스크롤하고 아래 줄은 남긴다. 포커스 테두리가 잘리지 않게 안쪽 여백을 둔다 */}
-      <div className="-m-1 flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto p-1 [scrollbar-width:none]">
+      {/* 창이 낮으면 메뉴 목록만 스크롤하고 찾기칸·아래 줄은 남긴다. 포커스 테두리가 잘리지 않게 옆·아래만 안쪽 여백(위로 넓히면 찾기칸 밑으로 겹쳐 보인다).
+          넘친 쪽 끝은 흐려지게 해서 잘린 항목이 찾기칸·아래 줄에 붙어 보이지 않게 한다 */}
+      <div
+        ref={scrollRef}
+        onScroll={updateEdges}
+        className={cn(
+          'flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto px-1 pb-1 -mx-1 [scrollbar-width:none]',
+          edges.top && edges.bottom
+            ? '[mask-image:linear-gradient(transparent,#000_24px,#000_calc(100%-24px),transparent)]'
+            : edges.top
+              ? '[mask-image:linear-gradient(transparent,#000_24px)]'
+              : edges.bottom && '[mask-image:linear-gradient(#000_calc(100%-24px),transparent)]',
+        )}
+      >
         {mains.map((g) => item(g, false))}
         {subs.length > 0 &&
           (isOpen ? (
@@ -212,119 +238,59 @@ function SearchButton({ isWide }: { isWide: boolean }) {
   )
 }
 
-/** 메뉴판 맨 아래: 옛 위 막대의 상태·버튼 + 업무 모드·의견·후원 */
+/** 메뉴판 맨 아래 (시안 R.shell sfoot: '업무 모드' 한 줄). 메뉴 목록이 1400×900에서 '더 보기'를 펼쳐도 다 보이게 줄였다.
+ *  켜져 있을 때만 작게 — 연습 중·자동 승인·확인 필요 n. 연습의 '직원 추가' 단계에서만 직원 추가 버튼(안내가 가리킬 곳).
+ *  옮긴 것: 코인 → 상점, AI 사용량 → AI 사용 비용, 직원 추가 → 직원·조직 머리, 일하는 중 → 오늘의 업무 '진행 중', 의견·후원 → 설정 › 앱 정보.
+ *  ? 도움말(지금 화면 설명·둘러보기·연습)은 업무 모드 줄 오른쪽 작은 버튼으로 남긴다 */
 function SideFoot({ isWide }: { isWide: boolean }) {
   const setView = useOffice((s) => s.setView)
   const setHireOpen = useOffice((s) => s.setHireOpen)
-  const staff = useOffice((s) => s.staff)
-  const funds = useOffice((s) => s.funds)
-  const isWorkMode = useWorkMode()
-  const planUsage = useOffice((s) => s.planUsage)
-  const codexUsage = useOffice((s) => s.codexUsage)
-  const usageEngines = useMemo(
-    () => chipEngines({ claude: planUsage, codex: codexUsage ?? [] }, new Set(staff.map((s) => s.provider))),
-    [planUsage, codexUsage, staff],
-  )
-  const waitingCount = staff.filter((s) => s.status === 'waiting').length
+  const waitingCount = useOffice((s) => s.staff.filter((x) => x.status === 'waiting').length)
+  const isHireStep = useTutorialStep() === 'p1'
   const attentionLabel = t('shell.needsAttention', { n: waitingCount })
-  // 일하는 중 n (시안 shell progress: 머리 오른쪽 '▶ 일하는 중 3') — 메뉴판 아래 상태 줄로. 누르면 오늘의 업무(진행 중)
-  const workingCount = staff.filter((s) => s.status === 'working').length
-  const workingTitle = t('v3shell.workingTitle', { n: workingCount })
-  // 게임 돈은 코인 (₩는 진짜 돈 — AI 사용 비용에만)
-  const coinText = fmtNumber(Math.round(funds))
-  const coinLabel = t('v3shell.coin', { n: coinText })
   const iconBtn = 'hover:bg-fill relative flex size-10 shrink-0 items-center justify-center rounded-full'
 
   if (!isWide) {
-    // 좁은 메뉴판: 아이콘만 (이름은 title·aria-label). 사용량·연습 표시·업무 모드·의견·후원은 각 화면(AI 사용 비용·설정)에 있다
+    // 좁은 메뉴판(72): 아이콘만 (이름은 title·aria-label). 업무 모드·도움말은 설정 화면에 있다
     return (
-      <div className="border-line mt-1 flex shrink-0 flex-col items-center gap-1 border-t pt-2">
+      <div className="flex shrink-0 flex-col items-center gap-1 empty:hidden">
         <AutoApproveBadge variant="compact" />
-        {workingCount > 0 && (
-          <button type="button" className={cn(iconBtn, 'text-primary')} onClick={() => setView('today')} aria-label={workingTitle} title={workingTitle}>
-            <PlayIcon className="size-5" aria-hidden />
-            <NavCount n={workingCount} />
-          </button>
-        )}
         {waitingCount > 0 && (
           <button type="button" className={cn(iconBtn, 'text-status-waiting')} onClick={() => setView('inbox')} aria-label={attentionLabel} title={attentionLabel}>
             <BellIcon className="size-5" aria-hidden />
             <NavCount n={waitingCount} />
           </button>
         )}
-        {!isWorkMode && (
-          <button type="button" className={cn(iconBtn, 'text-primary')} onClick={() => setView('shop')} aria-label={coinLabel} title={coinLabel}>
-            <CoinsIcon className="size-5" aria-hidden />
+        {isHireStep && (
+          <button type="button" className={cn(iconBtn, 'text-primary')} onClick={() => setHireOpen(true)} data-tour="hire" aria-label={t('shell.hire')} title={t('shell.hire')}>
+            <UserPlusIcon className="size-5" aria-hidden />
           </button>
         )}
-        <button type="button" className={cn(iconBtn, 'text-primary')} onClick={() => setHireOpen(true)} data-tour="hire" aria-label={t('shell.hire')} title={t('shell.hire')}>
-          <UserPlusIcon className="size-5" aria-hidden />
-        </button>
-        <HelpButton className="size-8" />
       </div>
     )
   }
 
+  const small = 'hover:bg-fill flex min-h-8 shrink-0 items-center gap-2 rounded-full px-3 text-left text-xs font-semibold'
   return (
-    <div className="border-line mt-1 flex shrink-0 flex-col gap-1 border-t pt-2">
-      {/* 지금 상태 — 있을 때만 (옛 위 막대 오른쪽) */}
+    <div className="border-line mt-1 flex shrink-0 flex-col gap-0.5 border-t pt-1.5">
+      {/* 지금 상태 — 켜져 있을 때만 */}
       <TutorialChip />
       <AutoApproveBadge />
-      {workingCount > 0 && (
-        <button
-          type="button"
-          onClick={() => setView('today')}
-          title={workingTitle}
-          className="text-primary hover:bg-fill flex min-h-9 shrink-0 items-center gap-2 rounded-full px-3 text-left text-[13px] font-bold"
-        >
-          <PlayIcon className="size-4 shrink-0" aria-hidden />
-          <span className="min-w-0 truncate">{t('v3shell.working', { n: workingCount })}</span>
-        </button>
-      )}
       {waitingCount > 0 && (
-        <button
-          type="button"
-          onClick={() => setView('inbox')}
-          className="text-status-waiting hover:bg-fill flex min-h-9 shrink-0 items-center gap-2 rounded-full px-3 text-left text-[13px] font-semibold"
-        >
-          <BellIcon className="size-4 shrink-0" aria-hidden />
+        <button type="button" onClick={() => setView('inbox')} className={cn(small, 'text-status-waiting')}>
+          <BellIcon className="size-3.5 shrink-0" aria-hidden />
           <span className="min-w-0 truncate">{attentionLabel}</span>
         </button>
       )}
-      {/* 코인(게임 속 돈, 누르면 상점) · AI 사용량(누르면 AI 사용 비용) */}
-      {(!isWorkMode || usageEngines.length > 0) && (
-        <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 px-1">
-          {!isWorkMode && (
-            <button
-              type="button"
-              onClick={() => setView('shop')}
-              className="bg-fill hover:bg-fill-hover flex h-7 shrink-0 items-center gap-1 rounded-full px-2.5 text-xs font-semibold tabular-nums"
-              aria-label={coinLabel}
-              title={coinLabel}
-            >
-              <CoinsIcon className="text-primary size-3.5 shrink-0" aria-hidden />
-              {coinText}
-            </button>
-          )}
-          <PlanUsageChip engines={usageEngines} onOpen={() => setView('payroll')} />
-        </div>
-      )}
-      <div className="flex shrink-0 items-center gap-1">
-        <button
-          type="button"
-          onClick={() => setHireOpen(true)}
-          data-tour="hire"
-          className="text-primary hover:bg-fill flex min-h-9 min-w-0 flex-1 items-center gap-2 rounded-full px-3 text-left text-[13px] font-semibold"
-        >
-          <UserPlusIcon className="size-4 shrink-0" aria-hidden />
+      {isHireStep && (
+        <button type="button" onClick={() => setHireOpen(true)} data-tour="hire" className={cn(small, 'text-primary')}>
+          <UserPlusIcon className="size-3.5 shrink-0" aria-hidden />
           <span className="min-w-0 truncate">{t('shell.hire')}</span>
         </button>
-        <HelpButton className="size-8" />
-      </div>
-      <div className="border-line flex shrink-0 flex-col gap-0.5 border-t pt-1">
+      )}
+      <div className="flex shrink-0 items-center gap-1">
         {!IS_REMOTE_SCREEN && <WorkModeRow />}
-        <FeedbackButton />
-        <DonateButton />
+        <HelpButton className={cn('size-8', IS_REMOTE_SCREEN && 'ml-auto')} />
       </div>
     </div>
   )
@@ -335,7 +301,7 @@ function SideFoot({ isWide }: { isWide: boolean }) {
 function WorkModeRow() {
   const isWorkMode = useWorkMode()
   return (
-    <div data-slot="work-mode-row" className="shrink-0">
+    <div data-slot="work-mode-row" className="min-w-0 flex-1">
       <button
         type="button"
         role="switch"

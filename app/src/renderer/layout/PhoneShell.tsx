@@ -36,7 +36,9 @@ const WORK_TABS: View[] = PHONE_TABS
 const NOTICE_MS = 4000
 const RECONNECTED_MS = 1500
 
-const labelOf = (view: View) => (view === 'updates' ? t('shell.updates') : (NAV_ITEMS.find((i) => i.view === view)?.label ?? ''))
+/** 위 막대 제목. 직원·조직 묶음(직원 목록·팀 구성)은 묶음 이름 — 시안 staff.js·org.js 폰 제목 '직원·조직' (두 화면은 아래 묶음 탭으로 옮겨 다닌다) */
+const labelOf = (view: View) =>
+  view === 'updates' ? t('shell.updates') : view === 'dashboard' || view === 'org' ? t('navGroup.staffOrg') : (NAV_ITEMS.find((i) => i.view === view)?.label ?? '')
 
 export function PhoneShell({ children }: { children?: React.ReactNode }) {
   const view = useOffice((s) => s.view)
@@ -125,6 +127,8 @@ function PhoneTopBar() {
   const hasSecretaryMessages = useOffice((s) => (s.secretary?.messages.length ?? 0) > 0)
   // 연습 '직원 추가' 단계는 이 버튼(data-tour=hire)을 가리킨다 — 그때만 보인다. 평소 직원 추가는 더보기 › 직원 화면의 ＋
   const isHireStep = useTutorialStep() === 'p1'
+  // 직원 목록 화면: 머리 버튼은 찾기 + ＋(직원 추가) 두 개 (시안 staff.js phoneActions — ✨ 대신 ＋, 아이콘 1~2개 규칙)
+  const isStaffList = view === 'dashboard'
   // 좌우 분할 대화방: 찾기·방 지우기를 같은 유리 알약에 더한다
   const isSplitChat = useIsSplit() && view === 'chat'
   const chatRoom = useChatRoom()
@@ -145,7 +149,7 @@ function PhoneTopBar() {
         )}
         {isSplitChat && chatRoom?.kind === 'group' && <GroupRoomDeleteButton room={chatRoom} />}
         {/* 비서 ✨: 업무 보드와 비서 자신은 시안대로 뺀다 (다른 화면 머리·⌘K 찾기 시트에서 열 수 있다) */}
-        {view !== 'board' && view !== 'secretary' && (
+        {view !== 'board' && view !== 'secretary' && !isStaffList && (
           <Button size="icon" variant="ghost" className={HEADER_ICON} onClick={() => setView('secretary')} aria-label={t('shell.secretary')}>
             <SparklesIcon className="size-5" />
           </Button>
@@ -167,10 +171,16 @@ function PhoneTopBar() {
             <Trash2Icon className="size-5" />
           </Button>
         )}
-        {isHireStep && (
-          <Button size="icon" variant="ghost" className={HEADER_ICON} onClick={() => setHireOpen(true)} aria-label={t('shell.hire')} data-tour="hire">
-            <UserPlusIcon className="size-5" />
+        {isStaffList ? (
+          <Button size="icon" variant="ghost" className={HEADER_ICON} onClick={() => setHireOpen(true)} aria-label={t('v3staff.add')} data-tour={isHireStep ? 'hire' : undefined}>
+            <PlusIcon className="size-5" />
           </Button>
+        ) : (
+          isHireStep && (
+            <Button size="icon" variant="ghost" className={HEADER_ICON} onClick={() => setHireOpen(true)} aria-label={t('shell.hire')} data-tour="hire">
+              <UserPlusIcon className="size-5" />
+            </Button>
+          )
         )}
       </div>
     </header>

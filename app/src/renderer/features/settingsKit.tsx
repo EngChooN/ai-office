@@ -48,6 +48,27 @@ export function useSaveSetting() {
   return useCallback((key: string, patch: Partial<Settings>) => void markSaved(key, () => window.office.updateSettings(patch)), [markSaved])
 }
 
+/**
+ * 머리 오른쪽 저장 상태 (시안 settings head .saved): "✓ 모든 변경 저장됨 · 14:20".
+ * 이번에 바꾼 것이 없으면 시각 없이, 저장 못 한 줄이 있으면 "! 저장하지 못한 설정 n건"
+ */
+export function SavedStatus({ className }: { className?: string }) {
+  const notes = Object.values(useContext(SavedContext)?.notes ?? {})
+  const errN = notes.filter((n) => n.kind === 'err').length
+  const lastAt = Math.max(0, ...notes.map((n) => (n.kind === 'ok' ? n.at : 0)))
+  if (errN > 0)
+    return (
+      <span role="alert" className={cn('text-xs leading-[18px] font-semibold text-(--err)', className)}>
+        {t('v3set.savedAllFail', { n: errN })}
+      </span>
+    )
+  return (
+    <span role="status" className={cn('text-xs leading-[18px] font-semibold text-(--ok)', className)}>
+      {lastAt > 0 ? t('v3set.savedAllAt', { time: fmtDate(lastAt, { hour: '2-digit', minute: '2-digit', hour12: false }) }) : t('v3set.savedAll')}
+    </span>
+  )
+}
+
 function RowNoteLine({ rowKey }: { rowKey?: string }) {
   const note = useContext(SavedContext)?.notes[rowKey ?? '']
   if (!rowKey || !note) return null

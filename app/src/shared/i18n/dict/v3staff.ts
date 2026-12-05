@@ -7,6 +7,8 @@ export default {
   'v3staff.list.title': { ko: '직원', en: 'Staff', ja: 'スタッフ', zh: '员工' },
   'v3staff.list.doneToday': { ko: '오늘 끝낸 일 {n}건 ›', en: '{n} done today ›', ja: '今日終えた仕事 {n}件 ›', zh: '今天完成 {n} 项 ›' },
   'v3staff.search': { ko: '이름·직무 찾기', en: 'Search name or role', ja: '名前・職務で探す', zh: '按姓名·职务查找' },
+  'v3staff.sum.wait': { ko: '확인', en: 'Check', ja: '確認', zh: '待确认' },
+  'v3staff.sum.err': { ko: '문제', en: 'Problem', ja: '問題', zh: '问题' },
   'v3staff.filter.status': { ko: '상태 거르기', en: 'Filter by status', ja: '状態で絞り込み', zh: '按状态筛选' },
   'v3staff.filter.statusAll': { ko: '상태: 전체', en: 'Status: all', ja: '状態: すべて', zh: '状态：全部' },
   'v3staff.filter.statusIs': { ko: '상태: {name}', en: 'Status: {name}', ja: '状態: {name}', zh: '状态：{name}' },

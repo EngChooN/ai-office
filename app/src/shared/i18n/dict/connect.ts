@@ -125,5 +125,6 @@ export default {
   'connect.fail.at': { ko: '{time} · {ip}', en: '{time} · {ip}', ja: '{time} · {ip}', zh: '{time} · {ip}' },
   'connect.qr.left': { ko: '{time} 남음', en: '{time} left', ja: '残り{time}', zh: '剩余 {time}' },
   'connect.qr.expired': { ko: 'QR 유효 시간(5분)이 지났어요. 새 QR을 만들어 찍어 주세요.', en: 'This QR code expired (5 minutes). Make a new one and scan it.', ja: 'QRの有効時間(5分)が過ぎました。新しいQRを作って読み取ってください。', zh: '二维码已过期（5 分钟）。请生成新的二维码再扫描。' },
+  'connect.qr.expiredBadge': { ko: '! 만료됨', en: '! Expired', ja: '! 期限切れ', zh: '! 已过期' },
   'connect.qr.renew': { ko: 'QR 새로 만들기', en: 'Make a new QR code', ja: 'QRを作り直す', zh: '重新生成二维码' },
 } satisfies Record<string, Entry>

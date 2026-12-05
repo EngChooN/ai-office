@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react'
-import { ChevronDownIcon, ChevronRightIcon, DownloadIcon, RefreshCwIcon } from 'lucide-react'
+import { ChevronDownIcon, ChevronRightIcon, ChevronUpIcon, DownloadIcon, RefreshCwIcon } from 'lucide-react'
 import { DuoIcon } from '@/components/duo-icon'
 import { Markdown } from '@/components/markdown'
 import { MoreToggle } from '@/components/more-toggle'
@@ -14,7 +14,7 @@ import type { DuoName } from '@shared/iconText'
 import { fmtDate, t, type TKey } from '@shared/i18n'
 import { RELEASES_PAGE_URL } from '@shared/updateCheck'
 import { CanceledNote, DownloadProgress, fmtMb, InstallConfirm, InstallError } from './AppUpdate'
-import { EmptyCard, FailBox, LoadingNote, Pane, StatusBadge } from './today/parts'
+import { EmptyCard, FailBox, LoadingNote, Pane, SectionHead, StatusBadge } from './today/parts'
 
 type DetailKind = 'feature' | 'improve' | 'fix'
 const DETAIL_KINDS: DetailKind[] = ['feature', 'improve', 'fix']
@@ -160,6 +160,63 @@ function ReleaseRow({ release, isUntrusted = false }: { release: Release; isUntr
         </div>
       )}
     </div>
+  )
+}
+
+/** 마크다운 기호를 뗀 한 줄 (지난 버전 줄의 요약) */
+const plainLine = (text: string) => text.replace(/\*\*|__|`/g, '').replace(/\[([^\]]+)\]\([^)]*\)/g, '$1').trim()
+
+/** 지난 버전 한 줄 요약: '한눈에 보기' 첫 줄, 없으면 상세 첫 줄 */
+function firstLine(release: Release) {
+  const summary = release.sections.find((s) => s.kind === 'summary')
+  const first = summary ? summaryItems(summary.body)[0]?.text : release.sections.flatMap((s) => s.body.split('\n')).find((l) => /^[-*] /.test(l))?.slice(2)
+  return first ? plainLine(first) : ''
+}
+
+/**
+ * 지난 버전 (시안 updates oldList): 카드 하나 안에 버전마다 한 줄 — 'v1.10.0 · 11월 20일' + 요약 한 줄 + [펼치기].
+ * 펼치면 그 줄 아래에 바뀐 점을 그대로 연다
+ */
+function PastList({ releases }: { releases: Release[] }) {
+  const [openVersions, setOpenVersions] = useState<ReadonlySet<string>>(() => new Set())
+  const toggle = (v: string) =>
+    setOpenVersions((cur) => {
+      const next = new Set(cur)
+      if (next.has(v)) next.delete(v)
+      else next.add(v)
+      return next
+    })
+  return (
+    <Pane>
+      <SectionHead title={t('updates.past')} n={releases.length} note={t('v3upd.past.note')} />
+      <div className="mt-2 border-t border-(--line)">
+        {releases.map((r) => {
+          const isOpen = openVersions.has(r.version)
+          const line = firstLine(r)
+          const panelId = `past-${r.version}`
+          return (
+            <div key={r.version} className="border-t border-(--line) first:border-t-0">
+              <div className="phone:min-h-16 flex min-h-14 flex-wrap items-center gap-3 px-4 py-2">
+                <div className="min-w-0 flex-[1_1_200px]">
+                  <b className="phone:text-base text-sm leading-5 font-semibold">v{r.version}</b>
+                  {r.date && <span className="text-muted-foreground phone:text-base text-xs"> · {shortDate(r.date)}</span>}
+                  {line && <span className="text-muted-foreground phone:text-base block truncate text-xs leading-[18px]">{line}</span>}
+                </div>
+                <Button variant="ghost" size="sm" aria-expanded={isOpen} aria-controls={panelId} aria-label={`v${r.version} ${t(isOpen ? 'v3upd.past.close' : 'v3upd.past.open')}`} onClick={() => toggle(r.version)}>
+                  {isOpen ? <ChevronUpIcon /> : <ChevronDownIcon />}
+                  {t(isOpen ? 'v3upd.past.close' : 'v3upd.past.open')}
+                </Button>
+              </div>
+              {isOpen && (
+                <div id={panelId} className="px-4 pb-4">
+                  <ReleaseNotes release={r} />
+                </div>
+              )}
+            </div>
+          )
+        })}
+      </div>
+    </Pane>
   )
 }
 
@@ -374,17 +431,7 @@ export function UpdatesPage() {
               </Pane>
             )
           })}
-          {past.length > 0 && (
-            <>
-              <div className="text-muted-foreground phone:text-base mt-2 flex items-center gap-3 text-xs font-semibold">
-                {t('updates.past')}
-                <span className="flex-1 border-t border-(--line)" />
-              </div>
-              {past.map((r) => (
-                <ReleaseRow key={r.version} release={r} />
-              ))}
-            </>
-          )}
+          {past.length > 0 && <PastList releases={past} />}
         </div>
         {canCheck && (
           <aside className="flex min-w-0 flex-col gap-4 @min-[1024px]/page:sticky @min-[1024px]/page:top-(--page-head-h)">

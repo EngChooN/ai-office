@@ -27,8 +27,15 @@ const STATUS_LABEL: Record<Exclude<StaffStatusFilter, 'all'>, TKey> = {
   work: 'v3staff.badge.work',
   rest: 'v3staff.badge.rest',
 }
+/** 요약 줄은 짧은 이름 (시안 '⏳ 확인 6 · ! 문제 1 · ▶ 일하는 중 29 · – 쉬는 중 12' — 390폭에서 한 줄) */
+const SUMMARY_LABEL: Record<Exclude<StaffStatusFilter, 'all'>, TKey> = {
+  wait: 'v3staff.sum.wait',
+  err: 'v3staff.sum.err',
+  work: 'v3staff.badge.work',
+  rest: 'v3staff.badge.rest',
+}
 const SUMMARY_TONE: Record<Exclude<StaffStatusFilter, 'all'>, Tone> = { wait: 'wait', err: 'err', work: 'info', rest: 'neutral' }
-const SUMMARY_ORDER = ['err', 'wait', 'work', 'rest'] as const
+const SUMMARY_ORDER = ['wait', 'err', 'work', 'rest'] as const
 
 export function Dashboard() {
   const isLoaded = useOffice((s) => s.isLoaded)
@@ -78,6 +85,8 @@ export function Dashboard() {
     <Page
       title={t('navGroup.staffOrg')}
       description={isLoaded ? t('v3staff.desc', { n: fmtNumber(staff.length) }) : undefined}
+      // 폰은 직원 추가를 위 막대 ＋로 (PhoneShell, 시안 staff.js phoneActions: 찾기 + ＋)
+      isPhoneHeadHidden
       actions={
         <Button onClick={() => setHireOpen(true)}>
           <UserPlusIcon /> {t('v3staff.add')}
@@ -120,27 +129,29 @@ export function Dashboard() {
                   {doneToday > 0 && <MoreLink onClick={() => setView('report')}>{t('v3staff.list.doneToday', { n: fmtNumber(doneToday) })}</MoreLink>}
                 </div>
                 {/* 요약 줄 — 누르면 그 상태만 (다시 누르면 전체) */}
-                <div className="phone:text-base flex flex-wrap gap-x-3 gap-y-1 px-4 pb-3 text-[13px] leading-5">
+                {/* 폰은 꺾지 않고 한 줄 (넘치면 가로로 밀어 본다) */}
+                <div className="phone:flex-nowrap phone:gap-x-3.5 phone:overflow-x-auto phone:text-[15px] phone:[scrollbar-width:none] flex flex-wrap gap-x-3 gap-y-1 px-4 pb-3 text-[13px] leading-5">
                   {SUMMARY_ORDER.filter((k) => counts[k] > 0).map((k) => (
                     <button
                       key={k}
                       type="button"
                       aria-pressed={filter.status === k}
                       onClick={() => update({ status: filter.status === k ? 'all' : k })}
-                      className={cn('focus-ring text-muted-foreground phone:min-h-12 min-h-7 rounded hover:underline', filter.status === k && 'text-foreground underline')}
+                      aria-label={`${t(STATUS_LABEL[k])} ${fmtNumber(counts[k])}`}
+                      className={cn('focus-ring text-muted-foreground phone:min-h-11 min-h-7 shrink-0 rounded whitespace-nowrap hover:underline', filter.status === k && 'text-foreground underline')}
                     >
                       <ToneMark tone={SUMMARY_TONE[k]} className="mr-1 inline-block" />
-                      {t(STATUS_LABEL[k])} <b className="text-foreground tabular-nums">{fmtNumber(counts[k])}</b>
+                      {t(SUMMARY_LABEL[k])} <b className="text-foreground tabular-nums">{fmtNumber(counts[k])}</b>
                     </button>
                   ))}
                 </div>
-                {/* 찾기 + 거르기 (많으면 팀 거르기도) */}
-                <div className="flex flex-wrap gap-2 px-4 pb-3">
+                {/* 찾기 + 거르기 (많으면 팀 거르기도). 폰은 찾기 칸 + '팀: 전체' 한 줄, 상태는 위 요약 줄로 거른다 (시안 staff-many 390) */}
+                <div className="phone:flex-nowrap flex flex-wrap gap-2 px-4 pb-3">
                   <div className="relative min-w-0 flex-[1_1_180px]">
                     <SearchIcon aria-hidden className="text-muted-foreground pointer-events-none absolute top-1/2 left-4 z-10 size-4 -translate-y-1/2" />
                     <Input value={filter.query} onChange={(e) => update({ query: e.target.value })} placeholder={t('v3staff.search')} aria-label={t('v3staff.search')} className="h-10 pl-10" />
                   </div>
-                  <label className="relative inline-flex items-center">
+                  <label className="phone:hidden relative inline-flex items-center">
                     <FilterIcon aria-hidden className="text-muted-foreground pointer-events-none absolute left-4 size-4" />
                     <NativeSelect value={filter.status} onChange={(e) => update({ status: e.target.value as StaffStatusFilter })} aria-label={t('v3staff.filter.status')} className="h-10 pl-10">
                       <option value="all">{t('v3staff.filter.statusAll')}</option>
@@ -152,9 +163,9 @@ export function Dashboard() {
                     </NativeSelect>
                   </label>
                   {(isMany || hiredTeams.length > 1 || filter.team !== TEAM_ALL) && hiredTeams.length > 0 && (
-                    <label className="relative inline-flex items-center">
+                    <label className="phone:max-w-[44%] relative inline-flex min-w-0 shrink-0 items-center">
                       <FilterIcon aria-hidden className="text-muted-foreground pointer-events-none absolute left-4 size-4" />
-                      <NativeSelect value={filter.team} onChange={(e) => update({ team: e.target.value })} aria-label={t('v3staff.filter.team')} className="h-10 pl-10">
+                      <NativeSelect value={filter.team} onChange={(e) => update({ team: e.target.value })} aria-label={t('v3staff.filter.team')} className="phone:w-full phone:min-w-0 phone:truncate h-10 pl-10">
                         <option value={TEAM_ALL}>{t('v3staff.filter.teamAll')}</option>
                         {hiredTeams.map((tm) => (
                           <option key={tm.id} value={tm.id}>

@@ -295,6 +295,33 @@ function SubHead({ title, note }: { title: string; note?: string }) {
   )
 }
 
+/** 머리 '물건 찾기' 결과: 모든 분류에서 이름·설명에 찾는 말이 든 물건 (시즌이 지난 한정판은 가진 것만) */
+export function SearchResults({ query, onClear }: { query: string; onClear: () => void }) {
+  const owned = useOffice((s) => s.shop.owned)
+  const q = query.trim().toLowerCase()
+  const pool = SHOP_ITEMS.filter((i) => isInSeason(i) || owned[i.id])
+  const found = pool.filter((i) => `${i.name} ${i.description}`.toLowerCase().includes(q))
+  return (
+    <section className="flex flex-col gap-3" aria-live="polite">
+      <SubHead title={t('v3shop.search.title', { q: query.trim() })} note={t('v3shop.search.count', { total: pool.length, n: found.length })} />
+      {found.length > 0 ? (
+        <Grid>
+          {found.map((item) => (
+            <ItemCard key={item.id} item={item} />
+          ))}
+        </Grid>
+      ) : (
+        <Pane pad className="flex flex-col items-center gap-2 py-10 text-center">
+          <b className="phone:text-lg text-base">{t('v3shop.search.none')}</b>
+          <Button variant="secondary" onClick={onClear}>
+            {t('v3shop.search.clear')}
+          </Button>
+        </Pane>
+      )}
+    </section>
+  )
+}
+
 const RARITIES: (Rarity | 'all')[] = ['all', 'common', 'rare', 'legend']
 
 /** 분류 하나의 물건 (거르기 칩 + 카드 격자) */

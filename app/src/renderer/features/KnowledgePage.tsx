@@ -370,7 +370,7 @@ function AuthorFace({ e, author }: { e: KnowledgeEntry; author?: { avatar: numbe
   if (author) return <Face staff={author} size={32} />
   // 대표가 남긴 것(또는 떠난 직원)은 글자 원
   return (
-    <span aria-hidden className="flex size-8 shrink-0 items-center justify-center rounded-full bg-(--sel) text-[11px] font-bold text-(--primary-press) dark:text-primary">
+    <span aria-hidden className="flex size-8 shrink-0 items-center justify-center rounded-full bg-(--fill) text-[11px] font-bold text-(--primary-press) dark:text-primary">
       {(e.staffName || t('knowledge.byMe')).slice(0, 2)}
     </span>
   )
@@ -406,9 +406,19 @@ function KnowledgeDetail({
     <DetailFrame
       crumb={[t('v3know.knowledge.title'), knowledgeKindLabel(e.kind)]}
       title={e.title}
-      badge={<KindPill kind={e.kind} />}
+      // 직원이 남긴 지식만 얼굴 + 이름 — 대표(또는 떠난 직원)는 빈 얼굴 원 없이 이름만 (시안 knowledge 상세: '결정 대표 · 오늘 11:20')
+      badge={
+        author ? (
+          <KindPill kind={e.kind} />
+        ) : (
+          <>
+            <KindPill kind={e.kind} />
+            <b className="text-foreground font-semibold">{e.staffName || t('knowledge.byMe')}</b>
+          </>
+        )
+      }
       staff={author ?? null}
-      name={e.staffName || t('knowledge.byMe')}
+      name={author ? e.staffName || author.name : undefined}
       meta={meta}
       actions={
         <>
@@ -455,8 +465,9 @@ function KnowledgeDetail({
       {e.tags.length > 0 && (
         <DSec title={t('v3know.knowledge.tagsN', { n: e.tags.length })}>
           <div className="flex flex-wrap gap-1.5">
+            {/* 시안 .knowledge-tags span: 회색 알약 · 12px 보통 굵기 · 위아래 3 */}
             {e.tags.map((g) => (
-              <Pill key={g} className="font-normal">
+              <Pill key={g} className="min-h-0 py-[3px] font-normal">
                 #{g}
               </Pill>
             ))}
@@ -498,8 +509,8 @@ function KnowledgeAside({ entries, onTag }: { entries: KnowledgeEntry[]; onTag: 
           <div className="text-muted-foreground phone:text-base mb-2 text-xs font-bold">{t('v3know.knowledge.topTags')}</div>
           <div className="flex flex-wrap gap-1.5">
             {tags.map(([g, n]) => (
-              <button key={g} type="button" onClick={() => onTag(g)} className="phone:text-base phone:min-h-12 min-h-8 rounded-full bg-(--fill) px-2.5 text-xs hover:bg-(--fill-hover) focus-visible:outline-3 focus-visible:outline-(--focus) focus-visible:outline-solid">
-                #{g} <span className="text-muted-foreground tabular-nums">{n}</span>
+              <button key={g} type="button" onClick={() => onTag(g)} className="phone:text-base phone:min-h-12 max-w-full rounded-full bg-(--fill) px-2.5 py-[3px] text-xs leading-[18px] [overflow-wrap:anywhere] hover:bg-(--fill-hover) focus-visible:outline-3 focus-visible:outline-(--focus) focus-visible:outline-solid">
+                #{g} <span className="tabular-nums">{n}</span>
               </button>
             ))}
           </div>

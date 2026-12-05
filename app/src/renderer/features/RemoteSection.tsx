@@ -371,7 +371,15 @@ export function QrPanel({ status }: { status: RemoteStatus }) {
       {isVisible && qr ? (
         <div className="flex gap-4">
           <div className="flex shrink-0 flex-col items-center gap-2">
-            <img src={qr.image} alt={t('remote.qr.alt')} className={cn('size-[180px] rounded bg-white p-1', isExpired && 'opacity-25 grayscale')} />
+            {/* 만료된 QR은 흐리게 + 가운데 '! 만료됨' (시안 phone-app.js qrCard old) */}
+            <div className="relative">
+              <img src={qr.image} alt={t('remote.qr.alt')} className={cn('size-[180px] rounded bg-white p-1', isExpired && 'opacity-25 grayscale')} />
+              {isExpired && (
+                <span className="bg-(--err-bg) text-(--err) absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 rounded-(--r-pill) px-3 py-1 text-xs font-bold whitespace-nowrap">
+                  {t('connect.qr.expiredBadge')}
+                </span>
+              )}
+            </div>
             {expiresAt !== null && !isExpired && (
               <span role="timer" className="text-muted-foreground text-xs font-semibold tabular-nums">
                 {t('connect.qr.left', { time: clockLeft(expiresAt - now) })}

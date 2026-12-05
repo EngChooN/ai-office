@@ -207,10 +207,11 @@ export function settlePet(
   return { bounds: { ...b, x, y }, align };
 }
 
-/** 펼침 창 위치: 캐릭터 옆(왼쪽 우선, 모자라면 오른쪽), 캐릭터 아래쪽에 맞춘다. 높이가 모자라면 줄이고 안에서 스크롤한다 */
-export function placePanel(pet: Rect, area: Rect): Rect {
+/** 펼침 창 위치: 캐릭터 옆(왼쪽 우선, 모자라면 오른쪽), 캐릭터 아래쪽에 맞춘다. 높이는 내용 높이(want, 없으면 최대)를 최소~최대 안에서 쓰고, 화면이 모자라면 줄이고 안에서 스크롤한다 */
+export function placePanel(pet: Rect, area: Rect, want?: number): Rect {
+  const wanted = want && want > 0 ? Math.min(PANEL_SIZE.maxHeight, Math.max(PANEL_SIZE.minHeight, Math.ceil(want))) : PANEL_SIZE.maxHeight;
   const height = Math.max(
-    Math.min(PANEL_SIZE.maxHeight, area.height - SCREEN_MARGIN * 2),
+    Math.min(wanted, area.height - SCREEN_MARGIN * 2),
     Math.min(PANEL_SIZE.minHeight, area.height),
   );
   const width = PANEL_SIZE.width;
@@ -597,6 +598,8 @@ export interface OfficePetApi {
   dragEnd(): void;
   togglePanel(): void;
   closePanel(): void;
+  /** 펼침 창 내용이 바라는 높이(px) — 창을 내용에 맞춰 줄인다 (최소~최대 안) */
+  setPanelHeight(height: number): void;
   openApp(target: PetOpenTarget): void;
   decide(approvalId: string, allow: boolean): Promise<PetDecideResult>;
   /** 질문에 답하기·넘기기 (펼침 창에 알맞은 질문만 — checkPetAnswer·checkPetQuestion) */

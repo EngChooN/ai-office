@@ -15,7 +15,7 @@ import { ConnectCards } from './connect/ConnectSection'
 import { ADV_SECTIONS, SECTION_ID } from './settingsSections'
 import { QuickApprovalToggle } from './QuickChat'
 import { InternalAiRow, PROVIDER_SECTION_ID, ProviderAccountCard } from './ProviderCards'
-import { COMPANY_LEVELS, type DayNight, type HooksStatus, type ThemeId } from '@shared/types'
+import { COMPANY_LEVELS, type DayNight, type EquipmentMcp, type HooksStatus, type ThemeId } from '@shared/types'
 import type { UiMode } from '@shared/uiTheme'
 import { moreTourCount } from './CoachTour'
 import { showToast } from '@/lib/toast'
@@ -27,7 +27,7 @@ import { AppVersionRow } from './AppUpdate'
 import { DemoDaySettings } from './results/DemoDaySettings'
 import { FeedbackButton } from './FeedbackButton'
 import { DonateButton } from './DonateButton'
-import { AdvBox, CardGrid, FullRow, Hint, SavedProvider, SetCard, SetFoot, SetRow, SwitchRow, useMarkSaved, useSaveSetting } from './settingsKit'
+import { AdvBox, CardGrid, FullRow, Hint, SavedProvider, SavedStatus, SetCard, SetFoot, SetRow, SwitchRow, useMarkSaved, useSaveSetting } from './settingsKit'
 import { LANG_NAMES, LANGS, t, type LangSetting, type TKey } from '@shared/i18n'
 
 // 설정 (시안 report/a/settings.js, dev-plan §3 settings): 분류 5개(일반 · AI·업무 · 사무실 · 연결 · 고급 설정).
@@ -284,7 +284,6 @@ function RangeInput({ min, max, step = 1, value, onChange, label, valueText }: {
 function AiCards() {
   const settings = useOffice((s) => s.settings)
   const save = useSaveSetting()
-  const [isToolsOpen, setIsToolsOpen] = useState(false)
   return (
     <>
       <ProviderAccountCard />
@@ -302,15 +301,52 @@ function AiCards() {
         </SetRow>
         <SwitchRow rowKey="isSecretaryBriefOn" label={t('settingsPage.secretaryBrief.title')} desc={t('settingsPage.secretaryBrief.desc')} checked={settings.isSecretaryBriefOn} onChange={(v) => save('isSecretaryBriefOn', { isSecretaryBriefOn: v })} />
         <SwitchRow rowKey="isSecretaryWebOn" label={t('v3set.web.label')} desc={t('v3set.web.desc')} checked={settings.isSecretaryWebOn} onChange={(v) => save('isSecretaryWebOn', { isSecretaryWebOn: v })} />
-        {/* 시안 settings cat-ai: '연결한 서비스 [관리]' — 관리 창은 매뉴얼·지식 쪽 ToolListDialog (직원별 켜고 끄기는 직원 도구 탭) */}
-        <SetRow label={t('v3set.tools.label')} desc={t('v3set.tools.desc')}>
-          <Button size="sm" variant="outline" onClick={() => setIsToolsOpen(true)}>
-            {t('v3set.tools.manage')}
-          </Button>
-        </SetRow>
       </SetCard>
-      <ToolListDialog open={isToolsOpen} onOpenChange={setIsToolsOpen} />
+      <ConnectedServicesCard />
     </>
+  )
+}
+
+/** 연결한 서비스 이름 몇 개만 줄에 ('노션·슬랙 2개 연결됨') — 더 많으면 '외 n' */
+const SERVICE_NAMES_SHOWN = 2
+
+/**
+ * 연결한 서비스 (시안 settings cat-ai 따로 카드): '노션·슬랙 2개 연결됨 [관리]'.
+ * 관리 창은 매뉴얼·지식 쪽 ToolListDialog (직원별 켜고 끄기는 직원 도구 탭). 개수는 그 창과 같은 목록(앱 기본 장비 빼고)
+ */
+function ConnectedServicesCard() {
+  const cwd = useOffice((s) => s.staff.find((x) => x.kind === 'hired')?.cwd ?? '')
+  const [servers, setServers] = useState<EquipmentMcp[] | 'loading' | 'failed'>('loading')
+  const [isToolsOpen, setIsToolsOpen] = useState(false)
+  useEffect(() => {
+    if (isToolsOpen) return
+    let isLive = true
+    window.office.equipmentCatalog(cwd).then(
+      (c) => isLive && setServers(c.mcpServers.filter((m) => !m.isBuiltin)),
+      () => isLive && setServers('failed'),
+    )
+    return () => {
+      isLive = false
+    }
+  }, [cwd, isToolsOpen])
+  const names = Array.isArray(servers) ? servers.map((m) => m.name) : []
+  const label =
+    servers === 'loading'
+      ? t('v3set.tools.loading')
+      : servers === 'failed'
+        ? t('v3set.tools.label')
+        : names.length === 0
+        ? t('v3set.tools.none')
+        : t('v3set.tools.count', { names: names.slice(0, SERVICE_NAMES_SHOWN).join(', ') + (names.length > SERVICE_NAMES_SHOWN ? ` ${t('v3set.tools.more', { n: names.length - SERVICE_NAMES_SHOWN })}` : ''), n: names.length })
+  return (
+    <SetCard title={t('v3set.tools.label')} desc={t('v3set.tools.cardDesc')}>
+      <SetRow label={label}>
+        <Button size="sm" variant="outline" onClick={() => setIsToolsOpen(true)}>
+          {t('v3set.tools.manage')}
+        </Button>
+      </SetRow>
+      <ToolListDialog open={isToolsOpen} onOpenChange={setIsToolsOpen} />
+    </SetCard>
   )
 }
 
@@ -572,8 +608,9 @@ export function SettingsPage() {
 
   const catLabel = t(CATEGORIES.find((c) => c.id === shown)!.labelKey)
   return (
-    <Page title={t('nav.settings')} description={t('v3set.desc')}>
-      <SavedProvider>
+    // 저장 상태는 머리 오른쪽에 (시안 settings head .saved). 폰 머리는 위 막대가 제목을 맡아 숨긴다 — 줄마다 "✓ 저장했어요"가 있다
+    <SavedProvider>
+      <Page title={t('nav.settings')} description={t('v3set.desc')} actions={<SavedStatus />} isPhoneHeadHidden>
         <div className="grid grid-cols-1 items-start gap-4 @min-[900px]/page:grid-cols-[200px_minmax(0,1fr)] @min-[900px]/page:gap-6">
           <nav aria-label={t('v3set.catNav')} className="sticky top-(--page-head-h) hidden flex-col gap-1 rounded-(--r-card) bg-(--surface) p-2 shadow-(--shadow-card) @min-[900px]/page:flex">
             {cats.map(({ id, labelKey, Icon }) => (
@@ -606,7 +643,7 @@ export function SettingsPage() {
             </CardGrid>
           </div>
         </div>
-      </SavedProvider>
-    </Page>
+      </Page>
+    </SavedProvider>
   )
 }

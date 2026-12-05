@@ -86,7 +86,7 @@ function savePos(b: Rect, align: PetAlign) {
 const areaOf = (b: Rect): Rect => screen.getDisplayMatching(b).workArea
 /** 잠자기·모니터 변경 직후에는 화면 정보가 늦게 바뀌는 일이 있어 한 번 더 맞춘다 */
 const REFIT_AGAIN_MS = 800
-const PET_CHANNELS = ['pet:interactive', 'pet:dragStart', 'pet:dragMove', 'pet:dragEnd', 'pet:togglePanel', 'pet:closePanel', 'pet:openApp', 'pet:hide']
+const PET_CHANNELS = ['pet:interactive', 'pet:dragStart', 'pet:dragMove', 'pet:dragEnd', 'pet:togglePanel', 'pet:closePanel', 'pet:panelHeight', 'pet:openApp', 'pet:hide']
 
 const PET_HANDLERS = ['pet:decide', 'pet:answer', 'pet:skip', 'pet:approveAlways', 'pet:stopWork']
 
@@ -96,6 +96,8 @@ export class PetWindows {
   /** 펼침 창을 보여 줘야 하는지 — 화면을 불러오는 중에 열고 닫아도 다 불러온 뒤 이 값대로만 보인다 */
   private isPanelWanted = false
   private dragFrom: Rect | null = null
+  /** 펼침 창 내용이 알려 준 높이 (모르면 최대 높이) */
+  private panelHeight: number | undefined
   private align: PetAlign = 'right'
   private size = petSize(undefined)
   private opacity = petOpacity(undefined)
@@ -243,7 +245,7 @@ export class PetWindows {
 
   private panelBounds(): Rect {
     const b = this.pet!.getBounds()
-    return placePanel(petCharRect(b, this.size, this.align), areaOf(b))
+    return placePanel(petCharRect(b, this.size, this.align), areaOf(b), this.panelHeight)
   }
 
   private ensurePanel(): BrowserWindow {
@@ -386,6 +388,11 @@ export class PetWindows {
     })
     this.on('pet:togglePanel', () => (this.isPanelWanted ? this.hidePanel() : this.showPanel()))
     this.on('pet:closePanel', () => this.hidePanel())
+    this.on('pet:panelHeight', (height) => {
+      if (typeof height !== 'number' || !Number.isFinite(height) || height <= 0) return
+      this.panelHeight = height
+      if (this.isPanelWanted && this.panel?.isVisible()) this.setBoundsFit(this.panel, this.panelBounds())
+    })
     this.on('pet:openApp', (target) => {
       this.hidePanel()
       this.deps.openApp(target as PetOpenTarget)

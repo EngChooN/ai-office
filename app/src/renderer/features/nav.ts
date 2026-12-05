@@ -118,3 +118,11 @@ export function useNavBadges(): Partial<Record<View, number>> {
     shop: claimable,
   }
 }
+
+/** 묶음 탭 옆 회색 개수 (시안 R.tabs '직원 목록 15 · 팀 구성 7'). 배지(확인할 것)와 달리 '몇 개 있는지'라 불러오기 전엔 비운다 */
+export function useNavTabCounts(): Partial<Record<View, number>> {
+  const isLoaded = useOffice((s) => s.isLoaded)
+  const staffN = useOffice((s) => s.staff.filter((x) => !x.isQuick).length)
+  const orgN = useOffice((s) => s.teams.filter((x) => x.kind === 'hired').length + s.labs.length)
+  return isLoaded ? { dashboard: staffN, org: orgN } : {}
+}

@@ -1,6 +1,7 @@
 import { Suspense, useEffect, useState } from 'react'
 import { StoreIcon, UserPlusIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { PageTabsProvider } from '@/components/ui/page'
 import { CoachTour } from '@/features/CoachTour'
 import { Onboarding } from '@/features/Onboarding'
 import { TutorialDone, TutorialGuide, TutorialPicker } from '@/features/Tutorial'
@@ -147,13 +148,14 @@ function DesktopShell({ children }: { children?: React.ReactNode }) {
           {isLoaded && !staff.some((s) => !s.isQuick) && <EmptyOfficeHint />}
           {/* 공급자 연결은 PC에서 (휴대폰에서 누르면 휴대폰 설정 화면으로 가 버린다) */}
           {!IS_REMOTE_SCREEN && <ProviderBanner />}
-          {/* '대화' 묶음은 왼쪽 방 목록의 회의실 줄로 오가므로 PC에서는 탭 줄을 그리지 않는다 */}
-          {showsTabRow(groupOfView(NAV_GROUP_DEFS, view)?.id, 'desktop') && <NavTabs />}
           <div className="min-h-0 flex-1">
-            {/* 처음 여는 화면은 불러오는 동안 빈 칸 (배경 그대로), 받지 못하면 그 자리만 "다시 시도" 안내 (메뉴를 바꾸면 새로 시작) */}
-            <LoadErrorBoundary key={view} onRetry={() => retryPage(view)}>
-              {() => <Suspense fallback={null}>{renderPage(view)}</Suspense>}
-            </LoadErrorBoundary>
+            {/* 묶음 탭 줄은 페이지 제목 아래에 (ui/page). '대화' 묶음은 왼쪽 방 목록의 회의실 줄로 오가므로 PC에서는 그리지 않는다 */}
+            <PageTabsProvider value={showsTabRow(groupOfView(NAV_GROUP_DEFS, view)?.id, 'desktop') ? <NavTabs className="p-0" /> : null}>
+              {/* 처음 여는 화면은 불러오는 동안 빈 칸 (배경 그대로), 받지 못하면 그 자리만 "다시 시도" 안내 (메뉴를 바꾸면 새로 시작) */}
+              <LoadErrorBoundary key={view} onRetry={() => retryPage(view)}>
+                {() => <Suspense fallback={null}>{renderPage(view)}</Suspense>}
+              </LoadErrorBoundary>
+            </PageTabsProvider>
           </div>
         </main>
         <StaffPanel />
