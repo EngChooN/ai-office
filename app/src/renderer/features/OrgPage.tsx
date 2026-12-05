@@ -12,7 +12,6 @@ import { Chip } from '@/components/ui/chip'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Page } from '@/components/ui/page'
-import { Segmented } from '@/components/ui/segmented'
 import { showToast } from '@/lib/toast'
 import { cn } from '@/lib/utils'
 import { StatusMark, type MarkKind } from '@/components/status-mark'
@@ -86,7 +85,6 @@ export function OrgPage() {
   const tasks = useOffice((s) => s.tasks)
   const runs = useOffice((s) => s.runs)
   const meetings = useOffice((s) => s.meetings)
-  const setView = useOffice((s) => s.setView)
   const now = useNow(30_000)
 
   const [tab, setTab] = useState<Tab>('live')
@@ -196,7 +194,6 @@ export function OrgPage() {
   }
 
   const counts = { waiting: live.filter((g) => g.pending.length > 0).length, noLead: live.filter((g) => !g.lead).length }
-  const hiredCount = hired.filter((s) => !s.isPractice).length
   const isEmpty = isLoaded && live.length === 0
   const dialogGroup = dialog ? (live.find((g) => g.id === dialog.id) ?? ended.find((g) => g.id === dialog.id))?.group : undefined
 
@@ -211,20 +208,6 @@ export function OrgPage() {
       }
     >
       <div className="flex flex-col gap-4">
-        {/* 직원·조직 하위 탭 (시안 subtabs): 직원 목록 / 팀 구성 */}
-        <div className={cn('max-w-sm', isPhoneOpen && 'phone:hidden')}>
-          <Segmented
-            role="tablist"
-            aria-label={t('navGroup.staffOrg')}
-            value="org"
-            onValueChange={(v) => v === 'dashboard' && setView('dashboard')}
-            options={[
-              { value: 'dashboard', label: `${t('nav.dashboard')} ${hiredCount}` },
-              { value: 'org', label: `${t('nav.org')} ${teams.length + labs.length}` },
-            ]}
-          />
-        </div>
-
         {!isLoaded ? (
           <>
             <LoadingNote text={t('v3org.loading')} />

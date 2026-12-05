@@ -2,12 +2,7 @@ import type { Entry } from './index.ts'
 
 /** 아티팩트 카드·크게 보기 창 */
 export default {
-  'artifact.link.confirm': {
-    ko: '결과물 안의 링크를 기본 브라우저로 열까요?',
-    en: 'Open this link from the result in your default browser?',
-    ja: '結果物内のリンクを既定のブラウザで開きますか?',
-    zh: '要在默认浏览器中打开结果物里的这个链接吗?',
-  },
+  'artifact.link.confirm': { ko: '결과물 안의 링크를 열까요?', en: 'Open the link in this result?', ja: '成果物内のリンクを開きますか？', zh: '要打开结果物中的链接吗？' },
   'artifact.link.open': { ko: '브라우저에서 열기', en: 'Open in browser', ja: 'ブラウザで開く', zh: '在浏览器中打开' },
   'artifact.link.cancel': { ko: '취소', en: 'Cancel', ja: 'キャンセル', zh: '取消' },
   'artifact.actionFailed': {
@@ -108,4 +103,5 @@ export default {
     ja: 'その PC との接続が切れたためダウンロードできませんでした。接続を確認してもう一度お試しください。',
     zh: '与那台电脑的连接已断开，无法下载。请检查连接后重试。',
   },
+  'artifact.link.warn': { ko: '기본 브라우저에서 열려요. 모르는 주소면 열지 마세요.', en: 'It opens in your default browser. Don’t open it if you don’t know the address.', ja: '既定のブラウザで開きます。知らないアドレスなら開かないでください。', zh: '会在默认浏览器中打开。如果不认识这个地址，请不要打开。' },
 } satisfies Record<string, Entry>

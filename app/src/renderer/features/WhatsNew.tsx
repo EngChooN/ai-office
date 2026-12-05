@@ -9,6 +9,7 @@ import { whatsNewAction } from '@/lib/whatsNew'
 import { useOffice } from '@/store'
 import { fmtDate, t } from '@shared/i18n'
 import { ReleaseNotes } from './UpdatesPage'
+import { FirstScreenPreview, hasFirstScreenPreview } from './WhatsNewPreview'
 
 const SEEN_KEY = 'office:lastSeenVersion'
 
@@ -76,7 +77,9 @@ export function WhatsNew({ isBusy }: { isBusy: boolean }) {
           <DialogTitle>{t('v3lvl.news.title', { version: APP_VERSION })}</DialogTitle>
           <DialogDescription>{day ? t('v3lvl.news.descDate', { date: fmtDate(day, { month: 'long', day: 'numeric' }) }) : t('v3lvl.news.desc')}</DialogDescription>
         </DialogHeader>
-        <div className="phone:[&_li]:text-base phone:[&_li]:leading-6 min-w-0">
+        <div className="phone:[&_li]:text-base phone:[&_li]:leading-6 flex min-w-0 flex-col gap-3">
+          {/* 개편 버전은 글 위에 바뀐 첫 화면 예시 (시안 whats-new: 회색 막대 대신 실제 모양) */}
+          {hasFirstScreenPreview(release.version) && <FirstScreenPreview />}
           <ReleaseNotes release={release} />
         </div>
         <DialogFooter className="items-center">

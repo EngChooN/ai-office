@@ -15,6 +15,7 @@ import { FailBox, PANE } from './parts'
 
 /** Codex 프로그램 설치 안내 (OpenAI 공식 문서) */
 const CODEX_INSTALL_URL = 'https://developers.openai.com/codex/cli'
+const CLAUDE_INSTALL_URL = 'https://code.claude.com/docs/en/setup'
 
 /** 한 줄: 이름·설명 왼쪽, 고르는 칸 오른쪽 (좁으면 아래로) */
 function Row({ label, desc, children, className }: { label: ReactNode; desc?: ReactNode; children?: ReactNode; className?: string }) {
@@ -126,6 +127,8 @@ export function ResumeCard({ staff, isHired }: { staff: Staff; isHired: boolean 
       setIsOpening(false)
     }
   }
+  // 설치 안내가 필요한 실패: Codex는 CLI 없음, Claude는 터미널을 못 연 경우(설치·업데이트 문제)
+  const installUrl = error === t('staffPanel.resume.codexMissing') ? CODEX_INSTALL_URL : staff.provider !== 'codex' && error === t('staffPanel.resume.error', { engine }) ? CLAUDE_INSTALL_URL : null
   const note = !staff.sessionId ? t('v3tools.resume.noSession') : isBusy ? t('staffPanel.resume.busyTitle') : ''
   const canExport = isHired && Boolean(window.officePack)
   return (
@@ -146,14 +149,15 @@ export function ResumeCard({ staff, isHired }: { staff: Staff; isHired: boolean 
         <FailBox
           title={t('v3tools.resume.failTitle')}
           actions={
-            error === t('staffPanel.resume.codexMissing') ? (
-              <Button size="sm" variant="secondary" onClick={() => window.open(CODEX_INSTALL_URL)}>
-                {t('staffPanel.resume.codexInstall')}
+            installUrl ? (
+              <Button size="sm" variant="secondary" onClick={() => window.open(installUrl)}>
+                {t('v3tools.resume.install')}
               </Button>
             ) : undefined
           }
         >
           {error}
+          {installUrl === CLAUDE_INSTALL_URL && <span className="block">{t('v3tools.resume.claudeNeed')}</span>}
         </FailBox>
       )}
       <p className="text-muted-foreground m-0 text-xs leading-[18px] phone:text-base phone:leading-6">{t('staffPanel.resume.title', { engine })}</p>

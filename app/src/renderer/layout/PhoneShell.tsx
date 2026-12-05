@@ -1,6 +1,6 @@
 import { Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { SparklesIcon, SearchIcon, CheckCircle2Icon, FolderIcon, UserPlusIcon, WifiOffIcon, PlusIcon, HelpCircleIcon } from 'lucide-react'
+import { SparklesIcon, SearchIcon, CheckCircle2Icon, FolderIcon, UserPlusIcon, WifiOffIcon, PlusIcon, HelpCircleIcon, Trash2Icon, ChevronRightIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
@@ -16,7 +16,8 @@ import { useTutorialStep } from '@/features/Tutorial'
 import { AutoApproveBadge } from '@/features/AutoApprove'
 import { DemoLiveBand } from '@/features/DemoLiveBand'
 import { cn } from '@/lib/utils'
-import { recentFolders } from '@/mobile/recentFolders'
+import { folderName, recentFolderEntries } from '@/mobile/recentFolders'
+import { useDeviceName } from '@/features/staffPanel/parts'
 import { useMobileUi } from '@/mobile/ui'
 import { useOffice, useWorkMode, type View } from '@/store'
 import { renderPage, retryPage } from './pages'
@@ -111,7 +112,7 @@ export function PhoneShell({ children }: { children?: React.ReactNode }) {
 // 위 막대 오른쪽 아이콘: 48 원을 유리 알약 하나에 묶는다(시안 .abtns)
 const HEADER_ICON = 'size-12 rounded-full text-foreground hover:bg-fill'
 /** 화면 안에 찾기 칸이 있는 화면: 머리 찾기 버튼이 그 칸을 펼친다 (시안: 찾기는 머리 오른쪽 하나, 본문 위 찾기 줄 없음) */
-const PAGE_SEARCH_VIEWS: View[] = ['today', 'inbox', 'board', 'manuals', 'knowledge']
+const PAGE_SEARCH_VIEWS: View[] = ['today', 'inbox', 'board', 'manuals', 'knowledge', 'secretary']
 
 function PhoneTopBar() {
   const view = useOffice((s) => s.view)
@@ -120,6 +121,8 @@ function PhoneTopBar() {
   const requestChatSearch = useOffice((s) => s.requestChatSearch)
   const isPageSearchOpen = useMobileUi((s) => s.isPageSearchOpen)
   const setPageSearchOpen = useMobileUi((s) => s.setPageSearchOpen)
+  const askSecretaryClear = useMobileUi((s) => s.askSecretaryClear)
+  const hasSecretaryMessages = useOffice((s) => (s.secretary?.messages.length ?? 0) > 0)
   // 연습 '직원 추가' 단계는 이 버튼(data-tour=hire)을 가리킨다 — 그때만 보인다. 평소 직원 추가는 더보기 › 직원 화면의 ＋
   const isHireStep = useTutorialStep() === 'p1'
   // 좌우 분할 대화방: 찾기·방 지우기를 같은 유리 알약에 더한다
@@ -141,9 +144,9 @@ function PhoneTopBar() {
           </Button>
         )}
         {isSplitChat && chatRoom?.kind === 'group' && <GroupRoomDeleteButton room={chatRoom} />}
-        {/* 비서 ✨: 업무 보드만 시안대로 뺀다 (다른 화면 머리·⌘K 찾기 시트에서 열 수 있다) */}
-        {view !== 'board' && (
-          <Button size="icon" variant="ghost" className={cn(HEADER_ICON, view === 'secretary' && 'gsel text-primary')} onClick={() => setView('secretary')} aria-label={t('shell.secretary')}>
+        {/* 비서 ✨: 업무 보드와 비서 자신은 시안대로 뺀다 (다른 화면 머리·⌘K 찾기 시트에서 열 수 있다) */}
+        {view !== 'board' && view !== 'secretary' && (
+          <Button size="icon" variant="ghost" className={HEADER_ICON} onClick={() => setView('secretary')} aria-label={t('shell.secretary')}>
             <SparklesIcon className="size-5" />
           </Button>
         )}
@@ -158,6 +161,12 @@ function PhoneTopBar() {
               <SearchIcon className="size-5" />
             </Button>
           ))}
+        {/* 비서: 찾기 옆에 대화 지우기 (시안 secretary phoneActions — 본문 위 버튼 줄 없음) */}
+        {view === 'secretary' && (
+          <Button size="icon" variant="ghost" className={HEADER_ICON} onClick={askSecretaryClear} disabled={!hasSecretaryMessages} aria-label={t('v2sec.clear')}>
+            <Trash2Icon className="size-5" />
+          </Button>
+        )}
         {isHireStep && (
           <Button size="icon" variant="ghost" className={HEADER_ICON} onClick={() => setHireOpen(true)} aria-label={t('shell.hire')} data-tour="hire">
             <UserPlusIcon className="size-5" />
@@ -346,48 +355,93 @@ function PathInputSheet() {
   const finishPath = useMobileUi((s) => s.finishPath)
   const staff = useOffice((s) => s.staff)
   const labs = useOffice((s) => s.labs)
+  const device = useDeviceName()
   const [value, setValue] = useState('')
-  useEffect(() => setValue(''), [request])
   const isFiles = request?.kind === 'files'
-  const recent = isFiles ? [] : recentFolders(staff, labs)
+  const recent = isFiles ? [] : recentFolderEntries(staff, labs)
+  // 폴더: 최근 폴더를 고르기 목록으로(첫 줄을 미리 고름), 경로 입력은 '경로 직접 입력' 접기 안 (시안 path-sheet). 최근 폴더가 없으면 입력 칸을 펼쳐 둔다
+  const [picked, setPicked] = useState<string | null>(null)
+  const [isTyping, setIsTyping] = useState(false)
+  useEffect(() => {
+    setValue('')
+    setPicked(null)
+    setIsTyping(false)
+  }, [request])
+  const chosen = isFiles ? null : isTyping && value.trim() ? value.trim() : (picked ?? recent[0]?.path ?? null)
   const submit = () => {
     if (isFiles) return finishPath(value.split('\n').map((l) => l.trim()).filter(Boolean))
-    finishPath(value.trim() || null)
+    finishPath(chosen)
   }
   return (
     <Dialog open={Boolean(request)} onOpenChange={(open) => !open && finishPath(isFiles ? [] : null)}>
       <DialogContent>
         <DialogHeader>
           <DialogTitle>{isFiles ? t('shell.pickFiles') : t('shell.pickFolder')}</DialogTitle>
-          <DialogDescription>
-            {isFiles ? t('shell.pickFilesDesc') : t('shell.pickFolderDesc')}
-          </DialogDescription>
+          <DialogDescription>{isFiles ? t('shell.pickFilesDesc') : recent.length ? t('shell.pickFolderDesc2') : t('shell.pickFolderDesc')}</DialogDescription>
         </DialogHeader>
         {isFiles ? (
           <Textarea value={value} onChange={(e) => setValue(e.target.value)} placeholder={t('shell.filePathPlaceholder')} className="min-h-24 font-mono" />
         ) : (
-          <Input value={value} onChange={(e) => setValue(e.target.value)} placeholder={t('shell.folderPathPlaceholder')} className="font-mono" />
-        )}
-        {recent.length > 0 && (
-          <div className="flex flex-col gap-1">
-            <span className="text-muted-foreground text-xs">{t('shell.recentFolders')}</span>
-            {recent.map((p) => (
-              <button key={p} type="button" onClick={() => finishPath(p)} className="bg-fill hover:bg-fill-hover flex min-h-12 items-center gap-2 rounded-in px-4 text-left font-mono text-sm break-all">
-                <FolderIcon className="text-muted-foreground size-4 shrink-0" />
-                {p}
-              </button>
-            ))}
-          </div>
+          <>
+            {recent.length > 0 && (
+              <div className="flex min-w-0 flex-col gap-1.5">
+                <span className="text-muted-foreground text-sm font-semibold">{t('shell.recentFoldersOn', { device })}</span>
+                <div role="radiogroup" aria-label={t('shell.recentFolders')} className="bg-(--surface-2) flex flex-col rounded-(--r-in) px-1 py-1">
+                  {recent.map((f) => {
+                    const isOn = !isTyping && chosen === f.path
+                    return (
+                      <button
+                        key={f.path}
+                        type="button"
+                        role="radio"
+                        aria-checked={isOn}
+                        onClick={() => {
+                          setPicked(f.path)
+                          setIsTyping(false)
+                        }}
+                        className={cn('flex min-h-14 min-w-0 items-center gap-3 rounded-(--r-pill) px-3 text-left', isOn && 'bg-card shadow-(--shadow-card)')}
+                      >
+                        <FolderIcon className="text-muted-foreground size-5 shrink-0" />
+                        <span className="flex min-w-0 flex-1 flex-col">
+                          <b className="truncate font-semibold">{f.name}</b>
+                          <span className="text-muted-foreground truncate text-sm">{f.by && f.at ? t('shell.folder.usedBy', { when: dayWord(f.at), name: f.by }) : f.path}</span>
+                        </span>
+                        {isOn && <span className="text-primary shrink-0 text-sm font-semibold">{t('shell.folder.picked')}</span>}
+                      </button>
+                    )
+                  })}
+                </div>
+              </div>
+            )}
+            <details open={recent.length === 0 || isTyping} onToggle={(e) => setIsTyping(e.currentTarget.open)} className="group min-w-0">
+              <summary className="text-primary flex min-h-11 cursor-pointer list-none items-center gap-1 font-semibold">
+                <ChevronRightIcon aria-hidden className="size-4 transition-transform group-open:rotate-90" />
+                {t('shell.folder.typePath')}
+              </summary>
+              <div className="flex flex-col gap-1.5 pt-1">
+                <Input value={value} onChange={(e) => setValue(e.target.value)} placeholder={t('shell.folderPathPlaceholder')} className="font-mono" />
+                <span className="text-muted-foreground text-sm">{t('shell.folder.typeHint')}</span>
+              </div>
+            </details>
+          </>
         )}
         <DialogFooter>
           <Button variant="outline" onClick={() => finishPath(isFiles ? [] : null)}>
             {t('common.cancel')}
           </Button>
-          <Button onClick={submit} disabled={!value.trim()}>
-            {t('shell.choose')}
+          <Button onClick={submit} disabled={isFiles ? !value.trim() : !chosen}>
+            {!isFiles && chosen ? t('shell.folder.save', { name: folderName(chosen) }) : t('shell.choose')}
           </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
   )
+}
+
+/** '오늘' · '어제' · '12월 1일' (폴더를 마지막으로 쓴 날) */
+function dayWord(ts: number) {
+  const start = new Date().setHours(0, 0, 0, 0)
+  if (ts >= start) return t('v2results.day.today')
+  if (ts >= start - 86_400_000) return t('v2results.day.yesterday')
+  return fmtDate(ts, { month: 'long', day: 'numeric' })
 }

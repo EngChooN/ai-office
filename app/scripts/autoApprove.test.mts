@@ -7,7 +7,7 @@ import { BROWSER_EQUIPMENT, browserAutoVerdict, browserVerdict, isSecretBrowserI
 import { autonomyVerdict } from '../src/shared/autonomy.ts'
 import { COMPUTER_EQUIPMENT, computerSummary, computerSummaryI18n, computerVerdict } from '../src/shared/computerTools.ts'
 import { setLang, tr, trOr } from '../src/shared/i18n/index.ts'
-import { buildTrayMenu, menuKey, type TrayMenuActions } from '../src/main/trayMenu.ts'
+import { buildTrayMenu, menuKey, trayTitle, type TrayMenuActions } from '../src/main/trayMenu.ts'
 import { AUTO_APPROVE_OFF, SECRETARY_FOCUS, VIEW_FOCUS_PREFIX, viewFromFocus, type OfficeSnapshot, type Staff } from '../src/shared/types.ts'
 
 const bash = (command: string) => autoApprove('Bash', { command })
@@ -224,8 +224,8 @@ test('M1 판정 대기: 이름을 변수·치환으로 감추거나 eval/source'
 
 test('요약 종류: 수정·명령·기타', () => {
   assert.deepEqual(['Edit', 'Write', 'Bash', 'WebFetch'].map(autoKindOf), ['edit', 'edit', 'command', 'other'])
-  assert.equal(autoSummaryText({ edit: 40, command: 7, other: 0, waiting: 2, answered: 3 }), '자동결재 47건(파일 수정 40·프로그램 실행 7), 기다리는 것 2건, 대신 답한 질문 3건')
-  assert.equal(autoSummaryText({ edit: 0, command: 0, other: 0, waiting: 0, answered: 0 }), '자동결재 0건, 기다리는 것 0건, 대신 답한 질문 0건')
+  assert.equal(autoSummaryText({ edit: 40, command: 7, other: 0, waiting: 2, answered: 3 }), '대신 승인 47건(파일 수정 40·프로그램 실행 7) · 기다리는 것 2건 · 대신 답한 질문 3건')
+  assert.equal(autoSummaryText({ edit: 0, command: 0, other: 0, waiting: 0, answered: 0 }), '대신 승인 0건 · 기다리는 것 0건 · 대신 답한 질문 0건')
 })
 
 const at = (h: number, m = 0, dayOffset = 0) => new Date(2026, 9, 23 + dayOffset, h, m).getTime()
@@ -326,72 +326,100 @@ const find = (items: any[], re: RegExp): any => {
   return null
 }
 
-test('메뉴바: 요약·자동결재·결재 대기·직원 전체(팀·랩 하위 메뉴)·빠른 동작·기본 항목', () => {
+test('메뉴바: 요약·확인 필요·자동 승인·직원(팀·프로젝트 묶음)·빠른 동작·기본 항목 (시안 desktop tray)', () => {
   const items = buildTrayMenu(snap(), extra, actions)
   const all = labels(items)
-  assert.ok(all.includes('작업 중 1 · 확인 필요 2 · 오늘 완료 5 · 오늘 $1.23'), all.join('\n'))
-  assert.ok(all.includes('🤖 자동결재 꺼짐'))
-  for (const h of [1, 4, 8, 12]) assert.ok(all.includes(`지금부터 ${h}시간`))
-  assert.ok(all.includes('결재 대기 1'))
-  // 직원 전체: 14명이 모두 보인다 (예전엔 8명까지만)
-  const staffRoot = find(items, /^직원 전체/)
-  assert.equal(staffRoot.label, '직원 전체 (15)')
-  const groups = staffRoot.submenu.filter((g: any) => g.label).map((g: any) => g.label)
-  assert.deepEqual(groups, ['팀 · 백엔드 (6 · 작업 중 1)', '팀 · 프론트 (6)', '팀 없음 (2)', '프로젝트 · 오피스 랩 (7)', '앱 밖 직원 (터미널 등) (1)'])
-  for (let i = 0; i < 14; i++) assert.ok(labels(staffRoot.submenu).some((l) => l.includes(`직원${i}`)), `직원${i}`)
-  assert.ok(labels(staffRoot.submenu).includes('🟢 직원0 — Edit 실행 중'))
-  assert.ok(all.includes('비서에게 말하기'))
-  assert.ok(!all.some((l) => l.includes('준비 중')))
-  assert.ok(all.includes('📱 휴대폰 연결 · 켜짐'))
-  assert.deepEqual(items.slice(-3).map((i) => i.label), ['사무실 열기', '설정…', '종료'])
+  assert.equal(items[0].label, '오늘: 끝낸 일 5 · 진행 중 1 · 확인 필요 2')
+  assert.equal(items[0].enabled, false)
+  assert.ok(all.includes('자리 비울 때 자동 승인: 꺼짐'))
+  for (const l of ['끄기', '1시간만', '오늘 18:00까지', '매일 근무시간 밖 (23:00–08:00)', '모든 결재 맡기기…']) assert.ok(all.includes(l), l)
+  assert.ok(!all.some((l) => /4시간|8시간|12시간/.test(l)), '4·8·12시간 항목은 없앰')
+  const need = find(items, /^확인 필요 2건$/)
+  assert.ok(need, all.join('\n'))
+  assert.deepEqual(
+    need.submenu.map((i: any) => (i.type === 'separator' ? '─' : i.label)),
+    ['직원3 · Bash git push', '파일 그대로 · 밖으로 보낼 수 있음', '승인', '반려', '사무실에서 열기', '─', '외부 — 앱 밖 창(터미널 등)에서 확인해 주세요'],
+  )
+  // 직원: 팀 이름(비활성) 아래 '이름 · 상태', 프로젝트·앱 밖 직원 묶음
+  const staffRoot = find(items, /^직원$/)
+  const heads = staffRoot.submenu.filter((g: any) => g.label && g.enabled === false).map((g: any) => g.label)
+  assert.deepEqual(heads, ['백엔드', '프론트', '팀 없음', '프로젝트 · 오피스 랩', '앱 밖에서 일하는 직원'])
+  for (let i = 0; i < 14; i++) assert.ok(labels(staffRoot.submenu).some((l) => l.startsWith(`직원${i} · `)), `직원${i}`)
+  assert.ok(labels(staffRoot.submenu).includes('직원0 · 일하는 중'))
+  assert.ok(labels(staffRoot.submenu).includes('직원1 · 쉬는 중'))
+  assert.ok(all.includes('비서에게 말하기…'))
+  assert.ok(all.includes('휴대폰 연결: 켜짐'))
+  assert.ok(!all.some((l) => l.startsWith('새 버전')), '새 버전이 없으면 줄 없음')
+  assert.deepEqual(items.slice(-3).map((i) => i.label), ['AI Office 열기', '설정…', 'AI Office 끝내기'])
 
   calls.length = 0
-  find(items, /^지금부터 4시간/).click()
+  find(items, /^1시간만$/).click()
   find(items, /^승인$/).click()
   find(staffRoot.submenu, /직원5/).click()
-  find(items, /^전체 멈추기…/).click()
+  find(items, /^모든 일 멈추기…/).click()
   find(items, /^휴대폰 연결 끄기/).click()
-  assert.deepEqual(calls, ['auto:{"mode":"hours","hours":4}', 'decide:a1:true', 'open:s5', 'stopAll', 'remote:false'])
+  assert.deepEqual(calls, ['auto:{"mode":"hours","hours":1}', 'decide:a1:true', 'open:s5', 'stopAll', 'remote:false'])
 })
 
-test('메뉴바: 최종 순서 (버전·요약·자동결재·결재 대기·열기 항목·직원 전체·빠른 동작·멈추기 맨 아래·사무실·설정·종료)', () => {
-  const items = buildTrayMenu(snap(), extra, { ...actions, summonDeskPet: () => {} })
+test('메뉴바: 결재 영향 한 줄은 Approval.impact를 따르고, 질문·긴 제목은 승인/반려 없이 사무실에서 열기만', () => {
+  const s = snap()
+  s.staff[3].approvals = [
+    { id: 'w', staffId: 's3', toolName: 'Write', summary: 'a.md', createdAt: 0, impact: { files: 'change', external: 'none', money: 'none' } },
+    { id: 'q', staffId: 's3', toolName: 'AskUserQuestion', summary: '어느 쪽?', createdAt: 0, questions: [{ question: '어느 쪽?', header: '', options: [], multiSelect: false }] },
+    { id: 'l', staffId: 's3', toolName: 'Bash', summary: 'x'.repeat(60), createdAt: 0 },
+  ] as never
+  const need = find(buildTrayMenu(s, extra, actions), /^확인 필요 4건$/).submenu
+  const rows = need.map((i: any) => (i.type === 'separator' ? '─' : i.label))
+  assert.deepEqual(rows.slice(0, 5), ['직원3 · Write a.md', '파일 추가 · 돈·외부 전송 없음', '승인', '반려', '사무실에서 열기'])
+  const q = rows.indexOf('직원3 · AskUserQuestion 어느 쪽?')
+  assert.deepEqual(rows.slice(q, q + 3), ['직원3 · AskUserQuestion 어느 쪽?', '질문 · 사무실에서 답해 주세요', '사무실에서 열기'])
+  const l = rows.findIndex((r: string) => r.startsWith('직원3 · Bash xxx'))
+  assert.ok(rows[l].endsWith('…'))
+  assert.equal(rows[l + 2], '사무실에서 열기', '잘린 제목은 바로 승인하지 않는다')
+  // 결재가 하나도 없으면 비활성 '확인 필요 0건'
+  const none = buildTrayMenu({ ...snap(), staff: [] } as OfficeSnapshot, extra, actions)
+  assert.deepEqual([none[2].label, none[2].enabled], ['확인 필요 0건', false])
+})
+
+test('메뉴바: 최종 순서 (시안 desktop tray 20줄)', () => {
+  const items = buildTrayMenu(snap(), { ...extra, update: { version: '1.11.0', isInstalling: false } }, { ...actions, summonDeskPet: () => {}, setDeskPetOn: () => {} })
   const top = items.map((i) => (i.type === 'separator' ? '─' : String(i.label)))
-  const idx = (re: RegExp) => top.findIndex((l) => re.test(l))
-  const order = [/^AI Office 0\.19\.0$/, /^작업 중/, /─/, /^🤖 자동결재/, /─/, /^결재 대기/, /^결재함 열기$/, /^업무 보드 열기$/, /^직원 전체/, /─/, /^비서에게 말하기$/, /바탕화면 비서/, /^클립보드로 할 일 추가$/, /^📱/, /^전체 멈추기…$/, /─/, /^사무실 열기$/, /^설정…$/, /^종료$/]
-  let at = -1
-  for (const re of order) {
-    const i = top.findIndex((l, n) => n > at && re.test(l))
-    assert.ok(i > at, `${re} 순서: ${top.join(' | ')}`)
-    at = i
-  }
-  assert.ok(idx(/^전체 멈추기…$/) > idx(/^📱/), '멈추기는 휴대폰 연결 아래')
+  const order = [/^오늘: /, /─/, /^확인 필요 \d+건$/, /^자리 비울 때 자동 승인/, /─/, /^결재함 열기$/, /^업무 보드 열기$/, /^직원$/, /^비서에게 말하기…$/, /─/, /^복사한 글로 할 일 만들기$/, /^바탕화면 비서 보이기$/, /^휴대폰 연결: /, /^새 버전 1\.11\.0 받기$/, /─/, /^모든 일 멈추기…$/, /─/, /^AI Office 열기$/, /^설정…$/, /^AI Office 끝내기$/]
+  assert.equal(top.length, order.length, top.join(' | '))
+  order.forEach((re, i) => assert.match(top[i], re, `${i}: ${top.join(' | ')}`))
 })
 
 test('메뉴바: 바탕화면 비서 켜기·끄기 체크 (맥·윈도우에서만 — 동작 함수가 없으면 메뉴에 없다)', () => {
   const on = buildTrayMenu(snap({ settings: { isDeskPetOn: true } } as Partial<OfficeSnapshot>), extra, { ...actions, setDeskPetOn: (v) => calls.push(`pet:${v}`) })
-  const item = find(on, /^바탕화면 비서 캐릭터 보이기$/)
+  const item = find(on, /^바탕화면 비서 보이기$/)
   assert.equal(item.type, 'checkbox')
   assert.equal(item.checked, true)
   calls.length = 0
   item.click()
   assert.deepEqual(calls, ['pet:false'])
   const off = buildTrayMenu(snap({ settings: { isDeskPetOn: false } } as Partial<OfficeSnapshot>), extra, { ...actions, setDeskPetOn: () => {} })
-  assert.equal(find(off, /^바탕화면 비서 캐릭터 보이기$/).checked, false)
-  assert.equal(find(buildTrayMenu(snap(), extra, actions), /^바탕화면 비서 캐릭터 보이기$/), null)
+  assert.equal(find(off, /^바탕화면 비서 보이기$/).checked, false)
+  assert.equal(find(buildTrayMenu(snap(), extra, actions), /^바탕화면 비서 보이기$/), null)
 })
 
-test('메뉴바: 버전 줄은 비활성, 새 버전이 있으면 눌러서 업데이트(확인은 호출 쪽), 설치 중엔 비활성', () => {
+test('메뉴바: 새 버전이 있으면 \'새 버전 n 받기\'(확인은 호출 쪽), 받는 중엔 비활성, 없으면 줄 없음', () => {
   const plain = buildTrayMenu(snap(), extra, actions)
-  assert.deepEqual([plain[0].label, plain[0].enabled], ['AI Office 0.19.0', false])
+  assert.equal(find(plain, /새 버전/), null)
   const avail = buildTrayMenu(snap(), { ...extra, update: { version: '0.20.0', isInstalling: false } }, actions)
-  assert.equal(avail[0].label, '⬆ 새 버전 0.20.0 · 지금 업데이트')
+  const item = find(avail, /^새 버전 0\.20\.0 받기$/)
   calls.length = 0
-  avail[0].click!({} as never, undefined, {} as never)
+  item.click()
   assert.deepEqual(calls, ['update'])
-  const busy = buildTrayMenu(snap(), { ...extra, update: { version: '0.20.0', isInstalling: true } }, actions)
-  assert.deepEqual([busy[0].label, busy[0].enabled, busy[0].click], ['업데이트 중…', false, undefined])
+  const busy = find(buildTrayMenu(snap(), { ...extra, update: { version: '0.20.0', isInstalling: true } }, actions), /^새 버전 받는 중…$/)
+  assert.deepEqual([busy.enabled, busy.click], [false, undefined])
   assert.notEqual(menuKey(plain), menuKey(avail))
+})
+
+test('메뉴바 아이콘 글자: 확인 필요 수 · 자동(자동 승인 켜짐) · 새 버전 점', () => {
+  assert.equal(trayTitle(3, true, true), ' 3 자동 •')
+  assert.equal(trayTitle(0, true, false), ' 자동')
+  assert.equal(trayTitle(2, false, false), ' 2')
+  assert.equal(trayTitle(0, false, false), '')
 })
 
 test('메뉴바: 결재함·업무 보드·설정 열기는 openView로 해당 화면을 연다', () => {
@@ -410,16 +438,20 @@ test('store focus 분기: __view__: 접두어는 화면 이동, 직원 id·비�
   assert.equal(viewFromFocus(SECRETARY_FOCUS), null)
 })
 
-test('메뉴바: 자동결재 중이면 남은 시간·대신 처리한 수, 끄기. 비서가 연결되면 누를 수 있다', () => {
+test('메뉴바: 자동 승인 중이면 남은 시간·대신 처리한 수. 예전 4시간으로 켠 사람도 체크 없이 \'끄기\'로 끈다', () => {
   const autoOn = { config: { mode: 'hours' as const, until: at(2, 0, 1) }, isActive: true, endsAt: at(2, 0, 1), startsAt: null, counts: { edit: 3, command: 2, other: 0, answered: 1, waited: 4 } }
   const items = buildTrayMenu(snap({ autoApprove: autoOn }), extra, { ...actions, talkToSecretary: () => calls.push('secretary') })
   const all = labels(items)
-  assert.ok(all.includes('🤖 자동결재 중 · 남은 3시간'))
+  assert.ok(all.includes('자리 비울 때 자동 승인: 켜짐 · 남은 3시간'), all.join('\n'))
   assert.ok(all.includes('대신 승인 5건 · 대신 답한 질문 1건'))
+  const off = find(items, /^끄기$/)
+  assert.equal(off.checked, false, '끄기는 꺼져 있을 때만 체크')
+  assert.equal(off.enabled, undefined, '늘 누를 수 있다')
   calls.length = 0
-  find(items, /^자동결재 끄기/).click()
-  find(items, /^비서에게 말하기$/).click()
+  off.click()
+  find(items, /^비서에게 말하기…$/).click()
   assert.deepEqual(calls, ['auto:{"mode":"off"}', 'secretary'])
+  assert.equal(find(buildTrayMenu(snap(), extra, actions), /^끄기$/).checked, true)
   // 메뉴가 바뀌었는지 열쇠: 남은 시간이 바뀌면 다시 그린다
   assert.notEqual(menuKey(items), menuKey(buildTrayMenu(snap({ autoApprove: autoOn }), { ...extra, now: at(0, 0, 1) }, actions)))
 })

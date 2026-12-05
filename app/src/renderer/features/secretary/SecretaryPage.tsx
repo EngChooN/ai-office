@@ -7,6 +7,7 @@ import { Page } from '@/components/ui/page'
 import { MOD_KEY } from '@/lib/platform'
 import { showToast } from '@/lib/toast'
 import { useOffice } from '@/store'
+import { useMobileUi } from '@/mobile/ui'
 import { EMPTY_SECRETARY, type SecretaryCard } from '@shared/types'
 import { failedStepNo, usageLevel } from '@shared/secretaryShelf'
 import { t, tr } from '@shared/i18n'
@@ -121,6 +122,18 @@ export function SecretaryPage() {
   const [focus, setFocus] = useState<SecretaryFocus | null>(null)
   const [isClearOpen, setIsClearOpen] = useState(false)
   useFindShortcut(() => setIsSearchOpen(true))
+  // 폰: 찾기·지우기는 위 막대 버튼 (시안 secretary phoneActions) — 본문 위 버튼 줄을 두지 않는다
+  const isPhoneSearchOpen = useMobileUi((s) => s.isPageSearchOpen)
+  const clearSeq = useMobileUi((s) => s.secretaryClearSeq)
+  const firstClearSeq = useRef(clearSeq)
+  useEffect(() => {
+    if (clearSeq !== firstClearSeq.current) setIsClearOpen(true)
+  }, [clearSeq])
+  const isFindOpen = isSearchOpen || isPhoneSearchOpen
+  const closeFind = useCallback(() => {
+    setIsSearchOpen(false)
+    useMobileUi.getState().setPageSearchOpen(false)
+  }, [])
   const goTo = useCallback((id: number) => setFocus((f) => ({ id, seq: (f?.seq ?? 0) + 1 })), [])
   useCardToasts(goTo)
   const level = usageLevel(usageTodayTokens)
@@ -129,7 +142,8 @@ export function SecretaryPage() {
       title={t('secretary.name')}
       description={t('v2sec.page.desc')}
       fill
-      className="flex min-h-0 flex-col pb-6 phone:p-0 phone:pb-0"
+      isPhoneHeadHidden
+      className="flex min-h-0 flex-col pb-6 phone:bg-card phone:p-0 phone:pb-0"
       actions={
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-muted-foreground text-xs phone:hidden">{t('v2sec.usage', { level: t(`v2sec.usage.${level}`) })}</span>
@@ -139,25 +153,18 @@ export function SecretaryPage() {
           <Button variant="ghost" className="phone:hidden" onClick={() => setIsClearOpen(true)} disabled={!hasMessages}>
             <Trash2Icon /> {t('v2sec.clear')}
           </Button>
-          {/* 폰: 아이콘 두 개 */}
-          <Button variant="ghost" size="icon" className="hidden phone:inline-flex" onClick={() => setIsSearchOpen((v) => !v)} disabled={!hasMessages} aria-label={t('v2sec.find')}>
-            <SearchIcon />
-          </Button>
-          <Button variant="ghost" size="icon" className="hidden phone:inline-flex" onClick={() => setIsClearOpen(true)} disabled={!hasMessages} aria-label={t('v2sec.clear')}>
-            <Trash2Icon />
-          </Button>
         </div>
       }
     >
       <div className="grid h-full min-h-0 grid-cols-1 items-stretch gap-4 min-[768px]:grid-cols-[minmax(0,1fr)_280px] min-[1024px]:grid-cols-[minmax(0,1fr)_320px] min-[1024px]:gap-6 min-[1400px]:grid-cols-[minmax(0,1fr)_360px]">
         <div className="flex min-h-0 min-w-0 flex-col gap-3 phone:gap-2">
           {isLoading && <LoadingNote className="phone:px-4">{t('v2sec.loading')}</LoadingNote>}
-          <div className="phone:px-4">
+          <div className="phone:px-4 phone:pt-2 phone:empty:hidden">
             <PendingFold onGo={goTo} selectedId={focus?.id ?? null} />
           </div>
-          {isSearchOpen && (
+          {isFindOpen && (
             <div className="phone:px-4">
-              <SecretarySearch onClose={() => setIsSearchOpen(false)} onQuery={setSearchQuery} onGo={goTo} />
+              <SecretarySearch onClose={closeFind} onQuery={setSearchQuery} onGo={goTo} />
             </div>
           )}
           {/* 대화 칸 (대화방 틀): 위 대화 스크롤, 아래 띠·칩·입력줄 */}
@@ -168,7 +175,7 @@ export function SecretaryPage() {
                   <BubbleSkeleton tall={88} />
                 </div>
               ) : (
-                <SecretaryMessages className="p-4" empty={<Empty />} searchQuery={isSearchOpen ? searchQuery : ''} focus={focus} />
+                <SecretaryMessages className="p-4" empty={<Empty />} searchQuery={isFindOpen ? searchQuery : ''} focus={focus} />
               )}
             </div>
             <div className="flex shrink-0 flex-col gap-2 border-t px-3 pt-2 pb-3 phone:pb-3">

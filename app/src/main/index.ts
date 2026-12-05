@@ -10,6 +10,7 @@ import { cleanupLegacyPeer, closeDb, loadRemoteConfig, openDb, peerStore, saveRe
 import { attachmentById, registerAttachmentScheme, removeAttachment, saveUpload, serveAttachments } from './attachments'
 import { Office } from './office'
 import { OfficeTray } from './tray'
+import { quickTaskDialog, stopAllDialog, stopAllResult, updateDialog } from './desktopText'
 import { PetWindows } from './petWindow'
 import { openLinksInBrowser } from './externalLinks'
 import { isPetPlatform } from './petPlatform'
@@ -108,8 +109,10 @@ function createRemote() {
 /** 짝지은 다른 PC가 이 PC 화면 보기를 요청했다 — 이 PC 앞의 사람에게 묻고 결과를 열쇠에 적는다 (닫으면 거절) */
 async function askViewGrant(slot: { id: string; label: string }) {
   const name = slot.label || 'PC'
-  new Notification({ title: t('peer.view.askTitle', { name }), body: t('peer.view.askDetail') }).show()
-  const options = { type: 'question' as const, buttons: [t('peer.view.allow'), t('peer.view.deny')], defaultId: 1, cancelId: 1, message: t('peer.view.askTitle', { name }), detail: t('peer.view.askDetail') }
+  // 창을 놓쳤을 때를 위한 같은 내용의 알림 (시안 desktop peer-view)
+  new Notification({ title: t('peer.view.askTitle', { name }), body: t('peer.view.notifyBody') }).show()
+  // 맥은 첫 버튼이 오른쪽 — [거절] [허락] 순으로 보이고, 기본(Enter·닫기)은 거절
+  const options = { type: 'question' as const, buttons: [t('peer.view.allow'), t('peer.view.deny')], defaultId: 1, cancelId: 1, message: t('peer.view.askTitle', { name }), detail: t('peer.view.askDetail', { name }) }
   // 숨기거나 내린 창에 붙이면 허락 창도 함께 안 보인다 — 창이 보일 때만 붙이고, 아니면 단독 창으로 띄운다
   const parent = win && !win.isDestroyed() && win.isVisible() && !win.isMinimized() ? win : null
   const r = parent ? await dialog.showMessageBox(parent, options) : await dialog.showMessageBox(options)
@@ -119,8 +122,6 @@ const remoteApi = () => {
   if (!remote) throw new Error('remote not ready')
   return remote
 }
-const QUICK_TASK_TITLE_MAX = 80
-const QUICK_TASK_DETAIL_MAX = 4000
 /** 앱 창을 띄우고(없으면 만들고) focus가 있으면 그 직원·비서를 연다 — 새로 연 창은 화면이 뜬 뒤에 보낸다 */
 function showWindow(focus?: string) {
   const isNew = !win
@@ -145,8 +146,9 @@ const tray = new OfficeTray(
     installUpdate: () => {
       const version = updates?.status().latest?.version
       if (!version) return
+      const text = updateDialog(version, app.getVersion(), office.snapshot(), Boolean(remote?.status().isEnabled))
       void dialog
-        .showMessageBox({ type: 'question', buttons: [t('dialog.cancel'), t('dialog.updateNow')], defaultId: 0, cancelId: 0, message: t('dialog.updateAsk', { version }), detail: t('dialog.updateWarn') })
+        .showMessageBox({ type: 'question', buttons: [t('dialog.later'), t('dialog.updateNow')], defaultId: 0, cancelId: 0, message: text.message, detail: text.detail })
         .then(({ response }) => {
           if (response === 1) void updates?.installNow()
         })
@@ -171,30 +173,28 @@ const tray = new OfficeTray(
     },
     // 모든 일이 끊기고 자동결재도 꺼지므로 항상 한 번 확인한다 (취소가 기본)
     stopAll: () => {
+      const text = stopAllDialog(office.snapshot())
       void dialog
-        .showMessageBox({ type: 'warning', buttons: [t('dialog.cancel'), t('dialog.stopAllNow')], defaultId: 0, cancelId: 0, message: t('dialog.stopAllAsk'), detail: t('dialog.stopAllWarn') })
+        .showMessageBox({ type: 'warning', buttons: [t('dialog.cancel'), t('dialog.stopAllNow')], defaultId: 0, cancelId: 0, message: text.message, detail: text.detail })
         .then(({ response }) => {
           if (response !== 1) return
           const { stopped, autoWasOn } = office.stopAllWork()
           // 비상 정지는 자동결재도 함께 끈다 (M4) — 알림에 그 사실을 알린다
-          const body = (stopped ? t('notify.stopped', { n: stopped }) : t('notify.nothingToStop')) + (autoWasOn ? t('notify.autoAlsoOff') : '')
-          new Notification({ title: t('notify.stopAllTitle'), body }).show()
+          new Notification(stopAllResult(stopped, autoWasOn)).show()
         })
     },
     // 메뉴에서는 글을 받을 수 없어 클립보드 글로 만든다 (첫 줄 = 제목, 나머지 = 내용). 그대로 만들지 않고 확인 창을 띄운다 (M5)
     quickTask: async () => {
-      const text = (await clipboard.readText()).trim()
-      const [first = '', ...rest] = text.split('\n')
-      if (!first.trim()) return void new Notification({ title: t('notify.addTaskTitle'), body: t('notify.copyFirst') }).show()
-      const title = first.trim().slice(0, QUICK_TASK_TITLE_MAX)
-      const detail = rest.join('\n').trim().slice(0, QUICK_TASK_DETAIL_MAX)
+      const q = quickTaskDialog(await clipboard.readText())
+      if (!q) return void new Notification({ title: t('notify.addTaskTitle'), body: t('notify.copyFirst') }).show()
+      const { title, detail } = q
       const { response } = await dialog.showMessageBox({
         type: 'question',
         buttons: [t('dialog.add'), t('dialog.cancel')],
         defaultId: 0,
         cancelId: 1,
-        message: t('dialog.clipboardTask'),
-        detail: `${t('dialog.taskTitle', { title })}${detail ? `\n\n${detail.slice(0, 600)}${detail.length > 600 ? '…' : ''}` : ''}`,
+        message: q.message,
+        detail: q.dialogDetail,
       })
       if (response !== 0) return
       office.createTask({ title, detail, teamId: null })

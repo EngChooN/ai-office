@@ -231,6 +231,8 @@ export default {
   'v3upd.confirm.listTitle': { ko: '다시 열 때 이렇게 돼요', en: 'What happens when it reopens', ja: '再起動するとこうなります', zh: '重新打开时会这样' },
   'v3upd.confirm.working': { ko: '일하는 중인 직원 {n}명 — 앱이 꺼지는 동안 하던 일이 멈춰요. 끝난 뒤에 누르는 걸 권해요.', en: '{n} staff are working — their work stops while the app is closed. Better to update when they are done.', ja: '作業中のスタッフ{n}人 — アプリが終了している間、作業が止まります。終わってから押すことをおすすめします。', zh: '{n} 名员工正在工作——应用关闭期间工作会停止。建议等他们完成后再操作。' },
   'v3upd.confirm.noWorking': { ko: '지금 일하는 직원은 없어요', en: 'No staff are working right now', ja: '今作業中のスタッフはいません', zh: '目前没有员工在工作' },
+  'v3upd.confirm.drafts': { ko: '작성 중인 글 — 임시 저장돼 다시 열어도 그대로 있어요', en: 'Unsent text — saved as a draft and still there after restart', ja: '書きかけの文章 — 下書き保存され、再起動後もそのまま残ります', zh: '正在写的内容 — 已存为草稿，重新打开后仍在' },
+  'v3upd.confirm.phone': { ko: '폰 연결 — 다시 열리면 저절로 이어져요', en: 'Phone connection — reconnects on its own after restart', ja: 'スマホ接続 — 再起動後に自動でつながります', zh: '手机连接 — 重新打开后会自动恢复' },
   'v3upd.confirm.whileDownload': { ko: '받는 동안에는 앱을 그대로 쓸 수 있고, 언제든 [취소]로 멈출 수 있어요', en: 'You can keep using the app while it downloads, and stop any time with “Cancel”', ja: 'ダウンロード中もアプリはそのまま使え、いつでも［キャンセル］で止められます', zh: '下载期间可以照常使用应用，随时可以点“取消”停止' },
   'v3set.tools.label': { ko: '연결한 서비스', en: 'Connected services', ja: '連携したサービス', zh: '已连接的服务' },
   'v3set.tools.desc': { ko: '직원이 쓰는 노션·슬랙 같은 바깥 서비스를 한곳에서 보고 고쳐요', en: 'See and edit the outside services (like Notion or Slack) your staff use, in one place', ja: 'スタッフが使うNotion・Slackなど外部サービスを一か所で確認・編集します', zh: '在一个地方查看和修改员工使用的 Notion、Slack 等外部服务' },

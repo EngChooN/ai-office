@@ -26,6 +26,14 @@ export default {
   'shell.filePathPlaceholder': { ko: 'PC의 파일 위치 · 예: ~/projects/app/README.md', en: 'File location on the PC · e.g. ~/projects/app/README.md', ja: 'PCのファイルの場所 · 例: ~/projects/app/README.md', zh: '电脑上的文件位置 · 例如：~/projects/app/README.md' },
   'shell.folderPathPlaceholder': { ko: 'PC의 폴더 위치 · 예: ~/projects/app', en: 'Folder location on the PC · e.g. ~/projects/app', ja: 'PCのフォルダの場所 · 例: ~/projects/app', zh: '电脑上的文件夹位置 · 例如：~/projects/app' },
   'shell.recentFolders': { ko: '최근 폴더', en: 'Recent folders', ja: '最近のフォルダ', zh: '最近的文件夹' },
+  // 폴더 고르기 시트 (시안 dlg-system path-sheet): 최근 폴더 고르기 목록 + 경로 직접 입력(접기)
+  'shell.pickFolderDesc2': { ko: '직원이 파일을 읽고 쓰는 폴더예요. 최근 폴더에서 고르거나 경로를 직접 적어 주세요.', en: 'The folder where staff read and write files. Pick a recent folder or type the path.', ja: '社員がファイルを読み書きするフォルダです。最近のフォルダから選ぶか、パスを直接入力してください。', zh: '员工读写文件的文件夹。请从最近的文件夹中选择，或直接输入路径。' },
+  'shell.recentFoldersOn': { ko: '최근 폴더 · {device}', en: 'Recent folders · {device}', ja: '最近のフォルダ · {device}', zh: '最近的文件夹 · {device}' },
+  'shell.folder.usedBy': { ko: '{when} {name}이(가) 씀', en: 'Used by {name} {when}', ja: '{when} {name}が使用', zh: '{name} {when}使用过' },
+  'shell.folder.picked': { ko: '✓ 고름', en: '✓ Picked', ja: '✓ 選択中', zh: '✓ 已选' },
+  'shell.folder.typePath': { ko: '경로 직접 입력', en: 'Type the path', ja: 'パスを直接入力', zh: '直接输入路径' },
+  'shell.folder.typeHint': { ko: 'Finder에서 폴더를 우클릭 › ‘경로 이름 복사’ 후 붙여 넣으세요.', en: 'In Finder, right-click the folder › “Copy as Pathname”, then paste.', ja: 'Finderでフォルダを右クリック › 「パス名をコピー」して貼り付けてください。', zh: '在 Finder 中右键文件夹 › “拷贝为路径名称”后粘贴。' },
+  'shell.folder.save': { ko: '{name} 폴더로 저장', en: 'Use “{name}”', ja: '「{name}」フォルダで保存', zh: '使用“{name}”文件夹' },
   'shell.choose': { ko: '선택', en: 'Select', ja: '選択', zh: '选择' },
   'shell.conn.lost': {
     ko: 'PC와 연결이 끊겼어요. 다시 연결하는 중…',

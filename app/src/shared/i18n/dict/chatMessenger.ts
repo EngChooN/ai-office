@@ -111,13 +111,8 @@ export default {
   'chat.reserve.skip': { ko: '건너뛰기', en: 'Skip', ja: 'スキップ', zh: '跳过' },
   'chat.reserve.sentOnce': { ko: '🕘 예약', en: '🕘 Scheduled', ja: '🕘 予約', zh: '🕘 定时' },
   'chat.reserve.sentRepeat': { ko: '🔁 반복', en: '🔁 Repeat', ja: '🔁 繰り返し', zh: '🔁 重复' },
-  'chat.reserve.missedTitle': { ko: '놓친 예약이 있어요', en: 'You have missed scheduled messages', ja: '送れなかった予約があります', zh: '有错过的定时消息' },
-  'chat.reserve.missedBody': {
-    ko: '앱이 꺼져 있는 동안 보내지 못한 예약 {count}건 — 대화방에서 보낼지 골라 주세요',
-    en: "{count} scheduled message(s) weren't sent while the app was off — choose in the chat room whether to send them",
-    ja: 'アプリが閉じている間に送れなかった予約 {count}件 — チャットで送るか選んでください',
-    zh: '应用关闭期间有 {count} 条定时消息未发送 — 请在聊天室选择是否发送',
-  },
+  'chat.reserve.missedTitle': { ko: '예약한 글을 못 보냈어요', en: 'Scheduled messages were not sent', ja: '予約したメッセージを送れませんでした', zh: '定时消息未能发送' },
+  'chat.reserve.missedBody': { ko: '앱이 꺼져 있었어요 · {count}건 — 대화방에서 보낼지 골라 주세요', en: "The app was off · {count} — choose in the chat room whether to send them", ja: 'アプリが閉じていました · {count}件 — チャットで送るか選んでください', zh: '应用当时已关闭 · {count} 条 — 请在聊天室选择是否发送' },
   'chat.reserve.list': { ko: '대화방 예약', en: 'Chat room schedules', ja: 'チャット予約', zh: '聊天室定时' },
   'chat.reserve.listEmpty': { ko: '대화방 입력칸의 ▾ 버튼으로 예약·반복 보내기를 만들 수 있어요.', en: 'Use the ▾ button next to Send in a chat room to schedule or repeat messages.', ja: 'チャット入力欄の ▾ ボタンで予約・繰り返し送信を作れます。', zh: '在聊天室输入框旁的 ▾ 按钮可创建定时或重复发送。' },
 

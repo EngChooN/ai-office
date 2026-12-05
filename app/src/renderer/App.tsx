@@ -16,6 +16,7 @@ import { DemoLiveBand } from '@/features/DemoLiveBand'
 import { WhatsNew } from '@/features/WhatsNew'
 import { UpdateNotice } from '@/features/AppUpdate'
 import { RemoteLanNotice, RemoteUpgradeNotice } from '@/features/RemoteUpgradeNotice'
+import { DeviceRequestDialog } from '@/features/connect/DeviceRequestDialog'
 import { ProviderBanner } from '@/features/ProviderBanner'
 import { QuickSecretary } from '@/features/secretary/QuickSecretary'
 import { IS_MOBILE_SHELL, IS_REMOTE_SCREEN } from '@/shell'
@@ -102,6 +103,7 @@ function AppBody() {
       {/* PC 주인에게만 (휴대폰에서 QR을 다시 만들면 그 휴대폰이 끊긴다) */}
       {!IS_REMOTE_SCREEN && <RemoteUpgradeNotice />}
       {!IS_REMOTE_SCREEN && <RemoteLanNotice />}
+      {!IS_REMOTE_SCREEN && <DeviceRequestDialog />}
       <DemoStage />
       {/* 새 업무 창(오늘의 업무·보드 머리 '＋ 새 업무', 폰 아래 ＋) */}
       <NewTaskDialog />

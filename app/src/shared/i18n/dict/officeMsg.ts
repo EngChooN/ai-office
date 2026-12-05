@@ -71,7 +71,7 @@ export default {
   'officeMsg.shopMinLevel': { ko: '회사 Lv.{level}부터 살 수 있어요.', en: 'Available from company Lv.{level}.', ja: '会社Lv.{level}から購入できます。', zh: '公司达到 Lv.{level} 后才能购买。' },
   'officeMsg.shopSeason': { ko: '{season} 시즌에만 팔아요.', en: 'Only sold during {season}.', ja: '{season}シーズンのみ販売しています。', zh: '仅在{season}季节出售。' },
   'officeMsg.shopOwned': { ko: '이미 가지고 있어요.', en: 'You already have it.', ja: 'すでに持っています。', zh: '您已经拥有了。' },
-  'officeMsg.shopShort': { ko: '자금이 {amount} 모자라요.', en: 'You are {amount} short.', ja: '資金が{amount}足りません。', zh: '资金还差 {amount}。' },
+  'officeMsg.shopShort': { ko: '{amount}가 모자라요.', en: 'You need {amount} more.', ja: '{amount}足りません。', zh: '还差 {amount}。' },
   'officeMsg.shopBought': { ko: '{name}을(를) 샀어요.{where}{bonus}', en: 'Bought {name}.{where}{bonus}', ja: '{name}を購入しました。{where}{bonus}', zh: '已购买 {name}。{where}{bonus}' },
   'officeMsg.shopDrawer': { ko: " 서랍에 넣었어요. 사무실 '꾸미기'에서 꺼내 놓으세요.", en: " Put it in the drawer. Take it out in the office 'Decorate' mode.", ja: ' 引き出しに入れました。オフィスの「飾る」から取り出して置いてください。', zh: ' 已放入抽屉。请在办公室“装饰”中取出摆放。' },
   'officeMsg.shopSetDone': { ko: ' {names} 완성! +{reward}', en: ' {names} complete! +{reward}', ja: ' {names} 完成！+{reward}', zh: ' {names} 已集齐！+{reward}' },

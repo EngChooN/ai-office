@@ -72,6 +72,7 @@ export default {
   'v3staff.now.stoppedAt': { ko: '{time}에 멈춤', en: 'Stopped at {time}', ja: '{time}に停止', zh: '{time} 停下' },
   'v3staff.now.idleNote': { ko: '새 일을 시키면 바로 시작해요.', en: 'Give new work and they start right away.', ja: '新しい仕事を頼むとすぐ始めます。', zh: '安排新工作后会马上开始。' },
   'v3staff.done.title': { ko: '오늘 끝낸 일 · 완료·보관', en: 'Finished today · done & archived', ja: '今日終えた仕事 · 完了・保管', zh: '今天完成 · 完成·存档' },
+  'v3staff.done.titleRecent': { ko: '최근 끝낸 일 · 완료·보관', en: 'Recently finished · done & archived', ja: '最近終えた仕事 · 完了・保管', zh: '最近完成 · 完成·存档' },
   'v3staff.done.toResults': { ko: '보고·결과물 ›', en: 'Reports & results ›', ja: '報告・成果物 ›', zh: '报告·成果 ›' },
   'v3staff.done.empty': { ko: '아직 끝낸 일이 없어요.', en: 'Nothing finished yet.', ja: 'まだ終えた仕事はありません。', zh: '还没有完成的工作。' },
   'v3staff.done.kindReport': { ko: '보고', en: 'Report', ja: '報告', zh: '报告' },

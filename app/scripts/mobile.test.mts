@@ -8,7 +8,7 @@ import { test } from 'node:test'
 import { OFFICE_EVENTS, OFFICE_METHODS } from '../src/shared/officeApiShape.ts'
 import { createBridge, parseShellMessage, type Bridge, type BridgeRequest, type ShellMessage } from '../src/renderer/mobile/bridge.ts'
 import { createRemoteOffice, fillOldSnapshot, normalizeArgs, PC_ONLY_TEXT, pcUpdateFeatureText, pcUpdateText, RemoteCallError, SCREEN_CAPABILITIES, type RemoteHandlers } from '../src/renderer/mobile/remoteOffice.ts'
-import { recentFolders } from '../src/renderer/mobile/recentFolders.ts'
+import { folderName, recentFolderEntries, recentFolders } from '../src/renderer/mobile/recentFolders.ts'
 import { t } from '../src/shared/i18n/index.ts'
 import { ARTIFACT_CDNS } from '../src/shared/artifact.ts'
 import { pinchStep } from '../src/renderer/map/gestures.ts'
@@ -466,6 +466,20 @@ test('최근 폴더: 직원 작업 폴더(최근 순) → 랩 폴더, 중복 없
     { cwd: '/w/a', cwdSource: 'own' as const, statusSince: 3 },
   ]
   assert.deepEqual(recentFolders(staff, [{ cwd: '/lab' }, { cwd: null }, { cwd: '/w/b' }]), ['/w/b', '/w/a', '/lab'])
+})
+
+test('폴더 고르기 목록: 폴더 이름 + 가장 최근에 쓴 직원·시각, 랩 폴더만이면 직원 없음', () => {
+  const staff = [
+    { name: '백서버', cwd: '/w/homepage', cwdSource: 'own' as const, statusSince: 3 },
+    { name: '채컬러', cwd: '/w/homepage/', cwdSource: 'own' as const, statusSince: 1 },
+    { name: '표테스트', cwd: '/w/homepage', cwdSource: 'own' as const, statusSince: 7 },
+  ]
+  assert.deepEqual(recentFolderEntries(staff, [{ cwd: 'C:\\work\\site' }]), [
+    { path: '/w/homepage', name: 'homepage', by: '표테스트', at: 7 },
+    { path: '/w/homepage/', name: 'homepage', by: '채컬러', at: 1 },
+    { path: 'C:\\work\\site', name: 'site', by: undefined, at: undefined },
+  ])
+  assert.equal(folderName('/'), '/')
 })
 
 test('두 손가락 확대: 손가락 사이가 2배가 되면 2배, 기준점은 두 손가락의 가운데', () => {

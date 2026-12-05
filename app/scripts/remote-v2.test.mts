@@ -39,7 +39,8 @@ test('분류표: OfficeApi 메서드와 빠짐없이 같은 이름 (더하거나
   const count: Record<string, number> = {}
   for (const s of Object.values(V2_METHODS)) count[s.cls] = (count[s.cls] ?? 0) + 1
   // R +7: scheduleRuns·stopScheduleRun·demoDayPreview·nearestRecordDay·archiveLab·unarchiveLab·releasePlanHoldItem
-  assert.deepEqual(count, { R: 124, S: 19, P: 38, C: 2, U: 1 })
+  // P +1: openKnowledgeDoc(지식 연결 문서 열기)
+  assert.deepEqual(count, { R: 124, S: 19, P: 39, C: 2, U: 1 })
   // PC 전용은 모두 대신할 길(alternative)을 알려 준다
   for (const [name, s] of Object.entries(V2_METHODS)) if (s.cls === 'P') assert.ok(s.alternative, name)
 })

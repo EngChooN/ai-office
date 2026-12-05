@@ -39,13 +39,13 @@ function setup(over: Partial<DeskDeps> = {}) {
 
 const hireArgs = (name: string) => [{ name, role: '프론트엔드 개발', avatar: 3, model: 'default', cwd: '', systemPrompt: '', approvalMode: 'ask', teamId: '$1.id' }]
 
-test('분류표: OfficeApi 메서드 전부를 조회 34·변경 71·제외 71(+비서 자신 4)으로 빠짐없이', () => {
+test('분류표: OfficeApi 메서드 전부를 조회 34·변경 71·제외 72(+비서 자신 4)으로 빠짐없이', () => {
   assert.deepEqual(Object.keys(SECRETARY_TOOLS).sort(), [...OFFICE_METHODS].sort())
   // 예약 실행 기록·데모데이 미리보기·기록 있는 날(조회 +3), 예약 실행 멈추기·프로젝트 보관·다시 열기·보류 하나 시작(변경 +4)
   assert.equal(methodsOfKind('read').length, 34)
   assert.equal(methodsOfKind('change').length, 71)
-  // 통로 자동 고치기·새 휴대폰 승인(제외 +2)
-  assert.equal(methodsOfKind('exclude').length, 71 + SECRETARY_SELF_METHODS.length)
+  // 통로 자동 고치기·새 휴대폰 승인(제외 +2), 지식 연결 문서 열기(+1)
+  assert.equal(methodsOfKind('exclude').length, 72 + SECRETARY_SELF_METHODS.length)
   // 연결·보안·상점 구매·바닥/벽·미션 보상·직원 장식·코드 저장은 비서 도구에 없다
   for (const m of ['regenerateRemoteQr', 'setRemoteEnabled', 'commitChanges', 'revertWork', 'pushAndCreatePr', 'buyItem', 'applySurface', 'claimMission', 'setGear', 'pickFolder', 'setHooksInstalled', 'fireExternal', 'secretaryRun', 'createChatGroup', 'deleteChatGroup']) assert.equal(SECRETARY_TOOLS[m as keyof typeof SECRETARY_TOOLS].kind, 'exclude', m)
   for (const m of ['fire', 'deleteTeam', 'mergeTeams', 'deleteLab', 'deleteManual']) assert.equal(SECRETARY_TOOLS[m as keyof typeof SECRETARY_TOOLS].risk, 'danger', m)

@@ -1,7 +1,7 @@
 // 바뀐 파일 쉬운 요약: 종류·바뀐 모양·한 줄·맨 위 문장 (규칙만, AI 없음) — npm test
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { changeAction, cleanPath, easyFile, fileKind, summarizeChanges } from '../src/shared/changeSummary.ts'
+import { changeAction, cleanPath, conflictPaths, easyFile, fileKind, summarizeChanges } from '../src/shared/changeSummary.ts'
 import { LANGS, t, type TKey } from '../src/shared/i18n/index.ts'
 import CS from '../src/shared/i18n/dict/changeSummary.ts'
 import type { ChangeFile } from '../src/shared/types.ts'
@@ -82,6 +82,17 @@ test('되돌리기 창: 되돌리면 어떻게 되는지', () => {
   assert.deepEqual(s.files.map((x) => x.line), ['고친 파일 → 원래대로', '고친 파일 → 원래대로', '새 파일 → 지움'])
   assert.equal(easyFile(f('x.md', 'D'), 'revert', 'ko').line, '지운 파일 → 다시 살림')
   assert.equal(summarizeChanges([], 'revert', 'ko').headline, '되돌릴 파일이 없어요')
+})
+
+test("'이대로 두기' 실패의 겹친 파일: 충돌 표시 · 겹침 원문에 따로 적힌 경로만", () => {
+  const files = [f('app/pay/Checkout.tsx'), f('app/pay/api.ts'), f('docs/a.md', 'UU'), f('old.txt -> new.txt', 'R')]
+  const merge = 'error: Your local changes to the following files would be overwritten by merge:\n\tapp/pay/Checkout.tsx\n\tnew.txt\nPlease commit your changes or stash them before you merge.'
+  assert.deepEqual(conflictPaths(files, merge), ['app/pay/Checkout.tsx', 'docs/a.md', 'new.txt'])
+  // 겹침이 아닌 실패(검사 도구 오류)는 경로가 적혀도 충돌 표시 파일만
+  assert.deepEqual(conflictPaths(files, 'app/pay/api.ts:3:1 error  no-unused-vars\nhusky - pre-commit hook exited with code 1'), ['docs/a.md'])
+  // 경로 일부만 겹치는 이름은 아니다
+  assert.deepEqual(conflictPaths([f('pay/api.ts')], 'CONFLICT (content): Merge conflict in app/pay/api.ts.bak'), [])
+  assert.deepEqual(conflictPaths([f('a.ts')]), [])
 })
 
 test('사전: 모든 키가 4개 언어, 자리표시가 같다', () => {

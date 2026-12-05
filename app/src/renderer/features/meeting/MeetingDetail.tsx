@@ -1,7 +1,7 @@
 // 회의 상세 (시안 report/a/meeting.js liveDetail·minutes) — 진행 중: 결정 요청 상자 · 참석자 · 바퀴 · 회의 내용 · [여기까지 정리하고 끝내기][정리 없이 끝내기].
 // 끝난 회의: 완료/실패 상자 · 참석자 · 결정 · 회의 결과·할 일 · 회의록 요약(3줄 + 더 보기) · 접힌 발언 전체. 넓은 PC 오른쪽 칸은 MeetingAside
 import { useState, type ReactNode } from 'react'
-import { CheckIcon, ClipboardCopyIcon, SquareIcon } from 'lucide-react'
+import { CheckIcon, ClipboardCopyIcon, RotateCcwIcon, SquareIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Markdown } from '@/components/markdown'
 import { showToast } from '@/lib/toast'
@@ -10,7 +10,7 @@ import { StatusMark } from '@/components/status-mark'
 import { useOffice } from '@/store'
 import { isMeetingLive, type Meeting } from '@shared/types'
 import { meetingProgress } from '@shared/meetingProgress'
-import { minutesMarkdown, needsOutcome, outcomeTaskId, parseActionItems } from '@shared/meetingOutcome'
+import { minutesMarkdown, needsOutcome, outcomeFailure, outcomeTaskId, parseActionItems } from '@shared/meetingOutcome'
 import { decisionView } from '@shared/meetingDecisions'
 import { t } from '@shared/i18n'
 import { Attendees, MeetingLive, Speech, useMeetingChairId } from '../MeetingLive'
@@ -31,6 +31,8 @@ export function MeetingBadge({ meeting: m }: { meeting: Meeting }) {
     if (m.phase === 'minutes') return <StatusBadge tone="info">{t('v3meet.badge.minutes')}</StatusBadge>
     return <StatusBadge tone="info">{t('v3meet.badge.live')}</StatusBadge>
   }
+  // 지난번 처리에 실패한 고르기 전 회의 — 목록 줄에서도 실패가 보이게
+  if (outcomeFailure(m)) return <StatusBadge tone="err">{t('v3meet.badge.outcomeFailed')}</StatusBadge>
   if (needsOutcome(m)) return <StatusBadge tone="wait">{t('v3meet.badge.pick')}</StatusBadge>
   if (isOutcomeWorking(m)) return <StatusBadge tone="info">{t('v3meet.busy')}</StatusBadge>
   if (m.status === 'failed') return <StatusBadge tone="err">{t('v3meet.badge.failed')}</StatusBadge>
@@ -190,6 +192,7 @@ export function MeetingDetail({
   const rounds = Math.max(1, Math.ceil(m.messages.length / Math.max(n, 1)))
   const meta = [fmtWhen(m.createdAt, now), t('v3meet.meta.people', { n }), ...(m.messages.length ? [t('v3meet.meta.rounds', { n: Math.min(rounds, m.rounds) })] : [])].join(' · ')
   const isThisJustDone = justDone?.id === m.id
+  const outcomeFail = outcomeFailure(m)
 
   return (
     <DetailFrame
@@ -227,6 +230,24 @@ export function MeetingDetail({
             </div>
           )}
           {isThisJustDone && justDone.kind === 'skip' && <DoneBox icon={<CheckIcon className="size-5" />} title={t('v3meet.done.skipTitle')} desc={t('v3meet.done.skipDesc')} />}
+          {outcomeFail && (
+            <FailBox title={t('v3meet.outcomeFail.title')}>
+              <p className="m-0">{t(outcomeFail.reason === 'noChair' ? 'v3meet.outcomeFail.noChair' : 'v3meet.outcomeFail.error')}</p>
+              <p className="text-muted-foreground m-0 mt-0.5">{t('v3meet.outcomeFail.when', { time: fmtWhen(outcomeFail.at, now) })}</p>
+              {outcomeFail.detail && (
+                <details className="mt-1">
+                  <summary className="text-muted-foreground cursor-pointer">{t('v3meet.outcomeFail.raw')}</summary>
+                  <pre className="selectable bg-(--surface) mt-1 max-h-32 overflow-auto rounded-(--r-in) p-2 font-mono text-[11px] whitespace-pre-wrap">{outcomeFail.detail}</pre>
+                </details>
+              )}
+              {/* 다시 시도 = 결과 고르기 창을 다시 연다 (토스트는 그 창이 띄운다) */}
+              <div className="mt-2 flex flex-wrap gap-2">
+                <Button size="sm" variant="secondary" onClick={onChooseOutcome}>
+                  <RotateCcwIcon /> {t('v3meet.outcomeFail.retry')}
+                </Button>
+              </div>
+            </FailBox>
+          )}
           {m.status === 'failed' && <FailBox title={t('v3meet.fail.title')}>{t('v3meet.fail.desc')}</FailBox>}
           {m.status === 'stopped' && <p className="text-muted-foreground phone:text-base m-0 text-sm">{t('v3meet.stoppedNote')}</p>}
           {isOutcomeWorking(m) && <p role="status" className="text-muted-foreground phone:text-base m-0 text-sm">{t('v3meet.workingNote')}</p>}

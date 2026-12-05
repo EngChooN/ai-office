@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { CheckIcon, FileIcon, RefreshCwIcon, SparklesIcon, Undo2Icon } from 'lucide-react'
+import { CheckIcon, FileIcon, MessageSquareIcon, RefreshCwIcon, SparklesIcon, Undo2Icon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
@@ -9,8 +9,8 @@ import { showToast } from '@/lib/toast'
 import { NotOnWindows } from '@/components/not-on-windows'
 import { IS_REMOTE_SCREEN } from '@/shell'
 import { useOffice } from '@/store'
-import type { ChangeFile, Staff, WorkChanges, WorkRevertInfo } from '@shared/types'
-import type { ChangeAction, ChangeFileEasy } from '@shared/changeSummary'
+import type { Staff, WorkChanges, WorkRevertInfo } from '@shared/types'
+import { conflictPaths, summarizeChanges, type ChangeAction, type ChangeFileEasy } from '@shared/changeSummary'
 import { fmtDate, t, type TKey } from '@shared/i18n'
 import { folderName, shortPath } from './status'
 import { IconText } from '@/components/duo-icon'
@@ -20,22 +20,13 @@ import { AdvDetails, Banner, DoneBox, FailBox, ImpactList, LoadingNote, MoreDeta
 
 // 직원 패널 › 고급 › 바뀐 파일 (시안 staff-tools empty·loading·progress·error·many):
 // 맨 위 '바뀐 내용 요약'(파일 n개 · 한 줄 · 바뀐 모양 · 영향) + [이대로 두기][작업 전으로 되돌리기] → 고친 파일 목록(쉬운 이름·바뀐 점 한 줄) + 고른 파일의 바뀐 점.
-// 코드 비교·파일 위치·남길 설명(커밋)·검토 받으러 보내기(푸시·PR)는 '고급'. 쉬운 요약은 main이 붙인다(WorkChanges.summary) — 예전 PC면 파일 이름·줄 수로 그린다
+// 코드 비교·파일 위치·남길 설명(커밋)·검토 받으러 보내기(푸시·PR)는 '고급'. 쉬운 요약은 main이 붙인다(WorkChanges.summary) — 예전 PC면 같은 규칙으로 여기서 만든다
 
 const ACTION_KEY: Record<ChangeAction, TKey> = { modified: 'v3tools.act.modified', added: 'v3tools.act.added', deleted: 'v3tools.act.deleted', renamed: 'v3tools.act.renamed' }
 const ACTION_TONE: Record<ChangeAction, Tone> = { modified: 'neutral', added: 'ok', deleted: 'neutral', renamed: 'neutral' }
 /** 처음에 보이는 파일 수 (나머지는 '모두 보기') */
 const FIRST_FILES = 8
 const HM: Intl.DateTimeFormatOptions = { hour: '2-digit', minute: '2-digit', hour12: false }
-
-/** 예전 PC(요약 없음): 경로·git 상태 글자만으로 한 줄 */
-function plainFile(f: ChangeFile): ChangeFileEasy {
-  const path = f.path.includes(' -> ') ? f.path.slice(f.path.lastIndexOf(' -> ') + 4) : f.path
-  const name = path.replace(/\/+$/, '').split('/').pop() || path
-  const s = f.status.trim().toUpperCase()
-  const action: ChangeAction = s === '??' || s.startsWith('A') ? 'added' : s.includes('R') ? 'renamed' : s.includes('D') ? 'deleted' : 'modified'
-  return { path, name, folder: '', kind: 'other', kindLabel: '', easyName: name, action, line: `+${f.additions} −${f.deletions}`, additions: f.additions, deletions: f.deletions }
-}
 
 /** diff 전체에서 파일 하나 몫만 ('diff --git a/… b/경로' 묶음) */
 function diffOf(diff: string, path: string): string {
@@ -50,8 +41,17 @@ function DiffLine({ line }: { line: string }) {
   return <div className={cn('px-2 whitespace-pre', color)}>{line || ' '}</div>
 }
 
+/** 바뀐 모양 배지 — '이대로 두기'가 겹침으로 실패한 파일은 '! 겹침' */
+function ActionBadge({ f, isConflict, className }: { f: ChangeFileEasy; isConflict: boolean; className?: string }) {
+  return (
+    <StateBadge tone={isConflict ? 'err' : ACTION_TONE[f.action]} className={className}>
+      {t(isConflict ? 'v3tools.files.conflict' : ACTION_KEY[f.action])}
+    </StateBadge>
+  )
+}
+
 /** 고친 파일 한 줄: 쉬운 이름 · 바뀐 점 한 줄 · 바뀐 모양 배지 */
-function FileRow({ f, isSel, onPick }: { f: ChangeFileEasy; isSel: boolean; onPick: () => void }) {
+function FileRow({ f, isSel, isConflict, onPick }: { f: ChangeFileEasy; isSel: boolean; isConflict: boolean; onPick: () => void }) {
   return (
     <button
       type="button"
@@ -62,17 +62,16 @@ function FileRow({ f, isSel, onPick }: { f: ChangeFileEasy; isSel: boolean; onPi
       <FileIcon aria-hidden className="text-muted-foreground size-[18px] shrink-0" />
       <span className="min-w-0 flex-1">
         <b className="block text-[13px] leading-5 font-semibold [overflow-wrap:anywhere] phone:text-base phone:leading-6">{f.easyName}</b>
-        <span className="text-muted-foreground block text-xs leading-[18px] [overflow-wrap:anywhere] phone:text-base phone:leading-6">{f.line}</span>
+        <span className="text-muted-foreground block text-xs leading-[18px] [overflow-wrap:anywhere] phone:text-base phone:leading-6">{isConflict ? t('v3tools.files.conflictLine') : f.line}</span>
       </span>
-      <StateBadge tone={ACTION_TONE[f.action]} className="shrink-0">
-        {t(ACTION_KEY[f.action])}
-      </StateBadge>
+      <ActionBadge f={f} isConflict={isConflict} className="shrink-0" />
     </button>
   )
 }
 
-/** 작업 결과 검토: 바뀐 내용 요약 → 이대로 두기(커밋) 또는 작업 전으로 되돌리기. 고급에서 남길 설명·검토 받으러 보내기(푸시·PR) */
-export function ReviewTab({ staff }: { staff: Staff }) {
+/** 작업 결과 검토: 바뀐 내용 요약 → 이대로 두기(커밋) 또는 작업 전으로 되돌리기. 고급에서 남길 설명·검토 받으러 보내기(푸시·PR)
+ *  onAsked: 실패 뒤 [직원에게 맞추게 하기]로 지시를 보낸 다음 (패널은 대화 탭으로) */
+export function ReviewTab({ staff, onAsked }: { staff: Staff; onAsked?: () => void }) {
   const [changes, setChanges] = useState<WorkChanges | null>(null)
   // 쓰던 커밋 메시지·PR 제목은 다른 탭·직원에 갔다 와도 남는다
   const [message, setMessage] = useDraft(`staff:${staff.id}:commit`, '')
@@ -106,7 +105,11 @@ export function ReviewTab({ staff }: { staff: Staff }) {
   }, [staff.id, isHired])
   useEffect(load, [load, staff.status])
 
-  const files: ChangeFileEasy[] = useMemo(() => (changes ? (changes.summary?.files ?? changes.files.map(plainFile)) : []), [changes])
+  // 쉬운 요약: main이 붙인 것 · 예전 PC면 같은 규칙으로 여기서
+  const sum = useMemo(() => (changes ? (changes.summary ?? summarizeChanges(changes.files)) : null), [changes])
+  const files: ChangeFileEasy[] = sum?.files ?? []
+  // '이대로 두기'가 겹침으로 실패했으면 겹친 파일 (배지 '! 겹침')
+  const conflicts = useMemo(() => new Set(changes && typeof keep === 'object' ? conflictPaths(changes.files, keep.error) : []), [changes, keep])
   const sel = files.find((f) => f.path === picked) ?? files[0]
   const shownFiles = isAll ? files : files.slice(0, FIRST_FILES)
   const isWorking = staff.status === 'working' || staff.status === 'waiting'
@@ -150,7 +153,7 @@ export function ReviewTab({ staff }: { staff: Staff }) {
   /** 이대로 두기 = 이 PC에 기록(커밋). 남길 설명을 안 썼으면 요약 문장으로 */
   const handleKeep = async () => {
     const sent = message
-    const text = message.trim() || changes?.summary?.headline || t('review.changeCount', { n: files.length })
+    const text = message.trim() || sum?.headline || t('review.changeCount', { n: files.length })
     setKeep('busy')
     setIsBusy(true)
     try {
@@ -167,6 +170,20 @@ export function ReviewTab({ staff }: { staff: Staff }) {
     } finally {
       setIsBusy(false)
       load()
+    }
+  }
+  /** 실패 상자 [직원에게 맞추게 하기]: 실패 원문·겹친 파일을 붙여 직원에게 고치게 한다 (기록은 대표가 다시 '이대로 두기'로) */
+  const handleAskFix = async () => {
+    if (typeof keep !== 'object') return
+    const list = [...conflicts]
+    const text = t('v3tools.keep.askText', { files: list.length ? t('v3tools.keep.askFiles', { files: list.join(', ') }) : '', error: keep.error.slice(0, 4000) }).trim()
+    try {
+      await window.office.instruct(staff.id, text)
+      setKeep('idle')
+      showToast({ kind: 'ok', title: t('v3tools.keep.asked', { name: staff.name }), desc: t('v3tools.keep.askedDesc') })
+      onAsked?.()
+    } catch {
+      showToast({ kind: 'err', title: t('v3tools.keep.askFailed', { name: staff.name }) })
     }
   }
   const handlePr = () =>
@@ -191,12 +208,12 @@ export function ReviewTab({ staff }: { staff: Staff }) {
   if (!staff.ownCwd && staff.kind === 'hired') return <Note>{t('review.noOwnCwd')}</Note>
   if (!changes.isGit) return <Note>{t('review.notGit', { path: shortPath(staff.cwd) })}</Note>
 
-  const sum = changes.summary
   const hasFiles = files.length > 0
   const folder = folderName(changes.cwd || staff.cwd)
   const addSum = files.reduce((a, f) => a + f.additions, 0)
   const delSum = files.reduce((a, f) => a + f.deletions, 0)
-  const impacts = [t('v3tools.impact.folder', { folder }), ...(canRevert ? [t('v3tools.impact.undo')] : [])]
+  // 바뀐 파일은 이 PC 폴더 안의 일 — 이대로 두기(커밋)·되돌리기 모두 돈을 쓰거나 밖으로 보내지 않는다 (밖으로 보내는 검토 받기는 '고급'의 따로 누르는 버튼)
+  const impacts = [t('v3tools.impact.folder', { folder }), t('v3tools.impact.local'), ...(canRevert ? [t('v3tools.impact.undo')] : [])]
   const selDiff = sel ? diffOf(changes.diff, sel.path) : ''
 
   /** 남길 설명·검토 받으러 보내기 (고급) — 파일이 없어도 아직 안 올린 기록이 있으면 보인다 */
@@ -264,13 +281,13 @@ export function ReviewTab({ staff }: { staff: Staff }) {
             <span className="text-muted-foreground text-xs leading-[18px] font-semibold phone:text-base phone:leading-6">
               {[t('v3tools.sum.by', { name: staff.name }), revert?.available && revert.startedAt ? t('v3tools.sum.since', { time: fmtDate(revert.startedAt, HM) }) : ''].filter(Boolean).join(' · ')}
             </span>
-            <h3 className="m-0 text-[17px] leading-[26px] font-bold [overflow-wrap:anywhere] phone:text-lg">{sum ? sum.headline : t('review.changeCount', { n: files.length })}</h3>
+            <h3 className="m-0 text-[17px] leading-[26px] font-bold [overflow-wrap:anywhere] phone:text-lg">{sum?.headline || t('review.changeCount', { n: files.length })}</h3>
             {sum?.detail && <p className="m-0 text-sm leading-[22px] phone:text-base phone:leading-6">{sum.detail}</p>}
             <ImpactList items={impacts} />
             {isKeeping && <Banner tone="info" title={t('v3tools.keep.busyTitle')} desc={t('v3tools.keep.busyDesc', { n: files.length })} />}
             {typeof keep === 'object' && (
               <FailBox title={t('v3tools.keep.failTitle')}>
-                {t('v3tools.keep.failDesc')}
+                {conflicts.size > 0 ? t('v3tools.keep.conflictDesc', { name: staff.name }) : t('v3tools.keep.failDesc')}
                 {keep.error && (
                   <MoreDetails label={t('v3tools.keep.raw')}>
                     <pre className="bg-(--surface) selectable max-h-32 overflow-auto rounded-(--r-in) p-2 font-mono text-[11px] whitespace-pre-wrap phone:text-sm">{keep.error}</pre>
@@ -280,8 +297,14 @@ export function ReviewTab({ staff }: { staff: Staff }) {
             )}
             {isHired && (
               <div className="flex flex-wrap gap-2">
-                <Button disabled={isBusy || isWorking} onClick={() => void handleKeep()}>
-                  <CheckIcon />
+                {/* 실패하면 시안 staff-tools error: [직원에게 맞추게 하기](주) [다시 시도] [되돌리기] — 휴대폰에서도 지시는 보낼 수 있다 */}
+                {typeof keep === 'object' && (
+                  <Button disabled={isBusy || isWorking} onClick={() => void handleAskFix()}>
+                    <MessageSquareIcon /> {t('v3tools.keep.ask', { name: staff.name })}
+                  </Button>
+                )}
+                <Button variant={typeof keep === 'object' ? 'secondary' : 'default'} disabled={isBusy || isWorking} onClick={() => void handleKeep()}>
+                  {typeof keep === 'object' ? <RefreshCwIcon /> : <CheckIcon />}
                   {isKeeping ? t('v3tools.keep.busyBtn') : typeof keep === 'object' ? t('v3tools.keep.retry') : t('v3tools.keep.btn')}
                 </Button>
                 {/* 되돌리기는 PC 파일을 git으로 바꿔서 휴대폰에서는 하지 않는다 (원격 v2 pc_only) */}
@@ -314,7 +337,7 @@ export function ReviewTab({ staff }: { staff: Staff }) {
                 </Button>
               </div>
               {shownFiles.map((f) => (
-                <FileRow key={f.path} f={f} isSel={f.path === sel?.path} onPick={() => setPicked(f.path)} />
+                <FileRow key={f.path} f={f} isSel={f.path === sel?.path} isConflict={conflicts.has(f.path)} onPick={() => setPicked(f.path)} />
               ))}
               {files.length > FIRST_FILES && (
                 <div className="border-t border-(--line) px-4 py-1.5">
@@ -330,7 +353,7 @@ export function ReviewTab({ staff }: { staff: Staff }) {
                   <span className="text-muted-foreground text-xs phone:text-base">{t('v3tools.files.title')}</span>
                   <h2 className="m-0 text-lg leading-[26px] font-bold [overflow-wrap:anywhere]">{sel.easyName}</h2>
                   <div className="text-muted-foreground mt-1 flex flex-wrap items-center gap-2 text-xs phone:text-base">
-                    <StateBadge tone={ACTION_TONE[sel.action]}>{t(ACTION_KEY[sel.action])}</StateBadge>
+                    <ActionBadge f={sel} isConflict={conflicts.has(sel.path)} />
                     {sel.folder && <span className="[overflow-wrap:anywhere]">{t('v3tools.files.inFolder', { folder: sel.folder })}</span>}
                   </div>
                 </div>

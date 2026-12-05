@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { cn } from '@/lib/utils'
 import { useOffice, type View } from '@/store'
-import { formatWon } from '@shared/economy'
+import { coinNum } from './shop/coin'
 import { t, type TKey } from '@shared/i18n'
 import { DONE_STEP, mainProgress, type TutorialScenario, type TutorialSnapshot, type TutorialView } from '@shared/tutorial'
 import { useTourTarget } from './CoachTour'
@@ -301,7 +301,7 @@ export function TutorialDone() {
         {tut.reward > 0 && (
           <span className="mt-1 inline-flex items-center rounded-full bg-(--fill) px-3 py-1 text-sm font-semibold tabular-nums">
             <DuoIcon name="money" size={14} className="mr-1" />
-            {t('v3onb.done.coin', { amount: formatWon(tut.reward) })}
+            {t('v3onb.done.coin', { amount: coinNum(tut.reward) })}
           </span>
         )}
       </div>

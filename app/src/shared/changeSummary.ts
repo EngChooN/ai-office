@@ -167,3 +167,23 @@ export function summarizeChanges(list: readonly ChangeFile[], mode: ChangeSummar
     .join(sep)
   return { count, headline, detail, kinds, actions, files }
 }
+
+/** git 충돌 표시(porcelain 'UU'·'AA'·'DD' 등)인지 */
+const isUnmerged = (status: string) => /U/.test(status.toUpperCase()) || ['AA', 'DD'].includes(status.trim().toUpperCase())
+const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+
+/** 실패 원문이 겹침(충돌·병합) 때문인지 — 검사 도구(훅) 오류처럼 경로만 적힌 실패는 겹침이 아니다 */
+const CONFLICT_TEXT = /conflict|unmerged|overwritten by (merge|checkout)|merging is not possible/i
+
+/** '이대로 두기'(커밋)가 실패했을 때 겹친 파일 경로 (목록 순서): git 충돌 표시가 있는 파일 + 실패 원문이 겹침이면 거기 경로가 따로 적힌 파일 */
+export function conflictPaths(files: readonly ChangeFile[], output = ''): string[] {
+  const isConflictText = CONFLICT_TEXT.test(output)
+  return files
+    .filter((f) => {
+      if (isUnmerged(f.status)) return true
+      if (!isConflictText) return false
+      const path = cleanPath(f.path).replace(/\/+$/, '')
+      return path !== '' && new RegExp(`(^|\\s)${escapeRe(path)}($|[\\s:])`, 'm').test(output)
+    })
+    .map((f) => cleanPath(f.path))
+}

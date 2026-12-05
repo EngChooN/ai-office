@@ -16,6 +16,8 @@ import { useOffice } from '@/store'
 import type { Schedule, ScheduleRun } from '@shared/types'
 import { t } from '@shared/i18n'
 import { useNow } from './status'
+import { DeviceDot } from './results/parts'
+import { useResultDevice } from './results/useResults'
 import { Banner, DetailHint, EmptyCard, Face, fmtDur, LoadingNote, MoreLink, Pane, PaneNote, PaneTabs, Row, SectionHead, SkDetail, SkRows, SplitLayout, StatusBadge } from './today/parts'
 import { hasRunResult, openRunResult, runLine, ScheduleDetail } from './schedule/ScheduleDetail'
 import { daysText, filterSchedules, fmtNext, isRunFailed, lastRunMark, lastRunWhen, nextAt, reasonText, runTone, todayPlan, type SortKey, type StateFilter } from './schedule/scheduleView'
@@ -411,6 +413,7 @@ function LastRun({ s, now }: { s: Schedule; now: number }) {
 /** 오른쪽 칸(넓은 PC): 오늘 예정 시간표 · 실행 조건 */
 function TodayAside({ schedules, now }: { schedules: Schedule[]; now: number }) {
   const plan = todayPlan(schedules, now)
+  const device = useResultDevice()
   const mark = { done: 'done', fail: 'fail', running: 'running', next: 'todo', later: 'todo' } as const satisfies Record<string, MarkKind>
   return (
     <>
@@ -435,6 +438,10 @@ function TodayAside({ schedules, now }: { schedules: Schedule[]; now: number }) 
       <Pane pad>
         <div className="text-muted-foreground phone:text-base mb-1.5 text-xs font-semibold">{t('v3sched.cond.title')}</div>
         <div className="text-muted-foreground phone:text-base text-xs">{t('v3sched.cond.desc')}</div>
+        {/* 예약이 도는 기기 (원격 화면이면 연결된 PC와 연결 상태) */}
+        <div className="phone:text-base mt-1.5 text-xs">
+          <DeviceDot name={`${device.name} · ${t(device.isOn ? 'v3sched.cond.on' : 'v3sched.cond.off')}`} isOn={device.isOn} showOff={false} />
+        </div>
       </Pane>
     </>
   )

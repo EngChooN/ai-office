@@ -218,13 +218,8 @@ export default {
     zh: '[代表回复] 问题：{question}\n回答：{answer}\n请按此回答继续。',
   },
   'log.planHeld': { ko: 'AI 요금제 한도가 거의 차서 보류: {label}', en: 'Held because the AI plan limit is nearly full: {label}', ja: 'AIプラン上限が近いため保留: {label}', zh: 'AI 套餐额度将满，已暂缓：{label}' },
-  'notify.planHeld': { ko: 'AI 요금제 한도 대기', en: 'Waiting for AI plan limit', ja: 'AIプラン上限で待機', zh: '等待AI 套餐额度' },
-  'notify.planHeldBody': {
-    ko: 'AI 요금제 사용량이 {percent}%라 예약 업무와 기획 자동 진행을 {when}까지 보류해요. 회복되면 자동으로 이어 가요. 급하면 상황판의 [바로 시작]을 누르세요.',
-    en: 'AI plan usage is at {percent}%, so scheduled work and automatic plan steps are on hold until {when}. They resume automatically once the limit recovers. If it is urgent, press [Start now] on the status board.',
-    ja: 'AIプラン使用量が{percent}%のため、予約業務と企画の自動進行を{when}まで保留します。回復すると自動で再開します。急ぐ場合は状況ボードの[今すぐ開始]を押してください。',
-    zh: 'AI 套餐使用率已达 {percent}%，预约任务和规划的自动推进将暂缓到 {when}。额度恢复后会自动继续。若很紧急，请点击状态看板的“立即开始”。',
-  },
+  'notify.planHeld': { ko: 'AI 사용 한도 때문에 일을 잠시 미뤘어요', en: 'Work paused for a while due to the AI usage limit', ja: 'AIの使用上限のため作業を一時見送りました', zh: '因 AI 用量上限，工作暂时延后' },
+  'notify.planHeldBody': { ko: 'AI 사용량이 {percent}%라 예약한 일과 기획 자동 진행을 {when}까지 미뤄요. 한도가 풀리면 저절로 이어서 해요. 급하면 [바로 시작]을 눌러 주세요.', en: 'AI usage is at {percent}%, so scheduled work and automatic plan steps wait until {when}. They continue by themselves once the limit frees up. If it is urgent, press [Start now].', ja: 'AIの使用量が{percent}%のため、予約した作業と企画の自動進行を{when}まで見送ります。上限が戻ると自動で続けます。急ぐ場合は[今すぐ開始]を押してください。', zh: 'AI 用量已达 {percent}%，预约的工作和规划的自动推进将延后到 {when}。额度恢复后会自动继续。若很紧急，请点击“立即开始”。' },
   'notify.planResumed': { ko: 'AI 요금제 한도가 풀려 보류했던 일 {n}건을 시작했어요.', en: 'The AI plan limit recovered — started {n} held item(s).', ja: 'AIプラン上限が回復したため、保留していた{n}件を開始しました。', zh: 'AI 套餐额度已恢复，已开始 {n} 项暂缓的任务。' },
   'staff.msg.backgroundNudge': {
     ko: '[자동 점검] 아직 끝나지 않은 작업이 있습니다. 끝날 때까지 기다려 마무리하세요. (남은 작업: {tasks})',

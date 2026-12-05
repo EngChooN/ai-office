@@ -4,7 +4,8 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { cn } from '@/lib/utils'
 import { useOffice } from '@/store'
-import { AUTO_DAILY_DEFAULT, AUTO_HOURS, formatRemaining, type AutoApprovePlan } from '@shared/autoApprove'
+import { AUTO_DAILY_DEFAULT, AUTO_HOURS, AUTO_TODAY_UNTIL, formatRemaining, isTodayUntil, todayUntilEndsAt, type AutoApprovePlan } from '@shared/autoApprove'
+import { ipcErrorText } from '@shared/ipcError'
 import { alwaysApproveConfirm, alwaysApproveOffer, ruleLabel, type ApprovalRule } from '@shared/approvalRules'
 import { maskSecrets } from '@shared/redact'
 import type { Approval, AutoHandled, Staff } from '@shared/types'
@@ -15,10 +16,15 @@ import { IS_REMOTE_SCREEN } from '@/shell'
 import { DuoIcon } from '@/components/duo-icon'
 import { ConfirmButton } from './today/parts'
 import { requestSettingsSection } from './SettingsPage'
+import { askConfirm } from './settingsKit'
 
 // 자동결재(대표 부재 중) 화면 3곳: 설정 칸 · 켜짐 배지(PC 메뉴판·폰 본문 첫 줄) · 결재함 "자동 처리됨" 목록
 // + "앞으로 항상 승인" 규칙: 결재 승인 옆 버튼 · 설정의 규칙 목록 (approveAlways·approvalRules·deleteApprovalRule)
 // 상태는 스냅샷 autoApprove, 목록은 autoApproveLog(), 켜고 끄기는 setAutoApprove(plan) — 휴대폰 앱도 같은 컴포넌트
+// '오늘 18:00까지'(mode 'today')는 그 시각이 지나면 고를 수 없다. '완전 자율'은 켤 때만 앱 안 확인 창([맡기기]를 눌러야 켜짐) — 메뉴바와 같은 문구
+
+/** 휴대폰에서 켤 수 있는 최대 시간 (main이 넘으면 거절한다) — '오늘 18:00까지'도 남은 시간이 이 안일 때만 보인다 */
+const REMOTE_MAX_MS = 12 * 3600_000
 
 /**
  * 자동결재 범위 안내 — 판정이 모든 변형을 막는다고 확인되기 전까지는 한계를 함께 적는다 (한리뷰 확인)
@@ -40,7 +46,7 @@ function useAutoStatus() {
     : config.mode === 'daily'
       ? t('autoApprove.daily', { start: config.start, end: config.end }) + (startsAt ? ` · ${t('autoApprove.startsAt', { time: hhmm(startsAt) })}` : '')
       : t('autoApprove.off')
-  return { auto, text }
+  return { auto, text, now }
 }
 
 /** 켜기·끄기 — 실패하면 화면에 알린다 (실패 문구를 돌려준다) */
@@ -49,7 +55,9 @@ async function applyPlan(plan: AutoApprovePlan): Promise<string | null> {
     await window.office.setAutoApprove(plan)
     return null
   } catch (e) {
-    const message = e instanceof Error ? e.message.replace(/^Error invoking remote method '[^']+': (Error: )?/, '') : ''
+    const message = ipcErrorText(e)
+    // '오늘 18:00까지'를 그 시각이 지난 뒤 누르면 main이 'autoApprove.todayPassed' 문장을 그대로 보낸다
+    if (plan.mode === 'today' && message) return message
     const reason = message ? `: ${message}` : ''
     return plan.mode === 'off' ? t('autoApprove.error.off', { reason }) : t('autoApprove.error.on', { reason })
   }
@@ -68,8 +76,10 @@ function usePlan() {
 
 /** 설정 › 자동결재 칸 */
 export function AutoApproveSection() {
-  const { auto, text } = useAutoStatus()
+  const { auto, text, now } = useAutoStatus()
   const config = auto.config
+  const todayEndsAt = todayUntilEndsAt(now)
+  const isTodayShown = !IS_REMOTE_SCREEN || todayEndsAt === null || todayEndsAt - now <= REMOTE_MAX_MS
   const [start, setStart] = useState(config.mode === 'daily' ? config.start : AUTO_DAILY_DEFAULT.start)
   const [end, setEnd] = useState(config.mode === 'daily' ? config.end : AUTO_DAILY_DEFAULT.end)
   const c = auto.counts
@@ -79,6 +89,8 @@ export function AutoApproveSection() {
   const isFull = Boolean(config.isFull)
   // 단계 바꾸기: '완전 자율' 켜기·끄기 (기간은 그대로). 휴대폰에서는 끄기만 (자동결재 'N시간' 켜기·끄기는 휴대폰에서도)
   const handleFull = async (next: boolean) => {
+    // 켤 때만 확인 (기본 초점은 먼저 놓인 [취소]). 끌 때는 바로
+    if (next && !(await askConfirm({ title: t('dialog.autoFullAsk'), desc: t('dialog.autoFullWarn'), confirmLabel: t('dialog.autoFullNow') }))) return
     try {
       await window.office.setAutoFull(next)
       setFullError(null)
@@ -118,6 +130,12 @@ export function AutoApproveSection() {
             {t('autoApprove.hours', { n: h })}
           </Button>
         ))}
+        {isTodayShown && (
+          <Button size="sm" variant="outline" className="h-7 px-2.5 text-xs" disabled={isBusy || todayEndsAt === null} onClick={() => void setPlan({ mode: 'today', until: AUTO_TODAY_UNTIL })}>
+            {isTodayUntil(config, now) ? <CheckIcon /> : null} {t('autoApprove.today', { time: AUTO_TODAY_UNTIL })}
+          </Button>
+        )}
+        {isTodayShown && todayEndsAt === null && <span className="text-muted-foreground text-xs">{t('autoApprove.todayGone')}</span>}
       </div>
       {/* 매일 시간대는 PC에서만 — 휴대폰은 '지금부터 N시간'만 (저절로 꺼진다) */}
       {IS_REMOTE_SCREEN ? (

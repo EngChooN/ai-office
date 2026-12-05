@@ -5,6 +5,7 @@ import path from 'node:path'
 import { t } from '../shared/i18n/index.ts'
 import { ARTIFACT_MAX_BYTES, ARTIFACT_SCHEME, artifactDocument, artifactUrl, withCspMeta } from '../shared/artifact.ts'
 import type { ArtifactInfo, ArtifactVersionInfo, ArtifactView } from '../shared/types'
+import { linkDialog } from './desktopText.ts'
 import { artifactVersions, findArtifactVersion, listArtifacts, readArtifactText, respondArtifact, saveArtifact, writeBrowserCopy } from './artifactStore.ts'
 
 // 아티팩트 화면 쪽: 앱 데이터 폴더 저장소 + 전용 주소(office-artifact://<id>/<버전>) 응답 + 페이지 이동·새 창·다운로드 차단
@@ -61,8 +62,9 @@ async function confirmExternal(url: string) {
   if (asking || !/^https?:\/\//i.test(url)) return
   asking = true
   try {
-    const shown = url.length > 300 ? `${url.slice(0, 300)}…` : url
-    const r = await dialog.showMessageBox({ type: 'question', buttons: [t('artifact.link.open'), t('artifact.link.cancel')], defaultId: 1, cancelId: 1, message: t('artifact.link.confirm'), detail: shown })
+    // 주소는 가운데를 줄여 보여 준다 — 주인 주소(호스트)는 늘 다 보인다 (시안 desktop link-open)
+    const text = linkDialog(url)
+    const r = await dialog.showMessageBox({ type: 'question', buttons: [t('artifact.link.open'), t('artifact.link.cancel')], defaultId: 1, cancelId: 1, message: text.message, detail: text.detail })
     if (r.response === 0) await shell.openExternal(url)
   } finally {
     asking = false

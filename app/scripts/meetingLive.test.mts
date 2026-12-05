@@ -5,7 +5,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { test } from 'node:test'
 import { meetingChairId, meetingProgress, roundBreakAt } from '../src/shared/meetingProgress.ts'
-import { buildMeetingPlan, isOutcomeChoice, minutesMarkdown, needsOutcome, outcomeTaskId, parseActionItems, shouldOpenOutcome } from '../src/shared/meetingOutcome.ts'
+import { buildMeetingPlan, failedOutcome, isOutcomeChoice, minutesMarkdown, needsOutcome, outcomeFailure, outcomeTaskId, parseActionItems, shouldOpenOutcome } from '../src/shared/meetingOutcome.ts'
 import { isLegacyEntry } from '../src/shared/gallery.ts'
 import { listArtifacts, saveArtifact } from '../src/main/artifactStore.ts'
 import type { Meeting } from '../src/shared/types.ts'
@@ -88,6 +88,21 @@ test("'결과 고르기' 단추: 고르기 전만, outcome 없는 예전 회의�
   assert.equal(needsOutcome({ status: 'done', outcome: { state: 'pending', at: 1 } }), true)
   assert.equal(needsOutcome({ status: 'done', outcome: { state: 'plan', at: 1 } }), false)
   assert.equal(needsOutcome({ status: 'done' }), false)
+})
+
+test('결과 처리 실패: 다시 고르기(pending)로 돌리고 원인·시각을 남긴다, 다시 고르면 지워진다', () => {
+  const o = failedOutcome('error', '  db locked  ', 5)
+  assert.deepEqual(o, { state: 'pending', at: 5, failedAt: 5, failReason: 'error', failDetail: 'db locked' })
+  assert.equal(needsOutcome({ status: 'done', outcome: o }), true)
+  assert.deepEqual(outcomeFailure({ status: 'done', outcome: o }), { at: 5, reason: 'error', detail: 'db locked' })
+  // 원문이 없으면 failDetail을 두지 않는다 · 길면 자른다
+  assert.deepEqual(failedOutcome('noChair', '', 7), { state: 'pending', at: 7, failedAt: 7, failReason: 'noChair' })
+  assert.equal(failedOutcome('error', 'x'.repeat(900), 1).failDetail?.length, 500)
+  // 실패 없는 고르기 전 · 다시 골라 처리 중/처리됨 · 예전 회의는 실패 아님
+  assert.equal(outcomeFailure({ status: 'done', outcome: { state: 'pending', at: 1 } }), null)
+  assert.equal(outcomeFailure({ status: 'done', outcome: { state: 'working', at: 9 } }), null)
+  assert.equal(outcomeFailure({ status: 'done', outcome: { ...o, state: 'plan' } }), null)
+  assert.equal(outcomeFailure({ status: 'done' }), null)
 })
 
 const minutes = `결론: 회의실을 나눈다.

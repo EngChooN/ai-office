@@ -47,12 +47,7 @@ export default {
     zh: '用此连接码连接的电脑可以查看这台电脑的办公室并安排工作。工作文件夹和审批遵循这台电脑的设置。',
   },
   'peer.view.askTitle': { ko: '{name}에서 이 PC 화면을 보려고 해요', en: '{name} wants to view this PC', ja: '{name} がこの PC の画面を見ようとしています', zh: '{name} 想查看这台电脑的画面' },
-  'peer.view.askDetail': {
-    ko: '허락하면 그 PC에서 이 PC의 사무실을 보고 일을 시킬 수 있어요. 작업 폴더와 결재는 이 PC 설정을 따라요. 모르는 PC라면 거절해 주세요.',
-    en: 'If you allow it, that PC can see this office and give it work. Work folders and approvals follow this PC’s settings. Decline if you don’t know that PC.',
-    ja: '許可すると、その PC からこの PC のオフィスを見て仕事を頼めます。作業フォルダと承認はこの PC の設定に従います。知らない PC なら拒否してください。',
-    zh: '允许后，那台电脑可以查看这台电脑的办公室并安排工作。工作文件夹和审批遵循这台电脑的设置。如果不认识那台电脑，请拒绝。',
-  },
+  'peer.view.askDetail': { ko: '허락하면 {name}에서 이 PC의 사무실·결재·대화를 보고 일을 맡길 수 있어요. 모르는 PC라면 거절해 주세요.', en: 'If you allow it, {name} can see this PC’s office, approvals and chats, and give it work. Decline if you don’t know that PC.', ja: '許可すると、{name} からこの PC のオフィス・決裁・会話を見て仕事を頼めます。知らない PC なら拒否してください。', zh: '允许后，{name} 可以查看这台电脑的办公室、审批和对话，并安排工作。如果不认识那台电脑，请拒绝。' },
   'peer.view.allow': { ko: '허락', en: 'Allow', ja: '許可', zh: '允许' },
   'peer.view.deny': { ko: '거절', en: 'Decline', ja: '拒否', zh: '拒绝' },
   'peer.host.sendDesc': { ko: '‘연결 정보 복사’를 눌러 메신저 등으로 보낸 뒤, 다른 PC의 입력칸에 붙여 넣어 주세요. 코드는 ‘코드 끄기’를 누를 때까지 계속 쓸 수 있어요.', en: 'Press “Copy connection info”, send it (e.g. by messenger), then paste it on the other PC. The code keeps working until you press “Turn off code”.', ja: '「接続情報をコピー」を押してメッセンジャーなどで送り、別のPCの入力欄に貼り付けてください。コードは「コードをオフ」を押すまで使えます。', zh: '点“复制连接信息”，通过聊天工具等发送，再粘贴到对方电脑的输入框。连接码在你点“关闭连接码”之前一直可用。' },

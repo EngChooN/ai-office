@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { CheckIcon, ChevronDownIcon, DownloadIcon, Loader2Icon, RefreshCwIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
@@ -126,9 +126,38 @@ export function CanceledNote() {
 }
 
 /** 설치 확인 창 (시안 update-confirm): 다시 열면 무엇이 멈추는지 먼저 알린다 */
+function OkLine({ children }: { children: ReactNode }) {
+  return (
+    <li className="flex gap-2">
+      <span aria-hidden className="flex h-[22px] w-5 shrink-0 items-center justify-center text-(--ok)">
+        <CheckIcon strokeWidth={3} className="size-4" />
+      </span>
+      <span>{children}</span>
+    </li>
+  )
+}
+
+/** 휴대폰 연결을 켜 두었는지 — 창이 열릴 때 한 번 읽는다 (원격 화면·못 읽으면 false) */
+function useIsRemoteOn(isOpen: boolean) {
+  const [isOn, setIsOn] = useState(false)
+  useEffect(() => {
+    if (!isOpen) return
+    let isLive = true
+    window.office
+      .remoteStatus()
+      .then((s) => isLive && setIsOn(s.isEnabled))
+      .catch(() => {})
+    return () => {
+      isLive = false
+    }
+  }, [isOpen])
+  return isOn
+}
+
 export function InstallConfirm({ version, open, onOpenChange }: { version: string; open: boolean; onOpenChange: (open: boolean) => void }) {
   const isWinZip = useUpdateStore((s) => s.status?.isWinZip)
   const working = useOffice((s) => s.staff.filter((m) => m.status === 'working').length)
+  const isRemoteOn = useIsRemoteOn(open)
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
@@ -149,6 +178,9 @@ export function InstallConfirm({ version, open, onOpenChange }: { version: strin
               </span>
               <span>{t('v3upd.confirm.whileDownload')}</span>
             </li>
+            {/* 다시 열 때 남는 것 (시안 update-confirm): 글 임시 저장(lib/drafts, 이 기기에 저장)·폰 연결(켜 둔 경우만) */}
+            <OkLine>{t('v3upd.confirm.drafts')}</OkLine>
+            {isRemoteOn && <OkLine>{t('v3upd.confirm.phone')}</OkLine>}
           </ul>
         </div>
         {isWinZip && <p className="text-muted-foreground phone:text-base m-0 text-sm">{t('update.install.zipNotice')}</p>}

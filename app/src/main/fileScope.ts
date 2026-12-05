@@ -8,7 +8,7 @@ import { app, shell } from 'electron'
 import type { OfficeSnapshot } from '../shared/types.ts'
 import { artifactList, artifactOpenExternal, artifactReveal } from './artifacts'
 import { attachmentsRoot } from './attachments'
-import { checkOpen, FIND_MAX_RESULTS, FileRegistry, findInRoot, usableRoot, type FoundEntry, type OpenHow } from './fileFinder'
+import { canOpenName, checkOpen, FIND_MAX_RESULTS, FileRegistry, findInRoot, usableRoot, type FoundEntry, type OpenHow } from './fileFinder'
 import { isRemoteCall } from './remoteContext.ts'
 
 export const fileRegistry = new FileRegistry()
@@ -61,6 +61,23 @@ export function describeFound(id: string): string | null {
   if (!e) return null
   const src = e.kind === 'artifact' ? '직원 결과물' : e.source === 'attachment' ? '첨부 파일' : '프로젝트 폴더'
   return `${e.name} (${src}${e.who ? ` · ${e.who}` : ''} · ${new Date(e.at).toLocaleDateString('ko-KR', { month: 'numeric', day: 'numeric' })})`
+}
+
+/** 지식 창고 '연결 문서' 열기 — 원격 불가. 허용 형식 파일은 열고, 그 밖(프로그램·폴더 등)은 폴더에서 보여 주기만 한다 */
+export async function openKnowledgeDoc(docPath: string) {
+  if (isRemoteCall()) throw new Error('파일 열기는 이 PC 앞에서만 할 수 있어요.')
+  let target = ''
+  let isFile = false
+  try {
+    target = fs.realpathSync(docPath)
+    isFile = fs.statSync(target).isFile()
+  } catch {
+    throw new Error('그 파일을 찾을 수 없어요. 옮겨졌거나 지워졌어요.')
+  }
+  if (isFile && canOpenName(target)) {
+    const err = await shell.openPath(target)
+    if (err) throw new Error(err)
+  } else shell.showItemInFolder(target)
 }
 
 /** 비서가 찾은 파일 열기·폴더에서 보기 — 원격에서는 부르지 못한다 (카드 단계에서도 막지만 여기서도) */

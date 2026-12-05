@@ -246,6 +246,7 @@ export const METHOD_ACCESS: Record<OfficeMethod, MethodAccess> = {
   saveAttachments: 'write',
   openAttachment: 'write',
   openFoundFile: 'write',
+  openKnowledgeDoc: 'write',
   artifactList: 'read',
   artifactVersions: 'read',
   artifactOpen: 'read',

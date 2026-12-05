@@ -168,6 +168,7 @@ export const SECRETARY_TOOLS: Record<OfficeMethod, ToolSpec> = {
   openAttachment: exclude,
   // 비서가 찾은 파일 열기·폴더에서 보기 — 찾기 결과의 id로만, 확인 카드를 거쳐서 (기존 첨부 열기를 푸는 것이 아니다)
   openFoundFile: change('파일 열기', 'caution'),
+  openKnowledgeDoc: exclude,
   artifactList: read,
   artifactVersions: read,
   artifactOpen: exclude,

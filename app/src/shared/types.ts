@@ -763,7 +763,14 @@ export interface MeetingOutcome {
   at: number
   /** plan이면 기획안 카드 id · artifact면 결과물 업무 카드 id (회의 카드 '결과 보기') */
   ref?: string
+  /** 결과 처리에 실패한 시각 — 실패하면 state는 pending(다시 고르기)으로 돌아가고 이 값이 남는다. 다시 고르면 지운다 */
+  failedAt?: number
+  /** 실패 원인: noChair = 참석 직원이 없어 맡길 사람이 없음 · error = 카드를 만들다 오류 */
+  failReason?: MeetingOutcomeFailReason
+  /** error일 때 오류 원문 (고급 '자세히'에만) */
+  failDetail?: string
 }
+export type MeetingOutcomeFailReason = 'noChair' | 'error'
 export type MeetingOutcomeChoice = { kind: 'plan' } | { kind: 'artifact'; format: ArtifactKind } | { kind: 'skip' }
 
 export interface Schedule {
@@ -1445,6 +1452,8 @@ export interface OfficeApi {
   openAttachment(id: string): Promise<void>
   /** 비서가 찾은 파일 열기(open)·폴더에서 보기(reveal) — 찾기 결과 id로만, PC 앞에서만 */
   openFoundFile(id: string, how: 'open' | 'reveal'): Promise<void>
+  /** 지식 창고 연결 문서 열기(허용 형식이 아니면 폴더에서 보기) — 지식 id로만, PC 앞에서만 */
+  openKnowledgeDoc(id: string): Promise<void>
   /** 아티팩트 전체 (최신 순) */
   artifactList(): Promise<ArtifactInfo[]>
   artifactVersions(id: string): Promise<ArtifactVersionInfo[]>

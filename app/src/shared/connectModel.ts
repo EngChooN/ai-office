@@ -1,6 +1,6 @@
 // 설정 › 휴대폰·PC 연결(단계형) 화면의 판단 — 어느 단계가 끝났는지, 연결된 기기 몇 대인지, 새 휴대폰이 지금 휴대폰을 끊는지.
 // 상태값 → 결과의 표로 두어 화면 없이 시험한다 (scripts/connectModel.test.mts)
-import type { RemoteStatus } from './types'
+import type { RemoteConnectFail, RemoteStatus } from './types'
 import type { PeerSlotView, PeerView } from './peerProtocol'
 import type { WorkspaceView } from './workspace'
 
@@ -50,3 +50,12 @@ export function seenAgo(at: number | null, now: number): { key: 'connect.seen.ne
   const d = new Date(at)
   return { key: 'connect.seen.date', month: d.getMonth() + 1, day: d.getDate() }
 }
+
+/** 남은 시간 'm:ss' (QR 5분·새 휴대폰 허락 2분 카운트다운). 초는 올림 — 0.2초 남아도 '0:01', 다 지났으면 '0:00' */
+export function clockLeft(ms: number): string {
+  const sec = Math.max(0, Math.ceil(ms / 1000))
+  return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`
+}
+
+/** 연결 실패 띠를 보여 줄지 — 사용자가 닫은 실패(at)와 같으면 숨기고, 새 실패(at이 바뀜)면 다시 보인다 */
+export const isConnectFailShown = (fail: Pick<RemoteConnectFail, 'at'> | null | undefined, dismissedAt: number | null): boolean => Boolean(fail) && fail!.at !== dismissedAt

@@ -307,7 +307,7 @@ export default {
   'remote.qr.step3': { ko: '이 QR을 비춰요.', en: 'Point it at this QR code.', ja: 'このQRを読み取ります。', zh: '扫描此二维码。' },
   'remote.qr.lan': { ko: '같은 와이파이: {address}', en: 'Same Wi-Fi: {address}', ja: '同じWi-Fi：{address}', zh: '同一 Wi-Fi：{address}' },
   'remote.qr.outside': { ko: '밖에서: {address}', en: 'From outside: {address}', ja: '外出先から：{address}', zh: '外部：{address}' },
-  'remote.qr.untilUsed': { ko: '휴대폰이 연결되거나 QR을 다시 만들 때까지 열려 있어요', en: 'Stays open until a phone connects or you create a new QR code', ja: 'スマホが接続するかQRを作り直すまで表示されます', zh: '在手机连接或重新生成二维码之前一直有效' },
+  'remote.qr.untilUsed': { ko: 'QR은 5분 동안 쓸 수 있어요. 연결 코드는 시간 제한이 없어요', en: 'The QR code works for 5 minutes. The connection code has no time limit', ja: 'QRは5分間使えます。接続コードに時間制限はありません', zh: '二维码 5 分钟内有效。连接码没有时间限制' },
   'remote.qr.connected': { ko: '연결됐어요', en: 'Connected', ja: '接続しました', zh: '已连接' },
   'remote.qr.tokenUsed': {
     ko: '이미 연결된 휴대폰이 있어서 QR을 가려 뒀어요. 연결 열쇠는 다시 꺼내 볼 수 없어서, 새 휴대폰을 연결하려면 QR을 다시 만들어야 해요. 다시 만들면 연결된 휴대폰이 모두 끊겨요.',
@@ -696,10 +696,10 @@ export default {
   'settingsPage.dayNight.off': { ko: '끄기 (늘 낮 모습)', en: 'Off (always daytime look)', ja: 'オフ（常に昼の見た目）', zh: '关闭（始终白天外观）' },
   'settingsPage.levelPreview.title': { ko: '개발용: 레벨 미리보기', en: 'Dev: level preview', ja: '開発用：レベルのプレビュー', zh: '开发用：等级预览' },
   'settingsPage.levelPreview.desc': {
-    ko: '개발 빌드에서만 보여요. 사무실 외관·층을 이 레벨로 그려 볼 뿐 실제 회사 레벨(Lv.{level})·경험치·자금은 바뀌지 않아요. 앱을 다시 켜면 풀려요.',
-    en: "Only shown in dev builds. It just draws the office exterior and floors at this level — your actual company level (Lv.{level}), XP and funds don't change. Restarting the app resets it.",
-    ja: '開発ビルドでのみ表示されます。オフィスの外観・フロアをこのレベルで描くだけで、実際の会社レベル（Lv.{level}）・経験値・資金は変わりません。アプリを再起動すると解除されます。',
-    zh: '仅在开发版本中显示。只是按此等级绘制办公室外观和楼层，实际公司等级（Lv.{level}）、经验值和资金不会改变。重新启动应用后恢复。',
+    ko: '개발 빌드에서만 보여요. 사무실 외관·층을 이 레벨로 그려 볼 뿐 실제 회사 레벨(Lv.{level})·경험치·코인은 바뀌지 않아요. 앱을 다시 켜면 풀려요.',
+    en: "Only shown in dev builds. It just draws the office exterior and floors at this level — your actual company level (Lv.{level}), XP and coins don't change. Restarting the app resets it.",
+    ja: '開発ビルドでのみ表示されます。オフィスの外観・フロアをこのレベルで描くだけで、実際の会社レベル（Lv.{level}）・経験値・コインは変わりません。アプリを再起動すると解除されます。',
+    zh: '仅在开发版本中显示。只是按此等级绘制办公室外观和楼层，实际公司等级（Lv.{level}）、经验值和金币不会改变。重新启动应用后恢复。',
   },
   'settingsPage.ixPreview.title': { ko: '개발용: 직원 상호작용 미리보기', en: 'Dev: staff interaction preview', ja: '開発用：スタッフのやり取りプレビュー', zh: '开发用：员工互动预览' },
   'settingsPage.ixPreview.desc': {
@@ -722,10 +722,10 @@ export default {
   'settingsPage.levelPreview.reset': { ko: '실제 레벨로', en: 'Back to actual level', ja: '実際のレベルに戻す', zh: '恢复实际等级' },
   'settingsPage.workMode.title': { ko: '업무 모드', en: 'Work mode', ja: '業務モード', zh: '工作模式' },
   'settingsPage.workMode.desc': {
-    ko: '회사에서 띄워 둘 때 켜세요. 사무실 지도·자금·상점·레벨 같은 게임 요소를 숨기고, 앱을 켜면 대시보드가 먼저 떠요.',
-    en: 'Turn this on when you keep the app open at work. Game elements like the office map, funds, shop and levels are hidden, and the dashboard opens first.',
-    ja: '職場で開いておくときにオンにしてください。オフィスマップ・資金・ショップ・レベルなどのゲーム要素を隠し、アプリを開くとダッシュボードが最初に表示されます。',
-    zh: '在公司使用时请开启。将隐藏办公室地图、资金、商店、等级等游戏元素，打开应用时先显示仪表盘。',
+    ko: '회사에서 띄워 둘 때 켜세요. 사무실 지도·코인·상점·레벨 같은 게임 요소를 숨기고, 앱을 켜면 대시보드가 먼저 떠요.',
+    en: 'Turn this on when you keep the app open at work. Game elements like the office map, coins, shop and levels are hidden, and the dashboard opens first.',
+    ja: '職場で開いておくときにオンにしてください。オフィスマップ・コイン・ショップ・レベルなどのゲーム要素を隠し、アプリを開くとダッシュボードが最初に表示されます。',
+    zh: '在公司使用时请开启。将隐藏办公室地图、金币、商店、等级等游戏元素，打开应用时先显示仪表盘。',
   },
   'settingsPage.workMode.sidebarHint': {
     ko: '왼쪽 메뉴 맨 아래에서도 바로 켜고 끌 수 있어요.',
@@ -831,10 +831,10 @@ export default {
   'settingsPage.guide.practice': { ko: '연습 튜토리얼 해 보기', en: 'Try the practice tutorial', ja: '練習チュートリアルをやってみる', zh: '试试练习教程' },
   'settingsPage.guide.feedback': { ko: '피드백 보내기', en: 'Send feedback', ja: 'フィードバックを送る', zh: '发送反馈' },
   'sidebar.workMode.tip': {
-    ko: '켜면 사무실 지도·자금·상점·레벨을 숨기고 업무 화면만 보여요.',
-    en: 'Hides the office map, funds, shop and levels so only work screens show.',
-    ja: 'オンにするとオフィスマップ・資金・ショップ・レベルを隠し、業務画面だけを表示します。',
-    zh: '开启后会隐藏办公室地图、资金、商店和等级，只显示工作界面。',
+    ko: '켜면 사무실 지도·코인·상점·레벨을 숨기고 업무 화면만 보여요.',
+    en: 'Hides the office map, coins, shop and levels so only work screens show.',
+    ja: 'オンにするとオフィスマップ・コイン・ショップ・レベルを隠し、業務画面だけを表示します。',
+    zh: '开启后会隐藏办公室地图、金币、商店和等级，只显示工作界面。',
   },
   'sidebar.donate': { ko: '후원하기', en: 'Support us', ja: '支援する', zh: '赞助支持' },
   'settingsPage.guide.feedbackPrompt': {
@@ -947,6 +947,8 @@ export default {
     ja: '毎日の時間帯は PC でのみ設定できます。リモート画面では「今から」でオンにしてください。',
     zh: '每天的时间段只能在电脑上设置。在远程画面中请用“从现在起”开启。',
   },
+  'autoApprove.today': { ko: '오늘 {time}까지', en: 'Until {time} today', ja: '今日{time}まで', zh: '今天到 {time}' },
+  'autoApprove.todayGone': { ko: '오늘은 지났어요', en: 'Already past today', ja: '今日はもう過ぎました', zh: '今天已经过了' },
   'autoApprove.todayPassed': { ko: '오늘 {time}이 이미 지났어요. "지금부터"나 "매일"로 켜 주세요.', en: 'It is already past {time} today. Turn it on with "From now" or "Daily".', ja: '今日の{time}はもう過ぎています。「今から」か「毎日」でオンにしてください。', zh: '今天的 {time} 已经过了。请用“从现在起”或“每天”开启。' },
   'autoApprove.remoteMaxHours': {
     ko: '원격 화면에서는 자동결재를 최대 12시간까지 켤 수 있어요.',

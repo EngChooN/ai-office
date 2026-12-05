@@ -2,7 +2,7 @@
 // 폰: 목록 1칸 → 상세 새 화면. 남기기·고치기는 앱 안 창(시안 dlg-knowhow#knowledge-edit·#knowledge-fail), 지우기도 앱 안 확인 창.
 // 찾으면 관련도 순(태그 3·제목 2·내용 1 — shared/knowledge knowledgeScore), 아니면 최근 것이 위. 20건씩 더 보기
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { CheckIcon, CopyIcon, FilePlusIcon, LibraryIcon, PencilIcon, PlusIcon, RotateCwIcon, SearchIcon, Trash2Icon } from 'lucide-react'
+import { BookOpenIcon, CheckIcon, CopyIcon, ExternalLinkIcon, FilePlusIcon, LibraryIcon, PencilIcon, PlusIcon, RotateCwIcon, SearchIcon, Trash2Icon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Chip } from '@/components/ui/chip'
 import { Input } from '@/components/ui/input'
@@ -17,6 +17,12 @@ import { useOffice } from '@/store'
 import { IS_REMOTE_SCREEN } from '@/shell'
 import { KNOWLEDGE_BODY_MAX, KNOWLEDGE_KINDS, KNOWLEDGE_TAGS_MAX, KNOWLEDGE_TITLE_MAX, knowledgeKindLabel, knowledgeScore, terms, type KnowledgeEntry, type KnowledgeInput, type KnowledgeKind } from '@shared/knowledge'
 import { fmtDate, t } from '@shared/i18n'
+import type { Manual, ManualInput } from '@shared/types'
+import { emptyInput as emptyManual, ManualEditor } from './ManualEditor'
+import { requestSettingsSection } from './SettingsPage'
+import { SECTION_ID } from './settingsSections'
+import { DeviceDot } from './results/parts'
+import { useResultDevice } from './results/useResults'
 import { shortPath } from './status'
 import { WorkDialog } from './work/WorkDialog'
 import { ClampQuote, DetailFrame, DetailHint, DoneBox, DSec, EmptyCard, Face, FailBox, FileLine, hhmm, LoadingNote, MoreLink, Pane, PaneNote, SectionHead, SkDetail, SkRows, SplitLayout, StatusBadge } from './today/parts'
@@ -96,6 +102,14 @@ export function KnowledgePage() {
   const [selId, setSelId] = useState<string | null>(null)
   const [isPhoneDetail, setIsPhoneDetail] = useState(false)
   const [justSaved, setJustSaved] = useState<{ id: string; at: number; isNew: boolean } | null>(null)
+  // [매뉴얼에 넣기]: 지식 제목·내용으로 미리 채운 새 매뉴얼(한 명 업무) 편집 창
+  const [manualDraft, setManualDraft] = useState<{ input: ManualInput; from: string } | null>(null)
+  const labs = useOffice((s) => s.labs)
+  const setView = useOffice((s) => s.setView)
+  const refreshManuals = useOffice((s) => s.refreshManuals)
+  // 휴대폰에서는 랩 폴더에만 만들 수 있다 (ManualsPage와 같음)
+  const projectDirs = useMemo(() => [...new Set([...(IS_REMOTE_SCREEN ? [] : staff.filter((x) => x.kind === 'hired' && !x.isQuick).map((x) => x.cwd)), ...labs.flatMap((l) => (l.cwd ? [l.cwd] : []))])], [staff, labs])
+  const device = useResultDevice()
 
   // 찾는 말 낱말이 모두 들어 있는 것만, 관련도 순 (같으면 최근 것)
   const matched = useMemo(() => {
@@ -133,6 +147,17 @@ export function KnowledgePage() {
     setSelId(saved.id)
     void refresh()
     showToast({ kind: 'ok', title: t(isNew ? 'v3know.knowledge.toastSaved' : 'v3know.knowledge.toastEdited'), desc: `${knowledgeKindLabel(saved.kind)} · ${saved.title}` })
+  }
+  const startManual = (e: KnowledgeEntry) => setManualDraft({ from: e.title, input: { ...emptyManual('personal', projectDirs[0] ?? null), title: e.title, description: e.title, body: e.body } })
+  const handleManualSaved = (saved: Manual) => {
+    const from = manualDraft?.from ?? ''
+    setManualDraft(null)
+    void refreshManuals()
+    showToast({ kind: 'ok', title: t('v3know.knowledge.toManualToast', { title: from }), desc: saved.title || saved.name, actions: [{ label: t('v3know.knowledge.seeManuals'), onClick: () => setView('manuals') }] })
+  }
+  const openDeviceLink = () => {
+    requestSettingsSection(SECTION_ID.remote)
+    setView('settings')
   }
   const handleDelete = async (e: KnowledgeEntry) => {
     try {
@@ -237,14 +262,28 @@ export function KnowledgePage() {
               list={
                 <FailBox title={t('v3know.knowledge.loadFail')}>
                   {t('v3know.knowledge.loadFailDesc', { error: loadError })}
-                  <div className="mt-2">
+                  <div className="mt-2 flex flex-wrap gap-2">
                     <Button size="sm" onClick={retry}>
                       <RotateCwIcon /> {t('v3know.retry')}
                     </Button>
+                    {!IS_REMOTE_SCREEN && (
+                      <Button size="sm" variant="ghost" onClick={openDeviceLink}>
+                        {t('v2results.deviceLink')}
+                      </Button>
+                    )}
                   </div>
                 </FailBox>
               }
-              detail={null}
+              detail={
+                <Pane pad className="phone:hidden flex flex-col gap-2">
+                  <h2 className="m-0 text-lg leading-[26px] font-semibold">{t('v3know.knowledge.connTitle')}</h2>
+                  <div className="min-w-0 py-1">
+                    <b className="block text-sm leading-5 font-semibold [overflow-wrap:anywhere]">{device.name}</b>
+                    <DeviceDot name={device.isOn ? t('v2results.device.on') : t('v2results.device.off')} isOn={device.isOn} showOff={false} />
+                  </div>
+                  <p className="text-muted-foreground m-0 text-xs leading-[18px]">{t('v3know.knowledge.connDesc')}</p>
+                </Pane>
+              }
             />
           ) : (
             <SplitLayout
@@ -260,6 +299,7 @@ export function KnowledgePage() {
                     isPhoneOpen={isPhoneDetail}
                     onBack={() => setIsPhoneDetail(false)}
                     onEdit={() => setEditing(toInput(current))}
+                    onToManual={() => startManual(current)}
                     onDelete={() => setDeleting(current)}
                   />
                 ) : (
@@ -271,6 +311,7 @@ export function KnowledgePage() {
           )}
         </div>
       )}
+      {manualDraft && <ManualEditor initial={manualDraft.input} projectDirs={projectDirs} onClose={() => setManualDraft(null)} onSaved={handleManualSaved} />}
       {editing && <KnowledgeEditor initial={editing} onClose={() => setEditing(null)} onSaved={handleSaved} />}
       {deleting && (
         <DeleteConfirm
@@ -343,6 +384,7 @@ function KnowledgeDetail({
   isPhoneOpen,
   onBack,
   onEdit,
+  onToManual,
   onDelete,
 }: {
   e: KnowledgeEntry
@@ -351,11 +393,13 @@ function KnowledgeDetail({
   isPhoneOpen: boolean
   onBack: () => void
   onEdit: () => void
+  onToManual: () => void
   onDelete: () => void
 }) {
   const author = e.staffId ? staffOf.find((s) => s.id === e.staffId) : undefined
   const copy = async () => showToast(t((await copyText(`${e.title}\n\n${e.body}`)) ? 'v3know.knowledge.copied' : 'v3know.knowledge.copyFail'))
   const lines = e.body.split('\n').filter((l) => l.trim()).length
+  const openDoc = () => window.office.openKnowledgeDoc(e.id).catch((err) => showToast({ kind: 'err', title: t('v3know.knowledge.openDocFail'), desc: errorText(err) }))
   const isEdited = e.updatedAt - e.createdAt > 60_000
   const meta = `${dayLabel(e.updatedAt)} ${hhmm(e.updatedAt)}${isEdited ? ` · ${t('v3know.knowledge.edited')}` : ''}`
   return (
@@ -371,6 +415,9 @@ function KnowledgeDetail({
           <Button onClick={onEdit}>
             <PencilIcon /> {t('manuals.edit')}
           </Button>
+          <Button variant="secondary" onClick={onToManual}>
+            <BookOpenIcon /> {t('v3know.knowledge.toManual')}
+          </Button>
           <Button variant="secondary" onClick={() => void copy()}>
             <CopyIcon /> {t('v3know.knowledge.copy')}
           </Button>
@@ -381,8 +428,8 @@ function KnowledgeDetail({
       }
       phoneActions={
         <>
-          <Button variant="secondary" onClick={() => void copy()}>
-            {t('v3know.knowledge.copy')}
+          <Button variant="secondary" onClick={onToManual}>
+            {t('v3know.knowledge.toManual')}
           </Button>
           <Button onClick={onEdit}>{t('manuals.edit')}</Button>
         </>
@@ -418,7 +465,18 @@ function KnowledgeDetail({
       )}
       {e.docPath && (
         <DSec title={t('v3know.knowledge.doc')}>
-          <FileLine name={e.docPath.split(/[\\/]/).pop() ?? e.docPath} sub={shortPath(e.docPath)} />
+          <FileLine
+            name={e.docPath.split(/[\\/]/).pop() ?? e.docPath}
+            sub={shortPath(e.docPath)}
+            action={
+              // 파일은 PC에서만 열린다 — 휴대폰 화면에서는 숨긴다
+              !IS_REMOTE_SCREEN && (
+                <Button variant="ghost" onClick={() => void openDoc()}>
+                  <ExternalLinkIcon /> {t('v3know.knowledge.openDoc')}
+                </Button>
+              )
+            }
+          />
         </DSec>
       )}
     </DetailFrame>

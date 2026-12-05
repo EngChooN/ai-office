@@ -2,7 +2,7 @@
 export default {
   // 머리·목록
   'v3org.sub': { ko: '팀 {teams} · 프로젝트 {labs}', en: '{teams} teams · {labs} projects', ja: 'チーム {teams} · プロジェクト {labs}', zh: '团队 {teams} · 项目 {labs}' },
-  'v3org.new': { ko: '＋ 새 팀·프로젝트', en: '＋ New team or project', ja: '＋ 新しいチーム・プロジェクト', zh: '＋ 新团队·项目' },
+  'v3org.new': { ko: '새 팀·프로젝트', en: 'New team or project', ja: '新しいチーム・プロジェクト', zh: '新团队·项目' },
   'v3org.newHint': { ko: '3단계로 만들어요: 이름 → 함께할 사람 → 확인', en: 'Three steps: name → people → check', ja: '3ステップで作成: 名前 → メンバー → 確認', zh: '三步创建：名称 → 成员 → 确认' },
   'v3org.loading': { ko: '팀과 프로젝트를 불러오는 중…', en: 'Loading teams and projects…', ja: 'チームとプロジェクトを読み込み中…', zh: '正在加载团队和项目…' },
   'v3org.tab.live': { ko: '운영 중', en: 'Active', ja: '運営中', zh: '进行中' },

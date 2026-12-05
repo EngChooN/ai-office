@@ -10,7 +10,7 @@ import { providerCardAction } from '@/lib/providerRecheck'
 import { useOffice, useWorkMode } from '@/store'
 import type { AiProvider, ClaudeStatus, ProviderStatus } from '@shared/types'
 import { DONE_STEP } from '@shared/tutorial'
-import { formatWon } from '@shared/economy'
+import { coinNum } from './shop/coin'
 import { Avatar } from './StaffCard'
 import { useProviders } from './ProviderCards'
 import { moreTourCount } from './CoachTour'
@@ -253,7 +253,7 @@ export function Onboarding() {
       </div>
       {(reward > 0 && !isWorkMode) || took !== null ? (
         <dl className="grid grid-cols-2 gap-2">
-          {reward > 0 && !isWorkMode && <Stat label={t('v3onb.done.reward')} value={t('v3onb.done.coin', { amount: formatWon(reward) })} />}
+          {reward > 0 && !isWorkMode && <Stat label={t('v3onb.done.reward')} value={t('v3onb.done.coin', { amount: coinNum(reward) })} />}
           {took !== null && <Stat label={t('v3onb.done.took')} value={t('v3onb.done.tookValue', { m: Math.floor(took / 60_000), s: Math.floor((took % 60_000) / 1000) })} />}
         </dl>
       ) : null}

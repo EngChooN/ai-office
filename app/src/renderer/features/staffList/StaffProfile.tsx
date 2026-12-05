@@ -68,6 +68,11 @@ export function StaffProfile({ staff, now, isPhoneOpen, onBack }: { staff: Staff
   const task = useMemo(() => (isHired ? currentTaskOf(staff, tasks) : null), [isHired, staff, tasks])
   const failed = useMemo(() => (kind === 'err' ? failedTaskOf(staff.id, tasks) : null), [kind, staff.id, tasks])
   const done = useMemo(() => doneTasks(tasks).filter((tk) => tk.assigneeId === staff.id), [tasks, staff.id])
+  // '오늘 끝낸 일' 목록: 오늘 끝낸 것만, 오늘 것이 없으면 최근 완료로 (제목도 '최근 끝낸 일')
+  const todayStart = new Date(now).setHours(0, 0, 0, 0)
+  const doneToday = done.filter((tk) => tk.updatedAt >= todayStart)
+  const isDoneRecent = doneToday.length === 0 && done.length > 0
+  const doneRows = (isDoneRecent ? done : doneToday).slice(0, DONE_ROWS)
   const step = kind === 'work' ? stepOf(staff, task, tasks, runs) : null
   const ask = staff.approvals[0] ?? null
   const justDone = kind === 'rest' && done[0] && now - done[0].updatedAt < JUST_DONE_MS ? done[0] : null
@@ -199,12 +204,12 @@ export function StaffProfile({ staff, now, isPhoneOpen, onBack }: { staff: Staff
         )}
         <HelperPanel staff={staff} isOpen={isHelpersOpen} className="mt-2" />
       </DSec>
-      <DSec title={t('v3staff.done.title')} side={<MoreLink onClick={() => setView('gallery')}>{t('v3staff.done.toResults')}</MoreLink>}>
-        {done.length === 0 ? (
+      <DSec title={t(isDoneRecent ? 'v3staff.done.titleRecent' : 'v3staff.done.title')} side={<MoreLink onClick={() => setView('gallery')}>{t('v3staff.done.toResults')}</MoreLink>}>
+        {doneRows.length === 0 ? (
           <p className="text-muted-foreground phone:text-base m-0 text-[13px]">{t('v3staff.done.empty')}</p>
         ) : (
           <ul className="m-0 list-none p-0">
-            {done.slice(0, DONE_ROWS).map((tk, i) => (
+            {doneRows.map((tk, i) => (
               <li key={tk.id} className={cn('flex min-w-0 items-center gap-2.5 py-2', i > 0 && 'border-t border-(--line)')}>
                 <CheckIcon aria-hidden className="size-4 shrink-0 text-(--ok)" strokeWidth={3} />
                 <div className="min-w-0 flex-1">

@@ -8,7 +8,7 @@ export const TASK_BONUS = 3_000_000
 /** 레벨업 보상 = 레벨 × 이 금액 */
 export const LEVEL_REWARD_UNIT = 5_000_000
 
-import { getLang, INTL_LOCALE, tx } from './i18n/index.ts'
+import { fmtNumber, getLang, INTL_LOCALE, t, tx } from './i18n/index.ts'
 import { FURNITURE, type GridItem } from './iso/furniture.ts'
 import { ZONE_LAYOUTS, zoneGrantsById } from './iso/zoneLayouts.ts'
 
@@ -440,6 +440,9 @@ export function priceOf(item: ShopItem, now = new Date()) {
   return deal ? Math.round(item.price * (1 - deal.discount)) : item.price
 }
 
+/** 게임 돈 표기 '코인 1,240,000' — 앱 안 메시지용 (화면은 renderer shop/coin.ts coinText와 같은 문구). ₩는 진짜 돈에만 */
+export const coinLabel = (n: number) => t('v3shop.coin', { n: fmtNumber(Math.round(Math.abs(n))) })
+
 /** ₩1억 2,500만 · ₩3,400만 · ₩80만 */
 export function formatWon(won: number, lang = getLang()) {
   const sign = won < 0 ? '−' : ''
@@ -536,7 +539,7 @@ export const ACHIEVEMENTS: MissionDef[] = ([
   { id: 'items40', emoji: '🏬', label: '물건 40종 모으기', metric: 'items', target: 40, reward: 120 * M },
   { id: 'sets1', emoji: '🧩', label: '세트 1개 완성', metric: 'sets', target: 1, reward: 20 * M },
   { id: 'sets5', emoji: '🏆', label: '세트 5개 완성', metric: 'sets', target: 5, reward: 200 * M },
-  { id: 'earned1b', emoji: '💰', label: '누적 수당 ₩10억', metric: 'earned', target: 1_000 * M, reward: 100 * M },
+  { id: 'earned1b', emoji: '💰', label: '코인 누적 10억개 벌기', metric: 'earned', target: 1_000 * M, reward: 100 * M },
   // Lv.11~20 구간 (0.14.0). 레벨 업적은 10→15·15→20 보상 사이를 레벨당 약 1.25배로 채우고(층이 늘어나는 14·18과 그 사이 12·16),
   // 누적 업적은 기존 단계의 한 건당 보상 비율을 이어 간다 — 업무 1.5~2백만/건, 수당은 목표의 10%, 물건은 상점 126종 중 거의 전부가 마지막
   { id: 'level12', emoji: '📚', label: '회사 Lv.12 사내 도서관', metric: 'level', target: 12, reward: 1_500 * M },
@@ -553,8 +556,8 @@ export const ACHIEVEMENTS: MissionDef[] = ([
   { id: 'items120', emoji: '💎', label: '물건 120종 모으기', metric: 'items', target: 120, reward: 1_000 * M },
   { id: 'sets10', emoji: '🎁', label: '세트 10개 완성', metric: 'sets', target: 10, reward: 600 * M },
   { id: 'sets13', emoji: '👑', label: '세트 13개 전부 완성', metric: 'sets', target: 13, reward: 1_200 * M },
-  { id: 'earned5b', emoji: '💵', label: '누적 수당 ₩50억', metric: 'earned', target: 5_000 * M, reward: 500 * M },
-  { id: 'earned20b', emoji: '🏦', label: '누적 수당 ₩200억', metric: 'earned', target: 20_000 * M, reward: 2_000 * M },
+  { id: 'earned5b', emoji: '💵', label: '코인 누적 50억개 벌기', metric: 'earned', target: 5_000 * M, reward: 500 * M },
+  { id: 'earned20b', emoji: '🏦', label: '코인 누적 200억개 벌기', metric: 'earned', target: 20_000 * M, reward: 2_000 * M },
   // 출근·야근·꾸미기 (연속 출근은 지금까지의 최장 기록, 야근은 22시~6시에 시작한 지시 수, 꾸미기는 지금 배치한 물건 수).
   // 숨은 업적(hidden)은 받기 전엔 가려지고, title이 있으면 받는 순간 그 칭호를 쓸 수 있다
   { id: 'streak3', emoji: '📅', label: '3일 연속 출근', metric: 'streak', target: 3, reward: 10 * M },

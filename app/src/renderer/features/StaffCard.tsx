@@ -1,17 +1,13 @@
 // 직원 얼굴·작은 표시 부품 — 여러 화면이 같이 쓴다. 옛 명함 카드(카드 격자)는 2.0 직원 목록(목록 + 프로필)으로 바뀌어 없앴다
 import { type CSSProperties } from 'react'
-import { Badge } from '@/components/ui/badge'
 import { cn } from '@/lib/utils'
 import { initialTextClass } from '@/lib/initialText'
 import { avatarUrl } from '@/map/sprites'
 import { useOffice, useWorkMode } from '@/store'
-import { formatElapsed, initials } from '@shared/dashboard'
+import { initials } from '@shared/dashboard'
 import type { Staff } from '@shared/types'
-import { STATUS_META, statusMetaOf, useNow } from './status'
 import { t } from '@shared/i18n'
 import { unreadLabel } from '@shared/unreadReports'
-
-const ELAPSED_TICK_MS = 60_000
 
 /** 업무 모드의 이니셜 원. 팀 색은 배경 대신 옅은 틴트와 테두리로 써서 글자 대비를 지킨다 */
 function InitialAvatar({ name, teamId, className }: { name: string; teamId?: string | null; className?: string }) {
@@ -70,33 +66,4 @@ export function UnreadBadge({ staff, className }: { staff: Staff; className?: st
       {label}
     </span>
   )
-}
-
-/** isLab: 랩장 표시 (기본은 팀장) */
-export function LeadMark({ isLab = false }: { isLab?: boolean }) {
-  const isWorkMode = useWorkMode()
-  if (!isWorkMode) return <span className="shrink-0 text-status-waiting">★</span>
-  return (
-    <Badge variant="outline" className="border-primary/40 text-primary h-4 shrink-0 px-1.5 text-[10px]">
-      {t(isLab ? 'staffCard.labLead' : 'staffCard.lead')}
-    </Badge>
-  )
-}
-
-export function StatusDot({ staff }: { staff: Staff }) {
-  const meta = statusMetaOf(staff)
-  return (
-    <span className={cn('inline-flex shrink-0 items-center gap-1.5 text-xs font-medium whitespace-nowrap', meta.text)}>
-      <span className={cn('size-2 shrink-0 rounded-full', meta.dot, staff.status === 'working' && 'animate-pulse')} />
-      {meta.label}
-    </span>
-  )
-}
-
-/** 지금 상태가 이어진 시간 ("12분째"). 퇴근했거나 옛 main이라 시각을 모르면 숨긴다 */
-export function Elapsed({ staff, className }: { staff: Staff; className?: string }) {
-  const now = useNow(ELAPSED_TICK_MS)
-  if (staff.status === 'offline' || !staff.statusSince) return null
-  const tone = staff.status === 'waiting' || staff.status === 'error' ? STATUS_META[staff.status].text : 'text-muted-foreground'
-  return <span className={cn('text-[11px] whitespace-nowrap tabular-nums', tone, className)}>{formatElapsed(Math.max(0, now - staff.statusSince))}</span>
 }

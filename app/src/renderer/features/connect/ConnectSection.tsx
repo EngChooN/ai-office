@@ -8,7 +8,7 @@ import { showToast } from '@/lib/toast'
 import { t } from '@shared/i18n'
 import { ipcErrorText } from '@shared/ipcError'
 import type { RemoteStatus } from '@shared/types'
-import { devicesOf, seenAgo, type ConnectDevice } from '@shared/connectModel'
+import { devicesOf, isConnectFailShown, seenAgo, type ConnectDevice } from '@shared/connectModel'
 import { RecentAccess, RemoteGuide, timeText, upnpText } from '../RemoteSection'
 import { canAddWorkspace, canOpenWindow, cleanWorkspaceName, nextFreeColor, WORKSPACE_MAX, type WorkspaceView } from '@shared/workspace'
 import { ColorPicker, WorkspaceWizard } from '../workspace/WorkspaceWizard'
@@ -238,10 +238,12 @@ function SeenText({ isOnline, at, now }: { isOnline: boolean; at: number | null;
   return <>{t(s.key, { n: s.n ?? 0, month: s.month ?? 0, day: s.day ?? 0 })}</>
 }
 
-/** 문제 띠 (시안 cat-link 맨 위): 통로 충돌은 [자동으로 고치기] + [직접 바꾸기], 못 열면 [다시 시도] */
+/** 문제 띠 (시안 cat-link 맨 위): 통로 충돌은 [자동으로 고치기] + [직접 바꾸기], 못 열면 [다시 시도], 휴대폰 연결 실패는 [닫기] (새 실패가 오면 다시 보임) */
 function Problems({ status, setStatus, isModeChanged, onChangePort }: { status: RemoteStatus; setStatus: (s: RemoteStatus) => void; isModeChanged: boolean; onChangePort: () => void }) {
   const [isFixing, setIsFixing] = useState(false)
   const [fixError, setFixError] = useState<string | null>(null)
+  const [failDismissedAt, setFailDismissedAt] = useState<number | null>(null)
+  const fail = status.lastConnectFail
   const autoFix = async () => {
     setIsFixing(true)
     setFixError(null)
@@ -310,6 +312,26 @@ function Problems({ status, setStatus, isModeChanged, onChangePort }: { status: 
       {status.lockedUntil && (
         <FullRow>
           <Banner tone="err" title={t('v3set.link.locked.title')} desc={t('remote.locked', { time: timeText(status.lockedUntil) })} />
+        </FullRow>
+      )}
+      {fail && isConnectFailShown(fail, failDismissedAt) && (
+        <FullRow>
+          <Banner
+            tone={fail.reason === 'denied' ? 'wait' : 'err'}
+            title={t('connect.fail.title')}
+            desc={[
+              t(`connect.fail.${fail.reason}`),
+              fail.reason === 'wrong_code' && fail.remaining !== undefined ? t('connect.fail.remaining', { n: fail.remaining }) : '',
+              fail.ip ? t('connect.fail.at', { time: timeText(fail.at), ip: fail.ip }) : timeText(fail.at),
+            ]
+              .filter(Boolean)
+              .join(' ')}
+            actions={
+              <Button size="sm" variant="ghost" onClick={() => setFailDismissedAt(fail.at)}>
+                {t('common.close')}
+              </Button>
+            }
+          />
         </FullRow>
       )}
     </>

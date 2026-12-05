@@ -149,6 +149,7 @@ export const OFFICE_METHODS = [
   'saveAttachments',
   'openAttachment',
   'openFoundFile',
+  'openKnowledgeDoc',
   'artifactList',
   'artifactVersions',
   'artifactOpen',

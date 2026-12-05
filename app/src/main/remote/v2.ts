@@ -91,6 +91,7 @@ export const V2_METHODS: Record<OfficeMethod, MethodSpec> = {
   saveAttachments: { cls: 'U', args: 'a' },
   openAttachment: P('download_file', 's'),
   openFoundFile: P('open_on_pc', 's s'),
+  openKnowledgeDoc: P('open_on_pc', 's'),
   artifactList: R(),
   artifactVersions: R('s'),
   artifactOpen: P('open_on_pc', 's n?'),

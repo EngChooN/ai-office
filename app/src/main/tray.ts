@@ -2,7 +2,7 @@ import { app, Menu, nativeImage, Tray } from 'electron'
 import path from 'node:path'
 import type { OfficeSnapshot } from '../shared/types'
 import { IS_WINDOWS } from './platform'
-import { attentionCount, buildTrayMenu, menuKey, type TrayExtra, type TrayMenuActions } from './trayMenu'
+import { attentionCount, buildTrayMenu, menuKey, trayTitle, type TrayExtra, type TrayMenuActions } from './trayMenu'
 import { t } from '../shared/i18n/index.ts'
 
 // 메뉴바(윈도우는 작업 표시줄 알림 영역) 상주: 창을 닫아도 확인 필요 수를 보여 주고, 메뉴에서 바로 결재·자동결재·멈추기를 한다
@@ -47,10 +47,10 @@ export class OfficeTray {
     this.lastKey = key
     const count = attentionCount(snap)
     const isAuto = snap.autoApprove.isActive
-    // 맥은 아이콘 옆 글자로 확인 필요 수(자동결재 중이면 🤖), 윈도우는 아이콘 옆 글자(setTitle)가 없어 툴팁에 넣는다
+    // 맥은 아이콘 옆 글자로 확인 필요 수 · '자동'(자동 승인 켜짐) · 새 버전 점(시안 desktop tray), 윈도우는 아이콘 옆 글자(setTitle)가 없어 툴팁에 넣는다
     const update = this.extra().update
-    this.tray.setTitle(`${isAuto ? ' 🤖' : ''}${count ? ` ${count}` : ''}${update ? ' ⬆' : ''}`)
-    this.tray.setToolTip(['AI Office', count ? t('tray.tooltipAttention', { n: count }) : '', isAuto ? t('tray.tooltipAuto') : '', update ? t('tray.tooltipUpdate', { version: update.version }) : ''].filter(Boolean).join(' · '))
+    this.tray.setTitle(trayTitle(count, isAuto, Boolean(update)))
+    this.tray.setToolTip([`AI Office ${this.extra().version}`, count ? t('tray.tooltipAttention', { n: count }) : '', isAuto ? t('tray.tooltipAuto') : '', update ? t('tray.tooltipUpdate', { version: update.version }) : ''].filter(Boolean).join(' · '))
     this.tray.setContextMenu(Menu.buildFromTemplate(items))
   }
 

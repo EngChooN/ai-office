@@ -5,6 +5,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { resolveUserDataDir } from './userDataMigrate'
+import { langFromLocale, t } from '../shared/i18n/index.ts'
 
 const LOCK_FILE = 'office.lock'
 
@@ -73,9 +74,8 @@ export function quitForDataLock() {
     console.error(`[data] 데이터 폴더(${app.getPath('userData')})를 다른 AI Office가 쓰고 있어 끝냅니다. AI_OFFICE_USER_DATA로 다른 폴더를 지정해 띄우세요.`)
     return app.exit(1)
   }
-  dialog.showErrorBox(
-    'AI Office가 이미 켜져 있어요',
-    `같은 데이터 폴더(${app.getPath('userData')})를 쓰는 다른 AI Office(옛 이름 Claude Office 포함)가 실행 중이에요. 그 앱을 끄고 다시 열어 주세요.\n\n개발용으로 따로 띄우려면 AI_OFFICE_USER_DATA 환경 변수로 다른 데이터 폴더를 지정하세요.`,
-  )
+  // 아직 설정(언어)을 읽기 전이라 기기 언어로 보인다. 확인을 누르면 새로 연 쪽만 닫힌다 (시안 desktop already-running)
+  const lang = langFromLocale(app.getLocale())
+  dialog.showMessageBoxSync({ type: 'warning', buttons: [t('dataLock.ok', undefined, lang)], defaultId: 0, message: t('dataLock.title', undefined, lang), detail: t('dataLock.detail', undefined, lang) })
   app.exit(0)
 }

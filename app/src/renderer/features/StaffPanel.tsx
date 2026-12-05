@@ -893,7 +893,7 @@ function PanelBody({ staff, width, onResize }: { staff: Staff; width: number; on
             {shownTab === 'approvals' ? (
               <ApprovalTab staff={staff} onSeeResult={() => setTab('work')} />
             ) : shownTab === 'review' ? (
-              <ReviewTab staff={staff} />
+              <ReviewTab staff={staff} onAsked={() => setTab('work')} />
             ) : shownTab === 'equip' ? (
               <EquipmentTab
                 staff={staff}

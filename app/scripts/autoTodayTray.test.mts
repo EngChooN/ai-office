@@ -95,7 +95,7 @@ test("메뉴바: '오늘 18:00까지' 항목 — 18시 전엔 눌러서 켜고, 
   assert.deepEqual(calls, ['auto:{"mode":"off"}'])
 })
 
-test("메뉴바: '모든 결재 맡기기…'는 바로 켜지 않고 확인 단계(askAutoFull)만 부른다. 켜진 뒤엔 체크된 '완전 자율'을 눌러 바로 끈다", () => {
+test("메뉴바: '모든 결재 맡기기…'는 바로 켜지 않고 확인 단계(askAutoFull)만 부른다. 켜진 뒤엔 체크된 '모든 결재 맡기는 중'을 눌러 바로 끈다", () => {
   const items = buildTrayMenu(snap(), extra(at(10)), actions)
   const ask = find(items, /^모든 결재 맡기기…$/)
   assert.ok(ask)
@@ -107,7 +107,7 @@ test("메뉴바: '모든 결재 맡기기…'는 바로 켜지 않고 확인 단
   const full = { ...AUTO_APPROVE_OFF, config: { mode: 'off' as const, isFull: true } }
   const fullItems = buildTrayMenu(snap(full), extra(at(10)), actions)
   assert.equal(find(fullItems, /^모든 결재 맡기기…$/), null)
-  const off = find(fullItems, /^완전 자율/)
+  const off = find(fullItems, /^모든 결재 맡기는 중/)
   assert.equal(off.checked, true)
   calls.length = 0
   off.click()

@@ -1,7 +1,7 @@
 // 설정 › 휴대폰·PC 연결(단계형) 판단 단위 테스트 — pnpm test
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { devicesOf, phoneAddAction, readinessOf, seenAgo } from '../src/shared/connectModel.ts'
+import { clockLeft, devicesOf, isConnectFailShown, phoneAddAction, readinessOf, seenAgo } from '../src/shared/connectModel.ts'
 import type { PeerSlotView, PeerView } from '../src/shared/peerProtocol.ts'
 import type { WorkspaceView } from '../src/shared/workspace.ts'
 
@@ -56,4 +56,22 @@ test('마지막 접속 한 줄', () => {
   assert.deepEqual(seenAgo(now - 3 * 3_600_000, now), { key: 'connect.seen.hour', n: 3 })
   const at = new Date(2026, 10, 2, 9).getTime()
   assert.deepEqual(seenAgo(at, new Date(2026, 10, 13).getTime()), { key: 'connect.seen.date', month: 11, day: 2 })
+})
+
+test('남은 시간 m:ss — 초는 올림, 지나면 0:00', () => {
+  assert.equal(clockLeft(5 * 60_000), '5:00')
+  assert.equal(clockLeft(4 * 60_000 + 32_000), '4:32')
+  assert.equal(clockLeft(4 * 60_000 + 31_200), '4:32')
+  assert.equal(clockLeft(9_000), '0:09')
+  assert.equal(clockLeft(200), '0:01')
+  assert.equal(clockLeft(0), '0:00')
+  assert.equal(clockLeft(-3000), '0:00')
+})
+
+test('연결 실패 띠: 닫은 실패는 숨기고 at이 바뀌면 다시 보인다', () => {
+  assert.equal(isConnectFailShown(null, null), false)
+  assert.equal(isConnectFailShown(undefined, 5), false)
+  assert.equal(isConnectFailShown({ at: 10 }, null), true)
+  assert.equal(isConnectFailShown({ at: 10 }, 10), false)
+  assert.equal(isConnectFailShown({ at: 11 }, 10), true)
 })

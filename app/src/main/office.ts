@@ -96,7 +96,7 @@ import { findCodexCli, lastProviderStatus, openResumeInTerminal, providerStatus 
 import { hasOpenDelegation, type DelegationInput } from '../shared/delegation'
 import { decisionSections, decisionSectionsOf, decisionsContext, delegatedPrompt, parseDelegatedChoice, recordAnswer, recordDelegated, splitDecision, withDecisionSections } from '../shared/meetingDecisions'
 import { isAbsorbedOpen, matchAbsorbed, meetingCardItems, pickPlanCard, uniqueById } from '../shared/planTasks'
-import { buildMeetingPlan, isOutcomeChoice } from '../shared/meetingOutcome'
+import { buildMeetingPlan, failedOutcome, isOutcomeChoice } from '../shared/meetingOutcome'
 import { shouldNudgeBackground, shouldNudgeLead } from '../shared/leadNudge'
 import { NO_HOLD, planHold, type HeldItem, type PlanHoldState } from '../shared/planHold'
 import { summarizeChanges } from '../shared/changeSummary'
@@ -159,7 +159,7 @@ import {
   titleLabel,
   unlockedTitles,
   dailyMissions,
-  formatWon,
+  coinLabel,
   isInSeason,
   isSetComplete,
   earnedOwned,
@@ -4261,14 +4261,14 @@ export class Office extends EventEmitter<{
     const funds = this.funds()
     // 오늘의 특가면 할인된 값으로
     const price = priceOf(item)
-    if (funds < price) return { ok: false, message: t('officeMsg.shopShort', { amount: formatWon(price - funds) }) }
+    if (funds < price) return { ok: false, message: t('officeMsg.shopShort', { amount: coinLabel(price - funds) }) }
     db.addLedger(-price, 'purchase', `구매: ${item.name}${price < item.price ? ' (특가)' : ''}`)
     const owned = { ...this.shop.owned, [itemId]: (this.shop.owned[itemId] ?? 0) + 1 }
     this.saveShopState({ ...this.shop, owned })
     // 이번 구매로 세트를 다 모으면 완성 보상 (세트마다 한 번)
     const completed = SHOP_SETS.filter((set) => set.itemIds.includes(itemId) && isSetComplete(set, owned))
     for (const set of completed) db.addLedger(set.reward, 'bonus', `세트 완성: ${set.emoji} ${set.name}`, `set:${set.id}`)
-    const bonus = completed.length ? t('officeMsg.shopSetDone', { names: completed.map((c) => `${c.emoji} ${c.name}`).join(', '), reward: formatWon(completed.reduce((s, c) => s + c.reward, 0)) }) : ''
+    const bonus = completed.length ? t('officeMsg.shopSetDone', { names: completed.map((c) => `${c.emoji} ${c.name}`).join(', '), reward: coinLabel(completed.reduce((s, c) => s + c.reward, 0)) }) : ''
     // 가구는 서랍으로 간다 (김기획 문서 6-1절)
     const where = isGridCategory(item.category) ? t('officeMsg.shopDrawer') : ''
     return { ok: true, message: t('officeMsg.shopBought', { name: item.name, where, bonus }) }
@@ -4430,7 +4430,7 @@ export class Office extends EventEmitter<{
     if (!m || m.isClaimed || m.progress < m.target) return { ok: false, message: t('officeMsg.missionNotYet') }
     db.addLedger(m.reward, 'bonus', `${key.startsWith('ach:') ? '업적' : '오늘의 미션'}: ${m.emoji} ${m.label}`, key)
     this.scheduleEmit()
-    return { ok: true, message: t('officeMsg.missionClaimed', { emoji: m.emoji, label: m.label, reward: formatWon(m.reward) }) }
+    return { ok: true, message: t('officeMsg.missionClaimed', { emoji: m.emoji, label: m.label, reward: coinLabel(m.reward) }) }
   }
 
   // ── Claude 플랜 사용률 ────────────────────────────────
@@ -5484,7 +5484,11 @@ export class Office extends EventEmitter<{
     }
     const people = this.meetingPeople(m)
     const chair = this.chairOf(people)
-    if (!chair) return false
+    // 실패는 원인을 남기고 다시 고르기(pending)로 — 회의 화면의 실패 상자·배지. 다시 고르면 새 outcome으로 지워진다
+    if (!chair) {
+      save(failedOutcome('noChair'))
+      return false
+    }
     save({ state: 'working', at: Date.now() })
     try {
       const ref = choice.kind === 'plan' ? this.proposeMeetingPlan(m, people, chair) : this.orderMeetingArtifact(m, people, chair, choice.format)
@@ -5492,7 +5496,7 @@ export class Office extends EventEmitter<{
       return true
     } catch (e) {
       console.error('[office] resolveMeetingOutcome', e)
-      save({ state: 'pending', at: Date.now() })
+      save(failedOutcome('error', e instanceof Error ? e.message : String(e)))
       return false
     }
   }

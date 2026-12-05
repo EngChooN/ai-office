@@ -5,20 +5,8 @@ import { isTaskAutonomous } from '@shared/autonomy'
 import { t } from '@shared/i18n'
 import type { Task } from '@shared/types'
 
-// 자율 진행(묻지 않고 끝까지) 화면 조각: 지시창·카드 만들기의 켜기 칸 · 업무 카드·직원 카드의 작은 표시
+// 자율 진행(묻지 않고 끝까지) 화면 조각: 업무 카드의 작은 표시·켜기 칸
 // 휴대폰에서도 켜고 끈다 (휴대폰에서 켜면 PC에 알림이 간다)
-
-/** 지시창·카드 만들기의 '자율 진행' 체크 + 짧은 설명 */
-export function AutonomyCheck({ checked, onChange, className }: { checked: boolean; onChange: (isOn: boolean) => void; className?: string }) {
-  return (
-    <label className={cn('text-muted-foreground flex cursor-pointer items-center gap-1.5 text-xs', className)} title={t('autonomy.hint')}>
-      <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} />
-      <BotIcon className={cn('size-3.5 shrink-0', checked && 'text-status-working')} />
-      <span className={cn('shrink-0 whitespace-nowrap', checked && 'text-status-working font-medium')}>{t('autonomy.label')}</span>
-      <span className="truncate">· {t('autonomy.hint')}</span>
-    </label>
-  )
-}
 
 /** 작은 표시 "🤖 자율" — 직원 카드·업무 카드 */
 export function AutonomyBadge({ className, onClick, title }: { className?: string; onClick?: () => void; title?: string }) {
