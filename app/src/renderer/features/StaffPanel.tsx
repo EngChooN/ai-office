@@ -883,12 +883,14 @@ function PanelBody({ staff, width, onResize }: { staff: Staff; width: number; on
   /** 폰 소개·바뀐 파일·도구 탭 (시안 staff-tools): 위 막대 '이름 · 탭' + 흰 직원 카드, 연한 바탕 위 흰 카드들. 대화·결재 탭은 지금 머리 그대로 */
   const isToolsLook = shownTab === 'equip' || shownTab === 'review' || shownTab === 'profile'
   // ⋯ 메뉴: 보통 머리와 폰 도구 쪽 직원 카드가 같이 쓴다 (한쪽만 보인다)
-  const menu = (
+  // 머리 막대의 ⋯는 유리(25절), 폰 직원 카드 안의 ⋯는 내용층이라 그대로
+  const menu = (buttonClassName?: string) => (
     <PanelMenu
       staff={staff}
       isConversationOnly={isConversationOnly}
       onConversationOnly={handleConversationOnly}
       onManual={isHired ? () => openSlash('manual') : null}
+      buttonClassName={buttonClassName}
     />
   )
 
@@ -911,7 +913,7 @@ function PanelBody({ staff, width, onResize }: { staff: Staff; width: number; on
         {isToolsLook && (
           <div className="side:hidden hidden min-w-0 flex-col gap-3 px-4 pt-[max(0.5rem,env(safe-area-inset-top))] pb-3 phone:flex">
             <div className="relative flex min-h-12 items-center">
-              <Button variant="ghost" size="icon" className="relative z-10 size-12 rounded-full bg-(--glass-bg) shadow-(--glass-edge)" onClick={handleClose} aria-label={t('v2staff.back')}>
+              <Button variant="ghost" size="icon" className="glass-field relative z-10 size-12 rounded-full" onClick={handleClose} aria-label={t('v2staff.back')}>
                 <ChevronLeftIcon className="size-6" />
               </Button>
               <h1 className="absolute inset-x-14 m-0 truncate text-center text-[17px] leading-6 font-semibold">
@@ -934,13 +936,14 @@ function PanelBody({ staff, width, onResize }: { staff: Staff; width: number; on
                   {t('v3hire.sum.folder', { folder: folderName(staff.ownCwd) })}
                 </span>
               )}
-              <div className="text-primary">{menu}</div>
+              <div className="text-primary">{menu()}</div>
             </div>
           </div>
         )}
-        {/* 머리 (시안 .staff-panel-ph): 얼굴 48 · 이름 · "직무 · 상태" · [일 시키기] [⋯] [✕]. 폰은 뒤로·얼굴·이름 · ＋ · ⋯ */}
+        {/* 머리 (시안 .staff-panel-ph): 얼굴 48 · 이름 · "직무 · 상태" · [일 시키기] [⋯] [✕]. 폰은 뒤로·얼굴·이름 · ＋ · ⋯
+            머리 버튼은 하나씩 B안 유리(.glass-field, 25절 유리 규칙). 아이콘 버튼은 동그란 유리 */}
         <header className={cn('side:flex-wrap side:p-0 flex min-w-0 items-center gap-3 p-4 phone:gap-2 phone:px-2 phone:pt-[max(0.5rem,env(safe-area-inset-top))] phone:pb-2', isToolsLook && 'phone:hidden side:flex')}>
-          <Button variant="ghost" size="icon" className="hidden phone:inline-flex side:hidden" onClick={handleClose} aria-label={t('v2staff.back')}>
+          <Button variant="ghost" size="icon" className="glass-field hidden phone:inline-flex side:hidden" onClick={handleClose} aria-label={t('v2staff.back')}>
             <ChevronLeftIcon className="size-6" />
           </Button>
           <Avatar avatar={staff.avatar} name={staff.name} teamId={staff.teamId} className="size-12 shrink-0 rounded-xl phone:size-10" />
@@ -952,20 +955,20 @@ function PanelBody({ staff, width, onResize }: { staff: Staff; width: number; on
               <span className="shrink-0">{staffStatusText(staff)}</span>
             </span>
           </div>
-          <div className="side:order-first side:w-full side:justify-end flex shrink-0 items-center gap-1">
+          <div className="side:order-first side:w-full side:justify-end flex shrink-0 items-center gap-2">
             {isHired && !isQuick && (
               <>
-                <Button variant="secondary" className="side:hidden mr-1 phone:hidden @max-[439px]/panel:hidden" onClick={() => openNewTask({ assigneeId: staff.id })}>
+                <Button variant="secondary" className="glass-field side:hidden phone:hidden @max-[439px]/panel:hidden" onClick={() => openNewTask({ assigneeId: staff.id })}>
                   {t('v2staff.assign')}
                 </Button>
                 {/* 좁은 패널·폰: ＋ 아이콘 (시안 폰 위 막대 ＋) */}
-                <Button variant="ghost" size="icon" className="side:inline-flex hidden phone:inline-flex @max-[439px]/panel:inline-flex" onClick={() => openNewTask({ assigneeId: staff.id })} aria-label={t('v2staff.assign')} title={t('v2staff.assign')}>
+                <Button variant="ghost" size="icon" className="glass-field side:inline-flex hidden phone:inline-flex @max-[439px]/panel:inline-flex" onClick={() => openNewTask({ assigneeId: staff.id })} aria-label={t('v2staff.assign')} title={t('v2staff.assign')}>
                   <PlusIcon />
                 </Button>
               </>
             )}
-            {menu}
-            <Button variant="ghost" size="icon" className="text-primary phone:hidden" onClick={handleClose} aria-label={t('common.close')}>
+            {menu('glass-field')}
+            <Button variant="ghost" size="icon" className="glass-field phone:hidden" onClick={handleClose} aria-label={t('common.close')}>
               <XIcon />
             </Button>
           </div>

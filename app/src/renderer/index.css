@@ -621,8 +621,9 @@ html[data-pcchip] .pc-header .pc-header-avatars { display: none; }
 }
 }
 
-/* PC 페이지 머리의 버튼·입력칸은 하나씩 유리(시안 .phead .pa>.glass). 층 밖 규칙이라 버튼의 bg-* 유틸보다 앞선다. 폰 머리는 본문 버튼 그대로 */
-html:not([data-layout='phone']) :is(.page-actions, .pc-header) :is([data-slot='button'], [data-slot='input'], [data-slot='select'], .help-button) {
+/* 페이지 머리의 버튼·입력칸은 하나씩 유리(시안 .phead .pa>.glass). 층 밖 규칙이라 버튼의 bg-* 유틸보다 앞선다.
+   25절 유리 규칙: .page-actions는 폰에서도 유리(폰 page-head·방 머리). .pc-header는 PC만 — 폰 위 막대는 감싸는 .glass-btn 알약이 이미 유리 */
+:is(.page-actions, html:not([data-layout='phone']) .pc-header) :is([data-slot='button'], [data-slot='input'], [data-slot='select'], .help-button) {
   border: 0;
   /* 12-06 7단계 B안 유리 (가장자리 빛 + 안쪽 그림자) */
   background: var(--lg-bg);
@@ -630,8 +631,8 @@ html:not([data-layout='phone']) :is(.page-actions, .pc-header) :is([data-slot='b
   backdrop-filter: var(--lg-blur);
   box-shadow: var(--lg-edge);
 }
-html:not([data-layout='phone']) :is(.page-actions, .pc-header) [data-slot='button']:not([data-variant='default'], [data-keep-color]) { color: var(--text); }
-html:not([data-layout='phone']) :is(.page-actions, .pc-header) [data-slot='button']:is([data-variant='default'], :not([data-variant])) {
+:is(.page-actions, html:not([data-layout='phone']) .pc-header) [data-slot='button']:not([data-variant='default'], [data-keep-color]) { color: var(--text); }
+:is(.page-actions, html:not([data-layout='phone']) .pc-header) [data-slot='button']:is([data-variant='default'], :not([data-variant])) {
   background: var(--glass-primary-bg);
   color: #fff;
   font-weight: 700;
@@ -639,16 +640,16 @@ html:not([data-layout='phone']) :is(.page-actions, .pc-header) [data-slot='butto
   backdrop-filter: blur(10px) saturate(1.8);
   box-shadow: var(--lg-primary-edge);
 }
-html:not([data-layout='phone']) :is(.page-actions, .pc-header) [data-slot='button']:is([data-variant='default'], :not([data-variant])):hover { background: var(--glass-primary-bg-hover); }
-html:not([data-layout='phone']) :is(.page-actions, .pc-header) [data-slot='button']:disabled { color: #3A3A3C; }
-[data-mode='dark']:not([data-layout='phone']) :is(.page-actions, .pc-header) [data-slot='button']:disabled { color: var(--text-3); }
+:is(.page-actions, html:not([data-layout='phone']) .pc-header) [data-slot='button']:is([data-variant='default'], :not([data-variant])):hover { background: var(--glass-primary-bg-hover); }
+:is(.page-actions, html:not([data-layout='phone']) .pc-header) [data-slot='button']:disabled { color: #3A3A3C; }
+[data-mode='dark'] :is(.page-actions, html:not([data-layout='phone']) .pc-header) [data-slot='button']:disabled { color: var(--text-3); }
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
-  html:not([data-layout='phone']) :is(.page-actions, .pc-header) :is([data-slot='button'], [data-slot='input'], [data-slot='select']) { background: var(--glass-solid); backdrop-filter: none; -webkit-backdrop-filter: none; }
-  html:not([data-layout='phone']) :is(.page-actions, .pc-header) [data-slot='button']:is([data-variant='default'], :not([data-variant])) { background: var(--primary-fill); backdrop-filter: none; -webkit-backdrop-filter: none; }
+  :is(.page-actions, html:not([data-layout='phone']) .pc-header) :is([data-slot='button'], [data-slot='input'], [data-slot='select']) { background: var(--glass-solid); backdrop-filter: none; -webkit-backdrop-filter: none; }
+  :is(.page-actions, html:not([data-layout='phone']) .pc-header) [data-slot='button']:is([data-variant='default'], :not([data-variant])) { background: var(--primary-fill); backdrop-filter: none; -webkit-backdrop-filter: none; }
 }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  html:not([data-layout='phone']) :is(.page-actions, .pc-header) :is([data-slot='button'], [data-slot='input'], [data-slot='select']) { background: var(--glass-solid); }
-  html:not([data-layout='phone']) :is(.page-actions, .pc-header) [data-slot='button']:is([data-variant='default'], :not([data-variant])) { background: var(--primary-fill); }
+  :is(.page-actions, html:not([data-layout='phone']) .pc-header) :is([data-slot='button'], [data-slot='input'], [data-slot='select']) { background: var(--glass-solid); }
+  :is(.page-actions, html:not([data-layout='phone']) .pc-header) [data-slot='button']:is([data-variant='default'], :not([data-variant])) { background: var(--primary-fill); }
 }
 
 /* 폰 틀: 공통 틀(ui/page)을 쓰지 않는 화면은 떠 있는 위 막대·아래 탭 밑에 가리지 않게 main이 비운다 */
@@ -755,10 +756,19 @@ html[data-mode='dark'] .bg-primary.text-primary-foreground:not(:disabled, .bubbl
   box-shadow: var(--lg-edge);
 }
 .lg-on { background: var(--lg-on); box-shadow: var(--lg-on-edge); }
+/* 25절 유리 규칙: 머리 유리 버튼(.glass-field·.page-actions)의 마우스 올림·열림(⋯ 메뉴·검색)·눌림(사진) 표시.
+   유리 바탕이 버튼 자체 hover·gsel 색을 덮으므로 같은 유리 안에서 밝기로 보여 준다 */
+:is(.page-actions, html:not([data-layout='phone']) .pc-header) [data-slot='button']:not([data-variant='default']):hover:not(:disabled) { background: linear-gradient(160deg, rgba(255,255,255,.75), rgba(255,255,255,.4) 52%, rgba(255,255,255,.55)); }
+[data-mode='dark'] :is(.page-actions, html:not([data-layout='phone']) .pc-header) [data-slot='button']:not([data-variant='default']):hover:not(:disabled) { background: linear-gradient(160deg, rgba(255,255,255,.28), rgba(255,255,255,.12) 52%, rgba(255,255,255,.2)); }
+.glass-field:is([aria-expanded='true'], [aria-pressed='true']),
+:is(.page-actions, html:not([data-layout='phone']) .pc-header) [data-slot='button']:not([data-variant='default']):is([aria-expanded='true'], [aria-pressed='true']) { background: var(--lg-on); box-shadow: var(--lg-on-edge); }
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
   .glass:is(.glass-btn, .glass-lg)::before, .glass-field, .glass-menu { background: var(--glass-solid); -webkit-backdrop-filter: none; backdrop-filter: none; }
   .foot-float::before { background: var(--surface); backdrop-filter: none; -webkit-backdrop-filter: none; -webkit-mask-image: none; mask-image: none; inset: 0; }
   .lg-on { background: var(--glass-sel); box-shadow: var(--glass-sel-edge); }
+  :is(.page-actions, html:not([data-layout='phone']) .pc-header) [data-slot='button']:not([data-variant='default']):hover:not(:disabled) { background: var(--glass-solid); }
+  .glass-field:is([aria-expanded='true'], [aria-pressed='true']),
+  :is(.page-actions, html:not([data-layout='phone']) .pc-header) [data-slot='button']:not([data-variant='default']):is([aria-expanded='true'], [aria-pressed='true']) { background: var(--glass-sel); box-shadow: var(--glass-sel-edge); }
 }
 @media (prefers-contrast: more) {
   .glass-menu { box-shadow: inset 0 0 0 1.5px var(--text); }

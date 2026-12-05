@@ -66,7 +66,7 @@ export function RoomMediaPanel({ media, roomName, older, onGoto, onClose, classN
           <h2 className="m-0 text-base leading-6 font-bold max-md:text-[17px]">{t('media.button')}</h2>
           <p className="text-muted-foreground m-0 truncate text-xs leading-[18px] max-md:text-sm">{roomName}</p>
         </div>
-        <Button variant="ghost" size="icon" className="size-10 shrink-0 rounded-full max-md:hidden" onClick={onClose} aria-label={t('media.close')}>
+        <Button variant="ghost" size="icon" className="glass-field size-10 shrink-0 rounded-full max-md:hidden" onClick={onClose} aria-label={t('media.close')}>
           <XIcon className="size-4" />
         </Button>
       </div>

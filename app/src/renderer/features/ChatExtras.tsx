@@ -667,7 +667,7 @@ export function ChatSearch({ room, onClose, onQuery }: { room: string | undefine
         {scopeBtn('all', t('chat.search.allRooms'))}
       </SearchField>
       {scope === 'all' && query.trim() && (
-        <div className="bg-popover absolute inset-x-0 top-full z-20 mt-1 flex max-h-80 flex-col gap-1 overflow-y-auto rounded-lg border p-1 shadow-lg">
+        <div className="glass-menu absolute inset-x-0 top-full z-20 mt-1 flex max-h-80 flex-col gap-1 overflow-y-auto rounded-2xl p-1">
           {hits.length === 0 && <span className="text-muted-foreground px-2 py-1 text-xs">{t('chat.search.none')}</span>}
           {hits.map((h) => (
             <button key={h.message.id} type="button" onClick={() => void goToMessage(h.message.id, h.message.room ?? null)} className="hover:bg-accent flex flex-col rounded-md px-2 py-1 text-left">
@@ -698,7 +698,8 @@ export function SearchField({ query, onChange, total, index, onMove, onClose, ch
     onMove(step)
   }
   return (
-    <div className="flex items-center gap-2 rounded-md border px-2 py-1 text-sm">
+    // 머리 밑에 펼치는 찾기 줄 = 머리 검색칸이라 B안 유리 알약 (25절 유리 규칙)
+    <div className="glass-field flex h-10 items-center gap-2 rounded-full px-3 text-sm">
       <SearchIcon className="text-muted-foreground size-4 shrink-0" />
       <input autoFocus value={query} onChange={(e) => onChange(e.target.value)} onKeyDown={onKeyDown} placeholder={t('chat.search.placeholder')} className="min-w-0 flex-1 bg-transparent text-sm outline-none" />
       {query.trim() && onMove && (

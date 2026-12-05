@@ -165,7 +165,7 @@ function RoomChatPage() {
   const roomFirstId = useOffice((s) => s.chat.find((m) => roomKey(m.room) === roomKey(room?.room))?.id)
   const older = useOlder(room?.room, roomFirstId)
   const mediaButton = (
-    <Button variant="ghost" size="icon" className={cn('max-md:size-12 max-md:rounded-full @min-[900px]/chat:w-auto @min-[900px]/chat:gap-1.5 @min-[900px]/chat:rounded-full @min-[900px]/chat:px-3', isMediaOpen && 'gsel text-primary')} onClick={() => setIsMediaOpen((v) => !v)} aria-label={t('media.button')} aria-pressed={isMediaOpen}>
+    <Button variant="ghost" size="icon" className={cn('max-md:size-12 @min-[900px]/chat:w-auto @min-[900px]/chat:gap-1.5 @min-[900px]/chat:rounded-full @min-[900px]/chat:px-3', isMediaOpen && 'gsel text-primary')} onClick={() => setIsMediaOpen((v) => !v)} aria-label={t('media.button')} aria-pressed={isMediaOpen}>
       <ImagesIcon className="size-5 @min-[900px]/chat:size-4" />
       <span className="hidden text-sm font-semibold @min-[900px]/chat:inline">{t('media.button')}</span>
     </Button>
@@ -222,15 +222,18 @@ function RoomChatPage() {
               <Sk className="w-2/5" />
             </div>
           )}
-          {mediaButton}
-          <button type="button" onClick={openSearch} className="bg-fill text-muted-foreground hover:bg-fill-hover hidden h-9 w-[200px] shrink-0 items-center gap-2 rounded-full px-3 text-sm lg:flex" aria-expanded={isSearchOpen}>
-            <SearchIcon className="size-4" />
-            {t('talk.room.search')}
-          </button>
-          <Button variant="ghost" size="icon" className="lg:hidden" onClick={openSearch} aria-label={t('talk.room.search')}>
-            <SearchIcon className="size-5" />
-          </Button>
-          <RoomSettingsMenu room={room} description={description} />
+          {/* page-actions: 머리 버튼·검색칸을 하나씩 B안 유리로(25절 유리 규칙, index.css). 막대 자체는 유리로 감싸지 않는다 */}
+          <div className="page-actions flex shrink-0 items-center gap-2">
+            {mediaButton}
+            <Button variant="ghost" onClick={openSearch} data-keep-color className="text-muted-foreground hidden h-10 w-[200px] justify-start gap-2 rounded-full px-3 font-normal lg:flex" aria-expanded={isSearchOpen}>
+              <SearchIcon className="size-4" />
+              {t('talk.room.search')}
+            </Button>
+            <Button variant="ghost" size="icon" className="lg:hidden" onClick={openSearch} aria-label={t('talk.room.search')} aria-expanded={isSearchOpen}>
+              <SearchIcon className="size-5" />
+            </Button>
+            <RoomSettingsMenu room={room} description={description} />
+          </div>
         </div>
         {isLoaded && (
           <p className="border-line text-muted-foreground m-0 shrink-0 border-b px-4 py-2 text-sm leading-[22px] [overflow-wrap:anywhere] md:hidden">

@@ -555,3 +555,21 @@ nearestRecordDay(dateMs: number, direction?: 'before' | 'after'): Promise<number
   - `npm run typecheck` 통과, `npm test` 2,094개 중 실패 0(건너뜀 1), 미리보기 빌드 통과.
   - 비교 그림: `feedback-1206/glass24-menu-seg.png`, `glass24-viewer-side.png`, `glass24-phone.png`.
 - 확인 못 함: 실제 맥 앱 창(9333)에서 눈으로 보기, 실제 맥 '투명도 줄이기' 설정 켜고 보기(브라우저 흉내로만 확인), 폰 실기기.
+
+## 25. 유리 쓰는 규칙 — 애플 규칙대로 (2026-12-06, 대표 결정 '애플 규칙대로', 시안 리더, `v2`)
+- 대표 요청: "다 적용이 안 된 것 같다"(PC 방 머리 '방에서 검색'·사진·⋯, 직원 패널 머리 [일 시키기][⋯][✕], 완료 보고 카드 [확인했어요][수정 요청] 캡처) + "어디에 적용하고 안 할지 규칙이 필요".
+- 규칙(애플 HIG 재질 안내서 `style/hig/materials.md`: "내용 층에는 Liquid Glass를 쓰지 말 것", "아껴 쓸 것"):
+  - 유리 O — 내용 위에 떠 있는 조작층: 화면·방·패널·창 머리 막대의 버튼과 검색칸(아이콘만 있는 ⋯·✕·사진 버튼도 동그란 유리), 아래 탭바, PC 왼쪽 메뉴, ⋯ 메뉴·펼침 목록, 머리 밑 분류 알약, 사진 창 도구 막대, 떠 있는 입력줄·떠 있는 버튼.
+  - 유리 X — 내용층: 카드 안 버튼(확인했어요·수정 요청·승인 등), 카드, 말풍선, 목록 줄, 설정 칸, 확인 창 안의 취소·확인 버튼. 머리 가운데 검은 알림 알약은 검정 유지.
+  - 판단 질문: 스크롤하면 내용이 그 밑으로 지나가나(화면 위에 고정돼 떠 있나)? / 눌러서 잠깐 떴다 사라지는 판인가? → 예면 유리.
+- 시안: `feedback-1206/glass-rules.html`.
+- 구현 (2026-12-06, 정리드, `v2`) — 새 유리는 만들지 않고 7단계 B안·24절 클래스만 재사용.
+  - PC 방 머리(`features/ChatPage.tsx`): 사진·결과물, '방에서 검색'(날 `<button>` → `Button` ghost + `data-keep-color`, 높이 40), 🔍, ⋯를 `page-actions` 묶음으로 감쌌다 → 자동 B안 유리. 막대 자체는 그대로(유리 판 없음). 폰 방 머리는 원래 `.glass-btn` 알약이라 그대로.
+  - 직원 패널 머리(`features/StaffPanel.tsx`): [일 시키기]·＋·⋯·✕·폰 ‹에 `.glass-field`(PC·폰 공통). ✕는 파란 글자 → 기본 글자색(시안). 버튼 간격 4→8. 폰 도구 탭 ‹도 옛 `--glass-bg` 흉내 → `.glass-field`.
+  - ⋯ 메뉴(`features/staffPanel/PanelMenu.tsx`): `buttonClassName` 받음. 머리에서만 `glass-field`, 폰 직원 카드 안 ⋯는 내용층이라 그대로.
+  - 빠진 머리 버튼 맞춤: 빠른 대화 방 머리 '업무로 만들기'·✕(`QuickChatPage.tsx`), 사진·결과물 칸 ✕(`RoomMedia.tsx`), 도움말 서랍 ✕(`HelpMenu.tsx`), 꾸미기 패널 ✕(`map/DecorDrawer.tsx`), 바탕화면 비서 창 ✕(`deskPet/PetPanel.tsx`) → `.glass-field`. 결과물 폰 ⋯(`results/ResultsPage.tsx`)에 빠진 `glass-btn rounded-full`. 방·비서 찾기 줄(`ChatExtras.tsx` SearchField) 테두리 상자 → `.glass-field` 알약, '모든 방' 결과 펼침 목록 → `.glass-menu`. 묶음 탭 줄(`NavTabs.tsx`) 회색 홈·흰 알약 → `.glass-field` 홈 + `.lg-on`(ui/segmented와 같게).
+  - `index.css`: 자동 유리 선택자 `html:not([data-layout='phone']) :is(.page-actions, .pc-header)` → `:is(.page-actions, html:not([data-layout='phone']) .pc-header)`. 7단계의 '폰 머리는 본문 버튼 그대로'를 25절 규칙(폰·PC 둘 다)에 맞춰 바꿈 — 폰 page-head의 버튼·검색칸(회의실 ＋새 회의, 결재함·오늘·매뉴얼 찾기 등)도 유리. 폰 위 막대(.pc-header)는 감싸는 `.glass-btn` 알약이 있어 제외.
+  - `index.css` 25절 블록: 머리 유리 버튼의 마우스 올림(glass-field hover와 같은 밝은 그라데이션), 열림·눌림(`[aria-expanded|aria-pressed=true]` → `--lg-on`) 표시. 투명도 줄이기·대비 높이기에선 불투명(`--glass-solid`, 눌림은 `--glass-sel`).
+  - 안 바꾼 것(내용층): 카드 안 버튼(확인했어요·수정 요청), 확인 창 버튼·✕(`ui/dialog.tsx`), 카드·말풍선·목록 줄, 검은 알림 알약. 방 목록 판 머리(접기·목록 찾기), 빠른 대화 목록 찾기, 기록 날짜 줄은 판 안 내용으로 보고 그대로.
+  - 확인: 미리보기 1400·390, 밝은·어두운, 투명도 줄이기 흉내(불투명 흰 버튼). `npm run typecheck`, 미리보기 빌드, `npm test` 2,094개 중 실패 0(건너뜀 1). 그림 `feedback-1206/glass25-heads.png`, `glass25-phone.png`.
+  - 확인 못 함: 앱 창(9333), 실제 맥 접근성 설정, 폰 실기기, 흐림 미지원 화면.

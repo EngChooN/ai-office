@@ -78,7 +78,7 @@ export function DecorDrawer() {
         <span aria-hidden className="phone:block mx-auto mb-1 hidden h-1.5 w-10 rounded-full bg-(--fill)" />
         <div className="flex items-center justify-between gap-2">
           <h2 className="phone:text-lg m-0 text-lg leading-[26px] font-bold">{t('v3office.drawer.head', { floor: viewFloor })}</h2>
-          <Button size="icon" variant="ghost" className="phone:size-12" onClick={() => setDecorating(false)} aria-label={t('common.close')}>
+          <Button size="icon" variant="ghost" className="glass-field phone:size-12" onClick={() => setDecorating(false)} aria-label={t('common.close')}>
             <XIcon />
           </Button>
         </div>

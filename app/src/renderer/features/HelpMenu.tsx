@@ -89,7 +89,7 @@ export function HelpDrawer({ onClose }: { onClose: () => void }) {
         <div aria-hidden className="phone:block absolute top-2 left-1/2 hidden h-[5px] w-9 -translate-x-1/2 rounded-[3px] bg-(--grabber)" />
         <div className="flex items-center justify-between gap-2 pl-2.5">
           <h2 className="m-0 text-lg leading-[26px] font-semibold">{t('helpMenu.open')}</h2>
-          <Button size="icon" variant="ghost" onClick={onClose} aria-label={t('helpMenu.close')} className="size-9 phone:size-12">
+          <Button size="icon" variant="ghost" onClick={onClose} aria-label={t('helpMenu.close')} className="glass-field size-9 phone:size-12">
             <XIcon className="size-5" />
           </Button>
         </div>

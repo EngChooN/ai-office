@@ -23,11 +23,14 @@ export function PanelMenu({
   isConversationOnly,
   onConversationOnly,
   onManual,
+  buttonClassName,
 }: {
   staff: Staff
   isConversationOnly: boolean
   onConversationOnly: (isOn: boolean) => void
   onManual: (() => void) | null
+  /** 머리 막대에서는 유리(.glass-field), 폰 직원 카드 안에서는 그대로 */
+  buttonClassName?: string
 }) {
   const isWorkMode = useWorkMode()
   const [isOpen, setIsOpen] = useState(false)
@@ -110,7 +113,7 @@ export function PanelMenu({
         type="button"
         size="icon"
         variant="ghost"
-        className={cn(isOpen && 'bg-(--fill)')}
+        className={cn(isOpen && 'bg-(--fill)', buttonClassName)}
         aria-label={t('v2staff.more')}
         title={t('v2staff.more')}
         aria-haspopup="menu"

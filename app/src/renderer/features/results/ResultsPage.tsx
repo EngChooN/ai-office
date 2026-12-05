@@ -275,7 +275,7 @@ function Filters({ filter, labs, onChange, onMore, className }: { filter: Result
         <Input type="search" value={filter.query} onChange={(e) => onChange({ query: e.target.value })} placeholder={t('v2results.search')} aria-label={t('v2results.search')} className="pl-10" />
       </div>
       {/* 폰 머리 ⋯ (시안 phoneActions): 위 막대는 공통 틀이라 찾기 칸 옆에 둔다 */}
-      <Button size="icon" variant="ghost" className="glass phone:inline-flex hidden size-12 shrink-0" onClick={onMore} aria-label={t('v2results.moreMenuAria')} aria-haspopup="menu">
+      <Button size="icon" variant="ghost" className="glass glass-btn phone:inline-flex hidden size-12 shrink-0 rounded-full" onClick={onMore} aria-label={t('v2results.moreMenuAria')} aria-haspopup="menu">
         <MoreHorizontalIcon className="size-5" />
       </Button>
       {/* 폰: 칩은 찾기 줄 아래에서 줄을 바꿔 감싼다 — 오른쪽에서 잘리지 않게 (시안 results-filter flex-wrap). PC는 찾기 칸 옆으로 이어 감싼다 */}

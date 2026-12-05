@@ -419,11 +419,11 @@ function Conversation({ staff: s }: { staff: Staff }) {
           </b>
           <span className="text-muted-foreground text-xs leading-[18px]">{t('talk.quick.headSub', { state: t(s.quickClosedAt ? 'talk.quick.stClosed' : 'talk.quick.openChat') })}</span>
         </div>
-        <Button variant="ghost" disabled={!hasAnswer} onClick={() => void makeTask(s, messages)}>
+        <Button variant="ghost" className="glass-field px-4" disabled={!hasAnswer} onClick={() => void makeTask(s, messages)}>
           {t('talk.quick.toTask')}
         </Button>
         {!s.quickClosedAt && (
-          <Button variant="ghost" size="icon" onClick={() => void closeChat(s)} aria-label={t('talk.quick.close')} title={t('talk.quick.close')}>
+          <Button variant="ghost" size="icon" className="glass-field" onClick={() => void closeChat(s)} aria-label={t('talk.quick.close')} title={t('talk.quick.close')}>
             <XIcon className="size-5" />
           </Button>
         )}

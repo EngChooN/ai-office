@@ -292,7 +292,7 @@ export function PetPanel() {
         <Button
           size="icon"
           variant="ghost"
-          className="size-8 shrink-0 [-webkit-app-region:no-drag]"
+          className="glass-field size-8 shrink-0 [-webkit-app-region:no-drag]"
           aria-label={t("deskPet.close")}
           onClick={() => pet().closePanel()}
         >
