@@ -77,7 +77,6 @@ export default {
   'stage.zoomClose': { ko: '누르거나 Esc로 닫기', en: 'Click or press Esc to close', ja: 'クリックまたは Esc で閉じる', zh: '点击或按 Esc 关闭' },
   'stage.back': { ko: '사무실로 돌아가기', en: 'Back to the office', ja: 'オフィスに戻る', zh: '返回办公室' },
   'stage.banner': { ko: '데모데이 진행 중 · 발표장 가기', en: 'Demo day in progress · Go to the stage', ja: 'デモデー進行中 · 発表会場へ', zh: '演示日进行中 · 前往会场' },
-  'stage.openNow': { ko: '데모데이 지금 열기', en: 'Hold demo day now', ja: 'デモデーを今すぐ開く', zh: '立即举行演示日' },
   'stage.empty': { ko: '발표할 새 결과물이 없어요. 단체방에 안내를 남겼어요.', en: 'No new work to present. A note was left in Team chat.', ja: '発表する新しい成果がありません。グループチャットに案内を残しました。', zh: '没有可展示的新成果。已在群聊中留言。' },
   'stage.progress': { ko: '{index}/{total}번째 발표 · {name}', en: 'Presentation {index}/{total} · {name}', ja: '{index}/{total}番目の発表 · {name}', zh: '第 {index}/{total} 位汇报 · {name}' },
   'stage.remark': { ko: '{name} 님의 총평', en: 'Closing remarks · {name}', ja: '{name}さんの総評', zh: '{name} 的总评' },

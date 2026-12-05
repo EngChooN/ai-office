@@ -22,7 +22,6 @@ import { DecorDrawer, DecorToolBar } from './DecorDrawer'
 import { OfficeAside, OfficeStaffList, SeatShortBand, toneCounts, useOfficeStaff, useStaffFloors } from './OfficeStaffList'
 import { canExportScene, RecordingFrame, SceneExportButton, SceneExportNotice } from '@/features/sceneExport/SceneExport'
 import { useSceneExport } from '@/features/sceneExport/useSceneExport'
-import { DemoDayNowButton } from '@/features/DemoStage'
 import { Banner, EmptyCard, hhmm, LoadingNote, MoreLink, Pane } from '@/features/today/parts'
 import { ToneMark } from '@/features/staffPanel/parts'
 import { isReducedMotion } from '@/lib/reducedMotion'
@@ -645,10 +644,10 @@ export function OfficeMap() {
           {!isInside && <OfficeExterior zoomRef={zoomRef} />}
           <RecordingFrame />
           <SceneExportNotice />
-          {!isDecorating && !isFailedInside && (
+          {/* 데모데이 지금 열기는 지도 위에 두지 않는다 (시안 office-outside) — 결과물 화면 머리·⋯ 메뉴에서 연다 */}
+          {!isDecorating && !isFailedInside && canExport && (
             <div className="absolute top-2 right-2 z-10 flex items-start gap-2">
-              {canExport && <SceneExportButton />}
-              <DemoDayNowButton />
+              <SceneExportButton />
             </div>
           )}
           {isInside && isDecorating && <DecorToolBar />}
@@ -682,7 +681,8 @@ export function OfficeMap() {
   }
 
   return (
-    <Page title={t('v3office.title')} description={description} actions={actions}>
+    // 폰: 머리 버튼 줄을 그리지 않아 지도 칸이 맨 위 (시안 office-outside-390). 직원 목록은 더보기 › 직원·조직, 새 직원은 그 화면 위 막대 ＋
+    <Page title={t('v3office.title')} description={description} actions={actions} isPhoneHeadHidden>
       <div className="flex flex-col gap-4">
         {isFailedInside && (
           <Banner

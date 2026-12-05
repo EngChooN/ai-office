@@ -118,3 +118,9 @@ dlg-hire-step1-390(맨 위)·step2-390(이름 채움)·manual-new-390(초안 쓰
 다시 찍은 사진(`app/`, 같은 이름에 덮어씀). 판단·이유는 `dev-reference.md` §16.
 - 폰 390(미리보기 5299): `manuals-many`·`org-many`(`many=1`, 팀 구성 고름), `dlg-knowhow-manual-new`(매뉴얼실 아래 ＋로 열고 초안 쓰는 중), `office-outside-390`(`xp=1000&calm=1`, Lv.4·지도 먼저), `office-outside-390-map`(`xp=1000`, 기다리는 일 있어 지도까지 내림).
 - PC 1400(사본 앱 9334, 데이터 `/tmp/cmp3pc/data`): `knowledge-many`('환불' 찾고 짧은 글 상세 — '원문 복사' 없음), `office-outside`(Lv.6).
+
+## 5차 — 4차 검수 후속: 사무실 밖 버튼 2건 (2026-12-05, 정리드)
+
+다시 찍은 사진(`app/`, 같은 이름에 덮어씀). 판단·이유는 `dev-reference.md` §18.
+- 폰 390(미리보기 5299, 새 코드로 `build:mobile:preview`): `office-outside-390`(`xp=1000&calm=1`, 더보기 › 사무실 보기 — 지도 카드가 맨 위, 데모데이 버튼 없음), `office-outside-390-map`(`xp=1000`, 지도 카드까지 내림).
+- PC 1400(사본 앱 9334, 데이터 `/tmp/cmp3pc/data`): `office-outside`(Lv.6, 지도 위 데모데이 버튼 없음).

@@ -15,7 +15,6 @@ import { ART_KIT, artStageCurtainPanel, STAGE_COLORS, toCanvas } from '@/map/iso
 import { avatarUrl } from '@/map/sprites'
 import { attachmentUrl, isImageAttachment, isMeetingLive, type Attachment, type Meeting } from '@shared/types'
 import { DEMO_COMMENT_MAX, plainSpeech, speechPageAt, wrapSpeech, type DemoReaction, type DemoStage as DemoProgress } from '@shared/gallery'
-import { liveDemoOf, openDemoDay } from './DemoStageHost'
 import { useNow } from './status'
 import { t } from '@shared/i18n'
 import { DuoIcon } from '@/components/duo-icon'
@@ -447,16 +446,5 @@ function Curtains({ curtain, isTitleShown }: { curtain: Curtain; isTitleShown: b
       <div className={cn(panel, 'right-0', !isClosed && 'translate-x-full')} style={bg} />
       <div className={cn('absolute inset-0 flex items-center justify-center text-4xl font-bold text-white drop-shadow-lg transition-opacity duration-300', !isTitleShown && 'opacity-0')}>{t('stage.title')}</div>
     </div>
-  )
-}
-
-/** 사무실 빠른 버튼: 데모데이 지금 열기 — 바로 시작하지 않고 확인 창(결과물 수·발표 순서·약 n분, 없으면 빈 상태 창)을 먼저 */
-export function DemoDayNowButton() {
-  const live = useOffice((s) => liveDemoOf(s.meetings))
-  if (live) return null
-  return (
-    <button type="button" onClick={openDemoDay} className="rounded-lg border border-white/10 bg-[#1a1d28]/90 px-3 py-1.5 text-xs text-white shadow-lg">
-      🎤 {t('stage.openNow')}
-    </button>
   )
 }
