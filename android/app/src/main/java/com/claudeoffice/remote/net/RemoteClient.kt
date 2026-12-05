@@ -33,6 +33,10 @@ import okhttp3.Response
 import okhttp3.RequestBody.Companion.toRequestBody
 
 /** 연결 정보 (QR에서 온 값). 토큰은 SecureStore가 Keystore로 암호화해 보관한다. lan은 같은 와이파이용 사설 IPv4(선택) */
+/** PC의 기기 토큰 받기 메서드 (app/src/main/remote/capabilities.ts CLAIM_TOKEN_METHOD) */
+const val CLAIM_TOKEN_METHOD = "claimDeviceToken"
+private val DEVICE_TOKEN_RE = Regex("^[A-Za-z0-9_-]{43}$")
+
 data class Connection(val host: String, val port: Int, val token: String, val spki: String, val lan: String? = null, val isLanOnly: Boolean = false, val isTailscale: Boolean = false)
 
 /** PC에 닿는 길: 같은 와이파이 주소(QR lan) 또는 외부 주소(QR host). 둘 다 같은 지문으로 고정한다 */
@@ -390,6 +394,25 @@ class RemoteClient(
                 request(urlV2(e, "call")).header("Idempotency-Key", idempotencyKey).capabilities(capabilities).post(body).build()
             }, retryStale = true) { res -> res.use { readV2(it) { o -> o["result"] ?: JsonNull } } }
         }
+    }
+
+    /**
+     * 승인받은 새 휴대폰이 QR 토큰을 이 기기만의 토큰으로 바꿔 받는다 (POST /v2/call claimDeviceToken → result.token).
+     * PC는 그 자리에서 QR 토큰을 폐기한다(일회용) — 같은 요청을 다시 보내면 token_revoked가 되므로 끊긴 연결 재시도는 하지 않는다.
+     * 바꿔 줄 수 없으면(예전 PC·이미 기기 토큰·승인 전) null → 받은 토큰을 그대로 쓴다
+     */
+    suspend fun claimDeviceToken(): String? {
+        val body = buildJsonObject {
+            put("method", CLAIM_TOKEN_METHOD)
+            put("args", JsonArray(emptyList()))
+        }.toString().toRequestBody(jsonType)
+        val r = v2Slots.withPermit {
+            exchange(::callHttp, { e ->
+                request(urlV2(e, "call")).header("Idempotency-Key", java.util.UUID.randomUUID().toString()).post(body).build()
+            }) { res -> res.use { readV2(it) { o -> o["result"] ?: JsonNull } } }
+        }
+        val token = ((r as? ApiResult.Ok)?.value as? JsonObject)?.get("token") as? JsonPrimitive
+        return token?.takeIf { it.isString }?.content?.takeIf { DEVICE_TOKEN_RE.matches(it) }
     }
 
     /** 시간 초과·인증서·주소 문제가 아닌 연결 끊김 (끊긴 재사용 연결에서 나는 오류) */

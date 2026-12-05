@@ -136,6 +136,20 @@ class LanFallbackTest {
         assertEquals(ApiError.RemoteOff, off.error)
     }
 
+    @Test fun claimDeviceTokenSwapsQrTokenOnceOrKeepsIt() = runBlocking {
+        // 승인 뒤 QR 토큰으로 claimDeviceToken → result.token(43자)을 받는다. 예전 PC·이미 기기 토큰이면 실패 → null(받은 토큰 그대로)
+        val device = "D".repeat(42) + "z"
+        lanServer.enqueue(MockResponse().setBody("""{"protocolVersion":2,"serverTime":1,"ok":true,"result":{"token":"$device"}}"""))
+        assertEquals(device, client(InMemoryRoute(), lanServer.port, externalServer.port).claimDeviceToken())
+        val req = lanServer.takeRequest()
+        assertEquals("Bearer $token", req.getHeader("Authorization"))
+        assertTrue(req.body.readUtf8().contains("\"method\":\"claimDeviceToken\""))
+        lanServer.enqueue(MockResponse().setResponseCode(403).setBody("""{"ok":false,"error":"scope_denied"}"""))
+        assertNull(client(InMemoryRoute(), lanServer.port, externalServer.port).claimDeviceToken())
+        lanServer.enqueue(MockResponse().setBody("""{"ok":true,"result":{"token":"short"}}"""))
+        assertNull(client(InMemoryRoute(), lanServer.port, externalServer.port).claimDeviceToken())
+    }
+
     @Test fun bothAddressesAreReportedWhenNeitherAnswers() = runBlocking {
         val r = client(InMemoryRoute(), closedPort(), closedPort()).status() as ApiResult.Fail
         assertEquals(ApiError.RemoteOff, r.error)

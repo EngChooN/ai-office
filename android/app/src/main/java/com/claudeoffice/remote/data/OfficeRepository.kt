@@ -392,7 +392,9 @@ class OfficeRepository(private val context: Context) {
         val c = RemoteClient(candidate, ::isPhoneOnline, firstRoute)
         return when (val r = c.status()) {
             is ApiResult.Ok -> {
-                val added = adopt(candidate) ?: return ConnectResult.Full
+                // 승인을 통과했으면 QR 토큰(일회용)을 이 폰만의 기기 토큰으로 바꿔 저장한다. 예전 PC면 null → QR 토큰 그대로
+                val conn = c.claimDeviceToken()?.let { candidate.copy(token = it) } ?: candidate
+                val added = adopt(conn) ?: return ConnectResult.Full
                 prefs.routeMemory.preferred = firstRoute.preferred
                 prefs.displayAddress = displayAddress(candidate)
                 onStatus(r.value)
