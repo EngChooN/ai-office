@@ -1,5 +1,5 @@
-import { memo, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
-import { BookOpenIcon, ChevronDownIcon, ChevronLeftIcon, FlaskConicalIcon, HourglassIcon, MegaphoneIcon, MessageCircleQuestionIcon, PaperclipIcon, PlusIcon, RotateCcwIcon, SearchIcon, SendIcon, ShieldCheckIcon, UsersIcon, XIcon } from 'lucide-react'
+import { memo, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { BookOpenIcon, ChevronDownIcon, ChevronLeftIcon, FlaskConicalIcon, HourglassIcon, ImagesIcon, MegaphoneIcon, MessageCircleQuestionIcon, PaperclipIcon, PlusIcon, RotateCcwIcon, SearchIcon, SendIcon, ShieldCheckIcon, UsersIcon, XIcon } from 'lucide-react'
 import { useShallow } from 'zustand/react/shallow'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
@@ -45,6 +45,8 @@ import { ChatRoomList } from './ChatRoomList'
 import { ChatRoomRail } from './ChatRoomRail'
 import { useRoomListPref } from './RoomListColumn'
 import { ChatRoomAside, RoomSummaryLine } from './ChatRoomAside'
+import { RoomMediaPanel, useRoomMedia } from './RoomMedia'
+import { ViewerListContext } from '@/components/image-viewer'
 import { RoomSettingsMenu } from './GroupRoomAbout'
 import { useChatView, type FailedSend } from './chatView'
 import { Adv, FailBox, hhmm, Impact, keyHintProps, LoadingNote, Pane, PRESS_SURFACE_CLASS, Sk } from './talkKit'
@@ -145,8 +147,29 @@ function RoomChatPage() {
   // 방 목록은 시안대로 늘 펼쳐 두고, 사람이 접었을 때만 띠로 (폭에 따라 저절로 접지 않는다)
   const [listPref, setListPref] = useRoomListPref()
   const isListFolded = listPref === 'rail'
+  // 사진·결과물 모음 칸 (12-06 5단계 A안): 방 머리 버튼으로 열고 닫는다. 방을 바꾸면 닫는다
+  const [isMediaOpen, setIsMediaOpen] = useState(false)
+  useEffect(() => setIsMediaOpen(false), [room?.room])
+  const focusChat = useOffice((s) => s.focusChat)
+  // 원래 메시지로 가기: 폰은 모음 화면이 대화를 덮고 있어 먼저 닫는다 (PC는 칸을 둔 채 대화만 옮긴다)
+  const gotoMessage = useCallback(
+    (id: number) => {
+      if (window.matchMedia('(max-width: 767px)').matches) setIsMediaOpen(false)
+      focusChat(id)
+    },
+    [focusChat],
+  )
+  const media = useRoomMedia(room?.room, gotoMessage, name)
+  const roomFirstId = useOffice((s) => s.chat.find((m) => roomKey(m.room) === roomKey(room?.room))?.id)
+  const older = useOlder(room?.room, roomFirstId)
+  const mediaButton = (
+    <Button variant="ghost" size="icon" className={cn('max-md:size-12 max-md:rounded-full lg:w-auto lg:gap-1.5 lg:rounded-full lg:px-3', isMediaOpen && 'gsel text-primary')} onClick={() => setIsMediaOpen((v) => !v)} aria-label={t('media.button')} aria-pressed={isMediaOpen}>
+      <ImagesIcon className="size-5 lg:size-4" />
+      <span className="hidden text-sm font-semibold lg:inline">{t('media.button')}</span>
+    </Button>
+  )
   return (
-    <div className="flex h-full min-h-0 gap-4 md:p-4 lg:px-6 lg:pt-4 lg:pb-6">
+    <div className="relative flex h-full min-h-0 gap-4 md:p-4 lg:px-6 lg:pt-4 lg:pb-6">
       <ChatRoomList
         current={room?.room}
         onCollapse={() => setListPref('rail')}
@@ -170,6 +193,7 @@ function RoomChatPage() {
           {isLoaded ? <h1 className="line-clamp-2 min-w-0 flex-1 text-[17px] leading-[22px] font-bold [overflow-wrap:anywhere]">{name}</h1> : <Sk className="h-5 w-2/5 flex-none" />}
           {!isLoaded && <span className="flex-1" />}
           <div className="glass glass-btn flex shrink-0 items-center rounded-full">
+            {mediaButton}
             <Button variant="ghost" size="icon" className="size-12 rounded-full" onClick={openSearch} aria-label={t('talk.room.search')}>
               <SearchIcon className="size-5" />
             </Button>
@@ -195,6 +219,7 @@ function RoomChatPage() {
               <Sk className="w-2/5" />
             </div>
           )}
+          {mediaButton}
           <button type="button" onClick={openSearch} className="bg-fill text-muted-foreground hover:bg-fill-hover hidden h-9 w-[200px] shrink-0 items-center gap-2 rounded-full px-3 text-sm lg:flex" aria-expanded={isSearchOpen}>
             <SearchIcon className="size-4" />
             {t('talk.room.search')}
@@ -217,7 +242,9 @@ function RoomChatPage() {
           </div>
         )}
         {isLoaded ? (
-          <MessageList room={room?.room} leadId={room?.leadId ?? null} searchQuery={isSearchOpen ? searchQuery : ''} pending={pendingSends.items} onRetry={pendingSends.retry} hello={<RoomHello room={room} />} />
+          <ViewerListContext.Provider value={media.photos}>
+            <MessageList room={room?.room} leadId={room?.leadId ?? null} searchQuery={isSearchOpen ? searchQuery : ''} pending={pendingSends.items} onRetry={pendingSends.retry} hello={<RoomHello room={room} />} />
+          </ViewerListContext.Provider>
         ) : (
           <LoadingLog text={t('talk.loading')} />
         )}
@@ -225,7 +252,18 @@ function RoomChatPage() {
         {/* 처음 열 때 한 번 (업무 연습을 해 본 사람에게는 안 띄움): 보내기 위 */}
         <FirstHint id="chat" target="tut-send" sides={['above', 'left']} />
       </Pane>
-      {isLoaded ? (
+      {/* 모음 칸: PC는 방 오른쪽 칸(넓은 화면에선 '이 방의 업무' 자리를 잠시 대신), 폰은 대화를 덮는 화면 */}
+      {isLoaded && isMediaOpen && (
+        <RoomMediaPanel
+          media={media}
+          roomName={name}
+          older={{ ...older, loadMore: () => void older.loadMore(() => {}) }}
+          onGoto={gotoMessage}
+          onClose={() => setIsMediaOpen(false)}
+          className="w-[300px] shrink-0 max-md:absolute max-md:inset-0 max-md:z-30 max-md:w-auto max-md:rounded-none max-md:shadow-none min-[1400px]:w-[320px]"
+        />
+      )}
+      {isLoaded && isMediaOpen ? null : isLoaded ? (
         <ChatRoomAside room={room?.room} className="hidden w-[280px] shrink-0 min-[1400px]:flex" />
       ) : (
         <Pane as="aside" label={t('talk.work.title')} className="hidden w-[280px] shrink-0 flex-col gap-2.5 self-start p-4 min-[1400px]:flex">

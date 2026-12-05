@@ -22,7 +22,8 @@ export default defineConfig(({ mode }) => {
       define: {
         __OFFICE_SHELL__: JSON.stringify('mobile'),
         // 첨부 그림은 셸이 가로채는 같은 출처 경로로 (토큰은 주소·화면에 나오지 않는다)
-        __OFFICE_FILE_BASE__: JSON.stringify('https://appassets.androidplatform.net/office-file/'),
+        // 개발 미리보기는 비운다 — 가짜 셸이 첨부 id에 그림 data 주소를 넣는다 (fakeShell media=1)
+        __OFFICE_FILE_BASE__: JSON.stringify(isPreview ? '' : 'https://appassets.androidplatform.net/office-file/'),
       },
     }),
   )

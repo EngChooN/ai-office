@@ -3,6 +3,7 @@ import { HelperPanel, HelpersToggle, useHelpersOpen } from '@/components/helper-
 import { BookOpenIcon, BotIcon, CalendarClockIcon, CheckIcon, ChevronDownIcon, ChevronLeftIcon, FolderIcon, InfoIcon, PaperclipIcon, PauseIcon, PencilIcon, PlusIcon, SendIcon, SlidersHorizontalIcon, UserMinusIcon, XIcon } from 'lucide-react'
 import { NativeSelect } from '@/components/ui/select'
 import { AttachButton, AttachmentView, DraftAttachments, useDraftAttachments } from '@/components/attachments'
+import { flashAttachment, ViewerListContext, type ViewerList } from '@/components/image-viewer'
 import { Button } from '@/components/ui/button'
 import { Chip } from '@/components/ui/chip'
 import { Input } from '@/components/ui/input'
@@ -15,7 +16,7 @@ import { useShallow } from 'zustand/react/shallow'
 import { handleComposerKey } from '@/lib/composerKeys'
 import { CopyMenuBubble, keyHintProps } from './talkKit'
 import { useOffice, useWorkMode } from '@/store'
-import { newStaffApprovalMode, ROLE_PRESETS, type AiProvider, type ApprovalMode, type Attachment, type LogEntry, type LogType, type DailyRecord, type ModelChoice, type Staff, type StaffProgress, type Task } from '@shared/types'
+import { isImageAttachment, newStaffApprovalMode, ROLE_PRESETS, type AiProvider, type ApprovalMode, type Attachment, type LogEntry, type LogType, type DailyRecord, type ModelChoice, type Staff, type StaffProgress, type Task } from '@shared/types'
 import { ENGINE_NAME } from '@shared/engineModel'
 import { EquipCard, EquipmentTab } from './EquipmentTab'
 import { RefDocsEditor } from './RefDocsEditor'
@@ -704,6 +705,17 @@ function PanelBody({ staff, width, onResize }: { staff: Staff; width: number; on
   }, [history.logs, liveLogs, staff.id, isHired])
   const [isConversationOnly, setIsConversationOnly] = useState(readConversationOnly)
   const shownLogs = useMemo(() => (isConversationOnly ? logs.filter((l) => CONVERSATION_TYPES.has(l.type)) : logs), [logs, isConversationOnly])
+  // 이 직원과의 대화에 올라온 사진: 하나를 크게 보면 대화 속 다른 사진으로 이전·다음 (12-06 4·5단계), 원래 메시지로 가기는 그 썸네일로
+  const logPhotos = useMemo<ViewerList>(
+    () => ({
+      items: shownLogs.flatMap((l) =>
+        (l.attachments ?? []).filter((a) => !a.artifact && isImageAttachment(a)).map((a) => ({ attachment: a, messageId: l.id, meta: `${l.type === 'instruction' ? t('talk.me') : staff.name} · ${fmtDate(l.ts, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}` })),
+      ),
+      place: staff.name,
+      onGoto: (item) => flashAttachment(document.querySelector('[data-staff-panel]'), item.attachment.id),
+    }),
+    [shownLogs, staff.name],
+  )
   const handleConversationOnly = (isOn: boolean) => {
     setIsConversationOnly(isOn)
     writeConversationOnly(isOn)
@@ -882,6 +894,7 @@ function PanelBody({ staff, width, onResize }: { staff: Staff; width: number; on
 
   return (
     <aside
+      data-staff-panel
       style={{ width }}
       className={cn(
         'bg-card @container/panel phone:fixed',
@@ -1040,12 +1053,14 @@ function PanelBody({ staff, width, onResize }: { staff: Staff; width: number; on
                         shownLogs.length === 0 && !failed && <p className="text-muted-foreground text-sm">{t('staffPanel.log.empty')}</p>
                       )}
                       {history.logs !== undefined && logs.length > 0 && <OlderLogsTop hasMore={history.hasMore} state={history.older} onLoad={() => void history.loadOlder()} />}
-                      {shownLogs.map((l) => (
-                        <Fragment key={logKey(l)}>
-                          {dayStartIds.has(l.id) && <DayDivider ts={l.ts} />}
-                          <LogItem entry={l} name={staff.name} avatar={staff.avatar} teamId={staff.teamId} />
-                        </Fragment>
-                      ))}
+                      <ViewerListContext.Provider value={logPhotos}>
+                        {shownLogs.map((l) => (
+                          <Fragment key={logKey(l)}>
+                            {dayStartIds.has(l.id) && <DayDivider ts={l.ts} />}
+                            <LogItem entry={l} name={staff.name} avatar={staff.avatar} teamId={staff.teamId} />
+                          </Fragment>
+                        ))}
+                      </ViewerListContext.Provider>
                       {failed && (
                         <div className="ml-auto flex w-full max-w-[min(560px,88%)] min-w-0 flex-col items-end gap-2">
                           {failed.text && <div className="bg-(--sel) selectable rounded-[18px] rounded-tr-[4px] px-3 py-2 text-sm leading-[22px] whitespace-pre-wrap opacity-70 phone:text-base">{failed.text}</div>}

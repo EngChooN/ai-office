@@ -377,6 +377,19 @@ const chat: ChatMessage[] = [
 // ?rw=1: '이 방의 업무' [업무 개요]·[멈추기] 확인용 — 전체 방 맨 앞에 원래 요청 메시지 (개요의 [원래 요청 메시지로 가기]가 스크롤해 간다)
 if (params.get('rw') === '1') chat.unshift({ id: 100, ts: now - 26 * 3600_000, from: 'me', text: '사무실만 봐도 일이 보이도록 네 가지 움직임을 만들어 주세요.' } as ChatMessage)
 
+// ?media=1: 사진 크게 보기·방 사진·결과물 모음 확인용 (12-06 4·5단계). 미리보기는 첨부 주소 앞부분이 비어 있어(vite.mobile.config preview) id에 그림 data 주소를 넣는다
+const demoPhoto = (label: string, w: number, h: number, from: string, to: string) =>
+  `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${from}"/><stop offset="1" stop-color="${to}"/></linearGradient></defs><rect width="${w}" height="${h}" fill="url(#g)"/><rect x="${w * 0.08}" y="${h * 0.1}" width="${w * 0.84}" height="${h * 0.12}" rx="${h * 0.03}" fill="#fff" opacity=".75"/><rect x="${w * 0.08}" y="${h * 0.3}" width="${w * 0.5}" height="${h * 0.5}" rx="${h * 0.03}" fill="#fff" opacity=".5"/><text x="${w / 2}" y="${h * 0.92}" font-family="sans-serif" font-size="${Math.round(h * 0.06)}" fill="#1c1e25" text-anchor="middle">${label} · ${w}×${h}</text></svg>`)}`
+if (params.get('media') === '1') {
+  const photo = (n: number, w: number, h: number, a: string, b: string) => ({ id: demoPhoto(`화면 ${n}`, w, h, a, b), name: `화면-${n}.png`, path: '', mime: 'image/png', size: 120_000 })
+  chat.push(
+    { id: 201, ts: now - 90 * min, from: 's6', text: '폰 배치 시안 캡처 두 장이에요.', attachments: [photo(1, 780, 1688, '#9ec5ff', '#f4c7d9'), photo(2, 780, 1688, '#b9e4c9', '#f5e6a8')] },
+    { id: 202, ts: now - 70 * min, from: 's6', text: '화면 시안 HTML도 올렸어요.', attachments: [{ id: 'art-a', name: 'screen.html', path: '', mime: 'text/html', size: 4000, artifact: { id: 'art-a', title: '폰 배치 화면 시안', kind: 'html', version: 2, name: 'screen.html', size: 4000 } }] },
+    { id: 203, ts: now - 5 * min, from: 's1', text: 'PC 1400 화면도 찍었어요.', attachments: [photo(3, 2800, 1800, '#c9d6ff', '#e2e2e2'), photo(4, 2800, 1800, '#ffd8b5', '#d6c9ff')] },
+    { id: 204, ts: now - 3 * min, from: 's1', text: '정리 문서입니다.', attachments: [{ id: 'art-b', name: 'notes.md', path: '', mime: 'text/markdown', size: 900, artifact: { id: 'art-b', title: '화면 정리 문서', kind: 'md', version: 1, name: 'notes.md', size: 900 } }] },
+  )
+}
+
 const remoteStatus = {
   isEnabled: true,
   isListening: true,
@@ -641,6 +654,12 @@ const impl: Record<string, (...args: never[]) => unknown> = {
     logs: [
       { id: 1, staffId: id, ts: now - 20 * min, type: 'instruction', text: '📱 원격 폰 배치안을 만들어 주세요' },
       { id: 2, staffId: id, ts: now - 10 * min, type: 'reply', text: '기존 화면을 390폭으로 캡처해 볼게요.\n\n| 화면 | 상태 |\n|---|---|\n| 보드 | 완료 |' },
+      ...(params.get('media') === '1'
+        ? [
+            { id: 3, staffId: id, ts: now - 8 * min, type: 'reply', text: '캡처했어요.', attachments: [{ id: demoPhoto('직원 화면 1', 780, 1688, '#a8d8ff', '#ffe0b3'), name: '캡처-1.png', path: '', mime: 'image/png', size: 1 }] },
+            { id: 4, staffId: id, ts: now - 6 * min, type: 'reply', text: '하나 더요.', attachments: [{ id: demoPhoto('직원 화면 2', 2800, 1800, '#d9c9ff', '#c9ffe6'), name: '캡처-2.png', path: '', mime: 'image/png', size: 1 }] },
+          ]
+        : []),
     ],
     hasMore: false,
     costUsd: 1.2,
