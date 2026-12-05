@@ -59,6 +59,12 @@ export function pendingQueue({ staff, tasks, runs, meetings }: QueueInput): Pend
 /** 결재함에 보이는 것 (실패 카드는 오늘의 업무에만) */
 export const inboxItems = (items: readonly PendingItem[]) => items.filter((x) => x.kind !== 'failed')
 
+/** 처리 대기 숫자 — 메뉴 배지·폰 아래 탭이 화면 목록과 같은 기준으로 센다 (today: 오늘의 업무, inbox: 결재함) */
+export function pendingCounts(input: QueueInput): { today: number; inbox: number } {
+  const all = pendingQueue(input)
+  return { today: all.length, inbox: inboxItems(all).length }
+}
+
 /** 결재함 묶음별로 나눈다 — 빈 묶음은 뺀다 */
 export function groupInbox(items: readonly PendingItem[]): { group: InboxGroup; items: PendingItem[] }[] {
   const by = new Map<InboxGroup, PendingItem[]>()

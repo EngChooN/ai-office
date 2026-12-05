@@ -13,6 +13,7 @@ import {
   inboxItems,
   matchesQuery,
   officeCounts,
+  pendingCounts,
   pendingQueue,
   planProgress,
   runningStaff,
@@ -58,6 +59,20 @@ test('결재가 있는 앱 밖 직원은 결재 줄로만 (중복 없음)', () =
     items.map((x) => x.kind),
     ['approval'],
   )
+})
+
+test('처리 대기 숫자: 배지·아래 탭이 결재함·오늘의 업무 목록과 같은 수 (결과 검토 포함, 실패는 오늘만)', () => {
+  const input = {
+    staff: [staff('a', { approvals: [approval('p1'), approval('p2')] }), staff('x', { kind: 'external', status: 'waiting' })],
+    tasks: [task('rev1', { status: 'review' }), task('rev2', { status: 'review' }), task('fail', { failure: { at: 4, reason: 'r' } }), task('plan', { plan: { status: 'waiting' } as Task['plan'] })],
+    runs: [run('r1', { status: 'checking' })],
+    meetings: [meeting('m1', null)],
+  }
+  const all = pendingQueue(input)
+  assert.deepEqual(pendingCounts(input), { today: all.length, inbox: inboxItems(all).length })
+  // 허락 2 + 앱 밖 1 + 검토 2 + 기획 1 + 매뉴얼 1 + 결정 1 = 8, 오늘의 업무는 실패 1 더해 9
+  assert.deepEqual(pendingCounts(input), { today: 9, inbox: 8 })
+  assert.deepEqual(pendingCounts({ staff: [], tasks: [], runs: [], meetings: [] }), { today: 0, inbox: 0 })
 })
 
 test('진행 중: 일하는 진짜 직원만(빠른 대화·연습 제외), 오래 일한 순 / 지금 카드는 가장 최근 진행 중', () => {

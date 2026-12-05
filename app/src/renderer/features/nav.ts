@@ -1,7 +1,9 @@
+import { useMemo } from 'react'
 import { HomeIcon, SparklesIcon, BookOpenIcon, LibraryIcon, GalleryHorizontalEndIcon, BanknoteIcon, StoreIcon, CalendarClockIcon, ClipboardCheckIcon, FileTextIcon, KanbanIcon, LayoutGridIcon, MapIcon, MessagesSquareIcon, NetworkIcon, PresentationIcon, SettingsIcon, UsersIcon } from 'lucide-react'
 import { useOffice, useWorkMode, type View } from '@/store'
 import { GAME_VIEWS, NAV_GROUP_DEFS, groupEntryView, groupOfView, rememberTab, tourTarget, type NavGroupDef, type NavGroupId } from './navGroups'
 import { pendingMeetingDecisions } from '@shared/meetingDecisions'
+import { pendingCounts } from '@shared/todayQueue'
 import { t, type TKey } from '@shared/i18n'
 import { unreadByRoom } from '@shared/chatUnread'
 
@@ -96,23 +98,20 @@ export function usePendingMeetingDecisions(): number {
   return useOffice((s) => pendingMeetingDecisions(s.meetings).length)
 }
 
-/** 메뉴 옆 숫자 (결재함·회의실·업무 보드·상점) */
+/** 메뉴 옆 숫자 (결재함·회의실·업무 보드·상점) — 오늘의 업무·결재함은 화면의 '처리 대기'와 같은 함수(pendingCounts)로 센다 */
 export function useNavBadges(): Partial<Record<View, number>> {
   const staff = useOffice((s) => s.staff)
   const tasks = useOffice((s) => s.tasks)
+  const runs = useOffice((s) => s.runs)
+  const meetings = useOffice((s) => s.meetings)
   const claimable = useOffice((s) => s.claimable)
-  const checkingRuns = useOffice((s) => s.runs.filter((r) => r.status === 'checking').length)
-  const waitingPlans = useOffice((s) => s.tasks.filter((t) => t.plan?.status === 'waiting').length)
   const pendingDecisions = usePendingMeetingDecisions()
   const chatUnread = useOffice((s) => (s.chatSeen ? Object.values(unreadByRoom(s.chat, s.chatSeen)).reduce((n, c) => n + c, 0) : 0))
-  const inbox = staff.reduce((n, s) => n + s.approvals.length + (s.kind === 'external' && s.status === 'waiting' && s.approvals.length === 0 ? 1 : 0), 0) + pendingDecisions + checkingRuns + waitingPlans
-  // 오늘의 업무 = 결재함 + 검토 기다리는 카드 + 실패해 할 일로 돌아온 카드 (시안 counts.today '처리 대기')
-  const reviewTasks = tasks.filter((t) => t.status === 'review').length
-  const failedTasks = tasks.filter((t) => t.failure && t.status === 'todo').length
+  const pending = useMemo(() => pendingCounts({ staff, tasks, runs, meetings }), [staff, tasks, runs, meetings])
   return {
-    today: inbox + reviewTasks + failedTasks,
+    today: pending.today,
     chat: chatUnread,
-    inbox,
+    inbox: pending.inbox,
     meeting: pendingDecisions,
     board: tasks.filter((t) => t.status === 'review').length,
     shop: claimable,
