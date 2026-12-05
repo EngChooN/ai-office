@@ -13,6 +13,7 @@ import java.net.UnknownHostException
 import javax.net.ssl.SSLException
 import javax.net.ssl.SSLPeerUnverifiedException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.KSerializer
@@ -36,6 +37,8 @@ import okhttp3.RequestBody.Companion.toRequestBody
 /** PC의 기기 토큰 받기 메서드 (app/src/main/remote/capabilities.ts CLAIM_TOKEN_METHOD) */
 const val CLAIM_TOKEN_METHOD = "claimDeviceToken"
 private val DEVICE_TOKEN_RE = Regex("^[A-Za-z0-9_-]{43}$")
+/** 기기 토큰 받기에서 PC 답을 못 받았을 때 다시 묻는 간격 (PC가 같은 토큰을 다시 주는 2분 안) */
+private val CLAIM_RETRY_DELAYS_MS = listOf(1_000L, 3_000L, 6_000L)
 
 data class Connection(val host: String, val port: Int, val token: String, val spki: String, val lan: String? = null, val isLanOnly: Boolean = false, val isTailscale: Boolean = false)
 
@@ -398,22 +401,34 @@ class RemoteClient(
 
     /**
      * 승인받은 새 휴대폰이 QR 토큰을 이 기기만의 토큰으로 바꿔 받는다 (POST /v2/call claimDeviceToken → result.token).
-     * PC는 그 자리에서 QR 토큰을 폐기한다(일회용) — 같은 요청을 다시 보내면 token_revoked가 되므로 끊긴 연결 재시도는 하지 않는다.
+     * PC는 그 자리에서 QR 토큰을 폐기한다. 단 기기 토큰이 처음 쓰이기 전 2분 동안은 같은 주소의 claimDeviceToken에 같은 토큰을 다시 준다 —
+     * 그래서 PC 답을 못 받은 경우(끊김·시간 초과·잠깐 바쁨)만 retryDelaysMs 간격으로 다시 묻는다 (PC는 d0e67058부터).
      * 바꿔 줄 수 없으면(예전 PC·이미 기기 토큰·승인 전) null → 받은 토큰을 그대로 쓴다
      */
-    suspend fun claimDeviceToken(): String? {
+    suspend fun claimDeviceToken(retryDelaysMs: List<Long> = CLAIM_RETRY_DELAYS_MS): String? {
         val body = buildJsonObject {
             put("method", CLAIM_TOKEN_METHOD)
             put("args", JsonArray(emptyList()))
         }.toString().toRequestBody(jsonType)
-        val r = v2Slots.withPermit {
-            exchange(::callHttp, { e ->
-                request(urlV2(e, "call")).header("Idempotency-Key", java.util.UUID.randomUUID().toString()).post(body).build()
-            }) { res -> res.use { readV2(it) { o -> o["result"] ?: JsonNull } } }
+        var attempt = 0
+        while (true) {
+            val r = v2Slots.withPermit {
+                exchange(::callHttp, { e ->
+                    request(urlV2(e, "call")).header("Idempotency-Key", java.util.UUID.randomUUID().toString()).post(body).build()
+                }) { res -> res.use { readV2(it) { o -> o["result"] ?: JsonNull } } }
+            }
+            if (r is ApiResult.Fail && isClaimRetryable(r.error) && attempt < retryDelaysMs.size) {
+                delay(retryDelaysMs[attempt++])
+                continue
+            }
+            val token = ((r as? ApiResult.Ok)?.value as? JsonObject)?.get("token") as? JsonPrimitive
+            return token?.takeIf { it.isString }?.content?.takeIf { DEVICE_TOKEN_RE.matches(it) }
         }
-        val token = ((r as? ApiResult.Ok)?.value as? JsonObject)?.get("token") as? JsonPrimitive
-        return token?.takeIf { it.isString }?.content?.takeIf { DEVICE_TOKEN_RE.matches(it) }
     }
+
+    /** PC 답을 못 받았거나 잠깐 못 받는 상태 — 기기 토큰 받기를 다시 물어도 같은 토큰이 온다 */
+    private fun isClaimRetryable(e: ApiError) = e == ApiError.Unreachable || e == ApiError.PhoneOffline || e == ApiError.RemoteOff ||
+        e == ApiError.ServerError || e is ApiError.Unavailable || e is ApiError.RateLimited
 
     /** 시간 초과·인증서·주소 문제가 아닌 연결 끊김 (끊긴 재사용 연결에서 나는 오류) */
     private fun isStaleConnection(ex: IOException) =

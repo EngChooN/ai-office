@@ -19,6 +19,7 @@ import java.net.SocketTimeoutException
 import kotlinx.coroutines.runBlocking
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
+import okhttp3.mockwebserver.SocketPolicy
 import okhttp3.tls.HandshakeCertificates
 import okhttp3.tls.HeldCertificate
 import org.junit.After
@@ -148,6 +149,20 @@ class LanFallbackTest {
         assertNull(client(InMemoryRoute(), lanServer.port, externalServer.port).claimDeviceToken())
         lanServer.enqueue(MockResponse().setBody("""{"ok":true,"result":{"token":"short"}}"""))
         assertNull(client(InMemoryRoute(), lanServer.port, externalServer.port).claimDeviceToken())
+    }
+
+    @Test fun claimDeviceTokenAsksAgainWhenPcAnswerIsLost() = runBlocking {
+        // PC는 2분 안의 같은 claimDeviceToken에 같은 기기 토큰을 다시 준다 → 답을 못 받았거나 잠깐 바쁘면 다시 묻는다
+        val device = "E".repeat(42) + "y"
+        val ok = """{"protocolVersion":2,"serverTime":1,"ok":true,"result":{"token":"$device"}}"""
+        lanServer.enqueue(MockResponse().setResponseCode(503).setBody("""{"ok":false,"error":"office_unavailable","retryAfterSec":1}"""))
+        lanServer.enqueue(MockResponse().setSocketPolicy(SocketPolicy.DISCONNECT_AFTER_REQUEST))
+        lanServer.enqueue(MockResponse().setBody(ok))
+        externalServer.enqueue(MockResponse().setBody(ok))
+        assertEquals(device, client(InMemoryRoute(), lanServer.port, externalServer.port).claimDeviceToken(listOf(1L, 1L, 1L)))
+        // 다시 묻는 횟수를 다 쓰면 null (받은 토큰 그대로)
+        repeat(2) { lanServer.enqueue(MockResponse().setResponseCode(503).setBody("""{"ok":false,"error":"office_unavailable"}""")) }
+        assertNull(client(InMemoryRoute(), lanServer.port, externalServer.port).claimDeviceToken(listOf(1L)))
     }
 
     @Test fun bothAddressesAreReportedWhenNeitherAnswers() = runBlocking {
