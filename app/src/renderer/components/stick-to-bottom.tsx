@@ -19,6 +19,9 @@ export function useStickToBottom<T>(items: readonly T[], keyOf: (item: T) => str
   const isNearRef = useRef(true)
   // 부드럽게 내려가는 도중엔 아직 바닥이 아니어도 붙어 있는 것으로 본다
   const isGlidingRef = useRef(false)
+  // 코드가 바닥으로 옮긴 자리 — 그 뒤 사진이 뜨거나 입력줄 여백이 생겨 키가 늘어난 다음에 그 스크롤 신호가 늦게 오면
+  // '사람이 위로 올렸다'로 잘못 읽지 않게, 자리가 그대로면 바닥에 다시 붙인다
+  const pinnedTopRef = useRef<number | null>(null)
   const [isNear, setIsNear] = useState(true)
   const [unread, setUnread] = useState(0)
   const lastKey = items.length ? keyOf(items[items.length - 1]) : ''
@@ -39,6 +42,7 @@ export function useStickToBottom<T>(items: readonly T[], keyOf: (item: T) => str
     const el = ref.current
     isGlidingRef.current = isSmooth
     if (el) el.scrollTo({ top: el.scrollHeight, behavior: isSmooth ? 'smooth' : 'auto' })
+    pinnedTopRef.current = el && !isSmooth ? el.scrollTop : null
     markNear(true)
   }
 
@@ -62,7 +66,9 @@ export function useStickToBottom<T>(items: readonly T[], keyOf: (item: T) => str
     const el = ref.current
     if (!el) return
     const observer = new ResizeObserver(() => {
-      if (isNearRef.current && !isGlidingRef.current) el.scrollTop = el.scrollHeight
+      if (!isNearRef.current || isGlidingRef.current) return
+      el.scrollTop = el.scrollHeight
+      pinnedTopRef.current = el.scrollTop
     })
     observer.observe(el)
     if (contentRef.current) observer.observe(contentRef.current)
@@ -72,6 +78,12 @@ export function useStickToBottom<T>(items: readonly T[], keyOf: (item: T) => str
   const onScroll = () => {
     const el = ref.current
     if (!el) return
+    if (pinnedTopRef.current !== null && Math.abs(el.scrollTop - pinnedTopRef.current) < 1) {
+      el.scrollTop = el.scrollHeight
+      pinnedTopRef.current = el.scrollTop
+      return
+    }
+    pinnedTopRef.current = null
     const isNow = el.scrollHeight - el.scrollTop - el.clientHeight <= NEAR_PX
     if (isGlidingRef.current) {
       if (!isNow) return

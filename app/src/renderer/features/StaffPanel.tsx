@@ -1103,7 +1103,7 @@ function PanelBody({ staff, width, onResize }: { staff: Staff; width: number; on
             {isChat &&
               (isHired ? (
                 // 대화방 공통 입력줄 (시안 R.roomInput): ＋ · 둥근 입력칸 · 보내기. 작은 창에서 매뉴얼·명령 메뉴가 길어지면 메뉴가 먼저 줄어 스크롤된다
-                <footer className="short:shrink-0 flex min-h-0 shrink-0 flex-col gap-2 overflow-y-auto border-t px-3 pt-2 pb-3 phone:pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+                <footer className="short:shrink-0 flex min-h-0 shrink-0 flex-col gap-2 overflow-y-auto px-3 pt-2 pb-3 phone:pb-[max(0.75rem,env(safe-area-inset-bottom))]">
                   {reviewTask && <ReviewRow key={reviewTask.id} task={reviewTask} />}
                   <DraftAttachments files={draftFiles.files} onRemove={draftFiles.remove} />
                   {pickedManual && <PickedManual manual={pickedManual} onRemove={() => setPickedManual(null)} />}
@@ -1122,7 +1122,7 @@ function PanelBody({ staff, width, onResize }: { staff: Staff; width: number; on
                   )}
                   <div data-tour="staff-composer" className="flex items-end gap-2">
                     {/* ＋: 파일 붙이기 · 매뉴얼대로 시키기 · 고급(명령어 목록 · 일하는 방식 → 도구 탭). 자율 진행이 켜져 있으면 점 */}
-                    <PopMenu icon={<PlusIcon />} label={t('v2staff.plus')} hasDot={isAutonomous} buttonClassName="size-11 bg-(--fill) text-primary hover:bg-(--fill-hover) phone:size-12">
+                    <PopMenu icon={<PlusIcon />} label={t('v2staff.plus')} hasDot={isAutonomous} buttonClassName="glass-field size-11 text-primary phone:size-12">
                       {(close) => (
                         <>
                           <AttachButton onPick={(files) => (draftFiles.add(files), close())} className="hover:bg-accent flex min-h-9 items-center gap-2 rounded-lg px-2.5 text-left text-sm">
@@ -1143,7 +1143,7 @@ function PanelBody({ staff, width, onResize }: { staff: Staff; width: number; on
                       )}
                     </PopMenu>
                     {/* 둥근 입력칸 (12-06 3단계 B안): 일하는 중일 때만 칸 안 오른쪽에 보내는 방식 ▾ — 끝나면 보내기(기본) · 지금 끼어들기. 쉬는 중엔 바로 보낸다 */}
-                    <div className="flex min-h-11 min-w-0 flex-1 items-end rounded-[22px] bg-(--fill) phone:min-h-12">
+                    <div className="glass-field flex min-h-11 min-w-0 flex-1 items-end rounded-[22px] phone:min-h-12">
                       <Textarea
                         ref={composerRef}
                         value={draft}
@@ -1196,7 +1196,7 @@ function PanelBody({ staff, width, onResize }: { staff: Staff; width: number; on
                     <Button
                       type="button"
                       size="icon"
-                      className="size-11 rounded-full phone:size-12"
+                      className="glass-send size-11 rounded-full phone:size-12"
                       onClick={sendNow}
                       disabled={!hasDraft || isFirstLoading}
                       aria-label={isBusy && sendMode === 'now' ? t('v2staff.composer.now') : t('v2staff.composer.send')}

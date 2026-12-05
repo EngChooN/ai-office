@@ -624,10 +624,11 @@ html[data-pcchip] .pc-header .pc-header-avatars { display: none; }
 /* PC 페이지 머리의 버튼·입력칸은 하나씩 유리(시안 .phead .pa>.glass). 층 밖 규칙이라 버튼의 bg-* 유틸보다 앞선다. 폰 머리는 본문 버튼 그대로 */
 html:not([data-layout='phone']) :is(.page-actions, .pc-header) :is([data-slot='button'], [data-slot='input'], [data-slot='select'], .help-button) {
   border: 0;
-  background: var(--glass-bg);
-  -webkit-backdrop-filter: blur(var(--blurpx)) saturate(1.8);
-  backdrop-filter: blur(var(--blurpx)) saturate(1.8);
-  box-shadow: var(--glass-edge);
+  /* 12-06 7단계 B안 유리 (가장자리 빛 + 안쪽 그림자) */
+  background: var(--lg-bg);
+  -webkit-backdrop-filter: var(--lg-blur);
+  backdrop-filter: var(--lg-blur);
+  box-shadow: var(--lg-edge);
 }
 html:not([data-layout='phone']) :is(.page-actions, .pc-header) [data-slot='button']:not([data-variant='default'], [data-keep-color]) { color: var(--text); }
 html:not([data-layout='phone']) :is(.page-actions, .pc-header) [data-slot='button']:is([data-variant='default'], :not([data-variant])) {
@@ -636,7 +637,7 @@ html:not([data-layout='phone']) :is(.page-actions, .pc-header) [data-slot='butto
   font-weight: 700;
   -webkit-backdrop-filter: blur(10px) saturate(1.8);
   backdrop-filter: blur(10px) saturate(1.8);
-  box-shadow: inset 0 0 0 1px rgba(255,255,255,.22), inset 1.5px 1.5px 1px -.5px rgba(255,255,255,.6), inset -1px -1px 1px -.5px rgba(255,255,255,.3), 0 2px 10px rgba(10,85,181,.25);
+  box-shadow: var(--lg-primary-edge);
 }
 html:not([data-layout='phone']) :is(.page-actions, .pc-header) [data-slot='button']:is([data-variant='default'], :not([data-variant])):hover { background: var(--glass-primary-bg-hover); }
 html:not([data-layout='phone']) :is(.page-actions, .pc-header) [data-slot='button']:disabled { color: #3A3A3C; }
@@ -679,3 +680,54 @@ html[data-mode='dark'] .bg-primary.text-primary-foreground:not(:disabled, .bubbl
   to { opacity: 1; transform: none; }
 }
 @media (prefers-reduced-motion: reduce) { .island-grow { animation: none; } }
+
+/* ===== 리퀴드 글래스 B안 (12-06 7단계: 가장자리 빛 + 안쪽 그림자 균형) =====
+   입력칸·머리 버튼·아래 탭바에만. 뒤가 비치게 얇고(흐림 8px), 위쪽 가장자리는 빛, 아래 안쪽은 그림자, 바깥은 작은 그림자로 떠 보이게.
+   머리 막대는 통째로 유리로 만들지 않는다(버튼만) */
+:root {
+  --lg-bg: linear-gradient(160deg, rgba(255,255,255,.62), rgba(255,255,255,.24) 52%, rgba(255,255,255,.44));
+  --lg-edge: inset 0 0 0 1px rgba(255,255,255,.72), inset 0 1px 2px rgba(255,255,255,.9), inset 0 -2px 4px rgba(70,80,101,.24), 0 0 0 .5px rgba(0,0,0,.08), 0 4px 10px rgba(40,50,66,.2);
+  --lg-blur: blur(8px) saturate(1.45);
+  --lg-primary-edge: inset 0 0 0 1px rgba(255,255,255,.28), inset 0 1px 2px rgba(255,255,255,.6), inset 0 -2px 4px rgba(0,25,70,.35), 0 4px 10px rgba(10,85,181,.28);
+}
+[data-mode='dark'] {
+  --lg-bg: linear-gradient(160deg, rgba(255,255,255,.2), rgba(255,255,255,.07) 52%, rgba(255,255,255,.13));
+  --lg-edge: inset 0 0 0 1px rgba(255,255,255,.26), inset 0 1px 2px rgba(255,255,255,.4), inset 0 -2px 4px rgba(0,0,0,.5), 0 4px 10px rgba(0,0,0,.45);
+  --lg-primary-edge: inset 0 0 0 1px rgba(255,255,255,.2), inset 0 1px 2px rgba(255,255,255,.4), inset 0 -2px 4px rgba(0,0,0,.4), 0 4px 10px rgba(0,0,0,.4);
+}
+/* 머리 버튼(.glass-btn)·아래 탭바(.glass-lg): 기존 유리 판 위에 B안 바탕·가장자리 */
+.glass:is(.glass-btn, .glass-lg)::before { background: var(--lg-bg); -webkit-backdrop-filter: var(--lg-blur); backdrop-filter: var(--lg-blur); }
+.glass:is(.glass-btn, .glass-lg)::after { box-shadow: var(--lg-edge); }
+/* 입력칸 알약·입력줄 둥근 버튼 */
+.glass-field {
+  background: var(--lg-bg);
+  -webkit-backdrop-filter: var(--lg-blur);
+  backdrop-filter: var(--lg-blur);
+  box-shadow: var(--lg-edge);
+}
+.glass-field:is(button):hover:not(:disabled) { background: linear-gradient(160deg, rgba(255,255,255,.75), rgba(255,255,255,.4) 52%, rgba(255,255,255,.55)); }
+[data-mode='dark'] .glass-field:is(button):hover:not(:disabled) { background: linear-gradient(160deg, rgba(255,255,255,.28), rgba(255,255,255,.12) 52%, rgba(255,255,255,.2)); }
+/* 보내기 같은 주 버튼 = 파랑을 입힌 유리 */
+.glass-send:not(:disabled) { box-shadow: var(--lg-primary-edge); }
+.glass-send:disabled { background: var(--lg-bg); box-shadow: var(--lg-edge); color: var(--text-3); opacity: 1; }
+/* 떠 있는 입력줄 받침: 대화가 입력줄 뒤로 지나가며 아래로 갈수록 살짝 흐려진다 */
+.foot-float { position: absolute; left: 0; right: 0; bottom: 0; z-index: 10; isolation: isolate; }
+.foot-float::before {
+  content: '';
+  position: absolute;
+  inset: -12px 0 0;
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(transparent, color-mix(in srgb, var(--surface) 55%, transparent) 45%);
+  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);
+  -webkit-mask-image: linear-gradient(transparent, #000 40%);
+  mask-image: linear-gradient(transparent, #000 40%);
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .glass:is(.glass-btn, .glass-lg)::before, .glass-field { background: var(--glass-solid); backdrop-filter: none; -webkit-backdrop-filter: none; }
+  .foot-float::before { background: var(--surface); backdrop-filter: none; -webkit-backdrop-filter: none; -webkit-mask-image: none; mask-image: none; inset: 0; }
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass:is(.glass-btn, .glass-lg)::before, .glass-field { background: var(--glass-solid); }
+}

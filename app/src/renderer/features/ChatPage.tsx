@@ -47,6 +47,7 @@ import { useRoomListPref } from './RoomListColumn'
 import { ChatRoomAside, RoomSummaryLine } from './ChatRoomAside'
 import { RoomMediaPanel, useRoomMedia } from './RoomMedia'
 import { ViewerListContext } from '@/components/image-viewer'
+import { FootSpacer, useFloatingFoot } from '@/components/floating-foot'
 import { RoomSettingsMenu } from './GroupRoomAbout'
 import { useChatView, type FailedSend } from './chatView'
 import { Adv, FailBox, hhmm, Impact, keyHintProps, LoadingNote, Pane, PRESS_SURFACE_CLASS, Sk } from './talkKit'
@@ -148,6 +149,7 @@ function RoomChatPage() {
   const [listPref, setListPref] = useRoomListPref()
   const isListFolded = listPref === 'rail'
   // 사진·결과물 모음 칸 (12-06 5단계 A안): 방 머리 버튼으로 열고 닫는다. 방을 바꾸면 닫는다
+  const foot = useFloatingFoot()
   const [isMediaOpen, setIsMediaOpen] = useState(false)
   useEffect(() => setIsMediaOpen(false), [room?.room])
   const focusChat = useOffice((s) => s.focusChat)
@@ -163,13 +165,14 @@ function RoomChatPage() {
   const roomFirstId = useOffice((s) => s.chat.find((m) => roomKey(m.room) === roomKey(room?.room))?.id)
   const older = useOlder(room?.room, roomFirstId)
   const mediaButton = (
-    <Button variant="ghost" size="icon" className={cn('max-md:size-12 max-md:rounded-full lg:w-auto lg:gap-1.5 lg:rounded-full lg:px-3', isMediaOpen && 'gsel text-primary')} onClick={() => setIsMediaOpen((v) => !v)} aria-label={t('media.button')} aria-pressed={isMediaOpen}>
-      <ImagesIcon className="size-5 lg:size-4" />
-      <span className="hidden text-sm font-semibold lg:inline">{t('media.button')}</span>
+    <Button variant="ghost" size="icon" className={cn('max-md:size-12 max-md:rounded-full @min-[900px]/chat:w-auto @min-[900px]/chat:gap-1.5 @min-[900px]/chat:rounded-full @min-[900px]/chat:px-3', isMediaOpen && 'gsel text-primary')} onClick={() => setIsMediaOpen((v) => !v)} aria-label={t('media.button')} aria-pressed={isMediaOpen}>
+      <ImagesIcon className="size-5 @min-[900px]/chat:size-4" />
+      <span className="hidden text-sm font-semibold @min-[900px]/chat:inline">{t('media.button')}</span>
     </Button>
   )
   return (
-    <div className="relative flex h-full min-h-0 gap-4 md:p-4 lg:px-6 lg:pt-4 lg:pb-6">
+    // '이 방의 업무' 칸은 창 폭이 아니라 대화 화면 폭(@container/chat)으로 — 직원 패널을 열어 좁아지면 접고 방 머리 아래 요약 줄로
+    <div className="@container/chat relative flex h-full min-h-0 gap-4 md:p-4 lg:px-6 lg:pt-4 lg:pb-6">
       <ChatRoomList
         current={room?.room}
         onCollapse={() => setListPref('rail')}
@@ -241,14 +244,17 @@ function RoomChatPage() {
             <ChatSearch room={room?.room} onClose={() => setIsSearchOpen(false)} onQuery={setSearchQuery} />
           </div>
         )}
-        {isLoaded ? (
-          <ViewerListContext.Provider value={media.photos}>
-            <MessageList room={room?.room} leadId={room?.leadId ?? null} searchQuery={isSearchOpen ? searchQuery : ''} pending={pendingSends.items} onRetry={pendingSends.retry} hello={<RoomHello room={room} />} />
-          </ViewerListContext.Provider>
-        ) : (
-          <LoadingLog text={t('talk.loading')} />
-        )}
-        <Composer room={room} onSend={pendingSends.send} isDisabled={!isLoaded} />
+        {/* 입력줄은 대화 위에 떠 있다 (12-06 7단계 B안 — 유리 입력칸 뒤로 대화가 비친다) */}
+        <div ref={foot.boxRef} className="relative flex min-h-0 flex-1 flex-col">
+          {isLoaded ? (
+            <ViewerListContext.Provider value={media.photos}>
+              <MessageList room={room?.room} leadId={room?.leadId ?? null} searchQuery={isSearchOpen ? searchQuery : ''} pending={pendingSends.items} onRetry={pendingSends.retry} hello={<RoomHello room={room} />} />
+            </ViewerListContext.Provider>
+          ) : (
+            <LoadingLog text={t('talk.loading')} />
+          )}
+          <Composer room={room} onSend={pendingSends.send} isDisabled={!isLoaded} footRef={foot.footRef} />
+        </div>
         {/* 처음 열 때 한 번 (업무 연습을 해 본 사람에게는 안 띄움): 보내기 위 */}
         <FirstHint id="chat" target="tut-send" sides={['above', 'left']} />
       </Pane>
@@ -260,13 +266,13 @@ function RoomChatPage() {
           older={{ ...older, loadMore: () => void older.loadMore(() => {}) }}
           onGoto={gotoMessage}
           onClose={() => setIsMediaOpen(false)}
-          className="w-[300px] shrink-0 max-md:absolute max-md:inset-0 max-md:z-30 max-md:w-auto max-md:rounded-none max-md:shadow-none min-[1400px]:w-[320px]"
+          className="w-[300px] shrink-0 max-md:absolute max-md:inset-0 max-md:z-30 max-md:w-auto max-md:rounded-none max-md:shadow-none @min-[1100px]/chat:w-[320px]"
         />
       )}
       {isLoaded && isMediaOpen ? null : isLoaded ? (
-        <ChatRoomAside room={room?.room} className="hidden w-[280px] shrink-0 min-[1400px]:flex" />
+        <ChatRoomAside room={room?.room} className="hidden w-[280px] shrink-0 @min-[1100px]/chat:flex" />
       ) : (
-        <Pane as="aside" label={t('talk.work.title')} className="hidden w-[280px] shrink-0 flex-col gap-2.5 self-start p-4 min-[1400px]:flex">
+        <Pane as="aside" label={t('talk.work.title')} className="hidden w-[280px] shrink-0 flex-col gap-2.5 self-start p-4 @min-[1100px]/chat:flex">
           <LoadingNote text={t('talk.loadingShort')} />
           <Sk className="w-4/5" />
           <Sk className="w-1/2" />
@@ -554,10 +560,11 @@ export function MessageList({
             <FailedBubble key={f.id} failed={f} />
           ))}
           <ProgressLines room={room} />
+          <FootSpacer />
         </div>
       </div>
       {isAway && (
-        <div className="pointer-events-none absolute inset-x-0 bottom-3 z-[6] flex justify-center">
+        <div className="pointer-events-none absolute inset-x-0 z-[11] flex justify-center" style={{ bottom: 'calc(var(--foot-h, 0px) + 12px)' }}>
           <button type="button" onClick={() => scroll.scrollToBottom(true)} className="bg-primary text-primary-foreground pointer-events-auto inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold shadow-[0_4px_16px_rgba(0,0,0,.18)] max-md:min-h-12 max-md:text-sm">
             <ChevronDownIcon className="size-3.5" />
             {scroll.unread > 0 ? t('talk.newBelow', { count: scroll.unread > 99 ? '99+' : scroll.unread }) : t('common.toBottom')}
@@ -916,7 +923,7 @@ function FoldableText({ text, children }: { text: string; children: ReactNode })
 /** 전달 방식: 지금 전달(하던 일을 멈추고 바로) / 끝나면 전달(하던 일이 끝나면) */
 const MODE_LABEL: Record<ChatSendMode, TKey> = { now: 'talk.mode.now', wait: 'talk.mode.wait' }
 
-function Composer({ room, onSend, isDisabled = false }: { room: RoomInfo | undefined; onSend: (input: SendInput) => Promise<boolean>; isDisabled?: boolean }) {
+function Composer({ room, onSend, isDisabled = false, footRef }: { room: RoomInfo | undefined; onSend: (input: SendInput) => Promise<boolean>; isDisabled?: boolean; footRef?: React.Ref<HTMLDivElement> }) {
   // 방마다 쓰던 글·첨부를 따로 들고 있는다 — 다른 방·페이지에 갔다 와도 남는다
   const draftKey = `chat:${room?.room ?? 'all'}`
   const [draft, setDraft] = useDraft(`${draftKey}:draft`, '')
@@ -1116,7 +1123,7 @@ function Composer({ room, onSend, isDisabled = false }: { room: RoomInfo | undef
   const hasDefaultRecipient = Boolean(replyStaff ?? roomLead)
   const room4netWait = useRoomPeople(room).filter((s) => s.status === 'netWait')
   return (
-    <div className="border-line bg-surface relative flex shrink-0 flex-col gap-2 border-t px-3 pt-2 pb-[34px] md:px-4 md:py-3">
+    <div ref={footRef} className="foot-float flex flex-col gap-2 px-3 pt-2 pb-[34px] md:px-4 md:py-3">
       {slashQuery !== null && (
         <SlashMenu
           query={slashQuery}
@@ -1229,11 +1236,11 @@ function Composer({ room, onSend, isDisabled = false }: { room: RoomInfo | undef
           aria-label={t('talk.plus.label')}
           aria-haspopup="menu"
           aria-expanded={menu === 'plus'}
-          className={cn('bg-fill text-primary size-11 shrink-0 rounded-full max-md:size-12', menu === 'plus' && 'bg-sel text-primary-press shadow-[inset_0_0_0_2px_var(--primary)]')}
+          className={cn('text-primary size-11 shrink-0 rounded-full max-md:size-12', menu === 'plus' ? 'bg-sel text-primary-press shadow-[inset_0_0_0_2px_var(--primary)]' : 'glass-field')}
         >
           <PlusIcon className="size-5" />
         </Button>
-        <div className={cn('bg-fill flex min-h-11 min-w-0 flex-1 items-end gap-1.5 rounded-[22px] py-1 pr-1.5 pl-4 max-md:min-h-12 max-md:pr-0', menu === 'plus' && 'pointer-events-none')} inert={menu === 'plus' || undefined}>
+        <div className={cn('glass-field flex min-h-11 min-w-0 flex-1 items-end gap-1.5 rounded-[22px] py-1 pr-1.5 pl-4 max-md:min-h-12 max-md:pr-0', menu === 'plus' && 'pointer-events-none')} inert={menu === 'plus' || undefined}>
           <MentionTextarea
             id={inputId}
             aria-expanded={isMentionOpen}
@@ -1266,7 +1273,7 @@ function Composer({ room, onSend, isDisabled = false }: { room: RoomInfo | undef
             <ChevronDownIcon className="size-3.5" />
           </button>
         </div>
-        <Button onClick={() => void handleSend()} disabled={!hasDraft || isDisabled} size="icon" className="size-11 shrink-0 rounded-full max-md:size-12" title={t('secretary.send')} aria-label={t('secretary.send')} data-tour="tut-send">
+        <Button onClick={() => void handleSend()} disabled={!hasDraft || isDisabled} size="icon" className="glass-send size-11 shrink-0 rounded-full max-md:size-12" title={t('secretary.send')} aria-label={t('secretary.send')} data-tour="tut-send">
           <SendIcon className="size-5" />
         </Button>
       </div>

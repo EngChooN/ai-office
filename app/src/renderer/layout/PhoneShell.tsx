@@ -276,14 +276,14 @@ function PhoneTabBar({ ref }: { ref: React.Ref<HTMLDivElement> }) {
     // 시안 .bnav/.tabbar: 화면 좌·우·아래 16 띄운 유리 알약(높이 62, 안 여백 5). 아이콘 + 아래 짧은 이름 한 줄(12-05 대표 결정), 고른 탭은 파랑 + 꽉 찬 아이콘 + 회색 알약
     // 탭 막대 오른쪽에 둥근 ＋(새 업무) 유리 버튼 (시안 .bnav .fab 62, 사이 8)
     <div ref={ref} className="phone-tabbar absolute inset-x-4 bottom-[calc(16px+env(safe-area-inset-bottom,0px))] z-20 flex items-center gap-2">
-      <nav aria-label={t('shell.moreDesc')} className="glass short:h-[52px] grid h-[62px] min-w-0 flex-1 grid-cols-5 rounded-full p-[5px]">
+      <nav aria-label={t('shell.moreDesc')} className="glass glass-lg short:h-[52px] grid h-[62px] min-w-0 flex-1 grid-cols-5 rounded-full p-[5px]">
         {tabs.map((v) => {
           const item = NAV_ITEMS.find((i) => i.view === v)!
           return <Tab key={v} label={item.label} shortLabel={t(`shell.tab.${v}` as 'shell.tab.today')} glyph={TAB_GLYPH[v] ?? 'home'} isSelected={view === v} badge={badges[v]} onClick={() => setView(v)} tour={`nav-${v}`} />
         })}
         <Tab label={t('shell.more')} shortLabel={t('shell.more')} glyph="more"isSelected={isMoreSelected} badge={moreBadge} onClick={() => setMoreOpen(true)} tour="nav-more" />
       </nav>
-      <button type="button" onClick={() => (fabNewLabel ? askPageNew() : openNewTask())} aria-label={fabNewLabel ?? t('shell.newTask')} data-tour="nav-new-task" className="glass text-primary short:size-[52px] inline-flex size-[62px] shrink-0 items-center justify-center rounded-full">
+      <button type="button" onClick={() => (fabNewLabel ? askPageNew() : openNewTask())} aria-label={fabNewLabel ?? t('shell.newTask')} data-tour="nav-new-task" className="glass glass-lg text-primary short:size-[52px] inline-flex size-[62px] shrink-0 items-center justify-center rounded-full">
         <PlusIcon className="size-[27px]" strokeWidth={2} />
       </button>
     </div>

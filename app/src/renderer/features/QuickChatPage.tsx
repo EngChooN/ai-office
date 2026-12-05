@@ -542,15 +542,15 @@ function QuickComposer({ staff: s, onSend, hasActBar }: { staff: Staff; onSend: 
   }
   return (
     // 아래 고정 줄이 있으면 화면 끝 여백은 그 줄이 가진다 (시안 .app.has-actbar .room-foot)
-    <div className={cn('border-line bg-surface mt-2 flex shrink-0 flex-col gap-2 border-t px-3 pt-2 md:px-4 md:py-3', hasActBar ? 'pb-3 in-data-keyboard:pb-[34px]' : 'pb-[34px]')}>
+    <div className={cn('bg-surface mt-2 flex shrink-0 flex-col gap-2 px-3 pt-2 md:px-4 md:py-3', hasActBar ? 'pb-3 in-data-keyboard:pb-[34px]' : 'pb-[34px]')}>
       <DraftAttachments files={files.files} onRemove={files.remove} />
       <div className="flex min-w-0 items-end gap-2">
         {/* ＋ (시안 R.roomInput .iconbtn: 회색 원 + 파란 ＋). 빠른 대화의 ＋는 파일 붙이기 하나라 메뉴 없이 바로 고르기 */}
-        <AttachButton onPick={files.add} className="bg-fill text-primary hover:bg-fill-hover inline-flex size-11 shrink-0 items-center justify-center rounded-full max-md:size-12">
+        <AttachButton onPick={files.add} className="glass-field text-primary inline-flex size-11 shrink-0 items-center justify-center rounded-full max-md:size-12">
           <span className="sr-only">{t('talk.plus.attach')}</span>
           <PlusIcon aria-hidden className="size-5" />
         </AttachButton>
-        <div className="bg-fill flex min-h-11 min-w-0 flex-1 items-end rounded-[22px] py-1 pr-1.5 pl-4 max-md:min-h-12">
+        <div className="glass-field flex min-h-11 min-w-0 flex-1 items-end rounded-[22px] py-1 pr-1.5 pl-4 max-md:min-h-12">
           <MentionTextarea
             value={draft}
             targets={[]}
@@ -563,7 +563,7 @@ function QuickComposer({ staff: s, onSend, hasActBar }: { staff: Staff; onSend: 
             className="field-sizing-content placeholder-shown:field-sizing-fixed placeholder-shown:overflow-hidden placeholder-shown:whitespace-nowrap placeholder:truncate placeholder:text-muted-foreground max-h-32 min-h-9 flex-1 resize-none border-0 bg-transparent px-0 py-[7px] text-sm leading-5 shadow-none placeholder-shown:h-9 focus-visible:ring-0 max-md:min-h-10 max-md:text-base max-md:leading-6"
           />
         </div>
-        <Button onClick={() => void send()} disabled={!draft.trim() && files.files.length === 0} size="icon" className="size-11 shrink-0 rounded-full max-md:size-12" aria-label={t('quick.send')} title={t('quick.send')}>
+        <Button onClick={() => void send()} disabled={!draft.trim() && files.files.length === 0} size="icon" className="glass-send size-11 shrink-0 rounded-full max-md:size-12" aria-label={t('quick.send')} title={t('quick.send')}>
           <SendIcon className="size-5" />
         </Button>
       </div>

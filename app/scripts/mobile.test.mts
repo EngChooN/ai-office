@@ -660,7 +660,8 @@ test('축소형: 대화방·직원 패널은 한 벌 마크업 — 입력칸은 
   assert.match(panel, /<ApprovalBand /)
   assert.equal((panel.match(/<Textarea\n\s+ref=\{composerRef\}/g) ?? []).length, 1)
   // 2.0 틀: 아래 탭은 세로 폰·축소형 모두 같은 떠 있는 유리 알약(62)이라 slim: 높이가 따로 없다
-  assert.match(read('src/renderer/layout/PhoneShell.tsx'), /glass short:h-\[52px\] grid h-\[62px\]/)
+  // 12-06 7단계: 탭바는 B안 유리(glass-lg)
+  assert.match(read('src/renderer/layout/PhoneShell.tsx'), /glass glass-lg short:h-\[52px\] grid h-\[62px\]/)
 })
 
 // ── 좌우 분할 (폴드 와이드 커버 624×986 등: 폰 배치 중 폭 600 이상, 가로 폰 아님) ──

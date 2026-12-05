@@ -326,7 +326,7 @@ export function RoomSummaryLine({ room }: { room: string | undefined }) {
         .filter(Boolean)
         .join(' · ')
   return (
-    <div className="min-[1400px]:hidden">
+    <div className="@min-[1100px]/chat:hidden">
       <button
         type="button"
         aria-expanded={work ? isOpen : undefined}
