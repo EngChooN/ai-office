@@ -102,6 +102,9 @@ const val ASSET_ORIGIN = "https://$ASSET_HOST"
 /** 첨부 하나의 상한 (v2 규격 7-1, 서버도 같은 값으로 거절한다) */
 private const val UPLOAD_MAX = 20 * 1024 * 1024
 
+/** 화면이 기다리는 130초보다 조금 먼저 답한다 (answerInTime) */
+private const val BRIDGE_ANSWER_MS = 125_000L
+
 /** 화면 자산 위치: assets/<root>/<entry>. 릴리스는 web/mobile.html(최가독의 모바일 빌드) */
 data class WebEntry(val root: String, val page: String) {
     val url get() = "$ASSET_ORIGIN/app/$page"
@@ -512,16 +515,16 @@ private class Bridge(
             }
             is BridgeRequest.Call -> scope.launch {
                 val key = UUID.nameUUIDFromBytes("$session:${r.id}".toByteArray()).toString()
-                post(
+                answerInTime(r.id) {
                     when (val res = repo.v2Call(r.method, r.args, r.confirm, key, screenCapabilities)) {
                         is ApiResult.Ok -> BridgeOut.ok(r.id, res.value)
                         is ApiResult.Fail -> BridgeOut.fail(r.id, res.error)
-                    },
-                )
+                    }
+                }
             }
             is BridgeRequest.Upload -> scope.launch {
                 val bytes = withContext(Dispatchers.Default) { runCatching { Base64.decode(r.base64, Base64.DEFAULT) }.getOrNull() }
-                post(
+                answerInTime(r.id) {
                     when {
                         bytes == null -> BridgeOut.fail(r.id, 0, "invalid_upload", S.get(R.string.bridge_file_read))
                         bytes.size > UPLOAD_MAX -> BridgeOut.fail(r.id, 413, "payload_too_large", S.get(R.string.bridge_file_too_big))
@@ -529,12 +532,12 @@ private class Bridge(
                             is ApiResult.Ok -> BridgeOut.ok(r.id, res.value)
                             is ApiResult.Fail -> BridgeOut.fail(r.id, res.error)
                         }
-                    },
-                )
+                    }
+                }
             }
             is BridgeRequest.Download -> scope.launch {
-                val res = if (r.isArtifact) repo.v2Artifact(r.fileId, r.version) else repo.v2File(r.fileId)
-                post(
+                answerInTime(r.id) {
+                    val res = if (r.isArtifact) repo.v2Artifact(r.fileId, r.version) else repo.v2File(r.fileId)
                     when (res) {
                         is ApiResult.Fail -> BridgeOut.fail(r.id, res.error)
                         is ApiResult.Ok -> if (r.isArtifact && res.value.bytes.size > ARTIFACT_MAX) {
@@ -548,12 +551,12 @@ private class Bridge(
                             if (saved) BridgeOut.ok(r.id, kotlinx.serialization.json.JsonPrimitive(name))
                             else BridgeOut.fail(r.id, 0, "save_failed", S.get(R.string.bridge_save_failed))
                         }
-                    },
-                )
+                    }
+                }
             }
             is BridgeRequest.Read -> scope.launch {
-                val res = repo.v2Artifact(r.fileId, r.version)
-                post(
+                answerInTime(r.id) {
+                    val res = repo.v2Artifact(r.fileId, r.version)
                     when (res) {
                         is ApiResult.Fail -> BridgeOut.fail(r.id, res.error)
                         is ApiResult.Ok -> if (res.value.bytes.size > ARTIFACT_MAX) {
@@ -564,8 +567,8 @@ private class Bridge(
                                 put("text", res.value.bytes.toString(Charsets.UTF_8))
                             })
                         }
-                    },
-                )
+                    }
+                }
             }
             is BridgeRequest.View -> post(BridgeOut.ok(r.id, buildJsonObject { put("url", "$ASSET_ORIGIN$ARTIFACT_VIEW_PATH${views.put(r.html)}") }))
             is BridgeRequest.Chip -> isChipSlot = r.show
@@ -664,6 +667,14 @@ private class Bridge(
         reporter.report("closed", appCode(error))
         // 실행할 때 화면 PC가 아직 from일 때만 반영한다
         main.post { repo.applyV2ErrorFrom(from, error) }
+    }
+
+    /**
+     * 화면(bridge.ts)은 130초 동안 답이 없으면 '휴대폰 앱이 답하지 않아요'로 끝낸다 (BRIDGE_TIMEOUT_MS).
+     * PC 호출은 길을 바꿔 가며 그보다 오래 걸릴 수 있어, 그 전에 이유(PC가 늦음)를 담아 먼저 답한다 (v1-diff 1659)
+     */
+    private suspend fun answerInTime(id: String, block: suspend () -> String) {
+        post(withTimeoutOrNull(BRIDGE_ANSWER_MS) { block() } ?: BridgeOut.fail(id, 0, "pc_slow", S.get(R.string.bridge_pc_slow)))
     }
 
     private fun post(text: String) {

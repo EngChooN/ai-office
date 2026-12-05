@@ -84,6 +84,7 @@ class FileBytes(val mime: String, val disposition: String?, val bytes: ByteArray
 private val V2_SHARED_CODES = setOf(
     "unauthorized", "token_revoked", "auth_locked", "protocol_unsupported",
     "rate_limited", "office_unavailable", "internal_error",
+    "approval_pending", "approval_denied", "approval_timeout", "qr_expired",
 )
 
 fun mapV2Error(status: Int, bodyText: String?): ApiError {
@@ -112,6 +113,14 @@ sealed interface ApiError {
     data object TokenRevoked : ApiError       // D
     data object Unauthorized : ApiError       // E
     data class Locked(val retryAt: Long) : ApiError // F
+
+    // 새 휴대폰 첫 연결: PC 앞에서 승인해야 붙는다 (403, QR 만료만 401)
+    /** PC 화면에서 승인을 기다리는 중 — retryAfterSec마다 다시 묻는다. expiresAt은 PC 시계 기준 마감 */
+    data class ApprovalPending(val retryAfterSec: Int, val expiresAt: Long?) : ApiError
+    data object ApprovalDenied : ApiError
+    data object ApprovalTimeout : ApiError
+    /** QR 유효 시간(5분)이 지났다 */
+    data object QrExpired : ApiError
 
     // 버전
     data object NeedsAppUpdate : ApiError     // H (앱)
@@ -162,6 +171,10 @@ fun mapHttpError(status: Int, bodyText: String?): ApiError {
         "token_revoked" -> ApiError.TokenRevoked
         // retryAt 없는 잠금은 규격 위반 — 보수적으로 15분 뒤로 본다
         "auth_locked" -> ApiError.Locked(body.retryAt ?: (System.currentTimeMillis() + 15 * 60_000L))
+        "approval_pending" -> ApiError.ApprovalPending((body.retryAfterSec ?: 2).coerceIn(1, 10), body.expiresAt)
+        "approval_denied" -> ApiError.ApprovalDenied
+        "approval_timeout" -> ApiError.ApprovalTimeout
+        "qr_expired" -> ApiError.QrExpired
         "staff_not_found" -> ApiError.StaffNotFound
         "already_decided" -> ApiError.AlreadyDecided
         "payload_too_large" -> ApiError.PayloadTooLarge

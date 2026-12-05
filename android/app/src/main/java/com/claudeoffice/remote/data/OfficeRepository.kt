@@ -128,7 +128,8 @@ sealed interface ActionResult {
 }
 
 /** PC 선택 목록의 한 줄 */
-data class PcInfo(val id: String, val name: String, val alias: String, val address: String, val paused: Boolean, val pending: Int)
+/** isOnline: 켜져 있어 닿는지 (지금 PC만 알 수 있고, 다른 PC는 null — PC 고르기 화면이 probe로 확인한다). lastSuccessAt: 마지막으로 연결된 시각(휴대폰 시계) */
+data class PcInfo(val id: String, val name: String, val alias: String, val address: String, val paused: Boolean, val pending: Int, val isOnline: Boolean? = null, val lastSuccessAt: Long = 0)
 
 data class PcListState(val items: List<PcInfo> = emptyList(), val currentId: String? = null) {
     val isFull get() = items.size >= MAX_PCS
@@ -225,9 +226,34 @@ class OfficeRepository(private val context: Context) {
                 address = displayAddress(e.conn),
                 paused = if (s != null) s.gate != null else p.stopReason != null || p.lockRetryAt > now + p.clockOffset,
                 pending = s?.decisions?.total ?: p.pendingCount,
+                isOnline = s?.let { reachOnline(it.reach) },
+                lastSuccessAt = p.lastSuccessAt,
             )
         }
         return PcListState(items, book.currentId)
+    }
+
+    private fun reachOnline(r: Reach): Boolean? = when (r) {
+        Reach.OK -> true
+        Reach.REMOTE_OFF, Reach.UNREACHABLE -> false
+        else -> null
+    }
+
+    /**
+     * PC 고르기 화면용: 그 PC가 지금 켜져 있어 닿는지 한 번 물어본다 (저장·화면 상태는 바꾸지 않는다).
+     * true 닿음(인증 오류여도 PC는 켜져 있음) · false 꺼짐·닿지 않음 · null 휴대폰이 오프라인이거나 모르는 PC
+     */
+    suspend fun probe(id: String): Boolean? {
+        val e = book.find(id) ?: return null
+        if (!isPhoneOnline()) return null
+        return when (val r = RemoteClient(e.conn, ::isPhoneOnline).status(1)) {
+            is ApiResult.Ok -> true
+            is ApiResult.Fail -> when (r.error) {
+                ApiError.RemoteOff, ApiError.Unreachable -> false
+                ApiError.PhoneOffline -> null
+                else -> true
+            }
+        }
     }
 
     private fun publishPcs() {
@@ -329,8 +355,31 @@ class OfficeRepository(private val context: Context) {
 
     // ── 연결 ────────────────────────────────────────────
 
-    /** 스캔한 QR로 연결을 시도한다. GET /v1/status가 성공해야 저장한다. 같은 PC(인증서 확인값)면 갱신, 새 PC가 4번째면 거부 */
-    suspend fun connect(qr: QrPayload): ConnectResult {
+    /**
+     * 스캔한 QR로 연결한다. 새 휴대폰이면 PC가 approval_pending으로 답하므로, PC 앞에서 승인·반려할 때까지
+     * 알려 준 간격(2초)마다 다시 묻는다(approvalStep). 기다리는 동안 onWaitingApproval을 부른다. 취소하면 바로 멈춘다
+     */
+    suspend fun connect(qr: QrPayload, onWaitingApproval: () -> Unit = {}): ConnectResult {
+        var waitingSince: Long? = null
+        var netFails = 0
+        while (true) {
+            val r = connectOnce(qr)
+            if (r !is ConnectResult.Failed) return r
+            val now = System.currentTimeMillis()
+            when (val step = approvalStep(r.error, waitingSince, now, netFails)) {
+                is ApprovalStep.Stop -> return if (step.error == r.error) r else ConnectResult.Failed(step.error, r.tried)
+                is ApprovalStep.Retry -> {
+                    if (r.error is ApiError.ApprovalPending) netFails = 0 else netFails++
+                    if (waitingSince == null) waitingSince = now
+                    onWaitingApproval()
+                    delay(step.delayMs)
+                }
+            }
+        }
+    }
+
+    /** 한 번 묻는다. GET /v1/status가 성공해야 저장한다. 같은 PC(인증서 확인값)면 갱신, 새 PC가 4번째면 거부 */
+    private suspend fun connectOnce(qr: QrPayload): ConnectResult {
         val candidate = Connection(qr.host, qr.port, qr.token, qr.spki, qr.lan, qr.isLanOnly, qr.isTailscale)
         if (book.find(candidate.spki) == null && book.isFull) return ConnectResult.Full
         // 이 PC의 지난 글 삭제가 남아 있으면 연결 전에 끝낸다 (못 지우면 이전 글이 새 연결에 섞이므로 연결하지 않는다)
@@ -630,7 +679,8 @@ class OfficeRepository(private val context: Context) {
                 revoke(book.currentId)
                 setGate(Gate.Revoked)
             }
-            ApiError.Unauthorized -> {
+            // 저장된 PC에서 승인 거절·만료가 오면 이 열쇠로는 더 못 붙는다 — 새 QR이 필요한 것은 '인증 실패'와 같다
+            ApiError.Unauthorized, ApiError.ApprovalDenied, ApiError.ApprovalTimeout, ApiError.QrExpired -> {
                 // 계속 시도하면 스스로 잠금을 부르므로 자동 조회를 멈춘다 (토큰은 새 QR을 찍을 때 바뀐다)
                 recordStop(prefs, e)
                 setGate(Gate.Unauthorized)
@@ -660,6 +710,7 @@ class OfficeRepository(private val context: Context) {
                 setReach(reachAfterError(_state.value.reach, e))
             }
             is ApiError.RateLimited -> pauseUntil = System.currentTimeMillis() + e.retryAfterSec * 1000L
+            is ApiError.ApprovalPending -> pauseUntil = System.currentTimeMillis() + e.retryAfterSec * 1000L
             // 입력·결정 단위 오류는 화면이 메시지로 처리한다
             // v2 경로의 오류는 applyV2Error가 먼저 거른다. 여기 오면 v1 화면 안내만 바꾼다
             is ApiError.Remote -> Unit
@@ -672,7 +723,7 @@ class OfficeRepository(private val context: Context) {
     private fun recordStop(p: AppPrefs, e: ApiError) {
         when (e) {
             ApiError.TokenRevoked -> p.stopReason = StopReason.REVOKED
-            ApiError.Unauthorized -> p.stopReason = StopReason.UNAUTHORIZED
+            ApiError.Unauthorized, ApiError.ApprovalDenied, ApiError.ApprovalTimeout, ApiError.QrExpired -> p.stopReason = StopReason.UNAUTHORIZED
             is ApiError.Locked -> p.lockRetryAt = e.retryAt
             ApiError.PinMismatch -> p.stopReason = StopReason.PIN_MISMATCH
             ApiError.NeedsAppUpdate -> p.stopReason = StopReason.NEEDS_APP_UPDATE

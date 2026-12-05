@@ -1,4 +1,4 @@
-// PC 고르기: 위쪽 줄에 "지금 PC 이름 ▾" 칩, 누르면 바텀시트에 연결된 PC 목록과 "PC 추가".
+// PC 고르기: 위쪽 줄에 "지금 PC 이름 ▾" 칩, 누르면 전체 화면 라디오 목록(ConnectFlow.kt PcPickerScreen — 켜짐/꺼짐·처리 대기·마지막 연결).
 // PC가 1대여도 칩을 보여 준다(추가 길이 눈에 띄게). 앱(네이티브) 쪽 줄이라 PC 화면(웹) 안쪽은 건드리지 않는다
 
 package com.claudeoffice.remote.ui
@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDropDown
@@ -42,6 +43,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -58,7 +60,7 @@ import com.claudeoffice.remote.ui.theme.Type
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun PcBar(pcs: PcListState, onSwitch: (String) -> Unit, onAdd: () -> Unit, onFull: () -> Unit, modifier: Modifier = Modifier, onSettings: (() -> Unit)? = null, compact: Boolean = false, onChipWidth: (Int) -> Unit = {}) {
+fun PcBar(pcs: PcListState, onSwitch: (String) -> Unit, onAdd: () -> Unit, onFull: () -> Unit, modifier: Modifier = Modifier, onSettings: (() -> Unit)? = null, compact: Boolean = false, onChipWidth: (Int) -> Unit = {}, probe: (suspend (String) -> Boolean?)? = null) {
     val current = pcs.current ?: return
     val c = Office.colors
     var open by remember { mutableStateOf(false) }
@@ -121,7 +123,7 @@ fun PcBar(pcs: PcListState, onSwitch: (String) -> Unit, onAdd: () -> Unit, onFul
     }
 
     if (open) {
-        // 시트는 M3 ModalBottomSheet 대신 전체 폭 창에 직접 그린다: 태블릿·폴드(회전·펼침)에서 시트 창이 화면 폭을 못 따라가 왼쪽에만 뜨고 백드롭이 잘리던 문제
+        // 전체 화면 창으로 띄운다 (태블릿·폴드에서도 화면 폭을 그대로 채운다)
         androidx.compose.ui.window.Dialog(
             onDismissRequest = { open = false },
             properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
@@ -129,67 +131,26 @@ fun PcBar(pcs: PcListState, onSwitch: (String) -> Unit, onAdd: () -> Unit, onFul
             (androidx.compose.ui.platform.LocalView.current.parent as? androidx.compose.ui.window.DialogWindowProvider)?.window?.let {
                 it.setDimAmount(0f)
                 it.setLayout(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.MATCH_PARENT)
-            }
-            Box(
-                Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.4f))
-                    .clickable(interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null) { open = false },
-                contentAlignment = Alignment.BottomCenter,
-            ) {
-                Column(
-                    Modifier.widthIn(max = 640.dp).fillMaxWidth()
-                        .clip(androidx.compose.foundation.shape.RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp))
-                        .background(c.surface)
-                        .clickable(interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null) {}
-                        .navigationBarsPadding().padding(horizontal = Space.s4).padding(top = Space.s4, bottom = Space.s4),
-                ) {
-                Text(S.get(R.string.pc_sheet_title), style = Type.titleMedium, color = c.onSurface, modifier = Modifier.padding(bottom = Space.s2))
-                pcs.items.forEach { pc ->
-                    PcRow(pc, isCurrent = pc.id == current.id) {
-                        open = false
-                        if (pc.id != current.id) onSwitch(pc.id)
-                    }
-                }
-                // 3대가 차면 흐리게 두고, 누르면 안내 창
-                Row(
-                    Modifier.fillMaxWidth().heightIn(min = 56.dp).alpha(if (pcs.isFull) 0.5f else 1f)
-                        .clickable { open = false; if (pcs.isFull) onFull() else onAdd() },
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(Space.s2),
-                ) {
-                    Icon(Icons.Filled.Add, contentDescription = null, tint = c.primary)
-                    Text(S.get(R.string.pc_add), style = Type.bodyLarge, color = c.primary)
-                }
-                // PC 화면(웹)에는 설정 탭이 없다 — 연결 끊기·이름 바꾸기는 여기서 연다
-                if (onSettings != null) Row(
-                    Modifier.fillMaxWidth().heightIn(min = 56.dp).clickable { open = false; onSettings() },
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(Space.s2),
-                ) {
-                    Icon(Icons.Filled.Settings, contentDescription = null, tint = c.onSurfaceMuted)
-                    Text(S.get(R.string.cd_settings), style = Type.bodyLarge, color = c.onSurface)
-                }
+                // 밝은 바탕이면 상태 표시줄 글자를 어둡게 (창이 따로라 앱 설정을 물려받지 않는다)
+                val isLight = c.background.luminance() > 0.5f
+                androidx.core.view.WindowCompat.getInsetsController(it, it.decorView).apply {
+                    isAppearanceLightStatusBars = isLight
+                    isAppearanceLightNavigationBars = isLight
                 }
             }
+            Box(Modifier.fillMaxSize().background(c.background).systemBarsPadding()) {
+                PcPickerScreen(
+                    pcs,
+                    onPick = { id -> open = false; onSwitch(id) },
+                    // 3대가 차면 안내 창
+                    onAdd = { open = false; if (pcs.isFull) onFull() else onAdd() },
+                    onClose = { open = false },
+                    // PC 화면(웹)에는 설정 탭이 없다 — 연결 끊기·이름 바꾸기는 여기서 연다
+                    onSettings = onSettings?.let { s -> { open = false; s() } },
+                    probe = probe,
+                )
+            }
         }
-    }
-}
-
-@Composable
-private fun PcRow(pc: PcInfo, isCurrent: Boolean, onClick: () -> Unit) {
-    val c = Office.colors
-    Row(
-        Modifier.fillMaxWidth().heightIn(min = 56.dp).clickable(onClick = onClick)
-            .semantics { if (isCurrent) contentDescription = S.get(R.string.pc_current_cd) + ", " + pc.name },
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Space.s3),
-    ) {
-        StatusDot(dotColor(pc))
-        Column(Modifier.weight(1f).padding(vertical = Space.s2)) {
-            Text(pc.name, style = Type.bodyLarge, color = c.onSurface, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            MutedText(pc.address, maxLines = 2)
-        }
-        if (pc.pending > 0) Badge(containerColor = c.statusWaitingFill, contentColor = c.onStatusWaitingFill) { Text("${pc.pending}", style = Type.labelTiny) }
-        if (isCurrent) Icon(Icons.Filled.Check, contentDescription = null, tint = c.primary)
     }
 }
 

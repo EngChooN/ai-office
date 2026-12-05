@@ -37,3 +37,34 @@ fun shellBanner(s: OfficeState, isWebMode: Boolean, isDetail: Boolean): ShellBan
     !isDetail && s.v2 == V2Mode.NEED_PC_UPDATE -> ShellBanner.NEED_PC_UPDATE
     else -> ShellBanner.NONE
 }
+
+// ── 새 휴대폰 첫 연결: PC 앞 승인 기다리기 (dev-reference §9 ⑨) ──
+
+/** PC 승인 대기의 휴대폰 쪽 상한. PC는 2분 뒤 approval_timeout으로 답한다 — 그 답을 못 받아도 여기서 멈춘다 (PC 시계와 휴대폰 시계가 달라 expiresAt은 직접 비교하지 않는다) */
+const val APPROVAL_WAIT_CAP_MS = 150_000L
+
+/** 승인 대기 중 잠깐 닿지 않아도 바로 실패로 보지 않고 다시 묻는 횟수 (연속) */
+const val APPROVAL_NET_RETRIES = 3
+
+sealed interface ApprovalStep {
+    /** delayMs 뒤 다시 묻는다. isWaiting: 화면에 'PC에서 허락 기다리는 중' */
+    data class Retry(val delayMs: Long, val isWaiting: Boolean) : ApprovalStep
+    /** 그만 묻고 이 오류로 실패 화면 */
+    data class Stop(val error: ApiError) : ApprovalStep
+}
+
+/**
+ * 첫 연결 응답(오류) 하나를 보고 다음 할 일을 정한다.
+ * waitingSince: 처음 approval_pending을 받은 시각 (아직 못 받았으면 null) · netFails: 대기 중 연속으로 닿지 않은 횟수
+ */
+fun approvalStep(error: ApiError, waitingSince: Long?, now: Long, netFails: Int = 0): ApprovalStep {
+    val since = if (error is ApiError.ApprovalPending) waitingSince ?: now else waitingSince ?: return ApprovalStep.Stop(error)
+    if (now - since >= APPROVAL_WAIT_CAP_MS) return ApprovalStep.Stop(ApiError.ApprovalTimeout)
+    return when (error) {
+        is ApiError.ApprovalPending -> ApprovalStep.Retry(error.retryAfterSec * 1000L, true)
+        is ApiError.RateLimited -> ApprovalStep.Retry(error.retryAfterSec.coerceIn(2, 10) * 1000L, true)
+        ApiError.PhoneOffline, ApiError.RemoteOff, ApiError.Unreachable, ApiError.ServerError, is ApiError.Unavailable ->
+            if (netFails < APPROVAL_NET_RETRIES) ApprovalStep.Retry(2_000L, true) else ApprovalStep.Stop(error)
+        else -> ApprovalStep.Stop(error)
+    }
+}

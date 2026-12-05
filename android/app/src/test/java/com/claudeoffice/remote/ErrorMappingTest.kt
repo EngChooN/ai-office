@@ -20,6 +20,19 @@ class ErrorMappingTest {
         assertEquals(ApiError.Locked(1790000000000), mapHttpError(401, body("auth_locked", ",\"retryAt\":1790000000000")))
     }
 
+    // 새 휴대폰 첫 연결의 PC 승인 단계 (dev-reference §9 ⑨)
+    @Test fun mapsPhoneApprovalCodes() {
+        assertEquals(ApiError.ApprovalPending(2, 1790000120000), mapHttpError(403, body("approval_pending", ",\"retryAfterSec\":2,\"expiresAt\":1790000120000")))
+        // 간격이 없거나 터무니없으면 1~10초 안으로
+        assertEquals(ApiError.ApprovalPending(2, null), mapHttpError(403, body("approval_pending")))
+        assertEquals(ApiError.ApprovalPending(10, null), mapHttpError(403, body("approval_pending", ",\"retryAfterSec\":600")))
+        assertEquals(ApiError.ApprovalDenied, mapHttpError(403, body("approval_denied")))
+        assertEquals(ApiError.ApprovalTimeout, mapHttpError(403, body("approval_timeout")))
+        assertEquals(ApiError.QrExpired, mapHttpError(401, body("qr_expired")))
+        // v2 경로로 와도 같은 뜻
+        assertEquals(ApiError.ApprovalDenied, com.claudeoffice.remote.net.mapV2Error(403, body("approval_denied")))
+    }
+
     @Test fun unknownErrorFallsBackToHttpStatus() {
         assertEquals(ApiError.Unauthorized, mapHttpError(401, body("something_new")))
         assertEquals(ApiError.ServerError, mapHttpError(502, body("something_new")))

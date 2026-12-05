@@ -1,4 +1,4 @@
-// 첫 연결 (디자인 3-2): 시작 → QR 스캔 → 연결 중 → 연결 성공 + 알림 지연 안내
+// 첫 연결 (디자인 3-2): 시작 → QR 스캔 → 연결 중(ConnectFlow.kt) → 연결 성공 + 알림 지연 안내
 
 package com.claudeoffice.remote.ui
 
@@ -21,6 +21,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -51,6 +52,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
@@ -73,30 +75,38 @@ import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 
 @Composable
+/**
+ * 첫 화면 (A안 phone-app · qr): 단계 목록 + [카메라 열기], 아래 고정 [코드 직접 입력]·[나중에 할게요].
+ * 연결한 PC가 없을 때만 보이므로 '나중에'는 앱을 뒤로 보낸다 (다시 열면 이 화면)
+ */
 fun StartScreen(onScan: () -> Unit, onManual: () -> Unit) {
     val c = Office.colors
-    Column(
-        Modifier.fillMaxSize().background(c.background).verticalScroll(rememberScrollState()).padding(horizontal = Space.s5),
-        horizontalAlignment = Alignment.CenterHorizontally,
+    val context = LocalContext.current
+    ConnectScaffold(
+        title = S.get(R.string.conn_qr_title),
+        foot = {
+            OutlineButton(S.get(R.string.conn_manual), onManual, Modifier.fillMaxWidth())
+            PlainTextButton(S.get(R.string.btn_later), { (context as? android.app.Activity)?.moveTaskToBack(true) }, Modifier.fillMaxWidth(), color = c.onSurfaceMuted)
+        },
     ) {
-        Spacer(Modifier.height(120.dp))
-        Box(Modifier.size(72.dp).background(c.primary, RoundedCornerShape(18.dp)), contentAlignment = Alignment.Center) {
-            Text("CO", style = Type.titleLarge, color = c.onPrimary)
+        Column(Modifier.fillMaxWidth().padding(top = Space.s3), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Space.s3)) {
+            Box(Modifier.size(72.dp).background(c.primary, RoundedCornerShape(18.dp)), contentAlignment = Alignment.Center) {
+                Text("CO", style = Type.titleLarge, color = c.onPrimary)
+            }
+            Text(S.get(R.string.onb_title), style = Type.titleLarge, color = c.onSurface, textAlign = TextAlign.Center)
         }
-        Spacer(Modifier.height(Space.s5))
-        Text(S.get(R.string.onb_title), style = Type.titleLarge, color = c.onSurface)
-        Spacer(Modifier.height(Space.s4))
-        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.s2)) {
-            Text(S.get(R.string.onb_step1), style = Type.bodyLarge, color = c.onSurfaceMuted)
-            Text(S.get(R.string.onb_step2), style = Type.bodyLarge, color = c.onSurfaceMuted)
-            Text(S.get(R.string.onb_step3), style = Type.bodyLarge, color = c.onSurfaceMuted)
-        }
-        Spacer(Modifier.height(Space.s5))
+        StepList(
+            listOf(
+                StepMark.NOW to S.get(R.string.conn_qr_step1),
+                StepMark.TODO to S.get(R.string.conn_start_step2),
+                StepMark.TODO to S.get(R.string.conn_start_step3),
+            ),
+        )
         PrimaryButton(S.get(R.string.btn_open_camera), onScan, Modifier.fillMaxWidth())
-        PlainTextButton(S.get(R.string.manual_btn), onManual, Modifier.fillMaxWidth())
-        Spacer(Modifier.height(Space.s3))
-        MutedText(S.get(R.string.onb_wifi_note))
-        MutedText(S.get(R.string.onb_camera_note))
+        Text(
+            S.get(R.string.conn_start_ts) + "\n" + S.get(R.string.onb_camera_note), style = Type.bodySmall, color = c.onSurfaceMuted,
+            modifier = Modifier.fillMaxWidth().background(c.surface, Radius.lg).padding(Space.s3),
+        )
     }
 }
 
@@ -154,40 +164,48 @@ fun ScannerScreen(onPayload: (QrPayload) -> Unit, onNeedsUpdate: () -> Unit, onC
         }
     }
 
-    Box(Modifier.fillMaxSize().background(Color.Black)) {
-        CameraPreview(onCamera = { camera = it }, onText = handle)
-        Box(Modifier.align(Alignment.Center).size(220.dp).border(3.dp, Color.White, Radius.xl))
-        Row(Modifier.fillMaxWidth().height(56.dp).padding(horizontal = Space.s1), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onClose, modifier = Modifier.size(48.dp)) {
-                Icon(Icons.Filled.Close, contentDescription = S.get(R.string.cd_close), tint = Color.White)
-            }
-            Text(S.get(R.string.btn_scan_qr), style = Type.titleMedium, color = Color.White, modifier = Modifier.weight(1f), textAlign = TextAlign.Center)
-            Spacer(Modifier.width(48.dp))
+    // A안 phone-app · qr: 카메라 네모 + 단계 목록, 아래 고정 '코드 직접 입력'·'나중에 할게요'
+    val c = Office.colors
+    ConnectScaffold(
+        title = S.get(R.string.conn_qr_title),
+        navIcon = Icons.Filled.Close, onNav = onClose,
+        foot = {
+            onManual?.let { OutlineButton(S.get(R.string.conn_manual), it, Modifier.fillMaxWidth()) }
+            PlainTextButton(S.get(R.string.btn_later), onClose, Modifier.fillMaxWidth(), color = c.onSurfaceMuted)
+        },
+    ) {
+        Box(Modifier.fillMaxWidth().aspectRatio(1f).clip(Radius.xl).background(Color(0xFF0F1524))) {
+            CameraPreview(onCamera = { camera = it }, onText = handle)
+            // 네 귀퉁이 테두리 대신 가운데 네모 (화면의 64%)
+            Box(Modifier.align(Alignment.Center).fillMaxWidth(0.64f).aspectRatio(1f).border(3.dp, Color.White, Radius.xl))
+            Text(
+                S.get(R.string.qr_aim), style = Type.bodySmall, color = Color.White, textAlign = TextAlign.Center,
+                modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(Space.s3)
+                    .background(Color.Black.copy(alpha = 0.45f), Radius.lg).padding(horizontal = Space.s2, vertical = 6.dp),
+            )
         }
-        Column(Modifier.align(Alignment.BottomCenter).padding(bottom = 48.dp, start = Space.s5, end = Space.s5), horizontalAlignment = Alignment.CenterHorizontally) {
-            if (notOurs) {
-                Text(S.get(R.string.qr_not_ours), style = Type.bodyLarge, color = Office.colors.statusError)
-                Spacer(Modifier.height(Space.s2))
-            }
-            Text(S.get(R.string.qr_aim), style = Type.bodySmall, color = Color(0xFFBBBBBB), textAlign = TextAlign.Center)
-            Spacer(Modifier.height(Space.s2))
-            Row(horizontalArrangement = Arrangement.spacedBy(Space.s2)) {
-                PlainTextButton(S.get(if (zoomed) R.string.qr_zoom_1x else R.string.qr_zoom_2x), {
-                    camera?.let { c ->
-                        val max = c.cameraInfo.zoomState.value?.maxZoomRatio ?: 1f
-                        zoomed = !zoomed
-                        c.cameraControl.setZoomRatio(if (zoomed) minOf(2f, max) else 1f)
-                    }
-                })
-                PlainTextButton(S.get(R.string.qr_from_gallery), { picker.launch("image/*") })
-                PlainTextButton(S.get(R.string.qr_paste), {
-                    val cm = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
-                    val t = cm.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(context)?.toString()
-                    if (t.isNullOrBlank()) notOurs = true else handle(t)
-                })
-                onManual?.let { PlainTextButton(S.get(R.string.manual_btn), it) }
-            }
+        if (notOurs) Text(S.get(R.string.qr_not_ours), style = Type.bodyLarge, color = c.statusError)
+        // 카메라로 안 될 때 쓰는 작은 도구 (확대·사진에서·붙여넣기)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.s1, Alignment.CenterHorizontally)) {
+            PlainTextButton(S.get(if (zoomed) R.string.qr_zoom_1x else R.string.qr_zoom_2x), {
+                camera?.let { cam ->
+                    val max = cam.cameraInfo.zoomState.value?.maxZoomRatio ?: 1f
+                    zoomed = !zoomed
+                    cam.cameraControl.setZoomRatio(if (zoomed) minOf(2f, max) else 1f)
+                }
+            })
+            PlainTextButton(S.get(R.string.qr_from_gallery), { picker.launch("image/*") })
+            PlainTextButton(S.get(R.string.qr_paste), {
+                val cm = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                val t = cm.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(context)?.toString()
+                if (t.isNullOrBlank()) notOurs = true else handle(t)
+            })
         }
+        StepList(listOf(StepMark.DONE to S.get(R.string.conn_qr_step1), StepMark.NOW to S.get(R.string.conn_qr_step2)))
+        if (onManual != null) Text(
+            S.get(R.string.conn_qr_hint), style = Type.bodySmall, color = c.onSurfaceMuted,
+            modifier = Modifier.fillMaxWidth().background(c.surface, Radius.lg).padding(Space.s3),
+        )
     }
 }
 
@@ -209,7 +227,8 @@ private fun CameraPreview(onCamera: (androidx.camera.core.Camera) -> Unit, onTex
     AndroidView(
         modifier = Modifier.fillMaxSize(),
         factory = { ctx ->
-            val view = PreviewView(ctx)
+            // 둥근 네모 안에 잘라 보이도록 TextureView 방식
+            val view = PreviewView(ctx).apply { implementationMode = PreviewView.ImplementationMode.COMPATIBLE }
             val future = ProcessCameraProvider.getInstance(ctx)
             future.addListener({
                 val provider = future.get()
@@ -294,18 +313,6 @@ private fun scanImage(context: android.content.Context, uri: Uri, onText: (Strin
         .addOnSuccessListener { codes -> onText(codes.firstNotNullOfOrNull { it.rawValue }) }
         .addOnFailureListener { onText(null) }
         .addOnCompleteListener { client.close() }
-}
-
-@Composable
-fun ConnectingScreen(address: String) {
-    val c = Office.colors
-    Column(Modifier.fillMaxSize().background(c.background), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-        CircularProgressIndicator(color = c.primary)
-        Spacer(Modifier.height(Space.s5))
-        Text(S.get(R.string.connecting_pc), style = Type.titleMedium, color = c.onSurface)
-        Spacer(Modifier.height(Space.s2))
-        MutedText(address)
-    }
 }
 
 @Composable
