@@ -1,9 +1,9 @@
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
-import { ChevronDownIcon, RotateCwIcon, SendIcon } from 'lucide-react'
+import { ChevronDownIcon, PlusIcon, RotateCwIcon, SendIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Chip } from '@/components/ui/chip'
 import { Textarea } from '@/components/ui/textarea'
-import { pasteCodeBlock } from '@/components/attachments'
+import { AttachButton, AttachmentView, DraftAttachments, pasteCodeBlock, useDraftAttachments } from '@/components/attachments'
 import { Markdown } from '@/components/markdown'
 import { handleComposerKey, NEWLINE_HINT } from '@/lib/composerKeys'
 import { cn } from '@/lib/utils'
@@ -24,6 +24,7 @@ import { IS_TOUCH } from '@/shell'
 import { findSecretaryHits, stepIndex } from '@shared/chatFind'
 import { SearchField, useSearchHighlight } from '../ChatExtras'
 import { Banner, Clamp } from '../staffPanel/parts'
+import { CopyMenuBubble } from '../talkKit'
 
 // 비서 대화: 대화방 말풍선·입력줄과 같은 모양 (시안 secretary.js .bub · R.roomInput). 비서 화면과 ⌘K 빠른 창이 함께 쓴다
 
@@ -151,7 +152,8 @@ export const SecretaryBubble = memo(function SecretaryBubble({ message: m, onRet
     <div className={cn('flex min-w-0 flex-col', hasBox ? 'w-full' : 'max-w-[min(560px,92%)]')}>
       <Who ts={m.ts} />
       {(m.text.trim() || m.isError) && (
-        <div
+        <CopyMenuBubble
+          text={m.isError ? '' : m.text}
           className={cn(
             'selectable min-w-0 self-start rounded-[18px] rounded-tl-[4px] px-3 py-2 text-sm leading-[22px] [overflow-wrap:anywhere] phone:text-base phone:leading-6',
             m.isError ? 'bg-(--err-bg) text-foreground' : 'bg-(--fill)',
@@ -175,7 +177,7 @@ export const SecretaryBubble = memo(function SecretaryBubble({ message: m, onRet
               <Markdown>{m.text}</Markdown>
             </Clamp>
           )}
-        </div>
+        </CopyMenuBubble>
       )}
       {m.approvalIds ? (
         <ApprovalCards ids={m.approvalIds} />
@@ -197,7 +199,13 @@ function MyBubble({ message: m }: { message: SecretaryMessage }) {
   return (
     <div className="ml-auto flex max-w-[min(560px,88%)] min-w-0 flex-col items-end">
       <Who isMe ts={m.ts} />
-      <div className={cn('bg-(--sel) text-foreground selectable rounded-[18px] rounded-tr-[4px] px-3 py-2 text-sm leading-[22px] whitespace-pre-wrap [overflow-wrap:anywhere] phone:text-base phone:leading-6', isQueued && 'opacity-60')}>{m.text}</div>
+      {m.text.trim() && <CopyMenuBubble text={m.text} className={cn('bg-(--sel) text-foreground selectable rounded-[18px] rounded-tr-[4px] px-3 py-2 text-sm leading-[22px] whitespace-pre-wrap [overflow-wrap:anywhere] phone:text-base phone:leading-6', isQueued && 'opacity-60')}>{m.text}</CopyMenuBubble>}
+      {/* 붙인 파일 (단체방·빠른 대화와 같은 첨부 보기) */}
+      {m.attachments?.length ? (
+        <div className={cn('mt-1.5 flex justify-end', isQueued && 'opacity-60')}>
+          <AttachmentView attachments={m.attachments} size="sm" />
+        </div>
+      ) : null}
       {isQueued && (
         <div className="mt-1">
           <QueuedBadge msgId={m.id} />
@@ -272,7 +280,7 @@ export function SecretaryMessages({ since, className, empty, searchQuery = '', f
     return () => clearTimeout(timer)
   }, [focus, box])
   const lastMine = [...messages].reverse().find((m) => m.role === 'me')
-  const retry = lastMine ? () => void window.office.secretaryAsk(lastMine.text) : undefined
+  const retry = lastMine ? () => void window.office.secretaryAsk(lastMine.text, lastMine.attachments) : undefined
   if (shown.length === 0 && !isBusy) return <>{empty}</>
   return (
     <div ref={setBox} className={cn('flex flex-col gap-4', className)}>
@@ -340,9 +348,12 @@ export function FailBand({ fail }: { fail: SendFail }) {
   return <Banner tone="wait" title={t('v2sec.band.failed')} desc={t('v2sec.band.failedDesc')} />
 }
 
+const sizeText = (n: number) => `${Math.max(1, Math.round(n / 1024 / 1024))}MB`
+
 /**
- * 비서 입력줄 (시안 R.roomInput: 둥근 입력칸 + 보내기). 보내지 못하면 쓴 글을 되돌리고 입력 위에 띠로 까닭을 보인다 — 그 사이 새로 쓴 글은 덮어쓰지 않는다.
- * onSubmit을 주면 비서 대신 그쪽으로 보낸다 (바탕화면 비서 펼침 창에서 직원·대화방에 보낼 때). placeholder: 좁은 창은 짧은 안내로 바꿔 끼운다
+ * 비서 입력줄 (시안 R.roomInput: ＋ · 둥근 입력칸 · 보내기). 보내지 못하면 쓴 글·붙인 파일을 되돌리고 입력 위에 띠로 까닭을 보인다 — 그 사이 새로 쓴 글은 덮어쓰지 않는다.
+ * ＋는 파일 붙이기 하나라 메뉴 없이 바로 고르기 (빠른 대화 입력 줄과 같은 방식) — 붙인 파일은 칩으로 보이고 ×로 뺀다. 붙여넣기·끌어 놓기도 된다.
+ * onSubmit을 주면 비서 대신 그쪽으로 보낸다 (바탕화면 비서 펼침 창에서 직원·대화방에 보낼 때 — 그때는 ＋가 없다). placeholder: 좁은 창은 짧은 안내로 바꿔 끼운다
  */
 export function SecretaryComposer({
   autoFocus,
@@ -358,7 +369,7 @@ export function SecretaryComposer({
   placeholder?: string
   onSubmit?: (text: string) => Promise<unknown> | void
   sendFailedText?: string
-  /** 주면 쓰던 글을 다른 페이지에 갔다 와도 남긴다 (비서 페이지만 — ⌘K·펫 창은 창이 따로라 저장소를 같이 못 쓴다) */
+  /** 주면 쓰던 글·붙인 파일을 다른 페이지에 갔다 와도 남긴다 (비서 페이지만 — ⌘K·펫 창은 창이 따로라 저장소를 같이 못 쓴다) */
   draftKey?: string
   /** 대화를 불러오는 동안 잠근다 */
   disabled?: boolean
@@ -367,6 +378,10 @@ export function SecretaryComposer({
   const kept = useDraft(draftKey ?? '', '')
   const [draft, setDraft] = draftKey ? kept : local
   const [fail, setFail] = useState<SendFail | null>(null)
+  const [tooBig, setTooBig] = useState<File[]>([])
+  const files = useDraftAttachments(draftKey ? `${draftKey}:files` : undefined, setTooBig)
+  // 바탕화면 비서 펼침 창(onSubmit)은 글만 보낸다
+  const canAttach = !onSubmit
   const ref = useRef<HTMLTextAreaElement>(null)
   const prefill = useSecretaryDraft((s) => s.prefill)
   // 채우기 신호는 한 번만 쓴다 — 남겨 두면 다른 페이지에 갔다 와서 다시 그려질 때 고쳐 쓴 글을 덮어쓴다
@@ -376,22 +391,28 @@ export function SecretaryComposer({
     useSecretaryDraft.setState({ prefill: null })
     ref.current?.focus()
   }, [prefill])
+  const hasFiles = canAttach && files.files.length > 0
   const send = () => {
     const text = draft.trim()
-    if (!text || disabled) return
+    if ((!text && !hasFiles) || disabled) return
+    const picked = canAttach ? files.files : []
     setDraft('')
+    files.clear()
     setFail(null)
-    // 그 사이 새로 쓴 글은 덮어쓰지 않는다
+    setTooBig([])
+    // 그 사이 새로 쓴 글·붙인 파일은 덮어쓰지 않는다
     const restore = (why: SendFail | null) => {
       setDraft((now) => (now.trim() ? now : text))
+      if (picked.length) files.restore(picked)
       setFail(why)
     }
     if (onSubmit) {
       void Promise.resolve(onSubmit(text)).catch(() => restore({ kind: 'custom', text: sendFailedText }))
     } else {
       // 비서: 기다리는 줄이 꽉 찼거나 너무 잦으면 main이 받지 않는다 — 대화에 남지 않으니 입력창에 그대로 둔다
-      void window.office
-        .secretaryAsk(text)
+      void files
+        .upload(picked)
+        .then((attachments) => window.office.secretaryAsk(text, attachments.length ? attachments : undefined))
         .then((r) => {
           if (r && !r.ok) restore(r.reason === 'empty' ? null : { kind: r.reason })
         })
@@ -403,7 +424,16 @@ export function SecretaryComposer({
   return (
     <div className="flex flex-col gap-2">
       {fail && <FailBand fail={fail} />}
+      {tooBig.length > 0 && <FailBand fail={{ kind: 'custom', text: tooBig.map((f) => t('talk.attach.tooBig', { name: f.name, size: sizeText(f.size) })).join(' ') }} />}
+      {canAttach && <DraftAttachments files={files.files} onRemove={files.remove} />}
       <div className="flex items-end gap-2">
+        {/* ＋ (시안 R.roomInput .iconbtn: 회색 원 + 파란 ＋) — 파일 붙이기 */}
+        {canAttach && (
+          <AttachButton onPick={files.add} className="bg-fill text-primary hover:bg-fill-hover inline-flex size-11 shrink-0 items-center justify-center rounded-full disabled:opacity-50 phone:size-12">
+            <span className="sr-only">{t('talk.plus.attach')}</span>
+            <PlusIcon aria-hidden className="size-5" />
+          </AttachButton>
+        )}
         <Textarea
           ref={ref}
           autoFocus={autoFocus}
@@ -414,13 +444,13 @@ export function SecretaryComposer({
             setFail(null)
           }}
           onKeyDown={handleKeyDown}
-          onPaste={pasteCodeBlock}
+          {...(canAttach ? files.bind : { onPaste: pasteCodeBlock })}
           rows={1}
           aria-label={t('v2sec.placeholder')}
           placeholder={disabled ? t('v2sec.loadingPh') : (placeholder ?? (IS_TOUCH ? t('v2sec.placeholder') : t('secretary.placeholder', { hint: String(NEWLINE_HINT) })))}
           className="field-sizing-content placeholder:truncate placeholder-shown:field-sizing-fixed placeholder-shown:h-11 placeholder-shown:overflow-hidden placeholder-shown:whitespace-nowrap max-h-32 min-h-11 resize-none rounded-[22px] px-4 py-[11px] leading-[22px] phone:min-h-12 phone:placeholder-shown:h-12 phone:py-3 phone:leading-6"
         />
-        <Button size="icon" className="size-11 shrink-0 rounded-full phone:size-12" onClick={send} disabled={!draft.trim() || disabled} aria-label={t('secretary.send')}>
+        <Button size="icon" className="size-11 shrink-0 rounded-full phone:size-12" onClick={send} disabled={(!draft.trim() && !hasFiles) || disabled} aria-label={t('secretary.send')}>
           <SendIcon />
         </Button>
       </div>

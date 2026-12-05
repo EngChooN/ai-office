@@ -1,123 +1,177 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Loader2Icon, MonitorIcon, SmartphoneIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { PcOnlyState } from '@/components/pc-only-state'
 import { IS_REMOTE_SCREEN } from '@/shell'
+import { showToast } from '@/lib/toast'
 import { t } from '@shared/i18n'
 import { ipcErrorText } from '@shared/ipcError'
 import type { RemoteStatus } from '@shared/types'
 import { devicesOf, seenAgo, type ConnectDevice } from '@shared/connectModel'
-import { Banner, RecentAccess, RemoteGuide, timeText, upnpText } from '../RemoteSection'
+import { RecentAccess, RemoteGuide, timeText, upnpText } from '../RemoteSection'
 import { canAddWorkspace, canOpenWindow, cleanWorkspaceName, nextFreeColor, WORKSPACE_MAX, type WorkspaceView } from '@shared/workspace'
 import { ColorPicker, WorkspaceWizard } from '../workspace/WorkspaceWizard'
+import { PairCodeDialog } from '../workspace/PairParts'
+import type { WizardWhat } from '../workspace/wizard'
+import { Banner, EmptyCard } from '../today/parts'
+import { SECTION_ID } from '../settingsSections'
+import { AdvBox, askConfirm, ConfirmList, FullRow, Hint, SetCard, SetFoot, SetRow, SwitchRow, useMarkSaved } from '../settingsKit'
 import { MODES, ModePicker, useConnectActions } from './ConnectParts'
 import { useConnectData } from './useConnectData'
 
-// 설정 › 연결 › 다른 기기 연결 (카드 하나): 문제 알림 띠 → 연결 켜짐/꺼짐 한 줄 → 연결된 기기 목록 → [＋ 기기 추가] → 고급 설정 → 휴대폰 모두 끊기.
-// 휴대폰·다른 PC 보기·이 PC 보여 주기는 모두 기기 추가 창(WorkspaceWizard)에서 ①어디 → ②준비물(Tailscale 안내·링크) → ③연결로 한다.
-// 1.3.2: '휴대폰·PC 연결'·'연결한 PC' 두 카드를 합쳤다 (같은 PC는 목록에 한 줄). 휴대폰 열쇠는 하나 — 새 휴대폰을 연결하면 지금 휴대폰이 끊긴다
+// 설정 › 연결 (시안 settings · cat-link / link-empty / link-off): 문제 띠 → 휴대폰 카드 → 고급(여러 PC 연결 · 연결 방식 · 앱 밖 직원).
+// 휴대폰·다른 PC 보기·이 PC 보여 주기는 모두 기기 추가 창(WorkspaceWizard)에서 ①어디 → ②준비물 → ③연결로 한다.
+// 끊기·끄기·방식 바꾸기 확인은 앱 안 확인 창(askConfirm). 휴대폰 열쇠는 하나 — 새 휴대폰을 연결하면 지금 휴대폰이 끊긴다
 
 const ON_TEXT = { lan: 'connect.on.lan', tailscale: 'connect.on.tailscale', router: 'connect.on.router' } as const
 
-export function ConnectSection() {
+/**
+ * 연결 분류의 카드들 (부모의 카드 격자 안에 그린다).
+ * part 'all' = 문제 띠 + 휴대폰 카드 + 고급 접기(여러 PC·연결 방식 + outsideCard), 'advanced' = 고급 설정 분류에 넣을 카드만
+ */
+export function ConnectCards({ part, isAdvOpen, onAdvOpenChange, outsideCard }: { part: 'all' | 'advanced'; isAdvOpen: boolean; onAdvOpenChange: (v: boolean) => void; outsideCard?: ReactNode }) {
   const data = useConnectData({ isTsPolling: false })
   const { status, setStatus } = data
   const actions = useConnectActions(status, setStatus)
-  // 포트가 이미 쓰일 때 바로 번호를 바꾸도록 공유기 안내 창의 포트 단계(1)를 연다
-  const [isPortGuideOpen, setIsPortGuideOpen] = useState(false)
-  const [portGuideStep, setPortGuideStep] = useState(1)
-  const [isWizardOpen, setIsWizardOpen] = useState(false)
+  const markSaved = useMarkSaved()
+  // 공유기 안내 창(켜기 → 번호 → 공유기 → 주소 → QR). 번호를 바꿀 때는 번호 단계(1)부터
+  const [guideStep, setGuideStep] = useState(1)
+  const [isGuideOpen, setIsGuideOpen] = useState(false)
+  const [wizard, setWizard] = useState<{ what?: WizardWhat } | null>(null)
+  const [isPairOpen, setIsPairOpen] = useState(false)
   if (!status) return null
 
   // 휴대폰에서 PC 설정을 볼 때: 상태 한 줄만 (바꾸기는 PC에서)
   if (IS_REMOTE_SCREEN)
-    return (
-      <>
-        <StatusLine status={status} />
-        <PcOnlyState />
-      </>
-    )
+    return part === 'all' ? (
+      <SetCard id={SECTION_ID.remote} title={t('v3set.link.phoneCard')} desc={t('v3set.link.phoneCardDesc')}>
+        <SetRow label={t('v3set.link.phone.label')} desc={statusText(status)}>
+          <PcOnlyState />
+        </SetRow>
+      </SetCard>
+    ) : null
 
   const devices = devicesOf({ status, slots: data.slots, peers: data.peers, workspaces: data.workspaces, now: data.now })
-  const handleTurnOff = async () => {
-    if (!window.confirm(t('connect.offConfirm'))) return
-    setStatus(await window.office.setRemoteEnabled(false))
+  const phone = devices.find((d) => d.kind === 'phone')
+  const pcs = devices.filter((d) => d.kind !== 'phone')
+  const openGuide = (step: number) => {
+    setGuideStep(step)
+    setIsGuideOpen(true)
   }
-  const handleDisconnectPhones = async () => {
-    if (!window.confirm(t('connect.dropAll.confirm'))) return
-    setStatus(await window.office.regenerateRemoteQr())
+  const openWizard = (what?: WizardWhat) => setWizard({ what })
+
+  const handleSwitch = async (isOn: boolean) => {
+    if (isOn) {
+      // 공유기 방식은 안내 창이 번호를 열고 켠다
+      if (status.mode === 'router') return openGuide(1)
+      return void markSaved('remoteEnabled', actions.turnOn)
+    }
+    const ok = await askConfirm({ title: t('v3set.link.offConfirm.title'), desc: t('connect.offConfirm'), confirmLabel: t('connect.off'), isDanger: true })
+    if (ok) await markSaved('remoteEnabled', async () => setStatus(await window.office.setRemoteEnabled(false)))
   }
-  const handleTsNotice = async (isSwitch: boolean) => {
-    if (isSwitch) await actions.changeMode('tailscale')
-    setStatus(await window.office.dismissRemoteTsNotice())
-  }
-  const openPortGuide = () => {
-    setPortGuideStep(1)
-    setIsPortGuideOpen(true)
+  const handleDropPhone = async () => {
+    const ok = await askConfirm({
+      title: t('v3set.link.phoneOff.title'),
+      desc: t('v3set.link.phoneOff.desc'),
+      body: (
+        <>
+          <ConfirmList title={t('v3set.link.phoneOff.lose')} items={[t('v3set.link.phoneOff.lose1'), t('v3set.link.phoneOff.lose2')]} />
+          <ConfirmList title={t('v3set.link.phoneOff.again')} items={[t('v3set.link.phoneOff.again1')]} />
+        </>
+      ),
+      confirmLabel: t('connect.unpair'),
+      isDanger: true,
+    })
+    if (ok) setStatus(await window.office.regenerateRemoteQr())
   }
 
-  return (
-    <>
-      {status.isTsNoticePending && status.mode !== 'tailscale' && (
-        <Banner tone="ok">
-          <p>{t('remote.ts.notice')}</p>
-          <div className="mt-1.5 flex gap-2">
-            <Button size="sm" onClick={() => void handleTsNotice(true)}>
-              {t('remote.ts.notice.switch')}
+  const phoneCard = (
+    <SetCard key="phone" id={SECTION_ID.remote} title={t('v3set.link.phoneCard')} desc={t('v3set.link.phoneCardDesc')}>
+      <SwitchRow
+        rowKey="remoteEnabled"
+        label={t('v3set.link.phone.label')}
+        desc={statusText(status)}
+        checked={status.isEnabled}
+        disabled={actions.isBusy}
+        onChange={(v) => void handleSwitch(v)}
+        after={actions.isBusy ? <Hint className="flex items-center gap-1.5"><Loader2Icon className="size-3.5 animate-spin motion-reduce:animate-none" />{t('v3set.link.turningOn')}</Hint> : status.isEnabled ? <Hint>{t('connect.on.hint')}</Hint> : <Hint>{t('connect.safety')}</Hint>}
+      />
+      {phone ? (
+        <>
+          <SetRow label={<span className="inline-flex items-center gap-1.5"><SmartphoneIcon aria-hidden className="size-4 shrink-0" />{t('connect.device.phone')}</span>} desc={<SeenText isOnline={phone.isOnline} at={phone.seenAt} now={data.now} />}>
+            <Button size="sm" variant="ghost" className="text-(--err)" onClick={() => void handleDropPhone()}>
+              {t('connect.unpair')}
             </Button>
-            <Button size="sm" variant="outline" onClick={() => void handleTsNotice(false)}>
-              {t('remote.ts.notice.keep')}
+          </SetRow>
+          <SetFoot>
+            <Button size="sm" variant="outline" onClick={() => openWizard('phone')}>
+              {t('v3set.link.addPhone')}
             </Button>
-          </div>
-        </Banner>
-      )}
-      <Problems status={status} isModeChanged={actions.isModeChanged} onChangePort={openPortGuide} />
-      <RemoteGuide status={status} setStatus={setStatus} isOpen={isPortGuideOpen} onOpenChange={setIsPortGuideOpen} step={portGuideStep} setStep={setPortGuideStep} />
-      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-        <StatusLine status={status} />
-        <span className="flex-1" />
-        {status.isEnabled ? (
-          <Button size="sm" variant="outline" onClick={() => void handleTurnOff()}>
-            {t('connect.off')}
-          </Button>
-        ) : (
-          <Button size="sm" variant="outline" disabled={actions.isBusy} onClick={() => (status.mode === 'router' ? openPortGuide() : void actions.turnOn())}>
-            {actions.isBusy && <Loader2Icon className="animate-spin" />} {t('connect.turnOnShort')}
-          </Button>
-        )}
-      </div>
-      {status.isEnabled && <p className="text-muted-foreground -mt-2 text-xs">{t('connect.on.hint')}</p>}
-      {devices.length === 0 ? (
-        <div className="text-muted-foreground flex flex-col items-center gap-2.5 rounded-lg border border-dashed p-4 text-center text-xs">
-          {t('connect.devices.none')}
-          <Button onClick={() => setIsWizardOpen(true)}>{t('connect.addDevice')}</Button>
-        </div>
+            <Button size="sm" variant="outline" onClick={() => openWizard()}>
+              {t('connect.addDevice')}
+            </Button>
+          </SetFoot>
+        </>
       ) : (
         <>
-          <DeviceList devices={devices} workspaces={data.workspaces} now={data.now} onSlotsChanged={data.loadSlots} onPeersChanged={data.loadPeers} />
-          <Button size="sm" className="w-fit" onClick={() => setIsWizardOpen(true)}>
-            {t('connect.addDevice')}
-          </Button>
+          <div className="border-t border-(--line)">
+            <EmptyCard
+              className="px-4 py-6"
+              title={t('v3set.link.empty.title')}
+              desc={t('v3set.link.empty.desc')}
+              action={
+                <div className="flex flex-wrap justify-center gap-2">
+                  <Button onClick={() => openWizard('phone')}>{t('v3set.link.addPhone')}</Button>
+                  <Button variant="outline" onClick={() => openWizard()}>
+                    {t('connect.addDevice')}
+                  </Button>
+                </div>
+              }
+            />
+          </div>
+          <SetFoot>
+            <Hint>{t('v3set.link.empty.addHint')}</Hint>
+          </SetFoot>
         </>
       )}
-      <Advanced status={status} setStatus={setStatus} onMode={(m) => void actions.changeMode(m)} />
-      {status.isTokenUsed && (
-        <details className="border-destructive/40 rounded-lg border p-2.5 text-xs">
-          <summary className="text-status-error cursor-pointer font-medium">
-            {t('connect.dropAll.title')} <span className="text-muted-foreground font-normal">· {t('connect.dropAll.summary')}</span>
-          </summary>
-          <p className="text-muted-foreground mt-2">{t('connect.dropAll.desc')}</p>
-          <Button size="sm" variant="destructive" className="mt-2" onClick={() => void handleDisconnectPhones()}>
-            {t('connect.dropAll.button')}
-          </Button>
-        </details>
-      )}
-      {isWizardOpen && (
+    </SetCard>
+  )
+
+  const advancedCards = [
+    <SetCard key="pcs" title={t('v3set.link.pcsCard')} desc={t('v3set.link.pcsCardDesc')}>
+      <PcRows devices={pcs} workspaces={data.workspaces} now={data.now} onSlotsChanged={data.loadSlots} onPeersChanged={data.loadPeers} />
+      <SetFoot>
+        <Button size="sm" variant="outline" onClick={() => openWizard()}>
+          {t('v3set.link.addPc')}
+        </Button>
+        {/* 시안 dlg-system pair-receive: 코드 보내기·받기를 한 창에서 */}
+        <Button size="sm" variant="ghost" onClick={() => setIsPairOpen(true)}>
+          {t('v3set.link.pairCode')}
+        </Button>
+      </SetFoot>
+    </SetCard>,
+    <ModeCard key="mode" status={status} onMode={(m) => void markSaved('remoteMode', () => actions.changeMode(m))} onGuide={openGuide} />,
+  ]
+
+  const dialogs = (
+    <>
+      <RemoteGuide status={status} setStatus={setStatus} isOpen={isGuideOpen} onOpenChange={setIsGuideOpen} step={guideStep} setStep={setGuideStep} />
+      <PairCodeDialog
+        open={isPairOpen}
+        onOpenChange={setIsPairOpen}
+        onSlotsChanged={data.loadSlots}
+        onConnected={() => {
+          data.loadPeers()
+          data.loadSlots()
+        }}
+      />
+      {wizard && (
         <WorkspaceWizard
           list={data.workspaces}
+          initialWhat={wizard.what}
           onClose={() => {
-            setIsWizardOpen(false)
+            setWizard(null)
             data.loadPeers()
             data.loadSlots()
           }}
@@ -125,62 +179,151 @@ export function ConnectSection() {
       )}
     </>
   )
-}
 
-/** '연결 켜짐 · 밖에서도 쓸 수 있어요' / '연결 꺼짐 · …' / 켰는데 안 열림 */
-function StatusLine({ status }: { status: RemoteStatus }) {
-  if (!status.isEnabled)
+  if (part === 'advanced')
     return (
-      <p className="text-sm">
-        <span className="text-muted-foreground font-medium">● {t('connect.offLine')}</span> <span className="text-muted-foreground text-xs">· {t('connect.offLineDesc')}</span>
-      </p>
+      <>
+        {advancedCards}
+        {dialogs}
+      </>
     )
-  if (!status.isListening)
-    return (
-      <p className="text-sm">
-        <span className="text-status-error font-medium">● {t('remote.notOpen')}</span>
-      </p>
-    )
-  return (
-    <p className="text-sm">
-      <span className="text-status-working font-medium">● {t('connect.onLine')}</span> <span className="text-muted-foreground text-xs">· {t(ON_TEXT[status.mode])}</span>
-    </p>
-  )
-}
-
-/** 켜기 실패·잠금·열쇠 재발급·방식 바꿈 알림 */
-function Problems({ status, isModeChanged, onChangePort }: { status: RemoteStatus; isModeChanged: boolean; onChangePort: () => void }) {
   return (
     <>
-      {isModeChanged && <Banner tone="warning">{t('remote.mode.changed')}</Banner>}
-      {status.error === 'port_in_use' && (
-        <Banner tone="error">
-          <p>{t('remote.error.portInUse', { port: status.port })}</p>
-          <Button size="sm" variant="outline" className="mt-1.5" onClick={onChangePort}>
-            {t('connect.changePort')}
-          </Button>
-        </Banner>
+      <Problems status={status} setStatus={setStatus} isModeChanged={actions.isModeChanged} onChangePort={() => openGuide(1)} />
+      {status.isTsNoticePending && status.mode !== 'tailscale' && (
+        <FullRow>
+          <Banner
+            tone="info"
+            title={t('v3set.link.tsNotice.title')}
+            desc={t('remote.ts.notice')}
+            actions={
+              <>
+                <Button size="sm" variant="ghost" onClick={() => void window.office.dismissRemoteTsNotice().then(setStatus)}>
+                  {t('remote.ts.notice.keep')}
+                </Button>
+                <Button
+                  size="sm"
+                  onClick={async () => {
+                    await actions.changeMode('tailscale')
+                    setStatus(await window.office.dismissRemoteTsNotice())
+                  }}
+                >
+                  {t('remote.ts.notice.switch')}
+                </Button>
+              </>
+            }
+          />
+        </FullRow>
       )}
-      {status.error === 'start_failed' && <Banner tone="error">{t('remote.error.startFailed')}</Banner>}
-      {status.error === 'no_network' && <Banner tone="warning">{status.mode === 'tailscale' ? t('remote.ts.error.waiting') : t('remote.error.noNetwork')}</Banner>}
-      {status.isKeyRegenerated && <Banner tone="warning">{t('remote.keyRegenerated')}</Banner>}
-      {status.lockedUntil && <Banner tone="warning">{t('remote.locked', { time: timeText(status.lockedUntil) })}</Banner>}
+      {phoneCard}
+      <AdvBox note={t('v3set.adv.note.connect')} isOpen={isAdvOpen} onOpenChange={onAdvOpenChange}>
+        {advancedCards}
+        {outsideCard}
+      </AdvBox>
+      {dialogs}
     </>
   )
 }
 
-/** 연결된 기기 N대 — 휴대폰 · 이 PC가 보는 PC(짝 + PC 목록 항목을 한 줄로) · 이 PC를 보는 PC. 둘째 줄은 상태 하나만 */
-function DeviceList({ devices, workspaces, now, onSlotsChanged, onPeersChanged }: { devices: ConnectDevice[]; workspaces: WorkspaceView[]; now: number; onSlotsChanged: () => void; onPeersChanged: () => void }) {
+/** '켜짐 · 밖에서도 쓸 수 있어요' / '꺼짐 · …' / 켰는데 안 열림 */
+function statusText(status: RemoteStatus) {
+  if (!status.isEnabled) return t('connect.offLineDesc')
+  if (!status.isListening) return t('remote.notOpen')
+  return t(ON_TEXT[status.mode])
+}
+
+function SeenText({ isOnline, at, now }: { isOnline: boolean; at: number | null; now: number }) {
+  if (isOnline) return <span className="text-(--ok)">{t('connect.seen.online')}</span>
+  const s = seenAgo(at, now)
+  return <>{t(s.key, { n: s.n ?? 0, month: s.month ?? 0, day: s.day ?? 0 })}</>
+}
+
+/** 문제 띠 (시안 cat-link 맨 위): 통로 충돌은 [자동으로 고치기] + [직접 바꾸기], 못 열면 [다시 시도] */
+function Problems({ status, setStatus, isModeChanged, onChangePort }: { status: RemoteStatus; setStatus: (s: RemoteStatus) => void; isModeChanged: boolean; onChangePort: () => void }) {
+  const [isFixing, setIsFixing] = useState(false)
+  const [fixError, setFixError] = useState<string | null>(null)
+  const autoFix = async () => {
+    setIsFixing(true)
+    setFixError(null)
+    try {
+      const r = await window.office.remoteAutoFixPort()
+      setStatus(r.status)
+      if (r.ok) showToast({ kind: 'ok', title: t('v3set.link.fix.done', { port: r.port }), desc: t('v3set.link.fix.doneDesc') })
+      else setFixError(t(`v3set.link.fix.${r.reason}`))
+    } catch (e) {
+      setFixError(ipcErrorText(e, t('v3set.link.fix.start_failed')))
+    } finally {
+      setIsFixing(false)
+    }
+  }
+  const retry = async () => setStatus(await window.office.setRemoteEnabled(true, status.port))
+  return (
+    <>
+      {isModeChanged && (
+        <FullRow>
+          <Banner tone="wait" title={t('remote.mode.changed')} />
+        </FullRow>
+      )}
+      {status.error === 'port_in_use' && (
+        <FullRow>
+          <Banner
+            tone="err"
+            title={t('v3set.link.portInUse.title')}
+            desc={fixError ?? t('v3set.link.portInUse.desc', { port: status.port })}
+            actions={
+              <>
+                <Button size="sm" variant="outline" onClick={onChangePort}>
+                  {t('v3set.link.portInUse.manual')}
+                </Button>
+                <Button size="sm" disabled={isFixing} onClick={() => void autoFix()}>
+                  {isFixing && <Loader2Icon className="animate-spin motion-reduce:animate-none" />} {t('v3set.link.portInUse.fix')}
+                </Button>
+              </>
+            }
+          />
+        </FullRow>
+      )}
+      {status.error === 'start_failed' && (
+        <FullRow>
+          <Banner
+            tone="err"
+            title={t('v3set.link.startFailed.title')}
+            desc={t('remote.error.startFailed')}
+            actions={
+              <Button size="sm" onClick={() => void retry()}>
+                {t('v3set.retry')}
+              </Button>
+            }
+          />
+        </FullRow>
+      )}
+      {status.error === 'no_network' && (
+        <FullRow>
+          <Banner tone="wait" title={status.mode === 'tailscale' ? t('remote.ts.error.waiting') : t('remote.error.noNetwork')} />
+        </FullRow>
+      )}
+      {status.isKeyRegenerated && (
+        <FullRow>
+          <Banner tone="wait" title={t('remote.keyRegenerated')} />
+        </FullRow>
+      )}
+      {status.lockedUntil && (
+        <FullRow>
+          <Banner tone="err" title={t('v3set.link.locked.title')} desc={t('remote.locked', { time: timeText(status.lockedUntil) })} />
+        </FullRow>
+      )}
+    </>
+  )
+}
+
+/** 여러 PC 연결: 이 PC가 보는 PC · 이 PC를 보는 PC 줄. 끊기는 앱 안 확인 창 */
+function PcRows({ devices, workspaces, now, onSlotsChanged, onPeersChanged }: { devices: ConnectDevice[]; workspaces: WorkspaceView[]; now: number; onSlotsChanged: () => void; onPeersChanged: () => void }) {
   const [editId, setEditId] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [busyId, setBusyId] = useState<string | null>(null)
-  const seenText = (isOnline: boolean, at: number | null) => {
-    if (isOnline) return <span className="text-status-working">{t('connect.seen.online')}</span>
-    const s = seenAgo(at, now)
-    return <span className="text-muted-foreground">{t(s.key, { n: s.n ?? 0, month: s.month ?? 0, day: s.day ?? 0 })}</span>
-  }
   const revoke = async (d: Extract<ConnectDevice, { kind: 'to' }>) => {
-    if (!window.confirm(t('connect.revokeConfirm', { name: d.name }))) return
+    const ok = await askConfirm({ title: t('v3set.link.pcOff.title', { name: d.name }), desc: t('v3set.link.revoke.desc'), confirmLabel: t('connect.unpair'), isDanger: true })
+    if (!ok) return
     setError(null)
     setBusyId(d.id)
     try {
@@ -194,11 +337,11 @@ function DeviceList({ devices, workspaces, now, onSlotsChanged, onPeersChanged }
   }
   // 해제는 한 가지 뜻: 짝을 끊고(저쪽에도 알림) PC 목록에서도 뺀다. 짝이 이미 없으면 목록에서만
   const disconnect = async (d: Extract<ConnectDevice, { kind: 'pc' }>) => {
-    if (!window.confirm(t('connect.unpairConfirm', { name: d.name }))) return
+    const ok = await askConfirm({ title: t('v3set.link.pcOff.title', { name: d.name }), desc: t('v3set.link.unpair.desc'), confirmLabel: t('connect.unpair'), isDanger: true })
+    if (!ok) return
     setError(null)
     setBusyId(d.id)
     try {
-      // 짝이 이미 없으면(다른 창에서 끊음 등) 목록에서만 뺀다
       const peerId = d.peer?.id
       if (peerId)
         await window.office.peerUnpair(peerId).catch(async (e: unknown) => {
@@ -220,67 +363,81 @@ function DeviceList({ devices, workspaces, now, onSlotsChanged, onPeersChanged }
     onPeersChanged()
   }
   return (
-    <div className="flex flex-col gap-1.5">
-      <h3 className="text-xs font-medium">{t('connect.devices', { n: devices.length })}</h3>
-      {error && <p className="text-status-error text-xs">{error}</p>}
-      <ul className="flex flex-col gap-1.5 text-xs">
-        {devices.map((d) => (
-          <li key={`${d.kind}:${d.id}`} className="flex flex-col gap-2 rounded-lg border px-3 py-2">
-            <div className="flex flex-wrap items-center gap-2">
-              {d.kind === 'phone' ? <SmartphoneIcon className="size-4 shrink-0" /> : <MonitorIcon className="size-4 shrink-0" style={d.kind === 'pc' && d.workspace ? { color: `var(--ws-${d.workspace.color})` } : undefined} />}
-              <div className="flex min-w-0 flex-1 flex-col">
-                <span className="truncate font-medium">
-                  {d.kind === 'phone' ? t('connect.device.phone') : d.name}
-                  {d.kind === 'pc' && <span className="text-muted-foreground font-normal"> · {t('connect.device.from')}</span>}
-                  {d.kind === 'to' && <span className="text-muted-foreground font-normal"> · {t('connect.device.to')}</span>}
-                </span>
-                {d.kind === 'pc' ? <span className={d.isOnline ? 'text-status-working' : 'text-muted-foreground'}>{pcStateText(d)}</span> : seenText(d.isOnline, d.seenAt)}
-              </div>
-              {d.kind === 'pc' && (
-                <span className="flex flex-wrap gap-1">
-                  {d.workspace && (
-                    <Button size="sm" variant="outline" className="h-6 px-2 text-[11px]" disabled={!canOpenWindow(d.workspace.status)} onClick={() => void window.officeWorkspaces?.switchTo(d.workspace!.id)}>
-                      {t('workspace.manage.open')}
-                    </Button>
-                  )}
-                  {(d.workspace?.status === 'grantNone' || d.workspace?.status === 'grantDenied' || d.workspace?.status === 'grantPending') && (
-                    <Button size="sm" variant="ghost" className="h-6 px-2 text-[11px]" onClick={() => void window.officeWorkspaces?.requestGrant?.(d.workspace!.id)}>
-                      {t(d.workspace.status === 'grantNone' ? 'workspace.grant.ask' : 'workspace.grant.retry')}
-                    </Button>
-                  )}
-                  {d.workspace && (
-                    <Button size="sm" variant="ghost" className="h-6 px-2 text-[11px]" onClick={() => setEditId(editId === d.id ? null : d.id)}>
-                      {t('workspace.manage.edit')}
-                    </Button>
-                  )}
-                  {!d.workspace && d.peer && d.peer.state !== 'unpaired' && (
-                    <Button size="sm" variant="outline" className="h-6 px-2 text-[11px]" disabled={!canAddWorkspace(workspaces)} onClick={() => void addToList(d)}>
-                      {t('connect.device.addToList')}
-                    </Button>
-                  )}
-                  {d.peer?.state === 'offline' && (
-                    <Button size="sm" variant="ghost" className="h-6 px-2 text-[11px]" onClick={() => void window.office.peerReconnect(d.peer!.id).then(onPeersChanged)}>
-                      {t('peer.client.reconnect')}
-                    </Button>
-                  )}
-                  <Button size="sm" variant="ghost" className="h-6 px-2 text-[11px]" disabled={busyId === d.id} onClick={() => void disconnect(d)}>
-                    {t('connect.unpair')}
-                  </Button>
-                </span>
-              )}
-              {d.kind === 'to' && (
-                <Button size="sm" variant="ghost" className="h-6 px-2 text-[11px]" disabled={busyId === d.id} onClick={() => void revoke(d)}>
-                  {t('connect.unpair')}
-                </Button>
-              )}
-            </div>
-            {/* 꽉 차서 '목록에 추가'가 눌리지 않을 때 이유 (꺼진 버튼은 말풍선이 안 떠서 글로) */}
-            {d.kind === 'pc' && !d.workspace && d.peer && d.peer.state !== 'unpaired' && !canAddWorkspace(workspaces) && <p className="text-muted-foreground">{t('connect.device.listFull', { n: WORKSPACE_MAX })}</p>}
-            {d.kind === 'pc' && d.workspace && editId === d.id && <PcEdit w={d.workspace} onDone={() => setEditId(null)} />}
-          </li>
-        ))}
-      </ul>
-    </div>
+    <>
+      <SetRow label={t('v3set.link.thisPc')} desc={t('v3set.link.thisPcDesc')} />
+      {devices.length === 0 && (
+        <SetFoot>
+          <Hint>{t('v3set.link.pcsEmpty')}</Hint>
+        </SetFoot>
+      )}
+      {devices.map((d) => {
+        if (d.kind === 'phone') return null
+        const label = (
+          <span className="inline-flex min-w-0 items-center gap-1.5">
+            <MonitorIcon aria-hidden className="size-4 shrink-0" style={d.kind === 'pc' && d.workspace ? { color: `var(--ws-${d.workspace.color})` } : undefined} />
+            <span className="min-w-0 [overflow-wrap:anywhere]">{d.name}</span>
+          </span>
+        )
+        if (d.kind === 'to')
+          return (
+            <SetRow key={`to:${d.id}`} label={label} desc={<>{t('connect.device.to')} · <SeenText isOnline={d.isOnline} at={d.seenAt} now={now} /></>}>
+              <Button size="sm" variant="ghost" className="text-(--err)" disabled={busyId === d.id} onClick={() => void revoke(d)}>
+                {t('connect.unpair')}
+              </Button>
+            </SetRow>
+          )
+        const isListFull = !d.workspace && d.peer && d.peer.state !== 'unpaired' && !canAddWorkspace(workspaces)
+        return (
+          <SetRow
+            key={`pc:${d.id}`}
+            label={label}
+            desc={<span className={d.isOnline ? 'text-(--ok)' : undefined}>{t('connect.device.from')} · {pcStateText(d)}</span>}
+            after={
+              <>
+                {isListFull && <Hint>{t('connect.device.listFull', { n: WORKSPACE_MAX })}</Hint>}
+                {d.workspace && editId === d.id && <PcEdit w={d.workspace} onDone={() => setEditId(null)} />}
+              </>
+            }
+          >
+            {d.workspace && (
+              <Button size="sm" variant="outline" disabled={!canOpenWindow(d.workspace.status)} onClick={() => void window.officeWorkspaces?.switchTo(d.workspace!.id)}>
+                {t('workspace.manage.open')}
+              </Button>
+            )}
+            {(d.workspace?.status === 'grantNone' || d.workspace?.status === 'grantDenied' || d.workspace?.status === 'grantPending') && (
+              <Button size="sm" variant="ghost" onClick={() => void window.officeWorkspaces?.requestGrant?.(d.workspace!.id)}>
+                {t(d.workspace.status === 'grantNone' ? 'workspace.grant.ask' : 'workspace.grant.retry')}
+              </Button>
+            )}
+            {d.workspace && (
+              <Button size="sm" variant="ghost" onClick={() => setEditId(editId === d.id ? null : d.id)}>
+                {t('workspace.manage.edit')}
+              </Button>
+            )}
+            {!d.workspace && d.peer && d.peer.state !== 'unpaired' && (
+              <Button size="sm" variant="outline" disabled={!canAddWorkspace(workspaces)} onClick={() => void addToList(d)}>
+                {t('connect.device.addToList')}
+              </Button>
+            )}
+            {d.peer?.state === 'offline' && (
+              <Button size="sm" variant="ghost" onClick={() => void window.office.peerReconnect(d.peer!.id).then(onPeersChanged)}>
+                {t('peer.client.reconnect')}
+              </Button>
+            )}
+            <Button size="sm" variant="ghost" className="text-(--err)" disabled={busyId === d.id} onClick={() => void disconnect(d)}>
+              {t('connect.unpair')}
+            </Button>
+          </SetRow>
+        )
+      })}
+      {error && (
+        <SetFoot>
+          <p role="alert" className="phone:text-base m-0 text-xs font-semibold text-(--err)">
+            {error}
+          </p>
+        </SetFoot>
+      )}
+    </>
   )
 }
 
@@ -300,13 +457,13 @@ function PcEdit({ w, onDone }: { w: WorkspaceView; onDone: () => void }) {
     onDone()
   }
   return (
-    <div className="flex flex-col gap-2 border-t pt-2">
+    <div className="flex flex-col gap-2 pt-1">
       <label className="flex flex-col gap-1">
-        <span className="text-xs font-medium">{t('workspace.field.name')}</span>
-        <Input value={name} onChange={(e) => setName(e.target.value)} className="h-8 max-w-xs" />
+        <span className="phone:text-base text-xs font-semibold">{t('workspace.field.name')}</span>
+        <Input value={name} onChange={(e) => setName(e.target.value)} className="max-w-xs" />
       </label>
       <ColorPicker value={color} onChange={setColor} />
-      <div className="flex gap-1">
+      <div className="flex gap-2">
         <Button size="sm" onClick={() => void save()} disabled={!name.trim()}>
           {t('workspace.manage.save')}
         </Button>
@@ -318,61 +475,59 @@ function PcEdit({ w, onDone }: { w: WorkspaceView; onDone: () => void }) {
   )
 }
 
-/** ▸ 고급 설정: 연결 번호·주소·공유기 결과 · 공유기 직접 설정 안내 · 보안 확인 글자 · 최근 접속 */
-function Advanced({ status, setStatus, onMode }: { status: RemoteStatus; setStatus: (s: RemoteStatus) => void; onMode: (m: RemoteStatus['mode']) => void }) {
-  const [isGuideOpen, setIsGuideOpen] = useState(false)
-  const [guideStep, setGuideStep] = useState(0)
+/** 연결 방식 카드: 방식 · 연결 통로 번호 · 자세히(주소·공유기 결과·확인 표시·최근 접속) */
+function ModeCard({ status, onMode, onGuide }: { status: RemoteStatus; onMode: (m: RemoteStatus['mode']) => void; onGuide: (step: number) => void }) {
   const [isModeOpen, setIsModeOpen] = useState(false)
   const mode = MODES.find((m) => m.mode === status.mode) ?? MODES[0]
   return (
-    <details className="rounded-lg border p-2.5 text-xs">
-      <summary className="cursor-pointer font-medium">
-        {t('connect.advanced')} <span className="text-muted-foreground font-normal">· {t(mode.short)} · {t('connect.advanced.summary', { port: status.port })}</span>
-      </summary>
-      <div className="mt-2 flex flex-col gap-2">
-        <div className="flex flex-wrap items-center gap-x-1.5">
-          <span>{t('connect.advanced.mode', { mode: t(mode.short) })}</span>
-          <Button size="sm" variant="ghost" className="h-6 px-2 text-xs" onClick={() => setIsModeOpen(!isModeOpen)}>
-            {t('connect.change')}
-          </Button>
-        </div>
-        {isModeOpen && (
-          <ModePicker
-            status={status}
-            onPick={(m) => {
-              onMode(m)
-              setIsModeOpen(false)
-            }}
-          />
-        )}
-        <p className="flex flex-wrap items-center gap-x-1.5">
-          <span>{t('connect.advanced.port', { port: status.port })}</span>
-          {status.connectHost && (
-            <span className="text-muted-foreground">
-              · {status.mode === 'tailscale' ? t('remote.tsAddress') : status.isLanOnly ? t('remote.lanAddress') : t('remote.externalAddress')} <span className="selectable font-mono">{status.connectHost}:{status.port}</span>
-            </span>
-          )}
-          {upnpText(status) && <span className={status.upnp.state === 'failed' ? 'text-status-waiting' : 'text-muted-foreground'}>· {upnpText(status)}</span>}
-        </p>
-        <Button
-          size="sm"
-          variant="outline"
-          className="w-fit"
-          onClick={() => {
-            setGuideStep(status.mode === 'router' && status.isEnabled ? 1 : 0)
-            setIsGuideOpen(true)
-          }}
-        >
-          {t('connect.advanced.router')}
+    <SetCard title={t('v3set.link.modeCard')}>
+      <SetRow
+        rowKey="remoteMode"
+        label={t('v3set.link.mode.label')}
+        desc={t(mode.short)}
+        after={
+          isModeOpen && (
+            <ModePicker
+              status={status}
+              onPick={(m) => {
+                onMode(m)
+                setIsModeOpen(false)
+              }}
+            />
+          )
+        }
+      >
+        <Button size="sm" variant="outline" aria-expanded={isModeOpen} onClick={() => setIsModeOpen(!isModeOpen)}>
+          {t('connect.change')}
         </Button>
-        {status.fingerprint && (
-          <p className="text-muted-foreground text-[11px]">
-            {t('remote.fingerprint')} <span className="selectable font-mono break-all">{status.fingerprint}</span>
-          </p>
-        )}
-        {status.recentAccess.length > 0 && <RecentAccess entries={status.recentAccess} />}
-      </div>
-      <RemoteGuide status={status} setStatus={setStatus} isOpen={isGuideOpen} onOpenChange={setIsGuideOpen} step={guideStep} setStep={setGuideStep} />
-    </details>
+      </SetRow>
+      <SetRow label={t('v3set.link.port.label')} desc={t('v3set.link.port.desc', { port: status.port })}>
+        <Button size="sm" variant="outline" onClick={() => onGuide(1)}>
+          {t('connect.change')}
+        </Button>
+      </SetRow>
+      <SetFoot>
+        <details className="group min-w-0 flex-1">
+          <summary className="text-primary phone:min-h-12 phone:text-base flex min-h-10 cursor-pointer list-none items-center text-[13px] font-semibold [&::-webkit-details-marker]:hidden">{t('v3set.more')}</summary>
+          <div className="phone:text-base mt-2 flex flex-col gap-2 text-xs leading-[18px]">
+            {status.connectHost && (
+              <p className="m-0">
+                {status.mode === 'tailscale' ? t('remote.tsAddress') : status.isLanOnly ? t('remote.lanAddress') : t('remote.externalAddress')} <span className="selectable font-mono">{status.connectHost}:{status.port}</span>
+              </p>
+            )}
+            {upnpText(status) && <p className={status.upnp.state === 'failed' ? 'm-0 text-(--wait)' : 'text-muted-foreground m-0'}>{upnpText(status)}</p>}
+            {status.fingerprint && (
+              <p className="text-muted-foreground m-0">
+                {t('remote.fingerprint')} <span className="selectable font-mono break-all">{status.fingerprint}</span>
+              </p>
+            )}
+            {status.recentAccess.length > 0 && <RecentAccess entries={status.recentAccess} />}
+            <Button size="sm" variant="outline" className="w-fit" onClick={() => onGuide(status.mode === 'router' && status.isEnabled ? 1 : 0)}>
+              {t('connect.advanced.router')}
+            </Button>
+          </div>
+        </details>
+      </SetFoot>
+    </SetCard>
   )
 }

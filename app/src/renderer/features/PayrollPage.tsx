@@ -1,125 +1,196 @@
-import { useEffect, useState } from 'react'
-import { Input } from '@/components/ui/input'
+// AI 사용 비용 (시안 docs/design-refresh/renewal/report/a/payroll.js): 처리 대기(한도 보류 띠·목록) → 기간 고르기 → 먼저 보는 요약 4칸 → 직원별 사용량 + 오른쪽 요금제 칸 360.
+// 토큰 숫자는 '자세히' 안에만. 폰: 직원별 사용량은 카드 목록 / 좁은 창: 요금제 칸이 아래로 / PC: 오른쪽 360
+// 상황: loading(윤곽) · empty(기간 넓히기·새 업무) · progress(보류 띠 + 일마다 바로 시작) · done(받아 옴 알림) · error(요금제 받기 실패 상자 + 흐린 지난 값) · many(찾기·정렬·팀, 모두 보기)
+import { useEffect, useRef, useState } from 'react'
+import { CalendarIcon, PlusIcon, RefreshCwIcon, RotateCwIcon } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { Chip } from '@/components/ui/chip'
 import { Page } from '@/components/ui/page'
 import { cn } from '@/lib/utils'
 import { useOffice } from '@/store'
-import type { Payslip } from '@shared/types'
-import { Avatar } from './StaffCard'
-import { formatTokens } from './status'
-import { PlanHoldBanner, PlanUsageCard } from './PlanUsageCard'
-import { SecretaryFace } from './secretary/SecretaryFace'
-import { SECRETARY_ID } from '@shared/types'
-import { t, type TKey } from '@shared/i18n'
-import { roleLabel } from '@shared/roleLabel'
+import type { Payslip, PlanUsage } from '@shared/types'
+import { countsAsStaff } from '@shared/quickChat'
+import { fmtDate, fmtNumber, t, type TKey } from '@shared/i18n'
+import { EmptyCard, Face, LoadingNote, Pane, SectionHead, SkRows } from './today/parts'
+import { StatCard, StatSkeleton } from './report/parts'
+import { formatCost } from './status'
+import { PlanUsageCard, planHeadline, usePlanRefresh } from './PlanUsageCard'
 import { TokenSaverTop3 } from './TokenSaverTop3'
+import { HeldList, HoldBanner } from './payroll/HeldList'
+import { UsagePane } from './payroll/UsagePane'
 
-/** 직원별 토큰을 볼 기간 — 오늘·이번 주는 지금 기준, 달은 고른 달 */
+/** 직원별 사용량을 볼 기간 — 오늘·이번 주는 지금 기준, 달은 고른 달 */
 type Range = 'day' | 'week' | 'month'
-const RANGE_LABEL: Record<Range, TKey> = { day: 'payroll.range.day', week: 'payroll.range.week', month: 'payroll.range.month' }
+const RANGE_LABEL: Record<Range, TKey> = { day: 'payroll.range.day', week: 'payroll.range.week', month: 'v3pay.range.month' }
+const NO_USAGE: PlanUsage[] = []
 
-const thisMonth = () => {
-  const d = new Date()
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
+const monthKey = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
+const monthName = (key: string) => {
+  const [y, m] = key.split('-').map(Number)
+  const at = new Date(y, m - 1, 1)
+  return fmtDate(at, y === new Date().getFullYear() ? { month: 'long' } : { year: 'numeric', month: 'long' })
 }
+/** '17:00' (오늘) · '12/6 09:00' (다른 날) */
+const refillTime = (at: number) => fmtDate(at, new Date(at).toDateString() === new Date().toDateString() ? { hour: '2-digit', minute: '2-digit', hour12: false } : { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false })
 
-/** 급여 명세서: 실제 한도인 엔진(Claude·Codex) 플랜 사용률 + 직원별로 쓴 토큰 (앱이 정하던 토큰·비용 한도는 없앴다) */
 export function PayrollPage() {
   const monthCost = useOffice((s) => s.monthCostUsd)
-  const [range, setRange] = useState<Range>('month')
-  const [month, setMonth] = useState(thisMonth)
+  const hold = useOffice((s) => s.planHold)
+  const planUsage = useOffice((s) => s.planUsage)
+  const codexUsage = useOffice((s) => s.codexUsage ?? NO_USAGE)
+  const staff = useOffice((s) => s.staff)
+  const openNewTask = useOffice((s) => s.openNewTask)
+  const { isChecking, refresh } = usePlanRefresh()
+  const [range, setRange] = useState<Range>('week')
+  const [month, setMonth] = useState(() => monthKey())
   const [slip, setSlip] = useState<Payslip | null>(null)
+  const [isFailed, setIsFailed] = useState(false)
+  const [reload, setReload] = useState(0)
+  const heldRef = useRef<HTMLElement>(null)
+  const monthRef = useRef<HTMLInputElement>(null)
 
-  // 사용량이 늘면(monthCost가 바뀌면) 다시 받는다
+  // 사용량이 늘면(monthCost가 바뀌면) 다시 받는다. 기간을 바꾸면 윤곽부터
+  const key = range === 'month' ? month : range
+  const lastKey = useRef(key)
   useEffect(() => {
-    void window.office.payslip(range === 'month' ? month : range).then(setSlip)
-  }, [range, month, monthCost])
+    let isLive = true
+    if (lastKey.current !== key) {
+      lastKey.current = key
+      setSlip(null)
+    }
+    setIsFailed(false)
+    window.office.payslip(key).then(
+      (got) => isLive && setSlip(got),
+      () => isLive && setIsFailed(true),
+    )
+    return () => {
+      isLive = false
+    }
+  }, [key, monthCost, reload])
 
-  const rows = [...(slip?.rows ?? [])].sort((a, b) => b.tokensIn + b.tokensOut - (a.tokensIn + a.tokensOut))
-  const total = rows.reduce((n, r) => n + r.tokensIn + r.tokensOut, 0)
+  const periodLabel = range === 'month' ? monthName(month) : t(RANGE_LABEL[range])
+  const head = planHeadline(planUsage, 'claude') ?? planHeadline(codexUsage, 'codex')
+  const usedPct = head ? (head.usage.status === 'rejected' ? 100 : Math.round(head.usage.percent ?? 0)) : null
+  const rows = slip?.rows ?? []
+  const totalTokens = rows.reduce((n, r) => n + r.tokensIn + r.tokensOut, 0)
+  const doneN = rows.reduce((n, r) => n + r.tasksDone, 0)
+  const savedPct = slip && slip.savedTokens > 0 ? Math.round((slip.savedTokens / (totalTokens + slip.savedTokens)) * 100) : 0
+  const isEmpty = slip !== null && rows.length === 0
+  const heldItems = hold?.items ?? []
+
+  const engine = head ? t(head.provider === 'codex' ? 'planUsage.chipCodex' : 'planUsage.titleClaude') : ''
+  const leftNote = head
+    ? [engine, usedPct !== null && usedPct >= 90 && t('v3pay.plan.almost'), head.usage.resetsAt && t('v3pay.stat.refill', { time: refillTime(head.usage.resetsAt) })].filter(Boolean).join(' · ')
+    : t('v3pay.stat.leftNone')
+  const amount = usedPct === null ? (isEmpty ? t('v3pay.level.none') : '–') : t(usedPct >= 80 ? 'v3pay.level.high' : usedPct >= 50 ? 'v3pay.level.mid' : 'v3pay.level.low')
+
+  const pickRange = (r: Range) => {
+    setRange(r)
+    if (r === 'month') setMonth(monthKey())
+  }
 
   return (
     <Page
       title={t('payroll.title')}
-      description={t('payroll.desc')}
-      actions={range === 'month' && <Input type="month" value={month} onChange={(e) => setMonth(e.target.value)} className="w-40" />}
+      description={t('v3pay.desc')}
+      actions={
+        <Button variant="secondary" disabled={isChecking} onClick={() => void refresh()} title={t('planUsage.refreshTitle')}>
+          <RefreshCwIcon className={cn(isChecking && 'animate-spin motion-reduce:animate-none')} />
+          {isChecking ? t('v3pay.plan.checkingBtn') : t('planUsage.refresh')}
+        </Button>
+      }
     >
-      <PlanHoldBanner className="mb-4 max-w-3xl" />
-      <PlanUsageCard />
-      <TokenSaverTop3 />
+      <div className="flex min-w-0 flex-col gap-4">
+        {hold?.isHeld && <HoldBanner hold={hold} onShow={() => heldRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' })} />}
 
-      <div className="mb-3 flex max-w-3xl items-center gap-2">
-        <div role="radiogroup" aria-label={t('payroll.range.label')} className="flex gap-1.5">
+        {/* 기간: 오늘 · 이번 주 · 이번 달 | 달 고르기 */}
+        <div role="group" aria-label={t('payroll.range.label')} className="flex min-w-0 flex-wrap items-center gap-2">
           {(Object.keys(RANGE_LABEL) as Range[]).map((r) => (
-            <button
-              key={r}
-              type="button"
-              role="radio"
-              aria-checked={range === r}
-              onClick={() => setRange(r)}
-              className={cn('rounded-md border px-2.5 py-1 text-xs', range === r && 'border-primary bg-accent')}
-            >
+            <Chip key={r} selected={range === r && (r !== 'month' || month === monthKey())} onClick={() => pickRange(r)}>
               {t(RANGE_LABEL[r])}
-            </button>
+            </Chip>
           ))}
+          <span className="grow" />
+          <Chip selected={range === 'month' && month !== monthKey()} className="relative" title={t('v3pay.pickMonth')} onClick={() => monthRef.current?.showPicker?.()}>
+            <CalendarIcon />
+            {range === 'month' ? monthName(month) : t('v3pay.pickMonth')}
+            <input
+              ref={monthRef}
+              type="month"
+              tabIndex={-1}
+              aria-hidden
+              className="pointer-events-none absolute inset-0 opacity-0"
+              value={month}
+              max={monthKey()}
+              onChange={(e) => {
+                if (!e.target.value) return
+                setMonth(e.target.value)
+                setRange('month')
+              }}
+            />
+          </Chip>
         </div>
-        <span className="text-muted-foreground ml-auto text-sm tabular-nums">
-          {(slip?.savedTokens ?? 0) > 0 && <span className="mr-3">{t('payroll.saved', { n: formatTokens(slip!.savedTokens) })}</span>}
-          {t('payroll.total', { n: formatTokens(total) })}
-        </span>
-      </div>
 
-      {/* 휴대폰: 표는 가로로 밀어서 보고 직원 칸은 고정 */}
-      <div className="overflow-x-auto">
-        <table className="phone:min-w-[620px] w-full max-w-3xl text-sm [&_td]:px-3 [&_th]:px-3 [&_td:first-child]:pl-0 [&_th:first-child]:pl-0">
-          <thead className="text-muted-foreground text-left text-xs">
-            <tr className="border-b">
-              <th className="phone:sticky phone:left-0 phone:bg-background py-2 font-medium">{t('payroll.col.staff')}</th>
-              <th className="w-24 text-right font-medium">{t('payroll.col.tasksDone')}</th>
-              <th className="w-28 text-right font-medium" title={t('payroll.col.tokensIn.hint')}>
-                {t('payroll.col.tokensIn')}
-              </th>
-              <th className="w-28 text-right font-medium">{t('payroll.col.tokensOut')}</th>
-              <th className="w-56 font-medium">{t('payroll.col.share')}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.length === 0 && (
-              <tr>
-                <td colSpan={5} className="text-muted-foreground py-4 text-sm">
-                  {t('payroll.empty')}
-                </td>
-              </tr>
+        {slip === null && !isFailed && <LoadingNote text={t('v3pay.loading')} />}
+
+        <div className="grid grid-cols-1 items-start gap-4 @min-[900px]/page:grid-cols-[minmax(0,1fr)_360px] @min-[900px]/page:gap-6">
+          <div className="flex min-w-0 flex-col gap-4">
+            {hold && heldItems.length > 0 && <HeldList ref={heldRef} hold={hold} />}
+
+            {isFailed && slip === null ? (
+              <div role="alert" className="rounded-(--r-card) bg-(--err-bg) p-4">
+                <b className="phone:text-base block text-sm leading-5 text-(--err)">! {t('v3pay.loadFail.title')}</b>
+                <div className="phone:text-base mt-0.5 text-[13px] leading-5">{t('v3pay.loadFail.desc')}</div>
+                <Button variant="secondary" className="mt-3" onClick={() => setReload((n) => n + 1)}>
+                  <RotateCwIcon /> {t('v3pay.retry')}
+                </Button>
+              </div>
+            ) : slip === null ? (
+              <>
+                <StatSkeleton />
+                <Pane aria-hidden>
+                  <SectionHead title={t('v3pay.usage.title')} />
+                  <SkRows n={4} />
+                </Pane>
+              </>
+            ) : (
+              <>
+                <div className="grid grid-cols-2 gap-3 @min-[640px]/page:grid-cols-4">
+                  <StatCard label={t('v3pay.stat.cost')} value={formatCost(slip.totalUsd)} sub={isEmpty ? t('v3pay.stat.costNone') : t('v3pay.stat.costNote')} />
+                  <StatCard label={t('v3pay.stat.left')} value={usedPct === null ? '–' : `${100 - usedPct}%`} sub={leftNote} isBad={usedPct !== null && usedPct >= 90} />
+                  <StatCard label={t('payroll.col.tasksDone')} value={t('v3pay.count', { n: fmtNumber(doneN) })} />
+                  <StatCard label={t('v3pay.stat.amount')} value={amount} sub={savedPct > 0 ? t('v3pay.stat.saved', { n: savedPct }) : undefined} />
+                </div>
+                {isEmpty ? (
+                  <EmptyCard
+                    face={<Face staff={staff.find((s) => s.kind === 'hired' && countsAsStaff(s))} size={48} />}
+                    title={t('v3pay.empty.title')}
+                    desc={t('v3pay.empty.desc')}
+                    action={
+                      <div className="flex flex-wrap justify-center gap-2">
+                        {range !== 'week' && (
+                          <Button variant="secondary" onClick={() => pickRange('week')}>
+                            {t('v3pay.empty.week')}
+                          </Button>
+                        )}
+                        <Button onClick={() => openNewTask()}>
+                          <PlusIcon /> {t('shell.newTask')}
+                        </Button>
+                      </div>
+                    }
+                  />
+                ) : (
+                  <UsagePane slip={slip} periodLabel={periodLabel} />
+                )}
+              </>
             )}
-            {rows.map((r) => {
-              const used = r.tokensIn + r.tokensOut
-              const share = total > 0 ? used / total : 0
-              return (
-                <tr key={r.staffId} className="border-b border-dashed">
-                  <td className="phone:sticky phone:left-0 phone:bg-background py-2">
-                    <div className="flex items-center gap-2">
-                      {r.staffId === SECRETARY_ID ? <SecretaryFace className="size-7" /> : <Avatar avatar={r.avatar} name={r.name} className="size-7" />}
-                      <div>
-                        <div className="font-medium">{r.name}</div>
-                        <div className="text-muted-foreground text-xs">{roleLabel(r.role)}</div>
-                      </div>
-                    </div>
-                  </td>
-                  <td className="text-right tabular-nums">{r.tasksDone}</td>
-                  <td className="text-right tabular-nums">{formatTokens(r.tokensIn)}</td>
-                  <td className="text-right tabular-nums">{formatTokens(r.tokensOut)}</td>
-                  <td>
-                    <div className="flex items-center gap-2">
-                      <div className="bg-muted h-1.5 flex-1 rounded-full">
-                        <div className="bg-primary h-full rounded-full" style={{ width: `${share * 100}%` }} />
-                      </div>
-                      <span className="w-12 text-right tabular-nums">{Math.round(share * 100)}%</span>
-                    </div>
-                  </td>
-                </tr>
-              )
-            })}
-          </tbody>
-        </table>
+          </div>
+
+          <div className="flex min-w-0 flex-col gap-4">
+            <PlanUsageCard />
+            <TokenSaverTop3 />
+          </div>
+        </div>
       </div>
     </Page>
   )

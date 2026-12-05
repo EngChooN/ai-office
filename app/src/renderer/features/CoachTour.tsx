@@ -11,7 +11,7 @@ import { t } from '@shared/i18n'
 import type { TKey } from '@shared/i18n'
 import { IconText } from '@/components/duo-icon'
 
-type Chapter = 'office' | 'work' | 'review' | 'company'
+type Chapter = 'office' | 'work' | 'review' | 'results' | 'knowledge' | 'company'
 
 interface TourStep {
   /** 가리킬 data-tour (빈 값이면 설명 상자만 가운데) */
@@ -24,16 +24,19 @@ interface TourStep {
   body: TKey
   /** 이 단계를 보여 주기 전에 열어 둘 화면 */
   view?: View
-  /** 묶이는 장 (사무실 / 일 시키기 / 결재·결과 / 회사 운영) */
+  /** 묶이는 장 (사무실 / 일 시키기 / 결재 / 결과물 / 매뉴얼·지식 / 회사 운영) */
   chapter: Chapter
   /** 앱 창 밖(바탕화면)을 설명하는 단계 — 휴대폰 앱에서는 뺀다 */
   isDesktopOnly?: boolean
 }
 
+/** 둘러보기 6장 (시안 onboarding · tour '2/6장'): 결과물·지식을 따로 장으로 */
 const CHAPTERS: { id: Chapter; label: TKey }[] = [
   { id: 'office', label: 'coachTour.chapter.office' },
   { id: 'work', label: 'coachTour.chapter.work' },
-  { id: 'review', label: 'coachTour.chapter.review' },
+  { id: 'review', label: 'v3onb.tour.chapter.review' },
+  { id: 'results', label: 'v3onb.tour.chapter.results' },
+  { id: 'knowledge', label: 'v3onb.tour.chapter.knowledge' },
   { id: 'company', label: 'coachTour.chapter.company' },
 ]
 
@@ -47,7 +50,7 @@ const menuStep = (chapter: Chapter, menu: View, icon: string, body: TKey, isOpen
   body,
 })
 
-/** 사무실·단체방·결재함 설명 — 첫 실행 업무 연습에서 직접 해 보므로 둘러보기에는 없고, ? 도움말 '지금 화면' 설명으로만 쓴다 */
+/** 사무실·단체방 설명 — 첫 실행 업무 연습에서 직접 해 보므로 둘러보기에는 없고, ? 도움말 '지금 화면' 설명으로만 쓴다 (결재함은 둘러보기 '결재' 장에도 있다) */
 const CORE_STEPS: TourStep[] = [
   menuStep('office', 'map', '🏢', 'coachTour.map.body'),
   menuStep('work', 'chat', '💬', 'coachTour.chat.body'),
@@ -60,12 +63,16 @@ const MORE_STEPS: TourStep[] = [
   { chapter: 'office', target: '', icon: '🧑‍💻', title: 'coachTour.deskPet.title', body: 'coachTour.deskPet.body', isDesktopOnly: true },
   menuStep('office', 'dashboard', '🗂️', 'coachTour.dashboard.body'),
   menuStep('office', 'org', '🧭', 'coachTour.org.body'),
+  menuStep('work', 'today', '🗓️', 'v3onb.tour.today.body'),
   menuStep('work', 'board', '📋', 'coachTour.board.body'),
   menuStep('work', 'meeting', '🗣️', 'coachTour.meeting.body'),
-  menuStep('work', 'manuals', '📘', 'coachTour.manuals.body'),
   menuStep('work', 'schedule', '⏰', 'coachTour.schedule.body'),
-  menuStep('review', 'report', '📑', 'coachTour.report.body'),
-  menuStep('review', 'payroll', '💳', 'coachTour.payroll.body'),
+  menuStep('review', 'inbox', '✅', 'coachTour.inbox.body'),
+  menuStep('results', 'gallery', '🖼️', 'v3onb.tour.gallery.body'),
+  menuStep('results', 'report', '📑', 'coachTour.report.body'),
+  menuStep('knowledge', 'manuals', '📘', 'coachTour.manuals.body'),
+  menuStep('knowledge', 'knowledge', '📚', 'v3onb.tour.knowledge.body'),
+  menuStep('company', 'payroll', '💳', 'coachTour.payroll.body'),
   menuStep('company', 'shop', '🛍️', 'coachTour.shop.body', false),
   menuStep('company', 'settings', '⚙️', 'coachTour.settings.body'),
   menuStep('company', 'updates', '📣', 'coachTour.updates.body'),
@@ -123,7 +130,7 @@ export function useTourTarget(target: string | null) {
 }
 
 /**
- * 화면 둘러보기 코치마크: 대상만 밝게 비추고 옆에 설명을 띄운다. 메뉴·비서·바탕화면 비서를 4개 장으로 묶어 장마다 건너뛸 수 있다.
+ * 화면 둘러보기 코치마크: 대상만 밝게 비추고 옆에 설명을 띄운다. 메뉴·비서·바탕화면 비서를 6개 장으로 묶고, 남은 장 이름을 아래에 보여 준다.
  * 첫 실행 뒤 저절로 열지 않는다 — ? 도움말·첫 실행 끝 화면·설정 › 안내에서 고를 때만
  */
 export function CoachTour({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) {
@@ -191,16 +198,11 @@ export function CoachTour({ isOpen, onClose }: { isOpen: boolean; onClose: () =>
     setView('map')
   }
   const next = () => (isLast ? finish() : setIndex(index + 1))
-  // 지금 장의 단계들 (업무 모드에서 빠진 단계는 세지 않는다)
-  const chapterNo = CHAPTERS.findIndex((c) => c.id === step.chapter)
-  const inChapter = steps.filter((s) => s.chapter === step.chapter)
-  const posInChapter = inChapter.indexOf(step)
-  const skipChapter = () => {
-    const nextIndex = steps.findIndex((s, i) => i > index && s.chapter !== step.chapter)
-    if (nextIndex < 0) return finish()
-    setIndex(nextIndex)
-  }
+  // 장 표시 (시안 '2/6장 · 처리 대기'): 업무 모드·폰에서 단계가 다 빠진 장은 세지 않는다
   const chapters = CHAPTERS.filter((c) => steps.some((s) => s.chapter === c.id))
+  const chapterIndex = chapters.findIndex((c) => c.id === step.chapter)
+  const stepTitle = step.menu ? menuTitle(step.menu) : step.title ? t(step.title) : ''
+  const nextChapters = chapters.slice(chapterIndex + 1).map((c) => t(c.label))
 
   // 설명 상자는 대상 오른쪽(공간이 없으면 왼쪽·아래·위)에 두고, 언제나 화면 안에 들어오게 한다 (폰은 아래 탭 위로)
   const tip = placeTip(rect, tipH, view.w, view.h)
@@ -209,8 +211,8 @@ export function CoachTour({ isOpen, onClose }: { isOpen: boolean; onClose: () =>
     <div className="fixed inset-0 z-[90]">
       {rect ? (
         <div
-          className="border-primary pointer-events-none fixed rounded-lg border-2 transition-all duration-300"
-          style={{ left: rect.left - PAD, top: rect.top - PAD, width: rect.width + PAD * 2, height: rect.height + PAD * 2, boxShadow: '0 0 0 9999px var(--overlay-bg)' }}
+          className="pointer-events-none fixed rounded-(--r-in) transition-all duration-300 motion-reduce:transition-none"
+          style={{ left: rect.left - PAD, top: rect.top - PAD, width: rect.width + PAD * 2, height: rect.height + PAD * 2, boxShadow: '0 0 0 4px var(--primary), 0 0 0 9999px var(--overlay-bg)' }}
         />
       ) : (
         <div className="fixed inset-0 bg-overlay" />
@@ -220,46 +222,37 @@ export function CoachTour({ isOpen, onClose }: { isOpen: boolean; onClose: () =>
         data-coach-tour
         role="dialog"
         aria-modal
-        className="bg-background fixed flex flex-col gap-3 overflow-y-auto rounded-xl border p-4 shadow-2xl transition-all duration-300"
+        aria-label={t('v3onb.tour.label')}
+        className="fixed flex flex-col gap-2.5 overflow-y-auto rounded-(--r-card) bg-(--surface) p-4 shadow-(--shadow-win) transition-all duration-300 motion-reduce:transition-none"
         style={{ ...tip, maxHeight: view.h - TIP_MARGIN * 2 }}
       >
-        {/* 장 표시: 지난 장·지금 장·남은 장을 막대로 */}
-        <div className="flex flex-col gap-1.5">
-          <div className="flex gap-1">
-            {chapters.map((c) => {
-              const no = CHAPTERS.indexOf(c)
-              return <span key={c.id} title={t(c.label)} className={cn('h-1 flex-1 rounded-full', no < chapterNo ? 'bg-primary/50' : no === chapterNo ? 'bg-primary' : 'bg-muted')} />
-            })}
-          </div>
-          <div className="text-muted-foreground flex text-[11px]">
-            <span className="font-semibold">{t('coachTour.chapterOf', { n: chapters.indexOf(CHAPTERS[chapterNo]) + 1, name: t(CHAPTERS[chapterNo].label) })}</span>
-            <span className="ml-auto tabular-nums">
-              {posInChapter + 1} / {inChapter.length}
-            </span>
-          </div>
+        {/* 장 표시: 지난 장·지금 장은 파랑, 남은 장은 회색 + 'n/6장 · 지금 화면' */}
+        <div className="text-muted-foreground phone:text-base flex flex-wrap items-center gap-1.5 text-xs leading-[18px]">
+          {chapters.map((c, i) => (
+            <i key={c.id} aria-hidden title={t(c.label)} className={cn('inline-block h-1 w-5 rounded-full', i <= chapterIndex ? 'bg-primary' : 'bg-(--line)')} />
+          ))}
+          <span className="ml-1 tabular-nums">{t('v3onb.tour.pos', { n: chapterIndex + 1, total: chapters.length, name: t(chapters[chapterIndex].label) })}</span>
         </div>
-        <div className="font-semibold">
-          <IconText text={step.icon} size={18} /> {step.menu ? menuTitle(step.menu) : step.title && t(step.title)}
-        </div>
-        <p className="text-muted-foreground text-sm">{t(step.body, { modKey: MOD_KEY, trayPlace: osText(t('coachTour.trayPlace.mac'), t('coachTour.trayPlace.win')) })}</p>
-        <div className="flex flex-wrap items-center gap-1">
-          <Button size="sm" variant="ghost" className="px-2" onClick={stop}>
+        <b className="text-base leading-6">
+          <IconText text={step.icon} size={18} /> {stepTitle}
+        </b>
+        <p className="phone:text-base text-[13px] leading-5">{t(step.body, { modKey: MOD_KEY, trayPlace: osText(t('coachTour.trayPlace.mac'), t('coachTour.trayPlace.win')) })}</p>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button variant="ghost" size="sm" onClick={stop}>
             {t('coachTour.stop')}
           </Button>
-          <Button size="sm" variant="ghost" className="px-2" onClick={skipChapter}>
-            {t('coachTour.skipChapter')}
-          </Button>
-          <div className="ml-auto flex gap-1.5">
+          <div className="ml-auto flex gap-2">
             {index > 0 && (
-              <Button size="sm" variant="outline" onClick={() => setIndex(index - 1)}>
-                {t('coachTour.prev')}
+              <Button size="sm" variant="secondary" onClick={() => setIndex(index - 1)}>
+                ‹ {t('coachTour.prev')}
               </Button>
             )}
             <Button size="sm" onClick={next}>
-              {isLast ? t('coachTour.finish') : t('coachTour.next')}
+              {isLast ? t('coachTour.finish') : `${t('coachTour.next')} ›`}
             </Button>
           </div>
         </div>
+        {nextChapters.length > 0 && <p className="text-muted-foreground phone:text-base text-xs">{t('v3onb.tour.nextChapters', { names: nextChapters.join(' · ') })}</p>}
       </div>
     </div>
   )

@@ -123,6 +123,9 @@ interface OfficeState extends OfficeSnapshot {
   /** 결재함을 열며 이 카드의 기획안으로 스크롤한다 (대화방 기획안 카드 '결재함에서 보기') */
   planFocus: string | null
   openPlanInInbox(taskId: string | null): void
+  /** 결재함을 열며 고를 결재 (직원 프로필·사무실 '결재함에서 보기'). 결재함이 한 번 고르고 비운다 */
+  approvalFocus: string | null
+  openApprovalInInbox(approvalId: string | null): void
 }
 
 /** 사무실을 그릴 레벨: 미리보기가 있으면 그 레벨. 화면은 모두 이 값으로 층수·외관을 정한다 */
@@ -255,6 +258,8 @@ export const useOffice = create<OfficeState>((set) => ({
   focusChat: (id) => set((s) => ({ chatFocus: { id, nonce: (s.chatFocus?.nonce ?? 0) + 1 } })),
   planFocus: null,
   openPlanInInbox: (planFocus) => set((s) => (planFocus ? { planFocus, view: shownView('inbox', s.settings.isWorkMode) } : { planFocus })),
+  approvalFocus: null,
+  openApprovalInInbox: (approvalFocus) => set((s) => (approvalFocus ? { approvalFocus, view: shownView('inbox', s.settings.isWorkMode) } : { approvalFocus })),
 }))
 
 const CHAT_SEEN_KEY = 'aiOffice.chatSeen'

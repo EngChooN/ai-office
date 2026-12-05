@@ -1,7 +1,7 @@
 // 연습 튜토리얼 화면 — 시나리오 선택 · 단계 안내 상자(누를 곳 강조) · 위 막대 칩 · 축하 화면
 // 진행은 main의 모의 진행 엔진(shared/tutorial.ts · main/tutorial.ts)이 정하고, 여기서는 스냅샷 tutorial을 그리고 입력만 보낸다.
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { CheckIcon, PresentationIcon, SkipForwardIcon, ClipboardListIcon } from 'lucide-react'
+import { CheckIcon, ClipboardListIcon, PlayIcon, PlusIcon, PresentationIcon, SkipForwardIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { cn } from '@/lib/utils'
@@ -13,7 +13,8 @@ import { useTourTarget } from './CoachTour'
 import { placeTip, TIP_MARGIN, type TipSide } from './coachTip'
 import { navTourTarget } from './nav'
 import { hasDoneFirstTask } from '@/lib/firstTaskDone'
-import { DuoIcon, IconText } from '@/components/duo-icon'
+import { DuoIcon } from '@/components/duo-icon'
+import { WorkDialog } from './work/WorkDialog'
 
 const PAD = 5
 /** 높이를 재기 전 첫 자리 계산에 쓰는 안내 상자 높이 */
@@ -90,18 +91,15 @@ export function TutorialPicker({ isOpen, onClose }: { isOpen: boolean; onClose: 
               key={o.id}
               type="button"
               onClick={o.onClick}
-              className={cn(
-                'hover:border-primary hover:bg-accent flex items-center gap-3 rounded-lg border p-3 text-left transition-colors [&_svg]:size-5',
-                o.id === 'skip' && 'text-muted-foreground border-dashed',
-              )}
+              className={cn('flex min-h-12 items-center gap-3 rounded-(--r-in) p-3 text-left transition-colors [&_svg]:size-5', o.id === 'skip' ? 'text-muted-foreground bg-transparent hover:bg-(--fill)' : 'bg-(--surface-2) hover:bg-(--fill)')}
             >
-              <span className={cn('flex size-9 shrink-0 items-center justify-center rounded-md', o.id === 'skip' ? 'bg-muted' : 'bg-primary/15 text-primary')}>{o.icon}</span>
+              <span className={cn('flex size-9 shrink-0 items-center justify-center rounded-full', o.id === 'skip' ? 'bg-(--fill)' : 'bg-(--sel) text-primary')}>{o.icon}</span>
               <span className="flex min-w-0 flex-1 flex-col">
-                <span className="text-foreground text-sm font-semibold">{t(o.title)}</span>
-                <span className="text-muted-foreground text-xs">{t(o.desc)}</span>
+                <span className="text-foreground phone:text-base text-sm font-semibold">{t(o.title)}</span>
+                <span className="text-muted-foreground phone:text-base text-xs">{t(o.desc)}</span>
               </span>
               {o.id !== 'skip' && (completed.includes(o.id) || (o.id === 'task' && isTaskDoneForReal)) && (
-                <span className="text-primary flex shrink-0 items-center gap-0.5 text-[11px] font-semibold [&_svg]:size-3.5">
+                <span className="text-(--ok) phone:text-sm flex shrink-0 items-center gap-0.5 text-xs font-semibold [&_svg]:size-3.5">
                   <CheckIcon /> {t(completed.includes(o.id) ? 'tutorial.picker.tried' : 'tutorial.picker.triedForReal')}
                 </span>
               )}
@@ -113,21 +111,16 @@ export function TutorialPicker({ isOpen, onClose }: { isOpen: boolean; onClose: 
   )
 }
 
-/** 위 막대 칩: '연습 중 · AI 사용량 없음' · '연습 n / 전체' */
+/** 연습 표시 배지 (시안 practice-run 머리 '▶ 연습 중 · 1/3'). 마우스를 올리면 'AI 사용량 없음' */
 export function TutorialChip() {
   const tut = useOffice((s) => s.tutorial)
   if (!isRunning(tut)) return null
   const { n, total } = mainProgress(tut.scenario, tut.step)
   return (
-    <div className="flex min-w-0 shrink items-center gap-1.5 text-[11px] [-webkit-app-region:no-drag]">
-      <span className="bg-status-waiting/20 truncate rounded-full px-2 py-0.5 font-semibold">
-        <DuoIcon name="lab" size={12} className="mr-1" />
-        {t('tutorial.chip')}
-      </span>
-      <span className="bg-muted shrink-0 rounded-full px-2 py-0.5 tabular-nums">
-        {t('tutorial.guide.label')} {n} / {total}
-      </span>
-    </div>
+    <span title={t('tutorial.chip')} className="inline-flex h-6 min-w-0 shrink items-center gap-1 truncate rounded-full bg-(--sel) px-2.5 text-xs font-semibold text-(--primary-press) tabular-nums [-webkit-app-region:no-drag] dark:text-primary">
+      <PlayIcon aria-hidden className="size-3 shrink-0 fill-current" />
+      {t('v3onb.practice.chip', { n, total })}
+    </span>
   )
 }
 
@@ -213,52 +206,53 @@ export function TutorialGuide() {
       <div
         ref={tipRef}
         data-tutorial-guide
+        role="dialog"
+        aria-label={t('v3onb.practice.label')}
         className={cn(
-          'bg-background border-primary/40 fixed z-[85] flex flex-col gap-2 overflow-y-auto rounded-xl border p-3 shadow-2xl transition-all duration-300',
+          'fixed z-[85] flex flex-col gap-2 overflow-y-auto rounded-(--r-card) border-2 border-primary bg-(--surface) px-4 py-3 shadow-(--shadow-win) transition-all duration-300 motion-reduce:transition-none',
           tip ? 'top-(--tip-top) left-(--tip-left) w-(--tip-w)' : 'bottom-4 left-1/2 w-[min(400px,calc(100vw-24px))] -translate-x-1/2',
-          'phone:top-auto phone:bottom-20 phone:left-1/2 phone:w-[min(400px,calc(100vw-24px))] phone:-translate-x-1/2',
+          'phone:top-auto phone:bottom-[calc(98px+env(safe-area-inset-bottom,0px))] phone:left-1/2 phone:w-[min(400px,calc(100vw-24px))] phone:-translate-x-1/2',
         )}
         style={tip ? ({ '--tip-top': `${tip.top}px`, '--tip-left': `${tip.left}px`, '--tip-w': `${tip.width}px`, maxHeight: viewSize.h - TIP_MARGIN * 2 } as React.CSSProperties) : undefined}
       >
-        <div className="flex items-center text-[11px]">
-          <span className="text-primary font-semibold">{t('tutorial.guide.label')}</span>
-          <span className="text-muted-foreground ml-auto tabular-nums">
-            {n} / {total}
-          </span>
+        {/* 진행 막대: 'n/전체 · 연습' */}
+        <div className="text-muted-foreground phone:text-base flex flex-wrap items-center gap-1.5 text-xs leading-[18px]">
+          {Array.from({ length: total }, (_, i) => (
+            <i key={i} aria-hidden className={cn('inline-block h-1 w-5 rounded-full', i < n ? 'bg-primary' : 'bg-(--line)')} />
+          ))}
+          <span className="ml-1 tabular-nums">{t('v3onb.practice.pos', { n, total })}</span>
         </div>
-        {tut.hint && <p className="text-sm">{t(tut.hint)}</p>}
-        {tut.note && <p className="text-muted-foreground -mt-1 text-xs">{t(tut.note)}</p>}
-        <div className="flex flex-wrap items-center gap-1.5">
-          <Button size="sm" variant="ghost" className="text-muted-foreground px-2" onClick={() => act({ type: 'end' })}>
-            {t('tutorial.common.end')}
+        {tut.hint && <b className="phone:text-base text-sm leading-5">{t(tut.hint)}</b>}
+        {tut.note && <p className="text-muted-foreground phone:text-base text-xs">{t(tut.note)}</p>}
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          <Button size="sm" variant="ghost" className="mr-auto" onClick={() => act({ type: 'end' })}>
+            {t('v3onb.practice.end')}
           </Button>
-          <div className="ml-auto flex gap-1.5">
-            {tut.until === 'timer' ? (
-              <Button size="sm" variant="outline" onClick={() => act({ type: 'showNow' })}>
-                {t('tutorial.common.showNow')}
-                {left !== null && <span className="text-muted-foreground tabular-nums">{t('tutorial.guide.wait', { sec: left })}</span>}
-              </Button>
-            ) : tut.until === 'ack' ? (
-              <Button size="sm" onClick={() => act({ type: 'ack' })}>
-                {t('tutorial.common.next')}
-              </Button>
-            ) : tut.until === 'finish' ? (
-              <Button size="sm" data-tour="tut-finish" onClick={() => act({ type: 'finish' })}>
-                {t('tutorial.common.finish')}
-              </Button>
-            ) : (
-              <Button size="sm" variant="secondary" onClick={() => act({ type: 'skipStep' })}>
-                {t('tutorial.common.skipStep')}
-              </Button>
-            )}
-          </div>
+          {tut.until === 'timer' ? (
+            <Button size="sm" variant="secondary" onClick={() => act({ type: 'showNow' })}>
+              {t('tutorial.common.showNow')}
+              {left !== null && <span className="text-muted-foreground tabular-nums">{t('tutorial.guide.wait', { sec: left })}</span>}
+            </Button>
+          ) : tut.until === 'ack' ? (
+            <Button size="sm" onClick={() => act({ type: 'ack' })}>
+              {t('tutorial.common.next')} ›
+            </Button>
+          ) : tut.until === 'finish' ? (
+            <Button size="sm" data-tour="tut-finish" onClick={() => act({ type: 'finish' })}>
+              {t('tutorial.common.finish')}
+            </Button>
+          ) : (
+            <Button size="sm" variant="secondary" onClick={() => act({ type: 'skipStep' })}>
+              {t('tutorial.common.skipStep')}
+            </Button>
+          )}
         </div>
       </div>
     </>
   )
 }
 
-/** 시나리오를 끝냈을 때: 축하·보상 + 진짜로 해 보기 / 다른 시나리오 / 연습 회사 정리 */
+/** 시나리오를 끝냈을 때 (시안 practice-done과 같은 모양): 축하·코인 보상 + 첫 직원 데려오기 / 다른 연습 / 연습 회사 정리 */
 export function TutorialDone() {
   const tut = useOffice((s) => s.tutorial)
   const setView = useOffice((s) => s.setView)
@@ -276,25 +270,42 @@ export function TutorialDone() {
     setHireOpen(true)
   }
   return (
-    <Dialog open onOpenChange={(open) => !open && end()}>
-      <DialogContent className="max-w-sm text-center">
-        <DialogHeader className="items-center text-center sm:text-center">
-          <DialogTitle className="text-xl"><IconText text={t('tutorial.done.title')} size={20} /></DialogTitle>
-          <DialogDescription>{t(scenario === 'task' ? 'tutorial.done.task' : 'tutorial.done.meeting')}</DialogDescription>
-        </DialogHeader>
-        {tut.reward > 0 && <div className="bg-accent mx-auto rounded-full px-3 py-1 text-sm font-semibold tabular-nums"><DuoIcon name="money" size={14} className="mr-1" />{t('tutorial.done.reward', { amount: formatWon(tut.reward) })}</div>}
-        <div className="flex flex-col gap-2">
-          <Button onClick={goReal}>{t('tutorial.done.real')}</Button>
-          <Button variant="outline" onClick={() => void window.office.tutorialStart(other)}>
-            {t('tutorial.done.other')}
-            {tut.completed.includes(other) && <CheckIcon className="text-primary" />}
+    <WorkDialog
+      open
+      onOpenChange={(open) => !open && end()}
+      size="confirm"
+      isVertical
+      title={t('v3onb.done.title')}
+      left={
+        <Button variant="ghost" onClick={() => void window.office.tutorialCleanup()}>
+          {t('tutorial.done.cleanup')}
+        </Button>
+      }
+      actions={
+        <>
+          <Button variant="secondary" onClick={() => void window.office.tutorialStart(other)}>
+            {tut.completed.includes(other) && <CheckIcon />}
+            {t(other === 'task' ? 'v3onb.done.task' : 'v3onb.done.meeting')}
           </Button>
-          <Button variant="ghost" className="text-muted-foreground" onClick={() => void window.office.tutorialCleanup()}>
-            {t('tutorial.done.cleanup')}
+          <Button onClick={goReal}>
+            <PlusIcon /> {t('v3onb.done.hire')}
           </Button>
-        </div>
-      </DialogContent>
-    </Dialog>
+        </>
+      }
+    >
+      <div className="flex flex-col items-center gap-1.5 py-1 text-center">
+        <span aria-hidden className="flex size-14 items-center justify-center rounded-full bg-(--ok-bg) text-(--ok)">
+          <CheckIcon className="size-7" strokeWidth={3} />
+        </span>
+        <p className="phone:text-base text-sm">{t(scenario === 'task' ? 'tutorial.done.task' : 'tutorial.done.meeting')}</p>
+        {tut.reward > 0 && (
+          <span className="mt-1 inline-flex items-center rounded-full bg-(--fill) px-3 py-1 text-sm font-semibold tabular-nums">
+            <DuoIcon name="money" size={14} className="mr-1" />
+            {t('v3onb.done.coin', { amount: formatWon(tut.reward) })}
+          </span>
+        )}
+      </div>
+    </WorkDialog>
   )
 }
 

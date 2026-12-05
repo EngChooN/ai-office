@@ -1,38 +1,91 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { GitCommitIcon, GitPullRequestIcon, RefreshCwIcon, SparklesIcon, Undo2Icon } from 'lucide-react'
+import { CheckIcon, FileIcon, RefreshCwIcon, SparklesIcon, Undo2Icon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { cn } from '@/lib/utils'
 import { ifUnchanged, useDraft } from '@/lib/drafts'
+import { showToast } from '@/lib/toast'
 import { NotOnWindows } from '@/components/not-on-windows'
 import { IS_REMOTE_SCREEN } from '@/shell'
 import { useOffice } from '@/store'
-import type { Staff, WorkChanges, WorkRevertInfo } from '@shared/types'
-import { t, type TKey } from '@shared/i18n'
-import { shortPath } from './status'
+import type { ChangeFile, Staff, WorkChanges, WorkRevertInfo } from '@shared/types'
+import type { ChangeAction, ChangeFileEasy } from '@shared/changeSummary'
+import { fmtDate, t, type TKey } from '@shared/i18n'
+import { folderName, shortPath } from './status'
 import { IconText } from '@/components/duo-icon'
 import { RevertDialog } from './work/RevertDialog'
 import { revertTarget, revertTaskTitles } from './work/boardModel'
+import { AdvDetails, Banner, DoneBox, FailBox, ImpactList, LoadingNote, MoreDetails, PANE, StateBadge, type Tone } from './staffPanel/parts'
 
-const STATUS_LABEL: Record<string, TKey> = { M: 'review.file.modified', A: 'review.file.added', D: 'review.file.deleted', R: 'review.file.renamed', '??': 'review.file.new', '?': 'review.file.changed' }
+// 직원 패널 › 고급 › 바뀐 파일 (시안 staff-tools empty·loading·progress·error·many):
+// 맨 위 '바뀐 내용 요약'(파일 n개 · 한 줄 · 바뀐 모양 · 영향) + [이대로 두기][작업 전으로 되돌리기] → 고친 파일 목록(쉬운 이름·바뀐 점 한 줄) + 고른 파일의 바뀐 점.
+// 코드 비교·파일 위치·남길 설명(커밋)·검토 받으러 보내기(푸시·PR)는 '고급'. 쉬운 요약은 main이 붙인다(WorkChanges.summary) — 예전 PC면 파일 이름·줄 수로 그린다
+
+const ACTION_KEY: Record<ChangeAction, TKey> = { modified: 'v3tools.act.modified', added: 'v3tools.act.added', deleted: 'v3tools.act.deleted', renamed: 'v3tools.act.renamed' }
+const ACTION_TONE: Record<ChangeAction, Tone> = { modified: 'neutral', added: 'ok', deleted: 'neutral', renamed: 'neutral' }
+/** 처음에 보이는 파일 수 (나머지는 '모두 보기') */
+const FIRST_FILES = 8
+const HM: Intl.DateTimeFormatOptions = { hour: '2-digit', minute: '2-digit', hour12: false }
+
+/** 예전 PC(요약 없음): 경로·git 상태 글자만으로 한 줄 */
+function plainFile(f: ChangeFile): ChangeFileEasy {
+  const path = f.path.includes(' -> ') ? f.path.slice(f.path.lastIndexOf(' -> ') + 4) : f.path
+  const name = path.replace(/\/+$/, '').split('/').pop() || path
+  const s = f.status.trim().toUpperCase()
+  const action: ChangeAction = s === '??' || s.startsWith('A') ? 'added' : s.includes('R') ? 'renamed' : s.includes('D') ? 'deleted' : 'modified'
+  return { path, name, folder: '', kind: 'other', kindLabel: '', easyName: name, action, line: `+${f.additions} −${f.deletions}`, additions: f.additions, deletions: f.deletions }
+}
+
+/** diff 전체에서 파일 하나 몫만 ('diff --git a/… b/경로' 묶음) */
+function diffOf(diff: string, path: string): string {
+  if (!diff) return ''
+  const blocks = diff.split(/\n(?=diff --git )/)
+  return blocks.find((b) => b.slice(0, b.indexOf('\n') >>> 0).endsWith(` b/${path}`)) ?? ''
+}
 
 /** diff 한 줄에 색을 입힌다 */
 function DiffLine({ line }: { line: string }) {
-  const color = line.startsWith('+') && !line.startsWith('+++') ? 'text-status-working bg-status-working/10' : line.startsWith('-') && !line.startsWith('---') ? 'text-status-error bg-status-error/10' : line.startsWith('@@') ? 'text-accent-a' : line.startsWith('diff --git') ? 'text-foreground font-semibold mt-2' : 'text-muted-foreground'
+  const color = line.startsWith('+') && !line.startsWith('+++') ? 'bg-(--ok-bg) text-foreground' : line.startsWith('-') && !line.startsWith('---') ? 'bg-(--err-bg) text-foreground' : line.startsWith('@@') ? 'bg-(--fill) text-muted-foreground' : 'text-muted-foreground'
   return <div className={cn('px-2 whitespace-pre', color)}>{line || ' '}</div>
 }
 
-/** 작업 결과 검토: 직원이 바꾼 파일과 diff를 보고, 결재하면 커밋 → 푸시·PR */
+/** 고친 파일 한 줄: 쉬운 이름 · 바뀐 점 한 줄 · 바뀐 모양 배지 */
+function FileRow({ f, isSel, onPick }: { f: ChangeFileEasy; isSel: boolean; onPick: () => void }) {
+  return (
+    <button
+      type="button"
+      aria-pressed={isSel}
+      onClick={onPick}
+      className={cn('focus-visible:outline-(--focus) flex min-h-14 w-full min-w-0 items-center gap-2.5 border-t border-(--line) px-4 py-2 text-left focus-visible:outline-2 focus-visible:-outline-offset-2', isSel ? 'bg-(--fill)' : 'hover:bg-(--fill)/60')}
+    >
+      <FileIcon aria-hidden className="text-muted-foreground size-[18px] shrink-0" />
+      <span className="min-w-0 flex-1">
+        <b className="block text-[13px] leading-5 font-semibold [overflow-wrap:anywhere] phone:text-base phone:leading-6">{f.easyName}</b>
+        <span className="text-muted-foreground block text-xs leading-[18px] [overflow-wrap:anywhere] phone:text-base phone:leading-6">{f.line}</span>
+      </span>
+      <StateBadge tone={ACTION_TONE[f.action]} className="shrink-0">
+        {t(ACTION_KEY[f.action])}
+      </StateBadge>
+    </button>
+  )
+}
+
+/** 작업 결과 검토: 바뀐 내용 요약 → 이대로 두기(커밋) 또는 작업 전으로 되돌리기. 고급에서 남길 설명·검토 받으러 보내기(푸시·PR) */
 export function ReviewTab({ staff }: { staff: Staff }) {
   const [changes, setChanges] = useState<WorkChanges | null>(null)
   // 쓰던 커밋 메시지·PR 제목은 다른 탭·직원에 갔다 와도 남는다
   const [message, setMessage] = useDraft(`staff:${staff.id}:commit`, '')
   const [prTitle, setPrTitle] = useDraft(`staff:${staff.id}:prTitle`, '')
   const [isBusy, setIsBusy] = useState(false)
+  /** '이대로 두기' 진행: busy = 기록 중, 글 = 실패 원문 */
+  const [keep, setKeep] = useState<'idle' | 'busy' | { error: string }>('idle')
   const [output, setOutput] = useState('')
   const [revert, setRevert] = useState<WorkRevertInfo | null>(null)
   const [isConfirming, setIsConfirming] = useState(false)
+  const [picked, setPicked] = useState('')
+  const [isAll, setIsAll] = useState(false)
+  const [checkedAt, setCheckedAt] = useState(0)
   // 방금 되돌린 결과 ('파일 n개를 작업 전으로 되돌렸어요.') — 빈 목록 안내 대신 이 한 줄만 보인다
   const [revertDone, setRevertDone] = useState('')
   const isHired = staff.kind === 'hired'
@@ -45,17 +98,30 @@ export function ReviewTab({ staff }: { staff: Staff }) {
   useEffect(() => setRevertDone(''), [staff.id, staff.status])
 
   const load = useCallback(() => {
-    void window.office.workChanges(staff.id).then(setChanges)
+    void window.office.workChanges(staff.id).then((c) => {
+      setChanges(c)
+      setCheckedAt(Date.now())
+    })
     if (isHired) void window.office.workRevertInfo(staff.id).then(setRevert)
   }, [staff.id, isHired])
   useEffect(load, [load, staff.status])
 
+  const files: ChangeFileEasy[] = useMemo(() => (changes ? (changes.summary?.files ?? changes.files.map(plainFile)) : []), [changes])
+  const sel = files.find((f) => f.path === picked) ?? files[0]
+  const shownFiles = isAll ? files : files.slice(0, FIRST_FILES)
+  const isWorking = staff.status === 'working' || staff.status === 'waiting'
+  const canRevert = isHired && !IS_REMOTE_SCREEN && Boolean(revert?.available) && (revert?.files.length ?? 0) > 0
+  const isKeeping = keep === 'busy'
+
   const run = async (job: () => Promise<{ ok: boolean; output: string }>) => {
     setIsBusy(true)
-    const r = await job()
-    setOutput(`${r.ok ? '✅' : '⚠️'} ${r.output}`)
-    setIsBusy(false)
-    load()
+    try {
+      const r = await job()
+      setOutput(`${r.ok ? '✅' : '⚠️'} ${r.output}`)
+    } finally {
+      setIsBusy(false)
+      load()
+    }
   }
   const handleRevert = async () => {
     setIsConfirming(false)
@@ -65,6 +131,7 @@ export function ReviewTab({ staff }: { staff: Staff }) {
       if (r.ok && r.restored > 0) {
         setRevertDone(r.output)
         setOutput('')
+        setKeep('idle')
       } else setOutput(`${r.ok ? '✅' : '⚠️'} ${r.output}`)
     } finally {
       setIsBusy(false)
@@ -73,21 +140,35 @@ export function ReviewTab({ staff }: { staff: Staff }) {
   }
   const handleSuggest = async () => {
     setIsBusy(true)
-    const text = await window.office.suggestCommitMessage(staff.id)
-    if (text) setMessage(text)
-    setIsBusy(false)
+    try {
+      const text = await window.office.suggestCommitMessage(staff.id)
+      if (text) setMessage(text)
+    } finally {
+      setIsBusy(false)
+    }
   }
-  const handleCommit = () =>
-    run(async () => {
-      const sent = { message, prTitle }
-      const r = await window.office.commitChanges(staff.id, message.trim())
-      // 기다리는 사이 새로 쓴 메시지·PR 제목은 덮어쓰지 않는다
-      if (r.ok) {
-        setPrTitle(ifUnchanged(sent.prTitle, sent.message.trim().split('\n')[0]))
-        setMessage(ifUnchanged(sent.message, ''))
-      }
-      return r
-    })
+  /** 이대로 두기 = 이 PC에 기록(커밋). 남길 설명을 안 썼으면 요약 문장으로 */
+  const handleKeep = async () => {
+    const sent = message
+    const text = message.trim() || changes?.summary?.headline || t('review.changeCount', { n: files.length })
+    setKeep('busy')
+    setIsBusy(true)
+    try {
+      const r = await window.office.commitChanges(staff.id, text)
+      if (!r.ok) return setKeep({ error: r.output })
+      setKeep('idle')
+      setOutput('')
+      // 기다리는 사이 새로 쓴 설명·PR 제목은 덮어쓰지 않는다
+      setPrTitle((v) => (v.trim() ? v : text.split('\n')[0]))
+      setMessage(ifUnchanged(sent, ''))
+      showToast({ kind: 'ok', title: t('v3tools.keep.done'), desc: text.split('\n')[0] })
+    } catch {
+      setKeep({ error: '' })
+    } finally {
+      setIsBusy(false)
+      load()
+    }
+  }
   const handlePr = () =>
     run(async () => {
       const sent = prTitle
@@ -96,105 +177,197 @@ export function ReviewTab({ staff }: { staff: Staff }) {
       return r
     })
 
-  if (!changes) return <p className="text-muted-foreground p-4 text-xs">{t('review.loading')}</p>
-  if (!staff.ownCwd && staff.kind === 'hired') return <p className="text-muted-foreground p-4 text-xs">{t('review.noOwnCwd')}</p>
-  if (!changes.isGit) return <p className="text-muted-foreground p-4 text-xs">{t('review.notGit', { path: shortPath(staff.cwd) })}</p>
+  if (!changes)
+    return (
+      <section data-split-rest aria-busy className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-4">
+        <LoadingNote>{t('v3tools.files.loading')}</LoadingNote>
+        <div aria-hidden className={cn(PANE, 'gap-2')}>
+          <span className="bg-(--fill) h-5 w-2/5 rounded-md" />
+          <span className="bg-(--fill) h-4 w-4/5 rounded-md" />
+          <span className="bg-(--fill) h-4 w-3/5 rounded-md" />
+        </div>
+      </section>
+    )
+  if (!staff.ownCwd && staff.kind === 'hired') return <Note>{t('review.noOwnCwd')}</Note>
+  if (!changes.isGit) return <Note>{t('review.notGit', { path: shortPath(staff.cwd) })}</Note>
+
+  const sum = changes.summary
+  const hasFiles = files.length > 0
+  const folder = folderName(changes.cwd || staff.cwd)
+  const addSum = files.reduce((a, f) => a + f.additions, 0)
+  const delSum = files.reduce((a, f) => a + f.deletions, 0)
+  const impacts = [t('v3tools.impact.folder', { folder }), ...(canRevert ? [t('v3tools.impact.undo')] : [])]
+  const selDiff = sel ? diffOf(changes.diff, sel.path) : ''
+
+  /** 남길 설명·검토 받으러 보내기 (고급) — 파일이 없어도 아직 안 올린 기록이 있으면 보인다 */
+  const advanced = isHired && (hasFiles || changes.ahead > 0) && (
+    <AdvDetails note={t('v3tools.adv.keep')}>
+      <NotOnWindows reason={t('review.windowsNote')} detail={t('review.windowsNote.detail')} />
+      {hasFiles && (
+        <label className="flex flex-col gap-1.5">
+          <span className="text-[13px] font-semibold phone:text-base">{t('v3tools.adv.msg')}</span>
+          <Textarea value={message} onChange={(e) => setMessage(e.target.value)} placeholder={sum?.headline} className="max-h-28 min-h-14 text-sm" />
+          <span className="text-muted-foreground text-xs leading-[18px] phone:text-base phone:leading-6">{t('v3tools.adv.msgHelp')}</span>
+        </label>
+      )}
+      {hasFiles && (
+        <div className="flex flex-wrap gap-2">
+          <Button size="sm" variant="secondary" onClick={() => void handleSuggest()} disabled={isBusy}>
+            <SparklesIcon /> {t('v3tools.adv.suggest')}
+          </Button>
+        </div>
+      )}
+      <p className="text-muted-foreground text-xs leading-[18px] phone:text-base phone:leading-6">
+        {[t('v3tools.adv.branch', { branch: changes.branch || t('review.detachedHead') }), hasFiles ? t('v3tools.adv.lines', { add: addSum, del: delSum }) : '', changes.ahead ? t('review.aheadCount', { n: changes.ahead }) : ''].filter(Boolean).join(' · ')}
+      </p>
+      {changes.ahead > 0 && changes.hasGh && (
+        <div className="flex flex-wrap items-center gap-2">
+          <Input value={prTitle} onChange={(e) => setPrTitle(e.target.value)} placeholder={t('review.prTitle')} aria-label={t('review.prTitle')} className="h-10 min-w-0 flex-1 basis-48" />
+          <Button size="sm" variant="secondary" onClick={() => void handlePr()} disabled={isBusy || !prTitle.trim()}>
+            {t('v3tools.adv.send')}
+          </Button>
+        </div>
+      )}
+      <span className="text-muted-foreground text-xs leading-[18px] phone:text-base phone:leading-6">{changes.ahead > 0 && !changes.hasGh ? t('review.needGh') : changes.ahead > 0 ? t('v3tools.adv.sendDesc') : t('v3tools.adv.sendLater')}</span>
+      {output && (
+        <pre className="bg-(--surface) selectable max-h-24 overflow-auto rounded-(--r-in) p-2 text-[11px] whitespace-pre-wrap phone:text-sm">
+          <IconText text={output} size={12} isLeadingOnly />
+        </pre>
+      )}
+    </AdvDetails>
+  )
 
   return (
-    <section data-split-rest className="flex min-h-0 flex-1 flex-col">
-      <div className="border-b px-4 py-2 empty:hidden">
-        <NotOnWindows reason={t('review.windowsNote')} detail={t('review.windowsNote.detail')} />
-      </div>
-      <div className="flex items-center gap-2 border-b px-4 py-2 text-xs">
-        <span className="font-mono">{changes.branch || t('review.detachedHead')}</span>
-        <span className="text-muted-foreground">
-          {t('review.changeCount', { n: changes.files.length })}
-          {changes.ahead ? ` · ${t('review.aheadCount', { n: changes.ahead })}` : ''}
-        </span>
-        <Button size="icon" variant="ghost" className="ml-auto size-7" onClick={load} aria-label={t('review.refresh')}>
-          <RefreshCwIcon className="size-3.5" />
-        </Button>
-      </div>
-      <div className="min-h-0 flex-1 overflow-auto">
-        {isHired && revert && (
-          <div className="flex flex-col gap-2 border-b px-4 py-2 text-xs">
-            {!revert.available ? (
-              <div className="text-muted-foreground">
-                <p>{t(revert.stale ? 'review.revert.stale' : 'review.revert.noBase')}</p>
-                {revert.stale && (
-                  <details className="mt-1 text-[11px]">
-                    <summary className="cursor-pointer">{t('common.more')}</summary>
-                    <p className="mt-1">{t('review.revert.staleDetail')}</p>
-                  </details>
-                )}
-              </div>
-            ) : revert.files.length === 0 && revert.skipped.length === 0 ? (
-              revertDone ? (
-                <p role="status">✅ {revertDone}</p>
-              ) : (
-                <p className="text-muted-foreground">{t('review.revert.none')}</p>
-              )
-            ) : (
-              <>
-                <div className="flex items-center gap-2">
-                  <span className="min-w-0 flex-1">{t('review.revert.summary', { n: revert.files.length, add: revert.files.reduce((a, f) => a + f.additions, 0), del: revert.files.reduce((a, f) => a + f.deletions, 0) })}</span>
-                  {/* 되돌리기는 PC 파일을 git으로 바꿔서 휴대폰에서는 하지 않는다 (원격 v2 pc_only) */}
-                  {!IS_REMOTE_SCREEN && (
-                    <Button size="sm" variant="outline" onClick={() => setIsConfirming(true)} disabled={isBusy || revert.files.length === 0 || staff.status === 'working' || staff.status === 'waiting'}>
-                      <Undo2Icon /> {t('review.revert.button')}
-                    </Button>
-                  )}
-                </div>
-                {revert.skipped.length > 0 && <p className="text-muted-foreground">{t('review.revert.skipped', { n: revert.skipped.length })}</p>}
-              </>
-            )}
-          </div>
-        )}
-        {/* 위 되돌리기 줄이 이미 '바뀐 파일 없음'(또는 방금 되돌림)을 말하면 다시 쓰지 않는다 */}
-        {changes.files.length === 0 && !(isHired && revert?.available && revert.files.length === 0 && revert.skipped.length === 0) && <p className="text-muted-foreground p-4 text-xs">{t('review.noChanges')}</p>}
-        {changes.files.length > 0 && (
-          <ul className="border-b px-4 py-2 text-xs">
-            {changes.files.map((f) => (
-              <li key={f.path} className="flex gap-2 py-0.5">
-                <span className="text-muted-foreground w-12 shrink-0">{STATUS_LABEL[f.status] ? t(STATUS_LABEL[f.status]) : f.status}</span>
-                <span className="selectable min-w-0 flex-1 truncate font-mono">{f.path}</span>
-                <span className="text-status-working">+{f.additions}</span>
-                <span className="text-status-error">-{f.deletions}</span>
-              </li>
-            ))}
-          </ul>
-        )}
-        {changes.diff && <div className="selectable py-2 font-mono text-[11px] leading-4">{changes.diff.split('\n').map((l, i) => <DiffLine key={i} line={l} />)}</div>}
-      </div>
-      {isHired && (
-        <footer className="flex flex-col gap-2 border-t p-4">
-          {changes.files.length > 0 && (
-            <>
-              <Textarea value={message} onChange={(e) => setMessage(e.target.value)} placeholder={t('review.commitMessage')} className="max-h-28 min-h-14 font-mono text-xs" />
-              <div className="flex gap-2">
-                <Button size="sm" variant="outline" onClick={handleSuggest} disabled={isBusy}>
-                  <SparklesIcon /> {t('review.suggest')}
-                </Button>
-                <Button size="sm" onClick={handleCommit} disabled={isBusy || !message.trim()}>
-                  <GitCommitIcon /> {t('review.commit')}
-                </Button>
-              </div>
-            </>
-          )}
-          {changes.files.length === 0 && changes.ahead > 0 && changes.hasGh && (
-            <div className="flex gap-2">
-              <Input value={prTitle} onChange={(e) => setPrTitle(e.target.value)} placeholder={t('review.prTitle')} className="h-8 text-xs" />
-              <Button size="sm" onClick={handlePr} disabled={isBusy || !prTitle.trim()}>
-                <GitPullRequestIcon /> {t('review.pushPr')}
-              </Button>
+    <section data-split-rest className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-4">
+      {!hasFiles ? (
+        <>
+          {revertDone ? (
+            <DoneBox title={revertDone} />
+          ) : (
+            <div className={cn(PANE, 'items-center py-8 text-center')}>
+              <b className="text-lg leading-[26px]">{t('v3tools.files.emptyTitle')}</b>
+              <p className="text-muted-foreground max-w-[420px] text-sm leading-[22px] phone:text-base phone:leading-6">{t('v3tools.files.emptyDesc', { folder })}</p>
             </div>
           )}
-          {changes.ahead > 0 && !changes.hasGh && <p className="text-muted-foreground text-xs">{t('review.needGh')}</p>}
-          {output && <pre className="bg-muted selectable max-h-24 overflow-auto rounded p-2 text-[11px] whitespace-pre-wrap"><IconText text={output} size={12} isLeadingOnly /></pre>}
-        </footer>
+          <p className="text-muted-foreground flex flex-wrap items-center gap-1 text-xs phone:text-base">
+            {t('v3tools.files.checked', { time: fmtDate(checkedAt, HM) })} ·
+            <button type="button" onClick={load} className="text-primary min-h-10 font-semibold hover:underline phone:min-h-12">
+              {t('v3tools.files.recheck')}
+            </button>
+          </p>
+          {advanced}
+        </>
+      ) : (
+        <>
+          {/* 바뀐 내용 요약 — 판단 자료. 버튼은 요약을 읽은 바로 아래에만 */}
+          <section aria-label={t('v3tools.sum.label')} className={PANE}>
+            <span className="text-muted-foreground text-xs leading-[18px] font-semibold phone:text-base phone:leading-6">
+              {[t('v3tools.sum.by', { name: staff.name }), revert?.available && revert.startedAt ? t('v3tools.sum.since', { time: fmtDate(revert.startedAt, HM) }) : ''].filter(Boolean).join(' · ')}
+            </span>
+            <h3 className="m-0 text-[17px] leading-[26px] font-bold [overflow-wrap:anywhere] phone:text-lg">{sum ? sum.headline : t('review.changeCount', { n: files.length })}</h3>
+            {sum?.detail && <p className="m-0 text-sm leading-[22px] phone:text-base phone:leading-6">{sum.detail}</p>}
+            <ImpactList items={impacts} />
+            {isKeeping && <Banner tone="info" title={t('v3tools.keep.busyTitle')} desc={t('v3tools.keep.busyDesc', { n: files.length })} />}
+            {typeof keep === 'object' && (
+              <FailBox title={t('v3tools.keep.failTitle')}>
+                {t('v3tools.keep.failDesc')}
+                {keep.error && (
+                  <MoreDetails label={t('v3tools.keep.raw')}>
+                    <pre className="bg-(--surface) selectable max-h-32 overflow-auto rounded-(--r-in) p-2 font-mono text-[11px] whitespace-pre-wrap phone:text-sm">{keep.error}</pre>
+                  </MoreDetails>
+                )}
+              </FailBox>
+            )}
+            {isHired && (
+              <div className="flex flex-wrap gap-2">
+                <Button disabled={isBusy || isWorking} onClick={() => void handleKeep()}>
+                  <CheckIcon />
+                  {isKeeping ? t('v3tools.keep.busyBtn') : typeof keep === 'object' ? t('v3tools.keep.retry') : t('v3tools.keep.btn')}
+                </Button>
+                {/* 되돌리기는 PC 파일을 git으로 바꿔서 휴대폰에서는 하지 않는다 (원격 v2 pc_only) */}
+                {canRevert && (
+                  <Button variant="ghost" disabled={isBusy || isWorking} onClick={() => setIsConfirming(true)}>
+                    <Undo2Icon /> {t('review.revert.button')}
+                  </Button>
+                )}
+              </div>
+            )}
+            {isHired && isWorking && <p className="text-muted-foreground m-0 text-xs phone:text-base">{t('v3tools.keep.working')}</p>}
+            {isHired && revert && !revert.available && (
+              <p className="text-muted-foreground m-0 text-xs leading-[18px] phone:text-base phone:leading-6">
+                {t(revert.stale ? 'review.revert.stale' : 'review.revert.noBase')} {revert.stale && t('review.revert.staleDetail')}
+              </p>
+            )}
+            {isHired && revert?.available && revert.skipped.length > 0 && <p className="text-muted-foreground m-0 text-xs phone:text-base">{t('review.revert.skipped', { n: revert.skipped.length })}</p>}
+            {advanced}
+          </section>
+
+          {/* 파일 목록 + 고른 파일의 바뀐 점 (넓은 패널은 나란히) */}
+          <div className="grid min-w-0 gap-3 @min-[720px]/panel:grid-cols-2 @min-[720px]/panel:items-start">
+            <section aria-label={t('v3tools.files.title')} className="bg-(--surface-2) min-w-0 overflow-hidden rounded-(--r-in)">
+              <div className="flex items-center gap-2 px-4 py-2.5">
+                <h2 className="m-0 flex-1 text-base leading-6 font-bold">
+                  {t('v3tools.files.title')} <span className="text-muted-foreground font-semibold">{files.length}</span>
+                </h2>
+                <Button size="icon" variant="ghost" onClick={load} aria-label={t('review.refresh')} title={t('review.refresh')}>
+                  <RefreshCwIcon className="size-4" />
+                </Button>
+              </div>
+              {shownFiles.map((f) => (
+                <FileRow key={f.path} f={f} isSel={f.path === sel?.path} onPick={() => setPicked(f.path)} />
+              ))}
+              {files.length > FIRST_FILES && (
+                <div className="border-t border-(--line) px-4 py-1.5">
+                  <button type="button" onClick={() => setIsAll((v) => !v)} className="text-primary min-h-10 text-[13px] font-semibold hover:underline phone:min-h-12 phone:text-base">
+                    {isAll ? t('v2staff.clampLess') : t('v3tools.files.all', { n: files.length, more: files.length - FIRST_FILES })}
+                  </button>
+                </div>
+              )}
+            </section>
+            {sel && (
+              <section aria-label={sel.easyName} className={PANE}>
+                <div>
+                  <span className="text-muted-foreground text-xs phone:text-base">{t('v3tools.files.title')}</span>
+                  <h2 className="m-0 text-lg leading-[26px] font-bold [overflow-wrap:anywhere]">{sel.easyName}</h2>
+                  <div className="text-muted-foreground mt-1 flex flex-wrap items-center gap-2 text-xs phone:text-base">
+                    <StateBadge tone={ACTION_TONE[sel.action]}>{t(ACTION_KEY[sel.action])}</StateBadge>
+                    {sel.folder && <span className="[overflow-wrap:anywhere]">{t('v3tools.files.inFolder', { folder: sel.folder })}</span>}
+                  </div>
+                </div>
+                <div>
+                  <h3 className="m-0 mb-1 text-sm font-semibold phone:text-base">{t('v3tools.files.what')}</h3>
+                  <p className="bg-(--surface) m-0 rounded-(--r-in) px-3 py-2 text-sm leading-[22px] phone:text-base phone:leading-6">{sel.line}</p>
+                </div>
+                <AdvDetails note={t('v3tools.files.codeAdv')}>
+                  <p className="text-muted-foreground m-0 font-mono text-xs [overflow-wrap:anywhere] phone:text-sm">
+                    <span className="selectable">{sel.path}</span> · +{sel.additions} −{sel.deletions}
+                  </p>
+                  {selDiff ? (
+                    <div className="bg-(--surface-2) selectable max-h-[420px] overflow-auto rounded-(--r-in) py-2 font-mono text-[11px] leading-4 phone:text-xs phone:leading-5">
+                      {selDiff.split('\n').map((l, i) => (
+                        <DiffLine key={i} line={l} />
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="text-muted-foreground m-0 text-xs phone:text-base">{t('v3tools.files.noDiff')}</p>
+                  )}
+                </AdvDetails>
+              </section>
+            )}
+          </div>
+        </>
       )}
       {/* 되돌리기 확인 (시안 dlg-work revert) */}
       <RevertDialog open={isConfirming} onOpenChange={setIsConfirming} staffName={staff.name} info={revert} cwd={target.cwd} currentCwd={target.isOther ? staff.cwd : undefined} taskTitles={taskTitles} onConfirm={handleRevert} isBusy={isBusy} />
+    </section>
+  )
+}
+
+/** 이 탭을 쓸 수 없는 까닭 한 판 (작업 폴더 없음·git 아님) */
+function Note({ children }: { children: string }) {
+  return (
+    <section data-split-rest className="flex min-h-0 flex-1 flex-col overflow-y-auto p-4">
+      <p className={cn(PANE, 'text-muted-foreground text-sm leading-[22px] phone:text-base phone:leading-6')}>{children}</p>
     </section>
   )
 }

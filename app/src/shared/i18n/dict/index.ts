@@ -48,7 +48,21 @@ import v2talk from './v2talk.ts'
 import v2staff from './v2staff.ts'
 import v2results from './v2results.ts'
 import v2secretary from './v2secretary.ts'
+import v3staff from './v3staff.ts'
+import v3org from './v3org.ts'
+import v3report from './v3report.ts'
+import v3knowhow from './v3knowhow.ts'
+import v3office from './v3office.ts'
+import v3shop from './v3shop.ts'
+import v3hire from './v3hire.ts'
+import v3shell from './v3shell.ts'
 import changeSummary from './changeSummary.ts'
+import v3meeting from './v3meeting.ts'
+import v3tools from './v3tools.ts'
+import v3settings from './v3settings.ts'
+import v3onboard from './v3onboard.ts'
+import v3desk from './v3desk.ts'
+import v3chat from './v3chat.ts'
 
 export interface Entry {
   ko: string
@@ -58,7 +72,7 @@ export interface Entry {
 }
 
 /** 영역별 조각 (같은 키가 두 파일에 있으면 테스트가 잡는다) */
-export const DICT_PARTS = { common, settings, featuresA, featuresB, shell, game, main, staff, logs, update, tools, knowledge, pack, gallery, tutorial, board, secretary, sceneExport, autonomy, deskPet, artifact, peer, memory, guideHint, chatStatus, chatMessenger, tokenSaving, workspace, manualTemplates, manualStart, connect, roleInfo, staffCard, alertBar, orgCard, approvalTab, recordDay, officeMsg, helpers, workStatus, quickChat, tuning, v2shell, v2today, v2work, v2talk, v2staff, v2results, v2secretary, changeSummary }
+export const DICT_PARTS = { common, settings, featuresA, featuresB, shell, game, main, staff, logs, update, tools, knowledge, pack, gallery, tutorial, board, secretary, sceneExport, autonomy, deskPet, artifact, peer, memory, guideHint, chatStatus, chatMessenger, tokenSaving, workspace, manualTemplates, manualStart, connect, roleInfo, staffCard, alertBar, orgCard, approvalTab, recordDay, officeMsg, helpers, workStatus, quickChat, tuning, v2shell, v2today, v2work, v2talk, v2staff, v2results, v2secretary, v3staff, v3org, v3report, v3knowhow, v3office, v3shop, v3hire, v3shell, changeSummary, v3meeting, v3tools, v3settings, v3onboard, v3desk, v3chat }
 
-export const DICT = { ...common, ...settings, ...featuresA, ...featuresB, ...shell, ...game, ...main, ...staff, ...logs, ...update, ...tools, ...knowledge, ...pack, ...gallery, ...tutorial, ...board, ...secretary, ...sceneExport, ...autonomy, ...deskPet, ...artifact, ...peer, ...memory, ...guideHint, ...chatStatus, ...chatMessenger, ...tokenSaving, ...workspace, ...manualTemplates, ...manualStart, ...connect, ...roleInfo, ...staffCard, ...alertBar, ...orgCard, ...approvalTab, ...recordDay, ...officeMsg, ...helpers, ...workStatus, ...quickChat, ...tuning, ...v2shell, ...v2today, ...v2work, ...v2talk, ...v2staff, ...v2results, ...v2secretary, ...changeSummary } satisfies Record<string, Entry>
+export const DICT = { ...common, ...settings, ...featuresA, ...featuresB, ...shell, ...game, ...main, ...staff, ...logs, ...update, ...tools, ...knowledge, ...pack, ...gallery, ...tutorial, ...board, ...secretary, ...sceneExport, ...autonomy, ...deskPet, ...artifact, ...peer, ...memory, ...guideHint, ...chatStatus, ...chatMessenger, ...tokenSaving, ...workspace, ...manualTemplates, ...manualStart, ...connect, ...roleInfo, ...staffCard, ...alertBar, ...orgCard, ...approvalTab, ...recordDay, ...officeMsg, ...helpers, ...workStatus, ...quickChat, ...tuning, ...v2shell, ...v2today, ...v2work, ...v2talk, ...v2staff, ...v2results, ...v2secretary, ...v3staff, ...v3org, ...v3report, ...v3knowhow, ...v3office, ...v3shop, ...v3hire, ...v3shell, ...changeSummary, ...v3meeting, ...v3tools, ...v3settings, ...v3onboard, ...v3desk, ...v3chat } satisfies Record<string, Entry>
 export type TKey = keyof typeof DICT

@@ -9,7 +9,7 @@ import { Chip } from '@/components/ui/chip'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Page } from '@/components/ui/page'
-import { liveDemoOf } from '@/features/DemoStageHost'
+import { openDemoDay } from '@/features/DemoStageHost'
 import { Face as StaffFace, PaneTabs } from '@/features/today/parts'
 import { openWorkCard } from '@/features/work/workUi'
 import { showToast } from '@/lib/toast'
@@ -130,11 +130,10 @@ export function ResultsPage() {
     }
   }, [tasks])
 
-  const handleDemo = async () => {
+  // 바로 시작하지 않고 열기 확인 창(발표 수·순서) 또는 빈 상태 창을 먼저 띄운다 (시안 dlg-system demoday-open)
+  const handleDemo = () => {
     setIsMoreOpen(false)
-    await window.office.runDemoDayNow()
-    // 열렸으면 발표장이 저절로 뜬다. 조금 기다려도 안 열렸으면 발표할 게 없던 것 (사무실 '지금 열기'와 같다)
-    setTimeout(() => !liveDemoOf(useOffice.getState().meetings) && showToast(t('stage.empty')), 1_500)
+    openDemoDay()
   }
   const openDailyLog = () => {
     setIsMoreOpen(false)

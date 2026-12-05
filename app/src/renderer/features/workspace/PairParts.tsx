@@ -1,13 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Loader2Icon } from 'lucide-react'
+import { CheckIcon, CopyIcon, Loader2Icon, RefreshCwIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { Banner } from '../today/parts'
+import { WorkDialog } from '../work/WorkDialog'
 import { t } from '@shared/i18n'
 import { ipcErrorText } from '@shared/ipcError'
-import { formatPairCode, normalizePairCode, parsePeerInvite, type PairWindowView } from '@shared/peerProtocol'
+import { formatPairCode, parsePeerInvite, type PairWindowView } from '@shared/peerProtocol'
 
-// PC 추가 창(WorkspaceWizard)의 짝짓기 조각: 이 PC 보여 주기(연결 정보 만들기·복사) / 다른 PC 보기(붙여넣기 한 번으로 연결).
-// PC 전용 — 휴대폰 화면에서는 그리지 않는다
+// 짝짓기 조각: 이 PC 보여 주기(연결 정보 만들기·복사) / 다른 PC 보기(붙여넣기 한 번으로 연결) — 새 기기 연결 창(WorkspaceWizard)과
+// '연결 코드로 PC 연결' 창(PairCodeDialog, 시안 dlg-system · pair-receive)이 함께 쓴다. PC 전용 — 휴대폰 화면에서는 그리지 않는다
 
 const DEFAULT_PORT = 47900 // main/remote/service.ts DEFAULT_REMOTE_PORT와 같아야 함
 const COPIED_MS = 1500
@@ -101,6 +103,15 @@ export function HostPart({ onSlotsChanged }: { onSlotsChanged: () => void }) {
     }
   }, [win, onSlotsChanged])
 
+  // 새 코드 만들기: 지금 코드를 끄고 새로 연다 (꺼진 코드는 더 이상 쓸 수 없다)
+  const renew = async () => {
+    try {
+      await window.office.peerPairClose()
+    } catch (e) {
+      return setError(errText(e))
+    }
+    await open()
+  }
   const copy = async () => {
     if (!win) return
     await navigator.clipboard.writeText(win.copyText)
@@ -108,45 +119,57 @@ export function HostPart({ onSlotsChanged }: { onSlotsChanged: () => void }) {
     setTimeout(() => setIsCopied(false), COPIED_MS)
   }
 
+  // 시안 dlg-system · pair-receive 왼쪽 칸: 이름표 · 큰 코드 · 코드 복사(→ 복사했어요) · 새 코드 만들기 · 코드 끄기.
+  // 남은 시간은 그리지 않는다 — 코드는 끌 때까지 유지된다 (PairWindowView.until은 늘 null)
   return (
-    <div className="flex flex-col gap-2 text-xs">
-      <h3 className="text-sm font-semibold">{t('peer.host.sendTitle')}</h3>
+    <div className="phone:text-base flex flex-col gap-2 text-[13px] leading-5">
+      <h3 className="text-muted-foreground phone:text-sm text-xs font-semibold">{t('v3dev.pair.sendLabel')}</h3>
       <p className="text-muted-foreground">{t('peer.host.sendDesc')}</p>
-      <p className="text-muted-foreground">{t('peer.host.viewNote')}</p>
-      {error && <p className="text-status-error">{error}</p>}
-      {newName && <p className="text-status-working">{t('peer.host.newSlot', { name: newName })}</p>}
-      {isRotated && win && <p className="text-status-working">{t('peer.host.rotated')}</p>}
+      {error && <Banner tone="err" title={error} actions={<Button size="sm" variant="secondary" onClick={() => void open()}>{t('peer.host.retry')}</Button>} />}
+      {newName && <Banner tone="ok" title={t('peer.host.newSlot', { name: newName })} />}
+      {isRotated && win && <Banner tone="info" title={t('peer.host.rotated')} />}
       {win && (
         <div className="flex flex-wrap items-start gap-4">
-          {win.qr && <img src={win.qr} alt={t('peer.host.qrAlt')} className="size-28 rounded bg-white p-1" />}
-          <div className="flex min-w-0 flex-col gap-1.5">
-            <span className="text-muted-foreground">{t('peer.host.code')}</span>
-            <span className="selectable font-mono text-xl font-semibold tracking-wider">{formatPairCode(win.code)}</span>
-            <span className="text-muted-foreground">{t('peer.host.untilUsed')}</span>
-            <span className="text-muted-foreground">
-              {t('peer.host.address')} · <span className="selectable font-mono">{win.host}:{win.port}</span>
+          {win.qr && <img src={win.qr} alt={t('peer.host.qrAlt')} className="size-28 rounded-(--r-in) bg-white p-1" />}
+          <div className="flex min-w-0 flex-1 flex-col gap-2">
+            <span className="selectable text-[28px] leading-9 font-extrabold tracking-[4px] tabular-nums" aria-label={`${t('peer.host.code')} ${formatPairCode(win.code)}`}>
+              {formatPairCode(win.code)}
             </span>
-            <div className="flex gap-2">
-              <Button size="sm" onClick={() => void copy()}>
-                {isCopied ? t('peer.host.copied') : t('peer.host.copy')}
+            <span className="text-muted-foreground">{t('peer.host.untilUsed')}</span>
+            <div className="flex flex-wrap items-center gap-2">
+              <Button size="sm" variant="secondary" onClick={() => void copy()}>
+                <CopyIcon /> {t('v3dev.pair.copy')}
               </Button>
-              <Button size="sm" variant="outline" onClick={() => void turnOff()}>
+              {isCopied && (
+                <span role="status" className="text-(--ok) font-semibold">
+                  <CheckIcon className="inline size-4 align-[-3px]" /> {t('peer.host.copied')}
+                </span>
+              )}
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <Button size="sm" variant="secondary" onClick={() => void renew()}>
+                <RefreshCwIcon /> {t('v3dev.pair.renew')}
+              </Button>
+              <Button size="sm" variant="ghost" onClick={() => void turnOff()}>
                 {t('peer.host.off')}
               </Button>
             </div>
-            <details>
-              <summary className="text-muted-foreground w-fit cursor-pointer">{t('peer.host.fingerprint')}</summary>
-              <p className="text-muted-foreground mt-1">{t('peer.host.fingerprintDesc')}</p>
+            <details className="text-muted-foreground">
+              <summary className="phone:min-h-12 flex min-h-10 w-fit cursor-pointer items-center">{t('peer.host.address')} · {t('peer.host.fingerprint')}</summary>
+              <p className="selectable font-mono">
+                {win.host}:{win.port}
+              </p>
+              <p className="mt-1">{t('peer.host.fingerprintDesc')}</p>
               <p className="selectable font-mono">{win.fingerprint}</p>
             </details>
           </div>
         </div>
       )}
-      {!win && (isClosed || error || newName) && (
-        <div className="flex items-center gap-2">
+      {!win && !error && (isClosed || newName) && (
+        <div className="flex flex-wrap items-center gap-2">
           {isClosed && <p className="text-muted-foreground">{t('peer.host.closed')}</p>}
-          <Button size="sm" variant="outline" onClick={() => void open()}>
-            {newName ? t('peer.host.another') : error ? t('peer.host.retry') : isClosed ? t('peer.host.on') : t('peer.host.renew')}
+          <Button size="sm" variant="secondary" onClick={() => void open()}>
+            {newName ? t('peer.host.another') : isClosed ? t('peer.host.on') : t('peer.host.renew')}
           </Button>
         </div>
       )}
@@ -187,9 +210,10 @@ export function ClientPart({ onConnected }: { onConnected: (peerId: string) => v
     }
   }
 
+  // 시안 pair-receive 오른쪽 칸: 넣는 칸 + [연결하기], 끝나면 성공 띠(+ 다른 PC도 연결하기) 또는 실패 띠(+ 다시 시도)
   return (
-    <div className="flex flex-col gap-2 text-xs">
-      <h3 className="text-sm font-semibold">{t('peer.client.pasteTitle')}</h3>
+    <div className="phone:text-base flex flex-col gap-2 text-[13px] leading-5">
+      <h3 className="text-muted-foreground phone:text-sm text-xs font-semibold">{t('v3dev.pair.receiveLabel')}</h3>
       <p className="text-muted-foreground">{t('peer.client.pasteDesc')}</p>
       {!isManual && (
         <Input
@@ -203,32 +227,50 @@ export function ClientPart({ onConnected }: { onConnected: (peerId: string) => v
           onKeyDown={(e) => e.key === 'Enter' && hasInput && !isBusy && void handleConnect()}
           placeholder={t('peer.client.paste')}
           aria-label={t('peer.client.paste')}
-          className="max-w-md font-mono"
+          className="font-mono"
           autoComplete="off"
           spellCheck={false}
         />
       )}
       <details open={isManual} onToggle={(e) => setIsManual(e.currentTarget.open)}>
-        <summary className="text-muted-foreground w-fit cursor-pointer">{t('peer.client.manual')}</summary>
+        <summary className="text-muted-foreground phone:min-h-12 flex min-h-10 w-fit cursor-pointer items-center">{t('peer.client.manual')}</summary>
         <p className="text-muted-foreground mt-1">{t('peer.client.manualDesc')}</p>
-        <div className="mt-1 flex flex-wrap gap-2">
-          <Input value={host} onChange={(e) => setHost(e.target.value)} placeholder={t('peer.client.host')} aria-label={t('peer.client.host')} className="w-64" />
+        <div className="mt-2 flex flex-col gap-2">
+          <Input value={host} onChange={(e) => setHost(e.target.value)} placeholder={t('peer.client.host')} aria-label={t('peer.client.host')} />
           {/* 하이픈·공백·소문자는 normalizePairCode가 무시한다. 입력 중엔 보기 좋게 XXXX-XXXX-XXXX로 */}
-          <Input value={code} onChange={(e) => setCode(autoFormat(e.target.value))} placeholder={t('peer.client.code')} aria-label={t('peer.client.code')} className="w-52 font-mono" autoComplete="off" spellCheck={false} />
+          <Input value={code} onChange={(e) => setCode(autoFormat(e.target.value))} placeholder={t('peer.client.code')} aria-label={t('peer.client.code')} className="font-mono" autoComplete="off" spellCheck={false} />
         </div>
       </details>
-      <div className="flex items-center gap-2">
-        <Button size="sm" className="w-fit" disabled={isBusy || !hasInput} onClick={() => void handleConnect()}>
+      <div className="flex flex-wrap items-center gap-2">
+        <Button className="w-fit" disabled={isBusy || !hasInput} onClick={() => void handleConnect()}>
           {isBusy && <Loader2Icon className="animate-spin" />} {isBusy ? t('peer.client.connecting') : t('peer.client.connect')}
         </Button>
         {!hasInput && !message && <span className="text-muted-foreground">{t('peer.client.pasteHint')}</span>}
       </div>
-      {message && (
-        <div className={message.isError ? 'text-status-error' : 'text-status-working'}>
-          <p>{message.text}</p>
-          {message.sub && <p className="text-muted-foreground">{message.sub}</p>}
-        </div>
-      )}
+      {message &&
+        (message.isError ? (
+          <Banner
+            tone="err"
+            title={t('v3dev.pair.failTitle')}
+            desc={message.text}
+            actions={
+              <Button size="sm" variant="secondary" disabled={isBusy || !hasInput} onClick={() => void handleConnect()}>
+                <RefreshCwIcon /> {t('peer.host.retry')}
+              </Button>
+            }
+          />
+        ) : (
+          <Banner
+            tone="ok"
+            title={message.text}
+            desc={message.sub}
+            actions={
+              <Button size="sm" variant="secondary" onClick={() => setMessage(null)}>
+                {t('peer.host.another')}
+              </Button>
+            }
+          />
+        ))}
     </div>
   )
 }
@@ -238,3 +280,33 @@ function autoFormat(raw: string) {
   const c = raw.replace(/[^0-9a-zA-Z]/g, '').toUpperCase().slice(0, 12)
   return c.replace(/(.{4})(?=.)/g, '$1-')
 }
+
+/**
+ * 연결 코드로 PC 연결 (시안 dlg-system · pair-receive): 보내는 쪽(이 PC의 연결 코드)과 받는 쪽(다른 PC의 코드 넣기)을 한 창에.
+ * PC는 좌우, 좁은 폭은 위아래. 열려 있는 동안 보내는 쪽 코드가 켜진다 (닫아도 코드는 '코드 끄기'를 누를 때까지 유지)
+ */
+export function PairCodeDialog({ open, onOpenChange, onSlotsChanged, onConnected }: { open: boolean; onOpenChange: (open: boolean) => void; onSlotsChanged?: () => void; onConnected?: (peerId: string) => void }) {
+  return (
+    <WorkDialog
+      open={open}
+      onOpenChange={onOpenChange}
+      title={t('v3dev.pair.title')}
+      desc={t('v3dev.pair.desc')}
+      left={
+        <Button variant="secondary" onClick={() => onOpenChange(false)}>
+          {t('common.close')}
+        </Button>
+      }
+    >
+      <div className="grid gap-4 md:grid-cols-2">
+        <section className="min-w-0 rounded-(--r-card) bg-(--surface-2) p-4">
+          <HostPart onSlotsChanged={onSlotsChanged ?? noop} />
+        </section>
+        <section className="min-w-0 rounded-(--r-card) bg-(--surface-2) p-4">
+          <ClientPart onConnected={onConnected ?? noop} />
+        </section>
+      </div>
+    </WorkDialog>
+  )
+}
+const noop = () => {}

@@ -1,65 +1,222 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
-import { CircleDashedIcon, FlaskConicalIcon, FolderIcon, LayoutGridIcon, ListIcon, SearchIcon, UserPlusIcon, UsersIcon } from 'lucide-react'
-import { cn } from '@/lib/utils'
+// 직원·조직 › 직원 목록 (시안 docs/design-refresh/renewal/report/a/staff.js).
+// PC: 목록 320 + 프로필 상세 (+ 넓은 PC 오른쪽 240: 오늘 요약 · 사무실) / 태블릿: 목록 42% + 프로필 / 폰: 목록 한 칸 → 프로필 새 화면.
+// 목록 = '처리 대기 · 대표 확인 필요'(확인 기다림·문제) → '그 밖의 직원 · 급한 순'. 위 '직원 목록 / 팀 구성' 탭은 묶음 탭 줄(NavTabs: dashboard·org)이 그린다.
+// 상황: loading(뼈대) · empty(직원 0명) · 문제(맨 위 띠 + 실패 상자) · 많음(구역 건수·모두 보기·팀 거르기) · 결과 없음(필터 지우기)
+import { useEffect, useMemo, useState } from 'react'
+import { CoffeeIcon, FilterIcon, HourglassIcon, PlayIcon, SearchIcon, UserPlusIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { NativeSelect } from '@/components/ui/select'
+import { Page } from '@/components/ui/page'
+import { cn } from '@/lib/utils'
 import { useOffice, useWorkMode } from '@/store'
-import { countByStatus, matchesStaffFilter, type SummaryKey } from '@shared/dashboard'
 import type { LogEntry, Staff } from '@shared/types'
-import { fmtNumber, t } from '@shared/i18n'
-import { summaryParts, type SummaryPartKind } from '@shared/staffCard'
-import { AlertBar } from './AlertBar'
-import { AddStaffCard, StaffCard } from './StaffCard'
+import { fmtNumber, t, type TKey } from '@shared/i18n'
+import { roleLabel } from '@shared/roleLabel'
+import { inboxItems, pendingQueue } from '@shared/todayQueue'
+import { Banner, ToneMark, type Tone } from './staffPanel/parts'
+import { DetailHint, EmptyCard, Face, LoadingNote, MoreLink, Pane, SectionHead, SkDetail, SkRows, SplitLayout } from './today/parts'
 import { StaffRow } from './StaffRow'
-import { useStaffView } from './staffView'
-import { STATUS_META, useNow } from './status'
-import { isAwaitingTeam } from '@shared/delegation'
-import { IconText } from '@/components/duo-icon'
+import { StaffProfile, retryStaff } from './staffList/StaffProfile'
+import { EMPTY_FILTER, MANY_STAFF, REST_PAGE, TEAM_ALL, TEAM_NONE, isFilterOn, matchesStaff, splitStaff, statusCounts, type StaffFilter, type StaffStatusFilter } from './staffView'
+import { useNow } from './status'
 
-const STATUS_ORDER: Record<Staff['status'], number> = { waiting: 0, error: 1, netWait: 2, working: 2, idle: 3, offline: 4 }
-// 급한 순: 확인 기다림 → 문제 → 일하는 중(팀원 일 기다리는 리더 포함) → 쉬는 중 → 퇴근
-const urgencyOf = (s: Staff) => (isAwaitingTeam(s) ? STATUS_ORDER.working : STATUS_ORDER[s.status])
-const byUrgency = (a: Staff, b: Staff) => urgencyOf(a) - urgencyOf(b)
+const STATUS_LABEL: Record<Exclude<StaffStatusFilter, 'all'>, TKey> = {
+  wait: 'v3staff.badge.wait',
+  err: 'v3staff.badge.err',
+  work: 'v3staff.badge.work',
+  rest: 'v3staff.badge.rest',
+}
+const SUMMARY_TONE: Record<Exclude<StaffStatusFilter, 'all'>, Tone> = { wait: 'wait', err: 'err', work: 'info', rest: 'neutral' }
+const SUMMARY_ORDER = ['err', 'wait', 'work', 'rest'] as const
 
-const SUMMARY_TONE: Record<SummaryPartKind, string> = { working: 'text-status-working', waiting: 'text-status-waiting', error: 'text-status-error', idle: '', offline: '' }
-
-/** 한 문장 요약 — 굵은 조각을 누르면 그 상태만 보기(다시 누르면 전체). 퇴근은 필터가 없어 글자만 */
-function SummarySentence({ staff, filter, onFilter, action }: { staff: Staff[]; filter: SummaryKey | null; onFilter: (key: SummaryKey | null) => void; action: ReactNode }) {
-  const { total, parts } = summaryParts(staff)
-  const doneToday = useTodayDoneCount()
+export function Dashboard() {
+  const isLoaded = useOffice((s) => s.isLoaded)
+  const allStaff = useOffice((s) => s.staff)
+  const teams = useOffice((s) => s.teams)
+  const tasks = useOffice((s) => s.tasks)
+  const setHireOpen = useOffice((s) => s.setHireOpen)
   const setView = useOffice((s) => s.setView)
+  const now = useNow(30_000)
+  // 빠른 대화 임시 직원은 직원 목록·인원 수에서 뺀다 (빠른 대화 목록에서 따로 본다)
+  const staff = useMemo(() => allStaff.filter((s) => !s.isQuick), [allStaff])
+  const hiredTeams = useMemo(() => teams.filter((tm) => tm.kind === 'hired'), [teams])
+
+  const [filter, setFilter] = useState<StaffFilter>(EMPTY_FILTER)
+  const [restLimit, setRestLimit] = useState(REST_PAGE)
+  const [selId, setSelId] = useState<string | null>(null)
+  const [isPhoneDetail, setIsPhoneDetail] = useState(false)
+  const doneToday = useTodayDoneCount()
+
+  const counts = useMemo(() => statusCounts(staff), [staff])
+  const filtered = useMemo(() => staff.filter((s) => matchesStaff(s, filter, roleLabel(s.role), hiredTeams)), [staff, filter, hiredTeams])
+  const { need, rest } = useMemo(() => splitStaff(filtered), [filtered])
+  const shownRest = rest.slice(0, restLimit)
+  const isMany = staff.length > MANY_STAFF
+  const isFiltered = isFilterOn(filter)
+  const errored = staff.filter((s) => s.status === 'error')
+
+  // 고른 직원이 없어지면(퇴사 등) 목록 맨 위 직원으로
+  const cur = staff.find((s) => s.id === selId) ?? need[0] ?? rest[0] ?? null
+  useEffect(() => {
+    if (selId && !staff.some((s) => s.id === selId)) {
+      setSelId(null)
+      setIsPhoneDetail(false)
+    }
+  }, [selId, staff])
+  const open = (id: string) => {
+    setSelId(id)
+    setIsPhoneDetail(true)
+  }
+  const update = (patch: Partial<StaffFilter>) => {
+    setFilter((f) => ({ ...f, ...patch }))
+    setRestLimit(REST_PAGE)
+  }
+  const clearFilter = () => update(EMPTY_FILTER)
+
   return (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-      <p className="min-w-0 flex-1 text-sm leading-relaxed">
-        {t('staffCard.summary.total', { n: total })}{' '}
-        {parts.map(({ kind, count }, i) => (
-          <span key={kind}>
-            {i > 0 && <span className="text-muted-foreground"> · </span>}
-            {kind === 'offline' ? (
-              <span className="text-muted-foreground">{t('staffCard.summary.offline', { n: count })}</span>
-            ) : (
-              <button
-                type="button"
-                aria-pressed={filter === kind}
-                title={t('staffCard.summary.filterHint')}
-                onClick={() => onFilter(filter === kind ? null : kind)}
-                className={cn('focus-ring rounded font-semibold underline-offset-4 hover:underline', SUMMARY_TONE[kind], filter === kind && 'underline')}
-              >
-                {t(`staffCard.summary.${kind}`, { n: count })}
-              </button>
-            )}
-          </span>
-        ))}
-        {doneToday > 0 && (
-          <>
-            <span className="text-muted-foreground"> · </span>
-            <button type="button" onClick={() => setView('report')} className="focus-ring text-primary rounded font-semibold underline-offset-4 hover:underline">
-              {t('alertBar.doneToday', { n: fmtNumber(doneToday) })} ›
-            </button>
-          </>
-        )}
-      </p>
-      {action}
+    <Page
+      title={t('navGroup.staffOrg')}
+      description={isLoaded ? t('v3staff.desc', { n: fmtNumber(staff.length) }) : undefined}
+      actions={
+        <Button onClick={() => setHireOpen(true)}>
+          <UserPlusIcon /> {t('v3staff.add')}
+        </Button>
+      }
+    >
+      {!isLoaded ? (
+        <StaffLoading />
+      ) : staff.length === 0 ? (
+        <SplitLayout
+          list={<EmptyCard face={<Face staff={null} size={48} />} title={t('v3staff.empty.title')} desc={t('v3staff.empty.desc')} action={<Button onClick={() => setHireOpen(true)}><UserPlusIcon /> {t('v3staff.add')}</Button>} />}
+          detail={<DetailHint title={t('v3staff.hint.title')} desc={t('v3staff.hint.desc')} />}
+          aside={<StaffAside staff={staff} doneToday={doneToday} onPick={open} />}
+        />
+      ) : (
+        <div className="flex flex-col gap-4">
+          {errored.length > 0 && (
+            <Banner
+              tone="err"
+              title={errored.length === 1 ? t('v3staff.banner.one', { name: errored[0].name }) : t('v3staff.banner.many', { n: errored.length })}
+              desc={t('v3staff.banner.desc')}
+              actions={
+                errored.length === 1 ? (
+                  <Button variant="secondary" onClick={() => retryStaff(errored[0], tasks)}>
+                    {t('pending.retry')}
+                  </Button>
+                ) : (
+                  <Button variant="secondary" onClick={() => update({ status: 'err' })}>
+                    {t('v3staff.banner.see')}
+                  </Button>
+                )
+              }
+            />
+          )}
+          <SplitLayout
+            list={
+              <Pane>
+                <div className="flex flex-wrap items-baseline justify-between gap-2 pr-4">
+                  <SectionHead title={t('v3staff.list.title')} n={staff.length} />
+                  {doneToday > 0 && <MoreLink onClick={() => setView('report')}>{t('v3staff.list.doneToday', { n: fmtNumber(doneToday) })}</MoreLink>}
+                </div>
+                {/* 요약 줄 — 누르면 그 상태만 (다시 누르면 전체) */}
+                <div className="phone:text-base flex flex-wrap gap-x-3 gap-y-1 px-4 pb-3 text-[13px] leading-5">
+                  {SUMMARY_ORDER.filter((k) => counts[k] > 0).map((k) => (
+                    <button
+                      key={k}
+                      type="button"
+                      aria-pressed={filter.status === k}
+                      onClick={() => update({ status: filter.status === k ? 'all' : k })}
+                      className={cn('focus-ring text-muted-foreground phone:min-h-12 min-h-7 rounded hover:underline', filter.status === k && 'text-foreground underline')}
+                    >
+                      <ToneMark tone={SUMMARY_TONE[k]} className="mr-1 inline-block" />
+                      {t(STATUS_LABEL[k])} <b className="text-foreground tabular-nums">{fmtNumber(counts[k])}</b>
+                    </button>
+                  ))}
+                </div>
+                {/* 찾기 + 거르기 (많으면 팀 거르기도) */}
+                <div className="flex flex-wrap gap-2 px-4 pb-3">
+                  <div className="relative min-w-0 flex-[1_1_180px]">
+                    <SearchIcon aria-hidden className="text-muted-foreground pointer-events-none absolute top-1/2 left-4 z-10 size-4 -translate-y-1/2" />
+                    <Input value={filter.query} onChange={(e) => update({ query: e.target.value })} placeholder={t('v3staff.search')} aria-label={t('v3staff.search')} className="h-10 pl-10" />
+                  </div>
+                  <label className="relative inline-flex items-center">
+                    <FilterIcon aria-hidden className="text-muted-foreground pointer-events-none absolute left-4 size-4" />
+                    <NativeSelect value={filter.status} onChange={(e) => update({ status: e.target.value as StaffStatusFilter })} aria-label={t('v3staff.filter.status')} className="h-10 pl-10">
+                      <option value="all">{t('v3staff.filter.statusAll')}</option>
+                      {SUMMARY_ORDER.map((k) => (
+                        <option key={k} value={k}>
+                          {t('v3staff.filter.statusIs', { name: t(STATUS_LABEL[k]) })}
+                        </option>
+                      ))}
+                    </NativeSelect>
+                  </label>
+                  {(isMany || hiredTeams.length > 1 || filter.team !== TEAM_ALL) && hiredTeams.length > 0 && (
+                    <label className="relative inline-flex items-center">
+                      <FilterIcon aria-hidden className="text-muted-foreground pointer-events-none absolute left-4 size-4" />
+                      <NativeSelect value={filter.team} onChange={(e) => update({ team: e.target.value })} aria-label={t('v3staff.filter.team')} className="h-10 pl-10">
+                        <option value={TEAM_ALL}>{t('v3staff.filter.teamAll')}</option>
+                        {hiredTeams.map((tm) => (
+                          <option key={tm.id} value={tm.id}>
+                            {t('v3staff.filter.teamIs', { name: tm.name })}
+                          </option>
+                        ))}
+                        <option value={TEAM_NONE}>{t('v3staff.filter.teamNone')}</option>
+                      </NativeSelect>
+                    </label>
+                  )}
+                </div>
+                {filtered.length === 0 ? (
+                  <div className="flex flex-col items-start gap-2 border-t border-(--line) p-4">
+                    <span className="text-muted-foreground phone:text-base text-sm">{t(isFiltered ? 'v3staff.noMatch' : 'v3staff.empty.title')}</span>
+                    {isFiltered && (
+                      <Button variant="outline" onClick={clearFilter}>
+                        {t('v3staff.clearFilter')}
+                      </Button>
+                    )}
+                  </div>
+                ) : (
+                  <>
+                    {need.length > 0 && (
+                      <>
+                        <Band label={t('v3staff.grp.need')} n={isMany ? need.length : undefined} isWait />
+                        {need.map((s) => (
+                          <StaffRow key={s.id} staff={s} isSelected={cur?.id === s.id} onSelect={open} />
+                        ))}
+                      </>
+                    )}
+                    {rest.length > 0 && (
+                      <>
+                        <Band label={t('v3staff.grp.rest')} n={isMany ? rest.length : undefined} />
+                        {shownRest.map((s) => (
+                          <StaffRow key={s.id} staff={s} isSelected={cur?.id === s.id} onSelect={open} />
+                        ))}
+                      </>
+                    )}
+                    {rest.length > shownRest.length && (
+                      <div className="border-t border-(--line) px-4">
+                        <MoreLink onClick={() => setRestLimit(rest.length)}>{t('v3staff.more', { total: fmtNumber(filtered.length), n: fmtNumber(rest.length - shownRest.length) })}</MoreLink>
+                      </div>
+                    )}
+                  </>
+                )}
+              </Pane>
+            }
+            detail={cur ? <StaffProfile key={cur.id} staff={cur} now={now} isPhoneOpen={isPhoneDetail} onBack={() => setIsPhoneDetail(false)} /> : <DetailHint title={t('v3staff.hint.title')} desc={t('v3staff.hint.desc')} />}
+            aside={<StaffAside staff={staff} doneToday={doneToday} onPick={open} />}
+          />
+        </div>
+      )}
+    </Page>
+  )
+}
+
+/** 구역 머리 (시안 .staff-grp): 처리 대기는 노란 바탕 */
+function Band({ label, n, isWait = false }: { label: string; n?: number; isWait?: boolean }) {
+  return (
+    <div className={cn('phone:text-base flex justify-between gap-2 border-t border-(--line) px-4 pt-2.5 pb-1.5 text-xs font-bold', isWait ? 'bg-(--wait-bg) text-(--wait)' : 'text-muted-foreground bg-(--surface-2)')}>
+      <span className="min-w-0">{label}</span>
+      {n != null && <span className="shrink-0 tabular-nums">{t('v3staff.grp.n', { n: fmtNumber(n) })}</span>}
     </div>
   )
 }
@@ -72,7 +229,14 @@ function useTodayDoneCount() {
   const today = startOfToday(useNow(60_000))
   const [base, setBase] = useState<LogEntry[]>([])
   useEffect(() => {
-    void window.office.timeline(today).then(setBase)
+    let isActive = true
+    void window.office
+      .timeline(today)
+      .then((logs) => isActive && setBase(logs))
+      .catch(() => {})
+    return () => {
+      isActive = false
+    }
   }, [today])
   return useMemo(() => {
     const ids = new Set(base.filter((l) => l.type === 'result').map((l) => l.id))
@@ -81,172 +245,86 @@ function useTodayDoneCount() {
   }, [base, liveLogs, today])
 }
 
-type GroupKind = 'team' | 'lab' | 'project' | 'none'
-const GROUP_ICON = { team: UsersIcon, lab: FlaskConicalIcon, project: FolderIcon, none: CircleDashedIcon } as const
-const GROUP_EMOJI: Record<GroupKind, string> = { team: '', lab: '🧪 ', project: '📁 ', none: '' }
-/** 직원 목록 상태 필터 — 급한 순 (문제는 문제가 있을 때만 붙는다) */
-const STATUS_FILTERS: SummaryKey[] = ['waiting', 'working', 'idle']
-
-/** 직원 목록(A안): 위 알림 줄(문제·요금제, 있을 때만) → 한 문장 요약 → 팀별 명함 카드를 급한 순으로 + '＋ 직원 추가' */
-export function Dashboard() {
-  // 빠른 대화 임시 직원은 직원 목록·인원 수에서 뺀다 (빠른 대화 목록에서 따로 본다)
+/** 오른쪽 칸(넓은 PC, 좁으면 목록 아래): 오늘 요약(끝낸 일·확인 필요) · 사무실(얼굴 — 누르면 그 직원 프로필) */
+function StaffAside({ staff, doneToday, onPick }: { staff: Staff[]; doneToday: number; onPick: (id: string) => void }) {
   const allStaff = useOffice((s) => s.staff)
-  const staff = useMemo(() => allStaff.filter((s) => !s.isQuick), [allStaff])
-  const teams = useOffice((s) => s.teams)
-  const selectedId = useOffice((s) => s.selectedId)
-  const select = useOffice((s) => s.select)
-  const setHireOpen = useOffice((s) => s.setHireOpen)
-  const labs = useOffice((s) => s.labs)
+  const tasks = useOffice((s) => s.tasks)
+  const runs = useOffice((s) => s.runs)
+  const meetings = useOffice((s) => s.meetings)
+  const setView = useOffice((s) => s.setView)
   const isWorkMode = useWorkMode()
-  const [groupBy, setGroupBy] = useState<'team' | 'lab'>('team')
-  const [filter, setFilter] = useState<SummaryKey | null>(null)
-  const [query, setQuery] = useState('')
-  const [staffView, setStaffView] = useStaffView()
-
-  const counts = useMemo(() => countByStatus(staff), [staff])
-
-  type Group = { key: string; kind: GroupKind; label: string; color: string | null; leadId: string | null; members: Staff[] }
-  const byTeam: Group[] = [
-    ...teams.filter((tm) => tm.kind === 'hired').map((tm): Group => ({ key: tm.id, kind: 'team', label: tm.name, color: tm.color, leadId: tm.leadId, members: staff.filter((s) => s.teamId === tm.id) })),
-    { key: 'none', kind: 'none', label: t('dashboard.group.noTeam'), color: null, leadId: null, members: staff.filter((s) => s.kind === 'hired' && !teams.some((tm) => tm.id === s.teamId)) },
-    ...teams.filter((tm) => tm.kind === 'project').map((tm): Group => ({ key: tm.id, kind: 'project', label: tm.name, color: tm.color, leadId: null, members: staff.filter((s) => s.teamId === tm.id) })),
-  ]
-  // 랩 보기: 한 사람이 여러 랩에 나올 수 있다
-  const byLab: Group[] = [
-    ...labs.map((l): Group => ({ key: l.id, kind: 'lab', label: l.name, color: l.color, leadId: l.leadId, members: staff.filter((s) => l.memberIds.includes(s.id)) })),
-    { key: 'none', kind: 'none', label: t('dashboard.group.noLab'), color: null, leadId: null, members: staff.filter((s) => s.kind === 'hired' && s.labIds.length === 0) },
-  ]
-  // 이름 검색·상태 필터(요약 줄·알림 줄에서 골라도 같다)는 직원 격자에만 적용한다
-  const groups = (groupBy === 'team' ? byTeam : byLab).map((g) => ({ ...g, members: g.members.filter((s) => matchesStaffFilter(s, query, filter)) })).filter((g) => g.members.length > 0)
-  const isFiltered = filter !== null || query.trim() !== ''
-  const clearFilter = () => {
-    setFilter(null)
-    setQuery('')
-  }
-  const statusFilters: SummaryKey[] = counts.error > 0 || filter === 'error' ? ['waiting', 'error', 'working', 'idle'] : STATUS_FILTERS
-  const hasHired = staff.some((s) => s.kind === 'hired')
-
+  // 확인 필요 = 결재함 처리 대기와 같은 수
+  const waiting = useMemo(() => inboxItems(pendingQueue({ staff: allStaff, tasks, runs, meetings })).length, [allStaff, tasks, runs, meetings])
+  const counts = statusCounts(staff)
   return (
-    <div className="@container phone:p-4 h-full overflow-y-auto p-6">
-      <div className="flex min-w-0 flex-col gap-6">
-        {!hasHired && (
-          <div className="text-muted-foreground flex flex-col items-start gap-3 rounded-xl border border-dashed p-6 text-sm">
-            {t('dashboard.empty.noStaff')}
-            <Button size="sm" onClick={() => setHireOpen(true)}>
-              <UserPlusIcon /> {t('dashboard.hireStaff')}
-            </Button>
-          </div>
-        )}
-
-        {hasHired && <AlertBar staff={staff} onShowErrors={() => setFilter('error')} />}
-
-        {hasHired && (
-          <SummarySentence
-            staff={staff}
-            filter={filter}
-            onFilter={setFilter}
-            action={
-              <Button size="sm" onClick={() => setHireOpen(true)}>
-                <UserPlusIcon /> {t('staffCard.add.title')}
-              </Button>
-            }
-          />
-        )}
-
-        <div className="flex min-w-0 flex-col gap-4">
-          <div className="flex flex-wrap items-center gap-2">
-            <h2 className="text-sm font-semibold">{t('dashboard.staffTitle')}</h2>
-            <div className="relative">
-              <SearchIcon className="text-muted-foreground pointer-events-none absolute top-1/2 left-2 size-3.5 -translate-y-1/2" />
-              <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('dashboard.searchName')} aria-label={t('dashboard.searchName')} className="h-7 w-40 pl-7 text-xs" />
-            </div>
-            <div className="bg-muted flex w-fit rounded-lg p-0.5">
-              {[null, ...statusFilters].map((st) => (
-                <button
-                  key={st ?? 'all'}
-                  type="button"
-                  aria-pressed={filter === st}
-                  onClick={() => setFilter(st)}
-                  className={cn('focus-ring rounded-md px-2.5 py-1 text-xs font-medium', filter === st ? 'bg-background shadow-sm' : 'text-muted-foreground')}
-                >
-                  {st ? STATUS_META[st].label : t('dashboard.filterAll')} <span className="tabular-nums opacity-70">{st ? counts[st] : staff.length}</span>
-                </button>
-              ))}
-            </div>
-            <div className="bg-muted ml-auto flex w-fit rounded-lg p-0.5">
-              {(['team', 'lab'] as const).map((g) => (
-                <button
-                  key={g}
-                  type="button"
-                  onClick={() => setGroupBy(g)}
-                  className={cn('focus-ring rounded-md px-3 py-1 text-xs font-medium', groupBy === g ? 'bg-background shadow-sm' : 'text-muted-foreground')}
-                >
-                  {g === 'team' ? t('dashboard.groupBy.team') : t('dashboard.groupBy.lab')}
-                </button>
-              ))}
-            </div>
-            {/* 카드 / 목록 보기 — 폰은 카드만 (전환 버튼을 숨기므로 그 기기에는 목록이 저장되지 않는다) */}
-            <div className="bg-muted phone:hidden flex w-fit rounded-lg p-0.5">
-              {(['cards', 'list'] as const).map((v) => {
-                const Icon = v === 'cards' ? LayoutGridIcon : ListIcon
-                const label = v === 'cards' ? t('dashboard.view.cards') : t('dashboard.view.list')
-                return (
-                  <button
-                    key={v}
-                    type="button"
-                    aria-label={label}
-                    aria-pressed={staffView === v}
-                    title={label}
-                    onClick={() => setStaffView(v)}
-                    className={cn('focus-ring rounded-md px-2 py-1', staffView === v ? 'bg-background shadow-sm' : 'text-muted-foreground')}
-                  >
-                    <Icon className="size-3.5" />
-                  </button>
-                )
-              })}
-            </div>
-          </div>
-          {isFiltered && groups.length === 0 && (
-            <div className="text-muted-foreground flex flex-col items-start gap-3 rounded-xl border border-dashed p-6 text-sm">
-              {t('dashboard.empty.noMatch')}
-              <Button size="sm" variant="outline" onClick={clearFilter}>
-                {t('dashboard.clearFilter')}
-              </Button>
-            </div>
-          )}
-          {groups.map((g, gi) => {
-            const isLastGroup = gi === groups.length - 1
-            const Icon = GROUP_ICON[g.kind]
-            return (
-              <section key={g.key} className="flex flex-col gap-3">
-                <h3 className="flex items-center gap-2 text-sm font-semibold">
-                  {isWorkMode ? (
-                    <Icon className={cn('size-4 shrink-0', !g.color && 'text-muted-foreground')} style={g.color ? { color: g.color } : undefined} />
-                  ) : (
-                    <span className={cn('size-2.5 rounded-full', !g.color && 'bg-muted-foreground')} style={g.color ? { background: g.color } : undefined} />
-                  )}
-                  {!isWorkMode && <IconText text={GROUP_EMOJI[g.kind]} size={14} />}{g.label}
-                  <span className="text-muted-foreground font-normal">{g.members.length}</span>
-                </h3>
-                {staffView === 'list' ? (
-                  <div className="bg-card flex flex-col divide-y overflow-hidden rounded-xl border">
-                    {[...g.members].sort(byUrgency).map((s) => (
-                      <StaffRow key={s.id} staff={s} isLead={g.leadId === s.id} isLab={g.kind === 'lab'} isSelected={s.id === selectedId} onSelect={select} />
-                    ))}
-                  </div>
-                ) : (
-                  <div className="grid grid-cols-[repeat(auto-fill,minmax(260px,1fr))] gap-3">
-                    {[...g.members].sort(byUrgency).map((s) => (
-                      <StaffCard key={s.id} staff={s} isLead={g.leadId === s.id} isLab={g.kind === 'lab'} isSelected={s.id === selectedId} onSelect={select} />
-                    ))}
-                    {isLastGroup && !isFiltered && <AddStaffCard onClick={() => setHireOpen(true)} />}
-                  </div>
-                )}
-              </section>
-            )
-          })}
+    <>
+      <Pane pad>
+        <h3 className="phone:text-base m-0 mb-2 text-[15px] leading-[22px] font-semibold">{t('v3staff.aside.today')}</h3>
+        <div className="grid grid-cols-2 gap-2">
+          <Stat label={t('v3staff.aside.done')} n={doneToday} />
+          <Stat label={t('v3staff.aside.wait')} n={waiting} />
         </div>
-      </div>
+        <MoreLink onClick={() => setView('gallery')}>{t('v3staff.aside.toResults')}</MoreLink>
+      </Pane>
+      {staff.length > 0 && (
+        <Pane pad>
+          <div className="mb-2 flex items-center justify-between gap-2">
+            <h3 className="phone:text-base m-0 text-[15px] leading-[22px] font-semibold">{t('v3staff.aside.office')}</h3>
+            {!isWorkMode && <MoreLink onClick={() => setView('map')}>{t('v3staff.aside.officeOpen')}</MoreLink>}
+          </div>
+          <div className="flex flex-wrap gap-1.5 rounded-(--r-in) bg-(--surface-2) p-2.5">
+            {staff.slice(0, 12).map((s) => (
+              <button key={s.id} type="button" title={s.name} aria-label={s.name} onClick={() => onPick(s.id)} className="focus-ring relative rounded-full">
+                <Face staff={s} size={28} />
+                <span aria-hidden className={`absolute -right-0.5 -bottom-0.5 size-2.5 rounded-full ring-2 ring-(--surface-2) ${s.status === 'working' ? 'bg-(--ok)' : s.status === 'error' ? 'bg-(--err)' : s.status === 'waiting' || s.approvals.length ? 'bg-(--wait)' : 'bg-(--status-idle)'}`} />
+              </button>
+            ))}
+          </div>
+          <div className="text-muted-foreground phone:text-base mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs">
+            <span className="inline-flex items-center gap-1">
+              <PlayIcon aria-hidden className="size-3" /> {t('v3staff.badge.work')} {fmtNumber(counts.work)}
+            </span>
+            <span className="inline-flex items-center gap-1">
+              <HourglassIcon aria-hidden className="size-3" /> {t('v3staff.badge.wait')} {fmtNumber(counts.wait)}
+            </span>
+            <span className="inline-flex items-center gap-1">
+              <CoffeeIcon aria-hidden className="size-3" /> {t('v3staff.badge.rest')} {fmtNumber(counts.rest)}
+            </span>
+          </div>
+        </Pane>
+      )}
+    </>
+  )
+}
+
+function Stat({ label, n }: { label: string; n: number }) {
+  return (
+    <div className="rounded-(--r-in) bg-(--surface-2) px-3 py-2.5">
+      <span className="text-muted-foreground phone:text-base block text-xs">{label}</span>
+      <b className="text-2xl leading-8 font-bold tabular-nums">{fmtNumber(n)}</b>
+    </div>
+  )
+}
+
+/** 불러오는 중: 한 줄 + 목록 4줄·프로필·오른쪽 뼈대 */
+function StaffLoading() {
+  return (
+    <div className="flex flex-col gap-4">
+      <LoadingNote text={t('v3staff.loading')} />
+      <SplitLayout
+        list={
+          <Pane>
+            <SectionHead title={t('v3staff.list.title')} />
+            <SkRows n={4} />
+          </Pane>
+        }
+        detail={<SkDetail tall={96} />}
+        aside={
+          <Pane pad aria-hidden className="flex flex-col gap-2.5">
+            <span className="block h-40 rounded-md bg-(--surface-2)" />
+          </Pane>
+        }
+      />
     </div>
   )
 }

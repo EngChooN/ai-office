@@ -1,30 +1,15 @@
-import { useMemo, type CSSProperties } from 'react'
-import { HelperChip } from '@/components/helper-badge'
-import { PlusIcon } from 'lucide-react'
+// 직원 얼굴·작은 표시 부품 — 여러 화면이 같이 쓴다. 옛 명함 카드(카드 격자)는 2.0 직원 목록(목록 + 프로필)으로 바뀌어 없앴다
+import { type CSSProperties } from 'react'
 import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { initialTextClass } from '@/lib/initialText'
 import { avatarUrl } from '@/map/sprites'
 import { useOffice, useWorkMode } from '@/store'
-import { currentTask, formatElapsed, initials } from '@shared/dashboard'
+import { formatElapsed, initials } from '@shared/dashboard'
 import type { Staff } from '@shared/types'
 import { STATUS_META, statusMetaOf, useNow } from './status'
-import { t, tr } from '@shared/i18n'
-import { roleLabel } from '@shared/roleLabel'
+import { t } from '@shared/i18n'
 import { unreadLabel } from '@shared/unreadReports'
-import { AutonomyBadge } from './Autonomy'
-import { isAwaitingTeam } from '@shared/delegation'
-import { cardAction, nowLine, roleInfo, type CardAction } from '@shared/staffCard'
-
-interface Props {
-  staff: Staff
-  isLead?: boolean
-  /** 랩 묶음에서 보일 때 — 리더 표시를 '랩장'으로 */
-  isLab?: boolean
-  isSelected: boolean
-  onSelect: (id: string) => void
-}
 
 const ELAPSED_TICK_MS = 60_000
 
@@ -114,145 +99,4 @@ export function Elapsed({ staff, className }: { staff: Staff; className?: string
   if (staff.status === 'offline' || !staff.statusSince) return null
   const tone = staff.status === 'waiting' || staff.status === 'error' ? STATUS_META[staff.status].text : 'text-muted-foreground'
   return <span className={cn('text-[11px] whitespace-nowrap tabular-nums', tone, className)}>{formatElapsed(Math.max(0, now - staff.statusSince))}</span>
-}
-
-/** 카드 왼쪽 띠·테두리를 상태색으로 — 멀리서도 상태가 구분되게. 퇴근은 흐리게 */
-const CARD_TONE: Record<Staff['status'], string> = {
-  working: 'shadow-[inset_3px_0_0_var(--status-working)]',
-  waiting: 'border-status-waiting/60 shadow-[inset_3px_0_0_var(--status-waiting)]',
-  error: 'border-status-error/60 shadow-[inset_3px_0_0_var(--status-error)]',
-  netWait: 'border-status-waiting/40',
-  idle: '',
-  offline: 'opacity-60 hover:opacity-100',
-}
-
-const ACTION_CLASS: Record<Exclude<CardAction, 'none'>, string> = {
-  confirm: 'bg-status-waiting text-background hover:bg-status-waiting/90',
-  retry: 'bg-status-error text-white hover:bg-status-error/90 dark:bg-(--danger-fill) dark:hover:bg-(--danger-fill)/90',
-  assign: '',
-}
-
-/** 직원 명함 카드(A안): 머리 · 상태 · 지금 하는 일(문장) · 시킬 수 있는 일 예시 3개 · 강조 버튼 1개 + '자세히 ›' */
-export function StaffCard({ staff, isLead = false, isLab = false, isSelected, onSelect }: Props) {
-  const tasks = useOffice((s) => s.tasks)
-  const team = useOffice((s) => s.teams.find((tm) => tm.id === staff.teamId))
-  const setStaffDraft = useOffice((s) => s.setStaffDraft)
-  const openStaffApprovals = useOffice((s) => s.openStaffApprovals)
-  const task = useMemo(() => (staff.kind === 'hired' ? currentTask(tasks, staff.id, staff.queuedTaskIds) : null), [tasks, staff.kind, staff.id, staff.queuedTaskIds])
-  const action = cardAction(staff)
-  const info = roleInfo(staff.role)
-  const tone = isAwaitingTeam(staff) ? 'working' : staff.status
-  const meta = statusMetaOf(staff)
-  // 패널을 열고 지시창을 채운다(빈 글이면 열기만) — 보내기는 대표가
-  const openWith = (text: string) => {
-    onSelect(staff.id)
-    setStaffDraft({ staffId: staff.id, text })
-  }
-  const handleAction = () => {
-    // 결재·질문을 기다리면 결재 탭으로 바로 연다
-    if (action === 'confirm') openStaffApprovals(staff.id)
-    else if (action === 'retry') openWith(t('staffCard.retryDraft'))
-    else openWith('')
-  }
-  return (
-    <div
-      className={cn(
-        'bg-card relative flex w-full min-w-0 flex-col gap-2.5 rounded-xl border p-3.5 text-left',
-        CARD_TONE[tone],
-        isSelected && 'ring-primary ring-2',
-      )}
-    >
-      <button type="button" onClick={() => onSelect(staff.id)} className="focus-ring -m-1 flex min-w-0 items-center gap-2.5 rounded-lg p-1 text-left">
-        <Avatar avatar={staff.avatar} name={staff.name} teamId={staff.teamId} />
-        <div className="min-w-0 flex-1">
-          <div className="flex min-w-0 items-center gap-1.5 text-sm font-bold">
-            <span className="min-w-0 truncate">{staff.name}</span>
-            {isLead && <LeadMark isLab={isLab} />}
-            {staff.isPractice && <PracticeBadge />}
-            <UnreadBadge staff={staff} />
-            {staff.isAutonomous && <AutonomyBadge className="shrink-0" />}
-          </div>
-          <div className="text-muted-foreground flex min-w-0 items-center gap-1.5 text-xs">
-            <span className="truncate">{roleLabel(staff.role)}</span>
-            {team && (
-              <span
-                className="text-foreground shrink-0 truncate rounded px-1.5 text-[10px] font-semibold"
-                style={{
-                  background: `color-mix(in oklab, ${team.color} 18%, var(--card))`,
-                }}
-              >
-                {team.name}
-              </span>
-            )}
-            {staff.kind === 'external' && (
-              <Badge variant="outline" className="h-4 px-1.5 text-[10px]">
-                {t('staffCard.external')}
-              </Badge>
-            )}
-          </div>
-        </div>
-      </button>
-      <div className={cn('flex items-center gap-1.5 text-xs font-medium', meta.text)}>
-        <span className={cn('size-2 shrink-0 rounded-full', meta.dot, tone === 'working' && 'animate-pulse motion-reduce:animate-none')} />
-        {meta.label}
-        <HelperChip staff={staff} />
-        <Elapsed staff={staff} className="font-normal" />
-      </div>
-      <div className="bg-background rounded-lg px-2.5 py-1.5 text-xs leading-relaxed">
-        <span className="text-muted-foreground block text-[10px] font-bold">{t('staffCard.nowLabel')}</span>
-        <span className="line-clamp-2 break-words">{tr(nowLine(staff, task))}</span>
-      </div>
-      {action !== 'none' && (
-        <div>
-          <span className="text-muted-foreground mb-1 block text-[10px] font-bold">{t('staffCard.canLabel')}</span>
-          <div className="flex flex-wrap gap-1">
-            {info.exampleKeys.map((k) => (
-              <button
-                key={k}
-                type="button"
-                title={t('staffCard.exampleTitle')}
-                onClick={() => openWith(t(k))}
-                className="focus-ring hover:bg-accent hover:text-foreground text-muted-foreground phone:min-h-9 phone:px-3 phone:text-xs rounded-full border px-2 py-0.5 text-[11px]"
-              >
-                {t(k)}
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
-      <div className="mt-auto flex items-center gap-1.5">
-        {action !== 'none' && (
-          <Button size="sm" className={cn('phone:h-9 h-7 px-2.5 text-xs', ACTION_CLASS[action])} onClick={handleAction}>
-            {t(`staffCard.action.${action}`)}
-          </Button>
-        )}
-        {(action === 'confirm' || action === 'retry') && (
-          <Button size="sm" variant="outline" className="phone:h-9 h-7 px-2.5 text-xs" onClick={() => openWith('')}>
-            {t('staffCard.action.assign')}
-          </Button>
-        )}
-        <button type="button" onClick={() => onSelect(staff.id)} className="focus-ring text-muted-foreground hover:text-foreground phone:min-h-9 ml-auto rounded px-1 text-xs">
-          {t('staffCard.details')}
-        </button>
-      </div>
-    </div>
-  )
-}
-
-/** 마지막 칸 '＋ 직원 추가' 빈자리 */
-export function AddStaffCard({ onClick }: { onClick: () => void }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="focus-ring text-muted-foreground hover:bg-accent/50 flex min-h-48 flex-col items-center justify-center gap-1.5 rounded-xl border-2 border-dashed p-4 text-center text-xs"
-    >
-      <span className="bg-accent text-primary grid size-9 place-items-center rounded-full">
-        <PlusIcon className="size-5" />
-      </span>
-      <b className="text-foreground text-sm">{t('staffCard.add.title')}</b>
-      {t('staffCard.add.hint')}
-      <span className="text-[11px]">{t('staffCard.add.roles')}</span>
-    </button>
-  )
 }

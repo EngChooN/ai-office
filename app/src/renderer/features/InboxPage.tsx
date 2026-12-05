@@ -86,6 +86,14 @@ export function InboxPage() {
     setSel({ kind: 'pending', key: `plan:${planFocus}` })
     useOffice.getState().openPlanInInbox(null)
   }, [planFocus])
+  // 직원 프로필 등 '결재함에서 보기'로 왔으면 그 결재를 고른다 (shared/todayQueue.ts 결재 줄 key = ap:id)
+  const approvalFocus = useOffice((s) => s.approvalFocus)
+  useEffect(() => {
+    if (!approvalFocus) return
+    setTab('pending')
+    setSel({ kind: 'pending', key: `ap:${approvalFocus}` })
+    useOffice.getState().openApprovalInInbox(null)
+  }, [approvalFocus])
 
   const nameOf = (id: string | null) => (id ? (staffById.get(id)?.name ?? '') : '')
   const filtered = items.filter((it) => (group === 'all' || groupOfItem(it) === group) && (!owner || it.staffId === owner) && matchesQuery([itemView(it, ctx).title, nameOf(it.staffId)], query))

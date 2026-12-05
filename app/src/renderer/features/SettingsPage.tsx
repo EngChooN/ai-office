@@ -1,35 +1,45 @@
-import { useEffect, useLayoutEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useState, type ComponentType, type ReactNode } from 'react'
+import { Building2Icon, LinkIcon, SettingsIcon, SlidersHorizontalIcon, SparklesIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { Switch } from '@/components/ui/switch'
+import { Chip } from '@/components/ui/chip'
 import { Input } from '@/components/ui/input'
 import { NativeSelect } from '@/components/ui/select'
 import { Page } from '@/components/ui/page'
+import { Segmented } from '@/components/ui/segmented'
 import { cn } from '@/lib/utils'
 import { useOffice } from '@/store'
-import { HAS_DESK_PET, IS_WINDOWS, osText, trayPlace } from '@/lib/platform'
+import { HAS_DESK_PET, IS_WINDOWS, trayPlace } from '@/lib/platform'
 import { PcOnlyState } from '@/components/pc-only-state'
 import { IS_REMOTE_SCREEN } from '@/shell'
-import { ConnectSection } from './connect/ConnectSection'
-import { SECTION_ID } from './settingsSections'
+import { ConnectCards } from './connect/ConnectSection'
+import { ADV_SECTIONS, SECTION_ID } from './settingsSections'
 import { QuickApprovalToggle } from './QuickChat'
-import { PROVIDER_SECTION_ID, ProviderSection } from './ProviderCards'
-import { COMPANY_LEVELS, type DayNight, type HooksStatus, type Settings, type ThemeId } from '@shared/types'
+import { InternalAiRow, PROVIDER_SECTION_ID, ProviderAccountCard } from './ProviderCards'
+import { COMPANY_LEVELS, type DayNight, type HooksStatus, type ThemeId } from '@shared/types'
 import type { UiMode } from '@shared/uiTheme'
 import { moreTourCount } from './CoachTour'
 import { showToast } from '@/lib/toast'
 import { PET_OPACITY_RANGE, PET_SIZE_RANGE, petOpacity, petSize } from '@shared/deskPet'
 import { officeOf } from '@shared/officeLevel'
-import { ApprovalRulesList, AutoApproveSection } from './AutoApprove'
-import { UpdateSection } from './AppUpdate'
+import { ToolListDialog } from './knowhow/ToolDialogs'
+import { AUTO_APPROVE_SECTION_ID, ApprovalRulesList, AutoApproveSection } from './AutoApprove'
+import { AppVersionRow } from './AppUpdate'
 import { DemoDaySettings } from './results/DemoDaySettings'
-import { updateActions } from '@/lib/update'
+import { FeedbackButton } from './FeedbackButton'
+import { DonateButton } from './DonateButton'
+import { AdvBox, CardGrid, FullRow, Hint, SavedProvider, SetCard, SetFoot, SetRow, SwitchRow, useMarkSaved, useSaveSetting } from './settingsKit'
 import { LANG_NAMES, LANGS, t, type LangSetting, type TKey } from '@shared/i18n'
 
-const THEMES: { value: ThemeId; labelKey: TKey; swatch: string[] }[] = [
-  { value: 'wood', labelKey: 'settingsPage.theme.wood', swatch: ['#e8e8ee', '#d8b48a', '#a9b4cc'] },
-  { value: 'mint', labelKey: 'settingsPage.theme.mint', swatch: ['#e2f0ec', '#cfb894', '#9cc4bc'] },
-  { value: 'pastel', labelKey: 'settingsPage.theme.pastel', swatch: ['#f4ecf2', '#e8c8a8', '#c8b8dc'] },
-  { value: 'night', labelKey: 'settingsPage.theme.night', swatch: ['#3a3e52', '#6a5240', '#4a4a6a'] },
+// 설정 (시안 report/a/settings.js, dev-plan §3 settings): 분류 5개(일반 · AI·업무 · 사무실 · 연결 · 고급 설정).
+// PC(본문 900 이상)는 왼쪽 분류 200 + 카드 2칸, 좁은 창·폰은 위 가로 칩 + 카드 1칸.
+// 처음 쓰는 사람에게 필요한 것만 첫 화면에 두고, 앞으로의 규칙(자동 승인)·아껴 쓰기·빠른 대화·여러 PC·연결 방식·앱 밖 직원은
+// 각 분류 아래 '고급 설정' 접기와 '고급 설정' 분류에 모은다. 바꾸면 그 줄에 "✓ 저장했어요 · 14:20".
+
+const THEMES: { value: ThemeId; labelKey: TKey }[] = [
+  { value: 'wood', labelKey: 'settingsPage.theme.wood' },
+  { value: 'mint', labelKey: 'settingsPage.theme.mint' },
+  { value: 'pastel', labelKey: 'settingsPage.theme.pastel' },
+  { value: 'night', labelKey: 'settingsPage.theme.night' },
 ]
 const DAY_NIGHT: { value: DayNight; labelKey: TKey }[] = [
   { value: 'auto', labelKey: 'settingsPage.dayNight.auto' },
@@ -45,20 +55,22 @@ const UI_MODES: { value: UiMode; labelKey: TKey }[] = [
   { value: 'dark', labelKey: 'settingsPage.uiMode.dark' },
 ]
 
-type Category = 'general' | 'ai' | 'office' | 'connect'
-const CATEGORIES: { id: Category; labelKey: TKey }[] = [
-  { id: 'general', labelKey: 'settingsPage.cat.general' },
-  { id: 'ai', labelKey: 'settingsPage.cat.ai' },
-  { id: 'office', labelKey: 'settingsPage.cat.office' },
-  { id: 'connect', labelKey: 'settingsPage.cat.connect' },
+type Category = 'general' | 'ai' | 'office' | 'connect' | 'advanced'
+const CATEGORIES: { id: Category; labelKey: TKey; Icon: ComponentType<{ className?: string }> }[] = [
+  { id: 'general', labelKey: 'settingsPage.cat.general', Icon: SettingsIcon },
+  { id: 'ai', labelKey: 'settingsPage.cat.ai', Icon: SparklesIcon },
+  { id: 'office', labelKey: 'settingsPage.cat.office', Icon: Building2Icon },
+  { id: 'connect', labelKey: 'settingsPage.cat.connect', Icon: LinkIcon },
+  { id: 'advanced', labelKey: 'v3set.cat.advanced', Icon: SlidersHorizontalIcon },
 ]
-/** 바로가기로 여는 섹션 → 그 섹션이 있는 분류 (섹션을 다른 분류로 옮기면 여기도 같이) */
+/** 바로가기로 여는 섹션 → 그 섹션이 있는 분류 (섹션을 다른 분류로 옮기면 여기도 같이). 고급 접기 안이면 settingsSections ADV_SECTIONS */
 const SECTION_CATEGORY: Record<string, Category> = {
   [PROVIDER_SECTION_ID]: 'ai',
   [SECTION_ID.workMode]: 'general',
   [SECTION_ID.tray]: 'general',
+  [SECTION_ID.deskPet]: 'general',
   [SECTION_ID.workHours]: 'ai',
-  [SECTION_ID.deskPet]: 'office',
+  [AUTO_APPROVE_SECTION_ID]: 'ai',
   [SECTION_ID.remote]: 'connect',
   [SECTION_ID.hooks]: 'connect',
 }
@@ -74,35 +86,13 @@ export function requestSettingsSection(id: string) {
 /** 개발 서버(http://localhost)로 띄운 개발 빌드인지 — 설치본은 file://로 열린다 */
 const IS_DEV_BUILD = window.location.protocol === 'http:'
 
-/** 개발용: 사무실을 다른 레벨로 그려 본다. 회사 경험치·자금은 그대로다 */
-function LevelPreview() {
+const IX_PREVIEWS = ['handoff', 'review', 'help', 'celebrate', 'chat', 'coffee', 'wave'] as const
+
+/** 개발용: 사무실을 다른 레벨로 그려 보기 · 직원 상호작용 7종 실행 (회사 경험치·업무에는 영향 없음) */
+function DevPreviewCards() {
   const company = useOffice((s) => s.company)
   const previewLevel = useOffice((s) => s.previewLevel)
   const setPreviewLevel = useOffice((s) => s.setPreviewLevel)
-  return (
-    <Section title={t('settingsPage.levelPreview.title')} description={t('settingsPage.levelPreview.desc', { level: company.level })}>
-      <div className="flex flex-wrap items-center gap-1.5">
-        {/* 20단계라 버튼 대신 선택 상자 */}
-        <NativeSelect value={previewLevel ?? ''} onChange={(e) => setPreviewLevel(e.target.value ? Number(e.target.value) : null)} className="h-8 text-xs" aria-label={t('settingsPage.levelPreview.label')}>
-          <option value="">{t('settingsPage.levelPreview.real', { level: company.level })}</option>
-          {COMPANY_LEVELS.map((l, i) => (
-            <option key={l.title} value={i + 1}>
-              {t('settingsPage.levelPreview.option', { level: i + 1, title: l.title, floors: officeOf(i + 1).floors })}
-            </option>
-          ))}
-        </NativeSelect>
-        <Button size="sm" variant="outline" className="h-8 text-xs" onClick={() => setPreviewLevel(null)} disabled={previewLevel === null}>
-          {t('settingsPage.levelPreview.reset')}
-        </Button>
-      </div>
-    </Section>
-  )
-}
-
-const IX_PREVIEWS = ['handoff', 'review', 'help', 'celebrate', 'chat', 'coffee', 'wave'] as const
-
-/** 개발용: 직원 상호작용 7종을 지도에서 바로 실행해 본다 (쿨다운 무시, 업무·저장에는 영향 없음) */
-function InteractionPreview() {
   const setView = useOffice((s) => s.setView)
   const [isMissing, setMissing] = useState(false)
   const run = (kind: (typeof IX_PREVIEWS)[number]) => {
@@ -117,56 +107,453 @@ function InteractionPreview() {
     )
   }
   return (
-    <Section title={t('settingsPage.ixPreview.title')} description={t('settingsPage.ixPreview.desc')}>
-      <div className="flex flex-wrap items-center gap-1.5">
-        {IX_PREVIEWS.map((kind) => (
-          <Button key={kind} size="sm" variant="outline" className="h-8 text-xs" onClick={() => run(kind)}>
-            {t(`settingsPage.ixPreview.${kind}`)}
+    <>
+      <SetCard title={t('settingsPage.levelPreview.title')} desc={t('settingsPage.levelPreview.desc', { level: company.level })}>
+        <SetRow label={t('settingsPage.levelPreview.label')}>
+          {/* 20단계라 버튼 대신 선택 상자 */}
+          <NativeSelect value={previewLevel ?? ''} onChange={(e) => setPreviewLevel(e.target.value ? Number(e.target.value) : null)} aria-label={t('settingsPage.levelPreview.label')}>
+            <option value="">{t('settingsPage.levelPreview.real', { level: company.level })}</option>
+            {COMPANY_LEVELS.map((l, i) => (
+              <option key={l.title} value={i + 1}>
+                {t('settingsPage.levelPreview.option', { level: i + 1, title: l.title, floors: officeOf(i + 1).floors })}
+              </option>
+            ))}
+          </NativeSelect>
+          <Button size="sm" variant="outline" onClick={() => setPreviewLevel(null)} disabled={previewLevel === null}>
+            {t('settingsPage.levelPreview.reset')}
           </Button>
-        ))}
-      </div>
-      {isMissing && <p className="text-muted-foreground text-xs">{t('settingsPage.ixPreview.missing')}</p>}
-    </Section>
+        </SetRow>
+      </SetCard>
+      <SetCard title={t('settingsPage.ixPreview.title')} desc={t('settingsPage.ixPreview.desc')}>
+        <SetFoot>
+          {IX_PREVIEWS.map((kind) => (
+            <Button key={kind} size="sm" variant="outline" onClick={() => run(kind)}>
+              {t(`settingsPage.ixPreview.${kind}`)}
+            </Button>
+          ))}
+          {isMissing && <Hint className="basis-full">{t('settingsPage.ixPreview.missing')}</Hint>}
+        </SetFoot>
+      </SetCard>
+    </>
   )
 }
 
-function Section({ id, title, description, detail, children }: { id?: string; title: string; description?: string; detail?: string; children: React.ReactNode }) {
-  return (
-    <section id={id} className="bg-card flex max-w-3xl scroll-mt-4 flex-col gap-3 rounded-xl border p-4">
-      <div>
-        <h2 className="font-semibold">{title}</h2>
-        {description && <p className="text-muted-foreground text-xs">{description}</p>}
-        {detail && (
-          <details className="text-muted-foreground mt-1 text-[11px]">
-            <summary className="cursor-pointer">{t('settingsPage.detailTitle')}</summary>
-            <p className="mt-1">{detail}</p>
-          </details>
-        )}
-      </div>
-      {children}
-    </section>
-  )
-}
+// ── 일반 ──
 
-/** 설정·꾸미기: 왼쪽 분류(일반·AI·업무·사무실·연결) → 오른쪽엔 고른 분류의 항목만 */
-export function SettingsPage() {
+function GeneralCards() {
   const settings = useOffice((s) => s.settings)
-  const [hooks, setHooks] = useState<HooksStatus | null>(null)
-  const [isBusy, setIsBusy] = useState(false)
-  const update = (patch: Partial<Settings>) => void window.office.updateSettings(patch)
+  const save = useSaveSetting()
+  return (
+    <>
+      <SetCard title={t('v3set.card.screen')}>
+        <SetRow rowKey="language" label={t('settings.language.title')} desc={t('settings.language.desc')}>
+          <NativeSelect value={settings.language} onChange={(e) => save('language', { language: e.target.value as LangSetting })} aria-label={t('settings.language.label')}>
+            <option value="auto">{t('settings.language.auto')}</option>
+            {LANGS.map((l) => (
+              <option key={l} value={l}>
+                {LANG_NAMES[l]}
+              </option>
+            ))}
+          </NativeSelect>
+        </SetRow>
+        {/* 화면 모드는 휴대폰에서도 바꾼다 — PC 설정 하나를 같이 쓴다 (main/remoteGuard.ts) */}
+        <SetRow rowKey="uiMode" label={t('settingsPage.uiMode.title')} desc={IS_REMOTE_SCREEN ? t('settingsPage.uiMode.sharedWithPc') : t('settingsPage.uiMode.desc')}>
+          <Segmented aria-label={t('settingsPage.uiMode.title')} value={settings.uiMode} onValueChange={(uiMode) => save('uiMode', { uiMode })} options={UI_MODES.map((m) => ({ value: m.value, label: t(m.labelKey) }))} />
+        </SetRow>
+      </SetCard>
+      <SetCard title={t('v3set.card.work')}>
+        <SwitchRow id={SECTION_ID.workMode} rowKey="isWorkMode" label={t('settingsPage.workMode.title')} desc={t('v3set.workMode.desc')} checked={settings.isWorkMode} onChange={(v) => save('isWorkMode', { isWorkMode: v })} />
+        {/* 왼쪽 메뉴 스위치(Sidebar WorkModeRow)는 PC 창에만 있다 */}
+        {!IS_REMOTE_SCREEN && (
+          <SetFoot>
+            <Hint>{t('v3set.workMode.hint')}</Hint>
+          </SetFoot>
+        )}
+      </SetCard>
+      {/* 로그인 시 켜기·메뉴바(트레이)·바탕화면 비서는 PC 데스크톱 기능이라 휴대폰·원격 화면에선 숨긴다. 로그인 켜기는 설치본만 등록된다 */}
+      {!IS_REMOTE_SCREEN && (
+        <SetCard title={t('v3set.card.computer')} desc={t('v3set.card.computerDesc')}>
+          <SwitchRow rowKey="launchAtLogin" label={t('v3set.login.label')} desc={t('v3set.login.desc')} checked={settings.launchAtLogin} onChange={(v) => save('launchAtLogin', { launchAtLogin: v })} />
+          <SwitchRow id={SECTION_ID.tray} rowKey="isTrayOn" label={t('v3set.tray.label', { place: trayPlace() })} desc={t('v3set.tray.desc', { place: trayPlace() })} checked={settings.isTrayOn} onChange={(v) => save('isTrayOn', { isTrayOn: v })} />
+          {HAS_DESK_PET && (
+            <SwitchRow
+              id={SECTION_ID.deskPet}
+              rowKey="isDeskPetOn"
+              label={t('v3set.pet.label')}
+              desc={t('v3set.pet.desc')}
+              checked={settings.isDeskPetOn}
+              onChange={(v) => save('isDeskPetOn', { isDeskPetOn: v })}
+              extra={
+                window.officeDeskPet && (
+                  <Button size="sm" variant="ghost" onClick={() => void window.officeDeskPet?.summon()} title={t('deskPet.summonHint')}>
+                    {t('v3set.pet.preview')}
+                  </Button>
+                )
+              }
+            />
+          )}
+        </SetCard>
+      )}
+      <AppInfoCard />
+    </>
+  )
+}
+
+/** 앱 정보: 버전·새 버전 확인 → 안내 다시 보기 → 피드백·후원 */
+function AppInfoCard() {
+  const isWorkMode = useOffice((s) => s.settings.isWorkMode)
   const requestTour = useOffice((s) => s.requestTour)
   const requestPractice = useOffice((s) => s.requestPractice)
   const hasPractice = useOffice((s) => Boolean(s.tutorial?.hasPractice))
-  const [category, setCategory] = useState<Category>('general')
-  const [scrollTo, setScrollTo] = useState<string | null>(null)
+  const update = (patch: Parameters<typeof window.office.updateSettings>[0]) => void window.office.updateSettings(patch)
+  return (
+    <SetCard title={t('v3set.card.appInfo')}>
+      <AppVersionRow />
+      <SetFoot>
+        {/* 처음 안내·연습은 PC에서만 (휴대폰·원격 화면은 둘러보기·힌트만) */}
+        {!IS_REMOTE_SCREEN && (
+          <Button variant="outline" size="sm" onClick={() => update({ isOnboarded: false })}>
+            {t('settingsPage.guide.onboarding')}
+          </Button>
+        )}
+        <Button variant="outline" size="sm" onClick={requestTour}>
+          {t('helpMenu.tour', { n: moreTourCount(isWorkMode) })}
+        </Button>
+        {!IS_REMOTE_SCREEN && (
+          <Button variant="outline" size="sm" onClick={requestPractice}>
+            {t('settingsPage.guide.practice')}
+          </Button>
+        )}
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => {
+            update({ seenHints: [], isHintsOff: false })
+            showToast(t('helpMenu.hintsResetToast'))
+          }}
+        >
+          {t('helpMenu.hintsReset')}
+        </Button>
+        {hasPractice && !IS_REMOTE_SCREEN && (
+          <Button variant="ghost" size="sm" className="text-muted-foreground" onClick={() => void window.office.tutorialCleanup()}>
+            {t('tutorial.done.cleanup')}
+          </Button>
+        )}
+      </SetFoot>
+      {!IS_REMOTE_SCREEN && (
+        <SetFoot>
+          <span className="phone:text-base contents [&>button]:min-h-10 [&>button]:text-[13px] [&>button]:font-semibold phone:[&>button]:min-h-12 phone:[&>button]:text-base">
+            <FeedbackButton />
+            <DonateButton />
+          </span>
+        </SetFoot>
+      )}
+    </SetCard>
+  )
+}
 
-  // 바로가기(requestSettingsSection): 그 섹션의 분류로 바꾸고, 그려진 뒤 스크롤
+/** 일반 › 고급: 바탕화면 비서 크기·투명도 */
+function GeneralAdvCards() {
+  const settings = useOffice((s) => s.settings)
+  const save = useSaveSetting()
+  if (IS_REMOTE_SCREEN || !HAS_DESK_PET) return null
+  return (
+    <SetCard title={t('v3set.card.petLook')} desc={t('deskPet.settingHint')}>
+      <SetRow rowKey="deskPetSize" label={t('deskPet.size')}>
+        <RangeInput min={PET_SIZE_RANGE.min} max={PET_SIZE_RANGE.max} step={PET_SIZE_RANGE.step} value={petSize(settings.deskPetSize)} onChange={(v) => save('deskPetSize', { deskPetSize: v })} label={t('deskPet.size')} valueText={`${petSize(settings.deskPetSize)}px`} />
+      </SetRow>
+      <SetRow rowKey="deskPetOpacity" label={t('deskPet.opacity')}>
+        <RangeInput min={PET_OPACITY_RANGE.min} max={PET_OPACITY_RANGE.max} step={PET_OPACITY_RANGE.step} value={petOpacity(settings.deskPetOpacity)} onChange={(v) => save('deskPetOpacity', { deskPetOpacity: v })} label={t('deskPet.opacity')} valueText={`${petOpacity(settings.deskPetOpacity)}%`} />
+      </SetRow>
+    </SetCard>
+  )
+}
+
+/** 슬라이더 (시안 .settings-range): 손잡이 누름 칸 40(PC)·48(폰) + 오른쪽 값 */
+function RangeInput({ min, max, step = 1, value, onChange, label, valueText }: { min: number; max: number; step?: number; value: number; onChange: (v: number) => void; label: string; valueText: string }) {
+  return (
+    <span className="flex w-[260px] max-w-full items-center gap-3">
+      <input type="range" min={min} max={max} step={step} value={value} onChange={(e) => onChange(Number(e.target.value))} aria-label={label} aria-valuetext={valueText} className="accent-primary phone:h-12 h-10 min-w-0 flex-1 cursor-pointer" />
+      <output className="phone:text-base min-w-12 text-right text-sm font-bold tabular-nums">{valueText}</output>
+    </span>
+  )
+}
+
+// ── AI·업무 ──
+
+function AiCards() {
+  const settings = useOffice((s) => s.settings)
+  const save = useSaveSetting()
+  const [isToolsOpen, setIsToolsOpen] = useState(false)
+  return (
+    <>
+      <ProviderAccountCard />
+      <SetCard title={t('v3set.card.report')}>
+        <SetRow rowKey="reportStyle" label={t('settingsPage.reportStyle.title')} desc={t('v3set.reportStyle.desc')}>
+          <Segmented
+            aria-label={t('settingsPage.reportStyle.title')}
+            value={settings.reportStyle ?? 'easy'}
+            onValueChange={(reportStyle) => save('reportStyle', { reportStyle })}
+            options={[
+              { value: 'easy', label: t('v3set.reportStyle.easy') },
+              { value: 'expert', label: t('v3set.reportStyle.expert') },
+            ]}
+          />
+        </SetRow>
+        <SwitchRow rowKey="isSecretaryBriefOn" label={t('settingsPage.secretaryBrief.title')} desc={t('settingsPage.secretaryBrief.desc')} checked={settings.isSecretaryBriefOn} onChange={(v) => save('isSecretaryBriefOn', { isSecretaryBriefOn: v })} />
+        <SwitchRow rowKey="isSecretaryWebOn" label={t('v3set.web.label')} desc={t('v3set.web.desc')} checked={settings.isSecretaryWebOn} onChange={(v) => save('isSecretaryWebOn', { isSecretaryWebOn: v })} />
+        {/* 시안 settings cat-ai: '연결한 서비스 [관리]' — 관리 창은 매뉴얼·지식 쪽 ToolListDialog (직원별 켜고 끄기는 직원 도구 탭) */}
+        <SetRow label={t('v3set.tools.label')} desc={t('v3set.tools.desc')}>
+          <Button size="sm" variant="outline" onClick={() => setIsToolsOpen(true)}>
+            {t('v3set.tools.manage')}
+          </Button>
+        </SetRow>
+      </SetCard>
+      <ToolListDialog open={isToolsOpen} onOpenChange={setIsToolsOpen} />
+    </>
+  )
+}
+
+/** AI·업무 › 고급: 쓸 AI 고르기 · 직원 화면 찍기 · 자동 승인 · 근무시간 · AI 사용량 · 빠른 대화 */
+function AiAdvCards() {
+  const settings = useOffice((s) => s.settings)
+  const save = useSaveSetting()
+  const markSaved = useMarkSaved()
+  const setWorkHours = (patch: Partial<typeof settings.workHours>) => save('workHours', { workHours: { ...settings.workHours, ...patch } })
+  return (
+    <>
+      <SetCard title={t('v3set.card.pickAi')} desc={t('v3set.card.pickAiDesc')}>
+        <InternalAiRow />
+      </SetCard>
+      <SetCard title={t('v3set.card.capture')}>
+        {/* 화면 찍기 허용은 PC에서만 (PC가 휴대폰에서 온 값을 버린다) */}
+        {IS_REMOTE_SCREEN ? (
+          <SetRow label={t('v3set.capture.label')} desc={t('v3set.capture.desc')}>
+            <PcOnlyState isOn={settings.isStaffCaptureOn} />
+          </SetRow>
+        ) : (
+          <SwitchRow rowKey="isStaffCaptureOn" label={t('v3set.capture.label')} desc={t('v3set.capture.desc')} checked={settings.isStaffCaptureOn} onChange={(v) => save('isStaffCaptureOn', { isStaffCaptureOn: v })} />
+        )}
+      </SetCard>
+      <SetCard title={t('v3set.card.auto')} desc={t('v3set.card.autoDesc')}>
+        <div className="border-t border-(--line) px-4 py-3">
+          <AutoApproveSection />
+        </div>
+        <SetRow label={t('rule.title')} desc={t('rule.desc')} after={<ApprovalRulesList />} />
+      </SetCard>
+      <SetCard id={SECTION_ID.workHours} title={t('settingsPage.workHours.title')} desc={t('settingsPage.workHours.desc')}>
+        <SwitchRow rowKey="workHoursOn" label={t('v3set.workHours.label')} checked={settings.workHours.isEnabled} onChange={(v) => void markSaved('workHoursOn', () => window.office.updateSettings({ workHours: { ...settings.workHours, isEnabled: v } }))} />
+        <SetRow rowKey="workHours" label={t('v3set.workHours.time')} isDisabled={!settings.workHours.isEnabled}>
+          <Input type="time" value={settings.workHours.start} onChange={(e) => e.target.value && setWorkHours({ start: e.target.value })} className="w-32" disabled={!settings.workHours.isEnabled} aria-label={t('v3set.workHours.start')} />
+          <span className="text-muted-foreground">~</span>
+          <Input type="time" value={settings.workHours.end} onChange={(e) => e.target.value && setWorkHours({ end: e.target.value })} className="w-32" disabled={!settings.workHours.isEnabled} aria-label={t('v3set.workHours.end')} />
+        </SetRow>
+      </SetCard>
+      <SetCard title={t('v3set.card.usage')}>
+        <SwitchRow
+          rowKey="tokenSaverMode"
+          label={t('v3set.saver.label')}
+          desc={t('v3set.saver.desc')}
+          checked={settings.tokenSaverMode === true}
+          onChange={(v) => save('tokenSaverMode', { tokenSaverMode: v })}
+          after={
+            <details className="phone:text-base text-xs">
+              <summary className="text-primary cursor-pointer font-semibold">{t('v3set.more')}</summary>
+              <p className="text-muted-foreground m-0 mt-1">{t('settingsPage.tokenSaver.desc')}</p>
+            </details>
+          }
+        />
+      </SetCard>
+      {/* 빠른 대화 시작 창의 '파일 고칠 때' 기본값 (휴대폰은 1차에서 빠른 대화가 없다) */}
+      {!IS_REMOTE_SCREEN && (
+        <SetCard title={t('quick.settings.title')} desc={t('quick.settings.desc')}>
+          <SetRow rowKey="quickApproval" label={t('quick.approval.label')} desc={t('v3set.quick.desc')}>
+            <QuickApprovalToggle value={settings.quickApproval ?? 'ask'} onChange={(quickApproval) => save('quickApproval', { quickApproval })} />
+          </SetRow>
+        </SetCard>
+      )}
+    </>
+  )
+}
+
+// ── 사무실 ──
+
+function OfficeCards() {
+  const settings = useOffice((s) => s.settings)
+  const setView = useOffice((s) => s.setView)
+  const setDecorating = useOffice((s) => s.setDecorating)
+  const save = useSaveSetting()
+  return (
+    <>
+      <SetCard title={t('v3set.card.look')}>
+        <SetRow rowKey="theme" label={t('v3set.theme.label')}>
+          <Segmented aria-label={t('v3set.theme.label')} className="flex-wrap rounded-(--r-in)" value={settings.theme} onValueChange={(theme) => save('theme', { theme })} options={THEMES.map((x) => ({ value: x.value, label: t(x.labelKey) }))} />
+        </SetRow>
+        <SetRow rowKey="dayNight" label={t('settingsPage.dayNight.title')}>
+          <NativeSelect value={settings.dayNight} onChange={(e) => save('dayNight', { dayNight: e.target.value as DayNight })} aria-label={t('settingsPage.dayNight.title')} className="max-w-full">
+            {DAY_NIGHT.map((d) => (
+              <option key={d.value} value={d.value}>
+                {t(d.labelKey)}
+              </option>
+            ))}
+          </NativeSelect>
+        </SetRow>
+        <SetRow rowKey="plants" label={t('v3set.plants.label')}>
+          <RangeInput min={0} max={MAX_PLANTS} value={settings.plants} onChange={(plants) => save('plants', { plants })} label={t('v3set.plants.label')} valueText={t('v3set.plants.n', { n: settings.plants })} />
+        </SetRow>
+        <SwitchRow rowKey="isChatterOn" label={t('settingsPage.chatter.title')} desc={t('v3set.chatter.desc')} checked={settings.isChatterOn} onChange={(v) => save('isChatterOn', { isChatterOn: v })} />
+      </SetCard>
+      {/* '배치 처음으로'는 지금 사무실에 효과가 없어 뺐다(dev-reference §6-4) — 꾸미기의 '전부 치우기'로 안내 */}
+      {!IS_REMOTE_SCREEN && (
+        <SetCard title={t('v3set.card.layout')}>
+          <SetRow label={t('v3set.layout.label')} desc={t('v3set.layout.desc')}>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => {
+                setView('map')
+                setDecorating(true)
+              }}
+            >
+              {t('v3set.layout.open')}
+            </Button>
+          </SetRow>
+        </SetCard>
+      )}
+      <SetCard title={t('gallery.demo.title')} desc={t('v2results.demoSettingsDesc')}>
+        <div className="phone:[&_*]:text-base border-t border-(--line) px-4 py-3">
+          <DemoDaySettings />
+        </div>
+      </SetCard>
+    </>
+  )
+}
+
+// ── 연결 › 고급: 앱 밖에서 일하는 직원 (이 PC의 다른 프로그램에서 일하는 AI — 다른 PC와는 상관없다) ──
+
+function OutsideStaffCard() {
+  const [hooks, setHooks] = useState<HooksStatus | null>(null)
+  const [isBusy, setIsBusy] = useState(false)
+  const markSaved = useMarkSaved()
+  useEffect(() => {
+    void window.office.hooksStatus().then(setHooks)
+  }, [])
+  const toggle = (key: 'hooks' | 'askHook', isOn: boolean) =>
+    void markSaved(key, async () => {
+      setIsBusy(true)
+      try {
+        setHooks(key === 'hooks' ? await window.office.setHooksInstalled(isOn) : await window.office.setAskHookInstalled(isOn))
+      } finally {
+        setIsBusy(false)
+      }
+    })
+  return (
+    <SetCard id={SECTION_ID.hooks} title={t('v3set.outside.title')} desc={t('v3set.outside.desc')}>
+      {IS_WINDOWS && (
+        <SetFoot>
+          <Hint>{t('settingsPage.notOnWindows')}</Hint>
+        </SetFoot>
+      )}
+      {IS_REMOTE_SCREEN ? (
+        <>
+          <SetRow label={t('v3set.outside.notify')}>
+            <PcOnlyState isOn={hooks?.installed} />
+          </SetRow>
+          <SetRow label={t('v3set.outside.ask')}>
+            <PcOnlyState isOn={hooks?.isAskInstalled} />
+          </SetRow>
+        </>
+      ) : (
+        <>
+          <SwitchRow rowKey="hooks" label={t('v3set.outside.notify')} desc={t('v3set.outside.notifyDesc')} checked={!!hooks?.installed} disabled={!hooks || isBusy} onChange={(v) => toggle('hooks', v)} />
+          <SwitchRow rowKey="askHook" label={t('v3set.outside.ask')} desc={t('v3set.outside.askDesc')} checked={!!hooks?.isAskInstalled} disabled={!hooks || isBusy} onChange={(v) => toggle('askHook', v)} />
+        </>
+      )}
+      <SetFoot>
+        <details className="phone:text-base min-w-0 flex-1 text-xs">
+          <summary className="text-primary phone:min-h-12 flex min-h-10 cursor-pointer items-center font-semibold">{t('v3set.more')}</summary>
+          <p className="text-muted-foreground m-0 mt-1">{t('settingsPage.hooks.desc')}</p>
+          <p className="text-muted-foreground m-0 mt-1">{t('settingsPage.hooks.detail')}</p>
+          <p className="text-muted-foreground m-0 mt-1">{t('settingsPage.askHook.detail')}</p>
+        </details>
+      </SetFoot>
+    </SetCard>
+  )
+}
+
+/** 분류 하나의 본문 */
+function CategoryBody({ category, isAdvOpen, onAdvOpenChange }: { category: Category; isAdvOpen: boolean; onAdvOpenChange: (v: boolean) => void }) {
+  const adv = (note: TKey, cards: ReactNode) => (
+    <AdvBox note={t(note)} isOpen={isAdvOpen} onOpenChange={onAdvOpenChange}>
+      {cards}
+    </AdvBox>
+  )
+  const hasGeneralAdv = !IS_REMOTE_SCREEN && HAS_DESK_PET
+  switch (category) {
+    case 'general':
+      return (
+        <>
+          <GeneralCards />
+          {hasGeneralAdv && adv('v3set.adv.note.general', <GeneralAdvCards />)}
+        </>
+      )
+    case 'ai':
+      return (
+        <>
+          <AiCards />
+          {adv('v3set.adv.note.ai', <AiAdvCards />)}
+        </>
+      )
+    case 'office':
+      return (
+        <>
+          <FullRow>
+            <Hint>{t('v3set.officeHidden')}</Hint>
+          </FullRow>
+          <OfficeCards />
+          {IS_DEV_BUILD && adv('v3set.adv.note.dev', <DevPreviewCards />)}
+        </>
+      )
+    case 'connect':
+      return <ConnectCards part="all" isAdvOpen={isAdvOpen} onAdvOpenChange={onAdvOpenChange} outsideCard={<OutsideStaffCard />} />
+    case 'advanced':
+      return (
+        <>
+          <FullRow>
+            <Hint>{t('v3set.adv.intro')}</Hint>
+          </FullRow>
+          <AiAdvCards />
+          <GeneralAdvCards />
+          <ConnectCards part="advanced" isAdvOpen={false} onAdvOpenChange={() => {}} />
+          <OutsideStaffCard />
+          {IS_DEV_BUILD && <DevPreviewCards />}
+        </>
+      )
+  }
+}
+
+/** 설정: 왼쪽 분류(PC) 또는 위 가로 칩(좁은 창·폰) → 고른 분류의 카드 */
+export function SettingsPage() {
+  const isWorkMode = useOffice((s) => s.settings.isWorkMode)
+  const [category, setCategory] = useState<Category>('general')
+  const [isAdvOpen, setIsAdvOpen] = useState(false)
+  const [scrollTo, setScrollTo] = useState<string | null>(null)
+  // 업무 모드에서는 사무실 분류를 숨긴다 (시안 cat-office)
+  const cats = CATEGORIES.filter((c) => !(isWorkMode && c.id === 'office'))
+  const shown: Category = isWorkMode && category === 'office' ? 'general' : category
+  const pick = (c: Category) => {
+    setCategory(c)
+    setIsAdvOpen(false)
+  }
+
+  // 바로가기(requestSettingsSection): 그 섹션의 분류로 바꾸고(고급 접기 안이면 펼치고), 그려진 뒤 스크롤
   useEffect(() => {
     const take = () => {
       if (!pendingSection) return
       const id = pendingSection
       pendingSection = null
       setCategory(SECTION_CATEGORY[id] ?? 'general')
+      setIsAdvOpen(ADV_SECTIONS.has(id))
       setScrollTo(id)
     }
     take()
@@ -175,308 +562,51 @@ export function SettingsPage() {
   }, [])
   useLayoutEffect(() => {
     if (!scrollTo) return
-    document.getElementById(scrollTo)?.scrollIntoView({ block: 'start', behavior: 'smooth' })
+    // 연결 카드는 상태를 읽은 뒤에 그려지므로 한 번 더 기다린다
+    const go = () => document.getElementById(scrollTo)?.scrollIntoView({ block: 'start', behavior: 'smooth' })
+    go()
+    const timer = setTimeout(go, 300)
     setScrollTo(null)
+    return () => clearTimeout(timer)
   }, [scrollTo, category])
 
-  useEffect(() => {
-    void window.office.hooksStatus().then(setHooks)
-  }, [])
-
-  const handleHooks = async () => {
-    if (!hooks) return
-    setIsBusy(true)
-    setHooks(await window.office.setHooksInstalled(!hooks.installed))
-    setIsBusy(false)
-  }
-
-  const handleAskHook = async () => {
-    if (!hooks) return
-    setIsBusy(true)
-    setHooks(await window.office.setAskHookInstalled(!hooks.isAskInstalled))
-    setIsBusy(false)
-  }
-
+  const catLabel = t(CATEGORIES.find((c) => c.id === shown)!.labelKey)
   return (
-    <Page title={t('nav.settings')} className="phone:flex-col narrow:flex-col narrow:gap-4 flex gap-6">
-      {/* 슬랙·디스코드처럼 왼쪽 분류 → 오른쪽엔 고른 분류만. 폰·좁은 본문은 위쪽 가로 탭(넘치면 가로로 밀어 본다) */}
-      <nav className="phone:static phone:w-auto phone:flex-row phone:overflow-x-auto narrow:static narrow:w-auto narrow:max-w-full narrow:flex-row narrow:overflow-x-auto narrow:p-1 narrow:-m-1 sticky top-(--page-head-h) flex w-40 shrink-0 flex-col gap-1 self-start" aria-label={t('nav.settings')}>
-        {CATEGORIES.map((c) => (
-          <button
-            key={c.id}
-            type="button"
-            onClick={() => setCategory(c.id)}
-            aria-current={category === c.id ? 'page' : undefined}
-            className={cn('text-muted-foreground hover:bg-accent hover:text-foreground shrink-0 rounded-full px-3 py-1.5 text-left text-sm whitespace-nowrap', category === c.id && 'bg-accent text-foreground font-semibold')}
-          >
-            {t(c.labelKey)}
-          </button>
-        ))}
-      </nav>
-      {/* h-fit: 스크롤 영역 높이로 늘어나면 카드가 열 밖으로 넘쳐 아래 여백이 스크롤 끝에 안 잡힌다 */}
-      <div className="flex h-fit min-w-0 flex-1 flex-col gap-4">
-        {category === 'general' && (
-          <>
-            <Section title={t('settings.language.title')} description={t('settings.language.desc')}>
-              <NativeSelect value={settings.language} onChange={(e) => update({ language: e.target.value as LangSetting })} className="h-8 w-full max-w-56 text-xs" aria-label={t('settings.language.label')}>
-                <option value="auto">{t('settings.language.auto')}</option>
-                {LANGS.map((l) => (
-                  <option key={l} value={l}>
-                    {LANG_NAMES[l]}
-                  </option>
-                ))}
-              </NativeSelect>
-            </Section>
-            <Section title={t('settingsPage.uiMode.title')} description={t('settingsPage.uiMode.desc')}>
-              <div className="bg-muted flex w-fit max-w-full flex-wrap gap-1 rounded-[1.25rem] p-1" role="radiogroup" aria-label={t('settingsPage.uiMode.title')}>
-                {UI_MODES.map((m) => (
-                  <button
-                    key={m.value}
-                    type="button"
-                    role="radio"
-                    aria-checked={settings.uiMode === m.value}
-                    onClick={() => update({ uiMode: m.value })}
-                    className={cn('text-muted-foreground focus-ring rounded-full px-4 py-1.5 text-xs whitespace-nowrap disabled:opacity-60', settings.uiMode === m.value && 'bg-card text-foreground font-semibold shadow-sm')}
-                  >
-                    {t(m.labelKey)}
-                  </button>
+    <Page title={t('nav.settings')} description={t('v3set.desc')}>
+      <SavedProvider>
+        <div className="grid grid-cols-1 items-start gap-4 @min-[900px]/page:grid-cols-[200px_minmax(0,1fr)] @min-[900px]/page:gap-6">
+          <nav aria-label={t('v3set.catNav')} className="sticky top-(--page-head-h) hidden flex-col gap-1 rounded-(--r-card) bg-(--surface) p-2 shadow-(--shadow-card) @min-[900px]/page:flex">
+            {cats.map(({ id, labelKey, Icon }) => (
+              <button
+                key={id}
+                type="button"
+                onClick={() => pick(id)}
+                aria-current={shown === id ? 'page' : undefined}
+                className={cn('focus-ring flex min-h-11 items-center gap-2 rounded-(--r-pill) px-3 text-left text-sm font-semibold hover:bg-(--fill)', shown === id && 'bg-(--fill) font-bold')}
+              >
+                <Icon className="size-[18px] shrink-0" />
+                {t(labelKey)}
+              </button>
+            ))}
+          </nav>
+          <div className="flex min-w-0 flex-col gap-4">
+            {/* 좁은 창·폰: 가로로 밀어 보는 칩 줄 (넘치면 끝이 흐려진다) */}
+            <div className="-mx-1 overflow-x-auto px-1 py-1 [mask-image:linear-gradient(to_right,transparent,#000_8px,#000_calc(100%-24px),transparent)] [scrollbar-width:none] @min-[900px]/page:hidden [&::-webkit-scrollbar]:hidden" role="group" aria-label={t('v3set.catNav')}>
+              <div className="flex w-max gap-2 pr-6">
+                {cats.map(({ id, labelKey }) => (
+                  <Chip key={id} selected={shown === id} onClick={() => pick(id)}>
+                    {t(labelKey)}
+                  </Chip>
                 ))}
               </div>
-              {/* 화면 모드는 휴대폰에서도 바꾼다 — PC 설정 하나를 같이 쓴다 (main/remoteGuard.ts) */}
-              {IS_REMOTE_SCREEN && <p className="text-muted-foreground text-xs">{t('settingsPage.uiMode.sharedWithPc')}</p>}
-            </Section>
-            <Section id={SECTION_ID.workMode} title={t('settingsPage.workMode.title')} description={t('settingsPage.workMode.desc')}>
-              <label className="flex items-center gap-2 text-sm">
-                <Switch checked={settings.isWorkMode} onCheckedChange={(v) => update({ isWorkMode: v })} /> {t('settingsPage.workMode.toggle')}
-              </label>
-              {/* 왼쪽 메뉴 스위치(Sidebar WorkModeRow)는 PC 창에만 있다 */}
-              {!IS_REMOTE_SCREEN && <p className="text-muted-foreground text-xs">{t('settingsPage.workMode.sidebarHint')}</p>}
-            </Section>
-            {/* 로그인 시 자동 실행·메뉴 막대(트레이)는 PC 데스크톱 기능이라 휴대폰·원격 화면에선 숨긴다 */}
-            {!IS_REMOTE_SCREEN && (
-              <>
-                {/* 개발 실행에서는 등록되지 않는다 (설치본만 로그인 항목에 들어간다) */}
-                <Section title={t('settingsPage.login.title')} description={t('settingsPage.login.desc')}>
-                  <label className="flex items-center gap-2 text-sm">
-                    <input type="checkbox" checked={settings.launchAtLogin} onChange={(e) => update({ launchAtLogin: e.target.checked })} /> {t('settingsPage.login.toggle')}
-                  </label>
-                </Section>
-                <Section id={SECTION_ID.tray} title={trayPlace()} description={osText(t('settingsPage.tray.desc.mac'), t('settingsPage.tray.desc.win'))}>
-                  <label className="flex items-center gap-2 text-sm">
-                    <input type="checkbox" checked={settings.isTrayOn} onChange={(e) => update({ isTrayOn: e.target.checked })} /> {t('settingsPage.tray.toggle', { place: trayPlace() })}
-                  </label>
-                </Section>
-              </>
-            )}
-            {updateActions.isAvailable && (
-              <Section title={t('update.section.title')} description={t('update.section.desc')}>
-                <UpdateSection />
-              </Section>
-            )}
-            <Section title={t('settingsPage.guide.title')} description={t('settingsPage.guide.desc')}>
-              <div className="flex flex-wrap gap-2">
-                {/* 처음 안내·연습은 PC에서만 (휴대폰·원격 화면은 둘러보기·힌트만) */}
-                {!IS_REMOTE_SCREEN && (
-                  <Button variant="outline" size="sm" onClick={() => update({ isOnboarded: false })}>
-                    {t('settingsPage.guide.onboarding')}
-                  </Button>
-                )}
-                <Button variant="outline" size="sm" onClick={requestTour}>
-                  {t('helpMenu.tour', { n: moreTourCount(settings.isWorkMode) })}
-                </Button>
-                {!IS_REMOTE_SCREEN && (
-                  <Button variant="outline" size="sm" onClick={requestPractice}>
-                    {t('settingsPage.guide.practice')}
-                  </Button>
-                )}
-                <Button variant="outline" size="sm" onClick={() => {
-                  update({ seenHints: [], isHintsOff: false })
-                  showToast(t('helpMenu.hintsResetToast'))
-                }}>
-                  {t('helpMenu.hintsReset')}
-                </Button>
-                {hasPractice && !IS_REMOTE_SCREEN && (
-                  <Button variant="ghost" size="sm" className="text-muted-foreground" onClick={() => void window.office.tutorialCleanup()}>
-                    {t('tutorial.done.cleanup')}
-                  </Button>
-                )}
-              </div>
-            </Section>
-          </>
-        )}
-        {category === 'ai' && (
-          <>
-            <Section id={PROVIDER_SECTION_ID} title={t('provider.section.title')} description={t('provider.section.desc')}>
-              <ProviderSection />
-            </Section>
-            <Section title={t('settingsPage.autoApprove.title')} description={t('settingsPage.autoApprove.desc')}>
-              <AutoApproveSection />
-            </Section>
-            <Section title={t('rule.title')} description={t('rule.desc')}>
-              <ApprovalRulesList />
-            </Section>
-            <Section id={SECTION_ID.workHours} title={t('settingsPage.workHours.title')} description={t('settingsPage.workHours.desc')}>
-              <label className="flex items-center gap-2 text-sm">
-                <input type="checkbox" checked={settings.workHours.isEnabled} onChange={(e) => update({ workHours: { ...settings.workHours, isEnabled: e.target.checked } })} /> {t('settingsPage.workHours.toggle')}
-              </label>
-              <div className="flex flex-wrap items-center gap-2 text-sm">
-                <Input type="time" value={settings.workHours.start} onChange={(e) => update({ workHours: { ...settings.workHours, start: e.target.value } })} className="w-28" disabled={!settings.workHours.isEnabled} />
-                ~
-                <Input type="time" value={settings.workHours.end} onChange={(e) => update({ workHours: { ...settings.workHours, end: e.target.value } })} className="w-28" disabled={!settings.workHours.isEnabled} />
-              </div>
-            </Section>
-            <Section title={t('settingsPage.staffCapture.title')} description={t('settingsPage.staffCapture.desc')}>
-              {/* 화면 캡처 허용은 PC에서만 (PC가 휴대폰에서 온 값을 버린다) */}
-              {IS_REMOTE_SCREEN ? (
-                <PcOnlyState isOn={settings.isStaffCaptureOn} />
-              ) : (
-                <label className="flex items-center gap-2 text-sm">
-                  <input type="checkbox" checked={settings.isStaffCaptureOn} onChange={(e) => update({ isStaffCaptureOn: e.target.checked })} /> {t('settingsPage.staffCapture.toggle')}
-                </label>
-              )}
-            </Section>
-            <Section title={t('settingsPage.secretaryBrief.title')} description={t('settingsPage.secretaryBrief.desc')}>
-              <label className="flex items-center gap-2 text-sm">
-                <input type="checkbox" checked={settings.isSecretaryBriefOn} onChange={(e) => update({ isSecretaryBriefOn: e.target.checked })} /> {t('settingsPage.secretaryBrief.toggle')}
-              </label>
-            </Section>
-            <Section title={t('settingsPage.secretaryWeb.title')} description={t('settingsPage.secretaryWeb.desc')}>
-              <label className="flex items-center gap-2 text-sm">
-                <input type="checkbox" checked={settings.isSecretaryWebOn} onChange={(e) => update({ isSecretaryWebOn: e.target.checked })} /> {t('settingsPage.secretaryWeb.toggle')}
-              </label>
-            </Section>
-            <Section title={t('settingsPage.tokenSaver.title')} description={t('settingsPage.tokenSaver.desc')}>
-              <label className="flex items-center gap-2 text-sm">
-                <input type="checkbox" checked={settings.tokenSaverMode === true} onChange={(e) => update({ tokenSaverMode: e.target.checked })} /> {t('settingsPage.tokenSaver.toggle')}
-              </label>
-            </Section>
-            {/* 빠른 대화 시작 창의 '파일 고칠 때' 기본값 (휴대폰은 1차에서 빠른 대화가 없다) */}
-            {!IS_REMOTE_SCREEN && (
-              <Section title={t('quick.settings.title')} description={t('quick.settings.desc')}>
-                <div className="flex items-center gap-3">
-                  <span className="text-sm">{t('quick.approval.label')}</span>
-                  <QuickApprovalToggle value={settings.quickApproval ?? 'ask'} onChange={(quickApproval) => update({ quickApproval })} />
-                </div>
-              </Section>
-            )}
-            <Section title={t('settingsPage.reportStyle.title')} description={t('settingsPage.reportStyle.desc')}>
-              <div className="space-y-1.5">
-                {(['easy', 'expert'] as const).map((style) => (
-                  <label key={style} className="flex items-center gap-2 text-sm">
-                    <input type="radio" name="reportStyle" checked={(settings.reportStyle ?? 'easy') === style} onChange={() => update({ reportStyle: style })} /> {t(`settingsPage.reportStyle.${style}`)}
-                  </label>
-                ))}
-                <p className="text-muted-foreground text-xs">{t('settingsPage.reportStyle.note')}</p>
-              </div>
-            </Section>
-          </>
-        )}
-        {category === 'office' && (
-          <>
-            <Section title={t('settingsPage.theme.title')}>
-              <div className="flex flex-wrap gap-3">
-                {THEMES.map((theme) => (
-                  <button
-                    key={theme.value}
-                    type="button"
-                    onClick={() => update({ theme: theme.value })}
-                    className={cn('flex flex-col gap-2 rounded-lg border-2 p-2', settings.theme === theme.value ? 'border-primary' : 'border-transparent bg-muted/40')}
-                  >
-                    <div className="flex overflow-hidden rounded">
-                      {theme.swatch.map((c) => (
-                        <span key={c} className="h-8 w-8" style={{ background: c }} />
-                      ))}
-                    </div>
-                    <span className="text-xs">{t(theme.labelKey)}</span>
-                  </button>
-                ))}
-              </div>
-            </Section>
-            <Section title={t('settingsPage.dayNight.title')}>
-              <div className="flex flex-wrap gap-2">
-                {DAY_NIGHT.map((d) => (
-                  <button key={d.value} type="button" onClick={() => update({ dayNight: d.value })} className={cn('rounded-md border px-3 py-1 text-xs', settings.dayNight === d.value && 'border-primary bg-accent')}>
-                    {t(d.labelKey)}
-                  </button>
-                ))}
-              </div>
-            </Section>
-            <Section title={t('settingsPage.props.title')}>
-              <label className="flex items-center gap-3 text-sm">
-                {t('settingsPage.props.plants', { n: settings.plants })}
-                <input type="range" min={0} max={MAX_PLANTS} value={settings.plants} onChange={(e) => update({ plants: Number(e.target.value) })} className="w-full max-w-48" />
-              </label>
-            </Section>
-            <Section title={t('settingsPage.chatter.title')}>
-              <label className="flex items-center gap-2 text-sm">
-                <input type="checkbox" checked={settings.isChatterOn} onChange={(e) => update({ isChatterOn: e.target.checked })} /> {t('settingsPage.props.chatter')}
-              </label>
-            </Section>
-            <Section title={t('gallery.demo.title')} description={t('v2results.demoSettingsDesc')}>
-              <DemoDaySettings />
-            </Section>
-            <Section title={t('settingsPage.layout.title')} description={t('settingsPage.layout.desc')}>
-              <Button variant="outline" size="sm" className="w-fit" onClick={() => update({ layout: {} })} disabled={Object.keys(settings.layout).length === 0}>
-                {t('settingsPage.layout.reset')}
-              </Button>
-            </Section>
-            {!IS_REMOTE_SCREEN && HAS_DESK_PET && (
-              <Section id={SECTION_ID.deskPet} title={t('deskPet.setting')} description={t('deskPet.settingHint')}>
-                <label className="flex items-center gap-2 text-sm">
-                  <input type="checkbox" checked={settings.isDeskPetOn} onChange={(e) => update({ isDeskPetOn: e.target.checked })} /> {t('deskPet.setting')}
-                </label>
-                <label className="flex items-center gap-3 text-sm">
-                  <span className="w-28 shrink-0">{t('deskPet.size')}</span>
-                  <input type="range" min={PET_SIZE_RANGE.min} max={PET_SIZE_RANGE.max} step={PET_SIZE_RANGE.step} value={petSize(settings.deskPetSize)} onChange={(e) => update({ deskPetSize: Number(e.target.value) })} className="w-full max-w-48" />
-                  <span className="text-muted-foreground w-14 tabular-nums">{petSize(settings.deskPetSize)}px</span>
-                </label>
-                <label className="flex items-center gap-3 text-sm">
-                  <span className="w-28 shrink-0">{t('deskPet.opacity')}</span>
-                  <input type="range" min={PET_OPACITY_RANGE.min} max={PET_OPACITY_RANGE.max} step={PET_OPACITY_RANGE.step} value={petOpacity(settings.deskPetOpacity)} onChange={(e) => update({ deskPetOpacity: Number(e.target.value) })} className="w-full max-w-48" />
-                  <span className="text-muted-foreground w-14 tabular-nums">{petOpacity(settings.deskPetOpacity)}%</span>
-                </label>
-                {window.officeDeskPet && (
-                  <div className="flex items-center gap-3 text-sm">
-                    <Button size="sm" variant="outline" onClick={() => void window.officeDeskPet?.summon()}>
-                      {t('deskPet.summon')}
-                    </Button>
-                    <span className="text-muted-foreground text-xs">{t('deskPet.summonHint')}</span>
-                  </div>
-                )}
-              </Section>
-            )}
-            {IS_DEV_BUILD && <LevelPreview />}
-            {IS_DEV_BUILD && <InteractionPreview />}
-          </>
-        )}
-        {category === 'connect' && (
-          <>
-            <Section id={SECTION_ID.remote} title={t('settingsPage.remote.title')} description={t('settingsPage.remote.desc')}>
-              <ConnectSection />
-            </Section>
-            <Section id={SECTION_ID.hooks} title={t('settingsPage.hooks.title')} description={t('settingsPage.hooks.desc')} detail={t('settingsPage.hooks.detail')}>
-              {IS_WINDOWS && <p className="text-muted-foreground text-xs">{t('settingsPage.notOnWindows')}</p>}
-              {IS_REMOTE_SCREEN ? (
-                <PcOnlyState isOn={hooks?.installed} />
-              ) : (
-                <Button onClick={handleHooks} disabled={!hooks || isBusy} variant={hooks?.installed ? 'outline' : 'default'} className="w-fit">
-                  {hooks?.installed ? t('settingsPage.hooks.off') : t('settingsPage.hooks.on')}
-                </Button>
-              )}
-            </Section>
-            <Section title={t('settingsPage.askHook.title')} description={t('settingsPage.askHook.desc')} detail={t('settingsPage.askHook.detail')}>
-              {IS_WINDOWS && <p className="text-muted-foreground text-xs">{t('settingsPage.notOnWindows')}</p>}
-              {IS_REMOTE_SCREEN ? (
-                <PcOnlyState isOn={hooks?.isAskInstalled} />
-              ) : (
-                <Button onClick={handleAskHook} disabled={!hooks || isBusy} variant={hooks?.isAskInstalled ? 'outline' : 'default'} className="w-fit">
-                  {hooks?.isAskInstalled ? t('settingsPage.askHook.off') : t('settingsPage.askHook.on')}
-                </Button>
-              )}
-            </Section>
-          </>
-        )}
-      </div>
+            </div>
+            <h2 className="m-0 text-lg leading-[26px] font-bold">{catLabel}</h2>
+            <CardGrid>
+              <CategoryBody category={shown} isAdvOpen={isAdvOpen} onAdvOpenChange={setIsAdvOpen} />
+            </CardGrid>
+          </div>
+        </div>
+      </SavedProvider>
     </Page>
   )
 }

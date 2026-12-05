@@ -7,6 +7,7 @@ import type { RemoteMode, RemoteStatus } from '@shared/types'
 import { phoneAddAction, readinessOf } from '@shared/connectModel'
 import { Banner, PhoneCode, QrPanel, RemoteGuide, TAILSCALE_DOWNLOAD_URL } from '../RemoteSection'
 import { HostPart } from '../workspace/PairParts'
+import { askConfirm } from '../settingsKit'
 
 // 기기 추가 창(WorkspaceWizard)이 휴대폰·이 PC 보여 주기·다른 PC 보기 갈래에서 같이 쓰는 조각:
 // 연결 방식 고르기 · Tailscale 준비물 안내(설치 링크) · 연결 켜기 · 휴대폰 QR · 이 PC 연결 코드. 상태는 설정 카드와 같은 useConnectData
@@ -26,7 +27,7 @@ export function useConnectActions(status: RemoteStatus | null, setStatus: (s: Re
   const [isModeChanged, setIsModeChanged] = useState(false)
   const changeMode = async (mode: RemoteMode) => {
     if (!status || mode === status.mode) return
-    if (status.isEnabled && status.isTokenUsed && !window.confirm(t('connect.mode.changeConfirm'))) return
+    if (status.isEnabled && status.isTokenUsed && !(await askConfirm({ title: t('v3set.link.modeConfirm.title'), desc: t('v3set.link.modeConfirm.desc'), confirmLabel: t('v3set.link.modeConfirm.ok') }))) return
     setStatus(await window.office.setRemoteMode(mode))
     // 주소가 바뀌므로 이미 연결해 둔 휴대폰은 QR을 다시 찍어야 할 수 있다
     if (status.isEnabled) setIsModeChanged(true)

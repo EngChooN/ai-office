@@ -9,6 +9,7 @@ import { ipcErrorText } from '@shared/ipcError'
 import { formatPairCode, type PairWindowView } from '@shared/peerProtocol'
 import type { AccessEntry, RemoteQr, RemoteStatus } from '@shared/types'
 import { DuoIcon } from '@/components/duo-icon'
+import { askConfirm } from './settingsKit'
 
 // 설정 › 휴대폰·PC 연결의 조각들: 공유기 직접 설정 안내 창(켜기 → 포트 → 공유기 → 주소 → QR), QR 판(QrPanel), 코드로 연결(PhoneCode), 알림 띠, 최근 접속 기록.
 // 단계 화면 본체는 connect/ConnectSection.tsx
@@ -169,7 +170,7 @@ export function RemoteGuide({
 
   const handleOpenPort = async () => {
     // 켜져 있는 채로 포트를 바꾸면 연결된 휴대폰이 끊긴다
-    if (status.isEnabled && Number(port) !== status.port && !window.confirm(t('remote.portConfirm'))) return
+    if (status.isEnabled && Number(port) !== status.port && !(await askConfirm({ title: t('v3set.link.portConfirm.title'), desc: t('remote.portConfirm'), confirmLabel: t('v3set.link.portConfirm.ok') }))) return
     setIsBusy(true)
     const next = await window.office.setRemoteEnabled(true, Number(port))
     setStatus(next)
@@ -399,7 +400,7 @@ export function QrPanel({ status }: { status: RemoteStatus }) {
 /** 공유기 안내 창 마지막 단계: QR 판 + 열쇠 경고 + 휴대폰 모두 끊기·닫기 */
 function QrStep({ status, setStatus, onClose }: { status: RemoteStatus; setStatus: (s: RemoteStatus) => void; onClose: () => void }) {
   const handleRegenerate = async () => {
-    if (!window.confirm(t('remote.regenerateConfirm'))) return
+    if (!(await askConfirm({ title: t('connect.dropAll.confirm'), desc: t('connect.dropAll.desc'), confirmLabel: t('remote.regenerateQr'), isDanger: true }))) return
     setStatus(await window.office.regenerateRemoteQr())
   }
   return (

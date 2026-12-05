@@ -1,16 +1,20 @@
-// 꾸미기 서랍 (김기획 문서 office-iso-levels.md 6-2·6-3절, 작업 C1).
-// PC는 "꾸미기" 버튼 아래로 펼치고, 폰(phone:)은 화면 아래에서 올라오는 판. 들고 있으면 폰에서는 카드를 접고 조작 줄만 남긴다.
-// 조작은 꾸미기 컨트롤러(iso/decor)가 하고, 여기서는 카드·조작 줄·확인 문구만 그린다
+// 꾸미기 서랍 (시안 report/a/office.js decor-edit · clear-all, 김기획 문서 office-iso-levels.md 6-2·6-3절).
+// PC는 직원 목록 자리(오른쪽 칸)를 서랍이 대신하고, 폰(phone:)은 화면 아래에서 올라오는 판.
+// 머리(꾸미기 · n층 + 닫기) · 본문(여기만 스크롤) · 아래 줄(고르기 취소 · 이 층 전부 치우기…). 폰은 고른 물건이 있으면 아래 줄이 고른 물건 도구.
+// 고른 물건 도구 순서는 고정: 옮기기 → 돌리기 → 서랍에 넣기 → 놓기 (PC는 지도 위 떠 있는 막대 DecorToolBar)
+// 조작은 꾸미기 컨트롤러(iso/decor)가 하고, 여기서는 카드·도구·확인 창만 그린다
 import { useMemo, useState } from 'react'
-import { ArchiveIcon, CheckIcon, MoveIcon, PlusIcon, RotateCcwIcon, RotateCwIcon, Trash2Icon, XIcon } from 'lucide-react'
+import { ArchiveIcon, CheckIcon, MoveIcon, PlusIcon, RotateCcwIcon, RotateCwIcon, XIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { Chip } from '@/components/ui/chip'
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { cn } from '@/lib/utils'
 import { IS_TOUCH } from '@/shell'
 import { useOffice } from '@/store'
 import { useMobileUi } from '@/mobile/ui'
 import { pcUpdateText } from '@/mobile/remoteOffice'
 import { drawerCount, isGridFurniture, shopItem } from '@shared/economy'
-import { FURNITURE_GROUPS, isInGroup, specOf, type FurnitureGroup } from '@shared/iso/furniture'
+import { FURNITURE_GROUPS, isInGroup, specOf, type FurnitureGroup, type GridItem } from '@shared/iso/furniture'
 import { artName, drawThumb } from './iso/isoArt'
 import { stowTargets } from '@shared/iso/stowTargets'
 import { decor, useDecor } from './iso/decor'
@@ -30,13 +34,16 @@ const thumbOf = (itemId: string) => {
   return thumbs.get(itemId)!
 }
 
-/** PC는 버튼 아래 판, 폰은 화면 아래에서 올라오는 판 */
+/** PC는 오른쪽 칸 카드, 폰은 화면 아래에서 올라오는 판 */
 const PANEL =
-  'bg-card text-card-foreground phone:fixed phone:inset-x-0 phone:bottom-0 phone:z-40 phone:w-auto phone:max-h-[55vh] phone:rounded-b-none phone:border-x-0 phone:border-b-0 phone:pb-[env(safe-area-inset-bottom)] flex max-h-[min(70vh,560px)] w-80 flex-col overflow-hidden rounded-lg border shadow-lg'
+  'bg-(--surface) text-foreground shadow-(--shadow-card) phone:fixed phone:inset-x-0 phone:bottom-0 phone:z-40 phone:max-h-[55vh] phone:rounded-b-none phone:pb-[env(safe-area-inset-bottom)] phone:shadow-[0_-8px_24px_rgba(0,0,0,.18)] flex max-h-[min(78vh,720px)] w-full min-w-0 flex-col overflow-hidden rounded-(--r-card)'
 
 export function DecorDrawer() {
   const shop = useOffice((s) => s.shop)
+  const viewFloor = useOffice((s) => s.viewFloor)
+  const setDecorating = useOffice((s) => s.setDecorating)
   const hold = useDecor((s) => s.hold)
+  const selected = useDecor((s) => s.selected)
   const [tab, setTab] = useState<FurnitureGroup>('all')
   const [sort, setSort] = useState<'recent' | 'size'>('recent')
   const [isLeftOnly, setIsLeftOnly] = useState(false)
@@ -61,46 +68,85 @@ export function DecorDrawer() {
       </div>
     )
 
+  const hasPick = Boolean(hold || selected)
+  const handleDeselect = () => (hold ? decor()?.cancel() : decor()?.select(null))
+
   return (
-    <div
-      role="region"
-      aria-label={t('drawer.title')}
-      className={PANEL}
-    >
-      <ActionBar />
-      {/* 폰은 들고 있는 동안 카드를 접어 맵을 넓게 */}
-      <div className={cn('flex min-h-0 flex-col', hold && 'phone:hidden')}>
-        <div className="flex flex-wrap gap-1 border-b p-2">
-          {FURNITURE_GROUPS.map((g) => (
-            <button
-              key={g.value}
-              type="button"
-              onClick={() => setTab(g.value)}
-              className={cn('phone:min-h-10 rounded-full border px-2.5 py-0.5 text-xs', tab === g.value ? 'bg-primary text-primary-foreground border-primary' : 'text-muted-foreground')}
-            >
-              {t(`drawer.group.${g.value}`)}
-            </button>
-          ))}
-          <Button size="sm" variant="outline" className="phone:min-h-10 mt-1 w-full" onClick={() => useDecor.setState({ clearAsk: true })} disabled={(shop.grid ?? []).length === 0}>
-            <Trash2Icon /> {t('drawer.clearAll')}
+    <div role="region" aria-label={t('drawer.title')} className={PANEL}>
+      {/* 머리 (고정) */}
+      <div className="flex shrink-0 flex-col gap-1 px-4 pt-3 pb-2">
+        <span aria-hidden className="phone:block mx-auto mb-1 hidden h-1.5 w-10 rounded-full bg-(--fill)" />
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="phone:text-lg m-0 text-lg leading-[26px] font-bold">{t('v3office.drawer.head', { floor: viewFloor })}</h2>
+          <Button size="icon" variant="ghost" className="phone:size-12" onClick={() => setDecorating(false)} aria-label={t('common.close')}>
+            <XIcon />
           </Button>
-          <div className="text-muted-foreground flex w-full items-center gap-2 pt-1 text-xs">
-            <button type="button" onClick={() => setSort(sort === 'recent' ? 'size' : 'recent')} className="phone:min-h-10 underline-offset-2 hover:underline">
-              {sort === 'recent' ? t('drawer.sortRecent') : t('drawer.sortSize')}
-            </button>
-            <label className="ml-auto flex items-center gap-1">
-              <input type="checkbox" checked={isLeftOnly} onChange={(e) => setIsLeftOnly(e.target.checked)} /> {t('drawer.leftOnly')}
-            </label>
-          </div>
         </div>
-        <div className="phone:grid-cols-3 grid min-h-0 grid-cols-2 gap-2 overflow-y-auto p-2">
+      </div>
+      <StatusLine />
+      {/* 본문 (여기만 스크롤). 폰은 들고 있는 동안 카드를 접어 지도를 넓게 */}
+      <div className={cn('flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 pb-3', hold && 'phone:hidden')}>
+        <div className="flex flex-wrap gap-2">
+          {FURNITURE_GROUPS.map((g) => (
+            <Chip key={g.value} selected={tab === g.value} onClick={() => setTab(g.value)}>
+              {t(`drawer.group.${g.value}`)}
+            </Chip>
+          ))}
+        </div>
+        <div className="text-muted-foreground phone:text-base flex w-full items-center gap-2 text-xs">
+          <button type="button" onClick={() => setSort(sort === 'recent' ? 'size' : 'recent')} className="phone:min-h-12 min-h-8 underline-offset-2 hover:underline">
+            {sort === 'recent' ? t('drawer.sortRecent') : t('drawer.sortSize')}
+          </button>
+          <label className="phone:min-h-12 ml-auto flex items-center gap-1.5">
+            <input type="checkbox" checked={isLeftOnly} onChange={(e) => setIsLeftOnly(e.target.checked)} className="phone:size-5" /> {t('drawer.leftOnly')}
+          </label>
+        </div>
+        <div className="grid min-w-0 grid-cols-3 gap-2">
           {cards.map((c) => (
             <DrawerCard key={c.id} itemId={c.id} owned={c.owned} left={c.left} isHeld={hold?.itemId === c.id} />
           ))}
-          {cards.length === 0 && <p className="text-muted-foreground col-span-full p-2 text-xs">{t('drawer.empty')}</p>}
+          {cards.length === 0 && <p className="text-muted-foreground phone:text-base col-span-full m-0 py-2 text-xs">{t('drawer.empty')}</p>}
         </div>
+        <p className="text-muted-foreground phone:text-base m-0 text-xs leading-[18px]">
+          {t('v3office.drawer.hint')}
+          {!IS_TOUCH && (
+            <>
+              <br />
+              {t('v3office.drawer.keys')}
+            </>
+          )}
+        </p>
+        {/* 폰: 고른 물건이 있으면 아래 줄이 도구라 전부 치우기는 본문 끝 */}
+        {hasPick && (
+          <div className="phone:block hidden">
+            <ClearButton />
+          </div>
+        )}
       </div>
+      {/* 아래 줄 (고정): 폰은 고른 물건 도구, 그 밖에는 고르기 취소 · 이 층 전부 치우기 */}
+      {hasPick && (
+        <div className="phone:flex hidden shrink-0 flex-col gap-2 border-t border-(--line) px-4 pt-2 pb-3">
+          <DecorTools />
+        </div>
+      )}
+      <div className={cn('flex shrink-0 flex-wrap justify-between gap-2 border-t border-(--line) px-4 py-3', hasPick && 'phone:hidden')}>
+        <Button variant="secondary" disabled={!hasPick} onClick={handleDeselect} className="phone:flex-1">
+          {t('v3office.tool.deselect')}
+        </Button>
+        <ClearButton />
+      </div>
+      <ClearDialog />
     </div>
+  )
+}
+
+/** 이 층 전부 치우기… (빨간 글자 ghost — 지우기가 아니라 서랍에 넣기라서 위험 버튼은 아님) */
+function ClearButton() {
+  const hasGrid = useOffice((s) => (s.shop.grid ?? NO_GRID).length > 0)
+  return (
+    <Button variant="ghost" className="phone:flex-1 text-(--err)" onClick={() => useDecor.setState({ clearAsk: true })} disabled={!hasGrid}>
+      {t('v3office.drawer.clearFloor')}
+    </Button>
   )
 }
 
@@ -113,90 +159,123 @@ function DrawerCard({ itemId, owned, left, isHeld }: { itemId: string; owned: nu
     <button
       type="button"
       onClick={handleClick}
-      className={cn('bg-background hover:bg-accent flex flex-col items-center gap-1 rounded-lg border p-2 text-center text-xs', isAllPlaced && 'opacity-50', isHeld && 'border-primary')}
+      aria-pressed={isHeld}
+      className={cn(
+        'phone:text-base flex min-w-0 flex-col items-center gap-1 rounded-(--r-in) bg-(--surface-2) p-2 text-center text-xs leading-[18px] hover:bg-(--fill)',
+        isAllPlaced && 'opacity-60',
+        isHeld && 'shadow-[inset_0_0_0_2px_var(--primary)]',
+      )}
     >
-      <img src={thumbOf(itemId)} alt="" className="h-12 max-w-full object-contain [image-rendering:pixelated]" />
-      <span className="w-full truncate font-medium">{nameOf(itemId)}</span>
-      <span className="text-muted-foreground">
+      <img src={thumbOf(itemId)} alt="" className="phone:h-9 h-12 max-w-full object-contain [image-rendering:pixelated]" />
+      <b className={cn('w-full truncate font-semibold', isHeld && 'text-primary')}>{nameOf(itemId)}</b>
+      <span className="text-muted-foreground w-full truncate">
         {t('drawer.cells', { w, d })} · {isAllPlaced ? t('drawer.allPlaced') : t('drawer.leftOf', { left, owned })}
       </span>
     </button>
   )
 }
 
-/** 들고 있을 때·고른 가구가 있을 때의 조작 줄 + 자리 모자람 안내. 폰 버튼은 손가락 크기(40px) */
-function ActionBar() {
+/**
+ * 고른 물건 도구 4개 — 순서 고정: 옮기기 → 돌리기 → 서랍에 넣기 → 놓기.
+ * 놓인 물건을 고른 상태: 옮기기(집어 들기) · 돌리기 · 서랍에 넣기 · 놓기(고르기 끝).
+ * 들고 있는 상태: 옮기기는 지금 하는 중(눌린 모양) · 돌리기 · 서랍에 넣기(꺼낸 것은 서랍으로 되돌림) · 놓기(여기에 놓기, 못 놓는 자리면 꺼짐)
+ */
+function ToolButtons({ isCompact = false }: { isCompact?: boolean }) {
   const shop = useOffice((s) => s.shop)
-  const { hold, selected, stowAsk, message, autoSeats, clearAsk, undo } = useDecor()
+  const { hold, selected } = useDecor()
+  const d = decor()
+  if (!hold && !selected) return null
+  const canAgain = hold && !hold.uid && drawerCount(shop, hold.itemId) > 1
+  const cls = cn('phone:min-h-12 phone:flex-1 min-h-10', isCompact && 'px-3')
+  return (
+    <>
+      <Button variant="secondary" className={cls} disabled={Boolean(hold)} aria-pressed={Boolean(hold)} onClick={() => selected && d?.pickUp(selected.uid)}>
+        <MoveIcon /> {t('v3office.tool.move')}
+      </Button>
+      <Button variant="secondary" className={cls} onClick={() => d?.rotate()}>
+        <RotateCwIcon /> {t('v3office.tool.rotate')}
+      </Button>
+      <Button variant="secondary" className={cls} onClick={() => d?.stow()}>
+        <ArchiveIcon /> {t('v3office.tool.stow')}
+      </Button>
+      <Button className={cls} disabled={hold ? !hold.ok : false} onClick={() => (hold ? d?.confirm() : d?.select(null))}>
+        <CheckIcon /> {t('v3office.tool.place')}
+      </Button>
+      {canAgain && (
+        <Button variant="secondary" className={cls} disabled={!hold.ok} onClick={() => d?.confirm(true)}>
+          <PlusIcon /> {t('drawer.another')}
+        </Button>
+      )}
+    </>
+  )
+}
+
+/** 폰 서랍 아래 고정 줄: '고른 물건: 이름' + 고르기 취소, 그 아래 도구 */
+function DecorTools() {
+  const { hold, selected } = useDecor()
+  const item = hold?.itemId ?? selected?.itemId
+  if (!item) return null
+  const name = nameOf(item)
+  return (
+    <div role="toolbar" aria-label={t('v3office.tool.label', { name })} className="flex flex-col gap-2">
+      <div className="flex items-center justify-between gap-2">
+        <b className="min-w-0 truncate text-base">{t('v3office.tool.picked', { name })}</b>
+        <Button variant="ghost" className="min-h-12" onClick={() => (hold ? decor()?.cancel() : decor()?.select(null))}>
+          {t('v3office.tool.deselect')}
+        </Button>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <ToolButtons />
+      </div>
+    </div>
+  )
+}
+
+/** PC: 지도 위 아래쪽 가운데 떠 있는 도구 막대 (유리). 폰에서는 서랍 아래 줄이 같은 일을 한다 */
+export function DecorToolBar() {
+  const { hold, selected, message } = useDecor()
+  const item = hold?.itemId ?? selected?.itemId
+  if (!item) return null
+  const name = nameOf(item)
+  const note = message ?? hold?.reason ?? null
+  return (
+    <div className="phone:hidden pointer-events-none absolute right-16 bottom-3 left-3 z-10 flex flex-col items-center gap-1.5">
+      {note && (
+        <span role="status" className={cn('glass rounded-(--r-pill) px-3 py-1 text-xs font-semibold', hold && !hold.ok ? 'text-(--err)' : 'text-foreground')}>
+          {note}
+        </span>
+      )}
+      <div role="toolbar" aria-label={t('v3office.tool.label', { name })} className="glass glass-strong pointer-events-auto flex max-w-full flex-wrap items-center justify-center gap-1.5 rounded-(--r-pill) p-1.5">
+        <span className="text-muted-foreground hidden max-w-32 truncate px-1.5 text-xs font-bold @min-[900px]/page:inline">{name}</span>
+        <ToolButtons isCompact />
+      </div>
+    </div>
+  )
+}
+
+/** 서랍 맨 위 한 줄 안내: 자리 모자람 확인 · 막힌 이유 · 치운 뒤 되돌리기 · 자리 모자람 · 기본 자리 */
+function StatusLine() {
+  const { hold, selected, stowAsk, message, autoSeats, undo } = useDecor()
   const seatShort = useSeatStatus((s) => (s.isAutoOff ? s.short : 0))
   const d = decor()
-  const btn = 'h-10 min-w-10'
-
-  if (clearAsk) return <ClearAsk />
 
   if (stowAsk)
     return (
       <Bar tone="warn" text={t('drawer.stowAsk', { short: stowAsk.short })}>
-        <Button size="sm" className={btn} onClick={() => d?.stow(true)}>
-          {t('drawer.stow')}
-        </Button>
-        <Button size="sm" variant="outline" className={btn} onClick={() => useDecor.setState({ stowAsk: null })}>
+        <Button onClick={() => d?.stow(true)}>{t('drawer.stow')}</Button>
+        <Button variant="secondary" onClick={() => useDecor.setState({ stowAsk: null })}>
           {t('common.cancel')}
         </Button>
       </Bar>
     )
-
-  if (hold) {
-    const hint = IS_TOUCH ? t('drawer.hintTouch') : t('drawer.hintDesktop')
-    const canAgain = !hold.uid && drawerCount(shop, hold.itemId) > 1
-    return (
-      <Bar tone={hold.ok ? 'ok' : 'bad'} title={nameOf(hold.itemId)} text={message ?? hold.reason ?? hint}>
-        <Button size="icon" variant="outline" className={btn} onClick={() => d?.rotate()} aria-label={t('drawer.rotate')}>
-          <RotateCwIcon />
-        </Button>
-        <Button size="icon" className={btn} onClick={() => d?.confirm()} disabled={!hold.ok} aria-label={t('drawer.place')}>
-          <CheckIcon />
-        </Button>
-        {canAgain && (
-          <Button size="sm" variant="outline" className={btn} onClick={() => d?.confirm(true)} disabled={!hold.ok}>
-            <PlusIcon /> {t('drawer.another')}
-          </Button>
-        )}
-        {hold.uid && (
-          <Button size="icon" variant="outline" className={btn} onClick={() => d?.stow()} aria-label={t('drawer.stowItem')}>
-            <ArchiveIcon />
-          </Button>
-        )}
-        <Button size="icon" variant="ghost" className={btn} onClick={() => d?.cancel()} aria-label={t('common.cancel')}>
-          <XIcon />
-        </Button>
-      </Bar>
-    )
-  }
-
-  if (selected)
-    return (
-      <Bar tone="ok" title={nameOf(selected.itemId)} text={message ?? (IS_TOUCH ? t('drawer.selectedHintTouch') : t('drawer.selectedHintDesktop'))}>
-        <Button size="sm" variant="outline" className={btn} onClick={() => d?.pickUp(selected.uid)}>
-          <MoveIcon /> {t('drawer.move')}
-        </Button>
-        <Button size="icon" variant="outline" className={btn} onClick={() => d?.rotate()} aria-label={t('drawer.rotate')}>
-          <RotateCwIcon />
-        </Button>
-        <Button size="sm" variant="outline" className={btn} onClick={() => d?.stow()}>
-          <ArchiveIcon /> {t('drawer.toDrawer')}
-        </Button>
-        <Button size="icon" variant="ghost" className={btn} onClick={() => d?.select(null)} aria-label={t('drawer.deselect')}>
-          <XIcon />
-        </Button>
-      </Bar>
-    )
-
+  // 들고 있거나 고른 동안: 막힌 이유·안내 한 줄 (PC는 지도 위 막대에도 같은 글)
+  if (hold) return <Bar tone={hold.ok ? 'ok' : 'bad'} title={nameOf(hold.itemId)} text={message ?? hold.reason ?? (IS_TOUCH ? t('drawer.hintTouch') : t('drawer.hintDesktop'))} />
+  if (selected) return <Bar tone="ok" title={nameOf(selected.itemId)} text={message ?? (IS_TOUCH ? t('drawer.selectedHintTouch') : t('drawer.selectedHintDesktop'))} />
   if (message) return <Bar tone="bad" text={message} />
   if (undo)
     return (
       <Bar tone="ok" text={t('drawer.stowed', { n: undo.length }) + (seatShort > 0 ? t('drawer.stowedShort', { n: seatShort }) : '')}>
-        <Button size="sm" variant="outline" className={btn} onClick={() => d?.undoClear()}>
+        <Button variant="secondary" onClick={() => d?.undoClear()}>
           <RotateCcwIcon /> {t('drawer.undo')}
         </Button>
       </Bar>
@@ -206,51 +285,93 @@ function ActionBar() {
   return null
 }
 
-/** 전부 치우기 확인 창: 범위·직원 자리 남기기·넣을 가구 수 */
-function ClearAsk() {
+/** 종류 묶음: 책상·의자 / 레벨 전용 / 소품 / 가구 (서랍 칩과 같은 이름) */
+function groupOf(itemId: string): FurnitureGroup {
+  if (isInGroup(itemId, 'seat')) return 'seat'
+  if (isInGroup(itemId, 'level')) return 'level'
+  if (isInGroup(itemId, 'prop')) return 'prop'
+  return 'furniture'
+}
+
+function breakdown(items: readonly GridItem[]): { group: FurnitureGroup; n: number }[] {
+  const by = new Map<FurnitureGroup, number>()
+  for (const it of items) by.set(groupOf(it.itemId), (by.get(groupOf(it.itemId)) ?? 0) + 1)
+  return FURNITURE_GROUPS.filter((g) => by.has(g.value)).map((g) => ({ group: g.value, n: by.get(g.value)! }))
+}
+
+/** 전부 치우기 확인 창 (앱 안 창): 범위·직원 자리 남기기 · 들어가는 것(종류별 합 = 모두 n개)·남는 것·없어지지 않음 */
+function ClearDialog() {
+  const isOpen = useDecor((s) => s.clearAsk)
   const grid = useOffice((s) => s.shop.grid ?? NO_GRID)
   const viewFloor = useOffice((s) => s.viewFloor)
-  const [scope, setScope] = useState<'floor' | 'all'>('all')
+  const [scope, setScope] = useState<'floor' | 'all'>('floor')
   const [keepSeats, setKeepSeats] = useState(true)
-  const count = stowTargets(grid, scope === 'floor' ? viewFloor : null, keepSeats).length
-  const btn = 'h-10 min-w-10'
+  const targets = stowTargets(grid, scope === 'floor' ? viewFloor : null, keepSeats)
+  const parts = breakdown(targets)
+  const count = targets.length
+  const close = () => useDecor.setState({ clearAsk: false })
+  const row = 'flex flex-col gap-0.5 rounded-(--r-in) bg-(--surface-2) p-3'
   return (
-    <div role="alertdialog" aria-label={t('drawer.clearAll')} className="flex flex-col gap-2 border-b p-2 text-xs">
-      <p className="font-semibold">{t('drawer.clearTitle')}</p>
-      <div className="flex flex-col gap-1">
-        <label className="flex items-center gap-1.5">
-          <input type="radio" name="clear-scope" checked={scope === 'all'} onChange={() => setScope('all')} /> {t('drawer.scopeAll')}
-        </label>
-        <label className="flex items-center gap-1.5">
-          <input type="radio" name="clear-scope" checked={scope === 'floor'} onChange={() => setScope('floor')} /> {t('drawer.scopeFloor', { floor: viewFloor })}
-        </label>
-        <label className="flex items-center gap-1.5 pt-1">
-          <input type="checkbox" checked={keepSeats} onChange={(e) => setKeepSeats(e.target.checked)} /> {t('drawer.keepSeats')}
-        </label>
-      </div>
-      <p className={count > 0 ? 'text-status-waiting' : 'text-muted-foreground'}>{count > 0 ? t('drawer.clearCount', { n: count }) : t('drawer.clearNone')}</p>
-      <div className="flex flex-wrap gap-1.5">
-        <Button size="sm" className={btn} disabled={count === 0} onClick={() => decor()?.clearAll(scope, keepSeats)}>
-          {t('drawer.clearDo')}
-        </Button>
-        <Button size="sm" variant="outline" className={btn} onClick={() => useDecor.setState({ clearAsk: false })}>
-          {t('common.cancel')}
-        </Button>
-      </div>
-    </div>
+    <Dialog open={isOpen} onOpenChange={(open) => !open && close()}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>{scope === 'floor' ? t('v3office.clear.titleFloor', { floor: viewFloor }) : t('v3office.clear.titleAll')}</DialogTitle>
+          <DialogDescription>{t('v3office.clear.desc', { n: count })}</DialogDescription>
+        </DialogHeader>
+        <fieldset className="phone:text-base flex flex-col gap-1.5 text-sm">
+          <legend className="text-muted-foreground mb-1 text-xs font-bold">{t('v3office.clear.scope')}</legend>
+          <label className="phone:min-h-12 flex min-h-8 items-center gap-2">
+            <input type="radio" name="clear-scope" checked={scope === 'floor'} onChange={() => setScope('floor')} /> {t('drawer.scopeFloor', { floor: viewFloor })}
+          </label>
+          <label className="phone:min-h-12 flex min-h-8 items-center gap-2">
+            <input type="radio" name="clear-scope" checked={scope === 'all'} onChange={() => setScope('all')} /> {t('drawer.scopeAll')}
+          </label>
+          <label className="phone:min-h-12 flex min-h-8 items-center gap-2 pt-1">
+            <input type="checkbox" checked={keepSeats} onChange={(e) => setKeepSeats(e.target.checked)} /> {t('drawer.keepSeats')}
+          </label>
+        </fieldset>
+        <ul className="phone:text-base m-0 flex list-none flex-col gap-2 p-0 text-[13px] leading-5">
+          <li className={row}>
+            <b className="text-sm">{count > 0 ? t('v3office.clear.goes', { n: count }) : t('drawer.clearNone')}</b>
+            {parts.length > 0 && (
+              <span className="text-muted-foreground">
+                {parts.map((p) => t('v3office.clear.part', { name: t(`drawer.group.${p.group}`), n: p.n })).join(' + ')}
+                {parts.length > 1 && ` = ${count}`}
+              </span>
+            )}
+          </li>
+          <li className={row}>
+            <b className="text-sm">{t('v3office.clear.stays')}</b>
+            <span className="text-muted-foreground">{keepSeats ? t('v3office.clear.staysSeats') : t('v3office.clear.staysNoSeats')}</span>
+          </li>
+          <li className={row}>
+            <b className="text-sm">{t('v3office.clear.kept')}</b>
+            <span className="text-muted-foreground">{t('v3office.clear.keptDesc')}</span>
+          </li>
+        </ul>
+        <DialogFooter>
+          <Button variant="secondary" onClick={close}>
+            {t('common.cancel')}
+          </Button>
+          <Button disabled={count === 0} onClick={() => decor()?.clearAll(scope, keepSeats)}>
+            {t('v3office.clear.do', { n: count })}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   )
 }
 
-const TONE = { ok: 'text-status-working', bad: 'text-status-error', warn: 'text-status-waiting' } as const
+const TONE = { ok: 'text-(--ok)', bad: 'text-(--err)', warn: 'text-(--wait)' } as const
 
 function Bar({ tone, title, text, children }: { tone: keyof typeof TONE; title?: string; text: string; children?: React.ReactNode }) {
   return (
-    <div role="status" className="flex flex-col gap-2 border-b p-2">
-      <p className="text-xs">
+    <div role="status" className="mx-4 mb-2 flex shrink-0 flex-col gap-2 rounded-(--r-in) bg-(--surface-2) p-3">
+      <p className="phone:text-base m-0 text-xs leading-[18px]">
         {title && <span className="mr-1.5 font-semibold">{title}</span>}
         <span className={TONE[tone]}>{text}</span>
       </p>
-      {children && <div className="flex flex-wrap gap-1.5">{children}</div>}
+      {children && <div className="flex flex-wrap gap-2">{children}</div>}
     </div>
   )
 }

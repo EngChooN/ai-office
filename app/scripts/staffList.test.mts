@@ -1,0 +1,46 @@
+// 직원 목록(2.0 staff): 두 구역·급한 순·거르기(찾기·상태·팀)·요약 숫자 — pnpm test
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { EMPTY_FILTER, TEAM_NONE, badgeKindOf, isFilterOn, matchesStaff, splitStaff, statusCounts } from '../src/renderer/features/staffView.ts'
+
+type S = Parameters<typeof splitStaff>[0][number]
+const mk = (id: string, status: S['status'], o: Partial<S> = {}): S => ({ id, name: id, role: '디자이너', status, statusSince: 0, awaitingTeam: false, approvals: [], teamId: null, ...o })
+const ap = { id: 'a' } as S['approvals'][number]
+
+test('확인 기다림·문제는 처리 대기 구역, 나머지는 급한 순(일하는 중 → 팀원 기다림 → 쉬는 중 → 퇴근)', () => {
+  const list = [mk('rest', 'idle'), mk('off', 'offline'), mk('lead', 'idle', { awaitingTeam: true }), mk('err', 'error'), mk('work', 'working'), mk('wait', 'waiting')]
+  const { need, rest } = splitStaff(list)
+  assert.deepEqual(need.map((s) => s.id), ['wait', 'err'])
+  assert.deepEqual(rest.map((s) => s.id), ['work', 'lead', 'rest', 'off'])
+})
+
+test('같은 상태면 오래 기다린 직원부터', () => {
+  const { need } = splitStaff([mk('b', 'waiting', { statusSince: 200 }), mk('a', 'waiting', { statusSince: 100 })])
+  assert.deepEqual(need.map((s) => s.id), ['a', 'b'])
+})
+
+test('결재가 남아 있으면 상태가 바뀌기 전이어도 확인 기다림', () => {
+  assert.equal(badgeKindOf(mk('x', 'working', { approvals: [ap] })), 'wait')
+  assert.equal(badgeKindOf(mk('x', 'error', { approvals: [ap] })), 'err')
+  assert.equal(badgeKindOf(mk('x', 'netWait')), 'net')
+})
+
+test('거르기: 이름·직무(보이는 이름 포함) 찾기, 상태, 팀·팀 없음', () => {
+  const teams = [{ id: 't1' }]
+  const a = mk('김분석', 'working', { role: '리서처', teamId: 't1' })
+  const b = mk('한색감', 'idle', { teamId: 'gone' })
+  assert.equal(matchesStaff(a, { ...EMPTY_FILTER, query: '분석' }, 'Researcher', teams), true)
+  assert.equal(matchesStaff(a, { ...EMPTY_FILTER, query: 'research' }, 'Researcher', teams), true)
+  assert.equal(matchesStaff(a, { ...EMPTY_FILTER, status: 'rest' }, '', teams), false)
+  assert.equal(matchesStaff(a, { ...EMPTY_FILTER, team: 't1' }, '', teams), true)
+  assert.equal(matchesStaff(a, { ...EMPTY_FILTER, team: TEAM_NONE }, '', teams), false)
+  // 없어진 팀 id를 가진 직원은 '팀 없음'
+  assert.equal(matchesStaff(b, { ...EMPTY_FILTER, team: TEAM_NONE }, '', teams), true)
+  assert.equal(isFilterOn(EMPTY_FILTER), false)
+  assert.equal(isFilterOn({ ...EMPTY_FILTER, query: ' ' }), false)
+})
+
+test('요약 숫자: 팀원 기다림·인터넷 기다림은 일하는 중, 퇴근은 쉬는 중', () => {
+  const n = statusCounts([mk('a', 'working'), mk('b', 'netWait'), mk('c', 'idle', { awaitingTeam: true }), mk('d', 'offline'), mk('e', 'waiting'), mk('f', 'error')])
+  assert.deepEqual(n, { wait: 1, err: 1, work: 3, rest: 1 })
+})

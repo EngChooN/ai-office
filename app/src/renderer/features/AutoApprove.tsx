@@ -1,10 +1,8 @@
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
-import { createPortal } from 'react-dom'
-import { BotIcon, CheckCheckIcon, CheckIcon, MessageCircleQuestionIcon, Trash2Icon } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { BotIcon, CheckCheckIcon, CheckIcon, ChevronRightIcon, MessageCircleQuestionIcon, Trash2Icon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { cn } from '@/lib/utils'
-import { menuPosition } from '@/lib/menuPosition'
 import { useOffice } from '@/store'
 import { AUTO_DAILY_DEFAULT, AUTO_HOURS, formatRemaining, type AutoApprovePlan } from '@shared/autoApprove'
 import { alwaysApproveConfirm, alwaysApproveOffer, ruleLabel, type ApprovalRule } from '@shared/approvalRules'
@@ -16,8 +14,9 @@ import { toolDisplayName } from '@shared/computerTools'
 import { IS_REMOTE_SCREEN } from '@/shell'
 import { DuoIcon } from '@/components/duo-icon'
 import { ConfirmButton } from './today/parts'
+import { requestSettingsSection } from './SettingsPage'
 
-// 자동결재(대표 부재 중) 화면 3곳: 설정 칸 · 상단 바 표시 · 결재함 "자동 처리됨" 목록
+// 자동결재(대표 부재 중) 화면 3곳: 설정 칸 · 켜짐 배지(PC 메뉴판·폰 본문 첫 줄) · 결재함 "자동 처리됨" 목록
 // + "앞으로 항상 승인" 규칙: 결재 승인 옆 버튼 · 설정의 규칙 목록 (approveAlways·approvalRules·deleteApprovalRule)
 // 상태는 스냅샷 autoApprove, 목록은 autoApproveLog(), 켜고 끄기는 setAutoApprove(plan) — 휴대폰 앱도 같은 컴포넌트
 
@@ -41,7 +40,7 @@ function useAutoStatus() {
     : config.mode === 'daily'
       ? t('autoApprove.daily', { start: config.start, end: config.end }) + (startsAt ? ` · ${t('autoApprove.startsAt', { time: hhmm(startsAt) })}` : '')
       : t('autoApprove.off')
-  return { auto, text, activeLabel, remaining: isActive && endsAt ? formatRemaining(endsAt - now) : null }
+  return { auto, text }
 }
 
 /** 켜기·끄기 — 실패하면 화면에 알린다 (실패 문구를 돌려준다) */
@@ -88,7 +87,7 @@ export function AutoApproveSection() {
     }
   }
   return (
-    <div className="flex flex-col gap-3 text-sm">
+    <div id={AUTO_APPROVE_SECTION_ID} className="flex scroll-mt-24 flex-col gap-3 text-sm">
       <p className="flex flex-wrap items-center gap-x-2 text-xs">
         <span className={auto.isActive ? 'text-status-working font-medium' : 'text-muted-foreground'}><DuoIcon name="ai" size={14} className="mr-1" />{text}</span>
         {(auto.isActive || handled > 0 || c.answered > 0) && (
@@ -155,77 +154,73 @@ export function AutoApproveSection() {
   )
 }
 
+/** 설정 › AI·업무의 자동 승인 칸 — 배지를 누르면 이 칸으로 간다 (설정 화면 SECTION_CATEGORY에 이 id → 그 칸이 있는 분류를 적어야 분류가 바뀐다) */
+export const AUTO_APPROVE_SECTION_ID = 'settings-auto-approve'
+
+/** "18:00까지" · 오늘이 아니면 "12월 5일 09:00까지" · 끝이 없으면 "끌 때까지" */
+function untilText(endsAt: number | null | undefined, now: number): string {
+  if (!endsAt) return t('v3shell.auto.untilOff')
+  const isToday = new Date(endsAt).toDateString() === new Date(now).toDateString()
+  const time = isToday ? hhmm(endsAt) : fmtDate(endsAt, { month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false })
+  return t('v3shell.auto.until', { time })
+}
+
+/** 배지를 누르면: 설정 › AI·업무 › 자동 승인 칸 (fill-spec B6-②) */
+function openAutoSettings() {
+  useOffice.getState().setView('settings')
+  requestSettingsSection(AUTO_APPROVE_SECTION_ID)
+}
+
 /**
- * 켜져 있을 때만 "🤖 자동결재 중 · 남은 시간", 누르면 끄기·설정. 폰 위 막대(아래로 펼침)와 PC 왼쪽 메뉴판 아래(opens='up')에 둔다.
- * opens='up': 메뉴판은 유리 판이라 안쪽이 잘리므로(overflow-hidden) 작은 창을 body에 띄워 버튼 위로 연다
+ * 켜져 있을 때만 "🤖 자동 승인 켜짐 · 18:00까지" (시안 shell auto-on). 누르면 설정의 자동 승인 칸으로 간다 — 끄기도 그 칸에서.
+ * variant: side = PC 메뉴판 아래 한 줄 · compact = 좁은 메뉴판 아이콘 · phone = 폰 본문 첫 줄(제목 + 설명 + ›)
  */
-export function AutoApproveBadge({ isCompact = false, opens = 'down', className }: { isCompact?: boolean; opens?: 'down' | 'up'; className?: string }) {
-  const { auto, remaining, activeLabel } = useAutoStatus()
-  const setView = useOffice((s) => s.setView)
-  const [isOpen, setIsOpen] = useState(false)
-  const { error, isBusy, run: setPlan } = usePlan()
-  const ref = useRef<HTMLDivElement>(null)
-  const popRef = useRef<HTMLDivElement>(null)
-  const [upStyle, setUpStyle] = useState<CSSProperties | null>(null)
-  useEffect(() => {
-    if (!isOpen) return
-    const close = (e: PointerEvent) => !ref.current?.contains(e.target as Node) && !popRef.current?.contains(e.target as Node) && setIsOpen(false)
-    document.addEventListener('pointerdown', close)
-    return () => document.removeEventListener('pointerdown', close)
-  }, [isOpen])
-  useLayoutEffect(() => {
-    if (!isOpen || opens !== 'up') return setUpStyle(null)
-    const place = () => {
-      const rect = ref.current?.getBoundingClientRect()
-      if (rect) setUpStyle(menuPosition(rect, 'up', { width: window.innerWidth, height: window.innerHeight }))
-    }
-    place()
-    window.addEventListener('resize', place)
-    return () => window.removeEventListener('resize', place)
-  }, [isOpen, opens])
+export function AutoApproveBadge({ variant = 'side', className }: { variant?: 'side' | 'compact' | 'phone'; className?: string }) {
+  const auto = useOffice((s) => s.autoApprove)
+  const now = useNow(30_000)
   if (!auto.isActive) return null
-  const pop = (
-    <div
-      ref={popRef}
-      style={opens === 'up' ? (upStyle ?? { visibility: 'hidden' }) : undefined}
-      className={cn('bg-popover z-50 flex w-56 flex-col gap-1 rounded-lg border p-2 text-xs shadow-lg', opens === 'up' ? 'fixed overflow-y-auto' : 'absolute top-full right-0 mt-1')}
-    >
-      <p className="text-muted-foreground px-1 pb-1">{autoScopeText()}</p>
-      <Button
-        size="sm"
-        variant="outline"
-        className="border-destructive/60 justify-start"
-        disabled={isBusy}
-        onClick={() => void setPlan({ mode: 'off' })}
+  const until = untilText(auto.endsAt, now)
+  const label = t(auto.config.isFull ? 'v3shell.auto.fullOn' : 'v3shell.auto.on', { until })
+  const aria = t('v3shell.auto.open', { label })
+  if (variant === 'phone')
+    return (
+      <button
+        type="button"
+        onClick={openAutoSettings}
+        aria-label={aria}
+        className={cn('flex min-h-14 w-full min-w-0 items-center gap-2.5 rounded-(--r-card) bg-(--wait-bg) px-4 py-2 text-left text-(--wait)', className)}
       >
-        {t('autoApprove.turnOff')}
-      </Button>
-      {error && (
-        <p role="alert" className="text-status-error px-1">
-          {error}
-        </p>
-      )}
-      <Button
-        size="sm"
-        variant="ghost"
-        className="justify-start"
-        onClick={() => {
-          setView('settings')
-          setIsOpen(false)
-        }}
+        <BotIcon aria-hidden className="size-5 shrink-0" />
+        <span className="min-w-0 flex-1 text-base leading-6">
+          <b className="block font-bold [overflow-wrap:anywhere]">{label}</b>
+          <span className="text-foreground block">{t('v3shell.auto.phoneDesc')}</span>
+        </span>
+        <ChevronRightIcon aria-hidden className="size-4 shrink-0" />
+      </button>
+    )
+  if (variant === 'compact')
+    return (
+      <button
+        type="button"
+        onClick={openAutoSettings}
+        aria-label={aria}
+        title={label}
+        className={cn('relative flex size-10 shrink-0 items-center justify-center rounded-full bg-(--wait-bg) text-(--wait) [-webkit-app-region:no-drag]', className)}
       >
-        {t('autoApprove.changeInSettings')}
-      </Button>
-    </div>
-  )
+        <BotIcon aria-hidden className="size-5" />
+      </button>
+    )
   return (
-    <div ref={ref} className={cn('relative [-webkit-app-region:no-drag]', className)}>
-      <Button size="sm" variant="outline" className="border-status-working/60 text-status-working max-w-full shrink-0 px-2" onClick={() => setIsOpen((v) => !v)} aria-label={activeLabel} aria-expanded={isOpen} title={activeLabel + (remaining ? ` · ${remaining}` : '')}>
-        <BotIcon />
-        <span className="min-w-0 truncate">{isCompact ? remaining : activeLabel + (remaining ? ` · ${remaining}` : '')}</span>
-      </Button>
-      {isOpen && (opens === 'up' ? createPortal(pop, document.body) : pop)}
-    </div>
+    <button
+      type="button"
+      onClick={openAutoSettings}
+      aria-label={aria}
+      title={aria}
+      className={cn('flex min-h-9 w-full min-w-0 shrink-0 items-center gap-1.5 rounded-full bg-(--wait-bg) px-3 text-left text-[13px] leading-5 font-bold text-(--wait) [-webkit-app-region:no-drag]', className)}
+    >
+      <BotIcon aria-hidden className="size-4 shrink-0" />
+      <span className="min-w-0 flex-1 truncate">{label}</span>
+    </button>
   )
 }
 

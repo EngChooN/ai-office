@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { SparklesIcon, XIcon } from 'lucide-react'
+import { XIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useOffice } from '@/store'
 import { providerBannerAction } from '@/lib/providerBanner'
@@ -33,16 +33,23 @@ export function ProviderBanner() {
     // 설정의 'AI·업무' 분류로 바꾼 뒤 'AI 공급자' 칸으로
     requestSettingsSection(PROVIDER_SECTION_ID)
   }
+  // 시안 onboarding · account-banner 모양: 본문 위 둥근 띠(줄바꿈 허용) + 주 버튼 + 닫기(40, 폰 48)
   return (
-    <div className="bg-accent/50 flex shrink-0 items-center gap-3 border-b px-4 py-2 text-sm">
-      <SparklesIcon className="size-4 shrink-0" />
-      <span>{t('provider.banner.text')}</span>
-      <Button size="sm" className="ml-auto" onClick={handleOpen}>
-        {t('provider.banner.open')}
-      </Button>
-      <Button size="icon" variant="ghost" className="size-8" onClick={markSeen} aria-label={t('common.close')} title={t('common.close')}>
-        <XIcon />
-      </Button>
+    <div className="shrink-0 px-4 pt-3">
+      <div role="status" className="phone:text-base flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2 rounded-(--r-card) bg-(--sel) py-2 pr-2 pl-4 text-sm leading-5">
+        <div className="min-w-0 flex-[1_1_240px]">
+          <b className="block">{t('v3onb.banner.title')}</b>
+          <span className="text-muted-foreground">{t('v3onb.banner.desc')}</span>
+        </div>
+        <div className="flex items-center gap-1">
+          <Button size="sm" onClick={handleOpen}>
+            {t('provider.banner.open')}
+          </Button>
+          <Button size="icon" variant="ghost" className="phone:size-12" onClick={markSeen} aria-label={t('v3onb.banner.close')} title={t('v3onb.banner.close')}>
+            <XIcon />
+          </Button>
+        </div>
+      </div>
     </div>
   )
 }

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { BookOpenIcon, CheckIcon, DownloadIcon, EllipsisIcon, EyeIcon, PencilIcon, SquareTerminalIcon, Trash2Icon, UploadIcon } from 'lucide-react'
+import { BookOpenIcon, CheckIcon, DownloadIcon, EllipsisIcon, EyeIcon, PencilIcon, Trash2Icon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { cn } from '@/lib/utils'
@@ -9,34 +9,29 @@ import { useOffice, useWorkMode } from '@/store'
 import type { Staff } from '@shared/types'
 import { t } from '@shared/i18n'
 import { roleLabel } from '@shared/roleLabel'
-import { AvatarEditor } from '../AvatarEditor'
+import { AvatarLookDialog } from '../AvatarEditor'
 import { Avatar } from '../StaffCard'
-import { StaffExportDialog } from '../StaffExportDialog'
 
 /**
  * 직원 패널 ⋯ '더 할 일' (시안 staff-panel menu·menu-work): PC·태블릿은 ⋯ 아래 떠 있는 264 메뉴, 폰은 아래에서 올라오는 시트.
  * 매뉴얼대로 일 시키기 · 지시·보고만 보기 · 대화 기록 저장하기 · 생김새 바꾸기 ─ 퇴사시키기…(확인 창).
- * 업무 모드면 생김새 바꾸기를 숨기고 아래에 이유 한 줄. 빠른 대화 임시 직원·외부 직원은 퇴사·생김새를 두지 않는다
+ * 업무 모드면 생김새 바꾸기를 숨기고 아래에 이유 한 줄. 빠른 대화 임시 직원·외부 직원은 퇴사·생김새를 두지 않는다.
+ * '터미널에서 이어 하기'·'직원 설정 파일 내보내기'는 고급 › 도구 탭(staffPanel/WorkStyle ResumeCard)으로 옮겼다
  */
 export function PanelMenu({
   staff,
   isConversationOnly,
   onConversationOnly,
   onManual,
-  onResume,
-  isResumeBusy,
 }: {
   staff: Staff
   isConversationOnly: boolean
   onConversationOnly: (isOn: boolean) => void
   onManual: (() => void) | null
-  /** 터미널에서 이어 하기 (고용 직원이고 세션이 있을 때만) */
-  onResume: (() => void) | null
-  isResumeBusy: boolean
 }) {
   const isWorkMode = useWorkMode()
   const [isOpen, setIsOpen] = useState(false)
-  const [dialog, setDialog] = useState<'retire' | 'look' | 'export' | null>(null)
+  const [dialog, setDialog] = useState<'retire' | 'look' | null>(null)
   const boxRef = useRef<HTMLDivElement>(null)
   const isHired = staff.kind === 'hired' && !staff.isQuick
   const close = () => setIsOpen(false)
@@ -92,17 +87,6 @@ export function PanelMenu({
           {t('v2staff.menu.look')}
         </MenuItem>
       )}
-      {/* 지금 앱에 있던 두 가지는 시안 메뉴 아래에 이어 둔다 (직원 도구 화면이 생기면 그쪽으로) */}
-      {onResume && (
-        <MenuItem icon={<SquareTerminalIcon />} disabled={isResumeBusy} desc={isResumeBusy ? t('staffPanel.resume.afterWork') : undefined} onClick={() => (close(), onResume())}>
-          {t('staffPanel.resume.button')}
-        </MenuItem>
-      )}
-      {isHired && window.officePack && (
-        <MenuItem icon={<UploadIcon />} onClick={() => (close(), setDialog('export'))}>
-          {t('pack.export.button')}
-        </MenuItem>
-      )}
       {isHired && (
         <>
           <div role="separator" className="bg-(--line) mx-0 my-1 h-px" />
@@ -151,18 +135,14 @@ export function PanelMenu({
         </>
       )}
       <RetireDialog staff={staff} isOpen={dialog === 'retire'} onClose={() => setDialog(null)} />
-      <Dialog open={dialog === 'look'} onOpenChange={(v) => !v && setDialog(null)}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>{t('v2staff.look.title', { name: staff.name })}</DialogTitle>
-            <DialogDescription className="sr-only">{t('v2staff.menu.look')}</DialogDescription>
-          </DialogHeader>
-          <AvatarEditor value={staff.avatar} onChange={(avatar) => void window.office.updateStaff(staff.id, { avatar })} />
-        </DialogContent>
-      </Dialog>
-      {dialog === 'export' && <StaffExportDialog open onOpenChange={(v) => !v && setDialog(null)} initialId={staff.id} />}
+      <LookDialog staff={staff} isOpen={dialog === 'look'} onClose={() => setDialog(null)} />
     </div>
   )
+}
+
+/** 생김새 바꾸기 창 (시안 dlg-hire · look) — ⋯ 메뉴와 소개 탭 [생김새 바꾸기]가 같이 쓴다. 모양은 AvatarEditor의 넓은 창 */
+export function LookDialog({ staff, isOpen, onClose }: { staff: Staff; isOpen: boolean; onClose: () => void }) {
+  return <AvatarLookDialog staff={staff} open={isOpen} onOpenChange={(v) => !v && onClose()} />
 }
 
 function MenuItem({ icon, children, desc, onClick, isDanger, disabled, role = 'menuitem', checked }: { icon: ReactNode; children: ReactNode; desc?: string; onClick: () => void; isDanger?: boolean; disabled?: boolean; role?: 'menuitem' | 'menuitemcheckbox'; checked?: boolean }) {

@@ -1,306 +1,663 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { CheckIcon, ChevronLeftIcon, ChevronRightIcon, ChevronUpIcon, CopyIcon, EllipsisIcon, MessageSquareIcon, WrenchIcon } from 'lucide-react'
+// 하루 기록 (시안 docs/design-refresh/renewal/report/a/report.js): 날짜 줄 → 요약 4칸(누르면 그 종류만) → 직원별 묶음 목록 + 고른 기록 상세 + (넓은 PC) 오늘 보고서 칸.
+// 폰: 목록 한 칸, 줄을 누르면 기록 상세 화면 / 좁은 창: 목록 42% + 상세 / PC: 목록 320 + 상세 (+ 넓으면 보고서 240)
+// 상황: loading(윤곽) · empty(새 업무 + 기록 있는 날 보기) · progress(이어서 붙는 중 띠·▶ 진행 중 줄) · done(복사 알림) · error(실패 상자 + 알림) · long(더 보기·원문 복사) · many(3건씩·시간순 50건씩)
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { CheckIcon, ChevronRightIcon, CopyIcon, FilterIcon, PlusIcon, RotateCwIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { NativeSelect } from '@/components/ui/select'
+import { Chip } from '@/components/ui/chip'
+import { Page } from '@/components/ui/page'
+import { Segmented } from '@/components/ui/segmented'
 import { PopMenu, PopMenuItem } from '@/components/pop-menu'
+import { copyText } from '@/lib/copyText'
+import { showToast } from '@/lib/toast'
 import { cn } from '@/lib/utils'
+import { StatusMark } from '@/components/status-mark'
 import { useOffice } from '@/store'
-import type { LogEntry, LogType, Staff } from '@shared/types'
-import { fmtDate, fmtNumber, t, trOr, type TKey } from '@shared/i18n'
-import { appendLive, filterDay, groupByStaff, oneLine, recordKind, RECORD_FILTERS, shiftDay, startOfDay, summarizeDay, type RecordFilter, type RecordKind, type StaffGroup } from '@shared/recordDay'
-import { roleLabel } from '@shared/roleLabel'
-import { Avatar } from './StaffCard'
-import { Markdown } from '@/components/markdown'
-import { AttachmentView } from '@/components/attachments'
+import type { LogEntry, Staff } from '@shared/types'
+import { fmtDate, fmtNumber, t, trOr } from '@shared/i18n'
+import { appendLive, filterDay, groupByStaff, oneLine, RECORD_FILTERS, shiftDay, startOfDay, summarizeDay, type DaySummary, type RecordFilter } from '@shared/recordDay'
+import { countsAsStaff } from '@shared/quickChat'
+import { Banner, DetailHint, EmptyCard, Face, hhmm, LoadingNote, MoreLink, Pane, PaneNote, PaneTabs, SectionHead, SkDetail, SkRows, SplitLayout } from './today/parts'
+import { DateBar, LogLine, StatCard, StatSkeleton, lineKindOf, runFor, runText } from './report/parts'
+import { ReportDetail, RunDetail } from './report/ReportDetail'
 
 /** 한 묶음에 처음 보이는 줄 수 */
 const GROUP_PREVIEW = 3
+/** 시간순은 이만큼씩 */
+const TIME_PAGE = 50
+/** 이보다 많으면 '직원별 3건씩 · 시간순은 50건씩' 안내 */
+const MANY = 30
 
-const LOG_LABEL: Record<LogType, TKey> = {
-  instruction: 'recordDay.filter.instruction',
-  reply: 'report.log.reply',
-  tool: 'report.log.tool',
-  approval: 'report.log.approval',
-  status: 'report.log.status',
-  result: 'recordDay.filter.done',
-  error: 'recordDay.filter.error',
-  delegate: 'report.log.delegate',
-  commit: 'report.log.commit',
-}
-const KIND_TONE: Record<RecordKind, string> = {
-  done: 'bg-status-working/15 text-status-working',
-  instruction: 'bg-accent text-primary',
-  approval: 'bg-status-waiting/15 text-status-waiting',
-  error: 'bg-status-error/15 text-status-error',
-  other: 'bg-muted text-muted-foreground',
-  tool: 'bg-muted text-muted-foreground',
-}
+type Status = 'loading' | 'ready' | 'error'
+type Sel = { kind: 'log'; id: number } | { kind: 'run'; staffId: string }
 
 const toDateInput = (ms: number) => {
   const d = new Date(ms)
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 }
+const shortDate = (ms: number) => fmtDate(ms, { month: 'long', day: 'numeric' })
 
-/** 보고서: 하루치 기록 — 오늘 요약 4칸 → 걸러보기 → 직원별 묶음(또는 시간순), 줄을 누르면 펼친다. 일일 보고서는 복사 버튼으로 */
+/** 지금 일하는 직원 (하루 기록의 '▶ 진행 중' 줄) */
+const isRunning = (s: Staff) => s.status === 'working' && s.kind === 'hired'
+
 export function ReportPage() {
   const staff = useOffice((s) => s.staff)
   const liveLogs = useOffice((s) => s.liveLogs)
+  const setView = useOffice((s) => s.setView)
+  const openNewTask = useOffice((s) => s.openNewTask)
   const [dayStart, setDayStart] = useState(() => startOfDay(Date.now()))
   const [logs, setLogs] = useState<LogEntry[]>([])
-  const [isLoadFailed, setIsLoadFailed] = useState(false)
-  const [isCopyFailed, setIsCopyFailed] = useState(false)
+  const [status, setStatus] = useState<Status>('loading')
   const [filter, setFilter] = useState<RecordFilter>('all')
   const [staffId, setStaffId] = useState<string | null>(null)
   const [isByTime, setIsByTime] = useState(false)
-  const [isToolsShown, setIsToolsShown] = useState(false)
+  const [timeLimit, setTimeLimit] = useState(TIME_PAGE)
+  const [sel, setSel] = useState<Sel | null>(null)
+  const [isPhoneOpen, setIsPhoneOpen] = useState(false)
   const [isCopied, setIsCopied] = useState(false)
-  const dateRef = useRef<HTMLInputElement>(null)
+  /** 화면을 연 뒤 이어서 붙은 기록 — 옅은 파랑으로 보이고 띠에 'n건' */
+  const [newIds, setNewIds] = useState<Set<number>>(() => new Set())
+  /** 빈 날: 가장 가까운 기록 있는 날 (없으면 null) */
+  const [nearDay, setNearDay] = useState<number | null>(null)
+  const listRef = useRef<HTMLDivElement>(null)
   const nextDay = shiftDay(dayStart, 1)
   const today = startOfDay(Date.now())
+  const isToday = dayStart === today
 
   // 날짜를 빠르게 넘기면 늦게 온 앞 응답을 버린다
   const loadSeq = useRef(0)
   const load = useCallback(() => {
     const my = ++loadSeq.current
-    setIsLoadFailed(false)
-    // 응답 전까지 전날 기록이 비치지 않게 비운다
+    setStatus('loading')
     setLogs([])
+    setNewIds(new Set())
+    setNearDay(null)
     window.office.timeline(dayStart, nextDay).then(
       (got) => {
         if (my !== loadSeq.current) return
         // 받는 사이 들어온 새 기록도 놓치지 않게 붙인다
         setLogs(appendLive(got, useOffice.getState().liveLogs, dayStart, nextDay))
+        setStatus('ready')
       },
       () => {
         if (my !== loadSeq.current) return
-        setLogs([])
-        setIsLoadFailed(true)
+        setStatus('error')
+        showToast({ kind: 'err', title: t('v3report.error.toast'), desc: t('v3report.error.toastDesc', { date: shortDate(dayStart) }), actions: [{ label: t('v3report.retry'), onClick: () => load() }] })
       },
     )
   }, [dayStart, nextDay])
   useEffect(load, [load])
+
   // 새 기록은 다시 읽지 않고 이날 것만 뒤에 붙인다 (liveLogs는 500개로 잘리므로 길이 대신 마지막 기록을 본다)
   const lastLiveId = liveLogs.at(-1)?.id
   useEffect(() => {
-    if (lastLiveId === undefined) return
+    if (lastLiveId === undefined || status !== 'ready') return
+    // 방금 붙은 줄(도구 사용 제외)은 옅은 파랑 + 띠의 'n건'
+    const added = appendLive(logs, useOffice.getState().liveLogs, dayStart, nextDay).slice(logs.length)
+    if (added.length === 0) return
     setLogs((cur) => appendLive(cur, useOffice.getState().liveLogs, dayStart, nextDay))
-  }, [lastLiveId, dayStart, nextDay])
+    const shownIds = added.filter((l) => l.type !== 'tool').map((l) => l.id)
+    if (shownIds.length) setNewIds((s) => new Set([...s, ...shownIds]))
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- logs는 붙일 것을 셀 때만 읽는다
+  }, [lastLiveId, dayStart, nextDay, status])
+
+  const running = useMemo(() => (isToday ? staff.filter(isRunning) : []), [staff, isToday])
+  const isEmpty = status === 'ready' && logs.length === 0 && running.length === 0
+
+  // 빈 날: 가장 가까운 기록 있는 날 (앞쪽 먼저, 없으면 뒤쪽)
+  useEffect(() => {
+    if (!isEmpty) return
+    let isLive = true
+    void (async () => {
+      const before = await window.office.nearestRecordDay(dayStart, 'before').catch(() => null)
+      const day = before ?? (await window.office.nearestRecordDay(dayStart, 'after').catch(() => null))
+      if (isLive) setNearDay(day !== null && day <= today ? day : null)
+    })()
+    return () => {
+      isLive = false
+    }
+  }, [isEmpty, dayStart, today])
 
   const summary = useMemo(() => summarizeDay(logs), [logs])
-  const shown = useMemo(() => filterDay(logs, { filter, staffId, isToolsShown }), [logs, filter, staffId, isToolsShown])
-  const groups = useMemo(() => (isByTime ? [] : groupByStaff(shown)), [shown, isByTime])
-  // 직원 고르기: 이날 기록이 있는 직원만 (지금 고른 직원은 늘 남긴다)
+  const shown = useMemo(() => filterDay(logs, { filter, staffId, isToolsShown: false }), [logs, filter, staffId])
+  // 진행 중 줄은 거르지 않았을 때만 (직원을 골랐으면 그 직원만)
+  const runShown = useMemo(() => (filter === 'all' ? running.filter((s) => !staffId || s.id === staffId) : []), [running, filter, staffId])
+  const groups = useMemo(() => {
+    const base = groupByStaff(shown)
+    const runIds = new Set(runShown.map((s) => s.id))
+    // 일하는 직원 묶음이 먼저 (기록이 아직 없으면 빈 묶음을 만든다)
+    const withRun = runShown.map((s) => base.find((g) => g.staffId === s.id) ?? { staffId: s.id, items: [], counts: { done: 0, instruction: 0, approval: 0, error: 0 } })
+    return [...withRun, ...base.filter((g) => !runIds.has(g.staffId))]
+  }, [shown, runShown])
+  const timeShown = shown.slice(0, timeLimit)
   const dayStaffIds = useMemo(() => [...new Set(logs.map((l) => l.staffId))], [logs])
   const staffOf = (id: string) => staff.find((s) => s.id === id)
 
-  const dateText = fmtDate(dayStart, { month: 'long', day: 'numeric', weekday: 'short' })
-  const dayTitle = dayStart === today ? t('recordDay.today', { date: dateText }) : dayStart === shiftDay(today, -1) ? t('recordDay.yesterday', { date: dateText }) : dateText
+  // 고른 줄이 거르기로 사라졌으면 맨 위 줄 (진행 중 먼저)
+  const firstSel: Sel | null = runShown[0] ? { kind: 'run', staffId: runShown[0].id } : shown[0] ? { kind: 'log', id: shown[0].id } : null
+  const isValid = (x: Sel | null): x is Sel => !!x && (x.kind === 'run' ? runShown.some((s) => s.id === x.staffId) : shown.some((l) => l.id === x.id))
+  const cur = isValid(sel) ? sel : firstSel
+  const curLog = cur?.kind === 'log' ? shown.find((l) => l.id === cur.id) : undefined
+  const curRun = cur?.kind === 'run' ? runShown.find((s) => s.id === cur.staffId) : undefined
+  const isSel = (x: Sel) => !!cur && cur.kind === x.kind && (x.kind === 'run' ? cur.kind === 'run' && cur.staffId === x.staffId : cur.kind === 'log' && cur.id === x.id)
+  const open = (x: Sel) => {
+    setSel(x)
+    setIsPhoneOpen(true)
+  }
+
+  const resetView = () => {
+    setSel(null)
+    setIsPhoneOpen(false)
+    setTimeLimit(TIME_PAGE)
+  }
+  const goDay = (ms: number) => {
+    setDayStart(ms)
+    resetView()
+  }
+  const pickFilter = (f: RecordFilter) => {
+    setFilter((c) => (c === f && f !== 'all' ? 'all' : f))
+    resetView()
+  }
+  const clearFilter = () => {
+    setFilter('all')
+    setStaffId(null)
+    resetView()
+  }
 
   const copyReport = async () => {
-    try {
-      await navigator.clipboard.writeText(await window.office.dailyReport(dayStart))
-      setIsCopied(true)
-      setTimeout(() => setIsCopied(false), 1500)
-    } catch {
-      setIsCopyFailed(true)
-      setTimeout(() => setIsCopyFailed(false), 2500)
+    const isOk = await window.office
+      .dailyReport(dayStart)
+      .then(copyText)
+      .catch(() => false)
+    if (!isOk) {
+      showToast({ kind: 'err', title: t('v3report.copy.failTitle'), desc: t('v3report.copy.failDesc'), actions: [{ label: t('v3report.retry'), onClick: () => void copyReport() }] })
+      return
     }
+    setIsCopied(true)
+    setTimeout(() => setIsCopied(false), 4000)
+    showToast({ kind: 'ok', title: t('v3report.copy.doneTitle'), desc: t('v3report.copy.doneDesc', { date: shortDate(dayStart) }), actions: [{ label: t('v3report.copy.again'), onClick: () => void copyReport() }] })
   }
-  const pickFilter = (f: RecordFilter) => setFilter((cur) => (cur === f && f !== 'all' ? 'all' : f))
+
+  const showNew = () => {
+    const newest = [...logs].filter((l) => newIds.has(l.id)).sort((a, b) => b.ts - a.ts)[0]
+    setNewIds(new Set())
+    clearFilter()
+    if (newest) setSel({ kind: 'log', id: newest.id })
+    listRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' })
+  }
+
+  const dateText = fmtDate(dayStart, { month: 'long', day: 'numeric', weekday: 'short' })
+  const dayTitle = isToday ? t('recordDay.today', { date: dateText }) : dayStart === shiftDay(today, -1) ? t('recordDay.yesterday', { date: dateText }) : dateText
+  const hasLogs = status === 'ready' && logs.length > 0
   const isFiltered = filter !== 'all' || staffId !== null
 
-  return (
-    <div className="h-full overflow-y-auto">
-      <div className="mx-auto flex max-w-4xl flex-col gap-3 px-6 py-4">
-        <div className="flex items-center gap-2">
-          <Button size="icon" variant="outline" className="size-7" aria-label={t('recordDay.prev')} title={t('recordDay.prev')} onClick={() => setDayStart(shiftDay(dayStart, -1))}>
-            <ChevronLeftIcon />
+  const dateBar = (
+    <DateBar
+      label={dayTitle}
+      value={toDateInput(dayStart)}
+      max={toDateInput(today)}
+      isLast={dayStart >= today}
+      onPrev={() => goDay(shiftDay(dayStart, -1))}
+      onNext={() => goDay(nextDay)}
+      onPick={(v) => goDay(new Date(`${v}T00:00:00`).getTime())}
+      right={
+        isCopied && (
+          <Button variant="secondary" className="phone:hidden" onClick={() => void copyReport()}>
+            <CheckIcon /> {t('recordDay.copied')}
           </Button>
-          {/* 날짜를 누르면 달력 — 숨긴 날짜 칸의 달력을 띄운다 */}
-          <button type="button" title={t('recordDay.pickDate')} className="focus-ring relative rounded px-1 text-lg font-bold whitespace-nowrap hover:underline" onClick={() => dateRef.current?.showPicker?.()}>
-            {dayTitle}
-            <input
-              ref={dateRef}
-              type="date"
-              tabIndex={-1}
-              aria-hidden
-              className="pointer-events-none absolute inset-0 opacity-0"
-              value={toDateInput(dayStart)}
-              max={toDateInput(today)}
-              onChange={(e) => e.target.value && setDayStart(new Date(`${e.target.value}T00:00:00`).getTime())}
-            />
-          </button>
-          <Button size="icon" variant="outline" className="size-7" aria-label={t('recordDay.next')} title={t('recordDay.next')} disabled={dayStart >= today} onClick={() => setDayStart(nextDay)}>
-            <ChevronRightIcon />
-          </Button>
-          <Button size="sm" variant="outline" className="ml-auto" onClick={() => void copyReport()}>
-            {isCopied ? <CheckIcon /> : <CopyIcon />} {isCopied ? t('recordDay.copied') : isCopyFailed ? t('recordDay.copyFailed') : t('recordDay.copy')}
-          </Button>
-        </div>
+        )
+      }
+    />
+  )
 
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-          <SumCard value={summary.done} label={t('recordDay.sum.done')} isOn={filter === 'done'} onClick={() => pickFilter('done')} />
-          <SumCard value={summary.instruction} label={t('recordDay.sum.instruction')} isOn={filter === 'instruction'} onClick={() => pickFilter('instruction')} />
-          <SumCard
-            value={summary.approval.total}
-            label={t('recordDay.sum.approval')}
-            detail={summary.approval.total > 0 ? t('recordDay.sum.approvalDetail', { a: summary.approval.approved, r: summary.approval.rejected, auto: summary.approval.auto }) : undefined}
-            isOn={filter === 'approval'}
-            onClick={() => pickFilter('approval')}
+  return (
+    <Page
+      title={t('v3report.title')}
+      description={t('v3report.desc')}
+      actions={
+        hasLogs && (
+          <Button variant="secondary" onClick={() => void copyReport()}>
+            {isCopied ? <CheckIcon /> : <CopyIcon />}
+            {isCopied ? t('recordDay.copied') : t('recordDay.copy')}
+          </Button>
+        )
+      }
+    >
+      <div className="flex min-w-0 flex-col gap-4">
+        <div className={cn(isPhoneOpen && 'phone:hidden')}>{dateBar}</div>
+
+        {status === 'loading' && <LoadingView date={shortDate(dayStart)} />}
+
+        {status === 'error' && <ErrorView date={shortDate(dayStart)} isToday={isToday} onRetry={load} onToday={() => goDay(today)} />}
+
+        {isEmpty && (
+          <SplitLayout
+            list={
+              <EmptyCard
+                face={<Face staff={staff.find((s) => s.kind === 'hired' && countsAsStaff(s))} size={48} />}
+                title={t('v3report.empty.title')}
+                desc={t('v3report.empty.desc', { date: shortDate(dayStart) })}
+                action={
+                  <div className="flex flex-col items-center gap-2">
+                    <Button size="lg" onClick={() => openNewTask()}>
+                      <PlusIcon /> {t('v3report.empty.newTask')}
+                    </Button>
+                    {nearDay !== null && (
+                      <MoreLink onClick={() => goDay(nearDay)} className="inline-flex items-center gap-0.5">
+                        {t('v3report.empty.nearDay', { date: shortDate(nearDay) })}
+                        <ChevronRightIcon className="size-3.5" />
+                      </MoreLink>
+                    )}
+                  </div>
+                }
+              />
+            }
+            detail={<DetailHint title={t('v3report.hint.title')} desc={t('v3report.hint.desc')} />}
           />
-          <SumCard value={summary.error} label={t('recordDay.sum.error')} tone={summary.error > 0 ? 'text-status-error' : undefined} isOn={filter === 'error'} onClick={() => pickFilter('error')} />
-        </div>
-        {summary.artifacts > 0 && <p className="text-muted-foreground -mt-1 text-xs">{t('recordDay.sum.artifacts', { n: fmtNumber(summary.artifacts) })}</p>}
+        )}
 
-        <div className="flex flex-wrap items-center gap-1.5">
-          {RECORD_FILTERS.map((f) => (
-            <Chip key={f} isOn={filter === f} onClick={() => setFilter(f)}>
-              {t(`recordDay.filter.${f}`)}
-            </Chip>
-          ))}
-          <NativeSelect aria-label={t('recordDay.allStaff')} className="h-7 rounded-full pl-3 text-xs" value={staffId ?? ''} onChange={(e) => setStaffId(e.target.value || null)}>
-            <option value="">{t('recordDay.allStaff')}</option>
-            {[...new Set([...dayStaffIds, ...(staffId ? [staffId] : [])])].map((id) => (
-              <option key={id} value={id}>
-                {staffOf(id)?.name ?? t('common.formerStaff')}
-              </option>
-            ))}
-          </NativeSelect>
-          <span className="flex-1" />
-          <Chip isOn={!isByTime} onClick={() => setIsByTime(false)}>
-            {t('recordDay.byStaff')}
-          </Chip>
-          <Chip isOn={isByTime} onClick={() => setIsByTime(true)}>
-            {t('recordDay.byTime')}
-          </Chip>
-          <PopMenu icon={<EllipsisIcon />} label={t('recordDay.moreMenu')} opens="down" hasDot={isToolsShown}>
-            {(close) => (
-              <PopMenuItem
-                icon={<WrenchIcon />}
-                onClick={() => {
-                  setIsToolsShown((v) => !v)
-                  close()
-                }}
-              >
-                {isToolsShown ? t('recordDay.hideTools') : t('recordDay.showTools')}
-              </PopMenuItem>
-            )}
-          </PopMenu>
-        </div>
-
-        {isLoadFailed ? (
-          <div className="flex items-center justify-center gap-2 py-6 text-sm">
-            <span className="text-muted-foreground">{t('recordDay.loadFailed')}</span>
-            <Button size="sm" variant="outline" onClick={load}>
-              {t('approvalTab.retry')}
-            </Button>
-          </div>
-        ) : shown.length === 0 && <p className="text-muted-foreground py-6 text-center text-sm">{logs.length === 0 || !isFiltered ? t('recordDay.empty') : t('recordDay.emptyFilter')}</p>}
-        {isByTime
-          ? shown.length > 0 && (
-              <div className="bg-card overflow-hidden rounded-xl border">
-                {shown.map((l, i) => (
-                  <RecordRow key={l.id} log={l} who={staffOf(l.staffId)} isFirst={i === 0} />
-                ))}
+        {status === 'ready' && !isEmpty && (
+          <>
+            {running.length > 0 && (
+              <div className={cn(isPhoneOpen && 'phone:hidden')}>
+                <Banner
+                  tone="info"
+                  title={t('v3report.live.title')}
+                  desc={[
+                    t('v3report.live.working', { n: running.length }),
+                    newIds.size > 0 && t('v3report.live.added', { n: newIds.size }),
+                    logs.length > 0 && t('v3report.live.latest', { time: hhmm(Math.max(...logs.map((l) => l.ts))) }),
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')}
+                  actions={
+                    newIds.size > 0 && (
+                      <Button variant="secondary" onClick={showNew}>
+                        {t('v3report.live.show')}
+                      </Button>
+                    )
+                  }
+                />
               </div>
-            )
-          : groups.map((g) => <GroupCard key={g.staffId} group={g} who={staffOf(g.staffId)} />)}
+            )}
+            {/* 0인 날은 숫자 칸 대신 다음 행동 (D27) — 기록이 하나라도 있으면 4칸 */}
+            {logs.length > 0 && (
+              <div className={cn('grid grid-cols-2 gap-3 @min-[640px]/page:grid-cols-4', isPhoneOpen && 'phone:hidden')}>
+                <SumCards summary={summary} filter={filter} onPick={pickFilter} />
+              </div>
+            )}
+            {logs.length > 0 && (
+              <FilterRow
+                className={cn(isPhoneOpen && 'phone:hidden')}
+                total={logs.filter((l) => l.type !== 'tool' && (!staffId || l.staffId === staffId)).length}
+                filter={filter}
+                onFilter={(f) => {
+                  setFilter(f)
+                  resetView()
+                }}
+                staffIds={[...new Set([...dayStaffIds, ...(staffId ? [staffId] : [])])]}
+                staffId={staffId}
+                staffName={(id) => staffOf(id)?.name ?? t('common.formerStaff')}
+                onStaff={(id) => {
+                  setStaffId(id)
+                  resetView()
+                }}
+                isByTime={isByTime}
+                onByTime={(v) => {
+                  setIsByTime(v)
+                  setTimeLimit(TIME_PAGE)
+                }}
+              />
+            )}
+            <SplitLayout
+              list={
+                <div ref={listRef} className="scroll-mt-24">
+                  <Pane>
+                    <PaneTabs<'results' | 'daily'>
+                      label={t('v2results.tabs')}
+                      value="daily"
+                      onChange={(v) => v === 'results' && setView('gallery')}
+                      options={[
+                        { value: 'results', label: t('v2results.tab.byTask') },
+                        { value: 'daily', label: t('v2results.tab.dailyLog'), n: fmtNumber(shown.length + runShown.length) },
+                      ]}
+                    />
+                    <SectionHead
+                      title={t(isByTime ? 'v3report.list.byTime' : 'v3report.list.byStaff')}
+                      n={fmtNumber(shown.length + runShown.length)}
+                      note={shown.length > MANY ? t('v3report.list.noteMany', { n: GROUP_PREVIEW, m: TIME_PAGE }) : t('v3report.list.note')}
+                    />
+                    {shown.length === 0 && runShown.length === 0 ? (
+                      <PaneNote>
+                        <span className="flex-1">{isFiltered ? t('recordDay.emptyFilter') : t('recordDay.empty')}</span>
+                        {isFiltered && (
+                          <Button variant="secondary" size="sm" onClick={clearFilter}>
+                            {t('v3report.clearFilter')}
+                          </Button>
+                        )}
+                      </PaneNote>
+                    ) : isByTime ? (
+                      <div className="mt-2 border-t border-(--line) py-2">
+                        {runShown.map((s) => (
+                          <RunLine key={s.id} staff={s} isSelected={isSel({ kind: 'run', staffId: s.id })} onClick={() => open({ kind: 'run', staffId: s.id })} withName />
+                        ))}
+                        {timeShown.map((l) => (
+                          <ReportLogLine key={l.id} log={l} who={staffOf(l.staffId)} withName isSelected={isSel({ kind: 'log', id: l.id })} isNew={newIds.has(l.id)} onClick={() => open({ kind: 'log', id: l.id })} />
+                        ))}
+                        {shown.length > timeLimit && (
+                          <div className="px-4">
+                            <MoreLink onClick={() => setTimeLimit((n) => n + TIME_PAGE)}>{t('recordDay.showMore', { n: fmtNumber(Math.min(TIME_PAGE, shown.length - timeLimit)) })}</MoreLink>
+                          </div>
+                        )}
+                      </div>
+                    ) : (
+                      <div className="mt-2">
+                        {groups.map((g) => (
+                          <StaffGroup
+                            key={g.staffId}
+                            who={staffOf(g.staffId)}
+                            counts={g.counts}
+                            items={g.items}
+                            run={runShown.find((s) => s.id === g.staffId)}
+                            isSel={isSel}
+                            newIds={newIds}
+                            onOpen={open}
+                          />
+                        ))}
+                      </div>
+                    )}
+                  </Pane>
+                </div>
+              }
+              detail={
+                curRun ? (
+                  <RunDetail key={`run-${curRun.id}`} staff={curRun} dayLogs={logs} crumbDate={shortDate(dayStart)} isPhoneOpen={isPhoneOpen} onBack={() => setIsPhoneOpen(false)} />
+                ) : curLog ? (
+                  <ReportDetail key={curLog.id} log={curLog} who={staffOf(curLog.staffId)} crumbDate={shortDate(dayStart)} isPhoneOpen={isPhoneOpen} onBack={() => setIsPhoneOpen(false)} />
+                ) : (
+                  <DetailHint title={t('v3report.hint.title')} desc={t('v3report.hint.desc')} />
+                )
+              }
+              aside={logs.length > 0 && <ReportAside date={shortDate(dayStart)} isToday={isToday} summary={summary} logs={logs} isCopied={isCopied} onCopy={() => void copyReport()} />}
+            />
+          </>
+        )}
       </div>
-    </div>
+    </Page>
   )
 }
 
-function SumCard({ value, label, detail, tone, isOn, onClick }: { value: number; label: string; detail?: string; tone?: string; isOn: boolean; onClick: () => void }) {
+/** 요약 4칸: 끝낸 일 · 내린 지시 · 결재 · 문제 생김 (누르면 그 종류만) */
+function SumCards({ summary, filter, onPick }: { summary: DaySummary; filter: RecordFilter; onPick: (f: RecordFilter) => void }) {
   return (
-    <button
-      type="button"
-      aria-pressed={isOn}
-      title={t('recordDay.sum.filterHint')}
-      onClick={onClick}
-      className={cn('focus-ring bg-card hover:bg-accent/50 flex flex-col gap-0.5 rounded-xl border px-3 py-2.5 text-left', isOn && 'border-primary ring-primary/30 ring-2')}
-    >
-      <b className={cn('text-xl leading-tight tabular-nums', tone)}>{fmtNumber(value)}</b>
-      <span className="text-muted-foreground text-xs">
-        {label}
-        {detail && <span className="block text-[11px]">{detail}</span>}
-      </span>
-    </button>
+    <>
+      <StatCard
+        label={t('recordDay.sum.done')}
+        value={fmtNumber(summary.done)}
+        sub={summary.artifacts > 0 ? t('recordDay.sum.artifacts', { n: fmtNumber(summary.artifacts) }) : undefined}
+        isOn={filter === 'done'}
+        onClick={() => onPick('done')}
+      />
+      <StatCard label={t('recordDay.sum.instruction')} value={fmtNumber(summary.instruction)} isOn={filter === 'instruction'} onClick={() => onPick('instruction')} />
+      <StatCard
+        label={t('recordDay.sum.approval')}
+        value={fmtNumber(summary.approval.total)}
+        sub={summary.approval.total > 0 ? t('recordDay.sum.approvalDetail', { a: summary.approval.approved, r: summary.approval.rejected, auto: summary.approval.auto }) : undefined}
+        isOn={filter === 'approval'}
+        onClick={() => onPick('approval')}
+      />
+      <StatCard label={t('v3report.sum.error')} value={fmtNumber(summary.error)} isBad={summary.error > 0} isOn={filter === 'error'} onClick={() => onPick('error')} />
+    </>
   )
 }
 
-function Chip({ isOn, onClick, children }: { isOn: boolean; onClick: () => void; children: ReactNode }) {
+/** 칩 줄: 전체 n · 끝낸 일 · 지시 · 결재 · 문제 | 직원: 모두 · 직원별/시간순 (시안 #many) */
+function FilterRow({
+  className,
+  total,
+  filter,
+  onFilter,
+  staffIds,
+  staffId,
+  staffName,
+  onStaff,
+  isByTime,
+  onByTime,
+}: {
+  className?: string
+  total: number
+  filter: RecordFilter
+  onFilter: (f: RecordFilter) => void
+  staffIds: string[]
+  staffId: string | null
+  staffName: (id: string) => string
+  onStaff: (id: string | null) => void
+  isByTime: boolean
+  onByTime: (v: boolean) => void
+}) {
+  const staffLabel = t('v3report.staffFilter', { name: staffId ? staffName(staffId) : t('v3report.staffAll') })
   return (
-    <button
-      type="button"
-      aria-pressed={isOn}
-      onClick={onClick}
-      className={cn('focus-ring h-7 rounded-full border px-3 text-xs font-medium whitespace-nowrap', isOn ? 'bg-primary text-primary-foreground border-primary' : 'bg-card hover:bg-accent')}
-    >
-      {children}
-    </button>
-  )
-}
-
-/** 직원별 묶음 — 머리(얼굴 28px·이름·종류별 수) + 3줄, 나머지는 'n건 더 보기' */
-function GroupCard({ group, who }: { group: StaffGroup; who?: Staff }) {
-  const [isAll, setIsAll] = useState(false)
-  const { counts, items } = group
-  const rest = items.length - GROUP_PREVIEW
-  const visible = isAll ? items : items.slice(0, GROUP_PREVIEW)
-  return (
-    <section className="bg-card overflow-hidden rounded-xl border">
-      <div className="flex items-center gap-2.5 px-3 py-2.5">
-        <Avatar avatar={who?.avatar ?? 0} name={who?.name} teamId={who?.teamId} className="size-7" />
-        <b className="text-sm">{who?.name ?? t('common.formerStaff')}</b>
-        <span className="text-muted-foreground min-w-0 truncate text-xs">
-          {counts.error > 0 && <span className="text-status-error font-semibold">{t('recordDay.groupError', { n: counts.error })} · </span>}
-          {t('recordDay.groupCount', { done: counts.done, ins: counts.instruction, ap: counts.approval })}
-        </span>
-        {who && <span className="text-muted-foreground ml-auto hidden shrink-0 text-xs sm:inline">{roleLabel(who.role)}</span>}
-      </div>
-      {visible.map((l) => (
-        <RecordRow key={l.id} log={l} />
+    <div className={cn('flex min-w-0 flex-wrap items-center gap-2', className)}>
+      {RECORD_FILTERS.map((f) => (
+        <Chip key={f} selected={filter === f} onClick={() => onFilter(f)}>
+          {f === 'all' ? t('v3report.chip.all', { n: fmtNumber(total) }) : t(`recordDay.filter.${f}`)}
+        </Chip>
       ))}
-      {rest > 0 && (
-        <button type="button" className="focus-ring text-primary w-full border-t px-3 py-2 text-left text-xs font-semibold hover:underline" onClick={() => setIsAll((v) => !v)}>
-          {isAll ? t('recordDay.showLess') : t('recordDay.showMore', { n: fmtNumber(rest) })}
-        </button>
-      )}
-    </section>
+      <span className="grow" />
+      <PopMenu
+        opens="down"
+        label={staffLabel}
+        buttonClassName={cn(
+          'size-auto min-h-10 w-auto gap-1.5 rounded-(--r-pill) px-4 text-[13px] font-semibold phone:min-h-12 phone:text-base',
+          staffId ? 'bg-foreground text-white hover:bg-foreground dark:bg-(--sel) dark:text-foreground' : 'bg-(--fill) text-foreground hover:bg-(--fill-hover)',
+        )}
+        icon={
+          <>
+            <FilterIcon />
+            {staffLabel}
+          </>
+        }
+      >
+        {(close) =>
+          [null, ...staffIds].map((id) => (
+            <PopMenuItem
+              key={id ?? 'all'}
+              icon={<CheckIcon className={cn(staffId !== id && 'invisible')} />}
+              onClick={() => {
+                onStaff(id)
+                close()
+              }}
+            >
+              {id ? staffName(id) : t('v3report.staffAll')}
+            </PopMenuItem>
+          ))
+        }
+      </PopMenu>
+      <Segmented<'staff' | 'time'>
+        aria-label={t('v3report.viewMode')}
+        value={isByTime ? 'time' : 'staff'}
+        onValueChange={(v) => onByTime(v === 'time')}
+        options={[
+          { value: 'staff', label: t('recordDay.byStaff') },
+          { value: 'time', label: t('recordDay.byTime') },
+        ]}
+      />
+    </div>
   )
 }
 
-/** 한 줄: 시각 · 종류 꼬리표 · (시간순이면 얼굴·이름) · 한 줄 글 · ›. 누르면 전체 글·첨부·[대화로 가기] */
-function RecordRow({ log, who, isFirst }: { log: LogEntry; who?: Staff; isFirst?: boolean }) {
-  const select = useOffice((s) => s.select)
-  const [isOpen, setIsOpen] = useState(false)
-  const text = trOr(log.textI18n, log.text)
-  const kind = recordKind(log.type)
+/** 기록 한 줄 (시간순이면 앞에 얼굴·이름) */
+function ReportLogLine({ log, who, withName, isSelected, isNew, onClick }: { log: LogEntry; who?: Staff; withName?: boolean; isSelected: boolean; isNew: boolean; onClick: () => void }) {
   return (
-    <div className={cn('text-[13px]', !isFirst && 'border-t', isOpen && 'bg-primary/5')}>
-      <button type="button" aria-expanded={isOpen} onClick={() => setIsOpen((v) => !v)} className="focus-ring grid min-h-[38px] w-full grid-cols-[44px_58px_1fr_16px] items-center gap-2.5 px-3 py-2 text-left">
-        <span className="text-muted-foreground text-xs tabular-nums">{fmtDate(log.ts, { hour: '2-digit', minute: '2-digit', hour12: false })}</span>
-        <span className={cn('truncate rounded-md px-1 py-0.5 text-center text-[11px] font-bold', KIND_TONE[kind])}>{t(LOG_LABEL[log.type])}</span>
-        <span className="flex min-w-0 items-center gap-1.5">
-          {who && (
-            <>
-              <Avatar avatar={who.avatar} name={who.name} teamId={who.teamId} className="size-4 shrink-0" />
-              <span className="shrink-0 font-medium">{who.name}</span>
-            </>
-          )}
-          <span className={cn('min-w-0', isOpen ? 'hidden' : 'truncate')}>{oneLine(text)}</span>
-        </span>
-        <span className="text-muted-foreground">{isOpen ? <ChevronUpIcon className="size-3.5" /> : <ChevronRightIcon className="size-3.5" />}</span>
-      </button>
-      {isOpen && (
-        <div className="flex flex-col gap-2 px-3 pb-3 sm:pl-[124px]">
-          <Markdown className="selectable text-[13px] break-words">{text}</Markdown>
-          <AttachmentView attachments={log.attachments} size="sm" />
-          <Button size="sm" variant="outline" className="self-start" onClick={() => select(log.staffId)}>
-            <MessageSquareIcon /> {t('recordDay.goChat')}
-          </Button>
+    <LogLine
+      time={hhmm(log.ts)}
+      kind={lineKindOf(log)}
+      type={log.type}
+      text={oneLine(trOr(log.textI18n, log.text))}
+      who={withName && <WhoTag who={who} />}
+      isSelected={isSelected}
+      isNew={isNew}
+      onClick={onClick}
+    />
+  )
+}
+
+function WhoTag({ who }: { who?: Staff }) {
+  return (
+    <span className="mb-0.5 flex items-center gap-1.5 font-semibold">
+      <Face staff={who} size={20} />
+      {who?.name ?? t('common.formerStaff')}
+    </span>
+  )
+}
+
+/** '▶ 진행 중' 줄: 지금 하는 일 · n분째 */
+function RunLine({ staff, isSelected, onClick, withName }: { staff: Staff; isSelected: boolean; onClick: () => void; withName?: boolean }) {
+  return (
+    <LogLine
+      time={hhmm(staff.statusSince)}
+      kind="run"
+      text={t('v3report.run.line', { what: runText(staff), dur: runFor(staff) })}
+      who={withName && <WhoTag who={staff} />}
+      isSelected={isSelected}
+      isNew
+      onClick={onClick}
+    />
+  )
+}
+
+/** 직원별 묶음 (시안 .report-grp): 얼굴 32 · 이름 · 종류별 수 → 3줄 → 'n건 더 보기' */
+function StaffGroup({
+  who,
+  counts,
+  items,
+  run,
+  isSel,
+  newIds,
+  onOpen,
+}: {
+  who?: Staff
+  counts: { done: number; instruction: number; approval: number; error: number }
+  items: LogEntry[]
+  run?: Staff
+  isSel: (x: Sel) => boolean
+  newIds: Set<number>
+  onOpen: (x: Sel) => void
+}) {
+  const [isAll, setIsAll] = useState(false)
+  const preview = GROUP_PREVIEW - (run ? 1 : 0)
+  const rest = items.length - preview
+  const visible = isAll ? items : items.slice(0, preview)
+  const countText = [run && t('v3report.group.running'), counts.error > 0 && t('recordDay.groupError', { n: counts.error }), t('recordDay.groupCount', { done: counts.done, ins: counts.instruction, ap: counts.approval })].filter(Boolean).join(' · ')
+  return (
+    <div className="border-t border-(--line)">
+      <div className="flex items-center gap-2.5 px-4 pt-3 pb-1">
+        <Face staff={who} size={32} />
+        <div className="min-w-0 flex-1">
+          <b className="phone:text-base block text-sm leading-5">{who?.name ?? t('common.formerStaff')}</b>
+          <span className={cn('phone:text-base text-xs leading-[18px]', counts.error > 0 ? 'text-(--err)' : 'text-muted-foreground')}>{countText}</span>
         </div>
+      </div>
+      {run && <RunLine staff={run} isSelected={isSel({ kind: 'run', staffId: run.id })} onClick={() => onOpen({ kind: 'run', staffId: run.id })} />}
+      {visible.map((l) => (
+        <ReportLogLine key={l.id} log={l} isSelected={isSel({ kind: 'log', id: l.id })} isNew={newIds.has(l.id)} onClick={() => onOpen({ kind: 'log', id: l.id })} />
+      ))}
+      {rest > 0 ? (
+        <div className="px-4 pb-1">
+          <MoreLink onClick={() => setIsAll((v) => !v)}>{isAll ? t('recordDay.showLess') : t('recordDay.showMore', { n: fmtNumber(rest) })}</MoreLink>
+        </div>
+      ) : (
+        <div className="h-2" />
       )}
     </div>
+  )
+}
+
+/** 오른쪽 '오늘 보고서' 칸 (시안 reportAside): 미리보기 글 + [보고서 복사] */
+function ReportAside({ date, isToday, summary, logs, isCopied, onCopy }: { date: string; isToday: boolean; summary: DaySummary; logs: LogEntry[]; isCopied: boolean; onCopy: () => void }) {
+  const firstError = logs.find((l) => l.type === 'error')
+  const lines = [
+    t('v3report.preview.head', { date }),
+    `· ${t('recordDay.sum.done')} ${fmtNumber(summary.done)}${summary.artifacts > 0 ? ` (${t('recordDay.sum.artifacts', { n: fmtNumber(summary.artifacts) })})` : ''}`,
+    `· ${t('recordDay.sum.instruction')} ${fmtNumber(summary.instruction)}`,
+    `· ${t('recordDay.sum.approval')} ${fmtNumber(summary.approval.total)}${summary.approval.total > 0 ? ` (${t('recordDay.sum.approvalDetail', { a: summary.approval.approved, r: summary.approval.rejected, auto: summary.approval.auto })})` : ''}`,
+    summary.error > 0 && `· ${t('v3report.sum.error')} ${fmtNumber(summary.error)}${firstError ? `: ${oneLine(trOr(firstError.textI18n, firstError.text)).slice(0, 40)}` : ''}`,
+  ].filter(Boolean)
+  return (
+    <Pane pad className="flex flex-col gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <b className="phone:text-base text-sm">{isToday ? t('v3report.aside.today') : t('v3report.aside.day', { date })}</b>
+        {isCopied && (
+          <span role="status" className="phone:text-base text-xs font-semibold text-(--ok)">
+            <StatusMark kind="done" className="mr-1" />
+            {t('recordDay.copied')}
+          </span>
+        )}
+      </div>
+      <div className="phone:text-base rounded-(--r-in) bg-(--surface-2) px-3 py-2.5 text-[13px] leading-5 [overflow-wrap:anywhere] whitespace-pre-wrap">{lines.join('\n')}</div>
+      <Button variant={isCopied ? 'secondary' : 'default'} className="mt-2 w-full" onClick={onCopy}>
+        {isCopied ? <CheckIcon /> : <CopyIcon />}
+        {isCopied ? t('recordDay.copied') : t('recordDay.copy')}
+      </Button>
+    </Pane>
+  )
+}
+
+/** 불러오는 중: 안내 한 줄 + 요약·목록·상세·보고서 윤곽 */
+function LoadingView({ date }: { date: string }) {
+  return (
+    <>
+      <LoadingNote text={t('v3report.loading', { date })} />
+      <StatSkeleton />
+      <SplitLayout
+        list={
+          <Pane aria-hidden>
+            <SectionHead title={t('v3report.list.byStaff')} n="–" />
+            <SkRows n={4} />
+          </Pane>
+        }
+        detail={<SkDetail tall={140} />}
+        aside={
+          <Pane pad aria-hidden className="phone:hidden">
+            <span className="block h-40 rounded-md bg-(--surface-2)" />
+          </Pane>
+        }
+      />
+    </>
+  )
+}
+
+/** 못 불러옴: 실패 상자 [다시 시도][오늘 기록 보기] + (PC) 그날 숫자 칸 '–' */
+function ErrorView({ date, isToday, onRetry, onToday }: { date: string; isToday: boolean; onRetry: () => void; onToday: () => void }) {
+  return (
+    <SplitLayout
+      list={
+        <div role="alert" className="rounded-(--r-card) bg-(--err-bg) p-4">
+          <b className="phone:text-base block text-sm leading-5 text-(--err)">! {t('recordDay.loadFailed')}</b>
+          <div className="phone:text-base mt-0.5 text-[13px] leading-5">{t('v3report.error.desc')}</div>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <Button onClick={onRetry}>
+              <RotateCwIcon /> {t('v3report.retry')}
+            </Button>
+            {!isToday && (
+              <Button variant="secondary" onClick={onToday}>
+                {t('v3report.error.today')}
+              </Button>
+            )}
+          </div>
+        </div>
+      }
+      detail={
+        <Pane className="phone:hidden flex flex-col gap-3 p-5">
+          <h2 className="m-0 text-lg leading-[26px] font-semibold">{t('v3report.error.dayTitle', { date })}</h2>
+          <div className="grid grid-cols-2 gap-3">
+            {[t('recordDay.sum.done'), t('recordDay.sum.instruction'), t('recordDay.sum.approval'), t('v3report.sum.error')].map((label) => (
+              <StatCard key={label} label={label} value="–" sub={t('v3report.error.notLoaded')} />
+            ))}
+          </div>
+          <p className="text-muted-foreground m-0 text-sm">{t('v3report.error.fillHint')}</p>
+        </Pane>
+      }
+    />
   )
 }

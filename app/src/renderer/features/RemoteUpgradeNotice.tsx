@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
-import { ShieldAlertIcon } from 'lucide-react'
+import { RefreshCwIcon, WifiIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { WorkDialog } from './work/WorkDialog'
 import { useOffice } from '@/store'
 import { t } from '@shared/i18n'
 
@@ -39,23 +39,28 @@ export function RemoteUpgradeNotice() {
     setView('settings')
   }
 
+  // 시안 dlg-system · phone-changed 모양 (창 560 / 폰 아래 시트). 내용은 실제 바뀐 점 — 휴대폰이 PC를 모두 조작할 수 있게 됨 (dev-plan §1-5)
   return (
-    <Dialog open={isOpen} onOpenChange={(open) => !open && close()}>
-      <DialogContent className="max-w-md">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <ShieldAlertIcon className="text-status-waiting size-4" /> {t('remoteUpgrade.title')}
-          </DialogTitle>
-          <DialogDescription className="text-foreground">{t('remoteUpgrade.body')}</DialogDescription>
-        </DialogHeader>
-        <DialogFooter>
-          <Button variant="outline" className="border-destructive/60" disabled={isBusy} onClick={() => void handleRegenerate()}>
-            {t('remote.regenerateQr')}
-          </Button>
-          <Button onClick={close}>{t('common.confirm')}</Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+    <WorkDialog
+      open={isOpen}
+      onOpenChange={(open) => !open && close()}
+      size="confirm"
+      isVertical
+      title={t('remoteUpgrade.title')}
+      desc={t('remoteUpgrade.body')}
+      left={
+        <Button variant="secondary" disabled={isBusy} onClick={() => void handleRegenerate()}>
+          <RefreshCwIcon /> {t('remote.regenerateQr')}
+        </Button>
+      }
+      actions={<Button onClick={close}>{t('v3dev.changed.mine')}</Button>}
+    >
+      <div className="flex flex-col gap-2">
+        <b className="phone:text-base text-sm">{t('v3dev.changed.ifNot')}</b>
+        <StepList items={[t('v3dev.changed.step1'), t('v3dev.changed.step2'), t('v3dev.changed.step3')]} />
+        <p className="text-muted-foreground phone:text-base text-xs">{t('v3dev.changed.oldQr')}</p>
+      </div>
+    </WorkDialog>
   )
 }
 
@@ -90,25 +95,43 @@ export function RemoteLanNotice() {
     setIsOpen(false)
   }
 
+  // 시안 dlg-system · phone-option 자리. 실제 내용은 '같은 네트워크에서만 접속'을 권하는 보안 안내라 제목·버튼을 그 뜻으로 (dev-reference §6-5 추천안)
   return (
-    <Dialog open={isOpen} onOpenChange={(open) => !open && close()}>
-      <DialogContent className="max-w-md">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <ShieldAlertIcon className="text-status-waiting size-4" /> {t('remoteLan.title')}
-          </DialogTitle>
-          <DialogDescription className="text-foreground">{t('remoteLan.body')}</DialogDescription>
-        </DialogHeader>
-        <p className="text-muted-foreground text-xs">{t('remote.lanMode.changed')}</p>
-        <DialogFooter>
-          <Button variant="outline" disabled={isBusy} onClick={close}>
-            {t('remoteLan.later')}
-          </Button>
-          <Button disabled={isBusy} onClick={() => void handleTurnOn()}>
-            {t('remoteLan.turnOn')}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+    <WorkDialog
+      open={isOpen}
+      onOpenChange={(open) => !open && close()}
+      size="confirm"
+      isVertical
+      title={t('v3dev.option.title')}
+      desc={t('v3dev.option.desc')}
+      left={
+        <Button variant="secondary" disabled={isBusy} onClick={close}>
+          {t('remoteLan.later')}
+        </Button>
+      }
+      actions={
+        <Button disabled={isBusy} onClick={() => void handleTurnOn()}>
+          <WifiIcon /> {t('v3dev.option.turnOn')}
+        </Button>
+      }
+    >
+      <p className="text-muted-foreground phone:text-base text-[13px] leading-5">{t('v3dev.option.note')}</p>
+    </WorkDialog>
+  )
+}
+
+/** 번호 붙은 짧은 단계 목록 (시안 .dlg-system-list) */
+function StepList({ items }: { items: string[] }) {
+  return (
+    <ol className="phone:text-base flex flex-col gap-2 text-sm leading-[22px]">
+      {items.map((text, i) => (
+        <li key={text} className="flex min-w-0 gap-2">
+          <span aria-hidden className="flex size-[22px] shrink-0 items-center justify-center rounded-full bg-(--surface-2) text-xs font-bold">
+            {i + 1}
+          </span>
+          <span className="min-w-0">{text}</span>
+        </li>
+      ))}
+    </ol>
   )
 }

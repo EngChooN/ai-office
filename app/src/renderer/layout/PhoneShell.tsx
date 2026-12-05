@@ -14,6 +14,7 @@ import { StaffPanel } from '@/features/StaffPanel'
 import { HelpDrawer } from '@/features/HelpMenu'
 import { useTutorialStep } from '@/features/Tutorial'
 import { AutoApproveBadge } from '@/features/AutoApprove'
+import { DemoLiveBand } from '@/features/DemoLiveBand'
 import { cn } from '@/lib/utils'
 import { recentFolders } from '@/mobile/recentFolders'
 import { useMobileUi } from '@/mobile/ui'
@@ -46,6 +47,7 @@ export function PhoneShell({ children }: { children?: React.ReactNode }) {
   const isSplitChat = useIsSplit() && view === 'chat'
   // 세로 폰 대화방: 상단 앱 바·묶음 탭 줄 대신 대화방의 한 줄 머리(ChatSlimBar: 방 이름 ▾ 안에 회의실)
   const isSlimChat = useIsSlim() && view === 'chat'
+  const isWorkMode = useWorkMode()
 
   // 시안 폰 틀: 위 막대(+연결 띠·묶음 탭)와 아래 탭은 본문 위에 떠 있고, 본문은 그 밑으로 지나간다(머리 흐림·유리 탭이 비치게).
   // 본문이 가려지지 않게 떠 있는 층 높이를 --phone-head/--phone-foot로 알려 준다 — 공통 틀(ui/page)은 스크롤 안쪽을, 그 밖의 화면은 main이 비운다
@@ -87,6 +89,10 @@ export function PhoneShell({ children }: { children?: React.ReactNode }) {
         <div ref={headRef} className={cn('head-blur absolute inset-x-0 top-0 z-20 flex flex-col', isWhiteHead && 'head-white')}>
           {!isSlimChat && <PhoneTopBar />}
           <ConnectionBanner />
+          {/* 자동 승인 켜짐: 폰은 위 막대 대신 본문 첫 줄 (시안 shell auto-on .shell-auto-ph). 누르면 설정 › 자동 승인 */}
+          {!isSlimChat && <AutoApproveBadge variant="phone" className="mx-4 mb-2 w-auto" />}
+          {/* 데모데이 진행 중 띠 (시안 shell demoday-live). 업무 모드에선 숨김 */}
+          {!isSlimChat && !isWorkMode && <DemoLiveBand className="mx-4" />}
           {/* 묶음 화면 위쪽 탭 (PC와 같은 탭 줄) */}
           {!isSplitChat && !isSlimChat && <NavTabs />}
         </div>
@@ -105,7 +111,7 @@ export function PhoneShell({ children }: { children?: React.ReactNode }) {
 // 위 막대 오른쪽 아이콘: 48 원을 유리 알약 하나에 묶는다(시안 .abtns)
 const HEADER_ICON = 'size-12 rounded-full text-foreground hover:bg-fill'
 /** 화면 안에 찾기 칸이 있는 화면: 머리 찾기 버튼이 그 칸을 펼친다 (시안: 찾기는 머리 오른쪽 하나, 본문 위 찾기 줄 없음) */
-const PAGE_SEARCH_VIEWS: View[] = ['today', 'inbox', 'board']
+const PAGE_SEARCH_VIEWS: View[] = ['today', 'inbox', 'board', 'manuals', 'knowledge']
 
 function PhoneTopBar() {
   const view = useOffice((s) => s.view)
@@ -127,8 +133,7 @@ function PhoneTopBar() {
     // 시안 폰 머리 버튼은 화면에 필요한 1~2개: 기본 비서 ✨ + 찾기, 업무 보드는 찾기 하나 (kit.js R.shell · board.js phoneActions)
     <header className="pc-header split:h-[56px] short:h-[52px] flex h-16 shrink-0 items-center gap-2 px-4">
       <h1 className="min-w-0 flex-1 truncate pl-1 text-[20px] leading-7 font-bold">{labelOf(view)}</h1>
-      {/* 시안 폰 머리는 제목 + 아이콘 몇 개뿐: 자금은 상점·급여 명세서에, 결재 대기 수는 아래 탭 결재함 숫자에 있어 뺐다 (390폭에서 제목이 밀려 사라졌음) */}
-      <AutoApproveBadge isCompact />
+      {/* 시안 폰 머리는 제목 + 아이콘 몇 개뿐: 코인은 상점·급여 명세서에, 결재 대기 수는 아래 탭 결재함 숫자에, 자동 승인은 본문 첫 줄에 (390폭에서 제목이 밀려 사라졌음) */}
       <div className="glass glass-btn flex shrink-0 items-center rounded-full">
         {isSplitChat && (
           <Button size="icon" variant="ghost" className={HEADER_ICON} onClick={requestChatSearch} aria-label={t('chat.search.open')}>

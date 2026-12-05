@@ -18,7 +18,6 @@ import {
   mergeAct,
   newReports,
   nextFaceChange,
-  nextIdleDelay,
   petApprovals,
   petLayout,
   petMotionVars,
@@ -40,10 +39,22 @@ import { PetBadge, type PetBadgeKind } from "./PetBadge";
 // 투명한 곳은 클릭이 뒤 창으로 지나가고, 캐릭터·말풍선 위에서만 마우스를 받는다 (setInteractive)
 // 움직임(숨쉬기·가끔 동작·결재 알림)은 button 안쪽 그림 래퍼에만 준다 — 클릭 영역·말풍선·결재 배지는 제자리 (usePetMotion)
 // 표정은 상황에 따라 얼굴 그림을 바꾼다 (usePetFace — 고르는 규칙은 shared/deskPet.ts pickFace)
-// 직원이 일을 끝내면(보고가 오면) 기쁨 표정 · '○○ 작업이 완료됐어요' 말풍선 · 펼침 창을 열 때까지 초록 ✓ 배지 (useDone)
+// 직원이 일을 끝내면(보고가 오면) 기쁨 표정 · '○○ 일 끝났어요' 말풍선 · 펼침 창을 열 때까지 초록 ✓ 배지 (useDone)
+// 말풍선 세 상태(시안 desktop · pet): '결재 n건'(주황 글자) · '○○ 일 끝났어요' · '생각하는 중…' — 흰 판 + 아래 꼬리
+// 대표 의견(12-04 '비서가 너무 가만히 있음'): 숨쉬기를 조금 크게, 가끔 동작(두리번·폴짝)을 더 자주. 움직임 줄이기·투명도 줄이기 설정이면 끈다
 
 /** 말풍선을 보여 주는 시간 (대답 중은 끝날 때까지) */
 const BUBBLE_MS = 5000;
+/** 가끔 동작 간격 (shared PET_MOTION의 15~30초는 너무 드물어 6~14초로) */
+const IDLE_MIN_MS = 6_000;
+const IDLE_MAX_MS = 14_000;
+const nextIdleDelay = (r: number) => IDLE_MIN_MS + r * (IDLE_MAX_MS - IDLE_MIN_MS);
+/** 평소 숨쉬기를 조금 더 보이게 (index.css pet-breathe는 1px — 바탕화면에서 거의 안 보였다). 가끔 동작 중에는 그 동작이 이긴다 */
+const LIVE_CSS = `
+.pet-motion[data-live]:not([data-act]){animation:pet-breathe-live var(--pet-breathe,2.4s) steps(1,end) infinite}
+@keyframes pet-breathe-live{0%{transform:none}27.8%{transform:translateY(calc(-2px * var(--pet-scale,1))) scaleY(1.02)}50%{transform:none}77.8%{transform:scaleY(.97)}}
+@media (prefers-reduced-motion: reduce){.pet-motion[data-live]{animation:none!important}}
+`;
 
 const pet = () => window.officePet!;
 
@@ -156,24 +167,19 @@ export function PetCharacter() {
   const layout = petLayout(size);
   const align = useAlign();
   const px = (n: number) => Math.round(n * layout.scale);
-  // 생각 중은 글자 말풍선 대신 머리 위 도트 '…'. 결재 대기 '!'는 글자 말풍선(답·새 결재 제목·업무)이 떠 있는 동안 접어 둔다 — 머리 위에 두 개가 겹쳐 쌓이지 않게
-  // 생각 중이 결재보다 먼저 — 방금 말을 건 비서가 듣고 있다는 걸 보여 준다 (캐릭터 자세 pose와 같은 순서)
-  const isTextBubble = bubble !== null && bubble.kind !== "thinking";
-  const badge: PetBadgeKind | null = secretary.isBusy
-    ? "thinking"
-    : isTextBubble
-      ? null
-      : approvals.length
-        ? "approval"
-        : done.unread
-          ? "done"
-          : null;
+  // 생각 중도 글자 말풍선 '생각하는 중…' (시안 세 상태). 결재 대기 '!'·완료 '✓' 도트 배지는 글자 말풍선이 떠 있는 동안 접어 둔다 — 머리 위에 두 개가 겹쳐 쌓이지 않게
+  const isTextBubble = bubble !== null;
+  const badge: PetBadgeKind | null = isTextBubble
+    ? null
+    : approvals.length
+      ? "approval"
+      : done.unread
+        ? "done"
+        : null;
   const badgeLabel =
-    badge === "thinking"
-      ? t("deskPet.thinking")
-      : badge === "approval"
-        ? t("deskPet.badge", { n: approvals.length })
-        : t("deskPet.doneBadge", { n: done.unread });
+    badge === "approval"
+      ? t("deskPet.badge", { n: approvals.length })
+      : t("deskPet.doneBadge", { n: done.unread });
 
   return (
     <div
@@ -183,8 +189,9 @@ export function PetCharacter() {
       )}
       style={{ paddingInline: layout.pad }}
     >
+      {motion.isMoving && <style>{LIVE_CSS}</style>}
       <Bubble
-        bubble={isTextBubble ? bubble : null}
+        bubble={bubble}
         maxWidth={Math.min(BUBBLE_MAX, layout.window.width - layout.pad * 2)}
         onOpen={togglePanel}
       />
@@ -201,6 +208,7 @@ export function PetCharacter() {
           className="pet-motion pointer-events-none"
           data-act={motion.act ?? undefined}
           data-held={motion.isMoving ? undefined : ""}
+          data-live={motion.isMoving ? "" : undefined}
           style={
             {
               "--pet-scale": layout.scale,
@@ -235,11 +243,11 @@ function bubbleText(b: NonNullable<PetBubble>) {
     case "reply":
       return b.text;
     case "approval":
-      return t("deskPet.approvalBubble", { n: b.count, title: b.title });
+      return t("v3desk.bubble.approval", { n: b.count });
     case "done":
       return b.count > 1
-        ? t("deskPet.doneBubbleMany", { name: b.staffName, n: b.count - 1 })
-        : t("deskPet.doneBubble", { name: b.staffName });
+        ? t("v3desk.bubble.doneMany", { name: b.staffName, n: b.count - 1 })
+        : t("v3desk.bubble.done", { name: b.staffName });
     case "working":
       return t("deskPet.working", { n: b.count });
   }
@@ -304,14 +312,16 @@ function Bubble({
       onMouseLeave={() => pet().setInteractive(false)}
       onClick={onOpen}
       className={cn(
-        "bg-card text-card-foreground rounded-xl border px-3 py-2.5 text-left text-[13px] leading-snug shadow-md",
-        bubble.kind === "reply" &&
-          bubble.isError &&
-          "border-destructive text-destructive",
+        // 시안 .desktop-pet .bub: 흰 판(다크는 어두운 판) · 모서리 16 · 굵은 글자 · 가운데 · 아래 꼬리
+        "relative mb-1 rounded-2xl bg-(--surface) px-3.5 py-2 text-center text-sm leading-5 font-bold text-foreground shadow-[0_4px_12px_rgba(0,0,0,.12)]",
+        "after:absolute after:-bottom-1.5 after:left-1/2 after:size-3 after:-translate-x-1/2 after:rotate-45 after:bg-(--surface) after:content-['']",
+        bubble.kind === "approval" && "text-(--wait)",
+        bubble.kind === "reply" && bubble.isError && "text-(--err)",
+        bubble.kind === "reply" && "text-left font-semibold",
       )}
       style={{ maxWidth }}
     >
-      <span className="line-clamp-2 break-words">{bubbleText(bubble)}</span>
+      <span className="relative line-clamp-2 break-words">{bubbleText(bubble)}</span>
     </button>
   );
 }
@@ -398,7 +408,10 @@ function useDragOrClick(onPress: () => void, onClick: () => void) {
 /** 캐릭터 움직임: 숨쉬기는 CSS가 되풀이하고, 가끔 동작은 15~30초마다 무작위로, 결재 알림은 play('alert')로.
  * 움직임 줄이기·창이 안 보임·끄는 중이면 모두 멈추고 무작위 타이머도 걸지 않는다 (shared/deskPet.ts canPetMove) */
 function usePetMotion(isDragging: boolean) {
-  const isReduced = useMediaQuery("(prefers-reduced-motion: reduce)");
+  // 움직임 줄이기 또는 투명도 줄이기(맥 손쉬운 사용)를 켰으면 움직이지 않는다
+  const isReducedMotion = useMediaQuery("(prefers-reduced-motion: reduce)");
+  const isReducedTransparency = useMediaQuery("(prefers-reduced-transparency: reduce)");
+  const isReduced = isReducedMotion || isReducedTransparency;
   const isHidden = usePageHidden();
   const isMoving = canPetMove({ isReduced, isHidden, isDragging });
   const [act, setAct] = useState<PetAct | null>(null);

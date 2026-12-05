@@ -1,7 +1,10 @@
-// ? 도움말(폰 위 막대 · PC 왼쪽 메뉴판 아래): 지금 화면 설명 · 연습(AI 사용량 없음) · 화면 둘러보기 · 처음 힌트 다시 보기 · 처음 안내 다시 보기 (handoff onboarding-shorten ②)
+// ? 도움말(폰 더보기 시트 · PC 왼쪽 메뉴판 아래): 지금 화면 설명 · 연습(AI 사용량 없음) · 화면 둘러보기 · 처음 힌트 다시 보기 · 처음 안내 다시 보기 (handoff onboarding-shorten ②)
+// 모양은 시안 dlg-system · help: PC 오른쪽 서랍 340, 폰 아래 시트(손잡이 · 위 모서리 --r-card · 글자 16 · 줄 48)
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { CheckIcon, XIcon } from 'lucide-react'
+import { CheckIcon, ChevronRightIcon, XIcon } from 'lucide-react'
+import { Badge } from '@/components/ui/badge'
+import { Button, buttonVariants } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { showToast } from '@/lib/toast'
 import { useOffice, useWorkMode } from '@/store'
@@ -65,62 +68,92 @@ export function HelpDrawer({ onClose }: { onClose: () => void }) {
     void window.office.updateSettings({ seenHints: [], isHintsOff: false })
     showToast(t('helpMenu.hintsResetToast'))
   })
-  const row = 'hover:bg-accent flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-sm'
-  const heading = 'text-muted-foreground px-2.5 pt-3 pb-1 text-[11px] font-semibold'
+  // 시안 dlg-system · help: 줄은 얼굴(아이콘) · 제목 + 보조 줄 · 오른쪽 표시, PC 44 / 폰 48 높이, 폰 글자 16
+  const row = 'hover:bg-(--fill) focus-visible:outline-(--focus) phone:min-h-12 phone:text-base flex min-h-11 w-full min-w-0 items-center gap-3 rounded-(--r-in) px-2.5 py-2 text-left text-sm leading-5 outline-none focus-visible:outline-3 focus-visible:outline-solid'
+  const sub = 'text-muted-foreground phone:text-base block text-xs leading-[18px]'
+  const label = 'text-muted-foreground phone:text-base px-2.5 pb-1 text-xs leading-[18px] font-semibold'
+  const icon = 'flex size-8 shrink-0 items-center justify-center rounded-full bg-(--surface-2)'
 
   return (
     <div className="fixed inset-0 z-[95]" onPointerDown={onClose}>
-      <div className="bg-overlay absolute inset-0" />
+      <div className="absolute inset-0 bg-black/36" />
       <div
         role="dialog"
         aria-modal
         aria-label={t('helpMenu.open')}
         data-help-drawer
         onPointerDown={(e) => e.stopPropagation()}
-        // PC는 오른쪽 서랍, 폰은 아래에서 올라오는 시트
-        className="bg-background phone:top-auto phone:left-0 phone:w-full phone:max-h-[80%] phone:rounded-t-2xl phone:pb-[max(12px,env(safe-area-inset-bottom))] absolute top-0 right-0 bottom-0 flex w-[300px] max-w-full flex-col overflow-y-auto border p-3 shadow-2xl"
+        // PC는 오른쪽 서랍, 폰은 아래에서 올라오는 시트(위쪽 모서리 --r-card · 맨 위 손잡이)
+        className="phone:top-auto phone:left-0 phone:w-full phone:max-h-[85%] phone:rounded-t-(--r-card) phone:rounded-b-none phone:px-4 phone:pt-[25px] phone:pb-[max(16px,env(safe-area-inset-bottom))] absolute top-0 right-0 bottom-0 flex w-[340px] max-w-full flex-col gap-4 overflow-y-auto bg-(--surface) p-4 shadow-(--shadow-win)"
       >
-        <div className="flex items-center px-2.5 py-1">
-          <span className="font-semibold">{t('helpMenu.open')}</span>
-          <button type="button" onClick={onClose} aria-label={t('helpMenu.close')} className="text-muted-foreground hover:text-foreground ml-auto">
-            <XIcon className="size-4" />
-          </button>
+        <div aria-hidden className="phone:block absolute top-2 left-1/2 hidden h-[5px] w-9 -translate-x-1/2 rounded-[3px] bg-(--grabber)" />
+        <div className="flex items-center justify-between gap-2 pl-2.5">
+          <h2 className="m-0 text-lg leading-[26px] font-semibold">{t('helpMenu.open')}</h2>
+          <Button size="icon" variant="ghost" onClick={onClose} aria-label={t('helpMenu.close')} className="size-9 phone:size-12">
+            <XIcon className="size-5" />
+          </Button>
         </div>
         {here && (
-          <>
-            <div className={heading}>{t('helpMenu.here', { view: menuTitle(view) })}</div>
-            <p className="text-muted-foreground px-2.5 text-sm">{here}</p>
-          </>
+          <div className="flex flex-col gap-1 rounded-(--r-in) bg-(--surface-2) p-3.5">
+            <span className="text-muted-foreground phone:text-base text-xs leading-[18px] font-semibold">{t('helpMenu.here', { view: menuTitle(view) })}</span>
+            <p className="phone:text-base m-0 text-sm leading-[22px]">{here}</p>
+          </div>
         )}
         {/* 연습은 PC에서만 — 휴대폰·원격 화면은 맨 아래에 한 줄로 알린다 */}
-        {!IS_REMOTE_SCREEN && <div className={heading}>{t('helpMenu.practice')}</div>}
-        {!IS_REMOTE_SCREEN && (['task', 'meeting'] as const).map((scenario) => (
-          <button key={scenario} type="button" className={row} onClick={practice(scenario)}>
-            {scenario === 'task' ? <IconText text="💬" size={16} /> : <DuoIcon name="meeting" size={16} />}
-            <span className="min-w-0 flex-1">
-              {t(scenario === 'task' ? 'tutorial.picker.task' : 'tutorial.picker.meeting')} · {t('helpMenu.min', { n: PRACTICE_MINUTES })}
-            </span>
-            {isTried(scenario) && (
-              <span className="text-primary flex shrink-0 items-center gap-0.5 text-[11px] font-semibold">
-                <CheckIcon className="size-3.5" /> {t('tutorial.picker.tried')}
-              </span>
-            )}
-          </button>
-        ))}
-        <div className={heading}>{t('helpMenu.more')}</div>
-        <button type="button" className={row} onClick={run(() => useOffice.getState().requestTour())}>
-          <IconText text="🧭" size={16} /> {t('helpMenu.tour', { n: moreTourCount(isWorkMode) })}
-        </button>
-        <button type="button" className={row} onClick={resetHints}>
-          <IconText text="💡" size={16} /> {t('helpMenu.hintsReset')}
-        </button>
-        {/* 처음 안내는 연습이 중심이라 PC에서만 다시 연다 */}
         {!IS_REMOTE_SCREEN && (
-          <button type="button" className={row} onClick={run(() => void window.office.updateSettings({ isOnboarded: false }))}>
-            <span className="w-4 text-center">↺</span> {t('settingsPage.guide.onboarding')}
-          </button>
+          <div className="flex flex-col">
+            <div className={label}>{t('v3desk.help.practice')}</div>
+            {(['task', 'meeting'] as const).map((scenario) => (
+              <button key={scenario} type="button" className={row} onClick={practice(scenario)}>
+                <span className={icon}>{scenario === 'task' ? <IconText text="💬" size={16} /> : <DuoIcon name="meeting" size={16} />}</span>
+                <span className="min-w-0 flex-1">
+                  <b className="block font-semibold">{t(scenario === 'task' ? 'tutorial.picker.task' : 'tutorial.picker.meeting')}</b>
+                  <span className={sub}>{t('helpMenu.min', { n: PRACTICE_MINUTES })}</span>
+                </span>
+                {isTried(scenario) ? (
+                  <Badge variant="ok" className="phone:h-7 phone:text-sm">
+                    <CheckIcon /> {t('v3desk.help.tried')}
+                  </Badge>
+                ) : (
+                  <span aria-hidden className={buttonVariants({ variant: 'secondary', size: 'sm' })}>
+                    {t('v3desk.help.start')}
+                  </span>
+                )}
+              </button>
+            ))}
+          </div>
         )}
-        {IS_REMOTE_SCREEN && <p className="text-muted-foreground px-2.5 pt-3 text-xs">{t('helpMenu.practicePcOnly')}</p>}
+        <div className="flex flex-col">
+          <div className={label}>{t('helpMenu.more')}</div>
+          <button type="button" className={row} onClick={run(() => useOffice.getState().requestTour())}>
+            <span className={icon}><IconText text="🧭" size={16} /></span>
+            <span className="min-w-0 flex-1">
+              <b className="block font-semibold">{t('v3desk.help.tour')}</b>
+              <span className={sub}>{t('v3desk.help.tourSub', { n: moreTourCount(isWorkMode) })}</span>
+            </span>
+            <ChevronRightIcon aria-hidden className="text-muted-foreground size-4 shrink-0" />
+          </button>
+          <button type="button" className={row} onClick={resetHints}>
+            <span className={icon}><IconText text="💡" size={16} /></span>
+            <span className="min-w-0 flex-1">
+              <b className="block font-semibold">{t('helpMenu.hintsReset')}</b>
+              <span className={sub}>{t('v3desk.help.hintsSub')}</span>
+            </span>
+            <ChevronRightIcon aria-hidden className="text-muted-foreground size-4 shrink-0" />
+          </button>
+          {/* 처음 안내는 연습이 중심이라 PC에서만 다시 연다 */}
+          {!IS_REMOTE_SCREEN && (
+            <button type="button" className={row} onClick={run(() => void window.office.updateSettings({ isOnboarded: false }))}>
+              <span className={icon} aria-hidden>↺</span>
+              <span className="min-w-0 flex-1">
+                <b className="block font-semibold">{t('settingsPage.guide.onboarding')}</b>
+                <span className={sub}>{t('v3desk.help.onboardingSub')}</span>
+              </span>
+              <ChevronRightIcon aria-hidden className="text-muted-foreground size-4 shrink-0" />
+            </button>
+          )}
+        </div>
+        {IS_REMOTE_SCREEN && <p className="text-muted-foreground phone:text-base m-0 px-2.5 text-[13px] leading-5">{t('helpMenu.practicePcOnly')}</p>}
       </div>
     </div>
   )

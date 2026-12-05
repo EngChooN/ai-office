@@ -35,7 +35,7 @@ import { progressesForRoom } from '@shared/progressView'
 import { countsAsStaff, quickStaffIdOf } from '@shared/quickChat'
 import { ApprovalSummary } from './ApprovalSummary'
 import { AlwaysApproveButton } from './AutoApprove'
-import { BubbleMenu, ChatSearch, DeliveryLine, PlanNotice, ReplyBar, ReplyQuote, ReportCard, ReservationCards, ReserveMenu, reservationInput, RoomCard, useFindShortcut, useSearchHighlight } from './ChatExtras'
+import { ChatSearch, DeliveryLine, PlanNotice, ReplyBar, ReplyQuote, ReportCard, ReservationCards, ReserveMenu, reservationInput, RoomCard, useBubbleMenu, useFindShortcut, useSearchHighlight } from './ChatExtras'
 import { firstUnread, roomKey, seenOf } from '@shared/chatUnread'
 import { DuoIcon, IconText } from '@/components/duo-icon'
 import { splitLeadingIcon } from '@shared/iconText'
@@ -47,7 +47,7 @@ import { useRoomListPref } from './RoomListColumn'
 import { ChatRoomAside, RoomSummaryLine } from './ChatRoomAside'
 import { RoomSettingsMenu } from './GroupRoomAbout'
 import { useChatView, type FailedSend } from './chatView'
-import { Adv, FailBox, hhmm, Impact, keyHintProps, LoadingNote, Pane, Sk } from './talkKit'
+import { Adv, FailBox, hhmm, Impact, keyHintProps, LoadingNote, Pane, PRESS_SURFACE_CLASS, Sk } from './talkKit'
 import { approvalImpact } from '@shared/todayQueue'
 import { impactShortItems } from './staffPanel/parts'
 import { typingNames } from '@shared/midReply'
@@ -504,6 +504,7 @@ export function MessageList({
                   pendingApproval={m.approval && pendingById.get(m.approval.id)}
                   mentions={mentions}
                   onSelect={select}
+                  canReply={!isQuick}
                 />
               </div>
             )
@@ -687,6 +688,7 @@ const Bubble = memo(function Bubble({
   pendingApproval,
   mentions,
   onSelect,
+  canReply,
 }: {
   message: ChatMessage
   senderId: string | undefined
@@ -698,9 +700,12 @@ const Bubble = memo(function Bubble({
   pendingApproval: Approval | undefined
   mentions: MentionTarget[]
   onSelect: (id: string) => void
+  /** 답장 줄이 있는 입력칸(단체방)인지 — 빠른 대화는 복사만 */
+  canReply: boolean
 }) {
   const isMe = m.from === 'me'
   const plugins = useMemo(() => [remarkMentions(mentions)], [mentions])
+  const bubbleMenu = useBubbleMenu(m, { isMe, canReply })
   if (m.from === OFFICE_SENDER)
     return (
       <p className="text-muted-foreground m-0 max-w-full self-center text-center text-xs leading-[18px] [overflow-wrap:anywhere] max-md:text-sm">
@@ -714,8 +719,8 @@ const Bubble = memo(function Bubble({
     </div>
   ) : null
   const bubble = (
-    <div className={cn('group selectable relative max-w-full min-w-0 px-3 py-2 text-sm leading-[22px] [overflow-wrap:anywhere] max-md:text-base max-md:leading-6', isMe ? 'bubble-me bg-sel rounded-[18px_4px_18px_18px] whitespace-pre-wrap' : 'bg-fill rounded-[4px_18px_18px_18px]')}>
-      <BubbleMenu message={m} isMe={isMe} />
+    <div {...bubbleMenu.pressProps} className={cn('group selectable relative max-w-full min-w-0 px-3 py-2 text-sm leading-[22px] [overflow-wrap:anywhere] max-md:text-base max-md:leading-6', PRESS_SURFACE_CLASS, isMe ? 'bubble-me bg-sel rounded-[18px_4px_18px_18px] whitespace-pre-wrap' : 'bg-fill rounded-[4px_18px_18px_18px]')}>
+      {bubbleMenu.menu}
       {m.replyTo && <ReplyQuote reply={m.replyTo} isMe={false} />}
       {text}
       {files}
@@ -761,6 +766,7 @@ const Bubble = memo(function Bubble({
         {content}
         {isMe && <DeliveryLine message={m} />}
       </div>
+      {content === bubble && bubbleMenu.sheet}
     </div>
   )
 })

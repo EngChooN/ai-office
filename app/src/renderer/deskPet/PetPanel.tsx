@@ -1,16 +1,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  ArrowUpRightIcon,
   CheckIcon,
   ChevronDownIcon,
   ChevronRightIcon,
   CircleCheckIcon,
   EllipsisIcon,
-  EyeOffIcon,
   MessagesSquareIcon,
   UserIcon,
   XIcon,
 } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Markdown } from "@/components/markdown";
 import { JumpToBottom, useStickToBottom } from "@/components/stick-to-bottom";
@@ -26,7 +25,8 @@ import {
 } from "@/features/secretary/QueuedBadge";
 import { QuestionBox } from "@/features/QuestionBox";
 import { WaitReasonLine } from "@/features/WaitReasonLine";
-import { ApprovalSummary } from "@/features/ApprovalSummary";
+import { Face } from "@/features/today/parts";
+import { ImpactList, approvalImpactItems } from "@/features/staffPanel/parts";
 import { DeliveryLine, ReplyQuote } from "@/features/ChatExtras";
 import { alwaysApproveOffer } from "@shared/approvalRules";
 import {
@@ -34,6 +34,7 @@ import {
   type AutoHandled,
   type ChatMessage,
   type LogEntry,
+  type Staff,
 } from "@shared/types";
 import {
   addSettled,
@@ -46,7 +47,6 @@ import {
   petApprovals,
   petTargetKey,
   petTargets,
-  petAwaitingCount,
   petWorkingCount,
   petWorkingNames,
   pruneSettled,
@@ -54,7 +54,6 @@ import {
   roomFeed,
   settleVanished,
   staffFeed,
-  targetApprovals,
   type PetApproval,
   type PetFeedItem,
   type PetOpenTarget,
@@ -68,8 +67,10 @@ import { maskSecrets } from "@shared/redact";
 import { t, trOr } from "@shared/i18n";
 import { approvalHeadline } from "@shared/approvalEffect";
 
-// 펼침 창: 머리줄(상대 고르기 · 작업 중 N명 · 결재 N) · 대화 흐름(메시지 + 결재·질문·완료 카드를 시간순) · 입력창
-// 디자인: docs/design/desktop-secretary/README.md "대화 흐름·윈도우 배치 추가 시안". 섞는 규칙은 shared/deskPet.ts (mergeFeed·staffFeed·roomFeed·doneFromChat)
+// 펼침 창 (시안 report/a/desktop.js 'pet-panel', dev-plan desktop ③): 폭 360 · 위에서 아래로
+//   머리(비서 · 자동 승인 배지) → 확인 필요(줄마다 영향 한 줄 + 반려/승인 — 승인은 보조색) → 새로 끝난 일 n건 + 결과 열기
+//   → '누구에게 말할까요?' 고르기 + 입력 + 보내기 → '최근 대화' 접기 → 캐릭터 숨기기 / AI Office 열기
+// 최근 대화는 상대의 메시지와 완료·자동 승인 기록을 시간순으로 섞는다 (섞는 규칙은 shared/deskPet.ts mergeFeed·staffFeed·roomFeed·doneFromChat)
 // 직원·대화방에는 앱과 같은 처리 함수(instruct·sendChat)로 보내 기록이 앱에도 남는다. 바꾸는 일(비서 확인 카드)은 앱의 비서 화면으로 넘긴다.
 // 결재 승인·반려와 직원 질문 답하기는 여기서 바로 (pet:decide·pet:answer — 너무 길거나 복잡한 질문은 fitsPetPanel로 걸러 앱에서 열기)
 
@@ -79,6 +80,8 @@ const RECENT_MAX = 20;
 const NO_LOGS: LogEntry[] = [];
 /** 직원이 일하는 동안 대화를 다시 읽는 간격 (중간 답도 보이게) */
 const STAFF_REFRESH_MS = 4000;
+/** '새로 끝난 일'에 줄로 보여 줄 수 (나머지는 건수로만) */
+const DONE_ROWS = 3;
 
 const titleOf = (a: PetApproval) =>
   `${a.staffName} · ${approvalHeadline(a)}`;
@@ -88,6 +91,19 @@ const optionName = (o: PetTargetOption) =>
     : o.target.kind === "room" && !o.target.room
       ? t("chat.room.all")
       : o.name;
+
+type PetDone = Extract<PetFeedItem, { kind: "done" }>;
+
+/** 새로 끝난 일: 최근 하루 보고 중 아직 앱에서 안 읽은 직원 것 (안 읽은 보고 수 — main이 보고마다 올리고 앱에서 열면 지운다). 새것이 앞 */
+function newDone(chat: ChatMessage[], staff: Staff[]): PetDone[] {
+  const unread = new Set(
+    staff.filter((s) => (s.unreadReports ?? 0) > 0).map((s) => s.id),
+  );
+  if (!unread.size) return [];
+  return doneFromChat(chat, staff, Date.now())
+    .flatMap((i) => (i.kind === "done" && unread.has(i.staffId) ? [i] : []))
+    .reverse();
+}
 
 export function PetPanel() {
   const secretary = useOffice((s) => s.secretary ?? EMPTY_SECRETARY);
@@ -111,10 +127,10 @@ export function PetPanel() {
       ? staff.find((s) => s.id === current.staffId)
       : undefined;
   const workingCount = petWorkingCount(staff);
-  const awaitingCount = petAwaitingCount(staff);
   // 창을 열 때마다 올라가는 번호 — 대화 끝(최근 메시지)으로 다시 내려간다
   const [shownCount, setShownCount] = useState(0);
   const [isPickerOpen, setPickerOpen] = useState(false);
+  const [isRecentOpen, setRecentOpen] = useState(false);
 
   const autoLog = useAutoLog();
   const actions = useApprovalActions(approvals);
@@ -124,9 +140,10 @@ export function PetPanel() {
     `${currentStaff?.status}:${currentStaff?.unreadReports ?? 0}:${currentStaff?.approvals.length ?? 0}:${shownCount}`,
     currentStaff?.status === "working",
   );
+  const done = useMemo(() => newDone(chat, staff), [chat, staff]);
 
   useEffect(() => {
-    // 열 때마다 최근 대화가 보이고 입력창에 바로 적을 수 있게
+    // 열 때마다 입력창에 바로 적을 수 있게
     const off = pet().onPanelShown(() => {
       setShownCount((n) => n + 1);
       setPickerOpen(false);
@@ -145,33 +162,17 @@ export function PetPanel() {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  // 대화 흐름: 상대의 메시지 + 그 상대와 관련된 결재·질문 카드 (+ 비서는 최근 완료·자동결재 기록)
-  const shownApprovals = useMemo(
-    () => targetApprovals(option, actions.shown),
-    [option, actions.shown],
-  );
+  // 최근 대화: 상대의 메시지 (+ 비서는 최근 완료·자동 승인 기록). 결재·질문은 위 '확인 필요'에 모아 두어 여기 섞지 않는다
   const feed = useMemo<PetFeedItem[]>(() => {
-    const cards: PetFeedItem[] = shownApprovals.map((a) => ({
-      kind: "approval",
-      key: `approval:${a.id}`,
-      at: a.createdAt,
-      approval: a,
-    }));
     if (current.kind === "staff")
-      return mergeFeed(
-        staffFeed(logs, currentStaff?.name ?? "", RECENT_MAX * 2),
-        cards,
-      );
+      return staffFeed(logs, currentStaff?.name ?? "", RECENT_MAX * 2);
     if (current.kind === "room")
-      return mergeFeed(
-        roomFeed(
-          chat,
-          current.room,
-          (id) =>
-            staff.find((s) => s.id === id)?.name ?? t("common.formerStaff"),
-          RECENT_MAX * 2,
-        ),
-        cards,
+      return roomFeed(
+        chat,
+        current.room,
+        (id) =>
+          staff.find((s) => s.id === id)?.name ?? t("common.formerStaff"),
+        RECENT_MAX * 2,
       );
     const now = Date.now();
     const messages: PetFeedItem[] = secretary.messages
@@ -193,43 +194,14 @@ export function PetPanel() {
       at: h.at,
       handled: h,
     }));
-    return mergeFeed(messages, cards, doneFromChat(chat, staff, now), autos);
-  }, [
-    current,
-    currentStaff?.name,
-    logs,
-    chat,
-    staff,
-    secretary.messages,
-    autoLog,
-    shownApprovals,
-  ]);
+    return mergeFeed(messages, doneFromChat(chat, staff, now), autos);
+  }, [current, currentStaff?.name, logs, chat, staff, secretary.messages, autoLog]);
 
   const scroll = useStickToBottom(
     feed,
     (i) => i.key,
-    `${currentKey}:${shownCount}`,
+    `${currentKey}:${shownCount}:${isRecentOpen}`,
   );
-
-  // 결재 배지: 첫 대기 카드로 이동 (지금 상대에 없으면 모든 결재가 보이는 비서로 바꾼 뒤)
-  const [jumpTo, setJumpTo] = useState<string | null>(null);
-  const jumpToApproval = () => {
-    const first = approvals[0];
-    if (!first) return;
-    if (!shownApprovals.some((a) => a.id === first.id))
-      setTarget(PET_SECRETARY);
-    setJumpTo(first.id);
-  };
-  useEffect(() => {
-    if (!jumpTo) return;
-    const el = document.querySelector<HTMLElement>(
-      `[data-approval="${CSS.escape(jumpTo)}"]`,
-    );
-    if (!el) return;
-    el.scrollIntoView({ block: "center" });
-    el.focus({ preventScroll: true });
-    setJumpTo(null);
-  }, [jumpTo, feed]);
 
   const pick = (next: PetTarget) => {
     setTarget(next);
@@ -276,70 +248,25 @@ export function PetPanel() {
         ? { kind: "staff", staffId: current.staffId }
         : { kind: "app" };
   const workingNames = petWorkingNames(staff);
+  const hasStaff = (id: string) => staff.some((s) => s.id === id);
+  const section = "flex min-w-0 flex-col gap-2 border-b border-(--line) px-4 py-3";
+  const heading = "m-0 flex flex-wrap items-center justify-between gap-2 text-sm leading-5 font-semibold";
 
   return (
-    <div className="pet-panel bg-background text-foreground relative flex h-screen flex-col text-[13px]">
-      <header className="flex items-center gap-1 border-b px-3 py-2.5 [-webkit-app-region:drag]">
+    <div className="pet-panel bg-(--surface) text-foreground relative flex h-screen flex-col text-sm leading-5">
+      <header className="flex items-center gap-2 border-b border-(--line) px-4 py-2.5 [-webkit-app-region:drag]">
         <SecretaryFace className="size-7 shrink-0" />
-        <button
-          type="button"
-          aria-haspopup="menu"
-          aria-expanded={isPickerOpen}
-          aria-label={t("deskPet.pickTarget", { name })}
-          title={name}
-          onClick={() => setPickerOpen((v) => !v)}
-          className="hover:bg-accent focus-visible:ring-ring flex min-w-[52px] flex-1 items-center gap-1 rounded-md px-1.5 py-1 text-left outline-none focus-visible:ring-2 [-webkit-app-region:no-drag]"
-        >
-          <span className="min-w-[2.5em] truncate text-[15px] font-semibold">{name}</span>
-          <ChevronDownIcon className="text-muted-foreground size-4 shrink-0" />
-        </button>
+        <b className="mr-auto truncate text-[15px]">{t("secretary.name")}</b>
+        {isAuto && (
+          <Badge variant="info" title={t("deskPet.autoOnHint")}>
+            {t("v3desk.pet.autoOn")}
+          </Badge>
+        )}
         {workingCount > 0 && (
-          <span
-            className="pet-chip shrink-0 rounded-full border px-2 py-0.5 text-xs font-medium whitespace-nowrap"
-            title={workingNames.join(", ")}
-          >
-            {t("deskPet.workingChip", { n: workingCount })}
-          </span>
+          <Badge variant="neutral" title={workingNames.join(", ")}>
+            {t("v3desk.pet.working", { n: workingCount })}
+          </Badge>
         )}
-        {awaitingCount > 0 && (
-          <span
-            className="text-muted-foreground shrink-0 rounded-full border border-dashed px-2 py-0.5 text-xs whitespace-nowrap"
-            title={t("deskPet.awaitingHint")}
-          >
-            {t("deskPet.awaitingChip", { n: awaitingCount })}
-          </span>
-        )}
-        {approvals.length > 0 && (
-          <button
-            type="button"
-            onClick={jumpToApproval}
-            aria-label={`${t("deskPet.pending", { n: approvals.length })} — ${t("deskPet.jumpApproval")}`}
-            title={t("deskPet.jumpApproval")}
-            className="hover:bg-accent focus-visible:ring-ring border-primary/50 text-primary shrink-0 rounded-full border px-2 py-0.5 text-xs font-semibold whitespace-nowrap outline-none focus-visible:ring-2 [-webkit-app-region:no-drag]"
-          >
-            {t("deskPet.approvalChip", { n: approvals.length })}
-          </button>
-        )}
-        <Button
-          size="icon"
-          variant="ghost"
-          className="size-8 shrink-0 [-webkit-app-region:no-drag]"
-          aria-label={t("deskPet.openApp")}
-          title={t("deskPet.openApp")}
-          onClick={() => open(openTarget)}
-        >
-          <ArrowUpRightIcon />
-        </Button>
-        <Button
-          size="icon"
-          variant="ghost"
-          className="size-8 shrink-0 [-webkit-app-region:no-drag]"
-          aria-label={t("deskPet.hide")}
-          title={`${t("deskPet.hide")} — ${t("deskPet.hideHint", { place: trayPlace() })}`}
-          onClick={() => pet().hide()}
-        >
-          <EyeOffIcon />
-        </Button>
         <Button
           size="icon"
           variant="ghost"
@@ -350,74 +277,168 @@ export function PetPanel() {
           <XIcon />
         </Button>
       </header>
-      {isPickerOpen && (
-        <TargetPicker
-          targets={targets}
-          currentKey={currentKey}
-          staff={staff}
-          onPick={pick}
-          onClose={() => setPickerOpen(false)}
-        />
-      )}
 
-      <div className="relative min-h-0 flex-1">
-        <div
-          ref={scroll.ref}
-          onScroll={scroll.onScroll}
-          className="h-full overflow-y-auto px-4"
-          aria-label={t("deskPet.recent")}
-          role="log"
-        >
-          <div ref={scroll.contentRef} className="flex flex-col gap-3 py-3">
-            {isAuto && (
-              <p
-                className="text-muted-foreground text-xs"
-                title={t("deskPet.autoOnHint")}
+      <div className="min-h-0 flex-1 overflow-y-auto">
+        {actions.shown.length > 0 && (
+          <section className={section} aria-label={t("v3desk.pet.need")}>
+            <h3 className={heading}>
+              <span>
+                {t("v3desk.pet.need")}{" "}
+                <span className="text-primary tabular-nums">{approvals.length}</span>
+              </span>
+            </h3>
+            <div className="flex flex-col">
+              {actions.shown.map((a) => (
+                <ApprovalCard key={a.id} approval={a} actions={actions} />
+              ))}
+            </div>
+          </section>
+        )}
+
+        {done.length > 0 && (
+          <section className={section}>
+            <h3 className={heading}>
+              <span>{t("v3desk.pet.doneHead", { n: done.length })}</span>
+              <Button
+                size="sm"
+                variant="secondary"
+                className="[-webkit-app-region:no-drag]"
+                disabled={!hasStaff(done[0].staffId)}
+                onClick={() => open({ kind: "staff", staffId: done[0].staffId })}
               >
-                {t("deskPet.autoOn")}
-              </p>
-            )}
-            {feed.length === 0 && (
-              <p className="text-muted-foreground">
-                {current.kind === "secretary"
-                  ? t("deskPet.empty")
-                  : current.kind === "staff"
-                    ? t("deskPet.emptyStaff", { name })
-                    : t("deskPet.emptyRoom")}
-              </p>
-            )}
-            {feed.map((item) => (
-              <FeedRow
-                key={item.key}
-                item={item}
-                actions={actions}
-                hasStaff={(id) => staff.some((s) => s.id === id)}
-              />
+                {t("v3desk.pet.openResults")}
+              </Button>
+            </h3>
+            {done.slice(0, DONE_ROWS).map((d) => (
+              <DoneRow key={d.key} item={d} canOpen={hasStaff(d.staffId)} />
             ))}
-            {busyLine && (
-              <p className="text-muted-foreground self-start">{busyLine}</p>
-            )}
+          </section>
+        )}
+
+        <section className={cn(section, "relative")}>
+          <h3 className={heading}>
+            <span>{t("v3desk.pet.who")}</span>
+            <button
+              type="button"
+              aria-haspopup="menu"
+              aria-expanded={isPickerOpen}
+              aria-label={t("deskPet.pickTarget", { name })}
+              title={name}
+              onClick={() => setPickerOpen((v) => !v)}
+              className="focus-visible:outline-(--focus) flex min-h-9 max-w-[60%] min-w-26 items-center justify-between gap-2 rounded-full bg-(--fill) px-4 text-sm font-semibold outline-none hover:bg-(--fill-hover) focus-visible:outline-3 focus-visible:outline-solid"
+            >
+              <span className="min-w-0 truncate">{name}</span>
+              <ChevronDownIcon className="text-muted-foreground size-4 shrink-0" />
+            </button>
+          </h3>
+          {isPickerOpen && (
+            <TargetPicker
+              targets={targets}
+              currentKey={currentKey}
+              staff={staff}
+              onPick={pick}
+              onClose={() => setPickerOpen(false)}
+            />
+          )}
+          <p className="text-muted-foreground m-0 text-xs leading-[18px]">{t("v3desk.pet.whoHint")}</p>
+          <div className="pet-composer">
+            <SecretaryComposer
+              key={currentKey}
+              placeholder={placeholder}
+              onSubmit={send}
+              onSent={() => {
+                // 보낸 뒤 답이 보이게 최근 대화를 펼친다
+                setRecentOpen(true);
+                scroll.scrollToBottom();
+              }}
+            />
           </div>
-        </div>
-        <JumpToBottom
-          isNear={scroll.isNear}
-          unread={scroll.unread}
-          onClick={() => scroll.scrollToBottom(true)}
-        />
+          {busyLine && (
+            <p className="text-muted-foreground m-0 text-xs" role="status">{busyLine}</p>
+          )}
+          <details
+            open={isRecentOpen}
+            onToggle={(e) => setRecentOpen(e.currentTarget.open)}
+            className="group min-w-0"
+          >
+            <summary className="text-muted-foreground flex min-h-9 cursor-pointer list-none items-center gap-2 text-[13px] font-semibold [&::-webkit-details-marker]:hidden">
+              <span className="text-foreground inline-flex h-[22px] shrink-0 items-center rounded-full bg-(--fill) px-2.5 text-xs">
+                {t("v3desk.pet.recent")}
+              </span>
+              <ChevronDownIcon
+                aria-hidden
+                className="ml-auto size-4 shrink-0 transition-transform group-open:rotate-180 motion-reduce:transition-none"
+              />
+            </summary>
+            <div className="relative">
+              <div
+                ref={scroll.ref}
+                onScroll={scroll.onScroll}
+                className="max-h-64 overflow-y-auto"
+                aria-label={t("deskPet.recent")}
+                role="log"
+              >
+                <div ref={scroll.contentRef} className="flex flex-col gap-3 py-2">
+                  {feed.length === 0 && (
+                    <p className="text-muted-foreground m-0">
+                      {current.kind === "secretary"
+                        ? t("deskPet.empty")
+                        : current.kind === "staff"
+                          ? t("deskPet.emptyStaff", { name })
+                          : t("deskPet.emptyRoom")}
+                    </p>
+                  )}
+                  {feed.map((item) => (
+                    <FeedRow key={item.key} item={item} actions={actions} hasStaff={hasStaff} />
+                  ))}
+                </div>
+              </div>
+              <JumpToBottom
+                isNear={scroll.isNear}
+                unread={scroll.unread}
+                onClick={() => scroll.scrollToBottom(true)}
+              />
+            </div>
+          </details>
+        </section>
       </div>
       <span className="sr-only" aria-live="polite">
         {actions.announce}
       </span>
 
-      <div className="pet-composer border-t px-3 py-2.5">
-        <SecretaryComposer
-          key={currentKey}
-          placeholder={placeholder}
-          onSubmit={send}
-          onSent={() => scroll.scrollToBottom()}
-        />
-      </div>
+      <footer className="flex items-center justify-between gap-2 px-4 py-2.5">
+        <Button
+          variant="ghost"
+          size="sm"
+          title={t("deskPet.hideHint", { place: trayPlace() })}
+          onClick={() => pet().hide()}
+        >
+          {t("v3desk.pet.hide")}
+        </Button>
+        <Button variant="secondary" size="sm" onClick={() => open(openTarget)}>
+          {t("v3desk.pet.openApp")}
+        </Button>
+      </footer>
     </div>
+  );
+}
+
+/** 새로 끝난 일 한 줄: 얼굴 · '이름 · 결과 요약' — 누르면 앱의 그 직원 대화(보고 원문과 결과물이 있는 곳) */
+function DoneRow({ item, canOpen }: { item: PetDone; canOpen: boolean }) {
+  const s = useOffice((st) => st.staff.find((x) => x.id === item.staffId));
+  return (
+    <button
+      type="button"
+      disabled={!canOpen}
+      aria-label={t("deskPet.openResultOf", { name: item.staffName })}
+      onClick={() => open({ kind: "staff", staffId: item.staffId })}
+      className="hover:bg-(--fill) focus-visible:outline-(--focus) -mx-2 flex min-w-0 items-center gap-2 rounded-(--r-in) px-2 py-1 text-left outline-none focus-visible:outline-3 focus-visible:outline-solid disabled:opacity-60"
+    >
+      <Face staff={s} size={20} />
+      <span className="min-w-0 flex-1 truncate">
+        {item.staffName} · {item.summary || t("deskPet.doneNoSummary")}
+      </span>
+    </button>
   );
 }
 
@@ -521,7 +542,7 @@ function TargetPicker({
       role="menu"
       aria-label={t("deskPet.targets")}
       onKeyDown={onKeyDown}
-      className="bg-popover text-popover-foreground absolute top-12 left-3 z-20 flex max-h-[60vh] w-64 flex-col gap-1.5 overflow-y-auto rounded-lg border p-1.5 shadow-lg"
+      className="bg-popover text-popover-foreground absolute top-12 right-3 z-20 flex max-h-[60vh] w-64 flex-col gap-1.5 overflow-y-auto rounded-lg border p-1.5 shadow-lg"
     >
       {item(targets.secretary, <SecretaryFace className="size-5" />)}
       {group(
@@ -712,6 +733,8 @@ function AutoCard({ handled: h }: { handled: AutoHandled }) {
   );
 }
 
+/** 확인 필요 한 줄 (시안 .desktop-pq): '이름 · 제목' · 영향 한 줄(돈·밖으로 보내기·파일 — 결재함과 같은 계산) + [반려] [승인(보조색)].
+ * 여기서 답할 수 있는 짧은 질문은 그 자리에서 답하고, 긴 질문은 앱에서 연다 */
 function ApprovalCard({
   approval: a,
   actions,
@@ -727,28 +750,19 @@ function ApprovalCard({
     <div
       data-approval={a.id}
       tabIndex={-1}
-      className="pet-card bg-card focus-visible:ring-ring flex flex-col gap-2 rounded-xl border px-3 py-2.5 outline-none focus-visible:ring-2"
+      className="focus-visible:outline-(--focus) flex min-w-0 flex-col gap-1.5 border-t border-(--line) py-2 outline-none first:border-t-0 first:pt-0 focus-visible:outline-2 focus-visible:outline-solid"
     >
       <div className="flex items-start gap-1">
-        <div className="min-w-0 flex-1">
-          <p className="text-muted-foreground truncate text-xs">
-            {[a.staffName, a.staffRole].filter(Boolean).join(" · ")}
-          </p>
-          {/* 요청자 줄: 결재 탭·결재함과 같은 문구 */}
-          {a.requestedBy && (
-            <p className="text-muted-foreground truncate text-xs">
-              {t("approval.requestedBy", { name: a.requestedBy })}
-            </p>
-          )}
-        </div>
+        <b className="min-w-0 flex-1 [overflow-wrap:anywhere]">{title}</b>
         {!done && <ApprovalMenu approval={a} actions={actions} />}
       </div>
-      {/* 여기서 답할 질문은 질문 글이 곧 제목 (QuestionBox가 보여 준다). 나머지는 본 창 결재 카드와 같은 본문(제목·AI 추정·기다리는 이유·원문 접기) */}
-      {isInline ? (
-        <WaitReasonLine reason={a.waitReason} />
-      ) : (
-        <ApprovalSummary approval={a} />
+      {/* 요청자 줄: 결재 탭·결재함과 같은 문구 */}
+      {a.requestedBy && (
+        <p className="text-muted-foreground m-0 truncate text-xs">
+          {t("approval.requestedBy", { name: a.requestedBy })}
+        </p>
       )}
+      {isInline && <WaitReasonLine reason={a.waitReason} />}
       {done ? (
         <span className="text-muted-foreground text-xs font-medium">
           {t(SETTLED_LABEL[done.kind])}
@@ -788,8 +802,7 @@ function ApprovalCard({
           </span>
           <Button
             size="sm"
-            variant="outline"
-            className="min-w-11"
+            variant="secondary"
             aria-label={t("deskPet.openOf", { title })}
             onClick={() => open({ kind: "staff", staffId: a.staffId })}
           >
@@ -798,27 +811,30 @@ function ApprovalCard({
         </div>
       ) : (
         <div className="flex flex-wrap items-center gap-2">
-          <Button
-            size="sm"
-            className="min-w-11"
-            disabled={state?.kind === "busy"}
-            aria-label={t("deskPet.approveOf", { title })}
-            onClick={() => void actions.decide(a, true)}
-          >
-            {state?.kind === "busy" ? t("deskPet.busy") : t("deskPet.approve")}
-          </Button>
-          <Button
-            size="sm"
-            variant="outline"
-            className="min-w-11"
-            disabled={state?.kind === "busy"}
-            aria-label={t("deskPet.rejectOf", { title })}
-            onClick={() => void actions.decide(a, false)}
-          >
-            {t("deskPet.reject")}
-          </Button>
+          <ImpactList items={approvalImpactItems(a)} className="min-w-0 flex-[1_1_160px]" />
+          <span className="ml-auto flex gap-2">
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={state?.kind === "busy"}
+              aria-label={t("deskPet.rejectOf", { title })}
+              onClick={() => void actions.decide(a, false)}
+            >
+              {t("deskPet.reject")}
+            </Button>
+            {/* 승인은 보조색 (대표 결정: 줄마다 되풀이되는 파란 버튼은 보조로) */}
+            <Button
+              size="sm"
+              variant="secondary"
+              disabled={state?.kind === "busy"}
+              aria-label={t("deskPet.approveOf", { title })}
+              onClick={() => void actions.decide(a, true)}
+            >
+              {state?.kind === "busy" ? t("deskPet.busy") : t("deskPet.approve")}
+            </Button>
+          </span>
           {state?.kind === "error" && (
-            <p className="text-destructive w-full text-xs">
+            <p className="text-destructive m-0 w-full text-xs">
               {t("deskPet.failed")}
             </p>
           )}

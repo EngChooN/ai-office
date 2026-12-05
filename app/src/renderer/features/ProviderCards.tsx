@@ -1,14 +1,17 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { CheckCircle2Icon, CircleAlertIcon, Loader2Icon, LogInIcon, RefreshCwIcon } from 'lucide-react'
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { Segmented } from '@/components/ui/segmented'
 import { cn } from '@/lib/utils'
 import type { AiProvider, ProvidersStatus, ProviderStatus } from '@shared/types'
 import { t, type TKey } from '@shared/i18n'
 import { isProviderStale, providerCardAction } from '@/lib/providerRecheck'
 import { createLatestRequest } from '@/lib/latestRequest'
 import { useOffice } from '@/store'
+import { SetCard, SetFoot, SetRow, useSaveSetting } from './settingsKit'
 
-// 공급자(Claude·Codex) 설치·로그인 상태 카드 — 설정 화면과 첫 실행 온보딩 로그인 단계가 함께 쓴다
+// 공급자(Claude·Codex) 설치·로그인 상태 — 카드(ProviderCards)는 첫 실행 온보딩 로그인 단계, 줄(ProviderAccountCard·InternalAiRow)은 설정 화면이 쓴다
 
 export const PROVIDERS: AiProvider[] = ['claude', 'codex']
 /** 설정 화면 'AI 공급자' 칸 — 안내 띠가 여기로 스크롤한다 */
@@ -148,50 +151,87 @@ export function RecheckButton({ isChecking, onCheck }: { isChecking: boolean; on
   )
 }
 
-/** 앱 내부 AI(비서·요약 등) 공급자 고르기 — 준비 안 된 쪽은 못 누른다 ('auto'는 Claude로 보인다. main도 Claude 우선) */
-function InternalAiPicker({ status }: { status: ProvidersStatus | null }) {
+/** 화면에 보이는 쉬운 이름 — Codex는 'GPT'로 (시안 settings · AI 계정) */
+const PLAIN_NAME: Record<AiProvider, string> = { claude: 'Claude', codex: 'GPT' }
+const BADGE: Record<ProviderStatus['state'], { tone: 'ok' | 'err' | 'neutral'; key: TKey }> = {
+  ready: { tone: 'ok', key: 'v3set.ai.badge.ready' },
+  loggedOut: { tone: 'err', key: 'v3set.ai.badge.loggedOut' },
+  missing: { tone: 'err', key: 'v3set.ai.badge.missing' },
+  broken: { tone: 'err', key: 'v3set.ai.badge.broken' },
+  unknown: { tone: 'neutral', key: 'v3set.ai.badge.unknown' },
+}
+
+/** AI 계정 한 줄: 이름 · 상태(사용 중인 직원 수 또는 할 일) · 배지 · 로그인/다시 확인 */
+function ProviderRow({ provider, status, isChecking, onRecheck }: { provider: AiProvider; status: ProviderStatus | null; isChecking: boolean; onRecheck: () => void }) {
+  const used = useOffice((s) => s.staff.filter((m) => m.provider === provider && !m.isQuick).length)
+  const state = status?.state
+  const action = providerCardAction(provider, state)
+  const desc = !status
+    ? t('v3set.ai.checkingDesc')
+    : state === 'ready'
+      ? [used > 0 ? t('v3set.ai.usedBy', { n: used }) : t(DESC_KEY[provider].ready), accountLine(status)].filter(Boolean).join(' · ')
+      : t(DESC_KEY[provider][status.state])
+  const badge = state ? BADGE[state] : null
+  return (
+    <SetRow label={PLAIN_NAME[provider]} desc={desc}>
+      {badge ? (
+        <Badge variant={badge.tone} className="phone:h-auto phone:min-h-7 phone:text-base phone:whitespace-normal">
+          {t(badge.key)}
+        </Badge>
+      ) : (
+        <Badge variant="info" className="phone:h-auto phone:min-h-7 phone:text-base">
+          <Loader2Icon className="animate-spin motion-reduce:animate-none" /> {t('v3set.ai.badge.checking')}
+        </Badge>
+      )}
+      {action === 'claudeLogin' && (
+        <Button size="sm" onClick={() => void window.office.openClaudeLogin()} disabled={isChecking}>
+          <LogInIcon /> {t('onboarding.login.open')}
+        </Button>
+      )}
+      {action === 'codexLogin' && <CodexLogin disabled={isChecking} onDone={onRecheck} />}
+      {action === 'recheck' && <RecheckButton isChecking={isChecking} onCheck={onRecheck} />}
+    </SetRow>
+  )
+}
+
+/** 설정 › AI·업무 › AI 계정 카드 (로그인 창을 연 뒤엔 창으로 돌아올 때마다 다시 본다) */
+export function ProviderAccountCard() {
+  const { status, isChecking, check } = useProviders()
+  const isLoginWaiting = status?.claude.state === 'loggedOut' || status?.codex.state === 'loggedOut'
+  useEffect(() => {
+    if (!isLoginWaiting) return
+    const onFocus = () => void check()
+    window.addEventListener('focus', onFocus)
+    return () => window.removeEventListener('focus', onFocus)
+  }, [isLoginWaiting, check])
+  return (
+    <SetCard id={PROVIDER_SECTION_ID} title={t('provider.section.title')} desc={t('v3set.ai.desc')}>
+      {PROVIDERS.map((p) => (
+        <ProviderRow key={p} provider={p} status={status?.[p] ?? null} isChecking={isChecking} onRecheck={() => void check()} />
+      ))}
+      <SetFoot>
+        <RecheckButton isChecking={isChecking} onCheck={() => void check()} />
+      </SetFoot>
+    </SetCard>
+  )
+}
+
+/** 고급 › 비서·요약에 쓸 AI — 준비 안 된 쪽은 못 누른다 ('auto'는 Claude로 보인다. main도 Claude 우선) */
+export function InternalAiRow() {
   const internalAi = useOffice((s) => s.settings.internalAi)
+  const { status } = useProviders()
+  const save = useSaveSetting()
   const selected: AiProvider = internalAi === 'codex' ? 'codex' : 'claude'
   // main(aiSelect)과 같은 기준: Claude는 '확인 못 함'도 쓸 수 있는 것으로 본다
   const isUsable = (p: AiProvider) => (status ? status[p].state === 'ready' || (p === 'claude' && status[p].state === 'unknown') : p === 'claude')
   return (
-    <div className="flex flex-col gap-1.5 border-t pt-3">
-      <span className="text-sm font-medium">{t('provider.internalAi.title')}</span>
-      <div className="flex gap-2" role="radiogroup" aria-label={t('provider.internalAi.title')}>
-        {PROVIDERS.map((p) => (
-          <Button
-            key={p}
-            size="sm"
-            role="radio"
-            aria-checked={selected === p}
-            variant={selected === p ? 'default' : 'outline'}
-            disabled={selected !== p && !isUsable(p)}
-            onClick={() => void window.office.updateSettings({ internalAi: p })}
-          >
-            {PROVIDER_NAME[p]}
-          </Button>
-        ))}
-      </div>
-      <span className="text-muted-foreground text-xs">{t('provider.internalAi.hint')}</span>
-    </div>
-  )
-}
-
-/** 설정 화면: AI 공급자 카드 두 장 + 다시 확인 (로그인 창을 연 뒤엔 준비될 때까지 조용히 다시 본다) */
-export function ProviderSection() {
-  const { status, isChecking, check } = useProviders()
-  const isClaudeWaiting = status?.claude.state === 'loggedOut'
-  useEffect(() => {
-    if (!isClaudeWaiting) return
-    const onFocus = () => void check()
-    window.addEventListener('focus', onFocus)
-    return () => window.removeEventListener('focus', onFocus)
-  }, [isClaudeWaiting, check])
-  return (
-    <>
-      <ProviderCards status={status} isChecking={isChecking} onRecheck={() => void check()} />
-      <RecheckButton isChecking={isChecking} onCheck={() => void check()} />
-      <InternalAiPicker status={status} />
-    </>
+    <SetRow rowKey="internalAi" label={t('v3set.internalAi.label')} desc={t('v3set.internalAi.hint')}>
+      <Segmented
+        aria-label={t('v3set.internalAi.label')}
+        value={selected}
+        onValueChange={(p) => save('internalAi', { internalAi: p })}
+        options={PROVIDERS.map((p) => ({ value: p, label: p === 'claude' ? t('v3set.internalAi.recommended', { name: PLAIN_NAME[p] }) : PLAIN_NAME[p], disabled: selected !== p && !isUsable(p) }))}
+      />
+    </SetRow>
   )
 }

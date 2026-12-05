@@ -1,3 +1,4 @@
+// 새로워진 점 창 (시안 report/a/dlg-system.js whats-new, dev-plan §3 dlg-system ①): 제목 옆 닫기, 날짜·한 번만 뜬다는 안내, [전체 업데이트 이력] … [시작하기]
 import { useEffect } from 'react'
 import { create } from 'zustand'
 import { Button } from '@/components/ui/button'
@@ -6,9 +7,8 @@ import { APP_VERSION, releasesFor } from '@/lib/changelog'
 import { useLang } from '@/lib/i18n'
 import { whatsNewAction } from '@/lib/whatsNew'
 import { useOffice } from '@/store'
-import { t } from '@shared/i18n'
+import { fmtDate, t } from '@shared/i18n'
 import { ReleaseNotes } from './UpdatesPage'
-import { DuoIcon } from '@/components/duo-icon'
 
 const SEEN_KEY = 'office:lastSeenVersion'
 
@@ -66,19 +66,25 @@ export function WhatsNew({ isBusy }: { isBusy: boolean }) {
   }
 
   if (!release) return null
+  // CHANGELOG 날짜는 'YYYY-MM-DD' — 읽히면 '12월 3일 업데이트 · …', 못 읽으면 안내만
+  const day = /^\d{4}-\d{2}-\d{2}$/.test(release.date) ? new Date(`${release.date}T00:00:00`) : null
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && close()}>
-      <DialogContent className="max-w-2xl">
-        <DialogHeader>
-          <DialogTitle><DuoIcon name="party" size={18} className="mr-1.5" />{t('whatsNew.title', { version: APP_VERSION })}</DialogTitle>
-          <DialogDescription>{t('whatsNew.desc')}</DialogDescription>
+      {/* 긴 글 창: PC 800 (시안 R.win wide) / 폰은 아래 시트 */}
+      <DialogContent className="max-w-[min(800px,calc(100vw-32px))]">
+        <DialogHeader className="pr-8">
+          <DialogTitle>{t('v3lvl.news.title', { version: APP_VERSION })}</DialogTitle>
+          <DialogDescription>{day ? t('v3lvl.news.descDate', { date: fmtDate(day, { month: 'long', day: 'numeric' }) }) : t('v3lvl.news.desc')}</DialogDescription>
         </DialogHeader>
-        <ReleaseNotes release={release} />
-        <DialogFooter>
-          <Button variant="outline" onClick={handleHistory}>
+        <div className="phone:[&_li]:text-base phone:[&_li]:leading-6 min-w-0">
+          <ReleaseNotes release={release} />
+        </div>
+        <DialogFooter className="items-center">
+          <Button variant="ghost" onClick={handleHistory}>
             {t('whatsNew.history')}
           </Button>
-          <Button onClick={close}>{t('common.confirm')}</Button>
+          <span aria-hidden className="phone:hidden flex-1" />
+          <Button onClick={close}>{t('v3lvl.news.start')}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

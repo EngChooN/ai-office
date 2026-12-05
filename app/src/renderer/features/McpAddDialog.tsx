@@ -1,16 +1,20 @@
 import { useEffect, useState } from 'react'
+import { LinkIcon, PlusIcon, XIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
+import { Segmented } from '@/components/ui/segmented'
 import { Textarea } from '@/components/ui/textarea'
 import { t } from '@shared/i18n'
 import { parseCustomMcp } from '@shared/customMcp'
 import type { CustomMcp, CustomMcpInput } from '@shared/customMcp'
 import type { EquipmentMcp } from '@shared/types'
-import { DuoIcon } from '@/components/duo-icon'
+import { WorkDialog } from './work/WorkDialog'
+import { Banner, FailBox } from './today/parts'
+import { CheckRow } from './knowhow/parts'
 
-// 장비 탭 › 연결 도구 추가·고치기 (PC 전용): 명령 / 주소(URL) / JSON 붙여넣기
-// 검사는 main(parseCustomMcp)이 하고, 거절 문구(mcp.err.*)를 칸 아래에 그대로 보여 준다. 추가해도 자동으로 켜지 않는다
+// 연결 서비스 직접 연결·고치기 (PC 전용, 시안 dlg-knowhow.js#tool-add 고급·#tool-edit·#tool-error): 연결 주소 / 프로그램 실행 / 설정 글 붙여넣기
+// 검사는 main(parseCustomMcp)이 하고, 거절 문구(mcp.err.*)를 실패 상자에 그대로 보여 준다. 추가해도 자동으로 켜지 않는다
+// 시안의 '노션·슬랙…' 고르기 칸은 앱에 서비스 목록·로그인 연결 통로가 없어 빼고, 직접 연결(지금 앱 기능)만 둔다
 
 export type McpAddTab = 'command' | 'url' | 'json'
 type Pair = { key: string; value: string }
@@ -109,100 +113,110 @@ export function McpAddDialog({
   }
 
   return (
-    <Dialog open={isOpen} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-lg">
-        <DialogHeader>
-          <DialogTitle>{editing ? t('mcpAdd.editTitle') : t('mcpAdd.title')}</DialogTitle>
-        </DialogHeader>
-        <p className="text-muted-foreground text-xs">{t('mcpAdd.advanced')}</p>
-        {!editing && (
-          <div className="flex gap-1">
-            {(['command', 'url', 'json'] as const).map((k) => (
-              <Button key={k} size="sm" variant={tab === k ? 'default' : 'outline'} onClick={() => (setTab(k), setError(''))}>
-                {t(`mcpAdd.tab.${k}`)}
-              </Button>
-            ))}
-          </div>
-        )}
-
-        <div className="flex flex-col gap-3 text-sm">
-          {tab === 'json' && (
-            <label className="flex flex-col gap-1">
-              <Textarea value={json} onChange={(e) => setJson(e.target.value)} rows={7} className="font-mono text-xs" placeholder='{ "mcpServers": { "jira": { … } } }' />
-              <span className="text-muted-foreground text-xs">{t('mcpAdd.json.hint')}</span>
-              {json.trim() && preview.length > 0 && (
-                <span className="text-xs">
-                  {preview.map((m) => `${m.name} (${'url' in m.config ? t('mcpAdd.kind.url') : t('mcpAdd.kind.command')})`).join(' · ')} — <b>{t('mcpAdd.json.preview', { n: preview.length })}</b>
-                </span>
-              )}
-            </label>
-          )}
-
-          {isNameShown && (
-            <label className="flex flex-col gap-1">
-              {t('mcpAdd.name')}
-              <Input value={name} onChange={(e) => setName(e.target.value)} className="h-8 font-mono" />
-              <span className="text-muted-foreground text-xs">{t('mcpAdd.name.hint')}</span>
-            </label>
-          )}
-
-          {tab === 'command' && (
-            <>
-              <label className="flex flex-col gap-1">
-                {t('mcpAdd.command')}
-                <Input value={command} onChange={(e) => setCommand(e.target.value)} placeholder="npx" className="h-8 font-mono" />
-              </label>
-              <label className="flex flex-col gap-1">
-                {t('mcpAdd.args')}
-                <Textarea value={argsText} onChange={(e) => setArgsText(e.target.value)} rows={3} placeholder={'-y\n@org/mcp-server'} className="font-mono text-xs" />
-              </label>
-              <PairRows label={t('mcpAdd.env')} pairs={env} setPairs={setEnv} isSecretShown={isSecretShown} keyPlaceholder="API_KEY" />
-            </>
-          )}
-
-          {tab === 'url' && (
-            <>
-              <label className="flex flex-col gap-1">
-                {t('mcpAdd.url')}
-                <Input value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://…/mcp" className="h-8 font-mono" />
-              </label>
-              <div className="flex items-center gap-3 text-xs">
-                {t('mcpAdd.transport')}
-                {(['http', 'sse'] as const).map((k) => (
-                  <label key={k} className="flex items-center gap-1">
-                    <input type="radio" checked={transport === k} onChange={() => setTransport(k)} /> {k}
-                  </label>
-                ))}
-              </div>
-              <PairRows label={t('mcpAdd.headers')} pairs={headers} setPairs={setHeaders} isSecretShown={isSecretShown} keyPlaceholder="Authorization" />
-            </>
-          )}
-
-          {tab !== 'json' && (
-            <label className="text-muted-foreground flex items-center gap-2 text-xs">
-              <input type="checkbox" checked={isSecretShown} onChange={(e) => setIsSecretShown(e.target.checked)} /> {t('mcpAdd.showSecrets')}
-            </label>
-          )}
-
-          {shadows.map((s) => (
-            <p key={`${s.source}-${s.name}`} className="text-status-waiting text-xs">
-              <DuoIcon name="warn" size={13} className="mr-1" />{t('mcpAdd.shadow', { source: s.source, name: s.name })}
-            </p>
-          ))}
-          {/* JSON은 붙여 넣는 대로 읽은 결과를, 나머지는 추가를 눌렀을 때 거절 이유를 보여 준다 */}
-          {(error || (tab === 'json' && json.trim() && previewError)) && <p className="text-status-error text-xs"><DuoIcon name="warn" size={13} className="mr-1" />{error || previewError}</p>}
-        </div>
-
-        <DialogFooter>
+    <WorkDialog
+      open={isOpen}
+      onOpenChange={onOpenChange}
+      size="confirm"
+      title={editing ? t('v3know.tool.editTitle', { name: editing.name }) : t('v3know.tool.addTitle')}
+      desc={editing ? t('v3know.tool.editDesc') : t('v3know.tool.addDesc')}
+      actions={
+        <>
           <Button variant="outline" onClick={() => onOpenChange(false)}>
-            {t('common.cancel')}
+            {t('common.close')}
           </Button>
           <Button disabled={isBusy} onClick={() => void handleSubmit()}>
-            {editing ? t('mcpAdd.save') : t('mcpAdd.submit')}
+            {!editing && <LinkIcon />}
+            {isBusy ? t('v3know.saving') : error ? t('v3know.retry') : editing ? t('common.save') : t('v3know.tool.connect')}
           </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+        </>
+      }
+    >
+      {error && (
+        <FailBox title={t('v3know.tool.saveFail')}>
+          {error} {t('v3know.tool.notSaved')}
+        </FailBox>
+      )}
+      <Banner tone="info" title={t('v3know.tool.advTitle')} desc={t('mcpAdd.advanced')} />
+      {!editing && (
+        <Segmented<McpAddTab>
+          variant="pills"
+          aria-label={t('v3know.tool.howLabel')}
+          value={tab}
+          onValueChange={(k) => (setTab(k), setError(''))}
+          options={(['url', 'command', 'json'] as const).map((k) => ({ value: k, label: t(`v3know.tool.tab.${k}`) }))}
+        />
+      )}
+
+      <div className="phone:text-base flex min-w-0 flex-col gap-3 text-sm">
+        {tab === 'json' && (
+          <label className="flex min-w-0 flex-col gap-1.5">
+            <span className="font-semibold">{t('v3know.tool.tab.json')}</span>
+            <Textarea value={json} onChange={(e) => setJson(e.target.value)} rows={7} className="font-mono text-xs" placeholder='{ "mcpServers": { "jira": { … } } }' />
+            <span className="text-muted-foreground phone:text-base text-xs">{t('mcpAdd.json.hint')}</span>
+            {json.trim() && preview.length > 0 && (
+              <span className="text-xs">
+                {preview.map((m) => `${m.name} (${'url' in m.config ? t('mcpAdd.kind.url') : t('mcpAdd.kind.command')})`).join(' · ')} — <b>{t('mcpAdd.json.preview', { n: preview.length })}</b>
+              </span>
+            )}
+          </label>
+        )}
+
+        {isNameShown && (
+          <label className="flex min-w-0 flex-col gap-1.5">
+            <span className="font-semibold">
+              {t('mcpAdd.name')} <span className="text-muted-foreground font-normal">{t('v3know.required')}</span>
+            </span>
+            <Input value={name} onChange={(e) => setName(e.target.value)} className="font-mono" />
+            <span className="text-muted-foreground phone:text-base text-xs">{t('mcpAdd.name.hint')}</span>
+          </label>
+        )}
+
+        {tab === 'command' && (
+          <>
+            <label className="flex min-w-0 flex-col gap-1.5">
+              <span className="font-semibold">{t('mcpAdd.command')}</span>
+              <Input value={command} onChange={(e) => setCommand(e.target.value)} placeholder="npx" className="font-mono" />
+            </label>
+            <label className="flex min-w-0 flex-col gap-1.5">
+              <span className="font-semibold">{t('mcpAdd.args')}</span>
+              <Textarea value={argsText} onChange={(e) => setArgsText(e.target.value)} rows={3} placeholder={'-y\n@org/mcp-server'} className="font-mono text-xs" />
+            </label>
+            <PairRows label={t('mcpAdd.env')} pairs={env} setPairs={setEnv} isSecretShown={isSecretShown} keyPlaceholder="API_KEY" />
+          </>
+        )}
+
+        {tab === 'url' && (
+          <>
+            <label className="flex min-w-0 flex-col gap-1.5">
+              <span className="font-semibold">
+                {t('mcpAdd.url')} <span className="text-muted-foreground font-normal">{t('v3know.required')}</span>
+              </span>
+              <Input value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://…/mcp" className="font-mono" />
+              <span className="text-muted-foreground phone:text-base text-xs">{t('v3know.tool.urlHint')}</span>
+            </label>
+            <div role="radiogroup" aria-label={t('mcpAdd.transport')} className="flex flex-wrap items-center gap-3 text-[13px]">
+              {t('mcpAdd.transport')}
+              {(['http', 'sse'] as const).map((k) => (
+                <label key={k} className="phone:min-h-12 flex min-h-10 items-center gap-1.5">
+                  <input type="radio" checked={transport === k} onChange={() => setTransport(k)} /> {k}
+                </label>
+              ))}
+            </div>
+            <PairRows label={t('mcpAdd.headers')} pairs={headers} setPairs={setHeaders} isSecretShown={isSecretShown} keyPlaceholder="Authorization" />
+          </>
+        )}
+
+        {tab !== 'json' && <CheckRow checked={isSecretShown} onChange={setIsSecretShown} label={t('mcpAdd.showSecrets')} />}
+
+        {shadows.map((s) => (
+          <p key={`${s.source}-${s.name}`} className="phone:text-base m-0 text-xs text-(--wait)">
+            {t('mcpAdd.shadow', { source: s.source, name: s.name })}
+          </p>
+        ))}
+        {/* JSON은 붙여 넣는 대로 읽은 결과를 칸 아래에 (저장 거절은 위 실패 상자) */}
+        {!error && tab === 'json' && json.trim() && previewError && <p className="phone:text-base m-0 text-xs text-(--err)">{previewError}</p>}
+      </div>
+    </WorkDialog>
   )
 }
 
@@ -210,19 +224,19 @@ export function McpAddDialog({
 function PairRows({ label, pairs, setPairs, isSecretShown, keyPlaceholder }: { label: string; pairs: Pair[]; setPairs: (p: Pair[]) => void; isSecretShown: boolean; keyPlaceholder: string }) {
   const update = (i: number, patch: Partial<Pair>) => setPairs(pairs.map((p, j) => (j === i ? { ...p, ...patch } : p)))
   return (
-    <div className="flex flex-col gap-1">
-      {label}
+    <div className="flex min-w-0 flex-col gap-1.5">
+      <span className="font-semibold">{label}</span>
       {pairs.map((p, i) => (
-        <div key={i} className="flex items-center gap-1">
-          <Input value={p.key} onChange={(e) => update(i, { key: e.target.value })} placeholder={keyPlaceholder} className="h-8 w-40 font-mono" />=
-          <Input type={isSecretShown ? 'text' : 'password'} value={p.value} onChange={(e) => update(i, { value: e.target.value })} className="h-8 flex-1 font-mono" />
-          <Button size="sm" variant="ghost" onClick={() => setPairs(pairs.filter((_, j) => j !== i))}>
-            ✕
+        <div key={i} className="flex min-w-0 flex-wrap items-center gap-2">
+          <Input value={p.key} onChange={(e) => update(i, { key: e.target.value })} placeholder={keyPlaceholder} aria-label={t('v3know.tool.pairKey', { n: i + 1 })} className="min-w-0 flex-[1_1_140px] font-mono" />
+          <Input type={isSecretShown ? 'text' : 'password'} value={p.value} onChange={(e) => update(i, { value: e.target.value })} aria-label={t('v3know.tool.pairValue', { n: i + 1 })} className="min-w-0 flex-[2_1_180px] font-mono" />
+          <Button size="icon" variant="ghost" aria-label={t('v3know.tool.pairRemove', { n: i + 1 })} onClick={() => setPairs(pairs.filter((_, j) => j !== i))}>
+            <XIcon />
           </Button>
         </div>
       ))}
-      <Button size="sm" variant="ghost" className="w-fit" onClick={() => setPairs([...pairs, { key: '', value: '' }])}>
-        {t('mcpAdd.addRow')}
+      <Button variant="ghost" className="w-fit" onClick={() => setPairs([...pairs, { key: '', value: '' }])}>
+        <PlusIcon /> {t('v3know.tool.pairAdd')}
       </Button>
     </div>
   )

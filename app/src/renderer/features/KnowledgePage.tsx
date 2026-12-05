@@ -1,38 +1,61 @@
+// 지식 창고 — 시안 report/a/knowledge.js. 종류 칩(전체/배운 점/피드백/결정) + 찾기 → 지식 목록 + 읽기 상세 (+ 넓은 PC: 자주 쓰는 태그 · 매뉴얼 바로가기).
+// 폰: 목록 1칸 → 상세 새 화면. 남기기·고치기는 앱 안 창(시안 dlg-knowhow#knowledge-edit·#knowledge-fail), 지우기도 앱 안 확인 창.
+// 찾으면 관련도 순(태그 3·제목 2·내용 1 — shared/knowledge knowledgeScore), 아니면 최근 것이 위. 20건씩 더 보기
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { FileTextIcon, LibraryIcon, PencilIcon, PlusIcon, SearchIcon, Trash2Icon } from 'lucide-react'
-import { Badge } from '@/components/ui/badge'
+import { CheckIcon, CopyIcon, FilePlusIcon, LibraryIcon, PencilIcon, PlusIcon, RotateCwIcon, SearchIcon, Trash2Icon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { Chip } from '@/components/ui/chip'
 import { Input } from '@/components/ui/input'
+import { usePageSearch } from '@/mobile/ui'
 import { Label } from '@/components/ui/label'
 import { Page } from '@/components/ui/page'
-import { NativeSelect } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
+import { copyText } from '@/lib/copyText'
+import { showToast } from '@/lib/toast'
 import { cn } from '@/lib/utils'
 import { useOffice } from '@/store'
-import { KNOWLEDGE_BODY_MAX, KNOWLEDGE_KINDS, KNOWLEDGE_TITLE_MAX, knowledgeKindLabel, terms, type KnowledgeEntry, type KnowledgeInput, type KnowledgeKind } from '@shared/knowledge'
+import { IS_REMOTE_SCREEN } from '@/shell'
+import { KNOWLEDGE_BODY_MAX, KNOWLEDGE_KINDS, KNOWLEDGE_TAGS_MAX, KNOWLEDGE_TITLE_MAX, knowledgeKindLabel, knowledgeScore, terms, type KnowledgeEntry, type KnowledgeInput, type KnowledgeKind } from '@shared/knowledge'
 import { fmtDate, t } from '@shared/i18n'
 import { shortPath } from './status'
+import { WorkDialog } from './work/WorkDialog'
+import { ClampQuote, DetailFrame, DetailHint, DoneBox, DSec, EmptyCard, Face, FailBox, FileLine, hhmm, LoadingNote, MoreLink, Pane, PaneNote, SectionHead, SkDetail, SkRows, SplitLayout, StatusBadge } from './today/parts'
+import { DeleteConfirm, errorText, KnowTabs, Pill, SavedState } from './knowhow/parts'
+
+/** 한 번에 보이는 줄 수 · 더 보기 한 번에 늘어나는 수 */
+const PAGE = 20
+/** 넓은 PC 자주 쓰는 태그 수 */
+const TOP_TAGS = 7
 
 const KIND_TONE: Record<KnowledgeKind, string> = {
-  learning: 'border-status-working/50 text-status-working',
-  feedback: 'border-status-waiting/60 text-status-waiting',
-  decision: 'border-primary/50 text-primary',
+  learning: 'bg-(--sel) text-(--primary-press) dark:text-primary',
+  feedback: 'bg-(--wait-bg) text-(--wait)',
+  decision: 'bg-(--ok-bg) text-(--ok)',
 }
 
 const emptyInput = (): KnowledgeInput => ({ kind: 'learning', title: '', body: '', tags: [], docPath: null })
-
-/** 처리 함수 오류에서 사람이 읽을 부분만 */
-const errorText = (e: unknown) => (e instanceof Error ? e.message.replace(/^Error invoking remote method '[^']+': (Error: )?/, '') : '')
+const toInput = (e: KnowledgeEntry): KnowledgeInput => ({ id: e.id, kind: e.kind, title: e.title, body: e.body, tags: e.tags, docPath: e.docPath })
 
 /** 지식 창고 목록 — 화면을 열 때와 고친 뒤에 다시 받는다 (직원이 남긴 것은 다시 열면 보인다) */
 function useKnowledge() {
   const [entries, setEntries] = useState<KnowledgeEntry[]>([])
-  const refresh = useCallback(async () => setEntries(await window.office.knowledgeList()), [])
+  const [state, setState] = useState<'loading' | 'ok' | 'error'>('loading')
+  const [error, setError] = useState('')
+  const refresh = useCallback(async () => {
+    try {
+      setEntries(await window.office.knowledgeList())
+      setState('ok')
+      setError('')
+    } catch (e) {
+      setError(errorText(e))
+      setState((s) => (s === 'ok' ? 'ok' : 'error'))
+      showToast({ kind: 'err', title: t('v3know.knowledge.loadFail'), desc: errorText(e) })
+    }
+  }, [])
   useEffect(() => {
     void refresh()
   }, [refresh])
-  return { entries, refresh }
+  return { entries, state, error, refresh, retry: () => (setState('loading'), void refresh()) }
 }
 
 /** 연결할 수 있는 참고 문서: 직원·팀·랩에 이미 등록한 문서 */
@@ -43,172 +66,512 @@ function useRegisteredDocs() {
   return useMemo(() => [...new Set([...staff, ...teams, ...labs].flatMap((x) => x.refDocs ?? []))], [staff, teams, labs])
 }
 
+/** 종류 알약 (시안 .knowledge-kind) */
+function KindPill({ kind }: { kind: KnowledgeKind }) {
+  return <span className={cn('phone:text-base inline-flex h-6 shrink-0 items-center rounded-full px-2.5 text-xs font-semibold whitespace-nowrap', KIND_TONE[kind])}>{knowledgeKindLabel(kind)}</span>
+}
+
+/** '오늘' · '어제' · '12월 1일' */
+function dayLabel(at: number) {
+  const d = new Date(at)
+  const n = new Date()
+  if (d.toDateString() === n.toDateString()) return t('v3know.today')
+  n.setDate(n.getDate() - 1)
+  if (d.toDateString() === n.toDateString()) return t('v3know.yesterday')
+  return fmtDate(at, { month: 'short', day: 'numeric' })
+}
+
 /** 회사 지식 창고: 직원이 배운 점 · 대표 피드백 · 결정. 일을 시작할 때 관련 있는 몇 개만 짧게 붙는다 */
 export function KnowledgePage() {
-  const { entries, refresh } = useKnowledge()
+  const { entries, state, error: loadError, refresh, retry } = useKnowledge()
+  const staff = useOffice((s) => s.staff)
+  const manualsN = useOffice((s) => s.manuals.length)
   const [kind, setKind] = useState<KnowledgeKind | 'all'>('all')
   const [query, setQuery] = useState('')
+  // 폰: 찾기 칸은 위 막대 찾기 버튼을 눌러야 펼친다 (PhoneShell PAGE_SEARCH_VIEWS, 결재함과 같음)
+  const pageSearch = usePageSearch(query)
+  const [limit, setLimit] = useState(PAGE)
   const [editing, setEditing] = useState<KnowledgeInput | null>(null)
+  const [deleting, setDeleting] = useState<KnowledgeEntry | null>(null)
+  const [selId, setSelId] = useState<string | null>(null)
+  const [isPhoneDetail, setIsPhoneDetail] = useState(false)
+  const [justSaved, setJustSaved] = useState<{ id: string; at: number; isNew: boolean } | null>(null)
 
-  const shown = useMemo(() => {
-    const q = [...terms(query)]
-    return entries.filter((e) => (kind === 'all' || e.kind === kind) && (q.length === 0 || q.every((w) => terms(`${e.title} ${e.body} ${e.tags.join(' ')}`).has(w))))
-  }, [entries, kind, query])
+  // 찾는 말 낱말이 모두 들어 있는 것만, 관련도 순 (같으면 최근 것)
+  const matched = useMemo(() => {
+    const q = terms(query)
+    if (q.size === 0) return [...entries].sort((a, b) => b.updatedAt - a.updatedAt)
+    return entries
+      .filter((e) => [...q].every((w) => terms(`${e.title} ${e.body} ${e.tags.join(' ')}`).has(w)))
+      .map((e) => ({ e, score: knowledgeScore(e, q) }))
+      .sort((a, b) => b.score - a.score || b.e.updatedAt - a.e.updatedAt)
+      .map((x) => x.e)
+  }, [entries, query])
+  const shown = matched.filter((e) => kind === 'all' || e.kind === kind)
+  const visible = shown.slice(0, limit)
+  const countOf = (k: KnowledgeKind) => matched.filter((e) => e.kind === k).length
+  const isSearching = query.trim() !== ''
+  const isFiltering = isSearching || kind !== 'all'
+  useEffect(() => setLimit(PAGE), [query, kind])
 
+  const current = shown.find((e) => e.id === selId) ?? shown[0] ?? null
+  useEffect(() => {
+    if (selId && !shown.some((e) => e.id === selId)) setIsPhoneDetail(false)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selId, shown.length])
+  const open = (id: string) => {
+    setSelId(id)
+    setIsPhoneDetail(true)
+  }
+  const clearSearch = () => (setQuery(''), setKind('all'))
+
+  const handleSaved = (saved: KnowledgeEntry, isNew: boolean) => {
+    setEditing(null)
+    setJustSaved({ id: saved.id, at: Date.now(), isNew })
+    // 저장한 지식이 보이게 거르기를 푼다
+    if (!shown.some((e) => e.id === saved.id)) clearSearch()
+    setSelId(saved.id)
+    void refresh()
+    showToast({ kind: 'ok', title: t(isNew ? 'v3know.knowledge.toastSaved' : 'v3know.knowledge.toastEdited'), desc: `${knowledgeKindLabel(saved.kind)} · ${saved.title}` })
+  }
   const handleDelete = async (e: KnowledgeEntry) => {
-    if (!window.confirm(t('knowledge.confirmDelete', { title: e.title }))) return
-    await window.office.deleteKnowledge(e.id)
+    try {
+      await window.office.deleteKnowledge(e.id)
+      showToast({ kind: 'ok', title: t('v3know.knowledge.toastDeleted'), desc: e.title })
+    } catch (err) {
+      showToast({ kind: 'err', title: t('v3know.knowledge.deleteFail'), desc: errorText(err) })
+    }
     void refresh()
   }
 
+  const isEmpty = state === 'ok' && entries.length === 0
+  const filters = (
+    <div className="flex min-w-0 flex-wrap items-center gap-2">
+      <div className={cn('relative min-w-0 flex-[1_1_220px] sm:max-w-[420px]', !pageSearch.isShown && 'phone:hidden')}>
+        <SearchIcon aria-hidden className="text-muted-foreground pointer-events-none absolute top-1/2 left-4 z-10 size-4 -translate-y-1/2" />
+        <Input ref={pageSearch.ref} value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('v3know.knowledge.search')} aria-label={t('v3know.knowledge.search')} className="h-10 pl-10" />
+      </div>
+      <div role="group" aria-label={t('v3know.knowledge.kindLabel')} className="flex flex-wrap gap-2">
+        <Chip selected={kind === 'all'} onClick={() => setKind('all')}>
+          {t('knowledge.kind.all')}
+          {state === 'ok' && <span className="tabular-nums">{matched.length}</span>}
+        </Chip>
+        {KNOWLEDGE_KINDS.map((k) => (
+          <Chip key={k} selected={kind === k} onClick={() => setKind(k)}>
+            {knowledgeKindLabel(k)}
+            {state === 'ok' && <span className="tabular-nums">{countOf(k)}</span>}
+          </Chip>
+        ))}
+      </div>
+    </div>
+  )
+
+  const list = (
+    <Pane>
+      <KnowTabs value="knowledge" manualsN={manualsN || undefined} knowledgeN={state === 'ok' ? entries.length : '–'} />
+      <SectionHead title={isSearching ? t('v3know.knowledge.found') : kind === 'all' ? t('v3know.knowledge.all') : knowledgeKindLabel(kind)} n={state === 'ok' ? shown.length : undefined} note={isSearching ? t('v3know.knowledge.byRelevance') : t('v3know.knowledge.byRecent')} />
+      {state === 'loading' ? (
+        <SkRows n={4} />
+      ) : shown.length === 0 ? (
+        <PaneNote>
+          <span className="min-w-0 flex-1">{isSearching ? t('v3know.knowledge.noMatchQ', { q: query.trim() }) : t('knowledge.noMatch')}</span>
+          {isFiltering && <MoreLink onClick={clearSearch}>{t('v3know.clearSearch')}</MoreLink>}
+        </PaneNote>
+      ) : (
+        <div className="border-t border-(--line)">
+          {visible.map((e) => (
+            <KnowledgeRow key={e.id} e={e} staffOf={staff} isSelected={current?.id === e.id} isJustSaved={justSaved?.id === e.id} onOpen={() => open(e.id)} />
+          ))}
+        </div>
+      )}
+      {shown.length > visible.length && (
+        <div className="border-t border-(--line) px-4">
+          <MoreLink onClick={() => setLimit((n) => n + PAGE)}>{t('v3know.knowledge.moreN', { n: Math.min(PAGE, shown.length - visible.length) })}</MoreLink>
+        </div>
+      )}
+    </Pane>
+  )
+
   return (
     <Page
-      title={t('knowledge.title')}
-      description={t('knowledge.description')}
+      title={t('v3know.knowledge.title')}
+      description={t('v3know.knowledge.desc')}
       actions={
-        <Button size="sm" onClick={() => setEditing(emptyInput())}>
-          <PlusIcon /> {t('knowledge.add')}
-        </Button>
+        isEmpty ? undefined : (
+          <Button onClick={() => setEditing(emptyInput())}>
+            <PlusIcon /> {t('v3know.knowledge.add')}
+          </Button>
+        )
       }
     >
-      <div className="mb-4 flex flex-wrap items-center gap-2">
-        <div className="bg-muted flex w-fit rounded-lg p-0.5">
-          {(['all', ...KNOWLEDGE_KINDS] as const).map((k) => (
-            <button key={k} type="button" onClick={() => setKind(k)} className={cn('focus-ring rounded-md px-3 py-1 text-xs font-medium', kind === k ? 'bg-background shadow-sm' : 'text-muted-foreground')}>
-              {k === 'all' ? t('knowledge.kind.all') : knowledgeKindLabel(k)}
-            </button>
-          ))}
-        </div>
-        <div className="relative ml-auto w-56">
-          <SearchIcon className="text-muted-foreground pointer-events-none absolute top-1/2 left-2 size-3.5 -translate-y-1/2" />
-          <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('knowledge.search')} aria-label={t('knowledge.search')} className="h-8 pl-7 text-xs" />
-        </div>
-      </div>
-      {shown.length === 0 ? (
-        <div className="text-muted-foreground flex flex-col items-start gap-2 rounded-xl border border-dashed p-6 text-sm">
-          <LibraryIcon className="size-5" />
-          {entries.length === 0 ? t('knowledge.empty') : t('knowledge.noMatch')}
-        </div>
+      {isEmpty ? (
+        <SplitLayout
+          list={
+            <EmptyCard
+              face={<span className="flex size-14 items-center justify-center rounded-full bg-(--surface-2) text-primary"><LibraryIcon className="size-7" /></span>}
+              title={t('v3know.knowledge.emptyTitle')}
+              desc={t('v3know.knowledge.emptyDesc')}
+              action={
+                <Button size="lg" onClick={() => setEditing(emptyInput())}>
+                  <PlusIcon /> {t('v3know.knowledge.emptyStart')}
+                </Button>
+              }
+            />
+          }
+          detail={<DetailHint title={t('v3know.knowledge.hintTitle')} desc={t('v3know.knowledge.hintDesc')} />}
+        />
       ) : (
-        <ul className="grid grid-cols-[repeat(auto-fill,minmax(300px,1fr))] gap-3">
-          {shown.map((e) => (
-            <KnowledgeCard key={e.id} entry={e} onEdit={() => setEditing({ id: e.id, kind: e.kind, title: e.title, body: e.body, tags: e.tags, docPath: e.docPath })} onDelete={() => void handleDelete(e)} />
-          ))}
-        </ul>
+        <div className="flex flex-col gap-4">
+          {filters}
+          {state === 'loading' && <LoadingNote text={t('v3know.knowledge.loading')} />}
+          {/* 많을 때·찾을 때: '전체 n건 중 m건' + 찾기 지우기 */}
+          {state === 'ok' && isFiltering && (
+            <div className="text-muted-foreground phone:text-base flex flex-wrap items-center gap-x-2 text-[13px]">
+              <b className="text-foreground">{t('v3know.knowledge.ofTotal', { total: entries.length, n: shown.length })}</b>
+              {isSearching && <span>· {t('v3know.knowledge.searchNote', { q: query.trim() })}</span>}
+              <MoreLink onClick={clearSearch}>{t('v3know.clearSearch')}</MoreLink>
+            </div>
+          )}
+          {state === 'error' ? (
+            <SplitLayout
+              list={
+                <FailBox title={t('v3know.knowledge.loadFail')}>
+                  {t('v3know.knowledge.loadFailDesc', { error: loadError })}
+                  <div className="mt-2">
+                    <Button size="sm" onClick={retry}>
+                      <RotateCwIcon /> {t('v3know.retry')}
+                    </Button>
+                  </div>
+                </FailBox>
+              }
+              detail={null}
+            />
+          ) : (
+            <SplitLayout
+              list={list}
+              detail={
+                state === 'loading' ? (
+                  <SkDetail />
+                ) : current ? (
+                  <KnowledgeDetail
+                    e={current}
+                    staffOf={staff}
+                    justSaved={justSaved?.id === current.id ? justSaved : null}
+                    isPhoneOpen={isPhoneDetail}
+                    onBack={() => setIsPhoneDetail(false)}
+                    onEdit={() => setEditing(toInput(current))}
+                    onDelete={() => setDeleting(current)}
+                  />
+                ) : (
+                  <DetailHint title={t('v3know.knowledge.hintTitle')} desc={t('v3know.knowledge.hintDesc')} />
+                )
+              }
+              aside={<KnowledgeAside entries={entries} onTag={(tag) => setQuery(`#${tag}`)} />}
+            />
+          )}
+        </div>
       )}
-      {editing && <KnowledgeEditor initial={editing} onClose={() => (setEditing(null), void refresh())} />}
+      {editing && <KnowledgeEditor initial={editing} onClose={() => setEditing(null)} onSaved={handleSaved} />}
+      {deleting && (
+        <DeleteConfirm
+          open
+          onOpenChange={(o) => !o && setDeleting(null)}
+          title={t('v3know.knowledge.del.title', { title: deleting.title })}
+          desc={t('v3know.del.desc')}
+          confirmLabel={t('knowledge.delete')}
+          onConfirm={() => void handleDelete(deleting)}
+        >
+          <ul className="phone:text-base m-0 flex flex-col gap-1.5 pl-5 text-sm leading-[22px]">
+            <li>{t('v3know.knowledge.del.point')}</li>
+            {deleting.docPath && <li>{t('v3know.knowledge.del.doc')}</li>}
+          </ul>
+        </DeleteConfirm>
+      )}
     </Page>
   )
 }
 
-function KnowledgeCard({ entry: e, onEdit, onDelete }: { entry: KnowledgeEntry; onEdit: () => void; onDelete: () => void }) {
+/** 목록 한 줄 (시안 krow): 얼굴(대표면 '대표') · 제목 두 줄 · 요약 두 줄 · 종류 · (방금 저장) · 누가 · 언제 */
+function KnowledgeRow({ e, staffOf, isSelected, isJustSaved, onOpen }: { e: KnowledgeEntry; staffOf: { id: string; avatar: number; name: string; teamId: string | null }[]; isSelected: boolean; isJustSaved: boolean; onOpen: () => void }) {
+  const author = e.staffId ? staffOf.find((s) => s.id === e.staffId) : undefined
   return (
-    <li className="bg-card flex flex-col gap-2 rounded-xl border p-4">
-      <div className="flex items-center gap-2">
-        <Badge variant="outline" className={cn('shrink-0', KIND_TONE[e.kind])}>
-          {knowledgeKindLabel(e.kind)}
-        </Badge>
-        <span className="min-w-0 flex-1 truncate text-sm font-semibold" title={e.title}>
-          {e.title}
-        </span>
-      </div>
-      <p className="text-muted-foreground line-clamp-4 text-xs whitespace-pre-wrap">{e.body}</p>
-      {e.tags.length > 0 && <p className="text-muted-foreground text-[11px]">{e.tags.map((g) => `#${g}`).join(' ')}</p>}
-      {e.docPath && (
-        <p className="text-muted-foreground flex min-w-0 items-center gap-1 text-[11px]" title={e.docPath}>
-          <FileTextIcon className="size-3 shrink-0" />
-          <span className="truncate">{shortPath(e.docPath)}</span>
-        </p>
+    <button
+      type="button"
+      onClick={onOpen}
+      aria-current={isSelected ? 'true' : undefined}
+      className={cn(
+        'relative flex min-h-16 w-full min-w-0 items-start gap-3 px-4 py-3 text-left focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-(--focus) focus-visible:outline-solid',
+        '[&+&]:before:absolute [&+&]:before:top-0 [&+&]:before:right-0 [&+&]:before:left-4 [&+&]:before:h-px [&+&]:before:bg-(--line)',
+        isSelected ? 'bg-(--sel) before:hidden [&+*]:before:hidden' : 'bg-(--surface) hover:bg-(--fill)',
       )}
-      <div className="mt-auto flex items-center gap-1">
-        <span className="text-muted-foreground text-[11px]">
-          {e.staffName || t('knowledge.byMe')} · {fmtDate(e.updatedAt, { month: 'numeric', day: 'numeric' })}
+    >
+      <AuthorFace e={e} author={author} />
+      <span className="min-w-0 flex-1">
+        <b className="phone:text-base phone:leading-6 line-clamp-2 block text-sm leading-5 font-[650] [overflow-wrap:anywhere]">{e.title}</b>
+        <span className="text-muted-foreground phone:text-base mt-1 line-clamp-2 block text-xs leading-[18px] [overflow-wrap:anywhere]">{e.body}</span>
+        <span className="text-muted-foreground phone:text-base mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs leading-[18px]">
+          <KindPill kind={e.kind} />
+          {isJustSaved && (
+            <StatusBadge tone="ok" icon={<CheckIcon />}>
+              {t('v3know.knowledge.justSaved')}
+            </StatusBadge>
+          )}
+          <span>
+            {e.staffName || t('knowledge.byMe')} · {dayLabel(e.updatedAt)}
+          </span>
         </span>
-        <Button size="icon" variant="ghost" className="ml-auto size-8" onClick={onEdit} aria-label={t('knowledge.edit')}>
-          <PencilIcon className="size-4" />
-        </Button>
-        <Button size="icon" variant="ghost" className="size-8" onClick={onDelete} aria-label={t('knowledge.delete')}>
-          <Trash2Icon className="size-4" />
-        </Button>
-      </div>
-    </li>
+      </span>
+    </button>
   )
 }
 
-function KnowledgeEditor({ initial, onClose }: { initial: KnowledgeInput; onClose: () => void }) {
+function AuthorFace({ e, author }: { e: KnowledgeEntry; author?: { avatar: number; name: string; teamId: string | null } }) {
+  if (author) return <Face staff={author} size={32} />
+  // 대표가 남긴 것(또는 떠난 직원)은 글자 원
+  return (
+    <span aria-hidden className="flex size-8 shrink-0 items-center justify-center rounded-full bg-(--sel) text-[11px] font-bold text-(--primary-press) dark:text-primary">
+      {(e.staffName || t('knowledge.byMe')).slice(0, 2)}
+    </span>
+  )
+}
+
+/** 읽기 상세: 내용 · 태그 · 연결 문서. '쓰이는 곳'은 읽은 기록이 없어 뺐다 */
+function KnowledgeDetail({
+  e,
+  staffOf,
+  justSaved,
+  isPhoneOpen,
+  onBack,
+  onEdit,
+  onDelete,
+}: {
+  e: KnowledgeEntry
+  staffOf: { id: string; avatar: number; name: string; teamId: string | null }[]
+  justSaved: { at: number; isNew: boolean } | null
+  isPhoneOpen: boolean
+  onBack: () => void
+  onEdit: () => void
+  onDelete: () => void
+}) {
+  const author = e.staffId ? staffOf.find((s) => s.id === e.staffId) : undefined
+  const copy = async () => showToast(t((await copyText(`${e.title}\n\n${e.body}`)) ? 'v3know.knowledge.copied' : 'v3know.knowledge.copyFail'))
+  const lines = e.body.split('\n').filter((l) => l.trim()).length
+  const isEdited = e.updatedAt - e.createdAt > 60_000
+  const meta = `${dayLabel(e.updatedAt)} ${hhmm(e.updatedAt)}${isEdited ? ` · ${t('v3know.knowledge.edited')}` : ''}`
+  return (
+    <DetailFrame
+      crumb={[t('v3know.knowledge.title'), knowledgeKindLabel(e.kind)]}
+      title={e.title}
+      badge={<KindPill kind={e.kind} />}
+      staff={author ?? null}
+      name={e.staffName || t('knowledge.byMe')}
+      meta={meta}
+      actions={
+        <>
+          <Button onClick={onEdit}>
+            <PencilIcon /> {t('manuals.edit')}
+          </Button>
+          <Button variant="secondary" onClick={() => void copy()}>
+            <CopyIcon /> {t('v3know.knowledge.copy')}
+          </Button>
+          <Button variant="ghost" onClick={onDelete}>
+            <Trash2Icon /> {t('knowledge.delete')}
+          </Button>
+        </>
+      }
+      phoneActions={
+        <>
+          <Button variant="secondary" onClick={() => void copy()}>
+            {t('v3know.knowledge.copy')}
+          </Button>
+          <Button onClick={onEdit}>{t('manuals.edit')}</Button>
+        </>
+      }
+      top={
+        justSaved && (
+          <>
+            <span role="status" className="phone:text-base -mt-3 text-xs font-semibold text-(--ok)">
+              {t('v3know.savedAt', { time: hhmm(justSaved.at) })}
+            </span>
+            {justSaved.isNew && <DoneBox icon={<CheckIcon className="size-5" />} title={t('v3know.knowledge.doneTitle')} desc={t('v3know.knowledge.doneDesc')} />}
+          </>
+        )
+      }
+      isPhoneOpen={isPhoneOpen}
+      onBack={onBack}
+      backLabel={t('v3know.tab.knowledge')}
+      phoneTitle={t('v3know.tab.knowledge')}
+    >
+      <DSec title={t('knowledge.editor.body')} side={lines > 3 ? t('v3know.knowledge.linesN', { n: lines }) : undefined}>
+        <ClampQuote text={e.body} />
+      </DSec>
+      {e.tags.length > 0 && (
+        <DSec title={t('v3know.knowledge.tagsN', { n: e.tags.length })}>
+          <div className="flex flex-wrap gap-1.5">
+            {e.tags.map((g) => (
+              <Pill key={g} className="font-normal">
+                #{g}
+              </Pill>
+            ))}
+          </div>
+        </DSec>
+      )}
+      {e.docPath && (
+        <DSec title={t('v3know.knowledge.doc')}>
+          <FileLine name={e.docPath.split(/[\\/]/).pop() ?? e.docPath} sub={shortPath(e.docPath)} />
+        </DSec>
+      )}
+    </DetailFrame>
+  )
+}
+
+/** 넓은 PC 오른쪽 칸: 자주 쓰는 태그(누르면 그 태그로 찾기) · 매뉴얼실 바로가기 */
+function KnowledgeAside({ entries, onTag }: { entries: KnowledgeEntry[]; onTag: (tag: string) => void }) {
+  const setView = useOffice((s) => s.setView)
+  const tags = useMemo(() => {
+    const n = new Map<string, number>()
+    for (const e of entries) for (const g of e.tags) n.set(g, (n.get(g) ?? 0) + 1)
+    return [...n.entries()].sort((a, b) => b[1] - a[1]).slice(0, TOP_TAGS)
+  }, [entries])
+  return (
+    <>
+      {tags.length > 0 && (
+        <Pane pad>
+          <div className="text-muted-foreground phone:text-base mb-2 text-xs font-bold">{t('v3know.knowledge.topTags')}</div>
+          <div className="flex flex-wrap gap-1.5">
+            {tags.map(([g, n]) => (
+              <button key={g} type="button" onClick={() => onTag(g)} className="phone:text-base phone:min-h-12 min-h-8 rounded-full bg-(--fill) px-2.5 text-xs hover:bg-(--fill-hover) focus-visible:outline-3 focus-visible:outline-(--focus) focus-visible:outline-solid">
+                #{g} <span className="text-muted-foreground tabular-nums">{n}</span>
+              </button>
+            ))}
+          </div>
+        </Pane>
+      )}
+      <Pane pad>
+        <div className="flex items-center justify-between gap-2">
+          <b className="text-sm">{t('manuals.title')}</b>
+          <MoreLink onClick={() => setView('manuals')}>{t('v3know.knowledge.toManuals')}</MoreLink>
+        </div>
+        <p className="text-muted-foreground phone:text-base m-0 text-xs leading-[18px]">{t('v3know.knowledge.toManualsDesc')}</p>
+      </Pane>
+    </>
+  )
+}
+
+/** 지식 남기기·고치기 창 (시안 #knowledge-edit·#knowledge-fail): 종류 칩 · 제목 · 내용 · 태그 · 연결할 참고 문서. 저장에 실패하면 원인 + 적은 내용은 그대로 */
+function KnowledgeEditor({ initial, onClose, onSaved }: { initial: KnowledgeInput; onClose: () => void; onSaved: (saved: KnowledgeEntry, isNew: boolean) => void }) {
   const docs = useRegisteredDocs()
   const [form, setForm] = useState(initial)
   const [tagText, setTagText] = useState((initial.tags ?? []).join(', '))
-  const [error, setError] = useState('')
+  const [error, setError] = useState<{ text: string; at: number } | null>(null)
   const [isSaving, setIsSaving] = useState(false)
+  // 고른 파일(또는 처음부터 있던 문서)은 파일 줄로, 직접 적는 중이면 입력칸 그대로
+  const [isDocInput, setIsDocInput] = useState(!initial.docPath)
   const update = (patch: Partial<KnowledgeInput>) => setForm((f) => ({ ...f, ...patch }))
   const isValid = form.title.trim() !== '' && form.body.trim() !== ''
+  const tags = tagText.split(/[,，、\s]+/).map((g) => g.replace(/^#/, '')).filter(Boolean)
 
   const handleSave = async () => {
     setIsSaving(true)
     try {
-      await window.office.saveKnowledge({ ...form, tags: tagText.split(/[,，、\s]+/).filter(Boolean), docPath: form.docPath?.trim() || null })
-      onClose()
+      const saved = await window.office.saveKnowledge({ ...form, tags, docPath: form.docPath?.trim() || null })
+      onSaved(saved, !initial.id)
     } catch (e) {
-      setError(errorText(e) || t('knowledge.error.save'))
+      setError({ text: errorText(e) || t('knowledge.error.save'), at: Date.now() })
       setIsSaving(false)
     }
   }
+  const handlePick = async () => {
+    const [picked] = await window.office.pickFiles()
+    if (!picked) return
+    update({ docPath: picked })
+    setIsDocInput(false)
+  }
 
   return (
-    <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-w-xl">
-        <DialogHeader>
-          <DialogTitle>{initial.id ? t('knowledge.edit') : t('knowledge.add')}</DialogTitle>
-          <DialogDescription>{t('knowledge.editor.desc')}</DialogDescription>
-        </DialogHeader>
-        <div className="flex flex-col gap-3">
-          <div className="flex flex-col gap-1.5">
-            <Label>{t('knowledge.editor.kind')}</Label>
-            <NativeSelect value={form.kind} onChange={(e) => update({ kind: e.target.value as KnowledgeKind })} className="w-40">
-              {KNOWLEDGE_KINDS.map((k) => (
-                <option key={k} value={k}>
-                  {knowledgeKindLabel(k)}
-                </option>
-              ))}
-            </NativeSelect>
-          </div>
-          <div className="flex flex-col gap-1.5">
-            <Label>{t('knowledge.editor.title')}</Label>
-            <Input value={form.title} maxLength={KNOWLEDGE_TITLE_MAX} onChange={(e) => update({ title: e.target.value })} />
-          </div>
-          <div className="flex flex-col gap-1.5">
-            <Label>{t('knowledge.editor.body')}</Label>
-            <Textarea value={form.body} maxLength={KNOWLEDGE_BODY_MAX} rows={5} onChange={(e) => update({ body: e.target.value })} />
-          </div>
-          <div className="flex flex-col gap-1.5">
-            <Label>{t('knowledge.editor.tags')}</Label>
-            <Input value={tagText} onChange={(e) => setTagText(e.target.value)} placeholder={t('knowledge.editor.tagsHint')} />
-          </div>
-          <div className="flex flex-col gap-1.5">
-            <Label>{t('knowledge.editor.doc')}</Label>
-            <Input value={form.docPath ?? ''} onChange={(e) => update({ docPath: e.target.value })} list="knowledge-ref-docs" placeholder={t('knowledge.editor.docHint')} />
+    <WorkDialog
+      open
+      onOpenChange={(o) => !o && onClose()}
+      size="confirm"
+      title={initial.id ? t('knowledge.edit') : t('v3know.knowledge.newTitle')}
+      desc={t('v3know.knowledge.editorDesc')}
+      left={error ? <SavedState isFailed /> : undefined}
+      actions={
+        <>
+          <Button variant="outline" onClick={onClose}>
+            {t('common.close')}
+          </Button>
+          <Button disabled={!isValid || isSaving} onClick={() => void handleSave()}>
+            {error && <RotateCwIcon />}
+            {isSaving ? t('v3know.saving') : error ? t('v3know.retry') : t('common.save')}
+          </Button>
+        </>
+      }
+    >
+      {error && (
+        <FailBox title={t('v3know.knowledge.saveFail')}>
+          {t('v3know.knowledge.saveFailDesc', { error: error.text, time: hhmm(error.at) })}
+        </FailBox>
+      )}
+      <div className="flex min-w-0 flex-col gap-1.5">
+        <Label>{t('knowledge.editor.kind')}</Label>
+        <div role="group" aria-label={t('knowledge.editor.kind')} className="flex flex-wrap gap-2">
+          {KNOWLEDGE_KINDS.map((k) => (
+            <Chip key={k} selected={form.kind === k} onClick={() => update({ kind: k })}>
+              {form.kind === k && <CheckIcon />}
+              {knowledgeKindLabel(k)}
+            </Chip>
+          ))}
+        </div>
+      </div>
+      <div className="flex min-w-0 flex-col gap-1.5">
+        <Label htmlFor="knowledge-title">
+          {t('knowledge.editor.title')} <span className="text-muted-foreground font-normal">{t('v3know.required')}</span>
+        </Label>
+        <Input id="knowledge-title" value={form.title} maxLength={KNOWLEDGE_TITLE_MAX} onChange={(e) => update({ title: e.target.value })} placeholder={t('v3know.knowledge.titlePh')} />
+      </div>
+      <div className="flex min-w-0 flex-col gap-1.5">
+        <Label htmlFor="knowledge-body">
+          {t('knowledge.editor.body')} <span className="text-muted-foreground font-normal">{t('v3know.required')}</span>
+        </Label>
+        <Textarea id="knowledge-body" value={form.body} maxLength={KNOWLEDGE_BODY_MAX} rows={5} onChange={(e) => update({ body: e.target.value })} />
+        <span className="text-muted-foreground phone:text-base self-end text-xs tabular-nums">
+          {form.body.length}/{KNOWLEDGE_BODY_MAX}
+        </span>
+      </div>
+      <div className="flex min-w-0 flex-col gap-1.5">
+        <Label htmlFor="knowledge-tags">{t('knowledge.editor.tags')}</Label>
+        <Input id="knowledge-tags" value={tagText} onChange={(e) => setTagText(e.target.value)} placeholder={t('knowledge.editor.tagsHint')} />
+        <span className="text-muted-foreground phone:text-base text-xs">{t('v3know.knowledge.tagsMax', { n: KNOWLEDGE_TAGS_MAX })}</span>
+      </div>
+      <div className="flex min-w-0 flex-col gap-1.5">
+        <Label htmlFor="knowledge-doc">{t('knowledge.editor.doc')}</Label>
+        {!isDocInput && form.docPath?.trim() ? (
+          <FileLine
+            name={form.docPath.split(/[\\/]/).pop() ?? form.docPath}
+            sub={shortPath(form.docPath)}
+            action={
+              <Button variant="ghost" onClick={() => (update({ docPath: null }), setIsDocInput(true))}>
+                {t('v3know.remove')}
+              </Button>
+            }
+          />
+        ) : (
+          <div className="flex min-w-0 flex-wrap gap-2">
+            {!IS_REMOTE_SCREEN && (
+              <Button variant="secondary" onClick={() => void handlePick()}>
+                <FilePlusIcon /> {t('v3know.pickFile')}
+              </Button>
+            )}
+            <Input id="knowledge-doc" value={form.docPath ?? ''} onChange={(e) => update({ docPath: e.target.value })} list="knowledge-ref-docs" placeholder={t('knowledge.editor.docHint')} className="min-w-0 flex-[1_1_220px]" />
             <datalist id="knowledge-ref-docs">
               {docs.map((d) => (
                 <option key={d} value={d} />
               ))}
             </datalist>
           </div>
-          {error && (
-            <p role="alert" className="text-status-error text-xs">
-              {error}
-            </p>
-          )}
-        </div>
-        <DialogFooter>
-          <Button variant="outline" onClick={onClose}>
-            {t('common.cancel')}
-          </Button>
-          <Button disabled={!isValid || isSaving} onClick={() => void handleSave()}>
-            {t('common.save')}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+        )}
+      </div>
+    </WorkDialog>
   )
 }

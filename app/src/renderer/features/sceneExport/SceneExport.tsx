@@ -1,8 +1,13 @@
 // 장면 내보내기 화면: 사무실 오른쪽 위 버튼·설정 창, 녹화 중 테두리, 맵 아래 완료·실패 안내 (gif-export-design.md 3장)
+// 녹화 중·만드는 중은 화면을 덜 가리는 작은 판(오른쪽 아래, 폰은 아래 탭 위): '● 녹화 중 0:03 / 최대 0:10' + 그만두기·멈추고 저장 (시안 dlg-system scene-export)
 // 흐름(녹화·인코딩·저장)은 useSceneExport가 맡고, 여기는 보여 주기와 누르기만
 import { useEffect, useRef, useState } from 'react'
-import { AlertTriangleIcon, CameraIcon, CheckCircle2Icon, XIcon } from 'lucide-react'
+import { createPortal } from 'react-dom'
+import { AlertTriangleIcon, CameraIcon, CheckCircle2Icon, PauseIcon, XIcon } from 'lucide-react'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
+import { GIF_SECONDS } from '@shared/sceneExport'
 import { t } from '@shared/i18n'
 import { useSceneExport, type ExportNotice } from './useSceneExport'
 
@@ -14,31 +19,24 @@ const fmtBytes = (n: number) => (n >= 1024 * 1024 ? `${(n / 1024 / 1024).toFixed
 /** 저장 기능이 있는 PC 앱에서만 (모바일 빌드는 preload가 없다) */
 export const canExportScene = () => typeof window.officeScene !== 'undefined'
 
-/** [꾸미기] 왼쪽 버튼: 기본 → 설정 창, 녹화 중 → 남은 초·멈춤, 만드는 중 → 진행률 */
+/** 0:03 꼴 */
+const clock = (sec: number) => `${Math.floor(sec / 60)}:${String(Math.max(0, Math.floor(sec % 60))).padStart(2, '0')}`
+
+/** [꾸미기] 왼쪽 버튼: 기본 → 설정 창. 녹화 중·만드는 중엔 버튼을 끄고 작은 녹화 판을 띄운다 */
 export function SceneExportButton() {
   const phase = useSceneExport((s) => s.phase)
-  const secondsLeft = useSceneExport((s) => s.secondsLeft)
-  const progress = useSceneExport((s) => s.progress)
-  const stopGif = useSceneExport((s) => s.stopGif)
   const [isOpen, setIsOpen] = useState(false)
   // 녹화 중 건물 밖·다른 화면으로 가면 거기까지 찍은 것으로 끝낸다 (장면 가림·카메라 고정도 이때 풀린다)
   useEffect(() => () => useSceneExport.getState().stopGif(), [])
 
-  if (phase === 'recording')
+  if (phase !== 'idle')
     return (
-      <button type="button" onClick={stopGif} className={cn(HUD_BUTTON, 'border-destructive')}>
-        <span className="bg-destructive size-2 animate-pulse rounded-full" />
-        {t('export.recording', { n: secondsLeft })} · {t('export.stop')}
-      </button>
-    )
-  if (phase === 'encoding')
-    return (
-      <div className={cn(HUD_BUTTON, 'cursor-default')} role="status">
-        <span className="h-1.5 w-12 overflow-hidden rounded-full bg-white/10">
-          <span className="bg-primary block h-full" style={{ width: `${Math.round(progress * 100)}%` }} />
-        </span>
-        {t('export.encoding', { pct: Math.round(progress * 100) })}
-      </div>
+      <>
+        <button type="button" disabled aria-disabled className={cn(HUD_BUTTON, 'cursor-default opacity-60')}>
+          <CameraIcon className="size-3.5" /> {t('export.button')}
+        </button>
+        {createPortal(<RecordPanel />, document.body)}
+      </>
     )
   return (
     <div className="relative">
@@ -118,6 +116,56 @@ function ExportPopover({ onClose }: { onClose: () => void }) {
   )
 }
 
+/** 작은 녹화 판 (시안 .dlg-system-rec): 녹화 중 '● 녹화 중 0:03 / 최대 0:10' + 진행 막대 + 저장 위치 + [그만두기] [멈추고 저장], 만드는 중은 진행률만 */
+function RecordPanel() {
+  const phase = useSceneExport((s) => s.phase)
+  const secondsLeft = useSceneExport((s) => s.secondsLeft)
+  const progress = useSceneExport((s) => s.progress)
+  const isRedacting = useSceneExport((s) => s.isRedacting)
+  const folder = useSceneExport((s) => s.folder)
+  const stopGif = useSceneExport((s) => s.stopGif)
+  const cancelGif = useSceneExport((s) => s.cancelGif)
+  const isRecording = phase === 'recording'
+  const elapsed = Math.min(GIF_SECONDS, GIF_SECONDS - secondsLeft)
+  const ratio = isRecording ? elapsed / GIF_SECONDS : progress
+  return (
+    <div
+      role="status"
+      aria-label={t('v3demo.rec.label')}
+      className="phone:left-4 phone:right-4 phone:bottom-[110px] phone:w-auto phone:text-base fixed right-6 bottom-6 z-[60] flex w-[380px] max-w-[calc(100vw-32px)] flex-col gap-2 rounded-(--r-card) bg-(--surface) p-3 text-sm leading-5 text-foreground"
+      style={{ boxShadow: `inset 4px 0 0 ${isRecording ? 'var(--err)' : 'var(--primary)'}, var(--shadow-win)` }}
+    >
+      <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
+        {isRecording ? (
+          <b className="tabular-nums">
+            <span className="text-(--err)">● {t('v3demo.rec.recording')}</span> {clock(elapsed)} / {t('v3demo.rec.max', { max: clock(GIF_SECONDS) })}
+          </b>
+        ) : (
+          <b className="tabular-nums">{t('export.encoding', { pct: Math.round(progress * 100) })}</b>
+        )}
+        {isRedacting && <Badge variant="neutral">{t('v3demo.rec.redact')}</Badge>}
+      </div>
+      <div className="h-1.5 overflow-hidden rounded-full bg-(--fill)" aria-hidden>
+        <span className={cn('block h-full transition-[width] duration-200 motion-reduce:transition-none', isRecording ? 'bg-(--err)' : 'bg-primary')} style={{ width: `${Math.round(ratio * 100)}%` }} />
+      </div>
+      <p className="text-muted-foreground phone:text-base m-0 text-xs leading-[18px] [overflow-wrap:anywhere]">
+        {t('v3demo.rec.where', { folder: folder ?? t('export.folderDefault') })}
+        {isRecording && ` · ${t('v3demo.rec.afterStop')}`}
+      </p>
+      {isRecording && (
+        <div className="flex justify-end gap-2">
+          <Button size="sm" variant="ghost" onClick={cancelGif}>
+            {t('v3demo.rec.cancel')}
+          </Button>
+          <Button size="sm" onClick={stopGif}>
+            <PauseIcon /> {t('v3demo.rec.stopSave')}
+          </Button>
+        </div>
+      )}
+    </div>
+  )
+}
+
 /** 녹화 중 맵 둘레 빨간 테두리 (DOM이라 결과물에는 안 찍힌다) */
 export function RecordingFrame() {
   const isRecording = useSceneExport((s) => s.phase === 'recording')
@@ -161,26 +209,28 @@ export function SceneExportNotice() {
       role="status"
       onMouseEnter={() => setIsHover(true)}
       onMouseLeave={() => setIsHover(false)}
-      className="absolute bottom-14 left-1/2 z-20 flex w-[min(500px,calc(100%-24px))] -translate-x-1/2 items-center gap-3 rounded-lg border border-white/10 bg-[#1a1d28]/95 px-3 py-2 text-xs text-white shadow-lg"
+      // 실패는 왼쪽 빨간 줄(시안 녹화 판과 같은 판) — '저장하지 못했어요' + 이유 + [다른 폴더 고르기]
+      className="phone:text-base absolute bottom-14 left-1/2 z-20 flex w-[min(500px,calc(100%-24px))] -translate-x-1/2 flex-wrap items-center gap-x-3 gap-y-2 rounded-(--r-card) bg-(--surface) px-4 py-3 text-sm leading-5 text-foreground"
+      style={{ boxShadow: `${isOk ? '' : 'inset 4px 0 0 var(--err), '}var(--shadow-win)` }}
     >
-      {isOk && notice.size === 'ok' ? <CheckCircle2Icon className="text-status-working size-4 shrink-0" /> : <AlertTriangleIcon className={cn('size-4 shrink-0', isOk ? 'text-status-waiting' : 'text-destructive')} />}
-      <div className="min-w-0 flex-1">
-        <div className="font-semibold">{noticeTitle(notice)}</div>
-        <div className="truncate text-white/60">{detail}</div>
+      {isOk && notice.size === 'ok' ? <CheckCircle2Icon className="size-5 shrink-0 text-(--ok)" /> : <AlertTriangleIcon className={cn('size-5 shrink-0', isOk ? 'text-(--wait)' : 'text-(--err)')} />}
+      <div className="min-w-0 flex-[1_1_200px]">
+        <b className={cn('block', !isOk && 'text-(--err)')}>{noticeTitle(notice)}</b>
+        <span className="text-muted-foreground phone:text-base block text-xs leading-[18px] [overflow-wrap:anywhere]">{detail}</span>
       </div>
       {isOk && (
-        <button type="button" onClick={openFolder} className="shrink-0 rounded-md border border-white/15 px-2 py-1 hover:bg-white/10">
+        <Button size="sm" variant="secondary" onClick={openFolder}>
           {t('export.openFolder')}
-        </button>
+        </Button>
       )}
       {!isOk && notice.data && (
-        <button type="button" onClick={() => void retry()} className="shrink-0 rounded-md border border-white/15 px-2 py-1 hover:bg-white/10">
+        <Button size="sm" onClick={() => void retry()}>
           {t('export.pickOther')}
-        </button>
+        </Button>
       )}
-      <button type="button" onClick={dismiss} aria-label={t('common.close')} className="shrink-0 rounded p-1 text-white/60 hover:bg-white/10 hover:text-white">
-        <XIcon className="size-3.5" />
-      </button>
+      <Button size="icon" variant="ghost" onClick={dismiss} aria-label={t('common.close')} className="size-8 shrink-0">
+        <XIcon className="size-4" />
+      </Button>
     </div>
   )
 }

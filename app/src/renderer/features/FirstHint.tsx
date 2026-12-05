@@ -1,6 +1,8 @@
 // 화면을 처음 열 때 한 번만 뜨는 짧은 힌트 (handoff onboarding-shorten ②)
 // 띄울지는 shared/firstHints.ts 규칙, 본 기록은 앱 설정(seenHints·isHintsOff) — 뜨는 순간 본 것으로 저장하고, 화면에서는 닫을 때까지 둔다
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { SparklesIcon } from 'lucide-react'
+import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { useOffice } from '@/store'
 import { hasDoneFirstTask } from '@/lib/firstTaskDone'
@@ -11,8 +13,8 @@ import { useTourTarget } from './CoachTour'
 import { placeTip, TIP_MARGIN, type TipSide } from './coachTip'
 import { IS_REMOTE_SCREEN } from '@/shell'
 
-const HINT_W = 236
-const HINT_H_GUESS = 110
+const HINT_W = 300
+const HINT_H_GUESS = 140
 // 휴대폰·원격 화면에는 연습이 없어 회의 힌트에서 '? › 회의 열기' 연습 안내를 뺀다
 const TEXT: Record<FirstHintId, TKey> = { hire: 'firstHint.hire', board: 'firstHint.board', meeting: IS_REMOTE_SCREEN ? 'firstHint.meeting.remote' : 'firstHint.meeting', chat: 'firstHint.chat', inbox: 'firstHint.inbox' }
 
@@ -97,23 +99,27 @@ export function FirstHint({ id, target, sides, inline = false, isOn = true }: { 
     void window.office.updateSettings({ isHintsOff: true })
     close()
   }
+  // 시안 onboarding · hint: 옅은 파랑 판 + '처음 한 번만 보여요' + 설명 + [힌트 모두 끄기] [닫기]
   const body = (
     <>
-      <span className="text-[11px] opacity-70">{t('firstHint.badge')}</span>
-      <p className="text-[13px] leading-snug">{t(TEXT[id])}</p>
-      <div className="flex items-center justify-end gap-3 text-xs">
-        <button type="button" className="hit-44 relative opacity-70 hover:opacity-100" onClick={turnOff}>
+      <b className="phone:text-base flex items-center gap-1.5 text-[13px] leading-5">
+        <SparklesIcon aria-hidden className="size-4 shrink-0" />
+        {t('firstHint.badge')}
+      </b>
+      <p className="phone:text-base text-sm leading-5">{t(TEXT[id])}</p>
+      <div className="flex flex-wrap items-center justify-end gap-2">
+        <Button size="sm" variant="ghost" onClick={turnOff}>
           {t('firstHint.allOff')}
-        </button>
-        <button type="button" className="hit-44 relative font-bold" onClick={close}>
-          {t('firstHint.ok')}
-        </button>
+        </Button>
+        <Button size="sm" onClick={close}>
+          {t('common.close')}
+        </Button>
       </div>
     </>
   )
   if (inline)
     return (
-      <div ref={boxRef} role="note" data-first-hint={id} className="first-hint bg-foreground text-background dark:bg-(--surface-2) dark:text-foreground dark:ring-1 dark:ring-(--line) flex flex-col gap-1 rounded-xl px-3 py-2.5">
+      <div ref={boxRef} role="note" data-first-hint={id} className="first-hint flex flex-col gap-2 rounded-(--r-card) bg-(--sel) px-4 py-3 text-foreground">
         {body}
       </div>
     )
@@ -148,7 +154,7 @@ function FloatingHint({ id, target, sides, boxRef, children }: { id: FirstHintId
       role="note"
       data-first-hint={id}
       className={cn(
-        'first-hint bg-foreground text-background dark:bg-(--surface-2) dark:text-foreground dark:ring-1 dark:ring-(--line) fixed z-[80] flex flex-col gap-1 rounded-xl px-3 py-2.5 shadow-xl',
+        'first-hint fixed z-[80] flex flex-col gap-2 rounded-(--r-card) bg-(--sel) px-4 py-3 text-foreground shadow-(--shadow-win)',
         place ? 'top-(--tip-top) left-(--tip-left) w-(--tip-w)' : 'bottom-4 left-1/2 w-[min(360px,calc(100vw-24px))] -translate-x-1/2',
         'phone:top-auto phone:bottom-[calc(90px+env(safe-area-inset-bottom,0px))] phone:left-1/2 phone:w-[min(360px,calc(100vw-24px))] phone:-translate-x-1/2',
       )}

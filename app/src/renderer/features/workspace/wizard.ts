@@ -1,4 +1,4 @@
-// 기기 추가 창 4장의 상태 (무엇을 → 어디서 → 준비물 → 연결) — 화면은 이 상태를 그리기만 한다
+// 기기 추가 창('새 기기 연결') 4장의 상태 (무엇을 → 어디서 → 준비물 → 연결) — 화면은 이 상태를 그리기만 한다
 // 세 갈래가 같은 장을 쓴다: pc = 다른 PC 보기(어디 있나요·Tailscale 안내·코드 입력+이름·색) · phone = 휴대폰(연결 방식·Tailscale 안내·켜기+QR) · host = 이 PC 보여 주기(연결 방식·안내·켜기+코드)
 // React·DOM을 쓰지 않는다 (scripts/workspace.test.mts)
 
@@ -42,6 +42,12 @@ export function canNext(s: WizardState, isThisPcReady = true): boolean {
   if (s.step === 'prep') return s.what === 'pc' || isThisPcReady
   return false
 }
+
+/**
+ * 화면의 [다음 ›]을 켤지 — canNext에 더해 준비물 장은 '준비했어요'를 체크해야 한다 (시안 dlg-system · device-step3).
+ * 체크는 화면에서만 들고 있는 확인이라 상태(reducer)에는 넣지 않는다
+ */
+export const canGoNext = (s: WizardState, isThisPcReady: boolean, isPrepChecked: boolean) => canNext(s, isThisPcReady) && (s.step !== 'prep' || isPrepChecked)
 
 /** 마지막에 '추가'를 누를 수 있는지 (다른 PC 보기만 — 휴대폰·이 PC 보여 주기는 '완료'로 닫는다) */
 export const canFinish = (s: WizardState) => s.step === 'connect' && s.what === 'pc' && s.peerId !== null && s.name.trim() !== ''

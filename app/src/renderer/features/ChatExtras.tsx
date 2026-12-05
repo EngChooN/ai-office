@@ -1,5 +1,5 @@
 // 대화방 메신저 기능 부품: 처리 상태 줄 · 답장 인용 · 방 안 카드(보고·기획안) · 예약 보내기 · 대화 찾기
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from 'react'
 import { CheckIcon, ChevronDownIcon, ChevronUpIcon, CopyIcon, FileTextIcon, ReplyIcon, SearchIcon, XIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
@@ -14,6 +14,9 @@ import { useChatGroups } from './chatRoomHooks'
 import type { ChatDelivery, ChatMessage, ChatReservation, ChatReservationInput, ChatSearchHit, Staff } from '@shared/types'
 import { DuoIcon, IconText } from '@/components/duo-icon'
 import { openWorkCard } from '@/features/work/workUi'
+import { copyText } from '@/lib/copyText'
+import { showToast } from '@/lib/toast'
+import { useBubbleActions, type SheetAction } from './talkKit'
 
 const TIME_FMT: Intl.DateTimeFormatOptions = { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }
 
@@ -138,25 +141,69 @@ export function ReplyQuote({ reply, isMe, isStatic = false }: { reply: NonNullab
   )
 }
 
-/** 말풍선에 마우스를 올리면 뜨는 작은 메뉴: 답장 · 복사 */
-export function BubbleMenu({ message: m, isMe }: { message: ChatMessage; isMe: boolean }) {
+const replyTo = (id: number) => useOffice.getState().setChatReply({ id, mode: 'reply' })
+
+/** 말풍선 글 복사. toast면 성공도 알림으로(폰 시트는 닫히니), 아니면 버튼 글자만 바꾼다. 실패는 늘 알림 */
+async function copyBubble(text: string, isToast: boolean): Promise<boolean> {
+  const ok = await copyText(text)
+  if (!ok) showToast({ kind: 'err', title: t('v3chat.bubble.copyFail') })
+  else if (isToast) showToast({ kind: 'ok', title: t('chat.copied') })
+  return ok
+}
+
+/** 말풍선에 마우스를 올리면 뜨는 작은 메뉴(PC): 답장 · 복사. 폰 배치에서는 숨기고 길게 누르기 시트를 쓴다 */
+function BubbleMenu({ message: m, isMe, canReply, menuRef }: { message: ChatMessage; isMe: boolean; canReply: boolean; menuRef: RefObject<HTMLDivElement | null> }) {
   const [isCopied, setIsCopied] = useState(false)
+  const hasText = m.text.trim() !== ''
+  if (!canReply && !hasText) return null
   const copy = () => {
-    void navigator.clipboard.writeText(m.text).then(() => {
+    void copyBubble(m.text, false).then((ok) => {
+      if (!ok) return
       setIsCopied(true)
       setTimeout(() => setIsCopied(false), 1200)
     })
   }
   return (
-    <div className={cn('bg-popover absolute -top-3 z-10 hidden gap-0.5 rounded-md border p-0.5 shadow-md group-hover:flex group-focus-within:flex', isMe ? 'left-0 -translate-x-2' : 'right-0 translate-x-2')}>
-      <button type="button" onClick={() => useOffice.getState().setChatReply({ id: m.id, mode: 'reply' })} className="hover:bg-accent text-foreground flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px]">
-        <ReplyIcon className="size-3" /> {t('chat.reply.action')}
-      </button>
-      <button type="button" onClick={copy} className="hover:bg-accent text-foreground flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px]">
-        <CopyIcon className="size-3" /> {isCopied ? t('chat.copied') : t('chat.copy')}
-      </button>
+    <div ref={menuRef} className={cn('bg-popover absolute -top-3 z-10 hidden gap-0.5 rounded-md border p-0.5 shadow-md group-hover:flex group-focus-within:flex phone:hidden!', isMe ? 'left-0 -translate-x-2' : 'right-0 translate-x-2')}>
+      {canReply && (
+        <button type="button" onClick={() => replyTo(m.id)} className="hover:bg-accent text-foreground flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px]">
+          <ReplyIcon className="size-3" /> {t('chat.reply.action')}
+        </button>
+      )}
+      {hasText && (
+        <button type="button" onClick={copy} className="hover:bg-accent text-foreground flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px]">
+          <CopyIcon className="size-3" /> {isCopied ? t('chat.copied') : t('chat.copy')}
+        </button>
+      )}
     </div>
   )
+}
+
+/**
+ * 말풍선 답장·복사 메뉴 (514): PC는 마우스 올림 버튼 그대로, 폰 배치는 약 450ms 길게 누르면 아래 시트.
+ * 키보드·화면 읽기: 말풍선 안 ⋯ 버튼(초점이 오면 보임)·메뉴 키(Shift+F10)로 연다.
+ * pressProps는 말풍선 div에, menu는 그 안에, sheet는 말풍선 밖에(포털이어도 React 이벤트가 말풍선으로 올라가지 않게) 둔다.
+ * canReply: 답장 줄이 있는 입력칸(단체방)에서만 — 빠른 대화는 복사만
+ */
+export function useBubbleMenu(m: ChatMessage, { isMe, canReply }: { isMe: boolean; canReply: boolean }) {
+  const menuRef = useRef<HTMLDivElement>(null)
+  const hasText = m.text.trim() !== ''
+  const actions = useMemo<SheetAction[]>(
+    () => [
+      ...(canReply ? [{ key: 'reply', label: t('chat.reply.action'), icon: <ReplyIcon />, onSelect: () => replyTo(m.id) }] : []),
+      ...(hasText ? [{ key: 'copy', label: t('chat.copy'), icon: <CopyIcon />, onSelect: () => void copyBubble(m.text, true) }] : []),
+    ],
+    [canReply, hasText, m.id, m.text],
+  )
+  const focusHoverMenu = useCallback(() => menuRef.current?.querySelector<HTMLElement>('button')?.focus(), [])
+  const { pressProps, trigger, sheet } = useBubbleActions({ actions, label: t('v3chat.bubble.menu'), preview: m.text.replace(/\s+/g, ' ').trim() || undefined, onDesktop: focusHoverMenu })
+  const menu = (
+    <>
+      <BubbleMenu message={m} isMe={isMe} canReply={canReply} menuRef={menuRef} />
+      {trigger}
+    </>
+  )
+  return { pressProps, menu, sheet }
 }
 
 /** 입력칸 위 답장 줄 */

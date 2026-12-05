@@ -12,19 +12,20 @@ import { Sidebar } from '@/features/Sidebar'
 import { StaffPanel } from '@/features/StaffPanel'
 import { LevelUp } from '@/features/LevelUp'
 import { DemoStage } from '@/features/DemoStageHost'
+import { DemoLiveBand } from '@/features/DemoLiveBand'
 import { WhatsNew } from '@/features/WhatsNew'
 import { UpdateNotice } from '@/features/AppUpdate'
 import { RemoteLanNotice, RemoteUpgradeNotice } from '@/features/RemoteUpgradeNotice'
 import { ProviderBanner } from '@/features/ProviderBanner'
 import { QuickSecretary } from '@/features/secretary/QuickSecretary'
 import { IS_MOBILE_SHELL, IS_REMOTE_SCREEN } from '@/shell'
-import { WorkspaceBand } from '@/features/workspace/WorkspaceSwitcher'
+import { PcWindowBand } from '@/features/PcWindowBand'
 import { PhoneShell } from '@/layout/PhoneShell'
 import { preloadPages, renderPage, retryPage } from '@/layout/pages'
 import { LoadErrorBoundary } from '@/components/load-error-boundary'
 import { useLayout } from '@/layout/useLayout'
 import { useLang } from '@/lib/i18n'
-import { connectOffice, useOffice } from './store'
+import { connectOffice, useOffice, useWorkMode } from './store'
 import { ToastHost } from '@/lib/toast'
 import { NewTaskDialog } from '@/features/work/NewTaskDialog'
 import { WorkDialogs } from '@/features/work/WorkDialogs'
@@ -123,6 +124,7 @@ function DesktopShell({ children }: { children?: React.ReactNode }) {
   const view = useOffice((s) => s.view)
   const staff = useOffice((s) => s.staff)
   const isLoaded = useOffice((s) => s.isLoaded)
+  const isWorkMode = useWorkMode()
 
   // 시안(kit.js R.shell): 맨 위 막대 없이 로고·메뉴는 왼쪽 메뉴판, 본문 제목은 위에서 바로 시작한다.
   // 옛 위 막대의 로고·잔액·사용량·연습 표시·도움말·자동 승인·확인 필요·찾기(⌘K)·직원 추가는 메뉴판(Sidebar) 위·아래로 옮겼다.
@@ -136,7 +138,9 @@ function DesktopShell({ children }: { children?: React.ReactNode }) {
         <main className="flex min-h-0 min-w-0 flex-1 flex-col">
           <div aria-hidden className="h-3 shrink-0 [-webkit-app-region:drag] win:hidden android:h-1" />
           {/* 다른 PC 화면(원격 창)일 때만: 'OO의 사무실을 보는 중' 띠와 끊김 안내 */}
-          <WorkspaceBand />
+          <PcWindowBand />
+          {/* 데모데이 진행 중 띠 (시안 shell demoday-live: 본문 맨 위, 가리지 않고 자리를 차지). 업무 모드에선 숨김 */}
+          {!isWorkMode && <DemoLiveBand />}
           {/* 빠른 대화 임시 직원만 있으면 아직 빈 사무실이다 (시안 shell empty: 본문 맨 위 띠) */}
           {isLoaded && !staff.some((s) => !s.isQuick) && <EmptyOfficeHint />}
           {/* 공급자 연결은 PC에서 (휴대폰에서 누르면 휴대폰 설정 화면으로 가 버린다) */}

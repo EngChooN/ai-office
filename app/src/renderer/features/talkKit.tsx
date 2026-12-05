@@ -1,6 +1,9 @@
-import { useId, useState, type ReactNode } from 'react'
-import { ChevronDownIcon, SparklesIcon } from 'lucide-react'
+import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
+import { ChevronDownIcon, CopyIcon, SparklesIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { copyText } from '@/lib/copyText'
+import { showToast } from '@/lib/toast'
 import { IS_TOUCH } from '@/shell'
 import { IS_WINDOWS } from '@/lib/platform'
 import { NEWLINE_HINT } from '@/lib/composerKeys'
@@ -134,4 +137,234 @@ export function CountBadge({ n, label }: { n: number; label: string }) {
 export const hhmm = (ts: number) => {
   const d = new Date(ts)
   return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
+}
+
+// ── 말풍선 길게 누르기 메뉴 (514, 대표 결정 12-04): PC는 마우스 올림 버튼, 폰 배치는 길게 눌러 아래 시트 ─────────
+
+/** 길게 누르기로 보는 시간 — 안드로이드·iOS가 글 선택을 시작하기(약 500ms) 전에 연다 */
+export const LONG_PRESS_MS = 450
+/** 이만큼 손가락이 움직이면 스크롤로 보고 취소 */
+const PRESS_SLOP_PX = 10
+/** 이 위에서 누르면 길게 누르기를 보지 않는다 — 인용·더 보기 같은 안쪽 버튼은 원래 동작대로 */
+const PRESS_SKIP = 'button, input, textarea, select, [contenteditable="true"]'
+
+/** 지금 폰 배치인지 — CSS phone: 변형과 같은 표시(<html data-layout="phone">)를 본다. feature 화면은 useLayout을 쓰지 않는다 */
+export const isPhoneNow = () => typeof document !== 'undefined' && document.documentElement.matches('[data-layout=phone]')
+
+/** 말풍선 겉에 붙일 class: 폰에서 iOS 길게 누르기 말풍선(복사·찾기 띠)을 끈다. 글 선택·스크롤은 그대로 */
+export const PRESS_SURFACE_CLASS = 'phone:[-webkit-touch-callout:none]'
+
+/** 열기 단축키: 메뉴 키 또는 Shift+F10 (Windows·화면 읽기 프로그램의 문맥 메뉴 키) */
+export const isMenuKey = (e: Pick<KeyboardEvent, 'key' | 'shiftKey'>) => e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10')
+
+/**
+ * 손가락으로 길게 누르기 (폰 배치에서만). 움직이면(스크롤) 취소, 이미 글을 고른 중이면 열지 않는다.
+ * 연 뒤 손을 뗄 때 생기는 누르기(click)와 안드로이드 문맥 메뉴(contextmenu)는 삼킨다.
+ * 돌려준 값은 말풍선 div에 그대로 펼쳐 붙인다
+ */
+export function useLongPress(onLongPress: () => void) {
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+  const start = useRef<{ x: number; y: number; id: number } | null>(null)
+  const isFired = useRef(false)
+  const cb = useRef(onLongPress)
+  useEffect(() => {
+    cb.current = onLongPress
+  })
+  const cancel = useCallback(() => {
+    clearTimeout(timer.current)
+    start.current = null
+  }, [])
+  useEffect(() => cancel, [cancel])
+  return {
+    onPointerDown(e: PointerEvent<HTMLElement>) {
+      // 포털로 띄운 시트 안의 누르기도 React 나무를 따라 올라오니 말풍선 DOM 안에서 생긴 것만 본다
+      if (!e.currentTarget.contains(e.target as Node)) return
+      isFired.current = false
+      cancel()
+      if (e.button !== 0 || e.pointerType === 'mouse' || !isPhoneNow()) return
+      if ((e.target as Element).closest?.(PRESS_SKIP)) return
+      const el = e.currentTarget
+      const sel = window.getSelection()
+      // 선택 손잡이를 옮기는 중이면 글 선택이 먼저
+      if (sel && !sel.isCollapsed && sel.anchorNode && el.contains(sel.anchorNode)) return
+      start.current = { x: e.clientX, y: e.clientY, id: e.pointerId }
+      timer.current = setTimeout(() => {
+        start.current = null
+        isFired.current = true
+        window.getSelection()?.removeAllRanges()
+        navigator.vibrate?.(10)
+        cb.current()
+      }, LONG_PRESS_MS)
+    },
+    onPointerMove(e: PointerEvent<HTMLElement>) {
+      const s = start.current
+      if (s && s.id === e.pointerId && Math.hypot(e.clientX - s.x, e.clientY - s.y) > PRESS_SLOP_PX) cancel()
+    },
+    onPointerUp: cancel,
+    // 브라우저가 스크롤을 시작하면 pointercancel이 온다
+    onPointerCancel: cancel,
+    onContextMenu(e: MouseEvent<HTMLElement>) {
+      if (isFired.current || start.current) e.preventDefault()
+    },
+    onClickCapture(e: MouseEvent<HTMLElement>) {
+      if (!isFired.current || !e.currentTarget.contains(e.target as Node)) return
+      isFired.current = false
+      e.preventDefault()
+      e.stopPropagation()
+    },
+  }
+}
+
+export interface SheetAction {
+  key: string
+  label: string
+  icon: ReactNode
+  onSelect(): void
+}
+
+/**
+ * 폰 아래 시트 메뉴 (시안 sheet: 손잡이 + 한 줄 미리보기 + 48px 줄 버튼 + 닫기).
+ * 열리면 첫 줄에 초점, ↑↓로 옮기고 Esc(안드로이드 뒤로 가기)·바깥 누르기로 닫으며, 닫히면 연 자리로 초점을 돌린다
+ */
+export function ActionSheet({ label, preview, actions, onClose, isReturnFocus = true }: { label: string; preview?: string; actions: SheetAction[]; onClose: () => void; isReturnFocus?: boolean }) {
+  const listRef = useRef<HTMLDivElement>(null)
+  const isBackdropDown = useRef(false)
+  useEffect(() => {
+    const back = isReturnFocus && document.activeElement instanceof HTMLElement ? document.activeElement : null
+    listRef.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus({ preventScroll: true })
+    return () => {
+      if (back?.isConnected) back.focus({ preventScroll: true })
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 열릴 때 한 번
+  }, [])
+  const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    if (e.key === 'Escape') {
+      e.preventDefault()
+      e.stopPropagation()
+      onClose()
+      return
+    }
+    if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp' && e.key !== 'Home' && e.key !== 'End') return
+    const items = [...(listRef.current?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? [])]
+    if (items.length === 0) return
+    e.preventDefault()
+    const i = items.indexOf(document.activeElement as HTMLElement)
+    const next = e.key === 'Home' ? 0 : e.key === 'End' ? items.length - 1 : (i + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length
+    items[next].focus()
+  }
+  return createPortal(
+    <div className="fixed inset-0 z-50 flex flex-col justify-end" onKeyDown={onKeyDown}>
+      {/* 바깥 누르기: 여기서 눌러 여기서 뗄 때만 닫는다 (길게 누른 손을 떼는 순간 닫히지 않게) */}
+      <div
+        aria-hidden
+        className="absolute inset-0 bg-black/20"
+        onPointerDown={() => (isBackdropDown.current = true)}
+        onClick={() => {
+          if (isBackdropDown.current) onClose()
+          isBackdropDown.current = false
+        }}
+      />
+      <div role="dialog" data-state="open" aria-label={label} className="bg-popover text-popover-foreground rounded-t-card relative flex max-h-[80dvh] flex-col overflow-y-auto px-3 pt-2 pb-[max(16px,env(safe-area-inset-bottom))] text-base shadow-lg">
+        <span aria-hidden className="mx-auto mb-2 block h-[5px] w-9 shrink-0 rounded-[3px] bg-(--grabber)" />
+        {preview && <p className="text-muted-foreground m-0 truncate px-3 pb-2 text-sm leading-5">{preview}</p>}
+        <div ref={listRef} role="menu" aria-label={label} className="flex flex-col gap-0.5">
+          {actions.map((a) => (
+            <button
+              key={a.key}
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                onClose()
+                a.onSelect()
+              }}
+              className="hover:bg-accent focus-visible:bg-accent flex min-h-12 items-center gap-3 rounded-xl px-3 text-left text-base outline-none [&_svg]:size-5 [&_svg]:shrink-0"
+            >
+              {a.icon}
+              {a.label}
+            </button>
+          ))}
+        </div>
+        <button type="button" onClick={onClose} className="bg-fill hover:bg-fill-hover mt-2 min-h-12 rounded-xl text-base font-semibold">
+          {t('common.close')}
+        </button>
+      </div>
+    </div>,
+    document.body,
+  )
+}
+
+/**
+ * 말풍선 하나의 동작 메뉴 묶음 (대화방·빠른 대화가 쓰고, 직원 패널·비서 말풍선도 같은 방식으로 붙일 수 있게 여기 둔다).
+ * - 폰: 길게 누르기(pressProps를 말풍선에) 또는 trigger(초점을 받으면 보이는 ⋯ 버튼)·메뉴 키 → ActionSheet
+ * - PC: trigger에 초점이 오면 말풍선 group-focus-within으로 마우스 올림 버튼이 보이니, 누르면 그 첫 버튼으로 초점을 옮긴다(onDesktop)
+ * actions가 비면 아무것도 붙이지 않는다
+ */
+export function useBubbleActions({ actions, label, preview, onDesktop }: { actions: SheetAction[]; label: string; preview?: string; onDesktop?: () => void }) {
+  // 'press' = 손가락으로 길게 눌러 엶 → 닫을 때 초점을 되돌리지 않는다(입력칸이 다시 잡혀 키보드가 뜨지 않게)
+  const [openedBy, setOpenedBy] = useState<'press' | 'key' | null>(null)
+  const hasActions = actions.length > 0
+  const open = useCallback(
+    (by: 'press' | 'key') => {
+      if (!hasActions) return
+      if (isPhoneNow() || !onDesktop) setOpenedBy(by)
+      else onDesktop()
+    },
+    [hasActions, onDesktop],
+  )
+  const press = useLongPress(() => open('press'))
+  const pressProps = hasActions
+    ? {
+        ...press,
+        onKeyDown(e: KeyboardEvent<HTMLElement>) {
+          if (!isMenuKey(e) || !e.currentTarget.contains(e.target as Node)) return
+          e.preventDefault()
+          open('key')
+        },
+      }
+    : {}
+  // 키보드·화면 읽기용 ⋯: 평소엔 투명(자리 차지 없음·누르기 통과), 키보드 초점이 오면 48px 원으로 보인다
+  const trigger = hasActions ? (
+    <button
+      type="button"
+      aria-haspopup="menu"
+      aria-expanded={openedBy !== null}
+      aria-label={label}
+      title={label}
+      onClick={() => open('key')}
+      className="bg-popover text-foreground pointer-events-none absolute -right-2 -bottom-3 z-10 inline-flex size-12 items-center justify-center rounded-full border text-base opacity-0 shadow-md focus-visible:pointer-events-auto focus-visible:opacity-100"
+    >
+      ⋯
+    </button>
+  ) : null
+  const sheet = openedBy ? <ActionSheet label={label} preview={preview} actions={actions} isReturnFocus={openedBy === 'key'} onClose={() => setOpenedBy(null)} /> : null
+  return { pressProps, trigger, sheet, isOpen: openedBy !== null }
+}
+
+/**
+ * 복사만 있는 말풍선 (직원 패널 기록·비서 대화): 폰은 길게 누르면 [복사] 시트, PC·키보드는 초점 때 보이는 ⋯로 같은 시트.
+ * 답장이 있는 단체방·빠른 대화 말풍선은 ChatExtras useBubbleMenu
+ */
+export function CopyMenuBubble({ text, className, children }: { text: string; className?: string; children: ReactNode }) {
+  const body = text.trim()
+  const actions: SheetAction[] = body
+    ? [
+        {
+          key: 'copy',
+          label: t('chat.copy'),
+          icon: <CopyIcon />,
+          onSelect: () =>
+            void copyText(body).then((ok) => showToast(ok ? { kind: 'ok', title: t('chat.copied') } : { kind: 'err', title: t('v3chat.bubble.copyFail') })),
+        },
+      ]
+    : []
+  const { pressProps, trigger, sheet } = useBubbleActions({ actions, label: t('v3chat.bubble.menu'), preview: body.replace(/\s+/g, ' ') || undefined })
+  return (
+    <>
+      <div {...pressProps} className={cn('relative', PRESS_SURFACE_CLASS, className)}>
+        {children}
+        {trigger}
+      </div>
+      {sheet}
+    </>
+  )
 }

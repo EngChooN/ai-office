@@ -1,33 +1,44 @@
+// 새 매뉴얼 창 — 시안 dlg-knowhow.js#manual-new, manuals.js#error.
+// 시작 방법 3갈래(말로 설명 · 예시에서 고르기 · 직접 쓰기)를 위에서 고르고, 아래 칸이 갈래에 맞게 바뀐다.
+// 어느 갈래든 채운 양식을 onDone으로 넘겨 편집 창에서 이어 간다.
+// 초안은 draftManual이 한 번에 돌려줘 진행 단계를 알 수 없다 → '약 20초' 안내와 시간에 맞춘 예상 단계만 보여 준다
 import { useEffect, useRef, useState } from 'react'
 import { useShallow } from 'zustand/react/shallow'
-import { ArrowLeftIcon, SparklesIcon } from 'lucide-react'
+import { CheckIcon, PencilIcon, PlayIcon, RotateCwIcon, SparklesIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { Chip } from '@/components/ui/chip'
 import { Label } from '@/components/ui/label'
 import { NativeSelect } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
-import { MoreToggle } from '@/components/more-toggle'
-import { IconText } from '@/components/duo-icon'
+import { showToast } from '@/lib/toast'
 import { cn } from '@/lib/utils'
 import { useOffice } from '@/store'
 import { isValidManualName } from '@shared/manualName'
 import { MANUAL_TEMPLATES, fromTemplate } from '@shared/manualTemplates'
 import type { ManualInput, ManualKind } from '@shared/types'
+import { stripIconEmoji } from '@shared/iconText'
 import { t, tx } from '@shared/i18n'
 import { KIND_LABEL, emptyInput, newStep } from './ManualEditor'
+import { WorkDialog } from './work/WorkDialog'
+import { Adv, FailBox, LoadingNote } from './today/parts'
+import { errorText } from './knowhow/parts'
 
-type Step = 'choose' | 'describe' | 'templates' | 'direct'
+type Way = 'describe' | 'templates' | 'direct'
 
-/** 새 매뉴얼 3갈래: 말로 설명(AI 초안) · 예시에서 고르기 · 직접 쓰기 — 어느 갈래든 채운 양식을 onDone으로 넘겨 편집 창에서 이어 간다 */
+/** 초안 예상 시간(안내용) — 실제 진행은 알 수 없다 */
+const DRAFT_EST_MS = 20_000
+/** 예상 단계가 바뀌는 때 (경과 ms) */
+const PHASE_AT = [0, 6_000, 13_000]
+
+/** 새 매뉴얼 3갈래 */
 export function NewManualDialog({ projectDir, onClose, onDone }: { projectDir: string | null; onClose: () => void; onDone: (input: ManualInput) => void }) {
   const staff = useOffice(useShallow((s) => s.staff.filter((x) => x.kind === 'hired' && !x.isQuick)))
-  const [step, setStep] = useState<Step>('choose')
+  const [way, setWay] = useState<Way>('describe')
   const [kind, setKind] = useState<ManualKind>('personal')
   const [request, setRequest] = useState('')
   // '' = 앱이 알아서(기본 AI) — 직원이 없어도 초안을 만들 수 있다
   const [drafter, setDrafter] = useState('')
-  const [isDrafterOpen, setIsDrafterOpen] = useState(false)
-  const [isDrafting, setIsDrafting] = useState(false)
+  const [draftStart, setDraftStart] = useState<number | null>(null)
   const [error, setError] = useState('')
   // 초안을 만드는 중에 창을 닫으면, 결과가 와도 편집 창을 열지 않는다
   const isClosed = useRef(false)
@@ -40,10 +51,12 @@ export function NewManualDialog({ projectDir, onClose, onDone }: { projectDir: s
     isClosed.current = true
     onClose()
   }
+  const isDrafting = draftStart !== null
+  const drafterName = staff.find((s) => s.id === drafter)?.name ?? ''
 
   const handleDraft = async () => {
     if (!request.trim() || isDrafting) return
-    setIsDrafting(true)
+    setDraftStart(Date.now())
     setError('')
     try {
       const d = await window.office.draftManual(drafter, request.trim(), kind)
@@ -52,122 +65,194 @@ export function NewManualDialog({ projectDir, onClose, onDone }: { projectDir: s
       onDone({ ...emptyInput(kind, projectDir), ...d, name: isValidManualName(d.name) ? d.name : '', autoName: true, title: d.title ?? '', steps: kind === 'process' ? d.steps.map((s, i) => ({ ...newStep(i), ...s })) : [] })
     } catch (e) {
       // 적은 문장은 지우지 않고 다시 시도할 수 있게 둔다
-      if (!isClosed.current) setError(t('manuals.editor.draftFailed', { error: String(e).replace(/^Error: (Error invoking remote method '[^']+': )?(Error: )?/, '') }))
+      if (!isClosed.current) {
+        const reason = errorText(e)
+        setError(reason)
+        showToast({ kind: 'err', title: t('v3know.new.failTitle'), desc: t('v3know.new.failToast') })
+      }
     }
-    if (!isClosed.current) setIsDrafting(false)
+    if (!isClosed.current) setDraftStart(null)
   }
 
-  const kindChoice = (
-    <fieldset className="flex flex-col gap-2">
-      <legend className="mb-1 text-sm font-medium">{t('manualStart.kind.question')}</legend>
-      {(['personal', 'process'] as const).map((k) => (
-        <label key={k} className={cn('flex cursor-pointer items-start gap-2 rounded-lg border p-2.5 text-sm', kind === k && 'border-primary bg-accent')}>
-          <input type="radio" name="manual-kind" className="mt-1" checked={kind === k} onChange={() => setKind(k)} />
-          <span className="flex flex-col">
-            <span className="font-medium">{t(KIND_LABEL[k])}</span>
-            <span className="text-muted-foreground text-xs">{k === 'personal' ? t('manualStart.kind.oneDesc') : t('manualStart.kind.manyDesc')}</span>
-          </span>
-        </label>
-      ))}
-    </fieldset>
-  )
-
-  const choices: { id: Step; title: string; desc: string; badge?: string }[] = [
-    { id: 'describe', title: t('manualStart.describe.title'), desc: t('manualStart.describe.desc'), badge: t('manualStart.describe.badge') },
-    { id: 'templates', title: t('manualStart.template.title'), desc: t('manualStart.template.desc') },
-    { id: 'direct', title: t('manualStart.direct.title'), desc: t('manualStart.direct.desc') },
+  const ways: { id: Way; title: string; desc: string }[] = [
+    { id: 'describe', title: t('v3know.new.way.describe'), desc: t('v3know.new.way.describeDesc') },
+    { id: 'templates', title: stripIconEmoji(t('manualStart.template.title')), desc: t('v3know.new.way.templatesDesc', { n: MANUAL_TEMPLATES.length }) },
+    { id: 'direct', title: stripIconEmoji(t('manualStart.direct.title')), desc: t('v3know.new.way.directDesc') },
   ]
 
+  const kindChips = (
+    <div className="flex min-w-0 flex-col gap-1.5">
+      <Label>{t('v3know.new.kind')}</Label>
+      <div role="group" aria-label={t('v3know.new.kind')} className="flex flex-wrap gap-2">
+        {(['process', 'personal'] as const).map((k) => (
+          <Chip key={k} selected={kind === k} onClick={() => setKind(k)} disabled={isDrafting}>
+            {kind === k && <CheckIcon />}
+            {t(KIND_LABEL[k])}
+          </Chip>
+        ))}
+      </div>
+      <p className="text-muted-foreground phone:text-base m-0 text-xs">{kind === 'personal' ? t('manualStart.kind.oneDesc') : t('manualStart.kind.manyDesc')}</p>
+    </div>
+  )
+
   return (
-    <Dialog open onOpenChange={(o) => !o && close()}>
-      <DialogContent className="max-h-[90vh] max-w-2xl overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle>{t('manualStart.title')}</DialogTitle>
-          <DialogDescription>{t('manualStart.hint')}</DialogDescription>
-        </DialogHeader>
-
-        {step === 'choose' && (
-          <div className="flex flex-col gap-2">
-            {choices.map((c) => (
-              <button key={c.id} type="button" onClick={() => setStep(c.id)} className="hover:border-primary hover:bg-accent flex flex-col items-start gap-1 rounded-xl border p-4 text-left transition-colors">
-                <span className="flex items-center gap-2 text-sm font-semibold">
-                  <IconText text={c.title} size={16} />
-                  {c.badge && <span className="bg-primary text-primary-foreground rounded-full px-2 py-0.5 text-[10px] font-medium">{c.badge}</span>}
-                </span>
-                <span className="text-muted-foreground text-xs">{c.desc}</span>
-              </button>
-            ))}
-          </div>
-        )}
-
-        {step === 'describe' && (
-          <div className="flex flex-col gap-4">
-            {kindChoice}
-            <div className="flex flex-col gap-1">
-              <Label htmlFor="manual-request">{t('manualStart.describe.label')}</Label>
-              <Textarea id="manual-request" value={request} onChange={(e) => setRequest(e.target.value)} placeholder={kind === 'process' ? t('manualStart.describe.placeholderMany') : t('manualStart.describe.placeholderOne')} className="min-h-20 text-sm" autoFocus />
-            </div>
-            {staff.length > 0 && (
-              <>
-                <MoreToggle open={isDrafterOpen} onToggle={() => setIsDrafterOpen((v) => !v)} hint={t('manualStart.describe.moreDesc')} />
-                {isDrafterOpen && (
-                  <div className="flex flex-col gap-1">
-                    <Label htmlFor="manual-drafter">{t('manualStart.describe.drafter')}</Label>
-                    <NativeSelect id="manual-drafter" value={drafter} onChange={(e) => setDrafter(e.target.value)} className="w-56">
-                      <option value="">{t('manualStart.describe.drafterAuto')}</option>
-                      {staff.map((s) => (
-                        <option key={s.id} value={s.id}>
-                          {s.name}
-                        </option>
-                      ))}
-                    </NativeSelect>
-                  </div>
-                )}
-              </>
-            )}
-            {error && <p className="text-status-error text-xs">{error}</p>}
-          </div>
-        )}
-
-        {step === 'direct' && kindChoice}
-
-        {step === 'templates' && (
-          <div className="flex flex-col gap-4">
-            {(['personal', 'process'] as const).map((k) => (
-              <section key={k} className="flex flex-col gap-2">
-                <h3 className="text-sm font-semibold">{t(KIND_LABEL[k])}</h3>
-                <div className="grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-2">
-                  {MANUAL_TEMPLATES.filter((d) => d.kind === k).map((d) => (
-                    <button key={d.id} type="button" onClick={() => onDone(fromTemplate(d, projectDir))} className="hover:border-primary hover:bg-accent flex flex-col items-start gap-1 rounded-xl border p-3 text-left transition-colors">
-                      <span className="text-sm font-medium">{tx(`manualTpl.${d.id}.title`, d.id)}</span>
-                      <span className="text-muted-foreground line-clamp-2 text-xs">{tx(`manualTpl.${d.id}.desc`, '')}</span>
-                      {d.steps && <span className="text-muted-foreground text-[10px]">{t('manualStart.template.stepsCount', { n: d.steps.length })}</span>}
-                    </button>
-                  ))}
-                </div>
-              </section>
-            ))}
-          </div>
-        )}
-
-        <DialogFooter>
-          {step === 'choose' ? (
-            <Button variant="ghost" onClick={close}>
-              {t('common.cancel')}
-            </Button>
+    <WorkDialog
+      open
+      onOpenChange={(o) => !o && close()}
+      title={t('manualStart.button')}
+      desc={t('v3know.new.desc')}
+      left={
+        <Button variant="ghost" onClick={close}>
+          {t('common.close')}
+        </Button>
+      }
+      actions={
+        way === 'describe' ? (
+          error ? (
+            <>
+              <Button variant="secondary" onClick={() => onDone(emptyInput(kind, projectDir))}>
+                <PencilIcon /> {t('v3know.new.writeMyself')}
+              </Button>
+              <Button onClick={() => void handleDraft()} disabled={!request.trim()}>
+                <RotateCwIcon /> {t('v3know.retry')}
+              </Button>
+            </>
           ) : (
-            <Button variant="ghost" onClick={() => (setStep('choose'), setError(''))} disabled={isDrafting}>
-              <ArrowLeftIcon /> {t('manualStart.back')}
-            </Button>
-          )}
-          {step === 'describe' && (
             <Button onClick={() => void handleDraft()} disabled={isDrafting || !request.trim()}>
               <SparklesIcon /> {isDrafting ? t('manualStart.describe.making') : t('manualStart.describe.make')}
             </Button>
+          )
+        ) : way === 'direct' ? (
+          <Button onClick={() => onDone(emptyInput(kind, projectDir))}>{t('manualStart.direct.start')}</Button>
+        ) : undefined
+      }
+    >
+      <div role="radiogroup" aria-label={t('v3know.new.wayLabel')} className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-3">
+        {ways.map((w) => {
+          const isOn = way === w.id
+          return (
+            <button
+              key={w.id}
+              type="button"
+              role="radio"
+              aria-checked={isOn}
+              disabled={isDrafting}
+              onClick={() => (setWay(w.id), setError(''))}
+              className={cn(
+                'phone:min-h-12 flex min-w-0 items-start gap-2.5 rounded-(--r-in) p-3 text-left focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-(--focus) focus-visible:outline-solid disabled:cursor-not-allowed',
+                isOn ? 'bg-(--sel) shadow-[inset_0_0_0_2px_var(--primary)]' : 'bg-(--surface-2) hover:bg-(--fill)',
+              )}
+            >
+              <span aria-hidden className={cn('mt-0.5 size-[18px] shrink-0 rounded-full border-2', isOn ? 'border-primary border-[5px]' : 'border-(--input)')} />
+              <span className="min-w-0">
+                <b className="phone:text-base block text-sm leading-5">
+                  {w.title}
+                  {w.id === 'describe' && <span className="text-primary"> · {t('manualStart.describe.badge')}</span>}
+                </b>
+                <span className="text-muted-foreground phone:text-base block text-xs leading-[18px]">{w.desc}</span>
+              </span>
+            </button>
+          )
+        })}
+      </div>
+
+      {way === 'describe' && (
+        <>
+          {error && (
+            <FailBox title={t('v3know.new.failTitle')}>
+              {t('v3know.new.failDesc', { error })}
+            </FailBox>
           )}
-          {step === 'direct' && <Button onClick={() => onDone(emptyInput(kind, projectDir))}>{t('manualStart.direct.start')}</Button>}
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+          <div className="flex min-w-0 flex-col gap-1.5">
+            <Label htmlFor="manual-request">
+              {t('v3know.new.requestLabel')} <span className="text-muted-foreground font-normal">{t('v3know.required')}</span>
+            </Label>
+            <Textarea
+              id="manual-request"
+              value={request}
+              onChange={(e) => setRequest(e.target.value)}
+              placeholder={kind === 'process' ? t('manualStart.describe.placeholderMany') : t('manualStart.describe.placeholderOne')}
+              className="min-h-24"
+              readOnly={isDrafting}
+              autoFocus
+            />
+            {error && <p className="text-muted-foreground phone:text-base m-0 text-xs">{t('v3know.new.keptHint')}</p>}
+          </div>
+          {kindChips}
+          {staff.length > 0 && !isDrafting && (
+            <Adv tag={t('v3know.more')} note={t('manualStart.describe.moreDesc')}>
+              <Label htmlFor="manual-drafter">{t('manualStart.describe.drafter')}</Label>
+              <NativeSelect id="manual-drafter" value={drafter} onChange={(e) => setDrafter(e.target.value)} className="w-full max-w-64">
+                <option value="">{t('manualStart.describe.drafterAuto')}</option>
+                {staff.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.name}
+                  </option>
+                ))}
+              </NativeSelect>
+            </Adv>
+          )}
+          {draftStart !== null && <DraftProgress start={draftStart} kind={kind} drafterName={drafterName} />}
+        </>
+      )}
+
+      {way === 'direct' && kindChips}
+
+      {way === 'templates' && (
+        <div className="flex min-w-0 flex-col gap-4">
+          {(['personal', 'process'] as const).map((k) => (
+            <section key={k} className="flex min-w-0 flex-col gap-2">
+              <h3 className="text-muted-foreground phone:text-base m-0 text-[13px] font-bold">{t(KIND_LABEL[k])}</h3>
+              <div className="grid grid-cols-[repeat(auto-fill,minmax(200px,1fr))] gap-2">
+                {MANUAL_TEMPLATES.filter((d) => d.kind === k).map((d) => (
+                  <button
+                    key={d.id}
+                    type="button"
+                    onClick={() => onDone(fromTemplate(d, projectDir))}
+                    className="flex min-w-0 flex-col items-start gap-1 rounded-(--r-in) bg-(--surface-2) p-3 text-left hover:bg-(--fill) focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-(--focus) focus-visible:outline-solid"
+                  >
+                    <span className="phone:text-base text-sm font-semibold">{tx(`manualTpl.${d.id}.title`, d.id)}</span>
+                    <span className="text-muted-foreground phone:text-base line-clamp-2 text-xs">{tx(`manualTpl.${d.id}.desc`, '')}</span>
+                    {d.steps && <span className="text-muted-foreground phone:text-base text-xs">{t('manualStart.template.stepsCount', { n: d.steps.length })}</span>}
+                  </button>
+                ))}
+              </div>
+            </section>
+          ))}
+        </div>
+      )}
+    </WorkDialog>
+  )
+}
+
+/** 초안 진행 상자 (시안 .dlg-knowhow-draft): '…초안을 쓰는 중… 약 20초' + 막대 + 예상 단계 3줄. 막대는 시간 기준이라 90%에서 멈춘다 */
+function DraftProgress({ start, kind, drafterName }: { start: number; kind: ManualKind; drafterName: string }) {
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 500)
+    return () => clearInterval(timer)
+  }, [])
+  const elapsed = now - start
+  const pct = Math.min(90, Math.round((elapsed / DRAFT_EST_MS) * 100))
+  const phase = PHASE_AT.filter((at) => elapsed >= at).length - 1
+  const phases = kind === 'process' ? [t('v3know.new.phase.split'), t('v3know.new.phase.assign'), t('v3know.new.phase.check')] : [t('v3know.new.phase.split'), t('v3know.new.phase.order'), t('v3know.new.phase.notes')]
+  const isLate = elapsed > DRAFT_EST_MS
+  return (
+    <div role="status" className="flex min-w-0 flex-col gap-2 rounded-(--r-in) bg-(--surface-2) p-3">
+      <LoadingNote text={drafterName ? t('v3know.new.draftingBy', { name: drafterName }) : t('v3know.new.drafting')} />
+      <div aria-hidden className="h-1.5 overflow-hidden rounded-full bg-(--fill)">
+        <i className="bg-primary block h-full rounded-full transition-[width] duration-500 motion-reduce:transition-none" style={{ width: `${pct}%` }} />
+      </div>
+      <ol className="phone:text-base m-0 flex list-none flex-col gap-0.5 p-0 text-[13px] leading-5">
+        {phases.map((p, i) => (
+          <li key={p} className={cn('flex items-center gap-1.5', i > phase && 'text-muted-foreground pl-5', i === phase && 'font-semibold')}>
+            {i < phase && <CheckIcon aria-hidden className="size-3.5 text-(--ok)" />}
+            {i === phase && <PlayIcon aria-hidden className="text-primary size-3.5" />}
+            {p}
+          </li>
+        ))}
+      </ol>
+      <p className="text-muted-foreground phone:text-base m-0 text-xs">{isLate ? t('v3know.new.late') : t('v3know.new.estNote')}</p>
+    </div>
   )
 }

@@ -1,9 +1,8 @@
 import { useEffect, useState } from 'react'
-import { ChevronDownIcon, MonitorIcon, PlusIcon, Settings2Icon } from 'lucide-react'
+import { CheckIcon, ChevronDownIcon, MonitorIcon, PlusIcon, Settings2Icon } from 'lucide-react'
 import { PopMenu, PopMenuItem } from '@/components/pop-menu'
 import { cn } from '@/lib/utils'
 import { useOffice } from '@/store'
-import { useRemoteUi } from '@/remote/ui'
 import { t } from '@shared/i18n'
 import { canOpenWindow, type WorkspaceView } from '@shared/workspace'
 import { requestSettingsSection } from '../SettingsPage'
@@ -11,7 +10,8 @@ import { SECTION_ID } from '../settingsSections'
 import { canManageWorkspaces, currentWorkspace, useWorkspaces } from './useWorkspaces'
 import { WorkspaceWizard } from './WorkspaceWizard'
 
-// 상단 이름 칸 = PC 전환 드롭다운 (1안). 연결 PC가 없으면 지금과 같은 'AI Office' 글자만 — 이 PC 화면이 바뀌지 않는다
+// 상단 이름 칸 = PC 전환 드롭다운 (시안 dlg-system · pc-switch). 연결 PC가 없으면 지금과 같은 'AI Office' 글자만 — 이 PC 화면이 바뀌지 않는다
+// PC마다 '처리 대기 n' 글자 배지와 끊김 표시. 이 PC의 처리 대기 수와 끊긴 시각은 이 목록에 없어 적지 않는다
 // ⌘1~3(윈도우 Ctrl)으로 연결 PC, ⌘0으로 이 PC
 
 const MOD_KEY = typeof navigator !== 'undefined' && /Mac/i.test(navigator.platform) ? '⌘' : 'Ctrl+'
@@ -44,9 +44,14 @@ export function WorkspaceSwitcher({ isCompact = false }: { isCompact?: boolean }
       >
         {(close) => (
           <>
-            <PopMenuItem onClick={() => (close(), switchTo('self'))} className={cn(state.current === 'self' && 'bg-accent')}>
-              <span className="bg-primary size-2 shrink-0 rounded-full" />
-              <span className="min-w-0 flex-1 truncate">{t('workspace.self')}</span>
+            {/* 시안 dlg-system · pc-switch: 묻는 말 + PC마다 두 줄(이름 / 상태·처리 대기) + 새 PC 연결·관리 */}
+            <span className="text-muted-foreground px-2.5 pt-1 pb-0.5 text-xs font-semibold">{t('v3dev.switch.title')}</span>
+            <PopMenuItem onClick={() => (close(), switchTo('self'))} className={cn('min-h-12 rounded-(--r-pill)', state.current === 'self' && 'bg-(--fill) font-semibold')}>
+              <MonitorIcon className="text-primary" />
+              <span className="flex min-w-0 flex-1 flex-col">
+                <span className="truncate">{t('workspace.self')}</span>
+                {state.current === 'self' && <span className="text-muted-foreground truncate text-xs font-normal"><CheckIcon className="inline size-3 align-[-1px]" /> {t('v3dev.switch.viewing')}</span>}
+              </span>
               <span className="text-muted-foreground text-[11px]">{MOD_KEY}0</span>
             </PopMenuItem>
             {list.map((w, i) => (
@@ -54,12 +59,13 @@ export function WorkspaceSwitcher({ isCompact = false }: { isCompact?: boolean }
             ))}
             {canManageWorkspaces() && (
               <>
-                <div className="bg-border my-1 h-px" />
-                <PopMenuItem icon={<PlusIcon />} onClick={() => (close(), setIsWizardOpen(true))}>
-                  {t('workspace.add')}
+                <div className="my-1 h-px bg-(--line)" />
+                <PopMenuItem icon={<PlusIcon />} className="text-primary min-h-11 font-semibold" onClick={() => (close(), setIsWizardOpen(true))}>
+                  {t('v3dev.switch.add')}
                 </PopMenuItem>
                 <PopMenuItem
                   icon={<Settings2Icon />}
+                  className="text-primary min-h-11 font-semibold"
                   onClick={() => {
                     close()
                     useOffice.getState().setView('settings')
@@ -80,14 +86,19 @@ export function WorkspaceSwitcher({ isCompact = false }: { isCompact?: boolean }
 
 function WorkspaceRow({ w, index, isCurrent, onPick }: { w: WorkspaceView; index: number; isCurrent: boolean; onPick: () => void }) {
   const canOpen = canOpenWindow(w.status)
+  const isOffline = w.status === 'offline'
+  // 아랫줄: 지금 보는 중 / 끊김(빨강) / 그 밖의 상태. 끊긴 시각은 화면에 오지 않아 적지 않는다
+  const line = isCurrent ? t('v3dev.switch.viewing') : isOffline ? `! ${t('v3dev.switch.offline')}` : t(`workspace.status.${w.status}`)
   return (
-    <PopMenuItem onClick={() => canOpen && onPick()} className={cn(isCurrent && 'bg-accent', !canOpen && 'cursor-default opacity-60')}>
+    <PopMenuItem onClick={() => canOpen && onPick()} className={cn('min-h-12 rounded-(--r-pill)', isCurrent && 'bg-(--fill) font-semibold', !canOpen && 'cursor-default opacity-60')}>
       <MonitorIcon style={{ color: `var(--ws-${w.color})` }} />
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="truncate">{w.name}</span>
-        {w.status !== 'ready' && <span className="text-muted-foreground truncate text-[11px]">{t(`workspace.status.${w.status}`)}</span>}
+        <span className={cn('truncate text-xs font-normal', isOffline && !isCurrent ? 'text-(--err)' : 'text-muted-foreground')}>
+          {isCurrent && <CheckIcon className="inline size-3 align-[-1px]" />} {line}
+        </span>
       </span>
-      {w.pending > 0 && <span className="bg-status-waiting text-background rounded-full px-1.5 text-[11px] font-semibold tabular-nums">{w.pending}</span>}
+      {w.pending > 0 && <span className="shrink-0 rounded-full bg-(--wait-bg) px-2 py-0.5 text-[11px] font-semibold text-(--wait) tabular-nums">{t('v3dev.switch.pending', { n: w.pending })}</span>}
       {index < 3 && <span className="text-muted-foreground text-[11px]">{MOD_KEY}{index + 1}</span>}
     </PopMenuItem>
   )
@@ -111,38 +122,3 @@ function useSwitchKeys(list: WorkspaceView[], isOn: boolean) {
   }, [list, isOn])
 }
 
-/** 원격 창 위쪽 띠: 'OO의 사무실을 보는 중' + 끊김·안내. 이 PC 창에서는 그리지 않는다 */
-export function WorkspaceBand() {
-  const state = useWorkspaces()
-  const current = currentWorkspace(state)
-  const connection = useRemoteUi((s) => s.connection)
-  const notice = useRemoteUi((s) => s.notice?.text)
-  const isOffline = !!current && (current.status === 'offline' || connection === 'closed')
-  // 창 테두리·이름 칸 색과 끊김 회색은 <html> 표시 하나로 (index.css)
-  useEffect(() => {
-    const root = document.documentElement
-    if (current) root.dataset.wsColor = current.color
-    else delete root.dataset.wsColor
-    if (isOffline) root.dataset.wsOffline = ''
-    else delete root.dataset.wsOffline
-  }, [current, isOffline])
-  if (!current) return null
-  return (
-    <div className="flex shrink-0 flex-col">
-      <div className="flex items-center gap-2 bg-[var(--ws-current)] px-3 py-1 text-xs font-medium text-white dark:text-background">
-        <MonitorIcon className="size-3.5" />
-        <span className="min-w-0 flex-1 truncate">{t('workspace.band.viewing', { name: current.name })}</span>
-        {current.status !== 'ready' && <span className="opacity-90">{t(`workspace.status.${current.status}`)}</span>}
-      </div>
-      {isOffline && (
-        <div className="bg-muted text-muted-foreground flex items-center gap-2 px-3 py-1.5 text-xs">
-          <span className="min-w-0 flex-1">{t('workspace.band.offline')}</span>
-          <button type="button" className="text-primary shrink-0 font-medium" onClick={() => void window.officeWorkspaces?.switchTo('self')}>
-            {t('workspace.band.goHome')}
-          </button>
-        </div>
-      )}
-      {notice && <p className="bg-muted/60 text-muted-foreground px-3 py-1 text-xs">{notice}</p>}
-    </div>
-  )
-}

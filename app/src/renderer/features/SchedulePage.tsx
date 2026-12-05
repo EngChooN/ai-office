@@ -1,159 +1,474 @@
-import { useRef, useState, type FormEvent } from 'react'
-import { PencilIcon, PlayIcon, PlusIcon, SaveIcon, Trash2Icon } from 'lucide-react'
+// 일정(예약 업무) — 시안 report/a/schedule.js. 예약 목록(다음 실행 순, 켜짐/꺼짐 스위치) + 고른 예약 상세(바로 고치기) (+ 넓은 PC 오른쪽 240: 오늘 예정 · 실행 조건).
+// 탭: '예약' · '실행 기록'(모든 예약의 최근 실행). 위 띠: 지금 실행 중(대화 보기·멈추기) / 오늘 실패(다시 시도). 많으면 찾기·켜짐/꺼짐/실패·담당·정렬.
+// 폰은 목록 1칸 → 상세 새 화면 + 아래 고정 [지금 실행][저장]
+import { useEffect, useMemo, useState } from 'react'
+import { PlusIcon, SearchIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { Chip } from '@/components/ui/chip'
 import { Input } from '@/components/ui/input'
-import { Page } from '@/components/ui/page'
 import { NativeSelect } from '@/components/ui/select'
-import { Textarea } from '@/components/ui/textarea'
+import { Page } from '@/components/ui/page'
+import { Switch } from '@/components/ui/switch'
+import { showToast } from '@/lib/toast'
 import { cn } from '@/lib/utils'
-import { ifUnchanged, useDraft } from '@/lib/drafts'
-import { useShallow } from 'zustand/react/shallow'
+import { StatusMark, type MarkKind } from '@/components/status-mark'
 import { useOffice } from '@/store'
-import type { Schedule } from '@shared/types'
-import { fmtDate, t, type TKey } from '@shared/i18n'
-import { nextScheduleRun } from '@shared/schedule'
-import { Avatar } from './StaffCard'
+import type { Schedule, ScheduleRun } from '@shared/types'
+import { t } from '@shared/i18n'
 import { useNow } from './status'
+import { Banner, DetailHint, EmptyCard, Face, fmtDur, LoadingNote, MoreLink, Pane, PaneNote, PaneTabs, Row, SectionHead, SkDetail, SkRows, SplitLayout, StatusBadge } from './today/parts'
+import { hasRunResult, openRunResult, runLine, ScheduleDetail } from './schedule/ScheduleDetail'
+import { daysText, filterSchedules, fmtNext, isRunFailed, lastRunMark, lastRunWhen, nextAt, reasonText, runTone, todayPlan, type SortKey, type StateFilter } from './schedule/scheduleView'
 
-const WEEKDAYS: TKey[] = ['schedule.day.sun', 'schedule.day.mon', 'schedule.day.tue', 'schedule.day.wed', 'schedule.day.thu', 'schedule.day.fri', 'schedule.day.sat']
-const WORKDAYS = [1, 2, 3, 4, 5]
-const PRESETS: { label: TKey; time: string; instruction: TKey }[] = [
-  { label: 'schedule.preset.morning', time: '09:00', instruction: 'schedule.preset.morningInstruction' },
-  { label: 'schedule.preset.evening', time: '18:00', instruction: 'schedule.preset.eveningInstruction' },
-  { label: 'schedule.preset.weekly', time: '17:00', instruction: 'schedule.preset.weeklyInstruction' },
-]
-
-type Draft = Omit<Schedule, 'lastRunDate'>
-const emptyDraft = (staffId = ''): Draft => ({ id: crypto.randomUUID(), staffId, label: '', time: '09:00', weekdays: WORKDAYS, instruction: '', enabled: true })
-const toDraft = ({ lastRunDate: _l, ...sc }: Schedule): Draft => ({ ...sc, weekdays: [...sc.weekdays] })
-
-/** 목록의 '다음 실행' 한 줄 — 꺼져 있으면 비운다 */
-function nextRunText(sc: Schedule, now: number) {
-  const at = nextScheduleRun(sc, new Date(now))
-  if (at === null) return ''
-  if (at <= now) return t('schedule.nextRunSoon')
-  return t('schedule.nextRun', { when: fmtDate(at, { weekday: 'short', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) })
-}
+type Tab = 'list' | 'log'
+type Sel = { kind: 'schedule'; id: string } | { kind: 'new' }
+/** 이보다 많으면 찾기·거르기·정렬 */
+const MANY = 8
+const STEP = 50
+/** 실행 기록 탭: 예약마다 최근 몇 건 */
+const LOG_PER = 20
 
 /** 예약 업무: 정해진 시각에 직원에게 지시를 보낸다 (출근 브리핑·퇴근 보고 등) */
 export function SchedulePage() {
-  const staff = useOffice(useShallow((s) => s.staff.filter((x) => x.kind === 'hired' && !x.isQuick)))
+  const isLoaded = useOffice((s) => s.isLoaded)
   const schedules = useOffice((s) => s.schedules)
-  // 쓰던 폼(고치는 중인 예약 포함)은 다른 페이지에 갔다 와도 남는다 — null이면 새 빈 폼
-  const [kept, setKept] = useDraft<{ draft: Draft; editingId: string | null } | null>('schedule:form', null)
-  const [fresh] = useState<Draft>(() => emptyDraft())
-  const draft = kept?.draft ?? fresh
-  // 고치는 중인 예약 — 위 입력 칸을 그대로 쓰고, 같은 id로 저장하면 main이 덮어쓴다 (마지막 실행 날짜는 main이 유지)
-  const editingId = kept?.editingId ?? null
-  const formRef = useRef<HTMLFormElement>(null)
-  // 다음 실행 표시는 시각이 지나면 바뀌므로 1분마다 다시 그린다
-  const now = useNow(60_000)
-  const editing = editingId ? schedules.find((x) => x.id === editingId) : undefined
+  const staff = useOffice((s) => s.staff)
+  // 다음 실행·n분째 표시는 시각이 지나면 바뀌므로 30초마다 다시 그린다
+  const now = useNow(30_000)
+  const [tab, setTab] = useState<Tab>('list')
+  const [sel, setSel] = useState<Sel | null>(null)
+  const [isPhoneDetail, setIsPhoneDetail] = useState(false)
+  const [saved, setSaved] = useState<{ id: string; at: number } | null>(null)
+  const [query, setQuery] = useState('')
+  const [state, setState] = useState<StateFilter>('all')
+  const [owner, setOwner] = useState('')
+  const [sort, setSort] = useState<SortKey>('next')
+  const [limit, setLimit] = useState(STEP)
+  const [dismissed, setDismissed] = useState<string[]>([])
+  // 방금 만든 예약: 스냅숏에 들어오면 고른다 (그 전엔 새 예약 폼 그대로)
+  const [pendingId, setPendingId] = useState<string | null>(null)
+  useEffect(() => {
+    if (!pendingId || !schedules.some((s) => s.id === pendingId)) return
+    setSel({ kind: 'schedule', id: pendingId })
+    setPendingId(null)
+  }, [pendingId, schedules])
 
-  const update = (patch: Partial<Draft>) => setKept((k) => ({ editingId: k?.editingId ?? null, draft: { ...(k?.draft ?? fresh), ...patch } }))
-  const isValid = draft.staffId && draft.label.trim() && draft.instruction.trim() && draft.weekdays.length > 0 && draft.time
-  // 고른 직원은 남겨 둔다 (다음 예약도 같은 직원일 때가 많다)
-  const formAfter = (staffId: string) => (staffId ? { editingId: null, draft: emptyDraft(staffId) } : null)
-  const resetForm = (staffId = draft.staffId) => setKept(formAfter(staffId))
-  const handleSave = async (e: FormEvent) => {
-    e.preventDefault()
-    if (!isValid) return
-    // 편집 중 목록에서 사용 여부를 바꿨을 수 있다 — 그건 목록 쪽 값을 따른다
-    const enabled = editing?.enabled ?? draft.enabled
-    const sent = kept
-    await window.office.saveSchedule({ ...draft, enabled, label: draft.label.trim(), instruction: draft.instruction.trim() })
-    // 저장을 기다리는 사이 새로 고친 폼은 비우지 않는다
-    setKept(ifUnchanged(sent, formAfter(draft.staffId)))
+  const staffOf = (id: string) => staff.find((x) => x.id === id)
+  const isMany = schedules.length > MANY
+  const filtered = useMemo(() => filterSchedules(schedules, { query, state, staffId: owner, sort, now }), [schedules, query, state, owner, sort, now])
+  const shown = filtered.slice(0, limit)
+  const onCount = schedules.filter((s) => s.enabled).length
+  const failCount = schedules.filter((s) => isRunFailed(s.lastRun)).length
+  const running = schedules.filter((s) => s.lastRun?.result === 'running')
+  // 오늘 못 돈 예약 (닫으면 그 실행은 다시 띄우지 않는다)
+  const todayKey = new Date(now).toDateString()
+  const failedToday = schedules.filter((s) => isRunFailed(s.lastRun) && new Date(s.lastRun!.startedAt).toDateString() === todayKey && !dismissed.includes(s.lastRun!.id))
+  const log = useAllRuns(schedules, tab === 'log')
+
+  const fallback: Sel | null = shown[0] ? { kind: 'schedule', id: shown[0].id } : null
+  const isValid = (x: Sel | null): x is Sel => !!x && (x.kind === 'new' || schedules.some((s) => s.id === x.id))
+  const cur = isValid(sel) ? sel : fallback
+  const curSchedule = cur?.kind === 'schedule' ? (schedules.find((s) => s.id === cur.id) ?? null) : null
+  useEffect(() => {
+    if (sel && !isValid(sel)) setIsPhoneDetail(false)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [schedules])
+  const open = (x: Sel) => {
+    setSel(x)
+    setIsPhoneDetail(true)
   }
-  const handleEdit = (sc: Schedule) => {
-    setKept({ editingId: sc.id, draft: toDraft(sc) })
-    formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
+  const back = () => setIsPhoneDetail(false)
+  const toggle = (s: Schedule, enabled: boolean) => {
+    const { lastRunDate: _d, lastRun: _r, ...rest } = s
+    window.office.saveSchedule({ ...rest, enabled }).catch(() => showToast({ kind: 'err', title: t('v3sched.saveFailed'), desc: s.label }))
   }
-  const toggleDay = (d: number) => update({ weekdays: draft.weekdays.includes(d) ? draft.weekdays.filter((x) => x !== d) : [...draft.weekdays, d].sort() })
+  const retry = (s: Schedule) => {
+    window.office
+      .runScheduleNow(s.id)
+      .then(() => showToast({ kind: 'ok', title: t('v3sched.ranNow'), desc: t('v3sched.ranNowDesc', { label: s.label, name: staffOf(s.staffId)?.name ?? '' }) }))
+      .catch(() => showToast({ kind: 'err', title: t('v3sched.runFailed'), desc: s.label }))
+  }
 
   return (
-    <Page title={t('schedule.title')} description={t('schedule.desc')}>
-      <form ref={formRef} onSubmit={handleSave} className={cn('bg-card mb-6 flex max-w-3xl flex-col gap-3 rounded-xl border p-4', editing && 'border-primary')}>
-        {editing && <p className="text-sm font-medium">{t('schedule.editing', { label: editing.label })}</p>}
-        <div className="flex flex-wrap gap-2">
-          {PRESETS.map((p) => (
-            <button key={p.label} type="button" onClick={() => update({ label: t(p.label), time: p.time, instruction: t(p.instruction) })} className="rounded-md border px-2 py-1 text-xs">
-              {t(p.label)}
-            </button>
-          ))}
-        </div>
-        <div className="phone:flex-wrap flex gap-2">
-          <NativeSelect value={draft.staffId} onChange={(e) => update({ staffId: e.target.value })} className="w-40">
-            <option value="">{t('schedule.staff')}</option>
-            {staff.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.name}
-              </option>
-            ))}
-          </NativeSelect>
-          <Input value={draft.label} onChange={(e) => update({ label: e.target.value })} placeholder={t('schedule.namePlaceholder')} />
-          <Input type="time" value={draft.time} onChange={(e) => update({ time: e.target.value })} className="phone:w-36 w-28" />
-        </div>
-        <div className="flex gap-1">
-          {WEEKDAYS.map((dayKey, d) => (
-            <button key={d} type="button" onClick={() => toggleDay(d)} className={cn('phone:size-10 size-7 rounded-md border text-xs', draft.weekdays.includes(d) && 'border-primary bg-accent')}>
-              {t(dayKey)}
-            </button>
-          ))}
-        </div>
-        <Textarea value={draft.instruction} onChange={(e) => update({ instruction: e.target.value })} placeholder={t('schedule.instructionPlaceholder')} className="min-h-16" />
-        <div className="flex gap-2">
-          <Button type="submit" size="sm" className="w-fit" disabled={!isValid}>
-            {editing ? <SaveIcon /> : <PlusIcon />} {t(editing ? 'schedule.saveEdit' : 'schedule.save')}
+    <Page
+      title={t('v3sched.title')}
+      description={t('v3sched.desc')}
+      actions={
+        schedules.length > 0 || cur?.kind === 'new' ? (
+          <Button onClick={() => open({ kind: 'new' })}>
+            <PlusIcon /> {t('v3sched.new')}
           </Button>
-          {editing && (
-            <Button type="button" size="sm" variant="ghost" onClick={() => resetForm()}>
-              {t('common.cancel')}
+        ) : undefined
+      }
+    >
+      {!isLoaded ? (
+        <ScheduleLoading />
+      ) : (
+        <div className="flex flex-col gap-4">
+          {running.map((s) => (
+            <Banner
+              key={s.id}
+              tone="info"
+              title={t('v3sched.band.running', { label: s.label })}
+              desc={t('v3sched.band.runningDesc', { name: staffOf(s.staffId)?.name ?? '', dur: fmtDur(now - s.lastRun!.startedAt) })}
+              actions={
+                <>
+                  <Button variant="secondary" onClick={() => useOffice.getState().select(s.staffId)}>
+                    {t('v3sched.seeChat')}
+                  </Button>
+                  <Button variant="secondary" onClick={() => window.office.stopScheduleRun(s.lastRun!.id).catch(() => showToast({ kind: 'err', title: t('v3sched.stopFailed'), desc: s.label }))}>
+                    {t('v3sched.stop')}
+                  </Button>
+                </>
+              }
+            />
+          ))}
+          {failedToday.length > 0 && (
+            <Banner
+              tone="err"
+              title={t('v3sched.band.failed', { n: failedToday.length })}
+              desc={failedToday.map((s) => `${s.time} ${s.label} · ${reasonText(s.lastRun!)}`).join(' / ')}
+              actions={
+                <>
+                  {failedToday.length === 1 && (
+                    <Button variant="secondary" onClick={() => retry(failedToday[0])}>
+                      {t('v3sched.retry')}
+                    </Button>
+                  )}
+                  <Button variant="ghost" onClick={() => setDismissed((d) => [...d, ...failedToday.map((s) => s.lastRun!.id)])}>
+                    {t('common.close')}
+                  </Button>
+                </>
+              }
+            />
+          )}
+          {isMany && tab === 'list' && (
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="relative min-w-0 flex-[1_1_200px] @min-[640px]/page:max-w-80">
+                <SearchIcon aria-hidden className="text-muted-foreground pointer-events-none absolute top-1/2 left-4 z-10 size-4 -translate-y-1/2" />
+                <Input value={query} onChange={(e) => (setQuery(e.target.value), setLimit(STEP))} placeholder={t('v3sched.search')} aria-label={t('v3sched.search')} className="h-10 pl-10" />
+              </div>
+              {(
+                [
+                  ['all', t('v3sched.chip.all', { n: schedules.length })],
+                  ['on', t('v3sched.chip.on', { n: onCount })],
+                  ['off', t('v3sched.chip.off', { n: schedules.length - onCount })],
+                  ...(failCount ? [['fail', t('v3sched.chip.fail', { n: failCount })]] : []),
+                ] as [StateFilter, string][]
+              ).map(([v, label]) => (
+                <Chip key={v} selected={state === v} onClick={() => (setState(v), setLimit(STEP))}>
+                  {label}
+                </Chip>
+              ))}
+              <NativeSelect value={owner} onChange={(e) => (setOwner(e.target.value), setLimit(STEP))} aria-label={t('v3sched.owner')}>
+                <option value="">{t('v3sched.ownerAll')}</option>
+                {[...new Set(schedules.map((s) => s.staffId))].map((id) => (
+                  <option key={id} value={id}>
+                    {t('v3sched.ownerIs', { name: staffOf(id)?.name ?? '—' })}
+                  </option>
+                ))}
+              </NativeSelect>
+              <NativeSelect value={sort} onChange={(e) => setSort(e.target.value as SortKey)} aria-label={t('v3sched.sort')}>
+                <option value="next">{t('v3sched.sort.next')}</option>
+                <option value="time">{t('v3sched.sort.time')}</option>
+                <option value="name">{t('v3sched.sort.name')}</option>
+              </NativeSelect>
+            </div>
+          )}
+          <SplitLayout
+            list={
+              schedules.length === 0 ? (
+                <EmptyCard
+                  face={<Face staff={staff.find((s) => s.kind === 'hired' && !s.isQuick)} size={48} />}
+                  title={t('v3sched.empty.title')}
+                  desc={t('v3sched.empty.desc')}
+                  action={
+                    <Button size="lg" onClick={() => open({ kind: 'new' })}>
+                      <PlusIcon /> {t('v3sched.empty.action')}
+                    </Button>
+                  }
+                />
+              ) : (
+                <Pane>
+                  <PaneTabs
+                    label={t('v3sched.title')}
+                    value={tab}
+                    onChange={(v) => {
+                      setTab(v)
+                      setIsPhoneDetail(false)
+                    }}
+                    options={[
+                      { value: 'list', label: t('v3sched.tab.list'), n: schedules.length },
+                      { value: 'log', label: t('v3sched.tab.log'), n: log.runs ? log.runs.length : undefined },
+                    ]}
+                  />
+                  {tab === 'list' ? listBody() : logBody()}
+                </Pane>
+              )
+            }
+            detail={
+              cur ? (
+                <ScheduleDetail
+                  key={cur.kind === 'new' ? 'new' : cur.id}
+                  schedule={curSchedule}
+                  now={now}
+                  savedAt={saved && curSchedule && saved.id === curSchedule.id ? saved.at : null}
+                  isPhoneOpen={isPhoneDetail}
+                  onBack={back}
+                  onSaved={(id) => {
+                    setSaved({ id, at: Date.now() })
+                    if (schedules.some((s) => s.id === id)) setSel({ kind: 'schedule', id })
+                    else setPendingId(id)
+                  }}
+                  onDeleted={() => {
+                    setSel(null)
+                    setIsPhoneDetail(false)
+                  }}
+                />
+              ) : (
+                <DetailHint title={t('v3sched.hint.title')} desc={t('v3sched.hint.desc')} />
+              )
+            }
+            aside={schedules.length > 0 ? <TodayAside schedules={schedules} now={now} /> : undefined}
+          />
+        </div>
+      )}
+    </Page>
+  )
+
+  function listBody() {
+    return (
+      <>
+        <SectionHead title={t('v3sched.sec.list')} n={filtered.length} note={t(isMany ? 'v3sched.sec.noteShown' : 'v3sched.sec.note', { on: onCount, off: schedules.length - onCount, n: shown.length })} />
+        {shown.length === 0 ? (
+          <PaneNote>{t('today.noMatch')}</PaneNote>
+        ) : (
+          <div className="mt-1">
+            {shown.map((s) => {
+              const next = nextAt(s, now)
+              const isSel = cur?.kind === 'schedule' && cur.id === s.id
+              const r = s.lastRun
+              const badge =
+                r?.result === 'running' ? (
+                  <StatusBadge tone="info">{t('v3sched.result.running')}</StatusBadge>
+                ) : isRunFailed(r) ? (
+                  <StatusBadge tone="err">{t('v3sched.badge.fail')}</StatusBadge>
+                ) : saved?.id === s.id && now - saved.at < 60_000 ? (
+                  <StatusBadge tone="ok">{t('v3sched.badge.justSaved')}</StatusBadge>
+                ) : undefined
+              const who = staffOf(s.staffId)
+              return (
+                <div key={s.id} className={cn('relative flex min-w-0 items-start', isSel ? 'bg-(--sel)' : !s.enabled && 'bg-(--page)', '[&+&]:before:absolute [&+&]:before:top-0 [&+&]:before:right-0 [&+&]:before:left-4 [&+&]:before:h-px [&+&]:before:bg-(--line)')}>
+                  <button
+                    type="button"
+                    onClick={() => open({ kind: 'schedule', id: s.id })}
+                    aria-current={isSel ? 'true' : undefined}
+                    className={cn('flex min-h-16 min-w-0 flex-1 items-start gap-3 py-3 pl-4 text-left focus-visible:outline-3 focus-visible:outline-(--focus) focus-visible:-outline-offset-3 focus-visible:outline-solid', !isSel && 'hover:bg-(--fill)')}
+                  >
+                    <span className={cn('phone:text-base w-12 shrink-0 pt-px text-[15px] leading-[22px] font-bold tabular-nums', !s.enabled && 'text-muted-foreground')}>{s.time}</span>
+                    <div className="min-w-0 flex-1">
+                      <div className={cn('phone:text-base phone:leading-6 line-clamp-2 text-sm leading-5 font-[650] [overflow-wrap:anywhere]', !s.enabled && 'text-muted-foreground')}>{s.label}</div>
+                      <div className="text-muted-foreground phone:text-base mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs leading-[18px]">
+                        {badge}
+                        <Face staff={who} size={20} />
+                        <span>
+                          {who?.name ?? t('v3sched.noStaff')} · {daysText(s.weekdays)}
+                        </span>
+                      </div>
+                      <div className="text-muted-foreground phone:text-base mt-0.5 flex flex-wrap gap-x-2 text-xs leading-[18px]">
+                        <span>{s.enabled ? (next ? t('v3sched.row.next', { when: fmtNext(next, now) }) : t('v3sched.meta.noNext')) : t('v3sched.row.off')}</span>
+                        <LastRun s={s} now={now} />
+                      </div>
+                    </div>
+                  </button>
+                  <label className="text-muted-foreground phone:text-base flex shrink-0 items-center gap-2 py-3 pr-4 pl-2 text-xs font-semibold">
+                    <Switch checked={s.enabled} onCheckedChange={(v) => toggle(s, v)} aria-label={t('v3sched.switchLabel', { label: s.label })} />
+                    <span className={cn('phone:hidden', s.enabled && 'text-(--ok)')}>{t(s.enabled ? 'v3sched.badge.on' : 'v3sched.badge.off')}</span>
+                  </label>
+                </div>
+              )
+            })}
+          </div>
+        )}
+        {filtered.length > shown.length && (
+          <div className="border-t border-(--line) px-4">
+            <MoreLink onClick={() => setLimit((n) => n + STEP)}>{t('v3sched.more', { n: Math.min(STEP, filtered.length - shown.length), total: filtered.length })}</MoreLink>
+          </div>
+        )}
+      </>
+    )
+  }
+
+  function logBody() {
+    if (log.error) {
+      return (
+        <div className="flex flex-col items-start gap-2 border-t border-(--line) p-4">
+          <span className="text-muted-foreground phone:text-base text-sm">{t(log.error === 'old' ? 'v3sched.runs.old' : 'v3sched.runs.failed')}</span>
+          {log.error === 'failed' && (
+            <Button variant="secondary" onClick={log.reload}>
+              {t('v3sched.retry')}
             </Button>
           )}
         </div>
-      </form>
+      )
+    }
+    if (!log.runs) {
+      return (
+        <>
+          <div className="px-4 pt-3">
+            <LoadingNote text={t('v3sched.runs.loading')} />
+          </div>
+          <SkRows n={4} />
+        </>
+      )
+    }
+    const list = log.runs.slice(0, limit)
+    return (
+      <>
+        <SectionHead title={t('v3sched.tab.log')} n={log.runs.length} note={t('v3sched.log.note', { n: LOG_PER })} />
+        {list.length === 0 ? (
+          <PaneNote>{t('v3sched.runs.empty')}</PaneNote>
+        ) : (
+          <div className="mt-1">
+            {list.map((r) => {
+              const s = schedules.find((x) => x.id === r.scheduleId)
+              const reason = r.result === 'done' || r.result === 'running' ? '' : reasonText(r)
+              return (
+                <Row
+                  key={r.id}
+                  face={<Face staff={staffOf(r.staffId)} />}
+                  title={s?.label ?? t('v3sched.log.gone')}
+                  badge={<StatusBadge tone={runTone(r.result)}>{runLine(r, now)}</StatusBadge>}
+                  meta={
+                    <>
+                      <span>{[staffOf(r.staffId)?.name, reason].filter(Boolean).join(' · ')}</span>
+                      {hasRunResult(r) && (
+                        <MoreLink onClick={() => openRunResult(r)} className="min-h-0 py-0 text-xs">
+                          {t('v3sched.run.see')}
+                        </MoreLink>
+                      )}
+                      {s && (
+                        <MoreLink onClick={() => open({ kind: 'schedule', id: s.id })} className="min-h-0 py-0 text-xs">
+                          {t('v3sched.log.open')}
+                        </MoreLink>
+                      )}
+                    </>
+                  }
+                  isSelected={cur?.kind === 'schedule' && cur.id === r.scheduleId}
+                />
+              )
+            })}
+          </div>
+        )}
+        {log.runs.length > list.length && (
+          <div className="border-t border-(--line) px-4">
+            <MoreLink onClick={() => setLimit((n) => n + STEP)}>{t('v3sched.more', { n: Math.min(STEP, log.runs.length - list.length), total: log.runs.length })}</MoreLink>
+          </div>
+        )}
+      </>
+    )
+  }
+}
 
-      <div className="flex max-w-3xl flex-col gap-2">
-        {schedules.length === 0 && <p className="text-muted-foreground text-sm">{t('schedule.empty')}</p>}
-        {schedules.map((sc) => {
-          const s = staff.find((x) => x.id === sc.staffId)
-          const nextRun = nextRunText(sc, now)
-          return (
-            <div key={sc.id} className={cn('bg-card flex items-center gap-3 rounded-xl border p-3', !sc.enabled && 'opacity-50', sc.id === editingId && 'border-primary')}>
-              <Avatar avatar={s?.avatar ?? 0} name={s?.name} teamId={s?.teamId} className="size-8" />
-              <div className="min-w-0 flex-1">
-                <div className="text-sm font-medium">
-                  {sc.time} · {sc.label} <span className="text-muted-foreground font-normal">— {s?.name}</span>
-                </div>
-                <div className="text-muted-foreground truncate text-xs">
-                  {sc.weekdays.map((d) => t(WEEKDAYS[d])).join(' ')} · {sc.instruction}
-                </div>
-                {(nextRun || sc.lastRunDate) && (
-                  <div className="text-muted-foreground text-[10px]">{[nextRun, sc.lastRunDate && t('schedule.lastRun', { date: sc.lastRunDate })].filter(Boolean).join(' · ')}</div>
-                )}
-              </div>
-              <label className="flex items-center gap-1 text-xs">
-                <input type="checkbox" checked={sc.enabled} onChange={(e) => void window.office.saveSchedule({ ...sc, enabled: e.target.checked })} /> {t('schedule.enabled')}
-              </label>
-              <Button size="icon" variant="ghost" className="size-8" onClick={() => handleEdit(sc)} aria-label={t('schedule.edit')} title={t('schedule.edit')}>
-                <PencilIcon className="size-4" />
-              </Button>
-              <Button size="icon" variant="ghost" className="size-8" onClick={() => void window.office.runScheduleNow(sc.id)} aria-label={t('schedule.runNow')}>
-                <PlayIcon className="size-4" />
-              </Button>
-              <Button size="icon" variant="ghost" className="size-8" onClick={() => {
-                  if (sc.id === editingId) resetForm()
-                  void window.office.deleteSchedule(sc.id)
-                }}
-                aria-label={t('common.delete')}
-              >
-                <Trash2Icon className="size-4" />
-              </Button>
-            </div>
-          )
-        })}
-      </div>
-    </Page>
+/** 실행 기록 탭: 모든 예약의 최근 실행을 모아 최근 것부터 (어느 예약의 마지막 실행이 바뀌면 다시) */
+function useAllRuns(schedules: Schedule[], isActive: boolean) {
+  const [runs, setRuns] = useState<ScheduleRun[] | null>(null)
+  const [error, setError] = useState<'old' | 'failed' | null>(null)
+  const [nonce, setNonce] = useState(0)
+  const key = schedules.map((s) => `${s.id}:${s.lastRun?.id ?? ''}:${s.lastRun?.result ?? ''}`).join('|')
+  useEffect(() => {
+    if (!isActive) return
+    if (typeof window.office.scheduleRuns !== 'function') return setError('old')
+    let isLive = true
+    Promise.all(schedules.map((s) => window.office.scheduleRuns(s.id, LOG_PER)))
+      .then((lists) => {
+        if (!isLive) return
+        setRuns(lists.flat().sort((a, b) => b.startedAt - a.startedAt))
+        setError(null)
+      })
+      .catch((e) => isLive && setError(e instanceof Error && /No handler|not a function|unknown method/i.test(e.message) ? 'old' : 'failed'))
+    return () => {
+      isLive = false
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isActive, key, nonce])
+  return { runs, error, reload: () => setNonce((n) => n + 1) }
+}
+
+/** 목록 '마지막' 줄: 시각 + 결과 표시 (기록이 없으면 마지막 실행 날짜만) */
+function LastRun({ s, now }: { s: Schedule; now: number }) {
+  const when = lastRunWhen(s, now)
+  if (!when) return null
+  const mark = lastRunMark(s)
+  return (
+    <span>
+      {t('v3sched.row.last', { when })}
+      {mark && <StatusMark kind={mark} className="ml-1" />}
+    </span>
   )
 }
+
+/** 오른쪽 칸(넓은 PC): 오늘 예정 시간표 · 실행 조건 */
+function TodayAside({ schedules, now }: { schedules: Schedule[]; now: number }) {
+  const plan = todayPlan(schedules, now)
+  const mark = { done: 'done', fail: 'fail', running: 'running', next: 'todo', later: 'todo' } as const satisfies Record<string, MarkKind>
+  return (
+    <>
+      <Pane pad>
+        <div className="text-muted-foreground phone:text-base mb-1.5 text-xs font-semibold">{t('v3sched.today.title', { date: new Date(now).toLocaleDateString(undefined, { month: 'long', day: 'numeric' }) })}</div>
+        {plan.length === 0 ? (
+          <span className="text-muted-foreground phone:text-base text-xs">{t('v3sched.today.none')}</span>
+        ) : (
+          <ul className="phone:text-base m-0 list-none p-0 text-[13px] leading-5">
+            {plan.map(({ s, state }) => (
+              <li key={s.id} className={cn('flex gap-2.5 py-1', state === 'next' && 'text-primary font-[650]', state === 'running' && 'text-primary font-[650]', state === 'fail' && 'font-[650] text-(--err)')}>
+                <time className="text-muted-foreground w-11 shrink-0 tabular-nums">{s.time}</time>
+                <span className="min-w-0 [overflow-wrap:anywhere]">
+                  <StatusMark kind={mark[state]} className="mr-1" />
+                  {s.label}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Pane>
+      <Pane pad>
+        <div className="text-muted-foreground phone:text-base mb-1.5 text-xs font-semibold">{t('v3sched.cond.title')}</div>
+        <div className="text-muted-foreground phone:text-base text-xs">{t('v3sched.cond.desc')}</div>
+      </Pane>
+    </>
+  )
+}
+
+/** 불러오는 중 */
+function ScheduleLoading() {
+  return (
+    <div className="flex flex-col gap-4">
+      <LoadingNote text={t('v3sched.loading')} />
+      <SplitLayout
+        list={
+          <Pane>
+            <PaneTabs
+              label={t('v3sched.title')}
+              value="list"
+              onChange={() => {}}
+              options={[
+                { value: 'list', label: t('v3sched.tab.list'), n: '–' },
+                { value: 'log', label: t('v3sched.tab.log'), n: '–' },
+              ]}
+            />
+            <SectionHead title={t('v3sched.sec.list')} />
+            <SkRows n={4} />
+          </Pane>
+        }
+        detail={<SkDetail tall={96} />}
+        aside={
+          <Pane pad aria-hidden>
+            <span className="block h-[120px] rounded-md bg-(--surface-2)" />
+          </Pane>
+        }
+      />
+    </div>
+  )
+}
+

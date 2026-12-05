@@ -78,6 +78,22 @@ export function AdvDetails({ note, label = t('v2staff.tab.adv'), children, class
   )
 }
 
+/** 자세히 접기 (시안 R.more): 글자 단추 '자세히 ▾'만 보이고 누르면 아래로 펼친다. 토큰 수·원문처럼 처음 쓰는 사람에게 필요 없는 것 */
+export function MoreDetails({ label = t('common.more'), children, className }: { label?: string; children: ReactNode; className?: string }) {
+  return (
+    <details className={cn('group min-w-0', className)}>
+      <summary className="text-primary inline-flex min-h-10 cursor-pointer list-none items-center gap-1.5 text-[13px] leading-5 font-semibold phone:min-h-12 phone:text-base phone:leading-6 [&::-webkit-details-marker]:hidden">
+        {label}
+        <span aria-hidden className="size-[7px] translate-y-[-2px] rotate-45 border-r-[1.6px] border-b-[1.6px] border-current transition-transform group-open:translate-y-[2px] group-open:rotate-[-135deg]" />
+      </summary>
+      <div className="flex min-w-0 flex-col gap-2 pt-1">{children}</div>
+    </details>
+  )
+}
+
+/** 판 하나 (시안 .pane.pane-pad, 패널 안이라 안쪽 판 모서리) */
+export const PANE = 'bg-(--surface-2) flex min-w-0 flex-col gap-3 rounded-(--r-in) p-4'
+
 /** 불러오는 중 한 줄 (시안 .loading-note): 돌아가는 고리 + 글 */
 export function LoadingNote({ children, className }: { children: ReactNode; className?: string }) {
   return (

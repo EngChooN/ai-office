@@ -1,0 +1,288 @@
+// 설정 화면 부품 (시안 report/a/settings.js): 묶음 카드 · 한 줄(이름·설명·조작) · 줄마다 "✓ 저장했어요" · 고급 접기 · 앱 안 확인 창.
+// 설정 화면(SettingsPage)과 연결 분류(connect/ConnectSection)가 같이 쓴다. 색은 index.css 변수만 → 다크도 저절로.
+import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react'
+import { createRoot } from 'react-dom/client'
+import { ChevronDownIcon } from 'lucide-react'
+import { create } from 'zustand'
+import { Button } from '@/components/ui/button'
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { Switch, SwitchTrack } from '@/components/ui/switch'
+import { cn } from '@/lib/utils'
+import type { Settings } from '@shared/types'
+import { fmtDate, t } from '@shared/i18n'
+
+// ── 저장 표시 ──
+
+type RowNote = { kind: 'ok'; at: number } | { kind: 'err'; reason: string }
+const SavedContext = createContext<{ notes: Record<string, RowNote>; mark: (key: string, note: RowNote) => void } | null>(null)
+
+/** 설정 화면 한 번 여는 동안 바꾼 줄을 기억한다 (다른 화면으로 나가면 지워진다) */
+export function SavedProvider({ children }: { children: ReactNode }) {
+  const [notes, setNotes] = useState<Record<string, RowNote>>({})
+  const mark = useCallback((key: string, note: RowNote) => setNotes((n) => ({ ...n, [key]: note })), [])
+  const value = useMemo(() => ({ notes, mark }), [notes, mark])
+  return <SavedContext.Provider value={value}>{children}</SavedContext.Provider>
+}
+
+const errText = (e: unknown) => (e instanceof Error ? e.message.replace(/^Error invoking remote method '[^']+': (Error: )?/, '') : String(e ?? ''))
+
+/** 바꾼 줄에 "✓ 저장했어요"를 붙인다. run이 실패하면 "! 저장하지 못했어요" */
+export function useMarkSaved() {
+  const ctx = useContext(SavedContext)
+  return useCallback(
+    async (key: string, run: () => Promise<unknown>) => {
+      try {
+        await run()
+        ctx?.mark(key, { kind: 'ok', at: Date.now() })
+      } catch (e) {
+        ctx?.mark(key, { kind: 'err', reason: errText(e) })
+      }
+    },
+    [ctx],
+  )
+}
+
+/** 설정 값 하나 바꾸기 + 그 줄 저장 표시 */
+export function useSaveSetting() {
+  const markSaved = useMarkSaved()
+  return useCallback((key: string, patch: Partial<Settings>) => void markSaved(key, () => window.office.updateSettings(patch)), [markSaved])
+}
+
+function RowNoteLine({ rowKey }: { rowKey?: string }) {
+  const note = useContext(SavedContext)?.notes[rowKey ?? '']
+  if (!rowKey || !note) return null
+  if (note.kind === 'ok')
+    return (
+      <div role="status" className="phone:text-base basis-full text-xs leading-[18px] font-semibold text-(--ok)">
+        {t('v3set.saved', { time: fmtDate(note.at, { hour: '2-digit', minute: '2-digit', hour12: false }) })}
+      </div>
+    )
+  return (
+    <div role="alert" className="phone:text-base basis-full text-xs leading-[18px] font-semibold text-(--err)">
+      {note.reason ? t('v3set.saveFailed', { reason: note.reason }) : t('v3set.saveFailedPlain')}
+    </div>
+  )
+}
+
+function useRowTone(rowKey?: string) {
+  const note = useContext(SavedContext)?.notes[rowKey ?? '']
+  if (!rowKey || !note) return ''
+  return note.kind === 'ok' ? 'bg-(--ok-bg) shadow-[inset_3px_0_0_var(--ok)]' : 'bg-(--err-bg) shadow-[inset_3px_0_0_var(--err)]'
+}
+
+// ── 틀 ──
+
+/** 카드 격자: 좁으면 1칸, 넓으면 380 이상 칸 여러 개(PC 2칸) */
+export function CardGrid({ children, className }: { children: ReactNode; className?: string }) {
+  return <div className={cn('grid grid-cols-1 items-start gap-4 @min-[900px]/page:grid-cols-[repeat(auto-fill,minmax(min(100%,380px),1fr))]', className)}>{children}</div>
+}
+
+/** 격자 한 줄 전체 */
+export function FullRow({ children }: { children: ReactNode }) {
+  return <div className="col-span-full min-w-0">{children}</div>
+}
+
+/** 묶음 카드 (시안 .settings-card) */
+export function SetCard({ id, title, desc, children, className }: { id?: string; title: string; desc?: string; children?: ReactNode; className?: string }) {
+  return (
+    <section id={id} className={cn('min-w-0 scroll-mt-24 overflow-hidden rounded-(--r-card) bg-(--surface) shadow-(--shadow-card)', className)}>
+      <h3 className="phone:text-lg phone:leading-[26px] m-0 px-4 pt-4 pb-1 text-[15px] leading-[22px] font-bold">{title}</h3>
+      {desc && <p className="text-muted-foreground phone:text-base phone:leading-6 m-0 px-4 pb-2 text-xs leading-[18px]">{desc}</p>}
+      {children}
+    </section>
+  )
+}
+
+const rowClass = 'flex min-w-0 flex-wrap items-center gap-3 border-t border-(--line) px-4 py-3'
+
+function RowText({ label, desc }: { label: ReactNode; desc?: ReactNode }) {
+  return (
+    <span className="block min-w-0 flex-[1_1_200px]">
+      <b className="phone:text-base phone:leading-6 block text-sm leading-5 font-semibold [overflow-wrap:anywhere]">{label}</b>
+      {desc && <span className="text-muted-foreground phone:text-base phone:leading-6 block text-xs leading-[18px] [overflow-wrap:anywhere]">{desc}</span>}
+    </span>
+  )
+}
+
+/** 한 줄: 이름·설명 + 오른쪽 조작. rowKey가 있으면 바꾼 뒤 "✓ 저장했어요" */
+export function SetRow({ id, rowKey, label, desc, children, isDisabled, after }: { id?: string; rowKey?: string; label: ReactNode; desc?: ReactNode; children?: ReactNode; isDisabled?: boolean; after?: ReactNode }) {
+  const tone = useRowTone(rowKey)
+  return (
+    <div id={id} className={cn(rowClass, 'scroll-mt-24', tone, isDisabled && 'opacity-55')}>
+      <RowText label={label} desc={desc} />
+      {children && <div className="flex min-w-0 flex-wrap items-center gap-2">{children}</div>}
+      <RowNoteLine rowKey={rowKey} />
+      {after && <div className="basis-full">{after}</div>}
+    </div>
+  )
+}
+
+const OnOff = ({ checked }: { checked: boolean }) => <span className={cn('phone:text-base text-[13px] font-semibold', checked ? 'text-(--primary-press) dark:text-primary' : 'text-muted-foreground')}>{checked ? t('v3set.on') : t('v3set.off')}</span>
+
+/**
+ * 스위치 줄. 조작이 스위치 하나뿐이면 줄 전체가 스위치(이름·설명을 눌러도 켜고 끔),
+ * 다른 버튼(extra)과 같이 있으면 스위치만 따로 이름을 단다 (시안 row()의 SW_ONLY 규칙)
+ */
+export function SwitchRow({
+  id,
+  rowKey,
+  label,
+  desc,
+  checked,
+  onChange,
+  disabled,
+  extra,
+  after,
+}: {
+  id?: string
+  rowKey?: string
+  label: string
+  desc?: ReactNode
+  checked: boolean
+  onChange: (v: boolean) => void
+  disabled?: boolean
+  extra?: ReactNode
+  after?: ReactNode
+}) {
+  const tone = useRowTone(rowKey)
+  if (extra)
+    return (
+      <SetRow id={id} rowKey={rowKey} label={label} desc={desc} isDisabled={disabled} after={after}>
+        <label className="phone:min-h-12 inline-flex min-h-10 items-center gap-2">
+          <Switch checked={checked} onCheckedChange={onChange} disabled={disabled} aria-label={label} />
+          <OnOff checked={checked} />
+        </label>
+        {extra}
+      </SetRow>
+    )
+  return (
+    <div id={id} className={cn('scroll-mt-24 border-t border-(--line)', tone)}>
+      <button
+        type="button"
+        role="switch"
+        aria-checked={checked}
+        aria-label={label}
+        disabled={disabled}
+        onClick={() => onChange(!checked)}
+        className="flex w-full min-w-0 flex-wrap items-center gap-3 px-4 py-3 text-left hover:bg-(--fill)/40 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-(--focus) focus-visible:outline-solid disabled:cursor-not-allowed disabled:opacity-55"
+      >
+        <RowText label={label} desc={desc} />
+        <span className="phone:min-h-12 inline-flex min-h-10 items-center gap-2">
+          <SwitchTrack checked={checked} />
+          <OnOff checked={checked} />
+        </span>
+      </button>
+      {(rowKey || after) && (
+        <div className="flex flex-col gap-2 px-4 pb-3 empty:hidden">
+          <RowNoteLine rowKey={rowKey} />
+          {after}
+        </div>
+      )}
+    </div>
+  )
+}
+
+/** 카드 맨 아래 버튼 줄 (시안 .settings-row.foot) */
+export function SetFoot({ children }: { children: ReactNode }) {
+  return <div className={cn(rowClass, 'gap-2')}>{children}</div>
+}
+
+/** 회색 작은 안내 글 */
+export function Hint({ children, className }: { children: ReactNode; className?: string }) {
+  return <p className={cn('text-muted-foreground phone:text-base m-0 text-xs leading-[18px]', className)}>{children}</p>
+}
+
+/** 고급 설정 접기 (시안 R.adv): 격자 한 줄 전체, 안에 카드 격자. 열림은 바깥이 쥔다 (바로가기로 안쪽 줄을 열 때) */
+export function AdvBox({ note, isOpen, onOpenChange, children }: { note: string; isOpen: boolean; onOpenChange: (v: boolean) => void; children: ReactNode }) {
+  return (
+    <FullRow>
+      <details open={isOpen} onToggle={(e) => onOpenChange(e.currentTarget.open)} className="group min-w-0 rounded-(--r-card) bg-(--surface) shadow-(--shadow-card)">
+        <summary className="text-muted-foreground phone:min-h-12 phone:text-base flex min-h-11 cursor-pointer list-none items-center gap-2 px-4 py-2 text-[13px] font-[650] [&::-webkit-details-marker]:hidden">
+          <span className="text-foreground phone:h-7 inline-flex h-[22px] shrink-0 items-center rounded-full bg-(--fill) px-2.5 text-xs">{t('v3set.cat.advanced')}</span>
+          <span className="min-w-0 [overflow-wrap:anywhere]">{note}</span>
+          <ChevronDownIcon aria-hidden className="ml-auto size-4 shrink-0 transition-transform group-open:rotate-180 motion-reduce:transition-none" />
+        </summary>
+        <div className="p-4 pt-1">
+          <CardGrid className="[&>section]:bg-(--surface-2) [&>section]:shadow-none">{children}</CardGrid>
+        </div>
+      </details>
+    </FullRow>
+  )
+}
+
+// ── 앱 안 확인 창 (window.confirm 대신) ──
+
+export interface ConfirmOptions {
+  title: string
+  desc?: string
+  /** 창 본문(무엇이 바뀌는지 등) */
+  body?: ReactNode
+  confirmLabel: string
+  cancelLabel?: string
+  isDanger?: boolean
+}
+type ConfirmRequest = ConfirmOptions & { resolve: (ok: boolean) => void }
+const useConfirmStore = create<{ req: ConfirmRequest | null }>(() => ({ req: null }))
+
+function ConfirmHost() {
+  const req = useConfirmStore((s) => s.req)
+  const close = (ok: boolean) => {
+    req?.resolve(ok)
+    useConfirmStore.setState({ req: null })
+  }
+  return (
+    <Dialog open={!!req} onOpenChange={(open) => !open && close(false)}>
+      {req && (
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{req.title}</DialogTitle>
+            {req.desc && <DialogDescription>{req.desc}</DialogDescription>}
+          </DialogHeader>
+          {req.body}
+          <DialogFooter>
+            <Button variant="outline" onClick={() => close(false)}>
+              {req.cancelLabel ?? t('common.cancel')}
+            </Button>
+            <Button variant={req.isDanger ? 'destructive' : 'default'} onClick={() => close(true)}>
+              {req.confirmLabel}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      )}
+    </Dialog>
+  )
+}
+
+let isHostMounted = false
+/** 확인 창 자리를 처음 쓸 때 한 번 붙인다 — 기기 추가 창처럼 설정 화면 밖에서 불러도 뜨게 */
+function ensureConfirmHost() {
+  if (isHostMounted) return
+  isHostMounted = true
+  const el = document.createElement('div')
+  el.dataset.confirmHost = ''
+  document.body.appendChild(el)
+  createRoot(el).render(<ConfirmHost />)
+}
+
+/** 앱 안 확인 창을 띄우고 고른 값을 돌려준다 (취소·닫기 = false). 이미 떠 있던 창은 취소로 닫는다 */
+export function askConfirm(options: ConfirmOptions): Promise<boolean> {
+  ensureConfirmHost()
+  return new Promise((resolve) => {
+    useConfirmStore.getState().req?.resolve(false)
+    useConfirmStore.setState({ req: { ...options, resolve } })
+  })
+}
+
+/** 확인 창 본문: 굵은 소제목 + 점 목록 (시안 .settings-dlh / .settings-dl) */
+export function ConfirmList({ title, items }: { title: string; items: string[] }) {
+  return (
+    <div>
+      <p className="phone:text-base m-0 mb-1 text-sm leading-[22px] font-bold">{title}</p>
+      <ul className="phone:text-base m-0 list-disc pl-5 text-sm leading-[22px] [&>li+li]:mt-1">
+        {items.map((x) => (
+          <li key={x}>{x}</li>
+        ))}
+      </ul>
+    </div>
+  )
+}

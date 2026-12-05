@@ -15,7 +15,7 @@ import { ART_KIT, artStageCurtainPanel, STAGE_COLORS, toCanvas } from '@/map/iso
 import { avatarUrl } from '@/map/sprites'
 import { attachmentUrl, isImageAttachment, isMeetingLive, type Attachment, type Meeting } from '@shared/types'
 import { DEMO_COMMENT_MAX, plainSpeech, speechPageAt, wrapSpeech, type DemoReaction, type DemoStage as DemoProgress } from '@shared/gallery'
-import { liveDemoOf } from './DemoStageHost'
+import { liveDemoOf, openDemoDay } from './DemoStageHost'
 import { useNow } from './status'
 import { t } from '@shared/i18n'
 import { DuoIcon } from '@/components/duo-icon'
@@ -175,8 +175,8 @@ export function StageOverlay({ meetingId, onClose }: { meetingId: string; onClos
   }
 
   return (
-    // 위 44px은 앱 상단 바(창 드래그·신호등·윈도우 창 버튼, App.tsx header) 자리라 비워 둔다 — 그 아래만 덮는다
-    <div className={cn('fixed inset-x-0 top-[44px] bottom-0 z-40 overflow-hidden transition-opacity duration-500', !isShown && 'opacity-0')} style={{ backgroundColor: STAGE_COLORS.dim }}>
+    // 본문 자리에만 (DemoStageHost가 메뉴판·폰 위 막대·아래 탭을 뺀 칸에 둔다)
+    <div className={cn('absolute inset-0 overflow-hidden transition-opacity duration-500', !isShown && 'opacity-0')} style={{ backgroundColor: STAGE_COLORS.dim }}>
       {/* 무대 상자: 16:9로 가운데 맞춤. 캔버스·슬라이드·대화창이 같은 상자 좌표를 쓴다 */}
       <div className="absolute inset-0 flex items-center justify-center [container-type:size]">
         <div className="relative [container-type:size]" style={{ width: `min(100cqw, 100cqh * ${STAGE_ASPECT})`, aspectRatio: STAGE_ASPECT }}>
@@ -450,43 +450,13 @@ function Curtains({ curtain, isTitleShown }: { curtain: Curtain; isTitleShown: b
   )
 }
 
-/** 사무실 위 배너: 데모데이 진행 중 · 발표장 가기 (발표장이 닫혀 있을 때만) */
-export function DemoDayBanner() {
-  const live = useOffice((s) => liveDemoOf(s.meetings))
-  const stageId = useOffice((s) => s.demoStageId)
-  const setStageId = useOffice((s) => s.setDemoStageId)
-  if (!live || stageId) return null
-  return (
-    <button type="button" onClick={() => setStageId(live.id)} className="bg-primary text-primary-foreground absolute top-3 left-1/2 -translate-x-1/2 animate-pulse rounded-full px-4 py-1.5 text-xs font-semibold shadow-lg motion-reduce:animate-none">
-      🎤 {t('stage.banner')}
-    </button>
-  )
-}
-
-/** 사무실 빠른 버튼: 데모데이 지금 열기 (발표할 결과물이 없으면 PC가 단체방에 안내만 남긴다) */
+/** 사무실 빠른 버튼: 데모데이 지금 열기 — 바로 시작하지 않고 확인 창(결과물 수·발표 순서·약 n분, 없으면 빈 상태 창)을 먼저 */
 export function DemoDayNowButton() {
   const live = useOffice((s) => liveDemoOf(s.meetings))
-  const [hint, setHint] = useState('')
-  const [isBusy, setIsBusy] = useState(false)
-  useEffect(() => {
-    if (!hint) return
-    const timer = setTimeout(() => setHint(''), ERROR_MS)
-    return () => clearTimeout(timer)
-  }, [hint])
   if (live) return null
-  const handleOpen = async () => {
-    setIsBusy(true)
-    await window.office.runDemoDayNow()
-    setIsBusy(false)
-    // 열렸으면 발표장이 저절로 뜬다. 조금 기다려도 안 열렸으면 발표할 게 없던 것
-    setTimeout(() => !liveDemoOf(useOffice.getState().meetings) && setHint(t('stage.empty')), 1_500)
-  }
   return (
-    <>
-      <button type="button" disabled={isBusy} onClick={() => void handleOpen()} className="rounded-lg border border-white/10 bg-[#1a1d28]/90 px-3 py-1.5 text-xs text-white shadow-lg disabled:opacity-60">
-        🎤 {t('stage.openNow')}
-      </button>
-      {hint && <div className="w-48 rounded-lg bg-[#1a1d28]/90 px-3 py-2 text-[11px] leading-4 text-white/80 shadow-lg">{hint}</div>}
-    </>
+    <button type="button" onClick={openDemoDay} className="rounded-lg border border-white/10 bg-[#1a1d28]/90 px-3 py-1.5 text-xs text-white shadow-lg">
+      🎤 {t('stage.openNow')}
+    </button>
   )
 }

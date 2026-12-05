@@ -2,7 +2,7 @@ import type { Entry } from './index.ts'
 
 /** 앱 틀(상단 바·폰 틀·사무실 지도·꾸미기 서랍·첨부·입력 안내) */
 export default {
-  'shell.funds.title': { ko: '회사 자금(게임 속 돈) — 상점에서 써요', en: 'Company funds (in-game money) — spend them in the shop', ja: '会社の資金（ゲーム内のお金）— ショップで使えます', zh: '公司资金（游戏内的钱）— 可在商店使用' },
+  'shell.funds.title': { ko: '코인(게임 속 돈, 진짜 돈이 아니에요) — 상점에서 써요', en: 'Coins (in-game money, not real money) — spend them in the shop', ja: 'コイン（ゲーム内のお金、本物のお金ではありません）— ショップで使えます', zh: '金币（游戏内的钱，不是真钱）— 可在商店使用' },
   'shell.needsAttention': { ko: '확인 필요 {n}', en: 'Needs attention {n}', ja: '要確認 {n}', zh: '待确认 {n}' },
   'shell.secretary': { ko: '비서', en: 'Secretary', ja: '秘書', zh: '秘书' },
   'shell.hire': { ko: '직원 추가', en: 'Add staff', ja: 'スタッフを追加', zh: '添加员工' },
