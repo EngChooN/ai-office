@@ -952,7 +952,7 @@ export function deleteScheduleRow(id: string) {
 type ChatRow = { id: number; ts: number; sender: string; text: string; attachments: string | null; approval: string | null; room: string | null; is_report?: number | null; meta?: string | null }
 
 /** chat.meta 칸에 모아 두는 것 */
-export type ChatMeta = Pick<ChatMessage, 'replyTo' | 'deliveries' | 'reaction' | 'taskId' | 'scheduled' | 'plan' | 'isPractice'>
+export type ChatMeta = Pick<ChatMessage, 'replyTo' | 'deliveries' | 'reaction' | 'taskId' | 'scheduled' | 'plan' | 'isPractice' | 'reportKind'>
 
 function parseChatMeta(raw: string | null | undefined): ChatMeta {
   if (!raw) return {}

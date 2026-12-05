@@ -10,6 +10,8 @@ const p = new URLSearchParams(location.search)
 setTimeout(() => {
   const s = useOffice.getState()
   if (p.get('view')) s.setView(p.get('view') as View)
+  // room=t1: 그 대화방을 바로 연다 (팀 id · lab:<id> · group:<id>, 빈 값이면 전체 방)
+  if (p.has('room')) s.openChatRoom(p.get('room') || null)
   if (p.get('inside') === '1') s.setInside(true)
   if (p.get('select')) s.select(p.get('select'))
   if (p.get('hire') === '1') s.setHireOpen(true)

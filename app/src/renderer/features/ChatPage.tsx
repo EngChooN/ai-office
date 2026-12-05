@@ -13,6 +13,7 @@ import { matchCommands, runsOnEnter } from '@shared/slashCommands'
 import { manualLabel } from '@shared/manualName'
 import { useOffice } from '@/store'
 import type { Approval, ChatApproval, ChatApprovalResult, ChatGroup, ChatMessage, ChatSendMode, Lab, Staff, Team } from '@shared/types'
+import { reportKindOf } from '@shared/types'
 import { chatApprovalView } from '@shared/chatApproval'
 import { chatLines, chatResponder, chatRoomMembers, chatRoomMentionTargets, findRoom, parseRoom, type ChatLine, type ChatRoomInfo } from '@shared/chatRooms'
 import { ALL_MENTION, mentionTargets, mentionToken, OFFICE_SENDER, parseMentions, slashButtonDraft, type MentionKind, type MentionTarget } from '@shared/mention'
@@ -35,7 +36,7 @@ import { progressesForRoom } from '@shared/progressView'
 import { countsAsStaff, quickStaffIdOf } from '@shared/quickChat'
 import { ApprovalSummary } from './ApprovalSummary'
 import { AlwaysApproveButton } from './AutoApprove'
-import { ChatSearch, DeliveryLine, PlanNotice, ReplyBar, ReplyQuote, ReportCard, ReservationCards, ReserveMenu, reservationInput, RoomCard, useBubbleMenu, useFindShortcut, useSearchHighlight } from './ChatExtras'
+import { ChatSearch, DeliveryLine, PlanNotice, ReplyBar, ReplyQuote, ReportCard, ReservationCards, StepReportCard, ReserveMenu, reservationInput, RoomCard, useBubbleMenu, useFindShortcut, useSearchHighlight } from './ChatExtras'
 import { firstUnread, roomKey, seenOf } from '@shared/chatUnread'
 import { DuoIcon, IconText } from '@/components/duo-icon'
 import { splitLeadingIcon } from '@shared/iconText'
@@ -776,16 +777,22 @@ const Bubble = memo(function Bubble({
       {files}
     </div>
   )
-  // 기획안은 글 대신 카드로만 (같은 말을 두 번 보이지 않게) · 결재·질문은 카드 · 직원 보고는 보고 카드
+  // 기획안은 글 대신 카드로만 (같은 말을 두 번 보이지 않게) · 결재·질문은 카드 · 보고는 종류대로: 완료 보고 카드 · 중간 보고 알림 · 답은 보통 말풍선
+  const reportKind = !isMe && !isQuickStaff ? reportKindOf(m) : null
   const content = m.plan ? (
     <PlanNotice plan={m.plan} />
   ) : m.approval ? (
     <ApprovalCard link={m.approval} pending={pendingApproval} text={m.text} staffName={senderName} isQuick={isQuickStaff} />
-  ) : !isMe && m.isReport && !isQuickStaff ? (
-    <ReportCard message={m} isLeadReport={isLead}>
+  ) : reportKind === 'final' ? (
+    <ReportCard message={m}>
       <div className="selectable [overflow-wrap:anywhere]">{text}</div>
       {files}
     </ReportCard>
+  ) : reportKind === 'step' ? (
+    <StepReportCard>
+      <div className="selectable [overflow-wrap:anywhere]">{text}</div>
+      {files}
+    </StepReportCard>
   ) : (
     bubble
   )

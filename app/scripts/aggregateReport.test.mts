@@ -112,6 +112,11 @@ test('취합 보고가 올라오면 검토로 가며 그 보고 id를 적고, �
   await settle()
   assert.equal(task(parent.id).plan?.isAggregating, true, '리더가 취합 중')
   assert.equal(task(parent.id).plan?.reportChatId, undefined, '보고 전엔 없음')
+  // 보고 종류 (대표 결정 12-06): 하위 단계 끝은 중간 보고 — 안 읽은 보고로 세지 않는다
+  const memberReport = office.chatHistory().filter((m) => m.from === member && m.isReport).at(-1)!
+  assert.equal(memberReport.reportKind, 'step')
+  const unread = (id: string) => office.snapshot().staff.find((x) => x.id === id)?.unreadReports ?? 0
+  assert.equal(unread(member), 0, '중간 보고는 안 읽은 보고 아님')
 
   rt(lead).sdk({ type: 'result', subtype: 'success', is_error: false, result: '첫 취합 보고', num_turns: 1, total_cost_usd: 0, modelUsage: {} })
   await settle()
@@ -120,6 +125,8 @@ test('취합 보고가 올라오면 검토로 가며 그 보고 id를 적고, �
   assert.equal(first.text, '첫 취합 보고')
   assert.equal(task(parent.id).status, 'review', '보드에서 맡긴 기획은 검토로')
   assert.equal(task(parent.id).plan?.reportChatId, first.id)
+  assert.equal(first.reportKind, 'final', '취합 뒤 리더 보고는 완료 보고')
+  assert.equal(unread(lead), 1)
 
   // 확인 대기 중 리더가 다른 카드 일(대화 지시 카드 등)로 같은 방에 올린 보고는 적지 않는다
   const other = office.createTask({ title: '다른 질문', detail: '', teamId: null })
@@ -128,6 +135,7 @@ test('취합 보고가 올라오면 검토로 가며 그 보고 id를 적고, �
   rt(lead).sdk({ type: 'result', subtype: 'success', is_error: false, result: '다른 카드 답', num_turns: 1, total_cost_usd: 0, modelUsage: {} })
   await settle()
   assert.equal(leadReports().at(-1)!.text, '다른 카드 답')
+  assert.equal(leadReports().at(-1)!.reportKind, 'final', '끝난 단발 카드의 보고도 완료 보고')
   assert.equal(task(parent.id).plan?.reportChatId, first.id, '다른 카드의 보고는 안 적음')
 
   // 추가 검토 결과를 받은 리더가 같은 방(전체 방)에 최종 보고 — 이어진 카드가 없는 턴
@@ -138,12 +146,18 @@ test('취합 보고가 올라오면 검토로 가며 그 보고 id를 적고, �
   const last = leadReports().at(-1)!
   assert.equal(last.text, '최종 보고')
   assert.equal(task(parent.id).plan?.reportChatId, last.id, '마지막 보고로 바뀜')
+  assert.equal(last.reportKind, 'final', '카드 없는 턴이라도 확인 대기 기획 방의 리더 보고는 완료 보고')
 
   // 확인(완료) 뒤 리더의 다른 보고는 적지 않는다
   office.updateTask(parent.id, { status: 'done' })
+  const unreadBefore = unread(lead)
   ;(office as unknown as { instruct(id: string, text: string, origin: unknown): void }).instruct(lead, '다른 일', { kind: 'user', room: '' })
   await settle()
   rt(lead).sdk({ type: 'result', subtype: 'success', is_error: false, result: '다른 보고', num_turns: 1, total_cost_usd: 0, modelUsage: {} })
   await settle()
   assert.equal(task(parent.id).plan?.reportChatId, last.id, '완료 뒤엔 그대로')
+  const reply = leadReports().at(-1)!
+  assert.equal(reply.text, '다른 보고')
+  assert.equal(reply.reportKind, 'reply', '카드 없는 턴의 답은 보고 카드 아님')
+  assert.equal(unread(lead), unreadBefore, '답은 안 읽은 보고로 세지 않음')
 })

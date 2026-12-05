@@ -153,7 +153,7 @@ export function useRoomPendingCount(room: string | undefined): number {
   }, [chat, staff, room])
 }
 
-/** 업무 줄 목록 (오른쪽 칸·요약 줄 펼침 공용). onView: 대화 속 메시지로 갈 때 — 종합 보고 [보기]·개요의 원래 요청 (요약 줄 펼침은 접어 말풍선이 가리지 않게) */
+/** 업무 줄 목록 (오른쪽 칸·요약 줄 펼침 공용). onView: 대화 속 메시지로 갈 때 — 완료 보고 [보기]·개요의 원래 요청 (요약 줄 펼침은 접어 말풍선이 가리지 않게) */
 function WorkRows({ room, work, rows, onView }: { room: string | undefined; work: RoomWork; rows: RoomTaskRow[]; onView?: () => void }) {
   const staff = useOffice((s) => s.staff)
   const nameOf = (id: string | null) => (id ? staff.find((x) => x.id === id)?.name : undefined)
@@ -226,7 +226,7 @@ function WorkRows({ room, work, rows, onView }: { room: string | undefined; work
 }
 
 /**
- * 대화 속 종합 보고 메시지 id: 카드에 적힌 '취합 뒤 리더의 마지막 보고'가 먼저.
+ * 대화 속 완료 보고 메시지 id: 카드에 적힌 '취합 뒤 리더의 마지막 보고'가 먼저.
  * 없으면(그 기록 전 데이터) 불러온 방 메시지에서 이 업무에 이어진 보고나, since 뒤 리더가 올린 보고 가운데 마지막
  */
 function useReportMessage(room: string | undefined, work: RoomWork | null) {
@@ -239,11 +239,12 @@ function useReportMessage(room: string | undefined, work: RoomWork | null) {
     const taskId = work.taskId
     const k = roomKey(room)
     const isLeaderReport = (m: (typeof s.chat)[number]) => since !== undefined && !!leaderId && m.from === leaderId && m.ts >= since
-    return s.chat.findLast((m) => roomKey(m.room) === k && m.isReport && (m.taskId === taskId || isLeaderReport(m)))?.id
+    // 중간 보고·답은 빼고 (종류가 없는 옛 보고는 예전처럼 본다)
+    return s.chat.findLast((m) => roomKey(m.room) === k && m.isReport && (m.reportKind ?? 'final') === 'final' && (m.taskId === taskId || isLeaderReport(m)))?.id
   })
 }
 
-/** 확인 대기 종합 보고 줄의 [보기](그 보고 말풍선으로 이동·강조)·[확인](업무 보드 검토 승인과 같은 길로 완료) */
+/** 확인 대기 완료 보고 줄의 [보기](그 보고 말풍선으로 이동·강조)·[확인](업무 보드 검토 승인과 같은 길로 완료) */
 function ReviewPills({ room, work, review, onView }: { room: string | undefined; work: RoomWork; review: NonNullable<RoomTaskRow['review']>; onView?: () => void }) {
   const reportId = useReportMessage(room, work)
   const [isBusy, setIsBusy] = useState(false)
@@ -302,7 +303,7 @@ export function RoomSummaryLine({ room }: { room: string | undefined }) {
   const [isOpen, setIsOpen] = useState(false)
   const failed = work?.counts.failed ?? 0
   const isPaused = !!work?.paused
-  // 종합 보고가 올라와 대표 확인을 기다리면 진행 중이 아니라 '확인 대기' (노랑)
+  // 완료 보고가 올라와 대표 확인을 기다리면 진행 중이 아니라 '확인 대기' (노랑)
   const isReportReview = !!work?.rows.some((r) => r.review)
   const isCalm = pending === 0 && failed === 0 && !isPaused && !isReportReview
   const working = work ? work.counts.working + work.counts.review : 0

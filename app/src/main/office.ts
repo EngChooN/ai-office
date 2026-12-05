@@ -51,6 +51,7 @@ import {
   type ChatReservationAction,
   type ChatReservationInput,
   type ChatSearchHit,
+  type ReportKind,
   type Settings,
   type Staff,
   type StaffActivity,
@@ -2162,7 +2163,7 @@ export class Office extends EventEmitter<{
    * 다른 카드의 턴(대화 지시 카드의 답 등)이면 적지 않는다 — 이 턴의 카드가 그 기획일 때와 이어진 카드가 없는 턴만
    */
   private noteAggregateReport(staffId: string, reports: ReadonlyMap<string, ChatMessage>, reportTaskId: string | undefined) {
-    const open = [...this.tasks.values()].filter((x) => x.assigneeId === staffId && x.plan?.isAggregating && (x.status === 'doing' || x.status === 'review'))
+    const open = this.aggregatingPlans(staffId)
     for (const [room, m] of reports) {
       const here = open.filter((x) => this.planRoom(x.id) === room)
       const targets = reportTaskId ? here.filter((x) => x.id === reportTaskId) : here
@@ -2173,13 +2174,31 @@ export class Office extends EventEmitter<{
     }
   }
 
+  /**
+   * 보고 종류 (대표 결정 12-06) — 보낸 사람이 리더인지가 아니라 이어진 카드로 정한다. 이 턴의 카드 상태는 이미 끝남으로 옮긴 뒤다.
+   * 하위 카드의 보고는 중간 보고, 끝난 카드(단발·취합 뒤 기획)는 완료 보고, 이어진 카드가 없거나 아직 안 끝난 카드면 답.
+   * 카드 없는 턴이라도 취합 중·확인 대기 기획의 리더가 그 기획 방에 올린 보고는 최종 보고를 다시 올린 것이라 완료 보고 (noteAggregateReport와 같은 기준)
+   */
+  private reportKindFor(staffId: string, reportTaskId: string | undefined, room: string): ReportKind {
+    const t = reportTaskId ? this.tasks.get(reportTaskId) : undefined
+    if (t?.parentId) return 'step'
+    if (t) return t.status === 'review' || t.status === 'done' ? 'final' : 'reply'
+    return this.aggregatingPlans(staffId).some((x) => this.planRoom(x.id) === room) ? 'final' : 'reply'
+  }
+
+  /** 이 직원이 리더로 취합 중이거나 취합 보고 뒤 확인을 기다리는 기획 */
+  private aggregatingPlans(staffId: string) {
+    return [...this.tasks.values()].filter((x) => x.assigneeId === staffId && x.plan?.isAggregating && (x.status === 'doing' || x.status === 'review'))
+  }
+
   /** 정상으로 끝난 턴의 보고: 방마다 보고를 올리고, 지시 말풍선을 완료로, 안 읽은 보고·알림, 끝 글의 질문 카드 */
   private postReports(staffId: string, name: string, summary: string, short: string, origins: Origin[], rooms: string[], reportTaskId: string | undefined, isAutoCheckTurn: boolean, mid?: MidBubble, posted: readonly { room: string; text: string }[] = []) {
     const room = rooms[0]
-    const meta = reportTaskId ? { taskId: reportTaskId } : {}
+    const kindIn = (r: string) => this.reportKindFor(staffId, reportTaskId, r)
     // 여러 방의 지시를 한 턴에 처리했으면 같은 보고를 그 방들 각각에 올린다.
     // 마지막 중간 글이 보고 글 그대로면 같은 글을 또 올리지 않고 그 말풍선을 보고로 바꾼다 (이어 붙인 말풍선이면 끝 조각만 떼어 보고로)
     const reportIn = (r: string): ChatMessage => {
+      const meta = { ...(reportTaskId ? { taskId: reportTaskId } : {}), reportKind: kindIn(r) }
       const plan = finishPlan(mid, r, summary, posted.filter((p) => p.room === r).map((p) => p.text))
       if (mid && plan.kind === 'promote') {
         const m = db.markChatReport(mid.chatId, meta)
@@ -2195,9 +2214,11 @@ export class Office extends EventEmitter<{
     }
     const reports = new Map(rooms.map((r) => [r, reportIn(r)]))
     for (const o of origins) this.setDelivery(o.chatId, staffId, { state: 'done', reportId: (reports.get(this.originRoomOf(o, room)) ?? reports.get(room)!).id })
-    // 대표에게 올린 보고 — 직원 카드에 안 읽은 개수로 쌓인다 (패널을 열어 두었으면 화면이 곧바로 읽음 처리한다)
-    this.unreadReports = addUnread(this.unreadReports, staffId)
-    db.saveUnreadReports(this.unreadReports)
+    // 대표에게 올린 완료 보고 — 직원 카드에 안 읽은 개수로 쌓인다 (패널을 열어 두었으면 화면이 곧바로 읽음 처리한다). 중간 보고·답은 세지 않는다
+    if ([...reports.values()].some((m) => m.reportKind === 'final')) {
+      this.unreadReports = addUnread(this.unreadReports, staffId)
+      db.saveUnreadReports(this.unreadReports)
+    }
     this.scheduleEmit()
     this.emit('notify', { title: t('notify.report', { name }), body: short.slice(0, 120) || t('notify.reportDone'), staffId })
     // 글 질문 카드는 직원당 하나(결재함 카드는 방이 없다)라 보고가 여러 방에 갔어도 하나만 올린다 — 알림 방 기준은 보고 방 중 첫 방

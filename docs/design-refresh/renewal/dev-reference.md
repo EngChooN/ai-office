@@ -588,3 +588,20 @@ nearestRecordDay(dateMs: number, direction?: 'before' | 'after'): Promise<number
 - 공유 여부: 빠른 대화는 같은 MessageList라 같이 고쳐짐. 폰 방은 `max-md:max-w-[92%]`로 원래 안 넘쳤음. 직원 패널 대화는 다른 부품(오른쪽 붙임 줄 없음)이라 해당 없음(코드 확인).
 - 확인: 미리보기 1400(직원 패널 열어 방 약 364px)·1400(패널 없음)·820·390에서 목록 칸 내용 폭 = 보이는 폭(가로 넘침 0). 제목 1400+패널에서 172px로 온전히 보임. `npm run typecheck`, 미리보기 빌드, `npm test` 2,094개 중 실패 0(건너뜀 1). 그림 `feedback-1206/room-narrow-fixed.png`.
 - 확인 못 함: 앱 창(9333)에서 대표 실제 대화로 보기, 빠른 대화에 긴 주소 넣어 직접 보기, 직원 패널 대화에 긴 글 넣어 직접 보기, 폰 실기기.
+
+## 27. 대화방 보고 카드 세 가지로 나누기 (2026-12-06, 대표 결정, 정리드, `v2`)
+- 문제: 리더가 보낸 보고(isReport)는 내용과 상관없이 '종합 보고' 카드([확인했어요][수정 요청])로 떴다 — 판단이 '보낸 사람이 방 리더인가'(`ChatPage.tsx` isLead)였기 때문. 질문에 답한 것까지 확인 요청 카드로 올라옴.
+- 대표 규칙:
+  - ① 완료 보고: 시킨 일이 단계까지 모두 끝났을 때만(기획이면 취합 뒤 리더 마지막 보고, 단발이면 그 카드가 끝났을 때). 버튼 있음. '종합 보고' 이름은 없앰.
+  - ② 중간 보고: 기획 안의 한 단계(하위 카드)가 끝났을 때. 버튼 없는 알림 카드, 확인 대기 아님.
+  - ③ 업무 카드와 이어지지 않은 턴의 답·대화: 보통 말풍선.
+- 구현:
+  - 메시지에 `reportKind: 'final' | 'step' | 'reply'`(채팅 meta JSON, DB 열 추가 없음). main `postReports`가 붙인다 — `reportKindFor`: 이 턴 카드가 하위 카드(parentId)면 step, 카드가 끝남(review·done, 카드 상태는 이미 옮긴 뒤)이면 final, 안 끝난 카드·카드 없음이면 reply. 카드 없는 턴이라도 취합 중·확인 대기 기획의 리더가 그 기획 방에 올린 보고는 final(추가 검토 뒤 최종 보고 — `noteAggregateReport`와 같은 기준 `aggregatingPlans`).
+  - 옛 메시지(종류 없음): `reportKindOf`(shared/types) — 카드가 이어져 있으면 final, 없으면 reply. 저장된 값은 바꾸지 않음.
+  - 화면: `ChatPage` Bubble이 종류대로 `ReportCard`(완료 보고)·`StepReportCard`(중간 보고, 버튼 없음)·보통 말풍선. 폰·빠른 대화도 같은 부품. 직원 패널 대화는 다른 부품(LogEntry)이라 해당 없음.
+  - 이름: '종합 보고' → '완료 보고'(카드·'이 방의 업무' 줄·요약 '완료 보고 확인 대기', 4개 언어). 새 문구 '중간 보고'(`talk.card.stepReport`).
+  - 셈: 안 읽은 보고(직원 줄 배지·바탕화면 비서 '완료 ✓ n')는 완료 보고가 있을 때만 +1. 비서 완료 카드(`doneFromChat`)도 완료 보고만. '이 방의 업무' [보기] 대상 찾기에서 중간 보고·답 제외(옛 보고는 예전처럼).
+  - 결재함·오늘의 업무·업무 보드·확인 대기 수는 원래 카드 상태(review)·결재로만 세서 메시지 종류와 무관 — 답(③)은 들어가지 않음(조사로 확인). 하위 카드의 review 상태는 예전과 같음.
+  - 미리보기 `?kinds=1&view=chat&room=t1`: 질문·답·중간 보고·완료 보고 4개 + 기획 카드 kp와 하위 kp1·kp2. `room=` 주소로 방 바로 열기 추가.
+- 확인: `npm run typecheck`, `build:mobile`·미리보기 빌드, `npm test` 2,097개 중 실패 0. 테스트 추가: `reportKind.test.mts`(옛 메시지 규칙), `aggregateReport.test.mts`(하위 끝 step·취합 final·끝난 단발 final·카드 없는 최종 보고 final·완료 뒤 답 reply·안 읽은 수), `deskPetFeed.test.mts`(완료만). 그림 `feedback-1206/report-kinds-pc.png`, `report-kinds-phone.png`.
+- 확인 못 함: 앱 창(9333)에서 실제 리더 턴으로 보기, 폰 실기기.

@@ -224,7 +224,7 @@ export function ReplyBar({ reply, onCancel }: { reply: { id: number; mode: 'repl
   )
 }
 
-// ── 3. 방 안 카드 (시안 chat.js .cc): 종합 보고 · 기획안 ─────────
+// ── 3. 방 안 카드 (시안 chat.js .cc): 완료·중간 보고 · 기획안 ─────────
 
 /** 방 안 카드 껍데기: 아이콘 + 제목 + 배지, 본문·버튼. 처리한 카드는 done 한 줄로 접고 '내용 펼치기 ▾'로 본문을 연다 */
 export function RoomCard({ icon, title, badge, done, isErr, children, foot, footClassName, className }: { icon: ReactNode; title: ReactNode; badge?: ReactNode; done?: ReactNode; isErr?: boolean; children?: ReactNode; foot?: ReactNode; footClassName?: string; className?: string }) {
@@ -260,10 +260,19 @@ export function RoomCard({ icon, title, badge, done, isErr, children, foot, foot
   )
 }
 
-/** 완료·종합 보고 카드: '확인했어요'(파랑) / '수정 요청', 아래 '더 자세히'·'카드 열기'. 확인하면 '확인했어요 · 시각' 한 줄로 접는다 */
-export function ReportCard({ message: m, isLeadReport, children }: { message: ChatMessage; isLeadReport: boolean; children: ReactNode }) {
+/** 중간 보고 카드: 기획의 한 단계가 끝났다는 알림 — 확인할 일이 아니라 버튼이 없다 (대표 결정 12-06) */
+export function StepReportCard({ children }: { children: ReactNode }) {
+  return (
+    <RoomCard icon={<FileTextIcon />} title={t('talk.card.stepReport')}>
+      {children}
+    </RoomCard>
+  )
+}
+
+/** 완료 보고 카드: '확인했어요'(파랑) / '수정 요청', 아래 '더 자세히'·'카드 열기'. 확인하면 '확인했어요 · 시각' 한 줄로 접는다 */
+export function ReportCard({ message: m, children }: { message: ChatMessage; children: ReactNode }) {
   const hasCard = useOffice((s) => Boolean(m.taskId && s.tasks.some((x) => x.id === m.taskId)))
-  const title = t(isLeadReport ? 'talk.card.leadReport' : 'talk.card.report')
+  const title = t('talk.card.report')
   if (m.isPractice)
     return (
       <RoomCard icon={<FileTextIcon />} title={title} foot={<PracticeReportDone message={m} />}>

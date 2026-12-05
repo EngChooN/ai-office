@@ -209,9 +209,13 @@ test("비서 대화의 완료 카드: 고용 직원이 최근에 올린 보고�
   ];
   const chat = [
     msg(1, "a", { ts: 1, isReport: true }),
-    msg(2, "a", { ts: now - 10, text: "**완료** 보고", isReport: true }),
+    msg(2, "a", { ts: now - 10, text: "**완료** 보고", isReport: true, reportKind: "final" }),
     msg(3, "me", { ts: now }),
-    msg(4, "x", { ts: now, isReport: true }),
+    msg(4, "x", { ts: now, isReport: true, reportKind: "final" }),
+    // 중간 보고·답·카드 없는 옛 보고는 완료가 아니다 (대표 결정 12-06)
+    msg(8, "a", { ts: now, isReport: true, reportKind: "step" }),
+    msg(9, "a", { ts: now, isReport: true, reportKind: "reply" }),
+    msg(10, "a", { ts: now, isReport: true }),
     msg(5, "a", { ts: now, approval: { id: "q" } }),
     // 입사 인사·중간 글·첨부는 보고가 아니다
     msg(6, "a", { ts: now, text: "입사 인사" }),
@@ -229,7 +233,7 @@ test("비서 대화의 완료 카드: 보고 아닌 글이 많아도 최근 보�
   const now = DONE_RECENT_MS * 2;
   const staff = [person("a", { name: "에이" })];
   const chat = [
-    msg(1, "a", { ts: now - 100, text: "끝난 일", isReport: true }),
+    msg(1, "a", { ts: now - 100, text: "끝난 일", isReport: true, taskId: "t" }),
     ...Array.from({ length: 10 }, (_, i) =>
       msg(10 + i, "a", { ts: now - 50 + i, text: `중간 글 ${i}` }),
     ),

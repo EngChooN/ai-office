@@ -12,6 +12,7 @@ import type {
   StaffQuestion,
   Team,
 } from "./types";
+import { reportKindOf } from "./types.ts";
 import { isCompleteAnswer } from "./questionAnswer.ts";
 import { isAwaitingTeam } from "./delegation.ts";
 import { alwaysApproveOffer, type AlwaysApproveOffer } from "./approvalRules.ts";
@@ -902,7 +903,7 @@ export function summaryLine(text: string): string {
     : line;
 }
 
-/** 비서 대화에 섞을 완료 카드: 직원이 올린 보고(단체방 글 중 isReport — main/office.ts가 보고마다 남긴다). 인사·중간 글·첨부는 빼고 최근 것만 */
+/** 비서 대화에 섞을 완료 카드: 직원이 올린 완료 보고(단체방 글 중 reportKindOf 'final' — 중간 보고·답은 뺀다). 인사·중간 글·첨부는 빼고 최근 것만 */
 export const DONE_RECENT_MS = 24 * 60 * 60_000;
 const DONE_RECENT_MAX = 5;
 export function doneFromChat(
@@ -916,7 +917,7 @@ export function doneFromChat(
   return chat
     .filter(
       (m) =>
-        m.isReport &&
+        reportKindOf(m) === "final" &&
         !m.approval &&
         hired.has(m.from) &&
         m.ts > now - DONE_RECENT_MS,
