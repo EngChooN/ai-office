@@ -4,20 +4,22 @@ import { useOffice } from '@/store'
 import { approvalHeadline } from '@shared/approvalEffect'
 import { formatElapsed } from '@shared/dashboard'
 import { currentTaskOf } from '@shared/todayQueue'
+import { isDoneNotQuit } from '@shared/taskQuit'
 import type { Staff, Task } from '@shared/types'
 import { t } from '@shared/i18n'
 import { useNow } from '../status'
 import { ToneMark } from './parts'
 import { staffTone } from './staffTone'
 
-/** 직원이 맡은 기획의 단계: 하위 업무 중 끝난 수 / 전체 (기획이 아니면 null) */
+/** 직원이 맡은 기획의 단계: 하위 업무 중 끝난 수(그만둠 제외) / 전체 (기획이 아니면 null) */
 export function planSteps(task: Task | null | undefined, tasks: readonly Task[]): { title: string; done: number; total: number } | null {
   if (!task) return null
   const plan = task.plan ? task : task.parentId ? tasks.find((x) => x.id === task.parentId) : undefined
   if (!plan) return null
   const kids = tasks.filter((x) => x.parentId === plan.id)
   if (kids.length === 0) return null
-  return { title: plan.title, done: kids.filter((k) => k.status === 'done').length, total: kids.length }
+  // 그만둔 하위 업무는 끝난 수에 넣지 않는다
+  return { title: plan.title, done: kids.filter(isDoneNotQuit).length, total: kids.length }
 }
 
 /**

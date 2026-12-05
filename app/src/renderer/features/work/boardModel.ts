@@ -1,5 +1,6 @@
 // 업무 보드 B안(시안 report/a/board.js) — 카드를 '내 차례 / 직원이 하는 일 / 완료' 세 묶음으로 나누고 5단계 막대 위치를 정한다.
 // 화면 없이 계산만 (scripts/boardModel.test.mts)
+import { isQuitTask } from '../../../shared/taskQuit.ts'
 import { workStateOf } from '../../../shared/workWait.ts'
 import type { ChangeFile, ProcessRun, Task, TaskStatus, WorkState } from '../../../shared/types.ts'
 
@@ -104,10 +105,11 @@ export function movePlan(task: Pick<Task, 'status' | 'assigneeId'>, to: TaskStat
 /** 할 일로 돌아온 실패 카드 (다시 진행·옮기면 메인이 failure를 지운다) */
 export const isFailed = (tk: Pick<Task, 'failure' | 'status'>) => Boolean(tk.failure) && tk.status === 'todo'
 
-/** 상태 배지: 실패·다시 요청·기획 상태가 단계 이름보다 앞선다 */
-export type BadgeKind = 'failed' | 'reworked' | 'reworkedWorking' | 'planWaiting' | 'planRevise' | 'planPaused' | 'aggregating' | 'reviewed' | WorkState
+/** 상태 배지: 그만둠·실패·다시 요청·기획 상태가 단계 이름보다 앞선다 (그만둠 = 대표가 [그만두기]로 닫은 기획·함께 닫힌 하위 — 완료 칸의 회색 배지) */
+export type BadgeKind = 'quit' | 'failed' | 'reworked' | 'reworkedWorking' | 'planWaiting' | 'planRevise' | 'planPaused' | 'aggregating' | 'reviewed' | WorkState
 export function badgeOf(tk: Task, now: number): BadgeKind {
   const s = workStateOf(tk)
+  if (isQuitTask(tk)) return 'quit'
   if (isFailed(tk)) return 'failed'
   if (tk.plan?.status === 'waiting' && s === 'awaitingUser') return 'planWaiting'
   if (tk.plan?.status === 'revise' && s !== 'done') return 'planRevise'
@@ -128,8 +130,8 @@ export function lastAt(tk: Pick<Task, 'history'>, state: WorkState): number {
 
 /** 방금(10분 안) 검토에서 완료로 넘긴 카드 — 완료 묶음에서 초록 테두리·'검토 완료' (시안 board done) */
 export const FRESH_MS = 10 * 60_000
-export function isFreshReviewed(tk: Pick<Task, 'history' | 'status'>, now: number): boolean {
-  if (tk.status !== 'done') return false
+export function isFreshReviewed(tk: Pick<Task, 'history' | 'status' | 'plan' | 'result'>, now: number): boolean {
+  if (tk.status !== 'done' || isQuitTask(tk)) return false
   const h = tk.history ?? []
   const last = h[h.length - 1]
   const prev = h[h.length - 2]
@@ -167,8 +169,9 @@ export const canMoveTo = (tk: Pick<Task, 'status' | 'assigneeId'>, to: TaskStatu
 
 // ───────────────────────── 하위 업무 ─────────────────────────
 
-export type SubFilter = 'all' | 'failed' | 'working' | 'todo' | 'review' | 'done'
+export type SubFilter = 'all' | 'failed' | 'working' | 'todo' | 'review' | 'done' | 'quit'
 export function subKind(tk: Task): Exclude<SubFilter, 'all'> {
+  if (isQuitTask(tk)) return 'quit'
   if (isFailed(tk)) return 'failed'
   const s = workStateOf(tk)
   if (s === 'done') return 'done'
@@ -176,24 +179,25 @@ export function subKind(tk: Task): Exclude<SubFilter, 'all'> {
   if (s === 'working' || s === 'awaitingUser') return 'working'
   return 'todo'
 }
-const SUB_ORDER: Record<Exclude<SubFilter, 'all'>, number> = { failed: 0, working: 1, review: 2, todo: 3, done: 4 }
-/** 실패 → 진행 중 → 검토 → 할 일 → 완료, 같으면 만든 순 */
+const SUB_ORDER: Record<Exclude<SubFilter, 'all'>, number> = { failed: 0, working: 1, review: 2, todo: 3, done: 4, quit: 5 }
+/** 실패 → 진행 중 → 검토 → 할 일 → 완료 → 그만둠, 같으면 만든 순 */
 export function sortSubtasks(list: readonly Task[]): Task[] {
   return [...list].sort((a, b) => SUB_ORDER[subKind(a)] - SUB_ORDER[subKind(b)] || a.createdAt - b.createdAt)
 }
 export function subtaskStats(list: readonly Task[]): Record<SubFilter, number> {
-  const out: Record<SubFilter, number> = { all: list.length, failed: 0, working: 0, todo: 0, review: 0, done: 0 }
+  const out: Record<SubFilter, number> = { all: list.length, failed: 0, working: 0, todo: 0, review: 0, done: 0, quit: 0 }
   for (const tk of list) out[subKind(tk)]++
   return out
 }
 
-/** 기획 카드의 하위 진행: 이번 기획안 하위만(앞 회차·묶은 카드 제외). 검토·완료를 끝난 것으로 센다. 하위가 없으면 null */
-export function planProgress(tk: Pick<Task, 'plan'>, children: readonly Task[]): { done: number; total: number } | null {
+/** 기획 카드의 하위 진행: 이번 기획안 하위만(앞 회차·묶은 카드 제외). 검토·완료를 끝난 것으로 센다 — 그만둔 하위는 빼고 quit으로 따로. 하위가 없으면 null */
+export function planProgress(tk: Pick<Task, 'plan'>, children: readonly Task[]): { done: number; total: number; quit: number } | null {
   const ids = tk.plan?.childIds
   if (!ids?.length) return null
   const steps = children.filter((c) => ids.includes(c.id))
   if (steps.length === 0) return null
-  return { done: steps.filter((c) => c.status === 'review' || c.status === 'done').length, total: steps.length }
+  const quit = steps.filter(isQuitTask).length
+  return { done: steps.filter((c) => c.status === 'review' || c.status === 'done').length - quit, total: steps.length, quit }
 }
 
 /** 기획 하위 카드 담당 이름 (이번 기획안 하위만, 겹치면 한 번) — '보고 모으는 중' 설명 줄 */

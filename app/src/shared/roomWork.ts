@@ -1,17 +1,18 @@
 import { cardRoom, GLOBAL_ROOM } from './chatRooms.ts'
+import { isQuitTask } from './taskQuit.ts'
 import type { Task } from './types'
 
 // 대화방 '이 방의 업무'(시안 chat.js aside)와 진행 요약 줄(chat-sum) — 방의 지금 업무 하나와 그 하위 업무 줄을 고르는 순수 함수.
 // 고르는 규칙: 이 방에서 시작된 맨 위 기획 카드(plan이 있는 것) 가운데
 //   ① 아직 끝나지 않은 것(가장 최근에 바뀐 것) → ② 최근(RECENT_MS 안)에 끝난 것.
 // 기획 없는 카드(대표가 리더에게 보낸 질문·대화 지시로 생긴 카드)는 띄우지 않고 업무 보드에만 둔다 (대표 결정 12-05).
-// 대표가 [그만두기]로 닫은 기획(plan.quitAt)은 끝난 것으로도 띄우지 않는다.
+// 대표가 [그만두기]로 닫은 기획(plan.quitAt)도 최근 끝난 기획으로 띄우되 '그만둠'(회색)으로 — 열린 기획이 있으면 그쪽이 먼저다.
 // 연습 카드는 뺀다. 방 값 ''(GLOBAL_ROOM)은 전체 방
 
-type TaskLike = Pick<Task, 'id' | 'title' | 'status' | 'assigneeId' | 'updatedAt' | 'parentId' | 'plan' | 'fromChat' | 'room' | 'labId' | 'failure' | 'work' | 'isPractice'> & Partial<Pick<Task, 'createdAt'>>
+type TaskLike = Pick<Task, 'id' | 'title' | 'status' | 'assigneeId' | 'updatedAt' | 'parentId' | 'plan' | 'fromChat' | 'room' | 'labId' | 'failure' | 'work' | 'isPractice'> & Partial<Pick<Task, 'createdAt' | 'result'>>
 
-/** 줄 상태: 완료 · 진행 중 · 검토 중 · 대표 답 기다림 · 멈춤(실패) · 시작 전 · 기획안 승인 뒤 시작 */
-export type RoomTaskState = 'done' | 'working' | 'review' | 'waiting' | 'failed' | 'queued' | 'planned'
+/** 줄 상태: 완료 · 그만둠(대표가 기획을 그만둬 진행하지 않음) · 진행 중 · 검토 중 · 대표 답 기다림 · 멈춤(실패) · 시작 전 · 기획안 승인 뒤 시작 */
+export type RoomTaskState = 'done' | 'quit' | 'working' | 'review' | 'waiting' | 'failed' | 'queued' | 'planned'
 
 export interface RoomTaskRow {
   /** 하위 카드 id (기획안 단계 줄은 `${기획 카드 id}:${순번}`, 종합 보고 줄은 `${기획 카드 id}:report`) */
@@ -50,6 +51,8 @@ export interface RoomWork {
   title: string
   /** 기획안 상태 */
   planStatus: 'waiting' | 'revise' | 'approved'
+  /** 대표가 [그만두기]로 닫은 기획 — 머리에 회색 '그만둠' */
+  isQuit: boolean
   rows: RoomTaskRow[]
   counts: Record<RoomTaskState, number>
   /** 취합 뒤 리더가 올린 마지막 보고 메시지 id (카드에 적힌 것 — 없으면 화면이 방 메시지에서 찾는다) */
@@ -72,16 +75,18 @@ export interface RoomWorkOverview {
   requestedAt?: number
   /** 원래 요청 메시지 (대화 지시로 생긴 카드만) — [원래 요청 메시지로 가기] */
   requestChat?: { room: string | null; chatId: number }
-  /** 하위 업무 n개 중 m개 완료 (종합 보고 줄은 빼고) */
+  /** 하위 업무 n개 중 m개 완료 (종합 보고 줄은 빼고) · 그만둔 하위 수 (완료에 넣지 않는다) */
   done: number
   total: number
+  quit: number
 }
 
 /** 끝난 기획 카드를 '이 방의 업무'로 계속 보여 주는 시간 */
 export const RECENT_MS = 3 * 24 * 60 * 60 * 1000
 
 /** 카드 한 장의 줄 상태 */
-export function taskRowState(t: Pick<Task, 'status' | 'failure' | 'work'>): RoomTaskState {
+export function taskRowState(t: Pick<Task, 'status' | 'failure' | 'work'> & Partial<Pick<Task, 'plan' | 'result'>>): RoomTaskState {
+  if (isQuitTask(t)) return 'quit'
   if (t.status === 'done' || t.work?.state === 'done') return 'done'
   if (t.failure) return 'failed'
   if (t.work?.state === 'awaitingUser') return 'waiting'
@@ -90,7 +95,7 @@ export function taskRowState(t: Pick<Task, 'status' | 'failure' | 'work'>): Room
   return 'queued'
 }
 
-const emptyCounts = (): Record<RoomTaskState, number> => ({ done: 0, working: 0, review: 0, waiting: 0, failed: 0, queued: 0, planned: 0 })
+const emptyCounts = (): Record<RoomTaskState, number> => ({ done: 0, quit: 0, working: 0, review: 0, waiting: 0, failed: 0, queued: 0, planned: 0 })
 
 /**
  * 방의 지금 업무와 하위 업무 줄. 없으면 null.
@@ -102,7 +107,7 @@ export function roomWork(room: string | null | undefined, tasks: readonly TaskLi
   const byId = new Map(tasks.map((x) => [x.id, x]))
   const inRoom = tasks.filter((x) => !x.parentId && !x.isPractice && cardRoom(x.id, (id) => byId.get(id), labRoom) === key).sort((a, b) => b.updatedAt - a.updatedAt)
   const isOpen = (x: TaskLike) => x.status !== 'done'
-  const pick = inRoom.find((x) => x.plan && isOpen(x)) ?? inRoom.find((x) => x.plan && !x.plan.quitAt && now - x.updatedAt < RECENT_MS)
+  const pick = inRoom.find((x) => x.plan && isOpen(x)) ?? inRoom.find((x) => x.plan && now - x.updatedAt < RECENT_MS)
   const plan = pick?.plan
   if (!pick || !plan) return null
   const rows: RoomTaskRow[] = []
@@ -114,8 +119,9 @@ export function roomWork(room: string | null | undefined, tasks: readonly TaskLi
   else plan.subtasks.forEach((st, i) => rows.push({ id: `${pick.id}:${i}`, title: st.title, assigneeId: st.assigneeId, assigneeName: st.assigneeName, state: plan.status === 'approved' ? 'queued' : 'planned' }))
   // 리더의 종합 보고: 카드가 끝났으면 완료, 보고가 올라와 검토 칸이면 확인 대기, 취합 중(진행 중 카드)이면 진행 중, 그 전은 시작 전
   // (isAggregating은 검토로 가도 남아 있어 그것만 보면 다 끝난 보고가 '진행 중'으로 보인다)
+  const isQuit = isQuitTask(pick)
   const reportState: RoomTaskState =
-    pick.status === 'done' ? 'done' : pick.status === 'review' ? 'review' : pick.status === 'doing' && plan.isAggregating ? 'working' : plan.status === 'approved' ? 'queued' : 'planned'
+    isQuit ? 'quit' : pick.status === 'done' ? 'done' : pick.status === 'review' ? 'review' : pick.status === 'doing' && plan.isAggregating ? 'working' : plan.status === 'approved' ? 'queued' : 'planned'
   const review = reportState === 'review' ? { review: { taskId: pick.id, since: Math.max(0, ...children.map((c) => c.updatedAt)) } } : {}
   if (rows.length > 0) rows.push({ id: `${pick.id}:report`, title: '', assigneeId: pick.assigneeId, state: reportState, isReport: true, ...review })
   const counts = emptyCounts()
@@ -126,6 +132,7 @@ export function roomWork(room: string | null | undefined, tasks: readonly TaskLi
     taskId: pick.id,
     title: pick.title,
     planStatus: plan.status,
+    isQuit,
     rows,
     counts,
     ...(plan.reportChatId !== undefined ? { reportChatId: plan.reportChatId } : {}),
@@ -170,6 +177,7 @@ function workOverview(card: TaskLike, rows: RoomTaskRow[]): RoomWorkOverview {
     ...(card.fromChat ? { requestChat: card.fromChat } : {}),
     done: subRows.filter((r) => r.state === 'done').length,
     total: subRows.length,
+    quit: subRows.filter((r) => r.state === 'quit').length,
   }
 }
 

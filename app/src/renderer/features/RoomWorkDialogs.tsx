@@ -64,7 +64,7 @@ export function OverviewDialog({ work, open, onClose, onLeave }: { work: RoomWor
         {ov.why && <Item label={t('talk.work.ovWhy')}>{ov.why}</Item>}
         {when && <Item label={t(who ? 'talk.work.ovWho' : 'talk.work.ovWhen')}>{who ? `${who} · ${when}` : when}</Item>}
         {ov.decided.length > 0 && <Item label={t('talk.work.ovDecided')}>{ov.decided.join('\n')}</Item>}
-        {ov.total > 0 && <Item label={t('talk.work.ovProgress')}>{t('talk.work.ovProgressVal', { total: ov.total, done: ov.done })}</Item>}
+        {ov.total > 0 && <Item label={t('talk.work.ovProgress')}>{[t('talk.work.ovProgressVal', { total: ov.total, done: ov.done }), ov.quit > 0 ? t('common.quitCount', { n: ov.quit }) : ''].filter(Boolean).join(' · ')}</Item>}
       </dl>
     </WorkDialog>
   )

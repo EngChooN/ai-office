@@ -8,6 +8,7 @@ import { actionFailureKey } from '@/components/artifact-viewer'
 import { IS_REMOTE_SCREEN } from '@/shell'
 import { useOffice } from '@/store'
 import { t } from '@shared/i18n'
+import { stripQuitNote } from '@shared/taskQuit'
 import type { ArtifactVersionInfo, ArtifactView } from '@shared/types'
 import { currentWorkspace, useWorkspaces } from '../workspace/useWorkspaces'
 import { hasTaskChat, openTaskChat } from './BoardCard'
@@ -97,10 +98,10 @@ export function ArtifactDetailDialog() {
             )}
             <span className="text-muted-foreground text-xs phone:text-sm">{t('wk.art.firstScreen')}</span>
           </div>
-          {task?.result && (
+          {task?.result && stripQuitNote(task.result).trim() && (
             <Section title={t('wk.art.summary')}>
               <Quote className="line-clamp-6">
-                <Markdown>{task.result}</Markdown>
+                <Markdown>{stripQuitNote(task.result).trim()}</Markdown>
               </Quote>
             </Section>
           )}

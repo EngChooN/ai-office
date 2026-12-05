@@ -18,6 +18,7 @@ import type { GalleryEntry } from '@shared/gallery'
 import { attachmentCount, JUST_DONE_MS, resultBadge, reviewedAt } from '@shared/resultsView'
 import { attachmentUrl, type ArtifactRef, type Attachment } from '@shared/types'
 import { t } from '@shared/i18n'
+import { isQuitTask, stripQuitNote } from '@shared/taskQuit'
 import { DeviceDot, Face, ResultBadge, dayText, shortTime, whenText } from './parts'
 import { failureOf, useResults, type OpenFailure, type ResultDevice } from './useResults'
 
@@ -51,10 +52,13 @@ export function ResultDetail({ entry: e, device, onBack }: { entry: GalleryEntry
   const [lastTarget, setLastTarget] = useState<OpenTarget | null>(null)
 
   const lab = labs.find((l) => l.id === e.labId)
-  const badge = resultBadge(task?.status)
-  const doneAt = task?.status === 'done' ? reviewedAt(task.history) : null
+  const isQuit = task ? isQuitTask(task) : false
+  const badge = resultBadge(task?.status, isQuit)
+  // 그만둔 업무는 '검토 완료' 시각·'방금 완료' 상자를 보이지 않는다
+  const doneAt = task?.status === 'done' && !isQuit ? reviewedAt(task.history) : null
   const isJustDone = doneAt !== null && Date.now() - doneAt < JUST_DONE_MS
-  const body = e.body || e.summary || ''
+  // '(그만둠) …' 안내 줄은 걷는다 — 그만둠 표시는 배지가 한다
+  const body = stripQuitNote(e.body || e.summary || '').trim()
   const artifacts = e.artifacts ?? []
   const hasChat = Boolean(e.fromChat) || e.room !== undefined
   const chatRoomName = hasChat ? (findRoom((e.fromChat ? e.fromChat.room : e.room) || null, teams, labs, groups)?.name ?? t('chat.room.allName')) : ''

@@ -6,6 +6,7 @@ import { t } from '../shared/i18n/index.ts'
 import type { Approval, AutoApproveState, ChatMessage, AutoHandled, DailyRecord, LogEntry, Manual, OfficeSnapshot, SecretaryCompare, Task } from '../shared/types.ts'
 import { approvalHeadline } from '../shared/approvalEffect.ts'
 import { countsAsStaff } from '../shared/quickChat.ts'
+import { isQuitTask } from '../shared/taskQuit.ts'
 
 /** 도구 결과 한 번의 상한 (글자) */
 export const COMPACT_MAX = 6000
@@ -56,7 +57,8 @@ export function compactOverview(snap: OfficeSnapshot, section: OverviewSection =
   }
   if (section === 'tasks') {
     const open = snap.tasks.filter((t) => t.status !== 'done').sort((a, b) => b.updatedAt - a.updatedAt)
-    out.push(`## 업무 카드 (열린 것 ${open.length} · 완료 ${snap.tasks.length - open.length})`)
+    const quit = snap.tasks.filter(isQuitTask).length
+    out.push(`## 업무 카드 (열린 것 ${open.length} · 완료 ${snap.tasks.length - open.length - quit}${quit ? ` · 그만둠 ${quit}` : ''})`)
     const done = snap.tasks.filter((t) => t.status === 'done' && !t.isPractice)
     if (done.length) {
       const days = (t: Task) => Math.floor((now - t.updatedAt) / 86_400_000)
@@ -164,7 +166,7 @@ export function compactPeriod({ since, until, snapshot, logs, autoLog }: PeriodI
   }
   const done: Task[] = snapshot.tasks.filter((t) => t.updatedAt >= since && t.updatedAt < until && (t.status === 'done' || t.status === 'review'))
   lines.push(`### 끝낸 업무 카드 ${done.length}`)
-  for (const t of done.slice(0, 15)) lines.push(`- ${clip(t.title, 80)} · ${t.status === 'done' ? '완료' : '검토 대기'} · ${t.assigneeId ? name(t.assigneeId) : ''}`)
+  for (const t of done.slice(0, 15)) lines.push(`- ${clip(t.title, 80)} · ${isQuitTask(t) ? '그만둠' : t.status === 'done' ? '완료' : '검토 대기'} · ${t.assigneeId ? name(t.assigneeId) : ''}`)
   const autos = autoLog.filter((h) => h.at >= since && h.at < until)
   const approved = autos.filter((h) => h.kind === 'approval')
   const answered = autos.filter((h) => h.kind === 'answer')

@@ -3,6 +3,7 @@
 
 import { t } from '../shared/i18n/index.ts'
 import type { OfficeSnapshot } from '../shared/types.ts'
+import { isDoneNotQuit } from '../shared/taskQuit.ts'
 
 /** 이만큼 비서를 안 열었다 돌아오면 요약을 보인다 (앱을 새로 켠 뒤 처음 열 때도) */
 export const BRIEF_GAP_MS = 6 * 3_600_000
@@ -25,10 +26,10 @@ export interface BriefDueInput {
 /** 요약을 띄울 때인가: 켜져 있고, 예전에 연 적이 있고, (6시간 넘게 비웠거나 앱을 새로 켠 뒤 첫 열기) */
 export const briefDue = ({ isEnabled, seenAt, now, isFirstOpenThisRun }: BriefDueInput) => isEnabled && seenAt !== null && (isFirstOpenThisRun || now - seenAt >= BRIEF_GAP_MS)
 
-/** 그동안의 숫자 — 업무 카드는 since 이후 끝난 것(검토 대기 포함), 결재는 질문 제외 지금 대기 수 (대시보드와 같은 스냅샷) */
+/** 그동안의 숫자 — 업무 카드는 since 이후 끝난 것(검토 대기 포함, 대표가 그만둔 기획·함께 닫힌 하위는 뺀다), 결재는 질문 제외 지금 대기 수 (대시보드와 같은 스냅샷) */
 export function briefCounts(snap: Pick<OfficeSnapshot, 'tasks' | 'staff'>, since: number): BriefCounts {
   return {
-    done: snap.tasks.filter((x) => x.updatedAt >= since && (x.status === 'done' || x.status === 'review')).length,
+    done: snap.tasks.filter((x) => x.updatedAt >= since && (x.status === 'review' || isDoneNotQuit(x))).length,
     approvals: snap.staff.reduce((n, s) => n + s.approvals.filter((a) => !a.questions).length, 0),
     errors: snap.staff.filter((s) => s.kind === 'hired' && !s.isQuick && s.status === 'error').length,
   }

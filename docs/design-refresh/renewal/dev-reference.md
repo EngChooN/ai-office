@@ -475,3 +475,20 @@ nearestRecordDay(dateMs: number, direction?: 'before' | 'after'): Promise<number
 | 4언어 | `talk.work.stop·quit·quitTitle·quitDesc·toastStopped·toastQuit·overview·ovSummary·ovWhy·ovWho·ovWhen·ovBoss·ovDecided·ovProgress·ovProgressVal·toRequest`, `officeMsg.planQuit·planQuitChild·planQuitResult`, `staff.tool.plan.summary·why·decided`, `secretary.tool.quitPlan` |
 | 확인 | 테스트: `roomWork.test.mts`(멈추기 가능 조건·그만둔 기획 숨김·개요 2개, 멈춤 줄 버튼 갱신), `quitPlan.test.mts`(새, 실제 Office: 멈추기→이어서 진행 / 멈추기→그만두기 뒤 늦은 턴 / 진행 중 바로 그만두기·승인 전 무시), `planTasks.test.mts`(`planOverview`). 미리보기 `mobile-preview.html?rw=1&view=chat`(전체 방에 개요 있는 진행 중 기획 + 원래 요청 메시지, 가짜 stopTask·resumePlan·quitPlan)로 폰 390·PC 1400에서 개요 열기→원래 메시지로 스크롤·강조, 멈추기→이어서 진행, 멈추기→그만두기(확인 창)→칸 비움을 직접 눌러 확인 |
 | 애니메이션 4종 기획 닫기 | 실제 데이터는 건드리지 않음(데이터 사본을 읽기만 해 확인: 카드 1b5aa7b6, 랩 방 '클로드 오피스 전담 랩', 승인·멈춤, 하위 '코드 리뷰'·'QA' 할 일 — 그 방 열린 기획 중 가장 최근이라 칸에 뜸). 새 코드로 앱을 다시 켠 뒤 그 방 '이 방의 업무' 칸 멈춤 안내의 [그만두기] → 확인 창 [그만두기]. 닫히면 칸엔 그다음 열린 기획('GitHub 이슈 #12·#13·#14', 11-08)이 뜸 |
+
+## 23. 그만둔 기획 '그만둠' 표시 (2026-12-06, 대표 결정 '지금 바로 만들기', 정리드, `v2`)
+
+| 항목 | 한 일 / 판단 |
+|---|---|
+| 요청 | §22에서 남긴 점: [그만두기]로 닫은 기획이 보드·오늘의 업무·일일 보고 등에서 '완료'로 세어지고 보임 → 회색 '그만둠' 표시, 완료 수·진행률에서 빼고 필요한 곳은 '그만둠 n개' |
+| 판정 (`shared/taskQuit.ts`, 새로) | `isQuitTask`: 끝난 카드 중 기획 카드는 `plan.quitAt`, 하위 업무는 결과 글 첫 줄이 `officeMsg.planQuitChild`/`planQuitResult`(4개 언어 모두 알아봄 — 그만둘 때 앱 언어로 적히므로). 보고까지 낸 하위는 그 줄이 없어 완료. `isDoneNotQuit`, `stripQuitNote`(표시가 있는 화면에서 결과 글 맨 앞 안내 줄을 걷음) |
+| 새 필드를 안 만든 까닭 | 카드는 DB에 칸별로 저장돼 `Task.quitAt`을 넣으려면 DB 변경이 필요. 결과 글 첫 줄은 이미 그만둘 때만 붙고 옛 기록(§22 이후)에도 있어 그대로 판정에 씀. '(그만둠)' 줄은 데이터에 계속 써서 옛 폰 앱·직원이 읽어도 구분됨 |
+| 공용 계산 | `todayQueue.planProgress`·`boardModel.planProgress` → `{done,total,quit}`(done에서 그만둠 뺌), `boardModel.badgeOf` 'quit'(맨 앞)·`subKind`/`subtaskStats` 'quit'·`isFreshReviewed` 제외, `resultsView.resultBadge(status, isQuit)`, `roomWork`: 줄 상태 'quit'·`isQuit`·개요 `quit` 수 |
+| '이 방의 업무' | 그만둔 기획도 '최근 끝난 기획'(3일)으로 띄우되 머리에 회색 '그만둠', 진행 못 한 줄·종합 보고 줄은 회색 점. 열린 기획이 있으면 그쪽이 먼저(§22는 칸에서 숨겼음 — 이제 표시가 있어 구별되므로 바꿈). 폰 요약 줄은 '… · 그만둠'. 개요 '어디까지' = 'n개 중 m개 완료 · 그만둠 k개' |
+| 업무 보드 | 완료 묶음 안에 회색 배지로 남김, '완료 n건 보기 · 그만둠 k개'. 5단계 막대는 전부 회색, '{시각} 그만둠'. 카드 창: 단계 '그만둠', 하위 'n개 중 m개 완료 · 그만둠 k개', 하위 목록 회색 배지·'그만둠 n' 칩, 보고 탭은 안내 줄을 걷음, [다시 요청] 숨김(누를 게 없으면 아래 버튼 줄도 숨김) |
+| 오늘의 업무 | '완료·보관' 목록에 회색 '그만둠'·'{시각} 그만둠', 탭·머리 수는 그만둠 빼고 머리에 '끝난 업무 · 그만둠 n개'. 상세: 배지·처리 이력 마지막 줄 회색 '그만둠'·결과 글 안내 줄 걷음·결재 기록의 업무 지금 상태 '그만둠' |
+| 일일 보고 | 보고서 글(`office.dailyReport`) 보드 줄 `[그만둠]`. 화면의 '끝낸 일'·하루 기록은 로그('result') 기준이라 원래 안 셈(그만두기는 result 로그를 안 남김) |
+| 그 밖 | 직원 프로필 '오늘/최근 끝낸 일'·'방금 끝냄'·사무실 목록 최근 일에서 뺌, 직원 패널 단계 수, 조직 화면 끝난 프로젝트 결과 수·최근 업무 배지, 빠른 찾기 배지, 결과 모음 배지(검토 완료 시각·'방금 완료' 숨김), 결과물 보기 창 결과 글, 비서 요약('완료 n · 그만둠 k', 기간 요약 '그만둠', 아침 브리핑 끝낸 일 수) |
+| 그대로 둔 것 | 옛 폰 앱(v1 원격) 상태 칸은 'done' 유지(새 칸을 모름). '오늘 끝낸 일'·경험치·레벨·코인·업적은 로그·장부 기준이라 영향 없음. 비서 '완료 카드 지우기'는 그만둔 카드도 대상(끝난 카드이므로). 다시 올린 기획의 '(대체됨)' 하위는 이번 범위 밖 |
+| 4언어 | `common.quit`·`common.quitCount`, `wk.meta.quitAt`·`wk.sub.quit`, `pending.meta.quitAt`·`pending.done.recordQuitDesc` |
+| 확인 | `taskQuit.test.mts`(새), `roomWork`·`boardModel`·`todayQueue`·`secretaryBrief` 테스트 추가, `quitPlan.test.mts`(실제 Office: 그만둔 뒤 판정·일일 보고 글 `[그만둠]`/`[완료]`). 미리보기 `mobile-preview.html?rw=1&rwq=1&view=board|today|report|chat`(같은 기획을 그만둔 상태로 시작)로 폰 390·PC 1400 확인 |

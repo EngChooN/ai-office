@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { CheckIcon, ChevronDownIcon, CircleAlertIcon, EyeIcon, FileTextIcon, HourglassIcon, InfoIcon, MessageSquareIcon, PauseIcon, PlayIcon, RotateCwIcon, SquareIcon, UserPlusIcon } from 'lucide-react'
+import { CheckIcon, ChevronDownIcon, CircleAlertIcon, CircleMinusIcon, EyeIcon, FileTextIcon, HourglassIcon, InfoIcon, MessageSquareIcon, PauseIcon, PlayIcon, RotateCwIcon, SquareIcon, UserPlusIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { showToast } from '@/lib/toast'
 import { cn } from '@/lib/utils'
@@ -23,6 +23,7 @@ const ROWS_MAX = 8
 
 const STATE_TEXT: Record<RoomTaskState, TKey> = {
   done: 'talk.work.done',
+  quit: 'common.quit',
   working: 'talk.work.working',
   review: 'talk.work.review',
   waiting: 'talk.work.waiting',
@@ -31,15 +32,26 @@ const STATE_TEXT: Record<RoomTaskState, TKey> = {
   planned: 'talk.work.planned',
 }
 
-/** 줄 앞 점: 완료 초록 · 진행 파랑 · 검토(확인 대기) 노랑 눈 · 기다림 노랑 · 멈춤 빨강 · 시작 전 회색 */
+/** 줄 앞 점: 완료 초록 · 그만둠 회색 · 진행 파랑 · 검토(확인 대기) 노랑 눈 · 기다림 노랑 · 멈춤 빨강 · 시작 전 회색 */
 function Dot({ state }: { state: RoomTaskState }) {
   const base = 'mt-px inline-flex size-[22px] shrink-0 items-center justify-center rounded-full text-xs font-extrabold'
   if (state === 'done') return <span className={cn(base, 'bg-ok text-surface')}><CheckIcon className="size-3.5" strokeWidth={3} /></span>
+  if (state === 'quit') return <span className={cn(base, 'bg-surface-2 text-muted-foreground')}><CircleMinusIcon className="size-3.5" /></span>
   if (state === 'working') return <span className={cn(base, 'bg-sel text-primary-press')}><PlayIcon className="size-3 fill-current" /></span>
   if (state === 'review') return <span className={cn(base, 'bg-wait-bg text-wait')}><EyeIcon className="size-3.5" /></span>
   if (state === 'waiting') return <span className={cn(base, 'bg-wait-bg text-wait')}><HourglassIcon className="size-3.5" /></span>
   if (state === 'failed') return <span className={cn(base, 'bg-err-bg text-err')}>!</span>
   return <span className={cn(base, 'bg-surface-2 text-muted-foreground')}>·</span>
+}
+
+/** 대표가 [그만두기]로 닫은 기획 — 완료(초록 체크)와 구별되는 회색 표시 */
+export function QuitChip() {
+  return (
+    <span className="bg-surface-2 text-muted-foreground inline-flex w-fit items-center gap-1 rounded-full px-2 py-0.5 text-xs leading-[18px] font-bold max-md:text-sm">
+      <CircleMinusIcon className="size-3.5" />
+      {t('common.quit')}
+    </span>
+  )
 }
 
 /** 이 방의 지금 업무 (없으면 null) */
@@ -175,6 +187,7 @@ function WorkRows({ room, work, rows, onView }: { room: string | undefined; work
           <FileTextIcon className="text-primary mt-0.5 size-[18px] shrink-0" />
           <b className="line-clamp-2 min-w-0 text-sm leading-5 [overflow-wrap:anywhere] max-md:text-base">{work.title}</b>
         </span>
+        {work.isQuit && <QuitChip />}
         <Button type="button" size="sm" variant="secondary" onClick={() => setDialog('overview')} className="w-fit">
           <InfoIcon />
           {t('talk.work.overview')}
@@ -305,9 +318,10 @@ export function RoomSummaryLine({ room }: { room: string | undefined }) {
         isPaused ? t('talk.sum.paused') : null,
         isReportReview ? t('talk.sum.reportReview') : null,
         failed > 0 ? t('talk.sum.failed', { count: failed }) : null,
-        isCalm && total > 0 && done === total ? t('talk.sum.allDone') : null,
-        isCalm && !(total > 0 && done === total) ? t('talk.sum.working', { count: working }) : null,
-        isCalm && !(total > 0 && done === total) ? t('talk.sum.noWait') : null,
+        isCalm && work.isQuit ? t('common.quit') : null,
+        isCalm && !work.isQuit && total > 0 && done === total ? t('talk.sum.allDone') : null,
+        isCalm && !work.isQuit && !(total > 0 && done === total) ? t('talk.sum.working', { count: working }) : null,
+        isCalm && !work.isQuit && !(total > 0 && done === total) ? t('talk.sum.noWait') : null,
       ]
         .filter(Boolean)
         .join(' · ')

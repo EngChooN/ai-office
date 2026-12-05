@@ -129,9 +129,9 @@ export function resultsStats(entries: GalleryEntry[], now: number): ResultsStats
   return s
 }
 
-/** 업무 카드 상태로 본 배지: 카드가 검토 중이면 검토 대기, 끝났거나 카드가 없어졌으면 완료 */
-export function resultBadge(taskStatus: string | undefined): 'review' | 'done' {
-  return taskStatus === 'review' ? 'review' : 'done'
+/** 업무 카드 상태로 본 배지: 카드가 검토 중이면 검토 대기, 대표가 그만둔 기획·함께 닫힌 하위면 그만둠, 끝났거나 카드가 없어졌으면 완료 */
+export function resultBadge(taskStatus: string | undefined, isQuit = false): 'review' | 'done' | 'quit' {
+  return taskStatus === 'review' ? 'review' : isQuit ? 'quit' : 'done'
 }
 
 /** 업무 카드 단계 기록에서 마지막으로 검토를 거쳐 '완료'가 된 시각 (검토 완료) — 대화 지시 카드처럼 검토 없이 끝난 완료는 뺀다 */

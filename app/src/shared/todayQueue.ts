@@ -4,6 +4,7 @@ import type { Approval, EffectVerb, Meeting, MeetingDecision, ProcessRun, Staff,
 import { hintVerbs } from './approvalGuess.ts'
 import { pendingMeetingDecisions } from './meetingDecisions.ts'
 import { countsAsStaff } from './quickChat.ts'
+import { isQuitTask } from './taskQuit.ts'
 
 export type PendingKind = 'failed' | 'approval' | 'question' | 'plan' | 'run' | 'decision' | 'review' | 'external'
 
@@ -106,15 +107,16 @@ export function currentTaskOf(staff: Pick<Staff, 'id' | 'queuedTaskIds'>, tasks:
   return best
 }
 
-/** 기획 카드의 단계 진행 (하위 카드 중 끝난 수 / 전체). 기획이 없거나 하위 카드가 없으면 null */
-export function planProgress(task: Pick<Task, 'plan'>, tasks: readonly Pick<Task, 'id' | 'status'>[]): { done: number; total: number } | null {
+/** 기획 카드의 단계 진행 (하위 카드 중 끝난 수 / 전체 · 그만둔 수 — 그만둔 하위는 끝난 수에 넣지 않는다). 기획이 없거나 하위 카드가 없으면 null */
+export function planProgress(task: Pick<Task, 'plan'>, tasks: readonly Pick<Task, 'id' | 'status' | 'result'>[]): { done: number; total: number; quit: number } | null {
   const ids = task.plan?.childIds
   if (!ids?.length) return null
-  const done = ids.filter((id) => tasks.find((x) => x.id === id)?.status === 'done').length
-  return { done, total: ids.length }
+  const kids = ids.flatMap((id) => tasks.find((x) => x.id === id) ?? [])
+  const quit = kids.filter(isQuitTask).length
+  return { done: kids.filter((x) => x.status === 'done').length - quit, total: ids.length, quit }
 }
 
-/** 완료·보관: 끝난 카드 최근 순 */
+/** 완료·보관: 끝난 카드 최근 순 (그만둔 카드도 들어 있다 — 수는 isDoneNotQuit으로 센다) */
 export const doneTasks = (tasks: readonly Task[]) => tasks.filter((tk) => tk.status === 'done' && !tk.isPractice).sort((a, b) => b.updatedAt - a.updatedAt)
 
 /** 종류별 수 (많음 칩 줄: 전체·실패·승인·질문·검토) */

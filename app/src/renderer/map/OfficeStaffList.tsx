@@ -10,6 +10,7 @@ import { cn } from '@/lib/utils'
 import { useOffice, useViewLevel } from '@/store'
 import { buildFloors } from '@shared/officeLevel'
 import { approvalImpact, currentTaskOf, doneTasks, matchesQuery } from '@shared/todayQueue'
+import { isDoneNotQuit } from '@shared/taskQuit'
 import { approvalHeadline } from '@shared/approvalEffect'
 import { maskSecrets } from '@shared/redact'
 import { roleLabel } from '@shared/roleLabel'
@@ -98,7 +99,8 @@ export function OfficeStaffList({ isLoading = false }: { isLoading?: boolean }) 
 
   const lastDone = useMemo(() => {
     const m = new Map<string, Task>()
-    for (const tk of doneTasks(tasks)) if (tk.assigneeId && !m.has(tk.assigneeId)) m.set(tk.assigneeId, tk)
+    // 그만둔 카드는 '최근 끝낸 일'이 아니다
+    for (const tk of doneTasks(tasks)) if (tk.assigneeId && !m.has(tk.assigneeId) && isDoneNotQuit(tk)) m.set(tk.assigneeId, tk)
     return m
   }, [tasks])
 

@@ -1,7 +1,7 @@
 // 처리 대기 한 건의 목록 줄 글자와 상세 판 — 오늘의 업무·결재함이 같이 쓴다 (시안 report/a/today.js·inbox.js 상세 칸)
 // 결재 버튼은 모두 useDecide를 거친다(누르면 바로 처리 중 → 결과 확인 뒤 완료·실패). 처리해도 상세는 바로 사라지지 않고 완료·실패 상자를 보여 준다
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { AlertCircleIcon, BookOpenIcon, CheckIcon, CircleDotIcon, CopyIcon, HelpCircleIcon, HourglassIcon, PauseIcon, PlayIcon, RotateCcwIcon, SquareIcon, Undo2Icon } from 'lucide-react'
+import { AlertCircleIcon, BookOpenIcon, CheckIcon, CircleDotIcon, CircleMinusIcon, CopyIcon, HelpCircleIcon, HourglassIcon, PauseIcon, PlayIcon, RotateCcwIcon, SquareIcon, Undo2Icon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
 import { Markdown } from '@/components/markdown'
@@ -12,6 +12,7 @@ import { useOffice } from '@/store'
 import type { Approval, ApprovalRecord, Meeting, MeetingDecision, ProcessRun, Staff, Task, WorkState } from '@shared/types'
 import { approvalImpact, planProgress, taskTimeline, wasReviewed, type ApprovalImpact, type PendingItem } from '@shared/todayQueue'
 import { approvalHeadline } from '@shared/approvalEffect'
+import { isQuitTask, stripQuitNote } from '@shared/taskQuit'
 import { alwaysApproveConfirm, alwaysApproveOffer } from '@shared/approvalRules'
 import { maskSecrets } from '@shared/redact'
 import { t, tr, trOr, type TKey } from '@shared/i18n'
@@ -131,15 +132,20 @@ const STATE_TEXT: Record<WorkState, TKey> = {
   done: 'pending.hist.done',
 }
 
-/** 업무 카드 처리 이력 → 줄. 마지막 줄은 지금 단계(진행 중이면 파랑, 끝났으면 초록) */
+/** 업무 카드 처리 이력 → 줄. 마지막 줄은 지금 단계(진행 중이면 파랑, 끝났으면 초록, 그만뒀으면 회색 '그만둠') */
 export function taskHistoryItems(task: Task, extra: TimelineItem[] = []): TimelineItem[] {
   const list = taskTimeline(task)
-  const items: TimelineItem[] = list.map((h, i) => ({
-    at: h.at,
-    // 검토를 거치지 않은 완료(대화 지시 카드 등)는 '대표 검토 완료'가 아니라 그냥 '완료'
-    text: t(h.state === 'done' && list[i - 1]?.state !== 'review' ? 'pending.hist.finished' : STATE_TEXT[h.state]),
-    tone: i === list.length - 1 ? (h.state === 'done' ? 'now' : h.state === 'working' ? 'cur' : undefined) : undefined,
-  }))
+  const isQuit = isQuitTask(task)
+  const items: TimelineItem[] = list.map((h, i) => {
+    const isLast = i === list.length - 1
+    if (isLast && isQuit && h.state === 'done') return { at: h.at, text: t('common.quit'), tone: 'quit' as const }
+    return {
+      at: h.at,
+      // 검토를 거치지 않은 완료(대화 지시 카드 등)는 '대표 검토 완료'가 아니라 그냥 '완료'
+      text: t(h.state === 'done' && list[i - 1]?.state !== 'review' ? 'pending.hist.finished' : STATE_TEXT[h.state]),
+      tone: isLast ? (h.state === 'done' ? 'now' : h.state === 'working' ? 'cur' : undefined) : undefined,
+    }
+  })
   return [...items, ...extra].sort((a, b) => a.at - b.at)
 }
 
@@ -887,14 +893,16 @@ function TaskFiles({ task }: { task: Task }) {
 
 /** 업무 카드 본문 공통: 업무 원문 → 최근 보고 → 첨부 → 처리 이력 */
 function TaskBody({ task, extra }: { task: Task; extra?: TimelineItem[] }) {
+  // 그만둔 카드는 배지가 '그만둠'을 알리니 결과 글 맨 앞 '(그만둠) …' 안내 줄은 걷어 낸다
+  const report = stripQuitNote(task.result).trim()
   return (
     <>
       <DSec title={t('pending.task.original')}>
         <ClampQuote text={task.detail || task.title} />
       </DSec>
-      {task.result && (
+      {report && (
         <DSec title={t('pending.task.report')} side={hhmm(task.updatedAt)}>
-          <ClampMarkdown text={task.result} />
+          <ClampMarkdown text={report} />
         </DSec>
       )}
       <TaskFiles task={task} />
@@ -1116,6 +1124,7 @@ export function RunningDetail({ staff, task, ctx, runs, isPhoneOpen, onBack, cru
 export function DoneTaskDetail({ task, ctx, isJustReviewed, isPhoneOpen, onBack, crumb }: { task: Task; ctx: ViewCtx; isJustReviewed: boolean; isPhoneOpen: boolean; onBack: () => void; crumb: string[] }) {
   const staff = task.assigneeId ? (ctx.staffById.get(task.assigneeId) ?? null) : null
   const kindName = t('pending.tab.done')
+  const isQuit = isQuitTask(task)
   const open = (
     <>
       <Button onClick={() => openResult(task.id)}>{t('pending.seeResults')}</Button>
@@ -1132,10 +1141,20 @@ export function DoneTaskDetail({ task, ctx, isJustReviewed, isPhoneOpen, onBack,
       backLabel={crumb[0]}
       phoneTitle={t('pending.taskDetail')}
       title={task.title}
-      badge={<StatusBadge tone="ok" icon={<CheckIcon className={ICON} />}>{t(isJustReviewed || wasReviewed(task) ? 'pending.badge.reviewDone' : 'pending.badge.done')}</StatusBadge>}
+      badge={
+        isQuit ? (
+          <StatusBadge tone="neutral" icon={<CircleMinusIcon className={ICON} />}>
+            {t('common.quit')}
+          </StatusBadge>
+        ) : (
+          <StatusBadge tone="ok" icon={<CheckIcon className={ICON} />}>
+            {t(isJustReviewed || wasReviewed(task) ? 'pending.badge.reviewDone' : 'pending.badge.done')}
+          </StatusBadge>
+        )
+      }
       staff={staff}
       name={staff?.name}
-      meta={t('pending.meta.doneAt', { when: fmtWhen(task.updatedAt, ctx.now) })}
+      meta={t(isQuit ? 'pending.meta.quitAt' : 'pending.meta.doneAt', { when: fmtWhen(task.updatedAt, ctx.now) })}
       actions={open}
       phoneActions={
         <Button size="lg" onClick={() => openResult(task.id)}>
@@ -1184,6 +1203,7 @@ export function recordMeta(r: ApprovalRecord, now: number): string {
 export function RecordDetail({ r, ctx, isPhoneOpen, onBack, crumb }: { r: ApprovalRecord; ctx: ViewCtx; isPhoneOpen: boolean; onBack: () => void; crumb: string[] }) {
   const staff = ctx.staffById.get(r.staffId) ?? null
   const task = r.taskId ? ctx.tasks.find((x) => x.id === r.taskId) : undefined
+  const isTaskQuit = task ? isQuitTask(task) : false
   const title = recordTitle(r)
   const isOk = r.result === 'approved' || r.result === 'answered'
   const raw = maskSecrets(trOr(r.summaryI18n, r.summary))
@@ -1217,7 +1237,7 @@ export function RecordDetail({ r, ctx, isPhoneOpen, onBack, crumb }: { r: Approv
       }
       top={
         isOk || r.result === 'rejected' ? (
-          <DoneBox icon={<CheckIcon className="size-4" />} title={t(doneKey)} desc={t(r.result === 'approved' ? (task?.status === 'done' ? 'pending.done.recordDoneDesc' : 'pending.done.approvedDesc') : 'pending.done.recordDesc', { name: staff?.name ?? t('pending.someone') })} />
+          <DoneBox icon={<CheckIcon className="size-4" />} title={t(doneKey)} desc={t(r.result === 'approved' ? (isTaskQuit ? 'pending.done.recordQuitDesc' : task?.status === 'done' ? 'pending.done.recordDoneDesc' : 'pending.done.approvedDesc') : 'pending.done.recordDesc', { name: staff?.name ?? t('pending.someone') })} />
         ) : undefined
       }
     >
@@ -1231,7 +1251,7 @@ export function RecordDetail({ r, ctx, isPhoneOpen, onBack, crumb }: { r: Approv
           items={[
             ...(r.requestedAt ? [{ at: r.requestedAt, text: t('pending.hist.requested') }] : []),
             { at: r.decidedAt, text: `${t(RESULT_BADGE[r.result].label)}${r.actor === 'auto' || r.actor === 'rule' ? ` (${t('pending.actor.auto')})` : ''}`, tone: 'now' as const },
-            ...(task ? [{ at: Math.max(task.updatedAt, r.decidedAt), text: t('pending.hist.taskNow', { title: task.title, state: t(STATE_TEXT[task.work?.state ?? (task.status === 'done' ? 'done' : task.status === 'review' ? 'review' : task.status === 'doing' ? 'working' : 'queued')]) }), tone: task.status === 'doing' ? ('cur' as const) : undefined }] : []),
+            ...(task ? [{ at: Math.max(task.updatedAt, r.decidedAt), text: t('pending.hist.taskNow', { title: task.title, state: isTaskQuit ? t('common.quit') : t(STATE_TEXT[task.work?.state ?? (task.status === 'done' ? 'done' : task.status === 'review' ? 'review' : task.status === 'doing' ? 'working' : 'queued')]) }), tone: task.status === 'doing' ? ('cur' as const) : undefined }] : []),
           ]}
         />
       </DSec>

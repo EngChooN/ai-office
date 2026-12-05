@@ -1,7 +1,7 @@
 // 업무 카드 창 (시안 dlg-work.js card·plan·subtasks): 제목·설명·메타 줄, 탭 4개(설명 / 하위 업무 / 보고 / 기획안),
 // 설명 탭은 왼쪽 원문·첨부·결과물 + 오른쪽 사실 칸, 아래 고정 행동 줄(멈추기 | 다시 요청 · 검토 완료 등)
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
-import { CheckIcon, PauseIcon, PlayIcon, PlusIcon, RotateCwIcon, SearchIcon } from 'lucide-react'
+import { CheckIcon, CircleMinusIcon, PauseIcon, PlayIcon, PlusIcon, RotateCwIcon, SearchIcon } from 'lucide-react'
 import { useShallow } from 'zustand/react/shallow'
 import { Button } from '@/components/ui/button'
 import { Chip } from '@/components/ui/chip'
@@ -17,6 +17,7 @@ import { useOffice } from '@/store'
 import { findRoom } from '@shared/chatRooms'
 import { fmtDate, t, type TKey } from '@shared/i18n'
 import { workStateOf } from '@shared/workWait'
+import { isQuitTask, stripQuitNote } from '@shared/taskQuit'
 import type { Task, TaskHistoryNote } from '@shared/types'
 import { useChatGroups } from '../chatRoomHooks'
 import { formatCost, formatTokens, useNow } from '../status'
@@ -103,7 +104,7 @@ export function TaskCardDialog({ taskId, initialTab, open, onOpenChange }: { tas
   const subStats = subtaskStats(children)
   const desc =
     tab === 'sub' && children.length > 0
-      ? `${t('wk.sub.desc', { n: subStats.all, d: subStats.done + subStats.review })}${subStats.failed ? ` · ${t('wk.sub.descFail', { f: subStats.failed })}` : ''}`
+      ? `${t('wk.sub.desc', { n: subStats.all, d: subStats.done + subStats.review })}${subStats.failed ? ` · ${t('wk.sub.descFail', { f: subStats.failed })}` : ''}${subStats.quit ? ` · ${t('common.quitCount', { n: subStats.quit })}` : ''}`
       : isPlanWaiting && plan
         ? t('wk.plan.desc', { name: subj(assignee?.name ?? ''), n: plan.subtasks.length })
         : firstLine(task.detail) || undefined
@@ -169,10 +170,11 @@ export function TaskCardDialog({ taskId, initialTab, open, onOpenChange }: { tas
           </Button>
         </>
       )
-    else if (state === 'done')
+    // 그만둔 카드는 다시 요청하지 않는다 — 그만둔 기획이 다시 움직이면 안 된다 (누를 것이 없으면 아래 버튼 줄도 비운다)
+    else if (state === 'done' && ((task.assigneeId && badge !== 'quit') || task.artifacts?.length))
       actions = (
         <>
-          {task.assigneeId && (
+          {task.assigneeId && badge !== 'quit' && (
             <Button variant="outline" onClick={() => openRework(task.id)}>
               {t('wk.act.rework')}
             </Button>
@@ -227,8 +229,8 @@ export function TaskCardDialog({ taskId, initialTab, open, onOpenChange }: { tas
   )
 }
 
-/** 보고 횟수 — 검토로 넘어간 기록 수 (기록이 없어도 보고 글이 있으면 1) */
-const reportCount = (task: Task) => Math.max((task.history ?? []).filter((h) => h.state === 'review').length, task.result ? 1 : 0)
+/** 보고 횟수 — 검토로 넘어간 기록 수 (기록이 없어도 보고 글이 있으면 1 — '(그만둠)' 안내 줄만 있으면 보고가 아니다) */
+const reportCount = (task: Task) => Math.max((task.history ?? []).filter((h) => h.state === 'review').length, stripQuitNote(task.result ?? '').trim() ? 1 : 0)
 
 const firstLine = (s: string) => {
   const line = s.split('\n').find((l) => l.trim())?.trim() ?? ''
@@ -244,15 +246,19 @@ function DescTab({ task, parent, children_, onSub }: { task: Task; parent: Task 
   const groups = useChatGroups()
   const chatRoom = task.fromChat?.room ?? task.room
   const roomName = hasTaskChat(task) ? (findRoom(chatRoom || undefined, teams, labs, groups)?.name ?? t('chat.room.allName')) : ''
-  const prog = planProgress(task, children_) ?? (children_.length ? { total: children_.length, done: children_.filter((c) => c.status === 'done' || c.status === 'review').length } : null)
+  const quitKids = children_.filter(isQuitTask).length
+  const prog = planProgress(task, children_) ?? (children_.length ? { total: children_.length, done: children_.filter((c) => c.status === 'done' || c.status === 'review').length - quitKids, quit: quitKids } : null)
   const failed = isFailed(task)
   const rows: [ReactNode, ReactNode][] = [
     [t('wk.fact.assignee'), assignee?.name ?? t('wk.meta.none')],
-    [t('wk.fact.stage'), t(STAGE_KEY[workStateOf(task)])],
+    [t('wk.fact.stage'), isQuitTask(task) ? t('common.quit') : t(STAGE_KEY[workStateOf(task)])],
   ]
   if (lab) rows.push([t('wk.fact.project'), lab.name])
   if (team) rows.push([t('wk.fact.team'), team.name])
-  if (prog) rows.push([t('wk.fact.sub'), <LinkButton onClick={onSub}>{t('wk.fact.subVal', { n: prog.total, d: prog.done })} ›</LinkButton>])
+  if (prog) rows.push([t('wk.fact.sub'), <LinkButton onClick={onSub}>
+          {t('wk.fact.subVal', { n: prog.total, d: prog.done })}
+          {prog.quit > 0 && ` · ${t('common.quitCount', { n: prog.quit })}`} ›
+        </LinkButton>])
   if (parent) rows.push([t('wk.fact.parent'), <LinkButton onClick={() => openWorkCard(parent.id)}>{parent.title} ›</LinkButton>])
   if (roomName) rows.push([t('wk.fact.chat'), <LinkButton onClick={() => openTaskChat(task)}>{roomName} ›</LinkButton>])
   rows.push([t('wk.fact.created'), fmtDate(task.createdAt, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false })])
@@ -293,11 +299,13 @@ const HISTORY_NOTE_KEY = { assigneeLeft: 'officeMsg.taskAssigneeLeft', rework: '
 
 function ReportTab({ task }: { task: Task }) {
   const history = task.history ?? []
+  // '(그만둠) …' 안내 줄은 걷는다 — 그만둠 표시는 머리 배지가 한다
+  const result = stripQuitNote(task.result ?? '').trim()
   return (
     <>
-      {task.result ? (
+      {result ? (
         <Quote>
-          <Markdown>{task.result}</Markdown>
+          <Markdown>{result}</Markdown>
         </Quote>
       ) : (
         <p className="text-muted-foreground text-sm phone:text-base">{t('wk.card.noReport')}</p>
@@ -371,12 +379,13 @@ function PlanTab({ task, feedback, setFeedback, isWaiting, children }: { task: T
   )
 }
 
-const SUB_BADGE: Record<Exclude<SubFilter, 'all'>, { cls: string; key: 'wk.badge.failed' | 'wk.stage.working' | 'wk.stage.review' | 'wk.stage.queued' | 'wk.stage.done' }> = {
+const SUB_BADGE: Record<Exclude<SubFilter, 'all'>, { cls: string; key: 'wk.badge.failed' | 'wk.stage.working' | 'wk.stage.review' | 'wk.stage.queued' | 'wk.stage.done' | 'common.quit' }> = {
   failed: { cls: 'bg-(--err-bg) text-(--err)', key: 'wk.badge.failed' },
   working: { cls: 'bg-(--sel) text-(--primary-press)', key: 'wk.stage.working' },
   review: { cls: 'bg-(--sel) text-(--primary-press)', key: 'wk.stage.review' },
   todo: { cls: 'bg-(--fill) text-muted-foreground', key: 'wk.stage.queued' },
   done: { cls: 'bg-(--ok-bg) text-(--ok)', key: 'wk.stage.done' },
+  quit: { cls: 'bg-(--fill) text-muted-foreground', key: 'common.quit' },
 }
 
 /** 하위 업무 (시안 subtasks): 진행 막대 + 상태 칩 + 찾기 + 줄(실패가 맨 위, 실패 줄엔 다시 시도) */
@@ -401,6 +410,7 @@ function SubtasksTab({ list }: { list: Task[] }) {
     ['todo', t('wk.sub.todo', { n: stats.todo })],
     ['review', t('wk.sub.review', { n: stats.review })],
     ['done', t('wk.sub.done', { n: stats.done })],
+    ['quit', t('wk.sub.quit', { n: stats.quit })],
   ]
   return (
     <>
@@ -408,7 +418,9 @@ function SubtasksTab({ list }: { list: Task[] }) {
         <div className="h-1.5 overflow-hidden rounded-[3px] bg-(--fill)" role="img" aria-label={t('wk.sub.desc', { n: stats.all, d: done })}>
           <i className="bg-primary block h-full" style={{ width: `${Math.round((done / stats.all) * 100)}%` }} />
         </div>
-        <p className="text-muted-foreground mt-1 mb-0 text-[13px] phone:text-base">{t('wk.sub.summary', { d: done, n: stats.all, w: stats.working, f: stats.failed })}</p>
+        <p className="text-muted-foreground mt-1 mb-0 text-[13px] phone:text-base">{t('wk.sub.summary', { d: done, n: stats.all, w: stats.working, f: stats.failed })}
+          {stats.quit > 0 && ` · ${t('common.quitCount', { n: stats.quit })}`}
+        </p>
       </div>
       <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
         {chips
@@ -433,17 +445,20 @@ function SubtasksTab({ list }: { list: Task[] }) {
           {shown.map((tk, i) => {
             const kind = subKind(tk)
             const who = staff.find((s) => s.id === tk.assigneeId)?.name ?? t('wk.meta.none')
-            const when = kind === 'failed' ? (tk.failure?.reason ?? '') : kind === 'done' ? t('wk.meta.doneAt', { time: clockLabel(lastAt(tk, 'done') || tk.updatedAt, now) }) : kind === 'working' ? t('wk.meta.working', { time: sinceLabel(lastAt(tk, 'working') || tk.updatedAt, now) }) : t(STAGE_KEY[workStateOf(tk)])
+            const when = kind === 'failed' ? (tk.failure?.reason ?? '') : kind === 'done' ? t('wk.meta.doneAt', { time: clockLabel(lastAt(tk, 'done') || tk.updatedAt, now) }) : kind === 'quit' ? t('wk.meta.quitAt', { time: clockLabel(lastAt(tk, 'done') || tk.updatedAt, now) }) : kind === 'working' ? t('wk.meta.working', { time: sinceLabel(lastAt(tk, 'working') || tk.updatedAt, now) }) : t(STAGE_KEY[workStateOf(tk)])
             return (
               <div key={tk.id} className={cn('flex min-h-[52px] min-w-0 flex-wrap items-center gap-2.5 border-t border-(--line) px-3 py-2 first:border-t-0')}>
                 <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-(--surface) text-xs font-bold">{i + 1}</span>
                 <div className="min-w-0 flex-[1_1_180px]">
-                  <button type="button" onClick={() => openWorkCard(tk.id)} className={cn('focus-ring block rounded-sm text-left text-sm leading-5 font-semibold [overflow-wrap:anywhere] hover:underline phone:text-base phone:leading-6', kind === 'done' && 'text-muted-foreground')}>
+                  <button type="button" onClick={() => openWorkCard(tk.id)} className={cn('focus-ring block rounded-sm text-left text-sm leading-5 font-semibold [overflow-wrap:anywhere] hover:underline phone:text-base phone:leading-6', (kind === 'done' || kind === 'quit') && 'text-muted-foreground')}>
                     {tk.title}
                   </button>
                   <span className="text-muted-foreground block text-xs leading-[18px] phone:text-sm phone:leading-[22px]">{t('wk.sub.rowMeta', { name: who, state: when })}</span>
                 </div>
-                <span className={cn('inline-flex h-6 items-center rounded-full px-2.5 text-xs font-semibold', SUB_BADGE[kind].cls)}>{t(SUB_BADGE[kind].key)}</span>
+                <span className={cn('inline-flex h-6 items-center gap-1 rounded-full px-2.5 text-xs font-semibold whitespace-nowrap', SUB_BADGE[kind].cls)}>
+                  {kind === 'quit' && <CircleMinusIcon aria-hidden className="size-3.5" />}
+                  {t(SUB_BADGE[kind].key)}
+                </span>
                 {kind === 'failed' && tk.assigneeId && (
                   <Button variant="ghost" onClick={() => void runWork(tk.title, () => window.office.assignTask(tk.id, tk.assigneeId!))}>
                     <RotateCwIcon />

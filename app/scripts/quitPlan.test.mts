@@ -7,6 +7,7 @@ import path from 'node:path'
 import { register } from 'node:module'
 import { after, afterEach, beforeEach, test } from 'node:test'
 import type { Task } from '../src/shared/types.ts'
+import { isQuitTask } from '../src/shared/taskQuit.ts'
 
 const root = fs.mkdtempSync(path.join(os.tmpdir(), 'quit-plan-'))
 process.env.HOME = path.join(root, 'home')
@@ -159,6 +160,12 @@ test('[멈추기] → [그만두기]: 남은 하위 업무와 기획이 닫히�
   assert.equal(task(c2).failure, undefined)
   assert.ok(chatTexts().some((x) => x.includes('"애니메이션 4종" 기획을 그만뒀어요')), '그만둠 안내')
   assert.equal(chatTexts().filter((x) => x.includes('기획을 멈췄어요')).length, pausedMsgs, '그만두며 멈춤 안내를 또 띄우지 않는다')
+  // '그만둠' 표시 (12-06): 기획·진행 못 한 하위는 그만둠, 보고까지 낸 하위는 완료 — 일일 보고 글도 같은 기준
+  assert.deepEqual([isQuitTask(p), isQuitTask(task(c1)), isQuitTask(task(c2))], [true, false, true])
+  const report = office.dailyReport(Date.now())
+  assert.match(report, /- \[그만둠\] 애니메이션 4종/)
+  assert.ok(report.includes(`- [완료] ${task(c1).title}`), '보고까지 낸 하위는 완료')
+  assert.ok(report.includes(`- [그만둠] ${task(c2).title}`))
   // 멈추기 전부터 돌던 직원 턴이 늦게 끝나도 닫힌 카드는 그대로
   rt(b).sdk({ type: 'result', subtype: 'success', is_error: false, result: '늦은 결과', num_turns: 1, total_cost_usd: 0, modelUsage: {} })
   await settle()

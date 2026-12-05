@@ -36,6 +36,14 @@ const snap = (over: object = {}) =>
 test('숫자: 끝난 업무(검토 대기 포함)·질문 뺀 결재·오류 직원', () => {
   assert.deepEqual(briefCounts(snap(), 150), { done: 2, approvals: 2, errors: 1 })
 })
+test('대표가 그만둔 기획·함께 닫힌 하위는 끝낸 일로 세지 않는다', () => {
+  const tasks = [
+    { updatedAt: 200, status: 'done', plan: { quitAt: 200 }, result: '' },
+    { updatedAt: 200, status: 'done', result: '(그만둠) 대표가 기획을 그만둬 진행하지 않았어요.' },
+    { updatedAt: 200, status: 'done', result: '보고: 다 했어요' },
+  ]
+  assert.equal(briefCounts(snap({ tasks }), 150).done, 1)
+})
 test('아무것도 없으면 빈 것으로', () => {
   assert.equal(isBriefEmpty(briefCounts({ tasks: [], staff: [] }, 0)), true)
 })

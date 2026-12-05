@@ -78,6 +78,7 @@ export default {
   'pending.meta.rejectNotSent': { ko: '{time} 반려를 전하지 못함', en: '{time} rejection not delivered', ja: '{time} 差し戻しを届けられず', zh: '{time} 驳回未送达' },
   'pending.meta.for': { ko: '{dur}째', en: 'for {dur}', ja: '{dur}経過', zh: '已进行 {dur}' },
   'pending.meta.doneAt': { ko: '{when} 완료', en: 'done {when}', ja: '{when} 完了', zh: '{when} 完成' },
+  'pending.meta.quitAt': { ko: '{when} 그만둠', en: 'dropped {when}', ja: '{when} 中止', zh: '{when} 放弃' },
 
   // ── 처리 이력 ──
   'pending.hist.queued': { ko: '할 일에 넣음', en: 'Added to to-do', ja: 'やることに追加', zh: '加入待办' },
@@ -153,6 +154,7 @@ export default {
   'pending.done.canceled': { ko: '처리 전에 끝난 결재예요', en: 'This ended before a decision', ja: '処理前に終わった決裁です', zh: '此审批在处理前已结束' },
   'pending.done.recordDesc': { ko: '{name}에게 결과를 전했어요. 이 결재는 완료·보관에 남아요.', en: 'The result was delivered to {name}. This decision stays in Done & archived.', ja: '{name}に結果を伝えました。この決裁は完了・保管に残ります。', zh: '已将结果转达给 {name}。此审批保留在“已完成·归档”中。' },
   'pending.done.recordDoneDesc': { ko: '{name}이(가) 이 업무를 끝냈어요. 결과는 보고·결과물에 모여 있어요.', en: '{name} has finished this task. The results are in Reports & results.', ja: '{name}がこの業務を終えました。結果は報告・成果物にあります。', zh: '{name} 已完成此任务。结果汇总在“报告·成果”中。' },
+  'pending.done.recordQuitDesc': { ko: '대표가 기획을 그만둬 이 업무는 진행하지 않았어요.', en: 'You dropped the plan, so this task was not carried out.', ja: '代表が企画を中止したため、この業務は進めませんでした。', zh: '您放弃了该计划，因此此任务未继续进行。' },
   'pending.done.planApproved': { ko: '기획을 승인했어요', en: 'Plan approved', ja: '企画を承認しました', zh: '已批准计划' },
   'pending.done.planApprovedDesc': { ko: '{name}이(가) 1단계부터 시작해요. 진행 상황은 오늘의 업무 진행 중에서 볼 수 있어요.', en: '{name} starts from step 1. You can follow it under In progress on Today.', ja: '{name}が1段階目から始めます。進み具合は今日の業務の進行中で見られます。', zh: '{name} 将从第 1 步开始。可在“今日任务”的进行中查看进度。' },
   'pending.done.planRevised': { ko: '다시 요청했어요', en: 'Asked to redo', ja: 'やり直しを依頼しました', zh: '已要求重做' },

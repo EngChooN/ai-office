@@ -2,7 +2,7 @@
 // 목록: 처리 대기(내가 할 일) → 작성하던 업무 지시(이어서 하기) → 진행 중(AI가 하는 일). 오른쪽(넓은 PC): 사무실 숫자 · 최근 결과.
 // 상세: 고른 줄(처리 대기는 결재함과 같은 상세 부품). 폰은 목록 1칸, 상세는 새 화면(뒤로 '오늘').
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { AlertCircleIcon, CheckIcon, CoffeeIcon, FilterIcon, HourglassIcon, PlayIcon, PlusIcon, RotateCcwIcon, SearchIcon, SendIcon, UserPlusIcon } from 'lucide-react'
+import { AlertCircleIcon, CheckIcon, CircleMinusIcon, CoffeeIcon, FilterIcon, HourglassIcon, PlayIcon, PlusIcon, RotateCcwIcon, SearchIcon, SendIcon, UserPlusIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Chip } from '@/components/ui/chip'
 import { Input } from '@/components/ui/input'
@@ -14,6 +14,7 @@ import { cn } from '@/lib/utils'
 import { useOffice, useWorkMode } from '@/store'
 import type { Staff, Task } from '@shared/types'
 import type { GalleryEntry } from '@shared/gallery'
+import { isDoneNotQuit, isQuitTask } from '@shared/taskQuit'
 import { countKinds, currentTaskOf, doneTasks, matchesQuery, officeCounts, pendingQueue, planProgress, runningStaff, wasReviewed, type PendingItem, type PendingKind } from '@shared/todayQueue'
 import { countsAsStaff } from '@shared/quickChat'
 import { fmtDate, t } from '@shared/i18n'
@@ -52,6 +53,8 @@ export function TodayPage() {
   const hiddenReal = useMemo(() => (isPractice ? pendingQueue({ staff, tasks, runs, meetings }).length : 0), [staff, tasks, runs, meetings, isPractice])
   const running = useMemo(() => (isPractice ? [] : runningStaff(staff)), [staff, isPractice])
   const done = useMemo(() => (isPractice ? [] : doneTasks(tasks)), [tasks, isPractice])
+  // 완료 수는 그만둔 카드를 빼고 센다 (목록에는 회색 '그만둠'으로 남는다)
+  const doneCount = useMemo(() => done.filter(isDoneNotQuit).length, [done])
   const ctx: ViewCtx = { staffById, tasks, now }
 
   const [tab, setTab] = useState<Tab>('today')
@@ -93,6 +96,7 @@ export function TodayPage() {
   const shownItems = items.filter((it) => (!kindsOn || kindsOn.includes(it.kind)) && (!owner || it.staffId === owner) && matchesQuery([itemView(it, ctx).title, nameOf(it.staffId)], query))
   const shownRunning = running.filter((s) => (!owner || s.id === owner) && matchesQuery([s.name, s.activity, currentTaskOf(s, tasks)?.title], query))
   const shownDone = done.filter((tk) => (!owner || tk.assigneeId === owner) && matchesQuery([tk.title, nameOf(tk.assigneeId)], query))
+  const shownQuit = shownDone.filter(isQuitTask).length
   const isFolded = !isAllShown && shownItems.length > PEND_FOLD
   const visibleItems = isFolded ? shownItems.slice(0, PEND_SHOWN) : shownItems
   const failed = items.filter((x) => x.kind === 'failed')
@@ -215,7 +219,7 @@ export function TodayPage() {
             }}
             options={[
               { value: 'today', label: t('today.tab.today'), n: items.length + running.length },
-              { value: 'done', label: t('pending.tab.done'), n: done.length },
+              { value: 'done', label: t('pending.tab.done'), n: doneCount },
             ]}
           />
           {tab === 'today' ? (
@@ -253,20 +257,33 @@ export function TodayPage() {
             </>
           ) : (
             <>
-              <SectionHead title={t('pending.tab.done')} n={shownDone.length} note={t('today.doneNote')} />
+              <SectionHead title={t('pending.tab.done')} n={shownDone.length - shownQuit} note={shownQuit > 0 ? `${t('today.doneNote')} · ${t('common.quitCount', { n: shownQuit })}` : t('today.doneNote')} />
               {shownDone.length > 0 ? (
                 <div className="mt-1">
-                  {shownDone.slice(0, doneLimit).map((tk) => (
-                    <Row
-                      key={tk.id}
-                      face={<Face staff={tk.assigneeId ? staffById.get(tk.assigneeId) : null} />}
-                      title={tk.title}
-                      badge={<StatusBadge tone="ok" icon={<CheckIcon className="size-3" />}>{t(wasReviewed(tk) ? 'pending.badge.reviewDone' : 'pending.badge.done')}</StatusBadge>}
-                      meta={<span>{[nameOf(tk.assigneeId), t('pending.meta.doneAt', { when: fmtWhen(tk.updatedAt, now) })].filter(Boolean).join(' · ')}</span>}
-                      isSelected={cur?.kind === 'done' && cur.taskId === tk.id}
-                      onClick={() => open({ kind: 'done', taskId: tk.id })}
-                    />
-                  ))}
+                  {shownDone.slice(0, doneLimit).map((tk) => {
+                    const isQuit = isQuitTask(tk)
+                    return (
+                      <Row
+                        key={tk.id}
+                        face={<Face staff={tk.assigneeId ? staffById.get(tk.assigneeId) : null} />}
+                        title={tk.title}
+                        badge={
+                          isQuit ? (
+                            <StatusBadge tone="neutral" icon={<CircleMinusIcon className="size-3" />}>
+                              {t('common.quit')}
+                            </StatusBadge>
+                          ) : (
+                            <StatusBadge tone="ok" icon={<CheckIcon className="size-3" />}>
+                              {t(wasReviewed(tk) ? 'pending.badge.reviewDone' : 'pending.badge.done')}
+                            </StatusBadge>
+                          )
+                        }
+                        meta={<span>{[nameOf(tk.assigneeId), t(isQuit ? 'pending.meta.quitAt' : 'pending.meta.doneAt', { when: fmtWhen(tk.updatedAt, now) })].filter(Boolean).join(' · ')}</span>}
+                        isSelected={cur?.kind === 'done' && cur.taskId === tk.id}
+                        onClick={() => open({ kind: 'done', taskId: tk.id })}
+                      />
+                    )
+                  })}
                 </div>
               ) : (
                 <PaneNote>{t('today.noDone')}</PaneNote>

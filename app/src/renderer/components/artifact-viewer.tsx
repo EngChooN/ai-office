@@ -7,6 +7,7 @@ import { NativeSelect } from '@/components/ui/select'
 import { Markdown } from '@/components/markdown'
 import type { ArtifactInfo, ArtifactRef, ArtifactView } from '@shared/types'
 import { t } from '@shared/i18n'
+import { stripQuitNote } from '@shared/taskQuit'
 import { IS_REMOTE_SCREEN } from '@/shell'
 import { useOffice } from '@/store'
 import { clockLabel, Quote, Section } from '@/features/work/parts'
@@ -192,10 +193,10 @@ function ViewerBody({ artifact }: { artifact: ViewerArtifact }) {
                 </span>
               </Section>
             )}
-            {task?.result && (
+            {task?.result && stripQuitNote(task.result).trim() && (
               <Section title={t('artifact.reportBody')}>
                 <Quote className="line-clamp-6">
-                  <Markdown>{task.result}</Markdown>
+                  <Markdown>{stripQuitNote(task.result).trim()}</Markdown>
                 </Quote>
               </Section>
             )}

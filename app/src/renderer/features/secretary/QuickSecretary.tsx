@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
-import { SearchIcon } from 'lucide-react'
+import { CircleMinusIcon, SearchIcon } from 'lucide-react'
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { MOD_KEY } from '@/lib/platform'
@@ -8,6 +9,7 @@ import { useOffice } from '@/store'
 import { IS_TOUCH } from '@/shell'
 import { findHits, type QuickHit as Hit } from '@shared/secretaryShelf'
 import { roleLabel } from '@shared/roleLabel'
+import { isQuitTask } from '@shared/taskQuit'
 import { EMPTY_SECRETARY, type TaskStatus } from '@shared/types'
 import { t, type TKey } from '@shared/i18n'
 import { Avatar } from '../StaffCard'
@@ -19,6 +21,7 @@ import { openWorkCard } from '@/features/work/workUi'
 // 빠른 비서 ⌘K (시안 secretary.js progress): 어느 화면에서나 — 글을 치면 맞는 업무·직원 3줄, 그 아래 '비서에게 시키기'(Enter),
 // 이번에 연 뒤의 대화. 바꾸는 일(확인 카드)은 비서 화면에서 승인한다 — [비서 화면에서 이어 보기]는 늘 보인다. 폰은 아래 시트
 
+// 그만둔 카드(status 'done')는 줄에서 회색 '그만둠'으로 따로 보인다 (isQuitTask)
 const TASK_BADGE: Record<TaskStatus, { tone: Tone; key: TKey }> = {
   doing: { tone: 'info', key: 'v2sec.task.doing' },
   review: { tone: 'wait', key: 'v2sec.task.review' },
@@ -183,7 +186,14 @@ export function QuickSecretary() {
                           <span className="text-muted-foreground mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs phone:text-base">
                             {h.kind === 'task' ? (
                               <>
-                                <StateBadge tone={TASK_BADGE[h.task.status].tone}>{t(TASK_BADGE[h.task.status].key)}</StateBadge>
+                                {isQuitTask(h.task) ? (
+                                  <Badge variant="neutral" className="phone:h-auto phone:min-h-6 phone:text-base">
+                                    <CircleMinusIcon aria-hidden className="size-3 shrink-0" />
+                                    {t('common.quit')}
+                                  </Badge>
+                                ) : (
+                                  <StateBadge tone={TASK_BADGE[h.task.status].tone}>{t(TASK_BADGE[h.task.status].key)}</StateBadge>
+                                )}
                                 <span>{h.who ? t('v2sec.quick.taskMeta', { name: h.who.name }) : t('v2sec.quick.noAssignee')}</span>
                               </>
                             ) : (

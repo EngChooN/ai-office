@@ -125,6 +125,7 @@ import { addUnread, clearUnread, unreadOf, type UnreadReports } from '../shared/
 import { planBoardCleanup, selectDoneToDelete, type BoardCleanupPlan, type DeleteTasksCond } from '../shared/boardCleanup'
 import { APP_ASK_PREFIX, OneShotAllow, isPersistable, restoredInstruction, splitRestorable, toPending, toRestoredApproval, withPending, withoutPending, type PendingApproval } from './pendingApprovals.ts'
 import { chatReviewsToSettle, closedPlan, finishedStatusOf, isRunningPlan, orphanTasksOnStart, plansToAdvanceOnStart, shouldReopenForAnswer, tasksToReturnToTodo } from '../shared/taskResume'
+import { isQuitTask } from '../shared/taskQuit'
 import { remoteSafeEquipment } from '../shared/staffPack'
 import * as shopGrid from './shopGrid'
 import { MAX_FLOORS, meetingRoomOf } from '../shared/officeLevel'
@@ -6346,7 +6347,8 @@ ${m.summary}`, teamId: this.teamOf(chair.id)?.id ?? null, labId: lab?.id ?? null
     const doneTasks = [...this.tasks.values()].filter((t) => t.updatedAt >= since && t.updatedAt < until && (t.status === 'review' || t.status === 'done'))
     if (doneTasks.length) {
       lines.push(tr('report.board'))
-      for (const t of doneTasks) lines.push(`- [${t.status === 'done' ? tr('report.done') : tr('report.review')}] ${t.title}`)
+      // 대표가 [그만두기]로 닫은 기획·함께 닫힌 하위 업무는 완료가 아니라 [그만둠]
+      for (const t of doneTasks) lines.push(`- [${isQuitTask(t) ? tr('common.quit') : t.status === 'done' ? tr('report.done') : tr('report.review')}] ${t.title}`)
       lines.push('')
     }
     lines.push(tr('report.totalCost', { cost: `$${total.toFixed(3)}` }))

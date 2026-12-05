@@ -1,6 +1,6 @@
 // 업무 보드·업무 창이 같이 쓰는 작은 조각 (시안 report/a/board.js·dlg-work.js)
 import type { ReactNode } from 'react'
-import { CheckIcon, CircleAlertIcon, PauseIcon, RotateCcwIcon, InboxIcon } from 'lucide-react'
+import { CheckIcon, CircleAlertIcon, CircleMinusIcon, PauseIcon, RotateCcwIcon, InboxIcon } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { DuoIcon } from '@/components/duo-icon'
 import { cn } from '@/lib/utils'
@@ -40,14 +40,16 @@ export function clockLabel(ts: number, now = Date.now()): string {
  * 5단계 막대: 지난 단계 연파랑, 지금 단계 진파랑 + 굵게 + 점(색만으로 구분하지 않음), 남은 단계 회색.
  * 단계마다 이름 길이만큼 자리를 줘서 이름이 잘리지 않는다 (폰 16px 한 줄, 사이 12px)
  */
-export function StageBar({ index, className }: { index: number; className?: string }) {
+export function StageBar({ index, quit, className }: { index: number; quit?: boolean; className?: string }) {
   const now = STAGES[index] ?? 'queued'
+  // 그만둔 카드: '완료'에 불이 들어오지 않게 모든 단계를 회색으로 (그만둠 표시는 배지가 한다)
+  const at = quit ? -1 : index
   return (
-    <ol aria-label={t('wk.stage.aria', { stage: t(STAGE_KEY[now]) })} className={cn('grid min-w-0 grid-cols-[repeat(5,minmax(max-content,1fr))] gap-x-1.5 gap-y-1 phone:gap-x-3', className)}>
+    <ol aria-label={quit ? t('common.quit') : t('wk.stage.aria', { stage: t(STAGE_KEY[now]) })} className={cn('grid min-w-0 grid-cols-[repeat(5,minmax(max-content,1fr))] gap-x-1.5 gap-y-1 phone:gap-x-3', className)}>
       {STAGES.map((s, i) => (
-        <li key={s} aria-current={i === index ? 'step' : undefined} className={cn('text-muted-foreground text-center text-xs leading-[18px] whitespace-nowrap phone:text-base phone:leading-6', i === index && 'text-primary font-bold')}>
-          <span aria-hidden className={cn('mb-1.5 block h-1.5 rounded-[3px]', i === index ? 'bg-primary' : i < index ? 'bg-primary/45' : 'bg-[rgba(118,118,128,.2)]')} />
-          {i === index && <span aria-hidden>● </span>}
+        <li key={s} aria-current={i === at ? 'step' : undefined} className={cn('text-muted-foreground text-center text-xs leading-[18px] whitespace-nowrap phone:text-base phone:leading-6', i === at && 'text-primary font-bold')}>
+          <span aria-hidden className={cn('mb-1.5 block h-1.5 rounded-[3px]', i === at ? 'bg-primary' : i < at ? 'bg-primary/45' : 'bg-[rgba(118,118,128,.2)]')} />
+          {i === at && <span aria-hidden>● </span>}
           {t(STAGE_KEY[s])}
         </li>
       ))}
@@ -58,6 +60,13 @@ export function StageBar({ index, className }: { index: number; className?: stri
 /** 상태 배지 (시안: 대기 / 진행 중 / ● 대표 답 기다림 / 검토 / ✓ 완료, 실패·다시 요청·기획 상태) */
 export function WorkBadge({ kind, pausedAt, hasAssignee = true }: { kind: BadgeKind; pausedAt?: number; hasAssignee?: boolean }) {
   switch (kind) {
+    case 'quit':
+      return (
+        <Badge variant="neutral">
+          <CircleMinusIcon />
+          {t('common.quit')}
+        </Badge>
+      )
     case 'failed':
       return (
         <Badge variant="err">

@@ -134,7 +134,7 @@ export const BoardCard = memo(function BoardCard({ task, parent, subtasks, assig
           </h3>
           <FaceName staff={assignee}>{metaText(task, badge, now) && ` · ${metaText(task, badge, now)}`}</FaceName>
         </div>
-        <StageBar index={stageIndex(task)} className="order-3 @min-[640px]/page:order-none @min-[640px]/page:col-span-2 @min-[640px]/page:row-start-2 @min-[1060px]/page:col-span-1 @min-[1060px]/page:col-start-2 @min-[1060px]/page:row-start-1" />
+        <StageBar index={stageIndex(task)} quit={badge === 'quit'} className="order-3 @min-[640px]/page:order-none @min-[640px]/page:col-span-2 @min-[640px]/page:row-start-2 @min-[1060px]/page:col-span-1 @min-[1060px]/page:col-start-2 @min-[1060px]/page:row-start-1" />
         {actions.length > 0 && (
           <div className="order-2 flex min-w-0 flex-wrap justify-end gap-2 @min-[640px]/page:order-none @min-[640px]/page:col-start-2 @min-[640px]/page:row-start-1 @min-[640px]/page:max-w-80 @min-[1060px]/page:col-start-3 max-[639px]:[&>button]:flex-auto phone:[&>button]:flex-auto">
             {actions.map((a) => (
@@ -171,6 +171,7 @@ export const BoardCard = memo(function BoardCard({ task, parent, subtasks, assig
           </div>
           <span className="text-muted-foreground text-[13px] leading-5 phone:text-sm">
             {t('wk.prog.sub', { done: prog.done, total: prog.total })}
+            {prog.quit > 0 && ` · ${t('common.quitCount', { n: prog.quit })}`}
             {planTeam(task) > 0
               ? ` · ${t('wk.meta.planTeam', { n: planTeam(task) })}`
               : subtasks.length > 0 && ` · ${t('wk.prog.recent', { time: clockLabel(Math.max(...subtasks.map((c) => c.updatedAt)), now) })}`}
@@ -206,6 +207,7 @@ function metaText(task: Task, badge: ReturnType<typeof badgeOf>, now: number): s
       return now - at < 60_000 ? t('wk.meta.reportedNow') : t('wk.meta.reported', { time: sinceLabel(at, now) })
     }
     case 'done':
+      if (badge === 'quit') return t('wk.meta.quitAt', { time: clockLabel(lastAt(task, 'done') || task.updatedAt, now) })
       return t('wk.meta.doneAt', { time: clockLabel(lastAt(task, 'done') || task.updatedAt, now) })
   }
 }

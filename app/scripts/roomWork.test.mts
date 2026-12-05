@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { RECENT_MS, roomWork, taskRowState } from '../src/shared/roomWork.ts'
 import type { Task } from '../src/shared/types.ts'
+import officeMsg from '../src/shared/i18n/dict/officeMsg.ts'
 
 const NOW = 1_800_000_000_000
 const card = (p: Partial<Task> & { id: string }): Task =>
@@ -12,6 +13,7 @@ const noLab = () => undefined
 
 test('줄 상태: 완료·실패·대표 답 기다림·검토·진행·시작 전', () => {
   assert.equal(taskRowState({ status: 'done' }), 'done')
+  assert.equal(taskRowState({ status: 'done', result: officeMsg['officeMsg.planQuitChild'].en }), 'quit')
   assert.equal(taskRowState({ status: 'todo', failure: { at: 1, reason: 'x' } }), 'failed')
   assert.equal(taskRowState({ status: 'doing', work: { state: 'awaitingUser', waitingSince: 1, reviewCommit: null } }), 'waiting')
   assert.equal(taskRowState({ status: 'review' }), 'review')
@@ -96,19 +98,37 @@ test('[멈추기]: 승인된 기획이 진행 중이고 안 멈췄을 때만 —
   assert.equal(roomWork('dev', planCards({ p: { status: 'done' } }), noLab, NOW)!.canStop, false)
 })
 
-test('[그만두기]로 닫은 기획은 최근에 끝났어도 칸에 안 뜬다', () => {
-  const quit = planCards({ p: { status: 'done', updatedAt: NOW - 1000 }, plan: { quitAt: NOW - 1000 } })
-  assert.equal(roomWork('dev', quit, noLab, NOW), null)
+// '그만둠' 표시 (12-06 대표 결정): 그만둔 기획도 최근 끝난 기획으로 띄우되 회색 '그만둠' — 진행하지 못한 하위만 그만둠, 보고까지 낸 하위는 완료
+const QUIT_CHILD = officeMsg['officeMsg.planQuitChild'].ko
+const quitCards = (over: Parameters<typeof planCards>[0] = {}) =>
+  planCards({ p: { status: 'done', updatedAt: NOW - 1000, result: officeMsg['officeMsg.planQuitResult'].ko }, plan: { quitAt: NOW - 1000 }, b: { status: 'done', result: '보고: 다 했어요' }, c: { status: 'done', result: QUIT_CHILD }, ...over })
+
+test('[그만두기]로 닫은 기획: 최근 끝난 기획으로 뜨고 머리·종합 보고 줄은 그만둠, 진행 못 한 하위만 그만둠', () => {
+  const w = roomWork('dev', quitCards(), noLab, NOW)!
+  assert.equal(w.isQuit, true)
+  assert.deepEqual(w.rows.map((r) => [r.id, r.state]), [['a', 'done'], ['b', 'done'], ['c', 'quit'], ['p:report', 'quit']])
+  assert.equal(w.counts.done, 2)
+  assert.equal(w.counts.quit, 2)
+  assert.deepEqual([w.overview.done, w.overview.total, w.overview.quit], [2, 3, 1], '진행 수: 완료에 그만둠은 넣지 않고 따로')
+  assert.equal(w.canStop, false)
+  assert.equal(w.paused, undefined)
+})
+
+test('그만둔 기획보다 열린 기획이 먼저, 그만둔 기획도 3일 지나면 안 뜬다', () => {
+  const open = card({ id: 'q', room: 'dev', status: 'doing', updatedAt: NOW - 5000, plan: plan({ status: 'approved' }) })
+  assert.equal(roomWork('dev', [...quitCards(), open], noLab, NOW)!.taskId, 'q')
+  assert.equal(roomWork('dev', quitCards({ p: { status: 'done', updatedAt: NOW - RECENT_MS - 1 } }), noLab, NOW), null)
+  assert.equal(roomWork('dev', planCards({ p: { status: 'done' } }), noLab, NOW)!.isQuit, false, '그냥 끝난 기획은 그만둠이 아니다')
 })
 
 test('[업무 개요]: 리더가 적은 개요 + 승인하며 남긴 말 + 요청 메시지·시각 + 하위 업무 진행 수 (종합 보고 줄은 빼고)', () => {
   const w = roomWork('dev', planCards({ p: { createdAt: NOW - 9000 }, plan: { feedback: '모니터는 빼고', overview: { summary: '움직임 4가지', why: '지도만 봐도 보이게', decided: '서류 전달 포함' } } }), noLab, NOW)!
-  assert.deepEqual(w.overview, { summary: '움직임 4가지', why: '지도만 봐도 보이게', decided: ['서류 전달 포함', '모니터는 빼고'], requestedAt: NOW - 9000, requestChat: { room: 'dev', chatId: 1 }, done: 1, total: 3 })
+  assert.deepEqual(w.overview, { summary: '움직임 4가지', why: '지도만 봐도 보이게', decided: ['서류 전달 포함', '모니터는 빼고'], requestedAt: NOW - 9000, requestChat: { room: 'dev', chatId: 1 }, done: 1, total: 3, quit: 0 })
 })
 
 test('[업무 개요]: 개요 없이 올린 옛 기획은 있는 것만 (요약·까닭 없음), 다시 기획 중 피드백은 대표가 정한 것이 아니다', () => {
   const old = roomWork('dev', planCards({ p: { fromChat: undefined, room: 'dev' } }), noLab, NOW)!
-  assert.deepEqual(old.overview, { decided: [], requestedAt: NOW - 1000, done: 1, total: 3 })
+  assert.deepEqual(old.overview, { decided: [], requestedAt: NOW - 1000, done: 1, total: 3, quit: 0 })
   const revise = roomWork('dev', [card({ id: 'p', room: 'dev', status: 'doing', plan: plan({ status: 'revise', feedback: '다시 해 주세요', subtasks: [{ title: 's', detail: '', assigneeId: null, assigneeName: '' }] }) })], noLab, NOW)!
   assert.deepEqual(revise.overview.decided, [])
   assert.equal(revise.overview.total, 1)

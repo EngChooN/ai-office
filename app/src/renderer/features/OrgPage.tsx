@@ -21,6 +21,7 @@ import { officeOf, teamFloor } from '@shared/officeLevel'
 import { labRoomId, roomTeams } from '@shared/chatRooms'
 import { fmtDate, t } from '@shared/i18n'
 import { inboxItems, matchesQuery, pendingQueue, planProgress, type PendingItem } from '@shared/todayQueue'
+import { isDoneNotQuit } from '@shared/taskQuit'
 import { isTutorialRunning } from '@shared/tutorial'
 import type { Lab, ProcessRun, Staff, Task, Team } from '@shared/types'
 import { openRework, openStopTask, openWorkCard } from './work/workUi'
@@ -512,7 +513,7 @@ function GroupDetail({
   const room = isEnded ? null : group.kind === 'team' ? (roomTeams([group.team]).length > 0 ? group.team.id : null) : group.lab.isPractice ? null : labRoomId(group.lab.id)
   const { floors } = officeOf(level)
   const floor = group.kind === 'team' && floors >= 2 && !isWorkMode ? teamFloor(group.team, level, teams, staff.filter((s) => !s.isQuick)) : null
-  const doneCount = group.kind === 'project' ? tasks.filter((x) => x.labId === group.lab.id && x.status === 'done').length : 0
+  const doneCount = group.kind === 'project' ? tasks.filter((x) => x.labId === group.lab.id && isDoneNotQuit(x)).length : 0
   const failedStaff = (partial?.failed ?? []).map((id) => ctx.staffById.get(id)).filter((s): s is Staff => Boolean(s))
 
   const metaParts = [t('v3org.meta.people', { n: members.length })]
@@ -1040,7 +1041,7 @@ function OrgAside({
                 <span className="phone:text-base min-w-0 flex-1 text-[13px] leading-5">
                   <b className="block [overflow-wrap:anywhere]">{groupName(g.group)}</b>
                   <span className="text-muted-foreground phone:text-sm text-xs">
-                    {t('v3org.aside.endedLine', { date: endedDate(g.group), n: tasks.filter((x) => x.labId === g.id && x.status === 'done').length })}
+                    {t('v3org.aside.endedLine', { date: endedDate(g.group), n: tasks.filter((x) => x.labId === g.id && isDoneNotQuit(x)).length })}
                   </span>
                 </span>
               </button>

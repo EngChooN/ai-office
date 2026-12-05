@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import {
-  activeRuns, badgeOf, canMoveTo, cardActions, FRESH_MS, groupBoard, groupOf, josa, matchesFilter, mineSummary, movePlan, planProgress, planReporters, planWho,
+  activeRuns, badgeOf, canMoveTo, cardActions, FRESH_MS, isFreshReviewed, subKind, groupBoard, groupOf, josa, matchesFilter, mineSummary, movePlan, planProgress, planReporters, planWho,
   revertCounts, revertTarget, revertTaskTitles, shownCount, sortSubtasks, stageIndex, subjectName, subtaskStats, weekStart, workSummary,
 } from '../src/renderer/features/work/boardModel.ts'
 import type { ProcessRun, Task, WorkState } from '../src/shared/types.ts'
@@ -103,9 +103,9 @@ test('하위 업무: 실패가 맨 위, 건수, 기획 진행은 이번 기획�
     task({ id: 'q', status: 'todo', createdAt: 4 }),
   ]
   assert.deepEqual(sortSubtasks(list).map((x) => x.id), ['f', 'w', 'q', 'd'])
-  assert.deepEqual(subtaskStats(list), { all: 4, failed: 1, working: 1, todo: 1, review: 0, done: 1 })
+  assert.deepEqual(subtaskStats(list), { all: 4, failed: 1, working: 1, todo: 1, review: 0, done: 1, quit: 0 })
   const plan = { spec: '', subtasks: [], feedback: '', isAggregating: false, proposedAt: 1, status: 'approved' as const, childIds: ['d', 'w', 'zz'] }
-  assert.deepEqual(planProgress({ plan }, list), { done: 1, total: 2 })
+  assert.deepEqual(planProgress({ plan }, list), { done: 1, total: 2, quit: 0 })
   assert.equal(planProgress({ plan: null }, list), null)
   assert.deepEqual(planWho([{ assigneeName: '백서버' }, { assigneeName: '채컬러' }, { assigneeName: '백서버' }]), [{ name: '백서버', n: 2 }, { name: '채컬러', n: 1 }])
 })
@@ -169,4 +169,32 @@ test('보고 모으는 중: 이번 기획안 하위 담당 이름만, 겹치면 
   const names: Record<string, string> = { a: '채컬러', b: '표테스트', z: '옛사람' }
   assert.deepEqual(planReporters({ plan }, kids, (id) => (id ? (names[id] ?? '') : '')), ['채컬러', '표테스트'])
   assert.deepEqual(planReporters({ plan: undefined }, kids, () => 'x'), [])
+})
+
+test('그만둠: 그만둔 기획·함께 닫힌 하위는 회색 배지, 완료 수·진행에서 빼고 따로 센다', () => {
+  const QUIT_NOTE = '(그만둠) 대표가 기획을 그만둬 진행하지 않았어요.'
+  const reviewedHist = [{ state: 'review' as const, at: NOW - 100 }, { state: 'done' as const, at: NOW - 50 }]
+  const plan = { spec: '', subtasks: [], feedback: '', isAggregating: false, proposedAt: 1, status: 'approved' as const, childIds: ['ok', 'q1', 'q2', 'w'] }
+  // 그만둔 기획 카드(plan.quitAt) · 그때 닫힌 하위(결과 첫 줄 안내) · 그 전에 보고까지 끝낸 하위(완료 그대로)
+  const quitPlan = task({ id: 'p', status: 'done', plan: { ...plan, quitAt: NOW - 50 }, history: reviewedHist })
+  const quitKid = task({ id: 'q1', status: 'done', result: `${QUIT_NOTE}\n\n이전 메모`, createdAt: 1, history: reviewedHist })
+  const quitKid2 = task({ id: 'q2', status: 'done', result: QUIT_NOTE, createdAt: 2 })
+  const okKid = task({ id: 'ok', status: 'done', result: '보고 끝', createdAt: 3, history: reviewedHist })
+  const working = task({ id: 'w', status: 'doing', createdAt: 4 })
+  assert.equal(badgeOf(quitPlan, NOW), 'quit')
+  assert.equal(badgeOf(quitKid, NOW), 'quit')
+  assert.equal(badgeOf(okKid, NOW), 'reviewed')
+  // 결과 첫 줄이 아니면 그만둠이 아니다 · 끝나지 않은 카드도 아니다
+  assert.equal(badgeOf(task({ status: 'done', result: `보고\n${QUIT_NOTE}` }), NOW), 'done')
+  assert.equal(badgeOf(task({ status: 'review', result: QUIT_NOTE }), NOW), 'review')
+  // 방금 검토 완료(초록)는 그만둔 카드에 붙지 않는다
+  assert.equal(isFreshReviewed(quitPlan, NOW), false)
+  assert.equal(isFreshReviewed(quitKid, NOW), false)
+  assert.equal(isFreshReviewed(okKid, NOW), true)
+  const kids = [quitKid, quitKid2, okKid, working]
+  assert.equal(subKind(quitKid2), 'quit')
+  assert.deepEqual(subtaskStats(kids), { all: 4, failed: 0, working: 1, todo: 0, review: 0, done: 1, quit: 2 })
+  // 그만둠은 완료 뒤 맨 끝
+  assert.deepEqual(sortSubtasks(kids).map((x) => x.id), ['w', 'ok', 'q1', 'q2'])
+  assert.deepEqual(planProgress({ plan }, kids), { done: 1, total: 4, quit: 2 })
 })

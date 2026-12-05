@@ -33,9 +33,12 @@ import {
   type ResultsFilter,
 } from '@shared/resultsView'
 import { fmtDate, fmtNumber, t } from '@shared/i18n'
+import { isQuitTask } from '@shared/taskQuit'
 import { Card, DeviceDot, Face, KindChip, Label, LoadingNote, Pane, ResultBadge, Skeleton, dayText, whenText } from './parts'
 import { ResultDetail, openTaskOnBoard } from './ResultDetail'
 import { loadResults, useResultDevice, useResults, useResultsSync, type ResultDevice } from './useResults'
+
+type ResultState = ReturnType<typeof resultBadge>
 
 const PERIODS: GalleryPeriod[] = ['week', 'month', 'all']
 
@@ -77,7 +80,8 @@ export function ResultsPage() {
   const shown = useMemo(() => filterResults(entries, filter, Date.now()), [entries, filter])
   const groups = useMemo(() => groupByDay(shown, Date.now(), filter.period === 'all' ? 'range' : 'day', limit), [shown, filter.period, limit])
   const stats = useMemo(() => resultsStats(entries, Date.now()), [entries])
-  const taskStatus = useMemo(() => new Map(tasks.map((x) => [x.id, x.status])), [tasks])
+  // 결과 줄 배지: 검토 대기 / 완료 / 그만둠 (업무가 지워졌으면 완료)
+  const taskStatus = useMemo(() => new Map(tasks.map((x) => [x.id, resultBadge(x.status, isQuitTask(x))])), [tasks])
   // 고른 게 없으면 맨 위 결과 (한 칸 배치에선 줄을 눌러야 상세가 보인다)
   const selected = shown.find((e) => e.id === selectedId) ?? shown[0] ?? null
   const showDetail = isDetailOpen && selected !== null
@@ -402,7 +406,7 @@ function ResultList({
   filter: ResultsFilter
   left: number
   selectedId: string | null
-  taskStatus: Map<string, string>
+  taskStatus: Map<string, ResultState>
   device: ResultDevice
   now: number
   onSelect: (id: string) => void
@@ -450,7 +454,7 @@ function ResultList({
                   entry={e}
                   isSelected={e.id === selectedId}
                   hasLine={i > 0 && e.id !== selectedId && g.items[i - 1].id !== selectedId}
-                  state={resultBadge(taskStatus.get(e.id))}
+                  state={taskStatus.get(e.id) ?? 'done'}
                   device={device}
                   now={now}
                   onSelect={() => onSelect(e.id)}
@@ -488,7 +492,7 @@ function ResultRow({
   entry: GalleryEntry
   isSelected: boolean
   hasLine: boolean
-  state: 'done' | 'review'
+  state: ResultState
   device: ResultDevice
   now: number
   onSelect: () => void

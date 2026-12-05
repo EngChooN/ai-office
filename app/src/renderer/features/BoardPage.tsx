@@ -12,6 +12,7 @@ import { DuoIcon } from '@/components/duo-icon'
 import { cn } from '@/lib/utils'
 import { useOffice } from '@/store'
 import { isAbsorbedOpen } from '@shared/planTasks'
+import { isQuitTask } from '@shared/taskQuit'
 import { t } from '@shared/i18n'
 import type { ProcessRun, ReReview, Task } from '@shared/types'
 import { useManualLabelOf } from '@/components/slash-menu'
@@ -79,6 +80,9 @@ export function BoardPage() {
     if (isWeek) g.done = g.done.filter((tk) => tk.updatedAt >= weekStart(now))
     return g
   }, [filtered, isWeek, now])
+  // 완료 묶음의 수: 그만둔 카드는 완료 수에서 빼고 '그만둠 n개'로 따로 (카드는 묶음 안에 회색 배지로 그대로)
+  const doneQuit = useMemo(() => groups.done.filter(isQuitTask).length, [groups.done])
+  const doneSuffix = doneQuit > 0 ? ` · ${t('common.quitCount', { n: doneQuit })}` : ''
   const allMine = useMemo(() => groupBoard(visible).mine.length, [visible])
   const failed = useMemo(() => visible.filter(isFailed).sort((a, b) => (b.failure?.at ?? 0) - (a.failure?.at ?? 0)), [visible])
   const assignees = useMemo(() => staff.filter((s) => s.kind === 'hired' && !s.isQuick), [staff])
@@ -209,12 +213,13 @@ export function BoardPage() {
                       <span aria-hidden className="hidden w-4 group-open:inline">
                         −
                       </span>
-                      {t('wk.done.show', { n: groups.done.length })}
+                      {t('wk.done.show', { n: groups.done.length - doneQuit })}
+                      {doneSuffix}
                     </summary>
                     {isDoneOpen && (
                       <div className="flex flex-col gap-2">
                         {groups.done.slice(0, shownCount('done', groups.done.length, pages.done)).map(card)}
-                        <MoreLinks group="done" total={groups.done.length} pages={pages.done} setPages={(n) => setPages((p) => ({ ...p, done: n }))} moreKey="wk.done.more" />
+                        <MoreLinks group="done" total={groups.done.length} pages={pages.done} setPages={(n) => setPages((p) => ({ ...p, done: n }))} moreKey="wk.done.more" moreN={groups.done.length - doneQuit} moreSuffix={doneSuffix} />
                       </div>
                     )}
                   </details>
@@ -263,7 +268,8 @@ function GroupEmpty({ children }: { children: ReactNode }) {
   return <div className="text-muted-foreground rounded-(--r-card) bg-(--surface) px-3 py-5 text-center text-sm leading-[22px] phone:text-base">{children}</div>
 }
 
-function MoreLinks({ group, total, pages, setPages, moreKey }: { group: BoardGroup; total: number; pages: number; setPages: (n: number) => void; moreKey: 'wk.mine.more' | 'wk.work.more' | 'wk.done.more' }) {
+/** moreN·moreSuffix: '모두 보기'에 적을 수가 카드 수와 다를 때 (완료 묶음 — 그만둠을 빼고 '· 그만둠 n개'를 덧붙임) */
+function MoreLinks({ group, total, pages, setPages, moreKey, moreN = total, moreSuffix = '' }: { group: BoardGroup; total: number; pages: number; setPages: (n: number) => void; moreKey: 'wk.mine.more' | 'wk.work.more' | 'wk.done.more'; moreN?: number; moreSuffix?: string }) {
   const shown = shownCount(group, total, pages)
   if (total <= shownCount(group, total, 0)) return null
   const linkClass = 'text-primary focus-ring min-h-10 rounded-full px-3 text-sm font-semibold hover:bg-(--fill) phone:min-h-12 phone:text-base'
@@ -271,7 +277,8 @@ function MoreLinks({ group, total, pages, setPages, moreKey }: { group: BoardGro
     <div className="flex flex-wrap justify-center gap-2 rounded-(--r-in) bg-(--surface)">
       {pages === 0 ? (
         <button type="button" className={linkClass} onClick={() => setPages(1)}>
-          {t(moreKey, { n: total })}
+          {t(moreKey, { n: moreN })}
+          {moreSuffix}
           <ChevronRightIcon aria-hidden className="ml-0.5 inline size-4 align-[-3px]" />
         </button>
       ) : (

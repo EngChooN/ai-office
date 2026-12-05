@@ -110,8 +110,18 @@ test('진행 중: 일하는 진짜 직원만(빠른 대화·연습 제외), 오�
 
 test('기획 단계 진행·완료 목록·사무실 숫자', () => {
   const all = [task('c1', { status: 'done' }), task('c2', { status: 'doing' }), task('c3', { status: 'done', updatedAt: 9 }), task('p', { status: 'done', isPractice: true })]
-  assert.deepEqual(planProgress({ plan: { childIds: ['c1', 'c2'] } as Task['plan'] }, all), { done: 1, total: 2 })
+  assert.deepEqual(planProgress({ plan: { childIds: ['c1', 'c2'] } as Task['plan'] }, all), { done: 1, total: 2, quit: 0 })
   assert.equal(planProgress({ plan: null }, all), null)
+  // 그만둔 기획: 그만두기 전 보고까지 낸 c1은 완료, '(그만둠)' 줄로 닫힌 q1·q2는 완료 수에서 빠지고 quit으로 따로 센다
+  const quitKids = [
+    ...all,
+    task('q1', { status: 'done', result: '(그만둠) 대표가 기획을 그만둬 진행하지 않았어요.' }),
+    task('q2', { status: 'done', result: '(그만둠) 대표가 기획을 그만둬 진행하지 않았어요.\n하던 메모' }),
+  ]
+  assert.deepEqual(planProgress({ plan: { childIds: ['c1', 'q1', 'q2'] } as Task['plan'] }, quitKids), { done: 1, total: 3, quit: 2 })
+  // 그만둔 기획 카드 자체(plan.quitAt)는 목록(doneTasks)에는 남는다
+  const quitPlan = task('qp', { status: 'done', updatedAt: 20, plan: { childIds: ['q1'], quitAt: 20 } as Task['plan'] })
+  assert.equal(doneTasks([...all, quitPlan])[0].id, 'qp')
   assert.deepEqual(
     doneTasks(all).map((x) => x.id),
     ['c3', 'c1'],

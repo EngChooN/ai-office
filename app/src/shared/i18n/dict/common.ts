@@ -8,6 +8,9 @@ export default {
   'common.close': { ko: '닫기', en: 'Close', ja: '閉じる', zh: '关闭' },
   'common.delete': { ko: '삭제', en: 'Delete', ja: '削除', zh: '删除' },
   'common.more': { ko: '자세히', en: 'Details', ja: '詳しく', zh: '详细' },
+  // 대표가 [그만두기]로 닫은 기획·함께 닫힌 하위 업무 표시 (shared/taskQuit.ts) — 완료(초록 체크)와 구별되는 회색
+  'common.quit': { ko: '그만둠', en: 'Dropped', ja: '中止', zh: '已放弃' },
+  'common.quitCount': { ko: '그만둠 {n}개', en: '{n} dropped', ja: '中止 {n}件', zh: '已放弃 {n} 项' },
   // 마크다운 코드 블록 오른쪽 위 복사 버튼 (#19)
   'common.copyCode': { ko: '코드 복사', en: 'Copy code', ja: 'コードをコピー', zh: '复制代码' },
   'common.copiedCode': { ko: '코드를 복사했어요', en: 'Code copied', ja: 'コードをコピーしました', zh: '已复制代码' },

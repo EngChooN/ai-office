@@ -3,7 +3,7 @@
 // 리더가 없으면 [맡기기]를 그냥 끄지 않고 창 안 띠 + '리더 정하기'를 보여 주고, 정하면 바로 맡길 수 있다.
 import { useState } from 'react'
 import { useShallow } from 'zustand/react/shallow'
-import { CheckIcon, SendIcon } from 'lucide-react'
+import { CheckIcon, CircleMinusIcon, SendIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
@@ -18,6 +18,7 @@ import { t } from '@shared/i18n'
 import { PACK_LIMITS } from '@shared/staffPack'
 import { roleLabel } from '@shared/roleLabel'
 import { planProgress } from '@shared/todayQueue'
+import { isQuitTask } from '@shared/taskQuit'
 import type { Task } from '@shared/types'
 import { ColorChoice, MoveNote, PeopleHead, PeoplePicker, WorkplaceChoice } from './OrgCreateDialog'
 import { RefDocsEditor } from './RefDocsEditor'
@@ -221,6 +222,7 @@ const TITLE_MAX = 60
 /** '최근 맡긴 일' 줄 수 */
 const RECENT_N = 3
 
+// 그만둔 카드(status 'done')는 아래 줄에서 회색 '그만둠'으로 따로 보인다 (isQuitTask)
 const TASK_BADGE: Record<Task['status'], { tone: Tone; key: 'v3org.task.doing' | 'v3org.task.review' | 'v3org.task.done' | 'v3org.task.todo' }> = {
   doing: { tone: 'info', key: 'v3org.task.doing' },
   review: { tone: 'wait', key: 'v3org.task.review' },
@@ -373,7 +375,13 @@ function WorkForm({ group, onClose }: { group: OrgGroup; onClose: () => void }) 
               <div key={task.id} className="min-w-0 rounded-(--r-in) bg-(--surface-2) px-3 py-2.5">
                 <div className="flex min-w-0 items-start justify-between gap-2">
                   <b className="phone:text-base min-w-0 text-[13px] leading-5 [overflow-wrap:anywhere]">{task.title}</b>
-                  <StatusBadge tone={b.tone}>{t(b.key)}</StatusBadge>
+                  {isQuitTask(task) ? (
+                    <StatusBadge tone="neutral" icon={<CircleMinusIcon className="size-3" />}>
+                      {t('common.quit')}
+                    </StatusBadge>
+                  ) : (
+                    <StatusBadge tone={b.tone}>{t(b.key)}</StatusBadge>
+                  )}
                 </div>
                 <span className="text-muted-foreground phone:text-sm text-xs">
                   {pp ? `${t('v3org.work.steps', { done: pp.done, total: pp.total })} · ` : ''}

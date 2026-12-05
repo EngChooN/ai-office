@@ -561,6 +561,11 @@ const editPlan = (id: string, edit: (card: OfficeSnapshot['tasks'][number], kids
   pushSnapshot()
 }
 
+// ?rw=1&rwq=1: 같은 기획을 그만둔 뒤 — 업무 보드·오늘의 업무·일일 보고·'이 방의 업무'의 회색 '그만둠' 확인용
+const presetQuit = () => {
+  if (params.get('rw') === '1' && params.get('rwq') === '1') void impl.quitPlan('rw' as never)
+}
+
 const impl: Record<string, (...args: never[]) => unknown> = {
   snapshot: () => snapshot,
   stopTask: (id: string) =>
@@ -576,9 +581,17 @@ const impl: Record<string, (...args: never[]) => unknown> = {
     }),
   quitPlan: (id: string) =>
     editPlan(id, (card, kids) => {
+      // PC quitPlan처럼: 보고까지 낸(검토) 하위는 그대로 완료, 진행하지 못한 하위·기획 카드엔 '(그만둠)' 줄 (shared/taskQuit.ts가 이걸로 알아본다)
+      const at = Date.now()
       card.status = 'done'
-      card.plan = { ...card.plan!, isPaused: false, quitAt: Date.now() }
-      for (const k of kids) if (k.status !== 'done') k.status = 'done'
+      card.plan = { ...card.plan!, isPaused: false, quitAt: at }
+      card.result = [t('officeMsg.planQuitResult'), card.result].filter(Boolean).join('\n')
+      for (const k of kids) {
+        if (k.status === 'done') continue
+        if (k.status !== 'review') k.result = [t('officeMsg.planQuitChild'), k.result].filter(Boolean).join('\n')
+        k.status = 'done'
+        k.updatedAt = at
+      }
     }),
   secretaryResume: (id: number) => {
     const sec = snapshot.secretary!
@@ -705,6 +718,7 @@ const impl: Record<string, (...args: never[]) => unknown> = {
         ]
       : [],
 }
+presetQuit()
 
 // PC 서버(v2 분류표)와 같은 응답
 const PC_ONLY: Record<string, string> = { pickFolder: 'enter_path', pickFiles: 'enter_path', openAttachment: 'download_file', openFoundFile: 'open_on_pc', openKnowledgeDoc: 'open_on_pc', resumeInTerminal: 'open_on_pc', openClaudeLogin: 'open_on_pc', openCodexLogin: 'open_on_pc', remoteQr: 'open_on_pc', setRemoteFullAccess: 'open_on_pc', setHooksInstalled: 'open_on_pc', setAskHookInstalled: 'open_on_pc', revertWork: 'open_on_pc', setRemoteMode: 'open_on_pc', refreshRemoteTailscale: 'open_on_pc', dismissRemoteTsNotice: 'open_on_pc' }

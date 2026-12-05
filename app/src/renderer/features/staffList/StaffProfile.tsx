@@ -12,6 +12,7 @@ import type { Approval, ProcessRun, Staff, Task } from '@shared/types'
 import { t, tr } from '@shared/i18n'
 import { nowLine, roleInfo } from '@shared/staffCard'
 import { approvalImpact, currentTaskOf, doneTasks, planProgress } from '@shared/todayQueue'
+import { isDoneNotQuit } from '@shared/taskQuit'
 import { approvalHeadline } from '@shared/approvalEffect'
 import { maskSecrets } from '@shared/redact'
 import { Avatar } from '../StaffCard'
@@ -67,7 +68,8 @@ export function StaffProfile({ staff, now, isPhoneOpen, onBack }: { staff: Staff
   const canAssign = isHired && staff.status !== 'offline'
   const task = useMemo(() => (isHired ? currentTaskOf(staff, tasks) : null), [isHired, staff, tasks])
   const failed = useMemo(() => (kind === 'err' ? failedTaskOf(staff.id, tasks) : null), [kind, staff.id, tasks])
-  const done = useMemo(() => doneTasks(tasks).filter((tk) => tk.assigneeId === staff.id), [tasks, staff.id])
+  // 그만둔 카드(기획 [그만두기]로 닫힘)는 '끝낸 일'·'방금 끝냄'에서 뺀다
+  const done = useMemo(() => doneTasks(tasks).filter((tk) => tk.assigneeId === staff.id && isDoneNotQuit(tk)), [tasks, staff.id])
   // '오늘 끝낸 일' 목록: 오늘 끝낸 것만, 오늘 것이 없으면 최근 완료로 (제목도 '최근 끝낸 일')
   const todayStart = new Date(now).setHours(0, 0, 0, 0)
   const doneToday = done.filter((tk) => tk.updatedAt >= todayStart)

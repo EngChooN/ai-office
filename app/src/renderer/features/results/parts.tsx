@@ -1,6 +1,6 @@
 // 보고·결과물 화면의 작은 부품 (시안 report/a/results.js · theme.css): 칸·얼굴·배지·종류 칩·기기 점·시각 글자
 import type { ReactNode } from 'react'
-import { CheckIcon, ClockIcon } from 'lucide-react'
+import { CheckIcon, CircleMinusIcon, ClockIcon } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Avatar } from '@/features/StaffCard'
 import { cn } from '@/lib/utils'
@@ -46,8 +46,15 @@ export function Face({ staffId, name, size }: { staffId: string; name: string; s
   )
 }
 
-/** 완료 / 검토 대기 배지 */
-export function ResultBadge({ state }: { state: 'done' | 'review' }) {
+/** 완료 / 검토 대기 / 그만둠(회색) 배지 */
+export function ResultBadge({ state }: { state: 'done' | 'review' | 'quit' }) {
+  if (state === 'quit')
+    return (
+      <Badge variant="neutral">
+        <CircleMinusIcon />
+        {t('common.quit')}
+      </Badge>
+    )
   return state === 'done' ? (
     <Badge variant="ok">
       <CheckIcon strokeWidth={3} />
