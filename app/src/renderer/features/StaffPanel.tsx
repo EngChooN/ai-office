@@ -1,6 +1,6 @@
 import { Fragment, memo, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ChangeEvent, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react'
 import { HelperPanel, HelpersToggle, useHelpersOpen } from '@/components/helper-badge'
-import { BookOpenIcon, BotIcon, CalendarClockIcon, ChevronDownIcon, ChevronLeftIcon, FolderIcon, InfoIcon, PaperclipIcon, PauseIcon, PencilIcon, PlusIcon, SendIcon, SlidersHorizontalIcon, UserMinusIcon, XIcon } from 'lucide-react'
+import { BookOpenIcon, BotIcon, CalendarClockIcon, CheckIcon, ChevronDownIcon, ChevronLeftIcon, FolderIcon, InfoIcon, PaperclipIcon, PauseIcon, PencilIcon, PlusIcon, SendIcon, SlidersHorizontalIcon, UserMinusIcon, XIcon } from 'lucide-react'
 import { NativeSelect } from '@/components/ui/select'
 import { AttachButton, AttachmentView, DraftAttachments, useDraftAttachments } from '@/components/attachments'
 import { Button } from '@/components/ui/button'
@@ -1105,18 +1105,6 @@ function PanelBody({ staff, width, onResize }: { staff: Staff; width: number; on
                       </Button>
                     </div>
                   )}
-                  {/* 일하는 중이면 보낼 때 고르기: 끝나면 보내기(기본) · 지금 끼어들기 */}
-                  {isBusy && (
-                    <div role="group" aria-label={t('v2staff.composer.busy')} className="text-muted-foreground flex flex-wrap items-center gap-2 text-[13px] phone:text-base">
-                      <span>{t('v2staff.composer.busy')}</span>
-                      <Chip selected={sendMode === 'after'} onClick={() => setSendMode('after')} className="min-h-8 px-3">
-                        {t('v2staff.composer.after')}
-                      </Chip>
-                      <Chip selected={sendMode === 'now'} onClick={() => setSendMode('now')} className="min-h-8 px-3">
-                        {t('v2staff.composer.now')}
-                      </Chip>
-                    </div>
-                  )}
                   <div data-tour="staff-composer" className="flex items-end gap-2">
                     {/* ＋: 파일 붙이기 · 매뉴얼대로 시키기 · 고급(명령어 목록 · 일하는 방식 → 도구 탭). 자율 진행이 켜져 있으면 점 */}
                     <PopMenu icon={<PlusIcon />} label={t('v2staff.plus')} hasDot={isAutonomous} buttonClassName="size-11 bg-(--fill) text-primary hover:bg-(--fill-hover) phone:size-12">
@@ -1139,18 +1127,57 @@ function PanelBody({ staff, width, onResize }: { staff: Staff; width: number; on
                         </>
                       )}
                     </PopMenu>
-                    <Textarea
-                      ref={composerRef}
-                      value={draft}
-                      onChange={(e) => setDraft(e.target.value)}
-                      onKeyDown={handleKeyDown}
-                      {...draftFiles.bind}
-                      disabled={isFirstLoading}
-                      {...keyHintProps(t('v2staff.composer.ph', { name: staff.name }))}
-                      placeholder={isFirstLoading ? t('v2staff.loadingPh') : keyHintProps(t('v2staff.composer.ph', { name: staff.name })).placeholder}
-                      aria-label={t('v2staff.composer.ph', { name: staff.name })}
-                      className="field-sizing-content placeholder:truncate placeholder-shown:field-sizing-fixed placeholder-shown:h-11 placeholder-shown:overflow-hidden placeholder-shown:whitespace-nowrap max-h-40 min-h-11 min-w-0 flex-1 resize-none rounded-[22px] px-4 py-[11px] leading-[22px] phone:min-h-12 phone:placeholder-shown:h-12 phone:py-3 phone:leading-6"
-                    />
+                    {/* 둥근 입력칸 (12-06 3단계 B안): 일하는 중일 때만 칸 안 오른쪽에 보내는 방식 ▾ — 끝나면 보내기(기본) · 지금 끼어들기. 쉬는 중엔 바로 보낸다 */}
+                    <div className="flex min-h-11 min-w-0 flex-1 items-end rounded-[22px] bg-(--fill) phone:min-h-12">
+                      <Textarea
+                        ref={composerRef}
+                        value={draft}
+                        onChange={(e) => setDraft(e.target.value)}
+                        onKeyDown={handleKeyDown}
+                        {...draftFiles.bind}
+                        disabled={isFirstLoading}
+                        {...keyHintProps(t('v2staff.composer.ph', { name: staff.name }))}
+                        placeholder={isFirstLoading ? t('v2staff.loadingPh') : keyHintProps(t('v2staff.composer.ph', { name: staff.name })).placeholder}
+                        aria-label={t('v2staff.composer.ph', { name: staff.name })}
+                        className="field-sizing-content placeholder:truncate placeholder-shown:field-sizing-fixed placeholder-shown:h-11 placeholder-shown:overflow-hidden placeholder-shown:whitespace-nowrap max-h-40 min-h-11 min-w-0 flex-1 resize-none rounded-[22px] bg-transparent px-4 py-[11px] leading-[22px] shadow-none focus-visible:ring-0 phone:min-h-12 phone:placeholder-shown:h-12 phone:py-3 phone:leading-6"
+                      />
+                      {isBusy && (
+                        <PopMenu
+                          label={t('v2staff.composer.mode')}
+                          icon={
+                            <>
+                              {t(sendMode === 'now' ? 'v2staff.composer.now' : 'v2staff.composer.after')}
+                              <ChevronDownIcon className="size-3.5" />
+                            </>
+                          }
+                          className="mr-1.5 mb-1.5 phone:mr-1 phone:mb-1"
+                          buttonClassName={cn('h-8 w-auto gap-0.5 rounded-full px-2.5 text-xs font-semibold whitespace-nowrap hover:bg-(--fill-hover) phone:h-10 phone:px-3 phone:text-sm', sendMode === 'now' ? 'bg-(--wait-bg) text-(--wait)' : 'bg-(--surface) text-foreground phone:bg-transparent phone:text-muted-foreground')}
+                        >
+                          {(close) =>
+                            (['after', 'now'] as const).map((m) => (
+                              <button
+                                key={m}
+                                type="button"
+                                role="menuitemradio"
+                                aria-checked={sendMode === m}
+                                onClick={() => {
+                                  setSendMode(m)
+                                  close()
+                                  composerRef.current?.focus()
+                                }}
+                                className="hover:bg-accent flex min-h-12 items-center gap-2 rounded-lg px-2.5 py-1.5 text-left"
+                              >
+                                <span className="min-w-0 flex-1">
+                                  <b className="block text-sm font-semibold phone:text-base">{t(`v2staff.composer.${m}`)}</b>
+                                  <span className="text-muted-foreground block text-xs phone:text-sm">{t(`v2staff.composer.${m}Hint`)}</span>
+                                </span>
+                                {sendMode === m && <CheckIcon className="text-primary size-4 shrink-0" />}
+                              </button>
+                            ))
+                          }
+                        </PopMenu>
+                      )}
+                    </div>
                     <Button
                       type="button"
                       size="icon"
