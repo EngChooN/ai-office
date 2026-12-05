@@ -158,13 +158,14 @@ function CategoryNav({ tab, onTab, claimable }: { tab: Tab; onTab: (t: Tab) => v
   }
   return (
     <>
-      <div className="mobile:hidden! hidden rounded-(--r-card) bg-(--surface) shadow-(--shadow-card) @min-[1024px]/page:block">
+      {/* 12-06 9단계 A안: 칸 전체 흰 막대 없이 탭 크기만큼만 B안 유리 묶음 (탭이 넘치면 두 줄로) */}
+      <div className="mobile:hidden! hidden @min-[1024px]/page:block">
         <Segmented
           role="tablist"
           aria-label={t('v3shop.nav.label')}
           value={tab}
           onValueChange={onTab}
-          className="flex-wrap rounded-(--r-card)"
+          className="glass-field flex-wrap rounded-[24px] p-1"
           itemClassName="px-3.5 text-[13px]"
           options={TABS.map((tb) => ({
             value: tb,
