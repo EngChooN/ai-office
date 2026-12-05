@@ -112,6 +112,10 @@ export const TUTORIAL_REWARD = 5_000_000
 /** 마지막 단계 다음 = 축하 화면 */
 export const DONE_STEP = 'done'
 
+/** 진행 중인 튜토리얼 (축하 화면 전까지) — 연습 화면·메뉴 숫자가 같이 쓴다 */
+export const isTutorialRunning = (tut: TutorialSnapshot | undefined): tut is TutorialSnapshot & { scenario: TutorialScenario; step: string } =>
+  Boolean(tut?.scenario && tut.step && tut.step !== DONE_STEP)
+
 export interface TutorialState {
   /** 진행 중인 시나리오 (null = 튜토리얼 밖) */
   scenario: TutorialScenario | null

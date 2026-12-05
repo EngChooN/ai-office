@@ -20,7 +20,7 @@ import { fmtDate, t } from '@shared/i18n'
 import { useNow } from '../status'
 import { DoneTaskDetail, itemView, KindBadge, PendingDetail, retryTask, RunningDetail, useDecidePhases, type ViewCtx } from './PendingDetail'
 import { keepsGoneItem } from './decidePhases'
-import { Banner, DetailHint, EmptyCard, Face, fmtDur, fmtWhen, hhmm, LoadingNote, MoreLink, Pane, PaneNote, PaneTabs, Row, SectionHead, SkDetail, SkRows, SplitLayout, StatusBadge } from './parts'
+import { Banner, DetailHint, EmptyCard, Face, fmtDur, fmtWhen, hhmm, LoadingNote, MoreLink, Pane, PaneNote, PaneTabs, PracticeBanner, Row, SectionHead, SkDetail, SkRows, SplitLayout, StatusBadge } from './parts'
 import { openResult } from '@/features/results/useResults'
 import { usePageSearch } from '@/mobile/ui'
 import { useIsTutorialRunning } from '@/features/Tutorial'
@@ -47,10 +47,9 @@ export function TodayPage() {
   const staffById = useMemo(() => new Map(staff.map((s) => [s.id, s])), [staff])
   // 연습 중에는 연습 업무만 남기고 위에 '연습 중이에요' 띠 (대표 결정 12-05) — 진짜 업무와 섞여 헷갈리지 않게
   const isPractice = useIsTutorialRunning()
-  const items = useMemo(() => {
-    const all = pendingQueue({ staff, tasks, runs, meetings })
-    return isPractice ? all.filter((it) => isPracticeItem(it, staffById)) : all
-  }, [staff, tasks, runs, meetings, isPractice, staffById])
+  const items = useMemo(() => pendingQueue({ staff, tasks, runs, meetings, isPractice }), [staff, tasks, runs, meetings, isPractice])
+  // 연습 때문에 숨긴 진짜 처리 대기 — 띠에 건수만 알려 묻히지 않게
+  const hiddenReal = useMemo(() => (isPractice ? pendingQueue({ staff, tasks, runs, meetings }).length - items.length : 0), [staff, tasks, runs, meetings, isPractice, items])
   const running = useMemo(() => (isPractice ? [] : runningStaff(staff)), [staff, isPractice])
   const done = useMemo(() => (isPractice ? [] : doneTasks(tasks)), [tasks, isPractice])
   const ctx: ViewCtx = { staffById, tasks, now }
@@ -147,7 +146,7 @@ export function TodayPage() {
     const realStaff = staff.filter((s) => s.kind === 'hired' && countsAsStaff(s))
     return (
       <div className="flex flex-col gap-4">
-        {isPractice && <Banner tone="wait" title={t('today.banner.practice')} desc={t('today.banner.practiceDesc')} />}
+        {isPractice && <PracticeBanner hiddenReal={hiddenReal} />}
         {failed.length > 0 && failed[0].kind === 'failed' && (
           <Banner
             tone="err"
@@ -589,11 +588,4 @@ function EmptyToday({ staff }: { staff: Staff[] }) {
       aside={<TodayAside />}
     />
   )
-}
-
-/** 연습이 만든 처리 대기인지 — 연습 업무·회의·직원에는 모두 isPractice 표시가 붙는다 */
-function isPracticeItem(it: PendingItem, staffById: Map<string, Staff>): boolean {
-  if ('task' in it && it.task.isPractice) return true
-  if (it.kind === 'decision' && it.meeting.isPractice) return true
-  return Boolean(it.staffId && staffById.get(it.staffId)?.isPractice)
 }

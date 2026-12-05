@@ -257,6 +257,12 @@ export default {
     ja: '本当の業務ではありません。練習が終わるまで練習の業務だけを表示します。',
     zh: '这不是真正的工作。练习结束前只显示练习任务。',
   },
+  'today.banner.practiceHidden': {
+    ko: '기다리는 진짜 일 {n}건은 연습을 마치면 다시 보여요.',
+    en: '{n} real items waiting for you will show again when the practice ends.',
+    ja: '待っている本当の業務 {n}件は、練習を終えるとまた表示されます。',
+    zh: '等待处理的 {n} 项真实工作会在练习结束后重新显示。',
+  },
   'today.banner.failedDesc': { ko: '{title}이(가) 멈췄어요. 다시 시도하면 이어서 해요.', en: '“{title}” stopped. Try again to continue from where it stopped.', ja: '「{title}」が止まりました。もう一度試すと続きから行います。', zh: '“{title}”已停止。重试即可接着进行。' },
   'today.toast.failed': { ko: '{title}을(를) 끝내지 못했어요', en: "Couldn't finish “{title}”", ja: '「{title}」を終えられませんでした', zh: '未能完成“{title}”' },
   'today.chip.all': { ko: '전체 {n}', en: 'All {n}', ja: 'すべて {n}', zh: '全部 {n}' },

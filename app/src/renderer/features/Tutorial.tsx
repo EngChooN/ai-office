@@ -8,7 +8,7 @@ import { cn } from '@/lib/utils'
 import { useOffice, type View } from '@/store'
 import { coinNum } from './shop/coin'
 import { t, type TKey } from '@shared/i18n'
-import { DONE_STEP, mainProgress, type TutorialScenario, type TutorialSnapshot, type TutorialView } from '@shared/tutorial'
+import { DONE_STEP, isTutorialRunning, mainProgress, type TutorialScenario, type TutorialSnapshot, type TutorialView } from '@shared/tutorial'
 import { useTourTarget } from './CoachTour'
 import { placeTip, TIP_MARGIN, type TipSide } from './coachTip'
 import { navTourTarget } from './nav'
@@ -22,9 +22,7 @@ const TIP_H_GUESS = 150
 /** 튜토리얼 상태가 아직 없을 때의 빈 목록 — 선택자가 매번 새 배열을 돌려주면 zustand가 끝없이 다시 그린다 */
 const NO_COMPLETED: TutorialScenario[] = []
 
-/** 진행 중인 튜토리얼 (축하 화면 전까지) */
-const isRunning = (tut: TutorialSnapshot | undefined): tut is TutorialSnapshot & { scenario: TutorialScenario; step: string } =>
-  Boolean(tut?.scenario && tut.step && tut.step !== DONE_STEP)
+const isRunning = isTutorialRunning
 
 /** 앱 화면 → 엔진이 아는 화면 */
 const TUTORIAL_VIEW: Partial<Record<View, TutorialView>> = { map: 'office', board: 'board', inbox: 'inbox', meeting: 'meeting' }

@@ -429,6 +429,12 @@ export function Banner({ tone, title, desc, actions }: { tone: 'err' | 'info' | 
   )
 }
 
+/** 연습 중 띠 (대표 결정 12-05) — 오늘의 업무·결재함 위. 연습 때문에 숨긴 진짜 일이 있으면 건수를 덧붙여 묻히지 않게 */
+export function PracticeBanner({ hiddenReal }: { hiddenReal: number }) {
+  const desc = t('today.banner.practiceDesc') + (hiddenReal > 0 ? ' ' + t('today.banner.practiceHidden', { n: hiddenReal }) : '')
+  return <Banner tone="wait" title={t('today.banner.practice')} desc={desc} />
+}
+
 /** 불러오는 중 한 줄 (시안 .loading-note) */
 export function LoadingNote({ text }: { text: string }) {
   return (

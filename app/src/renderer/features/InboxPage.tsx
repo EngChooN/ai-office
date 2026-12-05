@@ -21,9 +21,10 @@ import { approvalImpact, bulkApprovable, dayBucket, groupInbox, inboxItems, matc
 import { countsAsStaff } from '@shared/quickChat'
 import { t, type TKey } from '@shared/i18n'
 import { useNow } from './status'
+import { useIsTutorialRunning } from './Tutorial'
 import { itemView, KindBadge, PendingDetail, RecordBadge, RecordDetail, recordMeta, recordTitle, useDecidePhases, type ViewCtx } from './today/PendingDetail'
 import { keepsGoneItem } from './today/decidePhases'
-import { Adv, Banner, DetailHint, EmptyCard, Face, GroupBand, hhmm, LoadingNote, MoreLink, Pane, PaneNote, PaneTabs, Row, SkDetail, SkRows, SplitLayout, StatusBadge } from './today/parts'
+import { Adv, Banner, DetailHint, EmptyCard, Face, GroupBand, hhmm, LoadingNote, MoreLink, Pane, PaneNote, PaneTabs, PracticeBanner, Row, SkDetail, SkRows, SplitLayout, StatusBadge } from './today/parts'
 
 type Tab = 'pending' | 'done'
 type Sel = { kind: 'pending'; key: string } | { kind: 'record'; id: number }
@@ -60,7 +61,10 @@ export function InboxPage() {
   const planFocus = useOffice((s) => s.planFocus)
   const now = useNow(30_000)
 
-  const items = useMemo(() => inboxItems(pendingQueue({ staff, tasks, runs, meetings })), [staff, tasks, runs, meetings])
+  // 연습 중에는 연습 결재만 (메뉴 숫자와 같은 기준, 대표 결정 12-05). 진짜 결재는 연습이 끝나면 다시 보인다
+  const isPractice = useIsTutorialRunning()
+  const items = useMemo(() => inboxItems(pendingQueue({ staff, tasks, runs, meetings, isPractice })), [staff, tasks, runs, meetings, isPractice])
+  const hiddenReal = useMemo(() => (isPractice ? inboxItems(pendingQueue({ staff, tasks, runs, meetings })).length - items.length : 0), [staff, tasks, runs, meetings, isPractice, items])
   const staffById = useMemo(() => new Map(staff.map((s) => [s.id, s])), [staff])
   const ctx: ViewCtx = { staffById, tasks, now }
 
@@ -215,6 +219,11 @@ export function InboxPage() {
   function pendingList() {
     return (
       <>
+        {isPractice && (
+          <div className="px-4 pt-3">
+            <PracticeBanner hiddenReal={hiddenReal} />
+          </div>
+        )}
         {isMany && (
           <div className="flex flex-wrap gap-2 px-4 pt-3 pb-1">
             <div className="relative min-w-0 flex-[1_1_180px]">

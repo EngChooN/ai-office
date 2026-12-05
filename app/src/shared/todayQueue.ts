@@ -34,10 +34,12 @@ export interface QueueInput {
   tasks: readonly Task[]
   runs: readonly ProcessRun[]
   meetings: readonly Meeting[]
+  /** 연습 중이면 연습 항목만 (대표 결정 12-05) — 배지·오늘의 업무·결재함이 같이 걸러 '숫자 = 목록'을 지킨다 */
+  isPractice?: boolean
 }
 
 /** 처리 대기 전체 (오늘의 업무 순서). 결재함은 failed를 빼고 inboxGroupOf로 묶는다 */
-export function pendingQueue({ staff, tasks, runs, meetings }: QueueInput): PendingItem[] {
+export function pendingQueue({ staff, tasks, runs, meetings, isPractice }: QueueInput): PendingItem[] {
   const items: PendingItem[] = []
   for (const s of staff) {
     for (const a of s.approvals) items.push({ kind: a.questions ? 'question' : 'approval', key: `ap:${a.id}`, since: a.createdAt, staffId: s.id, approval: a })
@@ -53,7 +55,16 @@ export function pendingQueue({ staff, tasks, runs, meetings }: QueueInput): Pend
   for (const r of runs) if (r.status === 'checking') items.push({ kind: 'run', key: `run:${r.id}`, since: r.updatedAt, staffId: r.currentStaffId, run: r })
   for (const { meeting, decision } of pendingMeetingDecisions(meetings as Meeting[])) items.push({ kind: 'decision', key: `dec:${decision.id}`, since: decision.ts, staffId: decision.askedBy, meeting, decision })
   const rank = (k: PendingKind) => PENDING_ORDER.indexOf(k)
-  return items.sort((a, b) => rank(a.kind) - rank(b.kind) || a.since - b.since)
+  const staffById = new Map(staff.map((s) => [s.id, s]))
+  const shown = isPractice ? items.filter((it) => isPracticeItem(it, staffById)) : items
+  return shown.sort((a, b) => rank(a.kind) - rank(b.kind) || a.since - b.since)
+}
+
+/** 연습이 만든 처리 대기인지 — 연습 업무·회의·직원에는 모두 isPractice 표시가 붙는다 */
+function isPracticeItem(it: PendingItem, staffById: ReadonlyMap<string, Staff>): boolean {
+  if ('task' in it && it.task.isPractice) return true
+  if (it.kind === 'decision' && it.meeting.isPractice) return true
+  return Boolean(it.staffId && staffById.get(it.staffId)?.isPractice)
 }
 
 /** 결재함에 보이는 것 (실패 카드는 오늘의 업무에만) */
