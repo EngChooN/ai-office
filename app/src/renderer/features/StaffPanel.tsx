@@ -526,7 +526,7 @@ function PanelTabs({ tabs, tab, onTab, approvals }: { tabs: readonly StaffPanelT
             <ChevronDownIcon aria-hidden className="size-3.5" />
           </button>
           {isAdvOpen && (
-            <div role="menu" className="bg-popover absolute top-[calc(100%+4px)] right-0 z-30 flex w-48 flex-col rounded-(--r-in) p-1.5 shadow-(--shadow-win)">
+            <div role="menu" className="glass-menu text-popover-foreground absolute top-[calc(100%+4px)] right-0 z-30 flex w-48 flex-col rounded-(--r-in) p-1.5">
               {adv.map((k) => (
                 <button
                   key={k}

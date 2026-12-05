@@ -225,7 +225,7 @@ function Viewer() {
       </div>
       {/* 아래 도구 (4단계 A안): − 100% ＋ · 화면 맞춤 · 원래 크기 | 3 / 6 · 원래 메시지로 가기 */}
       <div className="flex shrink-0 justify-center px-3 pt-2 pb-[max(16px,env(safe-area-inset-bottom))]">
-        <div role="toolbar" aria-label={t('viewer.tools')} className="flex max-w-full flex-wrap items-center justify-center gap-0.5 rounded-[26px] bg-white/8 p-1 ring-1 ring-white/12 backdrop-blur-md">
+        <div role="toolbar" aria-label={t('viewer.tools')} className="glass-field lg-dark flex max-w-full flex-wrap items-center justify-center gap-0.5 rounded-[26px] p-1">
           <button type="button" onClick={() => zoomTo(cur.scale / ZOOM_STEP)} aria-label={t('viewer.zoomOut')} className={cn(tool, 'w-10 px-0 phone:w-12')}>
             <MinusIcon className="size-4" />
           </button>

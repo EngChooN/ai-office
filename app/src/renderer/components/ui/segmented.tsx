@@ -1,7 +1,7 @@
 import * as React from 'react'
 import { cn } from '@/lib/utils'
 
-/** 알약 묶음 선택 (시안 .seg / .tabs): 회색 채움 트랙 안에서 고른 칸만 흰 알약이 떠오른다. 높이 40, 폰 48.
+/** 알약 묶음 선택 (시안 .seg / .tabs): B안 유리 막대 안에서 고른 칸만 밝은 유리가 떠오른다(12-06 24절 ②). 높이 40, 폰 48.
  *  variant="pills" (시안 .hscroll>.tabs — 업무 창·직원 패널 안 탭): 트랙 없이 떨어진 알약, 고른 칸은 회색 유리·굵게.
  *  role="group"(기본) = 버튼마다 aria-pressed, role="tablist" = 탭마다 role="tab"·aria-selected(좌우 화살표로 이동) */
 type SegmentedOption<T extends string> = {
@@ -21,17 +21,17 @@ type SegmentedProps<T extends string> = {
   role?: 'group' | 'tablist'
   /** 줄 폭을 꽉 채우고 칸을 똑같이 나눈다 (시안 .tabs.tph) */
   block?: boolean
-  /** track = 회색 트랙 안 흰 알약(기본), pills = 떨어진 알약 */
+  /** track = 유리 막대 안 밝은 유리 알약(기본), pills = 떨어진 알약 */
   variant?: 'track' | 'pills'
   className?: string
   itemClassName?: string
   'aria-label'?: string
 }
 
-const trackClass = 'flex w-max max-w-full min-w-0 rounded-(--r-pill) bg-(--fill) p-[3px] phone:p-0.5'
+const trackClass = 'flex w-max max-w-full min-w-0 rounded-(--r-pill) glass-field p-[3px] phone:p-0.5'
 const itemClass =
   'inline-flex h-10 items-center justify-center gap-1.5 whitespace-nowrap rounded-(--r-pill) border-0 px-4 text-sm font-medium text-foreground transition-[background-color,box-shadow] duration-(--transition-fast) focus-visible:outline-3 focus-visible:outline-solid focus-visible:outline-(--focus) focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:text-muted-foreground phone:h-12 phone:min-w-12 phone:text-base'
-const itemOnClass = 'bg-(--surface) font-semibold shadow-[0_3px_8px_rgba(0,0,0,.12),0_0_0_.5px_rgba(0,0,0,.04)]'
+const itemOnClass = 'lg-on font-bold'
 const itemOffClass = 'bg-transparent hover:bg-white/50 dark:hover:bg-white/10'
 // 떨어진 알약: 그림자가 잘리지 않게 트랙에 여백 4를 두고 같은 만큼 바깥으로 당긴다
 const pillsTrackClass = 'flex w-max max-w-full min-w-0 gap-2 p-1 -m-1 phone:gap-1'

@@ -115,7 +115,7 @@ export function Sidebar() {
           ITEM_SHAPE,
           // 넓은 메뉴의 보조 메뉴는 아이콘 없이 회색 글자 한 줄(40) — 시안 .side.open .mi.sub
           isSub && 'min-[1024px]:min-h-10',
-          isOn ? 'gsel text-foreground font-semibold' : cn('hover:bg-fill font-medium', isSub ? 'text-muted-foreground hover:text-foreground max-[1023px]:text-foreground' : 'text-foreground'),
+          isOn ? 'lg-on text-foreground font-bold' : cn('hover:bg-fill font-medium', isSub ? 'text-muted-foreground hover:text-foreground max-[1023px]:text-foreground' : 'text-foreground'),
         )}
       >
         {!(isSub && isWide) && <Icon className="text-primary size-5 shrink-0" strokeWidth={1.8} />}
@@ -131,7 +131,7 @@ export function Sidebar() {
     // 창 맨 위 44px 줄(App — 신호등·알림 알약) 아래에서 시작한다
     <nav
       aria-label={t('sidebar.label')}
-      className="sidebar glass glass-strong rounded-card mb-3 ml-3 flex min-h-0 w-[176px] shrink-0 flex-col gap-0.5 overflow-hidden px-2 pt-3 pb-2 min-[1400px]:w-[208px] max-[1023px]:w-[72px]"
+      className="sidebar glass glass-lg rounded-card mb-3 ml-3 flex min-h-0 w-[176px] shrink-0 flex-col gap-0.5 overflow-hidden px-2 pt-3 pb-2 min-[1400px]:w-[208px] max-[1023px]:w-[72px]"
     >
       {/* 로고(시안 .brand). 빈 곳은 창 끌기, 연결 PC가 있으면 이름 ▾로 PC를 바꾼다 */}
       <div className="mb-1 flex h-10 shrink-0 items-center gap-2 px-3 [-webkit-app-region:drag] max-[1023px]:justify-center max-[1023px]:px-0">

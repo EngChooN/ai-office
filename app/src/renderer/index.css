@@ -724,10 +724,46 @@ html[data-mode='dark'] .bg-primary.text-primary-foreground:not(:disabled, .bubbl
   -webkit-mask-image: linear-gradient(transparent, #000 40%);
   mask-image: linear-gradient(transparent, #000 40%);
 }
+/* ===== 유리 넓히기 4곳 (12-06 24절) — 같은 B안 유리를 떠 있는 판에 =====
+   ① 더 보기 메뉴(.glass-menu): 글자 줄이 많아 덜 비치고 더 흐리게(18px). 가장자리는 B안 그대로
+   ② 분류 알약 홈·④ 왼쪽 메뉴판: B안 그대로. 고른 칸(.lg-on)은 밝은 유리
+   ③ 사진 창 도구 막대(.lg-dark): 사진 창은 늘 어두워 밝은 화면에서도 어두운 B안 값을 쓴다 */
+:root {
+  /* 시안 .86·.7·.8에서 올림: 검은 사진 위에서도 빨간 '지우기'·흐린 글자 대비 4.5 이상 */
+  --lg-menu-bg: linear-gradient(160deg, rgba(255,255,255,.94), rgba(255,255,255,.88) 52%, rgba(255,255,255,.92));
+  --lg-menu-blur: blur(18px) saturate(1.45);
+  --lg-on: rgba(255,255,255,.75);
+  --lg-on-edge: inset 0 1px 1px #fff, 0 2px 6px rgba(40,50,66,.18);
+}
+[data-mode='dark'] {
+  /* 시안 .82·.76·.8에서 올림: 흰 사진 위에서도 글자 대비 4.5 이상 */
+  --lg-menu-bg: linear-gradient(160deg, rgba(52,56,66,.9), rgba(36,39,47,.86) 52%, rgba(46,50,60,.88));
+  --lg-on: rgba(255,255,255,.22);
+  --lg-on-edge: inset 0 1px 1px rgba(255,255,255,.35);
+}
+.lg-dark {
+  --lg-bg: linear-gradient(160deg, rgba(255,255,255,.2), rgba(255,255,255,.07) 52%, rgba(255,255,255,.13));
+  --lg-edge: inset 0 0 0 1px rgba(255,255,255,.26), inset 0 1px 2px rgba(255,255,255,.4), inset 0 -2px 4px rgba(0,0,0,.5), 0 4px 10px rgba(0,0,0,.45);
+  --glass-solid: #22252D;
+}
+.glass-menu {
+  border: 0;
+  --muted-foreground: var(--glass-muted);
+  background: var(--lg-menu-bg);
+  -webkit-backdrop-filter: var(--lg-menu-blur);
+  backdrop-filter: var(--lg-menu-blur);
+  box-shadow: var(--lg-edge);
+}
+.lg-on { background: var(--lg-on); box-shadow: var(--lg-on-edge); }
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
-  .glass:is(.glass-btn, .glass-lg)::before, .glass-field { background: var(--glass-solid); backdrop-filter: none; -webkit-backdrop-filter: none; }
+  .glass:is(.glass-btn, .glass-lg)::before, .glass-field, .glass-menu { background: var(--glass-solid); -webkit-backdrop-filter: none; backdrop-filter: none; }
   .foot-float::before { background: var(--surface); backdrop-filter: none; -webkit-backdrop-filter: none; -webkit-mask-image: none; mask-image: none; inset: 0; }
+  .lg-on { background: var(--glass-sel); box-shadow: var(--glass-sel-edge); }
+}
+@media (prefers-contrast: more) {
+  .glass-menu { box-shadow: inset 0 0 0 1.5px var(--text); }
+  .lg-dark.glass-field { box-shadow: inset 0 0 0 1.5px #fff; }
 }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .glass:is(.glass-btn, .glass-lg)::before, .glass-field { background: var(--glass-solid); }
+  .glass:is(.glass-btn, .glass-lg)::before, .glass-field, .glass-menu { background: var(--glass-solid); }
 }

@@ -52,7 +52,7 @@ export function PopMenu({ icon, label, hasDot, opens = 'up', className, buttonCl
         style &&
         createPortal(
           // 안드로이드 뒤로 가기가 열린 대화상자처럼 찾아 Esc로 닫게 role·data-state를 단다
-          <div ref={menuRef} role="dialog" data-state="open" aria-label={label} onMouseDown={keepFocus} style={{ ...style, width: MENU_WIDTH }} className="bg-popover text-popover-foreground fixed z-50 flex flex-col gap-0.5 overflow-y-auto rounded-xl border p-1.5 shadow-lg">
+          <div ref={menuRef} role="dialog" data-state="open" aria-label={label} onMouseDown={keepFocus} style={{ ...style, width: MENU_WIDTH }} className="glass-menu text-popover-foreground fixed z-50 flex flex-col gap-0.5 overflow-y-auto rounded-xl p-1.5">
             {children(close)}
           </div>,
           document.body,
