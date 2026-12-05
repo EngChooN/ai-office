@@ -1,12 +1,15 @@
-import { useMemo, useState } from 'react'
-import { CheckIcon, ChevronDownIcon, FileTextIcon, HourglassIcon, MessageSquareIcon, PlayIcon } from 'lucide-react'
+import { useEffect, useMemo, useState } from 'react'
+import { CheckIcon, ChevronDownIcon, CircleAlertIcon, FileTextIcon, HourglassIcon, MessageSquareIcon, PlayIcon, RotateCwIcon, UserPlusIcon } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { showToast } from '@/lib/toast'
 import { cn } from '@/lib/utils'
 import { useOffice } from '@/store'
 import { labRoomId, roomLabs } from '@shared/chatRooms'
 import { roomKey } from '@shared/chatUnread'
-import { roomWork, type RoomTaskRow, type RoomTaskState, type RoomWork } from '@shared/roomWork'
+import { roomWork, type RoomRowAction, type RoomTaskRow, type RoomTaskState, type RoomWork } from '@shared/roomWork'
 import { t, type TKey } from '@shared/i18n'
 import { goToMessage } from './ChatExtras'
+import { openAssign, runWork } from './work/workUi'
 import { MoreLink, Pane, PaneHead } from './talkKit'
 
 // 대화방 '이 방의 업무'(1400+ 오른쪽 280 칸)와 진행 요약 줄(그 아래 폭에서 방 머리 밑) — 시안 chat.js aside·chat-sum.
@@ -39,10 +42,69 @@ function Dot({ state }: { state: RoomTaskState }) {
 export function useRoomWork(room: string | undefined): RoomWork | null {
   const tasks = useOffice((s) => s.tasks)
   const labs = useOffice((s) => s.labs)
+  const held = useOffice((s) => s.planHold?.items)
   return useMemo(() => {
     const labRooms = new Set(roomLabs(labs).map((l) => l.id))
-    return roomWork(room, tasks, (id) => (labRooms.has(id) ? labRoomId(id) : undefined))
-  }, [room, tasks, labs])
+    const heldIds = new Set((held ?? []).flatMap((h) => (h.kind === 'task' ? [h.id] : [])))
+    return roomWork(room, tasks, (id) => (labRooms.has(id) ? labRoomId(id) : undefined), Date.now(), heldIds)
+  }, [room, tasks, labs, held])
+}
+
+const ACTION_LABEL: Record<RoomRowAction['kind'], TKey> = { resumePlan: 'talk.work.resume', retry: 'talk.work.retry', pickAssignee: 'talk.work.pick', releaseHold: 'talk.work.startNow' }
+const ACTION_ICON = { resumePlan: PlayIcon, retry: RotateCwIcon, pickAssignee: UserPlusIcon, releaseHold: PlayIcon }
+const actionKey = (a: RoomRowAction) => `${a.kind}:${'planId' in a ? a.planId : 'taskId' in a ? a.taskId : a.itemId}`
+
+/** 버튼이 부를 통로 — 담당 고르기는 창만 연다 (알림 없음) */
+async function doAction(a: RoomRowAction, title: string): Promise<boolean> {
+  if (a.kind === 'pickAssignee') {
+    openAssign(a.taskId)
+    return true
+  }
+  const ok = await runWork(title, async () => {
+    if (a.kind === 'resumePlan') await window.office.resumePlan(a.planId)
+    else if (a.kind === 'retry') await window.office.assignTask(a.taskId, a.staffId)
+    else await window.office.releasePlanHoldItem(a.itemId)
+    return true
+  })
+  if (!ok) return false
+  showToast({ kind: 'ok', title: t(a.kind === 'resumePlan' ? 'talk.work.toastResumed' : a.kind === 'retry' ? 'talk.work.toastRetried' : 'talk.work.toastStarted'), desc: title })
+  return true
+}
+
+/**
+ * 누른 버튼 잠금: 누르면 바로 잠그고, 실패하면 풀고, 성공하면 업무 상태가 바뀔 때까지 잠가 둔다
+ * (통로가 끝난 뒤 새 상태가 오기 전에 버튼이 잠깐 다시 눌리지 않게) — 같은 업무 목록끼리만 쓴다
+ */
+function useActionLock(work: RoomWork) {
+  const [locked, setLocked] = useState<ReadonlySet<string>>(new Set())
+  const sig = `${work.paused ? 'p' : ''}|${work.rows.map((r) => `${r.id}:${r.state}`).join(',')}`
+  useEffect(() => setLocked(new Set()), [sig])
+  const press = async (a: RoomRowAction, title: string) => {
+    const key = actionKey(a)
+    if (locked.has(key)) return
+    setLocked((cur) => new Set(cur).add(key))
+    const ok = await doAction(a, title)
+    // 담당 고르기는 창을 닫으면 다시 누를 수 있어야 한다
+    if (!ok || a.kind === 'pickAssignee')
+      setLocked((cur) => {
+        const next = new Set(cur)
+        next.delete(key)
+        return next
+      })
+  }
+  return { isLocked: (a: RoomRowAction) => locked.has(actionKey(a)), press }
+}
+
+/** 카드 안 보조 버튼(작은 알약). isRetry: 멈춤 줄 — 멈춘 기획을 이어서 진행하는 것이어도 '다시 시도'로 보인다 */
+function ActionPill({ action, isLocked, onPress, isRetry = false }: { action: RoomRowAction; isLocked: boolean; onPress: () => void; isRetry?: boolean }) {
+  const kind = isRetry && action.kind === 'resumePlan' ? 'retry' : action.kind
+  const Icon = ACTION_ICON[kind]
+  return (
+    <Button type="button" size="sm" variant="secondary" disabled={isLocked} aria-busy={isLocked || undefined} onClick={onPress} className="w-fit">
+      <Icon />
+      {t(ACTION_LABEL[kind])}
+    </Button>
+  )
 }
 
 /** 이 방 말풍선 가운데 아직 기다리는 결재·질문 수 */
@@ -60,8 +122,21 @@ export function useRoomPendingCount(room: string | undefined): number {
 function WorkRows({ work, rows }: { work: RoomWork; rows: RoomTaskRow[] }) {
   const staff = useOffice((s) => s.staff)
   const nameOf = (id: string | null) => (id ? staff.find((x) => x.id === id)?.name : undefined)
+  const { isLocked, press } = useActionLock(work)
   return (
     <>
+      {work.paused && (
+        <div role="status" className="bg-wait-bg mx-3 mt-1 mb-2 flex min-w-0 flex-col items-start gap-2 rounded-(--r-in) px-3 py-2.5">
+          <span className="flex min-w-0 items-start gap-1.5">
+            <CircleAlertIcon aria-hidden className="text-wait mt-0.5 size-4 shrink-0" />
+            <span className="flex min-w-0 flex-col gap-0.5">
+              <b className="text-sm leading-5 max-md:text-base">{t('talk.work.paused')}</b>
+              <span className="text-muted-foreground line-clamp-2 text-xs leading-[18px] [overflow-wrap:anywhere] max-md:text-sm">{work.paused.reason ?? t('talk.work.pausedNoReason')}</span>
+            </span>
+          </span>
+          <ActionPill action={work.paused.action} isLocked={isLocked(work.paused.action)} onPress={() => void press(work.paused!.action, work.title)} />
+        </div>
+      )}
       <div className="flex min-w-0 items-start gap-2 px-4 pt-1 pb-3">
         <FileTextIcon className="text-primary mt-0.5 size-[18px] shrink-0" />
         <b className="line-clamp-2 min-w-0 text-sm leading-5 [overflow-wrap:anywhere] max-md:text-base">{work.title}</b>
@@ -72,8 +147,13 @@ function WorkRows({ work, rows }: { work: RoomWork; rows: RoomTaskRow[] }) {
           <span className="flex min-w-0 flex-1 flex-col gap-0.5">
             <b className="text-sm leading-5 font-semibold [overflow-wrap:anywhere] max-md:text-base">{r.isReport ? t('talk.work.report') : r.title}</b>
             <span className="text-muted-foreground text-xs leading-[18px] max-md:text-sm">
-              {[nameOf(r.assigneeId) ?? r.assigneeName ?? t('talk.work.noOne'), t(STATE_TEXT[r.state])].join(' · ')}
+              {[nameOf(r.assigneeId) ?? r.assigneeName ?? t('talk.work.noOne'), t(r.action?.kind === 'releaseHold' ? 'talk.work.held' : STATE_TEXT[r.state])].join(' · ')}
             </span>
+            {r.action && (
+              <span className="pt-1">
+                <ActionPill action={r.action} isRetry={r.state === 'failed'} isLocked={isLocked(r.action)} onPress={() => void press(r.action!, r.title)} />
+              </span>
+            )}
           </span>
         </div>
       ))}
@@ -121,7 +201,8 @@ export function RoomSummaryLine({ room }: { room: string | undefined }) {
   const pending = useRoomPendingCount(room)
   const [isOpen, setIsOpen] = useState(false)
   const failed = work?.counts.failed ?? 0
-  const isCalm = pending === 0 && failed === 0
+  const isPaused = !!work?.paused
+  const isCalm = pending === 0 && failed === 0 && !isPaused
   const working = work ? work.counts.working + work.counts.review : 0
   const total = work?.rows.filter((r) => !r.isReport).length ?? 0
   const done = work?.rows.filter((r) => !r.isReport && r.state === 'done').length ?? 0
@@ -132,6 +213,7 @@ export function RoomSummaryLine({ room }: { room: string | undefined }) {
     : [
         work.title,
         pending > 0 ? t('talk.sum.wait', { count: pending }) : null,
+        isPaused ? t('talk.sum.paused') : null,
         failed > 0 ? t('talk.sum.failed', { count: failed }) : null,
         isCalm && total > 0 && done === total ? t('talk.sum.allDone') : null,
         isCalm && !(total > 0 && done === total) ? t('talk.sum.working', { count: working }) : null,
@@ -151,7 +233,7 @@ export function RoomSummaryLine({ room }: { room: string | undefined }) {
         {work && <ChevronDownIcon className={cn('size-4 shrink-0 transition-transform motion-reduce:transition-none', isOpen && 'rotate-180')} />}
       </button>
       {isOpen && work && (
-        <div className="border-line max-h-72 overflow-y-auto border-b pt-2">
+        <div className="border-line max-h-[min(60vh,28rem)] overflow-y-auto border-b pt-2">
           <WorkRows work={work} rows={work.rows} />
         </div>
       )}

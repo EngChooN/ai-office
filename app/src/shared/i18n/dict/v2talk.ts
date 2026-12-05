@@ -58,6 +58,7 @@ export default {
   'talk.sum.failed': { ko: '! {count}건 멈춤', en: '! {count} stopped', ja: '! {count}件停止', zh: '! {count} 项已停止' },
   'talk.sum.working': { ko: '{count}명 진행 중', en: '{count} working', ja: '{count}人が進行中', zh: '{count} 人进行中' },
   'talk.sum.noWait': { ko: '승인 기다림 없음', en: 'nothing to approve', ja: '承認待ちなし', zh: '无待批准' },
+  'talk.sum.paused': { ko: '! 기획 멈춤', en: '! plan stopped', ja: '! 企画停止', zh: '! 规划已暂停' },
   'talk.sum.allDone': { ko: '하위 업무 모두 완료', en: 'all subtasks done', ja: 'サブタスクすべて完了', zh: '子任务全部完成' },
   'talk.work.title': { ko: '이 방의 업무', en: 'Work in this room', ja: 'このルームの業務', zh: '本群任务' },
   'talk.work.empty': { ko: '지시를 보내면 리더가 나눈 하위 업무가 여기에 생겨요.', en: 'Send an instruction and the subtasks your leader splits out will appear here.', ja: '指示を送ると、リーダーが分けたサブタスクがここに表示されます。', zh: '发送指示后，负责人拆分的子任务会出现在这里。' },
@@ -74,6 +75,17 @@ export default {
   'talk.work.all': { ko: '하위 업무 모두 보기 {count}개 ›', en: 'Show all {count} subtasks ›', ja: 'サブタスクをすべて見る {count}件 ›', zh: '查看全部 {count} 个子任务 ›' },
   'talk.work.toReport': { ko: '대화 속 종합 보고로 이동 ›', en: 'Go to the report in the chat ›', ja: '会話内の総合報告へ ›', zh: '跳到对话中的综合报告 ›' },
   'talk.work.inbox': { ko: '결재함에서 모아 보기 ›', en: 'See them all in the Inbox ›', ja: '承認箱でまとめて見る ›', zh: '在审批箱集中查看 ›' },
+  // 멈춘 일 손쓰기 (12-05 대표 요청)
+  'talk.work.paused': { ko: '기획이 멈췄어요', en: 'The plan has stopped', ja: '企画が止まりました', zh: '规划已暂停' },
+  'talk.work.pausedNoReason': { ko: '이어서 진행하면 멈춘 차례부터 다시 맡겨요.', en: 'Resume to hand off again from where it stopped.', ja: '再開すると止まった順番から任せ直します。', zh: '继续后会从暂停的那一步重新交办。' },
+  'talk.work.resume': { ko: '이어서 진행', en: 'Resume', ja: '続きを進める', zh: '继续进行' },
+  'talk.work.retry': { ko: '다시 시도', en: 'Try again', ja: 'もう一度', zh: '重试' },
+  'talk.work.pick': { ko: '담당 정하기', en: 'Choose assignee', ja: '担当を決める', zh: '指定负责人' },
+  'talk.work.startNow': { ko: '지금 시작', en: 'Start now', ja: '今すぐ開始', zh: '立即开始' },
+  'talk.work.held': { ko: '한도 보류', en: 'On hold (limit)', ja: '上限で保留', zh: '因额度暂缓' },
+  'talk.work.toastResumed': { ko: '기획을 이어서 진행해요', en: 'Resuming the plan', ja: '企画を再開します', zh: '规划继续进行' },
+  'talk.work.toastRetried': { ko: '다시 맡겼어요', en: 'Handed off again', ja: 'もう一度任せました', zh: '已重新交办' },
+  'talk.work.toastStarted': { ko: '지금 시작했어요', en: 'Started now', ja: '今すぐ開始しました', zh: '已立即开始' },
   // 빈 방
   'talk.hello.title': { ko: '이 방에 지시를 적어 주세요', en: 'Write an instruction for this room', ja: 'このルームに指示を書いてください', zh: '请在这个群里写下指示' },
   'talk.hello.descLead': {

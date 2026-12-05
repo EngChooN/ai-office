@@ -58,3 +58,63 @@ test('방의 업무: 하위 업무 카드의 방은 기획 카드를 따라가�
   assert.equal(roomWork('lab:lab1', [lab], (id) => `lab:${id}`, NOW)?.taskId, 'L')
   assert.equal(roomWork('lab:lab1', [lab], noLab, NOW), null)
 })
+
+// 멈춘 일 손쓰기 버튼 (12-05 대표 요청): 멈춘 기획 → 이어서 진행, 멈춤 줄 → 다시 시도, 걸린 시작 전 → 지금 시작
+const fail = { at: 1, reason: 'You have hit your session limit' }
+const planCards = (over: { p?: Partial<Task>; plan?: Partial<NonNullable<Task['plan']>>; a?: Partial<Task>; b?: Partial<Task>; c?: Partial<Task> } = {}) => [
+  card({ id: 'p', title: '3단계', assigneeId: 'lead', status: 'doing', fromChat: { room: 'dev', chatId: 1 }, ...over.p, plan: plan({ status: 'approved', childIds: ['a', 'b', 'c'], ...over.plan }) }),
+  card({ id: 'a', parentId: 'p', assigneeId: 'kim', status: 'done', ...over.a }),
+  card({ id: 'b', parentId: 'p', assigneeId: 'park', status: 'todo', ...over.b }),
+  card({ id: 'c', parentId: 'p', assigneeId: 'han', status: 'todo', ...over.c }),
+]
+const actions = (w: ReturnType<typeof roomWork>) => w!.rows.map((r) => [r.id, r.action ?? null])
+
+test('멈춘 기획: 맨 위 안내(첫 멈춤 까닭) + 이어서 진행, 멈춤 줄의 다시 시도도 기획째 이어서 — 시작 전 줄엔 버튼 없음', () => {
+  const w = roomWork('dev', planCards({ plan: { isPaused: true }, b: { failure: fail } }), noLab, NOW)!
+  assert.deepEqual(w.paused, { reason: fail.reason, action: { kind: 'resumePlan', planId: 'p' } })
+  assert.deepEqual(actions(w), [['a', null], ['b', { kind: 'resumePlan', planId: 'p' }], ['c', null], ['p:report', null]])
+})
+
+test('멈춘 기획: 까닭이 없으면 reason 없음, 담당 리더가 없으면(퇴사 인계 대기) 담당 정하기', () => {
+  const w = roomWork('dev', planCards({ p: { assigneeId: null }, plan: { isPaused: true } }), noLab, NOW)!
+  assert.deepEqual(w.paused, { action: { kind: 'pickAssignee', taskId: 'p' } })
+})
+
+test('멈춘 기획의 멈춤 줄인데 담당이 없으면 담당 정하기', () => {
+  const w = roomWork('dev', planCards({ plan: { isPaused: true }, b: { failure: fail, assigneeId: null } }), noLab, NOW)!
+  assert.deepEqual(w.rows[1].action, { kind: 'pickAssignee', taskId: 'b' })
+})
+
+test('기획이 안 멈췄는데 멈춤 줄: 같은 담당에게 다시 시도 (업무 보드와 같은 길)', () => {
+  const w = roomWork('dev', planCards({ b: { failure: fail } }), noLab, NOW)!
+  assert.equal(w.paused, undefined)
+  assert.deepEqual(w.rows[1].action, { kind: 'retry', taskId: 'b', staffId: 'park' })
+})
+
+test('한도 보류로 걸린 다음 차례만 지금 시작, 담당 없는 다음 차례는 담당 정하기 — 그 뒤 줄엔 버튼 없음', () => {
+  const held = roomWork('dev', planCards(), noLab, NOW, new Set(['b']))!
+  assert.deepEqual(actions(held), [['a', null], ['b', { kind: 'releaseHold', itemId: 'b' }], ['c', null], ['p:report', null]])
+  const noOne = roomWork('dev', planCards({ b: { assigneeId: null } }), noLab, NOW)!
+  assert.deepEqual(noOne.rows[1].action, { kind: 'pickAssignee', taskId: 'b' })
+  // 보류도 아니고 담당도 있으면 곧 시작될 차례 — 버튼 없음
+  assert.equal(roomWork('dev', planCards(), noLab, NOW)!.rows[1].action, undefined)
+})
+
+test('진행 중·끝난 일엔 버튼 없음: 앞 일이 진행/검토 중, 취합 중, 기획 완료', () => {
+  const working = roomWork('dev', planCards({ b: { status: 'doing' } }), noLab, NOW, new Set(['c']))!
+  assert.deepEqual(actions(working).filter(([, a]) => a), [])
+  // 검토로 간 하위는 끝난 것으로 보고 다음 차례로
+  const review = roomWork('dev', planCards({ b: { status: 'review' } }), noLab, NOW, new Set(['c']))!
+  assert.deepEqual(review.rows[2].action, { kind: 'releaseHold', itemId: 'c' })
+  const aggregating = roomWork('dev', planCards({ plan: { isAggregating: true }, b: { status: 'done' }, c: { status: 'done' } }), noLab, NOW)!
+  assert.deepEqual(actions(aggregating).filter(([, a]) => a), [])
+  const done = roomWork('dev', planCards({ p: { status: 'done', updatedAt: NOW - 1000 }, plan: { isPaused: true } }), noLab, NOW)!
+  assert.equal(done.paused, undefined)
+})
+
+test('일반 카드(기획 아님): 멈춤이면 다시 시도, 아니면 버튼 없음', () => {
+  const failed = roomWork('dev', [card({ id: 'x', assigneeId: 'kim', fromChat: { room: 'dev', chatId: 1 }, failure: fail })], noLab, NOW)!
+  assert.deepEqual(failed.rows[0].action, { kind: 'retry', taskId: 'x', staffId: 'kim' })
+  const doing = roomWork('dev', [card({ id: 'x', assigneeId: 'kim', status: 'doing', fromChat: { room: 'dev', chatId: 1 } })], noLab, NOW)!
+  assert.equal(doing.rows[0].action, undefined)
+})
