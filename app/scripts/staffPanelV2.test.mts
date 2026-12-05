@@ -12,10 +12,12 @@ test('머리: 미니 뷰·글자 크기·토큰/비용 줄이 없고, [일 시�
   assert.match(panel, /<PanelMenu\n/)
 })
 
-test('대화 탭: 멈추기는 진행 띠로, 일하는 중엔 "끝나면 보내기·지금 끼어들기" 고르기 칩 + 보내기 버튼 하나', () => {
+test('대화 탭: 멈추기는 진행 띠로, 일하는 중에만 입력칸 안 "끝나면 보내기·지금 끼어들기" 고르기(12-06 3단계 B안) + 보내기 버튼 하나', () => {
   const panel = read('StaffPanel.tsx')
   assert.match(panel, /<RunStrip /)
-  assert.match(panel, /setSendMode\('now'\)/)
+  assert.match(panel, /\{isBusy && \(\s*<PopMenu/)
+  assert.match(panel, /\(\['after', 'now'\] as const\)\.map/)
+  assert.match(panel, /setSendMode\(m\)/)
   assert.equal((panel.match(/<SendIcon \/>/g) ?? []).length >= 1, true)
   assert.doesNotMatch(panel, /<ZapIcon|staffPanel\.composer\.queue\)|CircleStopIcon/)
   // 보내기 실패는 알림 대신 내 말풍선 아래 실패 상자 (다시 보내기·계정 연결 확인·고쳐 보내기) — 알림은 외부 직원 분신 보내기에만 남는다

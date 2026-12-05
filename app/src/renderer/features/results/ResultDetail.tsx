@@ -4,7 +4,7 @@ import { ChevronLeftIcon, ChevronRightIcon, CheckIcon, EyeIcon, FileIcon, ImageO
 import { ArtifactViewer } from '@/components/artifact-viewer'
 import { Markdown } from '@/components/markdown'
 import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
+import { openImageViewer } from '@/components/image-viewer'
 import { useChatGroups } from '@/features/chatRoomHooks'
 import { openWorkCard } from '@/features/work/workUi'
 import { requestSettingsSection } from '@/features/SettingsPage'
@@ -48,7 +48,6 @@ export function ResultDetail({ entry: e, device, onBack }: { entry: GalleryEntry
   const failure = useResults((s) => s.failures[e.id] ?? null)
   const setFailure = useResults((s) => s.setFailure)
   const [viewer, setViewer] = useState<ArtifactRef | null>(null)
-  const [zoom, setZoom] = useState<Attachment | null>(null)
   const [lastTarget, setLastTarget] = useState<OpenTarget | null>(null)
 
   const lab = labs.find((l) => l.id === e.labId)
@@ -79,7 +78,8 @@ export function ResultDetail({ entry: e, device, onBack }: { entry: GalleryEntry
     setLastTarget(target)
     if (target.kind === 'image') {
       setFailure(e.id, null)
-      return setZoom(target.image)
+      // 사진은 크게 보기 창(4단계 A안) — 이 결과의 사진끼리 이전·다음
+      return openImageViewer(e.images.map((attachment) => ({ attachment })), e.images.indexOf(target.image), { place: e.title })
     }
     try {
       const view = await window.office.artifactOpen(target.artifact.id, target.artifact.version)
@@ -90,11 +90,6 @@ export function ResultDetail({ entry: e, device, onBack }: { entry: GalleryEntry
       fail(target, failureOf(err))
     }
   }
-  const openWithApp = (a: Attachment) =>
-    window.office.openAttachment(a.id).catch((err) => {
-      setZoom(null)
-      fail({ kind: 'image', image: a }, failureOf(err))
-    })
   const retry = () => void open(lastTarget ?? first!)
 
   const copyReport = async () => {
@@ -293,17 +288,6 @@ export function ResultDetail({ entry: e, device, onBack }: { entry: GalleryEntry
       )}
 
       <ArtifactViewer artifact={viewer} onClose={() => setViewer(null)} />
-      <Dialog open={Boolean(zoom)} onOpenChange={(o) => !o && setZoom(null)}>
-        <DialogContent className="max-w-4xl">
-          <DialogTitle className="truncate pr-8 text-sm">{zoom?.name}</DialogTitle>
-          {zoom && <img src={attachmentUrl(zoom)} alt={zoom.name} className="max-h-[70vh] w-full object-contain" />}
-          {zoom && (
-            <Button variant="secondary" className="w-fit" onClick={() => void openWithApp(zoom)}>
-              {IS_REMOTE_SCREEN ? t('artifact.download') : t('attach.openDefault')}
-            </Button>
-          )}
-        </DialogContent>
-      </Dialog>
     </>
   )
 }

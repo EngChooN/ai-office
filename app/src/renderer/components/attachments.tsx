@@ -1,13 +1,12 @@
-import { useEffect, useMemo, useRef, useState, type ClipboardEvent, type DragEvent, type ReactNode } from 'react'
+import { useContext, useEffect, useMemo, useRef, useState, type ClipboardEvent, type DragEvent, type ReactNode } from 'react'
 import { FileIcon, PaperclipIcon, XIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { ArtifactCards } from '@/components/artifact-card'
-import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
+import { openImageViewer, ViewerListContext } from '@/components/image-viewer'
 import { cn } from '@/lib/utils'
 import { keepNewer, useDraft } from '@/lib/drafts'
 import { attachmentUrl, isImageAttachment, type Attachment } from '@shared/types'
 import { t } from '@shared/i18n'
-import { IS_REMOTE_SCREEN } from '@/shell'
 import { fenceCode, isInsideFence, looksLikeCode } from '@shared/codePaste'
 
 const FILE_MAX_BYTES = 20 * 1024 * 1024
@@ -119,16 +118,23 @@ export function DraftAttachments({ files, onRemove }: { files: File[]; onRemove:
 const THUMB_CLASS = { sm: 'size-12', md: 'max-h-40 max-w-56', lg: 'max-h-80 max-w-full' } as const
 
 export function AttachmentView({ attachments, size = 'md' }: { attachments?: Attachment[]; size?: keyof typeof THUMB_CLASS }) {
-  const [zoom, setZoom] = useState<Attachment | null>(null)
+  const list = useContext(ViewerListContext)
   if (!attachments?.length) return null
   const artifacts = attachments.flatMap((a) => (a.artifact ? [a.artifact] : []))
   const files = attachments.filter((a) => !a.artifact)
+  // 사진을 누르면 크게 (components/image-viewer): 방·대화 목록 안이면 그 목록 전체에서 넘기고, 아니면 이 메시지의 사진끼리
+  const zoom = (a: Attachment) => {
+    const at = list?.items.findIndex((x) => x.attachment.id === a.id) ?? -1
+    if (list && at >= 0) return openImageViewer(list.items, at, list)
+    const own = files.filter(isImageAttachment)
+    openImageViewer(own.map((x) => ({ attachment: x })), own.indexOf(a))
+  }
   return (
     <div className="flex flex-wrap gap-2">
       <ArtifactCards artifacts={artifacts} className="contents" />
       {files.map((a) =>
         isImageAttachment(a) ? (
-          <button key={a.id} type="button" onClick={() => setZoom(a)} className="overflow-hidden rounded-md border">
+          <button key={a.id} type="button" data-attach-id={a.id} onClick={() => zoom(a)} aria-label={`${a.name} · ${t('viewer.label')}`} className="overflow-hidden rounded-md border">
             <img src={attachmentUrl(a)} alt={a.name} className={cn('object-cover', THUMB_CLASS[size])} />
           </button>
         ) : (
@@ -138,17 +144,6 @@ export function AttachmentView({ attachments, size = 'md' }: { attachments?: Att
           </button>
         ),
       )}
-      <Dialog open={Boolean(zoom)} onOpenChange={(o) => !o && setZoom(null)}>
-        <DialogContent className="max-w-4xl">
-          <DialogTitle className="truncate text-sm">{zoom?.name}</DialogTitle>
-          {zoom && <img src={attachmentUrl(zoom)} alt={zoom.name} className="max-h-[70vh] w-full object-contain" />}
-          {zoom && (
-            <Button size="sm" variant="outline" className="w-fit" onClick={() => window.office.openAttachment(zoom.id).catch(() => {})}>
-              {IS_REMOTE_SCREEN ? t('artifact.download') : t('attach.openDefault')}
-            </Button>
-          )}
-        </DialogContent>
-      </Dialog>
     </div>
   )
 }

@@ -29,6 +29,7 @@ import { useLayout } from '@/layout/useLayout'
 import { useLang } from '@/lib/i18n'
 import { connectOffice, useOffice, useWorkMode } from './store'
 import { Island, ToastHost } from '@/lib/toast'
+import { ImageViewerHost } from '@/components/image-viewer'
 import { NewTaskDialog } from '@/features/work/NewTaskDialog'
 import { WorkDialogs } from '@/features/work/WorkDialogs'
 import { pruneDrafts } from '@/lib/drafts'
@@ -110,6 +111,7 @@ function AppBody() {
       <NewTaskDialog />
       {/* 업무 카드·지우기 확인·결과물 상세 등 업무 창 (어디서든 openWorkCard 등으로 연다) */}
       <WorkDialogs />
+      <ImageViewerHost />
       <ToastHost />
     </>
   )
