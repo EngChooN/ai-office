@@ -492,3 +492,5 @@ nearestRecordDay(dateMs: number, direction?: 'before' | 'after'): Promise<number
 | 그대로 둔 것 | 옛 폰 앱(v1 원격) 상태 칸은 'done' 유지(새 칸을 모름). '오늘 끝낸 일'·경험치·레벨·코인·업적은 로그·장부 기준이라 영향 없음. 비서 '완료 카드 지우기'는 그만둔 카드도 대상(끝난 카드이므로). 다시 올린 기획의 '(대체됨)' 하위는 이번 범위 밖 |
 | 4언어 | `common.quit`·`common.quitCount`, `wk.meta.quitAt`·`wk.sub.quit`, `pending.meta.quitAt`·`pending.done.recordQuitDesc` |
 | 확인 | `taskQuit.test.mts`(새), `roomWork`·`boardModel`·`todayQueue`·`secretaryBrief` 테스트 추가, `quitPlan.test.mts`(실제 Office: 그만둔 뒤 판정·일일 보고 글 `[그만둠]`/`[완료]`). 미리보기 `mobile-preview.html?rw=1&rwq=1&view=board|today|report|chat`(같은 기획을 그만둔 상태로 시작)로 폰 390·PC 1400 확인 |
+
+- 대표 결정 12-06: 그만둔 기획은 '이 방의 업무' 칸에 3일 동안 회색 '그만둠'으로 남김(정리드가 바꾼 동작을 대표가 확인).
