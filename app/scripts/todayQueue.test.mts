@@ -75,7 +75,7 @@ test('처리 대기 숫자: 배지·아래 탭이 결재함·오늘의 업무 �
   assert.deepEqual(pendingCounts({ staff: [], tasks: [], runs: [], meetings: [] }), { today: 0, inbox: 0 })
 })
 
-test('연습 중: 배지·오늘의 업무·결재함 모두 연습 항목만 (숫자 = 목록), 연습이 끝나면 진짜 항목이 다시 센다', () => {
+test('연습 중: 배지·오늘의 업무·결재함 모두 연습 항목만 (숫자 = 목록), 연습 밖에선 진짜 항목만 (끝내기만 하고 정리 전인 연습 카드가 진짜 일처럼 안 보임)', () => {
   const input = {
     staff: [staff('real', { approvals: [approval('real-ap')] }), staff('p', { isPractice: true, approvals: [approval('p-ap')] } as Partial<Staff>)],
     tasks: [task('real-rev', { status: 'review' }), task('p-plan', { isPractice: true, plan: { status: 'waiting', proposedAt: 2 } as Task['plan'] })],
@@ -88,7 +88,10 @@ test('연습 중: 배지·오늘의 업무·결재함 모두 연습 항목만 (�
     ['ap:p-ap', 'plan:p-plan', 'dec:d-p-m'],
   )
   assert.deepEqual(pendingCounts({ ...input, isPractice: true }), { today: practice.length, inbox: inboxItems(practice).length })
-  assert.deepEqual(pendingCounts({ ...input, isPractice: false }), { today: 6, inbox: 6 })
+  const real = pendingQueue({ ...input, isPractice: false })
+  assert.deepEqual(real.map((x) => x.key).sort(), ['ap:real-ap', 'dec:d-real-m', 'review:real-rev'])
+  assert.deepEqual(pendingCounts({ ...input, isPractice: false }), { today: 3, inbox: 3 })
+  assert.deepEqual(pendingCounts(input), { today: 3, inbox: 3 })
 })
 
 test('진행 중: 일하는 진짜 직원만(빠른 대화·연습 제외), 오래 일한 순 / 지금 카드는 가장 최근 진행 중', () => {

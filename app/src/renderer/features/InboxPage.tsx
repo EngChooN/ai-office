@@ -64,7 +64,7 @@ export function InboxPage() {
   // 연습 중에는 연습 결재만 (메뉴 숫자와 같은 기준, 대표 결정 12-05). 진짜 결재는 연습이 끝나면 다시 보인다
   const isPractice = useIsTutorialRunning()
   const items = useMemo(() => inboxItems(pendingQueue({ staff, tasks, runs, meetings, isPractice })), [staff, tasks, runs, meetings, isPractice])
-  const hiddenReal = useMemo(() => (isPractice ? inboxItems(pendingQueue({ staff, tasks, runs, meetings })).length - items.length : 0), [staff, tasks, runs, meetings, isPractice, items])
+  const hiddenReal = useMemo(() => (isPractice ? inboxItems(pendingQueue({ staff, tasks, runs, meetings })).length : 0), [staff, tasks, runs, meetings, isPractice])
   const staffById = useMemo(() => new Map(staff.map((s) => [s.id, s])), [staff])
   const ctx: ViewCtx = { staffById, tasks, now }
 
@@ -78,6 +78,12 @@ export function InboxPage() {
   const [isPhoneDetail, setIsPhoneDetail] = useState(false)
   const [isBulkOpen, setIsBulkOpen] = useState(false)
   const seen = useRef(new Map<string, PendingItem>())
+  // 연습이 시작·끝나 목록이 통째로 바뀌면 빠진 줄 기억을 비운다 — 끝낸 연습 기획안이 진짜 목록의 상세에 남지 않게
+  const seenIsPractice = useRef(isPractice)
+  if (seenIsPractice.current !== isPractice) {
+    seenIsPractice.current = isPractice
+    seen.current.clear()
+  }
   for (const it of items) seen.current.set(it.key, it)
   const records = useRecords(tab === 'done')
   const today = useTodayCounts()

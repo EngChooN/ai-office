@@ -49,7 +49,7 @@ export function TodayPage() {
   const isPractice = useIsTutorialRunning()
   const items = useMemo(() => pendingQueue({ staff, tasks, runs, meetings, isPractice }), [staff, tasks, runs, meetings, isPractice])
   // 연습 때문에 숨긴 진짜 처리 대기 — 띠에 건수만 알려 묻히지 않게
-  const hiddenReal = useMemo(() => (isPractice ? pendingQueue({ staff, tasks, runs, meetings }).length - items.length : 0), [staff, tasks, runs, meetings, isPractice, items])
+  const hiddenReal = useMemo(() => (isPractice ? pendingQueue({ staff, tasks, runs, meetings }).length : 0), [staff, tasks, runs, meetings, isPractice])
   const running = useMemo(() => (isPractice ? [] : runningStaff(staff)), [staff, isPractice])
   const done = useMemo(() => (isPractice ? [] : doneTasks(tasks)), [tasks, isPractice])
   const ctx: ViewCtx = { staffById, tasks, now }
@@ -67,6 +67,12 @@ export function TodayPage() {
   const [justReviewed, setJustReviewed] = useState<string | null>(null)
   // 처리해서 목록에서 빠진 줄도 상세는 끝 상자와 함께 남긴다
   const seen = useRef(new Map<string, PendingItem>())
+  // 연습이 시작·끝나 목록이 통째로 바뀌면 빠진 줄 기억을 비운다 — 끝낸 연습 기획안이 진짜 목록의 상세에 남지 않게
+  const seenIsPractice = useRef(isPractice)
+  if (seenIsPractice.current !== isPractice) {
+    seenIsPractice.current = isPractice
+    seen.current.clear()
+  }
   for (const it of items) seen.current.set(it.key, it)
 
   // 새로 실패한 일은 닫을 때까지 남는 알림으로 (처음 열 때 이미 있던 것은 위 띠로만)

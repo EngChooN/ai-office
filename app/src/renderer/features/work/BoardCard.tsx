@@ -18,6 +18,7 @@ import { workStateOf } from '@shared/workWait'
 import type { ProcessRun, Staff, Task, TaskStatus } from '@shared/types'
 import { useChatGroups } from '../chatRoomHooks'
 import { useTutorialTaskId } from '../Tutorial'
+import { PracticeBadge } from '../StaffCard'
 import { useManualLabelOf } from '@/components/slash-menu'
 import { badgeOf, canMoveTo, cardActions, isFailed, lastAt, movePlan, MOVE_TARGETS, planProgress, planReporters, planWho, stageIndex, type CardAction } from './boardModel'
 import { clockLabel, FaceName, sinceLabel, StageBar, WorkBadge } from './parts'
@@ -121,6 +122,8 @@ export const BoardCard = memo(function BoardCard({ task, parent, subtasks, assig
           <CardTags task={task} parent={parent} isPlanWaiting={badge === 'planWaiting'} />
           <div className="flex flex-wrap items-center gap-1.5">
             <WorkBadge kind={badge} pausedAt={task.updatedAt} hasAssignee={Boolean(task.assigneeId)} />
+            {/* 연습을 끝내기만 하고 정리 전이면 연습 카드가 보드에 남는다 — 진짜 일과 헷갈리지 않게 꼬리표 */}
+            {task.isPractice && <PracticeBadge />}
           </div>
           {/* 두 줄 자르기는 글자에만 — h3에 두면 누르는 영역(hit-44)까지 잘린다 */}
           <h3 className="m-0 text-[15px] leading-[22px] font-bold [overflow-wrap:anywhere] phone:text-base phone:leading-6">

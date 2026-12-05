@@ -20,6 +20,7 @@ import { officeOf, teamFloor } from '@shared/officeLevel'
 import { labRoomId, roomTeams } from '@shared/chatRooms'
 import { fmtDate, t } from '@shared/i18n'
 import { inboxItems, matchesQuery, pendingQueue, planProgress, type PendingItem } from '@shared/todayQueue'
+import { isTutorialRunning } from '@shared/tutorial'
 import type { Lab, ProcessRun, Staff, Task, Team } from '@shared/types'
 import { openRework, openStopTask, openWorkCard } from './work/workUi'
 import { approvalImpactItems } from './staffPanel/parts'
@@ -100,7 +101,9 @@ export function OrgPage() {
 
   const hired = useMemo(() => staff.filter((s) => s.kind === 'hired' && !s.isQuick), [staff])
   const staffById = useMemo(() => new Map(staff.map((s) => [s.id, s])), [staff])
-  const pendingAll = useMemo(() => inboxItems(pendingQueue({ staff, tasks, runs, meetings })), [staff, tasks, runs, meetings])
+  // 연습 중엔 결재함·메뉴 숫자처럼 연습 항목만 센다
+  const isPractice = useOffice((s) => isTutorialRunning(s.tutorial))
+  const pendingAll = useMemo(() => inboxItems(pendingQueue({ staff, tasks, runs, meetings, isPractice })), [staff, tasks, runs, meetings, isPractice])
   const ctx: ViewCtx = { staffById, tasks, now }
 
   const info = (group: OrgGroup): GroupInfo => {

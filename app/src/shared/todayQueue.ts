@@ -34,7 +34,10 @@ export interface QueueInput {
   tasks: readonly Task[]
   runs: readonly ProcessRun[]
   meetings: readonly Meeting[]
-  /** 연습 중이면 연습 항목만 (대표 결정 12-05) — 배지·오늘의 업무·결재함이 같이 걸러 '숫자 = 목록'을 지킨다 */
+  /**
+   * 연습 중이면 연습 항목만 (대표 결정 12-05) — 배지·오늘의 업무·결재함이 같이 걸러 '숫자 = 목록'을 지킨다.
+   * 연습 밖이면 진짜 항목만 — '끝내기'만 하고 정리 전인 연습 카드·회의가 진짜 일처럼 보이지 않게 한다
+   */
   isPractice?: boolean
 }
 
@@ -56,7 +59,7 @@ export function pendingQueue({ staff, tasks, runs, meetings, isPractice }: Queue
   for (const { meeting, decision } of pendingMeetingDecisions(meetings as Meeting[])) items.push({ kind: 'decision', key: `dec:${decision.id}`, since: decision.ts, staffId: decision.askedBy, meeting, decision })
   const rank = (k: PendingKind) => PENDING_ORDER.indexOf(k)
   const staffById = new Map(staff.map((s) => [s.id, s]))
-  const shown = isPractice ? items.filter((it) => isPracticeItem(it, staffById)) : items
+  const shown = items.filter((it) => isPracticeItem(it, staffById) === Boolean(isPractice))
   return shown.sort((a, b) => rank(a.kind) - rank(b.kind) || a.since - b.since)
 }
 

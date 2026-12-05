@@ -14,6 +14,7 @@ import type { LogEntry, Staff } from '@shared/types'
 import { fmtNumber, t, type TKey } from '@shared/i18n'
 import { roleLabel } from '@shared/roleLabel'
 import { inboxItems, pendingQueue } from '@shared/todayQueue'
+import { isTutorialRunning } from '@shared/tutorial'
 import { Banner, ToneMark, type Tone } from './staffPanel/parts'
 import { DetailHint, EmptyCard, Face, LoadingNote, MoreLink, Pane, SectionHead, SkDetail, SkRows, SplitLayout } from './today/parts'
 import { StaffRow } from './StaffRow'
@@ -264,8 +265,9 @@ function StaffAside({ staff, doneToday, onPick }: { staff: Staff[]; doneToday: n
   const meetings = useOffice((s) => s.meetings)
   const setView = useOffice((s) => s.setView)
   const isWorkMode = useWorkMode()
-  // 확인 필요 = 결재함 처리 대기와 같은 수
-  const waiting = useMemo(() => inboxItems(pendingQueue({ staff: allStaff, tasks, runs, meetings })).length, [allStaff, tasks, runs, meetings])
+  // 확인 필요 = 결재함 처리 대기와 같은 수 (연습 중엔 결재함처럼 연습 항목만)
+  const isPractice = useOffice((s) => isTutorialRunning(s.tutorial))
+  const waiting = useMemo(() => inboxItems(pendingQueue({ staff: allStaff, tasks, runs, meetings, isPractice })).length, [allStaff, tasks, runs, meetings, isPractice])
   const counts = statusCounts(staff)
   return (
     <>
