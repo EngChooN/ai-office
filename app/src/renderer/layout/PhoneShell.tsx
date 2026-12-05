@@ -1,6 +1,6 @@
 import { Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { SparklesIcon, SearchIcon, CheckCircle2Icon, FolderIcon, UserPlusIcon, WifiOffIcon, PlusIcon, HelpCircleIcon, Trash2Icon, ChevronRightIcon } from 'lucide-react'
+import { SparkleIcon, SearchIcon, CheckCircle2Icon, FolderIcon, UserPlusIcon, WifiOffIcon, PlusIcon, HelpCircleIcon, Trash2Icon, ChevronRightIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
@@ -116,9 +116,11 @@ const HEADER_ICON = 'size-12 rounded-full text-foreground hover:bg-fill'
 /** 화면 안에 찾기 칸이 있는 화면: 머리 찾기 버튼이 그 칸을 펼친다 (시안: 찾기는 머리 오른쪽 하나, 본문 위 찾기 줄 없음) */
 const PAGE_SEARCH_VIEWS: View[] = ['today', 'inbox', 'board', 'manuals', 'knowledge', 'secretary']
 /** 새로 만들기가 있는 화면: 머리 버튼은 찾기 + ＋ (시안 org.js phoneActions — 본문 위 '새 ○○' 버튼 없음). ＋는 화면이 usePageNew로 받는다.
- *  매뉴얼실·일정 시안은 머리가 ✨+찾기뿐이고 새로 만들기 자리가 없어, 기능을 지키려고 팀 구성과 같은 ＋를 ✨ 자리에 둔다 */
-const PAGE_NEW_VIEWS: View[] = ['org', 'manuals', 'schedule']
-const PAGE_NEW_LABEL: Partial<Record<View, () => string>> = { org: () => t('v3org.new'), manuals: () => t('manualStart.button'), schedule: () => t('v3sched.new') }
+ *  일정 시안은 머리가 ✨+찾기뿐이고 새로 만들기 자리가 없어, 기능을 지키려고 팀 구성과 같은 ＋를 ✨ 자리에 둔다 */
+const PAGE_NEW_VIEWS: View[] = ['org', 'schedule']
+const PAGE_NEW_LABEL: Partial<Record<View, () => string>> = { org: () => t('v3org.new'), schedule: () => t('v3sched.new') }
+/** 머리는 시안대로 ✨+찾기로 두고, 새로 만들기는 아래 오른쪽 둥근 ＋가 맡는 화면 (매뉴얼실 — 3차 검수: 머리 아이콘을 시안 순서로) */
+const FAB_NEW_VIEWS: Partial<Record<View, () => string>> = { manuals: () => t('manualStart.button') }
 
 function PhoneTopBar() {
   const view = useOffice((s) => s.view)
@@ -157,7 +159,8 @@ function PhoneTopBar() {
         {/* 비서 ✨: 업무 보드와 비서 자신은 시안대로 뺀다 (다른 화면 머리·⌘K 찾기 시트에서 열 수 있다) */}
         {view !== 'board' && view !== 'secretary' && !isStaffList && !hasPageNew && (
           <Button size="icon" variant="ghost" className={HEADER_ICON} onClick={() => setView('secretary')} aria-label={t('shell.secretary')}>
-            <SparklesIcon className="size-5" />
+            {/* 시안 R.ic(sparkle): 꼭지 넷 별 하나 (작은 별 붙은 ✨ 아님) */}
+            <SparkleIcon className="size-5" />
           </Button>
         )}
         {/* 찾기: 화면 안 찾기 칸이 있으면 그 칸을 펼치고, 없으면 빠른 비서(⌘K 창과 같은 것: 업무·직원 찾기·비서에게 묻기)를 아래 시트로 */}
@@ -258,6 +261,9 @@ function PhoneTabBar({ ref }: { ref: React.Ref<HTMLDivElement> }) {
   const isKeyboardOpen = useMobileUi((s) => s.isKeyboardOpen)
   const setMoreOpen = useMobileUi((s) => s.setMoreOpen)
   const openNewTask = useOffice((s) => s.openNewTask)
+  const askPageNew = useMobileUi((s) => s.askPageNew)
+  // 매뉴얼실에서는 둥근 ＋가 새 매뉴얼 (머리에 ＋ 자리가 없는 시안), 다른 화면은 새 업무
+  const fabNewLabel = FAB_NEW_VIEWS[view]?.()
   const tabs = isWorkMode ? WORK_TABS : PHONE_TABS
   // 아래 탭에 이미 숫자가 보이는 화면(업무 보드 등)은 더보기 숫자에 다시 세지 않는다
   const moreViews = moreGroups(isWorkMode).flatMap((g) => visibleTabs(g, isWorkMode).map((x) => x.view)).filter((v) => !tabs.includes(v))
@@ -277,7 +283,7 @@ function PhoneTabBar({ ref }: { ref: React.Ref<HTMLDivElement> }) {
         })}
         <Tab label={t('shell.more')} shortLabel={t('shell.more')} glyph="more"isSelected={isMoreSelected} badge={moreBadge} onClick={() => setMoreOpen(true)} tour="nav-more" />
       </nav>
-      <button type="button" onClick={() => openNewTask()} aria-label={t('shell.newTask')} data-tour="nav-new-task" className="glass text-primary short:size-[52px] inline-flex size-[62px] shrink-0 items-center justify-center rounded-full">
+      <button type="button" onClick={() => (fabNewLabel ? askPageNew() : openNewTask())} aria-label={fabNewLabel ?? t('shell.newTask')} data-tour="nav-new-task" className="glass text-primary short:size-[52px] inline-flex size-[62px] shrink-0 items-center justify-center rounded-full">
         <PlusIcon className="size-[27px]" strokeWidth={2} />
       </button>
     </div>

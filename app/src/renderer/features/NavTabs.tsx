@@ -21,10 +21,10 @@ export function NavTabs({ className }: { className?: string }) {
   if (tabs.length < 2 || OWN_TAB_VIEWS.has(view)) return null
 
   return (
-    // 시안 .seg: PC는 회색 트랙 안 흰 선택 알약. 폰은 하나씩 떨어진 유리 알약(가로로 밀어 본다, 시안 .hscroll>.tabs)
-    // 폰에서 입력 중이면 화면 제목처럼 숨긴다
+    // 시안 .tabs(R.tabs): PC·폰 모두 회색 바 하나 안에 칸, 고른 칸은 흰 알약 (시안 org.js·staff.js subtabs — 폰도 떨어진 알약 아님, 3차 검수)
+    // 칸이 많으면 바째 가로로 밀어 본다. 폰에서 입력 중이면 화면 제목처럼 숨긴다
     <div className={cn('typing:hidden phone:px-4 phone:pt-2 phone:pb-1 flex shrink-0 overflow-x-auto overflow-y-hidden px-6 pt-3 [scrollbar-width:none]', className)}>
-      <div role="tablist" className="phone:gap-2 phone:bg-transparent phone:p-0 bg-fill flex w-max gap-0 rounded-full p-[3px]">
+      <div role="tablist" className="phone:p-[2px] bg-fill flex w-max gap-0 rounded-full p-[3px]">
       {tabs.map(({ view: v, labelKey }) => {
         const isSelected = view === v
         const isUpdates = v === 'updates'
@@ -42,8 +42,7 @@ export function NavTabs({ className }: { className?: string }) {
             data-tour={`nav-${v}`}
             className={cn(
               'flex h-10 shrink-0 items-center gap-1.5 rounded-full px-4 text-sm whitespace-nowrap short:h-9',
-              // 폰 모양(떨어진 유리 알약)은 index.css .nav-tab 규칙 — 배치 판정은 phone: 변형·CSS에서만
-              'nav-tab phone:h-12 phone:min-w-12 phone:text-[15px]',
+              'phone:h-12 phone:min-w-12 phone:text-[15px] phone:px-5',
               isSelected ? 'bg-surface font-semibold shadow-[0_3px_8px_rgba(0,0,0,.12),0_0_0_.5px_rgba(0,0,0,.04)]' : 'text-foreground font-medium',
             )}
           >

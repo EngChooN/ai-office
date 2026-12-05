@@ -11,7 +11,7 @@ const DialogClose = DialogPrimitive.Close
 /** 창 (시안 .overlay/.dlg): PC·태블릿은 가운데 흰 창(모서리 --r-card, 여백 24),
  *  폰은 아래에서 올라오는 시트(위쪽만 둥글게, 최대 92%, 맨 위 손잡이).
  *  옆·아래 여백은 --dlg-px·--dlg-pb로 둔다 — 버튼 줄(DialogFooter)이 같은 값만큼 밖으로 나가 창 아래에 붙어 있게 */
-function DialogContent({ className, children, ...props }: React.ComponentProps<typeof DialogPrimitive.Content>) {
+function DialogContent({ className, children, isPhoneCloseHidden, ...props }: React.ComponentProps<typeof DialogPrimitive.Content> & { /** 폰에서 오른쪽 위 ×를 숨긴다 — 아래에 '닫기' 버튼이 따로 있는 시트 (시안 R.win은 × 없음) */ isPhoneCloseHidden?: boolean }) {
   return (
     <DialogPrimitive.Portal>
       <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-black/36" />
@@ -29,7 +29,7 @@ function DialogContent({ className, children, ...props }: React.ComponentProps<t
       >
         <div aria-hidden className="phone:block absolute top-2 left-1/2 hidden h-[5px] w-9 -translate-x-1/2 rounded-[3px] bg-(--grabber)" />
         {children}
-        <DialogPrimitive.Close className="hit-44 text-primary phone:size-10 phone:top-2 phone:right-2 absolute top-4 right-4 flex size-8 items-center justify-center rounded-full bg-transparent hover:bg-(--fill) focus-visible:outline-3 focus-visible:outline-solid focus-visible:outline-(--focus) focus-visible:outline-offset-2">
+        <DialogPrimitive.Close className={cn('hit-44 text-primary phone:size-10 phone:top-2 phone:right-2 absolute top-4 right-4 flex size-8 items-center justify-center rounded-full bg-transparent hover:bg-(--fill) focus-visible:outline-3 focus-visible:outline-solid focus-visible:outline-(--focus) focus-visible:outline-offset-2', isPhoneCloseHidden && 'phone:hidden')}>
           <XIcon className="size-5" />
           <span className="sr-only">{t('common.close')}</span>
         </DialogPrimitive.Close>

@@ -112,3 +112,9 @@ dlg-hire-step1-390(맨 위)·step2-390(이름 채움)·manual-new-390(초안 쓰
 - 폰 390(미리보기 5299): `manuals-many`·`org-many`·`schedule-many`(`many=1`), `schedule-done`(출근 브리핑에 토요일 더하고 저장 → 목록 + '✓ 방금 저장'), `shop-many`(`many=1&decor=1`, 가구·소품, 놓은 가구 칸이 보이게 내림), `dlg-knowhow-manual-new`(초안 쓰는 중), `staff-tools-work-style`, `updates-many`(`upd=1`, 알림 창 닫은 뒤).
 - PC 1400(사본 앱 9334, 데이터 `/tmp/cmp3pc/data`): `shop-many`·`manuals-many`·`org-many`·`schedule-many`·`knowledge-many`, `dlg-knowhow-knowledge-edit`(내용 한 줄 더 적고 1.6초 뒤 '임시 저장됨'), `settings-cat-ai`(고급 설정 펼쳐 '보고 말투'부터 보이게), `updates-many`.
 - 바꾸지 않은 것: 지식 '쓰이는 곳'(기록 없음), 설정 '보고 말투' 3개(뜻이 다름, 추천안 대표 미확인). 실제 폰의 업데이트 카드는 확인 못 함(폰 앱은 업데이트 상태를 안 받음).
+
+## 4차 — 3차 검수 '고쳐야 함'·판정 불가 반영 (2026-12-05, 정리드)
+
+다시 찍은 사진(`app/`, 같은 이름에 덮어씀). 판단·이유는 `dev-reference.md` §16.
+- 폰 390(미리보기 5299): `manuals-many`·`org-many`(`many=1`, 팀 구성 고름), `dlg-knowhow-manual-new`(매뉴얼실 아래 ＋로 열고 초안 쓰는 중), `office-outside-390`(`xp=1000&calm=1`, Lv.4·지도 먼저), `office-outside-390-map`(`xp=1000`, 기다리는 일 있어 지도까지 내림).
+- PC 1400(사본 앱 9334, 데이터 `/tmp/cmp3pc/data`): `knowledge-many`('환불' 찾고 짧은 글 상세 — '원문 복사' 없음), `office-outside`(Lv.6).

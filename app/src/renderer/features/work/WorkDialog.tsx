@@ -1,6 +1,6 @@
 // 업무 창 틀 (시안 dlg-work.js win): 넓은 창 800·확인 창 560. 머리(제목·설명·메타) / 스크롤 본문 / 아래 고정 행동 줄.
 // 폰은 아래 시트(새 업무는 전체 화면), 본문이 더 있으면 끝에 '↓ 아래로 더 있어요' 단서
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { ArrowDownIcon } from 'lucide-react'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { cn } from '@/lib/utils'
@@ -16,6 +16,7 @@ export function WorkDialog({
   size = 'wide',
   isFull,
   isVertical,
+  isPhoneCloseHidden,
   left,
   actions,
   children,
@@ -34,15 +35,18 @@ export function WorkDialog({
   isFull?: boolean
   /** 폰에서 버튼을 세로로 (취소 → … → 주 버튼이 맨 아래) */
   isVertical?: boolean
+  /** 폰에서 오른쪽 위 ×를 숨긴다 (아래 '닫기' 버튼이 있을 때, 시안 manual-new) */
+  isPhoneCloseHidden?: boolean
   left?: ReactNode
   actions?: ReactNode
   children: ReactNode
   bodyClassName?: string
 }) {
-  const bodyRef = useRef<HTMLDivElement>(null)
+  // 본문 칸은 창이 포털에 붙은 뒤에 생긴다 — ref 대신 상태로 받아, 생긴 다음 '아래로 더 있어요' 판정을 건다 (3차 검수: 처음 열 때 단서가 안 보였음)
+  const [bodyEl, setBodyEl] = useState<HTMLDivElement | null>(null)
   const [hasMore, setHasMore] = useState(false)
   useEffect(() => {
-    const el = bodyRef.current
+    const el = bodyEl
     if (!open || !el) return
     const check = () => setHasMore(el.scrollHeight - el.scrollTop - el.clientHeight > 8)
     check()
@@ -54,10 +58,11 @@ export function WorkDialog({
       el.removeEventListener('scroll', check)
       ro.disconnect()
     }
-  }, [open])
+  }, [open, bodyEl])
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
+        isPhoneCloseHidden={isPhoneCloseHidden}
         className={cn(
           'flex flex-col gap-0 overflow-hidden p-0 phone:px-0 phone:pt-0 phone:pb-0 phone:pr-0 phone:pl-0',
           size === 'wide' && 'max-w-[min(800px,calc(100vw-32px))]',
@@ -72,7 +77,7 @@ export function WorkDialog({
           {desc ? <DialogDescription asChild><div>{desc}</div></DialogDescription> : <DialogDescription className="sr-only">{typeof title === 'string' ? title : ''}</DialogDescription>}
           {head}
         </div>
-        <div ref={bodyRef} className="relative min-h-0 flex-1 overflow-y-auto">
+        <div ref={setBodyEl} className="relative min-h-0 flex-1 overflow-y-auto">
           <div className={cn('flex flex-col gap-4 px-6 pt-4 pb-5 phone:px-4', bodyClassName)}>{children}</div>
           {hasMore && (
             <div aria-hidden className="pointer-events-none sticky bottom-0 hidden bg-gradient-to-b from-transparent to-(--surface) to-45% px-4 pt-7 pb-2 text-center text-base leading-6 font-semibold text-muted-foreground phone:block">

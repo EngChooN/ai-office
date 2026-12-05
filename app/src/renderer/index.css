@@ -642,19 +642,6 @@ html:not([data-layout='phone']) :is(.page-actions, .pc-header) [data-slot='butto
   html:not([data-layout='phone']) :is(.page-actions, .pc-header) [data-slot='button']:is([data-variant='default'], :not([data-variant])) { background: var(--primary-fill); }
 }
 
-/* 폰 묶음 탭 줄: 회색 트랙 대신 하나씩 떨어진 유리 알약(잘려도 어색하지 않게, 시안 .hscroll>.tabs). 선택은 회색 유리 */
-html[data-layout='phone'] .nav-tab {
-  background: var(--glass-bg);
-  -webkit-backdrop-filter: blur(var(--blurpx)) saturate(1.8);
-  backdrop-filter: blur(var(--blurpx)) saturate(1.8);
-  box-shadow: var(--glass-edge);
-}
-html[data-layout='phone'] .nav-tab[aria-selected='true'] { background: rgba(118,118,128,.18); font-weight: 700; box-shadow: var(--glass-sel-edge); }
-html[data-mode='dark'][data-layout='phone'] .nav-tab[aria-selected='true'] { background: var(--glass-sel); }
-@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
-  html[data-layout='phone'] .nav-tab { background: var(--glass-solid); backdrop-filter: none; -webkit-backdrop-filter: none; }
-}
-@media (prefers-contrast: more) { html[data-layout='phone'] .nav-tab { box-shadow: inset 0 0 0 1.5px var(--text); } }
 /* 폰 틀: 공통 틀(ui/page)을 쓰지 않는 화면은 떠 있는 위 막대·아래 탭 밑에 가리지 않게 main이 비운다 */
 .phone-main:not(:has([data-page-scroll])) { padding-top: var(--phone-head, 0px); padding-bottom: var(--phone-foot, 0px); }
 /* 폰(768 미만)에서 대화방(단체방·빠른 대화)을 열면 아래 탭을 숨겨 입력 줄이 맨 아래에 붙는다 (시안 theme.css .app:has(.room) .bnav). 뒤로는 방 머리 ‹ */

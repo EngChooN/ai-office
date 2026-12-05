@@ -4,7 +4,7 @@
 // 초안은 draftManual이 한 번에 돌려줘 진행 단계를 알 수 없다 → '약 20초' 안내와 시간에 맞춘 예상 단계만 보여 준다
 import { useEffect, useRef, useState } from 'react'
 import { useShallow } from 'zustand/react/shallow'
-import { CheckIcon, PencilIcon, PlayIcon, RotateCwIcon, SparklesIcon } from 'lucide-react'
+import { CheckIcon, Loader2Icon, PencilIcon, PlayIcon, RotateCwIcon, SparklesIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Chip } from '@/components/ui/chip'
 import { Label } from '@/components/ui/label'
@@ -16,7 +16,6 @@ import { useOffice } from '@/store'
 import { isValidManualName } from '@shared/manualName'
 import { MANUAL_TEMPLATES, fromTemplate } from '@shared/manualTemplates'
 import type { ManualInput, ManualKind } from '@shared/types'
-import { stripIconEmoji } from '@shared/iconText'
 import { t, tx } from '@shared/i18n'
 import { KIND_LABEL, emptyInput, newStep } from './ManualEditor'
 import { WorkDialog } from './work/WorkDialog'
@@ -27,6 +26,8 @@ type Way = 'describe' | 'templates' | 'direct'
 
 /** 초안 예상 시간(안내용) — 실제 진행은 알 수 없다 */
 const DRAFT_EST_MS = 20_000
+/** 고르기 칸 제목 앞 그림 문자(✍️ 등 20종 밖 포함)를 뗀다 — 시안 칸 제목은 글자만 (3차 검수) */
+const stripLeadingEmoji = (text: string) => text.replace(/^\s*\p{Extended_Pictographic}\uFE0F?\s*/u, '')
 /** 예상 단계가 바뀌는 때 (경과 ms) */
 const PHASE_AT = [0, 6_000, 13_000]
 
@@ -76,8 +77,8 @@ export function NewManualDialog({ projectDir, onClose, onDone }: { projectDir: s
 
   const ways: { id: Way; title: string; desc: string }[] = [
     { id: 'describe', title: t('v3know.new.way.describe'), desc: t('v3know.new.way.describeDesc') },
-    { id: 'templates', title: stripIconEmoji(t('manualStart.template.title')), desc: t('v3know.new.way.templatesDesc', { n: MANUAL_TEMPLATES.length }) },
-    { id: 'direct', title: stripIconEmoji(t('manualStart.direct.title')), desc: t('v3know.new.way.directDesc') },
+    { id: 'templates', title: stripLeadingEmoji(t('manualStart.template.title')), desc: t('v3know.new.way.templatesDesc', { n: MANUAL_TEMPLATES.length }) },
+    { id: 'direct', title: stripLeadingEmoji(t('manualStart.direct.title')), desc: t('v3know.new.way.directDesc') },
   ]
 
   const kindChips = (
@@ -112,6 +113,7 @@ export function NewManualDialog({ projectDir, onClose, onDone }: { projectDir: s
       }
       // 폰은 시안처럼 닫기 위·주 버튼 아래로 세로 (PC는 닫기 왼쪽·주 버튼 오른쪽 그대로)
       isVertical
+      isPhoneCloseHidden
       left={
         <Button variant="ghost" onClick={close}>
           {t('common.close')}
@@ -130,7 +132,8 @@ export function NewManualDialog({ projectDir, onClose, onDone }: { projectDir: s
             </>
           ) : (
             <Button onClick={() => void handleDraft()} disabled={isDrafting || !request.trim()}>
-              <SparklesIcon /> {isDrafting ? t('manualStart.describe.making') : t('manualStart.describe.make')}
+              {/* 쓰는 중은 돌아가는 원 (시안 btn busy) */}
+              {isDrafting ? <Loader2Icon className="animate-spin motion-reduce:animate-none" /> : <SparklesIcon />} {isDrafting ? t('manualStart.describe.making') : t('manualStart.describe.make')}
             </Button>
           )
         ) : way === 'direct' ? (

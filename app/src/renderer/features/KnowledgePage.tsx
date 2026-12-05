@@ -2,7 +2,7 @@
 // 폰: 목록 1칸 → 상세 새 화면. 남기기·고치기는 앱 안 창(시안 dlg-knowhow#knowledge-edit·#knowledge-fail), 지우기도 앱 안 확인 창.
 // 찾으면 관련도 순(태그 3·제목 2·내용 1 — shared/knowledge knowledgeScore), 아니면 최근 것이 위. 20건씩 더 보기
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { CheckIcon, CopyIcon, PencilIcon, PlusIcon, RotateCwIcon, SearchIcon, Trash2Icon } from 'lucide-react'
+import { CheckIcon, PencilIcon, PlusIcon, RotateCwIcon, SearchIcon, Trash2Icon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Chip } from '@/components/ui/chip'
 import { Input } from '@/components/ui/input'
@@ -421,7 +421,7 @@ function KnowledgeDetail({
   const author = e.staffId ? staffOf.find((s) => s.id === e.staffId) : undefined
   const copy = async () => showToast(t((await copyText(`${e.title}\n\n${e.body}`)) ? 'v3know.knowledge.copied' : 'v3know.knowledge.copyFail'))
   const lines = e.body.split('\n').filter((l) => l.trim()).length
-  // 긴 글(ClampQuote가 접는 글)만 '원문 복사'를 머리 버튼 줄에 (시안 knowledge long: 고치기·원문 복사·지우기). 짧은 글은 내용 제목 옆 작은 글자 버튼 (시안 기본 상세 버튼 줄은 고치기·매뉴얼에 넣기·지우기)
+  // 긴 글(ClampQuote가 접는 글)만 '원문 복사'를 머리 버튼 줄에 (시안 knowledge long: 고치기·원문 복사·지우기). 짧은 글은 복사 버튼 없음 (시안 기본 상세 버튼 줄은 고치기·매뉴얼에 넣기·지우기)
   const isLong = e.body.length > 160 || lines > 3
   const openDoc = () => window.office.openKnowledgeDoc(e.id).catch((err) => showToast({ kind: 'err', title: t('v3know.knowledge.openDocFail'), desc: errorText(err) }))
   const isEdited = e.updatedAt - e.createdAt > 60_000
@@ -487,16 +487,8 @@ function KnowledgeDetail({
     >
       <DSec
         title={t('knowledge.editor.body')}
-        side={
-          isLong ? (
-            lines > 3 && t('v3know.knowledge.linesN', { n: lines })
-          ) : (
-            <MoreLink onClick={() => void copy()} className="min-h-0 py-0">
-              <CopyIcon aria-hidden className="mr-1 inline size-3.5 align-[-2px]" />
-              {t('v3know.knowledge.copy')}
-            </MoreLink>
-          )
-        }
+        // 짧은 글은 내용 옆에 아무것도 두지 않는다 (시안 기본 상세 — 3차 검수로 '원문 복사' 뺌, 짧은 글은 글자를 골라 복사)
+        side={isLong && lines > 3 && t('v3know.knowledge.linesN', { n: lines })}
       >
         <ClampQuote text={e.body} />
       </DSec>
