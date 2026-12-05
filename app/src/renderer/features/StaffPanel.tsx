@@ -431,7 +431,7 @@ function tabLabel(k: StaffPanelTab, approvals: number) {
 
 /** 탭 줄 (시안 R.tabs 알약): PC '대화 · 결재 n · 소개' + 오른쪽 '고급 도구·바뀐 파일 ▾', 폰은 5칸 한 줄 (폰 판정은 phone: 변형으로만).
  *  좁은 패널(460 미만)은 알약 여백을 줄이고, 그래도 넘치면 고급 묶음이 다음 줄로 내려가 글자가 잘리지 않는다.
- *  폰은 칸 폭을 글자 길이대로 나눠(flex-auto) 360폭에서도 '바뀐 파일'이 다 보인다 (dev-reference ⑨) */
+ *  폰은 칸 폭을 글자 길이대로 나눠(flex-auto) 320폭에서도 '바뀐 파일'이 다 보인다 (dev-reference ⑨). 넘치는 언어는 옆으로 밀고, 고른 탭은 보이게 당긴다 */
 function PanelTabs({ tabs, tab, onTab, approvals }: { tabs: readonly StaffPanelTab[]; tab: StaffPanelTab; onTab: (tab: StaffPanelTab) => void; approvals: number }) {
   const [isAdvOpen, setIsAdvOpen] = useState(false)
   const advRef = useRef<HTMLDivElement>(null)
@@ -446,11 +446,16 @@ function PanelTabs({ tabs, tab, onTab, approvals }: { tabs: readonly StaffPanelT
       document.removeEventListener('keydown', onKey)
     }
   }, [isAdvOpen])
+  // 폰 탭 줄이 옆으로 밀린 상태면 고른 탭을 보이게 당긴다 (안 보이는 줄에선 아무 일 없음)
+  const rowRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    rowRef.current?.querySelectorAll<HTMLElement>('[role=tab][aria-selected=true]').forEach((el) => el.offsetParent && el.scrollIntoView({ block: 'nearest', inline: 'nearest' }))
+  }, [tab])
   const main = tabs.filter((k) => !ADV_TABS.includes(k))
   const adv = tabs.filter((k) => ADV_TABS.includes(k))
   const isAdvOn = adv.includes(tab)
   return (
-    <div className="side:px-0 side:pb-0 flex min-w-0 flex-wrap items-center gap-2 px-4 pb-2 phone:flex-nowrap phone:px-3 @max-[459px]/panel:gap-1.5">
+    <div ref={rowRef} className="side:px-0 side:pb-0 flex min-w-0 flex-wrap items-center gap-2 px-4 pb-2 phone:flex-nowrap phone:px-3 @max-[459px]/panel:gap-1.5">
       {/* PC·태블릿: 주 탭 + 고급 메뉴 */}
       <Segmented
         role="tablist"
@@ -462,7 +467,7 @@ function PanelTabs({ tabs, tab, onTab, approvals }: { tabs: readonly StaffPanelT
         itemClassName="side:justify-start @max-[459px]/panel:px-3"
         options={main.map((k) => ({ value: k, label: tabLabel(k, approvals) }))}
       />
-      {/* 폰: 5칸 한 줄 (360폭까지) */}
+      {/* 폰: 5칸 한 줄. 글자를 줄이지 않고, 넘치면(영어 등) 옆으로 밀어 본다 — 칸을 똑같이 줄이면 모든 탭이 '…'가 됨 */}
       <Segmented
         role="tablist"
         aria-label={t('v2staff.more')}
@@ -470,8 +475,8 @@ function PanelTabs({ tabs, tab, onTab, approvals }: { tabs: readonly StaffPanelT
         onValueChange={onTab}
         block
         variant="pills"
-        className="side:hidden hidden min-w-0 overflow-hidden phone:flex"
-        itemClassName="min-w-0 flex-auto px-2 phone:min-w-0 phone:text-[15px] @max-[379px]/panel:px-1.5"
+        className="side:hidden hidden min-w-0 overflow-x-auto [scrollbar-width:none] phone:flex [&::-webkit-scrollbar]:hidden"
+        itemClassName="flex-auto shrink-0 px-2 phone:text-[15px] @max-[379px]/panel:px-1.5"
         options={tabs.map((k) => ({ value: k, label: tabLabel(k, approvals) }))}
       />
       {/* 고급 탭을 보고 있으면 '고급 [바뀐 파일][도구]'로 펼쳐 보인다 (시안 advgrp) */}
