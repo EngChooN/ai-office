@@ -250,6 +250,13 @@ export default {
   'today.hint.title': { ko: '업무를 고르면 여기에 내용이 보여요', en: 'Pick a task to see its details here', ja: '業務を選ぶとここに内容が表示されます', zh: '选择任务后会在这里显示内容' },
   'today.hint.desc': { ko: '처리 대기 → 진행 중 → 완료·보관 순서로 보여 드려요. 끝난 일은 보고·결과물에 모여요.', en: 'Shown in order: needs you → in progress → done. Finished work collects in Reports & results.', ja: '処理待ち → 進行中 → 完了・保管の順に表示します。終わった業務は報告・成果物に集まります。', zh: '按 待处理 → 进行中 → 已完成·归档 的顺序显示。完成的工作汇总在“报告·成果”。' },
   'today.banner.failed': { ko: '실패한 일 {n}건', en: '{n} failed', ja: '失敗した業務 {n}件', zh: '{n} 项失败' },
+  'today.banner.practice': { ko: '연습 중이에요', en: "You're practicing", ja: '練習中です', zh: '正在练习' },
+  'today.banner.practiceDesc': {
+    ko: '진짜 업무가 아니에요. 연습이 끝날 때까지 연습 업무만 보여요.',
+    en: "These aren't real tasks. Only practice tasks are shown until the practice ends.",
+    ja: '本当の業務ではありません。練習が終わるまで練習の業務だけを表示します。',
+    zh: '这不是真正的工作。练习结束前只显示练习任务。',
+  },
   'today.banner.failedDesc': { ko: '{title}이(가) 멈췄어요. 다시 시도하면 이어서 해요.', en: '“{title}” stopped. Try again to continue from where it stopped.', ja: '「{title}」が止まりました。もう一度試すと続きから行います。', zh: '“{title}”已停止。重试即可接着进行。' },
   'today.toast.failed': { ko: '{title}을(를) 끝내지 못했어요', en: "Couldn't finish “{title}”", ja: '「{title}」を終えられませんでした', zh: '未能完成“{title}”' },
   'today.chip.all': { ko: '전체 {n}', en: 'All {n}', ja: 'すべて {n}', zh: '全部 {n}' },

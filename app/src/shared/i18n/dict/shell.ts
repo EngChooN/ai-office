@@ -7,6 +7,11 @@ export default {
   'shell.secretary': { ko: '비서', en: 'Secretary', ja: '秘書', zh: '秘书' },
   'shell.hire': { ko: '직원 추가', en: 'Add staff', ja: 'スタッフを追加', zh: '添加员工' },
   'shell.more': { ko: '더보기', en: 'More', ja: 'その他', zh: '更多' },
+  // 폰 아래 탭 아이콘 밑 짧은 글자 — 좁은 칸(약 48px)에 한 줄로 들어가야 한다
+  'shell.tab.today': { ko: '오늘', en: 'Today', ja: '今日', zh: '今天' },
+  'shell.tab.chat': { ko: '대화', en: 'Chat', ja: 'チャット', zh: '对话' },
+  'shell.tab.board': { ko: '업무', en: 'Tasks', ja: '業務', zh: '任务' },
+  'shell.tab.inbox': { ko: '결재', en: 'Inbox', ja: '決裁', zh: '审批' },
   'shell.moreDesc': { ko: '다른 메뉴로 가기', en: 'Go to another menu', ja: '他のメニューへ', zh: '前往其他菜单' },
   'shell.updates': { ko: '업데이트 소식', en: "What's new", ja: 'アップデート情報', zh: '更新动态' },
   'shell.pickFiles': { ko: '참고 문서', en: 'Reference documents', ja: '参考ドキュメント', zh: '参考文档' },

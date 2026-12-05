@@ -256,15 +256,15 @@ function PhoneTabBar({ ref }: { ref: React.Ref<HTMLDivElement> }) {
   // 키보드가 열리면 입력칸이 키보드 바로 위에 붙도록 탭을 숨긴다
   if (isKeyboardOpen) return null
   return (
-    // 시안 .bnav/.tabbar: 화면 좌·우·아래 16 띄운 유리 알약(높이 62, 안 여백 5). 아이콘만(이름은 읽어 주기용), 고른 탭은 파랑 + 꽉 찬 아이콘 + 회색 알약
+    // 시안 .bnav/.tabbar: 화면 좌·우·아래 16 띄운 유리 알약(높이 62, 안 여백 5). 아이콘 + 아래 짧은 이름 한 줄(12-05 대표 결정), 고른 탭은 파랑 + 꽉 찬 아이콘 + 회색 알약
     // 탭 막대 오른쪽에 둥근 ＋(새 업무) 유리 버튼 (시안 .bnav .fab 62, 사이 8)
     <div ref={ref} className="phone-tabbar absolute inset-x-4 bottom-[calc(16px+env(safe-area-inset-bottom,0px))] z-20 flex items-center gap-2">
       <nav aria-label={t('shell.moreDesc')} className="glass short:h-[52px] grid h-[62px] min-w-0 flex-1 grid-cols-5 rounded-full p-[5px]">
         {tabs.map((v) => {
           const item = NAV_ITEMS.find((i) => i.view === v)!
-          return <Tab key={v} label={item.label} glyph={TAB_GLYPH[v] ?? 'home'} isSelected={view === v} badge={badges[v]} onClick={() => setView(v)} tour={`nav-${v}`} />
+          return <Tab key={v} label={item.label} shortLabel={t(`shell.tab.${v}` as 'shell.tab.today')} glyph={TAB_GLYPH[v] ?? 'home'} isSelected={view === v} badge={badges[v]} onClick={() => setView(v)} tour={`nav-${v}`} />
         })}
-        <Tab label={t('shell.more')} glyph="more" isSelected={isMoreSelected} badge={moreBadge} onClick={() => setMoreOpen(true)} tour="nav-more" />
+        <Tab label={t('shell.more')} shortLabel={t('shell.more')} glyph="more"isSelected={isMoreSelected} badge={moreBadge} onClick={() => setMoreOpen(true)} tour="nav-more" />
       </nav>
       <button type="button" onClick={() => openNewTask()} aria-label={t('shell.newTask')} data-tour="nav-new-task" className="glass text-primary short:size-[52px] inline-flex size-[62px] shrink-0 items-center justify-center rounded-full">
         <PlusIcon className="size-[27px]" strokeWidth={2} />
@@ -273,7 +273,7 @@ function PhoneTabBar({ ref }: { ref: React.Ref<HTMLDivElement> }) {
   )
 }
 
-function Tab({ label, glyph, isSelected, badge, onClick, tour }: { label: string; glyph: NavGlyphName; isSelected: boolean; badge?: number; onClick: () => void; tour: string }) {
+function Tab({ label, shortLabel, glyph, isSelected, badge, onClick, tour }: { label: string; shortLabel: string; glyph: NavGlyphName; isSelected: boolean; badge?: number; onClick: () => void; tour: string }) {
   return (
     <button
       type="button"
@@ -281,11 +281,15 @@ function Tab({ label, glyph, isSelected, badge, onClick, tour }: { label: string
       data-tour={tour}
       aria-label={label}
       aria-current={isSelected ? 'page' : undefined}
-      className={cn('relative flex min-w-0 items-center justify-center rounded-full', isSelected ? 'gsel text-primary' : 'text-foreground')}
+      className={cn('relative flex min-w-0 flex-col items-center justify-center gap-0.5 rounded-full', isSelected ? 'gsel text-primary' : 'text-foreground')}
     >
-      <NavGlyph name={glyph} isFilled={isSelected} size={27} />
+      <NavGlyph name={glyph} isFilled={isSelected} size={23} />
+      {/* 대표 결정 12-05: 아이콘 아래 짧은 이름, 두 줄 금지(한 줄 고정) */}
+      <span aria-hidden className="max-w-full truncate px-0.5 text-[10px] leading-none font-medium whitespace-nowrap">
+        {shortLabel}
+      </span>
       {Boolean(badge) && (
-        <span data-nav-badge className="bg-primary text-primary-foreground absolute top-1 left-[calc(50%+6px)] inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full px-[5px] text-[11px] font-bold">
+        <span data-nav-badge className="bg-primary text-primary-foreground absolute top-0.5 left-[calc(50%+5px)] inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full px-[5px] text-[11px] font-bold">
           {badge! > 99 ? '99+' : badge}
         </span>
       )}
