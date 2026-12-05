@@ -95,7 +95,7 @@ import { hireDefaults } from '../shared/tokenSaving.ts'
 import { findCodexCli, lastProviderStatus, openResumeInTerminal, providerStatus } from './setup'
 import { hasOpenDelegation, type DelegationInput } from '../shared/delegation'
 import { decisionSections, decisionSectionsOf, decisionsContext, delegatedPrompt, parseDelegatedChoice, recordAnswer, recordDelegated, splitDecision, withDecisionSections } from '../shared/meetingDecisions'
-import { isAbsorbedOpen, matchAbsorbed, meetingCardItems, pickPlanCard, uniqueById } from '../shared/planTasks'
+import { isAbsorbedOpen, matchAbsorbed, meetingCardItems, pickPlanCard, planOverview, uniqueById } from '../shared/planTasks'
 import { buildMeetingPlan, failedOutcome, isOutcomeChoice } from '../shared/meetingOutcome'
 import { shouldNudgeBackground, shouldNudgeLead } from '../shared/leadNudge'
 import { NO_HOLD, planHold, type HeldItem, type PlanHoldState } from '../shared/planHold'
@@ -3392,6 +3392,10 @@ export class Office extends EventEmitter<{
           'propose_plan',
           t('staff.tool.plan.desc'),
           {
+            // 업무 개요를 기획서보다 먼저 받는다 — '이 방의 업무' [업무 개요]에 보인다 (대표 결정 12-05)
+            summary: z.string().describe(t('staff.tool.plan.summary')),
+            why: z.string().describe(t('staff.tool.plan.why')),
+            decided: z.string().optional().describe(t('staff.tool.plan.decided')),
             spec: z.string().describe(t('staff.tool.plan.spec')),
             subtasks: z
               .array(z.object({ title: z.string(), detail: z.string().describe(t('staff.tool.plan.detail')), assignee: z.string().describe(t('staff.tool.plan.assignee')) }))
@@ -3400,7 +3404,7 @@ export class Office extends EventEmitter<{
             title: z.string().optional().describe(t('staff.tool.plan.title')),
             absorbs: z.array(z.string()).optional().describe(t('staff.tool.plan.absorbs')),
           },
-          async ({ spec, subtasks, task: taskTitle, title, absorbs }) => {
+          async ({ summary, why, decided, spec, subtasks, task: taskTitle, title, absorbs }) => {
             if (inHelpContext(this.helpOriginsOf(staffId))) return text(t('staff.tool.help.noBypass'))
             // 한 번에 여러 업무를 받았을 수 있으니 카드 제목으로 어느 업무의 기획안인지 고른다
             // 대화방 지시로 저절로 만든 카드도 그 업무의 카드다 — 기획안이 따로 카드를 또 만들지 않게
@@ -3460,6 +3464,7 @@ export class Office extends EventEmitter<{
               isAggregating: false,
               proposedAt: Date.now(),
               absorbedIds: absorbed.ids,
+              overview: planOverview({ summary, why, decided }),
             }
             // 방이 정해지지 않은 카드(방 없는 보드 카드)로 기획하면 지금 일의 방을 실어 둔다 — 하위 업무·취합 보고가 그 방으로 가게
             const workRoom = this.workRoomOf(staffId)
@@ -4720,6 +4725,49 @@ export class Office extends EventEmitter<{
     this.advancePlan(t.id)
   }
 
+  /**
+   * 대표가 승인된 기획을 그만둔다 ('이 방의 업무' [그만두기]): 진행 중인 하위 업무·취합을 멈추고(stopTask와 같은 길) 보류 항목을 뺀 뒤,
+   * 끝나지 않은 하위 업무와 기획 카드를 '그만둠' 표시로 닫는다. 대화 기록·결과물·끝난 하위 업무의 보고는 그대로 남는다.
+   * 멈춘 직원의 턴이 늦게 끝나도 returnToTodo는 진행 중 카드만 되돌리므로 닫힌 카드는 그대로다
+   */
+  quitPlan(taskId: string) {
+    const task = this.tasks.get(taskId)
+    // 검토(확인 대기)로 간 기획은 다 끝난 것 — 그만두기가 아니라 [확인]
+    if (!task?.plan || task.plan.status !== 'approved' || (task.status !== 'doing' && task.status !== 'todo')) return
+    // 멈춤 안내('이어서 진행을 누르면…') 없이 바로 그만둠 안내만 남게 조용히 멈춤 표시부터
+    if (!task.plan.isPaused) this.saveTask({ ...task, plan: { ...task.plan, isPaused: true } })
+    this.stopTask(task.id)
+    // 담당 퇴사로 할 일에 있던 기획(stopTask가 진행 중 카드만 다룬다)이어도 하던 하위 업무는 멈춘다
+    for (const c of this.tasks.values()) if (c.parentId === task.id && c.status === 'doing') this.stopTask(c.id)
+    this.heldJobs = this.heldJobs.filter((j) => j.parentId !== task.id)
+    // 인터넷을 기다리며 보관된 이 기획의 취합 지시도 뺀다 (연결이 돌아와 그만둔 기획을 취합하지 않게)
+    if (task.assigneeId) {
+      const kept = (this.heldLocal.get(task.assigneeId) ?? []).filter((h) => !cardIdsOf([h.origin]).includes(task.id))
+      if (kept.length) this.heldLocal.set(task.assigneeId, kept)
+      else this.heldLocal.delete(task.assigneeId)
+    }
+    const now = Date.now()
+    const quitNote = t('officeMsg.planQuitChild')
+    const childIds = new Set(task.plan.childIds ?? [])
+    for (const c of this.tasks.values()) {
+      if (c.parentId !== task.id || c.status === 'done') continue
+      // 기획이 대신 처리하기로 묶었던 보드 카드(회의 할 일 등)는 닫지 않고 기획에서 떼어 원래 할 일로 돌려놓는다
+      if (!childIds.has(c.id)) {
+        this.saveTask({ ...c, parentId: null, updatedAt: now })
+        continue
+      }
+      // 보고까지 끝내 검토에 있던 하위 업무는 보고 그대로 완료 — '그만둠' 표시는 진행하지 못한 일에만
+      const { failure: _, ...rest } = c
+      const result = c.status === 'review' ? c.result : (c.result ? `${quitNote}\n${c.result}` : quitNote).slice(0, TASK_RESULT_MAX)
+      this.saveTask({ ...rest, status: 'done', result, updatedAt: now })
+    }
+    const cur = this.tasks.get(task.id) ?? task
+    const { failure: _f, ...parent } = cur
+    const quitResult = t('officeMsg.planQuitResult')
+    this.saveTask({ ...parent, status: 'done', plan: { ...closedPlan(cur.plan ?? task.plan), isPaused: false, quitAt: now }, result: (cur.result ? `${quitResult}\n${cur.result}` : quitResult).slice(0, TASK_RESULT_MAX), updatedAt: now })
+    this.postChat('me', t('officeMsg.planQuit', { title: task.title }).slice(0, CHAT_TEXT_MAX), undefined, undefined, this.planRoom(task.id))
+  }
+
   /** 대표가 리드의 기획안을 승인하면 하위 업무를 만들어 배정하고, 다시를 누르면 피드백과 함께 리드에게 돌려보낸다 */
   /** 기획을 처리했으면 true (이미 확인했거나 사라진 기획이면 false). via: 원격 표시 */
   reviewPlan(taskId: string, isApproved: boolean, feedback: string, via = '') {
@@ -4784,7 +4832,8 @@ export class Office extends EventEmitter<{
   /** 기획안의 다음 하위 업무를 시작하고, 모두 끝나면 리드에게 결과를 모아 보내 취합 보고를 맡긴다 */
   private advancePlan(parentId: string) {
     const parent = this.tasks.get(parentId)
-    if (!parent?.plan || parent.plan.status !== 'approved' || parent.plan.isAggregating || parent.plan.isPaused || !parent.assigneeId) return
+    // 그만둔 기획은 하위 카드를 손으로 옮겨도 다음 차례를 맡기지 않는다
+    if (!parent?.plan || parent.plan.status !== 'approved' || parent.plan.isAggregating || parent.plan.isPaused || parent.plan.quitAt || !parent.assigneeId) return
     const children = (parent.plan.childIds ?? []).flatMap((id) => this.tasks.get(id) ?? [])
     const isFinished = (c: Task) => c.status === 'review' || c.status === 'done'
     const next = children.find((c) => !isFinished(c))

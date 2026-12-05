@@ -159,6 +159,7 @@ export function createOfficeHandlers(office: Office, remoteApi: () => RemoteServ
     stopTask: (taskId: string) => office.stopTask(taskId),
     reworkTask: (taskId: string, feedback: string) => office.reworkTask(String(taskId ?? ''), String(feedback ?? '')),
     resumePlan: (taskId: string) => office.resumePlan(taskId),
+    quitPlan: (taskId: string) => office.quitPlan(taskId),
     reviewPlan: (taskId: string, isApproved: boolean, feedback: string) => office.reviewPlan(taskId, isApproved, feedback),
     answerQuestion: (approvalId: string, answers: Record<string, string>) => office.answerQuestion(approvalId, answers),
     autoApproveStatus: () => office.autoApproveStatus(),

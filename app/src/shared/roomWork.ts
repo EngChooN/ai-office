@@ -5,9 +5,10 @@ import type { Task } from './types'
 // 고르는 규칙: 이 방에서 시작된 맨 위 기획 카드(plan이 있는 것) 가운데
 //   ① 아직 끝나지 않은 것(가장 최근에 바뀐 것) → ② 최근(RECENT_MS 안)에 끝난 것.
 // 기획 없는 카드(대표가 리더에게 보낸 질문·대화 지시로 생긴 카드)는 띄우지 않고 업무 보드에만 둔다 (대표 결정 12-05).
+// 대표가 [그만두기]로 닫은 기획(plan.quitAt)은 끝난 것으로도 띄우지 않는다.
 // 연습 카드는 뺀다. 방 값 ''(GLOBAL_ROOM)은 전체 방
 
-type TaskLike = Pick<Task, 'id' | 'title' | 'status' | 'assigneeId' | 'updatedAt' | 'parentId' | 'plan' | 'fromChat' | 'room' | 'labId' | 'failure' | 'work' | 'isPractice'>
+type TaskLike = Pick<Task, 'id' | 'title' | 'status' | 'assigneeId' | 'updatedAt' | 'parentId' | 'plan' | 'fromChat' | 'room' | 'labId' | 'failure' | 'work' | 'isPractice'> & Partial<Pick<Task, 'createdAt'>>
 
 /** 줄 상태: 완료 · 진행 중 · 검토 중 · 대표 답 기다림 · 멈춤(실패) · 시작 전 · 기획안 승인 뒤 시작 */
 export type RoomTaskState = 'done' | 'working' | 'review' | 'waiting' | 'failed' | 'queued' | 'planned'
@@ -53,8 +54,27 @@ export interface RoomWork {
   counts: Record<RoomTaskState, number>
   /** 취합 뒤 리더가 올린 마지막 보고 메시지 id (카드에 적힌 것 — 없으면 화면이 방 메시지에서 찾는다) */
   reportChatId?: number
-  /** 기획이 멈춘 상태면 칸 맨 위 안내 — reason: 첫 멈춤 하위 업무의 실패 까닭, action: 이어서 진행(담당 리더가 없으면 담당 고르기) */
+  /** 기획이 멈춘 상태면 칸 맨 위 안내 — reason: 첫 멈춤 하위 업무의 실패 까닭, action: 이어서 진행(담당 리더가 없으면 담당 고르기). 안내엔 [그만두기]도 (quitPlan) */
   paused?: { reason?: string; action: RoomRowAction }
+  /** 아래 버튼 줄 [멈추기]: 승인된 기획이 진행 중이고 안 멈췄을 때 (office.stopTask — 기획 전체 멈춤) */
+  canStop: boolean
+  /** [업무 개요] 창에 보일 것 */
+  overview: RoomWorkOverview
+}
+
+/** [업무 개요] 창: 빈 칸은 화면이 숨긴다 (개요 없이 올린 옛 기획은 제목·요청 시각·진행 수만) */
+export interface RoomWorkOverview {
+  summary?: string
+  why?: string
+  /** 대표가 정한 것: 기획을 올릴 때 리더가 적은 것 + 승인하며 남긴 말 */
+  decided: string[]
+  /** 요청 시각 (카드를 만든 때 — 대화 지시 카드면 그 메시지를 받은 때) */
+  requestedAt?: number
+  /** 원래 요청 메시지 (대화 지시로 생긴 카드만) — [원래 요청 메시지로 가기] */
+  requestChat?: { room: string | null; chatId: number }
+  /** 하위 업무 n개 중 m개 완료 (종합 보고 줄은 빼고) */
+  done: number
+  total: number
 }
 
 /** 끝난 기획 카드를 '이 방의 업무'로 계속 보여 주는 시간 */
@@ -82,7 +102,7 @@ export function roomWork(room: string | null | undefined, tasks: readonly TaskLi
   const byId = new Map(tasks.map((x) => [x.id, x]))
   const inRoom = tasks.filter((x) => !x.parentId && !x.isPractice && cardRoom(x.id, (id) => byId.get(id), labRoom) === key).sort((a, b) => b.updatedAt - a.updatedAt)
   const isOpen = (x: TaskLike) => x.status !== 'done'
-  const pick = inRoom.find((x) => x.plan && isOpen(x)) ?? inRoom.find((x) => x.plan && now - x.updatedAt < RECENT_MS)
+  const pick = inRoom.find((x) => x.plan && isOpen(x)) ?? inRoom.find((x) => x.plan && !x.plan.quitAt && now - x.updatedAt < RECENT_MS)
   const plan = pick?.plan
   if (!pick || !plan) return null
   const rows: RoomTaskRow[] = []
@@ -101,11 +121,22 @@ export function roomWork(room: string | null | undefined, tasks: readonly TaskLi
   const counts = emptyCounts()
   for (const r of rows) counts[r.state] += 1
   const paused = isPlanPaused(pick) ? { ...pausedReason(rows, byId), action: pick.assigneeId ? resume(pick.id) : pickOf(pick.id) } : undefined
-  return { taskId: pick.id, title: pick.title, planStatus: plan.status, rows, counts, ...(plan.reportChatId !== undefined ? { reportChatId: plan.reportChatId } : {}), ...(paused ? { paused } : {}) }
+  const canStop = pick.status === 'doing' && plan.status === 'approved' && !plan.isPaused
+  return {
+    taskId: pick.id,
+    title: pick.title,
+    planStatus: plan.status,
+    rows,
+    counts,
+    ...(plan.reportChatId !== undefined ? { reportChatId: plan.reportChatId } : {}),
+    ...(paused ? { paused } : {}),
+    canStop,
+    overview: workOverview(pick, rows),
+  }
 
-  /** 기획 하위 줄: 멈춤이면 다시 시도, 아니면 '걸린 다음 차례'일 때만 지금 시작 */
+  /** 기획 하위 줄: 기획이 멈췄으면 칸 맨 위 [이어서 진행]이 맡으니 담당 없는 멈춤 줄의 [담당 정하기]만, 아니면 멈춤 줄 다시 시도·'걸린 다음 차례' 지금 시작 */
   function childAction(c: TaskLike): Pick<RoomTaskRow, 'action'> {
-    if (!pick || isPlanPaused(pick)) return c.failure ? failedAction(c, true) : {}
+    if (!pick || isPlanPaused(pick)) return c.failure && !c.assigneeId && c.status !== 'done' ? { action: pickOf(c.id) } : {}
     if (c.failure) return failedAction(c)
     return c.id === stuckNextId(pick) ? stuckAction(c) : {}
   }
@@ -123,6 +154,25 @@ export function roomWork(room: string | null | undefined, tasks: readonly TaskLi
   }
 }
 
+/** [업무 개요] 창 내용 — 기획 카드와 줄 목록에서 */
+function workOverview(card: TaskLike, rows: RoomTaskRow[]): RoomWorkOverview {
+  const plan = card.plan
+  const ov = plan?.overview
+  // 승인하며 남긴 말도 대표가 정한 것 (다시 기획 중의 피드백은 아직 고칠 점이라 뺀다)
+  const approvalNote = plan?.status === 'approved' ? plan.feedback.trim() : ''
+  const decided = [ov?.decided?.trim() ?? '', approvalNote].filter(Boolean)
+  const subRows = rows.filter((r) => !r.isReport)
+  return {
+    ...(ov?.summary ? { summary: ov.summary } : {}),
+    ...(ov?.why ? { why: ov.why } : {}),
+    decided,
+    ...(card.createdAt ? { requestedAt: card.createdAt } : {}),
+    ...(card.fromChat ? { requestChat: card.fromChat } : {}),
+    done: subRows.filter((r) => r.state === 'done').length,
+    total: subRows.length,
+  }
+}
+
 /** 승인된 기획이 멈춘 채 끝나지 않았는가 */
 function isPlanPaused(t: TaskLike) {
   return t.status !== 'done' && t.plan?.status === 'approved' && !!t.plan.isPaused
@@ -131,11 +181,10 @@ function isPlanPaused(t: TaskLike) {
 const resume = (planId: string): RoomRowAction => ({ kind: 'resumePlan', planId })
 const pickOf = (taskId: string): RoomRowAction => ({ kind: 'pickAssignee', taskId })
 
-/** 멈춤(실패) 카드의 버튼: 기획이 멈춰 있으면 기획째 이어서, 아니면 같은 담당에게 다시 — 담당이 없으면 담당 고르기 */
-function failedAction(t: TaskLike, isPlanPausedNow = false): Pick<RoomTaskRow, 'action'> {
+/** 멈춤(실패) 카드의 버튼: 같은 담당에게 다시 — 담당이 없으면 담당 고르기 (기획이 멈춰 있으면 childAction이 칸 맨 위 [이어서 진행]에 맡긴다) */
+function failedAction(t: TaskLike): Pick<RoomTaskRow, 'action'> {
   if (!t.failure || t.status === 'done') return {}
   if (!t.assigneeId) return { action: pickOf(t.id) }
-  if (isPlanPausedNow && t.parentId) return { action: resume(t.parentId) }
   return { action: { kind: 'retry', taskId: t.id, staffId: t.assigneeId } }
 }
 

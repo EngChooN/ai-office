@@ -110,6 +110,7 @@ export const OFFICE_METHODS = [
   'stopTask',
   'reworkTask',
   'resumePlan',
+  'quitPlan',
   'reviewPlan',
   'answerQuestion',
   'autoApproveStatus',

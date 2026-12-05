@@ -1,5 +1,5 @@
 // 리드 기획안과 업무 보드 카드 정리 규칙 (묶을 카드 찾기·보드에서 숨길 카드)
-import type { Task } from './types'
+import type { PlanOverview, Task } from './types'
 
 type CardLike = Pick<Task, 'id' | 'title' | 'status' | 'parentId'>
 
@@ -67,6 +67,19 @@ export function meetingCardItems(detail: string) {
 }
 
 type PlanCard = Pick<Task, 'id' | 'title'> & { plan?: unknown }
+
+/** 업무 개요 한 칸 최대 길이 — 창에 몇 줄로 보이는 쉬운 말이라 길면 자른다 */
+export const OVERVIEW_TEXT_MAX = 600
+
+/** propose_plan의 업무 개요: 앞뒤 공백을 떼고 길이를 자른다. 요약·까닭이 다 비면 개요 없음(옛 기획처럼 있는 정보만 보인다) */
+export function planOverview(input: { summary?: string; why?: string; decided?: string }): PlanOverview | undefined {
+  const clip = (v?: string) => (v ?? '').trim().slice(0, OVERVIEW_TEXT_MAX)
+  const summary = clip(input.summary)
+  const why = clip(input.why)
+  const decided = clip(input.decided)
+  if (!summary && !why) return undefined
+  return { summary, why, ...(decided ? { decided } : {}) }
+}
 
 /** 같은 카드가 두 번 들어와도(제목이 같아도 id가 같으면) 한 장으로 본다 */
 export function uniqueById<T extends { id: string }>(cards: T[]) {

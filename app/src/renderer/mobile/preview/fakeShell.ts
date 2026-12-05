@@ -322,6 +322,45 @@ if (params.get('upd') === '1') {
   ;(window as unknown as { officeUpdate: unknown }).officeUpdate = { status: fake, check: fake, download: async () => {}, install: fake, cancelInstall: fake, skip: fake, onStatus: () => () => {} }
 }
 
+// ?rw=1: 전체 방의 진행 중 기획 (승인됨·하위 4개 중 2개 완료·개요 있음) — '이 방의 업무' [업무 개요]·[멈추기]·[이어서 진행]·[그만두기] 확인용
+if (params.get('rw') === '1') {
+  const kid = (id: string, title: string, assigneeId: string, status: 'done' | 'doing' | 'todo') => ({ id, title, detail: '', status, assigneeId, teamId: 't1', labId: null, parentId: 'rw', result: status === 'done' ? '완료' : '', createdAt: now - 20 * 3600_000, updatedAt: now - 30 * min })
+  snapshot.tasks = [
+    {
+      id: 'rw',
+      title: '사무실만 봐도 일이 보이게 — 애니메이션 4종 실제 앱에 넣기',
+      detail: '',
+      status: 'doing',
+      assigneeId: 's1',
+      teamId: 't1',
+      labId: null,
+      result: '',
+      createdAt: now - 26 * 3600_000,
+      updatedAt: now - 10 * min,
+      fromChat: { room: null, chatId: 100 },
+      plan: {
+        spec: '## 목표\n움직임 4종',
+        subtasks: [],
+        status: 'approved',
+        feedback: '',
+        isAggregating: false,
+        proposedAt: now - 25 * 3600_000,
+        childIds: ['rw1', 'rw2', 'rw3', 'rw4'],
+        overview: {
+          summary: '사무실 화면에 일하는 모습을 보여 주는 움직임 4가지를 넣어요.',
+          why: '사무실 지도만 봐도 누가 무슨 일을 하는지, 누가 대표를 기다리는지 알 수 있어요.',
+          decided: '서류 전달, 결재 대기 줄, 모니터 화면 구분, 팀 완료 축하를 모두 만들기로 했어요.',
+        },
+      },
+    },
+    kid('rw1', '서류 전달 움직임', 's6', 'done'),
+    kid('rw2', '결재 대기 줄', 's6', 'done'),
+    kid('rw3', '모니터 화면 구분', 's10', 'doing'),
+    kid('rw4', '팀 완료 축하', 's10', 'todo'),
+    ...snapshot.tasks.filter((x) => x.id !== 'k1'),
+  ] as typeof snapshot.tasks
+}
+
 const chat: ChatMessage[] = [
   { id: 1, ts: now - 50 * min, from: 's5', text: '안드로이드 1.1 기획서 올렸어요. **PC 앱 그대로 옮기기**가 목표예요.' },
   { id: 2, ts: now - 40 * min, from: 'me', text: '@개발팀 프로토콜 v2부터 시작해 주세요' },
@@ -332,6 +371,8 @@ const chat: ChatMessage[] = [
   { id: 5, ts: now - 4 * min, from: 'me', text: '@김버전님 빌드 부탁해요. @홍길동 은 없는 사람이에요' },
   { id: 6, ts: now - 2 * min, from: 's1', text: '@김기획 기획서 확인했어요. **@디자인 팀** 시안은 `@이디자` 확인 뒤에 반영할게요.' },
 ] as ChatMessage[]
+// ?rw=1: '이 방의 업무' [업무 개요]·[멈추기] 확인용 — 전체 방 맨 앞에 원래 요청 메시지 (개요의 [원래 요청 메시지로 가기]가 스크롤해 간다)
+if (params.get('rw') === '1') chat.unshift({ id: 100, ts: now - 26 * 3600_000, from: 'me', text: '사무실만 봐도 일이 보이도록 네 가지 움직임을 만들어 주세요.' } as ChatMessage)
 
 const remoteStatus = {
   isEnabled: true,
@@ -509,8 +550,36 @@ if (params.get('resume') === '1') {
   } as unknown as OfficeSnapshot['secretary']
 }
 
+const pushSnapshot = () => setTimeout(() => port.onmessage?.({ data: JSON.stringify({ type: 'event', name: 'snapshot', data: { ...snapshot } }) }), 60)
+/** ?rw=1 기획 멈추기·이어서 진행·그만두기: PC(office.ts)처럼 카드를 바꾸고 새 스냅샷을 보낸다 */
+const editPlan = (id: string, edit: (card: OfficeSnapshot['tasks'][number], kids: OfficeSnapshot['tasks']) => void) => {
+  const card = snapshot.tasks.find((x) => x.id === id)
+  if (!card?.plan) return
+  edit(card, snapshot.tasks.filter((x) => x.parentId === id))
+  card.updatedAt = Date.now()
+  snapshot.tasks = [...snapshot.tasks]
+  pushSnapshot()
+}
+
 const impl: Record<string, (...args: never[]) => unknown> = {
   snapshot: () => snapshot,
+  stopTask: (id: string) =>
+    editPlan(id, (card, kids) => {
+      card.plan = { ...card.plan!, isPaused: true }
+      for (const k of kids) if (k.status === 'doing') k.status = 'todo'
+    }),
+  resumePlan: (id: string) =>
+    editPlan(id, (card, kids) => {
+      card.plan = { ...card.plan!, isPaused: false }
+      const next = kids.find((k) => k.status === 'todo')
+      if (next) next.status = 'doing'
+    }),
+  quitPlan: (id: string) =>
+    editPlan(id, (card, kids) => {
+      card.status = 'done'
+      card.plan = { ...card.plan!, isPaused: false, quitAt: Date.now() }
+      for (const k of kids) if (k.status !== 'done') k.status = 'done'
+    }),
   secretaryResume: (id: number) => {
     const sec = snapshot.secretary!
     snapshot.secretary = { ...sec, isBusy: true, messages: sec.messages.map((m) => (m.id === id && m.resume ? { ...m, resume: { ...m.resume, used: true } } : m)) }

@@ -695,6 +695,19 @@ export interface TaskPlan {
   /** 이 기획이 대신 처리하는 보드 카드 (회의에서 나온 할 일 등) — 기획이 끝나면 함께 완료 */
   absorbedIds?: string[]
   proposedAt: number
+  /** 업무 개요 — 리더가 기획안을 올릴 때 같이 적는다 ('이 방의 업무' [업무 개요]). 그 전에 올린 기획엔 없다 */
+  overview?: PlanOverview
+  /** 대표가 '이 방의 업무' [그만두기]로 닫은 시각 — 남은 하위 업무는 진행하지 않고 닫았다 */
+  quitAt?: number
+}
+
+export interface PlanOverview {
+  /** 한 줄 요약 */
+  summary: string
+  /** 왜 하나요 · 끝나면 대표 눈에 무엇이 달라지나요 */
+  why: string
+  /** 기획을 올릴 때까지 대표가 정한 것 (없으면 빈 값) */
+  decided?: string
 }
 
 export interface MeetingMessage {
@@ -1597,6 +1610,8 @@ export interface OfficeApi {
   reworkTask(taskId: string, feedback: string): Promise<Task>
   /** 멈춘 기획을 다시 진행한다 */
   resumePlan(taskId: string): Promise<void>
+  /** 승인된 기획을 그만둔다: 진행 중인 일을 멈추고 남은 하위 업무와 기획을 닫는다 (대화 기록·결과물은 남는다) */
+  quitPlan(taskId: string): Promise<void>
   reviewPlan(taskId: string, isApproved: boolean, feedback: string): Promise<boolean>
   /** 직원 질문에 답한다 (질문 문장 → 답, 여러 개 고르면 쉼표로). 답하지 않고 넘기려면 decide(id, false) */
   answerQuestion(approvalId: string, answers: Record<string, string>): Promise<boolean>

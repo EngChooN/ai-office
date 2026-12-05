@@ -238,7 +238,7 @@ test('프로젝트 방 일을 하던 팀장이 새 기획안을 올리면: 기�
   inst(a, labRoom, '큰 일')
   rt(a).init()
   await flush()
-  await callTool(a, 'propose_plan', { title: '큰 기획', spec: '나눠서 진행', subtasks: [{ title: '하위 일', detail: '…', assignee: '최팀원' }] })
+  await callTool(a, 'propose_plan', { summary: '요약', why: '까닭', title: '큰 기획', spec: '나눠서 진행', subtasks: [{ title: '하위 일', detail: '…', assignee: '최팀원' }] })
   const plan = snap().tasks.find((x) => x.plan && x.title === '큰 기획')!
   assert.equal(plan.room, labRoom)
   assert.equal(postsOf(a).find((m) => m.plan)?.room, labRoom, '기획안 확인 카드도 그 방')
@@ -282,7 +282,7 @@ test('줄 선 지시가 있을 때 올린 새 기획 카드는 지금 일의 방
   rt(a).init()
   inst(a, labRoom, '아직 처리하지 않은 프로젝트 일')
   await flush()
-  await callTool(a, 'propose_plan', { title: '현재 일의 기획', spec: '나눠서 진행', subtasks: [{ title: '하위 일', detail: '상세', assignee: '최팀원' }] })
+  await callTool(a, 'propose_plan', { summary: '요약', why: '까닭', title: '현재 일의 기획', spec: '나눠서 진행', subtasks: [{ title: '하위 일', detail: '상세', assignee: '최팀원' }] })
   const plan = snap().tasks.find((x) => x.title === '현재 일의 기획')!
   assert.notEqual(plan.room, labRoom)
   assert.notEqual(postsOf(a).find((m) => m.plan)?.room, labRoom, '기획안 확인 카드도')

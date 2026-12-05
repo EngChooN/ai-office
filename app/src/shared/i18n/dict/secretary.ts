@@ -33,6 +33,7 @@ export default {
   'secretary.tool.answerQuestion': { ko: '질문에 답하기', en: 'Answer a question', ja: '質問に答える', zh: '回答问题' },
   'secretary.tool.reviewPlan': { ko: '기획 확인', en: 'Review plan', ja: '企画の確認', zh: '确认计划' },
   'secretary.tool.resumePlan': { ko: '기획 다시 진행', en: 'Resume plan', ja: '企画を再開', zh: '继续计划' },
+  'secretary.tool.quitPlan': { ko: '기획 그만두기', en: 'Stop plan for good', ja: '企画をやめる', zh: '放弃计划' },
   'secretary.tool.createTeam': { ko: '팀 만들기', en: 'Create team', ja: 'チームを作成', zh: '创建团队' },
   'secretary.tool.updateTeam': { ko: '팀 바꾸기', en: 'Edit team', ja: 'チームを変更', zh: '修改团队' },
   'secretary.tool.deleteTeam': { ko: '팀 없애기', en: 'Delete team', ja: 'チームを削除', zh: '删除团队' },

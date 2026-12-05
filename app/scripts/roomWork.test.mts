@@ -80,10 +80,38 @@ const planCards = (over: { p?: Partial<Task>; plan?: Partial<NonNullable<Task['p
 ]
 const actions = (w: ReturnType<typeof roomWork>) => w!.rows.map((r) => [r.id, r.action ?? null])
 
-test('멈춘 기획: 맨 위 안내(첫 멈춤 까닭) + 이어서 진행, 멈춤 줄의 다시 시도도 기획째 이어서 — 시작 전 줄엔 버튼 없음', () => {
+test('멈춘 기획: 맨 위 안내(첫 멈춤 까닭) + 이어서 진행 — 멈춤 줄엔 따로 다시 시도를 두지 않는다 (12-05 B안, 안내의 [이어서 진행]과 겹침)', () => {
   const w = roomWork('dev', planCards({ plan: { isPaused: true }, b: { failure: fail } }), noLab, NOW)!
   assert.deepEqual(w.paused, { reason: fail.reason, action: { kind: 'resumePlan', planId: 'p' } })
-  assert.deepEqual(actions(w), [['a', null], ['b', { kind: 'resumePlan', planId: 'p' }], ['c', null], ['p:report', null]])
+  assert.deepEqual(actions(w), [['a', null], ['b', null], ['c', null], ['p:report', null]])
+  assert.equal(w.canStop, false, '멈춘 기획엔 [멈추기] 대신 안내의 [이어서 진행]·[그만두기]')
+})
+
+// [멈추기]·[그만두기]·[업무 개요] (12-05 대표 결정)
+test('[멈추기]: 승인된 기획이 진행 중이고 안 멈췄을 때만 — 승인 전·확인 대기·완료엔 없음', () => {
+  assert.equal(roomWork('dev', planCards(), noLab, NOW)!.canStop, true)
+  assert.equal(roomWork('dev', planCards({ plan: { isAggregating: true }, b: { status: 'done' }, c: { status: 'done' } }), noLab, NOW)!.canStop, true, '취합 중에도 멈출 수 있다')
+  assert.equal(roomWork('dev', planCards({ plan: { status: 'waiting' } }), noLab, NOW)!.canStop, false)
+  assert.equal(roomWork('dev', planCards({ p: { status: 'review' } }), noLab, NOW)!.canStop, false)
+  assert.equal(roomWork('dev', planCards({ p: { status: 'done' } }), noLab, NOW)!.canStop, false)
+})
+
+test('[그만두기]로 닫은 기획은 최근에 끝났어도 칸에 안 뜬다', () => {
+  const quit = planCards({ p: { status: 'done', updatedAt: NOW - 1000 }, plan: { quitAt: NOW - 1000 } })
+  assert.equal(roomWork('dev', quit, noLab, NOW), null)
+})
+
+test('[업무 개요]: 리더가 적은 개요 + 승인하며 남긴 말 + 요청 메시지·시각 + 하위 업무 진행 수 (종합 보고 줄은 빼고)', () => {
+  const w = roomWork('dev', planCards({ p: { createdAt: NOW - 9000 }, plan: { feedback: '모니터는 빼고', overview: { summary: '움직임 4가지', why: '지도만 봐도 보이게', decided: '서류 전달 포함' } } }), noLab, NOW)!
+  assert.deepEqual(w.overview, { summary: '움직임 4가지', why: '지도만 봐도 보이게', decided: ['서류 전달 포함', '모니터는 빼고'], requestedAt: NOW - 9000, requestChat: { room: 'dev', chatId: 1 }, done: 1, total: 3 })
+})
+
+test('[업무 개요]: 개요 없이 올린 옛 기획은 있는 것만 (요약·까닭 없음), 다시 기획 중 피드백은 대표가 정한 것이 아니다', () => {
+  const old = roomWork('dev', planCards({ p: { fromChat: undefined, room: 'dev' } }), noLab, NOW)!
+  assert.deepEqual(old.overview, { decided: [], requestedAt: NOW - 1000, done: 1, total: 3 })
+  const revise = roomWork('dev', [card({ id: 'p', room: 'dev', status: 'doing', plan: plan({ status: 'revise', feedback: '다시 해 주세요', subtasks: [{ title: 's', detail: '', assigneeId: null, assigneeName: '' }] }) })], noLab, NOW)!
+  assert.deepEqual(revise.overview.decided, [])
+  assert.equal(revise.overview.total, 1)
 })
 
 test('멈춘 기획: 까닭이 없으면 reason 없음, 담당 리더가 없으면(퇴사 인계 대기) 담당 정하기', () => {

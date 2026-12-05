@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { CheckIcon, ChevronDownIcon, CircleAlertIcon, EyeIcon, FileTextIcon, HourglassIcon, MessageSquareIcon, PlayIcon, RotateCwIcon, UserPlusIcon } from 'lucide-react'
+import { CheckIcon, ChevronDownIcon, CircleAlertIcon, EyeIcon, FileTextIcon, HourglassIcon, InfoIcon, MessageSquareIcon, PauseIcon, PlayIcon, RotateCwIcon, SquareIcon, UserPlusIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { showToast } from '@/lib/toast'
 import { cn } from '@/lib/utils'
@@ -13,6 +13,7 @@ import { goToMessage } from './ChatExtras'
 import { markReviewed } from './work/BoardCard'
 import { openAssign, runWork } from './work/workUi'
 import { MoreLink, Pane, PaneHead } from './talkKit'
+import { OverviewDialog, QuitDialog } from './RoomWorkDialogs'
 
 // 대화방 '이 방의 업무'(1400+ 오른쪽 280 칸)와 진행 요약 줄(그 아래 폭에서 방 머리 밑) — 시안 chat.js aside·chat-sum.
 // 무엇을 '방의 지금 업무'로 고르는지는 shared/roomWork.ts
@@ -98,16 +99,35 @@ function useActionLock(work: RoomWork) {
   return { isLocked: (a: RoomRowAction) => locked.has(actionKey(a)), press }
 }
 
-/** 카드 안 보조 버튼(작은 알약). isRetry: 멈춤 줄 — 멈춘 기획을 이어서 진행하는 것이어도 '다시 시도'로 보인다 */
-function ActionPill({ action, isLocked, onPress, isRetry = false }: { action: RoomRowAction; isLocked: boolean; onPress: () => void; isRetry?: boolean }) {
-  const kind = isRetry && action.kind === 'resumePlan' ? 'retry' : action.kind
-  const Icon = ACTION_ICON[kind]
+/** 카드 안 보조 버튼(작은 알약) */
+function ActionPill({ action, isLocked, onPress }: { action: RoomRowAction; isLocked: boolean; onPress: () => void }) {
+  const Icon = ACTION_ICON[action.kind]
   return (
     <Button type="button" size="sm" variant="secondary" disabled={isLocked} aria-busy={isLocked || undefined} onClick={onPress} className="w-fit">
       <Icon />
-      {t(ACTION_LABEL[kind])}
+      {t(ACTION_LABEL[action.kind])}
     </Button>
   )
+}
+
+/**
+ * [멈추기](기획 전체 — 업무 보드 '기획 전체 멈추기'와 같은 stopTask)·[그만두기](quitPlan) 누르기.
+ * 누르면 잠그고, 실패하면 풀고, 성공하면 기획 상태가 바뀔 때까지 잠가 둔다 (useActionLock과 같은 방식)
+ */
+const UNLOCK_MS = 5000
+function usePlanControls(work: RoomWork) {
+  const [busy, setBusy] = useState<'stop' | 'quit' | null>(null)
+  useEffect(() => setBusy(null), [work.taskId, work.canStop, !!work.paused])
+  const run = async (kind: 'stop' | 'quit') => {
+    if (busy) return
+    setBusy(kind)
+    const ok = await runWork(work.title, () => (kind === 'stop' ? window.office.stopTask(work.taskId) : window.office.quitPlan(work.taskId)).then(() => true))
+    if (!ok) return setBusy(null)
+    showToast({ kind: 'ok', title: t(kind === 'stop' ? 'talk.work.toastStopped' : 'talk.work.toastQuit'), desc: work.title })
+    // 본체가 할 일이 없어 상태가 그대로면(화면이 낡았던 경우) 버튼이 잠긴 채 남지 않게 잠시 뒤 푼다
+    setTimeout(() => setBusy(null), UNLOCK_MS)
+  }
+  return { busy, stop: () => void run('stop'), quit: () => void run('quit') }
 }
 
 /** 이 방 말풍선 가운데 아직 기다리는 결재·질문 수 */
@@ -121,11 +141,13 @@ export function useRoomPendingCount(room: string | undefined): number {
   }, [chat, staff, room])
 }
 
-/** 업무 줄 목록 (오른쪽 칸·요약 줄 펼침 공용). onView: 종합 보고 [보기]를 누를 때 (요약 줄 펼침은 접어 말풍선이 가리지 않게) */
+/** 업무 줄 목록 (오른쪽 칸·요약 줄 펼침 공용). onView: 대화 속 메시지로 갈 때 — 종합 보고 [보기]·개요의 원래 요청 (요약 줄 펼침은 접어 말풍선이 가리지 않게) */
 function WorkRows({ room, work, rows, onView }: { room: string | undefined; work: RoomWork; rows: RoomTaskRow[]; onView?: () => void }) {
   const staff = useOffice((s) => s.staff)
   const nameOf = (id: string | null) => (id ? staff.find((x) => x.id === id)?.name : undefined)
   const { isLocked, press } = useActionLock(work)
+  const controls = usePlanControls(work)
+  const [dialog, setDialog] = useState<'overview' | 'quit' | null>(null)
   return (
     <>
       {work.paused && (
@@ -137,12 +159,26 @@ function WorkRows({ room, work, rows, onView }: { room: string | undefined; work
               <span className="text-muted-foreground line-clamp-2 text-xs leading-[18px] [overflow-wrap:anywhere] max-md:text-sm">{work.paused.reason ? (limitReasonText(work.paused.reason) ?? work.paused.reason) : t('talk.work.pausedNoReason')}</span>
             </span>
           </span>
-          <ActionPill action={work.paused.action} isLocked={isLocked(work.paused.action)} onPress={() => void press(work.paused!.action, work.title)} />
+          {/* 멈춘 기획: [이어서 진행]·[그만두기] (대표 결정 12-05 B안 — 멈춤 줄마다 따로 '다시 시도'는 두지 않는다) */}
+          <span className="flex flex-wrap gap-1.5">
+            {/* 둘 중 하나를 누르는 중이면 다른 쪽도 잠근다 (이어서 진행 직후 그만두기가 겹치지 않게) */}
+            <ActionPill action={work.paused.action} isLocked={isLocked(work.paused.action) || !!controls.busy} onPress={() => void press(work.paused!.action, work.title)} />
+            <Button type="button" size="sm" variant="secondary" disabled={!!controls.busy || isLocked(work.paused.action)} aria-busy={controls.busy === 'quit' || undefined} onClick={() => setDialog('quit')} className="text-err w-fit">
+              <SquareIcon />
+              {t('talk.work.quit')}
+            </Button>
+          </span>
         </div>
       )}
-      <div className="flex min-w-0 items-start gap-2 px-4 pt-1 pb-3">
-        <FileTextIcon className="text-primary mt-0.5 size-[18px] shrink-0" />
-        <b className="line-clamp-2 min-w-0 text-sm leading-5 [overflow-wrap:anywhere] max-md:text-base">{work.title}</b>
+      <div className="flex min-w-0 flex-col items-start gap-2 px-4 pt-1 pb-3">
+        <span className="flex min-w-0 items-start gap-2">
+          <FileTextIcon className="text-primary mt-0.5 size-[18px] shrink-0" />
+          <b className="line-clamp-2 min-w-0 text-sm leading-5 [overflow-wrap:anywhere] max-md:text-base">{work.title}</b>
+        </span>
+        <Button type="button" size="sm" variant="secondary" onClick={() => setDialog('overview')} className="w-fit">
+          <InfoIcon />
+          {t('talk.work.overview')}
+        </Button>
       </div>
       {rows.map((r) => (
         <div key={r.id} className="border-line flex min-w-0 items-start gap-2.5 border-t px-4 py-2.5">
@@ -155,12 +191,23 @@ function WorkRows({ room, work, rows, onView }: { room: string | undefined; work
             {r.review && <ReviewPills room={room} work={work} review={r.review} onView={onView} />}
             {r.action && (
               <span className="pt-1">
-                <ActionPill action={r.action} isRetry={r.state === 'failed'} isLocked={isLocked(r.action)} onPress={() => void press(r.action!, r.title)} />
+                <ActionPill action={r.action} isLocked={isLocked(r.action)} onPress={() => void press(r.action!, r.title)} />
               </span>
             )}
           </span>
         </div>
       ))}
+      {/* 아래 버튼 줄: 진행 중인 기획이면 [멈추기]가 늘 보인다 (대표 결정 12-05 B안) */}
+      {work.canStop && (
+        <div className="border-line flex flex-wrap gap-1.5 border-t px-4 py-2.5">
+          <Button type="button" size="sm" variant="secondary" disabled={controls.busy === 'stop'} aria-busy={controls.busy === 'stop' || undefined} onClick={controls.stop} className="w-fit">
+            <PauseIcon />
+            {t('talk.work.stop')}
+          </Button>
+        </div>
+      )}
+      <OverviewDialog work={work} open={dialog === 'overview'} onClose={() => setDialog(null)} onLeave={onView} />
+      <QuitDialog open={dialog === 'quit'} onClose={() => setDialog(null)} onConfirm={controls.quit} />
     </>
   )
 }

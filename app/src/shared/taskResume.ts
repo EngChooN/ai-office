@@ -26,7 +26,7 @@ export function orphanTasksOnStart(tasks: (Card & Pick<Task, 'assigneeId'>)[], s
 
 /** 앱을 켤 때 다음 단계로 이어 갈 기획 카드: 진행 중인 카드의 승인된 기획안만 (검토·완료 카드의 기획은 다시 시작하지 않는다) */
 export function plansToAdvanceOnStart(tasks: Card[]): string[] {
-  return tasks.filter((t) => t.status === 'doing' && t.plan?.status === 'approved' && !t.isPractice).map((t) => t.id)
+  return tasks.filter((t) => t.status === 'doing' && t.plan?.status === 'approved' && !t.plan.quitAt && !t.isPractice).map((t) => t.id)
 }
 
 /**
@@ -59,4 +59,6 @@ export function chatReviewsToSettle(tasks: (Card & Pick<Task, 'fromChat'>)[]): s
 }
 
 /** 글 질문에 답이 오면 첫 턴으로 끝난 카드(검토 — 대화 지시 카드는 완료)를 다시 진행 중으로 — 이어지는 턴의 비용과 결과가 그 카드에 쌓이게 */
-export const shouldReopenForAnswer = (task: Pick<Task, 'status' | 'fromChat'> | undefined) => task?.status === 'review' || (task?.status === 'done' && Boolean(task.fromChat))
+export const shouldReopenForAnswer = (task: Pick<Task, 'status' | 'fromChat'> & Partial<Pick<Task, 'plan'>> | undefined) =>
+  // 대표가 그만둔 기획은 남은 질문에 나중에 답해도 다시 열지 않는다
+  !task?.plan?.quitAt && (task?.status === 'review' || (task?.status === 'done' && Boolean(task.fromChat)))

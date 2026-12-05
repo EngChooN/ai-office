@@ -77,3 +77,10 @@ test('closedPlan: 끝난 기획은 인계 대기·취합 표시를 뗀다', () =
   assert.equal(closed.isAggregating, false)
   assert.deepEqual(closed.childIds, ['c'])
 })
+
+test('대표가 그만둔 기획(plan.quitAt)은 앱을 켤 때 이어 가지 않고, 남은 질문에 답해도 다시 열지 않는다 (12-05 [그만두기])', () => {
+  const quitPlan = { spec: '', subtasks: [], status: 'approved' as const, feedback: '', isAggregating: false, proposedAt: 1, quitAt: 2 }
+  assert.deepEqual(plansToAdvanceOnStart([{ id: 'q', status: 'doing', plan: quitPlan } as never]), [])
+  assert.equal(shouldReopenForAnswer({ status: 'done', fromChat: { room: null, chatId: 1 }, plan: quitPlan }), false)
+  assert.equal(shouldReopenForAnswer({ status: 'done', fromChat: { room: null, chatId: 1 } }), true)
+})

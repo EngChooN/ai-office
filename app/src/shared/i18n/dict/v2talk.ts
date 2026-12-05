@@ -92,6 +92,24 @@ export default {
   'talk.work.toastResumed': { ko: '기획을 이어서 진행해요', en: 'Resuming the plan', ja: '企画を再開します', zh: '规划继续进行' },
   'talk.work.toastRetried': { ko: '다시 맡겼어요', en: 'Handed off again', ja: 'もう一度任せました', zh: '已重新交办' },
   'talk.work.toastStarted': { ko: '지금 시작했어요', en: 'Started now', ja: '今すぐ開始しました', zh: '已立即开始' },
+  // 멈추기·그만두기 (12-05 대표 결정 B안)
+  'talk.work.stop': { ko: '멈추기', en: 'Pause', ja: '止める', zh: '暂停' },
+  'talk.work.quit': { ko: '그만두기', en: 'Stop for good', ja: 'やめる', zh: '放弃' },
+  'talk.work.quitTitle': { ko: '이 업무를 그만둘까요?', en: 'Stop this work for good?', ja: 'この業務をやめますか？', zh: '要放弃这项任务吗？' },
+  'talk.work.quitDesc': { ko: '남은 업무는 더 진행하지 않아요. 대화 기록·결과물은 남아요.', en: "The remaining tasks won't go ahead. Chat history and results are kept.", ja: '残りの業務はこれ以上進めません。会話の記録・成果物は残ります。', zh: '剩下的任务不再进行。聊天记录和成果会保留。' },
+  'talk.work.toastStopped': { ko: '기획을 멈췄어요', en: 'Plan paused', ja: '企画を止めました', zh: '规划已暂停' },
+  'talk.work.toastQuit': { ko: '기획을 그만뒀어요', en: 'Plan stopped for good', ja: '企画をやめました', zh: '规划已放弃' },
+  // 업무 개요 (12-05 대표 결정)
+  'talk.work.overview': { ko: '업무 개요', en: 'Overview', ja: '業務の概要', zh: '任务概要' },
+  'talk.work.ovSummary': { ko: '한 줄 요약', en: 'In one line', ja: '一行要約', zh: '一句话总结' },
+  'talk.work.ovWhy': { ko: '왜 하나요? · 달라지는 점', en: 'Why · What changes', ja: 'なぜやるの？・変わること', zh: '为什么做？· 会有什么变化' },
+  'talk.work.ovWho': { ko: '누가 언제 요청했나요?', en: 'Who asked, and when?', ja: '誰がいつ依頼しましたか？', zh: '谁在什么时候提出的？' },
+  'talk.work.ovWhen': { ko: '언제 요청했나요?', en: 'When was it asked?', ja: 'いつ依頼しましたか？', zh: '什么时候提出的？' },
+  'talk.work.ovBoss': { ko: '대표', en: 'You', ja: '代表', zh: '代表' },
+  'talk.work.ovDecided': { ko: '대표가 정한 것', en: 'What you decided', ja: '代表が決めたこと', zh: '代表定下的事' },
+  'talk.work.ovProgress': { ko: '어디까지 왔나요?', en: 'How far along?', ja: 'どこまで進みましたか？', zh: '进展到哪里了？' },
+  'talk.work.ovProgressVal': { ko: '하위 업무 {total}개 중 {done}개 완료', en: '{done} of {total} subtasks done', ja: 'サブタスク{total}件中{done}件完了', zh: '{total} 个子任务中已完成 {done} 个' },
+  'talk.work.toRequest': { ko: '원래 요청 메시지로 가기', en: 'Go to the original request', ja: '元の依頼メッセージへ', zh: '跳到最初的请求消息' },
   // 빈 방
   'talk.hello.title': { ko: '이 방에 지시를 적어 주세요', en: 'Write an instruction for this room', ja: 'このルームに指示を書いてください', zh: '请在这个群里写下指示' },
   'talk.hello.descLead': {
