@@ -8,11 +8,11 @@ import type { OfficeMethod } from '../../shared/officeApiShape'
 import { ARTIFACT_MAX_BYTES } from '../../shared/artifact.ts'
 import type { Attachment } from '../../shared/types'
 import { bearerToken, hashToken, type AuthGuard } from './auth.ts'
-import { acceptHello, CAPABILITIES_HEADER, helloRequestsView, HELLO_METHOD, NO_CAPABILITIES, parseCapabilities, shapeFor } from './capabilities.ts'
+import { acceptHello, CAPABILITIES_HEADER, CLAIM_TOKEN_METHOD, helloRequestsView, HELLO_METHOD, NO_CAPABILITIES, parseCapabilities, shapeFor } from './capabilities.ts'
 import type { EventHub } from './events.ts'
 import { PeerRoutes } from './peerRoutes.ts'
 import { preflight, type RemoteRequest } from './handler.ts'
-import type { RemoteResponse } from './protocol.ts'
+import { fail, type RemoteResponse } from './protocol.ts'
 import type { AccessLogger, HandledResponse } from './server.ts'
 import { encodeV2Response, handleV2Call, IdempotencyStore, stripAttachmentPaths, V2_CALL_BODY_MAX, V2_CONCURRENT_MAX, V2_PROTOCOL_VERSION, v2Fail, type AttachmentLookup } from './v2.ts'
 
@@ -296,6 +296,8 @@ export class V2Routes {
     // 단 '화면 보기' 열쇠는 저쪽이 허락한 뒤부터 휴대폰과 같은 길(분류표·인자 제한·원격 표시)로 부른다
     const peerSlot = this.ctx.guard.peerSlotOf(tokenHash)
     if (peerSlot && !peerSlot.view && method !== HELLO_METHOD) return v2Fail('scope_denied', method ? { method } : {})
+    // 바꿔 준 QR 토큰(응답이 끊긴 휴대폰)은 claimDeviceToken 다시 받기만 — 그 밖의 메서드는 폐기된 토큰처럼 token_revoked
+    if (method !== CLAIM_TOKEN_METHOD && this.ctx.guard.isClaimRetry(tokenHash, req.ip, this.ctx.now())) return fail('token_revoked')
 
     // 연결 메시지 hello: 화면이 쓸 능력을 서버가 아는지 확인한다 (OfficeApi 메서드가 아님, 아무것도 저장하지 않음 — 능력은 요청 헤더로 판정).
     // 같은 내용을 몇 번 보내도 결과가 같아 요청 키를 보지 않는다
@@ -307,6 +309,14 @@ export class V2Routes {
       if (peerSlot && helloRequestsView(rawArgs as unknown[]) && this.ctx.guard.requestView(peerSlot.id)) this.ctx.onViewRequest?.({ id: peerSlot.id, label: peerSlot.label })
       const view = peerSlot ? this.ctx.guard.viewState(peerSlot.id) : 'granted'
       return { status: 200, headers: {}, body: { protocolVersion: V2_PROTOCOL_VERSION, serverTime: this.ctx.now(), ok: true, result: { protocol: V2_PROTOCOL_VERSION, permissions: { key: peerSlot ? 'peer' : 'phone', view }, capabilities: accepted, ...(this.ctx.lanInfo ? lanFields(this.ctx.lanInfo()) : {}) } } }
+    }
+
+    // 기기 토큰 받기: 승인받은 휴대폰이 QR 토큰을 내고 이 휴대폰만의 새 토큰을 받는다. QR 토큰은 그 자리에서 폐기 —
+    // 응답이 끊긴 경우만 예외: 기기 토큰이 처음 쓰이기 전 2분 안에 같은 주소가 다시 물으면 같은 기기 토큰을 다시 준다 (다른 메서드는 위에서 막는다)
+    if (method === CLAIM_TOKEN_METHOD) {
+      const token = peerSlot ? null : this.ctx.guard.claimPhoneToken(bearerToken(req.authorization), req.ip, this.ctx.now())
+      if (!token) return v2Fail('scope_denied', { method })
+      return { status: 200, headers: {}, body: { protocolVersion: V2_PROTOCOL_VERSION, serverTime: this.ctx.now(), ok: true, result: { token } } }
     }
 
     // 같은 요청 다시 보내기: (토큰, 키)마다 한 번만 처리

@@ -1139,6 +1139,7 @@ export class Office extends EventEmitter<{
     // 결재 카드도 정리한다 (안 닫으면 단체방에 눌러도 반응 없는 카드가 남는다) — 엔진 대기는 remove가 거부로 푼다
     if (s) this.closeCards(s, s.approvals, 'canceled')
     this.lastTextAsk.delete(staffId)
+    this.finishScheduleOrigins(this.waitingMsgs.list(staffId).map((w) => w.origin), 'stopped', { reason: 'user_stop' })
     this.waitingMsgs.clear(staffId)
     // 받은 일을 모두 내려놓는다 (하던 카드·대기 카드·절차 단계·위임·도움 요청) — 실행은 아래 manager.remove가 끈다
     this.dropWork(staffId, { leavingId: staffId })
@@ -1226,6 +1227,7 @@ export class Office extends EventEmitter<{
     if (!s?.isQuick || s.quickClosedAt) return
     // 줄 서 있던 말은 버린다 — 멈춘 뒤 다음 말이 저절로 시작되면 닫은 대화가 다시 열린다
     for (const w of this.waitingMsgs.list(s.id)) this.setDelivery(w.origin.chatId, s.id, { state: 'stopped' })
+    this.finishScheduleOrigins(this.waitingMsgs.list(s.id).map((w) => w.origin), 'stopped', { reason: 'user_stop' })
     this.waitingMsgs.clear(s.id)
     this.heldLocal.delete(s.id)
     if (s.status === 'working' || s.status === 'waiting' || s.status === 'netWait') {
@@ -1574,7 +1576,10 @@ export class Office extends EventEmitter<{
     const msg = this.waitingMsgs.take(staffId, messageId)
     if (!msg) return
     this.scheduleEmit()
-    if (action === 'cancel') return void this.setDelivery(msg.origin.chatId, staffId, { state: 'canceled' })
+    if (action === 'cancel') {
+      this.finishScheduleOrigins([msg.origin], 'stopped', { reason: 'user_stop' })
+      return void this.setDelivery(msg.origin.chatId, staffId, { state: 'canceled' })
+    }
     this.setDelivery(msg.origin.chatId, staffId, { state: 'received' })
     // 그사이 손이 비었으면 끊을 일이 없다 — 보통 지시로 보낸다
     if (this.hired.get(staffId)?.status !== 'working') return this.instruct(staffId, msg.text, msg.origin, msg.attachments, '', true)
@@ -1586,14 +1591,16 @@ export class Office extends EventEmitter<{
     const next = this.waitingMsgs.shift(staffId)
     if (next) {
       this.setDelivery(next.origin.chatId, staffId, { state: 'received' })
-      this.instruct(staffId, next.text, next.origin, next.attachments, '', true)
+      // 예약 업무는 대표가 직접 보낸 말이 아니다 (결재를 거두지 않는다)
+      this.instruct(staffId, next.text, next.origin, next.attachments, '', next.origin.kind !== 'schedule')
     }
     return Boolean(next)
   }
 
   /** 끼어들기: 대화방에서 온 지시는 출처(방)를 남겨 결과가 그 방에 올라가게 한다. 직원 패널 지시는 지금처럼 출처 없이 */
   private async interruptWith(staffId: string, text: string, attachments: Attachment[], origin: Origin) {
-    if (origin.kind !== 'chat') return this.interrupt(staffId, text, attachments)
+    // 예약 업무도 출처를 남긴다 — 실행 기록이 끝·멈춤을 받게
+    if (origin.kind !== 'chat' && origin.kind !== 'schedule') return this.interrupt(staffId, text, attachments)
     this.log(staffId, 'status', tk('log.interrupted'))
     await this.interrupt(staffId, text, attachments, origin)
   }
@@ -5608,7 +5615,10 @@ ${m.summary}`, teamId: this.teamOf(chair.id)?.id ?? null, labId: lab?.id ?? null
     return db.scheduleRuns().list(scheduleId, clampScheduleRunLimit(limit))
   }
 
-  /** 실행 중인 예약 업무를 멈춘다: 연결 대기 보관·미뤄 둔 지시에서 빼고, 하던 직원은 멈춘다 (이어 가지 않는 중단) */
+  /**
+   * 실행 중인 예약 업무를 멈춘다: 연결 대기 보관·미뤄 둔 지시·대기 메시지에서 그 실행만 빼고,
+   * 지금 도는 턴의 일일 때만 직원을 멈춘다 (이어 가지 않는 중단). 하던 다른 일·대기 카드는 그대로 둔다
+   */
   stopScheduleRun(runId: string) {
     const run = db.scheduleRuns().get(runId)
     if (!run) throw new InvalidArgsError(t('officeMsg.errScheduleRunNotFound'))
@@ -5621,7 +5631,9 @@ ${m.summary}`, teamId: this.teamOf(chair.id)?.id ?? null, labId: lab?.id ?? null
       if (left.length) this.heldLocal.set(run.staffId, left)
       else this.heldLocal.delete(run.staffId)
     }
-    if ((this.origins.get(run.staffId) ?? []).some(isThis)) {
+    for (const w of this.waitingMsgs.list(run.staffId)) if (isThis(w.origin)) this.waitingMsgs.take(run.staffId, w.id)
+    // 엔진 줄에 선 몫(결재 대기 중에 받은 지시 등)은 꺼낼 수 없다 — 끊으면 하던 일까지 지워지므로 기록만 멈춤으로 닫는다 (늦게 온 결과는 finishScheduleRun이 거른다)
+    if (this.currentOrigins(run.staffId).some(isThis)) {
       this.hardStops.add(run.staffId)
       void this.interrupt(run.staffId)
     }
@@ -5777,9 +5789,15 @@ ${m.summary}`, teamId: this.teamOf(chair.id)?.id ?? null, labId: lab?.id ?? null
     }
     const origin: Origin = { kind: 'schedule', scheduleRunId: base.id }
     this.putScheduleRun({ ...base, room: this.roomForOrigins(s.staffId, [origin]) })
-    this.instruct(s.staffId, `[예약 업무 · ${s.label}] ${s.instruction}`, origin)
-    // 지시가 받은 일·연결 대기 줄 어디에도 들어가지 않았으면(/명령으로 처리됨 등) 실행 중으로 남기지 않는다
-    const isQueued = (this.origins.get(s.staffId) ?? []).some((o) => o.scheduleRunId === base.id) || (this.heldLocal.get(s.staffId) ?? []).some((h) => h.origin.scheduleRunId === base.id)
+    const text = `[예약 업무 · ${s.label}] ${s.instruction}`
+    // 다른 일을 하는 중이면 대기 메시지로 들고 있다가 끝나면 보낸다 — 엔진에 바로 넘기면 하던 일에 섞여 이 실행만 멈출 수 없다
+    if (shouldWait({ status: staff.status, approvals: staff.approvals.length, text, isSlash: false })) this.waitingMsgs.add(s.staffId, { text, origin, attachments: [] })
+    else this.instruct(s.staffId, text, origin)
+    // 지시가 받은 일·대기 메시지·연결 대기 줄 어디에도 들어가지 않았으면(/명령으로 처리됨 등) 실행 중으로 남기지 않는다
+    const isQueued =
+      (this.origins.get(s.staffId) ?? []).some((o) => o.scheduleRunId === base.id) ||
+      this.waitingMsgs.list(s.staffId).some((w) => w.origin.scheduleRunId === base.id) ||
+      (this.heldLocal.get(s.staffId) ?? []).some((h) => h.origin.scheduleRunId === base.id)
     if (!isQueued) this.finishScheduleRun(base.id, 'failed', { reason: 'not_started' })
     this.scheduleEmit()
   }

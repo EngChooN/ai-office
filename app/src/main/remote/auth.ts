@@ -23,6 +23,8 @@ const RATE_MAX = 300
 export const QR_TTL_MS = 5 * 60_000
 /** 새 휴대폰이 처음 연결할 때 PC 앞에서 승인을 기다리는 시간 — 넘으면 거절(approval_timeout) */
 export const APPROVAL_TIMEOUT_MS = 2 * 60_000
+/** 기기 토큰을 내준 뒤 응답이 끊겼을 때 같은 휴대폰이 QR 토큰으로 다시 받아 갈 수 있는 시간 (기기 토큰이 한 번 쓰이면 바로 끝) */
+export const CLAIM_RETRY_MS = 2 * 60_000
 
 /** 무작위 32바이트 → base64url 43자 (패딩 없음) */
 export const newToken = () => crypto.randomBytes(TOKEN_BYTES).toString('base64url')
@@ -79,6 +81,8 @@ export interface AuthState {
   revoked: string[]
   /** 피어 슬롯 (없으면 빈 목록 — 예전 저장값은 그대로 읽는다) */
   peers?: PeerSlot[]
+  /** 지금 휴대폰 토큰이 승인 뒤 바꿔 받은 기기 토큰인지 (QR·연결 코드에 실린 토큰이 아님 — 다시 바꿔 받을 수 없다). 예전 저장값은 없음 = QR 토큰 */
+  isDeviceToken?: boolean
 }
 
 /** 인증을 통과한 토큰 칸: 'phone' 또는 'peer:<슬롯 id>' */
@@ -88,7 +92,7 @@ export type AuthSlot = 'phone' | `peer:${string}`
 export type PhoneGateCode = 'approval_pending' | 'approval_denied' | 'approval_timeout' | 'qr_expired'
 
 export type AuthResult =
-  | { ok: true; slot: AuthSlot }
+  | { ok: true; slot: AuthSlot; isClaimRetry?: boolean }
   | { ok: false; code: 'unauthorized' | 'token_revoked' }
   | { ok: false; code: 'auth_locked'; retryAt: number }
   | { ok: false; code: PhoneGateCode; expiresAt?: number }
@@ -102,8 +106,11 @@ export interface PhoneRequest {
   expiresAt: number
 }
 
-/** 승인 단계 알림: 새 요청 · 거절로 끝남(반려·시간 초과·QR 만료). 같은 토큰의 만료는 한 번만 알린다 */
-export type PhoneGateEvent = { type: 'request'; request: PhoneRequest } | { type: 'closed'; reason: 'approval_denied' | 'approval_timeout' | 'qr_expired'; ip: string; at: number }
+/** 승인 단계 알림: 새 요청 · 거절로 끝남(반려·시간 초과·QR 만료) · 승인된 휴대폰이 기기 토큰으로 바꿔 받음. 같은 토큰의 만료는 한 번만 알린다 */
+export type PhoneGateEvent =
+  | { type: 'request'; request: PhoneRequest }
+  | { type: 'closed'; reason: 'approval_denied' | 'approval_timeout' | 'qr_expired'; ip: string; at: number }
+  | { type: 'claimed'; ip: string; at: number }
 
 /** 새 휴대폰 승인 단계 설정. 없으면(테스트·예전 동작) 코드가 맞으면 바로 연결 */
 export interface PhoneGateOptions {
@@ -155,14 +162,25 @@ export class AuthGuard {
 
   /** 새 휴대폰 승인 단계 (없으면 꺼짐) */
   private gateOpts: PhoneGateOptions | null
-  private gate: { approved: boolean; closed: 'approval_denied' | 'approval_timeout' | null; pending: PhoneRequest | null; issuedAt: number | null; isExpiredNotified: boolean }
+  /**
+   * approvedIp: PC 앞에서 승인한 요청자의 주소 키 — 그 휴대폰이 처음 붙기 전까지는 같은 토큰이라도 다른 주소는 거절하고, 기기 토큰으로 바꿔 받기도 이 주소에서만 된다.
+   * 처음 붙은 뒤에는 주소가 바뀌어도(와이파이→LTE) 붙는다. 예전에 승인된 토큰(앱을 다시 켠 뒤)은 null — 주소에 묶지 않는다
+   */
+  private gate: { approved: boolean; approvedIp: string | null; closed: 'approval_denied' | 'approval_timeout' | null; pending: PhoneRequest | null; issuedAt: number | null; isExpiredNotified: boolean }
+  /** 반려·시간 초과로 끝난 뒤 바꾼 토큰: 그 휴대폰이 다시 물으면 token_revoked 대신 끝난 이유를 그대로 알려 준다 (바로 앞 하나만) */
+  private closedToken: { hash: string; code: 'approval_denied' | 'approval_timeout' } | null = null
+  /**
+   * 방금 기기 토큰으로 바꿔 준 QR 토큰: 응답이 끊겼을 때 같은 주소가 until 전에 claimDeviceToken을 다시 부르면 같은 기기 토큰을 다시 준다.
+   * 기기 토큰이 처음 쓰이거나 시간이 지나면 지운다 — 그 뒤 QR 토큰은 완전히 폐기 (메모리만 — 앱을 다시 켜면 없음)
+   */
+  private claim: { qrHash: string; device: string; ip: string; until: number } | null = null
 
   // (테스트가 타입만 지우고 돌리므로 생성자 매개변수 속성은 쓰지 않는다)
   constructor(state: AuthState, onLock: LockListener = () => {}, phoneGate: PhoneGateOptions | null = null) {
     this.state = state
     this.onLock = onLock
     this.gateOpts = phoneGate
-    this.gate = { approved: phoneGate?.isApproved ?? true, closed: null, pending: null, issuedAt: null, isExpiredNotified: false }
+    this.gate = { approved: phoneGate?.isApproved ?? true, approvedIp: null, closed: null, pending: null, issuedAt: null, isExpiredNotified: false }
   }
 
   /** 승인 단계가 켜져 있는지 */
@@ -181,12 +199,17 @@ export class AuthGuard {
     return this.gate.issuedAt + (this.gateOpts.qrTtlMs ?? QR_TTL_MS)
   }
 
-  /** PC 앞에서 승인(true)·반려(false). 지금 기다리는 요청 id가 아니면 false */
+  /** PC 앞에서 승인(true)·반려(false). 지금 기다리는 요청 id가 아니거나 마감이 지났으면(PC가 잠든 사이 등) false — 마감이 지났으면 시간 초과로 끝낸다 */
   decidePhone(id: string, isApproved: boolean, now: number = Date.now()): boolean {
     const p = this.gate.pending
     if (!p || p.id !== id) return false
+    if (now >= p.expiresAt) {
+      this.expirePhoneRequest(now)
+      return false
+    }
     this.gate.pending = null
-    if (isApproved) this.gate.approved = true
+    // 승인은 그 요청자에게만 — 휴대폰이 처음 붙을 때까지 같은 토큰이라도 다른 주소는 들이지 않는다
+    if (isApproved) this.gate = { ...this.gate, approved: true, approvedIp: p.ip }
     else {
       this.gate.closed = 'approval_denied'
       this.gateOpts?.onEvent?.({ type: 'closed', reason: 'approval_denied', ip: p.ip, at: now })
@@ -209,14 +232,15 @@ export class AuthGuard {
     const opts = this.gateOpts
     if (!opts) return null
     const d = phoneGateDecision(this.gate, now, opts.qrTtlMs ?? QR_TTL_MS)
-    if (d === 'ok') return null
+    // 승인받은 요청자가 아닌 주소는 같은 토큰이어도 거절한다 (QR을 엿본 사람이 승인을 가로채지 못하게). 기다리는 요청은 그대로 둔다
+    if (d === 'ok') return !this.isUsed && this.gate.approvedIp !== null && this.gate.approvedIp !== ip ? { ok: false, code: 'approval_denied' } : null
     if (d === 'denied') return { ok: false, code: 'approval_denied' }
     if (d === 'timeout') return { ok: false, code: 'approval_timeout' }
     if (d === 'pending_timeout') {
       this.expirePhoneRequest(now)
       return { ok: false, code: 'approval_timeout' }
     }
-    if (d === 'pending') return { ok: false, code: 'approval_pending', expiresAt: this.gate.pending!.expiresAt }
+    if (d === 'pending') return this.gate.pending!.ip === ip ? { ok: false, code: 'approval_pending', expiresAt: this.gate.pending!.expiresAt } : { ok: false, code: 'approval_denied' }
     if (d === 'expired') {
       if (!this.gate.isExpiredNotified) {
         this.gate.isExpiredNotified = true
@@ -275,7 +299,10 @@ export class AuthGuard {
     if (until) return { ok: false, code: 'auth_locked', retryAt: until }
     if (!token) return { ok: false, code: 'unauthorized' }
     const hash = hashToken(token)
+    if (this.claim && now >= this.claim.until) this.claim = null
     if (this.state.tokenHash && sameHash(hash, this.state.tokenHash)) {
+      // 기기 토큰이 처음 쓰였다 = 휴대폰이 받아 저장했다 → QR 토큰으로 다시 받기를 닫는다
+      if (this.state.isDeviceToken) this.claim = null
       // 새 휴대폰이면 PC 앞의 승인을 먼저 (승인 전에는 '붙은 적 있음'으로 치지 않는다 — QR도 그대로 보인다)
       const gated = this.phoneGate(ip, now)
       if (gated) return gated
@@ -288,6 +315,9 @@ export class AuthGuard {
       peer.lastSeenAt = now
       return { ok: true, slot: `peer:${peer.id}` }
     }
+    // 기기 토큰 다시 받기만 통과시킨다 (다른 경로는 preflight·v2routes가 token_revoked로 막는다). 붙은 시각은 기기 토큰이 쓰일 때 센다
+    if (this.isClaimRetry(hash, ip, now)) return { ok: true, slot: 'phone', isClaimRetry: true }
+    if (this.closedToken && sameHash(hash, this.closedToken.hash)) return { ok: false, code: this.closedToken.code }
     if (this.state.revoked.some((h) => sameHash(hash, h))) return { ok: false, code: 'token_revoked' }
     this.recordFailure(ip, now)
     const lockedNow = this.lockedUntil(ip, now)
@@ -417,16 +447,52 @@ export class AuthGuard {
     return null
   }
 
-  /** 토큰 재발급: 이전 토큰을 폐기 목록에 넣고, 실패 횟수·잠금을 초기화한다 (PC 앞의 소유자가 직접 한 조작). 새 토큰 원문을 돌려준다 */
-  rotate(now: number | null = null): { token: string; state: AuthState } {
+  /**
+   * 승인받은 휴대폰이 QR 토큰을 기기 토큰으로 바꿔 받는다 (QR 토큰은 그 자리에서 폐기 — 일회용). 바꿔 받을 수 없으면 null:
+   * 지금 휴대폰 토큰이 아니거나, 아직 승인 전이거나, 승인받은 주소가 아니거나, 이미 기기 토큰이면
+   */
+  claimPhoneToken(token: string | null, rawIp: string, now: number): string | null {
+    const ip = ipKey(rawIp)
+    if (!token) return null
+    // 응답이 끊겨 같은 휴대폰이 다시 물었으면 같은 기기 토큰을 다시 준다 (새로 만들지 않는다)
+    if (this.isClaimRetry(hashToken(token), ip, now)) return this.claim!.device
+    if (!this.state.tokenHash || !sameHash(hashToken(token), this.state.tokenHash)) return null
+    if (this.state.isDeviceToken || !this.gate.approved || (this.gate.approvedIp !== null && this.gate.approvedIp !== ip)) return null
+    const device = newToken()
+    this.claim = { qrHash: this.state.tokenHash, device, ip, until: now + CLAIM_RETRY_MS }
+    this.state = { ...this.state, tokenHash: hashToken(device), isDeviceToken: true, revoked: [this.state.tokenHash, ...this.state.revoked].slice(0, REVOKED_KEEP) }
+    this.gate = { ...this.gate, approvedIp: null }
+    this.rates.clear()
+    this.isUsed = true
+    this.phoneSeen = now
+    this.gateOpts?.onEvent?.({ type: 'claimed', ip, at: now })
+    return device
+  }
+
+  /** 이 토큰 해시가 방금 바꿔 준 QR 토큰이고, 같은 주소에서 다시 받기 시간 안인지 (기기 토큰이 아직 쓰이지 않았을 때만) */
+  isClaimRetry(hash: string, rawIp: string, now: number): boolean {
+    const c = this.claim
+    return Boolean(c && now < c.until && c.ip === ipKey(rawIp) && sameHash(hash, c.qrHash))
+  }
+
+  /**
+   * 토큰 재발급: 이전 토큰을 폐기 목록에 넣고, 실패 횟수·잠금을 초기화한다 (PC 앞의 소유자가 직접 한 조작). 새 토큰 원문을 돌려준다.
+   * keepLimits: 승인이 반려·시간 초과로 끝나 저절로 바꿀 때 — 실패 횟수·잠금은 그대로 둔다 (소유자 조작이 아니므로)
+   */
+  rotate(now: number | null = null, { keepLimits = false }: { keepLimits?: boolean } = {}): { token: string; state: AuthState } {
     const token = newToken()
+    this.claim = null
+    const closed = this.gate.closed
+    this.closedToken = closed && this.state.tokenHash ? { hash: this.state.tokenHash, code: closed } : null
     // 새 토큰은 아직 승인 전 — now(발급 시각)부터 QR 유효 시간을 잰다. 기다리던 요청은 버린다
-    this.gate = { approved: !this.gateOpts, closed: null, pending: null, issuedAt: now, isExpiredNotified: false }
+    this.gate = { approved: !this.gateOpts, approvedIp: null, closed: null, pending: null, issuedAt: now, isExpiredNotified: false }
     const revoked = this.state.tokenHash ? [this.state.tokenHash, ...this.state.revoked].slice(0, REVOKED_KEEP) : this.state.revoked
     this.state = { tokenHash: hashToken(token), revoked, peers: this.state.peers ?? [] }
-    this.ipFailures.clear()
-    this.globalFailures = []
-    this.ipLocks.clear()
+    if (!keepLimits) {
+      this.ipFailures.clear()
+      this.globalFailures = []
+      this.ipLocks.clear()
+    }
     this.rates.clear()
     this.isUsed = false
     this.phoneSeen = null

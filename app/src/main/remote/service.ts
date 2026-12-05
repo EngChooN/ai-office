@@ -242,14 +242,11 @@ export class RemoteService {
     if (saved && (saved.kind === 'peer' || saved.kind === 'phone' || saved.kind === 'view') && typeof saved.code === 'string') this.pairing.open(saved.kind, info, saved.code)
   }
 
-  /** 짝짓기 창 열기 (시간 제한 없음 — 사용자가 끌 때까지 같은 코드가 유지되고, 연결이 성공해도 닫히지 않는다). 같은 종류가 이미 열려 있으면 코드를 바꾸지 않고 그대로 돌려준다. 서버가 떠 있고 이 PC의 주소를 알아야 한다. 휴대폰용은 QR과 같은 토큰을 쓰므로 QR이 없으면 새로 만든다 */
+  /** 짝짓기 창 열기 (시간 제한 없음 — 사용자가 끌 때까지 같은 코드가 유지되고, 연결이 성공해도 닫히지 않는다). 같은 종류가 이미 열려 있으면 코드를 바꾸지 않고 그대로 돌려준다. 서버가 떠 있고 이 PC의 주소를 알아야 한다. 휴대폰용은 짝지을 때 새 토큰을 내므로 창을 여는 것만으로는 지금 휴대폰을 끊지 않는다 */
   async openPairing(kind: PairKind): Promise<PairWindowView | null> {
     if (!this.server.isListening || !this.keys) return null
     const host = this.connectHost()?.host
     if (!host) return null
-    if (kind === 'phone' && !this.shownToken) await this.regenerate()
-    // 새 인증서·포트로 다시 열렸을 수 있으니 열기 전에 서버 상태를 다시 확인한다
-    if (!this.server.isListening || !this.keys) return null
     const spki = spkiFingerprint(this.keys.certPem)
     const info = { host, port: this.config.port, spki }
     if (this.pairing.kind !== kind) this.pairing.open(kind, info)
@@ -270,18 +267,14 @@ export class RemoteService {
     return this.pairing.view()
   }
 
-  /** 짝짓기 성공: 피어면 새 슬롯, 휴대폰이면 지금 QR의 토큰 */
+  /** 짝짓기 성공: 피어면 새 슬롯, 휴대폰이면 새 휴대폰 토큰 */
   private finishPairing(r: { kind: PairKind; label: string }): { token: string; slotId?: string } | null {
     if (r.kind === 'phone') {
-      // 휴대폰 열쇠는 한 개뿐이다. 코드가 계속 유지되므로 QR이 이미 거둬졌으면(휴대폰이 한 번 붙은 뒤·앱을 다시 켠 뒤) 새 열쇠를 내고, 전에 붙어 있던 휴대폰은 끊긴다
-      // QR 유효 시간(5분)이 지났거나 승인이 끝난(반려·시간 초과) 열쇠도 새로 낸다 — 코드를 맞힌 휴대폰이 바로 승인 단계로 가게
-      const expiresAt = this.guard.qrExpiresAt
-      const isStale = (expiresAt !== null && this.now() > expiresAt) || this.lastConnectFailForToken
-      if (!this.shownToken || isStale) {
-        this.issueToken()
-        this.save()
-        this.hub.closeAll('token_revoked', { phonesOnly: true })
-      }
+      // 휴대폰 열쇠는 한 개뿐이다. 코드로 짝지으면 늘 새 열쇠를 낸다 — 지금 QR의 열쇠를 함께 쓰면 QR로 온 휴대폰이 '코드로 온 휴대폰'으로 보이고,
+      // 남은 시간이 짧은(곧 만료될) 열쇠를 줄 수도 있다. 전에 붙어 있던 휴대폰은 끊기고 PC의 QR도 새것으로 바뀐다
+      this.issueToken()
+      this.save()
+      this.hub.closeAll('token_revoked', { phonesOnly: true })
       this.phoneVia = { via: 'code', label: r.label && r.label !== 'phone' ? r.label : null }
       return { token: this.shownToken!.token }
     }
@@ -340,9 +333,6 @@ export class RemoteService {
 
   // ── 새 휴대폰 승인 (PC 앞에서 허락해야 처음 연결된다) ──
 
-  /** 지금 휴대폰 토큰의 승인이 반려·시간 초과로 끝났는지 (연결 코드로 다시 오면 새 열쇠를 낸다) */
-  private lastConnectFailForToken = false
-
   private onPhoneGate(e: PhoneGateEvent) {
     if (e.type === 'request') {
       this.clearApprovalTimer()
@@ -357,8 +347,19 @@ export class RemoteService {
       this.deps.changed()
       return
     }
+    if (e.type === 'claimed') {
+      // 승인받은 휴대폰이 기기 토큰으로 바꿔 받았다 — QR 토큰은 폐기됐으니 QR도 거두고 새 해시를 저장한다
+      this.shownToken = null
+      this.save()
+      return
+    }
     this.clearApprovalTimer()
-    if (e.reason !== 'qr_expired') this.lastConnectFailForToken = true
+    // 반려·시간 초과로 끝난 QR은 다시 쓸 수 없다 — 새 QR을 바로 만들어 PC 화면이 끝난 QR·남은 시간을 계속 보이지 않게 한다
+    // (그 휴대폰이 다시 물으면 auth가 끝난 이유를 그대로 알려 준다)
+    if (e.reason !== 'qr_expired') {
+      this.issueToken({ keepLimits: true })
+      this.save()
+    }
     this.connectFailed({ reason: e.reason === 'approval_denied' ? 'denied' : e.reason, at: e.at, ip: e.ip })
   }
 
@@ -396,14 +397,10 @@ export class RemoteService {
     if (!this.config.isEnabled) return { ok: false, reason: 'not_enabled', status: this.status() }
     const check = this.deps.isPortFree ?? isPortFree
     const host = this.deps.listenHost
-    const tried = new Set<number>()
     let attempts = 0
     for (const port of portCandidates(this.config.port, this.deps.portRange ?? AUTO_PORT_RANGE)) {
       if (attempts >= 3) break
-      if (!(await check(port, host))) {
-        tried.add(port)
-        continue
-      }
+      if (!(await check(port, host))) continue
       attempts++
       await this.enable(port)
       if (this.server.isListening && this.error === null) return { ok: true, port, status: this.status() }
@@ -628,13 +625,12 @@ export class RemoteService {
     await Promise.race([this.close(), new Promise<void>((resolve) => setTimeout(resolve, waitMs).unref?.())])
   }
 
-  private issueToken() {
+  private issueToken(opts: { keepLimits?: boolean } = {}) {
     this.ensureKeys()
-    const { token } = this.guard.rotate(this.now())
+    const { token } = this.guard.rotate(this.now(), opts)
     // 새 QR: 기다리던 승인 요청은 사라지고, 다시 QR로 받은 것으로 친다
     this.clearApprovalTimer()
     this.phoneVia = { via: 'qr', label: null }
-    this.lastConnectFailForToken = false
     this.config = { ...this.config, isTokenUsed: false }
     this.shownToken = { token }
   }

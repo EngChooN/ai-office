@@ -48,7 +48,15 @@ class FakeClaude extends ClaudeRuntime {
   override dispose() {
     this.open = false
   }
-  override async interrupt() {}
+  interrupts = 0
+  sent: string[] = []
+  override send(text: string, attachments: Parameters<ClaudeRuntime['send']>[1]) {
+    this.sent.push(text)
+    super.send(text, attachments)
+  }
+  override async interrupt() {
+    this.interrupts++
+  }
   sdk(m: Record<string, unknown>) {
     ;(this as unknown as { translate(m: unknown): void }).translate(m)
   }
@@ -148,6 +156,64 @@ test('오류로 끝나면 실패(원인 글), 멈추기는 멈춤, 없는 기록
   office.stopScheduleRun(runId) // 이미 끝난 기록은 그대로
   assert.equal(office.scheduleRuns(id).length, 2)
   assert.throws(() => office.stopScheduleRun('nope'), InvalidArgsError)
+})
+
+type OfficeInner = { waitingMsgs: { list(id: string): readonly { text: string; origin: { scheduleRunId?: string } }[] }; taskQueue: Map<string, { taskId: string }[]> }
+const inner = () => office as unknown as OfficeInner
+const task = (id: string) => office.snapshot().tasks.find((x) => x.id === id)!
+
+test('다른 일을 하는 중 기다리던 예약 실행을 멈추면 그 실행만 빠지고 하던 일·대기 카드·대기 메시지는 남는다', async () => {
+  const a = hire('김예약')
+  const running = office.createTask({ title: '하던 업무', detail: '', teamId: null })
+  office.assignTask(running.id, a)
+  rt(a).init()
+  const queued = office.createTask({ title: '대기 업무', detail: '', teamId: null })
+  office.assignTask(queued.id, a)
+  office.instructFromPanel(a, '끝나면 이것도')
+  const id = schedule(a)
+  office.runScheduleNow(id)
+  const runId = lastRun(id)!.id
+  assert.equal(lastRun(id)?.result, 'running')
+  assert.ok(inner().waitingMsgs.list(a).some((w) => w.origin.scheduleRunId === runId), '하던 일이 끝나기를 기다린다')
+  assert.ok(!rt(a).sent.some((x) => x.includes('예약 업무')), '엔진에 아직 넘기지 않는다')
+
+  office.stopScheduleRun(runId)
+  await settle()
+  assert.deepEqual([lastRun(id)?.result, lastRun(id)?.reason], ['stopped', 'user_stop'])
+  assert.equal(rt(a).interrupts, 0, '하던 일은 끊지 않는다')
+  assert.equal(office.snapshot().staff.find((s) => s.id === a)?.status, 'working')
+  assert.deepEqual([task(running.id).status, task(queued.id).status], ['doing', 'doing'])
+  assert.deepEqual(inner().taskQueue.get(a)?.map((q) => q.taskId), [queued.id])
+  assert.deepEqual(inner().waitingMsgs.list(a).map((w) => w.text), ['끝나면 이것도'])
+
+  // 하던 일이 끝나면 남은 대기 메시지가 이어지고, 멈춘 예약 지시는 끝내 보내지 않는다
+  rt(a).result('하던 업무 끝')
+  await settle()
+  assert.equal(task(running.id).status, 'review')
+  assert.ok(rt(a).sent.some((x) => x.includes('끝나면 이것도')))
+  assert.ok(!rt(a).sent.some((x) => x.includes('예약 업무')))
+  assert.equal(lastRun(id)?.result, 'stopped')
+})
+
+test('지금 돌고 있는 예약 실행을 멈추면 그 일만 끊고, 기다리던 대기 메시지는 이어서 보낸다', async () => {
+  const a = hire('김예약')
+  const id = schedule(a)
+  office.runScheduleNow(id)
+  rt(a).init()
+  const runId = lastRun(id)!.id
+  assert.ok(rt(a).sent.some((x) => x.includes('예약 업무')), '손이 비었으면 바로 시작')
+  office.instructFromPanel(a, '그다음 할 일')
+
+  office.stopScheduleRun(runId)
+  await flush()
+  assert.equal(rt(a).interrupts, 1, '도는 턴을 끊는다')
+  assert.deepEqual([lastRun(id)?.result, lastRun(id)?.reason], ['stopped', 'user_stop'])
+  rt(a).result('끊긴 턴') // 끊긴 결과는 보고로 치지 않는다
+  await settle()
+  assert.equal(lastRun(id)?.result, 'stopped')
+  assert.equal(lastRun(id)?.reportChatId, undefined)
+  assert.ok(rt(a).sent.some((x) => x.includes('그다음 할 일')), '대기 메시지는 지우지 않고 이어서 보낸다')
+  assert.equal(office.snapshot().staff.find((s) => s.id === a)?.status, 'working')
 })
 
 test('맡은 직원이 없으면 조용히 넘기지 않고 실패(no_staff)로 남긴다', () => {

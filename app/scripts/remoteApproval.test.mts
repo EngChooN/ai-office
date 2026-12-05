@@ -217,19 +217,28 @@ test('RemoteService: 새 휴대폰은 PC 승인 창(deviceRequest) → 승인하
 test('RemoteService: 반려·시간 초과는 lastConnectFail로 PC 화면에, 새 QR이면 다시 처음부터', async () => {
   const port = await freePort()
   const { svc, token } = makeService(port, { phoneApproval: { approvalTimeoutMs: 60 } })
-  await svc.enable(port)
-  await httpsGet(port, '/v1/status', token())
-  svc.decideDevice(svc.status().deviceRequest!.id, false)
-  assert.equal(svc.status().lastConnectFail?.reason, 'denied')
-  assert.equal((await httpsGet(port, '/v1/status', token())).body.error, 'approval_denied')
-  // 시간 초과: 휴대폰이 다시 묻지 않아도 타이머가 끝낸다
-  await svc.regenerate()
-  assert.equal((await httpsGet(port, '/v1/status', token())).body.error, 'approval_pending')
-  await new Promise((r) => setTimeout(r, 150))
-  assert.equal(svc.status().deviceRequest, null)
-  assert.equal(svc.status().lastConnectFail?.reason, 'approval_timeout')
-  assert.equal((await httpsGet(port, '/v1/status', token())).body.error, 'approval_timeout')
-  await svc.shutdown(10)
+  try {
+    await svc.enable(port)
+    const denied = token()
+    await httpsGet(port, '/v1/status', denied)
+    svc.decideDevice(svc.status().deviceRequest!.id, false)
+    assert.equal(svc.status().lastConnectFail?.reason, 'denied')
+    // 반려되면 새 QR을 바로 만든다 — 반려된 휴대폰에는 끝난 이유를 그대로 알려 준다
+    assert.notEqual(token(), denied)
+    assert.equal((await httpsGet(port, '/v1/status', denied)).body.error, 'approval_denied')
+    // 시간 초과: 휴대폰이 다시 묻지 않아도 타이머가 끝낸다
+    await svc.regenerate()
+    const late = token()
+    assert.equal((await httpsGet(port, '/v1/status', late)).body.error, 'approval_pending')
+    await new Promise((r) => setTimeout(r, 150))
+    assert.equal(svc.status().deviceRequest, null)
+    assert.equal(svc.status().lastConnectFail?.reason, 'approval_timeout')
+    assert.equal((await httpsGet(port, '/v1/status', late)).body.error, 'approval_timeout')
+    // 새 QR이면 다시 처음부터
+    assert.equal((await httpsGet(port, '/v1/status', token())).body.error, 'approval_pending')
+  } finally {
+    await svc.shutdown(10)
+  }
 })
 
 test('RemoteService: QR 5분이 지나면 qr_expired + 연결 실패 띠', async () => {
