@@ -128,15 +128,20 @@ fun PcBar(pcs: PcListState, onSwitch: (String) -> Unit, onAdd: () -> Unit, onFul
             onDismissRequest = { open = false },
             properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
         ) {
-            (androidx.compose.ui.platform.LocalView.current.parent as? androidx.compose.ui.window.DialogWindowProvider)?.window?.let {
+            val dialogWindow = (androidx.compose.ui.platform.LocalView.current.parent as? androidx.compose.ui.window.DialogWindowProvider)?.window
+            // 밝은 바탕이면 상태 표시줄 글자를 어둡게 (창이 따로라 앱 설정을 물려받지 않는다 · 창이 붙은 뒤에 적용해야 남는다)
+            val isLight = c.background.luminance() > 0.5f
+            androidx.compose.runtime.LaunchedEffect(dialogWindow, isLight) {
+                dialogWindow?.let { w ->
+                    androidx.core.view.WindowCompat.getInsetsController(w, w.decorView).apply {
+                        isAppearanceLightStatusBars = isLight
+                        isAppearanceLightNavigationBars = isLight
+                    }
+                }
+            }
+            dialogWindow?.let {
                 it.setDimAmount(0f)
                 it.setLayout(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.MATCH_PARENT)
-                // 밝은 바탕이면 상태 표시줄 글자를 어둡게 (창이 따로라 앱 설정을 물려받지 않는다)
-                val isLight = c.background.luminance() > 0.5f
-                androidx.core.view.WindowCompat.getInsetsController(it, it.decorView).apply {
-                    isAppearanceLightStatusBars = isLight
-                    isAppearanceLightNavigationBars = isLight
-                }
             }
             Box(Modifier.fillMaxSize().background(c.background).systemBarsPadding()) {
                 PcPickerScreen(
