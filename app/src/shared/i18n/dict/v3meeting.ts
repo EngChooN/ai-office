@@ -197,6 +197,9 @@ export default {
   'v3sched.row.off': { ko: '실행 안 함', en: 'Not running', ja: '実行しない', zh: '不执行' },
   'v3sched.noStaff': { ko: '담당 없음', en: 'No owner', ja: '担当なし', zh: '无负责人' },
   'v3sched.switchLabel': { ko: '{label} 켜기', en: 'Turn on {label}', ja: '{label}をオン', zh: '开启 {label}' },
+  // 목록 스위치 옆 글자 (시안 schedule .schedule-sw)
+  'v3sched.sw.on': { ko: '켜짐', en: 'On', ja: 'オン', zh: '开启' },
+  'v3sched.sw.off': { ko: '꺼짐', en: 'Off', ja: 'オフ', zh: '关闭' },
   'v3sched.badge.on': { ko: '✓ 켜짐', en: '✓ On', ja: '✓ オン', zh: '✓ 开启' },
   'v3sched.badge.off': { ko: '꺼짐', en: 'Off', ja: 'オフ', zh: '关闭' },
   'v3sched.badge.fail': { ko: '! 실패', en: '! Failed', ja: '! 失敗', zh: '! 失败' },

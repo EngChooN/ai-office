@@ -156,12 +156,16 @@ export function OrgCreateDialog({ initialKind, onClose, onCreated, onPartial }: 
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="max-w-xl">
-        <DialogHeader>
+        {/* 시안 R.win steps: 막대 + 'n/3 이름'을 제목 위에 */}
+        <DialogHeader className="pr-8">
+          <div className="text-muted-foreground phone:text-base phone:leading-6 mb-1 flex flex-wrap items-center gap-1.5 text-xs leading-[18px]">
+            {STEPS.map((k, i) => (
+              <i key={k} aria-hidden className={cn('inline-block h-1.5 w-6 rounded-[3px]', i <= step ? 'bg-primary' : 'bg-(--fill)')} />
+            ))}
+            <span aria-live="polite">{t('v3org.create.stepN', { n: step + 1, total: STEPS.length, name: t(STEPS[step]) })}</span>
+          </div>
           <DialogTitle>{t(titleKey)}</DialogTitle>
           <DialogDescription>{desc}</DialogDescription>
-          <p className="text-primary phone:text-base m-0 text-[13px] font-semibold" aria-live="polite">
-            {t('v3org.create.stepN', { n: step + 1, total: STEPS.length, name: t(STEPS[step]) })}
-          </p>
         </DialogHeader>
 
         {step === 0 && (
@@ -261,13 +265,14 @@ export function OrgCreateDialog({ initialKind, onClose, onCreated, onPartial }: 
           </div>
         )}
 
+        {/* PC: 취소·이전은 왼쪽 끝, 주 행동은 오른쪽 끝 (시안 left + sp). 폰은 한 줄에 나눠 채움 */}
         <DialogFooter>
           {step === 0 ? (
-            <Button variant="outline" onClick={onClose}>
+            <Button variant="outline" className="phone:mr-0 mr-auto" onClick={onClose}>
               {t('common.cancel')}
             </Button>
           ) : (
-            <Button variant="outline" onClick={() => setStep(step - 1)} disabled={isSaving}>
+            <Button variant="outline" className="phone:mr-0 mr-auto" onClick={() => setStep(step - 1)} disabled={isSaving}>
               {t('orgCard.create.prev')}
             </Button>
           )}
@@ -382,7 +387,7 @@ export function PeoplePicker({
         return (
           <div key={s.id} className="flex min-h-[52px] min-w-0 flex-wrap items-center gap-2.5 border-t border-(--line) px-3 py-1 first:border-t-0">
             <button type="button" role="checkbox" aria-checked={isOn} onClick={() => onToggle(s.id)} className="focus-ring flex min-h-12 min-w-0 flex-[1_1_200px] items-center gap-2.5 text-left">
-              <span aria-hidden className={cn('flex size-[22px] shrink-0 items-center justify-center rounded-md border-2 text-white', isOn ? 'border-primary bg-primary' : 'border-(--input)')}>
+              <span aria-hidden className={cn('flex size-[22px] shrink-0 items-center justify-center rounded-[6px] border-2 text-white', isOn ? 'border-primary bg-primary' : 'border-(--input)')}>
                 {isOn && <CheckIcon className="size-3.5" />}
               </span>
               <Face staff={s} size={32} />

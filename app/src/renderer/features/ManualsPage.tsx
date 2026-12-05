@@ -26,7 +26,7 @@ import { Adv, Banner, DetailFrame, DetailHint, DoneBox, DSec, EmptyCard, Face, F
 import { CheckRow, DeleteConfirm, errorText, KnowTabs, Pill } from './knowhow/parts'
 import { WorkDialog } from './work/WorkDialog'
 
-/** 이보다 많으면 거르기 칩·직원 거르기를 보인다 (시안 #many) */
+/** 이보다 많으면 찾기·거르기 줄을 목록 위에 보인다 (시안 #many의 검색·분류 줄 — 적을 땐 거를 일이 없어 숨김) */
 const MANY = 8
 /** 구역마다 처음에 보이는 줄 수 */
 const SECTION_PAGE = 20
@@ -107,12 +107,14 @@ export function ManualsPage() {
   const scopeLabel = (m: Manual) => (m.scope === 'user' ? t('manuals.scopeUser') : (labs.find((l) => l.cwd === m.projectDir)?.name ?? (m.projectDir ?? '').split(/[\\/]/).filter(Boolean).pop() ?? ''))
 
   const rows = useMemo(() => manuals.map((m) => ({ m, u: usageOf(m) })), [manuals, usageOf])
-  const counts = { all: rows.length, idle: rows.filter((r) => r.u.count === 0).length, process: rows.filter((r) => r.m.kind === 'process').length, personal: rows.filter((r) => r.m.kind === 'personal').length }
-  const isMany = rows.length > MANY
+  // 분류는 목록 구역과 같게 나눈다 (시안: 전체 48 = 쓰는 곳 없음 3 + 팀 업무 14 + 한 명 업무 31) — 아무도 안 쓰는 매뉴얼은 '쓰는 곳 없음'에만
+  const counts = { all: rows.length, idle: 0, process: 0, personal: 0 }
+  for (const r of rows) counts[sectionOf(r.m, r.u)]++
+  const hasTools = rows.length > MANY
   const q = query.trim().toLowerCase()
   const filtered = rows.filter(
     ({ m, u }) =>
-      (filter === 'all' || (filter === 'idle' ? u.count === 0 : m.kind === filter)) &&
+      (filter === 'all' || sectionOf(m, u) === filter) &&
       (!owner || u.people.some((s) => s.id === owner)) &&
       (!q || [manualLabel(m), m.name, m.description].some((f) => f.toLowerCase().includes(q))),
   )
@@ -153,12 +155,14 @@ export function ManualsPage() {
   const startEdit = (m: Manual) => setEditing({ input: { ...m, title: manualLabel(m) }, previousPath: m.path })
 
   const isEmpty = isLoaded && !loadError && manuals.length === 0
-  const search = (
-    <div className={cn('phone:w-full relative w-[220px]', !pageSearch.isShown && 'phone:hidden')}>
+  // 찾기 칸: PC는 머리 오른쪽. 폰은 찾기·분류 줄 맨 앞(시안 many .inp.ph-only) — 줄이 없을 때만 머리 찾기 버튼으로 펼친다
+  const searchInput = (className: string, ref?: typeof pageSearch.ref) => (
+    <div className={cn('relative', className)}>
       <SearchIcon aria-hidden className="text-muted-foreground pointer-events-none absolute top-1/2 left-4 z-10 size-4 -translate-y-1/2" />
-      <Input ref={pageSearch.ref} value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('v3know.manuals.search')} aria-label={t('v3know.manuals.search')} className="h-10 pl-10" />
+      <Input ref={ref} value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('v3know.manuals.search')} aria-label={t('v3know.manuals.search')} className="h-10 pl-10" />
     </div>
   )
+  const search = hasTools ? searchInput('phone:hidden w-[220px]') : searchInput(cn('phone:w-full w-[220px]', !pageSearch.isShown && 'phone:hidden'), pageSearch.ref)
   const startButton = (
     <Button onClick={() => setIsStarting(true)}>
       <PlusIcon /> {t('manualStart.button')}
@@ -255,25 +259,31 @@ export function ManualsPage() {
       ) : (
         <div className="flex flex-col gap-4">
           {!isLoaded && <LoadingNote text={t('v3know.manuals.loading')} />}
-          {isMany && (
+          {isLoaded && hasTools && (
             <div className="flex flex-wrap items-center gap-2">
+              {searchInput('hidden phone:block min-w-0 flex-[1_1_200px]', pageSearch.ref)}
               <Chip selected={filter === 'all'} onClick={() => setFilter('all')}>
                 {t('v3know.manuals.chip.all', { n: counts.all })}
               </Chip>
               {counts.idle > 0 && (
-                <Chip selected={filter === 'idle'} onClick={() => setFilter('idle')}>
+                <Chip selected={filter === 'idle'} onClick={() => setFilter(filter === 'idle' ? 'all' : 'idle')}>
                   {t('v3know.manuals.chip.idle', { n: counts.idle })}
                 </Chip>
               )}
-              <Chip selected={filter === 'process'} onClick={() => setFilter('process')}>
+              <Chip selected={filter === 'process'} onClick={() => setFilter(filter === 'process' ? 'all' : 'process')}>
                 {t('v3know.manuals.chip.process', { n: counts.process })}
               </Chip>
-              <Chip selected={filter === 'personal'} onClick={() => setFilter('personal')}>
+              <Chip selected={filter === 'personal'} onClick={() => setFilter(filter === 'personal' ? 'all' : 'personal')}>
                 {t('v3know.manuals.chip.personal', { n: counts.personal })}
               </Chip>
               <label className="relative inline-flex items-center">
-                <UsersIcon aria-hidden className="text-muted-foreground pointer-events-none absolute left-4 size-4" />
-                <NativeSelect value={owner} onChange={(e) => setOwner(e.target.value)} aria-label={t('v3know.manuals.staffFilter')} className="pl-10">
+                <UsersIcon aria-hidden className={cn('pointer-events-none absolute left-4 z-10 size-4', owner ? 'text-white dark:text-foreground' : 'text-foreground')} />
+                <NativeSelect
+                  value={owner}
+                  onChange={(e) => setOwner(e.target.value)}
+                  aria-label={t('v3know.manuals.staffFilter')}
+                  className={cn('phone:h-12 phone:text-base h-10 pl-10 text-[13px] font-semibold', owner && 'bg-foreground text-white dark:bg-(--sel) dark:text-foreground')}
+                >
                   <option value="">{t('v3know.manuals.staffAll')}</option>
                   {staff.map((s) => (
                     <option key={s.id} value={s.id}>

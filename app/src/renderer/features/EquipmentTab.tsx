@@ -56,7 +56,7 @@ export function EquipCard({ icon, title, desc, badge, children, className }: { i
   return (
     <div className={cn(PANE, 'gap-2.5', className)}>
       <div className="flex items-start gap-2.5">
-        <span className="bg-(--surface) text-muted-foreground grid size-8 shrink-0 place-items-center rounded-lg [&_svg]:size-4">{icon}</span>
+        <span className="bg-(--surface) text-muted-foreground grid size-8 shrink-0 place-items-center rounded-lg phone:bg-(--fill) [&_svg]:size-4">{icon}</span>
         <div className="min-w-0 flex-1">
           <h3 className="text-[15px] leading-[22px] font-semibold phone:text-base phone:leading-6">{title}</h3>
           {desc && <p className="text-muted-foreground text-xs leading-[18px] phone:text-base phone:leading-6">{desc}</p>}
@@ -145,7 +145,7 @@ function HelpersCard({ isOn, isChanged, onChange }: { isOn: boolean; isChanged: 
   return (
     <button type="button" role="switch" aria-checked={isOn} onClick={() => onChange(!isOn)} className={cn(PANE, 'gap-2.5 text-left focus-visible:outline-2 focus-visible:outline-(--focus)')}>
       <span className="flex items-start gap-2.5">
-        <span className="bg-(--surface) text-muted-foreground grid size-8 shrink-0 place-items-center rounded-lg [&_svg]:size-4">
+        <span className="bg-(--surface) text-muted-foreground grid size-8 shrink-0 place-items-center rounded-lg phone:bg-(--fill) [&_svg]:size-4">
           <HelperIcon />
         </span>
         <span className="min-w-0 flex-1">

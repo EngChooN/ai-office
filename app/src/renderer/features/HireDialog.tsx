@@ -653,16 +653,17 @@ export function HireDialog() {
 
           {failText && <FailBox title={failText.title}>{failText.desc}</FailBox>}
 
-          {/* 폰: 주 행동과 이전·취소를 한 줄에 (시안 D17), 닫기는 제목 옆 × */}
+          {/* PC: 취소·이전은 왼쪽 끝, 주 행동은 오른쪽 끝 (시안 R.win left + sp). 폰: 한 줄에 나눠 채움 (시안 D17), 닫기는 제목 옆 × */}
           <DialogFooter>
             {step === 0 ? (
-              <Button type="button" variant="secondary" onClick={() => setHireOpen(false)}>
+              <Button type="button" variant="secondary" className="mr-auto phone:mr-0" onClick={() => setHireOpen(false)}>
                 {t('common.cancel')}
               </Button>
             ) : (
               <Button
                 type="button"
                 variant="secondary"
+                className="mr-auto phone:mr-0"
                 onClick={() => {
                   setFailText(null)
                   setStep((step - 1) as HireStep)

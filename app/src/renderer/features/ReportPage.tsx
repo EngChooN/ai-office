@@ -189,6 +189,8 @@ export function ReportPage() {
   const dateText = fmtDate(dayStart, { month: 'long', day: 'numeric', weekday: 'short' })
   const dayTitle = isToday ? t('recordDay.today', { date: dateText }) : dayStart === shiftDay(today, -1) ? t('recordDay.yesterday', { date: dateText }) : dateText
   const hasLogs = status === 'ready' && logs.length > 0
+  /** 이날 기록 수 (도구 사용 제외 — 목록에 보이는 것) */
+  const dayCount = useMemo(() => logs.filter((l) => l.type !== 'tool').length, [logs])
   const isFiltered = filter !== 'all' || staffId !== null
 
   const dateBar = (
@@ -201,11 +203,17 @@ export function ReportPage() {
       onNext={() => goDay(nextDay)}
       onPick={(v) => goDay(new Date(`${v}T00:00:00`).getTime())}
       right={
-        isCopied && (
-          <Button variant="secondary" className="phone:hidden" onClick={() => void copyReport()}>
+        // 시안 done: 날짜 줄 오른쪽(폰은 아랫줄)에 '✓ 복사했어요'. 폰은 머리 버튼이 없으니 복사 전에도 여기서 복사한다
+        hasLogs &&
+        (isCopied ? (
+          <Button variant="secondary" onClick={() => void copyReport()}>
             <CheckIcon /> {t('recordDay.copied')}
           </Button>
-        )
+        ) : (
+          <Button variant="secondary" className="hidden phone:inline-flex" onClick={() => void copyReport()}>
+            <CopyIcon /> {t('recordDay.copy')}
+          </Button>
+        ))
       }
     />
   )
@@ -214,11 +222,13 @@ export function ReportPage() {
     <Page
       title={t('v3report.title')}
       description={t('v3report.desc')}
+      // 폰: 복사 버튼은 날짜 줄에 (시안 report done 390) — 머리 줄을 따로 두지 않는다
+      isPhoneHeadHidden
       actions={
         hasLogs && (
           <Button variant="secondary" onClick={() => void copyReport()}>
-            {isCopied ? <CheckIcon /> : <CopyIcon />}
-            {isCopied ? t('recordDay.copied') : t('recordDay.copy')}
+            <CopyIcon />
+            {t('recordDay.copy')}
           </Button>
         )
       }
@@ -286,7 +296,9 @@ export function ReportPage() {
                 <SumCards summary={summary} filter={filter} onPick={pickFilter} />
               </div>
             )}
-            {logs.length > 0 && (
+            {/* 칩 줄(종류·직원·직원별/시간순)은 기록이 많은 날만 (시안: done 29건엔 없음, many 221건엔 있음). 종류 거르기는 위 숫자 칸으로도 된다.
+                거르는 중이거나 시간순이면 되돌릴 수 있게 남긴다 */}
+            {(dayCount > MANY || isFiltered || isByTime) && (
               <FilterRow
                 className={cn(isPhoneOpen && 'phone:hidden')}
                 total={logs.filter((l) => l.type !== 'tool' && (!staffId || l.staffId === staffId)).length}

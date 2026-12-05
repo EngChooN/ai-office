@@ -91,8 +91,8 @@ export function MoreDetails({ label = t('common.more'), children, className }: {
   )
 }
 
-/** 판 하나 (시안 .pane.pane-pad, 패널 안이라 안쪽 판 모서리) */
-export const PANE = 'bg-(--surface-2) flex min-w-0 flex-col gap-3 rounded-(--r-in) p-4'
+/** 판 하나 (시안 .pane.pane-pad). PC 패널(흰 바탕) 안에선 회색 안쪽 판, 폰 전체 화면(연한 바탕)에선 시안처럼 흰 카드·큰 모서리 */
+export const PANE = 'bg-(--surface-2) flex min-w-0 flex-col gap-3 rounded-(--r-in) p-4 phone:bg-(--surface) phone:rounded-(--r-card) phone:shadow-(--shadow-card)'
 
 /** 불러오는 중 한 줄 (시안 .loading-note): 돌아가는 고리 + 글 */
 export function LoadingNote({ children, className }: { children: ReactNode; className?: string }) {

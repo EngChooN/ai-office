@@ -34,7 +34,8 @@ export const NAV_ITEMS: { view: View; readonly label: string; icon: typeof MapIc
   item('knowledge', 'nav.knowledge', LibraryIcon),
   item('gallery', 'navGroup.results', GalleryHorizontalEndIcon),
   item('schedule', 'nav.schedule', CalendarClockIcon),
-  item('report', 'nav.report', FileTextIcon),
+  // 화면 이름은 메뉴 탭(보고·결과물 › 하루 기록)·화면 제목과 같게 — 예전 '보고서'는 폰 위 막대에만 남아 어긋났다
+  item('report', 'navTab.dailyLog', FileTextIcon),
   item('payroll', 'nav.payroll', BanknoteIcon),
   item('shop', 'nav.shop', StoreIcon),
   item('settings', 'nav.settings', SettingsIcon),

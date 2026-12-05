@@ -60,7 +60,7 @@ import { addToTeam, errorText, groupId, groupLeadId, groupMembers, groupName, gr
 
 type Tab = 'live' | 'ended'
 type Filter = 'all' | 'waiting' | 'noLead'
-/** 이보다 많으면 '많음' 도구(찾기·필터 칩) */
+/** 이보다 많으면 목록 위 찾기·상태 분류 줄을 보인다 (시안 org#many) */
 const MANY = 8
 /** 구역마다 이만큼씩 보이고 나머지는 '더 보기' */
 const PAGE = 20
@@ -114,7 +114,7 @@ export function OrgPage() {
   const liveLabs = labs.map((lab) => info({ kind: 'project', lab }))
   const ended = archived.map((lab) => info({ kind: 'project', lab }))
   const live = [...liveTeams, ...liveLabs]
-  const isMany = live.length > MANY
+  const hasTools = tab === 'live' ? live.length > MANY : ended.length > MANY
   const leadName = (g: GroupInfo) => g.lead?.name ?? ''
   const passes = (g: GroupInfo) =>
     (filter === 'all' || (filter === 'waiting' ? g.pending.length > 0 : !g.lead)) && matchesQuery([groupName(g.group), leadName(g), groupText(g.group)], query)
@@ -237,7 +237,7 @@ export function OrgPage() {
                       { value: 'ended', label: t('v3org.tab.ended'), n: ended.length },
                     ]}
                   />
-                  {(isMany || (tab === 'ended' && ended.length > MANY)) && (
+                  {hasTools && (
                     <div className="flex flex-col gap-2 px-4 pt-3 pb-1">
                       <div className="relative">
                         <SearchIcon aria-hidden className="text-muted-foreground pointer-events-none absolute top-1/2 left-4 z-10 size-4 -translate-y-1/2" />
@@ -248,10 +248,10 @@ export function OrgPage() {
                           <Chip selected={filter === 'all'} onClick={() => setFilter('all')}>
                             {t('v3org.chip.all', { n: live.length })}
                           </Chip>
-                          <Chip selected={filter === 'waiting'} onClick={() => setFilter('waiting')}>
+                          <Chip selected={filter === 'waiting'} onClick={() => setFilter(filter === 'waiting' ? 'all' : 'waiting')}>
                             {t('v3org.chip.waiting', { n: counts.waiting })}
                           </Chip>
-                          <Chip selected={filter === 'noLead'} onClick={() => setFilter('noLead')}>
+                          <Chip selected={filter === 'noLead'} onClick={() => setFilter(filter === 'noLead' ? 'all' : 'noLead')}>
                             {t('v3org.chip.noLead', { n: counts.noLead })}
                           </Chip>
                         </div>

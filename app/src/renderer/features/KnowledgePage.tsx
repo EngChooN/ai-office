@@ -2,7 +2,7 @@
 // 폰: 목록 1칸 → 상세 새 화면. 남기기·고치기는 앱 안 창(시안 dlg-knowhow#knowledge-edit·#knowledge-fail), 지우기도 앱 안 확인 창.
 // 찾으면 관련도 순(태그 3·제목 2·내용 1 — shared/knowledge knowledgeScore), 아니면 최근 것이 위. 20건씩 더 보기
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { BookOpenIcon, CheckIcon, CopyIcon, ExternalLinkIcon, FilePlusIcon, LibraryIcon, PencilIcon, PlusIcon, RotateCwIcon, SearchIcon, Trash2Icon } from 'lucide-react'
+import { BookOpenIcon, CheckIcon, CopyIcon, ExternalLinkIcon, PencilIcon, PlusIcon, RotateCwIcon, SearchIcon, Trash2Icon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Chip } from '@/components/ui/chip'
 import { Input } from '@/components/ui/input'
@@ -17,6 +17,7 @@ import { useOffice } from '@/store'
 import { IS_REMOTE_SCREEN } from '@/shell'
 import { KNOWLEDGE_BODY_MAX, KNOWLEDGE_KINDS, KNOWLEDGE_TAGS_MAX, KNOWLEDGE_TITLE_MAX, knowledgeKindLabel, knowledgeScore, terms, type KnowledgeEntry, type KnowledgeInput, type KnowledgeKind } from '@shared/knowledge'
 import { fmtDate, t } from '@shared/i18n'
+import { countsAsStaff } from '@shared/quickChat'
 import type { Manual, ManualInput } from '@shared/types'
 import { emptyInput as emptyManual, ManualEditor } from './ManualEditor'
 import { requestSettingsSection } from './SettingsPage'
@@ -27,6 +28,7 @@ import { shortPath } from './status'
 import { WorkDialog } from './work/WorkDialog'
 import { ClampQuote, DetailFrame, DetailHint, DoneBox, DSec, EmptyCard, Face, FailBox, FileLine, hhmm, LoadingNote, MoreLink, Pane, PaneNote, SectionHead, SkDetail, SkRows, SplitLayout, StatusBadge } from './today/parts'
 import { DeleteConfirm, errorText, KnowTabs, Pill, SavedState } from './knowhow/parts'
+import { DocCard, mergeTags, TagChips } from './knowhow/KnowledgeFields'
 
 /** 한 번에 보이는 줄 수 · 더 보기 한 번에 늘어나는 수 */
 const PAGE = 20
@@ -233,7 +235,8 @@ export function KnowledgePage() {
         <SplitLayout
           list={
             <EmptyCard
-              face={<span className="flex size-14 items-center justify-center rounded-full bg-(--surface-2) text-primary"><LibraryIcon className="size-7" /></span>}
+              // 시안 R.empty({ f: 'ryu' }): 직원 얼굴 48 (직원이 없으면 빈 얼굴 원)
+              face={<Face staff={staff.find((s) => s.kind === 'hired' && countsAsStaff(s))} size={48} />}
               title={t('v3know.knowledge.emptyTitle')}
               desc={t('v3know.knowledge.emptyDesc')}
               action={
@@ -527,34 +530,27 @@ function KnowledgeAside({ entries, onTag }: { entries: KnowledgeEntry[]; onTag: 
   )
 }
 
-/** 지식 남기기·고치기 창 (시안 #knowledge-edit·#knowledge-fail): 종류 칩 · 제목 · 내용 · 태그 · 연결할 참고 문서. 저장에 실패하면 원인 + 적은 내용은 그대로 */
+/** 지식 남기기·고치기 창 (시안 #knowledge-edit·#knowledge-fail): 종류 칩 · 제목 · 내용 · 태그 알약 · 연결할 참고 문서 카드. 저장에 실패하면 원인 + 적은 내용은 그대로 */
 function KnowledgeEditor({ initial, onClose, onSaved }: { initial: KnowledgeInput; onClose: () => void; onSaved: (saved: KnowledgeEntry, isNew: boolean) => void }) {
   const docs = useRegisteredDocs()
   const [form, setForm] = useState(initial)
-  const [tagText, setTagText] = useState((initial.tags ?? []).join(', '))
+  const [tagDraft, setTagDraft] = useState('')
   const [error, setError] = useState<{ text: string; at: number } | null>(null)
   const [isSaving, setIsSaving] = useState(false)
-  // 고른 파일(또는 처음부터 있던 문서)은 파일 줄로, 직접 적는 중이면 입력칸 그대로
-  const [isDocInput, setIsDocInput] = useState(!initial.docPath)
   const update = (patch: Partial<KnowledgeInput>) => setForm((f) => ({ ...f, ...patch }))
   const isValid = form.title.trim() !== '' && form.body.trim() !== ''
-  const tags = tagText.split(/[,，、\s]+/).map((g) => g.replace(/^#/, '')).filter(Boolean)
 
   const handleSave = async () => {
     setIsSaving(true)
     try {
+      // 입력칸에 적다 만 태그도 함께 넣는다
+      const tags = mergeTags(form.tags ?? [], tagDraft, KNOWLEDGE_TAGS_MAX)
       const saved = await window.office.saveKnowledge({ ...form, tags, docPath: form.docPath?.trim() || null })
       onSaved(saved, !initial.id)
     } catch (e) {
       setError({ text: errorText(e) || t('knowledge.error.save'), at: Date.now() })
       setIsSaving(false)
     }
-  }
-  const handlePick = async () => {
-    const [picked] = await window.office.pickFiles()
-    if (!picked) return
-    update({ docPath: picked })
-    setIsDocInput(false)
   }
 
   return (
@@ -609,37 +605,14 @@ function KnowledgeEditor({ initial, onClose, onSaved }: { initial: KnowledgeInpu
         </span>
       </div>
       <div className="flex min-w-0 flex-col gap-1.5">
-        <Label htmlFor="knowledge-tags">{t('knowledge.editor.tags')}</Label>
-        <Input id="knowledge-tags" value={tagText} onChange={(e) => setTagText(e.target.value)} placeholder={t('knowledge.editor.tagsHint')} />
-        <span className="text-muted-foreground phone:text-base text-xs">{t('v3know.knowledge.tagsMax', { n: KNOWLEDGE_TAGS_MAX })}</span>
+        <Label id="knowledge-tags-label" htmlFor="knowledge-tags">
+          {t('knowledge.editor.tags')}
+        </Label>
+        <TagChips id="knowledge-tags" tags={form.tags ?? []} max={KNOWLEDGE_TAGS_MAX} draft={tagDraft} onDraft={setTagDraft} onChange={(tags) => update({ tags })} />
       </div>
       <div className="flex min-w-0 flex-col gap-1.5">
-        <Label htmlFor="knowledge-doc">{t('knowledge.editor.doc')}</Label>
-        {!isDocInput && form.docPath?.trim() ? (
-          <FileLine
-            name={form.docPath.split(/[\\/]/).pop() ?? form.docPath}
-            sub={shortPath(form.docPath)}
-            action={
-              <Button variant="ghost" onClick={() => (update({ docPath: null }), setIsDocInput(true))}>
-                {t('v3know.remove')}
-              </Button>
-            }
-          />
-        ) : (
-          <div className="flex min-w-0 flex-wrap gap-2">
-            {!IS_REMOTE_SCREEN && (
-              <Button variant="secondary" onClick={() => void handlePick()}>
-                <FilePlusIcon /> {t('v3know.pickFile')}
-              </Button>
-            )}
-            <Input id="knowledge-doc" value={form.docPath ?? ''} onChange={(e) => update({ docPath: e.target.value })} list="knowledge-ref-docs" placeholder={t('knowledge.editor.docHint')} className="min-w-0 flex-[1_1_220px]" />
-            <datalist id="knowledge-ref-docs">
-              {docs.map((d) => (
-                <option key={d} value={d} />
-              ))}
-            </datalist>
-          </div>
-        )}
+        <Label>{t('knowledge.editor.doc')}</Label>
+        <DocCard path={form.docPath?.trim() || null} registered={docs} onChange={(docPath) => update({ docPath })} />
       </div>
     </WorkDialog>
   )

@@ -446,16 +446,29 @@ function PanelTabs({ tabs, tab, onTab, approvals }: { tabs: readonly StaffPanelT
       document.removeEventListener('keydown', onKey)
     }
   }, [isAdvOpen])
-  // 폰 탭 줄이 옆으로 밀린 상태면 고른 탭을 보이게 당긴다 (안 보이는 줄에선 아무 일 없음)
-  const rowRef = useRef<HTMLDivElement>(null)
-  useEffect(() => {
-    rowRef.current?.querySelectorAll<HTMLElement>('[role=tab][aria-selected=true]').forEach((el) => el.offsetParent && el.scrollIntoView({ block: 'nearest', inline: 'nearest' }))
-  }, [tab])
+  // 폰 탭 줄이 넘칠 때(영어 등 좁은 폭)만 고른 탭이 잘리지 않게 그 줄 안에서만 민다.
+  // scrollIntoView는 줄 밖(패널·화면)까지 움직이고 고른 탭을 가장자리에 딱 붙여 첫 탭이 반쯤 가려졌다 — 줄의 scrollLeft만 직접 맞춘다.
+  // 첫 탭을 고르면 맨 앞(0), 마지막 탭이면 맨 끝으로 붙여 양 끝 탭이 반쯤 걸리지 않게 한다
+  const phoneTabsRef = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const box = phoneTabsRef.current?.querySelector<HTMLElement>('[role=tablist]')
+    if (!box || !box.offsetParent) return
+    const items = [...box.querySelectorAll<HTMLElement>('[role=tab]')]
+    const i = items.findIndex((el) => el.getAttribute('aria-selected') === 'true')
+    if (box.scrollWidth <= box.clientWidth || i < 0) return void (box.scrollLeft = 0)
+    if (i === 0) return void (box.scrollLeft = 0)
+    if (i === items.length - 1) return void (box.scrollLeft = box.scrollWidth)
+    const edge = 24
+    const b = box.getBoundingClientRect()
+    const r = items[i].getBoundingClientRect()
+    if (r.left < b.left + edge) box.scrollLeft -= b.left + edge - r.left
+    else if (r.right > b.right - edge) box.scrollLeft += r.right - (b.right - edge)
+  }, [tab, tabs.length])
   const main = tabs.filter((k) => !ADV_TABS.includes(k))
   const adv = tabs.filter((k) => ADV_TABS.includes(k))
   const isAdvOn = adv.includes(tab)
   return (
-    <div ref={rowRef} className="side:px-0 side:pb-0 flex min-w-0 flex-wrap items-center gap-2 px-4 pb-2 phone:flex-nowrap phone:px-3 @max-[459px]/panel:gap-1.5">
+    <div className="side:px-0 side:pb-0 flex min-w-0 flex-wrap items-center gap-2 px-4 pb-2 phone:flex-nowrap phone:px-3 @max-[459px]/panel:gap-1.5">
       {/* PC·태블릿: 주 탭 + 고급 메뉴 */}
       <Segmented
         role="tablist"
@@ -467,18 +480,20 @@ function PanelTabs({ tabs, tab, onTab, approvals }: { tabs: readonly StaffPanelT
         itemClassName="side:justify-start @max-[459px]/panel:px-3"
         options={main.map((k) => ({ value: k, label: tabLabel(k, approvals) }))}
       />
-      {/* 폰: 5칸 한 줄. 글자를 줄이지 않고, 넘치면(영어 등) 옆으로 밀어 본다 — 칸을 똑같이 줄이면 모든 탭이 '…'가 됨 */}
-      <Segmented
-        role="tablist"
-        aria-label={t('v2staff.more')}
-        value={tab}
-        onValueChange={onTab}
-        block
-        variant="pills"
-        className="side:hidden hidden min-w-0 overflow-x-auto [scrollbar-width:none] phone:flex [&::-webkit-scrollbar]:hidden"
-        itemClassName="flex-auto shrink-0 px-2 phone:text-[15px] @max-[379px]/panel:px-1.5"
-        options={tabs.map((k) => ({ value: k, label: tabLabel(k, approvals) }))}
-      />
+      {/* 폰: 5칸 한 줄 (시안 staff-panel·staff-tools 폰: 회색 트랙 안 흰 알약, 칸은 글자 길이대로·여백 6). 글자를 줄이지 않고,
+          그래도 넘치면(일본어·좁은 폭) 옆으로 밀어 본다 — 칸을 똑같이 줄이면 모든 탭이 '…'가 됨 */}
+      <div ref={phoneTabsRef} className="side:hidden hidden min-w-0 flex-1 phone:block">
+        <Segmented
+          role="tablist"
+          aria-label={t('v2staff.more')}
+          value={tab}
+          onValueChange={onTab}
+          block
+          className="overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          itemClassName="flex-auto shrink-0 px-1.5 phone:text-[15px]"
+          options={tabs.map((k) => ({ value: k, label: tabLabel(k, approvals) }))}
+        />
+      </div>
       {/* 고급 탭을 보고 있으면 '고급 [바뀐 파일][도구]'로 펼쳐 보인다 (시안 advgrp) */}
       {adv.length > 0 && isAdvOn && (
         <div role="group" aria-label={t('v2staff.tab.adv')} className="side:ml-0 side:border-l-0 side:pl-0 flex min-w-0 items-center gap-2 border-l border-(--line) pl-3 phone:hidden @max-[459px]/panel:gap-1.5 @max-[459px]/panel:pl-2">
@@ -853,18 +868,65 @@ function PanelBody({ staff, width, onResize }: { staff: Staff; width: number; on
   // 고르지 못하는 탭(빠른 대화의 소개 등)은 대화 탭으로 보인다
   const shownTab: StaffPanelTab = tab === 'approvals' ? tab : tab === 'review' && !isQuick ? tab : (tab === 'equip' || tab === 'profile') && isHired && !isQuick ? tab : 'work'
   const isChat = shownTab === 'work'
+  /** 폰 소개·바뀐 파일·도구 탭 (시안 staff-tools): 위 막대 '이름 · 탭' + 흰 직원 카드, 연한 바탕 위 흰 카드들. 대화·결재 탭은 지금 머리 그대로 */
+  const isToolsLook = shownTab === 'equip' || shownTab === 'review' || shownTab === 'profile'
+  // ⋯ 메뉴: 보통 머리와 폰 도구 쪽 직원 카드가 같이 쓴다 (한쪽만 보인다)
+  const menu = (
+    <PanelMenu
+      staff={staff}
+      isConversationOnly={isConversationOnly}
+      onConversationOnly={handleConversationOnly}
+      onManual={isHired ? () => openSlash('manual') : null}
+    />
+  )
 
   return (
     <aside
       style={{ width }}
-      className="bg-card @container/panel phone:fixed phone:inset-0 phone:bottom-[var(--ime,0px)] phone:h-auto phone:z-40 phone:w-full! phone:border-l-0 phone:pr-[env(safe-area-inset-right)] phone:pl-[env(safe-area-inset-left)] short:overflow-y-auto compact:absolute compact:inset-y-0 compact:right-0 compact:z-30 compact:max-w-[calc(100%-3rem)] compact:shadow-(--shadow-dialog) split:flex-row relative flex h-full min-h-0 shrink-0 flex-col overflow-hidden border-l"
+      className={cn(
+        'bg-card @container/panel phone:fixed',
+        // 폰 도구 쪽 탭: 시안 바탕(연한 회색 + 빛)이라 흰 카드가 떠 보인다
+        'phone:inset-0 phone:bottom-[var(--ime,0px)] phone:h-auto phone:z-40 phone:w-full! phone:border-l-0 phone:pr-[env(safe-area-inset-right)] phone:pl-[env(safe-area-inset-left)] short:overflow-y-auto compact:absolute compact:inset-y-0 compact:right-0 compact:z-30 compact:max-w-[calc(100%-3rem)] compact:shadow-(--shadow-dialog) split:flex-row relative flex h-full min-h-0 shrink-0 flex-col overflow-hidden border-l',
+        isToolsLook && 'phone:bg-background phone:[background-image:var(--page-glow)]',
+      )}
     >
       <ResizeHandle width={width} onResize={onResize} />
       {/* 좌우 분할(폴드 와이드 커버 등): 왼쪽 칸 200px에 머리·탭, 오른쪽 칸에 탭 내용·입력.
           분할이 아니면 두 칸 모두 display: contents라 한 줄 쌓기. 키보드가 열리면(split만, side 아님) 왼쪽 칸을 숨긴다 */}
       <div className="split:hidden side:flex side:w-[200px] side:shrink-0 side:flex-col side:gap-2.5 side:overflow-y-auto side:border-r side:px-3 side:py-2.5 contents">
+        {/* 폰 소개·바뀐 파일·도구 탭 머리 (시안 staff-tools 폰): 위 막대 [뒤로] '이름 · 탭' + 흰 직원 카드(얼굴 · 이름 · 직무 · 상태 · 작업 폴더 · ⋯) */}
+        {isToolsLook && (
+          <div className="side:hidden hidden min-w-0 flex-col gap-3 px-4 pt-[max(0.5rem,env(safe-area-inset-top))] pb-3 phone:flex">
+            <div className="relative flex min-h-12 items-center">
+              <Button variant="ghost" size="icon" className="relative z-10 size-12 rounded-full bg-(--glass-bg) shadow-(--glass-edge)" onClick={handleClose} aria-label={t('v2staff.back')}>
+                <ChevronLeftIcon className="size-6" />
+              </Button>
+              <h1 className="absolute inset-x-14 m-0 truncate text-center text-[17px] leading-6 font-semibold">
+                {staff.name} · {t(TAB_LABEL[shownTab])}
+              </h1>
+            </div>
+            <div className="bg-(--surface) flex min-w-0 flex-wrap items-center gap-3 rounded-(--r-card) p-4 shadow-(--shadow-card)">
+              <Avatar avatar={staff.avatar} name={staff.name} teamId={staff.teamId} className="bg-(--surface-2) size-12 shrink-0 rounded-full" />
+              <div className="min-w-0 flex-[1_1_160px]">
+                <b className="block truncate text-lg leading-[26px] font-bold">{staff.name}</b>
+                <span className="text-muted-foreground flex min-w-0 flex-wrap items-center gap-1 text-base leading-6">
+                  <span className="min-w-0 [overflow-wrap:anywhere]">{roleLabel(staff.role)} ·</span>
+                  <ToneMark tone={tone} className={cn('shrink-0', tone === 'err' && 'text-(--err)', tone === 'wait' && 'text-(--wait)', tone === 'info' && 'text-primary')} />
+                  <span>{staffStatusText(staff)}</span>
+                </span>
+              </div>
+              {staff.ownCwd && (
+                <span title={staff.ownCwd} className="bg-(--fill) inline-flex min-h-8 max-w-full min-w-0 items-center gap-1.5 rounded-(--r-pill) px-3 py-1 text-base leading-6 [overflow-wrap:anywhere]">
+                  <FolderIcon aria-hidden className="size-4 shrink-0" />
+                  {t('v3hire.sum.folder', { folder: folderName(staff.ownCwd) })}
+                </span>
+              )}
+              <div className="text-primary">{menu}</div>
+            </div>
+          </div>
+        )}
         {/* 머리 (시안 .staff-panel-ph): 얼굴 48 · 이름 · "직무 · 상태" · [일 시키기] [⋯] [✕]. 폰은 뒤로·얼굴·이름 · ＋ · ⋯ */}
-        <header className="side:flex-wrap side:p-0 flex min-w-0 items-center gap-3 p-4 phone:gap-2 phone:px-2 phone:pt-[max(0.5rem,env(safe-area-inset-top))] phone:pb-2">
+        <header className={cn('side:flex-wrap side:p-0 flex min-w-0 items-center gap-3 p-4 phone:gap-2 phone:px-2 phone:pt-[max(0.5rem,env(safe-area-inset-top))] phone:pb-2', isToolsLook && 'phone:hidden side:flex')}>
           <Button variant="ghost" size="icon" className="hidden phone:inline-flex side:hidden" onClick={handleClose} aria-label={t('v2staff.back')}>
             <ChevronLeftIcon className="size-6" />
           </Button>
@@ -889,12 +951,7 @@ function PanelBody({ staff, width, onResize }: { staff: Staff; width: number; on
                 </Button>
               </>
             )}
-            <PanelMenu
-              staff={staff}
-              isConversationOnly={isConversationOnly}
-              onConversationOnly={handleConversationOnly}
-              onManual={isHired ? () => openSlash('manual') : null}
-            />
+            {menu}
             <Button variant="ghost" size="icon" className="text-primary phone:hidden" onClick={handleClose} aria-label={t('common.close')}>
               <XIcon />
             </Button>

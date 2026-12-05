@@ -86,6 +86,16 @@ export default {
   'v3shop.filter.rarity': { ko: '등급', en: 'Rarity', ja: 'ランク', zh: '等级' },
   'v3shop.filter.all': { ko: '전체', en: 'All', ja: 'すべて', zh: '全部' },
   'v3shop.filter.affordable': { ko: '지금 살 수 있는 것만', en: 'Only what I can buy now', ja: '今買えるものだけ', zh: '只看现在能买的' },
+  // 분류 안 찾기·정렬·나눠 보기 (시안 shop many)
+  'v3shop.cat.search': { ko: '물건 {n}개에서 찾기', en: 'Search {n} items', ja: '{n}個のアイテムから探す', zh: '在 {n} 个物品中查找' },
+  'v3shop.cat.count': { ko: '{total}개 중 {n}개 보는 중', en: 'Showing {n} of {total}', ja: '{total}個中 {n}個を表示中', zh: '正在显示 {total} 个中的 {n} 个' },
+  'v3shop.cat.range': { ko: '1–{n} / {total}', en: '1–{n} / {total}', ja: '1–{n} / {total}', zh: '1–{n} / {total}' },
+  'v3shop.cat.more': { ko: '물건 더 보기 ({n}개 남음)', en: 'Show more items ({n} left)', ja: 'もっと見る(残り{n}個)', zh: '查看更多物品（还剩 {n} 个）' },
+  'v3shop.sort.label': { ko: '정렬', en: 'Sort', ja: '並べ替え', zh: '排序' },
+  'v3shop.sort.default': { ko: '정렬: 기본 순', en: 'Sort: default', ja: '並べ替え: 標準', zh: '排序: 默认' },
+  'v3shop.sort.cheap': { ko: '정렬: 싼 순', en: 'Sort: price low to high', ja: '並べ替え: 安い順', zh: '排序: 价格从低到高' },
+  'v3shop.sort.pricey': { ko: '정렬: 비싼 순', en: 'Sort: price high to low', ja: '並べ替え: 高い順', zh: '排序: 价格从高到低' },
+  'v3shop.sort.name': { ko: '정렬: 이름 순', en: 'Sort: name', ja: '並べ替え: 名前順', zh: '排序: 名称' },
   'v3shop.empty.title': { ko: '조건에 맞는 물건이 없어요', en: 'No items match', ja: '条件に合うアイテムがありません', zh: '没有符合条件的物品' },
   'v3shop.empty.none': { ko: '이 분류에는 지금 파는 물건이 없어요', en: 'Nothing is on sale in this category right now', ja: 'この分類で今売っているアイテムはありません', zh: '这个分类现在没有在售物品' },
   'v3shop.empty.desc': {

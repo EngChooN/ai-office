@@ -6,7 +6,8 @@
 import { APP_VERSION } from '@/lib/changelog'
 import { companyFromXp, DEFAULT_EQUIPMENT, DEFAULT_SETTINGS, type ChatMessage, type OfficeSnapshot, type Staff } from '@shared/types'
 import type { GridItem, SeatSetPart } from '@shared/iso/furniture'
-import type { KnowledgeInput } from '@shared/knowledge'
+import type { KnowledgeEntry, KnowledgeInput } from '@shared/knowledge'
+import { summarizeChanges } from '@shared/changeSummary'
 import { LANGS, t, type Lang } from '@shared/i18n'
 import { sanitizeUi } from '@shared/uiTheme'
 import { demoApprovalId, DEMO_CHAT, DEMO_EQUIPMENT, DEMO_EXTERNAL, DEMO_LAB, DEMO_LIVE, DEMO_MEETING, DEMO_PLAN_USAGE, DEMO_STAFF, DEMO_TASKS, DEMO_TEAMS } from './demoData'
@@ -252,6 +253,75 @@ const snapshot = {
   },
 } as unknown as OfficeSnapshot
 
+// 시안 대조 촬영용 상태 (compare-stage3)
+// many=1: 매뉴얼·팀·예약이 많은 회사 · know=1: 지식 · files=1: 직원이 바꾼 파일 · upd=1: 새 버전 있음 · calm=1: 기다리는 일 없음(사무실 지도 먼저)
+const isMany = params.get('many') === '1'
+const DEMO_MANUAL_NAMES = ['출시 준비', '화면 검토', '주간 매출 요약', '고객 안내 메일 쓰기', '회의록 정리', '버그 재현 기록', '번역 검수', '디자인 시안 비교', '배포 전 점검', '월간 보고서', '신규 직원 안내', '자료 조사 요약', '경쟁사 살펴보기', '설문 결과 정리', '공지 글 쓰기', '일정 조율', '견적서 만들기', '계약서 읽기', '데이터 백업 확인', '접근성 점검']
+const DEMO_MORE_MANUALS = DEMO_MANUAL_NAMES.map((title, i) => ({
+  name: `demo-${i + 1}`,
+  title,
+  description: `${title}을 순서대로 해요`,
+  kind: i % 3 === 0 ? 'process' : 'personal',
+  scope: 'user',
+  projectDir: null,
+  path: `/m/${i}`,
+  body: '',
+  steps: [],
+  updatedAt: now - i * 3 * 3600_000,
+}))
+if (isMany) {
+  // 여러 명 업무는 팀이, 한 명 업무는 직원이 쓴다 — 끝 두 개는 아무도 안 씀
+  const used = DEMO_MORE_MANUALS.slice(0, -2)
+  const teamNames = ['마케팅팀', '고객 응대 팀', '데이터 팀', '번역 팀', '영업팀', '운영팀', '콘텐츠 팀', '리서치 팀', '보안 팀']
+  snapshot.teams = [
+    ...snapshot.teams.map((tm, i) => ({ ...tm, manuals: used.filter((m, j) => m.kind === 'process' && j % 3 === i).map((m) => m.name) })),
+    ...teamNames.map((name, i) => ({ id: `tm${i}`, name, color: ['#4a7fe0', '#e8925a', '#9b6ad6', '#58b07a'][i % 4], leadId: i % 4 === 3 ? null : staff[i % staff.length].id, kind: 'hired' })),
+  ] as unknown as OfficeSnapshot['teams']
+  staff.forEach((s, i) => {
+    s.equipment = { ...s.equipment, skills: used.filter((m, j) => m.kind === 'personal' && j % staff.length === i).map((m) => m.name) }
+  })
+  const label = ['퇴근 보고', '서버 로그 점검', '주간 매출 요약', '고객 문의 정리', '경쟁사 소식 모으기', '백업 확인', '번역 검수', '월간 보고서', '공지 글 초안', '접근성 점검']
+  snapshot.schedules = [
+    ...snapshot.schedules,
+    ...label.map((l, i) => ({
+      id: `sc${i + 2}`,
+      staffId: staff[(i * 3 + 1) % staff.length].id,
+      label: l,
+      time: `${String(10 + (i % 9)).padStart(2, '0')}:${i % 2 ? '30' : '00'}`,
+      weekdays: i === 1 ? [0, 1, 2, 3, 4, 5, 6] : [1, 2, 3, 4, 5],
+      instruction: `${l}을 해 주세요`,
+      enabled: i % 4 !== 3,
+      lastRunDate: null,
+      ...(i === 2 ? { lastRun: { id: `sc${i + 2}-r`, scheduleId: `sc${i + 2}`, staffId: staff[7].id, date: new Date(now).toISOString().slice(0, 10), trigger: 'auto', startedAt: now - 3 * 3600_000, endedAt: now - 3 * 3600_000 + min, result: 'failed', reason: 'error', detail: 'AI 연결이 끊겨 멈췄어요' } } : {}),
+    })),
+  ] as OfficeSnapshot['schedules']
+}
+if (params.get('calm') === '1')
+  staff.forEach((s) => {
+    s.approvals = []
+    if (s.status === 'waiting' || s.status === 'error') Object.assign(s, { status: 'idle', activity: '' })
+  })
+const DEMO_KNOWLEDGE: KnowledgeEntry[] = [
+  { id: 'kn1', kind: 'decision', title: '환불 문구는 법무 확인 뒤에 쓴다', body: '환불 안내 글은 법무팀 확인을 받은 문구만 써요. 새 문구가 필요하면 결재함에 먼저 올려요.', tags: ['환불', '고객안내', '법무'], staffId: null, staffName: '', docPath: '/Users/me/문서/회사 문서/환불 정책 2026.pdf', createdAt: now - 3 * 86_400_000, updatedAt: now - 2 * 3600_000 },
+  { id: 'kn2', kind: 'feedback', title: '환불 안내 메일은 첫 줄에 결론부터', body: '첫 줄에 환불 여부, 둘째 줄에 날짜, 셋째 줄에 다음 할 일을 써요.', tags: ['환불', '메일'], staffId: null, staffName: '', docPath: null, createdAt: now - 4 * 86_400_000, updatedAt: now - 5 * 3600_000 },
+  { id: 'kn3', kind: 'learning', title: '환불 문의는 월요일 오전에 몰린다', body: '월요일 9~11시에 문의가 평소의 세 배예요. 이때는 답장 초안을 미리 준비해요.', tags: ['환불', '고객'], staffId: 's2', staffName: '박패턴', docPath: null, createdAt: now - 5 * 86_400_000, updatedAt: now - 86_400_000 },
+  { id: 'kn4', kind: 'decision', title: '부분 환불은 대표 승인 뒤 처리', body: '부분 환불은 금액과 이유를 적어 결재함에 올려요.', tags: ['환불', '결재'], staffId: null, staffName: '', docPath: null, createdAt: now - 6 * 86_400_000, updatedAt: now - 2 * 86_400_000 },
+  { id: 'kn5', kind: 'feedback', title: '폰 화면 글자는 너무 작게 줄이지 않기', body: '16px 아래로 줄이지 말고 줄을 바꿔요.', tags: ['디자인'], staffId: 's6', staffName: '이디자', docPath: null, createdAt: now - 7 * 86_400_000, updatedAt: now - 3 * 86_400_000 },
+  { id: 'kn6', kind: 'learning', title: '서버 로그는 오류 종류별로 먼저 센다', body: '종류별로 세면 어디부터 고칠지 바로 보여요.', tags: ['서버', '로그'], staffId: 's10', staffName: '강백엔', docPath: '/Users/me/docs/로그-보는-법.md', createdAt: now - 9 * 86_400_000, updatedAt: now - 4 * 86_400_000 },
+]
+const DEMO_CHANGED_FILES = [
+  ...['src/pay/checkout.ts', 'src/pay/receipt.tsx', 'src/pay/i18n/en.json', 'docs/pay.md', 'src/pay/status.ts', 'src/pay/error.ts', 'assets/receipt.png', 'src/pay/api.ts', 'src/pay/old.ts'].map((path, i) => ({ path, status: i === 8 ? 'D' : i < 3 ? 'A' : 'M', additions: 12 + i * 7, deletions: i * 3 })),
+  ...Array.from({ length: 39 }, (_, i) => ({ path: `src/pay/parts/part${i + 1}.tsx`, status: 'M', additions: 4 + (i % 9), deletions: i % 5 })),
+]
+const DEMO_NEWS = ['첫 화면이 오늘의 업무로 바뀌었어요', '결과는 보고·결과물 한곳에', '버튼 이름을 맞췄어요', '폰에서 결재가 더 쉬워졌어요', '고친 문제 12개']
+if (params.get('upd') === '1') {
+  const rel = (version: string, daysAgo: number, n: number) => ({ version, date: new Date(now - daysAgo * 86_400_000).toISOString().slice(0, 10), note: '', sections: [{ kind: 'feature', title: '새 기능', body: DEMO_NEWS.slice(0, n).map((x) => `- ${x}`).join('\n') }] })
+  const releases = [rel('1.11.0', 2, 5), rel('1.10.5', 4, 3), rel('1.10.4', 5, 3), rel('1.10.3', 6, 2), rel('1.10.2', 7, 2)]
+  const status = { current: APP_VERSION, state: 'available', latest: { version: '1.11.0', notes: '' }, skippedVersion: null, checkedAt: now - 5 * min, canInstall: true, isWinZip: false, install: { phase: 'idle', progress: null, receivedBytes: null, totalBytes: 77 * 1024 * 1024, isCanceled: false, installError: null }, news: { releases, isCut: false } }
+  const fake = async () => status
+  ;(window as unknown as { officeUpdate: unknown }).officeUpdate = { status: fake, check: fake, download: async () => {}, install: fake, cancelInstall: fake, skip: fake, onStatus: () => () => {} }
+}
+
 const chat: ChatMessage[] = [
   { id: 1, ts: now - 50 * min, from: 's5', text: '안드로이드 1.1 기획서 올렸어요. **PC 앱 그대로 옮기기**가 목표예요.' },
   { id: 2, ts: now - 40 * min, from: 'me', text: '@개발팀 프로토콜 v2부터 시작해 주세요' },
@@ -470,11 +540,15 @@ const impl: Record<string, (...args: never[]) => unknown> = {
       { id: `${id}-r3`, scheduleId: id, staffId: 's1', date: day(3), trigger: 'auto', startedAt: at(3), endedAt: at(3), result: 'missed', reason: 'missed' },
     ]
   },
+  // 초안 만들기: 직원이 쓰는 동안('초안을 쓰는 중…')을 볼 수 있게 몇 초 뒤에 돌려준다
+  draftManual: (_staffId: string, request: string) =>
+    new Promise((done) => setTimeout(() => done({ name: 'customer-reply', title: '고객 문의 답장', description: request.slice(0, 40), body: `1. ${request}`, steps: [] }), 6000)),
   chatHistory: () => chat,
   remoteStatus: () => remoteStatus,
   listManuals: () => [
     { name: 'work-flow', description: '기획→디자인→개발→리뷰→QA', kind: 'process', scope: 'user', projectDir: null, path: '/x', body: '', steps: [] },
     { name: 'fix-qa', description: 'QA 티켓 수정', kind: 'personal', scope: 'user', projectDir: null, path: '/y', body: '', steps: [] },
+    ...(isMany ? DEMO_MORE_MANUALS : []),
   ],
   timeline: () => staff.slice(0, 5).map((s, i) => ({ id: i, staffId: s.id, ts: now - i * 7 * min, type: 'result', text: `${s.name}: 작업을 마쳤어요` })),
   getRecord: (id: string) => ({
@@ -518,7 +592,10 @@ const impl: Record<string, (...args: never[]) => unknown> = {
   missingFiles: () => [],
   taskReReviews: () => wsReReviews,
   workRevertInfo: () => ({ available: false, startedAt: 0, files: [], skipped: [] }),
-  workChanges: () => ({ cwd: '/Users/me/x', isGit: true, branch: 'main', files: [], diff: '', hasGh: true, ahead: 0 }),
+  workChanges: () => {
+    const files = params.get('files') === '1' ? DEMO_CHANGED_FILES : []
+    return { cwd: '/Users/me/x', isGit: true, branch: 'main', files, diff: '', hasGh: true, ahead: 0, summary: summarizeChanges(files) }
+  },
   refreshPlanUsage: () => snapshot.planUsage,
   releasePlanHold: async () => {},
   // decor=1: 칸 배치를 고정 데이터에 바로 반영하고 snapshot 이벤트로 알린다 (PC 메인 검사는 하지 않음)
@@ -542,7 +619,7 @@ const impl: Record<string, (...args: never[]) => unknown> = {
   approvalRules: async () => [],
   approvalHistoryAll: async () => ({ records: [], hasMore: false }),
   deleteApprovalRule: async () => {},
-  knowledgeList: async () => [],
+  knowledgeList: async () => (params.get('know') === '1' ? DEMO_KNOWLEDGE : []),
   saveKnowledge: async (input: KnowledgeInput) => ({ id: input.id ?? 'k1', kind: input.kind, title: input.title, body: input.body, tags: input.tags ?? [], staffId: null, staffName: '', docPath: input.docPath ?? null, createdAt: now, updatedAt: now }),
   deleteKnowledge: async () => {},
   galleryList: async () => [],

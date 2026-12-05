@@ -2,10 +2,11 @@
 // 카드 상태: 안 산 물건 [사기 · 코인 n] / 산 가구 [놓기] / 산 벽지·바닥 [적용] · 지금 쓰는 중 / 책상·의자 '누구에게 적용' / 시즌 한정 배지 / 잠김 줄
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useShallow } from 'zustand/react/shallow'
-import { CheckIcon, LockIcon, PackageIcon, RotateCcwIcon } from 'lucide-react'
+import { CheckIcon, LockIcon, PackageIcon, RotateCcwIcon, SearchIcon, SquareCheckBigIcon, SquareIcon } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Chip } from '@/components/ui/chip'
+import { Input } from '@/components/ui/input'
 import { NativeSelect } from '@/components/ui/select'
 import { Pane, SectionHead } from '@/features/today/parts'
 import { showToast } from '@/lib/toast'
@@ -37,6 +38,9 @@ import { coinNum, coinText } from './coin'
 const ZONES_FOR: Record<'wallpaper' | 'floor', Zone[]> = { wallpaper: ['work', 'meeting'], floor: ['work', 'meeting'] }
 const isSurface = (item: ShopItem) => item.category === 'wallpaper' || item.category === 'floor'
 const RARITY_TONE: Record<Rarity, 'neutral' | 'info' | 'wait'> = { common: 'neutral', rare: 'info', legend: 'wait' }
+/** 등급 표시 (시안 shop: '일반' · '★ 희귀' · '◆ 전설') — 색 말고 기호로도 구분 */
+const RARITY_MARK: Record<Rarity, string> = { common: '', rare: '★ ', legend: '◆ ' }
+export const rarityText = (r: Rarity) => `${RARITY_MARK[r]}${RARITY_LABEL[r]}`
 
 /** 벽지·바닥 견본 (CSS 배경) */
 export const SWATCH: Record<string, string> = {
@@ -201,7 +205,7 @@ export function ItemCard({ item, isFocused = false }: { item: ShopItem; isFocuse
             <CheckIcon /> {t('v3shop.item.inUse')}
           </Badge>
         ) : (
-          <Badge variant={RARITY_TONE[item.rarity]}>{RARITY_LABEL[item.rarity]}</Badge>
+          <Badge variant={RARITY_TONE[item.rarity]}>{rarityText(item.rarity)}</Badge>
         )}
         {isDeal && <Badge variant="err">{t('v3shop.item.sale', { pct: Math.round((1 - price / item.price) * 100) })}</Badge>}
         {placed > 0 && (
@@ -323,45 +327,121 @@ export function SearchResults({ query, onClear }: { query: string; onClear: () =
 }
 
 const RARITIES: (Rarity | 'all')[] = ['all', 'common', 'rare', 'legend']
+type SortKey = 'default' | 'cheap' | 'pricey' | 'name'
+const SORT_LABEL = { default: 'v3shop.sort.default', cheap: 'v3shop.sort.cheap', pricey: 'v3shop.sort.pricey', name: 'v3shop.sort.name' } as const satisfies Record<SortKey, string>
+const SORTS = Object.keys(SORT_LABEL) as SortKey[]
+/** 이보다 많으면 분류 안 찾기 · 정렬 · 나눠 보기 (시안 shop many) */
+const MANY = 8
+/** 한 번에 보이는 물건 수 (더 보기로 늘린다) */
+const STEP = 24
+/** 칩처럼 보이는 고르기 (시안 '정렬: 싼 순 ▾' 칩: 높이 40·13px 굵게, 폰 48·16) */
+const CHIP_SELECT = 'h-10 shrink-0 text-[13px] font-semibold phone:h-12 phone:text-base'
 
-/** 분류 하나의 물건 (거르기 칩 + 카드 격자) */
+const sortItems = (items: ShopItem[], sort: SortKey) => {
+  if (sort === 'default') return items
+  const list = [...items]
+  if (sort === 'cheap') list.sort((a, b) => priceOf(a) - priceOf(b))
+  else if (sort === 'pricey') list.sort((a, b) => priceOf(b) - priceOf(a))
+  else list.sort((a, b) => a.name.localeCompare(b.name))
+  return list
+}
+
+/** 분류 하나의 물건 (많으면 찾기·결과 수 → 등급 칩 + 살 수 있는 것만 + 정렬 → 카드 격자 → 더 보기) */
 export function Catalog({ category, focusId, onMissions }: { category: ShopCategory; focusId: string | null; onMissions: () => void }) {
   const owned = useOffice((s) => s.shop.owned)
   const level = useOffice((s) => s.company.level)
   const funds = useOffice((s) => s.funds)
   const [rarity, setRarity] = useState<Rarity | 'all'>('all')
   const [isAffordableOnly, setIsAffordableOnly] = useState(false)
+  const [query, setQuery] = useState('')
+  const [sort, setSort] = useState<SortKey>('default')
+  const [limit, setLimit] = useState(STEP)
   // 시즌이 지난 한정판은 가진 것만 보인다
   const inCategory = SHOP_ITEMS.filter((i) => i.category === category && (isInSeason(i) || owned[i.id]))
-  const items = inCategory.filter((i) => (rarity === 'all' || i.rarity === rarity) && (!isAffordableOnly || (level >= i.minLevel && funds >= priceOf(i))))
-  const isFiltered = rarity !== 'all' || isAffordableOnly
+  const isMany = inCategory.length > MANY
+  const q = query.trim().toLowerCase()
+  const items = sortItems(
+    inCategory.filter((i) => (rarity === 'all' || i.rarity === rarity) && (!isAffordableOnly || (level >= i.minLevel && funds >= priceOf(i))) && (!q || `${i.name} ${i.description}`.toLowerCase().includes(q))),
+    sort,
+  )
+  // 찾아 들어온 물건(도감 '어디서 사나요?')은 더 보기 너머에 있어도 보이게
+  const focusAt = focusId ? items.findIndex((i) => i.id === focusId) : -1
+  const shownN = isMany ? Math.max(limit, focusAt + 1) : items.length
+  const shown = items.slice(0, shownN)
+  const isFiltered = rarity !== 'all' || isAffordableOnly || q !== ''
+  // 거르기가 바뀌면 처음 묶음부터
+  const reset = <T,>(set: (v: T) => void) => (v: T) => (set(v), setLimit(STEP))
   const clear = () => {
     setRarity('all')
     setIsAffordableOnly(false)
+    setQuery('')
+    setLimit(STEP)
   }
   return (
     <div className="flex flex-col gap-4">
-      {category === 'furniture' && <PlacedList />}
       {(category === 'wallpaper' || category === 'floor') && <SurfaceSummary slot={category} total={inCategory.length} />}
+      {isMany && (
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+          <div className="relative min-w-0 flex-[1_1_220px] @min-[640px]/page:max-w-[360px]">
+            <SearchIcon aria-hidden className="text-muted-foreground pointer-events-none absolute top-1/2 left-4 z-10 size-4 -translate-y-1/2" />
+            <Input
+              type="search"
+              value={query}
+              onChange={(e) => reset(setQuery)(e.target.value)}
+              onKeyDown={(e) => e.key === 'Escape' && reset(setQuery)('')}
+              placeholder={t('v3shop.cat.search', { n: inCategory.length })}
+              aria-label={t('v3shop.cat.search', { n: inCategory.length })}
+              className="h-10 pl-10"
+            />
+          </div>
+          <span className="text-muted-foreground phone:text-base text-xs" aria-live="polite">
+            {t('v3shop.cat.count', { total: inCategory.length, n: shown.length })}
+          </span>
+        </div>
+      )}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap gap-2" role="group" aria-label={t('v3shop.filter.rarity')}>
           {RARITIES.map((r) => (
-            <Chip key={r} selected={rarity === r} onClick={() => setRarity(r)}>
-              {r === 'all' ? t('v3shop.filter.all') : RARITY_LABEL[r]}
+            <Chip key={r} selected={rarity === r} onClick={() => reset(setRarity)(r)}>
+              {r === 'all' ? t('v3shop.filter.all') : rarityText(r)}
             </Chip>
           ))}
         </div>
-        <Chip selected={isAffordableOnly} onClick={() => setIsAffordableOnly((v) => !v)}>
-          {isAffordableOnly && <CheckIcon aria-hidden />}
-          {t('v3shop.filter.affordable')}
-        </Chip>
+        <div className="flex flex-wrap items-center gap-2">
+          <Chip selected={isAffordableOnly} onClick={() => reset(setIsAffordableOnly)(!isAffordableOnly)}>
+            {isAffordableOnly ? <SquareCheckBigIcon aria-hidden /> : <SquareIcon aria-hidden />}
+            {t('v3shop.filter.affordable')}
+          </Chip>
+          {isMany && (
+            <NativeSelect value={sort} onChange={(e) => reset(setSort)(e.target.value as SortKey)} aria-label={t('v3shop.sort.label')} className={CHIP_SELECT}>
+              {SORTS.map((k) => (
+                <option key={k} value={k}>
+                  {t(SORT_LABEL[k])}
+                </option>
+              ))}
+            </NativeSelect>
+          )}
+        </div>
       </div>
+      {category === 'furniture' && <PlacedList />}
       {items.length > 0 ? (
-        <Grid>
-          {items.map((item) => (
-            <ItemCard key={item.id} item={item} isFocused={item.id === focusId} />
-          ))}
-        </Grid>
+        <>
+          <Grid>
+            {shown.map((item) => (
+              <ItemCard key={item.id} item={item} isFocused={item.id === focusId} />
+            ))}
+          </Grid>
+          {isMany && (
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-muted-foreground phone:text-base text-xs tabular-nums">{t('v3shop.cat.range', { n: shown.length, total: items.length })}</span>
+              {items.length > shown.length && (
+                <Button variant="secondary" onClick={() => setLimit(shownN + STEP)}>
+                  {t('v3shop.cat.more', { n: items.length - shown.length })}
+                </Button>
+              )}
+            </div>
+          )}
+        </>
       ) : (
         <Pane pad className="flex flex-col items-center gap-2 py-10 text-center">
           <b className="phone:text-lg text-base">{isFiltered ? t('v3shop.empty.title') : t('v3shop.empty.none')}</b>

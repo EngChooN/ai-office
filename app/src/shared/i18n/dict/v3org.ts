@@ -161,7 +161,7 @@ export default {
   'v3org.create.descTeam': { ko: '팀은 늘 함께 일하는 부서예요. 리더가 일을 받아 팀원에게 나눠요.', en: 'A team works together all the time. The leader takes work and shares it with members.', ja: 'チームはいつも一緒に働く部署です。リーダーが仕事を受けてメンバーに分けます。', zh: '团队是一直一起工作的部门。负责人接活后分给成员。' },
   'v3org.create.descProject': { ko: '프로젝트는 끝이 있는 일이에요. 여러 팀에서 사람을 모아요.', en: 'A project is work with an end. It gathers people from several teams.', ja: 'プロジェクトは終わりのある仕事です。複数のチームから人を集めます。', zh: '项目是有结束的工作，可以从多个团队召集成员。' },
   'v3org.create.descCheck': { ko: '마지막으로 확인하고 만들어요.', en: 'Check once more, then create.', ja: '最後に確認して作成します。', zh: '最后确认一下再创建。' },
-  'v3org.create.stepN': { ko: '{n}/{total}단계 · {name}', en: 'Step {n}/{total} · {name}', ja: '{n}/{total}ステップ · {name}', zh: '第 {n}/{total} 步 · {name}' },
+  'v3org.create.stepN': { ko: '{n}/{total} {name}', en: '{n}/{total} {name}', ja: '{n}/{total} {name}', zh: '{n}/{total} {name}' },
   'v3org.create.step.name': { ko: '이름', en: 'Name', ja: '名前', zh: '名称' },
   'v3org.create.step.people': { ko: '사람', en: 'People', ja: 'メンバー', zh: '成员' },
   'v3org.create.step.check': { ko: '확인', en: 'Check', ja: '確認', zh: '确认' },

@@ -2,7 +2,7 @@
 // 탭: '예약' · '실행 기록'(모든 예약의 최근 실행). 위 띠: 지금 실행 중(대화 보기·멈추기) / 오늘 실패(다시 시도). 많으면 찾기·켜짐/꺼짐/실패·담당·정렬.
 // 폰은 목록 1칸 → 상세 새 화면 + 아래 고정 [지금 실행][저장]
 import { useEffect, useMemo, useState } from 'react'
-import { PlusIcon, SearchIcon } from 'lucide-react'
+import { PlusIcon, SearchIcon, UsersIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Chip } from '@/components/ui/chip'
 import { Input } from '@/components/ui/input'
@@ -25,6 +25,8 @@ import { daysText, filterSchedules, fmtNext, isRunFailed, lastRunMark, lastRunWh
 
 type Tab = 'list' | 'log'
 type Sel = { kind: 'schedule'; id: string } | { kind: 'new' }
+/** 칩처럼 보이는 고르기 (시안 many 줄의 '담당: 전체'·'정렬: 다음 실행 순' 칩: 높이 40·13px 굵게, 폰 48·16) */
+const CHIP_SELECT = 'h-10 shrink-0 text-[13px] font-semibold phone:h-12 phone:text-base'
 /** 이보다 많으면 찾기·거르기·정렬 */
 const MANY = 8
 const STEP = 50
@@ -163,15 +165,19 @@ export function SchedulePage() {
                   {label}
                 </Chip>
               ))}
-              <NativeSelect value={owner} onChange={(e) => (setOwner(e.target.value), setLimit(STEP))} aria-label={t('v3sched.owner')}>
-                <option value="">{t('v3sched.ownerAll')}</option>
-                {[...new Set(schedules.map((s) => s.staffId))].map((id) => (
-                  <option key={id} value={id}>
-                    {t('v3sched.ownerIs', { name: staffOf(id)?.name ?? '—' })}
-                  </option>
-                ))}
-              </NativeSelect>
-              <NativeSelect value={sort} onChange={(e) => setSort(e.target.value as SortKey)} aria-label={t('v3sched.sort')}>
+              {/* 담당·정렬: 시안은 칩(.fchip)과 같은 알약 — 고르기는 기기 기본 목록 */}
+              <div className="relative shrink-0">
+                <UsersIcon aria-hidden className="pointer-events-none absolute top-1/2 left-4 z-10 size-4 -translate-y-1/2" />
+                <NativeSelect value={owner} onChange={(e) => (setOwner(e.target.value), setLimit(STEP))} aria-label={t('v3sched.owner')} className={cn(CHIP_SELECT, 'pl-10')}>
+                  <option value="">{t('v3sched.ownerAll')}</option>
+                  {[...new Set(schedules.map((s) => s.staffId))].map((id) => (
+                    <option key={id} value={id}>
+                      {t('v3sched.ownerIs', { name: staffOf(id)?.name ?? '—' })}
+                    </option>
+                  ))}
+                </NativeSelect>
+              </div>
+              <NativeSelect value={sort} onChange={(e) => setSort(e.target.value as SortKey)} aria-label={t('v3sched.sort')} className={CHIP_SELECT}>
                 <option value="next">{t('v3sched.sort.next')}</option>
                 <option value="time">{t('v3sched.sort.time')}</option>
                 <option value="name">{t('v3sched.sort.name')}</option>
@@ -284,9 +290,10 @@ export function SchedulePage() {
                       </div>
                     </div>
                   </button>
+                  {/* 스위치 + 켜짐/꺼짐 글자 (시안 .schedule-sw: 켜짐은 초록 트랙·초록 글자, 폰도 글자를 보인다) */}
                   <label className="text-muted-foreground phone:text-base flex shrink-0 items-center gap-2 py-3 pr-4 pl-2 text-xs font-semibold">
-                    <Switch checked={s.enabled} onCheckedChange={(v) => toggle(s, v)} aria-label={t('v3sched.switchLabel', { label: s.label })} />
-                    <span className={cn('phone:hidden', s.enabled && 'text-(--ok)')}>{t(s.enabled ? 'v3sched.badge.on' : 'v3sched.badge.off')}</span>
+                    <Switch checked={s.enabled} onCheckedChange={(v) => toggle(s, v)} aria-label={t('v3sched.switchLabel', { label: s.label })} className={cn(s.enabled && 'bg-(--ok)')} />
+                    <span aria-hidden className={cn(s.enabled && 'text-(--ok)')}>{t(s.enabled ? 'v3sched.sw.on' : 'v3sched.sw.off')}</span>
                   </label>
                 </div>
               )

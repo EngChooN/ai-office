@@ -218,7 +218,7 @@ export function ReviewTab({ staff, onAsked }: { staff: Staff; onAsked?: () => vo
 
   /** 남길 설명·검토 받으러 보내기 (고급) — 파일이 없어도 아직 안 올린 기록이 있으면 보인다 */
   const advanced = isHired && (hasFiles || changes.ahead > 0) && (
-    <AdvDetails note={t('v3tools.adv.keep')}>
+    <AdvDetails note={t('v3tools.adv.keep')} className={cn(hasFiles && 'phone:bg-(--surface-2)')}>
       <NotOnWindows reason={t('review.windowsNote')} detail={t('review.windowsNote.detail')} />
       {hasFiles && (
         <label className="flex flex-col gap-1.5">
@@ -327,7 +327,7 @@ export function ReviewTab({ staff, onAsked }: { staff: Staff; onAsked?: () => vo
 
           {/* 파일 목록 + 고른 파일의 바뀐 점 (넓은 패널은 나란히) */}
           <div className="grid min-w-0 gap-3 @min-[720px]/panel:grid-cols-2 @min-[720px]/panel:items-start">
-            <section aria-label={t('v3tools.files.title')} className="bg-(--surface-2) min-w-0 overflow-hidden rounded-(--r-in)">
+            <section aria-label={t('v3tools.files.title')} className="bg-(--surface-2) min-w-0 overflow-hidden rounded-(--r-in) phone:bg-(--surface) phone:rounded-(--r-card) phone:shadow-(--shadow-card)">
               <div className="flex items-center gap-2 px-4 py-2.5">
                 <h2 className="m-0 flex-1 text-base leading-6 font-bold">
                   {t('v3tools.files.title')} <span className="text-muted-foreground font-semibold">{files.length}</span>
@@ -359,14 +359,14 @@ export function ReviewTab({ staff, onAsked }: { staff: Staff; onAsked?: () => vo
                 </div>
                 <div>
                   <h3 className="m-0 mb-1 text-sm font-semibold phone:text-base">{t('v3tools.files.what')}</h3>
-                  <p className="bg-(--surface) m-0 rounded-(--r-in) px-3 py-2 text-sm leading-[22px] phone:text-base phone:leading-6">{sel.line}</p>
+                  <p className="bg-(--surface) m-0 rounded-(--r-in) px-3 py-2 phone:bg-(--surface-2) text-sm leading-[22px] phone:text-base phone:leading-6">{sel.line}</p>
                 </div>
-                <AdvDetails note={t('v3tools.files.codeAdv')}>
+                <AdvDetails note={t('v3tools.files.codeAdv')} className="phone:bg-(--surface-2)">
                   <p className="text-muted-foreground m-0 font-mono text-xs [overflow-wrap:anywhere] phone:text-sm">
                     <span className="selectable">{sel.path}</span> · +{sel.additions} −{sel.deletions}
                   </p>
                   {selDiff ? (
-                    <div className="bg-(--surface-2) selectable max-h-[420px] overflow-auto rounded-(--r-in) py-2 font-mono text-[11px] leading-4 phone:text-xs phone:leading-5">
+                    <div className="bg-(--surface-2) selectable max-h-[420px] overflow-auto rounded-(--r-in) py-2 phone:bg-(--surface) font-mono text-[11px] leading-4 phone:text-xs phone:leading-5">
                       {selDiff.split('\n').map((l, i) => (
                         <DiffLine key={i} line={l} />
                       ))}
