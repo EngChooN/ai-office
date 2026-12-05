@@ -107,7 +107,8 @@ export const BoardCard = memo(function BoardCard({ task, parent, subtasks, assig
   const reporters = badge === 'aggregating' ? planReporters(task, subtasks, (id) => staffAll.find((x) => x.id === id)?.name ?? '') : []
   const desc = badge === 'planPaused' ? t('wk.plan.pausedDesc') : reporters.length ? t('wk.plan.gatherDesc', { names: reporters.join('·') }) : null
   const showDetail = !desc && !prog && !run && Boolean(task.detail.trim()) && (state === 'queued' || state === 'working' || (state === 'awaitingUser' && badge !== 'planWaiting'))
-  const shadows = [isMine && 'inset 4px 0 0 var(--wait)', (failed || runFailed) && 'inset 4px 0 0 var(--err)', isFresh && 'inset 0 0 0 2px var(--ok)', isSelected && 'inset 0 0 0 2px var(--primary)', 'var(--shadow-card)'].filter(Boolean)
+  // 12-06 6단계: 대표 차례·실패의 왼쪽 색 띠는 없앴다 — 상태는 배지(WorkBadge)와 실패 상자가 알린다
+  const shadows = [isFresh && 'inset 0 0 0 2px var(--ok)', isSelected && 'inset 0 0 0 2px var(--primary)', 'var(--shadow-card)'].filter(Boolean)
   const style: CSSProperties = { boxShadow: shadows.join(',') }
 
   return (

@@ -8,7 +8,7 @@ import { decideOutcome, type DecideOutcome } from './decideOutcome'
 import { ApprovalSummary } from '../ApprovalSummary'
 import { Avatar } from '../StaffCard'
 import { useNow } from '../status'
-import { approvalImpactItems, ImpactList, useDeviceName } from '../staffPanel/parts'
+import { approvalImpactItems, ImpactList, StateBadge, useDeviceName } from '../staffPanel/parts'
 
 /** 답 하나에 펼쳐 보이는 결재 수 — 넘으면 '결재함에서 모두 보기 n건' */
 const SHOWN_MAX = 3
@@ -46,7 +46,11 @@ export function ApprovalCards({ ids }: { ids: string[] }) {
           )
         const { a, s } = hit
         return (
-          <div key={id} className="bg-(--surface-2) flex min-w-0 flex-col gap-2 rounded-(--r-in) py-3 pr-3 pl-4 shadow-[inset_4px_0_0_var(--wait)]">
+          <div key={id} className="bg-(--surface-2) flex min-w-0 flex-col gap-2 rounded-(--r-in) p-3">
+            {/* 12-06 6단계: 왼쪽 노란 띠 대신 직원 패널 결재 카드와 같은 상태 배지 */}
+            <StateBadge tone={a.questions ? 'question' : 'wait'} className="self-start">
+              {t(a.questions ? 'v2staff.appr.badgeQ' : 'v2staff.appr.badgeWait')}
+            </StateBadge>
             <div className="flex min-w-0 items-center gap-2">
               <Avatar avatar={s.avatar} name={s.name} teamId={s.teamId} className="size-5 shrink-0" />
               <b className="min-w-0 text-sm leading-5 font-semibold [overflow-wrap:anywhere] phone:text-base phone:leading-6">{t('v2sec.ask.title', { title: a.questions ? (a.questions[0]?.question ?? s.name) : approvalHeadline(a) })}</b>

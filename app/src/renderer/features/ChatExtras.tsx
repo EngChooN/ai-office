@@ -127,7 +127,7 @@ export const senderName = (from: string, staff: readonly Staff[]) => (from === '
 /** 말풍선 위 인용: 누르면 원래 메시지로. isStatic이면 누를 수 없는 표시용 (바탕화면 비서) */
 export function ReplyQuote({ reply, isMe, isStatic = false }: { reply: NonNullable<ChatMessage['replyTo']>; isMe: boolean; isStatic?: boolean }) {
   const staff = useOffice((s) => s.staff)
-  const cls = cn('mb-1 block w-full truncate rounded-md border-l-[3px] px-2 py-0.5 text-left text-[11px]', isMe ? 'border-primary-foreground/60 bg-primary-foreground/15' : 'border-primary bg-muted text-muted-foreground')
+  const cls = cn('mb-1 block w-full truncate rounded-md px-2 py-0.5 text-left text-[11px]', isMe ? 'bg-primary-foreground/15' : 'bg-muted text-muted-foreground')
   if (isStatic) return <div className={cls}>↩ {senderName(reply.from, staff)} · {reply.text}</div>
   return (
     <button
@@ -213,7 +213,7 @@ export function ReplyBar({ reply, onCancel }: { reply: { id: number; mode: 'repl
   if (!m) return null
   const name = senderName(m.from, staff)
   return (
-    <div className="border-primary bg-muted mb-2 flex items-center gap-2 rounded-md border-l-[3px] px-2 py-1 text-xs">
+    <div className="bg-muted mb-2 flex items-center gap-2 rounded-md px-2 py-1 text-xs">
       <ReplyIcon className="text-primary size-3.5 shrink-0" />
       <span className="shrink-0 font-medium">{t(reply.mode === 'redo' ? 'chat.reply.redoTo' : 'chat.reply.to', { name })}</span>
       <span className="text-muted-foreground min-w-0 truncate">· {m.text.replace(/\s+/g, ' ')}</span>
@@ -227,10 +227,10 @@ export function ReplyBar({ reply, onCancel }: { reply: { id: number; mode: 'repl
 // ── 3. 방 안 카드 (시안 chat.js .cc): 종합 보고 · 기획안 ─────────
 
 /** 방 안 카드 껍데기: 아이콘 + 제목 + 배지, 본문·버튼. 처리한 카드는 done 한 줄로 접고 '내용 펼치기 ▾'로 본문을 연다 */
-export function RoomCard({ icon, title, badge, isWait, done, isErr, children, foot, footClassName, className }: { icon: ReactNode; title: ReactNode; badge?: ReactNode; isWait?: boolean; done?: ReactNode; isErr?: boolean; children?: ReactNode; foot?: ReactNode; footClassName?: string; className?: string }) {
+export function RoomCard({ icon, title, badge, done, isErr, children, foot, footClassName, className }: { icon: ReactNode; title: ReactNode; badge?: ReactNode; done?: ReactNode; isErr?: boolean; children?: ReactNode; foot?: ReactNode; footClassName?: string; className?: string }) {
   const [isOpen, setIsOpen] = useState(false)
   return (
-    <div className={cn('bg-surface w-full max-w-[520px] min-w-0 overflow-hidden rounded-[20px] text-left shadow-[inset_0_0_0_1px_var(--line),var(--shadow-card)]', isWait && 'shadow-[inset_3px_0_0_var(--wait),inset_0_0_0_1px_var(--line),var(--shadow-card)]', className)}>
+    <div className={cn('bg-surface w-full max-w-[520px] min-w-0 overflow-hidden rounded-[20px] text-left shadow-[inset_0_0_0_1px_var(--line),var(--shadow-card)]', className)}>
       <div className="flex min-w-0 flex-wrap items-center gap-2 px-3.5 pt-3 pb-2">
         <span className="text-primary flex shrink-0 [&_svg]:size-[18px]">{icon}</span>
         <b className="min-w-0 flex-1 text-[15px] leading-[22px] [overflow-wrap:anywhere] max-md:text-base max-md:leading-6">{title}</b>
@@ -395,7 +395,6 @@ export function PlanNotice({ plan }: { plan: NonNullable<ChatMessage['plan']> })
       icon={<FileTextIcon />}
       title={title}
       badge={badge}
-      isWait={status === 'waiting'}
       foot={
         status === 'waiting' &&
         (isRevising ? (

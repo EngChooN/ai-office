@@ -219,7 +219,7 @@ function StartForm({ onClose }: { onClose: () => void }) {
               <div key={p} className="flex flex-col gap-2">
                 {option(p)}
                 {p === provider && status && !isPickedReady && (
-                  <div role="alert" className="border-err bg-err-bg ml-3 flex flex-col gap-2 rounded-r-in border-l-[3px] px-3 py-2.5">
+                  <div role="alert" className="bg-err-bg ml-3 flex flex-col gap-2 rounded-in px-3 py-2.5">
                     <b className="text-err text-sm max-md:text-base">! {t('talk.quick.needLogin', { engine: engineName(p) })}</b>
                     <span className="text-xs max-md:text-sm">{t('talk.quick.needLoginDesc', { other: engineName(other) })}</span>
                     <div className="flex flex-wrap gap-2">

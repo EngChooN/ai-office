@@ -426,13 +426,13 @@ export function EndMeetingButtons({ meetingId, className }: { meetingId: string;
   )
 }
 
-// 결정 상태별 색 (docs/specs/meeting-decisions-design.md 1절 매핑표) — 배경·좌측 보더·라벨
+// 결정 상태별 색 (docs/specs/meeting-decisions-design.md 1절 매핑표) — 연한 바탕·라벨. 12-06 6단계: 왼쪽 굵은 색 줄은 없애고 상태는 라벨 배지가
 const DECISION_STYLE: Record<DecisionState, { box: string; label: string }> = {
-  pending: { box: 'border-status-waiting bg-status-waiting/10', label: 'text-status-waiting bg-status-waiting/20' },
-  direct: { box: 'border-l-status-working bg-status-working/10', label: 'text-status-working bg-status-working/20' },
-  delegated: { box: 'border-l-primary bg-muted/40', label: 'text-primary bg-primary/15' },
-  ended: { box: 'border-l-status-idle bg-muted/40', label: 'text-muted-foreground bg-muted' },
-  unanswered: { box: 'border-l-status-idle bg-muted/40', label: 'text-muted-foreground bg-muted' },
+  pending: { box: 'bg-status-waiting/10', label: 'text-status-waiting bg-status-waiting/20' },
+  direct: { box: 'bg-status-working/10', label: 'text-status-working bg-status-working/20' },
+  delegated: { box: 'bg-muted/40', label: 'text-primary bg-primary/15' },
+  ended: { box: 'bg-muted/40', label: 'text-muted-foreground bg-muted' },
+  unanswered: { box: 'bg-muted/40', label: 'text-muted-foreground bg-muted' },
 }
 
 /** 결정 배지 문구 — decisionView().label은 요약·회의록용 한국어라 화면은 상태로 다시 만든다 */
@@ -462,7 +462,7 @@ export function DecisionBox({ meeting, decision }: { meeting: Meeting; decision:
   // 위임인데 결정자를 모르면(옛 데이터·아직 못 정함) 라벨을 덜 강조한다
   const labelClass = view.state === 'delegated' && !view.deciderName ? 'text-muted-foreground bg-primary/15' : style.label
   return (
-    <div className={cn('flex flex-col gap-2 rounded-lg border border-l-4 p-3 text-sm', style.box)}>
+    <div className={cn('flex flex-col gap-2 rounded-lg border p-3 text-sm', style.box)}>
       <div className="flex items-center gap-2 text-xs">
         <span className="min-w-0 flex-1">
           <span className="font-semibold"><DuoIcon name="ask" size={14} className="mr-1" />{decision.askedByName}</span>

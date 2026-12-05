@@ -168,7 +168,7 @@ function ApprovalCard({ approval: a, staff, isHired, onPress, onSettled }: { app
   }
   const offer = isHired ? alwaysApproveOffer(a, IS_REMOTE_SCREEN) : null
   return (
-    <article className="bg-(--surface-2) flex flex-col gap-2 rounded-(--r-in) py-3 pr-3 pl-4 shadow-[inset_4px_0_0_var(--wait)]">
+    <article className="bg-(--surface-2) flex flex-col gap-2 rounded-(--r-in) p-3">
       <div className="flex flex-wrap items-center gap-2">
         <StateBadge tone={a.questions ? 'question' : 'wait'}>{t(a.questions ? 'v2staff.appr.badgeQ' : 'v2staff.appr.badgeWait')}</StateBadge>
         <span className="text-muted-foreground text-xs phone:text-base">{t('v2staff.appr.waited', { time: formatElapsed(now - a.createdAt), device })}</span>

@@ -107,7 +107,7 @@ export function Missions({ view, onReload, onLedger }: { view: MissionsView; onR
         </Badge>
       )
     return (
-      <div key={m.key} className={cn('flex flex-wrap items-center gap-3 border-t border-(--line) px-4 py-3.5', st === 'can' && 'bg-(--wait-bg)/50 shadow-[inset_3px_0_0_var(--wait)]')}>
+      <div key={m.key} className={cn('flex flex-wrap items-center gap-3 border-t border-(--line) px-4 py-3.5', st === 'can' && 'bg-(--wait-bg)/50')}>
         <div className="min-w-0 flex-[1_1_220px]">
           <b className={cn('phone:text-base block text-sm leading-5 font-semibold [overflow-wrap:anywhere]', st === 'got' && 'text-muted-foreground')}>{m.label}</b>
           <span className="text-muted-foreground phone:text-base text-xs leading-[18px]">

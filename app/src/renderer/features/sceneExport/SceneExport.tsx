@@ -133,7 +133,7 @@ function RecordPanel() {
       role="status"
       aria-label={t('v3demo.rec.label')}
       className="phone:left-4 phone:right-4 phone:bottom-[110px] phone:w-auto phone:text-base fixed right-6 bottom-6 z-[60] flex w-[380px] max-w-[calc(100vw-32px)] flex-col gap-2 rounded-(--r-card) bg-(--surface) p-3 text-sm leading-5 text-foreground"
-      style={{ boxShadow: `inset 4px 0 0 ${isRecording ? 'var(--err)' : 'var(--primary)'}, var(--shadow-win)` }}
+      style={{ boxShadow: 'var(--shadow-win)' }}
     >
       <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
         {isRecording ? (
@@ -209,9 +209,9 @@ export function SceneExportNotice() {
       role="status"
       onMouseEnter={() => setIsHover(true)}
       onMouseLeave={() => setIsHover(false)}
-      // 실패는 왼쪽 빨간 줄(시안 녹화 판과 같은 판) — '저장하지 못했어요' + 이유 + [다른 폴더 고르기]
+      // 실패는 빨간 ! 아이콘과 빨간 제목(12-06 6단계: 왼쪽 빨간 줄 없앰) — '저장하지 못했어요' + 이유 + [다른 폴더 고르기]
       className="phone:text-base absolute bottom-14 left-1/2 z-20 flex w-[min(500px,calc(100%-24px))] -translate-x-1/2 flex-wrap items-center gap-x-3 gap-y-2 rounded-(--r-card) bg-(--surface) px-4 py-3 text-sm leading-5 text-foreground"
-      style={{ boxShadow: `${isOk ? '' : 'inset 4px 0 0 var(--err), '}var(--shadow-win)` }}
+      style={{ boxShadow: 'var(--shadow-win)' }}
     >
       {isOk && notice.size === 'ok' ? <CheckCircle2Icon className="size-5 shrink-0 text-(--ok)" /> : <AlertTriangleIcon className={cn('size-5 shrink-0', isOk ? 'text-(--wait)' : 'text-(--err)')} />}
       <div className="min-w-0 flex-[1_1_200px]">

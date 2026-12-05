@@ -74,13 +74,10 @@ export function PhaseBadge({ card, phase }: { card: SecretaryCard; phase: CardPh
   return <StateBadge tone={PHASE_TONE[phase]}>{phaseLabel(card, phase)}</StateBadge>
 }
 
-/** 카드 테두리: 기다림(노랑)·끝남(초록)·멈춤(빨강) 왼쪽 줄, 오래된 제안은 회색 바탕 (시안 .secretary-cc) */
+/** 카드 테두리: 가는 회색 선, 오래된 제안은 회색 바탕 (시안 .secretary-cc). 상태(기다림·끝남·멈춤)는 머리 배지(PhaseBadge)가 — 12-06 6단계: 왼쪽 색 띠 없앰 */
 export function cardFrameClass(phase: CardPhase) {
   return cn(
     'bg-card @container flex min-w-0 flex-col gap-3 rounded-(--r-in) p-4 text-sm leading-[22px] shadow-[inset_0_0_0_1px_var(--line)] phone:text-base phone:leading-6',
-    (phase === 'wait' || phase === 'stale') && 'shadow-[inset_4px_0_0_var(--wait),inset_0_0_0_1px_var(--line)]',
-    phase === 'ok' && 'shadow-[inset_4px_0_0_var(--ok),inset_0_0_0_1px_var(--line)]',
-    phase === 'err' && 'shadow-[inset_4px_0_0_var(--err),inset_0_0_0_1px_var(--line)]',
     (phase === 'old' || phase === 'cancelled' || phase === 'replaced' || phase === 'closed') && 'bg-(--surface-2)',
   )
 }

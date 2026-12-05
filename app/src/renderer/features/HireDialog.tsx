@@ -284,7 +284,7 @@ export function HireDialog() {
     const state = providers.status?.[p].state ?? 'unknown'
     const other = PROVIDERS.find((x) => x !== p && providers.status?.[x].state === 'ready')
     return (
-      <div role="alert" className="ml-3 flex min-w-0 flex-col gap-2 rounded-r-(--r-in) border-l-[3px] border-(--err) bg-(--err-bg) px-3 py-2.5">
+      <div role="alert" className="ml-3 flex min-w-0 flex-col gap-2 rounded-(--r-in) bg-(--err-bg) px-3 py-2.5">
         <b className="text-sm leading-5 text-(--err) phone:text-base phone:leading-6">{t('v3hire.fix.title', { name: PROVIDER_NAME[p] })}</b>
         <span className="text-xs leading-[18px] phone:text-base phone:leading-6">
           {t(FIX_REASON[state] ?? 'v3hire.fix.unknown', { name: PROVIDER_NAME[p] })} {t('v3hire.fix.next')}

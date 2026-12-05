@@ -88,7 +88,8 @@ function RowNoteLine({ rowKey }: { rowKey?: string }) {
 function useRowTone(rowKey?: string) {
   const note = useContext(SavedContext)?.notes[rowKey ?? '']
   if (!rowKey || !note) return ''
-  return note.kind === 'ok' ? 'bg-(--ok-bg) shadow-[inset_3px_0_0_var(--ok)]' : 'bg-(--err-bg) shadow-[inset_3px_0_0_var(--err)]'
+  // 12-06 6단계: 왼쪽 색 띠 없이 연한 바탕만 — 저장 결과는 행 안 글(RowNoteLine)이 알린다
+  return note.kind === 'ok' ? 'bg-(--ok-bg)' : 'bg-(--err-bg)'
 }
 
 // ── 틀 ──

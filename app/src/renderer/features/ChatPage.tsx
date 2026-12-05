@@ -824,7 +824,7 @@ function ApprovalCard({ link, pending, text, staffName, isQuick }: { link: ChatA
   const a = view.approval
   if (a.questions)
     return (
-      <RoomCard icon={<MessageCircleQuestionIcon />} title={t('talk.card.question')} badge={<Badge variant="wait">{t('talk.card.waitAnswer')}</Badge>} isWait>
+      <RoomCard icon={<MessageCircleQuestionIcon />} title={t('talk.card.question')} badge={<Badge variant="wait">{t('talk.card.waitAnswer')}</Badge>} >
         <QuestionBox approval={a} />
       </RoomCard>
     )
@@ -850,7 +850,6 @@ function PermitCard({ approval: a, staffName, isQuick }: { approval: Approval; s
           {t('talk.card.permitWait', { count: minutes })}
         </Badge>
       }
-      isWait
       // 빠른 대화의 폰 화면은 아래 고정 줄(QuickChatPage QuickActBar)에 승인·반려가 있어 카드에선 뺀다 (시안 quickchat.js .act.pc-only)
       footClassName={isQuick ? 'max-md:hidden' : undefined}
       foot={

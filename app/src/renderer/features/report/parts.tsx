@@ -80,7 +80,7 @@ export function LogLine({ time, kind, type, text, who, isSelected, isNew, onClic
       className={cn(
         'phone:min-h-12 phone:text-base phone:leading-6 flex w-full min-w-0 items-start gap-2 px-4 py-2 text-left text-[13px] leading-5',
         'focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-(--focus) focus-visible:outline-solid',
-        isSelected ? 'bg-(--fill) font-semibold shadow-[inset_3px_0_0_var(--primary)]' : isNew ? 'bg-(--sel) hover:bg-(--fill)' : 'hover:bg-(--fill)',
+        isSelected ? 'bg-(--fill) font-semibold shadow-[inset_0_0_0_1.5px_var(--primary)]' : isNew ? 'bg-(--sel) hover:bg-(--fill)' : 'hover:bg-(--fill)',
       )}
     >
       <time className="text-muted-foreground phone:w-12 w-10 shrink-0 tabular-nums">{time}</time>
