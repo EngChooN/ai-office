@@ -424,3 +424,70 @@ test('/v2/call claimDeviceToken 끊김 대비: 같은 QR 토큰으로 다시 부
     await svc.shutdown(10)
   }
 })
+
+// ── 기기 토큰은 앱을 다시 켜도 다시 바꿔 받지 못한다 · 새 QR을 내면 다시 받을 수 있다 ─────────
+
+/** 승인받은 휴대폰이 /v2/call claimDeviceToken으로 기기 토큰을 받고 끈다 — 저장된 설정과 기기 토큰을 돌려준다 */
+async function claimedConfig() {
+  const port = await freePort()
+  const { svc, token, config } = makeService(port, v2Deps)
+  try {
+    await svc.enable(port)
+    const qrToken = token()
+    await httpsPost(port, '/v2/call', qrToken, { method: 'hello', args: [{ capabilities: ['device-token'] }] })
+    assert.equal(svc.decideDevice(svc.status().deviceRequest!.id, true), true)
+    const claimed = await httpsPost(port, '/v2/call', qrToken, { method: 'claimDeviceToken', args: [] })
+    const device: string = claimed.body.result.token
+    assert.ok(device)
+    return { saved: config(), device }
+  } finally {
+    await svc.shutdown(10)
+  }
+}
+
+test('기기 토큰을 받은 뒤 앱을 다시 켜면(저장된 설정으로 다시 만들기) 기기 토큰을 또 바꿔 받지 못한다', { timeout: 20_000 }, async () => {
+  const { saved, device } = await claimedConfig()
+  assert.equal(saved.isDeviceToken, true, '기기 토큰으로 바뀐 사실이 저장된다')
+  const port = await freePort()
+  const { svc, guard } = makeService(port, v2Deps, { ...saved, port })
+  try {
+    assert.equal(guard().current.isDeviceToken, true, '다시 켠 guard도 기기 토큰인 줄 안다')
+    assert.deepEqual(guard().check(device, IP, Date.now()), { ok: true, slot: 'phone' }, '기기 토큰은 그대로 통과')
+    assert.equal(guard().claimPhoneToken(device, IP, Date.now()), null, '다시 켠 뒤에도 기기 토큰은 다시 바꿔 받지 못한다')
+    await svc.enable(port)
+    const twice = await httpsPost(port, '/v2/call', device, { method: 'claimDeviceToken', args: [] })
+    assert.equal(twice.body.error, 'scope_denied')
+  } finally {
+    await svc.shutdown(10)
+  }
+})
+
+test('기기 토큰을 받은 뒤 새 QR을 다시 만들면 isDeviceToken이 지워지고, 새 QR 토큰은 승인 뒤 다시 기기 토큰으로 바꿔 받을 수 있다 (다시 켜도 그대로)', { timeout: 20_000 }, async () => {
+  const { saved } = await claimedConfig()
+  const port = await freePort()
+  const first = makeService(port, v2Deps, { ...saved, port })
+  let reopenedSaved!: RemoteConfig
+  try {
+    await first.svc.regenerate()
+    assert.ok(!first.config().isDeviceToken, '새 QR을 내면 저장된 isDeviceToken이 지워진다')
+    assert.ok(!first.guard().current.isDeviceToken)
+    reopenedSaved = first.config()
+  } finally {
+    await first.svc.shutdown(10)
+  }
+  // 새 QR을 낸 뒤 다시 켜도 기기 토큰으로 잘못 알지 않는다
+  const { svc, token, guard } = makeService(port, v2Deps, reopenedSaved)
+  try {
+    assert.ok(!guard().current.isDeviceToken)
+    await svc.regenerate()
+    const qrToken = token()
+    const pending = guard().check(qrToken, IP, Date.now())
+    assert.equal(pending.ok ? 'ok' : pending.code, 'approval_pending')
+    assert.equal(svc.decideDevice(svc.status().deviceRequest!.id, true), true)
+    const device = guard().claimPhoneToken(qrToken, IP, Date.now())
+    assert.ok(device && device !== qrToken, '새 QR 토큰은 다시 기기 토큰으로 바꿔 받는다')
+    assert.equal(guard().current.isDeviceToken, true)
+  } finally {
+    await svc.shutdown(10)
+  }
+})

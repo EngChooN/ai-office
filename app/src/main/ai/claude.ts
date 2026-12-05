@@ -66,7 +66,10 @@ function toContent(text: string, attachments: Attachment[]): SDKUserMessage['mes
 }
 
 /** 비서 질문 + 대표가 붙인 그림 → 메시지 하나짜리 입력 (그림은 직원 대화처럼 이미지 블록으로 — 크기·종류는 비서가 미리 거른다).
- *  입력이 끝나도 SDK가 답(result)을 다 받을 때까지 기다렸다 닫는다 (canUseTool이 있어 양방향) */
+ *  메시지 하나를 내고 바로 끝나도 된다: SDK(0.3.304, sdk.mjs Query.streamInput)는 입력을 다 읽은 뒤
+ *  hasBidirectionalNeeds()(canUseTool·SDK MCP 서버·hooks 등)면 waitForRunEnd()로 run이 끝날 때(result 뒤 idle, 또는 중단·정리)까지
+ *  기다렸다가 transport.endInput()으로 stdin을 닫는다. 비서는 canUseTool·SDK MCP를 넘기므로 결재·도구 제어 응답이 끊기지 않는다.
+ *  SDK를 올리면 이 동작이 그대로인지 다시 확인할 것 */
 async function* secretaryInput(text: string, images: { path: string; mime: string }[]): AsyncGenerator<SDKUserMessage> {
   const blocks = images
     .filter((a) => (IMAGE_TYPES as readonly string[]).includes(a.mime))

@@ -322,7 +322,8 @@ export class RemoteService {
     const pa = this.deps.phoneApproval
     const gate = pa ? { isApproved: this.config.isTokenUsed, ...(typeof pa === 'object' ? pa : {}), onEvent: (e: PhoneGateEvent) => this.onPhoneGate(e) } : null
     // 알림은 종류마다 10분에 한 번 (AuthGuard가 합쳐서 부른다) — count는 그 사이 합친 횟수
-    return new AuthGuard({ tokenHash: this.config.tokenHash, revoked: this.config.revoked, peers: this.config.peers ?? [] }, (scope, until, count) => {
+    // 기기 토큰으로 바뀐 사실도 넘긴다 — 빠지면 앱을 다시 켠 뒤 이미 바뀐 기기 토큰을 claim으로 또 바꿀 수 있다
+    return new AuthGuard({ tokenHash: this.config.tokenHash, revoked: this.config.revoked, peers: this.config.peers ?? [], ...(this.config.isDeviceToken ? { isDeviceToken: true } : {}) }, (scope, until, count) => {
       const at = new Date(until).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' })
       if (scope === 'global')
         this.deps.alert('⚠️ 원격 접속 실패가 많아요', `여러 곳에서 틀린 열쇠로 ${count}번 이상 연결하려 했어요. 내가 한 일이 아니라면 휴대폰 연결을 끄거나 QR을 다시 만들어 주세요.`)
@@ -410,7 +411,9 @@ export class RemoteService {
   }
 
   private save() {
-    this.config = { ...this.config, ...this.guard.current, isTokenUsed: this.config.isTokenUsed || this.guard.isTokenUsed }
+    // isDeviceToken은 guard 상태 그대로 — 새 QR(rotate)은 그 값을 빼므로, 예전 config의 true가 펼치기로 남지 않게 먼저 뺀다
+    const { isDeviceToken: _stale, ...rest } = this.config
+    this.config = { ...rest, ...this.guard.current, isTokenUsed: this.config.isTokenUsed || this.guard.isTokenUsed }
     this.deps.saveConfig(this.config)
     this.deps.changed()
   }
