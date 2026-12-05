@@ -244,8 +244,8 @@ export function HireDialog() {
     const title = firstLine.length > TITLE_MAX ? `${firstLine.slice(0, TITLE_MAX)}…` : firstLine
     const detail = title === text ? '' : text
     try {
-      await window.office.createTask({ title, detail, teamId: form.teamId ?? null, assigneeId: staffId, start: true })
-      showToast({ kind: 'ok', title: t('v3hire.toast.hired', { name }), desc: t('v3hire.toast.started', { title }) })
+      const task = await window.office.createTask({ title, detail, teamId: form.teamId ?? null, assigneeId: staffId, start: true })
+      showToast({ kind: 'ok', title: t('v3hire.toast.hired', { name }), desc: t('v3hire.toast.started', { title }), taskId: task.id })
     } catch {
       showToast({ kind: 'err', title: t('v3hire.toast.taskFail'), desc: t('v3hire.toast.taskFailDesc'), actions: [{ label: t('v3hire.toast.board'), onClick: () => setView('board') }] })
     }

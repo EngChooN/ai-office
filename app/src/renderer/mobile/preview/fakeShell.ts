@@ -252,6 +252,9 @@ const snapshot = {
     ],
   },
 } as unknown as OfficeSnapshot
+// 캡처용: lang=ko(화면 언어만 한국어) · tips=0(한 번만 보이는 안내 끄기)
+if (params.get('lang')) snapshot.settings = { ...snapshot.settings, language: params.get('lang') as Lang }
+if (params.get('tips') === '0') snapshot.settings = { ...snapshot.settings, isHintsOff: true }
 
 // 시안 대조 촬영용 상태 (compare-stage3)
 // many=1: 매뉴얼·팀·예약이 많은 회사 · know=1: 지식 · files=1: 직원이 바꾼 파일 · upd=1: 새 버전 있음 · calm=1: 기다리는 일 없음(사무실 지도 먼저)

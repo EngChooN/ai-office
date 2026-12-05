@@ -198,7 +198,7 @@ function AssignDialog() {
       await window.office.updateTask(task.id, { assigneeId: pick })
       if (isStart) await window.office.assignTask(task.id, pick)
     })
-    if (isStart && who) showToast(t('wk.toast.started', { name: who.name }))
+    if (isStart && who) showToast({ title: t('wk.toast.started', { name: who.name }), desc: task.title, taskId: task.id })
   }
   return (
     <WorkDialog

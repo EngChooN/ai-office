@@ -6,6 +6,7 @@ import path from 'node:path'
 import { app, BrowserWindow, ipcMain, nativeTheme, webContents } from 'electron'
 import { openLinksInBrowser } from '../externalLinks'
 import { WORKSPACE_COLOR_HEX } from '../../shared/workspace.ts'
+import { MAC_TRAFFIC_LIGHTS } from '../../shared/uiTheme.ts'
 import { createWorkspaceStore } from './workspaceStore.ts'
 import { createWindowHub, type HubWindow } from './workspaceWindows.ts'
 import { createArtifactViews } from './artifactViews.ts'
@@ -80,7 +81,7 @@ export function createWorkspaces(deps: WorkspacesDeps) {
         title: store.get(workspaceId)?.name ?? 'AI Office',
         show: false,
         // 윈도우 창 버튼 영역도 그 PC 색으로 (이 PC 창과 구분)
-        ...(deps.isWindows ? { titleBarStyle: 'hidden', titleBarOverlay: { color, symbolColor: '#ffffff', height: 44 } } : { titleBarStyle: 'hiddenInset' }),
+        ...(deps.isWindows ? { titleBarStyle: 'hidden', titleBarOverlay: { color, symbolColor: '#ffffff', height: 44 } } : { titleBarStyle: 'hiddenInset', trafficLightPosition: MAC_TRAFFIC_LIGHTS }),
         backgroundColor: deps.background(),
         // 숨은 원격 창은 그림을 멈춰 CPU를 아낀다 (이 PC 창은 사무실 애니메이션 때문에 끈다)
         webPreferences: { preload: deps.preloadPath, partition, backgroundThrottling: true, contextIsolation: true, sandbox: true },

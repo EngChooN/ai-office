@@ -37,7 +37,7 @@ import { configureAi } from './ai'
 import { codexBinaryPath } from './ai/codex'
 import { refreshCodexAssets } from './ai/codexAssets'
 import { lastProviderStatus, providerStatus } from './setup'
-import { effectiveMode, WINDOW_BG, type UiMode } from '../shared/uiTheme'
+import { effectiveMode, MAC_TRAFFIC_LIGHTS, WINDOW_BG, type UiMode } from '../shared/uiTheme'
 import { errorLog } from './errorLog'
 import { createWorkspaces, type Workspaces } from './workspace/index.ts'
 
@@ -281,8 +281,8 @@ function createWindow(isHidden = false) {
     minHeight: 680,
     title: 'AI Office',
     show: !isHidden,
-    // 맥은 신호등만 남기고, 윈도우는 오른쪽 위 창 버튼을 상단 바(App.tsx header h-[44px], 테마 간격과 무관한 고정값) 위에 겹쳐 그린다 (색은 지금 모드의 --background, shared/uiTheme.ts WINDOW_BG)
-    ...(IS_WINDOWS ? { titleBarStyle: 'hidden', titleBarOverlay: { color: windowColors().background, symbolColor: windowColors().symbol, height: 44 } } : { titleBarStyle: 'hiddenInset' }),
+    // 맥은 신호등만 남기고(창 맨 위 44px 줄 가운데), 윈도우는 오른쪽 위 창 버튼을 맨 위 줄(App.tsx h-11, 테마 간격과 무관한 고정값) 위에 겹쳐 그린다 (색은 지금 모드의 --background, shared/uiTheme.ts WINDOW_BG)
+    ...(IS_WINDOWS ? { titleBarStyle: 'hidden', titleBarOverlay: { color: windowColors().background, symbolColor: windowColors().symbol, height: 44 } } : { titleBarStyle: 'hiddenInset', trafficLightPosition: MAC_TRAFFIC_LIGHTS }),
     backgroundColor: windowColors().background,
     // 다른 창에 가려져도 사무실 애니메이션·상태 갱신이 멈추지 않게 한다
     webPreferences: { preload: path.join(__dirname, 'preload.cjs'), backgroundThrottling: false },

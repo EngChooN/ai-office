@@ -28,7 +28,7 @@ import { LoadErrorBoundary } from '@/components/load-error-boundary'
 import { useLayout } from '@/layout/useLayout'
 import { useLang } from '@/lib/i18n'
 import { connectOffice, useOffice, useWorkMode } from './store'
-import { ToastHost } from '@/lib/toast'
+import { Island, ToastHost } from '@/lib/toast'
 import { NewTaskDialog } from '@/features/work/NewTaskDialog'
 import { WorkDialogs } from '@/features/work/WorkDialogs'
 import { pruneDrafts } from '@/lib/drafts'
@@ -129,17 +129,17 @@ function DesktopShell({ children }: { children?: React.ReactNode }) {
   const isLoaded = useOffice((s) => s.isLoaded)
   const isWorkMode = useWorkMode()
 
-  // 시안(kit.js R.shell): 맨 위 막대 없이 로고·메뉴는 왼쪽 메뉴판, 본문 제목은 위에서 바로 시작한다.
-  // 옛 위 막대의 로고·잔액·사용량·연습 표시·도움말·자동 승인·확인 필요·찾기(⌘K)·직원 추가는 메뉴판(Sidebar) 위·아래로 옮겼다.
-  // 창 끌기: 맥은 메뉴판 맨 위 줄(신호등 자리)·로고 줄 빈 곳과 본문 맨 위 12px 줄. 윈도우는 오른쪽 위 창 버튼(main titleBarOverlay height 44)이
-  // 본문·직원 패널 버튼을 덮지 않게 맨 위 44px을 끄는 줄로 남긴다. 안드로이드 태블릿은 끌 창이 없어 줄을 두지 않는다
+  // 12-06 2단계 나안(두 줄 머리): 첫 줄은 창 맨 위 44px 줄 — 왼쪽 맥 신호등(main trafficLightPosition으로 이 줄 가운데에 맞춤)·
+  // 오른쪽 윈도우 창 버튼(titleBarOverlay height 44) 자리를 비우고, 가운데에 알림 알약(Island)을 둔다. 빈 곳은 창 끌기.
+  // 둘째 줄은 각 화면의 제목(방 이름·페이지 제목) — 메뉴판·본문·직원 패널은 이 줄 아래에서 시작한다
   return (
     <div className="flex h-full flex-col">
-      <div aria-hidden className="hidden h-[44px] shrink-0 [-webkit-app-region:drag] win:block" />
+      <div className="relative h-11 shrink-0 [-webkit-app-region:drag]">
+        <Island />
+      </div>
       <div className="relative flex min-h-0 flex-1 overflow-hidden">
         <Sidebar />
         <main className="flex min-h-0 min-w-0 flex-1 flex-col">
-          <div aria-hidden className="h-3 shrink-0 [-webkit-app-region:drag] win:hidden android:h-1" />
           {/* 다른 PC 화면(원격 창)일 때만: 'OO의 사무실을 보는 중' 띠와 끊김 안내 */}
           <PcWindowBand />
           {/* 데모데이 진행 중 띠 (시안 shell demoday-live: 본문 맨 위, 가리지 않고 자리를 차지). 업무 모드에선 숨김 */}

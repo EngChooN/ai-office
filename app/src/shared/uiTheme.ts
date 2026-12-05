@@ -31,6 +31,9 @@ export function sanitizeUi(raw: { uiMode?: unknown } | null | undefined): { uiMo
 /** 첫 페인트 전에 index.html 인라인 스크립트가 읽는 캐시 키 — 값: { mode } */
 export const UI_THEME_CACHE_KEY = 'office.uiTheme'
 
+/** 맥 신호등 자리 — 창 맨 위 44px 줄(App.tsx, 12-06 2단계 나안 두 줄 머리)의 세로 가운데에 오게 (단추 지름 약 14) */
+export const MAC_TRAFFIC_LIGHTS = { x: 16, y: 15 }
+
 /** 창 배경색(첫 페인트 전 깜빡임 방지·윈도우 제목 표시줄) — index.css 토큰의 --page·--text와 같은 값.
  *  다크는 시안(dark-tokens.md) 바탕 #111216·글자 #F2F3F7 */
 export const WINDOW_BG: Record<ResolvedMode, { background: string; symbol: string }> = {

@@ -3,6 +3,7 @@ import './fakeShell'
 import '../main'
 import { useOffice, type View } from '@/store'
 import { useMobileUi } from '../ui'
+import { showToast } from '@/lib/toast'
 
 const p = new URLSearchParams(location.search)
 // 첫 스냅샷이 들어온 뒤
@@ -37,3 +38,19 @@ if (p.get('upgrade') === '1') {
     createRoot(host).render(createElement(RemoteUpgradeNotice))
   })
 }
+
+// 맥 창처럼 보기 (mac=1): 신호등 세 점을 창 맨 위 44px 줄의 자리(main MAC_TRAFFIC_LIGHTS)에 그려 두 줄 머리를 확인한다
+if (p.get('mac') === '1') {
+  const lights = document.body.appendChild(document.createElement('div'))
+  lights.style.cssText = 'position:fixed;left:16px;top:15px;z-index:9999;display:flex;gap:8px;pointer-events:none'
+  for (const c of ['#ff5f57', '#febc2e', '#28c840']) lights.appendChild(document.createElement('i')).style.cssText = `width:12px;height:12px;border-radius:50%;background:${c};box-shadow:inset 0 0 0 .5px rgba(0,0,0,.2)`
+}
+
+// 알림 알약 캡처용 (toast=ok|err|line): 1초 뒤 알림을 띄운다
+const toastKind = p.get('toast')
+if (toastKind)
+  setTimeout(() => {
+    if (toastKind === 'line') showToast('업무를 추가했어요')
+    else if (toastKind === 'err') showToast({ kind: 'err', title: '업무를 보내지 못했어요', desc: '연결을 확인하고 다시 보내 주세요', actions: [{ label: '다시 보내기', onClick: () => {} }] })
+    else showToast({ kind: 'ok', title: '검토를 마쳤어요', desc: '‘사무실만 봐도 일이 보이게’ 업무가 완료로 옮겨졌어요', taskId: useOffice.getState().tasks[0]?.id })
+  }, 1000)

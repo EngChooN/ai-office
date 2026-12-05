@@ -128,13 +128,11 @@ export function Sidebar() {
 
   return (
     // 시안 .side: 왼쪽·위·아래 12 띄운 유리 메뉴판(큰 판 모서리). 폭 176(넓은 PC 208), 좁은 창(1024 미만)은 아이콘+짧은 이름 72
-    // 윈도우는 위 44px 끄는 줄(App) 아래에서 시작한다
+    // 창 맨 위 44px 줄(App — 신호등·알림 알약) 아래에서 시작한다
     <nav
       aria-label={t('sidebar.label')}
-      className="sidebar glass glass-strong rounded-card mt-3 mb-3 ml-3 flex min-h-0 w-[176px] shrink-0 flex-col gap-0.5 overflow-hidden px-2 pb-2 win:mt-0 win:pt-3 android:pt-3 min-[1400px]:w-[208px] max-[1023px]:w-[72px]"
+      className="sidebar glass glass-strong rounded-card mb-3 ml-3 flex min-h-0 w-[176px] shrink-0 flex-col gap-0.5 overflow-hidden px-2 pt-3 pb-2 min-[1400px]:w-[208px] max-[1023px]:w-[72px]"
     >
-      {/* 맥 신호등 버튼이 앉는 자리 — 창 끌기 */}
-      <div aria-hidden className="h-6 shrink-0 [-webkit-app-region:drag] win:hidden android:hidden" />
       {/* 로고(시안 .brand). 빈 곳은 창 끌기, 연결 PC가 있으면 이름 ▾로 PC를 바꾼다 */}
       <div className="mb-1 flex h-10 shrink-0 items-center gap-2 px-3 [-webkit-app-region:drag] max-[1023px]:justify-center max-[1023px]:px-0">
         <span aria-hidden className="bg-primary flex size-7 shrink-0 items-center justify-center rounded-[9px] text-xs font-extrabold text-white">

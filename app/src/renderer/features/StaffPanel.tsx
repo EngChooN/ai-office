@@ -596,7 +596,7 @@ function ReviewRow({ task }: { task: Task }) {
     setIsBusy(true)
     try {
       await job()
-      showToast({ title: t(done), desc: task.title })
+      showToast({ title: t(done), desc: task.title, taskId: task.id })
       setIsRework(false)
       setFeedback('')
     } catch {

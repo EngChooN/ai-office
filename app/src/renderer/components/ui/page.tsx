@@ -1,5 +1,4 @@
 import * as React from 'react'
-import { ToastBand } from '@/lib/toast'
 import { cn } from '@/lib/utils'
 
 /**
@@ -8,7 +7,6 @@ import { cn } from '@/lib/utils'
  * fill: 본문이 남은 높이를 꽉 채우고 스크롤을 스스로 맡는 화면(업무 보드·비서 등) — 틀은 스크롤하지 않는다.
  * 폰: 위 막대가 화면 이름을 보여 주므로 머리에는 버튼만 남긴다. 위 막대·아래 탭 밑으로 지나가게 --phone-head/--phone-foot만큼 비운다(PhoneShell)
  * isPhoneHeadHidden: 폰에서 머리에 보일 버튼이 없을 때(찾기 칸을 접은 화면 등) 빈 머리 자리를 없앤다
- * toastBand: 알림을 떠 있는 카드 대신 본문 맨 위 띠로 받는 화면(업무 보드). 띠는 페이지 제목 위에 둔다 (시안 kit.js R.shell: main 안 takeToasts() 다음에 phead)
  */
 /** 묶음 탭 줄(직원 목록/팀 구성 · 설정/업데이트 소식 · 결과물/하루 기록). PC 틀(App)이 넣어 주면 제목 아래에 그린다 (시안: 제목이 맨 위, 전환은 그 아래).
  *  폰 틀은 넣지 않는다 — 폰은 위 막대가 제목을 맡고 탭 줄은 PhoneShell이 그 아래에 둔다 */
@@ -21,7 +19,6 @@ function Page({
   actions,
   className,
   fill = false,
-  toastBand = false,
   isPhoneHeadHidden = false,
   children,
 }: {
@@ -30,7 +27,6 @@ function Page({
   actions?: React.ReactNode
   className?: string
   fill?: boolean
-  toastBand?: boolean
   isPhoneHeadHidden?: boolean
   children: React.ReactNode
 }) {
@@ -56,7 +52,6 @@ function Page({
       )}
     >
       {/* 알림이 있을 때만 그린다(없으면 빈 자리도 없다). 머리(sticky)보다 먼저라 내리면 띠는 같이 올라가고 머리만 붙어 남는다 */}
-      {toastBand && <ToastBand className="shrink-0 px-6 pt-4 phone:px-4 phone:pt-2 short:pt-1.5" />}
       <header
         ref={headRef}
         className={cn(

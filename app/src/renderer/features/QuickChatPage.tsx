@@ -352,8 +352,8 @@ function transcript(messages: ChatMessage[], staffName: string, max: number) {
 /** 업무로 만들기: 대화 제목·내용으로 업무 카드를 만든다 (업무 보드에 생기고, 보고·결과물에 남는다) */
 async function makeTask(s: Staff, messages: ChatMessage[]) {
   try {
-    await window.office.createTask({ title: quickTitleOf(s), detail: `${t('talk.quick.taskFrom')}\n\n${transcript(messages, engineName(s.provider), 4000)}`, teamId: null })
-    showToast({ kind: 'ok', title: t('talk.quick.taskMade'), desc: quickTitleOf(s), actions: [{ label: t('talk.quick.toBoard'), onClick: () => useOffice.getState().setView('board') }] })
+    const task = await window.office.createTask({ title: quickTitleOf(s), detail: `${t('talk.quick.taskFrom')}\n\n${transcript(messages, engineName(s.provider), 4000)}`, teamId: null })
+    showToast({ kind: 'ok', title: t('talk.quick.taskMade'), desc: quickTitleOf(s), taskId: task.id, actions: [{ label: t('talk.quick.toBoard'), onClick: () => useOffice.getState().setView('board') }] })
   } catch {
     showToast({ kind: 'err', title: t('talk.quick.taskFail') })
   }

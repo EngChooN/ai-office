@@ -15,4 +15,7 @@ export default {
   'sidebar.label': { ko: '주요 메뉴', en: 'Main menu', ja: 'メインメニュー', zh: '主菜单' },
   'shell.newTask': { ko: '새 업무', en: 'New task', ja: '新しい業務', zh: '新任务' },
   'toast.close': { ko: '닫기', en: 'Close', ja: '閉じる', zh: '关闭' },
+  'island.working': { ko: '{n}명 일하는 중', en: '{n} working', ja: '{n}人が作業中', zh: '{n}人工作中' },
+  'island.idle': { ko: '모두 쉬는 중', en: 'All idle', ja: '全員待機中', zh: '全员空闲' },
+  'island.toBoard': { ko: '업무 보드 보기', en: 'Open the task board', ja: '業務ボードを見る', zh: '查看任务看板' },
 } satisfies Record<string, { ko: string; en: string; ja: string; zh: string }>

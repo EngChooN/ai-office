@@ -129,7 +129,7 @@ export function NewTaskDialog() {
     if (res.ok) {
       setWho('')
       setLabId('')
-      showToast(isStart && target ? t('wk.toast.started', { name: target.name }) : t('wk.toast.added'))
+      showToast({ title: isStart && target ? t('wk.toast.started', { name: target.name }) : t('wk.toast.added'), desc: res.task.title, taskId: res.task.id })
     } else {
       setTitle((v) => keepNewer(v, kept.title))
       setDetail((v) => keepNewer(v, kept.detail))

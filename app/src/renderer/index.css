@@ -660,3 +660,22 @@ html:not([data-layout='phone']) :is(.page-actions, .pc-header) [data-slot='butto
 html[data-mode='dark'] .bg-primary.text-primary-foreground:not(:disabled, .bubble-me) { background-color: var(--primary-fill); }
 html[data-mode='dark'] .bg-primary.text-primary-foreground:not(:disabled, .bubble-me):hover { background-color: var(--primary-fill-hover); }
 html[data-mode='dark'] .bg-primary.text-primary-foreground:not(:disabled, .bubble-me):active { background-color: var(--primary-fill-press); }
+
+/* ===== 창 머리 가운데 알약 (12-06 1·2단계 A안·나안: 다이나믹 아일랜드식) =====
+   평소엔 작은 검은 알약, 알림이 오면 가운데에서 늘어난다. 밝은·어두운 화면 모두 검은 알약(애플 아일랜드처럼) */
+.island {
+  --island-ok: #63d69b;
+  --island-err: #ff8580;
+  --island-progress: #7fb2ff;
+  --island-link: #8ec0ff;
+  background: #1c1e25;
+  color: #fff;
+}
+[data-mode='dark'] .island { background: #000; box-shadow: inset 0 0 0 1px rgba(255,255,255,.12), var(--shadow-win); }
+.island-grow { animation: island-grow .42s cubic-bezier(.2,.9,.25,1.05); transform-origin: 50% 0; }
+@keyframes island-grow {
+  from { opacity: .4; transform: scale(.32, .6); border-radius: 999px; }
+  60% { opacity: 1; }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) { .island-grow { animation: none; } }
