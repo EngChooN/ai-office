@@ -83,6 +83,24 @@ fun OutlineButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifi
     ) { Text(text, style = Type.button, textAlign = TextAlign.Center) }
 }
 
+/** 보조 버튼: 옅은 회색 채움 + 파란 글자 (시안 .btn.secondary — 테두리 없음) */
+@Composable
+fun SecondaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
+    val c = Office.colors
+    Button(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = modifier.heightIn(min = 48.dp),
+        shape = Radius.lg,
+        contentPadding = ButtonPadding,
+        elevation = null,
+        colors = ButtonDefaults.buttonColors(
+            containerColor = c.fill, contentColor = c.primary,
+            disabledContainerColor = c.fill, disabledContentColor = c.primary.copy(alpha = 0.5f),
+        ),
+    ) { Text(text, style = Type.button, textAlign = TextAlign.Center) }
+}
+
 @Composable
 fun DangerOutlineButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val c = Office.colors

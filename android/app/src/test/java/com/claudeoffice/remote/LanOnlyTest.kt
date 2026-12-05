@@ -88,7 +88,7 @@ class LanOnlyTest {
         val banned = listOf("문 번호", "공유기", "포트", "router", "port", "ルーター", "ポート", "路由器", "端口")
         for (dir in listOf("values", "values-en", "values-ja", "values-zh-rCN")) {
             val m = load(dir)
-            for (k in listOf("state_connfail_unreach_lo", "state_unreach_body_lo", "qr_unreach_default_lo", "tried_lan")) {
+            for (k in listOf("state_connfail_unreach_lo", "state_unreach_body_lo", "tried_lan")) {
                 val v = m.getValue(k)
                 assertTrue("$dir $k 없음", v.isNotBlank())
                 assertTrue("$dir $k 에 금지 문구", banned.none { v.contains(it, ignoreCase = true) })

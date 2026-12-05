@@ -40,6 +40,8 @@ data class OfficeColors(
     val statusError: Color,
     /** 상태 보드 '재검토 필요' 파랑 (데스크톱 --status-rereview) */
     val statusReReview: Color,
+    /** 보조 버튼 채움 — 옅은 반투명 회색 (시안 --fill) */
+    val fill: Color = Color(0x1F767680),
 )
 
 val DarkTokens = OfficeColors(
@@ -51,8 +53,8 @@ val DarkTokens = OfficeColors(
     outlineInput = Color(0xFF2E333B),
     onSurface = Color(0xFFF2F2F2),
     onSurfaceMuted = Color(0xFF999FA8),
-    primary = Color(0xFFF0834E),
-    onPrimary = Color(0xFF190F0A),
+    primary = Color(0xFF80B6FF),
+    onPrimary = Color(0xFF101A2B),
     statusWorking = Color(0xFF3FC168),
     statusWaiting = Color(0xFFEDB417),
     statusWaitingFill = Color(0xFFEDB417),
@@ -60,6 +62,7 @@ val DarkTokens = OfficeColors(
     statusIdle = Color(0xFF88909C),
     statusError = Color(0xFFF14445),
     statusReReview = Color(0xFF5CC8FF),
+    fill = Color(0x1FBEC5D7),
 )
 
 val LightTokens = OfficeColors(
@@ -71,7 +74,7 @@ val LightTokens = OfficeColors(
     outlineInput = Color(0xFFCCD1D9),
     onSurface = Color(0xFF13161C),
     onSurfaceMuted = Color(0xFF565B63),
-    primary = Color(0xFFBB4F0C),
+    primary = Color(0xFF0A64D6),
     onPrimary = Color(0xFFFFFFFF),
     statusWorking = Color(0xFF0A7E3A),
     statusWaiting = Color(0xFF9A6000),

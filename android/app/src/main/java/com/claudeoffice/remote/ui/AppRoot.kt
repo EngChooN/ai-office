@@ -255,8 +255,6 @@ fun AppRoot(repo: OfficeRepository, launch: LaunchRequest?, onLaunchHandled: () 
                     // 쓰던 연결이 살아 있으면 그대로 두고 돌아갈 수 있게 한다
                     onBackToPrevious = if (state.gate == null) ({ onboarding = null }) else null,
                     tried = step.tried,
-                    isLanOnly = step.qr.isLanOnly,
-                    isTailscale = step.qr.isTailscale,
                 )
                 Onboarding.QrNeedsUpdate -> GateScreen(Gate.NeedsAppUpdate, 0, onScan = { onboarding = Onboarding.Scan }, onRetry = { onboarding = Onboarding.Scan }, onSettings = null)
                 is Onboarding.Connected -> ConnectedScreen(state.address, step.refreshedName) { onboarding = null }

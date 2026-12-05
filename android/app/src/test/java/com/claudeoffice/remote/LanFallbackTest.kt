@@ -127,6 +127,15 @@ class LanFallbackTest {
         assertEquals(1, lanServer.requestCount)
     }
 
+    @Test fun reachSendsNoTokenAndAnyAnswerMeansOn() = runBlocking {
+        // PC 고르기의 켜짐 확인: 토큰 없이 묻는다 — 무효 토큰 PC가 이 폰 IP를 잠그지 않게. 401이어도 켜져 있음
+        lanServer.enqueue(MockResponse().setResponseCode(401).setBody("""{"error":"unauthorized"}"""))
+        assertTrue(client(InMemoryRoute(), lanServer.port, externalServer.port).reach() is ApiResult.Ok)
+        assertNull(lanServer.takeRequest().getHeader("Authorization"))
+        val off = client(InMemoryRoute(), closedPort(), closedPort()).reach() as ApiResult.Fail
+        assertEquals(ApiError.RemoteOff, off.error)
+    }
+
     @Test fun bothAddressesAreReportedWhenNeitherAnswers() = runBlocking {
         val r = client(InMemoryRoute(), closedPort(), closedPort()).status() as ApiResult.Fail
         assertEquals(ApiError.RemoteOff, r.error)

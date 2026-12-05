@@ -241,17 +241,20 @@ class OfficeRepository(private val context: Context) {
 
     /**
      * PC 고르기 화면용: 그 PC가 지금 켜져 있어 닿는지 한 번 물어본다 (저장·화면 상태는 바꾸지 않는다).
-     * true 닿음(인증 오류여도 PC는 켜져 있음) · false 꺼짐·닿지 않음 · null 휴대폰이 오프라인이거나 모르는 PC
+     * 토큰 없이 연결만 해 본다(reach) — 무효 토큰 PC를 물어도 PC가 이 폰 IP를 잠그지 않게.
+     * 멈춘 PC(stopReason: 폐기·인증 실패·지문 불일치·버전)는 아예 묻지 않는다.
+     * true 닿음 · false 꺼짐·닿지 않음 · null 휴대폰이 오프라인이거나 모르는 PC·멈춘 PC
      */
     suspend fun probe(id: String): Boolean? {
         val e = book.find(id) ?: return null
         if (!isPhoneOnline()) return null
-        return when (val r = RemoteClient(e.conn, ::isPhoneOnline).status(1)) {
+        val p = if (id == book.currentId) prefs else AppPrefs(context, id)
+        if (p.stopReason != null) return null
+        return when (val r = RemoteClient(e.conn, ::isPhoneOnline).reach()) {
             is ApiResult.Ok -> true
             is ApiResult.Fail -> when (r.error) {
                 ApiError.RemoteOff, ApiError.Unreachable -> false
-                ApiError.PhoneOffline -> null
-                else -> true
+                else -> null
             }
         }
     }

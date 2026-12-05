@@ -85,7 +85,7 @@ fun StartScreen(onScan: () -> Unit, onManual: () -> Unit) {
     ConnectScaffold(
         title = S.get(R.string.conn_qr_title),
         foot = {
-            OutlineButton(S.get(R.string.conn_manual), onManual, Modifier.fillMaxWidth())
+            SecondaryButton(S.get(R.string.conn_manual), onManual, Modifier.fillMaxWidth())
             PlainTextButton(S.get(R.string.btn_later), { (context as? android.app.Activity)?.moveTaskToBack(true) }, Modifier.fillMaxWidth(), color = c.onSurfaceMuted)
         },
     ) {
@@ -170,7 +170,7 @@ fun ScannerScreen(onPayload: (QrPayload) -> Unit, onNeedsUpdate: () -> Unit, onC
         title = S.get(R.string.conn_qr_title),
         navIcon = Icons.Filled.Close, onNav = onClose,
         foot = {
-            onManual?.let { OutlineButton(S.get(R.string.conn_manual), it, Modifier.fillMaxWidth()) }
+            onManual?.let { SecondaryButton(S.get(R.string.conn_manual), it, Modifier.fillMaxWidth()) }
             PlainTextButton(S.get(R.string.btn_later), onClose, Modifier.fillMaxWidth(), color = c.onSurfaceMuted)
         },
     ) {

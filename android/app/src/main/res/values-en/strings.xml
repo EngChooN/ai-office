@@ -93,8 +93,6 @@
     <string name="qr_unauthorized">Your PC didn\'t recognize this QR\'s key. Check that it is the QR currently shown on your PC.</string>
     <string name="qr_needs_app_update">Your PC uses a newer connection method. Please update the app.</string>
     <string name="qr_needs_pc_update">Please update AI Office on your PC.</string>
-    <string name="phone_offline_short">This phone is not connected to the internet.</string>
-    <string name="qr_unreach_default">Couldn\'t reach your PC. Please check your PC and router settings.</string>
     <string name="qr_fail_title">Couldn\'t connect with this QR</string>
     <string name="qr_fail_note_prev">The previous connection is unchanged and still in use.</string>
     <string name="btn_back_to_prev">Back to previous connection</string>
@@ -232,10 +230,8 @@
     <string name="update_failed">Couldn\'t check</string>
     <string name="state_connfail_unreach_lo">You can connect only while on the same Wi-Fi or the company VPN. Check your Wi-Fi or VPN, then try again.</string>
     <string name="state_unreach_body_lo">This may be because:\n· You can connect only while on the same Wi-Fi or the company VPN\n· Your PC is asleep or off\n· AI Office is not running</string>
-    <string name="qr_unreach_default_lo">Couldn\'t reach your PC. You can connect only while on the same Wi-Fi or the company VPN.</string>
     <string name="state_connfail_unreach_ts">Check that Tailscale is turned on on your phone and signed in with the same account as the PC.</string>
     <string name="state_unreach_body_ts">This may be because:\n· Tailscale is off on your phone, or signed in with a different account than the PC\n· Your PC is asleep or off\n· AI Office is not running</string>
-    <string name="qr_unreach_default_ts">Couldn\'t reach your PC. Check that Tailscale is on on your phone and uses the same account as the PC.</string>
     <string name="manual_btn">Connect with code</string>
     <string name="manual_title">Connect with code</string>
     <string name="manual_intro">Enter the address and the 12-character code (XXXX-XXXX-XXXX) shown in AI Office on your PC (Settings › Phone connection). The Tailscale app must be on.</string>

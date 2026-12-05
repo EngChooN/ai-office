@@ -293,6 +293,14 @@ class RemoteClient(
 
     suspend fun decisions() = call({ get(url(it, "decisions")) }, DecisionsResponse.serializer()) { it.serverTime }
 
+    /**
+     * PC가 켜져 있어 닿는지만 본다 — 토큰을 싣지 않는다. PC는 헤더 없는 요청을 인증 실패 횟수에 세지 않고
+     * 승인 요청도 만들지 않으므로, 토큰이 무효인 PC를 물어봐도 이 폰 IP가 잠기지 않는다. 어떤 HTTP 응답이든 오면 닿은 것
+     */
+    suspend fun reach(): ApiResult<Unit> = exchange(::http, { e ->
+        Request.Builder().url(url(e, "status")).header("Accept", "application/json").get().build()
+    }) { res -> res.close(); ApiResult.Ok(Unit, 0) }
+
     suspend fun approve(id: String) = decide(id, buildJsonObject { put("action", "approve") })
     suspend fun reject(id: String) = decide(id, buildJsonObject { put("action", "reject") })
     suspend fun skip(id: String) = decide(id, buildJsonObject { put("action", "skip") })

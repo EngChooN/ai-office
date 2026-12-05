@@ -93,8 +93,6 @@
     <string name="qr_unauthorized">PCがこのQRのキーを認識できませんでした。PC画面に今表示されているQRか確認してください。</string>
     <string name="qr_needs_app_update">PCはより新しい接続方式を使っています。アプリを更新してください。</string>
     <string name="qr_needs_pc_update">PCのAI Officeを更新してください。</string>
-    <string name="phone_offline_short">スマホがインターネットに接続されていません。</string>
-    <string name="qr_unreach_default">PCに届きませんでした。PCとルーターの設定を確認してください。</string>
     <string name="qr_fail_title">このQRでは接続できませんでした</string>
     <string name="qr_fail_note_prev">以前の接続は変更されず、そのまま使っています。</string>
     <string name="btn_back_to_prev">以前の接続に戻る</string>
@@ -232,10 +230,8 @@
     <string name="update_failed">確認できませんでした</string>
     <string name="state_connfail_unreach_lo">同じWi-Fiまたは社内VPNに接続している間だけ接続できます。Wi-FiやVPNを確認してから、もう一度お試しください。</string>
     <string name="state_unreach_body_lo">次のような場合があります。\n· 同じWi-Fiまたは社内VPNに接続している間だけ接続できます\n· PCがスリープ中または電源オフです\n· AI Officeが終了しています</string>
-    <string name="qr_unreach_default_lo">PCに届きませんでした。同じWi-Fiまたは社内VPNに接続している間だけ接続できます。</string>
     <string name="state_connfail_unreach_ts">スマホのTailscaleがオンになっているか確認してください。PCと同じアカウントでログインしている必要があります。</string>
     <string name="state_unreach_body_ts">次のような場合があります。\n· スマホのTailscaleがオフ、またはPCと別のアカウントです\n· PCがスリープ中または電源オフです\n· AI Officeが終了しています</string>
-    <string name="qr_unreach_default_ts">PCに届きませんでした。スマホのTailscaleがオンか、PCと同じアカウントか確認してください。</string>
     <string name="manual_btn">コードで接続</string>
     <string name="manual_title">コードで接続</string>
     <string name="manual_intro">PCのAI Office 設定 › スマホ連携に表示されたアドレスと12文字の接続コード（XXXX-XXXX-XXXX）を入力します。Tailscaleアプリをオンにしてください。</string>

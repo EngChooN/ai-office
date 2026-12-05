@@ -144,7 +144,7 @@ fun ConnectingScreen(address: String, waitingApproval: Boolean, onStop: () -> Un
     ConnectScaffold(
         title = S.get(R.string.conn_ing_title),
         navIcon = Icons.AutoMirrored.Filled.ArrowBack, onNav = onStop,
-        foot = { OutlineButton(S.get(R.string.conn_stop), onStop, Modifier.fillMaxWidth()) },
+        foot = { SecondaryButton(S.get(R.string.conn_stop), onStop, Modifier.fillMaxWidth()) },
     ) {
         Column(Modifier.fillMaxWidth().padding(top = Space.s5, bottom = Space.s2), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Space.s3)) {
             CircularProgressIndicator(color = c.primary, strokeWidth = 6.dp, modifier = Modifier.size(64.dp))
@@ -211,8 +211,8 @@ fun ConnectFailScreen(
         foot = {
             if (!t.isQrProblem) PrimaryButton(S.get(R.string.btn_retry), onRetry, Modifier.fillMaxWidth())
             if (t.isQrProblem) PrimaryButton(S.get(R.string.btn_new_qr), onScan, Modifier.fillMaxWidth())
-            else OutlineButton(S.get(R.string.btn_new_qr), onScan, Modifier.fillMaxWidth())
-            onBackToPrevious?.let { OutlineButton(S.get(R.string.btn_back_to_prev), it, Modifier.fillMaxWidth()) }
+            else SecondaryButton(S.get(R.string.btn_new_qr), onScan, Modifier.fillMaxWidth())
+            onBackToPrevious?.let { SecondaryButton(S.get(R.string.btn_back_to_prev), it, Modifier.fillMaxWidth()) }
         },
     ) {
         Column(Modifier.fillMaxWidth().padding(top = Space.s4), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Space.s3)) {
@@ -305,7 +305,7 @@ fun PcPickerScreen(
                 val label = if (sel.id == pcs.currentId) S.get(R.string.pick_keep, sel.name) else S.get(R.string.pick_connect, sel.name)
                 PrimaryButton(label, { if (sel.id == pcs.currentId) onClose() else onPick(sel.id) }, Modifier.fillMaxWidth())
             }
-            OutlineButton("＋ " + S.get(R.string.btn_new_qr), onAdd, Modifier.fillMaxWidth())
+            SecondaryButton("＋ " + S.get(R.string.btn_new_qr), onAdd, Modifier.fillMaxWidth())
         },
     ) {
         Text(S.get(R.string.pick_desc), style = Type.bodyLarge, color = c.onSurface)

@@ -89,6 +89,7 @@ import java.util.UUID
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
@@ -546,8 +547,11 @@ private class Bridge(
                             val name = downloadName(res.value.disposition, r.name, r.fileId)
                             // 결과물은 PC가 text/plain으로 보낸다 — 그대로 두면 .html·.md 뒤에 .txt가 붙을 수 있어 확장자로 고른다
                             val mime = if (r.isArtifact) MimeTypeMap.getSingleton().getMimeTypeFromExtension(name.substringAfterLast('.', "").lowercase()) ?: "text/plain" else res.value.mime
-                            val saved = withContext(Dispatchers.IO) { saveToDownloads(activity, name, mime, res.value.bytes) }
-                            if (saved) Toast.makeText(activity, S.get(R.string.download_saved, name), Toast.LENGTH_SHORT).show()
+                            // 125초 제한에 걸려도 저장은 끝까지 하고 알린다 — 중간에 끊겨 반쪽 파일이 남지 않게 (실패하면 saveToDownloads가 지운다)
+                            val saved = withContext(NonCancellable) {
+                                withContext(Dispatchers.IO) { saveToDownloads(activity, name, mime, res.value.bytes) }
+                                    .also { if (it) Toast.makeText(activity, S.get(R.string.download_saved, name), Toast.LENGTH_SHORT).show() }
+                            }
                             if (saved) BridgeOut.ok(r.id, kotlinx.serialization.json.JsonPrimitive(name))
                             else BridgeOut.fail(r.id, 0, "save_failed", S.get(R.string.bridge_save_failed))
                         }
@@ -685,15 +689,24 @@ private class Bridge(
 /** 휴대폰의 다운로드 폴더에 저장 (Android 10+는 권한 없이 MediaStore, 그 전은 앱 전용 다운로드 폴더) */
 private fun saveToDownloads(context: Context, name: String, mime: String, bytes: ByteArray): Boolean = runCatching {
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+        // 다 쓰기 전에는 숨겨 두고(IS_PENDING), 쓰다 실패하면 지운다 — 다운로드 폴더에 반쪽 파일이 보이지 않게
         val values = ContentValues().apply {
             put(MediaStore.Downloads.DISPLAY_NAME, name)
             put(MediaStore.Downloads.MIME_TYPE, mime.substringBefore(';'))
+            put(MediaStore.Downloads.IS_PENDING, 1)
         }
-        val uri = context.contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values) ?: return false
-        context.contentResolver.openOutputStream(uri)?.use { it.write(bytes) } ?: return false
+        val resolver = context.contentResolver
+        val uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values) ?: return false
+        val isWritten = runCatching { resolver.openOutputStream(uri)?.use { it.write(bytes) } != null }.getOrDefault(false)
+        if (!isWritten) {
+            runCatching { resolver.delete(uri, null, null) }
+            return false
+        }
+        resolver.update(uri, ContentValues().apply { put(MediaStore.Downloads.IS_PENDING, 0) }, null, null)
     } else {
         val dir = context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS) ?: return false
-        java.io.File(dir, name).writeBytes(bytes)
+        val file = java.io.File(dir, name)
+        runCatching { file.writeBytes(bytes) }.onFailure { file.delete(); return false }
     }
     true
 }.getOrDefault(false)

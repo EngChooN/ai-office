@@ -16,7 +16,6 @@ import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.PowerSettingsNew
 import androidx.compose.material.icons.outlined.Sync
 import androidx.compose.material.icons.outlined.SystemUpdate
-import androidx.compose.material.icons.outlined.WifiOff
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -206,7 +205,8 @@ fun triedText(tried: List<Endpoint>): String? {
 }
 
 /**
- * 새 QR로 연결이 실패했을 때 (아직 저장하지 않은 QR).
+ * 새 QR로 연결이 실패했을 때 (아직 저장하지 않은 QR) — 인증서 불일치·버전·응답 이상만 (isPlainConnectFail이 false인 것).
+ * 그 밖의 실패(만료·거절·키·닿지 않음)는 ConnectFlow.kt ConnectFailScreen이 맡는다.
  * 이미 쓰던 연결이 있으면(onBackToPrevious) 그 연결은 그대로 두므로, 화면도 "이 QR만 실패"로 보여 준다 —
  * 예전에는 S.get(R.string.state_unauth_title)를 보이면서 뒤에서는 이전 토큰으로 계속 조회해 화면과 실제가 어긋났다 (QA 버그 2)
  */
@@ -217,21 +217,15 @@ fun ConnectFailedScreen(
     onScan: () -> Unit,
     onBackToPrevious: (() -> Unit)? = null,
     tried: List<Endpoint> = emptyList(),
-    isLanOnly: Boolean = false,
-    isTailscale: Boolean = false,
 ) {
     val c = Office.colors
     val triedNote = triedText(tried)
     if (onBackToPrevious != null) {
         val reason = when (error) {
-            ApiError.PinMismatch -> S.get(R.string.state_pin_qr)
-            ApiError.TokenRevoked -> S.get(R.string.qr_revoked)
-            ApiError.Unauthorized -> S.get(R.string.qr_unauthorized)
             is ApiError.BadResponse -> S.get(R.string.qr_bad_response, error.path)
             ApiError.NeedsAppUpdate -> S.get(R.string.qr_needs_app_update)
             ApiError.NeedsPcUpdate -> S.get(R.string.qr_needs_pc_update)
-            ApiError.PhoneOffline -> S.get(R.string.phone_offline_short)
-            else -> S.get(if (isTailscale) R.string.qr_unreach_default_ts else if (isLanOnly) R.string.qr_unreach_default_lo else R.string.qr_unreach_default)
+            else -> S.get(R.string.state_pin_qr)
         }
         StateScreen(
             icon = Icons.Outlined.ErrorOutline, iconColor = c.statusWaiting,
@@ -248,42 +242,8 @@ fun ConnectFailedScreen(
         is ApiError.BadResponse -> BadResponseScreen(error.path, onRetry, null) {
             PlainTextButton(S.get(R.string.btn_rescan_qr), onScan, Modifier.fillMaxWidth())
         }
-        ApiError.PinMismatch -> GateScreen(Gate.PinMismatch, 0, onScan, onRetry, null)
-        ApiError.TokenRevoked -> GateScreen(Gate.Revoked, 0, onScan, onRetry, null)
-        ApiError.Unauthorized -> GateScreen(Gate.Unauthorized, 0, onScan, onRetry, null)
         ApiError.NeedsAppUpdate -> GateScreen(Gate.NeedsAppUpdate, 0, onScan, onRetry, null)
         ApiError.NeedsPcUpdate -> GateScreen(Gate.NeedsPcUpdate, 0, onScan, onRetry, null)
-        ApiError.PhoneOffline -> StateScreen(
-            icon = Icons.Outlined.WifiOff, iconColor = c.statusWaiting,
-            title = S.get(R.string.state_offline_title),
-            body = S.get(R.string.state_offline_body),
-            note = triedNote,
-        ) {
-            PrimaryButton(S.get(R.string.btn_retry), onRetry, Modifier.fillMaxWidth())
-            PlainTextButton(S.get(R.string.btn_rescan_qr), onScan, Modifier.fillMaxWidth())
-        }
-        ApiError.RemoteOff, ApiError.Unreachable -> StateScreen(
-            icon = if (error == ApiError.RemoteOff) Icons.Outlined.PowerSettingsNew else Icons.Outlined.Bedtime,
-            iconColor = c.statusIdle,
-            title = S.get(R.string.state_connfail_title),
-            body = if (error == ApiError.RemoteOff) {
-                S.get(R.string.state_connfail_remoteoff)
-            } else {
-                S.get(if (isTailscale) R.string.state_connfail_unreach_ts else if (isLanOnly) R.string.state_connfail_unreach_lo else R.string.state_connfail_unreach)
-            },
-            note = triedNote,
-        ) {
-            PrimaryButton(S.get(R.string.btn_retry), onRetry, Modifier.fillMaxWidth())
-            PlainTextButton(S.get(R.string.btn_rescan_qr), onScan, Modifier.fillMaxWidth())
-        }
-        else -> StateScreen(
-            icon = Icons.Outlined.ErrorOutline, iconColor = c.statusError,
-            title = S.get(R.string.state_connfail_title),
-            body = S.get(R.string.state_connfail_retry_body),
-            note = triedNote,
-        ) {
-            PrimaryButton(S.get(R.string.btn_retry), onRetry, Modifier.fillMaxWidth())
-            PlainTextButton(S.get(R.string.btn_rescan_qr), onScan, Modifier.fillMaxWidth())
-        }
+        else -> GateScreen(Gate.PinMismatch, 0, onScan, onRetry, null)
     }
 }
