@@ -354,8 +354,16 @@
   }
   /* ui/* 밖의 버튼·카드도 같은 포커스 테두리 — 마우스 클릭엔 없고 Tab으로 올 때만 한 겹.
      그림자·링 클래스가 있는 요소는 그 클래스가 이기므로 focus-ring을 직접 붙인다 */
-  :where(button, [role='button'], [tabindex]:not([tabindex='-1']), summary) {
+  :where(button, [role='button'], [tabindex]:not([tabindex='-1']):not(input, textarea, [contenteditable]:not([contenteditable='false'])), summary) {
     @apply focus-ring;
+  }
+  /* 글 입력칸은 눌러도 파란 테두리·브라우저 기본 outline 없음(대표 지시). 체크박스·라디오·슬라이더 등은 제외 */
+  :where(
+      input:not([type='checkbox'], [type='radio'], [type='range'], [type='button'], [type='submit'], [type='reset'], [type='color'], [type='file'], [type='image']),
+      textarea,
+      [contenteditable]:not([contenteditable='false'])
+    ):focus {
+    outline: none;
   }
 }
 

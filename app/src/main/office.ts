@@ -124,7 +124,7 @@ import { findSameNameTeam } from '../shared/teamName'
 import { addUnread, clearUnread, unreadOf, type UnreadReports } from '../shared/unreadReports'
 import { planBoardCleanup, selectDoneToDelete, type BoardCleanupPlan, type DeleteTasksCond } from '../shared/boardCleanup'
 import { APP_ASK_PREFIX, OneShotAllow, isPersistable, restoredInstruction, splitRestorable, toPending, toRestoredApproval, withPending, withoutPending, type PendingApproval } from './pendingApprovals.ts'
-import { isRunningPlan, orphanTasksOnStart, plansToAdvanceOnStart, shouldReopenForAnswer, tasksToReturnToTodo } from '../shared/taskResume'
+import { chatReviewsToSettle, closedPlan, finishedStatusOf, isRunningPlan, orphanTasksOnStart, plansToAdvanceOnStart, shouldReopenForAnswer, tasksToReturnToTodo } from '../shared/taskResume'
 import { remoteSafeEquipment } from '../shared/staffPack'
 import * as shopGrid from './shopGrid'
 import { MAX_FLOORS, meetingRoomOf } from '../shared/officeLevel'
@@ -2092,7 +2092,11 @@ export class Office extends EventEmitter<{
         const isPlanOpen = Boolean(t?.plan) && !t?.plan?.isAggregating
         if (t && failure && !isPlanOpen) this.returnToTodo(t.id, failure)
         else if (t && t.status === 'doing' && !isPlanOpen) {
-          this.saveTask({ ...t, status: 'review', result: summary.slice(0, TASK_RESULT_MAX), updatedAt: Date.now() })
+          // 대화창에서 보낸 지시의 카드는 보고가 곧 끝 — 검토 칸을 거치지 않고 완료로 (보드에서 맡긴 카드만 검토, 대표 결정 12-05)
+          const status = finishedStatusOf(t)
+          // 바로 완료로 가는 기획은 updateTask처럼 인계·취합 표시를 뗀다 (끝난 기획이 진행 중으로 읽히지 않게)
+          const plan = status === 'done' && t.plan ? { plan: closedPlan(t.plan) } : {}
+          this.saveTask({ ...t, ...plan, status, result: summary.slice(0, TASK_RESULT_MAX), updatedAt: Date.now() })
           // 리드가 취합 보고를 올리면 하위 업무·묶은 카드는 확인이 끝난 셈이다 — 대표는 이 카드 하나만 검토한다
           if (t.plan?.isAggregating) this.completeChildren(t.id)
           db.addLedger(TASK_BONUS, 'bonus', `업무 완료: ${t.title}`, `task:${t.id}`)
@@ -4532,6 +4536,11 @@ export class Office extends EventEmitter<{
     // 매뉴얼 실행이 살아 있는 카드는 원래 담당 없이 진행 중이라 빼 둔다
     const runTaskIds = new Set(this.runs.flatMap((r) => (r.taskId && (r.status === 'running' || r.status === 'checking') ? [r.taskId] : [])))
     for (const id of orphanTasksOnStart([...this.tasks.values()], new Set(this.hired.keys()), runTaskIds)) this.releaseLeftCard(id)
+    // 대화 지시 카드는 검토 없이 완료가 규칙이다(12-05) — 예전 버전이 검토에 쌓아 둔 카드도 완료로. 하위 업무를 잇지 않게 saveTask로만 옮긴다
+    for (const id of chatReviewsToSettle([...this.tasks.values()])) {
+      const t = this.tasks.get(id)!
+      this.saveTask({ ...t, ...(t.plan ? { plan: closedPlan(t.plan) } : {}), status: 'done' })
+    }
     const all = [...this.tasks.values()]
     for (const id of tasksToReturnToTodo(all)) this.saveTask({ ...this.tasks.get(id)!, status: 'todo', updatedAt: Date.now() })
     for (const id of plansToAdvanceOnStart(all)) this.advancePlan(id)
@@ -4575,7 +4584,7 @@ export class Office extends EventEmitter<{
     if (patch.isAutonomous && !t.isAutonomous) this.notifyRemoteChange('notify.remoteAutonomy')
     // 기획을 손으로 완료하거나 끝난(검토·완료) 기획을 다른 칸으로 옮기면 인계·취합 표시를 뗀다 — 나중에 다시 맡기면 끝난 업무를 다시 시작하는 것
     const leavesRun = patch.status !== undefined && patch.status !== t.status && (patch.status === 'done' || t.status === 'review' || t.status === 'done')
-    const runEnded = leavesRun && (t.plan?.awaitsHandover || t.plan?.isAggregating) ? { plan: { ...(({ awaitsHandover: _, ...p }) => p)(t.plan), isAggregating: false } } : {}
+    const runEnded = leavesRun && t.plan && (t.plan.awaitsHandover || t.plan.isAggregating) ? { plan: closedPlan(t.plan) } : {}
     this.saveTask({ ...t, ...patch, ...runEnded, updatedAt: Date.now() })
     if (t.parentId && patch.status) this.advancePlan(t.parentId)
     if (t.isPractice && patch.status === 'done') this.tutorial.notify('taskDone', taskId)

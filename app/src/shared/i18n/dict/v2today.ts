@@ -85,6 +85,7 @@ export default {
   'pending.hist.awaitingUser': { ko: '대표 확인 기다림', en: 'Waiting for you', ja: '代表の確認待ち', zh: '等待您确认' },
   'pending.hist.review': { ko: '보고 올림', en: 'Report submitted', ja: '報告を提出', zh: '提交汇报' },
   'pending.hist.done': { ko: '대표 검토 완료', en: 'You finished the review', ja: '代表の確認完了', zh: '您已完成审阅' },
+  'pending.hist.finished': { ko: '완료', en: 'Done', ja: '完了', zh: '已完成' },
   'pending.hist.requested': { ko: '승인 요청', en: 'Approval requested', ja: '承認を依頼', zh: '请求批准' },
   'pending.hist.approved': { ko: '대표 승인', en: 'You approved', ja: '代表が承認', zh: '您已批准' },
   'pending.hist.rejected': { ko: '대표 반려', en: 'You rejected', ja: '代表が差し戻し', zh: '您已驳回' },

@@ -407,7 +407,7 @@ export function PlanNotice({ plan }: { plan: NonNullable<ChatMessage['plan']> })
               placeholder={t('talk.card.revisePlaceholder')}
               aria-label={t('talk.card.revise')}
               rows={2}
-              className="bg-fill w-full resize-none rounded-in px-3 py-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-(--focus) max-md:text-base"
+              className="bg-fill w-full resize-none rounded-in px-3 py-2 text-sm outline-none max-md:text-base"
             />
             <div className="flex flex-wrap gap-2">
               <Button size="sm" disabled={isBusy || !feedback.trim()} onClick={() => void review(false)}>
@@ -699,7 +699,7 @@ export function SearchField({ query, onChange, total, index, onMove, onClose, ch
     onMove(step)
   }
   return (
-    <div className="focus-within:ring-ring/50 flex items-center gap-2 rounded-md border px-2 py-1 text-sm focus-within:ring-2">
+    <div className="flex items-center gap-2 rounded-md border px-2 py-1 text-sm">
       <SearchIcon className="text-muted-foreground size-4 shrink-0" />
       <input autoFocus value={query} onChange={(e) => onChange(e.target.value)} onKeyDown={onKeyDown} placeholder={t('chat.search.placeholder')} className="min-w-0 flex-1 bg-transparent text-sm outline-none" />
       {query.trim() && onMove && (

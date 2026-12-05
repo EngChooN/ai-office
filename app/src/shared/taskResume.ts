@@ -44,5 +44,19 @@ export function isRunningPlan(t: Pick<Task, 'status' | 'plan' | 'parentId' | 'hi
   return lastRun?.state !== 'review' && lastRun?.state !== 'done'
 }
 
-/** 글 질문에 답이 오면 첫 턴으로 검토에 넘어간 카드를 다시 진행 중으로 — 이어지는 턴의 비용과 결과가 그 카드에 쌓이게 */
-export const shouldReopenForAnswer = (task: Pick<Task, 'status'> | undefined) => task?.status === 'review'
+/** 끝난 기획의 인계 대기·취합 표시를 뗀 기획안 — 나중에 다시 맡겨도 끝난 업무를 이어 가지 않게 */
+export const closedPlan = (plan: NonNullable<Task['plan']>): NonNullable<Task['plan']> => {
+  const { awaitsHandover: _, ...rest } = plan
+  return { ...rest, isAggregating: false }
+}
+
+/** 보고가 와서 끝난 카드가 갈 칸: 대화창에서 보낸 지시의 카드는 바로 완료, 보드에서 맡긴 카드만 검토 (대표 결정 12-05) */
+export const finishedStatusOf = (t: Pick<Task, 'fromChat'>): 'review' | 'done' => (t.fromChat ? 'done' : 'review')
+
+/** 앱을 켤 때 완료로 옮길 카드: 예전 버전이 검토에 쌓아 둔 대화 지시 카드 (연습 카드는 튜토리얼 몫이라 그대로) */
+export function chatReviewsToSettle(tasks: (Card & Pick<Task, 'fromChat'>)[]): string[] {
+  return tasks.filter((t) => t.status === 'review' && t.fromChat && !t.isPractice).map((t) => t.id)
+}
+
+/** 글 질문에 답이 오면 첫 턴으로 끝난 카드(검토 — 대화 지시 카드는 완료)를 다시 진행 중으로 — 이어지는 턴의 비용과 결과가 그 카드에 쌓이게 */
+export const shouldReopenForAnswer = (task: Pick<Task, 'status' | 'fromChat'> | undefined) => task?.status === 'review' || (task?.status === 'done' && Boolean(task.fromChat))

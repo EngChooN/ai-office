@@ -128,7 +128,7 @@ export function QuickSecretary() {
           <DialogTitle className="text-lg leading-[26px] font-bold">{t('v2sec.quick.title')}</DialogTitle>
           <DialogDescription className="mt-1 text-[13px] leading-5 phone:text-base phone:leading-6">{t('v2sec.quick.desc')}</DialogDescription>
         </div>
-        <label className="bg-(--fill) focus-within:shadow-[0_0_0_2px_var(--focus)] flex h-11 shrink-0 items-center gap-2 rounded-(--r-pill) px-3.5 phone:h-12">
+        <label className="bg-(--fill) flex h-11 shrink-0 items-center gap-2 rounded-(--r-pill) px-3.5 phone:h-12">
           <SearchIcon aria-hidden className="text-muted-foreground size-4 shrink-0" />
           <input
             autoFocus

@@ -1,7 +1,7 @@
 // 질문에 답한 뒤 카드 갱신, 앱 재시작 때 검토 카드 보존
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { isRunningPlan, plansToAdvanceOnStart, shouldReopenForAnswer, tasksToReturnToTodo } from '../src/shared/taskResume.ts'
+import { chatReviewsToSettle, closedPlan, finishedStatusOf, isRunningPlan, plansToAdvanceOnStart, shouldReopenForAnswer, tasksToReturnToTodo } from '../src/shared/taskResume.ts'
 import type { Task } from '../src/shared/types.ts'
 
 const plan = (over: Partial<NonNullable<Task['plan']>> = {}) => ({ status: 'approved', ...over }) as NonNullable<Task['plan']>
@@ -22,6 +22,27 @@ test('글 질문 답: 첫 턴으로 검토에 넘어간 카드만 진행 중으�
   assert.equal(shouldReopenForAnswer({ status: 'review' }), true)
   for (const status of ['todo', 'doing', 'done'] as const) assert.equal(shouldReopenForAnswer({ status }), false, status)
   assert.equal(shouldReopenForAnswer(undefined), false)
+  // 대화 지시 카드는 첫 턴 보고로 바로 완료되므로 완료 칸에서도 다시 연다
+  const fromChat = { room: null, chatId: 1 }
+  assert.equal(shouldReopenForAnswer({ status: 'done', fromChat }), true)
+  assert.equal(shouldReopenForAnswer({ status: 'todo', fromChat }), false)
+})
+
+test('보고가 오면: 대화 지시 카드는 바로 완료, 보드에서 맡긴 카드만 검토 (12-05)', () => {
+  assert.equal(finishedStatusOf({ fromChat: { room: null, chatId: 3 } }), 'done')
+  assert.equal(finishedStatusOf({}), 'review')
+})
+
+test('재시작: 검토에 쌓인 대화 지시 카드만 완료로 — 보드 카드·연습 카드·다른 칸은 그대로', () => {
+  const fromChat = { room: null, chatId: 1 }
+  const tasks = [
+    { ...card('chatReview', 'review'), fromChat },
+    { ...card('chatPlan', 'review', { plan: plan({ isAggregating: true }) }), fromChat },
+    { ...card('chatDoing', 'doing'), fromChat },
+    { ...card('chatPractice', 'review', { isPractice: true } as Partial<Task>), fromChat },
+    card('boardReview', 'review'),
+  ]
+  assert.deepEqual(chatReviewsToSettle(tasks), ['chatReview', 'chatPlan'])
 })
 
 test('isRunningPlan: 퇴사 인계를 받을 진행 중이던 기획인지 — 경우별 점검 표', () => {
@@ -48,4 +69,11 @@ test('isRunningPlan: 퇴사 인계를 받을 진행 중이던 기획인지 — �
     ['기획 없는 카드', { status: 'doing', plan: null }, false],
   ]
   for (const [label, t, want] of cases) assert.equal(isRunningPlan(t), want, label)
+})
+
+test('closedPlan: 끝난 기획은 인계 대기·취합 표시를 뗀다', () => {
+  const closed = closedPlan(plan({ awaitsHandover: true, isAggregating: true, childIds: ['c'] }))
+  assert.equal('awaitsHandover' in closed, false)
+  assert.equal(closed.isAggregating, false)
+  assert.deepEqual(closed.childIds, ['c'])
 })

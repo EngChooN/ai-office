@@ -132,7 +132,9 @@ test('배지: 검토 중 카드만 검토 대기, 끝났거나 카드가 없으�
       { state: 'working', at: 3 },
       { state: 'done', at: 4 },
     ]),
-    4,
+    2,
   )
   assert.equal(reviewedAt([{ state: 'review', at: 1 }]), null)
+  // 대화 지시 카드는 검토 없이 바로 완료 — 검토 완료 시각이 없다
+  assert.equal(reviewedAt([{ state: 'working', at: 1 }, { state: 'done', at: 2 }]), null)
 })

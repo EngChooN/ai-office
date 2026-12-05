@@ -72,7 +72,7 @@ export function StaffMarketDialog({ open, onOpenChange, onHired }: { open: boole
             {fail.message} {t('v3hire.market.failDesc')}
           </FailBox>
         )}
-        <label className="flex h-10 min-w-0 items-center gap-2 rounded-(--r-pill) bg-(--fill) px-3.5 focus-within:shadow-[0_0_0_2px_var(--focus)] phone:h-12">
+        <label className="flex h-10 min-w-0 items-center gap-2 rounded-(--r-pill) bg-(--fill) px-3.5 phone:h-12">
           <SearchIcon aria-hidden className="text-muted-foreground size-4 shrink-0" />
           <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('v3hire.market.search')} aria-label={t('v3hire.market.search')} className="placeholder:text-muted-foreground min-w-0 flex-1 bg-transparent text-sm outline-none phone:text-base" />
         </label>

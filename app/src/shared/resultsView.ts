@@ -134,10 +134,10 @@ export function resultBadge(taskStatus: string | undefined): 'review' | 'done' {
   return taskStatus === 'review' ? 'review' : 'done'
 }
 
-/** 업무 카드 단계 기록에서 마지막으로 '완료'가 된 시각 (검토 완료) */
+/** 업무 카드 단계 기록에서 마지막으로 검토를 거쳐 '완료'가 된 시각 (검토 완료) — 대화 지시 카드처럼 검토 없이 끝난 완료는 뺀다 */
 export function reviewedAt(history: { state: string; at: number }[] | undefined): number | null {
   if (!history) return null
-  for (let i = history.length - 1; i >= 0; i--) if (history[i].state === 'done') return history[i].at
+  for (let i = history.length - 1; i > 0; i--) if (history[i].state === 'done' && history[i - 1].state === 'review') return history[i].at
   return null
 }
 

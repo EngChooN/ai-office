@@ -136,7 +136,8 @@ export function taskHistoryItems(task: Task, extra: TimelineItem[] = []): Timeli
   const list = taskTimeline(task)
   const items: TimelineItem[] = list.map((h, i) => ({
     at: h.at,
-    text: t(STATE_TEXT[h.state]),
+    // 검토를 거치지 않은 완료(대화 지시 카드 등)는 '대표 검토 완료'가 아니라 그냥 '완료'
+    text: t(h.state === 'done' && list[i - 1]?.state !== 'review' ? 'pending.hist.finished' : STATE_TEXT[h.state]),
     tone: i === list.length - 1 ? (h.state === 'done' ? 'now' : h.state === 'working' ? 'cur' : undefined) : undefined,
   }))
   return [...items, ...extra].sort((a, b) => a.at - b.at)
