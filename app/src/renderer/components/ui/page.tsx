@@ -8,7 +8,7 @@ import { cn } from '@/lib/utils'
  * 폰: 위 막대가 화면 이름을 보여 주므로 머리에는 버튼만 남긴다. 위 막대·아래 탭 밑으로 지나가게 --phone-head/--phone-foot만큼 비운다(PhoneShell)
  * isPhoneHeadHidden: 폰에서 머리에 보일 버튼이 없을 때(찾기 칸을 접은 화면 등) 빈 머리 자리를 없앤다
  */
-/** 묶음 탭 줄(직원 목록/팀 구성 · 설정/업데이트 소식 · 결과물/하루 기록). PC 틀(App)이 넣어 주면 제목 아래에 그린다 (시안: 제목이 맨 위, 전환은 그 아래).
+/** 묶음 탭 줄(직원 목록/팀 구성 · 업데이트 소식에서 설정으로 · 결과물/하루 기록). PC 틀(App)이 넣어 주면 제목 아래에 그린다 (시안: 제목이 맨 위, 전환은 그 아래).
  *  폰 틀은 넣지 않는다 — 폰은 위 막대가 제목을 맡고 탭 줄은 PhoneShell이 그 아래에 둔다 */
 const PageTabsContext = React.createContext<React.ReactNode>(null)
 const PageTabsProvider = PageTabsContext.Provider
@@ -23,7 +23,7 @@ function Page({
   children,
 }: {
   title: string
-  description?: string
+  description?: React.ReactNode
   actions?: React.ReactNode
   className?: string
   fill?: boolean

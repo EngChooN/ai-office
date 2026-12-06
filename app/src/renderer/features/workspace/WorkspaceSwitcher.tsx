@@ -69,7 +69,7 @@ export function WorkspaceSwitcher({ isCompact = false }: { isCompact?: boolean }
                   onClick={() => {
                     close()
                     useOffice.getState().setView('settings')
-                    requestSettingsSection(SECTION_ID.remote)
+                    requestSettingsSection(SECTION_ID.pcs)
                   }}
                 >
                   {t('workspace.manage')}

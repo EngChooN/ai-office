@@ -522,7 +522,8 @@ export default {
   'nav.report': { ko: '보고서', en: 'Reports', ja: 'レポート', zh: '报告' },
   'nav.payroll': { ko: 'AI 사용 비용', en: 'AI usage cost', ja: 'AI利用コスト', zh: 'AI使用费用' },
   'nav.shop': { ko: '상점', en: 'Shop', ja: 'ショップ', zh: '商店' },
-  'nav.settings': { ko: '설정·꾸미기', en: 'Settings & decor', ja: '設定・デコ', zh: '设置与装饰' },
+  // 메뉴 이름 '설정'과 같게 (설정 E안 12-06 — 폰 위 막대 제목)
+  'nav.settings': { ko: '설정', en: 'Settings', ja: '設定', zh: '设置' },
   'nav.updates': { ko: '업데이트 소식', en: "What's new", ja: 'アップデート情報', zh: '更新动态' },
   // 메뉴 묶음 (navGroups.ts) — 사이드바에는 묶음, 화면 위쪽에는 탭
   'navGroup.staff': { ko: '직원', en: 'Staff', ja: 'スタッフ', zh: '员工' },
@@ -673,7 +674,7 @@ export default {
   // OS별 문구 (lib/platform.ts)
   'platform.trayPlace.mac': { ko: '메뉴바', en: 'Menu bar', ja: 'メニューバー', zh: '菜单栏' },
   'platform.trayPlace.win': { ko: '알림 영역', en: 'Notification area', ja: '通知領域', zh: '通知区域' },
-  // 설정·꾸미기 (SettingsPage.tsx)
+  // 설정 (SettingsPage.tsx)
   'settingsPage.cat.general': { ko: '일반', en: 'General', ja: '一般', zh: '通用' },
   'settingsPage.cat.ai': { ko: 'AI·업무', en: 'AI & work', ja: 'AI・業務', zh: 'AI与工作' },
   'settingsPage.cat.office': { ko: '사무실', en: 'Office', ja: 'オフィス', zh: '办公室' },

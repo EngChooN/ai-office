@@ -9,9 +9,9 @@ import { t, type TKey } from '@shared/i18n'
 import { isProviderStale, providerCardAction } from '@/lib/providerRecheck'
 import { createLatestRequest } from '@/lib/latestRequest'
 import { useOffice } from '@/store'
-import { SetCard, SetFoot, SetRow, useSaveSetting } from './settingsKit'
+import { SetFoot, SetRow, useSaveSetting, type RowIconDef } from './settingsKit'
 
-// 공급자(Claude·Codex) 설치·로그인 상태 — 카드(ProviderCards)는 첫 실행 온보딩 로그인 단계, 줄(ProviderAccountCard·InternalAiRow)은 설정 화면이 쓴다
+// 공급자(Claude·Codex) 설치·로그인 상태 — 카드(ProviderCards)는 첫 실행 온보딩 로그인 단계, 줄(ProviderBadges·ProviderAccountRows·InternalAiRow)은 설정 화면이 쓴다
 
 export const PROVIDERS: AiProvider[] = ['claude', 'codex']
 /** 설정 화면 'AI 공급자' 칸 — 안내 띠가 여기로 스크롤한다 */
@@ -26,6 +26,10 @@ const DESC_KEY: Record<AiProvider, Record<ProviderStatus['state'], TKey>> = {
 /** 두 공급자 상태를 함께 조회한다 (Codex는 잠깐 실행해 묻기 때문에 몇 초 걸릴 수 있다) */
 // 마지막 조회 결과는 화면끼리 함께 쓴다 — 고용 창·프로필을 열 때마다 Codex를 다시 띄우지 않게 (30분 지나면 새로)
 let cached: { status: ProvidersStatus; at: number } | null = null
+// 한 화면에 여럿(설정의 '지금 상태'·AI 계정 배지·상세·비서 AI 고르기)이 있어도 묻기는 한 번, 새 결과는 모두에게
+let inflight: Promise<ProvidersStatus> | null = null
+const statusListeners = new Set<(s: ProvidersStatus) => void>()
+const fetchShared = () => (inflight ??= window.office.providerStatus().finally(() => (inflight = null)))
 
 export function useProviders(isEnabled = true) {
   const [status, setStatus] = useState<ProvidersStatus | null>(() => cached?.status ?? null)
@@ -39,11 +43,10 @@ export function useProviders(isEnabled = true) {
       if (isSilent && requests.isPending) return
       if (!isSilent) setIsChecking(true)
       try {
-        const { value: s, isLatest } = await requests.run(() => window.office.providerStatus())
+        const { value: s, isLatest } = await requests.run(fetchShared)
         if (!isLatest) return
-        lastCheckedAt.current = Date.now()
-        cached = { status: s, at: lastCheckedAt.current }
-        setStatus(s)
+        cached = { status: s, at: Date.now() }
+        for (const fn of statusListeners) fn(s)
       } finally {
         // 다른 요청이 아직 묻는 중이면 확인 중 표시를 그대로 둔다
         if (!requests.isPending) setIsChecking(false)
@@ -51,6 +54,14 @@ export function useProviders(isEnabled = true) {
     },
     [requests],
   )
+  useEffect(() => {
+    const onStatus = (s: ProvidersStatus) => {
+      lastCheckedAt.current = cached?.at ?? Date.now()
+      setStatus(s)
+    }
+    statusListeners.add(onStatus)
+    return () => void statusListeners.delete(onStatus)
+  }, [])
   useEffect(() => {
     if (isEnabled && (!status || isProviderStale(lastCheckedAt.current, Date.now()))) void check()
   }, [isEnabled, status, check])
@@ -194,8 +205,26 @@ function ProviderRow({ provider, status, isChecking, onRecheck }: { provider: Ai
   )
 }
 
-/** 설정 › AI·업무 › AI 계정 카드 (로그인 창을 연 뒤엔 창으로 돌아올 때마다 다시 본다) */
-export function ProviderAccountCard() {
+/** 설정 'AI 계정' 줄 오른쪽 배지: 준비된 쪽은 '✓ Claude', 아니면 'GPT 확인 필요' (시안 E) */
+export function ProviderBadges() {
+  const { status } = useProviders()
+  if (!status) return <Loader2Icon aria-label={t('v3set.ai.badge.checking')} className="size-4 animate-spin motion-reduce:animate-none" />
+  return (
+    <>
+      {PROVIDERS.map((p) => {
+        const isReady = status[p].state === 'ready'
+        return (
+          <Badge key={p} variant={isReady ? 'ok' : status[p].state === 'unknown' ? 'neutral' : 'err'} className="phone:h-auto phone:min-h-7 phone:text-[13px]">
+            {t(isReady ? 'v3set.e.aiReady' : 'v3set.e.aiNeedsCheck', { name: PLAIN_NAME[p] })}
+          </Badge>
+        )
+      })}
+    </>
+  )
+}
+
+/** 설정 'AI 계정' 줄을 펼친 상세: 공급자 줄 + 다시 확인 (로그인 창을 연 뒤엔 창으로 돌아올 때마다 다시 본다) */
+export function ProviderAccountRows() {
   const { status, isChecking, check } = useProviders()
   const isLoginWaiting = status?.claude.state === 'loggedOut' || status?.codex.state === 'loggedOut'
   useEffect(() => {
@@ -205,19 +234,19 @@ export function ProviderAccountCard() {
     return () => window.removeEventListener('focus', onFocus)
   }, [isLoginWaiting, check])
   return (
-    <SetCard id={PROVIDER_SECTION_ID} title={t('provider.section.title')} desc={t('v3set.ai.desc')}>
+    <>
       {PROVIDERS.map((p) => (
         <ProviderRow key={p} provider={p} status={status?.[p] ?? null} isChecking={isChecking} onRecheck={() => void check()} />
       ))}
       <SetFoot>
         <RecheckButton isChecking={isChecking} onCheck={() => void check()} />
       </SetFoot>
-    </SetCard>
+    </>
   )
 }
 
 /** 고급 › 비서·요약에 쓸 AI — 준비 안 된 쪽은 못 누른다 ('auto'는 Claude로 보인다. main도 Claude 우선) */
-export function InternalAiRow() {
+export function InternalAiRow({ icon }: { icon?: RowIconDef }) {
   const internalAi = useOffice((s) => s.settings.internalAi)
   const { status } = useProviders()
   const save = useSaveSetting()
@@ -225,7 +254,7 @@ export function InternalAiRow() {
   // main(aiSelect)과 같은 기준: Claude는 '확인 못 함'도 쓸 수 있는 것으로 본다
   const isUsable = (p: AiProvider) => (status ? status[p].state === 'ready' || (p === 'claude' && status[p].state === 'unknown') : p === 'claude')
   return (
-    <SetRow rowKey="internalAi" label={t('v3set.internalAi.label')} desc={t('v3set.internalAi.hint')}>
+    <SetRow rowKey="internalAi" icon={icon} label={t('v3set.internalAi.label')} desc={t('v3set.internalAi.hint')}>
       {/* 시안 settings cat-ai: 펼침 상자(.settings-sel). 준비 안 된 쪽은 고를 수 없게 */}
       <NativeSelect aria-label={t('v3set.internalAi.label')} value={selected} onChange={(e) => save('internalAi', { internalAi: e.target.value as AiProvider })} className="min-w-[180px]">
         {PROVIDERS.map((p) => (

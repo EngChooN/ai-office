@@ -99,7 +99,7 @@ export function AutoApproveSection() {
     }
   }
   return (
-    <div id={AUTO_APPROVE_SECTION_ID} className="flex scroll-mt-24 flex-col gap-3 text-sm">
+    <div className="flex flex-col gap-3 text-sm">
       <p className="flex flex-wrap items-center gap-x-2 text-xs">
         <span className={auto.isActive ? 'text-status-working font-medium' : 'text-muted-foreground'}><DuoIcon name="ai" size={14} className="mr-1" />{text}</span>
         {(auto.isActive || handled > 0 || c.answered > 0) && (
@@ -143,9 +143,9 @@ export function AutoApproveSection() {
       ) : (
         <div className="flex flex-wrap items-center gap-1.5">
           <span className="text-muted-foreground w-16 text-xs">{t('autoApprove.everyDay')}</span>
-          <Input type="time" value={start} onChange={(e) => setStart(e.target.value)} className="phone:w-32 h-7 w-28 text-xs" aria-label={t('autoApprove.start')} />
+          <Input type="time" value={start} onChange={(e) => setStart(e.target.value)} className="phone:w-36 h-7 w-32 text-xs" aria-label={t('autoApprove.start')} />
           <span className="text-muted-foreground text-xs">~</span>
-          <Input type="time" value={end} onChange={(e) => setEnd(e.target.value)} className="phone:w-32 h-7 w-28 text-xs" aria-label={t('autoApprove.end')} />
+          <Input type="time" value={end} onChange={(e) => setEnd(e.target.value)} className="phone:w-36 h-7 w-32 text-xs" aria-label={t('autoApprove.end')} />
           <Button size="sm" variant="outline" className="h-7 px-2.5 text-xs" disabled={isBusy || !start || !end || start === end} onClick={() => void setPlan({ mode: 'daily', start, end })}>
             {config.mode === 'daily' && config.start === start && config.end === end ? <CheckIcon /> : null} {t('autoApprove.applyRange')}
           </Button>
@@ -172,7 +172,7 @@ export function AutoApproveSection() {
   )
 }
 
-/** 설정 › AI·업무의 자동 승인 칸 — 배지를 누르면 이 칸으로 간다 (설정 화면 SECTION_CATEGORY에 이 id → 그 칸이 있는 분류를 적어야 분류가 바뀐다) */
+/** 설정의 '자리 비울 때 자동 승인' 접는 줄 — 배지를 누르면 이 줄을 펼쳐 간다 (settingsSections SIMPLE_SECTIONS·FOLD_SECTIONS에 같은 글자) */
 export const AUTO_APPROVE_SECTION_ID = 'settings-auto-approve'
 
 /** "18:00까지" · 오늘이 아니면 "12월 5일 09:00까지" · 끝이 없으면 "끌 때까지" */
@@ -183,7 +183,7 @@ function untilText(endsAt: number | null | undefined, now: number): string {
   return t('v3shell.auto.until', { time })
 }
 
-/** 배지를 누르면: 설정 › AI·업무 › 자동 승인 칸 (fill-spec B6-②) */
+/** 배지를 누르면: 설정 › 자동 승인 줄을 펼쳐서 (fill-spec B6-②) */
 function openAutoSettings() {
   useOffice.getState().setView('settings')
   requestSettingsSection(AUTO_APPROVE_SECTION_ID)

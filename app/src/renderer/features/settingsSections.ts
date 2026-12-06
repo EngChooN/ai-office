@@ -1,13 +1,25 @@
-/** 설정 화면에서 바로가기(requestSettingsSection)·스크롤로 찾아가는 섹션 id — 섹션이 있는 분류는 SettingsPage의 SECTION_CATEGORY */
+/** 설정 화면에서 바로가기(requestSettingsSection)·스크롤로 찾아가는 칸 id */
 export const SECTION_ID = {
   workMode: 'settings-work-mode',
   tray: 'settings-tray',
   workHours: 'settings-work-hours',
   deskPet: 'settings-desk-pet',
+  /** '모두 보기'의 '연결' 묶음 (휴대폰 연결 · 연결한 휴대폰 · 여러 PC · 연결 방식) */
   remote: 'settings-remote',
+  /** '간단히'의 휴대폰 연결 스위치 줄 */
+  phone: 'settings-phone',
+  /** '연결' 묶음의 '여러 PC 연결' 접는 줄 */
+  pcs: 'settings-pcs',
   hooks: 'settings-hooks',
+  version: 'settings-version',
 } as const
 
-/** 분류 아래 '고급 설정' 접기 안에 있는 섹션 — 바로가기로 열면 접기를 펼친다 */
-// 자동 승인(AutoApprove.tsx AUTO_APPROVE_SECTION_ID)도 AI·업무 › 고급 접기 안
-export const ADV_SECTIONS: ReadonlySet<string> = new Set([SECTION_ID.workHours, SECTION_ID.hooks, 'settings-auto-approve'])
+// AI 계정(ProviderCards PROVIDER_SECTION_ID)·자동 승인(AutoApprove AUTO_APPROVE_SECTION_ID)은 그 파일의 id를 글자 그대로 적는다 (이 파일은 화면 부품을 싣지 않게)
+const PROVIDERS_ID = 'settings-providers'
+const AUTO_APPROVE_ID = 'settings-auto-approve'
+
+/** '간단히'에도 있는 칸 — 나머지 칸으로 가는 바로가기는 '모두 보기'로 바꿔서 연다 (시안 E) */
+export const SIMPLE_SECTIONS: ReadonlySet<string> = new Set([SECTION_ID.workMode, SECTION_ID.tray, SECTION_ID.phone, SECTION_ID.version, PROVIDERS_ID, AUTO_APPROVE_ID])
+
+/** 접는 줄(›) — 바로가기로 열면 펼친다 */
+export const FOLD_SECTIONS: ReadonlySet<string> = new Set([PROVIDERS_ID, AUTO_APPROVE_ID, SECTION_ID.workHours, SECTION_ID.deskPet, SECTION_ID.pcs])

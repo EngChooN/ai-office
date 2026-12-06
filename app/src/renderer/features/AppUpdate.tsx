@@ -11,7 +11,7 @@ import { fmtDate, t } from '@shared/i18n'
 import type { InstallStatus } from '@shared/updateCheck'
 import { useIsWhatsNewOpen } from './WhatsNew'
 import { FailBox } from './today/parts'
-import { SetRow } from './settingsKit'
+import { SetRow, type RowIconDef } from './settingsKit'
 
 // 앱 업데이트 창·조각 (시안 dlg-system · new-version / update-confirm, updates · progress / error):
 // 새 버전 창(UpdateNotice) · 설치 확인 창(InstallConfirm) · 내려받는 중 막대 + [취소](DownloadProgress) · 실패 상자(InstallError) · 설정 '앱 정보' 버전 줄(AppVersionRow)
@@ -311,8 +311,8 @@ export function useUpdateBadge(): string | null {
   return notifiableVersion(useUpdateStore((s) => s.status))
 }
 
-/** 설정 › 일반 › 앱 정보의 버전 줄: 버전 · 마지막 확인 · [새 버전 확인] · 결과 (새 버전이면 배지 + [업데이트 보기]) */
-export function AppVersionRow() {
+/** 설정 › 앱 정보의 버전 줄: 버전 · 마지막 확인 · [새 버전 확인] · 결과 (새 버전이면 배지 + [업데이트 보기]) */
+export function AppVersionRow({ id, icon }: { id?: string; icon?: RowIconDef }) {
   const status = useUpdateStore((s) => s.status)
   const setView = useOffice((s) => s.setView)
   const [isChecking, setIsChecking] = useState(false)
@@ -330,6 +330,8 @@ export function AppVersionRow() {
   const isUpToDate = status?.state === 'upToDate'
   return (
     <SetRow
+      id={id}
+      icon={icon}
       label={t('v3set.version', { version: status?.current ?? APP_VERSION })}
       desc={[isUpToDate && !isBusy ? t('update.section.upToDate') : '', checked].filter(Boolean).join(' · ') || undefined}
       after={

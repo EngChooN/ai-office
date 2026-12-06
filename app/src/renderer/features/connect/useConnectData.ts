@@ -13,7 +13,8 @@ const SEEN_POLL_MS = 15_000
 /**
  * 설정 › 휴대폰·PC 연결이 읽는 상태를 한 곳에서: 원격 상태(+ Tailscale 3초 확인) · 이 PC를 보는 PC(slots) · 이 PC가 보는 PC(peers + PC 목록 workspaces)
  */
-export function useConnectData({ isTsPolling }: { isTsPolling: boolean }) {
+/** isLite: '간단히'의 휴대폰 스위치 한 줄 — 원격 상태만 읽고 PC 짝 목록(slots·peers)은 읽지 않는다 */
+export function useConnectData({ isTsPolling, isLite = false }: { isTsPolling: boolean; isLite?: boolean }) {
   const [status, setStatus] = useState<RemoteStatus | null>(null)
   const [slots, setSlots] = useState<PeerSlotView[]>([])
   const [peers, setPeers] = useState<PeerView[]>([])
@@ -43,16 +44,16 @@ export function useConnectData({ isTsPolling }: { isTsPolling: boolean }) {
   }, [isEnabled])
   const loadSlots = useCallback(() => void (IS_REMOTE_SCREEN ? undefined : window.office.peerSlots().then((list) => setSlots(list ?? []))), [])
   const loadPeers = useCallback(() => void (IS_REMOTE_SCREEN ? undefined : window.office.peerList().then((list) => setPeers(list ?? []))), [])
-  useEffect(loadSlots, [loadSlots])
+  useEffect(() => (isLite ? undefined : loadSlots()), [loadSlots, isLite])
   // PC 목록이 바뀌면(추가·해제·연결 상태) 짝 목록도 다시 읽는다
   const ws = useWorkspaces()
   const workspaces = ws?.list ?? NO_WORKSPACES
-  useEffect(loadPeers, [loadPeers, workspaces])
+  useEffect(() => (isLite ? undefined : loadPeers()), [loadPeers, workspaces, isLite])
   // 이 PC가 보는 PC의 연결 상태는 이 PC 연결(서버)을 켜지 않아도 바뀐다 — 따로 다시 읽는다
   useEffect(() => {
-    if (IS_REMOTE_SCREEN) return
+    if (IS_REMOTE_SCREEN || isLite) return
     const timer = setInterval(loadPeers, SEEN_POLL_MS)
     return () => clearInterval(timer)
-  }, [loadPeers])
+  }, [loadPeers, isLite])
   return { status, setStatus, slots, peers, workspaces, loadSlots, loadPeers, now }
 }

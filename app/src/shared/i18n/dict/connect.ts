@@ -53,7 +53,7 @@ export default {
   'connect.devices': { ko: '연결된 기기 {n}대', en: 'Connected devices: {n}', ja: '接続した機器 {n}台', zh: '已连接设备 {n} 台' },
   'connect.device.listFull': { ko: 'PC는 {n}대까지 목록에 둘 수 있어요. 다른 PC를 빼면 추가할 수 있어요.', en: 'Up to {n} PCs can be in the list. Remove one to add this PC.', ja: 'PCは{n}台まで一覧に追加できます。別のPCを外すと追加できます。', zh: '列表最多可放 {n} 台电脑。移除一台后即可添加。' },
   'connect.devices.none': { ko: "아직 연결된 기기가 없어요. '기기 추가'로 휴대폰이나 다른 PC를 연결해 보세요.", en: 'No devices yet. Use "Add device" to connect a phone or another PC.', ja: 'まだ接続した機器はありません。「機器を追加」でスマホや別のPCをつなぎましょう。', zh: '还没有已连接的设备。用“添加设备”连接手机或另一台电脑。' },
-  'connect.mode.unsure': { ko: "모르겠으면 '밖에서도'를 고르세요. 나중에 고급 설정에서 바꿀 수 있어요.", en: 'Not sure? Choose "Anywhere". You can change it later in Advanced settings.', ja: '迷ったら「外でも」を選んでください。あとで詳細設定から変えられます。', zh: '不确定的话请选“在外面也能用”。之后可以在高级设置中更改。' },
+  'connect.mode.unsure': { ko: "모르겠으면 '밖에서도'를 고르세요. 나중에 설정 › 모두 보기 › 연결 방식에서 바꿀 수 있어요.", en: 'Not sure? Choose "Anywhere". You can change it later in Settings › Show all › Connection method.', ja: '迷ったら「外でも」を選んでください。あとで設定 › すべて表示 › 接続方式から変えられます。', zh: '不确定的话请选“在外面也能用”。之后可以在设置 › 全部显示 › 连接方式中更改。' },
   'connect.turnOnHintPc': { ko: '켜면 다른 PC에 알려 줄 연결 코드가 나와요.', en: 'Once on, a connection code for the other PC appears.', ja: 'オンにすると、相手のPCに伝える接続コードが表示されます。', zh: '开启后会显示要告诉另一台电脑的连接码。' },
   'connect.advanced.mode': { ko: '연결 방식 · {mode}', en: 'Connection type · {mode}', ja: '接続方式 · {mode}', zh: '连接方式 · {mode}' },
   'connect.guide.what': { ko: 'Tailscale이 뭔가요?', en: 'What is Tailscale?', ja: 'Tailscaleとは？', zh: 'Tailscale 是什么？' },

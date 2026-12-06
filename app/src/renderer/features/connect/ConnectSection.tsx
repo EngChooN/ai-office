@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react'
-import { Loader2Icon, MonitorIcon, SmartphoneIcon } from 'lucide-react'
+import { Loader2Icon, MonitorIcon, MonitorSmartphoneIcon, SmartphoneIcon, WifiIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { PcOnlyState } from '@/components/pc-only-state'
@@ -16,22 +16,27 @@ import { PairCodeDialog } from '../workspace/PairParts'
 import type { WizardWhat } from '../workspace/wizard'
 import { Banner, EmptyCard } from '../today/parts'
 import { SECTION_ID } from '../settingsSections'
-import { AdvBox, askConfirm, ConfirmList, FullRow, Hint, SetCard, SetFoot, SetRow, SwitchRow, useMarkSaved } from '../settingsKit'
+import { askConfirm, ConfirmList, FoldRow, FullRow, Hint, SetFoot, SetGroup, SetRow, SwitchRow, useMarkSaved, type RowIconDef } from '../settingsKit'
 import { MODES, ModePicker, useConnectActions } from './ConnectParts'
 import { useConnectData } from './useConnectData'
 
-// 설정 › 연결 (시안 settings · cat-link / link-empty / link-off): 문제 띠 → 휴대폰 카드 → 고급(여러 PC 연결 · 연결 방식 · 앱 밖 직원).
+// 설정 › 연결 (시안 settings/mockup-e.html '연결' 묶음): 문제 띠 → 휴대폰 연결 스위치 → 접는 줄(연결한 휴대폰 · 여러 PC 연결 · 연결 방식) → 앱 밖 직원.
 // 휴대폰·다른 PC 보기·이 PC 보여 주기는 모두 기기 추가 창(WorkspaceWizard)에서 ①어디 → ②준비물 → ③연결로 한다.
 // 끊기·끄기·방식 바꾸기 확인은 앱 안 확인 창(askConfirm). 휴대폰 열쇠는 하나 — 새 휴대폰을 연결하면 지금 휴대폰이 끊긴다
 
 const ON_TEXT = { lan: 'connect.on.lan', tailscale: 'connect.on.tailscale', router: 'connect.on.router' } as const
 
+/** 줄 앞 색 아이콘 (시안 E 색) */
+const PHONE_ICON: RowIconDef = { Icon: SmartphoneIcon, color: '#3478F6' }
+const PCS_ICON: RowIconDef = { Icon: MonitorSmartphoneIcon, color: '#5E5CE6' }
+const MODE_ICON: RowIconDef = { Icon: WifiIcon, color: '#30A9C9' }
+
 /**
- * 연결 분류의 카드들 (부모의 카드 격자 안에 그린다).
- * part 'all' = 문제 띠 + 휴대폰 카드 + 고급 접기(여러 PC·연결 방식 + outsideCard), 'advanced' = 고급 설정 분류에 넣을 카드만
+ * 휴대폰·PC 연결 줄 (설정 화면 목록 안에 그린다).
+ * part 'simple' = '간단히'의 휴대폰 연결 스위치 한 줄(묶음 카드 안), 'all' = 문제 띠 + '연결' 묶음(스위치 · 연결한 휴대폰 · 여러 PC · 연결 방식 + outsideRows)
  */
-export function ConnectCards({ part, isAdvOpen, onAdvOpenChange, outsideCard }: { part: 'all' | 'advanced'; isAdvOpen: boolean; onAdvOpenChange: (v: boolean) => void; outsideCard?: ReactNode }) {
-  const data = useConnectData({ isTsPolling: false })
+export function ConnectCards({ part, outsideRows }: { part: 'simple' | 'all'; outsideRows?: ReactNode }) {
+  const data = useConnectData({ isTsPolling: false, isLite: part === 'simple' })
   const { status, setStatus } = data
   const actions = useConnectActions(status, setStatus)
   const markSaved = useMarkSaved()
@@ -40,17 +45,35 @@ export function ConnectCards({ part, isAdvOpen, onAdvOpenChange, outsideCard }: 
   const [isGuideOpen, setIsGuideOpen] = useState(false)
   const [wizard, setWizard] = useState<{ what?: WizardWhat } | null>(null)
   const [isPairOpen, setIsPairOpen] = useState(false)
-  if (!status) return null
+  // 상태를 읽기 전: 빈 카드 대신 '보는 중' 한 줄 (앱 밖 직원 줄은 연결 상태와 상관없이 보인다)
+  if (!status) {
+    const waiting = <SetRow id={part === 'simple' ? SECTION_ID.phone : undefined} icon={PHONE_ICON} label={t('v3set.link.phone.label')} desc={t('v3set.ai.checkingDesc')} />
+    return part === 'simple' ? (
+      waiting
+    ) : (
+      <SetGroup id={SECTION_ID.remote} title={t('v3set.e.group.connect')}>
+        {waiting}
+        {outsideRows}
+      </SetGroup>
+    )
+  }
 
   // 휴대폰에서 PC 설정을 볼 때: 상태 한 줄만 (바꾸기는 PC에서)
-  if (IS_REMOTE_SCREEN)
-    return part === 'all' ? (
-      <SetCard id={SECTION_ID.remote} title={t('v3set.link.phoneCard')} desc={t('v3set.link.phoneCardDesc')}>
-        <SetRow label={t('v3set.link.phone.label')} desc={statusText(status)}>
-          <PcOnlyState />
-        </SetRow>
-      </SetCard>
-    ) : null
+  if (IS_REMOTE_SCREEN) {
+    const row = (
+      <SetRow id={part === 'simple' ? SECTION_ID.phone : undefined} icon={PHONE_ICON} label={t('v3set.link.phone.label')} desc={statusText(status)}>
+        <PcOnlyState />
+      </SetRow>
+    )
+    return part === 'simple' ? (
+      row
+    ) : (
+      <SetGroup id={SECTION_ID.remote} title={t('v3set.e.group.connect')}>
+        {row}
+        {outsideRows}
+      </SetGroup>
+    )
+  }
 
   const devices = devicesOf({ status, slots: data.slots, peers: data.peers, workspaces: data.workspaces, now: data.now })
   const phone = devices.find((d) => d.kind === 'phone')
@@ -86,17 +109,24 @@ export function ConnectCards({ part, isAdvOpen, onAdvOpenChange, outsideCard }: 
     if (ok) setStatus(await window.office.regenerateRemoteQr())
   }
 
-  const phoneCard = (
-    <SetCard key="phone" id={SECTION_ID.remote} title={t('v3set.link.phoneCard')} desc={t('v3set.link.phoneCardDesc')}>
-      <SwitchRow
-        rowKey="remoteEnabled"
-        label={t('v3set.link.phone.label')}
-        desc={statusText(status)}
-        checked={status.isEnabled}
-        disabled={actions.isBusy}
-        onChange={(v) => void handleSwitch(v)}
-        after={actions.isBusy ? <Hint className="flex items-center gap-1.5"><Loader2Icon className="size-3.5 animate-spin motion-reduce:animate-none" />{t('v3set.link.turningOn')}</Hint> : status.isEnabled ? <Hint>{t('connect.on.hint')}</Hint> : <Hint>{t('connect.safety')}</Hint>}
-      />
+  const phoneSwitch = (
+    <SwitchRow
+      id={part === 'simple' ? SECTION_ID.phone : undefined}
+      rowKey="remoteEnabled"
+      icon={PHONE_ICON}
+      label={t('v3set.link.phone.label')}
+      desc={statusText(status)}
+      checked={status.isEnabled}
+      disabled={actions.isBusy}
+      onChange={(v) => void handleSwitch(v)}
+      extra={phone ? <span className="text-muted-foreground phone:text-base text-sm">{t('v3set.e.phoneOne')}</span> : undefined}
+      // '간단히'는 한 줄로 — 켜는 중일 때만 아래 글 (안전 안내는 '모두 보기'에서)
+      after={actions.isBusy ? <Hint className="flex items-center gap-1.5"><Loader2Icon className="size-3.5 animate-spin motion-reduce:animate-none" />{t('v3set.link.turningOn')}</Hint> : part === 'simple' ? undefined : status.isEnabled ? <Hint>{t('connect.on.hint')}</Hint> : <Hint>{t('connect.safety')}</Hint>}
+    />
+  )
+
+  const phoneFold = (
+    <FoldRow id="settings-phones" icon={PHONE_ICON} label={t('v3set.e.phones')} desc={t('v3set.e.phonesDesc')} value={phone ? t('v3set.e.count', { n: 1 }) : t('v3set.e.none')}>
       {phone ? (
         <>
           <SetRow label={<span className="inline-flex items-center gap-1.5"><SmartphoneIcon aria-hidden className="size-4 shrink-0" />{t('connect.device.phone')}</span>} desc={<SeenText isOnline={phone.isOnline} at={phone.seenAt} now={data.now} />}>
@@ -135,11 +165,11 @@ export function ConnectCards({ part, isAdvOpen, onAdvOpenChange, outsideCard }: 
           </SetFoot>
         </>
       )}
-    </SetCard>
+    </FoldRow>
   )
 
-  const advancedCards = [
-    <SetCard key="pcs" title={t('v3set.link.pcsCard')} desc={t('v3set.link.pcsCardDesc')}>
+  const pcsFold = (
+    <FoldRow id={SECTION_ID.pcs} icon={PCS_ICON} label={t('v3set.link.pcsCard')} desc={t('v3set.e.pcsDesc')} value={t('v3set.e.count', { n: pcs.length })}>
       <PcRows devices={pcs} workspaces={data.workspaces} now={data.now} onSlotsChanged={data.loadSlots} onPeersChanged={data.loadPeers} />
       <SetFoot>
         <Button size="sm" variant="outline" onClick={() => openWizard()}>
@@ -150,9 +180,14 @@ export function ConnectCards({ part, isAdvOpen, onAdvOpenChange, outsideCard }: 
           {t('v3set.link.pairCode')}
         </Button>
       </SetFoot>
-    </SetCard>,
-    <ModeCard key="mode" status={status} onMode={(m) => void markSaved('remoteMode', () => actions.changeMode(m))} onGuide={openGuide} />,
-  ]
+    </FoldRow>
+  )
+
+  const modeFold = (
+    <FoldRow id="settings-connect-mode" icon={MODE_ICON} label={t('v3set.link.modeCard')} desc={t('v3set.e.modeDesc')} value={t(MODE_VALUE[status.mode])}>
+      <ModeRows status={status} onMode={(m) => void markSaved('remoteMode', () => actions.changeMode(m))} onGuide={openGuide} />
+    </FoldRow>
+  )
 
   const dialogs = (
     <>
@@ -180,10 +215,10 @@ export function ConnectCards({ part, isAdvOpen, onAdvOpenChange, outsideCard }: 
     </>
   )
 
-  if (part === 'advanced')
+  if (part === 'simple')
     return (
       <>
-        {advancedCards}
+        {phoneSwitch}
         {dialogs}
       </>
     )
@@ -215,11 +250,13 @@ export function ConnectCards({ part, isAdvOpen, onAdvOpenChange, outsideCard }: 
           />
         </FullRow>
       )}
-      {phoneCard}
-      <AdvBox note={t('v3set.adv.note.connect')} isOpen={isAdvOpen} onOpenChange={onAdvOpenChange}>
-        {advancedCards}
-        {outsideCard}
-      </AdvBox>
+      <SetGroup id={SECTION_ID.remote} title={t('v3set.e.group.connect')}>
+        {phoneSwitch}
+        {phoneFold}
+        {pcsFold}
+        {modeFold}
+        {outsideRows}
+      </SetGroup>
       {dialogs}
     </>
   )
@@ -497,12 +534,15 @@ function PcEdit({ w, onDone }: { w: WorkspaceView; onDone: () => void }) {
   )
 }
 
-/** 연결 방식 카드: 방식 · 연결 통로 번호 · 자세히(주소·공유기 결과·확인 표시·최근 접속) */
-function ModeCard({ status, onMode, onGuide }: { status: RemoteStatus; onMode: (m: RemoteStatus['mode']) => void; onGuide: (step: number) => void }) {
+/** 연결 방식 줄의 지금 값 (짧게) */
+const MODE_VALUE = { lan: 'v3set.e.mode.lan', tailscale: 'v3set.e.mode.tailscale', router: 'v3set.e.mode.router' } as const
+
+/** 연결 방식 상세: 방식 · 연결 통로 번호 · 자세히(주소·공유기 결과·확인 표시·최근 접속·공유기 안내) */
+function ModeRows({ status, onMode, onGuide }: { status: RemoteStatus; onMode: (m: RemoteStatus['mode']) => void; onGuide: (step: number) => void }) {
   const [isModeOpen, setIsModeOpen] = useState(false)
   const mode = MODES.find((m) => m.mode === status.mode) ?? MODES[0]
   return (
-    <SetCard title={t('v3set.link.modeCard')}>
+    <>
       <SetRow
         rowKey="remoteMode"
         label={t('v3set.link.mode.label')}
@@ -550,6 +590,6 @@ function ModeCard({ status, onMode, onGuide }: { status: RemoteStatus; onMode: (
           </div>
         </details>
       </SetFoot>
-    </SetCard>
+    </>
   )
 }
