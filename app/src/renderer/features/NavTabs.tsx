@@ -20,7 +20,8 @@ export function NavTabs({ className }: { className?: string }) {
   const group = groupOfView(NAV_GROUP_DEFS, view)
   const tabs = group ? visibleTabs(group, isWorkMode) : []
   const listRef = useRef<HTMLDivElement>(null)
-  const thumbRef = useSlideThumb(listRef)
+  // PC는 화면마다 탭 줄이 새로 그려진다 — 같은 묶음이면 직전 자리에서 미끄러져 온다
+  const thumbRef = useSlideThumb(listRef, `nav:${group?.id ?? ''}`)
   // 화면이 스스로 묶음 탭을 그리면(보고·결과물) 위쪽 줄은 뺀다
   if (tabs.length < 2 || OWN_TAB_VIEWS.has(view)) return null
 

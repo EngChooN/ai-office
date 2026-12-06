@@ -25,17 +25,32 @@ interface ViewerState {
   /** 머리 둘째 줄 — 방 이름 등 */
   place?: string
   onGoto?: (item: ViewerItem) => void
+  /** 막 열었을 때만: 누른 작은 사진의 화면 자리 — 거기서 커지며 열린다 (29절 18번). 첫 그림을 그리면 비운다 */
+  entry: { from: DOMRect | null } | null
   open(items: ViewerItem[], index: number, opts?: { place?: string; onGoto?: (item: ViewerItem) => void }): void
   move(delta: number): void
   close(): void
 }
 
+/** 누른 작은 사진: 화면에 보이는 같은 사진(data-attach-id) 중 첫째 */
+const thumbRectOf = (attachmentId: string): DOMRect | null => {
+  for (const el of document.querySelectorAll<HTMLElement>(`[data-attach-id="${CSS.escape(attachmentId)}"]`)) {
+    const r = el.getBoundingClientRect()
+    if (r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < window.innerHeight) return r
+  }
+  return null
+}
+
 const useViewer = create<ViewerState>((set) => ({
   items: [],
   index: 0,
-  open: (items, index, opts) => set({ items, index: Math.max(0, Math.min(items.length - 1, index)), place: opts?.place, onGoto: opts?.onGoto }),
+  entry: null,
+  open: (items, index, opts) => {
+    const i = Math.max(0, Math.min(items.length - 1, index))
+    set({ items, index: i, place: opts?.place, onGoto: opts?.onGoto, entry: { from: thumbRectOf(items[i].attachment.id) } })
+  },
   move: (delta) => set((s) => ({ index: Math.max(0, Math.min(s.items.length - 1, s.index + delta)) })),
-  close: () => set({ items: [], index: 0, place: undefined, onGoto: undefined }),
+  close: () => set({ items: [], index: 0, place: undefined, onGoto: undefined, entry: null }),
 }))
 
 export const openImageViewer = (items: ViewerItem[], index = 0, opts?: { place?: string; onGoto?: (item: ViewerItem) => void }) => {
@@ -83,6 +98,25 @@ function Viewer() {
   const [natural, setNatural] = useState<{ w: number; h: number } | null>(null)
   const [box, setBox] = useState<{ w: number; h: number }>({ w: 0, h: 0 })
   const [view, setView] = useState<View | null>(null)
+  // 막 열었으면(넘겨 온 게 아니면) 바탕은 서서히, 사진은 누른 작은 사진 자리에서 커진다
+  const [entry] = useState(() => useViewer.getState().entry)
+  useEffect(() => useViewer.setState({ entry: null }), [])
+  const growRef = useRef<HTMLDivElement>(null)
+  const imgRef = useRef<HTMLImageElement>(null)
+  useLayoutEffect(() => {
+    const wrap = growRef.current
+    const img = imgRef.current
+    if (!natural || !entry?.from || !wrap || !img) return
+    const to = img.getBoundingClientRect()
+    const from = entry.from
+    if (!to.width) return
+    wrap.style.setProperty('--mo-from-x', `${from.left + from.width / 2 - (to.left + to.width / 2)}px`)
+    wrap.style.setProperty('--mo-from-y', `${from.top + from.height / 2 - (to.top + to.height / 2)}px`)
+    wrap.style.setProperty('--mo-from-s', String(Math.min(1, from.width / to.width)))
+    wrap.style.transformOrigin = `${to.left + to.width / 2 - wrap.getBoundingClientRect().left}px ${to.top + to.height / 2 - wrap.getBoundingClientRect().top}px`
+    wrap.classList.add('mo-image')
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 사진 크기를 처음 알았을 때 한 번
+  }, [natural])
   const hasMany = items.length > 1
   const canGoto = Boolean(onGoto && item.messageId != null)
 
@@ -185,7 +219,7 @@ function Viewer() {
   const tool = 'focus-ring inline-flex min-h-10 shrink-0 items-center justify-center gap-1.5 rounded-full px-3 text-[13px] font-semibold text-white/90 hover:bg-white/12 disabled:opacity-35 disabled:hover:bg-transparent phone:min-h-12 phone:text-sm'
   const round = 'focus-ring inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-white/10 text-white hover:bg-white/20 phone:size-12'
   return (
-    <div role="dialog" aria-modal="true" aria-label={t('viewer.label')} className="viewer fixed inset-0 z-[110] flex flex-col bg-[#0d0f14]/95 text-white">
+    <div role="dialog" aria-modal="true" aria-label={t('viewer.label')} className={cn('viewer fixed inset-0 z-[110] flex flex-col bg-[#0d0f14]/95 text-white', entry && 'mo-viewer')}>
       {/* PC: 창 맨 위 44px 줄(신호등·윈도우 창 버튼 자리)은 비워 두고 창 끌기로 — 머리는 그 아래에서 */}
       <div aria-hidden className="h-11 shrink-0 [-webkit-app-region:drag] phone:hidden" />
       {/* 머리: 파일 이름 · 방 이름 / 보낸 사람 — 오른쪽 열기·닫기 */}
@@ -204,14 +238,18 @@ function Viewer() {
       </div>
       {/* 사진 칸: 휠·두 손가락으로 확대, 끌어서 옮기기, 맞춤 크기에선 옆으로 밀어 넘기기 */}
       <div ref={stageRef} className="relative min-h-0 flex-1 touch-none overflow-hidden select-none" onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp} onWheel={onWheel} onDoubleClick={(e) => (isFit ? zoomTo(Math.max(1, fit * 2), center(e)) : setView(null))}>
+        {/* 열 때 커지는 움직임만 맡는 칸 (누르기는 사진만 받는다 — 빈 곳 누르면 닫기는 그대로) */}
+        <div ref={growRef} className="pointer-events-none absolute inset-0">
         <img
+          ref={imgRef}
           src={attachmentUrl(a)}
           alt={a.name}
           draggable={false}
           onLoad={(e) => setNatural({ w: e.currentTarget.naturalWidth, h: e.currentTarget.naturalHeight })}
-          className={cn('absolute top-1/2 left-1/2 max-w-none rounded-sm shadow-[0_12px_40px_rgba(0,0,0,.5)]', !isFit && 'cursor-grab active:cursor-grabbing', !natural && 'invisible')}
+          className={cn('pointer-events-auto absolute top-1/2 left-1/2 max-w-none rounded-sm shadow-[0_12px_40px_rgba(0,0,0,.5)]', !isFit && 'cursor-grab active:cursor-grabbing', !natural && 'invisible')}
           style={natural ? { width: natural.w * cur.scale, height: natural.h * cur.scale, transform: `translate(calc(-50% + ${cur.x}px), calc(-50% + ${cur.y}px))` } : undefined}
         />
+        </div>
         {hasMany && (
           <>
             <button type="button" onClick={() => move(-1)} disabled={index === 0} aria-label={t('viewer.prev')} className={cn(round, 'absolute top-1/2 left-4 size-12 -translate-y-1/2 disabled:opacity-0 phone:left-2')}>

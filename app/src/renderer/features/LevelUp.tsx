@@ -14,6 +14,7 @@ import { useOffice, useWorkMode } from '@/store'
 import { fmtNumber, t } from '@shared/i18n'
 import { IconText } from '@/components/duo-icon'
 import { coinText } from './shop/coin'
+import { useHeld } from '@/lib/motion'
 
 const SEEN_KEY = 'office:lastSeenLevel'
 /** 사무실 개편(레벨 20단계·칸 배치) 안내를 본 기록 */
@@ -71,7 +72,9 @@ export function LevelUp({ isBusy }: { isBusy: boolean }) {
   const isWorkMode = useWorkMode()
   /** 이번 실행에서 첫 실행 안내를 거쳤다 — 그 레벨은 새 사무실의 출발점이라 축하·개편 안내 없이 본 것으로 친다 */
   const isFirstRunRef = useRef(false)
-  const [from, setFrom] = useState<number | null>(null)
+  const [liveFrom, setFrom] = useState<number | null>(null)
+  // 닫힌 뒤에도 닫힘 움직임 동안 그려 둔다 (29절)
+  const { held: from, isOpen } = useHeld(liveFrom)
   /** 개편 첫 실행 안내: 예전 10단계 기준 레벨 (null = 보통 축하) */
   const [revampFrom, setRevampFrom] = useState<number | null>(null)
 
@@ -152,7 +155,7 @@ export function LevelUp({ isBusy }: { isBusy: boolean }) {
   const openedText = opened.length === 0 ? t('v3lvl.shopNone') : opened.length <= 2 ? opened.map((i) => i.name).join(' · ') : t('v3lvl.shopMore', { names: opened.slice(0, 2).map((i) => i.name).join(' · '), n: opened.length - 2 })
 
   return (
-    <Dialog open onOpenChange={(open) => !open && close()}>
+    <Dialog open={isOpen} onOpenChange={(open) => !open && close()}>
       {/* 저절로 뜨는 창이라 첫 링크('상점에서 보기')에 초점을 주면 마우스 사용자에게도 포커스 테두리가 보인다 → 창에 초점, Tab부터 테두리 (WhatsNew와 같게) */}
       <DialogContent
         onOpenAutoFocus={(e) => {
@@ -189,7 +192,8 @@ export function LevelUp({ isBusy }: { isBusy: boolean }) {
 
         {!isMulti && (
           <div className="flex flex-col items-center gap-2 py-2 text-center">
-            <div aria-label={t('v3lvl.circle', { level })} className="flex size-[88px] flex-col items-center justify-center rounded-full bg-(--sel) text-[28px] leading-8 font-extrabold text-(--primary-press)">
+            {/* 창이 열린 뒤 레벨 동그라미가 한 번 가볍게 커지며 축하 (29절 19번, index.css .mo-level) */}
+            <div aria-label={t('v3lvl.circle', { level })} className="mo-level flex size-[88px] flex-col items-center justify-center rounded-full bg-(--sel) text-[28px] leading-8 font-extrabold text-(--primary-press)">
               <small className="text-xs leading-4 font-bold">LEVEL</small>
               {level}
             </div>

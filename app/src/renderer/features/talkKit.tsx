@@ -4,7 +4,7 @@ import { ChevronDownIcon, CopyIcon, SparklesIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { copyText } from '@/lib/copyText'
 import { showToast } from '@/lib/toast'
-import { EXIT_MS, useExit } from '@/lib/motion'
+import { EXIT_MS, useBump, useExit } from '@/lib/motion'
 import { IS_TOUCH } from '@/shell'
 import { IS_WINDOWS } from '@/lib/platform'
 import { NEWLINE_HINT } from '@/lib/composerKeys'
@@ -126,9 +126,11 @@ export function LoadingNote({ text, className }: { text: string; className?: str
 
 /** 안 읽음 수 (시안 .count) — 100 이상은 99+ */
 export function CountBadge({ n, label }: { n: number; label: string }) {
+  // 숫자가 바뀌면 살짝 커졌다 돌아온다 (29절)
+  const bump = useBump(n)
   if (!n) return null
   return (
-    <span aria-label={label} className="bg-primary text-primary-foreground inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full px-1.5 text-xs leading-[18px] font-bold">
+    <span key={bump.key} aria-label={label} className={cn(bump.className, 'bg-primary text-primary-foreground inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full px-1.5 text-xs leading-[18px] font-bold')}>
       {n > 99 ? '99+' : n}
     </span>
   )

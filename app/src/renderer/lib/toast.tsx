@@ -6,6 +6,7 @@ import { t } from '@shared/i18n'
 import { useLayout } from '@/layout/useLayout'
 import { useOffice } from '@/store'
 import { openWorkCard } from '@/features/work/workUi'
+import { EXIT_MS, useHeld } from '@/lib/motion'
 
 // 앱 안 알림 (window.alert 대신). 12-06 1·2단계 A안: PC는 창 머리 가운데 알약(Island)이 늘어나며, 폰은 화면 맨 위 가운데 알약으로 보인다.
 // 성공·일반 알림(글 한 줄, kind 'ok'·없음)은 4초 뒤 저절로 닫히고, 오류(kind 'err')만 대표가 닫을 때까지 남는다
@@ -83,12 +84,14 @@ function useToastTimer() {
  */
 export function ToastHost() {
   useToastTimer()
-  const { toast, id, clear } = useToast()
+  const { toast: live, id, clear } = useToast()
+  // 닫히면 작아지며 흐려진 뒤 지운다 (29절 17번)
+  const { held: toast, isOpen } = useHeld(live, EXIT_MS.toast)
   const isPhone = useLayout() === 'phone'
   if (!toast || !isPhone) return null
   return (
     <div className="pointer-events-none fixed inset-x-0 top-[calc(env(safe-area-inset-top,0px)+8px)] z-[100] flex justify-center px-3">
-      <IslandCard key={id} toast={toast} onClose={clear} className="pointer-events-auto w-full max-w-[440px]" />
+      <IslandCard key={id} toast={toast} onClose={clear} className={cn('w-full max-w-[440px]', isOpen ? 'pointer-events-auto' : 'mo-toast-out')} />
     </div>
   )
 }
@@ -98,13 +101,15 @@ export function ToastHost() {
  * 알림이 오면 늘어나 내용을 보이고(아래로 넘쳐도 된다), 누르면 그 업무로 간다. 오류는 닫을 때까지 남는다
  */
 export function Island() {
-  const { toast, id, clear } = useToast()
+  const { toast: live, id, clear } = useToast()
+  // 닫히면 작아지며 흐려진 뒤 작은 알약으로 돌아간다 (29절 17번)
+  const { held: toast, isOpen } = useHeld(live, EXIT_MS.toast)
   const working = useOffice((s) => s.staff.filter((m) => m.status === 'working').length)
   const setView = useOffice((s) => s.setView)
   return (
     <div className="absolute top-1.5 left-1/2 z-[100] flex -translate-x-1/2 justify-center [-webkit-app-region:no-drag]">
       {toast ? (
-        <IslandCard key={id} toast={toast} onClose={clear} className="w-[min(440px,calc(100vw-220px))]" />
+        <IslandCard key={id} toast={toast} onClose={clear} className={cn('w-[min(440px,calc(100vw-220px))]', !isOpen && 'mo-toast-out')} />
       ) : (
         <button
           type="button"

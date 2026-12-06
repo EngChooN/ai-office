@@ -13,6 +13,7 @@ import { WorkspaceSwitcher } from './workspace/WorkspaceSwitcher'
 import { AutoApproveBadge } from './AutoApprove'
 import { HelpButton } from './HelpMenu'
 import { TutorialChip, useIsTutorialRunning, useTutorialStep } from './Tutorial'
+import { useBump } from '@/lib/motion'
 
 // PC 왼쪽 메뉴판 (시안 kit.js R.shell의 side + theme.css .side). 맨 위 막대가 없어서 옛 위 막대 요소를 여기에 모은다:
 //  위 — 맥 신호등 자리(창 끌기) · 로고(연결 PC 바꾸기) · 찾기·비서에게 묻기(⌘K)
@@ -32,8 +33,10 @@ const useIsWideMenu = () => useSyncExternalStore(subscribeWide, isWideNow)
 
 /** 메뉴 숫자: 파란 알약(시안 .count). 좁은 메뉴판에선 아이콘 오른쪽 위에 붙인다 */
 function NavCount({ n }: { n: number }) {
+  // 숫자가 바뀌면 살짝 커졌다 돌아온다 (29절)
+  const bump = useBump(n)
   return (
-    <span data-nav-badge className="bg-primary text-primary-foreground inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full px-1.5 text-xs font-bold max-[1023px]:absolute max-[1023px]:top-0.5 max-[1023px]:right-1 max-[1023px]:h-[18px] max-[1023px]:min-w-[18px] max-[1023px]:text-[11px]">
+    <span key={bump.key} data-nav-badge className={cn(bump.className, 'bg-primary text-primary-foreground inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full px-1.5 text-xs font-bold max-[1023px]:absolute max-[1023px]:top-0.5 max-[1023px]:right-1 max-[1023px]:h-[18px] max-[1023px]:min-w-[18px] max-[1023px]:text-[11px]')}>
       {n > 99 ? '99+' : n}
     </span>
   )

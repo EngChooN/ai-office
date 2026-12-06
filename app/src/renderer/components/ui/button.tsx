@@ -6,9 +6,10 @@ import { cn } from '@/lib/utils'
 /** 알약 버튼 (시안 theme.css .btn). 테두리·그라데이션·색 그림자 없음.
  *  default = 주 버튼(꽉 찬 파랑), secondary = 보조(회색 채움 + 파란 글자), outline = 보조와 같음(회색 채움 + 파란 글자),
  *  ghost = 투명 + 파란 글자, destructive = 빨강.
+ *  누르면 95%로 살짝 눌린다(29절 14번, index.css .mo-press — 움직임 줄이기면 그대로).
  *  끈 버튼은 흐리게 하지 않고 회색 채움 + 진회색 글자. 폰은 누르는 칸 48×48, 글자 16 */
 const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-(--r-pill) border-0 text-sm font-semibold transition-[color,background-color,box-shadow] duration-(--transition-fast) focus-visible:outline-3 focus-visible:outline-solid focus-visible:outline-(--focus) focus-visible:outline-offset-2 disabled:pointer-events-none disabled:cursor-not-allowed disabled:bg-(--fill) disabled:text-(--text-3) disabled:shadow-none [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4 shrink-0 [&_svg]:shrink-0 phone:min-h-12 phone:min-w-12 phone:text-base",
+  "mo-press inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-(--r-pill) border-0 text-sm font-semibold transition-[color,background-color,box-shadow] duration-(--transition-fast) focus-visible:outline-3 focus-visible:outline-solid focus-visible:outline-(--focus) focus-visible:outline-offset-2 disabled:pointer-events-none disabled:cursor-not-allowed disabled:bg-(--fill) disabled:text-(--text-3) disabled:shadow-none [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4 shrink-0 [&_svg]:shrink-0 phone:min-h-12 phone:min-w-12 phone:text-base",
   {
     variants: {
       variant: {

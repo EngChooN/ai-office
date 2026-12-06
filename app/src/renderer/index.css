@@ -806,7 +806,7 @@ html[data-mode='dark'] .bg-primary.text-primary-foreground:not(:disabled, .bubbl
   --dur-list: .22s;        /* 16 목록 카드 추가·삭제 */
   --dur-toast-out: .18s;   /* 17 알림 사라짐 */
   --dur-image: .25s;       /* 18 이미지 보기 */
-  --dur-level: .3s;        /* 19 레벨업 */
+  --dur-level: .3s;        /* 19 레벨업: 창이 다 열린 뒤 시작 */
 }
 
 @keyframes mo-fade-in { from { opacity: 0; } }
@@ -857,9 +857,10 @@ html[data-layout='phone'] .mo-drawer[data-state='closed'] { animation-name: mo-u
 .mo-thumb { position: absolute; left: 0; top: 0; pointer-events: none; border-radius: inherit; transition: translate var(--dur-slide) var(--ease-out), width var(--dur-slide) var(--ease-out), height var(--dur-slide) var(--ease-out); }
 .mo-thumb:not([data-ready]) { transition: none; }
 
-/* 9 띠 펼쳐짐: 바깥(.mo-band)은 grid 0fr→1fr로 내용 높이만큼, 안쪽 한 칸은 min-height:0으로 잘린다 */
-.mo-band { display: grid; grid-template-rows: 1fr; }
-.mo-band > * { min-height: 0; overflow: hidden; }
+/* 9 띠 펼쳐짐 (components/band-motion): 바깥(.mo-band)은 grid 0fr→1fr로 내용 높이만큼, 안쪽 한 칸은 min-height:0으로 잘린다.
+   평소엔 초점 테두리·그림자가 잘리지 않게 clip에 여백을 둔다 */
+.mo-band { display: grid; grid-template-rows: 1fr; flex-shrink: 0; min-width: 0; }
+.mo-band > * { min-height: 0; min-width: 0; overflow: clip; overflow-clip-margin: 8px; }
 .mo-band[data-state='open'] { animation: mo-band-in var(--dur-band-in) var(--ease-out); }
 .mo-band[data-state='closed'] { animation: mo-band-out var(--dur-band-out) var(--ease-in) forwards; }
 
@@ -874,12 +875,16 @@ html[data-layout='phone'] .mo-drawer[data-state='closed'] { animation-name: mo-u
 .mo-typing > i:nth-child(2) { animation-delay: calc(var(--dur-typing) / 6); }
 .mo-typing > i:nth-child(3) { animation-delay: calc(var(--dur-typing) / 3); }
 
-/* 12 PC 화면 이동 · 13 폰 방 들어가기(오른쪽에서)·나오기(왼쪽에서) */
+/* 12 PC 화면 이동(App.tsx 본문이 화면마다 새로 그려질 때) · 13 폰 방 들어가기(오른쪽에서)·나오기(왼쪽에서)
+   (opacity만 — transform을 쓰면 움직이는 동안 화면 안 fixed 요소의 기준이 바뀐다) */
 .mo-page { animation: mo-fade-in var(--dur-page) var(--ease-out); }
 @keyframes mo-room-in { from { transform: translateX(30%); opacity: 0; } }
 @keyframes mo-room-back { from { transform: translateX(-30%); opacity: 0; } }
-.mo-room-in { animation: mo-room-in var(--dur-room) var(--ease-out); }
-.mo-room-back { animation: mo-room-back var(--dur-room) var(--ease-out); }
+/* 폰 대화 화면(가로 768 미만, ChatPage max-md)에서만 — PC는 목록과 방이 나란히 있다 */
+@media (width < 48rem) {
+  .mo-room-in { animation: mo-room-in var(--dur-room) var(--ease-out); }
+  .mo-room-back { animation: mo-room-back var(--dur-room) var(--ease-out); }
+}
 
 /* 14 버튼 누름 */
 .mo-press { transition-property: color, background-color, border-color, box-shadow, opacity, scale; }
@@ -889,17 +894,18 @@ html[data-layout='phone'] .mo-drawer[data-state='closed'] { animation-name: mo-u
 .mo-count { animation: mo-count var(--dur-count) var(--ease-out); }
 
 /* 17 알림 사라짐 */
-.mo-toast-out { animation: mo-shrink-out var(--dur-toast-out) var(--ease-in) forwards; }
+.mo-toast-out { animation: mo-shrink-out var(--dur-toast-out) var(--ease-in) forwards; pointer-events: none; }
 
 /* 18 이미지 보기: 작은 사진 위치(--mo-from-x/y·--mo-from-s, image-viewer가 넣는다)에서 커짐 */
 @keyframes mo-image-in { from { opacity: 0; transform: translate(var(--mo-from-x, 0), var(--mo-from-y, 0)) scale(var(--mo-from-s, .92)); } }
 .mo-image { animation: mo-image-in var(--dur-image) var(--ease-out); }
+.mo-viewer { animation: mo-fade-in var(--dur-image) var(--ease-out); }
 
 /* 19 레벨업 */
-.mo-level { animation: mo-level var(--dur-level) var(--ease-out); }
+.mo-level { animation: mo-level var(--dur-level) var(--ease-out) var(--dur-dialog-in) backwards; }
 
 @media (prefers-reduced-motion: reduce) {
-  :is(.mo-overlay, .mo-dialog, .mo-menu, .mo-sheet, .mo-drawer, .mo-pop, .mo-shade, .mo-hold-sheet, .mo-band, .mo-rise, .mo-enter, .mo-leave, .mo-page, .mo-room-in, .mo-room-back, .mo-count, .mo-toast-out, .mo-image, .mo-level),
+  :is(.mo-overlay, .mo-dialog, .mo-menu, .mo-sheet, .mo-drawer, .mo-pop, .mo-shade, .mo-hold-sheet, .mo-band, .mo-rise, .mo-enter, .mo-leave, .mo-page, .mo-room-in, .mo-room-back, .mo-count, .mo-toast-out, .mo-image, .mo-viewer, .mo-level),
   .mo-typing > i { animation: none !important; }
   .mo-press:active:not(:disabled) { scale: none; }
 }

@@ -15,7 +15,7 @@ import { useTutorialStep } from '@/features/Tutorial'
 import { AutoApproveBadge } from '@/features/AutoApprove'
 import { DemoLiveBand } from '@/features/DemoLiveBand'
 import { cn } from '@/lib/utils'
-import { useSlideThumb } from '@/lib/motion'
+import { useBump, useSlideThumb } from '@/lib/motion'
 import { folderName, recentFolderEntries } from '@/mobile/recentFolders'
 import { useDeviceName } from '@/features/staffPanel/parts'
 import { useMobileUi } from '@/mobile/ui'
@@ -295,6 +295,8 @@ function PhoneTabBar({ ref }: { ref: React.Ref<HTMLDivElement> }) {
 }
 
 function Tab({ label, shortLabel, glyph, isSelected, badge, onClick, tour }: { label: string; shortLabel: string; glyph: NavGlyphName; isSelected: boolean; badge?: number; onClick: () => void; tour: string }) {
+  // 숫자가 바뀌면 살짝 커졌다 돌아온다 (29절)
+  const bump = useBump(badge ?? 0)
   return (
     <button
       type="button"
@@ -310,7 +312,7 @@ function Tab({ label, shortLabel, glyph, isSelected, badge, onClick, tour }: { l
         {shortLabel}
       </span>
       {Boolean(badge) && (
-        <span data-nav-badge className="bg-primary text-primary-foreground absolute top-0.5 left-[calc(50%+5px)] inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full px-[5px] text-[11px] font-bold">
+        <span key={bump.key} data-nav-badge className={cn(bump.className, 'bg-primary text-primary-foreground absolute top-0.5 left-[calc(50%+5px)] inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full px-[5px] text-[11px] font-bold')}>
           {badge! > 99 ? '99+' : badge}
         </span>
       )}

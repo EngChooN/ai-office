@@ -644,3 +644,5 @@ nearestRecordDay(dateMs: number, direction?: 'before' | 'after'): Promise<number
 - 시안: 이디자 `feedback-1206/motion-proposal.html`(진행 중). 대표 컨펌 전 개발 금지.
 - 시안 검수(리더, playwright): 1차는 19개가 같은 틀이라 돌려보냄 → 2차 통과(콘솔 오류 0, 버튼 95개, 1400·390 가로 넘침 없음, 느리게 보기에서 지금/제안 차이 확인). 5번 도움말 서랍·8번 폰 탭바 데모는 다른 카드와 겹쳐 이디자가 다시 그림.
 - **대표 결정(12-06): 19개 모두 ① 추천으로 개발.** 구현 정리드.
+- 구현(정리드): 시간·곡선은 `index.css` 움직임 절 변수, 닫힘 대기는 `lib/motion`(useExit·useHeld), 띠는 `components/band-motion`, 목록 카드는 `components/presence-list`, 입력 중 점은 `components/typing-dots`, 숫자 배지는 `useBump`. 움직임 줄이기면 keyframes·눌림 모두 끔. 커밋 78c3e47a(1~8) · 3e005959(1·2 보완) · 3808e124(9~11·13) · 마지막(12·14~19).
+  - PC 화면 이동은 opacity만(transform이면 화면 안 fixed 요소 기준이 흔들림). 폰 방 이동은 768 미만에서만. PC 위 탭은 화면마다 새로 그려져 직전 알약 자리를 1.5초 기억해 거기서 미끄러짐.

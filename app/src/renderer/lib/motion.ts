@@ -20,27 +20,51 @@ export function useExit(isOpen: boolean, exitMs: number): { isMounted: boolean; 
   return { isMounted: isOpen || isMounted, state: isOpen ? 'open' : 'closed' }
 }
 
+type ThumbRect = { x: number; y: number; w: number; h: number; at: number }
+/** 화면을 바꾸면 탭 줄이 새로 그려지는 곳(PC 페이지 머리 탭) — 직전 알약 자리를 기억해 두었다가 거기서 출발한다 */
+const lastThumb = new Map<string, ThumbRect>()
+const THUMB_MEMORY_MS = 1500
+
 /**
  * 선택 표시 알약(.mo-thumb)을 묶음 바로 아래 고른 칸(aria-selected·aria-pressed=true, aria-current=page) 위치·크기에 맞춘다.
- * 묶음은 position:relative, 칸들은 알약 위에 그려지게 relative여야 한다. 고른 칸이 바뀌면 CSS transition으로 미끄러진다. 처음 한 번은 움직이지 않고 제자리에 놓는다(data-ready 전엔 transition 없음).
+ * 묶음은 position:relative, 칸들은 알약 위에 그려지게 relative여야 한다. 고른 칸이 바뀌면 CSS transition으로 미끄러진다.
+ * 처음 한 번은 움직이지 않고 제자리에 놓는다(data-ready 전엔 transition 없음) — memoryKey가 있고 같은 줄이 방금 전에 있었으면 그 자리에서 미끄러져 온다.
  * 그릴 때마다(고른 칸이 바뀌거나 묶음이 숨었다 다시 나올 때) 다시 재고, 묶음·칸 크기가 바뀌어도(글자 수·창 폭) 다시 잰다. 고른 칸이 없으면 숨긴다
  */
-export function useSlideThumb(groupRef: RefObject<HTMLElement | null>) {
+export function useSlideThumb(groupRef: RefObject<HTMLElement | null>, memoryKey?: string) {
   const thumbRef = useRef<HTMLSpanElement>(null)
   useLayoutEffect(() => {
     const group = groupRef.current
     const thumb = thumbRef.current
     if (!group || !thumb) return
-    const place = () => {
+    const measure = () => {
       const on = group.querySelector<HTMLElement>(':scope > :is([aria-selected="true"], [aria-pressed="true"], [aria-current="page"])')
-      thumb.style.visibility = on ? '' : 'hidden'
-      if (!on) return
-      thumb.style.translate = `${on.offsetLeft}px ${on.offsetTop}px`
-      thumb.style.width = `${on.offsetWidth}px`
-      thumb.style.height = `${on.offsetHeight}px`
+      return on && { x: on.offsetLeft, y: on.offsetTop, w: on.offsetWidth, h: on.offsetHeight, at: Date.now() }
     }
-    place()
-    const frame = requestAnimationFrame(() => thumb.setAttribute('data-ready', ''))
+    const apply = (r: ThumbRect) => {
+      thumb.style.translate = `${r.x}px ${r.y}px`
+      thumb.style.width = `${r.w}px`
+      thumb.style.height = `${r.h}px`
+    }
+    const place = () => {
+      const r = measure()
+      thumb.style.visibility = r ? '' : 'hidden'
+      if (!r) return
+      apply(r)
+      if (memoryKey) lastThumb.set(memoryKey, r)
+    }
+    let frame = 0
+    if (thumb.hasAttribute('data-ready')) place()
+    else {
+      const from = memoryKey ? lastThumb.get(memoryKey) : undefined
+      if (from && Date.now() - from.at < THUMB_MEMORY_MS && measure()) apply(from)
+      else place()
+      // 다음 그림에서 transition을 켜고 제자리로 — 기억한 자리에서 시작했으면 여기서 미끄러진다
+      frame = requestAnimationFrame(() => {
+        thumb.setAttribute('data-ready', '')
+        place()
+      })
+    }
     const ro = new ResizeObserver(place)
     ro.observe(group)
     for (const child of group.children) ro.observe(child)
@@ -62,4 +86,14 @@ export function useHeld<T>(value: T | null | undefined | false, exitMs: number =
   if (isOpen && last !== value) setLast(value as T)
   const exit = useExit(isOpen, exitMs)
   return { held: isOpen ? (value as T) : exit.isMounted ? last : null, isOpen }
+}
+
+/**
+ * 숫자 배지가 바뀔 때 살짝 커졌다 돌아오게 (29절 15번, index.css .mo-count). 처음 그릴 때는 가만히 둔다.
+ * 돌려준 key·className을 배지에 그대로 단다 — key가 바뀌어 다시 그려지면 움직임이 다시 시작된다
+ */
+export function useBump(value: unknown): { key: number; className: string | undefined } {
+  const [bump, setBump] = useState({ value, n: 0 })
+  if (!Object.is(bump.value, value)) setBump({ value, n: bump.n + 1 })
+  return { key: bump.n, className: bump.n > 0 ? 'mo-count' : undefined }
 }

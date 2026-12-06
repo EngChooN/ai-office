@@ -11,6 +11,7 @@ import { Page } from '@/components/ui/page'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { showToast } from '@/lib/toast'
 import { cn } from '@/lib/utils'
+import { useHeld } from '@/lib/motion'
 import { usePageSearch } from '@/mobile/ui'
 import { useOffice } from '@/store'
 import { FirstHint } from './FirstHint'
@@ -25,6 +26,7 @@ import { useIsTutorialRunning } from './Tutorial'
 import { itemView, KindBadge, PendingDetail, RecordBadge, RecordDetail, recordMeta, recordTitle, useDecidePhases, type ViewCtx } from './today/PendingDetail'
 import { keepsGoneItem } from './today/decidePhases'
 import { Adv, Banner, DetailHint, EmptyCard, Face, GroupBand, hhmm, LoadingNote, MoreLink, Pane, PaneNote, PaneTabs, PracticeBanner, Row, SkDetail, SkRows, SplitLayout, StatusBadge } from './today/parts'
+import { PresenceList, ROW_ITEM_CLASS } from '@/components/presence-list'
 
 type Tab = 'pending' | 'done'
 type Sel = { kind: 'pending'; key: string } | { kind: 'record'; id: number }
@@ -112,6 +114,10 @@ export function InboxPage() {
   const totalGroups = groupInbox(filtered)
   const isMany = items.length > MANY
   const bulk = bulkApprovable(filtered)
+  // 승인으로 묶음이 사라져도 닫힘 움직임 동안 마지막 목록으로 그려 둔다 (29절). 그릴 때마다 새 값이라 같은 묶음이면 같은 값을 넘긴다
+  const bulkKey = bulk ? bulk.items.map((it) => it.key).join('\n') : ''
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const { held: heldBulk } = useHeld(useMemo(() => bulk, [bulkKey]))
   const shownRecords = records.list.filter((r) => matchesQuery([recordTitle(r), nameOf(r.staffId)], query))
 
   // 튜토리얼 기획은 먼저 고른다 (안내가 승인 버튼을 가리킨다)
@@ -218,7 +224,7 @@ export function InboxPage() {
       )}
       {/* 진짜 결재가 처음 왔을 때 한 번: 첫 결재의 승인 버튼 */}
       <FirstHint id="inbox" target="first-approve" sides={['above', 'below', 'right']} isOn={tab === 'pending' && cur?.kind === 'pending' && cur.key === firstApprovalKey} />
-      {bulk && <BulkDialog isOpen={isBulkOpen} onClose={() => setIsBulkOpen(false)} items={bulk.items} ctx={ctx} />}
+      {heldBulk && <BulkDialog isOpen={isBulkOpen && Boolean(bulk)} onClose={() => setIsBulkOpen(false)} items={bulk?.items ?? heldBulk.items} ctx={ctx} />}
     </Page>
   )
 
@@ -264,6 +270,8 @@ export function InboxPage() {
             {groups.map((g) => (
               <div key={g.group}>
                 <GroupBand label={t(GROUP_LABEL[g.group])} n={totalGroups.find((x) => x.group === g.group)?.items.length ?? g.items.length} />
+                {/* 처리한 결재는 작아지며 빠지고, 새 결재는 올라온다 (29절) */}
+                <PresenceList itemClassName={ROW_ITEM_CLASS}>
                 {g.items.map((it) => {
                   const v = itemView(it, ctx)
                   const ph = it.kind === 'approval' ? phases[it.approval.id] : undefined
@@ -311,6 +319,7 @@ export function InboxPage() {
                     />
                   )
                 })}
+                </PresenceList>
               </div>
             ))}
           </div>

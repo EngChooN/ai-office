@@ -21,6 +21,7 @@ import { StaffRow } from './StaffRow'
 import { StaffProfile, retryStaff } from './staffList/StaffProfile'
 import { EMPTY_FILTER, MANY_STAFF, REST_PAGE, TEAM_ALL, TEAM_NONE, isFilterOn, matchesStaff, splitStaff, statusCounts, type StaffFilter, type StaffStatusFilter } from './staffView'
 import { useNow } from './status'
+import { PresenceList, ROW_ITEM_CLASS } from '@/components/presence-list'
 
 const STATUS_LABEL: Record<Exclude<StaffStatusFilter, 'all'>, TKey> = {
   wait: 'v3staff.badge.wait',
@@ -192,17 +193,21 @@ export function Dashboard() {
                     {need.length > 0 && (
                       <>
                         <Band label={t('v3staff.grp.need')} n={isMany ? need.length : undefined} isWait />
-                        {need.map((s) => (
-                          <StaffRow key={s.id} staff={s} isSelected={cur?.id === s.id} onSelect={open} />
-                        ))}
+                        <PresenceList itemClassName={ROW_ITEM_CLASS}>
+                          {need.map((s) => (
+                            <StaffRow key={s.id} staff={s} isSelected={cur?.id === s.id} onSelect={open} />
+                          ))}
+                        </PresenceList>
                       </>
                     )}
                     {rest.length > 0 && (
                       <>
                         <Band label={t('v3staff.grp.rest')} n={isMany ? rest.length : undefined} />
-                        {shownRest.map((s) => (
-                          <StaffRow key={s.id} staff={s} isSelected={cur?.id === s.id} onSelect={open} />
-                        ))}
+                        <PresenceList itemClassName={ROW_ITEM_CLASS}>
+                          {shownRest.map((s) => (
+                            <StaffRow key={s.id} staff={s} isSelected={cur?.id === s.id} onSelect={open} />
+                          ))}
+                        </PresenceList>
                       </>
                     )}
                     {rest.length > shownRest.length && (
