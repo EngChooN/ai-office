@@ -144,6 +144,10 @@ class Worker {
   private terminalOnly: string[] = []
   /** 세션에서 돌고 있는 백그라운드 작업 (SDK background_tasks_changed — 받을 때마다 통째로 바꾼다) */
   private backgroundTasks: string[] = []
+  /** 정상으로 끝난 턴 뒤에만 남은 백그라운드 작업을 기다림으로 보인다 — 멈춤·오류 뒤에는 보이지 않는다 */
+  private isBackgroundShown = false
+  /** 화면에 알린 기다리는 백그라운드 작업 수 (Staff.backgroundWaiting) */
+  private shownBackground = 0
   /** 지시를 보낸 뒤 첫 이벤트를 기다리는 감시 (이벤트가 하나라도 오면 풀린다) */
   private firstResponseTimer: ReturnType<typeof setTimeout> | null = null
   /** 쓰고 있는 답 글 (다 쓰면 기록으로 남기고 비운다) */
@@ -189,7 +193,27 @@ class Worker {
     if (!this.rt.isOpen) this.start()
     this.isRunning = true
     if (!wasRunning) this.watchFirstResponse()
+    this.syncBackground()
     this.hooks.update(this.staff.id, { status: 'working', activity: '지시 확인 중' })
+  }
+
+  /**
+   * 턴은 끝났지만(손은 빔) 세션에 백그라운드 작업(도우미·Bash·Monitor)이 남아 있으면 그 수를 화면에 알린다.
+   * 상태는 idle 그대로라 새 지시·업무 배정·대기 메시지는 막지 않고, 화면만 '일하는 중'으로 그린다 (shared/delegation.ts isAwaitingTeam)
+   */
+  private syncBackground(force = false) {
+    const n = !this.isRunning && this.isBackgroundShown ? this.backgroundTasks.length : 0
+    if (n === this.shownBackground && !force) return
+    const had = this.shownBackground
+    this.shownBackground = n
+    if (n) this.hooks.update(this.staff.id, { backgroundWaiting: n, activity: t('staff.backgroundWaiting', { n }) })
+    else this.hooks.update(this.staff.id, had && !this.isRunning ? { backgroundWaiting: 0, activity: '' } : { backgroundWaiting: 0 })
+  }
+
+  /** 멈춤·오류로 끝나면 남은 백그라운드 작업이 있어도 기다림으로 보이지 않는다 (뒤이어 상태·활동을 덮어쓴다) */
+  private hideBackground() {
+    this.isBackgroundShown = false
+    this.syncBackground()
   }
 
   private clearFirstResponseTimer() {
@@ -218,6 +242,7 @@ class Worker {
     this.rt.dropQueued()
     this.rt.close()
     this.clearDraft()
+    this.hideBackground()
     this.hooks.update(this.staff.id, { status: 'error', activity: error.slice(0, ACTIVITY_MAX) })
     this.hooks.log(this.staff.id, 'error', error)
     this.hooks.failed(this.staff.id, error, pending)
@@ -282,6 +307,7 @@ class Worker {
       if (!followUp) {
         this.rt.dropQueued()
         this.rt.close()
+        this.hideBackground()
         this.hooks.update(this.staff.id, { status: 'idle', activity: '' })
         this.hooks.stopped(this.staff.id)
         this.applyPendingRestart()
@@ -371,6 +397,9 @@ class Worker {
     this.pending.clear()
     this.rt.close()
     this.clearDraft()
+    // 세션을 닫으면 백그라운드 작업도 함께 끝난다 (닫힌 세션은 목록 변경을 더 알려 주지 않는다)
+    this.backgroundTasks = []
+    this.syncBackground()
   }
 
   get isSessionOpen() {
@@ -531,6 +560,7 @@ class Worker {
       this.isErrorEchoExpected = false
       const pending = isEcho ? Number.MAX_SAFE_INTEGER : this.rt.backlog
       this.rt.dropQueued()
+      this.hideBackground()
       this.hooks.update(id, { status: 'error', activity: String(m.error).slice(0, ACTIVITY_MAX) })
       this.hooks.log(id, 'error', String(m.error))
       this.hooks.failed(id, String(m.error), pending)
@@ -550,6 +580,7 @@ class Worker {
     }
     if (m.type === 'backgroundTasks') {
       this.backgroundTasks = m.tasks
+      this.syncBackground()
       return
     }
     if (m.type === 'init') {
@@ -586,6 +617,7 @@ class Worker {
       if (this.isRunning) return
       this.isRunning = true
       this.hooks.workStarted(id)
+      this.syncBackground()
       this.hooks.update(id, { status: 'working', activity: '' })
       return
     }
@@ -614,6 +646,7 @@ class Worker {
           return
         }
         this.isRunning = false
+        this.hideBackground()
         this.hooks.update(id, { status: 'idle', activity: '', costUsd: this.staff.costUsd, tokensIn: this.staff.tokensIn, tokensOut: this.staff.tokensOut })
         this.hooks.stopped(id)
         this.applyPendingRestart()
@@ -626,6 +659,8 @@ class Worker {
       this.slashPending = null
       if (!this.isRunning || (m.ok && m.numTurns === 0 && !slash)) {
         this.hooks.update(id, { costUsd: this.staff.costUsd, tokensIn: this.staff.tokensIn, tokensOut: this.staff.tokensOut })
+        // 손이 빈 뒤 연 턴의 글이 활동 칸을 덮었을 수 있어, 아직 남은 작업이 있으면 기다림 문구를 다시 건다
+        if (!this.isRunning) this.syncBackground(true)
         return
       }
 
@@ -633,6 +668,7 @@ class Worker {
       if (!m.ok && isNetworkError(m.text)) {
         this.isRunning = false
         this.rt.dropQueued()
+        this.hideBackground()
         this.hooks.update(id, { status: 'error', activity: m.text.slice(0, ACTIVITY_MAX), costUsd: this.staff.costUsd, tokensIn: this.staff.tokensIn, tokensOut: this.staff.tokensOut })
         this.hooks.log(id, 'error', m.text)
         this.hooks.failed(id, m.text)
@@ -654,7 +690,10 @@ class Worker {
         tokensOut: this.staff.tokensOut,
       })
       this.isRunning = this.rt.queued > 0
+      this.isBackgroundShown = !isError
       this.hooks.finished(id, summary, isError ? [] : this.backgroundTasks, this.rt.queued, isError)
+      // finished에서 다음 일을 받았으면(손이 다시 참) 기다림을 보이지 않는다
+      this.syncBackground()
       this.applyPendingRestart()
     }
   }

@@ -1,5 +1,6 @@
 import { TEAM_COLORS, type Lab, type ProcessRun, type Staff, type Task, type Team } from '@shared/types'
 import { findSameNameTeam } from '@shared/teamName'
+import { isAwaitingTeam } from '@shared/delegation'
 import { currentTaskOf, type PendingItem } from '@shared/todayQueue'
 import { t } from '@shared/i18n'
 
@@ -106,7 +107,7 @@ export function groupStatus(members: readonly Staff[], waitingN: number): { tone
   const problem = members.filter((s) => s.status === 'error').length
   if (problem) return { tone: 'err', text: t('v3org.st.problem', { n: problem }) }
   if (waitingN) return { tone: 'wait', text: t('v3org.st.waiting', { n: waitingN }) }
-  const working = members.filter((s) => s.status === 'working' || s.status === 'netWait' || Boolean(s.awaitingTeam)).length
+  const working = members.filter((s) => s.status === 'working' || s.status === 'netWait' || isAwaitingTeam(s)).length
   if (working) return { tone: 'info', text: t('v3org.st.working', { n: working }) }
   return { tone: 'neutral', text: members.length ? t('v3org.st.resting') : t('v3org.st.nobody') }
 }

@@ -32,11 +32,16 @@ export function hasOpenDelegation(i: DelegationInput): boolean {
 }
 
 /**
- * 화면용: 리더가 자기 차례는 끝났지만(쉬는 중) 맡긴 팀원 일을 기다리는 중.
- * 책상 그림·직원 카드·패널·집계가 모두 이것 하나로 판단한다 (실제 상태 idle은 지시 배정·멘션 정렬이 그대로 쓴다)
+ * 화면용: 자기 차례는 끝났지만(쉬는 중) 맡긴 일을 기다리는 중 — 리더가 맡긴 팀원 일, 또는 띄워 둔 백그라운드 작업(도우미·Bash·Monitor).
+ * 책상 그림·직원 카드·패널·집계가 모두 이것 하나로 '일하는 중'으로 본다 (실제 상태 idle은 지시 배정·멘션 정렬·대기 메시지가 그대로 쓴다)
  */
-export function isAwaitingTeam(s: Pick<Staff, 'status' | 'awaitingTeam'>): boolean {
-  return s.status === 'idle' && Boolean(s.awaitingTeam)
+export function isAwaitingTeam(s: Pick<Staff, 'status' | 'awaitingTeam' | 'backgroundWaiting'>): boolean {
+  return s.status === 'idle' && (Boolean(s.awaitingTeam) || isAwaitingBackground(s))
+}
+
+/** 화면용: 쉬는 중이지만 백그라운드 작업이 남아 기다리는 중 (문구를 팀원 일과 나눌 때) */
+export function isAwaitingBackground(s: Pick<Staff, 'status' | 'backgroundWaiting'>): boolean {
+  return s.status === 'idle' && (s.backgroundWaiting ?? 0) > 0
 }
 
 type CardOrigin = { kind: string; parentCardId?: string; cardId?: string; taskId?: string }

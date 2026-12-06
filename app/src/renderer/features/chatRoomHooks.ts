@@ -17,7 +17,7 @@ export const STATUS_ORDER: Record<StaffStatus, number> = { working: 0, waiting: 
 /** 지시 요약 앞 머리말("[업무 보드] ", "[OO 랩] ")은 상태 줄에서 뺀다 */
 export const stripHead = (text: string) => text.replace(/^\[[^\]]+\]\s*/, '')
 /** 일하는 중이면 지금 하는 일 한 줄 (없으면 빈 글) */
-export const doingOf = (s: Staff) => (s.status === 'working' ? stripHead(s.progress?.text ?? '') || s.activity : isAwaitingTeam(s) ? t('staffCard.now.awaitingTeam') : '')
+export const doingOf = (s: Staff) => (s.status === 'working' ? stripHead(s.progress?.text ?? '') || s.activity : isAwaitingTeam(s) ? (s.awaitingTeam ? t('staffCard.now.awaitingTeam') : t('staffCard.now.awaitingBackground', { n: s.backgroundWaiting ?? 0 })) : '')
 
 const NO_GROUPS: ChatGroup[] = []
 

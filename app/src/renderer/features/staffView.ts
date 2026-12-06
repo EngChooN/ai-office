@@ -21,7 +21,8 @@ export function badgeKindOf(s: Pick<Staff, 'status' | 'awaitingTeam' | 'approval
   if (s.status === 'error') return 'err'
   if (s.status === 'working') return 'work'
   if (s.status === 'netWait') return 'net'
-  if (isAwaitingTeam(s)) return 'lead'
+  // 백그라운드 작업만 기다리는 직원은 그냥 '일하는 중'
+  if (isAwaitingTeam(s)) return s.awaitingTeam ? 'lead' : 'work'
   if (s.status === 'offline') return 'off'
   return 'rest'
 }

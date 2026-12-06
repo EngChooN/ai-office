@@ -255,6 +255,8 @@ export interface Staff {
   isAutonomous?: boolean
   /** 리더가 쉬는 중(idle)이지만 맡긴 팀원 일이 남아 기다리는 중 — 화면 표시용, main이 채운다 (shared/delegation.ts isAwaitingTeam) */
   awaitingTeam?: boolean
+  /** 턴은 끝났지만(쉬는 중 idle) 세션에 남은 백그라운드 작업(도우미·Bash·Monitor) 수 — 화면 표시용, main(hired)이 채운다, 저장 안 함 (shared/delegation.ts isAwaitingTeam) */
+  backgroundWaiting?: number
   /** 이번 턴에 띄운 도우미(서브에이전트) — 도는 중 + 이번 턴에 끝난 것. 턴이 끝나면 끝난 것은 빠진다 (화면 표시용, main이 채운다, 저장 안 함) */
   helpers?: HelperRun[]
   /** 튜토리얼 연습 회사 데이터 — '연습 회사 정리'와 첫 실제 고용 때 지운다 */

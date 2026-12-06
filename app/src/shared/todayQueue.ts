@@ -1,5 +1,6 @@
 // 오늘의 업무·결재함이 같이 쓰는 '처리 대기' 계산 (dev-plan §2 today·inbox) — 화면 글자 없이 스냅샷 조각만으로 계산한다(테스트 가능)
 // 처리 대기 = 직원 결재(허락 요청·질문) + 기획 확인 + 매뉴얼 단계 확인 + 회의 결정 + 결과 검토 + 실패해 할 일로 돌아온 카드 (+ 앱 밖 직원 대기)
+import { isAwaitingTeam } from './delegation.ts'
 import type { Approval, EffectVerb, Meeting, MeetingDecision, ProcessRun, Staff, Task, WorkState } from './types.ts'
 import { hintVerbs } from './approvalGuess.ts'
 import { pendingMeetingDecisions } from './meetingDecisions.ts'
@@ -129,8 +130,10 @@ export function countKinds(items: readonly PendingItem[]): Record<PendingKind, n
 /** 사무실 숫자 줄: 일하는 중 · 확인 필요(결재·질문을 기다림) · 쉬는 중 — 진짜 직원만 */
 export function officeCounts(staff: readonly Staff[]): { working: number; waiting: number; idle: number } {
   const real = staff.filter((s) => s.kind === 'hired' && countsAsStaff(s))
-  const working = real.filter((s) => s.status === 'working').length
-  const waiting = real.filter((s) => s.status !== 'working' && (s.status === 'waiting' || s.approvals.length > 0)).length
+  // 맡긴 팀원 일·백그라운드 작업을 기다리는 직원도 일하는 중으로 센다
+  const isWorking = (s: Staff) => s.status === 'working' || isAwaitingTeam(s)
+  const working = real.filter(isWorking).length
+  const waiting = real.filter((s) => !isWorking(s) && (s.status === 'waiting' || s.approvals.length > 0)).length
   return { working, waiting, idle: real.length - working - waiting }
 }
 

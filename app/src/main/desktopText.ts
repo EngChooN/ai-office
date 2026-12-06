@@ -2,6 +2,7 @@
 // 띄우는 건 index.ts·artifacts.ts
 
 import type { OfficeSnapshot, Staff } from '../shared/types'
+import { isAwaitingTeam } from '../shared/delegation.ts'
 import { t } from '../shared/i18n/index.ts'
 
 export const QUICK_TASK_TITLE_MAX = 80
@@ -53,7 +54,8 @@ export function stopAllResult(stopped: number, autoWasOn: boolean) {
 
 /** '새 버전 받기' 확인 창: 지금 버전 + 다시 열 때 일어나는 일 */
 export function updateDialog(version: string, current: string, snap: OfficeSnapshot, isPhoneOn: boolean) {
-  const working = snap.staff.filter((s) => s.kind === 'hired' && s.status === 'working')
+  // 백그라운드 작업도 다시 열면 끊기니 함께 센다
+  const working = snap.staff.filter((s) => s.kind === 'hired' && (s.status === 'working' || isAwaitingTeam(s)))
   const names = working.slice(0, 3).map((s) => s.name).join(', ') + (working.length > 3 ? '…' : '')
   const lines = [working.length ? t('dialog.updateWorking', { n: working.length, names }) : t('dialog.updateNoWork'), ...(isPhoneOn ? [t('dialog.updatePhone')] : [])]
   return { message: t('dialog.updateAsk', { version }), detail: `${t('dialog.updateCurrent', { current })}\n\n${t('dialog.updateAfter')}\n${bullets(lines)}` }

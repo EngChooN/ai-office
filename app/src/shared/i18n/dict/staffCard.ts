@@ -34,6 +34,7 @@ export default {
   'staffCard.now.task': { ko: '맡은 일: {title}', en: 'Assigned: {title}', ja: '担当: {title}', zh: '负责：{title}' },
   'staffCard.now.none': { ko: '맡은 일이 없어요', en: 'Nothing assigned', ja: '担当の仕事はありません', zh: '暂无负责的工作' },
   'staffCard.now.awaitingTeam': { ko: '팀원에게 맡긴 일을 기다리는 중이에요', en: 'Waiting on work delegated to the team', ja: 'メンバーに任せた作業を待っています', zh: '正在等待交给成员的工作' },
+  'staffCard.now.awaitingBackground': { ko: '도우미·백그라운드 작업 {n}개를 기다리는 중이에요', en: 'Waiting on {n} helper/background task(s)', ja: 'ヘルパー・バックグラウンド作業{n}件を待っています', zh: '正在等待 {n} 个助手/后台任务' },
   'staffCard.now.offline': { ko: '퇴근했어요', en: 'Off work', ja: '退勤しました', zh: '已下班' },
   'staffCard.tool.edit': { ko: '파일을 고치는 중', en: 'Editing files', ja: 'ファイルを直しています', zh: '正在修改文件' },
   'staffCard.tool.write': { ko: '파일을 만드는 중', en: 'Writing a file', ja: 'ファイルを作っています', zh: '正在创建文件' },

@@ -912,3 +912,11 @@ nearestRecordDay(dateMs: number, direction?: 'before' | 'after'): Promise<number
   - 원칙(지침서 `office-art/brief.md`): 시안 그림 = 개발 코드. 이미지·SVG·CSS 그림·그라데이션·블러·반투명·무작위 금지, 정수 `fillRect` + 팔레트만, 사물 하나 = 그리기 함수 하나, 낮/밤 = 팔레트 바꿔 끼우기. 칸 64×32를 점 밀도 2배(지금은 32×16을 2배 확대)로, 직원 키 56~72점(지금 37).
   - 5안: A 파스텔 HD · B 클린 미니멀(애플풍) · C 아늑한 원목 · D 모던 글래스 · E 말랑 장난감 블록. 파일 `office-art/style-*.html`, 모아 보기 `office-art/index.html`.
   - 대표 선택 전에는 개발하지 않는다.
+
+## 43. 버그: 백그라운드 작업(도우미·Bash·Monitor)을 띄우고 턴을 끝내면 '쉬는 중'으로 보임 (2026-12-06, 대표 지적 "일을 실제로 하는데 쉬는 중으로 안 나왔으면", 지시 리더 → 메인 강백엔, `v2`)
+  - 원인: `hired.ts` 턴 정상 종료 때 status를 `rt.queued`로만 정하고, SDK `background_tasks_changed`로 채우는 `backgroundTasks`는 상태 계산에 안 씀.
+  - 방식(지시는 status 'working'이었으나 바꿈): status를 'working'으로 두면 office가 바쁜 직원으로 보고 대표의 새 말을 대기 메시지로 붙잡거나(끝날 때 `finished`가 안 와 안 풀림) 업무 배정·폴더 바꾸기를 막는다. 개발 서버처럼 안 끝나는 작업이면 영영. 그래서 '팀원 일 기다리는 중'(§awaitingTeam)과 같이 **status는 idle 그대로, 화면만 일하는 중**.
+  - main: `Worker.syncBackground`/`hideBackground` — 정상 종료 뒤 남은 수를 `Staff.backgroundWaiting`(저장 안 함) + 활동 "도우미·백그라운드 작업 기다리는 중 (N개)"(`staff.backgroundWaiting`)로 알림. 목록이 비면 0·활동 비움. 멈춤·오류·응답 없음·세션 닫힘 뒤에는 0(이후 목록 알림이 와도). 새 지시·autoTurn이면 0.
+  - 화면 판정: `shared/delegation.ts isAwaitingTeam`이 `backgroundWaiting>0`도 포함(새 `isAwaitingBackground`). 문구는 `status.awaitingBackground`·`staffCard.now.awaitingBackground` 4개 언어. 함께 맞춘 곳: `status.ts`·`staffView.ts`(배지 '일하는 중')·`chatRoomHooks.ts`·`orgGroup.ts`·`staffTone.ts`(사무실 옆 목록·직원 패널·조직도·아일랜드 공통)·`todayQueue.officeCounts`·트레이 메뉴·업데이트 확인 창. 사무실 그림은 `sceneStaffOf`가 이미 책상에 앉혀 둠.
+  - 남은 곳(프런트): 오늘·대시보드 얼굴 옆 상태 점 색, `runningStaff`(오늘 '진행 중' 목록), 아일랜드 하는 일 글자, 데스크펫 '작업 중 N명'·펫 창, 보고서 '진행 중', 대화방 정렬. 기존 awaitingTeam 리더도 같이 빠져 있던 곳.
+  - 시험 `app/scripts/backgroundWaiting.test.mts` 5개(남음→표시, 비면→해제, 멈추기→0, 새 말 바로 전달, 오류→0). 참고: 작업이 남은 채 끝나면 기존 자동 점검(`shouldNudgeBackground`)이 한 번 더 깨우므로 숫자는 그 점검 턴 뒤에 보인다.

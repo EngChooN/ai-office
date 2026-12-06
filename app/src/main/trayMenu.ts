@@ -5,6 +5,7 @@
 import type { MenuItemConstructorOptions } from 'electron'
 import { AUTO_DAILY_DEFAULT, AUTO_TODAY_UNTIL, formatRemaining, isTodayUntil, todayUntilEndsAt, type AutoApprovePlan } from '../shared/autoApprove.ts'
 import type { Approval, OfficeSnapshot, Staff, StaffStatus } from '../shared/types'
+import { isAwaitingTeam } from '../shared/delegation.ts'
 import { t, tr, type TKey } from '../shared/i18n/index.ts'
 import { countsAsStaff } from '../shared/quickChat.ts'
 import { approvalImpact } from '../shared/todayQueue.ts'
@@ -118,7 +119,7 @@ function staffMenu(snap: OfficeSnapshot, actions: TrayMenuActions): MenuItemCons
   // 연습·빠른 대화 임시 직원은 직원 목록에서 뺀다 (결재·진행 중 수·모두 멈추기에는 그대로 들어간다)
   const hired = snap.staff.filter((s) => s.kind === 'hired' && countsAsStaff(s))
   const external = snap.staff.filter((s) => s.kind === 'external')
-  const person = (s: Staff): MenuItemConstructorOptions => ({ label: clip(`${s.name} · ${t(STATUS_KEY[s.status] ?? 'tray.st.idle')}`), click: () => actions.open(s.id) })
+  const person = (s: Staff): MenuItemConstructorOptions => ({ label: clip(`${s.name} · ${t(isAwaitingTeam(s) ? 'tray.st.working' : (STATUS_KEY[s.status] ?? 'tray.st.idle'))}`), click: () => actions.open(s.id) })
   const items: MenuItemConstructorOptions[] = []
   const group = (name: string, list: Staff[]) => {
     if (!list.length) return
@@ -183,7 +184,7 @@ function updateItems(extra: TrayExtra, actions: TrayMenuActions): MenuItemConstr
 
 export function buildTrayMenu(snap: OfficeSnapshot, extra: TrayExtra, actions: TrayMenuActions): MenuItemConstructorOptions[] {
   const count = attentionCount(snap)
-  const working = snap.staff.filter((s) => s.status === 'working').length
+  const working = snap.staff.filter((s) => s.status === 'working' || isAwaitingTeam(s)).length
   const need = needMenu(snap, actions)
   const staff = staffMenu(snap, actions)
   const r = extra.remote

@@ -46,7 +46,7 @@ export function hireStepValid(step: HireStep, form: { name: string; role: string
 
 // ── 직원 목록(A안) 카드 ─────────────────────────────────
 
-type CardStaff = Pick<Staff, 'kind' | 'status' | 'activity' | 'approvals' | 'progress' | 'awaitingTeam'>
+type CardStaff = Pick<Staff, 'kind' | 'status' | 'activity' | 'approvals' | 'progress' | 'awaitingTeam' | 'backgroundWaiting'>
 
 const NOW_MAX = 80
 const clip = (text: string) => {
@@ -107,7 +107,7 @@ export function nowLine(staff: CardStaff, task: { title: string } | null): I18nA
     if (staff.activity.trim()) return clip(staff.activity)
     return task ? tk('staffCard.now.task', { title: clip(task.title) }) : tk('staffCard.now.working')
   }
-  if (isAwaitingTeam(staff)) return tk('staffCard.now.awaitingTeam')
+  if (isAwaitingTeam(staff)) return staff.awaitingTeam ? tk('staffCard.now.awaitingTeam') : tk('staffCard.now.awaitingBackground', { n: staff.backgroundWaiting ?? 0 })
   if (task) return tk('staffCard.now.task', { title: clip(task.title) })
   return tk(staff.status === 'offline' ? 'staffCard.now.offline' : 'staffCard.now.none')
 }

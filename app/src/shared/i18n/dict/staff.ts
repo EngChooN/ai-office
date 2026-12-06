@@ -313,6 +313,7 @@ export default {
   'staff.tool.team.labHeader': { ko: '{name} 프로젝트 (목표: {goal})', en: 'Project {name} (goal: {goal})', ja: '{name} プロジェクト（目標: {goal}）', zh: '{name} 项目（目标：{goal}）' },
   'staff.tool.team.tagLead': { ko: ' [리더]', en: ' [lead]', ja: ' [リーダー]', zh: ' [负责人]' },
   'staff.tool.team.awaitingTeam': { ko: ' (팀원에게 맡긴 일을 기다리는 중)', en: ' (waiting on work delegated to the team)', ja: ' (メンバーに任せた作業を待っています)', zh: ' (正在等待交给成员的工作)' },
+  'staff.backgroundWaiting': { ko: '도우미·백그라운드 작업 기다리는 중 ({n}개)', en: 'Waiting on helpers/background tasks ({n})', ja: 'ヘルパー・バックグラウンド作業を待機中（{n}件）', zh: '正在等待助手/后台任务（{n} 个）' },
   'staff.tool.team.tagLabLead': { ko: ' [리더]', en: ' [lead]', ja: ' [リーダー]', zh: ' [负责人]' },
   'staff.tool.team.none': { ko: '소속 팀·프로젝트가 없습니다.', en: 'You do not belong to any team or project.', ja: '所属するチーム・プロジェクトがありません。', zh: '没有所属的团队或项目。' },
   'staff.tool.delegate.desc': {

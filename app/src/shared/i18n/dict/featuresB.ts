@@ -541,6 +541,7 @@ export default {
   'status.waiting': { ko: '대표님 확인 기다림', en: 'Waiting for your OK', ja: '代表の確認待ち', zh: '等您确认' },
   'status.idle': { ko: '쉬는 중', en: 'Resting', ja: '休憩中', zh: '休息中' },
   'status.awaitingTeam': { ko: '팀원 일 기다리는 중', en: 'Waiting on team work', ja: 'メンバーの作業待ち', zh: '等待成员工作' },
+  'status.awaitingBackground': { ko: '백그라운드 작업 기다리는 중', en: 'Waiting on background tasks', ja: 'バックグラウンド作業待ち', zh: '等待后台任务' },
   'status.offline': { ko: '퇴근', en: 'Off work', ja: '退勤', zh: '已下班' },
   'status.netWait': { ko: '인터넷 기다리는 중', en: 'Waiting for internet', ja: 'ネット接続待ち', zh: '等待网络' },
   'status.error': { ko: '문제 생김', en: 'Ran into a problem', ja: '問題あり', zh: '遇到问题' },
