@@ -31,6 +31,7 @@ import { usageLevel } from './QuickChat'
 import { Markdown } from '@/components/markdown'
 import { splitInstruction, type InstructionParts } from '@shared/instructionHead'
 import { JumpToBottom, useStickToBottom } from '@/components/stick-to-bottom'
+import { FootSpacer, useFloatingFoot } from '@/components/floating-foot'
 import { manualLabel } from '@shared/manualName'
 import { commandItem, manualItem, SlashMenu, useManualLabelOf, usePersonalManuals, useSlashKeys, useStaffCommands, type SlashMode } from '@/components/slash-menu'
 import { matchCommands, runsOnEnter } from '@shared/slashCommands'
@@ -725,6 +726,8 @@ function PanelBody({ staff, width, onResize }: { staff: Staff; width: number; on
   }
   const [failed, setFailed] = useState<FailedSend | null>(null)
 
+  // 대화 탭 입력줄은 단체방처럼 기록 위에 떠 있다 (12-06 대표: 입력줄 뒤 바탕 없이)
+  const foot = useFloatingFoot<HTMLElement>()
   // 직원을 바꾸면 패널째 새로 그려져(key) 바닥에서 시작한다
   const logScroll = useStickToBottom(shownLogs, logKey, `${tab}:${isConversationOnly}`)
   const dayStartIds = useMemo(() => dayStarts(shownLogs), [shownLogs])
@@ -1016,7 +1019,7 @@ function PanelBody({ staff, width, onResize }: { staff: Staff; width: number; on
                 <ApprovalBand staff={staff} onView={() => setTab('approvals')} />
                 {staff.progress && <RunStrip staff={staff} progress={staff.progress} lastAt={logs.at(-1)?.ts ?? null} onStop={isBusy ? handleInterrupt : null} />}
                 {/* 가로 폰: 패널 전체를 밀어 올려 보도록 기록 칸 높이를 지킨다 */}
-                <div data-split-rest="200" className="short:min-h-[70dvh] relative flex min-h-0 flex-1 flex-col">
+                <div ref={foot.boxRef} data-split-rest="200" className="short:min-h-[70dvh] relative flex min-h-0 flex-1 flex-col">
                   <section ref={setLogScrollEl} onScroll={handleLogScroll} aria-live="polite" aria-busy={isFirstLoading} className="min-h-0 flex-1 overflow-y-auto p-4">
                     <div ref={logScroll.contentRef} className="flex flex-col gap-4">
                       {isFirstLoading ? (
@@ -1098,123 +1101,129 @@ function PanelBody({ staff, width, onResize }: { staff: Staff; width: number; on
                           {t('v2staff.writing', { name: staff.name })}
                         </div>
                       )}
+                      <FootSpacer />
                     </div>
                   </section>
                   <JumpToBottom isNear={logScroll.isNear} unread={logScroll.unread} onClick={() => logScroll.scrollToBottom(true)} />
+                  {isHired && (
+                    // 대화방 공통 입력줄 (시안 R.roomInput): ＋ · 둥근 입력칸 · 보내기 — 단체방처럼 바탕 없이 기록 위에 떠 있다.
+                    // 작은 창에서 매뉴얼·명령 메뉴가 길어지면 기록 칸 높이 안에서 스크롤된다
+                    <footer ref={foot.footRef} className="foot-float flex max-h-full flex-col gap-2 overflow-y-auto px-3 pt-2 pb-3 phone:pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+                      {staff.progress?.waiting && <WaitingCards items={staff.progress.waiting.map((w) => ({ ...w, staffId: staff.id }))} className="-mx-2 -mb-1 max-h-48 px-2 pt-1" />}
+                      {(reviewTask || draftFiles.files.length > 0 || pickedManual || isAutonomous) && (
+                        // 쓰는 중 정보(검토·첨부·매뉴얼·자율 진행)는 한 장의 떠 있는 유리 판에 — 뒤로 대화가 지나가도 읽히게 (단체방과 같게)
+                        <div className="lg-plate flex flex-col gap-2 rounded-2xl px-3 py-2 empty:hidden">
+                          {reviewTask && <ReviewRow key={reviewTask.id} task={reviewTask} />}
+                          <DraftAttachments files={draftFiles.files} onRemove={draftFiles.remove} />
+                          {pickedManual && <PickedManual manual={pickedManual} onRemove={() => setPickedManual(null)} />}
+                          {/* '중간 확인 없이 끝까지'가 켜져 있으면 입력줄 위에 알리고 바로 끌 수 있게 */}
+                          {isAutonomous && (
+                            <div role="status" className="text-primary flex flex-wrap items-center gap-2 text-[13px] leading-5 font-semibold phone:text-base phone:leading-6">
+                              <BotIcon aria-hidden className="size-4 shrink-0" />
+                              <span className="min-w-0 flex-1">{t('v3tools.ws.autoOn')}</span>
+                              <Button size="sm" variant="ghost" onClick={() => setIsAutonomous(false)}>
+                                {t('v3tools.ws.autoOff')}
+                              </Button>
+                            </div>
+                          )}
+                        </div>
+                      )}
+                      {slashQuery !== null && (
+                        <SlashMenu query={slashQuery} items={slashItems} active={slashKeys.active} onPick={handleSlashPick} emptyText={slashMode === 'manual' ? t('slashMenu.emptyManual') : undefined} />
+                      )}
+                      <div data-tour="staff-composer" className="flex items-end gap-2">
+                        {/* ＋: 파일 붙이기 · 매뉴얼대로 시키기 · 고급(명령어 목록 · 일하는 방식 → 도구 탭). 자율 진행이 켜져 있으면 점 */}
+                        <PopMenu icon={<PlusIcon />} label={t('v2staff.plus')} hasDot={isAutonomous} buttonClassName="glass-field size-11 text-primary phone:size-12">
+                          {(close) => (
+                            <>
+                              <AttachButton onPick={(files) => (draftFiles.add(files), close())} className="hover:bg-accent flex min-h-9 items-center gap-2 rounded-lg px-2.5 text-left text-sm">
+                                <PaperclipIcon className="size-4" />
+                                {t('v2staff.plus.file')}
+                              </AttachButton>
+                              <PopMenuItem icon={<BookOpenIcon />} onClick={() => (close(), openSlash('manual'))}>
+                                {t('v2staff.plus.manual')}
+                              </PopMenuItem>
+                              <div className="text-muted-foreground mt-1 border-t px-2.5 pt-2 pb-0.5 text-[11px] font-semibold">{t('v2staff.plus.adv')}</div>
+                              <PopMenuItem onClick={() => (close(), openSlash('command'))}>{t('v2staff.plus.commands')}</PopMenuItem>
+                              {tabs.includes('equip') && (
+                                <PopMenuItem icon={<SlidersHorizontalIcon />} onClick={() => (close(), setTab('equip'))}>
+                                  {t('v3tools.ws.open')}
+                                </PopMenuItem>
+                              )}
+                            </>
+                          )}
+                        </PopMenu>
+                        {/* 둥근 입력칸 (12-06 3단계 B안): 일하는 중일 때만 칸 안 오른쪽에 보내는 방식 ▾ — 끝나면 보내기(기본) · 지금 끼어들기. 쉬는 중엔 바로 보낸다 */}
+                        <div className="glass-field flex min-h-11 min-w-0 flex-1 items-end rounded-[22px] phone:min-h-12">
+                          <Textarea
+                            ref={composerRef}
+                            value={draft}
+                            onChange={(e) => setDraft(e.target.value)}
+                            onKeyDown={handleKeyDown}
+                            {...draftFiles.bind}
+                            disabled={isFirstLoading}
+                            {...keyHintProps(t('v2staff.composer.ph', { name: staff.name }))}
+                            placeholder={isFirstLoading ? t('v2staff.loadingPh') : keyHintProps(t('v2staff.composer.ph', { name: staff.name })).placeholder}
+                            aria-label={t('v2staff.composer.ph', { name: staff.name })}
+                            className="field-sizing-content placeholder:truncate placeholder-shown:field-sizing-fixed placeholder-shown:h-11 placeholder-shown:overflow-hidden placeholder-shown:whitespace-nowrap max-h-40 min-h-11 min-w-0 flex-1 resize-none rounded-[22px] bg-transparent px-4 py-[11px] leading-[22px] shadow-none focus-visible:ring-0 phone:min-h-12 phone:placeholder-shown:h-12 phone:py-3 phone:leading-6"
+                          />
+                          {isBusy && (
+                            <PopMenu
+                              label={t('v2staff.composer.mode')}
+                              icon={
+                                <>
+                                  {t(sendMode === 'now' ? 'v2staff.composer.now' : 'v2staff.composer.after')}
+                                  <ChevronDownIcon className="size-3.5" />
+                                </>
+                              }
+                              className="mr-1.5 mb-1.5 phone:mr-1 phone:mb-1"
+                              buttonClassName={cn('h-8 w-auto gap-0.5 rounded-full px-2.5 text-xs font-semibold whitespace-nowrap hover:bg-(--fill-hover) phone:h-10 phone:px-3 phone:text-sm', sendMode === 'now' ? 'bg-(--wait-bg) text-(--wait)' : 'lg-chip text-foreground phone:bg-transparent phone:text-muted-foreground')}
+                            >
+                              {(close) =>
+                                (['after', 'now'] as const).map((m) => (
+                                  <button
+                                    key={m}
+                                    type="button"
+                                    role="menuitemradio"
+                                    aria-checked={sendMode === m}
+                                    onClick={() => {
+                                      setSendMode(m)
+                                      close()
+                                      composerRef.current?.focus()
+                                    }}
+                                    className="hover:bg-accent flex min-h-12 items-center gap-2 rounded-lg px-2.5 py-1.5 text-left"
+                                  >
+                                    <span className="min-w-0 flex-1">
+                                      <b className="block text-sm font-semibold phone:text-base">{t(`v2staff.composer.${m}`)}</b>
+                                      <span className="text-muted-foreground block text-xs phone:text-sm">{t(`v2staff.composer.${m}Hint`)}</span>
+                                    </span>
+                                    {sendMode === m && <CheckIcon className="text-primary size-4 shrink-0" />}
+                                  </button>
+                                ))
+                              }
+                            </PopMenu>
+                          )}
+                        </div>
+                        <Button
+                          type="button"
+                          size="icon"
+                          className="glass-send size-11 rounded-full phone:size-12"
+                          onClick={sendNow}
+                          disabled={!hasDraft || isFirstLoading}
+                          aria-label={isBusy && sendMode === 'now' ? t('v2staff.composer.now') : t('v2staff.composer.send')}
+                          title={isBusy ? t(sendMode === 'now' ? 'staffPanel.composer.interruptTitle' : 'staffPanel.composer.queueTitle') : t('staffPanel.composer.sendTitle')}
+                        >
+                          <SendIcon />
+                        </Button>
+                      </div>
+                    </footer>
+                  )}
                 </div>
-                {staff.progress?.waiting && <WaitingCards items={staff.progress.waiting.map((w) => ({ ...w, staffId: staff.id }))} />}
+                {!isHired && staff.progress?.waiting && <WaitingCards items={staff.progress.waiting.map((w) => ({ ...w, staffId: staff.id }))} />}
               </>
             )}
 
-            {isChat &&
-              (isHired ? (
-                // 대화방 공통 입력줄 (시안 R.roomInput): ＋ · 둥근 입력칸 · 보내기. 작은 창에서 매뉴얼·명령 메뉴가 길어지면 메뉴가 먼저 줄어 스크롤된다
-                <footer className="short:shrink-0 flex min-h-0 shrink-0 flex-col gap-2 overflow-y-auto px-3 pt-2 pb-3 phone:pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-                  {reviewTask && <ReviewRow key={reviewTask.id} task={reviewTask} />}
-                  <DraftAttachments files={draftFiles.files} onRemove={draftFiles.remove} />
-                  {pickedManual && <PickedManual manual={pickedManual} onRemove={() => setPickedManual(null)} />}
-                  {slashQuery !== null && (
-                    <SlashMenu query={slashQuery} items={slashItems} active={slashKeys.active} onPick={handleSlashPick} emptyText={slashMode === 'manual' ? t('slashMenu.emptyManual') : undefined} />
-                  )}
-                  {/* '중간 확인 없이 끝까지'가 켜져 있으면 입력줄 위에 알리고 바로 끌 수 있게 */}
-                  {isAutonomous && (
-                    <div role="status" className="text-primary flex flex-wrap items-center gap-2 text-[13px] leading-5 font-semibold phone:text-base phone:leading-6">
-                      <BotIcon aria-hidden className="size-4 shrink-0" />
-                      <span className="min-w-0 flex-1">{t('v3tools.ws.autoOn')}</span>
-                      <Button size="sm" variant="ghost" onClick={() => setIsAutonomous(false)}>
-                        {t('v3tools.ws.autoOff')}
-                      </Button>
-                    </div>
-                  )}
-                  <div data-tour="staff-composer" className="flex items-end gap-2">
-                    {/* ＋: 파일 붙이기 · 매뉴얼대로 시키기 · 고급(명령어 목록 · 일하는 방식 → 도구 탭). 자율 진행이 켜져 있으면 점 */}
-                    <PopMenu icon={<PlusIcon />} label={t('v2staff.plus')} hasDot={isAutonomous} buttonClassName="glass-field size-11 text-primary phone:size-12">
-                      {(close) => (
-                        <>
-                          <AttachButton onPick={(files) => (draftFiles.add(files), close())} className="hover:bg-accent flex min-h-9 items-center gap-2 rounded-lg px-2.5 text-left text-sm">
-                            <PaperclipIcon className="size-4" />
-                            {t('v2staff.plus.file')}
-                          </AttachButton>
-                          <PopMenuItem icon={<BookOpenIcon />} onClick={() => (close(), openSlash('manual'))}>
-                            {t('v2staff.plus.manual')}
-                          </PopMenuItem>
-                          <div className="text-muted-foreground mt-1 border-t px-2.5 pt-2 pb-0.5 text-[11px] font-semibold">{t('v2staff.plus.adv')}</div>
-                          <PopMenuItem onClick={() => (close(), openSlash('command'))}>{t('v2staff.plus.commands')}</PopMenuItem>
-                          {tabs.includes('equip') && (
-                            <PopMenuItem icon={<SlidersHorizontalIcon />} onClick={() => (close(), setTab('equip'))}>
-                              {t('v3tools.ws.open')}
-                            </PopMenuItem>
-                          )}
-                        </>
-                      )}
-                    </PopMenu>
-                    {/* 둥근 입력칸 (12-06 3단계 B안): 일하는 중일 때만 칸 안 오른쪽에 보내는 방식 ▾ — 끝나면 보내기(기본) · 지금 끼어들기. 쉬는 중엔 바로 보낸다 */}
-                    <div className="glass-field flex min-h-11 min-w-0 flex-1 items-end rounded-[22px] phone:min-h-12">
-                      <Textarea
-                        ref={composerRef}
-                        value={draft}
-                        onChange={(e) => setDraft(e.target.value)}
-                        onKeyDown={handleKeyDown}
-                        {...draftFiles.bind}
-                        disabled={isFirstLoading}
-                        {...keyHintProps(t('v2staff.composer.ph', { name: staff.name }))}
-                        placeholder={isFirstLoading ? t('v2staff.loadingPh') : keyHintProps(t('v2staff.composer.ph', { name: staff.name })).placeholder}
-                        aria-label={t('v2staff.composer.ph', { name: staff.name })}
-                        className="field-sizing-content placeholder:truncate placeholder-shown:field-sizing-fixed placeholder-shown:h-11 placeholder-shown:overflow-hidden placeholder-shown:whitespace-nowrap max-h-40 min-h-11 min-w-0 flex-1 resize-none rounded-[22px] bg-transparent px-4 py-[11px] leading-[22px] shadow-none focus-visible:ring-0 phone:min-h-12 phone:placeholder-shown:h-12 phone:py-3 phone:leading-6"
-                      />
-                      {isBusy && (
-                        <PopMenu
-                          label={t('v2staff.composer.mode')}
-                          icon={
-                            <>
-                              {t(sendMode === 'now' ? 'v2staff.composer.now' : 'v2staff.composer.after')}
-                              <ChevronDownIcon className="size-3.5" />
-                            </>
-                          }
-                          className="mr-1.5 mb-1.5 phone:mr-1 phone:mb-1"
-                          buttonClassName={cn('h-8 w-auto gap-0.5 rounded-full px-2.5 text-xs font-semibold whitespace-nowrap hover:bg-(--fill-hover) phone:h-10 phone:px-3 phone:text-sm', sendMode === 'now' ? 'bg-(--wait-bg) text-(--wait)' : 'lg-chip text-foreground phone:bg-transparent phone:text-muted-foreground')}
-                        >
-                          {(close) =>
-                            (['after', 'now'] as const).map((m) => (
-                              <button
-                                key={m}
-                                type="button"
-                                role="menuitemradio"
-                                aria-checked={sendMode === m}
-                                onClick={() => {
-                                  setSendMode(m)
-                                  close()
-                                  composerRef.current?.focus()
-                                }}
-                                className="hover:bg-accent flex min-h-12 items-center gap-2 rounded-lg px-2.5 py-1.5 text-left"
-                              >
-                                <span className="min-w-0 flex-1">
-                                  <b className="block text-sm font-semibold phone:text-base">{t(`v2staff.composer.${m}`)}</b>
-                                  <span className="text-muted-foreground block text-xs phone:text-sm">{t(`v2staff.composer.${m}Hint`)}</span>
-                                </span>
-                                {sendMode === m && <CheckIcon className="text-primary size-4 shrink-0" />}
-                              </button>
-                            ))
-                          }
-                        </PopMenu>
-                      )}
-                    </div>
-                    <Button
-                      type="button"
-                      size="icon"
-                      className="glass-send size-11 rounded-full phone:size-12"
-                      onClick={sendNow}
-                      disabled={!hasDraft || isFirstLoading}
-                      aria-label={isBusy && sendMode === 'now' ? t('v2staff.composer.now') : t('v2staff.composer.send')}
-                      title={isBusy ? t(sendMode === 'now' ? 'staffPanel.composer.interruptTitle' : 'staffPanel.composer.queueTitle') : t('staffPanel.composer.sendTitle')}
-                    >
-                      <SendIcon />
-                    </Button>
-                  </div>
-                </footer>
-              ) : (
-                <ExternalActions staff={staff} />
-              ))}
+            {isChat && !isHired && <ExternalActions staff={staff} />}
           </div>
           {/* 넓은 패널(760 이상): 오른쪽 '지금 하는 일' 칸 (시안 넓은 PC aside 240) */}
           {isHired && !isQuick && <NowAside staff={staff} className="phone:hidden hidden w-[240px] shrink-0 @min-[760px]/panel:flex" />}

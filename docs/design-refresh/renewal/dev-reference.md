@@ -700,3 +700,10 @@ nearestRecordDay(dateMs: number, direction?: 'before' | 'after'): Promise<number
   - 글자가 있는 `.lg-primary`('지금 보내기'·'맨 아래로')는 4.5를 지키게 `--lg-primary-bg` 밝음 .68~.78·어둠 .54~.66(가운데 흰 바탕 4.9). 위쪽 가장자리 빛(`--lg-primary-edge`)을 조금 올림 — 머리 주 버튼도 같은 값.
   - 확인: 미리보기 390, 버튼 뒤로 대화 글이 지나가게 스크롤 맞춰 꺼짐·켜짐 × 밝음·어둠 확대 캡처. 4곳(대화방·빠른 대화·직원 패널·비서) 같은 `.glass-send`. `npm run typecheck`, `npm test` 2,093개 중 실패 0(건너뜀 1). 그림 `feedback-1206/glass-input/compare-send-blur.png`.
   - 남은 점: 밝은 화면 켜짐은 전보다 연한 파랑(뒤가 비치는 대가). 대표 창·윈도·폰 실기기 미확인.
+- **⑥ 비서창·직원 패널 입력줄도 떠 있게 (12-06 대표 원문: "비서창 인풋이랑, 직원패널 대화 인풋도 단체방 처럼 떠있는 느낌으로 해줘 인풋 뒤에 백그라운드를 두지 말란 소리임")**
+  - 같은 장치(`components/floating-foot.ts` `useFloatingFoot`·`.foot-float`)를 두 곳에 씀. 입력줄 뒤 띠·윗선 삭제, 대화가 입력줄 뒤로 흐른다.
+  - 비서(`secretary/SecretaryPage.tsx`): 대화 칸 `section`이 틀(relative), 입력줄 묶음(한도 띠 + 입력줄)이 `.foot-float`(PC `md:px-4 md:py-3` 단체방과 같음). 목록 끝 빈 칸 = 입력줄 높이, 끝으로 내리기(scrollIntoView)는 `scroll-padding-bottom`으로 입력줄 위까지만. 비서 목록은 바닥 붙기 장치가 없어 `[data-foot-scroll]` 표시 → 맨 아래를 보던 중 입력줄이 커지면(한도 띠·첨부) 같이 내림(floating-foot.ts).
+  - 직원 패널(`StaffPanel.tsx` 대화 탭): 입력줄 footer를 기록 칸 틀 안으로 옮겨 `.foot-float`. 기록 끝에 `FootSpacer`. 대기 카드는 단체방처럼 입력줄 묶음 맨 위. 검토 줄·첨부·매뉴얼·'끝까지 진행' 안내는 한 장의 유리 판(`.lg-plate`)으로 묶어 뒤로 대화가 지나가도 읽히게. 명령·매뉴얼 메뉴가 길면 기록 칸 높이 안에서 스크롤(`max-h-full`). 외부 직원 칸은 그대로.
+  - '맨 아래로' 버튼(`stick-to-bottom.tsx` JumpToBottom)은 `--foot-h` 위로 — 입력줄 없는 회의·펫 창은 그대로 12px.
+  - 확인: 사본 창(9334) PC 1400 비서·직원 패널 밝음·어둠 전후 캡처. 맨 아래에서 마지막 글~입력줄 간격: 직원 패널 대기 0·1·2건 18·19·18px, 비서 34px(한도 띠로 입력줄이 커져도 34px 유지). 미리보기 390 비서 밝음·어둠·투명도 줄이기(48px), 직원 패널 대기 1·2건·투명도 줄이기. `npm run typecheck`, `npm test` 2,093개 중 실패 0(건너뜀 1). 그림 `feedback-1206/glass-input/compare-float-pc.png`, `compare-float-phone.png`.
+  - 확인 못 함: 대표 창, 가로 폰(기록 칸 70dvh 고정 상태), 윈도·폰 실기기. 빠른 대화(QuickChatPage)는 대표 지시 범위 밖이라 그대로(입력줄 뒤 바탕 있음).

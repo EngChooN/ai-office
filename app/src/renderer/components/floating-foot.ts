@@ -16,7 +16,14 @@ export function useFloatingFoot<T extends HTMLElement = HTMLDivElement>() {
     watched.current?.ro.disconnect()
     watched.current = null
     if (!box || !foot) return box?.style.setProperty('--foot-h', '0px')
-    const ro = new ResizeObserver(() => box.style.setProperty('--foot-h', `${foot.offsetHeight}px`))
+    // 바닥 붙기(stick-to-bottom)가 없는 목록(비서)은 [data-foot-scroll]로 표시 — 맨 아래를 보던 중 입력줄이 커지면(첨부·안내 띠) 마지막 글이 가리지 않게 같이 내린다
+    const ro = new ResizeObserver(() => {
+      const prev = parseFloat(box.style.getPropertyValue('--foot-h')) || 0
+      const list = box.querySelector<HTMLElement>('[data-foot-scroll]')
+      const wasAtBottom = list && list.scrollHeight - list.scrollTop - list.clientHeight < 8
+      box.style.setProperty('--foot-h', `${foot.offsetHeight}px`)
+      if (list && wasAtBottom && foot.offsetHeight > prev) list.scrollTop = list.scrollHeight
+    })
     ro.observe(foot)
     box.style.setProperty('--foot-h', `${foot.offsetHeight}px`)
     watched.current = { foot, ro }

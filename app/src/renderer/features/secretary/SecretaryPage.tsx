@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ChevronRightIcon, SearchIcon, Trash2Icon } from 'lucide-react'
 import { useShallow } from 'zustand/react/shallow'
+import { useFloatingFoot } from '@/components/floating-foot'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Page } from '@/components/ui/page'
@@ -104,6 +105,7 @@ function PendingFold({ onGo, selectedId }: { onGo: (msgId: number) => void; sele
 }
 
 export function SecretaryPage() {
+  const foot = useFloatingFoot()
   // 쓰는 값만 꺼낸다 — 스냅샷마다 비서 상태가 새 객체로 와도 값이 같으면 화면 틀을 다시 그리지 않는다 (대화 목록은 SecretaryMessages가 따로)
   const { usageTodayTokens, isLimited, hasMessages } = useOffice(
     useShallow((s) => {
@@ -167,9 +169,10 @@ export function SecretaryPage() {
               <SecretarySearch onClose={closeFind} onQuery={setSearchQuery} onGo={goTo} />
             </div>
           )}
-          {/* 대화 칸 (대화방 틀): 위 대화 스크롤, 아래 띠·칩·입력줄 */}
-          <section className="bg-card flex min-h-0 flex-1 flex-col overflow-hidden rounded-(--r-card) shadow-(--shadow-card) phone:rounded-none phone:shadow-none">
-            <div data-secretary-scroll className="min-h-0 flex-1 overflow-y-auto">
+          {/* 대화 칸 (대화방 틀): 대화 위에 띠·입력줄이 유리로 떠 있다 (12-06 대표: 단체방처럼, 입력줄 뒤 바탕 없이) */}
+          <section ref={foot.boxRef} className="bg-card relative flex min-h-0 flex-1 flex-col overflow-hidden rounded-(--r-card) shadow-(--shadow-card) phone:rounded-none phone:shadow-none">
+            {/* 맨 끝 빈 칸 = 입력줄 높이, 끝으로 내릴 때(scrollIntoView)도 입력줄 위까지만 — 마지막 글이 입력줄 뒤에 깔리지 않게 */}
+            <div data-secretary-scroll data-foot-scroll className="min-h-0 flex-1 overflow-y-auto" style={{ scrollPaddingBottom: 'calc(var(--foot-h, 0px) + 16px)' }}>
               {isLoading ? (
                 <div className="p-4">
                   <BubbleSkeleton tall={88} />
@@ -177,8 +180,9 @@ export function SecretaryPage() {
               ) : (
                 <SecretaryMessages className="p-4" empty={<Empty />} searchQuery={isFindOpen ? searchQuery : ''} focus={focus} />
               )}
+              <div aria-hidden style={{ height: 'var(--foot-h, 0px)' }} />
             </div>
-            <div className="flex shrink-0 flex-col gap-2 border-t px-3 pt-2 pb-3 phone:pb-3">
+            <div ref={foot.footRef} className="foot-float flex flex-col gap-2 px-3 pt-2 pb-3 md:px-4 md:py-3">
               {/* 한도 안내도 보내기 거절과 같은 띠 모양 (시안 error ③) */}
               {isLimited && <Banner tone="wait" title={t('v2sec.band.limited')} desc={t('secretary.limited')} />}
               <SecretaryComposer draftKey="secretary:draft" disabled={isLoading} />
