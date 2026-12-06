@@ -921,3 +921,17 @@ nearestRecordDay(dateMs: number, direction?: 'before' | 'after'): Promise<number
   - 남은 곳(프런트): 오늘·대시보드 얼굴 옆 상태 점 색, `runningStaff`(오늘 '진행 중' 목록), 아일랜드 하는 일 글자, 데스크펫 '작업 중 N명'·펫 창, 보고서 '진행 중', 대화방 정렬. 기존 awaitingTeam 리더도 같이 빠져 있던 곳.
   - 시험 `app/scripts/backgroundWaiting.test.mts` 5개(남음→표시, 비면→해제, 멈추기→0, 새 말 바로 전달, 오류→0). 참고: 작업이 남은 채 끝나면 기존 자동 점검(`shouldNudgeBackground`)이 한 번 더 깨우므로 숫자는 그 점검 턴 뒤에 보인다.
   - 남은 곳 맞춤(정리드, 지시 리더): 공용 판정 `delegation.ts isShownWorking`(= working 또는 isAwaitingTeam)·`shownStatusOf`(기다리면 'working')를 새로 두고 ① 오늘·대시보드 얼굴 옆 점 ② `runningStaff`(오늘 '진행 중'; 하는 일 글자가 비면 `doingOf` 문구) ③ 데스크펫 `hiredWorking`('작업 중 N명'·캐릭터 말풍선) ④ 보고서 `isRunning` ⑤ 대화방 구성원·얼굴 순서(`byShownStatus`)가 모두 이것을 씀. `officeCounts`·`summarizeRoomPeople`도 같은 함수로. 시험 `app/scripts/shownWorking.test.mts` 3개, 데스크펫 시험 기대값 바꿈(기다리는 직원도 작업 중). 아일랜드 하는 일 글자·펫 창 '지금 하는 일' 줄은 이번 범위 밖. 사진 `feedback-1206/shown-working/`.
+
+## 사무실 그래픽 화풍 시안 5개 (12-06)
+- 대표 요청: 2.0에 맞는 정교한 고해상도 픽셀 그래픽, 화풍 시안 5개(HTML), 시안 = 개발 코드(100% 구현 가능). 추가 요청: 하나는 일본 애니메이션 캐릭터 풍 → E안을 장난감 블록 대신 애니풍으로.
+- 지침서: office-art/brief.md. 시안: office-art/style-a-pastel·b-clean·c-wood·d-glass·e-anime.html, 비교 그림 office-art/shots/compare-5.png.
+- 공통 남은 점: 직원 그림이 앞·뒤 두 방향뿐이라 비스듬한 책상과 살짝 어긋남(고른 안에서 대각선 방향 추가 필요).
+- 대표 반응: 참고 그림(office-art/ref/ref-classroom.png, 노을빛 아이소 교실·6등신 애니 캐릭터)을 주며 "이런 느낌으로, 캐릭터도 정교하게" → "아예 이걸 그대로 사용한다고 생각하고 시안을 짜봐". 이 화풍이 기준. 5안(A~E)은 참고용으로만 남김.
+- 참고풍 시안: office-art/style-ref-sunset.html(낮 60색·밤 56색, 직원 키 113점=책상 2.3배, 코드로만 그림), 비교 shots/ref-compare.png, 앱 안 shots/ref-app.png.
+- 남은 점: 10×8칸이라 참고보다 직원이 작아 보임, 책상 걸터앉기 자세 없음, 얼굴 3/4 각도 없음, 밤 형광등 기구·불빛 없음.
+- 대표 지적(12-06 밤): "캐릭터가 전혀 안 똑같아, 최소한 사람같이. 방향은 네 가지(왼쪽 위·오른쪽 위·왼쪽 아래·오른쪽 아래)". → 캐릭터만 두 방식으로 다시: office-art/chars-a-map.html(점 지도, 키 116점·5등신), chars-b-parts.html(부위 조립, 키 120점·6등신). 둘 다 4방향 × 서기·걷기4·앉아 타자2, 인물 3종. 비교 shots/chars-a-vs-b.png. 대표 선택 대기 → 고른 안을 style-ref-sunset 장면에 넣기.
+
+## 44. 버그: 아일랜드 한 줄 알림 글자가 가끔 위로 붙음 (2026-12-06, 대표 지적 + 사진 "사용량을 새로 받아 왔어요", 리더 직접, `v2`)
+  - 원인: `.isl-tt`(글자 칸)가 `height: 100%`만 있고 세로 가운데 맞춤이 없었다. 누르면 갈 곳이 있는 알림은 `<button>`이라 브라우저가 알아서 가운데 두지만, 갈 곳 없는 알림(showToast에 taskId 없음 — 사용량 새로 받기 등)은 `<div>`라 글자가 위로 붙었다. 그래서 "가끔".
+  - 고침: `index.css` `.isl-tt { line-height: 40px }`(PC 줄 높이와 같게), 폰 `.isl-ph .isl-tt { line-height: 52px }`. 글자 칸 높이는 그대로(누르는 범위 유지). TSX 변경 없음.
+  - 확인: 9333 개발 앱에 같은 알림을 띄워 재니 div형·button형 모두 글자 중심이 알약 중심과 0px 차. 사진 `feedback-1206/island-fix/after.png`. 폰(52px)은 같은 규칙이라 자로 재지 않음.

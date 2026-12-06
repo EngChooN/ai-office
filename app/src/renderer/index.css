@@ -702,7 +702,8 @@ html[data-mode='dark'] .bg-primary.text-primary-foreground:not(:disabled, .bubbl
 .isl-ico.lg { width: 28px; height: 28px; }
 /* 한 줄 알림 */
 .isl-line { height: 40px; border-radius: 20px; padding: 0 4px 0 9px; display: flex; align-items: center; gap: 9px; width: min(440px, calc(100vw - 220px)); position: relative; overflow: hidden; box-shadow: var(--shadow-win); }
-.isl-tt { flex: 1; min-width: 0; height: 100%; font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border-radius: 8px; }
+/* 글자 칸은 높이를 꽉 채우되(누르는 범위) 줄 높이를 같게 — div로 그릴 때(누를 곳 없는 알림) 글자가 위로 붙지 않게 (12-06 대표 지적) */
+.isl-tt { flex: 1; min-width: 0; height: 100%; line-height: 40px; font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border-radius: 8px; }
 .isl-tt span { color: rgba(255,255,255,.62); font-weight: 500; }
 .isl-lk { flex: none; height: 32px; padding: 0 11px; border-radius: 16px; font-size: 13px; font-weight: 700; color: var(--island-link); white-space: nowrap; }
 .isl-xb { flex: none; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; color: rgba(255,255,255,.7); }
@@ -711,7 +712,7 @@ html[data-mode='dark'] .bg-primary.text-primary-foreground:not(:disabled, .bubbl
 .isl-timer::after, .isl-bar::after { content: ''; position: absolute; inset: 0; background: rgba(255,255,255,.55); transform-origin: left; animation: isl-shrink var(--t, 4s) linear forwards; }
 @keyframes isl-shrink { from { transform: scaleX(1); } to { transform: scaleX(0); } }
 .isl-line.isl-ph { width: 100%; height: 52px; border-radius: 26px; padding: 0 4px 0 12px; gap: 10px; }
-.isl-ph .isl-tt { font-size: 15px; }
+.isl-ph .isl-tt { font-size: 15px; line-height: 52px; }
 .isl-ph .isl-lk { height: 44px; min-width: 44px; border-radius: 22px; font-size: 15px; }
 .isl-ph .isl-xb { width: 44px; height: 44px; }
 /* 펼친 카드 */
