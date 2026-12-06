@@ -251,6 +251,12 @@ export default {
     ja: '画面やページを作成・修正したら、終了時に結果を capture_screen（Mac）または report_image（画像ファイル）で1〜2枚だけ撮って報告に添付。アプリ・作業ウィンドウ中心に、他の個人ウィンドウは撮らないこと。HTML のデザイン案・ダッシュボード・グラフやまとめ文書（.md）は、代表が成果物として依頼した場合か会議の成果物を作る業務の場合だけ report_artifact で提出すること。依頼がなければ提出せず、報告文で要約すること。',
     zh: '若做了或改了界面/页面，结束时用 capture_screen（Mac）或 report_image（图片文件）只截 1~2 张最终结果附在报告里。以应用/工作窗口为主，不要拍其他个人窗口。HTML 方案、仪表盘、图表或整理文档（.md）只有在代表要求作为成果提交、或是产出会议成果的任务时，才用 report_artifact 提交。没有要求就不要提交，在报告里概括即可。',
   },
+  'staff.startReport': {
+    ko: '[착수 보고] 업무를 받아 일을 시작하면 도구를 쓰기 전에 먼저 한두 줄로 착수 보고를 쓰세요: 받은 일, 나눠 할 단계, 예상(걸릴 시간·결과물). 간단한 질문·대화에 답할 때는 쓰지 않습니다. 팀원에게 나눠 맡긴 리더는 맡긴 뒤 누구에게 무엇을 맡겼는지 정리해 답하면 그 답이 착수 보고가 됩니다.',
+    en: '[Kickoff note] When you take on a task, before using any tools first write a one- or two-line kickoff note: what you were asked to do, the steps you will take, and what to expect (time and deliverable). Skip it when simply answering a question or chatting. A lead who splits the work among teammates should, after delegating, reply with who got what — that reply becomes the kickoff note.',
+    ja: '[着手報告] 業務を受けて作業を始めるときは、ツールを使う前にまず1〜2行で着手報告を書いてください: 受けた仕事、進める段階、見込み（かかる時間・成果物）。簡単な質問や会話に答えるときは書きません。メンバーに仕事を割り振ったリーダーは、割り振った後に誰に何を任せたかをまとめて返答すれば、それが着手報告になります。',
+    zh: '[开工汇报] 接到任务开始工作时，使用工具之前先用一两行写开工汇报：接到的工作、要分几步做、预计（所需时间和成果）。只是回答简单问题或聊天时不用写。把工作分派给成员的负责人，在分派后整理回复谁负责什么，这条回复就是开工汇报。',
+  },
   'staff.leadGuide': {
     ko: [
       '당신은 이 업무의 리드입니다. 회사에서처럼 진행하세요:',

@@ -50,3 +50,8 @@ export function cardAwaitsTeam(cardId: string, memberOrigins: readonly CardOrigi
   if (memberOrigins.some((o) => o.kind === 'delegate' && o.parentCardId === cardId)) return true
   return leadPending.some((o) => o.kind !== 'task' && o.kind !== 'delegate' && o.cardId === cardId)
 }
+
+/** 리더의 카드에서 맡겨 아직 안 끝난 팀원 일 수 — 중간 보고 '몇/몇 단계'의 남은 몫 */
+export function openCardDelegations(cardId: string, memberOrigins: readonly CardOrigin[]): number {
+  return memberOrigins.filter((o) => o.kind === 'delegate' && o.parentCardId === cardId).length
+}

@@ -926,8 +926,10 @@ export interface ChatMessage {
   room?: string
   /** 직원이 대표에게 올린 업무 보고 (바탕화면 비서의 완료 카드) — 인사·중간 글·첨부·결재 글은 아니다 */
   isReport?: boolean
-  /** 보고 종류 — final: 완료 보고(확인 버튼) · step: 기획 하위 단계 끝 중간 보고(버튼 없음) · reply: 업무 카드 없는 답·대화(보통 말풍선). 없으면 옛 메시지 (reportKindOf) */
+  /** 보고 종류 — start: 착수 보고 · step: 단계 하나가 끝난 중간 보고 · final: 완료 보고(확인 버튼) · reply: 업무 카드 없는 답·대화(보통 말풍선). 없으면 옛 메시지 (reportKindOf) */
   reportKind?: ReportKind
+  /** 중간 보고가 몇 번째 단계인지 ('중간 보고 · 2/3단계') — 기획 하위 카드는 기획 순서, 맡긴 팀원 일은 끝난 순서·그때까지 맡긴 수 */
+  reportStep?: ReportStep
   /** 답장: 인용한 메시지 (보낼 때의 글 앞부분) */
   replyTo?: ChatReplyRef
   /** 내가 보낸 지시가 받은 직원마다 어디까지 갔는지 (받음·대기·완료·오류·멈춤) */
@@ -944,7 +946,12 @@ export interface ChatMessage {
   isPractice?: boolean
 }
 
-export type ReportKind = 'final' | 'step' | 'reply'
+/** 한 업무 카드 안에서는 착수(start) 1건 → 중간(step) n건 → 완료(final) 1건 순서 (대표 결정 12-06) */
+export type ReportKind = 'start' | 'step' | 'final' | 'reply'
+export interface ReportStep {
+  index: number
+  total: number
+}
 
 /** 화면에 보일 보고 종류 — 보고가 아니면 null. 종류가 없는 옛 보고는 업무 카드가 이어져 있으면 완료 보고, 아니면 답 (대표 결정 12-06) */
 export const reportKindOf = (m: Pick<ChatMessage, 'isReport' | 'reportKind' | 'taskId'>): ReportKind | null =>

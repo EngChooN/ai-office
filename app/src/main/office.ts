@@ -94,7 +94,7 @@ import { answersText } from '../shared/chatApproval'
 import { defaultProvider, ENGINE_NAME, engineUnsupportedMcp, fitEngineModel, isEngineMismatch } from '../shared/engineModel'
 import { hireDefaults } from '../shared/tokenSaving.ts'
 import { findCodexCli, lastProviderStatus, openResumeInTerminal, providerStatus } from './setup'
-import { cardAwaitsTeam, hasOpenDelegation, type DelegationInput } from '../shared/delegation'
+import { cardAwaitsTeam, hasOpenDelegation, openCardDelegations, type DelegationInput } from '../shared/delegation'
 import { decisionSections, decisionSectionsOf, decisionsContext, delegatedPrompt, parseDelegatedChoice, recordAnswer, recordDelegated, splitDecision, withDecisionSections } from '../shared/meetingDecisions'
 import { isAbsorbedOpen, matchAbsorbed, meetingCardItems, pickPlanCard, planOverview, uniqueById } from '../shared/planTasks'
 import { buildMeetingPlan, failedOutcome, isOutcomeChoice } from '../shared/meetingOutcome'
@@ -313,6 +313,8 @@ export class Office extends EventEmitter<{
   private midBubble = new Map<string, MidBubble>()
   /** 직원별로 이번 일에서 단체방에 올린 중간 글 전부 (방·글) — 최종 보고 앞부분이 이미 올린 글이면 떼어 낸다 (카드가 껴도 일이 끝날 때까지 둔다) */
   private midPosted = new Map<string, { room: string; text: string }[]>()
+  /** 직원별로 이번 일의 첫 중간 글과 그것을 착수 보고로 표시한 카드 — 카드가 생기면 첫 글을 착수 보고로, 리더가 턴 끝 답을 착수로 내면 되돌린다 (대표 결정 12-06) */
+  private midStart = new Map<string, { first: number; start?: { chatId: number; taskId: string } }>()
   /** 플랜 한도 때문에 보류 중인 예약·기획 하위 업무 (다시 계산되므로 저장하지 않는다) */
   private heldJobs: (HeldItem & { parentId?: string })[] = []
   /** 대표가 "바로 시작"한 뒤 이 시각까지는 보류하지 않는다 */
@@ -855,6 +857,7 @@ export class Office extends EventEmitter<{
     this.clearWritten(staffId)
     this.midBubble.delete(staffId)
     this.midPosted.delete(staffId)
+    this.midStart.delete(staffId)
     this.taskQueue.set(staffId, [])
     this.settleFailed(staffId, error, origins, queued, { pending })
   }
@@ -896,6 +899,7 @@ export class Office extends EventEmitter<{
     this.clearWritten(staffId)
     this.midBubble.delete(staffId)
     this.midPosted.delete(staffId)
+    this.midStart.delete(staffId)
     this.taskQueue.set(staffId, [])
     this.patch(staffId, { status: 'netWait', activity: '' })
     this.log(staffId, 'status', tk('log.netParked'))
@@ -1672,6 +1676,7 @@ export class Office extends EventEmitter<{
     this.clearWritten(staffId)
     this.midBubble.delete(staffId)
     this.midPosted.delete(staffId)
+    this.midStart.delete(staffId)
     this.taskQueue.set(staffId, [])
     const taskIds = [...cardIdsOf(origins), ...queued.map((q) => q.taskId)]
     for (const id of taskIds) this.returnToTodo(id, undefined, leavingId)
@@ -2079,8 +2084,10 @@ export class Office extends EventEmitter<{
     this.clearWritten(staffId)
     const mid = this.midBubble.get(staffId)
     const posted = this.midPosted.get(staffId) ?? []
+    const turnStart = this.midStart.get(staffId)?.start
     this.midBubble.delete(staffId)
     this.midPosted.delete(staffId)
+    this.midStart.delete(staffId)
     const doneTask = origins.find((o) => o.kind === 'task')
     if (doneTask && doneTask.kind === 'task') this.lastDoneTask.set(staffId, doneTask.taskId)
     else this.lastDoneTask.delete(staffId)
@@ -2140,7 +2147,7 @@ export class Office extends EventEmitter<{
       this.finishScheduleOrigins(origins, 'failed', { reason: 'error', detail: failure?.reason || summary })
       this.scheduleEmit()
     } else {
-      const reports = this.postReports(staffId, s.name, summary, short, origins, rooms, reportTaskId, isAutoCheckTurn, mid, posted, teamWaiting)
+      const reports = this.postReports(staffId, s.name, summary, short, origins, rooms, reportTaskId, isAutoCheckTurn, mid, posted, teamWaiting, turnStart)
       this.noteAggregateReport(staffId, reports, reportTaskId)
       // 예약 업무 실행 기록: 끝남 + 보고가 올라간 방·말풍선 (대화로 가기)
       for (const o of origins) {
@@ -2182,15 +2189,50 @@ export class Office extends EventEmitter<{
 
   /**
    * 보고 종류 (대표 결정 12-06) — 보낸 사람이 리더인지가 아니라 이어진 카드로 정한다. 이 턴의 카드 상태는 이미 끝남으로 옮긴 뒤다.
-   * 하위 카드의 보고는 중간 보고, 끝난 카드(단발·취합 뒤 기획)는 완료 보고, 이어진 카드가 없거나 아직 안 끝난 카드면 답.
-   * 카드 없는 턴이라도 취합 중·확인 대기 기획의 리더가 그 기획 방에 올린 보고는 최종 보고를 다시 올린 것이라 완료 보고 (noteAggregateReport와 같은 기준)
+   * 한 카드 안에서 착수 1건 → 중간 n건 → 완료 1건: 팀원에게 맡기거나 기획안을 올리고 기다리는 카드의 첫 답은 착수 보고(그 뒤 기다리는 동안의 답은 보통 답),
+   * 기획 하위 카드·맡긴 팀원 일의 보고는 그 단계의 중간 보고(몇/몇 단계), 끝난 카드(단발·취합 뒤 기획)는 완료 보고, 이어진 카드가 없거나 아직 안 끝난 카드면 답.
+   * 카드 없는 턴이라도 취합 중·확인 대기 기획의 리더가 그 기획 방에 올린 보고는 최종 보고를 다시 올린 것이라 완료 보고 (noteAggregateReport와 같은 기준).
+   * turnStart: 이 턴에 착수 보고로 표시한 중간 글 — 턴 끝 답이 착수 보고가 되면 그 글은 되돌리므로 '이미 있는 착수 보고'로 세지 않는다
    */
-  private reportKindFor(staffId: string, reportTaskId: string | undefined, room: string, teamWaiting: ReadonlySet<string> = new Set()): ReportKind {
+  private reportMetaFor(staffId: string, reportTaskId: string | undefined, origins: Origin[], teamWaiting: ReadonlySet<string>, turnStart?: { chatId: number; taskId: string }): (room: string) => db.ChatMeta {
     const t = reportTaskId ? this.tasks.get(reportTaskId) : undefined
-    // 맡긴 팀원 일이 남아 진행 중으로 둔 카드의 답도 중간 보고 (완료 보고는 팀원 보고를 받아 마지막에 낸 답 하나)
-    if (t?.parentId || (t && teamWaiting.has(t.id))) return 'step'
-    if (t) return t.status === 'review' || t.status === 'done' ? 'final' : 'reply'
-    return this.aggregatingPlans(staffId).some((x) => this.planRoom(x.id) === room) ? 'final' : 'reply'
+    const card = reportTaskId ? { taskId: reportTaskId } : {}
+    if (t?.parentId) {
+      const step = this.planStepOf(t)
+      return () => ({ ...card, reportKind: 'step', ...(step ? { reportStep: step } : {}) })
+    }
+    const isPlanPending = Boolean(t?.plan) && !t?.plan?.isAggregating && t?.status === 'doing'
+    if (t && (teamWaiting.has(t.id) || isPlanPending)) {
+      const kind: ReportKind = db.countChatReports(t.id, 'start', turnStart?.taskId === t.id ? turnStart.chatId : undefined) ? 'reply' : 'start'
+      return () => ({ ...card, reportKind: kind })
+    }
+    if (t) {
+      const kind: ReportKind = t.status === 'review' || t.status === 'done' ? 'final' : 'reply'
+      return () => ({ ...card, reportKind: kind })
+    }
+    // 리더가 맡긴 일을 끝낸 팀원의 보고는 리더 카드의 중간 보고 (리더가 그 결과를 받아 낸 답은 보통 답, 마지막 정리만 완료 보고)
+    const d = origins.find((o): o is Extract<Origin, { kind: 'delegate' }> => o.kind === 'delegate' && Boolean(o.parentCardId && this.tasks.has(o.parentCardId)))
+    if (d?.parentCardId) {
+      const step = this.delegateStepOf(d.parentCardId, d.leadId)
+      return () => ({ taskId: d.parentCardId, reportKind: 'step', reportStep: step })
+    }
+    const open = this.aggregatingPlans(staffId)
+    return (room) => ({ reportKind: open.some((x) => this.planRoom(x.id) === room) ? 'final' : 'reply' })
+  }
+
+  /** 기획 하위 카드가 기획의 몇 번째 단계인가 (하위는 적은 순서대로 진행한다) */
+  private planStepOf(t: Task) {
+    const ids = (t.parentId ? this.tasks.get(t.parentId)?.plan?.childIds : undefined) ?? []
+    const i = ids.indexOf(t.id)
+    return i < 0 ? undefined : { index: i + 1, total: ids.length }
+  }
+
+  /** 맡긴 팀원 일이 리더 카드의 몇 번째 단계인가: 이미 올라간 그 카드의 중간 보고 다음 · 전체는 거기에 아직 남은 위임을 더한 수 (중간에 더 맡기면 늘어난다) */
+  private delegateStepOf(cardId: string, leadId: string) {
+    const index = db.countChatReports(cardId, 'step') + 1
+    const live = [...this.origins.entries()].flatMap(([id, os]) => (id === leadId ? [] : os))
+    const held = [...this.heldLocal.values()].flatMap((hs) => hs.map((h) => h.origin))
+    return { index, total: index + openCardDelegations(cardId, [...live, ...this.netParked.allOrigins(), ...held]) }
   }
 
   /** 이 직원이 리더로 취합 중이거나 취합 보고 뒤 확인을 기다리는 기획 */
@@ -2199,13 +2241,19 @@ export class Office extends EventEmitter<{
   }
 
   /** 정상으로 끝난 턴의 보고: 방마다 보고를 올리고, 지시 말풍선을 완료로, 안 읽은 보고·알림, 끝 글의 질문 카드 */
-  private postReports(staffId: string, name: string, summary: string, short: string, origins: Origin[], rooms: string[], reportTaskId: string | undefined, isAutoCheckTurn: boolean, mid?: MidBubble, posted: readonly { room: string; text: string }[] = [], teamWaiting: ReadonlySet<string> = new Set()) {
+  private postReports(staffId: string, name: string, summary: string, short: string, origins: Origin[], rooms: string[], reportTaskId: string | undefined, isAutoCheckTurn: boolean, mid?: MidBubble, posted: readonly { room: string; text: string }[] = [], teamWaiting: ReadonlySet<string> = new Set(), turnStart?: { chatId: number; taskId: string }) {
     const room = rooms[0]
-    const kindIn = (r: string) => this.reportKindFor(staffId, reportTaskId, r, teamWaiting)
+    const metaIn = this.reportMetaFor(staffId, reportTaskId, origins, teamWaiting, turnStart)
+    const metas = new Map(rooms.map((r) => [r, metaIn(r)]))
+    // 턴 끝 답이 착수 보고면 이 턴에 먼저 착수로 표시한 중간 글은 보통 글로 되돌린다 (착수 보고는 카드마다 하나)
+    if (turnStart && [...metas.values()].some((m) => m.reportKind === 'start' && m.taskId === turnStart.taskId)) {
+      const m = db.unmarkChatReport(turnStart.chatId)
+      if (m) this.emit('chat', m)
+    }
     // 여러 방의 지시를 한 턴에 처리했으면 같은 보고를 그 방들 각각에 올린다.
     // 마지막 중간 글이 보고 글 그대로면 같은 글을 또 올리지 않고 그 말풍선을 보고로 바꾼다 (이어 붙인 말풍선이면 끝 조각만 떼어 보고로)
     const reportIn = (r: string): ChatMessage => {
-      const meta = { ...(reportTaskId ? { taskId: reportTaskId } : {}), reportKind: kindIn(r) }
+      const meta = metas.get(r)!
       const plan = finishPlan(mid, r, summary, posted.filter((p) => p.room === r).map((p) => p.text))
       if (mid && plan.kind === 'promote') {
         const m = db.markChatReport(mid.chatId, meta)
@@ -2229,9 +2277,10 @@ export class Office extends EventEmitter<{
       db.saveUnreadReports(this.unreadReports)
     }
     this.scheduleEmit()
-    // 팀원 일을 기다리는 중간 보고뿐이면 '보고' 알림을 띄우지 않는다 (끝난 줄 알게 된다)
+    // 팀원 일을 기다리는 답이나 착수·중간 보고뿐이면 '보고' 알림을 띄우지 않는다 (끝난 줄 알게 된다)
     const isOnlyWaiting = origins.length > 0 && origins.every((o) => isWaitingOrigin(o))
-    if (!isOnlyWaiting) this.emit('notify', { title: t('notify.report', { name }), body: short.slice(0, 120) || t('notify.reportDone'), staffId })
+    const isProgressOnly = [...reports.values()].every((m) => m.reportKind === 'start' || m.reportKind === 'step')
+    if (!isOnlyWaiting && !isProgressOnly) this.emit('notify', { title: t('notify.report', { name }), body: short.slice(0, 120) || t('notify.reportDone'), staffId })
     // 글 질문 카드는 직원당 하나(결재함 카드는 방이 없다)라 보고가 여러 방에 갔어도 하나만 올린다 — 알림 방 기준은 보고 방 중 첫 방
     this.finishingRoom.set(staffId, room)
     try {
@@ -6135,7 +6184,9 @@ ${m.summary}`, teamId: this.teamOf(chair.id)?.id ?? null, labId: lab?.id ?? null
     text = stripPosted(text, posted)
     if (posted.includes(text)) return
     const prev = this.midBubble.get(staffId)
-    if (canMerge(prev, room, db.lastChatId(room), text)) {
+    // 착수 보고로 표시한 글에는 뒤 글을 붙이지 않는다 (착수 보고는 받은 일·단계·예상 한두 줄로 남긴다)
+    const isStartBubble = prev && prev.chatId === this.midStart.get(staffId)?.start?.chatId
+    if (!isStartBubble && canMerge(prev, room, db.lastChatId(room), text)) {
       const pieces = [...prev.pieces, text]
       const m = db.updateChatText(prev.chatId, bubbleText(pieces))
       if (m) {
@@ -6148,6 +6199,34 @@ ${m.summary}`, teamId: this.teamOf(chair.id)?.id ?? null, labId: lab?.id ?? null
     const m = this.postChat(staffId, text.trim().slice(0, TASK_RESULT_MAX), undefined, undefined, room)
     this.midBubble.set(staffId, { chatId: m.id, room, pieces: [text] })
     this.midPosted.set(staffId, [...(this.midPosted.get(staffId) ?? []), { room, text }])
+    if (!this.midStart.has(staffId)) this.midStart.set(staffId, { first: m.id })
+    this.markMidStart(staffId)
+  }
+
+  /**
+   * 혼자 하는 일의 착수 보고 (대표 결정 12-06): 이번 일의 첫 중간 글을 지금 일의 카드에 이어 착수 보고로 표시한다.
+   * 대화 지시 카드는 도구를 처음 쓸 때 생기니 그때 다시 부른다 (cardForChatWork) — 카드 없이 끝난 대화·질문 답이면 표시하지 않는다
+   */
+  private markMidStart(staffId: string) {
+    const cur = this.midStart.get(staffId)
+    if (!cur || cur.start) return
+    const taskId = this.startCardOf(staffId)
+    if (!taskId) return
+    const m = db.markChatReport(cur.first, { taskId, reportKind: 'start' })
+    if (!m) return
+    this.midStart.set(staffId, { ...cur, start: { chatId: m.id, taskId } })
+    this.emit('chat', m)
+  }
+
+  /** 착수 보고를 이을 지금 일의 카드 — 기획 하위 카드(단계 결과가 중간 보고)·취합 중 기획은 빼고, 그 카드에 착수 보고가 이미 있으면 없음 */
+  private startCardOf(staffId: string): string | undefined {
+    for (const o of this.currentOrigins(staffId)) {
+      const id = o.kind === 'task' ? o.taskId : o.kind === 'chat' ? o.cardId : undefined
+      const t = id ? this.tasks.get(id) : undefined
+      if (!t || t.parentId || t.plan?.isAggregating || t.status !== 'doing') continue
+      return db.countChatReports(t.id, 'start') ? undefined : t.id
+    }
+    return undefined
   }
 
   /** 내가 보낸 대화방 지시의 처리 상태를 받은 직원 몫만 고친다 (chatId가 없으면 대화방 지시가 아니다) */
@@ -6201,6 +6280,7 @@ ${m.summary}`, teamId: this.teamOf(chair.id)?.id ?? null, labId: lab?.id ?? null
     this.taskStartedAt.set(task.id, now)
     o.cardId = task.id
     this.setDelivery(o.chatId, staffId, { taskId: task.id })
+    this.markMidStart(staffId)
   }
 
   /** 보고 말풍선 반응: 👍 = 확인 끝 — 이어진 카드가 확인 대기면 완료로 옮긴다 (직원에게 말이 가지 않는다) */

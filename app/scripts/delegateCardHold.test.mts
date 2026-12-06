@@ -125,7 +125,7 @@ async function start(text = '@정리드 로그인 화면 고쳐 주세요') {
 /** 리더 첫 턴에서 만든 대화 지시 카드 */
 const cardOfChat = (chatId: number) => snap().tasks.find((x) => x.fromChat?.chatId === chatId)
 
-test('맡기고 턴을 끝내면: 카드는 진행 중, 답은 중간 보고(버튼 없음), 말풍선은 작업 중, 안 읽은 보고·완료 없음 → 팀원 보고 뒤 마지막 답만 완료 보고', async () => {
+test('맡기고 턴을 끝내면: 카드는 진행 중, 첫 답은 착수 보고(버튼 없음), 말풍선은 작업 중, 안 읽은 보고·완료 없음 → 팀원 보고 뒤 마지막 답만 완료 보고', async () => {
   const { a, b, chatId } = await start()
   delegate(a, '최팀원', '로그인 버튼 고쳐 주세요')
   const id = cardOfChat(chatId)?.id
@@ -134,7 +134,7 @@ test('맡기고 턴을 끝내면: 카드는 진행 중, 답은 중간 보고(버
   rt(a).result('최팀원에게 맡겼어요. 끝나면 정리해 보고드릴게요.')
   await settle()
   assert.equal(card(id)?.status, 'doing', '팀원이 일하는 동안 카드는 진행 중')
-  assert.equal(lastKind(a), 'step', '맡기고 끝낸 답은 중간 보고')
+  assert.equal(lastKind(a), 'start', '맡기고 끝낸 첫 답은 착수 보고')
   assert.equal(delivery(chatId, a)?.state, 'working', '지시 말풍선은 완료가 아니라 작업 중')
   assert.equal(unread(a), 0, '중간 보고는 안 읽은 보고로 세지 않는다')
   assert.equal(snap().staff.find((s) => s.id === a)?.awaitingTeam, true)
@@ -162,13 +162,13 @@ test('여러 팀원에게 맡기면 마지막 팀원 보고를 받은 답에서�
   rt(c).init()
   rt(a).result('둘에게 나눠 맡겼어요')
   await settle()
-  assert.equal(lastKind(a), 'step')
+  assert.equal(lastKind(a), 'start')
   rt(b).result('화면 끝')
   await settle()
   rt(a).result('최팀원 끝, 박팀원 기다리는 중')
   await settle()
   assert.equal(card(id)?.status, 'doing', '한 명이 남았으면 아직 진행 중')
-  assert.equal(lastKind(a), 'step')
+  assert.equal(lastKind(a), 'reply', '팀원 보고를 받아 기다리는 동안의 답은 보통 답 (단계 끝은 팀원의 중간 보고)')
   assert.equal(delivery(chatId, a)?.state, 'working')
   assert.equal(unread(a), 0)
   rt(c).result('서버 끝')
@@ -194,7 +194,7 @@ test('팀원 보고를 받은 턴에서 또 맡기면 같은 카드로 이어지
   rt(a).result('검토를 맡겼어요')
   await settle()
   assert.equal(card(id)?.status, 'doing')
-  assert.equal(lastKind(a), 'step')
+  assert.equal(lastKind(a), 'reply', '착수 보고는 첫 답 하나뿐')
   assert.equal(snap().tasks.filter((x) => x.fromChat?.chatId === chatId).length, 1, '새 카드를 만들지 않는다')
   rt(c).result('검토 끝')
   await settle()
@@ -214,7 +214,7 @@ test('리더 턴이 끝나기 전에 팀원이 먼저 끝내도(보고가 줄 �
   rt(a).result('맡겼어요')
   await settle()
   assert.equal(card(id)?.status, 'doing', '아직 읽지 않은 팀원 보고가 남았다')
-  assert.equal(lastKind(a), 'step')
+  assert.equal(lastKind(a), 'start')
   rt(a).result('정리 끝')
   await settle()
   assert.equal(card(id)?.status, 'done')
