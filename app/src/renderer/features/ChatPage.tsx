@@ -54,6 +54,7 @@ import { Adv, FailBox, hhmm, Impact, keyHintProps, LoadingNote, Pane, PRESS_SURF
 import { approvalImpact } from '@shared/todayQueue'
 import { impactShortItems } from './staffPanel/parts'
 import { typingNames } from '@shared/midReply'
+import { TypingDots } from '@/components/typing-dots'
 
 // 대화(단체방) — 시안 docs/design-refresh/renewal/report/a/chat.js.
 // 폰(768 미만): 방 하나가 화면 전체(뒤로 = 방 목록 화면) · 768+: 방 목록 240 + 방 · 1400+: + 오른쪽 '이 방의 업무' 280.
@@ -132,6 +133,9 @@ function RoomChatPage() {
   const isLoaded = useOffice((s) => s.isLoaded)
   const isPhoneList = useChatView((s) => s.isPhoneList)
   const setPhoneList = useChatView((s) => s.setPhoneList)
+  // 폰: 방에 들어가면 대화가 오른쪽에서, 목록으로 돌아오면 목록이 왼쪽에서 밀려 온다 (29절 13번) — 바뀐 뒤에만, 처음 열 때는 그대로
+  const [phoneNav, setPhoneNav] = useState<{ was: boolean; dir: '' | 'in' | 'back' }>({ was: isPhoneList, dir: '' })
+  if (phoneNav.was !== isPhoneList) setPhoneNav({ was: isPhoneList, dir: isPhoneList ? 'back' : 'in' })
   const description = t(byKind(room, { all: 'chat.description', team: 'chat.room.description', lab: 'chat.labRoom.description', group: 'chat.group.description' }), { all: ALL_MENTION })
   const members = useMembersLine(room)
   const name = roomNameOf(room)
@@ -176,7 +180,7 @@ function RoomChatPage() {
       <ChatRoomList
         current={room?.room}
         onCollapse={() => setListPref('rail')}
-        className={cn(isListFolded ? 'md:hidden' : 'md:flex md:w-60 md:shrink-0', isPhoneList ? 'flex w-full max-md:rounded-none max-md:shadow-none' : 'max-md:hidden')}
+        className={cn(isListFolded ? 'md:hidden' : 'md:flex md:w-60 md:shrink-0', isPhoneList ? 'flex w-full max-md:rounded-none max-md:shadow-none' : 'max-md:hidden', phoneNav.dir === 'back' && 'mo-room-back')}
       />
       {/* 접은 방 목록: 88px 얼굴+이름 띠 (28절 B안) — 펼치기로 겹쳐 열고, 그 안 고정 버튼으로 돌아간다 */}
       {isListFolded && (
@@ -184,7 +188,7 @@ function RoomChatPage() {
           <ChatRoomRail current={room?.room} onPin={() => setListPref('open')} />
         </div>
       )}
-      <Pane label={name} className={cn('flex min-h-0 min-w-0 flex-1 flex-col max-md:rounded-none max-md:shadow-none', isPhoneList && 'max-md:hidden')}>
+      <Pane label={name} className={cn('flex min-h-0 min-w-0 flex-1 flex-col max-md:rounded-none max-md:shadow-none', isPhoneList && 'max-md:hidden', phoneNav.dir === 'in' && 'mo-room-in')}>
         {/* 폰에서 방을 열면 아래 탭을 숨긴다 (PhoneShell — index.css .phone-shell:has([data-phone-room])) */}
         {!isPhoneList && <span data-phone-room hidden />}
         {/* 폰 위 막대: 뒤로 '대화'(방 목록) + 방 이름(긴 이름 2줄) + 🔍 · ⋯ */}
@@ -430,6 +434,9 @@ export function MessageList({
   const setChatRoom = useOffice((s) => s.setChatRoom)
   const failed = useChatView((s) => s.failed)
   const lines = useMemo(() => chatLines(chat, room), [chat, room])
+  // 방을 연 뒤에 도착한 글만 아래에서 올라오며 나타난다 (29절 10번) — 열 때 있던 글·위로 불러온 옛 글은 그대로
+  const [opened, setOpened] = useState(() => ({ room, at: Date.now() }))
+  if (opened.room !== room) setOpened({ room, at: Date.now() })
   // 말풍선 속 @이름 강조: 지금 있는 직원·팀·랩 이름과 맞을 때만
   const hiredKey = staff.flatMap((s) => (s.kind === 'hired' && countsAsStaff(s) ? [`${s.id}\t${s.name}\t${s.teamId ?? ''}`] : [])).join('\n')
   // eslint-disable-next-line react-hooks/exhaustive-deps -- 직원 상태가 바뀔 때마다 말풍선을 다시 그리지 않게 이름·팀이 바뀔 때만
@@ -537,7 +544,7 @@ export function MessageList({
             const isNewDay = day !== lastDay
             lastDay = day
             return (
-              <div key={m.id} data-chat-id={m.id} className={cn('flex flex-col gap-3.5 rounded-2xl transition-shadow', flashId === m.id && 'ring-primary/70 ring-offset-background ring-2 ring-offset-4')}>
+              <div key={m.id} data-chat-id={m.id} className={cn('flex flex-col gap-3.5 rounded-2xl transition-shadow', m.ts > opened.at && 'mo-rise', flashId === m.id && 'ring-primary/70 ring-offset-background ring-2 ring-offset-4')}>
                 {isNewDay && <span className="bg-fill text-muted-foreground self-center rounded-full px-2.5 py-0.5 text-xs leading-[18px] max-md:text-sm">{dayLabel(m.ts)}</span>}
                 {divider?.id === m.id && (
                   <div className="text-err before:bg-err/40 after:bg-err/40 flex items-center gap-2 text-[11px] before:h-px before:flex-1 after:h-px after:flex-1 max-md:text-sm">{t('chat.unread.divider', { count: divider.count })}</div>
@@ -705,7 +712,7 @@ function TypingLine({ names }: { names: string[] }) {
   const label = rest ? t('chat.typingMore', { names: shown.join('·'), count: rest }) : t('chat.typing', { names: shown.join('·') })
   return (
     <p aria-live="off" title={names.join(', ')} className="text-muted-foreground m-0 min-w-0 self-center truncate text-xs max-md:text-sm">
-      <span className="animate-pulse motion-reduce:animate-none">{label}</span>
+      {label.replace(/…$/, '')} <TypingDots className="ml-0.5 align-middle" />
     </p>
   )
 }

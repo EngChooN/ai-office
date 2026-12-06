@@ -3,6 +3,7 @@
 // 발표장이 열려 있거나 진행 중인 데모데이가 없으면 아무것도 그리지 않는다. 앱 틀(App.tsx) 본문 위 띠 자리에 한 번 붙인다
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
+import { BandMotion } from '@/components/band-motion'
 import { useOffice } from '@/store'
 import { t } from '@shared/i18n'
 import { liveDemoOf } from './DemoStageHost'
@@ -11,8 +12,12 @@ export function DemoLiveBand({ className }: { className?: string }) {
   const live = useOffice((s) => liveDemoOf(s.meetings))
   const stageId = useOffice((s) => s.demoStageId)
   const setStageId = useOffice((s) => s.setDemoStageId)
-  if (!live?.demo || stageId) return null
-  const { index, total, phase, presenterId } = live.demo
+  // 데모데이가 시작되면 펼쳐지고, 끝나거나 발표장을 열면 접힌다 (29절)
+  return <BandMotion>{live?.demo && !stageId && <DemoLiveBandBody demo={live.demo} onGo={() => setStageId(live.id)} className={className} />}</BandMotion>
+}
+
+function DemoLiveBandBody({ demo, onGo, className }: { demo: NonNullable<NonNullable<ReturnType<typeof liveDemoOf>>['demo']>; onGo: () => void; className?: string }) {
+  const { index, total, phase, presenterId } = demo
   // 발표하는 사람이 있고 순번이 맞을 때만 'n/m번째 발표' (총평은 순번이 아니다)
   const hasTurn = !!presenterId && phase !== 'remark' && index > 0 && total > 0 && index <= total
   return (
@@ -27,7 +32,7 @@ export function DemoLiveBand({ className }: { className?: string }) {
         {t('v3demo.band.live')}
         {hasTurn && ` · ${t('v3demo.band.turn', { index, total })}`}
       </span>
-      <Button size="sm" variant="secondary" onClick={() => setStageId(live.id)}>
+      <Button size="sm" variant="secondary" onClick={onGo}>
         {t('v3demo.band.go')}
       </Button>
     </div>

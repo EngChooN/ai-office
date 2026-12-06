@@ -25,6 +25,7 @@ import { findSecretaryHits, stepIndex } from '@shared/chatFind'
 import { SearchField, useSearchHighlight } from '../ChatExtras'
 import { Banner, Clamp } from '../staffPanel/parts'
 import { CopyMenuBubble } from '../talkKit'
+import { TypingDots } from '@/components/typing-dots'
 
 // 비서 대화: 대화방 말풍선·입력줄과 같은 모양 (시안 secretary.js .bub · R.roomInput). 비서 화면과 ⌘K 빠른 창이 함께 쓴다
 
@@ -251,6 +252,8 @@ const NEAR_BOTTOM_PX = 160
 export function SecretaryMessages({ since, className, empty, searchQuery = '', focus = null }: { since?: number; className?: string; empty?: ReactNode; searchQuery?: string; focus?: SecretaryFocus | null }) {
   const { messages, isBusy, activity, summary, summaryFrom, summaryTo, summaryCount } = useSecretary()
   const shown = useMemo(() => (since ? messages.filter((m) => m.ts >= since) : messages), [messages, since])
+  // 화면을 연 뒤에 온 글만 아래에서 올라오며 나타난다 (29절 10번)
+  const [openedAt] = useState(() => Date.now())
   const endRef = useRef<HTMLDivElement>(null)
   const [box, setBox] = useState<HTMLDivElement | null>(null)
   const isNearRef = useRef(true)
@@ -286,15 +289,15 @@ export function SecretaryMessages({ since, className, empty, searchQuery = '', f
     <div ref={setBox} className={cn('flex flex-col gap-4', className)}>
       {summary && !since && <SummaryRow text={summary} from={summaryFrom} to={summaryTo} count={summaryCount} />}
       {shown.map((m) => (
-        <div key={m.id} data-secretary-id={m.id} className={cn('flex min-w-0 rounded-(--r-in) transition-shadow', flashId === m.id && 'ring-primary/70 ring-offset-background ring-2 ring-offset-4')}>
+        <div key={m.id} data-secretary-id={m.id} className={cn('flex min-w-0 rounded-(--r-in) transition-shadow', m.ts > openedAt && 'mo-rise', flashId === m.id && 'ring-primary/70 ring-offset-background ring-2 ring-offset-4')}>
           <SecretaryBubble message={m} onRetry={m.isError ? retry : undefined} />
         </div>
       ))}
       {isBusy && (
-        <div className="flex min-w-0 flex-col">
+        <div className="mo-rise flex min-w-0 flex-col">
           <Who ts={Date.now()} />
           <span role="status" className="text-muted-foreground bg-(--fill) self-start rounded-[18px] rounded-tl-[4px] px-3 py-2 text-sm phone:text-base">
-            {activity || t('secretary.thinking')}
+            {activity || t('secretary.thinking').replace(/…$/, '')} <TypingDots className="ml-0.5 align-middle" />
           </span>
         </div>
       )}

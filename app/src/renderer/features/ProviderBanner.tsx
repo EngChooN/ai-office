@@ -6,6 +6,7 @@ import { providerBannerAction } from '@/lib/providerBanner'
 import { PROVIDER_SECTION_ID, useProviders } from './ProviderCards'
 import { requestSettingsSection } from './SettingsPage'
 import { t } from '@shared/i18n'
+import { BandMotion } from '@/components/band-motion'
 
 // 0.14.0 안내 띠 (한 번만): 업데이트한 사람에게 GPT(Codex) 직원도 쓸 수 있다고 알린다. 닫거나 누르면 다시 띄우지 않는다
 // 직원이 0명이면 빈 사무실 띠가 먼저 떠 있으니 고용한 뒤에 띄운다
@@ -25,7 +26,6 @@ export function ProviderBanner() {
   useEffect(() => {
     if (action === 'markSeen') void window.office.updateSettings({ isProviderBannerSeen: true })
   }, [action])
-  if (action !== 'show') return null
 
   const handleOpen = () => {
     markSeen()
@@ -34,7 +34,10 @@ export function ProviderBanner() {
     requestSettingsSection(PROVIDER_SECTION_ID)
   }
   // 시안 onboarding · account-banner 모양: 본문 위 둥근 띠(줄바꿈 허용) + 주 버튼 + 닫기(40, 폰 48)
+  // 나타날 때 펼쳐지고, 닫으면 접히며 사라진다 (29절)
   return (
+    <BandMotion>
+      {action === 'show' && (
     <div className="shrink-0 px-4 pt-3">
       <div role="status" className="phone:text-base flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2 rounded-(--r-card) bg-(--sel) py-2 pr-2 pl-4 text-sm leading-5">
         <div className="min-w-0 flex-[1_1_240px]">
@@ -51,5 +54,7 @@ export function ProviderBanner() {
         </div>
       </div>
     </div>
+      )}
+    </BandMotion>
   )
 }

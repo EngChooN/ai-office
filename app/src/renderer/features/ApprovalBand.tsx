@@ -1,3 +1,4 @@
+import { BandMotion } from '@/components/band-motion'
 import { Button } from '@/components/ui/button'
 import type { Staff } from '@shared/types'
 import { approvalHeadline } from '@shared/approvalEffect'
@@ -9,6 +10,11 @@ import { StateBadge } from './staffPanel/parts'
  * 바로 [승인]은 두지 않는다 — 결재는 결재 탭에서 내용을 보고 처리한다 (design D12)
  */
 export function ApprovalBand({ staff, onView }: { staff: Staff; onView: () => void }) {
+  // 결재가 생기면 위에서 펼쳐지고, 다 처리하면 접히며 사라진다 (29절)
+  return <BandMotion>{staff.approvals[0] && <ApprovalBandBody staff={staff} onView={onView} />}</BandMotion>
+}
+
+function ApprovalBandBody({ staff, onView }: { staff: Staff; onView: () => void }) {
   const first = staff.approvals[0]
   if (!first) return null
   const n = staff.approvals.length

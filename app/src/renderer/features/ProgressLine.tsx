@@ -6,6 +6,7 @@ import { Markdown } from '@/components/markdown'
 import { Avatar } from './StaffCard'
 import { STATUS_META } from './status'
 import { HelperPanel, HelpersToggle, useHelpersOpen } from '@/components/helper-badge'
+import { TypingDots } from '@/components/typing-dots'
 
 /** 지시를 받은 직원이 답하기 전까지의 상태 한 줄 (#9) — 대화방(chat)과 직원 패널 업무 탭(panel)이 같이 쓴다. writing: 1:1 대화에서 쓰고 있는 답 글 (다 쓰면 진짜 말풍선으로 올라온다 — 단체방은 이름만 'OO 쓰는 중…') */
 export function ProgressLine({ staff, progress, variant, writing }: { staff: Pick<Staff, 'name' | 'avatar' | 'activity' | 'teamId' | 'provider' | 'equipment' | 'helpers'>; progress: StaffProgress; variant: 'chat' | 'panel'; writing?: string }) {
@@ -32,7 +33,9 @@ export function ProgressLine({ staff, progress, variant, writing }: { staff: Pic
       <HelperPanel staff={staff} isOpen={helpers.isOpen} className="mt-1 rounded-lg border" />
       {writing && (
         <div aria-live="off" title={t('tuning.writing')} className="bg-muted/50 mt-1.5 ml-7 rounded-lg border px-3 py-2 text-sm">
-          <span className="text-status-working mb-1 block animate-pulse text-[11px] font-medium">{t('tuning.writing')}</span>
+          <span className="text-status-working mb-1 block text-[11px] font-medium">
+            {t('tuning.writing')} <TypingDots className="ml-0.5 align-middle" />
+          </span>
           <Markdown>{writing}</Markdown>
         </div>
       )}

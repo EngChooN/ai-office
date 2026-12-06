@@ -5,6 +5,7 @@ import { useOffice } from '@/store'
 import type { Staff } from '@shared/types'
 import { fmtDate, fmtNumber, t } from '@shared/i18n'
 import { Banner } from './today/parts'
+import { BandMotion } from '@/components/band-motion'
 
 /** 요금제 사용량이 이만큼(%) 넘으면 노란 알림 */
 const PLAN_ALERT_PERCENT = 80
@@ -63,17 +64,19 @@ function PlanAlert() {
   const setView = useOffice((s) => s.setView)
   const [hiddenDay, setHiddenDay] = useState(() => localStorage.getItem(PLAN_HIDDEN_KEY))
   const top = planUsage.filter((p) => p.percent !== null).sort((a, b) => b.percent! - a.percent!)[0]
-  if (!top || top.percent! < PLAN_ALERT_PERCENT || hiddenDay === dayKey()) return null
+  const isShown = !!top && top.percent! >= PLAN_ALERT_PERCENT && hiddenDay !== dayKey()
   const hide = () => {
     const today = dayKey()
     localStorage.setItem(PLAN_HIDDEN_KEY, today)
     setHiddenDay(today)
   }
-  const percent = fmtNumber(top.percent!)
+  // 나타날 때 펼쳐지고, '오늘은 그만 보기'면 접히며 사라진다 (29절)
   return (
+    <BandMotion>
+      {isShown && (
     <Banner
       tone="wait"
-      title={t('v3onb.alert.planTitle', { n: percent })}
+      title={t('v3onb.alert.planTitle', { n: fmtNumber(top.percent!) })}
       desc={top.resetsAt ? t('v3onb.alert.planDesc', { time: resetTime(top.resetsAt) }) : t('v3onb.alert.planDescNoTime')}
       actions={
         <>
@@ -86,6 +89,8 @@ function PlanAlert() {
         </>
       }
     />
+      )}
+    </BandMotion>
   )
 }
 
@@ -94,7 +99,7 @@ export function AlertBar({ staff, onShowErrors }: { staff: Staff[]; onShowErrors
   const errored = staff.filter((s) => s.status === 'error')
   return (
     <div className="flex min-w-0 flex-col gap-2 empty:hidden">
-      {errored.length > 0 && <ErrorAlert errored={errored} onShowErrors={onShowErrors} />}
+      <BandMotion>{errored.length > 0 && <ErrorAlert errored={errored} onShowErrors={onShowErrors} />}</BandMotion>
       <PlanAlert />
     </div>
   )
