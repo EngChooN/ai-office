@@ -17,6 +17,7 @@ import type { LogEntry, Staff } from '@shared/types'
 import { fmtDate, fmtNumber, t, trOr } from '@shared/i18n'
 import { appendLive, filterDay, groupByStaff, oneLine, RECORD_FILTERS, shiftDay, startOfDay, summarizeDay, type DaySummary, type RecordFilter } from '@shared/recordDay'
 import { countsAsStaff } from '@shared/quickChat'
+import { isShownWorking } from '@shared/delegation'
 import { Banner, DetailHint, EmptyCard, Face, hhmm, LoadingNote, MoreLink, Pane, PaneNote, PaneTabs, SectionHead, SkDetail, SkRows, SplitLayout } from './today/parts'
 import { DateBar, LogLine, StatCard, StatSkeleton, lineKindOf, runFor, runText } from './report/parts'
 import { ReportDetail, RunDetail } from './report/ReportDetail'
@@ -38,7 +39,7 @@ const toDateInput = (ms: number) => {
 const shortDate = (ms: number) => fmtDate(ms, { month: 'long', day: 'numeric' })
 
 /** 지금 일하는 직원 (하루 기록의 '▶ 진행 중' 줄) */
-const isRunning = (s: Staff) => s.status === 'working' && s.kind === 'hired'
+const isRunning = (s: Staff) => isShownWorking(s) && s.kind === 'hired'
 
 export function ReportPage() {
   const staff = useOffice((s) => s.staff)

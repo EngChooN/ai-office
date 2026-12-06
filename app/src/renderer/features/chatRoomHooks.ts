@@ -4,7 +4,7 @@ import type { ChatGroup, Staff, StaffStatus, Team, Lab } from '@shared/types'
 import { chatRoomMembers, findRoom, groupRoomId, labRoomId, roomLabs, roomTeams, type ChatRoomInfo } from '@shared/chatRooms'
 import { roomKey, roomsWithPendingApproval, unreadByRoom } from '@shared/chatUnread'
 import { nextFocusIndex, type RoomListPref } from '@shared/chatRoomLayout'
-import { isAwaitingTeam } from '@shared/delegation'
+import { isAwaitingTeam, shownStatusOf } from '@shared/delegation'
 import { countsAsStaff, quickStaffIdOf } from '@shared/quickChat'
 import { t } from '@shared/i18n'
 import { usePendingMeetingDecisions } from './nav'
@@ -14,6 +14,8 @@ import { openQuickList, useChatView } from './chatView'
 
 /** 일하는 사람·확인이 필요한 사람을 앞에 */
 export const STATUS_ORDER: Record<StaffStatus, number> = { working: 0, waiting: 1, error: 2, netWait: 3, idle: 4, offline: 5 }
+/** 일하는 사람(맡긴 일을 기다리는 포함) 먼저 — 대화방 구성원·얼굴 순서 */
+export const byShownStatus = (a: Staff, b: Staff) => STATUS_ORDER[shownStatusOf(a)] - STATUS_ORDER[shownStatusOf(b)]
 /** 지시 요약 앞 머리말("[업무 보드] ", "[OO 랩] ")은 상태 줄에서 뺀다 */
 export const stripHead = (text: string) => text.replace(/^\[[^\]]+\]\s*/, '')
 /** 일하는 중이면 지금 하는 일 한 줄 (없으면 빈 글) */
@@ -124,7 +126,7 @@ export function useRoomPeople(room: ChatRoomInfo<Team, Lab> | undefined) {
   return useMemo(() => {
     const hired = staff.filter((s) => s.kind === 'hired' && countsAsStaff(s))
     const list = room ? chatRoomMembers(room, hired) : hired.filter((s) => (s.status !== 'idle' || isAwaitingTeam(s)) && s.status !== 'offline')
-    return [...list].sort((a, b) => STATUS_ORDER[a.status] - STATUS_ORDER[b.status])
+    return [...list].sort(byShownStatus)
   }, [staff, room])
 }
 

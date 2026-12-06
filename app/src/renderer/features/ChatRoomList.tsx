@@ -10,7 +10,7 @@ import { countsAsStaff } from '@shared/quickChat'
 import { OFFICE_SENDER } from '@shared/mention'
 import { fmtDate, t, type TKey } from '@shared/i18n'
 import { Avatar } from './StaffCard'
-import { roomArrowKeys, STATUS_ORDER, useChatGroups, useMeetingEntry, useQuickEntry, useRoomEntries, type RoomEntry } from './chatRoomHooks'
+import { byShownStatus, roomArrowKeys, useChatGroups, useMeetingEntry, useQuickEntry, useRoomEntries, type RoomEntry } from './chatRoomHooks'
 import { useChatView } from './chatView'
 import { CountBadge, MoreLink, Pane, PaneHead, ShortcutIcon } from './talkKit'
 
@@ -64,7 +64,7 @@ export function useRoomRows(current: string | undefined) {
     () =>
       entries.map((e) => {
         const room = e.key === 'all' ? undefined : findRoom(e.key, teams, labs, groups)
-        const members: Staff[] = room ? chatRoomMembers(room, hired) : [...hired].sort((a, b) => STATUS_ORDER[a.status] - STATUS_ORDER[b.status])
+        const members: Staff[] = room ? chatRoomMembers(room, hired) : [...hired].sort(byShownStatus)
         const lead = room?.leadId ? members.find((s) => s.id === room.leadId) : undefined
         const faces = [...(lead ? [lead] : []), ...members.filter((s) => s !== lead)].slice(0, 2)
         return { e, k: roomKey(room?.room), members, faces }

@@ -15,6 +15,7 @@ import type { LogEntry, Staff } from '@shared/types'
 import { fmtNumber, t, type TKey } from '@shared/i18n'
 import { roleLabel } from '@shared/roleLabel'
 import { inboxItems, pendingQueue } from '@shared/todayQueue'
+import { isShownWorking } from '@shared/delegation'
 import { isTutorialRunning } from '@shared/tutorial'
 import { Banner, ToneMark, type Tone } from './staffPanel/parts'
 import { DetailHint, EmptyCard, Face, LoadingNote, MoreLink, Pane, SectionHead, SkDetail, SkRows, SplitLayout } from './today/parts'
@@ -288,7 +289,7 @@ function StaffAside({ staff, doneToday, onPick }: { staff: Staff[]; doneToday: n
             {staff.slice(0, 12).map((s) => (
               <button key={s.id} type="button" title={s.name} aria-label={s.name} onClick={() => onPick(s.id)} className="focus-ring relative rounded-full">
                 <Face staff={s} size={28} />
-                <span aria-hidden className={`absolute -right-0.5 -bottom-0.5 size-2.5 rounded-full ring-2 ring-(--surface-2) ${s.status === 'working' ? 'bg-(--ok)' : s.status === 'error' ? 'bg-(--err)' : s.status === 'waiting' || s.approvals.length ? 'bg-(--wait)' : 'bg-(--status-idle)'}`} />
+                <span aria-hidden className={`absolute -right-0.5 -bottom-0.5 size-2.5 rounded-full ring-2 ring-(--surface-2) ${isShownWorking(s) ? 'bg-(--ok)' : s.status === 'error' ? 'bg-(--err)' : s.status === 'waiting' || s.approvals.length ? 'bg-(--wait)' : 'bg-(--status-idle)'}`} />
               </button>
             ))}
           </div>

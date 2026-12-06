@@ -1,4 +1,4 @@
-import type { Staff, TaskStatus } from './types.ts'
+import type { Staff, StaffStatus, TaskStatus } from './types.ts'
 
 /** 리더가 맡긴 일이 남았는지 볼 재료 (main이 모아 넘긴다) */
 export interface DelegationInput {
@@ -37,6 +37,16 @@ export function hasOpenDelegation(i: DelegationInput): boolean {
  */
 export function isAwaitingTeam(s: Pick<Staff, 'status' | 'awaitingTeam' | 'backgroundWaiting'>): boolean {
   return s.status === 'idle' && (Boolean(s.awaitingTeam) || isAwaitingBackground(s))
+}
+
+/** 화면용 '일하는 중': 실제로 일하는 중이거나 맡긴 일을 기다리는 중. 상태 점 색·진행 중 목록·작업 중 수가 이것으로 센다 */
+export function isShownWorking(s: Pick<Staff, 'status' | 'awaitingTeam' | 'backgroundWaiting'>): boolean {
+  return s.status === 'working' || isAwaitingTeam(s)
+}
+
+/** 화면용 상태: 맡긴 일을 기다리는 직원은 'working'으로 (대화방 구성원 정렬처럼 상태 순서로 줄 세울 때) */
+export function shownStatusOf(s: Pick<Staff, 'status' | 'awaitingTeam' | 'backgroundWaiting'>): StaffStatus {
+  return isShownWorking(s) ? 'working' : s.status
 }
 
 /** 화면용: 쉬는 중이지만 백그라운드 작업이 남아 기다리는 중 (문구를 팀원 일과 나눌 때) */

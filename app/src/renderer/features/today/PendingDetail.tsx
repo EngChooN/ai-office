@@ -26,6 +26,7 @@ import { impactShortItems, useDeviceName } from '../staffPanel/parts'
 import { Adv, ClampQuote, ConfirmButton, DetailFrame, DoneBox, DSec, FailBox, FileLine, fmtDur, fmtWhen, hhmm, ImpactLine, ImpactTable, Quote, StatusBadge, Timeline, type TimelineItem, type Tone } from './parts'
 import { openWorkCard } from '@/features/work/workUi'
 import { openResult } from '@/features/results/useResults'
+import { doingOf } from '../chatRoomHooks'
 
 // 회의 결정 상자는 회의 화면 것을 그대로 쓰되, 첫 화면(오늘의 업무)이 회의 화면 묶음을 함께 받지 않게 열 때 불러온다
 const DecisionBox = lazy(() => import('../MeetingPage').then((m) => ({ default: m.DecisionBox })))
@@ -1098,7 +1099,7 @@ export function RunningDetail({ staff, task, ctx, runs, isPhoneOpen, onBack, cru
       }
     >
       <DSec title={t('pending.nowDoing')}>
-        <Quote>{staff.activity || t('pending.nowDoingUnknown')}</Quote>
+        <Quote>{staff.activity || doingOf(staff) || t('pending.nowDoingUnknown')}</Quote>
       </DSec>
       {step && (
         <DSec title={t('pending.steps')}>

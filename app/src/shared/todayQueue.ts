@@ -1,6 +1,6 @@
 // 오늘의 업무·결재함이 같이 쓰는 '처리 대기' 계산 (dev-plan §2 today·inbox) — 화면 글자 없이 스냅샷 조각만으로 계산한다(테스트 가능)
 // 처리 대기 = 직원 결재(허락 요청·질문) + 기획 확인 + 매뉴얼 단계 확인 + 회의 결정 + 결과 검토 + 실패해 할 일로 돌아온 카드 (+ 앱 밖 직원 대기)
-import { isAwaitingTeam } from './delegation.ts'
+import { isShownWorking } from './delegation.ts'
 import type { Approval, EffectVerb, Meeting, MeetingDecision, ProcessRun, Staff, Task, WorkState } from './types.ts'
 import { hintVerbs } from './approvalGuess.ts'
 import { pendingMeetingDecisions } from './meetingDecisions.ts'
@@ -92,9 +92,9 @@ export function groupInbox(items: readonly PendingItem[]): { group: InboxGroup; 
   return INBOX_GROUPS.filter((g) => by.has(g)).map((g) => ({ group: g, items: by.get(g)! }))
 }
 
-/** 진행 중(AI가 하는 일): 일하는 진짜 직원 — 빠른 대화·연습 직원은 뺀다. 오래 일한 순 */
+/** 진행 중(AI가 하는 일): 일하는(맡긴 일을 기다리는 포함) 진짜 직원 — 빠른 대화·연습 직원은 뺀다. 오래 일한 순 */
 export function runningStaff(staff: readonly Staff[]): Staff[] {
-  return staff.filter((s) => s.status === 'working' && s.kind === 'hired' && countsAsStaff(s)).sort((a, b) => (a.statusSince || 0) - (b.statusSince || 0))
+  return staff.filter((s) => isShownWorking(s) && s.kind === 'hired' && countsAsStaff(s)).sort((a, b) => (a.statusSince || 0) - (b.statusSince || 0))
 }
 
 /**
@@ -131,9 +131,8 @@ export function countKinds(items: readonly PendingItem[]): Record<PendingKind, n
 export function officeCounts(staff: readonly Staff[]): { working: number; waiting: number; idle: number } {
   const real = staff.filter((s) => s.kind === 'hired' && countsAsStaff(s))
   // 맡긴 팀원 일·백그라운드 작업을 기다리는 직원도 일하는 중으로 센다
-  const isWorking = (s: Staff) => s.status === 'working' || isAwaitingTeam(s)
-  const working = real.filter(isWorking).length
-  const waiting = real.filter((s) => !isWorking(s) && (s.status === 'waiting' || s.approvals.length > 0)).length
+  const working = real.filter(isShownWorking).length
+  const waiting = real.filter((s) => !isShownWorking(s) && (s.status === 'waiting' || s.approvals.length > 0)).length
   return { working, waiting, idle: real.length - working - waiting }
 }
 

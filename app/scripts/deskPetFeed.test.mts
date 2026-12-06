@@ -256,16 +256,17 @@ test("작업 중 인원: 고용 직원 가운데 working만", () => {
   );
 });
 
-test("작업 중 숫자와 이름 목록은 같은 기준, 팀원 결과를 기다리는 리더는 '대기'로 따로", () => {
+test("작업 중 숫자와 이름 목록은 같은 기준, 맡긴 일을 기다리는 직원도 작업 중에 든다", () => {
   const staff = [
     person("a", { name: "가", status: "working" }),
     person("b", { name: "나", status: "idle", awaitingTeam: true }),
+    person("d", { name: "라", status: "idle", backgroundWaiting: 2 }),
     person("c", { name: "다", status: "idle" }),
     person("x", { kind: "external", status: "idle", awaitingTeam: true }),
   ];
   assert.equal(petWorkingCount(staff), petWorkingNames(staff).length);
-  assert.deepEqual(petWorkingNames(staff), ["가"]);
-  assert.equal(petAwaitingCount(staff), 1);
+  assert.deepEqual(petWorkingNames(staff), ["가", "나", "라"]);
+  assert.equal(petAwaitingCount(staff), 2);
 });
 
 test("완료 감지: 안 읽은 보고 수가 늘어난 직원만, 첫 스냅샷은 기준만", () => {

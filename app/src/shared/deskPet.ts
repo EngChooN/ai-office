@@ -14,7 +14,7 @@ import type {
 } from "./types";
 import { reportKindOf } from "./types.ts";
 import { isCompleteAnswer } from "./questionAnswer.ts";
-import { isAwaitingTeam } from "./delegation.ts";
+import { isAwaitingTeam, isShownWorking } from "./delegation.ts";
 import { alwaysApproveOffer, type AlwaysApproveOffer } from "./approvalRules.ts";
 import {
   groupRoomId,
@@ -838,12 +838,12 @@ export function findPetTarget(
   );
 }
 
-/** 지금 일하는 고용 직원 수 (머리줄 "작업 중 N명" · 캐릭터 업무 말풍선) */
-const hiredWorking = (staff: Staff[]) => staff.filter((s) => s.kind === "hired" && s.status === "working");
+/** 지금 일하는(맡긴 일을 기다리는 포함) 고용 직원 수 (머리줄 "작업 중 N명" · 캐릭터 업무 말풍선) */
+const hiredWorking = (staff: Staff[]) => staff.filter((s) => s.kind === "hired" && isShownWorking(s));
 /** '작업 중 N명' — 지금 일하는 고용 직원만 (칩에 마우스를 올리면 보이는 이름 목록과 같은 기준) */
 export const petWorkingCount = (staff: Staff[]) => hiredWorking(staff).length;
 export const petWorkingNames = (staff: Staff[]) => hiredWorking(staff).map((s) => s.name);
-/** '대기 n명' — 맡긴 팀원의 결과를 기다리는 리더 (일하는 중이 아니라 따로 센다) */
+/** 맡긴 일(팀원 일·백그라운드 작업)을 기다리는 직원 수 — '작업 중 N명'에도 들어간다 */
 export const petAwaitingCount = (staff: Staff[]) =>
   staff.filter((s) => s.kind === "hired" && isAwaitingTeam(s)).length;
 

@@ -17,6 +17,8 @@ import type { Staff, Task } from '@shared/types'
 import type { GalleryEntry } from '@shared/gallery'
 import { isDoneNotQuit, isQuitTask } from '@shared/taskQuit'
 import { countKinds, currentTaskOf, doneTasks, matchesQuery, officeCounts, pendingQueue, planProgress, runningStaff, wasReviewed, type PendingItem, type PendingKind } from '@shared/todayQueue'
+import { isShownWorking } from '@shared/delegation'
+import { doingOf } from '../chatRoomHooks'
 import { countsAsStaff } from '@shared/quickChat'
 import { fmtDate, t } from '@shared/i18n'
 import { useNow } from '../status'
@@ -309,7 +311,7 @@ export function TodayPage() {
                     <Row
                       key={s.id}
                       face={<Face staff={s} />}
-                      title={task?.title || s.activity || s.name}
+                      title={task?.title || s.activity || doingOf(s) || s.name}
                       badge={<StatusBadge tone="info" icon={<PlayIcon className="size-3" />}>{t('pending.running')}</StatusBadge>}
                       meta={<span>{meta}</span>}
                       isSelected={cur?.kind === 'running' && cur.staffId === s.id}
@@ -459,7 +461,7 @@ function TodayAside() {
             {real.slice(0, 12).map((s) => (
               <button key={s.id} type="button" title={s.name} aria-label={s.name} onClick={() => useOffice.getState().select(s.id)} className="focus-ring relative rounded-full">
                 <Face staff={s} size={28} />
-                <span aria-hidden className={`absolute -right-0.5 -bottom-0.5 size-2.5 rounded-full ring-2 ring-(--surface-2) ${s.status === 'working' ? 'bg-(--ok)' : s.status === 'waiting' || s.approvals.length ? 'bg-(--wait)' : 'bg-(--status-idle)'}`} />
+                <span aria-hidden className={`absolute -right-0.5 -bottom-0.5 size-2.5 rounded-full ring-2 ring-(--surface-2) ${isShownWorking(s) ? 'bg-(--ok)' : s.status === 'waiting' || s.approvals.length ? 'bg-(--wait)' : 'bg-(--status-idle)'}`} />
               </button>
             ))}
           </div>
