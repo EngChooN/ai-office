@@ -3,7 +3,7 @@
 
 import type { OfficeMethod } from '../shared/officeApiShape.ts'
 import { BATCH_ITEMS_MAX, BATCH_LABEL, BATCH_METHOD, CARD_STEPS_MAX, CARD_TTL_MS, cardRisk, cleanCompares, excludeMessage, isChangeMethod, isReadMethod, SECRETARY_SIGNATURES, SECRETARY_TOOLS } from '../shared/secretaryTools.ts'
-import type { SecretaryBatchItem, SecretaryCard, SecretaryCompare, SecretaryRunOptions, SecretaryStep, SecretaryStepStatus } from '../shared/types.ts'
+import { RETIRED_SETTINGS, type SecretaryBatchItem, type SecretaryCard, type SecretaryCompare, type SecretaryRunOptions, type SecretaryStep, type SecretaryStepStatus } from '../shared/types.ts'
 import type { I18nText } from '../shared/i18n/index.ts'
 import path from 'node:path'
 import { checkArgs, V2_METHODS } from './remote/v2.ts'
@@ -281,6 +281,10 @@ export class SecretaryDesk {
     const args = Array.isArray(s.args) ? s.args : []
     const bad = checkArgs(V2_METHODS[s.method].args, args)
     if (bad) return { error: `${where} "${s.method}": ${bad}의 값이 맞지 않아요. 인자 모양: ${s.method}${SECRETARY_SIGNATURES[s.method] ?? ''}` }
+    // 효과 없어 뺀 옛 설정은 카드로 만들지 않는다 (office.updateSettings가 버려 '바꿨다'고 답하게 되므로)
+    const patch = s.method === 'updateSettings' ? args[0] : null
+    const retired = typeof patch === 'object' && patch !== null ? RETIRED_SETTINGS.filter((k) => Object.hasOwn(patch, k)) : []
+    if (retired.length) return { error: `${where} "updateSettings": ${retired.join('·')}는 지금 없는 설정이에요(화분 개수·사무실 색·직원 수다는 사무실 그림에 효과가 없어 뺐어요). 빼고 다시 제안하세요.` }
     // 지시 문장 같은 값은 줄이지 않는다
     const note = [s.label, s.detail].map((x) => x?.trim()).filter(Boolean).join(' · ')
     return { call: { ...this.stepView(s.method, args), method: s.method, label: SECRETARY_TOOLS[s.method].label ?? s.method, labelI18n: toolLabel(s.method), args, ...(note ? { note: clip(note) } : {}) } }

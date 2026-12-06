@@ -1058,21 +1058,26 @@ export interface QuickChatStats {
   perChat?: Record<string, { costUsd: number; tokensIn: number; tokensOut: number }>
 }
 
+/** 지금 아무 효과가 없어 설정 화면·비서·휴대폰에서 바꾸지 않는 설정 (12-06). 값은 옛 데이터 옮기기용으로 남기고 updateSettings가 버린다 */
+export const RETIRED_SETTINGS = ['theme', 'plants', 'isChatterOn'] as const satisfies readonly (keyof Settings)[]
+
 export interface Settings {
   /** 월 비용 예산 — 토큰 예산과 함께 보조 지표로 남긴다 */
   monthlyBudgetUsd: number
   tokenBudget: TokenBudget
-  /** 사무실 그림(theme·dayNight) ≠ 바깥 UI 화면 모드(uiMode) — 이 둘은 지도 캔버스 그림만 바꾼다 */
+  /** 옛 사무실 색 — 지금 사무실 그림은 읽지 않는다 (RETIRED_SETTINGS) */
   theme: ThemeId
+  /** 사무실 그림의 낮·밤 (바깥 UI 화면 모드 uiMode와 따로). 사무실 보기 '사무실 설정'에서 바꾼다 */
   dayNight: DayNight
   /** 바깥 UI 화면 모드 — 'system'이면 기기의 라이트·다크를 따른다 */
   uiMode: UiMode
+  /** 옛 화분 개수 — 옛 데이터 옮기기(isoMigrate)만 읽는다 (RETIRED_SETTINGS) */
   plants: number
-  /** 휴게실 수다 말풍선 */
+  /** 옛 휴게실 수다 말풍선 — 지금 사무실 그림은 읽지 않는다 (RETIRED_SETTINGS) */
   isChatterOn: boolean
   /** 오래 비웠다 돌아와 비서를 열면 밤사이 요약 한 번 */
   isSecretaryBriefOn: boolean
-  /** 근무시간 밖이면 쉬던 직원은 퇴근한다 */
+  /** 근무시간 밖이면 사무실 그림 속 쉬던 직원은 퇴근한다 (그림만 — 말을 걸면 시간 밖에도 일한다). 사무실 보기 '사무실 설정'에서 바꾼다 */
   workHours: { isEnabled: boolean; start: string; end: string }
   /** 꾸미기 모드에서 옮긴 소품 위치 (소품 키 → 기본 위치에서의 이동량) */
   layout: Record<string, { dx: number; dy: number }>

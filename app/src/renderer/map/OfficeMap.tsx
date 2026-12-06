@@ -22,6 +22,7 @@ import { DioramaStreet, drawDioramaDoorGlow, paintDiorama } from './exteriorDior
 import { timeOfDay, type TimeOfDay } from '@shared/dayNight'
 import { officeStage } from './officeStage'
 import { DecorDrawer, DecorToolBar } from './DecorDrawer'
+import { OfficeSettingsButton } from './OfficeSettings'
 import { OfficeAside, OfficeStaffList, SeatShortBand, toneCounts, useOfficeStaff, useStaffFloors } from './OfficeStaffList'
 import { canExportScene, RecordingFrame, SceneExportButton, SceneExportNotice } from '@/features/sceneExport/SceneExport'
 import { useSceneExport } from '@/features/sceneExport/useSceneExport'
@@ -328,7 +329,7 @@ function floorName(f: { floor: number; teams: { kind: string; name: string }[] }
   return t('v3office.floorChip', { floor: f.floor, name: f.teams.find((x) => x.kind === 'hired')?.name ?? t('v3office.floorOffice') })
 }
 
-/** 층 칩 줄: [‹ 밖으로] → 층 칩(많으면 가로로 밀어 봄) → 잠긴 위층 → (오른쪽) 꾸미기 */
+/** 층 칩 줄: [‹ 밖으로] → 층 칩(많으면 가로로 밀어 봄) → 잠긴 위층 → (오른쪽) 꾸미기 · 사무실 설정 */
 function FloorRow() {
   const level = useViewLevel()
   const viewFloor = useOffice((s) => s.viewFloor)
@@ -340,7 +341,8 @@ function FloorRow() {
   const { floors } = useStaffFloors()
   const lock = nextFloorUnlock(level)
   return (
-    <div className="flex min-w-0 items-center gap-2">
+    // @container/floorbar: 줄이 좁으면 '사무실 설정'은 톱니만 (잠긴 위층 글자가 밀려 잘리지 않게)
+    <div className="@container/floorbar flex min-w-0 items-center gap-2">
       <nav aria-label={t('v3office.floors')} className="-my-1 flex min-w-0 flex-1 flex-nowrap items-center gap-2 overflow-x-auto py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {/* 지도 위 단추는 유리 (25절): 밖으로는 유리 알약, 층 고르기는 유리 묶음 — 가로로 밀어 보게 줄이지 않는다 */}
         <button type="button" className={filterPillClass()} onClick={() => setInside(false)}>
@@ -358,9 +360,11 @@ function FloorRow() {
           </span>
         )}
       </nav>
-      <Button variant="secondary" className="shrink-0" disabled={isRecording} aria-pressed={isDecorating} onClick={() => setDecorating(!isDecorating)}>
-        <PencilIcon /> {isDecorating ? t('v3office.decorOn') : t('v3office.decor')}
+      {/* 폰처럼 줄이 아주 좁으면 연필만 (층 칩 글자가 밀려 잘리지 않게) — 글자는 화면 읽기용으로 남긴다 */}
+      <Button variant="secondary" className="shrink-0 @max-[479px]/floorbar:w-12 @max-[479px]/floorbar:px-0" disabled={isRecording} aria-pressed={isDecorating} title={isDecorating ? t('v3office.decorOn') : t('v3office.decor')} onClick={() => setDecorating(!isDecorating)}>
+        <PencilIcon /> <span className="@max-[479px]/floorbar:sr-only">{isDecorating ? t('v3office.decorOn') : t('v3office.decor')}</span>
       </Button>
+      <OfficeSettingsButton />
     </div>
   )
 }

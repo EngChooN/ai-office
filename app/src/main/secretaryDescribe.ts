@@ -25,8 +25,8 @@ const SETTING_KEY_MAP: Record<keyof Settings, true> = {
   isSecretaryWebOn: true, sharedBrowserLogin: true, tokenSaverMode: true, reportStyle: true, quickApproval: true,
 }
 export const SETTING_KEYS = new Set<string>(Object.keys(SETTING_KEY_MAP))
-/** 이 설정은 바꿔도 꾸미기라 보통 */
-const COSMETIC_SETTINGS = new Set(['theme', 'dayNight', 'plants', 'isChatterOn', 'layout'])
+/** 이 설정은 바꿔도 꾸미기라 보통 (효과 없는 옛 설정 RETIRED_SETTINGS는 secretaryCore가 카드로 만들지 않는다) */
+const COSMETIC_SETTINGS = new Set(['dayNight', 'layout'])
 
 /** 사전 키 이름: secretary.field.<키> */
 const FIELD_KEYS = new Set([

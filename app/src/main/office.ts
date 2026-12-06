@@ -72,6 +72,7 @@ import {
   type SecretaryState,
   SECRETARY_ID,
   PLAN_WINDOW_LABEL,
+  RETIRED_SETTINGS,
   type ChatApproval,
   type ChatSendMode,
   ChangeFile,
@@ -6528,6 +6529,8 @@ ${m.summary}`, teamId: this.teamOf(chair.id)?.id ?? null, labId: lab?.id ?? null
   updateSettings(patch: Partial<Settings>) {
     // 원격(휴대폰)에서 막은 설정은 어느 경로로 와도(비서 카드 포함) 여기서 한 번 더 뺀다
     if (isRemoteCall()) patch = Object.fromEntries(Object.entries(patch).filter(([k]) => !(REMOTE_BLOCKED_SETTINGS as readonly string[]).includes(k))) as Partial<Settings>
+    // 효과 없는 옛 설정(화분·사무실 색·수다)은 어디서 와도(비서 카드 포함) 바꾸지 않는다
+    patch = Object.fromEntries(Object.entries(patch).filter(([k]) => !(RETIRED_SETTINGS as readonly string[]).includes(k))) as Partial<Settings>
     this.settings = { ...this.settings, ...patch }
     db.saveSettings(this.settings)
     if (patch.language !== undefined) this.applyLanguage()

@@ -18,6 +18,11 @@ export default {
   'v3office.floorLockAria': { ko: '{floor}층은 잠김: 회사 Lv.{level}에 열려요', en: 'Floor {floor} is locked: opens at company Lv.{level}', ja: '{floor}階はロック中: 会社 Lv.{level}で開放', zh: '{floor}层未开放：公司 Lv.{level} 时开放' },
   'v3office.decor': { ko: '꾸미기', en: 'Decorate', ja: '模様替え', zh: '装饰' },
   'v3office.decorOn': { ko: '꾸미는 중', en: 'Decorating', ja: '模様替え中', zh: '装饰中' },
+  'v3office.settings': { ko: '사무실 설정', en: 'Office settings', ja: 'オフィス設定', zh: '办公室设置' },
+  'v3office.settings.desc': { ko: '사무실 그림만 바뀌어요', en: 'Only the office picture changes', ja: 'オフィスの絵だけが変わります', zh: '只改变办公室画面' },
+  'v3office.settings.workHoursDesc': { ko: '사무실 그림 속 출퇴근 모습만 바뀌어요. 시간 밖에도 말을 걸면 일해요.', en: 'Only changes staff arriving and leaving in the office picture. They still work outside these hours when you talk to them.', ja: 'オフィスの絵の中の出勤・退勤の様子だけが変わります。時間外でも話しかければ働きます。', zh: '只改变办公室画面里的上下班样子。时间之外跟他们说话也会工作。' },
+  'v3office.settings.noStaff': { ko: '직원을 뽑으면 사무실 보기의 ‘사무실 설정’에서 낮·밤과 근무시간을 바꿀 수 있어요', en: "Once you hire staff, change day/night and work hours in Office view › 'Office settings'", ja: 'スタッフを採用すると、オフィス表示の「オフィス設定」で昼と夜・勤務時間を変えられます', zh: '雇用员工后，可在办公室视图的“办公室设置”中更改白天与夜晚和工作时间' },
+  'v3office.settings.saveFail': { ko: '저장하지 못했어요. 다시 해 주세요.', en: "Couldn't save. Please try again.", ja: '保存できませんでした。もう一度お試しください。', zh: '保存失败，请重试。' },
 
   // ── 회사 레벨 줄 (경험치 기준) ──
   'v3office.lv.name': { ko: '회사 Lv.{level} · {title}', en: 'Company Lv.{level} · {title}', ja: '会社 Lv.{level} · {title}', zh: '公司 Lv.{level} · {title}' },

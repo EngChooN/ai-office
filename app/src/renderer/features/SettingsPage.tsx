@@ -4,7 +4,6 @@ import {
   CalendarDaysIcon,
   CameraIcon,
   ChevronRightIcon,
-  ClockIcon,
   FlagIcon,
   GlobeIcon,
   HeartIcon,
@@ -12,18 +11,14 @@ import {
   LeafIcon,
   LinkIcon,
   ListChecksIcon,
-  MessageCircleIcon,
   MessageSquareTextIcon,
   MoonIcon,
   NewspaperIcon,
-  PackageIcon,
-  PaletteIcon,
   PanelTopIcon,
   PowerIcon,
   SearchIcon,
   ShieldCheckIcon,
   SparklesIcon,
-  SproutIcon,
   SunIcon,
   SunMoonIcon,
   TerminalIcon,
@@ -32,7 +27,6 @@ import {
   ZapIcon,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
 import { NativeSelect } from '@/components/ui/select'
 import { Page } from '@/components/ui/page'
 import { Segmented } from '@/components/ui/segmented'
@@ -44,9 +38,10 @@ import { PcOnlyState } from '@/components/pc-only-state'
 import { IS_REMOTE_SCREEN } from '@/shell'
 import { ConnectCards } from './connect/ConnectSection'
 import { FOLD_SECTIONS, SECTION_ID, SIMPLE_SECTIONS } from './settingsSections'
+import { openOfficeSettings } from '@/map/officeSettingsOpen'
 import { QuickApprovalToggle } from './QuickChat'
 import { InternalAiRow, PROVIDER_SECTION_ID, PROVIDERS, ProviderAccountRows, ProviderBadges, useProviders } from './ProviderCards'
-import { COMPANY_LEVELS, type DayNight, type EquipmentMcp, type HooksStatus, type RemoteStatus, type ThemeId } from '@shared/types'
+import { COMPANY_LEVELS, type EquipmentMcp, type HooksStatus, type RemoteStatus } from '@shared/types'
 import type { UiMode } from '@shared/uiTheme'
 import { moreTourCount } from './CoachTour'
 import { showToast } from '@/lib/toast'
@@ -67,20 +62,6 @@ import { LANG_NAMES, LANGS, t, type LangSetting, type TKey } from '@shared/i18n'
 // 처음엔 '간단히'(꼭 필요한 10개 안팎), '모두 보기'엔 모든 설정이 한 번씩. 고른 보기는 기억한다.
 // 상세가 긴 칸(자동 승인·연결 방식·바탕화면 비서 등)은 '›' 접는 줄 아래에 펼친다. 바꾸면 그 줄에 "✓ 저장했어요 · 14:20".
 
-const THEMES: { value: ThemeId; labelKey: TKey }[] = [
-  { value: 'wood', labelKey: 'settingsPage.theme.wood' },
-  { value: 'mint', labelKey: 'settingsPage.theme.mint' },
-  { value: 'pastel', labelKey: 'settingsPage.theme.pastel' },
-  { value: 'night', labelKey: 'settingsPage.theme.night' },
-]
-const DAY_NIGHT: { value: DayNight; labelKey: TKey }[] = [
-  { value: 'auto', labelKey: 'settingsPage.dayNight.auto' },
-  { value: 'day', labelKey: 'settingsPage.dayNight.day' },
-  { value: 'evening', labelKey: 'settingsPage.dayNight.evening' },
-  { value: 'night', labelKey: 'settingsPage.dayNight.night' },
-  { value: 'off', labelKey: 'settingsPage.dayNight.off' },
-]
-const MAX_PLANTS = 6
 const UI_MODES: { value: UiMode; labelKey: TKey }[] = [
   { value: 'system', labelKey: 'settingsPage.uiMode.system' },
   { value: 'light', labelKey: 'settingsPage.uiMode.light' },
@@ -349,23 +330,6 @@ function CaptureRow() {
   return <SwitchRow rowKey="isStaffCaptureOn" icon={ic(CameraIcon, PINK)} label={t('v3set.e.capture.label')} desc={t('v3set.e.capture.desc')} checked={isStaffCaptureOn} onChange={(v) => save('isStaffCaptureOn', { isStaffCaptureOn: v })} after={more} />
 }
 
-function WorkHoursFold() {
-  const workHours = useOffice((s) => s.settings.workHours)
-  const save = useSaveSetting()
-  const markSaved = useMarkSaved()
-  const setWorkHours = (patch: Partial<typeof workHours>) => save('workHours', { workHours: { ...workHours, ...patch } })
-  return (
-    <FoldRow id={SECTION_ID.workHours} icon={ic(ClockIcon, GREEN)} label={t('settingsPage.workHours.title')} desc={t('v3set.e.workHours.desc')} value={workHours.isEnabled ? `${workHours.start}~${workHours.end}` : t('v3set.e.off')}>
-      <SwitchRow rowKey="workHoursOn" label={t('v3set.workHours.label')} desc={t('settingsPage.workHours.desc')} checked={workHours.isEnabled} onChange={(v) => void markSaved('workHoursOn', () => window.office.updateSettings({ workHours: { ...workHours, isEnabled: v } }))} />
-      <SetRow rowKey="workHours" label={t('v3set.workHours.time')} isDisabled={!workHours.isEnabled}>
-        <Input type="time" value={workHours.start} onChange={(e) => e.target.value && setWorkHours({ start: e.target.value })} className="w-32" disabled={!workHours.isEnabled} aria-label={t('v3set.workHours.start')} />
-        <span className="text-muted-foreground">~</span>
-        <Input type="time" value={workHours.end} onChange={(e) => e.target.value && setWorkHours({ end: e.target.value })} className="w-32" disabled={!workHours.isEnabled} aria-label={t('v3set.workHours.end')} />
-      </SetRow>
-    </FoldRow>
-  )
-}
-
 function SaverRow() {
   const tokenSaverMode = useOffice((s) => s.settings.tokenSaverMode)
   const save = useSaveSetting()
@@ -400,52 +364,29 @@ function QuickApprovalRow() {
 }
 
 // ── 사무실 (업무 모드에선 묶음째 숨김) ──
+// 사무실 그림에만 쓰이는 설정(낮·밤·근무시간 속 출퇴근·꾸미기)은 사무실 보기의 '사무실 설정'으로 옮겼다 (12-06 대표 지시, dev-reference §40).
+// 화분 개수·사무실 색·직원 수다는 지금 사무실 그림에 효과가 없어 뺐다 (값은 옛 데이터 옮기기용으로 남김)
 
-function OfficeRows() {
-  const settings = useOffice((s) => s.settings)
-  const setView = useOffice((s) => s.setView)
-  const setDecorating = useOffice((s) => s.setDecorating)
-  const save = useSaveSetting()
+function OfficeMoveRow() {
   return (
-    <>
-      <SetRow rowKey="theme" icon={ic(PaletteIcon, PINK)} label={t('v3set.theme.label')}>
-        <Segmented aria-label={t('v3set.theme.label')} className="flex-wrap rounded-(--r-in)" value={settings.theme} onValueChange={(theme) => save('theme', { theme })} options={THEMES.map((x) => ({ value: x.value, label: t(x.labelKey) }))} />
-      </SetRow>
-      <SetRow rowKey="dayNight" icon={ic(SunMoonIcon, INDIGO)} label={t('settingsPage.dayNight.title')}>
-        <NativeSelect value={settings.dayNight} onChange={(e) => save('dayNight', { dayNight: e.target.value as DayNight })} aria-label={t('settingsPage.dayNight.title')} className="max-w-full">
-          {DAY_NIGHT.map((d) => (
-            <option key={d.value} value={d.value}>
-              {t(d.labelKey)}
-            </option>
-          ))}
-        </NativeSelect>
-      </SetRow>
-      <SetRow rowKey="plants" icon={ic(SproutIcon, GREEN)} label={t('v3set.plants.label')}>
-        <RangeInput min={0} max={MAX_PLANTS} value={settings.plants} onChange={(plants) => save('plants', { plants })} label={t('v3set.plants.label')} valueText={t('v3set.plants.n', { n: settings.plants })} />
-      </SetRow>
-      <SwitchRow rowKey="isChatterOn" icon={ic(MessageCircleIcon, TEAL)} label={t('settingsPage.chatter.title')} desc={t('v3set.chatter.desc')} checked={settings.isChatterOn} onChange={(v) => save('isChatterOn', { isChatterOn: v })} />
-      {/* '배치 처음으로'는 지금 사무실에 효과가 없어 뺐다(dev-reference §6-4) — 꾸미기의 '전부 치우기'로 안내 */}
-      {!IS_REMOTE_SCREEN && (
-        <SetRow icon={ic(PackageIcon, GRAY)} label={t('v3set.layout.label')} desc={t('v3set.e.layout.desc')}>
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={() => {
-              setView('map')
-              setDecorating(true)
-            }}
-          >
-            {t('v3set.layout.open')}
-          </Button>
-        </SetRow>
-      )}
-      <FoldRow id="settings-demo-day" icon={ic(CalendarDaysIcon, ORANGE)} label={t('gallery.demo.title')} desc={t('v3set.e.demo.desc')} value={settings.demoDay.isEnabled ? t('v3set.e.on') : t('v3set.e.off')}>
-        <div className="phone:[&_*]:text-base px-4 py-3">
-          <Hint className="mb-2">{t('v2results.demoSettingsDesc')}</Hint>
-          <DemoDaySettings />
-        </div>
-      </FoldRow>
-    </>
+    <SetRow icon={ic(SunMoonIcon, INDIGO)} label={t('v3set.e.officeMove.label')} desc={t('v3set.e.officeMove.desc')}>
+      <Button size="sm" variant="secondary" onClick={openOfficeSettings}>
+        {t('v3set.e.officeMove.open')}
+      </Button>
+    </SetRow>
+  )
+}
+
+/** 데모데이는 결과물 화면 기능이라 사무실 묶음에서 '일하는 방식'으로 옮겼다 — 업무 모드에선 결과물 화면처럼 숨긴다 */
+function DemoDayFold() {
+  const demoDay = useOffice((s) => s.settings.demoDay)
+  return (
+    <FoldRow id="settings-demo-day" icon={ic(CalendarDaysIcon, ORANGE)} label={t('gallery.demo.title')} desc={t('v3set.e.demo.desc')} value={demoDay.isEnabled ? t('v3set.e.on') : t('v3set.e.off')}>
+      <div className="phone:[&_*]:text-base px-4 py-3">
+        <Hint className="mb-2">{t('v2results.demoSettingsDesc')}</Hint>
+        <DemoDaySettings />
+      </div>
+    </FoldRow>
   )
 }
 
@@ -692,6 +633,7 @@ function UpdatesButton() {
 // ── 두 보기 ──
 
 function SimpleList({ onShowAll }: { onShowAll: () => void }) {
+  const isWorkMode = useOffice((s) => s.settings.isWorkMode)
   return (
     <>
       <SetGroup title={t('v3set.e.group.screen')}>{screenRows}</SetGroup>
@@ -711,7 +653,7 @@ function SimpleList({ onShowAll }: { onShowAll: () => void }) {
       </SetGroup>
       <SetGroup title={t('v3set.e.group.appInfo')}>{versionRow}</SetGroup>
       <div className="phone:flex-col phone:items-start flex items-center gap-3 rounded-(--r-card) border border-dashed border-(--line-strong,rgba(60,60,67,.25)) px-[18px] py-3">
-        <p className="text-muted-foreground phone:text-base m-0 min-w-0 flex-1 text-sm">{t('v3set.e.more')}</p>
+        <p className="text-muted-foreground phone:text-base m-0 min-w-0 flex-1 text-sm">{t(isWorkMode ? 'v3set.e.moreWork' : 'v3set.e.more')}</p>
         <Button size="sm" variant="secondary" onClick={onShowAll}>
           {t('v3set.e.all')}
         </Button>
@@ -736,14 +678,14 @@ function AllList() {
         <AutoApproveFold />
         <ApprovalRulesFold />
         <CaptureRow />
-        <WorkHoursFold />
         <SaverRow />
         <QuickApprovalRow />
+        {!isWorkMode && <DemoDayFold />}
       </SetGroup>
       {/* 업무 모드에서는 사무실 묶음을 숨긴다 (시안 cat-office) */}
       {!isWorkMode && (
         <SetGroup title={t('v3set.e.group.office')} note={t('v3set.e.officeNote')}>
-          <OfficeRows />
+          <OfficeMoveRow />
         </SetGroup>
       )}
       {!IS_REMOTE_SCREEN && (

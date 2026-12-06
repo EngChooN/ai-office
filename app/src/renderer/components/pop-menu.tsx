@@ -14,8 +14,14 @@ const keepFocus = (e: MouseEvent) => (e.target as HTMLElement).closest('button')
  * 바깥을 누르거나 Esc(안드로이드 뒤로 가기도 Esc로 온다)로 닫는다. 안에는 기존 버튼·부품을 그대로 넣는다.
  * 열 때 버튼 쪽(아래로 열면 위, 위로 열면 아래 · 가로는 버튼 가운데)에서 92→100%로 펼쳐지고, 닫을 때 같은 곳으로 줄며 사라진다(index.css .mo-menu)
  */
-export function PopMenu({ icon, label, hasDot, opens = 'up', className, buttonClassName, menuWidth = MENU_WIDTH, children }: { icon: ReactNode; label: string; hasDot?: boolean; opens?: 'up' | 'down'; className?: string; /** 아이콘 대신 글자·얼굴을 담는 버튼(세로 폰 방 이름 ▾ 등) */ buttonClassName?: string; /** 버튼 목록보다 넓은 내용(사무실 상세·오늘 요약 등) */ menuWidth?: number; children: (close: () => void) => ReactNode }) {
-  const [isOpen, setIsOpen] = useState(false)
+export function PopMenu({ icon, label, hasDot, opens = 'up', className, buttonClassName, buttonVariant = 'ghost', menuWidth = MENU_WIDTH, isOpen: openProp, onOpenChange, isDisabled, children }: { icon: ReactNode; label: string; hasDot?: boolean; opens?: 'up' | 'down'; className?: string; /** 아이콘 대신 글자·얼굴을 담는 버튼(세로 폰 방 이름 ▾ 등) */ buttonClassName?: string; buttonVariant?: 'ghost' | 'secondary'; /** 버튼 목록보다 넓은 내용(사무실 상세·오늘 요약 등) */ menuWidth?: number; /** 밖에서 열고 닫을 때 (사무실 설정 바로가기) */ isOpen?: boolean; onOpenChange?: (isOpen: boolean) => void; isDisabled?: boolean; children: (close: () => void) => ReactNode }) {
+  const [ownOpen, setOwnOpen] = useState(false)
+  const isOpen = openProp ?? ownOpen
+  const setIsOpen = (next: boolean | ((v: boolean) => boolean)) => {
+    const v = typeof next === 'function' ? next(isOpen) : next
+    setOwnOpen(v)
+    onOpenChange?.(v)
+  }
   const [style, setStyle] = useState<CSSProperties | null>(null)
   const ref = useRef<HTMLDivElement>(null)
   const menuRef = useRef<HTMLDivElement>(null)
@@ -50,7 +56,7 @@ export function PopMenu({ icon, label, hasDot, opens = 'up', className, buttonCl
   const close = () => setIsOpen(false)
   return (
     <div ref={ref} className={cn('relative shrink-0', className)}>
-      <Button type="button" size="icon" variant="ghost" className={cn('relative size-9', buttonClassName)} onMouseDown={keepFocus} onClick={() => setIsOpen((v) => !v)} aria-label={label} title={label} aria-expanded={isOpen}>
+      <Button type="button" size="icon" variant={buttonVariant} className={cn('relative size-9', buttonClassName)} disabled={isDisabled} onMouseDown={keepFocus} onClick={() => setIsOpen((v) => !v)} aria-label={label} title={label} aria-expanded={isOpen}>
         {icon}
         {hasDot && <span className="bg-primary absolute top-1.5 right-1.5 size-1.5 rounded-full" />}
       </Button>

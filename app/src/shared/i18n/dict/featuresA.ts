@@ -509,10 +509,16 @@ export default {
       zh: '员工越工作，金币（游戏内货币）就积累越多。购买壁纸、地板、家具、书桌和椅子来装饰，并通过今日特价、季节限定、套装图鉴、任务和成就收集奖励。摆放的家具会被休息中的员工拿来使用。',
     },
     'coachTour.settings.body': {
-      ko: '테마, 낮·밤, 근무시간, {trayPlace} 아이콘, 다른 창 직원 알림·질문 받기를 정해요. 이 안내도 여기서 다시 볼 수 있어요.',
-      en: 'Set the theme, day/night, working hours, the {trayPlace} icon, and whether to receive notifications and questions from external staff. You can replay this tour from here too.',
-      ja: 'テーマ、昼・夜、勤務時間、{trayPlace}のアイコン、外部スタッフの通知・質問の受け取りを設定します。この案内もここからもう一度見られます。',
-      zh: '设置主题、昼夜、工作时间、{trayPlace}图标，以及是否接收外部员工的通知和提问。也可以在这里重新查看本引导。',
+      ko: '{trayPlace} 아이콘, 업무 모드, 자동 승인, 휴대폰 연결, 다른 창 직원 알림·질문 받기를 정해요. 낮·밤과 근무시간은 사무실 보기의 ‘사무실 설정’에서 바꿔요. 이 안내도 여기서 다시 볼 수 있어요.',
+      en: "Set the {trayPlace} icon, work mode, auto-approve, phone connection, and whether to receive notifications and questions from external staff. Day/night and work hours are in Office view › 'Office settings'. You can replay this tour from here too.",
+      ja: '{trayPlace}のアイコン、業務モード、自動承認、スマホ接続、外部スタッフの通知・質問の受け取りを設定します。昼と夜・勤務時間はオフィス表示の「オフィス設定」で変えます。この案内もここからもう一度見られます。',
+      zh: '设置{trayPlace}图标、工作模式、自动批准、手机连接，以及是否接收外部员工的通知和提问。白天与夜晚和工作时间请在办公室视图的“办公室设置”中更改。也可以在这里重新查看本引导。',
+    },
+    'coachTour.settings.bodyWork': {
+      ko: '{trayPlace} 아이콘, 업무 모드, 자동 승인, 휴대폰 연결, 다른 창 직원 알림·질문 받기를 정해요. 이 안내도 여기서 다시 볼 수 있어요.',
+      en: 'Set the {trayPlace} icon, work mode, auto-approve, phone connection, and whether to receive notifications and questions from external staff. You can replay this tour from here too.',
+      ja: '{trayPlace}のアイコン、業務モード、自動承認、スマホ接続、外部スタッフの通知・質問の受け取りを設定します。この案内もここからもう一度見られます。',
+      zh: '设置{trayPlace}图标、工作模式、自动批准、手机连接，以及是否接收外部员工的通知和提问。也可以在这里重新查看本引导。',
     },
     'coachTour.updates.body': {
       ko: '버전마다 새 기능·개선·버그 수정을 볼 수 있어요. 업데이트 뒤 처음 켜면 새로워진 점을 먼저 알려 드려요.',

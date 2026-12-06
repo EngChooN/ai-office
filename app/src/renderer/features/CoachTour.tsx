@@ -22,6 +22,8 @@ interface TourStep {
   /** 메뉴가 아닌 단계의 제목 번역 키 (렌더할 때 t()로 읽는다) */
   title?: TKey
   body: TKey
+  /** 업무 모드(사무실 숨김)일 때 대신 쓸 설명 */
+  workBody?: TKey
   /** 이 단계를 보여 주기 전에 열어 둘 화면 */
   view?: View
   /** 묶이는 장 (사무실 / 일 시키기 / 결재 / 결과물 / 매뉴얼·지식 / 회사 운영) */
@@ -74,7 +76,7 @@ const MORE_STEPS: TourStep[] = [
   menuStep('knowledge', 'knowledge', '📚', 'v3onb.tour.knowledge.body'),
   menuStep('company', 'payroll', '💳', 'coachTour.payroll.body'),
   menuStep('company', 'shop', '🛍️', 'coachTour.shop.body', false),
-  menuStep('company', 'settings', '⚙️', 'coachTour.settings.body'),
+  { ...menuStep('company', 'settings', '⚙️', 'coachTour.settings.body'), workBody: 'coachTour.settings.bodyWork' },
   menuStep('company', 'updates', '📣', 'coachTour.updates.body'),
 ]
 /** 업무 모드에서 숨긴 화면을 설명하는 단계 */
@@ -83,7 +85,10 @@ const GAME_TARGETS = new Set(['nav-map', 'hud', 'nav-shop'])
 /** 보여 줄 단계: 나머지 화면을 장 순서대로. 업무 모드·휴대폰에서 못 쓰는 단계는 뺀다 */
 function tourSteps(isWorkMode: boolean): TourStep[] {
   const chapterOrder = (s: TourStep) => CHAPTERS.findIndex((c) => c.id === s.chapter)
-  return [...MORE_STEPS].sort((a, b) => chapterOrder(a) - chapterOrder(b)).filter((s) => !(isWorkMode && GAME_TARGETS.has(s.target)) && !(IS_REMOTE_SCREEN && s.isDesktopOnly))
+  return [...MORE_STEPS]
+    .sort((a, b) => chapterOrder(a) - chapterOrder(b))
+    .filter((s) => !(isWorkMode && GAME_TARGETS.has(s.target)) && !(IS_REMOTE_SCREEN && s.isDesktopOnly))
+    .map((s) => (isWorkMode && s.workBody ? { ...s, body: s.workBody } : s))
 }
 
 /** 화면 둘러보기 단계 수 ('나머지 화면 둘러보기 · n곳') — 업무 모드·휴대폰에서 빠지는 단계는 세지 않는다 */

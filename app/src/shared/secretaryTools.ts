@@ -403,7 +403,7 @@ export const SECRETARY_SIGNATURES: Partial<Record<OfficeMethod, string>> = {
   deleteGalleryEntry: '(id)',
   runDemoDayNow: '()',
   demoReact: "(meetingId, staffId, 'clap'|'mvp'|'comment', text?)",
-  updateSettings: '({ monthlyBudgetUsd?, tokenBudget?: { day, week, month }, theme?, dayNight?, workHours?: { isEnabled, start, end }, isWorkMode? })',
+  updateSettings: '({ monthlyBudgetUsd?, tokenBudget?: { day, week, month }, dayNight?, workHours?: { isEnabled, start, end } — 사무실 그림 속 출퇴근만, isWorkMode? })',
   recruitExternal: '(staffId, { role, model, teamId: string|null, approvalMode: "ask"|"acceptEdits" })',
   forkExternal: '(staffId, text)',
   placeItem: '(itemId) — 서랍의 가구를 1층 첫 빈자리에 (칸을 정하려면 placeGridItem)',

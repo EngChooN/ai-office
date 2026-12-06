@@ -244,10 +244,13 @@ test('H1: 카드 본문은 앱이 실제 인자로 만든다 — 모델이 쓴 �
   assert.equal(move.card.risk, 'caution')
 
   const work = desk.propose({ steps: [{ method: 'updateSettings', args: [{ isWorkMode: true, tokenBudget: { day: 0, week: 0, month: 0 } }] }] })
-  const theme = desk.propose({ steps: [{ method: 'updateSettings', args: [{ theme: 'mint' }] }] })
-  assert.ok('card' in work && 'card' in theme)
+  const look = desk.propose({ steps: [{ method: 'updateSettings', args: [{ dayNight: 'night' }] }] })
+  assert.ok('card' in work && 'card' in look)
   assert.equal(work.card.risk, 'caution')
-  assert.equal(theme.card.risk, 'normal')
+  assert.equal(look.card.risk, 'normal')
+  // 효과 없어 뺀 옛 설정(화분·사무실 색·수다)은 카드로 만들지 않고 이유를 돌려준다
+  const retired = desk.propose({ steps: [{ method: 'updateSettings', args: [{ theme: 'mint', plants: 2 }] }] })
+  assert.ok('error' in retired && /theme·plants는 지금 없는 설정/.test(retired.error))
 })
 
 test('H1: 모델이 적은 주의 문구는 앱 확인(warnings)이 아니라 비서 메모(notes)로, 위험한 값의 이유는 앱이 warnings에', () => {

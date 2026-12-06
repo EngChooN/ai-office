@@ -1,8 +1,8 @@
-/** 설정 화면에서 바로가기(requestSettingsSection)·스크롤로 찾아가는 칸 id */
+/** 설정 화면에서 바로가기(requestSettingsSection)·스크롤로 찾아가는 칸 id.
+ *  근무시간·낮밤은 사무실 보기의 '사무실 설정'으로 옮겼다 — 그쪽 바로가기는 map/officeSettingsOpen openOfficeSettings */
 export const SECTION_ID = {
   workMode: 'settings-work-mode',
   tray: 'settings-tray',
-  workHours: 'settings-work-hours',
   deskPet: 'settings-desk-pet',
   /** '모두 보기'의 '연결' 묶음 (휴대폰 연결 · 연결한 휴대폰 · 여러 PC · 연결 방식) */
   remote: 'settings-remote',
@@ -22,4 +22,4 @@ const AUTO_APPROVE_ID = 'settings-auto-approve'
 export const SIMPLE_SECTIONS: ReadonlySet<string> = new Set([SECTION_ID.workMode, SECTION_ID.tray, SECTION_ID.phone, SECTION_ID.version, PROVIDERS_ID, AUTO_APPROVE_ID])
 
 /** 접는 줄(›) — 바로가기로 열면 펼친다 */
-export const FOLD_SECTIONS: ReadonlySet<string> = new Set([PROVIDERS_ID, AUTO_APPROVE_ID, SECTION_ID.workHours, SECTION_ID.deskPet, SECTION_ID.pcs])
+export const FOLD_SECTIONS: ReadonlySet<string> = new Set([PROVIDERS_ID, AUTO_APPROVE_ID, SECTION_ID.deskPet, SECTION_ID.pcs])

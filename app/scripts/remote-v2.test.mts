@@ -689,7 +689,9 @@ test('L2: 객체 인자는 메서드별 허용 필드만 — updateTask에 id·�
   // 첨부를 받는 자리는 남기되 id로 저장소 값으로 바뀐다
   const task = await call({ method: 'createTask', args: [{ title: 't', detail: '', teamId: null, id: 'x', attachments: [{ id: ATT_ID, path: '/etc/passwd' }] }] })
   assert.deepEqual(task.calls[0].args[0], { title: 't', detail: '', teamId: null, attachments: [ATT] })
-  assert.deepEqual(pickFields('updateSettings', [{ theme: 'dark', remote: { isEnabled: true } }]), [{ theme: 'dark' }])
+  assert.deepEqual(pickFields('updateSettings', [{ dayNight: 'night', remote: { isEnabled: true } }]), [{ dayNight: 'night' }])
+  // 효과 없는 옛 설정(화분·사무실 색·수다)은 폰에서 받지 않는다
+  assert.deepEqual(pickFields('updateSettings', [{ theme: 'night', plants: 2, isChatterOn: false }]), [{}])
   // 객체를 받는 자리는 모두 허용 필드 표가 있다 (answerQuestion은 질문 → 답 표라 제외, PC 전용 P는 폰에서 실행되지 않아 제외)
   for (const [name, spec] of Object.entries(V2_METHODS)) {
     if (spec.cls === 'P') continue

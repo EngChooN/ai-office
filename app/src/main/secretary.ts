@@ -67,12 +67,11 @@ const AWAY_LIMITS = [{ ms: 3_600_000, max: 30 }]
 const ko = (key: TKey) => t(key, undefined, 'ko')
 /** 화면 이동 링크로 쓸 수 있는 화면 (마크다운 [이름](#view=inbox)) */
 const VIEWS = `hire(직원 추가 창 열기) ${viewLinkList(ko)}`
-const SETTINGS_CATS = (['settingsPage.cat.general', 'settingsPage.cat.ai', 'settingsPage.cat.office', 'settingsPage.cat.connect'] as const).map(ko).join('·')
-/** 왼쪽 메뉴 안내. 정의에 없는 설명(직원 패널 탭, 설정 분류)만 덧붙인다 */
+/** 왼쪽 메뉴 안내. 정의에 없는 설명(직원 패널 탭·사무실 설정, 설정 보기)만 덧붙인다 */
 const NAV_GUIDE = navOutline(ko, {
-  map: `직원을 누르면 직원 패널: ${Object.values(STAFF_PANEL_TAB_LABEL).map(ko).join('·')}`,
+  map: `직원을 누르면 직원 패널: ${Object.values(STAFF_PANEL_TAB_LABEL).map(ko).join('·')}. 층 막대의 ${ko('v3office.settings')}(톱니)에서 ${ko('settingsPage.dayNight.title')}·${ko('settingsPage.workHours.title')}(그림 속 출퇴근만 — 시간 밖에도 말을 걸면 일함)`,
   talk: '단체방에서 @이름으로 지시',
-  config: `설정 탭은 ${SETTINGS_CATS} 분류 — ${ko('settingsPage.workMode.title')}·${ko('settingsPage.workHours.title')}·자동결재·${ko('settingsPage.remote.title')}(휴대폰·다른 PC)`,
+  config: `설정은 ${ko('v3set.e.simple')}|${ko('v3set.e.all')} 두 보기 — ${ko('settingsPage.workMode.title')}·자동결재·${ko('settingsPage.remote.title')}(휴대폰·다른 PC)`,
 })
 const STAFF_TOOLS_TAB = `직원 패널 ${ko(STAFF_PANEL_TAB_LABEL.equip)} 탭`
 
