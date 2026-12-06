@@ -795,7 +795,7 @@ const Bubble = memo(function Bubble({
       {files}
     </div>
   )
-  // 기획안은 글 대신 카드로만 (같은 말을 두 번 보이지 않게) · 결재·질문은 카드 · 보고는 종류대로: 완료 보고 카드 · 중간 보고 알림 · 답은 보통 말풍선
+  // 기획안은 글 대신 카드로만 (같은 말을 두 번 보이지 않게) · 결재·질문은 카드 · 보고는 종류대로: 완료 보고 카드 · 착수·중간 보고 알림 · 답은 보통 말풍선
   const reportKind = !isMe && !isQuickStaff ? reportKindOf(m) : null
   const content = m.plan ? (
     <PlanNotice plan={m.plan} />
@@ -806,8 +806,8 @@ const Bubble = memo(function Bubble({
       <div className="selectable [overflow-wrap:anywhere]">{text}</div>
       {files}
     </ReportCard>
-  ) : reportKind === 'step' ? (
-    <StepReportCard>
+  ) : reportKind === 'start' || reportKind === 'step' ? (
+    <StepReportCard message={m}>
       <div className="selectable [overflow-wrap:anywhere]">{text}</div>
       {files}
     </StepReportCard>

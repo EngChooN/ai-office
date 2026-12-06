@@ -795,3 +795,9 @@ nearestRecordDay(dateMs: number, direction?: 'before' | 'after'): Promise<number
 - 같은 동작: `useFeedback`(FeedbackButton.tsx)·`openDonate`(DonateButton.tsx)를 네 곳이 같이 씀. 피드백 창은 누른 곳(도움말 창·폰 더보기)이 닫혀도 남게 그 밖에 그림. 문구 `sidebar.fdCard.*`·`sidebar.*Short`·`v3desk.help.*`(4개 언어).
 - 확인: `tsc` 0, `npm test` 2,122개 중 실패 0(건너뜀 1). 빈 데이터 사본 앱(9334)에서 176·208 밝음·어둠·더보기 펼침·가장 낮은 창(680) 글자 잘림 없음(찾기칸 줄임표는 원래부터), [의견] → 오류 목록 피드백 창, `window.open` → 맥 크롬이 실제로 주소를 엶. 안드로이드 에뮬레이터(office34) 디버그 앱 웹 화면에서 실제 탭으로 `window.open(후원 주소)` → `ACTION_VIEW`로 크롬이 엶(logcat). 미리보기 폰 더보기·도움말 창.
 - 확인 못 함: 폰 앱이 PC와 연결된 상태에서 더보기의 실제 [후원하기] 줄 누르기(에뮬레이터는 PC 연결이 없어 시험 버튼으로 같은 함수 경로만 확인), 실기기·윈도, 대표 창(9333 — 앱을 다시 켜야 반영). 1400×900에서 '더보기'를 펼치면 '설정' 줄은 스크롤해야 보임(글자 줄 전에도 넘쳤고 시안도 같은 모양).
+
+## 37. 피드백 창 가로 스크롤 · 보고 흐름 화면(착수 카드·중간 '몇/몇단계') (2026-12-06, 대표 지시(사진 답장)·§35 화면 쪽, 정리드, `v2`)
+- 피드백 창 가로 스크롤: 창 틀(`components/ui/dialog.tsx` `DialogContent`)이 격자인데 칸 폭이 가장 긴 한 줄 글(오류 기록)만큼 늘어 창 밖으로 밀렸다 → `grid-cols-1`(칸 = 창 폭). 모든 창에 적용. 고치기 전 내용 폭 1036 / 창 520 → 520 (커밋 f923a82a).
+- 보고 흐름 화면: `ChatPage` 버블이 `start`도 `StepReportCard`로 그림. 이름표는 `progressReportTitle`(ChatExtras) — 착수 '착수 보고'(재생 아이콘), 중간은 `reportStep`이 있으면 '중간 보고 · 2/3단계', 없으면 '중간 보고'. 문구 `talk.card.startReport`·`talk.card.stepReportOf`(4개 언어). 폰은 같은 ChatPage라 함께 바뀜. 미리보기 `?kinds=1`에 착수·1/2·2/2 예시 추가.
+- 다른 곳 점검(바꿀 것 없음): 직원 패널·카드 안 읽은 보고 수는 main에서 `final`만 셈, 비서창(`deskPet.ts` `reportKindOf === 'final'`), 빠른 대화는 보고 카드를 안 씀, `ChatRoomAside` 243줄 `(m.reportKind ?? 'final') === 'final'`은 start를 완료로 세지 않음(옛 종류 없는 보고만 `reportKindOf`와 다르게 봄 — 이번엔 그대로 둠).
+- 확인: `tsc` 0, `npm test` 2,126개 중 실패 0(건너뜀 1). 빈 데이터 시험 앱(9334)에서 리더 1·팀원 2 팀에 실제로 일을 시켜 대화방에 착수 → 중간 1/2 → 중간 2/2 → 완료 순서 확인(1400폭 밝음·어둠). 폰 폭(390)은 미리보기 예시로 확인.

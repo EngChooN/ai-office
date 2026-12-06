@@ -1,6 +1,6 @@
 // 대화방 메신저 기능 부품: 처리 상태 줄 · 답장 인용 · 방 안 카드(보고·기획안) · 예약 보내기 · 대화 찾기
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from 'react'
-import { CheckIcon, ChevronDownIcon, ChevronUpIcon, CopyIcon, FileTextIcon, ReplyIcon, SearchIcon, XIcon } from 'lucide-react'
+import { CheckIcon, ChevronDownIcon, ChevronUpIcon, CopyIcon, FileTextIcon, PlayIcon, ReplyIcon, SearchIcon, XIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Segmented } from '@/components/ui/segmented'
@@ -261,10 +261,14 @@ export function RoomCard({ icon, title, badge, done, isErr, children, foot, foot
   )
 }
 
-/** 중간 보고 카드: 기획의 한 단계가 끝났다는 알림 — 확인할 일이 아니라 버튼이 없다 (대표 결정 12-06) */
-export function StepReportCard({ children }: { children: ReactNode }) {
+/** 착수·중간 보고 이름표 — '착수 보고' · '중간 보고 · 2/3단계' (단계 정보가 없으면 '중간 보고'만) */
+export const progressReportTitle = (m: Pick<ChatMessage, 'reportKind' | 'reportStep'>) =>
+  m.reportKind === 'start' ? t('talk.card.startReport') : m.reportStep ? t('talk.card.stepReportOf', { index: m.reportStep.index, total: m.reportStep.total }) : t('talk.card.stepReport')
+
+/** 착수·중간 보고 카드: 일을 시작했다·한 단계가 끝났다는 알림 — 확인할 일이 아니라 버튼이 없다 (대표 결정 12-06) */
+export function StepReportCard({ message: m, children }: { message: ChatMessage; children: ReactNode }) {
   return (
-    <RoomCard icon={<FileTextIcon />} title={t('talk.card.stepReport')}>
+    <RoomCard icon={m.reportKind === 'start' ? <PlayIcon /> : <FileTextIcon />} title={progressReportTitle(m)}>
       {children}
     </RoomCard>
   )

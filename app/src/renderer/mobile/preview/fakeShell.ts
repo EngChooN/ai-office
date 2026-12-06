@@ -389,7 +389,7 @@ if (params.get('wide') === '1') {
 // ?rw=1: '이 방의 업무' [업무 개요]·[멈추기] 확인용 — 전체 방 맨 앞에 원래 요청 메시지 (개요의 [원래 요청 메시지로 가기]가 스크롤해 간다)
 if (params.get('rw') === '1') chat.unshift({ id: 100, ts: now - 26 * 3600_000, from: 'me', text: '사무실만 봐도 일이 보이도록 네 가지 움직임을 만들어 주세요.' } as ChatMessage)
 
-// ?kinds=1: 보고 종류 3가지 확인용 (reportKind) — 개발팀 방(room 't1', 팀장 정리드) 맨 끝에 답(reply)·중간 보고(step)·완료 보고(final)가 연달아
+// ?kinds=1: 보고 종류 확인용 (reportKind) — 개발팀 방(room 't1', 팀장 정리드) 맨 끝에 답(reply)·착수 보고(start)·중간 보고(step, 1/2·2/2단계)·완료 보고(final)가 연달아
 // 기획 카드 kp(검토 중, 하위 kp1·kp2 끝남)를 함께 넣는다. 여는 법: ?kinds=1&view=chat&room=t1 (main.ts)
 if (params.get('kinds') === '1') {
   const kid = (id: string, title: string, assigneeId: string) => ({ id, title, detail: '', status: 'done', assigneeId, teamId: 't1', labId: 'lab1', parentId: 'kp', result: '완료', createdAt: now - 3 * 3600_000, updatedAt: now - 2 * min })
@@ -420,9 +420,11 @@ if (params.get('kinds') === '1') {
     kid('kp2', '설정에 소리 끄기 넣기', 's10'),
   ] as typeof snapshot.tasks
   chat.push(
-    { id: 301, ts: now - 4 * min, from: 'me', room: 't1', text: '알림 소리는 폰에서도 나나요?' },
-    { id: 302, ts: now - 3 * min, from: 's1', room: 't1', isReport: true, reportKind: 'reply', text: '네, 폰 앱도 같은 소리가 나요.\n폰이 무음이면 진동만 울려요.' },
-    { id: 303, ts: now - 2 * min, from: 's1', room: 't1', isReport: true, reportKind: 'step', taskId: 'kp2', text: '2단계 "설정에 소리 끄기 넣기"가 끝났어요.\n설정 > 알림에서 끄고 켤 수 있어요.' },
+    { id: 301, ts: now - 6 * min, from: 'me', room: 't1', text: '알림 소리는 폰에서도 나나요?' },
+    { id: 302, ts: now - 5 * min, from: 's1', room: 't1', isReport: true, reportKind: 'reply', text: '네, 폰 앱도 같은 소리가 나요.\n폰이 무음이면 진동만 울려요.' },
+    { id: 305, ts: now - 4 * min, from: 's1', room: 't1', isReport: true, reportKind: 'start', taskId: 'kp', text: '결재함 알림 소리 넣기를 시작해요.\n소리 고르기 → 끄기 설정 2단계로 진행해요.' },
+    { id: 306, ts: now - 3 * min, from: 's1', room: 't1', isReport: true, reportKind: 'step', reportStep: { index: 1, total: 2 }, taskId: 'kp1', text: '1단계 "알림 소리 고르기"가 끝났어요.\n짧은 소리 2종으로 정했어요.' },
+    { id: 303, ts: now - 2 * min, from: 's1', room: 't1', isReport: true, reportKind: 'step', reportStep: { index: 2, total: 2 }, taskId: 'kp2', text: '2단계 "설정에 소리 끄기 넣기"가 끝났어요.\n설정 > 알림에서 끄고 켤 수 있어요.' },
     { id: 304, ts: now - 1 * min, from: 's1', room: 't1', isReport: true, reportKind: 'final', taskId: 'kp', text: '결재함 알림 소리 넣기를 모두 마쳤어요.\n소리 2종과 끄기 설정이 들어갔어요.\n확인 부탁드려요.' },
   )
 }
