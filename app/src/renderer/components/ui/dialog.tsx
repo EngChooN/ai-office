@@ -19,7 +19,8 @@ function DialogContent({ className, children, isPhoneCloseHidden, ...props }: Re
       <DialogPrimitive.Content
         data-slot="dialog"
         className={cn(
-          'mo-dialog bg-(--surface) text-foreground fixed top-1/2 left-1/2 z-50 grid max-h-[85vh] w-full max-w-[min(560px,calc(100vw-32px))] -translate-x-1/2 -translate-y-1/2 gap-4 overflow-y-auto rounded-(--r-card) border-0 px-(--dlg-px) pt-6 pb-(--dlg-pb) shadow-(--shadow-win) outline-none [--dlg-pb:1.5rem] [--dlg-px:1.5rem]',
+          // grid-cols-1: 칸이 긴 한 줄 글(오류 기록 등)만큼 넓어져 가로 스크롤이 생기지 않게 창 폭에 맞춘다
+          'mo-dialog bg-(--surface) text-foreground fixed top-1/2 left-1/2 z-50 grid max-h-[85vh] w-full max-w-[min(560px,calc(100vw-32px))] -translate-x-1/2 -translate-y-1/2 grid-cols-1 gap-4 overflow-y-auto rounded-(--r-card) border-0 px-(--dlg-px) pt-6 pb-(--dlg-pb) shadow-(--shadow-win) outline-none [--dlg-pb:1.5rem] [--dlg-px:1.5rem]',
           // 휴대폰 앱(태블릿 배치): 키보드가 덮지 않게 키보드 위 영역의 가운데에
           'mobile:top-[calc((100%-var(--ime,0px))/2)] mobile:max-h-[calc(85dvh-var(--ime,0px))]',
           // 폰: 아래에서 올라오는 시트 (내용·버튼은 그대로), 키보드가 열리면 그 위로. 위 여백 25 = 손잡이(8+5+12)
