@@ -1,26 +1,25 @@
 // 사무실 보기 오른쪽 칸 (시안 report/a/office.js staffList·askCard·aside) — 지도는 보조, 직원 상태는 늘 글자 목록으로도 보여 준다.
-// 직원 목록: 문제 생김 → 확인 필요(줄 안에서 바로 승인·반려) → 일하는 중 → 쉬는 중. 많으면 이름·직무 찾기 · 층 칩 · '모두 보기 n명'.
+// 직원 목록(A안 12-06): 높이 고정 칸 안에서만 스크롤. 맨 위 '확인 필요 n · 이름 … 결재 보기 ›' 한 줄(승인·반려는 결재함) → 한 줄 직원(문제 생김 → 확인 필요 → 일하는 중 → 쉬는 중). 많으면 이름·직무 찾기 · 층 칩.
 // 넓은 PC: 고른 직원 요약 칸(지금 하는 일 · 대화 열기 · 일 시키기 · 오늘 끝낸 일). 자리 부족 띠(dev-reference §6-2: 'n명은 소파에서 일해요' + [꾸미기 열기])
 import { useMemo, useState } from 'react'
-import { CheckIcon, RotateCcwIcon, SearchIcon } from 'lucide-react'
+import { SearchIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Chip } from '@/components/ui/chip'
 import { Input } from '@/components/ui/input'
 import { cn } from '@/lib/utils'
 import { useOffice, useViewLevel } from '@/store'
 import { buildFloors } from '@shared/officeLevel'
-import { approvalImpact, currentTaskOf, doneTasks, matchesQuery } from '@shared/todayQueue'
+import { currentTaskOf, doneTasks, matchesQuery } from '@shared/todayQueue'
 import { isDoneNotQuit } from '@shared/taskQuit'
 import { approvalHeadline } from '@shared/approvalEffect'
 import { maskSecrets } from '@shared/redact'
 import { roleLabel } from '@shared/roleLabel'
 import { formatElapsed } from '@shared/dashboard'
-import { isMeetingLive, type Approval, type Staff, type Task } from '@shared/types'
+import { isMeetingLive, type Staff, type Task } from '@shared/types'
 import { t } from '@shared/i18n'
 import { useNow } from '@/features/status'
-import { useDecide } from '@/features/useDecide'
-import { Banner, Face, fmtDur, fmtWhen, ImpactLine, MoreLink, Pane, PaneNote, SkRows, StatusBadge } from '@/features/today/parts'
-import { impactShortItems, StateBadge, ToneMark, type Tone } from '@/features/staffPanel/parts'
+import { Banner, Face, fmtDur, fmtWhen, MoreLink, Pane, PaneNote, SkRows } from '@/features/today/parts'
+import { StateBadge, ToneMark, type Tone } from '@/features/staffPanel/parts'
 import { staffStatusText, staffTone } from '@/features/staffPanel/staffTone'
 import { useSeatStatus } from './iso/seatStatus'
 
@@ -44,13 +43,8 @@ export function useStaffFloors() {
   }, [level, staff, teams, meetings])
 }
 
-/** 목록 묶음 순서: 문제 생김 → 확인 필요 → 일하는 중 → 쉬는 중 */
-const GROUPS: { tone: Tone; label: 'v3office.group.error' | 'v3office.group.waiting' | 'v3office.group.working' | 'v3office.group.idle'; band: string }[] = [
-  { tone: 'err', label: 'v3office.group.error', band: 'bg-(--err-bg) text-(--err)' },
-  { tone: 'wait', label: 'v3office.group.waiting', band: 'bg-(--wait-bg) text-(--wait)' },
-  { tone: 'info', label: 'v3office.group.working', band: 'bg-(--surface-2) text-muted-foreground' },
-  { tone: 'neutral', label: 'v3office.group.idle', band: 'bg-(--surface-2) text-muted-foreground' },
-]
+/** 목록 순서: 문제 생김 → 확인 필요 → 일하는 중 → 쉬는 중 */
+const GROUP_ORDER: Tone[] = ['err', 'wait', 'info', 'neutral']
 const groupTone = (s: Staff): Tone => {
   const tone = staffTone(s)
   return tone === 'err' || tone === 'wait' || tone === 'info' ? tone : 'neutral'
@@ -65,9 +59,6 @@ export function toneCounts(staff: readonly Staff[]): Record<'err' | 'wait' | 'in
 
 /** 이보다 많으면 찾기 칸을 보인다 */
 const MANY = 8
-/** 처음 보이는 줄 수 (넘으면 '모두 보기 n명') */
-const PAGE = 30
-
 /** 줄 보조 글: 하는 일 · 몇 분째 / 승인 요청 · 기다림 / 최근: 끝낸 일 · 언제 */
 function rowMeta(s: Staff, tasks: readonly Task[], lastDone: Map<string, Task>, now: number): string {
   const tone = groupTone(s)
@@ -82,7 +73,7 @@ function rowMeta(s: Staff, tasks: readonly Task[], lastDone: Map<string, Task>, 
   return done ? t('v3office.row.recent', { title: done.title, when: fmtWhen(done.updatedAt, now) }) : ''
 }
 
-export function OfficeStaffList({ isLoading = false }: { isLoading?: boolean }) {
+export function OfficeStaffList({ isLoading = false, className, headExtra, footer }: { isLoading?: boolean; className?: string; /** 머리 줄 오른쪽 끝에 더 붙일 것 (폰의 상세·오늘 단추) */ headExtra?: React.ReactNode; /** 목록 맨 끝(스크롤 안)에 붙일 것 (좁은 화면의 자리 부족 띠) */ footer?: React.ReactNode }) {
   const staff = useOfficeStaff()
   const tasks = useOffice((s) => s.tasks)
   const selectedId = useOffice((s) => s.selectedId)
@@ -95,7 +86,6 @@ export function OfficeStaffList({ isLoading = false }: { isLoading?: boolean }) 
   const now = useNow(30_000)
   const [query, setQuery] = useState('')
   const [isAllFloors, setIsAllFloors] = useState(false)
-  const [isAll, setIsAll] = useState(false)
 
   const lastDone = useMemo(() => {
     const m = new Map<string, Task>()
@@ -109,12 +99,14 @@ export function OfficeStaffList({ isLoading = false }: { isLoading?: boolean }) 
   const inScope = isFloorFiltered ? staff.filter((s) => (floorOf.get(s.id) ?? 1) === viewFloor) : staff
   const isMany = staff.length > MANY
   const shown = query.trim() ? inScope.filter((s) => matchesQuery([s.name, s.role, roleLabel(s.role), s.activity], query)) : inScope
+  const rows = [...shown].sort((a, b) => GROUP_ORDER.indexOf(groupTone(a)) - GROUP_ORDER.indexOf(groupTone(b)) || (a.statusSince || 0) - (b.statusSince || 0))
   const doneToday = staff.reduce((n, s) => n + (s.todayDone || 0), 0)
   const title = !isInside ? t('v3office.list.building') : floors.length > 1 && !isAllFloors ? t('v3office.list.floor', { floor: viewFloor }) : isMany ? t('v3office.list.all') : t('v3office.list.floor', { floor: viewFloor })
+  const pane = cn('flex min-h-0 flex-col', className)
 
   if (isLoading)
     return (
-      <Pane>
+      <Pane className={pane}>
         <ListHead title={t('v3office.list.floor', { floor: viewFloor })} />
         <SkRows n={4} />
       </Pane>
@@ -122,22 +114,35 @@ export function OfficeStaffList({ isLoading = false }: { isLoading?: boolean }) 
 
   if (staff.length === 0)
     return (
-      <Pane className="phone:hidden">
+      <Pane className={cn(pane, 'phone:hidden')}>
         <ListHead title={t('v3office.list.floor', { floor: viewFloor })} n={0} />
         <p className="text-muted-foreground m-0 px-4 pb-4 text-[13px] leading-5">{t('v3office.empty.list')}</p>
       </Pane>
     )
 
-  let left = isAll ? Infinity : PAGE
   return (
-    <Pane aria-label={title}>
-      <ListHead title={title} n={inScope.length} right={doneToday > 0 ? <MoreLink onClick={() => setView('gallery')}>{t('v3office.list.doneToday', { n: doneToday })} ›</MoreLink> : undefined} />
+    // 칸 높이는 밖(지도 카드)이 정한다 — 머리·찾기는 그대로 두고 아래 목록만 칸 안에서 스크롤한다 (직원이 늘어도 페이지는 길어지지 않음)
+    <Pane aria-label={title} className={pane}>
+      <ListHead
+        title={title}
+        n={inScope.length}
+        right={
+          <>
+            {doneToday > 0 && (
+              <MoreLink onClick={() => setView('gallery')} className={cn(headExtra != null && 'phone:hidden')}>
+                {t('v3office.list.doneToday', { n: doneToday })} ›
+              </MoreLink>
+            )}
+            {headExtra}
+          </>
+        }
+      />
       {(isMany || floors.length > 1) && (
-        <div className="flex flex-wrap gap-2 px-4 pt-1 pb-3">
+        <div className="flex shrink-0 flex-wrap gap-2 px-4 pt-1 pb-3 @max-[639px]/page:pb-2">
           {isMany && (
             <div className="relative min-w-40 flex-1">
               <SearchIcon aria-hidden className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2" />
-              <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('v3office.list.search')} aria-label={t('v3office.list.search')} className="phone:h-12 h-10 pl-10" />
+              <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('v3office.list.search')} aria-label={t('v3office.list.search')} className="phone:h-12 h-10 pl-10 @max-[639px]/page:h-10" />
             </div>
           )}
           {isInside && floors.length > 1 && (
@@ -147,133 +152,99 @@ export function OfficeStaffList({ isLoading = false }: { isLoading?: boolean }) 
           )}
         </div>
       )}
-      {shown.length === 0 ? (
-        <PaneNote>
-          {query.trim() ? (
-            <>
-              {t('v3office.list.noMatch')}
-              <MoreLink onClick={() => setQuery('')} className="ml-auto">
-                {t('v3office.list.clear')}
-              </MoreLink>
-            </>
-          ) : (
-            t('v3office.list.floorEmpty')
-          )}
-        </PaneNote>
-      ) : (
-        GROUPS.map((g) => {
-          const rows = shown.filter((s) => groupTone(s) === g.tone).sort((a, b) => (a.statusSince || 0) - (b.statusSince || 0))
-          if (rows.length === 0 || left <= 0) return null
-          const visible = rows.slice(0, left)
-          left -= visible.length
-          return (
-            <section key={g.tone} aria-label={t(g.label)}>
-              <h3 className={cn('phone:text-base m-0 border-t border-(--line) px-4 pt-2 pb-1.5 text-xs leading-[18px] font-bold', g.band)}>
-                {t(g.label)} <span className="tabular-nums">{rows.length}</span>
-              </h3>
-              {visible.map((s) => (
-                <div key={s.id}>
-                  <StaffRow staff={s} meta={rowMeta(s, tasks, lastDone, now)} isSelected={s.id === selectedId} onClick={isDecorating ? undefined : () => select(s.id)} />
-                  {g.tone === 'wait' && s.approvals[0] && <AskCard approval={s.approvals[0]} more={s.approvals.length - 1} now={now} />}
-                </div>
-              ))}
-            </section>
-          )
-        })
-      )}
-      {!isAll && shown.length > PAGE && (
-        <div className="border-t border-(--line) px-4 py-1">
-          <MoreLink onClick={() => setIsAll(true)}>{t('v3office.list.more', { n: shown.length })} ›</MoreLink>
-        </div>
-      )}
+      <ApprovalLine staff={staff} />
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+        {rows.length === 0 ? (
+          <PaneNote>
+            {query.trim() ? (
+              <>
+                {t('v3office.list.noMatch')}
+                <MoreLink onClick={() => setQuery('')} className="ml-auto">
+                  {t('v3office.list.clear')}
+                </MoreLink>
+              </>
+            ) : (
+              t('v3office.list.floorEmpty')
+            )}
+          </PaneNote>
+        ) : (
+          rows.map((s) => <StaffRow key={s.id} staff={s} meta={rowMeta(s, tasks, lastDone, now)} isSelected={s.id === selectedId} onClick={isDecorating ? undefined : () => select(s.id)} />)
+        )}
+        {footer}
+      </div>
     </Pane>
   )
 }
 
 function ListHead({ title, n, right }: { title: string; n?: number; right?: React.ReactNode }) {
   return (
-    <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-2 px-4 pt-3 pb-1">
+    <div className="flex min-w-0 shrink-0 flex-wrap items-center justify-between gap-x-2 px-4 pt-3 pb-1">
       <h2 className="phone:text-base phone:leading-6 m-0 text-[15px] leading-[22px] font-bold">
         {title}
         {n != null && <span className="text-primary ml-1 tabular-nums">{n}</span>}
       </h2>
-      {right}
+      {right && <div className="flex items-center gap-2">{right}</div>}
     </div>
   )
 }
 
-/** 직원 한 줄: 얼굴 · 이름 · 직무 · 상태 배지 · 하는 일 (누르면 직원 패널) */
+/** 목록 맨 위 한 줄: '확인 필요 n · 이름 …   결재 보기 ›' — 승인·반려는 결재함에서 (1건이면 그 결재를 바로 연다) */
+function ApprovalLine({ staff }: { staff: readonly Staff[] }) {
+  const waiting = staff.filter((s) => s.approvals.length > 0)
+  if (waiting.length === 0) return null
+  const n = waiting.reduce((sum, s) => sum + s.approvals.length, 0)
+  const names = waiting.map((s) => s.name).join(', ')
+  const handleOpen = () => {
+    const st = useOffice.getState()
+    if (n === 1) st.openApprovalInInbox(waiting[0].approvals[0].id)
+    else st.setView('inbox')
+  }
+  return (
+    <button
+      type="button"
+      onClick={handleOpen}
+      className="phone:min-h-12 phone:text-base flex min-h-10 w-full min-w-0 shrink-0 items-center gap-2 bg-(--wait-bg) px-4 text-left text-[13px] leading-5 text-(--wait) hover:brightness-[.97] focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-(--focus) focus-visible:outline-solid"
+    >
+      <ToneMark tone="wait" className="shrink-0" />
+      <span className="min-w-0 flex-1 truncate font-semibold">{t('v3office.list.waitLine', { n, names })}</span>
+      <span className="shrink-0 font-bold whitespace-nowrap">{t('v3office.list.toInbox')} ›</span>
+    </button>
+  )
+}
+
+/** 직원 한 줄: 얼굴 · 이름 · 직무 · 상태 (누르면 직원 패널). 하는 일은 마우스를 올리면 보인다 */
 function StaffRow({ staff: s, meta, isSelected, onClick }: { staff: Staff; meta: string; isSelected: boolean; onClick?: () => void }) {
   const tone = staffTone(s)
   const body = (
     <>
-      <Face staff={s} size={32} />
-      <div className="min-w-0 flex-1">
-        <div className="phone:text-base phone:leading-6 line-clamp-2 text-sm leading-5 [overflow-wrap:anywhere]">
-          <b className="font-[650]">{s.name}</b>
-          <span className="text-muted-foreground"> · {roleLabel(s.role)}</span>
-        </div>
-        <div className="text-muted-foreground phone:text-base phone:leading-6 mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs leading-[18px]">
-          <StateBadge tone={tone}>{staffStatusText(s)}</StateBadge>
-          {meta && <span className="line-clamp-2 min-w-0 [overflow-wrap:anywhere]">{meta}</span>}
-        </div>
+      <Face staff={s} size={28} />
+      <div className="phone:text-base phone:leading-6 min-w-0 flex-1 truncate text-sm leading-5">
+        <b className="font-[650]">{s.name}</b>
+        <span className="text-muted-foreground"> · {roleLabel(s.role)}</span>
+        {/* 하는 일: 화면 읽기용 (보이는 줄은 한 줄로 압축, 마우스는 title) */}
+        {meta && <span className="sr-only">, {meta}</span>}
       </div>
+      <StateBadge tone={tone} className="shrink-0">
+        {staffStatusText(s)}
+      </StateBadge>
     </>
   )
-  const cls = cn('flex min-h-16 w-full min-w-0 items-start gap-3 border-t border-(--line) px-4 py-3 text-left first:border-t-0', isSelected ? 'bg-(--sel)' : 'bg-(--surface)')
-  if (!onClick) return <div className={cls}>{body}</div>
+  const cls = cn('flex min-h-11 w-full min-w-0 items-center gap-2.5 border-t border-(--line) px-4 py-1.5 text-left first:border-t-0', isSelected ? 'bg-(--sel)' : 'bg-(--surface)')
+  if (!onClick)
+    return (
+      <div className={cls} title={meta || undefined}>
+        {body}
+      </div>
+    )
   return (
-    <button type="button" onClick={onClick} aria-current={isSelected ? 'true' : undefined} className={cn(cls, !isSelected && 'hover:bg-(--fill)', 'focus-visible:outline-3 focus-visible:outline-(--focus) focus-visible:-outline-offset-3 focus-visible:outline-solid')}>
+    <button type="button" onClick={onClick} title={meta || undefined} aria-current={isSelected ? 'true' : undefined} className={cn(cls, !isSelected && 'hover:bg-(--fill)', 'focus-visible:outline-3 focus-visible:outline-(--focus) focus-visible:-outline-offset-3 focus-visible:outline-solid')}>
       {body}
     </button>
   )
 }
 
-/**
- * 확인 필요 줄 안 승인 카드 (시안 askCard): 승인 대기 · 기다린 시간 → 요청 제목 → 영향 한 줄 → [반려][승인] → 결재함에서 자세히 보기.
- * 승인·반려는 결재함과 같은 useDecide(처리 중 → 완료면 카드가 사라짐, 실패면 다시 누르게). 질문은 여기서 답하지 않고 결재함으로
- */
-function AskCard({ approval: a, more, now }: { approval: Approval; more: number; now: number }) {
-  const { isBusy, isDone, isFailed, decide } = useDecide(a.id)
-  if (isDone) return null
-  const isQuestion = Boolean(a.questions)
-  const title = isQuestion ? (a.questions?.[0]?.question ?? '') : maskSecrets(approvalHeadline(a))
-  return (
-    <div className="mx-4 mb-3 flex flex-col gap-2 rounded-(--r-card) bg-(--surface) p-3 shadow-[inset_0_0_0_2px_#E7B949]">
-      <div className="text-muted-foreground phone:text-base flex flex-wrap items-center gap-2 text-xs">
-        <StatusBadge tone="wait" icon={<ToneMark tone="wait" />}>
-          {t(isQuestion ? 'pending.badge.question' : 'pending.badge.approval')}
-        </StatusBadge>
-        <span>{t('pending.meta.waited', { dur: fmtDur(now - a.createdAt) })}</span>
-        {more > 0 && <span>· {t('v3office.ask.more', { n: more })}</span>}
-      </div>
-      <b className="phone:text-base text-sm leading-5 [overflow-wrap:anywhere]">{title}</b>
-      {!isQuestion && <ImpactLine items={impactShortItems(approvalImpact(a))} />}
-      {isFailed && (
-        <p role="alert" className="phone:text-base m-0 text-xs text-(--err)">
-          {t('v3office.ask.failed')}
-        </p>
-      )}
-      {!isQuestion && (
-        <div className="flex flex-wrap gap-2 [&>*]:flex-[1_1_auto]">
-          <Button variant="secondary" disabled={isBusy} onClick={() => void decide(false)}>
-            {t('inbox.reject')}
-          </Button>
-          <Button disabled={isBusy} aria-busy={isBusy} onClick={() => void decide(true)}>
-            {isFailed ? <RotateCcwIcon /> : <CheckIcon />}
-            {isBusy ? t('approval.processing') : t('inbox.approve')}
-          </Button>
-        </div>
-      )}
-      <MoreLink onClick={() => useOffice.getState().openApprovalInInbox(a.id)} className="self-start py-1">
-        {t(isQuestion ? 'v3office.ask.answerInInbox' : 'v3office.ask.inInbox')} ›
-      </MoreLink>
-    </div>
-  )
-}
-
 /** 넓은 PC 오른쪽: 고른 직원 요약 (고른 직원이 없으면 먼저 볼 직원 — 확인 필요 → 문제 → 일하는 중) */
-export function OfficeAside({ className }: { className?: string }) {
+export function OfficeAside({ className, onAction }: { className?: string; /** 버튼을 누른 뒤 (띄운 [상세·오늘]을 닫는다) */ onAction?: () => void }) {
   const staff = useOfficeStaff()
   const tasks = useOffice((s) => s.tasks)
   const selectedId = useOffice((s) => s.selectedId)
@@ -308,8 +279,21 @@ export function OfficeAside({ className }: { className?: string }) {
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Button onClick={() => select(s.id)}>{t('v3office.aside.openChat')}</Button>
-          <Button variant="secondary" onClick={() => openNewTask({ assigneeId: s.id })}>
+          <Button
+            onClick={() => {
+              select(s.id)
+              onAction?.()
+            }}
+          >
+            {t('v3office.aside.openChat')}
+          </Button>
+          <Button
+            variant="secondary"
+            onClick={() => {
+              openNewTask({ assigneeId: s.id })
+              onAction?.()
+            }}
+          >
             {t('v3office.aside.assign')}
           </Button>
         </div>
@@ -320,7 +304,13 @@ export function OfficeAside({ className }: { className?: string }) {
           <ToneMark tone="ok" className="text-(--ok)" />
           {t('v3office.aside.doneToday', { n: doneToday })}
         </p>
-        <MoreLink onClick={() => setView('gallery')} className="self-start">
+        <MoreLink
+          onClick={() => {
+            setView('gallery')
+            onAction?.()
+          }}
+          className="self-start"
+        >
           {t('v3office.aside.results')} ›
         </MoreLink>
       </Pane>

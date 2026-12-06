@@ -14,7 +14,7 @@ const keepFocus = (e: MouseEvent) => (e.target as HTMLElement).closest('button')
  * 바깥을 누르거나 Esc(안드로이드 뒤로 가기도 Esc로 온다)로 닫는다. 안에는 기존 버튼·부품을 그대로 넣는다.
  * 열 때 버튼 쪽(아래로 열면 위, 위로 열면 아래 · 가로는 버튼 가운데)에서 92→100%로 펼쳐지고, 닫을 때 같은 곳으로 줄며 사라진다(index.css .mo-menu)
  */
-export function PopMenu({ icon, label, hasDot, opens = 'up', className, buttonClassName, children }: { icon: ReactNode; label: string; hasDot?: boolean; opens?: 'up' | 'down'; className?: string; /** 아이콘 대신 글자·얼굴을 담는 버튼(세로 폰 방 이름 ▾ 등) */ buttonClassName?: string; children: (close: () => void) => ReactNode }) {
+export function PopMenu({ icon, label, hasDot, opens = 'up', className, buttonClassName, menuWidth = MENU_WIDTH, children }: { icon: ReactNode; label: string; hasDot?: boolean; opens?: 'up' | 'down'; className?: string; /** 아이콘 대신 글자·얼굴을 담는 버튼(세로 폰 방 이름 ▾ 등) */ buttonClassName?: string; /** 버튼 목록보다 넓은 내용(사무실 상세·오늘 요약 등) */ menuWidth?: number; children: (close: () => void) => ReactNode }) {
   const [isOpen, setIsOpen] = useState(false)
   const [style, setStyle] = useState<CSSProperties | null>(null)
   const ref = useRef<HTMLDivElement>(null)
@@ -26,13 +26,13 @@ export function PopMenu({ icon, label, hasDot, opens = 'up', className, buttonCl
     const place = () => {
       const rect = ref.current?.getBoundingClientRect()
       if (!rect) return
-      const pos = menuPosition(rect, opens, { width: window.innerWidth, height: window.innerHeight })
+      const pos = menuPosition(rect, opens, { width: window.innerWidth, height: window.innerHeight }, Math.min(menuWidth, window.innerWidth - 16))
       setStyle({ ...pos, transformOrigin: `${rect.left + rect.width / 2 - pos.left}px ${opens === 'up' ? '100%' : '0'}` })
     }
     place()
     window.addEventListener('resize', place)
     return () => window.removeEventListener('resize', place)
-  }, [isOpen, opens])
+  }, [isOpen, opens, menuWidth])
   useEffect(() => {
     if (!isOpen) return
     const onDown = (e: PointerEvent) => {
@@ -58,7 +58,7 @@ export function PopMenu({ icon, label, hasDot, opens = 'up', className, buttonCl
         style &&
         createPortal(
           // 안드로이드 뒤로 가기가 열린 대화상자처럼 찾아 Esc로 닫게 role·data-state를 단다 (닫히는 중엔 closed라 찾지 않는다)
-          <div ref={menuRef} role="dialog" data-state={exit.state} aria-label={label} onMouseDown={keepFocus} style={{ ...style, width: MENU_WIDTH }} className="mo-menu glass-menu text-popover-foreground fixed z-50 flex flex-col gap-0.5 overflow-y-auto rounded-xl p-1.5">
+          <div ref={menuRef} role="dialog" data-state={exit.state} aria-label={label} onMouseDown={keepFocus} style={{ ...style, width: Math.min(menuWidth, window.innerWidth - 16) }} className="mo-menu glass-menu text-popover-foreground fixed z-50 flex flex-col gap-0.5 overflow-y-auto rounded-xl p-1.5">
             {children(close)}
           </div>,
           document.body,

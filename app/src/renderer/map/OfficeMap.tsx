@@ -1,11 +1,13 @@
-// 사무실 보기 — 시안 report/a/office.js (dev-plan §3 'office').
-// 지도 칸(층 칩 줄 + 회사 레벨 줄 + 지도 + 조작 안내·범례) + 오른쪽 직원 목록(확인 필요 줄 안에서 바로 승인·반려) + 넓은 PC 고른 직원 요약.
-// 폰: 지도(가로 꽉) → 직원 목록 1칸 / 태블릿: 지도 + 목록 280 / PC: 지도 + 목록 320 (+ 넓으면 요약 260).
+// 사무실 보기 — A안 (대표 결정 12-06, 시안 renewal/office-view/mockup-v3.html). 화면 높이를 꽉 채우고 페이지는 길어지지 않는다.
+// 지도 카드(층 칩 줄 + 회사 레벨 줄 + 지도(남는 폭·높이 전부) + 범례) + 오른쪽 높이 고정 직원 칸(목록만 칸 안에서 스크롤).
+// 폰·좁은 창: 지도 카드(지도 160) → 남은 높이를 직원 칸이 쓴다 / 그보다 넓으면: 지도 + 직원 칸 290~310 / 넓은 PC(창 약 1600~): + 고른 직원 요약 260.
+// 요약이 세 번째 칸에 없을 때는 머리(폰은 직원 칸 머리)의 [상세·오늘]로 띄운다.
 // 건물 밖(외관)은 안내 상자 + [다음 확장 보기][들어가기], 꾸미기는 목록 자리를 서랍이 대신한다(폰은 아래 판).
 // 지도를 못 그리면 지도 칸만 덮개 + [다시 시도], 직원 목록은 그대로 쓴다
 import { useEffect, useMemo, useRef, useState, type MouseEvent, type PointerEvent, type RefObject } from 'react'
-import { ChevronLeftIcon, LockIcon, MaximizeIcon, MinusIcon, PencilIcon, PlusIcon, RotateCcwIcon, UserPlusIcon, UsersIcon } from 'lucide-react'
+import { ChevronLeftIcon, LockIcon, MaximizeIcon, MinusIcon, PanelRightIcon, PencilIcon, PlusIcon, RotateCcwIcon, UserPlusIcon, UsersIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { PopMenu } from '@/components/pop-menu'
 import { filterPillClass } from '@/components/ui/filter-pill'
 import { Page } from '@/components/ui/page'
 import { Segmented } from '@/components/ui/segmented'
@@ -73,11 +75,12 @@ const ZOOM_STEP = 1.25
 /** 이만큼(CSS px) 움직여야 끌기로 본다 (그 전에 떼면 누르기) */
 const DRAG_PX = 8
 
-/** 지도 위 오른쪽 아래 확대·축소·전체 보기 (PC 40px). 폰은 지도 아래 줄(ZoomRow)이 대신한다 — 지도 위 말풍선·고른 물건을 덮지 않게 */
+/** 지도 위 오른쪽 아래 확대·축소·전체 보기 (40px) — 폰도 지도 위에 둔다 (A안: 지도 아래 줄을 없애 지도 카드를 첫 화면에 넣는다).
+ * 좁은 한 칸(지도 160)은 가로 한 줄 — 세로면 오른쪽 위 내보내기 단추와 겹친다 */
 function ZoomButtons({ zoom, isDisabled }: { zoom: RefObject<ZoomHandle | null>; isDisabled?: boolean }) {
   const btn = 'flex size-10 items-center justify-center rounded-full text-foreground hover:bg-(--fill) disabled:opacity-50'
   return (
-    <div role="group" aria-label={t('v3office.zoom.group')} className="phone:hidden absolute right-2 bottom-2 z-10 flex flex-col gap-1 rounded-(--r-in) bg-(--surface) p-1 shadow-[0_2px_8px_rgba(0,0,0,.18)]">
+    <div role="group" aria-label={t('v3office.zoom.group')} className="absolute right-2 bottom-2 z-10 flex flex-col gap-1 @max-[639px]/page:flex-row rounded-(--r-in) bg-(--surface) p-1 shadow-[0_2px_8px_rgba(0,0,0,.18)]">
       <button type="button" disabled={isDisabled} onClick={() => zoom.current?.zoom(ZOOM_STEP)} className={btn} aria-label={t('v3office.zoom.in')}>
         <PlusIcon className="size-5" />
       </button>
@@ -85,25 +88,6 @@ function ZoomButtons({ zoom, isDisabled }: { zoom: RefObject<ZoomHandle | null>;
         <MinusIcon className="size-5" />
       </button>
       <button type="button" disabled={isDisabled} onClick={() => zoom.current?.fit()} className={btn} aria-label={t('v3office.zoom.fit')} title={t('v3office.zoom.fit')}>
-        <MaximizeIcon className="size-5" />
-      </button>
-    </div>
-  )
-}
-
-/** 폰: 지도 아래 한 줄 '지도 크기' + 48px 버튼 셋 */
-function ZoomRow({ zoom, isDisabled }: { zoom: RefObject<ZoomHandle | null>; isDisabled?: boolean }) {
-  const btn = 'flex size-12 shrink-0 items-center justify-center rounded-full bg-(--fill) text-foreground disabled:opacity-50'
-  return (
-    <div role="group" aria-label={t('v3office.zoom.group')} className="phone:flex hidden min-w-0 items-center gap-2">
-      <span className="text-muted-foreground flex-1 text-base leading-6">{t('v3office.zoom.group')}</span>
-      <button type="button" disabled={isDisabled} onClick={() => zoom.current?.zoom(ZOOM_STEP)} className={btn} aria-label={t('v3office.zoom.in')}>
-        <PlusIcon className="size-5" />
-      </button>
-      <button type="button" disabled={isDisabled} onClick={() => zoom.current?.zoom(1 / ZOOM_STEP)} className={btn} aria-label={t('v3office.zoom.out')}>
-        <MinusIcon className="size-5" />
-      </button>
-      <button type="button" disabled={isDisabled} onClick={() => zoom.current?.fit()} className={btn} aria-label={t('v3office.zoom.fit')}>
         <MaximizeIcon className="size-5" />
       </button>
     </div>
@@ -410,13 +394,14 @@ function LevelRow({ isNextOpen, onToggleNext }: { isNextOpen: boolean; onToggleN
       </b>
       {!isMax && (
         // 칸이 좁으면 막대가 먼저 줄어든다 (최소 24)
-        <div role="progressbar" aria-label={t('v3office.lv.progress')} aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} className="h-1.5 w-[72px] min-w-6 shrink overflow-hidden rounded-full bg-(--fill)">
+        <div role="progressbar" aria-label={t('v3office.lv.progress')} aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} className="h-1.5 w-[72px] min-w-6 shrink overflow-hidden rounded-full bg-(--fill) @max-[639px]/page:hidden">
           <i className="bg-primary block h-full" style={{ width: `${pct}%` }} />
         </div>
       )}
       {/* '다음 확장까지 …'와 [다음 확장 보기]는 한 덩어리 — 넘치면 둘이 같이 다음 줄로 가고 글자 중간에서 꺾이지 않는다 (시안 office 레벨 줄) */}
       <span className="inline-flex flex-wrap items-center gap-x-2">
-        <span className="whitespace-nowrap">{isMax ? t('v3office.lv.max') : t('v3office.lv.left', { xp: Math.max(0, company.nextXp - company.xp).toLocaleString() })}</span>
+        {/* 좁은 한 칸 배치는 막대·남은 경험치 글을 빼 한 줄로 (직원 칸 자리를 남긴다 — 자세한 것은 [다음 확장 보기]) */}
+        <span className={cn('whitespace-nowrap', !isMax && '@max-[639px]/page:hidden')}>{isMax ? t('v3office.lv.max') : t('v3office.lv.left', { xp: Math.max(0, company.nextXp - company.xp).toLocaleString() })}</span>
         {!isMax && (
           <button type="button" aria-expanded={isNextOpen} onClick={onToggleNext} className="text-primary phone:min-h-12 phone:text-base cursor-pointer bg-transparent text-[13px] font-semibold whitespace-nowrap hover:underline">
             {t('v3office.lv.next')}
@@ -459,14 +444,14 @@ function FloorMini() {
 }
 
 /** 지도 아래: 조작 안내 한 줄 + 범례(상태별 수 · 회의 · 누르면 직원 패널) */
-function MapFoot() {
+function MapFoot({ className }: { className?: string }) {
   const staff = useOfficeStaff()
   const running = useOffice((s) => s.meetings.find(isMeetingLive))
   const c = toneCounts(staff)
   const item = 'inline-flex items-center gap-1'
   return (
-    <div className="text-muted-foreground phone:text-base phone:leading-6 flex flex-col gap-1 text-xs leading-[18px]">
-      <p className="m-0">{IS_TOUCH ? t('v3office.gest.touch') : t('v3office.gest.desktop', { mod: MOD_KEY })}</p>
+    <div className={cn('text-muted-foreground phone:text-base phone:leading-6 flex flex-col gap-1 text-xs leading-[18px]', className)}>
+      <p className="m-0 @max-[639px]/page:hidden">{IS_TOUCH ? t('v3office.gest.touch') : t('v3office.gest.desktop', { mod: MOD_KEY })}</p>
       <div className="flex flex-wrap gap-x-3 gap-y-1">
         {c.err > 0 && (
           <span className={cn(item, 'text-(--err)')}>
@@ -483,7 +468,7 @@ function MapFoot() {
           <ToneMark tone="neutral" /> {t('v3office.legend.idle', { n: c.neutral })}
         </span>
         {running && <span className={cn(item, running.status === 'waiting' ? 'text-(--wait)' : 'text-primary')}>{running.status === 'waiting' ? t('v3office.meeting.waiting') : t('v3office.meeting.running', { topic: running.topic })}</span>}
-        <span>{t('v3office.legend.tip')}</span>
+        <span className="@max-[639px]/page:hidden">{t('v3office.legend.tip')}</span>
       </div>
     </div>
   )
@@ -514,9 +499,9 @@ function EmptyStage() {
 /** 지도 덮개: 지도를 그리지 못했을 때 (직원 목록은 그대로) */
 function MapCover({ failedAt, onRetry }: { failedAt: number; onRetry: () => void }) {
   return (
-    <div role="alert" className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-2 bg-(--surface-2)/90 p-4 text-center">
+    <div role="alert" className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-2 bg-(--surface-2)/90 p-4 text-center @max-[639px]/page:gap-1 @max-[639px]/page:p-2">
       <b className="text-base leading-6">! {t('v3office.fail.title')}</b>
-      <span className="text-muted-foreground phone:text-base text-[13px] leading-5">{t('v3office.fail.desc', { time: hhmm(failedAt) })}</span>
+      <span className="text-muted-foreground phone:text-base text-[13px] leading-5 @max-[639px]/page:hidden">{t('v3office.fail.desc', { time: hhmm(failedAt) })}</span>
       <Button onClick={onRetry}>
         <RotateCcwIcon /> {t('v3office.retry')}
       </Button>
@@ -524,8 +509,31 @@ function MapCover({ failedAt, onRetry }: { failedAt: number; onRetry: () => void
   )
 }
 
+/** 칸 나누기: 좁으면 지도 카드(제 높이) 아래 직원 칸이 남은 높이를 쓴다. 넓으면 한 줄 — 칸 높이가 모두 같고, 창이 아주 낮으면 본문이 스크롤한다 */
 const GRID =
-  'grid grid-cols-1 items-start gap-4 @min-[640px]/page:grid-cols-[minmax(0,1fr)_280px] @min-[900px]/page:grid-cols-[minmax(0,1fr)_320px] @min-[900px]/page:gap-6 @min-[1150px]/page:grid-cols-[minmax(0,1fr)_320px_260px]'
+  'grid min-h-0 flex-1 grid-cols-1 grid-rows-[auto_minmax(200px,1fr)] gap-4 @min-[640px]/page:min-h-[480px] @min-[640px]/page:grid-cols-[minmax(0,1fr)_290px] @min-[640px]/page:grid-rows-[minmax(0,1fr)] @min-[1200px]/page:grid-cols-[minmax(0,1fr)_310px] @min-[1320px]/page:grid-cols-[minmax(0,1fr)_310px_260px]'
+/** 세 번째 칸(고른 직원 요약)이 보이는 폭 — 이보다 좁으면 [상세·오늘]로 띄운다 */
+const ASIDE_HIDDEN = '@min-[1320px]/page:hidden'
+
+/** [상세·오늘]: 고른 직원 요약 + 오늘 사무실을 띄운다 (넓은 PC는 세 번째 칸에 늘 보여 숨긴다) */
+function AsideMenu({ className, buttonClassName }: { className?: string; buttonClassName?: string }) {
+  return (
+    <PopMenu
+      opens="down"
+      label={t('v3office.asideOpen')}
+      menuWidth={300}
+      className={cn(ASIDE_HIDDEN, className)}
+      buttonClassName={cn('size-auto h-10 gap-1.5 px-4', buttonClassName)}
+      icon={
+        <>
+          <PanelRightIcon /> {t('v3office.asideOpen')}
+        </>
+      }
+    >
+      {(close) => <OfficeAside className="flex flex-col p-1" onAction={close} />}
+    </PopMenu>
+  )
+}
 
 export function OfficeMap() {
   const isLoaded = useOffice((s) => s.isLoaded)
@@ -539,7 +547,6 @@ export function OfficeMap() {
   const company = useOffice((s) => s.company)
   const level = useViewLevel()
   const staff = useOfficeStaff()
-  const hasWaiting = staff.some((s) => s.approvals.length > 0 || s.status === 'waiting')
   const hasMap = isLoaded && staff.length > 0
   const [isStageReady, setStageReady] = useState(false)
   const [failedAt, setFailedAt] = useState<number | null>(null)
@@ -604,6 +611,7 @@ export function OfficeMap() {
 
   const actions = (
     <>
+      {hasMap && <AsideMenu />}
       <Button variant="secondary" onClick={() => setView('dashboard')}>
         <UsersIcon /> {t('v3office.toStaffList')}
       </Button>
@@ -617,17 +625,17 @@ export function OfficeMap() {
   function stageBox() {
     if (!isLoaded)
       return (
-        <Pane pad aria-hidden className="flex flex-col gap-3">
+        <Pane aria-hidden className="flex flex-1 flex-col gap-3 p-3">
           <div className="flex gap-2">
             <span className="block h-10 w-24 rounded-(--r-pill) bg-(--surface-2)" />
             <span className="block h-10 w-24 rounded-(--r-pill) bg-(--surface-2)" />
           </div>
-          <span className="block aspect-[16/10] w-full rounded-(--r-in) bg-(--surface-2)" />
+          <span className="block min-h-[200px] w-full flex-1 rounded-(--r-in) bg-(--surface-2) @max-[639px]/page:h-[160px] @max-[639px]/page:min-h-0 @max-[639px]/page:flex-none" />
         </Pane>
       )
     if (!hasMap) return <EmptyStage />
     return (
-      <Pane pad aria-label={isInsideWanted ? t('v3office.mapLabel') : t('v3office.exteriorLabel')} className="flex flex-col gap-3" data-tour="hud">
+      <Pane aria-label={isInsideWanted ? t('v3office.mapLabel') : t('v3office.exteriorLabel')} className="flex flex-1 flex-col gap-3 p-3 @min-[640px]/page:min-h-0 @max-[639px]/page:gap-2" data-tour="hud">
         {isInsideWanted ? (
           <>
             <FloorRow />
@@ -636,13 +644,22 @@ export function OfficeMap() {
             <FloorMini />
           </>
         ) : (
-          <div className="flex flex-col gap-0.5 rounded-(--r-in) bg-(--surface-2) px-3 py-2.5">
-            <b className="text-lg leading-[26px]">{t('v3office.out.title', { level: company.level, title: levelTitle(company.level, company.title) })}</b>
-            <span className="text-muted-foreground phone:text-base text-[13px] leading-5">{t('v3office.out.desc', { floors: officeOf(level).floors })}</span>
+          <div className="flex shrink-0 flex-col gap-0.5 rounded-(--r-in) bg-(--surface-2) px-3 py-2.5 @max-[639px]/page:py-1.5">
+            <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-2">
+              <b className="text-lg leading-[26px]">{t('v3office.out.title', { level: company.level, title: levelTitle(company.level, company.title) })}</b>
+              {/* 좁은 한 칸 배치: 설명 줄 대신 '다음 확장 보기'를 제목 옆 글자 단추로 (지도 아래 줄을 한 줄로 줄여 직원 칸 자리를 만든다) */}
+              {company.level < MAX_LEVEL && (
+                <button type="button" aria-expanded={isNextOpen} onClick={() => setIsNextOpen((v) => !v)} className="text-primary phone:min-h-12 phone:text-base min-h-9 cursor-pointer bg-transparent text-[13px] font-semibold hover:underline @min-[640px]/page:hidden">
+                  {t('v3office.lv.next')} ›
+                </button>
+              )}
+            </div>
+            <span className="text-muted-foreground phone:text-base text-[13px] leading-5 @max-[639px]/page:hidden">{t('v3office.out.desc', { floors: officeOf(level).floors })}</span>
           </div>
         )}
         {isInsideWanted && !isStageReady && failedAt === null && <LoadingNote text={t('v3office.loading')} />}
-        <div className="relative aspect-[16/10] max-h-[72vh] min-h-[240px] w-full min-w-0 overflow-hidden rounded-(--r-in) bg-[#1b1e25]">
+        {/* 지도는 카드의 남는 높이를 다 쓴다 (좁은 한 칸 배치는 160 고정 — 그 아래 직원 칸이 첫 화면에 들어오게) */}
+        <div className="relative min-h-[200px] w-full min-w-0 flex-1 overflow-hidden rounded-(--r-in) bg-[#1b1e25] @max-[639px]/page:h-[160px] @max-[639px]/page:min-h-0 @max-[639px]/page:flex-none">
           <div ref={hostRef} className="absolute inset-0 touch-none overflow-hidden" />
           {!isInside && <OfficeExterior zoomRef={zoomRef} />}
           <RecordingFrame />
@@ -657,14 +674,14 @@ export function OfficeMap() {
           <ZoomButtons zoom={zoomRef} isDisabled={isFailedInside || isRecording} />
           {isFailedInside && <MapCover failedAt={failedAt} onRetry={handleRetry} />}
         </div>
-        <ZoomRow zoom={zoomRef} isDisabled={isFailedInside} />
-        <MapFoot />
-        {!isInsideWanted && (
-          <>
-            {isNextOpen && <NextBox />}
-            <div className="flex flex-wrap justify-end gap-2 phone:[&>*]:flex-[1_1_100%]">
+        {!isInsideWanted && isNextOpen && <NextBox />}
+        {/* 범례와 밖 화면 버튼은 한 줄 (좁으면 버튼이 다음 줄 오른쪽으로) */}
+        <div className="flex min-w-0 shrink-0 flex-wrap items-center justify-end gap-x-3 gap-y-2">
+          <MapFoot className="min-w-0 flex-[1_1_16rem] @max-[639px]/page:flex-[1_1_10rem]" />
+          {!isInsideWanted && (
+            <div className="flex flex-wrap justify-end gap-2">
               {company.level < MAX_LEVEL && (
-                <Button variant="secondary" aria-expanded={isNextOpen} onClick={() => setIsNextOpen((v) => !v)}>
+                <Button variant="secondary" aria-expanded={isNextOpen} onClick={() => setIsNextOpen((v) => !v)} className="@max-[639px]/page:hidden">
                   {t('v3office.lv.next')}
                 </Button>
               )}
@@ -677,16 +694,16 @@ export function OfficeMap() {
                 {t('v3office.out.enter')}
               </Button>
             </div>
-          </>
-        )}
+          )}
+        </div>
       </Pane>
     )
   }
 
   return (
     // 폰: 머리 버튼 줄을 그리지 않아 지도 칸이 맨 위 (시안 office-outside-390). 직원 목록은 더보기 › 직원·조직, 새 직원은 그 화면 위 막대 ＋
-    <Page title={t('v3office.title')} description={description} actions={actions} isPhoneHeadHidden>
-      <div className="flex flex-col gap-4">
+    <Page title={t('v3office.title')} description={description} actions={actions} fill className="phone:pt-2 phone:pb-2 flex min-h-0 flex-col gap-4 overflow-y-auto overscroll-contain pb-6" isPhoneHeadHidden>
+      <>
         {isFailedInside && (
           <Banner
             tone="err"
@@ -699,18 +716,34 @@ export function OfficeMap() {
             }
           />
         )}
-        <div className={GRID}>
-          <div className="flex min-w-0 flex-col gap-4">
-            {stageBox()}
-            {hasMap && <OfficeAside className="phone:hidden hidden grid-cols-2 @min-[640px]/page:grid @min-[1150px]/page:hidden" />}
+        <div className={cn(GRID, !hasMap && 'grid-rows-[auto]')}>
+          <div className="flex min-w-0 flex-col @min-[640px]/page:min-h-0">{stageBox()}</div>
+          <div className="flex min-h-0 min-w-0 flex-col gap-4">
+            {/* 자리 부족 띠: 좁은 한 칸 배치는 직원 칸을 줄이지 않게 목록 맨 끝(내려서 봄)으로 옮긴다 */}
+            <div className="empty:hidden @max-[639px]/page:hidden">
+              <SeatShortBand />
+            </div>
+            {isDecorating && isInside ? (
+              <div className="flex min-h-0 flex-1 flex-col @min-[640px]/page:*:max-h-full">
+                <DecorDrawer />
+              </div>
+            ) : (
+              // 폰은 머리 버튼 줄이 없어 [상세·오늘]을 직원 칸 머리에 둔다
+              <OfficeStaffList
+                isLoading={!isLoaded}
+                className="flex-1"
+                headExtra={hasMap ? <AsideMenu className="phone:block hidden" buttonClassName={cn(filterPillClass(), 'phone:min-h-10')} /> : undefined}
+                footer={
+                  <div className="p-3 empty:hidden @min-[640px]/page:hidden">
+                    <SeatShortBand />
+                  </div>
+                }
+              />
+            )}
           </div>
-          <div className={cn('flex min-w-0 flex-col gap-4', hasWaiting && !isDecorating && 'phone:order-first')}>
-            <SeatShortBand />
-            {isDecorating && isInside ? <DecorDrawer /> : <OfficeStaffList isLoading={!isLoaded} />}
-          </div>
-          {hasMap && <OfficeAside className="hidden flex-col @min-[1150px]/page:flex" />}
+          {hasMap && <OfficeAside className="hidden min-h-0 flex-col overflow-y-auto @min-[1320px]/page:flex" />}
         </div>
-      </div>
+      </>
     </Page>
   )
 }
