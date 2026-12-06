@@ -586,15 +586,15 @@ export function ReservationCards({ room }: { room: string | undefined }) {
     act(r.id, 'cancel')
   }
   // 폰은 누르는 칸 44px 이상·글자 14, 카드는 줄을 넘겨 버튼을 아래로
-  const btn = 'rounded-md border px-2 py-0.5 text-[11px] text-muted-foreground hover:bg-accent hover:text-foreground shrink-0 max-md:min-h-11 max-md:px-3 max-md:text-sm'
-  const primary = 'bg-primary text-primary-foreground hover:bg-primary/90 rounded-md px-2 py-0.5 text-[11px] font-medium shrink-0 max-md:min-h-11 max-md:px-3 max-md:text-sm'
+  const btn = 'glass-field text-foreground min-h-7 rounded-full px-3 text-[11px] font-medium shrink-0 max-md:min-h-11 max-md:px-4 max-md:text-sm'
+  const primary = 'lg-primary min-h-7 rounded-full px-3 text-[11px] font-semibold shrink-0 max-md:min-h-11 max-md:px-4 max-md:text-sm'
   return (
     <div className="mx-auto mb-2 flex max-w-3xl flex-col gap-1.5">
       {items.map((r) => {
         const when = r.kind === 'once' ? fmtDate(r.at ?? 0, { ...TIME_FMT, weekday: 'short' }) : repeatLabel(r)
         if (r.isMissed)
           return (
-            <div key={r.id} className="border-status-waiting/50 bg-status-waiting/10 flex flex-wrap items-center gap-2 rounded-lg border px-2.5 py-1.5 text-xs">
+            <div key={r.id} className="lg-plate flex flex-wrap items-center gap-2 rounded-2xl px-3.5 py-2 text-xs [--lg-tint:color-mix(in_srgb,var(--status-waiting)_9%,transparent)]">
               <span className="text-status-waiting shrink-0 text-[11px] font-semibold"><IconText text={t('chat.reserve.missed', { when: fmtDate(r.missedAt ?? r.at ?? 0, TIME_FMT) })} size={12} /></span>
               <span className="min-w-0 flex-1 truncate">{r.text}</span>
               <span className="text-muted-foreground basis-full text-[11px]">{t('chat.reserve.missedAsk')}</span>
@@ -603,7 +603,7 @@ export function ReservationCards({ room }: { room: string | undefined }) {
             </div>
           )
         return (
-          <div key={r.id} className={cn('border-primary/45 bg-primary/5 flex items-center gap-2 rounded-lg border px-2.5 py-1.5 text-xs max-md:flex-wrap max-md:text-sm', !r.enabled && 'opacity-60')}>
+          <div key={r.id} className={cn('lg-plate flex items-center gap-2 rounded-2xl px-3.5 py-2 text-xs max-md:flex-wrap max-md:text-sm [--lg-tint:color-mix(in_srgb,var(--primary)_7%,transparent)]', !r.enabled && 'opacity-60')}>
             <span className="text-primary shrink-0 text-[11px] font-semibold">
               <DuoIcon name={r.kind === 'once' ? 'schedule' : 'repeat'} size={13} className="mr-1" />{when}
               {!r.enabled && ` · ${t('chat.reserve.paused')}`}

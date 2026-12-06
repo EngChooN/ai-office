@@ -116,7 +116,7 @@ export function SlashMenu({ query, items, active, onPick, note, emptyText, class
     listRef.current?.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest' })
   }, [active])
   return (
-    <div ref={listRef} role="listbox" className={cn('bg-popover flex max-h-64 flex-col overflow-y-auto rounded-lg border p-1 text-xs shadow-lg', className)}>
+    <div ref={listRef} role="listbox" className={cn('glass-menu flex max-h-64 flex-col overflow-y-auto rounded-xl p-1 text-xs', className)}>
       {note && <span className="text-muted-foreground px-2 pt-1 text-[10px]">{note}</span>}
       {blocked && <span className="text-status-waiting p-2">{t('slash.blocked', { name: blocked })}</span>}
       {items === null && <span className="text-muted-foreground p-2">{t('slashMenu.loading')}</span>}

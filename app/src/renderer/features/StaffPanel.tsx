@@ -1172,7 +1172,7 @@ function PanelBody({ staff, width, onResize }: { staff: Staff; width: number; on
                             </>
                           }
                           className="mr-1.5 mb-1.5 phone:mr-1 phone:mb-1"
-                          buttonClassName={cn('h-8 w-auto gap-0.5 rounded-full px-2.5 text-xs font-semibold whitespace-nowrap hover:bg-(--fill-hover) phone:h-10 phone:px-3 phone:text-sm', sendMode === 'now' ? 'bg-(--wait-bg) text-(--wait)' : 'bg-(--surface) text-foreground phone:bg-transparent phone:text-muted-foreground')}
+                          buttonClassName={cn('h-8 w-auto gap-0.5 rounded-full px-2.5 text-xs font-semibold whitespace-nowrap hover:bg-(--fill-hover) phone:h-10 phone:px-3 phone:text-sm', sendMode === 'now' ? 'bg-(--wait-bg) text-(--wait)' : 'lg-chip text-foreground phone:bg-transparent phone:text-muted-foreground')}
                         >
                           {(close) =>
                             (['after', 'now'] as const).map((m) => (

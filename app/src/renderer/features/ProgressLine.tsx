@@ -1,4 +1,5 @@
 import type { Staff, StaffProgress } from '@shared/types'
+import { ChevronDownIcon } from 'lucide-react'
 import { PROGRESS_LABEL, PROGRESS_STATUS } from '@shared/progressView'
 import { t } from '@shared/i18n'
 import { cn } from '@/lib/utils'
@@ -71,7 +72,7 @@ const WAITING_OPEN_MAX = 3
  */
 export function WaitingCards({ items, className }: { items: readonly WaitingItem[]; className?: string }) {
   const cards = items.map((w) => (
-    <li key={w.id} className="group border-status-waiting/40 bg-status-waiting/10 flex min-w-0 items-start gap-2 rounded-lg border px-3 py-2">
+    <li key={w.id} className="group lg-plate flex min-w-0 items-start gap-2 rounded-2xl px-3.5 py-2.5 [--lg-tint:color-mix(in_srgb,var(--status-waiting)_9%,transparent)]">
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className="text-status-waiting flex items-center gap-1.5 text-[11px] font-medium">
           <span className="bg-status-waiting size-1.5 shrink-0 rounded-full" />
@@ -82,20 +83,25 @@ export function WaitingCards({ items, className }: { items: readonly WaitingItem
         </p>
       </div>
       <div className="flex shrink-0 items-center gap-1 opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100">
-        <button type="button" onClick={() => void window.office.waitingAction(w.staffId, w.id, 'now')} className="bg-primary text-primary-foreground hover:bg-primary/90 rounded-md px-2 py-1 text-[11px] font-medium">
+        <button type="button" onClick={() => void window.office.waitingAction(w.staffId, w.id, 'now')} className="lg-primary min-h-7 rounded-full px-3 text-[11px] font-semibold max-md:min-h-11 max-md:px-4 max-md:text-sm">
           {t('progress.waiting.sendNow')}
         </button>
-        <button type="button" onClick={() => void window.office.waitingAction(w.staffId, w.id, 'cancel')} className="text-muted-foreground hover:text-foreground hover:bg-accent rounded-md border px-2 py-1 text-[11px]">
+        <button type="button" onClick={() => void window.office.waitingAction(w.staffId, w.id, 'cancel')} className="glass-field text-foreground min-h-7 rounded-full px-3 text-[11px] font-medium max-md:min-h-11 max-md:px-4 max-md:text-sm">
           {t('progress.waiting.cancel')}
         </button>
       </div>
     </li>
   ))
   return (
-    <section aria-label={t('progress.waiting.list')} className={cn('max-h-[40%] shrink-0 overflow-y-auto border-t px-4 py-2', className)}>
+    // 떠 있는 유리 판 (25절 B안, 12-06 대표 지적) — 대화방은 떠 있는 입력줄 안, 직원 패널은 입력줄 바로 위. 판 그림자가 잘리지 않게 안쪽 여백을 둔다
+    <section aria-label={t('progress.waiting.list')} className={cn('max-h-[40%] shrink-0 overflow-y-auto px-4 pt-2 pb-3', className)}>
       {items.length > WAITING_OPEN_MAX ? (
-        <details>
-          <summary className="text-status-waiting cursor-pointer text-xs font-medium">{t('progress.more', { count: items.length })}</summary>
+        <details className="group/w">
+          <summary className="lg-plate text-status-waiting inline-flex min-h-8 cursor-pointer items-center gap-1.5 rounded-full px-3.5 text-xs font-semibold max-md:min-h-11 max-md:text-sm [--lg-tint:color-mix(in_srgb,var(--status-waiting)_9%,transparent)]">
+            <span className="bg-status-waiting size-1.5 shrink-0 rounded-full" />
+            {t('progress.more', { count: items.length })}
+            <ChevronDownIcon aria-hidden className="size-3.5 transition-transform group-open/w:rotate-180" />
+          </summary>
           <ol className="mt-2 flex flex-col gap-1.5">{cards}</ol>
         </details>
       ) : (

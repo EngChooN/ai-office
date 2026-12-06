@@ -19,6 +19,13 @@ setTimeout(() => {
   // 메뉴 둘러보기(코치마크) 캡처용 — 단계는 click=다음,다음… 으로 넘긴다
   if (p.get('tour') === '1') s.requestTour()
   if (p.get('pconly')) void window.office.resumeInTerminal('s1').then(() => window.office.openClaudeLogin())
+  // waiting=N: s1이 지금 방에서 일하는 중 + 대기 메시지 N건 (입력줄 위 대기 카드·작업 중 줄 겹침 확인용, 12-06). work=0이면 작업 중 줄은 다른 방
+  const waitingCount = Number(p.get('waiting') ?? 0)
+  if (waitingCount > 0) {
+    const room = useOffice.getState().chatRoom ?? undefined
+    const waiting = Array.from({ length: waitingCount }, (_, i) => ({ id: `pw${i}`, text: i === 0 ? '끝나면 보내기 버튼도 유리로 바꿔 주세요' : `대기 메시지 ${i + 1}번`, room }))
+    useOffice.setState((st) => ({ staff: st.staff.map((x) => (x.id === 's1' ? { ...x, status: 'working', progress: { state: 'working', text: '입력줄 유리 마무리', room: p.get('work') === '0' ? 'elsewhere' : room, queued: waitingCount, waiting } } : x)) }))
+  }
 }, 400)
 // click=글자1,글자2: 그 글자가 든 첫 버튼을 차례로 누른다 (회의 카드 열기·"더 보기" 같은 화면 안 상태 캡처용)
 p.get('click')

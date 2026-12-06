@@ -21,7 +21,15 @@ export function useFloatingFoot<T extends HTMLElement = HTMLDivElement>() {
     box.style.setProperty('--foot-h', `${foot.offsetHeight}px`)
     watched.current = { foot, ro }
   })
-  useLayoutEffect(() => () => watched.current?.ro.disconnect(), [])
+  // 끊을 때 기록도 지운다 — 개발 모드(StrictMode)가 붙였다 뗐다 다시 붙일 때 위 효과가 '이미 보는 중'으로 알고 건너뛰면
+  // 입력줄이 커져도(대기 카드가 생겨도) --foot-h가 그대로라 마지막 줄이 입력줄 뒤에 깔린다 (12-06 대표 캡처)
+  useLayoutEffect(
+    () => () => {
+      watched.current?.ro.disconnect()
+      watched.current = null
+    },
+    [],
+  )
   return { boxRef, footRef }
 }
 

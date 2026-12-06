@@ -349,7 +349,7 @@ function RoomWaiting({ room }: { room: string | undefined }) {
     [staff, room],
   )
   if (items.length === 0) return null
-  return <WaitingCards items={items} className="max-h-40 w-full border-t-0 px-0" />
+  return <WaitingCards items={items} className="-mx-2 -mb-1 max-h-48 px-2 pt-1" />
 }
 
 const lineKey = (l: ChatLine) => (l.kind === 'message' ? String(l.message.id) : `room:${l.room}:${l.lastId}`)
@@ -577,7 +577,7 @@ export function MessageList({
       </div>
       {isAway && (
         <div className="pointer-events-none absolute inset-x-0 z-[11] flex justify-center" style={{ bottom: 'calc(var(--foot-h, 0px) + 12px)' }}>
-          <button type="button" onClick={() => scroll.scrollToBottom(true)} className="bg-primary text-primary-foreground pointer-events-auto inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold shadow-[0_4px_16px_rgba(0,0,0,.18)] max-md:min-h-12 max-md:text-sm">
+          <button type="button" onClick={() => scroll.scrollToBottom(true)} className="lg-primary pointer-events-auto inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold max-md:min-h-12 max-md:text-sm">
             <ChevronDownIcon className="size-3.5" />
             {scroll.unread > 0 ? t('talk.newBelow', { count: scroll.unread > 99 ? '99+' : scroll.unread }) : t('common.toBottom')}
           </button>
@@ -1155,7 +1155,7 @@ function Composer({ room, onSend, isDisabled = false, footRef }: { room: RoomInf
         />
       )}
       {isMentionOpen && (
-        <div ref={mentionListRef} id={`${inputId}-mentions`} role="listbox" className="bg-popover absolute bottom-full left-4 mb-1 flex max-h-80 min-w-56 flex-col overflow-y-auto rounded-lg border p-1 shadow-lg">
+        <div ref={mentionListRef} id={`${inputId}-mentions`} role="listbox" className="glass-menu absolute bottom-full left-4 mb-1 flex max-h-80 min-w-56 flex-col overflow-y-auto rounded-xl p-1">
           {suggestions.map((g) => (
             <div key={g.kind} className="flex flex-col">
               <span className="text-muted-foreground px-2 pt-1 text-[10px]">{t(KIND_LABEL[g.kind])}</span>
@@ -1225,7 +1225,8 @@ function Composer({ room, onSend, isDisabled = false, footRef }: { room: RoomInf
       <ReservationCards room={room?.room} />
       <RoomWaiting room={room?.room} />
       {(reply || draftFiles.files.length > 0 || tooBig.length > 0 || parsed || isBusySend) && (
-        <div className="flex flex-col gap-1 empty:hidden">
+        // 쓰는 중인 글의 정보(답장·첨부·받는 사람·안내)는 한 장의 떠 있는 유리 판에 — 뒤로 대화가 지나가도 읽히게
+        <div className="lg-plate flex flex-col gap-1 rounded-2xl px-3 py-2 empty:hidden">
           {reply && <ReplyBar reply={reply} onCancel={() => setReply(null)} />}
           <DraftAttachments files={draftFiles.files} onRemove={draftFiles.remove} />
           {tooBig.length > 0 && (
@@ -1255,7 +1256,7 @@ function Composer({ room, onSend, isDisabled = false, footRef }: { room: RoomInf
           aria-label={t('talk.plus.label')}
           aria-haspopup="menu"
           aria-expanded={menu === 'plus'}
-          className={cn('text-primary size-11 shrink-0 rounded-full max-md:size-12', menu === 'plus' ? 'bg-sel text-primary-press shadow-[inset_0_0_0_2px_var(--primary)]' : 'glass-field')}
+          className="glass-field text-primary size-11 shrink-0 rounded-full max-md:size-12"
         >
           <PlusIcon className="size-5" />
         </Button>
@@ -1286,7 +1287,7 @@ function Composer({ room, onSend, isDisabled = false, footRef }: { room: RoomInf
             aria-label={t('talk.mode.label')}
             aria-haspopup="menu"
             aria-expanded={menu === 'mode' || menu === 'reserve'}
-            className="bg-fill hover:bg-fill-hover mb-0.5 inline-flex h-8 shrink-0 items-center gap-0.5 rounded-full px-2.5 text-xs font-semibold whitespace-nowrap max-md:mb-0 max-md:h-12 max-md:rounded-l-none max-md:bg-transparent max-md:pr-3 max-md:pl-2 max-md:text-sm max-md:text-muted-foreground"
+            className="lg-chip mb-0.5 inline-flex h-8 shrink-0 items-center gap-0.5 rounded-full px-2.5 text-xs font-semibold whitespace-nowrap max-md:mb-0 max-md:h-12 max-md:rounded-l-none max-md:bg-transparent max-md:pr-3 max-md:pl-2 max-md:text-sm max-md:text-muted-foreground"
           >
             {t(MODE_LABEL[mode])}
             <ChevronDownIcon className="size-3.5" />
@@ -1296,7 +1297,7 @@ function Composer({ room, onSend, isDisabled = false, footRef }: { room: RoomInf
           <SendIcon className="size-5" />
         </Button>
       </div>
-      {reserveNote && <p className="text-wait m-0 text-xs">{reserveNote}</p>}
+      {reserveNote && <p className="lg-plate text-wait m-0 self-start rounded-full px-3 py-1 text-xs max-md:text-sm">{reserveNote}</p>}
     </div>
   )
 }
@@ -1307,7 +1308,7 @@ function NetWaitBanner({ people }: { people: Staff[] }) {
   const first = people[0]
   const minutes = Math.max(1, Math.floor((now - first.statusSince) / 60_000))
   return (
-    <div role="status" className="bg-err-bg flex items-start gap-2.5 rounded-card px-4 py-3 text-sm leading-5 max-md:text-base">
+    <div role="status" className="lg-plate flex items-start gap-2.5 rounded-2xl px-4 py-3 text-sm leading-5 max-md:text-base [--lg-tint:color-mix(in_srgb,var(--err)_12%,transparent)]">
       <div className="min-w-0 flex-1">
         <b className="text-err block">! {t('talk.net.title', { names: people.map((s) => s.name).join(', '), count: minutes })}</b>
         <span className="text-muted-foreground text-xs max-md:text-sm">{t('talk.net.desc')}</span>
@@ -1360,7 +1361,7 @@ function MenuSheet({ label, children, onClose, align = 'left' }: { label: string
         role="menu"
         aria-label={label}
         className={cn(
-          'bg-surface z-40 rounded-card p-1.5 shadow-(--shadow-win)',
+          'bg-surface lg-pop z-40 rounded-card p-1.5 shadow-(--shadow-win)',
           'md:absolute md:bottom-[calc(100%-4px)] md:w-[340px] md:max-w-[calc(100%-24px)]',
           align === 'left' ? 'md:left-3' : 'md:right-3',
           'max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:rounded-b-none max-md:px-2 max-md:pt-2 max-md:pb-[34px] max-md:before:mx-auto max-md:before:mb-2 max-md:before:block max-md:before:h-[5px] max-md:before:w-9 max-md:before:rounded-[3px] max-md:before:bg-(--grabber)',
