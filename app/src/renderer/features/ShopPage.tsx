@@ -6,7 +6,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { ChevronDownIcon, ClockIcon, CoinsIcon, MenuIcon, SearchIcon } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Chip } from '@/components/ui/chip'
+import { filterPillClass } from '@/components/ui/filter-pill'
 import { Input } from '@/components/ui/input'
 import { Segmented } from '@/components/ui/segmented'
 import { Page } from '@/components/ui/page'
@@ -146,7 +146,7 @@ function LoadingPane() {
 function CategoryNav({ tab, onTab, claimable }: { tab: Tab; onTab: (t: Tab) => void; claimable: number }) {
   const selectRef = useRef<HTMLSelectElement>(null)
   const i = TABS.indexOf(tab)
-  const near = [TABS[i - 1], TABS[i + 1]].filter((x): x is Tab => Boolean(x))
+  const near = [TABS[i - 1], tab, TABS[i + 1]].filter((x): x is Tab => Boolean(x))
   const openPicker = () => {
     const el = selectRef.current
     if (!el) return
@@ -179,7 +179,7 @@ function CategoryNav({ tab, onTab, claimable }: { tab: Tab; onTab: (t: Tab) => v
         />
       </div>
       <div className="mobile:flex! flex flex-col gap-2 @min-[1024px]/page:hidden">
-        <label className="relative flex min-h-12 w-full items-center gap-2 rounded-(--r-pill) bg-(--fill) px-3.5 text-[15px] phone:text-base">
+        <label className="glass-field relative flex min-h-12 w-full items-center gap-2 rounded-(--r-pill) px-3.5 text-[15px] phone:text-base">
           <MenuIcon className="size-[18px] shrink-0" aria-hidden />
           <span className="min-w-0 flex-1">
             {t('v3shop.nav.cat')} <b>{t(TAB_LABEL[tab])}</b>
@@ -196,14 +196,12 @@ function CategoryNav({ tab, onTab, claimable }: { tab: Tab; onTab: (t: Tab) => v
             ))}
           </select>
         </label>
+        {/* 앞·지금·뒤 분류를 PC와 같은 유리 묶음으로 (지금 분류가 밝게), 전체 목록 열기는 유리 거르기 알약 (25절) */}
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-muted-foreground text-xs phone:text-base">{t('v3shop.nav.other')}</span>
-          {near.map((tb) => (
-            <Chip key={tb} onClick={() => onTab(tb)}>
-              {t(TAB_LABEL[tb])}
-            </Chip>
-          ))}
-          <Chip onClick={openPicker}>{t('v3shop.nav.all', { n: TABS.length })}</Chip>
+          <Segmented aria-label={t('v3shop.nav.label')} value={tab} onValueChange={onTab} itemClassName="px-3.5" options={near.map((tb) => ({ value: tb, label: t(TAB_LABEL[tb]) }))} />
+          <button type="button" className={filterPillClass()} onClick={openPicker}>
+            {t('v3shop.nav.all', { n: TABS.length })}
+          </button>
         </div>
       </div>
     </>

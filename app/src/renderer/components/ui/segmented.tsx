@@ -29,9 +29,19 @@ type SegmentedProps<T extends string> = {
   'aria-label'?: string
 }
 
+// 칸 포커스 테두리는 키보드로 옮길 때만 은은하게 (index.css [data-slot='segmented']) — 마우스로 누른 뒤·창이 열리며 저절로 잡힌 포커스엔 안 그린다.
+// 마지막 입력이 키보드 이동(Tab·화살표)인지 마우스·터치인지 html[data-input]에 적어 둔다
+if (typeof document !== 'undefined' && !document.documentElement.dataset.inputWatch) {
+  const root = document.documentElement
+  root.dataset.inputWatch = '1'
+  const NAV_KEYS = new Set(['Tab', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'])
+  document.addEventListener('keydown', (e) => NAV_KEYS.has(e.key) && (root.dataset.input = 'key'), true)
+  document.addEventListener('pointerdown', () => (root.dataset.input = 'pointer'), true)
+}
+
 const trackClass = 'relative flex w-max max-w-full min-w-0 rounded-(--r-pill) glass-field p-[3px] phone:p-0.5'
 const itemClass =
-  'relative inline-flex h-10 items-center justify-center gap-1.5 whitespace-nowrap rounded-(--r-pill) border-0 px-4 text-sm font-medium text-foreground transition-[background-color,box-shadow] duration-(--transition-fast) focus-visible:outline-3 focus-visible:outline-solid focus-visible:outline-(--focus) focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:text-muted-foreground phone:h-12 phone:min-w-12 phone:text-base'
+  'relative inline-flex h-10 items-center justify-center gap-1.5 whitespace-nowrap rounded-(--r-pill) border-0 px-4 text-sm font-medium text-foreground transition-[background-color,box-shadow] duration-(--transition-fast) disabled:cursor-not-allowed disabled:text-muted-foreground phone:h-12 phone:min-w-12 phone:text-base'
 // 고른 칸의 밝은 유리는 칸 대신 뒤에 깔린 알약(.mo-thumb)이 그리고, 고르면 옆으로 미끄러진다 (29절 7번)
 const itemOnClass = 'font-bold'
 const itemOffClass = 'bg-transparent hover:bg-white/50 dark:hover:bg-white/10'

@@ -8,10 +8,10 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 import { CheckIcon, DownloadIcon, EyeIcon, FileTextIcon, FolderOpenIcon, PauseIcon, PencilIcon, PlusIcon, PresentationIcon, RotateCwIcon, SearchIcon, SendIcon, Trash2Icon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { Chip } from '@/components/ui/chip'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Page } from '@/components/ui/page'
+import { Segmented } from '@/components/ui/segmented'
 import { showToast } from '@/lib/toast'
 import { cn } from '@/lib/utils'
 import { useHeld } from '@/lib/motion'
@@ -253,17 +253,16 @@ export function OrgPage() {
                         <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('v3org.search')} aria-label={t('v3org.search')} className="h-10 pl-10" />
                       </div>
                       {tab === 'live' && (
-                        <div className="flex flex-wrap gap-2">
-                          <Chip selected={filter === 'all'} onClick={() => setFilter('all')}>
-                            {t('v3org.chip.all', { n: live.length })}
-                          </Chip>
-                          <Chip selected={filter === 'waiting'} onClick={() => setFilter(filter === 'waiting' ? 'all' : 'waiting')}>
-                            {t('v3org.chip.waiting', { n: counts.waiting })}
-                          </Chip>
-                          <Chip selected={filter === 'noLead'} onClick={() => setFilter(filter === 'noLead' ? 'all' : 'noLead')}>
-                            {t('v3org.chip.noLead', { n: counts.noLead })}
-                          </Chip>
-                        </div>
+                        <Segmented<Filter>
+                          aria-label={t('nav.org')}
+                          value={filter}
+                          onValueChange={setFilter}
+                          options={[
+                            { value: 'all', label: t('v3org.chip.all', { n: live.length }) },
+                            { value: 'waiting', label: t('v3org.chip.waiting', { n: counts.waiting }) },
+                            { value: 'noLead', label: t('v3org.chip.noLead', { n: counts.noLead }) },
+                          ]}
+                        />
                       )}
                     </div>
                   )}
@@ -835,11 +834,13 @@ function GroupDetail({
           {group.kind === 'team' && floors >= 2 && !isWorkMode && (
             <div className="flex flex-wrap items-center gap-2">
               <span className="text-muted-foreground phone:text-base text-xs">{t('v3org.floorPick')}</span>
-              {Array.from({ length: floors }, (_, i) => i + 1).map((f) => (
-                <Chip key={f} selected={f === floor} onClick={() => f !== floor && void window.office.updateTeam(group.team.id, { floor: f })}>
-                  {t('v3org.floor', { n: f })}
-                </Chip>
-              ))}
+              {/* 층 고르기 = 하나만 고르기라 Segmented (25절) */}
+              <Segmented
+                aria-label={t('v3org.floorPick')}
+                value={String(floor)}
+                onValueChange={(v) => Number(v) !== floor && void window.office.updateTeam(group.team.id, { floor: Number(v) })}
+                options={Array.from({ length: floors }, (_, i) => ({ value: String(i + 1), label: t('v3org.floor', { n: i + 1 }) }))}
+              />
             </div>
           )}
         </Adv>

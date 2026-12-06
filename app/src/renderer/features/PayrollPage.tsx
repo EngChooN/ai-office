@@ -4,8 +4,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { CalendarIcon, PlusIcon, RefreshCwIcon, RotateCwIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { Chip } from '@/components/ui/chip'
+import { filterPillClass } from '@/components/ui/filter-pill'
 import { Page } from '@/components/ui/page'
+import { Segmented } from '@/components/ui/segmented'
 import { cn } from '@/lib/utils'
 import { useOffice } from '@/store'
 import type { Payslip, PlanUsage } from '@shared/types'
@@ -105,15 +106,15 @@ export function PayrollPage() {
       <div className="flex min-w-0 flex-col gap-4">
         {hold?.isHeld && <HoldBanner hold={hold} onShow={() => heldRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' })} />}
 
-        {/* 기간: 오늘 · 이번 주 · 이번 달 | 달 고르기 */}
-        <div role="group" aria-label={t('payroll.range.label')} className="flex min-w-0 flex-wrap items-center gap-2">
-          {(Object.keys(RANGE_LABEL) as Range[]).map((r) => (
-            <Chip key={r} selected={range === r && (r !== 'month' || month === monthKey())} onClick={() => pickRange(r)}>
-              {t(RANGE_LABEL[r])}
-            </Chip>
-          ))}
-          <span className="grow" />
-          <Chip selected={range === 'month' && month !== monthKey()} className="relative" title={t('v3pay.pickMonth')} onClick={() => monthRef.current?.showPicker?.()}>
+        {/* 기간: 오늘 · 이번 주 · 이번 달 유리 묶음 + 달 고르기 유리 알약 (25절). 지난달을 고르면 묶음은 비워 둔다 */}
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
+          <Segmented<Range | ''>
+            aria-label={t('payroll.range.label')}
+            value={range === 'month' && month !== monthKey() ? '' : range}
+            onValueChange={(r) => r && pickRange(r)}
+            options={(Object.keys(RANGE_LABEL) as Range[]).map((r) => ({ value: r, label: t(RANGE_LABEL[r]) }))}
+          />
+          <button type="button" className={cn(filterPillClass(range === 'month' && month !== monthKey()), 'relative')} title={t('v3pay.pickMonth')} onClick={() => monthRef.current?.showPicker?.()}>
             <CalendarIcon />
             {range === 'month' ? monthName(month) : t('v3pay.pickMonth')}
             <input
@@ -130,7 +131,7 @@ export function PayrollPage() {
                 setRange('month')
               }}
             />
-          </Chip>
+          </button>
         </div>
 
         {slip === null && !isFailed && <LoadingNote text={t('v3pay.loading')} />}

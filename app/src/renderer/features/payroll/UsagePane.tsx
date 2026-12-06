@@ -3,6 +3,7 @@
 import { useMemo, useState } from 'react'
 import { CheckIcon, ChevronRightIcon, SearchIcon } from 'lucide-react'
 import { PopMenu, PopMenuItem } from '@/components/pop-menu'
+import { filterPillClass } from '@/components/ui/filter-pill'
 import { Input } from '@/components/ui/input'
 import { cn } from '@/lib/utils'
 import { useOffice } from '@/store'
@@ -69,11 +70,6 @@ export function UsagePane({ slip, periodLabel }: { slip: Payslip; periodLabel: s
   const isTools = slip.rows.length > TOOLS_FROM
   const share = (r: PayslipRow) => (total > 0 ? usedOf(r) / total : 0)
 
-  const chipCls = (isOn: boolean) =>
-    cn(
-      'size-auto min-h-10 w-auto gap-1.5 rounded-(--r-pill) px-4 text-[13px] font-semibold phone:min-h-12 phone:text-base',
-      isOn ? 'bg-foreground text-white hover:bg-foreground dark:bg-(--sel) dark:text-foreground' : 'bg-(--fill) text-foreground hover:bg-(--fill-hover)',
-    )
   const sortLabel = t('v3pay.sort.label', { name: t(`v3pay.sort.${sort}`) })
   const teamLabel = t('v3pay.team.label', { name: usedTeams.find((tm) => tm.id === teamId)?.name ?? t('v3pay.team.all') })
 
@@ -86,8 +82,8 @@ export function UsagePane({ slip, periodLabel }: { slip: Payslip; periodLabel: s
             <SearchIcon aria-hidden className="text-muted-foreground pointer-events-none absolute top-1/2 left-4 size-4 -translate-y-1/2" />
             <Input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('v3pay.search')} aria-label={t('v3pay.search')} className="h-10 pl-10" />
           </div>
-          {/* 정렬은 늘 하나가 골라져 있어 꽉 찬 칩, 팀은 거를 때만 (시안 payroll many: R.chip('정렬: 많이 쓴 순', true)·R.chip('팀: 전체')) */}
-          <PopMenu opens="down" label={sortLabel} buttonClassName={chipCls(true)} icon={sortLabel}>
+          {/* 정렬·팀 모두 유리 알약 (25절). 정렬은 늘 값이 있어 중립, 팀은 거를 때만 켜진 색 */}
+          <PopMenu opens="down" label={sortLabel} buttonClassName={filterPillClass()} icon={sortLabel}>
             {(close) =>
               SORTS.map((s) => (
                 <PopMenuItem
@@ -107,7 +103,7 @@ export function UsagePane({ slip, periodLabel }: { slip: Payslip; periodLabel: s
             <PopMenu
               opens="down"
               label={teamLabel}
-              buttonClassName={chipCls(teamId !== null)}
+              buttonClassName={filterPillClass(teamId !== null)}
               icon={teamLabel}
             >
               {(close) =>

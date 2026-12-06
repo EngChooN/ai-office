@@ -756,6 +756,10 @@ html[data-mode='dark'] .bg-primary.text-primary-foreground:not(:disabled, .bubbl
   box-shadow: var(--lg-edge);
 }
 .lg-on { background: var(--lg-on); box-shadow: var(--lg-on-edge); }
+/* 선택 묶음(ui/segmented) 칸 포커스: 키보드로 옮길 때만(html[data-input='key'], segmented.tsx가 적음) 안쪽에 은은한 테두리.
+   마우스로 누른 뒤·창이 열리며 저절로 잡힌 포커스엔 그리지 않는다 (12-06 발언 바퀴 파란 테두리 지적) */
+[data-slot='segmented'] > button:focus-visible { outline: none; }
+html[data-input='key'] [data-slot='segmented'] > button:focus-visible { outline: 2px solid color-mix(in srgb, var(--focus) 60%, transparent); outline-offset: -2px; }
 /* 25절 유리 규칙: 머리 유리 버튼(.glass-field·.page-actions)의 마우스 올림·열림(⋯ 메뉴·검색)·눌림(사진) 표시.
    유리 바탕이 버튼 자체 hover·gsel 색을 덮으므로 같은 유리 안에서 밝기로 보여 준다 */
 :is(.page-actions, html:not([data-layout='phone']) .pc-header) [data-slot='button']:not([data-variant='default']):hover:not(:disabled) { background: linear-gradient(160deg, rgba(255,255,255,.75), rgba(255,255,255,.4) 52%, rgba(255,255,255,.55)); }

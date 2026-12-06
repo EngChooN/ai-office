@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, 
 import { CheckIcon, ChevronDownIcon, ChevronUpIcon, CopyIcon, FileTextIcon, ReplyIcon, SearchIcon, XIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
+import { Segmented } from '@/components/ui/segmented'
 import { cn } from '@/lib/utils'
 import { keyName } from '@/lib/keyName'
 import { useOffice } from '@/store'
@@ -664,16 +665,21 @@ export function ChatSearch({ room, onClose, onQuery }: { room: string | undefine
     }
     return findRoom(r, teams, labs, groups)?.name ?? t('chat.room.allName')
   }
-  const scopeBtn = (value: 'room' | 'all', label: string) => (
-    <button type="button" aria-pressed={scope === value} onClick={() => setScope(value)} className={cn('rounded-full border px-2 py-0.5 text-[11px]', scope === value ? 'bg-primary text-primary-foreground border-primary' : 'text-muted-foreground hover:bg-accent')}>
-      {label}
-    </button>
-  )
   return (
     <div className="relative mt-2">
       <SearchField query={query} onChange={setQuery} total={hits.length} index={index} onMove={scope === 'room' ? move : undefined} onClose={onClose}>
-        {scopeBtn('room', t('chat.search.thisRoom'))}
-        {scopeBtn('all', t('chat.search.allRooms'))}
+        {/* 찾는 범위 = 하나만 고르기라 작은 Segmented (25절) */}
+        <Segmented<'room' | 'all'>
+          aria-label={t('chat.search.thisRoom') + ' / ' + t('chat.search.allRooms')}
+          value={scope}
+          onValueChange={setScope}
+          className="shrink-0"
+          itemClassName="h-8 px-3 text-xs phone:h-10"
+          options={[
+            { value: 'room', label: t('chat.search.thisRoom') },
+            { value: 'all', label: t('chat.search.allRooms') },
+          ]}
+        />
       </SearchField>
       {scope === 'all' && query.trim() && (
         <div className="glass-menu absolute inset-x-0 top-full z-20 mt-1 flex max-h-80 flex-col gap-1 overflow-y-auto rounded-2xl p-1">

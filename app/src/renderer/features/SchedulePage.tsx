@@ -4,10 +4,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { PlusIcon, SearchIcon, UsersIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { Chip } from '@/components/ui/chip'
 import { Input } from '@/components/ui/input'
-import { NativeSelect } from '@/components/ui/select'
+import { FilterSelect } from '@/components/ui/filter-pill'
 import { Page } from '@/components/ui/page'
+import { Segmented } from '@/components/ui/segmented'
 import { Switch } from '@/components/ui/switch'
 import { showToast } from '@/lib/toast'
 import { cn } from '@/lib/utils'
@@ -28,7 +28,6 @@ type Tab = 'list' | 'log'
 type Sel = { kind: 'schedule'; id: string } | { kind: 'new' }
 /** 칩처럼 보이는 고르기 (시안 many 줄의 '담당: 전체'·'정렬: 다음 실행 순' 칩: 높이 40·13px 굵게, 폰 48·16).
  *  폰은 시안 칩처럼 글자 폭만큼·꺾쇠 없이 (매뉴얼실 '직원' 칩과 같게). PC는 그대로 */
-const CHIP_SELECT = 'h-10 shrink-0 text-[13px] font-semibold phone:h-12 phone:text-base phone:field-sizing-content phone:bg-none phone:pr-4'
 /** 이보다 많으면 찾기·거르기·정렬 */
 const MANY = 8
 const STEP = 50
@@ -167,35 +166,38 @@ export function SchedulePage() {
                 <SearchIcon aria-hidden className="text-muted-foreground pointer-events-none absolute top-1/2 left-4 z-10 size-4 -translate-y-1/2" />
                 <Input value={query} onChange={(e) => (setQuery(e.target.value), setLimit(STEP))} placeholder={t('v3sched.search')} aria-label={t('v3sched.search')} className="h-10 pl-10" />
               </div>
-              {(
-                [
-                  ['all', t('v3sched.chip.all', { n: schedules.length })],
-                  ['on', t('v3sched.chip.on', { n: onCount })],
-                  ['off', t('v3sched.chip.off', { n: schedules.length - onCount })],
-                  ...(failCount ? [['fail', t('v3sched.chip.fail', { n: failCount })]] : []),
-                ] as [StateFilter, string][]
-              ).map(([v, label]) => (
-                <Chip key={v} selected={state === v} onClick={() => (setState(v), setLimit(STEP))}>
-                  {label}
-                </Chip>
-              ))}
-              {/* 담당·정렬: 시안은 칩(.fchip)과 같은 알약 — 고르기는 기기 기본 목록 */}
-              <div className="relative shrink-0">
-                <UsersIcon aria-hidden className="pointer-events-none absolute top-1/2 left-4 z-10 size-4 -translate-y-1/2" />
-                <NativeSelect value={owner} onChange={(e) => (setOwner(e.target.value), setLimit(STEP))} aria-label={t('v3sched.owner')} className={cn(CHIP_SELECT, 'pl-10')}>
-                  <option value="">{t('v3sched.ownerAll')}</option>
-                  {[...new Set(schedules.map((s) => s.staffId))].map((id) => (
-                    <option key={id} value={id}>
-                      {t('v3sched.ownerIs', { name: staffOf(id)?.name ?? '—' })}
-                    </option>
-                  ))}
-                </NativeSelect>
-              </div>
-              <NativeSelect value={sort} onChange={(e) => setSort(e.target.value as SortKey)} aria-label={t('v3sched.sort')} className={CHIP_SELECT}>
+              {/* 머리 밑 상태 고르기는 유리 묶음 (25절, 12-06 유리 규칙) */}
+              <Segmented<StateFilter>
+                className="flex-wrap rounded-[24px]"
+                value={state}
+                onValueChange={(v) => (setState(v), setLimit(STEP))}
+                options={[
+                  { value: 'all', label: t('v3sched.chip.all', { n: schedules.length }) },
+                  { value: 'on', label: t('v3sched.chip.on', { n: onCount }) },
+                  { value: 'off', label: t('v3sched.chip.off', { n: schedules.length - onCount }) },
+                  ...(failCount ? [{ value: 'fail' as const, label: t('v3sched.chip.fail', { n: failCount }) }] : []),
+                ]}
+              />
+              {/* 담당·정렬 = 머리 밑 펼침 거르기 단추 → 공용 유리 알약 (25절). 정렬은 늘 값이 있어 중립 */}
+              <FilterSelect
+                icon={<UsersIcon aria-hidden />}
+                label={owner ? t('v3sched.ownerIs', { name: staffOf(owner)?.name ?? '—' }) : t('v3sched.ownerAll')}
+                ariaLabel={t('v3sched.owner')}
+                value={owner}
+                onChange={(v) => (setOwner(v), setLimit(STEP))}
+              >
+                <option value="">{t('v3sched.ownerAll')}</option>
+                {[...new Set(schedules.map((s) => s.staffId))].map((id) => (
+                  <option key={id} value={id}>
+                    {t('v3sched.ownerIs', { name: staffOf(id)?.name ?? '—' })}
+                  </option>
+                ))}
+              </FilterSelect>
+              <FilterSelect label={t(`v3sched.sort.${sort}`)} ariaLabel={t('v3sched.sort')} value={sort} isOn={false} onChange={(v) => setSort(v as SortKey)}>
                 <option value="next">{t('v3sched.sort.next')}</option>
                 <option value="time">{t('v3sched.sort.time')}</option>
                 <option value="name">{t('v3sched.sort.name')}</option>
-              </NativeSelect>
+              </FilterSelect>
             </div>
           )}
           <SplitLayout

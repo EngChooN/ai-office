@@ -6,8 +6,8 @@
 import { useMemo, useState } from 'react'
 import { ArchiveIcon, CheckIcon, MoveIcon, PlusIcon, RotateCcwIcon, RotateCwIcon, XIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { Chip } from '@/components/ui/chip'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { Segmented } from '@/components/ui/segmented'
 import { cn } from '@/lib/utils'
 import { IS_TOUCH } from '@/shell'
 import { useOffice } from '@/store'
@@ -86,13 +86,8 @@ export function DecorDrawer() {
       <StatusLine />
       {/* 본문 (여기만 스크롤). 폰은 들고 있는 동안 카드를 접어 지도를 넓게 */}
       <div className={cn('flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 pb-3', hold && 'phone:hidden')}>
-        <div className="flex flex-wrap gap-2">
-          {FURNITURE_GROUPS.map((g) => (
-            <Chip key={g.value} selected={tab === g.value} onClick={() => setTab(g.value)}>
-              {t(`drawer.group.${g.value}`)}
-            </Chip>
-          ))}
-        </div>
+        {/* 지도 위 서랍의 종류 고르기는 유리 묶음 (25절, 넘치면 두 줄) */}
+        <Segmented<FurnitureGroup> className="flex-wrap rounded-[24px]" value={tab} onValueChange={setTab} options={FURNITURE_GROUPS.map((g) => ({ value: g.value, label: t(`drawer.group.${g.value}`) }))} />
         <div className="text-muted-foreground phone:text-base flex w-full items-center gap-2 text-xs">
           <button type="button" onClick={() => setSort(sort === 'recent' ? 'size' : 'recent')} className="phone:min-h-12 min-h-8 underline-offset-2 hover:underline">
             {sort === 'recent' ? t('drawer.sortRecent') : t('drawer.sortSize')}

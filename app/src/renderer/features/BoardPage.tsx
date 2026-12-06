@@ -2,14 +2,14 @@
 // 대표가 답하거나 확인할 카드(대표 답 기다림·검토)는 '내 차례'로 맨 위, 진행 중·대기(실패 포함)는 '직원이 하는 일'로 아래,
 // 완료는 '완료 N건 보기'로 접는다. 카드마다 5단계 막대. 새 업무는 창으로(＋ 새 업무), 칸 옮기기는 카드 ⋯ 메뉴의 '단계 바꾸기'
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
-import { ChevronDownIcon, ChevronRightIcon, CircleAlertIcon, HourglassIcon, PlayIcon, PlusIcon, RotateCwIcon, SearchIcon } from 'lucide-react'
+import { ChevronRightIcon, CircleAlertIcon, HourglassIcon, PlayIcon, PlusIcon, RotateCwIcon, SearchIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { FilterSelect } from '@/components/ui/filter-pill'
 import { Input } from '@/components/ui/input'
 import { Page } from '@/components/ui/page'
 import { Segmented } from '@/components/ui/segmented'
 import { Badge } from '@/components/ui/badge'
 import { DuoIcon } from '@/components/duo-icon'
-import { cn } from '@/lib/utils'
 import { useOffice } from '@/store'
 import { isAbsorbedOpen } from '@shared/planTasks'
 import { isQuitTask } from '@shared/taskQuit'
@@ -173,16 +173,16 @@ export function BoardPage() {
               />
             </div>
             {labs.length > 0 && (
-              <ChipSelect label={t('wk.board.project', { name: labs.find((l) => l.id === labId)?.name ?? t('wk.board.anyAll') })} value={labId} onChange={setLabId}>
+              <FilterSelect label={t('wk.board.project', { name: labs.find((l) => l.id === labId)?.name ?? t('wk.board.anyAll') })} value={labId} onChange={setLabId}>
                 <option value="">{t('wk.board.anyAll')}</option>
                 {labs.map((l) => (
                   <option key={l.id} value={l.id}>
                     {l.name}
                   </option>
                 ))}
-              </ChipSelect>
+              </FilterSelect>
             )}
-            <ChipSelect label={t('wk.board.assignee', { name: assigneeId === 'none' ? t('wk.meta.none') : (staffById.get(assigneeId)?.name ?? t('wk.board.anyAll')) })} value={assigneeId} onChange={setAssigneeId}>
+            <FilterSelect label={t('wk.board.assignee', { name: assigneeId === 'none' ? t('wk.meta.none') : (staffById.get(assigneeId)?.name ?? t('wk.board.anyAll')) })} value={assigneeId} onChange={setAssigneeId}>
               <option value="">{t('wk.board.anyAll')}</option>
               <option value="none">{t('wk.meta.none')}</option>
               {assignees.map((s) => (
@@ -190,12 +190,12 @@ export function BoardPage() {
                   {s.name}
                 </option>
               ))}
-            </ChipSelect>
+            </FilterSelect>
             {(isMany || isWeek) && (
-              <ChipSelect label={t('wk.board.period', { name: isWeek ? t('wk.board.periodWeek') : t('wk.board.anyAll') })} value={isWeek ? 'week' : ''} onChange={(v) => setIsWeek(v === 'week')}>
+              <FilterSelect label={t('wk.board.period', { name: isWeek ? t('wk.board.periodWeek') : t('wk.board.anyAll') })} value={isWeek ? 'week' : ''} onChange={(v) => setIsWeek(v === 'week')}>
                 <option value="">{t('wk.board.anyAll')}</option>
                 <option value="week">{t('wk.board.periodWeek')}</option>
-              </ChipSelect>
+              </FilterSelect>
             )}
           </div>
           {hasFilter && filtered.length === 0 ? (
@@ -232,24 +232,6 @@ export function BoardPage() {
         </>
       )}
     </Page>
-  )
-}
-
-/** 거르기 칩 모양 선택칸: 회색 알약에 '프로젝트: 전체 ▾' — 투명한 네이티브 선택칸을 위에 겹쳐 누름·키보드를 받는다 */
-function ChipSelect({ label, value, onChange, children }: { label: string; value: string; onChange: (v: string) => void; children: ReactNode }) {
-  return (
-    <span
-      className={cn(
-        'relative inline-flex min-h-10 max-w-64 shrink-0 items-center gap-1.5 rounded-(--r-pill) px-4 text-[13px] font-semibold has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-(--focus) has-[:focus-visible]:outline-solid phone:min-h-12 phone:text-base',
-        value ? 'bg-foreground text-white dark:bg-(--sel) dark:text-foreground' : 'bg-(--fill) text-foreground hover:bg-(--fill-hover)',
-      )}
-    >
-      <span className="truncate">{label}</span>
-      <ChevronDownIcon aria-hidden className="size-4 shrink-0" />
-      <select aria-label={label} value={value} onChange={(e) => onChange(e.target.value)} className="absolute inset-0 cursor-pointer appearance-none opacity-0">
-        {children}
-      </select>
-    </span>
   )
 }
 

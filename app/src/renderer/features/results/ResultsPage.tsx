@@ -5,10 +5,11 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { CalendarIcon, CheckIcon, ChevronRightIcon, FilterIcon, MicIcon, MoreHorizontalIcon, PlusIcon, RotateCwIcon, SearchIcon } from 'lucide-react'
 import { PopMenu, PopMenuItem } from '@/components/pop-menu'
 import { Button } from '@/components/ui/button'
-import { Chip } from '@/components/ui/chip'
+import { filterPillClass } from '@/components/ui/filter-pill'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Page } from '@/components/ui/page'
+import { Segmented } from '@/components/ui/segmented'
 import { openDemoDay } from '@/features/DemoStageHost'
 import { Face as StaffFace, PaneTabs } from '@/features/today/parts'
 import { openWorkCard } from '@/features/work/workUi'
@@ -260,14 +261,9 @@ export function ResultsPage() {
   )
 }
 
-/** 거르기 줄: 찾기 · 기간 칩 · 종류 · 프로젝트 (시안 .results-filter) */
+/** 거르기 줄: 찾기 · 기간 묶음 · 종류 · 프로젝트 (시안 .results-filter) */
 function Filters({ filter, labs, onChange, onMore, className }: { filter: ResultsFilter; labs: { id: string; name: string }[]; onChange: (patch: Partial<ResultsFilter>) => void; onMore: () => void; className?: string }) {
   const lab = labs.find((l) => l.id === filter.labId)
-  const chipButton = (isOn: boolean) =>
-    cn(
-      'size-auto min-h-10 w-auto gap-1.5 rounded-(--r-pill) px-4 text-[13px] font-semibold phone:min-h-12 phone:text-base',
-      isOn ? 'bg-foreground text-white hover:bg-foreground dark:bg-(--sel) dark:text-foreground' : 'bg-(--fill) text-foreground hover:bg-(--fill-hover)',
-    )
   return (
     <div className={cn('flex min-w-0 flex-wrap items-center gap-2', className)}>
       <div className="relative min-w-0 flex-[1_1_220px] max-w-[360px] phone:max-w-none phone:flex-1">
@@ -280,17 +276,19 @@ function Filters({ filter, labs, onChange, onMore, className }: { filter: Result
       </Button>
       {/* 폰: 칩은 찾기 줄 아래에서 줄을 바꿔 감싼다 — 오른쪽에서 잘리지 않게 (시안 results-filter flex-wrap). PC는 찾기 칸 옆으로 이어 감싼다 */}
       <div className="phone:flex phone:w-full phone:flex-wrap phone:gap-2 contents">
-      {PERIODS.map((p) => (
-        <Chip key={p} selected={filter.period === p} onClick={() => onChange({ period: p })}>
-          {t(`gallery.period.${p}`)}
-        </Chip>
-      ))}
+      {/* 기간: 머리 밑 하나만 고르기 줄은 유리 묶음 (25절) */}
+      <Segmented
+        aria-label={t('payroll.range.label')}
+        value={filter.period}
+        onValueChange={(p) => onChange({ period: p })}
+        options={PERIODS.map((p) => ({ value: p, label: t(`gallery.period.${p}`) }))}
+      />
       <PopMenu
         opens="down"
         label={t('v2results.kindFilter', {
           name: filter.kind ? t(`v2results.kind.${filter.kind}`) : t('v2results.all'),
         })}
-        buttonClassName={chipButton(filter.kind !== null)}
+        buttonClassName={filterPillClass(filter.kind !== null)}
         icon={
           <>
             <FilterIcon />
@@ -321,7 +319,7 @@ function Filters({ filter, labs, onChange, onMore, className }: { filter: Result
           label={t('v2results.projFilter', {
             name: lab?.name ?? t('v2results.all'),
           })}
-          buttonClassName={chipButton(lab !== undefined)}
+          buttonClassName={filterPillClass(lab !== undefined)}
           icon={t('v2results.projFilter', {
             name: lab?.name ?? t('v2results.all'),
           })}

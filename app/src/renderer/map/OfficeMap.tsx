@@ -6,8 +6,9 @@
 import { useEffect, useMemo, useRef, useState, type MouseEvent, type PointerEvent, type RefObject } from 'react'
 import { ChevronLeftIcon, LockIcon, MaximizeIcon, MinusIcon, PencilIcon, PlusIcon, RotateCcwIcon, UserPlusIcon, UsersIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { Chip } from '@/components/ui/chip'
+import { filterPillClass } from '@/components/ui/filter-pill'
 import { Page } from '@/components/ui/page'
+import { Segmented } from '@/components/ui/segmented'
 import { cn } from '@/lib/utils'
 import { MOD_KEY } from '@/lib/platform'
 import { IS_REMOTE_SCREEN, IS_TOUCH } from '@/shell'
@@ -357,14 +358,16 @@ function FloorRow() {
   return (
     <div className="flex min-w-0 items-center gap-2">
       <nav aria-label={t('v3office.floors')} className="-my-1 flex min-w-0 flex-1 flex-nowrap items-center gap-2 overflow-x-auto py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-        <Chip onClick={() => setInside(false)}>
+        {/* 지도 위 단추는 유리 (25절): 밖으로는 유리 알약, 층 고르기는 유리 묶음 — 가로로 밀어 보게 줄이지 않는다 */}
+        <button type="button" className={filterPillClass()} onClick={() => setInside(false)}>
           <ChevronLeftIcon /> {t('v3office.outside')}
-        </Chip>
-        {floors.map((f) => (
-          <Chip key={f.floor} selected={f.floor === viewFloor} aria-current={f.floor === viewFloor ? 'true' : undefined} onClick={() => setViewFloor(f.floor)}>
-            {floorName(f)}
-          </Chip>
-        ))}
+        </button>
+        <Segmented
+          className="max-w-none shrink-0"
+          value={String(viewFloor)}
+          onValueChange={(v) => setViewFloor(Number(v))}
+          options={floors.map((f) => ({ value: String(f.floor), label: floorName(f) }))}
+        />
         {lock && (
           <span aria-label={t('v3office.floorLockAria', lock)} className="text-muted-foreground phone:text-base inline-flex min-h-10 shrink-0 items-center gap-1 px-1 text-[13px] whitespace-nowrap">
             <LockIcon aria-hidden className="size-3.5" /> {t('v3office.floorLock', lock)}

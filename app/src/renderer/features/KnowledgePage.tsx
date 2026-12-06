@@ -8,6 +8,7 @@ import { Chip } from '@/components/ui/chip'
 import { Input } from '@/components/ui/input'
 import { usePageSearch } from '@/mobile/ui'
 import { Label } from '@/components/ui/label'
+import { Segmented } from '@/components/ui/segmented'
 import { Page } from '@/components/ui/page'
 import { Textarea } from '@/components/ui/textarea'
 import { copyText } from '@/lib/copyText'
@@ -202,18 +203,33 @@ export function KnowledgePage() {
         <SearchIcon aria-hidden className="text-muted-foreground pointer-events-none absolute top-1/2 left-4 z-10 size-4 -translate-y-1/2" />
         <Input ref={pageSearch.ref} value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('v3know.knowledge.search')} aria-label={t('v3know.knowledge.search')} className="h-10 pl-10" />
       </div>
-      <div role="group" aria-label={t('v3know.knowledge.kindLabel')} className="flex flex-wrap gap-2">
-        <Chip selected={kind === 'all'} onClick={() => setKind('all')}>
-          {t('knowledge.kind.all')}
-          {state === 'ok' && <span className="tabular-nums">{matched.length}</span>}
-        </Chip>
-        {KNOWLEDGE_KINDS.map((k) => (
-          <Chip key={k} selected={kind === k} onClick={() => setKind(k)}>
-            {knowledgeKindLabel(k)}
-            {state === 'ok' && <span className="tabular-nums">{countOf(k)}</span>}
-          </Chip>
-        ))}
-      </div>
+      {/* 머리 밑 종류 고르기는 유리 묶음 — 개수는 글자 옆에 흐리게 (25절, 상점 PC 탭과 같게) */}
+      <Segmented<KnowledgeKind | 'all'>
+        aria-label={t('v3know.knowledge.kindLabel')}
+        className="flex-wrap rounded-[24px]"
+        value={kind}
+        onValueChange={setKind}
+        options={[
+          {
+            value: 'all',
+            label: (
+              <>
+                {t('knowledge.kind.all')}
+                {state === 'ok' && <span className="text-muted-foreground tabular-nums">{matched.length}</span>}
+              </>
+            ),
+          },
+          ...KNOWLEDGE_KINDS.map((k) => ({
+            value: k,
+            label: (
+              <>
+                {knowledgeKindLabel(k)}
+                {state === 'ok' && <span className="text-muted-foreground tabular-nums">{countOf(k)}</span>}
+              </>
+            ),
+          })),
+        ]}
+      />
     </div>
   )
 

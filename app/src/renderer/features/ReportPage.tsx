@@ -4,7 +4,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { CheckIcon, ChevronRightIcon, CopyIcon, FilterIcon, PlusIcon, RotateCwIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { Chip } from '@/components/ui/chip'
+import { filterPillClass } from '@/components/ui/filter-pill'
 import { Page } from '@/components/ui/page'
 import { Segmented } from '@/components/ui/segmented'
 import { PopMenu, PopMenuItem } from '@/components/pop-menu'
@@ -450,19 +450,18 @@ function FilterRow({
   const staffLabel = t('v3report.staffFilter', { name: staffId ? staffName(staffId) : t('v3report.staffAll') })
   return (
     <div className={cn('flex min-w-0 flex-wrap items-center gap-2', className)}>
-      {RECORD_FILTERS.map((f) => (
-        <Chip key={f} selected={filter === f} onClick={() => onFilter(f)}>
-          {f === 'all' ? t('v3report.chip.all', { n: fmtNumber(total) }) : t(`recordDay.filter.${f}`)}
-        </Chip>
-      ))}
+      {/* 머리 밑 종류 고르기는 유리 묶음, 직원 ▾는 유리 거르기 알약 (25절, 12-06 유리 규칙) */}
+      <Segmented<RecordFilter>
+        className="flex-wrap rounded-[24px]"
+        value={filter}
+        onValueChange={onFilter}
+        options={RECORD_FILTERS.map((f) => ({ value: f, label: f === 'all' ? t('v3report.chip.all', { n: fmtNumber(total) }) : t(`recordDay.filter.${f}`) }))}
+      />
       <span className="grow" />
       <PopMenu
         opens="down"
         label={staffLabel}
-        buttonClassName={cn(
-          'size-auto min-h-10 w-auto gap-1.5 rounded-(--r-pill) px-4 text-[13px] font-semibold phone:min-h-12 phone:text-base',
-          staffId ? 'bg-foreground text-white hover:bg-foreground dark:bg-(--sel) dark:text-foreground' : 'bg-(--fill) text-foreground hover:bg-(--fill-hover)',
-        )}
+        buttonClassName={filterPillClass(staffId !== null)}
         icon={
           <>
             <FilterIcon />

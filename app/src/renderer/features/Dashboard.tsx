@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { NativeSelect } from '@/components/ui/select'
 import { Page } from '@/components/ui/page'
+import { Segmented } from '@/components/ui/segmented'
 import { cn } from '@/lib/utils'
 import { useOffice, useWorkMode } from '@/store'
 import type { LogEntry, Staff } from '@shared/types'
@@ -130,40 +131,33 @@ export function Dashboard() {
                   <SectionHead title={t('v3staff.list.title')} n={staff.length} />
                   {doneToday > 0 && <MoreLink onClick={() => setView('report')}>{t('v3staff.list.doneToday', { n: fmtNumber(doneToday) })}</MoreLink>}
                 </div>
-                {/* 요약 줄 — 누르면 그 상태만 (다시 누르면 전체) */}
-                {/* 폰은 꺾지 않고 한 줄 (넘치면 가로로 밀어 본다) */}
-                <div className="phone:flex-nowrap phone:gap-x-3.5 phone:overflow-x-auto phone:text-[15px] phone:[scrollbar-width:none] flex flex-wrap gap-x-3 gap-y-1 px-4 pb-3 text-[13px] leading-5">
-                  {SUMMARY_ORDER.filter((k) => counts[k] > 0).map((k) => (
-                    <button
-                      key={k}
-                      type="button"
-                      aria-pressed={filter.status === k}
-                      onClick={() => update({ status: filter.status === k ? 'all' : k })}
-                      aria-label={`${t(STATUS_LABEL[k])} ${fmtNumber(counts[k])}`}
-                      className={cn('focus-ring text-muted-foreground phone:min-h-11 min-h-7 shrink-0 rounded whitespace-nowrap hover:underline', filter.status === k && 'text-foreground underline')}
-                    >
-                      <ToneMark tone={SUMMARY_TONE[k]} className="mr-1 inline-block" />
-                      {t(SUMMARY_LABEL[k])} <b className="text-foreground tabular-nums">{fmtNumber(counts[k])}</b>
-                    </button>
-                  ))}
+                {/* 요약 줄 = 상태 하나만 고르기라 Segmented (25절). 폰은 꺾지 않고 한 줄 (넘치면 가로로 밀어 본다) */}
+                <div className="phone:overflow-x-auto phone:-mt-1 phone:pt-1 phone:[scrollbar-width:none] px-4 pb-3">
+                  <Segmented<StaffStatusFilter>
+                    aria-label={t('v3staff.filter.status')}
+                    value={filter.status}
+                    onValueChange={(status) => update({ status })}
+                    options={[
+                      { value: 'all', label: <>{t('v2results.all')} <span className="text-muted-foreground tabular-nums">{fmtNumber(staff.length)}</span></> },
+                      ...SUMMARY_ORDER.filter((k) => counts[k] > 0 || filter.status === k).map((k) => ({
+                        value: k,
+                        ariaLabel: `${t(STATUS_LABEL[k])} ${fmtNumber(counts[k])}`,
+                        label: (
+                          <>
+                            <ToneMark tone={SUMMARY_TONE[k]} className="inline-block" />
+                            {t(SUMMARY_LABEL[k])} <span className="text-muted-foreground tabular-nums">{fmtNumber(counts[k])}</span>
+                          </>
+                        ),
+                      })),
+                    ]}
+                  />
                 </div>
-                {/* 찾기 + 거르기 (많으면 팀 거르기도). 폰은 찾기 칸 + '팀: 전체' 한 줄, 상태는 위 요약 줄로 거른다 (시안 staff-many 390) */}
+                {/* 찾기 + 팀 거르기(많을 때). 상태는 위 요약 줄(Segmented)로 거른다 — PC 상태 펼침 목록은 같은 일이라 뺐다 (12-06 유리 규칙) */}
                 <div className="phone:flex-nowrap flex flex-wrap gap-2 px-4 pb-3">
                   <div className="relative min-w-0 flex-[1_1_180px]">
                     <SearchIcon aria-hidden className="text-muted-foreground pointer-events-none absolute top-1/2 left-4 z-10 size-4 -translate-y-1/2" />
                     <Input value={filter.query} onChange={(e) => update({ query: e.target.value })} placeholder={t('v3staff.search')} aria-label={t('v3staff.search')} className="h-10 pl-10" />
                   </div>
-                  <label className="phone:hidden relative inline-flex items-center">
-                    <FilterIcon aria-hidden className="text-muted-foreground pointer-events-none absolute left-4 size-4" />
-                    <NativeSelect value={filter.status} onChange={(e) => update({ status: e.target.value as StaffStatusFilter })} aria-label={t('v3staff.filter.status')} className="h-10 pl-10">
-                      <option value="all">{t('v3staff.filter.statusAll')}</option>
-                      {SUMMARY_ORDER.map((k) => (
-                        <option key={k} value={k}>
-                          {t('v3staff.filter.statusIs', { name: t(STATUS_LABEL[k]) })}
-                        </option>
-                      ))}
-                    </NativeSelect>
-                  </label>
                   {(isMany || hiredTeams.length > 1 || filter.team !== TEAM_ALL) && hiredTeams.length > 0 && (
                     <label className="phone:max-w-[44%] relative inline-flex min-w-0 shrink-0 items-center">
                       <FilterIcon aria-hidden className="text-muted-foreground pointer-events-none absolute left-4 size-4" />

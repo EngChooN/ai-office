@@ -1,7 +1,6 @@
 import { useEffect, useLayoutEffect, useState, type ComponentType, type ReactNode } from 'react'
 import { Building2Icon, LinkIcon, SettingsIcon, SlidersHorizontalIcon, SparklesIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { Chip } from '@/components/ui/chip'
 import { Input } from '@/components/ui/input'
 import { NativeSelect } from '@/components/ui/select'
 import { Page } from '@/components/ui/page'
@@ -627,14 +626,10 @@ export function SettingsPage() {
             ))}
           </nav>
           <div className="flex min-w-0 flex-col gap-4">
-            {/* 좁은 창·폰: 가로로 밀어 보는 칩 줄 (넘치면 끝이 흐려진다) */}
-            <div className="-mx-1 overflow-x-auto px-1 py-1 [mask-image:linear-gradient(to_right,transparent,#000_8px,#000_calc(100%-24px),transparent)] [scrollbar-width:none] @min-[900px]/page:hidden [&::-webkit-scrollbar]:hidden" role="group" aria-label={t('v3set.catNav')}>
-              <div className="flex w-max gap-2 pr-6">
-                {cats.map(({ id, labelKey }) => (
-                  <Chip key={id} selected={shown === id} onClick={() => pick(id)}>
-                    {t(labelKey)}
-                  </Chip>
-                ))}
+            {/* 좁은 창·폰: 가로로 밀어 보는 유리 묶음 (넘치면 끝이 흐려진다, 25절 유리 규칙) */}
+            <div className="-mx-1 overflow-x-auto px-1 py-1 [mask-image:linear-gradient(to_right,transparent,#000_8px,#000_calc(100%-24px),transparent)] [scrollbar-width:none] @min-[900px]/page:hidden [&::-webkit-scrollbar]:hidden">
+              <div className="w-max pr-6">
+                <Segmented aria-label={t('v3set.catNav')} className="max-w-none" value={shown} onValueChange={pick} options={cats.map(({ id, labelKey }) => ({ value: id, label: t(labelKey) }))} />
               </div>
             </div>
             <h2 className="m-0 text-lg leading-[26px] font-bold">{catLabel}</h2>

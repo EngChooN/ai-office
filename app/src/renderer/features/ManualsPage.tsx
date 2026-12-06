@@ -7,8 +7,9 @@ import { BookOpenIcon, CheckIcon, ChevronRightIcon, PencilIcon, PlusIcon, Search
 import { Button } from '@/components/ui/button'
 import { Chip } from '@/components/ui/chip'
 import { Input } from '@/components/ui/input'
+import { Segmented } from '@/components/ui/segmented'
 import { usePageNew, usePageSearch } from '@/mobile/ui'
-import { NativeSelect } from '@/components/ui/select'
+import { FilterSelect } from '@/components/ui/filter-pill'
 import { Page } from '@/components/ui/page'
 import { showToast } from '@/lib/toast'
 import { cn } from '@/lib/utils'
@@ -270,37 +271,33 @@ export function ManualsPage() {
           {isLoaded && hasTools && (
             <div className="flex flex-wrap items-center gap-2">
               {searchInput('hidden phone:block min-w-0 flex-[1_1_200px]', pageSearch.ref)}
-              <Chip selected={filter === 'all'} onClick={() => setFilter('all')}>
-                {t('v3know.manuals.chip.all', { n: counts.all })}
-              </Chip>
-              {counts.idle > 0 && (
-                <Chip selected={filter === 'idle'} onClick={() => setFilter(filter === 'idle' ? 'all' : 'idle')}>
-                  {t('v3know.manuals.chip.idle', { n: counts.idle })}
-                </Chip>
-              )}
-              <Chip selected={filter === 'process'} onClick={() => setFilter(filter === 'process' ? 'all' : 'process')}>
-                {t('v3know.manuals.chip.process', { n: counts.process })}
-              </Chip>
-              <Chip selected={filter === 'personal'} onClick={() => setFilter(filter === 'personal' ? 'all' : 'personal')}>
-                {t('v3know.manuals.chip.personal', { n: counts.personal })}
-              </Chip>
-              <label className="relative inline-flex items-center">
-                <UsersIcon aria-hidden className={cn('pointer-events-none absolute left-4 z-10 size-4', owner ? 'text-white dark:text-foreground' : 'text-foreground')} />
-                {/* 폰: 시안 칩('직원: 전체')처럼 글자 폭만큼, 꺾쇠 없이 (펼친 목록은 기기 기본). PC는 그대로 */}
-                <NativeSelect
-                  value={owner}
-                  onChange={(e) => setOwner(e.target.value)}
-                  aria-label={t('v3know.manuals.staffFilter')}
-                  className={cn('phone:h-12 phone:text-base phone:field-sizing-content phone:bg-none phone:pr-4 h-10 pl-10 text-[13px] font-semibold', owner && 'bg-foreground text-white dark:bg-(--sel) dark:text-foreground')}
-                >
-                  <option value="">{t('v3know.manuals.staffAll')}</option>
-                  {staff.map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {t('v3know.manuals.staffIs', { name: s.name })}
-                    </option>
-                  ))}
-                </NativeSelect>
-              </label>
+              {/* 머리 밑 '하나만 고르기' 줄은 유리 묶음 (25절, 12-06 유리 규칙) */}
+              <Segmented<Filter>
+                className="flex-wrap rounded-[24px]"
+                value={filter}
+                onValueChange={setFilter}
+                options={[
+                  { value: 'all', label: t('v3know.manuals.chip.all', { n: counts.all }) },
+                  ...(counts.idle > 0 ? [{ value: 'idle' as const, label: t('v3know.manuals.chip.idle', { n: counts.idle }) }] : []),
+                  { value: 'process', label: t('v3know.manuals.chip.process', { n: counts.process }) },
+                  { value: 'personal', label: t('v3know.manuals.chip.personal', { n: counts.personal }) },
+                ]}
+              />
+              {/* 직원 거르기 = 머리 밑 펼침 거르기 단추 → 공용 유리 알약 (25절) */}
+              <FilterSelect
+                icon={<UsersIcon aria-hidden />}
+                label={owner ? t('v3know.manuals.staffIs', { name: staff.find((s) => s.id === owner)?.name ?? '' }) : t('v3know.manuals.staffAll')}
+                ariaLabel={t('v3know.manuals.staffFilter')}
+                value={owner}
+                onChange={setOwner}
+              >
+                <option value="">{t('v3know.manuals.staffAll')}</option>
+                {staff.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {t('v3know.manuals.staffIs', { name: s.name })}
+                  </option>
+                ))}
+              </FilterSelect>
             </div>
           )}
           <SplitLayout

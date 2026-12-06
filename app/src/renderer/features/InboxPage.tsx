@@ -2,12 +2,12 @@
 // PC: 목록 320 + 판단 상세 (+ 넓은 PC 오른쪽 240: 자동 승인 규칙 · 오늘 처리). 폰: 목록 1칸 → 상세 새 화면 + 아래 고정 승인/반려.
 // 처리하면 줄이 사라지지 않고 상세에 완료 상자가 남으며 기록은 완료·보관으로 옮겨 간다. 결재 버튼은 모두 useDecide(a.id)를 거친다 (today/PendingDetail)
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { AlertCircleIcon, CheckCheckIcon, CheckIcon, FilterIcon, HelpCircleIcon, PlayIcon, SearchIcon, SettingsIcon, Undo2Icon } from 'lucide-react'
+import { AlertCircleIcon, CheckCheckIcon, CheckIcon, HelpCircleIcon, PlayIcon, SearchIcon, SettingsIcon, Undo2Icon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { Chip } from '@/components/ui/chip'
+import { FilterSelect } from '@/components/ui/filter-pill'
 import { Input } from '@/components/ui/input'
-import { NativeSelect } from '@/components/ui/select'
 import { Page } from '@/components/ui/page'
+import { Segmented } from '@/components/ui/segmented'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { showToast } from '@/lib/toast'
 import { cn } from '@/lib/utils'
@@ -180,26 +180,25 @@ export function InboxPage() {
         <div className="flex flex-col gap-4">
           {isMany && tab === 'pending' && (
             <div className="flex flex-wrap items-center gap-2">
-              <Chip selected={group === 'all'} onClick={() => setGroup('all')}>
-                {t('inboxv2.chip.all', { n: items.length })}
-              </Chip>
-              {groupInbox(items).map((g) => (
-                <Chip key={g.group} selected={group === g.group} onClick={() => setGroup(g.group)}>
-                  {t('inboxv2.chip.group', { name: t(GROUP_LABEL[g.group]), n: g.items.length })}
-                </Chip>
-              ))}
+              {/* 머리 밑 하나만 고르기 줄 = Segmented, 직원 거르기 = 유리 알약 (25절) */}
+              <Segmented<InboxGroup | 'all'>
+                aria-label={t('inbox.title')}
+                value={group}
+                onValueChange={setGroup}
+                options={[
+                  { value: 'all', label: t('inboxv2.chip.all', { n: items.length }) },
+                  ...groupInbox(items).map((g) => ({ value: g.group, label: t('inboxv2.chip.group', { name: t(GROUP_LABEL[g.group]), n: g.items.length }) })),
+                ]}
+              />
               <span className="grow" />
-              <label className="relative inline-flex items-center">
-                <FilterIcon aria-hidden className="text-muted-foreground pointer-events-none absolute left-4 size-4" />
-                <NativeSelect value={owner} onChange={(e) => setOwner(e.target.value)} aria-label={t('inboxv2.staffFilter')} className="pl-10">
-                  <option value="">{t('inboxv2.staffAll')}</option>
-                  {realStaff.map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {t('inboxv2.staffIs', { name: s.name })}
-                    </option>
-                  ))}
-                </NativeSelect>
-              </label>
+              <FilterSelect label={owner ? t('inboxv2.staffIs', { name: realStaff.find((s) => s.id === owner)?.name ?? '' }) : t('inboxv2.staffAll')} value={owner} onChange={setOwner}>
+                <option value="">{t('inboxv2.staffAll')}</option>
+                {realStaff.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {t('inboxv2.staffIs', { name: s.name })}
+                  </option>
+                ))}
+              </FilterSelect>
             </div>
           )}
           <SplitLayout
@@ -336,12 +335,8 @@ export function InboxPage() {
   function doneList() {
     return (
       <>
-        <div className="flex flex-wrap gap-2 px-4 pt-3 pb-1">
-          {FILTERS.map((f) => (
-            <Chip key={f.value} selected={records.filter === f.value} onClick={() => records.setFilter(f.value)}>
-              {t(f.label)}
-            </Chip>
-          ))}
+        <div className="px-4 pt-3 pb-1">
+          <Segmented<ApprovalHistoryFilter> aria-label={t('pending.tab.done')} value={records.filter} onValueChange={records.setFilter} options={FILTERS.map((f) => ({ value: f.value, label: t(f.label) }))} />
         </div>
         {records.error ? (
           <div className="flex flex-col items-start gap-2 border-t border-(--line) p-4">

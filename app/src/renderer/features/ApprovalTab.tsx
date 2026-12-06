@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ChevronRightIcon, SearchIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { Chip } from '@/components/ui/chip'
 import { Input } from '@/components/ui/input'
+import { Segmented } from '@/components/ui/segmented'
 import { cn } from '@/lib/utils'
 import { showToast } from '@/lib/toast'
 import { IS_REMOTE_SCREEN } from '@/shell'
@@ -113,13 +113,16 @@ export function ApprovalTab({ staff, onSeeResult }: { staff: Staff; onSeeResult?
           </DoneBox>
         </div>
       )}
-      <div role="group" aria-label={t('approvalTab.tab')} className="flex flex-wrap gap-2 px-4 py-3">
-        <Chip selected={pane === 'wait'} onClick={() => setPane('wait')}>
-          {t('v2staff.appr.waitChip', { n })}
-        </Chip>
-        <Chip selected={pane === 'hist'} onClick={() => setPane('hist')}>
-          {histTotal !== undefined ? t('v2staff.appr.histChipN', { n: histTotal }) : t('v2staff.appr.histChip')}
-        </Chip>
+      <div className="px-4 py-3">
+        <Segmented<Pane>
+          aria-label={t('approvalTab.tab')}
+          value={pane}
+          onValueChange={setPane}
+          options={[
+            { value: 'wait', label: t('v2staff.appr.waitChip', { n }) },
+            { value: 'hist', label: histTotal !== undefined ? t('v2staff.appr.histChipN', { n: histTotal }) : t('v2staff.appr.histChip') },
+          ]}
+        />
       </div>
       {pane === 'wait' ? (
         n === 0 ? (
@@ -295,12 +298,8 @@ function ApprovalHistory({ staff, pendingKey }: { staff: Staff; pendingKey: stri
 
   return (
     <div className="flex flex-col">
-      <div role="group" aria-label={t('approvalTab.history')} className="flex flex-wrap gap-2 px-4 pb-3">
-        {FILTERS.map((f) => (
-          <Chip key={f} selected={filter === f} onClick={() => setFilter(f)}>
-            {t(`approvalTab.filter.${f}`)}
-          </Chip>
-        ))}
+      <div className="px-4 pb-3">
+        <Segmented<ApprovalHistoryFilter> aria-label={t('approvalTab.history')} value={filter} onValueChange={setFilter} options={FILTERS.map((f) => ({ value: f, label: t(`approvalTab.filter.${f}`) }))} />
       </div>
       <label className="bg-(--fill) mx-4 mb-3 flex h-10 items-center gap-2 rounded-(--r-pill) px-3.5 phone:h-12">
         <SearchIcon aria-hidden className="text-muted-foreground size-4 shrink-0" />

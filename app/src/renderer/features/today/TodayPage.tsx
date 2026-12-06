@@ -2,12 +2,13 @@
 // 목록: 처리 대기(내가 할 일) → 작성하던 업무 지시(이어서 하기) → 진행 중(AI가 하는 일). 오른쪽(넓은 PC): 사무실 숫자 · 최근 결과.
 // 상세: 고른 줄(처리 대기는 결재함과 같은 상세 부품). 폰은 목록 1칸, 상세는 새 화면(뒤로 '오늘').
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { AlertCircleIcon, CheckIcon, CircleMinusIcon, CoffeeIcon, FilterIcon, HourglassIcon, PlayIcon, PlusIcon, RotateCcwIcon, SearchIcon, SendIcon, UserPlusIcon } from 'lucide-react'
+import { AlertCircleIcon, CheckIcon, CircleMinusIcon, CoffeeIcon, HourglassIcon, PlayIcon, PlusIcon, RotateCcwIcon, SearchIcon, SendIcon, UserPlusIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { Chip } from '@/components/ui/chip'
+import { FilterSelect } from '@/components/ui/filter-pill'
 import { Input } from '@/components/ui/input'
 import { NativeSelect } from '@/components/ui/select'
 import { Page } from '@/components/ui/page'
+import { Segmented } from '@/components/ui/segmented'
 import { readDraft, writeDraft } from '@/lib/drafts'
 import { showToast } from '@/lib/toast'
 import { cn } from '@/lib/utils'
@@ -173,31 +174,28 @@ export function TodayPage() {
         )}
         {isMany && tab === 'today' && (
           <div className="flex flex-wrap items-center gap-2">
-            {(
-              [
-                ['all', t('today.chip.all', { n: items.length })],
-                ['failed', t('today.chip.failed', { n: counts.failed })],
-                ['approve', t('today.chip.approve', { n: counts.approval + counts.plan + counts.run })],
-                ['ask', t('today.chip.ask', { n: counts.question + counts.decision + counts.external })],
-                ['review', t('today.chip.review', { n: counts.review })],
-              ] as [KindChip, string][]
-            ).map(([k, label]) => (
-              <Chip key={k} selected={chip === k} onClick={() => setChip(k)}>
-                {label}
-              </Chip>
-            ))}
+            {/* 머리 밑 하나만 고르기 줄 = Segmented, 담당 거르기 = 유리 알약 (25절) */}
+            <Segmented<KindChip>
+              aria-label={t('nav.today')}
+              value={chip}
+              onValueChange={setChip}
+              options={[
+                { value: 'all', label: t('today.chip.all', { n: items.length }) },
+                { value: 'failed', label: t('today.chip.failed', { n: counts.failed }) },
+                { value: 'approve', label: t('today.chip.approve', { n: counts.approval + counts.plan + counts.run }) },
+                { value: 'ask', label: t('today.chip.ask', { n: counts.question + counts.decision + counts.external }) },
+                { value: 'review', label: t('today.chip.review', { n: counts.review }) },
+              ]}
+            />
             <span className="grow" />
-            <label className="relative inline-flex items-center">
-              <FilterIcon aria-hidden className="text-muted-foreground pointer-events-none absolute left-4 size-4" />
-              <NativeSelect value={owner} onChange={(e) => setOwner(e.target.value)} aria-label={t('today.owner')} className="pl-10">
-                <option value="">{t('today.ownerAll')}</option>
-                {realStaff.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {t('today.ownerIs', { name: s.name })}
-                  </option>
-                ))}
-              </NativeSelect>
-            </label>
+            <FilterSelect label={owner ? t('today.ownerIs', { name: realStaff.find((s) => s.id === owner)?.name ?? '' }) : t('today.ownerAll')} value={owner} onChange={setOwner}>
+              <option value="">{t('today.ownerAll')}</option>
+              {realStaff.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {t('today.ownerIs', { name: s.name })}
+                </option>
+              ))}
+            </FilterSelect>
           </div>
         )}
         <SplitLayout list={list()} detail={detail()} aside={<TodayAside />} />

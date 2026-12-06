@@ -1,7 +1,6 @@
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { ChevronDownIcon, PlusIcon, RotateCwIcon, SendIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { Chip } from '@/components/ui/chip'
 import { Textarea } from '@/components/ui/textarea'
 import { AttachButton, AttachmentView, DraftAttachments, pasteCodeBlock, useDraftAttachments } from '@/components/attachments'
 import { Markdown } from '@/components/markdown'
@@ -66,17 +65,19 @@ export function ExampleChips({ className, onPick, max }: { className?: string; o
   return (
     <div role="group" aria-label={t('v2sec.quick.faq')} className={cn('flex flex-wrap gap-2', className)}>
       {questions.map((q) => (
-        <Chip
+        // 입력창 위에 떠 있는 단추라 회색 칩 대신 유리 알약 (25절 4번) — 크기는 칩 그대로
+        <button
           key={q}
+          type="button"
           disabled={isBusy}
-          className="h-auto min-h-9 max-w-full py-1.5 whitespace-normal"
+          className="glass-field inline-flex h-auto min-h-9 max-w-full shrink-0 items-center rounded-(--r-pill) border-0 px-4 py-1.5 text-[13px] font-semibold whitespace-normal text-foreground focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-(--focus) focus-visible:outline-solid disabled:cursor-not-allowed disabled:text-muted-foreground phone:min-h-12 phone:text-base"
           onClick={() => {
             void window.office.secretaryAsk(q)
             onPick?.()
           }}
         >
           {q}
-        </Chip>
+        </button>
       ))}
     </div>
   )
