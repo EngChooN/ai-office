@@ -31,8 +31,8 @@ const stripLeadingEmoji = (text: string) => text.replace(/^\s*\p{Extended_Pictog
 /** 예상 단계가 바뀌는 때 (경과 ms) */
 const PHASE_AT = [0, 6_000, 13_000]
 
-/** 새 매뉴얼 3갈래 */
-export function NewManualDialog({ projectDir, onClose, onDone }: { projectDir: string | null; onClose: () => void; onDone: (input: ManualInput) => void }) {
+/** 새 매뉴얼 3갈래. open=false는 닫힘 움직임 중 */
+export function NewManualDialog({ open = true, projectDir, onClose, onDone }: { open?: boolean; projectDir: string | null; onClose: () => void; onDone: (input: ManualInput) => void }) {
   const staff = useOffice(useShallow((s) => s.staff.filter((x) => x.kind === 'hired' && !x.isQuick)))
   const [way, setWay] = useState<Way>('describe')
   const [kind, setKind] = useState<ManualKind>('personal')
@@ -98,7 +98,7 @@ export function NewManualDialog({ projectDir, onClose, onDone }: { projectDir: s
 
   return (
     <WorkDialog
-      open
+      open={open}
       onOpenChange={(o) => !o && close()}
       title={t('manualStart.button')}
       desc={t('v3know.new.desc')}

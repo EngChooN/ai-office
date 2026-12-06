@@ -10,6 +10,7 @@ import { t } from '@shared/i18n'
 import { stripQuitNote } from '@shared/taskQuit'
 import { IS_REMOTE_SCREEN } from '@/shell'
 import { useOffice } from '@/store'
+import { useHeld } from '@/lib/motion'
 import { clockLabel, Quote, Section } from '@/features/work/parts'
 import { requestSettingsSection } from '@/features/SettingsPage'
 import { SECTION_ID } from '@/features/settingsSections'
@@ -47,10 +48,12 @@ export function ArtifactViewer({ artifact, returnFocusRef, onClose }: { artifact
     e.preventDefault()
     el.focus()
   }
+  // 닫힘 움직임 동안 마지막 결과물을 그려 둔다 (29절)
+  const { held, isOpen } = useHeld(artifact)
   return (
-    <Dialog open={Boolean(artifact)} onOpenChange={(o) => !o && onClose()}>
+    <Dialog open={isOpen} onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="flex h-[85vh] max-w-5xl flex-col" onCloseAutoFocus={handleCloseAutoFocus}>
-        {artifact && <ViewerBody key={artifact.id} artifact={artifact} />}
+        {held && <ViewerBody key={held.id} artifact={held} />}
       </DialogContent>
     </Dialog>
   )

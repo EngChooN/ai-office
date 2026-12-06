@@ -5,6 +5,7 @@ import { Input } from '@/components/ui/input'
 import { Segmented } from '@/components/ui/segmented'
 import { Textarea } from '@/components/ui/textarea'
 import { t } from '@shared/i18n'
+import { useHeld } from '@/lib/motion'
 import { parseCustomMcp } from '@shared/customMcp'
 import type { CustomMcp, CustomMcpInput } from '@shared/customMcp'
 import type { EquipmentMcp } from '@shared/types'
@@ -64,6 +65,9 @@ export function McpAddDialog({
   const [isSecretShown, setIsSecretShown] = useState(false)
   const [error, setError] = useState('')
   const [isBusy, setIsBusy] = useState(false)
+  // 닫으면 부모가 editing을 비운다 — 닫힘 움직임 동안 제목·설명은 마지막 항목으로 (29절)
+  const { held: lastEditing } = useHeld(editing)
+  const shownEditing = isOpen ? editing : lastEditing
 
   // 열 때마다 비우고, 고치기면 저장된 값으로 채운다
   useEffect(() => {
@@ -117,16 +121,16 @@ export function McpAddDialog({
       open={isOpen}
       onOpenChange={onOpenChange}
       size="confirm"
-      title={editing ? t('v3know.tool.editTitle', { name: editing.name }) : t('v3know.tool.addTitle')}
-      desc={editing ? t('v3know.tool.editDesc') : t('v3know.tool.addDesc')}
+      title={shownEditing ? t('v3know.tool.editTitle', { name: shownEditing.name }) : t('v3know.tool.addTitle')}
+      desc={shownEditing ? t('v3know.tool.editDesc') : t('v3know.tool.addDesc')}
       actions={
         <>
           <Button variant="outline" onClick={() => onOpenChange(false)}>
             {t('common.close')}
           </Button>
           <Button disabled={isBusy} onClick={() => void handleSubmit()}>
-            {!editing && <LinkIcon />}
-            {isBusy ? t('v3know.saving') : error ? t('v3know.retry') : editing ? t('common.save') : t('v3know.tool.connect')}
+            {!shownEditing && <LinkIcon />}
+            {isBusy ? t('v3know.saving') : error ? t('v3know.retry') : shownEditing ? t('common.save') : t('v3know.tool.connect')}
           </Button>
         </>
       }
@@ -137,7 +141,7 @@ export function McpAddDialog({
         </FailBox>
       )}
       <Banner tone="info" title={t('v3know.tool.advTitle')} desc={t('mcpAdd.advanced')} />
-      {!editing && (
+      {!shownEditing && (
         <Segmented<McpAddTab>
           variant="pills"
           aria-label={t('v3know.tool.howLabel')}

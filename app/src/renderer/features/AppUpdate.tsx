@@ -5,6 +5,7 @@ import { Badge } from '@/components/ui/badge'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { APP_VERSION } from '@/lib/changelog'
 import { notifiableVersion, updateActions, useUpdateStore } from '@/lib/update'
+import { useHeld } from '@/lib/motion'
 import { useOffice } from '@/store'
 import { fmtDate, t } from '@shared/i18n'
 import type { InstallStatus } from '@shared/updateCheck'
@@ -237,7 +238,8 @@ export function UpdateNotice({ isBusy }: { isBusy: boolean }) {
   const isGuideOn = useIsGuideOn(isBusy)
   const [isConfirmOpen, setIsConfirmOpen] = useState(false)
   const isOpen = isNoticeOpen && !isWhatsNewOpen && !isGuideOn
-  const version = notifiableVersion(status)
+  // [건너뛰기]로 버전이 빠져도 닫힘 움직임 동안 마지막 버전으로 그려 둔다 (29절)
+  const { held: version } = useHeld(notifiableVersion(status))
   if (!status?.latest || !version) return null
   const phase = status.install.phase
   const isBusyInstall = phase === 'downloading' || phase === 'preparing'

@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { cn } from '@/lib/utils'
+import { EXIT_MS, useExit } from '@/lib/motion'
 import { fmtDate, t, type TKey } from '@shared/i18n'
 import type { PeerView } from '@shared/peerProtocol'
 import type { RemoteMode } from '@shared/types'
@@ -23,10 +24,18 @@ const WHAT_ICON: Record<WizardWhat, ReactNode> = { phone: <SmartphoneIcon />, pc
 const MODE_ICON: Record<RemoteMode, ReactNode> = { tailscale: <GlobeIcon />, lan: <WifiIcon />, router: <RouterIcon /> }
 
 export function WorkspaceWizard({ list, onClose, initialWhat }: { list: WorkspaceView[]; onClose: () => void; initialWhat?: WizardWhat }) {
+  // 부모가 {열림 && <WorkspaceWizard/>}로 그려서, 닫으면 먼저 닫힘 움직임을 보인 뒤 onClose로 알린다 (29절)
+  const [isOpen, setIsOpen] = useState(true)
+  const { isMounted } = useExit(isOpen, EXIT_MS.dialog)
+  useEffect(() => {
+    if (!isMounted) onClose()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isMounted])
+  const close = () => setIsOpen(false)
   return (
-    <Dialog open onOpenChange={(open) => !open && onClose()}>
+    <Dialog open={isOpen} onOpenChange={(open) => !open && close()}>
       <DialogContent className="phone:px-0 phone:pt-0 phone:pb-0 phone:pr-0 phone:pl-0 flex max-w-[min(560px,calc(100vw-32px))] flex-col gap-0 overflow-hidden p-0">
-        <WizardBody list={list} onClose={onClose} initialWhat={initialWhat} />
+        <WizardBody list={list} onClose={close} initialWhat={initialWhat} />
       </DialogContent>
     </Dialog>
   )

@@ -12,6 +12,7 @@ import { NativeSelect } from '@/components/ui/select'
 import { Page } from '@/components/ui/page'
 import { showToast } from '@/lib/toast'
 import { cn } from '@/lib/utils'
+import { useHeld } from '@/lib/motion'
 import { useOffice } from '@/store'
 import { manualLabel } from '@shared/manualName'
 import type { Lab, Manual, ManualInput, Staff, Team } from '@shared/types'
@@ -84,6 +85,11 @@ export function ManualsPage() {
   const [editing, setEditing] = useState<{ input: ManualInput; previousPath?: string } | null>(null)
   const [training, setTraining] = useState<{ manual: Manual; isJustSaved?: boolean } | null>(null)
   const [deleting, setDeleting] = useState<Manual | null>(null)
+  // 창들은 닫힘 움직임 동안 마지막 값으로 그려 둔다 (29절)
+  const { held: heldStarting, isOpen: isStartOpen } = useHeld(isStarting)
+  const { held: heldEditing, isOpen: isEditOpen } = useHeld(editing)
+  const { held: heldTraining, isOpen: isTrainOpen } = useHeld(training)
+  const { held: heldDeleting, isOpen: isDeleteOpen } = useHeld(deleting)
   const [query, setQuery] = useState('')
   // 폰: 찾기 칸은 위 막대 찾기 버튼을 눌러야 펼친다 (PhoneShell PAGE_SEARCH_VIEWS, 결재함과 같음)
   const pageSearch = usePageSearch(query)
@@ -322,24 +328,24 @@ export function ManualsPage() {
           />
         </div>
       )}
-      {isStarting && <NewManualDialog projectDir={projectDirs[0] ?? null} onClose={() => setIsStarting(false)} onDone={(input) => (setIsStarting(false), setEditing({ input }))} />}
-      {editing && <ManualEditor initial={editing.input} previousPath={editing.previousPath} projectDirs={projectDirs} onClose={() => setEditing(null)} onSaved={handleSaved} />}
-      {training && <TrainDialog manual={training.manual} isJustSaved={training.isJustSaved} onClose={() => (setTraining(null), void refresh())} />}
-      {deleting && (
+      {heldStarting && <NewManualDialog open={isStartOpen} projectDir={projectDirs[0] ?? null} onClose={() => setIsStarting(false)} onDone={(input) => (setIsStarting(false), setEditing({ input }))} />}
+      {heldEditing && <ManualEditor open={isEditOpen} initial={heldEditing.input} previousPath={heldEditing.previousPath} projectDirs={projectDirs} onClose={() => setEditing(null)} onSaved={handleSaved} />}
+      {heldTraining && <TrainDialog open={isTrainOpen} manual={heldTraining.manual} isJustSaved={heldTraining.isJustSaved} onClose={() => (setTraining(null), void refresh())} />}
+      {heldDeleting && (
         <DeleteConfirm
-          open
+          open={isDeleteOpen}
           onOpenChange={(o) => !o && setDeleting(null)}
-          title={t('v3know.manuals.del.title', { name: manualLabel(deleting) })}
+          title={t('v3know.manuals.del.title', { name: manualLabel(heldDeleting) })}
           desc={t('v3know.del.desc')}
           confirmLabel={t('manuals.delete')}
-          onConfirm={() => void handleDelete(deleting)}
+          onConfirm={() => void handleDelete(heldDeleting)}
         >
           <ul className="phone:text-base m-0 flex flex-col gap-1.5 pl-5 text-sm leading-[22px]">
-            {usageOf(deleting).count > 0 && <li>{t(deleting.kind === 'personal' ? 'v3know.manuals.del.staff' : 'v3know.manuals.del.groups', { n: usageOf(deleting).count })}</li>}
+            {usageOf(heldDeleting).count > 0 && <li>{t(heldDeleting.kind === 'personal' ? 'v3know.manuals.del.staff' : 'v3know.manuals.del.groups', { n: usageOf(heldDeleting).count })}</li>}
             <li>{t('v3know.manuals.del.file')}</li>
           </ul>
           <Adv tag={t('v3know.more')} note={t('v3know.manuals.del.where')}>
-            <span className="selectable phone:text-base font-mono text-xs [overflow-wrap:anywhere]">{shortPath(deleting.path)}</span>
+            <span className="selectable phone:text-base font-mono text-xs [overflow-wrap:anywhere]">{shortPath(heldDeleting.path)}</span>
           </Adv>
         </DeleteConfirm>
       )}
@@ -634,7 +640,7 @@ function ManualsAside({ manuals }: { manuals: Manual[] }) {
 
 /** 쓸 사람 고르기 (시안 dlg-knowhow#manual-who): 한 명이 하는 업무는 직원 체크, 여러 명이 이어서 하는 업무는 팀·프로젝트 칩.
  *  기본 선택은 지금 쓰는 곳만(새 매뉴얼은 비어 있음) — 전원 기본 선택은 뜻하지 않게 권한을 넓힌다 */
-function TrainDialog({ manual, isJustSaved, onClose }: { manual: Manual; isJustSaved?: boolean; onClose: () => void }) {
+function TrainDialog({ open, manual, isJustSaved, onClose }: { open: boolean; manual: Manual; isJustSaved?: boolean; onClose: () => void }) {
   const staff = useOffice(useShallow((s) => s.staff.filter((x) => x.kind === 'hired' && !x.isQuick)))
   const labs = useOffice((s) => s.labs)
   const teams = useOffice(useShallow((s) => s.teams.filter((tm) => tm.kind === 'hired')))
@@ -676,7 +682,7 @@ function TrainDialog({ manual, isJustSaved, onClose }: { manual: Manual; isJustS
 
   return (
     <WorkDialog
-      open
+      open={open}
       onOpenChange={(o) => !o && onClose()}
       size="confirm"
       title={t('manuals.train.title', { name: manualLabel(manual) })}

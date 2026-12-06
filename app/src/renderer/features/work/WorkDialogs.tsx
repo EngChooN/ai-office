@@ -12,6 +12,7 @@ import { ArtifactViewer } from '@/components/artifact-viewer'
 import { useManualLabelOf } from '@/components/slash-menu'
 import { cn } from '@/lib/utils'
 import { showToast } from '@/lib/toast'
+import { EXIT_MS, useExit, useHeld } from '@/lib/motion'
 import { useOffice } from '@/store'
 import { t, tr } from '@shared/i18n'
 import { roleLabel } from '@shared/roleLabel'
@@ -28,11 +29,12 @@ import { WorkDialog } from './WorkDialog'
 import { closeWorkCard, openArtifactViewer, openManualStep, openWorkCard, runWork, useWorkUi } from './workUi'
 
 export function WorkDialogs() {
-  const card = useWorkUi((s) => s.card)
+  // 창들은 닫힌 뒤에도 닫힘 움직임 동안 마지막 값으로 그려 둔다 (29절)
+  const { held: card, isOpen: isCardOpen } = useHeld(useWorkUi((s) => s.card))
   const viewer = useWorkUi((s) => s.viewer)
   return (
     <>
-      {card && <TaskCardDialog key={card.nonce} taskId={card.taskId} initialTab={card.tab} open onOpenChange={(o) => !o && closeWorkCard()} />}
+      {card && <TaskCardDialog key={card.nonce} taskId={card.taskId} initialTab={card.tab} open={isCardOpen} onOpenChange={(o) => !o && closeWorkCard()} />}
       <DeleteTaskDialog />
       <StopTaskDialog />
       <ReworkDialog />
@@ -49,9 +51,8 @@ const useTask = (id: string | null) => useOffice((s) => (id ? s.tasks.find((tk) 
 
 /** 업무 지우기 확인 (대표 확정): 하위 업무는 남고, 진행 중이면 직원 일도 멈춘다(메인 deleteTask), 결과물·대화 기록은 남는다 */
 function DeleteTaskDialog() {
-  const id = useWorkUi((s) => s.deleteId)
-  const task = useTask(id)
-  const subs = useOffice((s) => (id ? s.tasks.filter((tk) => tk.parentId === id).length : 0))
+  const { held: task, isOpen } = useHeld(useTask(useWorkUi((s) => s.deleteId)))
+  const subs = useOffice((s) => (task ? s.tasks.filter((tk) => tk.parentId === task.id).length : 0))
   const assignee = useOffice((s) => (task?.assigneeId ? s.staff.find((x) => x.id === task.assigneeId) : undefined))
   const close = () => useWorkUi.setState({ deleteId: null })
   if (!task) return null
@@ -71,7 +72,7 @@ function DeleteTaskDialog() {
   }
   return (
     <WorkDialog
-      open
+      open={isOpen}
       onOpenChange={(o) => !o && close()}
       size="confirm"
       isVertical
@@ -109,10 +110,12 @@ const STOP_TEXT = {
 
 /** 멈추기 확인 (window.confirm 대신 앱 창): 업무 멈추기 · 기획 전체 멈추기 · 기획 확인 대기 카드 그만두기 — 모두 stopTask */
 function StopTaskDialog() {
-  const stop = useWorkUi((s) => s.stop)
-  const task = useTask(stop?.taskId ?? null)
+  const liveStop = useWorkUi((s) => s.stop)
+  const liveTask = useTask(liveStop?.taskId ?? null)
+  const { held, isOpen } = useHeld(useMemo(() => (liveStop && liveTask ? { stop: liveStop, task: liveTask } : null), [liveStop, liveTask]))
   const close = () => useWorkUi.setState({ stop: null })
-  if (!stop || !task) return null
+  if (!held) return null
+  const { stop, task } = held
   const text = STOP_TEXT[stop.kind]
   const confirm = () => {
     close()
@@ -120,7 +123,7 @@ function StopTaskDialog() {
   }
   return (
     <WorkDialog
-      open
+      open={isOpen}
       onOpenChange={(o) => !o && close()}
       size="confirm"
       isVertical
@@ -145,10 +148,13 @@ function StopTaskDialog() {
 /** 검토(·완료) 카드 '다시 요청': 고칠 점을 적어 같은 담당에게 다시 맡긴다 (reworkTask) */
 function ReworkDialog() {
   const id = useWorkUi((s) => s.reworkId)
-  const task = useTask(id)
+  const { held: task, isOpen } = useHeld(useTask(id))
   const assignee = useOffice((s) => (task?.assigneeId ? s.staff.find((x) => x.id === task.assigneeId) : undefined))
   const [text, setText] = useState('')
-  useEffect(() => setText(''), [id])
+  // 열 때 비운다 (닫히는 동안은 쓴 글을 그대로 둔다)
+  useEffect(() => {
+    if (id) setText('')
+  }, [id])
   const close = () => useWorkUi.setState({ reworkId: null })
   if (!task) return null
   const send = async () => {
@@ -159,7 +165,7 @@ function ReworkDialog() {
   }
   return (
     <WorkDialog
-      open
+      open={isOpen}
       onOpenChange={(o) => !o && close()}
       size="confirm"
       title={t('wk.rework.title')}
@@ -184,10 +190,13 @@ function ReworkDialog() {
 /** 담당 없는 카드 '담당 고르기' — 담당만 정하거나 바로 맡기고 시작 */
 function AssignDialog() {
   const id = useWorkUi((s) => s.assignId)
-  const task = useTask(id)
+  const { held: task, isOpen } = useHeld(useTask(id))
   const staff = useOffice(useShallow((s) => s.staff.filter((x) => x.kind === 'hired' && !x.isQuick)))
   const [pick, setPick] = useState('')
-  useEffect(() => setPick(''), [id])
+  // 열 때 비운다 (닫히는 동안은 고른 값을 그대로 둔다)
+  useEffect(() => {
+    if (id) setPick('')
+  }, [id])
   const close = () => useWorkUi.setState({ assignId: null })
   if (!task) return null
   const who = staff.find((s) => s.id === pick)
@@ -202,7 +211,7 @@ function AssignDialog() {
   }
   return (
     <WorkDialog
-      open
+      open={isOpen}
       onOpenChange={(o) => !o && close()}
       size="confirm"
       isVertical
@@ -242,8 +251,10 @@ function WaitListDialog() {
   const runs = useOffice((s) => s.runs)
   const now = useNow(60_000)
   const close = () => useWorkUi.setState({ isWaitListOpen: false })
+  // 닫히는 동안에도 목록을 그대로 그린다 (29절)
+  const { isMounted } = useExit(isOpen, EXIT_MS.dialog)
   const rows = useMemo<WaitRow[]>(() => {
-    if (!isOpen) return []
+    if (!isMounted) return []
     const approvals = new Map<string, Approval[]>()
     for (const s of staffList)
       for (const a of s.approvals)
@@ -284,7 +295,7 @@ function WaitListDialog() {
       } else out.push({ task: tk, since, kind: t('wk.wait.other'), btn: t('wk.act.answer'), onClick: openStaff })
     }
     return out.sort((x, y) => x.since - y.since)
-  }, [isOpen, tasks, staffList, runs])
+  }, [isMounted, tasks, staffList, runs])
   return (
     <WorkDialog
       open={isOpen}
@@ -330,7 +341,9 @@ const OUTPUT_CLAMP = 600
 /** 매뉴얼 단계 확인 (B5-①): 단계 줄 → 이번 단계 결과물 → 확인하면 생기는 일 → 단계 기록, 다시 하게 하기는 고칠 점 입력을 연다. 멈추기는 앱 확인 창을 한 번 거친다 */
 function ManualStepDialog() {
   const id = useWorkUi((s) => s.runId)
-  const run = useOffice((s) => (id ? s.runs.find((r) => r.id === id) : undefined))
+  const liveRun = useOffice((s) => (id ? s.runs.find((r) => r.id === id) : undefined))
+  // 닫힌 뒤에도 닫힘 움직임 동안 마지막 값으로 그려 둔다 (29절)
+  const { held: run, isOpen } = useHeld(liveRun)
   const staffList = useOffice((s) => s.staff)
   const labs = useOffice((s) => s.labs)
   const labelOf = useManualLabelOf()
@@ -339,17 +352,19 @@ function ManualStepDialog() {
   const [feedback, setFeedback] = useState('')
   const [isFull, setIsFull] = useState(false)
   const [isStopAsk, setIsStopAsk] = useState(false)
+  // 열 때 비운다 (닫히는 동안 본문은 그대로 두고, 멈추기 확인만 같이 닫는다)
   useEffect(() => {
+    setIsStopAsk(false)
+    if (!id) return
     setIsRedo(false)
     setFeedback('')
     setIsFull(false)
-    setIsStopAsk(false)
   }, [id])
   const close = () => useWorkUi.setState({ runId: null })
   // 확인이 끝나 다음 단계로 넘어가면(checking이 아니면) 닫는다
   useEffect(() => {
-    if (id && run && run.status !== 'checking') close()
-  }, [id, run])
+    if (id && liveRun && liveRun.status !== 'checking') close()
+  }, [id, liveRun])
   if (!run) return null
   const step = run.steps[run.stepIndex]
   const next = run.steps[run.stepIndex + 1]
@@ -377,7 +392,7 @@ function ManualStepDialog() {
   return (
     <>
       <WorkDialog
-        open
+        open={isOpen}
         onOpenChange={(o) => !o && close()}
         isVertical
         title={t('wk.ms.title', { manual, i, n, step: step?.title ?? '' })}

@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { cn } from '@/lib/utils'
+import { useHeld } from '@/lib/motion'
 import { useOffice } from '@/store'
 import type { AiProvider, QuickChatStats } from '@shared/types'
 import { quickRoomId } from '@shared/quickChat'
@@ -21,9 +22,11 @@ const SHOWN_MAX = 7
 type StatusFilter = 'all' | 'open' | 'closed'
 
 export function QuickManageDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (v: boolean) => void }) {
+  // 닫힘 움직임 동안 내용을 그려 두고, 다 닫힌 뒤 지워 다음에 열 때 새로 시작한다 (29절)
+  const { held } = useHeld(open)
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="flex max-h-[85vh] max-w-[560px] flex-col">{open && <ManageBody onClose={() => onOpenChange(false)} />}</DialogContent>
+      <DialogContent className="flex max-h-[85vh] max-w-[560px] flex-col">{held && <ManageBody onClose={() => onOpenChange(false)} />}</DialogContent>
     </Dialog>
   )
 }

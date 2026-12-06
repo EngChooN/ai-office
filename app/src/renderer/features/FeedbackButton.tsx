@@ -4,6 +4,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { openFeedbackIssue, recentErrors } from '@/lib/feedback'
+import { useHeld } from '@/lib/motion'
 import type { ErrorEntry } from '@shared/errorReport'
 import { t } from '@shared/i18n'
 import { fmtWhen } from './today/parts'
@@ -27,7 +28,9 @@ export function FeedbackButton() {
     void openFeedbackIssue(isAttached ? (errors ?? []) : [])
     setErrors(null)
   }
-  const n = errors?.length ?? 0
+  // 닫힘 움직임 동안 마지막 오류 목록으로 그려 둔다 (29절)
+  const { held: shownErrors, isOpen } = useHeld(errors)
+  const n = shownErrors?.length ?? 0
   const now = Date.now()
 
   return (
@@ -40,7 +43,7 @@ export function FeedbackButton() {
         <MessageSquareIcon className="size-3.5 shrink-0" />
         <span className="min-w-0 flex-1 truncate whitespace-nowrap" title={t('settingsPage.guide.feedback')}>{t('settingsPage.guide.feedback')}</span>
       </button>
-      <Dialog open={errors !== null} onOpenChange={(isOpen) => !isOpen && setErrors(null)}>
+      <Dialog open={isOpen} onOpenChange={(o) => !o && setErrors(null)}>
         <DialogContent className="max-w-[min(520px,calc(100vw-32px))]">
           <DialogHeader>
             <DialogTitle>{t('settingsPage.guide.feedback')}</DialogTitle>
@@ -55,7 +58,7 @@ export function FeedbackButton() {
           </label>
           {/* 보낼 오류 목록: 끄면 흐리게 (보내지 않는다는 뜻) */}
           <ul aria-label={t('feedback.errors.preview')} className={`m-0 flex list-none flex-col rounded-(--r-in) bg-(--surface-2) px-4 py-1 ${isAttached ? '' : 'opacity-50'}`}>
-            {(errors ?? []).slice(0, ERROR_ROWS).map((e, i) => (
+            {(shownErrors ?? []).slice(0, ERROR_ROWS).map((e, i) => (
               <li key={`${e.at}-${i}`} className={`phone:text-base flex min-w-0 items-center gap-2.5 py-2 text-[13px] leading-5 ${i > 0 ? 'border-t border-(--line)' : ''}`}>
                 <time className="text-muted-foreground w-[84px] shrink-0 tabular-nums phone:w-24">{fmtWhen(e.at, now)}</time>
                 <b className="min-w-0 flex-1 truncate font-semibold" title={e.message}>

@@ -14,6 +14,7 @@ import { copyText } from '@/lib/copyText'
 import { clearDraft, readDraft, writeDraft } from '@/lib/drafts'
 import { showToast } from '@/lib/toast'
 import { cn } from '@/lib/utils'
+import { useHeld } from '@/lib/motion'
 import { useOffice } from '@/store'
 import { IS_REMOTE_SCREEN } from '@/shell'
 import { KNOWLEDGE_BODY_MAX, KNOWLEDGE_KINDS, KNOWLEDGE_TAGS_MAX, KNOWLEDGE_TITLE_MAX, knowledgeKindLabel, knowledgeScore, terms, type KnowledgeEntry, type KnowledgeInput, type KnowledgeKind } from '@shared/knowledge'
@@ -124,6 +125,10 @@ export function KnowledgePage() {
   const [justSaved, setJustSaved] = useState<{ id: string; at: number; isNew: boolean } | null>(null)
   // [매뉴얼에 넣기]: 지식 제목·내용으로 미리 채운 새 매뉴얼(한 명 업무) 편집 창
   const [manualDraft, setManualDraft] = useState<{ input: ManualInput; from: string } | null>(null)
+  // 창들은 닫힘 움직임 동안 마지막 값으로 그려 둔다 (29절)
+  const { held: heldEditing, isOpen: isEditOpen } = useHeld(editing)
+  const { held: heldDeleting, isOpen: isDeleteOpen } = useHeld(deleting)
+  const { held: heldManualDraft, isOpen: isManualOpen } = useHeld(manualDraft)
   const labs = useOffice((s) => s.labs)
   const setView = useOffice((s) => s.setView)
   const refreshManuals = useOffice((s) => s.refreshManuals)
@@ -333,20 +338,20 @@ export function KnowledgePage() {
           )}
         </div>
       )}
-      {manualDraft && <ManualEditor initial={manualDraft.input} projectDirs={projectDirs} onClose={() => setManualDraft(null)} onSaved={handleManualSaved} />}
-      {editing && <KnowledgeEditor initial={editing} onClose={() => setEditing(null)} onSaved={handleSaved} />}
-      {deleting && (
+      {heldManualDraft && <ManualEditor open={isManualOpen} initial={heldManualDraft.input} projectDirs={projectDirs} onClose={() => setManualDraft(null)} onSaved={handleManualSaved} />}
+      {heldEditing && <KnowledgeEditor open={isEditOpen} initial={heldEditing} onClose={() => setEditing(null)} onSaved={handleSaved} />}
+      {heldDeleting && (
         <DeleteConfirm
-          open
+          open={isDeleteOpen}
           onOpenChange={(o) => !o && setDeleting(null)}
-          title={t('v3know.knowledge.del.title', { title: deleting.title })}
+          title={t('v3know.knowledge.del.title', { title: heldDeleting.title })}
           desc={t('v3know.del.desc')}
           confirmLabel={t('knowledge.delete')}
-          onConfirm={() => void handleDelete(deleting)}
+          onConfirm={() => void handleDelete(heldDeleting)}
         >
           <ul className="phone:text-base m-0 flex flex-col gap-1.5 pl-5 text-sm leading-[22px]">
             <li>{t('v3know.knowledge.del.point')}</li>
-            {deleting.docPath && <li>{t('v3know.knowledge.del.doc')}</li>}
+            {heldDeleting.docPath && <li>{t('v3know.knowledge.del.doc')}</li>}
           </ul>
         </DeleteConfirm>
       )}
@@ -559,7 +564,7 @@ function KnowledgeAside({ entries, onTag }: { entries: KnowledgeEntry[]; onTag: 
 }
 
 /** 지식 남기기·고치기 창 (시안 #knowledge-edit·#knowledge-fail): 종류 칩 · 제목 · 내용 · 태그 알약 · 연결할 참고 문서 카드. 저장에 실패하면 원인 + 적은 내용은 그대로 */
-function KnowledgeEditor({ initial, onClose, onSaved }: { initial: KnowledgeInput; onClose: () => void; onSaved: (saved: KnowledgeEntry, isNew: boolean) => void }) {
+function KnowledgeEditor({ open, initial, onClose, onSaved }: { open: boolean; initial: KnowledgeInput; onClose: () => void; onSaved: (saved: KnowledgeEntry, isNew: boolean) => void }) {
   const docs = useRegisteredDocs()
   const draftKey = draftKeyOf(initial.id)
   // 고치던 임시 저장본이 있으면 그것부터 이어 쓴다
@@ -613,7 +618,7 @@ function KnowledgeEditor({ initial, onClose, onSaved }: { initial: KnowledgeInpu
 
   return (
     <WorkDialog
-      open
+      open={open}
       onOpenChange={(o) => !o && onClose()}
       size="confirm"
       title={initial.id ? t('knowledge.edit') : t('v3know.knowledge.newTitle')}

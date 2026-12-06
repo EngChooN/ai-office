@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Switch, SwitchTrack } from '@/components/ui/switch'
 import { cn } from '@/lib/utils'
+import { useHeld } from '@/lib/motion'
 import type { Settings } from '@shared/types'
 import { fmtDate, t } from '@shared/i18n'
 
@@ -247,13 +248,14 @@ type ConfirmRequest = ConfirmOptions & { resolve: (ok: boolean) => void }
 const useConfirmStore = create<{ req: ConfirmRequest | null }>(() => ({ req: null }))
 
 function ConfirmHost() {
-  const req = useConfirmStore((s) => s.req)
+  // 닫힌 뒤에도 닫힘 움직임 동안 마지막 요청으로 그려 둔다 (29절)
+  const { held: req, isOpen } = useHeld(useConfirmStore((s) => s.req))
   const close = (ok: boolean) => {
     req?.resolve(ok)
     useConfirmStore.setState({ req: null })
   }
   return (
-    <Dialog open={!!req} onOpenChange={(open) => !open && close(false)}>
+    <Dialog open={isOpen} onOpenChange={(open) => !open && close(false)}>
       {req && (
         <DialogContent>
           <DialogHeader>

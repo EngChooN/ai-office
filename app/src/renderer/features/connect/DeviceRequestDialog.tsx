@@ -5,6 +5,7 @@ import { showToast } from '@/lib/toast'
 import { t } from '@shared/i18n'
 import { ipcErrorText } from '@shared/ipcError'
 import { clockLeft } from '@shared/connectModel'
+import { useHeld } from '@/lib/motion'
 import type { RemoteDeviceRequest, RemoteStatus } from '@shared/types'
 import { WorkDialog } from '../work/WorkDialog'
 
@@ -52,16 +53,19 @@ export function DeviceRequestDialog() {
     }
   }
 
-  if (ended)
+  // 닫힘 움직임 동안 마지막 요청·안내로 그려 둔다 (29절)
+  const { held, isOpen } = useHeld(shown)
+  const { held: heldEnded } = useHeld(ended)
+  if (heldEnded && held === heldEnded)
     return (
-      <WorkDialog open onOpenChange={(open) => !open && close()} size="confirm" isVertical title={t('connect.device.ended')} desc={t('connect.device.endedDesc')} actions={<Button onClick={close}>{t('common.close')}</Button>}>
-        <DeviceRows req={ended} />
+      <WorkDialog open={isOpen} onOpenChange={(open) => !open && close()} size="confirm" isVertical title={t('connect.device.ended')} desc={t('connect.device.endedDesc')} actions={<Button onClick={close}>{t('common.close')}</Button>}>
+        <DeviceRows req={heldEnded} />
       </WorkDialog>
     )
   // 기본 초점은 먼저 놓인 [거절] — 모르는 기기를 Enter 한 번으로 들이지 않게
   return (
     <WorkDialog
-      open={Boolean(shown)}
+      open={isOpen}
       onOpenChange={(open) => !open && close()}
       size="confirm"
       isVertical
@@ -78,11 +82,11 @@ export function DeviceRequestDialog() {
         </Button>
       }
     >
-      {shown && (
+      {held && (
         <>
-          <DeviceRows req={shown} />
+          <DeviceRows req={held} />
           <p role="timer" aria-live="off" className="phone:text-base text-[13px] leading-5 font-semibold text-(--wait) tabular-nums">
-            {t('connect.device.left', { time: clockLeft(shown.expiresAt - now) })}
+            {t('connect.device.left', { time: clockLeft(held.expiresAt - now) })}
           </p>
         </>
       )}

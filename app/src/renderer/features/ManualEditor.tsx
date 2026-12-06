@@ -55,8 +55,8 @@ type Saved = { form: ManualInput; at: number }
 /** 칸 id (첫 빈칸으로 가기) */
 const fieldId = (f: ManualField) => (f === 'title' ? 'manual-title' : f === 'description' ? 'manual-desc' : f === 'body' ? 'manual-body' : f === 'name' ? 'manual-name' : f === 'steps' ? 'manual-add-step' : `manual-${f.replace(/\./g, '-')}`)
 
-/** 매뉴얼 편집 창 */
-export function ManualEditor({ initial, previousPath, projectDirs, onClose, onSaved }: { initial: ManualInput; previousPath?: string; projectDirs: string[]; onClose: () => void; onSaved: (saved: Manual) => void }) {
+/** 매뉴얼 편집 창. open=false는 닫힘 움직임 중 */
+export function ManualEditor({ open = true, initial, previousPath, projectDirs, onClose, onSaved }: { open?: boolean; initial: ManualInput; previousPath?: string; projectDirs: string[]; onClose: () => void; onSaved: (saved: Manual) => void }) {
   const staff = useOffice(useShallow((s) => s.staff.filter((x) => x.kind === 'hired' && !x.isQuick)))
   const draftKey = previousPath ? draftKeyOf(previousPath) : null
   // 고치던 임시 저장본이 있으면 그것부터 (처음 값과 같으면 무시)
@@ -177,7 +177,7 @@ export function ManualEditor({ initial, previousPath, projectDirs, onClose, onSa
   return (
     <>
       <WorkDialog
-        open
+        open={open}
         onOpenChange={(o) => !o && handleClose()}
         title={previousPath ? t('v3know.editor.editTitle', { name: title }) : t('v3know.editor.newTitle', { kind: t(KIND_LABEL[form.kind]) })}
         desc={form.kind === 'process' ? t('v3know.editor.descProcess') : t('v3know.editor.descPersonal')}

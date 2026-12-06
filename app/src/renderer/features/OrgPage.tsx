@@ -14,6 +14,7 @@ import { Input } from '@/components/ui/input'
 import { Page } from '@/components/ui/page'
 import { showToast } from '@/lib/toast'
 import { cn } from '@/lib/utils'
+import { useHeld } from '@/lib/motion'
 import { StatusMark, type MarkKind } from '@/components/status-mark'
 import { useOffice, useViewLevel, useWorkMode } from '@/store'
 import { usePageNew } from '@/mobile/ui'
@@ -99,6 +100,9 @@ export function OrgPage() {
   const [newId, setNewId] = useState<string | null>(null)
   const [partial, setPartial] = useState<PartialSave | null>(null)
   const [dialog, setDialog] = useState<{ kind: OrgDialogKind; id: string } | null>(null)
+  // 창들은 닫힘 움직임 동안 마지막 값으로 그려 둔다 (29절)
+  const { held: heldCreating, isOpen: isCreateOpen } = useHeld(creating)
+  const { held: heldDialog, isOpen: isDialogOpen } = useHeld(dialog)
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState<Filter>('all')
   const [limit, setLimit] = useState(PAGE)
@@ -202,7 +206,7 @@ export function OrgPage() {
 
   const counts = { waiting: live.filter((g) => g.pending.length > 0).length, noLead: live.filter((g) => !g.lead).length }
   const isEmpty = isLoaded && live.length === 0
-  const dialogGroup = dialog ? (live.find((g) => g.id === dialog.id) ?? ended.find((g) => g.id === dialog.id))?.group : undefined
+  const dialogGroup = heldDialog ? (live.find((g) => g.id === heldDialog.id) ?? ended.find((g) => g.id === heldDialog.id))?.group : undefined
 
   return (
     <Page
@@ -282,8 +286,8 @@ export function OrgPage() {
         )}
       </div>
 
-      {creating && <OrgCreateDialog onClose={() => setCreating(false)} onCreated={handleCreated} onPartial={handlePartial} />}
-      {dialog && dialogGroup && <OrgGroupDialog kind={dialog.kind} group={dialogGroup} onClose={() => setDialog(null)} />}
+      {heldCreating && <OrgCreateDialog open={isCreateOpen} onClose={() => setCreating(false)} onCreated={handleCreated} onPartial={handlePartial} />}
+      {heldDialog && dialogGroup && <OrgGroupDialog open={isDialogOpen} kind={heldDialog.kind} group={dialogGroup} onClose={() => setDialog(null)} />}
     </Page>
   )
 

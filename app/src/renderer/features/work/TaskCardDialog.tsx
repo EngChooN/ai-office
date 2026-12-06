@@ -28,6 +28,7 @@ import { badgeOf, isFailed, lastAt, planProgress, sortSubtasks, subKind, subtask
 import { clockLabel, FaceName, Facts, Impact, LinkButton, More, Quote, Section, sinceLabel, STAGE_KEY, WorkBadge, subj } from './parts'
 import { hasTaskChat, markReviewed, openResult, openTaskChat, stopWithConfirm } from './BoardCard'
 import { WorkDialog } from './WorkDialog'
+import { useHeld } from '@/lib/motion'
 import { openArtifactDetail, openAssign, openManualStep, openRework, openStopTask, openWorkCard, runWork, type CardTab } from './workUi'
 
 const NO_TASKS: Task[] = []
@@ -35,7 +36,9 @@ const NO_TASKS: Task[] = []
 const SUB_SHOW = 20
 
 export function TaskCardDialog({ taskId, initialTab, open, onOpenChange }: { taskId: string; initialTab?: CardTab; open: boolean; onOpenChange: (open: boolean) => void }) {
-  const task = useOffice((s) => s.tasks.find((tk) => tk.id === taskId))
+  const liveTask = useOffice((s) => s.tasks.find((tk) => tk.id === taskId))
+  // 카드가 지워져도 닫힘 움직임 동안 마지막 값으로 그려 둔다 (29절)
+  const task = useHeld(liveTask).held
   const children = useOffice(useShallow((s) => (task ? s.tasks.filter((tk) => tk.parentId === task.id) : NO_TASKS)))
   const parent = useOffice((s) => (task?.parentId ? s.tasks.find((tk) => tk.id === task.parentId) : undefined))
   const assignee = useOffice((s) => (task?.assigneeId ? s.staff.find((x) => x.id === task.assigneeId) : undefined))
@@ -53,8 +56,8 @@ export function TaskCardDialog({ taskId, initialTab, open, onOpenChange }: { tas
   }, [open, taskId, initialTab])
   // 카드가 지워지면 닫는다
   useEffect(() => {
-    if (open && !task) onOpenChange(false)
-  }, [open, task, onOpenChange])
+    if (open && !liveTask) onOpenChange(false)
+  }, [open, liveTask, onOpenChange])
   if (!task) return null
 
   const state = workStateOf(task)
@@ -215,7 +218,7 @@ export function TaskCardDialog({ taskId, initialTab, open, onOpenChange }: { tas
   }
 
   return (
-    <WorkDialog open={open} onOpenChange={onOpenChange} title={tab === 'sub' && children.length ? t('wk.sub.title', { title: task.title }) : task.title} desc={desc} head={head} left={left} actions={actions}>
+    <WorkDialog open={open && Boolean(liveTask)} onOpenChange={onOpenChange} title={tab === 'sub' && children.length ? t('wk.sub.title', { title: task.title }) : task.title} desc={desc} head={head} left={left} actions={actions}>
       {tab === 'desc' && <DescTab task={task} parent={parent} children_={children} onSub={() => setTab('sub')} />}
       {tab === 'sub' && <SubtasksTab list={children} />}
       {tab === 'report' && <ReportTab task={task} />}

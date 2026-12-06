@@ -8,6 +8,7 @@ import { ChevronDownIcon, LinkIcon, PencilIcon, PlusIcon, RefreshCwIcon, Trash2I
 import { Button } from '@/components/ui/button'
 import { showToast } from '@/lib/toast'
 import { cn } from '@/lib/utils'
+import { useHeld } from '@/lib/motion'
 import { useOffice } from '@/store'
 import { IS_REMOTE_SCREEN } from '@/shell'
 import type { CustomMcp } from '@shared/customMcp'
@@ -56,8 +57,8 @@ function Faces({ people }: { people: Staff[] }) {
   )
 }
 
-/** 연결 지우기 확인 (window.confirm 대신 앱 안 창). 첫 초점은 [취소] */
-export function ToolDeleteDialog({ name, users, hint, onClose, onDeleted }: { name: string; users: Staff[]; hint: string; onClose: () => void; onDeleted: (list: CustomMcp[]) => void }) {
+/** 연결 지우기 확인 (window.confirm 대신 앱 안 창). 첫 초점은 [취소]. open=false는 닫힘 움직임 중 */
+export function ToolDeleteDialog({ open = true, name, users, hint, onClose, onDeleted }: { open?: boolean; name: string; users: Staff[]; hint: string; onClose: () => void; onDeleted: (list: CustomMcp[]) => void }) {
   const handleDelete = async () => {
     try {
       const list = await window.office.deleteCustomMcp(name)
@@ -68,7 +69,7 @@ export function ToolDeleteDialog({ name, users, hint, onClose, onDeleted }: { na
     }
   }
   return (
-    <DeleteConfirm open onOpenChange={(o) => !o && onClose()} title={t('v3know.tool.del.title', { name })} desc={t('v3know.tool.del.desc')} confirmLabel={t('v3know.tool.del.confirm')} onConfirm={() => void handleDelete()}>
+    <DeleteConfirm open={open} onOpenChange={(o) => !o && onClose()} title={t('v3know.tool.del.title', { name })} desc={t('v3know.tool.del.desc')} confirmLabel={t('v3know.tool.del.confirm')} onConfirm={() => void handleDelete()}>
       <TagPoints
         items={[
           { tone: 'gone', tag: t('v3know.tool.del.goneTag'), text: t('v3know.tool.del.gone', { name }) },
@@ -198,6 +199,8 @@ export function ToolListDialog({ open, onOpenChange, cwd }: { open: boolean; onO
   const [isProbeFailed, setIsProbeFailed] = useState(false)
   const [dialog, setDialog] = useState<{ editing: CustomMcp | null } | null>(null)
   const [deleting, setDeleting] = useState<string | null>(null)
+  // 지우기 확인 창은 닫힘 움직임 동안 마지막 이름으로 그려 둔다 (29절)
+  const { held: heldDeleting, isOpen: isDeleteOpen } = useHeld(deleting)
 
   const reload = useCallback(() => void window.office.equipmentCatalog(dir).then((c) => (setCatalog(c), setCheckedAt(Date.now()))), [dir])
   useEffect(() => {
@@ -284,7 +287,7 @@ export function ToolListDialog({ open, onOpenChange, cwd }: { open: boolean; onO
           onSaved={reload}
         />
       )}
-      {deleting && <ToolDeleteDialog name={deleting} users={usersOf(deleting)} hint={t('v3know.tool.del.hintList')} onClose={() => setDeleting(null)} onDeleted={() => (setDeleting(null), reload())} />}
+      {heldDeleting && <ToolDeleteDialog open={isDeleteOpen} name={heldDeleting} users={usersOf(heldDeleting)} hint={t('v3know.tool.del.hintList')} onClose={() => setDeleting(null)} onDeleted={() => (setDeleting(null), reload())} />}
     </>
   )
 }

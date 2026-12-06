@@ -42,7 +42,7 @@ export interface PartialSave {
 type Fail = { kind: 'name'; name: string } | { kind: 'other'; reason: string }
 
 /** 새로 만들기 3단계. 만들면 onCreated(새 id), 팀만 만들고 일부 실패하면 onPartial */
-export function OrgCreateDialog({ initialKind, onClose, onCreated, onPartial }: { initialKind?: Kind; onClose: () => void; onCreated: (id: string) => void; onPartial: (p: PartialSave) => void }) {
+export function OrgCreateDialog({ open = true, initialKind, onClose, onCreated, onPartial }: { /** false는 닫힘 움직임 중 */ open?: boolean; initialKind?: Kind; onClose: () => void; onCreated: (id: string) => void; onPartial: (p: PartialSave) => void }) {
   const teams = useOffice(useShallow((s) => s.teams.filter((tm) => tm.kind === 'hired')))
   const labs = useOffice((s) => s.labs)
   const hired = useOffice(useShallow((s) => s.staff.filter((x) => x.kind === 'hired' && !x.isQuick)))
@@ -154,7 +154,7 @@ export function OrgCreateDialog({ initialKind, onClose, onCreated, onPartial }: 
   )
 
   return (
-    <Dialog open onOpenChange={(o) => !o && onClose()}>
+    <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="max-w-xl">
         {/* 시안 R.win steps: 막대 + 'n/3 이름'을 제목 위에 */}
         <DialogHeader className="pr-8">

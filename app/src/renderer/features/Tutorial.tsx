@@ -13,6 +13,7 @@ import { useTourTarget } from './CoachTour'
 import { placeTip, TIP_MARGIN, type TipSide } from './coachTip'
 import { navTourTarget } from './nav'
 import { hasDoneFirstTask } from '@/lib/firstTaskDone'
+import { useHeld } from '@/lib/motion'
 import { DuoIcon } from '@/components/duo-icon'
 import { WorkDialog } from './work/WorkDialog'
 
@@ -252,13 +253,13 @@ export function TutorialGuide() {
 
 /** 시나리오를 끝냈을 때 (시안 practice-done과 같은 모양): 축하·코인 보상 + 첫 직원 데려오기 / 다른 연습 / 연습 회사 정리 */
 export function TutorialDone() {
-  const tut = useOffice((s) => s.tutorial)
+  const liveTut = useOffice((s) => s.tutorial)
   const setView = useOffice((s) => s.setView)
   const setHireOpen = useOffice((s) => s.setHireOpen)
   const isOnboarded = useOffice((s) => s.settings.isOnboarded)
-  const isOpen = Boolean(tut?.scenario && tut.step === DONE_STEP)
-  // 첫 실행 안내 안의 연습은 안내의 끝 화면(첫 직원 추가)이 대신한다
-  if (!tut?.scenario || !isOpen || !isOnboarded) return null
+  // 첫 실행 안내 안의 연습은 안내의 끝 화면(첫 직원 추가)이 대신한다. 끝내면 닫힘 움직임 동안 마지막 값으로 그려 둔다 (29절)
+  const { held: tut, isOpen } = useHeld(liveTut?.scenario && liveTut.step === DONE_STEP && isOnboarded ? liveTut : null)
+  if (!tut?.scenario) return null
   const scenario = tut.scenario
   const other: TutorialScenario = scenario === 'task' ? 'meeting' : 'task'
   const end = () => void window.office.tutorialAct({ type: 'end' })
@@ -269,7 +270,7 @@ export function TutorialDone() {
   }
   return (
     <WorkDialog
-      open
+      open={isOpen}
       onOpenChange={(open) => !open && end()}
       size="confirm"
       isVertical

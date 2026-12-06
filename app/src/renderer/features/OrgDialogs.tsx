@@ -47,9 +47,10 @@ import {
 /** 상세 버튼이 여는 창 종류 */
 export type OrgDialogKind = 'info' | 'people' | 'refDocs' | 'workplace' | 'work'
 
-export function OrgGroupDialog({ kind, group, onClose }: { kind: OrgDialogKind; group: OrgGroup; onClose: () => void }) {
+/** open=false는 닫힘 움직임 중 */
+export function OrgGroupDialog({ open = true, kind, group, onClose }: { open?: boolean; kind: OrgDialogKind; group: OrgGroup; onClose: () => void }) {
   return (
-    <Dialog open onOpenChange={(o) => !o && onClose()}>
+    <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="max-w-xl">
         {kind === 'info' && <InfoForm group={group} onClose={onClose} />}
         {kind === 'people' && <PeopleForm group={group} onClose={onClose} />}

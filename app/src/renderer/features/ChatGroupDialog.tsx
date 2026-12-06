@@ -6,6 +6,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from '@/components/ui/input'
 import { useOffice } from '@/store'
 import { cn } from '@/lib/utils'
+import { useHeld } from '@/lib/motion'
 import { GROUP_NAME_MAX, groupRoomId, groupRoomMembers, roomLabs, roomMembers, roomTeams } from '@shared/chatRooms'
 import { TEAM_COLORS, type Staff } from '@shared/types'
 import { t } from '@shared/i18n'
@@ -25,11 +26,12 @@ const ROOM_COLORS = TEAM_COLORS.slice(0, 5)
  * 다른 팀·프로젝트 부르기와 방 색은 접힌 '추가 선택'. 리더 없는 팀은 고를 수 없다. 방은 대화를 모으는 곳일 뿐 결재 규칙은 그대로
  */
 export function ChatGroupDialog() {
-  const isOpen = useOffice((s) => s.isChatGroupDialogOpen)
+  // 닫힘 움직임 동안 그려 두고, 다 닫힌 뒤 지워 다음에 열 때 새로 시작한다 (29절)
+  const { held, isOpen } = useHeld(useOffice((s) => s.isChatGroupDialogOpen))
   const setOpen = useOffice((s) => s.setChatGroupDialogOpen)
-  if (!isOpen) return null
+  if (!held) return null
   return (
-    <Dialog open onOpenChange={(o) => !o && setOpen(false)}>
+    <Dialog open={isOpen} onOpenChange={(o) => !o && setOpen(false)}>
       <DialogContent className="max-w-[560px]">
         <GroupForm onClose={() => setOpen(false)} />
       </DialogContent>

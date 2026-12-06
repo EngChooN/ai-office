@@ -12,6 +12,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { cn } from '@/lib/utils'
 import { ifUnchanged, keepNewer, useDraft } from '@/lib/drafts'
 import { showToast } from '@/lib/toast'
+import { useHeld } from '@/lib/motion'
 import { useShallow } from 'zustand/react/shallow'
 import { handleComposerKey } from '@/lib/composerKeys'
 import { CopyMenuBubble, keyHintProps } from './talkKit'
@@ -170,6 +171,8 @@ function EngineSelect({ staff }: { staff: Staff }) {
   const [isChanging, setIsChanging] = useState(false)
   /** 확인을 기다리는 새 엔진 (null = 확인 창 닫힘) */
   const [pending, setPending] = useState<AiProvider | null>(null)
+  // 확인 창 글은 닫힘 움직임 동안 마지막 값으로 그려 둔다 (29절)
+  const { held: shownPending, isOpen: isPendingOpen } = useHeld(pending)
   const isBusy = staff.status === 'working' || staff.status === 'waiting'
   // 상태를 아직 모르면 막지 않는다 (바꿀 때 PC가 다시 확인한다)
   const isReady = (p: AiProvider) => !status || status[p].state === 'ready'
@@ -197,15 +200,15 @@ function EngineSelect({ staff }: { staff: Staff }) {
       </NativeSelect>
       {isBusy && <span className="text-muted-foreground text-xs phone:text-base">{t('staffPanel.engine.busyHint')}</span>}
       {note && <span className="text-muted-foreground text-xs phone:text-base">{note}</span>}
-      <Dialog open={pending !== null} onOpenChange={(v) => !v && setPending(null)}>
+      <Dialog open={isPendingOpen} onOpenChange={(v) => !v && setPending(null)}>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>{t('v3tools.engine.title')}</DialogTitle>
-            <DialogDescription>{pending && t('v3tools.engine.desc', { name: staff.name, from: ENGINE_NAME[staff.provider], to: ENGINE_NAME[pending] })}</DialogDescription>
+            <DialogDescription>{shownPending && t('v3tools.engine.desc', { name: staff.name, from: ENGINE_NAME[staff.provider], to: ENGINE_NAME[shownPending] })}</DialogDescription>
           </DialogHeader>
           <ul className="m-0 flex list-disc flex-col gap-1 pl-5 text-sm leading-[22px] phone:text-base phone:leading-6">
             <li>{t('v3tools.engine.lost')}</li>
-            <li>{pending && t('v3tools.engine.keep', { to: ENGINE_NAME[pending] })}</li>
+            <li>{shownPending && t('v3tools.engine.keep', { to: ENGINE_NAME[shownPending] })}</li>
           </ul>
           <DialogFooter>
             <Button variant="outline" onClick={() => setPending(null)}>

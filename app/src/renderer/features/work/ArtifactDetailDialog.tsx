@@ -14,11 +14,13 @@ import { currentWorkspace, useWorkspaces } from '../workspace/useWorkspaces'
 import { hasTaskChat, openTaskChat } from './BoardCard'
 import { clockLabel, FaceName, Facts, LinkButton, More, Quote, Section, subj } from './parts'
 import { WorkDialog } from './WorkDialog'
+import { useHeld } from '@/lib/motion'
 
 import { openArtifactViewer, openWorkCard, useWorkUi } from './workUi'
 
 export function ArtifactDetailDialog() {
-  const target = useWorkUi((s) => s.artifact)
+  // 닫힌 뒤에도 닫힘 움직임 동안 마지막 값으로 그려 둔다 (29절)
+  const { held: target, isOpen } = useHeld(useWorkUi((s) => s.artifact))
   const task = useOffice((s) => (target?.taskId ? s.tasks.find((tk) => tk.id === target.taskId) : undefined))
   const staffId = target?.staffId ?? task?.assigneeId ?? undefined
   const staff = useOffice((s) => (staffId ? s.staff.find((x) => x.id === staffId) : undefined))
@@ -55,7 +57,7 @@ export function ArtifactDetailDialog() {
   if (task && hasTaskChat(task)) rows.push([t('wk.fact.chat'), <LinkButton onClick={() => (close(), openTaskChat(task))}>{t('wk.act.relatedChat')} ›</LinkButton>])
   return (
     <WorkDialog
-      open
+      open={isOpen}
       onOpenChange={(o) => !o && close()}
       title={target.title}
       desc={task ? t('wk.art.desc', { task: task.title }) : name ? t('wk.art.descNoTask', { name: subj(name) }) : undefined}

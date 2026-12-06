@@ -6,6 +6,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { NativeSelect } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
 import { cn } from '@/lib/utils'
+import { useHeld } from '@/lib/motion'
 import { useOffice } from '@/store'
 import { IS_REMOTE_SCREEN } from '@/shell'
 import type { AiProvider, ApprovalMode, ModelChoice, Staff } from '@shared/types'
@@ -121,11 +122,12 @@ export async function startQuick(input: { provider: AiProvider; cwd: string; app
 
 /** 시작 창 (시안 quick-start·quick-detail): 누구와(로그인 상태·고치는 방법) · 첫 질문(선택) · 접힌 '자세히'(쓸 AI 종류·작업 폴더·파일 고칠 때) */
 export function QuickStartDialog() {
-  const isOpen = useOffice((s) => s.isQuickStartOpen)
+  // 닫힘 움직임 동안 그려 두고, 다 닫힌 뒤 지워 다음에 열 때 새로 시작한다 (29절)
+  const { held, isOpen } = useHeld(useOffice((s) => s.isQuickStartOpen))
   const setOpen = useOffice((s) => s.setQuickStartOpen)
-  if (!isOpen) return null
+  if (!held) return null
   return (
-    <Dialog open onOpenChange={(v) => !v && setOpen(false)}>
+    <Dialog open={isOpen} onOpenChange={(v) => !v && setOpen(false)}>
       <DialogContent className="max-w-[560px]">
         <StartForm onClose={() => setOpen(false)} />
       </DialogContent>
