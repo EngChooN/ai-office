@@ -935,3 +935,10 @@ nearestRecordDay(dateMs: number, direction?: 'before' | 'after'): Promise<number
   - 원인: `.isl-tt`(글자 칸)가 `height: 100%`만 있고 세로 가운데 맞춤이 없었다. 누르면 갈 곳이 있는 알림은 `<button>`이라 브라우저가 알아서 가운데 두지만, 갈 곳 없는 알림(showToast에 taskId 없음 — 사용량 새로 받기 등)은 `<div>`라 글자가 위로 붙었다. 그래서 "가끔".
   - 고침: `index.css` `.isl-tt { line-height: 40px }`(PC 줄 높이와 같게), 폰 `.isl-ph .isl-tt { line-height: 52px }`. 글자 칸 높이는 그대로(누르는 범위 유지). TSX 변경 없음.
   - 확인: 9333 개발 앱에 같은 알림을 띄워 재니 div형·button형 모두 글자 중심이 알약 중심과 0px 차. 사진 `feedback-1206/island-fix/after.png`. 폰(52px)은 같은 규칙이라 자로 재지 않음.
+
+## 45. 유리 판(surface) 규칙 — 모달·옆 패널·시트까지 (2026-12-07, 대표 지적 → 리더 규칙·시안 → 대표 결정, `v2`)
+- 대표 지적(12-06 밤): "유리가 된 곳·안 된 곳이 섞여 있고 기준이 미흡. 부품만이 아니라 모달·직원 패널 같은 판도 기준이 없다."
+- 규칙 문서: `feedback-1207/glass-surfaces.md` — 네 층(① 내용층 X · ② 이동·조작층 O · ③ 잠깐 뜨는 판 O(glass-menu) · ④ 큰 판 O(진한 유리)) + 판단 질문 4개 + 코드 조사 판별 목록(판 90여 곳). 근거는 애플 `style/hig/adopting-liquid-glass.md`(12-07 받음: 시트·팝오버·메뉴·막대·사이드바·인스펙터 유리, 반 시트 유리·전체 높이면 불투명, 유리 겹겹이 금지).
+- 시안: `feedback-1207/glass-surfaces/glass-surfaces-compare.html`(미리보기에 스타일만 입혀 찍은 전후 7쌍). 결과물로 올림.
+- **대표 결정(12-07)**: ④ 큰 판 진한 유리로 / 폰 긴 시트는 애플처럼(반 높이 유리, 거의 다 덮으면 더 불투명).
+- 구현: ③ 빠진 곳 통일(정리드, 46절 예정) → ④ 큰 판(정리드, 47절 예정) → 오큐에이 전 화면 표 검사.

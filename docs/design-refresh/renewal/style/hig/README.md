@@ -20,6 +20,7 @@
 | 표시 | labels · lists-and-tables · page-controls · scroll-views · progress-indicators |
 | 조작 | buttons · pickers · pop-up-buttons · pull-down-buttons · search-fields · segmented-controls · sliders · steppers · text-fields · toggles · disclosure-controls |
 | 메뉴·띄움 | menus · context-menus · action-sheets · alerts · popovers · sheets |
+| 기술 개요(12-07 추가) | adopting-liquid-glass — 어떤 판이 유리인지(막대·시트·팝오버·메뉴·사이드바·인스펙터), 반 시트는 유리·전체 높이면 불투명, 유리 위 유리 겹치기 금지 |
 
 ---
 
