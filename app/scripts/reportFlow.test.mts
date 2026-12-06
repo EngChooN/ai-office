@@ -48,6 +48,11 @@ class FakeClaude extends ClaudeRuntime {
     this.open = false
   }
   override async interrupt() {}
+  sent: string[] = []
+  override send(text: string, attachments: Parameters<ClaudeRuntime['send']>[1]) {
+    super.send(text, attachments)
+    this.sent.push(text)
+  }
   sdk(m: Record<string, unknown>) {
     ;(this as unknown as { translate(m: unknown): void }).translate(m)
   }
@@ -293,4 +298,73 @@ test('기획안: 올리고 끝낸 첫 답이 착수 보고 → 하위 3단계 �
   await settle()
   assert.deepEqual(flow(id), ['start', 'final'])
   assert.equal(unread(a) + unread(b) + unread(c), 1)
+})
+
+/** 리더가 팀원 한 명에게 맡기고 팀원 보고를 받아 '앞으로 ~하겠습니다'가 든 완료 보고를 낸 상태 — 자동 점검 지시가 간다 */
+async function finishWithPromise() {
+  const { tm, ids } = await team(['정리드', '최팀원', '박팀원'])
+  const [a, b] = ids
+  const chatId = await order(tm.id, a, '@정리드 소개 문구 써 주세요')
+  delegate(a, '최팀원', '초안 쓰기')
+  const id = cardOfChat(chatId)!.id
+  rt(b).init()
+  rt(a).result('맡겼어요')
+  await settle()
+  rt(b).result('초안 3줄')
+  await settle()
+  const sentBefore = rt(a).sent.length
+  rt(a).result('최종 문구 3줄입니다. 앞으로 이 폴더에서 작업하겠습니다.')
+  await settle()
+  assert.equal(lastKind(a), 'final')
+  assert.ok(rt(a).sent.slice(sentBefore).some((x) => x.includes('[자동 점검]')), '완료 보고 뒤 자동 점검 지시가 가야 한다')
+  const finalId = leadReports(a).at(-1)!.id
+  const after = () => db.recentChat(500).filter((m) => m.from === a && m.id > finalId)
+  return { ids, id, after }
+}
+
+test('완료 보고 뒤 자동 점검에 할 일 없이 답만 하면 대화방에 덧붙는 글이 없다 (중간 글도 안 올림)', async () => {
+  const { ids, id, after } = await finishWithPromise()
+  const [a] = ids
+  priv().postMidReply(a, '남은 일은 없습니다.')
+  rt(a).result('남은 일은 없습니다. 대표님의 다음 지시를 기다리고 있습니다.')
+  await settle()
+  assert.deepEqual(after(), [])
+  assert.deepEqual(flow(id), ['start', 'step 1/1', 'final'])
+  assert.equal(unread(a), 1)
+  // 다음 턴은 평소대로 — 대표가 다시 말을 걸면 답이 올라간다
+  const sentNow = rt(a).sent.length
+  rt(a).result('네, 알겠습니다.')
+  await settle()
+  assert.equal(rt(a).sent.length, sentNow, '자동 점검 턴 뒤에는 다시 점검하지 않는다')
+})
+
+test('완료 보고 뒤 자동 점검에서 실제로 일을 맡기면 지금처럼 답이 올라간다', async () => {
+  const { ids, after } = await finishWithPromise()
+  const [a, , c] = ids
+  delegate(a, '박팀원', '검토하기')
+  rt(c).init()
+  rt(a).result('검토를 박팀원에게 맡겼습니다.')
+  await settle()
+  assert.ok(after().some((m) => m.text.includes('박팀원에게 맡겼습니다')), '맡긴 일이 있으면 답을 올린다')
+  // 뒤늦게 온 팀원 보고로 깨운 턴도 평소대로 올라간다
+  rt(c).result('검토 끝')
+  await settle()
+  rt(a).result('검토까지 마쳤습니다.')
+  await settle()
+  assert.ok(after().some((m) => m.text.includes('검토까지 마쳤습니다')))
+})
+
+test('완료 보고가 아닌 턴의 자동 점검은 지금처럼 답을 올린다', async () => {
+  const { tm, ids } = await team(['정리드', '최팀원'])
+  const [a] = ids
+  await order(tm.id, a, '@정리드 안녕하세요')
+  const sentBefore = rt(a).sent.length
+  rt(a).result('네, 확인하겠습니다.')
+  await settle()
+  assert.notEqual(lastKind(a), 'final')
+  assert.ok(rt(a).sent.slice(sentBefore).some((x) => x.includes('[자동 점검]')))
+  const last = db.recentChat(500).filter((m) => m.from === a).at(-1)!.id
+  rt(a).result('대표님 결정을 기다리고 있습니다.')
+  await settle()
+  assert.ok(db.recentChat(500).some((m) => m.from === a && m.id > last && m.text.includes('결정을 기다리고')))
 })

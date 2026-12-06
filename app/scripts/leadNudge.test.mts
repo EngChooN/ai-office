@@ -1,7 +1,7 @@
 // 리드 멈춤 방지 자동 점검 판단 단위 테스트 — pnpm test
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { hasPromise, shouldNudgeBackground, shouldNudgeLead, type LeadTurnState } from '../src/shared/leadNudge.ts'
+import { hasPromise, shouldNudgeBackground, shouldNudgeLead, shouldSilenceCheckReply, type LeadTurnState } from '../src/shared/leadNudge.ts'
 
 const base: LeadTurnState = { isLeader: true, isAutoCheckTurn: false, isBusy: false, hasOpenDelegation: false, hasWaitingPlan: false, summary: '빌드는 김버전이 확인할 거예요.' }
 
@@ -41,4 +41,13 @@ test('턴이 끝날 때 백그라운드 작업이 남아 있으면 한 번 다�
   assert.equal(shouldNudgeBackground({ isAutoCheckTurn: false, isBusy: false, backgroundTasks: [] }), false)
   assert.equal(shouldNudgeBackground({ isAutoCheckTurn: false, isBusy: true, backgroundTasks: ['npm run build'] }), false)
   assert.equal(shouldNudgeBackground({ isAutoCheckTurn: true, isBusy: false, backgroundTasks: ['npm run build'] }), false)
+})
+
+test('완료 보고 뒤 자동 점검 턴은 할 일 없이 답만 했을 때만 답을 가린다', () => {
+  const base = { isQuietCheck: true, hasActed: false, hasOpenWork: false, isCheckOnly: true }
+  assert.equal(shouldSilenceCheckReply(base), true)
+  assert.equal(shouldSilenceCheckReply({ ...base, isQuietCheck: false }), false)
+  assert.equal(shouldSilenceCheckReply({ ...base, hasActed: true }), false)
+  assert.equal(shouldSilenceCheckReply({ ...base, hasOpenWork: true }), false)
+  assert.equal(shouldSilenceCheckReply({ ...base, isCheckOnly: false }), false)
 })

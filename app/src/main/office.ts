@@ -98,7 +98,7 @@ import { cardAwaitsTeam, hasOpenDelegation, openCardDelegations, type Delegation
 import { decisionSections, decisionSectionsOf, decisionsContext, delegatedPrompt, parseDelegatedChoice, recordAnswer, recordDelegated, splitDecision, withDecisionSections } from '../shared/meetingDecisions'
 import { isAbsorbedOpen, matchAbsorbed, meetingCardItems, pickPlanCard, planOverview, uniqueById } from '../shared/planTasks'
 import { buildMeetingPlan, failedOutcome, isOutcomeChoice } from '../shared/meetingOutcome'
-import { shouldNudgeBackground, shouldNudgeLead } from '../shared/leadNudge'
+import { shouldNudgeBackground, shouldNudgeLead, shouldSilenceCheckReply } from '../shared/leadNudge'
 import { NO_HOLD, planHold, type HeldItem, type PlanHoldState } from '../shared/planHold'
 import { summarizeChanges } from '../shared/changeSummary'
 import { isScheduleDue } from '../shared/schedule'
@@ -260,7 +260,7 @@ const delegateParentRef = (o: Origin): { cardId?: string; chatId?: number } =>
   o.kind === 'delegate' && o.parentCardId ? { cardId: o.parentCardId, ...(o.parentChatId ? { chatId: o.parentChatId } : {}) } : {}
 const cardIdsOf = (origins: readonly Origin[]) => origins.flatMap((o) => (o.kind === 'task' ? [o.taskId] : o.cardId ? [o.cardId] : []))
 
-type Origin = ({ kind: 'user' | 'chat' | 'schedule' } | { kind: 'task'; taskId: string } | { kind: 'delegate'; leadId: string; /** 맡길 때 리더가 하던 업무 카드 — 팀원이 끝낼 때까지 그 카드를 끝내지 않고, 팀원 보고로 리더를 같은 카드로 깨운다 */ parentCardId?: string; /** 그 카드를 시작한 대표의 대화 지시 말풍선 (처리 표시를 마지막 보고까지 이어 간다) */ parentChatId?: number } | { kind: 'help'; fromId: string; reqId: string } | { kind: 'process'; runId: string; stepId: string }) & { room?: string; isAutonomous?: boolean; text?: string; /** 대화방에서 내가 보낸 메시지 id (처리 상태를 그 말풍선에 남긴다) */ chatId?: number; /** 이 대화 지시로 일을 시작하며 만든 업무 카드 */ cardId?: string; /** 도움 요청 사슬(원업무·경로) — 받은 일과 결과로 재개된 일 모두에 붙어 깊이·횟수·순환 제한을 이어 간다 */ help?: HelpCtx; /** 예약 업무 실행 기록 id (kind 'schedule') — 끝·실패·멈춤을 그 기록에 남긴다 */ scheduleRunId?: string }
+type Origin = ({ kind: 'user' | 'chat' | 'schedule' } | { kind: 'task'; taskId: string } | { kind: 'delegate'; leadId: string; /** 맡길 때 리더가 하던 업무 카드 — 팀원이 끝낼 때까지 그 카드를 끝내지 않고, 팀원 보고로 리더를 같은 카드로 깨운다 */ parentCardId?: string; /** 그 카드를 시작한 대표의 대화 지시 말풍선 (처리 표시를 마지막 보고까지 이어 간다) */ parentChatId?: number } | { kind: 'help'; fromId: string; reqId: string } | { kind: 'process'; runId: string; stepId: string }) & { room?: string; isAutonomous?: boolean; text?: string; /** 대화방에서 내가 보낸 메시지 id (처리 상태를 그 말풍선에 남긴다) */ chatId?: number; /** 이 대화 지시로 일을 시작하며 만든 업무 카드 */ cardId?: string; /** 도움 요청 사슬(원업무·경로) — 받은 일과 결과로 재개된 일 모두에 붙어 깊이·횟수·순환 제한을 이어 간다 */ help?: HelpCtx; /** 예약 업무 실행 기록 id (kind 'schedule') — 끝·실패·멈춤을 그 기록에 남긴다 */ scheduleRunId?: string; /** 리드 멈춤 방지 자동 점검 지시 (완료 보고 뒤 할 일 없는 답을 가리는 데 쓴다) */ isAutoCheck?: boolean }
 
 type Counters = Partial<Record<LogType, number>>
 
@@ -377,6 +377,8 @@ export class Office extends EventEmitter<{
   private resumeAfterTalk = new Map<string, string[]>()
   /** 자동 점검 지시를 받은 직원 — 그 턴이 끝나면 다시 점검하지 않는다 (무한 반복 방지) */
   private autoChecked = new Set<string>()
+  /** 완료 보고 뒤 자동 점검을 받은 리드 → 그 턴에 실제로 일을 했는지. 할 일 없이 답만 했으면 대화방에 올리지 않는다 */
+  private quietChecks = new Map<string, { hasActed: boolean }>()
   /** 업무 보드에서 직접 멈춘 직원 — 저절로 이어 하지 않는다 */
   private hardStops = new Set<string>()
   /** 회의 결정 대기: 결정 id → 답을 기다리는 회의 진행 */
@@ -2064,6 +2066,8 @@ export class Office extends EventEmitter<{
     const s = this.hired.get(staffId)
     if (!s) return
     const isAutoCheckTurn = this.autoChecked.delete(staffId)
+    const quietCheck = this.quietChecks.get(staffId)
+    this.quietChecks.delete(staffId)
     // 1회 자동 허용은 승인 뒤 다시 실행하는 그 일 안에서만 (기다리는 지시가 남았으면 그 일이 아직 안 돌았을 수 있어 둔다)
     if (!pending) this.oneShot.revoke(staffId)
     this.netParked.succeeded(staffId) // 이어 간 일이 정상으로 끝났으면 이어 가기 횟수를 비운다
@@ -2140,14 +2144,19 @@ export class Office extends EventEmitter<{
     this.helpLedger.release(staffId, keep, (id) => this.isHelpLive(id))
     // 단체방에는 보고 원문을 그대로 남긴다 (긴 보고는 화면에서 접어 보여 준다). 이어진 카드가 있으면 보고에 붙여 '카드 열기'·👍로 쓴다
     const reportTaskId = origins.map((o) => (o.kind === 'task' ? o.taskId : o.cardId)).find((id) => id && this.tasks.has(id))
+    let hasFinalReport = false
     // 실패로 끝난 턴은 완료 보고가 아니다 — 방마다 오류 안내만 올리고, 지시 말풍선은 '오류'로 (안 읽은 보고·보고 알림·글 질문 없음)
     if (isError) {
       for (const r of rooms) this.postChat(staffId, t('chat.runError', { error: summary.slice(0, 200) }), undefined, undefined, r)
       for (const o of origins) this.setDelivery(o.chatId, staffId, { state: 'error' })
       this.finishScheduleOrigins(origins, 'failed', { reason: 'error', detail: failure?.reason || summary })
       this.scheduleEmit()
+    } else if (this.isSilentCheck(staffId, quietCheck, origins)) {
+      // 완료 보고 뒤 자동 점검에 할 일 없이 답만 했다 — 완료 보고 뒤에 "남은 일은 없습니다"가 또 붙지 않게 대화방에 올리지 않는다
+      this.scheduleEmit()
     } else {
       const reports = this.postReports(staffId, s.name, summary, short, origins, rooms, reportTaskId, isAutoCheckTurn, mid, posted, teamWaiting, turnStart)
+      hasFinalReport = [...reports.values()].some((m) => m.reportKind === 'final')
       this.noteAggregateReport(staffId, reports, reportTaskId)
       // 예약 업무 실행 기록: 끝남 + 보고가 올라간 방·말풍선 (대화로 가기)
       for (const o of origins) {
@@ -2166,7 +2175,7 @@ export class Office extends EventEmitter<{
       if (nextTask) this.assignTask(nextTask.taskId, staffId, nextTask.context, { keepResult: nextTask.keepResult })
       else if (!origins.some((o) => o.kind === 'task')) this.resumeStopped(staffId)
     }
-    this.checkStall(staffId, summary, isAutoCheckTurn, backgroundTasks, room, this.hasAutonomousOrigin(origins))
+    this.checkStall(staffId, summary, isAutoCheckTurn, backgroundTasks, room, this.hasAutonomousOrigin(origins), hasFinalReport)
     this.releaseHeld(staffId)
   }
 
@@ -2296,7 +2305,7 @@ export class Office extends EventEmitter<{
    * 멈춤 방지: 턴이 끝나면 앱이 다시 깨우지 않으니, 백그라운드 작업을 남겼거나
    * 리드가 "맡길게요"라고만 하고 실제로 맡긴 일·승인 대기 기획안이 없으면 한 번 다시 지시한다
    */
-  private checkStall(staffId: string, summary: string, isAutoCheckTurn: boolean, backgroundTasks: string[], room?: string, isAutonomous = false) {
+  private checkStall(staffId: string, summary: string, isAutoCheckTurn: boolean, backgroundTasks: string[], room?: string, isAutonomous = false, hasFinalReport = false) {
     const auto = isAutonomous ? { isAutonomous: true } : {}
     const isBusy = (this.origins.get(staffId)?.length ?? 0) > 0
     if (shouldNudgeBackground({ isAutoCheckTurn, isBusy, backgroundTasks })) {
@@ -2316,7 +2325,28 @@ export class Office extends EventEmitter<{
     })
     if (!isNudge) return
     this.autoChecked.add(staffId)
-    this.instruct(staffId, t('staff.msg.leadNudge'), { kind: 'user', room, ...auto })
+    // 완료 보고를 낸 턴이면 그 점검의 답은 일을 맡겼을 때만 대화방에 올린다 (onFinished·isSilentCheck)
+    if (hasFinalReport) this.quietChecks.set(staffId, { hasActed: false })
+    this.instruct(staffId, t('staff.msg.leadNudge'), { kind: 'user', room, isAutoCheck: true, ...auto })
+  }
+
+  /** 자동 점검 턴에 맡기기·도움 요청·업무 카드·기획안 도구를 썼다 — 그 턴의 답은 대화방에 올린다 */
+  private noteActed(staffId: string) {
+    const quiet = this.quietChecks.get(staffId)
+    if (quiet) quiet.hasActed = true
+  }
+
+  /** 완료 보고 뒤 자동 점검 턴을 할 일 없이 끝냈는지 — 그러면 답을 올리지 않는다 (진짜 남은 일이 있으면 지금처럼 올린다) */
+  private isSilentCheck(staffId: string, quiet: { hasActed: boolean } | undefined, origins: Origin[]) {
+    const delegates = this.delegatesOf(staffId)
+    const hasWaitingPlan = [...this.tasks.values()].some((task) => task.assigneeId === staffId && task.plan?.status === 'waiting')
+    return shouldSilenceCheckReply({
+      isQuietCheck: Boolean(quiet),
+      hasActed: Boolean(quiet?.hasActed),
+      hasOpenWork: hasOpenDelegation(this.delegationInputOf(staffId, delegates)) || hasWaitingPlan,
+      // 대표 메시지·팀원 보고 같은 다른 지시를 같은 턴에 함께 답했으면 올린다
+      isCheckOnly: origins.every((o) => o.isAutoCheck),
+    })
   }
 
   /** 대화하려고 멈췄던 업무를 이어 간다: 기획 하위 업무면 멈춘 기획을 다시 진행하고, 아니면 카드를 다시 맡긴다 */
@@ -3391,7 +3421,7 @@ export class Office extends EventEmitter<{
             instruction: z.string().describe(t('staff.tool.delegate.instruction')),
             interrupt: z.enum(['continue', 'replace']).optional().describe(t('staff.tool.delegate.interrupt')),
           },
-          async ({ member, instruction, interrupt }) => text(this.delegateFrom(staffId, member, instruction, interrupt)),
+          async ({ member, instruction, interrupt }) => (this.noteActed(staffId), text(this.delegateFrom(staffId, member, instruction, interrupt))),
         ),
         ...(this.helpTargetsOf(staffId).length > 0
           ? [
@@ -3399,7 +3429,7 @@ export class Office extends EventEmitter<{
                 'request_help',
                 t('staff.tool.help.desc'),
                 { member: z.string().describe(t('staff.tool.help.member')), request: z.string().describe(t('staff.tool.help.request')) },
-                async ({ member, request }) => text(await this.requestHelpFrom(staffId, member, request)),
+                async ({ member, request }) => (this.noteActed(staffId), text(await this.requestHelpFrom(staffId, member, request))),
               ),
             ]
           : []),
@@ -3510,6 +3540,7 @@ export class Office extends EventEmitter<{
             absorbs: z.array(z.string()).optional().describe(t('staff.tool.plan.absorbs')),
           },
           async ({ summary, why, decided, spec, subtasks, task: taskTitle, title, absorbs }) => {
+            this.noteActed(staffId)
             if (inHelpContext(this.helpOriginsOf(staffId))) return text(t('staff.tool.help.noBypass'))
             // 한 번에 여러 업무를 받았을 수 있으니 카드 제목으로 어느 업무의 기획안인지 고른다
             // 대화방 지시로 저절로 만든 카드도 그 업무의 카드다 — 기획안이 따로 카드를 또 만들지 않게
@@ -3599,6 +3630,7 @@ export class Office extends EventEmitter<{
           t('staff.tool.add.desc'),
           { title: z.string(), detail: z.string().optional(), assignee: z.string().optional().describe(t('staff.tool.add.assignee')) },
           async ({ title, detail, assignee }) => {
+            this.noteActed(staffId)
             // 도움 요청으로 받은 일에서는 업무 카드 생성·배정으로 요청 제한을 우회하지 못한다 (카드는 부탁한 사람·팀장 몫)
             if (inHelpContext(this.helpOriginsOf(staffId))) return text(t('staff.tool.help.noBypass'))
             // 팀장·랩 리드가 아닌 팀원은 카드로 아무에게나 일을 배정하지 못한다 (동료 부탁은 request_help)
@@ -6178,6 +6210,9 @@ ${m.summary}`, teamId: this.teamOf(chair.id)?.id ?? null, labId: lab?.id ?? null
    */
   private postMidReply(staffId: string, text: string) {
     if (!text.trim() || !this.hired.has(staffId)) return
+    // 완료 보고 뒤 자동 점검 턴은 일을 맡기기 전까지 중간 글을 올리지 않는다 (할 일이 없으면 끝까지 조용히, 맡겼으면 턴 끝 답만)
+    const quiet = this.quietChecks.get(staffId)
+    if (quiet && !quiet.hasActed) return
     const room = this.roomOf(staffId)
     // Codex는 앞서 쓴 문단을 다음 글에 다시 붙여 쓰기도 한다 — 이미 올린 앞부분은 떼고, 같은 글이면 또 올리지 않는다
     const posted = (this.midPosted.get(staffId) ?? []).filter((p) => p.room === room).map((p) => p.text.trim())
