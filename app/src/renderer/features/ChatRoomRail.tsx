@@ -1,18 +1,19 @@
 import { Fragment, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { PanelLeftOpenIcon, PresentationIcon } from 'lucide-react'
+import { PanelLeftOpenIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { t } from '@shared/i18n'
 import { Avatar } from './StaffCard'
 import { ChatRoomList, useRoomRows, type RoomPreview, type RoomRow } from './ChatRoomList'
-import { roomArrowKeys, unreadText, useMeetingEntry, type RoomEntry } from './chatRoomHooks'
-import { Pane } from './talkKit'
+import { roomArrowKeys, unreadText, useMeetingEntry, useQuickEntry, type RoomEntry } from './chatRoomHooks'
+import { Pane, ShortcutIcon } from './talkKit'
 import type { Staff } from '@shared/types'
 
 // 접은 방 목록 (dev-reference 28절 B안 · 시안 feedback-1206/rail-redesign.html): 펼친 목록과 같은 둥근 카드, 폭 88.
 // 칸 = 펼친 목록과 같은 얼굴 + 아래 방 이름 한 줄. 지금 방은 칸 전체 선택색, 안 읽은 수는 파란 숫자, 결재·질문 기다림은 노란 점.
 // 펼치기를 누르면 2.0 방 목록(ChatRoomList)이 띠 위에 겹쳐 뜨고(대화는 안 밀림), 그 머리의 고정 버튼으로 펼친 채 고정한다
+// 펼치기 버튼 바로 아래는 회의실 → 빠른 대화 바로가기 두 칸, 얇은 선 뒤에 방들 (41절 C안, 펼친 목록과 같은 순서·아이콘)
 
 /** 말풍선이 뜨기까지 — 칸에 이름이 보이니 바로 띄우지 않는다 */
 const TIP_DELAY = 300
@@ -26,6 +27,7 @@ type Tip = { entry: RoomEntry; preview: RoomPreview; rect: DOMRect }
 
 export function ChatRoomRail({ current, onPin }: { current: string | undefined; onPin: () => void }) {
   const meeting = useMeetingEntry()
+  const quick = useQuickEntry()
   const { rows, preview } = useRoomRows(current)
   const [peek, setPeek] = useState<Peek>('off')
   const isPeekOpen = peek === 'in' || peek === 'on'
@@ -106,33 +108,45 @@ export function ChatRoomRail({ current, onPin }: { current: string | undefined; 
           <Button variant="ghost" size="icon" className="bg-surface border-line text-primary mb-1 size-10 shrink-0 rounded-full border shadow-(--shadow-card)" onClick={() => (isPeekOpen ? closePeek() : openPeek())} aria-expanded={isPeekOpen} title={t('chat.side.expand')} aria-label={t('chat.side.expand')}>
             <PanelLeftOpenIcon className="size-[18px]" />
           </Button>
-          {/* 묶음(전체 ↔ 팀 ↔ 프로젝트 ↔ 단체방) 사이는 제목 대신 얇은 선 */}
-          {rows.map((row, i) => (
-            <Fragment key={row.e.key}>
-              {i > 0 && rows[i - 1].e.group !== row.e.group && <span aria-hidden className="bg-line my-1 h-px w-[26px] shrink-0" />}
-              {cell(row)}
-            </Fragment>
-          ))}
-          {/* 회의실: 같은 칸 모양 — 회의실 화면이면 같은 선택 표시, 답 기다리는 회의 결정 수는 노란 숫자 */}
-                    <button
+          {/* 맨 위 바로가기 (41절 C안): 회의실 → 빠른 대화, 펼친 목록과 같은 아이콘. 그 화면이면 같은 선택 표시, 답 기다리는 회의 결정 수는 노란 숫자 */}
+          <button
             type="button"
             data-room-item
             data-tour="nav-meeting"
-            aria-current={meeting.isActive ? 'true' : undefined}
+            aria-current={meeting.isActive ? 'page' : undefined}
             onClick={() => {
               hideTip()
               meeting.select()
             }}
             title={t('nav.meeting')}
             aria-label={[t('nav.meeting'), meeting.pending > 0 && t('chat.side.meetingPending', { count: meeting.pending })].filter(Boolean).join(' · ')}
-            className={cn(cellClass(meeting.isActive), 'mt-auto')}
+            className={cellClass(meeting.isActive)}
           >
-            <span className="bg-surface border-line text-primary relative flex size-10 items-center justify-center rounded-full border">
-              <PresentationIcon className="size-[18px]" />
-              {meeting.pending > 0 && <Badge className="bg-status-waiting text-background">{unreadText(meeting.pending)}</Badge>}
-            </span>
+            <ShortcutIcon kind="meeting" size={40} pending={meeting.pending} />
             <CellName text={t('nav.meeting')} isActive={meeting.isActive} />
           </button>
+          <button
+            type="button"
+            data-room-item
+            aria-current={quick.isActive ? 'page' : undefined}
+            onClick={() => {
+              hideTip()
+              quick.select()
+            }}
+            title={t('talk.tab.quick')}
+            aria-label={t('talk.tab.quick')}
+            className={cellClass(quick.isActive)}
+          >
+            <ShortcutIcon kind="quick" size={40} />
+            <CellName text={t('talk.tab.quick')} isActive={quick.isActive} />
+          </button>
+          {/* 바로가기와 방 사이, 묶음(전체 ↔ 팀 ↔ 프로젝트 ↔ 단체방) 사이는 제목 대신 얇은 선 */}
+          {rows.map((row, i) => (
+            <Fragment key={row.e.key}>
+              {(i === 0 || rows[i - 1].e.group !== row.e.group) && <span aria-hidden className="bg-line my-1 h-px w-[26px] shrink-0" />}
+              {cell(row)}
+            </Fragment>
+          ))}
         </nav>
       </Pane>
       {/* 겹쳐 펼친 동안 바깥을 살짝 어둡게 (시안 .dim) — 덮개는 이 묶음 안이라 직접 눌러 닫는다. 펼치고 닫을 때 띠 쪽에서 살짝 밀려 나오고 들어간다 */}
@@ -157,7 +171,7 @@ function CellName({ text, isActive }: { text: string; isActive: boolean }) {
   return <span className={cn('max-w-[72px] truncate text-[11px] leading-[13px]', isActive ? 'text-primary font-bold' : 'text-muted-foreground')}>{text}</span>
 }
 
-/** 얼굴 오른쪽 위 숫자 (안 읽은 글 = 파랑, 회의 결정 기다림 = 노랑) — 읽는 이름은 칸 aria-label에 있다 */
+/** 얼굴 오른쪽 위 안 읽은 글 파란 숫자 (회의 결정 노란 숫자는 ShortcutIcon) — 읽는 이름은 칸 aria-label에 있다 */
 function Badge({ className, children }: { className: string; children: ReactNode }) {
   return <span aria-hidden className={cn('ring-surface absolute -top-[3px] -right-[5px] grid h-[19px] min-w-[19px] place-items-center rounded-full px-[5px] text-[11px] font-bold ring-2', className)}>{children}</span>
 }

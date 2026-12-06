@@ -8,6 +8,7 @@ import { isAwaitingTeam } from '@shared/delegation'
 import { countsAsStaff, quickStaffIdOf } from '@shared/quickChat'
 import { t } from '@shared/i18n'
 import { usePendingMeetingDecisions } from './nav'
+import { openQuickList, useChatView } from './chatView'
 
 // 대화방 방 목록·구성원 계산 — 가로 방 탭·구성원 상태 줄(ChatPage), 왼쪽 방 목록(ChatRoomList), 접은 띠(ChatRoomRail)가 같이 쓴다
 
@@ -90,12 +91,19 @@ export function useRoomEntries(current: string | undefined, allLabel: string): R
   ]
 }
 
-/** 방 목록 맨 아래 회의실 줄 (목록·띠 공용): 회의실 화면이면 선택됨, 대표 답을 기다리는 회의 결정 수 */
+/** 방 목록 맨 위 회의실 바로가기 (목록·띠 공용): 회의실 화면이면 선택됨, 대표 답을 기다리는 회의 결정 수 */
 export function useMeetingEntry() {
   const setView = useOffice((s) => s.setView)
   const isActive = useOffice((s) => s.view === 'meeting')
   const pending = usePendingMeetingDecisions()
   return { isActive, pending, select: () => setView('meeting') }
+}
+
+/** 방 목록 맨 위 빠른 대화 바로가기 (목록·띠 공용): 대화 화면의 빠른 대화 탭이면 선택됨 */
+export function useQuickEntry() {
+  const isChat = useOffice((s) => s.view === 'chat')
+  const isQuickTab = useChatView((s) => s.tab === 'quick')
+  return { isActive: isChat && isQuickTab, select: openQuickList }
 }
 
 /** 방 목록 ↑↓(Home·End) 키로 [data-room-item] 줄 사이 초점 이동 — Tab 순서는 그대로 두고 더하는 수단 */

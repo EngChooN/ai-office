@@ -67,6 +67,7 @@ export default {
   'chat.side.pin': { ko: '펼친 채로 고정', en: 'Keep expanded', ja: '開いたまま固定', zh: '保持展开' },
   'chat.side.meetingPending': { ko: '답 기다리는 회의 결정 {count}건', en: '{count} meeting decisions awaiting your answer', ja: '回答待ちの会議の決定 {count}件', zh: '{count} 项会议决定待答复' },
   'chat.side.tipUnread': { ko: '안 읽은 글 {count}', en: '{count} unread', ja: '未読 {count}', zh: '{count} 条未读' },
+  'chat.side.meetingSub': { ko: '회의 열고 결정 확인하기', en: 'Hold meetings, check decisions', ja: '会議を開いて決定を確認', zh: '召开会议并确认决定' },
   'chat.head.total': { ko: '{total}명', en: '{total} people', ja: '{total}人', zh: '{total} 人' },
   'chat.head.working': { ko: '{working}명 일하는 중', en: '{working} working', ja: '{working}人が作業中', zh: '{working} 人工作中' },
   'chat.head.idle': { ko: '지금 일하는 사람 없음', en: 'No one working now', ja: 'いま作業中の人はいません', zh: '目前没有人在工作' },

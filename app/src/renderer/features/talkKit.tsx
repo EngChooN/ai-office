@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { ChevronDownIcon, CopyIcon, SparklesIcon } from 'lucide-react'
+import { ChevronDownIcon, CopyIcon, PresentationIcon, SparklesIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { copyText } from '@/lib/copyText'
 import { showToast } from '@/lib/toast'
@@ -105,6 +105,20 @@ export function QuickIcon({ size = 32, className }: { size?: number; className?:
   return (
     <span aria-hidden className={cn('bg-sel text-primary inline-flex shrink-0 items-center justify-center rounded-full', className)} style={{ width: size, height: size }}>
       <SparklesIcon style={{ width: Math.round(size * 0.55), height: Math.round(size * 0.55) }} />
+    </span>
+  )
+}
+
+/**
+ * 방 목록 맨 위 바로가기 동그라미 (시안 sidebar-unify C안 .sc): 회의실 = 발표판, 빠른 대화 = QuickIcon과 같은 반짝이.
+ * 펼친 목록 36 · 접은 띠 40으로 같은 모양. 답 기다리는 회의 결정 수는 오른쪽 위 노란 숫자 — 읽는 이름은 줄·칸 aria-label에
+ */
+export function ShortcutIcon({ kind, size, pending = 0 }: { kind: 'meeting' | 'quick'; size: 36 | 40; pending?: number }) {
+  const Icon = kind === 'meeting' ? PresentationIcon : SparklesIcon
+  return (
+    <span aria-hidden className={cn('bg-surface border-line text-primary relative inline-flex shrink-0 items-center justify-center rounded-full border', size === 40 ? 'size-10' : 'size-9')}>
+      <Icon className={size === 40 ? 'size-[18px]' : 'size-[17px]'} />
+      {pending > 0 && <span className="bg-status-waiting text-background ring-surface absolute -top-[3px] -right-[5px] grid h-[19px] min-w-[19px] place-items-center rounded-full px-[5px] text-[11px] font-bold ring-2">{pending > 99 ? '99+' : pending}</span>}
     </span>
   )
 }

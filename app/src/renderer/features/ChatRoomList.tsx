@@ -1,5 +1,5 @@
 import { Fragment, useMemo, useState } from 'react'
-import { ChevronRightIcon, PanelLeftCloseIcon, PinIcon, PlusIcon, SearchIcon } from 'lucide-react'
+import { PanelLeftCloseIcon, PinIcon, PlusIcon, SearchIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { useOffice } from '@/store'
@@ -10,14 +10,14 @@ import { countsAsStaff } from '@shared/quickChat'
 import { OFFICE_SENDER } from '@shared/mention'
 import { fmtDate, t, type TKey } from '@shared/i18n'
 import { Avatar } from './StaffCard'
-import { roomArrowKeys, STATUS_ORDER, useChatGroups, useRoomEntries, type RoomEntry } from './chatRoomHooks'
-import { openQuickList, useChatView } from './chatView'
-import { CountBadge, MoreLink, Pane, PaneHead, QuickIcon } from './talkKit'
+import { roomArrowKeys, STATUS_ORDER, useChatGroups, useMeetingEntry, useQuickEntry, useRoomEntries, type RoomEntry } from './chatRoomHooks'
+import { useChatView } from './chatView'
+import { CountBadge, MoreLink, Pane, PaneHead, ShortcutIcon } from './talkKit'
 
 // 단체방 방 목록 (시안 chat.js list): 머리 '방 목록 n · ＋ 새 방' + 설명, 줄 = 얼굴 2개 + 방 이름(꼬리표) + 마지막 대화 2줄 + 안 읽음 수.
 // 결재 기다림은 노란 점 대신 미리보기 글로, 보내지 못한 글은 '! 보내지 못한 메시지 n개'. 방이 많으면 찾기 칸·모두 보기
-// 머리에 '단체방 / 빠른 대화' 탭은 두지 않는다(시안 chat.js list 머리 = 제목 + ＋ 새 방). 빠른 대화로 가는 길은 목록 맨 아래 한 줄
-// (PC·폰 같음) — 빠른 대화 페이지 머리의 '단체방' 버튼(시안 quickchat.js actions)과 짝
+// 머리에 '단체방 / 빠른 대화' 탭은 두지 않는다(시안 chat.js list 머리 = 제목 + ＋ 새 방). 회의실·빠른 대화는 설명 아래·방 목록 위
+// 바로가기 두 줄 (dev-reference 41절 C안, 접은 띠와 같은 순서·아이콘, PC·폰 같음) — 빠른 대화 페이지 머리의 '단체방' 버튼과 짝
 
 /** 찾기 칸을 보이는 방 수 */
 const SEARCH_MIN = 7
@@ -99,11 +99,14 @@ export function ChatRoomList({ className, current, onCollapse, onPin, onPicked }
   const isLoaded = useOffice((s) => s.isLoaded)
   const openGroupDialog = useOffice((s) => s.setChatGroupDialogOpen)
   const setPhoneList = useChatView((s) => s.setPhoneList)
+  const meeting = useMeetingEntry()
+  const quick = useQuickEntry()
   const [query, setQuery] = useState('')
   const [isAll, setIsAll] = useState(false)
   const q = query.trim()
   const filtered = q ? rows.filter((r) => r.e.label.includes(q) || r.members.some((s) => s.name.includes(q))) : rows
   const shown = isAll || q ? filtered : filtered.slice(0, SHOWN_MAX)
+  const hasSearch = rows.length >= SEARCH_MIN
 
   return (
     <Pane as="aside" label={t('chat.rooms')} className={cn('flex min-h-0 flex-col', className)}>
@@ -131,15 +134,39 @@ export function ChatRoomList({ className, current, onCollapse, onPin, onPicked }
         }
       />
       <p className="text-muted-foreground m-0 px-4 pb-2.5 text-xs leading-[18px] max-md:text-base">{t('talk.list.what')}</p>
-      {rows.length >= SEARCH_MIN && (
-        <div className="px-4 pb-3">
+      <div className="shrink-0 pt-0.5 pb-2">
+        <ShortcutRow
+          kind="meeting"
+          name={t('nav.meeting')}
+          sub={t('chat.side.meetingSub')}
+          pending={meeting.pending}
+          isActive={meeting.isActive}
+          onClick={() => {
+            meeting.select()
+            onPicked?.()
+          }}
+        />
+        <ShortcutRow
+          kind="quick"
+          name={t('talk.tab.quick')}
+          sub={t('talk.quick.sub')}
+          isActive={quick.isActive}
+          onClick={() => {
+            quick.select()
+            onPicked?.()
+          }}
+        />
+      </div>
+      {/* 찾기 칸은 바로가기 아래 구분선 안쪽 — 걸러 내는 방 목록 바로 위에 둔다 */}
+      {hasSearch && (
+        <div className="border-line shrink-0 border-t px-4 pt-3 pb-3">
           <label className="bg-fill flex h-10 items-center gap-2 rounded-full px-3.5 max-md:h-12">
             <SearchIcon className="text-muted-foreground size-4 shrink-0" />
             <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('talk.list.find')} aria-label={t('talk.list.find')} className="placeholder:text-muted-foreground min-w-0 flex-1 bg-transparent text-sm outline-none max-md:text-base" />
           </label>
         </div>
       )}
-      <div className="border-line min-h-0 flex-1 overflow-y-auto border-t" onKeyDown={roomArrowKeys}>
+      <div className={cn('min-h-0 flex-1 overflow-y-auto', !hasSearch && 'border-line border-t')} onKeyDown={roomArrowKeys}>
         {!isLoaded &&
           [0, 1, 2].map((i) => (
             <div key={i} aria-hidden className="flex items-start gap-3 px-4 py-3">
@@ -194,20 +221,20 @@ export function ChatRoomList({ className, current, onCollapse, onPin, onPicked }
           <MoreLink onClick={() => setIsAll((v) => !v)}>{isAll ? t('talk.list.less') : t('talk.list.all', { count: filtered.length })}</MoreLink>
         </div>
       )}
-      <button
-        type="button"
-        onClick={() => {
-          openQuickList()
-          onPicked?.()
-        }}
-        className="border-line hover:bg-fill flex min-h-14 w-full shrink-0 items-center gap-3 border-t px-4 py-2.5 text-left max-md:min-h-16">
-        <QuickIcon size={28} />
-        <span className="flex min-w-0 flex-1 flex-col">
-          <b className="text-sm leading-5 font-[650] max-md:text-base">{t('talk.tab.quick')}</b>
-          <span className="text-muted-foreground text-xs leading-[18px] [overflow-wrap:anywhere] max-md:text-sm">{t('talk.quick.sub')}</span>
-        </span>
-        <ChevronRightIcon aria-hidden className="text-muted-foreground size-4 shrink-0" />
-      </button>
     </Pane>
+  )
+}
+
+/** 맨 위 바로가기 한 줄 (시안 C안 .srow): 동그라미 36 + 이름 + 설명 한 줄. 지금 그 화면이면 방 줄과 같은 선택색 */
+function ShortcutRow({ kind, name, sub, pending = 0, isActive, onClick }: { kind: 'meeting' | 'quick'; name: string; sub: string; pending?: number; isActive: boolean; onClick: () => void }) {
+  const label = [name, pending > 0 && t('chat.side.meetingPending', { count: pending })].filter(Boolean).join(' · ')
+  return (
+    <button type="button" aria-label={label} aria-current={isActive ? 'page' : undefined} onClick={onClick} className={cn('flex min-h-[52px] w-full items-center gap-2.5 px-4 py-2 text-left max-md:min-h-16', isActive ? 'bg-sel' : 'hover:bg-fill')}>
+      <ShortcutIcon kind={kind} size={36} pending={pending} />
+      <span className="flex min-w-0 flex-1 flex-col">
+        <b className="truncate text-sm leading-5 font-[650] max-md:text-base">{name}</b>
+        <span className="text-muted-foreground truncate text-xs leading-[18px] max-md:text-sm">{sub}</span>
+      </span>
+    </button>
   )
 }
