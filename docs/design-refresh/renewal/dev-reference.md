@@ -764,3 +764,11 @@ nearestRecordDay(dateMs: number, direction?: 'before' | 'after'): Promise<number
   - 위험한 결재(삭제·밖으로 보내기·돈): 아일랜드에서는 허용 못 함. [반려][자세히 보기]만 두고, 자세히 보기는 결재함으로 연결
   - 폰 평소 알약: 직원이 일하거나 결재가 있을 때만 보이고, 모두 쉬면 숨김
   - 사용량 경고 80%(노랑)·95%(빨강): 1차에 넣음(planUsage 사용)
+
+### 34절 개발 기록 (2026-12-06, 정리드, `v2`)
+- 파일: 판정 `shared/island.ts`(위험 판정·한도 단계·겹침 순서·외 n건·폰 알약 조건, 시험 `scripts/island.test.mts`), 화면 `features/island/IslandView.tsx`·`islandUi.ts`, 자리 `lib/toast.tsx`(PC `Island`·폰 `ToastHost`가 그대로 그림), 모양 `index.css` '다이나믹 아일랜드' 절, 문구 `dict/v2shell.ts` `island.*`.
+- 기존 함수 그대로: 허용·반려 `useDecide`(=`decide`), 질문 `answerQuestion`, 자세히 보기 `openApprovalInInbox`, 확인했어요 `updateTask(id,{status:'done'})`(직원 패널 '검토 완료'와 같음), 결과 보기 `openWorkCard`, 멈추기 `stopTask`(진행 중 카드)·없으면 `interrupt`(StaffProfile과 같은 길), 사용량 `planUsage` 가장 높은 값. main 수정 없음.
+- 정리드 판단: ① 멈추기 되돌리기는 누른 뒤 5초 기다렸다가 실제로 멈춤(그 안에 되돌리면 아무 일도 없음) — 되살리는 함수가 따로 없어서. 카드를 닫아도 한 줄로 5초 남고, 그 줄의 닫기는 바로 멈춤. ② 위험 = 삭제·밖으로 보냄·확인 못 함(바뀌는 것/외부 전송)·돈 모름(웹 읽기 제외)·대기 사유 risky·danger-path. ③ 한 줄 알림을 닫거나 카드를 열면 지금 있는 알림은 '본 것' — 다음 결재가 줄줄이 뜨지 않고 알약(승인 대기 n·외 n건)으로. ④ 앱 일반 알림(저장됨·오류 등)은 사용자가 방금 한 일의 결과라 다른 한 줄보다 먼저 보임. ⑤ 펼치면 초점은 [접기](엔터로 실수 허용 방지), Tab은 카드 안에서만, Esc·바깥·[접기]로 닫히고 초점은 알약으로. ⑥ 폰은 알약·한 줄이 있으면 머리 줄을 44·60px 내림(`html[data-island]`). ⑦ 오류 직원은 경고 칸에만(직원 목록에서 뺌). ⑧ 완료 한 줄은 앱을 켠 뒤 검토로 온 일만, 펼친 카드엔 검토 대기 전부(넘김).
+- 미리보기: `island=work|idle|ask|risky|question|question-many|done|error|usage80|usage95|many`, `isl=open`.
+- 확인: `tsc` 0, 시험 2,116개 중 실패 1(결재 기록 시험 임시 폴더 지우기 ENOTEMPTY — 따로 다시 돌려 통과, 이번 변경과 무관). 미리보기 PC 1400·폰 390 밝음·어둠 52장, 비교 그림 `island/impl/compare-1.png`·`compare-2.png`. 눌러 확인: 되돌리기·확인했어요·질문 답·반려·넘김·바깥 닫기·Tab 돌기·Esc 초점. 빈 데이터 사본 앱(9334)에서 실제 직원 2명: 결재 한 줄 → 펼침 → [허용] → 실제 파일 생성 + '허용했어요', 확인 못 하는 셸 명령은 [자세히 보기]만 → 결재함 그 결재로 이동, [멈추기] → 5초 뒤 실제로 쉬는 중, 실제 사용량 92% 경고 표시.
+- 확인 못 함: 실제 앱에서 질문 답·완료 보고 확인(미리보기로만), 폰 실기기·윈도, 대표 창(9333 — 앱을 다시 켜야 반영).

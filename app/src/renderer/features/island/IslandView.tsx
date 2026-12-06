@@ -99,11 +99,22 @@ export function IslandView({ variant, note }: { variant: Variant; note: IslandNo
     dismiss(...data.alerts.map((a) => a.key))
     open()
   }
-  const onClosed = () => pillRef.current?.focus()
+  // 카드가 닫히면(닫힘 움직임까지 끝나면) 초점을 알약으로 돌려준다 — 카드 안에 초점이 있었을 때만
+  const hadFocus = useRef(false)
+  useEffect(() => {
+    if (isCardHeld) {
+      const onFocus = () => (hadFocus.current = !!document.activeElement?.closest('.isl-card'))
+      onFocus()
+      document.addEventListener('focusin', onFocus)
+      return () => document.removeEventListener('focusin', onFocus)
+    }
+    if (hadFocus.current) pillRef.current?.focus({ preventScroll: true })
+    hadFocus.current = false
+  }, [isCardHeld])
 
   let body: ReactNode
   if (isCardHeld)
-    body = <IslandCard variant={variant} data={data} isClosing={!isCardOpen} onClosed={onClosed} />
+    body = <IslandCard variant={variant} data={data} isClosing={!isCardOpen} />
   else if (stop) body = <StopLine variant={variant} stop={stop} />
   else if (note) body = <NoteLine variant={variant} note={note} more={lineMore(data.alerts, null)} />
   else if (line) body = <AlertLine variant={variant} alert={line} data={data} more={lineMore(data.alerts, line)} onOpen={openCard} />
@@ -307,7 +318,7 @@ function useSecondsLeft(at: number, ms: number) {
 }
 
 /* ---------- 펼친 카드 (B안) ---------- */
-function IslandCard({ variant, data, isClosing, onClosed }: { variant: Variant; data: IslandData; isClosing: boolean; onClosed(): void }) {
+function IslandCard({ variant, data, isClosing }: { variant: Variant; data: IslandData; isClosing: boolean }) {
   const close = useIslandUi((s) => s.close)
   const stops = useIslandUi((s) => s.stops)
   const setView = useOffice((s) => s.setView)
@@ -322,12 +333,10 @@ function IslandCard({ variant, data, isClosing, onClosed }: { variant: Variant; 
   const usage = data.alerts.find((a) => a.kind === 'usage')
   const counts = pillCounts(data.alerts)
 
-  // 펼치면 [접기]에 초점(엔터로 실수 허용이 없게) · 닫히면 알약으로 돌려준다
+  // 펼치면 [접기]에 초점 (엔터로 실수 허용이 없게). 닫힌 뒤 알약으로 돌려주는 일은 IslandView가 한다
   useEffect(() => {
-    if (isClosing) return
     foldRef.current?.focus({ preventScroll: true })
-    return onClosed
-  }, [isClosing, onClosed])
+  }, [])
 
   // 바깥을 누르면 닫힘 (PC — 폰은 뒤 가림막이 받는다)
   useEffect(() => {
