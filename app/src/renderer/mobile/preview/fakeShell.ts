@@ -622,6 +622,24 @@ if (params.get('runs') === '1' && !demo) {
     { id: 512, ts: at(16), from: 's4', room: 't1', text: '파일 수정 결재를 기다려요.', approval: { id: 'a1' } } as unknown as ChatMessage,
     { id: 513, ts: at(16), from: 's4', room: 't1', text: '결재해 주시면 바로 리뷰 시작할게요.' },
   )
+  // 회의 진행·회의록도 같은 묶기 (12-06): 최가독 3연속 → 한리뷰 끼어들기 → 바퀴 구분선 → 김기획 연속 → 7분 벌어짐 → 이디자.
+  // 여는 법: ?runs=1&view=meeting 뒤 '묶음 확인 회의' 카드(진행 중) · '지난 회의' 탭의 '묶음 확인 회의록'(발언 더 보기)
+  const speeches = [
+    { staffId: 's3', name: '최가독', ts: at(0), text: '입력줄 유리부터 정리할게요. 밝음·어둠 대비는 둘 다 4.5:1을 넘어요.' },
+    { staffId: 's3', name: '최가독', ts: at(1), text: '폰도 같아요.' },
+    { staffId: 's3', name: '최가독', ts: at(2), text: '남은 건 어둠 테마 캡처뿐이에요.' },
+    { staffId: 's4', name: '한리뷰', ts: at(3), text: '캡처가 오면 바로 리뷰할게요.' },
+    { staffId: 's4', name: '한리뷰', ts: at(4), text: '리뷰 결과는 단체방에 올릴게요.' },
+    { staffId: 's5', name: '김기획', ts: at(5), text: '출시 공지 문구는 제가 맡을게요.' },
+    { staffId: 's5', name: '김기획', ts: at(12), text: '7분 뒤에 이어 말하면 새 묶음이에요.' },
+    { staffId: 's6', name: '이디자', ts: at(13), text: '아이콘은 PC와 같게 맞췄어요.' },
+  ]
+  const meetingBase = { participantIds: ['s3', 's4', 's5', 's6'], rounds: 3, messages: speeches, createdAt: at(0) - min, decisions: [] }
+  snapshot.meetings = [
+    { ...meetingBase, id: 'mr1', topic: '묶음 확인 회의', status: 'running', summary: '' },
+    { ...meetingBase, id: 'mr2', topic: '묶음 확인 회의록', status: 'done', summary: '- 입력줄 유리 정리 끝\n- 할 일: 어둠 테마 캡처', endedAt: at(14) },
+    ...snapshot.meetings,
+  ] as unknown as OfficeSnapshot['meetings']
 }
 
 // ws=1: 상태 보드 확인용 — 진행 중 앞 두 장은 대표 응답 대기(3시간 5분·42분), 검토·완료 카드 하나씩 '재검토 필요'

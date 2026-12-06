@@ -13,7 +13,7 @@ import { meetingProgress } from '@shared/meetingProgress'
 import { minutesMarkdown, needsOutcome, outcomeFailure, outcomeTaskId, parseActionItems } from '@shared/meetingOutcome'
 import { decisionView } from '@shared/meetingDecisions'
 import { t } from '@shared/i18n'
-import { Attendees, MeetingLive, Speech, useMeetingChairId } from '../MeetingLive'
+import { Attendees, MeetingLive, Speech, speechContinues, useMeetingChairId } from '../MeetingLive'
 import { decisionLabel } from '../MeetingPage'
 import { useTutorialMeetingId, useTutorialStep } from '../Tutorial'
 import { openWorkCard } from '../work/workUi'
@@ -258,7 +258,7 @@ export function MeetingDetail({
           <Adv tag={t('v3meet.adv.more')} note={t('v3meet.adv.speeches', { n: m.messages.length })}>
             <div className="flex flex-col gap-3">
               {m.messages.map((msg, i) => (
-                <Speech key={i} msg={msg} who={staff.find((x) => x.id === msg.staffId)} />
+                <Speech key={i} msg={msg} who={staff.find((x) => x.id === msg.staffId)} isContinued={speechContinues(m.messages[i - 1] ?? null, msg)} />
               ))}
             </div>
           </Adv>
