@@ -94,7 +94,7 @@ import { answersText } from '../shared/chatApproval'
 import { defaultProvider, ENGINE_NAME, engineUnsupportedMcp, fitEngineModel, isEngineMismatch } from '../shared/engineModel'
 import { hireDefaults } from '../shared/tokenSaving.ts'
 import { findCodexCli, lastProviderStatus, openResumeInTerminal, providerStatus } from './setup'
-import { hasOpenDelegation, type DelegationInput } from '../shared/delegation'
+import { cardAwaitsTeam, hasOpenDelegation, type DelegationInput } from '../shared/delegation'
 import { decisionSections, decisionSectionsOf, decisionsContext, delegatedPrompt, parseDelegatedChoice, recordAnswer, recordDelegated, splitDecision, withDecisionSections } from '../shared/meetingDecisions'
 import { isAbsorbedOpen, matchAbsorbed, meetingCardItems, pickPlanCard, planOverview, uniqueById } from '../shared/planTasks'
 import { buildMeetingPlan, failedOutcome, isOutcomeChoice } from '../shared/meetingOutcome'
@@ -255,9 +255,12 @@ const tr = t
 const REPLY_QUOTE_MAX = 140
 const REPLY_CONTEXT_MAX = 1500
 
+/** 위임 출처에 이어진 리더의 카드·말풍선 → 팀원 보고·못 끝냄 통보로 리더를 깨울 때 그 카드로 잇는 출처 조각 (cardId·chatId) */
+const delegateParentRef = (o: Origin): { cardId?: string; chatId?: number } =>
+  o.kind === 'delegate' && o.parentCardId ? { cardId: o.parentCardId, ...(o.parentChatId ? { chatId: o.parentChatId } : {}) } : {}
 const cardIdsOf = (origins: readonly Origin[]) => origins.flatMap((o) => (o.kind === 'task' ? [o.taskId] : o.cardId ? [o.cardId] : []))
 
-type Origin = ({ kind: 'user' | 'chat' | 'schedule' } | { kind: 'task'; taskId: string } | { kind: 'delegate'; leadId: string } | { kind: 'help'; fromId: string; reqId: string } | { kind: 'process'; runId: string; stepId: string }) & { room?: string; isAutonomous?: boolean; text?: string; /** 대화방에서 내가 보낸 메시지 id (처리 상태를 그 말풍선에 남긴다) */ chatId?: number; /** 이 대화 지시로 일을 시작하며 만든 업무 카드 */ cardId?: string; /** 도움 요청 사슬(원업무·경로) — 받은 일과 결과로 재개된 일 모두에 붙어 깊이·횟수·순환 제한을 이어 간다 */ help?: HelpCtx; /** 예약 업무 실행 기록 id (kind 'schedule') — 끝·실패·멈춤을 그 기록에 남긴다 */ scheduleRunId?: string }
+type Origin = ({ kind: 'user' | 'chat' | 'schedule' } | { kind: 'task'; taskId: string } | { kind: 'delegate'; leadId: string; /** 맡길 때 리더가 하던 업무 카드 — 팀원이 끝낼 때까지 그 카드를 끝내지 않고, 팀원 보고로 리더를 같은 카드로 깨운다 */ parentCardId?: string; /** 그 카드를 시작한 대표의 대화 지시 말풍선 (처리 표시를 마지막 보고까지 이어 간다) */ parentChatId?: number } | { kind: 'help'; fromId: string; reqId: string } | { kind: 'process'; runId: string; stepId: string }) & { room?: string; isAutonomous?: boolean; text?: string; /** 대화방에서 내가 보낸 메시지 id (처리 상태를 그 말풍선에 남긴다) */ chatId?: number; /** 이 대화 지시로 일을 시작하며 만든 업무 카드 */ cardId?: string; /** 도움 요청 사슬(원업무·경로) — 받은 일과 결과로 재개된 일 모두에 붙어 깊이·횟수·순환 제한을 이어 간다 */ help?: HelpCtx; /** 예약 업무 실행 기록 id (kind 'schedule') — 끝·실패·멈춤을 그 기록에 남긴다 */ scheduleRunId?: string }
 
 type Counters = Partial<Record<LogType, number>>
 
@@ -836,7 +839,7 @@ export class Office extends EventEmitter<{
     const reason = failReasonOf(error)
     for (const n of delegateFailNotices(origins, (id) => this.hired.has(id))) {
       const text = why === 'error' ? t('staff.msg.delegateFailed.error', { name, reason: reason || '-' }) : t('staff.msg.delegateFailed.stopped', { name })
-      this.instruct(n.leadId, text, { kind: 'user', room: n.room, ...(n.isAutonomous ? { isAutonomous: true } : {}) })
+      this.instruct(n.leadId, text, { kind: 'user', room: n.room, ...(n.isAutonomous ? { isAutonomous: true } : {}), ...(n.parentCardId ? { cardId: n.parentCardId } : {}), ...(n.parentChatId ? { chatId: n.parentChatId } : {}) })
     }
   }
 
@@ -2086,6 +2089,8 @@ export class Office extends EventEmitter<{
     const leaderText = clipLeaderReport(summary, (n) => t('staff.msg.memberReportCut', { n }))
     // 실패로 끝난 턴(실행 횟수 초과 등)의 카드는 검토로 넘기지 않고 '실패' 표시를 달아 할 일로 되돌린다
     const failure = isError ? { at: Date.now(), reason: failReasonOf(summary) } : undefined
+    // 이 턴의 카드 가운데 맡긴 팀원 일이 아직 남은 카드 — 끝내지 않고 진행 중으로 두며, 이 턴의 답은 중간 보고 (팀원 보고로 같은 카드에서 다시 깨운다)
+    const teamWaiting = new Set<string>()
     for (const o of origins) {
       const cardId = o.kind === 'task' ? o.taskId : o.cardId
       if (cardId) {
@@ -2093,6 +2098,7 @@ export class Office extends EventEmitter<{
         // 리드의 기획안이 확인 대기·하위 업무 진행 중이면 아직 끝난 게 아니다 (취합 보고가 끝나야 검토로) — 실패여도 기획은 그대로 둔다
         const isPlanOpen = Boolean(t?.plan) && !t?.plan?.isAggregating
         if (t && failure && !isPlanOpen) this.returnToTodo(t.id, failure)
+        else if (t && t.status === 'doing' && !t.plan && this.isCardAwaitingTeam(t.id, staffId)) teamWaiting.add(t.id)
         else if (t && t.status === 'doing' && !isPlanOpen) {
           // 대화창에서 보낸 지시의 카드는 보고가 곧 끝 — 검토 칸을 거치지 않고 완료로 (보드에서 맡긴 카드만 검토, 대표 결정 12-05)
           const status = finishedStatusOf(t)
@@ -2116,7 +2122,7 @@ export class Office extends EventEmitter<{
       // 결과로 부탁한 사람이 다시 시작해도 사슬(원업무·경로)이 이어지도록 요청을 닫으며 정보를 받아 붙인다
       const resumeCtx = o.kind === 'help' ? this.helpLedger.close(o.reqId) : null
       if (reportTo && this.hired.has(reportTo)) {
-        this.instruct(reportTo, t('staff.msg.memberReport', { name: s.name, role: s.role, text: leaderText }), { kind: 'user', room: o.room, ...(resumeCtx ? { help: resumeCtx } : {}), ...(o.isAutonomous ? { isAutonomous: true } : {}) })
+        this.instruct(reportTo, t('staff.msg.memberReport', { name: s.name, role: s.role, text: leaderText }), { kind: 'user', room: o.room, ...(resumeCtx ? { help: resumeCtx } : {}), ...(o.isAutonomous ? { isAutonomous: true } : {}), ...delegateParentRef(o) })
       }
     }
     if (isError) {
@@ -2134,7 +2140,7 @@ export class Office extends EventEmitter<{
       this.finishScheduleOrigins(origins, 'failed', { reason: 'error', detail: failure?.reason || summary })
       this.scheduleEmit()
     } else {
-      const reports = this.postReports(staffId, s.name, summary, short, origins, rooms, reportTaskId, isAutoCheckTurn, mid, posted)
+      const reports = this.postReports(staffId, s.name, summary, short, origins, rooms, reportTaskId, isAutoCheckTurn, mid, posted, teamWaiting)
       this.noteAggregateReport(staffId, reports, reportTaskId)
       // 예약 업무 실행 기록: 끝남 + 보고가 올라간 방·말풍선 (대화로 가기)
       for (const o of origins) {
@@ -2179,9 +2185,10 @@ export class Office extends EventEmitter<{
    * 하위 카드의 보고는 중간 보고, 끝난 카드(단발·취합 뒤 기획)는 완료 보고, 이어진 카드가 없거나 아직 안 끝난 카드면 답.
    * 카드 없는 턴이라도 취합 중·확인 대기 기획의 리더가 그 기획 방에 올린 보고는 최종 보고를 다시 올린 것이라 완료 보고 (noteAggregateReport와 같은 기준)
    */
-  private reportKindFor(staffId: string, reportTaskId: string | undefined, room: string): ReportKind {
+  private reportKindFor(staffId: string, reportTaskId: string | undefined, room: string, teamWaiting: ReadonlySet<string> = new Set()): ReportKind {
     const t = reportTaskId ? this.tasks.get(reportTaskId) : undefined
-    if (t?.parentId) return 'step'
+    // 맡긴 팀원 일이 남아 진행 중으로 둔 카드의 답도 중간 보고 (완료 보고는 팀원 보고를 받아 마지막에 낸 답 하나)
+    if (t?.parentId || (t && teamWaiting.has(t.id))) return 'step'
     if (t) return t.status === 'review' || t.status === 'done' ? 'final' : 'reply'
     return this.aggregatingPlans(staffId).some((x) => this.planRoom(x.id) === room) ? 'final' : 'reply'
   }
@@ -2192,9 +2199,9 @@ export class Office extends EventEmitter<{
   }
 
   /** 정상으로 끝난 턴의 보고: 방마다 보고를 올리고, 지시 말풍선을 완료로, 안 읽은 보고·알림, 끝 글의 질문 카드 */
-  private postReports(staffId: string, name: string, summary: string, short: string, origins: Origin[], rooms: string[], reportTaskId: string | undefined, isAutoCheckTurn: boolean, mid?: MidBubble, posted: readonly { room: string; text: string }[] = []) {
+  private postReports(staffId: string, name: string, summary: string, short: string, origins: Origin[], rooms: string[], reportTaskId: string | undefined, isAutoCheckTurn: boolean, mid?: MidBubble, posted: readonly { room: string; text: string }[] = [], teamWaiting: ReadonlySet<string> = new Set()) {
     const room = rooms[0]
-    const kindIn = (r: string) => this.reportKindFor(staffId, reportTaskId, r)
+    const kindIn = (r: string) => this.reportKindFor(staffId, reportTaskId, r, teamWaiting)
     // 여러 방의 지시를 한 턴에 처리했으면 같은 보고를 그 방들 각각에 올린다.
     // 마지막 중간 글이 보고 글 그대로면 같은 글을 또 올리지 않고 그 말풍선을 보고로 바꾼다 (이어 붙인 말풍선이면 끝 조각만 떼어 보고로)
     const reportIn = (r: string): ChatMessage => {
@@ -2213,14 +2220,18 @@ export class Office extends EventEmitter<{
       return this.postChat(staffId, text.slice(0, TASK_RESULT_MAX) || t('notify.chatDone'), undefined, undefined, r, true, meta)
     }
     const reports = new Map(rooms.map((r) => [r, reportIn(r)]))
-    for (const o of origins) this.setDelivery(o.chatId, staffId, { state: 'done', reportId: (reports.get(this.originRoomOf(o, room)) ?? reports.get(room)!).id })
+    // 팀원 일을 기다리며 진행 중으로 둔 카드의 지시 말풍선은 '완료'가 아니라 '작업 중'으로 (마지막 보고 때 완료로)
+    const isWaitingOrigin = (o: Origin) => cardIdsOf([o]).some((id) => teamWaiting.has(id))
+    for (const o of origins) this.setDelivery(o.chatId, staffId, { state: isWaitingOrigin(o) ? 'working' : 'done', reportId: (reports.get(this.originRoomOf(o, room)) ?? reports.get(room)!).id })
     // 대표에게 올린 완료 보고 — 직원 카드에 안 읽은 개수로 쌓인다 (패널을 열어 두었으면 화면이 곧바로 읽음 처리한다). 중간 보고·답은 세지 않는다
     if ([...reports.values()].some((m) => m.reportKind === 'final')) {
       this.unreadReports = addUnread(this.unreadReports, staffId)
       db.saveUnreadReports(this.unreadReports)
     }
     this.scheduleEmit()
-    this.emit('notify', { title: t('notify.report', { name }), body: short.slice(0, 120) || t('notify.reportDone'), staffId })
+    // 팀원 일을 기다리는 중간 보고뿐이면 '보고' 알림을 띄우지 않는다 (끝난 줄 알게 된다)
+    const isOnlyWaiting = origins.length > 0 && origins.every((o) => isWaitingOrigin(o))
+    if (!isOnlyWaiting) this.emit('notify', { title: t('notify.report', { name }), body: short.slice(0, 120) || t('notify.reportDone'), staffId })
     // 글 질문 카드는 직원당 하나(결재함 카드는 방이 없다)라 보고가 여러 방에 갔어도 하나만 올린다 — 알림 방 기준은 보고 방 중 첫 방
     this.finishingRoom.set(staffId, room)
     try {
@@ -2992,7 +3003,9 @@ export class Office extends EventEmitter<{
     this.postChat(staffId, `@${target.name} ${instruction}`.slice(0, CHAT_TEXT_MAX))
     // 자율 업무를 하던 리드가 맡긴 일은 자율로 이어 간다 ('완전 자율' 단계는 기간 동안 따로 적용된다)
     const isAuto = this.hasAutonomousOrigin(this.origins.get(staffId) ?? [])
-    const origin: Origin = { kind: 'delegate', leadId: staffId, room: this.roomOf(staffId), ...(isAuto ? { isAutonomous: true } : {}) }
+    // 리더가 하던 카드를 위임에 잇는다 — 팀원이 끝내기 전에 리더 턴이 끝나도 그 카드는 완료가 아니다 (대표 지적 12-06)
+    const parent = this.delegateParentOf(staffId)
+    const origin: Origin = { kind: 'delegate', leadId: staffId, room: this.roomOf(staffId), ...(isAuto ? { isAutonomous: true } : {}), ...parent }
     const msg = t('staff.msg.delegated', { lead: lead.name, instruction })
     if (!isBusy) {
       this.instruct(target.id, msg, origin)
@@ -3011,6 +3024,27 @@ export class Office extends EventEmitter<{
     }
     void this.interrupt(target.id, interrupt === 'replace' ? `${t('staff.msg.replaced', { lead: lead.name })}\n\n${msg}` : msg, [], origin)
     return t(interrupt === 'replace' ? 'staff.tool.delegate.replaced' : 'staff.tool.delegate.interrupted', { name: target.name })
+  }
+
+  /**
+   * 위임에 이을 리더의 카드: 지금 하는 지시(줄 선 지시 제외) 가운데 진행 중인 업무 카드 하나와 그 대화 지시 말풍선.
+   * 대화 지시 카드는 도구를 처음 쓸 때 생기므로 delegate가 첫 도구여도 여기서 먼저 만든다. 기획 카드는 하위 업무·취합으로 따로 닫히니 잇지 않는다
+   */
+  private delegateParentOf(staffId: string): { parentCardId?: string; parentChatId?: number } {
+    this.cardForChatWork(staffId)
+    for (const o of this.currentOrigins(staffId)) {
+      const id = o.kind === 'task' ? o.taskId : o.cardId
+      const t = id ? this.tasks.get(id) : undefined
+      if (t && t.status === 'doing' && !t.plan) return { parentCardId: t.id, ...(o.chatId ? { parentChatId: o.chatId } : {}) }
+    }
+    return {}
+  }
+
+  /** 이 카드에서 맡긴 위임이 아직 남았나: 팀원이 처리 중·인터넷 보관·보관 중 받은 지시, 또는 리더가 아직 처리하지 않은 그 카드의 팀원 보고 */
+  private isCardAwaitingTeam(cardId: string, leadId: string) {
+    const live = [...this.origins.entries()].flatMap(([id, os]) => (id === leadId ? [] : os))
+    const held = [...this.heldLocal.values()].flatMap((hs) => hs.map((h) => h.origin))
+    return cardAwaitsTeam(cardId, [...live, ...this.netParked.allOrigins(), ...held], this.origins.get(leadId) ?? [])
   }
 
   /** 다른 팀·프로젝트의 리더(이 PC에 고용된 사람, 본인·내 시키기 대상 제외) */

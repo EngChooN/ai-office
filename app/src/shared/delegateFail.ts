@@ -3,9 +3,10 @@
 /** 오류 사유는 첫 줄 앞 100자만 (긴 스택·로그가 리더 지시창을 채우지 않게) */
 export const DELEGATE_FAIL_REASON_MAX = 100
 
-type DelegateOrigin = { kind: string; leadId?: string; room?: string; isAutonomous?: boolean }
+type DelegateOrigin = { kind: string; leadId?: string; room?: string; isAutonomous?: boolean; parentCardId?: string; parentChatId?: number }
 
-export type DelegateFailNotice = { leadId: string; room?: string; isAutonomous: boolean }
+/** parentCardId·parentChatId: 맡길 때 리더가 하던 카드·대화 지시 — 통보로 깨운 리더 턴을 그 카드로 이어 카드가 진행 중에 갇히지 않게 */
+export type DelegateFailNotice = { leadId: string; room?: string; isAutonomous: boolean; parentCardId?: string; parentChatId?: number }
 
 /** 오류 글의 첫 줄(비어 있지 않은 줄) 앞부분 */
 export function failReasonOf(error: string): string {
@@ -18,7 +19,7 @@ export function delegateFailNotices(origins: readonly DelegateOrigin[], isLeadAl
   const out = new Map<string, DelegateFailNotice>()
   for (const o of origins) {
     if (o.kind !== 'delegate' || !o.leadId || out.has(o.leadId) || !isLeadAlive(o.leadId)) continue
-    out.set(o.leadId, { leadId: o.leadId, room: o.room, isAutonomous: Boolean(o.isAutonomous) })
+    out.set(o.leadId, { leadId: o.leadId, room: o.room, isAutonomous: Boolean(o.isAutonomous), ...(o.parentCardId ? { parentCardId: o.parentCardId } : {}), ...(o.parentChatId ? { parentChatId: o.parentChatId } : {}) })
   }
   return [...out.values()]
 }

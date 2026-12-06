@@ -957,7 +957,8 @@ export interface ChatReplyRef {
 }
 
 /** received: 직원에게 전함 · waiting: 하던 일이 끝나면 전함(대기 메시지) · done: 보고함 · error: 오류로 멈춤 · stopped: 멈춤 · canceled: 대기 메시지를 취소함 */
-export type ChatDeliveryState = 'received' | 'waiting' | 'done' | 'error' | 'stopped' | 'canceled'
+/** working: 리더가 팀원에게 맡기고 결과를 기다리는 중 (팀원 보고를 받아 마지막 보고를 내면 done) */
+export type ChatDeliveryState = 'received' | 'waiting' | 'working' | 'done' | 'error' | 'stopped' | 'canceled'
 
 export interface ChatDelivery {
   staffId: string

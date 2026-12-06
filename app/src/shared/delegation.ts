@@ -38,3 +38,15 @@ export function hasOpenDelegation(i: DelegationInput): boolean {
 export function isAwaitingTeam(s: Pick<Staff, 'status' | 'awaitingTeam'>): boolean {
   return s.status === 'idle' && Boolean(s.awaitingTeam)
 }
+
+type CardOrigin = { kind: string; parentCardId?: string; cardId?: string; taskId?: string }
+
+/**
+ * 리더의 카드에서 맡긴 일이 아직 남았나 (대표 지적 12-06 — 맡기자마자 완료 보고가 뜨던 것):
+ * 팀원 쪽 받은 일(처리 중·줄 선 지시·인터넷 보관)에 그 카드에서 온 위임이 있거나,
+ * 리더 쪽에 아직 처리하지 않은 그 카드의 팀원 보고(이어 받은 지시)가 남았으면 그 카드는 아직 끝난 게 아니다
+ */
+export function cardAwaitsTeam(cardId: string, memberOrigins: readonly CardOrigin[], leadPending: readonly CardOrigin[]): boolean {
+  if (memberOrigins.some((o) => o.kind === 'delegate' && o.parentCardId === cardId)) return true
+  return leadPending.some((o) => o.kind !== 'task' && o.kind !== 'delegate' && o.cardId === cardId)
+}
