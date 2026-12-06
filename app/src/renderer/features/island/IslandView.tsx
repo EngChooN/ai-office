@@ -41,8 +41,8 @@ const DONE_MS = 4000
 const ALLOWED_MS = 2000
 /** 이 시각 전에 끝난 일은 한 줄로 늘어나지 않는다(앱을 켜기 전 일) */
 const SHOWN_SINCE = Date.now()
-/** 펼친 카드 직원 줄 — 이만큼만 보이고 나머지는 '더 보기' */
-const ROWS_MAX = { pc: 5, phone: 3 } as const
+/** 펼친 카드 직원 줄 — 이만큼만 보이고 나머지는 '더 보기'. 폰은 위에 할 일·경고·완료 칸이 있을 때만 3명 (시안 4번) */
+const ROWS_MAX = { pc: 5, phone: 5, phoneBusy: 3 } as const
 
 type Variant = 'pc' | 'phone'
 
@@ -395,9 +395,10 @@ function IslandCard({ variant, data, isClosing }: { variant: Variant; data: Isla
   }
   // 오류로 멈춘 직원은 위 경고 칸에 있으니 직원 목록에서는 뺀다 (시안 9번)
   const people = data.people.filter((s) => !errors.some((e) => e.staffId === s.id))
-  const rowsMax = ROWS_MAX[variant]
-  const shownPeople = showAll ? people : people.slice(0, rowsMax)
   const hasTop = asks.length > 0 || !!allowed
+  const hasUpper = hasTop || errors.length > 0 || !!usage || data.reviews.length > 0
+  const rowsMax = isPhone && hasUpper ? ROWS_MAX.phoneBusy : ROWS_MAX[variant]
+  const shownPeople = showAll ? people : people.slice(0, rowsMax)
 
   return (
     <>
