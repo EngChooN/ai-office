@@ -1032,25 +1032,16 @@ export function markChatReport(id: number, meta: ChatMeta = {}): ChatMessage | n
   return toChatMessage({ ...row, is_report: 1, meta: metaRaw })
 }
 
-/** 보고를 일반 메시지로 되돌린다 (리더가 턴 끝 답을 착수 보고로 낼 때, 같은 턴에 먼저 착수로 표시한 중간 글) */
-export function unmarkChatReport(id: number): ChatMessage | null {
-  const row = get<ChatRow>('SELECT * FROM chat WHERE id = ?', id)
-  if (!row) return null
-  const { taskId: _t, reportKind: _k, reportStep: _s, ...rest } = parseChatMeta(row.meta)
-  const metaRaw = metaJson(rest)
-  run('UPDATE chat SET is_report = NULL, meta = ? WHERE id = ?', metaRaw, id)
-  return toChatMessage({ ...row, is_report: null, meta: metaRaw })
-}
-
-/** 이 카드에 이어진 그 종류의 보고 수 (except: 세지 않을 메시지) — 착수 보고가 이미 있나·몇 번째 중간 보고인가 */
-export function countChatReports(taskId: string, kind: ReportKind, except?: number): number {
+/** 이 카드에 이어진 그 종류의 보고 수 (sender: 그 사람이 올린 것만) — 그 사람의 착수 보고가 이미 있나·몇 번째 중간 보고인가 */
+export function countChatReports(taskId: string, kind: ReportKind, sender?: string): number {
   return (
     get<{ n: number }>(
-      "SELECT COUNT(*) AS n FROM chat WHERE is_report = 1 AND meta LIKE ? AND json_extract(meta, '$.taskId') = ? AND json_extract(meta, '$.reportKind') = ? AND id != ?",
+      "SELECT COUNT(*) AS n FROM chat WHERE is_report = 1 AND meta LIKE ? AND json_extract(meta, '$.taskId') = ? AND json_extract(meta, '$.reportKind') = ? AND (? IS NULL OR sender = ?)",
       `%${taskId}%`,
       taskId,
       kind,
-      except ?? -1,
+      sender ?? null,
+      sender ?? null,
     )?.n ?? 0
   )
 }

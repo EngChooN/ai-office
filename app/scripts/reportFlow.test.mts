@@ -209,11 +209,11 @@ test('중간에 더 맡기면 전체 단계 수가 늘어난다 (1/1 → 2/2)', 
   assert.deepEqual(flow(id), ['start', 'step 1/1', 'step 2/2', 'final'])
 })
 
-test('리더가 중간 글을 먼저 쓰고 맡겨도 착수 보고는 하나 — 턴 끝 답이 착수 보고, 먼저 쓴 글은 보통 글로', async () => {
+test('리더가 맡기기 전에 쓴 첫 글이 착수 보고 — 같은 턴 끝 답은 보통 답 (착수는 첫 글 자리에 한 번)', async () => {
   const { tm, ids } = await team(['정리드', '최팀원'])
   const [a, b] = ids
   const chatId = await order(tm.id, a, '@정리드 정리해 주세요')
-  priv().postMidReply(a, '확인했어요. 나눠 맡길게요.')
+  priv().postMidReply(a, '착수합니다. 최팀원에게 정리를 맡길게요.')
   delegate(a, '최팀원', '정리')
   const id = cardOfChat(chatId)!.id
   assert.deepEqual(flow(id), ['start'], '카드가 생기면 첫 중간 글이 착수 보고로')
@@ -222,10 +222,58 @@ test('리더가 중간 글을 먼저 쓰고 맡겨도 착수 보고는 하나 �
   await settle()
   assert.deepEqual(flow(id), ['start'])
   const start = db.recentChat(200).find((m) => m.reportKind === 'start')!
-  assert.equal(start.text, '최팀원에게 정리를 맡겼어요')
-  const early = db.recentChat(200).find((m) => m.text === '확인했어요. 나눠 맡길게요.')!
-  assert.equal(early.isReport, undefined, '먼저 쓴 글은 보통 글')
-  assert.equal(early.reportKind, undefined)
+  assert.equal(start.text, '착수합니다. 최팀원에게 정리를 맡길게요.')
+  const end = db.recentChat(200).find((m) => m.text === '최팀원에게 정리를 맡겼어요')!
+  assert.equal(end.reportKind, 'reply', '같은 턴 끝 답은 보통 답')
+  rt(b).result('정리 끝')
+  await settle()
+  rt(a).result('정리했습니다')
+  await settle()
+  assert.deepEqual(flow(id), ['start', 'step 1/1', 'final'])
+})
+
+test('끝 글이 곧 착수 글이면 보통 답으로 덮지 않고 착수 보고로 둔다', async () => {
+  const { tm, ids } = await team(['정리드', '최팀원'])
+  const [a, b] = ids
+  const chatId = await order(tm.id, a, '@정리드 정리해 주세요')
+  priv().postMidReply(a, '착수합니다. 최팀원에게 맡겼어요.')
+  delegate(a, '최팀원', '정리')
+  const id = cardOfChat(chatId)!.id
+  rt(b).init()
+  rt(a).result('착수합니다. 최팀원에게 맡겼어요.')
+  await settle()
+  assert.deepEqual(flow(id), ['start'])
+  assert.equal(db.recentChat(200).filter((m) => m.text === '착수합니다. 최팀원에게 맡겼어요.').length, 1)
+})
+
+test('위임받은 팀원도 첫 글이 리더 카드의 착수 보고 — 사람마다 한 번, 끝 보고는 중간 보고', async () => {
+  const { tm, ids } = await team(['정리드', '최팀원', '박팀원'])
+  const [a, b, c] = ids
+  const chatId = await order(tm.id, a, '@정리드 소개 문구 써 주세요')
+  priv().postMidReply(a, '착수합니다. 둘에게 나눠 맡길게요.')
+  delegate(a, '최팀원', '초안')
+  delegate(a, '박팀원', '검토 기준')
+  const id = cardOfChat(chatId)!.id
+  rt(b).init()
+  rt(c).init()
+  rt(a).result('둘에게 맡겼어요')
+  await settle()
+  priv().postMidReply(b, '초안 쓰기 착수합니다.')
+  priv().postMidReply(b, '반쯤 썼어요')
+  priv().postMidReply(c, '검토 기준 착수합니다.')
+  rt(b).result('초안 3줄')
+  await settle()
+  rt(a).result('초안을 받았어요')
+  await settle()
+  rt(c).result('기준 3가지')
+  await settle()
+  rt(a).result('최종 문구입니다')
+  await settle()
+  const starts = db.recentChat(500).filter((m) => m.taskId === id && m.reportKind === 'start')
+  assert.deepEqual(starts.map((m) => [m.from, m.text]), [[a, '착수합니다. 둘에게 나눠 맡길게요.'], [b, '초안 쓰기 착수합니다.'], [c, '검토 기준 착수합니다.']])
+  assert.deepEqual(flow(id).filter((k) => k !== 'start'), ['step 1/2', 'step 2/2', 'final'])
+  assert.equal(db.recentChat(500).find((m) => m.text === '반쯤 썼어요')?.isReport, undefined, '뒤 글은 보통 글')
+  assert.equal(unread(a) + unread(b) + unread(c), 1)
 })
 
 test('혼자 하는 일: 첫 중간 글이 착수 보고 → 완료 보고 1, 뒤 글은 착수 보고에 붙지 않는다', async () => {

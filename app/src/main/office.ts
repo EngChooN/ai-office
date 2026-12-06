@@ -2198,12 +2198,12 @@ export class Office extends EventEmitter<{
 
   /**
    * 보고 종류 (대표 결정 12-06) — 보낸 사람이 리더인지가 아니라 이어진 카드로 정한다. 이 턴의 카드 상태는 이미 끝남으로 옮긴 뒤다.
-   * 한 카드 안에서 착수 1건 → 중간 n건 → 완료 1건: 팀원에게 맡기거나 기획안을 올리고 기다리는 카드의 첫 답은 착수 보고(그 뒤 기다리는 동안의 답은 보통 답),
+   * 한 카드 안에서 사람마다 착수 1건 → 중간 n건 → 완료 1건: 팀원에게 맡기거나 기획안을 올리고 기다리는 카드의 첫 답은 착수 보고(그 뒤 기다리는 동안의 답은 보통 답) —
+   * 이미 첫 글을 착수 보고로 표시했으면(markMidStart) 그 턴 끝 답부터 보통 답,
    * 기획 하위 카드·맡긴 팀원 일의 보고는 그 단계의 중간 보고(몇/몇 단계), 끝난 카드(단발·취합 뒤 기획)는 완료 보고, 이어진 카드가 없거나 아직 안 끝난 카드면 답.
    * 카드 없는 턴이라도 취합 중·확인 대기 기획의 리더가 그 기획 방에 올린 보고는 최종 보고를 다시 올린 것이라 완료 보고 (noteAggregateReport와 같은 기준).
-   * turnStart: 이 턴에 착수 보고로 표시한 중간 글 — 턴 끝 답이 착수 보고가 되면 그 글은 되돌리므로 '이미 있는 착수 보고'로 세지 않는다
    */
-  private reportMetaFor(staffId: string, reportTaskId: string | undefined, origins: Origin[], teamWaiting: ReadonlySet<string>, turnStart?: { chatId: number; taskId: string }): (room: string) => db.ChatMeta {
+  private reportMetaFor(staffId: string, reportTaskId: string | undefined, origins: Origin[], teamWaiting: ReadonlySet<string>): (room: string) => db.ChatMeta {
     const t = reportTaskId ? this.tasks.get(reportTaskId) : undefined
     const card = reportTaskId ? { taskId: reportTaskId } : {}
     if (t?.parentId) {
@@ -2212,7 +2212,7 @@ export class Office extends EventEmitter<{
     }
     const isPlanPending = Boolean(t?.plan) && !t?.plan?.isAggregating && t?.status === 'doing'
     if (t && (teamWaiting.has(t.id) || isPlanPending)) {
-      const kind: ReportKind = db.countChatReports(t.id, 'start', turnStart?.taskId === t.id ? turnStart.chatId : undefined) ? 'reply' : 'start'
+      const kind: ReportKind = db.countChatReports(t.id, 'start', staffId) ? 'reply' : 'start'
       return () => ({ ...card, reportKind: kind })
     }
     if (t) {
@@ -2252,20 +2252,17 @@ export class Office extends EventEmitter<{
   /** 정상으로 끝난 턴의 보고: 방마다 보고를 올리고, 지시 말풍선을 완료로, 안 읽은 보고·알림, 끝 글의 질문 카드 */
   private postReports(staffId: string, name: string, summary: string, short: string, origins: Origin[], rooms: string[], reportTaskId: string | undefined, isAutoCheckTurn: boolean, mid?: MidBubble, posted: readonly { room: string; text: string }[] = [], teamWaiting: ReadonlySet<string> = new Set(), turnStart?: { chatId: number; taskId: string }) {
     const room = rooms[0]
-    const metaIn = this.reportMetaFor(staffId, reportTaskId, origins, teamWaiting, turnStart)
+    const metaIn = this.reportMetaFor(staffId, reportTaskId, origins, teamWaiting)
     const metas = new Map(rooms.map((r) => [r, metaIn(r)]))
-    // 턴 끝 답이 착수 보고면 이 턴에 먼저 착수로 표시한 중간 글은 보통 글로 되돌린다 (착수 보고는 카드마다 하나)
-    if (turnStart && [...metas.values()].some((m) => m.reportKind === 'start' && m.taskId === turnStart.taskId)) {
-      const m = db.unmarkChatReport(turnStart.chatId)
-      if (m) this.emit('chat', m)
-    }
     // 여러 방의 지시를 한 턴에 처리했으면 같은 보고를 그 방들 각각에 올린다.
     // 마지막 중간 글이 보고 글 그대로면 같은 글을 또 올리지 않고 그 말풍선을 보고로 바꾼다 (이어 붙인 말풍선이면 끝 조각만 떼어 보고로)
     const reportIn = (r: string): ChatMessage => {
       const meta = metas.get(r)!
       const plan = finishPlan(mid, r, summary, posted.filter((p) => p.room === r).map((p) => p.text))
       if (mid && plan.kind === 'promote') {
-        const m = db.markChatReport(mid.chatId, meta)
+        // 끝 글이 곧 착수 보고 글이면 보통 답으로 덮지 않고 착수 보고로 둔다 (중간·완료 보고면 그 종류로 바꾼다)
+        const isStartKept = mid.chatId === turnStart?.chatId && meta.reportKind === 'reply'
+        const m = db.markChatReport(mid.chatId, isStartKept ? {} : meta)
         // 휴대폰도 같은 id로 갈아 끼우도록 'chat'으로 보낸다 (store가 id가 같으면 바꿔 넣는다)
         if (m) return (this.emit('chat', m), m)
       }
@@ -6253,13 +6250,16 @@ ${m.summary}`, teamId: this.teamOf(chair.id)?.id ?? null, labId: lab?.id ?? null
     this.emit('chat', m)
   }
 
-  /** 착수 보고를 이을 지금 일의 카드 — 기획 하위 카드(단계 결과가 중간 보고)·취합 중 기획은 빼고, 그 카드에 착수 보고가 이미 있으면 없음 */
+  /**
+   * 착수 보고를 이을 지금 일의 카드 — 기획 하위 카드(단계 결과가 중간 보고)·취합 중 기획은 빼고, 그 사람의 착수 보고가 그 카드에 이미 있으면 없음.
+   * 리더에게 위임받은 팀원 일은 리더 카드에 잇는다 (팀원도 첫 글이 착수 보고, 끝 보고는 그 카드의 중간 보고)
+   */
   private startCardOf(staffId: string): string | undefined {
     for (const o of this.currentOrigins(staffId)) {
-      const id = o.kind === 'task' ? o.taskId : o.kind === 'chat' ? o.cardId : undefined
+      const id = o.kind === 'task' ? o.taskId : o.kind === 'chat' ? o.cardId : o.kind === 'delegate' ? o.parentCardId : undefined
       const t = id ? this.tasks.get(id) : undefined
       if (!t || t.parentId || t.plan?.isAggregating || t.status !== 'doing') continue
-      return db.countChatReports(t.id, 'start') ? undefined : t.id
+      return db.countChatReports(t.id, 'start', staffId) ? undefined : t.id
     }
     return undefined
   }
