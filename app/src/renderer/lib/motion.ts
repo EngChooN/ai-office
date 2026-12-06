@@ -57,13 +57,18 @@ export function useSlideThumb(groupRef: RefObject<HTMLElement | null>, memoryKey
     if (thumb.hasAttribute('data-ready')) place()
     else {
       const from = memoryKey ? lastThumb.get(memoryKey) : undefined
-      if (from && Date.now() - from.at < THUMB_MEMORY_MS && measure()) apply(from)
-      else place()
-      // 다음 그림에서 transition을 켜고 제자리로 — 기억한 자리에서 시작했으면 여기서 미끄러진다
-      frame = requestAnimationFrame(() => {
+      if (from && Date.now() - from.at < THUMB_MEMORY_MS && measure()) {
+        // 기억한 자리를 먼저 스타일에 확정한 뒤(offsetWidth로 계산시킴) transition을 켜고 제자리로 — 여기서 미끄러진다.
+        // 다음 그림까지 미루면 ResizeObserver 첫 호출이 transition 없이 제자리로 옮겨 버린다
+        apply(from)
+        void thumb.offsetWidth
         thumb.setAttribute('data-ready', '')
         place()
-      })
+      } else {
+        place()
+        // 처음 놓을 때는 움직이지 않고, 다음 그림부터 transition을 켠다
+        frame = requestAnimationFrame(() => thumb.setAttribute('data-ready', ''))
+      }
     }
     const ro = new ResizeObserver(place)
     ro.observe(group)
