@@ -4,6 +4,7 @@ import '../main'
 import { useOffice, type View } from '@/store'
 import { useMobileUi } from '../ui'
 import { showToast } from '@/lib/toast'
+import { useIslandUi } from '@/features/island/islandUi'
 
 const p = new URLSearchParams(location.search)
 // 첫 스냅샷이 들어온 뒤
@@ -54,6 +55,9 @@ if (p.get('mac') === '1') {
   lights.style.cssText = 'position:fixed;left:16px;top:15px;z-index:9999;display:flex;gap:8px;pointer-events:none'
   for (const c of ['#ff5f57', '#febc2e', '#28c840']) lights.appendChild(document.createElement('i')).style.cssText = `width:12px;height:12px;border-radius:50%;background:${c};box-shadow:inset 0 0 0 .5px rgba(0,0,0,.2)`
 }
+
+// 다이나믹 아일랜드 펼친 카드 (isl=open, island=… 와 함께): 1.2초 뒤 연다. isl=dismiss는 나중에 쓸 자리
+if (p.get('isl') === 'open') setTimeout(() => useIslandUi.getState().open(), 1200)
 
 // 알림 알약 캡처용 (toast=ok|err|line): 1초 뒤 알림을 띄운다
 const toastKind = p.get('toast')

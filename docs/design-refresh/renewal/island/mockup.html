@@ -1,0 +1,582 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>다이나믹 아일랜드 기능 시안 — 12-06</title>
+<style>
+/* ===== 문서 바탕 ===== */
+:root { --font: -apple-system, 'SF Pro', BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Pretendard', 'Segoe UI', 'Malgun Gothic', 'Noto Sans KR', sans-serif; --mark: #e0367c; }
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { font-family: var(--font); background: #e9e9ef; color: #1c1c1e; -webkit-font-smoothing: antialiased; word-break: keep-all; overflow-wrap: anywhere; }
+body[data-mode='dark'] { background: #0b0c0f; color: #f2f3f7; }
+.doc { max-width: 1560px; margin: 0 auto; padding: 0 24px 80px; }
+.top { position: sticky; top: 0; z-index: 50; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 12px 24px; background: rgba(233,233,239,.9); backdrop-filter: blur(12px); border-bottom: 1px solid rgba(0,0,0,.08); }
+body[data-mode='dark'] .top { background: rgba(11,12,15,.88); border-color: rgba(255,255,255,.1); }
+.top b { font-size: 15px; margin-right: 6px; }
+.seg { display: inline-flex; padding: 2px; border-radius: 999px; background: rgba(118,118,128,.14); }
+.seg button { font: inherit; font-size: 13px; font-weight: 600; min-height: 32px; padding: 0 12px; border: 0; border-radius: 999px; background: none; color: inherit; cursor: pointer; }
+.seg button[aria-pressed='true'] { background: #fff; color: #1c1c1e; box-shadow: 0 1px 3px rgba(0,0,0,.15); }
+.toc { display: flex; flex-wrap: wrap; gap: 4px; font-size: 12px; }
+.toc a { color: inherit; opacity: .75; text-decoration: none; padding: 4px 7px; border-radius: 8px; background: rgba(118,118,128,.12); }
+.toc a:hover { opacity: 1; }
+.intro { margin: 28px 0 8px; line-height: 1.6; font-size: 15px; }
+.intro h1 { font-size: 30px; margin: 0 0 6px; letter-spacing: -.02em; }
+.intro .kv { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; font-size: 13px; }
+.intro .kv span { padding: 4px 10px; border-radius: 999px; background: rgba(118,118,128,.14); }
+.sw { display: inline-block; width: 10px; height: 10px; border-radius: 50%; vertical-align: -1px; margin-right: 4px; }
+.scr { margin-top: 44px; scroll-margin-top: 70px; }
+.scr > h2 { font-size: 21px; margin: 0 0 4px; letter-spacing: -.01em; }
+.scr > h2 small { font-size: 13px; font-weight: 600; opacity: .55; margin-left: 8px; }
+.scr > .must { font-size: 14px; opacity: .75; margin: 0 0 14px; line-height: 1.55; }
+.var { display: flex; gap: 20px; align-items: flex-start; margin-bottom: 18px; }
+.var > .col { min-width: 0; }
+.var > .col.pc { flex: 1; }
+.cap { font-size: 13px; font-weight: 700; margin: 0 0 6px; }
+.cap em { font-style: normal; font-weight: 600; opacity: .55; margin-left: 6px; }
+.legend { margin: 8px 0 0; padding: 0; list-style: none; font-size: 12.5px; line-height: 1.55; display: flex; flex-wrap: wrap; gap: 2px 14px; }
+.legend li::before { content: attr(data-n); display: inline-flex; align-items: center; justify-content: center; width: 17px; height: 17px; margin-right: 5px; border-radius: 50%; background: var(--mark); color: #fff; font-size: 11px; font-weight: 800; }
+.note { font-size: 12.5px; line-height: 1.55; opacity: .75; margin: 6px 0 0; }
+.rec { display: inline-block; font-size: 11.5px; font-weight: 800; padding: 2px 8px; border-radius: 999px; background: #0a64d6; color: #fff; margin-left: 6px; vertical-align: 2px; }
+body[data-view='pc'] .col.ph, body[data-view='phone'] .col.pc { display: none; }
+body[data-view='phone'] .var { justify-content: flex-start; }
+
+/* ===== 앱 화면 틀 (밝음·어둠 토큰은 실제 index.css 값) ===== */
+.fr { --page: #F2F2F7; --surface: #FFFFFF; --surface-2: #EDEDF2; --text: #1C1C1E; --text-2: #545458; --text-3: #636366; --line: #E3E3E8; --fill: rgba(118,118,128,.12); --primary-fill: #0A64D6; --focus: #0A64D6;
+  --glow: radial-gradient(560px 560px at 6% 8%, rgba(140,210,255,.18), transparent 70%), radial-gradient(500px 500px at 96% 26%, rgba(200,175,255,.14), transparent 70%), radial-gradient(620px 620px at 44% 100%, rgba(255,200,165,.14), transparent 70%);
+  --lg-bg: linear-gradient(160deg, rgba(255,255,255,.62), rgba(255,255,255,.24) 52%, rgba(255,255,255,.44));
+  --lg-edge: inset 0 0 0 1px rgba(255,255,255,.72), inset 0 1px 2px rgba(255,255,255,.9), inset 0 -2px 4px rgba(70,80,101,.24), 0 0 0 .5px rgba(0,0,0,.08), 0 4px 10px rgba(40,50,66,.2);
+  --shadow-win: 0 16px 48px rgba(0,0,0,.18);
+  color: var(--text); background: var(--glow), var(--page); position: relative; overflow: hidden; font-family: var(--font); }
+.fr[data-mode='dark'] { --page: #111216; --surface: #1C1E24; --surface-2: #292C34; --text: #F2F3F7; --text-2: #C2C5CF; --text-3: #A5AAB8; --line: #454A56; --fill: rgba(190,197,215,.12); --primary-fill: #1765C1; --focus: #A8CEFF;
+  --glow: radial-gradient(560px 560px at 6% 8%, rgba(55,100,165,.16), transparent 70%), radial-gradient(500px 500px at 96% 26%, rgba(112,82,160,.12), transparent 70%), radial-gradient(620px 620px at 44% 100%, rgba(135,90,65,.10), transparent 70%);
+  --lg-bg: linear-gradient(160deg, rgba(70,74,86,.62), rgba(40,43,52,.34) 52%, rgba(60,64,76,.5));
+  --lg-edge: inset 0 0 0 1px rgba(255,255,255,.14), inset 0 1px 2px rgba(255,255,255,.18), inset 0 -2px 4px rgba(0,0,0,.4), 0 4px 10px rgba(0,0,0,.4);
+  --shadow-win: 0 16px 48px rgba(0,0,0,.48); }
+/* PC 창 1400 폭: 화면에 맞게 zoom으로 줄여 보인다(글자 크기는 실제 그대로 비율 축소) */
+.pcwrap { width: 100%; }
+.win { width: 1400px; border-radius: 14px; box-shadow: 0 1px 2px rgba(0,0,0,.08), 0 20px 50px rgba(0,0,0,.14); border: 1px solid rgba(0,0,0,.12); }
+.lights { position: absolute; top: 16px; left: 18px; display: flex; gap: 8px; }
+.lights i { width: 12px; height: 12px; border-radius: 50%; background: #ff5f57; } .lights i:nth-child(2) { background: #febc2e; } .lights i:nth-child(3) { background: #28c840; }
+.side { position: absolute; left: 12px; top: 44px; bottom: 12px; width: 206px; border-radius: 28px; background: color-mix(in oklab, var(--surface) 70%, transparent); padding: 16px 12px; font-size: 14px; }
+.side .logo { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 16px; padding: 0 6px 14px; }
+.side .logo i { width: 26px; height: 26px; border-radius: 8px; background: #0a3d8f; color: #fff; font-size: 11px; font-style: normal; font-weight: 800; display: grid; place-items: center; }
+.side .srch { height: 36px; border-radius: 12px; background: var(--fill); color: var(--text-2); font-size: 13px; display: flex; align-items: center; padding: 0 12px; margin-bottom: 12px; }
+.side .nav { height: 40px; border-radius: 14px; display: flex; align-items: center; padding: 0 12px; color: var(--text); gap: 10px; }
+.side .nav.on { background: var(--surface); box-shadow: 0 1px 4px rgba(0,0,0,.08); font-weight: 600; }
+.side .nav b { margin-left: auto; min-width: 20px; height: 20px; border-radius: 10px; background: #0a3d8f; color: #fff; font-size: 11px; display: grid; place-items: center; }
+.pmain { position: absolute; left: 242px; right: 24px; top: 54px; }
+.pmain h1 { margin: 0; font-size: 26px; font-weight: 800; letter-spacing: -.02em; }
+.pmain p { margin: 4px 0 0; font-size: 13px; color: var(--text-2); }
+.pact { position: absolute; right: 0; top: 4px; display: flex; gap: 10px; }
+.glass { background: var(--lg-bg); box-shadow: var(--lg-edge); backdrop-filter: blur(8px) saturate(1.8); -webkit-backdrop-filter: blur(8px) saturate(1.8); }
+.pact .q { width: 220px; height: 44px; border-radius: 22px; display: flex; align-items: center; padding: 0 16px; font-size: 14px; color: var(--text-2); }
+.pact .new { height: 44px; border-radius: 22px; padding: 0 20px; display: flex; align-items: center; font-weight: 700; font-size: 14px; color: #fff; background: linear-gradient(160deg, #2d7ff0, #0a5ad0); box-shadow: inset 0 1px 1px rgba(255,255,255,.4), 0 4px 10px rgba(10,90,208,.3); }
+.cards { position: absolute; top: 76px; left: 0; right: 0; display: grid; grid-template-columns: 1fr 1.6fr .9fr; gap: 20px; }
+.cards > div { height: 900px; border-radius: 36px; background: var(--surface); padding: 22px; }
+.sk { height: 12px; border-radius: 6px; background: var(--fill); margin: 0 0 14px; }
+.sk.t { height: 18px; width: 50%; background: color-mix(in oklab, var(--text) 16%, transparent); }
+/* 폰 틀 390 폭 */
+.phone { width: 406px; border-radius: 52px; border: 8px solid #1b1b1d; box-shadow: 0 20px 50px rgba(0,0,0,.18); flex: none; }
+.phone .sbar { position: absolute; top: 0; left: 0; right: 0; height: 47px; display: flex; align-items: center; justify-content: space-between; padding: 6px 30px 0 34px; font-size: 15px; font-weight: 600; z-index: 3; }
+.phone .sbar i { font-style: normal; letter-spacing: 1px; font-size: 12px; }
+.safezone { position: absolute; top: 0; left: 0; right: 0; height: 47px; background: repeating-linear-gradient(135deg, rgba(224,54,124,.13) 0 6px, transparent 6px 12px); z-index: 2; display: none; }
+.safezone::after { content: '안전 영역(상태 표시줄)'; position: absolute; right: 10px; bottom: -16px; font-size: 10.5px; font-weight: 700; color: var(--mark); }
+body[data-taps='1'] .phone .safezone { display: block; }
+.phead { position: absolute; top: 112px; left: 20px; right: 20px; }
+.phead h1 { margin: 0; font-size: 30px; font-weight: 800; letter-spacing: -.02em; }
+.phead p { margin: 2px 0 0; font-size: 14px; color: var(--text-2); }
+.pcards { position: absolute; top: 190px; left: 16px; right: 16px; display: grid; gap: 14px; }
+.pcards > div { height: 150px; border-radius: 28px; background: var(--surface); padding: 18px; }
+.ptab { position: absolute; left: 16px; right: 16px; bottom: 14px; height: 62px; border-radius: 31px; display: flex; align-items: center; justify-content: space-around; font-size: 11px; color: var(--text-2); z-index: 1; }
+.ptab b { color: #0a64d6; } .fr[data-mode='dark'] .ptab b { color: #80b6ff; }
+.scrim { position: absolute; inset: 0; background: rgba(0,0,0,.22); z-index: 4; }
+.anchor { position: absolute; left: 50%; transform: translateX(-50%); z-index: 10; top: 6px; display: flex; flex-direction: column; align-items: center; }
+.phone .anchor { top: 53px; width: 100%; padding: 0 12px; }
+.cropfade::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 40px; background: linear-gradient(transparent, var(--page)); z-index: 5; pointer-events: none; }
+
+/* ===== 아일랜드 (실제 .island 값 + 새 노랑 1개) ===== */
+.isl { --ok: #63d69b; --err: #ff8580; --prog: #7fb2ff; --link: #8ec0ff; --wait: #ffd36b; /* --wait만 새로 필요(결재·한도 80%) */
+  background: #1c1e25; color: #fff; font-family: var(--font); box-shadow: var(--shadow-win); }
+.fr[data-mode='dark'] .isl { background: #000; box-shadow: inset 0 0 0 1px rgba(255,255,255,.12), var(--shadow-win); }
+.fr[data-mode='dark'] .isl.s2 { box-shadow: inset 0 0 0 1px rgba(255,255,255,.16), var(--shadow-win); }
+.isl button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; position: relative; padding: 0; }
+.isl svg { flex: none; display: block; }
+.dot { width: 6px; height: 6px; border-radius: 50%; background: rgba(255,255,255,.45); flex: none; }
+.dot.on { background: var(--prog); animation: pulse 1.6s ease-in-out infinite; }
+@keyframes pulse { 50% { opacity: .4; } }
+/* S0 작은 알약 */
+.pill { height: 32px; border-radius: 999px; padding: 0 14px; display: inline-flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+.pill .cnt { display: inline-flex; align-items: center; gap: 5px; height: 22px; margin-right: -9px; padding: 0 9px 0 7px; border-radius: 11px; background: var(--wait); color: #1d1600; font-size: 12px; font-weight: 800; }
+.pill .cnt b { min-width: 16px; height: 16px; border-radius: 8px; background: rgba(0,0,0,.82); color: var(--wait); display: grid; place-items: center; font-size: 10.5px; }
+.pill .more { height: 22px; margin-right: -9px; padding: 0 9px; border-radius: 11px; background: rgba(255,255,255,.14); display: inline-flex; align-items: center; font-weight: 700; }
+.pill .sep { width: 1px; height: 12px; background: rgba(255,255,255,.22); }
+.ph .pill, .pill.ph { height: 36px; padding: 0 16px; font-size: 13px; }
+/* 동그란 아이콘 */
+.ico { width: 22px; height: 22px; border-radius: 50%; display: inline-grid; place-items: center; color: rgba(0,0,0,.82); flex: none; }
+.ico.ok { background: var(--ok); } .ico.err { background: var(--err); } .ico.prog { background: var(--prog); } .ico.wait { background: var(--wait); }
+.ico.lg { width: 28px; height: 28px; }
+/* S1 한 줄 */
+.s1 { height: 40px; border-radius: 20px; padding: 0 4px 0 9px; display: flex; align-items: center; gap: 9px; width: 440px; position: relative; overflow: hidden; }
+.s1 .tt { flex: 1; min-width: 0; font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.s1 .tt span { color: rgba(255,255,255,.62); font-weight: 500; }
+.s1 .more { flex: none; height: 22px; padding: 0 8px; border-radius: 11px; background: rgba(255,255,255,.14); font-size: 11.5px; font-weight: 700; display: inline-flex; align-items: center; }
+.lk { flex: none; height: 32px; padding: 0 11px !important; border-radius: 16px; font-size: 13px !important; font-weight: 700 !important; color: var(--link) !important; }
+.lk:hover, .xb:hover, .sb:hover, .ib:hover { background: rgba(255,255,255,.1) !important; }
+.xb { flex: none; width: 32px; height: 32px; border-radius: 50%; display: grid !important; place-items: center; color: rgba(255,255,255,.7) !important; }
+.s1 .timer { position: absolute; left: 20px; right: 20px; bottom: 0; height: 2px; border-radius: 1px; background: rgba(255,255,255,.12); overflow: hidden; }
+.s1 .timer::after { content: ''; position: absolute; inset: 0; background: rgba(255,255,255,.55); transform-origin: left; animation: shrink var(--t, 4s) linear infinite; }
+@keyframes shrink { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+.ph.s1, .ph .s1 { width: 100%; height: 52px; border-radius: 26px; padding: 0 4px 0 12px; gap: 10px; }
+.ph.s1 .tt { font-size: 15px; }
+.ph .lk { height: 44px; min-width: 44px; border-radius: 22px; font-size: 15px !important; }
+.ph .xb { width: 44px; height: 44px; }
+/* S2 크게 펼침 */
+.s2 { width: 460px; border-radius: 30px; padding: 4px 6px 8px; font-size: 13px; text-align: left; }
+.s2.ph { width: 100%; border-radius: 32px; font-size: 14.5px; }
+.hd { display: flex; align-items: center; gap: 8px; height: 42px; padding: 0 4px 0 12px; font-size: 12.5px; font-weight: 600; }
+.hd .sp { flex: 1; }
+.hd .cnt { height: 22px; padding: 0 8px; border-radius: 11px; background: var(--wait); color: #1d1600; font-weight: 800; font-size: 12px; display: inline-flex; align-items: center; }
+.ib { height: 32px; padding: 0 10px 0 8px !important; border-radius: 16px; display: inline-flex !important; align-items: center; gap: 4px; font-size: 12.5px !important; font-weight: 600 !important; color: rgba(255,255,255,.78) !important; }
+.ph .hd { height: 48px; font-size: 14px; }
+.ph .ib { height: 44px; padding: 0 14px 0 12px !important; border-radius: 22px; font-size: 14px !important; }
+.sh { display: flex; align-items: center; gap: 6px; padding: 10px 12px 6px; font-size: 11.5px; font-weight: 700; color: rgba(255,255,255,.55); }
+.sh .sp { flex: 1; }
+.sh .n { color: rgba(255,255,255,.85); }
+.ph .sh { font-size: 13px; padding: 12px 12px 8px; }
+.box { background: rgba(255,255,255,.075); border-radius: 22px; padding: 12px; }
+.ph .box { border-radius: 24px; padding: 14px; }
+.who { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: rgba(255,255,255,.62); }
+.who b { color: #fff; font-weight: 700; }
+.sent { margin: 8px 0 0; font-size: 14.5px; line-height: 1.45; font-weight: 600; }
+.ph .sent { font-size: 16px; }
+.imp { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.chip { display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 9px; border-radius: 12px; font-size: 12px; font-weight: 700; background: rgba(255,255,255,.1); color: rgba(255,255,255,.82); }
+.chip.safe { background: rgba(99,214,155,.16); color: var(--ok); }
+.chip.danger { background: rgba(255,133,128,.17); color: var(--err); }
+.ph .chip { height: 28px; font-size: 13px; padding: 0 11px; border-radius: 14px; }
+.why { display: flex; gap: 8px; margin-top: 10px; padding: 10px 11px; border-radius: 14px; background: rgba(255,133,128,.1); font-size: 12.5px; line-height: 1.5; color: rgba(255,255,255,.86); }
+.why svg { color: var(--err); margin-top: 1px; }
+.ph .why { font-size: 14px; }
+.btns { display: flex; gap: 8px; margin-top: 12px; }
+.b1, .b2 { flex: 1; height: 36px; border-radius: 18px; font-size: 14px !important; font-weight: 700 !important; display: inline-flex !important; align-items: center; justify-content: center; gap: 6px; }
+.b1 { background: #0a84ff !important; color: #fff !important; }
+.b1.w { background: #fff !important; color: #111 !important; }
+.b2 { background: rgba(255,255,255,.14) !important; }
+.b2:hover { background: rgba(255,255,255,.2) !important; }
+.ph .b1, .ph .b2 { height: 48px; border-radius: 24px; font-size: 16px !important; }
+.opts { display: grid; gap: 6px; margin-top: 10px; }
+.opt { text-align: left; min-height: 40px; padding: 9px 14px !important; border-radius: 16px; background: rgba(255,255,255,.12) !important; font-size: 13.5px !important; font-weight: 600 !important; line-height: 1.45; }
+.opt small { display: block; font-size: 12px; font-weight: 500; color: rgba(255,255,255,.62); }
+.ph .opt { min-height: 48px; font-size: 15px !important; border-radius: 20px; padding: 11px 16px !important; }
+.ph .opt small { font-size: 13px; }
+.tl { display: inline-flex !important; align-items: center; gap: 4px; height: 32px; margin-top: 6px; padding: 0 10px !important; border-radius: 16px; color: var(--link) !important; font-size: 13px !important; font-weight: 700 !important; }
+.ph .tl { height: 44px; font-size: 15px !important; }
+.pager { display: inline-flex; align-items: center; gap: 2px; }
+.pager button { width: 28px; height: 28px; border-radius: 14px; display: grid; place-items: center; background: rgba(255,255,255,.1); }
+.ph .pager button { width: 44px; height: 44px; border-radius: 22px; }
+.pager span { font-size: 12px; color: rgba(255,255,255,.85); padding: 0 6px; font-weight: 700; }
+/* 직원 줄 */
+.rows { display: grid; grid-template-columns: minmax(0, 1fr); }
+.row { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 6px 6px 6px 8px; border-radius: 16px; }
+.row + .row { box-shadow: 0 -1px 0 rgba(255,255,255,.07); }
+.row .rt { flex: 1; min-width: 0; text-align: left; }
+.row .rt b { display: flex; align-items: center; gap: 6px; font-size: 13.5px; font-weight: 700; }
+.row .rt span { display: block; font-size: 12px; color: rgba(255,255,255,.62); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 1px; }
+.st { font-style: normal; font-size: 11px; font-weight: 800; height: 18px; padding: 0 7px; border-radius: 9px; display: inline-flex; align-items: center; }
+.st.work { background: rgba(127,178,255,.18); color: var(--prog); } .st.wait { background: rgba(255,211,107,.18); color: var(--wait); } .st.idle { background: rgba(255,255,255,.1); color: rgba(255,255,255,.6); } .st.err { background: rgba(255,133,128,.18); color: var(--err); } .st.stop { background: rgba(255,255,255,.14); color: #fff; }
+.sb { flex: none; height: 32px; padding: 0 11px 0 9px !important; border-radius: 16px; background: rgba(255,255,255,.1) !important; display: inline-flex !important; align-items: center; gap: 5px; font-size: 12.5px !important; font-weight: 700 !important; }
+.ph .row { min-height: 60px; gap: 10px; padding: 6px 2px 6px 6px; }
+.ph .row .rt b { font-size: 15px; } .ph .row .rt span { font-size: 13px; }
+.ph .sb { height: 44px; min-width: 44px; padding: 0 12px 0 10px !important; border-radius: 22px; font-size: 14px !important; }
+.av { position: relative; width: 32px; height: 32px; border-radius: 50%; flex: none; background: var(--c, #555); display: grid; place-items: center; overflow: hidden; font-size: 13px; font-weight: 800; color: #fff; }
+.av img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; image-rendering: pixelated; background: #2a2d36; }
+.av.sm { width: 22px; height: 22px; font-size: 10px; }
+.ph .av { width: 38px; height: 38px; } .ph .av.sm { width: 24px; height: 24px; }
+.morerow { width: 100%; height: 36px; border-radius: 14px; font-size: 12.5px !important; font-weight: 700 !important; color: rgba(255,255,255,.7) !important; display: flex !important; align-items: center; justify-content: center; gap: 4px; }
+.ph .morerow { height: 44px; font-size: 14px !important; }
+.fb { width: 100%; height: 38px; margin-top: 6px; border-radius: 19px; background: rgba(255,255,255,.08) !important; display: flex !important; align-items: center; justify-content: center; gap: 4px; font-size: 13px !important; font-weight: 700 !important; color: var(--link) !important; }
+.ph .fb { height: 48px; border-radius: 24px; font-size: 15px !important; }
+.grab { width: 40px; height: 5px; border-radius: 3px; background: rgba(255,255,255,.3); margin: 8px auto 2px; }
+/* C안: 요약 숫자 + 최근 활동 */
+.sum { display: grid; grid-template-columns: 168px 1fr; gap: 6px; }
+.ph .sum { grid-template-columns: 1fr; }
+.nums { display: grid; gap: 6px; align-content: start; }
+.ph .nums { grid-template-columns: repeat(3, 1fr); }
+.num { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 18px; background: rgba(255,255,255,.075); text-align: left; min-height: 56px; }
+.num b { display: block; font-size: 22px; line-height: 1; font-weight: 800; }
+.num span { display: block; font-size: 12px; color: rgba(255,255,255,.65); margin-top: 3px; white-space: nowrap; }
+.ph .num { flex-direction: column; align-items: flex-start; gap: 6px; padding: 12px; min-height: 96px; }
+.act { padding: 4px 0; }
+.act .a { display: flex; align-items: center; gap: 9px; min-height: 40px; padding: 4px 10px; border-radius: 14px; font-size: 13px; width: 100%; text-align: left; }
+.act .a > span:not(.av) { flex: 1; min-width: 0; line-height: 1.4; }
+.act .a time { font-size: 11.5px; color: rgba(255,255,255,.5); flex: none; }
+.ph .act .a { min-height: 48px; font-size: 14.5px; }
+/* 처리 직후 */
+.done-row { display: flex; align-items: center; gap: 10px; padding: 12px; border-radius: 22px; background: rgba(99,214,155,.13); position: relative; overflow: hidden; }
+.done-row b { font-size: 14px; } .done-row span { font-size: 12.5px; color: rgba(255,255,255,.65); }
+.undo-row { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 6px 6px 6px 8px; border-radius: 16px; background: rgba(255,255,255,.1); position: relative; overflow: hidden; }
+.undo-row .rt { flex: 1; } .undo-row .rt b { font-size: 13.5px; } .undo-row .rt span { display: block; font-size: 12px; color: rgba(255,255,255,.62); }
+.bar { position: absolute; left: 14px; right: 14px; bottom: 0; height: 3px; border-radius: 2px; background: rgba(255,255,255,.12); overflow: hidden; }
+.bar::after { content: ''; position: absolute; inset: 0; background: var(--bc, rgba(255,255,255,.6)); transform-origin: left; animation: shrink var(--t, 5s) linear infinite; }
+.ph .undo-row { min-height: 60px; } .ph .undo-row .rt b { font-size: 15px; } .ph .undo-row .rt span { font-size: 13px; }
+/* 초점 링 (실제 focus-ring: 바깥 2px) */
+.fring { outline: 2.5px solid var(--link) !important; outline-offset: 2px; }
+.pill.fring { outline-color: var(--focus) !important; }
+
+/* ===== 누르는 곳 표시 ===== */
+body[data-taps='1'] [data-n]::after { content: attr(data-n); position: absolute; top: -9px; right: -9px; width: 18px; height: 18px; border-radius: 50%; background: var(--mark); color: #fff; font: 800 11px/18px var(--font); text-align: center; z-index: 20; box-shadow: 0 0 0 2px #fff; }
+body[data-taps='1'] [data-n] { outline: 1.5px dashed var(--mark); outline-offset: 2px; }
+body[data-taps='1'] .fring[data-n] { outline: 2.5px solid var(--link); }
+[data-n] { position: relative; }
+.r44 { position: absolute; left: -16px; top: 0; bottom: 0; width: 9px; border: 1.5px solid var(--mark); border-right: 0; pointer-events: none; display: none; }
+.r44::before { content: attr(data-h); position: absolute; left: -22px; top: 50%; transform: translateY(-50%); font: 800 10px var(--font); color: var(--mark); background: #fff; border-radius: 4px; padding: 0 2px; }
+body[data-taps='1'] .r44 { display: block; }
+.callout { position: absolute; z-index: 30; font-size: 12px; font-weight: 700; color: #fff; background: var(--mark); padding: 5px 9px; border-radius: 10px; white-space: nowrap; box-shadow: 0 2px 6px rgba(0,0,0,.2); }
+body[data-taps='0'] .callout { display: none; }
+
+/* ===== 11번: 단계 이어짐 ===== */
+.seq { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+.cell { border-radius: 18px; overflow: hidden; border: 1px solid rgba(0,0,0,.1); background: var(--glow), var(--page); height: 330px; position: relative; }
+.cell .lab { position: absolute; left: 12px; bottom: 10px; right: 12px; font-size: 12.5px; line-height: 1.5; color: var(--text); }
+.cell .lab b { display: block; font-size: 14px; }
+.cell .anchor { top: 14px; transform: translateX(-50%) scale(.62); transform-origin: 50% 0; }
+.arrow { position: absolute; right: -14px; top: 40px; width: 14px; text-align: center; font-weight: 800; color: var(--mark); z-index: 3; }
+.demo { height: 520px; border-radius: 18px; margin-top: 14px; display: flex; flex-direction: column; align-items: center; padding-top: 14px; gap: 12px; border: 1px solid rgba(0,0,0,.1); }
+.demo .ctl { display: flex; gap: 8px; align-items: center; font-size: 13px; }
+.demo .ctl button { font: inherit; font-size: 13px; font-weight: 700; min-height: 36px; padding: 0 14px; border-radius: 18px; border: 0; background: #0a64d6; color: #fff; cursor: pointer; }
+.demo .ctl output { min-width: 260px; font-weight: 600; color: var(--text-2); }
+.morph { overflow: hidden; position: relative; border-radius: 16px; transition: width .36s cubic-bezier(.2,.9,.25,1.05), height .36s cubic-bezier(.2,.9,.25,1.05), border-radius .36s; }
+.morph > .stage { position: absolute; top: 0; left: 50%; transform: translateX(-50%); opacity: 0; transition: opacity .18s; pointer-events: none; box-shadow: none !important; background: transparent !important; }
+.morph .stage > .isl { background: transparent !important; box-shadow: none !important; }
+.morph > .stage.on { opacity: 1; transition-delay: .12s; pointer-events: auto; }
+body.rm .morph { transition: none; } body.rm .morph > .stage { transition: opacity .15s; transition-delay: 0s !important; }
+body.rm .dot.on, body.rm .timer::after, body.rm .bar::after { animation: none; }
+@media (prefers-reduced-motion: reduce) { .morph { transition: none; } .dot.on { animation: none; } }
+body.still .top { position: static; }
+body.still *, body.still *::after { animation-play-state: paused !important; animation-delay: -1.2s !important; }
+
+/* 결정 그림 */
+.dec { display: grid; grid-template-columns: repeat(var(--c, 2), 1fr); gap: 18px; align-items: start; }
+.opt-card { border-radius: 20px; padding: 14px; background: rgba(255,255,255,.7); border: 2px solid transparent; }
+body[data-mode='dark'] .opt-card { background: rgba(255,255,255,.06); }
+.opt-card.recd { border-color: #0a64d6; }
+.opt-card h3 { margin: 0 0 4px; font-size: 15px; }
+.opt-card p { margin: 6px 0 0; font-size: 13px; line-height: 1.55; opacity: .8; }
+.dec .safezone { display: none !important; }
+.mini { border-radius: 14px; overflow: hidden; position: relative; border: 1px solid rgba(0,0,0,.1); }
+</style>
+</head>
+<body data-mode="light" data-view="both" data-taps="1">
+<div class="top">
+  <b>아일랜드 시안</b>
+  <span class="seg" data-k="mode"><button data-v="light">밝음</button><button data-v="dark">어둠</button></span>
+  <span class="seg" data-k="view"><button data-v="both">PC+폰</button><button data-v="pc">PC</button><button data-v="phone">폰</button></span>
+  <span class="seg" data-k="taps"><button data-v="1">누르는 곳 표시</button><button data-v="0">끄기</button></span>
+  <span class="seg" data-k="rm"><button data-v="0">움직임 보통</button><button data-v="1">움직임 줄이기</button></span>
+  <nav class="toc" id="toc"></nav>
+</div>
+<div class="doc">
+  <div class="intro">
+    <h1>다이나믹 아일랜드 기능 시안</h1>
+    <div>김기획 기획서(plan.html)의 14개 화면 + 펼친 카드 A/B/C 비교 + 정해 주실 3가지. 지금 앱의 검은 알약·색을 그대로 썼고, 글은 실제 직원 이름과 실제 업무 문구입니다. PC는 창 1400 폭을 화면에 맞게 줄여 보이고, 폰은 390 폭 실제 크기입니다.</div>
+    <div class="kv">
+      <span>세 단계: <b>평소 알약</b> → <b>한 줄 알림</b>(자동으로 늘어남) → <b>펼친 카드</b>(<b>누를 때만</b>)</span>
+      <span><i class="sw" style="background:#63d69b"></i>완료 <i class="sw" style="background:#ff8580;margin-left:6px"></i>오류·95% <i class="sw" style="background:#7fb2ff;margin-left:6px"></i>작업·질문 <i class="sw" style="background:#ffd36b;margin-left:6px"></i>결재·80% (노랑만 새 색)</span>
+      <span>분홍 번호 = 누르는 곳(위 막대에서 끌 수 있음)</span>
+    </div>
+  </div>
+  <div id="out"></div>
+</div>
+<script>
+/* ---------- 기본 재료 ---------- */
+// 직원 얼굴: 앱이 목록에 쓰는 실제 상반신 그림(faces/*.png와 같음). 격리 창에서도 보이게 파일 안에 넣었다
+const FACES = {"choigadok": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGwAAABsCAYAAACPZlfNAAAEKElEQVR4Aeycv2tUQRSFb8QmhSApRJJGFmwsbFSIjYrxD4igEMRCUUsrkaCCiEVs0wiKioV2dtZGtLIIoiiIEFgEQUxjJdgEDLOpFu5d3rw9d368PcJZyOy8e+98nw+mCNklhf07fOjU/xwpDIM5TnHCzEn5xYAAhQ0w1PNBYfW4GkxKYQMM9XxQWD2uBpNmE2bdBF+v7JUcseax1gf0MnxkE5bhrJ1oSWGVaeyIsMqojzEuhY0BL8ejFJaD+hg93YVZtyzrJji9/5ggEsvEmsdat84V2zd2v7uw2IG4fzQBChvNp7hvKaw4JaMHorDRfIr7lsKKUzJ6IJgw69Zk3bKsm6A17r/f6xITq07s+oeNGdFy63JPtFgcGvVtsAkmrEEvbgEQoDAAxJQlKCwlbUAvCgNATFmCwlLSBvRyF2bdBmNufGEv4KydKOEurBOUCjoEhRUko8koFNaEUkF7ahBWEK78o1BYfgdRE7gLCzc8Lft6lyRHLDqbck60WPtzrbsLy3WwrvalsMrMUhiFVUagsnH5hlFYMwJHF++Jlt0zB0SLVVWrEdas/bWv8w1LZhDTiMIwHJNVobBkqDGNKAzDMVkVCkuGGtPIXZj2O31hDTP+5FVxFzZ5SH1PTGG+fOHVKQyO1LcghfnyhVfPLgx+oo4XhAn78u3dlJYHz/uiZf3hsmjZ+vNDtLx69ka0aDXCmuUt3FC19DfeiharjnamsKYxCGtWndh1mLDYxtzfjgCFteOW7SkKy4a+XWMKa8ct21MUlg19u8buwsINScvxG49Fi3WM81fOiJapuWnR8rX/V7T0Dp4WLeGGFxPtTGHNmh+17i4MNSjr7BCgsB0O434me57CkqHGNKIwDMdkVSgsGWpMo2zCwo1Ky/zSqiBy7fZTiYk2y6g1DP74KtmExY/KJwIBCgsUKgqFVSQrjEphgUJFobCKZIVRfYWFDpGxbmZWmTvXL4iWJytXRYtVx/vvHFp9Y9eLExZ7gEnbT2GVGacwCquMQGXj8g2jsGEC1u0rdn315gvRsvXzhGh5vzYrWi4u3JWYxM45fHr8T3zD8ExdK1KYK158cQprwLSkLRRWko0Gs1BYA0glbYEJs25T2s0urFkQwndarP3W+tyeWYnJy7X7omV58ZFosW6aFgdrzth1mLDYxtzfjgCFteOW7SkKy4a+XWMKa8ct21MUlg19u8YTJ+zT5mfR0g5f+qfGEJZ+WHYUobDK/hdQGIVVRqCycfmGUdgwgfkjH0XL8K5yfzq79F20nFz4JVq8T8I3zJswuD6FgYF6l6Mwb8Lg+hQGBupdjsK8CYPrUxgYqHc5CvMmDK5PYWCg3uUozJswuD6FgYF6l6Mwb8Lg+hQGBupdjsK8CYPrW8LAbVgORYDCUCQT1aGwRKBRbSgMRTJRnW0AAAD//132D04AAAAGSURBVAMA0lhu2sXoGJcAAAAASUVORK5CYII=", "hanreview": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGwAAABsCAYAAACPZlfNAAAEL0lEQVR4AeycwYuOURTGz1iIySywsLG1QfMHKBElE83SSsyWjTJZaTKykixsrO2UlSaMJEnJfhgWEgplI0UGTc1031l9dc7be+97zj33ft+jnq/mfPd9zrnPz1unWcwmKuzf5N7Dax4qLAZxnOKAiZPiiyYBAGtiqOcDwOph1UwKYE0M9XwAWD2smkndgEmb4LOnt8lD0jxSvUnP4cMNmMNdh6IlgFWGcUiAVZZ6j3EBrEd4Ho8CmEfqPXqaA5O2LGkT3LxlG2koNhNpHqku3Su2b+x5c2CxA+F8ewIA1p5Pcd8CWHFI2gcCsPZ8ivsWwIpD0j6QGjBpa5K2LGkTlMb9//c3xUjyia2/ePWROM1fu0ScpBw69e1wSA1Yh144opAAgCmEmNMCwHKmrdALwBRCzGkBYDnTVujlBixm4wtnpbuuLj0hTtL52utuwGoPzmt+APNKPrEvgCUG5/VYDcC8simyL4AViUUeyhwYt8Fp1qSrST1eLz6iGEn+XnVzYF4XG9a+AFYZWQADsMoSqGxcvGEA1i2BI+fvEKetu/cTJ8mV8wg16fy3z7+Ik3S+tDresGxEdBoBmE6O2VwALFvUOo0ATCfHbC4Ali1qnUYjB+zoge3ESSdOe5eRA2YfqW0HALPNV90dwNQjtTUEMNt81d3dganfaMgN1YAtvX0+xunYxfvE6eX1c8Rp5csb4vRwYZk4cR6hJnF793WVOEnnpfr83A3ixGUQapJPbF0NWGxjnE9LAMDScnN7CsDcok9rDGBpubk9BWBu0ac1NgcWNiROh67cJU7SNU5M7yNO/yZWiBO3CYaa5H/h5gPixG2CocbdKdQkf626OTCtQeGzkQCAbeTQ9zPb8wCWLWqdRgCmk2M2FwDLFrVOIzdgYaPixP3eMaXGbXxtNW6WtppO/PEubsDiR8UTIQEACylUJACrCFYYFcBCChUJwCqCFUa1BRY6RErazCSb2bNTxOnW7EniJPlY/51DqW9svThgsRcYtfMAVhlxAAOwyhKobFy8YQA2mIC0fcXW565eJk7fx3YRp8fvx4nT1PQpilHsnIO31/8Jb5h+pqaOAGYar745gHXItKQjAFYSjQ6zAFiHkEo6ogZM2qa4zS7UpBDCd5yk81J9545xitHiwj3idHpmhjhJm6aUgzRnbF0NWGxjnE9LAMDScnN7CsDcok9rDGBpubk9BWBu0ac1HjlgHz79IE5p8eV/qgew/MOiIxGAVfa/AMAArLIEKhsXbxiADSZwcGKZOA2eKvenM5M/idPxPX+Ik/VN8IZZJ6zsD2DKgVrbAZh1wsr+AKYcqLUdgFknrOwPYMqBWtsBmHXCyv4AphyotR2AWSes7A9gyoFa2wGYdcLK/gCmHKi1HYBZJ6zsLwFTbgM7rQQATCvJTD4AlilorTYAppVkJp91AAAA//8aTVz+AAAABklEQVQDAEVN4iQyoahNAAAAAElFTkSuQmCC", "parkpattern": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGwAAABsCAYAAACPZlfNAAAERElEQVR4AeycsWsUURDGJxErwUJBsQkcKRQRCRbBSqOInaKVIFamNJhAwErExiZgEVHBQm1s7PIHWMRSsRAVQUKIVoqNIIiVxHu71ZGZZd/ezJv37r6QbyGzb7+Z9/1YeATuJimzn+NH57Y9lFkM4jjZARMnxY0qAQCrYijnAmDlsKomBbAqhnIuAFYOq2pSN2DSSfBa7yd5SJpHqlfpOVzcgDnsdSRaAlhhGEcEWGGpDzEugA0RnsejAOaR+hA9zYFJpyzpJDg9O0cais1EmkeqS/uK7Ru73hxY7EBY35wAgDXnk91dAMsOSfNAANacT3Z3ASw7JM0DqQGTTk3SKUs6CUrjbr5dpxhJPrH1H5M94nRueg9xknJo1bfFIjVgLXphiUICAKYQYkoLAEuZtkIvAFMIMaUFgKVMW6GXG7CYE19YK+315upj4iStL73uBqz04LzmBzCv5Dv2BbCOwXk9VgIwr2yy7AtgWWKRh3IDxp3sutSkrUleZxbuUYwkf6+6GzCvDZfeF8AKIwhgAFZYAoWNizcMwNolcOL8EnHatfcQcZJcOY9Qk9Z//fSNOEnrc6vjDUtGRKcRgOnkmMwFwJJFrdMIwHRyTOYCYMmi1mk0dsAuXJ4hTjpx2ruMHTD7SG07AJhtvuruAKYeqa0hgNnmq+7uDkx9RyNuaA6M++RHqL17coc4/fv9nTi9fLRGnDiPUJO4fdz4RZyk9VL91eYf4iSt16qbA9MaFD51AgBW51DMFcCKQVUPCmB1DsVcAawYVPWgbsBOLj4gTvVYO69XblwiTpO9fcSJOwmG2k7nujK/vEqcuJNgqHGfbw612s3u6gbMbkuj7QxgOnyTuQBYsqh1GgGYTo7JXAAsWdQ6jdSAffi8PsEpnKg4cWtDbfbiXdIQd+Jrqknf2BNOfpx04o93UQMW3xpPdEkAwLqk5vgMgDmG36U1gHVJzfEZAHMMv0trW2D9icLJj1P/FvvLrQ01dnG/eHt5njg9vb9InPqPsL8vtg4QJ3axY9EcmOPeRrI1gBWGFcAArLAEChsXbxiADSYgfct0bP3q8+vEae3gBnFa2XpPnA4vnKYYcf8HbaoN7l7/L7xh+pmaOgKYabz65gDWItOclgBYTjRazAJgLULKaYkaMOnUx53sQk0KIdzjJK2X6runtilGXx6+Jk7HVk4RJ+mkKc2jVVcDpjUQfJoTALDmfLK7C2DZIWkeCMCa88nuLoBlh6R5oLED9vfNBHFqjimfu0MAy2cT4zQJgBVGG8AArLAEChsXbxiADSawtH+KOA2uyvevZ0fOEqdbvRniZL0TvGHWCSv7A5hyoNZ2AGadsLI/gCkHam0HYNYJK/sDmHKg1nYAZp2wsj+AKQdqbQdg1gkr+wOYcqDWdgBmnbCyP4ApB2ptB2DWCSv7S8CU28BOKwEA00oykQ+AJQpaqw2AaSWZyOc/AAAA//+qZccPAAAABklEQVQDADtVTtb6de3/AAAAAElFTkSuQmCC", "jeongrid": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGwAAABsCAYAAACPZlfNAAAEZUlEQVR4AeycPWhVQRCFR41K/AEFBRWsbCSFhWgTfwiKoFiIhYgKdkZiISkEIViKpTaCYKkiqIVY2mknKAqC0UIFDQQhGMsQiyj7UgXOXN7um925+3IC50Hmzs7Mni8XhgSyUlr2tWdo5J+HWmaDOk7rgKmT8kHHAQLr2FDPB4HVw6ozKYF1bKjng8DqYdWZ1A2Ytgm+vLNXPKTNo8U77jl8uAFzuGtftCSwyjD2CbDKXO9hXALrwTyPowTm4XoPPbMD07YsbRNcu3VILBTriTaPFtfuFds3Nj87sNiBmN/sAIE1+9O6pwTWOiTNAxFYsz+te0pgrUPSPJAZMG1r0rYsbRPUxp2fmZQYaXVi4z9mVgnS/Yn9gqT50FXfLpLMgHXRiykGDhCYgYklSxBYSbcNehGYgYklSxBYSbcNerkBi9n4Qq5218H1Q4Kk5dcedwNWu3Fe8xOYl/OJfQks0TivYzUA8/KmlX0JrJVY9KGyA0MbnGVMu5rW4/vvXRIjrb5XPDswr4v1a18Cq4wsgRFYZQ5UNi7fMALrzoHhi3cFac223YKkVUU1QkzLn/o6K0haftvifMOKEbFpRGA2PharQmDFrLZpRGA2PharQmDFrLZptOyAHT+yXZBs7MxfZdkBy29p3g4Eltdf8+oEZm5p3oIEltdf8+ruwMxv1OcFzYB9nHy1Aunw6CNBenP7qiD9/fVFkJ4/eSdIqEaIadw+/ZwXJC1fi4/eeitIyIMQ0+rExs2AxTZmfpoDBJbmm9spAnOzPq0xgaX55naKwNysT2ucHVjYkJAOTjwQJO0ap8/uE6SFLQuChDbBENPqj918JkhoEwwxdKcQ0+pbxbMDsxqUdRYdILBFH3r9LHaewIpZbdOIwGx8LFaFwIpZbdPIDVjYqJDQ7x1TYmjja4qhWZpiNvbHV3EDFj8qTwQHCCy4UJEIrCJYYVQCCy5UJAKrCFYYNS+w0CFS2mamlbl+6ZQg3btxRpC0Orn/z6HWNzbeOmCxF1hu+QRWGXECI7DKHKhsXL5hBLbUAW37io0fPXlIkM6PjwvS8LkrgvT0xWNB2rxjhyDFzrn09vbf8Q2z9zRrRQLLaq99cQLrwtM2pRBYm2h0MQuBdWFSm1LMgGnbFNrsQkwzITxD0vJHjl0QpNcHTgjS5bFrgvRnelqQNmxdJ0hoowwxzQdt/ti4GbDYxsxPc4DA0nxzO0VgbtanNSawNN/cThGYm/VpjasHNjCwUQaAPq/dIkgoN8TS7Ct/qgdg5YdlRxECq+yngMAIrDIHKhuXbxiBlXVgbm5KkB4uzApS2ensu/ENs/c0a0UCy2qvfXECs/c0a0UCy2qvfXECs/c0a8W+BTY4uFOQsrpZoHjfAivgnUsLAnOxPb0pgaV753KSwFxsT29KYOneuZzMDuz9h2+ClPu26PeLIRbbd/XqTYIU/kqNFFs/Nj87sNiBmN/sgAas+RSfujlAYG7WpzUmsDTf3E4RmJv1aY3/AwAA//9MTCgGAAAABklEQVQDANxxhnpS2sjHAAAAAElFTkSuQmCC", "kangbackend": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGwAAABsCAYAAACPZlfNAAAEf0lEQVR4AeycPWhVQRCFJ2LzxEIDikQEKxELG0VMIQS0MiJphCBo408hCoLgT2xsNGIVUQvxp0ijYBMsbEyRTsFOQa0kNsE0MUXAIsKThQchcuZy72Z3Zzf3BA7xzZ2dmT0fF4YHZoMY/ezfN9RFmp/82EVCuVWx2bGpLlLVGfTs1aWXXSSU62Kx7TQDFvti67U+gRVGlsAIrDAHChuXbxiBrXbAbU5Ib0euCtKf778EaXXVlU/vb94XpJWMev+6NXRWkOqdTpfFNyyd10E6EVgQG9MVWSfA0hlm3YnArAk07E9gDQ2zTg8GDG2CLoY2QRdrenF3BgltlC6m1Uc1XGx8ZlKQtDpW8WDArC7Qtr4EVhhxAiOwwhwobFy+YW0F9vnrTB/SyakJQdJ86uzdISGk1dfiblNEGtzSL0joe0cXc5sxktZ3VbzGB75hNUzKKYXAcqJRYxYCq2FSTikElhONGrMQWA2TckoJBgxtRi6GNi8X0zZBzRz3/WATaXWaxj8sLghS0zqh8oMBCzUQ61Q7QGDV/mT3lMCyQ1I9UAnAqm/QsqcEVhhwM2BNNj6Xq/m6fVQEScsvPW4GrHTjrOYnMCvnPfsSmKdxVscIzMp5z74E5mmc1bHowNAGFzKmGaf1mD+0JE2k1beKRwdmdbH8+oaZiMDC+JisCoElszpMIwIL42OyKgSWzOowjcyAHRy5I0gb+3cLknZdVMPFtPyf3+YEScvPLW4GLDcjSpmHwEoh1ZuTwHpGlPKLwEoh1ZvTHFhvDv6q6UDrgJ0Y3iNIUshP64AVwkUdk8BUa/J8QGB5clGnIjDVmjwfEFieXNSpggFD/7/ZxQ6PTgjSpyc3BOnvwqwgvXkxLUiohotpN/7yY0mQtHwtPq785Rx3ZyStTtN4MGBNGzPfzwEC8/Pt/1PJPhNYMqvDNCKwMD4mq0JgyawO0yg6MLQxudjgtaeCpF3r1LljgtS3syNIaBN0Ma3+hbHngmS1DWpzRgemNWbczwEC8/PN7BSBmVnv15jA/HwzO0VgZtb7NY4LrGImtykioe8dfWJo46uKoVmqYhVXi/rIDFjUW63j4gRWGFwCI7DCHChsXL5hBLY2B7TNTKt6+8ppQXp277wgaXXc33ZE0vKt4nzDrJz37EtgnsZZHSOwGs7nlEJgOdGoMQuB1TApp5TowNDm5RM7OnxEkB6+nhKk64/fCdLWgQFpoqazxoYbHVjsC7StPoEVRpzACKwwBwobl29YW4Fp2xTa7FxM88k9Q9Lytfjy8qI00e+5OUHavG2TIGmbpuaDNmfT+BresKatmB/CAQIL4WLCGgSW0OwQrQgshIsJaxBYQrNDtGodsE5nlyCFMDNFjdYBS2FqzB4EFtPdCLUJLIKpMUsSWEx3I9QmsAimxiwZHdjdMwcEKealQtaefnRRkB5cPi5IIXujWtGBoaaM+TtAYP7emZwkMBPb/ZsSmL93JicJzMR2/6YE5u+dyUkCM7Hdv6kGzL8iT0Z1gMCi2hu+OIGF9zRqRQKLam/44v8AAAD//7jAGc4AAAAGSURBVAMAVS6+wJlAvpIAAAAASUVORK5CYII=", "idija": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGwAAABsCAYAAACPZlfNAAAEQ0lEQVR4AeycMWgVQRCGJ2KTQpAUIkkjKSwsbFSIjQqxUySCQhALRS2tRIIRRCxim0ZQVCy0s7M2oJVFEEVBBSEoQjCNWAg2AX17Vz0yc9zem93Zee8P+Q8yt/fP7P9xsATe20aF/ezfd+yfhQqLQRynOGDipLhRJQBgVQx+LgDmh1U1KYBVMfi5AJgfVtWkZsCkk+CLpZ1kIWkeqV6lZ3AxA2aw16FoCWDOMA4JMGepDzAugA0QnsWjAGaR+gA9kwOTTlnSSXB89yHSUGwm0jxSXdpXbN/Y9cmBxQ6E9c0JAFhzPsXdBbDikDQPBGDN+RR3F8CKQ9I8kBow6dQknbKkk6A07t+fqxQjySe2/ubrBHG6cXGaOEk5tOrbYpEasBa9sEQhAQBTCDGnBYDlTFuhF4AphJjTAsBypq3QywxYzIkvrJX2umv6AnGS1nuvmwHzHpzV/ABmlXzHvgDWMTirxzwAs8qmyL4AViQWeSgzYNzJrktN2prktUFnKEaSv1XdDJjVhr33BTBnBAEMwJwl4GxcvGEA1i6Bg3O3idP2iT3ESXLlPEJNWv/98zpxktaXVscblo2ITiMA08kxmwuAZYtapxGA6eSYzQXAskWt02jkgJ08sZc4kZOfkQPmhIs4JoCJ0ZR5A8DK5CJOBWBiNGXeMAdWZizlTpUcGPfJj1BbvbdAnDZ/fSNOzx+/JE6cR6hJkX9c+0OcpPVS/e6TNeIkrdeqJwemNSh86gQArM7BzRXA3KCqBwWwOgc3VwBzg6oe1AzY4WsPiFM91tbr2UvHidPY1Dhx4k6CobbVua5cWXxEnLiTYKhxn28Otdot3dUMWLotDbczgOnwzeYCYNmi1mkEYDo5ZnMBsGxR6zRSA/bh06sxTuFExYlbG2oz88ukIe7E11STvrEnnPw46cQf76IGLL41nuiSAIB1Sc3wGQAzDL9LawDrkprhMwBmGH6X1mmB9SYKJz9OvVvsL7c21NjFveLNq+eI08Oly8Sp9wj7e2rxN3FiFxsWkwMz3NtQtgYwZ1gBDMCcJeBsXLxhANafgPQt07H15etPidPmjyPE6fXKJHE6P3uLYsT9H7Sp1r97/b/whulnmtQRwJLGq28OYC0yLWkJgJVEo8UsANYipJKWqAGTTn3cyS7UpBDCPU7Seqk+tWOSYvRs5Q5xWpi7T5ykk6Y0j1ZdDZjWQPBpTgDAmvMp7i6AFYekeSAAa86nuLsAVhyS5oFGDti7jffEqTmmcu4OAKycTYzSJADmjDaAAZizBJyNizcMwPoTmDnwljj1ryr3r9PzX4jT0dl14pR6J3jDUies7A9gyoGmtgOw1Akr+wOYcqCp7QAsdcLK/gCmHGhqOwBLnbCyP4ApB5raDsBSJ6zsD2DKgaa2A7DUCSv7A5hyoKntACx1wsr+EjDlNrDTSgDAtJLM5ANgmYLWagNgWklm8vkPAAD//xlQKlcAAAAGSURBVAMAWhM+2itxuTYAAAAASUVORK5CYII=", "oqa": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGwAAABsCAYAAACPZlfNAAAEXklEQVR4AeycO2hVQRCGxwiCTSoJAYMg6SwsFHw0aiVCUBEEC0uxUUFIBC0CSmwsNFj4QFAQQVCwsLHXNKIkjYoQAmqRIliopBc9jzL/3Ny9d2YfN384/xazc2Zm/4/AciAZksx+du868i+FMrNBHSc7YOqk3GgcILDGhnIWAiuHVTMpgTU2lLMQWDmsmkmTAdNugjMjfySFtHm0eONegiUZsARnHYiWBFYYxgEBVpjrfYxLYH2Yl+JVAkvheh893YFptyztJjh68JBYKNQTbR4trp0rtG9ovjuw0IGY39kBAuvsT3a7BJYdks4DEVhnf7LbJbDskHQeyAyYdmvSblnaTVAbd+X9nIRIqxMaX9yyQ5DOjg0LkuZDV327SDID1kUvphg4QGAGJsYsQWAx3TboRWAGJsYsQWAx3TbolQxYyI2vztXOeuzxPUHS8kuPJwNWunGp5iewVM732JfAejQu1WslAEvlTZZ9CSxLLPpQyYChm10vMe1oWq3tV2ckRFr9VPFkwFIduPS+BFYYQQIjsMIcKGxc/oYRWHcO7Dl6SZA2D48KklYV1ahjWv6PL98FScvPLc7fsGhEbBoRmI2P0aoQWDSrbRoRmI2P0aoQWDSrbRptOGDHT+0VJBs7/atsOGD+lvp2IDBff82rE5i5pb4FCczXX/PqyYGZn2jAC7oDQ3/5UcfmH90QpL+rK4L08v4rQUI16pjG7fPSL0HS8rX48+VVQdLyreLuwKwGZZ3WAQJrfShmJbBiULWDEljrQzErgRWDqh00GbADl+8KUjvW2vXMxdOCNLRzmyChm2AdW1u5jZybmhUkdBOsY+1b8ddkwOIfdTA6EpgNx2hVCCya1TaNCMzGx2hVCCya1TaNzIB9+vp2E1J9o0JCuXVs34lpsRC68XWKjT24JVBXJmUsQDZY9CpmwPQW3LF0gMAs3YxQi8AimGzZgsAs3YxQi8AimGzZwhdYNWl980OqtuCDcusYTK6C01PnBenJnUlBql6Bz/KFawJ1e1aWAwSLGwbdgRnOylKVAwRWmVDSQ2Al0apmJbDKhJIeAiuJVjWrOzDtv0yHxk++eChIT8fHBen61hFBgt8L6++IyvfCyqOsHndgWZ12AIYhsMIgElgXwHJKIbCcaHQxC4F1YVJOKWbAtFsfutnVMc2Eeg9Jy39zeL8gheZr3wtzu1WaAdMMYtzWAQKz9dO9GoG5W2zbgMBs/XSvRmDuFts2IDBbP92r9QHMfTY2AA4QGDAl5xCB5UwHzEZgwJScQwSWMx0wW/HAJt59ECRw1iY0cfOZIDWbBSzFAyvAY9MRCczUTv9iBObvsWkHAjO1078Ygfl7bNqBwEzt9C9GYP4em3YgMFM7/YsRmL/Hph0IzNRO/2IE5u+xaQd3YAvzS4IUeoqF1x8FSeYWJUihjb/9FEFa/i2CFFo/MN8dWOA8TF/HAQ3YOq9xO5UDBJbK+R77EliPxqV6jcBSOd9j3/8AAAD//3i2+AAAAAAGSURBVAMAtuGJ4GwQAcUAAAAASUVORK5CYII=", "kimgihoek": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGwAAABsCAYAAACPZlfNAAAEg0lEQVR4Aeycv2pUURDGR0kkCQmsgUgMKhaiYmEpSFQCgRTaWvgGgoWIhYWPYGXrG0geQEQIBFEsBAMWioUoGmMqbdQExD/MbpEs+SbZc3fOv+QLfJfduefMzPl+XBg27O6Xwv7Onpn5l0OF2WC2Uxwws1PeaDtAYG0b6rkQWD2s2p0SWNuGei4EVg+rdqfZgFmT4OgvkRyy+rHibfcyXLIBy3DWXVGSwCrDuEuAVeZ6H+0SWB/m5dhKYDlc76NmdGDWlGVNgtOz58VDB8YnBenHiAiS5aHVp3UuK49XPDowr0aZp+MAgXV8qOZKYNWg6jRKYB0fqrkSWDWoOo26AbOmJmvKsibBTltbr88XXgjSy6UPgvRtfVWQns5clhChiVJj40OTgmT5sPVEINJDyA1YD7W4xMEBAnMwMWUKAkvptkMtAnMwMWUKAkvptkOt6MC8pkHrrLfm1gVp1PjP9aXFRxIiNAlqzOondjw6sNgH2Gv5Cawy4gRGYO4OMOEmB/iEbTKjhpfRgaHP/zQ2PfFWkO5ca0mILJOtHNdnj0iIrPy54tGB5TrYbq1LYJWRJTACq8yBytrlE0Zg3Q5Y09rd+Y+CdPzcnCB1Z914h3JobGNF96s/v8cEqXtVue/4hCVj41OIwHx8TJaFwJJZ7VOIwHx8TJaFwJJZ7VMoOrD7T4YE6VDrtCD5HMvOcqz1VZDsHWXd2V9WO+xmJwcIbCeHCrtPYIUB2akdAtvJocLuZwdWmB/Ft+MG7PWbxX1I6BskGrOcuXF7XpA+LQ8JUutvS5DQZKqxLz9HBcnqx4rrGZCQBxqz8oTG3YCFFub6Zg4QWDPfsu0isGzWNytMYM18y7aLwLJZ36xwdGA6ISGhCUtj1jEePlsVJGt9aPzBwrIgaU9I6EwaC60buj46sNCGuH57Bwhse396vZtsHYEls9qnEIH5+JgsC4Els9qnUDZgOlEh6a/MeAhNdhpDk6DGUC/bxXzsD8+SDVh4q9yhDhCYulCRCKwiWNoqgakLFYnAKoKlrcYFphUCZU1mVpqrF04KkvU9ZitP7N85tOqGxosDFnqAvbaewCojTmAEVpkDlbXLJ4zAuh2wpq/Q+OyVi4L0+N2yIM3evCdIoxMjgnRwakqQQvvsPr3/Oz5h/p5GzUhgUe31T05gPXha0hICK4lGD70QWA8mlbTEDZg1TaHJTmOWCXoPyVpvxU+dOCxI1vrvKyuChCZKjaGJUmOWD1bd0LgbsNDCXN/MAQJr5lu2XQSWzfpmhQmsmW/ZdhFYNuubFa4e2PDwUUGy7EBrNWatLy3eB7DSjrI3+iGwyjgTGIFV5kBl7fIJI7C0DqytfRaktF2kq8YnLJ3XLpUIzMXGdEkILJ3XLpUIzMXGdEkILJ3XLpWqB6afAyK5uFNgkuqBFehp1JYILKq9/skJzN/TqBkJLKq9/skJzN/TqBmjA3u19F6QvE6FPkfUmFf+wcGWIA0MjMkAkFddK090YFZhxps5YAFrlo27ojtAYNEt9i1AYL5+Rs9GYNEt9i3wHwAA//9sQpxXAAAABklEQVQDAAI3mdbyfBZCAAAAAElFTkSuQmCC"}
+
+const I = {
+  check: '<path d="M20 6 9 17l-5-5"/>', bang: '<path d="M12 6v8"/><path d="M12 18h.01"/>', q: '<path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3"/><path d="M12 17.5h.01"/>',
+  hand: '<path d="M18 11V6a2 2 0 0 0-4 0v5"/><path d="M14 10V4a2 2 0 0 0-4 0v2"/><path d="M10 10.5V6a2 2 0 0 0-4 0v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/>',
+  gauge: '<path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/>', chat: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
+  pause: '<rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/>', up: '<path d="m18 15-6-6-6 6"/>', down: '<path d="m6 9 6 6 6-6"/>',
+  right: '<path d="m9 18 6-6-6-6"/>', left: '<path d="m15 18-6-6 6-6"/>', x: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>', undo: '<path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-4"/>',
+  lock: '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>', ext: '<path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>',
+}
+const sv = (k, s = 14, w = 2.4) => `<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round">${I[k]}</svg>`
+const N = (n) => (n ? ` data-n="${n}"` : '')
+const R44 = (h = 44) => `<i class="r44" data-h="${h}"></i>`
+const P = {
+  hr: { n: '한리뷰', c: '#b9853f', f: 'hanreview' }, kb: { n: '강백엔', c: '#4f7bd8', f: 'kangbackend' }, ij: { n: '이디자', c: '#cf6a9a', f: 'idija' },
+  kk: { n: '김기획', c: '#8a6ad6', f: 'kimgihoek' }, oq: { n: '오큐에이', c: '#3aa57a', f: 'oqa' }, cg: { n: '최가독', c: '#cf6a3c', f: 'choigadok' }, pp: { n: '박패턴', c: '#5a8f9e', f: 'parkpattern' },
+}
+const av = (k, sm) => `<span class="av${sm ? ' sm' : ''}" style="--c:${P[k].c}">${P[k].n[0]}<img src="${FACES[P[k].f] || `faces/${P[k].f}.png`}" alt="" onerror="this.remove()"></span>`
+const icoOf = { ok: 'check', err: 'bang', prog: 'q', wait: 'hand' }
+
+/* S0 */
+function pill({ work = 4, wait = 0, more = 0, n, cls = '' } = {}) {
+  return `<button class="isl pill ${cls}"${N(n)}><i class="dot${work ? ' on' : ''}"></i>${work ? `${work}명 일하는 중` : '모두 쉬는 중'}${wait ? `<span class="cnt"><b>${wait}</b>승인 대기</span>` : ''}${more ? `<span class="more">외 ${more}건</span>` : ''}</button>`
+}
+/* S1 */
+function line({ tone, icon, title, sub = '', act = '열기', more = 0, n, nx, timer, ph }) {
+  return `<div class="isl s1${ph ? ' ph' : ''}"><span class="ico ${tone}">${sv(icon || icoOf[tone], ph ? 14 : 13, 3)}</span><div class="tt">${title}${sub ? ` <span>${sub}</span>` : ''}</div>${more ? `<span class="more">외 ${more}건</span>` : ''}<button class="lk"${N(n)}>${act}${ph ? R44() : ''}</button><button class="xb" aria-label="닫기"${N(nx)}>${sv('x', ph ? 18 : 15, 2.2)}</button>${timer ? `<i class="timer" style="--t:${timer}"></i>` : ''}</div>`
+}
+/* S2 부품 */
+const hd = ({ work = 4, wait = 0, n, ph } = {}) => `<div class="hd"><i class="dot${work ? ' on' : ''}"></i>${work ? `${work}명 일하는 중` : '모두 쉬는 중'}${wait ? `<span class="cnt">승인 대기 ${wait}</span>` : ''}<span class="sp"></span><button class="ib"${N(n)}>${sv('up', 14)}접기${ph ? R44() : ''}</button></div>`
+const sh = (t, right = '') => `<div class="sh">${t}<span class="sp"></span>${right}</div>`
+const STAFF = {
+  hr: ['remote-protocol-v2.md 검토', 'wait', '결재 대기', '8분째'], kb: ['사용량 계산 고치기', 'work', '작업 중', '21분째'], ij: ['아일랜드 시안 그리기', 'work', '작업 중', '12분째'],
+  kk: ['다음 주 기획 정리', 'work', '작업 중', '5분째'], oq: ['검토 순서 기다림', 'idle', '대기', ''], cg: ['펼친 카드 설계안 쓰기', 'work', '작업 중', '9분째'],
+}
+function row(k, { n1, n2, n3, ph, r } = {}) {
+  const [task, st, stt, t] = STAFF[k]
+  return `<div class="row"${N(n3)}>${av(k)}<div class="rt"><b>${P[k].n}<em class="st ${st}">${stt}</em></b><span>${task}${t ? ` · ${t}` : ''}</span></div><button class="sb"${N(n1)}>${sv('chat', 14, 2.2)}대화${ph && r ? R44() : ''}</button>${st === 'idle' ? '' : `<button class="sb"${N(n2)}>${sv('pause', 13, 2.2)}멈추기</button>`}</div>`
+}
+const rows = (ks, o = {}) => `<div class="rows">${ks.map((k, i) => row(k, i === 0 ? o : { ph: o.ph })).join('')}</div>`
+const morerow = (n, nn) => `<button class="morerow"${N(nn)}>${n}명 더 보기 ${sv('down', 13)}</button>`
+const foot = (n, ph) => `<button class="fb"${N(n)}>업무 보드로 가기 ${sv('right', 14)}${ph ? R44(48) : ''}</button>`
+function approval({ danger, pager, n1, n2, ph } = {}) {
+  if (danger) return `<div class="box"><div class="who">${av('kb', 1)}<b>강백엔</b>허락 요청 · 1분 전${pager || ''}</div>
+    <p class="sent">옛 기록 폴더(logs/2025)의 파일 12개를 지우려고 해요.</p>
+    <div class="imp"><span class="chip danger">${sv('bang', 12, 3)}파일 12개 지움</span><span class="chip danger">되돌릴 수 없어요</span></div>
+    <div class="why">${sv('lock', 15, 2.2)}<span>지우는 일은 되돌릴 수 없어서 여기서는 허용할 수 없어요. <b>자세히 보기</b>를 누르면 결재함에서 내용을 보고 정할 수 있어요.</span></div>
+    <div class="btns"><button class="b2"${N(n1)}>반려${ph ? R44(48) : ''}</button><button class="b1 w"${N(n2)}>자세히 보기 ${sv('ext', 14, 2.4)}</button></div></div>`
+  return `<div class="box"><div class="who">${av('hr', 1)}<b>한리뷰</b>허락 요청 · 3분 전<span style="flex:1"></span>${pager || ''}</div>
+    <p class="sent">‘remote-protocol-v2.md’ 문서 1개를 고치려고 해요.</p>
+    <div class="imp"><span class="chip safe">${sv('check', 12, 3)}문서 1개 고침</span><span class="chip safe">되돌릴 수 있어요</span></div>
+    <div class="btns"><button class="b2"${N(n1)}>반려${ph ? R44(48) : ''}</button><button class="b1"${N(n2)}>허용</button></div></div>`
+}
+function question({ many, n1, n2, ph } = {}) {
+  if (many) return `<div class="box"><div class="who">${av('kk', 1)}<b>김기획</b>질문 · 방금</div>
+    <p class="sent">다음 주 기획서 제목을 뭐라고 할까요?</p>
+    <p class="note" style="color:rgba(255,255,255,.65);opacity:1;margin-top:6px">글로 답해야 하는 질문이라 대화에서 답해 주세요. 선택지가 5개 이상일 때도 같아요.</p>
+    <div class="btns"><button class="b1"${N(n1)}>${sv('chat', 14, 2.4)}대화에서 답하기${ph ? R44(48) : ''}</button></div></div>`
+  return `<div class="box"><div class="who">${av('ij', 1)}<b>이디자</b>질문 · 방금</div>
+    <p class="sent">펼친 카드 기본안을 어느 것으로 그릴까요?</p>
+    <div class="opts"><button class="opt"${N(n1)}>A안 — 직원 목록만${ph ? R44(48) : ''}</button><button class="opt">B안 — 위에 처리할 결재, 아래에 직원 목록<small>결재가 있을 때 먼저 보이고, 직원 목록은 아래로 내려가요</small></button><button class="opt">C안 — 요약 숫자와 최근 활동</button></div>
+    <button class="tl"${N(n2)}>${sv('chat', 14, 2.4)}대화에서 답하기</button></div>`
+}
+const doneBox = ({ n1, n2, ph } = {}) => `<div class="box"><div class="who"><span class="ico ok" style="width:22px;height:22px">${sv('check', 13, 3)}</span><b>이디자</b>완료 · 2분 전</div>
+  <p class="sent">‘아일랜드 시안 14장’을 끝냈어요.</p><p class="note" style="color:rgba(255,255,255,.65);opacity:1;margin-top:4px">PC·폰, 밝음·어둠 · 검토 의견 2개 반영</p>
+  <div class="btns"><button class="b2"${N(n1)}>결과 보기${ph ? R44(48) : ''}</button><button class="b1"${N(n2)}>확인했어요</button></div></div>`
+const errRow = (n) => `<div class="row" style="background:rgba(255,133,128,.1)">${av('kb')}<div class="rt"><b>강백엔<em class="st err">오류로 멈춤</em></b><span>사용량 계산 중 인터넷 연결이 끊겼어요</span></div><button class="sb"${N(n)}>${sv('chat', 14, 2.2)}대화</button></div>`
+
+/* 펼친 카드 세 안 */
+function cardA(o = {}) {
+  const ph = o.ph
+  return `<div class="isl s2${ph ? ' ph' : ''}">${hd({ wait: 1, n: o.nc, ph })}${sh('일하는 직원', '<span class="n">6명</span>')}
+    ${rows(o.short ? ['hr', 'kb', 'ij'] : ['hr', 'kb', 'ij', 'cg', 'kk', 'oq'], { n1: o.n1, n2: o.n2, n3: o.n3, ph, r: 1 })}${o.short ? morerow(3) : ''}${foot(o.nf, ph)}${ph ? '<div class="grab"></div>' : ''}</div>`
+}
+function cardB(o = {}) {
+  const ph = o.ph
+  const top = o.top ?? `${sh('대표가 할 일', '<span class="n">1건</span>')}${approval({ n1: o.na1, n2: o.na2, ph, danger: o.danger })}`
+  const list = o.list ?? (o.short ? ['kb', 'ij', 'cg'] : ['kb', 'ij', 'cg', 'kk', 'oq'])
+  return `<div class="isl s2${ph ? ' ph' : ''}">${hd({ wait: o.wait ?? 1, n: o.nc, ph })}${top}${o.mid || ''}${sh('일하는 직원', '<span class="n">6명</span>')}
+    ${o.listHtml ?? rows(list, { n1: o.n1, n2: o.n2, ph })}${o.short ? morerow(o.moreN || 2, o.nm) : ''}${foot(o.nf, ph)}${ph ? '<div class="grab"></div>' : ''}</div>`
+}
+function cardC(o = {}) {
+  const ph = o.ph
+  return `<div class="isl s2${ph ? ' ph' : ''}" style="${ph ? '' : 'width:560px'}">${hd({ wait: 1, n: o.nc, ph })}<div class="sum">
+    <div><div class="sh">오늘 요약</div><div class="nums">
+      <button class="num"${N(o.n1)}><span class="ico ok lg">${sv('check', 15, 3)}</span><div><b>3</b><span>끝남</span></div></button>
+      <button class="num"><span class="ico wait lg">${sv('hand', 15, 2.4)}</span><div><b>1</b><span>확인 필요</span></div></button>
+      <button class="num"><span class="ico prog lg"><i class="dot" style="background:#000"></i></span><div><b>4</b><span>일하는 중</span></div></button></div></div>
+    <div><div class="sh">최근 활동</div><div class="act">
+      <button class="a"${N(o.n2)}>${av('ij', 1)}<span><b>이디자</b>가 아일랜드 시안을 끝냈어요</span><time>2분</time></button>
+      <button class="a">${av('hr', 1)}<span><b>한리뷰</b> 허락을 물어요</span><time>3분</time></button>
+      <button class="a">${av('cg', 1)}<span><b>최가독</b> 설계안 쓰기 시작</span><time>9분</time></button>
+      <button class="a">${av('oq', 1)}<span><b>오큐에이</b> 검토를 마쳤어요</span><time>27분</time></button></div></div>
+    </div>${foot(o.nf, ph)}${ph ? '<div class="grab"></div>' : ''}</div>`
+}
+
+/* 틀 */
+function pcWin(inner, { h = 560, mode, cls = '' } = {}) {
+  return `<div class="pcwrap"><div class="fr win ${cls}" style="height:${h}px"${mode ? ` data-mode="${mode}" data-force` : ''}>
+    <div class="lights"><i></i><i></i><i></i></div>
+    <div class="side"><div class="logo"><i>AI</i>AI Office</div><div class="srch">찾기·비서에게 묻기</div><div class="nav on">오늘의 업무<b>5</b></div><div class="nav">대화</div><div class="nav">사무실</div><div class="nav">직원</div><div class="nav">설정</div></div>
+    <div class="pmain"><h1>오늘의 업무</h1><p>12월 6일 일요일</p><div class="pact"><div class="q glass">업무·직원 찾기</div><div class="new">＋ 새 업무</div></div>
+      <div class="cards"><div><div class="sk t"></div><div class="sk"></div><div class="sk" style="width:70%"></div><div class="sk"></div></div><div><div class="sk t"></div><div class="sk"></div><div class="sk" style="width:80%"></div></div><div><div class="sk t"></div><div class="sk"></div></div></div></div>
+    <div class="anchor">${inner}</div></div></div>`
+}
+function phone(inner, { h = 560, mode, scrim, cls = '', extra = '' } = {}) {
+  return `<div class="fr phone ${cls}" style="height:${h}px"${mode ? ` data-mode="${mode}" data-force` : ''}>
+    <div class="sbar"><span>9:41</span><i>▂▄▆ ▮</i></div><div class="safezone"></div>
+    <div class="phead"><h1>오늘의 업무</h1><p>12월 6일 일요일</p></div>
+    <div class="pcards"><div><div class="sk t"></div><div class="sk"></div><div class="sk" style="width:70%"></div></div><div><div class="sk t"></div><div class="sk"></div></div><div><div class="sk t"></div><div class="sk"></div></div></div>
+    ${h > 700 ? '<div class="ptab glass"><b>오늘</b><span>대화</span><span>사무실</span><span>직원</span><span>설정</span></div>' : ''}
+    ${scrim ? '<div class="scrim"></div>' : ''}${inner ? `<div class="anchor">${inner}</div>` : ''}${extra}</div>`
+}
+const legend = (items) => (items && items.length ? `<ul class="legend">${items.map((t, i) => `<li data-n="${i + 1}">${t}</li>`).join('')}</ul>` : '')
+function variant({ cap, sub = '', pc, ph, pcH, phH, mode, legend: lg, note, scrim }) {
+  return `<div class="var">${pc ? `<div class="col pc"><p class="cap">${cap}<em>PC ${sub}</em></p>${pcWin(pc, { h: pcH, mode })}${legend(lg)}${note ? `<p class="note">${note}</p>` : ''}</div>` : ''}
+    ${ph ? `<div class="col ph"><p class="cap">${pc ? '같은 상태' : cap}<em>폰 390</em></p>${phone(ph, { h: phH, mode, scrim })}${!pc ? legend(lg) : ''}</div>` : ''}</div>`
+}
+const section = (id, no, title, must, body) => `<section class="scr" id="${id}"><h2>${no ? `${no}. ` : ''}${title}</h2>${must ? `<p class="must">${must}</p>` : ''}${body}</section>`
+
+/* ---------- 화면들 ---------- */
+const S = []
+// A/B/C 비교
+S.push(section('abc', '', '펼친 카드 A/B/C 비교 <small>알약을 누르면 그 자리에서 펼쳐지는 카드의 배치 세 가지</small>',
+  'A는 직원 목록만, B는 처리할 결재를 위에·직원 목록을 아래에, C는 오늘 요약 숫자와 최근 활동을 나란히 둡니다. 같은 순간(결재 1건, 6명 중 4명 일하는 중)을 세 가지로 그렸습니다. 실제로는 한 번에 하나만 가운데에 펼쳐집니다.',
+  `<p class="cap">PC 창 1400 위에 나란히 <em>세 카드를 비교하려고 한 창에 모아 둠</em></p>
+  <div class="pcwrap"><div class="fr win" style="height:720px"><div class="lights"><i></i><i></i><i></i></div>
+    <div class="side"><div class="logo"><i>AI</i>AI Office</div><div class="srch">찾기·비서에게 묻기</div><div class="nav on">오늘의 업무<b>5</b></div><div class="nav">대화</div><div class="nav">사무실</div></div>
+    <div style="position:absolute;top:22px;left:236px;right:16px;display:flex;justify-content:space-between;align-items:flex-start;gap:10px">
+      <div style="text-align:center"><div class="abcl">A 직원 목록만</div>${cardA({ n3: 1, n1: 2, n2: 3, nf: 4 }).replace('class="isl s2"', 'class="isl s2" style="width:352px"')}</div>
+      <div style="text-align:center"><div class="abcl">B 결재 위 + 직원 목록 <span class="rec">이디자 추천</span></div>${cardB({ na1: 5, na2: 6, short: 0 }).replace('class="isl s2"', 'class="isl s2" style="width:362px"')}</div>
+      <div style="text-align:center"><div class="abcl">C 요약 숫자 + 최근 활동</div>${cardC({ n1: 7, n2: 8 }).replace('style="width:560px"', 'style="width:412px"')}</div>
+    </div></div></div>
+  ${legend(['A: 줄을 누르면 그 직원 대화로', 'A: [대화]', 'A: [멈추기] → 5초 되돌리기', '[업무 보드로 가기] (지금 알약의 이동은 여기로)', 'B: [반려]', 'B: [허용] — 위험한 건 이 자리에 [자세히 보기]', 'C: 숫자를 누르면 그 목록(끝남·확인 필요·일하는 중)으로', 'C: 활동 줄을 누르면 그 업무로'])}
+  <p class="cap" style="margin-top:22px">폰 390 — 같은 세 안 <em>위에서 내려오는 카드, 바깥(어둡게 덮인 곳)·[접기]·위로 쓸어 올리기로 닫음</em></p>
+  <div style="display:flex;gap:20px;flex-wrap:wrap">
+    <div><div class="abcl">A</div>${phone(cardA({ ph: 1, short: 0 }), { h: 760, scrim: 1 })}</div>
+    <div><div class="abcl">B <span class="rec">이디자 추천</span></div>${phone(cardB({ ph: 1, short: 1, moreN: 3 }), { h: 760, scrim: 1 })}</div>
+    <div><div class="abcl">C</div>${phone(cardC({ ph: 1 }), { h: 760, scrim: 1 })}</div>
+  </div>
+  <div class="dec" style="--c:3;margin-top:16px">
+    <div class="opt-card"><h3>A 직원 목록만</h3><p>좋은 점: 가장 단순하고 짧아요. 직원별 [대화][멈추기]가 바로 있어요.<br>아쉬운 점: 결재가 와도 줄 하나의 노란 글자뿐이라 눈에 덜 띄고, 결재는 아일랜드에서 처리할 수 없어요(기획 ② 기능이 빠짐).</p></div>
+    <div class="opt-card recd"><h3>B 결재 위 + 직원 목록 <span class="rec">추천</span></h3><p>좋은 점: 대표만 풀 수 있는 결재·질문이 맨 위에 크게 나오고 [허용][반려]로 바로 끝나요. 할 일이 없으면 직원 목록만 남아 A와 같아져요. 기획서의 순서(할 일→경고→완료→직원)와 같아요.<br>아쉬운 점: 할 일이 있으면 카드가 길어져 직원 목록이 아래로 밀려요(폰은 3명 + "더 보기").</p></div>
+    <div class="opt-card"><h3>C 요약 숫자 + 최근 활동</h3><p>좋은 점: 오늘 하루가 숫자로 한눈에 보여요.<br>아쉬운 점: 결재를 하려면 숫자를 한 번 더 눌러야 하고, 직원별 멈추기가 없어요. 숫자 뜻을 처음 쓰는 분이 바로 알기 어렵고, 폰에서는 길어져요.</p></div>
+  </div>
+  <p class="note">아래 4~14번 화면은 추천안 B로 그렸습니다(대표 미확인).</p>`))
+
+// 1
+S.push(section('s1', 1, '평소 알약', '일하는 중 / 쉬는 중 / 승인 대기 숫자 점, 세 가지. 누르면 이동하지 않고 그 자리에서 카드로 펼쳐집니다.',
+  variant({ cap: '일하는 중', pc: pill({ n: 1 }), ph: pill({ n: 1, cls: 'ph' }), pcH: 120, phH: 170, legend: ['누르면 그 자리에서 펼침(이동 아님). 파란 점은 천천히 깜박임'] }) +
+  variant({ cap: '모두 쉬는 중', pc: pill({ work: 0 }), ph: ' ', pcH: 120, phH: 170, note: '폰은 일하는 직원·결재가 없으면 알약을 숨깁니다(추천안, 대표 미확인 — 맨 아래 (나) 참고). 오른쪽 폰 화면에는 알약이 없습니다.' }) +
+  variant({ cap: '승인 대기 숫자 점', pc: pill({ wait: 2, n: 1 }), ph: pill({ wait: 2, n: 1, cls: 'ph' }), pcH: 120, phH: 170, legend: ['노란 부분 "2 승인 대기" — 대표가 처리할 결재·질문 수. 눌러도 카드로 펼쳐짐'] })))
+// 2
+S.push(section('s2', 2, '한 줄 알림 — 결재 · 질문', '새 일이 생기면 자동으로 한 줄로 늘어납니다(지금 알림보다 얕게). 결재·질문은 처리하거나 닫을 때까지 남습니다.',
+  variant({ cap: '결재 한 줄', pc: line({ tone: 'wait', title: '한리뷰가 허락을 물어요', sub: '문서 1개 고침', n: 1, nx: 2 }), ph: line({ tone: 'wait', title: '한리뷰가 허락을 물어요', n: 1, nx: 2, ph: 1 }), pcH: 120, phH: 180, legend: ['[열기] 또는 줄 아무 곳 → 카드로 펼쳐짐', '닫기 → 알약으로 돌아가고 "승인 대기" 숫자는 남음'] }) +
+  variant({ cap: '질문 한 줄', pc: line({ tone: 'prog', title: '이디자가 물어봐요', sub: '펼친 카드 기본안을 어느 것으로…', n: 1, nx: 2 }), ph: line({ tone: 'prog', title: '이디자가 물어봐요', n: 1, nx: 2, ph: 1 }), pcH: 120, phH: 180, legend: ['[열기] → 펼친 카드에서 선택지로 바로 답함', '닫기'] })))
+// 3
+S.push(section('s3', 3, '한 줄 알림 — 완료 · 오류 · 한도 경고(80%·95%)', '색과 아이콘으로 구분합니다. 완료는 4초 뒤 저절로 닫히고(마우스를 올리면 멈춤, 아래 얇은 줄이 남은 시간), 오류·한도는 닫을 때까지 남습니다.',
+  variant({ cap: '완료', pc: line({ tone: 'ok', title: '이디자가 아일랜드 시안을 끝냈어요', n: 1, timer: '4s', act: '열기' }), ph: line({ tone: 'ok', title: '이디자가 시안을 끝냈어요', n: 1, timer: '4s', ph: 1 }), pcH: 110, phH: 180, legend: ['[열기] → 펼친 카드의 완료 보고(8번)'] }) +
+  variant({ cap: '오류', pc: line({ tone: 'err', title: '강백엔이 오류로 멈췄어요', sub: '인터넷 연결 끊김', n: 1 }), ph: line({ tone: 'err', title: '강백엔이 오류로 멈췄어요', n: 1, ph: 1 }), pcH: 110, phH: 180, legend: ['[열기] → 펼친 카드의 경고 칸'] }) +
+  variant({ cap: '한도 80%', pc: line({ tone: 'wait', icon: 'gauge', title: '이번 달 사용량 80%', sub: '한도에 가까워요', act: '사용량 보기', n: 1 }), ph: line({ tone: 'wait', icon: 'gauge', title: '이번 달 사용량 80%', act: '보기', n: 1, ph: 1 }), pcH: 110, phH: 180, legend: ['[사용량 보기] → 설정의 사용량 화면'] }) +
+  variant({ cap: '한도 95%', pc: line({ tone: 'err', icon: 'gauge', title: '이번 달 사용량 95%', sub: '곧 멈출 수 있어요', act: '사용량 보기', n: 1 }), ph: line({ tone: 'err', icon: 'gauge', title: '사용량 95% · 곧 멈출 수 있어요', act: '보기', n: 1, ph: 1 }), pcH: 110, phH: 180, legend: ['[사용량 보기]'], note: '폰은 폭이 좁아 [사용량 보기]를 [보기]로 줄였습니다.' })))
+// 4
+S.push(section('s4', 4, '펼친 카드 기본 — 일하는 직원 목록', '누가·무슨 일·상태 글자(작업 중·대기·결재 대기), 줄마다 [대화][멈추기], 맨 아래 [업무 보드로 가기]. 할 일이 없을 때의 B안 모습입니다(A안과 같아짐).',
+  variant({ cap: '할 일 없음', pc: cardB({ wait: 0, top: '', n1: 2, n2: 3, nf: 4, nc: 1, list: ['kb', 'ij', 'cg', 'kk', 'oq'] }), ph: cardB({ wait: 0, top: '', ph: 1, n1: 2, n2: 3, nf: 4, nc: 1, list: ['kb', 'ij', 'cg', 'kk', 'oq'] }), pcH: 520, phH: 640, scrim: 1,
+    legend: ['[접기]·Esc·바깥 누르기 → 알약으로', '[대화] → 그 직원 대화', '[멈추기] → 바로 멈추고 5초 [되돌리기](10번)', '[업무 보드로 가기]'], note: '직원 줄 자체를 눌러도 그 대화로 갑니다. 이 화면에선 한리뷰 결재가 없는 상태라 머리에 노란 숫자가 없습니다.' })))
+// 5
+S.push(section('s5', 5, '펼친 카드 결재(안전한 것) — [허용][반려]', '무엇을 하려는지 한 문장 + 영향 표시(초록: 되돌릴 수 있음).',
+  variant({ cap: '안전한 결재', pc: cardB({ na1: 1, na2: 2, short: 1, nm: 3 }), ph: cardB({ na1: 1, na2: 2, short: 1, nm: 3, ph: 1 }), pcH: 600, phH: 760, scrim: 1,
+    legend: ['[반려] — 언제나 가능', '[허용] → 2초 "허용했어요"(10번)', '직원 3명 넘으면 "더 보기"'] })))
+// 6
+S.push(section('s6', 6, '펼친 카드 결재(위험한 것) — [반려][자세히 보기]만', '파일 삭제·밖으로 보냄·돈·확인 못 함은 [허용]이 없습니다. 왜 없는지 한 줄로 알려 줍니다.',
+  variant({ cap: '위험한 결재', pc: cardB({ danger: 1, na1: 1, na2: 2, short: 1 }), ph: cardB({ danger: 1, na1: 1, na2: 2, short: 1, ph: 1 }), pcH: 660, phH: 840, scrim: 1,
+    legend: ['[반려]', '[자세히 보기] → 결재함의 이 결재로 이동(거기서 허용 가능)'] })))
+// 7
+S.push(section('s7', 7, '펼친 카드 질문 — 선택지 버튼 / 대화에서 답하기', '선택지 2~4개는 버튼으로 바로 답합니다. 긴 선택지는 줄을 바꿔 다 보입니다. 선택지가 많거나 글로 답해야 하면 [대화에서 답하기]만.',
+  variant({ cap: '선택지 3개(긴 글 줄바꿈)', pc: cardB({ top: sh('대표가 할 일', '<span class="n">1건</span>') + question({ n1: 1, n2: 2 }), short: 1, moreN: 2 }), ph: cardB({ top: sh('대표가 할 일', '<span class="n">1건</span>') + question({ n1: 1, n2: 2, ph: 1 }), short: 1, ph: 1 }), pcH: 660, phH: 860, scrim: 1,
+    legend: ['선택지 누르면 바로 답함 → 2초 "답했어요"', '[대화에서 답하기] — 덧붙일 말이 있을 때'] }) +
+  variant({ cap: '글로 답하는 질문', pc: cardB({ top: sh('대표가 할 일', '<span class="n">1건</span>') + question({ many: 1, n1: 1 }), short: 1 }), ph: cardB({ top: sh('대표가 할 일', '<span class="n">1건</span>') + question({ many: 1, n1: 1, ph: 1 }), short: 1, ph: 1 }), pcH: 580, phH: 760, scrim: 1,
+    legend: ['[대화에서 답하기] → 김기획 대화, 입력칸에 바로 글을 쓸 수 있게'] })))
+</script>
+<script id="part2">
+const TOP1 = sh('대표가 할 일', '<span class="n">1건</span>')
+const pagerHtml = (ph) => `<span class="pager"><button aria-label="이전"${N(1)}>${sv('left', 14)}</button><span>1/3</span><button aria-label="다음"${N(2)}>${sv('right', 14)}${ph ? R44() : ''}</button></span>`
+const undoRow = (n, ph) => `<div class="undo-row">${av('kb')}<div class="rt"><b>강백엔을 멈췄어요</b><span>사용량 계산 고치기 · 5초 안에 되돌릴 수 있어요</span></div><button class="sb" style="color:var(--link)"${N(n)}>${sv('undo', 14, 2.4)}되돌리기 <b style="opacity:.6">5</b>${ph ? R44() : ''}</button><i class="bar" style="--t:5s"></i></div>`
+const doneRow = `<div class="done-row"><span class="ico ok lg">${sv('check', 15, 3)}</span><div><b>허용했어요</b><br><span>한리뷰가 문서를 고치기 시작해요 · 되돌릴 수 없어요</span></div><i class="bar" style="--t:2s;--bc:var(--ok)"></i></div>`
+// 8
+S.push(section('s8', 8, '펼친 카드 완료 보고 — [결과 보기][확인했어요]', '누가 무엇을 끝냈는지 한 줄 + 짧은 요약. [확인했어요]를 누르면 이 칸이 사라집니다.',
+  variant({ cap: '완료 보고', pc: cardB({ wait: 0, top: sh('완료 보고', '<span class="n">1건</span>') + doneBox({ n1: 1, n2: 2 }), short: 1 }), ph: cardB({ wait: 0, top: sh('완료 보고', '<span class="n">1건</span>') + doneBox({ n1: 1, n2: 2, ph: 1 }), short: 1, ph: 1 }), pcH: 600, phH: 780, scrim: 1,
+    legend: ['[결과 보기] → 이디자 업무의 결과 화면', '[확인했어요] → 칸이 사라짐(검토 완료로 표시할지는 아래 참고)'], note: '[확인했어요]가 업무 보드의 "검토 완료"와 같은 동작인지는 개발 전에 확인이 필요합니다(기획서 4절).' })))
+// 9
+S.push(section('s9', 9, '여러 건 겹침 — 결재 3건 + 오류 1건', '한 번에 하나만 크게 보입니다. 순서는 결재·질문 → 오류·한도 95% → 한도 80% → 완료 → 평소. 같은 종류는 한 장으로 묶어 [이전][다음]으로 넘기고, 나머지는 "외 n건"으로 줄입니다.',
+  variant({ cap: '한 줄 알림 — 가장 급한 결재 하나만 + 외 3건', pc: line({ tone: 'wait', title: '한리뷰가 허락을 물어요', sub: '문서 1개 고침', more: 3, n: 1 }), ph: line({ tone: 'wait', title: '한리뷰가 허락을…', more: 3, n: 1, ph: 1 }), pcH: 120, phH: 180, legend: ['[열기] → 펼친 카드에서 4건 모두 봄'], note: '외 3건 = 결재 2건 + 오류 1건.' }) +
+  variant({ cap: '한 줄 알림을 닫은 뒤 알약', pc: pill({ wait: 3, more: 1, n: 1 }), ph: pill({ wait: 3, more: 1, n: 1, cls: 'ph' }), pcH: 120, phH: 170, legend: ['누르면 카드로 펼쳐짐. "외 1건"은 오류 1건'] }) +
+  variant({ cap: '펼친 카드 — 결재 묶음(1/3) + 오류', pc: cardB({ wait: 3, top: sh('대표가 할 일', `<span class="n">결재 3건</span>`) + approval({ pager: pagerHtml(), n1: 3, n2: 4 }), mid: sh('경고', '<span class="n">1건</span>') + `<div class="rows" style="padding:0 0 2px">${errRow(5)}</div>`, short: 1, list: ['ij', 'cg', 'kk'] }),
+    ph: cardB({ ph: 1, wait: 3, top: sh('대표가 할 일', `<span class="n">결재 3건</span>`) + approval({ pager: pagerHtml(1), n1: 3, n2: 4, ph: 1 }), mid: sh('경고', '<span class="n">1건</span>') + `<div class="rows ph">${errRow(5)}</div>`, short: 1, list: ['ij', 'cg'] }), pcH: 720, phH: 920, scrim: 1,
+    legend: ['[이전]', '[다음] — 결재 3건을 한 장씩', '[반려]', '[허용] — 처리하면 다음 결재가 자동으로 올라옴', '오류 줄 [대화] → 강백엔 대화'], note: '규칙: 새 알림이 와도 지금 펼쳐 보고 있는 카드는 닫지 않고 해당 칸에 더해집니다.' })))
+// 10
+S.push(section('s10', 10, '처리 직후 — "허용했어요" 2초 · "멈췄어요 [되돌리기]" 5초', '허용은 되돌릴 수 없어서 2초 동안 그 사실을 알려 주고 사라집니다. 멈추기는 확인 없이 바로 하되 5초 안에 되돌릴 수 있습니다. 아래 얇은 줄이 남은 시간입니다.',
+  variant({ cap: '허용 직후(2초)', pc: cardB({ wait: 0, top: TOP1 + doneRow, short: 1 }), ph: cardB({ ph: 1, wait: 0, top: TOP1 + doneRow, short: 1 }), pcH: 520, phH: 700, scrim: 1, note: '2초 뒤 "대표가 할 일" 칸이 접히고 직원 목록이 올라옵니다. 머리의 노란 숫자도 사라집니다.' }) +
+  variant({ cap: '멈추기 직후(5초)', pc: cardB({ wait: 0, top: '', list: [], listHtml: `<div class="rows">${undoRow(1)}${row('ij')}${row('cg')}${row('kk')}</div>` }), ph: cardB({ ph: 1, wait: 0, top: '', listHtml: `<div class="rows">${undoRow(1, 1)}${row('ij', { ph: 1 })}${row('cg', { ph: 1 })}${row('kk', { ph: 1 })}</div>` }), pcH: 480, phH: 640, scrim: 1,
+    legend: ['[되돌리기] → 강백엔이 멈춘 곳부터 다시 일함. 5초가 지나면 줄이 "멈춤"으로 바뀜'], note: '카드를 닫은 상태에서 멈췄다면 같은 내용이 한 줄 알림으로 5초 남습니다.' })))
+// 11
+const cell = (inner, lab, arrow = true, h) => `<div class="fr cell"${h ? ` style="height:${h}px"` : ''}><div class="anchor">${inner}</div><div class="lab">${lab}</div>${arrow ? '<div class="arrow">→</div>' : ''}</div>`
+S.push(section('s11', 11, '단계 이어짐 — 평소 → 한 줄 → 펼침 → 평소', '알약은 화면 맨 위 가운데에 붙어 있고, 위 가장자리는 그대로 둔 채 양옆·아래로만 늘어납니다. 아래 정지 그림 4칸과, 직접 눌러 볼 수 있는 움직이는 시안이 있습니다.',
+  `<div class="seq">${cell(pill({ wait: 0 }), '<b>① 평소 알약</b>4명 일하는 중. 파란 점이 천천히 깜박임')}${cell(line({ tone: 'wait', title: '한리뷰가 허락을 물어요', sub: '문서 1개 고침' }), '<b>② 한 줄 알림 · 자동 · 0.42초</b>결재가 오면 가운데에서 양옆·아래로 늘어남(지금 알림과 같은 움직임). 처리할 때까지 남음')}${cell(cardB({ short: 1, list: ['kb', 'ij'] }), '<b>③ 펼친 카드 · 누를 때만 · 0.36초</b>위 가장자리 고정, 아래로 펼쳐짐. 저절로는 크게 펴지지 않음', true, 420)}${cell(pill({ wait: 0 }), '<b>④ 평소 알약으로 · 0.28초</b>[허용] 2초 뒤 또는 [접기]·Esc·바깥 누르기로 위로 접힘', false)}</div>
+  <div class="fr demo"><div class="ctl"><button type="button" id="dplay">▶ 자동 재생</button><button type="button" id="dreset" style="background:rgba(118,118,128,.3);color:inherit">처음으로</button><output id="dstate">알약을 눌러 보세요</output></div>
+    <div class="isl morph" id="morph"><div class="stage" data-s="0">${pill({ wait: 1 })}</div><div class="stage" data-s="1">${line({ tone: 'wait', title: '한리뷰가 허락을 물어요', sub: '문서 1개 고침' })}</div><div class="stage" data-s="2">${cardB({ short: 1, list: ['kb', 'ij'] })}</div></div></div>
+  <p class="note">위 막대의 '움직임 줄이기'를 누르면 늘어나는 움직임 없이 0.15초 흐려짐만으로 바뀝니다(컴퓨터에서 움직임 줄이기를 켰을 때와 같음).</p>`))
+// 12
+const phCall = (t, css) => `<div class="callout" style="${css}">${t}</div>`
+S.push(section('s12', 12, '폰 평소 알약 · 한 줄 알림 · 펼친 카드(결재 예시)와 닫는 방법', '맨 위 안전 영역(상태 표시줄) 바로 아래에 붙습니다. 분홍 괄호는 버튼 높이(44 이상). 길게 누르기는 쓰지 않고, 누르면 펼침 하나뿐입니다.',
+  `<div style="display:flex;gap:20px;flex-wrap:wrap">
+    <div><p class="cap">평소 알약 <em>일·결재 있을 때만</em></p>${phone(pill({ wait: 1, n: 1, cls: 'ph' }), { h: 300 })}${legend(['누르면 카드로 펼쳐짐 (알약 높이 36, 손가락으로 누르는 범위는 더 넓게 44)'])}</div>
+    <div><p class="cap">한 줄 알림 — 결재</p>${phone(line({ tone: 'wait', title: '한리뷰가 허락을 물어요', n: 1, nx: 2, ph: 1 }), { h: 300 })}${legend(['[열기]·줄 누르기 → 카드로 펼쳐짐', '닫기(44×44)'])}</div>
+    <div><p class="cap">펼친 카드</p>${phone(cardB({ ph: 1, short: 1, nc: 1, na1: 2, na2: 3, nf: 4 }), { h: 860, scrim: 1, extra: phCall('위로 쓸어 올려 닫기', 'left:120px;top:790px') + phCall('바깥 누르면 닫힘', 'left:136px;top:820px;background:#333') })}${legend(['[접기]', '[반려] 높이 48', '[허용] 높이 48', '[업무 보드로 가기] 높이 48'])}</div>
+  </div><p class="note">기획서에 "아래로 쓸어 올리거나"라고 적힌 부분은, 카드가 위에서 내려오므로 "위로 쓸어 올려 닫기"로 그렸습니다(손잡이 막대가 카드 아래에 있음).</p>`))
+// 13
+S.push(section('s13', 13, '어두운 화면 — 4번·5번', '어두운 화면에서는 알약이 완전한 검정이고, 바탕과 구분되도록 옅은 흰 테두리를 둡니다(지금 앱 규칙).',
+  variant({ cap: '4번 어둠', mode: 'dark', pc: cardB({ wait: 0, top: '', list: ['kb', 'ij', 'cg', 'kk', 'oq'] }), ph: cardB({ ph: 1, wait: 0, top: '', list: ['kb', 'ij', 'cg', 'kk', 'oq'] }), pcH: 520, phH: 660, scrim: 1 }) +
+  variant({ cap: '5번 어둠', mode: 'dark', pc: cardB({ short: 1 }), ph: cardB({ ph: 1, short: 1 }), pcH: 600, phH: 780, scrim: 1 }) +
+  variant({ cap: '평소 알약 어둠', mode: 'dark', pc: pill({ wait: 2 }), ph: pill({ wait: 2, cls: 'ph' }), pcH: 120, phH: 170 })))
+// 14
+S.push(section('s14', 14, '키보드 초점 · 움직임 줄이기 (PC)', 'Tab으로 옮기면 지금 앱과 같은 파란 테두리이 보입니다. 펼치면 초점이 카드에서 할 일의 첫 버튼으로 가고, Esc로 닫으면 다시 알약으로 돌아옵니다.',
+  variant({ cap: '알약에 초점', pc: pill({ cls: 'fring', wait: 1 }), pcH: 120 }) +
+  variant({ cap: '펼친 카드 [허용]에 초점', pc: cardB({ short: 1 }).replace('class="b1"', 'class="b1 fring"'), pcH: 600, note: 'Tab 키로 옮겨 가는 순서: [접기] → [반려] → [허용] → 직원 줄([대화]·[멈추기]) → [더 보기] → [업무 보드로 가기]. 카드 안에서만 돌고, Esc는 언제나 닫기.' }) +
+  `<p class="cap">움직임 줄이기 켬 <em>늘어나지 않고 바로 바뀜(0.15초 흐려짐만)</em></p><div class="seq" style="grid-template-columns:repeat(3,1fr)">${cell(pill({ wait: 1 }), '<b>평소 알약</b>파란 점 깜박임도 멈춤(점은 그대로 파랑)')}${cell(line({ tone: 'wait', title: '한리뷰가 허락을 물어요' }), '<b>한 줄 알림</b>크기 변화 없이 흐려졌다 나타남')}${cell(cardB({ short: 1, list: ['kb', 'ij'] }), '<b>펼친 카드</b>펼침도 바로. 남은 시간 줄(2초·4초·5초)은 움직이지 않음. 시간이 되면 그냥 바뀜', false, 420)}</div>`))
+// 결정 3가지
+const miniPC = (inner, h = 150, top = 10) => `<div class="fr mini" style="height:${h}px"><div class="anchor" style="top:${top}px">${inner}</div></div>`
+const miniPh = (inner) => `<div style="zoom:.5">${phone(inner, { h: 200 })}</div>`
+const dangerAllow = `<div class="box"><div class="who">${av('kb', 1)}<b>강백엔</b>허락 요청 · 1분 전</div><p class="sent">옛 기록 폴더(logs/2025)의 파일 12개를 지우려고 해요.</p><div class="imp"><span class="chip danger">${sv('bang', 12, 3)}파일 12개 지움</span><span class="chip danger">되돌릴 수 없어요</span></div><div class="btns"><button class="b2">반려</button><button class="b1" style="background:#c0231b!important">지우기 허용…</button></div><p class="note" style="color:rgba(255,255,255,.6);opacity:1">누르면 "정말 지울까요?" 한 번 더 물음</p></div>`
+S.push(section('decide', '', '정해 주실 3가지 <small>추천안은 대표님 미확인</small>', '',
+  `<h3 style="margin:8px 0">(가) 위험한 결재(지우기·밖으로 보내기·돈·확인 못 함)를 아일랜드에서 허용하게 할까요?</h3>
+  <div class="dec">
+    <div class="opt-card recd"><h3>허용 못 하게 <span class="rec">추천</span></h3>${miniPC(`<div class="isl s2" style="width:440px">${approval({ danger: 1 })}</div>`, 250)}<p>버튼이 [반려][자세히 보기]뿐이라 실수로 지울 일이 없어요. 한 번 더 눌러 결재함에서 정해요.</p></div>
+    <div class="opt-card"><h3>모두 허용 가능(한 번 더 확인)</h3>${miniPC(`<div class="isl s2" style="width:440px">${dangerAllow}</div>`, 250)}<p>빠르지만, 잘 모르고 눌러도 되돌릴 수 없어요.</p></div>
+  </div>
+  <h3 style="margin:22px 0 8px">(나) 폰에서 평소 알약을 언제 보일까요?</h3>
+  <div class="dec" style="--c:3">
+    <div class="opt-card recd"><h3>일·결재 있을 때만 <span class="rec">추천</span></h3><div style="display:flex;gap:8px">${miniPh(pill({ cls: 'ph' }))}${miniPh('')}</div><p>왼쪽: 일하는 중 → 보임. 오른쪽: 모두 쉬는 중 → 숨김. 좁은 머리 자리를 덜 차지해요.</p></div>
+    <div class="opt-card"><h3>항상 보임</h3><div style="display:flex;gap:8px">${miniPh(pill({ cls: 'ph' }))}${miniPh(pill({ work: 0, cls: 'ph' }))}</div><p>언제나 같은 자리라 찾기 쉽지만, 쉬는 중에도 늘 떠 있어요.</p></div>
+    <div class="opt-card"><h3>지금처럼 없음</h3><div style="display:flex;gap:8px">${miniPh('')}${miniPh('')}</div><p>알림이 올 때만 한 줄로 떠요. 펼친 카드를 열 방법이 없어 폰에선 1차 기능을 못 써요.</p></div>
+  </div>
+  <h3 style="margin:22px 0 8px">(다) 사용량 한도 경고를 1차에 넣을까요?</h3>
+  <div class="dec">
+    <div class="opt-card recd"><h3>1차에 넣기 <span class="rec">추천</span></h3>${miniPC(line({ tone: 'wait', icon: 'gauge', title: '이번 달 사용량 80%', sub: '한도에 가까워요', act: '사용량 보기' }), 70, 14)}${miniPC(line({ tone: 'err', icon: 'gauge', title: '이번 달 사용량 95%', sub: '곧 멈출 수 있어요', act: '사용량 보기' }), 70, 14)}<p>80%·95%에 미리 알려 줘서 갑자기 멈추기 전에 준비할 수 있어요.</p></div>
+    <div class="opt-card"><h3>2차로 미루기</h3>${miniPC(line({ tone: 'err', title: '모든 직원이 멈췄어요', sub: '이번 달 사용량을 다 썼어요', act: '사용량 보기' }), 70, 14)}<p>1차가 조금 빨리 끝나지만, 그동안은 다 쓴 뒤에야 알게 돼요.</p></div>
+  </div>`))
+
+/* 11번 움직이는 시안 */
+window.initDemo = () => {
+  const m = document.getElementById('morph'); if (!m) return
+  const st = [...m.querySelectorAll('.stage')], out = document.getElementById('dstate')
+  const R = [16, 20, 30], T = ['평소 알약', '결재가 와서 한 줄 알림으로 늘어남', '눌러서 카드로 펼침']
+  let cur = -1, timers = []
+  const go = (i) => { cur = i; st.forEach((s, k) => s.classList.toggle('on', k === i)); const el = st[i].firstElementChild, b = el.getBoundingClientRect(), z = b.width / el.offsetWidth || 1; m.style.width = Math.ceil(b.width / z) + 'px'; m.style.height = Math.ceil(b.height / z) + 'px'; m.style.borderRadius = R[i] + 'px'; out.textContent = T[i] }
+  const stop = () => { timers.forEach(clearTimeout); timers = [] }
+  m.addEventListener('click', (e) => { stop(); if (e.target.closest('.ib')) go(0); else if (cur < 2 && e.target.closest('.pill, .lk, .tt')) go(2) })
+  document.getElementById('dreset').onclick = () => { stop(); go(0) }
+  document.getElementById('dplay').onclick = () => { stop(); go(0); timers = [setTimeout(() => go(1), 1200), setTimeout(() => go(2), 3400), setTimeout(() => { go(0); out.textContent = '평소 알약으로 접힘 — [접기]·Esc·바깥 누르기' }, 6400)] }
+  go(0); document.fonts && document.fonts.ready.then(() => go(cur))
+}
+</script>
+<script>
+/* ---------- 그리기·조작 ---------- */
+const out = document.getElementById('out')
+out.innerHTML = S.join('')
+document.getElementById('toc').innerHTML = [...out.querySelectorAll('.scr')].map((s) => `<a href="#${s.id}">${s.id === 'abc' ? 'A/B/C' : s.id === 'decide' ? '정할 것' : s.id.slice(1)}</a>`).join('')
+const css = document.createElement('style')
+css.textContent = `.abcl{display:inline-block;font-size:14px;font-weight:800;margin:0 0 10px;padding:4px 12px;border-radius:999px;background:rgba(118,118,128,.16)}`
+document.head.append(css)
+function fit() { document.querySelectorAll('.pcwrap').forEach((w) => { const win = w.firstElementChild; const z = Math.min(1, w.clientWidth / 1402); win.style.zoom = z }) }
+const q = new URLSearchParams(location.search)
+function set(k, v) {
+  if (k === 'rm') document.body.classList.toggle('rm', v === '1')
+  else document.body.dataset[k] = v
+  if (k === 'mode') document.querySelectorAll('.fr:not([data-force])').forEach((f) => (f.dataset.mode = v))
+  document.querySelectorAll(`.seg[data-k="${k}"] button`).forEach((b) => b.setAttribute('aria-pressed', b.dataset.v === v))
+  fit()
+}
+document.querySelectorAll('.seg').forEach((s) => s.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) set(s.dataset.k, b.dataset.v) }))
+set('mode', q.get('mode') || 'light'); set('view', q.get('view') || 'both'); set('taps', q.get('taps') || '1'); set('rm', q.get('rm') || '0')
+if (q.get('still') === '1') document.body.classList.add('still')
+window.addEventListener('resize', fit); fit()
+if (window.initDemo) window.initDemo()
+</script>
+</body>
+</html>

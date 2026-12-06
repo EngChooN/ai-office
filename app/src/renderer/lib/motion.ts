@@ -3,7 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 're
 import { isReducedMotion } from './reducedMotion'
 
 /** index.css --dur-*-out 값(ms). 닫힘 움직임이 끝날 때까지 화면에 남겨 둘 시간 */
-export const EXIT_MS = { dialog: 150, sheet: 180, menu: 150, hold: 150, band: 180, list: 220, toast: 180 } as const
+export const EXIT_MS = { dialog: 150, sheet: 180, menu: 150, hold: 150, band: 180, list: 220, toast: 180, island: 280 } as const
 
 /**
  * 열림 값이 false가 되어도 닫힘 움직임 동안 그려 두고 data-state='closed'를 준다 (Radix Presence와 같은 방식).

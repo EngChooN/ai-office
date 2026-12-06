@@ -13,7 +13,7 @@ const PLAN_HIDDEN_KEY = 'office:planAlertHiddenDay'
 
 const dayKey = (d = new Date()) => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`
 
-function resetTime(at: number) {
+export function resetTime(at: number) {
   const d = new Date(at)
   const isToday = d.toDateString() === new Date().toDateString()
   return fmtDate(d, isToday ? { hour: 'numeric', minute: '2-digit' } : { month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit' })

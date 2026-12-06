@@ -1,13 +1,14 @@
 // 개발 미리보기 전용 가짜 안드로이드 셸: OfficeBridge 계약(docs/specs/android-bridge.md)대로 답하고, 사무실은 고정 데이터
 // 실제 어댑터(remoteOffice.ts)·폰 틀을 그대로 거치므로 pc_only·confirm_required·첨부 올리기도 브라우저에서 확인할 수 있다
 // 앱(dist-mobile)에는 들어가지 않는다 — mobile-preview.html만 이 파일을 쓴다
-// 주소 쿼리: view=board · select=s4 · hire=1 · more=1 · banner=reconnecting|closed · work=1 · pc=old(hello·칸 배치를 모르는 예전 PC) · decor=1(꾸미기 서랍에 가구, 놓기·옮기기·넣기 응답) · xp=28000(회사 경험치 — 개편 안내 확인용) · ws=1(상태 보드: 대표 응답 대기·재검토 필요 카드) · kinds=1(개발팀 방 끝에 답·중간 보고·완료 보고, room=t1과 함께) · rail=1(접은 방 목록 띠: 방마다 안 읽은 글·결재 기다림) · runs=1(연속 메시지 묶기: 개발팀 방 room=t1·직원 기록)
+// 주소 쿼리: view=board · select=s4 · hire=1 · more=1 · banner=reconnecting|closed · work=1 · pc=old(hello·칸 배치를 모르는 예전 PC) · decor=1(꾸미기 서랍에 가구, 놓기·옮기기·넣기 응답) · xp=28000(회사 경험치 — 개편 안내 확인용) · ws=1(상태 보드: 대표 응답 대기·재검토 필요 카드) · kinds=1(개발팀 방 끝에 답·중간 보고·완료 보고, room=t1과 함께) · rail=1(접은 방 목록 띠: 방마다 안 읽은 글·결재 기다림) · runs=1(연속 메시지 묶기: 개발팀 방 room=t1·직원 기록) · island=work|idle|ask|risky|question|question-many|done|error|usage80|usage95|many(다이나믹 아일랜드 시안 상황, isl=open이면 펼친 카드)
 
 import { APP_VERSION } from '@/lib/changelog'
 import { companyFromXp, DEFAULT_EQUIPMENT, DEFAULT_SETTINGS, type ChatMessage, type OfficeSnapshot, type Staff } from '@shared/types'
 import type { GridItem, SeatSetPart } from '@shared/iso/furniture'
 import type { KnowledgeEntry, KnowledgeInput } from '@shared/knowledge'
 import { summarizeChanges } from '@shared/changeSummary'
+import { effectOf } from '@shared/approvalEffect'
 import { LANGS, t, type Lang } from '@shared/i18n'
 import { OFFICE_SENDER } from '@shared/mention'
 import { sanitizeUi } from '@shared/uiTheme'
@@ -690,6 +691,91 @@ if (params.get('resume') === '1') {
   } as unknown as OfficeSnapshot['secretary']
 }
 
+// island=<이름>: 다이나믹 아일랜드 시안(docs/design-refresh/renewal/island/mockup.html 1~14번) 상황 — 직원 6명(한리뷰·강백엔·이디자·김기획·오큐에이·최가독)만 남기고 업무·결재를 시안대로
+// work·idle·ask·risky·question·question-many·done·error·usage80·usage95·many. 펼친 카드는 &isl=open (main.ts)
+const island = demo ? null : params.get('island')
+if (island) {
+  const ISL_IDS = ['s4', 's10', 's6', 's5', 's7', 's3']
+  staff.splice(0, staff.length, ...ISL_IDS.map((id) => staff.find((s) => s.id === id)!))
+  snapshot.teams = snapshot.teams.map((tm) => (tm.id === 't1' ? { ...tm, leadId: 's10' } : tm))
+  snapshot.labs = snapshot.labs.map((lb) => ({ ...lb, leadId: 's10', memberIds: [...ISL_IDS] }))
+  snapshot.meetings = snapshot.meetings.filter((m) => m.status === 'done')
+  const work: Record<string, string> = island === 'idle' ? {} : { s10: '사용량 계산 고치기', s6: '아일랜드 시안 그리기', s5: '다음 주 기획 정리', s3: '펼친 카드 설계안 쓰기' }
+  const task = (id: string, title: string, assigneeId: string, status: 'doing' | 'review', ago: number, result = '') => ({ id, title, detail: '', status, assigneeId, teamId: staff.find((s) => s.id === assigneeId)!.teamId, labId: 'lab1', result, createdAt: now - (ago + 60) * min, updatedAt: now - ago * min })
+  const tasks = Object.entries(work).map(([sid, title], i) => task(`isl-${sid}`, title, sid, 'doing', 4 + i * 3))
+  staff.forEach((s) => {
+    const title = work[s.id]
+    Object.assign(s, { status: title ? 'working' : 'idle', activity: title ?? '', approvals: [], progress: null, statusSince: now - (title ? 6 : 15) * min })
+  })
+  const ask = (sid: string, a: { id: string; toolName: string; summary: string; ago: number; input?: Record<string, unknown>; impact?: Record<string, string>; waitReason?: string; questions?: unknown[] }, taskTitle?: string) => {
+    const s = staff.find((x) => x.id === sid)!
+    if (taskTitle && !work[sid]) tasks.push(task(`isl-${sid}`, taskTitle, sid, 'doing', a.ago + 2))
+    const effect = a.input ? effectOf(a.toolName, a.input) : null
+    const { input: _input, ago, ...rest } = a
+    s.approvals.push({ ...rest, staffId: sid, createdAt: now - ago * min, taskId: `isl-${sid}`, ...(effect ? { effectI18n: effect } : {}) } as Staff['approvals'][number])
+    Object.assign(s, { status: 'waiting', activity: taskTitle ?? s.activity, statusSince: now - ago * min })
+  }
+  const SAFE = { files: 'change', external: 'none', money: 'none' }
+  const editAsk = (sid: string, id: string, path: string, ago: number, title: string) => ask(sid, { id, toolName: 'Edit', summary: `${path.split('/').pop()} 수정`, ago, input: { file_path: path }, impact: SAFE }, title)
+  const fail = (sid: string, activity: string) => Object.assign(staff.find((x) => x.id === sid)!, { status: 'error', activity, statusSince: now - 2 * min })
+  if (island === 'ask') editAsk('s4', 'isl-a1', 'docs/specs/remote-protocol-v2.md', 3, 'remote-protocol-v2.md 검토')
+  if (island === 'risky') ask('s10', { id: 'isl-a2', toolName: 'Bash', summary: 'rm -rf logs/2025', ago: 2, input: { command: 'rm -rf logs/2025' }, impact: { files: 'delete', external: 'none', money: 'none' }, waitReason: 'risky' })
+  if (island === 'question')
+    ask('s6', {
+      id: 'isl-q1',
+      toolName: 'AskUserQuestion',
+      summary: '펼친 카드 기본안을 어느 것으로 그릴까요?',
+      ago: 2,
+      questions: [
+        {
+          question: '펼친 카드 기본안을 어느 것으로 그릴까요?',
+          header: '기본안',
+          multiSelect: false,
+          options: [
+            { label: 'A안 — 직원 목록만', description: '' },
+            { label: 'B안 — 위에 처리할 결재, 아래에 직원 목록', description: '결재가 있을 때 먼저 보이고, 직원 목록은 아래로 내려가요' },
+            { label: 'C안 — 요약 숫자와 최근 활동', description: '' },
+          ],
+        },
+      ],
+    })
+  if (island === 'question-many')
+    ask('s5', {
+      id: 'isl-q2',
+      toolName: 'AskUserQuestion',
+      summary: '다음 주 기획에서 무엇부터 할까요?',
+      ago: 2,
+      questions: [
+        {
+          question: '다음 주 기획에서 무엇부터 할까요?',
+          header: '우선순위',
+          multiSelect: false,
+          options: ['아일랜드 개발 마무리', '결재함 정리', '폰 알림 소리', '사용량 화면 개편', '처음 안내 다시 쓰기'].map((label) => ({ label, description: '' })),
+        },
+      ],
+    })
+  if (island === 'done') tasks.push({ ...task('isl-done', '아일랜드 시안 14장', 's6', 'review', 0, 'PC·폰, 밝음·어둠 · 검토 의견 2개 반영'), updatedAt: now + 1_500 }) // 앱을 켠 뒤 끝난 일이어야 한 줄 알림으로 늘어난다
+  if (island === 'error' || island === 'many') fail('s10', '사용량 계산 중 인터넷 연결이 끊겼어요')
+  if (island === 'usage80' || island === 'usage95')
+    snapshot.planUsage = [{ type: 'five_hour', percent: island === 'usage80' ? 82 : 96, resetsAt: now + 2 * 3600_000, status: 'allowed_warning', updatedAt: now }, ...snapshot.planUsage.filter((u) => u.type !== 'five_hour')] as OfficeSnapshot['planUsage']
+  if (island === 'many') {
+    editAsk('s4', 'isl-m1', 'docs/specs/remote-protocol-v2.md', 6, 'remote-protocol-v2.md 검토')
+    ask('s7', { id: 'isl-m2', toolName: 'Write', summary: 'island.spec.ts 쓰기', ago: 4, input: { file_path: 'tests/island.spec.ts' }, impact: SAFE }, '아일랜드 시험 쓰기')
+    editAsk('s3', 'isl-m3', 'docs/island-card.md', 1, '펼친 카드 설계안 쓰기')
+  }
+  snapshot.tasks = tasks as OfficeSnapshot['tasks']
+  snapshot.autoApprove = { ...snapshot.autoApprove, config: { mode: 'off' }, isActive: false } as OfficeSnapshot['autoApprove']
+}
+/** 가짜 결재 처리: 그 결재를 빼고, 남은 결재가 없으면 직원은 다시 일하는 중 */
+const settleApproval = (approvalId: string) => {
+  const s = staff.find((x) => x.approvals.some((a) => a.id === approvalId))
+  if (!s) return false
+  s.approvals = s.approvals.filter((a) => a.id !== approvalId)
+  if (!s.approvals.length) Object.assign(s, { status: 'working', statusSince: Date.now() })
+  pushSnapshot()
+  return true
+}
+
 const pushSnapshot = () => setTimeout(() => port.onmessage?.({ data: JSON.stringify({ type: 'event', name: 'snapshot', data: { ...snapshot } }) }), 60)
 /** ?rw=1 기획 멈추기·이어서 진행·그만두기: PC(office.ts)처럼 카드를 바꾸고 새 스냅샷을 보낸다 */
 const editPlan = (id: string, edit: (card: OfficeSnapshot['tasks'][number], kids: OfficeSnapshot['tasks']) => void) => {
@@ -708,11 +794,33 @@ const presetQuit = () => {
 
 const impl: Record<string, (...args: never[]) => unknown> = {
   snapshot: () => snapshot,
-  stopTask: (id: string) =>
-    editPlan(id, (card, kids) => {
+  decide: (approvalId: string) => settleApproval(approvalId),
+  answerQuestion: (approvalId: string) => settleApproval(approvalId),
+  // 일 멈추기: 직원은 쉬는 중 (결재도 함께 사라진다)
+  interrupt: (staffId: string) => {
+    const s = staff.find((x) => x.id === staffId)
+    if (!s) return
+    Object.assign(s, { status: 'idle', activity: '', approvals: [], statusSince: Date.now() })
+    pushSnapshot()
+  },
+  updateTask: (id: string, patch: Partial<OfficeSnapshot['tasks'][number]>) => {
+    snapshot.tasks = snapshot.tasks.map((x) => (x.id === id ? { ...x, ...patch, updatedAt: Date.now() } : x))
+    pushSnapshot()
+  },
+  // 기획 카드면 멈추기(isPaused), 그냥 업무면 할 일로 돌리고 담당 직원은 쉬는 중
+  stopTask: (id: string) => {
+    const card = snapshot.tasks.find((x) => x.id === id)
+    if (card && !card.plan) {
+      snapshot.tasks = snapshot.tasks.map((x) => (x.id === id ? { ...x, status: 'todo', updatedAt: Date.now() } : x))
+      const s = staff.find((x) => x.id === card.assigneeId)
+      if (s) Object.assign(s, { status: 'idle', activity: '', approvals: [], statusSince: Date.now() })
+      return pushSnapshot()
+    }
+    return editPlan(id, (card, kids) => {
       card.plan = { ...card.plan!, isPaused: true }
       for (const k of kids) if (k.status === 'doing') k.status = 'todo'
-    }),
+    })
+  },
   resumePlan: (id: string) =>
     editPlan(id, (card, kids) => {
       card.plan = { ...card.plan!, isPaused: false }
