@@ -38,6 +38,7 @@ import { ApprovalSummary } from './ApprovalSummary'
 import { AlwaysApproveButton } from './AutoApprove'
 import { ChatSearch, DeliveryLine, PlanNotice, ReplyBar, ReplyQuote, ReportCard, ReservationCards, StepReportCard, ReserveMenu, reservationInput, RoomCard, useBubbleMenu, useFindShortcut, useSearchHighlight } from './ChatExtras'
 import { firstUnread, roomKey, seenOf } from '@shared/chatUnread'
+import { continuesRun } from '@shared/chatRun'
 import { DuoIcon, IconText } from '@/components/duo-icon'
 import { splitLeadingIcon } from '@shared/iconText'
 import { useChatGroups, useChatRoom, useRoomListPref, useRoomPeople } from './chatRoomHooks'
@@ -519,6 +520,8 @@ export function MessageList({
   // 새 메시지: 줄을 차지하지 않고 목록 맨 아래 가운데에 떠 있는 버튼 (시안 chat-new)
   const isAway = !scroll.isNear
   let lastDay = ''
+  // 연속 메시지 묶기: 바로 앞 글(시스템 줄·방 요약·날짜선·구분선이 끼면 끊긴다)
+  let prevMsg: ChatMessage | null = null
   return (
     <div className="relative flex min-h-0 flex-1 flex-col">
       {/* 짧은 대화는 입력 줄 바로 위에 모인다 (시안 .room-scroll column-reverse) — 목록을 아래로 밀고, 길어지면 그대로 스크롤. 빈 방 인사는 가운데 */}
@@ -536,6 +539,7 @@ export function MessageList({
               const info = findRoom(line.room, teams, labs, groups)
               const parsed = parseRoom(line.room)?.kind
               const kind = !parsed || parsed === 'quick' ? 'team' : parsed
+              prevMsg = null
               return <RoomSummary key={`room:${line.room}:${line.firstId}`} info={info} kind={kind} count={line.count} onOpen={info ? () => setChatRoom(line.room) : undefined} />
             }
             const m = line.message
@@ -543,8 +547,12 @@ export function MessageList({
             const day = dayOf(m.ts)
             const isNewDay = day !== lastDay
             lastDay = day
+            // 예약으로 보낸 글·연습 글은 머리줄에 표시가 있어 새 묶음으로
+            const isContinued = !isNewDay && divider?.id !== m.id && m.from !== OFFICE_SENDER && !m.scheduled && continuesRun(prevMsg, m) && Boolean(prevMsg?.isPractice) === Boolean(m.isPractice)
+            prevMsg = m.from === OFFICE_SENDER ? null : m
             return (
-              <div key={m.id} data-chat-id={m.id} className={cn('flex flex-col gap-3.5 rounded-2xl transition-shadow', m.ts > opened.at && 'mo-rise', flashId === m.id && 'ring-primary/70 ring-offset-background ring-2 ring-offset-4')}>
+              // 묶음 안 글은 위 글과 4px만 띄운다 (목록 간격 14px - 10px)
+              <div key={m.id} data-chat-id={m.id} className={cn('flex flex-col gap-3.5 rounded-2xl transition-shadow', isContinued && '-mt-2.5', m.ts > opened.at && 'mo-rise', flashId === m.id && 'ring-primary/70 ring-offset-background ring-2 ring-offset-4')}>
                 {isNewDay && <span className="bg-fill text-muted-foreground self-center rounded-full px-2.5 py-0.5 text-xs leading-[18px] max-md:text-sm">{dayLabel(m.ts)}</span>}
                 {divider?.id === m.id && (
                   <div className="text-err before:bg-err/40 after:bg-err/40 flex items-center gap-2 text-[11px] before:h-px before:flex-1 after:h-px after:flex-1 max-md:text-sm">{t('chat.unread.divider', { count: divider.count })}</div>
@@ -561,6 +569,7 @@ export function MessageList({
                   mentions={mentions}
                   onSelect={select}
                   canReply={!isQuick}
+                  isContinued={isContinued}
                 />
               </div>
             )
@@ -746,6 +755,7 @@ const Bubble = memo(function Bubble({
   mentions,
   onSelect,
   canReply,
+  isContinued,
 }: {
   message: ChatMessage
   senderId: string | undefined
@@ -759,6 +769,8 @@ const Bubble = memo(function Bubble({
   onSelect: (id: string) => void
   /** 답장 줄이 있는 입력칸(단체방)인지 — 빠른 대화는 복사만 */
   canReply: boolean
+  /** 같은 사람이 이어 보낸 글: 프로필·이름·시간 없이 말풍선만 (시간은 PC에서 마우스를 올리면) */
+  isContinued: boolean
 }) {
   const isMe = m.from === 'me'
   const plugins = useMemo(() => [remarkMentions(mentions)], [mentions])
@@ -776,7 +788,7 @@ const Bubble = memo(function Bubble({
     </div>
   ) : null
   const bubble = (
-    <div {...bubbleMenu.pressProps} className={cn('group selectable relative max-w-full min-w-0 px-3 py-2 text-sm leading-[22px] [overflow-wrap:anywhere] max-md:text-base max-md:leading-6', PRESS_SURFACE_CLASS, isMe ? 'bubble-me bg-sel rounded-[18px_4px_18px_18px] whitespace-pre-wrap' : 'bg-fill rounded-[4px_18px_18px_18px]')}>
+    <div {...bubbleMenu.pressProps} className={cn('group selectable relative max-w-full min-w-0 px-3 py-2 text-sm leading-[22px] [overflow-wrap:anywhere] max-md:text-base max-md:leading-6', PRESS_SURFACE_CLASS, isMe ? 'bubble-me bg-sel whitespace-pre-wrap' : 'bg-fill', isContinued ? 'rounded-[18px]' : isMe ? 'rounded-[18px_4px_18px_18px]' : 'rounded-[4px_18px_18px_18px]')}>
       {bubbleMenu.menu}
       {m.replyTo && <ReplyQuote reply={m.replyTo} isMe={false} />}
       {text}
@@ -802,11 +814,16 @@ const Bubble = memo(function Bubble({
   ) : (
     bubble
   )
+  // 묶음 안 글의 시간: 폰엔 없고 PC에서 마우스를 올리거나 안에 초점이 있을 때만
+  const hoverTime = isContinued && <span className="text-muted-foreground shrink-0 text-[11px] leading-[22px] opacity-0 transition-opacity group-focus-within/run:opacity-100 group-hover/run:opacity-100 max-md:hidden">{hhmm(m.ts)}</span>
   return (
     // w-full: 내 줄은 ml-auto라 내용 폭을 따르는데, 한 줄 말줄임(답장 인용)·긴 주소가 그 폭을 640까지 키워 좁은 방에서 가로로 넘쳤다
-    <div className={cn('flex w-full max-w-[640px] min-w-0 items-start gap-2.5 max-md:max-w-[92%]', isMe && 'ml-auto justify-end')} data-tour={m.isPractice && m.isReport ? 'tut-report' : undefined}>
+    <div className={cn('group/run flex w-full max-w-[640px] min-w-0 items-start gap-2.5 max-md:max-w-[92%]', isMe && 'ml-auto justify-end')} data-tour={m.isPractice && m.isReport ? 'tut-report' : undefined}>
       {!isMe &&
-        (isQuickStaff ? (
+        (isContinued ? (
+          // 프로필 자리(36px)는 비워 줄을 맞추고, 그 자리 아래쪽에 시간
+          <span className="flex w-9 shrink-0 justify-center self-stretch items-end">{hoverTime}</span>
+        ) : isQuickStaff ? (
           <span aria-hidden className="bg-sel text-primary inline-flex size-9 shrink-0 items-center justify-center rounded-full">
             <DuoIcon name="new" size={18} />
           </span>
@@ -816,18 +833,28 @@ const Bubble = memo(function Bubble({
           </button>
         ))}
       <div className={cn('flex min-w-0 flex-1 flex-col items-start gap-1.5', isMe && 'items-end')}>
-        <div className="text-muted-foreground flex flex-wrap items-center gap-1.5 text-xs leading-[18px] max-md:text-sm">
-          <b className="text-foreground text-[13px] font-bold max-md:text-[15px]">{isMe ? t('talk.me') : senderName}</b>
-          {isLead && <span className="bg-sel text-primary-press inline-flex h-5 items-center rounded-full px-2 text-[11px] font-bold max-md:text-xs">{t('talk.lead')}</span>}
-          {m.isPractice && <PracticeBadge />}
-          {m.scheduled && (
-            <span className="text-primary">
-              <IconText text={t(m.scheduled.kind === 'once' ? 'chat.reserve.sentOnce' : 'chat.reserve.sentRepeat')} size={12} />
-            </span>
-          )}
-          <span>{hhmm(m.ts)}</span>
-        </div>
-        {content}
+        {!isContinued && (
+          <div className="text-muted-foreground flex flex-wrap items-center gap-1.5 text-xs leading-[18px] max-md:text-sm">
+            <b className="text-foreground text-[13px] font-bold max-md:text-[15px]">{isMe ? t('talk.me') : senderName}</b>
+            {isLead && <span className="bg-sel text-primary-press inline-flex h-5 items-center rounded-full px-2 text-[11px] font-bold max-md:text-xs">{t('talk.lead')}</span>}
+            {m.isPractice && <PracticeBadge />}
+            {m.scheduled && (
+              <span className="text-primary">
+                <IconText text={t(m.scheduled.kind === 'once' ? 'chat.reserve.sentOnce' : 'chat.reserve.sentRepeat')} size={12} />
+              </span>
+            )}
+            <span>{hhmm(m.ts)}</span>
+          </div>
+        )}
+        {isMe && isContinued ? (
+          // 내 글은 말풍선 왼쪽에 시간
+          <div className="flex w-full min-w-0 items-end justify-end gap-1.5">
+            {hoverTime}
+            {content}
+          </div>
+        ) : (
+          content
+        )}
         {isMe && <DeliveryLine message={m} />}
       </div>
       {content === bubble && bubbleMenu.sheet}

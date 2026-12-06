@@ -165,7 +165,7 @@ function BubbleMenu({ message: m, isMe, canReply, menuRef }: { message: ChatMess
     })
   }
   return (
-    <div ref={menuRef} className={cn('bg-popover absolute -top-3 z-10 hidden gap-0.5 rounded-md border p-0.5 shadow-md group-hover:flex group-focus-within:flex phone:hidden!', isMe ? 'left-0 -translate-x-2' : 'right-0 translate-x-2')}>
+    <div ref={menuRef} className={cn('bg-popover absolute -top-3 z-10 hidden w-max gap-0.5 whitespace-nowrap rounded-md border p-0.5 shadow-md group-hover:flex group-focus-within:flex phone:hidden!', isMe ? 'left-0 -translate-x-2' : 'right-0 translate-x-2')}>
       {canReply && (
         <button type="button" onClick={() => replyTo(m.id)} className="hover:bg-accent text-foreground flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px]">
           <ReplyIcon className="size-3" /> {t('chat.reply.action')}

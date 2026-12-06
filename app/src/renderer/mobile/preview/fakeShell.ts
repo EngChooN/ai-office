@@ -1,7 +1,7 @@
 // 개발 미리보기 전용 가짜 안드로이드 셸: OfficeBridge 계약(docs/specs/android-bridge.md)대로 답하고, 사무실은 고정 데이터
 // 실제 어댑터(remoteOffice.ts)·폰 틀을 그대로 거치므로 pc_only·confirm_required·첨부 올리기도 브라우저에서 확인할 수 있다
 // 앱(dist-mobile)에는 들어가지 않는다 — mobile-preview.html만 이 파일을 쓴다
-// 주소 쿼리: view=board · select=s4 · hire=1 · more=1 · banner=reconnecting|closed · work=1 · pc=old(hello·칸 배치를 모르는 예전 PC) · decor=1(꾸미기 서랍에 가구, 놓기·옮기기·넣기 응답) · xp=28000(회사 경험치 — 개편 안내 확인용) · ws=1(상태 보드: 대표 응답 대기·재검토 필요 카드) · kinds=1(개발팀 방 끝에 답·중간 보고·완료 보고, room=t1과 함께) · rail=1(접은 방 목록 띠: 방마다 안 읽은 글·결재 기다림)
+// 주소 쿼리: view=board · select=s4 · hire=1 · more=1 · banner=reconnecting|closed · work=1 · pc=old(hello·칸 배치를 모르는 예전 PC) · decor=1(꾸미기 서랍에 가구, 놓기·옮기기·넣기 응답) · xp=28000(회사 경험치 — 개편 안내 확인용) · ws=1(상태 보드: 대표 응답 대기·재검토 필요 카드) · kinds=1(개발팀 방 끝에 답·중간 보고·완료 보고, room=t1과 함께) · rail=1(접은 방 목록 띠: 방마다 안 읽은 글·결재 기다림) · runs=1(연속 메시지 묶기: 개발팀 방 room=t1·직원 기록)
 
 import { APP_VERSION } from '@/lib/changelog'
 import { companyFromXp, DEFAULT_EQUIPMENT, DEFAULT_SETTINGS, type ChatMessage, type OfficeSnapshot, type Staff } from '@shared/types'
@@ -9,6 +9,7 @@ import type { GridItem, SeatSetPart } from '@shared/iso/furniture'
 import type { KnowledgeEntry, KnowledgeInput } from '@shared/knowledge'
 import { summarizeChanges } from '@shared/changeSummary'
 import { LANGS, t, type Lang } from '@shared/i18n'
+import { OFFICE_SENDER } from '@shared/mention'
 import { sanitizeUi } from '@shared/uiTheme'
 import { demoApprovalId, DEMO_CHAT, DEMO_EQUIPMENT, DEMO_EXTERNAL, DEMO_LAB, DEMO_LIVE, DEMO_MEETING, DEMO_PLAN_USAGE, DEMO_STAFF, DEMO_TASKS, DEMO_TEAMS } from './demoData'
 
@@ -597,6 +598,32 @@ if (params.get('group') === '1') {
   snapshot.chatGroups = [{ id: 'g1', name: { ko: '출시 준비 합동 단체방', en: 'Launch prep joint room', ja: 'リリース準備合同ルーム', zh: '发布准备联合群' }[demo ?? 'ko'], color: '#e07a5f', teamIds: snapshot.teams.map((tm) => tm.id), labIds: snapshot.labs.map((lb) => lb.id) }]
 }
 
+// runs=1: 개발팀 방(room 't1')에 말풍선 묶음 확인용 대화 (12-06) — 같은 사람 연속·끼어들기·5분 넘게 벌어짐·묶음 안 완료 보고·시스템 줄·내 연속(답장 인용)·결재 카드 뒤 일반 글.
+// 직원A 최가독(s3) · 직원B 한리뷰(s4, 결재 a1 대기 중). 여는 법: ?runs=1&view=chat&room=t1
+if (params.get('runs') === '1' && !demo) {
+  const base = new Date(now)
+  base.setHours(10, 0, 0, 0)
+  if (base.getTime() > now - 20 * min) base.setDate(base.getDate() - 1)
+  const at = (m: number) => base.getTime() + m * min
+  const doc = { id: 'grp-doc', name: '입력줄-유리-정리.pdf', path: '', mime: 'application/pdf', size: 245_000 }
+  const first = '입력줄 유리 효과를 정리했어요. 밝음·어둠 두 테마에서 글자 대비를 다시 쟀고, 둘 다 4.5:1을 넘어요.'
+  chat.push(
+    { id: 501, ts: at(0), from: 's3', room: 't1', text: first },
+    { id: 502, ts: at(1), from: 's3', room: 't1', text: '폰도 같아요.' },
+    { id: 503, ts: at(2), from: 's3', room: 't1', text: '잰 값과 화면 캡처를 문서로 묶었어요.', attachments: [doc] },
+    { id: 504, ts: at(3), from: 's4', room: 't1', text: '잠깐만요, 어둠 테마 캡처도 같이 넣어 주세요.' },
+    { id: 505, ts: at(4), from: 's3', room: 't1', text: '네, 지금 찍어서 넣을게요.' },
+    { id: 506, ts: at(11), from: 's3', room: 't1', text: '어둠 테마 캡처 넣었어요. 문서도 새로 올렸어요.' },
+    { id: 507, ts: at(12), from: 's3', room: 't1', isReport: true, reportKind: 'final', taskId: 'k4', text: '입력줄 유리 정리를 마쳤어요.\n밝음·어둠 캡처와 대비 값이 문서에 들어 있어요.\n확인 부탁드려요.' },
+    { id: 508, ts: at(13), from: OFFICE_SENDER, room: 't1', text: '최가독님이 업무를 마쳤어요' },
+    { id: 509, ts: at(14), from: 'me', room: 't1', text: '수고했어요!' },
+    { id: 510, ts: at(14), from: 'me', room: 't1', text: '이 값은 폰 작은 화면에서도 같은가요?', replyTo: { id: 501, from: 's3', text: first } },
+    { id: 511, ts: at(15), from: 'me', room: 't1', text: '@한리뷰 리뷰도 부탁해요' },
+    { id: 512, ts: at(16), from: 's4', room: 't1', text: '파일 수정 결재를 기다려요.', approval: { id: 'a1' } } as unknown as ChatMessage,
+    { id: 513, ts: at(16), from: 's4', room: 't1', text: '결재해 주시면 바로 리뷰 시작할게요.' },
+  )
+}
+
 // ws=1: 상태 보드 확인용 — 진행 중 앞 두 장은 대표 응답 대기(3시간 5분·42분), 검토·완료 카드 하나씩 '재검토 필요'
 const WS_COMMIT = 'a'.repeat(40)
 const wsReReviews: Record<string, 'needed'> = {}
@@ -737,6 +764,17 @@ const impl: Record<string, (...args: never[]) => unknown> = {
         ? [
             { id: 3, staffId: id, ts: now - 8 * min, type: 'reply', text: '캡처했어요.', attachments: [{ id: demoPhoto('직원 화면 1', 780, 1688, '#a8d8ff', '#ffe0b3'), name: '캡처-1.png', path: '', mime: 'image/png', size: 1 }] },
             { id: 4, staffId: id, ts: now - 6 * min, type: 'reply', text: '하나 더요.', attachments: [{ id: demoPhoto('직원 화면 2', 2800, 1800, '#d9c9ff', '#c9ffe6'), name: '캡처-2.png', path: '', mime: 'image/png', size: 1 }] },
+          ]
+        : []),
+      // runs=1: 연속 메시지 묶기 — 내 지시 2개 연속 · 직원 답 2개 연속 · 일 기록 줄이 끼면 끊김 · 5분 넘게 벌어지면 끊김
+      ...(params.get('runs') === '1'
+        ? [
+            { id: 11, staffId: id, ts: now - 5 * min, type: 'instruction', text: '폰 화면도 같이 봐 주세요' },
+            { id: 12, staffId: id, ts: now - 5 * min, type: 'instruction', text: '어둠 테마도요' },
+            { id: 13, staffId: id, ts: now - 4 * min, type: 'reply', text: '네, 둘 다 볼게요.' },
+            { id: 14, staffId: id, ts: now - 4 * min, type: 'reply', text: '먼저 폰부터 찍어요.' },
+            { id: 15, staffId: id, ts: now - 3 * min, type: 'tool', text: 'Bash: npm run build' },
+            { id: 16, staffId: id, ts: now - 2 * min, type: 'reply', text: '빌드했어요. 캡처를 붙일게요.' },
           ]
         : []),
     ],

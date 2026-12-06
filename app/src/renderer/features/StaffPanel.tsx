@@ -47,6 +47,7 @@ import { ApprovalTab, dayLabel } from './ApprovalTab'
 import { STAFF_PANEL_TAB_LABEL, type StaffPanelTab } from './navGroups'
 import { useStaffRecord, type OlderState } from './useStaffRecord'
 import { dayStarts } from '@shared/recordLogs'
+import { continuesRun } from '@shared/chatRun'
 import { DuoIcon, IconText } from '@/components/duo-icon'
 import { PopMenu, PopMenuItem } from '@/components/pop-menu'
 import { AdvDetails, Banner, BubbleSkeleton, Clamp, FailBox, LoadingNote, MoreDetails, PANE, StateBadge, ToneMark, type Tone } from './staffPanel/parts'
@@ -232,39 +233,72 @@ export function StaffPanel() {
 
 const logKey = (l: LogEntry) => `${l.id}-${l.ts}`
 
+/** 연속 메시지 묶기: 내 지시끼리·직원 답끼리 5분 안에 이어지면 묶는다. 일 기록 줄·날짜선은 끊는다 (logKey 모음) */
+function continuedKeys(logs: readonly LogEntry[], dayStartIds: Set<number>) {
+  const keys = new Set<string>()
+  let prev: { from: string; ts: number } | null = null
+  for (const l of logs) {
+    const from = l.type === 'instruction' ? 'me' : l.type === 'reply' || l.type === 'result' ? 'staff' : null
+    if (!from) {
+      prev = null
+      continue
+    }
+    const cur = { from, ts: l.ts }
+    if (!dayStartIds.has(l.id) && continuesRun(prev, cur)) keys.add(logKey(l))
+    prev = cur
+  }
+  return keys
+}
+
+/** 묶음 안 말풍선의 시간: PC에서 마우스를 올리거나 안에 초점이 있을 때만 (폰엔 없음) */
+function RunTime({ time }: { time: string }) {
+  return <span className="text-muted-foreground shrink-0 text-[11px] leading-[22px] tabular-nums opacity-0 transition-opacity group-focus-within/run:opacity-100 group-hover/run:opacity-100 phone:hidden">{time}</span>
+}
+
 /**
  * 기록 한 줄 (시안 대화방 말풍선): 내 지시 = 오른쪽 연파랑 말풍선, 직원 답·보고 = 얼굴 + 연회색 말풍선(보고는 3줄 넘으면 접음),
  * 도구·상태 같은 일 기록 = 얼굴 칸만큼 들인 작은 한 줄. 지시 입력 중에 다시 그려지지 않도록 한 줄씩 메모한다.
  * 긴 기록: 화면 밖 줄은 그리기·배치를 건너뛴다(content-visibility)
  */
-const LogItem = memo(function LogItem({ entry: l, name, avatar, teamId }: { entry: LogEntry; name: string; avatar: number; teamId: string | null }) {
+const LogItem = memo(function LogItem({ entry: l, name, avatar, teamId, isContinued = false }: { entry: LogEntry; name: string; avatar: number; teamId: string | null; isContinued?: boolean }) {
   const time = fmtDate(l.ts, HM)
   if (l.type === 'instruction')
     return (
-      <div className="ml-auto flex max-w-[min(560px,88%)] min-w-0 flex-col items-end [contain-intrinsic-size:auto_4em] [content-visibility:auto]">
-        <div className="text-muted-foreground mb-1 flex items-center gap-2 text-xs leading-[18px] phone:text-sm">
-          <span className="tabular-nums">{time}</span>
-          <b className="text-foreground font-semibold">{t('v2staff.me')}</b>
+      // 묶음 안 글은 위 글과 4px만 띄운다 (목록 간격 16px - 12px)
+      <div className={cn('group/run ml-auto flex max-w-[min(560px,88%)] min-w-0 flex-col items-end [contain-intrinsic-size:auto_4em] [content-visibility:auto]', isContinued && '-mt-3 [contain-intrinsic-size:auto_3em]')}>
+        {!isContinued && (
+          <div className="text-muted-foreground mb-1 flex items-center gap-2 text-xs leading-[18px] phone:text-sm">
+            <span className="tabular-nums">{time}</span>
+            <b className="text-foreground font-semibold">{t('v2staff.me')}</b>
+          </div>
+        )}
+        <div className="flex min-w-0 items-end justify-end gap-1.5">
+          {isContinued && <RunTime time={time} />}
+          <CopyMenuBubble text={l.text} className={cn('bg-(--sel) text-foreground selectable min-w-0 rounded-[18px] px-3 py-2 text-sm leading-[22px] [overflow-wrap:anywhere] phone:text-base phone:leading-6', !isContinued && 'rounded-tr-[4px]')}>
+            <InstructionBody text={l.text} />
+            <AttachmentView attachments={l.attachments} size="sm" />
+          </CopyMenuBubble>
         </div>
-        <CopyMenuBubble text={l.text} className="bg-(--sel) text-foreground selectable min-w-0 rounded-[18px] rounded-tr-[4px] px-3 py-2 text-sm leading-[22px] [overflow-wrap:anywhere] phone:text-base phone:leading-6">
-          <InstructionBody text={l.text} />
-          <AttachmentView attachments={l.attachments} size="sm" />
-        </CopyMenuBubble>
       </div>
     )
   if (l.type === 'reply' || l.type === 'result')
     return (
-      <div className="flex max-w-[min(560px,92%)] min-w-0 flex-col [contain-intrinsic-size:auto_5em] [content-visibility:auto]">
-        <div className="text-muted-foreground mb-1 flex items-center gap-2 text-xs leading-[18px] phone:text-sm">
-          <Avatar avatar={avatar} name={name} teamId={teamId} className="size-6" />
-          <b className="text-foreground font-semibold">{name}</b>
-          <span className="tabular-nums">{time}</span>
+      <div className={cn('group/run flex max-w-[min(560px,92%)] min-w-0 flex-col [contain-intrinsic-size:auto_5em] [content-visibility:auto]', isContinued && '-mt-3 [contain-intrinsic-size:auto_4em]')}>
+        {!isContinued && (
+          <div className="text-muted-foreground mb-1 flex items-center gap-2 text-xs leading-[18px] phone:text-sm">
+            <Avatar avatar={avatar} name={name} teamId={teamId} className="size-6" />
+            <b className="text-foreground font-semibold">{name}</b>
+            <span className="tabular-nums">{time}</span>
+          </div>
+        )}
+        <div className="flex min-w-0 items-end gap-1.5">
+          <CopyMenuBubble text={l.text} className={cn('bg-(--fill) selectable min-w-0 rounded-[18px] px-3 py-2 text-sm leading-[22px] [overflow-wrap:anywhere] phone:text-base phone:leading-6', !isContinued && 'rounded-tl-[4px]')}>
+            <Clamp lines={l.type === 'result' ? 3 : 8}>
+              <Markdown>{l.text}</Markdown>
+            </Clamp>
+          </CopyMenuBubble>
+          {isContinued && <RunTime time={time} />}
         </div>
-        <CopyMenuBubble text={l.text} className="bg-(--fill) selectable min-w-0 rounded-[18px] rounded-tl-[4px] px-3 py-2 text-sm leading-[22px] [overflow-wrap:anywhere] phone:text-base phone:leading-6">
-          <Clamp lines={l.type === 'result' ? 3 : 8}>
-            <Markdown>{l.text}</Markdown>
-          </Clamp>
-        </CopyMenuBubble>
         {l.attachments && l.attachments.length > 0 && (
           <div className="mt-2">
             <AttachmentView attachments={l.attachments} size="sm" />
@@ -731,6 +765,7 @@ function PanelBody({ staff, width, onResize }: { staff: Staff; width: number; on
   // 직원을 바꾸면 패널째 새로 그려져(key) 바닥에서 시작한다
   const logScroll = useStickToBottom(shownLogs, logKey, `${tab}:${isConversationOnly}`)
   const dayStartIds = useMemo(() => dayStarts(shownLogs), [shownLogs])
+  const continued = useMemo(() => continuedKeys(shownLogs, dayStartIds), [shownLogs, dayStartIds])
   const stickRef = logScroll.ref
   const setLogScrollEl = useCallback(
     (el: HTMLDivElement | null) => {
@@ -1066,7 +1101,7 @@ function PanelBody({ staff, width, onResize }: { staff: Staff; width: number; on
                         {shownLogs.map((l) => (
                           <Fragment key={logKey(l)}>
                             {dayStartIds.has(l.id) && <DayDivider ts={l.ts} />}
-                            <LogItem entry={l} name={staff.name} avatar={staff.avatar} teamId={staff.teamId} />
+                            <LogItem entry={l} name={staff.name} avatar={staff.avatar} teamId={staff.teamId} isContinued={continued.has(logKey(l))} />
                           </Fragment>
                         ))}
                       </ViewerListContext.Provider>

@@ -25,6 +25,7 @@ import { SearchField, useSearchHighlight } from '../ChatExtras'
 import { Banner, Clamp } from '../staffPanel/parts'
 import { CopyMenuBubble } from '../talkKit'
 import { TypingDots } from '@/components/typing-dots'
+import { continuesRun } from '@shared/chatRun'
 
 // 비서 대화: 대화방 말풍선·입력줄과 같은 모양 (시안 secretary.js .bub · R.roomInput). 비서 화면과 ⌘K 빠른 창이 함께 쓴다
 
@@ -138,7 +139,13 @@ function Who({ isMe, ts }: { isMe?: boolean; ts: number }) {
   )
 }
 
-export const SecretaryBubble = memo(function SecretaryBubble({ message: m, onRetry }: { message: SecretaryMessage; onRetry?: () => void }) {
+/** 묶음 안 말풍선의 시간: PC에서 마우스를 올리거나 안에 초점이 있을 때만 (폰엔 없음) */
+function RunTime({ ts }: { ts: number }) {
+  return <span className="text-muted-foreground shrink-0 text-[11px] leading-[22px] tabular-nums opacity-0 transition-opacity group-focus-within/run:opacity-100 group-hover/run:opacity-100 phone:hidden">{timeText(ts)}</span>
+}
+
+/** isContinued: 같은 쪽이 이어 말한 글 — 얼굴·이름·시각 줄 없이 말풍선만 (연속 메시지 묶기) */
+export const SecretaryBubble = memo(function SecretaryBubble({ message: m, onRetry, isContinued = false }: { message: SecretaryMessage; onRetry?: () => void; isContinued?: boolean }) {
   if (m.role === 'notice')
     return (
       <div className="flex flex-col items-center gap-1.5">
@@ -146,16 +153,14 @@ export const SecretaryBubble = memo(function SecretaryBubble({ message: m, onRet
         {m.resume && <ResumeButton noticeId={m.id} />}
       </div>
     )
-  if (m.role === 'me') return <MyBubble message={m} />
+  if (m.role === 'me') return <MyBubble message={m} isContinued={isContinued} />
   const hasBox = Boolean(m.card || m.approvalIds)
-  return (
-    <div className={cn('flex min-w-0 flex-col', hasBox ? 'w-full' : 'max-w-[min(560px,92%)]')}>
-      <Who ts={m.ts} />
-      {(m.text.trim() || m.isError) && (
+  const bubble = (m.text.trim() || m.isError) && (
         <CopyMenuBubble
           text={m.isError ? '' : m.text}
           className={cn(
-            'selectable min-w-0 self-start rounded-[18px] rounded-tl-[4px] px-3 py-2 text-sm leading-[22px] [overflow-wrap:anywhere] phone:text-base phone:leading-6',
+            'selectable min-w-0 self-start rounded-[18px] px-3 py-2 text-sm leading-[22px] [overflow-wrap:anywhere] phone:text-base phone:leading-6',
+            !isContinued && 'rounded-tl-[4px]',
             m.isError ? 'bg-(--err-bg) text-foreground' : 'bg-(--fill)',
             hasBox && 'max-w-[min(560px,92%)]',
           )}
@@ -178,6 +183,17 @@ export const SecretaryBubble = memo(function SecretaryBubble({ message: m, onRet
             </Clamp>
           )}
         </CopyMenuBubble>
+      )
+  return (
+    <div className={cn('flex min-w-0 flex-col', hasBox ? 'w-full' : 'max-w-[min(560px,92%)]')}>
+      {!isContinued && <Who ts={m.ts} />}
+      {bubble && isContinued ? (
+        <div className="flex min-w-0 items-end gap-1.5">
+          {bubble}
+          <RunTime ts={m.ts} />
+        </div>
+      ) : (
+        bubble
       )}
       {m.approvalIds ? (
         <ApprovalCards ids={m.approvalIds} />
@@ -194,12 +210,20 @@ export const SecretaryBubble = memo(function SecretaryBubble({ message: m, onRet
 })
 
 /** 내 말풍선: 차례를 기다리는 동안은 흐리게 + '차례 기다림 · n번째' 줄 */
-function MyBubble({ message: m }: { message: SecretaryMessage }) {
+function MyBubble({ message: m, isContinued }: { message: SecretaryMessage; isContinued: boolean }) {
   const isQueued = useQueuePosition(m.id) > 0
+  const bubble = m.text.trim() && <CopyMenuBubble text={m.text} className={cn('bg-(--sel) text-foreground selectable min-w-0 rounded-[18px] px-3 py-2 text-sm leading-[22px] whitespace-pre-wrap [overflow-wrap:anywhere] phone:text-base phone:leading-6', !isContinued && 'rounded-tr-[4px]', isQueued && 'opacity-60')}>{m.text}</CopyMenuBubble>
   return (
     <div className="ml-auto flex max-w-[min(560px,88%)] min-w-0 flex-col items-end">
-      <Who isMe ts={m.ts} />
-      {m.text.trim() && <CopyMenuBubble text={m.text} className={cn('bg-(--sel) text-foreground selectable rounded-[18px] rounded-tr-[4px] px-3 py-2 text-sm leading-[22px] whitespace-pre-wrap [overflow-wrap:anywhere] phone:text-base phone:leading-6', isQueued && 'opacity-60')}>{m.text}</CopyMenuBubble>}
+      {!isContinued && <Who isMe ts={m.ts} />}
+      {bubble && isContinued ? (
+        <div className="flex min-w-0 items-end justify-end gap-1.5">
+          <RunTime ts={m.ts} />
+          {bubble}
+        </div>
+      ) : (
+        bubble
+      )}
       {/* 붙인 파일 (단체방·빠른 대화와 같은 첨부 보기) */}
       {m.attachments?.length ? (
         <div className={cn('mt-1.5 flex justify-end', isQueued && 'opacity-60')}>
@@ -283,13 +307,28 @@ export function SecretaryMessages({ since, className, empty, searchQuery = '', f
   }, [focus, box])
   const lastMine = [...messages].reverse().find((m) => m.role === 'me')
   const retry = lastMine ? () => void window.office.secretaryAsk(lastMine.text, lastMine.attachments) : undefined
+  // 연속 메시지 묶기: 내 말·비서 말이 5분 안에 이어지면 묶는다. 안내 줄·오류 말풍선은 앞뒤를 끊는다
+  const continued = useMemo(() => {
+    const ids = new Set<number>()
+    let prev: SecretaryMessage | null = null
+    for (const m of shown) {
+      if (m.role === 'notice' || m.isError) {
+        prev = null
+        continue
+      }
+      if (continuesRun(prev && { from: prev.role, ts: prev.ts }, { from: m.role, ts: m.ts })) ids.add(m.id)
+      prev = m
+    }
+    return ids
+  }, [shown])
   if (shown.length === 0 && !isBusy) return <>{empty}</>
   return (
     <div ref={setBox} className={cn('flex flex-col gap-4', className)}>
       {summary && !since && <SummaryRow text={summary} from={summaryFrom} to={summaryTo} count={summaryCount} />}
       {shown.map((m) => (
-        <div key={m.id} data-secretary-id={m.id} className={cn('flex min-w-0 rounded-(--r-in) transition-shadow', m.ts > openedAt && 'mo-rise', flashId === m.id && 'ring-primary/70 ring-offset-background ring-2 ring-offset-4')}>
-          <SecretaryBubble message={m} onRetry={m.isError ? retry : undefined} />
+        // 묶음 안 글은 위 글과 4px만 띄운다 (목록 간격 16px - 12px)
+        <div key={m.id} data-secretary-id={m.id} className={cn('group/run flex min-w-0 rounded-(--r-in) transition-shadow', continued.has(m.id) && '-mt-3', m.ts > openedAt && 'mo-rise', flashId === m.id && 'ring-primary/70 ring-offset-background ring-2 ring-offset-4')}>
+          <SecretaryBubble message={m} onRetry={m.isError ? retry : undefined} isContinued={continued.has(m.id)} />
         </div>
       ))}
       {isBusy && (
