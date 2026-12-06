@@ -357,7 +357,7 @@ export function EquipmentTab({ staff, top }: { staff: Staff; top?: ReactNode }) 
 
       {/* 저장 줄은 아래에 붙어 있어 저장 버튼을 찾아 내려가지 않아도 된다 */}
       {isDirty && (
-        <div className="bg-card/95 sticky bottom-0 mt-auto flex items-center gap-3 border-t px-4 py-2.5 backdrop-blur phone:pb-[max(0.625rem,env(safe-area-inset-bottom))]">
+        <div className="bg-card sticky bottom-0 mt-auto flex items-center gap-3 border-t px-4 py-2.5 phone:pb-[max(0.625rem,env(safe-area-inset-bottom))]">
           <div className="min-w-0 flex-1 text-xs leading-[18px] phone:text-base phone:leading-6">
             <b className="block">{t('equipment.changed', { n: changed })}</b>
             <span className="text-muted-foreground">{t('equipment.saveNote')}</span>

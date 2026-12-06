@@ -29,7 +29,7 @@ function Empty() {
       <SecretaryFace className="size-12" />
       <h4 className="mt-3 mb-1 text-lg leading-[26px] font-bold">{t('secretary.empty.title')}</h4>
       <p className="text-muted-foreground text-sm leading-[22px] phone:text-base phone:leading-6">{t('v2sec.empty.desc')}</p>
-      <ExampleChips className="mt-4 justify-center" max={4} />
+      <ExampleChips className="mt-4 justify-center" />
     </div>
   )
 }
@@ -181,7 +181,6 @@ export function SecretaryPage() {
             <div className="flex shrink-0 flex-col gap-2 border-t px-3 pt-2 pb-3 phone:pb-3">
               {/* 한도 안내도 보내기 거절과 같은 띠 모양 (시안 error ③) */}
               {isLimited && <Banner tone="wait" title={t('v2sec.band.limited')} desc={t('secretary.limited')} />}
-              {hasMessages && <ExampleChips max={4} />}
               <SecretaryComposer draftKey="secretary:draft" disabled={isLoading} />
             </div>
           </section>

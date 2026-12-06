@@ -309,7 +309,7 @@ export function SchedulePage() {
                   </button>
                   {/* 스위치 + 켜짐/꺼짐 글자 (시안 .schedule-sw: 켜짐은 초록 트랙·초록 글자, 폰도 글자를 보인다) */}
                   <label className="text-muted-foreground phone:text-base flex shrink-0 items-center gap-2 py-3 pr-4 pl-2 text-xs font-semibold">
-                    <Switch checked={s.enabled} onCheckedChange={(v) => toggle(s, v)} aria-label={t('v3sched.switchLabel', { label: s.label })} className={cn(s.enabled && 'bg-(--ok)')} />
+                    <Switch checked={s.enabled} onCheckedChange={(v) => toggle(s, v)} aria-label={t('v3sched.switchLabel', { label: s.label })} className="[--sw-on-bg:var(--ok)] [--sw-on-solid:var(--ok)]" />
                     <span aria-hidden className={cn(s.enabled && 'text-(--ok)')}>{t(s.enabled ? 'v3sched.sw.on' : 'v3sched.sw.off')}</span>
                   </label>
                 </div>

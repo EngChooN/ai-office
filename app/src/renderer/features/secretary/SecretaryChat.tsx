@@ -58,23 +58,21 @@ export function useExampleQuestions() {
   ]
 }
 
-/** 예시 질문 칩 줄 (시안 .chiprow: 줄바꿈). max = 보일 칩 수 */
-export function ExampleChips({ className, onPick, max }: { className?: string; onPick?: () => void; max?: number }) {
-  const questions = useExampleQuestions().slice(0, max)
+/** 예시 질문 칩 4개 줄 (시안 .chiprow: 줄바꿈). 대화가 없을 때만 — 비서 첫 화면·빠른 비서 빈 화면.
+ *  대화 중 입력줄 위 칩은 12-06 대표 지적(공간 낭비)으로 없앴다 */
+export function ExampleChips({ className }: { className?: string }) {
+  const questions = useExampleQuestions().slice(0, 4)
   const isBusy = useOffice((s) => (s.secretary ?? EMPTY_SECRETARY).isBusy)
   return (
     <div role="group" aria-label={t('v2sec.quick.faq')} className={cn('flex flex-wrap gap-2', className)}>
       {questions.map((q) => (
-        // 입력창 위에 떠 있는 단추라 회색 칩 대신 유리 알약 (25절 4번) — 크기는 칩 그대로
+        // 처음 화면의 출발점 단추 — 유리 알약 (25절 4번), 크기는 칩 그대로
         <button
           key={q}
           type="button"
           disabled={isBusy}
           className="glass-field inline-flex h-auto min-h-9 max-w-full shrink-0 items-center rounded-(--r-pill) border-0 px-4 py-1.5 text-[13px] font-semibold whitespace-normal text-foreground focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-(--focus) focus-visible:outline-solid disabled:cursor-not-allowed disabled:text-muted-foreground phone:min-h-12 phone:text-base"
-          onClick={() => {
-            void window.office.secretaryAsk(q)
-            onPick?.()
-          }}
+          onClick={() => void window.office.secretaryAsk(q)}
         >
           {q}
         </button>

@@ -221,7 +221,7 @@ export function QuickSecretary() {
               // 비어 있을 때: 자주 묻는 것 칩 (시안엔 없지만 처음 쓰는 사람의 출발점으로 둔다)
               <div className="flex flex-col gap-2">
                 <span className="text-muted-foreground text-xs font-bold phone:text-base">{t('v2sec.quick.faq')}</span>
-                <ExampleChips max={4} />
+                <ExampleChips />
               </div>
             )}
             {hasTalk && (

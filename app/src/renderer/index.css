@@ -711,20 +711,8 @@ html[data-mode='dark'] .bg-primary.text-primary-foreground:not(:disabled, .bubbl
 /* 보내기 같은 주 버튼 = 파랑을 입힌 유리 */
 .glass-send:not(:disabled) { box-shadow: var(--lg-primary-edge); }
 .glass-send:disabled { background: var(--lg-bg); box-shadow: var(--lg-edge); color: var(--text-3); opacity: 1; }
-/* 떠 있는 입력줄 받침: 대화가 입력줄 뒤로 지나가며 아래로 갈수록 살짝 흐려진다 */
-.foot-float { position: absolute; left: 0; right: 0; bottom: 0; z-index: 10; isolation: isolate; }
-.foot-float::before {
-  content: '';
-  position: absolute;
-  inset: -12px 0 0;
-  z-index: -1;
-  pointer-events: none;
-  background: linear-gradient(transparent, color-mix(in srgb, var(--surface) 55%, transparent) 45%);
-  -webkit-backdrop-filter: blur(3px);
-  backdrop-filter: blur(3px);
-  -webkit-mask-image: linear-gradient(transparent, #000 40%);
-  mask-image: linear-gradient(transparent, #000 40%);
-}
+/* 떠 있는 입력줄: 받침 띠 없이 유리 입력칸·버튼만 대화 위에 뜬다 (12-06 대표 지적: 영역 흐림 띠 없애기) */
+.foot-float { position: absolute; left: 0; right: 0; bottom: 0; z-index: 10; }
 /* ===== 유리 넓히기 4곳 (12-06 24절) — 같은 B안 유리를 떠 있는 판에 =====
    ① 더 보기 메뉴(.glass-menu): 글자 줄이 많아 덜 비치고 더 흐리게(18px). 가장자리는 B안 그대로
    ② 분류 알약 홈·④ 왼쪽 메뉴판: B안 그대로. 고른 칸(.lg-on)은 밝은 유리
@@ -768,7 +756,6 @@ html[data-input='key'] [data-slot='segmented'] > button:focus-visible { outline:
 :is(.page-actions, html:not([data-layout='phone']) .pc-header) [data-slot='button']:not([data-variant='default']):is([aria-expanded='true'], [aria-pressed='true']) { background: var(--lg-on); box-shadow: var(--lg-on-edge); }
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
   .glass:is(.glass-btn, .glass-lg)::before, .glass-field, .glass-menu { background: var(--glass-solid); -webkit-backdrop-filter: none; backdrop-filter: none; }
-  .foot-float::before { background: var(--surface); backdrop-filter: none; -webkit-backdrop-filter: none; -webkit-mask-image: none; mask-image: none; inset: 0; }
   .lg-on { background: var(--glass-sel); box-shadow: var(--glass-sel-edge); }
   :is(.page-actions, html:not([data-layout='phone']) .pc-header) [data-slot='button']:not([data-variant='default']):hover:not(:disabled) { background: var(--glass-solid); }
   .glass-field:is([aria-expanded='true'], [aria-pressed='true']),
@@ -780,6 +767,71 @@ html[data-input='key'] [data-slot='segmented'] > button:focus-visible { outline:
 }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .glass:is(.glass-btn, .glass-lg)::before, .glass-field, .glass-menu { background: var(--glass-solid); }
+}
+
+/* ===== 선택칸·스위치 유리 (12-06 대표 지시, 25절 예외: 설정 카드 안에서도 유리) =====
+   선택칸(ui/select .glass-select) = 입력칸과 같은 B안 유리 알약 + 꺾쇠. 펼친 목록은 OS 기본.
+   스위치(ui/switch .lg-switch) = 꺼짐은 안으로 들어간 유리 홈, 켜짐은 파란 유리 채움. 손잡이(.lg-knob)는 흰 유리 광택,
+   누르는 동안만 1.3배로 커지며 투명 유리가 된다(HIG 토글). 컴포넌트 층이라 쓰는 곳 className(크기·여백)이 이긴다 */
+:root {
+  --lg-bg-hover: linear-gradient(160deg, rgba(255,255,255,.75), rgba(255,255,255,.4) 52%, rgba(255,255,255,.55));
+  --sw-off-bg: linear-gradient(180deg, rgba(118,118,128,.26), rgba(118,118,128,.16));
+  --sw-off-edge: inset 0 1px 3px rgba(40,50,66,.28), inset 0 0 0 .5px rgba(40,50,66,.12), 0 1px 0 rgba(255,255,255,.7);
+  --sw-on-bg: linear-gradient(160deg, #3A8BF0, var(--primary-fill) 55%, #0957BC);
+  --sw-on-edge: inset 0 0 0 1px rgba(255,255,255,.22), inset 0 1px 1.5px rgba(255,255,255,.55), inset 0 -1.5px 3px rgba(0,25,70,.35);
+  --sw-knob-bg: linear-gradient(180deg, #fff, #F2F4F8);
+  --sw-knob-edge: inset 0 -1px 1px rgba(40,50,66,.1), 0 0 0 .5px rgba(0,0,0,.06), 0 1px 3px rgba(0,0,0,.25);
+}
+[data-mode='dark'] {
+  --lg-bg-hover: linear-gradient(160deg, rgba(255,255,255,.28), rgba(255,255,255,.12) 52%, rgba(255,255,255,.2));
+  --sw-off-bg: linear-gradient(180deg, rgba(0,0,0,.32), rgba(255,255,255,.08));
+  --sw-off-edge: inset 0 1px 3px rgba(0,0,0,.6), inset 0 0 0 1px rgba(255,255,255,.1), 0 1px 0 rgba(255,255,255,.08);
+  --sw-on-bg: linear-gradient(160deg, #3C86DE, var(--primary-fill) 55%, #1257AB);
+  --sw-on-edge: inset 0 0 0 1px rgba(255,255,255,.2), inset 0 1px 1.5px rgba(255,255,255,.4), inset 0 -1.5px 3px rgba(0,0,0,.4);
+  --sw-knob-bg: linear-gradient(180deg, #fff, #E6E9EF);
+  --sw-knob-edge: inset 0 -1px 1px rgba(0,0,0,.12), 0 1px 3px rgba(0,0,0,.5);
+}
+@layer components {
+  .glass-select {
+    background: var(--select-chevron) right 1rem center / .875rem no-repeat, var(--lg-bg);
+    -webkit-backdrop-filter: var(--lg-blur);
+    backdrop-filter: var(--lg-blur);
+    box-shadow: var(--lg-edge);
+    transition: box-shadow .15s, background .15s;
+  }
+  .glass-select:hover:not(:disabled) { background: var(--select-chevron) right 1rem center / .875rem no-repeat, var(--lg-bg-hover); }
+  .glass-select:focus-visible { box-shadow: 0 0 0 2px var(--focus), 0 0 0 5px rgba(10,100,214,.18), var(--lg-edge); }
+  .glass-select[aria-invalid='true'] { box-shadow: 0 0 0 2px var(--err), var(--lg-edge); }
+  .glass-select:disabled { background: var(--select-chevron) right 1rem center / .875rem no-repeat, rgba(118,118,128,.06); box-shadow: inset 0 0 0 1px rgba(118,118,128,.16); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .glass-select option { background: var(--glass-solid); color: var(--text); }
+
+  .lg-switch { background: var(--sw-off-bg); box-shadow: var(--sw-off-edge); transition: background .2s, box-shadow .2s; }
+  .lg-switch[aria-checked='true'] { background: var(--sw-on-bg); box-shadow: var(--sw-on-edge); }
+  .lg-switch:disabled { opacity: .5; }
+  .lg-knob { background: var(--sw-knob-bg); box-shadow: var(--sw-knob-edge); }
+  [role='switch']:active .lg-knob {
+    scale: 1.3;
+    background: linear-gradient(160deg, rgba(255,255,255,.34), rgba(255,255,255,.06) 55%, rgba(255,255,255,.22));
+    box-shadow: inset 0 0 0 .5px rgba(255,255,255,.7), inset 0 1px 1px rgba(255,255,255,.75), inset 0 -1px 2px rgba(70,80,101,.2), 0 2px 6px rgba(0,0,0,.18);
+    -webkit-backdrop-filter: blur(3px) saturate(1.6);
+    backdrop-filter: blur(3px) saturate(1.6);
+  }
+}
+/* 머리(.page-actions·PC .pc-header) 안 선택칸도 유리 바탕 위에 꺾쇠를 다시 그린다 (머리 규칙의 background가 꺾쇠를 지우므로) */
+:is(.page-actions, html:not([data-layout='phone']) .pc-header) .glass-select { background: var(--select-chevron) right 1rem center / .875rem no-repeat, var(--lg-bg); }
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .glass-select, :is(.page-actions, html:not([data-layout='phone']) .pc-header) .glass-select, .glass-select:hover:not(:disabled) { background: var(--select-chevron) right 1rem center / .875rem no-repeat, var(--glass-solid); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .lg-switch { background: var(--switch-off); box-shadow: none; }
+  .lg-switch[aria-checked='true'] { background: var(--sw-on-solid, var(--primary-fill)); }
+  [role='switch']:active .lg-knob { background: #fff; -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+@media (prefers-contrast: more) {
+  .glass-select { box-shadow: inset 0 0 0 1.5px var(--text); }
+  .lg-switch:not([aria-checked='true']) { box-shadow: inset 0 0 0 1.5px var(--text); }
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass-select, :is(.page-actions, html:not([data-layout='phone']) .pc-header) .glass-select, .glass-select:hover:not(:disabled) { background: var(--select-chevron) right 1rem center / .875rem no-repeat, var(--glass-solid); }
+  [role='switch']:active .lg-knob { background: rgba(255,255,255,.85); }
 }
 
 /* ===== 움직임 (29절, 12-06 대표 결정: 시안 feedback-1206/motion-proposal.html 19개 모두 ① 추천) =====
