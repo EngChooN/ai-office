@@ -838,6 +838,11 @@ export default {
     zh: '开启后会隐藏办公室地图、金币、商店和等级，只显示工作界面。',
   },
   'sidebar.donate': { ko: '후원하기', en: 'Support us', ja: '支援する', zh: '赞助支持' },
+  'sidebar.donateShort': { ko: '후원', en: 'Support', ja: '支援', zh: '赞助' },
+  'sidebar.feedbackShort': { ko: '피드백', en: 'Feedback', ja: 'ご意見', zh: '反馈' },
+  'sidebar.fdCard.title': { ko: 'AI Office 어떠세요?', en: 'How is AI Office?', ja: 'AI Office はいかがですか?', zh: 'AI Office 用得怎么样?' },
+  'sidebar.fdCard.sub': { ko: '불편한 점을 알려 주시면 고쳐요.', en: "Tell us what bugs you and we'll fix it.", ja: '不便な点を教えていただければ直します。', zh: '告诉我们哪里不方便，我们来改。' },
+  'sidebar.fdCard.feedback': { ko: '의견', en: 'Feedback', ja: 'ご意見', zh: '意见' },
   'settingsPage.guide.feedbackPrompt': {
     ko: '무엇이 불편했는지, 어떻게 하면 좋을지 적어 주세요. (오류라면 어떤 순서로 했을 때 생겼는지도요)',
     en: 'Tell us what bothered you and what would make it better. (For a bug, please include the steps that caused it.)',

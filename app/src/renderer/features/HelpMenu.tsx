@@ -2,7 +2,7 @@
 // 모양은 시안 dlg-system · help: PC 오른쪽 서랍 340, 폰 아래 시트(손잡이 · 위 모서리 --r-card · 글자 16 · 줄 48)
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { CheckIcon, ChevronRightIcon, XIcon } from 'lucide-react'
+import { CheckIcon, ChevronRightIcon, HeartIcon, MessageSquareIcon, XIcon } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
@@ -16,6 +16,8 @@ import { DuoIcon, IconText } from '@/components/duo-icon'
 import { moreTourCount, screenHelp } from './CoachTour'
 import { menuTitle } from './nav'
 import { IS_REMOTE_SCREEN } from '@/shell'
+import { useFeedback } from './FeedbackButton'
+import { openDonate } from './DonateButton'
 
 const PRACTICE_MINUTES = 1
 const NO_COMPLETED: TutorialScenario[] = []
@@ -46,11 +48,17 @@ export function HelpButton({ className }: { className?: string }) {
  *  열고 닫을 때 PC는 오른쪽에서, 폰은 아래에서 밀려 나온다(29절 5번, index.css .mo-drawer). 닫히는 동안에도 그려 두고 누르기는 받지 않는다 */
 export function HelpDrawer({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) {
   const exit = useExit(isOpen, EXIT_MS.sheet)
-  if (!exit.isMounted) return null
-  return createPortal(<HelpDrawerBody state={exit.state} onClose={onClose} />, document.body)
+  // 피드백 창은 서랍을 닫은 뒤에도 남아야 해서 서랍 밖(늘 그려지는 이 자리)에 둔다
+  const feedback = useFeedback()
+  return (
+    <>
+      {exit.isMounted && createPortal(<HelpDrawerBody state={exit.state} onClose={onClose} onFeedback={feedback.start} />, document.body)}
+      {feedback.dialog}
+    </>
+  )
 }
 
-function HelpDrawerBody({ state, onClose }: { state: 'open' | 'closed'; onClose: () => void }) {
+function HelpDrawerBody({ state, onClose, onFeedback }: { state: 'open' | 'closed'; onClose: () => void; onFeedback: () => void }) {
   const isWorkMode = useWorkMode()
   const view = useOffice((s) => s.view)
   const completed = useOffice((s) => s.tutorial?.completed ?? NO_COMPLETED)
@@ -162,6 +170,26 @@ function HelpDrawerBody({ state, onClose }: { state: 'open' | 'closed'; onClose:
               <ChevronRightIcon aria-hidden className="text-muted-foreground size-4 shrink-0" />
             </button>
           )}
+        </div>
+        {/* 의견·후원 (대표 결정 12-06: 설정 › 앱 정보 밖으로도, 휴대폰·원격 화면에도) */}
+        <div className="flex flex-col">
+          <div className={label}>{t('v3desk.help.support')}</div>
+          <button type="button" className={row} onClick={run(onFeedback)}>
+            <span className={icon}><MessageSquareIcon className="text-primary size-4" strokeWidth={2.2} aria-hidden /></span>
+            <span className="min-w-0 flex-1">
+              <b className="block font-semibold">{t('settingsPage.guide.feedback')}</b>
+              <span className={sub}>{t('v3desk.help.feedbackSub')}</span>
+            </span>
+            <ChevronRightIcon aria-hidden className="text-muted-foreground size-4 shrink-0" />
+          </button>
+          <button type="button" className={row} onClick={run(openDonate)}>
+            <span className={icon}><HeartIcon className="size-4 text-rose-500" strokeWidth={2.2} aria-hidden /></span>
+            <span className="min-w-0 flex-1">
+              <b className="block font-semibold">{t('sidebar.donate')}</b>
+              <span className={sub}>{t('v3desk.help.donateSub')}</span>
+            </span>
+            <ChevronRightIcon aria-hidden className="text-muted-foreground size-4 shrink-0" />
+          </button>
         </div>
         {IS_REMOTE_SCREEN && <p className="text-muted-foreground phone:text-base m-0 px-2.5 text-[13px] leading-5">{t('helpMenu.practicePcOnly')}</p>}
       </div>

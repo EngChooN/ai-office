@@ -239,14 +239,13 @@ function AppInfoCard() {
           </Button>
         )}
       </SetFoot>
-      {!IS_REMOTE_SCREEN && (
-        <SetFoot>
-          <span className="phone:text-base contents [&>button]:min-h-10 [&>button]:text-[13px] [&>button]:font-semibold phone:[&>button]:min-h-12 phone:[&>button]:text-base">
-            <FeedbackButton />
-            <DonateButton />
-          </span>
-        </SetFoot>
-      )}
+      {/* 의견·후원은 휴대폰·원격 화면에도 (대표 결정 12-06). 원격은 PC 오류 기록을 못 읽어 확인 창 없이 바로 피드백 페이지로 */}
+      <SetFoot>
+        <span className="phone:text-base contents [&>button]:min-h-10 [&>button]:text-[13px] [&>button]:font-semibold phone:[&>button]:min-h-12 phone:[&>button]:text-base">
+          <FeedbackButton />
+          <DonateButton />
+        </span>
+      </SetFoot>
     </SetCard>
   )
 }

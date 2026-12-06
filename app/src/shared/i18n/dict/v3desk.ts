@@ -34,6 +34,9 @@ export default {
   'v3desk.help.tourSub': { ko: '{n}곳', en: '{n} screens', ja: '{n}か所', zh: '{n} 处' },
   'v3desk.help.hintsSub': { ko: '꺼 둔 힌트를 다시 켜요', en: 'Turns hidden tips back on', ja: 'オフにしたヒントをもう一度オンにします', zh: '重新打开已关闭的提示' },
   'v3desk.help.onboardingSub': { ko: '처음 안내를 처음부터 다시 봐요', en: 'Go through the welcome guide again', ja: '最初の案内をはじめからもう一度見ます', zh: '从头再看一遍初次引导' },
+  'v3desk.help.support': { ko: '의견·후원', en: 'Feedback & support', ja: 'ご意見・支援', zh: '反馈与赞助' },
+  'v3desk.help.feedbackSub': { ko: '불편한 점이나 바라는 점을 알려 주세요', en: "Tell us what's not working or what you'd like", ja: '不便な点やご要望を教えてください', zh: '告诉我们不便之处或你的期望' },
+  'v3desk.help.donateSub': { ko: '후원 페이지가 브라우저로 열려요', en: 'Opens the support page in your browser', ja: '支援ページがブラウザで開きます', zh: '在浏览器中打开赞助页面' },
 
   // ── 데모데이 열기 확인 창 (시안 dlg-system · demoday-open) ──
   'v3demo.open.title': { ko: '지금 데모데이를 열까요?', en: 'Hold Demo Day now?', ja: '今デモデーを開きますか?', zh: '现在举办演示日吗?' },

@@ -1,5 +1,5 @@
 import { Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { SparkleIcon, SearchIcon, CheckCircle2Icon, FolderIcon, UserPlusIcon, WifiOffIcon, PlusIcon, HelpCircleIcon, Trash2Icon, ChevronRightIcon } from 'lucide-react'
+import { SparkleIcon, SearchIcon, CheckCircle2Icon, FolderIcon, UserPlusIcon, WifiOffIcon, PlusIcon, HelpCircleIcon, Trash2Icon, ChevronRightIcon, MessageSquareIcon, HeartIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
@@ -11,6 +11,8 @@ import { NavTabs } from '@/features/NavTabs'
 import { notifiableVersion, useUpdateStore } from '@/lib/update'
 import { StaffPanel } from '@/features/StaffPanel'
 import { HelpDrawer } from '@/features/HelpMenu'
+import { useFeedback } from '@/features/FeedbackButton'
+import { openDonate } from '@/features/DonateButton'
 import { useTutorialStep } from '@/features/Tutorial'
 import { AutoApproveBadge } from '@/features/AutoApprove'
 import { DemoLiveBand } from '@/features/DemoLiveBand'
@@ -340,49 +342,68 @@ function MoreSheet({ onHelp }: { onHelp: () => void }) {
     openGroup(g)
     setMoreOpen(false)
   }
+  // 피드백 창은 시트를 닫은 뒤에도 남게 시트 밖에 그린다
+  const feedback = useFeedback()
+  const closeThen = (fn: () => void) => () => {
+    setMoreOpen(false)
+    fn()
+  }
+  const row = 'text-foreground flex min-h-12 items-center gap-3 rounded-full px-4 text-left text-base'
   return (
-    <Dialog open={isOpen} onOpenChange={setMoreOpen}>
-      {/* 첫 메뉴에 포커스 테두리가 생기지 않게 */}
-      <DialogContent onOpenAutoFocus={(e) => e.preventDefault()}>
-        <DialogHeader>
-          <DialogTitle>{t('shell.more')}</DialogTitle>
-          <DialogDescription className="sr-only">{t('shell.moreDesc')}</DialogDescription>
-        </DialogHeader>
-        <div className="flex flex-col gap-0.5">
-          {moreGroups(isWorkMode).map((g) => {
-            const Icon = g.icon
-            const badge = groupBadge(g, badges, isWorkMode)
-            return (
-              <button
-                key={g.id}
-                type="button"
-                onClick={() => go(g)}
-                data-tour={`nav-${g.id}`}
-                className={cn('flex min-h-12 items-center gap-3 rounded-full px-4 text-left text-base', currentId === g.id ? 'gsel text-foreground font-semibold' : 'text-foreground')}
-              >
-                <Icon className="text-primary size-5" strokeWidth={1.8} />
-                <span className="flex-1">{g.label}</span>
-                {badge > 0 && <span data-nav-badge className="bg-primary text-primary-foreground rounded-full px-1.5 text-xs leading-5 font-bold">{badge}</span>}
-                {g.id === 'config' && newVersion && <span data-nav-badge className="bg-primary text-primary-foreground rounded-full px-1.5 text-xs leading-5 font-bold">{t('update.badgeShort')}</span>}
-              </button>
-            )
-          })}
-          {/* 도움말(지금 화면 설명·연습·둘러보기·힌트 다시 보기): 위 막대에서 옮겨 옴 */}
-          <button
-            type="button"
-            onClick={() => {
-              setMoreOpen(false)
-              onHelp()
-            }}
-            data-tour="help"
-            className="text-foreground flex min-h-12 items-center gap-3 rounded-full px-4 text-left text-base"
-          >
-            <HelpCircleIcon className="text-primary size-5" strokeWidth={1.8} />
-            <span className="flex-1">{t('helpMenu.open')}</span>
-          </button>
-        </div>
-      </DialogContent>
-    </Dialog>
+    <>
+      <Dialog open={isOpen} onOpenChange={setMoreOpen}>
+        {/* 첫 메뉴에 포커스 테두리가 생기지 않게 */}
+        <DialogContent onOpenAutoFocus={(e) => e.preventDefault()}>
+          <DialogHeader>
+            <DialogTitle>{t('shell.more')}</DialogTitle>
+            <DialogDescription className="sr-only">{t('shell.moreDesc')}</DialogDescription>
+          </DialogHeader>
+          <div className="flex flex-col gap-0.5">
+            {moreGroups(isWorkMode).map((g) => {
+              const Icon = g.icon
+              const badge = groupBadge(g, badges, isWorkMode)
+              return (
+                <button
+                  key={g.id}
+                  type="button"
+                  onClick={() => go(g)}
+                  data-tour={`nav-${g.id}`}
+                  className={cn('flex min-h-12 items-center gap-3 rounded-full px-4 text-left text-base', currentId === g.id ? 'gsel text-foreground font-semibold' : 'text-foreground')}
+                >
+                  <Icon className="text-primary size-5" strokeWidth={1.8} />
+                  <span className="flex-1">{g.label}</span>
+                  {badge > 0 && <span data-nav-badge className="bg-primary text-primary-foreground rounded-full px-1.5 text-xs leading-5 font-bold">{badge}</span>}
+                  {g.id === 'config' && newVersion && <span data-nav-badge className="bg-primary text-primary-foreground rounded-full px-1.5 text-xs leading-5 font-bold">{t('update.badgeShort')}</span>}
+                </button>
+              )
+            })}
+            {/* 도움말(지금 화면 설명·연습·둘러보기·힌트 다시 보기): 위 막대에서 옮겨 옴 */}
+            <button
+              type="button"
+              onClick={() => {
+                setMoreOpen(false)
+                onHelp()
+              }}
+              data-tour="help"
+              className="text-foreground flex min-h-12 items-center gap-3 rounded-full px-4 text-left text-base"
+            >
+              <HelpCircleIcon className="text-primary size-5" strokeWidth={1.8} />
+              <span className="flex-1">{t('helpMenu.open')}</span>
+            </button>
+            {/* 의견·후원 (대표 결정 12-06: 설정 › 앱 정보 밖으로도, 휴대폰 앱에도). 후원 주소는 휴대폰 앱에서도 기기 브라우저로 열린다(WebShell.kt) */}
+            <button type="button" onClick={closeThen(feedback.start)} className={row}>
+              <MessageSquareIcon className="text-primary size-5" strokeWidth={1.8} />
+              <span className="flex-1">{t('settingsPage.guide.feedback')}</span>
+            </button>
+            <button type="button" onClick={closeThen(openDonate)} className={row}>
+              <HeartIcon className="size-5 text-rose-500" strokeWidth={1.8} />
+              <span className="flex-1">{t('sidebar.donate')}</span>
+            </button>
+          </div>
+        </DialogContent>
+      </Dialog>
+      {feedback.dialog}
+    </>
   )
 }
 
