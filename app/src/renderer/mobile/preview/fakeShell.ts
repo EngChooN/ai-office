@@ -450,6 +450,25 @@ if (params.get('media') === '1') {
   )
 }
 
+// ?quick=answered|writing|permit: 빠른 대화 하나(q1, 스크롤될 만큼 긴 대화) — 떠 있는 입력줄·상태 줄·폰 승인 줄 확인용 (12-06). 여는 법: &view=chat&room=quick:q1
+const quickMode = params.get('quick')
+if (quickMode) {
+  staff.push(
+    mk('q1', '빠른 대화', '', 0, null, quickMode === 'writing' ? 'working' : 'idle', '', {
+      isQuick: true,
+      quickTitle: '회의록을 세 줄로 줄여 주세요',
+      statusSince: now - 20_000,
+      ...(quickMode === 'permit' ? { status: 'waiting', approvals: [{ id: 'qa1', staffId: 'q1', toolName: 'Write', summary: '파일 쓰기: notes/summary.md', createdAt: now - min }] } : {}),
+    }),
+  )
+  const qa = (n: number) => `${n}. 회의 요약 줄입니다. 지난주 결정한 출시 일정과 담당자를 다시 확인했고, 남은 일은 화면 검토와 번역 확인입니다.`
+  for (let i = 0; i < 8; i++)
+    chat.push(
+      { id: 300 + i * 2, ts: now - (20 - i * 2) * min, room: 'quick:q1', from: 'me', text: i ? `${i + 1}번째 질문: 이 부분도 짧게 정리해 주세요` : '회의록을 세 줄로 줄여 주세요' },
+      { id: 301 + i * 2, ts: now - (19 - i * 2) * min, room: 'quick:q1', from: 'q1', text: [qa(1), qa(2), qa(3)].join('\n') },
+    )
+}
+
 const remoteStatus = {
   isEnabled: true,
   isListening: true,

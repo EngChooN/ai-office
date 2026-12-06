@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { CheckIcon, ChevronLeftIcon, FilterIcon, MessageSquareIcon, PlayIcon, PlusIcon, RotateCcwIcon, SearchIcon, SendIcon, XIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { useFloatingFoot } from '@/components/floating-foot'
 import { Badge } from '@/components/ui/badge'
 import { AttachButton, DraftAttachments, useDraftAttachments } from '@/components/attachments'
 import { MentionTextarea } from '@/components/mention-text'
@@ -395,6 +396,7 @@ function Conversation({ staff: s }: { staff: Staff }) {
   const isPhoneList = useChatView((st) => st.isPhoneList)
   // 폰 아래 고정 승인·반려: 기다리는 허락 요청 중 가장 먼저 온 것 (질문은 카드에서 답한다)
   const permit = s.approvals.find((a) => !a.questions)
+  const foot = useFloatingFoot()
   return (
     <Pane label={title} className="flex min-h-0 flex-1 flex-col max-md:rounded-none max-md:shadow-none">
       {/* 폰에서 대화를 열면 아래 탭을 숨긴다 (PhoneShell — index.css .phone-shell:has([data-phone-room])) */}
@@ -428,10 +430,15 @@ function Conversation({ staff: s }: { staff: Staff }) {
           </Button>
         )}
       </div>
-      <MessageList room={room} searchQuery="" pending={pendingSends.items} onRetry={pendingSends.retry} isQuick hello={<p className="text-muted-foreground m-auto py-10 text-center text-sm max-md:text-base">{t('talk.quick.helloConv', { engine })}</p>} />
-      <QuickFoot staff={s} state={state} lastTs={last?.ts} longAnswer={last && last.from === s.id && isLongAnswer(last.text) ? last.text : undefined} onTask={() => void makeTask(s, messages)} onKnow={() => void saveAsKnowledge(s, messages)} hasAnswer={hasAnswer} />
-      <QuickComposer staff={s} onSend={pendingSends.send} hasActBar={Boolean(permit)} />
-      {permit && <QuickActBar key={permit.id} approvalId={permit.id} />}
+      {/* 상태 줄·입력줄·폰 승인 줄은 대화 위에 떠 있다 (12-06 대표: 단체방처럼, 입력줄 뒤 바탕 없이) */}
+      <div ref={foot.boxRef} className="relative flex min-h-0 flex-1 flex-col">
+        <MessageList room={room} searchQuery="" pending={pendingSends.items} onRetry={pendingSends.retry} isQuick hello={<p className="text-muted-foreground m-auto py-10 text-center text-sm max-md:text-base">{t('talk.quick.helloConv', { engine })}</p>} />
+        <div ref={foot.footRef} className="foot-float flex flex-col">
+          <QuickFoot staff={s} state={state} lastTs={last?.ts} longAnswer={last && last.from === s.id && isLongAnswer(last.text) ? last.text : undefined} onTask={() => void makeTask(s, messages)} onKnow={() => void saveAsKnowledge(s, messages)} hasAnswer={hasAnswer} />
+          <QuickComposer staff={s} onSend={pendingSends.send} hasActBar={Boolean(permit)} />
+          {permit && <QuickActBar key={permit.id} approvalId={permit.id} />}
+        </div>
+      </div>
     </Pane>
   )
 }
@@ -441,7 +448,7 @@ function QuickActBar({ approvalId }: { approvalId: string }) {
   const { isBusy, isDone, isFailed, decide } = useDecide(approvalId)
   if (isDone) return null
   return (
-    <div className="bg-surface shrink-0 px-4 pb-[max(16px,env(safe-area-inset-bottom))] md:hidden in-data-keyboard:hidden">
+    <div className="shrink-0 px-4 pb-[max(16px,env(safe-area-inset-bottom))] md:hidden in-data-keyboard:hidden">
       {isFailed && <p className="text-err m-0 px-2 pb-2 text-sm">{t('secretary.approvals.failed')}</p>}
       <div className="glass flex gap-2 rounded-full p-2">
         <Button size="lg" variant="secondary" className="flex-1" disabled={isBusy} onClick={() => void decide(false)}>
@@ -471,7 +478,8 @@ function QuickFoot({ staff: s, state, lastTs, longAnswer, onTask, onKnow, hasAns
   if (state === 'writing') {
     const sec = Math.max(1, Math.floor((now - s.statusSince) / 1000))
     return (
-      <div className="text-primary-press flex shrink-0 flex-wrap items-center gap-2 px-4 pt-2 text-xs max-md:text-sm">
+      // 떠 있는 입력줄 위라 뒤로 대화가 지나가도 읽히게 유리 판에 (단체방·직원 패널과 같게)
+      <div className="lg-plate text-primary-press mx-4 mt-2 flex shrink-0 flex-wrap items-center gap-2 self-start rounded-2xl px-3 py-1.5 text-xs max-md:text-sm">
         <QuickBadge state="writing" />
         <span>{t(sec < 60 ? 'talk.quick.writingSec' : 'talk.quick.writingMin', { engine: engineName(s.provider), count: sec < 60 ? sec : Math.floor(sec / 60) })}</span>
         <MoreLink className="py-0" onClick={() => void window.office.interrupt(s.id)}>
@@ -482,7 +490,7 @@ function QuickFoot({ staff: s, state, lastTs, longAnswer, onTask, onKnow, hasAns
   }
   if (state !== 'answered' && state !== 'closed') return null
   return (
-    <div className="flex shrink-0 flex-col items-center gap-1 px-4 pt-2">
+    <div className="lg-plate mx-4 mt-2 flex shrink-0 flex-col items-center gap-1 self-center rounded-2xl px-4 py-2">
       {state === 'answered' && lastTs && <p className="text-ok m-0 text-xs font-semibold max-md:text-sm">{t('talk.quick.answeredAt', { time: hhmm(lastTs) })}</p>}
       {state === 'closed' && <p className="text-muted-foreground m-0 text-xs max-md:text-sm">{t('quick.head.closed')}</p>}
       {longAnswer && (
@@ -542,8 +550,12 @@ function QuickComposer({ staff: s, onSend, hasActBar }: { staff: Staff; onSend: 
   }
   return (
     // 아래 고정 줄이 있으면 화면 끝 여백은 그 줄이 가진다 (시안 .app.has-actbar .room-foot)
-    <div className={cn('bg-surface mt-2 flex shrink-0 flex-col gap-2 px-3 pt-2 md:px-4 md:py-3', hasActBar ? 'pb-3 in-data-keyboard:pb-[34px]' : 'pb-[34px]')}>
-      <DraftAttachments files={files.files} onRemove={files.remove} />
+    <div className={cn('flex shrink-0 flex-col gap-2 px-3 pt-2 md:px-4 md:py-3', hasActBar ? 'pb-3 in-data-keyboard:pb-[34px]' : 'pb-[34px]')}>
+      {files.files.length > 0 && (
+        <div className="lg-plate rounded-2xl px-3 py-2">
+          <DraftAttachments files={files.files} onRemove={files.remove} />
+        </div>
+      )}
       <div className="flex min-w-0 items-end gap-2">
         {/* ＋ (시안 R.roomInput .iconbtn: 회색 원 + 파란 ＋). 빠른 대화의 ＋는 파일 붙이기 하나라 메뉴 없이 바로 고르기 */}
         <AttachButton onPick={files.add} className="glass-field text-primary inline-flex size-11 shrink-0 items-center justify-center rounded-full max-md:size-12">
