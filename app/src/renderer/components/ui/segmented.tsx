@@ -39,9 +39,12 @@ if (typeof document !== 'undefined' && !document.documentElement.dataset.inputWa
   document.addEventListener('pointerdown', () => (root.dataset.input = 'pointer'), true)
 }
 
-const trackClass = 'relative flex w-max max-w-full min-w-0 rounded-(--r-pill) glass-field p-[3px] phone:p-0.5'
+// 칸이 줄 폭보다 많으면(data-overflow) 막대 밖으로 삐져나오지 않고 막대 안에서 옆으로 밀어 본다 (스크롤 막대는 숨김, 12-07 직원 상태 막대).
+// 넘칠 때만 자른다 — 늘 자르면 밝은 화면에서 고른 칸 아래로 퍼지는 그림자까지 잘린다
+const trackClass =
+  'relative flex w-max max-w-full min-w-0 data-overflow:overflow-x-auto data-overflow:overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden rounded-(--r-pill) glass-field p-[3px] phone:p-0.5'
 const itemClass =
-  'relative inline-flex h-10 items-center justify-center gap-1.5 whitespace-nowrap rounded-(--r-pill) border-0 px-4 text-sm font-medium text-foreground transition-[background-color,box-shadow] duration-(--transition-fast) disabled:cursor-not-allowed disabled:text-muted-foreground phone:h-12 phone:min-w-12 phone:text-base'
+  'relative inline-flex h-10 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-(--r-pill) border-0 px-4 text-sm font-medium text-foreground transition-[background-color,box-shadow] duration-(--transition-fast) disabled:cursor-not-allowed disabled:text-muted-foreground phone:h-12 phone:min-w-12 phone:text-base'
 // 고른 칸의 밝은 유리는 칸 대신 뒤에 깔린 알약(.mo-thumb)이 그리고, 고르면 옆으로 미끄러진다 (29절 7번)
 const itemOnClass = 'font-bold'
 const itemOffClass = 'bg-transparent hover:bg-white/50 dark:hover:bg-white/10'
@@ -56,6 +59,28 @@ function Segmented<T extends string>({ value, onValueChange, options, role = 'gr
   const refs = React.useRef<(HTMLButtonElement | null)[]>([])
   const groupRef = React.useRef<HTMLDivElement>(null)
   const thumbRef = useSlideThumb(groupRef)
+  const onIndex = options.findIndex((o) => o.value === value)
+
+  // 칸이 넘치는지 지켜보다 넘치면 data-overflow를 단다 (창·글자 폭이 바뀌면 다시 잰다)
+  React.useLayoutEffect(() => {
+    const group = groupRef.current
+    if (isPills || !group) return
+    const check = () => group.toggleAttribute('data-overflow', group.scrollWidth > group.clientWidth + 1)
+    check()
+    const ro = new ResizeObserver(check)
+    ro.observe(group)
+    for (const el of refs.current) if (el) ro.observe(el)
+    return () => ro.disconnect()
+  }, [isPills, options.length])
+
+  // 밀어 보는 막대에서 고른 칸이 가려져 있으면 보이게 옆으로 옮긴다 (페이지는 안 움직이게 막대 안에서만)
+  React.useEffect(() => {
+    const group = groupRef.current
+    const on = refs.current[onIndex]
+    if (!group || !on || !group.hasAttribute('data-overflow')) return
+    if (on.offsetLeft < group.scrollLeft) group.scrollLeft = on.offsetLeft
+    else if (on.offsetLeft + on.offsetWidth > group.scrollLeft + group.clientWidth) group.scrollLeft = on.offsetLeft + on.offsetWidth - group.clientWidth
+  }, [onIndex])
 
   const onKeyDown = (e: React.KeyboardEvent, index: number) => {
     if (!isTabs || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return
