@@ -32,13 +32,18 @@ export function WorkspaceSwitcher({ isCompact = false }: { isCompact?: boolean }
         opens="down"
         label={t('workspace.switcher.label')}
         hasDot={pendingElsewhere > 0}
-        className="[-webkit-app-region:no-drag]"
-        buttonClassName={cn('h-7 w-auto gap-1.5 px-2 font-semibold', current && 'text-[var(--ws-current)]')}
+        className="max-w-full min-w-0 shrink [-webkit-app-region:no-drag]"
+        buttonClassName={cn('h-7 w-auto max-w-full gap-1.5 px-2 font-semibold', current && '-ml-1 gap-[7px] px-1 text-[15px] font-bold text-foreground')}
         icon={
           <>
-            <span className={cn('size-2 rounded-full', !current && 'bg-primary')} style={current ? { background: `var(--ws-${current.color})` } : undefined} />
-            {!isCompact && <span className="max-w-24 truncate min-[1400px]:max-w-32">{current ? current.name : t('workspace.self')}</span>}
-            <ChevronDownIcon className="size-3.5 opacity-60" />
+            {/* 다른 PC 창(52절 A안): PC 색 점 + 이름(흰·검 글자) + ▾. 끊기면 점이 빈 동그라미(index.css .ws-brand-dot) */}
+            <span className={cn('size-2 shrink-0 rounded-full', !current && 'bg-primary', current && 'ws-brand-dot')} style={current ? { background: `var(--ws-${current.color})` } : undefined} />
+            {!isCompact && (
+              <span title={current?.name} className="max-w-24 min-w-0 truncate min-[1400px]:max-w-32">
+                {current ? current.name : t('workspace.self')}
+              </span>
+            )}
+            <ChevronDownIcon className="size-3.5 shrink-0 opacity-60" />
           </>
         }
       >

@@ -10,6 +10,7 @@ import {
   accessOf,
   canAddWorkspace,
   canOpenWindow,
+  pcLinkView,
   gateCall,
   leastRecentlyUsed,
   METHOD_ACCESS,
@@ -574,4 +575,18 @@ test('원격 창 진입은 mobile/install.ts를 쓰지 않는다 (휴대폰 회�
   assert.match(read('remote.html'), /img-src [^;]*office-file:/)
   assert.match(read('forge.config.mts'), /name: 'remote_window', config: 'vite\.remote\.config\.mts'/)
   assert.match(read('forge.config.mts'), /entry: 'src\/remotePreload\.ts'/)
+})
+
+test('pcLinkView: 다른 PC 창 아일랜드 연결 표시 (52절 A안)', () => {
+  assert.deepEqual(pcLinkView('ready', 'open'), { kind: 'ready' })
+  // 처음 통로를 여는 동안은 평소 그대로 (예전 띠도 상태 글이 없었다)
+  assert.deepEqual(pcLinkView('ready', 'connecting'), { kind: 'ready' })
+  assert.deepEqual(pcLinkView('reconnecting', 'open'), { kind: 'waiting', status: 'reconnecting' })
+  assert.deepEqual(pcLinkView('connecting', 'open'), { kind: 'waiting', status: 'connecting' })
+  // 통로만 다시 잇는 중이어도 '다시 연결하는 중'
+  assert.deepEqual(pcLinkView('ready', 'reconnecting'), { kind: 'waiting', status: 'reconnecting' })
+  // 끊김: 목록 상태가 끊김이거나 통로가 닫힘 — 다른 상태보다 앞선다
+  assert.deepEqual(pcLinkView('offline', 'open'), { kind: 'offline' })
+  assert.deepEqual(pcLinkView('ready', 'closed'), { kind: 'offline' })
+  assert.deepEqual(pcLinkView('reconnecting', 'closed'), { kind: 'offline' })
 })

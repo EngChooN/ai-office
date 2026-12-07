@@ -1,7 +1,7 @@
 // 개발 미리보기 전용 가짜 안드로이드 셸: OfficeBridge 계약(docs/specs/android-bridge.md)대로 답하고, 사무실은 고정 데이터
 // 실제 어댑터(remoteOffice.ts)·폰 틀을 그대로 거치므로 pc_only·confirm_required·첨부 올리기도 브라우저에서 확인할 수 있다
 // 앱(dist-mobile)에는 들어가지 않는다 — mobile-preview.html만 이 파일을 쓴다
-// 주소 쿼리: view=board · select=s4 · hire=1 · more=1 · banner=reconnecting|closed · work=1 · pc=old(hello·칸 배치를 모르는 예전 PC) · decor=1(꾸미기 서랍에 가구, 놓기·옮기기·넣기 응답) · xp=28000(회사 경험치 — 개편 안내 확인용) · ws=1(상태 보드: 대표 응답 대기·재검토 필요 카드) · kinds=1(개발팀 방 끝에 답·중간 보고·완료 보고, room=t1과 함께) · rail=1(접은 방 목록 띠: 방마다 안 읽은 글·결재 기다림) · runs=1(연속 메시지 묶기: 개발팀 방 room=t1·직원 기록) · island=work|idle|ask|risky|question|question-many|done|error|usage80|usage95|many(다이나믹 아일랜드 시안 상황, isl=open이면 펼친 카드) · rh=1(이 방의 업무 기록·추가/수정 요청 예시, 랩 방이 열림 · card=rh1이면 카드 상세)
+// 주소 쿼리: view=board · select=s4 · hire=1 · more=1 · banner=reconnecting|closed · work=1 · pc=old(hello·칸 배치를 모르는 예전 PC) · decor=1(꾸미기 서랍에 가구, 놓기·옮기기·넣기 응답) · xp=28000(회사 경험치 — 개편 안내 확인용) · ws=1(상태 보드: 대표 응답 대기·재검토 필요 카드) · kinds=1(개발팀 방 끝에 답·중간 보고·완료 보고, room=t1과 함께) · rail=1(접은 방 목록 띠: 방마다 안 읽은 글·결재 기다림) · runs=1(연속 메시지 묶기: 개발팀 방 room=t1·직원 기록) · island=work|idle|ask|risky|question|question-many|done|error|usage80|usage95|many(다이나믹 아일랜드 시안 상황, isl=open이면 펼친 카드) · rh=1(이 방의 업무 기록·추가/수정 요청 예시, 랩 방이 열림 · card=rh1이면 카드 상세) · pcws=blue|teal|orange(다른 PC 창 아일랜드 표시, pcstate=ready|reconnecting|offline·pcname=이름·pcself=1이면 그 PC를 목록에만 둔 이 PC 창)
 
 import { APP_VERSION } from '@/lib/changelog'
 import { companyFromXp, DEFAULT_EQUIPMENT, DEFAULT_SETTINGS, type ChatMessage, type OfficeSnapshot, type Staff, type WorkState } from '@shared/types'
@@ -1273,3 +1273,19 @@ try {
     localStorage.setItem('office:levelRevamp20Seen', '1')
   }
 } catch {}
+
+// 다른 PC 창 표시 (52절 A안) 확인용: 가짜 워크스페이스 통로. 다시 연결·끊김은 목록 상태로 강제한다
+{
+  const q = new URLSearchParams(location.search)
+  const color = q.get('pcws')
+  if (color === 'blue' || color === 'teal' || color === 'orange') {
+    const status = q.get('pcstate') === 'offline' ? 'offline' : q.get('pcstate') === 'reconnecting' ? 'reconnecting' : 'ready'
+    const ws = { id: 'w1', peerId: 'p1', name: q.get('pcname') || 'Flittoui-MacBookPro-75', color, order: 0, lastUsedAt: 1, status, pending: 0 } as const
+    const state = { list: [ws], current: q.get('pcself') === '1' ? 'self' : 'w1' }
+    window.officeWorkspaces = {
+      state: async () => state,
+      switchTo: async (target) => (console.log('[preview] switchTo', target), true),
+      onChange: () => () => {},
+    }
+  }
+}

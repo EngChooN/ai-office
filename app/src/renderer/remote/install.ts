@@ -3,6 +3,7 @@
 // main.tsx보다 먼저 실행돼야 한다 (remote/main.tsx가 이 파일을 먼저 import)
 
 import { loadChatHistory, useOffice } from '@/store'
+import { showToast } from '@/lib/toast'
 import { t } from '@shared/i18n'
 import { createBridge, type BridgePort } from '../mobile/bridge'
 import { createRemoteOffice, SCREEN_CAPABILITIES } from '../mobile/remoteOffice'
@@ -31,10 +32,10 @@ const bridge = createBridge(port)
 const session = createRemoteOffice(bridge, {
   // 원격에서는 그 PC의 폴더·파일을 고르지 않는다 (작업 폴더는 그 PC에서만 정한다)
   enterPath: async () => {
-    useRemoteUi.getState().showNotice(t('workspace.remote.pcOnly'))
+    showToast(t('workspace.remote.pcOnly'))
     return null
   },
-  notice: (text) => useRemoteUi.getState().showNotice(text),
+  notice: (text) => showToast(text),
   confirm: (message) => window.confirm(message),
   pcChecked: (isoOffice) => {
     useRemoteUi.setState({ isPcOutdated: !isoOffice })

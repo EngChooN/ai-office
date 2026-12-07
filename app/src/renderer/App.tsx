@@ -21,7 +21,7 @@ import { DeviceRequestDialog } from '@/features/connect/DeviceRequestDialog'
 import { ProviderBanner } from '@/features/ProviderBanner'
 import { QuickSecretary } from '@/features/secretary/QuickSecretary'
 import { IS_MOBILE_SHELL, IS_REMOTE_SCREEN } from '@/shell'
-import { PcWindowBand } from '@/features/PcWindowBand'
+import { PcIsland } from '@/features/PcIsland'
 import { HelpButton } from '@/features/HelpMenu'
 import { PhoneShell } from '@/layout/PhoneShell'
 import { preloadPages, renderPage, retryPage } from '@/layout/pages'
@@ -29,7 +29,7 @@ import { LoadErrorBoundary } from '@/components/load-error-boundary'
 import { useLayout } from '@/layout/useLayout'
 import { useLang } from '@/lib/i18n'
 import { connectOffice, useOffice, useWorkMode } from './store'
-import { Island, ToastHost } from '@/lib/toast'
+import { ToastHost } from '@/lib/toast'
 import { ImageViewerHost } from '@/components/image-viewer'
 import { NewTaskDialog } from '@/features/work/NewTaskDialog'
 import { WorkDialogs } from '@/features/work/WorkDialogs'
@@ -139,14 +139,14 @@ function DesktopShell({ children }: { children?: React.ReactNode }) {
   return (
     <div className="flex h-full flex-col">
       <div className="relative h-11 shrink-0 [-webkit-app-region:drag]">
-        <Island />
+        {/* 다른 PC 창이면 아일랜드 왼쪽 끝에 그 PC 연결 칸이 붙는다 (52절 A안) */}
+        <PcIsland />
         <HelpButton variant="pill" className="win:right-[150px] absolute top-1/2 right-3 -translate-y-1/2" />
       </div>
-      <div className="relative flex min-h-0 flex-1 overflow-hidden">
+      {/* app-body: 다른 PC 창이 끊기면 이 칸 전체(메뉴판·본문·직원)가 회색·반투명 (index.css [data-ws-offline]) */}
+      <div className="app-body relative flex min-h-0 flex-1 overflow-hidden">
         <Sidebar />
         <main className="flex min-h-0 min-w-0 flex-1 flex-col">
-          {/* 다른 PC 화면(원격 창)일 때만: 'OO의 사무실을 보는 중' 띠와 끊김 안내 */}
-          <PcWindowBand />
           {/* 데모데이 진행 중 띠 (시안 shell demoday-live: 본문 맨 위, 가리지 않고 자리를 차지). 업무 모드에선 숨김 */}
           {!isWorkMode && <DemoLiveBand />}
           {/* 빠른 대화 임시 직원만 있으면 아직 빈 사무실이다 (시안 shell empty: 본문 맨 위 띠) */}

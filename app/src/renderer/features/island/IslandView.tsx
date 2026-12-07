@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
 import { CheckIcon, ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon, ChevronUpIcon, ExternalLinkIcon, GaugeIcon, LockIcon, MessageCircleIcon, PauseIcon, RotateCwIcon, Undo2Icon, XIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { getLang, t } from '@shared/i18n'
@@ -46,6 +46,9 @@ const ROWS_MAX = { pc: 5, phone: 5, phoneBusy: 3 } as const
 
 type Variant = 'pc' | 'phone'
 
+/** 다른 PC 창: 한 줄 알림 왼쪽 끝에 늘 붙는 연결 칸 (features/PcIsland) — 이 PC 창은 없음 */
+const LeadContext = createContext<ReactNode>(null)
+
 const lastHangul = (name: string) => {
   const c = name.charCodeAt(name.length - 1)
   return c >= 0xac00 && c <= 0xd7a3 ? (c - 0xac00) % 28 : -1
@@ -75,8 +78,11 @@ function useIslandData() {
 }
 type IslandData = ReturnType<typeof useIslandData>
 
-/** 아일랜드 전체 — 평소 알약 / 한 줄 알림 / 펼친 카드 중 하나를 그린다 */
-export function IslandView({ variant, note }: { variant: Variant; note: IslandNote | null }) {
+/**
+ * 아일랜드 전체 — 평소 알약 / 한 줄 알림 / 펼친 카드 중 하나를 그린다.
+ * 다른 PC 창(features/PcIsland)은 lead(연결 칸)를 한 줄 알림 앞에 붙이고, 평소 알약 대신 idle을, 알림 줄보다 먼저 status(다시 연결·끊김)를 그린다
+ */
+export function IslandView({ variant, note, lead, idle, status }: { variant: Variant; note: IslandNote | null; lead?: ReactNode; idle?: ReactNode; status?: ReactNode }) {
   const data = useIslandData()
   const { isOpen, dismissed, stops, open, dismiss } = useIslandUi()
   const { held: isCardHeld, isOpen: isCardOpen } = useHeld(isOpen || null, EXIT_MS.island)
@@ -117,7 +123,9 @@ export function IslandView({ variant, note }: { variant: Variant; note: IslandNo
     body = <IslandCard variant={variant} data={data} isClosing={!isCardOpen} />
   else if (stop) body = <StopLine variant={variant} stop={stop} />
   else if (note) body = <NoteLine variant={variant} note={note} more={lineMore(data.alerts, null)} />
+  else if (status) body = status
   else if (line) body = <AlertLine variant={variant} alert={line} data={data} more={lineMore(data.alerts, line)} onOpen={openCard} />
+  else if (idle) body = idle
   else if (variant === 'pc' || isPhonePillShown(data.working, counts.asks))
     body = <Pill ref={pillRef} variant={variant} working={data.working} asks={counts.asks} more={counts.more} onOpen={openCard} />
   else body = null
@@ -136,7 +144,7 @@ export function IslandView({ variant, note }: { variant: Variant; note: IslandNo
 
   return (
     <div onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)} className={cn('flex justify-center', variant === 'phone' && 'w-full')}>
-      {body}
+      <LeadContext value={lead}>{body}</LeadContext>
     </div>
   )
 }
@@ -183,6 +191,7 @@ function LineShell({ variant, tone, icon, title, sub, more, act, onAct, onBody, 
   timer?: number
   role?: 'status' | 'alert'
 }) {
+  const lead = useContext(LeadContext)
   const text = (
     <>
       {title}
@@ -190,7 +199,8 @@ function LineShell({ variant, tone, icon, title, sub, more, act, onAct, onBody, 
     </>
   )
   return (
-    <div role={role} aria-live={role === 'alert' ? 'assertive' : 'polite'} className={cn('island isl-line island-grow', variant === 'phone' && 'isl-ph')}>
+    <div role={role} aria-live={role === 'alert' ? 'assertive' : 'polite'} className={cn('island isl-line island-grow', variant === 'phone' && 'isl-ph', !!lead && 'has-lead')}>
+      {lead}
       <span aria-hidden className={cn('isl-ico', tone)}>
         {icon ?? toneIcon(tone)}
       </span>

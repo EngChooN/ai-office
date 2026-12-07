@@ -97,6 +97,16 @@ export function statusOf(input: StatusInput): WorkspaceStatus {
 /** 창을 만들거나 보여 줄 수 있는 상태 — 확인 전·옛 PC·허락 전에는 창을 열지 않는다 */
 export const canOpenWindow = (s: WorkspaceStatus) => s === 'ready' || s === 'reconnecting' || s === 'offline'
 
+/** 다른 PC 창 맨 위 아일랜드의 연결 표시 (52절 A안) — 평소 / 기다리는 중(상태 글: 다시 연결하는 중 등) / 끊김.
+ *  connection은 이 창과 그 PC 사이 통로(remote/ui) 상태 — 통로가 닫히면 목록 상태와 상관없이 끊김 */
+export type PcLinkView = { kind: 'ready' } | { kind: 'waiting'; status: WorkspaceStatus } | { kind: 'offline' }
+export function pcLinkView(status: WorkspaceStatus, connection: 'connecting' | 'open' | 'reconnecting' | 'closed'): PcLinkView {
+  if (status === 'offline' || connection === 'closed') return { kind: 'offline' }
+  if (status !== 'ready') return { kind: 'waiting', status }
+  if (connection === 'reconnecting') return { kind: 'waiting', status: 'reconnecting' }
+  return { kind: 'ready' }
+}
+
 export type MethodAccess = 'read' | 'write'
 
 /**

@@ -73,14 +73,16 @@ export default {
   'workspace.grant.retry': { ko: '다시 요청', en: 'Ask again', ja: 'もう一度依頼', zh: '再次请求' },
   'workspace.grant.sent': { ko: '그 PC에 다시 물어봤어요', en: 'Asked that PC again', ja: 'その PC にもう一度確認しました', zh: '已再次询问那台电脑' },
 
-  'workspace.band.viewing': { ko: '{name}의 사무실을 보는 중', en: "Viewing {name}'s office", ja: '{name} のオフィスを表示中', zh: '正在查看 {name} 的办公室' },
-  'workspace.band.offline': {
+  // 다른 PC 창 맨 위 아일랜드 (52절 A안, features/PcIsland)
+  'workspace.island.offline': { ko: '연결 끊김', en: 'Disconnected', ja: '接続切れ', zh: '连接已断开' },
+  'workspace.island.offlineHint': {
     ko: '연결이 끊겼어요. 다시 연결되면 저절로 이어져요. 그동안 보내기와 결재는 막혀 있어요',
     en: "Disconnected. It will pick up again on its own. Sending and approvals are paused until then",
     ja: '接続が切れました。再接続すると自動で続きます。その間は送信と決裁ができません',
     zh: '连接已断开。重新连接后会自动继续。在此期间无法发送和审批',
   },
-  'workspace.band.goHome': { ko: '이 PC로 돌아가기', en: 'Back to this PC', ja: 'この PC に戻る', zh: '回到这台电脑' },
+  'workspace.island.back': { ko: '이 PC로', en: 'This PC', ja: 'この PC へ', zh: '回到本机' },
+  'workspace.island.goHome': { ko: '이 PC로 돌아가기', en: 'Back to this PC', ja: 'この PC に戻る', zh: '回到这台电脑' },
 
   'workspace.full.title': { ko: '연결한 PC가 {n}대로 꽉 찼어요', en: 'You already have {n} PCs connected', ja: '接続した PC が {n} 台でいっぱいです', zh: '已连接 {n} 台电脑，已满' },
   'workspace.full.desc': {

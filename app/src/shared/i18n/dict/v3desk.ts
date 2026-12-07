@@ -17,8 +17,8 @@ export default {
   'v3desk.pet.hide': { ko: '캐릭터 숨기기', en: 'Hide character', ja: 'キャラクターを隠す', zh: '隐藏角色' },
   'v3desk.pet.openApp': { ko: 'AI Office 열기', en: 'Open AI Office', ja: 'AI Office を開く', zh: '打开 AI Office' },
 
-  // ── 다른 PC 사무실 창 띠 (시안 desktop · pc-window) ──
-  'v3desk.pc.band': {
+  // ── 다른 PC 사무실 창 (52절 A안: 아일랜드 연결 칸 툴팁·창 제목) ──
+  'v3desk.pc.hint': {
     ko: '{name}의 사무실을 보고 있어요 · 여기서 한 일은 {name}에서 일어나요',
     en: "You're viewing {name}'s office · What you do here happens on {name}",
     ja: '{name}のオフィスを見ています · ここでしたことは{name}で行われます',

@@ -517,15 +517,67 @@
 
 /* ── 워크스페이스(다른 PC 화면) 색 ─────────────────────────
    연결 PC 색 3가지 (이 PC는 primary). 값은 shared/workspace.ts WORKSPACE_COLOR_HEX와 같다.
-   원격 창은 <html data-ws-color="teal|orange|blue">를 달고, 띠·테두리·이름 칸이 --ws-current로 칠해진다 (컴포넌트에 "원격이면" 분기를 두지 않는다) */
+   원격 창은 <html data-ws-color="teal|orange|blue">를 달고, 창 가장자리·이름 칸 점·아일랜드 연결 칸이 그 색을 쓴다 (컴포넌트에 "원격이면" 분기를 두지 않는다).
+   52절 A안(시안 renewal/pc-connect/a.html): 아일랜드는 밝은 화면에서도 검정이라 칸 안 색(--ws-isl)은 늘 다크용 밝은 색 */
 :root { --ws-teal: #0E8C7E; --ws-orange: #C8571F; --ws-blue: #2F6FD0; }
 [data-mode='dark'] { --ws-teal: #3DD6C0; --ws-orange: #FF9A62; --ws-blue: #6FA8FF; }
-[data-ws-color='teal'] { --ws-current: var(--ws-teal); }
-[data-ws-color='orange'] { --ws-current: var(--ws-orange); }
-[data-ws-color='blue'] { --ws-current: var(--ws-blue); }
-[data-ws-color] body { box-shadow: inset 0 0 0 2px var(--ws-current); }
-/* 끊긴 동안 마지막 화면을 회색으로 (보내기는 메인이 막는다) */
-[data-ws-offline] #root main { filter: grayscale(1); opacity: .75; }
+[data-ws-color='teal'] { --ws-current: var(--ws-teal); --ws-isl: #3DD6C0; }
+[data-ws-color='orange'] { --ws-current: var(--ws-orange); --ws-isl: #FF9A62; }
+[data-ws-color='blue'] { --ws-current: var(--ws-blue); --ws-isl: #6FA8FF; }
+/* 창 가장자리: PC 색 1px 옅은 선 + 안쪽으로 아주 옅게 번지는 빛. 맥 창 둥근 모서리를 따라 둥글게(누르기는 그대로 통과) */
+[data-ws-color] body::after {
+  content: ''; position: fixed; inset: 0; z-index: 2147483647; pointer-events: none; border-radius: 12px;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ws-current) 60%, transparent), inset 0 0 22px color-mix(in srgb, var(--ws-current) 12%, transparent);
+}
+[data-mode='dark'][data-ws-color] body::after {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ws-current) 55%, transparent), inset 0 0 24px color-mix(in srgb, var(--ws-current) 18%, transparent);
+}
+[data-ws-color][data-platform=win32] body::after { border-radius: 0; }
+[data-ws-color][data-ws-offline] body::after { box-shadow: inset 0 0 0 1px rgba(255,255,255,.16); }
+[data-mode='light'][data-ws-color][data-ws-offline] body::after { box-shadow: inset 0 0 0 1px rgba(0,0,0,.14); }
+/* 끊긴 동안 마지막 화면(메뉴판·본문·직원)을 회색·반투명으로 (보내기는 메인이 막는다). 맨 위 아일랜드 줄은 그대로 */
+[data-ws-offline] #root .app-body { filter: grayscale(1); opacity: .5; }
+
+/* 아일랜드 연결 칸 (features/PcIsland) */
+.isl-line.has-lead { width: min(600px, calc(100vw - 220px)); padding-left: 5px; }
+[data-platform=win32] .isl-line.has-lead { width: min(600px, calc(100vw - 500px)); }
+@media (max-width: 1199px) { .isl-line.has-lead:not(.is-compact) .isl-tt span { display: none; } }
+.isl-line.is-compact { width: auto; max-width: calc(100vw - 220px); padding-right: 5px; }
+.isl-pc {
+  flex: none; display: flex; align-items: center; gap: 6px; min-width: 0;
+  height: 30px; padding: 0 11px 0 10px; border-radius: 15px;
+  background: color-mix(in srgb, var(--ws-isl) 20%, #000);
+  box-shadow: inset 0 0 0 .5px color-mix(in srgb, var(--ws-isl) 40%, transparent);
+  color: #fff; font-size: 13px; font-weight: 600; white-space: nowrap;
+}
+.isl-pc .pc-dot { position: relative; width: 7px; height: 7px; border-radius: 50%; background: var(--ws-isl); flex: none; }
+.isl-pc svg { width: 15px; height: 15px; flex: none; color: var(--ws-isl); }
+.isl-pc .pc-nm { min-width: 0; max-width: 132px; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 1199px) { .isl-pc .pc-nm { max-width: 92px; } }
+.isl-pc + .isl-ico { margin-left: 2px; }
+/* 알림 없을 때 '← 이 PC로' */
+.isl-back { flex: none; height: 30px; padding: 0 12px 0 9px; border-radius: 15px; display: flex; align-items: center; gap: 5px; color: rgba(255,255,255,.86); font-weight: 600; white-space: nowrap; }
+.isl-back:hover { background: rgba(255,255,255,.1); }
+.isl-back svg { width: 14px; height: 14px; }
+.isl-state { flex: 1; min-width: 0; display: flex; align-items: center; gap: 7px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: rgba(255,255,255,.9); }
+.isl-state svg { width: 15px; height: 15px; flex: none; }
+/* 다시 연결하는 중: 점 둘레에 퍼지는 고리 */
+.isl-line.is-waiting .isl-state { color: rgba(255,255,255,.72); padding-right: 12px; }
+.isl-line.is-waiting .isl-state svg { color: var(--ws-isl); }
+.isl-line.is-waiting .pc-dot::after { content: ''; position: absolute; inset: -4px; border-radius: 50%; border: 1.5px solid var(--ws-isl); animation: pc-ring 1.2s ease-out infinite; }
+@keyframes pc-ring { 0% { transform: scale(.6); opacity: 1; } 80%, 100% { transform: scale(1.25); opacity: .15; } }
+@media (prefers-reduced-motion: reduce) { .isl-line.is-waiting .pc-dot::after { animation: none; opacity: .5; } }
+/* 끊김: 아일랜드 회색 + 흰 돌아가기 버튼 */
+.island.isl-line.is-offline { background: #3A3C43; box-shadow: 0 16px 48px rgba(0,0,0,.4), 0 0 0 .5px rgba(255,255,255,.12); }
+.is-offline .isl-pc { background: rgba(255,255,255,.08); box-shadow: none; color: rgba(255,255,255,.7); }
+.is-offline .isl-pc .pc-dot { background: transparent; box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.55); }
+.is-offline .isl-pc svg { color: rgba(255,255,255,.55); }
+.is-offline .isl-state { flex: none; color: #fff; }
+.isl-btn { flex: none; height: 30px; padding: 0 12px; border-radius: 15px; background: #fff; color: #111; font-size: 13px; font-weight: 700; display: flex; align-items: center; gap: 4px; white-space: nowrap; }
+.isl-btn:hover { background: #e9eaee; }
+.isl-btn svg { width: 14px; height: 14px; }
+/* 메뉴판 이름 칸 점: 끊기면 빈 동그라미 */
+[data-ws-offline] .ws-brand-dot { background: transparent !important; box-shadow: inset 0 0 0 1.5px var(--text-3); }
 
 /* 폰 앱이 제목 줄 왼쪽에 PC 칩을 얹을 때(셸이 --pc-chip을 넣음) 제목 줄은 칩 오른쪽부터 시작한다 */
 html[data-pcchip] .pc-header { padding-inline-start: calc(var(--pc-chip, 0px) + 8px); }
