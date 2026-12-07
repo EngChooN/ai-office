@@ -1,0 +1,647 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>E안 · 일본 애니메이션 풍 — 사무실 그래픽 화풍 시안</title>
+<style>
+  :root { --bg:#f4f5f8; --card:#ffffff; --line:#e4e6ec; --ink:#1c1c22; --sub:#6a6f7e; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink);
+    font-family:-apple-system, "Apple SD Gothic Neo", sans-serif; word-break:keep-all; line-height:1.6; }
+  .wrap { max-width:1320px; margin:0 auto; padding:28px 24px 64px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:20px; padding:22px 24px; margin-bottom:18px; }
+  h1 { font-size:26px; margin:0 0 4px; letter-spacing:-0.3px; }
+  h2 { font-size:18px; margin:0 0 12px; }
+  .lead { margin:0 0 14px; color:#3a3d48; font-size:15px; }
+  .keys { display:flex; flex-wrap:wrap; gap:8px; margin:0; padding:0; list-style:none; }
+  .keys li { background:#f1f3f8; border-radius:999px; padding:6px 14px; font-size:14px; }
+  .bar { display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin-bottom:12px; }
+  .seg { display:inline-flex; background:#eef0f4; border-radius:999px; padding:3px; }
+  .seg button { border:0; background:transparent; font:inherit; font-size:14px; padding:6px 16px; border-radius:999px; cursor:pointer; color:#40434f; }
+  .seg button.on { background:#ffffff; color:#111; font-weight:600; border:1px solid #d9dce4; }
+  .hint { color:var(--sub); font-size:13px; }
+  .stage { overflow:auto; border-radius:16px; background:#ffffff; border:1px solid var(--line); padding:12px; }
+  .stage.night { background:#1b1d36; border-color:#1b1d36; }
+  canvas { display:block; image-rendering:pixelated; }
+  .parts { display:flex; flex-wrap:wrap; gap:14px; align-items:flex-start; }
+  .part { background:#fafbfc; border:1px solid var(--line); border-radius:14px; padding:12px; }
+  .part .t { font-size:13px; font-weight:600; margin-top:8px; }
+  .part .d { font-size:12px; color:var(--sub); max-width:320px; }
+  .pal { display:flex; flex-wrap:wrap; gap:6px; margin:6px 0 14px; }
+  .sw { width:30px; height:30px; border-radius:8px; border:1px solid #00000014; }
+  .memo { margin:0; padding-left:20px; }
+  .memo li { margin:4px 0; }
+  .muted { color:var(--sub); font-size:13px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="card">
+    <h1>E안 · 일본 애니메이션 풍</h1>
+    <p class="lead">직원들이 애니메이션 주인공처럼 보이는 화풍이에요. 큰 눈과 또렷한 선, 맑은 하늘색 창으로 밝은 사무실을 그렸어요.</p>
+    <ul class="keys">
+      <li>① 큰 눈(빛 점 2개) · 뾰족한 앞머리 · 볼 홍조</li>
+      <li>② 명암을 2단계로 딱 끊는 셀 셰이딩 + 진한 보라 외곽선</li>
+      <li>③ 낮엔 맑은 하늘 창, 밤엔 노을에서 남색으로</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <div class="bar">
+      <div class="seg" id="segTime"><button data-v="day" class="on">낮</button><button data-v="night" id="btnNight">밤</button></div>
+      <div class="seg" id="segScale"><button data-v="1">1×</button><button data-v="2" class="on">2×</button><button data-v="3">3×</button></div>
+      <span class="hint">방 10×8칸 · 칸 하나 64×32점 · 직원 키 약 70점 · 그림은 전부 1점 네모로만 그림</span>
+    </div>
+    <div class="stage" id="stage"><canvas id="scene"></canvas></div>
+  </div>
+
+  <div class="card">
+    <h2>부품 보기 <span class="muted" id="partCount"></span></h2>
+    <p class="muted" style="margin-top:-6px">부품 하나 = 그리기 함수 하나. 모두 3× 확대. 직원 4명은 같은 몸 함수에 머리색·옷색 표만 바꿔 끼웠어요.</p>
+    <div class="parts" id="parts"></div>
+  </div>
+
+  <div class="card">
+    <h2>팔레트</h2>
+    <div class="muted" id="palDayT"></div><div class="pal" id="palDay"></div>
+    <div class="muted" id="palNightT"></div><div class="pal" id="palNight"></div>
+  </div>
+
+  <div class="card">
+    <h2>개발 메모</h2>
+    <ul class="memo" id="memo"></ul>
+  </div>
+</div>
+
+<script>
+'use strict';
+// ===================== 팔레트 (낮/밤: 같은 이름, 다른 색) =====================
+const PAL_DAY = {
+  ol:'#2b2140', k:'#5a4a78', white:'#ffffff', g1:'#e8ebf3', g2:'#b9c0d4', g3:'#737b98',
+  sky1:'#5fbcff', sky2:'#c6ecff', star:'#5fbcff', bld:'#a7d3f2', lit:'#a7d3f2',
+  wallA:'#fff7ec', sun:'#fff7ec', wallB:'#f6e5d3', wallC:'#e3c9b0',
+  flA:'#f1d2a6', flB:'#dcb084', woodA:'#c98d5c', woodB:'#93603f',
+  scr:'#7fe3ff', navyD:'#262f57', navy:'#3a4878',
+  leaf1:'#8ddc6e', leaf2:'#3e9c5c', red:'#ff6b7a', redD:'#c8405a', yel:'#ffd85e', yelD:'#f0a040',
+  skin:'#ffe6d4', skinS:'#f5b8a4', blush:'#ff94ae',
+  pink:'#ffa3cf', pinkD:'#e0609f', pinkL:'#ffe0ef',
+  blue:'#72aaff', blueD:'#3f63cc', blueL:'#cfe6ff',
+  brn:'#b9774c', brnD:'#7c4430', pur:'#6a55a8', purD:'#3e2f6c', purL:'#ab9aea'
+};
+const PAL_NIGHT = {
+  ol:'#1a1430', k:'#3f3462', white:'#e8e3f6', g1:'#bfc0dc', g2:'#8d90b4', g3:'#555a80',
+  sky1:'#272c6e', sky2:'#ff9a78', star:'#e8e3f6', bld:'#3b3d7a', lit:'#ffd070',
+  wallA:'#c8c1e6', sun:'#9c87a8', wallB:'#ada6d4', wallC:'#8c84b9',
+  flA:'#9c87a8', flB:'#7d6b93', woodA:'#8f6a7a', woodB:'#5e4562',
+  scr:'#a6f0ff', navyD:'#1d2346', navy:'#2e3766',
+  leaf1:'#5fa87a', leaf2:'#2e6656', red:'#e0607e', redD:'#9c3a5e', yel:'#ffd070', yelD:'#d08a50',
+  skin:'#ecccd2', skinS:'#c698a6', blush:'#ea7ca2',
+  pink:'#e08ac0', pinkD:'#a84a8c', pinkL:'#f5c8e4',
+  blue:'#5f86d8', blueD:'#33489c', blueL:'#a9c0ee',
+  brn:'#946070', brnD:'#5e3a4c', pur:'#55468e', purD:'#2e2356', purL:'#8a7cc8'
+};
+let PAL = PAL_DAY, C = null, OX = 0, OY = 0;
+const fl = Math.floor;
+const BAYER = [[0,8,2,10],[12,4,14,6],[3,11,1,9],[15,7,13,5]];
+function mulberry32(a){ return function(){ a|=0; a=a+0x6D2B79F5|0; let t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
+
+// ===================== 기본 붓 (정수 fillRect만) =====================
+function R(x,y,w,h,k){ C.fillStyle = PAL[k]; C.fillRect(x,y,w,h); }
+function P(u,v,z){ return [OX+u-v, OY+fl((u+v)/2)-z]; }           // 2:1 아이소 (칸 = 32단위 → 64×32점)
+function px(u,v,z,k){ const p=P(u,v,z); R(p[0],p[1],1,1,k); }
+function colZ(u,v,z,n,k){ const p=P(u,v,z); R(p[0],p[1]-n+1,1,n,k); }
+function planeV(vv,u0,z0,w,h,k){ for(let d=0;d<w;d++){ const x=OX+u0+d-vv, yb=OY+fl((u0+d+vv)/2)-z0; R(x,yb-h+1,1,h,k); } }
+function planeU(uu,v0,z0,w,h,k){ for(let d=0;d<w;d++){ const x=OX+uu-(v0+d), yb=OY+fl((uu+v0+d)/2)-z0; R(x,yb-h+1,1,h,k); } }
+function lineU(u,v,z,n,k){ for(let d=0;d<n;d++) px(u+d,v,z,k); }
+function lineV(u,v,z,n,k){ for(let d=0;d<n;d++) px(u,v+d,z,k); }
+function topFill(u,v,z,su,sv,k){
+  const smax=su+sv-2;
+  for(let Y=fl((u+v)/2); Y<=fl((u+v+smax)/2); Y++){
+    let lo=1e9, hi=-1e9;
+    for(const S of [2*Y,2*Y+1]){ const s=S-(u+v); if(s<0||s>smax) continue;
+      const dl=Math.max(0,s-(sv-1)), dh=Math.min(su-1,s); if(dl>dh) continue;
+      lo=Math.min(lo,(u-v)+2*dl-s); hi=Math.max(hi,(u-v)+2*dh-s); }
+    if(lo<=hi) R(OX+lo, OY+Y-z, hi-lo+1, 1, k);
+  }
+}
+function discFill(cu,cv,z,r,k){
+  const r2=r*r+r*0.8, B=cu+cv, X=OX+cu-cv, rows=new Map();
+  for(let S=-2*r-1;S<=2*r+1;S++){ const q=2*r2-S*S; if(q<0) continue; let m=fl(Math.sqrt(q));
+    if((((m-S)%2)+2)%2!==0) m--; if(m<0) continue; const y=fl((B+S)/2); const e=rows.get(y);
+    if(e){ e[0]=Math.min(e[0],-m); e[1]=Math.max(e[1],m); } else rows.set(y,[-m,m]); }
+  for(const [y,ab] of rows) R(X+ab[0], OY+y-z, ab[1]-ab[0]+1, 1, k);
+}
+// 상자: 윗면 + 왼앞면(+v) + 오른앞면(+u), 바깥 테두리 1점
+function box(u,v,z,su,sv,h,cT,cL,cR,oc){
+  if(oc===undefined) oc='ol';
+  if(h>0){ planeV(v+sv-1,u,z,su,h,cL); planeU(u+su-1,v,z,sv,h,cR); }
+  topFill(u,v,z+h,su,sv,cT);
+  if(oc){ lineU(u,v,z+h,su,oc); lineV(u,v,z+h,sv,oc);
+    colZ(u,v+sv-1,z,h+1,oc); colZ(u+su-1,v,z,h+1,oc);
+    lineU(u,v+sv-1,z,su,oc); lineV(u+su-1,v,z,sv,oc); }
+}
+// 얇은 판(의자 등받이): 윗선이 둥근 곡선
+function panel(axis,u0,v0,z0,w,H,thick,face,edge){
+  const prof=d=>{ const e=Math.min(d,w-1-d); const cut=e===0?4:e===1?2:e===2?1:0; return H-cut+Math.round(2*Math.sin(Math.PI*d/(w-1))); };
+  for(let t=0;t<thick;t++) for(let d=0;d<w;d++){
+    const uu=axis==='u'?u0+d:u0+t, vv=axis==='u'?v0+t:v0+d, hh=prof(d);
+    colZ(uu,vv,z0,hh,t===thick-1?face:edge); px(uu,vv,z0+hh,'ol'); }
+  if(axis==='u'){ colZ(u0,v0+thick-1,z0,prof(0),'ol'); colZ(u0+w-1,v0,z0,prof(w-1),'ol'); lineU(u0,v0+thick-1,z0,w,'ol'); }
+  else { colZ(u0+thick-1,v0,z0,prof(0),'ol'); colZ(u0,v0+w-1,z0,prof(w-1),'ol'); lineV(u0+thick-1,v0,z0,w,'ol'); }
+}
+// 벽 위 그리기: R = 오른쪽 벽(v=0), L = 왼쪽 벽(u=0)
+function wPx(side,a,z,k){ if(side==='R') px(a,0,z,k); else px(0,a,z,k); }
+function wRect(side,a0,z0,w,h,k){ if(side==='R') planeV(0,a0,z0,w,h,k); else planeU(0,a0,z0,w,h,k); }
+
+// ===================== 점 격자(스프라이트) =====================
+class G {
+  constructor(w,h,oy){ this.w=w; this.h=h; this.oy=oy||0; this.a=new Array(w*h).fill(null); }
+  s(x,y,k){ y+=this.oy; if(x>=0&&y>=0&&x<this.w&&y<this.h) this.a[y*this.w+x]=k; return this; }
+  g(x,y){ y+=this.oy; return (x<0||y<0||x>=this.w||y>=this.h)?null:this.a[y*this.w+x]; }
+  rect(x0,y0,x1,y1,k){ for(let y=y0;y<=y1;y++) for(let x=x0;x<=x1;x++) this.s(x,y,k); return this; }
+  outline(k){ k=k||'o'; const b=this.a.slice(), w=this.w, h=this.h;
+    for(let y=0;y<h;y++) for(let x=0;x<w;x++){ if(b[y*w+x]!==null) continue;
+      if((x>0&&b[y*w+x-1]!==null)||(x<w-1&&b[y*w+x+1]!==null)||(y>0&&b[(y-1)*w+x]!==null)||(y<h-1&&b[(y+1)*w+x]!==null)) this.a[y*w+x]=k; }
+    return this; }
+  paste(o,dx,dy){ for(let y=0;y<o.h;y++) for(let x=0;x<o.w;x++){ const k=o.a[y*o.w+x]; if(k===null) continue;
+      const X=x+dx, Y=y+dy; if(X>=0&&Y>=0&&X<this.w&&Y<this.h) this.a[Y*this.w+X]=k; } return this; }
+  draw(sx,sy,map){ map=map||{}; for(let y=0;y<this.h;y++){ let x=0; while(x<this.w){ const k=this.a[y*this.w+x];
+      if(k===null){ x++; continue; } let n=1; while(x+n<this.w && this.a[y*this.w+x+n]===k) n++;
+      R(sx+x, sy+y, n, 1, map[k]||k); x+=n; } } }
+}
+
+// ===================== 직원 (애니풍) =====================
+// 머리 모양 4종: 앞머리 끝선(열 8~27), 옆머리 길이, 끝 깎기
+const STY = {
+  long:  { bang:[15,14,13,14,15,14,13,12,13,14,14,13,12,13,14,15,14,13,14,15], lockEnd:34, taper:[5,2,0,1,3], ahoge:true },
+  short: { bang:[16,14,12,15,13,11,14,12,11,13,14,12,11,14,12,13,15,13,12,15], lockEnd:21, taper:[3,1,0,0,2], short:true, spikes:true },
+  pony:  { bang:[15,14,13,13,14,15,14,12,11,12,13,14,13,12,13,14,15,14,14,15], lockEnd:28, taper:[4,1,0,1,3] },
+  bob:   { bang:[15,14,14,14,14,14,13,14,14,14,14,14,14,13,14,14,14,14,14,15], lockEnd:29, taper:[0,0,0,1,2], bob:true }
+};
+// 큰 눈: 굵은 위 속눈썹 2줄, 빛 점 2개(큰 2×2 + 작은 1점), 눈동자 위 진하고 아래 밝게
+const EYE    = ['.ooooo','oooooo','oDDDDw','wDWWDw','wDWpDw','wMppMw','wMMWMw','.LMML.','..kkk.'];
+const EYE_R  = ['ooooo.','oooooo','wDDDDo','wDWWDw','wDWpDw','wMppMw','wMMWMw','.LMML.','.kkk..'];
+const EYE_SH = ['......','......','......','......','......','oooooo','.k..k.','......','......'];
+const CH = {
+  A:{ id:'A', name:'정리드', style:'long',  hair:['pink','pinkD','pinkL'], cloth:['navy','navyD'], acc:'red',  top:'blazer',   bottom:'skirt', bot:['g3','navyD'], sock:'navyD', shoe:'woodB', mouth:'neutral', off:0 },
+  B:{ id:'B', name:'한코드', style:'short', hair:['blue','blueD','blueL'], cloth:['white','g1'],   acc:'blueD', top:'hoodie',  bottom:'pants', bot:['navyD','ol'],  sock:'navyD', shoe:'g3',    mouth:'open',    off:9 },
+  C:{ id:'C', name:'윤기획', style:'pony',  hair:['brn','brnD','flA'],     cloth:['yel','yelD'],   acc:'red',  top:'cardigan', bottom:'skirt', bot:['blueD','navy'], sock:'white', shoe:'woodB', mouth:'smile',   off:17 },
+  D:{ id:'D', name:'서디자', style:'bob',   hair:['pur','purD','purL'],    cloth:['red','redD'],   acc:'yel',  top:'jacket',   bottom:'pants', bot:['navy','navyD'], sock:'navyD', shoe:'ol',    mouth:'neutral', off:5 }
+};
+function charMap(ch){ return { o:'ol', k:'k', w:'white', W:'white', s:'skin', S:'skinS', b:'blush', H:ch.hair[0], h:ch.hair[1], L:ch.hair[2],
+  M:ch.hair[0], D:ch.hair[1], p:'ol', C:ch.cloth[0], c:ch.cloth[1], A:ch.acc, T:'white', P:ch.bot[0], Q:ch.bot[1], K:ch.sock, F:ch.shoe, f:'g2', R:'redD' }; }
+
+function headLayer(ch,view,eyes){
+  const S=STY[ch.style], g=new G(36,74,2);
+  const lockEnd=x=>(x>=5&&x<=9)?S.lockEnd-S.taper[x-5]:(x>=26&&x<=30)?S.lockEnd-S.taper[30-x]:-1;
+  for(let y=0;y<28;y++) for(let x=0;x<36;x++){ const dx=(x+0.5-18)/13.2, dy=(y+0.5-14)/11.8; if(dx*dx+dy*dy<=1) g.s(x,y,'H'); }
+  if(S.short) for(let y=19;y<28;y++) for(const x of [4,5,6,7,28,29,30,31]) g.s(x,y,null);
+  for(let x=5;x<=30;x++){ const e=lockEnd(x); for(let y=11;y<=e;y++) g.s(x,y,'H'); }
+  if(S.spikes) for(const sp of [[9,3,-1],[14,0,-1],[20,-1,1],[25,1,1],[29,5,1]]) for(let y=sp[1];y<=sp[1]+5;y++){
+    const hw=fl((y-sp[1])/2), sh=Math.round((sp[1]+5-y)*sp[2]*0.5); for(let x=sp[0]-hw+sh;x<=sp[0]+hw+sh;x++) g.s(x,y,'H'); }
+  if(S.ahoge) for(const q of [[16,1],[17,1],[17,0],[18,0],[18,-1],[19,-1],[20,-1],[21,-1],[21,0],[22,0]]) g.s(q[0],q[1],'H');
+  let tail=null;
+  if(view==='front'){
+    const hw=r=>r<11?-1:r<=23?10:({24:9,25:8,26:7,27:5,28:3})[r]??-1;
+    for(let r=11;r<=28;r++){ const h=hw(r); if(h<0) continue;
+      for(let x=18-h;x<=17+h;x++){ if(r<=lockEnd(x)) continue; if(r>=S.bang[x-8]) g.s(x,r,'s'); } }
+    if(S.short){ g.rect(6,17,7,21,'s'); g.rect(28,17,29,21,'s'); g.s(7,19,'S'); g.s(28,19,'S'); }
+  } else {
+    const end=S.short?24:S.bob?29:27;
+    for(let y=11;y<=end;y++) for(let x=8;x<=27;x++) if(!(y===end&&x%3===0)) g.s(x,y,'H');
+    if(ch.style==='long') for(let x=5;x<=30;x++){ const e=Math.abs(x+0.5-18);
+      const e2=46-(e>9?2:0)-(e>11?3:0)+((x%4===1)?2:(x%4===3)?1:0); for(let y=20;y<=e2;y++) g.s(x,y,'H'); }
+    if(ch.style==='pony'){ tail=[]; for(let y=7;y<=42;y++){ const w=y<31?3:Math.max(1,3-fl((y-30)/4)); const cx=18+(y>32?1:0);
+      tail.push([cx-w,cx+w-1,y]); for(let x=cx-w;x<=cx+w-1;x++) g.s(x,y,'H'); } }
+  }
+  // 셀 셰이딩: 오른쪽 아래는 진한 머리색(2단계)
+  for(let y=-2;y<72;y++) for(let x=0;x<36;x++){ if(g.g(x,y)!=='H') continue;
+    const sh = y<=26 ? ((x+0.5-18)*0.45+(y+0.5-14))>8.5 : x>=21;
+    if(sh) g.s(x,y,'h'); }
+  if(view==='front'){
+    const sk=[]; for(let y=8;y<30;y++) for(let x=0;x<36;x++){ const up=g.g(x,y-1); if(g.g(x,y)==='s'&&(up==='H'||up==='h')) sk.push([x,y]); }
+    for(const q of sk){ g.s(q[0],q[1]-1,'h'); g.s(q[0],q[1],'S'); }
+    const b=S.bang; for(let i=1;i<19;i++) if(b[i]<b[i-1]&&b[i]<=b[i+1]) for(let y=b[i]-5;y<=b[i]-3;y++) if(g.g(8+i,y)==='H') g.s(8+i,y,'h');
+    for(let y=12;y<=S.lockEnd-2;y++){ if(g.g(9,y)==='H') g.s(9,y,'h'); }
+  } else {
+    for(const x of [12,17,23]) for(let y=15;y<=44;y++) if(g.g(x,y)==='H' && y%6!==0) g.s(x,y,'h');
+    if(tail){ for(const t of tail){ if(t[2]>=11&&t[2]<=28){ g.s(t[0],t[2],'h'); g.s(t[1],t[2],'h'); } } g.rect(16,9,19,10,'A'); }
+  }
+  // 천사링: 머리 위쪽에 밝은 띠
+  for(let x=6;x<=29;x++){ const t=(x+0.5-18)/12.5, yc=6+Math.round(2.2*(1-t*t));
+    for(const yy of [yc,yc+1]){ if(g.g(x,yy)!=='H') continue;
+      if(x<=7||x>=25){ if(((x+yy)&1)===0) g.s(x,yy,'L'); } else if(!(yy===yc+1&&x%6===1)) g.s(x,yy,'L'); } }
+  if(view==='front'){
+    const E = eyes==='closed'?EYE_SH:EYE, E2 = eyes==='closed'?EYE_SH:EYE_R;
+    for(let r=0;r<9;r++) for(let c=0;c<6;c++){ const a=E[r][c], b2=E2[r][c]; if(a!=='.') g.s(10+c,15+r,a); if(b2!=='.') g.s(20+c,15+r,b2); }
+    for(const x of [11,12,13,14,21,22,23,24]){ if(g.g(x,13)==='s'||g.g(x,13)==='S') g.s(x,13,'h'); }  // 눈썹
+    for(const y of [24,25]) for(const x of [9,10,11,12,23,24,25,26]) if(g.g(x,y)==='s'&&((x+y)&1)===0) g.s(x,y,'b'); // 볼 홍조(디더링)
+    g.s(18,24,'S');                                                       // 코
+    const m=ch.mouth;
+    if(m==='smile'){ g.s(16,25,'k'); g.s(17,26,'k'); g.s(18,26,'k'); g.s(19,25,'k'); }
+    else if(m==='open'){ g.s(17,26,'k'); g.s(18,26,'k'); g.s(17,27,'R'); g.s(18,27,'R'); }
+    else { g.s(17,26,'k'); g.s(18,26,'k'); }
+  }
+  return g.outline('o');
+}
+function backHairLayer(ch){
+  const g=new G(36,74,2);
+  if(ch.style==='long') for(let x=4;x<=31;x++){ const e=Math.abs(x+0.5-18);
+    const end=45-(e>9?2:0)-(e>11?3:0)+((x%4===1)?2:(x%4===3)?1:0); for(let y=14;y<=end;y++) g.s(x,y,x<=7?'H':'h'); }
+  if(ch.style==='pony') for(let y=6;y<=36;y++){ const t=(y-6)/30, cx=Math.round(30+2*Math.sin(t*Math.PI*0.9));
+    const w=y<10?2:Math.max(0,Math.round(3*(1-t))); for(let x=cx-w;x<=cx+w;x++) g.s(x,y,x>cx?'h':'H'); }
+  return g.outline('o');
+}
+function bodyLayer(ch,view,pose,f){
+  const g=new G(36,74,2), bob=(pose==='walk'&&f%2===1)?-1:0;
+  const r=(x0,y0,x1,y1,k)=>g.rect(x0,y0+bob,x1,y1+bob,k), s=(x,y,k)=>g.s(x,y+bob,k);
+  r(16,29,19,32,'s'); if(view==='front') r(16,29,19,30,'S');
+  r(12,32,23,32,'C'); r(11,33,24,48,'C'); r(22,33,24,48,'c'); r(11,48,24,48,'c');
+  if(view==='front'){
+    if(ch.top==='blazer'){ r(15,32,20,33,'T'); r(16,34,19,35,'T'); r(17,36,18,37,'T'); for(let y=33;y<=38;y++){ s(14+fl((y-33)/2),y,'c'); s(21-fl((y-33)/2),y,'c'); }
+      r(15,33,16,34,'A'); r(19,33,20,34,'A'); r(17,34,18,34,'A'); s(17,41,'k'); s(17,45,'k'); }
+    else if(ch.top==='hoodie'){ r(13,32,22,33,'c'); r(15,32,20,32,'T'); r(15,34,15,38,'A'); r(20,34,20,38,'A'); r(14,42,21,42,'c'); r(13,43,13,46,'c'); r(14,46,21,46,'c'); }
+    else if(ch.top==='cardigan'){ r(15,32,20,33,'T'); r(16,34,19,36,'T'); r(17,37,18,38,'T'); r(17,34,18,35,'A'); r(17,39,18,48,'c'); s(19,41,'k'); s(19,44,'k'); s(16,41,'k'); s(16,44,'k'); }
+    else { r(13,32,15,34,'c'); r(20,32,22,34,'c'); r(17,33,17,48,'k'); s(18,38,'A'); s(18,39,'A'); r(12,45,23,45,'c'); }
+  } else {
+    if(ch.top==='hoodie'){ r(13,32,22,36,'c'); r(14,33,21,35,'C'); }
+    else r(13,32,22,33,'c');
+    r(17,37,17,47,'c');
+  }
+  if(pose==='sit'){
+    r(8,34,9,41,'C'); s(9,33,'C'); r(26,34,27,41,'c'); s(26,33,'c');
+    r(9,42,11,46,'C'); r(10,47,12,50,'C'); r(24,42,26,46,'c'); r(23,47,25,50,'c');
+    r(11,49,24,53,'P'); r(21,49,24,53,'Q');
+  } else {
+    const sw=pose==='walk'?[0,1,0,-1][f]:0;
+    r(7,34,9,45+sw,'C'); r(8,33,9,33,'C'); r(9,35,9,45+sw,'c'); r(7,45+sw,9,45+sw,'T'); r(7,46+sw,9,48+sw,'s'); r(7,48+sw,9,48+sw,'S');
+    r(26,34,28,45-sw,'c'); r(26,33,27,33,'c'); r(26,45-sw,28,45-sw,'T'); r(26,46-sw,28,48-sw,'s'); r(26,48-sw,28,48-sw,'S');
+    const lL=pose==='walk'?[0,2,0,0][f]:0, lR=pose==='walk'?[0,0,0,2][f]:0;
+    if(ch.bottom==='skirt'){
+      r(12,49,23,49,'P'); r(11,50,24,53,'P'); r(10,54,25,55,'P');
+      for(const x of [13,16,19,22]) r(x,51,x,55,'Q'); r(23,50,24,53,'Q'); r(24,54,25,55,'Q');
+      g.rect(13,56,16,60-lL,'s'); g.rect(16,56,16,60-lL,'S'); g.rect(13,61-lL,16,66-lL,'K');
+      g.rect(19,56,22,60-lR,'s'); g.rect(22,56,22,60-lR,'S'); g.rect(19,61-lR,22,66-lR,'K');
+    } else {
+      r(12,49,23,52,'P'); r(21,49,23,52,'Q'); if(ch.top==='jacket') r(12,49,23,49,'k');
+      g.rect(12,53,16,66-lL,'P'); g.rect(16,53,16,66-lL,'Q'); g.rect(19,53,23,66-lR,'P'); g.rect(22,53,23,66-lR,'Q');
+    }
+    g.rect(12,67-lL,16,69-lL,'F'); g.rect(19,67-lR,23,69-lR,'F');
+    if(view==='front'){ g.s(13,67-lL,'f'); g.s(20,67-lR,'f'); }
+  }
+  return g.outline('o');
+}
+const SPR = new Map();
+function charSprite(ch,view,pose,f,blink){
+  const key=[ch.id,view,pose,f,blink?1:0].join('|'); if(SPR.has(key)) return SPR.get(key);
+  const m=new G(36,74,2), bob=(pose==='walk'&&f%2===1)?-1:0;
+  if(view==='front'&&(ch.style==='long'||ch.style==='pony')) m.paste(backHairLayer(ch),0,bob);
+  m.paste(bodyLayer(ch,view,pose,f),0,0);
+  m.paste(headLayer(ch,view,blink?'closed':'open'),0,bob);
+  SPR.set(key,m); return m;
+}
+// (fx,fy) = 발끝(서기·걷기) 또는 엉덩이(앉기)의 화면 점
+function drawChar(ch,view,pose,f,blink,fx,fy){ const g=charSprite(ch,view,pose,f,blink); g.draw(fx-18, fy-(pose==='sit'?53:71), charMap(ch)); }
+function drawShadow(u,v){ discFill(u,v,0,8,'flB'); }
+const HAND = new G(6,6).rect(1,1,4,1,'C').rect(1,2,4,3,'s').rect(1,3,4,3,'S').s(2,3,'s').outline('o');
+function drawHands(u,v,z,ch,f){ const m=charMap(ch);
+  for(const q of [[0,f===0?1:0],[11,f===1?1:0]]){ const p=P(u+q[0],v,z); HAND.draw(p[0]-3,p[1]-4-q[1],m); } }
+
+// ===================== 바닥·벽 =====================
+const WIN_R=[[20,80],[216,80]], WIN_L=[[96,76]];
+function drawFloor(){
+  topFill(0,0,0,320,256,'flA');
+  const rnd=mulberry32(77);
+  for(let j=1;j<16;j++) lineU(0,j*16,0,320,'flB');
+  for(let j=0;j<16;j++){ const off=8+fl(rnd()*56); for(let u=off;u<320;u+=64) lineV(u,j*16,0,16,'flB'); }
+  for(let i=0;i<240;i++){ const u=1+fl(rnd()*316), v=1+fl(rnd()*252); if(v%16===0) continue; px(u,v,0,'flB'); px(u+1,v,0,'flB'); }
+  planeV(255,0,-8,320,8,'woodA'); planeU(319,0,-8,256,8,'woodB');
+  lineU(0,255,-8,320,'ol'); lineV(319,0,-8,256,'ol'); colZ(0,255,-8,9,'ol'); colZ(319,0,-8,9,'ol'); colZ(319,255,-8,9,'ol');
+  lineU(0,255,0,320,'ol'); lineV(319,0,0,256,'ol');
+}
+function drawSun(){
+  for(const w of WIN_R) for(let v=6;v<74;v++){ const s=fl(v*0.55); for(let u=w[0]+s;u<w[0]+w[1]+s;u++){ if(u>318) continue;
+    const p=P(u,v,0); if(((p[0]+p[1])&1)===0) R(p[0],p[1],1,1,'sun'); } }
+}
+function drawWalls(){
+  planeU(0,0,0,256,112,'wallB'); planeV(0,0,0,320,112,'wallA');
+  planeU(0,0,0,256,6,'wallC'); planeV(0,0,0,320,6,'wallC');
+  lineV(0,0,6,256,'woodB'); lineU(0,0,6,320,'woodB');
+  for(let z=34;z<36;z++){ lineV(0,0,z,256,'wallC'); lineU(0,0,z,320,'wallC'); }   // 허리 몰딩
+  colZ(0,0,0,112,'wallC');
+  topFill(-6,-6,112,6,262,'wallC'); topFill(0,-6,112,320,6,'wallC');
+  lineV(-6,-6,112,262,'ol'); lineU(-6,-6,112,326,'ol'); lineV(-1,0,112,256,'k'); lineU(0,-1,112,320,'k');
+  planeV(255,-6,0,6,112,'wallC'); planeU(319,-6,0,6,112,'wallC');
+  colZ(-6,255,0,113,'ol'); colZ(0,255,0,113,'ol'); lineU(-6,255,112,6,'ol'); lineU(-6,255,0,6,'ol');
+  colZ(319,-6,0,113,'ol'); colZ(319,0,0,113,'ol'); lineV(319,-6,112,6,'ol'); lineV(319,-6,0,6,'ol');
+}
+function drawWindow(side,a0,w,seed){
+  const z0=30, h=68, rnd=mulberry32(seed);
+  wRect(side,a0-4,z0-4,w+8,h+8,'ol'); wRect(side,a0-3,z0-3,w+6,h+6,'white'); wRect(side,a0-1,z0-1,w+2,h+2,'g2');
+  const bH=[]; let a=0; while(a<w){ const bw=6+fl(rnd()*9), bh=5+fl(rnd()*16), lit=rnd()<0.75; for(let i=0;i<bw&&a<w;i++,a++) bH.push([bh,lit,i,bw]); }
+  const clouds=[]; for(let i=0;i<2;i++){ const cx=8+fl(rnd()*(w-16)), cz=36+fl(rnd()*20)+i*8;
+    clouds.push({b:cz-3, p:[[cx-9,cz,5],[cx-3,cz+3,7],[cx+5,cz+2,6],[cx+11,cz-1,4]]}); }
+  const stars=[]; for(let i=0;i<7;i++) stars.push((40+fl(rnd()*26))*1000+fl(rnd()*w));
+  const key=(a,z)=>{
+    for(const c of clouds){ if(z<c.b) continue; for(const p of c.p){ const da=a-p[0], dz=z-p[1]; if(da*da+dz*dz*1.4<=p[2]*p[2]) return z<c.b+2?'blueL':'white'; } }
+    const b=bH[a]; if(z<b[0]){ if(b[1]&&b[2]%3===1&&b[2]<b[3]-1&&z%3===1&&z<b[0]-1) return 'lit'; return z===b[0]-1&&b[2]===0?'blueL':'bld'; }
+    if(stars.indexOf(z*1000+a)>=0) return 'star';
+    const t=z/(h-1), th=(BAYER[z&3][a&3]+0.5)/16; return (t*1.45-0.12)>th?'sky1':'sky2';
+  };
+  for(let a2=0;a2<w;a2++){ let z=0; while(z<h){ const k=key(a2,z); let n=1; while(z+n<h&&key(a2,z+n)===k) n++; wRect(side,a0+a2,z0+z,1,n,k); z+=n; } }
+  for(let a2=0;a2<w;a2++) for(let z=40;z<h;z++){ const d=(a2+(h-z))%31; if((d===2||d===3||d===6)&&((a2+z)&1)===0) wPx(side,a0+a2,z0+z,'white'); }
+  wRect(side,a0+fl(w/2)-1,z0,2,h,'white'); wRect(side,a0,z0+40,w,2,'white'); wRect(side,a0,z0+39,w,1,'g2');
+  if(side==='R') box(a0-6,0,z0-7,w+12,7,3,'white','g1','g1'); else box(0,a0-6,z0-7,7,w+12,3,'white','g1','g1');
+}
+function drawWhiteboard(a0){
+  const w=84, z0=44, h=46;
+  wRect('R',a0-3,z0-3,w+6,h+6,'ol'); wRect('R',a0-2,z0-2,w+4,h+4,'g2'); wRect('R',a0,z0,w,h,'white'); wRect('R',a0,z0,w,1,'g1');
+  wRect('R',a0+5,z0+h-6,22,2,'k'); wRect('R',a0+5,z0+h-10,14,1,'g2');
+  wRect('R',a0+6,z0+5,1,24,'k'); wRect('R',a0+6,z0+5,34,1,'k');
+  const bars=[[10,8,'blue'],[17,13,'blue'],[24,10,'red'],[31,18,'leaf2']];
+  for(const b of bars){ wRect('R',a0+b[0],z0+6,5,b[1],b[2]); wRect('R',a0+b[0],z0+5+b[1],5,1,'ol'); }
+  const notes=[[48,24,'yel'],[62,27,'pinkL'],[50,8,'blueL'],[65,10,'yel']];
+  for(const n of notes){ wRect('R',a0+n[0],z0+n[1],12,12,'g2'); wRect('R',a0+n[0],z0+n[1]+1,12,11,n[2]);
+    wRect('R',a0+n[0]+2,z0+n[1]+7,8,1,'k'); wRect('R',a0+n[0]+2,z0+n[1]+4,6,1,'k'); wPx('R',a0+n[0]+5,z0+n[1]+11,'red'); }
+  box(a0+4,0,z0-7,w-8,5,2,'g1','g2','g2');
+  lineU(a0+12,2,z0-4,7,'red'); lineU(a0+24,2,z0-4,7,'blueD'); lineU(a0+36,2,z0-4,6,'navy');
+}
+function bres(x0,y0,x1,y1,cb){ let dx=Math.abs(x1-x0), dy=-Math.abs(y1-y0), sx=x0<x1?1:-1, sy=y0<y1?1:-1, e=dx+dy;
+  for(;;){ cb(x0,y0); if(x0===x1&&y0===y1) break; const e2=2*e; if(e2>=dy){ e+=dy; x0+=sx; } if(e2<=dx){ e+=dx; y0+=sy; } } }
+function drawClock(v0,z0,now){
+  for(let dv=-10;dv<=10;dv++) for(let dz=-10;dz<=10;dz++){ const d=dv*dv+dz*dz; if(d>110) continue;
+    wPx('L',v0+dv,z0+dz, d>88?'ol':d>66?'red':'white'); }
+  for(const q of [[0,7],[0,6],[-7,0],[-6,0],[0,-7],[0,-6],[7,0],[6,0]]) wPx('L',v0+q[0],z0+q[1],'k');
+  const hand=(ang,len,k)=>bres(0,0,-Math.round(len*Math.sin(ang)),Math.round(len*Math.cos(ang)),(a,b)=>wPx('L',v0+a,z0+b,k));
+  const h=now.getHours()%12, m=now.getMinutes(), s=now.getSeconds();
+  hand((h+m/60)/12*Math.PI*2,4,'ol'); hand(m/60*Math.PI*2,6,'ol'); hand(s/60*Math.PI*2,6,'red'); wPx('L',v0,z0,'ol');
+}
+
+// ===================== 가구 =====================
+function drawDesk(u,v,su,sv){
+  const z=23;
+  box(u+1,v+1,0,3,3,z,'g2','g2','g3'); box(u+1,v+sv-4,0,3,3,z,'g2','g2','g3');
+  box(u+su-21,v+2,0,19,sv-4,z,'g1','white','g1');
+  const fv=v+sv-3; lineU(u+su-20,fv,8,17,'g2'); lineU(u+su-20,fv,16,17,'g2');
+  lineU(u+su-15,fv,12,6,'g3'); lineU(u+su-15,fv,20,6,'g3'); lineU(u+su-15,fv,4,6,'g3');
+  box(u,v,z,su,sv,3,'woodA','woodB','woodB'); lineU(u+1,v+sv-2,z+3,su-2,'flA'); lineV(u+su-2,v+1,z+3,sv-2,'flA');
+}
+function drawMonitor(u,v,z,face,t){
+  box(u+9,v+1,z,10,6,1,'g2','g3','g3');
+  box(u+13,v+3,z+1,2,2,7,'g3','g3','ol','');
+  box(u,v+3,z+8,28,3,19,'g2',face==='front'?'ol':'g1','g3');
+  const vs=v+5;
+  if(face==='front'){
+    planeV(vs,u+2,z+10,24,15,'navyD'); planeV(vs,u+2,z+23,24,2,'g3');
+    px(u+3,vs,z+24,'red'); px(u+5,vs,z+24,'yel'); px(u+7,vs,z+24,'leaf1');
+    const rnd=mulberry32(u*7+v*3); const cols=['scr','pink','yel','leaf1','blueL','scr'];
+    let last=0;
+    for(let i=0;i<6;i++){ const zz=z+21-i*2, ind=1+fl(rnd()*3)*2, len=Math.min(5+fl(rnd()*13),22-ind);
+      lineU(u+3+ind,vs,zz,len,cols[fl(rnd()*cols.length)]); if(i===5) last=u+3+ind+len+1; }
+    if(((t||0)>>2)&1) { px(last,vs,z+11,'white'); px(last+1,vs,z+11,'white'); }
+    px(u+14,vs,z+9,'g3');
+  } else {
+    lineU(u+6,vs,z+21,16,'g2'); lineU(u+6,vs,z+19,16,'g2'); px(u+14,vs,z+14,'g2'); px(u+13,vs,z+14,'g2');
+  }
+}
+function drawKeyboard(u,v,z){
+  box(u,v,z,18,6,1,'white','g1','g2');
+  for(let du=2;du<16;du+=2) for(const dv of [1,3]) px(u+du,v+dv,z+1,'g2');
+  lineU(u+5,v+5,z+1,8,'g2');
+  box(u+21,v+2,z,3,4,1,'white','g1','g2');
+}
+function drawMug(u,v,z,col){ box(u,v,z,4,4,5,'white','white','g1'); lineU(u,v+3,z+2,4,col); px(u+1,v+1,z+5,'woodB'); px(u+2,v+2,z+5,'woodB'); colZ(u+4,v+1,z+2,2,'ol'); }
+function drawPapers(u,v,z){ box(u,v,z,12,15,2,'white','g1','g1'); for(let i=0;i<4;i++) lineU(u+2,v+3+i*3,z+2,7-(i===3?3:0),'g2'); }
+function drawChair(u,v,dir,cs){
+  cs=cs||['navy','navyD']; const cu=u+7, cv=v+7;
+  for(const q of [[7,2],[-4,7],[-7,-3],[1,-7],[6,-5]]){
+    bres(0,0,q[0],q[1],(a,b)=>px(cu+a,cv+b,2,'g3')); colZ(cu+q[0],cv+q[1],0,2,'ol'); px(cu+q[0]+1,cv+q[1],1,'ol'); }
+  box(cu-1,cv-1,3,2,2,11,'g3','g3','ol','');
+  const seat=()=>{ box(u,v,14,14,14,3,cs[0],cs[1],cs[1]); lineU(u+1,v+12,17,12,'blueL'); };
+  const back=()=>{
+    if(dir==='n'){ box(u+6,v,15,2,2,4,'g3','g3','g3',''); panel('u',u+1,v,18,12,15,3,cs[0],cs[1]); }
+    if(dir==='s'){ box(u+6,v+11,15,2,2,4,'g3','g3','g3',''); panel('u',u+1,v+11,18,12,15,3,cs[1],cs[1]); }
+    if(dir==='w'){ box(u,v+6,15,2,2,4,'g3','g3','g3',''); panel('v',u,v+1,18,12,15,3,cs[0],cs[1]); }
+    if(dir==='e'){ box(u+11,v+6,15,2,2,4,'g3','g3','g3',''); panel('v',u+11,v+1,18,12,15,3,cs[1],cs[1]); }
+  };
+  if(dir==='n'||dir==='w'){ back(); seat(); } else { seat(); back(); }
+}
+function drawTable(cu,cv){
+  discFill(cu,cv,1,10,'ol'); discFill(cu,cv,2,9,'g3');
+  box(cu-2,cv-2,3,4,4,17,'g2','g2','g3');
+  for(let z=20;z<=23;z++) discFill(cu,cv,z,27,'ol');
+  for(let z=21;z<=23;z++) discFill(cu,cv,z,26,'woodB');
+  discFill(cu,cv,24,26,'woodA');
+  for(let du=-26;du<=26;du++) for(let dv=-26;dv<=26;dv++){ const d=du*du+dv*dv; if(d>=21*21&&d<=24*24&&du+dv<-18) px(cu+du,cv+dv,24,'flA'); }
+  drawPapers(cu-14,cv-6,24); drawMug(cu+8,cv-12,24,'pink'); drawMug(cu+4,cv+10,24,'leaf2');
+  box(cu-4,cv+2,24,12,8,1,'g1','g2','g2'); panel('u',cu-4,cv+1,25,12,8,2,'g1','g2');
+}
+function drawMeetingSet(cu,cv){
+  const L=[ [cu-3+cu-44+7, ()=>drawChair(cu-44,cv-7,'w',['blue','blueD'])],
+            [cu-7+cv-42+7, ()=>drawChair(cu-7,cv-42,'n',['blue','blueD'])],
+            [cu+cv, ()=>drawTable(cu,cv)],
+            [cu-7+cv+28+7+7, ()=>drawChair(cu-7,cv+28,'s',['blue','blueD'])],
+            [cu+30+7+cv, ()=>drawChair(cu+30,cv-7,'e',['blue','blueD'])] ];
+  L.sort((a,b)=>a[0]-b[0]); for(const q of L) q[1]();
+}
+function drawRug(u,v,su,sv){
+  topFill(u,v,0,su,sv,'blue'); topFill(u+4,v+4,0,su-8,sv-8,'blueL'); topFill(u+8,v+8,0,su-16,sv-16,'white'); topFill(u+10,v+10,0,su-20,sv-20,'blueL');
+  for(let a=18;a<su-14;a+=14) for(let b=18;b<sv-14;b+=14){ px(u+a,v+b,0,'white'); px(u+a+1,v+b,0,'white'); px(u+a,v+b+1,0,'white'); px(u+a-1,v+b,0,'white'); px(u+a,v+b-1,0,'white'); }
+  for(let a=1;a<su;a+=3){ px(u+a,v+sv,0,'white'); px(u+a,v+sv+1,0,'g2'); }
+  for(let b=1;b<sv;b+=3){ px(u+su,v+b,0,'white'); px(u+su+1,v+b,0,'g2'); }
+}
+function drawBookshelf(v0){
+  const su=22, sv=54, h=86, uu=su-1, rnd=mulberry32(321);
+  box(0,v0,0,su,sv,h,'woodA','woodB','woodA');
+  const cols=['red','blue','yel','leaf2','pink','navy','white','purL','yelD','blueD'];
+  const shelves=[[4,18],[26,18],[48,18],[70,12]];
+  for(let si=0;si<shelves.length;si++){ const zb=shelves[si][0], sh=shelves[si][1];
+    planeU(uu,v0+3,zb,sv-6,sh,'woodB'); planeU(uu,v0+3,zb+sh-1,sv-6,1,'ol');
+    let v=v0+4, end=v0+sv-4; if(si===3) end=v0+30;
+    while(v<end-1){ const bw=2+fl(rnd()*3), bh=sh-3-fl(rnd()*6), c=cols[fl(rnd()*cols.length)], w2=Math.min(bw,end-v);
+      planeU(uu,v,zb,w2,bh,c); planeU(uu,v,zb,1,bh,'ol'); planeU(uu,v+1,zb+bh-4,Math.max(1,w2-1),1,c==='white'?'g2':'white'); v+=w2+(rnd()<0.12?2:0); }
+    if(si===1){ planeU(uu,v0+sv-12,zb,6,6,'g1'); planeU(uu,v0+sv-12,zb+6,6,1,'ol'); }
+  }
+  const tv=v0+34, tz=70; planeU(uu,tv,tz,10,3,'yelD'); planeU(uu,tv+3,tz+3,4,4,'yel'); planeU(uu,tv+2,tz+7,6,3,'yel'); planeU(uu,tv+1,tz+9,1,1,'ol');
+}
+function drawCoffee(v0){
+  box(0,v0,0,26,52,30,'white','woodB','woodA');
+  for(const d of [[3,21],[27,22]]){ const v=v0+d[0]; planeU(25,v,4,d[1],22,'woodA');
+    planeU(25,v,4,d[1],1,'woodB'); planeU(25,v,25,d[1],1,'woodB'); colZ(25,v,4,22,'woodB'); colZ(25,v+d[1]-1,4,22,'woodB'); }
+  colZ(25,v0+21,14,5,'g3'); colZ(25,v0+29,14,5,'g3');
+  lineV(25,v0,30,52,'g1');
+  box(3,v0+6,30,17,20,26,'g1','redD','red');
+  planeU(19,v0+9,47,10,6,'navyD'); planeU(19,v0+11,49,5,1,'scr'); planeU(19,v0+11,51,3,1,'scr');
+  px(19,v0+22,51,'white'); px(19,v0+22,48,'yel'); px(19,v0+24,51,'white');
+  planeU(19,v0+9,32,12,11,'ol'); planeU(19,v0+10,33,10,9,'g3'); lineV(19,v0+12,42,6,'g2');
+  box(12,v0+9,30,8,13,1,'g2','g3','g3');
+  box(13,v0+13,31,4,4,5,'white','white','g1');
+  box(6,v0+11,56,9,10,6,'woodB','g3','g2'); lineU(6,v0+11,62,9,'ol');
+  drawMug(5,v0+34,30,'blue'); drawMug(15,v0+41,30,'pink');
+  box(4,v0+44,30,5,5,7,'blueL','white','g1'); box(4,v0+44,37,5,5,1,'red','redD','redD');
+}
+function leafG(w,h,list,pal){
+  const out=new G(w,h);
+  for(const L of list){
+    const g=new G(w,h), bx=L[0],by=L[1],tx=L[2],ty=L[3],lw=L[4], back=L[5];
+    const dx=tx-bx, dy=ty-by, len2=dx*dx+dy*dy;
+    for(let y=0;y<h;y++) for(let x=0;x<w;x++){ const qx=x+0.5-bx, qy=y+0.5-by; const t=(qx*dx+qy*dy)/len2; if(t<0||t>1) continue;
+      const cx=t*dx, cy=t*dy, ex=qx-cx, ey=qy-cy, d=Math.sqrt(ex*ex+ey*ey), half=lw*Math.sin(Math.PI*Math.pow(t,0.8));
+      if(d<=half){ const side=ex*dy-ey*dx; let k=back?pal[1]:(side>0?pal[1]:pal[0]); if(d<0.7&&t>0.08&&t<0.9) k=back?pal[0]:pal[1]; g.s(x,y,k); } }
+    g.outline('ol'); out.paste(g,0,0);
+  }
+  return out;
+}
+const PLANT_TALL = (()=>{ const st=new G(44,58); st.rect(21,22,22,56,'leaf2'); st.outline('ol');
+  const g=leafG(44,58,[[22,30,6,18,5,1],[22,28,37,13,5,1],[22,22,19,3,5,1],[22,40,4,34,5,0],[22,38,40,30,5,0],[22,26,9,8,4.5,0],[22,24,34,5,4.5,0],[22,46,9,49,4,0],[22,44,36,46,4,0],[22,33,27,13,5,0]],['leaf1','leaf2']);
+  const m=new G(44,58); m.paste(st,0,0); m.paste(g,0,0); return m; })();
+const PLANT_SNAKE = (()=>{ const g=leafG(36,46,[[14,45,5,17,3,1],[22,45,31,19,3,1],[16,45,10,5,3.4,0],[19,45,19,0,3.6,0],[21,45,27,8,3.2,0]],['leaf1','leaf2']);
+  const b=g.a.slice(); for(let y=0;y<g.h;y++) for(let x=0;x<g.w;x++){ const k=b[y*g.w+x]; if(k!=='leaf1'&&k!=='leaf2') continue;
+    const n=[b[y*g.w+x-1],b[y*g.w+x+1]]; if(n.indexOf('ol')>=0) g.a[y*g.w+x]='yel'; else if(y%5===0&&k==='leaf2') g.a[y*g.w+x]='leaf1'; }
+  return g; })();
+function potG(w,h,cA,cB,weave){
+  const g=new G(w+2,h+2);
+  for(let y=0;y<h;y++){ const half=y<3?w/2:(w/2)-(y-3)*1.6/h*3; for(let x=0;x<w+2;x++){ const dx=x+0.5-(w+2)/2; if(Math.abs(dx)>half) continue;
+      let k=dx>half*0.35?cB:cA; if(y<3) k=(y===0||Math.abs(dx)>half-2)?cA:'brnD'; if(weave&&y>=4&&((x+fl(y/2))%3===0)) k=cB; g.s(x,y+1,k); } }
+  return g.outline('ol');
+}
+const POT_W=potG(18,15,'white','g1',false), POT_B=potG(16,13,'woodA','woodB',true);
+function drawPlantTall(u,v){ const p=P(u+8,v+8,0); POT_W.draw(p[0]-10,p[1]-15); PLANT_TALL.draw(p[0]-22,p[1]-14-56); }
+function drawSnakePlant(u,v){ const p=P(u+7,v+7,0); POT_B.draw(p[0]-9,p[1]-13); PLANT_SNAKE.draw(p[0]-18,p[1]-12-45); }
+const TAG = (()=>{ const g=new G(42,16); const ins=[3,2,1,1,0,0,0,0,1,1,2,3];
+  for(let y=0;y<12;y++) for(let x=1+ins[y];x<=40-ins[y];x++) g.s(x,y+1,'white');
+  g.rect(19,13,22,13,'white'); g.rect(20,14,21,14,'white'); g.outline('g2');
+  return g; })();
+let NAMETAG=null;
+function drawNameTag(cx,y,t){ TAG.draw(cx-21,y); const on=((t>>2)&1)===0;
+  const dx=cx-21+6, dy=y+7; R(dx-1,dy-2,3,5,on?'leaf1':'leaf2'); R(dx-2,dy-1,5,3,on?'leaf1':'leaf2'); R(dx,dy-1,1,1,'white');
+  NAMETAG={x:cx-21+11,y:y+7}; }
+
+// ===================== 장면 조립 =====================
+let tick=0;
+function drawWorkDesk(u0,v0,ch,t){
+  if(ch){
+    drawChair(u0+33,v0-24,'n');
+    const p=P(u0+40,v0-11,17), blink=((t+ch.off)%30)===0;
+    drawChar(ch,'front','sit',0,blink,p[0],p[1]);
+    drawDesk(u0,v0,64,28);
+    drawMonitor(u0+4,v0+15,26,'back');
+    drawKeyboard(u0+31,v0+5,26);
+    drawHands(u0+34,v0+8,27,ch,fl((t+ch.off)/2)%2);
+    drawMug(u0+55,v0+16,26,ch.acc);
+    return [p[0],p[1]-53];
+  }
+  drawDesk(u0,v0,64,28);
+  drawMonitor(u0+18,v0+1,26,'front',t);
+  drawKeyboard(u0+21,v0+18,26);
+  drawPapers(u0+3,v0+7,26);
+  drawChair(u0+25,v0+32,'s');
+  return null;
+}
+function walkerState(t){ const ph=t%96; if(ph<48) return {view:'back', v:250-ph, f:fl(t/2)%4}; return {view:'front', v:202+(ph-48), f:fl(t/2)%4}; }
+function drawScene(t,now){
+  drawFloor(); drawSun(); drawRug(212,114,104,104); drawWalls();
+  for(let i=0;i<WIN_R.length;i++) drawWindow('R',WIN_R[i][0],WIN_R[i][1],100+i*17);
+  drawWindow('L',WIN_L[0][0],WIN_L[0][1],300);
+  drawWhiteboard(114); drawClock(40,92,now);
+  let tagAt=null;
+  const wk=walkerState(t);
+  const objs=[
+    [40, ()=>drawCoffee(14)],
+    [322, ()=>drawPlantTall(296,6)],
+    [140, ()=>drawSnakePlant(4,128)],
+    [230, ()=>drawBookshelf(192)],
+    [130, ()=>{ tagAt=drawWorkDesk(40,60,CH.A,t); }],
+    [226, ()=>drawWorkDesk(136,60,CH.B,t)],
+    [236, ()=>drawWorkDesk(40,150,null,t)],
+    [332, ()=>drawWorkDesk(136,150,null,t)],
+    [436, ()=>drawMeetingSet(266,170)],
+    [328, ()=>{ drawShadow(236,92); const p=P(236,92,0); drawChar(CH.C,'front','stand',0,((t+CH.C.off)%26)===0,p[0],p[1]); }],
+    [200+wk.v, ()=>{ drawShadow(200,wk.v); const p=P(200,wk.v,0); drawChar(CH.D,wk.view,'walk',wk.f,wk.view==='front'&&((t%26)===0),p[0],p[1]); }]
+  ];
+  objs.sort((a,b)=>a[0]-b[0]); for(const o of objs) o[1]();
+  if(tagAt) drawNameTag(tagAt[0],tagAt[1]-17,t);
+}
+
+// ===================== 화면 (확대 복사 + 글자) =====================
+const W=624, H=432, low=document.createElement('canvas'); low.width=W; low.height=H; const lctx=low.getContext('2d');
+const view=document.getElementById('scene'); let scale=2;
+function sizeView(){ view.width=W*scale; view.height=H*scale; view.style.width=(W*scale)+'px'; view.style.height=(H*scale)+'px'; }
+function render(){
+  C=lctx; OX=280; OY=124; lctx.clearRect(0,0,W,H); drawScene(tick,new Date());
+  const v=view.getContext('2d'); v.imageSmoothingEnabled=false; v.clearRect(0,0,view.width,view.height);
+  v.drawImage(low,0,0,W,H,0,0,W*scale,H*scale);
+  if(NAMETAG){ v.fillStyle=PAL.ol; v.font='700 '+(7*scale)+'px -apple-system,"Apple SD Gothic Neo",sans-serif'; v.textBaseline='middle';
+    v.fillText(CH.A.name, NAMETAG.x*scale, NAMETAG.y*scale+(scale>1?1:0)); v.fillStyle=PAL.g3; v.font='500 '+(5*scale)+'px -apple-system,"Apple SD Gothic Neo",sans-serif'; }
+}
+
+// ===================== 부품 보기 =====================
+const tmp=document.createElement('canvas'); tmp.width=520; tmp.height=420; const tctx=tmp.getContext('2d');
+const PARTS=[
+  ['업무 책상 (빈 자리)','책상·모니터(화면 글줄)·키보드·마우스·서류·의자', ()=>drawWorkDesk(0,0,null,4)],
+  ['업무 책상 + 앉은 직원','의자 → 직원 → 책상 → 모니터 뒤 → 키보드 → 손 순서', ()=>drawWorkDesk(0,30,CH.B,0)],
+  ['사무 의자 4방향','등받이 윗선이 둥근 곡선, 바퀴 5개', ()=>{ drawChair(0,0,'n'); drawChair(40,0,'e'); drawChair(0,40,'w'); drawChair(40,40,'s'); }],
+  ['모니터 앞 / 뒤','화면엔 코드 글줄 + 깜박이는 커서', ()=>{ drawMonitor(0,0,0,'front',4); drawMonitor(40,-30,0,'back'); }],
+  ['직원 앞모습 4명','같은 몸 함수 + 머리색·옷색 표만 바꿈', ()=>{ ['A','B','C','D'].forEach((id,i)=>drawChar(CH[id],'front','stand',0,false,OX+i*40,OY)); }],
+  ['직원 뒷모습 걷기 4프레임','다리·팔 흔들기, 몸 1점 오르내림', ()=>{ for(let f=0;f<4;f++) drawChar(CH.D,'back','walk',f,false,OX+f*40,OY); }],
+  ['직원 뒷모습 4명','머리 모양 4종(긴 머리·짧은 머리·포니테일·단발)', ()=>{ ['A','B','C','D'].forEach((id,i)=>drawChar(CH[id],'back','stand',0,false,OX+i*40,OY)); }],
+  ['직원 앉음 · 타자 2프레임','앉은 몸 + 키보드 위 손이 번갈아 움직임(손은 책상 앞에 따로 그림)', ()=>{ for(let f=0;f<2;f++){ const u0=f*90, w0=-f*90; drawChair(u0+33,w0-24,'n'); const p=P(u0+40,w0-11,17); drawChar(CH.A,'front','sit',0,f===1,p[0],p[1]); drawDesk(u0,w0,64,28); drawKeyboard(u0+31,w0+5,26); drawHands(u0+34,w0+8,27,CH.A,f); } }],
+  ['얼굴 확대 (눈 깜박임 포함)','큰 눈 · 빛 점 2개 · 굵은 위 속눈썹 · 홍조 디더링', ()=>{ ['A','B','C','D'].forEach((id,i)=>{ const hg=charSprite(CH[id],'front','stand',0,false); const g=new G(36,34); for(let y=0;y<34;y++) for(let x=0;x<36;x++) g.a[y*36+x]=hg.a[y*36+x]; g.draw(OX+i*38,OY,charMap(CH[id])); }); const hb=charSprite(CH.A,'front','stand',0,true); const g2=new G(36,34); for(let i=0;i<36*34;i++) g2.a[i]=hb.a[i]; g2.draw(OX+4*38,OY,charMap(CH.A)); }],
+  ['화분 2종','큰 잎 화분 · 산세베리아(노란 테두리)', ()=>{ drawPlantTall(0,0); drawSnakePlant(40,-20); }],
+  ['책장','책 높이·색은 시드 고정 난수(늘 같은 그림)', ()=>drawBookshelf(0)],
+  ['커피머신 코너','수납장 + 커피머신 + 컵', ()=>drawCoffee(0)],
+  ['회의 탁자 + 의자 4개','둥근 탁자 · 서류 · 컵 · 노트북', ()=>drawMeetingSet(40,40)],
+  ['러그','파란 테두리 + 술 장식', ()=>drawRug(0,0,104,104)],
+  ['창문 (낮/밤 색표만 바꿈)','하늘 디더링 · 구름 · 먼 건물 · 밤엔 불 켜진 창과 별', ()=>{ wRect('R',4,20,104,90,'wallA'); drawWindow('R',16,80,100); }],
+  ['화이트보드','막대그래프 · 메모지 · 마커 받침', ()=>{ wRect('R',2,34,100,64,'wallA'); drawWhiteboard(10); }],
+  ['벽시계','지금 시각으로 바늘이 움직임', ()=>{ wRect('L',20,76,32,32,'wallB'); drawClock(36,92,new Date(2026,11,6,10,10,30)); }],
+  ['상태 표시 (이름표)','앱처럼 이름 + 일하는 중 초록 점', ()=>drawNameTag(OX,OY,0)]
+];
+const PART_FUNCS=['drawFloor','drawSun','drawWalls','drawWindow','drawWhiteboard','drawClock','drawDesk','drawMonitor','drawKeyboard','drawMug','drawPapers','drawChair','drawWorkDesk','drawTable','drawMeetingSet','drawRug','drawBookshelf','drawCoffee','drawPlantTall','drawSnakePlant','drawChar(머리·몸·뒷머리)','drawHands','drawShadow','drawNameTag'];
+function renderParts(){
+  const box_=document.getElementById('parts'); box_.innerHTML='';
+  for(const pt of PARTS){
+    C=tctx; OX=200; OY=200; tctx.clearRect(0,0,tmp.width,tmp.height); pt[2]();
+    const d=tctx.getImageData(0,0,tmp.width,tmp.height).data; let x0=1e9,y0=1e9,x1=-1,y1=-1;
+    for(let y=0;y<tmp.height;y++) for(let x=0;x<tmp.width;x++) if(d[(y*tmp.width+x)*4+3]>0){ if(x<x0)x0=x; if(x>x1)x1=x; if(y<y0)y0=y; if(y>y1)y1=y; }
+    const el=document.createElement('div'); el.className='part'; const cv=document.createElement('canvas');
+    const s=3, bw=x1-x0+1, bh=y1-y0+1; cv.width=bw*s; cv.height=bh*s; cv.style.width=(bw*s)+'px'; cv.style.height=(bh*s)+'px';
+    const c2=cv.getContext('2d'); c2.imageSmoothingEnabled=false; c2.drawImage(tmp,x0,y0,bw,bh,0,0,bw*s,bh*s);
+    if(pt[0].indexOf('이름표')>=0&&NAMETAG){ c2.fillStyle=PAL.ol; c2.font='700 '+(7*s)+'px -apple-system,"Apple SD Gothic Neo",sans-serif'; c2.textBaseline='middle'; c2.fillText(CH.A.name,(NAMETAG.x-x0)*s,(NAMETAG.y-y0)*s+1); }
+    el.appendChild(cv); const t1=document.createElement('div'); t1.className='t'; t1.textContent=pt[0]; const t2=document.createElement('div'); t2.className='d'; t2.textContent=pt[1];
+    el.appendChild(t1); el.appendChild(t2); box_.appendChild(el);
+  }
+  NAMETAG=null;
+  document.getElementById('partCount').textContent='· 그리기 함수 '+PART_FUNCS.length+'개';
+}
+function uniq(p){ const s=[]; for(const k in p) if(s.indexOf(p[k])<0) s.push(p[k]); return s; }
+function renderPalette(){
+  for(const [id,p,nm] of [['palDay',PAL_DAY,'낮'],['palNight',PAL_NIGHT,'밤']]){
+    const u=uniq(p), el=document.getElementById(id); el.innerHTML='';
+    for(const c of u){ const d=document.createElement('div'); d.className='sw'; d.style.background=c; d.title=c; el.appendChild(d); }
+    document.getElementById(id+'T').textContent=nm+' 팔레트 · '+u.length+'색 (같은 이름표 '+Object.keys(p).length+'칸, 밤은 색만 바꿔 끼움)';
+  }
+  const memo=[
+    '점 밀도: 칸 하나 = 64×32점(지금 앱 32×16의 2배). 직원 키 약 70점, 머리가 몸의 약 40%라 얼굴이 크게 보여요.',
+    '색: 낮 '+uniq(PAL_DAY).length+'색 · 밤 '+uniq(PAL_NIGHT).length+'색. 그리는 코드는 하나이고, 낮/밤은 색표(팔레트)만 바꿔 끼워요. 명암은 색 교체(2단계)와 체크무늬로만 냈어요.',
+    '부품 '+PART_FUNCS.length+'개: 함수 하나가 부품 하나(책상·의자·직원 등). 장면은 부품을 불러 뒤에서 앞 순서로 쌓기만 해요.',
+    '앱에 옮기는 법: 같은 함수를 Phaser 캔버스 텍스처 위에서 그대로 실행하면 시안과 똑같은 그림이 나와요. 직원 꾸미기는 머리 모양 4종 × 머리색·옷색 표 교체로 바로 연결돼요.',
+    '그림은 전부 1점짜리 네모(fillRect)로만 그렸어요. 이미지 파일·흐림·반투명은 쓰지 않았고, 무늬는 시드 고정 난수라 매번 같은 그림이 나와요.'
+  ];
+  document.getElementById('memo').innerHTML=memo.map(m=>'<li>'+m+'</li>').join('');
+}
+
+// ===================== 버튼 =====================
+document.getElementById('segTime').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return;
+  for(const x of document.querySelectorAll('#segTime button')) x.classList.toggle('on',x===b);
+  PAL = b.dataset.v==='night'?PAL_NIGHT:PAL_DAY; document.getElementById('stage').classList.toggle('night',b.dataset.v==='night'); render(); renderParts(); });
+document.getElementById('segScale').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return;
+  for(const x of document.querySelectorAll('#segScale button')) x.classList.toggle('on',x===b);
+  scale=+b.dataset.v; sizeView(); render(); });
+sizeView(); renderParts(); renderPalette(); render();
+setInterval(()=>{ tick++; render(); },125);
+</script>
+</body>
+</html>

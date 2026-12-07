@@ -1,0 +1,748 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>사무실 화풍 시안 A · 파스텔 HD</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #f5f5f7; color: #1d1d1f; font-family: -apple-system, "Apple SD Gothic Neo", sans-serif; word-break: keep-all; line-height: 1.5; }
+  .wrap { max-width: 1360px; margin: 0 auto; padding: 32px 24px 64px; }
+  .card { background: #fff; border: 1px solid #e6e6eb; border-radius: 22px; padding: 24px 28px; margin-bottom: 20px; }
+  h1 { font-size: 28px; margin: 0 0 6px; letter-spacing: -0.02em; }
+  h2 { font-size: 19px; margin: 0 0 14px; letter-spacing: -0.01em; }
+  .lead { font-size: 16px; color: #3a3a3c; margin: 0 0 14px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip { background: #f2f2f7; border-radius: 999px; padding: 6px 14px; font-size: 14px; color: #3a3a3c; }
+  .bar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-bottom: 14px; }
+  .seg { display: inline-flex; background: #f2f2f7; border-radius: 12px; padding: 3px; }
+  .seg button { border: 0; background: transparent; font: inherit; font-size: 14px; padding: 6px 16px; border-radius: 9px; color: #3a3a3c; cursor: pointer; }
+  .seg button.on { background: #fff; color: #1d1d1f; font-weight: 600; outline: 1px solid #e0e0e6; }
+  .hint { font-size: 13px; color: #8e8e93; }
+  .stage { overflow: auto; background: #fff; border-radius: 16px; border: 1px solid #f0f0f4; }
+  .stage-in { position: relative; margin: 0 auto; }
+  canvas { display: block; }
+  .tagtxt { position: absolute; font-weight: 700; color: #3e4868; white-space: nowrap; pointer-events: none; letter-spacing: -0.02em; }
+  .parts { display: flex; flex-wrap: wrap; gap: 14px; align-items: stretch; }
+  .part { background: #fafafc; border: 1px solid #efeff4; border-radius: 16px; padding: 12px; display: flex; flex-direction: column; align-items: center; justify-content: space-between; }
+  .part { min-width: 170px; }
+  .part canvas { margin: 4px auto 8px; max-width: 100%; height: auto; }
+  .pc { position: relative; max-width: 100%; }
+  .pc .tagtxt { font-size: 24px; line-height: 33px; }
+  .part b { font-size: 13px; font-weight: 600; text-align: center; }
+  .part span { font-size: 12px; color: #8e8e93; font-family: ui-monospace, Menlo, monospace; }
+  .pal { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 18px; }
+  .sw { width: 64px; text-align: center; font-size: 11px; color: #6e6e73; font-family: ui-monospace, Menlo, monospace; }
+  .sw i { display: block; width: 64px; height: 40px; border-radius: 10px; border: 1px solid #e5e5ea; margin-bottom: 3px; }
+  .memo { margin: 0; padding-left: 20px; font-size: 15px; color: #3a3a3c; }
+  .memo li { margin-bottom: 6px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="card">
+    <h1>A안 · 파스텔 HD</h1>
+    <p class="lead">솜사탕 같은 파스텔 색과 진한 갈색 외곽선으로 그린 아기자기한 사무실이에요. 흰 바탕의 앱 2.0 화면에 튀지 않고 부드럽게 녹아들어요.</p>
+    <div class="chips">
+      <span class="chip">① 파스텔 4색 — 연분홍 · 민트 · 하늘 · 버터</span>
+      <span class="chip">② 진한 갈색 · 남색 외곽선, 둥근 윤곽</span>
+      <span class="chip">③ 머리 큰 2.5등신 직원 (키 약 60점)</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="bar">
+      <div class="seg" id="segTime"><button data-v="day" class="on">낮</button><button data-v="night">밤</button></div>
+      <div class="seg" id="segZoom"><button data-v="1">1×</button><button data-v="2" class="on">2×</button><button data-v="3">3×</button></div>
+      <span class="hint">그림은 모두 코드로 1점씩 그린 것 · 640×448점 캔버스를 정수배로 키움</span>
+    </div>
+    <div class="stage" id="stage"><div class="stage-in" id="stageIn"><canvas id="view"></canvas><div class="tagtxt" id="tagTxt">정리드</div></div></div>
+  </div>
+
+  <div class="card">
+    <h2>부품 보기 <span class="hint">(3배 확대 · 함수 하나 = 부품 하나)</span></h2>
+    <div class="parts" id="parts"></div>
+  </div>
+
+  <div class="card">
+    <h2>팔레트</h2>
+    <div id="palDay"></div>
+    <div id="palNight"></div>
+  </div>
+
+  <div class="card">
+    <h2>개발 메모</h2>
+    <ul class="memo" id="memo"></ul>
+  </div>
+
+</div>
+
+<script>
+(function () {
+'use strict';
+
+/* ───────── 1. 팔레트 (낮/밤은 같은 이름에 다른 색) ───────── */
+const KEYS = ['ol','oln','wht','crm','crm2','sand','flA','flB','flS','pk','pkD','mt','mtD','sky','skyD','bt','btD','lil','lilD','skin','skinD','wd','wdD','gr','grD','nv','hBr','hBk','lf','lfD','scr','glass','glassHl','cloud','star'];
+const DAY = {
+  ol:'#5b3f3a', oln:'#3e4868', wht:'#fffdf9', crm:'#fbf3e6', crm2:'#f4e6d3', sand:'#e8d3ba',
+  flA:'#f6e0c4', flB:'#f0d5b3', flS:'#ddbb96',
+  pk:'#f8c9d3', pkD:'#eba3b6', mt:'#c4ecda', mtD:'#8fd0b4', sky:'#c8e2f8', skyD:'#92bfe7',
+  bt:'#fdebaa', btD:'#f3cd74', lil:'#ddcff4', lilD:'#b8a3e2',
+  skin:'#ffe4d3', skinD:'#f3bfa6', wd:'#ebc6a0', wdD:'#c99b75', gr:'#e4e7ef', grD:'#b9c0d0',
+  nv:'#58638c', hBr:'#8c5b46', hBk:'#4c4662', lf:'#9fd9a6', lfD:'#63b180', scr:'#e8f7ff',
+  glass:'#c8e2f8', glassHl:'#fffdf9', cloud:'#fffdf9', star:'#c8e2f8'
+};
+const NIGHT = {
+  ol:'#3a2b3a', oln:'#262c48', wht:'#d6d3e8', crm:'#9a94b8', crm2:'#8a84aa', sand:'#7a7499',
+  flA:'#8f86a6', flB:'#877e9e', flS:'#6e6688',
+  pk:'#c294b4', pkD:'#a3789c', mt:'#8fb3b4', mtD:'#6f9497', sky:'#8ea6cf', skyD:'#6b84b3',
+  bt:'#e8d68f', btD:'#c7ad66', lil:'#a596c8', lilD:'#8473aa',
+  skin:'#e0bfc0', skinD:'#bf9aa4', wd:'#a8899a', wdD:'#87697f', gr:'#a7a7c2', grD:'#8586a5',
+  nv:'#3d4670', hBr:'#5f4150', hBk:'#332f4a', lf:'#6f9f94', lfD:'#4f7d78', scr:'#eafaff',
+  glass:'#2f3763', glassHl:'#3d4670', cloud:'#3d4670', star:'#e8d68f'
+};
+const IDX = {}; KEYS.forEach((k, i) => { IDX[k] = i + 1; });
+// 그림자 = 같은 팔레트 안의 한 단계 어두운 색으로 바꿔 끼우기
+const SHADE = { flA:'flS', flB:'flS', flS:'wdD', pk:'pkD', pkD:'lilD', mt:'mtD', sky:'skyD', bt:'btD', lil:'lilD', wht:'gr', gr:'grD', crm:'crm2', crm2:'sand', wd:'wdD', sand:'wdD' };
+const SHIDX = new Uint8Array(KEYS.length + 1);
+for (const k in SHADE) SHIDX[IDX[k]] = IDX[SHADE[k]];
+
+function mulberry32(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+
+/* ───────── 2. 점 찍기 기본 도구 (색 번호 버퍼 → fillRect) ───────── */
+let S = null;                                   // 지금 그리는 판
+function mk(w, h, ox, oy) { return { w, h, ox: ox || 0, oy: oy || 0, b: new Uint8Array(w * h) }; }
+function R(x, y, w, h, k) {
+  const c = IDX[k]; if (!c) throw new Error('색 없음: ' + k);
+  let x0 = x | 0, y0 = y | 0, x1 = x0 + (w | 0), y1 = y0 + (h | 0);
+  if (x0 < 0) x0 = 0; if (y0 < 0) y0 = 0; if (x1 > S.w) x1 = S.w; if (y1 > S.h) y1 = S.h;
+  for (let yy = y0; yy < y1; yy++) S.b.fill(c, yy * S.w + x0, yy * S.w + x1);
+}
+function P(x, y, k) { R(x, y, 1, 1, k); }
+function SH(x, y) { if (x < 0 || y < 0 || x >= S.w || y >= S.h) return; const i = y * S.w + x, s = SHIDX[S.b[i]]; if (s) S.b[i] = s; }
+function blit(sp, dx, dy) {
+  for (let y = 0; y < sp.h; y++) { const yy = y + dy; if (yy < 0 || yy >= S.h) continue;
+    for (let x = 0; x < sp.w; x++) { const v = sp.b[y * sp.w + x]; if (!v) continue; const xx = x + dx; if (xx < 0 || xx >= S.w) continue; S.b[yy * S.w + xx] = v; } }
+}
+function bline(x0, y0, x1, y1, k) {
+  const dx = Math.abs(x1 - x0), dy = -Math.abs(y1 - y0), sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1; let e = dx + dy;
+  for (;;) { P(x0, y0, k); if (x0 === x1 && y0 === y1) break; const e2 = 2 * e; if (e2 >= dy) { e += dy; x0 += sx; } if (e2 <= dx) { e += dx; y0 += sy; } }
+}
+// 화면에 옮기기: 같은 색끼리 모아 가로줄 단위 fillRect
+function flush(s, ctx, pal) {
+  ctx.clearRect(0, 0, s.w, s.h);
+  const runs = KEYS.map(() => []);
+  for (let y = 0; y < s.h; y++) { const o = y * s.w; let x = 0;
+    while (x < s.w) { const v = s.b[o + x]; let e = x + 1; while (e < s.w && s.b[o + e] === v) e++; if (v) runs[v - 1].push(x, y, e - x); x = e; } }
+  runs.forEach((r, i) => { if (!r.length) return; ctx.fillStyle = pal[KEYS[i]]; for (let j = 0; j < r.length; j += 3) ctx.fillRect(r[j], r[j + 1], r[j + 2], 1); });
+}
+
+/* ───────── 3. 아이소메트릭 도구 (칸 = 32 단위 = 화면 64×32점) ───────── */
+const sx = (x, y) => S.ox + x - y;
+const sy = (x, y, z) => S.oy + ((x + y) >> 1) - z;
+function ip(x, y, z, k) { P(sx(x, y), sy(x, y, z), k); }
+function lx(x0, x1, y, z, k) { for (let x = x0; x <= x1; x++) ip(x, y, z, k); }   // x 방향 선
+function ly(y0, y1, x, z, k) { for (let y = y0; y <= y1; y++) ip(x, y, z, k); }   // y 방향 선
+function lz(x, y, z0, z1, k) { R(sx(x, y), sy(x, y, z1), 1, z1 - z0 + 1, k); }   // 세로 선
+function tf(x0, y0, x1, y1, z, k) {                                              // 수평 면(윗면·바닥)
+  for (let c = x0 - y1; c <= x1 - y0; c++) { const a = Math.max(y0, x0 - c), b = Math.min(y1, x1 - c); if (a > b) continue; R(S.ox + c, S.oy + a + (c >> 1) - z, 1, b - a + 1, k); }
+}
+function shadeTf(x0, y0, x1, y1, z, dith) {
+  for (let c = x0 - y1; c <= x1 - y0; c++) { const a = Math.max(y0, x0 - c), b = Math.min(y1, x1 - c);
+    for (let r = a; r <= b; r++) { const px = S.ox + c, py = S.oy + r + (c >> 1) - z; if (!dith || ((px + py) & 1) === 0) SH(px, py); } }
+}
+function shadeEll(cx, cy, rx, ry, dith) {
+  for (let y = Math.floor(cy - ry); y <= Math.ceil(cy + ry); y++) for (let x = Math.floor(cx - rx); x <= Math.ceil(cx + rx); x++) {
+    const a = (x + .5 - cx) / rx, b = (y + .5 - cy) / ry; if (a * a + b * b <= 1 && (!dith || ((x + y) & 1) === 0)) SH(x, y); }
+}
+function faceX(x0, x1, y, z0, z1, k) { for (let x = x0; x <= x1; x++) R(sx(x, y), sy(x, y, z1), 1, z1 - z0 + 1, k); }  // y 고정 면(앞왼쪽)
+function faceY(y0, y1, x, z0, z1, k) { for (let y = y0; y <= y1; y++) R(sx(x, y), sy(x, y, z1), 1, z1 - z0 + 1, k); }  // x 고정 면(앞오른쪽)
+function box(x0, y0, z0, dx, dy, h, t, l, r, o, hl) {
+  const x1 = x0 + dx, y1 = y0 + dy, z1 = z0 + h;
+  faceX(x0, x1, y1, z0, z1, l); faceY(y0, y1, x1, z0, z1, r); tf(x0, y0, x1, y1, z1, t);
+  if (hl) { lx(x0, x1, y1, z1, hl); ly(y0, y1, x1, z1, hl); }
+  if (o) { ly(y0, y1, x0, z1, o); lx(x0, x1, y0, z1, o); lz(x0, y1, z0, z1, o); lz(x1, y0, z0, z1, o); lx(x0, x1, y1, z0, o); ly(y0, y1, x1, z0, o); }
+}
+// 벽면 좌표(u = 벽을 따라, z = 높이). 'L' = 왼쪽 벽(x=0), 'R' = 오른쪽 벽(y=0)
+const FR = (pl, u0, u1, z0, z1, k) => pl === 'L' ? faceY(u0, u1, 0, z0, z1, k) : faceX(u0, u1, 0, z0, z1, k);
+const FP = (pl, u, z, k) => pl === 'L' ? ip(0, u, z, k) : ip(u, 0, z, k);
+
+/* ───────── 4. 모양 틀 + 외곽선 찍기 ───────── */
+const E = (cx, cy, rx, ry) => ({ b: [Math.floor(cx - rx) - 1, Math.floor(cy - ry) - 1, Math.ceil(cx + rx) + 1, Math.ceil(cy + ry) + 1],
+  f: (x, y) => { const a = (x + .5 - cx) / rx, b = (y + .5 - cy) / ry; return a * a + b * b <= 1; } });
+const RR = (x0, y0, x1, y1, r) => ({ b: [x0, y0, x1, y1], f: (x, y) => {
+  if (x < x0 || x > x1 || y < y0 || y > y1) return false;
+  const cx = x < x0 + r ? x0 + r : (x > x1 - r ? x1 - r : x), cy = y < y0 + r ? y0 + r : (y > y1 - r ? y1 - r : y), dx = x - cx, dy = y - cy;
+  return dx * dx + dy * dy <= r * r + r * 0.6; } });
+const AND = (m, p) => ({ b: m.b, f: (x, y) => m.f(x, y) && p(x, y) });
+const OR = (a, c) => ({ b: [Math.min(a.b[0], c.b[0]), Math.min(a.b[1], c.b[1]), Math.max(a.b[2], c.b[2]), Math.max(a.b[3], c.b[3])], f: (x, y) => a.f(x, y) || c.f(x, y) });
+const LEAF = (cx, cy, a, b, ang, slits) => { const c = Math.cos(ang), s = Math.sin(ang), m = Math.ceil(Math.max(a, b)) + 1;
+  const uv = (x, y) => { const dx = x + .5 - cx, dy = y + .5 - cy; return [(dx * c + dy * s) / a, (-dx * s + dy * c) / b]; };
+  return { b: [Math.floor(cx - m), Math.floor(cy - m), Math.ceil(cx + m), Math.ceil(cy + m)], uv,
+    f: (x, y) => { const [u, v] = uv(x, y); const w = 1 - u * u; if (v * v > w * (1 - 0.3 * u) * (1 - 0.3 * u)) return false;
+      if (slits && Math.abs(v) > 0.45) { for (const q of [-0.42, 0.02, 0.44]) if (Math.abs(u - q + v * 0.25) < 0.075) return false; }
+      return true; } }; };
+function stamp(m, k, o) {
+  const [x0, y0, x1, y1] = m.b, pts = [];
+  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (m.f(x, y)) pts.push(x, y);
+  if (o) for (let i = 0; i < pts.length; i += 2) { const x = pts[i], y = pts[i + 1];
+    if (!m.f(x - 1, y)) P(x - 1, y, o); if (!m.f(x + 1, y)) P(x + 1, y, o); if (!m.f(x, y - 1)) P(x, y - 1, o); if (!m.f(x, y + 1)) P(x, y + 1, o); }
+  for (let i = 0; i < pts.length; i += 2) P(pts[i], pts[i + 1], k);
+  return pts;
+}
+function recolor(pts, pred, k) { for (let i = 0; i < pts.length; i += 2) if (pred(pts[i], pts[i + 1])) P(pts[i], pts[i + 1], k); }
+function within(fn) { const prev = S; return (s) => { S = s; fn(); S = prev; return s; }; }
+
+/* ───────── 5. 부품: 직원 (몸 함수 하나 + 옷·머리색 바꿔 끼우기) ───────── */
+const OUTFIT = {
+  rid:  { hair:'hBr', hairL:'wd',  hairD:'ol',  shirt:'mt',  shirtD:'mtD',  pants:'nv',  shoe:'wdD', tuft:true },
+  min:  { hair:'hBk', hairL:'lilD', hairD:'oln', shirt:'sky', shirtD:'skyD', pants:'grD', shoe:'nv',  tuft:false },
+  sora: { hair:'pk',  hairL:'wht', hairD:'pkD', shirt:'bt',  shirtD:'btD',  pants:'wdD', shoe:'hBr', tuft:true },
+  hana: { hair:'btD', hairL:'bt',  hairD:'wdD', shirt:'lil', shirtD:'lilD', pants:'nv',  shoe:'ol',  tuft:false }
+};
+const SPR = {};
+// view: 'f' 앞 / 'b' 뒤,  pose: 'stand' | 'walk' | 'sit',  fr: 프레임 번호
+function personSprite(oname, view, pose, fr, blink) {
+  const key = [oname, view, pose, fr, blink ? 1 : 0].join('|'); if (SPR[key]) return SPR[key];
+  const o = OUTFIT[oname], front = view === 'f';
+  const sp = mk(40, 76);
+  within(() => {
+    let dy = 0, lL = 0, rL = 0, lA = 0, rA = 0;
+    if (pose === 'walk') { const q = [[-2, 0, 1, -1], [0, 0, 0, 0], [0, -2, -1, 1], [0, 0, 0, 0]][fr & 3]; lL = q[0]; rL = q[1]; lA = q[2]; rA = q[3]; dy = (fr & 1) ? -1 : 0; }
+    // 다리
+    if (pose !== 'sit') {
+      stamp(RR(14, 55 + lL, 18, 64 + lL, 1), o.pants, 'ol'); stamp(RR(21, 55 + rL, 25, 64 + rL, 1), o.pants, 'ol');
+      stamp(RR(13, 63 + lL, 18, 67 + lL, 2), o.shoe, 'ol'); stamp(RR(21, 63 + rL, 26, 67 + rL, 2), o.shoe, 'ol');
+    } else if (front) {
+      stamp(RR(14, 60, 17, 68, 1), o.pants, 'ol'); stamp(RR(22, 60, 25, 68, 1), o.pants, 'ol');
+      stamp(RR(13, 67, 18, 71, 2), o.shoe, 'ol'); stamp(RR(21, 67, 26, 71, 2), o.shoe, 'ol');
+    }
+    // 몸통
+    const tp = stamp(RR(11, 38 + dy, 28, 58 + dy, 4), o.shirt, 'ol');
+    recolor(tp, (x, y) => x >= 26 || y >= 56 + dy, o.shirtD);
+    if (front) {
+      R(19, 39 + dy, 2, 2, 'skinD');
+      R(15, 40 + dy, 4, 1, 'wht'); R(16, 41 + dy, 3, 1, 'wht'); R(17, 42 + dy, 2, 1, 'wht');
+      R(21, 40 + dy, 4, 1, 'wht'); R(21, 41 + dy, 3, 1, 'wht'); R(21, 42 + dy, 2, 1, 'wht');
+      R(16, 43 + dy, 1, 5, 'skyD'); R(23, 43 + dy, 1, 5, 'skyD');           // 사원증 줄
+      stamp(RR(17, 48 + dy, 22, 52 + dy, 1), 'wht', 'oln'); R(18, 50 + dy, 4, 1, 'skyD');
+    } else {
+      R(14, 40 + dy, 12, 1, o.shirtD);
+    }
+    if (pose === 'sit' && front) { stamp(RR(13, 55, 19, 61, 2), o.pants, 'ol'); stamp(RR(20, 55, 26, 61, 2), o.pants, 'ol'); }
+    // 팔
+    if (pose === 'sit' && front) {
+      stamp(RR(7, 40, 11, 50, 2), o.shirt, 'ol'); stamp(RR(28, 40, 32, 50, 2), o.shirt, 'ol');
+      stamp(RR(9, 47, 16, 51, 2), o.shirt, 'ol'); stamp(RR(23, 47, 30, 51, 2), o.shirt, 'ol');
+      stamp(E(16, 51.5 - (fr === 0 ? 1 : 0), 2.6, 2.2), 'skin', 'ol'); stamp(E(24, 51.5 - (fr === 1 ? 1 : 0), 2.6, 2.2), 'skin', 'ol');
+    } else if (pose === 'sit') {
+      stamp(RR(7, 41, 11, 51 - (fr === 0 ? 1 : 0), 2), o.shirt, 'ol'); stamp(RR(28, 41, 32, 51 - (fr === 1 ? 1 : 0), 2), o.shirt, 'ol');
+    } else {
+      const a1 = stamp(RR(7, 40 + dy + lA, 11, 53 + dy + lA, 2), o.shirt, 'ol'); const a2 = stamp(RR(28, 40 + dy + rA, 32, 53 + dy + rA, 2), o.shirt, 'ol');
+      recolor(a2, (x) => x >= 31, o.shirtD); void a1;
+      stamp(E(9.5, 55 + dy + lA, 2.6, 2.6), 'skin', 'ol'); stamp(E(30.5, 55 + dy + rA, 2.6, 2.6), 'skin', 'ol');
+    }
+    // 머리
+    if (!front) { stamp(E(5.5, 28 + dy, 2.4, 3.2), 'skin', 'ol'); stamp(E(34.5, 28 + dy, 2.4, 3.2), 'skin', 'ol'); P(5, 28 + dy, 'skinD'); P(34, 28 + dy, 'skinD'); }
+    const hp = stamp(E(20, 26 + dy, 15, 14), 'skin', 'ol');
+    recolor(hp, (x, y) => y >= 37 + dy, 'skinD');
+    if (front) {
+      const pat = [1, 2, 3, 3, 2, 1, 0];
+      const bang = (x) => 19 + dy + pat[((x - 9) % 7 + 7) % 7];
+      stamp(AND(E(20, 25 + dy, 16.5, 14.5), (x, y) => y <= bang(x) || ((x <= 9 || x >= 30) && y <= 33 + dy)), o.hair, 'ol');
+      for (let x = 10; x <= 29; x++) if (pat[((x - 9) % 7 + 7) % 7] === 0) { P(x, bang(x), o.hairD); P(x, bang(x) - 1, o.hairD); }
+      R(7, 24 + dy, 1, 6, o.hairD); R(32, 24 + dy, 1, 6, o.hairD);
+      // 얼굴
+      if (blink) { R(13, 29 + dy, 2, 1, 'oln'); R(25, 29 + dy, 2, 1, 'oln'); P(12, 28 + dy, 'oln'); P(27, 28 + dy, 'oln'); }
+      else { R(13, 27 + dy, 2, 4, 'oln'); R(25, 27 + dy, 2, 4, 'oln'); P(13, 27 + dy, 'wht'); P(25, 27 + dy, 'wht'); P(12, 27 + dy, 'oln'); P(27, 27 + dy, 'oln'); }
+      R(10, 32 + dy, 3, 1, 'pkD'); R(27, 32 + dy, 3, 1, 'pkD');
+      P(18, 33 + dy, 'ol'); R(19, 34 + dy, 2, 1, 'ol'); P(21, 33 + dy, 'ol');
+    } else {
+      stamp(AND(E(20, 25.5 + dy, 16.5, 15), (x, y) => y <= 35 + dy - ((x >= 12 && x <= 27) ? 0 : 1)), o.hair, 'ol');
+      R(14, 27 + dy, 1, 6, o.hairD); R(20, 26 + dy, 1, 8, o.hairD); R(26, 27 + dy, 1, 6, o.hairD);
+      R(10, 31 + dy, 1, 3, o.hairD); R(29, 31 + dy, 1, 3, o.hairD);
+    }
+    // 머리 윤기
+    [[11, 17], [12, 16], [13, 15], [14, 15], [15, 14], [16, 14], [17, 14], [18, 14]].forEach(([x, y]) => P(x, y + dy, o.hairL));
+    if (o.tuft) stamp({ b: [19, 5 + dy, 26, 12 + dy], f: (x, y) => (x === 21 && y >= 8 + dy && y <= 11 + dy) || (x === 22 && y === 7 + dy) || (x === 23 && y === 7 + dy) || (x === 24 && y === 8 + dy) }, o.hair, 'ol');
+  })(sp);
+  SPR[key] = sp; return sp;
+}
+// 바닥 한 점(wx, wy)에 직원 세우기
+function drawPerson(wx, wy, oname, view, pose, fr, blink) {
+  const sp = personSprite(oname, view, pose, fr, blink), x = sx(wx, wy), y = sy(wx, wy, 0);
+  blit(sp, x - 20, pose === 'sit' ? y - 72 : y - 68);
+}
+
+/* ───────── 6. 부품: 사무 의자 (앞 / 뒤) ───────── */
+function chairSprite(c, cD, view) {
+  const key = 'chair|' + c + '|' + view; if (SPR[key]) return SPR[key];
+  const sp = mk(34, 46);
+  within(() => {
+    stamp(RR(6, 39, 28, 40, 1), 'grD', 'oln');
+    [[6.5, 41.5], [27.5, 41.5], [11.5, 43], [22.5, 43]].forEach(([x, y]) => stamp(E(x, y, 1.7, 1.7), 'nv', 'oln'));
+    stamp(RR(16, 31, 18, 38, 0), 'grD', 'oln');
+    if (view === 'f') {
+      const bp = stamp(RR(7, 8, 27, 25, 6), c, 'ol');
+      recolor(bp, (x, y) => y >= 22 || x >= 25, cD);
+      R(10, 11, 1, 3, 'wht'); R(11, 10, 2, 1, 'wht');
+      R(12, 14, 11, 1, cD); R(12, 18, 11, 1, cD);            // 등받이 박음질
+      const st = stamp(E(17, 28, 12, 5), c, 'ol'); recolor(st, (x, y) => y >= 30, cD);
+      R(9, 26, 4, 1, 'wht');
+    } else {
+      const st = stamp(E(17, 28, 12, 5), c, 'ol'); recolor(st, (x, y) => y >= 30, cD);
+      stamp(RR(15, 27, 19, 31, 1), 'grD', 'oln');
+      const bp = stamp(RR(8, 15, 26, 30, 5), cD, 'ol');
+      recolor(bp, (x, y) => RR(11, 18, 23, 27, 3).f(x, y), c);
+      R(12, 22, 11, 1, cD); R(10, 17, 3, 1, c);
+    }
+    stamp(E(17, 43.5, 1.7, 1.7), 'nv', 'oln');
+  })(sp);
+  SPR[key] = sp; return sp;
+}
+function drawChair(wx, wy, c, cD, view) { const sp = chairSprite(c, cD, view); blit(sp, sx(wx, wy) - 17, sy(wx, wy, 0) - 43); }
+
+/* ───────── 7. 부품: 책상 · 모니터 · 키보드 · 소품 ───────── */
+function drawMonitor(mx, my, face, screen, t) {
+  const z = 27;
+  if (face === '+y') {
+    box(mx + 8, my - 7, z, 14, 9, 1, 'gr', 'gr', 'grD', 'oln');
+    box(mx + 13, my - 3, z + 1, 4, 3, 9, 'grD', 'grD', 'nv', 'oln');
+    box(mx, my, z + 7, 30, 3, 20, 'nv', 'nv', 'oln', 'oln');
+    const y = my + 3;
+    faceX(mx + 2, mx + 28, y, z + 9, z + 25, 'scr');
+    faceX(mx + 2, mx + 28, y, z + 24, z + 25, 'sky');
+    faceX(mx + 3, mx + 3, y, z + 24, z + 24, 'pkD'); faceX(mx + 5, mx + 5, y, z + 24, z + 24, 'btD'); faceX(mx + 7, mx + 7, y, z + 24, z + 24, 'mtD');
+    if (screen === 'chart') {
+      [[5, 'mtD'], [8, 'skyD'], [6, 'pkD'], [11, 'btD']].forEach(([h, k], i) => faceX(mx + 5 + i * 6, mx + 8 + i * 6, y, z + 11, z + 11 + h, k));
+      faceX(mx + 4, mx + 27, y, z + 10, z + 10, 'grD');
+    } else {
+      const L = [[0, 14, 'lilD'], [2, 16, 'skyD'], [2, 10, 'pkD'], [4, 12, 'mtD'], [2, 18, 'skyD'], [0, 8, 'lilD']];
+      L.forEach(([ind, len, k], i) => faceX(mx + 4 + ind, mx + 4 + ind + len, y, z + 21 - i * 2, z + 21 - i * 2, k));
+      if ((t >> 2) & 1) faceX(mx + 14, mx + 15, y, z + 10, z + 11, 'oln');
+    }
+    faceX(mx + 26, mx + 27, y, z + 10, z + 11, 'bt');                       // 붙임쪽지
+  } else {
+    box(mx, my, z + 7, 30, 3, 20, 'gr', 'gr', 'grD', 'oln');
+    faceX(mx + 13, mx + 16, my + 3, z + 17, z + 19, 'wht');
+    faceX(mx + 3, mx + 27, my + 3, z + 8, z + 8, 'grD');
+    box(mx + 8, my + 2, z, 14, 9, 1, 'gr', 'gr', 'grD', 'oln');
+    box(mx + 13, my + 3, z + 1, 4, 3, 9, 'grD', 'grD', 'nv', 'oln');
+  }
+}
+function drawKeyboard(kx, ky) {
+  const z = 27;
+  tf(kx - 3, ky - 3, kx + 25, ky + 11, z, 'sky');                           // 책상 매트
+  box(kx, ky, z, 22, 8, 1, 'wht', 'gr', 'grD', 'oln');
+  for (let r = 0; r < 3; r++) for (let i = 0; i < 10; i++) ip(kx + 2 + i * 2, ky + 2 + r * 2, z + 1, (r === 2 && i > 2 && i < 7) ? 'gr' : 'grD');
+  box(kx + 26, ky + 2, z, 3, 5, 1, 'wht', 'gr', 'grD', 'oln');              // 마우스
+}
+function drawMug(x, y, z, c, cD) {
+  box(x, y, z, 4, 4, 6, c, c, cD, 'ol');
+  tf(x + 1, y + 1, x + 3, y + 3, z + 6, 'hBr');
+  ip(x + 5, y + 3, z + 4, 'ol'); ip(x + 6, y + 3, z + 3, 'ol'); ip(x + 5, y + 3, z + 2, 'ol');
+}
+function drawNotepad(x, y) {
+  box(x, y, 27, 10, 14, 1, 'bt', 'btD', 'btD', 'ol');
+  for (let i = 0; i < 4; i++) lx(x + 2, x + 8, y + 3 + i * 3, 28, 'btD');
+}
+function drawMiniPlant(x, y) {
+  box(x, y, 27, 6, 6, 6, 'pk', 'pk', 'pkD', 'ol');
+  const bx = sx(x + 3, y + 3), by = sy(x + 3, y + 3, 33);
+  stamp(LEAF(bx - 3, by - 3, 4, 2.2, -0.8), 'lf', 'ol'); stamp(LEAF(bx + 3, by - 4, 4, 2.2, 0.8), 'lf', 'ol'); stamp(LEAF(bx, by - 6, 3.5, 2, -1.57), 'lfD', 'ol');
+}
+// 책상: 칸 좌표 (x, y)에서 가로 2칸 × 세로 1칸
+function drawDesk(x, y, o) {
+  const z = 24;
+  box(x + 2, y + 2, 0, 2, 2, z, 'gr', 'gr', 'grD', 'oln');
+  box(x + 2, y + 28, 0, 2, 2, z, 'gr', 'gr', 'grD', 'oln');
+  const dc = o.drawer, dd = o.drawer + 'D';
+  box(x + 42, y + 3, 0, 18, 26, z - 1, dc, dc, dd, 'ol');
+  if (o.mon === '+y') {
+    for (const zz of [8, 16]) faceX(x + 43, x + 59, y + 29, zz, zz, dd);
+    for (const zz of [4, 12, 20]) faceX(x + 49, x + 53, y + 29, zz, zz, 'ol');
+  }
+  faceX(x + 42, x + 60, y + 29, 0, 1, dd);
+  box(x, y, z, 64, 32, 3, 'wht', 'gr', 'grD', 'ol');
+  if (o.mon === '+y') {
+    drawMonitor(x + 17, y + 5, '+y', o.screen, o.t);
+    drawKeyboard(x + 21, y + 19);
+    if (o.mug) drawMug(x + 6, y + 6, 27, o.mug, o.mug + 'D');
+    if (o.note) drawNotepad(x + 4, y + 14);
+  } else {
+    drawKeyboard(x + 21, y + 5);
+    if (o.mug) drawMug(x + 52, y + 8, 27, o.mug, o.mug + 'D');
+    if (o.plant) drawMiniPlant(x + 4, y + 6);
+    drawMonitor(x + 17, y + 21, '-y', null, o.t);
+  }
+}
+function drawPartition(x, y, len) {
+  box(x, y, 27, len, 4, 14, 'mt', 'mt', 'mtD', 'ol', 'wht');
+  faceX(x + 10, x + 16, y + 4, 33, 38, 'bt'); faceX(x + 10, x + 16, y + 4, 33, 33, 'btD');
+  faceX(x + 70, x + 75, y + 4, 34, 38, 'pk'); faceX(x + 70, x + 75, y + 4, 34, 34, 'pkD');
+  faceX(x + 104, x + 109, y + 4, 32, 37, 'sky');
+}
+
+/* ───────── 8. 부품: 회의 탁자 · 화분 · 책장 · 커피머신 · 러그 ───────── */
+function drawMeetTable(wx, wy) {
+  const cx = sx(wx, wy), cy = sy(wx, wy, 0);
+  stamp(E(cx, cy - 1.5, 13, 4.5), 'gr', 'oln');
+  stamp(RR(cx - 3, cy - 22, cx + 2, cy - 2, 1), 'grD', 'oln');
+  const rim = stamp(OR(E(cx, cy - 25, 42, 21), E(cx, cy - 22, 42, 21)), 'wdD', 'ol'); void rim;
+  const tp = stamp(E(cx, cy - 25, 42, 21), 'wd', null);
+  recolor(tp, (x, y) => { const a = (x + .5 - cx) / 40, b = (y + .5 - (cy - 26)) / 19.5; return a * a + b * b > 1 && y < cy - 25; }, 'bt');
+  stamp(E(cx, cy - 25, 30, 14), 'wd', 'btD');                                   // 가운데 테두리 무늬
+  // 위 소품: 서류, 컵, 꽃병
+  const T = 25;
+  box(wx - 22, wy - 4, T, 12, 16, 0, 'wht', 'wht', 'wht', 'grD'); for (let i = 0; i < 4; i++) lx(wx - 20, wx - 13, wy - 1 + i * 3, T, 'skyD');
+  drawMug(wx + 10, wy - 16, T, 'pk', 'pkD'); drawMug(wx + 14, wy + 12, T, 'mt', 'mtD'); drawMug(wx - 14, wy + 16, T, 'sky', 'skyD');
+  const vx = cx + 2, vy = cy - 26;
+  stamp(RR(vx - 2, vy - 6, vx + 2, vy, 1), 'lil', 'ol');
+  bline(vx, vy - 7, vx - 3, vy - 12, 'lfD'); bline(vx, vy - 7, vx + 3, vy - 13, 'lfD'); bline(vx, vy - 7, vx, vy - 15, 'lfD');
+  stamp(E(vx - 3, vy - 13, 2, 2), 'pk', 'ol'); stamp(E(vx + 3.5, vy - 14, 2, 2), 'bt', 'ol'); stamp(E(vx + .5, vy - 16.5, 2, 2), 'wht', 'ol');
+  P(vx - 3, vy - 13, 'btD'); P(vx + 3, vy - 14, 'pkD'); P(vx, vy - 17, 'btD');
+}
+function drawPlantBig(wx, wy) {
+  const bx = sx(wx, wy), by = sy(wx, wy, 0);
+  // 줄기
+  const leaves = [[-12, -52, 8, 6, -0.9], [11, -54, 8, 6, 0.9], [-1, -58, 8, 6, -1.4], [-15, -38, 10, 7, -0.4], [15, -40, 10, 7, 0.45], [-6, -46, 9, 6.5, -1.1], [7, -47, 9, 6.5, 1.0], [0, -32, 8, 5.5, 0.15]];
+  leaves.forEach(([dx, dy]) => bline(bx, by - 18, bx + Math.round(dx * 0.6), by + Math.round(dy * 0.85), 'lfD'));
+  leaves.forEach(([dx, dy, a, b, ang]) => {
+    const L = LEAF(bx + dx, by + dy, a, b, ang, a >= 9);
+    const pts = stamp(L, 'lf', 'ol');
+    recolor(pts, (x, y) => { const [u, v] = L.uv(x, y); return v > 0.42; }, 'lfD');
+    recolor(pts, (x, y) => { const [u, v] = L.uv(x, y); return Math.abs(v) < 0.14 && u > -0.85; }, 'lfD');
+    recolor(pts, (x, y) => { const [u, v] = L.uv(x, y); return u > -0.6 && u < -0.2 && v < -0.45 && v > -0.75; }, 'mt');
+  });
+  // 화분
+  const pot = stamp(OR(AND({ b: [bx - 10, by - 18, bx + 10, by - 2], f: () => true }, (x, y) => Math.abs(x + .5 - bx) <= 9 - (y - (by - 18)) * 2 / 16), E(bx, by - 2.5, 7, 2.5)), 'pk', 'ol');
+  recolor(pot, (x) => x >= bx + 4, 'pkD');
+  recolor(pot, (x, y) => (y === by - 9 || y === by - 8) && ((x + y) & 1) === 0, 'wht');
+  stamp(E(bx, by - 18, 10.5, 3.5), 'pk', 'ol'); stamp(E(bx, by - 18.5, 8, 2.2), 'hBr', null);
+}
+function drawPlantTall(wx, wy) {
+  const bx = sx(wx, wy), by = sy(wx, wy, 0);
+  box(wx - 7, wy - 7, 0, 14, 14, 15, 'bt', 'bt', 'btD', 'ol', 'wht');
+  tf(wx - 5, wy - 5, wx + 5, wy + 5, 15, 'hBr');
+  const blades = [[-7, 34, 3.2, -1.2], [7, 36, 3.2, 1.1], [-3, 50, 3.6, -0.4], [3, 46, 3.6, 0.5], [0, 56, 3.8, 0.05], [-10, 26, 2.8, -1.6]];
+  const base = by - 15;
+  blades.forEach(([dx, h, w, lean], bi) => {
+    const cxf = (y) => { const t = (base - y) / h; return bx + dx + lean * t * t * h * 0.25; };
+    const hw = (y) => { const t = (base - y) / h; return t < 0 || t > 1 ? -1 : w * (1 - Math.pow(t, 2.2)) + (t < 0.1 ? -0.5 : 0); };
+    const m = { b: [bx + dx - 16, base - h - 2, bx + dx + 16, base + 1], f: (x, y) => { const d = hw(y); return d > 0 && Math.abs(x + .5 - cxf(y)) <= d; } };
+    const pts = stamp(m, 'lf', 'ol');
+    recolor(pts, (x, y) => ((y + bi * 2) % 5 === 0), 'lfD');
+    recolor(pts, (x, y) => Math.abs(x + .5 - cxf(y)) > hw(y) - 1.1, 'btD');
+  });
+}
+function drawBookshelf(x, y) {
+  box(x, y, 0, 18, 56, 72, 'wd', 'wd', 'wdD', 'ol', 'bt');
+  const fx = x + 18, rng = mulberry32(42), cols = ['pk', 'sky', 'mt', 'bt', 'lil', 'pkD', 'skyD', 'mtD', 'lilD', 'wht'];
+  faceY(y + 3, y + 53, fx, 3, 68, 'hBr');
+  faceY(y + 27, y + 28, fx, 3, 68, 'wdD');
+  [[4, 23], [26, 45], [48, 67]].forEach(([z0, z1], si) => {
+    for (const [u0, u1] of [[y + 4, y + 26], [y + 29, y + 52]]) {
+      let u = u0; const ch = z1 - z0;
+      if (si === 1 && u0 > y + 20) {                       // 칸 하나엔 상자와 작은 화분
+        faceY(u0 + 1, u0 + 9, fx, z0, z0 + 8, 'pk'); faceY(u0 + 1, u0 + 9, fx, z0 + 8, z0 + 8, 'pkD'); faceY(u0 + 4, u0 + 6, fx, z0 + 4, z0 + 4, 'wht');
+        faceY(u0 + 13, u0 + 18, fx, z0, z0 + 5, 'bt'); faceY(u0 + 12, u0 + 19, fx, z0 + 6, z0 + 6, 'btD');
+        faceY(u0 + 14, u0 + 15, fx, z0 + 7, z0 + 11, 'lf'); faceY(u0 + 16, u0 + 17, fx, z0 + 7, z0 + 13, 'lfD');
+        continue;
+      }
+      while (u < u1 - 1) {
+        const w = 2 + ((rng() * 3) | 0), h = ch - 2 - ((rng() * 7) | 0), k = cols[(rng() * cols.length) | 0];
+        if (u + w > u1) break;
+        faceY(u, u + w - 1, fx, z0, z0 + h, k);
+        faceY(u, u + w - 1, fx, z0 + h - 3, z0 + h - 3, k === 'wht' ? 'gr' : 'wht');
+        faceY(u + w - 1, u + w - 1, fx, z0, z0 + h, 'ol');
+        u += w + (rng() < 0.12 ? 2 : 0);
+      }
+    }
+    faceY(y + 3, y + 53, fx, z0 - 2, z0 - 1, 'wdD');
+  });
+  faceY(y + 3, y + 53, fx, 1, 2, 'wdD');
+}
+function drawCoffee(x, y) {
+  box(x, y, 0, 56, 24, 29, 'wht', 'pk', 'pkD', 'ol');
+  faceX(x, x + 56, y + 24, 0, 2, 'pkD');
+  faceX(x + 28, x + 28, y + 24, 3, 26, 'pkD');
+  faceX(x + 4, x + 24, y + 24, 25, 25, 'pkD'); faceX(x + 32, x + 52, y + 24, 25, 25, 'pkD');
+  faceX(x + 24, x + 25, y + 24, 14, 15, 'ol'); faceX(x + 31, x + 32, y + 24, 14, 15, 'ol');
+  box(x - 2, y, 29, 60, 26, 3, 'wht', 'gr', 'grD', 'ol');
+  // 커피머신
+  box(x + 6, y + 3, 32, 22, 17, 26, 'sky', 'sky', 'skyD', 'oln', 'wht');
+  const f = y + 20;
+  faceX(x + 9, x + 18, f, 50, 54, 'oln'); faceX(x + 10, x + 12, f, 52, 52, 'mt'); faceX(x + 14, x + 15, f, 52, 52, 'mt');
+  faceX(x + 21, x + 22, f, 52, 53, 'pkD'); faceX(x + 24, x + 25, f, 52, 53, 'btD');
+  faceX(x + 9, x + 24, f, 34, 46, 'nv'); faceX(x + 9, x + 24, f, 34, 35, 'grD');
+  faceX(x + 15, x + 18, f, 44, 46, 'grD');
+  faceX(x + 14, x + 19, f, 36, 41, 'wht'); faceX(x + 14, x + 19, f, 41, 41, 'gr'); faceX(x + 20, x + 20, f, 38, 39, 'wht');
+  box(x + 10, y + 6, 58, 12, 10, 7, 'hBr', 'hBr', 'ol', 'oln');
+  box(x + 9, y + 5, 65, 14, 12, 2, 'gr', 'gr', 'grD', 'oln');
+  // 옆 소품
+  drawMug(x + 32, y + 12, 32, 'pk', 'pkD'); drawMug(x + 38, y + 16, 32, 'mt', 'mtD');
+  box(x + 46, y + 4, 32, 8, 8, 13, 'wht', 'gr', 'grD', 'oln'); faceX(x + 47, x + 53, y + 12, 33, 38, 'hBr');
+  box(x + 45, y + 3, 45, 10, 10, 2, 'wd', 'wd', 'wdD', 'ol');
+}
+function drawRug(x0, y0, x1, y1) {
+  const r = 6;
+  const oct = (a, k) => { tf(x0 + a + r, y0 + a, x1 - a - r, y1 - a, 0, k); tf(x0 + a, y0 + a + r, x1 - a, y1 - a - r, 0, k); };
+  oct(0, 'pkD'); oct(2, 'pk'); oct(7, 'wht'); oct(9, 'pk');
+  for (let yy = y0 + 18; yy <= y1 - 18; yy += 20) for (let xx = x0 + 18; xx <= x1 - 18; xx += 20) {
+    tf(xx - 1, yy - 4, xx + 1, yy + 4, 0, 'bt'); tf(xx - 4, yy - 1, xx + 4, yy + 1, 0, 'bt'); ip(xx, yy, 0, 'btD');
+  }
+  for (let yy = y0 + r + 2; yy <= y1 - r - 2; yy += 5) { ip(x0 - 1, yy, 0, 'wht'); ip(x0 - 2, yy, 0, 'wht'); ip(x1 + 1, yy, 0, 'wht'); ip(x1 + 2, yy, 0, 'wht'); }
+}
+
+/* ───────── 9. 부품: 벽에 붙는 것 (창문 · 화이트보드 · 시계 · 액자) ───────── */
+function drawWindow(pl, u0, z0, w, h) {
+  FR(pl, u0 - 13, u0 + w + 13, z0 + h + 7, z0 + h + 8, 'wdD');
+  FR(pl, u0 - 15, u0 - 13, z0 + h + 6, z0 + h + 9, 'ol'); FR(pl, u0 + w + 13, u0 + w + 15, z0 + h + 6, z0 + h + 9, 'ol');
+  FR(pl, u0 - 3, u0 + w + 3, z0 - 3, z0 + h + 3, 'oln');
+  FR(pl, u0 - 2, u0 + w + 2, z0 - 2, z0 + h + 2, 'wht');
+  FR(pl, u0 + 1, u0 + w - 1, z0 + 1, z0 + h - 1, 'skyD');
+  FR(pl, u0 + 2, u0 + w - 2, z0 + 2, z0 + h - 2, 'glass');
+  const clouds = [[12, 30, 7, 3.5], [18, 32, 6, 4], [24, 29, 6, 3], [34, 14, 6, 3], [39, 16, 5, 3.5]];
+  const stars = [[8, 40], [20, 44], [30, 38], [42, 26], [10, 20], [26, 12], [6, 8]];
+  for (let a = 2; a <= w - 2; a++) for (let b = 2; b <= h - 2; b++) {
+    let k = null;
+    for (const [ca, cb, rx, ry] of clouds) { const p = (a + .5 - ca) / rx, q = (b + .5 - cb) / ry; if (p * p + q * q <= 1) k = 'cloud'; }
+    const d = (a + (h - b)) % 22; if (!k && d < 4 && ((a + b) & 1) === 0) k = 'glassHl';
+    if (stars.some(([s, t]) => s === a && t === b)) k = 'star';
+    const m1 = (a - (w - 10)) ** 2 + (b - (h - 10)) ** 2, m2 = (a - (w - 8)) ** 2 + (b - (h - 8)) ** 2;
+    if (m1 <= 16 && m2 > 12) k = 'star';
+    if (k) FP(pl, u0 + a, z0 + b, k);
+  }
+  const mu = u0 + (w >> 1);
+  FR(pl, mu - 1, mu, z0, z0 + h, 'wht'); FR(pl, u0, u0 + w, z0 + (h >> 1), z0 + (h >> 1) + 1, 'wht');
+  // 커튼
+  for (const [c0, c1] of [[u0 - 12, u0 - 4], [u0 + w + 4, u0 + w + 12]]) {
+    FR(pl, c0, c1, z0 - 8, z0 + h + 6, 'pk');
+    for (let u = c0 + 2; u < c1; u += 3) FR(pl, u, u, z0 - 6, z0 + h + 5, 'pkD');
+    FR(pl, c0 - 1, c0 - 1, z0 - 8, z0 + h + 6, 'ol'); FR(pl, c1 + 1, c1 + 1, z0 - 8, z0 + h + 6, 'ol'); FR(pl, c0 - 1, c1 + 1, z0 - 9, z0 - 9, 'ol');
+    FR(pl, c0, c1, z0 + 14, z0 + 16, 'bt'); FR(pl, c0, c1, z0 + 14, z0 + 14, 'btD');
+  }
+  if (pl === 'L') box(0, u0 - 4, z0 - 7, 5, w + 8, 3, 'wht', 'gr', 'grD', 'ol');
+  else box(u0 - 4, 0, z0 - 7, w + 8, 5, 3, 'wht', 'gr', 'grD', 'ol');
+}
+function drawWhiteboard(pl, u0, z0, w, h) {
+  FR(pl, u0 - 2, u0 + w + 2, z0 - 2, z0 + h + 2, 'oln'); FR(pl, u0 - 1, u0 + w + 1, z0 - 1, z0 + h + 1, 'grD'); FR(pl, u0, u0 + w, z0, z0 + h, 'wht');
+  FR(pl, u0 + 5, u0 + 34, z0 + h - 6, z0 + h - 6, 'skyD'); FR(pl, u0 + 5, u0 + 22, z0 + h - 9, z0 + h - 9, 'skyD');
+  FR(pl, u0 + 4, u0 + 36, z0 + 5, z0 + 5, 'oln'); FR(pl, u0 + 4, u0 + 4, z0 + 5, z0 + 28, 'oln');
+  [[8, 'mtD'], [14, 'skyD'], [11, 'pkD'], [19, 'btD']].forEach(([bh, k], i) => FR(pl, u0 + 8 + i * 7, u0 + 11 + i * 7, z0 + 6, z0 + 6 + bh, k));
+  for (let i = 0; i < 3; i++) { const zz = z0 + 24 - i * 7; FR(pl, u0 + 44, u0 + 47, zz, zz + 3, 'oln'); FR(pl, u0 + 45, u0 + 46, zz + 1, zz + 2, 'wht'); FR(pl, u0 + 50, u0 + 50 + 14 - i * 3, zz + 1, zz + 1, 'grD'); }
+  FR(pl, u0 + 45, u0 + 45, z0 + 26, z0 + 26, 'mtD'); FR(pl, u0 + 46, u0 + 46, z0 + 27, z0 + 27, 'mtD');
+  [[w - 22, h - 16, 'bt', 'btD'], [w - 12, h - 13, 'pk', 'pkD'], [w - 18, h - 30, 'mt', 'mtD']].forEach(([a, b, k, kd]) => { FR(pl, u0 + a, u0 + a + 8, z0 + b - 8, z0 + b, k); FR(pl, u0 + a, u0 + a + 8, z0 + b - 8, z0 + b - 8, kd); FR(pl, u0 + a + 2, u0 + a + 6, z0 + b - 3, z0 + b - 3, kd); });
+  if (pl === 'R') { box(u0, 0, z0 - 5, w, 4, 2, 'gr', 'gr', 'grD', 'oln'); lx(u0 + 6, u0 + 11, 2, z0 - 2, 'pkD'); lx(u0 + 14, u0 + 19, 2, z0 - 2, 'skyD'); }
+  else { box(0, u0, z0 - 5, 4, w, 2, 'gr', 'gr', 'grD', 'oln'); }
+}
+function drawClock(pl, u, z) {
+  for (let a = -10; a <= 10; a++) for (let b = -10; b <= 10; b++) { const d = a * a + b * b; let k = null;
+    if (d <= 92) k = 'ol'; if (d <= 74) k = 'pk'; if (d <= 50) k = 'wht'; if (k) FP(pl, u + a, z + b, k); }
+  [[0, 6], [0, -6], [6, 0], [-6, 0]].forEach(([a, b]) => FP(pl, u + a, z + b, 'grD'));
+  const now = new Date(), mA = now.getMinutes() / 60 * Math.PI * 2, hA = ((now.getHours() % 12) + now.getMinutes() / 60) / 12 * Math.PI * 2;
+  for (let i = 0; i <= 5; i++) FP(pl, u + Math.round(Math.sin(mA) * i), z + Math.round(Math.cos(mA) * i), 'ol');
+  for (let i = 0; i <= 3; i++) FP(pl, u + Math.round(Math.sin(hA) * i), z + Math.round(Math.cos(hA) * i), 'oln');
+  FP(pl, u, z, 'pkD');
+}
+function drawFrame(pl, u0, z0, w, h, v) {
+  FR(pl, u0 - 2, u0 + w + 2, z0 - 2, z0 + h + 2, 'ol'); FR(pl, u0 - 1, u0 + w + 1, z0 - 1, z0 + h + 1, 'wd'); FR(pl, u0, u0 + w, z0, z0 + h, v ? 'pk' : 'sky');
+  for (let a = 0; a <= w; a++) for (let b = 0; b <= h; b++) { let k = null;
+    if (!v) { if (b < 8 + Math.round(3 * Math.sin(a / 5))) k = 'mt'; if (b < 4 + Math.round(2 * Math.sin(a / 4 + 1))) k = 'mtD'; if ((a - w + 9) ** 2 + (b - h + 7) ** 2 <= 12) k = 'bt'; }
+    else { if ((a - 11) ** 2 + (b - 12) ** 2 <= 40) k = 'lil'; if (a > w - 16 && a < w - 4 && b > 4 && b < h - 6) k = 'bt'; if (b === 3 && a > 3 && a < w - 3) k = 'pkD'; }
+    if (k) FP(pl, u0 + a, z0 + b, k); }
+}
+function drawNameTag(x, y, t) {
+  stamp(OR(RR(x, y, x + 44, y + 12, 6), { b: [x + 18, y + 12, x + 26, y + 16], f: (px, py) => py >= y + 12 && py <= y + 15 && Math.abs(px + .5 - (x + 22.5)) <= (y + 15 - py) }), 'wht', 'oln');
+  stamp(E(x + 7.5, y + 6.5, 2.6, 2.6), (t >> 2) & 1 ? 'mtD' : 'mt', 'ol');
+}
+
+/* ───────── 10. 방: 바닥 · 벽 ───────── */
+function drawFloor() {
+  const rng = mulberry32(7);
+  for (let k = 0; k < 16; k++) tf(0, k * 16, 320, k * 16 + 15, 0, (k & 1) ? 'flB' : 'flA');
+  for (let k = 0; k < 16; k++) {
+    for (let g = 0; g < 7; g++) { const gx = (rng() * 300) | 0, gy = k * 16 + 3 + ((rng() * 10) | 0); lx(gx, gx + 4 + ((rng() * 6) | 0), gy, 0, (k & 1) ? 'flA' : 'flB'); }
+    if (k) lx(0, 320, k * 16, 0, 'flS');
+    let x = (rng() * 70) | 0; while (x < 320) { ly(k * 16, k * 16 + 15, x, 0, 'flS'); x += 72 + ((rng() * 60) | 0); }
+  }
+  // 바닥 판 두께
+  faceX(-8, 320, 256, -6, -1, 'wd'); faceY(-8, 256, 320, -6, -1, 'wdD');
+  lx(-8, 320, 256, -6, 'ol'); ly(-8, 256, 320, -6, 'ol'); lz(-8, 256, -6, 0, 'ol'); lz(320, 256, -6, 0, 'ol'); lz(320, -8, -6, 0, 'ol');
+  lx(0, 320, 256, 0, 'wdD'); ly(0, 256, 320, 0, 'wdD');
+}
+function drawWalls() {
+  faceY(0, 256, 0, 0, 112, 'crm'); faceX(0, 320, 0, 0, 112, 'crm2');
+  for (let u = 8; u < 256; u += 16) for (let zz = 44; zz < 108; zz += 14) FP('L', u + ((zz / 14) & 1) * 8, zz, 'crm2');
+  for (let u = 8; u < 320; u += 16) for (let zz = 44; zz < 108; zz += 14) FP('R', u + ((zz / 14) & 1) * 8, zz, 'sand');
+  for (const [pl, len] of [['L', 256], ['R', 320]]) {
+    FR(pl, 0, len, 4, 30, 'mt');
+    for (let u = 6; u < len; u += 10) FR(pl, u, u, 5, 29, 'mtD');
+    FR(pl, 0, len, 30, 30, 'mtD'); FR(pl, 0, len, 31, 33, 'wht'); FR(pl, 0, len, 34, 34, pl === 'L' ? 'crm2' : 'sand');
+    FR(pl, 0, len, 0, 3, 'wd'); FR(pl, 0, len, 4, 4, 'wdD');
+  }
+  lz(0, 0, 0, 111, 'sand');
+  tf(-8, -8, 0, 256, 112, 'wht'); tf(-8, -8, 320, 0, 112, 'wht');
+  faceX(-8, 0, 256, 0, 112, 'sand'); faceY(-8, 0, 320, 0, 112, 'sand');
+  ly(-8, 256, -8, 112, 'ol'); lx(-8, 320, -8, 112, 'ol');
+  lx(-8, 0, 256, 112, 'ol'); ly(-8, 0, 320, 112, 'ol');
+  lz(-8, 256, 0, 112, 'ol'); lz(320, -8, 0, 112, 'ol'); lz(0, 256, 0, 112, 'ol'); lz(320, 0, 0, 112, 'ol');
+  ly(0, 256, 0, 112, 'sand'); lx(0, 320, 0, 112, 'sand');
+}
+
+/* ───────── 11. 장면 조립 (부품 함수만 불러 배치, 뒤 → 앞 순서) ───────── */
+const W = 640, H = 448;
+const scene = mk(W, H, 288, 136);
+let tagAt = { x: 0, y: 0 };
+function drawScene(t) {
+  S = scene; S.b.fill(0);
+  drawFloor(); drawWalls();
+  drawWindow('L', 20, 46, 48, 50); drawWindow('L', 102, 46, 48, 50); drawFrame('L', 186, 80, 36, 24, 0);
+  drawWhiteboard('R', 34, 48, 84, 44); drawClock('R', 152, 88); drawWindow('R', 188, 46, 48, 50); drawFrame('R', 264, 72, 32, 24, 1);
+  drawRug(196, 116, 316, 236);
+  shadeTf(0, 0, 320, 5, 0, true); shadeTf(0, 0, 5, 256, 0, true);
+  // 걷는 직원 위치 (뒤모습, 위쪽으로 걸어감)
+  const wy = 244 - ((t * 2) % 150), wf = t & 3;
+  // 그림자
+  shadeTf(46, 70, 178, 140, 0, true);
+  [[58, 60], [122, 60], [104, 150], [168, 150], [210, 176], [256, 130], [302, 176], [256, 222]].forEach(([x, y]) => shadeEll(sx(x, y), sy(x, y, 0) - 0.5, 12, 4, false));
+  shadeEll(sx(256, 176), sy(256, 176, 0), 36, 17, true);
+  [[220, 82], [190, wy]].forEach(([x, y]) => shadeEll(sx(x, y), sy(x, y, 0) - 0.5, 10, 3.5, false));
+  shadeEll(sx(232, 16), sy(232, 16, 0) - 1, 10, 4, false); shadeEll(sx(18, 240), sy(18, 240, 0) + 2, 12, 5, false);
+  shadeTf(18, 176, 24, 234, 0, true); shadeTf(254, 24, 314, 30, 0, true);
+
+  const items = [];
+  const add = (k, f) => items.push({ k, f });
+  add(9 + 204, () => drawBookshelf(0, 176));
+  add(258, () => drawPlantTall(18, 240));
+  add(248, () => drawPlantBig(232, 16));
+  add(297, () => drawCoffee(256, 0));
+  add(224, () => {                                         // 책상 4개 묶음
+    drawChair(58, 60, 'pk', 'pkD', 'f'); drawPerson(58, 60, 'rid', 'f', 'sit', (t >> 1) & 1);
+    drawChair(122, 60, 'sky', 'skyD', 'f');
+    drawDesk(48, 72, { mon: '-y', drawer: 'pk', mug: 'bt', t });
+    drawDesk(112, 72, { mon: '-y', drawer: 'mt', plant: true, t });
+    drawPartition(48, 102, 128);
+    drawDesk(48, 104, { mon: '+y', drawer: 'sky', screen: 'chart', note: true, t });
+    drawDesk(112, 104, { mon: '+y', drawer: 'bt', screen: 'code', mug: 'pk', t });
+    drawChair(104, 150, 'bt', 'btD', 'b');
+    drawPerson(168, 150, 'min', 'b', 'sit', ((t >> 1) + 1) & 1); drawChair(168, 150, 'mt', 'mtD', 'b');
+  });
+  add(210 + 176, () => drawChair(210, 176, 'lil', 'lilD', 'f'));
+  add(256 + 130, () => drawChair(256, 130, 'mt', 'mtD', 'f'));
+  add(256 + 176, () => drawMeetTable(256, 176));
+  add(302 + 176, () => drawChair(302, 176, 'sky', 'skyD', 'b'));
+  add(256 + 222, () => drawChair(256, 222, 'bt', 'btD', 'b'));
+  add(220 + 82, () => drawPerson(220, 82, 'sora', 'f', 'stand', 0, (t % 26) === 0));
+  add(190 + wy, () => drawPerson(190, wy, 'hana', 'b', 'walk', wf));
+  items.sort((a, b) => a.k - b.k).forEach((it) => it.f());
+
+  tagAt = { x: sx(58, 60) - 22, y: sy(58, 60, 0) - 86 };
+  drawNameTag(tagAt.x, tagAt.y, t);
+}
+
+/* ───────── 12. 부품 보기 ───────── */
+function partWorld(x0, y0, x1, y1, zt, fn, extra) {
+  const e = extra || 6;
+  return { w: (x1 - y0) - (x0 - y1) + e * 2, h: ((x1 + y1) - (x0 + y0)) / 2 + zt + e * 2, ox: e - (x0 - y1), oy: e + zt - ((x0 + y0) >> 1), fn };
+}
+function partWall(u0, u1, z0, z1, fn) {
+  const e = 6; return { w: u1 - u0 + e * 2, h: ((u1 - u0) >> 1) + (z1 - z0) + e * 2 + 6, ox: e - u0, oy: e + z1 - (u0 >> 1), fn: (t) => { FR('R', u0, u1, z0, z1, 'crm2'); fn(t); } };
+}
+function partSprite(w, h, fn) { return { w, h, ox: 0, oy: 0, fn }; }
+const PARTS = [
+  ['업무 책상 · 화면 쪽', 'drawDesk(+y)', partWorld(0, 0, 64, 32, 56, (t) => drawDesk(0, 0, { mon: '+y', drawer: 'sky', screen: 'code', mug: 'pk', note: true, t }))],
+  ['업무 책상 · 뒤쪽', 'drawDesk(-y)', partWorld(0, 0, 64, 32, 56, (t) => drawDesk(0, 0, { mon: '-y', drawer: 'pk', mug: 'bt', plant: true, t }))],
+  ['사무 의자 · 앞', 'drawChair(f)', partSprite(40, 52, () => blit(chairSprite('pk', 'pkD', 'f'), 3, 3))],
+  ['사무 의자 · 뒤', 'drawChair(b)', partSprite(40, 52, () => blit(chairSprite('mt', 'mtD', 'b'), 3, 3))],
+  ['직원 · 서 있음(앞)', 'drawPerson(stand)', partSprite(48, 80, (t) => { shadeEll(24, 73, 10, 3.5); blit(personSprite('sora', 'f', 'stand', 0, (t % 26) === 0), 4, 5); })],
+  ['직원 · 걷기(뒤) 4장면', 'drawPerson(walk)', partSprite(48, 80, (t) => { blit(personSprite('hana', 'b', 'walk', t & 3), 4, 5); })],
+  ['직원 · 앉아 일하기(앞)', 'drawPerson(sit,f)', partSprite(48, 84, (t) => { blit(chairSprite('pk', 'pkD', 'f'), 7, 36); blit(personSprite('rid', 'f', 'sit', (t >> 1) & 1), 4, 7); })],
+  ['직원 · 앉아 일하기(뒤)', 'drawPerson(sit,b)', partSprite(48, 84, (t) => { blit(personSprite('min', 'b', 'sit', (t >> 1) & 1), 4, 7); blit(chairSprite('mt', 'mtD', 'b'), 7, 36); })],
+  ['머리·옷 바꿔 끼우기', 'OUTFIT × 4', partSprite(160, 80, (t) => { ['rid', 'min', 'sora', 'hana'].forEach((n, i) => blit(personSprite(n, 'f', 'stand', 0, false), 2 + i * 39, 5)); }), 'wide'],
+  ['회의 탁자', 'drawMeetTable', partWorld(222, 142, 290, 210, 48, () => drawMeetTable(256, 176))],
+  ['화분 · 몬스테라', 'drawPlantBig', partWorld(218, 2, 246, 30, 70, () => drawPlantBig(232, 16))],
+  ['화분 · 산세베리아', 'drawPlantTall', partWorld(6, 228, 30, 252, 62, () => drawPlantTall(18, 240))],
+  ['책장', 'drawBookshelf', partWorld(0, 176, 18, 232, 72, () => drawBookshelf(0, 176))],
+  ['커피머신 + 수납장', 'drawCoffee', partWorld(254, 0, 314, 28, 68, () => drawCoffee(256, 0))],
+  ['창문 + 커튼', 'drawWindow', partWall(0, 76, 34, 110, () => drawWindow('R', 14, 46, 48, 50))],
+  ['화이트보드', 'drawWhiteboard', partWall(0, 92, 38, 96, () => drawWhiteboard('R', 4, 48, 84, 44)), 'wide'],
+  ['벽시계', 'drawClock', partWall(0, 26, 74, 102, () => drawClock('R', 13, 88))],
+  ['액자', 'drawFrame', partWall(0, 42, 64, 102, () => drawFrame('R', 5, 72, 32, 24, 1))],
+  ['러그', 'drawRug', partWorld(0, 0, 80, 64, 2, () => drawRug(0, 0, 80, 64))],
+  ['칸막이', 'drawPartition', partWorld(0, 0, 128, 4, 42, () => drawPartition(0, 0, 128)), 'wide'],
+  ['이름표 + 상태 점', 'drawNameTag', partSprite(52, 22, (t) => drawNameTag(3, 3, t)), 'tag']
+];
+const PART_FUNCS = ['drawFloor', 'drawWalls', 'drawDesk', 'drawMonitor', 'drawKeyboard', 'drawMug', 'drawNotepad', 'drawMiniPlant', 'drawPartition', 'drawChair', 'drawPerson', 'drawMeetTable', 'drawPlantBig', 'drawPlantTall', 'drawBookshelf', 'drawCoffee', 'drawRug', 'drawWindow', 'drawWhiteboard', 'drawClock', 'drawFrame', 'drawNameTag'];
+
+/* ───────── 13. 화면 ───────── */
+let pal = DAY, zoom = 2, tick = 0;
+const low = document.createElement('canvas'); low.width = W; low.height = H; const lctx = low.getContext('2d');
+const view = document.getElementById('view'), vctx = view.getContext('2d');
+const stageIn = document.getElementById('stageIn'), tagTxt = document.getElementById('tagTxt');
+function sizeView() {
+  view.width = W * zoom; view.height = H * zoom; view.style.width = W * zoom + 'px'; view.style.height = H * zoom + 'px';
+  stageIn.style.width = W * zoom + 'px'; stageIn.style.height = H * zoom + 'px';
+}
+function renderScene() {
+  drawScene(tick); flush(scene, lctx, pal);
+  vctx.imageSmoothingEnabled = false; vctx.clearRect(0, 0, view.width, view.height);
+  vctx.drawImage(low, 0, 0, W * zoom, H * zoom);
+  tagTxt.style.left = (tagAt.x + 12) * zoom + 'px'; tagTxt.style.top = (tagAt.y + 1) * zoom + 'px';
+  tagTxt.style.fontSize = 8 * zoom + 'px'; tagTxt.style.lineHeight = 11 * zoom + 'px';
+}
+const partEls = [];
+(function buildParts() {
+  const host = document.getElementById('parts');
+  PARTS.forEach(([title, fname, p, cls]) => {
+    const card = document.createElement('div'); card.className = 'part' + (cls ? ' ' + cls : '');
+    const c = document.createElement('canvas'); c.width = p.w * 3; c.height = p.h * 3; c.style.width = p.w * 3 + 'px';
+    const lc = document.createElement('canvas'); lc.width = p.w; lc.height = p.h;
+    const b = document.createElement('b'); b.textContent = title; const s = document.createElement('span'); s.textContent = fname;
+    const pc = document.createElement('div'); pc.className = 'pc'; pc.append(c);
+    if (cls === 'tag') { const tt = document.createElement('div'); tt.className = 'tagtxt'; tt.textContent = '정리드'; tt.style.left = '45px'; tt.style.top = '12px'; pc.append(tt); }
+    card.append(pc, b, s); host.append(card);
+    partEls.push({ p, c, lc, surf: mk(p.w, p.h, p.ox, p.oy) });
+  });
+})();
+function renderParts() {
+  partEls.forEach(({ p, c, lc, surf }) => {
+    S = surf; S.b.fill(0); p.fn(tick); flush(surf, lc.getContext('2d'), pal);
+    const x = c.getContext('2d'); x.imageSmoothingEnabled = false; x.clearRect(0, 0, c.width, c.height); x.drawImage(lc, 0, 0, c.width, c.height);
+  });
+}
+function palHtml(title, P) {
+  const uniq = []; KEYS.forEach((k) => { if (!uniq.some((u) => u.c === P[k])) uniq.push({ c: P[k], k }); });
+  return '<div class="hint" style="font-size:14px;color:#3a3a3c"><b>' + title + '</b> — ' + uniq.length + '색</div><div class="pal">' +
+    uniq.map((u) => '<div class="sw"><i style="background:' + u.c + '"></i>' + u.k + '<br>' + u.c + '</div>').join('') + '</div>';
+}
+const nDay = new Set(Object.values(DAY)).size, nNight = new Set(Object.values(NIGHT)).size;
+document.getElementById('palDay').innerHTML = palHtml('낮', DAY);
+document.getElementById('palNight').innerHTML = palHtml('밤 (같은 그림 코드에 색표만 바꿔 끼움)', NIGHT);
+document.getElementById('memo').innerHTML = [
+  '점 밀도: 바닥 한 칸이 64×32점(지금 앱의 2배 촘촘함), 직원 키는 약 60점이에요. 화면에는 1·2·3배로 정수배 확대만 해요.',
+  '색 개수: 낮 ' + nDay + '색, 밤 ' + nNight + '색. 낮·밤은 그림 코드는 그대로 두고 색표(팔레트)만 바꿔 끼워요. 그림자도 “한 단계 어두운 색으로 바꾸기” + 체크무늬로만 만들어요.',
+  '부품 수: 그리기 함수 ' + PART_FUNCS.length + '개(책상·의자·직원·화분·책장·커피머신·창문 등). 장면은 이 함수들을 칸 좌표로 불러 뒤에서 앞 순서로 쌓기만 해요.',
+  '직원 4명은 몸 그리기 함수 하나에 머리색·옷색 표(OUTFIT)만 바꿔 끼운 것이에요 — 앱의 직원 꾸미기와 같은 구조예요.',
+  '앱에 옮길 때: 이 파일의 함수를 그대로 가져와 작은 판에 그린 뒤 Phaser 텍스처로 등록하면 시안과 똑같은 그림이 나와요(이미지 파일·외부 자원 0개).'
+].map((s) => '<li>' + s + '</li>').join('');
+
+function renderAll() { renderScene(); renderParts(); }
+document.getElementById('segTime').addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  [...e.currentTarget.children].forEach((x) => x.classList.toggle('on', x === b));
+  pal = b.dataset.v === 'night' ? NIGHT : DAY; document.getElementById('stage').style.background = b.dataset.v === 'night' ? '#eceaf4' : '#fff'; renderAll();
+});
+document.getElementById('segZoom').addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  [...e.currentTarget.children].forEach((x) => x.classList.toggle('on', x === b));
+  zoom = +b.dataset.v; sizeView(); renderScene();
+});
+sizeView(); renderAll();
+setInterval(() => { tick++; renderAll(); }, 160);
+window.__scene = { low, W, H };
+})();
+</script>
+</body>
+</html>

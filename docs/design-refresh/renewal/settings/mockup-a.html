@@ -1,0 +1,401 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>설정 시안 A — 맥 '시스템 설정'형</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --text:#1C1C1E; --muted:#6B6B73; --faint:#8E8E93; --line:rgba(60,60,67,.12);
+  --blue:#1f6feb; --blue-ink:#0A55B5; --green:#34C759;
+  --glass-edge: inset 0 0 0 1px rgba(255,255,255,.7), inset 1.5px 1.5px 1px -.5px rgba(255,255,255,.95), 0 0 0 .5px rgba(0,0,0,.1), 0 2px 8px rgba(0,0,0,.08);
+  --sel: rgba(118,118,128,.14);
+}
+body{font-family:-apple-system,"Apple SD Gothic Neo",sans-serif;color:var(--text);background:#dfe3ea;padding:28px 34px;word-break:keep-all;-webkit-font-smoothing:antialiased}
+h1.page{font-size:20px;font-weight:700;margin-bottom:4px}
+p.sub{font-size:14px;color:var(--muted);margin-bottom:18px}
+.stage{display:flex;gap:40px;align-items:flex-start}
+.frame{position:relative;overflow:hidden;background:linear-gradient(160deg,#f4f6fb 0%,#eef1f8 45%,#f6f3f1 100%);box-shadow:0 10px 40px rgba(0,0,0,.18)}
+#pc{width:1400px;height:900px;border-radius:14px;display:flex}
+#phone{width:390px;height:844px;border-radius:46px;border:10px solid #111;display:flex;flex-direction:column}
+svg{flex:none}
+
+/* ---------- 앱 메뉴판 ---------- */
+.appnav{width:224px;margin:14px 0 14px 14px;border-radius:22px;background:rgba(255,255,255,.62);box-shadow:var(--glass-edge);padding:16px 12px;display:flex;flex-direction:column}
+.brand{display:flex;align-items:center;gap:10px;padding:2px 6px 14px}
+.logo{width:30px;height:30px;border-radius:9px;background:#0A3D8F;color:#fff;font-size:13px;font-weight:700;display:grid;place-items:center}
+.brand b{font-size:15px;font-weight:600}
+.brand .dot{width:7px;height:7px;border-radius:50%;background:#0A55B5;display:inline-block;margin-right:6px;vertical-align:2px}
+.findbar{display:flex;align-items:center;gap:8px;height:36px;border-radius:18px;background:var(--sel);padding:0 12px;font-size:13.5px;color:#55555c;margin-bottom:10px}
+.findbar kbd{margin-left:auto;font:12px -apple-system;color:var(--faint)}
+.nv{display:flex;align-items:center;gap:12px;height:40px;padding:0 10px;border-radius:12px;font-size:15px;color:#2c2c30}
+.nv .badge{margin-left:auto;min-width:20px;height:20px;border-radius:10px;background:var(--blue);color:#fff;font-size:12px;font-weight:600;display:grid;place-items:center}
+.nvsep{height:1px;background:var(--line);margin:8px 10px}
+.nvlabel{font-size:12.5px;color:var(--faint);padding:4px 10px 2px}
+.nv.sm{height:34px;font-size:14px;color:#3a3a40}
+.nv.on{background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.08);font-weight:600;color:var(--text)}
+.navfoot{margin-top:auto;border-top:1px solid var(--line);padding:12px 8px 0;display:flex;align-items:center;gap:8px;font-size:13.5px;color:#3a3a40}
+.navfoot .sw{margin-left:auto}
+
+/* ---------- 설정 본문 ---------- */
+.main{flex:1;display:flex;flex-direction:column;padding:26px 28px 0 26px;min-width:0}
+.mhead{display:flex;align-items:flex-end;justify-content:space-between;padding:0 4px 18px}
+.mhead h2{font-size:28px;font-weight:700;letter-spacing:-.3px}
+.saved{font-size:13px;color:#2E7D32;display:flex;align-items:center;gap:5px;padding-bottom:6px}
+.split{flex:1;display:flex;gap:24px;min-height:0}
+.cats{width:236px;flex:none;align-self:flex-start;background:rgba(255,255,255,.62);border-radius:18px;box-shadow:var(--glass-edge);padding:12px 10px}
+.csearch{display:flex;align-items:center;gap:8px;height:34px;border-radius:10px;background:var(--sel);padding:0 10px;font-size:14px;color:var(--faint);margin-bottom:8px}
+.cat{display:flex;align-items:center;gap:11px;height:42px;padding:0 8px;border-radius:10px;font-size:15px;cursor:pointer;color:#2c2c30}
+.cat .ic{width:26px;height:26px;border-radius:7px;display:grid;place-items:center}
+.cat.on{background:var(--blue);color:#fff;font-weight:600}
+.cat .hint{margin-left:auto;font-size:12px;color:var(--faint)}
+.cat.on .ic{box-shadow:0 0 0 1.5px rgba(255,255,255,.85)}
+.cat.on .hint{color:rgba(255,255,255,.8)}
+.cgap{height:8px;border-bottom:1px solid var(--line);margin:0 8px 8px}
+
+.pane{flex:1;overflow-y:auto;min-width:0;position:relative;scrollbar-width:none}
+.pane::-webkit-scrollbar{display:none}
+.pane .inner{max-width:680px;padding-bottom:40px}
+.cathead{display:flex;align-items:center;gap:12px;margin:2px 0 18px}
+.cathead .ic{width:36px;height:36px;border-radius:10px;display:grid;place-items:center}
+.cathead h3{font-size:21px;font-weight:700}
+.cathead p{font-size:13px;color:var(--muted);margin-top:1px}
+.gtitle{font-size:13px;font-weight:600;color:var(--muted);margin:0 0 7px 14px}
+.group{background:#fff;border-radius:12px;box-shadow:0 0 0 .5px rgba(0,0,0,.08),0 1px 3px rgba(0,0,0,.04);margin-bottom:22px;overflow:hidden}
+.row{display:flex;align-items:center;gap:14px;min-height:54px;padding:10px 16px;position:relative}
+.row+.row::before{content:"";position:absolute;top:0;left:16px;right:0;height:1px;background:var(--line)}
+.row .t{flex:1;min-width:0}
+.row .t b{display:block;font-size:15px;font-weight:500;line-height:1.35}
+.row .t span{display:block;font-size:13px;color:var(--muted);line-height:1.4;margin-top:1px}
+.row .val{font-size:14.5px;color:var(--muted);white-space:nowrap}
+.row.sub{min-height:48px;background:#FAFAFC}
+.row.note{min-height:auto;padding:9px 16px 11px;font-size:12.5px;color:var(--muted);background:#FAFAFC}
+.gnote{font-size:12.5px;color:var(--muted);margin:-14px 14px 22px;line-height:1.45}
+.adv{display:flex;align-items:center;gap:10px;margin:30px 0 14px}
+.adv b{font-size:15px;font-weight:700;color:#3a3a40}
+.adv i{font-style:normal;font-size:12.5px;color:var(--faint)}
+.adv:after{content:"";flex:1;height:1px;background:var(--line)}
+
+/* 공통 조절 */
+.sw{width:44px;height:26px;border-radius:13px;background:#D1D1D6;position:relative;flex:none}
+.sw::after{content:"";position:absolute;top:2px;left:2px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+.sw.on{background:var(--blue)}
+.sw.on::after{left:20px}
+.sel{display:flex;align-items:center;gap:6px;height:30px;padding:0 10px 0 12px;border-radius:8px;background:var(--sel);font-size:14px;white-space:nowrap}
+.seg{display:flex;background:var(--sel);border-radius:9px;padding:2px;flex:none}
+.seg span{padding:0 12px;height:28px;display:grid;place-items:center;font-size:13.5px;border-radius:7px;white-space:nowrap;color:#3a3a40}
+.seg span.on{background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.12);font-weight:600;color:var(--text)}
+.btn{height:30px;padding:0 13px;border-radius:15px;background:var(--sel);font-size:13.5px;font-weight:500;display:grid;place-items:center;white-space:nowrap;color:var(--text)}
+.btn.blue{color:var(--blue-ink)}
+.lnk{font-size:14px;color:var(--blue-ink);white-space:nowrap}
+.chev{color:#C4C4C9}
+.ok{font-size:13px;color:#2E7D32;white-space:nowrap;display:flex;align-items:center;gap:4px}
+.slider{width:170px;height:4px;border-radius:2px;background:#E1E1E6;position:relative;flex:none}
+.slider i{position:absolute;left:0;top:0;bottom:0;border-radius:2px;background:var(--blue)}
+.slider em{position:absolute;top:-8px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 0 0 .5px rgba(0,0,0,.1),0 1px 4px rgba(0,0,0,.25)}
+.num{width:52px;text-align:right;font-size:14px;color:var(--muted)}
+.days{display:flex;gap:4px}
+.days span{width:30px;height:30px;border-radius:50%;background:var(--sel);display:grid;place-items:center;font-size:13px}
+.days span.on{background:var(--blue);color:#fff;font-weight:600}
+.more{font-size:13px;color:var(--blue-ink);display:inline-flex;align-items:center;gap:3px}
+.avatar{width:32px;height:32px;border-radius:8px;display:grid;place-items:center;color:#fff;font-weight:700;font-size:14px;flex:none}
+.rule{font-size:13.5px}
+.rule small{color:var(--faint);font-size:12.5px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips span{height:28px;padding:0 11px;border-radius:14px;background:var(--sel);font-size:13px;display:grid;place-items:center}
+.hidden{display:none}
+
+/* ---------- 폰 ---------- */
+.status{height:50px;flex:none;display:flex;align-items:flex-end;justify-content:space-between;padding:0 28px 8px 34px;font-size:15px;font-weight:600}
+.pnav{height:44px;flex:none;display:flex;align-items:center;padding:0 16px}
+.gbtn{height:36px;padding:0 14px 0 8px;border-radius:18px;background:rgba(255,255,255,.7);box-shadow:var(--glass-edge);display:flex;align-items:center;gap:2px;font-size:15px;color:var(--blue-ink)}
+.pbody{flex:1;overflow:hidden;padding:0 16px}
+.pbody h2{font-size:32px;font-weight:700;margin:4px 4px 12px}
+.psearch{display:flex;align-items:center;gap:8px;height:38px;border-radius:12px;background:rgba(118,118,128,.12);padding:0 12px;font-size:16px;color:var(--faint);margin-bottom:18px}
+.pgroup{background:#fff;border-radius:14px;box-shadow:0 0 0 .5px rgba(0,0,0,.06);margin-bottom:20px;overflow:hidden}
+.prow{display:flex;align-items:center;gap:12px;min-height:56px;padding:8px 14px;position:relative}
+.prow+.prow::before{content:"";position:absolute;top:0;left:56px;right:0;height:1px;background:var(--line)}
+.prow .ic{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;flex:none}
+.prow .t{flex:1;min-width:0}
+.prow .t b{display:block;font-size:16px;font-weight:500}
+.prow .t span{display:block;font-size:13px;color:var(--muted);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.prow .val{font-size:15px;color:var(--faint)}
+.acct{display:flex;align-items:center;gap:12px;padding:14px}
+.acct .avatar{width:44px;height:44px;border-radius:12px;font-size:17px}
+.tabbar{height:84px;flex:none;display:flex;justify-content:space-around;padding:8px 6px 0;background:rgba(255,255,255,.82);border-top:.5px solid rgba(0,0,0,.12)}
+.tab{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;color:#8E8E93;width:64px}
+.tab.on{color:var(--blue)}
+.tab .bd{position:absolute}
+
+/* ---------- 설명 칸 ---------- */
+.notes{margin-top:22px;width:1830px;background:#fff;border-radius:14px;padding:16px 22px;box-shadow:0 2px 10px rgba(0,0,0,.06);font-size:14.5px;line-height:1.75}
+.notes b{display:inline-block;width:62px;color:var(--blue-ink)}
+.changes{margin-top:12px;width:1830px;background:rgba(255,255,255,.6);border-radius:14px;padding:14px 22px;font-size:13.5px;line-height:1.7;color:#3a3a40;columns:2;column-gap:40px}
+.changes h4{font-size:14px;margin-bottom:4px;column-span:all}
+.changes li{margin-left:18px;break-inside:avoid}
+</style>
+</head>
+<body>
+<h1 class="page">A안 — 맥 '시스템 설정'형</h1>
+<p class="sub">설정 안 왼쪽에 분류 목록 하나, 오른쪽은 한 줄 행 목록. 분류를 누르면 바뀝니다(일반·AI·업무·사무실·연결·앱 정보 모두 들어 있음).</p>
+
+<div class="stage">
+<!-- ======================= PC ======================= -->
+<div id="pc" class="frame">
+  <aside class="appnav">
+    <div class="brand"><div class="logo">AI</div><b><span class="dot"></span>이 PC</b>
+      <svg width="12" height="12" viewBox="0 0 12 12" style="margin-left:2px"><path d="M3 4.5 6 7.5 9 4.5" stroke="#555" stroke-width="1.5" fill="none" stroke-linecap="round"/></svg></div>
+    <div class="findbar"><svg width="15" height="15" viewBox="0 0 16 16"><circle cx="7" cy="7" r="5" stroke="#555" stroke-width="1.6" fill="none"/><path d="m11 11 3.5 3.5" stroke="#555" stroke-width="1.6" stroke-linecap="round"/></svg>찾기·비서에게 묻기<kbd>⌘K</kbd></div>
+    <div class="nv"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="#0A55B5" stroke-width="1.7"><path d="M3 9 10 3l7 6v8H3z"/></svg>오늘의 업무</div>
+    <div class="nv"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="#0A55B5" stroke-width="1.7"><path d="M3 4h11v8H7l-4 3z"/></svg>대화<span class="badge">3</span></div>
+    <div class="nv"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="#0A55B5" stroke-width="1.7"><path d="M4 4v9M10 4v12M16 4v6"/></svg>업무 보드</div>
+    <div class="nv"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="#0A55B5" stroke-width="1.7"><rect x="4" y="3" width="12" height="15" rx="2"/><path d="m7 11 2 2 4-4"/></svg>결재함</div>
+    <div class="nv"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="#0A55B5" stroke-width="1.7"><path d="M3 4v12M7 4v12"/><rect x="10" y="4" width="7" height="12" rx="1.5"/></svg>보고·결과물</div>
+    <div class="nvsep"></div>
+    <div class="nvlabel">더 보기</div>
+    <div class="nv sm">사무실 보기</div>
+    <div class="nv sm">회의</div>
+    <div class="nv sm">직원·조직</div>
+    <div class="nv sm">일정</div>
+    <div class="nv sm">매뉴얼·지식</div>
+    <div class="nv sm">꾸미기 상점</div>
+    <div class="nv sm">AI 사용 비용</div>
+    <div class="nv sm">비서</div>
+    <div class="nv sm on">설정</div>
+    <div class="navfoot"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#3a3a40" stroke-width="1.4"><rect x="2" y="5" width="12" height="9" rx="1.5"/><path d="M6 5V3h4v2"/></svg>업무 모드<span class="sw"></span></div>
+  </aside>
+
+  <section class="main">
+    <div class="mhead"><h2>설정</h2><div class="saved"><svg width="13" height="13" viewBox="0 0 14 14"><path d="m2.5 7.5 3 3 6-7" stroke="#2E7D32" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg>바꾸면 바로 저장돼요</div></div>
+    <div class="split">
+      <nav class="cats" id="cats">
+        <div class="csearch"><svg width="14" height="14" viewBox="0 0 16 16"><circle cx="7" cy="7" r="5" stroke="#8E8E93" stroke-width="1.6" fill="none"/><path d="m11 11 3.5 3.5" stroke="#8E8E93" stroke-width="1.6" stroke-linecap="round"/></svg>설정 찾기</div>
+        <div class="cat on" data-cat="general"><span class="ic" style="background:#8E8E93"><svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="#fff" stroke-width="1.8"><circle cx="10" cy="10" r="3"/><path d="M10 2v3M10 15v3M2 10h3M15 10h3M4.3 4.3l2.1 2.1M13.6 13.6l2.1 2.1M4.3 15.7l2.1-2.1M13.6 6.4l2.1-2.1"/></svg></span>일반</div>
+        <div class="cat" data-cat="ai"><span class="ic" style="background:#5B4BD6"><svg width="16" height="16" viewBox="0 0 20 20" fill="#fff"><path d="M10 2l1.8 5.2L17 9l-5.2 1.8L10 16l-1.8-5.2L3 9l5.2-1.8z"/></svg></span>AI·업무</div>
+        <div class="cat" data-cat="office"><span class="ic" style="background:#FF9500"><svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="#fff" stroke-width="1.8"><rect x="4" y="3" width="12" height="14" rx="1"/><path d="M8 7h1M11 7h1M8 10h1M11 10h1M9 17v-3h2v3"/></svg></span>사무실</div>
+        <div class="cat" data-cat="link"><span class="ic" style="background:#34A853"><svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round"><path d="M8.5 11.5a3 3 0 0 0 4.2 0l2.6-2.6a3 3 0 0 0-4.2-4.2l-1 1"/><path d="M11.5 8.5a3 3 0 0 0-4.2 0l-2.6 2.6a3 3 0 0 0 4.2 4.2l1-1"/></svg></span>연결</div>
+        <div class="cgap"></div>
+        <div class="cat" data-cat="about"><span class="ic" style="background:#1f6feb"><svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round"><circle cx="10" cy="10" r="7"/><path d="M10 9v5M10 6.2v.1"/></svg></span>앱 정보<span class="hint">새 소식 2</span></div>
+      </nav>
+
+      <div class="pane">
+      <!-- ===== 일반 ===== -->
+      <div class="inner" data-pane="general">
+        <div class="cathead"><span class="ic" style="background:#8E8E93"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="#fff" stroke-width="1.8"><circle cx="10" cy="10" r="3"/><path d="M10 2v3M10 15v3M2 10h3M15 10h3M4.3 4.3l2.1 2.1M13.6 13.6l2.1 2.1M4.3 15.7l2.1-2.1M13.6 6.4l2.1-2.1"/></svg></span><div><h3>일반</h3><p>화면 모양과 컴퓨터에서 켜지는 방식</p></div></div>
+        <div class="gtitle">화면</div>
+        <div class="group">
+          <div class="row"><div class="t"><b>언어</b><span>'기기 언어'는 이 컴퓨터 언어를 따라가요</span></div><div class="sel">한국어<svg width="10" height="10" viewBox="0 0 12 12"><path d="M3 4.5 6 7.5 9 4.5" stroke="#555" stroke-width="1.6" fill="none"/></svg></div></div>
+          <div class="row"><div class="t"><b>화면 모드</b><span>사무실 그림은 바뀌지 않아요</span></div><div class="seg"><span>기기 따라</span><span class="on">라이트</span><span>다크</span></div></div>
+          <div class="row"><div class="t"><b>업무 모드</b><span>꾸밈을 숨기고 일 목록만 봐요 · 왼쪽 메뉴 아래에서도 켜요</span></div><span class="sw"></span></div>
+        </div>
+        <div class="gtitle">컴퓨터에서</div>
+        <div class="group">
+          <div class="row"><div class="t"><b>컴퓨터를 켜면 AI Office도 켜기</b><span>창 없이 켜져요. 켜져 있어야 예약한 일이 돌아가요</span></div><span class="sw on"></span></div>
+          <div class="row"><div class="t"><b>메뉴바에 아이콘 두기</b><span>창을 닫아도 메뉴바에서 결재를 승인해요</span></div><span class="sw on"></span></div>
+          <div class="row"><div class="t"><b>바탕화면 비서</b><span>창을 닫아도 바탕화면에 비서가 떠 있어요</span></div><span class="lnk">미리 보기</span><span class="sw"></span></div>
+        </div>
+        <div class="adv"><b>고급</b><i>익숙해진 뒤에 바꿔도 돼요</i></div>
+        <div class="gtitle">바탕화면 비서 모양</div>
+        <div class="group">
+          <div class="row"><div class="t"><b>캐릭터 크기</b></div><div class="slider"><i style="width:40%"></i><em style="left:58px"></em></div><span class="num">120px</span></div>
+          <div class="row"><div class="t"><b>투명도</b></div><div class="slider"><i style="width:100%"></i><em style="left:150px"></em></div><span class="num">100%</span></div>
+        </div>
+      </div>
+
+      <!-- ===== AI·업무 ===== -->
+      <div class="inner hidden" data-pane="ai">
+        <div class="cathead"><span class="ic" style="background:#5B4BD6"><svg width="20" height="20" viewBox="0 0 20 20" fill="#fff"><path d="M10 2l1.8 5.2L17 9l-5.2 1.8L10 16l-1.8-5.2L3 9l5.2-1.8z"/></svg></span><div><h3>AI·업무</h3><p>직원이 쓰는 AI와 일하는 방식</p></div></div>
+        <div class="gtitle">AI 계정 · 하나만 연결돼도 써요</div>
+        <div class="group">
+          <div class="row"><span class="avatar" style="background:#D97757">C</span><div class="t"><b>Claude</b><span>직원 23명 사용 · joonyoung.cho@flitto.com · Team</span></div><span class="ok">● 연결됨</span></div>
+          <div class="row"><span class="avatar" style="background:#10A37F">G</span><div class="t"><b>GPT</b><span>직원 4명 사용 · chohansang1@gmail.com · Plus</span></div><span class="ok">● 연결됨</span></div>
+          <div class="row sub"><div class="t"><span>연결이 이상하면 눌러 보세요</span></div><span class="btn">다시 확인</span></div>
+        </div>
+        <div class="gtitle">보고와 비서</div>
+        <div class="group">
+          <div class="row"><div class="t"><b>보고 말투</b><span>새로 시작하는 대화부터 바뀌어요</span></div><div class="seg"><span class="on">쉬운 말</span><span>전문가 말투</span></div></div>
+          <div class="row"><div class="t"><b>비서 아침 요약</b><span>오래 비웠다 오면 그동안 일을 한 번 알려 줘요</span></div><span class="sw on"></span></div>
+          <div class="row"><div class="t"><b>비서가 인터넷에서 찾아보기</b><span>모르는 건 찾아 읽고 출처를 붙여 답해요</span></div><span class="sw on"></span></div>
+        </div>
+        <div class="gtitle">연결한 서비스</div>
+        <div class="group">
+          <div class="row"><div class="t"><b>바깥 서비스 4개 연결됨</b><span>claude.ai Claude Docs, Claude Data 외 2</span></div><span class="btn">관리</span></div>
+        </div>
+        <div class="adv"><b>고급</b><i>잘 모르겠으면 그대로 두세요</i></div>
+        <div class="gtitle">AI 고르기·화면 찍기</div>
+        <div class="group">
+          <div class="row"><div class="t"><b>비서·요약에 쓸 AI</b><span>안 되면 다른 AI로 한 번 더 해 봐요</span></div><div class="seg"><span class="on">Claude (추천)</span><span>GPT</span></div></div>
+          <div class="row"><div class="t"><b>직원이 내 화면을 찍어 보고에 붙이기</b><span>끄면 '화면 찍기' 장비를 가진 직원만 찍어요</span></div><span class="sw on"></span></div>
+        </div>
+        <div class="gtitle">자리 비울 때 자동 승인 · 앞으로의 규칙</div>
+        <div class="group">
+          <div class="row"><div class="t"><b>자리 비울 때 자동 승인</b><span>파일 수정·명령을 대신 승인, 질문은 비서가 답해요</span></div><span class="sw"></span></div>
+          <div class="row sub"><div class="t"><b style="font-size:14px">켜 둘 시간</b></div><div class="chips"><span>1시간</span><span>4시간</span><span>8시간</span><span>12시간</span><span>오늘 18:00까지</span><span>매일 시간대</span></div></div>
+          <div class="row sub"><div class="t"><b style="font-size:14px">완전 자율</b><span>묻지 않고 끝까지 · 위험 작업은 건너뛰고 보고 · PC에서만</span></div><span class="sw"></span></div>
+          <div class="row note">위험 명령·코드 올리기·외부 전송은 늘 결재를 기다려요. <span class="more">자세히 ›</span></div>
+        </div>
+        <div class="gtitle">자동 승인 규칙 · 늘 적용</div>
+        <div class="group">
+          <div class="row"><div class="t rule"><b>정리드</b><small>명령 cd · git status · head · sed · 10. 31.</small></div><span class="lnk">지우기</span></div>
+          <div class="row"><div class="t rule"><b>ai-office</b><small>Read 전부 · 10. 31.</small></div><span class="lnk">지우기</span></div>
+          <div class="row sub"><div class="t"><span>규칙 64개 · 결재 옆 '앞으로 자동 승인'으로 만들어요</span></div><span class="btn">전체 보기</span></div>
+        </div>
+        <div class="gtitle">근무시간·사용량·빠른 대화</div>
+        <div class="group">
+          <div class="row"><div class="t"><b>근무시간 쓰기</b><span>끝나면 쉬던 직원은 퇴근, 일하던 직원은 야근</span></div><span class="val">09:00 ~ 18:00</span><span class="sw"></span></div>
+          <div class="row"><div class="t"><b>아껴 쓰기 모드</b><span>새 직원은 가벼운 AI·짧은 기억으로 시작 <span class="more" style="display:inline">자세히 ›</span></span></div><span class="sw"></span></div>
+          <div class="row"><div class="t"><b>빠른 대화: 파일 고칠 때</b><span>시작 창의 기본값 · 자동 승인은 고른 폴더 안만</span></div><div class="seg"><span class="on">매번 묻기</span><span>자동 승인</span></div></div>
+        </div>
+      </div>
+
+      <!-- ===== 사무실 ===== -->
+      <div class="inner hidden" data-pane="office">
+        <div class="cathead"><span class="ic" style="background:#FF9500"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="#fff" stroke-width="1.8"><rect x="4" y="3" width="12" height="14" rx="1"/><path d="M8 7h1M11 7h1M8 10h1M11 10h1M9 17v-3h2v3"/></svg></span><div><h3>사무실</h3><p>업무 모드에서는 이 분류가 숨겨져요</p></div></div>
+        <div class="gtitle">사무실 모습</div>
+        <div class="group">
+          <div class="row"><div class="t"><b>사무실 색</b></div><div class="seg"><span class="on">기본 오피스</span><span>민트</span><span>파스텔</span><span>야근 모드</span></div></div>
+          <div class="row"><div class="t"><b>낮과 밤</b><span>17시 저녁, 19시~7시 밤</span></div><div class="sel">시간 따라<svg width="10" height="10" viewBox="0 0 12 12"><path d="M3 4.5 6 7.5 9 4.5" stroke="#555" stroke-width="1.6" fill="none"/></svg></div></div>
+          <div class="row"><div class="t"><b>화분 개수</b></div><div class="seg"><span>−</span><span class="on">0개</span><span>＋</span></div></div>
+          <div class="row"><div class="t"><b>직원 수다</b><span>쉬는 직원끼리 말풍선으로 이야기해요</span></div><span class="sw on"></span></div>
+        </div>
+        <div class="gtitle">배치</div>
+        <div class="group">
+          <div class="row"><div class="t"><b>가구·소품 한 번에 치우기</b><span>꾸미기에서 '전부 치우기'를 누르면 서랍에 들어가요</span></div><span class="btn">꾸미기 열기</span></div>
+        </div>
+        <div class="gtitle">데모데이 · 매주 끝난 일을 회의실에서 발표</div>
+        <div class="group">
+          <div class="row"><div class="t"><b>매주 열기</b><span>단체방에 짧은 요약도 올려요</span></div><span class="sw on"></span></div>
+          <div class="row"><div class="t"><b>AI 발표 요일</b></div><div class="days"><span>일</span><span>월</span><span>화</span><span>수</span><span>목</span><span class="on">금</span><span>토</span></div></div>
+        </div>
+        <div class="adv"><b>고급</b><i>개발 빌드에서만 보여요</i></div>
+        <div class="gtitle">개발용 미리보기 · 실제 기록은 안 바뀌어요</div>
+        <div class="group">
+          <div class="row"><div class="t"><b>레벨 미리보기</b><span>지금 회사 레벨 Lv.17 · 앱을 다시 켜면 풀려요</span></div><div class="sel">실제 레벨 (Lv.17)<svg width="10" height="10" viewBox="0 0 12 12"><path d="M3 4.5 6 7.5 9 4.5" stroke="#555" stroke-width="1.6" fill="none"/></svg></div><span class="btn">실제 레벨로</span></div>
+          <div class="row"><div class="t"><b>직원 상호작용 미리보기</b><span>지금 층 직원으로 연출을 바로 실행해요</span></div><div class="sel">일 넘겨주기·보고<svg width="10" height="10" viewBox="0 0 12 12"><path d="M3 4.5 6 7.5 9 4.5" stroke="#555" stroke-width="1.6" fill="none"/></svg></div><span class="btn blue">실행</span></div>
+        </div>
+      </div>
+
+      <!-- ===== 연결 ===== -->
+      <div class="inner hidden" data-pane="link">
+        <div class="cathead"><span class="ic" style="background:#34A853"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round"><path d="M8.5 11.5a3 3 0 0 0 4.2 0l2.6-2.6a3 3 0 0 0-4.2-4.2l-1 1"/><path d="M11.5 8.5a3 3 0 0 0-4.2 0l-2.6 2.6a3 3 0 0 0 4.2 4.2l1-1"/></svg></span><div><h3>연결</h3><p>휴대폰·다른 PC·다른 프로그램과 잇기</p></div></div>
+        <div class="gtitle">휴대폰</div>
+        <div class="group">
+          <div class="row"><div class="t"><b>휴대폰 연결</b><span>밖에서도 결재·보고를 봐요 · 안 쓸 땐 꺼 두면 안전해요</span></div><span class="sw on"></span></div>
+          <div class="row"><div class="t"><b>휴대폰</b><span>이 PC를 켠 뒤 아직 접속 안 함</span></div><span class="lnk">끊기</span></div>
+          <div class="row sub"><span class="lnk">＋ 휴대폰 추가</span></div>
+        </div>
+        <div class="adv"><b>고급</b><i>여러 PC를 쓸 때만</i></div>
+        <div class="gtitle">여러 PC 연결</div>
+        <div class="group">
+          <div class="row"><div class="t"><b>이 PC · Flittoui-MacBookPro-75</b><span>지금 쓰는 기기</span></div></div>
+          <div class="row"><div class="t"><b>Flittoui-MacBookPro-75</b><span>이 PC에서 보는 PC · 꺼져 있거나 끊겼어요</span></div><span class="btn">다시 연결</span><span class="btn">⋯</span></div>
+          <div class="row"><div class="t"><b>Flittoui-MacBookPro-75</b><span>이 PC를 보는 PC · 11분 전 접속</span></div><span class="lnk">끊기</span></div>
+          <div class="row sub"><span class="lnk">＋ 새 PC 연결</span><span class="lnk" style="margin-left:16px">연결 코드로 연결</span></div>
+        </div>
+        <div class="gtitle">연결 방식</div>
+        <div class="group">
+          <div class="row"><div class="t"><b>어디서 연결할지</b><span>모르겠으면 '밖에서도'를 고르세요</span></div><div class="sel">밖에서도 (Tailscale)<svg width="10" height="10" viewBox="0 0 12 12"><path d="M3 4.5 6 7.5 9 4.5" stroke="#555" stroke-width="1.6" fill="none"/></svg></div></div>
+          <div class="row"><div class="t"><b>연결 통로 번호</b><span>잘 모르겠으면 그대로 두세요</span></div><span class="val">47900</span><span class="btn">바꾸기</span></div>
+          <div class="row note">주소·확인 표시(지문)·최근 접속 기록 20건·공유기 설정 안내 <span class="more">자세히 ›</span></div>
+        </div>
+        <div class="gtitle">앱 밖에서 일하는 직원 · 이 PC의 다른 창 AI</div>
+        <div class="group">
+          <div class="row"><div class="t"><b>다른 프로그램의 AI 소식 받기</b><span>결재를 기다리거나 일하면 사무실에서 알려 줘요</span></div><span class="sw"></span></div>
+          <div class="row"><div class="t"><b>질문을 사무실에서 받기</b><span>묻는 것을 결재함으로 모아 여기서 답해요</span></div><span class="sw"></span></div>
+          <div class="row note">알림은 이 컴퓨터 안에서만 오가요. <span class="more">자세히 ›</span></div>
+        </div>
+      </div>
+
+      <!-- ===== 앱 정보 ===== -->
+      <div class="inner hidden" data-pane="about">
+        <div class="cathead"><span class="ic" style="background:#1f6feb"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round"><circle cx="10" cy="10" r="7"/><path d="M10 9v5M10 6.2v.1"/></svg></span><div><h3>앱 정보</h3><p>버전·업데이트 소식·도움말</p></div></div>
+        <div class="gtitle">버전</div>
+        <div class="group">
+          <div class="row"><div class="t"><b>AI Office 1.10.1</b><span>최신 버전이에요 · 마지막 확인 12월 6일 17:20</span></div><span class="btn blue">새 버전 확인</span></div>
+        </div>
+        <div class="gtitle">업데이트 소식</div>
+        <div class="group">
+          <div class="row"><div class="t"><b>1.10.1 · 결재 알림이 더 빨라졌어요</b><span>12월 3일</span></div><svg class="chev" width="8" height="14" viewBox="0 0 8 14"><path d="m1 1 6 6-6 6" stroke="currentColor" stroke-width="1.8" fill="none"/></svg></div>
+          <div class="row"><div class="t"><b>1.10.0 · 휴대폰에서 보고 보기</b><span>11월 28일</span></div><svg class="chev" width="8" height="14" viewBox="0 0 8 14"><path d="m1 1 6 6-6 6" stroke="currentColor" stroke-width="1.8" fill="none"/></svg></div>
+          <div class="row sub"><span class="lnk">소식 전체 보기</span></div>
+        </div>
+        <div class="gtitle">안내 다시 보기</div>
+        <div class="group">
+          <div class="row"><div class="t"><b>처음 안내</b></div><span class="btn">보기</span></div>
+          <div class="row"><div class="t"><b>나머지 화면 둘러보기</b><span>18곳</span></div><span class="btn">보기</span></div>
+          <div class="row"><div class="t"><b>연습 튜토리얼</b></div><span class="btn">해 보기</span></div>
+          <div class="row"><div class="t"><b>처음 힌트</b><span>숨긴 힌트를 다시 띄워요</span></div><span class="btn">다시 켜기</span></div>
+        </div>
+        <div class="gtitle">의견</div>
+        <div class="group">
+          <div class="row"><div class="t"><b>피드백 보내기</b></div><svg class="chev" width="8" height="14" viewBox="0 0 8 14"><path d="m1 1 6 6-6 6" stroke="currentColor" stroke-width="1.8" fill="none"/></svg></div>
+          <div class="row"><div class="t"><b>후원하기</b></div><svg class="chev" width="8" height="14" viewBox="0 0 8 14"><path d="m1 1 6 6-6 6" stroke="currentColor" stroke-width="1.8" fill="none"/></svg></div>
+        </div>
+      </div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- ======================= 폰 ======================= -->
+<div id="phone" class="frame">
+  <div class="status"><span>9:41</span><span style="display:flex;gap:6px;align-items:center"><svg width="18" height="11" viewBox="0 0 18 11" fill="#111"><rect x="0" y="7" width="3" height="4" rx=".5"/><rect x="5" y="5" width="3" height="6" rx=".5"/><rect x="10" y="2.5" width="3" height="8.5" rx=".5"/><rect x="15" y="0" width="3" height="11" rx=".5"/></svg><svg width="26" height="12" viewBox="0 0 26 12"><rect x=".5" y=".5" width="22" height="11" rx="3" stroke="#111" fill="none"/><rect x="2" y="2" width="17" height="8" rx="1.5" fill="#111"/><rect x="24" y="4" width="1.5" height="4" rx=".7" fill="#111"/></svg></span></div>
+  <div class="pnav"><span class="gbtn"><svg width="18" height="18" viewBox="0 0 18 18"><path d="m11 3-6 6 6 6" stroke="#0A55B5" stroke-width="2" fill="none" stroke-linecap="round"/></svg>더 보기</span></div>
+  <div class="pbody">
+    <h2>설정</h2>
+    <div class="psearch"><svg width="16" height="16" viewBox="0 0 16 16"><circle cx="7" cy="7" r="5" stroke="#8E8E93" stroke-width="1.6" fill="none"/><path d="m11 11 3.5 3.5" stroke="#8E8E93" stroke-width="1.6" stroke-linecap="round"/></svg>설정 찾기</div>
+    <div class="pgroup"><div class="acct"><span class="avatar" style="background:#0A3D8F">AI</span><div class="t" style="flex:1"><b style="font-size:16px;display:block">AI 계정</b><span style="font-size:13px;color:var(--muted)">Claude · GPT 연결됨</span></div><svg class="chev" width="8" height="14" viewBox="0 0 8 14"><path d="m1 1 6 6-6 6" stroke="currentColor" stroke-width="1.8" fill="none"/></svg></div></div>
+    <div class="pgroup">
+      <div class="prow"><span class="ic" style="background:#8E8E93"><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="#fff" stroke-width="1.8"><circle cx="10" cy="10" r="3"/><path d="M10 2v3M10 15v3M2 10h3M15 10h3M4.3 4.3l2.1 2.1M13.6 13.6l2.1 2.1M4.3 15.7l2.1-2.1M13.6 6.4l2.1-2.1"/></svg></span><div class="t"><b>일반</b><span>언어 · 화면 모드 · 업무 모드</span></div><svg class="chev" width="8" height="14" viewBox="0 0 8 14"><path d="m1 1 6 6-6 6" stroke="currentColor" stroke-width="1.8" fill="none"/></svg></div>
+      <div class="prow"><span class="ic" style="background:#5B4BD6"><svg width="18" height="18" viewBox="0 0 20 20" fill="#fff"><path d="M10 2l1.8 5.2L17 9l-5.2 1.8L10 16l-1.8-5.2L3 9l5.2-1.8z"/></svg></span><div class="t"><b>AI·업무</b><span>보고 말투 · 비서 · 자동 승인</span></div><svg class="chev" width="8" height="14" viewBox="0 0 8 14"><path d="m1 1 6 6-6 6" stroke="currentColor" stroke-width="1.8" fill="none"/></svg></div>
+      <div class="prow"><span class="ic" style="background:#FF9500"><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="#fff" stroke-width="1.8"><rect x="4" y="3" width="12" height="14" rx="1"/><path d="M8 7h1M11 7h1M8 10h1M11 10h1M9 17v-3h2v3"/></svg></span><div class="t"><b>사무실</b><span>사무실 색 · 낮과 밤 · 데모데이</span></div><svg class="chev" width="8" height="14" viewBox="0 0 8 14"><path d="m1 1 6 6-6 6" stroke="currentColor" stroke-width="1.8" fill="none"/></svg></div>
+      <div class="prow"><span class="ic" style="background:#34A853"><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round"><path d="M8.5 11.5a3 3 0 0 0 4.2 0l2.6-2.6a3 3 0 0 0-4.2-4.2l-1 1"/><path d="M11.5 8.5a3 3 0 0 0-4.2 0l-2.6 2.6a3 3 0 0 0 4.2 4.2l1-1"/></svg></span><div class="t"><b>연결</b><span>휴대폰 · 여러 PC · 다른 프로그램</span></div><svg class="chev" width="8" height="14" viewBox="0 0 8 14"><path d="m1 1 6 6-6 6" stroke="currentColor" stroke-width="1.8" fill="none"/></svg></div>
+    </div>
+    <div class="pgroup">
+      <div class="prow"><span class="ic" style="background:#1f6feb"><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round"><circle cx="10" cy="10" r="7"/><path d="M10 9v5M10 6.2v.1"/></svg></span><div class="t"><b>앱 정보</b><span>버전 1.10.1 · 업데이트 소식</span></div><span class="badge" style="min-width:22px;height:22px;border-radius:11px;background:#FF3B30;color:#fff;font-size:12.5px;font-weight:600;display:grid;place-items:center">2</span><svg class="chev" width="8" height="14" viewBox="0 0 8 14"><path d="m1 1 6 6-6 6" stroke="currentColor" stroke-width="1.8" fill="none"/></svg></div>
+    </div>
+  </div>
+  <div class="tabbar">
+    <div class="tab"><svg width="24" height="24" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 9 10 3l7 6v8H3z"/></svg>오늘</div>
+    <div class="tab" style="position:relative"><svg width="24" height="24" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 4h11v8H7l-4 3z"/></svg>대화<span style="position:absolute;top:-3px;left:36px;min-width:17px;height:17px;border-radius:9px;background:#FF3B30;color:#fff;font-size:11px;display:grid;place-items:center">3</span></div>
+    <div class="tab"><svg width="24" height="24" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 4v9M10 4v12M16 4v6"/></svg>업무</div>
+    <div class="tab"><svg width="24" height="24" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="4" y="3" width="12" height="15" rx="2"/><path d="m7 11 2 2 4-4"/></svg>결재</div>
+    <div class="tab on"><svg width="24" height="24" viewBox="0 0 20 20" fill="currentColor"><circle cx="4.5" cy="10" r="1.8"/><circle cx="10" cy="10" r="1.8"/><circle cx="15.5" cy="10" r="1.8"/></svg>더 보기</div>
+  </div>
+</div>
+</div>
+
+<div class="notes">
+  <div><b>장점</b>맥 '시스템 설정'과 같은 모양이라 익숙하고, 한 줄에 하나씩 위에서 아래로만 읽으면 돼요. 스위치는 모두 같은 모양이에요.</div>
+  <div><b>단점</b>분류 안 항목이 많으면(AI·업무) 아래로 길게 내려가야 하고, 설정 안에도 왼쪽 목록이 하나 더 있어 화면 폭을 써요.</div>
+  <div><b>바뀐 점</b>위 탭과 '고급 설정' 분류를 없앴어요. 고급은 분류마다 맨 아래 한 번만, 업데이트 소식·안내 다시 보기·피드백·후원은 '앱 정보'로 모았어요.</div>
+</div>
+<ul class="changes">
+  <h4>빠지거나 합친 항목</h4>
+  <li>위 '설정 / 업데이트 소식' 탭 → 없앰. 업데이트 소식은 '앱 정보' 안 목록으로</li>
+  <li>'고급 설정' 분류 → 없앰. 같은 칸은 각 분류 맨 아래 '고급'에 한 번만</li>
+  <li>제목 '설정·꾸미기' → '설정' (메뉴 이름과 같게)</li>
+  <li>'켜짐/꺼짐' 글자 → 스위치 하나로 통일, 글자 뺌</li>
+  <li>업무 모드의 'PC에서는 왼쪽 메뉴…' 안내 줄 → 업무 모드 설명에 합침</li>
+  <li>'＋ 휴대폰 연결'과 '＋ 기기 추가' → '＋ 휴대폰 추가' 하나로</li>
+  <li>자동 승인 긴 문단 3개 → 한 줄 + '자세히' 접기, 켜 둘 시간은 칩으로</li>
+  <li>자동 승인 규칙 64개 목록 → 2줄 예시 + '전체 보기'</li>
+  <li>여러 PC의 '열기·이름·색 바꾸기·끊기' → '⋯' 메뉴로 접음(다시 연결만 밖에)</li>
+  <li>Tailscale 주소·지문·접속 기록·공유기 안내 → 연결 방식 '자세히' 안으로</li>
+  <li>근무시간·아껴 쓰기·빠른 대화 묶음 3개 → '근무시간·사용량·빠른 대화' 묶음 하나</li>
+  <li>직원 상호작용 미리보기 버튼 7개 → 고르기 + '실행' 한 줄</li>
+  <li>안내 다시 보기 버튼 4개 → '앱 정보'의 '안내 다시 보기' 묶음 4줄</li>
+  <li>왼쪽 메뉴판 맨 아래 피드백·후원 → 빼고 '앱 정보 › 의견'에만</li>
+  <li>데모데이 안내의 '지금 열기는 보고·결과물 머리에도…' 문장 → 뺌(기능은 그대로)</li>
+</ul>
+
+<script>
+document.querySelectorAll('.cat').forEach(c=>c.addEventListener('click',()=>{
+  document.querySelectorAll('.cat').forEach(x=>x.classList.toggle('on',x===c));
+  document.querySelectorAll('[data-pane]').forEach(p=>p.classList.toggle('hidden',p.dataset.pane!==c.dataset.cat));
+}));
+const q=new URLSearchParams(location.search).get('cat');
+if(q){const c=document.querySelector(`.cat[data-cat="${q}"]`); if(c) c.click();}
+</script>
+</body>
+</html>

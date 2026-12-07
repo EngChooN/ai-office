@@ -1,0 +1,286 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>설정 시안 C — 자주 쓰는 것만 먼저</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--blue:#1f6feb;--ink:#1d1d1f;--sub:#6e6e73;--line:rgba(0,0,0,.08);--card:#fff;--bg:#f3f4f8;--green:#1a7f37;--off:#d9dbe1}
+body{font-family:-apple-system,"Apple SD Gothic Neo",sans-serif;color:var(--ink);background:#e7e9ef;word-break:keep-all;-webkit-font-smoothing:antialiased;padding:32px}
+.stage{display:flex;gap:40px;align-items:flex-start}
+.label{font-size:13px;color:var(--sub);margin-bottom:10px;font-weight:600}
+svg{flex:none}
+
+/* ---------- PC ---------- */
+#pc{width:1400px;height:900px;border-radius:18px;overflow:hidden;display:flex;background:linear-gradient(160deg,#f6f7fb 0%,#eef0f6 55%,#f4f1f3 100%);box-shadow:0 20px 60px rgba(0,0,0,.12)}
+.side{width:236px;margin:16px 0 16px 16px;border-radius:24px;background:rgba(255,255,255,.62);border:1px solid rgba(255,255,255,.9);box-shadow:0 4px 18px rgba(0,0,0,.05);display:flex;flex-direction:column;padding:16px 12px}
+.brand{display:flex;align-items:center;gap:10px;padding:4px 8px 14px;font-weight:600;font-size:15px}
+.brand i{width:30px;height:30px;border-radius:9px;background:#14408f;color:#fff;font-style:normal;font-size:12px;font-weight:700;display:grid;place-items:center}
+.nav a{display:flex;align-items:center;gap:12px;height:42px;padding:0 12px;border-radius:12px;font-size:15px;color:var(--ink);text-decoration:none}
+.nav a svg{color:#3a3a3c}
+.nav a .badge{margin-left:auto;background:#14408f;color:#fff;font-size:11px;font-weight:700;border-radius:10px;min-width:20px;height:20px;display:grid;place-items:center}
+.nav .grp{font-size:12px;color:var(--sub);padding:14px 12px 4px;border-top:1px solid var(--line);margin-top:8px}
+.nav a.sm{height:36px;font-size:14px}
+.nav a.on{background:#fff;font-weight:700;box-shadow:0 2px 10px rgba(0,0,0,.06)}
+.side-foot{margin-top:auto;border-top:1px solid var(--line);padding:12px 8px 0;display:flex;align-items:center;gap:10px;font-size:14px;min-height:52px}
+.side-foot span{flex:1}
+
+.main{flex:1;padding:28px 44px 24px 40px;overflow:hidden;display:flex;flex-direction:column}
+.head{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:22px}
+.head h1{font-size:30px;font-weight:700;letter-spacing:-.4px}
+.head p{font-size:14px;color:var(--sub);margin-top:4px;display:flex;align-items:center;gap:6px}
+.head p b{color:var(--green);font-weight:600}
+.gbtn{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 16px;border-radius:20px;background:rgba(255,255,255,.7);border:1px solid rgba(255,255,255,.95);box-shadow:0 2px 12px rgba(0,0,0,.07),inset 0 1px 0 #fff;backdrop-filter:blur(12px);font-size:14px;font-weight:600;color:var(--ink);white-space:nowrap}
+.gbtn .dot{width:8px;height:8px;border-radius:50%;background:#ff3b30}
+.sec{font-size:13px;font-weight:700;color:var(--sub);margin:0 4px 10px;letter-spacing:.2px}
+
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);grid-auto-rows:118px;gap:14px;margin-bottom:26px}
+.tile{background:var(--card);border-radius:20px;padding:16px 18px;box-shadow:0 1px 3px rgba(0,0,0,.05),0 6px 20px rgba(0,0,0,.04);display:flex;flex-direction:column;justify-content:space-between;min-width:0}
+.t-top{display:flex;align-items:center;gap:10px}
+.ico{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;color:#fff}
+.t-name{font-size:15px;font-weight:600;flex:1;white-space:nowrap}
+.t-more{color:#b0b0b5}
+.t-bot{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.state{font-size:20px;font-weight:700;letter-spacing:-.3px;white-space:nowrap}
+.state.on{color:var(--blue)} .state.off{color:#8e8e93} .state.ok{color:var(--green)}
+.state small{display:block;font-size:12.5px;font-weight:400;color:var(--sub);letter-spacing:0;margin-top:2px}
+
+/* one switch shape */
+.sw{width:51px;height:31px;border-radius:16px;background:var(--off);position:relative;flex:none}
+.sw::after{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 2px 4px rgba(0,0,0,.2)}
+.sw.on{background:var(--blue)} .sw.on::after{left:22px}
+
+.seg{display:inline-flex;background:#eff0f3;border-radius:11px;padding:3px;flex:none}
+.seg span{padding:6px 12px;font-size:13.5px;border-radius:8px;color:#3a3a3c;white-space:nowrap}
+.seg span.on{background:#fff;font-weight:700;color:var(--ink);box-shadow:0 1px 4px rgba(0,0,0,.12)}
+.chips{display:flex;gap:6px;flex-wrap:nowrap}
+.chip{display:inline-flex;align-items:center;gap:4px;height:28px;padding:0 10px;border-radius:14px;background:#e9f6ec;color:var(--green);font-size:13px;font-weight:600;white-space:nowrap}
+
+.list{background:var(--card);border-radius:20px;box-shadow:0 1px 3px rgba(0,0,0,.05),0 6px 20px rgba(0,0,0,.04);overflow:hidden}
+.row{display:flex;align-items:center;gap:14px;min-height:54px;padding:8px 18px;border-top:1px solid var(--line)}
+.row:first-child{border-top:0}
+.row .ico{width:30px;height:30px;border-radius:9px}
+.row .nm{font-size:15px;font-weight:600;width:150px;flex:none;white-space:nowrap}
+.row .sum{flex:1;font-size:14px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:clip;min-width:0}
+.row .val{font-size:14px;color:var(--sub);white-space:nowrap}
+.row .chev{color:#c4c4c8}
+.row.dev .nm,.row.dev .sum{color:#8e8e93}
+.tag{font-size:11.5px;font-weight:600;color:#8e8e93;background:#f0f0f3;border-radius:6px;padding:2px 6px;margin-left:6px}
+
+/* ---------- Phone ---------- */
+#phone{width:390px;height:844px;border-radius:44px;overflow:hidden;position:relative;background:linear-gradient(170deg,#f6f7fb,#eef0f6);box-shadow:0 20px 60px rgba(0,0,0,.14);border:1px solid #fff}
+.status{height:47px;display:flex;align-items:center;justify-content:space-between;padding:0 30px 0 34px;font-size:15px;font-weight:600}
+.p-body{position:absolute;top:47px;bottom:83px;left:0;right:0;overflow:hidden;padding:4px 16px 16px}
+.p-bar{display:flex;align-items:center;justify-content:space-between;height:44px;margin-bottom:6px}
+.p-bar .gbtn{height:36px;padding:0 12px 0 8px;font-size:15px;color:var(--blue)}
+.p-bar .gbtn.r{padding:0 12px;color:var(--ink);font-size:14px}
+.p-title{font-size:32px;font-weight:700;letter-spacing:-.5px;margin:0 4px 2px}
+.p-saved{font-size:13px;color:var(--green);margin:0 4px 16px}
+#phone .tiles{grid-template-columns:1fr 1fr;grid-auto-rows:112px;gap:10px;margin-bottom:20px}
+#phone .tile{padding:13px 13px;border-radius:18px}
+#phone .t-name{font-size:14px}
+#phone .state{font-size:17px}
+#phone .ico{width:28px;height:28px;border-radius:8px}
+#phone .seg span{padding:5px 8px;font-size:12.5px}
+#phone .row{padding:8px 14px;gap:12px}
+#phone .row .nm{width:auto;flex:1}
+#phone .row .sum{display:none}
+.tabbar{position:absolute;left:0;right:0;bottom:0;height:83px;background:rgba(250,250,252,.88);backdrop-filter:blur(20px);border-top:1px solid var(--line);display:flex;justify-content:space-around;padding-top:8px}
+.tab{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10.5px;color:#8e8e93;width:64px}
+.tab.on{color:var(--blue);font-weight:600}
+.home{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);width:134px;height:5px;border-radius:3px;background:#1d1d1f}
+
+/* ---------- notes ---------- */
+.notes{margin-top:28px;max-width:1830px;background:#fff;border-radius:16px;padding:18px 22px;font-size:14.5px;line-height:1.75}
+.notes b{display:inline-block;width:64px;color:var(--blue)}
+details.map{margin-top:14px;max-width:1830px;background:#fff;border-radius:16px;padding:14px 22px;font-size:14px;line-height:1.7}
+details.map summary{font-weight:700;cursor:pointer}
+details.map table{border-collapse:collapse;margin-top:10px;width:100%}
+details.map td{border-top:1px solid var(--line);padding:6px 10px;vertical-align:top}
+details.map td:first-child{white-space:nowrap;font-weight:600;width:170px}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <symbol id="chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2" fill="currentColor"/><g stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></g></symbol>
+    <symbol id="brief" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9 7V5h6v2M3 12h18" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+    <symbol id="bubble" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+    <symbol id="spark" viewBox="0 0 24 24"><path d="M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z" fill="currentColor"/></symbol>
+    <symbol id="check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" fill="currentColor"/></symbol>
+    <symbol id="power" viewBox="0 0 24 24"><path d="M12 3v8M6.5 6.5a8 8 0 1 0 11 0" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+    <symbol id="globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
+    <symbol id="laptop" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M2 19h20" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="rule" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M8.5 12l2.5 2.5 4.5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="building" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9 7h2M13 7h2M9 11h2M13 11h2M10 21v-4h4v4" stroke="currentColor" stroke-width="2"/></symbol>
+    <symbol id="i-phone" viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M11 18h2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 11v6M12 7.5v.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
+    <symbol id="wrench" viewBox="0 0 24 24"><path d="M14.5 4a5 5 0 0 0-4.6 6.9L4 16.8 7.2 20l5.9-5.9A5 5 0 0 0 20 9.5l-3 3-3-.5-.5-3 3-3a5 5 0 0 0-2-.5z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></symbol>
+    <symbol id="home" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+    <symbol id="board" viewBox="0 0 24 24"><path d="M6 5v14M12 5v9M18 5v6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+    <symbol id="clip" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9 12.5l2 2 4-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="report" viewBox="0 0 24 24"><path d="M4 6v12M8 6v12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><rect x="12" y="5" width="8" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+    <symbol id="dots" viewBox="0 0 24 24"><circle cx="5" cy="12" r="2" fill="currentColor"/><circle cx="12" cy="12" r="2" fill="currentColor"/><circle cx="19" cy="12" r="2" fill="currentColor"/></symbol>
+    <symbol id="back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="gift" viewBox="0 0 24 24"><rect x="4" y="9" width="16" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 9v11M3 9h18" stroke="currentColor" stroke-width="2"/></symbol>
+  </defs>
+</svg>
+
+<div class="stage">
+<div>
+<div class="label">PC 1400 × 900</div>
+<div id="pc">
+  <aside class="side">
+    <div class="brand"><i>AI</i>이 PC</div>
+    <nav class="nav">
+      <a><svg width="20" height="20"><use href="#home"/></svg>오늘의 업무</a>
+      <a><svg width="20" height="20"><use href="#bubble"/></svg>대화<span class="badge">3</span></a>
+      <a><svg width="20" height="20"><use href="#board"/></svg>업무 보드</a>
+      <a><svg width="20" height="20"><use href="#clip"/></svg>결재함</a>
+      <a><svg width="20" height="20"><use href="#report"/></svg>보고·결과물</a>
+      <div class="grp">더 보기</div>
+      <a class="sm">사무실 보기</a>
+      <a class="sm">회의</a>
+      <a class="sm">직원·조직</a>
+      <a class="sm">일정</a>
+      <a class="sm">매뉴얼·지식</a>
+      <a class="sm">꾸미기 상점</a>
+      <a class="sm">AI 사용 비용</a>
+      <a class="sm on">설정</a>
+    </nav>
+    <div class="side-foot"><svg width="18" height="18"><use href="#brief"/></svg><span>업무 모드</span><i class="sw" style="transform:scale(.8)"></i></div>
+  </aside>
+
+  <main class="main">
+    <div class="head">
+      <div>
+        <h1>설정</h1>
+        <p>바꾸면 바로 저장돼요 <b>· ✓ 저장됨</b></p>
+      </div>
+      <span class="gbtn"><span class="dot"></span>업데이트 소식</span>
+    </div>
+
+    <div class="sec">자주 바꾸는 설정</div>
+    <div class="tiles">
+      <div class="tile">
+        <div class="t-top"><span class="ico" style="background:#ff9f0a"><svg width="18" height="18"><use href="#sun"/></svg></span><span class="t-name">화면 밝기</span></div>
+        <div class="t-bot"><span class="state">라이트</span><span class="seg"><span>기기 따라</span><span class="on">라이트</span><span>다크</span></span></div>
+      </div>
+      <div class="tile">
+        <div class="t-top"><span class="ico" style="background:#5e5ce6"><svg width="18" height="18"><use href="#brief"/></svg></span><span class="t-name">업무 모드</span></div>
+        <div class="t-bot"><span class="state off">꺼짐<small>사무실 그림 보이는 중</small></span><i class="sw"></i></div>
+      </div>
+      <div class="tile">
+        <div class="t-top"><span class="ico" style="background:#30b0c7"><svg width="18" height="18"><use href="#bubble"/></svg></span><span class="t-name">보고 말투</span></div>
+        <div class="t-bot"><span class="state">쉬운 말</span><span class="seg"><span class="on">쉬운 말</span><span>전문가</span></span></div>
+      </div>
+      <div class="tile">
+        <div class="t-top"><span class="ico" style="background:#1f6feb"><svg width="18" height="18"><use href="#spark"/></svg></span><span class="t-name">AI 계정</span><svg class="t-more" width="18" height="18"><use href="#chev"/></svg></div>
+        <div class="t-bot"><span class="state ok">2개 연결됨<small>직원 27명이 쓰는 중</small></span><span class="chips"><span class="chip"><svg width="13" height="13"><use href="#check"/></svg>Claude</span><span class="chip"><svg width="13" height="13"><use href="#check"/></svg>GPT</span></span></div>
+      </div>
+      <div class="tile">
+        <div class="t-top"><span class="ico" style="background:#34c759"><svg width="18" height="18"><use href="#rule"/></svg></span><span class="t-name">자리 비울 때 자동 승인</span><svg class="t-more" width="18" height="18"><use href="#chev"/></svg></div>
+        <div class="t-bot"><span class="state off">꺼짐<small>켜면 시간을 골라요</small></span><i class="sw"></i></div>
+      </div>
+      <div class="tile">
+        <div class="t-top"><span class="ico" style="background:#8e8e93"><svg width="18" height="18"><use href="#power"/></svg></span><span class="t-name">컴퓨터 켜면 같이 켜기</span></div>
+        <div class="t-bot"><span class="state on">켜짐<small>예약한 일이 돌아가요</small></span><i class="sw on"></i></div>
+      </div>
+    </div>
+
+    <div class="sec">모든 설정</div>
+    <div class="list">
+      <div class="row"><span class="ico" style="background:#ff9f0a"><svg width="17" height="17"><use href="#globe"/></svg></span><span class="nm">화면·언어</span><span class="sum">언어 · 화면 밝기 · 업무 모드</span><span class="val">한국어</span><svg class="chev" width="18" height="18"><use href="#chev"/></svg></div>
+      <div class="row"><span class="ico" style="background:#8e8e93"><svg width="17" height="17"><use href="#laptop"/></svg></span><span class="nm">컴퓨터에서</span><span class="sum">켜면 같이 켜기 · 메뉴바 아이콘 · 바탕화면 비서(크기·투명도)</span><span class="val">2개 켜짐</span><svg class="chev" width="18" height="18"><use href="#chev"/></svg></div>
+      <div class="row"><span class="ico" style="background:#1f6feb"><svg width="17" height="17"><use href="#spark"/></svg></span><span class="nm">AI·보고</span><span class="sum">AI 계정 · 보고 말투 · 비서 아침 요약 · 인터넷 찾아보기 · 연결한 서비스 · 쓸 AI · 아껴 쓰기</span><svg class="chev" width="18" height="18"><use href="#chev"/></svg></div>
+      <div class="row"><span class="ico" style="background:#34c759"><svg width="17" height="17"><use href="#rule"/></svg></span><span class="nm">일하는 규칙</span><span class="sum">자동 승인 · 자동 승인 규칙 · 근무시간 · 직원 화면 찍기 · 빠른 대화</span><span class="val">규칙 72개</span><svg class="chev" width="18" height="18"><use href="#chev"/></svg></div>
+      <div class="row"><span class="ico" style="background:#af52de"><svg width="17" height="17"><use href="#building"/></svg></span><span class="nm">사무실 꾸미기</span><span class="sum">사무실 색 · 낮과 밤 · 화분 · 직원 수다 · 가구 치우기 · 데모데이</span><svg class="chev" width="18" height="18"><use href="#chev"/></svg></div>
+      <div class="row"><span class="ico" style="background:#ff375f"><svg width="17" height="17"><use href="#i-phone"/></svg></span><span class="nm">휴대폰·다른 PC</span><span class="sum">휴대폰 연결 · 여러 PC · 연결 방식 · 앱 밖에서 일하는 직원</span><span class="val">휴대폰 켜짐</span><svg class="chev" width="18" height="18"><use href="#chev"/></svg></div>
+      <div class="row"><span class="ico" style="background:#636366"><svg width="17" height="17"><use href="#info"/></svg></span><span class="nm">앱 정보·도움말</span><span class="sum">새 버전 확인 · 처음 안내 다시 보기 · 피드백 · 후원</span><span class="val">버전 1.10.1</span><svg class="chev" width="18" height="18"><use href="#chev"/></svg></div>
+      <div class="row dev"><span class="ico" style="background:#c7c7cc"><svg width="17" height="17"><use href="#wrench"/></svg></span><span class="nm">개발용<span class="tag">개발 빌드만</span></span><span class="sum">레벨 미리보기 · 직원 상호작용 미리보기</span><svg class="chev" width="18" height="18"><use href="#chev"/></svg></div>
+    </div>
+  </main>
+</div>
+</div>
+
+<div>
+<div class="label">폰 390 × 844</div>
+<div id="phone">
+  <div class="status"><span>9:41</span><span>●●● ▮</span></div>
+  <div class="p-body">
+    <div class="p-bar"><span class="gbtn"><svg width="18" height="18"><use href="#back"/></svg>더 보기</span><span class="gbtn r"><span class="dot" style="width:7px;height:7px;border-radius:50%;background:#ff3b30"></span>업데이트 소식</span></div>
+    <div class="p-title">설정</div>
+    <div class="p-saved">✓ 바꾸면 바로 저장돼요</div>
+    <div class="sec">자주 바꾸는 설정</div>
+    <div class="tiles">
+      <div class="tile">
+        <div class="t-top"><span class="ico" style="background:#ff9f0a"><svg width="16" height="16"><use href="#sun"/></svg></span><span class="t-name">화면 밝기</span></div>
+        <div class="t-bot"><span class="seg"><span>기기</span><span class="on">라이트</span><span>다크</span></span></div>
+      </div>
+      <div class="tile">
+        <div class="t-top"><span class="ico" style="background:#5e5ce6"><svg width="16" height="16"><use href="#brief"/></svg></span><span class="t-name">업무 모드</span></div>
+        <div class="t-bot"><span class="state off">꺼짐</span><i class="sw"></i></div>
+      </div>
+      <div class="tile">
+        <div class="t-top"><span class="ico" style="background:#30b0c7"><svg width="16" height="16"><use href="#bubble"/></svg></span><span class="t-name">보고 말투</span></div>
+        <div class="t-bot"><span class="seg"><span class="on">쉬운 말</span><span>전문가</span></span></div>
+      </div>
+      <div class="tile">
+        <div class="t-top"><span class="ico" style="background:#1f6feb"><svg width="16" height="16"><use href="#spark"/></svg></span><span class="t-name">AI 계정</span></div>
+        <div class="t-bot"><span class="state ok">2개 연결됨<small>Claude · GPT</small></span></div>
+      </div>
+      <div class="tile">
+        <div class="t-top"><span class="ico" style="background:#34c759"><svg width="16" height="16"><use href="#rule"/></svg></span><span class="t-name">자동 승인</span></div>
+        <div class="t-bot"><span class="state off">꺼짐<small>PC에서만 켜요</small></span><svg class="t-more" width="18" height="18"><use href="#chev"/></svg></div>
+      </div>
+      <div class="tile">
+        <div class="t-top"><span class="ico" style="background:#ff375f"><svg width="16" height="16"><use href="#i-phone"/></svg></span><span class="t-name">휴대폰 연결</span></div>
+        <div class="t-bot"><span class="state on">켜짐</span><i class="sw on"></i></div>
+      </div>
+    </div>
+    <div class="sec">모든 설정</div>
+    <div class="list">
+      <div class="row"><span class="ico" style="background:#ff9f0a"><svg width="16" height="16"><use href="#globe"/></svg></span><span class="nm">화면·언어</span><span class="val">한국어</span><svg class="chev" width="18" height="18"><use href="#chev"/></svg></div>
+      <div class="row"><span class="ico" style="background:#1f6feb"><svg width="16" height="16"><use href="#spark"/></svg></span><span class="nm">AI·보고</span><svg class="chev" width="18" height="18"><use href="#chev"/></svg></div>
+      <div class="row"><span class="ico" style="background:#34c759"><svg width="16" height="16"><use href="#rule"/></svg></span><span class="nm">일하는 규칙</span><span class="val">규칙 72개</span><svg class="chev" width="18" height="18"><use href="#chev"/></svg></div>
+      <div class="row"><span class="ico" style="background:#af52de"><svg width="16" height="16"><use href="#building"/></svg></span><span class="nm">사무실 꾸미기</span><svg class="chev" width="18" height="18"><use href="#chev"/></svg></div>
+      <div class="row"><span class="ico" style="background:#ff375f"><svg width="16" height="16"><use href="#i-phone"/></svg></span><span class="nm">휴대폰·다른 PC</span><svg class="chev" width="18" height="18"><use href="#chev"/></svg></div>
+      <div class="row"><span class="ico" style="background:#636366"><svg width="16" height="16"><use href="#info"/></svg></span><span class="nm">앱 정보·도움말</span><span class="val">1.10.1</span><svg class="chev" width="18" height="18"><use href="#chev"/></svg></div>
+    </div>
+  </div>
+  <nav class="tabbar">
+    <span class="tab"><svg width="24" height="24"><use href="#home"/></svg>오늘</span>
+    <span class="tab"><svg width="24" height="24"><use href="#bubble"/></svg>대화</span>
+    <span class="tab"><svg width="24" height="24"><use href="#board"/></svg>업무</span>
+    <span class="tab"><svg width="24" height="24"><use href="#clip"/></svg>결재</span>
+    <span class="tab on"><svg width="24" height="24"><use href="#dots"/></svg>더 보기</span>
+  </nav>
+  <div class="home"></div>
+</div>
+</div>
+</div>
+
+<div class="notes">
+  <div><b>장점</b>자주 바꾸는 6개는 첫 화면에서 바로 켜고 끄고, 상태(켜짐·연결됨)가 큰 글씨로 한눈에 보여요. 나머지는 한 목록에서 한 번만 고르면 들어가요.</div>
+  <div><b>단점</b>타일에 없는 설정은 한 번 더 눌러 들어가야 하고, 사람마다 '자주 쓰는 것'이 달라 타일 고르기가 맞지 않을 수 있어요.</div>
+  <div><b>바뀐 점</b>위 탭·분류 칸·'고급 설정' 접기를 없애고 목록 한 줄로 합침. 제목은 '설정'으로 통일. 업데이트 소식은 오른쪽 위 버튼으로. 피드백·후원·안내 다시 보기는 '앱 정보·도움말' 안으로. 폰은 PC에서만 켜는 '컴퓨터 켜면 켜기' 대신 '휴대폰 연결' 타일.</div>
+</div>
+
+<details class="map">
+  <summary>항목 지도 — 지금 설정이 어디로 갔는지 (빠진 것 없음)</summary>
+  <table>
+    <tr><td>첫 화면 타일</td><td>화면 모드(기기·라이트·다크), 업무 모드, 보고 말투, AI 계정(Claude·GPT 연결 상태 → 누르면 'AI·보고'), 자리 비울 때 자동 승인(누르면 '일하는 규칙'), 컴퓨터 켜면 AI Office도 켜기. 타일 항목은 목록 안에도 그대로 있음.</td></tr>
+    <tr><td>화면·언어</td><td>언어(기기 언어·한국어·English·日本語·简体中文), 화면 모드, 업무 모드(+ 왼쪽 메뉴 아래에서도 켜기 안내)</td></tr>
+    <tr><td>컴퓨터에서</td><td>컴퓨터를 켜면 AI Office도 켜기, 메뉴바에 아이콘 두기, 바탕화면 비서(켜기·미리 보기·캐릭터 크기·투명도) — 따로 있던 '바탕화면 비서 크기·투명도' 고급 접기를 여기로 합침</td></tr>
+    <tr><td>AI·보고</td><td>AI 계정(연결 상태·다시 확인), 보고 말투, 비서 아침 요약, 비서가 인터넷에서 찾아보기, 연결한 서비스(관리), 비서·요약에 쓸 AI, 아껴 쓰기 모드(자세히)</td></tr>
+    <tr><td>일하는 규칙</td><td>자리 비울 때 자동 승인(꺼짐·완전 자율·지금부터 1/4/8/12시간·오늘 18시까지·매일 시간대, 긴 설명은 '자세히'), 자동 승인 규칙 목록(72개, 예시 2~3줄+전체 보기), 근무시간(쓰기·출근~퇴근), 직원 화면 찍기, 빠른 대화 파일 고칠 때(매번 묻기·자동 승인)</td></tr>
+    <tr><td>사무실 꾸미기</td><td>사무실 색, 낮과 밤, 화분 개수, 직원 수다, 가구·소품 한 번에 치우기(꾸미기 열기), 데모데이(매주 열기·AI 발표·요일) — 업무 모드에선 이 줄이 숨겨짐</td></tr>
+    <tr><td>휴대폰·다른 PC</td><td>휴대폰 연결(켜기·기기 목록·끊기·기기 추가), 여러 PC 연결(이 PC·보는 PC·새 PC·연결 코드), 연결 방식(Tailscale·같은 와이파이·공유기 직접), 연결 통로 번호·주소·지문·최근 접속 기록, 앱 밖에서 일하는 직원(소식 받기·질문 받기·자세히)</td></tr>
+    <tr><td>앱 정보·도움말</td><td>버전·새 버전 확인, 업데이트 소식, 처음 안내 다시 보기·나머지 화면 둘러보기·연습 튜토리얼·처음 힌트 다시 보기, 피드백 보내기, 후원하기 — 왼쪽 메뉴판 아래 피드백·후원 중복은 뺌</td></tr>
+    <tr><td>개발용</td><td>레벨 미리보기, 직원 상호작용 미리보기(개발 빌드에서만 보임)</td></tr>
+  </table>
+</details>
+</body>
+</html>

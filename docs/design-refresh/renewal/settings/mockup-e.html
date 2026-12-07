@@ -1,0 +1,376 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>설정 시안 E — 간단히 / 모두 보기</title>
+<style>
+:root{
+  --page:#F2F3F7; --surface:#fff; --surface-2:#EDEDF2; --text:#1C1C1E; --text-2:#545458; --text-3:#636366;
+  --line:rgba(60,60,67,.12); --accent:#1f6feb; --accent-ink:#0A55B5; --ok:#1B7A34; --ok-bg:#E3F5E7;
+  --glass-bg:rgba(255,255,255,.68);
+  --glass-edge:inset 0 0 0 1px rgba(255,255,255,.7), inset 1.5px 1.5px 1px -.5px rgba(255,255,255,.95), 0 0 0 .5px rgba(0,0,0,.1), 0 2px 8px rgba(0,0,0,.1);
+  --glass-sel:rgba(118,118,128,.16);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,"Apple SD Gothic Neo",sans-serif;background:#dfe3ec;color:var(--text);word-break:keep-all;-webkit-font-smoothing:antialiased}
+.stage{display:flex;gap:40px;padding:30px 24px 24px;align-items:flex-start;width:1900px}
+.cap{font-size:13px;color:var(--text-3);margin:0 0 8px 4px;font-weight:600}
+svg.i{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+
+/* ---------- PC ---------- */
+#pc{width:1400px;height:900px;border-radius:14px;overflow:hidden;display:flex;position:relative;
+  background:radial-gradient(1200px 600px at 80% -10%,#e9eefb 0,transparent 60%),radial-gradient(900px 500px at 10% 110%,#f6efe9 0,transparent 60%),var(--page);
+  box-shadow:0 20px 60px rgba(0,0,0,.18),0 0 0 .5px rgba(0,0,0,.2)}
+.side{width:232px;margin:14px 0 14px 14px;border-radius:22px;background:var(--glass-bg);box-shadow:var(--glass-edge);display:flex;flex-direction:column;padding:14px 10px}
+.side .brand{display:flex;align-items:center;gap:10px;padding:4px 8px 14px;font-weight:600;font-size:15px}
+.side .logo{width:30px;height:30px;border-radius:9px;background:#0A3D91;color:#fff;font-size:12px;font-weight:700;display:grid;place-items:center}
+.side .search{height:38px;border-radius:12px;background:var(--glass-sel);display:flex;align-items:center;gap:8px;padding:0 12px;font-size:14px;color:var(--text-2);margin-bottom:10px}
+.nav a{display:flex;align-items:center;gap:12px;height:42px;padding:0 12px;border-radius:12px;font-size:15px;color:var(--text);text-decoration:none}
+.nav a .b{margin-left:auto;background:#0A55B5;color:#fff;font-size:12px;font-weight:700;border-radius:10px;min-width:20px;height:20px;display:grid;place-items:center}
+.nav a.on{background:#fff;font-weight:700;box-shadow:0 1px 4px rgba(0,0,0,.08)}
+.nav .sep{height:1px;background:var(--line);margin:8px 12px}
+.nav .lab{font-size:12px;color:var(--text-3);padding:4px 12px 2px}
+.side .foot{margin-top:auto;border-top:1px solid var(--line);padding:12px 8px 2px;display:flex;align-items:center;gap:8px;font-size:14px;color:var(--text-2)}
+
+.main{flex:1;padding:22px 40px 0 44px;display:flex;flex-direction:column;min-width:0}
+.head{display:flex;align-items:flex-start;gap:16px}
+.head h1{font-size:28px;font-weight:700;letter-spacing:-.4px;line-height:1.2}
+.head .sub{font-size:13px;color:var(--text-3);margin-top:4px}
+.head .sub b{color:var(--ok);font-weight:600}
+.head .tools{margin-left:auto;display:flex;gap:10px;align-items:center}
+.gbtn{height:38px;padding:0 16px;border-radius:19px;background:var(--glass-bg);box-shadow:var(--glass-edge);display:inline-flex;align-items:center;gap:7px;font-size:14px;font-weight:600;color:var(--text);border:0;white-space:nowrap}
+.seg{display:inline-flex;padding:3px;border-radius:21px;background:var(--glass-bg);box-shadow:var(--glass-edge)}
+.seg span{height:32px;padding:0 18px;border-radius:16px;display:inline-flex;align-items:center;font-size:14px;font-weight:600;color:var(--text-2);white-space:nowrap}
+.seg span.on{background:#1C1C1E;color:#fff}
+
+.wrap{width:780px;margin:0 auto}
+.status{margin-top:16px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.status .t{font-size:13px;color:var(--text-3);font-weight:600;margin-right:2px}
+.chip{height:34px;padding:0 10px 0 12px;border-radius:17px;background:#fff;box-shadow:0 0 0 .5px rgba(0,0,0,.08),0 1px 3px rgba(0,0,0,.06);display:inline-flex;align-items:center;gap:7px;font-size:14px;color:var(--text);white-space:nowrap}
+.chip .d{width:8px;height:8px;border-radius:4px;background:#34C759}
+.chip .d.off{background:#AEAEB2}
+.chip svg{width:14px;height:14px;color:var(--text-3)}
+.chip.hl{box-shadow:0 0 0 2px var(--accent)}
+
+.grp{margin-top:12px}
+.grp h3{font-size:13px;font-weight:600;color:var(--text-3);padding:0 6px 6px}
+.card{background:#fff;border-radius:18px;box-shadow:0 0 0 .5px rgba(0,0,0,.06),0 2px 10px rgba(0,0,0,.04);overflow:hidden}
+.row{display:flex;align-items:center;gap:14px;min-height:52px;padding:6px 18px}
+.row+.row{border-top:1px solid var(--line)}
+.ic{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;color:#fff;flex:none}
+.ic svg{width:17px;height:17px}
+.c-blue{background:#3478F6}.c-ind{background:#5E5CE6}.c-gray{background:#8E8E93}.c-green{background:#30B158}.c-orange{background:#FF9500}.c-teal{background:#30A9C9}.c-pink{background:#F2577A}.c-purple{background:#AF52DE}.c-dark{background:#3A3A3C}
+.tx{flex:1;min-width:0}
+.tx .n{font-size:15px;font-weight:600;line-height:1.35}
+.tx .s{font-size:13px;color:var(--text-3);line-height:1.4;margin-top:1px}
+.rt{display:flex;align-items:center;gap:10px;flex:none;font-size:14px;color:var(--text-2);white-space:nowrap}
+.rt .chev{width:16px;height:16px;color:#AEAEB2}
+.sw{width:46px;height:28px;border-radius:14px;background:#E3E3E8;position:relative;flex:none}
+.sw::after{content:"";position:absolute;top:2px;left:2px;width:24px;height:24px;border-radius:12px;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+.sw.on{background:#34C759}.sw.on::after{left:20px}
+.mseg{display:inline-flex;padding:2px;border-radius:10px;background:var(--surface-2)}
+.mseg span{height:30px;padding:0 13px;border-radius:8px;display:inline-flex;align-items:center;font-size:14px;color:var(--text-2)}
+.mseg span.on{background:#fff;color:var(--text);font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.sel{height:32px;padding:0 10px 0 12px;border-radius:9px;background:var(--surface-2);display:inline-flex;align-items:center;gap:8px;font-size:14px;color:var(--text)}
+.sel svg{width:14px;height:14px}
+.ok{display:inline-flex;align-items:center;gap:4px;height:24px;padding:0 9px;border-radius:12px;background:var(--ok-bg);color:var(--ok);font-size:13px;font-weight:600}
+.lbtn{height:32px;padding:0 14px;border-radius:16px;background:rgba(31,111,235,.1);color:var(--accent-ink);font-size:14px;font-weight:600;display:inline-flex;align-items:center;gap:6px}
+.more{margin-top:14px;display:flex;align-items:center;gap:12px;padding:12px 18px;border-radius:16px;border:1px dashed rgba(60,60,67,.25);font-size:14px;color:var(--text-2)}
+.more .lbtn{margin-left:auto}
+
+/* ---------- Phone ---------- */
+#phone{width:390px;height:844px;border-radius:48px;overflow:hidden;position:relative;background:var(--page);
+  box-shadow:0 0 0 10px #1c1c1e,0 0 0 11px #3a3a3c,0 24px 60px rgba(0,0,0,.3)}
+.pstat{height:50px;display:flex;align-items:flex-end;justify-content:space-between;padding:0 30px 8px 34px;font-size:15px;font-weight:600}
+.island{position:absolute;top:11px;left:50%;transform:translateX(-50%);width:120px;height:34px;border-radius:17px;background:#000}
+.pscroll{position:absolute;top:50px;bottom:0;left:0;right:0;overflow-y:auto;padding:6px 16px 110px}
+.pscroll::-webkit-scrollbar{display:none}
+.phead{display:flex;align-items:center;padding:6px 2px 0}
+.phead h1{font-size:32px;font-weight:700;letter-spacing:-.5px}
+.phead .gbtn{margin-left:auto;height:36px;padding:0 13px;font-size:14px}
+.pseg{display:flex;margin-top:14px;padding:3px;border-radius:12px;background:var(--glass-sel)}
+.pseg span{flex:1;height:34px;border-radius:10px;display:grid;place-items:center;font-size:14px;font-weight:600;color:var(--text-2)}
+.pseg span.on{background:#fff;color:var(--text);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.pstatus{margin-top:12px;display:flex;flex-wrap:wrap;gap:6px}
+.pstatus .chip{height:30px;font-size:13px;padding:0 9px 0 10px}
+#phone .grp{margin-top:18px}
+#phone .row{min-height:52px;padding:8px 14px;gap:12px}
+#phone .ic{width:28px;height:28px}
+#phone .tx .n{font-size:15px}
+#phone .tx .s{font-size:12.5px}
+#phone .rt{font-size:14px;gap:6px}
+.pnote{font-size:12.5px;color:var(--text-3);padding:6px 8px 0;line-height:1.45}
+.det{font-size:13px;color:var(--accent-ink);font-weight:600}
+.tabbar{position:absolute;left:12px;right:12px;bottom:20px;height:64px;border-radius:32px;background:rgba(255,255,255,.9);backdrop-filter:blur(20px);box-shadow:var(--glass-edge);display:flex;align-items:center;justify-content:space-around;padding:0 6px}
+.tabbar div{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;color:var(--text-2);width:64px}
+.tabbar div svg{width:22px;height:22px}
+.tabbar div.on{color:var(--accent-ink);font-weight:700}
+.homebar{position:absolute;bottom:7px;left:50%;transform:translateX(-50%);width:134px;height:5px;border-radius:3px;background:#1c1c1e}
+
+/* ---------- notes ---------- */
+.notes{width:1852px;margin:6px 24px 30px;display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.box{background:#fff;border-radius:16px;padding:18px 22px;font-size:14px;line-height:1.65;color:var(--text)}
+.box h4{font-size:15px;margin-bottom:8px}
+.box b{color:#0A55B5}
+.box ul{padding-left:18px}
+.box li{margin:2px 0}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="home" viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></symbol>
+  <symbol id="chat" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></symbol>
+  <symbol id="board" viewBox="0 0 24 24"><rect x="3" y="4" width="5" height="16" rx="1"/><rect x="10" y="4" width="5" height="11" rx="1"/><rect x="17" y="4" width="4" height="7" rx="1"/></symbol>
+  <symbol id="clip" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4h6v3H9zM9 13l2 2 4-4"/></symbol>
+  <symbol id="doc" viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h7"/></symbol>
+  <symbol id="dots" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></symbol>
+  <symbol id="gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></symbol>
+  <symbol id="search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></symbol>
+  <symbol id="chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
+  <symbol id="down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+  <symbol id="globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></symbol>
+  <symbol id="moon" viewBox="0 0 24 24"><path d="M20 14A8 8 0 1 1 10 4a6 6 0 0 0 10 10z"/></symbol>
+  <symbol id="brief" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5h6v2"/></symbol>
+  <symbol id="spark" viewBox="0 0 24 24"><path d="M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/></symbol>
+  <symbol id="bubble" viewBox="0 0 24 24"><path d="M5 5h14v10H10l-5 4z"/><path d="M9 10h6"/></symbol>
+  <symbol id="shield" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></symbol>
+  <symbol id="power" viewBox="0 0 24 24"><path d="M12 3v8M6.5 6.5a8 8 0 1 0 11 0"/></symbol>
+  <symbol id="bar" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="5" rx="1"/><path d="M6 14h12M6 18h8"/></symbol>
+  <symbol id="mobile" viewBox="0 0 24 24"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></symbol>
+  <symbol id="info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></symbol>
+  <symbol id="refresh" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.7L20 8M20 3v5h-5"/></symbol>
+  <symbol id="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2"/></symbol>
+  <symbol id="leaf" viewBox="0 0 24 24"><path d="M5 19c0-9 6-14 15-14 0 9-5 15-14 15"/><path d="M5 19l7-7"/></symbol>
+  <symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="list" viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12M4 6h.5M4 12h.5M4 18h.5"/></symbol>
+  <symbol id="link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1"/></symbol>
+  <symbol id="cam" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><circle cx="12" cy="13" r="3.5"/><path d="M9 7l1.5-3h3L15 7"/></symbol>
+  <symbol id="bolt" viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></symbol>
+  <symbol id="paint" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="8" cy="10" r="1"/><circle cx="12" cy="7.5" r="1"/><circle cx="16" cy="10" r="1"/></symbol>
+  <symbol id="plant" viewBox="0 0 24 24"><path d="M7 15h10l-1.5 6h-7zM12 15V9M12 9c0-3 2-5 5-5 0 3-2 5-5 5zM12 11c0-2-2-4-4-4 0 2 2 4 4 4z"/></symbol>
+  <symbol id="box" viewBox="0 0 24 24"><path d="M3 8l9-5 9 5v8l-9 5-9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></symbol>
+  <symbol id="cal" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></symbol>
+  <symbol id="person" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></symbol>
+  <symbol id="pcs" viewBox="0 0 24 24"><rect x="2" y="4" width="13" height="9" rx="1"/><rect x="9" y="11" width="13" height="9" rx="1"/></symbol>
+  <symbol id="wifi" viewBox="0 0 24 24"><path d="M2 9a15 15 0 0 1 20 0M5 13a10 10 0 0 1 14 0M8.5 16.5a5 5 0 0 1 7 0M12 20h.01"/></symbol>
+  <symbol id="term" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9l3 3-3 3M12 15h5"/></symbol>
+  <symbol id="heart" viewBox="0 0 24 24"><path d="M12 20s-8-5-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 9c0 6-8 11-8 11z"/></symbol>
+  <symbol id="flag" viewBox="0 0 24 24"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></symbol>
+  <symbol id="wrench" viewBox="0 0 24 24"><path d="M14 6a4 4 0 0 0 5 5l-9 9-3-3 9-9a4 4 0 0 1-2-2z"/></symbol>
+  <symbol id="hash" viewBox="0 0 24 24"><path d="M5 9h14M5 15h14M10 4L8 20M16 4l-2 16"/></symbol>
+  <symbol id="news" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 8h10M7 12h10M7 16h6"/></symbol>
+</svg>
+
+<div class="stage">
+  <!-- ================= PC : 간단히 ================= -->
+  <div>
+    <div class="cap">PC 1400×900 — '간단히'(처음 열면 이 상태)</div>
+    <div id="pc">
+      <aside class="side">
+        <div class="brand"><div class="logo">AI</div>이 PC</div>
+        <div class="search"><svg class="i"><use href="#search"/></svg>찾기·비서에게 묻기</div>
+        <nav class="nav">
+          <a><svg class="i"><use href="#home"/></svg>오늘의 업무</a>
+          <a><svg class="i"><use href="#chat"/></svg>대화<span class="b">3</span></a>
+          <a><svg class="i"><use href="#board"/></svg>업무 보드</a>
+          <a><svg class="i"><use href="#clip"/></svg>결재함</a>
+          <a><svg class="i"><use href="#doc"/></svg>보고·결과물</a>
+          <div class="sep"></div>
+          <div class="lab">더 보기</div>
+          <a>사무실 보기</a><a>회의</a><a>직원·조직</a><a>일정</a><a>매뉴얼·지식</a><a>꾸미기 상점</a><a>AI 사용 비용</a>
+          <a class="on"><svg class="i"><use href="#gear"/></svg>설정</a>
+        </nav>
+        <div class="foot"><svg class="i"><use href="#brief"/></svg>업무 모드<span class="sw" style="margin-left:auto;transform:scale(.85)"></span></div>
+      </aside>
+
+      <main class="main">
+        <div class="head">
+          <div>
+            <h1>설정</h1>
+            <div class="sub">바꾸면 바로 저장돼요 · <b>✓ 저장됨</b></div>
+          </div>
+          <div class="tools">
+            <button class="gbtn"><svg class="i"><use href="#news"/></svg>업데이트 소식</button>
+            <div class="seg"><span class="on">간단히</span><span>모두 보기</span></div>
+          </div>
+        </div>
+
+        <div class="wrap">
+          <div class="status">
+            <span class="t">지금 상태</span>
+            <span class="chip"><i class="d"></i>AI 2개 연결됨<svg class="i"><use href="#chev"/></svg></span>
+            <span class="chip"><i class="d off"></i>자동 승인 꺼짐<svg class="i"><use href="#chev"/></svg></span>
+            <span class="chip"><i class="d off"></i>업무 모드 꺼짐<svg class="i"><use href="#chev"/></svg></span>
+            <span class="chip"><i class="d"></i>휴대폰 연결됨<svg class="i"><use href="#chev"/></svg></span>
+            <span class="chip"><i class="d"></i>최신 버전<svg class="i"><use href="#chev"/></svg></span>
+          </div>
+
+          <section class="grp">
+            <h3>화면</h3>
+            <div class="card">
+              <div class="row"><div class="ic c-blue"><svg class="i"><use href="#globe"/></svg></div>
+                <div class="tx"><div class="n">언어</div><div class="s">앱 화면 글자 언어예요</div></div>
+                <div class="rt"><span class="sel">한국어<svg class="i"><use href="#down"/></svg></span></div></div>
+              <div class="row"><div class="ic c-ind"><svg class="i"><use href="#moon"/></svg></div>
+                <div class="tx"><div class="n">화면 모드</div><div class="s">밝게·어둡게 (사무실 그림은 그대로)</div></div>
+                <div class="rt"><span class="mseg"><span>기기 설정</span><span class="on">라이트</span><span>다크</span></span></div></div>
+              <div class="row"><div class="ic c-gray"><svg class="i"><use href="#brief"/></svg></div>
+                <div class="tx"><div class="n">업무 모드</div><div class="s">사무실 그림·상점·레벨을 숨기고 일 목록만 봐요</div></div>
+                <div class="rt"><span class="sw"></span></div></div>
+            </div>
+          </section>
+
+          <section class="grp">
+            <h3>AI</h3>
+            <div class="card">
+              <div class="row"><div class="ic c-dark"><svg class="i"><use href="#spark"/></svg></div>
+                <div class="tx"><div class="n">AI 계정</div><div class="s">직원이 쓰는 AI 서비스예요</div></div>
+                <div class="rt"><span class="ok">✓ Claude</span><span class="ok">✓ GPT</span><svg class="i chev"><use href="#chev"/></svg></div></div>
+              <div class="row"><div class="ic c-teal"><svg class="i"><use href="#bubble"/></svg></div>
+                <div class="tx"><div class="n">보고 말투</div><div class="s">새로 시작하는 대화부터 바뀌어요</div></div>
+                <div class="rt"><span class="mseg"><span class="on">쉬운 말</span><span>전문가 말투</span></span></div></div>
+              <div class="row"><div class="ic c-orange"><svg class="i"><use href="#shield"/></svg></div>
+                <div class="tx"><div class="n">자리 비울 때 자동 승인</div><div class="s">비운 동안 직원의 결재를 대신 승인해요</div></div>
+                <div class="rt">꺼짐<svg class="i chev"><use href="#chev"/></svg></div></div>
+            </div>
+          </section>
+
+          <section class="grp">
+            <h3>컴퓨터·휴대폰</h3>
+            <div class="card">
+              <div class="row"><div class="ic c-green"><svg class="i"><use href="#power"/></svg></div>
+                <div class="tx"><div class="n">컴퓨터를 켜면 AI Office도 켜기</div><div class="s">앱이 켜져 있어야 예약해 둔 일이 돌아가요</div></div>
+                <div class="rt"><span class="sw on"></span></div></div>
+              <div class="row"><div class="ic c-gray"><svg class="i"><use href="#bar"/></svg></div>
+                <div class="tx"><div class="n">메뉴바에 아이콘 두기</div><div class="s">창을 닫아도 메뉴바에서 바로 결재해요</div></div>
+                <div class="rt"><span class="sw on"></span></div></div>
+              <div class="row"><div class="ic c-blue"><svg class="i"><use href="#mobile"/></svg></div>
+                <div class="tx"><div class="n">휴대폰 연결</div><div class="s">밖에서도 휴대폰으로 결재·보고를 봐요</div></div>
+                <div class="rt">기기 1대<span class="sw on"></span></div></div>
+            </div>
+          </section>
+
+          <section class="grp">
+            <h3>앱 정보</h3>
+            <div class="card">
+              <div class="row"><div class="ic c-gray"><svg class="i"><use href="#info"/></svg></div>
+                <div class="tx"><div class="n">버전 1.10.1 · 최신 버전이에요</div><div class="s">마지막 확인 12월 6일 17:20</div></div>
+                <div class="rt"><span class="lbtn"><svg class="i" style="width:15px;height:15px"><use href="#refresh"/></svg>새 버전 확인</span></div></div>
+            </div>
+          </section>
+
+          <div class="more">사무실 꾸밈·근무시간·여러 PC 연결 같은 나머지 설정 25개는 ‘모두 보기’에 있어요<span class="lbtn">모두 보기</span></div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- ================= Phone : 모두 보기 ================= -->
+  <div>
+    <div class="cap">폰 390×844 — '모두 보기'(위로 밀면 끝까지 이어짐)</div>
+    <div id="phone">
+      <div class="island"></div>
+      <div class="pstat"><span>9:41</span><span>●●● 100%</span></div>
+      <div class="pscroll">
+        <div class="phead"><h1>설정</h1><button class="gbtn"><svg class="i"><use href="#news"/></svg>업데이트 소식</button></div>
+        <div class="pseg"><span>간단히</span><span class="on">모두 보기</span></div>
+        <div class="pstatus">
+          <span class="chip"><i class="d"></i>AI 2개 연결됨</span>
+          <span class="chip"><i class="d off"></i>자동 승인 꺼짐</span>
+          <span class="chip"><i class="d off"></i>업무 모드 꺼짐</span>
+          <span class="chip"><i class="d"></i>휴대폰 연결됨</span>
+          <span class="chip"><i class="d"></i>최신 버전</span>
+        </div>
+
+        <section class="grp"><h3>화면</h3><div class="card">
+          <div class="row"><div class="ic c-blue"><svg class="i"><use href="#globe"/></svg></div><div class="tx"><div class="n">언어</div></div><div class="rt">한국어<svg class="i chev"><use href="#chev"/></svg></div></div>
+          <div class="row"><div class="ic c-ind"><svg class="i"><use href="#moon"/></svg></div><div class="tx"><div class="n">화면 모드</div></div><div class="rt">라이트<svg class="i chev"><use href="#chev"/></svg></div></div>
+          <div class="row"><div class="ic c-gray"><svg class="i"><use href="#brief"/></svg></div><div class="tx"><div class="n">업무 모드</div><div class="s">꾸밈을 숨기고 일 목록만</div></div><div class="rt"><span class="sw"></span></div></div>
+        </div></section>
+
+        <section class="grp"><h3>AI와 비서</h3><div class="card">
+          <div class="row"><div class="ic c-dark"><svg class="i"><use href="#spark"/></svg></div><div class="tx"><div class="n">AI 계정</div><div class="s">Claude·GPT 연결됨</div></div><div class="rt"><svg class="i chev"><use href="#chev"/></svg></div></div>
+          <div class="row"><div class="ic c-teal"><svg class="i"><use href="#bubble"/></svg></div><div class="tx"><div class="n">보고 말투</div></div><div class="rt">쉬운 말<svg class="i chev"><use href="#chev"/></svg></div></div>
+          <div class="row"><div class="ic c-orange"><svg class="i"><use href="#sun"/></svg></div><div class="tx"><div class="n">비서 아침 요약</div><div class="s">돌아오면 그동안 일을 알려 줘요</div></div><div class="rt"><span class="sw on"></span></div></div>
+          <div class="row"><div class="ic c-blue"><svg class="i"><use href="#search"/></svg></div><div class="tx"><div class="n">비서가 인터넷에서 찾아보기</div></div><div class="rt"><span class="sw on"></span></div></div>
+          <div class="row"><div class="ic c-dark"><svg class="i"><use href="#spark"/></svg></div><div class="tx"><div class="n">비서·요약에 쓸 AI</div></div><div class="rt">Claude<svg class="i chev"><use href="#chev"/></svg></div></div>
+          <div class="row"><div class="ic c-purple"><svg class="i"><use href="#link"/></svg></div><div class="tx"><div class="n">연결한 서비스</div></div><div class="rt">4개<svg class="i chev"><use href="#chev"/></svg></div></div>
+        </div></section>
+
+        <section class="grp"><h3>직원 일하는 방식</h3><div class="card">
+          <div class="row"><div class="ic c-orange"><svg class="i"><use href="#shield"/></svg></div><div class="tx"><div class="n">자리 비울 때 자동 승인</div><div class="s">시간·완전 자율 고르기</div></div><div class="rt">꺼짐<svg class="i chev"><use href="#chev"/></svg></div></div>
+          <div class="row"><div class="ic c-orange"><svg class="i"><use href="#list"/></svg></div><div class="tx"><div class="n">자동 승인 규칙</div></div><div class="rt">72개<svg class="i chev"><use href="#chev"/></svg></div></div>
+          <div class="row"><div class="ic c-pink"><svg class="i"><use href="#cam"/></svg></div><div class="tx"><div class="n">직원이 내 화면 찍기</div><div class="s">결재 없이 화면을 보고에 붙여요</div></div><div class="rt"><span class="sw on"></span></div></div>
+          <div class="row"><div class="ic c-green"><svg class="i"><use href="#clock"/></svg></div><div class="tx"><div class="n">근무시간</div></div><div class="rt">꺼짐<svg class="i chev"><use href="#chev"/></svg></div></div>
+          <div class="row"><div class="ic c-green"><svg class="i"><use href="#leaf"/></svg></div><div class="tx"><div class="n">아껴 쓰기 모드</div><div class="s">새 직원은 가벼운 AI로 <span class="det">자세히</span></div></div><div class="rt"><span class="sw"></span></div></div>
+          <div class="row"><div class="ic c-blue"><svg class="i"><use href="#bolt"/></svg></div><div class="tx"><div class="n">빠른 대화 · 파일 고칠 때</div></div><div class="rt">매번 묻기<svg class="i chev"><use href="#chev"/></svg></div></div>
+        </div></section>
+
+        <section class="grp"><h3>사무실 <span style="font-weight:400">· 업무 모드에선 숨김</span></h3><div class="card">
+          <div class="row"><div class="ic c-pink"><svg class="i"><use href="#paint"/></svg></div><div class="tx"><div class="n">사무실 색</div></div><div class="rt">기본 오피스<svg class="i chev"><use href="#chev"/></svg></div></div>
+          <div class="row"><div class="ic c-ind"><svg class="i"><use href="#moon"/></svg></div><div class="tx"><div class="n">낮과 밤</div></div><div class="rt">시간 따라<svg class="i chev"><use href="#chev"/></svg></div></div>
+          <div class="row"><div class="ic c-green"><svg class="i"><use href="#plant"/></svg></div><div class="tx"><div class="n">화분 개수</div></div><div class="rt">0개<svg class="i chev"><use href="#chev"/></svg></div></div>
+          <div class="row"><div class="ic c-teal"><svg class="i"><use href="#bubble"/></svg></div><div class="tx"><div class="n">직원 수다</div></div><div class="rt"><span class="sw on"></span></div></div>
+          <div class="row"><div class="ic c-gray"><svg class="i"><use href="#box"/></svg></div><div class="tx"><div class="n">가구 한 번에 치우기</div></div><div class="rt">꾸미기 열기<svg class="i chev"><use href="#chev"/></svg></div></div>
+          <div class="row"><div class="ic c-orange"><svg class="i"><use href="#cal"/></svg></div><div class="tx"><div class="n">데모데이</div><div class="s">매주 끝난 일 발표</div></div><div class="rt">꺼짐<svg class="i chev"><use href="#chev"/></svg></div></div>
+        </div></section>
+
+        <section class="grp"><h3>이 컴퓨터</h3><div class="card">
+          <div class="row"><div class="ic c-green"><svg class="i"><use href="#power"/></svg></div><div class="tx"><div class="n">켜면 AI Office도 켜기</div></div><div class="rt"><span class="sw on"></span></div></div>
+          <div class="row"><div class="ic c-gray"><svg class="i"><use href="#bar"/></svg></div><div class="tx"><div class="n">메뉴바에 아이콘 두기</div></div><div class="rt"><span class="sw on"></span></div></div>
+          <div class="row"><div class="ic c-purple"><svg class="i"><use href="#person"/></svg></div><div class="tx"><div class="n">바탕화면 비서</div><div class="s">크기·투명도·미리 보기</div></div><div class="rt">꺼짐<svg class="i chev"><use href="#chev"/></svg></div></div>
+        </div></section>
+
+        <section class="grp"><h3>연결</h3><div class="card">
+          <div class="row"><div class="ic c-blue"><svg class="i"><use href="#mobile"/></svg></div><div class="tx"><div class="n">휴대폰 연결</div><div class="s">쓰지 않을 땐 꺼 두면 안전해요</div></div><div class="rt"><span class="sw on"></span></div></div>
+          <div class="row"><div class="ic c-blue"><svg class="i"><use href="#mobile"/></svg></div><div class="tx"><div class="n">연결한 휴대폰</div><div class="s">끊기·기기 추가</div></div><div class="rt">1대<svg class="i chev"><use href="#chev"/></svg></div></div>
+          <div class="row"><div class="ic c-ind"><svg class="i"><use href="#pcs"/></svg></div><div class="tx"><div class="n">여러 PC 연결</div></div><div class="rt">2대<svg class="i chev"><use href="#chev"/></svg></div></div>
+          <div class="row"><div class="ic c-teal"><svg class="i"><use href="#wifi"/></svg></div><div class="tx"><div class="n">연결 방식</div><div class="s">통로 번호·주소·접속 기록</div></div><div class="rt">밖에서도<svg class="i chev"><use href="#chev"/></svg></div></div>
+          <div class="row"><div class="ic c-dark"><svg class="i"><use href="#term"/></svg></div><div class="tx"><div class="n">다른 프로그램의 AI 소식 받기</div></div><div class="rt"><span class="sw"></span></div></div>
+          <div class="row"><div class="ic c-dark"><svg class="i"><use href="#term"/></svg></div><div class="tx"><div class="n">질문을 사무실에서 받기</div><div class="s">결재함으로 모아 답해요 <span class="det">자세히</span></div></div><div class="rt"><span class="sw"></span></div></div>
+        </div></section>
+
+        <section class="grp"><h3>앱 정보</h3><div class="card">
+          <div class="row"><div class="ic c-gray"><svg class="i"><use href="#info"/></svg></div><div class="tx"><div class="n">버전 1.10.1</div><div class="s">최신 버전 · 12월 6일 17:20</div></div><div class="rt"><span class="lbtn">확인</span></div></div>
+          <div class="row"><div class="ic c-blue"><svg class="i"><use href="#flag"/></svg></div><div class="tx"><div class="n">처음 안내 다시 보기</div><div class="s">둘러보기·연습·힌트</div></div><div class="rt"><svg class="i chev"><use href="#chev"/></svg></div></div>
+          <div class="row"><div class="ic c-pink"><svg class="i"><use href="#heart"/></svg></div><div class="tx"><div class="n">피드백 보내기 · 후원하기</div></div><div class="rt"><svg class="i chev"><use href="#chev"/></svg></div></div>
+        </div></section>
+
+        <section class="grp"><h3>개발용 <span style="font-weight:400">· 개발 빌드에서만</span></h3><div class="card">
+          <div class="row"><div class="ic c-dark"><svg class="i"><use href="#wrench"/></svg></div><div class="tx"><div class="n">레벨 미리보기</div></div><div class="rt">실제 Lv.17<svg class="i chev"><use href="#chev"/></svg></div></div>
+          <div class="row"><div class="ic c-dark"><svg class="i"><use href="#wrench"/></svg></div><div class="tx"><div class="n">직원 상호작용 미리보기</div></div><div class="rt"><svg class="i chev"><use href="#chev"/></svg></div></div>
+        </div></section>
+      </div>
+      <div class="tabbar">
+        <div><svg class="i"><use href="#home"/></svg>오늘</div>
+        <div><svg class="i"><use href="#chat"/></svg>대화</div>
+        <div><svg class="i"><use href="#board"/></svg>업무</div>
+        <div><svg class="i"><use href="#clip"/></svg>결재</div>
+        <div class="on"><svg class="i"><use href="#dots"/></svg>더 보기</div>
+      </div>
+      <div class="homebar"></div>
+    </div>
+  </div>
+</div>
+
+<div class="notes">
+  <div class="box">
+    <h4>E안 — 간단히 / 모두 보기 두 단계</h4>
+    <b>장점</b> 처음 열면 꼭 필요한 10개만 한 줄 목록이라 헷갈릴 게 없고, 맨 위 ‘지금 상태’ 한 줄로 내 앱 상태를 바로 알고 눌러서 그 설정으로 가요.<br>
+    <b>단점</b> ‘모두 보기’는 목록이 길어서(35줄) 스크롤이 많고, 찾는 설정이 간단히에 없으면 한 번 더 눌러야 해요.<br>
+    <b>바뀐 점</b> 분류 목록·‘고급 설정’ 분류·분류마다 있던 ‘고급 설정’ 접기·‘업데이트 소식’ 탭을 없애고, 오른쪽 위 ‘간단히 | 모두 보기’ 전환 하나로 바꿨어요. 카드 2열 대신 한 열 목록, 분류는 묶음 제목으로만 나눠요.
+  </div>
+  <div class="box">
+    <h4>합치거나 옮긴 항목 (빠진 설정 없음)</h4>
+    <ul>
+      <li>‘고급 설정’ 분류와 분류별 고급 접기에 두 번씩 있던 칸 → ‘모두 보기’에 한 번만</li>
+      <li>바탕화면 비서 켜기 + 크기·투명도 + 미리 보기 → ‘바탕화면 비서’ 한 줄(누르면 상세)</li>
+      <li>자동 승인 시간·완전 자율·자세히 → ‘자리 비울 때 자동 승인’ 상세 화면 / 규칙 목록 72개 → ‘자동 승인 규칙’ 한 줄</li>
+      <li>안내 다시 보기 버튼 4개 → ‘처음 안내 다시 보기’ 한 줄 / 피드백·후원 → 설정 안 한 줄(메뉴판 아래 중복 삭제)</li>
+      <li>연결 통로 번호·Tailscale 주소·지문·접속 기록·공유기 안내 → ‘연결 방식’ 상세 / 휴대폰 끊기·기기 추가 → ‘연결한 휴대폰’</li>
+      <li>제목 ‘설정·꾸미기’ → ‘설정’, ‘업데이트 소식’ 탭 → 머리 막대 버튼, ‘PC에서는 왼쪽 메뉴에서도…’ 안내 문구 삭제</li>
+    </ul>
+  </div>
+</div>
+</body>
+</html>
