@@ -1005,6 +1005,15 @@ nearestRecordDay(dateMs: number, direction?: 'before' | 'after'): Promise<number
   - 목록: `shared/roomWork.ts` `roomWorkList(room, tasks, labRoom, now, { pastAll? })` → `{ current, past: [{ day, dayStart, items }], olderCount }`, 줄 `RoomWorkItem { taskId, title, kind: plan|chat, state, assigneeId, updatedAt, endedAt?, sub?: {done,total}, requests: {add, change, unresolved}, chatId? }`, `PAST_MS` 30일, `taskEndedAt`.
   - 카드 닫힘: 담당 리더 자신에게 붙은 말이 대기 메시지로 남아 있으면 지금 턴이 끝나도 카드를 닫지 않고(중간 보고) 그 말의 턴이 마무리. 대표가 그 대기 메시지를 취소하면 요청을 떼고 표시를 지운다.
   - 시험: `scripts/taskRequests.test.mts`(순수 5) · `taskRequests.office.test.mts`(실제 Office 20 — 리더·팀원·위임 연결, 제외 4종, 다시 요청, 가르기·체크, 3일 다시 열기, 바꾸기, 취소) · `roomWorkList.test.mts`(10). 타입 0, 전체 2194 중 실패 0(건너뜀 1).
+- **화면 결과(12-07 밤, 정리드 — 도우미 3명 병렬 후 취합·검증)**
+  - 옆 칸(PC 대화 폭 1100 이상): '지금 하는 일'(큰 일/작은 일 아이콘·담당·상태·하위 진행 막대·추가 n·수정 n, 확인 기다림인데 빠진 요청은 노란 '반영 안 된 요청 n') + '지난 업무' 날짜별 30일 + [지난 업무 더 보기]. 줄 누르면 칸 안 상세(요청 목록·하위 업무·기록 흐름·[원래 메시지로 가기]·[보고 보기]·[업무 개요]·[멈추기]/[이어서]/[그만두기]), '‹ 이 방의 업무'로 뒤로. 파일 `features/roomWork/`(controls·RoomWorkListView·RoomWorkDetail·RoomWorkSheet), `ChatRoomAside.tsx`, 문구 `roomHistoryAside.ts`.
+  - 폰: 방 머리 밑 요약 줄(둘째 줄 '추가·수정 요청 n개 반영 전') → 시트에 같은 목록·상세.
+  - 말풍선 아래: "＋ '제목'에 추가 요청으로 기록했어요 · 바꾸기"(✎ 수정 요청). [바꾸기] 유리 메뉴 = 추가/수정 고르기 + 이 방 업무(진행 중·3일 안 끝남) + 새 업무로 + 기록 안 함. `moveTaskRequest`에 kind 인자 추가(같은 업무면 표시만 바꿈, 시험 2개 추가). 파일 `roomWork/RequestNote.tsx`, `roomHistoryNote.ts`.
+  - 업무 보드 카드 상세(`work/TaskCardDialog.tsx`)·보드 카드(`BoardCard.tsx`)·[업무 개요](`RoomWorkDialogs.tsx`)에 같은 요청 목록·노란 표시. 처음 요청만 있으면 카드 상세에선 원문과 같아 숨김.
+  - 미리보기: `mobile-preview.html?lang=ko&tips=0&rh=1`(brief 예시 데이터, 랩 방 열림, `card=<id>`로 카드 상세), 준비 신호 `document.documentElement.dataset.previewReady === '1'`(모든 미리보기). 예시 리더는 미리보기에 있는 정리드(s1).
+  - 고친 것: 옆 칸 `useEffect(() => ref.scrollTo(...))`가 최신 크롬에서 Promise를 돌려줘 화면 전체가 깨짐 → 중괄호로 감쌈.
+  - 남은 한계: 기록 흐름에 '기획안 승인' 시각 없음(저장 안 됨), 중간 보고는 불러온 대화에 있는 것만.
+  - 검증: 타입 0, 전체 2196 중 실패 0(건너뜀 1), 미리보기 PC 1500·폰 390 콘솔 오류 0, 캡처 확인.
 
 ## 50. 도트 그래픽 해상도 2배 — 취소 (2026-12-07 밤, 대표 요청 → 정리드 시안 → 대표 취소, `v2`)
 - 대표 원문: "전체적으로 해상도가 너무 낮아 우리 도트그래픽이 해상도를 더 올려줘"

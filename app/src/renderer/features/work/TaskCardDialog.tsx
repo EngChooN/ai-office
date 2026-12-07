@@ -18,7 +18,7 @@ import { findRoom } from '@shared/chatRooms'
 import { fmtDate, t, type TKey } from '@shared/i18n'
 import { workStateOf } from '@shared/workWait'
 import { isQuitTask, stripQuitNote } from '@shared/taskQuit'
-import type { Task, TaskHistoryNote } from '@shared/types'
+import type { Task, TaskHistoryNote, TaskRequest } from '@shared/types'
 import { useChatGroups } from '../chatRoomHooks'
 import { formatCost, formatTokens, useNow } from '../status'
 import { useTutorialTaskId } from '../Tutorial'
@@ -29,7 +29,8 @@ import { clockLabel, FaceName, Facts, Impact, LinkButton, More, Quote, Section, 
 import { hasTaskChat, markReviewed, openResult, openTaskChat, stopWithConfirm } from './BoardCard'
 import { WorkDialog } from './WorkDialog'
 import { useHeld } from '@/lib/motion'
-import { openArtifactDetail, openAssign, openManualStep, openRework, openStopTask, openWorkCard, runWork, type CardTab } from './workUi'
+import { closeWorkCard, openArtifactDetail, openAssign, openManualStep, openRework, openStopTask, openWorkCard, runWork, type CardTab } from './workUi'
+import { RequestList, UnresolvedChip } from '../roomWork/parts'
 
 const NO_TASKS: Task[] = []
 /** 하위 업무 창은 앞 20건만, 나머지는 '모두 보기' */
@@ -82,6 +83,7 @@ export function TaskCardDialog({ taskId, initialTab, open, onOpenChange }: { tas
         ) : (
           <WorkBadge kind={badge} pausedAt={task.updatedAt} />
         )}
+        <UnresolvedChip count={task.unresolvedRequests} />
         {metaExtra && <span className="text-muted-foreground text-xs phone:text-sm">· {metaExtra}</span>}
       </div>
       <div className="-mx-1 overflow-x-auto px-1 py-1">
@@ -252,6 +254,7 @@ function DescTab({ task, parent, children_, onSub }: { task: Task; parent: Task 
   const quitKids = children_.filter(isQuitTask).length
   const prog = planProgress(task, children_) ?? (children_.length ? { total: children_.length, done: children_.filter((c) => c.status === 'done' || c.status === 'review').length - quitKids, quit: quitKids } : null)
   const failed = isFailed(task)
+  const now = useNow(60_000)
   const rows: [ReactNode, ReactNode][] = [
     [t('wk.fact.assignee'), assignee?.name ?? t('wk.meta.none')],
     [t('wk.fact.stage'), isQuitTask(task) ? t('common.quit') : t(STAGE_KEY[workStateOf(task)])],
@@ -273,6 +276,8 @@ function DescTab({ task, parent, children_, onSub }: { task: Task; parent: Task 
         <Section title={t('wk.card.original')}>
           <Quote>{task.detail ? <Markdown>{task.detail}</Markdown> : task.title}</Quote>
         </Section>
+        {/* 요청 목록 (49절): 일하는 중 붙은 추가·수정 요청이 있을 때만 — 처음 요청만이면 위 원래 요청과 같은 글이다 */}
+        {task.requests?.some((r) => r.kind !== 'initial') && <RequestList requests={task.requests} now={now} onOpen={openRequestChat} className="[&>div:first-child]:mt-0" />}
         {n > 0 && (
           <Section title={t('wk.card.attach', { n })}>
             <AttachmentView attachments={task.attachments} />
@@ -295,6 +300,15 @@ function DescTab({ task, parent, children_, onSub }: { task: Task; parent: Task 
       </div>
     </div>
   )
+}
+
+/** 요청 줄을 누르면 그 말풍선으로 (카드 창은 닫는다) */
+function openRequestChat(r: TaskRequest) {
+  if (r.chatId === undefined) return
+  const { openChatRoom, focusChat } = useOffice.getState()
+  closeWorkCard()
+  if (r.room !== undefined) openChatRoom(r.room || null)
+  focusChat(r.chatId)
 }
 
 /** 단계 기록 줄의 까닭 (담당자 퇴사 · 다시 요청) */

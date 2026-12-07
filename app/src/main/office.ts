@@ -6573,9 +6573,11 @@ ${m.summary}`, teamId: this.teamOf(chair.id)?.id ?? null, labId: lab?.id ?? null
 
   /**
    * 대표가 말풍선 아래 [바꾸기]로 업무 요청 연결을 고친다: 다른 업무(카드 id — 맨 위 업무로 올려 붙임) · 'new' 새 업무로 · 'none' 기록 안 함.
+   * kind('add'|'change')를 주면 추가/수정 요청으로 표시한다 (같은 업무면 표시만 바꾼다).
    * 바뀐 말풍선을 돌려준다 (내 말이 아니거나 고칠 게 없으면 null)
    */
-  moveTaskRequest(chatId: number, target: string): ChatMessage | null {
+  moveTaskRequest(chatId: number, target: string, kind?: 'add' | 'change' | null): ChatMessage | null {
+    const nextKind = kind === 'add' || kind === 'change' ? kind : undefined
     const chat = db.getChat(chatId)
     if (!chat || chat.from !== 'me') return null
     const linked = chat.linkedTask
@@ -6588,7 +6590,8 @@ ${m.summary}`, teamId: this.teamOf(chair.id)?.id ?? null, labId: lab?.id ?? null
     const room = chat.room ?? GLOBAL_ROOM
     // 처음 요청(그 말로 생긴 카드)은 떼지 않는다 — 이미 그 말의 업무다
     if (cur?.req.kind === 'initial') return null
-    const req = cur?.req ?? makeRequest({ kind: 'add', text: body, at: chat.ts, chatId, room, toStaffId: null })
+    const base = cur?.req ?? makeRequest({ kind: 'add', text: body, at: chat.ts, chatId, room, toStaffId: null })
+    const req = nextKind ? { ...base, kind: nextKind } : base
     if (target === 'new') {
       this.splitRequest(cur?.task, req)
       return db.getChat(chatId)
@@ -6598,7 +6601,11 @@ ${m.summary}`, teamId: this.teamOf(chair.id)?.id ?? null, labId: lab?.id ?? null
     const topId = topTaskId(dest.id, (id) => this.tasks.get(id))
     const top = this.tasks.get(topId)
     if (!top || top.isPractice) throw new InvalidArgsError(t('officeMsg.errRequestNoTask'))
-    if (cur?.task.id === top.id) return chat
+    if (cur?.task.id === top.id) {
+      if (!nextKind || nextKind === cur.req.kind) return chat
+      this.saveTask({ ...cur.task, requests: (cur.task.requests ?? []).map((r) => (r.id === cur.req.id ? { ...r, kind: nextKind } : r)), updatedAt: Date.now() })
+      return this.setLinkedTask(chatId, { taskId: top.id, requestId: cur.req.id, kind: nextKind })
+    }
     if (cur) this.dropRequest(cur.task.id, cur.req.id)
     this.addRequest(top.id, { ...req, id: crypto.randomUUID(), state: 'todo', toStaffId: req.toStaffId ?? top.assigneeId })
     return db.getChat(chatId)

@@ -3,9 +3,11 @@ import { ArrowUpRightIcon, SquareIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useOffice } from '@/store'
 import type { RoomWork } from '@shared/roomWork'
+import type { TaskRequest } from '@shared/types'
 import { fmtDate, t } from '@shared/i18n'
 import { goToMessage } from './ChatExtras'
 import { WorkDialog } from './work/WorkDialog'
+import { RequestList } from './roomWork/parts'
 
 // '이 방의 업무'의 [업무 개요] 창과 [그만두기] 확인 창 (시안 room-work-proposal.html, 대표 결정 12-05)
 
@@ -32,12 +34,20 @@ export function OverviewDialog({ work, open, onClose, onLeave }: { work: RoomWor
     const from = s.chat.find((m) => m.id === req.chatId)?.from
     return from && from !== 'me' ? (s.staff.find((x) => x.id === from)?.name ?? t('talk.work.ovBoss')) : t('talk.work.ovBoss')
   })
+  // 그 업무(맨 위 카드)의 요청 목록 (49절) — 처음 요청 + 일하는 중 붙은 추가·수정 요청
+  const requests = useOffice((s) => s.tasks.find((x) => x.id === work.taskId)?.requests)
   const when = ov.requestedAt ? fmtDate(ov.requestedAt, { month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : undefined
   const goRequest = () => {
     if (!req) return
     onClose()
     onLeave?.()
     void goToMessage(req.chatId, req.room)
+  }
+  const goMessage = (r: TaskRequest) => {
+    if (r.chatId === undefined) return
+    onClose()
+    onLeave?.()
+    void goToMessage(r.chatId, r.room === undefined ? undefined : r.room || null)
   }
   return (
     <WorkDialog
@@ -66,6 +76,7 @@ export function OverviewDialog({ work, open, onClose, onLeave }: { work: RoomWor
         {ov.decided.length > 0 && <Item label={t('talk.work.ovDecided')}>{ov.decided.join('\n')}</Item>}
         {ov.total > 0 && <Item label={t('talk.work.ovProgress')}>{[t('talk.work.ovProgressVal', { total: ov.total, done: ov.done }), ov.quit > 0 ? t('common.quitCount', { n: ov.quit }) : ''].filter(Boolean).join(' · ')}</Item>}
       </dl>
+      {requests && requests.length > 0 && <RequestList requests={requests} onOpen={goMessage} className="[&>div:first-child]:mt-0" />}
     </WorkDialog>
   )
 }

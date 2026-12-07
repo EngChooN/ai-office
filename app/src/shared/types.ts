@@ -1663,8 +1663,8 @@ export interface OfficeApi {
    * 카드의 지난 보고(result)는 새 보고가 올 때까지 남는다. 카드 없음·담당 없음·이미 진행 중이면 오류(InvalidArgs)
    */
   reworkTask(taskId: string, feedback: string): Promise<Task>
-  /** 대표가 말풍선 아래 [바꾸기]로 업무 요청 연결을 고친다 — 다른 업무(카드 id)로 · 'new' 새 업무로 · 'none' 기록 안 함 */
-  moveTaskRequest(chatId: number, target: string): Promise<ChatMessage | null>
+  /** 대표가 말풍선 아래 [바꾸기]로 업무 요청 연결을 고친다 — 다른 업무(카드 id)로 · 'new' 새 업무로 · 'none' 기록 안 함. kind를 주면 추가/수정 요청 표시 (같은 업무면 표시만 바꿈) */
+  moveTaskRequest(chatId: number, target: string, kind?: 'add' | 'change'): Promise<ChatMessage | null>
   /** 멈춘 기획을 다시 진행한다 */
   resumePlan(taskId: string): Promise<void>
   /** 승인된 기획을 그만둔다: 진행 중인 일을 멈추고 남은 하위 업무와 기획을 닫는다 (대화 기록·결과물은 남는다) */

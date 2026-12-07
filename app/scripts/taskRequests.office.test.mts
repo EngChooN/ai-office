@@ -477,6 +477,32 @@ test('moveTaskRequest(하위 카드 id): 맨 위 카드로 옮겨 붙음', async
   assert.deepEqual(chat(addId)?.linkedTask, { taskId: top.id, requestId: moved.id, kind: 'add' })
 })
 
+test("moveTaskRequest(같은 카드, 'change'): 표시만 수정 요청으로 바뀜", async () => {
+  const { team, id } = await start()
+  const addId = await sayMore(team.id)
+  const before = reqOfChat(id, addId)
+  assert.ok(before)
+  const m = office.moveTaskRequest(addId, id, 'change')
+  const after = reqOfChat(id, addId)
+  assert.equal(after?.id, before.id, '같은 요청 그대로')
+  assert.equal(after?.kind, 'change')
+  assert.deepEqual(m?.linkedTask, { taskId: id, requestId: before.id, kind: 'change' })
+  office.moveTaskRequest(addId, id, 'add')
+  assert.equal(reqOfChat(id, addId)?.kind, 'add')
+  assert.equal(chat(addId)?.linkedTask?.kind, 'add')
+})
+
+test("moveTaskRequest(다른 카드, 'change'): 수정 요청으로 옮겨 붙음", async () => {
+  const { team, a, id } = await start()
+  const addId = await sayMore(team.id)
+  const other = office.createTask({ title: '다른 업무', detail: '다른 업무', teamId: team.id, assigneeId: a })
+  office.moveTaskRequest(addId, other.id, 'change')
+  const moved = reqOfChat(other.id, addId)
+  assert.equal(moved?.kind, 'change')
+  assert.equal(chat(addId)?.linkedTask?.kind, 'change')
+  assert.equal(reqOfChat(id, addId), undefined)
+})
+
 test("moveTaskRequest 'new': 새 카드로", async () => {
   const { team, id } = await start()
   const addId = await sayMore(team.id)

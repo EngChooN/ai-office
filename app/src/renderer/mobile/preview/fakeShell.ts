@@ -1,10 +1,10 @@
 // 개발 미리보기 전용 가짜 안드로이드 셸: OfficeBridge 계약(docs/specs/android-bridge.md)대로 답하고, 사무실은 고정 데이터
 // 실제 어댑터(remoteOffice.ts)·폰 틀을 그대로 거치므로 pc_only·confirm_required·첨부 올리기도 브라우저에서 확인할 수 있다
 // 앱(dist-mobile)에는 들어가지 않는다 — mobile-preview.html만 이 파일을 쓴다
-// 주소 쿼리: view=board · select=s4 · hire=1 · more=1 · banner=reconnecting|closed · work=1 · pc=old(hello·칸 배치를 모르는 예전 PC) · decor=1(꾸미기 서랍에 가구, 놓기·옮기기·넣기 응답) · xp=28000(회사 경험치 — 개편 안내 확인용) · ws=1(상태 보드: 대표 응답 대기·재검토 필요 카드) · kinds=1(개발팀 방 끝에 답·중간 보고·완료 보고, room=t1과 함께) · rail=1(접은 방 목록 띠: 방마다 안 읽은 글·결재 기다림) · runs=1(연속 메시지 묶기: 개발팀 방 room=t1·직원 기록) · island=work|idle|ask|risky|question|question-many|done|error|usage80|usage95|many(다이나믹 아일랜드 시안 상황, isl=open이면 펼친 카드)
+// 주소 쿼리: view=board · select=s4 · hire=1 · more=1 · banner=reconnecting|closed · work=1 · pc=old(hello·칸 배치를 모르는 예전 PC) · decor=1(꾸미기 서랍에 가구, 놓기·옮기기·넣기 응답) · xp=28000(회사 경험치 — 개편 안내 확인용) · ws=1(상태 보드: 대표 응답 대기·재검토 필요 카드) · kinds=1(개발팀 방 끝에 답·중간 보고·완료 보고, room=t1과 함께) · rail=1(접은 방 목록 띠: 방마다 안 읽은 글·결재 기다림) · runs=1(연속 메시지 묶기: 개발팀 방 room=t1·직원 기록) · island=work|idle|ask|risky|question|question-many|done|error|usage80|usage95|many(다이나믹 아일랜드 시안 상황, isl=open이면 펼친 카드) · rh=1(이 방의 업무 기록·추가/수정 요청 예시, 랩 방이 열림 · card=rh1이면 카드 상세)
 
 import { APP_VERSION } from '@/lib/changelog'
-import { companyFromXp, DEFAULT_EQUIPMENT, DEFAULT_SETTINGS, type ChatMessage, type OfficeSnapshot, type Staff } from '@shared/types'
+import { companyFromXp, DEFAULT_EQUIPMENT, DEFAULT_SETTINGS, type ChatMessage, type OfficeSnapshot, type Staff, type WorkState } from '@shared/types'
 import type { GridItem, SeatSetPart } from '@shared/iso/furniture'
 import type { KnowledgeEntry, KnowledgeInput } from '@shared/knowledge'
 import { summarizeChanges } from '@shared/changeSummary'
@@ -12,6 +12,7 @@ import { effectOf } from '@shared/approvalEffect'
 import { LANGS, t, type Lang } from '@shared/i18n'
 import { OFFICE_SENDER } from '@shared/mention'
 import { sanitizeUi } from '@shared/uiTheme'
+import { makeRequest, normalizeRequests, topTaskId } from '@shared/taskRequests'
 import { demoApprovalId, DEMO_CHAT, DEMO_EQUIPMENT, DEMO_EXTERNAL, DEMO_LAB, DEMO_LIVE, DEMO_MEETING, DEMO_PLAN_USAGE, DEMO_STAFF, DEMO_TASKS, DEMO_TEAMS } from './demoData'
 
 // 미리보기도 휴대폰처럼 손가락 기기로 친다 (단축키 문구·Enter 줄바꿈 확인용)
@@ -388,6 +389,140 @@ if (params.get('wide') === '1') {
 }
 // ?rw=1: '이 방의 업무' [업무 개요]·[멈추기] 확인용 — 전체 방 맨 앞에 원래 요청 메시지 (개요의 [원래 요청 메시지로 가기]가 스크롤해 간다)
 if (params.get('rw') === '1') chat.unshift({ id: 100, ts: now - 26 * 3600_000, from: 'me', text: '사무실만 봐도 일이 보이도록 네 가지 움직임을 만들어 주세요.' } as ChatMessage)
+
+// ?rh=1: '이 방의 업무' 전체 기록 + 추가·수정 요청 (dev-reference 49절 A안, 예시 데이터 room-history/brief.md) — 방 '클로드 오피스 전담 랩'(lab:lab1, 리더 정리드)
+// 진행 중 3 (큰 일 1·작은 일 2, 확인 기다림 카드엔 반영 안 된 요청 1) · 끝난 업무 4 (큰 일 2 — 하나는 그만둠, 작은 일 2) · 30일 넘은 12개('더 보기').
+// 일하는 중 보낸 대표 말풍선(1200·1211·1212·1221)엔 linkedTask. 여는 법: ?rh=1 (방을 따로 안 고르면 main.ts가 이 방을 연다) · card=rh1이면 그 카드 상세
+const RH_ROOM = 'lab:lab1'
+if (params.get('rh') === '1') {
+  const hr = 3600_000
+  const day = 86_400_000
+  type RhTask = OfficeSnapshot['tasks'][number]
+  type RhReq = NonNullable<RhTask['requests']>[number]
+  const req = (taskId: string, n: number, kind: RhReq['kind'], text: string, at: number, state: RhReq['state'], chatId?: number, note?: string): RhReq => ({
+    id: kind === 'initial' ? `${taskId}:initial` : `${taskId}:r${n}`,
+    kind,
+    text,
+    at,
+    ...(chatId !== undefined ? { chatId, room: RH_ROOM } : {}),
+    toStaffId: 's1',
+    state,
+    ...(note ? { note } : {}),
+    ...(state === 'done' || state === 'skipped' ? { checkedAt: at + 30 * min } : {}),
+  })
+  const base = (id: string, title: string, detail: string, status: RhTask['status'], createdAt: number, updatedAt: number, extra: Partial<RhTask> = {}): RhTask =>
+    ({ id, title, detail, status, assigneeId: 's1', teamId: 't1', labId: 'lab1', result: '', createdAt, updatedAt, ...extra }) as RhTask
+  const kid = (id: string, parentId: string, title: string, assigneeId: string, status: RhTask['status'], at: number, extra: Partial<RhTask> = {}) =>
+    base(id, title, '', status, at, at + hr, { parentId, assigneeId, result: status === 'done' ? '완료' : '', ...extra })
+  const hist = (...rows: [WorkState, number][]) => rows.map(([state, at]) => ({ state, at }))
+  const plan = (childIds: string[], titles: [string, string][], proposedAt: number, extra: Partial<NonNullable<RhTask['plan']>> = {}) =>
+    ({ spec: '## 목표\n' + titles.map(([x]) => `- ${x}`).join('\n'), subtasks: titles.map(([title, assigneeId]) => ({ title, detail: '', assigneeId, assigneeName: nameOf(assigneeId) })), status: 'approved', feedback: '', isAggregating: false, proposedAt, childIds, ...extra }) as NonNullable<RhTask['plan']>
+  const nameOf = (id: string) => staff.find((x) => x.id === id)?.name ?? ''
+
+  // 진행 중 ① 큰 일: 애니메이션 4종 (어제 저녁 요청 · 오늘 아침 추가 요청 1 '아직')
+  const t1 = now - 20 * hr
+  const anim: [string, string][] = [['서류 전달 움직임', 's6'], ['결재 대기 줄', 's6'], ['모니터 화면 구분', 's10'], ['팀 완료 축하', 's10']]
+  const rh1 = base('rh1', '사무실만 봐도 일이 보이게 — 애니메이션 4종', '사무실만 봐도 일이 보이도록 네 가지 움직임을 만들어 주세요.', 'doing', t1, now - 12 * min, {
+    fromChat: { room: RH_ROOM, chatId: 1180 },
+    plan: plan(['rh1a', 'rh1b', 'rh1c', 'rh1d'], anim, t1 + 10 * min, { overview: { summary: '사무실 화면에 일하는 모습을 보여 주는 움직임 4가지를 넣어요.', why: '사무실 지도만 봐도 누가 무슨 일을 하는지, 누가 대표를 기다리는지 알 수 있어요.', decided: '서류 전달, 결재 대기 줄, 모니터 화면 구분, 팀 완료 축하를 모두 만들기로 했어요.' } }),
+    requests: [req('rh1', 0, 'initial', '사무실만 봐도 일이 보이도록 네 가지 움직임을 만들어 주세요.', t1, 'doing', 1180), req('rh1', 1, 'add', '결재 대기 줄은 3명까지만 보여 주세요.', now - 4 * hr, 'todo', 1200)],
+    history: hist(['queued', t1], ['awaitingUser', t1 + 10 * min], ['working', t1 + 25 * min]),
+  })
+  const rh1Kids = [
+    kid('rh1a', 'rh1', anim[0][0], 's6', 'done', t1 + 30 * min),
+    kid('rh1b', 'rh1', anim[1][0], 's6', 'done', t1 + 2 * hr),
+    kid('rh1c', 'rh1', anim[2][0], 's10', 'doing', now - 3 * hr),
+    kid('rh1d', 'rh1', anim[3][0], 's10', 'todo', now - 3 * hr),
+  ]
+  // 진행 중 ② 작은 일: 카드 글자 크게 (처음 요청 반영 · 추가 1 · 수정 1 하는 중)
+  const t2 = now - 150 * min
+  const rh2 = base('rh2', '업무 보드 카드 글자 크게', '업무 보드 카드 글자를 조금 키워 주세요.', 'doing', t2, now - 5 * min, {
+    fromChat: { room: RH_ROOM, chatId: 1210 },
+    requests: [
+      req('rh2', 0, 'initial', '업무 보드 카드 글자를 조금 키워 주세요.', t2, 'done', 1210, 'PC 카드 제목을 15에서 16으로 키웠어요.'),
+      req('rh2', 1, 'add', '폰에서도 같이 키워 주세요.', t2 + 15 * min, 'doing', 1211),
+      req('rh2', 2, 'change', '16 말고 15로 해 주세요.', t2 + 26 * min, 'doing', 1212),
+    ],
+    history: hist(['queued', t2], ['working', t2 + min]),
+  })
+  // 진행 중 ③ 작은 일: 최신 코드 받아 오기 (완료 보고 올라옴 — 추가 요청 1개가 체크 안 됨 → 노란 '반영 안 된 요청 1')
+  const t3 = now - 90 * min
+  const rh3 = base('rh3', '최신 코드 받아 오기', '최신 코드 받아 와 주세요.', 'review', t3, now - 40 * min, {
+    fromChat: { room: RH_ROOM, chatId: 1220 },
+    result: '최신 코드를 받아 왔어요. 충돌은 없었어요.',
+    requests: [req('rh3', 0, 'initial', '최신 코드 받아 와 주세요.', t3, 'done', 1220), req('rh3', 1, 'add', '받은 뒤 바뀐 점도 짧게 알려 주세요.', t3 + 18 * min, 'todo', 1221)],
+    history: hist(['queued', t3], ['working', t3 + min], ['review', now - 40 * min]),
+  })
+  // 끝난 ① 큰 일: 유리 판 규칙 전 페이지 적용 (요청 3개 모두 반영)
+  const t4 = now - 9 * hr
+  const glass: [string, string][] = [['대화방 유리 판', 's6'], ['업무 보드 유리 판', 's6'], ['설정·상점 유리 판', 's3'], ['폰 긴 시트', 's9'], ['전 페이지 검사', 's7']]
+  const rh4 = base('rh4', '유리 판 규칙 전 페이지 적용', '정한 유리 규칙대로 전 페이지 맞춰 주세요.', 'done', t4, now - 5 * hr, {
+    fromChat: { room: RH_ROOM, chatId: 1190 },
+    result: '요청 3개 모두 반영했어요. 18페이지를 유리 규칙대로 맞췄어요.',
+    plan: plan(['rh4a', 'rh4b', 'rh4c', 'rh4d', 'rh4e'], glass, t4 + 3 * min),
+    requests: [
+      req('rh4', 0, 'initial', '정한 유리 규칙대로 전 페이지 맞춰 주세요.', t4, 'done', 1190),
+      req('rh4', 1, 'add', '새 글 알약·대기 카드는 유리 빼고 평면으로 해 주세요.', t4 + 38 * min, 'done', 1191),
+      req('rh4', 2, 'change', '메뉴 모서리는 A안(28)으로 해 주세요.', t4 + 73 * min, 'done', 1192, '메뉴 판 모서리를 28로 바꿨어요.'),
+    ],
+    history: hist(['queued', t4], ['awaitingUser', t4 + 3 * min], ['working', t4 + 8 * min], ['review', now - 5 * hr - 20 * min], ['done', now - 5 * hr]),
+  })
+  const rh4Kids = glass.map(([title, who], i) => kid(`rh4${'abcde'[i]}`, 'rh4', title, who, 'done', t4 + (10 + i * 30) * min))
+  // 끝난 ② ③ 작은 일
+  const rh5 = base('rh5', '커밋 전부 올렸는지 확인', '커밋 전부 올렸는지 확인해 주세요.', 'done', now - 7 * hr, now - 6 * hr - 40 * min, {
+    fromChat: { room: RH_ROOM, chatId: 1194 },
+    result: '모두 올라가 있어요.',
+    history: hist(['queued', now - 7 * hr], ['working', now - 7 * hr + min], ['done', now - 6 * hr - 40 * min]),
+  })
+  const rh6 = base('rh6', '유리 판 검사', '유리 판 검사해 주세요.', 'done', now - 6 * hr, now - 5 * hr - 30 * min, {
+    fromChat: { room: RH_ROOM, chatId: 1195 },
+    result: '빠진 곳 3군데를 찾아 고쳤어요.',
+    history: hist(['queued', now - 6 * hr], ['working', now - 6 * hr + min], ['done', now - 5 * hr - 30 * min]),
+  })
+  // 끝난 ④ 큰 일: 상점 탭바 개편 — 2일 전 그만둠 (하위 3개 중 1개 완료)
+  const t7 = now - 3 * day
+  const quitAt = now - 2 * day
+  const shopTabs: [string, string][] = [['탭바 시안', 's6'], ['탭바 구현', 's3'], ['폰 확인', 's7']]
+  const rh7 = base('rh7', '상점 탭바 개편', '상점 탭바를 애플 앱처럼 바꿔 주세요.', 'done', t7, quitAt, {
+    room: RH_ROOM,
+    result: t('officeMsg.planQuitResult'),
+    plan: plan(['rh7a', 'rh7b', 'rh7c'], shopTabs, t7 + 5 * min, { quitAt }),
+    history: hist(['queued', t7], ['working', t7 + 10 * min], ['done', quitAt]),
+  })
+  const rh7Kids = [
+    kid('rh7a', 'rh7', shopTabs[0][0], 's6', 'done', t7 + 20 * min),
+    kid('rh7b', 'rh7', shopTabs[1][0], 's3', 'done', quitAt, { result: t('officeMsg.planQuitChild') }),
+    kid('rh7c', 'rh7', shopTabs[2][0], 's7', 'done', quitAt, { result: t('officeMsg.planQuitChild') }),
+  ]
+  // 30일 넘게 지난 작은 일 12개 — '지난 업무 더 보기 (12개)'
+  const oldTitles = ['랩 설명 문구 다듬기', '설정 화면 글자 크기', '출근 브리핑 시간 바꾸기', '결재함 빈 화면 문구', '방 목록 순서 정리', '아이콘 색 맞추기', '업무 보드 필터 이름', '알림 소리 줄이기', '상점 가격 표시', '대화 검색 고치기', '폰 연결 안내 문구', '도움말 링크 정리']
+  const olds = oldTitles.map((title, i) => {
+    const at = now - (35 + i * 4) * day
+    return base(`rho${i}`, title, `${title} 부탁해요.`, 'done', at, at + hr, { room: RH_ROOM, result: '마쳤어요.', history: hist(['queued', at], ['working', at + min], ['done', at + hr]) })
+  })
+  snapshot.tasks = [rh1, ...rh1Kids, rh2, rh3, rh4, ...rh4Kids, rh5, rh6, rh7, ...rh7Kids, ...olds].map(normalizeRequests)
+
+  const at = (id: number, ts: number, from: string, text: string, extra?: Partial<ChatMessage>) => ({ id, ts, from, room: RH_ROOM, text, ...extra }) as ChatMessage
+  const linked = (taskId: string, n: number, kind: 'add' | 'change') => ({ linkedTask: { taskId, requestId: `${taskId}:r${n}`, kind } })
+  chat.push(
+    at(1180, t1, 'me', '사무실만 봐도 일이 보이도록 네 가지 움직임을 만들어 주세요.'),
+    at(1181, t1 + 25 * min, 's1', '기획안대로 시작할게요. 이디자님·강백엔님과 네 가지를 나눠 만들어요.', { isReport: true, reportKind: 'start', taskId: 'rh1' }),
+    at(1190, t4, 'me', '정한 유리 규칙대로 전 페이지 맞춰 주세요.'),
+    at(1191, t4 + 38 * min, 'me', '새 글 알약·대기 카드는 유리 빼고 평면으로 해 주세요.', linked('rh4', 1, 'add')),
+    at(1192, t4 + 73 * min, 'me', '메뉴 모서리는 A안(28)으로 해 주세요.', linked('rh4', 2, 'change')),
+    at(1194, now - 7 * hr, 'me', '커밋 전부 올렸는지 확인해 주세요.'),
+    at(1195, now - 6 * hr, 'me', '유리 판 검사해 주세요.'),
+    at(1196, now - 5 * hr - 20 * min, 's1', '유리 판 규칙 전 페이지 적용을 마쳤어요.\n요청 3개 모두 반영했어요.', { isReport: true, reportKind: 'final', taskId: 'rh4' }),
+    at(1200, now - 4 * hr, 'me', '결재 대기 줄은 3명까지만 보여 주세요.', linked('rh1', 1, 'add')),
+    at(1201, now - 4 * hr + 2 * min, 's1', '네, 결재 대기 줄 요청을 업무에 적어 두었어요. 이디자님 작업에 반영할게요.'),
+    at(1210, t2, 'me', '업무 보드 카드 글자를 조금 키워 주세요.'),
+    at(1211, t2 + 15 * min, 'me', '폰에서도 같이 키워 주세요.', linked('rh2', 1, 'add')),
+    at(1212, t2 + 26 * min, 'me', '16 말고 15로 해 주세요.', linked('rh2', 2, 'change')),
+    at(1220, t3, 'me', '최신 코드 받아 와 주세요.'),
+    at(1221, t3 + 18 * min, 'me', '받은 뒤 바뀐 점도 짧게 알려 주세요.', linked('rh3', 1, 'add')),
+    at(1222, now - 40 * min, 's1', '최신 코드를 받아 왔어요. 충돌은 없었어요.', { isReport: true, reportKind: 'final', taskId: 'rh3' }),
+  )
+}
 
 // ?kinds=1: 보고 종류 확인용 (reportKind) — 개발팀 방(room 't1', 팀장 정리드) 맨 끝에 답(reply)·착수 보고(start)·중간 보고(step, 1/2·2/2단계)·완료 보고(final)가 연달아
 // 기획 카드 kp(검토 중, 하위 kp1·kp2 끝남)를 함께 넣는다. 여는 법: ?kinds=1&view=chat&room=t1 (main.ts)
@@ -876,6 +1011,40 @@ const impl: Record<string, (...args: never[]) => unknown> = {
   draftManual: (_staffId: string, request: string) =>
     new Promise((done) => setTimeout(() => done({ name: 'customer-reply', title: '고객 문의 답장', description: request.slice(0, 40), body: `1. ${request}`, steps: [] }), 6000)),
   chatHistory: () => chat,
+  chatAround: (id: number) => chat.filter((m) => Math.abs(m.id - id) <= 50),
+  // 말풍선 아래 [바꾸기] (49절): PC(office.moveTaskRequest)처럼 요청을 떼어 다른 업무(맨 위)·새 업무·기록 안 함으로 옮기고 바뀐 말풍선을 돌려준다.
+  // 처음 요청(그 말로 생긴 업무)은 옮기지 않는다(null). kind: 같은 업무 안에서 추가/수정만 바꿀 때도 쓴다
+  moveTaskRequest: (chatId: number, target: string, kind?: 'add' | 'change') => {
+    const i = chat.findIndex((m) => m.id === chatId)
+    const msg = chat[i]
+    if (!msg || msg.from !== 'me') return null
+    const byId = (id: string) => snapshot.tasks.find((x) => x.id === id)
+    const from = snapshot.tasks.find((x) => x.requests?.some((r) => r.chatId === chatId))
+    const old = from?.requests?.find((r) => r.chatId === chatId)
+    if (old?.kind === 'initial') return null
+    const at = Date.now()
+    const nextKind = kind ?? old?.kind ?? 'add'
+    let tasks = snapshot.tasks.map((x) => (x === from ? { ...x, requests: x.requests!.filter((r) => r !== old), updatedAt: at } : x))
+    let linkedTask: ChatMessage['linkedTask']
+    if (target === 'new') {
+      const id = `rhn${at}`
+      const card = normalizeRequests({ id, title: msg.text.slice(0, 40), detail: msg.text, status: 'doing', assigneeId: 's1', teamId: 't1', labId: 'lab1', result: '', createdAt: at, updatedAt: at, fromChat: { room: msg.room ?? null, chatId } } as OfficeSnapshot['tasks'][number])
+      tasks = [card, ...tasks]
+      linkedTask = { taskId: id, requestId: `${id}:initial`, kind: 'initial' }
+    } else if (target !== 'none') {
+      const topId = topTaskId(target, byId)
+      if (!byId(topId)) return null
+      const r = old && topId === from?.id ? { ...old, kind: nextKind } : makeRequest({ kind: nextKind, text: msg.text, at: msg.ts, chatId, room: msg.room ?? '', toStaffId: byId(topId)!.assigneeId })
+      tasks = tasks.map((x) => (x.id === topId ? { ...x, requests: [...(x.requests ?? []), r].sort((a, b) => a.at - b.at), updatedAt: at } : x))
+      linkedTask = { taskId: topId, requestId: r.id, kind: nextKind }
+    }
+    snapshot.tasks = tasks.map(normalizeRequests)
+    const { linkedTask: _drop, ...rest } = msg
+    const next = (linkedTask ? { ...rest, linkedTask } : rest) as ChatMessage
+    chat[i] = next
+    pushSnapshot()
+    return next
+  },
   remoteStatus: () => remoteStatus,
   listManuals: () => [
     { name: 'work-flow', description: '기획→디자인→개발→리뷰→QA', kind: 'process', scope: 'user', projectDir: null, path: '/x', body: '', steps: [] },

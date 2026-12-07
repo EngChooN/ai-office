@@ -5,6 +5,7 @@ import { useOffice, type View } from '@/store'
 import { useMobileUi } from '../ui'
 import { showToast } from '@/lib/toast'
 import { useIslandUi } from '@/features/island/islandUi'
+import { openWorkCard } from '@/features/work/workUi'
 
 const p = new URLSearchParams(location.search)
 // 첫 스냅샷이 들어온 뒤
@@ -13,6 +14,8 @@ setTimeout(() => {
   if (p.get('view')) s.setView(p.get('view') as View)
   // room=t1: 그 대화방을 바로 연다 (팀 id · lab:<id> · group:<id>, 빈 값이면 전체 방)
   if (p.has('room')) s.openChatRoom(p.get('room') || null)
+  // rh=1(이 방의 업무 기록 예시): 방을 따로 안 고르면 예시 데이터가 있는 랩 방을 연다
+  else if (p.get('rh') === '1' && !p.get('view')) s.openChatRoom('lab:lab1')
   if (p.get('inside') === '1') s.setInside(true)
   if (p.get('select')) s.select(p.get('select'))
   if (p.get('hire') === '1') s.setHireOpen(true)
@@ -39,7 +42,22 @@ setTimeout(() => {
     ].slice(0, resvCount)
     useOffice.setState({ chatReservations: list })
   }
+  // card=rh1: 그 업무 카드 상세 창을 연다 (업무 보드 카드 상세 캡처용)
+  if (p.get('card')) openWorkCard(p.get('card')!)
+  markReady()
 }, 400)
+
+// 준비 신호 (캡처 스크립트가 기다린다): 첫 스냅샷의 예시 데이터가 화면 상태에 들어가고, 위 옵션을 적용한 화면이 두 프레임 그려진 뒤 <html data-preview-ready="1">
+function markReady() {
+  const done = () => requestAnimationFrame(() => requestAnimationFrame(() => (document.documentElement.dataset.previewReady = '1')))
+  const isLoaded = () => useOffice.getState().staff.length > 0
+  if (isLoaded()) return done()
+  const stop = useOffice.subscribe(() => {
+    if (!isLoaded()) return
+    stop()
+    done()
+  })
+}
 // click=글자1,글자2: 그 글자가 든 첫 버튼을 차례로 누른다 (회의 카드 열기·"더 보기" 같은 화면 안 상태 캡처용)
 p.get('click')
   ?.split(',')

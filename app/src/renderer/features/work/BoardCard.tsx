@@ -24,6 +24,7 @@ import { useManualLabelOf } from '@/components/slash-menu'
 import { badgeOf, canMoveTo, cardActions, isFailed, lastAt, movePlan, MOVE_TARGETS, planProgress, planReporters, planWho, stageIndex, type CardAction } from './boardModel'
 import { clockLabel, FaceName, sinceLabel, StageBar, WorkBadge } from './parts'
 import { openArtifactViewer, openAssign, openDeleteTask, openManualStep, openRework, openStopTask, openWorkCard, runWork } from './workUi'
+import { UnresolvedChip } from '../roomWork/parts'
 
 const MOVE_LABEL: Record<TaskStatus, TKey> = { todo: 'wk.stage.queued', doing: 'wk.stage.working', review: 'wk.stage.review', done: 'wk.stage.done' }
 
@@ -128,6 +129,8 @@ export const BoardCard = memo(function BoardCard({ task, parent, subtasks, assig
             <WorkBadge kind={badge} pausedAt={task.updatedAt} hasAssignee={Boolean(task.assigneeId)} />
             {/* 연습을 끝내기만 하고 정리 전이면 연습 카드가 보드에 남는다 — 진짜 일과 헷갈리지 않게 꼬리표 */}
             {task.isPractice && <PracticeBadge />}
+            {/* 완료 보고에 반영 안 된 추가·수정 요청 (49절) */}
+            <UnresolvedChip count={task.unresolvedRequests} />
           </div>
           {/* 두 줄 자르기는 글자에만 — h3에 두면 누르는 영역(hit-44)까지 잘린다 */}
           <h3 className="m-0 text-[15px] leading-[22px] font-bold [overflow-wrap:anywhere] phone:text-base phone:leading-6">

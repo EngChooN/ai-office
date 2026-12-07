@@ -38,6 +38,7 @@ import { ApprovalSummary } from './ApprovalSummary'
 import { AlwaysApproveButton } from './AutoApprove'
 import { ChatSearch, DeliveryLine, PlanNotice, ReplyBar, ReplyQuote, ReportCard, ReservationCards, StepReportCard, ReserveMenu, reservationInput, RoomCard, useBubbleMenu, useFindShortcut, useSearchHighlight } from './ChatExtras'
 import { firstUnread, roomKey, seenOf } from '@shared/chatUnread'
+import { RequestNote } from './roomWork/RequestNote'
 import { continuesRun } from '@shared/chatRun'
 import { DuoIcon, IconText } from '@/components/duo-icon'
 import { splitLeadingIcon } from '@shared/iconText'
@@ -871,6 +872,7 @@ const Bubble = memo(function Bubble({
         ) : (
           content
         )}
+        {isMe && m.linkedTask && <RequestNote message={m} />}
         {isMe && <DeliveryLine message={m} />}
       </div>
       {content === bubble && bubbleMenu.sheet}
