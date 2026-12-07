@@ -586,7 +586,7 @@ export function MessageList({
       </div>
       {isAway && (
         <div className="pointer-events-none absolute inset-x-0 z-[11] flex justify-center" style={{ bottom: 'calc(var(--foot-h, 0px) + 12px)' }}>
-          <button type="button" onClick={() => scroll.scrollToBottom(true)} className="lg-primary pointer-events-auto inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold max-md:min-h-12 max-md:text-sm">
+          <button type="button" onClick={() => scroll.scrollToBottom(true)} className="bg-primary text-primary-foreground pointer-events-auto inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold shadow-[0_4px_16px_rgba(0,0,0,.18)] max-md:min-h-12 max-md:text-sm">
             <ChevronDownIcon className="size-3.5" />
             {scroll.unread > 0 ? t('talk.newBelow', { count: scroll.unread > 99 ? '99+' : scroll.unread }) : t('common.toBottom')}
           </button>

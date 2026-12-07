@@ -27,6 +27,18 @@ setTimeout(() => {
     const waiting = Array.from({ length: waitingCount }, (_, i) => ({ id: `pw${i}`, text: i === 0 ? '끝나면 보내기 버튼도 유리로 바꿔 주세요' : `대기 메시지 ${i + 1}번`, room }))
     useOffice.setState((st) => ({ staff: st.staff.map((x) => (x.id === 's1' ? { ...x, status: 'working', progress: { state: 'working', text: '입력줄 유리 마무리', room: p.get('work') === '0' ? 'elsewhere' : room, queued: waitingCount, waiting } } : x)) }))
   }
+  // resv=N: 지금 방에 예약 카드 N건 (1 = 내일 9시 예약, 2 = + 놓친 반복 예약) — 입력줄 위 예약 카드 캡처용 (12-07 46절 A)
+  const resvCount = Number(p.get('resv') ?? 0)
+  if (resvCount > 0) {
+    const room = useOffice.getState().chatRoom ?? null
+    const at = Date.now() + 86_400_000
+    const base = { room, enabled: true, lastRunDate: null, sentCount: 0, createdAt: Date.now() }
+    const list = [
+      { ...base, id: 'pr0', kind: 'once' as const, text: '내일 아침 회의 자료 정리해서 올려 주세요', at },
+      { ...base, id: 'pr1', kind: 'repeat' as const, text: '오늘 한 일 요약해 주세요', time: '18:00', weekdays: [1, 2, 3, 4, 5], isMissed: true, missedAt: Date.now() - 3_600_000 },
+    ].slice(0, resvCount)
+    useOffice.setState({ chatReservations: list })
+  }
 }, 400)
 // click=글자1,글자2: 그 글자가 든 첫 버튼을 차례로 누른다 (회의 카드 열기·"더 보기" 같은 화면 안 상태 캡처용)
 p.get('click')

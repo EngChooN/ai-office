@@ -659,9 +659,9 @@ html[data-pcchip] .pc-header .pc-header-avatars { display: none; }
 
 /* 다크: 꽉 찬 파랑 바탕(bg-primary + text-primary-foreground — 주 버튼·개수·보내기)은 글자용 밝은 파랑 대신 진한 파랑 + 흰 글자(시안 .btn.primary·.count·.chat-send).
    점·진행 막대처럼 글자 없는 bg-primary는 밝은 파랑 그대로. 못 누르는 버튼은 버튼 자체 disabled 색을 따른다 */
-html[data-mode='dark'] .bg-primary.text-primary-foreground:not(:disabled, .bubble-me, .glass-send, .lg-primary) { background-color: var(--primary-fill); }
-html[data-mode='dark'] .bg-primary.text-primary-foreground:not(:disabled, .bubble-me, .glass-send, .lg-primary):hover { background-color: var(--primary-fill-hover); }
-html[data-mode='dark'] .bg-primary.text-primary-foreground:not(:disabled, .bubble-me, .glass-send, .lg-primary):active { background-color: var(--primary-fill-press); }
+html[data-mode='dark'] .bg-primary.text-primary-foreground:not(:disabled, .bubble-me, .glass-send) { background-color: var(--primary-fill); }
+html[data-mode='dark'] .bg-primary.text-primary-foreground:not(:disabled, .bubble-me, .glass-send):hover { background-color: var(--primary-fill-hover); }
+html[data-mode='dark'] .bg-primary.text-primary-foreground:not(:disabled, .bubble-me, .glass-send):active { background-color: var(--primary-fill-press); }
 
 /* ===== 창 머리 가운데 알약 (12-06 1·2단계 A안·나안: 다이나믹 아일랜드식) =====
    평소엔 작은 검은 알약, 알림이 오면 가운데에서 늘어난다. 밝은·어두운 화면 모두 검은 알약(애플 아일랜드처럼) */
@@ -839,7 +839,7 @@ html[data-mode='dark'] .bg-primary.text-primary-foreground:not(:disabled, .bubbl
 }
 .glass-field:is(button):hover:not(:disabled) { background: linear-gradient(160deg, rgba(255,255,255,.75), rgba(255,255,255,.4) 52%, rgba(255,255,255,.55)); }
 [data-mode='dark'] .glass-field:is(button):hover:not(:disabled) { background: linear-gradient(160deg, rgba(255,255,255,.28), rgba(255,255,255,.12) 52%, rgba(255,255,255,.2)); }
-/* 보내기 같은 주 버튼(.glass-send)·떠 있는 판 안 주 버튼(.lg-primary) = 파란 유리 (12-06 대표 지적 '전송 버튼 블러 효과가 없다').
+/* 보내기 같은 주 버튼(.glass-send) = 파란 유리(떠 있는 판 안 주 버튼 .lg-primary는 46절 A에서 평면으로 되돌려 삭제) (12-06 대표 지적 '전송 버튼 블러 효과가 없다').
    12-06 재지적('블러는 한거임??'): .88~.92는 뒤가 안 비쳐 단색으로 보였다 → 밝음 .68~.78·어둠 .54~.66으로 낮춰 뒤 글이 흐리게 비치게.
    대신 더 진한 파랑에서 골라 흰 바탕 위 가운데(아이콘·글자 자리) 흰색 대비 4.9 이상, 어두운 바탕 위 7 이상. 묽어 보이지 않게 위쪽 빛·가장자리는 조금 더 */
 :root {
@@ -857,7 +857,7 @@ html[data-mode='dark'] .bg-primary.text-primary-foreground:not(:disabled, .bubbl
   --lg-send-bg: linear-gradient(180deg, rgba(255,255,255,.16), rgba(255,255,255,0) 42%), linear-gradient(160deg, rgba(30,112,206,.4), rgba(23,101,193,.46) 55%, rgba(16,82,166,.54));
   --lg-send-bg-hover: linear-gradient(180deg, rgba(255,255,255,.14), rgba(255,255,255,0) 42%), linear-gradient(160deg, rgba(23,101,193,.5), rgba(18,87,171,.56) 55%, rgba(14,72,148,.64));
 }
-:is(.glass-send, .lg-primary):not(:disabled) {
+.glass-send:not(:disabled) {
   background: var(--lg-primary-bg);
   color: #fff;
   /* 흐림 3px 이상은 작은 버튼 뒤 글자를 아예 지워 '안 비친다'로 보인다(12-06 측정) → 2px로 글 모양이 흐리게 남게 */
@@ -865,12 +865,12 @@ html[data-mode='dark'] .bg-primary.text-primary-foreground:not(:disabled, .bubbl
   backdrop-filter: blur(2px) saturate(1.6);
   box-shadow: var(--lg-primary-edge);
 }
-:is(.glass-send, .lg-primary):not(:disabled):hover { background: var(--lg-primary-bg-hover); }
+.glass-send:not(:disabled):hover { background: var(--lg-primary-bg-hover); }
 .glass-send:not(:disabled) { background: var(--lg-send-bg); }
 .glass-send:not(:disabled):hover { background: var(--lg-send-bg-hover); }
 /* 꺼짐(입력칸 빔): ＋ 버튼(.glass-field)과 같은 유리 — 흐림까지 */
 .glass-send:disabled { background: var(--lg-bg); -webkit-backdrop-filter: var(--lg-blur); backdrop-filter: var(--lg-blur); box-shadow: var(--lg-edge); color: var(--text-3); opacity: 1; }
-/* 떠 있는 판(.lg-plate): 입력줄 위 대기·예약 카드, 쓰는 중 정보(답장·첨부·받는 사람), 연결 끊김 띠처럼 글이 많은 판.
+/* 떠 있는 판(.lg-plate): 쓰는 중 정보(답장·첨부·받는 사람), 예약 안내, 연결 끊김 띠처럼 입력줄에 붙은 글 많은 판. 대기·예약 카드는 평면(46절 A).
    글 뒤로 대화가 지나가도 읽히게 메뉴 유리(.glass-menu)처럼 덜 비치고 더 흐리게. 상태 색 기운은 --lg-tint로 위에 얹는다 */
 .lg-plate {
   background: linear-gradient(var(--lg-tint, transparent), var(--lg-tint, transparent)), var(--lg-menu-bg);
@@ -886,7 +886,7 @@ html[data-mode='dark'] .bg-primary.text-primary-foreground:not(:disabled, .bubbl
 /* 투명도 줄이기·대비 높이기·흐림 미지원: 판은 불투명, 파란 유리는 단색 파랑 */
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
   .lg-plate { background: linear-gradient(var(--lg-tint, transparent), var(--lg-tint, transparent)), var(--glass-solid); -webkit-backdrop-filter: none; backdrop-filter: none; }
-  :is(.glass-send, .lg-primary):not(:disabled), :is(.glass-send, .lg-primary):not(:disabled):hover { background: var(--primary-fill); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .glass-send:not(:disabled), .glass-send:not(:disabled):hover { background: var(--primary-fill); -webkit-backdrop-filter: none; backdrop-filter: none; }
   .glass-send:disabled { background: var(--glass-solid); -webkit-backdrop-filter: none; backdrop-filter: none; }
 }
 @media (prefers-reduced-transparency: reduce) and (min-width: 768px), (prefers-contrast: more) and (min-width: 768px) {
@@ -894,11 +894,11 @@ html[data-mode='dark'] .bg-primary.text-primary-foreground:not(:disabled, .bubbl
 }
 @media (prefers-contrast: more) {
   .lg-plate { box-shadow: inset 0 0 0 1.5px var(--text); }
-  :is(.glass-send, .lg-primary):not(:disabled) { box-shadow: inset 0 0 0 1.5px var(--text); }
+  .glass-send:not(:disabled) { box-shadow: inset 0 0 0 1.5px var(--text); }
 }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .lg-plate { background: linear-gradient(var(--lg-tint, transparent), var(--lg-tint, transparent)), var(--glass-solid); }
-  :is(.glass-send, .lg-primary):not(:disabled) { background: var(--primary-fill); }
+  .glass-send:not(:disabled) { background: var(--primary-fill); }
   .glass-send:disabled { background: var(--glass-solid); }
 }
 /* 떠 있는 입력줄: 받침 띠 없이 유리 입력칸·버튼만 대화 위에 뜬다 (12-06 대표 지적: 영역 흐림 띠 없애기) */
