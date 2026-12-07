@@ -689,7 +689,7 @@ export function ChatSearch({ room, onClose, onQuery }: { room: string | undefine
         />
       </SearchField>
       {scope === 'all' && query.trim() && (
-        <div className="glass-menu absolute inset-x-0 top-full z-20 mt-1 flex max-h-80 flex-col gap-1 overflow-y-auto rounded-2xl p-1">
+        <div className="glass-menu absolute inset-x-0 top-full z-20 mt-1 flex max-h-80 flex-col gap-1 overflow-y-auto rounded-(--r-menu) p-1">
           {hits.length === 0 && <span className="text-muted-foreground px-2 py-1 text-xs">{t('chat.search.none')}</span>}
           {hits.map((h) => (
             <button key={h.message.id} type="button" onClick={() => void goToMessage(h.message.id, h.message.room ?? null)} className="hover:bg-accent flex flex-col rounded-md px-2 py-1 text-left">
