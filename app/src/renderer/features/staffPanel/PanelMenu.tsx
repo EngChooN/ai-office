@@ -129,7 +129,7 @@ export function PanelMenu({
           <div
             role="menu"
             aria-label={t('v2staff.moreTitle', { name: staff.name })}
-            className="glass-menu text-popover-foreground absolute top-[calc(100%+4px)] right-0 z-30 flex w-[264px] flex-col rounded-(--r-in) p-1.5 phone:fixed phone:inset-x-0 phone:top-auto phone:bottom-0 phone:z-50 phone:w-full phone:rounded-t-(--r-card) phone:rounded-b-none phone:px-2 phone:pt-2 phone:pb-[max(2rem,env(safe-area-inset-bottom))]"
+            className="glass-menu text-popover-foreground absolute top-[calc(100%+4px)] right-0 z-30 flex w-[264px] flex-col rounded-(--r-menu) p-1.5 phone:fixed phone:inset-x-0 phone:top-auto phone:bottom-0 phone:z-50 phone:w-full phone:rounded-t-(--r-card) phone:rounded-b-none phone:px-2 phone:pt-2 phone:pb-[max(2rem,env(safe-area-inset-bottom))]"
           >
             <div aria-hidden className="mx-auto mb-2 hidden h-[5px] w-9 rounded-[3px] bg-(--grabber) phone:block" />
             <h2 className="mx-2 mb-2 hidden text-lg leading-[26px] font-bold phone:block">{t('v2staff.moreTitle', { name: staff.name })}</h2>

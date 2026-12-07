@@ -1182,7 +1182,7 @@ function Composer({ room, onSend, isDisabled = false, footRef }: { room: RoomInf
         />
       )}
       {isMentionOpen && (
-        <div ref={mentionListRef} id={`${inputId}-mentions`} role="listbox" className="glass-menu absolute bottom-full left-4 mb-1 flex max-h-80 min-w-56 flex-col overflow-y-auto rounded-xl p-1">
+        <div ref={mentionListRef} id={`${inputId}-mentions`} role="listbox" className="glass-menu absolute bottom-full left-4 mb-1 flex max-h-80 min-w-56 flex-col overflow-y-auto rounded-(--r-menu) p-1">
           {suggestions.map((g) => (
             <div key={g.kind} className="flex flex-col">
               <span className="text-muted-foreground px-2 pt-1 text-[10px]">{t(KIND_LABEL[g.kind])}</span>
@@ -1388,7 +1388,7 @@ function MenuSheet({ label, children, onClose, align = 'left' }: { label: string
         role="menu"
         aria-label={label}
         className={cn(
-          'glass-menu text-popover-foreground z-40 rounded-card p-1.5',
+          'glass-menu text-popover-foreground z-40 rounded-card md:rounded-(--r-menu) p-1.5',
           'md:absolute md:bottom-[calc(100%-4px)] md:w-[340px] md:max-w-[calc(100%-24px)]',
           align === 'left' ? 'md:left-3' : 'md:right-3',
           'max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:rounded-b-none max-md:px-2 max-md:pt-2 max-md:pb-[34px] max-md:before:mx-auto max-md:before:mb-2 max-md:before:block max-md:before:h-[5px] max-md:before:w-9 max-md:before:rounded-[3px] max-md:before:bg-(--grabber)',

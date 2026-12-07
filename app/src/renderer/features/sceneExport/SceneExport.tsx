@@ -75,7 +75,7 @@ function ExportPopover({ onClose }: { onClose: () => void }) {
   }
 
   return (
-    <div ref={ref} role="dialog" aria-label={t('export.title')} className="glass-menu lg-dark absolute top-full right-0 z-20 mt-2 flex w-80 flex-col gap-3 rounded-xl p-3 text-xs text-white">
+    <div ref={ref} role="dialog" aria-label={t('export.title')} className="glass-menu lg-dark absolute top-full right-0 z-20 mt-2 flex w-80 flex-col gap-3 rounded-(--r-menu) p-3 text-xs text-white">
       <div className="font-semibold">{t('export.title')}</div>
       <div role="radiogroup" className="grid grid-cols-2 gap-1 rounded-md border border-white/10 p-0.5">
         {(['png', 'gif'] as const).map((k) => (

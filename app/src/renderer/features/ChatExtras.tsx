@@ -165,7 +165,7 @@ function BubbleMenu({ message: m, isMe, canReply, menuRef }: { message: ChatMess
     })
   }
   return (
-    <div ref={menuRef} className={cn('glass-menu text-popover-foreground absolute -top-3 z-10 hidden w-max gap-0.5 whitespace-nowrap rounded-xl p-1 group-hover:flex group-focus-within:flex phone:hidden!', isMe ? 'left-0 -translate-x-2' : 'right-0 translate-x-2')}>
+    <div ref={menuRef} className={cn('glass-menu text-popover-foreground absolute -top-3 z-10 hidden w-max gap-0.5 whitespace-nowrap rounded-(--r-menu) p-1 group-hover:flex group-focus-within:flex phone:hidden!', isMe ? 'left-0 -translate-x-2' : 'right-0 translate-x-2')}>
       {canReply && (
         <button type="button" onClick={() => replyTo(m.id)} className="hover:bg-accent text-foreground flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px]">
           <ReplyIcon className="size-3" /> {t('chat.reply.action')}
@@ -502,7 +502,7 @@ export function ReserveMenu({ onPick, onSendNow, onClose }: { onPick: (p: Reserv
   return (
     <>
       <div aria-hidden className="fixed inset-0 z-30 bg-overlay md:hidden" />
-      <div ref={ref} role="menu" aria-label={t('talk.mode.reserve')} className="glass-menu text-popover-foreground absolute right-4 bottom-full z-20 mb-1 flex w-72 flex-col gap-1 rounded-xl p-1.5 text-sm max-md:fixed max-md:inset-x-0 max-md:top-auto max-md:bottom-0 max-md:z-40 max-md:mb-0 max-md:max-h-[80dvh] max-md:w-auto max-md:overflow-y-auto max-md:rounded-t-card max-md:rounded-b-none max-md:px-3 max-md:pt-2 max-md:pb-[34px] max-md:text-base max-md:before:mx-auto max-md:before:mb-2 max-md:before:block max-md:before:h-[5px] max-md:before:w-9 max-md:before:shrink-0 max-md:before:rounded-[3px] max-md:before:bg-(--grabber)">
+      <div ref={ref} role="menu" aria-label={t('talk.mode.reserve')} className="glass-menu text-popover-foreground absolute right-4 bottom-full z-20 mb-1 flex w-72 flex-col gap-1 rounded-(--r-menu) p-1.5 text-sm max-md:fixed max-md:inset-x-0 max-md:top-auto max-md:bottom-0 max-md:z-40 max-md:mb-0 max-md:max-h-[80dvh] max-md:w-auto max-md:overflow-y-auto max-md:rounded-t-card max-md:rounded-b-none max-md:px-3 max-md:pt-2 max-md:pb-[34px] max-md:text-base max-md:before:mx-auto max-md:before:mb-2 max-md:before:block max-md:before:h-[5px] max-md:before:w-9 max-md:before:shrink-0 max-md:before:rounded-[3px] max-md:before:bg-(--grabber)">
         <button type="button" onClick={onSendNow} className="hover:bg-accent flex justify-between rounded px-2 py-1 text-left max-md:min-h-12 max-md:items-center">
           <span>➤ {t('chat.reserve.sendNow')}</span>
           <span className="text-muted-foreground text-[11px]">Enter</span>

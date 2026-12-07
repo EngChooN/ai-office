@@ -489,14 +489,14 @@ function CardMenu({ task, state, onClose }: { task: Task; state: 'open' | 'close
   return (
     <>
       {/* PC: 카드 위 떠 있는 메뉴 */}
-      <div ref={popRef} role="menu" aria-label={t('wk.menu.label')} data-state={state} className="mo-menu origin-top-right absolute top-12 right-1 z-30 flex w-[232px] flex-col rounded-(--r-card) glass-menu text-popover-foreground p-1.5 phone:hidden">
+      <div ref={popRef} role="menu" aria-label={t('wk.menu.label')} data-state={state} className="mo-menu origin-top-right absolute top-12 right-1 z-30 flex w-[232px] flex-col rounded-(--r-menu) glass-menu text-popover-foreground p-1.5 phone:hidden">
         <div className="relative">
           <button type="button" role="menuitem" aria-haspopup="menu" aria-expanded={isSubOpen} onClick={() => setIsSubOpen((v) => !v)} className={cn(itemClass, isSubOpen && 'bg-(--fill) font-semibold')}>
             <span className="min-w-0 flex-1">{t('wk.menu.move')}</span>
             <ChevronRightIcon className="size-4" />
           </button>
           {isSubOpen && (
-            <div role="menu" aria-label={t('wk.menu.move')} className="absolute -top-1.5 right-[calc(100%+10px)] flex w-[184px] flex-col rounded-(--r-card) glass-menu text-popover-foreground p-1.5">
+            <div role="menu" aria-label={t('wk.menu.move')} className="absolute -top-1.5 right-[calc(100%+10px)] flex w-[184px] flex-col rounded-(--r-menu) glass-menu text-popover-foreground p-1.5">
               {moveItems}
             </div>
           )}
