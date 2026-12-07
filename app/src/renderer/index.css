@@ -1118,6 +1118,9 @@ html[data-layout='phone'] .mo-overlay[data-state='open'] { animation-duration: v
 html[data-layout='phone'] .mo-overlay[data-state='closed'] { animation-duration: var(--dur-sheet-out); }
 html[data-layout='phone'] .mo-dialog[data-state='open'] { animation: mo-up-in var(--dur-sheet-in) var(--ease-out); }
 html[data-layout='phone'] .mo-dialog[data-state='closed'] { animation: mo-up-out var(--dur-sheet-out) var(--ease-in) forwards; }
+/* 폰에서도 가운데 작은 확인 창(51절 그만두기·지우기, roomWork/tidy.tsx)은 시트처럼 올라오지 않고 제자리에서 커진다 */
+html[data-layout='phone'] .mo-dialog.mo-alert[data-state='open'] { animation: mo-zoom-in var(--dur-dialog-in) var(--ease-out); }
+html[data-layout='phone'] .mo-dialog.mo-alert[data-state='closed'] { animation: mo-zoom-out var(--dur-dialog-out) var(--ease-in) forwards; }
 
 /* 3·4 미트볼 메뉴: 버튼 쪽(transform-origin은 PopMenu가 넣는다)에서 펼쳐짐 */
 .mo-menu[data-state='open'] { animation: mo-zoom-in var(--dur-menu-in) var(--ease-out); }

@@ -178,6 +178,9 @@ export const V2_METHODS: Record<OfficeMethod, MethodSpec> = {
   moveTaskRequest: R('n s s?'),
   resumePlan: R('s'),
   quitPlan: R('s'),
+  quitTask: R('s'),
+  quitTasks: R('S'),
+  reopenQuitTasks: R('S'),
   reviewPlan: R('s b s'),
   answerQuestion: R('s o'),
   // 자동결재: 휴대폰에서도 'N시간' 켜기·끄기 (기획서 — 대표가 밖에서 켜 두고 잠들 수 있게). 매일 시간대는 office가 막는다

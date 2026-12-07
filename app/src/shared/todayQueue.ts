@@ -52,7 +52,8 @@ export function pendingQueue({ staff, tasks, runs, meetings, isPractice }: Queue
     if (s.kind === 'external' && s.status === 'waiting' && s.approvals.length === 0) items.push({ kind: 'external', key: `ext:${s.id}`, since: s.statusSince || 0, staffId: s.id, staff: s })
   }
   for (const tk of tasks) {
-    if (tk.plan?.status === 'waiting') items.push({ kind: 'plan', key: `plan:${tk.id}`, since: tk.plan.proposedAt || tk.updatedAt, staffId: tk.assigneeId, task: tk })
+    // 그만둔(완료로 닫힌) 기획안은 확인할 것이 아니다 (51절 quitTask)
+    if (tk.plan?.status === 'waiting' && tk.status !== 'done') items.push({ kind: 'plan', key: `plan:${tk.id}`, since: tk.plan.proposedAt || tk.updatedAt, staffId: tk.assigneeId, task: tk })
     if (tk.status === 'review') items.push({ kind: 'review', key: `review:${tk.id}`, since: tk.work?.waitingSince || tk.updatedAt, staffId: tk.assigneeId, task: tk })
     // 보드 '실패' 칩과 같은 조건 (WorkStatusChips FailedChip)
     if (tk.failure && tk.status === 'todo') items.push({ kind: 'failed', key: `failed:${tk.id}`, since: tk.failure.at || tk.updatedAt, staffId: tk.assigneeId, task: tk })

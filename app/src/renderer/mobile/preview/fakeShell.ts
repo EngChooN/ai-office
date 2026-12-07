@@ -391,7 +391,7 @@ if (params.get('wide') === '1') {
 if (params.get('rw') === '1') chat.unshift({ id: 100, ts: now - 26 * 3600_000, from: 'me', text: '사무실만 봐도 일이 보이도록 네 가지 움직임을 만들어 주세요.' } as ChatMessage)
 
 // ?rh=1: '이 방의 업무' 전체 기록 + 추가·수정 요청 (dev-reference 49절 A안, 예시 데이터 room-history/brief.md) — 방 '클로드 오피스 전담 랩'(lab:lab1, 리더 정리드)
-// 진행 중 3 (큰 일 1·작은 일 2, 확인 기다림 카드엔 반영 안 된 요청 1) · 끝난 업무 4 (큰 일 2 — 하나는 그만둠, 작은 일 2) · 30일 넘은 12개('더 보기').
+// 진행 중 3 (큰 일 1·작은 일 2, 확인 기다림 카드엔 반영 안 된 요청 1) · 시작 전 5 (9~30일 전 4·2일 전 1) · 끝난 업무 4 (큰 일 2 — 하나는 그만둠, 작은 일 2) · 30일 넘은 12개('더 보기').
 // 일하는 중 보낸 대표 말풍선(1200·1211·1212·1221)엔 linkedTask. 여는 법: ?rh=1 (방을 따로 안 고르면 main.ts가 이 방을 연다) · card=rh1이면 그 카드 상세
 const RH_ROOM = 'lab:lab1'
 if (params.get('rh') === '1') {
@@ -500,7 +500,19 @@ if (params.get('rh') === '1') {
     const at = now - (35 + i * 4) * day
     return base(`rho${i}`, title, `${title} 부탁해요.`, 'done', at, at + hr, { room: RH_ROOM, result: '마쳤어요.', history: hist(['queued', at], ['working', at + min], ['done', at + hr]) })
   })
-  snapshot.tasks = [rh1, ...rh1Kids, rh2, rh3, rh4, ...rh4Kids, rh5, rh6, rh7, ...rh7Kids, ...olds].map(normalizeRequests)
+  // 시작 전 5개 — 9~30일째 손 안 댄 4개(그만두기·되돌리기·지우기 확인용) + 2일 전 1개
+  const todos: [string, number, string | null][] = [
+    ['지난주 회의록 정리', 9, 's1'],
+    ['소개 페이지 문구 다듬기', 14, null],
+    ['설문 결과 표로 만들기', 21, 's1'],
+    ['로고 후보 3개 그려 보기', 30, null],
+    ['방 이름 바꾸기 버튼 위치', 2, 's1'],
+  ]
+  const idle = todos.map(([title, ago, who], i) => {
+    const at = now - ago * day
+    return base(`rht${i}`, title, `${title} 부탁해요.`, 'todo', at, at, { room: RH_ROOM, assigneeId: who, history: hist(['queued', at]) })
+  })
+  snapshot.tasks = [rh1, ...rh1Kids, rh2, rh3, rh4, ...rh4Kids, rh5, rh6, rh7, ...rh7Kids, ...idle, ...olds].map(normalizeRequests)
 
   const at = (id: number, ts: number, from: string, text: string, extra?: Partial<ChatMessage>) => ({ id, ts, from, room: RH_ROOM, text, ...extra }) as ChatMessage
   const linked = (taskId: string, n: number, kind: 'add' | 'change') => ({ linkedTask: { taskId, requestId: `${taskId}:r${n}`, kind } })
@@ -924,6 +936,26 @@ const editPlan = (id: string, edit: (card: OfficeSnapshot['tasks'][number], kids
   pushSnapshot()
 }
 
+/** quitTask 한 장: 그만두기 전 카드(+하위)를 quitSaved에 담아 두고(되돌리기용) 닫는다. 하위 카드·끝난 카드·없는 id는 false, 화면 갱신은 부르는 쪽에서 */
+const quitSaved = new Map<string, OfficeSnapshot['tasks']>()
+const quitOne = (id: string) => {
+  const card = snapshot.tasks.find((x) => x.id === id)
+  if (!card || card.parentId || card.status === 'done') return false
+  quitSaved.set(id, snapshot.tasks.filter((x) => x.id === id || x.parentId === id).map((x) => ({ ...x, plan: x.plan && { ...x.plan } })))
+  if (card.plan?.status === 'approved') {
+    void impl.quitPlan(id as never)
+    return true
+  }
+  const at = Date.now()
+  const line = t(card.plan ? 'officeMsg.planQuitResult' : ('officeMsg.taskQuitResult' as never))
+  snapshot.tasks = snapshot.tasks.map((x) =>
+    x.id === id ? { ...x, status: 'done', result: [line, x.result].filter(Boolean).join('\n'), failure: undefined, updatedAt: at, ...(x.plan ? { plan: { ...x.plan, quitAt: at } } : {}) } : x,
+  )
+  const s = card.status === 'doing' ? staff.find((x) => x.id === card.assigneeId) : undefined
+  if (s) Object.assign(s, { status: 'idle', activity: '', approvals: [], statusSince: at })
+  return true
+}
+
 // ?rw=1&rwq=1: 같은 기획을 그만둔 뒤 — 업무 보드·오늘의 업무·일일 보고·'이 방의 업무'의 회색 '그만둠' 확인용
 const presetQuit = () => {
   if (params.get('rw') === '1' && params.get('rwq') === '1') void impl.quitPlan('rw' as never)
@@ -978,6 +1010,27 @@ const impl: Record<string, (...args: never[]) => unknown> = {
         k.updatedAt = at
       }
     }),
+  // '이 방의 업무' 안 하는 업무 그만두기: PC quitTask처럼 맨 위 카드만, 승인된 기획(진행·시작 전)은 quitPlan과 같게, 그 밖은 '(그만둠)' 줄 달고 끝냄
+  quitTask: (id: string) => quitOne(id) && (pushSnapshot(), true),
+  quitTasks: (ids: string[]) => {
+    const n = ids.filter((id) => quitOne(id)).length
+    if (n) pushSnapshot()
+    return n
+  },
+  // 방금 그만둔 카드(+하위)를 그만두기 전 모습으로 — 진행 중이던 건 시작 전으로
+  reopenQuitTasks: (ids: string[]) => {
+    let n = 0
+    for (const id of ids) {
+      const saved = quitSaved.get(id)
+      if (!saved) continue
+      quitSaved.delete(id)
+      const back = new Map(saved.map((x) => [x.id, x.status === 'doing' ? { ...x, status: 'todo' as const } : x]))
+      snapshot.tasks = snapshot.tasks.map((x) => back.get(x.id) ?? x)
+      n++
+    }
+    if (n) pushSnapshot()
+    return n
+  },
   secretaryResume: (id: number) => {
     const sec = snapshot.secretary!
     snapshot.secretary = { ...sec, isBusy: true, messages: sec.messages.map((m) => (m.id === id && m.resume ? { ...m, resume: { ...m.resume, used: true } } : m)) }

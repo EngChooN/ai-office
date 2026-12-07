@@ -8,7 +8,6 @@ export default {
   // 오른쪽 칸 '이 방의 직원' (12-07 대표): 머리 'n명 · 일하는 중 k', 줄 = 얼굴·이름·리더·상태, 누르면 직원 패널
   'talk.people.title': { ko: '이 방의 직원', en: 'Staff in this room', ja: 'このルームのスタッフ', zh: '本群员工' },
   'talk.people.working': { ko: '일하는 중 {count}', en: '{count} working', ja: '作業中 {count}', zh: '工作中 {count}' },
-  'talk.people.all': { ko: '모두 보기 {count}명 ›', en: 'Show all {count} ›', ja: 'すべて見る {count}人 ›', zh: '查看全部 {count} 人 ›' },
   'talk.people.empty': { ko: '아직 이 방에 직원이 없어요', en: 'No staff in this room yet', ja: 'まだこのルームにスタッフがいません', zh: '本群还没有员工' },
   'talk.me': { ko: '대표', en: 'You', ja: '代表', zh: '我' },
   'talk.lead': { ko: '리더', en: 'Leader', ja: 'リーダー', zh: '负责人' },
@@ -106,10 +105,7 @@ export default {
   // 멈추기·그만두기 (12-05 대표 결정 B안)
   'talk.work.stop': { ko: '멈추기', en: 'Pause', ja: '止める', zh: '暂停' },
   'talk.work.quit': { ko: '그만두기', en: 'Stop for good', ja: 'やめる', zh: '放弃' },
-  'talk.work.quitTitle': { ko: '이 업무를 그만둘까요?', en: 'Stop this work for good?', ja: 'この業務をやめますか？', zh: '要放弃这项任务吗？' },
-  'talk.work.quitDesc': { ko: '남은 업무는 더 진행하지 않아요. 대화 기록·결과물은 남아요.', en: "The remaining tasks won't go ahead. Chat history and results are kept.", ja: '残りの業務はこれ以上進めません。会話の記録・成果物は残ります。', zh: '剩下的任务不再进行。聊天记录和成果会保留。' },
   'talk.work.toastStopped': { ko: '기획을 멈췄어요', en: 'Plan paused', ja: '企画を止めました', zh: '规划已暂停' },
-  'talk.work.toastQuit': { ko: '기획을 그만뒀어요', en: 'Plan stopped for good', ja: '企画をやめました', zh: '规划已放弃' },
   // 업무 개요 (12-05 대표 결정)
   'talk.work.overview': { ko: '업무 개요', en: 'Overview', ja: '業務の概要', zh: '任务概要' },
   'talk.work.ovSummary': { ko: '한 줄 요약', en: 'In one line', ja: '一行要約', zh: '一句话总结' },

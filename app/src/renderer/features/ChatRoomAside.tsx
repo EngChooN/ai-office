@@ -7,7 +7,7 @@ import { chatRoomMembers, type ChatRoomInfo } from '@shared/chatRooms'
 import { roomKey } from '@shared/chatUnread'
 import { isShownWorking } from '@shared/delegation'
 import { countsAsStaff } from '@shared/quickChat'
-import type { RoomTaskState } from '@shared/roomWork'
+import { isStaleItem, type RoomTaskState } from '@shared/roomWork'
 import { t } from '@shared/i18n'
 import { Avatar } from './StaffCard'
 import { byShownStatus } from './chatRoomHooks'
@@ -15,21 +15,19 @@ import { statusMetaOf } from './status'
 import { MoreLink, Pane, PaneHead } from './talkKit'
 import { useRoomWork, useRoomWorkList } from './roomWork/controls'
 import { DetailBack, RoomWorkDetail } from './roomWork/RoomWorkDetail'
-import { RoomWorkListView } from './roomWork/RoomWorkListView'
+import { RoomWorkHead, RoomWorkListView } from './roomWork/RoomWorkListView'
 import { RoomWorkSheet, useRoomWorkNav } from './roomWork/RoomWorkSheet'
 import { StateMark } from './roomWork/parts'
+import { TidyHead } from './roomWork/tidy'
 
 export { QuitChip, useRoomWork } from './roomWork/controls'
 
-// 대화방 오른쪽 칸(대화 폭 1100+ 280): '이 방의 업무' + 띠 아래 '이 방의 직원'(12-07 대표), 그 아래 폭에서는 방 머리 밑 진행 요약 줄을
+// 대화방 오른쪽 칸(대화 폭 1100+ 280): 위 '이 방의 업무' 칸 + 굵은 띠 아래 '이 방의 직원' 칸, 각자 스크롤(51절 추가 12-07 대표), 그 아래 폭에서는 방 머리 밑 진행 요약 줄을
 // 누르면 같은 목록이 시트로. 49절 A안(12-07 대표 확정, 시안 room-history/a.html): 이 방의 모든 업무(기획 있는 큰 일 + 대화로 시킨 작은 일) —
 // 지금 하는 일 위, 지난 업무(30일, 날짜별) 아래 + 더 보기. 줄을 누르면 같은 칸 안에서 상세(roomWork/RoomWorkDetail), ‹로 뒤로.
 // 목록 계산은 shared/roomWork.ts roomWorkList
 
 type RoomInfo = ChatRoomInfo<Team, Lab, ChatGroup>
-
-/** '이 방의 직원'에 펼쳐 두는 사람 수 — 넘으면 '모두 보기 n명 ›' */
-const PEOPLE_MAX = 6
 
 /** 이 방의 직원 전부 (전체 방은 고용 직원 모두 — 방 머리 '직원 n명'과 같은 수), 일하는 사람 먼저 */
 function useRoomStaff(room: RoomInfo | undefined): Staff[] {
@@ -41,22 +39,19 @@ function useRoomStaff(room: RoomInfo | undefined): Staff[] {
 }
 
 /**
- * '이 방의 직원 n명 · 일하는 중 k' 머리 + 줄(얼굴·이름·리더·상태 점+글). 누르면 그 직원 패널.
- * 오른쪽 칸과 요약 줄 펼침이 같이 쓴다 — PEOPLE_MAX명이 넘으면 '모두 보기'로 펼친다
+ * 이 방의 직원 (51절 추가, 시안 aside-split.html): 옆 칸 아래 칸이면 머리 '이 방의 직원 n · 일하는 중 k'는 붙어 있고 줄만 따로 스크롤(칸 높이의 최대 38%, 위 업무 칸과 굵은 띠로 나뉨),
+ * 폰 시트의 직원 탭이면(isTab) '일하는 중 n명' 한 줄 + 줄. 줄: 얼굴·이름·리더·상태 점+글, 누르면 그 직원 패널
  */
-function RoomPeople({ room, people }: { room: RoomInfo | undefined; people: Staff[] }) {
+function RoomPeople({ room, people, isTab }: { room: RoomInfo | undefined; people: Staff[]; isTab?: boolean }) {
   const select = useOffice((s) => s.select)
-  const [isAll, setIsAll] = useState(false)
   const working = people.filter(isShownWorking).length
-  const shown = isAll ? people : people.slice(0, PEOPLE_MAX)
-  return (
-    <section aria-label={t('talk.people.title')} className="border-line border-t">
-      <PaneHead className="pt-3" title={t('talk.people.title')} count={people.length} right={working > 0 ? <span className="text-muted-foreground text-xs">{t('talk.people.working', { count: working })}</span> : undefined} />
-      {people.length === 0 && <p className="text-muted-foreground m-0 px-4 pt-1 pb-3 text-sm">{t('talk.people.empty')}</p>}
-      {shown.map((s) => {
+  const rows = (
+    <>
+      {people.length === 0 && <p className="text-muted-foreground m-0 px-4 pt-1 pb-3 text-sm max-md:text-base">{t('talk.people.empty')}</p>}
+      {people.map((s) => {
         const meta = statusMetaOf(s)
         return (
-          <button key={s.id} type="button" onClick={() => select(s.id)} className="hover:bg-fill flex min-h-11 w-full items-center gap-2.5 px-4 py-1.5 text-left max-md:min-h-12">
+          <button key={s.id} type="button" onClick={() => select(s.id)} className="hover:bg-fill flex min-h-11 w-full items-center gap-2.5 px-4 py-1.5 text-left max-md:min-h-[52px]">
             <Avatar avatar={s.avatar} name={s.name} teamId={s.teamId} className="size-7 shrink-0 rounded-full" />
             <span className="flex min-w-0 flex-1 flex-col">
               <span className="flex min-w-0 items-center gap-1.5">
@@ -71,11 +66,19 @@ function RoomPeople({ room, people }: { room: RoomInfo | undefined; people: Staf
           </button>
         )
       })}
-      {people.length > PEOPLE_MAX && (
-        <div className="px-4 pb-1">
-          <MoreLink onClick={() => setIsAll((v) => !v)}>{isAll ? t('talk.list.less') : t('talk.people.all', { count: people.length })}</MoreLink>
-        </div>
-      )}
+    </>
+  )
+  if (isTab)
+    return (
+      <section aria-label={t('talk.people.title')} className="pb-2">
+        {working > 0 && <div className="text-muted-foreground px-4 pt-2 pb-0.5 text-xs font-semibold max-md:text-sm">{t('rh.people.working', { count: working })}</div>}
+        {rows}
+      </section>
+    )
+  return (
+    <section aria-label={t('talk.people.title')} className="border-background flex max-h-[38%] shrink-0 flex-col border-t-[6px] dark:border-black">
+      <PaneHead className="pt-3.5" title={t('talk.people.title')} count={people.length} right={working > 0 ? <span className="text-muted-foreground text-xs">{t('talk.people.working', { count: working })}</span> : undefined} />
+      <div className="min-h-0 overflow-y-auto pb-2.5 [scrollbar-width:thin]">{rows}</div>
     </section>
   )
 }
@@ -102,26 +105,33 @@ export function ChatRoomAside({ room: info, className }: { room: RoomInfo | unde
   // 목록 ↔ 상세를 바꾸면 맨 위부터 (칸 전체가 스크롤된다)
   useEffect(() => {
     boxRef.current?.scrollTo({ top: 0 })
-  }, [nav.openId])
+  }, [nav.openId, !!nav.picked, nav.tab])
   return (
     <Pane as="aside" label={t('talk.work.title')} className={cn('flex min-h-0 flex-col', className)}>
+      {/* 위 '이 방의 업무' 칸 (자체 스크롤) — 상세·고르기 모드도 이 칸 안에서만 바뀐다 */}
       <div ref={boxRef} className="flex min-h-0 flex-1 flex-col overflow-y-auto">
         {nav.openId ? (
           <>
             <DetailBack onBack={nav.back} />
-            <RoomWorkDetail room={room} taskId={nav.openId} />
+            <RoomWorkDetail room={room} taskId={nav.openId} onBack={nav.back} />
+          </>
+        ) : nav.picked ? (
+          <>
+            <TidyHead onCancel={nav.endTidy} />
+            <RoomWorkListView list={list} nav={nav} />
           </>
         ) : (
           <>
-            <PaneHead title={t('talk.work.title')} />
-            <RoomWorkListView list={list} pastAll={nav.pastAll} onOpen={nav.open} onMore={nav.toggleMore} />
+            <RoomWorkHead nav={nav} count={list.current.length} title={<h2 className="m-0 text-[17px] leading-6 font-bold">{t('talk.work.title')}</h2>} />
+            <RoomWorkListView list={list} nav={nav} />
             <div className="border-line flex flex-col items-start border-t px-4 pt-1 pb-2">
               <MoreLink onClick={() => setView('inbox')}>{t('talk.work.inbox')}</MoreLink>
             </div>
-            <RoomPeople room={info} people={people} />
           </>
         )}
       </div>
+      {/* 아래 '이 방의 직원' 칸 — 업무가 길어도 늘 보인다 */}
+      <RoomPeople room={info} people={people} />
     </Pane>
   )
 }
@@ -131,7 +141,8 @@ const MARK_ORDER: RoomTaskState[] = ['failed', 'review', 'waiting', 'working', '
 const MARK_MAX = 3
 
 /**
- * 방 머리 밑 진행 요약 줄 (대화 폭 1100 미만, 시안 a.html .sumline): 상태 동그라미 + '업무 n개 진행 중 · …' + 둘째 줄 파랑 '추가·수정 요청 n개 반영 전'.
+ * 방 머리 밑 진행 요약 줄 (대화 폭 1100 미만, 시안 a.html .sumline): 상태 동그라미 + '업무 n개 진행 중 · …' + 둘째 줄 파랑 '추가·수정 요청 n개 반영 전'
+ * (없으면 노랑 '오래 그대로인 일 n개').
  * 기다리는 결재·멈춘 일·확인 대기가 있으면 노랑, 아니면 흰색. 누르면 '이 방의 업무' 시트(목록 → 상세)와 그 아래 '이 방의 직원'
  */
 export function RoomSummaryLine({ room: info }: { room: RoomInfo | undefined }) {
@@ -148,6 +159,8 @@ export function RoomSummaryLine({ room: info }: { room: RoomInfo | undefined }) 
   const review = current.filter((x) => x.state === 'review').length
   const isPaused = !!work?.paused
   const unresolved = current.reduce((n, x) => n + (x.state === 'review' ? 0 : x.requests.unresolved), 0)
+  // 둘째 줄: 반영 전 요청이 더 급하다 — 없을 때만 '오래 그대로인 일 n개'(51절)
+  const stale = unresolved > 0 ? 0 : current.filter((x) => isStaleItem(x, Date.now())).length
   const isCalm = pending === 0 && failed === 0 && !isPaused && review === 0
   const marks = MARK_ORDER.filter((s) => current.some((x) => x.state === s)).slice(0, MARK_MAX)
   const text =
@@ -184,10 +197,11 @@ export function RoomSummaryLine({ room: info }: { room: RoomInfo | undefined }) 
         <span className="flex min-w-0 flex-1 flex-col">
           <span className="line-clamp-2 text-[13px] leading-5 font-bold [overflow-wrap:anywhere] max-md:text-[15px]">{text}</span>
           {unresolved > 0 && <span className="text-primary truncate text-xs leading-[18px] font-semibold max-md:text-sm">{t('rh.aside.sum.unresolved', { count: unresolved })}</span>}
+          {stale > 0 && <span className="text-wait truncate text-xs leading-[18px] font-semibold max-md:text-sm">{t('rh.aside.sum.stale', { count: stale })}</span>}
         </span>
         {canOpen && <ChevronRightIcon aria-hidden className="size-4 shrink-0 opacity-70" />}
       </button>
-      {canOpen && <RoomWorkSheet room={room} open={isOpen} onClose={() => setIsOpen(false)} people={<RoomPeople room={info} people={people} />} />}
+      {canOpen && <RoomWorkSheet room={room} open={isOpen} onClose={() => setIsOpen(false)} staffCount={people.length} people={<RoomPeople room={info} people={people} isTab />} />}
     </div>
   )
 }

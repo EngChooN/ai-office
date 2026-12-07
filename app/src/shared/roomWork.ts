@@ -242,6 +242,12 @@ export interface RoomWorkList {
   olderCount: number
 }
 
+/** '오래 그대로' 기준 (51절): 시작 전 업무가 이보다 오래 손대지 않았으면 목록 위 안내 줄·노랑 날짜로 정리를 권한다 */
+export const STALE_MS = 7 * 24 * 60 * 60 * 1000
+
+/** 지금 하는 일 가운데 시작 전(queued)으로 STALE_MS 넘게 그대로인 줄 */
+export const isStaleItem = (it: Pick<RoomWorkItem, 'state' | 'updatedAt'>, now: number) => it.state === 'queued' && now - it.updatedAt > STALE_MS
+
 /** 끝난 시각: 단계 기록에서 완료(done)의 마지막 시각, 없으면 updatedAt */
 export function taskEndedAt(t: Pick<Task, 'updatedAt'> & Partial<Pick<Task, 'history'>>): number {
   const h = t.history ?? []

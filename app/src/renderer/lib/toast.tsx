@@ -11,7 +11,7 @@ import { EXIT_MS, useHeld } from '@/lib/motion'
 const TOAST_MS = 4000
 
 /** 이 알림이 저절로 닫히기까지의 시간(ms). 오류는 null = 닫을 때까지 남는다 */
-export const toastAutoCloseMs = (toast: Pick<ToastInput, 'kind'>): number | null => (toast.kind === 'err' ? null : TOAST_MS)
+export const toastAutoCloseMs = (toast: Pick<ToastInput, 'kind' | 'ms'>): number | null => (toast.kind === 'err' ? null : (toast.ms ?? TOAST_MS))
 
 export interface ToastAction {
   label: string
@@ -26,6 +26,8 @@ export interface ToastInput {
   actions?: ToastAction[]
   /** 이 알림이 가리키는 업무 카드 — 알림을 누르면 그 카드를 연다 */
   taskId?: string
+  /** 저절로 닫히기까지 시간(ms) — 없으면 4초 ([되돌리기]처럼 누를 틈이 더 필요한 알림) */
+  ms?: number
 }
 
 interface ToastItem extends ToastInput {
@@ -93,7 +95,7 @@ export function ToastHost() {
   const isPhone = useLayout() === 'phone'
   if (!isPhone) return null
   return (
-    <div {...pauseHandlers} className="pointer-events-none fixed inset-x-0 top-[calc(env(safe-area-inset-top,0px)+8px)] z-[100] flex justify-center px-3 *:pointer-events-auto">
+    <div {...pauseHandlers} data-toast-host className="pointer-events-none fixed inset-x-0 top-[calc(env(safe-area-inset-top,0px)+8px)] z-[100] flex justify-center px-3 *:pointer-events-auto">
       <IslandView variant="phone" note={note} />
     </div>
   )
@@ -105,7 +107,8 @@ export function ToastHost() {
 export function Island() {
   const note = useIslandNote()
   return (
-    <div {...pauseHandlers} className="absolute top-1.5 left-1/2 z-[100] flex -translate-x-1/2 justify-center [-webkit-app-region:no-drag]">
+    // 창(Dialog)이 열려 바탕이 눌리지 않을 때도 알림 버튼([되돌리기] 등)은 눌리게 (pointer-events-auto, 창 쪽은 components/ui/dialog.tsx)
+    <div {...pauseHandlers} data-toast-host className="pointer-events-auto absolute top-1.5 left-1/2 z-[100] flex -translate-x-1/2 justify-center [-webkit-app-region:no-drag]">
       <IslandView variant="pc" note={note} />
     </div>
   )

@@ -143,23 +143,23 @@ export function ActionPill({ action, isLocked, onPress }: { action: RoomRowActio
 }
 
 /**
- * [멈추기](stopTask — 기획이면 기획 전체)·[그만두기](quitPlan) 누르기.
+ * [멈추기](stopTask — 기획이면 기획 전체) 누르기. [그만두기]는 51절 확인 창(tidy.tsx runTidy → quitTasks)으로 옮겼다.
  * 누르면 잠그고, 실패하면 풀고, 성공하면 상태가 바뀔 때까지 잠가 둔다 (useActionLock과 같은 방식)
  */
 const UNLOCK_MS = 5000
 export function useStopControls(taskId: string, title: string, sig: string) {
-  const [busy, setBusy] = useState<'stop' | 'quit' | null>(null)
+  const [busy, setBusy] = useState<'stop' | null>(null)
   useEffect(() => setBusy(null), [taskId, sig])
-  const run = async (kind: 'stop' | 'quit') => {
+  const stop = async () => {
     if (busy) return
-    setBusy(kind)
-    const ok = await runWork(title, () => (kind === 'stop' ? window.office.stopTask(taskId) : window.office.quitPlan(taskId)).then(() => true))
+    setBusy('stop')
+    const ok = await runWork(title, () => window.office.stopTask(taskId).then(() => true))
     if (!ok) return setBusy(null)
-    showToast({ kind: 'ok', title: t(kind === 'stop' ? 'talk.work.toastStopped' : 'talk.work.toastQuit'), desc: title })
+    showToast({ kind: 'ok', title: t('talk.work.toastStopped'), desc: title })
     // 본체가 할 일이 없어 상태가 그대로면(화면이 낡았던 경우) 버튼이 잠긴 채 남지 않게 잠시 뒤 푼다
     setTimeout(() => setBusy(null), UNLOCK_MS)
   }
-  return { busy, stop: () => void run('stop'), quit: () => void run('quit') }
+  return { busy, stop: () => void stop() }
 }
 
 /**

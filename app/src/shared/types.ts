@@ -1669,6 +1669,12 @@ export interface OfficeApi {
   resumePlan(taskId: string): Promise<void>
   /** 승인된 기획을 그만둔다: 진행 중인 일을 멈추고 남은 하위 업무와 기획을 닫는다 (대화 기록·결과물은 남는다) */
   quitPlan(taskId: string): Promise<void>
+  /** 업무 카드 하나를 그만둔다 (진행 중이면 멈추고 '그만둠'으로 닫음, 승인된 기획은 quitPlan과 같음). 하위 카드·완료·없는 카드면 false */
+  quitTask(taskId: string): Promise<boolean>
+  /** 여러 카드를 한꺼번에 그만둔다 (quitTask와 같은 규칙, 안내는 방마다 한 줄) — 닫은 수 */
+  quitTasks(taskIds: string[]): Promise<number>
+  /** 그만둔 카드를 그만두기 직전으로 되돌린다 (앱을 켠 뒤 그만둔 것만, 진행 중이던 일은 할 일·멈춘 기획으로) — 되돌린 수 */
+  reopenQuitTasks(taskIds: string[]): Promise<number>
   reviewPlan(taskId: string, isApproved: boolean, feedback: string): Promise<boolean>
   /** 직원 질문에 답한다 (질문 문장 → 답, 여러 개 고르면 쉼표로). 답하지 않고 넘기려면 decide(id, false) */
   answerQuestion(approvalId: string, answers: Record<string, string>): Promise<boolean>

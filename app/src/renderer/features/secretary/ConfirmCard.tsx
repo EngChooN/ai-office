@@ -23,7 +23,7 @@ const DANGER_VERB: Record<string, TKey> = { fire: 'secretary.danger.fire', delet
 const RESULT_VIEW: Record<string, View> = {
   hire: 'org', updateStaff: 'org', fire: 'org', changeEngine: 'org', setEquipment: 'org', setRefDocs: 'org', moveStaff: 'org', recruitExternal: 'org',
   createTeam: 'org', updateTeam: 'org', deleteTeam: 'org', mergeTeams: 'org', createLab: 'org', updateLab: 'org', deleteLab: 'org',
-  createTask: 'board', updateTask: 'board', assignTask: 'board', deleteTask: 'board', deleteTasks: 'board', mergeTasks: 'board', startTasks: 'board', stopTask: 'board', resumePlan: 'board', quitPlan: 'board', reviewPlan: 'board',
+  createTask: 'board', updateTask: 'board', assignTask: 'board', deleteTask: 'board', deleteTasks: 'board', mergeTasks: 'board', startTasks: 'board', stopTask: 'board', resumePlan: 'board', quitPlan: 'board', quitTask: 'board', quitTasks: 'board', reopenQuitTasks: 'board', reviewPlan: 'board',
   instruct: 'chat', interrupt: 'chat', sendChat: 'chat', saveChatReservation: 'chat', chatReservationAction: 'chat',
   startMeeting: 'meeting', answerMeetingDecision: 'meeting', endMeeting: 'meeting', resolveMeetingOutcome: 'meeting',
   saveSchedule: 'schedule', deleteSchedule: 'schedule', runScheduleNow: 'schedule',
@@ -31,7 +31,7 @@ const RESULT_VIEW: Record<string, View> = {
   saveKnowledge: 'knowledge', deleteKnowledge: 'knowledge',
   decide: 'inbox', answerQuestion: 'inbox', setAutoApprove: 'inbox', approveAlways: 'inbox', deleteApprovalRule: 'settings', updateSettings: 'settings',
 }
-const BOARD_METHODS = new Set(['createTask', 'updateTask', 'assignTask', 'startTasks', 'stopTask', 'mergeTasks', 'resumePlan', 'quitPlan'])
+const BOARD_METHODS = new Set(['createTask', 'updateTask', 'assignTask', 'startTasks', 'stopTask', 'mergeTasks', 'resumePlan', 'quitPlan', 'quitTask', 'quitTasks', 'reopenQuitTasks'])
 const methodsOf = (card: SecretaryCard) => card.steps.flatMap((s) => (s.items ?? [s]).filter((x) => x.status === 'done').map((x) => x.method))
 /** 끝난 카드가 보여 줄 화면 (모르면 null) */
 export function resultViewOf(card: SecretaryCard): View | null {

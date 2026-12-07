@@ -1,7 +1,7 @@
 // 대화방 '이 방의 업무' 목록: 지금 업무·지난 업무(끝난 날별, 30일 안) — pnpm test
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { PAST_MS, roomWorkList, taskEndedAt } from '../src/shared/roomWork.ts'
+import { isStaleItem, PAST_MS, roomWorkList, taskEndedAt } from '../src/shared/roomWork.ts'
 import type { Task, TaskRequest } from '../src/shared/types.ts'
 import officeMsg from '../src/shared/i18n/dict/officeMsg.ts'
 
@@ -107,4 +107,23 @@ test('pastAll: 30일 제한 없이 모두, olderCount 0', () => {
   const l = roomWorkList('dev', tasks, noLab, NOW, { pastAll: true })
   assert.deepEqual(l.past.flatMap((g) => g.items.map((x) => x.taskId)), ['in', 'out'])
   assert.equal(l.olderCount, 0)
+})
+
+test('오래 그대로(51절): 시작 전 업무만, 7일을 넘겨 손대지 않았을 때', () => {
+  const tasks = [
+    card({ id: 'old', room: 'dev', updatedAt: NOW - 8 * DAY }),
+    card({ id: 'week', room: 'dev', updatedAt: NOW - 7 * DAY }),
+    card({ id: 'fresh', room: 'dev', updatedAt: NOW - 2 * DAY }),
+    card({ id: 'doing', room: 'dev', status: 'doing', updatedAt: NOW - 20 * DAY }),
+    card({ id: 'failed', room: 'dev', failure: { reason: 'x', at: NOW - 20 * DAY }, updatedAt: NOW - 20 * DAY }),
+  ]
+  const l = roomWorkList('dev', tasks, noLab, NOW)
+  assert.deepEqual(l.current.filter((x) => isStaleItem(x, NOW)).map((x) => x.taskId), ['old'])
+})
+
+test('그만둔 일반 카드(taskQuitResult 줄)는 지난 업무에 그만둠으로', () => {
+  const quitLine = officeMsg['officeMsg.taskQuitResult'].ko
+  const l = roomWorkList('dev', [card({ id: 'q', room: 'dev', status: 'done', result: `${quitLine}\n보고`, updatedAt: NOW - DAY })], noLab, NOW)
+  assert.equal(l.current.length, 0)
+  assert.equal(l.past[0].items[0].state, 'quit')
 })

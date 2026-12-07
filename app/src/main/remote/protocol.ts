@@ -210,7 +210,7 @@ export function worksOf(tasks: Task[], reReviews: Record<string, ReReview>, name
 }
 
 /** 대표 확인을 기다리는 기획 카드 */
-const waitingPlans = (tasks: Task[]) => tasks.filter((t) => t.plan?.status === 'waiting' && t.assigneeId)
+const waitingPlans = (tasks: Task[]) => tasks.filter((t) => t.plan?.status === 'waiting' && t.status !== 'done' && t.assigneeId)
 
 // 결정 id는 종류가 섞여도 겹치지 않게 접두어를 붙인다 (앱은 내용을 해석하지 않는다)
 const APPROVAL_PREFIX = 'a.'

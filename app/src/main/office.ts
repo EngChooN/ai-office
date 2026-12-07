@@ -1741,6 +1741,8 @@ export class Office extends EventEmitter<{
 
   /** failure: 담당 직원이 오류로 못 끝냈으면 '실패' 표시를 단다 (직접 중단·바꿔 맡기기는 표시 없이). leavingId: 퇴사로 내려놓는 직원 */
   private returnToTodo(taskId: string, failure?: TaskFailure, leavingId?: string) {
+    // 그만둔 뒤 바로 되돌린 카드: 그만둘 때 건 멈춤이 늦게 끝나도 되돌린 모습을 접지 않는다 (reopenQuitTasks)
+    if (this.reopenedWhileStopping.delete(taskId)) return
     const t = this.tasks.get(taskId)
     if (!t || t.status !== 'doing') return
     // 승인된 기획 카드(하위 진행·취합 중)는 기획째 멈춰 두고, 나머지는 할 일로 되돌린다
@@ -2363,7 +2365,7 @@ export class Office extends EventEmitter<{
       return
     }
     const delegates = this.delegatesOf(staffId)
-    const hasWaitingPlan = [...this.tasks.values()].some((task) => task.assigneeId === staffId && task.plan?.status === 'waiting')
+    const hasWaitingPlan = [...this.tasks.values()].some((task) => task.assigneeId === staffId && task.plan?.status === 'waiting' && task.status !== 'done')
     const isNudge = shouldNudgeLead({
       isLeader: delegates.length > 0 || this.hasDelegates(staffId),
       isAutoCheckTurn,
@@ -2388,7 +2390,7 @@ export class Office extends EventEmitter<{
   /** 완료 보고 뒤 자동 점검 턴을 할 일 없이 끝냈는지 — 그러면 답을 올리지 않는다 (진짜 남은 일이 있으면 지금처럼 올린다) */
   private isSilentCheck(staffId: string, quiet: { hasActed: boolean } | undefined, origins: Origin[]) {
     const delegates = this.delegatesOf(staffId)
-    const hasWaitingPlan = [...this.tasks.values()].some((task) => task.assigneeId === staffId && task.plan?.status === 'waiting')
+    const hasWaitingPlan = [...this.tasks.values()].some((task) => task.assigneeId === staffId && task.plan?.status === 'waiting' && task.status !== 'done')
     return shouldSilenceCheckReply({
       isQuietCheck: Boolean(quiet),
       hasActed: Boolean(quiet?.hasActed),
@@ -4943,8 +4945,15 @@ export class Office extends EventEmitter<{
    */
   quitPlan(taskId: string) {
     const task = this.tasks.get(taskId)
+    if (!task || !this.closePlan(task.id)) return
+    this.postChat('me', t('officeMsg.planQuit', { title: task.title }).slice(0, CHAT_TEXT_MAX), undefined, undefined, this.planRoom(task.id))
+  }
+
+  /** quitPlan의 본체 (안내는 부른 쪽이 올린다) — 닫았으면 true */
+  private closePlan(taskId: string): boolean {
+    const task = this.tasks.get(taskId)
     // 검토(확인 대기)로 간 기획은 다 끝난 것 — 그만두기가 아니라 [확인]
-    if (!task?.plan || task.plan.status !== 'approved' || (task.status !== 'doing' && task.status !== 'todo')) return
+    if (!task?.plan || task.plan.status !== 'approved' || (task.status !== 'doing' && task.status !== 'todo')) return false
     // 멈춤 안내('이어서 진행을 누르면…') 없이 바로 그만둠 안내만 남게 조용히 멈춤 표시부터
     if (!task.plan.isPaused) this.saveTask({ ...task, plan: { ...task.plan, isPaused: true } })
     this.stopTask(task.id)
@@ -4976,14 +4985,120 @@ export class Office extends EventEmitter<{
     const { failure: _f, ...parent } = cur
     const quitResult = t('officeMsg.planQuitResult')
     this.saveTask({ ...parent, status: 'done', plan: { ...closedPlan(cur.plan ?? task.plan), isPaused: false, quitAt: now }, result: (cur.result ? `${quitResult}\n${cur.result}` : quitResult).slice(0, TASK_RESULT_MAX), updatedAt: now })
-    this.postChat('me', t('officeMsg.planQuit', { title: task.title }).slice(0, CHAT_TEXT_MAX), undefined, undefined, this.planRoom(task.id))
+    return true
+  }
+
+  /** 그만두기 직전 모습: 맨 위 카드 id → 그 카드와 바로 아래 카드(parentId)들 (reopenQuitTasks가 되돌린다 — 앱을 다시 켜면 사라진다) */
+  private quitUndo = new Map<string, Task[]>()
+  /** 멈춤이 끝나기 전에 되돌린 카드 — 그 멈춤의 returnToTodo를 한 번 건너뛴다 */
+  private reopenedWhileStopping = new Set<string>()
+
+  /**
+   * 대표가 업무 카드 하나를 그만둔다 ([그만두기]): 진행 중이면 멈추고 '그만둠' 표시로 닫는다. 대화 기록·결과물은 그대로 남는다.
+   * 승인된 기획(진행·할 일)은 quitPlan과 같은 길. 하위 카드·이미 완료·없는 카드는 false. 닫으면 그 방 대화에 안내 한 줄
+   */
+  quitTask(taskId: string): boolean {
+    const closed = this.quitOne(String(taskId ?? ''), Date.now())
+    if (closed) this.postQuitNotice([closed])
+    return Boolean(closed)
+  }
+
+  /** 여러 카드를 한꺼번에 그만둔다 (quitTask와 같은 규칙) — 닫은 수. 안내는 방마다 한 줄 */
+  quitTasks(taskIds: string[]): number {
+    if (!Array.isArray(taskIds)) throw new InvalidArgsError(t('officeMsg.errQuitIds'))
+    const now = Date.now()
+    const closed = [...new Set(taskIds.map((id) => String(id ?? '')))].flatMap((id) => this.quitOne(id, now) ?? [])
+    this.postQuitNotice(closed)
+    return closed.length
+  }
+
+  /**
+   * 그만둔 카드를 그만두기 직전으로 되돌린다 (이번 실행에서 그만둔 것만) — 되돌린 맨 위 카드 수.
+   * 진행 중이던 카드는 직원을 다시 시작시키지 않게 할 일로, 승인된 기획은 멈춘 채로(대표가 [이어서 진행]으로 재개). 지워진 카드는 건너뛴다
+   */
+  reopenQuitTasks(taskIds: string[]): number {
+    if (!Array.isArray(taskIds)) throw new InvalidArgsError(t('officeMsg.errQuitIds'))
+    let count = 0
+    for (const id of new Set(taskIds.map((x) => String(x ?? '')))) {
+      const saved = this.quitUndo.get(id)
+      if (!saved) continue
+      this.quitUndo.delete(id)
+      for (const snap of saved) {
+        if (!this.tasks.has(snap.id)) continue
+        const card = this.reopenedCard(snap)
+        // 진행 중 칸으로 돌아가는데 담당의 멈춤이 아직 안 끝났으면, 그 늦은 마무리(returnToTodo)가 이 카드를 다시 접지 않게 표시
+        // (그만둘 때 건 멈춤이 아직 안 끝난 때만 — 멈춤이 없으면 그 마무리도 오지 않아 표시가 남는다)
+        if (card.status === 'doing' && card.assigneeId && this.hardStops.has(card.assigneeId) && this.isWorkingOn(card.assigneeId, card.id)) this.reopenedWhileStopping.add(card.id)
+        this.saveTask(card)
+      }
+      count++
+    }
+    return count
+  }
+
+  /** 되돌릴 때의 카드 모습: 진행 중이던 카드는 returnToTodo처럼 할 일로 (확인 대기 기획안·승인된 기획은 진행 중 칸에 그대로 — 기획은 멈춘 채) */
+  private reopenedCard(snap: Task): Task {
+    if (snap.status !== 'doing') return snap
+    // 승인된 기획은 '멈춘 기획' 모습 그대로 진행 중 칸에 — 할 일로 옮기면 취합 보고가 검토로 가지 못한다
+    if (snap.plan?.status === 'approved') return { ...snap, plan: { ...snap.plan, isPaused: true, isAggregating: false } }
+    // 대표 확인을 기다리던 기획안은 직원이 일하지 않는 상태라 그대로 (결재함에 다시 뜬다)
+    if (snap.plan?.status === 'waiting') return snap
+    return { ...snap, status: 'todo', plan: snap.plan ? null : snap.plan }
+  }
+
+  /** 카드 하나를 '그만둠'으로 닫고(안내는 부른 쪽이) 닫은 카드를 돌려준다. 하위 카드·이미 완료·없는 카드는 null */
+  private quitOne(taskId: string, now: number): Task | null {
+    const task = this.tasks.get(taskId)
+    if (!task || task.parentId || task.status === 'done') return null
+    const kids = [...this.tasks.values()].filter((c) => c.parentId === task.id)
+    this.quitUndo.set(task.id, [task, ...kids].map((c) => structuredClone(c)))
+    if (task.plan?.status === 'approved' && (task.status === 'doing' || task.status === 'todo')) {
+      this.closePlan(task.id)
+      return this.tasks.get(task.id) ?? null
+    }
+    // 그 밖(일반 카드·승인 전 기획안·검토 카드): 하던 일을 멈춘다 — 하위를 멈출 때 기획 멈춤 안내가 뜨지 않게 조용히 멈춤 표시부터
+    const doingKids = kids.filter((c) => c.status === 'doing')
+    if (doingKids.length && task.plan?.status === 'approved' && !task.plan.isPaused) this.saveTask({ ...task, plan: { ...task.plan, isPaused: true } })
+    if (task.status === 'doing') this.stopTask(task.id)
+    for (const c of doingKids) this.stopTask(c.id)
+    // 절차에 이어진 카드면 절차도 멈춘다 (deleteTask와 같은 길)
+    for (const run of this.runs) if (run.taskId === task.id) this.haltRun(run.id)
+    // 한도·인터넷을 기다리며 보류된 이 카드의 일도 뺀다 (회복돼 그만둔 일을 다시 하지 않게)
+    this.heldJobs = this.heldJobs.filter((j) => j.parentId !== task.id && !(j.kind === 'task' && j.id === task.id))
+    if (task.assigneeId) {
+      const kept = (this.heldLocal.get(task.assigneeId) ?? []).filter((h) => !cardIdsOf([h.origin]).includes(task.id))
+      if (kept.length) this.heldLocal.set(task.assigneeId, kept)
+      else this.heldLocal.delete(task.assigneeId)
+    }
+    // 멈추며 접힌 기획안(returnToTodo)도 그만둔 기획으로 남게 원래 기획안 기준으로 닫는다
+    const cur = this.tasks.get(task.id) ?? task
+    const { failure: _f, ...rest } = cur
+    const line = t(task.plan ? 'officeMsg.planQuitResult' : 'officeMsg.taskQuitResult')
+    const plan = task.plan ? { plan: { ...closedPlan(task.plan), quitAt: now } } : {}
+    this.saveTask({ ...rest, ...plan, status: 'done', result: (cur.result ? `${line}\n${cur.result}` : line).slice(0, TASK_RESULT_MAX), updatedAt: now })
+    return this.tasks.get(task.id) ?? null
+  }
+
+  /** 그만둠 안내: 방마다 한 줄 — 그 방에서 닫은 게 하나면 카드 이름으로, 여럿이면 개수로 */
+  private postQuitNotice(closed: Task[]) {
+    const byRoom = new Map<string, Task[]>()
+    for (const c of closed) {
+      const room = this.planRoom(c.id)
+      byRoom.set(room, [...(byRoom.get(room) ?? []), c])
+    }
+    for (const [room, cards] of byRoom) {
+      const one = cards[0]
+      const text = cards.length > 1 ? t('officeMsg.tasksQuit', { n: cards.length }) : t(one.plan ? 'officeMsg.planQuit' : 'officeMsg.taskQuit', { title: one.title })
+      this.postChat('me', text.slice(0, CHAT_TEXT_MAX), undefined, undefined, room)
+    }
   }
 
   /** 대표가 리드의 기획안을 승인하면 하위 업무를 만들어 배정하고, 다시를 누르면 피드백과 함께 리드에게 돌려보낸다 */
   /** 기획을 처리했으면 true (이미 확인했거나 사라진 기획이면 false). via: 원격 표시 */
   reviewPlan(taskId: string, isApproved: boolean, feedback: string, via = '') {
     const t = this.tasks.get(taskId)
-    if (!t?.plan || t.plan.status !== 'waiting' || !t.assigneeId) return false
+    // 그만둔(완료로 닫힌) 기획안은 승인·다시 기획하지 않는다
+    if (!t?.plan || t.plan.status !== 'waiting' || !t.assigneeId || t.status === 'done') return false
     if (t.isPractice) return this.reviewPracticePlan(t, isApproved)
     const leadId = t.assigneeId
     if (via) this.log(leadId, 'status', tr('log.planVia', { via, title: t.title, result: isApproved ? tr('log.planApproved') : tr('log.planRedo') }))
@@ -5077,11 +5192,15 @@ export class Office extends EventEmitter<{
   /** 카드 한 줄만 지운다 — 결과물·대화 기록은 남고, 하위 카드(parentId)도 보드에 남는다. 진행 중이면 먼저 멈춘다(stopTask와 같은 길) */
   deleteTask(taskId: string) {
     if (this.tasks.get(taskId)?.status === 'doing') this.stopTask(taskId)
+    // 담당 퇴사로 할 일에 있던 기획(stopTask가 진행 중 카드만 다룬다)이어도 하던 하위 업무는 멈춘다 (quitPlan과 같게)
+    for (const c of this.tasks.values()) if (c.parentId === taskId && c.status === 'doing') this.stopTask(c.id)
     // 절차에 이어진 카드면 절차도 멈춘다 — 단계를 하던 직원(process 출처라 stopTask가 못 멈춤)도 멈춰 다음 단계가 시작되지 않게
     for (const run of this.runs) if (run.taskId === taskId) this.haltRun(run.id)
     db.deleteTaskRow(taskId)
     this.tasks.delete(taskId)
     this.leadAssigned.delete(taskId)
+    this.quitUndo.delete(taskId)
+    this.reopenedWhileStopping.delete(taskId)
     this.scheduleEmit()
   }
 

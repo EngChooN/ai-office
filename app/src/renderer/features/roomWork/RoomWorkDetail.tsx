@@ -1,20 +1,24 @@
 import { useMemo, useState } from 'react'
-import { ChevronLeftIcon, CircleAlertIcon, FileTextIcon, InfoIcon, MessageSquareIcon, PauseIcon, SquareIcon } from 'lucide-react'
+import { ChevronLeftIcon, CircleAlertIcon, CircleMinusIcon, FileTextIcon, InfoIcon, MessageSquareIcon, PauseIcon, PlayIcon, SquareIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { useOffice } from '@/store'
 import { reportKindOf, type ChatMessage, type Staff, type Task, type TaskRequest } from '@shared/types'
-import { taskRowState, type RoomRowAction, type RoomTaskState, type RoomWork } from '@shared/roomWork'
-import { t, type TKey } from '@shared/i18n'
+import { isStaleItem, taskRowState, type RoomRowAction, type RoomTaskState, type RoomWork } from '@shared/roomWork'
+import { fmtDate, t, type TKey } from '@shared/i18n'
 import { limitReasonText } from '@shared/limitReason'
 import { goToMessage } from '../ChatExtras'
 import { shortTime } from '../results/parts'
-import { OverviewDialog, QuitDialog } from '../RoomWorkDialogs'
+import { showToast } from '@/lib/toast'
+import { OverviewDialog } from '../RoomWorkDialogs'
+import { openAssign, runWork } from '../work/workUi'
 import { ActionPill, QuitChip, ReviewPills, STATE_TEXT, topStateText, reportRowOf, useActionLock, useReportMessage, useStopControls, useTaskRoomWork, workSig } from './controls'
 import { DetailBox, DetailHead, RequestList, StateMark, UnresolvedChip } from './parts'
+import { TidyConfirm, type TidyKind } from './tidy'
 
 // '이 방의 업무' 상세 (49절 A안, 시안 room-history/a.html detailHTML): 뒤로 · 종류 · 제목 · 상태/담당 · 요청 목록 · (큰 일) 하위 업무 · 기록 흐름 · 버튼.
-// 옆 칸과 폰 시트가 같이 쓴다. 기획 카드면 예전 칸의 멈춤 안내·[이어서 진행]·[그만두기]·하위 줄 버튼·완료 보고 [보기]/[확인]·[업무 개요]·[멈추기]를 그대로 둔다
+// 옆 칸과 폰 시트가 같이 쓴다. 기획 카드면 예전 칸의 멈춤 안내·[이어서 진행]·[그만두기]·하위 줄 버튼·완료 보고 [보기]/[확인]·[업무 개요]·[멈추기]를 그대로 둔다.
+// 51절: 끝나지 않은 업무는 [그만두기](빨강 글자, 기획도 같은 확인 창 → office.quitTasks), 시작 전이면 [지금 시작], 맨 아래 선 위 빨간 '업무 지우기'
 
 /** 상태 알약 색 (시안 .schip) */
 const CHIP: Record<RoomTaskState, string> = {
@@ -128,7 +132,7 @@ function PlanSubRows({ room, work, nameOf, isLocked, press, onLeave }: { room: s
 }
 
 /** 멈춘 기획 안내: [이어서 진행]·[그만두기] (대표 결정 12-05 B안) */
-function PausedNote({ work, isLocked, press, busy, onQuit }: { work: RoomWork; isLocked: (a: RoomRowAction) => boolean; press: (a: RoomRowAction, title: string) => Promise<void>; busy: 'stop' | 'quit' | null; onQuit: () => void }) {
+function PausedNote({ work, isLocked, press, busy, onQuit }: { work: RoomWork; isLocked: (a: RoomRowAction) => boolean; press: (a: RoomRowAction, title: string) => Promise<void>; busy: boolean; onQuit: () => void }) {
   const paused = work.paused
   if (!paused) return null
   return (
@@ -142,8 +146,8 @@ function PausedNote({ work, isLocked, press, busy, onQuit }: { work: RoomWork; i
       </span>
       {/* 둘 중 하나를 누르는 중이면 다른 쪽도 잠근다 (이어서 진행 직후 그만두기가 겹치지 않게) */}
       <span className="flex flex-wrap gap-1.5">
-        <ActionPill action={paused.action} isLocked={isLocked(paused.action) || !!busy} onPress={() => void press(paused.action, work.title)} />
-        <Button type="button" size="sm" variant="secondary" disabled={!!busy || isLocked(paused.action)} aria-busy={busy === 'quit' || undefined} onClick={onQuit} className="text-err w-fit">
+        <ActionPill action={paused.action} isLocked={isLocked(paused.action) || busy} onPress={() => void press(paused.action, work.title)} />
+        <Button type="button" size="sm" variant="secondary" disabled={busy || isLocked(paused.action)} onClick={onQuit} className="text-err w-fit">
           <SquareIcon />
           {t('talk.work.quit')}
         </Button>
@@ -168,15 +172,29 @@ const KIND_TEXT: Record<'plan' | 'chat', TKey> = { plan: 'rh.aside.kind.planSub'
 
 /**
  * 업무 하나의 상세 본문 (뒤로 막대는 쓰는 곳이 DetailBack으로). 카드가 없어지면 null.
- * onLeave: 대화 속 말풍선으로 갈 때 (폰 시트는 닫아 말풍선이 가리지 않게)
+ * onLeave: 대화 속 말풍선으로 갈 때 (폰 시트는 닫아 말풍선이 가리지 않게) · onBack: 그만둔 뒤 목록으로
  */
-export function RoomWorkDetail({ room, taskId, onLeave }: { room: string | undefined; taskId: string; onLeave?: () => void }) {
+export function RoomWorkDetail({ room, taskId, onLeave, onBack }: { room: string | undefined; taskId: string; onLeave?: () => void; onBack?: () => void }) {
   const task = useOffice((s) => s.tasks.find((x) => x.id === taskId))
   if (!task) return null
-  return <DetailBody room={room} task={task} onLeave={onLeave} />
+  return <DetailBody room={room} task={task} onLeave={onLeave} onBack={onBack} />
 }
 
-function DetailBody({ room, task, onLeave }: { room: string | undefined; task: Task; onLeave?: () => void }) {
+/** [지금 시작]: 담당이 있으면 바로 맡기고(assignTask), 없으면 담당 고르기 창 */
+async function startNow(task: Task): Promise<boolean> {
+  if (!task.assigneeId) {
+    openAssign(task.id)
+    return false
+  }
+  const staffId = task.assigneeId
+  const ok = await runWork(task.title, () => window.office.assignTask(task.id, staffId).then(() => true))
+  if (ok) showToast({ kind: 'ok', title: t('talk.work.toastStarted'), desc: task.title })
+  return !!ok
+}
+
+const DAY_MS = 24 * 60 * 60 * 1000
+
+function DetailBody({ room, task, onLeave, onBack }: { room: string | undefined; task: Task; onLeave?: () => void; onBack?: () => void }) {
   const staff = useOffice((s) => s.staff)
   const chat = useOffice((s) => s.chat)
   const nameOf = (id: string | null) => (id ? (staff.find((x: Staff) => x.id === id)?.name ?? t('talk.work.noOne')) : t('talk.work.noOne'))
@@ -196,7 +214,9 @@ function DetailBody({ room, task, onLeave }: { room: string | undefined; task: T
   const sig = work ? workSig(work) : `${task.status}:${task.failure ? 'f' : ''}`
   const { isLocked, press } = useActionLock(sig)
   const controls = useStopControls(task.id, task.title, `${sig}|${work?.canStop ? 's' : ''}`)
-  const [dialog, setDialog] = useState<'overview' | 'quit' | null>(null)
+  const [dialog, setDialog] = useState<'overview' | null>(null)
+  const [ask, setAsk] = useState<TidyKind | null>(null)
+  const [isStarting, setIsStarting] = useState(false)
   const go = (chatId: number, r?: string | null) => {
     onLeave?.()
     void goToMessage(chatId, r)
@@ -205,6 +225,10 @@ function DetailBody({ room, task, onLeave }: { room: string | undefined; task: T
   const smallAction: RoomRowAction | undefined = !isPlan && task.failure && task.status !== 'done' ? (task.assigneeId ? { kind: 'retry', taskId: task.id, staffId: task.assigneeId } : { kind: 'pickAssignee', taskId: task.id }) : undefined
   const canStop = work ? work.canStop : task.status === 'doing'
   const subTotal = task.plan ? (task.plan.childIds?.length || task.plan.subtasks.length) : 0
+  // 시작 전(멈춘 기획은 [이어서 진행]이 따로 있다) · 끝나지 않은 업무
+  const canStart = state === 'queued' && !work?.paused && task.plan?.status !== 'approved'
+  const canQuit = task.status !== 'done' && !task.parentId
+  const isStale = isStaleItem({ state, updatedAt: task.updatedAt }, now)
   return (
     <div className="flex min-w-0 flex-col px-4 pt-1 pb-5">
       <div className="text-muted-foreground mb-1.5 flex items-center gap-1.5 text-xs max-md:text-sm">
@@ -221,7 +245,7 @@ function DetailBody({ room, task, onLeave }: { room: string | undefined; task: T
         <span>{t('rh.aside.owner', { name: nameOf(task.assigneeId) })}</span>
         {(state === 'review' || state === 'done') && <UnresolvedChip count={task.unresolvedRequests} />}
       </div>
-      {work && <PausedNote work={work} isLocked={isLocked} press={press} busy={controls.busy} onQuit={() => setDialog('quit')} />}
+      {work && <PausedNote work={work} isLocked={isLocked} press={press} busy={!!controls.busy} onQuit={() => setAsk('quit')} />}
       <RequestList requests={reqs} now={now} onOpen={(r) => r.chatId !== undefined && go(r.chatId, r.room || null)} />
       {work && <PlanSubRows room={room} work={work} nameOf={nameOf} isLocked={isLocked} press={press} onLeave={onLeave} />}
       {!isPlan && state === 'review' && (
@@ -256,10 +280,27 @@ function DetailBody({ room, task, onLeave }: { room: string | undefined; task: T
             {t('talk.work.stop')}
           </Button>
         )}
+        {canStart && (
+          <Button type="button" size="sm" variant="secondary" disabled={isStarting} aria-busy={isStarting || undefined} onClick={() => (setIsStarting(true), void startNow(task).then((ok) => !ok && setIsStarting(false)))} className="w-fit">
+            <PlayIcon />
+            {t('talk.work.startNow')}
+          </Button>
+        )}
+        {canQuit && !work?.paused && (
+          <Button type="button" size="sm" variant="secondary" onClick={() => setAsk('quit')} className="text-err w-fit">
+            <CircleMinusIcon />
+            {t('talk.work.quit')}
+          </Button>
+        )}
       </div>
       {state !== 'done' && state !== 'quit' && reqs.some((r) => r.kind !== 'initial' && (r.state === 'todo' || r.state === 'doing')) && <p className="text-muted-foreground m-0 mt-2.5 text-xs leading-[1.5] break-keep max-md:text-sm">{t('rh.aside.hint')}</p>}
+      {isStale && <p className="text-muted-foreground m-0 mt-2.5 text-xs leading-[1.5] break-keep max-md:text-sm">{t('rh.stale.hint', { date: fmtDate(task.updatedAt, { month: 'long', day: 'numeric' }), days: Math.floor((now - task.updatedAt) / DAY_MS) })}</p>}
+      <button type="button" onClick={() => setAsk('delete')} className="border-line text-err mt-[22px] block border-t pt-3.5 text-left text-xs font-semibold max-md:text-sm">
+        {t('rh.del.title')}
+        <span className="text-muted-foreground mt-[3px] block font-normal">{t('rh.del.desc')}</span>
+      </button>
       {work && <OverviewDialog work={work} open={dialog === 'overview'} onClose={() => setDialog(null)} onLeave={onLeave} />}
-      <QuitDialog open={dialog === 'quit'} onClose={() => setDialog(null)} onConfirm={controls.quit} />
+      <TidyConfirm kind={ask} ids={[task.id]} onClose={() => setAsk(null)} onDone={ask === 'quit' ? onBack : undefined} />
     </div>
   )
 }

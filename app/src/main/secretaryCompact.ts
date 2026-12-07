@@ -50,7 +50,7 @@ export function compactOverview(snap: OfficeSnapshot, section: OverviewSection =
   }
   if (section === 'all' || section === 'approvals') {
     const approvals = snap.staff.flatMap((s) => s.approvals.map((a) => ({ a, s })))
-    const plans = snap.tasks.filter((t) => t.plan?.status === 'waiting')
+    const plans = snap.tasks.filter((t) => t.plan?.status === 'waiting' && t.status !== 'done')
     out.push(`## 결재 대기 ${approvals.length}건 · 기획 확인 ${plans.length}건`)
     for (const { a, s } of approvals) out.push(`- [${a.id}] ${s.name} · ${a.questions ? `질문: ${clip(a.questions.map((q) => `${q.question} (${q.options.map((o) => o.label).join('/')})`).join(' / '), 200)}` : approvalLine(a)} · ${ago(a.createdAt, now)}`)
     for (const t of plans) out.push(`- 기획 [${t.id}] ${clip(t.title, 60)} · ${name(t.assigneeId)} · 하위 ${t.plan!.subtasks.length}건`)

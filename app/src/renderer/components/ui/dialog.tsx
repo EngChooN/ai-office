@@ -13,7 +13,7 @@ const DialogClose = DialogPrimitive.Close
  *  폰은 아래에서 올라오는 시트(위쪽만 둥글게, 최대 92%, 맨 위 손잡이).
  *  열고 닫을 때: PC는 가운데서 92→100%, 폰은 아래에서 올라옴 (index.css .mo-dialog — bottom은 키보드 몫이라 transform만).
  *  옆·아래 여백은 --dlg-px·--dlg-pb로 둔다 — 버튼 줄(DialogFooter)이 같은 값만큼 밖으로 나가 창 아래에 붙어 있게 */
-function DialogContent({ className, children, isPhoneCloseHidden, ref, ...props }: React.ComponentProps<typeof DialogPrimitive.Content> & { /** 폰에서 오른쪽 위 ×를 숨긴다 — 아래에 '닫기' 버튼이 따로 있는 시트 (시안 R.win은 × 없음) */ isPhoneCloseHidden?: boolean }) {
+function DialogContent({ className, children, isPhoneCloseHidden, ref, onInteractOutside, ...props }: React.ComponentProps<typeof DialogPrimitive.Content> & { /** 폰에서 오른쪽 위 ×를 숨긴다 — 아래에 '닫기' 버튼이 따로 있는 시트 (시안 R.win은 × 없음) */ isPhoneCloseHidden?: boolean }) {
   // 판은 진한 유리(45절 ④). 폰 시트가 화면 70% 이상이면 더 불투명
   const [el, setEl] = React.useState<HTMLDivElement | null>(null)
   useTallSheet(el)
@@ -40,6 +40,11 @@ function DialogContent({ className, children, isPhoneCloseHidden, ref, ...props 
           'phone:top-auto phone:bottom-[var(--ime,0px)] phone:left-0 phone:max-h-[calc(92dvh-var(--ime,0px))] phone:max-w-none phone:translate-x-0 phone:translate-y-0 phone:rounded-t-(--r-card) phone:rounded-b-none phone:pt-[25px] phone:pr-[max(1rem,env(safe-area-inset-right))] phone:pl-[max(1rem,env(safe-area-inset-left))] phone:[--dlg-pb:max(1.5rem,env(safe-area-inset-bottom))] phone:[--dlg-px:1rem] short:max-h-[calc(96dvh-var(--ime,0px))] short:[--dlg-pb:1rem]',
           className,
         )}
+        // 알림 판([되돌리기] 등)을 눌러도 창은 닫지 않는다 (51절 — 시트 안에서 그만둔 뒤 되돌리기)
+        onInteractOutside={(e) => {
+          if ((e.target as Element | null)?.closest?.('[data-toast-host]')) e.preventDefault()
+          onInteractOutside?.(e)
+        }}
         {...props}
       >
         <div aria-hidden className="phone:block absolute top-2 left-1/2 hidden h-[5px] w-9 -translate-x-1/2 rounded-[3px] bg-(--grabber)" />
