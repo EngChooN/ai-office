@@ -417,7 +417,7 @@ function CardMenuButton({ task, isOpen, onMenu }: { task: Task; isOpen: boolean;
   )
 }
 
-const itemClass = 'focus-ring flex min-h-10 w-full min-w-0 items-center gap-2 rounded-full border-0 bg-transparent px-2.5 text-left text-sm leading-5 text-foreground hover:bg-(--fill) disabled:cursor-default disabled:text-muted-foreground disabled:hover:bg-transparent phone:min-h-12 phone:px-2 phone:text-base phone:leading-6'
+const itemClass = 'focus-ring flex min-h-10 w-full min-w-0 items-center gap-2 rounded-(--r-menu-item) border-0 bg-transparent px-2.5 text-left text-sm leading-5 text-foreground hover:bg-(--fill) disabled:cursor-default disabled:text-muted-foreground disabled:hover:bg-transparent phone:min-h-12 phone:px-2 phone:text-base phone:leading-6'
 
 /** 카드 ⋯ 메뉴 — PC: 카드 위 떠 있는 메뉴(단계 바꾸기 ▸ 펼침) / 폰: 카드 이름이 제목인 아래 시트에 단계 목록을 한 번에 */
 /** 열고 닫을 때: PC 떠 있는 메뉴는 ⋯ 쪽(오른쪽 위)에서 펼쳐지고, 폰 시트는 아래에서 올라온다 (29절). 닫히는 동안(state=closed)엔 누르기·키를 받지 않는다 */

@@ -534,7 +534,7 @@ function AsideMenu({ className, buttonClassName }: { className?: string; buttonC
         </>
       }
     >
-      {(close) => <OfficeAside className="flex flex-col p-1" onAction={close} />}
+      {(close) => <OfficeAside className="flex flex-col [&>section]:rounded-(--r-menu-item)" onAction={close} />}
     </PopMenu>
   )
 }

@@ -531,7 +531,7 @@ function TargetPicker({
         aria-checked={isOn}
         onClick={() => onPick(o.target)}
         className={cn(
-          "hover:bg-accent focus-visible:bg-accent flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left outline-none",
+          "hover:bg-accent focus-visible:bg-accent flex w-full items-center gap-2 rounded-(--r-menu-item) px-2 py-1.5 text-left outline-none",
           isOn && "font-semibold",
         )}
       >
@@ -941,7 +941,7 @@ function ApprovalMenu({
                 type="button"
                 role="menuitem"
                 onClick={pick(x.onClick)}
-                className="hover:bg-accent rounded px-2 py-1.5 text-left text-xs"
+                className="hover:bg-accent rounded-(--r-menu-item) px-2 py-1.5 text-left text-xs"
               >
                 {x.label}
               </button>

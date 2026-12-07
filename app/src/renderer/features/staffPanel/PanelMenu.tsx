@@ -157,7 +157,7 @@ function MenuItem({ icon, children, desc, onClick, isDanger, disabled, role = 'm
       disabled={disabled}
       onClick={onClick}
       className={cn(
-        'hover:bg-(--fill) flex min-h-12 w-full items-center gap-2.5 rounded-(--r-pill) px-3 py-1.5 text-left text-sm leading-5 disabled:opacity-50 phone:text-base phone:leading-6 [&_svg]:size-[18px] [&_svg]:shrink-0',
+        'hover:bg-(--fill) flex min-h-12 w-full items-center gap-2.5 rounded-(--r-menu-item) px-3 py-1.5 text-left text-sm leading-5 disabled:opacity-50 phone:text-base phone:leading-6 [&_svg]:size-[18px] [&_svg]:shrink-0',
         isDanger ? 'font-semibold text-(--err)' : 'text-foreground',
       )}
     >

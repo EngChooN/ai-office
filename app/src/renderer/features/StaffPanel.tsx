@@ -572,7 +572,7 @@ function PanelTabs({ tabs, tab, onTab, approvals }: { tabs: readonly StaffPanelT
                   role="menuitemradio"
                   aria-checked={tab === k}
                   onClick={() => (onTab(k), setIsAdvOpen(false))}
-                  className={cn('hover:bg-(--fill) flex min-h-10 items-center rounded-(--r-pill) px-3 text-left text-sm', tab === k && 'font-semibold')}
+                  className={cn('hover:bg-(--fill) flex min-h-10 items-center rounded-(--r-menu-item) px-3 text-left text-sm', tab === k && 'font-semibold')}
                 >
                   {t(TAB_LABEL[k])}
                 </button>
@@ -1172,7 +1172,7 @@ function PanelBody({ staff, width, onResize }: { staff: Staff; width: number; on
                         <PopMenu icon={<PlusIcon />} label={t('v2staff.plus')} hasDot={isAutonomous} buttonClassName="glass-field size-11 text-primary phone:size-12">
                           {(close) => (
                             <>
-                              <AttachButton onPick={(files) => (draftFiles.add(files), close())} className="hover:bg-accent flex min-h-9 items-center gap-2 rounded-lg px-2.5 text-left text-sm">
+                              <AttachButton onPick={(files) => (draftFiles.add(files), close())} className="hover:bg-accent flex min-h-9 items-center gap-2 rounded-(--r-menu-item) px-2.5 text-left text-sm">
                                 <PaperclipIcon className="size-4" />
                                 {t('v2staff.plus.file')}
                               </AttachButton>
@@ -1227,7 +1227,7 @@ function PanelBody({ staff, width, onResize }: { staff: Staff; width: number; on
                                       close()
                                       composerRef.current?.focus()
                                     }}
-                                    className="hover:bg-accent flex min-h-12 items-center gap-2 rounded-lg px-2.5 py-1.5 text-left"
+                                    className="hover:bg-accent flex min-h-12 items-center gap-2 rounded-(--r-menu-item) px-2.5 py-1.5 text-left"
                                   >
                                     <span className="min-w-0 flex-1">
                                       <b className="block text-sm font-semibold phone:text-base">{t(`v2staff.composer.${m}`)}</b>

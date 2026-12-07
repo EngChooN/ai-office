@@ -165,14 +165,14 @@ function BubbleMenu({ message: m, isMe, canReply, menuRef }: { message: ChatMess
     })
   }
   return (
-    <div ref={menuRef} className={cn('glass-menu text-popover-foreground absolute -top-3 z-10 hidden w-max gap-0.5 whitespace-nowrap rounded-(--r-menu) p-1 group-hover:flex group-focus-within:flex phone:hidden!', isMe ? 'left-0 -translate-x-2' : 'right-0 translate-x-2')}>
+    <div ref={menuRef} className={cn('glass-menu text-popover-foreground absolute -top-3 z-10 hidden w-max gap-0.5 whitespace-nowrap rounded-(--r-menu) p-1.5 group-hover:flex group-focus-within:flex phone:hidden!', isMe ? 'left-0 -translate-x-2' : 'right-0 translate-x-2')}>
       {canReply && (
-        <button type="button" onClick={() => replyTo(m.id)} className="hover:bg-accent text-foreground flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px]">
+        <button type="button" onClick={() => replyTo(m.id)} className="hover:bg-accent text-foreground flex items-center gap-1 rounded-(--r-menu-item) px-1.5 py-0.5 text-[11px]">
           <ReplyIcon className="size-3" /> {t('chat.reply.action')}
         </button>
       )}
       {hasText && (
-        <button type="button" onClick={copy} className="hover:bg-accent text-foreground flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px]">
+        <button type="button" onClick={copy} className="hover:bg-accent text-foreground flex items-center gap-1 rounded-(--r-menu-item) px-1.5 py-0.5 text-[11px]">
           <CopyIcon className="size-3" /> {isCopied ? t('chat.copied') : t('chat.copy')}
         </button>
       )}
@@ -503,7 +503,7 @@ export function ReserveMenu({ onPick, onSendNow, onClose }: { onPick: (p: Reserv
     <>
       <div aria-hidden className="fixed inset-0 z-30 bg-overlay md:hidden" />
       <div ref={ref} role="menu" aria-label={t('talk.mode.reserve')} className="glass-menu text-popover-foreground absolute right-4 bottom-full z-20 mb-1 flex w-72 flex-col gap-1 rounded-(--r-menu) p-1.5 text-sm max-md:fixed max-md:inset-x-0 max-md:top-auto max-md:bottom-0 max-md:z-40 max-md:mb-0 max-md:max-h-[80dvh] max-md:w-auto max-md:overflow-y-auto max-md:rounded-t-card max-md:rounded-b-none max-md:px-3 max-md:pt-2 max-md:pb-[34px] max-md:text-base max-md:before:mx-auto max-md:before:mb-2 max-md:before:block max-md:before:h-[5px] max-md:before:w-9 max-md:before:shrink-0 max-md:before:rounded-[3px] max-md:before:bg-(--grabber)">
-        <button type="button" onClick={onSendNow} className="hover:bg-accent flex justify-between rounded px-2 py-1 text-left max-md:min-h-12 max-md:items-center">
+        <button type="button" onClick={onSendNow} className="hover:bg-accent flex justify-between rounded-(--r-menu-item) px-2 py-1 text-left max-md:min-h-12 max-md:items-center">
           <span>➤ {t('chat.reserve.sendNow')}</span>
           <span className="text-muted-foreground text-[11px]">Enter</span>
         </button>
@@ -689,10 +689,10 @@ export function ChatSearch({ room, onClose, onQuery }: { room: string | undefine
         />
       </SearchField>
       {scope === 'all' && query.trim() && (
-        <div className="glass-menu absolute inset-x-0 top-full z-20 mt-1 flex max-h-80 flex-col gap-1 overflow-y-auto rounded-(--r-menu) p-1">
+        <div className="glass-menu absolute inset-x-0 top-full z-20 mt-1 flex max-h-80 flex-col gap-1 overflow-y-auto rounded-(--r-menu) p-1.5">
           {hits.length === 0 && <span className="text-muted-foreground px-2 py-1 text-xs">{t('chat.search.none')}</span>}
           {hits.map((h) => (
-            <button key={h.message.id} type="button" onClick={() => void goToMessage(h.message.id, h.message.room ?? null)} className="hover:bg-accent flex flex-col rounded-md px-2 py-1 text-left">
+            <button key={h.message.id} type="button" onClick={() => void goToMessage(h.message.id, h.message.room ?? null)} className="hover:bg-accent flex flex-col rounded-(--r-menu-item) px-2 py-1 text-left">
               <span className="truncate text-xs"><Highlighted text={h.message.text} query={query.trim()} /></span>
               <span className="text-muted-foreground text-[10.5px]">
                 {roomName(h.message.room)} · {senderName(h.message.from, staff)} · {fmtDate(h.message.ts, TIME_FMT)}

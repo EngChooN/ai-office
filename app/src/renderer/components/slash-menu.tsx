@@ -116,7 +116,7 @@ export function SlashMenu({ query, items, active, onPick, note, emptyText, class
     listRef.current?.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest' })
   }, [active])
   return (
-    <div ref={listRef} role="listbox" className={cn('glass-menu flex max-h-64 flex-col overflow-y-auto rounded-(--r-menu) p-1 text-xs', className)}>
+    <div ref={listRef} role="listbox" className={cn('glass-menu flex max-h-64 flex-col overflow-y-auto rounded-(--r-menu) p-1.5 text-xs', className)}>
       {note && <span className="text-muted-foreground px-2 pt-1 text-[10px]">{note}</span>}
       {blocked && <span className="text-status-waiting p-2">{t('slash.blocked', { name: blocked })}</span>}
       {items === null && <span className="text-muted-foreground p-2">{t('slashMenu.loading')}</span>}
@@ -135,7 +135,7 @@ export function SlashMenu({ query, items, active, onPick, note, emptyText, class
           // 누르는 동안 입력창 포커스를 뺏지 않는다 (고른 뒤 바로 이어 쓰게)
           onMouseDown={(e) => e.preventDefault()}
           onClick={() => onPick(i)}
-          className={cn('hover:bg-accent flex flex-col rounded px-2 py-1.5 text-left', i === active && 'bg-accent')}
+          className={cn('hover:bg-accent flex flex-col rounded-(--r-menu-item) px-2 py-1.5 text-left', i === active && 'bg-accent')}
         >
           <span className="flex items-center gap-2">
             <span className="truncate font-medium"><IconText text={item.label} size={13} /></span>

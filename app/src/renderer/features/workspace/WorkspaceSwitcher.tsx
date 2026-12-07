@@ -46,7 +46,7 @@ export function WorkspaceSwitcher({ isCompact = false }: { isCompact?: boolean }
           <>
             {/* 시안 dlg-system · pc-switch: 묻는 말 + PC마다 두 줄(이름 / 상태·처리 대기) + 새 PC 연결·관리 */}
             <span className="text-muted-foreground px-2.5 pt-1 pb-0.5 text-xs font-semibold">{t('v3dev.switch.title')}</span>
-            <PopMenuItem onClick={() => (close(), switchTo('self'))} className={cn('min-h-12 rounded-(--r-pill)', state.current === 'self' && 'bg-(--fill) font-semibold')}>
+            <PopMenuItem onClick={() => (close(), switchTo('self'))} className={cn('min-h-12', state.current === 'self' && 'bg-(--fill) font-semibold')}>
               <MonitorIcon className="text-primary" />
               <span className="flex min-w-0 flex-1 flex-col">
                 <span className="truncate">{t('workspace.self')}</span>
@@ -90,7 +90,7 @@ function WorkspaceRow({ w, index, isCurrent, onPick }: { w: WorkspaceView; index
   // 아랫줄: 지금 보는 중 / 끊김(빨강) / 그 밖의 상태. 끊긴 시각은 화면에 오지 않아 적지 않는다
   const line = isCurrent ? t('v3dev.switch.viewing') : isOffline ? `! ${t('v3dev.switch.offline')}` : t(`workspace.status.${w.status}`)
   return (
-    <PopMenuItem onClick={() => canOpen && onPick()} className={cn('min-h-12 rounded-(--r-pill)', isCurrent && 'bg-(--fill) font-semibold', !canOpen && 'cursor-default opacity-60')}>
+    <PopMenuItem onClick={() => canOpen && onPick()} className={cn('min-h-12', isCurrent && 'bg-(--fill) font-semibold', !canOpen && 'cursor-default opacity-60')}>
       <MonitorIcon style={{ color: `var(--ws-${w.color})` }} />
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="truncate">{w.name}</span>

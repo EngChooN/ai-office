@@ -1182,7 +1182,7 @@ function Composer({ room, onSend, isDisabled = false, footRef }: { room: RoomInf
         />
       )}
       {isMentionOpen && (
-        <div ref={mentionListRef} id={`${inputId}-mentions`} role="listbox" className="glass-menu absolute bottom-full left-4 mb-1 flex max-h-80 min-w-56 flex-col overflow-y-auto rounded-(--r-menu) p-1">
+        <div ref={mentionListRef} id={`${inputId}-mentions`} role="listbox" className="glass-menu absolute bottom-full left-4 mb-1 flex max-h-80 min-w-56 flex-col overflow-y-auto rounded-(--r-menu) p-1.5">
           {suggestions.map((g) => (
             <div key={g.kind} className="flex flex-col">
               <span className="text-muted-foreground px-2 pt-1 text-[10px]">{t(KIND_LABEL[g.kind])}</span>
@@ -1199,7 +1199,7 @@ function Composer({ room, onSend, isDisabled = false, footRef }: { room: RoomInf
                     onMouseDown={(e) => e.preventDefault()}
                     onMouseEnter={() => mentionKeys.setActive(index)}
                     onClick={() => handleMention(tg)}
-                    className={cn('flex items-center gap-2 rounded px-2 py-1 text-left text-sm', index === mentionKeys.active && 'bg-accent')}
+                    className={cn('flex items-center gap-2 rounded-(--r-menu-item) px-2 py-1 text-left text-sm', index === mentionKeys.active && 'bg-accent')}
                   >
                     <TargetIcon target={tg} staff={staffById.get(tg.memberIds[0])} /> {tg.name}
                     <span className="text-muted-foreground ml-auto pl-3 text-xs">
@@ -1366,7 +1366,7 @@ function useDismiss(ref: React.RefObject<HTMLElement | null>, onClose: () => voi
 /** 메뉴 한 줄 (시안 .chat-pmi) */
 function MenuRow({ icon, children, onClick, isOn, hint }: { icon?: ReactNode; children: ReactNode; onClick: () => void; isOn?: boolean; hint?: string }) {
   return (
-    <button type="button" role="menuitem" onClick={onClick} className={cn('text-foreground flex min-h-12 w-full items-center gap-2.5 rounded-full px-3.5 py-1.5 text-left text-sm leading-5 hover:bg-(--fill) max-md:text-base max-md:leading-6', isOn && 'bg-fill font-semibold')}>
+    <button type="button" role="menuitem" onClick={onClick} className={cn('text-foreground flex min-h-12 w-full items-center gap-2.5 rounded-(--r-menu-item) px-3.5 py-1.5 text-left text-sm leading-5 hover:bg-(--fill) max-md:text-base max-md:leading-6', isOn && 'bg-fill font-semibold')}>
       {icon && <span className="flex shrink-0 [&_svg]:size-[18px]">{icon}</span>}
       <span className="flex min-w-0 flex-1 flex-col">
         {children}
@@ -1406,7 +1406,7 @@ function PlusMenu({ hasStaff, commandsFor, onAttach, onManual, onCommand, onClos
   const commands = useStaffCommands(isCmdsOpen && commandsFor ? [commandsFor] : [], isCmdsOpen && Boolean(commandsFor))
   return (
     <MenuSheet label={t('talk.plus.label')} onClose={onClose}>
-      <AttachButton onPick={onAttach} className="text-foreground flex min-h-12 w-full items-center gap-2.5 rounded-full px-3.5 py-1.5 text-left text-sm hover:bg-(--fill) max-md:text-base">
+      <AttachButton onPick={onAttach} className="text-foreground flex min-h-12 w-full items-center gap-2.5 rounded-(--r-menu-item) px-3.5 py-1.5 text-left text-sm hover:bg-(--fill) max-md:text-base">
         <PaperclipIcon className="size-[18px]" />
         {t('talk.plus.attach')}
       </AttachButton>
@@ -1418,7 +1418,7 @@ function PlusMenu({ hasStaff, commandsFor, onAttach, onManual, onCommand, onClos
       {hasStaff && (
         <>
           <div role="separator" className="bg-line mx-0 my-1 h-px" />
-          <button type="button" role="menuitem" aria-expanded={isCmdsOpen} onClick={() => setIsCmdsOpen((v) => !v)} className={cn('text-foreground flex min-h-12 w-full items-center gap-2.5 rounded-full px-3.5 py-1.5 text-left text-sm hover:bg-(--fill) max-md:text-base', isCmdsOpen && 'bg-fill font-semibold')}>
+          <button type="button" role="menuitem" aria-expanded={isCmdsOpen} onClick={() => setIsCmdsOpen((v) => !v)} className={cn('text-foreground flex min-h-12 w-full items-center gap-2.5 rounded-(--r-menu-item) px-3.5 py-1.5 text-left text-sm hover:bg-(--fill) max-md:text-base', isCmdsOpen && 'bg-fill font-semibold')}>
             <span className="bg-surface-2 inline-flex h-[22px] shrink-0 items-center rounded-full px-2 text-xs font-semibold">{t('talk.plus.advanced')}</span>
             <span className="min-w-0 flex-1">{t('talk.plus.commands')}</span>
             <ChevronDownIcon className={cn('size-4 transition-transform', isCmdsOpen && 'rotate-180')} />

@@ -85,7 +85,7 @@ function ExportPopover({ onClose }: { onClose: () => void }) {
             role="radio"
             aria-checked={fileKind === k}
             onClick={() => setPrefs({ fileKind: k })}
-            className={cn('rounded px-2 py-1.5', fileKind === k ? 'bg-primary text-primary-foreground' : 'hover:bg-white/10')}
+            className={cn('rounded-[12px] px-2 py-1.5', fileKind === k ? 'bg-primary text-primary-foreground' : 'hover:bg-white/10')}
           >
             {t(k === 'png' ? 'export.kind.png' : 'export.kind.gif')}
           </button>

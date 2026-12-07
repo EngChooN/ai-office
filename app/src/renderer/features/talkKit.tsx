@@ -295,14 +295,14 @@ export function ActionSheet({ label, preview, actions, onClose, isReturnFocus = 
                 onClose()
                 a.onSelect()
               }}
-              className="hover:bg-accent focus-visible:bg-accent flex min-h-12 items-center gap-3 rounded-xl px-3 text-left text-base outline-none [&_svg]:size-5 [&_svg]:shrink-0"
+              className="hover:bg-accent focus-visible:bg-accent flex min-h-12 items-center gap-3 rounded-(--r-menu-item) px-3 text-left text-base outline-none [&_svg]:size-5 [&_svg]:shrink-0"
             >
               {a.icon}
               {a.label}
             </button>
           ))}
         </div>
-        <button type="button" onClick={onClose} className="bg-fill hover:bg-fill-hover mt-2 min-h-12 rounded-xl text-base font-semibold">
+        <button type="button" onClick={onClose} className="bg-fill hover:bg-fill-hover mt-2 min-h-12 rounded-(--r-menu-item) text-base font-semibold">
           {t('common.close')}
         </button>
       </div>
