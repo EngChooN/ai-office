@@ -1,5 +1,6 @@
 import { cardRoom, GLOBAL_ROOM } from './chatRooms.ts'
 import { isQuitTask } from './taskQuit.ts'
+import { requestCountsOf } from './taskRequests.ts'
 import type { Task } from './types'
 
 // 대화방 '이 방의 업무'(시안 chat.js aside)와 진행 요약 줄(chat-sum) — 방의 지금 업무 하나와 그 하위 업무 줄을 고르는 순수 함수.
@@ -9,7 +10,7 @@ import type { Task } from './types'
 // 대표가 [그만두기]로 닫은 기획(plan.quitAt)도 최근 끝난 기획으로 띄우되 '그만둠'(회색)으로 — 열린 기획이 있으면 그쪽이 먼저다.
 // 연습 카드는 뺀다. 방 값 ''(GLOBAL_ROOM)은 전체 방
 
-type TaskLike = Pick<Task, 'id' | 'title' | 'status' | 'assigneeId' | 'updatedAt' | 'parentId' | 'plan' | 'fromChat' | 'room' | 'labId' | 'failure' | 'work' | 'isPractice'> & Partial<Pick<Task, 'createdAt' | 'result'>>
+type TaskLike = Pick<Task, 'id' | 'title' | 'status' | 'assigneeId' | 'updatedAt' | 'parentId' | 'plan' | 'fromChat' | 'room' | 'labId' | 'failure' | 'work' | 'isPractice'> & Partial<Pick<Task, 'createdAt' | 'result' | 'requests' | 'history'>>
 
 /** 줄 상태: 완료 · 그만둠(대표가 기획을 그만둬 진행하지 않음) · 진행 중 · 검토 중 · 대표 답 기다림 · 멈춤(실패) · 시작 전 · 기획안 승인 뒤 시작 */
 export type RoomTaskState = 'done' | 'quit' | 'working' | 'review' | 'waiting' | 'failed' | 'queued' | 'planned'
@@ -200,4 +201,104 @@ function failedAction(t: TaskLike): Pick<RoomTaskRow, 'action'> {
 function pausedReason(rows: RoomTaskRow[], byId: Map<string, TaskLike>): { reason?: string } {
   const reason = rows.flatMap((r) => (r.state === 'failed' ? (byId.get(r.id)?.failure?.reason ?? []) : []))[0]
   return reason ? { reason } : {}
+}
+
+// 대화방 '이 방의 업무' 목록 — 지금 하는 업무(열린 카드 전부)와 지난 업무(끝난 날별 묶음, 30일 안).
+// 기획 카드와 대화 카드 모두, 맨 위 카드만 (연습 카드 제외). 방 규칙은 roomWork와 같다 (cardRoom)
+
+/** 지난 업무로 보여 주는 기간 — 이보다 오래 전에 끝난 카드는 olderCount로만 센다 */
+export const PAST_MS = 30 * 24 * 60 * 60 * 1000
+
+/** 목록 한 줄 */
+export interface RoomWorkItem {
+  taskId: string
+  title: string
+  /** 기획 카드(plan 있음) · 대화 카드(plan 없음) */
+  kind: 'plan' | 'chat'
+  state: RoomTaskState
+  assigneeId: string | null
+  updatedAt: number
+  /** 끝난 시각 (끝난 카드만) — 단계 기록의 마지막 완료, 없으면 updatedAt */
+  endedAt?: number
+  /** 하위 업무 완료 수/전체 (기획 카드만, 그만둔 하위는 완료에 넣지 않는다) */
+  sub?: { done: number; total: number }
+  /** 요청 수: 추가·수정 (처음 요청 제외) · 반영 안 된 수 */
+  requests: { add: number; change: number; unresolved: number }
+  /** 대화 지시로 생긴 카드면 그 메시지 id */
+  chatId?: number
+}
+
+/** 지난 업무 하루 묶음 — day: 로컬 날짜 'YYYY-MM-DD', dayStart: 그날 0시 */
+export interface RoomWorkPastGroup {
+  day: string
+  dayStart: number
+  items: RoomWorkItem[]
+}
+
+/** 방의 업무 목록: current 열린 카드(최근 바뀐 순) · past 끝난 날별 묶음(최근 날 먼저) · olderCount 30일보다 오래된 끝난 카드 수 */
+export interface RoomWorkList {
+  current: RoomWorkItem[]
+  past: RoomWorkPastGroup[]
+  olderCount: number
+}
+
+/** 끝난 시각: 단계 기록에서 완료(done)의 마지막 시각, 없으면 updatedAt */
+export function taskEndedAt(t: Pick<Task, 'updatedAt'> & Partial<Pick<Task, 'history'>>): number {
+  const h = t.history ?? []
+  for (let i = h.length - 1; i >= 0; i--) if (h[i].state === 'done') return h[i].at
+  return t.updatedAt
+}
+
+/** 로컬 날짜 키 'YYYY-MM-DD'와 그날 0시 */
+function localDay(at: number): { day: string; dayStart: number } {
+  const d = new Date(at)
+  const y = d.getFullYear()
+  const m = d.getMonth()
+  const dd = d.getDate()
+  return { day: `${y}-${String(m + 1).padStart(2, '0')}-${String(dd).padStart(2, '0')}`, dayStart: new Date(y, m, dd).getTime() }
+}
+
+/**
+ * 방의 업무 목록 (지금 업무 + 지난 업무).
+ * labRoom: 랩 id → 방이 있는 랩이면 그 방 값 (cardRoom과 같은 규칙)
+ * opts.pastAll: 더 보기 — 30일 제한 없이 끝난 카드를 모두 past에 (그때 olderCount 0)
+ */
+export function roomWorkList(room: string | null | undefined, tasks: readonly TaskLike[], labRoom: (labId: string) => string | undefined, now = Date.now(), opts: { pastAll?: boolean } = {}): RoomWorkList {
+  const key = room || GLOBAL_ROOM
+  const byId = new Map(tasks.map((x) => [x.id, x]))
+  const inRoom = tasks.filter((x) => !x.parentId && !x.isPractice && cardRoom(x.id, (id) => byId.get(id), labRoom) === key)
+  const current = inRoom.filter((x) => x.status !== 'done').sort((a, b) => b.updatedAt - a.updatedAt).map((x) => itemOf(x))
+  const ended = inRoom.filter((x) => x.status === 'done').map((x) => itemOf(x, taskEndedAt(x)))
+  const shown = opts.pastAll ? ended : ended.filter((x) => now - (x.endedAt ?? 0) < PAST_MS)
+  const olderCount = ended.length - shown.length
+  shown.sort((a, b) => (b.endedAt ?? 0) - (a.endedAt ?? 0))
+  const past: RoomWorkPastGroup[] = []
+  for (const it of shown) {
+    const { day, dayStart } = localDay(it.endedAt ?? 0)
+    const last = past[past.length - 1]
+    if (last && last.day === day) last.items.push(it)
+    else past.push({ day, dayStart, items: [it] })
+  }
+  return { current, past, olderCount }
+
+  function itemOf(t: TaskLike, endedAt?: number): RoomWorkItem {
+    return {
+      taskId: t.id,
+      title: t.title,
+      kind: t.plan ? 'plan' : 'chat',
+      state: taskRowState(t),
+      assigneeId: t.assigneeId,
+      updatedAt: t.updatedAt,
+      ...(endedAt !== undefined ? { endedAt } : {}),
+      ...(t.plan ? { sub: subOf(t.plan) } : {}),
+      requests: requestCountsOf(t),
+      ...(t.fromChat ? { chatId: t.fromChat.chatId } : {}),
+    }
+  }
+  function subOf(plan: NonNullable<TaskLike['plan']>): { done: number; total: number } {
+    const ids = plan.childIds ?? []
+    if (ids.length === 0) return { done: 0, total: plan.subtasks.length }
+    const children = ids.flatMap((id) => byId.get(id) ?? [])
+    return { done: children.filter((c) => taskRowState(c) === 'done').length, total: children.length }
+  }
 }

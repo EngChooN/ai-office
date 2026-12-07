@@ -175,6 +175,7 @@ export const V2_METHODS: Record<OfficeMethod, MethodSpec> = {
   resolveMeetingOutcome: R('s o'),
   stopTask: R('s'),
   reworkTask: R('s s'),
+  moveTaskRequest: R('n s'),
   resumePlan: R('s'),
   quitPlan: R('s'),
   reviewPlan: R('s b s'),

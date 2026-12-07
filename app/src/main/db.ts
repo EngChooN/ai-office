@@ -50,6 +50,7 @@ import { EMPTY_SHOP, type LedgerEntry, type LedgerKind, type ShopState } from '.
 import type { RemoteConfig } from './remote/service.ts'
 import { settleGrid } from './shopGrid.ts'
 import { cardRoom, labRoomId } from '../shared/chatRooms.ts'
+import { normalizeRequests, parseRequests } from '../shared/taskRequests.ts'
 import { inferTaskRooms, type BackfillChat, type BackfillLog, type BackfillResult, type KnownCard } from './taskRoomBackfill.ts'
 import { createWorkBaseStore } from './workBaseStore.ts'
 import { createScheduleRunStore, type ScheduleRunStore } from './scheduleRunStore.ts'
@@ -175,6 +176,8 @@ export function openDb() {
   // 상태 보드 단계 시각 기록 — [{ state, at }] (JSON) · 대표가 '다시 요청'한 시각
   if (!taskCols.includes('history')) db.exec('ALTER TABLE task ADD COLUMN history TEXT')
   if (!taskCols.includes('rework_at')) db.exec('ALTER TABLE task ADD COLUMN rework_at INTEGER')
+  // 업무 요청 목록 — [{ id, kind, text, at, chatId, room, toStaffId, state, note }] (JSON). 옛 행은 없고 읽을 때 처음 요청을 채운다
+  if (!taskCols.includes('requests')) db.exec('ALTER TABLE task ADD COLUMN requests TEXT')
   // 결재가 올라올 때 하던 업무 카드 id · 모든 직원 오늘 건수용 시각 색인
   const recordCols = (db.prepare('PRAGMA table_info(approval_record)').all() as { name: string }[]).map((c) => c.name)
   if (!recordCols.includes('task_id')) db.exec('ALTER TABLE approval_record ADD COLUMN task_id TEXT')
@@ -789,10 +792,11 @@ interface TaskRow {
   failure?: string | null
   history?: string | null
   rework_at?: number | null
+  requests?: string | null
 }
 
 export function loadTasks(): Task[] {
-  return all<TaskRow>('SELECT * FROM task ORDER BY created_at').map((r) => ({
+  return all<TaskRow>('SELECT * FROM task ORDER BY created_at').map((r) => normalizeRequests({
     id: r.id,
     title: r.title,
     detail: r.detail,
@@ -816,6 +820,7 @@ export function loadTasks(): Task[] {
     ...parseFailure(r.failure),
     ...parseHistory(r.history),
     ...(typeof r.rework_at === 'number' ? { reworkAt: r.rework_at } : {}),
+    ...parseRequestsCol(r.requests),
     work: normalizeWork(parseJson<unknown>(r.work_status ?? null), r.status),
   }))
 }
@@ -825,6 +830,11 @@ function parseHistory(raw: string | null | undefined): Pick<Task, 'history'> {
   if (!Array.isArray(v)) return {}
   const list = v.filter((h): h is NonNullable<Task['history']>[number] => !!h && typeof h === 'object' && isWorkState((h as { state?: unknown }).state) && typeof (h as { at?: unknown }).at === 'number')
   return list.length ? { history: list.map((h) => ({ state: h.state, at: h.at })) } : {}
+}
+
+function parseRequestsCol(raw: string | null | undefined): Pick<Task, 'requests'> {
+  const list = parseRequests(parseJson<unknown>(raw ?? null))
+  return list.length ? { requests: list } : {}
 }
 
 function parseFailure(raw: string | null | undefined): Pick<Task, 'failure'> {
@@ -855,12 +865,12 @@ function parseArtifacts(raw: string | null): Pick<Task, 'artifacts'> {
 
 export function upsertTask(t: Task) {
   run(
-    `INSERT INTO task (id, title, detail, status, assignee_id, team_id, result, created_at, updated_at, lab_id, attachments, parent_id, plan, meeting_id, usage, is_practice, is_autonomous, artifacts, from_chat, work_status, room, failure, history, rework_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `INSERT INTO task (id, title, detail, status, assignee_id, team_id, result, created_at, updated_at, lab_id, attachments, parent_id, plan, meeting_id, usage, is_practice, is_autonomous, artifacts, from_chat, work_status, room, failure, history, rework_at, requests) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
      ON CONFLICT(id) DO UPDATE SET title = excluded.title, detail = excluded.detail, status = excluded.status, assignee_id = excluded.assignee_id,
        team_id = excluded.team_id, result = excluded.result, updated_at = excluded.updated_at, lab_id = excluded.lab_id, attachments = excluded.attachments,
        parent_id = excluded.parent_id, plan = excluded.plan, meeting_id = excluded.meeting_id, usage = excluded.usage, is_practice = excluded.is_practice, is_autonomous = excluded.is_autonomous,
        artifacts = excluded.artifacts, from_chat = excluded.from_chat, work_status = excluded.work_status, room = excluded.room, failure = excluded.failure,
-       history = excluded.history, rework_at = excluded.rework_at`,
+       history = excluded.history, rework_at = excluded.rework_at, requests = excluded.requests`,
     t.id, t.title, t.detail, t.status, t.assigneeId, t.teamId, t.result, t.createdAt, t.updatedAt, t.labId, t.attachments?.length ? JSON.stringify(t.attachments) : null,
     t.parentId ?? null, t.plan ? JSON.stringify(t.plan) : null, t.meetingId ?? null, t.usage ? JSON.stringify(t.usage) : null, t.isPractice ? 1 : null, t.isAutonomous ? 1 : null,
     t.artifacts?.length ? JSON.stringify(t.artifacts) : null,
@@ -870,6 +880,7 @@ export function upsertTask(t: Task) {
     t.failure ? JSON.stringify(t.failure) : null,
     t.history?.length ? JSON.stringify(t.history) : null,
     t.reworkAt ?? null,
+    t.requests?.length ? JSON.stringify(t.requests) : null,
   )
 }
 
@@ -953,7 +964,7 @@ export function deleteScheduleRow(id: string) {
 type ChatRow = { id: number; ts: number; sender: string; text: string; attachments: string | null; approval: string | null; room: string | null; is_report?: number | null; meta?: string | null }
 
 /** chat.meta 칸에 모아 두는 것 */
-export type ChatMeta = Pick<ChatMessage, 'replyTo' | 'deliveries' | 'reaction' | 'taskId' | 'scheduled' | 'plan' | 'isPractice' | 'reportKind' | 'reportStep'>
+export type ChatMeta = Pick<ChatMessage, 'replyTo' | 'deliveries' | 'reaction' | 'taskId' | 'scheduled' | 'plan' | 'isPractice' | 'reportKind' | 'reportStep' | 'linkedTask'>
 
 function parseChatMeta(raw: string | null | undefined): ChatMeta {
   if (!raw) return {}

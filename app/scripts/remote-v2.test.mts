@@ -42,7 +42,8 @@ test('분류표: OfficeApi 메서드와 빠짐없이 같은 이름 (더하거나
   // P +1: openKnowledgeDoc(지식 연결 문서 열기)
   // R +1: quitPlan('이 방의 업무' [그만두기] — 폰에서도)
   // R +1: retryFailed(오류·한도로 멈춘 직원 [다시 맡기기] — 폰에서도)
-  assert.deepEqual(count, { R: 126, S: 19, P: 39, C: 2, U: 1 })
+  // R +1: moveTaskRequest(말풍선 아래 [바꾸기] 업무 요청 연결 고치기 — 폰에서도)
+  assert.deepEqual(count, { R: 127, S: 19, P: 39, C: 2, U: 1 })
   // PC 전용은 모두 대신할 길(alternative)을 알려 준다
   for (const [name, s] of Object.entries(V2_METHODS)) if (s.cls === 'P') assert.ok(s.alternative, name)
 })

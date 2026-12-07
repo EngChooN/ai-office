@@ -109,6 +109,7 @@ export const OFFICE_METHODS = [
   'resolveMeetingOutcome',
   'stopTask',
   'reworkTask',
+  'moveTaskRequest',
   'resumePlan',
   'quitPlan',
   'reviewPlan',

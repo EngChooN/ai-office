@@ -158,6 +158,7 @@ export function createOfficeHandlers(office: Office, remoteApi: () => RemoteServ
     resolveMeetingOutcome: (meetingId: string, choice: MeetingOutcomeChoice) => office.resolveMeetingOutcome(meetingId, choice),
     stopTask: (taskId: string) => office.stopTask(taskId),
     reworkTask: (taskId: string, feedback: string) => office.reworkTask(String(taskId ?? ''), String(feedback ?? '')),
+    moveTaskRequest: (chatId: number, target: string) => office.moveTaskRequest(Number(chatId), String(target ?? '')),
     resumePlan: (taskId: string) => office.resumePlan(taskId),
     quitPlan: (taskId: string) => office.quitPlan(taskId),
     reviewPlan: (taskId: string, isApproved: boolean, feedback: string) => office.reviewPlan(taskId, isApproved, feedback),

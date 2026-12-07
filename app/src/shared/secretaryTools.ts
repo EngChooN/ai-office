@@ -32,6 +32,8 @@ export const SECRETARY_TOOLS: Record<OfficeMethod, ToolSpec> = {
   approvalTodayCounts: exclude,
   // 검토 카드 '다시 요청' — 보드·결재함 화면 버튼용 (비서는 assignTask로 다시 맡긴다)
   reworkTask: exclude,
+  // 말풍선 아래 [바꾸기] — 대화 화면 버튼용
+  moveTaskRequest: exclude,
   staffActivity: read,
   dailyReport: read,
   nearestRecordDay: read,

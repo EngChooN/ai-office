@@ -62,6 +62,8 @@ export default {
   'officeMsg.errManualProjectDir': { ko: '매뉴얼은 등록된 프로젝트 폴더에만 만들 수 있어요', en: 'Manuals can only be created in registered project folders', ja: 'マニュアルは登録済みのプロジェクトフォルダにのみ作成できます', zh: '手册只能创建在已登记的项目文件夹中' },
   'officeMsg.errStaffNotFoundDot': { ko: '직원을 찾을 수 없어요.', en: 'Could not find the staff member.', ja: 'スタッフが見つかりません。', zh: '找不到该员工。' },
   'officeMsg.errKeepCard': { ko: '남길 카드를 찾지 못했어요', en: 'Could not find the card to keep', ja: '残すカードが見つかりません', zh: '找不到要保留的卡片' },
+  'officeMsg.reworkRequestText': { ko: '다시 요청 (고칠 점 없이)', en: 'Rework requested (no notes)', ja: 'やり直し依頼（修正点なし）', zh: '重新要求（无修改意见）' },
+  'officeMsg.errRequestNoTask': { ko: '요청을 붙일 업무 카드를 찾지 못했어요', en: 'Could not find the task to attach the request to', ja: '依頼を付ける業務カードが見つかりません', zh: '找不到要挂请求的任务卡片' },
   'officeMsg.errReworkNoTask': { ko: '다시 요청할 업무 카드를 찾지 못했어요', en: 'Could not find the task to rework', ja: 'やり直すカードが見つかりません', zh: '找不到要重新要求的任务卡片' },
   'officeMsg.errReworkNoAssignee': { ko: '담당 직원이 없어 다시 요청할 수 없어요. 먼저 담당을 정해 주세요', en: 'This task has no assignee, so it cannot be reworked. Assign someone first', ja: '担当者がいないため、やり直しを依頼できません。先に担当を決めてください', zh: '该任务没有负责人，无法重新要求。请先指定负责人' },
   'officeMsg.errReworkBusy': { ko: '이미 진행 중인 업무예요', en: 'This task is already in progress', ja: 'すでに進行中の業務です', zh: '该任务已在进行中' },

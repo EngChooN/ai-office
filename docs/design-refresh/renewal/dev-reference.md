@@ -996,6 +996,15 @@ nearestRecordDay(dateMs: number, direction?: 'before' | 'after'): Promise<number
 - **대표 확정(12-07 저녁)**: ① 배치 A안 ③ 끝난 업무에 이어 말하면 3일 안이면 리더가 판단해 다시 열기 ④ 지난 업무 최근 30일 + 더 보기.
   - ② 요청 붙이기 — 대표 원문: "추가로 내가 단체방에서 리더에게 어떤 일을 시켰고 그 일중 하나를 특정직원이 하는데, 하던중에 내가 특정직원에게 일을 시켜도 리더는 그걸 알고 요청목록에 붙이던 해야해 리더가 메인오케스트레이터같은 느낌이거든"
   - 해석(리더): 리더 = 업무의 총괄. 대표가 업무 담당(리더)뿐 아니라 그 업무의 하위 일·위임받은 일을 하는 팀원에게 직접 보낸 말도 상위 업무의 요청 목록에 붙고, 리더에게 알림이 간다(리더가 반영 여부를 챙김). 말풍선 아래 표시와 [바꾸기]는 추천안대로 둔다(가정 — 대표가 빼라 하지 않음).
+- **본체 결과(12-07 밤, 강백엔 — 1/3단계, 화면은 정리드 몫)**
+  - 데이터: `Task.requests: TaskRequest[]`(`{ id, kind: initial|add|change, text, at, chatId?, room?, toStaffId, state: todo|doing|done|skipped, note?, checkedAt? }`), db `task.requests` 열. 순수 함수 `shared/taskRequests.ts`(`topTaskId`·`initialRequestOf`·`normalizeRequests`·`requestCountsOf`·`unresolvedCountOf`·`REOPEN_MS`). 맨 위 카드는 저장·읽기 때 처음 요청을 채움(옛 카드 호환). `Task.unresolvedRequests`: 검토·완료 칸인데 체크 안 된 추가·수정 요청 수(저장 안 함, 계산값).
+  - 자동 연결: `sendChat`의 deliver에서 받은 직원이 카드로 일하는 중이면(보드 카드·대화 카드·위임 parentCardId) 맨 위 업무에 'add' 요청 + 말풍선 `meta.linkedTask { taskId, requestId, kind }`. 받은 직원이 담당 리더가 아니면 리더에게 `staff.msg.requestLinked` 알림(일하는 중이면 대기 메시지 — 끊지 않음). 리더 본인이면 지시 글에 요청 id. 연결된 말은 `cardForChatWork`가 새 카드를 만들지 않음. 쉬는 중·연습·빠른 대화·/명령은 연결 안 함.
+  - 리더 도구(모든 직원에게 열림, 내가 담당한 업무만): `classify_request(requestId, add|change|new)`·`check_request(requestId, done|skipped|doing, note?)`·`attach_to_task(taskId, chatId)`(같은 방, 하던 것 또는 3일 안에 끝난 것 — 검토·완료면 다시 진행 중으로, 기획 카드는 취합처럼 리더가 마무리). 리더에게 보낸 말이 연결 안 됐으면 이 방의 리더 업무 후보(최대 5개)와 대화 id를 지시 글에 붙임. 지시문 `staff.ctx.requestGuide` 한 줄 추가.
+  - [다시 요청] `reworkTask` → 맨 위 업무에 'change' 요청(고칠 점, 없으면 '다시 요청 (고칠 점 없이)').
+  - 대표 통로: `office.moveTaskRequest(chatId, target: 카드 id | 'new' | 'none')` → 바뀐 말풍선(ChatMessage) 또는 null. 하위 카드 id를 주면 맨 위로 붙음. 처음 요청(그 말로 생긴 카드)은 옮기지 않음(null).
+  - 목록: `shared/roomWork.ts` `roomWorkList(room, tasks, labRoom, now, { pastAll? })` → `{ current, past: [{ day, dayStart, items }], olderCount }`, 줄 `RoomWorkItem { taskId, title, kind: plan|chat, state, assigneeId, updatedAt, endedAt?, sub?: {done,total}, requests: {add, change, unresolved}, chatId? }`, `PAST_MS` 30일, `taskEndedAt`.
+  - 카드 닫힘: 담당 리더 자신에게 붙은 말이 대기 메시지로 남아 있으면 지금 턴이 끝나도 카드를 닫지 않고(중간 보고) 그 말의 턴이 마무리. 대표가 그 대기 메시지를 취소하면 요청을 떼고 표시를 지운다.
+  - 시험: `scripts/taskRequests.test.mts`(순수 5) · `taskRequests.office.test.mts`(실제 Office 20 — 리더·팀원·위임 연결, 제외 4종, 다시 요청, 가르기·체크, 3일 다시 열기, 바꾸기, 취소) · `roomWorkList.test.mts`(10). 타입 0, 전체 2194 중 실패 0(건너뜀 1).
 
 ## 50. 도트 그래픽 해상도 2배 — 취소 (2026-12-07 밤, 대표 요청 → 정리드 시안 → 대표 취소, `v2`)
 - 대표 원문: "전체적으로 해상도가 너무 낮아 우리 도트그래픽이 해상도를 더 올려줘"

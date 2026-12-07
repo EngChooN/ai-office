@@ -632,6 +632,34 @@ export interface Task {
   history?: { state: WorkState; at: number; note?: TaskHistoryNote }[]
   /** 대표가 검토 카드를 '다시 요청'(reworkTask)한 마지막 시각 */
   reworkAt?: number
+  /** 업무 요청 목록 (맨 위 업무만): 처음 요청 + 일하는 중 붙은 추가·수정 요청 — shared/taskRequests.ts. 옛 카드는 읽을 때 처음 요청 하나를 채운다 */
+  requests?: TaskRequest[]
+  /** 완료 보고(검토·완료) 때 반영 체크가 안 된 추가·수정 요청 수 — 화면 노란 표시. 저장하지 않고 저장·읽기 때 계산 (normalizeRequests) */
+  unresolvedRequests?: number
+}
+
+/** 요청 종류: 처음 요청 · 추가 요청 · 수정 요청(다시 요청 포함) */
+export type TaskRequestKind = 'initial' | 'add' | 'change'
+
+/** 업무 요청 한 줄 */
+export interface TaskRequest {
+  id: string
+  kind: TaskRequestKind
+  /** 대표가 보낸 말 (멘션 뺀 본문) */
+  text: string
+  at: number
+  /** 대화방 메시지 id (그 말풍선 아래 표시·[바꾸기]) — 업무 보드 '다시 요청'은 없음 */
+  chatId?: number
+  /** 그 말이 온 방 ('' = 전체 방) */
+  room?: string
+  /** 말을 받은 직원 */
+  toStaffId: string | null
+  /** 반영 체크: 할 일 · 하는 중 · 반영함 · 반영 안 함(건너뜀) */
+  state: 'todo' | 'doing' | 'done' | 'skipped'
+  /** 리더가 체크하며 남긴 말 */
+  note?: string
+  /** 리더가 마지막으로 체크한 시각 */
+  checkedAt?: number
 }
 
 /** 카드 기록 한 줄에 붙는 까닭 — assigneeLeft: 담당자가 퇴사해 할 일로 돌아옴 (officeMsg.taskAssigneeLeft) */
@@ -946,6 +974,8 @@ export interface ChatMessage {
   plan?: { taskId: string; proposedAt: number }
   /** 업무 연습(튜토리얼) 단체방 글 — 연습 회사를 정리하면 함께 지운다 */
   isPractice?: boolean
+  /** 내가 보낸 말이 업무 요청 목록에 붙은 곳 — 말풍선 아래 "'업무'에 추가 요청으로 기록했어요 · 바꾸기" (kind 'initial' = 새 업무로 뗌) */
+  linkedTask?: { taskId: string; requestId: string; kind: TaskRequestKind }
 }
 
 /** 한 업무 카드 안에서는 착수(start) 1건 → 중간(step) n건 → 완료(final) 1건 순서 (대표 결정 12-06) */
@@ -1633,6 +1663,8 @@ export interface OfficeApi {
    * 카드의 지난 보고(result)는 새 보고가 올 때까지 남는다. 카드 없음·담당 없음·이미 진행 중이면 오류(InvalidArgs)
    */
   reworkTask(taskId: string, feedback: string): Promise<Task>
+  /** 대표가 말풍선 아래 [바꾸기]로 업무 요청 연결을 고친다 — 다른 업무(카드 id)로 · 'new' 새 업무로 · 'none' 기록 안 함 */
+  moveTaskRequest(chatId: number, target: string): Promise<ChatMessage | null>
   /** 멈춘 기획을 다시 진행한다 */
   resumePlan(taskId: string): Promise<void>
   /** 승인된 기획을 그만둔다: 진행 중인 일을 멈추고 남은 하위 업무와 기획을 닫는다 (대화 기록·결과물은 남는다) */

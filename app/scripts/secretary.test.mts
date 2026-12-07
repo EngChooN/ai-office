@@ -45,7 +45,7 @@ test('분류표: OfficeApi 메서드 전부를 조회 34·변경 73·제외 72(+
   assert.equal(methodsOfKind('read').length, 34)
   assert.equal(methodsOfKind('change').length, 73)
   // 통로 자동 고치기·새 휴대폰 승인(제외 +2), 지식 연결 문서 열기(+1)
-  assert.equal(methodsOfKind('exclude').length, 72 + SECRETARY_SELF_METHODS.length)
+  assert.equal(methodsOfKind('exclude').length, 73 + SECRETARY_SELF_METHODS.length)
   // 연결·보안·상점 구매·바닥/벽·미션 보상·직원 장식·코드 저장은 비서 도구에 없다
   for (const m of ['regenerateRemoteQr', 'setRemoteEnabled', 'commitChanges', 'revertWork', 'pushAndCreatePr', 'buyItem', 'applySurface', 'claimMission', 'setGear', 'pickFolder', 'setHooksInstalled', 'fireExternal', 'secretaryRun', 'createChatGroup', 'deleteChatGroup']) assert.equal(SECRETARY_TOOLS[m as keyof typeof SECRETARY_TOOLS].kind, 'exclude', m)
   for (const m of ['fire', 'deleteTeam', 'mergeTeams', 'deleteLab', 'deleteManual']) assert.equal(SECRETARY_TOOLS[m as keyof typeof SECRETARY_TOOLS].risk, 'danger', m)
