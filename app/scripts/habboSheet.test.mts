@@ -5,7 +5,7 @@ import { test } from 'node:test'
 import zlib from 'node:zlib'
 import { Cv } from '../src/renderer/map/iso/isoArt.ts'
 import { ACT_POSES } from '../src/renderer/map/iso/personArt.ts'
-import { CELL_H, CELL_W, composeCell, COVERING_HEADS, cutCell, hideUnderHat, KEY_COLORS, layerFiles, paletteOf, recolor, SHEET_POSES, sheetKey } from '../src/renderer/map/iso/habboSheet.ts'
+import { bustOf, CELL_H, CELL_W, composeCell, contentTop, COVERING_HEADS, cutCell, hideUnderHat, KEY_COLORS, layerFiles, paletteOf, recolor, SHEET_DIR_OF, SHEET_POSES, sheetKey, sheetPoseOf } from '../src/renderer/map/iso/habboSheet.ts'
 import { decodeLook, encodeLook, FACE_ITEMS, HAIR_COLORS, HAIR_STYLES, HEAD_ITEMS, PANTS, SKINS, TOP_COLORS, TOPS, type Look } from '../src/shared/look.ts'
 
 /** 8비트 RGBA png → Cv (시험용 최소 해독기) */
@@ -219,9 +219,11 @@ test('덮는 모자(2·3·5)는 모자 밖으로 삐져나온 머리를 가리�
   const pixel = (head: number) => at(composeCell([body, null, lay(hair), lay(hat)], 'stand', 'SE', { ...LOOK, face: 0, head })!, 15, 5)[3]
   assert.equal(pixel(3), 0)
   assert.equal(pixel(4), 255)
-  // 실제 시트: 머리 8종 모두 덮는 모자 3종 각각에 가려지는 칸이 있다 (그림이 바뀌어도 유지되는 조건만)
+  // 실제 시트: 가리기는 머리를 늘리지 않고, 덮는 모자마다 가려지는 머리가 어딘가엔 있다 (그림이 바뀌어도 유지되는 조건만)
+  // 8단계 포니테일(3)은 두상에 붙어 모자 밖으로 안 삐져나옴 = 0칸이 정상
   const sheet = (f: string) => readPng(new URL(f, SHEET_DIR))
   const alpha = (cv: Cv) => cv.px.filter((v, i) => i % 4 === 3 && v > 0).length
+  const total = [0, 0]
   for (let style = 0; style < HAIR_STYLES.length; style++) {
     const hairSheet = sheet(`habbo-hair-${style}.png`)
     const hidden = COVERING_HEADS.filter((h) => h !== 5).map((h) => {
@@ -234,6 +236,35 @@ test('덮는 모자(2·3·5)는 모자 밖으로 삐져나온 머리를 가리�
         }
       return n
     })
-    assert.ok(hidden.every((n) => n > 0), `머리 ${style}: ${hidden}`)
+    assert.ok(hidden.every((n) => n >= 0), `머리 ${style}: ${hidden}`)
+    hidden.forEach((n, i) => (total[i] += n))
   }
+  assert.ok(total.every((n) => n > 0), `모자별 가려진 칸: ${total}`)
+})
+
+test('앱이 묶는 시트(iso/sheet)는 시안 폴더의 정식 시트와 같다', () => {
+  const APP_DIR = new URL('../src/renderer/map/iso/sheet/', import.meta.url)
+  const files = fs.readdirSync(SHEET_DIR).filter((f) => f.endsWith('.png') && f !== 'habbo-sheet-preview.png')
+  assert.deepEqual(fs.readdirSync(APP_DIR).filter((f) => f.endsWith('.png')).sort(), files.sort())
+  for (const f of files) assert.ok(fs.readFileSync(new URL(f, APP_DIR)).equals(fs.readFileSync(new URL(f, SHEET_DIR))), f)
+})
+
+test('장면 자세 → 시트 칸: 걷기류 4장·타자 2장, 앉기는 타자 1번, 연출 자세는 같은 이름', () => {
+  assert.deepEqual([0, 1, 2, 3, 4].map((n) => sheetPoseOf('walk1', n, 0)), ['walk1', 'walk2', 'walk3', 'walk4', 'walk1'])
+  assert.equal(sheetPoseOf('walk2', 2, 0), 'walk3')
+  assert.equal(sheetPoseOf('carryWalk2', 3, 0), 'carryWalk4')
+  assert.equal(sheetPoseOf('cupWalk1', 1, 0), 'cupWalk2')
+  assert.deepEqual([sheetPoseOf('type', 0, 0), sheetPoseOf('type', 0, 1), sheetPoseOf('sit', 0, 1)], ['type1', 'type2', 'type1'])
+  for (const p of ACT_POSES) assert.ok((SHEET_POSES as readonly string[]).includes(sheetPoseOf(p, 0, 0)), p)
+  assert.deepEqual(SHEET_DIR_OF, { front: 'SW', frontRight: 'SE', back: 'NW', backRight: 'NE' })
+})
+
+test('머리 윗줄·흉상 자르기', () => {
+  const cv = new Cv(CELL_W, CELL_H)
+  for (let y = 5; y <= 44; y++) for (let x = 10; x <= 20; x++) cv.write(y * CELL_W + x, [9, 9, 9, 255])
+  assert.equal(contentTop(cv), 5)
+  assert.equal(contentTop(new Cv(4, 4)), 4)
+  const b = bustOf(cv, 10)
+  assert.deepEqual([b.w, b.h], [11, 10])
+  assert.equal(at(b, 0, 0)[3], 255)
 })

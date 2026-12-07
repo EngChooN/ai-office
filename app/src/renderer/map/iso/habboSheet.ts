@@ -1,9 +1,10 @@
-// 하보식 직원 스프라이트 시트 — png 칸 자르기 · 지정색 → 직원 팔레트 · 부위 레이어 겹치기 (준비 단계, 아직 화면에 연결 안 함)
+// 하보식 직원 스프라이트 시트 — png 칸 자르기 · 지정색 → 직원 팔레트 · 부위 레이어 겹치기. 사무실 장면·UI 아바타·발표장이 쓴다 (8단계 머리, 2026-12-07)
 // 규격: docs/design-refresh/v5-sd/sheet/habbo-sheet.md · 적용 계획: docs/design-refresh/v5-sd/apply-plan.md
 // 칸 32×48, 발 앵커 (16,44). 행 0 = SE · 1 = NE. SW·NW는 SE·NE를 좌우 반전하고 오른쪽으로 1칸 옮긴다(반전 앵커 x15 → x16).
 // 계산은 DOM 없이 Cv로 하고(단위 시험), png를 Cv로 읽는 loadSheetLayer만 브라우저 전용이다.
 import { decodeLook, HAIR_COLORS, PANTS, SKINS, TOP_COLORS, type Look } from '../../../shared/look.ts'
-import { Cv } from './isoArt.ts'
+import { Cv, type PersonDir } from './isoArt.ts'
+import type { FigurePose } from './personArt.ts'
 
 export const CELL_W = 32
 export const CELL_H = 48
@@ -157,10 +158,71 @@ export function sheetKey(pose: SheetPose, dir: SheetDir, avatar: number) {
   return `hb-${pose}-${dir}-${k.hairStyle}.${k.hairColor}.${k.skin}.${k.top}.${k.topColor}.${k.pants}.${k.face}.${k.head}`
 }
 
+// ── 장면 자세 → 시트 칸 ──
+/** 장면 방향(front ↙ · frontRight ↘ · back ↖ · backRight ↗) → 시트 방향 */
+export const SHEET_DIR_OF: Record<PersonDir, SheetDir> = { front: 'SW', frontRight: 'SE', back: 'NW', backRight: 'NE' }
+
+/**
+ * 장면 자세(personArt FigurePose, 걷기 2장 체계) → 시트 칸. 걷기류는 4장(step 0~3), 타자는 2장(typeFrame 0~1)을 번갈아.
+ * 앉기는 타자 1번 칸(시트에 따로 없음)
+ */
+export function sheetPoseOf(pose: FigurePose, step: number, typeFrame: number): SheetPose {
+  const n = (step % 4) + 1
+  if (pose === 'walk1' || pose === 'walk2') return `walk${n}` as SheetPose
+  if (pose === 'carryWalk1' || pose === 'carryWalk2') return `carryWalk${n}` as SheetPose
+  if (pose === 'cupWalk1' || pose === 'cupWalk2') return `cupWalk${n}` as SheetPose
+  if (pose === 'type') return typeFrame % 2 ? 'type2' : 'type1'
+  if (pose === 'sit') return 'type1'
+  return pose
+}
+
+/** 내용이 있는 맨 윗줄 (빈 칸이면 h) — 이름표·말풍선을 머리 위에 붙일 때 쓴다 */
+export function contentTop(cv: Cv) {
+  for (let y = 0; y < cv.h; y++) for (let x = 0; x < cv.w; x++) if (cv.has(y * cv.w + x)) return y
+  return cv.h
+}
+
+/** UI 아바타 흉상: 내용 맨 윗줄부터 rows줄, 좌우는 내용 폭만 (서기 칸 기준) */
+export function bustOf(cell: Cv, rows: number) {
+  const top = contentTop(cell)
+  let l = cell.w
+  let r = -1
+  for (let y = top; y < Math.min(cell.h, top + rows); y++) for (let x = 0; x < cell.w; x++) if (cell.has(y * cell.w + x)) [l, r] = [Math.min(l, x), Math.max(r, x)]
+  const out = new Cv(Math.max(1, r - l + 1), Math.min(rows, cell.h - top))
+  for (let y = 0; y < out.h; y++) for (let x = 0; x < out.w; x++) {
+    const i = (top + y) * cell.w + l + x
+    if (cell.has(i)) out.write(y * out.w + x, cell.read(i))
+  }
+  return out
+}
+
 // ── 브라우저 전용: png → Cv ──
 /** Vite가 묶는 시트 그림 (iso/sheet/*.png). 파일이 없으면 목록에 없다 */
 const sheetUrls = () => import.meta.glob<string>('./sheet/*.png', { eager: true, query: '?url', import: 'default' })
 const loaded = new Map<string, Promise<Cv | null>>()
+/** preloadSheets()가 끝나면 채워진다 — 그 뒤로는 직원 그림을 기다림 없이 바로 합성한다 */
+let ready: Map<string, Cv | null> | null = null
+let preloading: Promise<void> | null = null
+
+/** 시트 png 전부(23장, 약 100KB)를 한 번에 읽어 둔다. 앱 시작·장면 시작에서 부른다 */
+export function preloadSheets(): Promise<void> {
+  preloading ??= Promise.all(Object.keys(sheetUrls()).map(async (path) => {
+    const file = path.slice('./sheet/'.length)
+    return [file, await loadSheetLayer(file)] as const
+  })).then((list) => {
+    ready = new Map(list)
+  })
+  return preloading
+}
+
+export const isSheetReady = () => ready !== null
+
+/** 직원 한 칸(32×48)을 바로 합성. 시트를 아직 안 읽었거나 몸 칸이 없으면 null(= 옛 그림으로) */
+export function sheetCell(avatar: number, pose: SheetPose, dir: SheetDir): Cv | null {
+  if (!ready) return null
+  const look = decodeLook(avatar)
+  return composeCell(layerFiles(look).map((l) => ready!.get(l.file) ?? null), pose, dir, look)
+}
 
 /** 레이어 png 한 장을 Cv로 (한 번만 읽는다). 아직 없는 파일은 null = 건너뜀 */
 export function loadSheetLayer(file: string): Promise<Cv | null> {

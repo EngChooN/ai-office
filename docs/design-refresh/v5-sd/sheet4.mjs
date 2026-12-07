@@ -33,7 +33,8 @@ for (let h = 1; h <= 5; h++) files[`habbo-head-${h}.png`] = sheetOf((d, k) => it
 // ── 검사 ──
 const keySet = new Set(Object.values(KEY).flat())
 const partOfKey = Object.fromEntries(Object.entries(KEY).flatMap(([p, a]) => a.map((c) => [c, p])))
-const allowed = { 'habbo-sheet.png': ['skin', 'pants'], top: ['top', 'skin'], hair: ['hair'], face: ['hair'], head: [] }
+// 머리 파일의 skin = 7단계부터 앞머리 아래 이마 그림자(피부 그림자색, 몸 피부 위에만)
+const allowed = { 'habbo-sheet.png': ['skin', 'pants'], top: ['top', 'skin'], hair: ['hair', 'skin'], face: ['hair'], head: [] }
 const problems = []
 for (const [f, cells] of Object.entries(files)) {
   const kind = f === 'habbo-sheet.png' ? f : f.split('-')[1]

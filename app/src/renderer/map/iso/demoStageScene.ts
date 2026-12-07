@@ -9,6 +9,7 @@ import { walkAlong } from '@shared/iso/walkAlong'
 import type { DemoPhase, DemoReaction } from '@shared/gallery'
 import { isReducedMotion } from '@/lib/reducedMotion'
 import { isoLook } from './isoArt'
+import { CELL_H, isSheetReady, preloadSheets, SHEET_DIR_OF, sheetCell, sheetKey, sheetPoseOf } from './habboSheet'
 import {
   artHallRow,
   artPerson,
@@ -80,6 +81,9 @@ const STEP_S = 0.28
 const WALK_FRAME_S = 0.18
 const PERSON_H = 30
 const HEAD_Z = 34
+/** 하보식 시트 그림: 키 44 · 머리 위 46 · 걷기 4장. 앉기 칸은 시트에서 7칸 올려 그려 좌석보다 7칸 아래에 놓는다 (habbo-sheet.md) */
+const HB = { personH: 44, headZ: 46, sitDrop: 7, footRow: 45, walkFrameS: 0.1 }
+const headZOf = (isSitting: boolean) => (isSheetReady() ? HB.headZ - (isSitting ? HB.sitDrop : 0) : isSitting ? HEAD_Z - 8 : HEAD_Z)
 const DIM_ALPHA = 0.35
 const SPOT_ALPHA = 0.9
 const FX_DEPTH = 55_000
@@ -149,6 +153,7 @@ export class DemoStageScene extends Phaser.Scene {
   // ── 만들기 ───────────────────────────────────────────
 
   create() {
+    void preloadSheets()
     const hall = artStageHall()
     const hallCanvas = this.addArt('stage-hall', () => {
       const canvas = toCanvas(hall.cv)
@@ -220,7 +225,7 @@ export class DemoStageScene extends Phaser.Scene {
     const cy = (vy0 + vy1) / 2
     cam.setZoom(zoom).centerOn(cx, cy)
     const toScreen = (x: number, y: number) => ({ x: ((x - cx) * zoom + cam.width / 2) / ratio, y: ((y - cy) * zoom + cam.height / 2) / ratio })
-    const head = this.world({ ...STAGE.speaker, z: STAGE.platform.h + HEAD_Z })
+    const head = this.world({ ...STAGE.speaker, z: STAGE.platform.h + headZOf(false) })
     this.onLayout({ quad: stageScreenQuad().map(([x, y]) => toScreen(x * PIXEL, y * PIXEL)), head: toScreen(head.x, head.y) })
   }
 
@@ -277,10 +282,27 @@ export class DemoStageScene extends Phaser.Scene {
     return id ? (this.actors.get(id) ?? null) : null
   }
 
-  private personKey(avatar: number, pose: PersonPose, dir: PersonDir) {
+  /** 직원 그림 키 — 시트를 읽었으면 하보식(`stage-hb-…`), 아니면 옛 그림 */
+  private personKey(avatar: number, pose: PersonPose, dir: PersonDir, step = 0) {
+    if (isSheetReady()) {
+      const sp = sheetPoseOf(pose, step, 0)
+      const key = `stage-${sheetKey(sp, SHEET_DIR_OF[dir], avatar)}`
+      if (this.textures.exists(key)) return key
+      const cell = sheetCell(avatar, sp, SHEET_DIR_OF[dir])
+      if (cell) {
+        this.addArt(key, () => toCanvas(cell))
+        return key
+      }
+    }
     const key = `stage-p${avatar}-${pose}-${dir}`
     if (!this.textures.exists(key)) this.addArt(key, () => toCanvas(artPerson(pose, dir, isoLook(avatar))))
     return key
+  }
+
+  /** 그림을 놓을 y — 하보식은 발끝 줄 아래가 발, 앉기 칸은 좌석보다 7칸 아래 */
+  private bodyY(a: Actor, isSitting: boolean) {
+    const y = this.world(a.at).y + a.bow
+    return a.key.startsWith('stage-hb-') && isSitting ? y + HB.sitDrop * PIXEL : y
   }
 
   private walk(id: string, path: Spot[], isInstant = false) {
@@ -309,7 +331,7 @@ export class DemoStageScene extends Phaser.Scene {
   /** 걸었으면 true. 서 있는 사람은 그림·자리가 그대로면 건드리지 않는다 */
   private stepActor(a: Actor, dt: number) {
     const wasWalking = a.path.length > 0
-    if (!wasWalking && a.key && a.img.y === this.world(a.at).y + a.bow) return false
+    if (!wasWalking && a.key && a.img.y === this.bodyY(a, a.key.includes('-type1-'))) return false
     if (wasWalking) ({ at: a.at, path: a.path } = walkAlong(a.at, a.path, dt / STEP_S))
     // 걷는 중이면 지금 구간 쪽을 본다 (다 왔으면 아래에서 자리·무대 기준으로 정한다)
     const to = a.path[0]
@@ -318,12 +340,13 @@ export class DemoStageScene extends Phaser.Scene {
     const isHome = !isWalking && near(a.at, a.seat)
     // 자리에선 무대를 보고(등), 무대 위에선 객석을 본다(앞)
     if (!isWalking) a.dir = isHome ? 'back' : 'front'
-    const pose: PersonPose = isWalking ? (Math.floor(this.walkClock / WALK_FRAME_S) % 2 ? 'walk2' : 'walk1') : isHome && a.seat.isSeated ? 'sit' : 'stand'
+    const isSitting = isHome && a.seat.isSeated
+    const pose: PersonPose = isWalking ? (Math.floor(this.walkClock / WALK_FRAME_S) % 2 ? 'walk2' : 'walk1') : isSitting ? 'sit' : 'stand'
     const foot = this.world(a.at)
-    const key = this.personKey(a.avatar, pose, a.dir)
-    if (key !== a.key) a.img.setTexture(key)
+    const key = this.personKey(a.avatar, pose, a.dir, Math.floor(this.walkClock / HB.walkFrameS) % 4)
+    if (key !== a.key) a.img.setTexture(key).setOrigin(0.5, key.startsWith('stage-hb-') ? HB.footRow / CELL_H : 1)
     a.key = key
-    a.img.setPosition(foot.x, foot.y + a.bow)
+    a.img.setPosition(foot.x, this.bodyY(a, isSitting))
     a.shadow.setPosition(foot.x, foot.y)
     return wasWalking
   }
@@ -331,7 +354,7 @@ export class DemoStageScene extends Phaser.Scene {
   private sortDepth() {
     // 두 층으로 나눈다: 아래 = 무대 바닥·막·객석 줄·자리에 있는 직원, 위 = 연단·걷거나 무대에 선 직원.
     // 무대(계단 포함)는 상자 하나라 계단·무대 위를 걷는 직원이 그 안에 들어가고, 줄 사이 통로도 앞줄 상자와 겹쳐 한 층으로 정렬하면 파묻힌다
-    const actorItem = (a: Actor) => ({ obj: a.img, box: { x: a.at.gx - 0.2, y: a.at.gy - 0.2, w: 0.4, d: 0.4, z: a.at.z, h: PERSON_H } })
+    const actorItem = (a: Actor) => ({ obj: a.img, box: { x: a.at.gx - 0.2, y: a.at.gy - 0.2, w: 0.4, d: 0.4, z: a.at.z, h: isSheetReady() ? HB.personH : PERSON_H } })
     const actors = [...this.actors.values()]
     const isUp = (a: Actor) => a.path.length > 0 || !near(a.at, a.seat)
     const layers = [
@@ -359,7 +382,7 @@ export class DemoStageScene extends Phaser.Scene {
     const isCrownShown = !!mvp && this.time.now >= this.crownAt
     this.crown.setVisible(isCrownShown)
     if (mvp && isCrownShown) {
-      const head = this.world({ ...mvp.at, z: mvp.at.z + (near(mvp.at, mvp.seat) && mvp.seat.isSeated ? HEAD_Z - 8 : HEAD_Z) })
+      const head = this.world({ ...mvp.at, z: mvp.at.z + headZOf(near(mvp.at, mvp.seat) && mvp.seat.isSeated) })
       this.crown.setPosition(head.x, head.y + mvp.bow)
     }
   }
@@ -368,7 +391,7 @@ export class DemoStageScene extends Phaser.Scene {
 
   private headOf(a: Actor, lift = 0) {
     const isSitting = near(a.at, a.seat) && a.seat.isSeated
-    return this.world({ ...a.at, z: a.at.z + (isSitting ? HEAD_Z - 8 : HEAD_Z) + lift })
+    return this.world({ ...a.at, z: a.at.z + headZOf(isSitting) + lift })
   }
 
   /** 객석 머리 위 박수 손 — 직원마다 조금씩 늦게, 손을 번갈아 바꾸며 떠올라 사라진다 */

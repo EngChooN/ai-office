@@ -6,6 +6,8 @@ import { PAL, H } from './habbo-se-1c.mjs'
 import { habboBald } from './hair5.mjs'
 import { ownHair } from './hair6.mjs'
 import { CAND as HAIR7, parse as parse7 } from './hair7.mjs' // 6단계 요즘 유행 머리(대표 확정 2026-12-07)
+import { CAND as HAIR8, parse as parse8 } from './hair8.mjs' // 7단계 다시 그리기(3톤 덩어리)
+import { CAND as HAIR10, parse as parse10 } from './hair10.mjs' // 8단계 포니테일·울프컷(대표 확정 2026-12-07, step8/v2.png)
 
 export { W, H }
 export const N = W * H
@@ -448,7 +450,10 @@ function hairFix(d, s, m) {
 // 5단계 다시 그리기(hair6.mjs): 하보는 윤곽·구성 참고만, 칸 그림은 자체 제작(단발 포함 8종)
 const ownOf = (d, s) => ownHair(s, d)
 // 6단계: hair7.mjs 그림을 그대로 씀(포니 끈·가닥 등은 그림에 포함, hairFix 안 씀). 5단계는 아래 줄
-const TRACE = Object.fromEntries(DIRS.map((d) => [d, Object.fromEntries(HAIR7.map((c) => [c.slot, parse7(c[d])]))]))
+// 8단계 시트: 포니테일(3)·울프컷(4) = hair10, 나머지 6종 = hair8(7단계). 6단계(hair7) 시트는 sheet-v6bak/
+const HAIR_FINAL = [0, 1, 2, 3, 4, 5, 6, 7].map((s) => [3, 4].includes(s) ? [HAIR10.find((c) => c.slot === s), parse10] : [HAIR8.find((c) => c.slot === s), parse8])
+const TRACE = Object.fromEntries(DIRS.map((d) => [d, Object.fromEntries(HAIR_FINAL.map(([c, P]) => [c.slot, P(c[d])]))]))
+// const TRACE = Object.fromEntries(DIRS.map((d) => [d, Object.fromEntries(HAIR7.map((c) => [c.slot, parse7(c[d])]))])) // 6단계
 // const TRACE = Object.fromEntries(DIRS.map((d) => [d, Object.fromEntries(Object.keys(HAIR).map((s) => [s, hairFix(d, +s, ownOf(d, +s))]))]))
 const HEAD_DY = Object.fromEntries(DIRS.map((d) => [d, COLS.map((_, k) => {
   const C = CELLS[d][k], a = STD_HEADLESS[d].headStd, b = C.head

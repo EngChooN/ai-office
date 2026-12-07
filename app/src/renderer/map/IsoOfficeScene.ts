@@ -33,6 +33,7 @@ import { roleLabel } from '@shared/roleLabel'
 import { isAwaitingTeam } from '@shared/delegation'
 import { behindCell, besideCell, cancel as cancelIx, chatLine, CUP_SHARE_RATE, detectEvents, dropHelpFor, emptyDirector, fallbackOf, finish as finishIx, meetPair, offer, PARTNER_KINDS, pickHelper, startNext, stepsOf, type DelegateMemo, type Director, type Interaction, type InteractionKind, type IxAnim, type IxPlace, type IxSnap, type IxStep } from '@shared/iso/interactions'
 import { FIGURE_ANIMS } from './iso/personArt'
+import { CELL_H, contentTop, isSheetReady, preloadSheets, SHEET_DIR_OF, sheetCell, sheetKey, sheetPoseOf } from './iso/habboSheet'
 
 /** 세계 여백 (화면 px). 위쪽은 뒷벽 위로 이름표·말풍선 자리 */
 const MARGIN = 40
@@ -40,6 +41,15 @@ const TOP_SPACE = 60
 /** 걷는 빠르기 (칸/초) — 예전 120px/s ≈ 3.5칸 */
 const WALK_CELLS_PER_S = 3.5
 const WALK_FRAME_S = 0.16
+/** 하보식 시트 걷기 4장(서기→왼발→서기→오른발) 한 장 시간 — 4장 한 바퀴 0.4초로 걸음 빠르기를 옛 2장(0.32초)과 비슷하게 */
+const HB_WALK_FRAME_S = 0.1
+/** 앉아 타자 2장을 번갈아 보여 주는 간격 (초) */
+const HB_TYPE_FRAME_S = 0.3
+/** 하보식 칸: 발끝 줄(44) 아랫변이 몸 위치. 앉기 칸은 시트에서 이미 7칸 올려 그렸다 → 좌석 높이 h면 (h − 7)칸만 더 올린다 (habbo-sheet.md) */
+const HB_FOOT_ROW = 45
+const HB_SIT_RAISE = 7
+/** 하보식 직원 키 (아트 px) — 깊이 상자 높이 */
+const HB_PERSON_H = 44
 /** 반려동물: 직원보다 느리게 걷고, 쉬는 그림(숨쉬기·꼬리)은 이 간격으로 바꾼다 */
 const PET_CELLS_PER_S = 1.5
 const PET_FRAME_S = 0.22
@@ -271,7 +281,9 @@ const pickZoned = (spots: Spot[]) => {
 export { isoLook }
 const addArt = (textures: Phaser.Textures.TextureManager, key: string, canvas: HTMLCanvasElement) => textures.addImage(key, canvas as unknown as HTMLImageElement)
 type ArtMeta = ArtBox & { ax: number; ay: number }
-const PERSON_FRAMES: [PersonPose, PersonDir][] = (['stand', 'sit', 'type', 'walk1', 'walk2'] as const).flatMap((p) => PERSON_DIRS.map((d) => [p, d] as [PersonPose, PersonDir]))
+/** 미리 그려 둘 기본 자세 [자세, 걷기 장(0~3), 타자 장(0~1)] × 4방향 — 하보식은 걷기 4장·타자 2장, 옛 그림은 겹치는 키를 건너뛴다 */
+type PersonFrame = [PersonPose, PersonDir, number, number]
+const PERSON_FRAMES: PersonFrame[] = ([['stand', 0, 0], ['sit', 0, 0], ['type', 0, 0], ['type', 0, 1], ['walk1', 0, 0], ['walk1', 1, 0], ['walk2', 2, 0], ['walk2', 3, 0]] as const).flatMap(([p, step, tf]) => PERSON_DIRS.map((d) => [p, d, step, tf] as PersonFrame))
 /** 한 프레임에 미리 그려 둘 직원 그림 수 (쓰는 자세는 바로, 나머지는 프레임 사이에) */
 const WARM_PER_FRAME = 2
 /** 안 쓰게 된 방 그림을 지우기 전 기다리는 시간 — 레벨업 연출(2.8초)이 예전 방 그림을 덮어 쓰는 동안은 둔다 */
@@ -311,7 +323,9 @@ export class IsoOfficeScene extends Phaser.Scene {
   private fixedParts: FurnPart[] = []
   private artMeta = new Map<string, ArtMeta>()
   /** 아직 그리지 않은 직원 자세 (프레임 사이에 조금씩) */
-  private warmQueue: [number, PersonPose, PersonDir][] = []
+  private warmQueue: [number, ...PersonFrame][] = []
+  /** 하보식 텍스처 → 내용 맨 윗줄 (머리 꼭대기, 아트 px) */
+  private hbTop = new Map<string, number>()
   private walk!: WalkMap
   private seatOf = new Map<string, Seat>()
   /** 가구 uid → 앉은 직원이 쓰는 상점 책상·의자(gear) 품목 id */
@@ -367,6 +381,8 @@ export class IsoOfficeScene extends Phaser.Scene {
 
   create() {
     if (!this.textures.exists('iso-person-shadow')) addArt(this.textures, 'iso-person-shadow', drawPersonShadow())
+    // 하보식 시트(약 100KB)를 읽는 동안만 옛 그림 — 다 읽으면 다음 프레임부터 draw()가 시트 그림으로 바꾼다
+    void preloadSheets()
     this.overlay = this.add.rectangle(0, 0, 10, 10, 0x0a1030, 0).setOrigin(0, 0).setDepth(DEPTH.night)
     this.tooltipBg = this.add.graphics()
     this.tooltipText = this.crisp(this.add.text(0, 0, '', { fontFamily: FONT, fontSize: '11px', color: '#e8ecf4', lineSpacing: 3 }))
@@ -964,22 +980,42 @@ export class IsoOfficeScene extends Phaser.Scene {
 
   // ── 직원 ──────────────────────────────────────────────
 
+  /** 직원 그림 키 — 시트를 읽었으면 하보식(보이는 값이 같은 직원끼리 공유), 아니면 옛 그림 */
+  private personKey(avatar: number, pose: PersonPose, dir: PersonDir, step: number, typeFrame: number) {
+    return isSheetReady() ? sheetKey(sheetPoseOf(pose, step, typeFrame), SHEET_DIR_OF[dir], avatar) : `iso-${pose}-${avatar}-${dir}`
+  }
+
   /** 직원 그림 한 장 — 쓰는 자세만 바로 그리고, 처음 본 직원의 나머지 자세는 프레임 사이에 그린다 (폰 첫 화면 멈춤) */
-  private personTexture(avatar: number, pose: PersonPose, dir: PersonDir) {
-    const key = `iso-${pose}-${avatar}-${dir}`
+  private personTexture(avatar: number, pose: PersonPose, dir: PersonDir, step = 0, typeFrame = 0) {
+    const key = this.personKey(avatar, pose, dir, step, typeFrame)
     if (this.textures.exists(key)) return key
-    if (!this.textures.exists(`iso-stand-${avatar}-front`) && !this.warmQueue.some((w) => w[0] === avatar)) this.warmQueue.push(...PERSON_FRAMES.map(([p, d]) => [avatar, p, d] as [number, PersonPose, PersonDir]))
-    addArt(this.textures, key, drawPerson(pose, dir, isoLook(avatar)))
-    return key
+    if (!this.warmQueue.some((w) => w[0] === avatar) && !this.textures.exists(this.personKey(avatar, 'stand', 'front', 0, 0))) this.warmQueue.push(...PERSON_FRAMES.map((f) => [avatar, ...f] as [number, ...PersonFrame]))
+    if (isSheetReady()) {
+      const cell = sheetCell(avatar, sheetPoseOf(pose, step, typeFrame), SHEET_DIR_OF[dir])
+      if (cell) {
+        addArt(this.textures, key, toCanvas(cell))
+        this.hbTop.set(key, contentTop(cell))
+        return key
+      }
+    }
+    const old = `iso-${pose}-${avatar}-${dir}`
+    if (!this.textures.exists(old)) addArt(this.textures, old, drawPerson(pose, dir, isoLook(avatar)))
+    return old
   }
 
   private warmPeople() {
     for (let n = 0; n < WARM_PER_FRAME && this.warmQueue.length; ) {
-      const [avatar, pose, dir] = this.warmQueue.shift()!
-      if (this.textures.exists(`iso-${pose}-${avatar}-${dir}`)) continue
-      this.personTexture(avatar, pose, dir)
+      const [avatar, pose, dir, step, typeFrame] = this.warmQueue.shift()!
+      if (this.textures.exists(this.personKey(avatar, pose, dir, step, typeFrame))) continue
+      this.personTexture(avatar, pose, dir, step, typeFrame)
       n++
     }
+  }
+
+  /** 머리 꼭대기 (몸 컨테이너 안 y) — 하보식 칸은 위가 비어 있어 텍스처 높이 대신 내용 윗줄로 */
+  private headY(a: Actor) {
+    const top = this.hbTop.get(a.body.texture.key)
+    return top === undefined ? a.body.y - a.body.height : a.body.y - (HB_FOOT_ROW - top) * PIXEL
   }
 
   /** 캔버스 자체를 누른 것인지 (위에 덮인 HTML을 누른 것은 아니다) */
@@ -1007,7 +1043,7 @@ export class IsoOfficeScene extends Phaser.Scene {
       if (this.hoverId === s.id) this.hoverId = null
     })
     const label = this.add.container(0, 0, [name, bubble, helper, awaitImg, emote]).setDepth(DEPTH.label)
-    container.setInteractive({ useHandCursor: true, hitArea: new Phaser.Geom.Rectangle(-16, -54, 32, 58), hitAreaCallback: Phaser.Geom.Rectangle.Contains })
+    container.setInteractive({ useHandCursor: true, hitArea: new Phaser.Geom.Rectangle(-18, -90, 36, 94), hitAreaCallback: Phaser.Geom.Rectangle.Contains })
     container.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
       // Phaser는 캔버스 밖(위에 덮인 외관 거리·버튼)을 누른 것도 같은 자리로 판정한다 — 캔버스를 직접 누른 것만 받는다
       if (!this.isCanvasPress(pointer)) return
@@ -1575,16 +1611,22 @@ export class IsoOfficeScene extends Phaser.Scene {
     // 책상 자리에 앉았으면 키보드 치는 자세 (무릎이 책상 위로 비어져 나오지 않는다)
     const isTyping = !isTurned && a.isSitting && !!a.seat?.hasDesk && Math.floor(a.x) === a.seat.gx && Math.floor(a.y) === a.seat.gy
     const walkFrame = Math.floor(a.walkT / WALK_FRAME_S) % 2
+    // 하보식 걷기 4장 · 타자 2장 (직원마다 타자 박자를 조금씩 어긋나게)
+    const step = Math.floor(a.walkT / HB_WALK_FRAME_S) % 4
+    const typeFrame = Math.floor(this.time.now / 1000 / HB_TYPE_FRAME_S + (a.staff.avatar % 5) * 0.37) % 2
     const actPose = !a.isSitting && a.act ? this.actPose(a.act, isWalking, walkFrame) : null
     const pose = actPose ?? (isTyping ? 'type' : a.isSitting ? 'sit' : isWalking ? (walkFrame ? 'walk2' : 'walk1') : 'stand')
-    a.body.setTexture(this.personTexture(a.staff.avatar, pose, dir))
+    const key = this.personTexture(a.staff.avatar, pose, dir, step, typeFrame)
+    const isSheet = this.hbTop.has(key)
+    a.body.setTexture(key).setOrigin(0.5, isSheet ? HB_FOOT_ROW / CELL_H : 1)
     const foot = this.wpt(a.x, a.y)
     const lift = a.isSitting ? a.sitZ * PIXEL : 0
     a.container.setPosition(foot.x, foot.y)
-    a.body.setY(a.isSitting ? PIXEL - (a.sitZ + SIT_HIP - (isTyping ? TYPE_DROP : SIT_DROP)[dir]) * PIXEL : PIXEL)
+    const sitY = isSheet ? PIXEL - (a.sitZ - HB_SIT_RAISE) * PIXEL : PIXEL - (a.sitZ + SIT_HIP - (isTyping ? TYPE_DROP : SIT_DROP)[dir]) * PIXEL
+    a.body.setY(a.isSitting ? sitY : PIXEL)
     a.ring.setY(-lift)
     // 이름표는 머리 위에 — 발밑에 두면 앉았을 때 앞줄 책상 위에 떠서 옆 사람 이름처럼 읽힌다. 말풍선·이모티콘은 그 위
-    const head = a.body.y - a.body.height
+    const head = this.headY(a)
     a.mark.setY(head + 14)
     a.name.setY(head - NAME_GAP)
     a.shadow.setPosition(foot.x, foot.y).setVisible(!a.isSitting && a.container.visible)
@@ -1640,7 +1682,7 @@ export class IsoOfficeScene extends Phaser.Scene {
 
   /** 머리 위 이름표의 윗변 (이름이 숨어 있으면 머리) — 말풍선·이모티콘을 이 위에 띄운다 */
   private labelTop(a: Actor) {
-    const head = a.body.y - a.body.height
+    const head = this.headY(a)
     return a.name.visible ? head - NAME_GAP - a.name.height : head
   }
 
@@ -1679,7 +1721,7 @@ export class IsoOfficeScene extends Phaser.Scene {
     const cache = this.staticDepth
     const statics = cache.list
     const movers: DepthBox[] = []
-    for (const a of this.actors.values()) if (a.container.visible) movers.push({ x: a.x - 0.18, y: a.y - 0.18, w: 0.36, d: 0.36, z: a.isSitting ? a.sitZ + SIT_HIP : 0, h: 30, obj: a.container })
+    for (const a of this.actors.values()) if (a.container.visible) movers.push({ x: a.x - 0.18, y: a.y - 0.18, w: 0.36, d: 0.36, z: a.isSitting ? a.sitZ + SIT_HIP : 0, h: isSheetReady() ? HB_PERSON_H : 30, obj: a.container })
     for (const p of this.pets.values()) if (p.img.visible) movers.push({ x: p.x - 0.18, y: p.y - 0.18, w: 0.36, d: 0.36, z: p.z, h: 8, obj: p.img })
     if (!cache.isApplied) {
       cache.ordered.forEach((it, i) => it.obj.setDepth(10 + i * 10))

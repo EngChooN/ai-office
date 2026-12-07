@@ -12,7 +12,7 @@ export interface Look {
   head: number
 }
 
-export const HAIR_STYLES = ['짧은 머리', '긴 머리', '단발 앞머리', '포니테일', '삐죽 머리', '풍성한 머리', '옆 가르마', '짧게 민 머리'] as const
+export const HAIR_STYLES = ['투블럭 댄디컷', '레이어드 롱', '시스루뱅 단발', '낮은 포니테일', '울프컷', '애즈펌', '가르마펌', '텍스처 크롭'] as const
 export const TOPS = ['티셔츠', '후드티', '셔츠·넥타이', '카디건', '정장'] as const
 export const FACE_ITEMS = ['없음', '안경', '선글라스', '수염', '콧수염'] as const
 export const HEAD_ITEMS = ['없음', '헤드셋', '모자', '비니', '머리핀', '베레모'] as const
