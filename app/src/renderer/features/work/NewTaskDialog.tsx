@@ -243,7 +243,7 @@ export function NewTaskDialog() {
               </span>
             )
           })}
-          <AttachButton onPick={files.add} className="focus-ring inline-flex h-10 items-center gap-1.5 rounded-full bg-(--fill) px-[18px] text-sm font-semibold text-primary hover:bg-(--fill-hover) phone:h-12 phone:text-base">
+          <AttachButton onPick={files.add} className="focus-ring inline-flex h-10 items-center gap-1.5 rounded-full bg-(--fill) px-[18px] text-sm font-semibold text-primary hover:bg-(--fill-hover) hover:[--primary:var(--primary-hover)] phone:h-12 phone:text-base">
             <PaperclipIcon className="size-4" />
             {t('wk.new.attachBtn')}
           </AttachButton>

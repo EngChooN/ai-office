@@ -16,8 +16,10 @@ const buttonVariants = cva(
         default: 'bg-primary text-primary-foreground hover:bg-(--primary-hover) active:bg-(--primary-press)',
         destructive: 'bg-(--danger-fill) text-white hover:bg-(--danger-fill)/90 active:bg-(--danger-fill)/85',
         // 시안엔 테두리 버튼·검정 글자 회색 버튼이 없다 → 보조(.btn.secondary)와 같은 회색 채움 + 파란 글자 (반려·다시 요청·취소 등)
-        outline: 'bg-(--fill) text-primary hover:bg-(--fill-hover) active:bg-(--fill-press)',
-        secondary: 'bg-(--fill) text-primary hover:bg-(--fill-hover) active:bg-(--fill-press)',
+        // 올림·누름 때 바탕이 진해지면 파랑도 한 단계 진하게(밝음은 더 짙게, 어둠은 더 밝게) — 대비 4.5 유지(48절: 그대로면 밝음 올림 4.33·누름 4.01).
+        // 글자색 대신 --primary 값을 바꿔서, 쓰는 곳이 text-err·text-muted-foreground 등으로 덮어쓴 버튼은 색이 그대로다
+        outline: 'bg-(--fill) text-primary hover:bg-(--fill-hover) hover:[--primary:var(--primary-hover)] active:bg-(--fill-press) active:[--primary:var(--primary-press)]',
+        secondary: 'bg-(--fill) text-primary hover:bg-(--fill-hover) hover:[--primary:var(--primary-hover)] active:bg-(--fill-press) active:[--primary:var(--primary-press)]',
         ghost: 'bg-transparent text-primary hover:bg-(--fill) active:bg-(--fill-hover)',
       },
       size: {
@@ -32,6 +34,8 @@ const buttonVariants = cva(
       { variant: 'ghost', size: 'default', class: 'px-2.5 phone:px-3' },
       // 아이콘만 있는 투명 버튼(닫기·메뉴 등)은 단색 (시안 .iconbtn: 막대 위 기호는 단색)
       { variant: 'ghost', size: 'icon', class: 'text-foreground' },
+      // 글자 있는 투명 버튼은 누를 때(바탕 fill-hover) 파랑을 한 단계 진하게 — 아이콘(3:1 기준)은 쓰는 곳 색 그대로
+      { variant: 'ghost', size: ['default', 'sm', 'lg'], class: 'active:[--primary:var(--primary-hover)]' },
     ],
     defaultVariants: { variant: 'default', size: 'default' },
   },

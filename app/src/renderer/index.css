@@ -542,6 +542,8 @@ html[data-pcchip] .pc-header .pc-header-avatars { display: none; }
   --muted-foreground: var(--glass-muted);
   --primary: var(--glass-primary);
 }
+/* 보조·투명 버튼은 올림·누름 때 --primary를 --primary-hover/press로 바꾼다(button.tsx, 48절). 유리 위 파랑(--glass-primary)이 그보다 진해서 그대로 둔다 */
+.glass [data-slot='button']:is([data-variant='secondary'], [data-variant='outline'], [data-variant='ghost']) { --primary-hover: var(--glass-primary); --primary-press: var(--glass-primary); }
 .glass::before,
 .glass::after {
   content: '';
