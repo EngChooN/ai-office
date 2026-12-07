@@ -1,0 +1,796 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>다른 PC 연결 표시 — D안 화면공유식 색 틀</title>
+<!--
+  바탕 시안 (2026-12-08). 연결 표시(띠·테두리·PC 이름)는 넣지 않은 순수한 앱 화면.
+  각 안은 이 파일을 복사해서 "안 CSS" 칸(맨 아래 <style id="variant">)과 꽂을 자리에 작은 마크업만 더한다.
+
+  창 틀:
+    <div class="win" data-mode="dark|light" data-ws="none|blue|teal|orange" data-state="ready|reconnecting|offline" data-size="lg|md|sm">
+      - data-mode  : 다크/라이트 토큰 (앱 index.css 값)
+      - data-ws    : 연결 PC 색. --ws-current 로 쓸 수 있다 (none 이면 정의 안 됨)
+      - data-state : 연결 상태. 바탕에서는 아무 모양도 안 바꾼다 (안에서 [data-state='offline'] 등으로 칠한다)
+      - data-size  : lg = 1400×900 그대로, md = 560×350(속은 700×437을 zoom .8), sm = 460×260 자르기(속은 575 폭을 zoom .8)
+      - 클래스 show-pcname 을 달면 메뉴판 이름 칸이 'AI Office' 대신 '● PC이름 ▾'으로 바뀐다
+
+  꽂을 자리 5곳 (선택자):
+    (a) 창 가장자리      .win > .win-edge          — 창 전체를 덮는 빈 칸(pointer-events:none, 맨 위층, 모서리 둥근 값 inherit)
+    (b) 맨 위 44px 줄     .win .win-top             — 안의 .tl(신호등) .island(알림 알약) .help-pill(? 도움말), 빈 꽂을 칸 .top-slot
+    (c) 메뉴판 이름 칸    .win .brand               — .logo / .brand-app('AI Office') / .brand-pc(PC 이름, 기본 숨김)
+    (d) 본문 맨 위        .win .main-top            — 메뉴판 오른쪽 본문 맨 위, 비어 있으면 높이 0
+    (e) 페이지 제목 줄    .win .phead               — .ptitle(h1·p) / .title-slot(제목 옆 빈 칸) / .pactions(찾기·새 업무)
+-->
+<style>
+/* ============ 문서(시안 판) ============ */
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  background: #26272c;
+  color: #e9eaef;
+  font-family: -apple-system, "SF Pro", BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif;
+  word-break: keep-all;
+  overflow-wrap: break-word;
+  letter-spacing: -0.2px;
+  -webkit-font-smoothing: antialiased;
+  padding: 32px 40px 60px;
+}
+.doc-h { margin: 0 0 4px; font-size: 22px; font-weight: 700; }
+.doc-sub { margin: 0 0 28px; font-size: 14px; color: #a9acb6; }
+.sec { margin: 0 0 44px; }
+.sec-h { margin: 0 0 12px; font-size: 15px; font-weight: 700; color: #cfd2da; }
+.sec-h small { font-weight: 500; color: #9a9da7; margin-left: 6px; }
+.row { display: flex; gap: 20px; align-items: flex-start; }
+.cap { margin-top: 8px; font-size: 13px; color: #b4b7c0; text-align: center; }
+#side .row { gap: 40px; }
+#pc, #states, #side { width: max-content; }
+.notes { width: 1400px; border-radius: 20px; background: #1d1e22; padding: 20px 24px; display: grid; grid-template-columns: 96px 1fr; row-gap: 12px; font-size: 15px; line-height: 22px; }
+.notes dt { font-weight: 700; color: #cfd2da; }
+.notes dd { margin: 0; color: #e9eaef; }
+
+/* 아이콘 (스프라이트 <use href="#i-…">) */
+svg.i { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+/* ============ 창 토큰 (앱 index.css) ============ */
+.win {
+  --ws-teal: #0E8C7E; --ws-orange: #C8571F; --ws-blue: #2F6FD0;
+  --page: #F2F2F7;
+  --page-glow: radial-gradient(45% 70% at 6% 8%, rgba(140,210,255,.18), transparent 70%), radial-gradient(40% 60% at 96% 26%, rgba(200,175,255,.14), transparent 70%), radial-gradient(50% 70% at 44% 100%, rgba(255,200,165,.14), transparent 70%);
+  --surface: #FFFFFF;
+  --surface-2: #EDEDF2;
+  --text: #1C1C1E;
+  --text-2: #545458;
+  --text-3: #636366;
+  --primary: #0A64D6;
+  --primary-fill: #0A64D6;
+  --line: #E3E3E8;
+  --fill: rgba(118,118,128,.12);
+  --shadow-card: 0 1px 3px rgba(0,0,0,.04);
+  --status-idle: #6E6E73;
+  --glass-primary: #003F94;
+  --glass-muted: #3C3C43;
+  --glass-primary-bg: rgba(10,85,181,.9);
+  --badge-bg: #0A64D6;
+  --lg-bg: linear-gradient(160deg, rgba(255,255,255,.62), rgba(255,255,255,.24) 52%, rgba(255,255,255,.44));
+  --lg-edge: inset 0 0 0 1px rgba(255,255,255,.72), inset 0 1px 2px rgba(255,255,255,.9), inset 0 -2px 4px rgba(70,80,101,.24), 0 0 0 .5px rgba(0,0,0,.08), 0 4px 10px rgba(40,50,66,.2);
+  --lg-on: rgba(255,255,255,.75);
+  --lg-on-edge: inset 0 1px 1px #fff, 0 2px 6px rgba(40,50,66,.18);
+  --lg-primary-edge: inset 0 0 0 1px rgba(255,255,255,.34), inset 0 1px 2px rgba(255,255,255,.7), inset 0 -2px 4px rgba(0,25,70,.35), 0 4px 10px rgba(10,85,181,.28);
+  --side-bg: linear-gradient(160deg, rgba(255,255,255,.62), rgba(255,255,255,.34) 52%, rgba(255,255,255,.5));
+  --win-rim: 0 0 0 1px rgba(0,0,0,.18);
+  --heart: #F43F5E;
+  --feedback-ic: #0A64D6;
+  color-scheme: light;
+}
+.win[data-mode='dark'] {
+  --ws-teal: #3DD6C0; --ws-orange: #FF9A62; --ws-blue: #6FA8FF;
+  --page: #111216;
+  --page-glow: radial-gradient(45% 70% at 6% 8%, rgba(55,100,165,.16), transparent 70%), radial-gradient(40% 60% at 96% 26%, rgba(112,82,160,.12), transparent 70%), radial-gradient(50% 70% at 44% 100%, rgba(135,90,65,.10), transparent 70%);
+  --surface: #1C1E24;
+  --surface-2: #292C34;
+  --text: #F2F3F7;
+  --text-2: #C2C5CF;
+  --text-3: #A5AAB8;
+  --primary: #80B6FF;
+  --primary-fill: #1765C1;
+  --line: #3A3E48;
+  --fill: rgba(190,197,215,.12);
+  --shadow-card: 0 1px 3px rgba(0,0,0,.18);
+  --status-idle: #A5AAB8;
+  --glass-primary: #80B6FF;
+  --glass-muted: #C2C5CF;
+  --glass-primary-bg: rgba(23,101,193,.96);
+  --badge-bg: #2B59B3;
+  --lg-bg: linear-gradient(160deg, rgba(255,255,255,.2), rgba(255,255,255,.07) 52%, rgba(255,255,255,.13));
+  --lg-edge: inset 0 0 0 1px rgba(255,255,255,.26), inset 0 1px 2px rgba(255,255,255,.4), inset 0 -2px 4px rgba(0,0,0,.5), 0 4px 10px rgba(0,0,0,.45);
+  --lg-on: rgba(255,255,255,.22);
+  --lg-on-edge: inset 0 1px 1px rgba(255,255,255,.35);
+  --lg-primary-edge: inset 0 0 0 1px rgba(255,255,255,.26), inset 0 1px 2px rgba(255,255,255,.5), inset 0 -2px 4px rgba(0,0,0,.4), 0 4px 10px rgba(0,0,0,.4);
+  --side-bg: linear-gradient(160deg, rgba(255,255,255,.17), rgba(255,255,255,.1) 40%, rgba(255,255,255,.13));
+  --win-rim: 0 0 0 1px rgba(0,0,0,.6), inset 0 0 0 1px rgba(255,255,255,.1);
+  --heart: #F43F5E;
+  --feedback-ic: #6AA6FF;
+  color-scheme: dark;
+}
+.win[data-ws='teal']   { --ws-current: var(--ws-teal); }
+.win[data-ws='orange'] { --ws-current: var(--ws-orange); }
+.win[data-ws='blue']   { --ws-current: var(--ws-blue); }
+
+/* ============ 창 틀 ============ */
+.win {
+  position: relative;
+  width: 1400px; height: 900px;
+  border-radius: 12px;
+  overflow: hidden;
+  display: flex; flex-direction: column;
+  background: var(--page-glow), var(--page);
+  color: var(--text);
+  box-shadow: var(--win-rim), 0 20px 50px rgba(0,0,0,.45);
+  font-family: -apple-system, "SF Pro", BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif;
+  font-size: 14px; line-height: 20px;
+  letter-spacing: -0.2px;
+  font-variant-numeric: tabular-nums;
+  word-break: keep-all;
+  overflow-wrap: break-word;
+  -webkit-font-smoothing: antialiased;
+  isolation: isolate;
+}
+.win[data-size='md'] { zoom: .8; width: 700px; height: 437.5px; }
+.win[data-size='sm'] { zoom: .8; width: 575px; height: 640px; border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+/* (a) 창 가장자리 */
+.win-edge { position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 50; }
+
+/* 작은 창 자르기 틀: 460×260만 보이고 아래는 흐려진다 */
+.crop { position: relative; width: 460px; height: 260px; overflow: hidden; border-radius: 10px 10px 0 0; box-shadow: 0 10px 30px rgba(0,0,0,.35); }
+.crop::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 36px; background: linear-gradient(transparent, #26272c); pointer-events: none; z-index: 60; }
+
+/* ---- (b) 맨 위 44px 줄 ---- */
+.win-top { position: relative; height: 44px; flex: none; display: flex; align-items: center; z-index: 5; }
+.tl { position: absolute; left: 12px; top: 12px; display: flex; gap: 8px; }
+.tl i { width: 12px; height: 12px; border-radius: 50%; display: block; box-shadow: inset 0 0 0 .5px rgba(0,0,0,.25); }
+.tl i:nth-child(1) { background: #FF5F57; } .tl i:nth-child(2) { background: #FEBC2E; } .tl i:nth-child(3) { background: #28C840; }
+.top-slot { position: absolute; inset: 0; pointer-events: none; }
+.island { position: absolute; top: 6px; left: 50%; transform: translateX(-50%); width: min(440px, calc(100% - 220px)); height: 40px; border-radius: 20px; background: #000; color: #fff; display: flex; align-items: center; gap: 9px; padding: 0 4px 0 9px; box-shadow: 0 16px 48px rgba(0,0,0,.48), 0 0 0 .5px rgba(255,255,255,.08); font-size: 13px; z-index: 2; }
+.isl-ico { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; color: rgba(0,0,0,.82); flex: none; background: #ff8580; }
+.isl-ico svg.i { width: 13px; height: 13px; stroke-width: 2.4; }
+.isl-tt { flex: 1; min-width: 0; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.isl-tt .isl-sub { color: rgba(255,255,255,.62); font-weight: 500; }
+.isl-lk { flex: none; height: 32px; padding: 0 11px; border-radius: 16px; font-weight: 700; color: #8ec0ff; display: flex; align-items: center; white-space: nowrap; }
+.isl-xb { flex: none; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; color: rgba(255,255,255,.7); }
+.isl-xb svg.i { width: 16px; height: 16px; stroke-width: 2; }
+.help-pill { position: absolute; right: 12px; top: 8px; height: 28px; display: flex; align-items: center; gap: 4px; padding: 0 10px; border-radius: 999px; font-size: 12px; font-weight: 600; color: var(--text-2); white-space: nowrap; }
+.help-pill svg.i { width: 14px; height: 14px; stroke-width: 2.2; }
+
+/* ---- 본문 영역 (메뉴판 + 본문) ---- */
+.win-body { position: relative; flex: 1; min-height: 0; display: flex; overflow: hidden; }
+
+/* 메뉴판 (유리 판 하나 — 버튼만 유리 규칙의 예외인 큰 판) */
+.side {
+  --primary: var(--glass-primary);
+  --muted: var(--glass-muted);
+  position: relative; isolation: isolate;
+  width: 208px; flex: none; margin: 0 0 12px 12px;
+  border-radius: 36px; padding: 12px 8px 8px;
+  display: flex; flex-direction: column; gap: 2px; overflow: hidden;
+  background: var(--side-bg);
+  box-shadow: var(--lg-edge);
+  -webkit-backdrop-filter: blur(14px) saturate(1.45); backdrop-filter: blur(14px) saturate(1.45);
+}
+/* (c) 이름 칸 */
+.brand { position: relative; height: 40px; margin-bottom: 4px; flex: none; display: flex; align-items: center; gap: 8px; padding: 0 12px; }
+.logo { width: 28px; height: 28px; flex: none; border-radius: 9px; background: var(--primary); color: #fff; display: grid; place-items: center; font-size: 12px; font-weight: 800; letter-spacing: 0; }
+.win[data-mode='dark'] .logo { background: #80B6FF; }
+.brand-app { min-width: 0; flex: 1; font-size: 15px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.brand-pc { display: none; min-width: 0; flex: 1; align-items: center; gap: 6px; font-size: 14px; font-weight: 600; color: var(--primary); white-space: nowrap; }
+.brand-pc .dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; flex: none; }
+.brand-pc .nm { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.win.show-pcname .brand-app { display: none; }
+.win.show-pcname .brand-pc { display: flex; }
+
+.sfind { height: 36px; margin-bottom: 8px; flex: none; display: flex; align-items: center; gap: 8px; padding: 0 12px; border-radius: 999px; background: var(--fill); color: var(--muted); font-size: 13px; }
+.sfind svg.i { width: 16px; height: 16px; stroke-width: 2; }
+.sfind .t { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sfind .k { flex: none; font-size: 11px; }
+.nav { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 2px; overflow: hidden; }
+.mi { min-height: 48px; flex: none; display: flex; align-items: center; gap: 12px; padding: 0 12px; border-radius: 999px; font-size: 14px; font-weight: 500; color: var(--text); white-space: nowrap; }
+.mi svg.i { color: var(--primary); }
+.mi .t { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.mi.on { background: var(--lg-on); box-shadow: var(--lg-on-edge); font-weight: 700; }
+.cnt { height: 20px; min-width: 20px; padding: 0 6px; flex: none; border-radius: 999px; background: var(--badge-bg); color: #fff; font-size: 12px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; }
+.sfoot { flex: none; margin-top: 4px; padding-top: 6px; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 2px; }
+.sfoot .help-row { min-height: 40px; display: flex; align-items: center; gap: 12px; padding: 0 12px; border-radius: 999px; font-size: 14px; font-weight: 500; }
+.sfoot .help-row svg.i { color: var(--primary); }
+.links { display: flex; align-items: center; gap: 2px; padding: 0 2px; }
+.links span.l { height: 28px; display: flex; align-items: center; gap: 5px; padding: 0 8px; border-radius: 999px; font-size: 12px; color: var(--muted); white-space: nowrap; }
+.links svg.i { width: 13px; height: 13px; }
+.links .fb svg.i { color: var(--feedback-ic); }
+.links .hz svg.i { color: var(--heart); }
+.links .sep { font-size: 11px; color: var(--muted); opacity: .6; }
+
+/* 본문 */
+.main { position: relative; flex: 1; min-width: 0; display: flex; flex-direction: column; overflow: hidden; }
+/* (d) 본문 맨 위 */
+.main-top { flex: none; }
+.main-top:empty { display: none; }
+/* (e) 페이지 제목 줄 */
+.phead { position: relative; flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 16px 24px 8px; }
+.ptitle { flex: 1 1 auto; min-width: 0; padding-left: 4px; }
+.ptitle h1 { margin: 0; font-size: 24px; line-height: 32px; font-weight: 700; letter-spacing: -0.4px; white-space: nowrap; }
+.ptitle p { margin: 2px 0 0; font-size: 13px; line-height: 18px; color: var(--text-2); white-space: nowrap; }
+.title-slot { display: flex; align-items: center; gap: 8px; }
+.title-slot:empty { display: none; }
+.pactions { display: flex; align-items: center; gap: 8px; }
+.gfield { position: relative; width: 220px; height: 40px; border-radius: 999px; background: var(--lg-bg); box-shadow: var(--lg-edge); display: flex; align-items: center; gap: 8px; padding: 0 16px; color: var(--text-2); font-size: 14px; white-space: nowrap; }
+.gfield svg.i { width: 16px; height: 16px; stroke-width: 2; }
+.gbtn { height: 40px; padding: 0 18px; border-radius: 999px; background: var(--glass-primary-bg); box-shadow: var(--lg-primary-edge); color: #fff; font-size: 14px; font-weight: 700; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.gbtn svg.i { width: 16px; height: 16px; stroke-width: 2.2; }
+
+.pbody { flex: 1; min-height: 0; padding: 8px 24px 48px; overflow: hidden; }
+.grid { display: grid; grid-template-columns: 320px minmax(0,1fr) 240px; gap: 24px; align-items: start; }
+.col { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.pane { min-width: 0; overflow: hidden; border-radius: 36px; background: var(--surface); box-shadow: var(--shadow-card); }
+.pane.pad { padding: 16px; }
+/* 판 맨 위 분할 버튼 */
+.seg { margin: 13px 13px 0; display: flex; width: max-content; max-width: calc(100% - 26px); padding: 3px; border-radius: 999px; background: var(--lg-bg); box-shadow: var(--lg-edge); }
+.seg > span { height: 40px; padding: 0 16px; border-radius: 999px; display: inline-flex; align-items: center; gap: 4px; font-size: 14px; font-weight: 500; white-space: nowrap; }
+.seg > span.on { background: var(--lg-on); box-shadow: var(--lg-on-edge); font-weight: 700; }
+.seg .n { color: var(--text-2); font-weight: 500; }
+.sh { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px; padding: 16px 16px 4px; }
+.sh h2 { margin: 0; font-size: 15px; line-height: 22px; font-weight: 700; white-space: nowrap; }
+.sh h2 b { color: var(--primary); margin-left: 4px; }
+.sh .note { font-size: 12px; color: var(--text-2); white-space: nowrap; }
+.pnote { display: flex; align-items: center; gap: 6px; margin-top: 4px; border-top: 1px solid var(--line); padding: 16px; font-size: 12px; color: var(--text-2); }
+.pnote svg.i { width: 16px; height: 16px; stroke-width: 2; }
+.hint { padding: 20px; display: flex; flex-direction: column; gap: 8px; }
+.hint h2 { margin: 0; font-size: 18px; line-height: 26px; font-weight: 600; }
+.hint p { margin: 0; font-size: 14px; color: var(--text-2); }
+.ah { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.ah h3 { margin: 0; font-size: 15px; line-height: 22px; font-weight: 600; white-space: nowrap; }
+.more { display: inline-flex; align-items: center; gap: 2px; font-size: 13px; font-weight: 600; color: var(--primary); white-space: nowrap; }
+.more svg.i { width: 13px; height: 13px; stroke-width: 2.2; }
+.faces { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px; border-radius: 20px; background: var(--surface-2); }
+.face { position: relative; width: 28px; height: 28px; border-radius: 50%; background: var(--c, #888); box-shadow: inset 0 -7px 0 rgba(0,0,0,.18); }
+.face::after { content: ''; position: absolute; right: -2px; bottom: -2px; width: 10px; height: 10px; border-radius: 50%; background: var(--status-idle); box-shadow: 0 0 0 2px var(--surface-2); }
+.ostat { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12px; color: var(--text-2); }
+.ostat span { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.ostat svg.i { width: 12px; height: 12px; stroke-width: 2; }
+.res { display: flex; align-items: center; gap: 10px; padding: 10px 0; min-width: 0; }
+.res + .res { border-top: 1px solid var(--line); }
+.res .face { flex: none; background: var(--c); }
+.res .face::after { display: none; }
+.res .tx { min-width: 0; flex: 1; }
+.res b { display: block; font-size: 14px; line-height: 20px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.res small { display: block; font-size: 12px; line-height: 16px; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* 작은 창 배치: md = 목록만, sm = 목록만 + 찾기칸·알림 보조 글 숨김 */
+.win:is([data-size='md'], [data-size='sm']) .gfield { display: none; }
+.win:is([data-size='md'], [data-size='sm']) .grid { grid-template-columns: minmax(0, 1fr); }
+.win:is([data-size='md'], [data-size='sm']) .col-detail,
+.win:is([data-size='md'], [data-size='sm']) .col-aside { display: none; }
+.win[data-size='sm'] .isl-sub { display: none; }
+/* 창이 낮으면 메뉴 목록 아래가 흐려진다 (앱 Sidebar 넘침 처리와 같음) */
+.win[data-size='md'] .nav { -webkit-mask-image: linear-gradient(#000 calc(100% - 28px), transparent); mask-image: linear-gradient(#000 calc(100% - 28px), transparent); }
+.win[data-size='sm'] .seg > span { padding: 0 13px; }
+</style>
+<!-- ============ 안 CSS: 각 안은 여기에만 더한다 ============ -->
+<style id="variant">
+/* ===== D안 — 화면공유식 색 틀 =====
+   창 가장자리 전체를 PC 색 틀로 감싸고, 틀 위쪽에 매달린 작은 이름표 하나로만 PC 이름을 보여 준다.
+   본문 띠 없음 → 제목 높이는 이 PC 창과 같다. */
+
+/* 작은 그림 크기: 실제 창 최소 폭(1024)에 맞춰 그린다
+   - 나란히(md): 1024×640 창 전체를 560×350으로 줄여 보기
+   - 상태(sm): 1500 폭 창의 오른쪽 위만 직선으로 잘라 보기 (알림 알약은 닫기 × 부분부터) */
+.win[data-size='md'] { zoom: .546875; width: 1024px; height: 640px; }
+.win[data-size='md'] .gfield { display: flex; }
+.win[data-size='md'] .grid { grid-template-columns: 320px; }
+.win[data-size='sm'] { width: 1500px; margin-left: calc(575px - 1500px); box-shadow: none; }
+.crop { border-radius: 0 10px 0 0; box-shadow: none; }
+.crop::after { display: none; }
+.win[data-size='sm'] .island { box-shadow: none; } /* 잘린 조각에서 알약 그림자가 얼룩처럼 번지지 않게 */
+
+/* ---- 색 틀: 창 둥근 모서리를 그대로 따라가는 3px 테, 안쪽으로 빛이 번짐 ---- */
+.win[data-ws]:not([data-ws='none']) {
+  --ws-a: color-mix(in srgb, var(--ws-current) 78%, transparent);
+  --ws-b: color-mix(in srgb, var(--ws-current) 50%, transparent);
+  --ws-c: color-mix(in srgb, var(--ws-current) 26%, transparent);
+  --ws-d: color-mix(in srgb, var(--ws-current) 10%, transparent);
+  --tab-bg: color-mix(in srgb, var(--ws-current) 24%, #16181d);
+  --tab-fg: color-mix(in srgb, var(--ws-current) 30%, #ffffff);
+  --tab-ic: var(--ws-current);
+  --tab-btn: rgba(255,255,255,.09);
+  --tab-btn-fg: #E4E7EE;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--ws-current) 45%, transparent), 0 20px 50px rgba(0,0,0,.45);
+}
+.win[data-mode='light'][data-ws]:not([data-ws='none']) {
+  --tab-bg: color-mix(in srgb, var(--ws-current) 13%, #ffffff);
+  --tab-fg: color-mix(in srgb, var(--ws-current) 72%, #000000);
+  --tab-btn: rgba(0,0,0,.06);
+  --tab-btn-fg: #1C1C1E;
+}
+.win[data-ws]:not([data-ws='none']) .win-edge {
+  box-shadow:
+    inset 0 0 0 1.5px var(--ws-a),
+    inset 0 0 0 3px var(--ws-b),
+    inset 0 0 6px 3px var(--ws-c),
+    inset 0 0 26px 4px var(--ws-d);
+}
+
+/* ---- 이름표: 틀 위쪽 가장자리에 매달린 탭 (도움말 알약 왼쪽) ---- */
+.pc-tab {
+  position: absolute; top: 0; right: 92px;
+  height: 38px; padding: 4px 5px 0 10px;
+  max-width: calc(50% - 220px - 92px - 14px); /* 아일랜드(가운데 440)와 안 겹치게 */
+  display: flex; align-items: center; gap: 6px;
+  border-radius: 0 0 12px 12px;
+  background: var(--tab-bg);
+  color: var(--tab-fg);
+  font-size: 12.5px; font-weight: 600; white-space: nowrap;
+  box-shadow: 0 6px 14px rgba(0,0,0,.22);
+  pointer-events: auto;
+}
+.win[data-mode='light'] .pc-tab { box-shadow: 0 4px 10px rgba(40,50,66,.10); }
+/* 틀과 이어지는 오목한 귀퉁이 */
+.pc-tab::before, .pc-tab::after { content: ''; position: absolute; top: 0; width: 10px; height: 10px; }
+.pc-tab::before { left: -10px; background: radial-gradient(circle at 0 100%, transparent 9.5px, var(--tab-bg) 10px); }
+.pc-tab::after  { right: -10px; background: radial-gradient(circle at 100% 100%, transparent 9.5px, var(--tab-bg) 10px); }
+.pc-tab > * { flex: none; }
+.pc-tab > svg.i { width: 15px; height: 15px; stroke-width: 2; color: var(--tab-ic); }
+.pc-tab .nm { flex: 0 1 auto; min-width: 0; max-width: 118px; overflow: hidden; text-overflow: ellipsis; }
+.pc-tab .sep { width: 1px; height: 14px; background: currentColor; opacity: .25; margin: 0 1px; }
+.pc-tab .back { height: 24px; padding: 0 8px 0 10px; border-radius: 999px; display: inline-flex; align-items: center; gap: 4px; background: var(--tab-btn); color: var(--tab-btn-fg); font-size: 12px; font-weight: 600; }
+.pc-tab .back svg.i { width: 13px; height: 13px; stroke-width: 2.2; }
+
+/* ---- 메뉴판 이름 칸: 'AI Office' 그대로 + 글자 옆 작은 PC 색 점 ---- */
+.win[data-ws]:not([data-ws='none']) .brand-app { flex: none; }
+.win[data-ws]:not([data-ws='none']) .brand::after {
+  content: ''; width: 8px; height: 8px; border-radius: 50%; flex: none; margin-left: -1px;
+  background: var(--ws-current); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ws-current) 22%, transparent);
+}
+.win[data-state='offline'] .brand::after { background: #8E929C; box-shadow: none; }
+
+/* ---- 다시 연결 중: 틀이 옅은 점선, 빛 없음 ---- */
+.win[data-state='reconnecting'] .win-edge {
+  box-shadow: inset 0 0 18px 2px var(--ws-d);
+  border: 2px dashed var(--ws-b);
+}
+.win[data-state='reconnecting'] .pc-tab { --tab-bg: color-mix(in srgb, var(--ws-current) 12%, #16181d); --tab-fg: #C2C5CF; }
+.win[data-state='reconnecting'] .pc-tab > svg.i { color: var(--ws-current); }
+
+/* ---- 끊김: 틀 회색, 이름표 회색 + 돌아가기 버튼 강조, 본문 살짝 흐리게 ---- */
+.win[data-state='offline'] { box-shadow: 0 0 0 1px rgba(160,165,178,.35), 0 20px 50px rgba(0,0,0,.45); }
+.win[data-state='offline'] .win-edge {
+  box-shadow: inset 0 0 0 1.5px rgba(150,155,168,.75), inset 0 0 0 3px rgba(150,155,168,.35), inset 0 0 6px 3px rgba(150,155,168,.14);
+}
+.win[data-state='offline'] .pc-tab { --tab-bg: #2A2D35; --tab-fg: #D4D7DF; --tab-ic: #A5AAB8; }
+.win[data-state='offline'] .pc-tab .back { background: var(--glass-primary-bg); color: #fff; font-weight: 700; padding: 0 10px; }
+.win[data-state='offline'] .win-body { opacity: .5; filter: saturate(.3); }
+</style>
+</head>
+<body>
+
+<!-- 아이콘 묶음 (lucide 모양, 인라인) -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+  <symbol id="i-chats" viewBox="0 0 24 24"><path d="M14 9a2 2 0 0 1-2 2H6l-4 4V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2z"/><path d="M18 9h2a2 2 0 0 1 2 2v11l-4-4h-6a2 2 0 0 1-2-2v-1"/></symbol>
+  <symbol id="i-board" viewBox="0 0 24 24"><path d="M6 5v11"/><path d="M12 5v6"/><path d="M18 5v14"/></symbol>
+  <symbol id="i-clip" viewBox="0 0 24 24"><rect width="8" height="4" x="8" y="2" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="m9 14 2 2 4-4"/></symbol>
+  <symbol id="i-gallery" viewBox="0 0 24 24"><path d="M2 7v10"/><path d="M6 5v14"/><rect width="12" height="18" x="10" y="3" rx="2"/></symbol>
+  <symbol id="i-dots" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M17 12h.01"/><path d="M12 12h.01"/><path d="M7 12h.01"/></symbol>
+  <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></symbol>
+  <symbol id="i-msg" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></symbol>
+  <symbol id="i-heart" viewBox="0 0 24 24"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><polygon points="6 3 20 12 6 21 6 3"/></symbol>
+  <symbol id="i-hourglass" viewBox="0 0 24 24"><path d="M5 22h14"/><path d="M5 2h14"/><path d="M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22"/><path d="M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2"/></symbol>
+  <symbol id="i-coffee" viewBox="0 0 24 24"><path d="M10 2v2"/><path d="M14 2v2"/><path d="M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1"/><path d="M6 2v2"/></symbol>
+  <symbol id="i-chev-r" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+  <symbol id="i-chev-d" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
+  <symbol id="i-gauge" viewBox="0 0 24 24"><path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/></symbol>
+  <!-- 안에서 쓸 만한 것 -->
+  <symbol id="i-monitor" viewBox="0 0 24 24"><rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/></symbol>
+  <symbol id="i-laptop" viewBox="0 0 24 24"><path d="M20 16V7a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v9m16 0H4m16 0 1.28 2.55a1 1 0 0 1-.9 1.45H3.62a1 1 0 0 1-.9-1.45L4 16"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></symbol>
+  <symbol id="i-wifi-off" viewBox="0 0 24 24"><path d="M12 20h.01"/><path d="M8.5 16.429a5 5 0 0 1 7 0"/><path d="M5 12.859a10 10 0 0 1 5.17-2.69"/><path d="M19 12.859a10 10 0 0 0-2.007-1.523"/><path d="M2 8.82a15 15 0 0 1 4.177-2.643"/><path d="M22 8.82a15 15 0 0 0-11.288-3.764"/><path d="m2 2 20 20"/></symbol>
+  <symbol id="i-arrow-l" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M9 10 4 15l5 5"/><path d="M20 4v7a4 4 0 0 1-4 4H4"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></symbol>
+</svg>
+
+<h1 class="doc-h">D안 — 화면공유식 색 틀</h1>
+<p class="doc-sub">줌·맥 화면 공유처럼 창 전체를 PC 색 틀로 감싸고, 틀 위쪽에 매달린 작은 이름표에만 PC 이름을 적어요. 본문 띠는 없어요.</p>
+
+<!-- =====================================================================
+     1. 큰 그림 #pc — 1400×900 다크 '오늘의 업무'
+     ===================================================================== -->
+<section class="sec">
+  <h2 class="sec-h">1. PC 창 <small>1400×900 · 다크 · 오늘의 업무</small></h2>
+  <div id="pc">
+    <div class="win" data-mode="dark" data-ws="blue" data-state="ready" data-size="lg">
+      <!-- (a) 창 가장자리 -->
+      <div class="win-edge" aria-hidden="true"></div>
+
+      <!-- (b) 맨 위 44px 줄: 신호등 · 아일랜드 · 도움말 -->
+      <div class="win-top">
+        <div class="tl"><i></i><i></i><i></i></div>
+        <div class="top-slot"><div class="pc-tab" title="Flittoui-MacBookPro-75의 사무실을 보고 있어요. 여기서 한 일은 Flittoui-MacBookPro-75에서 일어나요."><svg class="i"><use href="#i-monitor"/></svg><span class="nm">Flittoui-MacBookPro-75</span><i class="sep"></i><span class="back">이 PC로<svg class="i"><use href="#i-back"/></svg></span></div></div>
+        <div class="island">
+          <span class="isl-ico"><svg class="i"><use href="#i-gauge"/></svg></span>
+          <span class="isl-tt">AI 요금제를 102% 썼어요 <span class="isl-sub">곧 멈출 수 있어요</span></span>
+          <span class="isl-lk">사용량 보기</span>
+          <span class="isl-xb"><svg class="i"><use href="#i-x"/></svg></span>
+        </div>
+        <span class="help-pill"><svg class="i"><use href="#i-help"/></svg>도움말</span>
+      </div>
+
+      <div class="win-body">
+        <nav class="side">
+          <!-- (c) 메뉴판 맨 위 이름 칸 -->
+          <div class="brand">
+            <span class="logo">AI</span>
+            <span class="brand-app">AI Office</span>
+            <span class="brand-pc" title="Flittoui-MacBookPro-75"><span class="dot"></span><span class="nm">Flittoui-MacBookPro-75</span></span>
+          </div>
+          <div class="sfind"><svg class="i"><use href="#i-search"/></svg><span class="t">찾기·비서에게 묻기</span><span class="k">⌘K</span></div>
+          <div class="nav">
+            <div class="mi on"><svg class="i"><use href="#i-home"/></svg><span class="t">오늘의 업무</span></div>
+            <div class="mi"><svg class="i"><use href="#i-chats"/></svg><span class="t">대화</span><span class="cnt">99+</span></div>
+            <div class="mi"><svg class="i"><use href="#i-board"/></svg><span class="t">업무 보드</span></div>
+            <div class="mi"><svg class="i"><use href="#i-clip"/></svg><span class="t">결재함</span></div>
+            <div class="mi"><svg class="i"><use href="#i-gallery"/></svg><span class="t">보고·결과물</span></div>
+            <div class="mi"><svg class="i"><use href="#i-dots"/></svg><span class="t">더보기</span><span class="cnt">19</span></div>
+          </div>
+          <div class="sfoot">
+            <div class="help-row"><svg class="i"><use href="#i-help"/></svg>도움말</div>
+            <div class="links"><span class="l fb"><svg class="i"><use href="#i-msg"/></svg>피드백 보내기</span><span class="sep">·</span><span class="l hz"><svg class="i"><use href="#i-heart"/></svg>후원하기</span></div>
+          </div>
+        </nav>
+
+        <main class="main">
+          <!-- (d) 본문 맨 위 (비어 있으면 높이 0) -->
+          <div class="main-top"></div>
+
+          <!-- (e) 페이지 제목 줄 -->
+          <header class="phead">
+            <div class="ptitle"><h1>오늘의 업무</h1><p>12월 7일 월요일</p></div>
+            <div class="title-slot"></div>
+            <div class="pactions">
+              <span class="gfield"><svg class="i"><use href="#i-search"/></svg>업무·직원 찾기</span>
+              <span class="gbtn"><svg class="i"><use href="#i-plus"/></svg>새 업무</span>
+            </div>
+          </header>
+
+          <div class="pbody">
+            <div class="grid">
+              <div class="col col-list">
+                <section class="pane">
+                  <div class="seg"><span class="on">오늘 할 일<span class="n">0</span></span><span>완료·보관<span class="n">917</span></span></div>
+                  <div class="sh"><h2>처리 대기<b>0</b></h2><span class="note">내가 할 일</span></div>
+                  <div class="pnote"><svg class="i"><use href="#i-check"/></svg>지금 처리할 일이 없어요.</div>
+                </section>
+                <section class="pane">
+                  <div class="sh"><h2>진행 중<b>0</b></h2><span class="note">AI가 하는 일</span></div>
+                  <div class="pnote">지금 일하는 직원이 없어요.</div>
+                </section>
+              </div>
+              <div class="col col-detail">
+                <section class="pane hint">
+                  <h2>업무를 고르면 여기에 내용이 보여요</h2>
+                  <p>처리 대기 → 진행 중 → 완료·보관 순서로 보여 드려요. 끝난 일은 보고·결과물에 모여요.</p>
+                </section>
+              </div>
+              <div class="col col-aside">
+                <section class="pane pad">
+                  <div class="ah"><h3>사무실</h3><span class="more">사무실 보기<svg class="i"><use href="#i-chev-r"/></svg></span></div>
+                  <div class="faces">
+                    <i class="face" style="--c:#D9B45A"></i><i class="face" style="--c:#8A5A3C"></i><i class="face" style="--c:#E0B84E"></i><i class="face" style="--c:#D8D2C4"></i><i class="face" style="--c:#5B3A55"></i>
+                    <i class="face" style="--c:#E3C06A"></i><i class="face" style="--c:#A8432F"></i><i class="face" style="--c:#3D6FD6"></i><i class="face" style="--c:#D86AA6"></i><i class="face" style="--c:#8E939C"></i>
+                    <i class="face" style="--c:#C8433A"></i><i class="face" style="--c:#E58FB8"></i>
+                  </div>
+                  <div class="ostat">
+                    <span><svg class="i"><use href="#i-play"/></svg>일하는 중 0</span>
+                    <span><svg class="i"><use href="#i-hourglass"/></svg>확인 필요 0</span>
+                    <span><svg class="i"><use href="#i-coffee"/></svg>쉬는 중 25</span>
+                  </div>
+                </section>
+                <section class="pane pad">
+                  <div class="ah" style="margin-bottom:4px"><h3>최근 결과</h3><span class="more">보고·결과물<svg class="i"><use href="#i-chev-r"/></svg></span></div>
+                  <div class="res"><i class="face" style="--c:#E3C06A"></i><span class="tx"><b>머리 8종 비교(윗줄 하보, 아랫줄 이디자)</b><small>화면 4 · 오늘 16:52</small></span></div>
+                  <div class="res"><i class="face" style="--c:#D9B45A"></i><span class="tx"><b>화면 연결 때 머리 이름 8종 정리</b><small>보고 · 첨부 없음 · 오늘 16:00</small></span></div>
+                  <div class="res"><i class="face" style="--c:#3D6FD6"></i><span class="tx"><b>UX 10건 개선 시안 (고치기 전·후)</b><small>화면 1 · 문서 1 · 오늘 15:59</small></span></div>
+                </section>
+              </div>
+            </div>
+          </div>
+        </main>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- =====================================================================
+     2. 상태 3개 #states — 각 460×260 (창 위쪽만)
+     작은 창은 속을 575 폭으로 그리고 zoom .8 (transform 아님 → 글자 선명)
+     ===================================================================== -->
+<section class="sec">
+  <h2 class="sec-h">2. 상태 <small>창 오른쪽 위만 · 460×260 (이름표가 있는 곳)</small></h2>
+  <div id="states" class="row">
+    <!-- ① 다시 연결하는 중 -->
+    <div>
+      <div class="crop">
+        <div class="win" data-mode="dark" data-ws="blue" data-state="reconnecting" data-size="sm">
+          <div class="win-edge" aria-hidden="true"></div>
+          <div class="win-top">
+            <div class="tl"><i></i><i></i><i></i></div>
+            <div class="top-slot"><div class="pc-tab" title="Flittoui-MacBookPro-75의 사무실을 보고 있어요. 여기서 한 일은 Flittoui-MacBookPro-75에서 일어나요."><svg class="i"><use href="#i-refresh"/></svg><span>다시 연결 중</span><i class="sep"></i><span class="back">이 PC로<svg class="i"><use href="#i-back"/></svg></span></div></div>
+            <div class="island">
+              <span class="isl-ico"><svg class="i"><use href="#i-gauge"/></svg></span>
+              <span class="isl-tt">AI 요금제를 102% 썼어요 <span class="isl-sub">곧 멈출 수 있어요</span></span>
+              <span class="isl-lk">사용량 보기</span>
+              <span class="isl-xb"><svg class="i"><use href="#i-x"/></svg></span>
+            </div>
+            <span class="help-pill"><svg class="i"><use href="#i-help"/></svg>도움말</span>
+          </div>
+          <div class="win-body">
+            <nav class="side">
+              <div class="brand"><span class="logo">AI</span><span class="brand-app">AI Office</span><span class="brand-pc" title="Flittoui-MacBookPro-75"><span class="dot"></span><span class="nm">Flittoui-MacBookPro-75</span></span></div>
+              <div class="sfind"><svg class="i"><use href="#i-search"/></svg><span class="t">찾기·비서에게 묻기</span><span class="k">⌘K</span></div>
+              <div class="nav">
+                <div class="mi on"><svg class="i"><use href="#i-home"/></svg><span class="t">오늘의 업무</span></div>
+                <div class="mi"><svg class="i"><use href="#i-chats"/></svg><span class="t">대화</span><span class="cnt">99+</span></div>
+                <div class="mi"><svg class="i"><use href="#i-board"/></svg><span class="t">업무 보드</span></div>
+                <div class="mi"><svg class="i"><use href="#i-clip"/></svg><span class="t">결재함</span></div>
+                <div class="mi"><svg class="i"><use href="#i-gallery"/></svg><span class="t">보고·결과물</span></div>
+              </div>
+            </nav>
+            <main class="main">
+              <div class="main-top"></div>
+              <header class="phead">
+                <div class="ptitle"><h1>오늘의 업무</h1><p>12월 7일 월요일</p></div>
+                <div class="title-slot"></div>
+                <div class="pactions"><span class="gfield"><svg class="i"><use href="#i-search"/></svg>업무·직원 찾기</span><span class="gbtn"><svg class="i"><use href="#i-plus"/></svg>새 업무</span></div>
+              </header>
+              <div class="pbody"><div class="grid"><div class="col col-list">
+                <section class="pane">
+                  <div class="seg"><span class="on">오늘 할 일<span class="n">0</span></span><span>완료·보관<span class="n">917</span></span></div>
+                  <div class="sh"><h2>처리 대기<b>0</b></h2><span class="note">내가 할 일</span></div>
+                  <div class="pnote"><svg class="i"><use href="#i-check"/></svg>지금 처리할 일이 없어요.</div>
+                </section>
+              </div></div></div>
+            </main>
+          </div>
+        </div>
+      </div>
+      <div class="cap">① 다시 연결하는 중 (창 오른쪽 위)</div>
+    </div>
+
+    <!-- ② 끊겼을 때 -->
+    <div>
+      <div class="crop">
+        <div class="win" data-mode="dark" data-ws="blue" data-state="offline" data-size="sm">
+          <div class="win-edge" aria-hidden="true"></div>
+          <div class="win-top">
+            <div class="tl"><i></i><i></i><i></i></div>
+            <div class="top-slot"><div class="pc-tab" title="Flittoui-MacBookPro-75와 연결이 끊겼어요"><svg class="i"><use href="#i-wifi-off"/></svg><span>연결 끊김</span><span class="back" style="margin-left:4px">이 PC로 돌아가기</span></div></div>
+            <div class="island">
+              <span class="isl-ico"><svg class="i"><use href="#i-gauge"/></svg></span>
+              <span class="isl-tt">AI 요금제를 102% 썼어요 <span class="isl-sub">곧 멈출 수 있어요</span></span>
+              <span class="isl-lk">사용량 보기</span>
+              <span class="isl-xb"><svg class="i"><use href="#i-x"/></svg></span>
+            </div>
+            <span class="help-pill"><svg class="i"><use href="#i-help"/></svg>도움말</span>
+          </div>
+          <div class="win-body">
+            <nav class="side">
+              <div class="brand"><span class="logo">AI</span><span class="brand-app">AI Office</span><span class="brand-pc" title="Flittoui-MacBookPro-75"><span class="dot"></span><span class="nm">Flittoui-MacBookPro-75</span></span></div>
+              <div class="sfind"><svg class="i"><use href="#i-search"/></svg><span class="t">찾기·비서에게 묻기</span><span class="k">⌘K</span></div>
+              <div class="nav">
+                <div class="mi on"><svg class="i"><use href="#i-home"/></svg><span class="t">오늘의 업무</span></div>
+                <div class="mi"><svg class="i"><use href="#i-chats"/></svg><span class="t">대화</span><span class="cnt">99+</span></div>
+                <div class="mi"><svg class="i"><use href="#i-board"/></svg><span class="t">업무 보드</span></div>
+                <div class="mi"><svg class="i"><use href="#i-clip"/></svg><span class="t">결재함</span></div>
+                <div class="mi"><svg class="i"><use href="#i-gallery"/></svg><span class="t">보고·결과물</span></div>
+              </div>
+            </nav>
+            <main class="main">
+              <div class="main-top"></div>
+              <header class="phead">
+                <div class="ptitle"><h1>오늘의 업무</h1><p>12월 7일 월요일</p></div>
+                <div class="title-slot"></div>
+                <div class="pactions"><span class="gfield"><svg class="i"><use href="#i-search"/></svg>업무·직원 찾기</span><span class="gbtn"><svg class="i"><use href="#i-plus"/></svg>새 업무</span></div>
+              </header>
+              <div class="pbody"><div class="grid"><div class="col col-list">
+                <section class="pane">
+                  <div class="seg"><span class="on">오늘 할 일<span class="n">0</span></span><span>완료·보관<span class="n">917</span></span></div>
+                  <div class="sh"><h2>처리 대기<b>0</b></h2><span class="note">내가 할 일</span></div>
+                  <div class="pnote"><svg class="i"><use href="#i-check"/></svg>지금 처리할 일이 없어요.</div>
+                </section>
+              </div></div></div>
+            </main>
+          </div>
+        </div>
+      </div>
+      <div class="cap">② 끊겼을 때 (창 오른쪽 위)</div>
+    </div>
+
+    <!-- ③ 라이트 모드 평소 (청록 PC) -->
+    <div>
+      <div class="crop">
+        <div class="win" data-mode="light" data-ws="teal" data-state="ready" data-size="sm">
+          <div class="win-edge" aria-hidden="true"></div>
+          <div class="win-top">
+            <div class="tl"><i></i><i></i><i></i></div>
+            <div class="top-slot"><div class="pc-tab" title="집 PC의 사무실을 보고 있어요. 여기서 한 일은 집 PC에서 일어나요."><svg class="i"><use href="#i-monitor"/></svg><span class="nm">집 PC</span><i class="sep"></i><span class="back">이 PC로<svg class="i"><use href="#i-back"/></svg></span></div></div>
+            <div class="island">
+              <span class="isl-ico"><svg class="i"><use href="#i-gauge"/></svg></span>
+              <span class="isl-tt">AI 요금제를 102% 썼어요 <span class="isl-sub">곧 멈출 수 있어요</span></span>
+              <span class="isl-lk">사용량 보기</span>
+              <span class="isl-xb"><svg class="i"><use href="#i-x"/></svg></span>
+            </div>
+            <span class="help-pill"><svg class="i"><use href="#i-help"/></svg>도움말</span>
+          </div>
+          <div class="win-body">
+            <nav class="side">
+              <div class="brand"><span class="logo">AI</span><span class="brand-app">AI Office</span><span class="brand-pc" title="집 PC"><span class="dot"></span><span class="nm">집 PC</span></span></div>
+              <div class="sfind"><svg class="i"><use href="#i-search"/></svg><span class="t">찾기·비서에게 묻기</span><span class="k">⌘K</span></div>
+              <div class="nav">
+                <div class="mi on"><svg class="i"><use href="#i-home"/></svg><span class="t">오늘의 업무</span></div>
+                <div class="mi"><svg class="i"><use href="#i-chats"/></svg><span class="t">대화</span><span class="cnt">99+</span></div>
+                <div class="mi"><svg class="i"><use href="#i-board"/></svg><span class="t">업무 보드</span></div>
+                <div class="mi"><svg class="i"><use href="#i-clip"/></svg><span class="t">결재함</span></div>
+                <div class="mi"><svg class="i"><use href="#i-gallery"/></svg><span class="t">보고·결과물</span></div>
+              </div>
+            </nav>
+            <main class="main">
+              <div class="main-top"></div>
+              <header class="phead">
+                <div class="ptitle"><h1>오늘의 업무</h1><p>12월 7일 월요일</p></div>
+                <div class="title-slot"></div>
+                <div class="pactions"><span class="gfield"><svg class="i"><use href="#i-search"/></svg>업무·직원 찾기</span><span class="gbtn"><svg class="i"><use href="#i-plus"/></svg>새 업무</span></div>
+              </header>
+              <div class="pbody"><div class="grid"><div class="col col-list">
+                <section class="pane">
+                  <div class="seg"><span class="on">오늘 할 일<span class="n">0</span></span><span>완료·보관<span class="n">917</span></span></div>
+                  <div class="sh"><h2>처리 대기<b>0</b></h2><span class="note">내가 할 일</span></div>
+                  <div class="pnote"><svg class="i"><use href="#i-check"/></svg>지금 처리할 일이 없어요.</div>
+                </section>
+              </div></div></div>
+            </main>
+          </div>
+        </div>
+      </div>
+      <div class="cap">③ 라이트 모드 평소 (청록 PC) (창 오른쪽 위)</div>
+    </div>
+  </div>
+</section>
+
+<!-- =====================================================================
+     3. 나란히 #side — 이 PC 창 / 집 PC 창, 각 560×350 (속 700×437.5 · zoom .8)
+     ===================================================================== -->
+<section class="sec">
+  <h2 class="sec-h">3. 두 창 나란히 <small>이 PC 창(색 없음) · 집 PC 창 · 최소 창 폭 1024를 560×350으로 줄여 봄</small></h2>
+  <div id="side" class="row">
+    <!-- 이 PC 창 -->
+    <div>
+      <div class="win" data-mode="dark" data-ws="none" data-state="ready" data-size="md">
+        <div class="win-edge" aria-hidden="true"></div>
+        <div class="win-top">
+          <div class="tl"><i></i><i></i><i></i></div>
+          <div class="top-slot"></div>
+          <div class="island">
+            <span class="isl-ico"><svg class="i"><use href="#i-gauge"/></svg></span>
+            <span class="isl-tt">AI 요금제를 102% 썼어요 <span class="isl-sub">곧 멈출 수 있어요</span></span>
+            <span class="isl-lk">사용량 보기</span>
+            <span class="isl-xb"><svg class="i"><use href="#i-x"/></svg></span>
+          </div>
+          <span class="help-pill"><svg class="i"><use href="#i-help"/></svg>도움말</span>
+        </div>
+        <div class="win-body">
+          <nav class="side">
+            <div class="brand"><span class="logo">AI</span><span class="brand-app">AI Office</span><span class="brand-pc"><span class="dot"></span><span class="nm">이 PC</span></span></div>
+            <div class="sfind"><svg class="i"><use href="#i-search"/></svg><span class="t">찾기·비서에게 묻기</span><span class="k">⌘K</span></div>
+            <div class="nav">
+              <div class="mi on"><svg class="i"><use href="#i-home"/></svg><span class="t">오늘의 업무</span></div>
+              <div class="mi"><svg class="i"><use href="#i-chats"/></svg><span class="t">대화</span><span class="cnt">99+</span></div>
+              <div class="mi"><svg class="i"><use href="#i-board"/></svg><span class="t">업무 보드</span></div>
+              <div class="mi"><svg class="i"><use href="#i-clip"/></svg><span class="t">결재함</span></div>
+              <div class="mi"><svg class="i"><use href="#i-gallery"/></svg><span class="t">보고·결과물</span></div>
+              <div class="mi"><svg class="i"><use href="#i-dots"/></svg><span class="t">더보기</span><span class="cnt">19</span></div>
+            </div>
+          </nav>
+          <main class="main">
+            <div class="main-top"></div>
+            <header class="phead">
+              <div class="ptitle"><h1>오늘의 업무</h1><p>12월 7일 월요일</p></div>
+              <div class="title-slot"></div>
+              <div class="pactions"><span class="gfield"><svg class="i"><use href="#i-search"/></svg>업무·직원 찾기</span><span class="gbtn"><svg class="i"><use href="#i-plus"/></svg>새 업무</span></div>
+            </header>
+            <div class="pbody"><div class="grid"><div class="col col-list">
+              <section class="pane">
+                <div class="seg"><span class="on">오늘 할 일<span class="n">0</span></span><span>완료·보관<span class="n">917</span></span></div>
+                <div class="sh"><h2>처리 대기<b>0</b></h2><span class="note">내가 할 일</span></div>
+                <div class="pnote"><svg class="i"><use href="#i-check"/></svg>지금 처리할 일이 없어요.</div>
+              </section>
+              <section class="pane">
+                <div class="sh"><h2>진행 중<b>0</b></h2><span class="note">AI가 하는 일</span></div>
+                <div class="pnote">지금 일하는 직원이 없어요.</div>
+              </section>
+            </div></div></div>
+          </main>
+        </div>
+      </div>
+      <div class="cap">이 PC 창</div>
+    </div>
+
+    <!-- 집 PC 창 -->
+    <div>
+      <div class="win" data-mode="dark" data-ws="blue" data-state="ready" data-size="md">
+        <div class="win-edge" aria-hidden="true"></div>
+        <div class="win-top">
+          <div class="tl"><i></i><i></i><i></i></div>
+          <div class="top-slot"><div class="pc-tab" title="Flittoui-MacBookPro-75의 사무실을 보고 있어요. 여기서 한 일은 Flittoui-MacBookPro-75에서 일어나요."><svg class="i"><use href="#i-monitor"/></svg><span class="nm">Flittoui-MacBookPro-75</span><i class="sep"></i><span class="back">이 PC로<svg class="i"><use href="#i-back"/></svg></span></div></div>
+          <div class="island">
+            <span class="isl-ico"><svg class="i"><use href="#i-gauge"/></svg></span>
+            <span class="isl-tt">AI 요금제를 102% 썼어요 <span class="isl-sub">곧 멈출 수 있어요</span></span>
+            <span class="isl-lk">사용량 보기</span>
+            <span class="isl-xb"><svg class="i"><use href="#i-x"/></svg></span>
+          </div>
+          <span class="help-pill"><svg class="i"><use href="#i-help"/></svg>도움말</span>
+        </div>
+        <div class="win-body">
+          <nav class="side">
+            <div class="brand"><span class="logo">AI</span><span class="brand-app">AI Office</span><span class="brand-pc" title="Flittoui-MacBookPro-75"><span class="dot"></span><span class="nm">Flittoui-MacBookPro-75</span></span></div>
+            <div class="sfind"><svg class="i"><use href="#i-search"/></svg><span class="t">찾기·비서에게 묻기</span><span class="k">⌘K</span></div>
+            <div class="nav">
+              <div class="mi on"><svg class="i"><use href="#i-home"/></svg><span class="t">오늘의 업무</span></div>
+              <div class="mi"><svg class="i"><use href="#i-chats"/></svg><span class="t">대화</span><span class="cnt">99+</span></div>
+              <div class="mi"><svg class="i"><use href="#i-board"/></svg><span class="t">업무 보드</span></div>
+              <div class="mi"><svg class="i"><use href="#i-clip"/></svg><span class="t">결재함</span></div>
+              <div class="mi"><svg class="i"><use href="#i-gallery"/></svg><span class="t">보고·결과물</span></div>
+              <div class="mi"><svg class="i"><use href="#i-dots"/></svg><span class="t">더보기</span><span class="cnt">19</span></div>
+            </div>
+          </nav>
+          <main class="main">
+            <div class="main-top"></div>
+            <header class="phead">
+              <div class="ptitle"><h1>오늘의 업무</h1><p>12월 7일 월요일</p></div>
+              <div class="title-slot"></div>
+              <div class="pactions"><span class="gfield"><svg class="i"><use href="#i-search"/></svg>업무·직원 찾기</span><span class="gbtn"><svg class="i"><use href="#i-plus"/></svg>새 업무</span></div>
+            </header>
+            <div class="pbody"><div class="grid"><div class="col col-list">
+              <section class="pane">
+                <div class="seg"><span class="on">오늘 할 일<span class="n">0</span></span><span>완료·보관<span class="n">917</span></span></div>
+                <div class="sh"><h2>처리 대기<b>0</b></h2><span class="note">내가 할 일</span></div>
+                <div class="pnote"><svg class="i"><use href="#i-check"/></svg>지금 처리할 일이 없어요.</div>
+              </section>
+              <section class="pane">
+                <div class="sh"><h2>진행 중<b>0</b></h2><span class="note">AI가 하는 일</span></div>
+                <div class="pnote">지금 일하는 직원이 없어요.</div>
+              </section>
+            </div></div></div>
+          </main>
+        </div>
+      </div>
+      <div class="cap">집 PC 창 (Flittoui-MacBookPro-75)</div>
+    </div>
+  </div>
+</section>
+
+<!-- =====================================================================
+     4. 설명 칸
+     ===================================================================== -->
+<section class="sec">
+  <h2 class="sec-h">4. 설명</h2>
+  <dl class="notes" id="notes">
+    <dt>장점</dt><dd>창 전체가 PC 색으로 감싸져 있어서, 두 창을 나란히 띄워도 어느 쪽이 다른 PC인지 멀리서도 바로 보여요. 본문 위 띠가 없어 제목 높이가 이 PC 창과 똑같고, 일하는 데 거슬리지 않아요. '이 PC로' 버튼이 늘 이름표에 붙어 있어 돌아가는 길을 언제든 알 수 있어요.</dd>
+    <dt>단점</dt><dd>"여기서 한 일은 그 PC에서 일어나요"라는 설명 문장이 화면에서 빠지고 이름표에 마우스를 올려야 보여요. 이름표 자리가 좁아서 긴 PC 이름은 앞부분만 보여요(전체 이름은 마우스를 올리면 보여요). 끊겼을 때 알림이 오른쪽 위 작은 이름표에만 떠서, 본문이 흐려진 것을 보고 나서야 알아챌 수도 있어요.</dd>
+    <dt>바뀐 점</dt><dd>파란 띠를 없애고, 날카로운 2px 선 대신 둥근 모서리를 따라가는 3px 부드러운 색 틀로 바꿨어요. PC 이름은 4번에서 1번(이름표)으로 줄였고, 메뉴판 맨 위는 'AI Office' 글자 옆에 작은 색 점만 남겼어요. 다시 연결 중엔 틀이 옅은 점선, 끊기면 틀·이름표가 회색이 되고 [이 PC로 돌아가기] 버튼이 파랗게 떠요.</dd>
+  </dl>
+</section>
+
+</body>
+</html>
