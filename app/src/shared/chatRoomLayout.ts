@@ -2,9 +2,6 @@
 import type { Staff } from './types.ts'
 import { isShownWorking } from './delegation.ts'
 
-/** 사람이 고른 방 목록 모양: 자동(펼침) / 펼친 채 고정 / 직접 접음 */
-export type RoomListPref = 'auto' | 'open' | 'rail'
-
 /** 상단 직원 줄의 'N명 · M명 일하는 중' — people은 이미 방 규칙대로 거른 사람(전체 방은 일하는 중·확인 필요·오류만) */
 export function summarizeRoomPeople(people: readonly Pick<Staff, 'status' | 'awaitingTeam' | 'backgroundWaiting'>[]) {
   // 맡긴 일을 기다리는 직원도 일하는 중으로 센다 (대시보드 요약과 같은 기준)

@@ -1,5 +1,5 @@
 import { memo, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
-import { BookOpenIcon, ChevronDownIcon, ChevronLeftIcon, FlaskConicalIcon, HourglassIcon, ImagesIcon, MegaphoneIcon, MessageCircleQuestionIcon, PaperclipIcon, PlusIcon, RotateCcwIcon, SearchIcon, SendIcon, ShieldCheckIcon, UsersIcon, XIcon } from 'lucide-react'
+import { BookOpenIcon, CalendarClockIcon, ChevronDownIcon, ChevronLeftIcon, FlaskConicalIcon, HourglassIcon, ImagesIcon, MegaphoneIcon, MessageCircleQuestionIcon, PaperclipIcon, PlusIcon, RotateCcwIcon, SearchIcon, SendIcon, ShieldCheckIcon, UsersIcon, XIcon } from 'lucide-react'
 import { useShallow } from 'zustand/react/shallow'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
@@ -41,7 +41,7 @@ import { firstUnread, roomKey, seenOf } from '@shared/chatUnread'
 import { continuesRun } from '@shared/chatRun'
 import { DuoIcon, IconText } from '@/components/duo-icon'
 import { splitLeadingIcon } from '@shared/iconText'
-import { useChatGroups, useChatRoom, useRoomListPref, useRoomPeople } from './chatRoomHooks'
+import { useChatGroups, useChatRoom, useRoomPeople } from './chatRoomHooks'
 import { ChatGroupDialog } from './ChatGroupDialog'
 import { ChatRoomList } from './ChatRoomList'
 import { ChatRoomRail } from './ChatRoomRail'
@@ -51,7 +51,8 @@ import { ViewerListContext } from '@/components/image-viewer'
 import { FootSpacer, useFloatingFoot } from '@/components/floating-foot'
 import { RoomSettingsMenu } from './GroupRoomAbout'
 import { useChatView, type FailedSend } from './chatView'
-import { Adv, FailBox, hhmm, Impact, keyHintProps, LoadingNote, Pane, PRESS_SURFACE_CLASS, Sk } from './talkKit'
+import { Adv, FailBox, hhmm, Impact, keyHintProps, LoadingNote, OlderTop, Pane, PRESS_SURFACE_CLASS, Sk } from './talkKit'
+import { useLoadOlderOnTop } from '@/components/useLoadOlderOnTop'
 import { approvalImpact } from '@shared/todayQueue'
 import { impactShortItems } from './staffPanel/parts'
 import { typingNames } from '@shared/midReply'
@@ -112,6 +113,22 @@ export function ChatPage() {
 /** 방 이름 (전체 방은 '전체 방') */
 const roomNameOf = (room: RoomInfo | undefined) => (room ? room.name : t('chat.room.allName'))
 
+/** 대화 화면(안쪽 폭)이 이보다 좁으면 방 목록 240을 접은 띠 88로 — 목록 + 간격 뒤에 대화가 480은 남게 */
+const LIST_FOLD_WIDTH = 740
+
+/** 요소 안쪽 폭이 px 미만인지 — 창 크기·직원 패널 폭이 바뀔 때마다 다시 잰다 (768 미만 폰 배치는 CSS가 따로 가르므로 여기선 안 본다) */
+function useIsNarrower(ref: React.RefObject<HTMLElement | null>, px: number) {
+  const [isNarrow, setIsNarrow] = useState(false)
+  useEffect(() => {
+    const el = ref.current
+    if (!el || typeof ResizeObserver === 'undefined') return
+    const ro = new ResizeObserver(([entry]) => setIsNarrow(entry.contentRect.width < px))
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [ref, px])
+  return isNarrow
+}
+
 /** 구성원 한 줄: '리더 백서버 · 채컬러 · 표테스트 · 대표' (많으면 '… 외 n명 · 대표'), 전체 방은 '직원 n명 · 대표' */
 function useMembersLine(room: RoomInfo | undefined): string {
   const staff = useOffice((s) => s.staff)
@@ -150,9 +167,10 @@ function RoomChatPage() {
   const [searchQuery, setSearchQuery] = useState('')
   useFindShortcut(() => setIsSearchOpen(true))
   const openSearch = () => setIsSearchOpen((v) => !v)
-  // 방 목록은 시안대로 늘 펼쳐 두고, 사람이 접었을 때만 띠로 (폭에 따라 저절로 접지 않는다)
-  const [listPref, setListPref] = useRoomListPref()
-  const isListFolded = listPref === 'rail'
+  // 방 목록은 대화 화면의 실제 너비만 보고 바꾼다. 넓으면 목록, 직원 패널 등으로 눌리면 띠 — 사용자가 고정/접기 상태를 관리할 필요가 없다.
+  const chatRef = useRef<HTMLDivElement>(null)
+  const isChatNarrow = useIsNarrower(chatRef, LIST_FOLD_WIDTH)
+  const isListFolded = isChatNarrow
   // 사진·결과물 모음 칸 (12-06 5단계 A안): 방 머리 버튼으로 열고 닫는다. 방을 바꾸면 닫는다
   const foot = useFloatingFoot()
   const [isMediaOpen, setIsMediaOpen] = useState(false)
@@ -177,16 +195,15 @@ function RoomChatPage() {
   )
   return (
     // '이 방의 업무' 칸은 창 폭이 아니라 대화 화면 폭(@container/chat)으로 — 직원 패널을 열어 좁아지면 접고 방 머리 아래 요약 줄로
-    <div className="@container/chat relative flex h-full min-h-0 gap-4 md:p-4 lg:px-6 lg:pt-4 lg:pb-6">
+    <div ref={chatRef} className="@container/chat relative flex h-full min-h-0 gap-4 md:p-4 lg:px-6 lg:pt-4 lg:pb-6">
       <ChatRoomList
         current={room?.room}
-        onCollapse={() => setListPref('rail')}
         className={cn(isListFolded ? 'md:hidden' : 'md:flex md:w-60 md:shrink-0', isPhoneList ? 'flex w-full max-md:rounded-none max-md:shadow-none' : 'max-md:hidden', phoneNav.dir === 'back' && 'mo-room-back')}
       />
-      {/* 접은 방 목록: 88px 얼굴+이름 띠 (28절 B안) — 펼치기로 겹쳐 열고, 그 안 고정 버튼으로 돌아간다 */}
+      {/* 좁을 때의 방 목록: 88px 얼굴+이름 띠. 펼치기는 임시 겹침 목록이고, 너비가 넓어지면 저절로 전체 목록으로 돌아간다. */}
       {isListFolded && (
         <div className="flex max-md:hidden">
-          <ChatRoomRail current={room?.room} onPin={() => setListPref('open')} />
+          <ChatRoomRail current={room?.room} />
         </div>
       )}
       <Pane label={name} className={cn('flex min-h-0 min-w-0 flex-1 flex-col max-md:rounded-none max-md:shadow-none', isPhoneList && 'max-md:hidden', phoneNav.dir === 'in' && 'mo-room-in')}>
@@ -247,7 +264,7 @@ function RoomChatPage() {
             {members}
           </p>
         )}
-        {isLoaded && <RoomSummaryLine room={room?.room} />}
+        {isLoaded && <RoomSummaryLine room={room} />}
         {isSearchOpen && (
           <div className="border-line border-b px-4 pb-2">
             <ChatSearch room={room?.room} onClose={() => setIsSearchOpen(false)} onQuery={setSearchQuery} />
@@ -267,19 +284,20 @@ function RoomChatPage() {
         {/* 처음 열 때 한 번 (업무 연습을 해 본 사람에게는 안 띄움): 보내기 위 */}
         <FirstHint id="chat" target="tut-send" sides={['above', 'left']} />
       </Pane>
-      {/* 모음 칸: PC는 방 오른쪽 칸(넓은 화면에선 '이 방의 업무' 자리를 잠시 대신), 폰은 대화를 덮는 화면 */}
+      {/* 모음 칸: PC는 방 오른쪽 칸(넓은 화면에선 '이 방의 업무' 자리를 잠시 대신), 폰은 대화를 덮는 화면.
+          직원 패널을 넓혀 대화 화면이 860 아래로 줄면(방 목록 띠 88 + 대화 + 모음 300이 안 들어감) 칸으로 끼우지 않고 대화 오른쪽 위에 띄워 겹친다 */}
       {isLoaded && isMediaOpen && (
         <RoomMediaPanel
           media={media}
           roomName={name}
-          older={{ ...older, loadMore: () => void older.loadMore(() => {}) }}
+          older={older}
           onGoto={gotoMessage}
           onClose={() => setIsMediaOpen(false)}
-          className="w-[300px] shrink-0 max-md:absolute max-md:inset-0 max-md:z-30 max-md:w-auto max-md:rounded-none max-md:shadow-none @min-[1100px]/chat:w-[320px]"
+          className="w-[300px] shrink-0 max-md:absolute max-md:inset-0 max-md:z-30 max-md:w-auto max-md:rounded-none max-md:shadow-none @min-[1100px]/chat:w-[320px] md:@max-[860px]/chat:absolute md:@max-[860px]/chat:inset-y-4 md:@max-[860px]/chat:right-4 md:@max-[860px]/chat:z-30 md:@max-[860px]/chat:shadow-(--shadow-dialog) lg:@max-[860px]/chat:right-6 lg:@max-[860px]/chat:bottom-6"
         />
       )}
       {isLoaded && isMediaOpen ? null : isLoaded ? (
-        <ChatRoomAside room={room?.room} className="hidden w-[280px] shrink-0 @min-[1100px]/chat:flex" />
+        <ChatRoomAside room={room} className="hidden w-[280px] shrink-0 @min-[1100px]/chat:flex" />
       ) : (
         <Pane as="aside" label={t('talk.work.title')} className="hidden w-[280px] shrink-0 flex-col gap-2.5 self-start p-4 @min-[1100px]/chat:flex">
           <LoadingNote text={t('talk.loadingShort')} />
@@ -366,10 +384,12 @@ function dayLabel(ts: number) {
   return fmtDate(ts, { month: 'long', day: 'numeric', weekday: 'short' })
 }
 
-/** 이전 대화 더 보기: 이 방에서 지금 불러온 것보다 앞선 글이 몇 개 있는지 (chatPage) — 누르면 100개씩 더 */
+/**
+ * 이전 대화: 이 방에서 지금 불러온 것보다 앞선 글이 몇 개 있는지 (chatPage) — 위로 올리면 100개씩 더 (useLoadOlderOnTop).
+ * hasMore가 null이면 아직 모른다 (조회 전). 겹쳐 부르기는 훅이 막는다
+ */
 function useOlder(room: string | undefined, firstId: number | undefined) {
   const [state, setState] = useState<{ key: string; hasMore: boolean; count: number } | null>(null)
-  const [isBusy, setIsBusy] = useState(false)
   const key = `${roomKey(room)}:${firstId ?? 0}`
   useEffect(() => {
     if (!firstId) return
@@ -383,21 +403,21 @@ function useOlder(room: string | undefined, firstId: number | undefined) {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- 방·맨 위 글이 바뀔 때만
   }, [key])
-  const loadMore = async (onBefore: () => void) => {
-    if (!firstId || isBusy) return
-    setIsBusy(true)
-    try {
-      const p = await window.office.chatPage(room ?? null, { beforeId: firstId, limit: 100 })
-      onBefore()
-      useOffice.getState().mergeChat(p.messages)
-    } catch {
-      showToast({ kind: 'err', title: t('talk.older.failed') })
-    } finally {
-      setIsBusy(false)
-    }
-  }
+  const loadMore = useCallback(
+    async (onBefore: () => void) => {
+      if (!firstId) return
+      try {
+        const p = await window.office.chatPage(room ?? null, { beforeId: firstId, limit: 100 })
+        onBefore()
+        useOffice.getState().mergeChat(p.messages)
+      } catch {
+        showToast({ kind: 'err', title: t('talk.older.failed') })
+      }
+    },
+    [room, firstId],
+  )
   const info = state && state.key === key ? state : null
-  return { count: info?.hasMore ? info.count : 0, isBusy, loadMore }
+  return { count: info?.hasMore ? info.count : 0, hasMore: info ? info.hasMore : null, loadMore }
 }
 
 const countLoaded = (room: string | undefined) => {
@@ -506,14 +526,13 @@ export function MessageList({
   }, [flashId])
   useSearchHighlight(scroll.contentRef.current, searchQuery, lines)
 
-  // 이전 대화 더 보기 — 불러온 뒤에도 보던 자리를 지킨다
+  // 이전 대화: 맨 위 가까이 올리면 저절로 불러오고(직원 패널 기록과 같은 방식), 붙인 뒤에도 보던 자리를 지킨다
   const firstId = lines.find((l) => l.kind === 'message')?.kind === 'message' ? (lines.find((l) => l.kind === 'message') as Extract<ChatLine, { kind: 'message' }>).message.id : undefined
   const older = useOlder(room, firstId)
-  const keepPlace = () => {
-    const el = scroll.ref.current
-    if (!el) return
-    const fromBottom = el.scrollHeight - el.scrollTop
-    requestAnimationFrame(() => (el.scrollTop = el.scrollHeight - fromBottom))
+  const olderLoad = useLoadOlderOnTop(scroll.ref, { hasMore: older.count > 0, load: older.loadMore, contentKey: lines.length })
+  const handleScroll = () => {
+    scroll.onScroll()
+    olderLoad.maybeLoadOlder()
   }
 
   const isEmpty = lines.length === 0 && roomPending.length === 0 && roomFailed.length === 0
@@ -526,13 +545,10 @@ export function MessageList({
     <div className="relative flex min-h-0 flex-1 flex-col">
       {/* 짧은 대화는 입력 줄 바로 위에 모인다 (시안 .room-scroll column-reverse) — 목록을 아래로 밀고, 길어지면 그대로 스크롤. 빈 방 인사는 가운데 */}
       {/* 가로로는 절대 밀리지 않게(마지막 안전장치). 넘침 원인은 말풍선 줄 w-full·overflow-wrap:anywhere로 막는다 */}
-      <div ref={scroll.ref} onScroll={scroll.onScroll} className="flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto">
+      <div ref={scroll.ref} onScroll={handleScroll} className="flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto">
         <div ref={scroll.contentRef} className={cn('flex min-w-0 shrink-0 flex-col gap-3.5 p-4', !isEmpty && 'mt-auto', isAway && 'pb-[76px]')}>
-          {older.count > 0 && (
-            <button type="button" disabled={older.isBusy} onClick={() => void older.loadMore(keepPlace)} className="text-primary self-center py-2 text-[13px] font-semibold hover:underline disabled:opacity-60 max-md:min-h-12 max-md:text-sm">
-              {older.isBusy ? t('talk.older.loading') : t('talk.older.more', { count: older.count.toLocaleString() })}
-            </button>
-          )}
+          {/* 맨 위: 불러오는 중 / 처음 대화예요 (실패는 알림으로) */}
+          {lines.length > 0 && <OlderTop hasMore={older.hasMore} state={olderLoad.state} />}
           {isEmpty && hello}
           {lines.map((line) => {
             if (line.kind === 'roomSummary') {
@@ -1047,10 +1063,11 @@ function Composer({ room, onSend, isDisabled = false, footRef }: { room: RoomInf
   }, [reply?.id, reply?.mode])
   // 방을 옮기면 답장 줄을 내린다 (다른 방 메시지에 답하지 않게)
   useEffect(() => () => setReply(null), [room?.room, setReply])
-  // 전달 방식(시안 '전달 방식 고르기'): 기본 '끝나면 전달'(일하는 직원은 하던 일이 끝나면 받는다), '지금 전달'은 하던 일을 멈추고 바로
+  // 전달 방식(시안 '전달 방식 고르기'): 기본 '끝나면 보내기'(일하는 직원은 하던 일이 끝나면 받는다), '지금 끼어들기'는 하던 일을 멈추고 바로.
+  // 받는 직원이 일하는 중일 때만 고르는 단추가 보이고(직원 패널과 같은 규칙·문구, ux10 8번), 쉬는 중이면 기본(wait)으로 바로 보낸다
   const [mode, setMode] = useState<ChatSendMode>('wait')
   const [menu, setMenu] = useState<'plus' | 'mode' | 'reserve' | null>(null)
-  const handleSend = async (typed = draft, sendMode: ChatSendMode = mode) => {
+  const handleSend = async (typed = draft, sendMode: ChatSendMode = busy.length > 0 ? mode : 'wait') => {
     const text = typed.trim()
     if (!text && draftFiles.files.length === 0) return
     // 보낼 글·첨부를 떼어 두고 먼저 비운다 — 연타로 두 번 가지 않고, 그새 붙인 새 파일은 지우지 않는다. 못 보내면 '보내지 못했어요' 상자로
@@ -1069,7 +1086,7 @@ function Composer({ room, onSend, isDisabled = false, footRef }: { room: RoomInf
       addFailed({ room: roomKey(room?.room), text, files, mode: sendMode, replyTo, ...(skipped.length ? { skipped } : {}) })
     }
   }
-  // 예약 보내기·반복 지시 (전달 방식 메뉴의 '예약…')
+  // 예약 보내기·반복 지시 (＋ 메뉴 맨 아래 '예약 보내기')
   const [reserveNote, setReserveNote] = useState('')
   const handleReserve = async (pick: Parameters<typeof reservationInput>[0]) => {
     const text = draft.trim()
@@ -1223,14 +1240,14 @@ function Composer({ room, onSend, isDisabled = false, footRef }: { room: RoomInf
           onAttach={(files) => (draftFiles.add(files), setMenu(null))}
           onManual={() => openSlash('manual')}
           onCommand={(name) => openSlash('command', `/${name}`)}
+          onReserve={() => setMenu('reserve')}
           onClose={() => setMenu(null)}
         />
       )}
-      {menu === 'mode' && (
+      {menu === 'mode' && busy.length > 0 && (
         <ModeMenu
           mode={mode}
           onPick={(m) => (setMode(m), setMenu(null))}
-          onReserve={() => setMenu('reserve')}
           onClose={() => setMenu(null)}
         />
       )}
@@ -1307,18 +1324,23 @@ function Composer({ room, onSend, isDisabled = false, footRef }: { room: RoomInf
             placeholder={isDisabled ? t('talk.loadingInput') : keyHintProps(t('talk.input.room')).placeholder}
             className="field-sizing-content placeholder-shown:field-sizing-fixed placeholder:text-muted-foreground max-h-32 min-h-9 flex-1 resize-none border-0 bg-transparent px-0 py-[7px] text-sm leading-5 shadow-none placeholder-shown:h-9 placeholder-shown:overflow-hidden placeholder-shown:whitespace-nowrap focus-visible:ring-0 max-md:min-h-10 max-md:text-base max-md:leading-6"
           />
-          <button
-            type="button"
-            disabled={isDisabled}
-            onClick={() => setMenu((v) => (v === 'mode' ? null : 'mode'))}
-            aria-label={t('talk.mode.label')}
-            aria-haspopup="menu"
-            aria-expanded={menu === 'mode' || menu === 'reserve'}
-            className="lg-chip mb-0.5 inline-flex h-8 shrink-0 items-center gap-0.5 rounded-full px-2.5 text-xs font-semibold whitespace-nowrap max-md:mb-0 max-md:h-12 max-md:rounded-l-none max-md:bg-transparent max-md:pr-3 max-md:pl-2 max-md:text-sm max-md:text-muted-foreground"
-          >
-            {t(MODE_LABEL[mode])}
-            <ChevronDownIcon className="size-3.5" />
-          </button>
+          {busy.length > 0 && (
+            <button
+              type="button"
+              disabled={isDisabled}
+              onClick={() => setMenu((v) => (v === 'mode' ? null : 'mode'))}
+              aria-label={t('talk.mode.label')}
+              aria-haspopup="menu"
+              aria-expanded={menu === 'mode'}
+              className={cn(
+                'mb-0.5 inline-flex h-8 shrink-0 items-center gap-0.5 rounded-full px-2.5 text-xs font-semibold whitespace-nowrap max-md:mb-0 max-md:h-12 max-md:rounded-l-none max-md:pr-3 max-md:pl-2 max-md:text-sm',
+                mode === 'now' ? 'bg-(--wait-bg) text-(--wait)' : 'lg-chip max-md:bg-transparent max-md:text-muted-foreground',
+              )}
+            >
+              {t(MODE_LABEL[mode])}
+              <ChevronDownIcon className="size-3.5" />
+            </button>
+          )}
         </div>
         <Button onClick={() => void handleSend()} disabled={!hasDraft || isDisabled} size="icon" className="glass-send size-11 shrink-0 rounded-full max-md:size-12" title={t('secretary.send')} aria-label={t('secretary.send')} data-tour="tut-send">
           <SendIcon className="size-5" />
@@ -1401,7 +1423,7 @@ function MenuSheet({ label, children, onClose, align = 'left' }: { label: string
 }
 
 /** ＋ 메뉴 (시안 plus-menu): 파일 붙이기 / 매뉴얼대로 시키기 / ─ / 고급: 명령어 목록 ▾, 맨 아래 '명령어를 몰라도 말로 시키면 돼요' */
-function PlusMenu({ hasStaff, commandsFor, onAttach, onManual, onCommand, onClose }: { hasStaff: boolean; commandsFor: string | null; onAttach: (files: FileList | null) => void; onManual: () => void; onCommand: (name: string) => void; onClose: () => void }) {
+function PlusMenu({ hasStaff, commandsFor, onAttach, onManual, onCommand, onReserve, onClose }: { hasStaff: boolean; commandsFor: string | null; onAttach: (files: FileList | null) => void; onManual: () => void; onCommand: (name: string) => void; onReserve: () => void; onClose: () => void }) {
   const [isCmdsOpen, setIsCmdsOpen] = useState(false)
   const commands = useStaffCommands(isCmdsOpen && commandsFor ? [commandsFor] : [], isCmdsOpen && Boolean(commandsFor))
   return (
@@ -1438,24 +1460,25 @@ function PlusMenu({ hasStaff, commandsFor, onAttach, onManual, onCommand, onClos
           )}
         </>
       )}
+      {/* 예약은 전달 방식 단추가 쉬는 중엔 안 보여서 ＋ 맨 아래로 (ux10 8번) */}
+      <div role="separator" className="bg-line mx-0 my-1 h-px" />
+      <MenuRow icon={<CalendarClockIcon />} onClick={onReserve} hint={t('talk.mode.reserveHint')}>
+        {t('talk.plus.reserve')}
+      </MenuRow>
       <p className="text-muted-foreground m-0 px-3.5 pt-1.5 pb-2 text-xs max-md:text-base">{t('talk.plus.note')}</p>
     </MenuSheet>
   )
 }
 
-/** 전달 방식 메뉴: 지금 전달 / 끝나면 전달 / ─ / 예약… */
-function ModeMenu({ mode, onPick, onReserve, onClose }: { mode: ChatSendMode; onPick: (m: ChatSendMode) => void; onReserve: () => void; onClose: () => void }) {
+/** 전달 방식 메뉴 (받는 직원이 일하는 중일 때만): 끝나면 보내기 / 지금 끼어들기 — 직원 패널과 같은 순서·문구. 예약은 ＋ 메뉴로 */
+function ModeMenu({ mode, onPick, onClose }: { mode: ChatSendMode; onPick: (m: ChatSendMode) => void; onClose: () => void }) {
   return (
     <MenuSheet label={t('talk.mode.label')} onClose={onClose} align="right">
-      <MenuRow isOn={mode === 'now'} onClick={() => onPick('now')} hint={t('talk.mode.nowHint')}>
-        {t('talk.mode.now')}
-      </MenuRow>
       <MenuRow isOn={mode === 'wait'} onClick={() => onPick('wait')} hint={t('talk.mode.waitHint')}>
         {t('talk.mode.wait')}
       </MenuRow>
-      <div role="separator" className="bg-line my-1 h-px" />
-      <MenuRow onClick={onReserve} hint={t('talk.mode.reserveHint')}>
-        {t('talk.mode.reserve')}
+      <MenuRow isOn={mode === 'now'} onClick={() => onPick('now')} hint={t('talk.mode.nowHint')}>
+        {t('talk.mode.now')}
       </MenuRow>
     </MenuSheet>
   )

@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>UX 시안 C — 6. 결과 화면 스크롤 · 7. 더보기 → 무한 스크롤</title>
+<style>
+  :root {
+    --bg: #f3f4f7; --surface: #fff; --surface-2: #f7f8fa; --line: #e3e5ea; --text: #1b1d22; --text-2: #6b7280;
+    --primary: #2563eb; --sel: #e8efff; --fill: #eef0f4; --ok: #16a34a; --warn: #d97706;
+    --r: 14px; --shadow: 0 1px 2px rgba(16,24,40,.06), 0 1px 6px rgba(16,24,40,.05);
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 28px 24px 56px; background: var(--bg); color: var(--text); font: 14px/1.5 system-ui, -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; }
+  h1 { margin: 0 0 4px; font-size: 22px; letter-spacing: -.3px; }
+  .sub { margin: 0 0 28px; color: var(--text-2); font-size: 13px; }
+  h2 { margin: 36px 0 6px; font-size: 18px; }
+  h2 small { color: var(--text-2); font-weight: 500; font-size: 13px; margin-left: 8px; }
+  .lead { margin: 0 0 14px; color: var(--text-2); font-size: 13px; }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: start; }
+  @media (max-width: 900px) { .pair { grid-template-columns: 1fr; } }
+  .col > .tag { display: inline-flex; align-items: center; gap: 6px; margin-bottom: 8px; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; }
+  .tag.now { background: #fde8e8; color: #b42318; }
+  .tag.after { background: #e3f6e9; color: #167a3a; }
+  .note { margin: 8px 0 0; color: var(--text-2); font-size: 12px; }
+  .note b { color: var(--text); }
+
+  /* 앱 창 흉내 */
+  .win { position: relative; border: 1px solid var(--line); border-radius: 16px; background: var(--bg); overflow: hidden; box-shadow: var(--shadow); }
+  .win .bar { height: 30px; display: flex; align-items: center; gap: 6px; padding: 0 12px; background: #e9ebf0; border-bottom: 1px solid var(--line); }
+  .win .bar i { width: 10px; height: 10px; border-radius: 50%; background: #c9ccd4; }
+  .win .bar span { margin-left: 8px; font-size: 11px; color: var(--text-2); }
+  .shell { display: grid; grid-template-columns: 56px 1fr; }
+  .side { background: #eceef2; border-right: 1px solid var(--line); padding: 10px 0; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+  .side i { width: 26px; height: 26px; border-radius: 8px; background: #d5d8df; }
+  .side i.on { background: var(--primary); }
+  .main { position: relative; }
+  .phead { display: flex; align-items: baseline; gap: 10px; padding: 14px 16px 6px; }
+  .phead b { font-size: 16px; }
+  .phead span { color: var(--text-2); font-size: 11px; }
+  .pane { background: var(--surface); border-radius: var(--r); box-shadow: var(--shadow); }
+  .row { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-top: 1px solid var(--line); font-size: 12px; }
+  .row:first-child { border-top: 0; }
+  .row .t { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .row .m { color: var(--text-2); font-size: 11px; }
+  .row.sel { background: var(--sel); }
+  .day { padding: 6px 12px 3px; font-size: 10px; font-weight: 700; color: var(--text-2); background: var(--surface-2); border-top: 1px solid var(--line); }
+  .more { display: inline-flex; align-items: center; gap: 4px; padding: 8px 12px; color: var(--primary); font-weight: 700; font-size: 12px; border-top: 1px solid var(--line); width: 100%; }
+  .scrollbar { position: absolute; right: 3px; width: 6px; border-radius: 3px; background: rgba(0,0,0,.28); }
+  .fade { position: absolute; left: 0; right: 0; bottom: 0; height: 70px; background: linear-gradient(to bottom, rgba(243,244,247,0), var(--bg) 85%); pointer-events: none; }
+  .cut { position: absolute; left: 0; right: 0; bottom: 0; height: 28px; display: flex; align-items: center; justify-content: center; font-size: 11px; color: #b42318; font-weight: 700; background: repeating-linear-gradient(135deg, #fff1f1 0 6px, #ffe1e1 6px 12px); border-top: 2px dashed #e4a3a3; }
+
+  /* 6번: 지금 — 페이지가 통째로 늘어남 */
+  .p6-now .main { height: 360px; overflow: hidden; }
+  .p6-now .grid { display: grid; grid-template-columns: 1fr 1.3fr; gap: 12px; padding: 0 16px; align-items: start; }
+  .p6-now .detail { padding: 12px; font-size: 12px; }
+  .p6-now .detail p { margin: 6px 0; color: var(--text-2); }
+  /* 6번: 바꾼 뒤 — 화면 높이 안에서 안쪽 스크롤 */
+  .p6-after .main { height: 360px; display: flex; flex-direction: column; }
+  .p6-after .grid { display: grid; grid-template-columns: 1fr 1.3fr; gap: 12px; padding: 0 16px 14px; flex: 1; min-height: 0; }
+  .p6-after .scrollbox { position: relative; display: flex; flex-direction: column; min-height: 0; }
+  .p6-after .scrollbox .inner { flex: 1; min-height: 0; overflow: hidden; position: relative; }
+  .p6-after .scrollbox .inner .scrollbar { top: 36px; height: 90px; }
+  .p6-after .detail { padding: 12px; font-size: 12px; }
+  .p6-after .detail p { margin: 6px 0; color: var(--text-2); }
+  .p6-after .detail .scrollbar { top: 60px; height: 140px; }
+  .ptab { display: flex; gap: 6px; padding: 10px 12px 0; }
+  .ptab i { padding: 3px 10px; border-radius: 999px; font-size: 11px; font-style: normal; background: var(--fill); color: var(--text-2); }
+  .ptab i.on { background: var(--sel); color: var(--primary); font-weight: 700; }
+  .ltitle { padding: 10px 12px 4px; font-size: 12px; font-weight: 700; }
+
+  /* 7번 */
+  .chat { position: relative; height: 330px; display: flex; flex-direction: column; background: var(--surface); border-radius: var(--r); box-shadow: var(--shadow); overflow: hidden; }
+  .chat .head { padding: 10px 14px; font-weight: 700; font-size: 13px; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; }
+  .chat .head span { color: var(--text-2); font-weight: 500; font-size: 11px; }
+  .chat .log { flex: 1; min-height: 0; padding: 10px 14px; display: flex; flex-direction: column; gap: 8px; position: relative; overflow: hidden; }
+  .bub { max-width: 72%; padding: 7px 11px; border-radius: 14px; font-size: 12px; background: var(--fill); }
+  .bub.me { align-self: flex-end; background: var(--primary); color: #fff; }
+  .bub .who { display: block; font-size: 10px; color: var(--text-2); margin-bottom: 2px; }
+  .older-btn { align-self: center; color: var(--primary); font-weight: 700; font-size: 12px; padding: 4px 0; }
+  .older-auto { align-self: center; display: inline-flex; align-items: center; gap: 6px; color: var(--text-2); font-size: 11px; padding: 2px 0; }
+  .older-first { align-self: center; color: var(--text-2); font-size: 11px; }
+  .spin { width: 12px; height: 12px; border-radius: 50%; border: 2px solid #cfd3db; border-top-color: var(--primary); animation: sp 1s linear infinite; }
+  @keyframes sp { to { transform: rotate(360deg); } }
+  .chat .foot { margin: 0 12px 12px; border-radius: 999px; background: var(--fill); padding: 9px 14px; font-size: 12px; color: var(--text-2); display: flex; justify-content: space-between; }
+  .chat .foot i { width: 22px; height: 22px; border-radius: 50%; background: var(--primary); }
+  .cursor { position: absolute; left: 50%; transform: translateX(-50%); font-size: 10px; color: var(--text-2); background: #fff; border: 1px solid var(--line); border-radius: 999px; padding: 2px 8px; }
+  .arrow-up { position: absolute; right: 18px; top: 44px; width: 18px; height: 60px; }
+  .arrow-up:before { content: ""; position: absolute; left: 8px; top: 8px; bottom: 0; border-left: 2px dashed var(--primary); }
+  .arrow-up:after { content: ""; position: absolute; left: 3px; top: 0; border: 6px solid transparent; border-bottom: 9px solid var(--primary); border-top: 0; }
+
+  table { border-collapse: collapse; width: 100%; font-size: 12px; margin-top: 10px; background: var(--surface); border-radius: 10px; overflow: hidden; box-shadow: var(--shadow); }
+  th, td { padding: 7px 10px; border-top: 1px solid var(--line); text-align: left; vertical-align: top; }
+  th { background: var(--surface-2); color: var(--text-2); font-weight: 700; border-top: 0; }
+  code { font: 11px/1.4 ui-monospace, Menlo, monospace; background: var(--fill); padding: 1px 5px; border-radius: 4px; }
+  .legend { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 8px; font-size: 12px; color: var(--text-2); }
+</style>
+</head>
+<body>
+<h1>UX 시안 C</h1>
+<p class="sub">6. 결과(결과물) 화면 스크롤이 끝없이 늘어남 · 7. 여러 대화 창의 "더보기"를 직원 패널처럼 위로 스크롤 자동 로딩으로 통일. 목업은 레이아웃·동작 뜻만 보여 주는 간단한 그림이며, 실제 색·여백은 앱 테마를 따릅니다.</p>
+
+<!-- ===================== 6 ===================== -->
+<h2>6. 결과 화면 — 페이지가 아래로 끝없이 늘어남 <small>features/results/ResultsPage.tsx · components/ui/page.tsx</small></h2>
+<p class="lead">지금은 <code>&lt;Page&gt;</code>가 기본(fill 아님)이라 페이지 틀 전체가 스크롤 상자이고, 목록 판·상세 판에는 높이 제한이 없어 "n건 더 보기"를 누를수록 페이지 자체가 길어집니다. 바꾼 뒤에는 틀을 화면 높이에 고정(<code>fill</code>)하고 목록·상세 칸이 각자 안쪽에서 스크롤합니다.</p>
+<div class="pair">
+  <div class="col">
+    <span class="tag now">지금</span>
+    <div class="win p6-now">
+      <div class="bar"><i></i><i></i><i></i><span>AI Office — 결과</span></div>
+      <div class="shell">
+        <div class="side"><i></i><i></i><i class="on"></i><i></i><i></i><i></i></div>
+        <div class="main">
+          <div class="phead"><b>결과</b><span>끝난 업무의 보고·결과물</span></div>
+          <div class="grid">
+            <div class="pane">
+              <div class="ptab"><i class="on">업무별 결과 183</i><i>하루 기록</i></div>
+              <div class="ltitle">완료·보관 <span style="color:var(--primary)">183</span></div>
+              <div class="day">오늘 · 4건</div>
+              <div class="row sel"><span class="t">주간 매출 요약 정리</span><span class="m">14:02</span></div>
+              <div class="row"><span class="t">고객 메일 초안 3건</span><span class="m">11:40</span></div>
+              <div class="row"><span class="t">랜딩 페이지 문구</span><span class="m">10:15</span></div>
+              <div class="row"><span class="t">경쟁사 가격 조사</span><span class="m">09:02</span></div>
+              <div class="day">어제 · 7건</div>
+              <div class="row"><span class="t">제품 설명서 번역(일)</span><span class="m">18:30</span></div>
+              <div class="row"><span class="t">회의록 정리</span><span class="m">16:12</span></div>
+              <div class="row"><span class="t">SNS 글 5개</span><span class="m">15:40</span></div>
+              <div class="row"><span class="t">사진 보정 12장</span><span class="m">14:02</span></div>
+              <div class="row"><span class="t">FAQ 초안</span><span class="m">11:08</span></div>
+              <div class="more">50건 더 보기 (133건 남음) ›</div>
+            </div>
+            <div class="pane detail">
+              <b style="font-size:14px">주간 매출 요약 정리</b>
+              <p>완료 · 김민지 · 14:02 끝남</p>
+              <p>이번 주 매출은 지난주 대비 12% 늘었고, 신규 고객 비중이 …</p>
+              <p>1. 채널별 — 온라인 58%, 오프라인 42% …</p>
+              <p>2. 품목별 — …</p>
+              <p>3. 다음 주 제안 — …</p>
+              <p>첨부 3개 · 결과물 2개 …</p>
+            </div>
+          </div>
+          <div class="scrollbar" style="top:40px;height:40px;right:4px"></div>
+          <div class="cut">↓ 페이지 전체가 아래로 계속 늘어남 — "더 보기"마다 +50줄, 창 높이와 무관</div>
+        </div>
+      </div>
+    </div>
+    <p class="note"><b>원인</b> ① <code>page.tsx:51</code> 틀이 <code>overflow-y-auto</code>(페이지째 스크롤) ② <code>page.tsx:75</code> 본문 <code>flex-[1_0_auto]</code>(내용만큼 자람) ③ <code>ResultsPage.tsx:181-188</code> 그리드 <code>items-start</code>·높이 없음 ④ <code>ResultsPage.tsx:421</code> 목록 <code>&lt;Pane&gt;</code>에 <code>min-h-0 / overflow</code> 없음.</p>
+  </div>
+
+  <div class="col">
+    <span class="tag after">바꾼 뒤 (추천)</span>
+    <div class="win p6-after">
+      <div class="bar"><i></i><i></i><i></i><span>AI Office — 결과</span></div>
+      <div class="shell">
+        <div class="side"><i></i><i></i><i class="on"></i><i></i><i></i><i></i></div>
+        <div class="main">
+          <div class="phead"><b>결과</b><span>끝난 업무의 보고·결과물</span></div>
+          <div class="grid">
+            <div class="pane scrollbox">
+              <div class="ptab"><i class="on">업무별 결과 183</i><i>하루 기록</i></div>
+              <div class="ltitle">완료·보관 <span style="color:var(--primary)">183</span></div>
+              <div class="inner">
+                <div class="day">오늘 · 4건</div>
+                <div class="row sel"><span class="t">주간 매출 요약 정리</span><span class="m">14:02</span></div>
+                <div class="row"><span class="t">고객 메일 초안 3건</span><span class="m">11:40</span></div>
+                <div class="row"><span class="t">랜딩 페이지 문구</span><span class="m">10:15</span></div>
+                <div class="row"><span class="t">경쟁사 가격 조사</span><span class="m">09:02</span></div>
+                <div class="day">어제 · 7건</div>
+                <div class="row"><span class="t">제품 설명서 번역(일)</span><span class="m">18:30</span></div>
+                <div class="row"><span class="t">회의록 정리</span><span class="m">16:12</span></div>
+                <div class="row"><span class="t">SNS 글 5개</span><span class="m">15:40</span></div>
+                <div class="row"><span class="t">사진 보정 12장</span><span class="m">14:02</span></div>
+                <div class="scrollbar"></div>
+                <div class="fade" style="height:46px"></div>
+                <div class="older-auto" style="position:absolute;left:0;right:0;bottom:4px;justify-content:center"><i class="spin"></i> 아래로 내리면 다음 50건 자동으로</div>
+              </div>
+            </div>
+            <div class="pane detail scrollbox" style="position:relative">
+              <b style="font-size:14px">주간 매출 요약 정리</b>
+              <p>완료 · 김민지 · 14:02 끝남</p>
+              <p>이번 주 매출은 지난주 대비 12% 늘었고, 신규 고객 비중이 …</p>
+              <p>1. 채널별 — 온라인 58%, 오프라인 42% …</p>
+              <p>2. 품목별 — …</p>
+              <p>3. 다음 주 제안 — …</p>
+              <p>첨부 3개 · 결과물 2개 …</p>
+              <div class="scrollbar"></div>
+              <div class="fade" style="height:40px;border-radius:0 0 var(--r) var(--r)"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <p class="note"><b>바꿀 점</b> <code>&lt;Page fill&gt;</code>로 틀 높이 고정 → 그리드 <code>h-full min-h-0</code>·<code>items-start</code> 제거 → 목록 칸·상세 칸 각각 <code>flex min-h-0 flex-col</code> + 안쪽 <code>overflow-y-auto</code>. 목록의 "50건 더 보기"는 안쪽 스크롤 바닥 감지로 자동 로딩(7번과 같은 방식)으로 바꾸거나 버튼을 유지해도 페이지는 더 이상 안 늘어남. 폰(한 칸 배치)은 현재처럼 페이지 스크롤 유지.</p>
+  </div>
+</div>
+
+<!-- ===================== 7 ===================== -->
+<h2>7. 대화·사진 창의 "더보기" → 위로 스크롤하면 자동 로딩 <small>ChatPage.tsx · QuickChatPage.tsx · RoomMedia.tsx · secretary/*</small></h2>
+<p class="lead">직원 패널 대화(StaffPanel)는 스크롤이 맨 위 400px 안에 들어오면 이전 기록을 자동으로 붙이고, 보던 줄을 제자리에 둡니다. 단체방·빠른 대화·사진·결과물 창은 아직 "이전 대화 더 보기 (n개)" 버튼입니다. 같은 방식으로 통일하는 시안입니다.</p>
+<div class="pair">
+  <div class="col">
+    <span class="tag now">지금 — 더보기 버튼</span>
+    <div class="chat">
+      <div class="head">전체 방 <span>직원 4명</span></div>
+      <div class="log">
+        <div class="older-btn">이전 대화 더 보기 (1,240개)</div>
+        <div class="bub"><span class="who">김민지 · 어제 18:30</span>제품 설명서 일본어 번역 끝냈어요. 결과물 올립니다.</div>
+        <div class="bub me">고마워요. 표기 통일됐는지 한 번 더 볼게요.</div>
+        <div class="bub"><span class="who">박준호 · 오늘 09:10</span>경쟁사 가격 조사 시작합니다. 3사 기준으로 정리할게요.</div>
+        <div class="bub"><span class="who">김민지 · 오늘 11:40</span>고객 메일 초안 3건 올렸어요. 검토 부탁드려요.</div>
+        <div class="bub me">2번 메일 어조만 조금 부드럽게 바꿔 주세요.</div>
+        <div class="bub"><span class="who">김민지 · 오늘 11:52</span>수정했어요 👍</div>
+      </div>
+      <div class="foot">메시지 입력… <i></i></div>
+    </div>
+    <p class="note"><b>지금</b> 버튼 누름 → 100개씩 <code>chatPage(beforeId)</code> → 맨 위에 붙이고 자리 유지(<code>keepPlace</code>). 사진·결과물 창도 같은 훅으로 "이전 대화에서 더 찾기" 버튼. 매번 손으로 눌러야 해 긴 방은 열 번 넘게 눌러야 함.</p>
+  </div>
+
+  <div class="col">
+    <span class="tag after">바꾼 뒤 (추천) — 위로 스크롤하면 자동 로딩</span>
+    <div class="chat">
+      <div class="head">전체 방 <span>직원 4명</span></div>
+      <div class="log">
+        <div class="older-auto"><i class="spin"></i> 이전 대화를 불러오는 중…</div>
+        <div class="bub"><span class="who">김민지 · 어제 18:30</span>제품 설명서 일본어 번역 끝냈어요. 결과물 올립니다.</div>
+        <div class="bub me">고마워요. 표기 통일됐는지 한 번 더 볼게요.</div>
+        <div class="bub"><span class="who">박준호 · 오늘 09:10</span>경쟁사 가격 조사 시작합니다. 3사 기준으로 정리할게요.</div>
+        <div class="bub"><span class="who">김민지 · 오늘 11:40</span>고객 메일 초안 3건 올렸어요. 검토 부탁드려요.</div>
+        <div class="bub me">2번 메일 어조만 조금 부드럽게 바꿔 주세요.</div>
+        <div class="bub"><span class="who">김민지 · 오늘 11:52</span>수정했어요 👍</div>
+        <div class="arrow-up" title="위로 스크롤"></div>
+        <div class="cursor" style="top:118px">▲ 위로 스크롤 · 맨 위 400px 안 → 자동 불러오기</div>
+      </div>
+      <div class="foot">메시지 입력… <i></i></div>
+    </div>
+    <p class="note"><b>바꾼 뒤</b> 스크롤 상자 <code>onScroll</code>에서 <code>scrollTop &lt; 400</code>이면 <code>older.loadMore(keepPlace)</code> 자동 호출(직원 패널 <code>maybeLoadOlder</code>와 같은 규칙). 맨 위에는 버튼 대신 작은 회전 표시 + "이전 대화를 불러오는 중…", 다 불러오면 "처음 대화예요". 불러온 뒤에도 화면이 덜 찼으면 한 묶음 더(직원 패널 <code>useEffect</code>와 동일). 실패하면 그때만 "다시 시도" 버튼.</p>
+  </div>
+</div>
+
+<h3 style="margin:26px 0 4px;font-size:14px">7번 통일 범위 (대화 창 종류별 맨 위 표시)</h3>
+<table>
+  <tr><th>창</th><th>지금</th><th>바꾼 뒤</th></tr>
+  <tr><td>직원 패널 대화 (StaffPanel)</td><td>자동 로딩 — 기준 구현 (<code>scrollTop &lt; 400</code>, 200줄씩)</td><td>그대로. 공용 훅으로 뽑아 다른 창이 쓴다</td></tr>
+  <tr><td>단체방 대화 (ChatPage MessageList)</td><td>"이전 대화 더 보기 (n개)" 버튼, 100개씩</td><td>자동 로딩 + 상단 작은 로딩 표시 / "처음 대화예요"</td></tr>
+  <tr><td>빠른 대화 (QuickChatPage → MessageList)</td><td>단체방과 같은 버튼</td><td>MessageList를 바꾸면 같이 바뀜 (추가 작업 없음)</td></tr>
+  <tr><td>사진·결과물 창 (RoomMedia)</td><td>"이전 대화에서 더 찾기" 버튼 (대화 100개씩 불러와 그 안의 사진·결과물 모음)</td><td>칸 바닥에 닿으면 자동 로딩 + 바닥 작은 로딩 표시 (위가 아니라 아래 — 최신이 위이므로)</td></tr>
+  <tr><td>비서 대화 (SecretaryMessages)</td><td>더보기 없음 — 최근 60개 + "앞 대화 요약" 펼치기/접기만</td><td>(선택) <code>secretaryPage(beforeId)</code> IPC를 새로 만들면 같은 자동 로딩 가능. 없으면 지금 요약 방식 유지</td></tr>
+</table>
+<div class="legend"><span>표시 규칙: 불러오는 중 = 회전 표시 + 한 줄 · 더 없음 = "처음 대화예요" · 실패 = 빨간 한 줄 + [다시 시도]</span></div>
+</body>
+</html>

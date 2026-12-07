@@ -18,7 +18,7 @@ import { CLAUDE_MODEL_ROWS, claudeModelName } from './modelOptions'
 import { Adv, FailBox, QuickIcon } from './talkKit'
 
 // 빠른 대화 공용: 목록·상태 계산, 시작 창(시안 dlg-team quick-start·quick-detail), 파일 고칠 때 토글(설정 화면도 씀).
-// 화면은 QuickChatPage.tsx, 관리 창은 QuickManageDialog.tsx
+// 화면은 QuickChatPage.tsx. 전체 목록·검색·닫힌 대화 삭제도 같은 화면 안에서 처리한다.
 
 const PROVIDERS: readonly AiProvider[] = ['claude', 'codex']
 export const engineName = (p: AiProvider) => (p === 'codex' ? 'GPT' : 'Claude')

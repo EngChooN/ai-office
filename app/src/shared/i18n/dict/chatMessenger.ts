@@ -62,9 +62,7 @@ export default {
 
   // 6. 예약·반복
   // 데스크톱 왼쪽 방 목록·56px 띠, 머리 2줄
-  'chat.side.collapse': { ko: '방 목록 접기', en: 'Collapse room list', ja: 'ルーム一覧をたたむ', zh: '收起聊天室列表' },
   'chat.side.expand': { ko: '방 목록 펼치기', en: 'Expand room list', ja: 'ルーム一覧を開く', zh: '展开聊天室列表' },
-  'chat.side.pin': { ko: '펼친 채로 고정', en: 'Keep expanded', ja: '開いたまま固定', zh: '保持展开' },
   'chat.side.meetingPending': { ko: '답 기다리는 회의 결정 {count}건', en: '{count} meeting decisions awaiting your answer', ja: '回答待ちの会議の決定 {count}件', zh: '{count} 项会议决定待答复' },
   'chat.side.tipUnread': { ko: '안 읽은 글 {count}', en: '{count} unread', ja: '未読 {count}', zh: '{count} 条未读' },
   'chat.side.meetingSub': { ko: '회의 열고 결정 확인하기', en: 'Hold meetings, check decisions', ja: '会議を開いて決定を確認', zh: '召开会议并确认决定' },

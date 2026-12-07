@@ -302,7 +302,10 @@ export class ClaudeRuntime implements AgentRuntime {
       if (this.q === q) this.onEvent({ type: 'error', error: e })
     } finally {
       if (this.q === q) {
+        // 엔진이 오류 없이 스스로 끝났는데 결과를 못 받은 지시가 남았다 — 알리지 않으면 직원이 '일하는 중'에 멈추고 대기 메시지가 영영 안 나간다
+        const isCutOff = this.pending.count > 0
         this.q = null
+        if (isCutOff) this.onEvent({ type: 'error', error: new Error(t('staff.err.engineEnded')) })
         this.forgetDelivered()
         this.setHelpers([])
       }

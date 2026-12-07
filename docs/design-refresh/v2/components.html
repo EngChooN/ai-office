@@ -1,0 +1,437 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8">
+<title>AI Office 2.0 · 컴포넌트 디자인 시스템 시안 (3안 · 라이트·다크 · 포인트 색 5종)</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+/* 2.0 컴포넌트 시안 — 디자인 시안 전용(앱 코드 아님). 사무실 그림은 office-scene.png(실제 캡처) 원본 색 그대로 쓴다. */
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,'Pretendard','Apple SD Gothic Neo','Noto Sans KR',sans-serif;background:#2a2b31;color:#e9e9ee;padding:28px 32px 60px;min-width:1500px;-webkit-font-smoothing:antialiased}
+.doc-h1{font-size:26px;font-weight:800;letter-spacing:-.01em}
+.doc-sub{color:#b9bac4;font-size:14px;margin-top:6px;line-height:1.6}
+.doc-sec{margin-top:40px}
+.doc-sec>h2{font-size:20px;font-weight:800;margin-bottom:4px}
+.doc-sec>p{color:#b9bac4;font-size:13.5px;margin-bottom:14px;line-height:1.6}
+.doc-nav{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+.doc-nav a{color:#e9e9ee;text-decoration:none;font-size:13px;padding:6px 12px;border-radius:99px;background:#3a3b43}
+.pair{display:grid;grid-template-columns:1fr;gap:18px}
+.mono{font-family:ui-monospace,'SF Mono',Menlo,monospace}
+
+/* ───────── 포인트 색(기존 테마 5종 값 그대로) ───────── */
+[data-mode=light][data-accent=lavender]{--pt:#6C5CE7;--pt2:#A04ED1}
+[data-mode=light][data-accent=blue]{--pt:#2A67FF;--pt2:#0E9BB5}
+[data-mode=light][data-accent=terracotta]{--pt:#C1511D;--pt2:#D9822B}
+[data-mode=light][data-accent=sage]{--pt:#1B7F53;--pt2:#5E9E2B}
+[data-mode=light][data-accent=rose]{--pt:#D6336C;--pt2:#E0647F}
+[data-mode=dark][data-accent=lavender]{--pt:#9B8CFF;--pt2:#E08BFF}
+[data-mode=dark][data-accent=blue]{--pt:#6C9BFF;--pt2:#35D0E0}
+[data-mode=dark][data-accent=terracotta]{--pt:#F08A4B;--pt2:#FFB35C}
+[data-mode=dark][data-accent=sage]{--pt:#4FD6A0;--pt2:#C8E86A}
+[data-mode=dark][data-accent=rose]{--pt:#FF7FA8;--pt2:#FFB0C8}
+[data-mode=light]{--pt-fg:#fff;--ok:#1C7C46;--wait:#9A5B00;--rev:#3B5BDB;--done:#5B6B61;--err:#C42B2B;--sh-rgb:40,38,70}
+[data-mode=dark]{--pt-fg:#15161C;--ok:#4ED38A;--wait:#F2B24C;--rev:#8EA6FF;--done:#9AA69E;--err:#FF7A7A;--sh-rgb:0,0,0}
+.ds{--pt-soft:color-mix(in srgb,var(--pt) 13%,var(--card));--pt-line:color-mix(in srgb,var(--pt) 40%,var(--bd))}
+
+/* ───────── A안 · 소프트 오피스 : 벽의 회청색 + 지금의 둥근 모양을 차분하게 ───────── */
+.sA[data-mode=light]{--bg:#F3F3F7;--card:#FFFFFF;--sunk:#ECECF2;--bd:#DDDEE7;--fg:#23242E;--mut:#646677;--ink:#DDDEE7}
+.sA[data-mode=dark]{--bg:#16171D;--card:#20222A;--sunk:#1A1B21;--bd:#30323D;--fg:#ECEDF3;--mut:#A0A2B2;--ink:#30323D}
+.sA{--r-card:16px;--r-ctl:12px;--r-btn:999px;--r-chip:999px;--bw:1px;--sh-card:0 10px 26px -14px rgba(var(--sh-rgb),.28);--sh-pop:0 18px 48px -16px rgba(var(--sh-rgb),.45);--fw-h:700}
+.sA .btn-pt{background:linear-gradient(135deg,var(--pt),color-mix(in srgb,var(--pt) 70%,var(--pt2)));box-shadow:0 6px 14px -6px color-mix(in srgb,var(--pt) 70%,transparent)}
+/* ───────── B안 · 픽셀 데스크 : 그림의 진한 외곽선·블록 두께를 부품에 ───────── */
+.sB[data-mode=light]{--bg:#E6E7EE;--card:#FFFFFF;--sunk:#DADBE4;--bd:#3A3C50;--fg:#1F202B;--mut:#555869;--ink:#3A3C50;--hair:#C5C7D4}
+.sB[data-mode=dark]{--bg:#1B1C22;--card:#2A2C38;--sunk:#22232C;--bd:#0B0C10;--fg:#EEEFF5;--mut:#A6A8BA;--ink:#0B0C10;--hair:#3A3D4C}
+.sB{--r-card:6px;--r-ctl:5px;--r-btn:6px;--r-chip:4px;--bw:2px;--sh-card:0 4px 0 var(--ink);--sh-pop:0 6px 0 var(--ink),0 24px 40px -18px rgba(0,0,0,.5);--fw-h:800}
+.sB .btn{box-shadow:0 3px 0 var(--ink);border-color:var(--ink)!important}
+.sB .btn:active{transform:translateY(2px);box-shadow:0 1px 0 var(--ink)}
+.sB .btn-pt{box-shadow:0 3px 0 color-mix(in srgb,var(--pt) 45%,#000)}
+.sB .btn-ghost{box-shadow:none;border-color:transparent!important}
+.sB .ic{stroke-width:2.4}
+.sB .card,.sB .bub-me,.sB .bub-ai,.sB .appr,.sB .menu,.sB .modal,.sB .sheet,.sB .toast,.sB .office{box-shadow:var(--sh-card)}
+.sB .chip{border-width:1.5px}
+.sB .sec-h::before{content:"";width:8px;height:8px;background:var(--pt);display:inline-block;margin-right:8px;box-shadow:2px 2px 0 var(--ink)}
+.sB .tabs .tab.on::after{height:4px;border-radius:0}
+.sB .hr{border-top:2px dashed var(--hair)}
+.sB .nametag{background:#3D4A68;color:#fff;border-radius:0;box-shadow:2px 2px 0 rgba(0,0,0,.35)}
+/* ───────── C안 · 플로어 페이퍼 : 바닥의 따뜻한 베이지 + 작업 흐름 강조 ───────── */
+.sC[data-mode=light]{--bg:#F4F1EA;--card:#FFFDF9;--sunk:#ECE7DC;--bd:#E2DCCF;--fg:#2A2722;--mut:#6B6559;--ink:#E2DCCF}
+.sC[data-mode=dark]{--bg:#1B1C22;--card:#25262E;--sunk:#1F2027;--bd:#34363F;--fg:#EFEBE3;--mut:#A9A59C;--ink:#34363F}
+.sC{--r-card:12px;--r-ctl:10px;--r-btn:10px;--r-chip:8px;--bw:1px;--sh-card:0 1px 2px rgba(var(--sh-rgb),.07),0 8px 20px -10px rgba(var(--sh-rgb),.22);--sh-pop:0 2px 4px rgba(var(--sh-rgb),.08),0 24px 50px -18px rgba(var(--sh-rgb),.45);--fw-h:700}
+.sC .card{border-color:transparent}
+.sC .card.em{border-left:4px solid var(--pt)}
+.sC .appr{border-left:4px solid var(--wait)}
+.sC .appr.hi{border-left-color:var(--err)}
+.sC .sec-h{font-family:ui-serif,'Iowan Old Style','Apple SD Gothic Neo',serif}
+
+/* ───────── 공통 부품(같은 마크업, 모양은 위 변수로) ───────── */
+.ds{background:var(--bg);color:var(--fg);border-radius:18px;padding:22px;font-size:13px;line-height:1.45;position:relative}
+.ds-h{display:flex;align-items:center;gap:10px;margin-bottom:16px}
+.ds-h b{font-size:16px;font-weight:var(--fw-h)}
+.ds-h .mode{font-size:12px;color:var(--mut);padding:3px 9px;border:1px solid var(--bd);border-radius:99px}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;align-items:start}
+.cell{display:flex;flex-direction:column;gap:10px;min-width:0}
+.cell.w2{grid-column:span 2}
+.sec-h{font-size:11.5px;font-weight:var(--fw-h);color:var(--mut);letter-spacing:.02em;display:flex;align-items:center}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.col{display:flex;flex-direction:column;gap:8px}
+.mut{color:var(--mut)}.sm{font-size:11.5px}.b{font-weight:700}
+.hr{border-top:1px solid var(--bd);margin:2px 0}
+.ic{flex:none;stroke-width:2}
+/* 버튼 */
+.btn{font:inherit;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:6px;height:36px;padding:0 15px;border-radius:var(--r-btn);border:var(--bw) solid transparent;cursor:pointer;white-space:nowrap;font-size:13px;color:var(--fg);background:var(--card)}
+.btn.s{height:30px;padding:0 11px;font-size:12px}.btn.l{height:44px;padding:0 20px;font-size:14px}
+.btn-pt{background:var(--pt);color:var(--pt-fg)}
+.btn-sec{background:var(--sunk);border-color:var(--sunk)}
+.btn-out{background:var(--card);border-color:var(--bd)}
+.btn-ghost{background:transparent;color:var(--mut)}
+.btn-dan{background:var(--err);color:#fff}
+[data-mode=dark] .btn-dan{color:#1B1C22}
+.btn-ic{width:36px;padding:0}.btn-ic.s{width:30px}
+.btn[disabled]{opacity:.45;cursor:not-allowed;box-shadow:none}
+.spin{animation:spin 1s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
+/* 입력 */
+.fld{display:flex;flex-direction:column;gap:5px}
+.fld label{font-size:12px;font-weight:600}
+.inp{white-space:nowrap;overflow:hidden;display:flex;align-items:center;gap:8px;height:38px;padding:0 12px;border-radius:var(--r-ctl);border:var(--bw) solid var(--bd);background:var(--card);color:var(--fg);font-size:13px}
+.sB .inp{border-color:var(--ink)}
+.inp .ph{color:var(--mut)}
+.inp.focus{border-color:var(--pt);box-shadow:0 0 0 4px color-mix(in srgb,var(--pt) 20%,transparent)}
+.inp.err{border-color:var(--err)}
+.hint{font-size:11.5px;color:var(--mut)}.hint.err{color:var(--err);display:flex;gap:4px;align-items:center}
+.kbd{margin-left:auto;font:11px ui-monospace,monospace;border:1px solid var(--bd);border-radius:5px;padding:1px 5px;color:var(--mut)}
+.composer{border:var(--bw) solid var(--bd);border-radius:calc(var(--r-ctl) + 4px);background:var(--card);padding:8px 10px;display:flex;flex-direction:column;gap:8px}
+.sB .composer{border-color:var(--ink);box-shadow:0 3px 0 var(--ink)}
+/* 칩 */
+.chip{display:inline-flex;align-items:center;gap:5px;height:24px;padding:0 9px;border-radius:var(--r-chip);font-size:11.5px;font-weight:600;border:1px solid transparent;white-space:nowrap}
+.chip .dot{width:7px;height:7px;border-radius:50%;background:currentColor}
+.sB .chip .dot{border-radius:1px}
+.st-wait{color:var(--wait);background:color-mix(in srgb,var(--wait) 13%,var(--card));border-color:color-mix(in srgb,var(--wait) 30%,transparent)}
+.st-work{color:var(--ok);background:color-mix(in srgb,var(--ok) 13%,var(--card));border-color:color-mix(in srgb,var(--ok) 30%,transparent)}
+.st-rev{color:var(--rev);background:color-mix(in srgb,var(--rev) 13%,var(--card));border-color:color-mix(in srgb,var(--rev) 30%,transparent)}
+.st-done{color:var(--done);background:var(--sunk);border-color:var(--bd)}
+.st-err{color:var(--err);background:color-mix(in srgb,var(--err) 13%,var(--card));border-color:color-mix(in srgb,var(--err) 30%,transparent)}
+.st-work .dot{box-shadow:0 0 0 3px color-mix(in srgb,var(--ok) 25%,transparent)}
+.chip.flt{color:var(--fg);background:var(--card);border-color:var(--bd);height:28px;padding:0 11px}
+.chip.flt.on{background:var(--pt-soft);border-color:var(--pt);color:var(--fg)}
+.chip.who{height:28px;padding:0 10px 0 3px;background:var(--pt-soft);color:var(--fg);border-color:var(--pt-line)}
+.cnt{min-width:18px;height:18px;padding:0 5px;border-radius:99px;background:var(--pt);color:var(--pt-fg);font-size:10.5px;font-weight:700;display:inline-grid;place-items:center}
+.sB .cnt{border-radius:3px}
+.cnt.red{background:var(--err);color:#fff}
+/* 아바타 = 사무실 캡처에서 그대로 잘라 씀(색 변경 없음) */
+.av{width:24px;height:24px;border-radius:50%;flex:none;background:#1B1C22 url(office-scene.png) no-repeat;image-rendering:pixelated}
+.sB .av{border-radius:4px}
+.av.a1{background-size:441px;background-position:-188px -79px}
+.av.a2{background-size:441px;background-position:-164px -138px}
+.av.l{width:36px;height:36px}.av.l.a1{background-size:662px;background-position:-282px -118px}.av.l.a2{background-size:662px;background-position:-246px -207px}
+.av.me{background:var(--pt);display:grid;place-items:center;color:var(--pt-fg);font-size:11px;font-weight:700}
+/* 카드 */
+.card{background:var(--card);border:var(--bw) solid var(--bd);border-radius:var(--r-card);padding:12px 13px;box-shadow:var(--sh-card)}
+.card.flat{box-shadow:none;background:var(--sunk);border-color:transparent}
+.card.em{border-color:var(--pt)}
+.sB .card.em{border-color:var(--ink);box-shadow:0 4px 0 var(--pt)}
+.ttl{font-weight:700;font-size:13.5px}
+/* 진행 줄(AI가 일하는 흐름) */
+.flow{display:flex;align-items:center;gap:0;margin-top:2px}
+.flow .st{display:flex;flex-direction:column;align-items:center;gap:4px;flex:1;position:relative;font-size:10.5px;color:var(--mut)}
+.flow .st i{width:14px;height:14px;border-radius:50%;background:var(--card);border:2px solid var(--bd);z-index:1;display:grid;place-items:center}
+.sB .flow .st i{border-radius:3px;border-color:var(--ink)}
+.flow .st::before{content:"";position:absolute;top:6px;left:-50%;right:50%;height:2px;background:var(--bd)}
+.flow .st:first-child::before{display:none}
+.flow .st.d i{background:var(--ok);border-color:var(--ok)}
+.flow .st.d::before,.flow .st.c::before{background:var(--ok)}
+.flow .st.c{color:var(--fg);font-weight:700}
+.flow .st.c i{border-color:var(--pt);background:var(--pt);box-shadow:0 0 0 4px color-mix(in srgb,var(--pt) 25%,transparent)}
+.bar{height:6px;border-radius:99px;background:var(--sunk);overflow:hidden}.bar>b{display:block;height:100%;background:var(--pt);border-radius:99px}
+.sB .bar{border-radius:2px;border:1.5px solid var(--ink);height:9px}.sB .bar>b{border-radius:0}
+.log{font:11px/1.6 ui-monospace,Menlo,monospace;color:var(--mut);background:var(--sunk);border-radius:calc(var(--r-ctl) - 2px);padding:6px 9px}
+.log b{color:var(--pt);font-weight:600}
+.res{display:flex;align-items:center;gap:8px;padding:7px 9px;border-radius:var(--r-ctl);background:var(--sunk);font-size:12px}
+.res .ft{width:28px;height:28px;border-radius:7px;background:var(--pt-soft);color:var(--pt);display:grid;place-items:center;flex:none}
+.sB .res .ft{border-radius:3px;border:1.5px solid var(--ink)}
+/* 말풍선 */
+.chat{display:flex;flex-direction:column;gap:10px}
+.msg{display:flex;gap:8px;align-items:flex-end}.msg.me{justify-content:flex-end}
+.bub-me{background:var(--pt);color:var(--pt-fg);padding:8px 12px;border-radius:calc(var(--r-card) - 2px) calc(var(--r-card) - 2px) 4px calc(var(--r-card) - 2px);max-width:78%}
+.bub-ai{background:var(--card);border:var(--bw) solid var(--bd);padding:9px 12px;border-radius:calc(var(--r-card) - 2px) calc(var(--r-card) - 2px) calc(var(--r-card) - 2px) 4px;max-width:86%;display:flex;flex-direction:column;gap:6px}
+.sB .bub-me{border:2px solid var(--ink)}
+.who-l{font-size:11px;color:var(--mut);display:flex;gap:6px;align-items:center}
+.sys{align-self:center;font-size:11px;color:var(--mut);background:var(--sunk);padding:3px 10px;border-radius:99px;display:flex;gap:5px;align-items:center}
+.sB .sys{border-radius:3px}
+.mention{color:var(--pt);font-weight:700}
+.bub-me .mention{color:inherit;text-decoration:underline}
+/* 결재 카드 */
+.appr{background:var(--card);border:var(--bw) solid var(--bd);border-radius:var(--r-card);padding:12px 13px;display:flex;flex-direction:column;gap:8px;box-shadow:var(--sh-card)}
+.appr .what{font-weight:700;font-size:13.5px}
+.appr .eff{font-size:12px;display:flex;gap:6px;align-items:flex-start;background:var(--sunk);padding:7px 9px;border-radius:calc(var(--r-ctl) - 2px)}
+.risk{white-space:nowrap;font-size:11px;font-weight:700;padding:2px 8px;border-radius:var(--r-chip)}
+.risk.lo{color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,var(--card))}
+.risk.mid{color:var(--wait);background:color-mix(in srgb,var(--wait) 14%,var(--card))}
+.risk.hi{color:var(--err);background:color-mix(in srgb,var(--err) 14%,var(--card))}
+.band{display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:var(--r-ctl);background:color-mix(in srgb,var(--wait) 12%,var(--card));border:1px solid color-mix(in srgb,var(--wait) 35%,transparent);font-size:12px}
+.sB .band{border:2px solid var(--ink)}
+/* 모달·시트 */
+.scrim{background:rgba(20,20,30,.38);border-radius:var(--r-card);padding:16px;display:grid;place-items:center}
+[data-mode=dark] .scrim{background:rgba(0,0,0,.55)}
+.modal{background:var(--card);border:var(--bw) solid var(--bd);border-radius:calc(var(--r-card) + 4px);width:100%;box-shadow:var(--sh-pop);overflow:hidden}
+.modal .mh{padding:14px 16px 4px;display:flex;align-items:flex-start;gap:10px}
+.modal .mb{padding:6px 16px 14px;display:flex;flex-direction:column;gap:10px}
+.modal .mf{padding:10px 16px;display:flex;gap:8px;justify-content:flex-end;background:var(--sunk);border-top:1px solid var(--bd)}
+.sB .modal .mf{border-top:2px solid var(--ink)}
+.phone{width:220px;height:250px;border-radius:24px;border:5px solid #0c0d10;background:var(--bg);position:relative;overflow:hidden;flex:none}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:var(--card);border-radius:calc(var(--r-card) + 4px) calc(var(--r-card) + 4px) 0 0;padding:8px 12px 12px;border-top:var(--bw) solid var(--bd);display:flex;flex-direction:column;gap:8px}
+.grab{width:34px;height:4px;border-radius:9px;background:var(--bd);align-self:center}
+.sB .grab{border-radius:0;background:var(--mut)}
+/* 탭 */
+.tabs{display:flex;gap:18px;border-bottom:1px solid var(--bd)}
+.sB .tabs{border-bottom:2px solid var(--ink)}
+.tabs .tab{padding:8px 0;font-weight:600;color:var(--mut);position:relative;display:flex;gap:6px;align-items:center}
+.tabs .tab.on{color:var(--fg)}
+.tabs .tab.on::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:3px;border-radius:3px 3px 0 0;background:var(--pt)}
+.seg{display:inline-flex;padding:3px;border-radius:calc(var(--r-ctl) + 2px);background:var(--sunk);gap:2px}
+.sB .seg{border:2px solid var(--ink)}
+.seg span{padding:5px 12px;border-radius:var(--r-ctl);font-weight:600;color:var(--mut);font-size:12px}
+.seg span.on{background:var(--card);color:var(--fg);box-shadow:0 1px 3px rgba(var(--sh-rgb),.2)}
+.sB .seg span.on{background:var(--pt);color:var(--pt-fg);box-shadow:none}
+/* 토글 */
+.sw{width:38px;height:22px;border-radius:99px;background:var(--bd);position:relative;flex:none}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.25);transition:.15s}
+.sw.on{background:var(--pt)}.sw.on::after{left:19px}
+[data-mode=dark] .sw.on::after{background:var(--pt-fg)}
+.sw.dis{opacity:.4}
+.sB .sw{border-radius:4px;border:2px solid var(--ink);height:22px}.sB .sw::after{border-radius:2px;top:2px;left:2px;width:14px;height:14px}.sB .sw.on::after{left:18px}
+.sB .sw:not(.on){background:var(--sunk)}.sB .sw:not(.on)::after{background:var(--mut)}
+.cb{width:18px;height:18px;border-radius:5px;border:var(--bw) solid var(--bd);display:grid;place-items:center;flex:none;background:var(--card)}
+.sB .cb{border-color:var(--ink);border-radius:3px}
+.cb.on{background:var(--pt);border-color:var(--pt);color:var(--pt-fg)}
+.rd{width:18px;height:18px;border-radius:50%;border:var(--bw) solid var(--bd);flex:none;background:var(--card)}
+.sB .rd{border-color:var(--ink)}
+.rd.on{border:5px solid var(--pt)}
+.setrow{display:flex;gap:12px;align-items:center;padding:10px 0}
+.setrow+.setrow{border-top:1px solid var(--bd)}
+.sB .setrow+.setrow{border-top:2px dashed var(--hair)}
+.setrow .t{font-weight:600}.setrow .d{font-size:11.5px;color:var(--mut)}
+/* 아이콘 */
+.icgrid{display:grid;grid-template-columns:repeat(10,1fr);gap:6px;color:var(--fg)}
+.icgrid span{height:30px;display:grid;place-items:center;border-radius:8px;background:var(--sunk)}
+.sB .icgrid span{border-radius:3px}
+.ict{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;background:var(--pt-soft);color:var(--pt);flex:none}
+.sA .ict{border-radius:50%}
+.sB .ict{border-radius:4px;border:2px solid var(--ink);background:color-mix(in srgb,var(--pt) 22%,var(--card));color:var(--fg)}
+.ict.ok{background:color-mix(in srgb,var(--ok) 15%,var(--card));color:var(--ok)}
+.ict.wa{background:color-mix(in srgb,var(--wait) 15%,var(--card));color:var(--wait)}
+.ict.er{background:color-mix(in srgb,var(--err) 15%,var(--card));color:var(--err)}
+/* 빈 화면 */
+.empty{display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px;padding:18px 14px;border:1.5px dashed var(--bd);border-radius:var(--r-card)}
+.sB .empty{border:2px dashed var(--ink)}
+.empty .big{width:52px;height:52px;border-radius:16px;display:grid;place-items:center;background:var(--pt-soft);color:var(--pt)}
+.sA .empty .big{border-radius:50%}
+.sB .empty .big{border-radius:6px;border:2px solid var(--ink);box-shadow:0 3px 0 var(--ink);color:var(--fg);background:color-mix(in srgb,var(--pt) 25%,var(--card))}
+.empty .big.er{background:color-mix(in srgb,var(--err) 14%,var(--card));color:var(--err)}
+.empty ul{list-style:none;font-size:11.5px;color:var(--mut);display:flex;flex-direction:column;gap:2px}
+/* 토스트·메뉴 */
+.toast{display:flex;align-items:center;gap:9px;padding:9px 12px;border-radius:var(--r-ctl);background:var(--fg);color:var(--bg);box-shadow:var(--sh-pop);font-size:12.5px}
+.toast .ok{color:var(--ok)}
+[data-mode=light] .toast .ok{color:#7BE3A6}
+[data-mode=dark] .toast .ok{color:#1C7C46}
+.menu{background:var(--card);border:var(--bw) solid var(--bd);border-radius:var(--r-ctl);padding:5px;box-shadow:var(--sh-pop);display:flex;flex-direction:column}
+.menu .mi{white-space:nowrap;display:flex;gap:9px;align-items:center;padding:7px 9px;border-radius:calc(var(--r-ctl) - 4px);font-size:12.5px}
+.menu .mi.on{background:var(--pt-soft)}
+.menu .mi .mut{margin-left:auto;font-size:11px}
+.menu .mi.dan{color:var(--err)}
+.menu .sep{height:1px;background:var(--bd);margin:4px 2px}
+.more{display:flex;align-items:center;gap:6px;color:var(--mut);font-size:12px;font-weight:600}
+/* 사무실 타일: 실제 캡처 원본(색 변경 없음) + 주변 부품만 */
+.office{position:relative;border-radius:var(--r-card);overflow:hidden;background:#1B1C22;border:var(--bw) solid var(--bd);aspect-ratio:1470/1060}
+.sB .office{border-color:var(--ink)}
+.office img{width:100%;height:100%;display:block;image-rendering:auto}
+.office .hud{position:absolute;display:flex;gap:6px;align-items:center}
+.office .hud.tl{left:8px;top:8px}.office .hud.br{right:8px;bottom:8px}
+.office .hud .chip,.office .hud .btn{box-shadow:0 2px 8px rgba(0,0,0,.25)}
+.office .hud .pane{white-space:nowrap;background:color-mix(in srgb,var(--card) 92%,transparent);backdrop-filter:blur(8px);border:var(--bw) solid var(--bd);border-radius:var(--r-ctl);padding:3px 8px 3px 3px;display:flex;gap:6px;align-items:center;font-size:11px;color:var(--fg)}
+.sB .office .hud .pane{white-space:nowrap;border-color:var(--ink);box-shadow:0 2px 0 var(--ink)}
+.office .pin{position:absolute;width:20px;height:20px;border-radius:50%;background:var(--wait);color:#fff;display:grid;place-items:center;font-weight:800;font-size:12px;box-shadow:0 0 0 2px #fff}
+.sB .office .pin{border-radius:3px;box-shadow:0 0 0 2px #1B1C22,2px 2px 0 2px #1B1C22}
+.nametag{font-size:10px;padding:1px 6px;border-radius:5px;background:rgba(61,74,104,.92);color:#fff}
+
+/* 테마 미니 */
+.mini-grid{display:grid;grid-template-columns:110px repeat(5,1fr);gap:10px;align-items:stretch}
+.mini-grid .lab{font-weight:700;font-size:13px;color:#e9e9ee;display:flex;align-items:center}
+.mini-th{font-size:12.5px;color:#cfd0d8;text-align:center;display:flex;gap:6px;align-items:center;justify-content:center}
+.mini-th i{width:14px;height:14px;border-radius:50%;display:inline-block}
+.mini-pair{display:grid;grid-template-columns:1fr 1fr;border-radius:12px;overflow:hidden}
+.mini{padding:10px;border-radius:0;display:flex;flex-direction:column;gap:8px;font-size:11.5px}
+.mini .btn{height:28px;font-size:11.5px;padding:0 10px}
+
+/* 비교 */
+.cmp{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.cmp-col{background:#33343b;border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.cmp-col h3{font-size:19px;font-weight:800;display:flex;gap:8px;align-items:center}
+.cmp-col h3 em{font-style:normal;font-size:12px;font-weight:700;background:#e9e9ee;color:#222;border-radius:99px;padding:2px 9px}
+.cmp-col .one{color:#c7c8d1;font-size:13px;line-height:1.55;min-height:40px}
+.scene{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;align-items:start;padding:12px;border-radius:14px}
+table.ct{width:100%;border-collapse:collapse;font-size:13px;margin-top:16px;background:#33343b;border-radius:14px;overflow:hidden}
+table.ct th,table.ct td{padding:9px 12px;text-align:left;vertical-align:top;border-bottom:1px solid #45464e;line-height:1.5}
+table.ct th{background:#3b3c44;color:#fff;font-weight:700}
+table.ct td:first-child{color:#c7c8d1;width:150px;font-weight:600}
+.good{color:#7BE3A6}.warn{color:#F2C46C}
+.checklist{display:grid;grid-template-columns:repeat(2,1fr);gap:6px 24px;font-size:13px;background:#33343b;border-radius:14px;padding:16px 18px;line-height:1.55}
+.checklist b{color:#fff}
+</style></head>
+<body>
+<div id="docHead">
+  <div class="doc-h1">AI Office 2.0 · 컴포넌트 디자인 시스템 시안</div>
+  <div class="doc-sub">스타일 3안(A 소프트 오피스 · B 픽셀 데스크 · C 플로어 페이퍼) × 라이트·다크 × 포인트 색 5종. 세 안 모두 <b>같은 부품 구조</b>에 모양 값(모서리·테두리·그림자·바탕색)만 다릅니다.<br>
+  사무실 그림은 <span class="mono">office-scene.png</span>(앱 실제 캡처, 2026-10-29) 원본을 그대로 씁니다. 색·필터를 바꾸지 않았고, 직원 얼굴(아바타)도 같은 캡처에서 잘라 썼습니다. · 작성 이디자 · 2026-12-03 · 시안 전용(앱 코드 아님)</div>
+  <div class="doc-nav"><a href="#compare">안 간 비교</a><a href="#A">A안 부품</a><a href="#B">B안 부품</a><a href="#C">C안 부품</a><a href="#themes">포인트 색 5종</a><a href="#check">부품 목록 대조</a></div>
+</div>
+
+<section class="doc-sec" id="compare">
+  <h2>안 간 비교</h2>
+  <p>같은 장면(사무실 그림 + 직원 카드 + 결재 카드)을 세 안으로 그렸습니다. 위는 라이트, 아래는 다크이고 포인트 색은 라벤더(기본)입니다.</p>
+  <div class="cmp" id="cmpCols"></div>
+  <table class="ct" id="cmpTable"></table>
+</section>
+
+<div id="sheets"></div>
+
+<section class="doc-sec" id="themes">
+  <h2>포인트 색 5종 적용 예시</h2>
+  <p>기존 테마 5종의 색 값을 그대로 이어 씁니다(글자 대비 AA 확인 완료 값). 바뀌는 것은 포인트 색 하나뿐이고, 상태 색(진행·대기·검토·오류)과 사무실 그림은 테마가 바뀌어도 그대로입니다. 칸마다 왼쪽이 라이트, 오른쪽이 다크입니다.</p>
+  <div class="mini-grid" id="miniGrid"></div>
+</section>
+
+<section class="doc-sec" id="check">
+  <h2>부품 목록 대조 (업무 요청 + 김기획 인벤토리)</h2>
+  <p>요청된 11종과, 인벤토리(<span class="mono">inventory.md</span> 2장)에서 공통 부품으로 묶자고 한 것을 대조했습니다. 인벤토리에서 추가로 나온 부품도 모두 시트에 넣었습니다.</p>
+  <div class="checklist" id="checklist"></div>
+</section>
+
+<script>
+const I = {"check":"<path d=\"M20 6 9 17l-5-5\"/>","x":"<path d=\"M18 6 6 18\"/><path d=\"m6 6 12 12\"/>","plus":"<path d=\"M5 12h14\"/><path d=\"M12 5v14\"/>","search":"<path d=\"m21 21-4.34-4.34\"/><circle cx=\"11\" cy=\"11\" r=\"8\"/>","send":"<path d=\"M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z\"/><path d=\"m21.854 2.147-10.94 10.939\"/>","settings":"<path d=\"M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915\"/><circle cx=\"12\" cy=\"12\" r=\"3\"/>","message-circle":"<path d=\"M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092 10 10 0 1 0-4.777-4.719\"/>","layout-dashboard":"<rect width=\"7\" height=\"9\" x=\"3\" y=\"3\" rx=\"1\"/><rect width=\"7\" height=\"5\" x=\"14\" y=\"3\" rx=\"1\"/><rect width=\"7\" height=\"9\" x=\"14\" y=\"12\" rx=\"1\"/><rect width=\"7\" height=\"5\" x=\"3\" y=\"16\" rx=\"1\"/>","inbox":"<polyline points=\"22 12 16 12 14 15 10 15 8 12 2 12\"/><path d=\"M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z\"/>","users":"<path d=\"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2\"/><path d=\"M16 3.128a4 4 0 0 1 0 7.744\"/><path d=\"M22 21v-2a4 4 0 0 0-3-3.87\"/><circle cx=\"9\" cy=\"7\" r=\"4\"/>","sparkles":"<path d=\"M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z\"/><path d=\"M20 2v4\"/><path d=\"M22 4h-4\"/><circle cx=\"4\" cy=\"20\" r=\"2\"/>","file-text":"<path d=\"M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z\"/><path d=\"M14 2v5a1 1 0 0 0 1 1h5\"/><path d=\"M10 9H8\"/><path d=\"M16 13H8\"/><path d=\"M16 17H8\"/>","folder":"<path d=\"M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z\"/>","bell":"<path d=\"M10.268 21a2 2 0 0 0 3.464 0\"/><path d=\"M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326\"/>","shield-alert":"<path d=\"M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z\"/><path d=\"M12 8v4\"/><path d=\"M12 16h.01\"/>","play":"<path d=\"M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z\"/>","loader-circle":"<path d=\"M21 12a9 9 0 1 1-6.219-8.56\"/>","image":"<rect width=\"18\" height=\"18\" x=\"3\" y=\"3\" rx=\"2\" ry=\"2\"/><circle cx=\"9\" cy=\"9\" r=\"2\"/><path d=\"m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21\"/>","chevron-down":"<path d=\"m6 9 6 6 6-6\"/>","book-open":"<path d=\"M12 5v16\"/><path d=\"M20.001 19A2 2 0 0022 17V5a2 2 0 00-1.999-2L16 3.002A5 5 0 0012 5a5 5 0 00-4-2H4a2 2 0 00-2 2v12a2 2 0 001.999 2H8a5 5 0 014 2 5 5 0 014-2z\"/>","monitor":"<rect width=\"20\" height=\"14\" x=\"2\" y=\"3\" rx=\"2\"/><line x1=\"8\" x2=\"16\" y1=\"21\" y2=\"21\"/><line x1=\"12\" x2=\"12\" y1=\"17\" y2=\"21\"/>","clipboard-list":"<rect width=\"8\" height=\"4\" x=\"8\" y=\"2\" rx=\"1\" ry=\"1\"/><path d=\"M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2\"/><path d=\"M12 11h4\"/><path d=\"M12 16h4\"/><path d=\"M8 11h.01\"/><path d=\"M8 16h.01\"/>","paperclip":"<path d=\"m16 6-8.414 8.586a2 2 0 0 0 2.829 2.829l8.414-8.586a4 4 0 1 0-5.657-5.657l-8.379 8.551a6 6 0 1 0 8.485 8.485l8.379-8.551\"/>","calendar":"<path d=\"M8 2v3\"/><path d=\"M16 2v3\"/><rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"2\"/><path d=\"M3 9h18\"/>","circle-check":"<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"m16 9-5.5 5.5L8 12\"/>","circle-alert":"<circle cx=\"12\" cy=\"12\" r=\"10\"/><line x1=\"12\" x2=\"12\" y1=\"8\" y2=\"12\"/><line x1=\"12\" x2=\"12.01\" y1=\"16\" y2=\"16\"/>","info":"<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"M12 16v-4\"/><path d=\"M12 8h.01\"/>","arrow-right":"<path d=\"M5 12h14\"/><path d=\"m12 5 7 7-7 7\"/>","ellipsis":"<circle cx=\"12\" cy=\"12\" r=\"1\"/><circle cx=\"19\" cy=\"12\" r=\"1\"/><circle cx=\"5\" cy=\"12\" r=\"1\"/>","user-plus":"<path d=\"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2\"/><circle cx=\"9\" cy=\"7\" r=\"4\"/><line x1=\"19\" x2=\"19\" y1=\"8\" y2=\"14\"/><line x1=\"22\" x2=\"16\" y1=\"11\" y2=\"11\"/>","sun":"<circle cx=\"12\" cy=\"12\" r=\"4\"/><path d=\"M12 2v2\"/><path d=\"M12 20v2\"/><path d=\"m4.93 4.93 1.41 1.41\"/><path d=\"m17.66 17.66 1.41 1.41\"/><path d=\"M2 12h2\"/><path d=\"M20 12h2\"/><path d=\"m6.34 17.66-1.41 1.41\"/><path d=\"m19.07 4.93-1.41 1.41\"/>","moon":"<path d=\"M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401\"/>","wifi-off":"<path d=\"M12 20h.01\"/><path d=\"M8.5 16.429a5 5 0 0 1 7 0\"/><path d=\"M5 12.859a10 10 0 0 1 5.17-2.69\"/><path d=\"M19 12.859a10 10 0 0 0-2.007-1.523\"/><path d=\"M2 8.82a15 15 0 0 1 4.177-2.643\"/><path d=\"M22 8.82a15 15 0 0 0-11.288-3.764\"/><path d=\"m2 2 20 20\"/>","trash-2":"<path d=\"M10 11v6\"/><path d=\"M14 11v6\"/><path d=\"M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6\"/><path d=\"M3 6h18\"/><path d=\"M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2\"/>","pencil":"<path d=\"M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z\"/><path d=\"m15 5 4 4\"/>","eye":"<path d=\"M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0\"/><circle cx=\"12\" cy=\"12\" r=\"3\"/>","refresh-cw":"<path d=\"M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8\"/><path d=\"M21 3v5h-5\"/><path d=\"M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16\"/><path d=\"M8 16H3v5\"/>","lock":"<rect width=\"18\" height=\"11\" x=\"3\" y=\"11\" rx=\"2\" ry=\"2\"/><path d=\"M7 11V7a5 5 0 0 1 10 0v4\"/>","house":"<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8\"/><path d=\"M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z\"/>"};
+const ic=(n,s=16)=>`<svg class="ic" viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">${I[n]}</svg>`;
+const STY={A:{name:'A안 · 소프트 오피스',cls:'sA',one:'사무실 벽의 회청색을 바탕으로, 지금 앱의 둥근 모양을 차분하게 다듬은 안. 바꾸는 폭이 가장 작습니다.'},
+B:{name:'B안 · 픽셀 데스크',cls:'sB',one:'사무실 그림의 진한 외곽선과 블록 두께를 부품에 옮긴 안. 그림과 화면이 한 세계처럼 보입니다.'},
+C:{name:'C안 · 플로어 페이퍼',cls:'sC',one:'바닥의 따뜻한 베이지를 종이처럼 깔고, 테두리 대신 그림자와 왼쪽 색 띠로 작업 흐름을 강조한 안.'}};
+const ACC=[['lavender','라벤더','#8B7BFF'],['blue','블루','#6C9BFF'],['terracotta','테라코타','#E0642A'],['sage','세이지','#1F9A68'],['rose','로즈','#D6336C']];
+
+/* ── 부품 조각 ── */
+const office=()=>`<div class="office"><img src="office-scene.png" alt="사무실(실제 캡처)">
+  <div class="hud tl"><span class="pane"><span class="av a1"></span>일하는 중 2</span><span class="pane"><span class="av a2"></span>대기 1</span></div>
+  <span class="pin" style="left:47%;top:20%">!</span>
+  <div class="hud br"><button class="btn btn-out btn-ic s" title="확대">${ic('plus',15)}</button><button class="btn btn-pt s">${ic('sparkles',14)}비서에게 시키기</button></div></div>`;
+const staffCard=()=>`<div class="card"><div class="row" style="flex-wrap:nowrap"><span class="av l a1"></span><div style="flex:1;min-width:0"><div class="ttl">정리드</div><div class="mut sm" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">프론트엔드 · 개발 팀</div></div><span class="chip st-work"><span class="dot"></span>일하는 중</span></div>
+ <div class="sm" style="margin-top:9px">지금: <b>설정 화면 새 부품으로 바꾸기</b></div>
+ <div class="flow" style="margin-top:8px"><div class="st d"><i></i>받음</div><div class="st d"><i></i>계획</div><div class="st c"><i></i>작업</div><div class="st"><i></i>검토</div><div class="st"><i></i>완료</div></div>
+ <div class="res" style="margin-top:9px"><span class="ft">${ic('file-text',15)}</span><div style="flex:1"><b>settings-v2.html</b><div class="mut sm">최근 결과물 · 3분 전</div></div>${ic('arrow-right',15)}</div></div>`;
+const apprCard=(hi)=>`<div class="appr ${hi?'hi':''}"><div class="row" style="flex-wrap:nowrap"><span class="av a2"></span><span class="sm mut" style="flex:1;white-space:nowrap"><b style="color:var(--fg)">김기획</b> · 2분 전</span><span class="risk ${hi?'hi':'mid'}">${hi?'위험 높음':'확인 필요'}</span></div>
+ <div class="what">${hi?'작업 폴더의 파일 12개 지우기':'새 파일 inventory.md 만들기'}</div>
+ <div class="eff">${ic(hi?'circle-alert':'info',14)}<span>${hi?'지우면 되돌릴 수 없어요. 휴지통으로 가지 않습니다.':'문서 폴더에 새 파일 1개가 생겨요. 다른 파일은 그대로예요.'}</span></div>
+ <div class="row" style="flex-wrap:nowrap"><button class="btn ${hi?'btn-dan':'btn-pt'} s">${ic('check',14)}허락</button><button class="btn btn-out s">거절</button><button class="btn btn-ghost s" style="margin-left:auto">자세히</button></div></div>`;
+
+function sheet(k,mode){const s=STY[k];return `<div class="ds ${s.cls}" data-mode="${mode}" data-accent="lavender">
+<div class="ds-h"><b>${s.name}</b><span class="mode">${mode==='light'?'라이트':'다크'}</span><span class="mode">포인트: 라벤더</span></div>
+<div class="grid">
+ <div class="cell"><div class="sec-h">버튼</div>
+  <div class="row"><button class="btn btn-pt">${ic('plus',15)}업무 올리기</button><button class="btn btn-sec">임시 저장</button><button class="btn btn-out">취소</button></div>
+  <div class="row"><button class="btn btn-ghost">나중에</button><button class="btn btn-dan">${ic('trash-2',15)}해고</button><button class="btn btn-out btn-ic">${ic('settings',16)}</button><button class="btn btn-pt btn-ic">${ic('send',15)}</button></div>
+  <div class="row"><button class="btn btn-pt s">작게</button><button class="btn btn-pt">보통</button><button class="btn btn-pt l">크게 44</button></div>
+  <div class="row"><button class="btn btn-pt" disabled>${ic('loader-circle',15).replace('class="ic"','class="ic spin"')}보내는 중</button><button class="btn btn-out" disabled>쓸 수 없음</button></div>
+  <div class="hint">높이 30 · 36 · 44. 기본 버튼은 화면에 1개, 나머지는 보조·더보기로.</div></div>
+ <div class="cell"><div class="sec-h">입력</div>
+  <div class="fld"><label>직원 이름</label><div class="inp">정리드</div></div>
+  <div class="fld"><label>작업 폴더</label><div class="inp focus">${ic('folder',15)}<span>~/flitto/poc/claude-office</span></div></div>
+  <div class="fld"><label>하루 사용 한도</label><div class="inp err">-20</div><div class="hint err">${ic('circle-alert',13)}0보다 큰 수를 적어 주세요.</div></div>
+  <div class="row" style="flex-wrap:nowrap"><div class="inp" style="flex:1">${ic('search',15)}<span class="ph">대화·업무 찾기</span><span class="kbd">⌘K</span></div><div class="inp" style="width:120px">한국어<span style="margin-left:auto">${ic('chevron-down',15)}</span></div></div></div>
+ <div class="cell"><div class="sec-h">입력창(대화) · 받는 사람 칩</div>
+  <div class="composer"><div class="row"><span class="sm mut">받는 사람</span><span class="chip who"><span class="av a1"></span>정리드</span><span class="chip who"><span class="av a2"></span>디자인 팀</span></div>
+   <div class="mut" style="min-height:34px">무엇을 맡길까요? @로 사람을 부를 수 있어요</div>
+   <div class="row"><button class="btn btn-ghost btn-ic s">${ic('paperclip',15)}</button><button class="btn btn-ghost btn-ic s">${ic('book-open',15)}</button><span class="sm mut" style="margin-left:auto">Enter 보내기</span><button class="btn btn-pt btn-ic s">${ic('send',14)}</button></div></div>
+  <div class="sec-h" style="margin-top:4px">칩 · 상태</div>
+  <div class="row"><span class="chip st-wait"><span class="dot"></span>대기</span><span class="chip st-work"><span class="dot"></span>일하는 중</span><span class="chip st-rev"><span class="dot"></span>검토</span><span class="chip st-done">${ic('check',12)}완료</span><span class="chip st-err">${ic('circle-alert',12)}오류</span></div>
+  <div class="row"><span class="chip flt on">전체 <span class="cnt">12</span></span><span class="chip flt">내 결재</span><span class="chip flt">디자인 팀</span><span class="cnt red">3</span></div></div>
+
+ <div class="cell"><div class="sec-h">카드</div>
+  <div class="card flat"><div class="ttl">평면 카드</div><div class="mut sm">목록 안 묶음 · 그림자 없음</div></div>
+  <div class="card"><div class="ttl">기본 카드</div><div class="mut sm">설정 묶음·업무 카드 바탕</div></div>
+  <div class="card em"><div class="row"><span class="ict">${ic('sparkles',16)}</span><div><div class="ttl">강조 카드</div><div class="mut sm">오늘 할 일·추천 행동</div></div></div></div></div>
+ <div class="cell"><div class="sec-h">직원 카드 · 진행 줄 (AI가 일하는 흐름)</div>${staffCard()}
+  <div class="log"><b>정리드</b> 파일 3개 읽음 → 부품 교체 중 (2/5)<br><b>정리드</b> settings-v2.html 저장</div></div>
+ <div class="cell"><div class="sec-h">결재 카드</div>${apprCard(false)}${apprCard(true)}
+  <div class="band">${ic('shield-alert',15)}<span style="flex:1"><b>결재 3건</b>이 기다려요</span><button class="btn btn-out s">결재함 열기</button></div></div>
+
+ <div class="cell w2"><div class="sec-h">말풍선 (사람 · 직원 · 시스템 · 결과물)</div>
+  <div class="chat"><div class="msg me"><div class="bub-me"><span class="mention">@정리드</span> 설정 화면을 새 부품으로 바꿔 줘</div></div>
+   <div class="sys">${ic('arrow-right',12)}정리드에게 전달됨 · 받음 → 작업 중</div>
+   <div class="msg"><span class="av a1"></span><div class="bub-ai"><div class="who-l"><b style="color:var(--fg)">정리드</b> 프론트엔드 <span class="chip st-work" style="height:20px"><span class="dot"></span>작업 2/5</span></div>
+    <div>설정을 4묶음으로 나누고 스위치·선택을 설정 행 부품 하나로 맞췄어요. 미리보기를 붙여요.</div>
+    <div class="res"><span class="ft">${ic('image',15)}</span><div style="flex:1"><b>settings-v2.png</b><div class="mut sm">결과물 · 갤러리에 저장됨</div></div><button class="btn btn-out s">열기</button></div></div></div></div></div>
+ <div class="cell"><div class="sec-h">탭 · 세그먼트</div>
+  <div class="tabs"><span class="tab on">결재 <span class="cnt">3</span></span><span class="tab">질문</span><span class="tab">지난 결정</span></div>
+  <div class="row"><span class="seg"><span class="on">라이트</span><span>다크</span><span>기기 설정</span></span></div>
+  <div class="sec-h" style="margin-top:4px">토글 · 설정 행</div>
+  <div class="card" style="padding:2px 13px">
+   <div class="setrow"><div style="flex:1"><div class="t">업무 모드</div><div class="d">사무실 그림·상점을 숨겨요</div></div><span class="sw on"></span></div>
+   <div class="setrow"><div style="flex:1"><div class="t">소리 알림</div><div class="d">결재가 오면 소리로</div></div><span class="sw"></span></div>
+   <div class="setrow"><div style="flex:1"><div class="t">자동 실행</div><div class="d">PC에서만 바꿀 수 있어요</div></div><span class="sw dis"></span></div></div>
+  <div class="row"><span class="cb on">${ic('check',13)}</span>여러 명에게<span class="cb"></span>나에게만<span class="rd on"></span>매일<span class="rd"></span>한 번</div></div>
+
+ <div class="cell"><div class="sec-h">모달 (PC)</div>
+  <div class="scrim"><div class="modal"><div class="mh"><span class="ict er">${ic('trash-2',16)}</span><div><div class="ttl">정리드를 해고할까요?</div><div class="mut sm">맡긴 일 2개는 할 일 칸으로 돌아가요.</div></div></div>
+   <div class="mb"><div class="row sm"><span class="cb"></span>대화 기록도 지우기</div></div>
+   <div class="mf"><button class="btn btn-ghost s">취소</button><button class="btn btn-dan s">해고</button></div></div></div></div>
+ <div class="cell"><div class="sec-h">바텀 시트 (폰) · 팝업 메뉴</div>
+  <div class="row" style="align-items:flex-start;flex-wrap:nowrap"><div class="phone"><div class="scrim" style="position:absolute;inset:0;border-radius:0"></div><div class="sheet"><span class="grab"></span><div class="ttl">PC 고르기</div>
+   <div class="menu" style="box-shadow:none;border:none;padding:0"><div class="mi on">${ic('monitor',15)}내 맥북<span class="mut">연결됨</span></div><div class="mi">${ic('monitor',15)}사무실 PC<span class="mut">꺼짐</span></div></div><button class="btn btn-pt s">${ic('plus',14)}PC 추가</button></div></div>
+   <div class="menu" style="width:150px"><div class="mi">${ic('pencil',14)}이름 바꾸기</div><div class="mi">${ic('eye',14)}기록 보기</div><div class="mi">${ic('refresh-cw',14)}다시 시작</div><div class="sep"></div><div class="mi dan">${ic('trash-2',14)}해고</div></div></div></div>
+ <div class="cell"><div class="sec-h">토스트 · 더보기 접기</div>
+  <div class="toast"><span class="ok">${ic('circle-check',16)}</span><span style="flex:1">업무를 올렸어요</span><b style="opacity:.8">되돌리기</b></div>
+  <div class="toast" style="background:var(--card);color:var(--fg);border:var(--bw) solid var(--bd)"><span style="color:var(--err)">${ic('wifi-off',16)}</span><span style="flex:1">PC와 연결이 끊겼어요</span><b style="color:var(--pt)">다시 연결</b></div>
+  <div class="card" style="padding:10px 13px"><div class="more">${ic('chevron-down',15)}자세히 설정 (4)</div></div></div>
+
+ <div class="cell"><div class="sec-h">아이콘 (이모지 대신, 선 하나 굵기)</div>
+  <div class="icgrid">${['layout-dashboard','message-circle','inbox','clipboard-list','users','book-open','calendar','image','settings','bell','sparkles','folder','file-text','monitor','shield-alert','user-plus','search','send','paperclip','lock'].map(n=>`<span>${ic(n,16)}</span>`).join('')}</div>
+  <div class="row"><span class="ict">${ic('sparkles',16)}</span><span class="ict ok">${ic('circle-check',16)}</span><span class="ict wa">${ic('shield-alert',16)}</span><span class="ict er">${ic('circle-alert',16)}</span><span class="hint">상태 아이콘은 상태 색, 나머지는 포인트 색</span></div></div>
+ <div class="cell"><div class="sec-h">빈 화면</div>
+  <div class="empty"><span class="big">${ic('inbox',26)}</span><div class="ttl">기다리는 결재가 없어요</div>
+   <ul><li>직원이 파일을 바꾸거나 명령을 쓰려 할 때 여기에 와요</li></ul><button class="btn btn-out s">${ic('plus',14)}업무 맡기기</button></div></div>
+ <div class="cell"><div class="sec-h">빈 화면 · 오류</div>
+  <div class="empty"><span class="big er">${ic('wifi-off',26)}</span><div class="ttl">PC 화면을 불러오지 못했어요</div>
+   <ul><li>PC가 꺼져 있거나 앱이 닫혔을 수 있어요</li></ul><div class="row"><button class="btn btn-pt s">${ic('refresh-cw',14)}다시 시도</button><button class="btn btn-ghost s">다른 PC</button></div></div></div>
+
+ <div class="cell"><div class="sec-h">사무실 그림 주변 부품 (그림은 원본 그대로)</div>${office()}</div>
+ <div class="cell"><div class="sec-h">이름표 · 사무실 위 표시</div>
+  <div class="card" style="background:#1B1C22;border-color:var(--bd)"><div class="row"><span class="nametag">정리드</span><span class="nametag">모드 통합 디…</span></div><div class="hint" style="color:#a9abba;margin-top:6px">그림 위 이름표는 테마와 무관하게 그림의 남색 그대로</div></div>
+  <div class="row"><span class="chip st-wait" style="height:22px">${ic('shield-alert',12)}결재 대기</span><span class="chip st-work" style="height:22px"><span class="dot"></span>일하는 중</span></div></div>
+</div></div>`}
+
+function mini(k,acc,mode){return `<div class="ds mini ${STY[k].cls}" data-mode="${mode}" data-accent="${acc}">
+ <div class="tabs" style="gap:10px;font-size:11px"><span class="tab on" style="padding:4px 0">보드</span><span class="tab" style="padding:4px 0">결재</span></div>
+ <div class="row" style="gap:6px"><button class="btn btn-pt">${ic('check',13)}허락</button><span class="sw on" style="transform:scale(.85)"></span></div>
+ <div class="flow"><div class="st d"><i></i></div><div class="st c"><i></i></div><div class="st"><i></i></div></div>
+ <div class="msg me"><div class="bub-me" style="padding:5px 9px;font-size:11px"><span class="mention">@팀</span> 확인</div></div>
+ <div class="row" style="gap:4px"><span class="chip flt on" style="height:22px;font-size:10.5px;padding:0 7px">전체</span><span class="chip st-work" style="height:22px;font-size:10.5px;padding:0 7px"><span class="dot"></span>진행</span></div></div>`}
+
+/* 렌더 */
+const qs=new URLSearchParams(location.search);
+document.getElementById('cmpCols').innerHTML=Object.keys(STY).map(k=>`<div class="cmp-col"><h3>${STY[k].name}${k==='A'?'<em>변화 작음</em>':k==='B'?'<em>개성 강함</em>':'<em>흐름 강조</em>'}</h3><div class="one">${STY[k].one}</div>
+ ${['light','dark'].map(m=>`<div class="ds scene ${STY[k].cls}" data-mode="${m}" data-accent="lavender">${office()}${staffCard()}${apprCard(false)}<div class="col"><div class="row"><button class="btn btn-pt s">${ic('plus',14)}업무 올리기</button><button class="btn btn-out s">취소</button><span class="sw on"></span></div><div class="tabs"><span class="tab on">결재 <span class="cnt">3</span></span><span class="tab">질문</span></div></div></div>`).join('')}</div>`).join('');
+document.getElementById('cmpTable').innerHTML=`<tr><th>항목</th><th>A안 · 소프트 오피스</th><th>B안 · 픽셀 데스크</th><th>C안 · 플로어 페이퍼</th></tr>
+<tr><td>사무실 그림에서 가져온 것</td><td>벽의 회청색(바탕·테두리)</td><td>진한 외곽선 · 블록 두께 · 남색 이름표</td><td>바닥 베이지(라이트) · 그림 뒤 짙은 남색(다크)</td></tr>
+<tr><td>모양</td><td>모서리 16 · 알약 버튼 · 얇은 테두리 · 부드러운 그림자</td><td>모서리 6 · 2px 진한 테두리 · 아래로 떨어지는 단단한 그림자</td><td>모서리 12 · 테두리 없음 · 겹친 그림자 · 왼쪽 색 띠</td></tr>
+<tr><td>어울림(사무실 그림)</td><td>무난. 그림이 주인공, 화면은 조용함</td><td class="good">가장 높음. 그림과 화면이 한 세계</td><td>따뜻하고 차분함. 라이트에서 바닥색과 이어짐</td></tr>
+<tr><td>"AI로 일하는" 느낌</td><td>진행 줄·결과물 카드로 표현</td><td>같음 + 블록이 쌓이는 느낌</td><td class="good">가장 높음. 색 띠·흐름 줄이 눈에 먼저 들어옴</td></tr>
+<tr><td>업무 모드(회사 화면)</td><td class="good">가장 무난</td><td class="warn">게임 느낌이 남음. 업무 모드에선 테두리를 1px로 낮추는 규칙 필요(추정)</td><td class="good">무난(문서·업무 툴 느낌)</td></tr>
+<tr><td>특수 테마 충돌</td><td class="good">적음. 지금 구조와 같아서 레트로·크리스마스 덮어쓰기 그대로 유지 쉬움</td><td class="warn">레트로 테마와 겹침. 레트로를 B의 강한 판으로 합치거나 차이를 다시 정해야 함</td><td>보통. 카드 테두리가 없어 레트로의 테두리 덮어쓰기 규칙을 고쳐야 함(추정)</td></tr>
+<tr><td>4개 언어 글자</td><td>여유 있음(알약 버튼은 긴 영어에서 넓어짐)</td><td>여유 있음. 굵은 테두리만큼 2px 좁아짐</td><td>여유 있음. 제목 글꼴(명조 계열)은 일·중 글꼴 확인 필요</td></tr>
+<tr><td>작업량(추정)</td><td class="good">작음 · 토큰 값 위주 교체</td><td>중간 · 버튼·카드·스위치 모양 규칙 추가</td><td>중간 · 카드 테두리 규칙과 색 띠 추가</td></tr>
+<tr><td>디자이너 추천</td><td>안전한 선택</td><td>개성 우선일 때</td><td class="good"><b>추천(대표 미확인)</b> · 2.0의 "일의 흐름" 방향과 가장 잘 맞고 업무 모드에서도 자연스러움</td></tr>`;
+document.getElementById('sheets').innerHTML=Object.keys(STY).map(k=>`<section class="doc-sec ds-wrap" id="${k}"><h2>${STY[k].name}</h2><p>${STY[k].one}</p><div class="pair">${sheet(k,'light')}${sheet(k,'dark')}</div></section>`).join('');
+document.getElementById('miniGrid').innerHTML=`<div></div>`+ACC.map(a=>`<div class="mini-th"><i style="background:${a[2]}"></i>${a[1]}</div>`).join('')+
+ Object.keys(STY).map(k=>`<div class="lab">${STY[k].name.replace(' · ','<br>')}</div>`+ACC.map(a=>`<div class="mini-pair">${mini(k,a[0],'light')}${mini(k,a[0],'dark')}</div>`).join('')).join('');
+const CL=[['버튼','기본·보조·테두리·글자·위험·아이콘·불러오는 중·못 씀, 크기 3단계',1],['입력','기본·선택됨·오류 문구·검색·선택 상자',1],['카드','평면·기본·강조 3등급 + 직원 카드',1],['칩','상태 칩 5종(대기·일하는 중·검토·완료·오류)·필터 칩·받는 사람 칩·개수 배지',1],['말풍선','사람·직원·시스템·결과물 카드',1],['결재 카드','무엇을·누가·위험도·결과 한 줄·허락/거절 + 결재 한 줄 띠',1],['모달','PC 확인 창(위험 행동) + 폰 바텀 시트',1],['탭','밑줄 탭(개수 포함) + 세그먼트',1],['토글','스위치(켬·끔·못 씀)·체크·라디오',1],['아이콘','20종 선 아이콘 + 색 상자(이모지 대체)',1],['빈 화면','결재함 방식(무엇·언제 생김·다음 행동) + 오류·연결 끊김',1],
+['진행 줄 (인벤토리)','받음→계획→작업→검토→완료 + 작업 기록 줄',2],['설정 행 (인벤토리)','제목·설명·컨트롤 한 줄',2],['토스트·배너 (인벤토리)','완료·되돌리기, 연결 끊김',2],['팝업 메뉴 (인벤토리)','"+" 메뉴·슬래시 메뉴 공통',2],['더보기 접기 (인벤토리)','"자세히 설정" 접기',2],['결과물 카드 (인벤토리)','말풍선·직원 카드 안 결과물',2],['받는 사람 칩 (인벤토리)','입력창 위 상시 표시',2],['사무실 주변 부품 (인벤토리)','그림 위 버튼·상태·"!" 표시(그림은 원본)',2],
+['아직 시트에 없음','진행 점(온보딩)·버전 카드(업데이트 소식)·마크다운 표·코드 블록 → 3/5단계 페이지 시안에서 함께 그림',0]];
+document.getElementById('checklist').innerHTML=CL.map(c=>`<div>${c[2]?'<span class="good">✓</span>':'<span class="warn">…</span>'} <b>${c[0]}</b> — ${c[1]}</div>`).join('');
+if(qs.get('only')){document.body.classList.add('only');document.getElementById('docHead').style.display='none';
+ const o=qs.get('only');document.querySelectorAll('.doc-sec').forEach(s=>s.style.display=(s.id===o?'block':'none'));
+ document.body.style.padding='16px';}
+</script>
+</body></html>

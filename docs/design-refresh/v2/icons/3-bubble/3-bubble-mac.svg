@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+<defs><clipPath id="m"><rect x="100" y="100" width="824" height="824" rx="185"/></clipPath>
+<filter id="sh" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur in="SourceAlpha" stdDeviation="10"/><feOffset dy="10"/><feComponentTransfer><feFuncA type="linear" slope=".3"/></feComponentTransfer><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+<g filter="url(#sh)"><g clip-path="url(#m)"><g transform="translate(100,100)">
+<defs><linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2E3040"/><stop offset="1" stop-color="#16171D"/></linearGradient>
+<radialGradient id="glow" cx=".3" cy=".2" r=".7"><stop offset="0" stop-color="#8C7CF7" stop-opacity=".45"/><stop offset="1" stop-color="#8C7CF7" stop-opacity="0"/></radialGradient><linearGradient id="gl" x1="0" y1="0" x2="0" y2="1">
+<stop offset="0" stop-color="#fff" stop-opacity=".30"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>
+<rect width="824" height="824" fill="url(#bg)"/><rect width="824" height="824" fill="url(#glow)"/>
+<rect x="232" y="128" width="480" height="320" rx="130" fill="#8C7CF7" opacity=".55"/>
+<path d="M262 236 H562 a150 150 0 0 1 150 150 v40 a150 150 0 0 1 -150 150 H330 L198 690 L232 560 a150 150 0 0 1 -120 -134 v-40 a150 150 0 0 1 150 -150 Z" fill="#F6F5FB"/>
+<circle cx="262" cy="406" r="50" fill="#8C7CF7"/>
+<path d="M238 406 l18 18 l32 -36" stroke="#fff" stroke-width="14" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="412" cy="406" r="74" fill="#4ED38A" opacity=".28"/>
+<circle cx="412" cy="406" r="50" fill="#4ED38A"/>
+<circle cx="562" cy="406" r="44" fill="none" stroke="#C5C7D4" stroke-width="13"/>
+<rect width="824" height="824" fill="url(#gl)" opacity=".35"/></g></g></g>
+<rect x="101.5" y="101.5" width="821" height="821" rx="184" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="3"/></svg>

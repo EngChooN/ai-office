@@ -1,5 +1,5 @@
 import { Fragment, useMemo, useState } from 'react'
-import { PanelLeftCloseIcon, PinIcon, PlusIcon, SearchIcon } from 'lucide-react'
+import { PlusIcon, SearchIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { useOffice } from '@/store'
@@ -12,17 +12,15 @@ import { fmtDate, t, type TKey } from '@shared/i18n'
 import { Avatar } from './StaffCard'
 import { byShownStatus, roomArrowKeys, useChatGroups, useMeetingEntry, useQuickEntry, useRoomEntries, type RoomEntry } from './chatRoomHooks'
 import { useChatView } from './chatView'
-import { CountBadge, MoreLink, Pane, PaneHead, ShortcutIcon } from './talkKit'
+import { CountBadge, MoreLink, Pane, PaneHead, ShortcutIcon, TalkTabs } from './talkKit'
 
-// 단체방 방 목록 (시안 chat.js list): 머리 '방 목록 n · ＋ 새 방' + 설명, 줄 = 얼굴 2개 + 방 이름(꼬리표) + 마지막 대화 2줄 + 안 읽음 수.
-// 결재 기다림은 노란 점 대신 미리보기 글로, 보내지 못한 글은 '! 보내지 못한 메시지 n개'. 방이 많으면 찾기 칸·모두 보기
-// 머리에 '단체방 / 빠른 대화' 탭은 두지 않는다(시안 chat.js list 머리 = 제목 + ＋ 새 방). 회의실·빠른 대화는 설명 아래·방 목록 위
-// 바로가기 두 줄 (dev-reference 41절 C안, 접은 띠와 같은 순서·아이콘, PC·폰 같음) — 빠른 대화 페이지 머리의 '단체방' 버튼과 짝
+// 단체방 방 목록 (시안 chat.js list): 맨 위 '단체방 | 빠른 대화' 전환 탭(TalkTabs, 빠른 대화 목록과 같은 부품 — 12-07 대표 A안),
+// 머리 '방 목록 n · ＋ 새 방' + 설명, 줄 = 얼굴 2개 + 방 이름(꼬리표) + 마지막 대화 2줄 + 안 읽음 수.
+// 결재 기다림은 노란 점 대신 미리보기 글로, 보내지 못한 글은 '! 보내지 못한 메시지 n개'. 방이 많으면 찾기 칸
+// 회의실 바로가기 한 줄은 설명 아래·방 목록 위 (dev-reference 41절 C안, 접은 띠와 같은 아이콘, PC·폰 같음). 빠른 대화는 위 탭으로 오간다
 
 /** 찾기 칸을 보이는 방 수 */
 const SEARCH_MIN = 7
-/** 처음 펼쳐 두는 줄 수 — 넘으면 '모두 보기 n개 ›' */
-const SHOWN_MAX = 8
 
 const KIND_TAG: Record<Exclude<RoomEntry['group'], 'all'>, TKey> = { team: 'chat.head.tagTeam', lab: 'chat.head.tagLab', group: 'chat.group.tag' }
 /** 묶음 제목 (찾는 중이 아닐 때) */
@@ -90,47 +88,35 @@ export function useRoomRows(current: string | undefined) {
 export type RoomRow = { e: RoomEntry; k: string; members: Staff[]; faces: Staff[] }
 export type RoomPreview = { text: string; isErr?: boolean; isWait?: boolean }
 
-/**
- * onCollapse가 있으면 머리에 '목록 접기'(768+만). 접은 띠에서 겹쳐 펼칠 때는 그 자리에 onPin('펼친 채 고정')을 두고,
- * 방을 고르면 onPicked로 닫는다 (dev-reference 28절)
- */
-export function ChatRoomList({ className, current, onCollapse, onPin, onPicked }: { className?: string; current: string | undefined; onCollapse?: () => void; onPin?: () => void; onPicked?: () => void }) {
+/** 좁은 화면의 임시 겹침 목록에서는 방을 고르면 onPicked로 닫는다. 목록/띠 전환은 ChatPage가 실제 너비로 결정한다. */
+export function ChatRoomList({ className, current, onPicked }: { className?: string; current: string | undefined; onPicked?: () => void }) {
   const { rows, preview } = useRoomRows(current)
   const isLoaded = useOffice((s) => s.isLoaded)
+  const isChatView = useOffice((s) => s.view === 'chat')
   const openGroupDialog = useOffice((s) => s.setChatGroupDialogOpen)
   const setPhoneList = useChatView((s) => s.setPhoneList)
   const meeting = useMeetingEntry()
   const quick = useQuickEntry()
   const [query, setQuery] = useState('')
-  const [isAll, setIsAll] = useState(false)
   const q = query.trim()
   const filtered = q ? rows.filter((r) => r.e.label.includes(q) || r.members.some((s) => s.name.includes(q))) : rows
-  const shown = isAll || q ? filtered : filtered.slice(0, SHOWN_MAX)
+  // 줄 수 제한 없이 전부 스크롤로 보여 준다 ('모두 보기'에 가려 프로젝트 방을 못 찾던 문제)
+  const shown = filtered
   const hasSearch = rows.length >= SEARCH_MIN
 
   return (
     <Pane as="aside" label={t('chat.rooms')} className={cn('flex min-h-0 flex-col', className)}>
+      {/* 회의실 화면 등 대화 화면 밖에 놓이면 어느 쪽도 고른 표시가 없다 */}
+      <TalkTabs active={quick.isActive ? 'quick' : isChatView ? 'rooms' : null} onPick={onPicked} />
       <PaneHead
+        className="pt-3"
         title={t('talk.list.title')}
         count={rows.length}
         right={
-          <span className="flex items-center gap-1">
-            <MoreLink onClick={() => openGroupDialog(true)} className="py-0">
-              <PlusIcon className="size-3.5" />
-              {t('talk.list.newRoom')}
-            </MoreLink>
-            {onPin ? (
-              <Button variant="ghost" size="icon" className="size-8 max-md:hidden" onClick={onPin} title={t('chat.side.pin')} aria-label={t('chat.side.pin')}>
-                <PinIcon className="size-4" />
-              </Button>
-            ) : (
-              onCollapse && (
-                <Button variant="ghost" size="icon" className="size-8 max-md:hidden" onClick={onCollapse} title={t('chat.side.collapse')} aria-label={t('chat.side.collapse')}>
-                  <PanelLeftCloseIcon className="size-4" />
-                </Button>
-              )
-            )}
-          </span>
+          <MoreLink onClick={() => openGroupDialog(true)} className="py-0">
+            <PlusIcon className="size-3.5" />
+            {t('talk.list.newRoom')}
+          </MoreLink>
         }
       />
       <p className="text-muted-foreground m-0 px-4 pb-2.5 text-xs leading-[18px] max-md:text-base">{t('talk.list.what')}</p>
@@ -143,16 +129,6 @@ export function ChatRoomList({ className, current, onCollapse, onPin, onPicked }
           isActive={meeting.isActive}
           onClick={() => {
             meeting.select()
-            onPicked?.()
-          }}
-        />
-        <ShortcutRow
-          kind="quick"
-          name={t('talk.tab.quick')}
-          sub={t('talk.quick.sub')}
-          isActive={quick.isActive}
-          onClick={() => {
-            quick.select()
             onPicked?.()
           }}
         />
@@ -216,17 +192,12 @@ export function ChatRoomList({ className, current, onCollapse, onPin, onPicked }
           })}
         {isLoaded && q && filtered.length === 0 && <p className="text-muted-foreground px-4 py-3 text-sm">{t('talk.list.noMatch')}</p>}
       </div>
-      {!q && filtered.length > SHOWN_MAX && (
-        <div className="border-line border-t px-4">
-          <MoreLink onClick={() => setIsAll((v) => !v)}>{isAll ? t('talk.list.less') : t('talk.list.all', { count: filtered.length })}</MoreLink>
-        </div>
-      )}
     </Pane>
   )
 }
 
-/** 맨 위 바로가기 한 줄 (시안 C안 .srow): 동그라미 36 + 이름 + 설명 한 줄. 지금 그 화면이면 방 줄과 같은 선택색 */
-function ShortcutRow({ kind, name, sub, pending = 0, isActive, onClick }: { kind: 'meeting' | 'quick'; name: string; sub: string; pending?: number; isActive: boolean; onClick: () => void }) {
+/** 맨 위 바로가기 한 줄 (시안 C안 .srow): 동그라미 36 + 이름 + 설명 한 줄. 지금 그 화면이면 방 줄과 같은 선택색 (지금은 회의실만 — 빠른 대화는 위 탭) */
+function ShortcutRow({ kind, name, sub, pending = 0, isActive, onClick }: { kind: 'meeting'; name: string; sub: string; pending?: number; isActive: boolean; onClick: () => void }) {
   const label = [name, pending > 0 && t('chat.side.meetingPending', { count: pending })].filter(Boolean).join(' · ')
   return (
     <button type="button" aria-label={label} aria-current={isActive ? 'page' : undefined} onClick={onClick} className={cn('flex min-h-[52px] w-full items-center gap-2.5 px-4 py-2 text-left max-md:min-h-16', isActive ? 'bg-sel' : 'hover:bg-fill')}>

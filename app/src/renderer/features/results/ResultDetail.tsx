@@ -138,12 +138,12 @@ export function ResultDetail({ entry: e, device, onBack }: { entry: GalleryEntry
             type="button"
             onClick={onBack}
             aria-label={t('v2results.backAria')}
-            className="text-primary focus-ring phone:inline-flex -ml-2 mb-1 hidden min-h-12 max-[767px]:inline-flex items-center gap-1 rounded-full px-2 text-base font-semibold"
+            className="text-primary focus-ring phone:inline-flex -ml-2 mb-1 hidden min-h-12 @max-[680px]/page:inline-flex items-center gap-1 rounded-full px-2 text-base font-semibold"
           >
             <ChevronLeftIcon className="size-5" />
             {t('v2results.back')}
           </button>
-          <div className="text-muted-foreground phone:hidden flex flex-wrap items-center gap-1.5 max-[767px]:hidden text-xs leading-[18px]">
+          <div className="text-muted-foreground phone:hidden flex flex-wrap items-center gap-1.5 @max-[680px]/page:hidden text-xs leading-[18px]">
             {t('navGroup.results')}
             <ChevronRightIcon className="size-3" />
             {dayText(e.finishedAt)}
@@ -244,7 +244,7 @@ export function ResultDetail({ entry: e, device, onBack }: { entry: GalleryEntry
         </Section>
 
         <Section title={t('v2results.sec.links')}>
-          <div className="grid grid-cols-1 gap-2 min-[1024px]:grid-cols-2">
+          <div className="grid grid-cols-1 gap-2 @min-[832px]/page:grid-cols-2">
             <LinkCard
               icon={<LayoutGridIcon />}
               title={t('v2results.link.task', { title: e.title })}

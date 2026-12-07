@@ -1,0 +1,413 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>UX 개선 시안 B — 4·5·9·10 (직원 패널·단체방 오른쪽 칸·회의실 진입)</title>
+<style>
+  :root {
+    --bg: #f4f5f7; --surface: #fff; --surface-2: #eef0f3; --line: #e3e6ea; --text: #1d2024; --text-2: #6b7280; --text-3: #9aa1ab;
+    --primary: #2f6fed; --sel: #e6efff; --fill: #f1f3f6; --ok: #22a06b; --wait: #d99a1c; --wait-bg: #fff6e0; --err: #d64545; --err-bg: #fdecec;
+    --r: 12px; --shadow: 0 1px 2px rgba(0,0,0,.05), 0 4px 14px rgba(0,0,0,.06);
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 32px 36px 80px; font: 14px/1.5 system-ui, -apple-system, 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif; color: var(--text); background: var(--bg); }
+  h1 { font-size: 22px; margin: 0 0 6px; }
+  .lead { color: var(--text-2); margin: 0 0 28px; }
+  section { margin: 0 0 44px; }
+  h2 { font-size: 17px; margin: 0 0 4px; }
+  h2 .no { display: inline-grid; place-items: center; min-width: 26px; height: 26px; padding: 0 7px; border-radius: 999px; background: var(--primary); color: #fff; font-size: 13px; margin-right: 8px; }
+  .why { color: var(--text-2); margin: 0 0 14px; font-size: 13px; }
+  .cmp { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .cmp > div { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px; box-shadow: var(--shadow); min-width: 0; }
+  .cap { display: flex; align-items: center; gap: 8px; font-weight: 700; margin: 0 0 10px; font-size: 13px; }
+  .cap .tag { font-size: 11px; padding: 2px 8px; border-radius: 999px; background: var(--fill); color: var(--text-2); font-weight: 600; }
+  .cap .tag.after { background: #e3f7ec; color: #1b7a4c; }
+  .note { font-size: 12px; color: var(--text-2); margin: 10px 0 0; }
+  .note b { color: var(--text); }
+  ul.note { padding-left: 18px; }
+  .callout { position: absolute; font-size: 11px; line-height: 1.3; padding: 3px 7px; border-radius: 6px; background: var(--err); color: #fff; font-weight: 700; white-space: nowrap; }
+  .callout.ok { background: var(--ok); }
+
+  /* 앱 창 목업 (가로 1200 창을 0.4 배율로: 480 × 300) */
+  .win { position: relative; width: 100%; max-width: 480px; aspect-ratio: 1200 / 760; background: #e9ecf0; border: 1px solid #cfd4db; border-radius: 10px; overflow: hidden; display: flex; flex-direction: column; font-size: 9px; }
+  .win .bar { height: 18px; flex: none; display: flex; align-items: center; gap: 4px; padding: 0 8px; }
+  .win .bar i { width: 7px; height: 7px; border-radius: 50%; background: #d9dde3; }
+  .win .bar i:nth-child(1){background:#ff5f57}.win .bar i:nth-child(2){background:#febc2e}.win .bar i:nth-child(3){background:#28c840}
+  .win .row { flex: 1; min-height: 0; display: flex; overflow: hidden; }
+  .sb { width: 70px; flex: none; margin: 0 0 6px 6px; background: #fff; border-radius: 8px; padding: 6px; display: flex; flex-direction: column; gap: 3px; }
+  .sb i { display: block; height: 7px; border-radius: 4px; background: var(--fill); }
+  .sb i.on { background: var(--sel); }
+  .main { flex: 1; min-width: 0; padding: 6px; display: flex; gap: 6px; overflow: hidden; }
+  .main .list { width: 96px; flex: none; background: #fff; border-radius: 8px; padding: 6px; display: flex; flex-direction: column; gap: 4px; }
+  .main .list i { display: block; height: 10px; border-radius: 4px; background: var(--fill); }
+  .main .list i.on { background: var(--sel); }
+  .main .room { flex: 1; min-width: 0; background: #fff; border-radius: 8px; display: flex; flex-direction: column; overflow: hidden; }
+  .room .head { height: 20px; border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 4px; padding: 0 6px; font-weight: 700; white-space: nowrap; overflow: hidden; }
+  .room .head .pill { margin-left: auto; height: 10px; width: 60px; border-radius: 999px; background: var(--fill); flex: none; }
+  .room .head .ic { width: 10px; height: 10px; border-radius: 50%; background: var(--fill); flex: none; }
+  .room .msgs { flex: 1; padding: 6px; display: flex; flex-direction: column; gap: 4px; overflow: hidden; }
+  .room .msgs i { display: block; height: 10px; border-radius: 6px; background: var(--fill); width: 55%; }
+  .room .msgs i.me { background: var(--sel); margin-left: auto; width: 45%; }
+  .room .foot { height: 18px; margin: 4px; border-radius: 999px; border: 1px solid var(--line); display: flex; align-items: center; padding: 0 4px; gap: 3px; }
+  .room .foot i { width: 10px; height: 10px; border-radius: 50%; background: var(--sel); flex: none; }
+  .room .foot i.send { margin-left: auto; background: var(--primary); }
+  .panel { flex: none; background: #fff; border-left: 1px solid var(--line); display: flex; flex-direction: column; overflow: hidden; }
+  .panel .ph { height: 26px; display: flex; align-items: center; gap: 5px; padding: 0 7px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  .panel .ph .av { width: 14px; height: 14px; border-radius: 5px; background: #ffd9a8; flex: none; }
+  .panel .ph .nm { font-weight: 700; }
+  .panel .ph .btn { margin-left: auto; display: flex; gap: 3px; flex: none; }
+  .panel .ph .btn i { width: 12px; height: 12px; border-radius: 50%; background: var(--fill); display: block; }
+  .panel .tabs { display: flex; gap: 3px; padding: 4px 7px; border-bottom: 1px solid var(--line); }
+  .panel .tabs i { height: 10px; width: 22px; border-radius: 999px; background: var(--fill); display: block; }
+  .panel .tabs i.on { background: var(--sel); }
+  .panel .body { flex: 1; padding: 6px; display: flex; flex-direction: column; gap: 4px; }
+  .panel .body i { display: block; height: 10px; border-radius: 6px; background: var(--fill); width: 60%; }
+  .panel .body i.me { background: var(--sel); margin-left: auto; width: 50%; }
+  .panel .foot { height: 16px; margin: 4px; border-radius: 999px; border: 1px solid var(--line); }
+  .clip { position: absolute; inset: 0; pointer-events: none; }
+
+  /* 오른쪽 칸(이 방의 업무 / 직원) 목업 — 실제 폭 280을 1:1 비율로 */
+  .aside { width: 280px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; font-size: 13px; }
+  .aside .h { display: flex; align-items: center; justify-content: space-between; padding: 10px 14px 6px; font-weight: 800; font-size: 13px; }
+  .aside .h small { color: var(--text-2); font-weight: 500; font-size: 11px; }
+  .aside .ttl { display: flex; gap: 8px; padding: 2px 14px 8px; font-weight: 700; }
+  .aside .ttl .doc { width: 16px; height: 16px; border-radius: 4px; background: var(--sel); flex: none; }
+  .aside .btn { display: inline-block; margin: 0 14px 10px; padding: 3px 9px; border-radius: 999px; background: var(--fill); font-size: 12px; font-weight: 600; }
+  .aside .trow { display: flex; gap: 8px; padding: 8px 14px; border-top: 1px solid var(--line); }
+  .aside .dot { width: 18px; height: 18px; border-radius: 50%; flex: none; display: grid; place-items: center; font-size: 10px; font-weight: 800; }
+  .dot.ok { background: var(--ok); color: #fff; } .dot.run { background: var(--sel); color: var(--primary); } .dot.wait { background: var(--wait-bg); color: var(--wait); } .dot.none { background: var(--surface-2); color: var(--text-3); }
+  .aside .trow b { display: block; font-size: 13px; }
+  .aside .trow span { color: var(--text-2); font-size: 11px; }
+  .aside .links { border-top: 1px solid var(--line); padding: 8px 14px 12px; display: flex; flex-direction: column; gap: 4px; color: var(--primary); font-weight: 600; font-size: 12px; }
+  .aside .sec { border-top: 6px solid var(--bg); }
+  .aside .sec .h { padding-top: 10px; }
+  .prow { display: flex; align-items: center; gap: 10px; padding: 7px 14px; }
+  .prow + .prow { border-top: 1px solid var(--line); }
+  .prow .av { width: 28px; height: 28px; border-radius: 9px; flex: none; }
+  .prow .nm { font-weight: 700; font-size: 13px; }
+  .prow .st { color: var(--text-2); font-size: 11px; display: flex; align-items: center; gap: 4px; }
+  .prow .st i { width: 6px; height: 6px; border-radius: 50%; display: inline-block; }
+  .prow .go { margin-left: auto; color: var(--text-3); font-size: 12px; }
+  .prow:hover { background: var(--fill); }
+
+  /* 메뉴·회의 폼 목업 */
+  .flow { display: flex; align-items: flex-start; gap: 14px; flex-wrap: wrap; }
+  .arrow { align-self: center; color: var(--text-3); font-size: 18px; }
+  .menu { width: 200px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 8px; box-shadow: var(--shadow); font-size: 12px; }
+  .menu .d { color: var(--text-2); font-size: 11px; padding: 2px 6px 8px; border-bottom: 1px solid var(--line); margin-bottom: 4px; }
+  .menu .it { padding: 6px 8px; border-radius: 8px; }
+  .menu .it.on { background: var(--sel); color: var(--primary); font-weight: 700; }
+  .menu .it.danger { color: var(--err); }
+  .form { width: 300px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px; box-shadow: var(--shadow); font-size: 12px; }
+  .form h4 { margin: 0 0 10px; font-size: 14px; }
+  .form label { display: block; color: var(--text-2); font-size: 11px; margin: 8px 0 4px; }
+  .form .inp { border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; min-height: 30px; color: var(--text-3); }
+  .form .inp.filled { color: var(--text); }
+  .form .chips { display: flex; flex-wrap: wrap; gap: 4px; }
+  .chip { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px 2px 3px; border-radius: 999px; background: var(--sel); color: var(--text); font-weight: 600; font-size: 11px; }
+  .chip i { width: 14px; height: 14px; border-radius: 50%; display: inline-block; }
+  .chip.ghost { background: var(--fill); color: var(--text-3); font-weight: 500; }
+  .form .go { margin-top: 12px; height: 32px; border-radius: 999px; background: var(--primary); color: #fff; display: grid; place-items: center; font-weight: 700; }
+  .form .go.off { background: var(--fill); color: var(--text-3); }
+
+  /* 10번: 직원 패널 실물 비율(폭 400 → 0.6 배율 240) */
+  .pgrid { display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-start; }
+  .sp { width: 240px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; font-size: 11px; box-shadow: var(--shadow); }
+  .sp.wide { width: 456px; display: grid; grid-template-columns: 1fr 144px; }
+  .sp.wide .col2 { border-left: 1px solid var(--line); padding: 8px; background: var(--fill); font-size: 10px; }
+  .sp .lbl { background: var(--surface-2); color: var(--text-2); font-size: 10px; font-weight: 700; padding: 4px 10px; text-align: center; letter-spacing: .02em; }
+  .sp .ph { display: flex; align-items: center; gap: 7px; padding: 10px; }
+  .sp .ph .av { width: 28px; height: 28px; border-radius: 9px; background: #ffd9a8; flex: none; }
+  .sp .ph .nm { font-weight: 800; font-size: 12px; }
+  .sp .ph .sub { color: var(--text-2); font-size: 10px; }
+  .sp .ph .r { margin-left: auto; display: flex; gap: 4px; flex: none; }
+  .sp .ph .r i { height: 20px; min-width: 20px; padding: 0 6px; border-radius: 999px; background: var(--fill); display: inline-grid; place-items: center; font-style: normal; font-size: 10px; font-weight: 600; }
+  .sp .ph .r i.pri { background: var(--sel); color: var(--primary); }
+  .sp .tabs { display: flex; gap: 4px; padding: 0 10px 8px; align-items: center; flex-wrap: wrap; }
+  .sp .tabs i { font-style: normal; height: 20px; padding: 0 9px; border-radius: 999px; background: var(--fill); display: inline-grid; place-items: center; font-size: 10px; font-weight: 600; }
+  .sp .tabs i.on { background: var(--sel); color: var(--primary); }
+  .sp .tabs i.adv { margin-left: auto; background: #fff; border: 1px solid var(--line); }
+  .sp .strip { background: var(--sel); color: #1b4fb8; padding: 6px 10px; font-size: 10px; display: flex; gap: 6px; align-items: center; border-top: 1px solid var(--line); }
+  .sp .strip b { background: #fff; padding: 1px 6px; border-radius: 999px; font-size: 9px; }
+  .sp .body { border-top: 1px solid var(--line); padding: 10px; display: flex; flex-direction: column; gap: 6px; min-height: 90px; }
+  .sp .body i { display: block; height: 12px; border-radius: 8px; background: var(--fill); width: 65%; }
+  .sp .body i.me { background: var(--sel); margin-left: auto; width: 50%; }
+  .sp .foot { margin: 6px 10px 10px; height: 26px; border-radius: 999px; border: 1px solid var(--line); display: flex; align-items: center; padding: 0 4px; gap: 4px; }
+  .sp .foot i { width: 18px; height: 18px; border-radius: 50%; background: var(--sel); display: block; flex: none; }
+  .sp .foot i.send { margin-left: auto; background: var(--primary); }
+  .sp .card { background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; margin: 6px 10px; font-size: 10px; }
+  .sp .phonebar { display: flex; align-items: center; gap: 6px; padding: 8px 10px; background: var(--bg); }
+  .sp .phonebar i { width: 22px; height: 22px; border-radius: 50%; background: #fff; border: 1px solid var(--line); flex: none; }
+  .sp .phonebar b { flex: 1; text-align: center; font-size: 11px; }
+  .sp .info { padding: 8px 10px; display: flex; flex-direction: column; gap: 6px; }
+  .sp .info .acc { border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; display: flex; justify-content: space-between; font-weight: 700; font-size: 10px; }
+  .sp .info .acc.off { color: var(--text-3); font-weight: 500; }
+  .sp .info .acc.off small { font-weight: 400; }
+  .table { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 12px; background: var(--surface); }
+  .table th, .table td { border: 1px solid var(--line); padding: 6px 8px; text-align: left; vertical-align: top; }
+  .table th { background: var(--fill); font-weight: 700; }
+  .table td.x { color: var(--text-3); }
+</style>
+</head>
+<body>
+<h1>UX 개선 시안 B — 4 · 5 · 9 · 10</h1>
+<p class="lead">직원 패널 레이아웃 깨짐 · 단체방 오른쪽 칸 직원 목록 · 단체방 ⋯ 메뉴 → 회의실 · 직원 패널 모양 통일. 왼쪽이 지금, 오른쪽이 바꾼 뒤. 비율만 흉내 낸 CSS 목업이며 코드는 손대지 않았습니다.</p>
+
+<!-- ================= 4 ================= -->
+<section>
+  <h2><span class="no">4</span>직원 패널을 열면 화면 레이아웃이 틀어짐</h2>
+  <p class="why">원인 후보: 패널 폭이 저장값(최대 1040 · 창 폭의 70%)으로 고정(shrink-0)되고 창이 줄어도 다시 재지 않아, 본문(min-w-0)이 0 가까이 눌리거나 패널 오른쪽이 잘립니다. 1000~1400 창에서 패널을 열면 대화 화면은 방 목록 240을 빼고 150px 안팎만 남습니다.</p>
+  <div class="cmp">
+    <div>
+      <p class="cap">지금 <span class="tag">창 1200 · 저장된 패널 폭 1040 · 사이드바 176</span></p>
+      <div class="win">
+        <div class="bar"><i></i><i></i><i></i></div>
+        <div class="row">
+          <div class="sb"><i class="on"></i><i></i><i></i><i></i><i></i></div>
+          <div class="main" style="padding:6px 0 6px 6px">
+            <div class="list" style="width:60px"><i class="on"></i><i></i><i></i></div>
+            <div class="room" style="width:40px;flex:none"><div class="head"><span class="ic"></span></div><div class="msgs"><i></i><i class="me"></i></div><div class="foot"><i></i></div></div>
+          </div>
+          <div class="panel" style="width:416px">
+            <div class="ph"><span class="av"></span><span class="nm">김하나</span><span style="color:#6b7280">· 디자이너 · 일하는 중</span><span class="btn"><i></i><i></i><i></i></span></div>
+            <div class="tabs"><i class="on"></i><i></i><i></i><i style="margin-left:auto;width:40px"></i></div>
+            <div class="body"><i></i><i class="me"></i><i></i><i class="me"></i></div>
+            <div class="foot"></div>
+          </div>
+        </div>
+        <div class="clip">
+          <span class="callout" style="right:6px;top:30px">패널 오른쪽 ✕·⋯이 창 밖으로 잘림</span>
+          <span class="callout" style="left:150px;top:120px">본문이 0에 가깝게 눌림</span>
+        </div>
+      </div>
+      <ul class="note">
+        <li><b>후보 1</b> 저장된 폭을 앱 시작 때만 창 폭 70%로 자르고(StaffPanel.tsx:105·110), 창을 줄여도 다시 안 잼 → 큰 창에서 넓혀 두고 작은 창으로 오면 본문이 눌리거나 패널이 잘림.</li>
+        <li><b>후보 2</b> 70% 상한 자체가 큼: 1000 창이면 700 + 사이드바 176 → 본문 124px.</li>
+        <li><b>후보 3</b> 본문 안 고정 폭(방 목록 240·급여 표 min-w 520·오늘 검색칸 220 등)이 눌린 본문보다 넓어 가로 넘침·겹침.</li>
+        <li><b>후보 4</b> 1000 미만(compact)에서는 패널이 본문 위에 겹치는데, 999↔1000 경계에서 옆칸↔겹침이 튀며 본문이 요동.</li>
+      </ul>
+    </div>
+    <div>
+      <p class="cap">바꾼 뒤 <span class="tag after">본문 최소 폭을 지키고 못 지키면 겹치기</span></p>
+      <div class="win">
+        <div class="bar"><i></i><i></i><i></i></div>
+        <div class="row">
+          <div class="sb"><i class="on"></i><i></i><i></i><i></i><i></i></div>
+          <div class="main">
+            <div class="list" style="width:70px"><i class="on"></i><i></i><i></i></div>
+            <div class="room"><div class="head"><span class="ic"></span>디자인팀 방<span class="pill"></span></div><div class="msgs"><i></i><i class="me"></i><i></i></div><div class="foot"><i></i><i class="send"></i></div></div>
+          </div>
+          <div class="panel" style="width:176px">
+            <div class="ph"><span class="av"></span><span class="nm">김하나</span><span class="btn"><i></i><i></i><i></i></span></div>
+            <div class="tabs"><i class="on"></i><i></i><i></i></div>
+            <div class="body"><i></i><i class="me"></i><i></i></div>
+            <div class="foot"></div>
+          </div>
+        </div>
+        <div class="clip">
+          <span class="callout ok" style="right:6px;top:30px">창 폭 − 사이드바 − 본문 최소 560 으로 자름</span>
+          <span class="callout ok" style="left:120px;top:110px">본문 ≥ 560 유지</span>
+        </div>
+      </div>
+      <ul class="note">
+        <li><b>추천 A</b> 폭 상한을 <b>창 폭 − 사이드바 폭 − 본문 최소 560</b>으로 바꾸고, 창 크기가 바뀔 때(resize)마다 다시 자름. 그래도 340(패널 최소)을 못 지키면 compact처럼 본문 위에 겹치기.</li>
+        <li><b>B</b> compact 경계를 1000 고정이 아니라 "본문이 560 미만이 되는 순간"으로(패널 폭을 넣어 계산) → 경계 튐 제거.</li>
+        <li><b>C</b> 본문 쪽: 눌린 폭(narrow)에서 방 목록은 자동으로 띠(rail)로 접고, 표·검색칸은 max-w 100%로. 가로 스크롤 대신 접기.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 5 ================= -->
+<section>
+  <h2><span class="no">5</span>단체방 오른쪽 칸 — "이 방의 업무" 아래에 "이 방의 직원" 섹션</h2>
+  <p class="why">지금 오른쪽 칸(ChatRoomAside, 1100+ 폭)에는 업무 목록과 링크만 있고, 방 구성원은 방 머리의 한 줄 글자(이름 나열)로만 보입니다. 구성원·상태를 보고 바로 직원 패널로 가는 길이 없습니다.</p>
+  <div class="cmp">
+    <div>
+      <p class="cap">지금 <span class="tag">ChatRoomAside.tsx:275</span></p>
+      <div class="aside">
+        <div class="h">이 방의 업무 <small>8개 중 3개</small></div>
+        <div class="ttl"><span class="doc"></span>신규 랜딩 페이지 제작</div>
+        <span class="btn">ⓘ 개요</span>
+        <div class="trow"><span class="dot ok">✓</span><div><b>시안 3종</b><span>김하나 · 완료</span></div></div>
+        <div class="trow"><span class="dot run">▶</span><div><b>퍼블리싱</b><span>박두리 · 진행 중</span></div></div>
+        <div class="trow"><span class="dot wait">◔</span><div><b>완료 보고</b><span>이세나 · 확인 대기</span></div></div>
+        <div class="links"><span>하위 업무 모두 보기 8개 ›</span><span>보고로 가기</span><span>결재함 열기 ›</span></div>
+      </div>
+      <p class="note">구성원은 방 머리 밑 "단체방 · 김하나, 박두리, 이세나…" 한 줄 글자뿐(ChatPage.tsx:220). 상태·바로가기 없음.</p>
+    </div>
+    <div>
+      <p class="cap">바꾼 뒤 <span class="tag after">업무 + 직원 두 섹션 (추천)</span></p>
+      <div class="aside">
+        <div class="h">이 방의 업무 <small>8개 중 3개</small></div>
+        <div class="ttl"><span class="doc"></span>신규 랜딩 페이지 제작</div>
+        <span class="btn">ⓘ 개요</span>
+        <div class="trow"><span class="dot ok">✓</span><div><b>시안 3종</b><span>김하나 · 완료</span></div></div>
+        <div class="trow"><span class="dot run">▶</span><div><b>퍼블리싱</b><span>박두리 · 진행 중</span></div></div>
+        <div class="links"><span>하위 업무 모두 보기 8개 ›</span><span>결재함 열기 ›</span></div>
+        <div class="sec">
+          <div class="h">이 방의 직원 <small>4명 · 일하는 중 2</small></div>
+          <div class="prow"><span class="av" style="background:#ffd9a8"></span><div><div class="nm">김하나 <small style="color:#6b7280;font-weight:500">리더</small></div><div class="st"><i style="background:var(--primary)"></i>퍼블리싱 검토 중</div></div><span class="go">›</span></div>
+          <div class="prow"><span class="av" style="background:#c9e4ff"></span><div><div class="nm">박두리</div><div class="st"><i style="background:var(--primary)"></i>일하는 중 · 12분째</div></div><span class="go">›</span></div>
+          <div class="prow"><span class="av" style="background:#d9f3dd"></span><div><div class="nm">이세나</div><div class="st"><i style="background:var(--wait)"></i>결재 기다림 1</div></div><span class="go">›</span></div>
+          <div class="prow"><span class="av" style="background:#eadcff"></span><div><div class="nm">최민</div><div class="st"><i style="background:#9aa1ab"></i>쉬는 중</div></div><span class="go">›</span></div>
+        </div>
+      </div>
+      <p class="note">줄 = 얼굴·이름(리더 표시)·상태 점+글. 누르면 그 직원 패널(select). 정렬은 방 머리와 같은 byShownStatus(일하는 중 → 기다림 → 쉬는 중). 6명 넘으면 "모두 보기 n명 ›". 1100 미만에서는 요약 줄(RoomSummaryLine) 펼침 안에 같은 목록을 넣는다.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 9 ================= -->
+<section>
+  <h2><span class="no">9</span>단체방 ⋯ 메뉴 → 회의실로 가면 그 방 멤버가 이미 골라져 있어야</h2>
+  <p class="why">지금 ⋯ 메뉴의 "회의실"은 <code>setView('meeting')</code>만 호출(GroupRoomAbout.tsx:94)해 사이드바에서 간 것과 똑같이 빈 폼이 열립니다. 조직도 카드의 "팀 회의"는 이미 <code>setMeetingPreset</code>으로 주제·참석자를 채워 보내므로(OrgPage.tsx:803 → MeetingPage.tsx:103) 같은 길을 쓰면 됩니다.</p>
+  <div class="cmp">
+    <div>
+      <p class="cap">지금 <span class="tag">빈 새 회의 폼</span></p>
+      <div class="flow">
+        <div class="menu">
+          <div class="d">디자인팀 + 마케팅랩이 함께 쓰는 방</div>
+          <div class="it">대화 기록 저장</div>
+          <div class="it on">회의실</div>
+          <div class="it">비서</div>
+          <div class="it danger">방 지우기</div>
+        </div>
+        <span class="arrow">→</span>
+        <div class="form">
+          <h4>새 회의</h4>
+          <label>주제</label><div class="inp">무엇을 논의할까요?</div>
+          <label>참석자 (0 / 6)</label>
+          <div class="inp"><span class="chip ghost">＋ 직원 고르기</span></div>
+          <div class="go off">회의 시작</div>
+        </div>
+      </div>
+      <p class="note">방에서 넘어왔다는 맥락이 사라져, 대표가 멤버를 하나씩 다시 고른다.</p>
+    </div>
+    <div>
+      <p class="cap">바꾼 뒤 <span class="tag after">방 멤버·주제 미리 채움 (추천)</span></p>
+      <div class="flow">
+        <div class="menu">
+          <div class="d">디자인팀 + 마케팅랩이 함께 쓰는 방</div>
+          <div class="it">대화 기록 저장</div>
+          <div class="it on">이 방 멤버로 회의 열기</div>
+          <div class="it">비서</div>
+          <div class="it danger">방 지우기</div>
+        </div>
+        <span class="arrow">→</span>
+        <div class="form">
+          <h4>새 회의</h4>
+          <label>주제</label><div class="inp filled">디자인·마케팅 방 회의</div>
+          <label>참석자 (4 / 6) · 디자인·마케팅 방에서 가져옴</label>
+          <div class="inp chips">
+            <span class="chip"><i style="background:#ffd9a8"></i>김하나</span>
+            <span class="chip"><i style="background:#c9e4ff"></i>박두리</span>
+            <span class="chip"><i style="background:#d9f3dd"></i>이세나</span>
+            <span class="chip"><i style="background:#eadcff"></i>최민</span>
+            <span class="chip ghost">＋</span>
+          </div>
+          <div class="go">회의 시작</div>
+        </div>
+      </div>
+      <p class="note">⋯ 메뉴에서 <code>setMeetingPreset({ topic: '{방 이름} 회의', participantIds: chatRoomMembers(room, hired).map(id) })</code> 뒤 <code>setView('meeting')</code>. 회의실 정원(capacity)을 넘으면 앞에서부터 채우고 "정원 6명이라 n명은 빠졌어요" 안내. 팀 방·랩 방의 ⋯에도 같은 규칙 적용. 메뉴 글귀는 "이 방 멤버로 회의 열기"로 바꿔 무엇이 채워지는지 알린다.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 10 ================= -->
+<section>
+  <h2><span class="no">10</span>직원 패널이 상황마다 다른 모양 → 한 가지로 통일</h2>
+  <p class="why">같은 "직원 패널"인데 직원 종류(고용·외부·빠른 대화) × 패널 폭(380·440·460·720·760) × 창 종류(옆칸·겹침·폰·폰 도구탭·폴드 분할) × 탭에 따라 머리·탭 줄·열 수·입력줄이 다 달라집니다. 아래는 지금 PC에서 마주치는 대표 4가지와, 통일한 한 가지입니다.</p>
+  <div class="cmp">
+    <div>
+      <p class="cap">지금 <span class="tag">종류별로 다른 머리·탭·열</span></p>
+      <div class="pgrid">
+        <div class="sp">
+          <div class="lbl">① 고용 직원 · 보통 폭 (5탭, 2개는 "고급 ▾" 뒤)</div>
+          <div class="ph"><span class="av"></span><div><div class="nm">김하나</div><div class="sub">디자이너 · 일하는 중</div></div><span class="r"><i class="pri">일 시키기</i><i>⋯</i><i>✕</i></span></div>
+          <div class="tabs"><i class="on">대화</i><i>결재 2</i><i>소개</i><i class="adv">고급 · 도구·바뀐 파일 ▾</i></div>
+          <div class="strip"><b>진행 중</b>랜딩 시안 · 12분째 · 멈추기</div>
+          <div class="body"><i></i><i class="me"></i><i></i></div>
+          <div class="foot"><i></i><i class="send"></i></div>
+        </div>
+        <div class="sp">
+          <div class="lbl">② 외부 세션 (3탭 · 입력줄 대신 '분신 만들기' 폼)</div>
+          <div class="ph"><span class="av" style="background:#dfe3ea"></span><div><div class="nm">터미널 Claude</div><div class="sub">외부 · 보는 중</div></div><span class="r"><i>⋯</i><i>✕</i></span></div>
+          <div class="tabs"><i class="on">대화</i><i>결재</i><i>바뀐 파일</i></div>
+          <div class="body"><i></i><i></i></div>
+          <div class="card">사무실로 데려와 일 시키기<br /><span style="color:#9aa1ab">직무 · 모델 · 팀 고르기 → 분신 만들기</span></div>
+        </div>
+        <div class="sp">
+          <div class="lbl">③ 빠른 대화 임시 직원 (2탭 · 일 시키기 없음)</div>
+          <div class="ph"><span class="av" style="background:#ffe6b8"></span><div><div class="nm">빠른 대화</div><div class="sub">임시 · 쉬는 중</div></div><span class="r"><i>⋯</i><i>✕</i></span></div>
+          <div class="tabs"><i class="on">대화</i><i>결재</i></div>
+          <div class="body"><i></i><i class="me"></i></div>
+          <div class="foot"><i></i><i class="send"></i></div>
+        </div>
+        <div class="sp wide">
+          <div>
+            <div class="lbl">④ 넓은 패널 760+ (오른쪽에 '지금 하는 일' 열 추가)</div>
+            <div class="ph"><span class="av"></span><div><div class="nm">김하나</div><div class="sub">디자이너 · 일하는 중</div></div><span class="r"><i class="pri">일 시키기</i><i>⋯</i><i>✕</i></span></div>
+            <div class="tabs"><i class="on">대화</i><i>결재 2</i><i>소개</i><i class="adv">고급 ▾</i></div>
+            <div class="body"><i></i><i class="me"></i></div>
+            <div class="foot"><i></i><i class="send"></i></div>
+          </div>
+          <div class="col2"><b>김하나 · 지금 하는 일</b><br />랜딩 시안 3/5단계<br /><span style="display:block;height:5px;border-radius:3px;background:#dfe3ea;margin:4px 0"><span style="display:block;width:60%;height:100%;background:var(--primary);border-radius:3px"></span></span>오늘 · 끝낸 일 2건<br />보고 1 · 결과물 3</div>
+        </div>
+        <div class="sp">
+          <div class="lbl">⑤ 폰 · 소개/도구/바뀐 파일 탭 (머리가 아예 다른 카드형)</div>
+          <div class="phonebar"><i></i><b>김하나 · 도구</b></div>
+          <div class="card" style="display:flex;gap:6px;align-items:center"><span style="width:24px;height:24px;border-radius:50%;background:#ffd9a8"></span><div><b>김하나</b><br /><span style="color:#6b7280">디자이너 · 일하는 중</span></div><span style="margin-left:auto">⋯</span></div>
+          <div class="tabs" style="padding-top:6px"><i>대화</i><i>결재</i><i>소개</i><i>바뀐 파일</i><i class="on">도구</i></div>
+          <div class="body" style="background:var(--bg)"><div class="card" style="margin:0">일하는 방식</div><div class="card" style="margin:0">장비·MCP</div></div>
+        </div>
+      </div>
+    </div>
+    <div>
+      <p class="cap">바꾼 뒤 <span class="tag after">한 가지 틀: 머리 → 상태 띠 → 3탭 → 내용 → 입력줄 (추천)</span></p>
+      <div class="pgrid">
+        <div class="sp" style="width:300px">
+          <div class="lbl">통일 패널 — 모든 직원·폭·창에서 같은 순서</div>
+          <div class="ph"><span class="av"></span><div><div class="nm">김하나</div><div class="sub">디자이너 · 일하는 중</div></div><span class="r"><i class="pri">＋</i><i>⋯</i><i>✕</i></span></div>
+          <div class="strip"><b>진행 중</b>랜딩 시안 3/5단계 · 12분째 · 오늘 끝낸 일 2 · <u>멈추기</u></div>
+          <div class="tabs" style="padding-top:8px"><i class="on">대화</i><i>결재 2</i><i>정보</i></div>
+          <div class="body"><i></i><i class="me"></i><i></i><i class="me"></i></div>
+          <div class="foot"><i></i><i class="send"></i></div>
+        </div>
+        <div class="sp" style="width:300px">
+          <div class="lbl">'정보' 탭 — 소개·도구·바뀐 파일을 접이식 묶음으로</div>
+          <div class="ph"><span class="av" style="background:#ffe6b8"></span><div><div class="nm">빠른 대화</div><div class="sub">임시 직원 · 쉬는 중</div></div><span class="r"><i>⋯</i><i>✕</i></span></div>
+          <div class="tabs" style="padding-top:8px"><i>대화</i><i>결재</i><i class="on">정보</i></div>
+          <div class="info" style="border-top:1px solid var(--line)">
+            <div class="acc">소개 · 업무 지침 <span>▾</span></div>
+            <div class="acc">바뀐 파일 3 <span>›</span></div>
+            <div class="acc off">도구 · 일하는 방식 <small>— 임시 직원은 정식 고용 뒤 사용</small></div>
+            <div class="acc off">장비 · MCP <small>— 정식 고용 뒤 사용</small></div>
+            <div class="card" style="margin:4px 0 0;background:var(--sel);border:0">정식 직원으로 고용하기 →</div>
+          </div>
+        </div>
+      </div>
+      <ul class="note">
+        <li><b>탭을 3개로 고정</b>(대화 · 결재 n · 정보). 종류마다 탭을 빼지 않고, 쓸 수 없는 항목은 정보 탭 안에서 <b>흐리게 + 이유 한 줄</b>. "고급 ▾" 메뉴·"고급 [바뀐 파일][도구]" 펼침 줄 삭제.</li>
+        <li><b>넓은 패널의 '지금 하는 일' 열(760+)을 없애고</b> 그 내용(단계 n/m · 오늘 끝낸 일)을 진행 띠(RunStrip) 한 줄에 합침 → 폭이 바뀌어도 열 수가 변하지 않음.</li>
+        <li><b>머리 한 가지</b>: 얼굴 · 이름 · 직무·상태 · [＋] [⋯] [✕]. "일 시키기" 글자 버튼↔＋ 아이콘 전환(440 경계)을 없애고 늘 ＋ 아이콘(툴팁 '일 시키기'). 폰 도구탭 전용 머리(⑤) 삭제, 폰도 같은 머리에 ✕ 대신 ‹ 뒤로만.</li>
+        <li><b>외부 세션</b>: 입력줄 자리에 "사무실로 데려오기" 버튼 한 줄만 두고, 폼은 창(Dialog)으로. 패널 뼈대는 같게.</li>
+        <li>남기는 변형은 둘뿐: <b>옆칸(≥1000) / 본문 위 겹침(&lt;1000)·폰 전체 화면</b>. 안쪽 배치는 똑같다.</li>
+      </ul>
+    </div>
+  </div>
+
+  <table class="table">
+    <thead><tr><th style="width:150px">나뉘는 축</th><th>지금 값</th><th>어디서 (파일:줄)</th><th>통일안</th></tr></thead>
+    <tbody>
+      <tr><td>직원 종류</td><td>고용 5탭 / 외부 3탭 / 빠른 대화 2탭 · 일 시키기 버튼·입력줄·⋯ 메뉴 항목·검토 줄·NowAside 유무가 각각 다름</td><td>StaffPanel.tsx:449-451, 695, 1001, 1144, 1262, 1265 · staffPanel/PanelMenu.tsx:39, 88-101</td><td>3탭 고정, 못 쓰는 건 정보 탭 안에서 흐리게</td></tr>
+      <tr><td>패널 폭(컨테이너)</td><td>&lt;380 고급 글자 숨김 · &lt;440 일 시키기→＋ · &lt;460 알약 여백 축소 · ≥720 소개 2열 · ≥760 '지금 하는 일' 열</td><td>StaffPanel.tsx:563, 1003-1007, 510-547, 1337, 1265</td><td>경계 1개(＋ 아이콘 상시) · 열 수 고정 1</td></tr>
+      <tr><td>창 종류</td><td>옆칸 불투명(≥1000) / 본문 위 유리 겹침(compact) / 폰 전체 화면 / 폰 도구탭 카드형 머리 / 폴드 분할(side: 왼쪽 200 머리+탭)</td><td>StaffPanel.tsx:944-947, 953-984 · index.css:26-38</td><td>옆칸·겹침 2가지만, 안쪽 배치 동일</td></tr>
+      <tr><td>탭 줄 모양</td><td>PC: 주 탭 + "고급 ▾" 메뉴, 고급 탭을 고르면 "고급 [바뀐 파일][도구]" 펼침 · 폰: 5칸 한 줄 가로 스크롤</td><td>StaffPanel.tsx:474-586</td><td>알약 3개 한 줄, 스크롤·메뉴 없음</td></tr>
+      <tr><td>상태별 끼워 넣는 띠</td><td>결재 띠 · 진행 띠(도우미 펼침 포함) · 빈 기록 예시 칩 · 보내기 실패 상자 · 검토 줄 · 보내는 방식 칩</td><td>StaffPanel.tsx:1055-1056, 1076-1096, 1109-1131, 1149-1166, 1206-1241</td><td>유지하되 위치 고정: 머리 바로 아래 '상태 띠' 한 자리에 결재·진행을 합침</td></tr>
+    </tbody>
+  </table>
+</section>
+</body>
+</html>

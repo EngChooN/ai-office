@@ -44,10 +44,12 @@ type ResultState = ReturnType<typeof resultBadge>
 const PERIODS: GalleryPeriod[] = ['week', 'month', 'all']
 
 /**
- * 한 칸 배치(폰·폭 768 미만 창, 시안 theme.css .split): 목록만 보이고 줄을 누르면 상세만 보인다.
- * 배치 판정은 CSS(phone: 변형·폭)에서만 한다 — 상세를 연 동안 목록 쪽을 감추는 클래스 / 연 적 없으면 상세 쪽을 감추는 클래스
+ * 한 칸 배치(폰·본문 폭 680 미만, 시안 theme.css .split): 목록만 보이고 줄을 누르면 상세만 보인다.
+ * 배치 판정은 CSS(phone: 변형·화면 틀 폭 @container/page)에서만 한다 — 창 폭이 아니라 본문 폭이라 직원 패널을 넓혀 본문이 줄어도 칸이 겹치지 않는다.
+ * 680·832·1180 = 패널을 닫았을 때 예전 창 폭 768·1024·1400에서 메뉴판 폭을 뺀 값.
+ * 상세를 연 동안 목록 쪽을 감추는 클래스 / 연 적 없으면 상세 쪽을 감추는 클래스
  */
-const SINGLE_HIDE = 'phone:hidden max-[767px]:hidden'
+const SINGLE_HIDE = 'phone:hidden @max-[680px]/page:hidden'
 
 export function ResultsPage() {
   useResultsSync()
@@ -181,8 +183,8 @@ export function ResultsPage() {
           <div
             className={cn(
               'grid grid-cols-1 items-start gap-4',
-              'min-[768px]:grid-cols-[minmax(260px,42%)_minmax(0,1fr)] min-[1024px]:grid-cols-[320px_minmax(0,1fr)] min-[1024px]:gap-6',
-              hasAside && 'min-[1400px]:grid-cols-[320px_minmax(0,1fr)_240px]',
+              '@min-[680px]/page:grid-cols-[minmax(260px,42%)_minmax(0,1fr)] @min-[832px]/page:grid-cols-[320px_minmax(0,1fr)] @min-[832px]/page:gap-6',
+              hasAside && '@min-[1180px]/page:grid-cols-[320px_minmax(0,1fr)_240px]',
               'phone:grid-cols-1!',
             )}
           >
@@ -502,7 +504,7 @@ function ResultRow({
       aria-current={isSelected ? 'true' : undefined}
       className={cn(
         'focus-ring relative flex min-h-16 w-full min-w-0 items-start gap-3 px-4 py-3 text-left phone:min-h-[88px] phone:py-3.5',
-        isSelected ? 'phone:bg-card bg-(--sel) max-[767px]:bg-card' : 'bg-card hover:bg-(--fill)',
+        isSelected ? 'phone:bg-card bg-(--sel) @max-[680px]/page:bg-card' : 'bg-card hover:bg-(--fill)',
         hasLine && 'before:absolute before:top-0 before:right-0 before:left-4 before:h-px before:bg-(--line)',
       )}
     >
@@ -541,7 +543,7 @@ function Aside({ stats, device, className, onDailyLog }: { stats: ReturnType<typ
     // data-toast-narrow: 넓은 PC에서 알림 카드를 이 칸 폭(240)에 맞춘다 (시안 theme.css .app:has(.split.has-aside)~.toast-host)
     <aside
       data-toast-narrow
-      className={cn('flex min-w-0 flex-col gap-4 min-[768px]:col-span-full min-[768px]:grid min-[768px]:grid-cols-3 min-[1400px]:col-span-1 min-[1400px]:flex phone:flex! phone:col-span-1', className)}
+      className={cn('flex min-w-0 flex-col gap-4 @min-[680px]/page:col-span-full @min-[680px]/page:grid @min-[680px]/page:grid-cols-3 @min-[1180px]/page:col-span-1 @min-[1180px]/page:flex phone:flex! phone:col-span-1', className)}
     >
       <Card>
         <Label>{t('v2results.stats.title')}</Label>
@@ -624,7 +626,7 @@ function LoadingState() {
       <LoadingNote>{t('v2results.loading')}</LoadingNote>
       <div
         aria-hidden
-        className="grid grid-cols-1 items-start gap-4 min-[768px]:grid-cols-[minmax(260px,42%)_minmax(0,1fr)] min-[1024px]:grid-cols-[320px_minmax(0,1fr)] min-[1024px]:gap-6 min-[1400px]:grid-cols-[320px_minmax(0,1fr)_240px]"
+        className="grid grid-cols-1 items-start gap-4 @min-[680px]/page:grid-cols-[minmax(260px,42%)_minmax(0,1fr)] @min-[832px]/page:grid-cols-[320px_minmax(0,1fr)] @min-[832px]/page:gap-6 @min-[1180px]/page:grid-cols-[320px_minmax(0,1fr)_240px]"
       >
         <Pane>
           <div className="px-4 pt-4 pb-1 text-[15px] leading-[22px] font-bold">{t('v2results.listTitle')}</div>
@@ -638,13 +640,13 @@ function LoadingState() {
             </div>
           ))}
         </Pane>
-        <Pane className="phone:hidden flex flex-col gap-3 p-5 max-[767px]:hidden">
+        <Pane className="phone:hidden flex flex-col gap-3 p-5 @max-[680px]/page:hidden">
           <Skeleton className="h-5 w-[45%]" />
           <Skeleton className="w-4/5" />
           <Skeleton className="w-[55%]" />
           <Skeleton className="h-[180px]" />
         </Pane>
-        <Card className="hidden min-[1400px]:block">
+        <Card className="hidden @min-[1180px]/page:block">
           <Skeleton className="h-[120px]" />
         </Card>
       </div>

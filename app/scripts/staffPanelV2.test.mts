@@ -49,3 +49,19 @@ test('⋯ 메뉴: 퇴사는 window.confirm 대신 앱 확인 창, 업무 모드�
   assert.match(menu, /v2staff\.menu\.workNote/)
   assert.match(menu, /saveStaffLog\(staff\.id\)/)
 })
+
+test('통일 패널(ux10 10번): 탭은 늘 대화·결재·정보 3개, 소개·바뀐 파일·도구는 정보 탭 접이식, 3열·고급 메뉴·폰 도구 머리 없음, ＋는 늘 같은 자리', () => {
+  const panel = read('StaffPanel.tsx')
+  assert.match(panel, /const TABS: readonly StaffPanelTab\[\] = \['work', 'approvals', 'info'\]/)
+  assert.match(panel, /<InfoTab /)
+  assert.doesNotMatch(panel, /NowAside|HIRED_TABS|QUICK_TABS|EXTERNAL_TABS|isToolsLook|v2staff\.tab\.advMenu|@max-\[439px\]/)
+  assert.equal((panel.match(/<PlusIcon \/>/g) ?? []).length, 2) // 머리 ＋ · 입력줄 ＋
+  assert.match(panel, /disabled=\{Boolean\(assignBlocked\)\}/)
+  assert.match(panel, /staffPanel\.external\.bring/)
+})
+
+test('단체방 입력줄(ux10 8번): 전달 방식 단추는 받는 직원이 일하는 중일 때만, 예약은 ＋ 메뉴로', () => {
+  const chat = read('ChatPage.tsx')
+  assert.match(chat, /\{busy\.length > 0 && \(\s*<button/)
+  assert.match(chat, /talk\.plus\.reserve/)
+})

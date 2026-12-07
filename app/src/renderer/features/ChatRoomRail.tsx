@@ -12,7 +12,7 @@ import type { Staff } from '@shared/types'
 
 // 접은 방 목록 (dev-reference 28절 B안 · 시안 feedback-1206/rail-redesign.html): 펼친 목록과 같은 둥근 카드, 폭 88.
 // 칸 = 펼친 목록과 같은 얼굴 + 아래 방 이름 한 줄. 지금 방은 칸 전체 선택색, 안 읽은 수는 파란 숫자, 결재·질문 기다림은 노란 점.
-// 펼치기를 누르면 2.0 방 목록(ChatRoomList)이 띠 위에 겹쳐 뜨고(대화는 안 밀림), 그 머리의 고정 버튼으로 펼친 채 고정한다
+// 펼치기를 누르면 2.0 방 목록(ChatRoomList)이 띠 위에 임시로 겹쳐 뜬다(대화는 안 밀림). 고정 여부는 고르지 않고 실제 너비가 목록/띠를 정한다.
 // 펼치기 버튼 바로 아래는 회의실 → 빠른 대화 바로가기 두 칸, 얇은 선 뒤에 방들 (41절 C안, 펼친 목록과 같은 순서·아이콘)
 
 /** 말풍선이 뜨기까지 — 칸에 이름이 보이니 바로 띄우지 않는다 */
@@ -25,7 +25,7 @@ type Peek = 'off' | 'in' | 'on' | 'out'
 
 type Tip = { entry: RoomEntry; preview: RoomPreview; rect: DOMRect }
 
-export function ChatRoomRail({ current, onPin }: { current: string | undefined; onPin: () => void }) {
+export function ChatRoomRail({ current }: { current: string | undefined }) {
   const meeting = useMeetingEntry()
   const quick = useQuickEntry()
   const { rows, preview } = useRoomRows(current)
@@ -158,7 +158,7 @@ export function ChatRoomRail({ current, onPin }: { current: string | undefined; 
         <>
           <div aria-hidden className={cn('fixed inset-0 z-20 bg-[rgba(10,15,30,.12)] transition-opacity duration-200 motion-reduce:transition-none', peek !== 'on' && 'pointer-events-none opacity-0')} onPointerDown={closePeek} />
           <div className={cn('absolute inset-y-0 left-0 z-30 flex w-[250px] origin-left transition-[opacity,translate,scale] duration-200 ease-out motion-reduce:transition-none', peek !== 'on' && 'pointer-events-none -translate-x-3 scale-[.98] opacity-0')}>
-            <ChatRoomList current={current} onPin={onPin} onPicked={closePeek} className="glass glass-strong flex flex-1 bg-transparent shadow-[0_24px_60px_rgba(20,30,60,.25)]" />
+            <ChatRoomList current={current} onPicked={closePeek} className="glass glass-strong flex flex-1 bg-transparent shadow-[0_24px_60px_rgba(20,30,60,.25)]" />
           </div>
         </>
       )}

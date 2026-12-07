@@ -161,3 +161,12 @@ test('isLongAnswer: 8줄 또는 800자를 넘으면 긴 답 — 앞뒤 빈칸은
   assert.equal(isLongAnswer('가'.repeat(801)), true)
   assert.equal(isLongAnswer(`\n\n\n${'a'.repeat(10)}\n\n\n\n\n\n\n`), false)
 })
+
+test('빠른 대화 목록은 별도 모두 보기·관리 창 없이 전체를 스크롤하고, 닫힌 대화는 그 자리에서 지운다', () => {
+  const page = fs.readFileSync(new URL('../src/renderer/features/QuickChatPage.tsx', import.meta.url), 'utf8')
+  assert.doesNotMatch(page, /QuickManageDialog|ROWS_MAX|talk\.quick\.manageAll/)
+  assert.match(page, /groups\.map/)
+  assert.match(page, /rows\.map/)
+  assert.match(page, /deleteQuickChat/)
+  assert.match(page, /quick\.confirmDelete/)
+})

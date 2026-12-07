@@ -22,6 +22,7 @@ import { ProviderBanner } from '@/features/ProviderBanner'
 import { QuickSecretary } from '@/features/secretary/QuickSecretary'
 import { IS_MOBILE_SHELL, IS_REMOTE_SCREEN } from '@/shell'
 import { PcWindowBand } from '@/features/PcWindowBand'
+import { HelpButton } from '@/features/HelpMenu'
 import { PhoneShell } from '@/layout/PhoneShell'
 import { preloadPages, renderPage, retryPage } from '@/layout/pages'
 import { LoadErrorBoundary } from '@/components/load-error-boundary'
@@ -133,11 +134,13 @@ function DesktopShell({ children }: { children?: React.ReactNode }) {
 
   // 12-06 2단계 나안(두 줄 머리): 첫 줄은 창 맨 위 44px 줄 — 왼쪽 맥 신호등(main trafficLightPosition으로 이 줄 가운데에 맞춤)·
   // 오른쪽 윈도우 창 버튼(titleBarOverlay height 44) 자리를 비우고, 가운데에 알림 알약(Island)을 둔다. 빈 곳은 창 끌기.
+  // 오른쪽 끝에는 '? 도움말' 작은 알약(12-07 대표 2번 — 메뉴판 아래만으론 눈에 안 띄어서). 윈도우는 창 버튼(약 138) 왼쪽으로 비킨다. 끌기 띠 위라 no-drag(HelpButton 안)
   // 둘째 줄은 각 화면의 제목(방 이름·페이지 제목) — 메뉴판·본문·직원 패널은 이 줄 아래에서 시작한다
   return (
     <div className="flex h-full flex-col">
       <div className="relative h-11 shrink-0 [-webkit-app-region:drag]">
         <Island />
+        <HelpButton variant="pill" className="win:right-[150px] absolute top-1/2 right-3 -translate-y-1/2" />
       </div>
       <div className="relative flex min-h-0 flex-1 overflow-hidden">
         <Sidebar />

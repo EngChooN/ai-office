@@ -28,12 +28,16 @@
     @slot;
   }
 }
-/* 좁은 데스크톱 창(폭 1000px 미만): 직원 패널을 본문 옆이 아니라 위에 겹쳐 띄운다. 휴대폰 앱은 phone: 규칙을 따른다 */
+/* 좁은 데스크톱 창(폭 1000px 미만)이거나, 패널을 옆에 두면 본문이 560 미만이 돼 StaffPanel이 <html data-panel-overlay>를 붙였을 때:
+   직원 패널을 본문 옆이 아니라 위에 겹쳐 띄운다. 휴대폰 앱은 phone: 규칙을 따른다 */
 @custom-variant compact {
   @media (width < 1000px) {
     &:where(html:not([data-shell=mobile]) *) {
       @slot;
     }
+  }
+  &:where(html:not([data-shell=mobile])[data-panel-overlay] *) {
+    @slot;
   }
 }
 
@@ -885,7 +889,7 @@ html[data-mode='dark'] .bg-primary.text-primary-foreground:not(:disabled, .bubbl
   backdrop-filter: var(--lg-menu-blur);
   box-shadow: inset 0 0 0 1px var(--line), var(--shadow-card);
 }
-/* 유리 입력칸 안 작은 단추('끝나면 전달 ▾'): PC는 칸 안에 도드라진 작은 유리, 폰은 칸과 한 몸(투명) */
+/* 유리 입력칸 안 작은 단추('끝나면 보내기 ▾', 받는 직원이 일하는 중일 때만): PC는 칸 안에 도드라진 작은 유리, 폰은 칸과 한 몸(투명) */
 @media (min-width: 768px) {
   html:not([data-layout='phone']) .lg-chip { background: var(--lg-bg); box-shadow: var(--lg-edge); }
   html:not([data-layout='phone']) .lg-chip:hover { background: var(--lg-bg-hover); }

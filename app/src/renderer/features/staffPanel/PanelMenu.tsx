@@ -16,7 +16,7 @@ import { Avatar } from '../StaffCard'
  * 직원 패널 ⋯ '더 할 일' (시안 staff-panel menu·menu-work): PC·태블릿은 ⋯ 아래 떠 있는 264 메뉴, 폰은 아래에서 올라오는 시트.
  * 매뉴얼대로 일 시키기 · 지시·보고만 보기 · 대화 기록 저장하기 · 생김새 바꾸기 ─ 퇴사시키기…(확인 창).
  * 업무 모드면 생김새 바꾸기를 숨기고 아래에 이유 한 줄. 빠른 대화 임시 직원·외부 직원은 퇴사·생김새를 두지 않는다.
- * '터미널에서 이어 하기'·'직원 설정 파일 내보내기'는 고급 › 도구 탭(staffPanel/WorkStyle ResumeCard)으로 옮겼다
+ * '터미널에서 이어 하기'·'직원 설정 파일 내보내기'는 정보 탭 › 도구(staffPanel/WorkStyle ResumeCard)으로 옮겼다
  */
 export function PanelMenu({
   staff,

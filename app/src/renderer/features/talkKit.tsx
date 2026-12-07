@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { ChevronDownIcon, CopyIcon, PresentationIcon, SparklesIcon } from 'lucide-react'
+import { ChevronDownIcon, CopyIcon, MessagesSquareIcon, PresentationIcon, SparklesIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { copyText } from '@/lib/copyText'
 import { showToast } from '@/lib/toast'
@@ -9,6 +9,7 @@ import { IS_TOUCH } from '@/shell'
 import { IS_WINDOWS } from '@/lib/platform'
 import { NEWLINE_HINT } from '@/lib/composerKeys'
 import { t } from '@shared/i18n'
+import { openQuickList, openRoomsTab, type ChatTab } from './chatView'
 
 // 대화 4종(단체방·빠른 대화·단체방 만들기·빠른 대화 창)이 같이 쓰는 작은 부품 — 시안 kit.js·theme.css의 .pane·.sh·.more-link·.impact·.adv·.failbox·키 안내
 
@@ -31,6 +32,34 @@ export function PaneHead({ title, count, right, className }: { title: ReactNode;
         {count !== undefined && <span className="text-primary"> {count}</span>}
       </h2>
       {right}
+    </div>
+  )
+}
+
+/**
+ * 왼쪽 목록 맨 위 '단체방 | 빠른 대화' 전환 탭 (12-07 대표 A안): 방 목록(ChatRoomList)과 빠른 대화 목록(QuickList)이
+ * 같은 자리에 같은 부품을 둔다 — 두 화면을 오가는 길은 이것 하나. 누르면 단체방은 마지막으로 본 방, 빠른 대화는 목록으로.
+ * active가 null이면(회의실 등 다른 화면에 놓인 목록) 어느 쪽도 고른 표시가 없다. onPick은 겹쳐 펼친 목록을 닫을 때
+ */
+export function TalkTabs({ active, onPick, className }: { active: ChatTab | null; onPick?: () => void; className?: string }) {
+  const go = (tab: ChatTab) => {
+    if (tab === active) return
+    if (tab === 'rooms') openRoomsTab()
+    else openQuickList()
+    onPick?.()
+  }
+  return (
+    <div role="tablist" aria-label={t('talk.tabs.label')} className={cn('bg-fill mx-4 mt-4 grid shrink-0 grid-cols-2 rounded-full p-[3px] max-md:p-0.5', className)}>
+      {(['rooms', 'quick'] as const).map((k) => {
+        const Icon = k === 'rooms' ? MessagesSquareIcon : SparklesIcon
+        const isOn = active === k
+        return (
+          <button key={k} type="button" role="tab" aria-selected={isOn} onClick={() => go(k)} className={cn('flex h-10 min-w-0 items-center justify-center gap-1.5 rounded-full px-3 text-sm max-md:h-12 max-md:text-base', isOn ? 'bg-surface text-primary font-semibold shadow-[0_3px_8px_rgba(0,0,0,.12),0_0_0_.5px_rgba(0,0,0,.04)]' : 'text-muted-foreground hover:text-foreground font-medium')}>
+            <Icon className="size-4 shrink-0" />
+            <span className="truncate">{t(k === 'rooms' ? 'talk.tab.rooms' : 'talk.tab.quick')}</span>
+          </button>
+        )
+      })}
     </div>
   )
 }
@@ -136,6 +165,27 @@ export function LoadingNote({ text, className }: { text: string; className?: str
       {text}
     </div>
   )
+}
+
+/**
+ * 대화 목록 맨 위 (useLoadOlderOnTop과 같이): 이전 대화를 불러오는 중 / 더 없으면 '처음 대화예요' / 실패하면 다시 시도.
+ * hasMore가 null(아직 모름)이고 쉬는 중이면 아무것도 그리지 않는다 — 위로 올리면 저절로 불러온다
+ */
+export function OlderTop({ hasMore, state, onRetry, className }: { hasMore: boolean | null; state: 'idle' | 'loading' | 'error'; onRetry?: () => void; className?: string }) {
+  if (state === 'loading') return <LoadingNote text={t('talk.older.loading')} className={cn('justify-center py-1', className)} />
+  if (state === 'error')
+    return (
+      <div className={cn('flex flex-wrap items-center justify-center gap-2 py-1 text-xs max-md:text-sm', className)}>
+        <span className="text-err">{t('talk.older.failed')}</span>
+        {onRetry && (
+          <button type="button" onClick={onRetry} className="text-primary font-semibold hover:underline">
+            {t('talk.older.retry')}
+          </button>
+        )}
+      </div>
+    )
+  if (hasMore === false) return <p className={cn('text-muted-foreground m-0 py-1 text-center text-xs max-md:text-sm', className)}>{t('talk.older.first')}</p>
+  return null
 }
 
 /** 안 읽음 수 (시안 .count) — 100 이상은 99+ */

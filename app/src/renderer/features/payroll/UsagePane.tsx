@@ -131,7 +131,8 @@ export function UsagePane({ slip, periodLabel }: { slip: Payslip; periodLabel: s
         <>
           {/* PC·태블릿: 표 */}
           <div className="phone:hidden overflow-x-auto px-4 pt-2 pb-4">
-            <table className="w-full min-w-[520px] text-sm">
+            {/* 직원 패널로 본문이 눌려도 표가 옆으로 넘치지 않게 (최소 폭 고정 대신 칸이 줄어든다) */}
+            <table className="w-full max-w-full text-sm">
               <thead className="text-muted-foreground text-left text-xs">
                 <tr className="border-b border-(--line)">
                   <th className="py-2 font-semibold">{t('payroll.col.staff')}</th>

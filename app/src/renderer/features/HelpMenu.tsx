@@ -2,7 +2,7 @@
 // 모양은 시안 dlg-system · help: PC 오른쪽 서랍 340, 폰 아래 시트(손잡이 · 위 모서리 --r-card · 글자 16 · 줄 48)
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { CheckIcon, ChevronRightIcon, HeartIcon, MessageSquareIcon, XIcon } from 'lucide-react'
+import { CheckIcon, ChevronRightIcon, HeartIcon, HelpCircleIcon, MessageSquareIcon, XIcon } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
@@ -23,9 +23,18 @@ import { openDonate } from './DonateButton'
 const PRACTICE_MINUTES = 1
 const NO_COMPLETED: TutorialScenario[] = []
 
-/** ? 버튼(폰 위 막대·PC 왼쪽 메뉴판 아래) + 서랍 (PC는 오른쪽, 폰은 아래에서 올라오는 시트) */
-export function HelpButton({ className }: { className?: string }) {
+/** 도움말 여는 버튼 + 서랍 (PC는 오른쪽, 폰은 아래에서 올라오는 시트). 12-07 대표: '?'만 있는 동그라미는 눈에 안 띄어 글자를 같이 둔다
+ *  - row: PC 메뉴판 아래 묶음 첫 줄 '? 도움말' (다른 메뉴 항목과 같은 모양)
+ *  - pill: 창 맨 위 44px 끌기 줄 오른쪽 끝 작은 알약 '? 도움말' (끌기 띠 위라 no-drag 필수)
+ *  - icon: 접힌 메뉴판(72)·폰 위 막대의 ? 동그라미 */
+export function HelpButton({ variant = 'icon', className }: { variant?: 'icon' | 'row' | 'pill'; className?: string }) {
   const [isOpen, setIsOpen] = useState(false)
+  const shape =
+    variant === 'row'
+      ? 'text-foreground hover:bg-fill flex min-h-10 w-full shrink-0 items-center gap-3 rounded-full px-3 text-left text-sm font-medium'
+      : variant === 'pill'
+        ? 'text-muted-foreground hover:bg-fill hover:text-foreground flex h-7 shrink-0 items-center gap-1 rounded-full px-2.5 text-xs font-semibold'
+        : 'help-button border-border text-primary hover:bg-accent flex size-[26px] shrink-0 items-center justify-center rounded-full border text-sm font-bold'
   return (
     <>
       <button
@@ -35,9 +44,16 @@ export function HelpButton({ className }: { className?: string }) {
         aria-label={t('helpMenu.open')}
         aria-expanded={isOpen}
         data-tour="help"
-        className={cn('help-button border-border text-primary hover:bg-accent flex size-[26px] shrink-0 items-center justify-center rounded-full border text-sm font-bold [-webkit-app-region:no-drag]', className)}
+        className={cn(shape, '[-webkit-app-region:no-drag]', className)}
       >
-        ?
+        {variant === 'icon' ? (
+          '?'
+        ) : (
+          <>
+            <HelpCircleIcon className={cn('shrink-0', variant === 'row' ? 'text-primary size-5' : 'size-3.5')} strokeWidth={variant === 'row' ? 1.8 : 2.2} aria-hidden />
+            <span className="min-w-0 truncate">{t('helpMenu.open')}</span>
+          </>
+        )}
       </button>
       {/* 메뉴판(유리 판, isolation) 안에 둬도 본문 위에 덮이게 body에 띄운다 */}
       <HelpDrawer isOpen={isOpen} onClose={() => setIsOpen(false)} />
@@ -96,7 +112,8 @@ function HelpDrawerBody({ state, onClose, onFeedback }: { state: 'open' | 'close
   const icon = 'flex size-8 shrink-0 items-center justify-center rounded-full bg-(--surface-2)'
 
   return (
-    <div className={cn('fixed inset-0 z-[95]', state === 'closed' && 'pointer-events-none')} onPointerDown={onClose}>
+    // 덮개·서랍 모두 no-drag: 창 맨 위 44px(App)가 끌기 띠라 그 위에 놓인 제목 줄·X가 창 끌기로 먹혔다(12-07 3번)
+    <div className={cn('fixed inset-0 z-[95] [-webkit-app-region:no-drag]', state === 'closed' && 'pointer-events-none')} onPointerDown={onClose}>
       <div data-state={state} className="mo-shade absolute inset-0 bg-overlay" />
       <div
         role="dialog"
@@ -106,13 +123,14 @@ function HelpDrawerBody({ state, onClose, onFeedback }: { state: 'open' | 'close
         data-help-drawer
         data-state={state}
         onPointerDown={(e) => e.stopPropagation()}
-        // PC는 오른쪽 서랍, 폰은 아래에서 올라오는 시트(위쪽 모서리 --r-card · 맨 위 손잡이)
-        className="mo-drawer phone:top-auto phone:left-0 phone:w-full phone:max-h-[85%] phone:rounded-t-(--r-card) phone:rounded-b-none phone:px-4 phone:pt-[25px] phone:pb-[max(16px,env(safe-area-inset-bottom))] absolute top-0 right-0 bottom-0 flex w-[340px] max-w-full flex-col gap-4 overflow-y-auto glass-panel p-4 shadow-(--shadow-win)"
+        // PC는 오른쪽 서랍 — 창 맨 위 44px 끌기 줄 아래(top-11)에서 시작. 폰은 아래에서 올라오는 시트(위쪽 모서리 --r-card · 맨 위 손잡이, 끌기 줄이 없어 top-auto)
+        className="mo-drawer phone:top-auto phone:left-0 phone:w-full phone:max-h-[85%] phone:rounded-t-(--r-card) phone:rounded-b-none phone:px-4 phone:pt-[25px] phone:pb-[max(16px,env(safe-area-inset-bottom))] absolute top-11 right-0 bottom-0 flex w-[340px] max-w-full flex-col gap-4 overflow-y-auto glass-panel p-4 shadow-(--shadow-win) [-webkit-app-region:no-drag]"
       >
         <div aria-hidden className="phone:block absolute top-2 left-1/2 hidden h-[5px] w-9 -translate-x-1/2 rounded-[3px] bg-(--grabber)" />
         <div className="flex items-center justify-between gap-2 pl-2.5">
           <h2 className="m-0 text-lg leading-[26px] font-semibold">{t('helpMenu.open')}</h2>
-          <Button size="icon" variant="ghost" onClick={onClose} aria-label={t('helpMenu.close')} className="glass-field size-9 phone:size-12">
+          {/* 평면 ghost(눌리는 영역이 보이는 연한 판) — 유리 동그라미(glass-field)는 끌기 띠와 겹쳐 안 눌리는 것처럼 보였다 */}
+          <Button size="icon" variant="ghost" onClick={onClose} aria-label={t('helpMenu.close')} className="size-9 phone:size-12 rounded-full bg-(--fill) hover:bg-(--fill-hover)">
             <XIcon className="size-5" />
           </Button>
         </div>

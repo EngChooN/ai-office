@@ -138,7 +138,7 @@ export function TodayPage() {
       actions={
         <>
           {/* 폰: 위 막대 찾기 버튼을 눌러야 펼쳐진다 (본문이 한 줄 밀리지 않게) */}
-          <div className={cn('phone:w-full relative w-[220px]', !search.isShown && 'phone:hidden')}>
+          <div className={cn('phone:w-full relative w-[220px] max-w-full', !search.isShown && 'phone:hidden')}>
             <SearchIcon aria-hidden className="text-muted-foreground pointer-events-none absolute top-1/2 left-4 z-10 size-4 -translate-y-1/2" />
             <Input ref={search.ref} value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('today.search')} aria-label={t('today.search')} className="h-10 pl-10" />
           </div>

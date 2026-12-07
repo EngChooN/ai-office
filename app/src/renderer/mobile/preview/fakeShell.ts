@@ -430,7 +430,7 @@ if (params.get('kinds') === '1') {
 }
 
 // ?rail=1: 접은 방 목록 띠 확인용 (dev-reference 28절) — 기획팀 안 읽은 글 3, 전담 랩 11, 디자인 팀에 결재 기다림(s4의 a1).
-// 읽은 자리를 이 글들 앞(300)으로 두어 여기 글만 안 읽음으로 센다. 방 목록 접기는 localStorage 'office:chatRoomList'='rail'
+// 읽은 자리를 이 글들 앞(300)으로 두어 여기 글만 안 읽음으로 센다. 방 목록은 실제 대화 영역 너비에 따라 자동으로 목록/띠가 바뀐다.
 if (params.get('rail') === '1') {
   const at = (id: number, room: string, from: string, text: string, extra?: Partial<ChatMessage>) => ({ id, ts: now - (500 - id) * min, from, room, text, ...extra }) as ChatMessage
   chat.push(

@@ -97,13 +97,16 @@ export function MeetingPage() {
     setSel({ kind: 'meeting', id: runningId })
   }, [runningId])
 
-  // 랩 카드의 '랩 회의'·튜토리얼에서 넘어오면 주제·참석자를 채운 새 회의 폼을 연다
+  // 랩 카드의 '랩 회의'·대화방 '이 방 멤버로 회의 열기'·튜토리얼에서 넘어오면 주제·참석자를 채운 새 회의 폼을 연다.
+  // 정원(회의실 크기)을 넘는 사람은 빼고 '정원 n명이라 k명은 빠졌어요' 한 줄로 알린다
   const preset = useOffice((s) => s.meetingPreset)
   const setMeetingPreset = useOffice((s) => s.setMeetingPreset)
   useEffect(() => {
     if (!preset) return
     form.setTopic(preset.topic)
     form.setPicked(preset.participantIds.slice(0, form.capacity))
+    const skipped = preset.participantIds.length - form.capacity
+    form.setNotice(skipped > 0 ? t('meeting.notice.presetCut', { capacity: form.capacity, skipped }) : null)
     setMeetingPreset(null)
     setSel({ kind: 'new' })
     setIsPhoneDetail(true)

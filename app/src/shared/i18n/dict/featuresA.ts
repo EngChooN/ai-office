@@ -334,6 +334,7 @@ export default {
   'meeting.status.stopped': { ko: '중간 종료', en: 'Ended early', ja: '途中終了', zh: '提前结束' },
   'meeting.notice.full': { ko: '⚠ 회의실 최대 {capacity}명이 다 차서 추가하지 못했어요.', en: '⚠ The meeting room is full ({capacity} max), so no one was added.', ja: '⚠ 会議室の定員 {capacity} 人に達しているため追加できませんでした。', zh: '⚠ 会议室已满(最多 {capacity} 人),无法添加。' },
   'meeting.notice.partial': { ko: '⚠ 최대 {capacity}명이라 {total}명 중 {added}명만 추가했어요.', en: '⚠ Only {added} of {total} were added (max {capacity}).', ja: '⚠ 定員 {capacity} 人のため、{total} 人中 {added} 人だけ追加しました。', zh: '⚠ 最多 {capacity} 人,{total} 人中只添加了 {added} 人。' },
+  'meeting.notice.presetCut': { ko: '⚠ 정원 {capacity}명이라 {skipped}명은 빠졌어요.', en: '⚠ The room holds {capacity}, so {skipped} were left out.', ja: '⚠ 定員 {capacity} 人のため、{skipped} 人は外れました。', zh: '⚠ 会议室最多 {capacity} 人，{skipped} 人未加入。' },
   'meeting.title': { ko: '회의실', en: 'Meeting room', ja: '会議室', zh: '会议室' },
   'meeting.description': {
     ko: '2명 이상을 불러 주제를 던지면 돌아가며 발언하고, 끝나면 회의록을 보고 결재로 올릴지·결과물로 낼지 골라요. 발언할 때마다 AI 사용량이 조금씩 들어요.',

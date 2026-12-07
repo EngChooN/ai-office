@@ -21,6 +21,14 @@ function resetWhen(reason: string, lang: Lang): string | null {
   const month = mon ? MONTHS.indexOf(mon.toLowerCase()) : -1
   if (mon && month < 0) return null
   const hour = (Number(h) % 12) + (ampm.toLowerCase() === 'pm' ? 12 : 0)
+  // Node/Electron에 포함된 ICU 버전에 따라 ko-KR의 dayPeriod가 `오전/오후` 대신
+  // `AM/PM`으로 나올 수 있다. 화면 문구와 테스트가 실행 환경에 흔들리지 않게
+  // 한국어는 원문에 있는 12시간제를 직접 옮긴다.
+  if (lang === 'ko') {
+    const date = mon ? `${month + 1}월 ${Number(day)}일 ` : ''
+    const period = ampm.toLowerCase() === 'pm' ? '오후' : '오전'
+    return `${date}${period} ${Number(h)}${min ? `:${min}` : '시'}`
+  }
   const at = new Date(Date.UTC(2000, Math.max(month, 0), day ? Number(day) : 1, hour, min ? Number(min) : 0))
   return new Intl.DateTimeFormat(INTL_LOCALE[lang], {
     timeZone: 'UTC',

@@ -71,14 +71,14 @@ function useCardToasts(onGo: (msgId: number) => void) {
   }, [messages, setView, onGo])
 }
 
-/** 폰: 대화 위 접힌 줄 "확인 기다리는 카드 n건 · 누르면 카드 모음이 열려요" → 아래 시트 (시안 phonePending) */
+/** 폰·좁은 본문(680 미만, 오른쪽 카드 칸을 접었을 때): 대화 위 접힌 줄 "확인 기다리는 카드 n건 · 누르면 카드 모음이 열려요" → 아래 시트 (시안 phonePending) */
 function PendingFold({ onGo, selectedId }: { onGo: (msgId: number) => void; selectedId: number | null }) {
   const { waiting } = useShelf()
   const [isOpen, setIsOpen] = useState(false)
   if (waiting.length === 0) return null
   return (
     <>
-      <button type="button" onClick={() => setIsOpen(true)} className="bg-card flex min-h-14 w-full shrink-0 items-center gap-2.5 rounded-(--r-card) px-4 py-2 text-left shadow-(--shadow-card) min-[768px]:hidden">
+      <button type="button" onClick={() => setIsOpen(true)} className="bg-card flex min-h-14 w-full shrink-0 items-center gap-2.5 rounded-(--r-card) px-4 py-2 text-left shadow-(--shadow-card) @min-[680px]/page:hidden">
         <StateBadge tone="wait">{waiting.length}</StateBadge>
         <span className="min-w-0 flex-1">
           <b className="block text-sm leading-5 font-semibold phone:text-base phone:leading-6">{t('v2sec.phone.pending', { n: waiting.length })}</b>
@@ -158,7 +158,8 @@ export function SecretaryPage() {
         </div>
       }
     >
-      <div className="grid h-full min-h-0 grid-cols-1 items-stretch gap-4 min-[768px]:grid-cols-[minmax(0,1fr)_280px] min-[1024px]:grid-cols-[minmax(0,1fr)_320px] min-[1024px]:gap-6 min-[1400px]:grid-cols-[minmax(0,1fr)_360px]">
+      {/* 오른쪽 카드 칸은 창 폭이 아니라 본문 폭(@container/page)으로 — 직원 패널을 넓혀 본문이 680 아래로 줄면 접고 대화 위 '확인 대기' 줄(PendingFold)로 */}
+      <div className="grid h-full min-h-0 grid-cols-1 items-stretch gap-4 @min-[680px]/page:grid-cols-[minmax(0,1fr)_280px] @min-[832px]/page:grid-cols-[minmax(0,1fr)_320px] @min-[832px]/page:gap-6 @min-[1180px]/page:grid-cols-[minmax(0,1fr)_360px]">
         <div className="flex min-h-0 min-w-0 flex-col gap-3 phone:gap-2">
           {isLoading && <LoadingNote className="phone:px-4">{t('v2sec.loading')}</LoadingNote>}
           <div className="phone:px-4 phone:pt-2 phone:empty:hidden">
@@ -194,7 +195,7 @@ export function SecretaryPage() {
             </p>
           )}
         </div>
-        <aside className="hidden min-h-0 flex-col gap-4 overflow-y-auto min-[768px]:flex">
+        <aside className="hidden min-h-0 flex-col gap-4 overflow-y-auto @min-[680px]/page:flex">
           <CardShelf onGo={goTo} selectedId={focus?.id ?? null} isLoading={isLoading} />
           {!isLoading && <CanHelpCard />}
         </aside>

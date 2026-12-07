@@ -3,7 +3,7 @@ import { useOffice } from '@/store'
 import type { ChatGroup, Staff, StaffStatus, Team, Lab } from '@shared/types'
 import { chatRoomMembers, findRoom, groupRoomId, labRoomId, roomLabs, roomTeams, type ChatRoomInfo } from '@shared/chatRooms'
 import { roomKey, roomsWithPendingApproval, unreadByRoom } from '@shared/chatUnread'
-import { nextFocusIndex, type RoomListPref } from '@shared/chatRoomLayout'
+import { nextFocusIndex } from '@shared/chatRoomLayout'
 import { isAwaitingTeam, shownStatusOf } from '@shared/delegation'
 import { countsAsStaff, quickStaffIdOf } from '@shared/quickChat'
 import { t } from '@shared/i18n'
@@ -128,27 +128,4 @@ export function useRoomPeople(room: ChatRoomInfo<Team, Lab> | undefined) {
     const list = room ? chatRoomMembers(room, hired) : hired.filter((s) => (s.status !== 'idle' || isAwaitingTeam(s)) && s.status !== 'offline')
     return [...list].sort(byShownStatus)
   }, [staff, room])
-}
-
-const ROOM_LIST_KEY = 'office:chatRoomList'
-
-/** 방 목록 모양(자동·고정·직접 접음)은 이 기기에서만 기억한다 — 기기마다 창 크기가 다르다 (못 읽으면 자동) */
-export function useRoomListPref() {
-  const [pref, setPref] = useState<RoomListPref>(() => {
-    try {
-      const saved = localStorage.getItem(ROOM_LIST_KEY)
-      return saved === 'open' || saved === 'rail' ? saved : 'auto'
-    } catch {
-      return 'auto'
-    }
-  })
-  const save = (next: RoomListPref) => {
-    setPref(next)
-    try {
-      localStorage.setItem(ROOM_LIST_KEY, next)
-    } catch {
-      // 저장 못 해도 이번 화면에서는 적용된다
-    }
-  }
-  return [pref, save] as const
 }

@@ -1,4 +1,4 @@
-import { Fragment, memo, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ChangeEvent, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react'
+import { Fragment, memo, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ChangeEvent, type KeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
 import { HelperPanel, HelpersToggle, useHelpersOpen } from '@/components/helper-badge'
 import { BookOpenIcon, BotIcon, CalendarClockIcon, CheckIcon, ChevronDownIcon, ChevronLeftIcon, FolderIcon, InfoIcon, PaperclipIcon, PauseIcon, PencilIcon, PlusIcon, SendIcon, SlidersHorizontalIcon, UserMinusIcon, XIcon } from 'lucide-react'
 import { NativeSelect } from '@/components/ui/select'
@@ -44,7 +44,7 @@ import { PcOnlyState } from '@/components/pc-only-state'
 import { ApprovalStatusChips } from './AutoApprove'
 import { ApprovalBand } from './ApprovalBand'
 import { ApprovalTab, dayLabel } from './ApprovalTab'
-import { STAFF_PANEL_TAB_LABEL, type StaffPanelTab } from './navGroups'
+import { STAFF_INFO_SECTION_LABEL, STAFF_PANEL_TAB_LABEL, type StaffInfoSection, type StaffPanelTab } from './navGroups'
 import { useStaffRecord, type OlderState } from './useStaffRecord'
 import { dayStarts } from '@shared/recordLogs'
 import { continuesRun } from '@shared/chatRun'
@@ -55,11 +55,12 @@ import { LookDialog, PanelMenu } from './staffPanel/PanelMenu'
 import { ResumeCard, WorkStyleCard } from './staffPanel/WorkStyle'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { ConfirmButton } from './today/parts'
-import { NowAside } from './staffPanel/NowAside'
+import { currentTaskOf } from '@shared/todayQueue'
+import { isDoneNotQuit } from '@shared/taskQuit'
 import { staffStatusText, staffTone } from './staffPanel/staffTone'
 
-// 직원 패널 (시안 report/a/staff-panel.js·staff-tools.js): 머리(얼굴 48·이름·직무·상태) · 알약 탭(대화·결재·소개 + 고급 바뀐 파일·도구) · 대화방 틀의 대화 탭 · 결재 탭 · 소개 탭.
-// 자리는 지금처럼 본문 오른쪽에 붙는 칸(끌어서 폭 조절) — 폭이 760 이상이면 오른쪽에 '지금 하는 일' 칸이 붙는다(시안 넓은 PC aside)
+// 직원 패널 (시안 report/a/staff-panel.js, ux10 10번 통일안): 머리(얼굴 48·이름·직무·상태·[＋][⋯][✕]) → 상태 띠(결재·진행) → 알약 탭 3개(대화·결재·정보) → 내용 → 입력줄.
+// 직원 종류(고용·외부·빠른 대화)·패널 폭·기기와 상관없이 같은 순서·모양. 자리는 본문 오른쪽에 붙는 칸(끌어서 폭 조절), 자리가 모자라면 본문 위에 겹친다
 
 const LOG_LABEL: Record<LogType, TKey> = {
   instruction: 'staffPanel.log.instruction',
@@ -100,20 +101,59 @@ const PANEL_WIDTH_KEY = 'office:staffPanelWidth'
 const DEFAULT_PANEL_WIDTH = 400
 const MIN_PANEL_WIDTH = 340
 const MAX_PANEL_WIDTH = 1040
+/** 패널 옆 본문(가운데 화면)은 이보다 좁아지면 안 된다 — 방 목록·표·검색칸이 서로 겹치지 않는 폭 (12-07 대표 4번) */
+const BODY_MIN_WIDTH = 560
+/** 겹침 모드에서 왼쪽에 남기는 여백 — compact:max-w-[calc(100%-3rem)]과 같게 */
+const OVERLAY_GAP = 48
 
-// 가운데 화면이 너무 좁아지지 않도록 창 폭의 70%까지만 넓힌다
-function clampPanelWidth(width: number) {
-  return Math.round(Math.min(Math.max(width, MIN_PANEL_WIDTH), MAX_PANEL_WIDTH, Math.max(MIN_PANEL_WIDTH, window.innerWidth * 0.7)))
+/** 패널이 본문 옆에 차지할 수 있는 폭: 창폭 − 메뉴판(오른쪽 가장자리까지) − 본문 최소. 메뉴판이 없는 폰 배치는 0으로 본다 */
+function panelRoom() {
+  const side = document.querySelector<HTMLElement>('.sidebar')
+  const sidebarRight = side ? side.getBoundingClientRect().right : 0
+  return window.innerWidth - sidebarRight - BODY_MIN_WIDTH
 }
 
-// 패널 폭도 이 기기에서만 기억한다 (못 읽으면 기본 폭)
+/** 자리가 패널 최소 폭(340)보다 좁으면 옆에 둘 수 없다 → 본문 위에 겹친다 (index.css compact: 변형, <html data-panel-overlay>) */
+const isOverlayRoom = (room: number) => room < MIN_PANEL_WIDTH
+
+// 가운데 화면이 본문 최소 폭 아래로 눌리지 않게 자른다 — 창 크기가 바뀔 때마다 다시(usePanelFit). 겹칠 때는 창 폭 안에서만
+function clampPanelWidth(width: number, room = panelRoom()) {
+  const cap = isOverlayRoom(room) ? window.innerWidth - OVERLAY_GAP : room
+  return Math.round(Math.min(Math.max(width, MIN_PANEL_WIDTH), MAX_PANEL_WIDTH, Math.max(MIN_PANEL_WIDTH, cap)))
+}
+
+// 패널 폭도 이 기기에서만 기억한다 (못 읽으면 기본 폭) — 사람이 고른 폭 그대로 두고, 창에 맞춰 자르는 건 보일 때(usePanelFit)
 function readPanelWidth() {
   try {
     const saved = Number(localStorage.getItem(PANEL_WIDTH_KEY))
-    return saved > 0 ? clampPanelWidth(saved) : DEFAULT_PANEL_WIDTH
+    return saved > 0 ? Math.round(Math.min(Math.max(saved, MIN_PANEL_WIDTH), MAX_PANEL_WIDTH)) : DEFAULT_PANEL_WIDTH
   } catch {
     return DEFAULT_PANEL_WIDTH
   }
+}
+
+/**
+ * 창 크기가 바뀔 때마다 패널 자리를 다시 재서 보이는 폭과 겹침 여부를 돌려준다.
+ * 자리가 모자라면(본문 560 미달) <html data-panel-overlay>를 붙여 compact: 변형(좁은 창과 같은 겹침)을 켠다 — 패널이 닫혀 있으면 떼어 둔다
+ */
+function usePanelFit(width: number, isOpen: boolean) {
+  const [room, setRoom] = useState(panelRoom)
+  useEffect(() => {
+    // 메뉴판 폭은 창 폭 구간(1024·1400)에 따라 바뀌므로 창 크기 변화만 보면 된다. 처음엔 메뉴판이 아직 안 그려졌을 수 있어 한 번 더 잰다
+    const measure = () => setRoom(panelRoom())
+    measure()
+    window.addEventListener('resize', measure)
+    return () => window.removeEventListener('resize', measure)
+  }, [])
+  const isOverlay = isOpen && isOverlayRoom(room)
+  useEffect(() => {
+    if (!isOverlay) return
+    document.documentElement.dataset.panelOverlay = ''
+    return () => {
+      delete document.documentElement.dataset.panelOverlay
+    }
+  }, [isOverlay])
+  return { shown: clampPanelWidth(width, room), isOverlay }
 }
 
 function writePanelWidth(width: number) {
@@ -227,8 +267,10 @@ function EngineSelect({ staff }: { staff: Staff }) {
 export function StaffPanel() {
   const staff = useOffice((s) => s.staff.find((x) => x.id === s.selectedId))
   const [width, setWidth] = useState(readPanelWidth)
+  // 보이는 폭은 사람이 고른 폭을 지금 창에 맞춰 자른 것 (창을 줄였다 키우면 고른 폭으로 돌아온다)
+  const fit = usePanelFit(width, Boolean(staff))
   if (!staff) return null
-  return <PanelBody key={staff.id} staff={staff} width={width} onResize={setWidth} />
+  return <PanelBody key={staff.id} staff={staff} width={fit.shown} onResize={setWidth} />
 }
 
 const logKey = (l: LogEntry) => `${l.id}-${l.ts}`
@@ -414,8 +456,10 @@ function ResizeHandle({ width, onResize }: { width: number; onResize: (width: nu
     let latest = width
     const handle = e.currentTarget
     handle.setPointerCapture(e.pointerId)
+    // 끄는 동안 창 크기는 안 바뀌니 자리는 한 번만 잰다
+    const room = panelRoom()
     const handleMove = (ev: PointerEvent) => {
-      latest = clampPanelWidth(startWidth + startX - ev.clientX)
+      latest = clampPanelWidth(startWidth + startX - ev.clientX, room)
       onResize(latest)
     }
     const handleUp = () => {
@@ -445,20 +489,15 @@ function ResizeHandle({ width, onResize }: { width: number; onResize: (width: nu
   )
 }
 
-// 패널 탭 — 고용 직원 / 외부 세션 / 빠른 대화 임시 직원
-const HIRED_TABS: readonly StaffPanelTab[] = ['work', 'approvals', 'profile', 'review', 'equip']
-const EXTERNAL_TABS: readonly StaffPanelTab[] = ['work', 'approvals', 'review']
-const QUICK_TABS: readonly StaffPanelTab[] = ['work', 'approvals']
-/** PC는 고급 메뉴(도구·바뀐 파일) 안에, 폰은 탭 줄에 그대로 */
-const ADV_TABS: readonly StaffPanelTab[] = ['review', 'equip']
-/** 탭 이름은 비서 지침과 같은 표(navGroups STAFF_PANEL_TAB_LABEL) */
-const TAB_LABEL = STAFF_PANEL_TAB_LABEL
+/** 탭 이름은 비서 지침과 같은 표(navGroups STAFF_PANEL_TAB_LABEL). 직원 종류·폭·기기와 상관없이 늘 대화 · 결재 n · 정보 (ux10 10번) */
+const TABS: readonly StaffPanelTab[] = ['work', 'approvals', 'info']
+const INFO_SECTIONS: readonly StaffInfoSection[] = ['profile', 'review', 'equip']
 
 /** 탭 이름 + 결재 수 */
 function tabLabel(k: StaffPanelTab, approvals: number) {
   return (
     <>
-      <span className="truncate">{t(TAB_LABEL[k])}</span>
+      <span className="truncate">{t(STAFF_PANEL_TAB_LABEL[k])}</span>
       {k === 'approvals' && approvals > 0 && (
         <span className="text-muted-foreground font-semibold" aria-label={t('approvalTab.tabCount', { n: approvals })}>
           {approvals}
@@ -468,119 +507,69 @@ function tabLabel(k: StaffPanelTab, approvals: number) {
   )
 }
 
-/** 탭 줄 (시안 R.tabs 알약): PC '대화 · 결재 n · 소개' + 오른쪽 '고급 도구·바뀐 파일 ▾', 폰은 5칸 한 줄 (폰 판정은 phone: 변형으로만).
- *  좁은 패널(460 미만)은 알약 여백을 줄이고, 그래도 넘치면 고급 묶음이 다음 줄로 내려가 글자가 잘리지 않는다.
- *  폰은 칸 폭을 글자 길이대로 나눠(flex-auto) 320폭에서도 '바뀐 파일'이 다 보인다 (dev-reference ⑨). 넘치는 언어는 옆으로 밀고, 고른 탭은 보이게 당긴다 */
-function PanelTabs({ tabs, tab, onTab, approvals }: { tabs: readonly StaffPanelTab[]; tab: StaffPanelTab; onTab: (tab: StaffPanelTab) => void; approvals: number }) {
-  const [isAdvOpen, setIsAdvOpen] = useState(false)
-  const advRef = useRef<HTMLDivElement>(null)
-  useEffect(() => {
-    if (!isAdvOpen) return
-    const onDown = (e: PointerEvent) => !advRef.current?.contains(e.target as Node) && setIsAdvOpen(false)
-    const onKey = (e: globalThis.KeyboardEvent) => e.key === 'Escape' && setIsAdvOpen(false)
-    document.addEventListener('pointerdown', onDown)
-    document.addEventListener('keydown', onKey)
-    return () => {
-      document.removeEventListener('pointerdown', onDown)
-      document.removeEventListener('keydown', onKey)
-    }
-  }, [isAdvOpen])
-  // 폰 탭 줄이 넘칠 때(영어 등 좁은 폭)만 고른 탭이 잘리지 않게 그 줄 안에서만 민다.
-  // scrollIntoView는 줄 밖(패널·화면)까지 움직이고 고른 탭을 가장자리에 딱 붙여 첫 탭이 반쯤 가려졌다 — 줄의 scrollLeft만 직접 맞춘다.
-  // 첫 탭을 고르면 맨 앞(0), 마지막 탭이면 맨 끝으로 붙여 양 끝 탭이 반쯤 걸리지 않게 한다
-  const phoneTabsRef = useRef<HTMLDivElement>(null)
-  useLayoutEffect(() => {
-    const box = phoneTabsRef.current?.querySelector<HTMLElement>('[role=tablist]')
-    if (!box || !box.offsetParent) return
-    const items = [...box.querySelectorAll<HTMLElement>('[role=tab]')]
-    const i = items.findIndex((el) => el.getAttribute('aria-selected') === 'true')
-    if (box.scrollWidth <= box.clientWidth || i < 0) return void (box.scrollLeft = 0)
-    if (i === 0) return void (box.scrollLeft = 0)
-    if (i === items.length - 1) return void (box.scrollLeft = box.scrollWidth)
-    const edge = 24
-    const b = box.getBoundingClientRect()
-    const r = items[i].getBoundingClientRect()
-    if (r.left < b.left + edge) box.scrollLeft -= b.left + edge - r.left
-    else if (r.right > b.right - edge) box.scrollLeft += r.right - (b.right - edge)
-  }, [tab, tabs.length])
-  const main = tabs.filter((k) => !ADV_TABS.includes(k))
-  const adv = tabs.filter((k) => ADV_TABS.includes(k))
-  const isAdvOn = adv.includes(tab)
+/** 탭 줄 (시안 R.tabs 알약): 알약 3개 한 줄 — 고급 메뉴·가로 스크롤 없이 PC·폰 같은 모양 */
+function PanelTabs({ tab, onTab, approvals }: { tab: StaffPanelTab; onTab: (tab: StaffPanelTab) => void; approvals: number }) {
   return (
-    <div className="side:px-0 side:pb-0 flex min-w-0 flex-wrap items-center gap-2 px-4 pb-2 phone:flex-nowrap phone:px-3 @max-[459px]/panel:gap-1.5">
-      {/* PC·태블릿: 주 탭 + 고급 메뉴 */}
+    <div className="flex min-w-0 items-center px-4 pt-2 pb-2 phone:px-3">
       <Segmented
         role="tablist"
         aria-label={t('v2staff.more')}
         value={tab}
         onValueChange={onTab}
         variant="pills"
-        className="side:w-full side:flex-col min-w-0 overflow-hidden phone:hidden @max-[459px]/panel:gap-1.5"
-        itemClassName="side:justify-start @max-[459px]/panel:px-3"
-        options={main.map((k) => ({ value: k, label: tabLabel(k, approvals) }))}
+        className="min-w-0"
+        itemClassName="@max-[379px]/panel:px-3"
+        options={TABS.map((k) => ({ value: k, label: tabLabel(k, approvals) }))}
       />
-      {/* 폰: 5칸 한 줄 (시안 staff-panel·staff-tools 폰: 회색 트랙 안 흰 알약, 칸은 글자 길이대로·여백 6). 글자를 줄이지 않고,
-          그래도 넘치면(일본어·좁은 폭) 옆으로 밀어 본다 — 칸을 똑같이 줄이면 모든 탭이 '…'가 됨 */}
-      <div ref={phoneTabsRef} className="side:hidden hidden min-w-0 flex-1 phone:block">
-        <Segmented
-          role="tablist"
-          aria-label={t('v2staff.more')}
-          value={tab}
-          onValueChange={onTab}
-          block
-          className="overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-          itemClassName="flex-auto shrink-0 px-1.5 phone:text-[15px]"
-          options={tabs.map((k) => ({ value: k, label: tabLabel(k, approvals) }))}
-        />
-      </div>
-      {/* 고급 탭을 보고 있으면 '고급 [바뀐 파일][도구]'로 펼쳐 보인다 (시안 advgrp) */}
-      {adv.length > 0 && isAdvOn && (
-        <div role="group" aria-label={t('v2staff.tab.adv')} className="side:ml-0 side:border-l-0 side:pl-0 flex min-w-0 items-center gap-2 border-l border-(--line) pl-3 phone:hidden @max-[459px]/panel:gap-1.5 @max-[459px]/panel:pl-2">
-          <span className="bg-(--surface-2) text-foreground inline-flex h-[22px] shrink-0 items-center rounded-(--r-pill) px-2 text-xs font-semibold @max-[459px]/panel:px-1.5">{t('v2staff.tab.adv')}</span>
-          <Segmented
-            role="tablist"
-            aria-label={t('v2staff.tab.advMenu')}
-            value={tab}
-            onValueChange={onTab}
-            variant="pills"
-            className="min-w-0 @max-[459px]/panel:gap-1.5"
-            itemClassName="@max-[459px]/panel:px-3"
-            options={adv.map((k) => ({ value: k, label: tabLabel(k, approvals) }))}
-          />
-        </div>
-      )}
-      {adv.length > 0 && !isAdvOn && (
-        <div ref={advRef} className="side:ml-0 relative ml-auto phone:hidden">
-          <button
-            type="button"
-            aria-haspopup="menu"
-            aria-expanded={isAdvOpen}
-            aria-label={`${t('v2staff.tab.adv')}: ${t('v2staff.tab.advMenu')}`}
-            onClick={() => setIsAdvOpen((v) => !v)}
-            className="text-foreground inline-flex h-10 items-center gap-1.5 rounded-(--r-pill) bg-(--glass-bg) px-2.5 text-sm font-medium whitespace-nowrap shadow-(--glass-edge) hover:bg-(--fill)"
-          >
-            <span className="bg-(--fill) text-foreground inline-flex h-[22px] items-center rounded-(--r-pill) px-2 text-xs">{t('v2staff.tab.adv')}</span>
-            <span className="@max-[379px]/panel:hidden">{t('v2staff.tab.advMenu')}</span>
-            <ChevronDownIcon aria-hidden className="size-3.5" />
-          </button>
-          {isAdvOpen && (
-            <div role="menu" className="glass-menu text-popover-foreground absolute top-[calc(100%+4px)] right-0 z-30 flex w-48 flex-col rounded-(--r-menu) p-1.5">
-              {adv.map((k) => (
-                <button
-                  key={k}
-                  type="button"
-                  role="menuitemradio"
-                  aria-checked={tab === k}
-                  onClick={() => (onTab(k), setIsAdvOpen(false))}
-                  className={cn('hover:bg-(--fill) flex min-h-10 items-center rounded-(--r-menu-item) px-3 text-left text-sm', tab === k && 'font-semibold')}
-                >
-                  {t(TAB_LABEL[k])}
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
-      )}
+    </div>
+  )
+}
+
+/** 이 직원이 정보 탭 묶음을 쓸 수 있는지 — 못 쓰면 이유 한 줄 (빼지 않고 흐리게 보인다) */
+function infoBlockedReason(section: StaffInfoSection, staff: Staff): TKey | null {
+  if (staff.isQuick) return 'staffPanel.info.quickOnly'
+  if (staff.kind !== 'hired' && section !== 'review') return 'staffPanel.info.externalOnly'
+  return null
+}
+
+/** 처음 펼쳐 둘 묶음: 쓸 수 있는 첫 묶음 (없으면 모두 접힘) */
+const firstInfoSection = (staff: Staff) => INFO_SECTIONS.find((k) => !infoBlockedReason(k, staff)) ?? null
+
+/**
+ * 정보 탭 (ux10 10번): 소개 · 바뀐 파일 · 도구를 접이식 묶음으로. 한 번에 하나만 펼치고, 펼친 묶음이 남은 높이를 채워 그 안에서 스크롤한다.
+ * 이 직원이 못 쓰는 묶음은 흐리게 + 이유 한 줄
+ */
+function InfoTab({ staff, open, onOpen, children }: { staff: Staff; open: StaffInfoSection | null; onOpen: (section: StaffInfoSection | null) => void; children: (section: StaffInfoSection) => ReactNode }) {
+  const baseId = useId()
+  return (
+    <div className="flex min-h-0 flex-1 flex-col">
+      {INFO_SECTIONS.map((k) => {
+        const reason = infoBlockedReason(k, staff)
+        const isOpen = open === k && !reason
+        return (
+          <Fragment key={k}>
+            <button
+              type="button"
+              aria-expanded={isOpen}
+              aria-controls={`${baseId}-${k}`}
+              disabled={Boolean(reason)}
+              onClick={() => onOpen(isOpen ? null : k)}
+              className="flex min-h-12 shrink-0 items-center gap-2 border-b px-4 py-2 text-left hover:bg-(--fill) disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-transparent phone:min-h-14"
+            >
+              <span className="min-w-0 flex-1">
+                <b className="block text-sm leading-[22px] font-semibold phone:text-base phone:leading-6">{t(STAFF_INFO_SECTION_LABEL[k])}</b>
+                {reason && <span className="text-muted-foreground block text-xs leading-[18px] phone:text-sm phone:leading-5">{t(reason)}</span>}
+              </span>
+              <ChevronDownIcon aria-hidden className={cn('text-muted-foreground size-4 shrink-0 transition-transform', isOpen && 'rotate-180')} />
+            </button>
+            {isOpen && (
+              <div id={`${baseId}-${k}`} className="flex min-h-0 flex-1 flex-col border-b">
+                {children(k)}
+              </div>
+            )}
+          </Fragment>
+        )
+      })}
     </div>
   )
 }
@@ -594,17 +583,41 @@ const RUN_BADGE: Record<StaffProgress['state'], { tone: Tone; key: TKey }> = {
   netWait: { tone: 'neutral', key: 'v2staff.run.netWait' },
 }
 
-/** 대화 탭 위 진행 띠 (시안 .staff-panel-run): "▶ 진행 중 · {지시} · 12분째 · 최근 14:05 [멈추기]" + 도우미 n명 ▾ */
+/** 직원이 맡은 기획의 단계: 하위 업무 중 끝난 수(그만둠 제외) / 전체 (기획이 아니면 null) */
+export function planSteps(task: Task | null | undefined, tasks: readonly Task[]): { title: string; done: number; total: number } | null {
+  if (!task) return null
+  const plan = task.plan ? task : task.parentId ? tasks.find((x) => x.id === task.parentId) : undefined
+  if (!plan) return null
+  const kids = tasks.filter((x) => x.parentId === plan.id)
+  if (kids.length === 0) return null
+  // 그만둔 하위 업무는 끝난 수에 넣지 않는다
+  return { title: plan.title, done: kids.filter(isDoneNotQuit).length, total: kids.length }
+}
+
+/**
+ * 머리 아래 진행 띠 (시안 .staff-panel-run, ux10 10번): "▶ 진행 중 · {지시} · 3/5단계 · 12분째 · 오늘 끝낸 일 2 · 최근 14:05 [멈추기]" + 도우미 n명 ▾.
+ * 예전 넓은 패널의 '지금 하는 일' 칸(단계·오늘 끝낸 일)을 이 한 줄에 합쳐 폭이 바뀌어도 열 수가 그대로다
+ */
 function RunStrip({ staff, progress, lastAt, onStop }: { staff: Staff; progress: StaffProgress; lastAt: number | null; onStop: (() => void) | null }) {
   const now = useNow(30_000)
   const helpers = useHelpersOpen()
+  const tasks = useOffice((s) => s.tasks)
   const badge = RUN_BADGE[progress.state]
-  const text = [progress.text, formatElapsed(now - staff.statusSince), lastAt ? t('v2staff.run.latest', { time: fmtDate(lastAt, HM) }) : ''].filter(Boolean).join(' · ')
+  const steps = planSteps(currentTaskOf(staff, tasks), tasks)
+  const text = [
+    progress.text,
+    steps ? t('v2staff.aside.step', { done: steps.done, total: steps.total }) : '',
+    formatElapsed(now - staff.statusSince),
+    staff.todayDone > 0 ? t('v2staff.run.todayDone', { n: staff.todayDone }) : '',
+    lastAt ? t('v2staff.run.latest', { time: fmtDate(lastAt, HM) }) : '',
+  ]
+    .filter(Boolean)
+    .join(' · ')
   return (
     <div role="status" className="bg-(--sel) @container shrink-0 px-4 py-2.5 text-[13px] leading-5 text-(--primary-press) phone:text-base phone:leading-6">
       <div className="flex flex-wrap items-center gap-2">
         <StateBadge tone={badge.tone}>{t(badge.key)}</StateBadge>
-        <span className="min-w-[140px] flex-1 truncate" title={progress.text}>
+        <span className="min-w-[140px] flex-1 truncate" title={steps ? `${progress.text} · ${steps.title}` : progress.text}>
           {progress.requestedBy && `${t('progress.helpFrom', { name: progress.requestedBy })} · `}
           {text}
         </span>
@@ -690,9 +703,14 @@ function PanelBody({ staff, width, onResize }: { staff: Staff; width: number; on
   const composerRef = useRef<HTMLTextAreaElement>(null)
   const [tab, setTab] = useState<StaffPanelTab>('work')
   const isHired = staff.kind === 'hired'
-  // 빠른 대화 임시 직원: 대화·결재만 — 소개·도구·바뀐 파일 탭과 퇴사·내보내기처럼 정식 직원으로 다루는 것은 두지 않는다
+  // 빠른 대화 임시 직원: 탭은 같고, 정보 탭의 소개·도구·바뀐 파일과 퇴사·내보내기처럼 정식 직원으로 다루는 것은 흐리게
   const isQuick = Boolean(staff.isQuick)
-  const tabs = isQuick ? QUICK_TABS : isHired ? HIRED_TABS : EXTERNAL_TABS
+  /** 정보 탭에서 펼친 묶음 (한 번에 하나) */
+  const [infoSection, setInfoSection] = useState<StaffInfoSection | null>(() => firstInfoSection(staff))
+  const openInfo = (section: StaffInfoSection) => {
+    setTab('info')
+    setInfoSection(section)
+  }
 
   // 직원 카드의 예시·버튼: 지시창을 채우고(빈 글이면 그대로, 쓰던 글이 있으면 뒤에 붙임) 대화 탭으로 — 보내기는 대표가
   const staffDraft = useOffice((s) => s.staffDraft)
@@ -719,9 +737,9 @@ function PanelBody({ staff, width, onResize }: { staff: Staff; width: number; on
   const clearStaffTab = useOffice((s) => s.clearStaffTab)
   useEffect(() => {
     if (staffTab?.staffId !== staff.id) return
-    setTab(tabs.includes(staffTab.tab) ? staffTab.tab : 'work')
+    setTab(staffTab.tab)
     clearStaffTab()
-  }, [staffTab, staff.id, clearStaffTab, tabs])
+  }, [staffTab, staff.id, clearStaffTab])
 
   // 기록은 날짜와 상관없이 최근부터, 위로 올리면 이전 기록을 이어 붙인다
   const logScrollRef = useRef<HTMLDivElement>(null)
@@ -787,7 +805,7 @@ function PanelBody({ staff, width, onResize }: { staff: Staff; width: number; on
   const handleClose = () => select(null)
   const draftFiles = useDraftAttachments(`staff:${staff.id}:files`)
   const [pickedManual, setPickedManual] = useDraft<ManualChoice | null>(`staff:${staff.id}:manual`, null)
-  /** 도구 탭 '일하는 방식'의 '중간 확인 없이 끝까지'(자율 진행) — 켜고 보내면 묻지 않고 끝까지 (위험 작업은 건너뛰고 보고). 지시마다 붙는 값이라 패널이 들고 있다 */
+  /** 정보 탭 도구 '일하는 방식'의 '중간 확인 없이 끝까지'(자율 진행) — 켜고 보내면 묻지 않고 끝까지 (위험 작업은 건너뛰고 보고). 지시마다 붙는 값이라 패널이 들고 있다 */
   const [isAutonomous, setIsAutonomous] = useState(false)
   const isBusy = staff.status === 'working' || staff.status === 'waiting'
   /** 일하는 중에 보낼 때: 끝나면 보내기(기본) · 지금 끼어들기 (시안 progress 고르기 칩) */
@@ -918,352 +936,311 @@ function PanelBody({ staff, width, onResize }: { staff: Staff; width: number; on
   const handleInterrupt = () => void window.office.interrupt(staff.id)
   const tone = staffTone(staff)
   const reviewTask = isHired && !isQuick ? reviewTaskOf(staff.id, tasks) : undefined
-  // 고르지 못하는 탭(빠른 대화의 소개 등)은 대화 탭으로 보인다
-  const shownTab: StaffPanelTab = tab === 'approvals' ? tab : tab === 'review' && !isQuick ? tab : (tab === 'equip' || tab === 'profile') && isHired && !isQuick ? tab : 'work'
-  const isChat = shownTab === 'work'
-  /** 폰 소개·바뀐 파일·도구 탭 (시안 staff-tools): 위 막대 '이름 · 탭' + 흰 직원 카드, 연한 바탕 위 흰 카드들. 대화·결재 탭은 지금 머리 그대로 */
-  const isToolsLook = shownTab === 'equip' || shownTab === 'review' || shownTab === 'profile'
-  // ⋯ 메뉴: 보통 머리와 폰 도구 쪽 직원 카드가 같이 쓴다 (한쪽만 보인다)
-  // 머리 막대의 ⋯는 유리(25절), 폰 직원 카드 안의 ⋯는 내용층이라 그대로
-  const menu = (buttonClassName?: string) => (
+  const isChat = tab === 'work'
+  /** ＋(일 시키기)는 늘 같은 자리에 — 정식 직원이 아니면 흐리게 (외부 세션은 사무실로 데려온 뒤, 빠른 대화는 쓰지 않음) */
+  const assignBlocked: TKey | null = isQuick ? 'staffPanel.info.quickOnly' : !isHired ? 'staffPanel.info.externalOnly' : null
+  const menu = (
     <PanelMenu
       staff={staff}
       isConversationOnly={isConversationOnly}
       onConversationOnly={handleConversationOnly}
       onManual={isHired ? () => openSlash('manual') : null}
-      buttonClassName={buttonClassName}
+      buttonClassName="glass-field"
     />
   )
-
   return (
     <aside
       data-staff-panel
       style={{ width }}
       className={cn(
         // 판: 옆 칸·폰 전체 화면은 불투명, 좁은 창(compact)에서 본문 위에 겹칠 때만 진한 유리 (45절 ④)
+        // 창 변형은 옆 칸 / 본문 위 겹침(compact·폰 전체 화면) 둘뿐 — 안쪽 배치는 같다 (ux10 10번, 폴드 분할도 한 줄 쌓기)
         'glass-panel panel-opaque compact:panel-glass @container/panel phone:fixed',
-        // 폰 도구 쪽 탭: 시안 바탕(연한 회색 + 빛)이라 흰 카드가 떠 보인다
-        'phone:inset-0 phone:bottom-[var(--ime,0px)] phone:h-auto phone:z-40 phone:w-full! phone:border-l-0 phone:pr-[env(safe-area-inset-right)] phone:pl-[env(safe-area-inset-left)] short:overflow-y-auto compact:absolute compact:inset-y-0 compact:right-0 compact:z-30 compact:max-w-[calc(100%-3rem)] compact:shadow-(--shadow-dialog) split:flex-row relative flex h-full min-h-0 shrink-0 flex-col overflow-hidden border-l',
-        isToolsLook && 'phone:bg-background phone:[background-image:var(--page-glow)]',
+        'phone:inset-0 phone:bottom-[var(--ime,0px)] phone:h-auto phone:z-40 phone:w-full! phone:border-l-0 phone:pr-[env(safe-area-inset-right)] phone:pl-[env(safe-area-inset-left)] short:overflow-y-auto compact:absolute compact:inset-y-0 compact:right-0 compact:z-30 compact:max-w-[calc(100%-3rem)] compact:shadow-(--shadow-dialog) relative flex h-full min-h-0 shrink-0 flex-col overflow-hidden border-l',
       )}
     >
       <ResizeHandle width={width} onResize={onResize} />
-      {/* 좌우 분할(폴드 와이드 커버 등): 왼쪽 칸 200px에 머리·탭, 오른쪽 칸에 탭 내용·입력.
-          분할이 아니면 두 칸 모두 display: contents라 한 줄 쌓기. 키보드가 열리면(split만, side 아님) 왼쪽 칸을 숨긴다 */}
-      <div className="split:hidden side:flex side:w-[200px] side:shrink-0 side:flex-col side:gap-2.5 side:overflow-y-auto side:border-r side:px-3 side:py-2.5 contents">
-        {/* 폰 소개·바뀐 파일·도구 탭 머리 (시안 staff-tools 폰): 위 막대 [뒤로] '이름 · 탭' + 흰 직원 카드(얼굴 · 이름 · 직무 · 상태 · 작업 폴더 · ⋯) */}
-        {isToolsLook && (
-          <div className="side:hidden hidden min-w-0 flex-col gap-3 px-4 pt-[max(0.5rem,env(safe-area-inset-top))] pb-3 phone:flex">
-            <div className="relative flex min-h-12 items-center">
-              <Button variant="ghost" size="icon" className="glass-field relative z-10 size-12 rounded-full" onClick={handleClose} aria-label={t('v2staff.back')}>
-                <ChevronLeftIcon className="size-6" />
-              </Button>
-              <h1 className="absolute inset-x-14 m-0 truncate text-center text-[17px] leading-6 font-semibold">
-                {staff.name} · {t(TAB_LABEL[shownTab])}
-              </h1>
-            </div>
-            <div className="bg-(--surface) flex min-w-0 flex-wrap items-center gap-3 rounded-(--r-card) p-4 shadow-(--shadow-card)">
-              <Avatar avatar={staff.avatar} name={staff.name} teamId={staff.teamId} className="bg-(--surface-2) size-12 shrink-0 rounded-full" />
-              <div className="min-w-0 flex-[1_1_160px]">
-                <b className="block truncate text-lg leading-[26px] font-bold">{staff.name}</b>
-                <span className="text-muted-foreground flex min-w-0 flex-wrap items-center gap-1 text-base leading-6">
-                  <span className="min-w-0 [overflow-wrap:anywhere]">{roleLabel(staff.role)} ·</span>
-                  <ToneMark tone={tone} className={cn('shrink-0', tone === 'err' && 'text-(--err)', tone === 'wait' && 'text-(--wait)', tone === 'info' && 'text-primary')} />
-                  <span>{staffStatusText(staff)}</span>
-                </span>
-              </div>
-              {staff.ownCwd && (
-                <span title={staff.ownCwd} className="bg-(--fill) inline-flex min-h-8 max-w-full min-w-0 items-center gap-1.5 rounded-(--r-pill) px-3 py-1 text-base leading-6 [overflow-wrap:anywhere]">
-                  <FolderIcon aria-hidden className="size-4 shrink-0" />
-                  {t('v3hire.sum.folder', { folder: folderName(staff.ownCwd) })}
-                </span>
-              )}
-              <div className="text-primary">{menu()}</div>
-            </div>
-          </div>
-        )}
-        {/* 머리 (시안 .staff-panel-ph): 얼굴 48 · 이름 · "직무 · 상태" · [일 시키기] [⋯] [✕]. 폰은 뒤로·얼굴·이름 · ＋ · ⋯
-            머리 버튼은 하나씩 B안 유리(.glass-field, 25절 유리 규칙). 아이콘 버튼은 동그란 유리 */}
-        <header className={cn('side:flex-wrap side:p-0 flex min-w-0 items-center gap-3 p-4 phone:gap-2 phone:px-2 phone:pt-[max(0.5rem,env(safe-area-inset-top))] phone:pb-2', isToolsLook && 'phone:hidden side:flex')}>
-          <Button variant="ghost" size="icon" className="glass-field hidden phone:inline-flex side:hidden" onClick={handleClose} aria-label={t('v2staff.back')}>
-            <ChevronLeftIcon className="size-6" />
+      {/* 머리 (시안 .staff-panel-ph, ux10 10번): 얼굴 · 이름 · "직무 · 상태" · [＋] [⋯] [✕] — 직원 종류·패널 폭·기기와 상관없이 같은 모양·자리.
+          폰은 ✕ 대신 왼쪽 ‹ 뒤로. 머리 버튼은 하나씩 B안 유리(.glass-field, 25절 유리 규칙) */}
+      <header className="flex min-w-0 items-center gap-3 p-4 phone:gap-2 phone:px-2 phone:pt-[max(0.5rem,env(safe-area-inset-top))] phone:pb-2">
+        <Button variant="ghost" size="icon" className="glass-field hidden phone:inline-flex" onClick={handleClose} aria-label={t('v2staff.back')}>
+          <ChevronLeftIcon className="size-6" />
+        </Button>
+        <Avatar avatar={staff.avatar} name={staff.name} teamId={staff.teamId} className="size-12 shrink-0 rounded-xl phone:size-10" />
+        <div className="min-w-0 flex-1">
+          <b className="block truncate text-lg leading-[26px] font-bold phone:text-[17px] phone:leading-6">{staff.name}</b>
+          <span className="text-muted-foreground flex min-w-0 items-center gap-1 text-xs leading-[18px] phone:text-sm phone:leading-5">
+            <span className="min-w-0 truncate">{roleLabel(staff.role)} ·</span>
+            <ToneMark tone={tone} className={cn('shrink-0', tone === 'err' && 'text-(--err)', tone === 'wait' && 'text-(--wait)', tone === 'info' && 'text-primary')} />
+            <span className="shrink-0">{staffStatusText(staff)}</span>
+          </span>
+        </div>
+        <div className="flex shrink-0 items-center gap-2">
+          <Button
+            variant="ghost"
+            size="icon"
+            className="glass-field"
+            disabled={Boolean(assignBlocked)}
+            onClick={() => openNewTask({ assigneeId: staff.id })}
+            aria-label={t('v2staff.assign')}
+            title={assignBlocked ? `${t('v2staff.assign')} — ${t(assignBlocked)}` : t('v2staff.assign')}
+          >
+            <PlusIcon />
           </Button>
-          <Avatar avatar={staff.avatar} name={staff.name} teamId={staff.teamId} className="size-12 shrink-0 rounded-xl phone:size-10" />
-          <div className="min-w-0 flex-1">
-            <b className="block truncate text-lg leading-[26px] font-bold phone:text-[17px] phone:leading-6">{staff.name}</b>
-            <span className="text-muted-foreground flex min-w-0 items-center gap-1 text-xs leading-[18px] phone:text-sm phone:leading-5">
-              <span className="min-w-0 truncate">{roleLabel(staff.role)} ·</span>
-              <ToneMark tone={tone} className={cn('shrink-0', tone === 'err' && 'text-(--err)', tone === 'wait' && 'text-(--wait)', tone === 'info' && 'text-primary')} />
-              <span className="shrink-0">{staffStatusText(staff)}</span>
-            </span>
-          </div>
-          <div className="side:order-first side:w-full side:justify-end flex shrink-0 items-center gap-2">
-            {isHired && !isQuick && (
-              <>
-                <Button variant="secondary" className="glass-field side:hidden phone:hidden @max-[439px]/panel:hidden" onClick={() => openNewTask({ assigneeId: staff.id })}>
-                  {t('v2staff.assign')}
-                </Button>
-                {/* 좁은 패널·폰: ＋ 아이콘 (시안 폰 위 막대 ＋) */}
-                <Button variant="ghost" size="icon" className="glass-field side:inline-flex hidden phone:inline-flex @max-[439px]/panel:inline-flex" onClick={() => openNewTask({ assigneeId: staff.id })} aria-label={t('v2staff.assign')} title={t('v2staff.assign')}>
-                  <PlusIcon />
-                </Button>
-              </>
-            )}
-            {menu('glass-field')}
-            <Button variant="ghost" size="icon" className="glass-field phone:hidden" onClick={handleClose} aria-label={t('common.close')}>
-              <XIcon />
-            </Button>
-          </div>
-        </header>
-        <PanelTabs tabs={tabs} tab={tab} onTab={setTab} approvals={staff.approvals.length} />
-      </div>
+          {menu}
+          <Button variant="ghost" size="icon" className="glass-field phone:hidden" onClick={handleClose} aria-label={t('common.close')}>
+            <XIcon />
+          </Button>
+        </div>
+      </header>
+      {/* 상태 띠: 머리 바로 아래 한 자리 — 결재(결재 탭에선 숨김)·진행. 어느 탭에서나 같은 자리에 보인다 */}
+      {tab !== 'approvals' && <ApprovalBand staff={staff} onView={() => setTab('approvals')} />}
+      {staff.progress && <RunStrip staff={staff} progress={staff.progress} lastAt={logs.at(-1)?.ts ?? null} onStop={isBusy ? handleInterrupt : null} />}
+      <PanelTabs tab={tab} onTab={setTab} approvals={staff.approvals.length} />
 
-      <div className="split:flex split:min-w-0 split:flex-1 split:flex-col contents">
-        <div className="flex min-h-0 flex-1 border-t">
-          <div className="flex min-w-0 flex-1 flex-col">
-            {shownTab === 'approvals' ? (
-              <ApprovalTab staff={staff} onSeeResult={() => setTab('work')} />
-            ) : shownTab === 'review' ? (
-              <ReviewTab staff={staff} onAsked={() => setTab('work')} />
-            ) : shownTab === 'equip' ? (
-              <EquipmentTab
-                staff={staff}
-                top={
-                  <>
-                    <WorkStyleCard staff={staff} modelSelect={<ModelSelect staff={staff} />} isAutonomous={isAutonomous} onAutonomous={setIsAutonomous} />
-                    <ResumeCard staff={staff} isHired={isHired && !isQuick} />
-                  </>
-                }
-              />
-            ) : shownTab === 'profile' ? (
-              <Profile staff={staff} usage={history.usage} />
-            ) : (
-              <>
-                {history.older === 'error' && (
-                  <div className="shrink-0 px-4 pt-3">
+      <div className="flex min-h-0 flex-1 flex-col border-t">
+        {tab === 'approvals' ? (
+          <ApprovalTab staff={staff} onSeeResult={() => setTab('work')} />
+        ) : tab === 'info' ? (
+          <InfoTab staff={staff} open={infoSection} onOpen={setInfoSection}>
+            {(section) =>
+              section === 'review' ? (
+                <ReviewTab staff={staff} onAsked={() => setTab('work')} />
+              ) : section === 'equip' ? (
+                <EquipmentTab
+                  staff={staff}
+                  top={
+                    <>
+                      <WorkStyleCard staff={staff} modelSelect={<ModelSelect staff={staff} />} isAutonomous={isAutonomous} onAutonomous={setIsAutonomous} />
+                      <ResumeCard staff={staff} isHired={isHired && !isQuick} />
+                    </>
+                  }
+                />
+              ) : (
+                <Profile staff={staff} usage={history.usage} />
+              )
+            }
+          </InfoTab>
+        ) : (
+          <>
+            {history.older === 'error' && (
+              <div className="shrink-0 px-4 pt-3">
+                <Banner
+                  tone="err"
+                  title={t('v2staff.olderFailed')}
+                  actions={
+                    <Button size="sm" variant="outline" onClick={() => void history.loadOlder()}>
+                      {t('v2staff.reload')}
+                    </Button>
+                  }
+                />
+              </div>
+            )}
+            {/* 가로 폰: 패널 전체를 밀어 올려 보도록 기록 칸 높이를 지킨다 */}
+            <div ref={foot.boxRef} data-split-rest="200" className="short:min-h-[70dvh] relative flex min-h-0 flex-1 flex-col">
+              <section ref={setLogScrollEl} onScroll={handleLogScroll} aria-live="polite" aria-busy={isFirstLoading} className="min-h-0 flex-1 overflow-y-auto p-4">
+                <div ref={logScroll.contentRef} className="flex flex-col gap-4">
+                  {isFirstLoading ? (
+                    <>
+                      <LoadingNote>{t('v2staff.loading')}</LoadingNote>
+                      <BubbleSkeleton />
+                    </>
+                  ) : history.isFirstFailed ? (
                     <Banner
                       tone="err"
-                      title={t('v2staff.olderFailed')}
+                      title={t('v2staff.firstFailed')}
                       actions={
-                        <Button size="sm" variant="outline" onClick={() => void history.loadOlder()}>
+                        <Button size="sm" variant="outline" onClick={history.reload}>
                           {t('v2staff.reload')}
                         </Button>
                       }
                     />
-                  </div>
-                )}
-                <ApprovalBand staff={staff} onView={() => setTab('approvals')} />
-                {staff.progress && <RunStrip staff={staff} progress={staff.progress} lastAt={logs.at(-1)?.ts ?? null} onStop={isBusy ? handleInterrupt : null} />}
-                {/* 가로 폰: 패널 전체를 밀어 올려 보도록 기록 칸 높이를 지킨다 */}
-                <div ref={foot.boxRef} data-split-rest="200" className="short:min-h-[70dvh] relative flex min-h-0 flex-1 flex-col">
-                  <section ref={setLogScrollEl} onScroll={handleLogScroll} aria-live="polite" aria-busy={isFirstLoading} className="min-h-0 flex-1 overflow-y-auto p-4">
-                    <div ref={logScroll.contentRef} className="flex flex-col gap-4">
-                      {isFirstLoading ? (
-                        <>
-                          <LoadingNote>{t('v2staff.loading')}</LoadingNote>
-                          <BubbleSkeleton />
-                        </>
-                      ) : history.isFirstFailed ? (
-                        <Banner
-                          tone="err"
-                          title={t('v2staff.firstFailed')}
-                          actions={
-                            <Button size="sm" variant="outline" onClick={history.reload}>
-                              {t('v2staff.reload')}
-                            </Button>
-                          }
-                        />
-                      ) : logs.length === 0 && isHired && !failed ? (
-                        // 고용 직후(기록이 하나도 없음): 얼굴 + 다음에 할 일 + 예시 지시 칩 — 누르면 아래 칸에 채운다
-                        <div className="flex flex-col items-center px-2 py-6 text-center">
-                          <Avatar avatar={staff.avatar} name={staff.name} teamId={staff.teamId} className="size-12 rounded-xl" />
-                          <h4 className="mt-3 mb-1 text-lg leading-[26px] font-bold">{t('v2staff.empty.title')}</h4>
-                          <p className="text-muted-foreground text-sm leading-[22px] phone:text-base phone:leading-6">{t('v2staff.empty.desc', { name: staff.name })}</p>
-                          <div className="mt-4 flex flex-wrap justify-center gap-2">
-                            {EXAMPLE_ORDERS.map((key) => (
-                              <Chip
-                                key={key}
-                                className="h-auto max-w-full py-2 whitespace-normal"
-                                onClick={() => {
-                                  setDraft(t(key))
-                                  focusComposer()
-                                }}
-                              >
-                                {t(key)}
-                              </Chip>
-                            ))}
-                          </div>
-                        </div>
-                      ) : (
-                        shownLogs.length === 0 && !failed && <p className="text-muted-foreground text-sm">{t('staffPanel.log.empty')}</p>
-                      )}
-                      {history.logs !== undefined && logs.length > 0 && <OlderLogsTop hasMore={history.hasMore} state={history.older} onLoad={() => void history.loadOlder()} />}
-                      <ViewerListContext.Provider value={logPhotos}>
-                        {shownLogs.map((l) => (
-                          <Fragment key={logKey(l)}>
-                            {dayStartIds.has(l.id) && <DayDivider ts={l.ts} />}
-                            <LogItem entry={l} name={staff.name} avatar={staff.avatar} teamId={staff.teamId} isContinued={continued.has(logKey(l))} />
-                          </Fragment>
-                        ))}
-                      </ViewerListContext.Provider>
-                      {failed && (
-                        <div className="ml-auto flex w-full max-w-[min(560px,88%)] min-w-0 flex-col items-end gap-2">
-                          {failed.text && <div className="bg-(--sel) selectable rounded-[18px] rounded-tr-[4px] px-3 py-2 text-sm leading-[22px] whitespace-pre-wrap opacity-70 phone:text-base">{failed.text}</div>}
-                          <FailBox
-                            className="w-full"
-                            title={t('v2staff.sendFail.title')}
-                            actions={
-                              <>
-                                <Button size="sm" onClick={() => void handleRetry()}>
-                                  {t('v2staff.sendFail.retry')}
-                                </Button>
-                                <Button size="sm" variant="outline" onClick={() => setView('settings')}>
-                                  {t('v2staff.sendFail.account')}
-                                </Button>
-                                <Button size="sm" variant="ghost" onClick={handleEditFailed}>
-                                  {t('v2staff.sendFail.edit')}
-                                </Button>
-                              </>
-                            }
+                  ) : logs.length === 0 && isHired && !failed ? (
+                    // 고용 직후(기록이 하나도 없음): 얼굴 + 다음에 할 일 + 예시 지시 칩 — 누르면 아래 칸에 채운다
+                    <div className="flex flex-col items-center px-2 py-6 text-center">
+                      <Avatar avatar={staff.avatar} name={staff.name} teamId={staff.teamId} className="size-12 rounded-xl" />
+                      <h4 className="mt-3 mb-1 text-lg leading-[26px] font-bold">{t('v2staff.empty.title')}</h4>
+                      <p className="text-muted-foreground text-sm leading-[22px] phone:text-base phone:leading-6">{t('v2staff.empty.desc', { name: staff.name })}</p>
+                      <div className="mt-4 flex flex-wrap justify-center gap-2">
+                        {EXAMPLE_ORDERS.map((key) => (
+                          <Chip
+                            key={key}
+                            className="h-auto max-w-full py-2 whitespace-normal"
+                            onClick={() => {
+                              setDraft(t(key))
+                              focusComposer()
+                            }}
                           >
-                            {t('v2staff.sendFail.desc', { name: staff.name })}
-                          </FailBox>
-                        </div>
-                      )}
-                      {/* 쓰고 있는 답: 깜빡이지 않는 한 줄 — 다 쓰면 위 말풍선으로 올라온다 */}
-                      {isBusy && writingText && (
-                        <div aria-live="off" className="text-muted-foreground flex items-center gap-2 self-center text-[13px] phone:text-base">
-                          <Avatar avatar={staff.avatar} name={staff.name} teamId={staff.teamId} className="size-5" />
-                          {t('v2staff.writing', { name: staff.name })}
-                        </div>
-                      )}
-                      <FootSpacer />
-                    </div>
-                  </section>
-                  <JumpToBottom isNear={logScroll.isNear} unread={logScroll.unread} onClick={() => logScroll.scrollToBottom(true)} />
-                  {isHired && (
-                    // 대화방 공통 입력줄 (시안 R.roomInput): ＋ · 둥근 입력칸 · 보내기 — 단체방처럼 바탕 없이 기록 위에 떠 있다.
-                    // 작은 창에서 매뉴얼·명령 메뉴가 길어지면 기록 칸 높이 안에서 스크롤된다
-                    <footer ref={foot.footRef} className="foot-float flex max-h-full flex-col gap-2 overflow-y-auto px-3 pt-2 pb-3 phone:pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-                      {staff.progress?.waiting && <WaitingCards items={staff.progress.waiting.map((w) => ({ ...w, staffId: staff.id }))} className="-mx-2 -mb-1 max-h-48 px-2 pt-1" />}
-                      {(reviewTask || draftFiles.files.length > 0 || pickedManual || isAutonomous) && (
-                        // 쓰는 중 정보(검토·첨부·매뉴얼·자율 진행)는 한 장의 떠 있는 유리 판에 — 뒤로 대화가 지나가도 읽히게 (단체방과 같게)
-                        <div className="lg-plate flex flex-col gap-2 rounded-2xl px-3 py-2 empty:hidden">
-                          {reviewTask && <ReviewRow key={reviewTask.id} task={reviewTask} />}
-                          <DraftAttachments files={draftFiles.files} onRemove={draftFiles.remove} />
-                          {pickedManual && <PickedManual manual={pickedManual} onRemove={() => setPickedManual(null)} />}
-                          {/* '중간 확인 없이 끝까지'가 켜져 있으면 입력줄 위에 알리고 바로 끌 수 있게 */}
-                          {isAutonomous && (
-                            <div role="status" className="text-primary flex flex-wrap items-center gap-2 text-[13px] leading-5 font-semibold phone:text-base phone:leading-6">
-                              <BotIcon aria-hidden className="size-4 shrink-0" />
-                              <span className="min-w-0 flex-1">{t('v3tools.ws.autoOn')}</span>
-                              <Button size="sm" variant="ghost" onClick={() => setIsAutonomous(false)}>
-                                {t('v3tools.ws.autoOff')}
-                              </Button>
-                            </div>
-                          )}
-                        </div>
-                      )}
-                      {slashQuery !== null && (
-                        <SlashMenu query={slashQuery} items={slashItems} active={slashKeys.active} onPick={handleSlashPick} emptyText={slashMode === 'manual' ? t('slashMenu.emptyManual') : undefined} />
-                      )}
-                      <div data-tour="staff-composer" className="flex items-end gap-2">
-                        {/* ＋: 파일 붙이기 · 매뉴얼대로 시키기 · 고급(명령어 목록 · 일하는 방식 → 도구 탭). 자율 진행이 켜져 있으면 점 */}
-                        <PopMenu icon={<PlusIcon />} label={t('v2staff.plus')} hasDot={isAutonomous} buttonClassName="glass-field size-11 text-primary phone:size-12">
-                          {(close) => (
-                            <>
-                              <AttachButton onPick={(files) => (draftFiles.add(files), close())} className="hover:bg-accent flex min-h-9 items-center gap-2 rounded-(--r-menu-item) px-2.5 text-left text-sm">
-                                <PaperclipIcon className="size-4" />
-                                {t('v2staff.plus.file')}
-                              </AttachButton>
-                              <PopMenuItem icon={<BookOpenIcon />} onClick={() => (close(), openSlash('manual'))}>
-                                {t('v2staff.plus.manual')}
-                              </PopMenuItem>
-                              <div className="text-muted-foreground mt-1 border-t px-2.5 pt-2 pb-0.5 text-[11px] font-semibold">{t('v2staff.plus.adv')}</div>
-                              <PopMenuItem onClick={() => (close(), openSlash('command'))}>{t('v2staff.plus.commands')}</PopMenuItem>
-                              {tabs.includes('equip') && (
-                                <PopMenuItem icon={<SlidersHorizontalIcon />} onClick={() => (close(), setTab('equip'))}>
-                                  {t('v3tools.ws.open')}
-                                </PopMenuItem>
-                              )}
-                            </>
-                          )}
-                        </PopMenu>
-                        {/* 둥근 입력칸 (12-06 3단계 B안): 일하는 중일 때만 칸 안 오른쪽에 보내는 방식 ▾ — 끝나면 보내기(기본) · 지금 끼어들기. 쉬는 중엔 바로 보낸다 */}
-                        <div className="glass-field flex min-h-11 min-w-0 flex-1 items-end rounded-[22px] phone:min-h-12">
-                          <Textarea
-                            ref={composerRef}
-                            value={draft}
-                            onChange={(e) => setDraft(e.target.value)}
-                            onKeyDown={handleKeyDown}
-                            {...draftFiles.bind}
-                            disabled={isFirstLoading}
-                            {...keyHintProps(t('v2staff.composer.ph', { name: staff.name }))}
-                            placeholder={isFirstLoading ? t('v2staff.loadingPh') : keyHintProps(t('v2staff.composer.ph', { name: staff.name })).placeholder}
-                            aria-label={t('v2staff.composer.ph', { name: staff.name })}
-                            className="field-sizing-content placeholder:truncate placeholder-shown:field-sizing-fixed placeholder-shown:h-11 placeholder-shown:overflow-hidden placeholder-shown:whitespace-nowrap max-h-40 min-h-11 min-w-0 flex-1 resize-none rounded-[22px] bg-transparent px-4 py-[11px] leading-[22px] shadow-none focus-visible:ring-0 phone:min-h-12 phone:placeholder-shown:h-12 phone:py-3 phone:leading-6"
-                          />
-                          {isBusy && (
-                            <PopMenu
-                              label={t('v2staff.composer.mode')}
-                              icon={
-                                <>
-                                  {t(sendMode === 'now' ? 'v2staff.composer.now' : 'v2staff.composer.after')}
-                                  <ChevronDownIcon className="size-3.5" />
-                                </>
-                              }
-                              className="mr-1.5 mb-1.5 phone:mr-1 phone:mb-1"
-                              buttonClassName={cn('h-8 w-auto gap-0.5 rounded-full px-2.5 text-xs font-semibold whitespace-nowrap hover:bg-(--fill-hover) phone:h-10 phone:px-3 phone:text-sm', sendMode === 'now' ? 'bg-(--wait-bg) text-(--wait)' : 'lg-chip text-foreground phone:bg-transparent phone:text-muted-foreground')}
-                            >
-                              {(close) =>
-                                (['after', 'now'] as const).map((m) => (
-                                  <button
-                                    key={m}
-                                    type="button"
-                                    role="menuitemradio"
-                                    aria-checked={sendMode === m}
-                                    onClick={() => {
-                                      setSendMode(m)
-                                      close()
-                                      composerRef.current?.focus()
-                                    }}
-                                    className="hover:bg-accent flex min-h-12 items-center gap-2 rounded-(--r-menu-item) px-2.5 py-1.5 text-left"
-                                  >
-                                    <span className="min-w-0 flex-1">
-                                      <b className="block text-sm font-semibold phone:text-base">{t(`v2staff.composer.${m}`)}</b>
-                                      <span className="text-muted-foreground block text-xs phone:text-sm">{t(`v2staff.composer.${m}Hint`)}</span>
-                                    </span>
-                                    {sendMode === m && <CheckIcon className="text-primary size-4 shrink-0" />}
-                                  </button>
-                                ))
-                              }
-                            </PopMenu>
-                          )}
-                        </div>
-                        <Button
-                          type="button"
-                          size="icon"
-                          className="glass-send size-11 rounded-full phone:size-12"
-                          onClick={sendNow}
-                          disabled={!hasDraft || isFirstLoading}
-                          aria-label={isBusy && sendMode === 'now' ? t('v2staff.composer.now') : t('v2staff.composer.send')}
-                          title={isBusy ? t(sendMode === 'now' ? 'staffPanel.composer.interruptTitle' : 'staffPanel.composer.queueTitle') : t('staffPanel.composer.sendTitle')}
-                        >
-                          <SendIcon />
-                        </Button>
+                            {t(key)}
+                          </Chip>
+                        ))}
                       </div>
-                    </footer>
+                    </div>
+                  ) : (
+                    shownLogs.length === 0 && !failed && <p className="text-muted-foreground text-sm">{t('staffPanel.log.empty')}</p>
                   )}
+                  {history.logs !== undefined && logs.length > 0 && <OlderLogsTop hasMore={history.hasMore} state={history.older} onLoad={() => void history.loadOlder()} />}
+                  <ViewerListContext.Provider value={logPhotos}>
+                    {shownLogs.map((l) => (
+                      <Fragment key={logKey(l)}>
+                        {dayStartIds.has(l.id) && <DayDivider ts={l.ts} />}
+                        <LogItem entry={l} name={staff.name} avatar={staff.avatar} teamId={staff.teamId} isContinued={continued.has(logKey(l))} />
+                      </Fragment>
+                    ))}
+                  </ViewerListContext.Provider>
+                  {failed && (
+                    <div className="ml-auto flex w-full max-w-[min(560px,88%)] min-w-0 flex-col items-end gap-2">
+                      {failed.text && <div className="bg-(--sel) selectable rounded-[18px] rounded-tr-[4px] px-3 py-2 text-sm leading-[22px] whitespace-pre-wrap opacity-70 phone:text-base">{failed.text}</div>}
+                      <FailBox
+                        className="w-full"
+                        title={t('v2staff.sendFail.title')}
+                        actions={
+                          <>
+                            <Button size="sm" onClick={() => void handleRetry()}>
+                              {t('v2staff.sendFail.retry')}
+                            </Button>
+                            <Button size="sm" variant="outline" onClick={() => setView('settings')}>
+                              {t('v2staff.sendFail.account')}
+                            </Button>
+                            <Button size="sm" variant="ghost" onClick={handleEditFailed}>
+                              {t('v2staff.sendFail.edit')}
+                            </Button>
+                          </>
+                        }
+                      >
+                        {t('v2staff.sendFail.desc', { name: staff.name })}
+                      </FailBox>
+                    </div>
+                  )}
+                  {/* 쓰고 있는 답: 깜빡이지 않는 한 줄 — 다 쓰면 위 말풍선으로 올라온다 */}
+                  {isBusy && writingText && (
+                    <div aria-live="off" className="text-muted-foreground flex items-center gap-2 self-center text-[13px] phone:text-base">
+                      <Avatar avatar={staff.avatar} name={staff.name} teamId={staff.teamId} className="size-5" />
+                      {t('v2staff.writing', { name: staff.name })}
+                    </div>
+                  )}
+                  <FootSpacer />
                 </div>
-                {!isHired && staff.progress?.waiting && <WaitingCards items={staff.progress.waiting.map((w) => ({ ...w, staffId: staff.id }))} />}
-              </>
-            )}
-
-            {isChat && !isHired && <ExternalActions staff={staff} />}
-          </div>
-          {/* 넓은 패널(760 이상): 오른쪽 '지금 하는 일' 칸 (시안 넓은 PC aside 240) */}
-          {isHired && !isQuick && <NowAside staff={staff} className="phone:hidden hidden w-[240px] shrink-0 @min-[760px]/panel:flex" />}
-        </div>
+              </section>
+              <JumpToBottom isNear={logScroll.isNear} unread={logScroll.unread} onClick={() => logScroll.scrollToBottom(true)} />
+              {isHired && (
+                // 대화방 공통 입력줄 (시안 R.roomInput): ＋ · 둥근 입력칸 · 보내기 — 단체방처럼 바탕 없이 기록 위에 떠 있다.
+                // 작은 창에서 매뉴얼·명령 메뉴가 길어지면 기록 칸 높이 안에서 스크롤된다
+                <footer ref={foot.footRef} className="foot-float flex max-h-full flex-col gap-2 overflow-y-auto px-3 pt-2 pb-3 phone:pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+                  {staff.progress?.waiting && <WaitingCards items={staff.progress.waiting.map((w) => ({ ...w, staffId: staff.id }))} className="-mx-2 -mb-1 max-h-48 px-2 pt-1" />}
+                  {(reviewTask || draftFiles.files.length > 0 || pickedManual || isAutonomous) && (
+                    // 쓰는 중 정보(검토·첨부·매뉴얼·자율 진행)는 한 장의 떠 있는 유리 판에 — 뒤로 대화가 지나가도 읽히게 (단체방과 같게)
+                    <div className="lg-plate flex flex-col gap-2 rounded-2xl px-3 py-2 empty:hidden">
+                      {reviewTask && <ReviewRow key={reviewTask.id} task={reviewTask} />}
+                      <DraftAttachments files={draftFiles.files} onRemove={draftFiles.remove} />
+                      {pickedManual && <PickedManual manual={pickedManual} onRemove={() => setPickedManual(null)} />}
+                      {/* '중간 확인 없이 끝까지'가 켜져 있으면 입력줄 위에 알리고 바로 끌 수 있게 */}
+                      {isAutonomous && (
+                        <div role="status" className="text-primary flex flex-wrap items-center gap-2 text-[13px] leading-5 font-semibold phone:text-base phone:leading-6">
+                          <BotIcon aria-hidden className="size-4 shrink-0" />
+                          <span className="min-w-0 flex-1">{t('v3tools.ws.autoOn')}</span>
+                          <Button size="sm" variant="ghost" onClick={() => setIsAutonomous(false)}>
+                            {t('v3tools.ws.autoOff')}
+                          </Button>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                  {slashQuery !== null && (
+                    <SlashMenu query={slashQuery} items={slashItems} active={slashKeys.active} onPick={handleSlashPick} emptyText={slashMode === 'manual' ? t('slashMenu.emptyManual') : undefined} />
+                  )}
+                  <div data-tour="staff-composer" className="flex items-end gap-2">
+                    {/* ＋: 파일 붙이기 · 매뉴얼대로 시키기 · 고급(명령어 목록 · 일하는 방식 → 정보 탭 도구). 자율 진행이 켜져 있으면 점 */}
+                    <PopMenu icon={<PlusIcon />} label={t('v2staff.plus')} hasDot={isAutonomous} buttonClassName="glass-field size-11 text-primary phone:size-12">
+                      {(close) => (
+                        <>
+                          <AttachButton onPick={(files) => (draftFiles.add(files), close())} className="hover:bg-accent flex min-h-9 items-center gap-2 rounded-(--r-menu-item) px-2.5 text-left text-sm">
+                            <PaperclipIcon className="size-4" />
+                            {t('v2staff.plus.file')}
+                          </AttachButton>
+                          <PopMenuItem icon={<BookOpenIcon />} onClick={() => (close(), openSlash('manual'))}>
+                            {t('v2staff.plus.manual')}
+                          </PopMenuItem>
+                          <div className="text-muted-foreground mt-1 border-t px-2.5 pt-2 pb-0.5 text-[11px] font-semibold">{t('v2staff.plus.adv')}</div>
+                          <PopMenuItem onClick={() => (close(), openSlash('command'))}>{t('v2staff.plus.commands')}</PopMenuItem>
+                          {!infoBlockedReason('equip', staff) && (
+                            <PopMenuItem icon={<SlidersHorizontalIcon />} onClick={() => (close(), openInfo('equip'))}>
+                              {t('v3tools.ws.open')}
+                            </PopMenuItem>
+                          )}
+                        </>
+                      )}
+                    </PopMenu>
+                    {/* 둥근 입력칸 (12-06 3단계 B안): 일하는 중일 때만 칸 안 오른쪽에 보내는 방식 ▾ — 끝나면 보내기(기본) · 지금 끼어들기. 쉬는 중엔 바로 보낸다 */}
+                    <div className="glass-field flex min-h-11 min-w-0 flex-1 items-end rounded-[22px] phone:min-h-12">
+                      <Textarea
+                        ref={composerRef}
+                        value={draft}
+                        onChange={(e) => setDraft(e.target.value)}
+                        onKeyDown={handleKeyDown}
+                        {...draftFiles.bind}
+                        disabled={isFirstLoading}
+                        {...keyHintProps(t('v2staff.composer.ph', { name: staff.name }))}
+                        placeholder={isFirstLoading ? t('v2staff.loadingPh') : keyHintProps(t('v2staff.composer.ph', { name: staff.name })).placeholder}
+                        aria-label={t('v2staff.composer.ph', { name: staff.name })}
+                        className="field-sizing-content placeholder:truncate placeholder-shown:field-sizing-fixed placeholder-shown:h-11 placeholder-shown:overflow-hidden placeholder-shown:whitespace-nowrap max-h-40 min-h-11 min-w-0 flex-1 resize-none rounded-[22px] bg-transparent px-4 py-[11px] leading-[22px] shadow-none focus-visible:ring-0 phone:min-h-12 phone:placeholder-shown:h-12 phone:py-3 phone:leading-6"
+                      />
+                      {isBusy && (
+                        <PopMenu
+                          label={t('v2staff.composer.mode')}
+                          icon={
+                            <>
+                              {t(sendMode === 'now' ? 'v2staff.composer.now' : 'v2staff.composer.after')}
+                              <ChevronDownIcon className="size-3.5" />
+                            </>
+                          }
+                          className="mr-1.5 mb-1.5 phone:mr-1 phone:mb-1"
+                          buttonClassName={cn('h-8 w-auto gap-0.5 rounded-full px-2.5 text-xs font-semibold whitespace-nowrap hover:bg-(--fill-hover) phone:h-10 phone:px-3 phone:text-sm', sendMode === 'now' ? 'bg-(--wait-bg) text-(--wait)' : 'lg-chip text-foreground phone:bg-transparent phone:text-muted-foreground')}
+                        >
+                          {(close) =>
+                            (['after', 'now'] as const).map((m) => (
+                              <button
+                                key={m}
+                                type="button"
+                                role="menuitemradio"
+                                aria-checked={sendMode === m}
+                                onClick={() => {
+                                  setSendMode(m)
+                                  close()
+                                  composerRef.current?.focus()
+                                }}
+                                className="hover:bg-accent flex min-h-12 items-center gap-2 rounded-(--r-menu-item) px-2.5 py-1.5 text-left"
+                              >
+                                <span className="min-w-0 flex-1">
+                                  <b className="block text-sm font-semibold phone:text-base">{t(`v2staff.composer.${m}`)}</b>
+                                  <span className="text-muted-foreground block text-xs phone:text-sm">{t(`v2staff.composer.${m}Hint`)}</span>
+                                </span>
+                                {sendMode === m && <CheckIcon className="text-primary size-4 shrink-0" />}
+                              </button>
+                            ))
+                          }
+                        </PopMenu>
+                      )}
+                    </div>
+                    <Button
+                      type="button"
+                      size="icon"
+                      className="glass-send size-11 rounded-full phone:size-12"
+                      onClick={sendNow}
+                      disabled={!hasDraft || isFirstLoading}
+                      aria-label={isBusy && sendMode === 'now' ? t('v2staff.composer.now') : t('v2staff.composer.send')}
+                      title={isBusy ? t(sendMode === 'now' ? 'staffPanel.composer.interruptTitle' : 'staffPanel.composer.queueTitle') : t('staffPanel.composer.sendTitle')}
+                    >
+                      <SendIcon />
+                    </Button>
+                  </div>
+                </footer>
+              )}
+            </div>
+            {!isHired && staff.progress?.waiting && <WaitingCards items={staff.progress.waiting.map((w) => ({ ...w, staffId: staff.id }))} />}
+          </>
+        )}
+        {isChat && !isHired && <ExternalActions staff={staff} />}
       </div>
     </aside>
   )
@@ -1400,7 +1377,7 @@ function Profile({ staff, usage }: { staff: Staff; usage: DailyRecord | null }) 
           </Button>
         </div>
       </EquipCard>
-      {/* 일하는 AI(엔진)·승인 방식은 처음 쓰는 사람에게 필요 없는 말이라 고급 안에. 쓸 AI 종류·생각 깊이는 고급 › 도구 '일하는 방식' */}
+      {/* 일하는 AI(엔진)·승인 방식은 처음 쓰는 사람에게 필요 없는 말이라 고급 안에. 쓸 AI 종류·생각 깊이는 정보 › 도구 '일하는 방식' */}
       <AdvDetails note={t('v3tools.intro.adv')}>
         <label className="flex flex-col gap-1 text-xs phone:text-base">
           <span className="text-muted-foreground">{t('staffPanel.profile.engine')}</span>
@@ -1548,10 +1525,14 @@ function WorkDir({ staff }: { staff: Staff }) {
   )
 }
 
-/** 외부 직원: 정식 채용(대화 이어받기) 또는 해고(세션 종료) */
+/**
+ * 외부 직원 (ux10 10번): 입력줄 자리에 [사무실로 데려오기] 한 줄만 — 분신에게 맡기기·정식 채용·내보내기는 창(Dialog) 안에서.
+ * 패널 뼈대(머리·상태 띠·탭)는 고용 직원과 같다
+ */
 function ExternalActions({ staff }: { staff: Staff }) {
   const teams = useOffice(useShallow((s) => s.teams.filter((tm) => tm.kind === 'hired')))
   const select = useOffice((s) => s.select)
+  const [isOpen, setIsOpen] = useState(false)
   const [isRecruiting, setIsRecruiting] = useState(false)
   const [role, setRole] = useState<string>(ROLE_PRESETS[1])
   const [model, setModel] = useState<ModelChoice>('default')
@@ -1600,10 +1581,11 @@ function ExternalActions({ staff }: { staff: Staff }) {
   }
 
   // Codex 터미널·앱 세션은 보기 전용 — 분신·채용(Claude 세션 복사·이어받기)·해고(프로세스 종료)는 연결할 수 없어 숨긴다
-  if (staff.provider === 'codex') return <footer className="text-muted-foreground border-t p-4 text-xs">{t('staffPanel.external.codexReadOnly')}</footer>
+  if (staff.provider === 'codex') return <footer className="text-muted-foreground border-t p-4 text-xs phone:text-sm">{t('staffPanel.external.codexReadOnly')}</footer>
 
-  return (
-    <footer className="flex flex-col gap-2 border-t p-4 text-xs">
+  // 창 안: 분신에게 맡기기 ─ 정식 채용 ─ 내보내기
+  const bringBody = (
+    <div className="flex min-w-0 flex-col gap-2 text-xs phone:text-sm">
       <DraftAttachments files={orderFiles.files} onRemove={orderFiles.remove} />
       <Textarea value={order} onChange={(e) => setOrder(e.target.value)} {...orderFiles.bind} placeholder={t('staffPanel.external.placeholder', { name: staff.name })} className="max-h-32 min-h-14 resize-none" />
       <div className="flex items-center gap-2">
@@ -1684,6 +1666,23 @@ function ExternalActions({ staff }: { staff: Staff }) {
           />
         </div>
       )}
+    </div>
+  )
+
+  return (
+    <footer className="flex shrink-0 items-center gap-2 border-t px-3 pt-2 pb-3 phone:pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+      <Button className="h-11 min-w-0 flex-1 rounded-full phone:h-12" onClick={() => setIsOpen(true)}>
+        {t('staffPanel.external.bring')}
+      </Button>
+      <Dialog open={isOpen} onOpenChange={setIsOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{t('staffPanel.external.bring')}</DialogTitle>
+            <DialogDescription>{t('staffPanel.external.bringDesc', { name: staff.name })}</DialogDescription>
+          </DialogHeader>
+          {bringBody}
+        </DialogContent>
+      </Dialog>
     </footer>
   )
 }

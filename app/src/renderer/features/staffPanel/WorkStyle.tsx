@@ -10,7 +10,7 @@ import type { EffortChoice, MemoryLength, Staff } from '@shared/types'
 import { StaffExportDialog } from '../StaffExportDialog'
 import { FailBox, MoreDetails, PANE } from './parts'
 
-// 직원 패널 › 고급 › 도구 탭 맨 위 (시안 staff-tools work-style): '일하는 방식' 카드 + '터미널에서 이어 하기'·설치 오류 상자 + 직원 설정 파일 내보내기.
+// 직원 패널 › 정보 › 도구 맨 위 (시안 staff-tools work-style): '일하는 방식' 카드 + '터미널에서 이어 하기'·설치 오류 상자 + 직원 설정 파일 내보내기.
 // 예전엔 ＋ 메뉴 아래 줄(일하는 방식)과 ⋯ 메뉴(이어 하기·내보내기)에 흩어져 있던 것
 
 /** Codex 프로그램 설치 안내 (OpenAI 공식 문서) */

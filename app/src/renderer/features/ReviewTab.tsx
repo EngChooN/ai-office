@@ -18,7 +18,7 @@ import { RevertDialog } from './work/RevertDialog'
 import { revertTarget, revertTaskTitles } from './work/boardModel'
 import { AdvDetails, Banner, DoneBox, FailBox, ImpactList, LoadingNote, MoreDetails, PANE, StateBadge, type Tone } from './staffPanel/parts'
 
-// 직원 패널 › 고급 › 바뀐 파일 (시안 staff-tools empty·loading·progress·error·many):
+// 직원 패널 › 정보 › 바뀐 파일 (시안 staff-tools empty·loading·progress·error·many):
 // 맨 위 '바뀐 내용 요약'(파일 n개 · 한 줄 · 바뀐 모양 · 영향) + [이대로 두기][작업 전으로 되돌리기] → 고친 파일 목록(쉬운 이름·바뀐 점 한 줄) + 고른 파일의 바뀐 점.
 // 코드 비교·파일 위치·남길 설명(커밋)·검토 받으러 보내기(푸시·PR)는 '고급'. 쉬운 요약은 main이 붙인다(WorkChanges.summary) — 예전 PC면 같은 규칙으로 여기서 만든다
 

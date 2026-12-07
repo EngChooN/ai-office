@@ -76,7 +76,7 @@ export function PhoneShell({ children }: { children?: React.ReactNode }) {
   })
   // 흰 바탕 대화 화면은 흰 머리(시안 .app:has(.room) .appbar)
   const isWhiteHead = view === 'chat' || view === 'secretary'
-  // 도움말 서랍: 위 막대에서 빼고 더보기 시트 맨 아래 '도움말'로 연다 (시안 폰 머리는 아이콘 1~2개)
+  // 도움말 서랍: 위 막대 ? 버튼(12-07 대표 2번 — 더보기 시트 맨 아래만으론 눈에 안 띄어서)과 더보기 시트 맨 아래 '도움말'에서 연다
   const [isHelpOpen, setIsHelpOpen] = useState(false)
 
   return (
@@ -92,7 +92,7 @@ export function PhoneShell({ children }: { children?: React.ReactNode }) {
           </div>
         </main>
         <div ref={headRef} className={cn('head-blur absolute inset-x-0 top-0 z-20 flex flex-col', isWhiteHead && 'head-white')}>
-          {!isSlimChat && <PhoneTopBar />}
+          {!isSlimChat && <PhoneTopBar onHelp={() => setIsHelpOpen(true)} />}
           <ConnectionBanner />
           {/* 자동 승인 켜짐: 폰은 위 막대 대신 본문 첫 줄 (시안 shell auto-on .shell-auto-ph). 누르면 설정 › 자동 승인 */}
           {!isSlimChat && <AutoApproveBadge variant="phone" className="mx-4 mb-2 w-auto" />}
@@ -124,7 +124,7 @@ const PAGE_NEW_LABEL: Partial<Record<View, () => string>> = { org: () => t('v3or
 /** 머리는 시안대로 ✨+찾기로 두고, 새로 만들기는 아래 오른쪽 둥근 ＋가 맡는 화면 (매뉴얼실 — 3차 검수: 머리 아이콘을 시안 순서로) */
 const FAB_NEW_VIEWS: Partial<Record<View, () => string>> = { manuals: () => t('manualStart.button') }
 
-function PhoneTopBar() {
+function PhoneTopBar({ onHelp }: { onHelp: () => void }) {
   const view = useOffice((s) => s.view)
   const setView = useOffice((s) => s.setView)
   const setHireOpen = useOffice((s) => s.setHireOpen)
@@ -152,6 +152,10 @@ function PhoneTopBar() {
       <h1 className="min-w-0 flex-1 truncate pl-1 text-[20px] leading-7 font-bold">{labelOf(view)}</h1>
       {/* 시안 폰 머리는 제목 + 아이콘 몇 개뿐: 코인은 상점·급여 명세서에, 결재 대기 수는 아래 탭 결재함 숫자에, 자동 승인은 본문 첫 줄에 (390폭에서 제목이 밀려 사라졌음) */}
       <div className="glass glass-btn flex shrink-0 items-center rounded-full">
+        {/* ? 도움말 — 지금 화면 설명·연습·둘러보기 (12-07 대표 2번: 위 막대에도 둔다) */}
+        <Button size="icon" variant="ghost" className={HEADER_ICON} onClick={onHelp} aria-label={t('helpMenu.open')} data-tour="help">
+          <HelpCircleIcon className="size-5" />
+        </Button>
         {isSplitChat && (
           <Button size="icon" variant="ghost" className={HEADER_ICON} onClick={requestChatSearch} aria-label={t('chat.search.open')}>
             <SearchIcon className="size-5" />

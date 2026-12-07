@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
-import { CheckIcon, ChevronLeftIcon, FilterIcon, MessageSquareIcon, PlayIcon, PlusIcon, RotateCcwIcon, SearchIcon, SendIcon, XIcon } from 'lucide-react'
+import { CheckIcon, ChevronLeftIcon, FilterIcon, PlayIcon, PlusIcon, RotateCcwIcon, SearchIcon, SendIcon, Trash2Icon, XIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useFloatingFoot } from '@/components/floating-foot'
 import { Badge } from '@/components/ui/badge'
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { AttachButton, DraftAttachments, useDraftAttachments } from '@/components/attachments'
 import { MentionTextarea } from '@/components/mention-text'
 import { cn } from '@/lib/utils'
@@ -19,21 +20,17 @@ import { fmtDate, t, type TKey } from '@shared/i18n'
 import { MessageList } from './ChatPage'
 import { usePendingSends } from './usePendingSends'
 import { engineName, openQuickStart, quickStateOf, quickTitleOf, startQuick, usageLevel, useQuickChats, type QuickState } from './QuickChat'
-import { QuickManageDialog } from './QuickManageDialog'
 import { useProviders } from './ProviderCards'
-import { openRoomsTab, useChatView } from './chatView'
+import { useChatView } from './chatView'
 import { useNow } from './status'
 import { useDecide } from './useDecide'
-import { FailBox, hhmm, keyHintProps, LoadingNote, MoreLink, Pane, QuickIcon, Sk } from './talkKit'
+import { FailBox, hhmm, keyHintProps, LoadingNote, MoreLink, Pane, QuickIcon, Sk, TalkTabs } from './talkKit'
 
-// 빠른 대화 = 임시 직원과 1:1 (시안 report/a/quickchat.js). '대화' 안 두 번째 탭.
+// 빠른 대화 = 임시 직원과 1:1 (시안 report/a/quickchat.js). '대화' 안 두 번째 탭 — 왼쪽 목록 맨 위 TalkTabs로 단체방과 오간다.
 // 폰: 목록 1칸(대화는 뒤로='빠른 대화' 전체 화면) · 태블릿: 목록 42% + 대화 · PC: 목록 320 + 대화 · 넓은 PC: + 오른쪽 240 '빠른 대화는'·'이 대화'
 
 /** 찾기·AI 거르기를 보이는 대화 수 */
 const TOOLS_MIN = 7
-/** 목록에 펼쳐 두는 줄 수 — 넘으면 '모두 보기 (n) ›'(관리 창) */
-const ROWS_MAX = 8
-
 const BADGE: Record<Exclude<QuickState, 'open'>, { variant: 'wait' | 'info' | 'ok' | 'neutral'; key: TKey }> = {
   waiting: { variant: 'wait', key: 'talk.quick.stWaiting' },
   writing: { variant: 'info', key: 'talk.quick.stWriting' },
@@ -55,24 +52,21 @@ export function QuickChatPage({ staff }: { staff: Staff | undefined }) {
   const chats = useQuickChats()
   const isLoaded = useOffice((s) => s.isLoaded)
   const isPhoneList = useChatView((s) => s.isPhoneList)
-  const [isManageOpen, setIsManageOpen] = useState(false)
   const openCount = chats.filter((s) => !s.quickClosedAt).length
   const closedCount = chats.length - openCount
   const showDetail = Boolean(staff) && !isPhoneList
   return (
-    <div className="flex h-full min-h-0 flex-col">
-      {/* 머리: 제목 + 설명 · '단체방'(보조) · '＋ 새 빠른 대화'(주). 폰에서 대화를 열면 대화 막대가 대신한다 */}
+    // 칸 나누기는 창 폭이 아니라 이 화면 폭(@container/quick)으로 — 직원 패널을 넓혀 680 아래로 줄면 폰처럼 한 칸(목록 또는 대화, 대화 머리 ‹로 목록).
+    // 680·832·1180 = 패널을 닫았을 때 예전 창 폭 768·1024·1400에서 메뉴판 폭을 뺀 값
+    <div className="@container/quick flex h-full min-h-0 flex-col">
+      {/* 머리: 제목 + 설명 · '＋ 새 빠른 대화'(주). 단체방으로 가는 길은 왼쪽 목록 맨 위 전환 탭(TalkTabs, 12-07 대표 A안). 폰에서 대화를 열면 대화 막대가 대신한다 */}
       <header className={cn('flex shrink-0 flex-wrap items-center gap-3 px-4 pt-3 pb-2 md:px-6 md:pt-4', showDetail && 'max-md:hidden')}>
         <div className="min-w-0 flex-1 pl-1">
           <h1 className="m-0 text-[20px] leading-7 font-bold tracking-[-0.4px] md:text-[24px] md:leading-8">{t('talk.tab.quick')}</h1>
           <p className="text-muted-foreground m-0 text-[13px] leading-[18px] max-md:text-sm">{chats.length > TOOLS_MIN ? t('talk.quick.counts', { open: openCount, closed: closedCount }) : t('talk.quick.sub')}</p>
         </div>
-        {/* page-actions: PC 머리 버튼을 하나씩 유리(보조 = 흰 유리, 주 = 파란 유리)로 — 다른 페이지 머리와 같은 규칙(index.css). 막대 통째 판은 두지 않는다 */}
+        {/* page-actions: PC 머리 버튼을 하나씩 유리(주 = 파란 유리)로 — 다른 페이지 머리와 같은 규칙(index.css). 막대 통째 판은 두지 않는다 */}
         <div className="page-actions flex items-center gap-2">
-          <Button variant="secondary" onClick={openRoomsTab}>
-            <MessageSquareIcon />
-            {t('talk.tab.rooms')}
-          </Button>
           <Button onClick={() => openQuickStart()} className="max-md:hidden">
             <PlusIcon />
             {t('talk.quick.new')}
@@ -82,20 +76,19 @@ export function QuickChatPage({ staff }: { staff: Staff | undefined }) {
           </Button>
         </div>
       </header>
-      <div className={cn('grid min-h-0 flex-1 grid-cols-1 gap-4 min-[768px]:grid-cols-[minmax(260px,42%)_minmax(0,1fr)] md:px-4 md:pb-4 min-[1024px]:grid-cols-[320px_minmax(0,1fr)] lg:gap-6 lg:px-6 lg:pb-6 min-[1400px]:grid-cols-[320px_minmax(0,1fr)_240px]')}>
-        <QuickList current={staff} className={cn(showDetail && 'max-md:hidden')} onManage={() => setIsManageOpen(true)} isLoaded={isLoaded} />
-        <div className={cn('flex min-h-0 min-w-0 flex-col', !showDetail && 'max-md:hidden')}>
+      <div className={cn('grid min-h-0 flex-1 grid-cols-1 gap-4 @min-[680px]/quick:grid-cols-[minmax(260px,42%)_minmax(0,1fr)] md:px-4 md:pb-4 @min-[832px]/quick:grid-cols-[320px_minmax(0,1fr)] lg:gap-6 lg:px-6 lg:pb-6 @min-[1180px]/quick:grid-cols-[320px_minmax(0,1fr)_240px]')}>
+        <QuickList current={staff} className={cn(showDetail && 'max-md:hidden @max-[680px]/quick:hidden')} isLoaded={isLoaded} />
+        <div className={cn('flex min-h-0 min-w-0 flex-col', !showDetail && 'max-md:hidden @max-[680px]/quick:hidden')}>
           {!isLoaded ? <LoadingConv /> : staff ? <Conversation key={staff.id} staff={staff} /> : <StartPanel />}
         </div>
-        <QuickAside staff={staff} className="hidden min-[1400px]:flex" />
+        <QuickAside staff={staff} className="hidden @min-[1180px]/quick:flex" />
       </div>
-      <QuickManageDialog open={isManageOpen} onOpenChange={setIsManageOpen} />
     </div>
   )
 }
 
-/** 왼쪽 목록: 열린 대화 / 닫힌 대화 탭, 묶음 '답을 기다려요'·'최근', 찾기·AI 거르기(많을 때), 모두 보기(관리 창) */
-function QuickList({ current, className, onManage, isLoaded }: { current: Staff | undefined; className?: string; onManage: () => void; isLoaded: boolean }) {
+/** 왼쪽 목록: 열린 대화 / 닫힌 대화 탭, 묶음 '답을 기다려요'·'최근', 찾기·AI 거르기(많을 때). 모든 대화를 이 목록 안에서 스크롤한다. */
+function QuickList({ current, className, isLoaded }: { current: Staff | undefined; className?: string; isLoaded: boolean }) {
   const chats = useQuickChats()
   const openChatRoom = useOffice((s) => s.openChatRoom)
   const lastFrom = useLastFrom()
@@ -112,7 +105,6 @@ function QuickList({ current, className, onManage, isLoaded }: { current: Staff 
   const waiting = list.filter((s) => stateOf(s) === 'waiting')
   const recent = list.filter((s) => stateOf(s) !== 'waiting')
   const groups: [string, Staff[]][] = tab === 'open' ? [[t('talk.quick.groupWaiting', { count: waiting.length }), waiting], [t('talk.quick.groupRecent'), recent]] : [[t('talk.quick.groupRecent'), list]]
-  let left = ROWS_MAX
   const metaOf = (s: Staff) => {
     const st = stateOf(s)
     const last = lastFrom.get(quickRoomId(s.id))
@@ -124,7 +116,9 @@ function QuickList({ current, className, onManage, isLoaded }: { current: Staff 
   const nextEngine = () => setEngine((e) => (e === null ? 'claude' : e === 'claude' ? 'codex' : null))
   return (
     <Pane label={t('talk.tab.quick')} className={cn('flex min-h-0 flex-col max-md:mx-4 max-md:max-h-full max-md:self-start', className)}>
-      <div role="tablist" className="bg-fill mx-4 mt-4 flex w-max max-w-[calc(100%-2rem)] rounded-full p-[3px] max-md:p-0.5">
+      {/* 맨 위 '단체방 | 빠른 대화' 전환 탭 — 단체방 방 목록과 같은 자리·같은 부품 */}
+      <TalkTabs active="quick" />
+      <div role="tablist" aria-label={t('talk.quick.listTabs')} className="bg-fill mx-4 mt-3 flex w-max max-w-[calc(100%-2rem)] rounded-full p-[3px] max-md:p-0.5">
         {(['open', 'closed'] as const).map((k) => (
           <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={cn('flex h-10 items-center justify-center gap-1.5 rounded-full px-4 text-sm max-md:h-12 max-md:text-base', tab === k ? 'bg-surface font-semibold shadow-[0_3px_8px_rgba(0,0,0,.12),0_0_0_.5px_rgba(0,0,0,.04)]' : 'font-medium')}>
             {t(k === 'open' ? 'talk.quick.tabOpen' : 'talk.quick.tabClosed')}
@@ -167,14 +161,11 @@ function QuickList({ current, className, onManage, isLoaded }: { current: Staff 
           chats.length > 0 &&
           groups.map(([title, rows]) => {
             if (rows.length === 0) return null
-            const shown = rows.slice(0, Math.max(0, left))
-            left -= shown.length
-            if (shown.length === 0) return null
             return (
               <div key={title}>
                 <h2 className="m-0 px-4 pt-3 pb-1 text-[13px] leading-5 font-bold max-md:text-base">{title}</h2>
                 <div className="border-line border-t">
-                  {shown.map((s) => {
+                  {rows.map((s) => {
                     const st = stateOf(s)
                     const isSel = current?.id === s.id
                     return (
@@ -196,11 +187,6 @@ function QuickList({ current, className, onManage, isLoaded }: { current: Staff 
           })}
         {isLoaded && chats.length > 0 && list.length === 0 && <p className="text-muted-foreground px-4 py-4 text-sm">{q || engine ? t('talk.list.noMatch') : t(tab === 'open' ? 'talk.quick.noneOpen' : 'talk.quick.noneClosed')}</p>}
       </div>
-      {chats.length > 0 && (
-        <div className="border-line border-t px-4">
-          <MoreLink onClick={onManage}>{t('talk.quick.manageAll', { count: chats.length })}</MoreLink>
-        </div>
-      )}
     </Pane>
   )
 }
@@ -397,6 +383,21 @@ function Conversation({ staff: s }: { staff: Staff }) {
   // 폰 아래 고정 승인·반려: 기다리는 허락 요청 중 가장 먼저 온 것 (질문은 카드에서 답한다)
   const permit = s.approvals.find((a) => !a.questions)
   const foot = useFloatingFoot()
+  const [isDeleteOpen, setIsDeleteOpen] = useState(false)
+  const [isDeleting, setIsDeleting] = useState(false)
+  const remove = async () => {
+    setIsDeleting(true)
+    try {
+      await window.office.deleteQuickChat(s.id)
+      useOffice.getState().setChatRoom(null)
+      useChatView.setState({ isPhoneList: true })
+      setIsDeleteOpen(false)
+    } catch {
+      showToast({ kind: 'err', title: t('quick.deleteFailed') })
+    } finally {
+      setIsDeleting(false)
+    }
+  }
   return (
     <Pane label={title} className="flex min-h-0 flex-1 flex-col max-md:rounded-none max-md:shadow-none">
       {/* 폰에서 대화를 열면 아래 탭을 숨긴다 (PhoneShell — index.css .phone-shell:has([data-phone-room])) */}
@@ -407,13 +408,21 @@ function Conversation({ staff: s }: { staff: Staff }) {
           <ChevronLeftIcon className="size-6" />
         </Button>
         <h1 className="line-clamp-2 min-w-0 flex-1 text-[17px] leading-[22px] font-bold [overflow-wrap:anywhere]">{title}</h1>
-        {!s.quickClosedAt && (
+        {s.quickClosedAt ? (
+          <Button variant="ghost" size="icon" className="glass glass-btn size-12 shrink-0 rounded-full" onClick={() => setIsDeleteOpen(true)} aria-label={t('quick.delete')}>
+            <Trash2Icon className="size-5" />
+          </Button>
+        ) : (
           <Button variant="ghost" size="icon" className="glass glass-btn size-12 shrink-0 rounded-full" onClick={() => void closeChat(s)} aria-label={t('talk.quick.close')}>
             <XIcon className="size-5" />
           </Button>
         )}
       </div>
       <div className="border-line flex shrink-0 items-center gap-2.5 border-b px-4 py-3 max-md:hidden">
+        {/* 좁은 본문(한 칸)에서는 목록이 숨으니 ‹로 목록에 돌아간다 */}
+        <Button variant="ghost" size="icon" className="glass-field -ml-1 hidden shrink-0 @max-[680px]/quick:inline-flex" onClick={() => useChatView.setState({ isPhoneList: true })} aria-label={t('talk.backTo', { name: t('talk.tab.quick') })}>
+          <ChevronLeftIcon className="size-5" />
+        </Button>
         <QuickIcon size={32} />
         <div className="min-w-0 flex-1">
           <b className="block text-base leading-6 [overflow-wrap:anywhere]">
@@ -424,7 +433,11 @@ function Conversation({ staff: s }: { staff: Staff }) {
         <Button variant="ghost" className="glass-field px-4" disabled={!hasAnswer} onClick={() => void makeTask(s, messages)}>
           {t('talk.quick.toTask')}
         </Button>
-        {!s.quickClosedAt && (
+        {s.quickClosedAt ? (
+          <Button variant="ghost" size="icon" className="glass-field" onClick={() => setIsDeleteOpen(true)} aria-label={t('quick.delete')} title={t('quick.delete')}>
+            <Trash2Icon className="size-5" />
+          </Button>
+        ) : (
           <Button variant="ghost" size="icon" className="glass-field" onClick={() => void closeChat(s)} aria-label={t('talk.quick.close')} title={t('talk.quick.close')}>
             <XIcon className="size-5" />
           </Button>
@@ -439,6 +452,23 @@ function Conversation({ staff: s }: { staff: Staff }) {
           {permit && <QuickActBar key={permit.id} approvalId={permit.id} />}
         </div>
       </div>
+      <Dialog open={isDeleteOpen} onOpenChange={(open) => !isDeleting && setIsDeleteOpen(open)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{t('quick.delete')}</DialogTitle>
+            <DialogDescription className="whitespace-pre-line">{t('quick.confirmDelete', { title })}</DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="outline" disabled={isDeleting} onClick={() => setIsDeleteOpen(false)}>
+              {t('common.cancel')}
+            </Button>
+            <Button variant="destructive" disabled={isDeleting} onClick={() => void remove()}>
+              <Trash2Icon />
+              {isDeleting ? t('approval.processing') : t('quick.delete')}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </Pane>
   )
 }
@@ -529,7 +559,7 @@ function QuickFoot({ staff: s, state, lastTs, longAnswer, onTask, onKnow, hasAns
   )
 }
 
-/** 빠른 대화 입력 줄: ＋(첨부) · 글(자리표시에 키 안내) · 보내기. 전달 방식은 없다(일하는 중이면 끝나면 전달). 닫힌 대화도 보내면 다시 열린다 */
+/** 빠른 대화 입력 줄: ＋(첨부) · 글(자리표시에 키 안내) · 보내기. 전달 방식은 없다(일하는 중이면 끝나면 보내기). 닫힌 대화도 보내면 다시 열린다 */
 function QuickComposer({ staff: s, onSend, hasActBar }: { staff: Staff; onSend: ReturnType<typeof usePendingSends>['send']; hasActBar: boolean }) {
   const room = quickRoomId(s.id)
   const [draft, setDraft] = useDraft(`chat:${room}:draft`, '')

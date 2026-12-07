@@ -1,14 +1,15 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { ChevronLeftIcon, FileCode2Icon, FileTextIcon, MessageSquareIcon, XIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { ArtifactViewer } from '@/components/artifact-viewer'
 import { openImageViewer, type ViewerItem, type ViewerList } from '@/components/image-viewer'
+import { useLoadOlderOnTop } from '@/components/useLoadOlderOnTop'
 import { cn } from '@/lib/utils'
 import { useOffice } from '@/store'
 import { roomKey } from '@shared/chatUnread'
 import { attachmentUrl, isImageAttachment, type ArtifactRef } from '@shared/types'
 import { fmtDate, t } from '@shared/i18n'
-import { Pane } from './talkKit'
+import { LoadingNote, Pane } from './talkKit'
 
 // 12-06 5단계 A안: 대화방 사진·결과물 모음 칸. 방에 올라온 사진(최신이 위, 격자)과 결과물(목록)을 모으고,
 // 사진을 누르면 이 방 사진끼리 이전·다음으로 넘기며 '원래 메시지로 가기'로 그 말풍선에 간다.
@@ -41,20 +42,20 @@ export function useRoomMedia(room: string | undefined, onGoto: (messageId: numbe
   }, [chat, staff, room, place, onGoto])
 }
 
-type Tab = 'all' | 'photos' | 'results'
+type Tab = 'photos' | 'results'
 
-export function RoomMediaPanel({ media, roomName, older, onGoto, onClose, className }: { media: { photos: ViewerList; results: RoomResult[] }; roomName: string; older: { count: number; isBusy: boolean; loadMore: () => void }; onGoto: (messageId: number) => void; onClose: () => void; className?: string }) {
-  const [tab, setTab] = useState<Tab>('all')
+export function RoomMediaPanel({ media, roomName, older, onGoto, onClose, className }: { media: { photos: ViewerList; results: RoomResult[] }; roomName: string; older: { count: number; loadMore: (onBefore: () => void) => Promise<void> }; onGoto: (messageId: number) => void; onClose: () => void; className?: string }) {
+  const [tab, setTab] = useState<Tab>('photos')
   const [opened, setOpened] = useState<ArtifactRef | null>(null)
   const photos = media.photos.items
   const results = media.results
+  // 이 방은 최근 대화만 불러와 있다 — 최신이 위라 바닥 가까이 내리면 더 오래된 대화를 저절로 불러오고, 그 안의 사진·결과물이 여기 모인다
+  const scrollRef = useRef<HTMLDivElement>(null)
+  const olderLoad = useLoadOlderOnTop(scrollRef, { hasMore: older.count > 0, load: older.loadMore, edge: 'bottom', contentKey: photos.length + results.length })
   const tabs: { id: Tab; label: string }[] = [
-    { id: 'all', label: t('media.all') },
     { id: 'photos', label: `${t('media.photos')} ${photos.length}` },
     { id: 'results', label: `${t('media.results')} ${results.length}` },
   ]
-  const showPhotos = tab !== 'results'
-  const showResults = tab !== 'photos'
   return (
     <Pane as="aside" label={t('media.button')} className={cn('flex min-h-0 flex-col', className)}>
       {/* 머리: (폰) ‹ 대화로 · 사진·결과물 / 방 이름 · ✕ */}
@@ -77,10 +78,9 @@ export function RoomMediaPanel({ media, roomName, older, onGoto, onClose, classN
           </button>
         ))}
       </div>
-      <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 pb-4">
-        {showPhotos && (
+      <div ref={scrollRef} onScroll={olderLoad.maybeLoadOlder} className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 pb-4">
+        {tab === 'photos' && (
           <section aria-label={t('media.photos')}>
-            {tab === 'all' && <Head label={t('media.photos')} count={photos.length} />}
             {photos.length === 0 ? (
               <p className="text-muted-foreground m-0 py-3 text-sm">{t('media.emptyPhotos')}</p>
             ) : (
@@ -98,9 +98,8 @@ export function RoomMediaPanel({ media, roomName, older, onGoto, onClose, classN
             )}
           </section>
         )}
-        {showResults && (
+        {tab === 'results' && (
           <section aria-label={t('media.results')}>
-            {tab === 'all' && <Head label={t('media.results')} count={results.length} />}
             {results.length === 0 ? (
               <p className="text-muted-foreground m-0 py-3 text-sm">{t('media.emptyResults')}</p>
             ) : (
@@ -130,23 +129,10 @@ export function RoomMediaPanel({ media, roomName, older, onGoto, onClose, classN
             )}
           </section>
         )}
-        {/* 이 방은 최근 대화만 불러와 있다 — 더 오래된 대화를 불러오면 그 안의 사진·결과물도 여기 모인다 */}
-        {older.count > 0 && (
-          <button type="button" disabled={older.isBusy} onClick={older.loadMore} className="text-primary self-start py-1 text-[13px] font-semibold hover:underline disabled:opacity-60 max-md:min-h-12 max-md:text-sm">
-            {older.isBusy ? t('talk.older.loading') : t('media.older')}
-          </button>
-        )}
+        {olderLoad.state === 'loading' && <LoadingNote text={t('talk.older.loading')} className="py-1 text-xs max-md:text-sm" />}
         <p className="text-muted-foreground m-0 text-xs max-md:text-sm">{t('media.note')}</p>
       </div>
       <ArtifactViewer artifact={opened} onClose={() => setOpened(null)} />
     </Pane>
-  )
-}
-
-function Head({ label, count }: { label: string; count: number }) {
-  return (
-    <h3 className="m-0 mb-2 text-[13px] leading-5 font-bold max-md:text-[15px]">
-      {label} <span className="text-muted-foreground font-semibold">{count}</span>
-    </h3>
   )
 }

@@ -16,7 +16,6 @@ export default {
   'v2staff.back': { ko: '뒤로', en: 'Back', ja: '戻る', zh: '返回' },
   // 탭
   'v2staff.tab.adv': { ko: '고급', en: 'Advanced', ja: '詳細', zh: '高级' },
-  'v2staff.tab.advMenu': { ko: '도구·바뀐 파일', en: 'Tools · Changed files', ja: 'ツール・変更ファイル', zh: '工具·改动的文件' },
   // ⋯ 메뉴
   'v2staff.menu.manual': { ko: '매뉴얼대로 일 시키기', en: 'Assign with a manual', ja: 'マニュアルどおりに頼む', zh: '按手册安排工作' },
   'v2staff.menu.onlyTalk': { ko: '지시·보고만 보기', en: 'Orders and reports only', ja: '指示・報告だけ表示', zh: '只看指令和汇报' },
@@ -66,6 +65,7 @@ export default {
   'v2staff.run.approval': { ko: '결재 기다림', en: 'Waiting for approval', ja: '決裁待ち', zh: '等待审批' },
   'v2staff.run.error': { ko: '문제로 멈춤', en: 'Stopped by a problem', ja: '問題で停止', zh: '因问题停止' },
   'v2staff.run.netWait': { ko: '인터넷 연결 기다림', en: 'Waiting for internet', ja: 'ネット接続待ち', zh: '等待网络连接' },
+  'v2staff.run.todayDone': { ko: '오늘 끝낸 일 {n}', en: '{n} done today', ja: '今日終えた仕事 {n}', zh: '今天完成 {n}' },
   'v2staff.run.latest': { ko: '최근 {time}', en: 'last {time}', ja: '最新 {time}', zh: '最近 {time}' },
   'v2staff.run.stop': { ko: '멈추기', en: 'Stop', ja: '止める', zh: '停止' },
   'v2staff.run.stopTitle': { ko: '하던 일을 멈춰요. 진행 중이던 업무 카드는 할 일로 돌아가요', en: 'Stops the current work. The in-progress task card goes back to To do', ja: '作業を止めます。進行中だった業務カードは「やること」に戻ります', zh: '停止当前工作。进行中的任务卡会回到待办' },
@@ -150,12 +150,6 @@ export default {
   'v2staff.appr.yesterday': { ko: '어제 {time}', en: 'Yesterday {time}', ja: '昨日 {time}', zh: '昨天 {time}' },
   'v2staff.appr.command': { ko: '원래 명령', en: 'Original command', ja: '元のコマンド', zh: '原始命令' },
   // 지금 하는 일 칸 (넓은 패널)
-  'v2staff.aside.now': { ko: '{name} · 지금 하는 일', en: '{name} · Working on', ja: '{name} · 今の仕事', zh: '{name} · 当前工作' },
   'v2staff.aside.idle': { ko: '쉬는 중 · 맡은 일 없음', en: 'Resting · nothing assigned', ja: '休憩中 · 担当なし', zh: '休息中 · 没有分配的工作' },
   'v2staff.aside.step': { ko: '{done}/{total}단계', en: 'Step {done}/{total}', ja: '{done}/{total}段階', zh: '第 {done}/{total} 步' },
-  'v2staff.aside.stuck': { ko: '{title} · {done}/{total}단계에서 멈춤', en: '{title} · paused at step {done}/{total}', ja: '{title} · {done}/{total}段階で停止', zh: '{title} · 停在第 {done}/{total} 步' },
-  'v2staff.aside.waitApproval': { ko: '{title} 승인 기다림 · {time}', en: 'Waiting for approval: {title} · {time}', ja: '{title} の承認待ち · {time}', zh: '等待批准：{title} · {time}' },
-  'v2staff.aside.today': { ko: '오늘', en: 'Today', ja: '今日', zh: '今天' },
-  'v2staff.aside.doneCount': { ko: '끝낸 일 {n}건', en: '{n} tasks done', ja: '終えた仕事 {n}件', zh: '完成 {n} 项' },
-  'v2staff.aside.results': { ko: '보고·결과물', en: 'Reports & results', ja: '報告・成果物', zh: '汇报·成果' },
 } satisfies Record<string, { ko: string; en: string; ja: string; zh: string }>

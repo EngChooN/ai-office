@@ -9,6 +9,7 @@ import { IS_REMOTE_SCREEN } from '@/shell'
 import type { Lab, Team } from '@shared/types'
 import type { ChatRoomInfo } from '@shared/chatRooms'
 import { t } from '@shared/i18n'
+import { useRoomPeople } from './chatRoomHooks'
 
 // 단체방 '⋯ 방 설정' (시안 chat.js chat-rh) — 예전 ⓘ 방 설명·함께 있는 팀·프로젝트·🗑 지우기를 한곳에.
 // 지우기는 앱 확인 창(대화 기록은 남는다), 실패는 알림. 대화 기록 저장(.md)은 PC에서만, 회의·비서 입구도 여기(폰 위 막대에서 빠진 것)
@@ -65,7 +66,14 @@ async function saveLog(room: string | null) {
 /** 방 머리 오른쪽 '⋯ 방 설정' */
 export function RoomSettingsMenu({ room, description }: { room: RoomInfo | undefined; description: string }) {
   const setView = useOffice((s) => s.setView)
+  const setMeetingPreset = useOffice((s) => s.setMeetingPreset)
   const [isDeleteOpen, setIsDeleteOpen] = useState(false)
+  // 팀 방·랩 방·단체방: 이 방 멤버를 참석자로 미리 고른 새 회의 폼을 연다 (12-07 대표 9번, OrgPage '팀 회의'와 같은 preset 경로). 전체 방은 회의 화면만
+  const people = useRoomPeople(room)
+  const openMeeting = () => {
+    if (room) setMeetingPreset({ topic: t('talk.room.meetingTopic', { name: room.name }), participantIds: people.map((s) => s.id) })
+    setView('meeting')
+  }
   return (
     <>
       <PopMenu opens="down" icon={<MoreHorizontalIcon className="size-5" />} label={t('talk.room.settings')} buttonClassName="size-10 max-md:size-12">
@@ -91,8 +99,8 @@ export function RoomSettingsMenu({ room, description }: { room: RoomInfo | undef
                   {t('talk.room.saveLog')}
                 </PopMenuItem>
               )}
-              <PopMenuItem icon={<PresentationIcon />} onClick={() => (close(), setView('meeting'))}>
-                {t('talk.room.meeting')}
+              <PopMenuItem icon={<PresentationIcon />} onClick={() => (close(), openMeeting())}>
+                {t(room ? 'talk.room.meetingWithMembers' : 'talk.room.meeting')}
               </PopMenuItem>
               <PopMenuItem icon={<SparklesIcon />} onClick={() => (close(), setView('secretary'))}>
                 {t('talk.room.secretary')}
