@@ -136,7 +136,8 @@ export function Dashboard() {
                 <div className="phone:overflow-x-auto phone:-mt-1 phone:pt-1 phone:[scrollbar-width:none] px-4 pb-3">
                   <Segmented<StaffStatusFilter>
                     aria-label={t('v3staff.filter.status')}
-                    // 목록 칸이 좁아(약 290) '전체·일하는 중·쉬는 중' 세 칸이 들어가게 여백·간격을 줄인다. 더 많으면 막대 안에서 밀어 본다
+                    // 아래 찾기 칸과 같은 폭으로 꽉 채우고 칸을 나눠 쓴다 (12-07 대표 지적). 목록 칸이 좁아(약 290) 세 칸이 들어가게 여백·간격을 줄이고, 더 많으면 막대 안에서 밀어 본다
+                    block
                     itemClassName="gap-1 px-3"
                     value={filter.status}
                     onValueChange={(status) => update({ status })}

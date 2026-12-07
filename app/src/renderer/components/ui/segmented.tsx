@@ -117,7 +117,8 @@ function Segmented<T extends string>({ value, onValueChange, options, role = 'gr
             disabled={o.disabled}
             onClick={() => onValueChange(o.value)}
             onKeyDown={(e) => onKeyDown(e, i)}
-            className={cn(itemClass, isPills ? (isOn ? pillsOnClass : pillsOffClass) : isOn ? itemOnClass : itemOffClass, block && 'flex-1', itemClassName)}
+            // 꽉 채울 때도 칸은 글자보다 좁아지지 않는다 — 폰 min-w-12가 먹으면 글자끼리 겹친다. 넘치면 막대 안에서 밀어 본다
+            className={cn(itemClass, isPills ? (isOn ? pillsOnClass : pillsOffClass) : isOn ? itemOnClass : itemOffClass, block && 'flex-1 min-w-fit phone:min-w-fit', itemClassName)}
           >
             {o.label}
           </button>
