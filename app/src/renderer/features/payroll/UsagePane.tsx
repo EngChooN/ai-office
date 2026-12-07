@@ -76,8 +76,9 @@ export function UsagePane({ slip, periodLabel }: { slip: Payslip; periodLabel: s
   return (
     <Pane>
       <SectionHead title={t('v3pay.usage.title')} n={fmtNumber(slip.rows.length)} note={t('v3pay.usage.note', { period: periodLabel, sort: t(`v3pay.sort.${sort}`) })} />
+      {/* 제목 글줄과 조작 줄 사이 16 = 제목 아래 4 + 위 12 (12-07 직원 목록과 같게) */}
       {isTools && (
-        <div className="flex min-w-0 flex-wrap items-center gap-2 px-4 pt-1 pb-2">
+        <div className="flex min-w-0 flex-wrap items-center gap-2 px-4 pt-3 pb-2">
           <div className="relative min-w-0 max-w-[280px] flex-[1_1_200px] phone:max-w-none">
             <SearchIcon aria-hidden className="text-muted-foreground pointer-events-none absolute top-1/2 left-4 size-4 -translate-y-1/2" />
             <Input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('v3pay.search')} aria-label={t('v3pay.search')} className="h-10 pl-10" />

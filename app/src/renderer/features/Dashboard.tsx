@@ -130,10 +130,12 @@ export function Dashboard() {
               <Pane>
                 <div className="flex flex-wrap items-baseline justify-between gap-2 pr-4">
                   <SectionHead title={t('v3staff.list.title')} n={staff.length} />
-                  {doneToday > 0 && <MoreLink onClick={() => setView('report')}>{t('v3staff.list.doneToday', { n: fmtNumber(doneToday) })}</MoreLink>}
+                  {/* 링크(높이 36·폰 48)가 제목 줄 아래로 삐져 줄 높이를 늘리지 않게 아래 여백을 당긴다 — 링크가 있든 없든 제목~막대 16 (12-07 대표 결정). relative = 당긴 만큼도 눌리게 */}
+                  {doneToday > 0 && <MoreLink className="relative -mb-3" onClick={() => setView('report')}>{t('v3staff.list.doneToday', { n: fmtNumber(doneToday) })}</MoreLink>}
                 </div>
-                {/* 요약 줄 = 상태 하나만 고르기라 Segmented (25절). 폰은 꺾지 않고 한 줄 (넘치면 가로로 밀어 본다) */}
-                <div className="phone:overflow-x-auto phone:-mt-1 phone:pt-1 phone:[scrollbar-width:none] px-4 pb-3">
+                {/* 요약 줄 = 상태 하나만 고르기라 Segmented (25절). 폰은 꺾지 않고 한 줄 (넘치면 가로로 밀어 본다).
+                    제목 글줄과 막대 사이 16 = 제목 아래 4 + 위 12 (12-07 대표 결정, directions §6 카드 안 16) */}
+                <div className="phone:overflow-x-auto phone:[scrollbar-width:none] px-4 pt-3 pb-3">
                   <Segmented<StaffStatusFilter>
                     aria-label={t('v3staff.filter.status')}
                     // 아래 찾기 칸과 같은 폭으로 꽉 채우고 칸을 나눠 쓴다 (12-07 대표 지적). 목록 칸이 좁아(약 290) 세 칸이 들어가게 여백·간격을 줄이고, 더 많으면 막대 안에서 밀어 본다
