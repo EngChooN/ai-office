@@ -228,7 +228,7 @@ export function CoachTour({ isOpen, onClose }: { isOpen: boolean; onClose: () =>
         role="dialog"
         aria-modal
         aria-label={t('v3onb.tour.label')}
-        className="fixed flex flex-col gap-2.5 overflow-y-auto rounded-(--r-card) bg-(--surface) p-4 shadow-(--shadow-win) transition-all duration-300 motion-reduce:transition-none"
+        className="fixed flex flex-col gap-2.5 overflow-y-auto rounded-(--r-card) glass-panel p-4 shadow-(--shadow-win) transition-all duration-300 motion-reduce:transition-none"
         style={{ ...tip, maxHeight: view.h - TIP_MARGIN * 2 }}
       >
         {/* 장 표시: 지난 장·지금 장은 파랑, 남은 장은 회색 + 'n/6장 · 지금 화면' */}

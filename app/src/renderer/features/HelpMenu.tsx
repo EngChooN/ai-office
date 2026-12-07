@@ -10,6 +10,7 @@ import { EXIT_MS, useExit } from '@/lib/motion'
 import { showToast } from '@/lib/toast'
 import { useOffice, useWorkMode } from '@/store'
 import { hasDoneFirstTask } from '@/lib/firstTaskDone'
+import { useTallSheet } from '@/components/use-tall-sheet'
 import type { TutorialScenario } from '@shared/tutorial'
 import { t } from '@shared/i18n'
 import { DuoIcon, IconText } from '@/components/duo-icon'
@@ -85,6 +86,9 @@ function HelpDrawerBody({ state, onClose, onFeedback }: { state: 'open' | 'close
     void window.office.updateSettings({ seenHints: [], isHintsOff: false })
     showToast(t('helpMenu.hintsResetToast'))
   })
+  // 서랍 판은 진한 유리(45절 ④), 폰 시트가 화면 70% 이상이면 더 불투명
+  const [drawerEl, setDrawerEl] = useState<HTMLDivElement | null>(null)
+  useTallSheet(drawerEl)
   // 시안 dlg-system · help: 줄은 얼굴(아이콘) · 제목 + 보조 줄 · 오른쪽 표시, PC 44 / 폰 48 높이, 폰 글자 16
   const row = 'hover:bg-(--fill) focus-visible:outline-(--focus) phone:min-h-12 phone:text-base flex min-h-11 w-full min-w-0 items-center gap-3 rounded-(--r-in) px-2.5 py-2 text-left text-sm leading-5 outline-none focus-visible:outline-3 focus-visible:outline-solid'
   const sub = 'text-muted-foreground phone:text-base block text-xs leading-[18px]'
@@ -98,11 +102,12 @@ function HelpDrawerBody({ state, onClose, onFeedback }: { state: 'open' | 'close
         role="dialog"
         aria-modal
         aria-label={t('helpMenu.open')}
+        ref={setDrawerEl}
         data-help-drawer
         data-state={state}
         onPointerDown={(e) => e.stopPropagation()}
         // PC는 오른쪽 서랍, 폰은 아래에서 올라오는 시트(위쪽 모서리 --r-card · 맨 위 손잡이)
-        className="mo-drawer phone:top-auto phone:left-0 phone:w-full phone:max-h-[85%] phone:rounded-t-(--r-card) phone:rounded-b-none phone:px-4 phone:pt-[25px] phone:pb-[max(16px,env(safe-area-inset-bottom))] absolute top-0 right-0 bottom-0 flex w-[340px] max-w-full flex-col gap-4 overflow-y-auto bg-(--surface) p-4 shadow-(--shadow-win)"
+        className="mo-drawer phone:top-auto phone:left-0 phone:w-full phone:max-h-[85%] phone:rounded-t-(--r-card) phone:rounded-b-none phone:px-4 phone:pt-[25px] phone:pb-[max(16px,env(safe-area-inset-bottom))] absolute top-0 right-0 bottom-0 flex w-[340px] max-w-full flex-col gap-4 overflow-y-auto glass-panel p-4 shadow-(--shadow-win)"
       >
         <div aria-hidden className="phone:block absolute top-2 left-1/2 hidden h-[5px] w-9 -translate-x-1/2 rounded-[3px] bg-(--grabber)" />
         <div className="flex items-center justify-between gap-2 pl-2.5">

@@ -960,6 +960,32 @@ html[data-input='key'] [data-slot='segmented'] > button:focus-visible { outline:
   .glass:is(.glass-btn, .glass-lg)::before, .glass-field, .glass-menu { background: var(--glass-solid); }
 }
 
+/* ===== ④ 큰 판 진한 유리(.glass-panel, 45절 12-07 대표 결정) — 확인 창·작업 창·도움말 서랍·좁은 창 직원 패널·꾸미기 폰 판·첫 실행 안내·둘러보기·연습 안내 =====
+   .glass(::before 층)는 판 안이 스크롤되면 바탕이 같이 밀려서, 큰 판은 판 자체에 바탕·흐림을 준다. 판 안 카드·버튼은 내용층 그대로(유리 위 유리 금지).
+   덮개는 --overlay-bg(36%) 그대로. 폰 시트가 화면의 70% 이상이면 data-tall(useTallSheet)로 더 불투명(애플 반 시트 → 전체 높이).
+   판 안 바닥 줄·그러데이션은 --panel-bg를 따라 판과 이어 보이게. 폰 전체 화면·PC 옆 칸은 panel-opaque로 불투명.
+   밝은 화면은 덮개(36%) 위라 --glass-bg-strong(.8)이면 판이 회색빛이 돼 회색 단추 위 파란 글자가 4.5 아래(취소 4.1)로 떨어진다(12-07 측정, .9도 4.43) → 판 전용 .94(4.5 이상) */
+:root { --glass-bg-panel: rgba(255,255,255,.94); --glass-bg-tall: rgba(255,255,255,.97); }
+[data-mode='dark'] { --glass-bg-panel: var(--glass-bg-strong); --glass-bg-tall: rgba(30,33,41,.97); }
+@layer components {
+  .glass-panel {
+    --panel-bg: var(--glass-bg-panel);
+    --panel-blur: blur(24px) saturate(1.8);
+    background: var(--panel-bg);
+    -webkit-backdrop-filter: var(--panel-blur);
+    backdrop-filter: var(--panel-blur);
+  }
+  .glass-panel[data-tall] { --panel-bg: var(--glass-bg-tall); }
+  @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+    .glass-panel { --panel-bg: var(--panel-solid, var(--glass-solid)); background: var(--panel-solid, var(--glass-solid)); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  }
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .glass-panel { --panel-bg: var(--panel-solid, var(--glass-solid)); background: var(--panel-solid, var(--glass-solid)); }
+  }
+}
+@utility panel-opaque { --panel-bg: var(--surface); --panel-solid: var(--surface); --panel-blur: none; }
+@utility panel-glass { --panel-bg: var(--glass-bg-panel); --panel-solid: var(--glass-solid); --panel-blur: blur(24px) saturate(1.8); }
+
 /* ===== 선택칸·스위치 유리 (12-06 대표 지시, 25절 예외: 설정 카드 안에서도 유리) =====
    선택칸(ui/select .glass-select) = 입력칸과 같은 B안 유리 알약 + 꺾쇠. 펼친 목록은 OS 기본.
    스위치(ui/switch .lg-switch) = 꺼짐은 안으로 들어간 유리 홈, 켜짐은 파란 유리 채움. 손잡이(.lg-knob)는 흰 유리 광택,

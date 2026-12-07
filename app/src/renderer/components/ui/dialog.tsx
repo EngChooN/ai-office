@@ -3,6 +3,7 @@ import * as DialogPrimitive from '@radix-ui/react-dialog'
 import { XIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { t } from '@shared/i18n'
+import { useTallSheet } from '@/components/use-tall-sheet'
 
 const Dialog = DialogPrimitive.Root
 const DialogTrigger = DialogPrimitive.Trigger
@@ -12,15 +13,27 @@ const DialogClose = DialogPrimitive.Close
  *  폰은 아래에서 올라오는 시트(위쪽만 둥글게, 최대 92%, 맨 위 손잡이).
  *  열고 닫을 때: PC는 가운데서 92→100%, 폰은 아래에서 올라옴 (index.css .mo-dialog — bottom은 키보드 몫이라 transform만).
  *  옆·아래 여백은 --dlg-px·--dlg-pb로 둔다 — 버튼 줄(DialogFooter)이 같은 값만큼 밖으로 나가 창 아래에 붙어 있게 */
-function DialogContent({ className, children, isPhoneCloseHidden, ...props }: React.ComponentProps<typeof DialogPrimitive.Content> & { /** 폰에서 오른쪽 위 ×를 숨긴다 — 아래에 '닫기' 버튼이 따로 있는 시트 (시안 R.win은 × 없음) */ isPhoneCloseHidden?: boolean }) {
+function DialogContent({ className, children, isPhoneCloseHidden, ref, ...props }: React.ComponentProps<typeof DialogPrimitive.Content> & { /** 폰에서 오른쪽 위 ×를 숨긴다 — 아래에 '닫기' 버튼이 따로 있는 시트 (시안 R.win은 × 없음) */ isPhoneCloseHidden?: boolean }) {
+  // 판은 진한 유리(45절 ④). 폰 시트가 화면 70% 이상이면 더 불투명
+  const [el, setEl] = React.useState<HTMLDivElement | null>(null)
+  useTallSheet(el)
+  const setRef = React.useCallback(
+    (node: HTMLDivElement | null) => {
+      setEl(node)
+      if (typeof ref === 'function') ref(node)
+      else if (ref) ref.current = node
+    },
+    [ref],
+  )
   return (
     <DialogPrimitive.Portal>
       <DialogPrimitive.Overlay className="mo-overlay fixed inset-0 z-50 bg-overlay" />
       <DialogPrimitive.Content
+        ref={setRef}
         data-slot="dialog"
         className={cn(
           // grid-cols-1: 칸이 긴 한 줄 글(오류 기록 등)만큼 넓어져 가로 스크롤이 생기지 않게 창 폭에 맞춘다
-          'mo-dialog bg-(--surface) text-foreground fixed top-1/2 left-1/2 z-50 grid max-h-[85vh] w-full max-w-[min(560px,calc(100vw-32px))] -translate-x-1/2 -translate-y-1/2 grid-cols-1 gap-4 overflow-y-auto rounded-(--r-card) border-0 px-(--dlg-px) pt-6 pb-(--dlg-pb) shadow-(--shadow-win) outline-none [--dlg-pb:1.5rem] [--dlg-px:1.5rem]',
+          'mo-dialog glass-panel text-foreground fixed top-1/2 left-1/2 z-50 grid max-h-[85vh] w-full max-w-[min(560px,calc(100vw-32px))] -translate-x-1/2 -translate-y-1/2 grid-cols-1 gap-4 overflow-y-auto rounded-(--r-card) border-0 px-(--dlg-px) pt-6 pb-(--dlg-pb) shadow-(--shadow-win) outline-none [--dlg-pb:1.5rem] [--dlg-px:1.5rem]',
           // 휴대폰 앱(태블릿 배치): 키보드가 덮지 않게 키보드 위 영역의 가운데에
           'mobile:top-[calc((100%-var(--ime,0px))/2)] mobile:max-h-[calc(85dvh-var(--ime,0px))]',
           // 폰: 아래에서 올라오는 시트 (내용·버튼은 그대로), 키보드가 열리면 그 위로. 위 여백 25 = 손잡이(8+5+12)

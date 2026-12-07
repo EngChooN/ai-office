@@ -34,9 +34,9 @@ const thumbOf = (itemId: string) => {
   return thumbs.get(itemId)!
 }
 
-/** PC는 오른쪽 칸 카드, 폰은 화면 아래에서 올라오는 판 */
+/** PC는 오른쪽 칸 카드(불투명), 폰은 화면 아래에서 올라오는 판(진한 유리, 45절 ④) */
 const PANEL =
-  'bg-(--surface) text-foreground shadow-(--shadow-card) phone:fixed phone:inset-x-0 phone:bottom-0 phone:z-40 phone:max-h-[55vh] phone:rounded-b-none phone:pb-[env(safe-area-inset-bottom)] phone:shadow-[0_-8px_24px_rgba(0,0,0,.18)] flex max-h-[min(78vh,720px)] w-full min-w-0 flex-col overflow-hidden rounded-(--r-card)'
+  'glass-panel panel-opaque phone:panel-glass text-foreground shadow-(--shadow-card) phone:fixed phone:inset-x-0 phone:bottom-0 phone:z-40 phone:max-h-[55vh] phone:rounded-b-none phone:pb-[env(safe-area-inset-bottom)] phone:shadow-[0_-8px_24px_rgba(0,0,0,.18)] flex max-h-[min(78vh,720px)] w-full min-w-0 flex-col overflow-hidden rounded-(--r-card)'
 
 export function DecorDrawer() {
   const shop = useOffice((s) => s.shop)

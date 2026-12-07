@@ -940,7 +940,8 @@ function PanelBody({ staff, width, onResize }: { staff: Staff; width: number; on
       data-staff-panel
       style={{ width }}
       className={cn(
-        'bg-card @container/panel phone:fixed',
+        // 판: 옆 칸·폰 전체 화면은 불투명, 좁은 창(compact)에서 본문 위에 겹칠 때만 진한 유리 (45절 ④)
+        'glass-panel panel-opaque compact:panel-glass @container/panel phone:fixed',
         // 폰 도구 쪽 탭: 시안 바탕(연한 회색 + 빛)이라 흰 카드가 떠 보인다
         'phone:inset-0 phone:bottom-[var(--ime,0px)] phone:h-auto phone:z-40 phone:w-full! phone:border-l-0 phone:pr-[env(safe-area-inset-right)] phone:pl-[env(safe-area-inset-left)] short:overflow-y-auto compact:absolute compact:inset-y-0 compact:right-0 compact:z-30 compact:max-w-[calc(100%-3rem)] compact:shadow-(--shadow-dialog) split:flex-row relative flex h-full min-h-0 shrink-0 flex-col overflow-hidden border-l',
         isToolsLook && 'phone:bg-background phone:[background-image:var(--page-glow)]',

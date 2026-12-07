@@ -208,7 +208,7 @@ export function TutorialGuide() {
         role="dialog"
         aria-label={t('v3onb.practice.label')}
         className={cn(
-          'fixed z-[85] flex flex-col gap-2 overflow-y-auto rounded-(--r-card) border-2 border-primary bg-(--surface) px-4 py-3 shadow-(--shadow-win) transition-all duration-300 motion-reduce:transition-none',
+          'fixed z-[85] flex flex-col gap-2 overflow-y-auto rounded-(--r-card) border-2 border-primary glass-panel px-4 py-3 shadow-(--shadow-win) transition-all duration-300 motion-reduce:transition-none',
           tip ? 'top-(--tip-top) left-(--tip-left) w-(--tip-w)' : 'bottom-4 left-1/2 w-[min(400px,calc(100vw-24px))] -translate-x-1/2',
           'phone:top-auto phone:bottom-[calc(98px+env(safe-area-inset-bottom,0px))] phone:left-1/2 phone:w-[min(400px,calc(100vw-24px))] phone:-translate-x-1/2',
         )}

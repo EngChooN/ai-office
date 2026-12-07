@@ -68,7 +68,8 @@ export function WorkDialog({
           size === 'wide' && 'max-w-[min(800px,calc(100vw-32px))]',
           size === 'viewer' && 'h-[85vh] max-w-[min(1100px,calc(100vw-32px))]',
           size === 'confirm' && 'max-w-[min(560px,calc(100vw-32px))]',
-          isFull && 'phone:h-dvh phone:max-h-dvh phone:rounded-none phone:[&>div:first-child]:hidden',
+          // 폰 꽉 찬 창은 전체 화면 판이라 불투명 (45절 ④)
+          isFull && 'phone:h-dvh phone:max-h-dvh phone:rounded-none phone:[&>div:first-child]:hidden phone:panel-opaque',
         )}
       >
         <div className={cn('flex shrink-0 flex-col gap-2 px-6 pt-6 pr-14 phone:px-4 phone:pt-[25px] phone:pr-14', isFull && 'phone:pt-4')}>
@@ -80,7 +81,7 @@ export function WorkDialog({
         <div ref={setBodyEl} className="relative min-h-0 flex-1 overflow-y-auto">
           <div className={cn('flex flex-col gap-4 px-6 pt-4 pb-5 phone:px-4', bodyClassName)}>{children}</div>
           {hasMore && (
-            <div aria-hidden className="pointer-events-none sticky bottom-0 hidden bg-gradient-to-b from-transparent to-(--surface) to-45% px-4 pt-7 pb-2 text-center text-base leading-6 font-semibold text-muted-foreground phone:block">
+            <div aria-hidden className="pointer-events-none sticky bottom-0 hidden bg-gradient-to-b from-transparent to-(--panel-bg,var(--surface)) to-45% px-4 pt-7 pb-2 text-center text-base leading-6 font-semibold text-muted-foreground phone:block">
               <ArrowDownIcon className="mr-1 inline size-4 align-[-2px]" />
               {t('wk.card.cue')}
             </div>
