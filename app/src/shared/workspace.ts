@@ -263,6 +263,7 @@ export const METHOD_ACCESS: Record<OfficeMethod, MethodAccess> = {
   reviewRun: 'write',
   stopRun: 'write',
   retryRun: 'write',
+  retryFailed: 'write',
   remoteStatus: 'read',
   setRemoteEnabled: 'write',
   regenerateRemoteQr: 'write',

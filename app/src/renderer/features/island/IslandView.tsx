@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
-import { CheckIcon, ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon, ChevronUpIcon, ExternalLinkIcon, GaugeIcon, LockIcon, MessageCircleIcon, PauseIcon, Undo2Icon, XIcon } from 'lucide-react'
+import { CheckIcon, ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon, ChevronUpIcon, ExternalLinkIcon, GaugeIcon, LockIcon, MessageCircleIcon, PauseIcon, RotateCwIcon, Undo2Icon, XIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { getLang, t } from '@shared/i18n'
 import { approvalHeadline } from '@shared/approvalEffect'
@@ -758,6 +758,11 @@ function ErrorRow({ staff, onChat }: { staff: Staff; onChat(): void }) {
         </b>
         {staff.activity && <span>{staff.activity}</span>}
       </div>
+      {/* 한도·오류가 풀린 뒤 못 끝낸 일(카드·대화 지시)을 같은 내용으로 다시 보낸다 — 일일이 다시 묻지 않게 (12-07 대표) */}
+      <button type="button" onClick={() => void window.office.retryFailed(staff.id)} className="isl-sb focus-ring">
+        <RotateCwIcon className="size-3.5" strokeWidth={2.2} />
+        {t('island.retry')}
+      </button>
       <button type="button" onClick={onChat} className="isl-sb focus-ring">
         <MessageCircleIcon className="size-3.5" strokeWidth={2.2} />
         {t('island.chat')}

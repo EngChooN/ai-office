@@ -71,6 +71,7 @@ export default {
   'island.stoppedSub': { ko: '5초 안에 되돌릴 수 있어요', en: 'You can undo this for 5 seconds', ja: '5秒以内なら元に戻せます', zh: '5 秒内可以撤销' },
   'island.undo': { ko: '되돌리기', en: 'Undo', ja: '元に戻す', zh: '撤销' },
   'island.errState': { ko: '오류로 멈춤', en: 'Stopped by error', ja: 'エラーで停止', zh: '因错误停止' },
+  'island.retry': { ko: '다시 맡기기', en: 'Retry', ja: 'もう一度任せる', zh: '重新交办' },
   'island.moreStaff': { ko: '{n}명 더 보기', en: 'Show {n} more', ja: 'あと{n}人を見る', zh: '再看 {n} 人' },
   'island.toBoardBtn': { ko: '업무 보드로 가기', en: 'Go to the task board', ja: '業務ボードへ', zh: '前往任务看板' },
   'island.prev': { ko: '이전', en: 'Previous', ja: '前へ', zh: '上一个' },

@@ -371,6 +371,10 @@ export class Office extends EventEmitter<{
   private taskQueue = new Map<string, { taskId: string; context: string; keepResult?: boolean }[]>()
   /** 인터넷이 끊겨 멈춘 직원의 받은 일·대기 카드 — 연결되면 이어 간다 (저장하지 않는다: 앱을 끄면 사라진다) */
   private netParked = new NetParking<Origin, { taskId: string; context: string; keepResult?: boolean }>()
+  /** 보낸 지시 원문 (받은 일 origin과 같은 참조로 짝) — 오류로 멈추면 [다시 맡기기]가 같은 글을 다시 보낸다. 받은 일에서 빠지면 버린다 */
+  private sentTexts = new Map<string, { origin: Origin; text: string; attachments: Attachment[] }[]>()
+  /** 오류로 못 끝낸 일 (섬 카드 [다시 맡기기] 전까지): 대화·위임 지시 원문 + 업무 카드 id. 저장하지 않는다 */
+  private lastFailed = new Map<string, { texts: { origin: Origin; text: string; attachments: Attachment[] }[]; taskIds: string[] }>()
   /** 보관한 일이 있을 때만 도는 연결 확인 타이머 */
   private netTimer: ReturnType<typeof setInterval> | null = null
   private isNetChecking = false
@@ -865,12 +869,48 @@ export class Office extends EventEmitter<{
     this.settleFailed(staffId, error, origins, queued, { pending })
   }
 
+  /** 보낸 지시 원문을 받은 일(origin)과 짝지어 둔다 — 오류로 멈추면 [다시 맡기기]가 같은 글을 다시 보내기 위해. 받은 일에서 이미 빠진 것은 버린다 */
+  private rememberSent(staffId: string, origin: Origin, text: string, attachments: Attachment[]) {
+    const live = this.origins.get(staffId) ?? []
+    this.sentTexts.set(staffId, [...(this.sentTexts.get(staffId) ?? []).filter((e) => live.includes(e.origin)), { origin, text, attachments }])
+  }
+
+  /** 오류로 못 끝낸 일을 기억한다: 업무 카드(하던 것·줄 선 것)는 id만, 대화·위임·부탁 지시는 원문. 매뉴얼 실행은 카드의 [다시 시도](retryRun)가 맡으니 뺀다 */
+  private rememberFailed(staffId: string, origins: readonly Origin[], queued: readonly { taskId: string }[]) {
+    const texts = (this.sentTexts.get(staffId) ?? []).filter((e) => origins.includes(e.origin) && e.origin.kind !== 'task' && e.origin.kind !== 'process' && !e.origin.cardId)
+    const taskIds = [...new Set([...cardIdsOf(origins), ...queued.map((q) => q.taskId)])]
+    if (texts.length || taskIds.length) this.lastFailed.set(staffId, { texts, taskIds })
+    else this.lastFailed.delete(staffId)
+  }
+
+  /** 오류로 멈춘 직원에게 못 끝낸 일을 다시 보낸다 (섬 카드 [다시 맡기기], 12-07 대표): 카드는 담당 그대로 다시 시작, 대화·위임 지시는 같은 글을 다시.
+   *  다시 보낼 게 없으면(쉬다가 세션만 끊김) 쉬는 중으로만 돌린다. 한도(session limit)가 안 풀렸으면 같은 오류로 다시 멈춘다 */
+  retryFailed(staffId: string) {
+    const s = this.hired.get(staffId)
+    if (!s) return
+    const failed = this.lastFailed.get(staffId)
+    this.lastFailed.delete(staffId)
+    if (s.status === 'error') void this.patch(staffId, { status: 'idle', activity: '' })
+    if (!failed) return
+    for (const e of failed.texts) {
+      // 지난 말풍선·예약 실행 기록에는 다시 잇지 않는다 (새 지시로 올라간다)
+      const origin: Origin = { ...e.origin }
+      delete origin.chatId
+      delete origin.scheduleRunId
+      this.instruct(staffId, e.text, origin, e.attachments)
+    }
+    this.startTasks(failed.taskIds)
+  }
+
   /** 오류로 끝난 받은 일 정리: 대화방에 알리고, 부탁을 닫고, 업무 카드를 되돌린다 (보관했다 포기한 일도 여기로) */
   /** pending: 받은 일 가운데 아직 엔진에 전하지 않고 줄 서 있던 지시 수 (뒤쪽) — 그 카드는 시작 전이라 실패로 표시하지 않는다 */
   private settleFailed(staffId: string, error: string, origins: Origin[], queued: readonly { taskId: string }[], { notifyLeads = true, isFailure = true, pending = 0 } = {}) {
     // 하던 카드만 '실패' (줄 선 지시·대기 카드는 시작 전이라 그냥 할 일로). 대표·리더가 보관을 풀며 정리한 일은 실패가 아니다
     const failure = isFailure ? { at: Date.now(), reason: failReasonOf(error) } : undefined
     const ran = origins.slice(0, Math.max(0, origins.length - pending))
+    // 섬 카드 [다시 맡기기]용: 오류면 못 끝낸 일(지시 원문·카드)을 기억해 둔다. 멈춤 정리는 다시 보낼 게 없다
+    if (isFailure) this.rememberFailed(staffId, origins, queued)
+    this.sentTexts.delete(staffId)
     for (const o of origins) if (o.kind === 'process') (failure && ran.includes(o) ? this.failRun(o.runId, failure) : this.stopRun(o.runId))
     // 실패가 아닌 정리(대표가 지우기·멈추기·새로 지시, 리더가 바꿔 맡김)는 오류가 아니라 멈춤으로 알린다 (dropWork와 같게)
     const why = isFailure ? 'error' : 'stopped'
@@ -1385,7 +1425,11 @@ export class Office extends EventEmitter<{
     // 같은 카드는 받은 업무에 한 번만 (피드백으로 다시 보낼 때도 카드는 하나)
     const isSameTask = origin.kind === 'task' && origins.some((o) => o.kind === 'task' && o.taskId === origin.taskId)
     if (!isSameTask && origin.kind === 'task') this.clearWritten(staffId)
-    if (!isSameTask) this.origins.set(staffId, [...origins, origin.text ? origin : { ...origin, text: summarizeInstruction(text) }])
+    if (!isSameTask) {
+      const o = origin.text ? origin : { ...origin, text: summarizeInstruction(text) }
+      this.origins.set(staffId, [...origins, o])
+      this.rememberSent(staffId, o, text, attachments)
+    }
     // 자율 진행이면 지시 끝에 머리말을 붙인다 — 지침(시스템 프롬프트)은 세션을 새로 열어야 바뀌므로 (끝에 붙여 가벼운 업무 판정은 그대로)
     if (!parseSlash(text) && this.isAutonomous(staffId)) text = `${text}\n\n${t('staff.msg.autonomous')}`
     if (isDirect && this.withdrawApprovals(staffId)) {

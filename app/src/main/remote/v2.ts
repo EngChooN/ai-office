@@ -155,6 +155,7 @@ export const V2_METHODS: Record<OfficeMethod, MethodSpec> = {
   reviewRun: R('s b s'),
   stopRun: R('s'),
   retryRun: R('s'),
+  retryFailed: R('s'),
   workChanges: S('s'),
   suggestCommitMessage: R('s'),
   commitChanges: S('s s'),

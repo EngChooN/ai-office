@@ -255,6 +255,7 @@ export function createOfficeHandlers(office: Office, remoteApi: () => RemoteServ
     reviewRun: (id: string, approve: boolean, feedback: string) => office.reviewRun(id, approve, feedback),
     stopRun: (id: string) => office.stopRun(id),
     retryRun: (id: string) => office.retryRun(id),
+    retryFailed: (id: string) => office.retryFailed(id),
     openClaudeLogin: () => openClaudeLogin(),
     openCodexLogin: () => openCodexLogin(),
     forkExternal: (id: string, text: string, attachments?: Parameters<Office['forkExternal']>[2]) => office.forkExternal(id, text, attachments ?? []),

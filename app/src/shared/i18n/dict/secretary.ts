@@ -73,6 +73,7 @@ export default {
   'secretary.tool.reviewRun': { ko: '매뉴얼 단계 진행 확인', en: 'Review manual steps', ja: 'マニュアル段階進行の確認', zh: '确认手册步骤' },
   'secretary.tool.stopRun': { ko: '매뉴얼 단계 진행 멈추기', en: 'Stop manual steps', ja: 'マニュアル段階進行を止める', zh: '停止手册步骤' },
   'secretary.tool.retryRun': { ko: '매뉴얼 단계 다시 시도', en: 'Retry manual steps', ja: 'マニュアル段階を再試行', zh: '重试手册步骤' },
+  'secretary.tool.retryFailed': { ko: '멈춘 직원에게 다시 맡기기', en: 'Retry a stopped employee', ja: '止まった社員にもう一度任せる', zh: '让已停止的员工重新接手' },
   'secretary.tool.setAutoApprove': { ko: '자동결재 설정', en: 'Auto-approval settings', ja: '自動決裁の設定', zh: '自动审批设置' },
   'secretary.tool.approveAlways': { ko: '결재 승인하고 앞으로 자동 승인', en: 'Approve and always approve from now on', ja: '決裁を承認し、今後は自動承認', zh: '批准并以后自动批准' },
   'secretary.tool.deleteApprovalRule': { ko: '자동 승인 규칙 지우기', en: 'Delete auto-approval rule', ja: '自動承認ルールを削除', zh: '删除自动批准规则' },

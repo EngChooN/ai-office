@@ -166,6 +166,7 @@ export const OFFICE_METHODS = [
   'reviewRun',
   'stopRun',
   'retryRun',
+  'retryFailed',
   'remoteStatus',
   'setRemoteEnabled',
   'regenerateRemoteQr',

@@ -104,7 +104,10 @@ export function ChatRoomRail({ current, onPin }: { current: string | undefined; 
   return (
     <div ref={ref} className="relative flex shrink-0">
       <Pane as="aside" label={t('chat.rooms')} className={cn('flex w-[88px] flex-col transition-opacity duration-200 motion-reduce:transition-none', peek === 'on' && 'opacity-60')}>
-        <nav aria-label={t('chat.rooms')} onScroll={hideTip} onKeyDown={roomArrowKeys} className="flex min-h-0 flex-1 flex-col items-center gap-1 overflow-y-auto py-3.5">
+        {/* 세로 스크롤만: 세로 스크롤바가 자리를 차지해도 칸이 옆으로 넘치지 않게(칸 폭은 w-full·max-w 76) 가로 스크롤은 잠근다 (12-07 대표) */}
+        <nav aria-label={t('chat.rooms')} onScroll={hideTip} onKeyDown={roomArrowKeys} className="flex min-h-0 flex-1 flex-col items-center gap-1 overflow-x-hidden overflow-y-auto pb-3.5">
+          {/* 펼치기·회의실·빠른 대화는 방 목록을 내려도 위에 붙어 따라온다 (12-07 대표) — 판 색으로 뒤의 방을 가린다 */}
+          <div className="bg-surface sticky top-0 z-10 flex w-full shrink-0 flex-col items-center gap-1 pt-3.5 pb-1">
           <Button variant="ghost" size="icon" className="bg-surface border-line text-primary mb-1 size-10 shrink-0 rounded-full border shadow-(--shadow-card)" onClick={() => (isPeekOpen ? closePeek() : openPeek())} aria-expanded={isPeekOpen} title={t('chat.side.expand')} aria-label={t('chat.side.expand')}>
             <PanelLeftOpenIcon className="size-[18px]" />
           </Button>
@@ -140,6 +143,7 @@ export function ChatRoomRail({ current, onPin }: { current: string | undefined; 
             <ShortcutIcon kind="quick" size={40} />
             <CellName text={t('talk.tab.quick')} isActive={quick.isActive} />
           </button>
+          </div>
           {/* 바로가기와 방 사이, 묶음(전체 ↔ 팀 ↔ 프로젝트 ↔ 단체방) 사이는 제목 대신 얇은 선 */}
           {rows.map((row, i) => (
             <Fragment key={row.e.key}>
@@ -164,11 +168,11 @@ export function ChatRoomRail({ current, onPin }: { current: string | undefined; 
 }
 
 /** 칸 모양 (시안 .railB .cell): 폭 76, 모서리 16, 지금 방은 칸 전체 선택색 */
-const cellClass = (isActive: boolean) => cn('flex w-[76px] shrink-0 flex-col items-center gap-1 rounded-2xl px-0.5 pt-[7px] pb-1.5', isActive ? 'bg-sel' : 'hover:bg-fill')
+const cellClass = (isActive: boolean) => cn('flex w-full max-w-[76px] shrink-0 flex-col items-center gap-1 rounded-2xl px-0.5 pt-[7px] pb-1.5', isActive ? 'bg-sel' : 'hover:bg-fill')
 
 /** 칸 아래 방 이름 11px 한 줄 말줄임 — 지금 방은 파란 굵게 */
 function CellName({ text, isActive }: { text: string; isActive: boolean }) {
-  return <span className={cn('max-w-[72px] truncate text-[11px] leading-[13px]', isActive ? 'text-primary font-bold' : 'text-muted-foreground')}>{text}</span>
+  return <span className={cn('max-w-full truncate text-[11px] leading-[13px]', isActive ? 'text-primary font-bold' : 'text-muted-foreground')}>{text}</span>
 }
 
 /** 얼굴 오른쪽 위 안 읽은 글 파란 숫자 (회의 결정 노란 숫자는 ShortcutIcon) — 읽는 이름은 칸 aria-label에 있다 */

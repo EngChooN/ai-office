@@ -876,13 +876,14 @@ html[data-mode='dark'] .bg-primary.text-primary-foreground:not(:disabled, .bubbl
 .glass-send:not(:disabled):hover { background: var(--lg-send-bg-hover); }
 /* 꺼짐(입력칸 빔): ＋ 버튼(.glass-field)과 같은 유리 — 흐림까지 */
 .glass-send:disabled { background: var(--lg-bg); -webkit-backdrop-filter: var(--lg-blur); backdrop-filter: var(--lg-blur); box-shadow: var(--lg-edge); color: var(--text-3); opacity: 1; }
-/* 떠 있는 판(.lg-plate): 쓰는 중 정보(답장·첨부·받는 사람), 예약 안내, 연결 끊김 띠처럼 입력줄에 붙은 글 많은 판. 대기·예약 카드는 평면(46절 A).
-   글 뒤로 대화가 지나가도 읽히게 메뉴 유리(.glass-menu)처럼 덜 비치고 더 흐리게. 상태 색 기운은 --lg-tint로 위에 얹는다 */
+/* 떠 있는 판(.lg-plate): 쓰는 중 정보(답장·첨부·받는 사람), 예약 안내, 연결 끊김 띠, 빠른 대화의 쓰는 중·답변 받음처럼 입력줄에 붙은 글 많은 판. 대기·예약 카드는 평면(46절 A).
+   글 뒤로 대화가 지나가도 읽히게 메뉴 유리(.glass-menu)처럼 덜 비치고 더 흐리게. 상태 색 기운은 --lg-tint로 위에 얹는다.
+   테두리는 유리 반사(--lg-edge: 안쪽 흰 빛·아래 안그림자) 대신 평면 — 1px 선 + 카드 그림자 (12-07 대표: "투명이 꺼진 유리 같다", 판은 카드처럼 평평하게) */
 .lg-plate {
   background: linear-gradient(var(--lg-tint, transparent), var(--lg-tint, transparent)), var(--lg-menu-bg);
   -webkit-backdrop-filter: var(--lg-menu-blur);
   backdrop-filter: var(--lg-menu-blur);
-  box-shadow: var(--lg-edge);
+  box-shadow: inset 0 0 0 1px var(--line), var(--shadow-card);
 }
 /* 유리 입력칸 안 작은 단추('끝나면 전달 ▾'): PC는 칸 안에 도드라진 작은 유리, 폰은 칸과 한 몸(투명) */
 @media (min-width: 768px) {

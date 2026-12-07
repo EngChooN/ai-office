@@ -1626,6 +1626,8 @@ export interface OfficeApi {
   resolveMeetingOutcome(meetingId: string, choice: MeetingOutcomeChoice): Promise<boolean>
   /** 진행 중인 카드를 멈춰 할 일로 되돌린다 (기획 카드면 기획 전체를 멈춤) */
   stopTask(taskId: string): Promise<void>
+  /** 오류로 멈춘 직원에게 못 끝낸 일(카드·대화 지시)을 같은 내용으로 다시 보낸다. 다시 보낼 게 없으면 쉬는 중으로만 */
+  retryFailed(staffId: string): Promise<void>
   /**
    * 검토(·완료) 카드 '다시 요청': 같은 담당에게 고칠 점(feedback)과 지난 보고를 붙여 다시 맡긴다 → 진행 중, reworkAt 표시.
    * 카드의 지난 보고(result)는 새 보고가 올 때까지 남는다. 카드 없음·담당 없음·이미 진행 중이면 오류(InvalidArgs)
