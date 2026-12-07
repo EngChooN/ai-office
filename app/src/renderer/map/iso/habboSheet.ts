@@ -22,8 +22,8 @@ export type SheetDir = 'SE' | 'NE' | 'SW' | 'NW'
 const ROW: Record<SheetDir, number> = { SE: 0, NE: 1, SW: 0, NW: 1 }
 const isFlipped = (dir: SheetDir) => dir === 'SW' || dir === 'NW'
 
-/** 겹치는 순서: 몸 → 윗옷 → 머리 뒤 → 머리 앞 → 얼굴 → 장식 */
-export const LAYER_ORDER = ['body', 'top', 'hairBack', 'hair', 'face', 'head'] as const
+/** 겹치는 순서: 몸 → 윗옷 → 머리 → 얼굴 → 장식. 등 뒤로 가는 머리는 몸이 없는 칸에만 그려 머리 파일에 같이 있다 */
+export const LAYER_ORDER = ['body', 'top', 'hair', 'face', 'head'] as const
 export type LayerKind = (typeof LAYER_ORDER)[number]
 
 /** 이 생김새에 필요한 레이어 파일 (겹치는 순서대로). 얼굴·장식 0 = 없음이라 파일도 없다 */
@@ -31,7 +31,6 @@ export function layerFiles(look: Look): { kind: LayerKind; file: string }[] {
   const files: Record<LayerKind, string | null> = {
     body: 'habbo-sheet.png',
     top: `habbo-top-${look.top}.png`,
-    hairBack: `habbo-hair-${look.hairStyle}-back.png`,
     hair: `habbo-hair-${look.hairStyle}.png`,
     face: look.face > 0 ? `habbo-face-${look.face}.png` : null,
     head: look.head > 0 ? `habbo-head-${look.head}.png` : null,
@@ -111,10 +110,42 @@ export function recolor(cv: Cv, palette: Map<number, number[]>): Cv {
   return out
 }
 
-/** 레이어 시트(겹치는 순서대로, 없는 파일 = null)에서 한 칸을 잘라 겹치고 색을 바꾼다. 몸 칸이 없으면 null */
+/** 머리를 덮는 장식: 2 모자 · 3 비니 · 5 베레모 (1 헤드셋 · 4 머리핀은 그냥 겹침) */
+export const COVERING_HEADS: readonly number[] = [2, 3, 5]
+
+/**
+ * 덮는 모자 밖으로 삐져나온 머리 칸을 지운다 (habbo-sheet.md "모자가 머리를 덮는 규칙", gen4.mjs protrude()와 같은 판정).
+ * 모자 맨 아래 줄 − 1보다 위에서, 그 줄의 모자 좌우 끝 밖이거나 그 열의 모자 꼭대기보다 위인 머리 칸
+ */
+export function hideUnderHat(hair: Cv, hat: Cv): Cv {
+  const out = new Cv(hair.w, hair.h)
+  out.px.set(hair.px)
+  const at = (x: number, y: number) => y * hat.w + x
+  let bottom = 0
+  for (let y = 0; y < hat.h; y++) for (let x = 0; x < hat.w; x++) if (hat.has(at(x, y))) bottom = y
+  for (let y = 0; y < bottom - 1; y++) {
+    let l = Infinity
+    let r = -1
+    for (let x = 0; x < hat.w; x++) if (hat.has(at(x, y))) [l, r] = [Math.min(l, x), x]
+    for (let x = 0; x < hair.w; x++) {
+      const i = at(x, y)
+      if (!hair.has(i) || hat.has(i)) continue
+      let top = Infinity
+      for (let yy = 0; yy < hat.h; yy++) if (hat.has(at(x, yy))) { top = yy; break }
+      if (x < l || x > r || y < top) out.px.fill(0, i * 4, i * 4 + 4)
+    }
+  }
+  return out
+}
+
+/** 레이어 시트(layerFiles 순서대로, 없는 파일 = null)에서 한 칸을 잘라 겹치고 색을 바꾼다. 몸 칸이 없으면 null */
 export function composeCell(layers: readonly (Cv | null)[], pose: SheetPose, dir: SheetDir, look: Look): Cv | null {
   const cells = layers.map((sheet) => (sheet ? cutCell(sheet, pose, dir) : null))
   if (!cells[0]) return null
+  // 몸·윗옷·머리는 늘 있어 머리는 2번, 장식은 있으면 맨 끝
+  const HAIR = LAYER_ORDER.indexOf('hair')
+  const hat = COVERING_HEADS.includes(look.head) ? cells[cells.length - 1] : null
+  if (hat && cells[HAIR]) cells[HAIR] = hideUnderHat(cells[HAIR], hat)
   const out = new Cv(CELL_W, CELL_H)
   for (const cell of cells) if (cell) out.blit(cell, 0, 0)
   return recolor(out, paletteOf(look))
