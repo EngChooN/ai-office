@@ -93,7 +93,7 @@ function HelpDrawerBody({ state, onClose, onFeedback }: { state: 'open' | 'close
 
   return (
     <div className={cn('fixed inset-0 z-[95]', state === 'closed' && 'pointer-events-none')} onPointerDown={onClose}>
-      <div data-state={state} className="mo-shade absolute inset-0 bg-black/36" />
+      <div data-state={state} className="mo-shade absolute inset-0 bg-overlay" />
       <div
         role="dialog"
         aria-modal

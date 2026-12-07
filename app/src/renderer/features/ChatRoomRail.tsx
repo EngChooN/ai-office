@@ -154,7 +154,7 @@ export function ChatRoomRail({ current, onPin }: { current: string | undefined; 
         <>
           <div aria-hidden className={cn('fixed inset-0 z-20 bg-[rgba(10,15,30,.12)] transition-opacity duration-200 motion-reduce:transition-none', peek !== 'on' && 'pointer-events-none opacity-0')} onPointerDown={closePeek} />
           <div className={cn('absolute inset-y-0 left-0 z-30 flex w-[250px] origin-left transition-[opacity,translate,scale] duration-200 ease-out motion-reduce:transition-none', peek !== 'on' && 'pointer-events-none -translate-x-3 scale-[.98] opacity-0')}>
-            <ChatRoomList current={current} onPin={onPin} onPicked={closePeek} className="flex flex-1 shadow-[0_24px_60px_rgba(20,30,60,.25)]" />
+            <ChatRoomList current={current} onPin={onPin} onPicked={closePeek} className="glass glass-strong flex flex-1 bg-transparent shadow-[0_24px_60px_rgba(20,30,60,.25)]" />
           </div>
         </>
       )}

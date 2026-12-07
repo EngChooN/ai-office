@@ -15,7 +15,7 @@ const DialogClose = DialogPrimitive.Close
 function DialogContent({ className, children, isPhoneCloseHidden, ...props }: React.ComponentProps<typeof DialogPrimitive.Content> & { /** 폰에서 오른쪽 위 ×를 숨긴다 — 아래에 '닫기' 버튼이 따로 있는 시트 (시안 R.win은 × 없음) */ isPhoneCloseHidden?: boolean }) {
   return (
     <DialogPrimitive.Portal>
-      <DialogPrimitive.Overlay className="mo-overlay fixed inset-0 z-50 bg-black/36" />
+      <DialogPrimitive.Overlay className="mo-overlay fixed inset-0 z-50 bg-overlay" />
       <DialogPrimitive.Content
         data-slot="dialog"
         className={cn(

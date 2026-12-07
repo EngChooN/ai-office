@@ -882,8 +882,6 @@ html[data-mode='dark'] .bg-primary.text-primary-foreground:not(:disabled, .bubbl
 @media (min-width: 768px) {
   html:not([data-layout='phone']) .lg-chip { background: var(--lg-bg); box-shadow: var(--lg-edge); }
   html:not([data-layout='phone']) .lg-chip:hover { background: var(--lg-bg-hover); }
-  /* 입력줄에서 위로 뜨는 메뉴(＋·전달 방식·예약): PC는 떠 있는 유리 판, 폰은 아래에서 올라오는 시트 그대로 */
-  .lg-pop { --muted-foreground: var(--glass-muted); background: var(--lg-menu-bg); -webkit-backdrop-filter: var(--lg-menu-blur); backdrop-filter: var(--lg-menu-blur); box-shadow: var(--lg-edge); }
 }
 /* 투명도 줄이기·대비 높이기·흐림 미지원: 판은 불투명, 파란 유리는 단색 파랑 */
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
@@ -893,7 +891,6 @@ html[data-mode='dark'] .bg-primary.text-primary-foreground:not(:disabled, .bubbl
 }
 @media (prefers-reduced-transparency: reduce) and (min-width: 768px), (prefers-contrast: more) and (min-width: 768px) {
   html:not([data-layout='phone']) :is(.lg-chip, .lg-chip:hover) { background: var(--glass-solid); }
-  .lg-pop { background: var(--glass-solid); -webkit-backdrop-filter: none; backdrop-filter: none; }
 }
 @media (prefers-contrast: more) {
   .lg-plate { box-shadow: inset 0 0 0 1.5px var(--text); }
@@ -909,7 +906,7 @@ html[data-mode='dark'] .bg-primary.text-primary-foreground:not(:disabled, .bubbl
 /* ===== 유리 넓히기 4곳 (12-06 24절) — 같은 B안 유리를 떠 있는 판에 =====
    ① 더 보기 메뉴(.glass-menu): 글자 줄이 많아 덜 비치고 더 흐리게(18px). 가장자리는 B안 그대로
    ② 분류 알약 홈·④ 왼쪽 메뉴판: B안 그대로. 고른 칸(.lg-on)은 밝은 유리
-   ③ 사진 창 도구 막대(.lg-dark): 사진 창은 늘 어두워 밝은 화면에서도 어두운 B안 값을 쓴다 */
+   ③ 사진 창 도구 막대·장면 내보내기 설정(.lg-dark): 늘 어두운 곳이라 밝은 화면에서도 어두운 B안 값을 쓴다 */
 :root {
   /* 시안 .86·.7·.8에서 올림: 검은 사진 위에서도 빨간 '지우기'·흐린 글자 대비 4.5 이상 */
   --lg-menu-bg: linear-gradient(160deg, rgba(255,255,255,.94), rgba(255,255,255,.88) 52%, rgba(255,255,255,.92));
@@ -926,6 +923,7 @@ html[data-mode='dark'] .bg-primary.text-primary-foreground:not(:disabled, .bubbl
 .lg-dark {
   --lg-bg: linear-gradient(160deg, rgba(255,255,255,.2), rgba(255,255,255,.07) 52%, rgba(255,255,255,.13));
   --lg-edge: inset 0 0 0 1px rgba(255,255,255,.26), inset 0 1px 2px rgba(255,255,255,.4), inset 0 -2px 4px rgba(0,0,0,.5), 0 4px 10px rgba(0,0,0,.45);
+  --lg-menu-bg: linear-gradient(160deg, rgba(52,56,66,.9), rgba(36,39,47,.86) 52%, rgba(46,50,60,.88));
   --glass-solid: #22252D;
 }
 .glass-menu {
@@ -956,7 +954,7 @@ html[data-input='key'] [data-slot='segmented'] > button:focus-visible { outline:
 }
 @media (prefers-contrast: more) {
   .glass-menu { box-shadow: inset 0 0 0 1.5px var(--text); }
-  .lg-dark.glass-field { box-shadow: inset 0 0 0 1.5px #fff; }
+  .lg-dark:is(.glass-field, .glass-menu) { box-shadow: inset 0 0 0 1.5px #fff; }
 }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .glass:is(.glass-btn, .glass-lg)::before, .glass-field, .glass-menu { background: var(--glass-solid); }

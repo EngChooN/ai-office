@@ -275,14 +275,14 @@ export function ActionSheet({ label, preview, actions, onClose, isReturnFocus = 
       <div
         aria-hidden
         data-state={state}
-        className="mo-shade absolute inset-0 bg-black/20"
+        className="mo-shade absolute inset-0 bg-overlay"
         onPointerDown={() => (isBackdropDown.current = true)}
         onClick={() => {
           if (isBackdropDown.current) onClose()
           isBackdropDown.current = false
         }}
       />
-      <div role="dialog" data-state={state} aria-label={label} className="mo-hold-sheet bg-popover text-popover-foreground rounded-t-card relative flex max-h-[80dvh] flex-col overflow-y-auto px-3 pt-2 pb-[max(16px,env(safe-area-inset-bottom))] text-base shadow-lg">
+      <div role="dialog" data-state={state} aria-label={label} className="mo-hold-sheet glass-menu text-popover-foreground rounded-t-card relative flex max-h-[80dvh] flex-col overflow-y-auto px-3 pt-2 pb-[max(16px,env(safe-area-inset-bottom))] text-base">
         <span aria-hidden className="mx-auto mb-2 block h-[5px] w-9 shrink-0 rounded-[3px] bg-(--grabber)" />
         {preview && <p className="text-muted-foreground m-0 truncate px-3 pb-2 text-sm leading-5">{preview}</p>}
         <div ref={listRef} role="menu" aria-label={label} className="flex flex-col gap-0.5">

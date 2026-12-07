@@ -570,7 +570,7 @@ function TargetPicker({
       role="menu"
       aria-label={t("deskPet.targets")}
       onKeyDown={onKeyDown}
-      className="bg-popover text-popover-foreground absolute top-12 right-3 z-20 flex max-h-[60vh] w-64 flex-col gap-1.5 overflow-y-auto rounded-lg border p-1.5 shadow-lg"
+      className="glass-menu text-popover-foreground absolute top-12 right-3 z-20 flex max-h-[60vh] w-64 flex-col gap-1.5 overflow-y-auto rounded-xl p-1.5"
     >
       {item(targets.secretary, <SecretaryFace className="size-5" />)}
       {group(
@@ -933,7 +933,7 @@ function ApprovalMenu({
           <div className="fixed inset-0 z-10" onClick={() => setIsOpen(false)} />
           <div
             role="menu"
-            className="bg-popover text-popover-foreground absolute top-full right-0 z-20 mt-1 flex min-w-40 flex-col rounded-md border p-1 shadow-md"
+            className="glass-menu text-popover-foreground absolute top-full right-0 z-20 mt-1 flex min-w-40 flex-col rounded-xl p-1.5"
           >
             {items.map((x) => (
               <button

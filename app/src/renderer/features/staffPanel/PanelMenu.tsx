@@ -125,7 +125,7 @@ export function PanelMenu({
       {isOpen && (
         <>
           {/* 폰: 아래에서 올라오는 시트 + 뒤 어둡게 (폰 판정은 phone: 변형으로만) */}
-          <div aria-hidden onClick={close} className="fixed inset-0 z-40 hidden bg-black/35 phone:block" />
+          <div aria-hidden onClick={close} className="fixed inset-0 z-40 hidden bg-overlay phone:block" />
           <div
             role="menu"
             aria-label={t('v2staff.moreTitle', { name: staff.name })}

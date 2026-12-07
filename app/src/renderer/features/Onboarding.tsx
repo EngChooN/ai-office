@@ -291,7 +291,7 @@ function OnbFrame({ step, title, desc, hasCue, left, actions, children }: { step
     }
   }, [hasCue, step])
   return (
-    <div className="phone:p-0 fixed inset-0 z-[100] flex items-center justify-center bg-black/36 p-6">
+    <div className="phone:p-0 fixed inset-0 z-[100] flex items-center justify-center bg-overlay p-6">
       <div
         role="dialog"
         aria-modal

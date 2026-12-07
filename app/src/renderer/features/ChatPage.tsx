@@ -1382,13 +1382,13 @@ function MenuSheet({ label, children, onClose, align = 'left' }: { label: string
   useDismiss(ref, onClose)
   return (
     <>
-      <div aria-hidden className="fixed inset-0 z-30 bg-black/20 md:hidden" />
+      <div aria-hidden className="fixed inset-0 z-30 bg-overlay md:hidden" />
       <div
         ref={ref}
         role="menu"
         aria-label={label}
         className={cn(
-          'bg-surface lg-pop z-40 rounded-card p-1.5 shadow-(--shadow-win)',
+          'glass-menu text-popover-foreground z-40 rounded-card p-1.5',
           'md:absolute md:bottom-[calc(100%-4px)] md:w-[340px] md:max-w-[calc(100%-24px)]',
           align === 'left' ? 'md:left-3' : 'md:right-3',
           'max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:rounded-b-none max-md:px-2 max-md:pt-2 max-md:pb-[34px] max-md:before:mx-auto max-md:before:mb-2 max-md:before:block max-md:before:h-[5px] max-md:before:w-9 max-md:before:rounded-[3px] max-md:before:bg-(--grabber)',

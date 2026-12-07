@@ -165,7 +165,7 @@ function BubbleMenu({ message: m, isMe, canReply, menuRef }: { message: ChatMess
     })
   }
   return (
-    <div ref={menuRef} className={cn('bg-popover absolute -top-3 z-10 hidden w-max gap-0.5 whitespace-nowrap rounded-md border p-0.5 shadow-md group-hover:flex group-focus-within:flex phone:hidden!', isMe ? 'left-0 -translate-x-2' : 'right-0 translate-x-2')}>
+    <div ref={menuRef} className={cn('glass-menu text-popover-foreground absolute -top-3 z-10 hidden w-max gap-0.5 whitespace-nowrap rounded-xl p-1 group-hover:flex group-focus-within:flex phone:hidden!', isMe ? 'left-0 -translate-x-2' : 'right-0 translate-x-2')}>
       {canReply && (
         <button type="button" onClick={() => replyTo(m.id)} className="hover:bg-accent text-foreground flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px]">
           <ReplyIcon className="size-3" /> {t('chat.reply.action')}
@@ -498,80 +498,83 @@ export function ReserveMenu({ onPick, onSendNow, onClose }: { onPick: (p: Reserv
     if (days.length === 0) return setError(t('chat.reserve.noDays'))
     onPick({ kind: 'repeat', time, weekdays: days })
   }
-  // 폰은 ＋·전달 방식 메뉴처럼 화면 아래 시트(뒤 흐림은 그림자로 + 손잡이), 버튼은 44px 이상
+  // 폰은 ＋·전달 방식 메뉴처럼 화면 아래 시트(덮개 + 손잡이), 버튼은 44px 이상. 덮개를 누르면 바깥 누르기로 닫힌다
   return (
-    <div ref={ref} role="menu" aria-label={t('talk.mode.reserve')} className="bg-popover absolute right-4 bottom-full z-20 mb-1 flex w-72 flex-col gap-1 rounded-lg border p-1.5 text-sm shadow-lg max-md:fixed max-md:inset-x-0 max-md:top-auto max-md:bottom-0 max-md:z-40 max-md:mb-0 max-md:max-h-[80dvh] max-md:w-auto max-md:overflow-y-auto max-md:rounded-t-card max-md:rounded-b-none max-md:border-0 max-md:px-3 max-md:pt-2 max-md:pb-[34px] max-md:text-base max-md:shadow-[0_0_0_100vmax_rgba(0,0,0,.2)] max-md:before:mx-auto max-md:before:mb-2 max-md:before:block max-md:before:h-[5px] max-md:before:w-9 max-md:before:shrink-0 max-md:before:rounded-[3px] max-md:before:bg-(--grabber)">
-      <button type="button" onClick={onSendNow} className="hover:bg-accent flex justify-between rounded px-2 py-1 text-left max-md:min-h-12 max-md:items-center">
-        <span>➤ {t('chat.reserve.sendNow')}</span>
-        <span className="text-muted-foreground text-[11px]">Enter</span>
-      </button>
-      <span className="text-muted-foreground px-2 pt-1 text-[10px]"><IconText text={t('chat.reserve.onceGroup')} size={11} /></span>
-      <div className="flex flex-wrap gap-1 px-2 pb-1">
-        {today18 > Date.now() && (
-          <button type="button" className={pill} onClick={() => onPick({ kind: 'once', at: today18 })}>
-            {t('chat.reserve.today18')}
-          </button>
-        )}
-        <button type="button" className={pill} onClick={() => onPick({ kind: 'once', at: at(now, 1, 9) })}>
-          {t('chat.reserve.tomorrow9')}
+    <>
+      <div aria-hidden className="fixed inset-0 z-30 bg-overlay md:hidden" />
+      <div ref={ref} role="menu" aria-label={t('talk.mode.reserve')} className="glass-menu text-popover-foreground absolute right-4 bottom-full z-20 mb-1 flex w-72 flex-col gap-1 rounded-xl p-1.5 text-sm max-md:fixed max-md:inset-x-0 max-md:top-auto max-md:bottom-0 max-md:z-40 max-md:mb-0 max-md:max-h-[80dvh] max-md:w-auto max-md:overflow-y-auto max-md:rounded-t-card max-md:rounded-b-none max-md:px-3 max-md:pt-2 max-md:pb-[34px] max-md:text-base max-md:before:mx-auto max-md:before:mb-2 max-md:before:block max-md:before:h-[5px] max-md:before:w-9 max-md:before:shrink-0 max-md:before:rounded-[3px] max-md:before:bg-(--grabber)">
+        <button type="button" onClick={onSendNow} className="hover:bg-accent flex justify-between rounded px-2 py-1 text-left max-md:min-h-12 max-md:items-center">
+          <span>➤ {t('chat.reserve.sendNow')}</span>
+          <span className="text-muted-foreground text-[11px]">Enter</span>
         </button>
-        <button type="button" className={pill} onClick={() => onPick({ kind: 'once', at: nextMonday9(now) })}>
-          {t('chat.reserve.monday9')}
-        </button>
-        <button type="button" className={cn(pill, custom === 'once' && 'bg-accent')} onClick={() => setCustom('once')}>
-          {t('chat.reserve.custom')}
-        </button>
-      </div>
-      <span className="text-muted-foreground px-2 text-[10px]"><IconText text={t('chat.reserve.repeatGroup')} size={11} /></span>
-      <div className="flex flex-wrap gap-1 px-2 pb-1">
-        <button type="button" className={pill} onClick={() => onPick({ kind: 'repeat', time: '09:00', weekdays: [0, 1, 2, 3, 4, 5, 6] })}>
-          {t('chat.reserve.daily9')}
-        </button>
-        <button type="button" className={pill} onClick={() => onPick({ kind: 'repeat', time: '09:00', weekdays: [1, 2, 3, 4, 5] })}>
-          {t('chat.reserve.weekdays9')}
-        </button>
-        <button type="button" className={pill} onClick={() => onPick({ kind: 'repeat', time: '09:00', weekdays: [1] })}>
-          {t('chat.reserve.monday9Weekly')}
-        </button>
-        <button type="button" className={cn(pill, custom === 'repeat' && 'bg-accent')} onClick={() => setCustom('repeat')}>
-          {t('chat.reserve.customRepeat')}
-        </button>
-      </div>
-      {custom && (
-        <div className="flex flex-col gap-2 border-t px-2 pt-2 pb-1">
-          <span className="text-xs font-medium">{t(custom === 'once' ? 'chat.reserve.pickTitle' : 'chat.reserve.repeatTitle')}</span>
-          {custom === 'once' ? (
-            <input type="datetime-local" value={when} onChange={(e) => setWhen(e.target.value)} className="bg-background rounded-md border px-2 py-1 text-xs" />
-          ) : (
-            <>
-              <div className="flex gap-1">
-                {dayNames().map((name, d) => (
-                  <button
-                    key={d}
-                    type="button"
-                    aria-pressed={days.includes(d)}
-                    onClick={() => setDays((v) => (v.includes(d) ? v.filter((x) => x !== d) : [...v, d]))}
-                    className={cn('size-7 rounded-full border text-[11px]', days.includes(d) && 'bg-primary text-primary-foreground border-primary')}
-                  >
-                    {name}
-                  </button>
-                ))}
-              </div>
-              <input type="time" value={time} onChange={(e) => setTime(e.target.value)} className="bg-background w-28 rounded-md border px-2 py-1 text-xs" />
-            </>
+        <span className="text-muted-foreground px-2 pt-1 text-[10px]"><IconText text={t('chat.reserve.onceGroup')} size={11} /></span>
+        <div className="flex flex-wrap gap-1 px-2 pb-1">
+          {today18 > Date.now() && (
+            <button type="button" className={pill} onClick={() => onPick({ kind: 'once', at: today18 })}>
+              {t('chat.reserve.today18')}
+            </button>
           )}
-          {error && <span className="text-status-error text-[11px]">{error}</span>}
-          <div className="flex gap-1">
-            <Button size="sm" className="h-7 text-xs" onClick={save}>
-              {t('chat.reserve.save')}
-            </Button>
-            <Button size="sm" variant="ghost" className="h-7 text-xs" onClick={() => setCustom(null)}>
-              {t('chat.reserve.close')}
-            </Button>
-          </div>
+          <button type="button" className={pill} onClick={() => onPick({ kind: 'once', at: at(now, 1, 9) })}>
+            {t('chat.reserve.tomorrow9')}
+          </button>
+          <button type="button" className={pill} onClick={() => onPick({ kind: 'once', at: nextMonday9(now) })}>
+            {t('chat.reserve.monday9')}
+          </button>
+          <button type="button" className={cn(pill, custom === 'once' && 'bg-accent')} onClick={() => setCustom('once')}>
+            {t('chat.reserve.custom')}
+          </button>
         </div>
-      )}
-    </div>
+        <span className="text-muted-foreground px-2 text-[10px]"><IconText text={t('chat.reserve.repeatGroup')} size={11} /></span>
+        <div className="flex flex-wrap gap-1 px-2 pb-1">
+          <button type="button" className={pill} onClick={() => onPick({ kind: 'repeat', time: '09:00', weekdays: [0, 1, 2, 3, 4, 5, 6] })}>
+            {t('chat.reserve.daily9')}
+          </button>
+          <button type="button" className={pill} onClick={() => onPick({ kind: 'repeat', time: '09:00', weekdays: [1, 2, 3, 4, 5] })}>
+            {t('chat.reserve.weekdays9')}
+          </button>
+          <button type="button" className={pill} onClick={() => onPick({ kind: 'repeat', time: '09:00', weekdays: [1] })}>
+            {t('chat.reserve.monday9Weekly')}
+          </button>
+          <button type="button" className={cn(pill, custom === 'repeat' && 'bg-accent')} onClick={() => setCustom('repeat')}>
+            {t('chat.reserve.customRepeat')}
+          </button>
+        </div>
+        {custom && (
+          <div className="flex flex-col gap-2 border-t px-2 pt-2 pb-1">
+            <span className="text-xs font-medium">{t(custom === 'once' ? 'chat.reserve.pickTitle' : 'chat.reserve.repeatTitle')}</span>
+            {custom === 'once' ? (
+              <input type="datetime-local" value={when} onChange={(e) => setWhen(e.target.value)} className="bg-background rounded-md border px-2 py-1 text-xs" />
+            ) : (
+              <>
+                <div className="flex gap-1">
+                  {dayNames().map((name, d) => (
+                    <button
+                      key={d}
+                      type="button"
+                      aria-pressed={days.includes(d)}
+                      onClick={() => setDays((v) => (v.includes(d) ? v.filter((x) => x !== d) : [...v, d]))}
+                      className={cn('size-7 rounded-full border text-[11px]', days.includes(d) && 'bg-primary text-primary-foreground border-primary')}
+                    >
+                      {name}
+                    </button>
+                  ))}
+                </div>
+                <input type="time" value={time} onChange={(e) => setTime(e.target.value)} className="bg-background w-28 rounded-md border px-2 py-1 text-xs" />
+              </>
+            )}
+            {error && <span className="text-status-error text-[11px]">{error}</span>}
+            <div className="flex gap-1">
+              <Button size="sm" className="h-7 text-xs" onClick={save}>
+                {t('chat.reserve.save')}
+              </Button>
+              <Button size="sm" variant="ghost" className="h-7 text-xs" onClick={() => setCustom(null)}>
+                {t('chat.reserve.close')}
+              </Button>
+            </div>
+          </div>
+        )}
+      </div>
+    </>
   )
 }
 

@@ -489,14 +489,14 @@ function CardMenu({ task, state, onClose }: { task: Task; state: 'open' | 'close
   return (
     <>
       {/* PC: 카드 위 떠 있는 메뉴 */}
-      <div ref={popRef} role="menu" aria-label={t('wk.menu.label')} data-state={state} className="mo-menu origin-top-right absolute top-12 right-1 z-30 flex w-[232px] flex-col rounded-(--r-card) bg-(--surface) p-1.5 shadow-(--shadow-win) phone:hidden">
+      <div ref={popRef} role="menu" aria-label={t('wk.menu.label')} data-state={state} className="mo-menu origin-top-right absolute top-12 right-1 z-30 flex w-[232px] flex-col rounded-(--r-card) glass-menu text-popover-foreground p-1.5 phone:hidden">
         <div className="relative">
           <button type="button" role="menuitem" aria-haspopup="menu" aria-expanded={isSubOpen} onClick={() => setIsSubOpen((v) => !v)} className={cn(itemClass, isSubOpen && 'bg-(--fill) font-semibold')}>
             <span className="min-w-0 flex-1">{t('wk.menu.move')}</span>
             <ChevronRightIcon className="size-4" />
           </button>
           {isSubOpen && (
-            <div role="menu" aria-label={t('wk.menu.move')} className="absolute -top-1.5 right-[calc(100%+10px)] flex w-[184px] flex-col rounded-(--r-card) bg-(--surface) p-1.5 shadow-(--shadow-win)">
+            <div role="menu" aria-label={t('wk.menu.move')} className="absolute -top-1.5 right-[calc(100%+10px)] flex w-[184px] flex-col rounded-(--r-card) glass-menu text-popover-foreground p-1.5">
               {moveItems}
             </div>
           )}
@@ -505,14 +505,14 @@ function CardMenu({ task, state, onClose }: { task: Task; state: 'open' | 'close
       </div>
       {/* 폰: 아래 시트 (스크롤 상자·흐림 층 밖 body에) */}
       {createPortal(<>
-      <div data-state={state} className="mo-shade fixed inset-0 z-40 hidden bg-black/36 phone:block" aria-hidden onClick={onClose} />
+      <div data-state={state} className="mo-shade fixed inset-0 z-40 hidden bg-overlay phone:block" aria-hidden onClick={onClose} />
       <div
         ref={sheetRef}
         role="dialog"
         aria-modal
         aria-label={t('wk.menu.sheet', { title: task.title })}
         data-state={state}
-        className="mo-sheet fixed inset-x-0 bottom-0 z-50 hidden max-h-[88dvh] flex-col overflow-auto rounded-t-(--r-card) bg-(--surface) px-4 pt-2 pb-[max(2rem,env(safe-area-inset-bottom))] shadow-(--shadow-win) phone:flex"
+        className="mo-sheet fixed inset-x-0 bottom-0 z-50 hidden max-h-[88dvh] flex-col overflow-auto rounded-t-(--r-card) glass-menu text-popover-foreground px-4 pt-2 pb-[max(2rem,env(safe-area-inset-bottom))] shadow-(--shadow-win) phone:flex"
       >
         <div aria-hidden className="mx-auto mb-3 h-[5px] w-9 rounded-[3px] bg-(--grabber)" />
         <h2 className="m-0 mb-1 text-xl leading-7 font-semibold [overflow-wrap:anywhere]">{task.title}</h2>
