@@ -219,9 +219,21 @@ test('덮는 모자(2·3·5)는 모자 밖으로 삐져나온 머리를 가리�
   const pixel = (head: number) => at(composeCell([body, null, lay(hair), lay(hat)], 'stand', 'SE', { ...LOOK, face: 0, head })!, 15, 5)[3]
   assert.equal(pixel(3), 0)
   assert.equal(pixel(4), 255)
-  // 실제 시트: 5 풍성한 머리는 비니에 가려지는 칸이 있다
+  // 실제 시트: 머리 8종 모두 덮는 모자 3종 각각에 가려지는 칸이 있다 (그림이 바뀌어도 유지되는 조건만)
   const sheet = (f: string) => readPng(new URL(f, SHEET_DIR))
   const alpha = (cv: Cv) => cv.px.filter((v, i) => i % 4 === 3 && v > 0).length
-  const big = cutCell(sheet('habbo-hair-5.png'), 'stand', 'SE')!
-  assert.ok(alpha(hideUnderHat(big, cutCell(sheet('habbo-head-3.png'), 'stand', 'SE')!)) < alpha(big))
+  for (let style = 0; style < HAIR_STYLES.length; style++) {
+    const hairSheet = sheet(`habbo-hair-${style}.png`)
+    const hidden = COVERING_HEADS.filter((h) => h !== 5).map((h) => {
+      const hatSheet = sheet(`habbo-head-${h}.png`)
+      let n = 0
+      for (const pose of SHEET_POSES)
+        for (const dir of ['SE', 'NE'] as const) {
+          const a = cutCell(hairSheet, pose, dir)!
+          n += alpha(a) - alpha(hideUnderHat(a, cutCell(hatSheet, pose, dir)!))
+        }
+      return n
+    })
+    assert.ok(hidden.every((n) => n > 0), `머리 ${style}: ${hidden}`)
+  }
 })
