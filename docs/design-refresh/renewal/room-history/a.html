@@ -1,0 +1,663 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A안 — 한 칸 안에서 목록 → 상세 (이 방의 업무 기록)</title>
+<style>
+:root{
+  --bg:#F2F2F7; --card:#FFFFFF; --gray:#EDEDF2; --line:#E3E3E8; --text:#1C1C1E; --sub:#545458;
+  --blue:#0A64D6; --sel:#E5EEFB; --green:#1B7A34; --greenBg:#E3F5E7; --yellow:#7A4300; --yellowBg:#FFEFD9;
+  --red:#C0231B; --redBg:#FDE8E6; --fill:rgba(118,118,128,.12); --glass:rgba(255,255,255,.82);
+  --shadow:0 1px 2px rgba(0,0,0,.04),0 10px 30px rgba(0,0,0,.06);
+  --dot:#FFFFFF;
+}
+body.dark{
+  --bg:#000000; --card:#1C1C1E; --gray:#2C2C2E; --line:#38383A; --text:#F2F2F7; --sub:#AEAEB2;
+  --blue:#4DA2FF; --sel:#1B2A3F; --green:#5BD27A; --greenBg:#173320; --yellow:#FFC46B; --yellowBg:#3A2A12;
+  --red:#FF7A70; --redBg:#3D1816; --fill:rgba(118,118,128,.24); --glass:rgba(44,44,46,.82);
+  --shadow:0 1px 2px rgba(0,0,0,.3),0 10px 30px rgba(0,0,0,.4);
+  --dot:#1C1C1E;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:-apple-system,'Apple SD Gothic Neo',sans-serif;background:var(--bg);color:var(--text);
+  min-width:1500px;word-break:keep-all;overflow-wrap:break-word;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:left}
+svg{display:block;flex:none}
+
+/* ───────── page header ───────── */
+.page{width:1400px;margin:0 auto;padding:36px 0 64px}
+.top{display:flex;gap:28px;align-items:flex-start;margin-bottom:28px}
+.top .ti{flex:1}
+.top h1{font-size:26px;font-weight:700;margin:0 0 8px;letter-spacing:-.2px}
+.top h1 small{font-size:15px;font-weight:600;color:var(--sub);margin-left:10px}
+.top p.lead{margin:0;font-size:15px;line-height:1.6;color:var(--sub);max-width:820px}
+.pc-cons{display:flex;gap:12px;margin-top:16px}
+.pc-cons div{background:var(--card);border-radius:20px;padding:14px 18px;font-size:14px;line-height:1.55;flex:1}
+.pc-cons b{display:block;font-size:13px;margin-bottom:2px}
+.pc-cons .pro b{color:var(--green)} .pc-cons .con b{color:var(--red)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:14px;font-size:13px;color:var(--sub)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.theme{display:flex;background:var(--fill);border-radius:999px;padding:3px;flex:none}
+.theme button{height:32px;padding:0 14px;border-radius:999px;font-size:13px;font-weight:600;color:var(--sub)}
+.theme button.on{background:var(--card);color:var(--text);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.cap{font-size:15px;font-weight:600;margin:0 0 12px;display:flex;align-items:center;gap:10px}
+.cap .tag{font-size:12px;font-weight:700;color:var(--blue);background:var(--sel);border-radius:999px;padding:3px 10px}
+.cap .hint{font-weight:400;color:var(--sub);font-size:14px}
+
+/* ───────── PC frame ───────── */
+.pc{width:1400px;height:880px;border-radius:28px;background:linear-gradient(160deg,#E9EEF8 0%,#F2F2F7 45%,#F4EFEF 100%);
+  padding:56px 14px 14px;display:grid;grid-template-columns:206px 244px 1fr 300px;gap:12px;position:relative;
+  box-shadow:0 0 0 1px var(--line),0 30px 60px rgba(0,0,0,.08);overflow:hidden}
+body.dark .pc{background:linear-gradient(160deg,#0B0D12 0%,#000 60%)}
+.pc .lights{position:absolute;left:18px;top:18px;display:flex;gap:8px}
+.pc .lights i{width:12px;height:12px;border-radius:50%;background:#FF5F57}
+.pc .lights i:nth-child(2){background:#FEBC2E}.pc .lights i:nth-child(3){background:#28C840}
+.pc .helpbtn{position:absolute;right:26px;top:16px;font-size:13px;color:var(--sub);display:flex;gap:6px;align-items:center}
+.panel{background:var(--card);border-radius:36px;overflow:hidden;position:relative;min-height:0}
+
+/* left menu */
+.menu{display:flex;flex-direction:column;padding:16px 12px 14px;background:color-mix(in srgb,var(--card) 70%,transparent)}
+.brand{display:flex;align-items:center;gap:10px;padding:2px 8px 12px;font-size:17px;font-weight:700}
+.brand i{width:28px;height:28px;border-radius:8px;background:#0B3C8C;color:#fff;font-style:normal;font-size:12px;font-weight:800;display:grid;place-items:center}
+.search{height:36px;border-radius:999px;background:var(--fill);display:flex;align-items:center;gap:8px;padding:0 12px;font-size:13px;color:var(--sub);margin-bottom:10px}
+.search kbd{margin-left:auto;font:inherit;font-size:11px}
+.mi{height:44px;border-radius:22px;display:flex;align-items:center;gap:12px;padding:0 12px;font-size:14px}
+.mi svg{width:20px;height:20px;color:var(--blue)}
+.mi.on{background:var(--card);box-shadow:0 1px 4px rgba(0,0,0,.08);font-weight:600}
+.mi .bd{margin-left:auto;min-width:20px;height:20px;border-radius:10px;background:#0B3C8C;color:#fff;font-size:11px;font-weight:700;display:grid;place-items:center}
+body.dark .mi .bd{background:var(--blue)}
+.menu .foot{margin-top:auto;border-top:1px solid var(--line);padding-top:10px;font-size:13px}
+.menu .foot div{height:34px;display:flex;align-items:center;gap:10px;padding:0 10px}
+.menu .foot .warn{color:var(--yellow);font-weight:600}
+.sw{margin-left:auto;width:40px;height:24px;border-radius:12px;background:var(--fill);position:relative}
+.sw:after{content:"";position:absolute;left:2px;top:2px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.2)}
+
+/* room list */
+.rooms{padding:14px 0;display:flex;flex-direction:column}
+.seg{display:flex;margin:0 14px 14px;background:var(--fill);border-radius:999px;padding:3px}
+.seg span{flex:1;height:34px;border-radius:999px;display:flex;align-items:center;justify-content:center;gap:6px;font-size:13px;color:var(--sub)}
+.seg span.on{background:var(--card);color:var(--blue);font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.1)}
+.rh{display:flex;align-items:baseline;padding:0 18px 4px;font-size:15px;font-weight:700}
+.rh b{color:var(--blue);margin-left:4px}
+.rh a{margin-left:auto;color:var(--blue);font-size:13px;font-weight:600}
+.rgl{font-size:12px;color:var(--sub);font-weight:600;padding:14px 18px 4px}
+.room{display:flex;gap:10px;padding:10px 18px;align-items:center}
+.room.on{background:var(--sel)}
+.room .nm{font-size:14px;font-weight:600}
+.room .ds{font-size:12px;color:var(--sub);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:150px}
+.duo{display:flex;flex:none;width:44px}
+.duo .av+.av{margin-left:-10px;box-shadow:0 0 0 2px var(--card)}
+
+/* avatars */
+.av{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:700;flex:none;color:#2b2b30}
+.av.s{width:22px;height:22px;font-size:10px}
+.c-j{background:#D8E8FF}.c-i{background:#FFDDE7}.c-k{background:#DDF3E0}.c-a{background:#E6E0FF}.c-h{background:#FFF0CC}.c-c{background:#FFE4D1}
+
+/* chat */
+.chat{display:flex;flex-direction:column}
+.chead{display:flex;align-items:center;gap:12px;padding:16px 18px 12px 22px;border-bottom:1px solid var(--line)}
+.chead .ic{width:40px;height:40px;border-radius:50%;background:var(--sel);display:grid;place-items:center;color:var(--blue)}
+.chead .t{font-size:17px;font-weight:700}
+.chead .s{font-size:12px;color:var(--sub);margin-top:2px}
+.chead .tools{margin-left:auto;display:flex;gap:8px}
+.chead .tools span{width:40px;height:40px;border-radius:50%;background:var(--card);box-shadow:0 1px 4px rgba(0,0,0,.12);display:grid;place-items:center;color:var(--text)}
+.msgs{flex:1;overflow:hidden;padding:14px 24px 0;display:flex;flex-direction:column;gap:14px}
+.day{align-self:center;font-size:12px;color:var(--sub);background:var(--fill);border-radius:999px;padding:4px 12px}
+.m{display:flex;gap:10px;max-width:86%}
+.m .who{font-size:13px;font-weight:700;margin-bottom:5px}
+.m .who span{font-weight:400;color:var(--sub);margin-left:6px;font-size:12px}
+.bub{background:var(--gray);border-radius:20px;padding:10px 14px;font-size:14px;line-height:1.5}
+.m.me{align-self:flex-end;flex-direction:column;align-items:flex-end}
+.m.me .bub{background:var(--sel)}
+.note{font-size:12px;color:var(--sub);margin-top:6px;text-align:right;line-height:1.45;max-width:100%}
+.note .nw{white-space:nowrap}
+.note>*{margin-right:3px}.note>*:last-child{margin-right:0}
+.note .k{font-weight:700;color:var(--sub)}
+.note button.tn{color:var(--text);font-weight:600;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px}
+.note button.sw2{color:var(--blue);font-weight:600;padding:2px 0}
+.compose{display:flex;gap:10px;padding:12px 18px 16px;align-items:center}
+.compose .rb{width:44px;height:44px;border-radius:50%;background:var(--card);box-shadow:0 1px 4px rgba(0,0,0,.14);display:grid;place-items:center;color:var(--blue);flex:none}
+.compose .in{flex:1;height:44px;border-radius:22px;background:var(--card);box-shadow:0 1px 4px rgba(0,0,0,.14);display:flex;align-items:center;padding:0 16px;font-size:14px;color:var(--sub);white-space:nowrap;overflow:hidden}
+
+/* ───────── work panel (shared PC / phone) ───────── */
+.stack{position:absolute;inset:0;overflow:hidden;border-radius:inherit;isolation:isolate}
+.view{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;background:var(--card);
+  transition:transform .38s cubic-bezier(.22,.9,.25,1),opacity .38s;scrollbar-width:none}
+.view::-webkit-scrollbar{display:none}
+.vdetail{transform:translateX(100%);box-shadow:-8px 0 24px rgba(0,0,0,0);z-index:2}
+.pushed .vlist{transform:translateX(-30%);opacity:.4}
+.pushed .vdetail{transform:none;box-shadow:-8px 0 24px rgba(0,0,0,.08)}
+.wp{--fs:14px;--fs2:12px;--pad:18px;--rowpad:10px;--btn:34px}
+.wp.ph{--fs:16px;--fs2:14px;--pad:20px;--rowpad:12px;--btn:44px}
+
+.wh{display:flex;align-items:center;padding:20px var(--pad) 6px;min-height:56px}
+.wh h2{margin:0;font-size:17px;font-weight:700}
+.ph .wh h2{font-size:22px}
+.xbtn{margin-left:auto;width:44px;height:44px;border-radius:50%;background:var(--fill);display:grid;place-items:center;color:var(--text)}
+.sec{display:flex;align-items:center;padding:12px var(--pad) 6px;font-size:var(--fs2);font-weight:700;color:var(--sub)}
+.sec b{color:var(--blue);margin-left:4px}
+.sec .r{margin-left:auto;font-weight:400}
+.grp{padding:10px var(--pad) 2px;font-size:var(--fs2);color:var(--sub);font-weight:600}
+
+.trow{display:flex;gap:12px;width:100%;padding:var(--rowpad) 12px var(--rowpad) var(--pad);align-items:flex-start;position:relative;border-radius:0}
+.trow:hover,.prow:hover{background:var(--fill)}
+.trow+.trow:before,.prow+.prow:before{content:"";position:absolute;top:0;left:calc(var(--pad) + 44px);right:0;border-top:1px solid var(--line)}
+.prow+.prow:before{left:calc(var(--pad) + 28px)}
+.kind{width:32px;height:32px;border-radius:10px;background:var(--fill);display:grid;place-items:center;color:var(--sub);flex:none;margin-top:1px}
+.kind svg{width:18px;height:18px}
+.ph .kind{width:36px;height:36px}
+.tb{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.tt{font-size:var(--fs);font-weight:600;line-height:1.38;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;text-wrap:balance}
+.tm{display:flex;align-items:center;gap:6px;font-size:var(--fs2);color:var(--sub);line-height:1.3}
+.tx{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:2px}
+.bar{display:flex;align-items:center;gap:6px;font-size:var(--fs2);color:var(--sub);font-variant-numeric:tabular-nums}
+.bar i{display:block;width:64px;height:4px;border-radius:2px;background:var(--fill);overflow:hidden;position:relative}
+.bar i b{position:absolute;left:0;top:0;bottom:0;background:var(--blue);border-radius:2px}
+.chip{display:inline-flex;align-items:center;height:20px;padding:0 8px;border-radius:999px;background:var(--fill);font-size:11px;font-weight:600;color:var(--sub);white-space:nowrap}
+.ph .chip{height:24px;font-size:13px;padding:0 9px}
+.chip.new{background:var(--sel);color:var(--blue)}
+.chev{color:var(--sub);opacity:.6;align-self:center;width:16px;height:16px}
+
+.prow{display:flex;gap:10px;align-items:center;width:100%;min-height:40px;padding:0 12px 0 var(--pad);position:relative}
+.ph .prow{min-height:48px}
+.prow .pt{flex:1;min-width:0;font-size:var(--fs);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--text)}
+.prow .pk{color:var(--sub);opacity:.7;width:15px;height:15px}
+.prow .pd{font-size:var(--fs2);color:var(--sub);white-space:nowrap}
+.more{display:flex;align-items:center;gap:4px;margin:6px var(--pad) 4px;height:var(--btn);padding:0 14px;border-radius:999px;background:var(--fill);color:var(--blue);font-weight:600;font-size:13px}
+.ph .more{font-size:15px}
+.staff{display:flex;align-items:center;gap:10px;margin:14px 0 0;padding:14px 12px 18px var(--pad);border-top:1px solid var(--line);width:100%}
+.staff .st1{font-size:var(--fs);font-weight:700}
+.staff .st1 b{color:var(--blue)}
+.staff .st2{font-size:var(--fs2);color:var(--sub);margin-top:2px}
+.staff .faces{display:flex;margin-left:auto}
+.staff .faces .av{box-shadow:0 0 0 2px var(--card)}
+.staff .faces .av+.av{margin-left:-6px}
+
+/* detail */
+.dbar{position:sticky;top:0;z-index:3;display:flex;align-items:center;gap:6px;padding:16px 12px 8px 10px;background:color-mix(in srgb,var(--card) 88%,transparent);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px)}
+.back{display:flex;align-items:center;gap:2px;height:36px;padding:0 12px 0 6px;border-radius:999px;color:var(--blue);font-size:15px;font-weight:600}
+.back:hover{background:var(--fill)}
+.ph .back{height:44px;font-size:17px}
+.back svg{width:20px;height:20px}
+.dbody{padding:4px var(--pad) 24px}
+.dk{display:flex;align-items:center;gap:6px;font-size:var(--fs2);color:var(--sub);margin-bottom:6px}
+.dk svg{width:15px;height:15px}
+.dt{font-size:18px;font-weight:700;line-height:1.38;margin:0 0 10px;letter-spacing:-.2px;text-wrap:balance}
+.ph .dt{font-size:21px}
+.dmeta{display:flex;align-items:center;flex-wrap:wrap;gap:8px;font-size:var(--fs2);color:var(--sub)}
+.schip{display:inline-flex;align-items:center;gap:5px;height:24px;padding:0 10px 0 4px;border-radius:999px;font-size:12px;font-weight:700}
+.ph .schip{height:28px;font-size:14px}
+.s-run{background:var(--sel);color:var(--blue)} .s-check,.s-ask{background:var(--yellowBg);color:var(--yellow)}
+.s-stop{background:var(--redBg);color:var(--red)} .s-done{background:var(--greenBg);color:var(--green)} .s-quit{background:var(--fill);color:var(--sub)}
+.dh{display:flex;align-items:baseline;margin:22px 0 8px;font-size:var(--fs2);font-weight:700;color:var(--sub)}
+.dh .r{margin-left:auto;font-weight:400}
+.box{background:var(--bg);border-radius:20px;overflow:hidden}
+body.dark .box{background:var(--gray)}
+.req{display:flex;gap:10px;padding:12px 14px;position:relative}
+.req+.req:before{content:"";position:absolute;top:0;left:44px;right:0;border-top:1px solid var(--line)}
+.req .rm{margin-top:1px}
+.req .rb{flex:1;min-width:0}
+.req .rl{display:flex;align-items:center;gap:6px;font-size:var(--fs2);color:var(--sub);margin-bottom:3px}
+.req .rl b{color:var(--text);font-weight:700}
+.req .rl b.add{color:var(--blue)} .req .rl b.fix{color:var(--yellow)}
+.req .rl .rs{margin-left:auto;font-weight:600;white-space:nowrap}
+.rs.done{color:var(--green)} .rs.run{color:var(--blue)} .rs.todo{color:var(--sub)} .rs.quit{color:var(--sub)}
+.req .rq{font-size:var(--fs);line-height:1.45;text-wrap:pretty}
+.sub{display:flex;gap:10px;align-items:center;padding:9px 14px;position:relative}
+.ph .sub{padding:11px 14px}
+.sub+.sub:before{content:"";position:absolute;top:0;left:44px;right:0;border-top:1px solid var(--line)}
+.sub .sn{font-size:var(--fs);font-weight:600}
+.sub .sd{font-size:var(--fs2);color:var(--sub);margin-top:1px}
+.tl{position:relative;padding:2px 0 0}
+.tli{display:flex;gap:10px;position:relative;padding:0 0 10px}
+.tli:before{content:"";position:absolute;left:4px;top:12px;bottom:-2px;border-left:1.5px solid var(--line)}
+.tli:last-child:before{display:none}
+.tli i{width:10px;height:10px;border-radius:50%;background:var(--card);border:2px solid var(--sub);margin-top:4px;flex:none;position:relative;z-index:1}
+.tli i.blue{border-color:var(--blue)} .tli i.green{border-color:var(--green);background:var(--green)} .tli i.yel{border-color:var(--yellow)}
+.tli .tm2{font-size:var(--fs2);color:var(--sub);width:66px;flex:none;line-height:1.5;font-variant-numeric:tabular-nums}
+.ph .tli .tm2{width:80px}
+.tli .tx2{font-size:13px;line-height:1.5;flex:1;min-width:0}
+.ph .tli .tx2{font-size:15px}
+.tli .tx2 .q{display:block;color:var(--sub);font-size:var(--fs2)}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
+.pill{display:inline-flex;align-items:center;gap:6px;height:var(--btn);padding:0 14px;border-radius:999px;background:var(--fill);color:var(--blue);font-weight:600;font-size:13px;white-space:nowrap}
+.ph .pill{font-size:15px;padding:0 18px}
+.pill.pri{background:var(--blue);color:#fff}
+body.dark .pill.pri{color:#001A33}
+.pill.danger{color:var(--red)}
+.pill svg{width:15px;height:15px}
+.dhint{font-size:var(--fs2);color:var(--sub);margin-top:10px;line-height:1.5}
+
+/* swap menu (glass) */
+.glass{position:absolute;z-index:50;width:300px;border-radius:28px;background:var(--glass);backdrop-filter:blur(20px) saturate(1.6);-webkit-backdrop-filter:blur(20px) saturate(1.6);
+  box-shadow:0 0 0 .5px rgba(0,0,0,.08),0 12px 40px rgba(0,0,0,.16);padding:10px;display:none}
+.glass.open{display:block;animation:pop .18s ease-out}
+@keyframes pop{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}
+.glass .gh{font-size:12px;color:var(--sub);padding:6px 12px 8px;font-weight:600}
+.gseg{display:flex;background:var(--fill);border-radius:999px;padding:3px;margin:0 4px 8px}
+.gseg button{flex:1;height:30px;border-radius:999px;font-size:13px;font-weight:600;color:var(--sub);text-align:center}
+.gseg button.on{background:var(--card);color:var(--text);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.gi{display:flex;align-items:center;gap:10px;width:100%;min-height:40px;padding:6px 12px;border-radius:22px;font-size:14px}
+.gi:hover{background:var(--fill)}
+.gi .ck{width:18px;color:var(--blue);flex:none}
+.gi .gk{color:var(--sub);width:15px;height:15px}
+.gi .gl{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gsep{border-top:1px solid var(--line);margin:6px 12px}
+.gi.mute{color:var(--sub)}
+
+/* ───────── phones ───────── */
+.phones{display:flex;gap:40px;justify-content:center;margin-top:12px}
+.pcol{display:flex;flex-direction:column;align-items:center;gap:12px}
+.pcol .pc2{font-size:14px;color:var(--sub);font-weight:600;max-width:390px;text-align:center}
+.phone{width:410px;height:864px;border-radius:58px;padding:10px;background:#1C1C1E;box-shadow:0 20px 50px rgba(0,0,0,.18)}
+body.dark .phone{background:#3A3A3C}
+.scr{width:390px;height:844px;border-radius:48px;overflow:hidden;position:relative;background:var(--bg);display:flex}
+.rail{width:84px;flex:none;padding:46px 0 0 8px}
+.rail .rin{height:770px;border-radius:38px;background:color-mix(in srgb,var(--card) 70%,transparent);display:flex;flex-direction:column;align-items:center;padding:14px 0;gap:10px}
+.rail .rai{width:28px;height:28px;border-radius:8px;background:#0B3C8C;color:#fff;font-size:12px;font-weight:800;display:grid;place-items:center}
+.rail .rit{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;width:68px;padding:8px 0;border-radius:30px}
+.rail .rit svg{width:22px;height:22px;color:var(--blue)}
+.rail .rit.on{background:var(--card);box-shadow:0 1px 4px rgba(0,0,0,.1);font-weight:700}
+.pchat{flex:1;min-width:0;display:flex;flex-direction:column;background:var(--card);margin-top:44px;border-top-left-radius:28px}
+.phead{display:flex;align-items:center;gap:8px;padding:10px 10px 4px}
+.cb{width:44px;height:44px;border-radius:50%;background:var(--card);box-shadow:0 1px 5px rgba(0,0,0,.14);display:grid;place-items:center;flex:none}
+.phead .pt{font-size:17px;font-weight:700;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.psub{font-size:13px;color:var(--sub);padding:2px 16px 8px}
+.sumline{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;padding:8px 12px 8px 16px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.sumline .si{display:flex}
+.sumline .si>*+*{margin-left:-5px}
+.sumline .stx{flex:1;min-width:0;font-size:15px;font-weight:600;line-height:1.35}
+.sumline .stx em{display:block;font-style:normal;color:var(--blue);font-size:14px;font-weight:600}
+.sumline .chev{opacity:.7}
+.pmsgs{flex:1;overflow:hidden;padding:12px 12px 0;display:flex;flex-direction:column;gap:12px;justify-content:flex-end}
+.pmsgs .m{max-width:100%}
+.pmsgs .bub{font-size:16px}
+.pmsgs .m.me{max-width:92%}
+.pmsgs .note{font-size:13px}
+.pcomp{display:flex;gap:8px;padding:10px 10px 26px;align-items:center}
+.pcomp .rb{width:44px;height:44px;border-radius:50%;background:var(--card);box-shadow:0 1px 5px rgba(0,0,0,.14);display:grid;place-items:center;color:var(--blue);flex:none}
+.pcomp .in{flex:1;min-width:0;height:44px;border-radius:22px;background:var(--card);box-shadow:0 1px 5px rgba(0,0,0,.14);display:flex;align-items:center;padding:0 14px;font-size:15px;color:var(--sub);white-space:nowrap;overflow:hidden}
+.dim{position:absolute;inset:0;background:rgba(0,0,0,.28);opacity:0;pointer-events:none;transition:opacity .3s;z-index:20}
+.sheet{position:absolute;left:0;right:0;bottom:0;top:120px;background:var(--card);border-radius:38px 38px 0 0;z-index:21;
+  transform:translateY(105%);transition:transform .42s cubic-bezier(.22,.9,.25,1);overflow:hidden;box-shadow:0 -4px 30px rgba(0,0,0,.12)}
+.scr.sheeted .dim{opacity:1;pointer-events:auto}
+.scr.sheeted .sheet{transform:none}
+.grab{position:absolute;top:8px;left:50%;width:40px;height:5px;margin-left:-20px;border-radius:3px;background:var(--line);z-index:5}
+.sheet .stack{top:0}
+.sheet .view{padding-bottom:28px}
+.sheet .wh{padding-top:22px}
+.sheet .dbar{padding-top:22px}
+
+.toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%) translateY(20px);background:#1C1C1E;color:#fff;font-size:14px;padding:10px 18px;border-radius:999px;opacity:0;transition:.25s;pointer-events:none;z-index:99}
+.toast.on{opacity:1;transform:translateX(-50%)}
+</style>
+</head>
+<body>
+<div class="page">
+
+  <header class="top">
+    <div class="ti">
+      <h1>A안 — 한 칸 안에서 목록 → 상세<small>이 방의 업무 기록 + 추가·수정 요청</small></h1>
+      <p class="lead">오른쪽 칸 '이 방의 업무'에 <b>지금 하는 일</b>과 <b>지난 업무</b>를 한 목록으로 보여 줘요. 줄을 누르면 같은 칸 안에서 상세 화면이 옆에서 밀려 들어오고, 왼쪽 위 ‹ 로 돌아와요. 폰에서는 방 머리 밑 요약 줄을 누르면 긴 시트가 올라와요.</p>
+      <div class="pc-cons">
+        <div class="pro"><b>장점</b>지금 칸 모양 그대로라 익숙해요. 다른 화면으로 가지 않고 한 칸 안에서 목록·상세·뒤로가 다 돼요.</div>
+        <div class="con"><b>단점</b>칸 폭이 300 정도라 좁아요. 요청·하위 업무·기록이 많은 큰 일은 상세를 아래로 스크롤해야 해요.</div>
+      </div>
+      <div class="legend" id="legend"></div>
+    </div>
+    <div class="theme" role="group" aria-label="밝기">
+      <button class="on" data-theme="light">밝음</button><button data-theme="dark">어둠</button>
+    </div>
+  </header>
+
+  <!-- ───────── PC ───────── -->
+  <div class="cap"><span class="tag">PC 1400</span>오른쪽 칸 '이 방의 업무'<span class="hint">줄을 눌러 상세 → ‹ 로 뒤로. 대화 속 '바꾸기'도 눌러 보세요.</span></div>
+  <div class="pc" id="pc">
+    <div class="lights"><i></i><i></i><i></i></div>
+    <div class="helpbtn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5v.4M12 17h.01" stroke-linecap="round"/></svg>도움말</div>
+
+    <nav class="panel menu">
+      <div class="brand"><i>AI</i>AI Office</div>
+      <div class="search"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>찾기·비서에게 묻기<kbd>⌘K</kbd></div>
+      <div class="mi" id="mi-home"></div>
+      <div class="mi on" id="mi-chat"></div>
+      <div class="mi" id="mi-board"></div>
+      <div class="mi" id="mi-appr"></div>
+      <div class="mi" id="mi-rep"></div>
+      <div class="mi" id="mi-more"></div>
+      <div class="foot">
+        <div>도움말</div>
+        <div class="warn">확인 필요 2</div>
+        <div>업무 모드<span class="sw"></span></div>
+        <div style="color:var(--sub)">피드백 보내기 · 후원하기</div>
+      </div>
+    </nav>
+
+    <section class="panel rooms">
+      <div class="seg"><span class="on">단체방</span><span>빠른 대화</span></div>
+      <div class="rh">방 목록<b>5</b><a>＋ 새 방</a></div>
+      <div class="rgl">회의</div>
+      <div class="room"><div class="duo"><div class="av c-h">회</div></div><div><div class="nm">회의실</div><div class="ds">회의 열고 결정 확인하기</div></div></div>
+      <div class="room"><div class="duo"><div class="av c-j">정</div><div class="av c-h">김</div></div><div><div class="nm">전체 방</div><div class="ds">정리드: @김기획 기획서 확인했어요</div></div></div>
+      <div class="rgl">팀</div>
+      <div class="room"><div class="duo"><div class="av c-c">김</div><div class="av c-k">강</div></div><div><div class="nm">개발팀</div><div class="ds">아직 대화가 없어요</div></div></div>
+      <div class="room"><div class="duo"><div class="av c-h">김</div></div><div><div class="nm">기획팀</div><div class="ds">아직 대화가 없어요</div></div></div>
+      <div class="room"><div class="duo"><div class="av c-i">이</div></div><div><div class="nm">디자인 팀</div><div class="ds">아직 대화가 없어요</div></div></div>
+      <div class="rgl">프로젝트</div>
+      <div class="room on"><div class="duo"><div class="av c-j">정</div><div class="av c-a">AI</div></div><div><div class="nm">클로드 오피스 전담 랩</div><div class="ds">ai-office: 최신 코드 받아 왔어요</div></div></div>
+    </section>
+
+    <section class="panel chat">
+      <div class="chead">
+        <div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3 2.8-4.6 5.5-4.6s4.9 1.6 5.5 4.6M16 5.2a3 3 0 0 1 0 5.6M17.5 14.6c1.6.6 2.7 2.1 3 4.4"/></svg></div>
+        <div><div class="t">클로드 오피스 전담 랩</div><div class="s">직원 4명 · 리더 ai-office</div></div>
+        <div class="tools">
+          <span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></span>
+          <span><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></span>
+        </div>
+      </div>
+      <div class="msgs" id="pcMsgs"></div>
+      <div class="compose">
+        <span class="rb"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span>
+        <span class="in">방에 메시지 보내기... · ⌘+Enter 줄바꿈</span>
+        <span class="rb"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M21 3L3 10.5l7 3 3 7z"/><path d="M21 3l-11 10.5"/></svg></span>
+      </div>
+    </section>
+
+    <aside class="panel wp pcp" id="pcPanel"><div class="stack" data-stack></div></aside>
+
+    <div class="glass" id="swapMenu"></div>
+  </div>
+
+  <!-- ───────── phone ───────── -->
+  <div class="cap" style="margin-top:44px"><span class="tag">폰 390</span>요약 줄 → 시트 → 상세<span class="hint">세 화면 모두 눌러서 움직여 볼 수 있어요.</span></div>
+  <div class="phones" id="phones"></div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ───────── icons ───────── */
+const I = {
+  doc:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg>',
+  chevR:'<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>',
+  chevL:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>',
+  x:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+  pause:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>',
+  play:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l10-6.5z"/></svg>',
+  goto:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11.5c0 4-3.6 7-8 7-1.1 0-2.1-.2-3-.5L4.5 19.5l1.2-3.6C4.6 14.7 4 13.2 4 11.5c0-4 3.6-7 8-7s8 3 8 7z"/></svg>',
+  rep:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg>',
+  check:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+};
+I.bub = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M20 11.5c0 4-3.6 7-8 7-1.1 0-2.1-.2-3-.5L4.5 19.5l1.2-3.6C4.6 14.7 4 13.2 4 11.5c0-4 3.6-7 8-7s8 3 8 7z"/></svg>';
+
+/* 상태 점 — 지금 앱과 같은 동그라미 */
+const SL = {run:'진행 중',check:'확인 기다림',ask:'대표 답 기다림',stop:'멈춤',done:'완료',quit:'그만둠',todo:'시작 전'};
+function st(s,n=18){
+  const c = {run:['var(--sel)','var(--blue)'],check:['var(--yellowBg)','var(--yellow)'],ask:['var(--yellowBg)','var(--yellow)'],
+             stop:['var(--redBg)','var(--red)'],done:['var(--green)','var(--dot)'],quit:['var(--fill)','var(--sub)'],todo:['var(--fill)','var(--sub)']}[s];
+  let g='';
+  if(s==='run') g='<path d="M9.6 7.6v8.8l7-4.4z" fill="'+c[1]+'"/>';
+  if(s==='done') g='<path d="M7.5 12.4l3 3 6-6.4" fill="none" stroke="'+c[1]+'" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>';
+  if(s==='check') g='<path d="M5.5 12s2.4-4 6.5-4 6.5 4 6.5 4-2.4 4-6.5 4-6.5-4-6.5-4z" fill="none" stroke="'+c[1]+'" stroke-width="1.7"/><circle cx="12" cy="12" r="1.8" fill="'+c[1]+'"/>';
+  if(s==='ask') g='<path d="M8.5 6.5h7M8.5 17.5h7M9.5 6.5c0 3 5 3 5 5.5s-5 2.5-5 5.5M14.5 6.5c0 3-5 3-5 5.5" fill="none" stroke="'+c[1]+'" stroke-width="1.6" stroke-linecap="round"/>';
+  if(s==='stop') g='<path d="M12 7v6" stroke="'+c[1]+'" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="16.6" r="1.3" fill="'+c[1]+'"/>';
+  if(s==='quit') g='<path d="M7.5 12h9" stroke="'+c[1]+'" stroke-width="2.2" stroke-linecap="round"/>';
+  if(s==='todo') g='<circle cx="12" cy="12" r="1.8" fill="'+c[1]+'"/>';
+  return `<svg width="${n}" height="${n}" viewBox="0 0 24 24" aria-label="${SL[s]}"><circle cx="12" cy="12" r="11" fill="${c[0]}"/>${g}</svg>`;
+}
+/* 요청 반영 표시 ✓ ▶ ○ */
+function rmark(s,n=20){
+  if(s==='todo') return `<svg width="${n}" height="${n}" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5" fill="none" stroke="var(--sub)" stroke-width="1.8" stroke-dasharray="0"/></svg>`;
+  return st(s,n);
+}
+const RS = {done:'반영됨',run:'하는 중',todo:'아직',quit:'그만둠'};
+const RT = {first:['처음 요청',''],add:['＋ 추가 요청','add'],fix:['✎ 수정 요청','fix']};
+
+/* ───────── 예시 데이터 (모든 안 공통) ───────── */
+const T = [
+ {id:'anim',kind:'big',live:1,title:'사무실만 봐도 일이 보이게 — 애니메이션 4종',state:'run',owner:'ai-office',sub:[2,4],add:1,fix:0,
+  reqs:[['first','12/6 18:00','사무실만 봐도 일이 보이도록 네 가지 움직임을 만들어 주세요.','run'],
+        ['add','12/7 10:12','결재 대기 줄은 3명까지만 보여 주세요.','todo']],
+  subs:[['서류 전달 움직임','이디자','done'],['결재 대기 줄','이디자','done'],['모니터 화면 구분','강백엔','run'],['팀 완료 축하','강백엔','todo']],
+  log:[['12/6 18:00','대표가 요청했어요',''],['18:04','기획안을 올렸어요 · ai-office',''],['18:10','대표가 기획안을 승인했어요','green'],
+       ['12/7 10:12','추가 요청 — 결재 대기 줄 3명까지','blue'],['11:40','중간 보고 · 이디자','', '하위 2개를 끝냈어요']]},
+ {id:'board',kind:'small',live:1,title:'업무 보드 카드 글자 크게',state:'run',owner:'정리드',add:1,fix:1,
+  reqs:[['first','12/7 13:05','업무 보드 카드 글자를 조금 키워 주세요.','done'],
+        ['add','13:20','폰에서도 같이 키워 주세요.','run'],
+        ['fix','13:31','16 말고 15로 해 주세요.','run']],
+  log:[['13:05','대표가 요청했어요',''],['13:06','정리드가 시작했어요',''],['13:20','추가 요청 — 폰에서도 같이','blue'],
+       ['13:31','수정 요청 — 16 말고 15로','yel'],['13:45','중간 보고 · 정리드','','PC 카드는 끝, 폰 카드 하는 중이에요']]},
+ {id:'pull',kind:'small',live:1,title:'최신 코드 받아 오기',state:'check',owner:'ai-office',add:0,fix:0,
+  reqs:[['first','12/7 14:02','최신 코드 받아 와 주세요.','done']],
+  log:[['14:02','대표가 요청했어요',''],['14:05','완료 보고 · ai-office','green','새로 바뀐 것 18개를 받아 왔어요']]},
+ {id:'glass',kind:'big',day:'오늘',title:'유리 판 규칙 전 페이지 적용',state:'done',owner:'ai-office',sub:[5,5],add:1,fix:1,when:'13:20',
+  reqs:[['first','12/7 09:02','정한 유리 규칙대로 전 페이지 맞춰 주세요.','done'],
+        ['add','09:40','새 글 알약·대기 카드는 유리 빼고 평면으로 해 주세요.','done'],
+        ['fix','10:15','메뉴 모서리는 A안(28)으로 해 주세요.','done']],
+  subs:[['메뉴판·방 목록 유리','정리드','done'],['대화·오른쪽 칸','정리드','done'],['업무 보드·결재함','정리드','done'],['폰 긴 시트 애플처럼','정리드','done'],['전 페이지 화면 검사','한리뷰','done']],
+  log:[['09:02','대표가 요청했어요',''],['09:05','기획안을 올렸어요 · ai-office',''],['09:10','대표가 기획안을 승인했어요','green'],
+       ['09:40','추가 요청 — 알약·대기 카드 평면','blue'],['10:15','수정 요청 — 메뉴 모서리 28','yel'],
+       ['11:30','중간 보고 · 정리드',''],['13:20','완료 보고 · ai-office','green','요청 3개 모두 반영했어요']]},
+ {id:'commit',kind:'small',day:'오늘',title:'커밋 전부 올렸는지 확인',state:'done',owner:'ai-office',add:0,fix:0,when:'11:52',
+  reqs:[['first','12/7 11:50','바꾼 것 전부 올렸는지 확인해 주세요.','done']],
+  log:[['11:50','대표가 요청했어요',''],['11:52','완료 보고 · ai-office','green','모두 올라가 있어요']]},
+ {id:'gcheck',kind:'small',day:'오늘',title:'유리 판 검사',state:'done',owner:'한리뷰',add:0,fix:0,when:'08:40',
+  reqs:[['first','12/7 08:20','지금 화면들 유리 판이 규칙대로인지 검사해 주세요.','done']],
+  log:[['08:20','대표가 요청했어요',''],['08:40','완료 보고 · 한리뷰','green','18페이지 중 4곳이 달라요']]},
+ {id:'shop',kind:'big',day:'12월 5일',title:'상점 탭바 개편',state:'quit',owner:'ai-office',sub:[1,3],add:0,fix:0,when:'16:20',
+  reqs:[['first','12/5 15:00','상점 탭바를 애플처럼 바꿔 주세요.','quit']],
+  subs:[['탭바 모양 시안','이디자','done'],['탭 순서 정리','정리드','quit'],['폰에 적용','정리드','quit']],
+  log:[['15:00','대표가 요청했어요',''],['15:05','기획안을 올렸어요 · ai-office',''],['15:10','대표가 기획안을 승인했어요','green'],
+       ['16:20','대표가 그만뒀어요','','개편은 A안만 하기로 했어요']]},
+];
+const byId = Object.fromEntries(T.map(t=>[t.id,t]));
+const RL = {run:'진행 중',check:'완료 보고 확인 기다림',ask:'대표 답 기다림',stop:'멈춤',done:'완료',quit:'그만둠'};
+
+/* ───────── 목록 ───────── */
+function listHTML(ph){
+  const live = T.filter(t=>t.live), past = T.filter(t=>!t.live);
+  let h = `<div class="wh"><h2>이 방의 업무</h2>${ph?`<button class="xbtn" data-sheet-close aria-label="닫기">${I.x}</button>`:''}</div>`;
+  h += `<div class="sec">지금 하는 일<b>${live.length}</b></div>`;
+  for(const t of live){
+    const chips = [t.add?`<span class="chip${t.reqs.some(r=>r[0]==='add'&&r[3]!=='done')?' new':''}">추가 ${t.add}</span>`:'',
+                   t.fix?`<span class="chip${t.reqs.some(r=>r[0]==='fix'&&r[3]!=='done')?' new':''}">수정 ${t.fix}</span>`:''].join('');
+    const bar = t.sub?`<span class="bar"><i><b style="width:${t.sub[0]/t.sub[1]*100}%"></b></i>하위 ${t.sub[0]}/${t.sub[1]}</span>`:'';
+    h += `<button class="trow" data-open="${t.id}">
+      <span class="kind" title="${t.kind==='big'?'큰 일 · 기획서 있음':'작은 일 · 대화로 시킴'}">${t.kind==='big'?I.doc:I.bub}</span>
+      <span class="tb"><span class="tt">${t.title}</span>
+        <span class="tm">${st(t.state,ph?16:14)}${t.owner} · ${SL[t.state]}</span>
+        ${(bar||chips)?`<span class="tx">${bar}${chips}</span>`:''}
+      </span>${I.chevR}</button>`;
+  }
+  h += `<div class="sec" style="margin-top:8px">지난 업무</div>`;
+  let day='';
+  for(const t of past){
+    if(t.day!==day){day=t.day;h+=`<div class="grp">${day}</div>`;}
+    h += `<button class="prow" data-open="${t.id}">${st(t.state,ph?18:16)}<span class="pt">${t.title}</span>
+      <span class="pk" title="${t.kind==='big'?'큰 일':'작은 일'}">${t.kind==='big'?I.doc:I.bub}</span>${I.chevR}</button>`;
+  }
+  h += `<button class="more" data-toast="지난 업무 12개를 날짜별로 더 불러와요">지난 업무 더 보기 12개 ›</button>`;
+  h += `<button class="staff" data-toast="이 방의 직원 목록이 펼쳐져요"><span><div class="st1">이 방의 직원 <b>4</b></div><div class="st2">일하는 중 2</div></span>
+        <span class="faces"><span class="av s c-a">AI</span><span class="av s c-j">정</span><span class="av s c-i">이</span><span class="av s c-k">강</span></span>${I.chevR}</button>`;
+  return h;
+}
+
+/* ───────── 상세 ───────── */
+function detailHTML(t,ph){
+  const big = t.kind==='big';
+  let h = `<div class="dbar"><button class="back" data-back>${I.chevL}이 방의 업무</button>${ph?`<button class="xbtn" data-sheet-close aria-label="닫기">${I.x}</button>`:''}</div><div class="dbody">`;
+  h += `<div class="dk">${big?I.doc:I.bub}${big?`큰 일 · 기획서 있음 · 하위 ${t.sub[1]}개`:'작은 일 · 대화로 시킨 일'}</div>`;
+  h += `<h3 class="dt">${t.title}</h3>`;
+  h += `<div class="dmeta"><span class="schip s-${t.state}">${st(t.state,16)}${RL[t.state]}</span><span>담당 ${t.owner}</span></div>`;
+  const done = t.reqs.filter(r=>r[3]==='done').length;
+  h += `<div class="dh">요청 목록<span class="r">${t.reqs.length}개 중 ${done}개 반영</span></div><div class="box">`;
+  for(const r of t.reqs){
+    h += `<div class="req"><span class="rm">${rmark(r[3],ph?22:20)}</span><div class="rb">
+      <div class="rl"><b class="${RT[r[0]][1]}">${RT[r[0]][0]}</b><span>${r[1]}</span><span class="rs ${r[3]}">${RS[r[3]]}</span></div>
+      <div class="rq">“${r[2]}”</div></div></div>`;
+  }
+  h += `</div>`;
+  if(big){
+    h += `<div class="dh">하위 업무<span class="r">${t.sub[1]}개 중 ${t.sub[0]}개 완료</span></div><div class="box">`;
+    for(const s of t.subs) h += `<div class="sub">${st(s[2],ph?22:20)}<div><div class="sn">${s[0]}</div><div class="sd">${s[1]} · ${SL[s[2]]}</div></div></div>`;
+    h += `</div>`;
+  }
+  h += `<div class="dh">기록 흐름</div><div class="tl">`;
+  for(const l of t.log) h += `<div class="tli"><i class="${l[2]}"></i><span class="tm2">${l[0]}</span><span class="tx2">${l[1]}${l[3]?`<span class="q">“${l[3]}”</span>`:''}</span></div>`;
+  h += `</div><div class="btns">`;
+  if(t.state==='check') h += `<button class="pill pri" data-toast="완료 보고가 열려요">${I.rep}보고 보기</button><button class="pill" data-toast="대화에서 처음 요청한 곳으로 가요">${I.goto}원래 메시지로 가기</button>`;
+  else h += `<button class="pill" data-toast="대화에서 처음 요청한 곳으로 가요">${I.goto}원래 메시지로 가기</button><button class="pill" data-toast="${t.state==='run'?'중간 보고':'완료 보고'}가 열려요">${I.rep}보고 보기</button>`;
+  if(t.state==='run') h += `<button class="pill" data-toast="이 업무를 잠시 멈춰요">${I.pause}멈추기</button>`;
+  if(t.state==='stop') h += `<button class="pill pri">${I.play}이어서 진행</button><button class="pill danger">그만두기</button>`;
+  h += `</div>`;
+  if(t.state==='run' && t.reqs.some(r=>r[3]!=='done')) h += `<div class="dhint">완료 보고 때 리더가 요청을 하나씩 확인해서 ✓ 표시해요.</div>`;
+  h += `</div>`;
+  return h;
+}
+
+function mountStack(stackEl, ph, openId){
+  stackEl.innerHTML = `<div class="view vlist">${listHTML(ph)}</div><div class="view vdetail"></div>`;
+  stackEl.dataset.ph = ph?1:0;
+  if(openId){ stackEl.querySelector('.vdetail').innerHTML = detailHTML(byId[openId],ph); stackEl.classList.add('pushed'); }
+}
+function push(stackEl,id){
+  const d = stackEl.querySelector('.vdetail');
+  d.innerHTML = detailHTML(byId[id], stackEl.dataset.ph==='1'); d.scrollTop = 0;
+  stackEl.classList.add('pushed');
+}
+
+/* ───────── 대화 ───────── */
+let swapTarget = 'board';
+function msgsHTML(ph){
+  const av = (c,l)=>`<div class="av ${c}">${l}</div>`;
+  const other = (c,l,n,t,txt)=>`<div class="m">${av(c,l)}<div><div class="who">${n}<span>${t}</span></div><div class="bub">${txt}</div></div></div>`;
+  const me = (t,txt,note)=>`<div class="m me"><div class="who">대표<span>${t}</span></div><div class="bub">${txt}</div>${note||''}</div>`;
+  const note = `<div class="note" data-note><span class="k">＋</span><span>'<button class="tn" data-open-pc="board">업무 보드 카드 글자 크게</button>'에 <span data-kind>추가 요청</span>으로 기록했어요</span><span class="nw">· <button class="sw2" data-swap>바꾸기</button></span></div>`;
+  let h = `<div class="day">오늘 12월 7일</div>`;
+  h += me('13:05','업무 보드 카드 글자를 조금 키워 주세요.');
+  h += other('c-j','정','정리드','13:06','네, 카드 제목을 14에서 16으로 키울게요.');
+  h += me('13:20','폰에서도 같이 키워 주세요.',note);
+  h += other('c-j','정','정리드','13:22','좋아요. 폰 카드도 같이 키울게요.');
+  if(!ph){
+    h += me('13:31','16 말고 15로 해 주세요.',`<div class="note"><span class="k">✎</span><span>'<button class="tn" data-open-pc="board">업무 보드 카드 글자 크게</button>'에 수정 요청으로 기록했어요</span><span class="nw">· <button class="sw2" data-swap>바꾸기</button></span></div>`);
+  }
+  h += other('c-a','AI','ai-office','14:05','최신 코드 받아 왔어요. 완료 보고 확인해 주세요.');
+  return h;
+}
+document.getElementById('pcMsgs').innerHTML = msgsHTML(false);
+
+/* 메뉴판 */
+const MI = {
+ 'mi-home':['오늘의 업무',4,'<path d="M4 10.5L12 4l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5h-5v5H5a1 1 0 0 1-1-1z"/>'],
+ 'mi-chat':['대화',0,'<path d="M4 5h11a1 1 0 0 1 1 1v7a1 1 0 0 1-1 1H9l-4 3v-3H4z"/><path d="M16 9h4v8h-1v3l-3.5-3H11"/>'],
+ 'mi-board':['업무 보드',1,'<path d="M6 5v6M12 5v14M18 5v9"/>'],
+ 'mi-appr':['결재함',4,'<rect x="5" y="5" width="14" height="16" rx="2"/><path d="M9 4h6v3H9zM9 13l2 2 4-4"/>'],
+ 'mi-rep':['보고·결과물',0,'<path d="M5 6v12M9 6v12"/><rect x="12" y="5" width="7" height="14" rx="2"/>'],
+ 'mi-more':['더보기',3,'<circle cx="12" cy="12" r="8.5"/><path d="M8.5 12h.01M12 12h.01M15.5 12h.01" stroke-width="2.6" stroke-linecap="round"/>'],
+};
+for(const [id,[l,b,p]] of Object.entries(MI)) document.getElementById(id).innerHTML =
+  `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round">${p}</svg>${l}${b?`<span class="bd">${b}</span>`:''}`;
+
+/* 범례 */
+document.getElementById('legend').innerHTML =
+  ['run','check','ask','stop','done','quit'].map(s=>`<span>${st(s,16)}${s==='check'?'확인 기다림':SL[s]}</span>`).join('') +
+  `<span style="margin-left:8px"><span class="kind" style="width:22px;height:22px;border-radius:7px">${I.doc}</span>큰 일(기획서)</span>` +
+  `<span><span class="kind" style="width:22px;height:22px;border-radius:7px">${I.bub}</span>작은 일(대화로)</span>` +
+  `<span>요청 반영 ${rmark('done',16)} 반영됨 ${rmark('run',16)} 하는 중 ${rmark('todo',16)} 아직</span>`;
+document.querySelectorAll('.legend .kind svg').forEach(s=>{s.style.width='14px';s.style.height='14px'});
+
+/* PC 칸 */
+const pcStack = document.querySelector('#pcPanel .stack');
+mountStack(pcStack,false);
+
+/* 폰 3대 */
+const PH = [
+  ['① 방 머리 밑 요약 줄 — 누르면 시트가 올라와요',null,null],
+  ['② 시트 안 목록 — 지금 하는 일 + 지난 업무','list',null],
+  ['③ 줄을 누르면 시트 안에서 상세로 밀려 들어가요','list','board'],
+];
+const RAIL = [['오늘의 업무','mi-home'],['대화','mi-chat'],['업무 보드','mi-board'],['결재함','mi-appr'],['보고·결과물','mi-rep'],['더보기','mi-more']];
+document.getElementById('phones').innerHTML = PH.map((p,i)=>`
+ <div class="pcol"><div class="pc2">${p[0]}</div>
+  <div class="phone"><div class="scr${p[1]?' sheeted':''}" data-phone="${i}">
+    <div class="rail"><div class="rin"><div class="rai">AI</div>
+      ${RAIL.map(r=>`<div class="rit${r[1]==='mi-chat'?' on':''}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round">${MI[r[1]][2]}</svg>${r[0]}</div>`).join('')}
+    </div></div>
+    <div class="pchat">
+      <div class="phead"><span class="cb">${I.chevL.replace('<svg','<svg width="20" height="20"')}</span><span class="pt">클로드 오피스 전담 랩</span>
+        <span class="cb"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></span></div>
+      <div class="psub">직원 4명 · 리더 ai-office</div>
+      <button class="sumline" data-sheet-open><span class="si">${st('run',20)}${st('check',20)}</span>
+        <span class="stx">업무 3개 진행 중<em>추가 요청 1 반영 전</em></span>${I.chevR}</button>
+      <div class="pmsgs">${msgsHTML(true)}</div>
+      <div class="pcomp"><span class="rb"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span>
+        <span class="in">방에 메시지 보내기...</span>
+        <span class="rb"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M21 3L3 10.5l7 3 3 7z"/><path d="M21 3l-11 10.5"/></svg></span></div>
+    </div>
+    <div class="dim" data-sheet-close></div>
+    <div class="sheet wp ph"><div class="grab"></div><div class="stack" data-stack></div></div>
+  </div></div></div>`).join('');
+document.querySelectorAll('[data-phone]').forEach((scr,i)=>mountStack(scr.querySelector('.stack'),true,PH[i][2]));
+
+/* ───────── 바꾸기 메뉴 ───────── */
+const menu = document.getElementById('swapMenu');
+let menuKind = '추가 요청', menuNote = null;
+function menuHTML(){
+  const opts = T.filter(t=>t.live);
+  return `<div class="gh">이 말을 어디에 기록할까요?</div>
+   <div class="gseg"><button class="${menuKind==='추가 요청'?'on':''}" data-mk="추가 요청">＋ 추가 요청</button><button class="${menuKind==='수정 요청'?'on':''}" data-mk="수정 요청">✎ 수정 요청</button></div>
+   ${opts.map(t=>`<button class="gi" data-mv="${t.id}"><span class="ck">${swapTarget===t.id?I.check.replace('<svg','<svg width="18" height="18"'):''}</span><span class="gl">${t.title}</span><span class="gk">${t.kind==='big'?I.doc:I.bub}</span></button>`).join('')}
+   <div class="gsep"></div>
+   <button class="gi" data-mv="new"><span class="ck"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span><span class="gl">새 업무로 만들기</span></button>
+   <button class="gi mute" data-mv="none"><span class="ck" style="color:var(--sub)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><path d="M6.5 17.5l11-11"/></svg></span><span class="gl">기록 안 함</span></button>`;
+}
+function openMenu(btn){
+  menuNote = btn.closest('.note');
+  const k = menuNote.querySelector('[data-kind]'); menuKind = k? k.textContent : '수정 요청';
+  const host = btn.closest('.pc, .scr');
+  if(menu.parentElement!==host) host.appendChild(menu);
+  menu.innerHTML = menuHTML(); menu.classList.add('open');
+  const hb = host.getBoundingClientRect(), bb = btn.getBoundingClientRect();
+  let left = bb.right - hb.left - menu.offsetWidth + 10, top = bb.bottom - hb.top + 6;
+  left = Math.max(10, Math.min(left, hb.width - menu.offsetWidth - 10));
+  if(top + menu.offsetHeight > hb.height - 10) top = bb.top - hb.top - menu.offsetHeight - 6;
+  menu.style.left = left+'px'; menu.style.top = top+'px';
+}
+function closeMenu(){ menu.classList.remove('open'); }
+
+/* ───────── 클릭 ───────── */
+const toastEl = document.getElementById('toast'); let tt;
+function toast(m){ toastEl.textContent=m; toastEl.classList.add('on'); clearTimeout(tt); tt=setTimeout(()=>toastEl.classList.remove('on'),1800); }
+document.addEventListener('click',e=>{
+  const g = s=>e.target.closest(s);
+  let b;
+  if(b=g('[data-theme]')){ document.body.classList.toggle('dark',b.dataset.theme==='dark'); document.querySelectorAll('[data-theme]').forEach(x=>x.classList.toggle('on',x===b)); return; }
+  if(b=g('[data-mk]')){ menuKind=b.dataset.mk; menu.innerHTML=menuHTML(); return; }
+  if(b=g('[data-mv]')){
+    const v=b.dataset.mv, span=menuNote.querySelector(':scope > span:nth-of-type(2)');
+    const sym = menuNote.querySelector('.k');
+    if(v==='none'){ sym.textContent='·'; span.innerHTML='기록 안 하기로 했어요'; }
+    else if(v==='new'){ sym.textContent='＋'; span.innerHTML=`새 업무 '<button class="tn">폰에서도 같이 키워 주세요</button>'로 만들었어요`; }
+    else { swapTarget=v; sym.textContent=menuKind==='추가 요청'?'＋':'✎';
+      span.innerHTML=`'<button class="tn" data-open-pc="${v}">${byId[v].title}</button>'에 <span data-kind>${menuKind}</span>으로 기록했어요`; }
+    closeMenu(); toast('기록을 바꿨어요'); return;
+  }
+  if(b=g('[data-swap]')){ e.stopPropagation(); menu.classList.contains('open')&&menuNote===b.closest('.note')?closeMenu():openMenu(b); return; }
+  if(menu.classList.contains('open') && !g('#swapMenu')) closeMenu();
+  if(b=g('[data-open-pc]')){
+    const scr=b.closest('.scr');
+    if(scr){ scr.classList.add('sheeted'); push(scr.querySelector('.stack'),b.dataset.openPc); }
+    else push(pcStack,b.dataset.openPc);
+    return;
+  }
+  if(b=g('[data-open]')){ push(b.closest('[data-stack]'),b.dataset.open); return; }
+  if(b=g('[data-back]')){ b.closest('[data-stack]').classList.remove('pushed'); return; }
+  if(b=g('[data-sheet-open]')){ b.closest('.scr').classList.add('sheeted'); return; }
+  if(b=g('[data-sheet-close]')){ const s=b.closest('.scr'); s.classList.remove('sheeted'); setTimeout(()=>s.querySelector('.stack').classList.remove('pushed'),420); return; }
+  if(b=g('[data-toast]')){ toast(b.dataset.toast); return; }
+});
+</script>
+</body>
+</html>
