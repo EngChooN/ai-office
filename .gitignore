@@ -27,3 +27,9 @@ app/vendor/
 /reddit-*.png
 /reddit-snap.yml
 /sideproject-draft.png
+
+# 하보(Sulake) 참고 그림·비교 합성·임시 칸 그림 — 저작권 있는 원본이라 공개 저장소에 올리지 않음 (시트와 생성 코드만 커밋)
+/docs/design-refresh/v5-sd/ref/*.png
+/docs/design-refresh/v5-sd/ref5/
+/docs/design-refresh/v5-sd/step5/
+/docs/design-refresh/v5-sd/*.png
