@@ -1,13 +1,13 @@
 // 사무실 리뉴얼 가구 그림 — 원본과 일치 · 그림 이름 대응 · r3 반전 · 기준점 · 의자 층 — pnpm test
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
-import { readdirSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { artItem, Cv } from '../src/renderer/map/iso/isoArt.ts'
-import { floorApexY, isEmptyLayer, isFlipped, isMirrored, OFFICE_ART, officeKeyOf, officePixels } from '../src/renderer/map/iso/officeSprite.ts'
-import { specOf } from '../src/shared/iso/furniture.ts'
+import { AWAITED_ART, backFileOf, floorApexY, isBackView, isEmptyLayer, isFlipped, isMirrored, OFFICE_ART, officeKeyOf, officePixels, sheetFor } from '../src/renderer/map/iso/officeSprite.ts'
+import { specOf, spotsOf, type Rot } from '../src/shared/iso/furniture.ts'
 import { HH, HW } from '../src/shared/iso/grid.ts'
-import { appPathOf } from './office-art-sync.mts'
+import { appPathOf, backPathOf } from './office-art-sync.mts'
 
 const SRC = new URL('../../docs/design-refresh/office-renewal/assets/', import.meta.url)
 const APP = new URL('../src/renderer/map/iso/office/', import.meta.url)
@@ -17,7 +17,31 @@ test('앱 안 manifest·png가 디자인 원본과 같다 (원본을 고치면 n
   assert.deepEqual(JSON.parse(readFileSync(new URL('manifest.json', APP), 'utf8')), JSON.parse(readFileSync(new URL('manifest.json', SRC), 'utf8')))
   for (const e of Object.values(OFFICE_ART)) assert.equal(hash(new URL(appPathOf(e.file), APP)), hash(new URL(e.file, SRC)), e.file)
   const furn = Object.values(OFFICE_ART).filter((e) => e.kind === 'furniture' || e.kind === 'furniture-large')
-  assert.equal(readdirSync(APP).filter((f) => f.endsWith('.png')).length, furn.length)
+  assert.equal(readdirSync(APP).filter((f) => f.endsWith('.png') && !f.endsWith('-ne.png')).length, furn.length)
+})
+
+/** png 그림판 크기 (IHDR) */
+const pngSize = (u: URL) => {
+  const b = readFileSync(u)
+  return [b.readUInt32BE(16), b.readUInt32BE(20)]
+}
+
+test('뒷모습 -ne.png: 원본에 있으면 앱에도 같은 것, 앞모습이 manifest에 있고 그림판 크기가 같다', () => {
+  const fronts = new Map(Object.values(OFFICE_ART).map((e) => [backFileOf(e.file), e]))
+  const backs = readdirSync(APP).filter((f) => f.endsWith('-ne.png'))
+  for (const f of backs) {
+    const e = fronts.get(f)
+    assert.ok(e, `${f} 앞모습이 manifest에 없음`)
+    assert.ok(existsSync(new URL(backPathOf(e.file)!, SRC)), `${f} 원본에서 지워졌는데 앱에 남음`)
+    assert.deepEqual(pngSize(new URL(f, APP)), pngSize(new URL(appPathOf(e.file), APP)), f)
+  }
+  for (const e of Object.values(OFFICE_ART)) {
+    const back = backPathOf(e.file)
+    if (back && existsSync(new URL(back, SRC))) assert.equal(hash(new URL(appPathOf(back), APP)), hash(new URL(back, SRC)), back)
+  }
+  assert.equal(backFileOf('furniture/aquarium.png'), 'aquarium-ne.png')
+  assert.equal(backPathOf('furniture/aquarium.png'), 'furniture/aquarium-ne.png')
+  assert.equal(backPathOf('floor/floor-grass.png'), null)
 })
 
 test('그림 이름: 자리 책상은 모니터 뒷면(없으면 흰 책상 뒷면), 기본 의자·화분·고정 칸·예전 소품 셋은 별칭, 나머지 소품은 코드 그림', () => {
@@ -36,6 +60,14 @@ test('그림 이름: 자리 책상은 모니터 뒷면(없으면 흰 책상 뒷�
   assert.equal(officeKeyOf('prop-trash'), 'x-trash')
   assert.equal(officeKeyOf('prop-cooler'), 'x-water-cooler')
   assert.equal(officeKeyOf('prop-cabinets'), null)
+  // 칸 크기·자리가 같은 예전 고정 소품 12종 (12-08 64절)
+  const props: Record<string, string> = { 'prop-aquarium': 'aquarium', 'prop-arcade': 'arcade', 'prop-pingpong': 'lv-pingpong', 'prop-napPod': 'lv-sleep-pod', 'prop-reception': 'lv-reception', 'prop-bbq': 'lv-bbq', 'prop-fountain': 'lv-fountain', 'prop-plant': 'fern', 'prop-lamp': 'floor-lamp', 'prop-trophies': 'lv-trophy-case', 'prop-lobbyTrophies': 'lv-trophy-case', 'prop-sofa': 'lv-waiting-sofa' }
+  for (const [prop, key] of Object.entries(props)) {
+    assert.equal(officeKeyOf(prop), key, prop)
+    assert.deepEqual(specOf(prop).size, specOf(key).size, prop)
+    assert.deepEqual(specOf(prop).spots?.map((s) => [s.at, s.face]), specOf(key).spots?.map((s) => [s.at, s.face]), prop)
+    for (const r of [0, 1, 2, 3] as const) assert.equal(isFlipped(prop, r), isFlipped(key, r), `${prop} r${r}`)
+  }
   for (const id of ['fixed-stairs', 'fixed-stairs-up', 'fixed-stairs-down', 'fixed-stairs-both']) assert.equal(officeKeyOf(id), 'x-stairs')
   assert.equal(officeKeyOf('fixed-elevator'), 'x-elevator')
   assert.equal(officeKeyOf('fixed-entrance'), 'x-door')
@@ -44,6 +76,50 @@ test('그림 이름: 자리 책상은 모니터 뒷면(없으면 흰 책상 뒷�
 
 test('방향: 홀수는 반전, 짝수는 그대로', () => {
   assert.deepEqual([0, 1, 2, 3].map((r) => isMirrored(r as 0 | 1 | 2 | 3)), [false, true, false, true])
+})
+
+test('뒷모습: r1·r2만 -ne, 없으면 앞모습으로 대신', () => {
+  assert.deepEqual([0, 1, 2, 3].map((r) => isBackView(r as Rot)), [false, true, true, false])
+  assert.deepEqual([0, 1, 2, 3].map((r) => sheetFor(r as Rot, 'front', 'back')), ['front', 'back', 'back', 'front'])
+  assert.deepEqual([0, 1, 2, 3].map((r) => sheetFor(r as Rot, 'front', null)), ['front', 'front', 'front', 'front'])
+})
+
+// 그린 그림이 보는 방향 — 앞모습은 r0(↙) 또는 반전이 반대인 가구면 r3(↘), 뒷모습은 그 반대(↗·↖). 반전은 ↙↔↘, ↖↔↗
+const MIRROR: Record<Rot, Rot> = { 0: 3, 3: 0, 1: 2, 2: 1 }
+const drawnFacing = (itemId: string, r: Rot): Rot => {
+  const front: Rot = isFlipped(itemId, 0) ? 3 : 0
+  const png: Rot = isBackView(r) ? (front === 0 ? 2 : 1) : front
+  return isFlipped(itemId, r) ? MIRROR[png] : png
+}
+
+test('4방향: 그린 그림(앞·뒷모습 + 반전)이 가구 방향(FACE_STEP r0 ↙ · r1 ↖ · r2 ↗ · r3 ↘)을 본다', () => {
+  for (const id of ['watermelon-bar', 'aquarium', 'bookshelf', 'sofa-green', 'lv-waiting-sofa', 'chair', 'chair-gaming', 'lv-folding-chair', 'desk', 'desk-gold~flip', 'lv-ceo-desk', 'pool-table', 'prop-sofa', 'prop-aquarium'])
+    for (const r of [0, 1, 2, 3] as const) assert.equal(drawnFacing(id, r), r, `${id} r${r}`)
+})
+
+test('앉는 가구 4방향: 앉은 직원은 가구 방향을 보고, 의자 그림 한 장은 늘 등받이 층(r1·r2는 직원 앞 = 화면 쪽)', () => {
+  for (const id of ['chair', 'chair-gaming', 'lv-folding-chair', 'sofa-green', 'lv-waiting-sofa', 'prop-sofa'])
+    for (const r of [0, 1, 2, 3] as const) {
+      for (const s of spotsOf({ itemId: id, gx: 0, gy: 0, rot: r }).filter((s) => s.use === 'sit')) assert.equal(s.face, r, `${id} r${r} 앉은 방향`)
+      if (!id.startsWith('chair') && id !== 'lv-folding-chair') continue
+      assert.equal(isEmptyLayer(id, 'seat', true), true)
+      assert.equal(isEmptyLayer(id, 'back', true), false)
+      // 등받이 상자가 앉은 자리(칸 가운데)보다 화면 쪽(gx + gy 큼)인 방향 = 뒷모습 방향
+      const back = artItem(id, r, 'back').box
+      assert.equal(back.x + back.w / 2 + back.y + back.d / 2 > 1, isBackView(r), `${id} r${r} 등받이 위치`)
+    }
+})
+
+test('새로 그리는 중인 그림: manifest에 품목 id 이름으로 들어오면 바로 쓴다', () => {
+  for (const id of AWAITED_ART) {
+    assert.equal(officeKeyOf(id), null, id)
+    OFFICE_ART[id] = { kind: 'furniture', file: `furniture/${id}.png`, size: [64, 64], bbox: [0, 0, 64, 64], anchor: [32, 63] }
+    try {
+      assert.equal(officeKeyOf(id), id, id)
+    } finally {
+      delete OFFICE_ART[id]
+    }
+  }
 })
 
 const sheet = () => {
@@ -72,8 +148,9 @@ test('manifest 칸 수(cells)가 앱 차지 칸과 같다 — 자리 책상 뒷�
   const furn = Object.entries(OFFICE_ART).filter(([, e]) => e.cells)
   assert.ok(furn.length > 150)
   // 색 책상(desk-*)은 따로 놓지 않고 자리 책상(desk)에 입히는 색이라 그 크기
+  // 회의실·강당 고정 그림(FIXED_ART)은 품목이 아니라 따로 (isoArt 코드 그림 크기)
   const ownerOf = (key: string) => (key === 'x-desk-white-2' || /^desk-.*-back$/.test(key) ? 'desk' : key.replace(/-back$/, ''))
-  for (const [id, e] of furn) assert.equal(specOf(ownerOf(id)).size.join('x'), e.cells, id)
+  for (const [id, e] of furn) if (!/^(meet|hall)-/.test(id)) assert.equal(specOf(ownerOf(id)).size.join('x'), e.cells, id)
 })
 
 test('기준점(그림 아래 가운데)이 차지 칸 앞 꼭짓점 높이·가운데 가로에 온다 — r0·r3, 1×1·2×1', () => {

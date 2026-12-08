@@ -1,4 +1,5 @@
-// 사무실 리뉴얼 가구 그림 — PixelLab png 한 장(화면 왼쪽 아래를 봄)을 r0으로, 좌우 반전을 r3으로 (2026-12-08, design-final.md)
+// 사무실 리뉴얼 가구 그림 — PixelLab png 앞모습(화면 왼쪽 아래를 봄)을 r0으로, 좌우 반전을 r3으로 (2026-12-08, design-final.md).
+// 뒷모습 `<그림이름>-ne.png`가 있으면 r2로, 그 반전을 r1로 — 없으면 r1·r2도 앞모습 (12-08 64절)
 // 그림 원본: docs/design-refresh/office-renewal/assets → iso/office/*.png + manifest.json (원본과 같은지 시험)
 // 계산은 DOM 없이 Cv로 하고(단위 시험), png를 Cv로 읽는 부분만 브라우저 전용이다.
 import { specOf, type GridItem, type Rot } from '../../../shared/iso/furniture.ts'
@@ -40,7 +41,23 @@ const ALIAS: Record<string, string> = {
   'prop-trash': 'x-trash',
   'prop-cooler': 'x-water-cooler',
   'prop-printer': 'x-printer',
+  // 칸 크기·자리가 같은 가구 그림으로 (12-08 64절)
+  'prop-aquarium': 'aquarium',
+  'prop-arcade': 'arcade',
+  'prop-pingpong': 'lv-pingpong',
+  'prop-napPod': 'lv-sleep-pod',
+  'prop-reception': 'lv-reception',
+  'prop-bbq': 'lv-bbq',
+  'prop-fountain': 'lv-fountain',
+  'prop-plant': 'fern',
+  'prop-lamp': 'floor-lamp',
+  'prop-trophies': 'lv-trophy-case',
+  'prop-lobbyTrophies': 'lv-trophy-case',
+  'prop-sofa': 'lv-waiting-sofa',
 }
+/** 이디자가 새로 그리는 중인 그림 (12-08 64절) — manifest에 이 이름(= 품목 id)으로 들어오면 별칭 없이 바로 쓴다.
+ *  고정 그림(회의실 긴 탁자·강당 좌석 줄·단상)은 아래 FIXED_ART 이름으로 */
+export const AWAITED_ART = ['prop-cabinets', 'prop-coffeeCorner', 'prop-kitchen', 'zone-low-table', 'zone-bistro', 'zone-high-table', 'zone-menu-board'] as const
 const DESK_FLIP_MARK = '~flip'
 /** 이어 붙인 파티션 표시 (isoArt PART_JOIN) — 새 그림은 이어 그리지 않고 한 장씩 */
 const PART_JOIN_MARK = '~j'
@@ -88,8 +105,14 @@ export function officeKeyOf(itemId: string): string | null {
   return e && (e.kind === 'furniture' || e.kind === 'furniture-large') ? key : null
 }
 
-/** 그리기 방향 정규화 — 홀수는 반전(r3), 짝수는 그대로(r0). 남은 r1·r2도 이렇게 그린다 */
+/** 그리기 방향 정규화 — 홀수는 반전, 짝수는 그대로. r0·r3은 앞모습, r1·r2는 뒷모습(`-ne`, 없으면 앞모습) */
 export const isMirrored = (r: Rot) => r % 2 === 1
+
+/** 뒷모습을 쓰는 방향 (r1 ↖ · r2 ↗). 앞모습이 ↙면 뒷모습은 ↗(r2 그대로, r1 반전), 앞모습이 ↘(FACES_SE·의자·자리 책상)면
+ *  뒷모습은 ↖(r1 그대로, r2 반전) — 반전 규칙(isFlipped)은 앞모습과 같다 */
+export const isBackView = (r: Rot) => r === 1 || r === 2
+/** 이 방향에 쓸 한 장 — 뒷모습 방향이고 뒷모습이 있으면 뒷모습, 아니면 앞모습(대체) */
+export const sheetFor = <T>(r: Rot, front: T | null, back: T | null): T | null => (isBackView(r) && back) || front
 
 /** png가 ↘(= r3)를 보는 품목 — 앉는 가구(의자 `chair-*`는 따로. 강당 좌석 줄은 ↙, 빈백·해먹·스툴은 방향이 거의 없음)와,
  *  긴 변이 ↗로 그려진 1×2 이상 가구 (바닥 윤곽 왼팔·오른팔 길이로 찾음, 12-08 수치 점검). 다시 받은 21종은 앞면 ↙·긴 변 ↘라 없다 */
@@ -106,7 +129,7 @@ const FACES_SE = new Set([
  */
 export const isFlipped = (itemId: string, r: Rot) => {
   const id = baseIdOf(itemId)
-  return isMirrored(r) !== (isSeatDesk(id) || isChair(id) || FACES_SE.has(id))
+  return isMirrored(r) !== (isSeatDesk(id) || isChair(id) || FACES_SE.has(ALIAS[id] ?? id))
 }
 
 /** 의자는 한 장 전체를 등받이 층(직원 뒤)에 둔다 — 늘 화면 쪽을 보므로 등받이는 언제나 직원 뒤 */
@@ -192,6 +215,21 @@ export function officeSheet(key: string): Cv | null {
   return (USE_RENEWAL_ART && ready && e && ready.get(e.file.split('/').pop()!)) || null
 }
 
+/** 뒷모습 파일 이름 — 앞모습 `<그림이름>.png` 옆의 `<그림이름>-ne.png` (같은 물건을 180° 돌린 모습, 같은 그림판 크기·바닥 기준점). manifest에는 없다 */
+export const backFileOf = (file: string) => file.split('/').pop()!.replace(/\.png$/, '-ne.png')
+
+/** 뒷모습 한 장. 아직 없으면 null(= 앞모습으로 대신 그린다) */
+export function officeBackSheet(key: string): Cv | null {
+  const e = OFFICE_ART[key]
+  return (USE_RENEWAL_ART && ready && e && ready.get(backFileOf(e.file))) || null
+}
+
+/** 이 품목의 뒷모습 그림이 들어와 있다 */
+export const hasBackArt = (itemId: string) => {
+  const key = officeKeyOf(itemId)
+  return !!key && !!officeBackSheet(key)
+}
+
 // ── 브라우저 전용: png → Cv ──
 // 가구는 office 바로 아래, 바닥·벽지·벽 소품·외관은 종류별 하위 폴더 (scripts/office-art-sync.mts). 이름은 모두 달라 파일 이름으로 찾는다
 const urls = () => import.meta.glob<string>('./office/**/*.png', { eager: true, query: '?url', import: 'default' })
@@ -218,12 +256,33 @@ export function subscribeOfficeArt(notify: () => void): () => void {
   return () => readyListeners.delete(notify)
 }
 
-/** 새 그림 한 방향. 스위치가 꺼졌거나·아직 안 읽었거나·그림이 없으면 null(= 코드 그림) */
+/** 새 그림 한 방향 — r1·r2는 뒷모습이 있으면 그것. 스위치가 꺼졌거나·아직 안 읽었거나·그림이 없으면 null(= 코드 그림) */
 export function officeItem(itemId: string, r: Rot, base: ItemPixels, role?: 'seat' | 'back', hasBack = false): ItemPixels | null {
   const key = officeKeyOf(itemId)
-  const sheet = key && officeSheet(key)
+  const sheet = key && sheetFor(r, officeSheet(key), officeBackSheet(key))
   return sheet ? officePixels(itemId, sheet, OFFICE_ART[key], r, base, role, hasBack) : null
 }
+
+/** 고정 그림 이름 (이디자가 그리는 중, 12-08 64절) — manifest에 이 이름으로 들어오면 코드 그림 대신 쓴다 */
+export const FIXED_ART = {
+  /** 회의실 긴 탁자 — 나무 종류·길이(4~7칸)마다 한 장 */
+  meetingTable: (kind: string, len: number) => `meet-table-${kind}-${len}`,
+  /** 강당 좌석 한 줄 n석 */
+  hallRow: (n: number) => `hall-row-${n}`,
+  podium: 'meet-podium',
+}
+
+/** 고정 그림 한 장(늘 r0, 반전 없음). 강당 좌석은 관객이 단상(화면 안쪽)을 보고 앉아 등받이가 화면 쪽이라
+ *  한 장 전체를 등받이 층(관객 앞)에 두고 좌석 층은 비운다. 그림이 없으면 null(= 코드 그림) */
+export function officeFixed(key: string, base: ItemPixels, role?: 'seat' | 'back'): ItemPixels | null {
+  const sheet = officeSheet(key)
+  if (!sheet) return null
+  if (role === 'seat') return { ...base, cv: new Cv(1, 1), o: [0, 0], box: { ...base.box, h: 0 } }
+  return officePixels(key, sheet, OFFICE_ART[key], 0, base)
+}
+
+/** 고정 그림 텍스처 이름 끝 — 새 그림이 들어오면 키를 바꿔 예전 텍스처를 다시 쓰지 않게 */
+export const fixedArtSuffix = (key: string) => (officeSheet(key) ? '-n' : '')
 
 async function imageToCv(url: string): Promise<Cv> {
   const img = new Image()

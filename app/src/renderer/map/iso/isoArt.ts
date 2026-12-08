@@ -14,7 +14,7 @@ import { specOf, type Rot } from '../../../shared/iso/furniture.ts'
 import { decodeLook, FACE_ITEMS, HAIR_COLORS, HAIR_STYLES, HEAD_ITEMS, PANTS, SKINS, TOP_COLORS, TOPS } from '../../../shared/look.ts'
 import { itemName } from '../../../shared/i18n/names.ts'
 import { drawFigure, figureHex, type FigureDir, type FigurePose, type Grid } from './personArt.ts'
-import { isOfficeArtReady, officeItem, renewalSitLift, USE_RENEWAL_ART } from './officeSprite.ts'
+import { FIXED_ART, fixedArtSuffix, isOfficeArtReady, officeFixed, officeItem, renewalSitLift, USE_RENEWAL_ART } from './officeSprite.ts'
 import { type GlassArt, hasGlassArt, renewalFloorPx, renewalGlassPx, renewalWallCap, renewalWallPx, renewalWindowPx } from './officeSurface.ts'
 
 type RGBA = [number, number, number, number]
@@ -2995,13 +2995,16 @@ function longTableDef(L: number, kind: Exclude<MeetingTableKind, 'folding'>): It
 }
 
 /** 회의실 기본 테이블 (접이식은 원탁 2×2, 나머지는 len×1). 원탁은 같은 2×2인 회의 테이블 새 그림(lv-meeting-table)으로 —
- *  긴 테이블 새 그림(lv-long-table)은 4×2 벤치형이라 len×1 칸에 맞지 않아 코드 그림 그대로 (12-08 예전 그림 교체 1단계) */
+ *  긴 테이블 새 그림(lv-long-table)은 4×2 벤치형이라 len×1 칸에 맞지 않아 코드 그림 — 이디자가 len×1로 새로 그리는 중(FIXED_ART.meetingTable, 12-08 64절) */
 export function artMeetingTable(kind: MeetingTableKind, len: number): ItemPixels {
-  if (kind !== 'folding') return artDef(longTableDef(len, kind), 0)
+  if (kind !== 'folding') {
+    const code = artDef(longTableDef(len, kind), 0)
+    return (USE_RENEWAL_ART && officeFixed(FIXED_ART.meetingTable(kind, len), code)) || code
+  }
   const code = artDef(ROUND_TABLE, 0)
   return (USE_RENEWAL_ART && officeItem('lv-meeting-table', 0, code)) || code
 }
-export const meetingTableKey = (kind: MeetingTableKind, len: number) => (kind === 'folding' ? `meet-round${isOfficeArtReady() ? '-n' : ''}` : `meet-long-${kind}-${len}`)
+export const meetingTableKey = (kind: MeetingTableKind, len: number) => (kind === 'folding' ? `meet-round${isOfficeArtReady() ? '-n' : ''}` : `meet-long-${kind}-${len}${fixedArtSuffix(FIXED_ART.meetingTable(kind, len))}`)
 
 /** 강당 단상 5×1 + 뒤 벽 스크린 + 오른쪽 연단 (Lv.16~20). 발언하는 직원은 연단 앞 칸(로컬 x 4)에 선다 */
 const PODIUM: ItemDef = {
@@ -3017,8 +3020,13 @@ const PODIUM: ItemDef = {
     b(3.86, 0.44, 0.05, 0.05, 23, 6, K.metal),
   ],
 }
-export const artPodium = () => artDef(PODIUM, 0)
-export const PODIUM_KEY = 'meet-podium'
+/** 새 그림(FIXED_ART.podium, 이디자가 그리는 중)이 들어오면 그것 */
+export const artPodium = () => {
+  const code = artDef(PODIUM, 0)
+  return (USE_RENEWAL_ART && officeFixed(FIXED_ART.podium, code)) || code
+}
+/** 단상 텍스처 이름 — 새 그림이 들어오면 바뀐다 */
+export const podiumKey = () => `meet-podium${fixedArtSuffix(FIXED_ART.podium)}`
 /** 연단 앞에 선 발언자의 단상 로컬 칸 (G5 A) */
 export const PODIUM_SPEAKER = { gx: 4, gy: 0 }
 
@@ -3029,8 +3037,12 @@ function hallRowDef(n: number): ItemDef {
   for (let i = 0; i <= n; i++) parts.push(b(Math.min(i, n - 0.08), 0.16, 0.08, 0.66, 0, 13, K.metal))
   return { name: '강당 좌석 줄', W: n, D: 1, parts, sitZ: 9 }
 }
-export const artHallRow = (role: 'seat' | 'back', n = 5) => artDef(hallRowDef(n), 0, role)
-export const hallRowKey = (role: 'seat' | 'back', n = 5) => `meet-hall-${n}-${role}`
+/** 새 그림(FIXED_ART.hallRow, 이디자가 그리는 중)이 들어오면 한 장 전체가 등받이 층 — officeFixed */
+export const artHallRow = (role: 'seat' | 'back', n = 5) => {
+  const code = artDef(hallRowDef(n), 0, role)
+  return (USE_RENEWAL_ART && officeFixed(FIXED_ART.hallRow(n), code, role)) || code
+}
+export const hallRowKey = (role: 'seat' | 'back', n = 5) => `meet-hall-${n}-${role}${fixedArtSuffix(FIXED_ART.hallRow(n))}`
 /** 강당 좌석에 앉은 직원 높이 (아트 px) */
 export const HALL_SIT_Z = 9
 

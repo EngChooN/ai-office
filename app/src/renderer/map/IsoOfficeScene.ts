@@ -18,7 +18,7 @@ import { depthOrder, edgeBox, hidesMover, placeMovers, type IsoBox } from '@shar
 import { isTableFacingSeat, meetingLayoutOf, meetingSeatFor, type MeetingLayout } from '@shared/iso/meeting'
 import { setAutoOff, useSeatStatus } from './iso/seatStatus'
 import { ITEM_ACTIONS } from '@shared/iso/actions'
-import { DESK_FLIP, deskCellOf, partitionJoins, HALL_SIT_Z, MEETING_CHAIR, artMeetingChair, isSplitChair, PODIUM_KEY, WALL_FADE_ALPHA, ZONE_FLOOR_KINDS, artHallRow, artMeetingRoom, artMeetingTable, artPodium, artPlanEdges, artZoneFloor, drawItem, drawPerson, isoLook, personSitDrop, drawPet, PET_HOMES, type PetKind, type PetPose, drawPersonShadow, drawPlanRoom, PERSON_DIRS, personDirOf, finishKey, finishLabel, finishOf, hallRowKey, meetingTableKey, planRoomTextureKey, withSurfaces, zoneFloorKey, type Finish, type MeetingTableKind, type ZoneFloor, seatHeight, toCanvas, type ArtBox, type ItemArt, type PersonDir, type PersonPose } from './iso/isoArt'
+import { DESK_FLIP, deskCellOf, partitionJoins, HALL_SIT_Z, MEETING_CHAIR, artMeetingChair, isSplitChair, podiumKey, WALL_FADE_ALPHA, ZONE_FLOOR_KINDS, artHallRow, artMeetingRoom, artMeetingTable, artPodium, artPlanEdges, artZoneFloor, drawItem, drawPerson, isoLook, personSitDrop, drawPet, PET_HOMES, type PetKind, type PetPose, drawPersonShadow, drawPlanRoom, PERSON_DIRS, personDirOf, finishKey, finishLabel, finishOf, hallRowKey, meetingTableKey, planRoomTextureKey, withSurfaces, zoneFloorKey, type Finish, type MeetingTableKind, type ZoneFloor, seatHeight, toCanvas, type ArtBox, type ItemArt, type PersonDir, type PersonPose } from './iso/isoArt'
 import { drawEmote, drawHelperBubble, emoteKindOf, type EmoteKind } from './iso/emoteArt'
 import { helperBadgeCount } from '@shared/helpers'
 import { awaitingTasks, waitLabel, waitTime } from '@shared/workWait'
@@ -34,7 +34,7 @@ import { isAwaitingTeam } from '@shared/delegation'
 import { behindCell, besideCell, cancel as cancelIx, chatLine, CUP_SHARE_RATE, detectEvents, dropHelpFor, emptyDirector, fallbackOf, finish as finishIx, meetPair, offer, PARTNER_KINDS, pickHelper, startNext, stepsOf, type DelegateMemo, type Director, type Interaction, type InteractionKind, type IxAnim, type IxPlace, type IxSnap, type IxStep } from '@shared/iso/interactions'
 import { FIGURE_ANIMS } from './iso/personArt'
 import { contentTop } from './iso/habboSheet'
-import { isOfficeArtReady, officeKeyOf, renewalSeatNudge, renewalSitLift, WALL_MARK, wallSideOf } from './iso/officeSprite'
+import { hasBackArt, isOfficeArtReady, officeKeyOf, renewalSeatNudge, renewalSitLift, WALL_MARK, wallSideOf } from './iso/officeSprite'
 import { isPixelLabReady, PL_DIR_OF, PL_FOOT_ROW, PL_PERSON_H, PL_SIZE, plCell, plFrameOf, plKey, preloadPixelLab, sitRaiseOf } from './iso/pixelLabSprite'
 
 /** 세계 여백 (화면 px). 위쪽은 뒷벽 위로 이름표·말풍선 자리 */
@@ -98,6 +98,9 @@ const PLAN_WEIGHTS: ['desk' | 'fun' | 'rest' | 'office' | 'wander' | 'visit', nu
 ]
 /** 상호작용 연출: 걸어가다 이만큼 지나도 못 닿으면 포기 · 쉬다 도착한 직원이 업무 수다를 꺼낼 비율 · 커피 심부름에 들르는 가구 */
 const IX_WALK_GIVE_UP_MS = 15_000
+/** 회의 의자를 새 그림으로 그리는가 — 테이블을 보는 의자는 앞모습, 테이블을 등진 의자는 뒷모습(-ne)이 들어왔을 때만 (12-08 64절) */
+const isNewMeetingChair = (l: MeetingLayout, s: { gx: number; gy: number }, chair: string) =>
+  isOfficeArtReady() && !!officeKeyOf(chair) && (isTableFacingSeat(l, s) || hasBackArt(chair))
 const IX_CHAT_RATE = 0.5
 const COFFEE_ITEMS = new Set(['lv-vending', 'prop-cooler', 'lv-kettle-shelf', 'lv-fridge'])
 /** 연출 자세 한 프레임 (초) — 한 번만 하는 자세(건네기·하이파이브·컵 놓기)는 마지막 프레임에서 멈춘다 */
@@ -657,19 +660,19 @@ export class IsoOfficeScene extends Phaser.Scene {
       const t = this.placeArt(pixels(meetingTableKey(kind, l.table.w), artMeetingTable(kind, l.table.w)), fixedItem('meeting-table', x0 + l.table.gx, l.table.gy))
       this.fixedParts.push(t)
     }
-    if (l.podium) this.fixedParts.push(this.placeArt(pixels(PODIUM_KEY, artPodium()), fixedItem('meeting-podium', x0 + l.podium.gx, l.podium.gy)))
+    if (l.podium) this.fixedParts.push(this.placeArt(pixels(podiumKey(), artPodium()), fixedItem('meeting-podium', x0 + l.podium.gx, l.podium.gy)))
     if (l.tier === 'hall') {
       // 좌석 줄 한 줄이 좌석·등받이 두 장 — 앉은 청중을 그 사이에 끼운다
       for (const r of l.rows)
         for (const role of ['seat', 'back'] as const) this.fixedParts.push(this.placeArt(pixels(hallRowKey(role, r.n), artHallRow(role, r.n)), fixedItem(`hall-row-${role}`, x0 + r.gx, r.gy)))
     } else {
       const chair = MEETING_CHAIR[kind]
-      // 테이블을 보는 의자(뒤·왼쪽)는 받아 둔 새 의자 그림. 테이블을 등진 앞·오른쪽 의자는 뒷모습 그림이 올 때까지 코드 그림 (12-08 예전 그림 교체 2단계)
-      // 등받이가 카메라 쪽인 의자는 등받이를 낮춘 그림 — 등지고 앉은 직원의 머리·어깨가 보이게
+      // 테이블을 보는 의자(뒤·왼쪽)는 받아 둔 새 의자 그림. 테이블을 등진 앞·오른쪽 의자는 뒷모습 그림(-ne)이 들어오면 새 그림, 그 전에는 코드 그림 (12-08 64절)
+      // 코드 그림에서 등받이가 카메라 쪽인 의자는 등받이를 낮춘 그림 — 등지고 앉은 직원의 머리·어깨가 보이게
       for (const s of l.seats)
         for (const role of ['seat', 'back'] as const) {
           const it = fixedItem(chair, x0 + s.gx, s.gy, s.face)
-          const isNew = isOfficeArtReady() && isTableFacingSeat(l, s) && !!officeKeyOf(chair)
+          const isNew = isNewMeetingChair(l, s, chair)
           this.fixedParts.push(this.placeArt(isNew ? this.itemTexture(chair, s.face, role) : pixels(`iso-meet-chair-${chair}-r${s.face}-${role}`, artMeetingChair(chair, s.face, role)), it))
         }
     }
@@ -1238,8 +1241,8 @@ export class IsoOfficeScene extends Phaser.Scene {
     const seat = meetingSeatFor(l, x0, order, isFree)
     if (seat) {
       const chair = l.tier === 'hall' ? null : MEETING_CHAIR[l.tier === 'wood' ? 'pine' : (l.tier as MeetingTableKind)]
-      // 코드 그림으로 남은 의자(테이블을 등진 쪽)는 새 그림 높이 보정(renewalSitLift)을 빼야 좌석에 맞는다
-      const codeLift = chair && !isTableFacingSeat(l, { gx: seat.gx - x0, gy: seat.gy }) ? renewalSitLift(chair) : 0
+      // 코드 그림으로 남은 의자(테이블을 등졌고 뒷모습이 아직 없음)는 새 그림 높이 보정(renewalSitLift)을 빼야 좌석에 맞는다
+      const codeLift = chair && !isNewMeetingChair(l, { gx: seat.gx - x0, gy: seat.gy }, chair) ? renewalSitLift(chair) : 0
       const sitZ = chair ? (seatHeight(chair) ?? SIT_Z) - codeLift : HALL_SIT_Z
       return this.moveTo(a, { gx: seat.gx, gy: seat.gy, mode: 'meeting', isSitting: true, sitZ, face: seat.face }, isWalking)
     }

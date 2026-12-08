@@ -1125,3 +1125,13 @@ nearestRecordDay(dateMs: number, direction?: 'before' | 'after'): Promise<number
 
 ## 63. 강당 좌석·서류함 (2026-12-08, 사무실 지시 → 리더 구현, `v2`)
 - 대표 결정으로 취소, 코드 되돌림 — 뒷모습은 PixelLab 그림으로 진행 예정. (커밋 전 작업분 `hallRowDef`·`hallRow`·`PAIR_ART`·`pairPixels`만 되돌림, 비교용 서버 5399·5302·5398과 `/tmp/ao-before` 정리)
+
+## 64. 가구 4방향 그림 — 뒷모습 `-ne` 연결·예전 소품 별칭 12종·새 그림 자리 (2026-12-08, 대표 지시 → 사무실 → 리더 구현, `v2`)
+- 규칙(대표): 가구마다 앞모습 `<그림이름>.png`와 뒷모습 `<그림이름>-ne.png`(180° 돌린 모습, 같은 그림판·바닥 기준점). 나머지 둘은 좌우 반전. 그림은 이디자(PixelLab), 앱 코드는 정리드.
+- 방향(`officeSprite.ts` `isBackView`·`sheetFor`): r0·r3 앞모습, r1·r2 뒷모습. 반전 규칙(`isFlipped`)은 그대로 — 앞모습이 ↙인 가구는 r2 그대로·r1 반전, ↘인 가구(FACES_SE·의자·자리 책상)는 r1 그대로·r2 반전. 뒷모습이 없으면 r1·r2도 앞모습(대체) — 그림이 들어오면 자동으로 바뀐다. 기준점은 manifest 앞모습 값을 같이 쓴다(그래서 manifest에 `-ne`는 없다).
+- 앉는 가구: 의자 그림 한 장은 늘 등받이 층. r1·r2는 등받이 층이 앉은 직원 앞(화면 쪽)이라 뒷모습 의자가 직원 앞에 그려진다. 시험에 "4방향 모두 그린 그림이 가구 방향을 본다", "앉은 방향 = 가구 방향, 등받이 위치" 추가.
+- 회의 의자: 테이블을 등진 의자는 뒷모습이 들어오면 새 그림, 그 전엔 코드 그림(`isNewMeetingChair` — 그림과 앉는 높이 보정을 같은 조건으로).
+- 옮기기(`office-art-sync.mts`): manifest 가구 옆에 `-ne.png`가 있으면 같이 복사. manifest에 없는 원본 가구 png는 경고만(기준점을 몰라 못 넣음) — 새 가구는 manifest에 먼저 올라야 한다. 시험: 앱의 `-ne`는 앞모습이 manifest에 있고 그림판 크기가 같아야 한다.
+- 별칭 12종(칸 크기·자리·방향 같음 확인): prop-aquarium→aquarium, prop-arcade→arcade, prop-pingpong→lv-pingpong, prop-napPod→lv-sleep-pod, prop-reception→lv-reception, prop-bbq→lv-bbq, prop-fountain→lv-fountain, prop-plant→fern, prop-lamp→floor-lamp, prop-trophies→lv-trophy-case(이름·코드 그림이 진열장), prop-lobbyTrophies→lv-trophy-case, prop-sofa→lv-waiting-sofa. 반전은 별칭 그림 기준(FACES_SE).
+- 새 그림 자리(이디자 그리는 중): manifest 이름 = 품목 id인 `prop-cabinets`·`prop-coffeeCorner`·`prop-kitchen`·`zone-low-table`·`zone-bistro`·`zone-high-table`·`zone-menu-board`(`AWAITED_ART`)는 들어오면 바로 쓴다. 고정 그림은 `FIXED_ART` 이름 — 회의실 긴 탁자 `meet-table-<pine|oak|walnut|board>-<길이>`, 강당 좌석 `hall-row-<석 수>`(한 장 전체를 등받이 층, 좌석 층은 빔), 단상 `meet-podium`. 모두 r0 한 방향, 칸 크기는 코드 그림과 같게.
+- 확인: 갤러리(`iso-preview.html?gallery=1`)에서 임시 가짜 `aquarium-ne`·`chair-mesh-ne`를 넣었을 때 r1·r2만 바뀌는 것 확인 후 지움. 보고 그림은 뒷모습 없는 대체 상태.
