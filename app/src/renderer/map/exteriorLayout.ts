@@ -43,6 +43,16 @@ export function dioramaFit(level: number, hostW: number, hostH: number) {
 /** 판(w×h)과 둘레 여백이 화면에 다 보이는 배율 — 새 그림 동네(exteriorBlocks)도 같은 규칙 */
 export const fitScale = (frame: { w: number; h: number }, hostW: number, hostH: number) => Math.min(hostW / (frame.w + MARGIN * 2), hostH / (frame.h + MARGIN * 2))
 
+/** 캔버스 한 변의 최대 크기 (기기 px). 넘으면 K를 줄이고 남는 확대는 점 그대로 늘린다 */
+export const MAX_CANVAS_SIDE = 4096
+
+/**
+ * 캔버스를 그림의 몇 배(정수 K)로 그릴지 — 화면 배율(기기 px / 논리 px)을 올림한 값. 그 뒤 화면 크기로는 부드럽게 줄인다.
+ * 소수점 오차로 3.0000001이 4가 되지 않게 조금 깎고, 캔버스 한 변이 MAX_CANVAS_SIDE를 넘지 않게 한다
+ */
+export const sharpScale = (devicePxPerArtPx: number, W: number, H: number) =>
+  Math.max(1, Math.min(Math.ceil(devicePxPerArtPx - 1e-3), Math.floor(MAX_CANVAS_SIDE / Math.max(W, H, 1))))
+
 /** 화면 가운데가 보는 논리 px와 배율 */
 export interface DioramaCamera {
   x: number

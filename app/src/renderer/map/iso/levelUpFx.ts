@@ -80,7 +80,9 @@ export class LevelUpFx {
 
     // 이름표: 방 뒤쪽 모서리(벽 꼭대기) 위
     const title = scene.add.text(0, 0, `Lv.${input.level}`, { fontFamily: FONT, fontSize: '22px', fontStyle: 'bold', color: '#2e2a40' }).setOrigin(0.5, 0).setResolution(3)
+    title.texture.setSmoothPixelArt(false)
     const sub = scene.add.text(0, 30, input.lines.join('\n'), { fontFamily: FONT, fontSize: '12px', color: '#4a4f80', align: 'center', lineSpacing: 3 }).setOrigin(0.5, 0).setResolution(3)
+    sub.texture.setSmoothPixelArt(false)
     const w = Math.max(title.width, sub.width) + 32
     const h = 30 + (input.lines.length ? sub.height + 10 : 4)
     const bg = scene.add.graphics()

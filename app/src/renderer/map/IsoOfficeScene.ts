@@ -994,6 +994,8 @@ export class IsoOfficeScene extends Phaser.Scene {
   private crisp<T extends Phaser.GameObjects.Text>(t: T): T {
     t.setResolution(TEXT_RESOLUTION)
     t.texture.setFilter(Phaser.Textures.FilterMode.LINEAR)
+    // 글자는 도트가 아니다 — 게임 기본인 부드러운 도트 셰이더를 끄고 보통 선형으로
+    t.texture.setSmoothPixelArt(false)
     return t
   }
 

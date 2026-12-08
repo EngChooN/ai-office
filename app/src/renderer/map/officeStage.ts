@@ -181,7 +181,10 @@ class OfficeStage {
       type: Phaser.AUTO,
       parent: this.mapHost ?? this.parking,
       backgroundColor: '#1b1e25',
-      pixelArt: true,
+      // 도트를 소수점 배율로 늘려도 점 크기가 고르게: 점 안은 그대로, 점 경계만 기기 1칸 섞는다
+      // (pixelArt의 가장 가까운 점 방식은 3.71배면 점이 3칸·4칸으로 섞여 계단이 들쭉날쭉하다). 글자는 crisp()에서 보통 선형으로
+      smoothPixelArt: true,
+      roundPixels: true,
       scale: { mode: Phaser.Scale.NONE, width: w, height: h },
       scene: [IsoOfficeScene],
       banner: false,

@@ -17,7 +17,7 @@ import { IS_REMOTE_SCREEN, IS_TOUCH } from '@/shell'
 import { useOffice, useViewLevel, viewLevelOf } from '@/store'
 import { buildFloors, LEVEL_TABLE, MAX_LEVEL, officeOf, staffFloor } from '@shared/officeLevel'
 import { COMPANY_LEVELS, isMeetingLive } from '@shared/types'
-import { dioramaLayout, dioramaWorld, clampCamera, fitScale, isOnOffice, zoomCameraAt, type DioramaCamera } from './exteriorLayout'
+import { dioramaLayout, dioramaWorld, clampCamera, fitScale, isOnOffice, sharpScale, zoomCameraAt, type DioramaCamera } from './exteriorLayout'
 import { blockLayout } from './exteriorBlocks'
 import { isOfficeArtReady, subscribeOfficeArt } from './iso/officeSprite'
 import { toCanvas } from './iso/isoArt'
@@ -154,6 +154,11 @@ function OfficeExterior({ zoomRef }: { zoomRef: RefObject<ZoomHandle | null> }) 
   zoomAtRef.current = zoomAt
   const hostSizeRef = useRef(host)
   hostSizeRef.current = host
+  // 그림 점을 정수 K배로 키워 그린 뒤 화면 크기로는 부드럽게 줄인다 — 소수점 배율로 바로 늘리면 점이 3칸·4칸으로 섞여 계단이 들쭉날쭉하다
+  const dpr = window.devicePixelRatio || 1
+  const k = view ? sharpScale(view.zoom * dpr, layout.W, layout.H) : 1
+  const kRef = useRef(k)
+  kRef.current = k
 
   // 지도 칸의 확대·축소 버튼이 외관을 움직이게 손잡이를 건다 (나가면 비운다)
   useEffect(() => {
@@ -242,8 +247,16 @@ function OfficeExterior({ zoomRef }: { zoomRef: RefObject<ZoomHandle | null> }) 
     const canvas = canvasRef.current
     if (!layout || !canvas) return
     const { W, H } = layout
-    canvas.width = W
-    canvas.height = H
+    // 내부 해상도는 K가 바뀔 때만 다시 잡는다 (휠 한 칸마다 캔버스를 새로 만들지 않게). 크기를 바꾸면 그리기 설정이 풀려 다시 건다
+    const fitCanvas = (c: CanvasRenderingContext2D) => {
+      const scale = kRef.current
+      if (canvas.width !== W * scale || canvas.height !== H * scale) {
+        canvas.width = W * scale
+        canvas.height = H * scale
+        c.imageSmoothingEnabled = false
+      }
+      c.setTransform(scale, 0, 0, scale, 0, 0)
+    }
     if ('kind' in layout) {
       // 새 그림 동네: 블록을 뒤 → 앞으로 그리며 그 블록에 선 사람·차를 바로 뒤에 + 우리 건물 마우스 올림 빛
       const pieces = layout.pieces.map((p) => ({ img: toCanvas(p.cv, 1), x: p.x, y: p.y }))
@@ -259,6 +272,7 @@ function OfficeExterior({ zoomRef }: { zoomRef: RefObject<ZoomHandle | null> }) 
         last = now
         street.step(dt)
         glow = Math.max(0, Math.min(1, glow + (hoverRef.current ? 1 : -1) * GLOW_SPEED * dt))
+        fitCanvas(c)
         c.clearRect(0, 0, W, H)
         const movers = street.byPiece()
         pieces.forEach((p, k) => {
@@ -299,6 +313,7 @@ function OfficeExterior({ zoomRef }: { zoomRef: RefObject<ZoomHandle | null> }) 
       last = now
       step(dt)
       glow = Math.max(0, Math.min(1, glow + (hoverRef.current ? 1 : -1) * GLOW_SPEED * dt))
+      fitCanvas(c)
       c.drawImage(skyCanvas, 0, 0)
       drawClouds(c)
       c.drawImage(scene, 0, 0)
@@ -335,7 +350,8 @@ function OfficeExterior({ zoomRef }: { zoomRef: RefObject<ZoomHandle | null> }) 
         onMouseLeave={() => setIsHover(false)}
         onClick={(e) => !wasDrag.current && isOnBuilding(e) && handleEnter()}
       >
-        <canvas ref={canvasRef} className="block size-full" style={{ imageRendering: 'pixelated' }} />
+        {/* K배로 그린 것을 줄여 보이면 부드럽게, 캔버스 한도에 걸려 아직 늘려야 하면 점 그대로 */}
+        <canvas ref={canvasRef} className="block size-full" style={{ imageRendering: view && k * (1 + 1e-3) < view.zoom * dpr ? 'pixelated' : 'auto' }} />
         <button
           type="button"
           onClick={handleEnter}

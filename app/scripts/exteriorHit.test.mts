@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { artGround, artNeighbors, P, type Pt } from '../src/renderer/map/iso/exteriorArt.ts'
-import { dioramaFit, dioramaLayout, isOnOffice, type DioramaLayout } from '../src/renderer/map/exteriorLayout.ts'
+import { dioramaFit, dioramaLayout, isOnOffice, MAX_CANVAS_SIDE, sharpScale, type DioramaLayout } from '../src/renderer/map/exteriorLayout.ts'
 import { LEVEL_TABLE, MAX_LEVEL } from '../src/shared/officeLevel.ts'
 
 /** 외관 단계(E1~E7)마다 첫 레벨 */
@@ -112,4 +112,15 @@ test('외관 골목: 모든 단계에서 골목 차도가 큰길 앞 틈·인도
     }
     assert.ok(mouths > 0, `Lv.${level} 화면에 골목 어귀가 하나는 있다`)
   }
+})
+
+test('외관 캔버스 배율 K: 화면 배율을 올림한 정수, 캔버스 한 변 한도 안', () => {
+  assert.equal(sharpScale(3.71, 688, 435), 4)
+  assert.equal(sharpScale(3, 688, 435), 3)
+  assert.equal(sharpScale(3.0000001, 688, 435), 3)
+  assert.equal(sharpScale(0.6, 688, 435), 1)
+  // 많이 확대하면 한 변 4096을 넘지 않게 줄인다 (688 × 5 = 3440, × 6 = 4128)
+  assert.equal(sharpScale(9.2, 688, 435), 5)
+  assert.ok(688 * sharpScale(20, 688, 435) <= MAX_CANVAS_SIDE)
+  assert.equal(sharpScale(2, 5000, 300), 1)
 })
