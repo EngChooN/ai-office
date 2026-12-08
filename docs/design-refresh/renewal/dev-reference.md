@@ -1204,3 +1204,7 @@ nearestRecordDay(dateMs: number, direction?: 'before' | 'after'): Promise<number
 - 순서: 시험판 6종(`desk-white`·`chair-mesh`·`aquarium`·`bookshelf`·`wall-wood`·`floor-base-wood`) → 대표 확인 → 묶음별 계획. 시험판 동안 앱 파일은 안 건드림(69절 정리드 작업과 겹침 방지).
 - 1차 초안(이디자, PixelLab) 탈락: 수족관·책장이 정면에 가까운 각도(앱은 2:1 아이소), 의자·책장 그림판 64×64, 수족관 뒷모습이 앞모습과 같음, 벽지가 모서리 한 장이 아닌 벽판 하나, 바닥 마름모 크기 다름. 원본 다운로드가 안 돼 미리보기만 받음. 비교 `office-renewal/assets/redraw/pilot/raw/draft-comparison.png`.
 - 2차: 지금 앱 그림을 본으로 줌 — `redraw/pilot/guides/`(guide-<이름>.png 1배·@4x, sizes.json 크기·기준점·칸, 지금 의자 뒷모습·책상 뒤쪽 그림). 결과는 `redraw/pilot/<이름>.png`·`<이름>-ne.png`, 비교 `compare-v2.png`.
+- 2차 결과(이디자, 본을 시작 이미지로): 10장 모두 규격 크기, 알파 128 이상 bbox가 지금 그림과 같음(책장 위 끝만 2→0·1, 뒷모습 bbox는 다름). 뒷모습 넷은 좌우 반전과 다름.
+  - 리더 검수: 앞모습은 지금 그림과 거의 같다(새로 그렸다기보다 다듬은 수준). 의자 앞·뒤 바닥 그림자 원판이 빠져 떠 보임. 책장 뒷모습 = 민 뒷판, 수족관 뒷모습 = 물고기·문 없는 단순한 같은 실루엣. 바닥은 add-outline을 받아 테두리 검은 점 64개 → 이어 붙이면 격자 선. 리더가 그 점만 본 그림 색으로 바꾼 `floor-base-wood-noseam.png`(이디자 파일은 그대로). 다만 새 바닥은 나무 결이 없어 돌 타일처럼 보임.
+  - 앱 확인: HEAD worktree 둘(전 5399·후 5400, 후는 시험판 9장 + noseam 바닥을 `iso/office`에 넣음)을 미리보기로 띄워 Lv.8에 앞(r0)·뒤(r2) 진열, 벽지·바닥 `wall-wood`·`floor-base-wood`. 스크립트 `office-renewal/tools/redraw/shot70.mjs <port> <tag>`. 비교 `redraw/pilot/compare-app.png`·`floor-tiles-compare.png`. 기준점·자리 어긋남 없음, 뒤로 돌린 책장·수족관이 뒷모습으로 나옴. `desk-white` r2는 전·후 모두 안 그려져(진열 칸 문제 추정) 책상 뒷모습은 앱에서 확인 못 함. 직원이 앉은 모습도 확인 못 함.
+  - 앱 파일은 바꾸지 않음. 대표 확인 대기.
