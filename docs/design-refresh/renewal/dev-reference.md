@@ -1099,3 +1099,26 @@ nearestRecordDay(dateMs: number, direction?: 'before' | 'after'): Promise<number
 - 연결함: `officeSprite.ts` `ALIAS`에 계단 넷(오르내림 구분 없이 `x-stairs` 한 장)·`fixed-elevator`→`x-elevator`·`fixed-entrance`→`x-door`·`prop-trash`→`x-trash`·`prop-cooler`→`x-water-cooler`·`prop-printer`→`x-printer`. 접이식 원탁(2×2) → `lv-meeting-table`(2×2, `artMeetingTable`, 텍스처 키 `meet-round-n`). 출입구는 새 그림이 서 있는 문이라 바닥에 굽지 않고 `fixedParts`로 세워 직원과 앞뒤를 가린다(`IsoOfficeScene`). 프린터·정수기는 새 그림이 되면 기존 규칙(`motionFor`)대로 움직임 시트가 꺼진다.
 - 연결 안 함(칸이 안 맞음): `lv-long-table`은 4×2 벤치형인데 회의 긴 테이블은 4~7×1 — 깊이·길이가 달라 의자 칸을 덮는다. `lv-hall-seats`는 4석·관객 쪽(↙)을 보는데 강당 줄은 5석·단상(뒤) 쪽을 본다. `x-filing`은 1×1인데 짝인 `prop-cabinets`는 2×1.
 - 확인: 전후 `old-art-swap/before-after-{5200,1,20000,d}.png` (미리보기 `xp=5200`·`xp=1`·`xp=20000`·`decor=1`, 전 그림은 HEAD worktree 5399). Lv.1 새 원탁 그림에 의자 4개가 붙어 있어 접이식 의자 8개와 겹쳐 보인다 — 대표 확인 필요.
+
+## 62. 예전 그림 교체 2단계: 회의실·계단·구역 바닥·테라스 (2026-12-08, 사무실 지시 → 리더 구현, `v2`)
+- 대표 원문: "미리보기 사무실에서 아직 예전 그림인 곳 ① 회의실 의자·탁자·유리벽 ② 계단 ③ 구역 바닥 ④ 테라스 바닥·난간 — 다시 진행해봐, 다 안 된 것 같음" (표시 그림 `old-art/office-marked.png`)
+- ② 계단: 61절 뒤로 `xp=1·5200·20000·decor=1`과 2층 화면에서 모두 `x-stairs`(엘리베이터 레벨은 `x-elevator`)로 나온다. 표시 그림은 61절 전 화면(출입구도 매트)이다. 장면은 새 그림을 다 읽은 뒤에 만들어(`officeStage.ensureGame`) 늦게 읽혀 예전 계단이 남는 경로도 없다. 고칠 것 없음.
+- ③ 구역 바닥: `ZONE_FLOOR_ART`(isoArt) — 테두리 선은 코드 색, 안은 `renewalFloorPx`로 새 바닥 타일을 칸마다.
+
+  | 구역 | 예전 무늬 | 새 그림 |
+  |---|---|---|
+  | kitchen | 흰 타일 | floor-marble |
+  | lounge | 연두 체크 | floor-grass |
+  | game | 보라 체크 | floor-bluecarpet |
+  | sleep | 하늘 점 | floor-snow |
+  | library | 갈색 줄 | floor-cork |
+  | fitness | 진회색 격자 | floor-base-concrete |
+  | cafe | 나무 쪽마루 | floor-base-wood |
+  | cafeteria | 크림 체크 | floor-terrazzo |
+  | sky | 남색 점 | floor-cloud |
+  | ceo | 짙은 나무 | floor-parquet |
+- ④ 테라스: 바닥 `OUTDOOR_FLOOR_ART` — 데크 floor-parquet(실내 기본 나무 floor-base-wood와 갈리게), 현관 돌출(왼쪽 작은 상자) floor-base-concrete, 위층 정원 floor-grass. 난간은 `partition-low-glass`의 유리 앞면을 칸마다 입힌다(`renewalGlassPx`): 그림 3칸 = 56px라 칸 규격과 달라 그대로 세울 수 없어서. 이어진 줄의 첫·끝 칸은 그림 양 끝 칸(기둥), 가운데는 그림 가운데 칸을 되풀이. 그림 높이를 살려 난간 10 → 16px(`RAIL_ART_H`). 유리 몸(청록) 픽셀만 반투명(150) — 원본은 불투명이라 테라스 직원이 가린다.
+- ① 회의실 유리벽: `artMeetingRoom` 면마다 `partition-wall-glass` 앞면을 입힌다(2칸 그림 — 가운데 칸은 번갈아). 높이 22px·두께·문 자리 그대로.
+- ① 회의 의자: 테이블을 보는 의자(뒤·왼쪽, `isTableFacingSeat`)는 받아 둔 의자 그림(`itemTexture` — lv-folding-chair·chair-wood·chair-mesh·chair-leather). 테이블을 등진 앞·오른쪽 의자는 뒷모습 그림이 올 때까지 코드 그림 그대로 — 그 자리는 앉는 높이에서 새 그림 보정(`renewalSitLift` 4)을 뺀다(`goMeeting`).
+- 건드리지 않음: 앞줄 의자, 긴 탁자 4~7칸, 강당 5석, 서류함 2칸(이디자 PixelLab 대기), 실내↔야외 유리벽(`glass` 경계).
+- 확인: 전후 `old-art-swap2/before-after-{5200,1,20000,d}.png`(전 = HEAD worktree 5399). 회의 중 앉은 모습은 미리보기 참석자가 회의실로 가지 않아 화면 확인 못 함.

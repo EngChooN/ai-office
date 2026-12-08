@@ -15,7 +15,7 @@ import { roomOf } from '@shared/iso/levels'
 import { buildWalkMap, entranceOf, findPath, reachable, waitCellFor, type WalkMap } from '@shared/iso/path'
 import { assignSeats, autoSeats, isAutoSeat, seatsOf, type Seat, type SeatMemory } from '@shared/iso/seats'
 import { depthOrder, edgeBox, hidesMover, placeMovers, type IsoBox } from '@shared/iso/depth'
-import { meetingLayoutOf, meetingSeatFor, type MeetingLayout } from '@shared/iso/meeting'
+import { isTableFacingSeat, meetingLayoutOf, meetingSeatFor, type MeetingLayout } from '@shared/iso/meeting'
 import { setAutoOff, useSeatStatus } from './iso/seatStatus'
 import { ITEM_ACTIONS } from '@shared/iso/actions'
 import { DESK_FLIP, deskCellOf, partitionJoins, HALL_SIT_Z, MEETING_CHAIR, artMeetingChair, isSplitChair, PODIUM_KEY, WALL_FADE_ALPHA, ZONE_FLOOR_KINDS, artHallRow, artMeetingRoom, artMeetingTable, artPodium, artPlanEdges, artZoneFloor, drawItem, drawPerson, isoLook, personSitDrop, drawPet, PET_HOMES, type PetKind, type PetPose, drawPersonShadow, drawPlanRoom, PERSON_DIRS, personDirOf, finishKey, finishLabel, finishOf, hallRowKey, meetingTableKey, planRoomTextureKey, withSurfaces, zoneFloorKey, type Finish, type MeetingTableKind, type ZoneFloor, seatHeight, toCanvas, type ArtBox, type ItemArt, type PersonDir, type PersonPose } from './iso/isoArt'
@@ -34,7 +34,7 @@ import { isAwaitingTeam } from '@shared/delegation'
 import { behindCell, besideCell, cancel as cancelIx, chatLine, CUP_SHARE_RATE, detectEvents, dropHelpFor, emptyDirector, fallbackOf, finish as finishIx, meetPair, offer, PARTNER_KINDS, pickHelper, startNext, stepsOf, type DelegateMemo, type Director, type Interaction, type InteractionKind, type IxAnim, type IxPlace, type IxSnap, type IxStep } from '@shared/iso/interactions'
 import { FIGURE_ANIMS } from './iso/personArt'
 import { contentTop } from './iso/habboSheet'
-import { isOfficeArtReady, officeKeyOf, renewalSeatNudge, WALL_MARK, wallSideOf } from './iso/officeSprite'
+import { isOfficeArtReady, officeKeyOf, renewalSeatNudge, renewalSitLift, WALL_MARK, wallSideOf } from './iso/officeSprite'
 import { isPixelLabReady, PL_DIR_OF, PL_FOOT_ROW, PL_PERSON_H, PL_SIZE, plCell, plFrameOf, plKey, preloadPixelLab, sitRaiseOf } from './iso/pixelLabSprite'
 
 /** 세계 여백 (화면 px). 위쪽은 뒷벽 위로 이름표·말풍선 자리 */
@@ -664,10 +664,14 @@ export class IsoOfficeScene extends Phaser.Scene {
         for (const role of ['seat', 'back'] as const) this.fixedParts.push(this.placeArt(pixels(hallRowKey(role, r.n), artHallRow(role, r.n)), fixedItem(`hall-row-${role}`, x0 + r.gx, r.gy)))
     } else {
       const chair = MEETING_CHAIR[kind]
+      // 테이블을 보는 의자(뒤·왼쪽)는 받아 둔 새 의자 그림. 테이블을 등진 앞·오른쪽 의자는 뒷모습 그림이 올 때까지 코드 그림 (12-08 예전 그림 교체 2단계)
       // 등받이가 카메라 쪽인 의자는 등받이를 낮춘 그림 — 등지고 앉은 직원의 머리·어깨가 보이게
       for (const s of l.seats)
-        for (const role of ['seat', 'back'] as const)
-          this.fixedParts.push(this.placeArt(pixels(`iso-meet-chair-${chair}-r${s.face}-${role}`, artMeetingChair(chair, s.face, role)), fixedItem(chair, x0 + s.gx, s.gy, s.face)))
+        for (const role of ['seat', 'back'] as const) {
+          const it = fixedItem(chair, x0 + s.gx, s.gy, s.face)
+          const isNew = isOfficeArtReady() && isTableFacingSeat(l, s) && !!officeKeyOf(chair)
+          this.fixedParts.push(this.placeArt(isNew ? this.itemTexture(chair, s.face, role) : pixels(`iso-meet-chair-${chair}-r${s.face}-${role}`, artMeetingChair(chair, s.face, role)), it))
+        }
     }
   }
 
@@ -1234,7 +1238,9 @@ export class IsoOfficeScene extends Phaser.Scene {
     const seat = meetingSeatFor(l, x0, order, isFree)
     if (seat) {
       const chair = l.tier === 'hall' ? null : MEETING_CHAIR[l.tier === 'wood' ? 'pine' : (l.tier as MeetingTableKind)]
-      const sitZ = chair ? (seatHeight(chair) ?? SIT_Z) : HALL_SIT_Z
+      // 코드 그림으로 남은 의자(테이블을 등진 쪽)는 새 그림 높이 보정(renewalSitLift)을 빼야 좌석에 맞는다
+      const codeLift = chair && !isTableFacingSeat(l, { gx: seat.gx - x0, gy: seat.gy }) ? renewalSitLift(chair) : 0
+      const sitZ = chair ? (seatHeight(chair) ?? SIT_Z) - codeLift : HALL_SIT_Z
       return this.moveTo(a, { gx: seat.gx, gy: seat.gy, mode: 'meeting', isSitting: true, sitZ, face: seat.face }, isWalking)
     }
     const taken = new Set([...this.actors.values()].filter((x) => x !== a && (x.mode === 'meeting' || x.goal?.mode === 'meeting')).map((x) => (x.goal ? `${x.goal.gx},${x.goal.gy}` : `${Math.floor(x.x)},${Math.floor(x.y)}`)))

@@ -15,7 +15,7 @@ import { decodeLook, FACE_ITEMS, HAIR_COLORS, HAIR_STYLES, HEAD_ITEMS, PANTS, SK
 import { itemName } from '../../../shared/i18n/names.ts'
 import { drawFigure, figureHex, type FigureDir, type FigurePose, type Grid } from './personArt.ts'
 import { isOfficeArtReady, officeItem, renewalSitLift, USE_RENEWAL_ART } from './officeSprite.ts'
-import { renewalFloorPx, renewalWallCap, renewalWallPx, renewalWindowPx } from './officeSurface.ts'
+import { type GlassArt, hasGlassArt, renewalFloorPx, renewalGlassPx, renewalWallCap, renewalWallPx, renewalWindowPx } from './officeSurface.ts'
 
 type RGBA = [number, number, number, number]
 type Color = string | RGBA
@@ -2895,7 +2895,9 @@ export interface MeetingPiece extends ItemPixels {
 export function artMeetingRoom(w: number, d: number, doorX: number, floor: FloorMat | null = null): MeetingPiece[] {
   const glass: Color = [168, 220, 242, 150]
   const glassHi: Color = [230, 247, 255, 190]
-  const pane = (q: Q): Fill => (q.v > 0.92 || q.v < 0.12 || frac(q.u * (q.face === 'S' ? 4 : 3)) < 0.04 ? K.metalL : frac((q.u * 3 + q.v) * 1.3) < 0.1 ? glassHi : glass)
+  const codePane = (q: Q): Fill => (q.v > 0.92 || q.v < 0.12 || frac(q.u * (q.face === 'S' ? 4 : 3)) < 0.04 ? K.metalL : frac((q.u * 3 + q.v) * 1.3) < 0.1 ? glassHi : glass)
+  // 새 그림: 높은 유리 칸막이를 면마다 입힌다. from = 그 면이 시작하는 칸, n = 면 길이(칸)
+  const pane = (from: number, n: number) => (q: Q): Fill => renewalGlass('partition-wall-glass', (q.face === 'S' ? q.gx : q.gy) - from, n, q) ?? codePane(q)
   const piece = (kind: MeetingPiece['kind'], bx: Box & { flat?: boolean }): MeetingPiece => {
     const W = Math.max(1, Math.ceil(bx.x + bx.w))
     const D = Math.max(1, Math.ceil(bx.y + bx.d))
@@ -2912,11 +2914,11 @@ export function artMeetingRoom(w: number, d: number, doorX: number, floor: Floor
   const out: MeetingPiece[] = [
     // 바닥: 산 바닥재를 골랐으면 그 재질(테두리 선은 그대로), 아니면 기본 연파랑 카펫
     piece('floor', { x: 0, y: 0, w, d, z: 0, h: 0, top: (q) => (q.u * w < 0.06 || q.v * d > d - 0.06 ? '#8a9cc8' : floor ? FLOORS[floor].paint(q) : (Math.floor(q.gx * 2) + Math.floor(q.gy * 2)) % 2 ? '#b8c6e6' : '#c3cfec'), S: null, E: null }),
-    piece('wall', { x: 0, y: 0, w: t, d, z: 0, h: H, top: K.metalL, S: K.metalL, E: pane }),
-    piece('wall', { x: w - t, y: 0, w: t, d, z: 0, h: H, top: K.metalL, S: K.metalL, E: pane }),
+    piece('wall', { x: 0, y: 0, w: t, d, z: 0, h: H, top: K.metalL, S: K.metalL, E: pane(0, d) }),
+    piece('wall', { x: w - t, y: 0, w: t, d, z: 0, h: H, top: K.metalL, S: K.metalL, E: pane(0, d) }),
   ]
-  if (doorX > 0) out.push(piece('wall', { x: 0, y: d - t, w: doorX, d: t, z: 0, h: H, top: K.metalL, S: pane, E: K.metalL }))
-  if (doorX + 1 < w) out.push(piece('wall', { x: doorX + 1, y: d - t, w: w - doorX - 1, d: t, z: 0, h: H, top: K.metalL, S: pane, E: K.metalL }))
+  if (doorX > 0) out.push(piece('wall', { x: 0, y: d - t, w: doorX, d: t, z: 0, h: H, top: K.metalL, S: pane(0, doorX), E: K.metalL }))
+  if (doorX + 1 < w) out.push(piece('wall', { x: doorX + 1, y: d - t, w: w - doorX - 1, d: t, z: 0, h: H, top: K.metalL, S: pane(doorX + 1, w - doorX - 1), E: K.metalL }))
   // 문틀 위 가로대
   out.push(piece('wall', { x: doorX, y: d - t, w: 1, d: t, z: H - 3, h: 3, top: K.metalL, S: K.metal, E: K.metal }))
   return out
@@ -3759,6 +3761,11 @@ const unshade = (c: RGBA, t: number): RGBA => {
   const s = C(S.sh)
   return [0, 1, 2].map((i) => Math.max(0, Math.min(255, Math.round((c[i] - s[i] * t) / (1 - t))))).concat(c[3]) as RGBA
 }
+/** 유리 벽·난간 면 한 점 (새 유리 칸막이 그림). 그림을 아직 안 읽었으면 null = 코드 그림 */
+const renewalGlass = (key: GlassArt, a: number, n: number, q: Q): RGBA | null => {
+  const px = USE_RENEWAL_ART && renewalGlassPx(key, a, n, q.v)
+  return px ? unshade(px, q.face === 'S' ? S.shadeS : S.shadeE) : null
+}
 /** 그림이 있는 상점 바닥재·벽지 id (economy.ts와 같은지 테스트가 본다) */
 export const SURFACE_ART_IDS = { floor: Object.keys(SHOP_FLOORS), wallpaper: Object.keys(SHOP_WALLS) }
 const shopFloor = (id: string | undefined): ShopFloorId | null => (id && Object.hasOwn(SHOP_FLOORS, id) ? (id as ShopFloorId) : null)
@@ -3929,9 +3936,11 @@ const OUTDOOR_FLOOR = {
   garden: (q: Q): Fill =>
     Math.hypot(frac(q.gx) - 0.5, frac(q.gy) - 0.5) < 0.22 && (Math.floor(q.gx) + Math.floor(q.gy)) % 3 === 0 ? K.stone : noise(Math.round(q.gx * 16), Math.round(q.gy * 16)) > 0.85 ? '#8fcf7a' : '#9ad884',
 }
+/** 야외 바닥 → 새 바닥 그림 (12-08 예전 그림 교체 2단계). 데크는 실내 기본 나무(floor-base-wood)와 갈리게 쪽마루 */
+const OUTDOOR_FLOOR_ART: Record<keyof typeof OUTDOOR_FLOOR, string> = { paving: 'floor-base-concrete', deck: 'floor-parquet', garden: 'floor-grass' }
 function outdoorFloorAt(room: Room, gx: number, gy: number) {
-  if (!room.box) return OUTDOOR_FLOOR.garden
-  return gy >= room.box.rows ? OUTDOOR_FLOOR.paving : OUTDOOR_FLOOR.deck
+  const kind: keyof typeof OUTDOOR_FLOOR = !room.box ? 'garden' : gy >= room.box.rows ? 'paving' : 'deck'
+  return (q: Q): Fill => (USE_RENEWAL_ART && renewalFloorPx(OUTDOOR_FLOOR_ART[kind], q.gx, q.gy)) || OUTDOOR_FLOOR[kind](q)
 }
 
 /** 칸 표 지문 (텍스처 키용) — 같은 모양이면 같은 값 */
@@ -4040,6 +4049,11 @@ const planGlass = (q: Q): Fill => {
 }
 /** 난간: 낮은 유리 + 위 금속 손잡이 */
 const planRail = (q: Q): Fill => (q.v > 0.8 ? K.metal : q.v < 0.12 ? K.metalL : [190, 228, 244, 120])
+/** 새 그림 난간 높이 (아트 px) */
+const RAIL_ART_H = 16
+/** 새 그림 난간: 낮은 유리 칸막이를 입힌다. a0 = 이어진 줄에서 이 칸 앞의 칸 수, n = 줄 길이, at = 이 칸의 줄 방향 좌표 */
+const railArt = (a0: number, n: number, at: number) => (q: Q): Fill =>
+  renewalGlass('partition-low-glass', a0 + Math.max(0, Math.min(0.999, (q.face === 'S' ? q.gx : q.gy) - at)), n, q) ?? planRail(q)
 
 /**
  * 칸 표의 정렬하는 경계 조각 (2-5절 표): 안쪽 벽(마구리 포함) · 실내↔야외 유리벽 · 문턱 · 난간.
@@ -4050,7 +4064,17 @@ export function artPlanEdges(room: Room, finish: Finish = STAGE_FINISH[2]): Plan
   const face = wallFace(finish.wall, [], !!finish.molding)
   const fk = finishKey(finish)
   const out: PlanEdgePiece[] = []
-  for (const e of edgesOf(room)) {
+  const edges = edgesOf(room)
+  // 난간이 이어지는 칸 수 — 새 유리 그림은 이어진 줄의 양 끝에 기둥 칸을 둔다
+  const rails = new Set(edges.filter((e) => e.kind === 'rail').map((e) => `${e.side}:${e.gx},${e.gy}`))
+  const railRun = (e: (typeof edges)[number], step: number) => {
+    const isX = e.side === 'x-' || e.side === 'x+'
+    let k = 0
+    while (rails.has(`${e.side}:${e.gx + (isX ? 0 : (k + 1) * step)},${e.gy + (isX ? (k + 1) * step : 0)}`)) k++
+    return k
+  }
+  const isRailArt = hasGlassArt('partition-low-glass')
+  for (const e of edges) {
     if (e.kind === 'outerWall' || e.kind === 'slabSide') continue
     const isX = e.side === 'x-' || e.side === 'x+'
     // 보이는 두 면: x 쪽 벽은 E가 벽면·S가 끝 단면, y 쪽 벽은 S가 벽면·E가 끝 단면
@@ -4062,8 +4086,9 @@ export function artPlanEdges(room: Room, finish: Finish = STAGE_FINISH[2]): Plan
           ? { top: K.metalL, ...faces(planGlass, K.metalL) }
           : e.kind === 'sill'
             ? { top: K.metalL, S: K.metal, E: K.metal }
-            : { top: K.metal, ...faces(planRail, K.metal) }
-    const box = { ...edgeBox(e), ...look }
+            : { top: K.metal, ...faces(isRailArt ? railArt(railRun(e, -1), railRun(e, -1) + 1 + railRun(e, 1), isX ? e.gy : e.gx) : planRail, K.metal) }
+    // 새 유리 난간은 그림 높이를 살려 조금 높게 (코드 난간 10px)
+    const box = { ...edgeBox(e), ...(e.kind === 'rail' && isRailArt ? { h: RAIL_ART_H } : null), ...look }
     const p = edgePiece(box, e.gx, e.gy)
     out.push({ ...p, kind: e.kind, gx: e.gx, gy: e.gy, side: e.side, key: `plan-${e.kind}-${e.side}-${e.gx}x${e.gy}${e.kind === 'innerWall' ? `-${fk}` : ''}`, canFade: e.kind === 'innerWall' })
   }
@@ -4103,6 +4128,19 @@ const ZONE_FLOORS = {
   ceo: { edge: '#8a5a3c', paint: (q: Q) => (frac(q.gx * 2 + (Math.floor(q.gy * 4) % 2) * 0.5) < 0.05 ? '#8a5a3c' : '#a06a46') },
 } satisfies Record<string, { edge: string; paint: (q: Q) => Color }>
 export type ZoneFloor = keyof typeof ZONE_FLOORS
+/** 구역 바닥 → 새 바닥 그림 (12-08 예전 그림 교체 2단계, 표는 dev-reference 62절). 테두리 선은 코드 색 그대로 */
+const ZONE_FLOOR_ART: Record<ZoneFloor, string> = {
+  kitchen: 'floor-marble',
+  lounge: 'floor-grass',
+  game: 'floor-bluecarpet',
+  sleep: 'floor-snow',
+  library: 'floor-cork',
+  fitness: 'floor-base-concrete',
+  cafe: 'floor-base-wood',
+  cafeteria: 'floor-terrazzo',
+  sky: 'floor-cloud',
+  ceo: 'floor-parquet',
+}
 export const ZONE_FLOOR_KINDS = Object.keys(ZONE_FLOORS) as ZoneFloor[]
 export const zoneFloorKey = (kind: ZoneFloor, w: number, d: number) => `zone-floor-${kind}-${w}x${d}`
 /** 구역 바닥 w×d (픽셀). o = 구역 왼쪽 뒤 칸 꼭짓점 */
@@ -4112,7 +4150,7 @@ export function artZoneFloor(kind: ZoneFloor, w: number, d: number): ItemPixels 
   const pad = 2
   const cv = new Cv((w + d) * HW + pad * 2, (w + d) * HH + pad * 2)
   const o: Pt = [d * HW + pad, pad]
-  drawBox(cv, o, { x: 0, y: 0, w, d, z: 0, h: 0, top: (q) => (q.gx < t || q.gy < t || q.gx > w - t || q.gy > d - t ? z.edge : z.paint(q)), S: null, E: null })
+  drawBox(cv, o, { x: 0, y: 0, w, d, z: 0, h: 0, top: (q) => (q.gx < t || q.gy < t || q.gx > w - t || q.gy > d - t ? z.edge : (USE_RENEWAL_ART && renewalFloorPx(ZONE_FLOOR_ART[kind], q.gx, q.gy)) || z.paint(q)), S: null, E: null })
   return { cv, o, box: { x: 0, y: 0, w, d, z: 0, h: 0 }, w, d, isPlaceholder: false }
 }
 

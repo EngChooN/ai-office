@@ -94,6 +94,9 @@ export function meetingLayoutOfTier(tier: MeetingTier): MeetingLayout {
   return out
 }
 
+/** 테이블 쪽을 보는 의자 (테이블 뒤·왼쪽 — 얼굴이 화면 쪽). 앞·오른쪽 의자는 방향 정규화로 테이블을 등진다 */
+export const isTableFacingSeat = (l: MeetingLayout, s: Cell) => !!l.table && (s.gy < l.table.gy || s.gx < l.table.gx)
+
 /**
  * 참석 순서(order)의 의자 — 층 칸 좌표. 가구(파티션 등)가 놓여 막힌 의자는 건너뛰고 다음 의자를 쓴다.
  * x0 = 회의실 왼쪽 칸. 앉을 의자가 모자라면 null (회의실 빈 칸에 선다)
