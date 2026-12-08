@@ -592,13 +592,23 @@ export function avatarUrl(avatar: number, bust = false): string {
   return toCanvas(bust ? artPersonBust(look) : artPerson('stand', 'front', look)).toDataURL()
 }
 
+function avatarArt(avatar: number, bust: boolean) {
+  const cell = plCell(avatar, { anim: 'rot', frame: 0 }, PL_DIR_OF.front)
+  return cell && bustOf(cell, bust ? BUST_ROWS : cell.h)
+}
+
+/** avatarUrl 그림의 가로·세로 (아트 px) — 폭을 그림 비율로 정하는 img가 그림을 바꿔도 크기가 그대로이게. 시트 전이면 null */
+export function avatarArtSize(avatar: number, bust: boolean): { w: number; h: number } | null {
+  const art = avatarArt(avatar, bust)
+  return art && { w: art.w, h: art.h }
+}
+
 /** avatarUrl을 화면에 그려질 크기(기기 px, object-contain 상자)에 딱 맞춘 그림으로 — 사무실 지도(53절)처럼 정수 배로 키운 뒤 부드럽게 줄인다.
  *  2배 그림을 브라우저가 40px 등으로 늘리면 점 폭이 1칸·2칸으로 들쭉날쭉하고 작으면 줄이 빠진다. 크기별로 한 번만 만든다. 시트 전이면 null */
 const fittedCache = new Map<string, string>()
 export function avatarUrlFitted(avatar: number, bust: boolean, boxW: number, boxH: number): string | null {
-  const cell = plCell(avatar, { anim: 'rot', frame: 0 }, PL_DIR_OF.front)
-  if (!cell || !(boxW >= 1 && boxH >= 1)) return null // 숨은 칸은 크기가 NaN·0
-  const art = bustOf(cell, bust ? BUST_ROWS : cell.h)
+  const art = avatarArt(avatar, bust)
+  if (!art || !(boxW >= 1 && boxH >= 1)) return null // 숨은 칸은 크기가 NaN·0
   const fit = Math.min(boxW / art.w, boxH / art.h)
   const w = Math.max(1, Math.round(art.w * fit))
   const h = Math.max(1, Math.round(art.h * fit))

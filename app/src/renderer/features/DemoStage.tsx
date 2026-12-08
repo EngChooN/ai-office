@@ -12,10 +12,10 @@ import { useOffice } from '@/store'
 import { DemoStageScene, type StageLayout } from '@/map/iso/demoStageScene'
 import { officeStage } from '@/map/officeStage'
 import { ART_KIT, artStageCurtainPanel, STAGE_COLORS, toCanvas } from '@/map/iso/isoArt'
-import { avatarUrl } from '@/map/sprites'
 import { attachmentUrl, isImageAttachment, isMeetingLive, type Attachment, type Meeting } from '@shared/types'
 import { DEMO_COMMENT_MAX, plainSpeech, speechPageAt, wrapSpeech, type DemoReaction, type DemoStage as DemoProgress } from '@shared/gallery'
 import { useNow } from './status'
+import { PixelAvatarImg } from './StaffCard'
 import { t } from '@shared/i18n'
 import { DuoIcon } from '@/components/duo-icon'
 
@@ -345,7 +345,7 @@ function StageDialog({ avatar, name, text, startedAt, durationMs, isPaused }: { 
       style={{ backgroundColor: DIALOG_BG, boxShadow: `inset 0 0 0 2px ${DIALOG_EDGE}, inset 0 0 0 4px #2a2230, 0 0 0 2px #2a2230` }}
     >
       <div className="portrait:h-14 flex aspect-square h-[15cqh] shrink-0 items-end justify-center self-center" style={{ backgroundColor: 'rgba(0,0,0,0.25)', boxShadow: `inset 0 0 0 2px ${ART_KIT.K.metal}` }}>
-        <img src={avatarUrl(avatar)} alt="" className="h-[90%] object-contain [image-rendering:pixelated]" />
+        <PixelAvatarImg avatar={avatar} className="h-[90%]" />
       </div>
       <div className="relative flex min-w-0 flex-1 flex-col gap-[0.6cqh]">
         <span className="text-[clamp(12px,2.4cqh,19px)] font-bold" style={{ color: STAGE_COLORS.goldL }}>

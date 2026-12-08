@@ -6,10 +6,10 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { cn } from '@/lib/utils'
 import { MINI_H, MINI_W } from '@/map/miniSize'
 import type { MiniHandle } from '@/map/officeStage'
-import { avatarUrl } from '@/map/sprites'
 import { useWorkMode } from '@/store'
 import type { Staff } from '@shared/types'
 import { t } from '@shared/i18n'
+import { PixelAvatarImg } from './StaffCard'
 
 const stillQuery = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : null
 /** OS '움직임 줄이기' — 켜고 끄면 바로 따라간다 */
@@ -81,7 +81,7 @@ export function LiveMiniView({ staff, className, wrapperClassName, isCompact = f
     >
       {!isStill && <canvas ref={canvasRef} className={cn('absolute inset-0 size-full object-cover [image-rendering:pixelated]', !isLive && 'invisible')} />}
       {/* 움직임 줄이기·칸이 모자람·아직 사무실에 없음이면 정지 그림 */}
-      {!isLive && <img src={avatarUrl(staff.avatar)} alt="" className="absolute inset-0 m-auto h-3/5 object-contain opacity-70 [image-rendering:pixelated]" />}
+      {!isLive && <PixelAvatarImg avatar={staff.avatar} className="absolute inset-0 m-auto h-3/5 opacity-70" />}
     </div>
   )
   return wrapperClassName ? <div className={wrapperClassName}>{view}</div> : view

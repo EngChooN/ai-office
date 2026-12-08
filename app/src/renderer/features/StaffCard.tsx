@@ -2,7 +2,7 @@
 import { type CSSProperties, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { cn } from '@/lib/utils'
 import { initialTextClass } from '@/lib/initialText'
-import { avatarUrl, avatarUrlFitted } from '@/map/sprites'
+import { avatarArtSize, avatarUrl, avatarUrlFitted } from '@/map/sprites'
 import { useOffice, useWorkMode } from '@/store'
 import { initials } from '@shared/dashboard'
 import type { Staff } from '@shared/types'
@@ -50,7 +50,8 @@ function useDevicePixelRatio() {
 }
 
 /** 픽셀 직원 그림 img. 그려질 크기(기기 px)를 재서 그 크기에 맞춘 그림을 쓴다 — 점 폭이 고르다(56절).
- *  재기 전(그리기 전 한 번)·시트 전에는 원래 그림을 도트 그대로 늘린다 */
+ *  재기 전(그리기 전 한 번)·시트 전에는 원래 그림을 도트 그대로 늘린다.
+ *  높이만 정한 img(발표 대화창 등)는 폭이 그림 비율을 따르므로 비율을 원본으로 못 박는다 — 맞춘 그림은 반올림으로 비율이 조금 달라 폭이 흔들린다(57절) */
 export function PixelAvatarImg({ avatar, bust = false, className }: { avatar: number; bust?: boolean; className?: string }) {
   const ref = useRef<HTMLImageElement>(null)
   const [box, setBox] = useState<{ w: number; h: number } | null>(null)
@@ -70,12 +71,15 @@ export function PixelAvatarImg({ avatar, bust = false, className }: { avatar: nu
   }, [])
   const dpr = useDevicePixelRatio()
   const fitted = box && avatarUrlFitted(avatar, bust, box.w * dpr, box.h * dpr)
+  const art = avatarArtSize(avatar, bust)
   return (
     <img
       ref={ref}
       src={fitted ?? avatarUrl(avatar, bust)}
       alt=""
-      className={cn('object-contain', !fitted && '[image-rendering:pixelated]', className)}
+      // 맞춘 그림은 부드럽게 (도트 화면 안이라 pixelated를 물려받아도)
+      className={cn('object-contain', fitted ? '[image-rendering:auto]' : '[image-rendering:pixelated]', className)}
+      style={art ? { aspectRatio: `${art.w} / ${art.h}` } : undefined}
     />
   )
 }
