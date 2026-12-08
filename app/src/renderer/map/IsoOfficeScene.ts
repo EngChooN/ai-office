@@ -18,7 +18,7 @@ import { depthOrder, edgeBox, hidesMover, placeMovers, type IsoBox } from '@shar
 import { isTableFacingSeat, meetingLayoutOf, meetingSeatFor, type MeetingLayout } from '@shared/iso/meeting'
 import { setAutoOff, useSeatStatus } from './iso/seatStatus'
 import { ITEM_ACTIONS } from '@shared/iso/actions'
-import { DESK_FLIP, deskCellOf, partitionJoins, HALL_SIT_Z, MEETING_CHAIR, artMeetingChair, isSplitChair, podiumKey, WALL_FADE_ALPHA, ZONE_FLOOR_KINDS, artHallRow, artMeetingRoom, artMeetingTable, artPodium, artPlanEdges, artZoneFloor, drawItem, drawPerson, isoLook, personSitDrop, drawPet, PET_HOMES, type PetKind, type PetPose, drawPersonShadow, drawPlanRoom, PERSON_DIRS, personDirOf, finishKey, finishLabel, finishOf, hallRowKey, meetingTableKey, planRoomTextureKey, withSurfaces, zoneFloorKey, type Finish, type MeetingTableKind, type ZoneFloor, seatHeight, toCanvas, type ArtBox, type ItemArt, type PersonDir, type PersonPose } from './iso/isoArt'
+import { DESK_FLIP, deskCellOf, partitionJoins, HALL_CHAIR, HALL_CHAIR_KEY, artHallChair, hallSitZ, MEETING_CHAIR, artMeetingChair, isSplitChair, podiumKey, WALL_FADE_ALPHA, ZONE_FLOOR_KINDS, artHallRow, artMeetingRoom, artMeetingTable, artPodium, artPlanEdges, artZoneFloor, drawItem, drawPerson, isoLook, personSitDrop, drawPet, PET_HOMES, type PetKind, type PetPose, drawPersonShadow, drawPlanRoom, PERSON_DIRS, personDirOf, finishKey, finishLabel, finishOf, hallRowKey, meetingTableKey, planRoomTextureKey, withSurfaces, zoneFloorKey, type Finish, type MeetingTableKind, type ZoneFloor, seatHeight, toCanvas, type ArtBox, type ItemArt, type PersonDir, type PersonPose } from './iso/isoArt'
 import { drawEmote, drawHelperBubble, emoteKindOf, type EmoteKind } from './iso/emoteArt'
 import { helperBadgeCount } from '@shared/helpers'
 import { awaitingTasks, waitLabel, waitTime } from '@shared/workWait'
@@ -662,9 +662,13 @@ export class IsoOfficeScene extends Phaser.Scene {
     }
     if (l.podium) this.fixedParts.push(this.placeArt(pixels(podiumKey(), artPodium()), fixedItem('meeting-podium', x0 + l.podium.gx, l.podium.gy)))
     if (l.tier === 'hall') {
-      // 좌석 줄 한 줄이 좌석·등받이 두 장 — 앉은 청중을 그 사이에 끼운다
-      for (const r of l.rows)
-        for (const role of ['seat', 'back'] as const) this.fixedParts.push(this.placeArt(pixels(hallRowKey(role, r.n), artHallRow(role, r.n)), fixedItem(`hall-row-${role}`, x0 + r.gx, r.gy)))
+      // 새 그림은 1석 의자를 좌석마다 한 장 — 단상을 보는 뒷모습이라 앉은 청중 앞(화면 쪽)에 (12-08 65절).
+      // 그림이 없으면 좌석 줄 한 줄이 좌석·등받이 두 장 — 앉은 청중을 그 사이에 끼운다
+      const hallChair = artHallChair()
+      if (hallChair) for (const s of l.seats) this.fixedParts.push(this.placeArt(pixels(HALL_CHAIR_KEY, hallChair), fixedItem(HALL_CHAIR, x0 + s.gx, s.gy)))
+      else
+        for (const r of l.rows)
+          for (const role of ['seat', 'back'] as const) this.fixedParts.push(this.placeArt(pixels(hallRowKey(role, r.n), artHallRow(role, r.n)), fixedItem(`hall-row-${role}`, x0 + r.gx, r.gy)))
     } else {
       const chair = MEETING_CHAIR[kind]
       // 테이블을 보는 의자(뒤·왼쪽)는 받아 둔 새 의자 그림. 테이블을 등진 앞·오른쪽 의자는 뒷모습 그림(-ne)이 들어오면 새 그림, 그 전에는 코드 그림 (12-08 64절)
@@ -1243,7 +1247,7 @@ export class IsoOfficeScene extends Phaser.Scene {
       const chair = l.tier === 'hall' ? null : MEETING_CHAIR[l.tier === 'wood' ? 'pine' : (l.tier as MeetingTableKind)]
       // 코드 그림으로 남은 의자(테이블을 등졌고 뒷모습이 아직 없음)는 새 그림 높이 보정(renewalSitLift)을 빼야 좌석에 맞는다
       const codeLift = chair && !isNewMeetingChair(l, { gx: seat.gx - x0, gy: seat.gy }, chair) ? renewalSitLift(chair) : 0
-      const sitZ = chair ? (seatHeight(chair) ?? SIT_Z) - codeLift : HALL_SIT_Z
+      const sitZ = chair ? (seatHeight(chair) ?? SIT_Z) - codeLift : hallSitZ()
       return this.moveTo(a, { gx: seat.gx, gy: seat.gy, mode: 'meeting', isSitting: true, sitZ, face: seat.face }, isWalking)
     }
     const taken = new Set([...this.actors.values()].filter((x) => x !== a && (x.mode === 'meeting' || x.goal?.mode === 'meeting')).map((x) => (x.goal ? `${x.goal.gx},${x.goal.gy}` : `${Math.floor(x.x)},${Math.floor(x.y)}`)))

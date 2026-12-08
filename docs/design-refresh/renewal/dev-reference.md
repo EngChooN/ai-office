@@ -1135,3 +1135,10 @@ nearestRecordDay(dateMs: number, direction?: 'before' | 'after'): Promise<number
 - 별칭 12종(칸 크기·자리·방향 같음 확인): prop-aquarium→aquarium, prop-arcade→arcade, prop-pingpong→lv-pingpong, prop-napPod→lv-sleep-pod, prop-reception→lv-reception, prop-bbq→lv-bbq, prop-fountain→lv-fountain, prop-plant→fern, prop-lamp→floor-lamp, prop-trophies→lv-trophy-case(이름·코드 그림이 진열장), prop-lobbyTrophies→lv-trophy-case, prop-sofa→lv-waiting-sofa. 반전은 별칭 그림 기준(FACES_SE).
 - 새 그림 자리(이디자 그리는 중): manifest 이름 = 품목 id인 `prop-cabinets`·`prop-coffeeCorner`·`prop-kitchen`·`zone-low-table`·`zone-bistro`·`zone-high-table`·`zone-menu-board`(`AWAITED_ART`)는 들어오면 바로 쓴다. 고정 그림은 `FIXED_ART` 이름 — 회의실 긴 탁자 `meet-table-<pine|oak|walnut|board>-<길이>`, 강당 좌석 `hall-row-<석 수>`(한 장 전체를 등받이 층, 좌석 층은 빔), 단상 `meet-podium`. 모두 r0 한 방향, 칸 크기는 코드 그림과 같게.
 - 확인: 갤러리(`iso-preview.html?gallery=1`)에서 임시 가짜 `aquarium-ne`·`chair-mesh-ne`를 넣었을 때 r1·r2만 바뀌는 것 확인 후 지움. 보고 그림은 뒷모습 없는 대체 상태.
+
+## 65. 강당 의자 새 그림 — 1석 의자를 좌석마다 (2026-12-08, 사무실 지시 → 리더 구현, `v2`)
+- 그림: 이디자 확정본 `swap2/final-hall-chair-front.png`·`-back.png`(36×64, 외곽선 처리) → `furniture/hall-chair.png`·`hall-chair-ne.png`, manifest `hall-chair`(1x1, anchor [17,55]) 등록.
+- 방향: 다른 의자처럼 앞모습 ↘·뒷모습 ↖ → `FACES_SE`에 넣음. 객석은 모두 단상(r2 ↗)을 보므로 뒷모습을 반전해 쓴다(64절 규칙 그대로).
+- 줄 그림(64절 `FIXED_ART.hallRow`) 대신 좌석마다 한 장(`artHallChair`, 텍스처 `meet-hall-chair-n`) — 그림이 1석이고 이어 붙이면 석 수마다 그림판·기준점을 새로 재야 해서. 깊이 상자는 좌석 줄 1석의 등받이 층(관객 앞). 그림이 없으면 예전 좌석 줄 코드 그림.
+- 앉은 높이 `hallSitZ()`: 새 의자면 접이식 의자 새 그림 높이(`seatHeight('lv-folding-chair')`), 아니면 `HALL_SIT_Z` 9.
+- 소개용 데모 무대(`demoStageScene`)는 좌석 줄 코드 그림 그대로.

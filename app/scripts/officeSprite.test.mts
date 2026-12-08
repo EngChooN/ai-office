@@ -7,6 +7,7 @@ import { artItem, Cv } from '../src/renderer/map/iso/isoArt.ts'
 import { AWAITED_ART, backFileOf, floorApexY, isBackView, isEmptyLayer, isFlipped, isMirrored, OFFICE_ART, officeKeyOf, officePixels, sheetFor } from '../src/renderer/map/iso/officeSprite.ts'
 import { specOf, spotsOf, type Rot } from '../src/shared/iso/furniture.ts'
 import { HH, HW } from '../src/shared/iso/grid.ts'
+import { meetingLayoutOfTier } from '../src/shared/iso/meeting.ts'
 import { appPathOf, backPathOf } from './office-art-sync.mts'
 
 const SRC = new URL('../../docs/design-refresh/office-renewal/assets/', import.meta.url)
@@ -93,7 +94,7 @@ const drawnFacing = (itemId: string, r: Rot): Rot => {
 }
 
 test('4방향: 그린 그림(앞·뒷모습 + 반전)이 가구 방향(FACE_STEP r0 ↙ · r1 ↖ · r2 ↗ · r3 ↘)을 본다', () => {
-  for (const id of ['watermelon-bar', 'aquarium', 'bookshelf', 'sofa-green', 'lv-waiting-sofa', 'chair', 'chair-gaming', 'lv-folding-chair', 'desk', 'desk-gold~flip', 'lv-ceo-desk', 'pool-table', 'prop-sofa', 'prop-aquarium'])
+  for (const id of ['watermelon-bar', 'aquarium', 'bookshelf', 'sofa-green', 'lv-waiting-sofa', 'chair', 'chair-gaming', 'lv-folding-chair', 'desk', 'desk-gold~flip', 'lv-ceo-desk', 'pool-table', 'prop-sofa', 'prop-aquarium', 'hall-chair'])
     for (const r of [0, 1, 2, 3] as const) assert.equal(drawnFacing(id, r), r, `${id} r${r}`)
 })
 
@@ -108,6 +109,13 @@ test('앉는 가구 4방향: 앉은 직원은 가구 방향을 보고, 의자 �
       const back = artItem(id, r, 'back').box
       assert.equal(back.x + back.w / 2 + back.y + back.d / 2 > 1, isBackView(r), `${id} r${r} 등받이 위치`)
     }
+})
+
+test('강당 의자(1석): 객석은 모두 단상(r2 ↗)을 보고, 그 방향은 뒷모습(-ne)을 반전해 그린다', () => {
+  assert.ok(OFFICE_ART['hall-chair'] && existsSync(new URL(backPathOf(OFFICE_ART['hall-chair'].file)!, SRC)))
+  assert.ok(meetingLayoutOfTier('hall').seats.every((s) => s.face === 2))
+  assert.equal(isBackView(2), true)
+  assert.equal(isFlipped('hall-chair', 2), true)
 })
 
 test('새로 그리는 중인 그림: manifest에 품목 id 이름으로 들어오면 바로 쓴다', () => {

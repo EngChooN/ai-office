@@ -14,7 +14,7 @@ import { specOf, type Rot } from '../../../shared/iso/furniture.ts'
 import { decodeLook, FACE_ITEMS, HAIR_COLORS, HAIR_STYLES, HEAD_ITEMS, PANTS, SKINS, TOP_COLORS, TOPS } from '../../../shared/look.ts'
 import { itemName } from '../../../shared/i18n/names.ts'
 import { drawFigure, figureHex, type FigureDir, type FigurePose, type Grid } from './personArt.ts'
-import { FIXED_ART, fixedArtSuffix, isOfficeArtReady, officeFixed, officeItem, renewalSitLift, USE_RENEWAL_ART } from './officeSprite.ts'
+import { FIXED_ART, fixedArtSuffix, isOfficeArtReady, officeFixed, officeItem, officeSheet, renewalSitLift, USE_RENEWAL_ART } from './officeSprite.ts'
 import { type GlassArt, hasGlassArt, renewalFloorPx, renewalGlassPx, renewalWallCap, renewalWallPx, renewalWindowPx } from './officeSurface.ts'
 
 type RGBA = [number, number, number, number]
@@ -2927,7 +2927,7 @@ export function artMeetingRoom(w: number, d: number, doorX: number, floor: Floor
 // ── 회의실 기본 테이블 6단계 (office-iso-spaces.md 2-3절 · 김기획 1-5절): 고정 조각이라 돌리지 않는다 ──
 // 텍스처 키: 원탁 `meet-round` · 긴 테이블 `meet-long-{재질}-{길이}` · 단상 `meet-podium` · 강당 좌석 줄 `meet-hall-{석}-{seat|back}`
 export type MeetingTableKind = 'folding' | 'pine' | 'oak' | 'walnut' | 'board'
-/** 단계별 의자 (있는 품목 그림). 강당은 좌석 줄(artHallRow)이라 없다 */
+/** 단계별 의자 (있는 품목 그림). 강당은 좌석 줄(artHallRow)·새 그림은 강당 의자(artHallChair)라 없다 */
 export const MEETING_CHAIR: Record<MeetingTableKind, string> = { folding: 'lv-folding-chair', pine: 'chair-wood', oak: 'chair', walnut: 'chair-mesh', board: 'chair-leather' }
 const MEETING_CHAIR_IDS: ReadonlySet<string> = new Set(Object.values(MEETING_CHAIR))
 /** 좌석·등받이 두 장으로 나눠 그릴 의자 — 앉은 직원을 그 사이에 끼운다. 회의실 의자(가죽·메쉬·원목)는 가구 표의 의자가 아니어도 나눈다 */
@@ -3037,14 +3037,18 @@ function hallRowDef(n: number): ItemDef {
   for (let i = 0; i <= n; i++) parts.push(b(Math.min(i, n - 0.08), 0.16, 0.08, 0.66, 0, 13, K.metal))
   return { name: '강당 좌석 줄', W: n, D: 1, parts, sitZ: 9 }
 }
-/** 새 그림(FIXED_ART.hallRow, 이디자가 그리는 중)이 들어오면 한 장 전체가 등받이 층 — officeFixed */
-export const artHallRow = (role: 'seat' | 'back', n = 5) => {
-  const code = artDef(hallRowDef(n), 0, role)
-  return (USE_RENEWAL_ART && officeFixed(FIXED_ART.hallRow(n), code, role)) || code
-}
-export const hallRowKey = (role: 'seat' | 'back', n = 5) => `meet-hall-${n}-${role}${fixedArtSuffix(FIXED_ART.hallRow(n))}`
-/** 강당 좌석에 앉은 직원 높이 (아트 px) */
+export const artHallRow = (role: 'seat' | 'back', n = 5) => artDef(hallRowDef(n), 0, role)
+export const hallRowKey = (role: 'seat' | 'back', n = 5) => `meet-hall-${n}-${role}`
+/** 강당 좌석에 앉은 직원 높이 (아트 px) — 좌석 줄 코드 그림 */
 export const HALL_SIT_Z = 9
+
+/** 강당 의자 새 그림 (1석, 12-08 65절). 그림은 다른 의자처럼 앞모습 ↘·뒷모습 ↖라, 단상(r2 ↗)을 보는 객석은 뒷모습을 반전해 쓴다 */
+export const HALL_CHAIR = 'hall-chair'
+export const HALL_CHAIR_KEY = 'meet-hall-chair-n'
+/** 좌석마다 한 장 — 깊이 상자는 좌석 줄 1석의 등받이 층(관객 앞, 화면 쪽). 그림이 없으면 null(= 좌석 줄 코드 그림) */
+export const artHallChair = () => (USE_RENEWAL_ART && officeItem(HALL_CHAIR, 2, artDef(hallRowDef(1), 0, 'back'))) || null
+/** 강당에 앉은 직원 높이 — 새 의자는 회의 접이식 의자(새 그림)와 같은 좌석 높이 */
+export const hallSitZ = () => (officeSheet(HALL_CHAIR) ? (seatHeight('lv-folding-chair') ?? HALL_SIT_Z) : HALL_SIT_Z)
 
 // ── 데모데이 발표장 (docs/specs/demo-stage-art.md · 이디자): 사무실 맵과 따로 그리는 무대 화면 ──
 // 칸 좌표는 발표장 로컬(왼쪽 뒤 칸 = (0,0)). 텍스처 키: 배경 `stage-hall` · 조각 `stage-{key}` · 조명 `stage-spot`

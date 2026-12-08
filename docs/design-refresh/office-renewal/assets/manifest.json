@@ -4673,5 +4673,24 @@
    48
   ],
   "cells": "1x2"
+ },
+ "hall-chair": {
+  "kind": "furniture",
+  "file": "furniture/hall-chair.png",
+  "size": [
+   36,
+   64
+  ],
+  "bbox": [
+   2,
+   7,
+   34,
+   55
+  ],
+  "anchor": [
+   17,
+   55
+  ],
+  "cells": "1x1"
  }
 }

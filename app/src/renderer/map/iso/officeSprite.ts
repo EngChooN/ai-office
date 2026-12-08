@@ -56,7 +56,7 @@ const ALIAS: Record<string, string> = {
   'prop-sofa': 'lv-waiting-sofa',
 }
 /** 이디자가 새로 그리는 중인 그림 (12-08 64절) — manifest에 이 이름(= 품목 id)으로 들어오면 별칭 없이 바로 쓴다.
- *  고정 그림(회의실 긴 탁자·강당 좌석 줄·단상)은 아래 FIXED_ART 이름으로 */
+ *  고정 그림(회의실 긴 탁자·단상)은 아래 FIXED_ART 이름으로. 강당 좌석은 1석 의자 hall-chair (12-08 65절) */
 export const AWAITED_ART = ['prop-cabinets', 'prop-coffeeCorner', 'prop-kitchen', 'zone-low-table', 'zone-bistro', 'zone-high-table', 'zone-menu-board'] as const
 const DESK_FLIP_MARK = '~flip'
 /** 이어 붙인 파티션 표시 (isoArt PART_JOIN) — 새 그림은 이어 그리지 않고 한 장씩 */
@@ -114,10 +114,10 @@ export const isBackView = (r: Rot) => r === 1 || r === 2
 /** 이 방향에 쓸 한 장 — 뒷모습 방향이고 뒷모습이 있으면 뒷모습, 아니면 앞모습(대체) */
 export const sheetFor = <T>(r: Rot, front: T | null, back: T | null): T | null => (isBackView(r) && back) || front
 
-/** png가 ↘(= r3)를 보는 품목 — 앉는 가구(의자 `chair-*`는 따로. 강당 좌석 줄은 ↙, 빈백·해먹·스툴은 방향이 거의 없음)와,
+/** png가 ↘(= r3)를 보는 품목 — 앉는 가구(의자 `chair-*`는 따로. 빈백·해먹·스툴은 방향이 거의 없음)와,
  *  긴 변이 ↗로 그려진 1×2 이상 가구 (바닥 윤곽 왼팔·오른팔 길이로 찾음, 12-08 수치 점검). 다시 받은 21종은 앞면 ↙·긴 변 ↘라 없다 */
 const FACES_SE = new Set([
-  'sofa-green', 'sofa-pink', 'massage-chair', 'lv-folding-chair', 'lv-studio-sofa', 'lv-waiting-sofa', 'lv-reading-chair', 'lv-hall-bench',
+  'sofa-green', 'sofa-pink', 'massage-chair', 'lv-folding-chair', 'hall-chair', 'lv-studio-sofa', 'lv-waiting-sofa', 'lv-reading-chair', 'lv-hall-bench',
   'aquarium', 'bookshelf', 'foosball', 'lv-dumbbell', 'lv-espresso-bar', 'lv-hall-of-fame', 'lv-reception', 'lv-salad-bar',
   'lv-tall-bookshelf', 'lv-tool-shelf', 'partition-low-fabric', 'partition-low-glass', 'partition-low-wood', 'partition-wall-brick', 'partition-wall-glass',
   'partition-wall-green', 'partition-wall-wood', 'rug-persian', 'space-console', 'tv',
@@ -267,18 +267,13 @@ export function officeItem(itemId: string, r: Rot, base: ItemPixels, role?: 'sea
 export const FIXED_ART = {
   /** 회의실 긴 탁자 — 나무 종류·길이(4~7칸)마다 한 장 */
   meetingTable: (kind: string, len: number) => `meet-table-${kind}-${len}`,
-  /** 강당 좌석 한 줄 n석 */
-  hallRow: (n: number) => `hall-row-${n}`,
   podium: 'meet-podium',
 }
 
-/** 고정 그림 한 장(늘 r0, 반전 없음). 강당 좌석은 관객이 단상(화면 안쪽)을 보고 앉아 등받이가 화면 쪽이라
- *  한 장 전체를 등받이 층(관객 앞)에 두고 좌석 층은 비운다. 그림이 없으면 null(= 코드 그림) */
-export function officeFixed(key: string, base: ItemPixels, role?: 'seat' | 'back'): ItemPixels | null {
+/** 고정 그림 한 장(늘 r0, 반전 없음). 그림이 없으면 null(= 코드 그림) */
+export function officeFixed(key: string, base: ItemPixels): ItemPixels | null {
   const sheet = officeSheet(key)
-  if (!sheet) return null
-  if (role === 'seat') return { ...base, cv: new Cv(1, 1), o: [0, 0], box: { ...base.box, h: 0 } }
-  return officePixels(key, sheet, OFFICE_ART[key], 0, base)
+  return sheet ? officePixels(key, sheet, OFFICE_ART[key], 0, base) : null
 }
 
 /** 고정 그림 텍스처 이름 끝 — 새 그림이 들어오면 키를 바꿔 예전 텍스처를 다시 쓰지 않게 */
