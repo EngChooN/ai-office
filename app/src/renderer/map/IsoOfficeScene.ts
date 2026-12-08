@@ -15,7 +15,7 @@ import { roomOf } from '@shared/iso/levels'
 import { buildWalkMap, entranceOf, findPath, reachable, waitCellFor, type WalkMap } from '@shared/iso/path'
 import { assignSeats, autoSeats, isAutoSeat, seatsOf, type Seat, type SeatMemory } from '@shared/iso/seats'
 import { depthOrder, edgeBox, hidesMover, placeMovers, type IsoBox } from '@shared/iso/depth'
-import { isTableFacingSeat, meetingLayoutOf, meetingSeatFor, type MeetingLayout } from '@shared/iso/meeting'
+import { isTableFacingSeat, meetingLayoutOf, meetingSeatFor, type MeetingLayout, type MeetingSeat } from '@shared/iso/meeting'
 import { setAutoOff, useSeatStatus } from './iso/seatStatus'
 import { ITEM_ACTIONS } from '@shared/iso/actions'
 import { DESK_FLIP, deskCellOf, partitionJoins, HALL_CHAIR, HALL_CHAIR_KEY, artHallChair, hallSitZ, MEETING_CHAIR, artMeetingChair, isSplitChair, podiumKey, WALL_FADE_ALPHA, ZONE_FLOOR_KINDS, artHallRow, artMeetingRoom, artMeetingTable, artPodium, artPlanEdges, artZoneFloor, drawItem, drawPerson, isoLook, personSitDrop, drawPet, PET_HOMES, type PetKind, type PetPose, drawPersonShadow, drawPlanRoom, PERSON_DIRS, personDirOf, finishKey, finishLabel, finishOf, hallRowKey, meetingTableKey, planRoomTextureKey, withSurfaces, zoneFloorKey, type Finish, type MeetingTableKind, type ZoneFloor, seatHeight, toCanvas, type ArtBox, type ItemArt, type PersonDir, type PersonPose } from './iso/isoArt'
@@ -101,9 +101,15 @@ const PLAN_WEIGHTS: ['desk' | 'fun' | 'rest' | 'office' | 'wander' | 'visit', nu
 ]
 /** 상호작용 연출: 걸어가다 이만큼 지나도 못 닿으면 포기 · 쉬다 도착한 직원이 업무 수다를 꺼낼 비율 · 커피 심부름에 들르는 가구 */
 const IX_WALK_GIVE_UP_MS = 15_000
-/** 회의 의자를 새 그림으로 그리는가 — 테이블을 보는 의자는 앞모습, 테이블을 등진 의자는 뒷모습(-ne)이 들어왔을 때만 (12-08 64절) */
+/** 회의실 앞·오른쪽 의자도 새 뒷모습으로 테이블을 보게 하는가 — 의자 키가 커 긴 탁자가 다 가려져(12-08 66절 대표 지적) 꺼 둔다.
+ *  켜면 앞줄 직원도 테이블을 보고 앉는다(tableFace). 회의실 크기·배치를 다시 정한 뒤 켠다 */
+const MEETING_FRONT_BACK_ART = false
+const hasFrontBackArt = (chair: string) => MEETING_FRONT_BACK_ART && hasBackArt(chair)
+/** 회의 의자를 새 그림으로 그리는가 — 테이블을 보는 의자는 앞모습, 테이블을 등진 의자는 뒷모습을 쓸 때만 (12-08 64·66절) */
 const isNewMeetingChair = (l: MeetingLayout, s: { gx: number; gy: number }, chair: string) =>
-  isOfficeArtReady() && !!officeKeyOf(chair) && (isTableFacingSeat(l, s) || hasBackArt(chair))
+  isOfficeArtReady() && !!officeKeyOf(chair) && (isTableFacingSeat(l, s) || hasFrontBackArt(chair))
+/** 회의 의자·앉은 직원 방향 — 뒷모습을 쓰면 모두 테이블을 본다(앞·오른쪽 의자는 뒷모습 ↖·↗), 아니면 화면 쪽만 (12-08 66절) */
+const meetingFaceOf = (s: MeetingSeat, chair: string | null) => (chair && isOfficeArtReady() && hasFrontBackArt(chair) ? s.tableFace : s.face)
 const IX_CHAT_RATE = 0.5
 const COFFEE_ITEMS = new Set(['lv-vending', 'prop-cooler', 'lv-kettle-shelf', 'lv-fridge'])
 /** 연출 자세 한 프레임 (초) — 한 번만 하는 자세(건네기·하이파이브·컵 놓기)는 마지막 프레임에서 멈춘다 */
@@ -691,9 +697,10 @@ export class IsoOfficeScene extends Phaser.Scene {
       // 코드 그림에서 등받이가 카메라 쪽인 의자는 등받이를 낮춘 그림 — 등지고 앉은 직원의 머리·어깨가 보이게
       for (const s of l.seats)
         for (const role of ['seat', 'back'] as const) {
-          const it = fixedItem(chair, x0 + s.gx, s.gy, s.face)
+          const face = meetingFaceOf(s, chair)
+          const it = fixedItem(chair, x0 + s.gx, s.gy, face)
           const isNew = isNewMeetingChair(l, s, chair)
-          this.fixedParts.push(this.placeArt(isNew ? this.itemTexture(chair, s.face, role) : pixels(`iso-meet-chair-${chair}-r${s.face}-${role}`, artMeetingChair(chair, s.face, role)), it))
+          this.fixedParts.push(this.placeArt(isNew ? this.itemTexture(chair, face, role) : pixels(`iso-meet-chair-${chair}-r${face}-${role}`, artMeetingChair(chair, face, role)), it))
         }
     }
   }
@@ -1271,7 +1278,7 @@ export class IsoOfficeScene extends Phaser.Scene {
       // 코드 그림으로 남은 의자(테이블을 등졌고 뒷모습이 아직 없음)는 새 그림 높이 보정(renewalSitLift)을 빼야 좌석에 맞는다
       const codeLift = chair && !isNewMeetingChair(l, { gx: seat.gx - x0, gy: seat.gy }, chair) ? renewalSitLift(chair) : 0
       const sitZ = chair ? (seatHeight(chair) ?? SIT_Z) - codeLift : hallSitZ()
-      return this.moveTo(a, { gx: seat.gx, gy: seat.gy, mode: 'meeting', isSitting: true, sitZ, face: seat.face }, isWalking)
+      return this.moveTo(a, { gx: seat.gx, gy: seat.gy, mode: 'meeting', isSitting: true, sitZ, face: meetingFaceOf(seat, chair) }, isWalking)
     }
     const taken = new Set([...this.actors.values()].filter((x) => x !== a && (x.mode === 'meeting' || x.goal?.mode === 'meeting')).map((x) => (x.goal ? `${x.goal.gx},${x.goal.gy}` : `${Math.floor(x.x)},${Math.floor(x.y)}`)))
     const solid = new Set(l.solid.map((c) => `${x0 + c.gx},${c.gy}`))

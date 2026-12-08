@@ -2995,7 +2995,7 @@ function longTableDef(L: number, kind: Exclude<MeetingTableKind, 'folding'>): It
 }
 
 /** 회의실 기본 테이블 (접이식은 원탁 2×2, 나머지는 len×1). 원탁은 같은 2×2인 회의 테이블 새 그림(lv-meeting-table)으로 —
- *  긴 테이블 새 그림(lv-long-table)은 4×2 벤치형이라 len×1 칸에 맞지 않아 코드 그림 — 이디자가 len×1로 새로 그리는 중(FIXED_ART.meetingTable, 12-08 64절) */
+ *  긴 테이블은 나무 종류·길이(4~7칸)마다 len×1로 새로 그린 고정 그림(FIXED_ART.meetingTable, 12-08 66절) — 없으면 코드 그림 */
 export function artMeetingTable(kind: MeetingTableKind, len: number): ItemPixels {
   if (kind !== 'folding') {
     const code = artDef(longTableDef(len, kind), 0)
@@ -3020,7 +3020,7 @@ const PODIUM: ItemDef = {
     b(3.86, 0.44, 0.05, 0.05, 23, 6, K.metal),
   ],
 }
-/** 새 그림(FIXED_ART.podium, 이디자가 그리는 중)이 들어오면 그것 */
+/** 새 그림(FIXED_ART.podium, 12-08 66절)이 있으면 그것 */
 export const artPodium = () => {
   const code = artDef(PODIUM, 0)
   return (USE_RENEWAL_ART && officeFixed(FIXED_ART.podium, code)) || code

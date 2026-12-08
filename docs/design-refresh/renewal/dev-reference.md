@@ -1143,6 +1143,25 @@ nearestRecordDay(dateMs: number, direction?: 'before' | 'after'): Promise<number
 - 앉은 높이 `hallSitZ()`: 새 의자면 접이식 의자 새 그림 높이(`seatHeight('lv-folding-chair')`), 아니면 `HALL_SIT_Z` 9.
 - 소개용 데모 무대(`demoStageScene`)는 좌석 줄 코드 그림 그대로.
 
+## 66. 가구 확정본 연결 — 회의실 긴 탁자 16장·단상·소품 앞뒤·회의 의자 뒷모습 (2026-12-08, 사무실 지시 → 리더 구현, `v2`)
+- 그림: 이디자·리더 확정본 `swap2/final-*.png`를 고치지 않고 `furniture/`로 옮겨 manifest 등록(`npm run sync:office-art`로 앱에 복사).
+
+  | 원본 | 앱 이름 | 비고 |
+  |---|---|---|
+  | final-meet-table-{pine,oak,walnut,board}-{4~7} | meet-table-<재질>-<칸> (16장) | FIXED_ART.meetingTable, len×1 |
+  | final-meet-podium | meet-podium | FIXED_ART.podium, 5×1 |
+  | final-prop-{cabinets,kitchen,coffeeCorner}(-ne) | prop-cabinets·prop-kitchen·prop-coffeeCorner (+`-ne`) | AWAITED_ART, 2×1·3×1·2×1 |
+  | final-chair-back-{leather,wood,mesh,folding} | chair-leather-ne·chair-wood-ne·chair-mesh-ne·lv-folding-chair-ne | 앞모습 manifest 값 그대로 |
+- 강당 의자 final-hall-chair-front/back은 65절에 이미 들어감(`hall-chair.png`·`-ne.png`와 바이트 같음 확인) — 다시 넣지 않음.
+- 고정 그림 기준점: 탁자·단상은 코드 그림 크기 그대로의 가이드(`swap2/guides`, sizes.json w·h·o) 위에 그려 `officeFixed`가 코드 그림 o를 그대로 쓴다. 바닥 V자(`floorApexY`)로 재면 외곽선·바닥 그림자만큼 2px 떠 보여서. 그림판 크기가 다르면 예전처럼 V자. manifest anchor = 코드 앞 꼭짓점(시험으로 묶음). 뒷모습 없음(늘 r0).
+- 소품·의자 뒷모습은 64절 규칙 그대로(뒷모습도 자기 바닥 V자). 앞·뒤 V자 차이: 소품 0~1px, 의자 0~1px.
+- 회의 의자 앞·오른쪽 줄: 64절 코드는 뒷모습이 들어오면 새 그림을 쓰지만, 자리 방향이 화면 쪽(r0·r3)만이라 실제로는 키 큰 앞모습이 나왔다. 테이블을 보게(`MeetingSeat.tableFace`, r1·r2 → 뒷모습) 바꿔 보니 의자 키(약 50px)가 탁자(12px)를 다 가려 대표 지적("책상이 하나도 안 보임, 회의실이 좁아 타이트함"). 그래서 `MEETING_FRONT_BACK_ART = false`로 꺼 두고 앞줄은 예전 낮은 코드 의자 그대로 — 새 탁자가 보인다. 회의실 크기·배치를 다시 정한 뒤 켠다(대표 결정 대기). 비교: `/tmp/ao-64/meeting-front-row-options.png`(① 예전 ② 뒷모습 ③ 반투명 시험판).
+- 의자 뒷모습 4종은 회의실 밖(상점 의자를 돌려 놓은 r1·r2)에서 쓰인다.
+- 서류함·주방·커피 코너는 새 그림이 생겨 움직임 효과(`motionFor`, 커피 김 등)가 꺼진다 — 다른 새 그림 가구와 같은 규칙.
+- 그림 점검(고치지 않음, 대표 보고): ① 커피 코너 뒷모습 윤곽이 앞모습보다 오른쪽·위로 약 3px(왼끝 1→4, 아래 52→49) — 돌리면 살짝 움직여 보일 수 있음. 앞·뒤 모두 칸 왼쪽으로 2px 나가고 오른쪽 꼭짓점까지 4px 못 미침. ② 접이식 의자 뒷모습 오른쪽 끝(x=35)이 그림판에 닿아 외곽선이 없고, 좌석 가장자리 외곽선 11px 빠짐, 앞모습보다 1px 오른쪽. ③ 주방 앞·뒤 칸 왼쪽으로 2px. ④ 소품 셋은 가이드의 옅은 바닥 그림자가 없음. ⑤ pine·oak 탁자는 모양 같고 색만 조금 다름.
+- 시험: 긴 탁자 16장·단상 = 코드 그림 크기·기준점·칸, 뒷모습 없음 / 서류함·주방·커피 코너·회의 의자 4종 앞뒤 있음 / 회의 자리 tableFace(앞·오른쪽 = 뒷모습 방향, 뒤·왼쪽 = face).
+- 확인: 전후 `/tmp/ao-64/ba-*.png`(전 = HEAD worktree 5399, 후 = 5400). 앱에는 회의실마다 탁자 길이가 하나(원목 4·오크 5·월넛 6·보드 7)라 나머지 12장은 화면에 안 나온다 — 크기·기준점은 시험으로만 확인. 회의 중 앉은 모습은 미리보기 참석자가 회의실로 가지 않아 확인 못 함.
+
 ## 67. 엘리베이터 벽에 붙이기·위층 문 없애기·바 의자 낮추기 (2026-12-08, 대표 지시 → 리더 구현, `v2`)
 - 대표 지적: ① 엘리베이터가 벽에 안 붙어 있음 ② 문이 허공에 있음, 엘리베이터가 있는데 층마다 문이 있음 ③ 휴게실 바 의자가 너무 커서 직원이 의자보다 낮게 앉음.
 - 엘리베이터: 새 그림(`x-elevator`)은 왼쪽 뒤 벽(gx = 0)과 나란한 얇은 문짝인데, 2×2칸 앞 꼭짓점에 맞춰 벽에서 약 1칸 떠 있었다. 그림만 −gx로 `ELEVATOR_TO_WALL` 0.75칸 옮김(깊이 상자·고정 칸은 그대로).

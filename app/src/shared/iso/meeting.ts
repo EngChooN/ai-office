@@ -17,6 +17,8 @@ const GRIDS: Record<MeetingTier, readonly string[]> = {
 
 export interface MeetingSeat extends Cell {
   face: Rot
+  /** 테이블(강당은 단상)을 보는 방향 4방향 — 뒷모습 그림(-ne)이 있는 의자는 face 대신 이 방향으로 앉는다 (12-08 66절) */
+  tableFace: Rot
 }
 
 export interface MeetingLayout {
@@ -69,9 +71,13 @@ export function meetingLayoutOfTier(tier: MeetingTier): MeetingLayout {
   // 의자는 가장 가까운 테이블 칸을 본다 (가운데를 보면 긴 테이블 끝 쪽 의자가 옆을 보게 된다)
   const near = (c: Cell) => [...tCells].sort((p, q) => Math.abs(p.gx - c.gx) + Math.abs(p.gy - c.gy) - (Math.abs(q.gx - c.gx) + Math.abs(q.gy - c.gy)))[0]
   // 의자 방향은 r0(↙)·r3(↘)만 (design-final.md) — 테이블 앞·오른쪽 의자(r2 ↗·r1 ↖)는 그리기 정규화와 같이 짝수→r0·홀수→r3로, 테이블을 등지고 화면 쪽을 본다.
-  // 강당 좌석은 줄 그림(가구 rot 아님)이라 단상을 보는 r2 그대로
+  // 강당 좌석은 줄 그림(가구 rot 아님)이라 단상을 보는 r2 그대로. 의자 뒷모습이 들어오면 앞·오른쪽 의자도 테이블을 본다(tableFace, 66절)
   const twoDir = (r: Rot): Rot => (r % 2 ? 3 : 0)
-  const seats: MeetingSeat[] = at('c').map((c) => ({ ...c, face: isHall || !tCells.length ? 2 : twoDir(facingOf(near(c).gx - c.gx, near(c).gy - c.gy)) }))
+  const seats: MeetingSeat[] = at('c').map((c) => {
+    const isFixed = isHall || !tCells.length
+    const tableFace: Rot = isFixed ? 2 : facingOf(near(c).gx - c.gx, near(c).gy - c.gy)
+    return { ...c, face: isFixed ? 2 : twoDir(tableFace), tableFace }
+  })
   // 순서: 마주 보게 앉도록 열 먼저(세로로 짝), 강당은 단상 가까운 줄부터
   seats.sort((p, q) => (isHall ? p.gy - q.gy || p.gx - q.gx : p.gx - q.gx || p.gy - q.gy))
   const door = at('d')[0] ?? null
@@ -94,7 +100,7 @@ export function meetingLayoutOfTier(tier: MeetingTier): MeetingLayout {
   return out
 }
 
-/** 테이블 쪽을 보는 의자 (테이블 뒤·왼쪽 — 얼굴이 화면 쪽). 앞·오른쪽 의자는 방향 정규화로 테이블을 등진다 */
+/** 테이블 쪽을 보는 의자 (테이블 뒤·왼쪽 — 얼굴이 화면 쪽). 앞·오른쪽 의자는 방향 정규화로 테이블을 등진다 — 의자 뒷모습이 있으면 tableFace로 테이블을 본다 */
 export const isTableFacingSeat = (l: MeetingLayout, s: Cell) => !!l.table && (s.gy < l.table.gy || s.gx < l.table.gx)
 
 /**

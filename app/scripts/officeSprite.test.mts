@@ -3,11 +3,11 @@ import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { test } from 'node:test'
-import { artItem, Cv } from '../src/renderer/map/iso/isoArt.ts'
-import { AWAITED_ART, backFileOf, floorApexY, isBackView, isEmptyLayer, isFlipped, isMirrored, OFFICE_ART, officeKeyOf, officePixels, sheetFor } from '../src/renderer/map/iso/officeSprite.ts'
+import { artItem, artMeetingTable, artPodium, Cv } from '../src/renderer/map/iso/isoArt.ts'
+import { AWAITED_ART, backFileOf, FIXED_ART, floorApexY, isBackView, isEmptyLayer, isFlipped, isMirrored, OFFICE_ART, officeKeyOf, officePixels, sheetFor } from '../src/renderer/map/iso/officeSprite.ts'
 import { specOf, spotsOf, type Rot } from '../src/shared/iso/furniture.ts'
 import { HH, HW } from '../src/shared/iso/grid.ts'
-import { meetingLayoutOfTier } from '../src/shared/iso/meeting.ts'
+import { isTableFacingSeat, meetingLayoutOfTier } from '../src/shared/iso/meeting.ts'
 import { appPathOf, backPathOf } from './office-art-sync.mts'
 
 const SRC = new URL('../../docs/design-refresh/office-renewal/assets/', import.meta.url)
@@ -60,7 +60,7 @@ test('그림 이름: 자리 책상은 모니터 뒷면(없으면 흰 책상 뒷�
   assert.equal(officeKeyOf('prop-printer'), 'x-printer')
   assert.equal(officeKeyOf('prop-trash'), 'x-trash')
   assert.equal(officeKeyOf('prop-cooler'), 'x-water-cooler')
-  assert.equal(officeKeyOf('prop-cabinets'), null)
+  assert.equal(officeKeyOf('zone-low-table'), null)
   // 칸 크기·자리가 같은 예전 고정 소품 12종 (12-08 64절)
   const props: Record<string, string> = { 'prop-aquarium': 'aquarium', 'prop-arcade': 'arcade', 'prop-pingpong': 'lv-pingpong', 'prop-napPod': 'lv-sleep-pod', 'prop-reception': 'lv-reception', 'prop-bbq': 'lv-bbq', 'prop-fountain': 'lv-fountain', 'prop-plant': 'fern', 'prop-lamp': 'floor-lamp', 'prop-trophies': 'lv-trophy-case', 'prop-lobbyTrophies': 'lv-trophy-case', 'prop-sofa': 'lv-waiting-sofa' }
   for (const [prop, key] of Object.entries(props)) {
@@ -118,8 +118,23 @@ test('강당 의자(1석): 객석은 모두 단상(r2 ↗)을 보고, 그 방향
   assert.equal(isFlipped('hall-chair', 2), true)
 })
 
-test('새로 그리는 중인 그림: manifest에 품목 id 이름으로 들어오면 바로 쓴다', () => {
+test('회의 의자: 테이블을 보는 방향(tableFace) — 앞·오른쪽 의자는 뒷모습(r1·r2), 뒤·왼쪽은 화면 쪽 face와 같다 (12-08 66절)', () => {
+  for (const tier of ['folding', 'wood', 'oak', 'walnut', 'board'] as const) {
+    const l = meetingLayoutOfTier(tier)
+    for (const s of l.seats) {
+      assert.equal(isBackView(s.tableFace), !isTableFacingSeat(l, s), `${tier} ${s.gx},${s.gy}`)
+      if (isTableFacingSeat(l, s)) assert.equal(s.tableFace, s.face, `${tier} ${s.gx},${s.gy}`)
+    }
+  }
+  assert.ok(meetingLayoutOfTier('hall').seats.every((s) => s.tableFace === 2))
+})
+
+test('새로 그리는 그림: manifest에 품목 id 이름으로 들어오면 바로 쓴다', () => {
   for (const id of AWAITED_ART) {
+    if (OFFICE_ART[id]) {
+      assert.equal(officeKeyOf(id), id, id)
+      continue
+    }
     assert.equal(officeKeyOf(id), null, id)
     OFFICE_ART[id] = { kind: 'furniture', file: `furniture/${id}.png`, size: [64, 64], bbox: [0, 0, 64, 64], anchor: [32, 63] }
     try {
@@ -127,6 +142,26 @@ test('새로 그리는 중인 그림: manifest에 품목 id 이름으로 들어�
     } finally {
       delete OFFICE_ART[id]
     }
+  }
+})
+
+test('서류함·주방·커피 코너·회의 의자 4종은 앞·뒷모습이 다 들어왔다 (12-08 66절)', () => {
+  for (const id of ['prop-cabinets', 'prop-kitchen', 'prop-coffeeCorner', 'chair-leather', 'chair-wood', 'chair-mesh', 'lv-folding-chair']) {
+    assert.equal(officeKeyOf(id), id, id)
+    assert.ok(existsSync(new URL(backPathOf(OFFICE_ART[id].file)!, SRC)), `${id} 뒷모습`)
+  }
+})
+
+test('회의실 긴 탁자 4종×4~7칸·단상: 코드 그림과 그림판 크기가 같고, 기준점 = 코드 그림 앞 꼭짓점 (뒷모습 없음)', () => {
+  const fixed: [string, ReturnType<typeof artPodium>][] = [[FIXED_ART.podium, artPodium()]]
+  for (const kind of ['pine', 'oak', 'walnut', 'board'] as const) for (let len = 4; len <= 7; len++) fixed.push([FIXED_ART.meetingTable(kind, len), artMeetingTable(kind, len)])
+  for (const [key, code] of fixed) {
+    const e = OFFICE_ART[key]
+    assert.ok(e, key)
+    assert.deepEqual(e.size, [code.cv.w, code.cv.h], key)
+    assert.deepEqual(e.anchor, [code.o[0] + ((code.w - code.d) * HW) / 2, code.o[1] + (code.w + code.d) * HH], key)
+    assert.equal(e.cells, `${code.w}x${code.d}`, key)
+    assert.ok(!existsSync(new URL(backPathOf(e.file)!, SRC)), `${key}는 고정 그림이라 뒷모습이 없다`)
   }
 })
 

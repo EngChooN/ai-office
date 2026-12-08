@@ -55,7 +55,7 @@ const ALIAS: Record<string, string> = {
   'prop-lobbyTrophies': 'lv-trophy-case',
   'prop-sofa': 'lv-waiting-sofa',
 }
-/** 이디자가 새로 그리는 중인 그림 (12-08 64절) — manifest에 이 이름(= 품목 id)으로 들어오면 별칭 없이 바로 쓴다.
+/** 이디자가 새로 그리는 그림 (12-08 64절) — manifest에 이 이름(= 품목 id)으로 들어오면 별칭 없이 바로 쓴다. 서류함·주방·커피 코너는 앞·뒷모습이 들어옴(66절).
  *  고정 그림(회의실 긴 탁자·단상)은 아래 FIXED_ART 이름으로. 강당 좌석은 1석 의자 hall-chair (12-08 65절) */
 export const AWAITED_ART = ['prop-cabinets', 'prop-coffeeCorner', 'prop-kitchen', 'zone-low-table', 'zone-bistro', 'zone-high-table', 'zone-menu-board'] as const
 const DESK_FLIP_MARK = '~flip'
@@ -263,17 +263,21 @@ export function officeItem(itemId: string, r: Rot, base: ItemPixels, role?: 'sea
   return sheet ? officePixels(itemId, sheet, OFFICE_ART[key], r, base, role, hasBack) : null
 }
 
-/** 고정 그림 이름 (이디자가 그리는 중, 12-08 64절) — manifest에 이 이름으로 들어오면 코드 그림 대신 쓴다 */
+/** 고정 그림 이름 (12-08 64절, 66절에 들어옴) — manifest에 이 이름으로 들어오면 코드 그림 대신 쓴다. 뒷모습은 없다(늘 한 방향) */
 export const FIXED_ART = {
   /** 회의실 긴 탁자 — 나무 종류·길이(4~7칸)마다 한 장 */
   meetingTable: (kind: string, len: number) => `meet-table-${kind}-${len}`,
   podium: 'meet-podium',
 }
 
-/** 고정 그림 한 장(늘 r0, 반전 없음). 그림이 없으면 null(= 코드 그림) */
+/** 고정 그림 한 장(늘 r0, 반전 없음). 그림이 없으면 null(= 코드 그림).
+ *  코드 그림 크기 그대로의 가이드 위에 그려 코드 그림 기준점(o)을 그대로 쓴다 — 바닥 V자로 재면 외곽선만큼(2px) 떠 보인다 (12-08 66절).
+ *  그림판 크기가 코드 그림과 다르면 다른 가구처럼 바닥 V자로 맞춘다 */
 export function officeFixed(key: string, base: ItemPixels): ItemPixels | null {
   const sheet = officeSheet(key)
-  return sheet ? officePixels(key, sheet, OFFICE_ART[key], 0, base) : null
+  if (!sheet) return null
+  if (sheet.w === base.cv.w && sheet.h === base.cv.h) return { ...base, cv: sheet, isPlaceholder: false }
+  return officePixels(key, sheet, OFFICE_ART[key], 0, base)
 }
 
 /** 고정 그림 텍스처 이름 끝 — 새 그림이 들어오면 키를 바꿔 예전 텍스처를 다시 쓰지 않게 */

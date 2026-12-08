@@ -4692,5 +4692,385 @@
    55
   ],
   "cells": "1x1"
+ },
+ "meet-table-pine-4": {
+  "kind": "furniture",
+  "file": "furniture/meet-table-pine-4.png",
+  "size": [
+   86,
+   63
+  ],
+  "bbox": [
+   1,
+   6,
+   85,
+   61
+  ],
+  "anchor": [
+   43,
+   60
+  ],
+  "cells": "4x1"
+ },
+ "meet-table-pine-5": {
+  "kind": "furniture",
+  "file": "furniture/meet-table-pine-5.png",
+  "size": [
+   102,
+   71
+  ],
+  "bbox": [
+   1,
+   6,
+   101,
+   69
+  ],
+  "anchor": [
+   51,
+   68
+  ],
+  "cells": "5x1"
+ },
+ "meet-table-pine-6": {
+  "kind": "furniture",
+  "file": "furniture/meet-table-pine-6.png",
+  "size": [
+   118,
+   79
+  ],
+  "bbox": [
+   1,
+   6,
+   117,
+   77
+  ],
+  "anchor": [
+   59,
+   76
+  ],
+  "cells": "6x1"
+ },
+ "meet-table-pine-7": {
+  "kind": "furniture",
+  "file": "furniture/meet-table-pine-7.png",
+  "size": [
+   134,
+   87
+  ],
+  "bbox": [
+   1,
+   6,
+   133,
+   85
+  ],
+  "anchor": [
+   67,
+   84
+  ],
+  "cells": "7x1"
+ },
+ "meet-table-oak-4": {
+  "kind": "furniture",
+  "file": "furniture/meet-table-oak-4.png",
+  "size": [
+   86,
+   63
+  ],
+  "bbox": [
+   1,
+   6,
+   85,
+   61
+  ],
+  "anchor": [
+   43,
+   60
+  ],
+  "cells": "4x1"
+ },
+ "meet-table-oak-5": {
+  "kind": "furniture",
+  "file": "furniture/meet-table-oak-5.png",
+  "size": [
+   102,
+   71
+  ],
+  "bbox": [
+   1,
+   6,
+   101,
+   69
+  ],
+  "anchor": [
+   51,
+   68
+  ],
+  "cells": "5x1"
+ },
+ "meet-table-oak-6": {
+  "kind": "furniture",
+  "file": "furniture/meet-table-oak-6.png",
+  "size": [
+   118,
+   79
+  ],
+  "bbox": [
+   1,
+   6,
+   117,
+   77
+  ],
+  "anchor": [
+   59,
+   76
+  ],
+  "cells": "6x1"
+ },
+ "meet-table-oak-7": {
+  "kind": "furniture",
+  "file": "furniture/meet-table-oak-7.png",
+  "size": [
+   134,
+   87
+  ],
+  "bbox": [
+   1,
+   6,
+   133,
+   85
+  ],
+  "anchor": [
+   67,
+   84
+  ],
+  "cells": "7x1"
+ },
+ "meet-table-walnut-4": {
+  "kind": "furniture",
+  "file": "furniture/meet-table-walnut-4.png",
+  "size": [
+   86,
+   68
+  ],
+  "bbox": [
+   1,
+   5,
+   85,
+   66
+  ],
+  "anchor": [
+   43,
+   65
+  ],
+  "cells": "4x1"
+ },
+ "meet-table-walnut-5": {
+  "kind": "furniture",
+  "file": "furniture/meet-table-walnut-5.png",
+  "size": [
+   102,
+   76
+  ],
+  "bbox": [
+   1,
+   5,
+   101,
+   74
+  ],
+  "anchor": [
+   51,
+   73
+  ],
+  "cells": "5x1"
+ },
+ "meet-table-walnut-6": {
+  "kind": "furniture",
+  "file": "furniture/meet-table-walnut-6.png",
+  "size": [
+   118,
+   84
+  ],
+  "bbox": [
+   1,
+   5,
+   117,
+   82
+  ],
+  "anchor": [
+   59,
+   81
+  ],
+  "cells": "6x1"
+ },
+ "meet-table-walnut-7": {
+  "kind": "furniture",
+  "file": "furniture/meet-table-walnut-7.png",
+  "size": [
+   134,
+   92
+  ],
+  "bbox": [
+   1,
+   5,
+   133,
+   90
+  ],
+  "anchor": [
+   67,
+   89
+  ],
+  "cells": "7x1"
+ },
+ "meet-table-board-4": {
+  "kind": "furniture",
+  "file": "furniture/meet-table-board-4.png",
+  "size": [
+   86,
+   69
+  ],
+  "bbox": [
+   1,
+   5,
+   85,
+   67
+  ],
+  "anchor": [
+   43,
+   66
+  ],
+  "cells": "4x1"
+ },
+ "meet-table-board-5": {
+  "kind": "furniture",
+  "file": "furniture/meet-table-board-5.png",
+  "size": [
+   102,
+   77
+  ],
+  "bbox": [
+   1,
+   5,
+   101,
+   75
+  ],
+  "anchor": [
+   51,
+   74
+  ],
+  "cells": "5x1"
+ },
+ "meet-table-board-6": {
+  "kind": "furniture",
+  "file": "furniture/meet-table-board-6.png",
+  "size": [
+   118,
+   85
+  ],
+  "bbox": [
+   1,
+   5,
+   117,
+   83
+  ],
+  "anchor": [
+   59,
+   82
+  ],
+  "cells": "6x1"
+ },
+ "meet-table-board-7": {
+  "kind": "furniture",
+  "file": "furniture/meet-table-board-7.png",
+  "size": [
+   134,
+   93
+  ],
+  "bbox": [
+   1,
+   5,
+   133,
+   91
+  ],
+  "anchor": [
+   67,
+   90
+  ],
+  "cells": "7x1"
+ },
+ "meet-podium": {
+  "kind": "furniture",
+  "file": "furniture/meet-podium.png",
+  "size": [
+   102,
+   98
+  ],
+  "bbox": [
+   1,
+   6,
+   101,
+   96
+  ],
+  "anchor": [
+   51,
+   95
+  ],
+  "cells": "5x1"
+ },
+ "prop-cabinets": {
+  "kind": "furniture",
+  "file": "furniture/prop-cabinets.png",
+  "size": [
+   54,
+   60
+  ],
+  "bbox": [
+   6,
+   10,
+   48,
+   55
+  ],
+  "anchor": [
+   27,
+   57
+  ],
+  "cells": "2x1"
+ },
+ "prop-coffeeCorner": {
+  "kind": "furniture",
+  "file": "furniture/prop-coffeeCorner.png",
+  "size": [
+   54,
+   56
+  ],
+  "bbox": [
+   1,
+   5,
+   47,
+   52
+  ],
+  "anchor": [
+   27,
+   53
+  ],
+  "cells": "2x1"
+ },
+ "prop-kitchen": {
+  "kind": "furniture",
+  "file": "furniture/prop-kitchen.png",
+  "size": [
+   70,
+   62
+  ],
+  "bbox": [
+   1,
+   10,
+   63,
+   58
+  ],
+  "anchor": [
+   35,
+   59
+  ],
+  "cells": "3x1"
  }
 }
