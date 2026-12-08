@@ -569,6 +569,8 @@ export function OfficeMap() {
   const [isNextOpen, setIsNextOpen] = useState(false)
   // 장면이 준비되기 전에는 안으로 들어가도 바깥 화면을 그대로 둔다 (준비되면 바로 들어간다)
   const isInside = isInsideWanted && isStageReady
+  // 그림을 읽는 동안은 지도 가운데 '불러오는 중'이 이미 있다 — 위 줄 안내까지 두 번 띄우지 않는다
+  const isArtReady = useSyncExternalStore(subscribeOfficeArt, isOfficeArtReady)
   const hostRef = useRef<HTMLDivElement>(null)
   const zoomRef = useRef<ZoomHandle | null>(null)
   const isRecording = useSceneExport((s) => s.phase === 'recording')
@@ -672,7 +674,7 @@ export function OfficeMap() {
             <span className="text-muted-foreground phone:text-base text-[13px] leading-5 @max-[639px]/page:hidden">{t('v3office.out.desc', { floors: officeOf(level).floors })}</span>
           </div>
         )}
-        {isInsideWanted && !isStageReady && failedAt === null && <LoadingNote text={t('v3office.loading')} />}
+        {isInsideWanted && !isStageReady && isArtReady && failedAt === null && <LoadingNote text={t('v3office.loading')} />}
         {/* 지도는 카드의 남는 높이를 다 쓴다 (좁은 한 칸 배치는 160 고정 — 그 아래 직원 칸이 첫 화면에 들어오게) */}
         <div className="relative min-h-[200px] w-full min-w-0 flex-1 overflow-hidden rounded-(--r-in) bg-[#1b1e25] @max-[639px]/page:h-[160px] @max-[639px]/page:min-h-0 @max-[639px]/page:flex-none">
           <div ref={hostRef} className="absolute inset-0 touch-none overflow-hidden" />
