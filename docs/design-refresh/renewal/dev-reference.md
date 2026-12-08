@@ -1189,4 +1189,5 @@ nearestRecordDay(dateMs: number, direction?: 'before' | 'after'): Promise<number
   1. **사무실: 모든 레벨 바닥 +4칸** (LEVEL_TABLE grid 8~24 → 12~28).
   2. **회의실: 2안** — 벽 있는 회의실(오크·월넛·보드룸)은 둘레에 통로 한 칸(가로 +2, 세로 +2, 문은 앞줄 가운데), 앞줄 의자도 높은 뒷모습으로 탁자를 보고 앉음(`MEETING_FRONT_BACK_ART = true`). 정원은 그대로.
   3. **책상**: 기본 책상의 모니터 뒤쪽 그림(`x-desk-white-2`)이 직원 자리 쪽 그림(`desk-white`, 서랍·키보드)과 따로 그려져 단순해 "예전 책상 같다"는 지적 → `desk-white`를 뒤에서 본 모습으로 새로 그린다. 시안 먼저 보여 드림.
+     - 결과(12-09): 이디자 시안 1안(서랍장 있음, 뒷면인데 손잡이가 보임)·2안(서랍 없음, 지금 그림과 비슷) + 리더가 1안 손잡이·칸 선을 지운 1안-수정(`swap2/desk-back/desk-white-back-option-3b.png`). 비교 `swap2/desk-back/desk-back-choice.png`. **대표 결정: "걍 원래꺼 쓰자" → `x-desk-white-2` 그대로, 책상 그림은 바꾸지 않는다.**
   4. 커피 코너 뒷모습 아래 모서리 약 3px(68절 남은 것)은 지금대로 둔다.
