@@ -1122,3 +1122,6 @@ nearestRecordDay(dateMs: number, direction?: 'before' | 'after'): Promise<number
 - ① 회의 의자: 테이블을 보는 의자(뒤·왼쪽, `isTableFacingSeat`)는 받아 둔 의자 그림(`itemTexture` — lv-folding-chair·chair-wood·chair-mesh·chair-leather). 테이블을 등진 앞·오른쪽 의자는 뒷모습 그림이 올 때까지 코드 그림 그대로 — 그 자리는 앉는 높이에서 새 그림 보정(`renewalSitLift` 4)을 뺀다(`goMeeting`).
 - 건드리지 않음: 앞줄 의자, 긴 탁자 4~7칸, 강당 5석, 서류함 2칸(이디자 PixelLab 대기), 실내↔야외 유리벽(`glass` 경계).
 - 확인: 전후 `old-art-swap2/before-after-{5200,1,20000,d}.png`(전 = HEAD worktree 5399). 회의 중 앉은 모습은 미리보기 참석자가 회의실로 가지 않아 화면 확인 못 함.
+
+## 63. 강당 좌석·서류함 (2026-12-08, 사무실 지시 → 리더 구현, `v2`)
+- 대표 결정으로 취소, 코드 되돌림 — 뒷모습은 PixelLab 그림으로 진행 예정. (커밋 전 작업분 `hallRowDef`·`hallRow`·`PAIR_ART`·`pairPixels`만 되돌림, 비교용 서버 5399·5302·5398과 `/tmp/ao-before` 정리)
