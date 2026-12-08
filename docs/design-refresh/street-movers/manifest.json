@@ -1,0 +1,226 @@
+{
+ "cars": {
+  "car-red-front.png": {
+   "size": [
+    64,
+    40
+   ],
+   "bbox": [
+    16,
+    11,
+    47,
+    34
+   ],
+   "anchor": [
+    32,
+    28
+   ]
+  },
+  "car-red-rear.png": {
+   "size": [
+    64,
+    40
+   ],
+   "bbox": [
+    18,
+    9,
+    50,
+    33
+   ],
+   "anchor": [
+    34,
+    27
+   ]
+  },
+  "car-blue-front.png": {
+   "size": [
+    64,
+    40
+   ],
+   "bbox": [
+    15,
+    13,
+    45,
+    35
+   ],
+   "anchor": [
+    30,
+    29
+   ]
+  },
+  "car-blue-rear.png": {
+   "size": [
+    64,
+    40
+   ],
+   "bbox": [
+    23,
+    9,
+    50,
+    30
+   ],
+   "anchor": [
+    36,
+    24
+   ]
+  },
+  "car-yellow-front.png": {
+   "size": [
+    64,
+    40
+   ],
+   "bbox": [
+    16,
+    15,
+    41,
+    32
+   ],
+   "anchor": [
+    28,
+    26
+   ]
+  },
+  "car-yellow-rear.png": {
+   "size": [
+    64,
+    40
+   ],
+   "bbox": [
+    19,
+    13,
+    49,
+    32
+   ],
+   "anchor": [
+    34,
+    26
+   ]
+  },
+  "car-white-front.png": {
+   "size": [
+    64,
+    40
+   ],
+   "bbox": [
+    21,
+    9,
+    50,
+    31
+   ],
+   "anchor": [
+    36,
+    25
+   ]
+  },
+  "car-white-rear.png": {
+   "size": [
+    64,
+    40
+   ],
+   "bbox": [
+    16,
+    14,
+    48,
+    34
+   ],
+   "anchor": [
+    32,
+    28
+   ]
+  },
+  "car-mint-front.png": {
+   "size": [
+    64,
+    40
+   ],
+   "bbox": [
+    18,
+    11,
+    48,
+    35
+   ],
+   "anchor": [
+    33,
+    29
+   ]
+  },
+  "car-mint-rear.png": {
+   "size": [
+    64,
+    40
+   ],
+   "bbox": [
+    15,
+    12,
+    49,
+    35
+   ],
+   "anchor": [
+    32,
+    29
+   ]
+  }
+ },
+ "walkers": {
+  "walker-1-blue-shirt": {
+   "size": [
+    32,
+    32
+   ],
+   "anchor": [
+    16,
+    25
+   ]
+  },
+  "walker-2-orange-coat": {
+   "size": [
+    32,
+    32
+   ],
+   "anchor": [
+    16,
+    25
+   ]
+  },
+  "walker-3-white-shirt": {
+   "size": [
+    32,
+    32
+   ],
+   "anchor": [
+    16,
+    25
+   ]
+  },
+  "walker-4-pink-hoodie": {
+   "size": [
+    32,
+    32
+   ],
+   "anchor": [
+    16,
+    25
+   ]
+  },
+  "walker-5-green-sweater": {
+   "size": [
+    32,
+    32
+   ],
+   "anchor": [
+    16,
+    25
+   ]
+  },
+  "walker-6-yellow-tee": {
+   "size": [
+    32,
+    32
+   ],
+   "anchor": [
+    16,
+    25
+   ]
+  }
+ }
+}

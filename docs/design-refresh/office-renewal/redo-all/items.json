@@ -1,0 +1,954 @@
+[
+ {
+  "id": "ai-core",
+  "w": 1,
+  "d": 1,
+  "prompt": "glowing AI core server tower with blue lights",
+  "face": "SW"
+ },
+ {
+  "id": "air-purifier",
+  "w": 1,
+  "d": 1,
+  "prompt": "white air purifier",
+  "face": "SW"
+ },
+ {
+  "id": "aquarium",
+  "w": 2,
+  "d": 1,
+  "prompt": "tropical fish aquarium tank on a wooden cabinet",
+  "face": "SE"
+ },
+ {
+  "id": "arc-lamp",
+  "w": 1,
+  "d": 1,
+  "prompt": "modern arc floor lamp with curved arm",
+  "face": "SW"
+ },
+ {
+  "id": "arcade",
+  "w": 1,
+  "d": 1,
+  "prompt": "retro arcade game cabinet",
+  "face": "SW"
+ },
+ {
+  "id": "beach-parasol",
+  "w": 1,
+  "d": 1,
+  "prompt": "blue and white striped beach parasol with lounge chair",
+  "face": "SW"
+ },
+ {
+  "id": "beanbag-blue",
+  "w": 1,
+  "d": 1,
+  "prompt": "blue beanbag chair",
+  "face": "SW"
+ },
+ {
+  "id": "bonsai",
+  "w": 1,
+  "d": 1,
+  "prompt": "bonsai tree on a low wooden stand",
+  "face": "SW"
+ },
+ {
+  "id": "book-stack",
+  "w": 1,
+  "d": 1,
+  "prompt": "stack of books on the floor",
+  "face": "SW"
+ },
+ {
+  "id": "bookshelf",
+  "w": 2,
+  "d": 1,
+  "prompt": "wooden bookshelf full of books",
+  "face": "SE"
+ },
+ {
+  "id": "cactus",
+  "w": 1,
+  "d": 1,
+  "prompt": "three small cactus pots on a tray",
+  "face": "SW"
+ },
+ {
+  "id": "cat-tower",
+  "w": 1,
+  "d": 1,
+  "prompt": "cat tower with an orange cat",
+  "face": "SW"
+ },
+ {
+  "id": "chair-ball",
+  "w": 1,
+  "d": 1,
+  "prompt": "blue yoga gym ball used as a chair",
+  "face": "SE"
+ },
+ {
+  "id": "chair-egg",
+  "w": 1,
+  "d": 1,
+  "prompt": "white egg chair with orange cushion",
+  "face": "SE"
+ },
+ {
+  "id": "chair-ergo",
+  "w": 1,
+  "d": 1,
+  "prompt": "black ergonomic office chair",
+  "face": "SE"
+ },
+ {
+  "id": "chair-gaming",
+  "w": 1,
+  "d": 1,
+  "prompt": "red and black racing gaming chair",
+  "face": "SE"
+ },
+ {
+  "id": "chair-leather",
+  "w": 1,
+  "d": 1,
+  "prompt": "brown leather executive office chair",
+  "face": "SE"
+ },
+ {
+  "id": "chair-mesh",
+  "w": 1,
+  "d": 1,
+  "prompt": "grey mesh office chair",
+  "face": "SE"
+ },
+ {
+  "id": "chair-neon",
+  "w": 1,
+  "d": 1,
+  "prompt": "black gaming chair with glowing cyan neon lines",
+  "face": "SE"
+ },
+ {
+  "id": "chair-pink",
+  "w": 1,
+  "d": 1,
+  "prompt": "office chair with pastel pink cushion",
+  "face": "SE"
+ },
+ {
+  "id": "chair-throne",
+  "w": 1,
+  "d": 1,
+  "prompt": "royal red and gold throne",
+  "face": "SE"
+ },
+ {
+  "id": "chair-wood",
+  "w": 1,
+  "d": 1,
+  "prompt": "simple wooden chair",
+  "face": "SE"
+ },
+ {
+  "id": "chandelier",
+  "w": 1,
+  "d": 1,
+  "prompt": "crystal chandelier",
+  "face": "SW"
+ },
+ {
+  "id": "cherry-tree",
+  "w": 1,
+  "d": 1,
+  "prompt": "indoor cherry blossom tree, pink petals",
+  "face": "SW"
+ },
+ {
+  "id": "claw",
+  "w": 1,
+  "d": 1,
+  "prompt": "claw crane prize machine with plush toys",
+  "face": "SW"
+ },
+ {
+  "id": "clock-tower",
+  "w": 1,
+  "d": 1,
+  "prompt": "tall wooden grandfather clock",
+  "face": "SW"
+ },
+ {
+  "id": "coffee-machine",
+  "w": 1,
+  "d": 1,
+  "prompt": "office coffee machine on a small counter",
+  "face": "SW"
+ },
+ {
+  "id": "cold-brew",
+  "w": 1,
+  "d": 1,
+  "prompt": "glass cold brew coffee drip tower",
+  "face": "SW"
+ },
+ {
+  "id": "cotton-candy",
+  "w": 1,
+  "d": 1,
+  "prompt": "pink cotton candy machine cart",
+  "face": "SW"
+ },
+ {
+  "id": "dartboard",
+  "w": 1,
+  "d": 1,
+  "prompt": "dartboard on a wooden stand",
+  "face": "SW"
+ },
+ {
+  "id": "diamond",
+  "w": 1,
+  "d": 1,
+  "prompt": "giant sparkling diamond on a pedestal",
+  "face": "SW"
+ },
+ {
+  "id": "dog-bed",
+  "w": 1,
+  "d": 1,
+  "prompt": "dog bed with a small corgi",
+  "face": "SW"
+ },
+ {
+  "id": "drone-dock",
+  "w": 1,
+  "d": 1,
+  "prompt": "delivery drone resting on a charging dock",
+  "face": "SW"
+ },
+ {
+  "id": "easel",
+  "w": 1,
+  "d": 1,
+  "prompt": "painting easel with a canvas",
+  "face": "SW"
+ },
+ {
+  "id": "fern",
+  "w": 1,
+  "d": 1,
+  "prompt": "small fern in a pot",
+  "face": "SW"
+ },
+ {
+  "id": "fig-tree",
+  "w": 1,
+  "d": 1,
+  "prompt": "tall fiddle leaf fig tree in a pot",
+  "face": "SW"
+ },
+ {
+  "id": "fire-pit",
+  "w": 1,
+  "d": 1,
+  "prompt": "round outdoor fire pit with flames",
+  "face": "SW"
+ },
+ {
+  "id": "fireplace",
+  "w": 2,
+  "d": 1,
+  "prompt": "brick fireplace with burning fire",
+  "face": "SW"
+ },
+ {
+  "id": "fishbowl",
+  "w": 1,
+  "d": 1,
+  "prompt": "round goldfish bowl on a small stand",
+  "face": "SW"
+ },
+ {
+  "id": "floor-lamp",
+  "w": 1,
+  "d": 1,
+  "prompt": "tall floor lamp",
+  "face": "SW"
+ },
+ {
+  "id": "flower-pot",
+  "w": 1,
+  "d": 1,
+  "prompt": "pot of colorful flowers",
+  "face": "SW"
+ },
+ {
+  "id": "foosball",
+  "w": 2,
+  "d": 1,
+  "prompt": "foosball table",
+  "face": "SE"
+ },
+ {
+  "id": "gacha",
+  "w": 1,
+  "d": 1,
+  "prompt": "capsule toy gacha machine",
+  "face": "SW"
+ },
+ {
+  "id": "ghost",
+  "w": 1,
+  "d": 1,
+  "prompt": "white ghost balloon floating",
+  "face": "SW"
+ },
+ {
+  "id": "globe",
+  "w": 1,
+  "d": 1,
+  "prompt": "desk globe on wooden stand",
+  "face": "SW"
+ },
+ {
+  "id": "greenhouse",
+  "w": 2,
+  "d": 2,
+  "prompt": "mini glass greenhouse with plants inside",
+  "face": "SW"
+ },
+ {
+  "id": "hanji-lamp",
+  "w": 1,
+  "d": 1,
+  "prompt": "korean hanji paper lamp with lattice pattern",
+  "face": "SW"
+ },
+ {
+  "id": "helipad",
+  "w": 2,
+  "d": 2,
+  "prompt": "flat square rooftop helipad pad with yellow H circle",
+  "face": "SW"
+ },
+ {
+  "id": "holo-globe",
+  "w": 1,
+  "d": 1,
+  "prompt": "holographic blue floating earth above a round projector base",
+  "face": "SW"
+ },
+ {
+  "id": "icecream",
+  "w": 1,
+  "d": 1,
+  "prompt": "ice cream freezer chest with glass top",
+  "face": "SW"
+ },
+ {
+  "id": "jukebox",
+  "w": 1,
+  "d": 1,
+  "prompt": "colorful retro jukebox",
+  "face": "SW"
+ },
+ {
+  "id": "lava-lamp",
+  "w": 1,
+  "d": 1,
+  "prompt": "purple lava lamp",
+  "face": "SW"
+ },
+ {
+  "id": "lunar-lantern",
+  "w": 1,
+  "d": 1,
+  "prompt": "korean blue and red silk lantern on a stand",
+  "face": "SW"
+ },
+ {
+  "id": "lv-bar-stool",
+  "w": 1,
+  "d": 1,
+  "prompt": "tall wooden bar stool",
+  "face": "SW"
+ },
+ {
+  "id": "lv-dumbbell",
+  "w": 2,
+  "d": 1,
+  "prompt": "dumbbell rack with weights",
+  "face": "SE"
+ },
+ {
+  "id": "lv-espresso-bar",
+  "w": 3,
+  "d": 1,
+  "prompt": "cafe espresso bar counter with coffee machine",
+  "face": "SE"
+ },
+ {
+  "id": "lv-floor-sign",
+  "w": 1,
+  "d": 1,
+  "prompt": "office floor directory sign board on a stand",
+  "face": "SW"
+ },
+ {
+  "id": "lv-folding-chair",
+  "w": 1,
+  "d": 1,
+  "prompt": "grey metal folding chair",
+  "face": "SE"
+ },
+ {
+  "id": "lv-fridge",
+  "w": 1,
+  "d": 1,
+  "prompt": "tall two-door kitchen fridge",
+  "face": "SW"
+ },
+ {
+  "id": "lv-grass-pot",
+  "w": 1,
+  "d": 1,
+  "prompt": "square planter box with grass",
+  "face": "SW"
+ },
+ {
+  "id": "lv-hall-bench",
+  "w": 2,
+  "d": 1,
+  "prompt": "simple wooden bench",
+  "face": "SE"
+ },
+ {
+  "id": "lv-hall-of-fame",
+  "w": 3,
+  "d": 1,
+  "prompt": "long low wooden hall of fame board on legs with golden name plates",
+  "face": "SE"
+ },
+ {
+  "id": "lv-hall-seats",
+  "w": 4,
+  "d": 1,
+  "prompt": "one straight row of four red auditorium theater seats",
+  "face": "SW"
+ },
+ {
+  "id": "lv-hammock",
+  "w": 2,
+  "d": 1,
+  "prompt": "striped hammock on a wooden frame",
+  "face": "SW"
+ },
+ {
+  "id": "lv-hanger",
+  "w": 1,
+  "d": 1,
+  "prompt": "coat rack with coats",
+  "face": "SW"
+ },
+ {
+  "id": "lv-kettle-shelf",
+  "w": 1,
+  "d": 1,
+  "prompt": "small shelf with electric kettle and mugs",
+  "face": "SW"
+ },
+ {
+  "id": "lv-long-table",
+  "w": 4,
+  "d": 2,
+  "prompt": "long white cafeteria table with benches on both sides",
+  "face": "SW"
+ },
+ {
+  "id": "lv-mailbox",
+  "w": 1,
+  "d": 1,
+  "prompt": "red standing mailbox",
+  "face": "SW"
+ },
+ {
+  "id": "lv-meeting-table",
+  "w": 2,
+  "d": 2,
+  "prompt": "square wooden meeting table with four chairs",
+  "face": "SW"
+ },
+ {
+  "id": "lv-projector",
+  "w": 1,
+  "d": 1,
+  "prompt": "projector on a small cart",
+  "face": "SW"
+ },
+ {
+  "id": "lv-reading-chair",
+  "w": 1,
+  "d": 1,
+  "prompt": "brown leather reading armchair",
+  "face": "SE"
+ },
+ {
+  "id": "lv-reception",
+  "w": 3,
+  "d": 1,
+  "prompt": "long white lobby reception counter with orange logo",
+  "face": "SE"
+ },
+ {
+  "id": "lv-salad-bar",
+  "w": 2,
+  "d": 1,
+  "prompt": "salad bar counter with bowls of vegetables",
+  "face": "SE"
+ },
+ {
+  "id": "lv-sleep-pod",
+  "w": 1,
+  "d": 2,
+  "prompt": "white futuristic sleep pod capsule bed",
+  "face": "SW"
+ },
+ {
+  "id": "lv-studio-sofa",
+  "w": 2,
+  "d": 1,
+  "prompt": "small cozy beige two-seat sofa",
+  "face": "SE"
+ },
+ {
+  "id": "lv-tall-bookshelf",
+  "w": 2,
+  "d": 1,
+  "prompt": "tall library bookshelf full of books",
+  "face": "SE"
+ },
+ {
+  "id": "lv-telescope",
+  "w": 1,
+  "d": 1,
+  "prompt": "brass telescope on a tripod",
+  "face": "SW"
+ },
+ {
+  "id": "lv-tool-shelf",
+  "w": 2,
+  "d": 1,
+  "prompt": "wall shelf with tools and toolbox",
+  "face": "SE"
+ },
+ {
+  "id": "lv-vending",
+  "w": 1,
+  "d": 1,
+  "prompt": "drink vending machine",
+  "face": "SW"
+ },
+ {
+  "id": "lv-waiting-sofa",
+  "w": 2,
+  "d": 1,
+  "prompt": "grey lobby waiting sofa, three seats",
+  "face": "SE"
+ },
+ {
+  "id": "magazine-rack",
+  "w": 1,
+  "d": 1,
+  "prompt": "magazine rack with magazines",
+  "face": "SW"
+ },
+ {
+  "id": "maple-tree",
+  "w": 1,
+  "d": 1,
+  "prompt": "small red autumn maple tree in planter",
+  "face": "SW"
+ },
+ {
+  "id": "massage-chair",
+  "w": 1,
+  "d": 1,
+  "prompt": "black massage chair",
+  "face": "SE"
+ },
+ {
+  "id": "mini-desk-plant",
+  "w": 1,
+  "d": 1,
+  "prompt": "tiny succulent pot for a desk",
+  "face": "SW"
+ },
+ {
+  "id": "mini-fridge",
+  "w": 1,
+  "d": 1,
+  "prompt": "small mini fridge",
+  "face": "SW"
+ },
+ {
+  "id": "monstera",
+  "w": 1,
+  "d": 1,
+  "prompt": "big monstera plant in a pot",
+  "face": "SW"
+ },
+ {
+  "id": "neon-sign",
+  "w": 1,
+  "d": 1,
+  "prompt": "standing neon sign board saying SHIP IT",
+  "face": "SW"
+ },
+ {
+  "id": "parrot",
+  "w": 1,
+  "d": 1,
+  "prompt": "colorful parrot on a perch stand",
+  "face": "SW"
+ },
+ {
+  "id": "partition-low-fabric",
+  "w": 2,
+  "d": 1,
+  "prompt": "low grey fabric partition panel",
+  "face": "SE"
+ },
+ {
+  "id": "partition-low-fabric-1",
+  "w": 1,
+  "d": 1,
+  "prompt": "thin short grey fabric partition panel",
+  "face": "SW"
+ },
+ {
+  "id": "partition-low-glass",
+  "w": 3,
+  "d": 1,
+  "prompt": "long low glass partition panel",
+  "face": "SE"
+ },
+ {
+  "id": "partition-low-wood",
+  "w": 2,
+  "d": 1,
+  "prompt": "low wooden partition panel",
+  "face": "SE"
+ },
+ {
+  "id": "partition-wall-brick",
+  "w": 2,
+  "d": 1,
+  "prompt": "tall red brick partition wall",
+  "face": "SE"
+ },
+ {
+  "id": "partition-wall-glass",
+  "w": 2,
+  "d": 1,
+  "prompt": "tall glass partition wall panel",
+  "face": "SE"
+ },
+ {
+  "id": "partition-wall-green",
+  "w": 2,
+  "d": 1,
+  "prompt": "tall green plant wall partition, living moss and leaves",
+  "face": "SE"
+ },
+ {
+  "id": "partition-wall-white",
+  "w": 1,
+  "d": 1,
+  "prompt": "thin tall white partition wall panel",
+  "face": "SW"
+ },
+ {
+  "id": "partition-wall-wood",
+  "w": 3,
+  "d": 1,
+  "prompt": "long tall wooden partition wall",
+  "face": "SE"
+ },
+ {
+  "id": "partition-wall-wood-1",
+  "w": 1,
+  "d": 1,
+  "prompt": "thin tall wooden partition wall panel",
+  "face": "SW"
+ },
+ {
+  "id": "piano",
+  "w": 2,
+  "d": 2,
+  "prompt": "black grand piano with open lid and bench",
+  "face": "SW"
+ },
+ {
+  "id": "popcorn",
+  "w": 1,
+  "d": 1,
+  "prompt": "red popcorn machine cart",
+  "face": "SW"
+ },
+ {
+  "id": "pumpkin",
+  "w": 1,
+  "d": 1,
+  "prompt": "jack-o-lantern pumpkin",
+  "face": "SW"
+ },
+ {
+  "id": "punching-bag",
+  "w": 1,
+  "d": 1,
+  "prompt": "red punching bag on a stand",
+  "face": "SW"
+ },
+ {
+  "id": "record-shelf",
+  "w": 1,
+  "d": 1,
+  "prompt": "vinyl record shelf with turntable on top",
+  "face": "SW"
+ },
+ {
+  "id": "red-carpet",
+  "w": 1,
+  "d": 3,
+  "prompt": "long narrow red carpet runner lying flat on the floor",
+  "face": "SW"
+ },
+ {
+  "id": "robot",
+  "w": 1,
+  "d": 1,
+  "prompt": "cute white office assistant robot on wheels",
+  "face": "SW"
+ },
+ {
+  "id": "rug-persian",
+  "w": 3,
+  "d": 2,
+  "prompt": "rectangular red persian rug lying flat on the floor",
+  "face": "SE"
+ },
+ {
+  "id": "rug-round",
+  "w": 2,
+  "d": 2,
+  "prompt": "round fluffy rug lying flat on the floor",
+  "face": "SW"
+ },
+ {
+  "id": "sakura-pot",
+  "w": 1,
+  "d": 1,
+  "prompt": "small pink cherry blossom tree in a pot",
+  "face": "SW"
+ },
+ {
+  "id": "snack-basket",
+  "w": 1,
+  "d": 1,
+  "prompt": "wicker basket full of snacks",
+  "face": "SW"
+ },
+ {
+  "id": "snowman",
+  "w": 1,
+  "d": 1,
+  "prompt": "snowman with carrot nose",
+  "face": "SW"
+ },
+ {
+  "id": "sofa-green",
+  "w": 2,
+  "d": 1,
+  "prompt": "mint green two-seat sofa",
+  "face": "SE"
+ },
+ {
+  "id": "sofa-pink",
+  "w": 2,
+  "d": 1,
+  "prompt": "pink two-seat sofa",
+  "face": "SE"
+ },
+ {
+  "id": "space-console",
+  "w": 2,
+  "d": 1,
+  "prompt": "mission control console desk with three screens",
+  "face": "SE"
+ },
+ {
+  "id": "spotlight",
+  "w": 1,
+  "d": 1,
+  "prompt": "stage spotlight on a tripod",
+  "face": "SW"
+ },
+ {
+  "id": "statue",
+  "w": 1,
+  "d": 1,
+  "prompt": "golden statue of a founder on a pedestal",
+  "face": "SW"
+ },
+ {
+  "id": "treadmill",
+  "w": 1,
+  "d": 2,
+  "prompt": "treadmill running machine",
+  "face": "SW"
+ },
+ {
+  "id": "trophy-shelf",
+  "w": 2,
+  "d": 1,
+  "prompt": "small glass shelf with shiny trophies",
+  "face": "SW"
+ },
+ {
+  "id": "tv",
+  "w": 2,
+  "d": 1,
+  "prompt": "flat TV on a low wooden TV stand",
+  "face": "SE"
+ },
+ {
+  "id": "umbrella-stand",
+  "w": 1,
+  "d": 1,
+  "prompt": "umbrella stand with two umbrellas",
+  "face": "SW"
+ },
+ {
+  "id": "watermelon-bar",
+  "w": 2,
+  "d": 1,
+  "prompt": "watermelon juice stand cart",
+  "face": "SW"
+ },
+ {
+  "id": "whiteboard",
+  "w": 2,
+  "d": 1,
+  "prompt": "whiteboard on a wheeled stand",
+  "face": "SW"
+ },
+ {
+  "id": "wine-cellar",
+  "w": 1,
+  "d": 1,
+  "prompt": "glass door wine cellar fridge",
+  "face": "SW"
+ },
+ {
+  "id": "xmas-tree",
+  "w": 1,
+  "d": 1,
+  "prompt": "decorated christmas tree",
+  "face": "SW"
+ },
+ {
+  "id": "yoga-mat",
+  "w": 1,
+  "d": 2,
+  "prompt": "flat purple yoga mat lying on the floor",
+  "face": "SW"
+ },
+ {
+  "id": "x-desk-white-2",
+  "w": 2,
+  "d": 1,
+  "prompt": "white office desk seen from behind, back of the computer monitor facing the viewer",
+  "face": "SE"
+ },
+ {
+  "id": "desk-bamboo-back",
+  "w": 2,
+  "d": 1,
+  "prompt": "bamboo wood office desk seen from behind, back of the computer monitor facing the viewer",
+  "face": "SE"
+ },
+ {
+  "id": "desk-executive-back",
+  "w": 2,
+  "d": 1,
+  "prompt": "large wooden executive with gold trim office desk seen from behind, back of the computer monitor facing the viewer",
+  "face": "SE"
+ },
+ {
+  "id": "desk-gaming-back",
+  "w": 2,
+  "d": 1,
+  "prompt": "black gaming with RGB light strip office desk seen from behind, back of the computer monitor facing the viewer",
+  "face": "SE"
+ },
+ {
+  "id": "desk-glass-back",
+  "w": 2,
+  "d": 1,
+  "prompt": "glass top office desk seen from behind, back of the computer monitor facing the viewer",
+  "face": "SE"
+ },
+ {
+  "id": "desk-gold-back",
+  "w": 2,
+  "d": 1,
+  "prompt": "solid gold office desk seen from behind, back of the computer monitor facing the viewer",
+  "face": "SE"
+ },
+ {
+  "id": "desk-hologram-back",
+  "w": 2,
+  "d": 1,
+  "prompt": "futuristic white with blue hologram glow office desk seen from behind, back of the computer monitor facing the viewer",
+  "face": "SE"
+ },
+ {
+  "id": "desk-pastel-back",
+  "w": 2,
+  "d": 1,
+  "prompt": "mint pastel office desk seen from behind, back of the computer monitor facing the viewer",
+  "face": "SE"
+ },
+ {
+  "id": "desk-standing-back",
+  "w": 2,
+  "d": 1,
+  "prompt": "tall standing office desk seen from behind, back of the computer monitor facing the viewer",
+  "face": "SE"
+ },
+ {
+  "id": "desk-walnut-back",
+  "w": 2,
+  "d": 1,
+  "prompt": "dark walnut office desk seen from behind, back of the computer monitor facing the viewer",
+  "face": "SE"
+ },
+ {
+  "id": "lv-folding-desk-back",
+  "w": 2,
+  "d": 1,
+  "prompt": "cheap folding table office desk seen from behind, back of the computer monitor facing the viewer",
+  "face": "SE"
+ },
+ {
+  "id": "lv-cubicle-desk-back",
+  "w": 2,
+  "d": 1,
+  "prompt": "grey cubicle office desk seen from behind, back of the computer monitor facing the viewer",
+  "face": "SE"
+ }
+]

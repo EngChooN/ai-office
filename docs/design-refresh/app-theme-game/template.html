@@ -1,0 +1,382 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>도트 게임 테마 시안</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/galmuri@2.40.2/dist/galmuri.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.css">
+<style>
+:root { --shell-bg:#efe6d8; --shell-card:#fffaf2; --shell-text:#2b2018; --shell-sub:#76685b; --shell-line:#e0d3c0; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --shell-bg:#18151a; --shell-card:#231f24; --shell-text:#f1e8dd; --shell-sub:#b0a598; --shell-line:#3a3338; }
+}
+:root[data-theme="dark"] { --shell-bg:#18151a; --shell-card:#231f24; --shell-text:#f1e8dd; --shell-sub:#b0a598; --shell-line:#3a3338; }
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: var(--shell-bg); color: var(--shell-text); font-family: "Pretendard Variable", Pretendard, -apple-system, "Apple SD Gothic Neo", sans-serif; line-height: 1.55; }
+img { image-rendering: pixelated; }
+.wrap { max-width: 1200px; margin: 0 auto; padding: 32px 16px 80px; }
+.hero h1 { font-size: 28px; margin: 0 0 8px; letter-spacing: -.02em; }
+.hero p { margin: 0 0 10px; color: var(--shell-sub); max-width: 780px; }
+.rules { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px; margin-top: 16px; }
+.rules div { background: var(--shell-card); border: 1px solid var(--shell-line); border-radius: 12px; padding: 12px 14px; font-size: 14px; }
+.rules b { display: block; font-size: 13px; color: var(--shell-sub); font-weight: 600; margin-bottom: 2px; }
+nav.jump { position: sticky; top: 0; z-index: 20; background: color-mix(in srgb, var(--shell-bg) 88%, transparent); backdrop-filter: blur(8px); border-bottom: 1px solid var(--shell-line); }
+nav.jump .in { max-width: 1200px; margin: 0 auto; padding: 10px 16px; display: flex; gap: 8px; overflow-x: auto; }
+nav.jump a { flex: none; text-decoration: none; color: var(--shell-text); font-size: 14px; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--shell-line); background: var(--shell-card); }
+nav.jump a b { display: inline-block; width: 10px; height: 10px; margin-right: 6px; }
+section.theme { margin-top: 64px; scroll-margin-top: 64px; }
+.thead { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-bottom: 6px; }
+.thead .no { font-size: 13px; color: var(--shell-sub); }
+.thead h2 { margin: 0; font-size: 24px; }
+.thead .tag { font-size: 12px; padding: 2px 8px; border-radius: 999px; background: #e9f4e6; color: #2c6b3a; }
+.tdesc { color: var(--shell-sub); margin: 0 0 16px; max-width: 820px; }
+.cap { font-size: 13px; color: var(--shell-sub); margin: 22px 0 8px; font-weight: 600; }
+.below { display: grid; grid-template-columns: 1.1fr 1fr; gap: 16px; margin-top: 20px; }
+.box { background: var(--shell-card); border: 1px solid var(--shell-line); border-radius: 14px; padding: 16px; }
+.box h3 { margin: 0 0 10px; font-size: 14px; color: var(--shell-sub); font-weight: 600; }
+.pal { display: grid; grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); gap: 8px; }
+.pal div { font-size: 12px; }
+.pal i { display: block; height: 36px; border: 2px solid rgba(0,0,0,.25); margin-bottom: 4px; }
+.pal small { color: var(--shell-sub); font-family: ui-monospace, Menlo, monospace; }
+.box ul { margin: 0; padding-left: 18px; }
+.box li { margin: 2px 0; }
+.cmp { width: 100%; border-collapse: collapse; font-size: 14px; }
+.cmp th, .cmp td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--shell-line); vertical-align: top; }
+.cmp th { color: var(--shell-sub); font-weight: 600; font-size: 13px; }
+.tablewrap { overflow-x: auto; }
+footer { margin-top: 40px; color: var(--shell-sub); font-size: 13px; }
+
+/* ===== 게임 UI 공통 부품 (테마는 그림·색 변수만 바꾼다) ===== */
+.g { --u: 3px; font-family: Galmuri11, "Pretendard Variable", sans-serif; color: var(--ink); font-size: 13px; line-height: 1.5; }
+.g .h { font-family: Galmuri14, Galmuri11, sans-serif; }
+.pp { border-style: solid; border-color: transparent; border-width: var(--pw); border-image: var(--panel) var(--ps) fill / var(--pw) var(--prep, stretch); image-rendering: pixelated; }
+.sub { border: 9px solid transparent; border-image: var(--subf) 3 fill / 9px stretch; image-rendering: pixelated; }
+.slot { border: 9px solid transparent; border-image: var(--slot) 3 fill / 9px stretch; image-rendering: pixelated; }
+.slot.on { border-image-source: var(--slot-on); }
+.btn { all: unset; box-sizing: border-box; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; padding: 0 8px; border: 9px solid transparent; border-image: var(--btn) 3 fill / 9px stretch; image-rendering: pixelated; color: var(--btn-ink); font-family: Galmuri11, sans-serif; font-size: 13px; text-shadow: var(--btn-sh); }
+.btn:active, .btn.down { border-image-source: var(--btn-down); padding-top: 3px; }
+.btn.s { border-image-source: var(--btn2); color: var(--ink); text-shadow: none; }
+.btn.s:active { border-image-source: var(--btn2); padding-top: 3px; }
+.plate { border: 9px solid transparent; border-image: var(--plate) 3 fill / 9px stretch; image-rendering: pixelated; color: var(--plate-ink); text-shadow: var(--plate-sh); padding: 0 6px; display: inline-block; }
+.ic { width: 36px; height: 36px; display: block; }
+.ic.s { width: 24px; height: 24px; }
+.chip { display: inline-block; font-size: 11px; padding: 1px 6px; border: 3px solid var(--chip-line); background: var(--c-bg); color: var(--c); line-height: 1.4; }
+.chip.ok { --c: var(--ok); --c-bg: var(--ok-bg); }
+.chip.wait { --c: var(--wait); --c-bg: var(--wait-bg); }
+.chip.err { --c: var(--err); --c-bg: var(--err-bg); }
+.bar { height: 21px; border: 3px solid var(--chip-line); background: var(--bar-bg); position: relative; }
+.bar i { position: absolute; left: 0; top: 0; bottom: 0; background: linear-gradient(var(--bar-hi) 0 3px, var(--bar) 3px calc(100% - 3px), var(--bar-lo) calc(100% - 3px)); }
+
+/* ----- 메인 게임 화면 ----- */
+.game { position: relative; padding: 18px; display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr) 290px; grid-template-areas: "sign clock" "stage quest" "dlg quest" "bar bar";
+  background: var(--void) 0 0 / var(--void-size) repeat; image-rendering: pixelated; border: 6px solid var(--edge); box-shadow: 0 18px 40px rgba(20,10,5,.25); overflow: hidden; }
+.sign { grid-area: sign; display: flex; gap: 10px; align-items: flex-start; flex-wrap: wrap; }
+.sign .plate { padding: 4px 10px; }
+.sign .plate .h { font-size: 18px; display: block; }
+.sign .plate small { font-size: 11px; opacity: .9; }
+.sign .floors { display: flex; gap: 6px; }
+.sign .floors .btn { min-width: 64px; }
+.clock { grid-area: clock; justify-self: end; width: 100%; padding: 2px 4px; display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; align-items: center; }
+.clock .date { grid-column: 1 / -1; text-align: center; font-size: 13px; border-bottom: 3px solid var(--rule); padding-bottom: 4px; }
+.clock .time { font-family: Galmuri14, sans-serif; font-size: 20px; }
+.clock .gold { grid-column: 1 / -1; display: flex; align-items: center; gap: 6px; justify-content: space-between; }
+.clock .gold b { font-family: Galmuri14, sans-serif; font-size: 18px; color: var(--gold-ink); letter-spacing: 2px; }
+.clock .gold .lv { font-size: 12px; }
+.stage { grid-area: stage; position: relative; display: grid; place-items: center; min-height: 320px; }
+.stage img.scene { width: 100%; max-width: 592px; height: auto; display: block; filter: var(--scene-filter, none); }
+.stage img.scene.ext { max-width: 570px; }
+.stage .glow { position: absolute; inset: 0; pointer-events: none; background: var(--glow, none); mix-blend-mode: screen; }
+.stage .who { position: absolute; left: 0; bottom: 6px; padding: 2px 8px; font-size: 12px; }
+.quest { grid-area: quest; position: relative; padding: 18px 6px 6px; margin-top: 12px; display: flex; flex-direction: column; gap: 8px; }
+.quest > .plate { position: absolute; top: -32px; left: 50%; transform: translateX(-50%); white-space: nowrap; font-size: 14px; padding: 2px 10px; }
+.quest .awn { display: var(--awn, none); position: absolute; left: -27px; right: -27px; top: -27px; height: 24px; background: repeating-linear-gradient(90deg, #c8432f 0 24px, #fff1dc 24px 48px); border: 3px solid #2e1612; border-bottom: 0;
+  -webkit-mask: linear-gradient(#000 0 15px, transparent 15px), radial-gradient(12px 9px at 12px 15px, #000 99%, transparent) 0 0 / 24px 24px repeat-x; mask: linear-gradient(#000 0 15px, transparent 15px), radial-gradient(12px 9px at 12px 15px, #000 99%, transparent) 0 0 / 24px 24px repeat-x; }
+.q { display: grid; grid-template-columns: 24px 1fr; gap: 2px 8px; align-items: center; padding: 2px 4px; }
+.q .t { font-size: 13px; }
+.q .m { grid-column: 2; display: flex; gap: 6px; align-items: center; font-size: 11px; color: var(--sub); }
+.quest .prog { margin-top: auto; font-size: 12px; color: var(--sub); }
+.quest .prog .bar { margin-top: 4px; }
+.dlg { grid-area: dlg; display: grid; grid-template-columns: minmax(0, 1fr) 132px; gap: 12px; align-items: stretch; padding: 4px 6px; min-height: 160px; }
+.dlg .say { font-size: 15px; line-height: 1.6; }
+.dlg .say .lb { font-size: 12px; color: var(--wait); }
+.opts { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.opts li { position: relative; padding: 2px 8px 2px 36px; cursor: pointer; font-size: 14px; }
+.opts li img { position: absolute; left: 4px; top: 50%; transform: translateY(-50%); width: 24px; height: 24px; visibility: hidden; }
+.opts li.on { background: var(--opt-on); }
+.opts li.on img { visibility: visible; }
+.face { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.face .sub { padding: 0; }
+.face .sub img { width: 102px; height: 102px; display: block; }
+.face .plate { font-size: 13px; padding: 0 8px; }
+.barrow { grid-area: bar; display: flex; justify-content: center; align-items: flex-end; gap: 14px; }
+.tool { display: flex; gap: 0; padding: 0; }
+.tool .slot { width: 66px; height: 66px; position: relative; display: grid; place-items: center; cursor: pointer; }
+.tool .slot .k { position: absolute; left: -3px; top: -6px; font-size: 10px; color: var(--sub); }
+.tool .slot .n { position: absolute; right: -8px; top: -10px; font-size: 11px; background: var(--err); color: #fff; padding: 0 4px; border: 3px solid var(--chip-line); line-height: 1.2; }
+.tool .slot .lb { position: absolute; bottom: -9px; left: 50%; transform: translate(-50%, 100%); font-size: 11px; white-space: nowrap; color: var(--tool-lb); text-shadow: var(--tool-lb-sh); }
+.energy { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 0; }
+.energy .ev { width: 30px; height: 96px; border: 3px solid var(--chip-line); background: var(--bar-bg); position: relative; }
+.energy .ev i { position: absolute; left: 0; right: 0; bottom: 0; background: linear-gradient(90deg, var(--e-hi) 0 6px, var(--e) 6px); }
+.energy small { font-size: 10px; color: var(--tool-lb); text-shadow: var(--tool-lb-sh); }
+.barrow .tool + .energy { margin-bottom: 24px; }
+
+/* ----- 열린 창 (채팅) ----- */
+.win-wrap { background: var(--void) 0 0 / var(--void-size) repeat; image-rendering: pixelated; border: 6px solid var(--edge); padding: 40px 18px 18px; }
+.win { position: relative; max-width: 860px; margin: 0 auto; }
+.tabs { position: absolute; top: -33px; left: 24px; display: flex; gap: 4px; z-index: 2; }
+.tabs .sub { padding: 0 2px; height: 51px; display: grid; place-items: start center; cursor: pointer; }
+.tabs .sub.on { transform: translateY(6px); }
+.tabs .sub img { width: 30px; height: 30px; }
+.win .pp { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 12px; padding: 14px 4px 4px; min-height: 360px; }
+.rooms { display: flex; flex-direction: column; gap: 6px; }
+.rooms .h { font-size: 15px; margin: 0 0 4px; }
+.rooms .slot { display: flex; align-items: center; gap: 8px; padding: 2px 4px; font-size: 13px; cursor: pointer; }
+.rooms .slot b { margin-left: auto; font-weight: normal; font-size: 11px; background: var(--err); color: #fff; padding: 0 4px; }
+.talk { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.talk .h { font-size: 15px; border-bottom: 3px solid var(--rule); padding-bottom: 4px; }
+.m { display: grid; grid-template-columns: 48px minmax(0, 1fr); gap: 8px; align-items: start; }
+.m .av { width: 48px; height: 48px; border: 3px solid var(--chip-line); }
+.m .sub { padding: 2px 6px; }
+.m .nm { font-size: 11px; color: var(--sub); }
+.m.me { grid-template-columns: minmax(0, 1fr); justify-items: end; }
+.m.me .sub { border-image-source: var(--me-bub); color: var(--me-ink); }
+.ask { padding: 4px 6px; }
+.ask .lb { font-size: 12px; color: var(--wait); }
+.ask .btns { display: flex; gap: 6px; margin-top: 6px; flex-wrap: wrap; }
+.inrow { display: flex; gap: 8px; margin-top: auto; }
+.inrow .slot { flex: 1; padding: 2px 6px; color: var(--sub); display: flex; align-items: center; min-height: 42px; }
+
+/* ----- 부품 모음 ----- */
+.parts { display: flex; flex-wrap: wrap; gap: 18px 22px; align-items: flex-end; padding: 18px; background: var(--paper-bg); border: 6px solid var(--edge); }
+.parts figure { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.parts figcaption { font-family: "Pretendard Variable", sans-serif; font-size: 11px; color: var(--parts-cap); }
+.parts .slot { width: 66px; height: 66px; display: grid; place-items: center; }
+.parts .bar { width: 140px; }
+
+/* ---------- 시안 1: 원목 사무실 ---------- */
+.t1 { --panel: url(assets/t1-panel.png); --ps: 6; --pw: 18px; --subf: url(assets/t1-sub.png); --slot: url(assets/t1-slot.png); --slot-on: url(assets/t1-slot-on.png);
+  --btn: url(assets/t1-btn.png); --btn-down: url(assets/t1-btn-down.png); --btn2: url(assets/t1-btn2.png); --plate: url(assets/t1-plate.png); --me-bub: url(assets/t1-btn.png);
+  --void: url(assets/t1-void.png); --void-size: 96px 72px; --edge: #24140e; --paper-bg: #3a2418; --parts-cap: #f4cf98;
+  --ink: #4a2416; --sub: #8a5a32; --rule: #d9a56a; --gold-ink: #a5521f; --btn-ink: #4a2416; --btn-sh: 0 2px 0 rgba(255,240,200,.6); --plate-ink: #fff3d6; --plate-sh: 2px 2px 0 #6b3418; --me-ink: #4a2416;
+  --chip-line: #4a2416; --ok: #2f6b22; --ok-bg: #b9e08e; --wait: #8a4a08; --wait-bg: #ffd27a; --err: #b8321f; --err-bg: #ffb59e;
+  --bar-bg: #6b3418; --bar: #6cbf3c; --bar-hi: #a6e06a; --bar-lo: #3f8a22; --e: #6cbf3c; --e-hi: #a6e06a; --opt-on: rgba(232,64,42,.12);
+  --tool-lb: #fff3d6; --tool-lb-sh: 2px 2px 0 #24140e; }
+
+/* ---------- 시안 2: 벽돌 골목 ---------- */
+.t2 { --panel: url(assets/t2-panel.png); --ps: 9; --pw: 27px; --prep: round; --subf: url(assets/t2-sub.png); --slot: url(assets/t2-slot.png); --slot-on: url(assets/t2-slot-on.png);
+  --btn: url(assets/t2-btn.png); --btn-down: url(assets/t2-btn-down.png); --btn2: url(assets/t2-btn2.png); --plate: url(assets/t2-plate.png); --me-bub: url(assets/t2-btn.png);
+  --void: url(assets/t2-void.png); --void-size: 48px 48px; --edge: #2e1612; --paper-bg: #4f8f3a; --parts-cap: #f2ffe8; --awn: block;
+  --ink: #2e1612; --sub: #7a5c4c; --rule: #d8c6ad; --gold-ink: #a9483a; --btn-ink: #f2ffe8; --btn-sh: 2px 2px 0 #163c22; --plate-ink: #f2ffe8; --plate-sh: 2px 2px 0 #163c22; --me-ink: #f2ffe8;
+  --chip-line: #2e1612; --ok: #1f5a2c; --ok-bg: #a9dfa6; --wait: #7a4a08; --wait-bg: #ffd98a; --err: #a42b22; --err-bg: #ffbdb0;
+  --bar-bg: #3c3a36; --bar: #e0533b; --bar-hi: #ff8a6a; --bar-lo: #a9483a; --e: #4f9a5b; --e-hi: #7fd08a; --opt-on: rgba(79,154,91,.16);
+  --tool-lb: #fff; --tool-lb-sh: 2px 2px 0 #163c22; }
+.t2 .quest { margin-top: 30px; }
+.t2 .quest > .plate { top: -48px; z-index: 1; }
+.t2 .stage .who { background: #fbf1e2; border: 3px solid #2e1612; }
+
+/* ---------- 시안 3: 야근 밤 사무실 ---------- */
+.t3 { --panel: url(assets/t3-panel.png); --ps: 6; --pw: 18px; --subf: url(assets/t3-sub.png); --slot: url(assets/t3-slot.png); --slot-on: url(assets/t3-slot-on.png);
+  --btn: url(assets/t3-btn.png); --btn-down: url(assets/t3-btn-down.png); --btn2: url(assets/t3-btn2.png); --plate: url(assets/t3-plate.png); --me-bub: url(assets/t3-btn.png);
+  --void: url(assets/t3-void.png); --void-size: 96px 96px; --edge: #05060c; --paper-bg: #10121f; --parts-cap: #a8a6c4;
+  --ink: #f3e4d0; --sub: #a8a6c4; --rule: #3e4570; --gold-ink: #ffd29b; --btn-ink: #3a1e06; --btn-sh: 0 2px 0 rgba(255,230,190,.6); --plate-ink: #3a1e06; --plate-sh: 0 2px 0 rgba(255,230,190,.6); --me-ink: #3a1e06;
+  --chip-line: #05060c; --ok: #a6f09a; --ok-bg: #24452a; --wait: #ffd29b; --wait-bg: #4a3214; --err: #ff9d8a; --err-bg: #4c1f1c;
+  --bar-bg: #0b0c14; --bar: #f0a95b; --bar-hi: #ffd29b; --bar-lo: #b86a1e; --e: #7ebbcc; --e-hi: #b9e6f0; --opt-on: rgba(240,169,91,.16);
+  --tool-lb: #c9cbe6; --tool-lb-sh: 2px 2px 0 #05060c;
+  --scene-filter: brightness(.6) saturate(.8) contrast(1.05);
+  --glow: radial-gradient(18% 22% at 44% 46%, rgba(255,180,90,.45), transparent 70%), radial-gradient(14% 18% at 66% 40%, rgba(255,180,90,.35), transparent 70%), radial-gradient(30% 30% at 62% 20%, rgba(126,187,204,.25), transparent 70%); }
+.t3 .stage .who { background: #1c1f33; border: 3px solid #05060c; color: #ffd29b; }
+
+/* ----- 좁은 화면 ----- */
+@media (max-width: 820px) {
+  .game { grid-template-columns: minmax(0, 1fr); grid-template-areas: "sign" "clock" "stage" "dlg" "quest" "bar"; padding: 12px; }
+  .clock { justify-self: stretch; }
+  .stage { min-height: 0; }
+  .quest { margin-top: 26px; }
+  .t2 .quest { margin-top: 44px; }
+  .dlg { grid-template-columns: minmax(0, 1fr) 84px; min-height: 0; }
+  .face .sub img { width: 66px; height: 66px; }
+  .barrow { justify-content: flex-start; overflow-x: auto; padding: 10px 0 30px; }
+  .barrow .tool + .energy { margin-bottom: 26px; }
+  .tool .slot { width: 54px; height: 54px; flex: none; }
+  .tool .slot .ic { width: 24px; height: 24px; }
+  .win .pp { grid-template-columns: minmax(0, 1fr); }
+  .rooms { flex-direction: row; overflow-x: auto; }
+  .rooms .h { display: none; }
+  .rooms .slot { flex: none; }
+  .below { grid-template-columns: 1fr; }
+  .tabs .sub img { width: 24px; height: 24px; }
+}
+@media (max-width: 480px) {
+  .sign .floors .btn { min-width: 52px; }
+  .dlg .say { font-size: 14px; }
+  .opts li { font-size: 13px; }
+}
+</style>
+</head>
+<body>
+<nav class="jump"><div class="in" id="jump"></div></nav>
+<div class="wrap">
+  <header class="hero">
+    <h1>AI Office 도트 게임 테마 시안 3종</h1>
+    <p>“우리 사무실 안팎을 무대로 한 도트 게임”이라고 생각하고 앱 화면을 게임 화면처럼 다시 짰습니다. 스타듀밸리 같은 게임의 <b>화면 짜임새</b>(원목 테두리 창, 아래 도구 칸, 오른쪽 위 시계, 얼굴 그림 대화창, 고르기형 질문)를 빌렸고, 테두리·아이콘·버튼 그림은 모두 새로 그렸습니다.</p>
+    <p>각 시안의 <b>1F · 2F · 바깥</b> 버튼, 아래 도구 칸, 결재 선택지를 눌러 볼 수 있습니다.</p>
+    <div class="rules">
+      <div><b>도구 칸 = 메뉴</b>사무실·채팅·결재함·업무 보드 등을 아래 칸에 놓고 숫자 키로 바로 이동</div>
+      <div><b>시계 창 = 상태</b>날짜·시간·코인·레벨을 오른쪽 위 한곳에 모음</div>
+      <div><b>대화창 = 결재</b>얼굴 그림과 함께 질문을 띄우고, 손가락으로 답을 고름</div>
+      <div><b>퀘스트 = 업무</b>오늘 할 일을 퀘스트 목록처럼, 아래에 진척 막대</div>
+      <div><b>기운 막대 = 사용량</b>남은 사용량을 세로 막대로 표시</div>
+    </div>
+  </header>
+  <div id="themes"></div>
+
+  <section class="theme" id="compare">
+    <div class="thead"><h2>한눈에 비교</h2></div>
+    <div class="box tablewrap">
+      <table class="cmp">
+        <thead><tr><th>시안</th><th>무대</th><th>느낌</th><th>오래 보기</th><th>어울리는 경우</th></tr></thead>
+        <tbody>
+          <tr><td><b>1. 원목 사무실</b> (추천)</td><td>사무실 안</td><td>스타듀밸리에 가장 가까운 주황 원목 창 + 양피지</td><td>편함 (밝은 양피지 바탕)</td><td>기본 테마</td></tr>
+          <tr><td><b>2. 벽돌 골목</b></td><td>바깥 동네</td><td>벽돌 창틀, 가게 차양, 잔디 바탕</td><td>보통 (테두리가 두꺼움)</td><td>동네·상점·이벤트 화면, 계절 테마</td></tr>
+          <tr><td><b>3. 야근 밤 사무실</b></td><td>밤 사무실</td><td>남색 창틀, 스탠드 불빛 호박색</td><td>밤에 편함</td><td>어두운 모드 (시안 1과 짝)</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+  <footer>이디자 · 2026-12-08 · 분위기를 보는 시안이며 실제 앱에 입혀 보지 않았습니다. 사무실 그림은 새 사무실 시안 장면, 바깥 동네는 블록을 임의로 붙인 합성입니다. 밤 장면은 낮 그림을 어둡게 만든 것이라 실제 밤 그림과 다릅니다. 글꼴: 갈무리(도트).</footer>
+</div>
+
+<script>
+const SCENE = "assets/scene.png", EXT = "assets/ext.png";
+const A = (n) => `assets/${n}.png`;
+const THEMES = [
+  { id: "t1", no: "시안 1", name: "원목 사무실", tag: "추천", dot: "#d97b2e", place: "in", time: "오후 5:40", sky: "sun",
+    desc: "사무실 안이 무대입니다. 스타듀밸리처럼 주황 원목 창틀에 양피지 속지를 쓰고, 고른 도구 칸은 빨간 테두리로 표시합니다. 바깥은 어두운 마룻바닥이라 사무실 그림이 가장 돋보입니다.",
+    pal: [["창틀 원목", "#d97b2e"], ["창틀 그늘", "#a5521f"], ["외곽선", "#4a2416"], ["양피지", "#f9d9a3"], ["버튼 금색", "#f6b33c"], ["선택 빨강", "#e8402a"], ["진척 초록", "#6cbf3c"], ["마룻바닥", "#3a2418"]],
+    good: ["‘게임 메뉴창’이라는 인상이 가장 분명함", "밝은 양피지 바탕이라 글 읽기가 세 시안 중 가장 편함", "사무실 그림의 원목 바닥·책상 색과 바로 이어짐"],
+    care: ["주황 창틀이 많아 화면이 꽉 차 보일 수 있음 → 긴 문서 화면은 창틀 없이 양피지만 쓰는 방안", "버튼 금색과 ‘확인 대기’ 노랑이 비슷해 대기 표시는 글자+테두리로 구분"] },
+  { id: "t2", no: "시안 2", name: "벽돌 골목", dot: "#a9483a", place: "out", time: "오후 2:10", sky: "sun",
+    desc: "바깥 동네가 무대입니다. 창틀을 붉은 벽돌로 쌓고, 업무 목록 위에 가게 차양을 달았습니다. 바깥은 잔디 바닥, 버튼과 선택 표시는 가게 문 초록입니다.",
+    pal: [["벽돌", "#a9483a"], ["줄눈", "#6b2b22"], ["회벽", "#fbf1e2"], ["차양 빨강", "#c8432f"], ["문 초록", "#4f9a5b"], ["돌길 회색", "#cfc9bb"], ["잔디", "#5c9e44"], ["외곽선", "#2e1612"]],
+    good: ["바깥 동네 그림과 같은 재료(벽돌·차양·잔디)라 ‘우리 동네’ 느낌이 강함", "빨강·초록 대비가 또렷해 버튼이 잘 보임"],
+    care: ["벽돌 창틀이 두꺼워 휴대폰에서 자리를 많이 차지함 → 휴대폰은 얇은 테두리로 바꾸는 방안", "벽돌 빨강과 ‘오류’ 빨강이 겹쳐 오류는 아이콘을 같이 써야 함"] },
+  { id: "t3", no: "시안 3", name: "야근 밤 사무실", dot: "#f0a95b", place: "in", time: "오후 11:20", sky: "moon",
+    desc: "불 꺼진 밤 사무실이 무대입니다. 남색 창틀, 별이 보이는 창밖 바탕, 스탠드 불빛 같은 호박색 버튼을 썼습니다. 시안 1의 어두운 모드 짝으로 쓰기 좋습니다.",
+    pal: [["창틀 남색", "#454c7a"], ["창틀 빛", "#6c74a8"], ["속지", "#1c1f33"], ["밤하늘", "#10121f"], ["램프", "#f0a95b"], ["램프 빛", "#ffd29b"], ["창빛", "#7ebbcc"], ["글자", "#f3e4d0"]],
+    good: ["어두운 바탕이라 밤에 눈이 편함", "호박색 버튼 하나만 밝아서 누를 곳이 분명함"],
+    care: ["밤 장면은 낮 그림을 어둡게만 한 것 → 실제로 쓰려면 창밖·조명이 켜진 밤 그림이 따로 필요", "밝은 모드 사용자에게는 따로 고르게 해야 함"] },
+];
+const TOOLS = [["office", "사무실"], ["chat", "채팅"], ["scroll", "결재함", 3], ["board", "업무"], ["meet", "회의"], ["staff", "직원"], ["shop", "상점"], ["gear", "설정"]];
+const game = (t) => `
+<div class="g game ${t.id}" data-scene="${t.place}">
+  <div class="sign">
+    <div class="plate"><span class="h">AI Office</span><small class="where">${t.place === "out" ? "우리 동네 · 본사 3단계" : "1층 사무실 · 6명 근무 중"}</small></div>
+    <div class="floors">
+      <button class="btn ${t.place === "in" ? "" : "s"}" data-v="in">1F</button><button class="btn s" data-v="in2">2F</button><button class="btn ${t.place === "out" ? "" : "s"}" data-v="out">바깥</button>
+    </div>
+  </div>
+  <div class="clock pp">
+    <div class="date h">12월 8일 (화) · 맑음</div>
+    <img class="ic" src="${A("ic-" + t.sky)}" alt=""><div class="time">${t.time}</div>
+    <div class="gold sub"><span class="lv">Lv.3</span><span style="display:flex;align-items:center;gap:6px"><img class="ic s" src="${A("ic-coin")}" alt=""><b>1,240</b></span></div>
+  </div>
+  <div class="stage">
+    <img class="scene${t.place === "out" ? " ext" : ""}" src="${t.place === "out" ? EXT : SCENE}" alt="무대 그림">
+    <div class="glow"></div>
+  </div>
+  <div class="quest pp">
+    <span class="awn"></span>
+    <div class="plate h">오늘의 퀘스트</div>
+    <div class="q sub"><img class="ic s" src="${A("ic-board")}" alt=""><span class="t">가구 그림 앱 반영</span><span class="m"><span class="chip ok">진행 중</span>정리드</span></div>
+    <div class="q sub"><img class="ic s" src="${A("ic-scroll")}" alt=""><span class="t">도트 게임 테마 3종</span><span class="m"><span class="chip wait">확인 대기</span>이디자</span></div>
+    <div class="q sub"><img class="ic s" src="${A("ic-gear")}" alt=""><span class="t">윈도우 빌드</span><span class="m"><span class="chip err">오류</span>개발 팀</span></div>
+    <div class="q sub"><img class="ic s" src="${A("ic-meet")}" alt=""><span class="t">주간 회의 정리</span><span class="m"><span class="chip ok">완료</span>최기획</span></div>
+    <div class="q sub"><img class="ic s" src="${A("ic-chat")}" alt=""><span class="t">업데이트 소식 4개 언어</span><span class="m"><span class="chip wait">확인 대기</span>박문서</span></div>
+    <div class="prog">이번 주 진척 7 / 10<div class="bar"><i style="width:70%"></i></div></div>
+  </div>
+  <div class="dlg pp">
+    <div class="say">
+      <div class="lb">결재 요청</div>
+      접이식 의자 등받이를 4px 낮출까요?
+      <ul class="opts">
+        <li class="on"><img src="${A("ic-hand")}" alt="">승인할게요</li>
+        <li><img src="${A("ic-hand")}" alt="">다시 보고 싶어요</li>
+        <li><img src="${A("ic-hand")}" alt="">나중에</li>
+      </ul>
+    </div>
+    <div class="face"><div class="sub"><img src="${A("pt-jung")}" alt="정리드 얼굴"></div><div class="plate">정리드</div></div>
+  </div>
+  <div class="barrow">
+    <div class="tool">${TOOLS.map(([ic, lb, n], i) => `<div class="slot${i === 0 ? " on" : ""}"><span class="k">${i + 1}</span><img class="ic" src="${A("ic-" + ic)}" alt="">${n ? `<span class="n">${n}</span>` : ""}<span class="lb">${lb}</span></div>`).join("")}</div>
+    <div class="energy"><div class="ev"><i style="height:64%"></i></div><small>사용량</small></div>
+  </div>
+</div>`;
+const win = (t) => `
+<div class="g win-wrap ${t.id}">
+  <div class="win">
+    <div class="tabs">${["chat", "scroll", "board", "staff", "gear"].map((ic, i) => `<div class="sub${i === 0 ? " on" : ""}"><img src="${A("ic-" + ic)}" alt=""></div>`).join("")}</div>
+    <div class="pp">
+      <div class="rooms">
+        <div class="h">채팅방</div>
+        <div class="slot on"><img class="ic s" src="${A("ic-meet")}" alt="">디자인 팀<b>2</b></div>
+        <div class="slot"><img class="ic s" src="${A("ic-office")}" alt="">전체 사무실</div>
+        <div class="slot"><img class="ic s" src="${A("ic-staff")}" alt="">정리드</div>
+        <div class="slot"><img class="ic s" src="${A("ic-staff")}" alt="">이디자</div>
+      </div>
+      <div class="talk">
+        <div class="h">디자인 팀</div>
+        <div class="m"><img class="av" src="${A("pt-jung")}" alt=""><div class="sub"><div class="nm">정리드</div>1층 책상 색이 제대로 나와요. 의자 등받이만 조금 높아 보여요.</div></div>
+        <div class="m"><img class="av" src="${A("pt-lee")}" alt=""><div class="sub"><div class="nm">이디자</div>도트 게임 테마 시안 3종 올렸습니다! 긴 글도 이 정도 크기면 읽기 괜찮은지 봐 주세요.</div></div>
+        <div class="m me"><div class="sub">좋아요, 볼게요</div></div>
+        <div class="m"><img class="av" src="${A("pt-jung")}" alt=""><div class="sub ask"><div class="lb">결재 요청</div>접이식 의자 등받이를 4px 낮출까요?<div class="btns"><button class="btn">승인</button><button class="btn s">다시 보기</button></div></div></div>
+        <div class="inrow"><div class="slot">메시지 입력…</div><button class="btn">보내기</button></div>
+      </div>
+    </div>
+  </div>
+</div>`;
+const parts = (t) => `
+<div class="g parts ${t.id}">
+  <figure><button class="btn">승인</button><figcaption>주 버튼</figcaption></figure>
+  <figure><button class="btn down">승인</button><figcaption>누른 상태</figcaption></figure>
+  <figure><button class="btn s">다시 보기</button><figcaption>보조 버튼</figcaption></figure>
+  <figure><div class="slot"><img class="ic" src="${A("ic-chat")}" alt=""></div><figcaption>도구 칸</figcaption></figure>
+  <figure><div class="slot on"><img class="ic" src="${A("ic-chat")}" alt=""></div><figcaption>고른 칸</figcaption></figure>
+  <figure><div class="plate h" style="font-size:14px">이름판</div><figcaption>제목·이름</figcaption></figure>
+  <figure><div style="display:flex;gap:4px"><span class="chip ok">진행 중</span><span class="chip wait">대기</span><span class="chip err">오류</span></div><figcaption>상태 표시</figcaption></figure>
+  <figure><div class="bar"><i style="width:45%"></i></div><figcaption>진척 막대</figcaption></figure>
+  <figure><div style="display:flex;gap:4px">${["office", "chat", "scroll", "board", "meet", "staff", "shop", "gear", "coin", "sun", "moon", "hand"].map((n) => `<img class="ic s" src="${A("ic-" + n)}" alt="">`).join("")}</div><figcaption>아이콘 12종 (12×12 도트, 2배)</figcaption></figure>
+</div>`;
+const pal = (p) => p.map(([n, c]) => `<div><i style="background:${c}"></i>${n}<br><small>${c}</small></div>`).join("");
+document.getElementById("themes").innerHTML = THEMES.map((t) => `
+<section class="theme" id="${t.id}">
+  <div class="thead"><span class="no">${t.no}</span><h2>${t.name}</h2>${t.tag ? `<span class="tag">${t.tag}</span>` : ""}</div>
+  <p class="tdesc">${t.desc}</p>
+  <div class="cap">첫 화면</div>
+  ${game(t)}
+  <div class="cap">채팅 창을 열었을 때 (긴 글 읽기 확인용)</div>
+  ${win(t)}
+  <div class="cap">부품</div>
+  ${parts(t)}
+  <div class="below">
+    <div class="box"><h3>색</h3><div class="pal">${pal(t.pal)}</div></div>
+    <div class="box"><h3>좋은 점</h3><ul>${t.good.map((g) => `<li>${g}</li>`).join("")}</ul><h3 style="margin-top:12px">주의할 점</h3><ul>${t.care.map((g) => `<li>${g}</li>`).join("")}</ul></div>
+  </div>
+</section>`).join("");
+document.getElementById("jump").innerHTML = THEMES.map((t) => `<a href="#${t.id}"><b style="background:${t.dot}"></b>${t.name}</a>`).join("") + `<a href="#compare">비교</a>`;
+document.querySelectorAll(".game").forEach((g) => {
+  const img = g.querySelector(".scene"), where = g.querySelector(".where");
+  g.querySelectorAll(".floors .btn").forEach((b) => b.addEventListener("click", () => {
+    g.querySelectorAll(".floors .btn").forEach((x) => x.classList.toggle("s", x !== b));
+    const out = b.dataset.v === "out";
+    img.src = out ? EXT : SCENE; img.classList.toggle("ext", out);
+    where.textContent = out ? "우리 동네 · 본사 3단계" : b.dataset.v === "in2" ? "2층 회의실 · 2명 근무 중" : "1층 사무실 · 6명 근무 중";
+  }));
+  g.querySelectorAll(".tool .slot").forEach((s) => s.addEventListener("click", () => g.querySelectorAll(".tool .slot").forEach((x) => x.classList.toggle("on", x === s))));
+  g.querySelectorAll(".opts li").forEach((li) => li.addEventListener("mouseenter", () => g.querySelectorAll(".opts li").forEach((x) => x.classList.toggle("on", x === li))));
+});
+document.querySelectorAll(".tabs .sub, .rooms .slot").forEach((s) => s.addEventListener("click", () => [...s.parentNode.children].forEach((x) => x.classList.toggle("on", x === s))));
+</script>
+</body>
+</html>
