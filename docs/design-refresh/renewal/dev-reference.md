@@ -1179,3 +1179,14 @@ nearestRecordDay(dateMs: number, direction?: 'before' | 'after'): Promise<number
 - manifest: bbox(그림자 포함) 서류함 [1,10,53,58]·주방 [1,10,69,60]·커피 [1,5,53,54], 의자 size [37,64]. anchor는 그대로.
 - 시험: `floorApexY` 옅은 그림자 무시 / 소품 셋 앞·뒤 V자 같음·몸체가 칸 안·바닥 그림자 있음. png 읽기는 `app/scripts/readPng.mts`로 빼서 habboSheet 시험과 같이 씀.
 - 비교 그림: `/tmp/ao-68/compare68.png`(보고에 올림, 전 = git HEAD 그림).
+
+## 69. 사무실·회의실 넓히기, 책상 뒷면 새로 (2026-12-09, 대표 결정 → 정리드 구현·이디자 그림, `v2`)
+- 대표 지적(66절 뒤): "책상이 하나도 안 보이고 회의실이 좁아 타이트, 회의실 크기도 늘리던가" → 리더가 실제 앱 미리보기로 시안을 찍어 물음.
+  - 회의실 시안 `office-renewal/assets/swap2/meeting-widen-options.png`: 지금 / 1안 넓히기만 / 2안 넓히기 + 앞줄 높은 뒷모습 / 3안 넓히기 + 낮은 등받이(리더 추천).
+  - 사무실 시안 `swap2/office-grow-options.png`: 레벨 5·8을 +0·+2(리더 추천)·+4칸.
+  - 시안 만든 코드: `office-renewal/tools/swap2/mockup-meeting-grow.diff`(주소 `?meet=wide-back`·`?grow=4`, 커밋 안 한 사본), 캡처 `tools/swap2/shot.mjs`·`office.mjs`.
+- 대표 결정(직접 고름):
+  1. **사무실: 모든 레벨 바닥 +4칸** (LEVEL_TABLE grid 8~24 → 12~28).
+  2. **회의실: 2안** — 벽 있는 회의실(오크·월넛·보드룸)은 둘레에 통로 한 칸(가로 +2, 세로 +2, 문은 앞줄 가운데), 앞줄 의자도 높은 뒷모습으로 탁자를 보고 앉음(`MEETING_FRONT_BACK_ART = true`). 정원은 그대로.
+  3. **책상**: 기본 책상의 모니터 뒤쪽 그림(`x-desk-white-2`)이 직원 자리 쪽 그림(`desk-white`, 서랍·키보드)과 따로 그려져 단순해 "예전 책상 같다"는 지적 → `desk-white`를 뒤에서 본 모습으로 새로 그린다. 시안 먼저 보여 드림.
+  4. 커피 코너 뒷모습 아래 모서리 약 3px(68절 남은 것)은 지금대로 둔다.
