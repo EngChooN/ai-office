@@ -2992,11 +2992,14 @@ function longTableDef(L: number, kind: Exclude<MeetingTableKind, 'folding'>): It
   return { name: T.name, W: L, D: 1, parts: [...base, b(0.02, 0.06, L - 0.04, 0.88, 12, topH, T.side, { top: T.top }), ...extras] }
 }
 
-/** 회의실 기본 테이블 (접이식은 원탁 2×2, 나머지는 len×1) */
+/** 회의실 기본 테이블 (접이식은 원탁 2×2, 나머지는 len×1). 원탁은 같은 2×2인 회의 테이블 새 그림(lv-meeting-table)으로 —
+ *  긴 테이블 새 그림(lv-long-table)은 4×2 벤치형이라 len×1 칸에 맞지 않아 코드 그림 그대로 (12-08 예전 그림 교체 1단계) */
 export function artMeetingTable(kind: MeetingTableKind, len: number): ItemPixels {
-  return artDef(kind === 'folding' ? ROUND_TABLE : longTableDef(len, kind), 0)
+  if (kind !== 'folding') return artDef(longTableDef(len, kind), 0)
+  const code = artDef(ROUND_TABLE, 0)
+  return (USE_RENEWAL_ART && officeItem('lv-meeting-table', 0, code)) || code
 }
-export const meetingTableKey = (kind: MeetingTableKind, len: number) => (kind === 'folding' ? 'meet-round' : `meet-long-${kind}-${len}`)
+export const meetingTableKey = (kind: MeetingTableKind, len: number) => (kind === 'folding' ? `meet-round${isOfficeArtReady() ? '-n' : ''}` : `meet-long-${kind}-${len}`)
 
 /** 강당 단상 5×1 + 뒤 벽 스크린 + 오른쪽 연단 (Lv.16~20). 발언하는 직원은 연단 앞 칸(로컬 x 4)에 선다 */
 const PODIUM: ItemDef = {

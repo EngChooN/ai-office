@@ -20,7 +20,7 @@ test('앱 안 manifest·png가 디자인 원본과 같다 (원본을 고치면 n
   assert.equal(readdirSync(APP).filter((f) => f.endsWith('.png')).length, furn.length)
 })
 
-test('그림 이름: 자리 책상은 모니터 뒷면(없으면 흰 책상 뒷면), 기본 의자·화분은 별칭, 소품은 코드 그림', () => {
+test('그림 이름: 자리 책상은 모니터 뒷면(없으면 흰 책상 뒷면), 기본 의자·화분·고정 칸·예전 소품 셋은 별칭, 나머지 소품은 코드 그림', () => {
   assert.equal(officeKeyOf('desk'), 'x-desk-white-2')
   assert.equal(officeKeyOf('desk-gold'), 'desk-gold-back')
   assert.equal(officeKeyOf('desk-gold~flip'), 'desk-gold-back')
@@ -32,7 +32,13 @@ test('그림 이름: 자리 책상은 모니터 뒷면(없으면 흰 책상 뒷�
   assert.equal(officeKeyOf('aquarium'), 'aquarium')
   assert.equal(officeKeyOf('partition-low-glass~j-e'), 'partition-low-glass')
   assert.equal(isFlipped('partition-low-glass~j-e', 0), isFlipped('partition-low-glass', 0))
-  assert.equal(officeKeyOf('prop-printer'), null)
+  assert.equal(officeKeyOf('prop-printer'), 'x-printer')
+  assert.equal(officeKeyOf('prop-trash'), 'x-trash')
+  assert.equal(officeKeyOf('prop-cooler'), 'x-water-cooler')
+  assert.equal(officeKeyOf('prop-cabinets'), null)
+  for (const id of ['fixed-stairs', 'fixed-stairs-up', 'fixed-stairs-down', 'fixed-stairs-both']) assert.equal(officeKeyOf(id), 'x-stairs')
+  assert.equal(officeKeyOf('fixed-elevator'), 'x-elevator')
+  assert.equal(officeKeyOf('fixed-entrance'), 'x-door')
   assert.equal(officeKeyOf('cork-board'), null)
 })
 

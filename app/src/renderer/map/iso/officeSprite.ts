@@ -27,7 +27,20 @@ export const OFFICE_ART = manifest as unknown as Record<string, OfficeEntry>
 const SEAT_DESKS = new Set(['desk', 'lv-folding-desk', 'lv-cubicle-desk'])
 const DESK_BACK_FALLBACK = 'x-desk-white-2'
 /** 그림 이름이 상품 id와 다른 기본 가구 */
-const ALIAS: Record<string, string> = { chair: 'chair-mesh', plant: 'fern' }
+const ALIAS: Record<string, string> = {
+  chair: 'chair-mesh',
+  plant: 'fern',
+  // 고정 칸·예전 고정 소품 — 받아 둔 새 그림으로 (12-08 예전 그림 교체 1단계). 계단 셋은 오르내림 구분 없이 한 장
+  'fixed-stairs': 'x-stairs',
+  'fixed-stairs-up': 'x-stairs',
+  'fixed-stairs-down': 'x-stairs',
+  'fixed-stairs-both': 'x-stairs',
+  'fixed-elevator': 'x-elevator',
+  'fixed-entrance': 'x-door',
+  'prop-trash': 'x-trash',
+  'prop-cooler': 'x-water-cooler',
+  'prop-printer': 'x-printer',
+}
 const DESK_FLIP_MARK = '~flip'
 /** 이어 붙인 파티션 표시 (isoArt PART_JOIN) — 새 그림은 이어 그리지 않고 한 장씩 */
 const PART_JOIN_MARK = '~j'

@@ -1093,3 +1093,9 @@ nearestRecordDay(dateMs: number, direction?: 'before' | 'after'): Promise<number
 - 원인: PixelLab 남자 sitting SE 4·5번은 고개를 숙이며 눈을 감은 그림, 6번만 눈을 뜬다(여자는 4~6 모두 뜸). 가만히 앉기 `SIT_STILL`=5라 늘 감은 눈, 타자 `SIT_LOOP` 4·5·6·5라 감았다 떴다 함. 9장 비교 `sit-eyes/male-sit-frames.png`.
 - 구현(리더): ① `pixelLabSprite.ts` `SIT_STILL` 5 → 6 (남녀 모두 고개 들고 눈 뜬 그림, 아랫선·엉덩이 줄은 5번과 같다). ② 타자는 동작을 그대로 두고 남자 몸 그림 4·5번에 6번의 눈썹·눈(칸 안 x 35~42, y 24~27)을 숙인 만큼(5번 +1,+1 · 4번 +2,+2) 옮겨 붙였다 — `pixellab-pack.py`의 `open_male_sit_eyes`(묶을 때 자동, `--eyes <폴더>`로 따로). SW는 옷이 SE만 있어 늘 SE를 뒤집어 쓰고, NE·NW는 뒷모습이라 고칠 것이 없다.
 - 확인: 옷·머리·모자 입힌 전후 `sit-eyes/before-after.png`, 미리보기 앉은 남자 4명(타자 6·4·5번) `sit-eyes/app.png`. 책상 없이 가만히 앉은 직원은 미리보기에 없어 그림 단위로만 봤다.
+
+## 61. 예전 그림 교체 1단계: 받아 둔 새 그림 연결 (2026-12-08, 사무실 지시 → 리더 구현, `v2`)
+- 지시: 새로 그리지 말고 받아 둔 `x-stairs`·`x-elevator`·`x-door`·`lv-meeting-table`·`lv-long-table`·`lv-hall-seats`·`x-trash`·`x-water-cooler`·`x-filing`·`x-printer`를 예전 코드 그림 대신 쓰기. 칸 규격·1배 원본 유지, 회의실 의자·유리벽·단상·구역 바닥·테라스·발표장은 범위 밖.
+- 연결함: `officeSprite.ts` `ALIAS`에 계단 넷(오르내림 구분 없이 `x-stairs` 한 장)·`fixed-elevator`→`x-elevator`·`fixed-entrance`→`x-door`·`prop-trash`→`x-trash`·`prop-cooler`→`x-water-cooler`·`prop-printer`→`x-printer`. 접이식 원탁(2×2) → `lv-meeting-table`(2×2, `artMeetingTable`, 텍스처 키 `meet-round-n`). 출입구는 새 그림이 서 있는 문이라 바닥에 굽지 않고 `fixedParts`로 세워 직원과 앞뒤를 가린다(`IsoOfficeScene`). 프린터·정수기는 새 그림이 되면 기존 규칙(`motionFor`)대로 움직임 시트가 꺼진다.
+- 연결 안 함(칸이 안 맞음): `lv-long-table`은 4×2 벤치형인데 회의 긴 테이블은 4~7×1 — 깊이·길이가 달라 의자 칸을 덮는다. `lv-hall-seats`는 4석·관객 쪽(↙)을 보는데 강당 줄은 5석·단상(뒤) 쪽을 본다. `x-filing`은 1×1인데 짝인 `prop-cabinets`는 2×1.
+- 확인: 전후 `old-art-swap/before-after-{5200,1,20000,d}.png` (미리보기 `xp=5200`·`xp=1`·`xp=20000`·`decor=1`, 전 그림은 HEAD worktree 5399). Lv.1 새 원탁 그림에 의자 4개가 붙어 있어 접이식 의자 8개와 겹쳐 보인다 — 대표 확인 필요.

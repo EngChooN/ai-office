@@ -34,7 +34,7 @@ import { isAwaitingTeam } from '@shared/delegation'
 import { behindCell, besideCell, cancel as cancelIx, chatLine, CUP_SHARE_RATE, detectEvents, dropHelpFor, emptyDirector, fallbackOf, finish as finishIx, meetPair, offer, PARTNER_KINDS, pickHelper, startNext, stepsOf, type DelegateMemo, type Director, type Interaction, type InteractionKind, type IxAnim, type IxPlace, type IxSnap, type IxStep } from '@shared/iso/interactions'
 import { FIGURE_ANIMS } from './iso/personArt'
 import { contentTop } from './iso/habboSheet'
-import { isOfficeArtReady, renewalSeatNudge, WALL_MARK, wallSideOf } from './iso/officeSprite'
+import { isOfficeArtReady, officeKeyOf, renewalSeatNudge, WALL_MARK, wallSideOf } from './iso/officeSprite'
 import { isPixelLabReady, PL_DIR_OF, PL_FOOT_ROW, PL_PERSON_H, PL_SIZE, plCell, plFrameOf, plKey, preloadPixelLab, sitRaiseOf } from './iso/pixelLabSprite'
 
 /** 세계 여백 (화면 px). 위쪽은 뒷벽 위로 이름표·말풍선 자리 */
@@ -616,7 +616,13 @@ export class IsoOfficeScene extends Phaser.Scene {
       const it = fixedItem(id, Math.min(...stairs.map((t) => t.gx)), Math.min(...stairs.map((t) => t.gy)))
       this.fixedParts.push(this.placeArt(this.itemTexture(id, 0), it))
     }
-    for (const t of this.fixed) if (t.kind === 'entrance') bake(this.itemTexture('fixed-entrance', 0), t.gx, t.gy)
+    // 출입구: 코드 그림은 바닥 매트라 바닥에 굽고, 새 그림(서 있는 문)은 직원과 앞뒤를 가리도록 따로 세운다
+    const isStandingDoor = isOfficeArtReady() && !!officeKeyOf('fixed-entrance')
+    for (const t of this.fixed)
+      if (t.kind === 'entrance') {
+        if (isStandingDoor) this.fixedParts.push(this.placeArt(this.itemTexture('fixed-entrance', 0), fixedItem('fixed-entrance', t.gx, t.gy)))
+        else bake(this.itemTexture('fixed-entrance', 0), t.gx, t.gy)
+      }
     // 깎인 평면의 안쪽 벽·유리벽·문턱·난간 — 칸마다 따로 깊이 정렬한다 (안쪽 벽은 뒤에 직원이 가려지면 반투명)
     if (this.room.cells)
       for (const pc of artPlanEdges(this.room, finish)) {
