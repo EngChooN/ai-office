@@ -204,17 +204,41 @@ export function autoSeats(state: FloorState, need: number, prev: readonly GridIt
 export function seatSetOf(items: readonly GridItem[], uid: string): GridItem[] {
   const it = items.find((g) => g.uid === uid)
   if (!it) return []
-  const facing = (chair: GridItem) => {
-    const s = spotsOf(chair).find((p) => p.use === 'sit')
-    if (!s) return null
-    const [dx, dy] = FACE_STEP[s.face]
-    return items.find((d) => d.floor === chair.floor && specOf(d.itemId).kind === 'desk' && cellsOf(d).some((c) => c.gx === s.gx + dx && c.gy === s.gy + dy)) ?? null
-  }
+  const facing = (chair: GridItem) => facingDeskOf(items, chair)
   const kind = specOf(it.itemId).kind
   const desk = kind === 'desk' ? it : kind === 'chair' ? facing(it) : null
   if (!desk) return [it]
   const chairs = items.filter((c) => c.floor === desk.floor && specOf(c.itemId).kind === 'chair' && facing(c)?.uid === desk.uid)
   return chairs.length === 1 && cellsOf(desk).length === 2 ? [desk, chairs[0]] : [it]
+}
+
+/** 의자가 보고 앉는 책상 (의자 앉는 자리 바로 앞 칸을 차지한 책상) */
+function facingDeskOf(items: readonly GridItem[], chair: GridItem): GridItem | null {
+  const s = spotsOf(chair).find((p) => p.use === 'sit')
+  if (!s) return null
+  const [dx, dy] = FACE_STEP[s.face]
+  return items.find((d) => d.floor === chair.floor && specOf(d.itemId).kind === 'desk' && cellsOf(d).some((c) => c.gx === s.gx + dx && c.gy === s.gy + dy)) ?? null
+}
+
+/** 세트 의자를 그리는 자리: 책상 가운데에서 의자 쪽으로 이만큼(칸) — 1이면 원래 줄, 작을수록 책상에 붙는다 */
+const SEAT_BACK = 1
+
+/**
+ * 책상 세트 의자·앉은 직원을 옮겨 그리는 칸 거리 [gx, gy] — 화면에서 책상 가운데 바로 위(= 모니터 바로 뒤)에 오게 한다.
+ * 의자 칸은 2칸 책상의 한쪽 끝이라 그대로 그리면 화면에서 모니터 옆으로 비껴 보인다. 목표 = 책상 가운데 + 의자 쪽 SEAT_BACK칸,
+ * 단 gx·gy 거리를 같게(화면 x가 같게) 잡는다. 세트가 아니면(책상 없음·의자 여럿) [0, 0].
+ * 그리기만 옮기고 칸·길·자리 배정·깊이 순서는 그대로 (12-08 이디자 재검수)
+ */
+export function seatNudgeOf(items: readonly GridItem[], chair: GridItem): [number, number] {
+  const desk = facingDeskOf(items, chair)
+  if (!desk || seatSetOf(items, chair.uid).length !== 2) return [0, 0]
+  const s = spotsOf(chair).find((p) => p.use === 'sit')!
+  const [fx, fy] = FACE_STEP[s.face]
+  const cells = cellsOf(desk)
+  const mid = (k: 'gx' | 'gy') => cells.reduce((a, c) => a + c[k], 0) / cells.length
+  // 의자 쪽 = −(보는 방향). 그 방향 성분을 gx·gy에 반씩 나눠 화면 x를 책상 가운데와 맞춘다
+  const k = -(fx + fy) * SEAT_BACK
+  return [mid('gx') + k - s.gx, mid('gy') + k - s.gy]
 }
 
 type SetPose = Pick<GridItem, 'itemId' | 'gx' | 'gy' | 'rot'>

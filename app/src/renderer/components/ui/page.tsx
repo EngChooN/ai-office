@@ -70,7 +70,8 @@ function Page({
         {actions && <div className="page-actions phone:w-full flex flex-wrap items-center gap-2">{actions}</div>}
       </header>
       {/* 묶음 탭 줄: 제목 아래, 머리와 달리 붙어 있지 않고 본문과 함께 지나간다. 탭이 없는 화면이면 NavTabs가 아무것도 그리지 않아 자리도 없다 */}
-      {tabs && <div className="page-tabs phone:hidden shrink-0 px-6 pb-2 empty:hidden">{tabs}</div>}
+      {/* 위 pt-2 + 머리 pb-2 = 설명 줄과 16, 아래 pb-2 + 본문 pt-2 = 본문과 16 (탭 없는 화면의 머리↔본문 간격과 같게) */}
+      {tabs && <div className="page-tabs phone:hidden shrink-0 px-6 pt-2 pb-2 empty:hidden">{tabs}</div>}
       {/* 맨 아래까지 내려도 마지막 카드가 창 끝에 붙지 않게 아래만 넉넉히 */}
       <div className={cn('phone:p-4 phone:pb-8 p-6 pt-2 pb-12', fill ? 'min-h-0 flex-1' : 'flex-[1_0_auto]', className)}>{children}</div>
     </div>

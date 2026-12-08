@@ -87,7 +87,7 @@ export function ReportDetail({ log, who, crumbDate, isPhoneOpen, onBack }: { log
       <DSec title={t('v3report.detail.full')} side={isLong ? t('v3report.detail.lines', { n: fmtNumber(lines) }) : undefined}>
         <Quote className="whitespace-normal">
           <div className={cn(isLong && !isOpen && 'line-clamp-3')}>
-            <Markdown className="selectable break-words">{text}</Markdown>
+            <Markdown doc className="selectable break-words">{text}</Markdown>
           </div>
           {isLong && (
             <MoreLink onClick={() => setIsOpen((v) => !v)} className="mt-1 block">

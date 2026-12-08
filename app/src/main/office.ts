@@ -676,6 +676,7 @@ export class Office extends EventEmitter<{
     try {
       const c = this.company()
       this.shop = db.migrateShopToGrid(c.level, legacyLevelOfXp(c.xp))
+      this.shop = db.migrateShopToTwoDir(c.level)
     } catch (e) {
       console.error('[office] migrateShopToGrid', e)
     }

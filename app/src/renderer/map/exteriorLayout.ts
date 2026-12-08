@@ -37,9 +37,11 @@ export function dioramaWorld(level: number) {
 /** 처음 배율과 거리 크기. 배율은 땅 판이 다 보이는 가장 큰 값 (실수 — 정수로 내리면 창 비율에 따라 건물이 크게·작게 튄다) */
 export function dioramaFit(level: number, hostW: number, hostH: number) {
   const { cv } = artExteriorBoard(level, 'day')
-  const scale = Math.min(hostW / (cv.w + MARGIN * 2), hostH / (cv.h + MARGIN * 2))
-  return { scale, ...dioramaWorld(level) }
+  return { scale: fitScale(cv, hostW, hostH), ...dioramaWorld(level) }
 }
+
+/** 판(w×h)과 둘레 여백이 화면에 다 보이는 배율 — 새 그림 동네(exteriorBlocks)도 같은 규칙 */
+export const fitScale = (frame: { w: number; h: number }, hostW: number, hostH: number) => Math.min(hostW / (frame.w + MARGIN * 2), hostH / (frame.h + MARGIN * 2))
 
 /** 화면 가운데가 보는 논리 px와 배율 */
 export interface DioramaCamera {
@@ -48,15 +50,15 @@ export interface DioramaCamera {
   zoom: number
 }
 
-/** 확대·축소 범위(처음 배율의 0.6~4배, 건물 안과 같다)를 지키고, 거리 밖(빈 곳)이 보이지 않게 맞춘다 */
+/** 확대·축소 범위(처음 배율의 0.6~4배, 건물 안과 같다)를 지키고, 거리 밖으로 너무 나가지 않게 맞춘다.
+ * 배율은 창을 덮으려고 키우지 않는다 — 세로로 긴 창에서 확 당겨졌다. 거리보다 넓은 쪽은 가운데에 두고 둘레는 바탕색 */
 export function clampCamera(cam: DioramaCamera, fit: number, W: number, H: number, hostW: number, hostH: number): DioramaCamera {
-  const cover = Math.max(hostW / W, hostH / H)
-  const zoom = Math.min(Math.max(cover, fit * 4), Math.max(cover, fit * 0.6, cam.zoom))
+  const zoom = Math.min(fit * 4, Math.max(fit * 0.6, cam.zoom))
   const halfW = hostW / 2 / zoom
   const halfH = hostH / 2 / zoom
-  const x = W <= halfW * 2 ? W / 2 : Math.min(W - halfW, Math.max(halfW, cam.x))
-  const y = H <= halfH * 2 ? H / 2 : Math.min(H - halfH, Math.max(halfH, cam.y))
-  return { x, y, zoom }
+  // 거리가 창보다 크면 거리 밖이 안 보이게, 작으면 거리가 창 밖으로 안 나가게 (처음 자리 구도는 그대로)
+  const within = (v: number, size: number, half: number) => Math.min(Math.max(half, size - half), Math.max(Math.min(half, size - half), v))
+  return { x: within(cam.x, W, halfW), y: within(cam.y, H, halfH), zoom }
 }
 
 /** 화면 점(sx, sy — 화면 왼쪽 위 기준)을 그 자리에 둔 채 배율만 바꾼다 */
@@ -113,5 +115,5 @@ export function toLogical(rect: { left: number; top: number; width: number; heig
 }
 
 /** 화면 px의 점이 내 사무실 위인가 (마우스 올림·누르기 공통) */
-export const isOnOffice = (layout: DioramaLayout, rect: { left: number; top: number; width: number; height: number }, clientX: number, clientY: number) =>
+export const isOnOffice = (layout: Pick<DioramaLayout, 'hit' | 'W' | 'H'>, rect: { left: number; top: number; width: number; height: number }, clientX: number, clientY: number) =>
   rect.width > 0 && rect.height > 0 && layout.hit(...toLogical(rect, clientX, clientY, layout.W, layout.H))

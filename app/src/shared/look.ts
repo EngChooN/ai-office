@@ -69,6 +69,7 @@ const LEGACY_PANTS = [0, 1, 2, 0, 1, 3, 0, 1]
 
 export function decodeLook(avatar: number): Look {
   const n = Math.abs(Math.trunc(avatar)) || 0
+  if (isChoiceAvatar(n)) return lookOfChoice(decodeChoice(n))
   if (n < LEGACY_AVATARS) {
     const p = n % 8
     return { hairStyle: Math.floor(n / 8) % 3, hairColor: p, skin: LEGACY_SKIN[p], top: 0, topColor: p, pants: LEGACY_PANTS[p], face: 0, head: 0 }
@@ -90,11 +91,68 @@ export function decodeLook(avatar: number): Look {
  */
 export function canonicalAvatar(avatar: number) {
   const n = Math.abs(Math.trunc(avatar)) || 0
-  return n < LEGACY_AVATARS ? n : LEGACY_AVATARS + ((n - LEGACY_AVATARS) % LOOK_SPACE)
+  return n < LEGACY_AVATARS || isChoiceAvatar(n) ? n : LEGACY_AVATARS + ((n - LEGACY_AVATARS) % LOOK_SPACE)
+}
+
+// ── PixelLab 생김새 (2026-12-08~) ──
+// 성별 + 그림 파츠 번호(머리·윗옷·하의·신발·모자) + 머리색·피부색. 파츠 번호가 어떤 그림인지는 shared/pixelLabLook.ts의 PL_SLOTS 순서.
+// 예전 번호 뒤 칸(CHOICE_BASE부터)에 담아, 예전 번호와 겹치지 않는다
+
+export interface Choice {
+  /** 0 여자 · 1 남자 */
+  gender: number
+  hair: number
+  hairColor: number
+  skin: number
+  top: number
+  bottoms: number
+  shoes: number
+  /** 0 없음 · 1 야구모자 · 2 비니 */
+  head: number
+  /** 옷 색 — 0 그림 원래 색 · n은 CLOTH_COLORS[n − 1] */
+  topColor: number
+  bottomsColor: number
+  shoesColor: number
+  headColor: number
+}
+
+/** 옷·신발·모자에 입힐 색 (검정·흰색·회색·남색·파랑·빨강·초록·노랑·갈색). 번호 상한(INT32) 때문에 원래 색 포함 10가지까지 */
+export const CLOTH_COLORS = ['#2a2a30', '#ecebe6', '#8c9098', '#2c3c6c', '#3f78d0', '#c4443a', '#4e9a5c', '#e6c040', '#7a5034'] as const
+
+// 옷 색은 맨 뒤(높은 자리)에 붙여 그 전에 만든 번호가 그대로 "원래 색"으로 읽힌다
+const CHOICE_RADIX: Record<keyof Choice, number> = { gender: 2, hair: 5, hairColor: HAIR_COLORS.length, skin: SKINS.length, top: 5, bottoms: 5, shoes: 3, head: 3, topColor: CLOTH_COLORS.length + 1, bottomsColor: CLOTH_COLORS.length + 1, shoesColor: CLOTH_COLORS.length + 1, headColor: CLOTH_COLORS.length + 1 }
+const CHOICE_KEYS = Object.keys(CHOICE_RADIX) as (keyof Choice)[]
+const CHOICE_SPACE = CHOICE_KEYS.reduce((n, k) => n * CHOICE_RADIX[k], 1)
+export const CHOICE_BASE = LEGACY_AVATARS + LOOK_SPACE
+export const isChoiceAvatar = (n: number) => n >= CHOICE_BASE && n < CHOICE_BASE + CHOICE_SPACE
+
+export function encodeChoice(c: Choice): number {
+  let code = 0
+  for (const k of [...CHOICE_KEYS].reverse()) code = code * CHOICE_RADIX[k] + (((c[k] % CHOICE_RADIX[k]) + CHOICE_RADIX[k]) % CHOICE_RADIX[k])
+  return CHOICE_BASE + code
+}
+
+export function decodeChoice(avatar: number): Choice {
+  let rest = avatar - CHOICE_BASE
+  const c = {} as Choice
+  for (const k of CHOICE_KEYS) {
+    c[k] = rest % CHOICE_RADIX[k]
+    rest = Math.floor(rest / CHOICE_RADIX[k])
+  }
+  return c
+}
+
+/** 부품 하나의 선택지 수 (성별마다 실제 그림 수는 PL_SLOTS — 남자 윗옷·하의는 4가지) */
+export const choiceOptions = (k: keyof Choice) => CHOICE_RADIX[k]
+
+/** 예전 그림(사진 불러오기 전 잠깐 보이는 그림 등)용 — 새 번호를 가까운 예전 생김새로 */
+function lookOfChoice(c: Choice): Look {
+  const hairStyle = c.gender === 0 ? [1, 3, 2, 3, 2][c.hair] : [0, 4, 6, 7, 5][c.hair]
+  return { hairStyle, hairColor: c.hairColor, skin: c.skin, top: 0, topColor: 0, pants: 0, face: 0, head: [0, 2, 3][c.head] }
 }
 
 /** canonicalAvatar가 돌려주는 값의 상한(미포함) */
-export const AVATAR_LIMIT = LEGACY_AVATARS + LOOK_SPACE
+export const AVATAR_LIMIT = CHOICE_BASE + CHOICE_SPACE
 
 export function encodeLook(look: Look): number {
   let code = 0

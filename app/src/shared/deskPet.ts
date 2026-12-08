@@ -33,7 +33,7 @@ export interface Rect {
   height: number;
 }
 
-/** 캐릭터 키(px) 설정 범위. 그림(renderer/deskPet/sprites, 여백 없이 60×94)을 이 높이로 늘려 그린다 */
+/** 캐릭터 키(px) 설정 범위. 그림(renderer/deskPet/sprites, 40×102)을 이 높이로 늘려 그린다 */
 export const PET_SIZE_RANGE = {
   min: 80,
   max: 160,
@@ -47,8 +47,8 @@ export const PET_OPACITY_RANGE = {
   step: 10,
   default: 100,
 } as const;
-/** 112px일 때 캐릭터 폭 (원본 그림 60×94) */
-const DEFAULT_CHAR_WIDTH = 72;
+/** 112px일 때 캐릭터 폭 (그림 40×102 → 112×40/102 반올림) */
+const DEFAULT_CHAR_WIDTH = 44;
 /** 말풍선 최대 폭 */
 export const BUBBLE_MAX = 240;
 /** 캐릭터 위 말풍선·배지 자리 */
@@ -89,13 +89,13 @@ export const petOpacity = (v: unknown) =>
 export type PetAlign = "left" | "right";
 
 export interface PetLayout {
-  /** 112px 기준 배율 (머리 위 도트 말풍선·반짝임·작업 점 크기와 위치) */
+  /** 112px 기준 배율 (머리 위 도트 말풍선·작업 점 크기와 위치) */
   scale: number;
   /** 캐릭터 그림 크기 */
   char: { width: number; height: number };
   /** 캐릭터 창 크기 */
   window: { width: number; height: number };
-  /** 캐릭터 옆 장식(배지·반짝임·작업 점)이 삐져나오는 폭 — 캐릭터와 창 옆 가장자리 사이 */
+  /** 캐릭터 옆 장식(배지·작업 점)이 삐져나오는 폭 — 캐릭터와 창 옆 가장자리 사이 */
   pad: number;
 }
 
@@ -103,7 +103,7 @@ export interface PetLayout {
 export function petLayout(size: number): PetLayout {
   const height = petSize(size);
   const scale = height / PET_SIZE_RANGE.default;
-  // 112px일 때 72px(지금까지 쓰던 폭)이 되게 112 기준 비율로 — 원본 비율(60/94)과 0.5% 차이
+  // 112px일 때 44px이 되게 112 기준 비율로 — 원본 비율(40/102)과 0.2% 차이
   const char = {
     width: Math.round((height * DEFAULT_CHAR_WIDTH) / PET_SIZE_RANGE.default),
     height,
@@ -646,6 +646,25 @@ export const petMotionVars = () => ({
   "--pet-alert-hop": `${PET_MOTION.alertHopMs}ms`,
   "--pet-alert-hops": String(PET_MOTION.alertHops),
 });
+
+/** 평소 동작 (docs/design-refresh/secretary-char/handoff.md, 대표 선택 A안): 표정이 '평소'일 때만 idle-0~7 그림을 차례로 바꿔 숨쉰다.
+ * 그동안 CSS 숨쉬기·따로 도는 깜빡임은 끈다 (겹치면 두 번 들썩인다). 깜빡임은 그림(idle-3·4) 안에 들어 있어
+ * 숨쉬기 바퀴를 blinkEvery 바퀴 지나면 깜빡이는 바퀴를 한 번 돈다. [그림 번호, ms] */
+export const PET_IDLE_ANIM = {
+  breathe: [[0, 400], [1, 400], [2, 400], [5, 400], [6, 400], [7, 400]],
+  blink: [[0, 400], [1, 400], [2, 300], [3, 120], [4, 120], [5, 300], [6, 400], [7, 400]],
+  /** 숨쉬기 바퀴를 몇 바퀴 돈 뒤 깜빡이는지 (최소·최대 — 사이에서 무작위) */
+  blinkEvery: [1, 2],
+} as const satisfies {
+  breathe: readonly (readonly [number, number])[];
+  blink: readonly (readonly [number, number])[];
+  blinkEvery: readonly [number, number];
+};
+/** 다음 깜빡임 전까지 숨쉬기 바퀴 수 (r: 0 이상 1 미만 난수) — 두세 바퀴에 한 번 깜빡인다 */
+export const idleBlinkGap = (r: number) => {
+  const [min, max] = PET_IDLE_ANIM.blinkEvery;
+  return min + Math.floor(r * (max - min + 1));
+};
 
 /** 다음 가끔 동작까지 기다릴 시간 (r: 0 이상 1 미만 난수) */
 export const nextIdleDelay = (r: number) =>

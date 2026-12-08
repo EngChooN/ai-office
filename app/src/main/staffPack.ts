@@ -3,7 +3,8 @@ import os from 'node:os'
 import path from 'node:path'
 import { t } from '../shared/i18n/index.ts'
 import type { TKey } from '../shared/i18n/dict/index.ts'
-import { encodeLook, randomLook } from '../shared/look.ts'
+import { encodeChoice } from '../shared/look.ts'
+import { randomChoice } from '../shared/pixelLabLook.ts'
 import {
   PACK_FORMAT,
   PACK_LIMITS,
@@ -79,7 +80,7 @@ export function hireMarket(office: Office, id: string, provider: unknown): PackR
   const entry: PackStaff = {
     name: t(`pack.market.${tpl.id}.name` as TKey),
     role: tpl.role,
-    avatar: encodeLook(randomLook(tpl.role)),
+    avatar: encodeChoice(randomChoice(tpl.role)),
     provider: fit.provider,
     model: fit.model,
     approvalMode: 'ask',

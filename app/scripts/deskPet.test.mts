@@ -30,6 +30,8 @@ import {
   petSkipQuestion,
   PET_QUESTION_LIMIT,
   petLayout,
+  PET_IDLE_ANIM,
+  idleBlinkGap,
   petOpacity,
   petSize,
   pickBubble,
@@ -359,19 +361,30 @@ test('크기·투명도 설정값은 범위·단계에 맞추고 잘못된 값�
   assert.equal(petOpacity(Number.NaN), 100)
 })
 
-test('크기: 80·112·160에서 그림·창·장식이 함께 커지고 비율이 원본(60×94)과 같다', () => {
+test('크기: 80·112·160에서 그림·창·장식이 함께 커지고 비율이 원본(40×102)과 같다', () => {
   const [s, m, l] = [80, 112, 160].map(petLayout)
-  assert.deepEqual(m.char, { width: 72, height: 112 })
+  assert.deepEqual(m.char, { width: 44, height: 112 })
   assert.equal(s.char.height, 80)
   assert.equal(l.char.height, 160)
   for (const x of [s, m, l]) {
-    assert.ok(Math.abs(x.char.width / x.char.height - 60 / 94) < 0.01)
+    assert.ok(Math.abs(x.char.width / x.char.height - 40 / 102) < 0.01)
     // 캐릭터와 장식이 창 안에, 창 높이는 캐릭터 + 말풍선 자리
     assert.ok(x.char.width + x.pad * 2 <= x.window.width)
     assert.equal(x.window.height, x.char.height + 128)
   }
   assert.ok(s.pad < m.pad && m.pad < l.pad)
   assert.ok(s.scale < 1 && l.scale > 1)
+})
+
+test('평소 동작: 숨쉬기 한 바퀴 2.4초, 깜빡이는 바퀴에만 감은 눈(3·4), 두세 바퀴에 한 번', () => {
+  const total = (c: readonly (readonly [number, number])[]) => c.reduce((a, [, ms]) => a + ms, 0)
+  assert.equal(total(PET_IDLE_ANIM.breathe), 2400)
+  assert.equal(PET_IDLE_ANIM.breathe[0][0], 0)
+  assert.equal(PET_IDLE_ANIM.blink[0][0], 0)
+  assert.ok(!PET_IDLE_ANIM.breathe.some(([n]) => n === 3 || n === 4))
+  assert.deepEqual(PET_IDLE_ANIM.blink.map(([n]) => n), [0, 1, 2, 3, 4, 5, 6, 7])
+  assert.equal(idleBlinkGap(0), 1)
+  assert.equal(idleBlinkGap(0.99), 2)
 })
 
 test('크기 바꾸기: 캐릭터가 선 쪽 가장자리·아래쪽을 지키고 화면 밖으로 나가지 않는다', () => {

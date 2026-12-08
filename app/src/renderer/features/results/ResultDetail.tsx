@@ -324,7 +324,7 @@ function ReportBody({ body }: { body: string }) {
   return (
     <div className="max-w-[720px] rounded-(--r-in) bg-(--surface-2) p-3 text-sm leading-[22px]">
       <div ref={ref} className={cn('[overflow-wrap:anywhere] [&_*]:leading-[22px]', !isOpen && 'line-clamp-3 [&_*]:my-0! [&_:is(h1,h2,h3,h4)]:text-[1em]!')}>
-        <Markdown className="text-sm">{body}</Markdown>
+        <Markdown doc className="text-sm">{body}</Markdown>
       </div>
       {(lines > 0 || isOpen) && (
         <button type="button" onClick={() => setIsOpen((v) => !v)} className="text-primary focus-ring rounded py-2 text-[13px] leading-5 font-semibold">

@@ -1,0 +1,1263 @@
+{
+ "size": 72,
+ "genders": {
+  "female": {
+   "slots": {
+    "bottoms": [
+     "bottoms-6",
+     "bottoms-8",
+     "bottoms-10",
+     "bottoms-12",
+     "bottoms-14"
+    ],
+    "shoes": [
+     "shoes-15",
+     "shoes-16",
+     "shoes-17"
+    ],
+    "top": [
+     "top-5",
+     "top-7",
+     "top-9",
+     "top-11",
+     "top-13"
+    ],
+    "hair": [
+     "hair-1",
+     "hair-2",
+     "hair-3",
+     "hair-4",
+     "hair-20"
+    ],
+    "head": [
+     "head-18",
+     "head-19"
+    ]
+   },
+   "layers": {
+    "base": {
+     "file": "female-base.png",
+     "name": "base",
+     "rows": {
+      "rot-SE": 0,
+      "rot-NE": 1,
+      "rot-SW": 2,
+      "rot-NW": 3,
+      "idle-SE": 4,
+      "idle-NE": 5,
+      "idle-SW": 6,
+      "idle-NW": 7,
+      "walk-SE": 8,
+      "walk-NE": 9,
+      "walk-SW": 10,
+      "walk-NW": 11,
+      "sit-SE": 12,
+      "sit-NE": 13,
+      "sit-SW": 14,
+      "sit-NW": 15
+     },
+     "frames": {
+      "rot-SE": 1,
+      "rot-NE": 1,
+      "rot-SW": 1,
+      "rot-NW": 1,
+      "idle-SE": 8,
+      "idle-NE": 8,
+      "idle-SW": 8,
+      "idle-NW": 8,
+      "walk-SE": 8,
+      "walk-NE": 8,
+      "walk-SW": 8,
+      "walk-NW": 8,
+      "sit-SE": 9,
+      "sit-NE": 9,
+      "sit-SW": 9,
+      "sit-NW": 9
+     }
+    },
+    "bottoms-6": {
+     "file": "female-bottoms-6.png",
+     "name": "dark navy knee-length office pencil skirt",
+     "rows": {
+      "rot-SE": 0,
+      "rot-NE": 1,
+      "rot-SW": 2,
+      "rot-NW": 3,
+      "idle-SE": 4,
+      "idle-NE": 5,
+      "walk-SE": 6,
+      "walk-NE": 7,
+      "sit-SE": 8,
+      "sit-NE": 9
+     },
+     "frames": {
+      "rot-SE": 1,
+      "rot-NE": 1,
+      "rot-SW": 1,
+      "rot-NW": 1,
+      "idle-SE": 8,
+      "idle-NE": 8,
+      "walk-SE": 8,
+      "walk-NE": 8,
+      "sit-SE": 9,
+      "sit-NE": 9
+     }
+    },
+    "bottoms-8": {
+     "file": "female-bottoms-8.png",
+     "name": "black fitted casual pants",
+     "rows": {
+      "rot-SE": 0,
+      "rot-NE": 1,
+      "rot-SW": 2,
+      "rot-NW": 3,
+      "idle-SE": 4,
+      "idle-NE": 5,
+      "walk-SE": 6,
+      "walk-NE": 7,
+      "sit-SE": 8,
+      "sit-NE": 9
+     },
+     "frames": {
+      "rot-SE": 1,
+      "rot-NE": 1,
+      "rot-SW": 1,
+      "rot-NW": 1,
+      "idle-SE": 8,
+      "idle-NE": 8,
+      "walk-SE": 8,
+      "walk-NE": 8,
+      "sit-SE": 9,
+      "sit-NE": 9
+     }
+    },
+    "bottoms-10": {
+     "file": "female-bottoms-10.png",
+     "name": "beige wide-leg office slacks",
+     "rows": {
+      "rot-SE": 0,
+      "rot-NE": 1,
+      "rot-SW": 2,
+      "rot-NW": 3,
+      "idle-SE": 4,
+      "idle-NE": 5,
+      "walk-SE": 6,
+      "walk-NE": 7,
+      "sit-SE": 8,
+      "sit-NE": 9
+     },
+     "frames": {
+      "rot-SE": 1,
+      "rot-NE": 1,
+      "rot-SW": 1,
+      "rot-NW": 1,
+      "idle-SE": 8,
+      "idle-NE": 8,
+      "walk-SE": 8,
+      "walk-NE": 8,
+      "sit-SE": 9,
+      "sit-NE": 9
+     }
+    },
+    "bottoms-12": {
+     "file": "female-bottoms-12.png",
+     "name": "white casual summer shorts",
+     "rows": {
+      "rot-SE": 0,
+      "rot-NE": 1,
+      "rot-SW": 2,
+      "rot-NW": 3,
+      "idle-SE": 4,
+      "idle-NE": 5,
+      "walk-SE": 6,
+      "walk-NE": 7,
+      "sit-SE": 8,
+      "sit-NE": 9
+     },
+     "frames": {
+      "rot-SE": 1,
+      "rot-NE": 1,
+      "rot-SW": 1,
+      "rot-NW": 1,
+      "idle-SE": 8,
+      "idle-NE": 8,
+      "walk-SE": 8,
+      "walk-NE": 8,
+      "sit-SE": 9,
+      "sit-NE": 9
+     }
+    },
+    "bottoms-14": {
+     "file": "female-bottoms-14.png",
+     "name": "black pleated midi skirt",
+     "rows": {
+      "rot-SE": 0,
+      "rot-NE": 1,
+      "rot-SW": 2,
+      "rot-NW": 3,
+      "idle-SE": 4,
+      "idle-NE": 5,
+      "walk-SE": 6,
+      "walk-NE": 7,
+      "sit-SE": 8,
+      "sit-NE": 9
+     },
+     "frames": {
+      "rot-SE": 1,
+      "rot-NE": 1,
+      "rot-SW": 1,
+      "rot-NW": 1,
+      "idle-SE": 8,
+      "idle-NE": 8,
+      "walk-SE": 8,
+      "walk-NE": 8,
+      "sit-SE": 9,
+      "sit-NE": 9
+     }
+    },
+    "shoes-15": {
+     "file": "female-shoes-15.png",
+     "name": "simple low-cut dark charcoal formal dress shoes covering only the feet",
+     "rows": {
+      "rot-SE": 0,
+      "rot-NE": 1,
+      "rot-SW": 2,
+      "rot-NW": 3,
+      "idle-SE": 4,
+      "idle-NE": 5,
+      "walk-SE": 6,
+      "walk-NE": 7,
+      "sit-SE": 8,
+      "sit-NE": 9
+     },
+     "frames": {
+      "rot-SE": 1,
+      "rot-NE": 1,
+      "rot-SW": 1,
+      "rot-NW": 1,
+      "idle-SE": 8,
+      "idle-NE": 8,
+      "walk-SE": 8,
+      "walk-NE": 8,
+      "sit-SE": 9,
+      "sit-NE": 9
+     }
+    },
+    "shoes-16": {
+     "file": "female-shoes-16.png",
+     "name": "simple low-cut dark brown penny loafers covering only the feet",
+     "rows": {
+      "rot-SE": 0,
+      "rot-NE": 1,
+      "rot-SW": 2,
+      "rot-NW": 3,
+      "idle-SE": 4,
+      "idle-NE": 5,
+      "walk-SE": 6,
+      "walk-NE": 7,
+      "sit-SE": 8,
+      "sit-NE": 9
+     },
+     "frames": {
+      "rot-SE": 1,
+      "rot-NE": 1,
+      "rot-SW": 1,
+      "rot-NW": 1,
+      "idle-SE": 8,
+      "idle-NE": 8,
+      "walk-SE": 8,
+      "walk-NE": 8,
+      "sit-SE": 9,
+      "sit-NE": 9
+     }
+    },
+    "shoes-17": {
+     "file": "female-shoes-17.png",
+     "name": "simple low-cut white sneakers with light grey soles covering only the feet",
+     "rows": {
+      "rot-SE": 0,
+      "rot-NE": 1,
+      "rot-SW": 2,
+      "rot-NW": 3,
+      "idle-SE": 4,
+      "idle-NE": 5,
+      "walk-SE": 6,
+      "walk-NE": 7,
+      "sit-SE": 8,
+      "sit-NE": 9
+     },
+     "frames": {
+      "rot-SE": 1,
+      "rot-NE": 1,
+      "rot-SW": 1,
+      "rot-NW": 1,
+      "idle-SE": 8,
+      "idle-NE": 8,
+      "walk-SE": 8,
+      "walk-NE": 8,
+      "sit-SE": 9,
+      "sit-NE": 9
+     }
+    },
+    "top-5": {
+     "file": "female-top-5.png",
+     "name": "fitted navy blue blazer jacket over a white blouse",
+     "rows": {
+      "rot-SE": 0,
+      "rot-NE": 1,
+      "rot-SW": 2,
+      "rot-NW": 3,
+      "idle-SE": 4,
+      "idle-NE": 5,
+      "walk-SE": 6,
+      "walk-NE": 7,
+      "sit-SE": 8,
+      "sit-NE": 9
+     },
+     "frames": {
+      "rot-SE": 1,
+      "rot-NE": 1,
+      "rot-SW": 1,
+      "rot-NW": 1,
+      "idle-SE": 8,
+      "idle-NE": 8,
+      "walk-SE": 8,
+      "walk-NE": 8,
+      "sit-SE": 9,
+      "sit-NE": 9
+     }
+    },
+    "top-7": {
+     "file": "female-top-7.png",
+     "name": "pastel mint oversized pullover hoodie",
+     "rows": {
+      "rot-SE": 0,
+      "rot-NE": 1,
+      "rot-SW": 2,
+      "rot-NW": 3,
+      "idle-SE": 4,
+      "idle-NE": 5,
+      "walk-SE": 6,
+      "walk-NE": 7,
+      "sit-SE": 8,
+      "sit-NE": 9
+     },
+     "frames": {
+      "rot-SE": 1,
+      "rot-NE": 1,
+      "rot-SW": 1,
+      "rot-NW": 1,
+      "idle-SE": 8,
+      "idle-NE": 8,
+      "walk-SE": 8,
+      "walk-NE": 8,
+      "sit-SE": 9,
+      "sit-NE": 9
+     }
+    },
+    "top-9": {
+     "file": "female-top-9.png",
+     "name": "cream knit cardigan buttoned over a white top",
+     "rows": {
+      "rot-SE": 0,
+      "rot-NE": 1,
+      "rot-SW": 2,
+      "rot-NW": 3,
+      "idle-SE": 4,
+      "idle-NE": 5,
+      "walk-SE": 6,
+      "walk-NE": 7,
+      "sit-SE": 8,
+      "sit-NE": 9
+     },
+     "frames": {
+      "rot-SE": 1,
+      "rot-NE": 1,
+      "rot-SW": 1,
+      "rot-NW": 1,
+      "idle-SE": 8,
+      "idle-NE": 8,
+      "walk-SE": 8,
+      "walk-NE": 8,
+      "sit-SE": 9,
+      "sit-NE": 9
+     }
+    },
+    "top-11": {
+     "file": "female-top-11.png",
+     "name": "coral pink tropical Hawaiian aloha shirt",
+     "rows": {
+      "rot-SE": 0,
+      "rot-NE": 1,
+      "rot-SW": 2,
+      "rot-NW": 3,
+      "idle-SE": 4,
+      "idle-NE": 5,
+      "walk-SE": 6,
+      "walk-NE": 7,
+      "sit-SE": 8,
+      "sit-NE": 9
+     },
+     "frames": {
+      "rot-SE": 1,
+      "rot-NE": 1,
+      "rot-SW": 1,
+      "rot-NW": 1,
+      "idle-SE": 8,
+      "idle-NE": 8,
+      "walk-SE": 8,
+      "walk-NE": 8,
+      "sit-SE": 9,
+      "sit-NE": 9
+     }
+    },
+    "top-13": {
+     "file": "female-top-13.png",
+     "name": "sky blue ruffled office blouse",
+     "rows": {
+      "rot-SE": 0,
+      "rot-NE": 1,
+      "rot-SW": 2,
+      "rot-NW": 3,
+      "idle-SE": 4,
+      "idle-NE": 5,
+      "walk-SE": 6,
+      "walk-NE": 7,
+      "sit-SE": 8,
+      "sit-NE": 9
+     },
+     "frames": {
+      "rot-SE": 1,
+      "rot-NE": 1,
+      "rot-SW": 1,
+      "rot-NW": 1,
+      "idle-SE": 8,
+      "idle-NE": 8,
+      "walk-SE": 8,
+      "walk-NE": 8,
+      "sit-SE": 9,
+      "sit-NE": 9
+     }
+    },
+    "hair-1": {
+     "file": "female-hair-1.png",
+     "name": "long wavy dark brown hair",
+     "rows": {
+      "rot-SE": 0,
+      "rot-NE": 1,
+      "rot-SW": 2,
+      "rot-NW": 3,
+      "idle-SE": 4,
+      "idle-NE": 5,
+      "walk-SE": 6,
+      "walk-NE": 7,
+      "sit-SE": 8,
+      "sit-NE": 9
+     },
+     "frames": {
+      "rot-SE": 1,
+      "rot-NE": 1,
+      "rot-SW": 1,
+      "rot-NW": 1,
+      "idle-SE": 8,
+      "idle-NE": 8,
+      "walk-SE": 8,
+      "walk-NE": 8,
+      "sit-SE": 9,
+      "sit-NE": 9
+     }
+    },
+    "hair-2": {
+     "file": "female-hair-2.png",
+     "name": "neat high ponytail in brown hair",
+     "rows": {
+      "rot-SE": 0,
+      "rot-NE": 1,
+      "rot-SW": 2,
+      "rot-NW": 3,
+      "idle-SE": 4,
+      "idle-NE": 5,
+      "walk-SE": 6,
+      "walk-NE": 7,
+      "sit-SE": 8,
+      "sit-NE": 9
+     },
+     "frames": {
+      "rot-SE": 1,
+      "rot-NE": 1,
+      "rot-SW": 1,
+      "rot-NW": 1,
+      "idle-SE": 8,
+      "idle-NE": 8,
+      "walk-SE": 8,
+      "walk-NE": 8,
+      "sit-SE": 9,
+      "sit-NE": 9
+     }
+    },
+    "hair-3": {
+     "file": "female-hair-3.png",
+     "name": "shoulder-length layered black hair with light bangs",
+     "rows": {
+      "rot-SE": 0,
+      "rot-NE": 1,
+      "rot-SW": 2,
+      "rot-NW": 3,
+      "idle-SE": 4,
+      "idle-NE": 5,
+      "walk-SE": 6,
+      "walk-NE": 7,
+      "sit-SE": 8,
+      "sit-NE": 9
+     },
+     "frames": {
+      "rot-SE": 1,
+      "rot-NE": 1,
+      "rot-SW": 1,
+      "rot-NW": 1,
+      "idle-SE": 8,
+      "idle-NE": 8,
+      "walk-SE": 8,
+      "walk-NE": 8,
+      "sit-SE": 9,
+      "sit-NE": 9
+     }
+    },
+    "hair-4": {
+     "file": "female-hair-4.png",
+     "name": "neat low bun hairstyle in dark brown hair",
+     "rows": {
+      "rot-SE": 0,
+      "rot-NE": 1,
+      "rot-SW": 2,
+      "rot-NW": 3,
+      "idle-SE": 4,
+      "idle-NE": 5,
+      "walk-SE": 6,
+      "walk-NE": 7,
+      "sit-SE": 8,
+      "sit-NE": 9
+     },
+     "frames": {
+      "rot-SE": 1,
+      "rot-NE": 1,
+      "rot-SW": 1,
+      "rot-NW": 1,
+      "idle-SE": 8,
+      "idle-NE": 8,
+      "walk-SE": 8,
+      "walk-NE": 8,
+      "sit-SE": 9,
+      "sit-NE": 9
+     }
+    },
+    "hair-20": {
+     "file": "female-hair-20.png",
+     "name": "chin-length straight brown bob hair",
+     "rows": {
+      "rot-SE": 0,
+      "rot-NE": 1,
+      "rot-SW": 2,
+      "rot-NW": 3,
+      "idle-SE": 4,
+      "idle-NE": 5,
+      "walk-SE": 6,
+      "walk-NE": 7,
+      "sit-SE": 8,
+      "sit-NE": 9
+     },
+     "frames": {
+      "rot-SE": 1,
+      "rot-NE": 1,
+      "rot-SW": 1,
+      "rot-NW": 1,
+      "idle-SE": 8,
+      "idle-NE": 8,
+      "walk-SE": 8,
+      "walk-NE": 8,
+      "sit-SE": 9,
+      "sit-NE": 9
+     }
+    },
+    "head-18": {
+     "file": "female-head-18.png",
+     "name": "classic navy blue baseball cap worn on head",
+     "rows": {
+      "rot-SE": 0,
+      "rot-NE": 1,
+      "rot-SW": 2,
+      "rot-NW": 3,
+      "idle-SE": 4,
+      "idle-NE": 5,
+      "walk-SE": 6,
+      "walk-NE": 7,
+      "sit-SE": 8,
+      "sit-NE": 9
+     },
+     "frames": {
+      "rot-SE": 1,
+      "rot-NE": 1,
+      "rot-SW": 1,
+      "rot-NW": 1,
+      "idle-SE": 8,
+      "idle-NE": 8,
+      "walk-SE": 8,
+      "walk-NE": 8,
+      "sit-SE": 9,
+      "sit-NE": 9
+     }
+    },
+    "head-19": {
+     "file": "female-head-19.png",
+     "name": "fitted dark charcoal knit beanie hat worn on head",
+     "rows": {
+      "rot-SE": 0,
+      "rot-NE": 1,
+      "rot-SW": 2,
+      "rot-NW": 3,
+      "idle-SE": 4,
+      "idle-NE": 5,
+      "walk-SE": 6,
+      "walk-NE": 7,
+      "sit-SE": 8,
+      "sit-NE": 9
+     },
+     "frames": {
+      "rot-SE": 1,
+      "rot-NE": 1,
+      "rot-SW": 1,
+      "rot-NW": 1,
+      "idle-SE": 8,
+      "idle-NE": 8,
+      "walk-SE": 8,
+      "walk-NE": 8,
+      "sit-SE": 9,
+      "sit-NE": 9
+     }
+    }
+   }
+  },
+  "male": {
+   "slots": {
+    "bottoms": [
+     "bottoms-8",
+     "bottoms-10",
+     "bottoms-12",
+     "bottoms-14"
+    ],
+    "shoes": [
+     "shoes-6",
+     "shoes-17",
+     "shoes-18"
+    ],
+    "top": [
+     "top-7",
+     "top-9",
+     "top-11",
+     "top-13"
+    ],
+    "hair": [
+     "hair-1",
+     "hair-2",
+     "hair-3",
+     "hair-4",
+     "hair-5"
+    ],
+    "head": [
+     "head-19",
+     "head-20"
+    ]
+   },
+   "layers": {
+    "base": {
+     "file": "male-base.png",
+     "name": "base",
+     "rows": {
+      "rot-SE": 0,
+      "rot-NE": 1,
+      "rot-SW": 2,
+      "rot-NW": 3,
+      "idle-SE": 4,
+      "idle-NE": 5,
+      "idle-SW": 6,
+      "idle-NW": 7,
+      "walk-SE": 8,
+      "walk-NE": 9,
+      "walk-SW": 10,
+      "walk-NW": 11,
+      "sit-SE": 12,
+      "sit-NE": 13,
+      "sit-SW": 14,
+      "sit-NW": 15
+     },
+     "frames": {
+      "rot-SE": 1,
+      "rot-NE": 1,
+      "rot-SW": 1,
+      "rot-NW": 1,
+      "idle-SE": 8,
+      "idle-NE": 8,
+      "idle-SW": 8,
+      "idle-NW": 8,
+      "walk-SE": 8,
+      "walk-NE": 8,
+      "walk-SW": 8,
+      "walk-NW": 8,
+      "sit-SE": 9,
+      "sit-NE": 9,
+      "sit-SW": 9,
+      "sit-NW": 9
+     }
+    },
+    "bottoms-8": {
+     "file": "male-bottoms-8.png",
+     "name": "navy blue tailored suit trousers",
+     "rows": {
+      "rot-SE": 0,
+      "rot-NE": 1,
+      "rot-SW": 2,
+      "rot-NW": 3,
+      "idle-SE": 4,
+      "idle-NE": 5,
+      "walk-SE": 6,
+      "walk-NE": 7,
+      "sit-SE": 8,
+      "sit-NE": 9
+     },
+     "frames": {
+      "rot-SE": 1,
+      "rot-NE": 1,
+      "rot-SW": 1,
+      "rot-NW": 1,
+      "idle-SE": 8,
+      "idle-NE": 8,
+      "walk-SE": 8,
+      "walk-NE": 8,
+      "sit-SE": 9,
+      "sit-NE": 9
+     }
+    },
+    "bottoms-10": {
+     "file": "male-bottoms-10.png",
+     "name": "dark charcoal casual jogger pants",
+     "rows": {
+      "rot-SE": 0,
+      "rot-NE": 1,
+      "rot-SW": 2,
+      "rot-NW": 3,
+      "idle-SE": 4,
+      "idle-NE": 5,
+      "walk-SE": 6,
+      "walk-NE": 7,
+      "sit-SE": 8,
+      "sit-NE": 9
+     },
+     "frames": {
+      "rot-SE": 1,
+      "rot-NE": 1,
+      "rot-SW": 1,
+      "rot-NW": 1,
+      "idle-SE": 8,
+      "idle-NE": 8,
+      "walk-SE": 8,
+      "walk-NE": 8,
+      "sit-SE": 9,
+      "sit-NE": 9
+     }
+    },
+    "bottoms-12": {
+     "file": "male-bottoms-12.png",
+     "name": "navy blue chino pants",
+     "rows": {
+      "rot-SE": 0,
+      "rot-NE": 1,
+      "rot-SW": 2,
+      "rot-NW": 3,
+      "idle-SE": 4,
+      "idle-NE": 5,
+      "walk-SE": 6,
+      "walk-NE": 7,
+      "sit-SE": 8,
+      "sit-NE": 9
+     },
+     "frames": {
+      "rot-SE": 1,
+      "rot-NE": 1,
+      "rot-SW": 1,
+      "rot-NW": 1,
+      "idle-SE": 8,
+      "idle-NE": 8,
+      "walk-SE": 8,
+      "walk-NE": 8,
+      "sit-SE": 9,
+      "sit-NE": 9
+     }
+    },
+    "bottoms-14": {
+     "file": "male-bottoms-14.png",
+     "name": "khaki casual chino shorts",
+     "rows": {
+      "rot-SE": 0,
+      "rot-NE": 1,
+      "rot-SW": 2,
+      "rot-NW": 3,
+      "idle-SE": 4,
+      "idle-NE": 5,
+      "walk-SE": 6,
+      "walk-NE": 7,
+      "sit-SE": 8,
+      "sit-NE": 9
+     },
+     "frames": {
+      "rot-SE": 1,
+      "rot-NE": 1,
+      "rot-SW": 1,
+      "rot-NW": 1,
+      "idle-SE": 8,
+      "idle-NE": 8,
+      "walk-SE": 8,
+      "walk-NE": 8,
+      "sit-SE": 9,
+      "sit-NE": 9
+     }
+    },
+    "bottoms-16": {
+     "file": "male-bottoms-16.png",
+     "name": "dark indigo straight denim jeans",
+     "rows": {
+      "rot-SE": 0,
+      "rot-NE": 1,
+      "rot-SW": 2,
+      "rot-NW": 3,
+      "sit-SE": 4,
+      "sit-NE": 5
+     },
+     "frames": {
+      "rot-SE": 1,
+      "rot-NE": 1,
+      "rot-SW": 1,
+      "rot-NW": 1,
+      "sit-SE": 9,
+      "sit-NE": 9
+     }
+    },
+    "shoes-6": {
+     "file": "male-shoes-6.png",
+     "name": "clean white casual sneakers",
+     "rows": {
+      "rot-SE": 0,
+      "rot-NE": 1,
+      "rot-SW": 2,
+      "rot-NW": 3,
+      "idle-SE": 4,
+      "idle-NE": 5,
+      "walk-SE": 6,
+      "walk-NE": 7,
+      "sit-SE": 8,
+      "sit-NE": 9
+     },
+     "frames": {
+      "rot-SE": 1,
+      "rot-NE": 1,
+      "rot-SW": 1,
+      "rot-NW": 1,
+      "idle-SE": 8,
+      "idle-NE": 8,
+      "walk-SE": 8,
+      "walk-NE": 8,
+      "sit-SE": 9,
+      "sit-NE": 9
+     }
+    },
+    "shoes-17": {
+     "file": "male-shoes-17.png",
+     "name": "simple low-cut dark charcoal formal dress shoes covering only the feet",
+     "rows": {
+      "rot-SE": 0,
+      "rot-NE": 1,
+      "rot-SW": 2,
+      "rot-NW": 3,
+      "idle-SE": 4,
+      "idle-NE": 5,
+      "walk-SE": 6,
+      "walk-NE": 7,
+      "sit-SE": 8,
+      "sit-NE": 9
+     },
+     "frames": {
+      "rot-SE": 1,
+      "rot-NE": 1,
+      "rot-SW": 1,
+      "rot-NW": 1,
+      "idle-SE": 8,
+      "idle-NE": 8,
+      "walk-SE": 8,
+      "walk-NE": 8,
+      "sit-SE": 9,
+      "sit-NE": 9
+     }
+    },
+    "shoes-18": {
+     "file": "male-shoes-18.png",
+     "name": "simple low-cut dark brown penny loafers covering only the feet",
+     "rows": {
+      "rot-SE": 0,
+      "rot-NE": 1,
+      "rot-SW": 2,
+      "rot-NW": 3,
+      "idle-SE": 4,
+      "idle-NE": 5,
+      "walk-SE": 6,
+      "walk-NE": 7,
+      "sit-SE": 8,
+      "sit-NE": 9
+     },
+     "frames": {
+      "rot-SE": 1,
+      "rot-NE": 1,
+      "rot-SW": 1,
+      "rot-NW": 1,
+      "idle-SE": 8,
+      "idle-NE": 8,
+      "walk-SE": 8,
+      "walk-NE": 8,
+      "sit-SE": 9,
+      "sit-NE": 9
+     }
+    },
+    "top-7": {
+     "file": "male-top-7.png",
+     "name": "navy blue business suit jacket with white dress shirt and red tie",
+     "rows": {
+      "rot-SE": 0,
+      "rot-NE": 1,
+      "rot-SW": 2,
+      "rot-NW": 3,
+      "idle-SE": 4,
+      "idle-NE": 5,
+      "walk-SE": 6,
+      "walk-NE": 7,
+      "sit-SE": 8,
+      "sit-NE": 9
+     },
+     "frames": {
+      "rot-SE": 1,
+      "rot-NE": 1,
+      "rot-SW": 1,
+      "rot-NW": 1,
+      "idle-SE": 8,
+      "idle-NE": 8,
+      "walk-SE": 8,
+      "walk-NE": 8,
+      "sit-SE": 9,
+      "sit-NE": 9
+     }
+    },
+    "top-9": {
+     "file": "male-top-9.png",
+     "name": "oversized light grey pullover hoodie",
+     "rows": {
+      "rot-SE": 0,
+      "rot-NE": 1,
+      "rot-SW": 2,
+      "rot-NW": 3,
+      "idle-SE": 4,
+      "idle-NE": 5,
+      "walk-SE": 6,
+      "walk-NE": 7,
+      "sit-SE": 8,
+      "sit-NE": 9
+     },
+     "frames": {
+      "rot-SE": 1,
+      "rot-NE": 1,
+      "rot-SW": 1,
+      "rot-NW": 1,
+      "idle-SE": 8,
+      "idle-NE": 8,
+      "walk-SE": 8,
+      "walk-NE": 8,
+      "sit-SE": 9,
+      "sit-NE": 9
+     }
+    },
+    "top-11": {
+     "file": "male-top-11.png",
+     "name": "beige knit sweater layered over a white collared shirt",
+     "rows": {
+      "rot-SE": 0,
+      "rot-NE": 1,
+      "rot-SW": 2,
+      "rot-NW": 3,
+      "idle-SE": 4,
+      "idle-NE": 5,
+      "walk-SE": 6,
+      "walk-NE": 7,
+      "sit-SE": 8,
+      "sit-NE": 9
+     },
+     "frames": {
+      "rot-SE": 1,
+      "rot-NE": 1,
+      "rot-SW": 1,
+      "rot-NW": 1,
+      "idle-SE": 8,
+      "idle-NE": 8,
+      "walk-SE": 8,
+      "walk-NE": 8,
+      "sit-SE": 9,
+      "sit-NE": 9
+     }
+    },
+    "top-13": {
+     "file": "male-top-13.png",
+     "name": "bright blue tropical Hawaiian aloha shirt with subtle palm leaf pattern",
+     "rows": {
+      "rot-SE": 0,
+      "rot-NE": 1,
+      "rot-SW": 2,
+      "rot-NW": 3,
+      "idle-SE": 4,
+      "idle-NE": 5,
+      "walk-SE": 6,
+      "walk-NE": 7,
+      "sit-SE": 8,
+      "sit-NE": 9
+     },
+     "frames": {
+      "rot-SE": 1,
+      "rot-NE": 1,
+      "rot-SW": 1,
+      "rot-NW": 1,
+      "idle-SE": 8,
+      "idle-NE": 8,
+      "walk-SE": 8,
+      "walk-NE": 8,
+      "sit-SE": 9,
+      "sit-NE": 9
+     }
+    },
+    "top-15": {
+     "file": "male-top-15.png",
+     "name": "light blue button-up oxford dress shirt with rolled sleeves",
+     "rows": {
+      "rot-SE": 0,
+      "rot-NE": 1,
+      "rot-SW": 2,
+      "rot-NW": 3,
+      "idle-SE": 4,
+      "idle-NE": 5,
+      "sit-SE": 6,
+      "sit-NE": 7
+     },
+     "frames": {
+      "rot-SE": 1,
+      "rot-NE": 1,
+      "rot-SW": 1,
+      "rot-NW": 1,
+      "idle-SE": 8,
+      "idle-NE": 8,
+      "sit-SE": 9,
+      "sit-NE": 9
+     }
+    },
+    "hair-1": {
+     "file": "male-hair-1.png",
+     "name": "neat side-swept short brown hair",
+     "rows": {
+      "rot-SE": 0,
+      "rot-NE": 1,
+      "rot-SW": 2,
+      "rot-NW": 3,
+      "idle-SE": 4,
+      "idle-NE": 5,
+      "walk-SE": 6,
+      "walk-NE": 7,
+      "sit-SE": 8,
+      "sit-NE": 9
+     },
+     "frames": {
+      "rot-SE": 1,
+      "rot-NE": 1,
+      "rot-SW": 1,
+      "rot-NW": 1,
+      "idle-SE": 8,
+      "idle-NE": 8,
+      "walk-SE": 8,
+      "walk-NE": 8,
+      "sit-SE": 9,
+      "sit-NE": 9
+     }
+    },
+    "hair-2": {
+     "file": "male-hair-2.png",
+     "name": "messy textured dark brown hair with soft bangs",
+     "rows": {
+      "rot-SE": 0,
+      "rot-NE": 1,
+      "rot-SW": 2,
+      "rot-NW": 3,
+      "idle-SE": 4,
+      "idle-NE": 5,
+      "walk-SE": 6,
+      "walk-NE": 7,
+      "sit-SE": 8,
+      "sit-NE": 9
+     },
+     "frames": {
+      "rot-SE": 1,
+      "rot-NE": 1,
+      "rot-SW": 1,
+      "rot-NW": 1,
+      "idle-SE": 8,
+      "idle-NE": 8,
+      "walk-SE": 8,
+      "walk-NE": 8,
+      "sit-SE": 9,
+      "sit-NE": 9
+     }
+    },
+    "hair-3": {
+     "file": "male-hair-3.png",
+     "name": "neat middle-parted wavy black hair",
+     "rows": {
+      "rot-SE": 0,
+      "rot-NE": 1,
+      "rot-SW": 2,
+      "rot-NW": 3,
+      "idle-SE": 4,
+      "idle-NE": 5,
+      "walk-SE": 6,
+      "walk-NE": 7,
+      "sit-SE": 8,
+      "sit-NE": 9
+     },
+     "frames": {
+      "rot-SE": 1,
+      "rot-NE": 1,
+      "rot-SW": 1,
+      "rot-NW": 1,
+      "idle-SE": 8,
+      "idle-NE": 8,
+      "walk-SE": 8,
+      "walk-NE": 8,
+      "sit-SE": 9,
+      "sit-NE": 9
+     }
+    },
+    "hair-4": {
+     "file": "male-hair-4.png",
+     "name": "short cropped black hair",
+     "rows": {
+      "rot-SE": 0,
+      "rot-NE": 1,
+      "rot-SW": 2,
+      "rot-NW": 3,
+      "idle-SE": 4,
+      "idle-NE": 5,
+      "walk-SE": 6,
+      "walk-NE": 7,
+      "sit-SE": 8,
+      "sit-NE": 9
+     },
+     "frames": {
+      "rot-SE": 1,
+      "rot-NE": 1,
+      "rot-SW": 1,
+      "rot-NW": 1,
+      "idle-SE": 8,
+      "idle-NE": 8,
+      "walk-SE": 8,
+      "walk-NE": 8,
+      "sit-SE": 9,
+      "sit-NE": 9
+     }
+    },
+    "hair-5": {
+     "file": "male-hair-5.png",
+     "name": "slicked-back neat dark brown hair",
+     "rows": {
+      "rot-SE": 0,
+      "rot-NE": 1,
+      "rot-SW": 2,
+      "rot-NW": 3,
+      "idle-SE": 4,
+      "idle-NE": 5,
+      "walk-SE": 6,
+      "walk-NE": 7,
+      "sit-SE": 8,
+      "sit-NE": 9
+     },
+     "frames": {
+      "rot-SE": 1,
+      "rot-NE": 1,
+      "rot-SW": 1,
+      "rot-NW": 1,
+      "idle-SE": 8,
+      "idle-NE": 8,
+      "walk-SE": 8,
+      "walk-NE": 8,
+      "sit-SE": 9,
+      "sit-NE": 9
+     }
+    },
+    "head-19": {
+     "file": "male-head-19.png",
+     "name": "classic navy blue baseball cap worn on head",
+     "rows": {
+      "rot-SE": 0,
+      "rot-NE": 1,
+      "rot-SW": 2,
+      "rot-NW": 3,
+      "idle-SE": 4,
+      "idle-NE": 5,
+      "walk-SE": 6,
+      "walk-NE": 7,
+      "sit-SE": 8,
+      "sit-NE": 9
+     },
+     "frames": {
+      "rot-SE": 1,
+      "rot-NE": 1,
+      "rot-SW": 1,
+      "rot-NW": 1,
+      "idle-SE": 8,
+      "idle-NE": 8,
+      "walk-SE": 8,
+      "walk-NE": 8,
+      "sit-SE": 9,
+      "sit-NE": 9
+     }
+    },
+    "head-20": {
+     "file": "male-head-20.png",
+     "name": "fitted dark charcoal knit beanie hat worn on head",
+     "rows": {
+      "rot-SE": 0,
+      "rot-NE": 1,
+      "rot-SW": 2,
+      "rot-NW": 3,
+      "idle-SE": 4,
+      "idle-NE": 5,
+      "walk-SE": 6,
+      "walk-NE": 7,
+      "sit-SE": 8,
+      "sit-NE": 9
+     },
+     "frames": {
+      "rot-SE": 1,
+      "rot-NE": 1,
+      "rot-SW": 1,
+      "rot-NW": 1,
+      "idle-SE": 8,
+      "idle-NE": 8,
+      "walk-SE": 8,
+      "walk-NE": 8,
+      "sit-SE": 9,
+      "sit-NE": 9
+     }
+    }
+   }
+  }
+ }
+}

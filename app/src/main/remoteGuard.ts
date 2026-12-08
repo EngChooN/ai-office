@@ -1,6 +1,6 @@
 import os from 'node:os'
 import path from 'node:path'
-import { UI_MODES } from '../shared/uiTheme.ts'
+import { UI_MODES, UI_SKINS } from '../shared/uiTheme.ts'
 import { AUTO_TODAY_UNTIL, todayUntilEndsAt } from '../shared/autoApprove.ts'
 
 // 원격(휴대폰) 호출 중 S 분류(PC 파일·명령에 영향)의 인자 제한 — v2의 허용 필드(V2_FIELDS)가 위험 필드를 뺀 뒤, 빠진 값을 안전한 값으로 채운다
@@ -39,6 +39,7 @@ export function restrictRemoteArgs(method: string, args: unknown[], ctx: RemoteG
 function dropBadUi(patch: Record<string, unknown>) {
   const out = { ...patch }
   if (Object.hasOwn(out, 'uiMode') && !(UI_MODES as unknown[]).includes(out.uiMode)) delete out.uiMode
+  if (Object.hasOwn(out, 'uiSkin') && !(UI_SKINS as unknown[]).includes(out.uiSkin)) delete out.uiSkin
   delete out.uiTheme
   return out
 }
@@ -75,7 +76,7 @@ export const isRemoteManualScopeAllowed = (scope: string, previousScope?: string
 export const isRemoteManualDeleteAllowed = (scope: string) => scope === 'project'
 
 /** 원격(휴대폰)에서 바꿀 수 없는 설정 필드 — v2 허용 필드와 비서 카드 실행이 같이 쓴다 */
-// 화면 모드(uiMode)는 휴대폰에서도 바꾼다 — PC 설정 하나를 같이 쓴다(폰에서 바꾸면 PC 화면도 바뀐다)
+// 화면 모드(uiMode)·화면 테마(uiSkin)는 휴대폰에서도 바꾼다 — PC 설정 하나를 같이 쓴다(폰에서 바꾸면 PC 화면도 바뀐다)
 // 로그인 시 자동 실행·메뉴 막대는 PC 앱 자체 설정이라 PC에서만
 export const REMOTE_BLOCKED_SETTINGS = ['isStaffCaptureOn', 'sharedBrowserLogin', 'isDeskPetOn', 'deskPetSize', 'deskPetOpacity', 'defaultCwd', 'isTrayOn', 'launchAtLogin'] as const
 

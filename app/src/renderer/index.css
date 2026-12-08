@@ -619,8 +619,7 @@ html[data-pcchip] .pc-header .pc-header-avatars { display: none; }
 .glass.glass-strong::before { background: var(--glass-bg-strong); }
 /* 떨어진 작은 유리 버튼(머리 막대 버튼 등): 그림자를 작게 */
 .glass.glass-btn::after { box-shadow: var(--glass-edge); }
-.gsel { background: var(--glass-sel); box-shadow: var(--glass-sel-edge); }
-/* 떠 있는 층의 주 버튼 = 파랑을 입힌 유리. 카드·창 안 주 버튼은 꽉 찬 파랑 그대로 */
+.gsel { background: var(--glass-sel); box-shadow: var(--glass-sel-edge); }/* 떠 있는 층의 주 버튼 = 파랑을 입힌 유리. 카드·창 안 주 버튼은 꽉 찬 파랑 그대로 */
 .glass-primary {
   color: #fff;
   background: var(--glass-primary-bg);

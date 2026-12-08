@@ -4,7 +4,7 @@
 // 요약이 세 번째 칸에 없을 때는 머리(폰은 직원 칸 머리)의 [상세·오늘]로 띄운다.
 // 건물 밖(외관)은 안내 상자 + [다음 확장 보기][들어가기], 꾸미기는 목록 자리를 서랍이 대신한다(폰은 아래 판).
 // 지도를 못 그리면 지도 칸만 덮개 + [다시 시도], 직원 목록은 그대로 쓴다
-import { useEffect, useMemo, useRef, useState, type MouseEvent, type PointerEvent, type RefObject } from 'react'
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type MouseEvent, type PointerEvent, type RefObject } from 'react'
 import { ChevronLeftIcon, LockIcon, MaximizeIcon, MinusIcon, PanelRightIcon, PencilIcon, PlusIcon, RotateCcwIcon, UserPlusIcon, UsersIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { PopMenu } from '@/components/pop-menu'
@@ -17,8 +17,12 @@ import { IS_REMOTE_SCREEN, IS_TOUCH } from '@/shell'
 import { useOffice, useViewLevel, viewLevelOf } from '@/store'
 import { buildFloors, LEVEL_TABLE, MAX_LEVEL, officeOf, staffFloor } from '@shared/officeLevel'
 import { COMPANY_LEVELS, isMeetingLive } from '@shared/types'
-import { dioramaFit, dioramaLayout, dioramaWorld, clampCamera, isOnOffice, zoomCameraAt, type DioramaCamera } from './exteriorLayout'
+import { dioramaLayout, dioramaWorld, clampCamera, fitScale, isOnOffice, zoomCameraAt, type DioramaCamera } from './exteriorLayout'
+import { blockLayout } from './exteriorBlocks'
+import { isOfficeArtReady, subscribeOfficeArt } from './iso/officeSprite'
+import { toCanvas } from './iso/isoArt'
 import { DioramaStreet, drawDioramaDoorGlow, paintDiorama } from './exteriorDiorama'
+import { BlockStreet } from './exteriorTraffic'
 import { timeOfDay, type TimeOfDay } from '@shared/dayNight'
 import { officeStage } from './officeStage'
 import { DecorDrawer, DecorToolBar } from './DecorDrawer'
@@ -118,14 +122,19 @@ function OfficeExterior({ zoomRef }: { zoomRef: RefObject<ZoomHandle | null> }) 
     return () => observer.disconnect()
   }, [])
 
-  // 그리기와 누르기 판정이 같은 배치를 쓴다 (낮밤까지 같은 값 — 판정만 옛 배치로 남지 않게). 화면 크기와는 상관없다
+  // 그리기와 누르기 판정이 같은 배치를 쓴다 (낮밤까지 같은 값 — 판정만 옛 배치로 남지 않게). 화면 크기와는 상관없다.
+  // 새 그림(땅 한 덩이 블록)을 다 읽으면 블록 바둑판 동네, 그 전에는 예전 거리
+  const isArtReady = useSyncExternalStore(subscribeOfficeArt, isOfficeArtReady)
   const layout = useMemo(() => {
+    const blocks = isArtReady ? blockLayout(level, phase) : null
+    if (blocks) return blocks
     const { W, H } = dioramaWorld(level)
     return dioramaLayout(level, phase, litFloors, W, H)
-  }, [level, phase, litFloors])
-  const fit = host ? dioramaFit(level, host.w, host.h).scale : 1
+  }, [isArtReady, level, phase, litFloors])
+  const frame = 'kind' in layout ? layout.frame : layout.board.cv
+  const fit = host ? fitScale(frame, host.w, host.h) : 1
   // 처음 자리: 땅 판 가운데(위 핀 자리 몫으로 살짝 위), 땅 판이 다 보이는 배율
-  const home = useMemo(() => ({ x: layout.ox + layout.board.cv.w / 2, y: layout.oy + layout.board.cv.h * 0.45 }), [layout])
+  const home = useMemo(() => ({ x: layout.ox + frame.w / 2, y: layout.oy + frame.h * 0.45 }), [layout, frame])
   // 배율은 '처음 배율의 몇 배'로 둔다 — 창 크기가 바뀌어도 보이는 범위가 같은 비율로 유지된다
   const [cam, setCam] = useState<{ x: number; y: number; rel: number } | null>(null)
   useEffect(() => setCam(null), [level])
@@ -235,6 +244,38 @@ function OfficeExterior({ zoomRef }: { zoomRef: RefObject<ZoomHandle | null> }) 
     const { W, H } = layout
     canvas.width = W
     canvas.height = H
+    if ('kind' in layout) {
+      // 새 그림 동네: 블록을 뒤 → 앞으로 그리며 그 블록에 선 사람·차를 바로 뒤에 + 우리 건물 마우스 올림 빛
+      const pieces = layout.pieces.map((p) => ({ img: toCanvas(p.cv, 1), x: p.x, y: p.y }))
+      const outline = toCanvas(layout.outline, 1)
+      const street = new BlockStreet(layout, phase, isReducedMotion())
+      const c = canvas.getContext('2d')!
+      c.imageSmoothingEnabled = false
+      let glow = 0
+      let last = performance.now()
+      let raf = 0
+      const tick = (now: number) => {
+        const dt = Math.max(0, Math.min(0.1, (now - last) / 1000))
+        last = now
+        street.step(dt)
+        glow = Math.max(0, Math.min(1, glow + (hoverRef.current ? 1 : -1) * GLOW_SPEED * dt))
+        c.clearRect(0, 0, W, H)
+        const movers = street.byPiece()
+        pieces.forEach((p, k) => {
+          c.drawImage(p.img, p.x, p.y)
+          const list = movers.get(k)
+          if (list) street.draw(c, list)
+        })
+        if (glow > 0) {
+          c.globalAlpha = glow
+          c.drawImage(outline, layout.building.x - 1, layout.building.y - 1)
+          c.globalAlpha = 1
+        }
+        raf = requestAnimationFrame(tick)
+      }
+      raf = requestAnimationFrame(tick)
+      return () => cancelAnimationFrame(raf)
+    }
     const [skyCanvas, scene, front] = [0, 0, 0].map(() => Object.assign(document.createElement('canvas'), { width: W, height: H }))
     const isStill = isReducedMotion()
     paintDiorama(skyCanvas, scene, front, layout, phase)

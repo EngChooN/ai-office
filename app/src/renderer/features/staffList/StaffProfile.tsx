@@ -96,7 +96,7 @@ export function StaffProfile({ staff, now, isPhoneOpen, onBack }: { staff: Staff
         <PauseIcon /> {label}
       </Button>
     ) : (
-      <ConfirmButton label={label} icon={<PauseIcon />} title={t('pending.stop.title', { name: staff.name })} desc={t('question.interruptConfirm')} confirmLabel={label} onConfirm={() => window.office.interrupt(staff.id)} />
+      <ConfirmButton label={label} icon={<PauseIcon />} title={t('pending.stop.title', { name: staff.name })} desc={t('pending.stop.staffDesc')} confirmLabel={label} onConfirm={() => window.office.interrupt(staff.id)} />
     )
 
   // 행동 줄 (시안: 평소 [일 시키기][대화] · 일하는 중 [대화 보기][멈추기] · 문제 [다시 시도][대화][이 일 멈추기])

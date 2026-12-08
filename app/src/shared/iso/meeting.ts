@@ -68,7 +68,10 @@ export function meetingLayoutOfTier(tier: MeetingTier): MeetingLayout {
   const isHall = tier === 'hall'
   // 의자는 가장 가까운 테이블 칸을 본다 (가운데를 보면 긴 테이블 끝 쪽 의자가 옆을 보게 된다)
   const near = (c: Cell) => [...tCells].sort((p, q) => Math.abs(p.gx - c.gx) + Math.abs(p.gy - c.gy) - (Math.abs(q.gx - c.gx) + Math.abs(q.gy - c.gy)))[0]
-  const seats: MeetingSeat[] = at('c').map((c) => ({ ...c, face: isHall || !tCells.length ? 2 : facingOf(near(c).gx - c.gx, near(c).gy - c.gy) }))
+  // 의자 방향은 r0(↙)·r3(↘)만 (design-final.md) — 테이블 앞·오른쪽 의자(r2 ↗·r1 ↖)는 그리기 정규화와 같이 짝수→r0·홀수→r3로, 테이블을 등지고 화면 쪽을 본다.
+  // 강당 좌석은 줄 그림(가구 rot 아님)이라 단상을 보는 r2 그대로
+  const twoDir = (r: Rot): Rot => (r % 2 ? 3 : 0)
+  const seats: MeetingSeat[] = at('c').map((c) => ({ ...c, face: isHall || !tCells.length ? 2 : twoDir(facingOf(near(c).gx - c.gx, near(c).gy - c.gy)) }))
   // 순서: 마주 보게 앉도록 열 먼저(세로로 짝), 강당은 단상 가까운 줄부터
   seats.sort((p, q) => (isHall ? p.gy - q.gy || p.gx - q.gx : p.gx - q.gx || p.gy - q.gy))
   const door = at('d')[0] ?? null

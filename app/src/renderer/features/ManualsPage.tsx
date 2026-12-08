@@ -423,7 +423,7 @@ function ClampMarkdown({ text, lines = 3 }: { text: string; lines?: number }) {
   return (
     <Quote className="whitespace-normal">
       <div className={cn(!isOpen && isLong && 'phone:max-h-[72px] max-h-[66px] overflow-hidden')}>
-        <Markdown>{text}</Markdown>
+        <Markdown doc>{text}</Markdown>
       </div>
       {isLong && (
         <MoreLink onClick={() => setIsOpen((v) => !v)} className="mt-1 block">

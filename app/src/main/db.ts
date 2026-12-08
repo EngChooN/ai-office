@@ -50,6 +50,7 @@ import { EMPTY_SHOP, type LedgerEntry, type LedgerKind, type ShopState } from '.
 import type { RemoteConfig } from './remote/service.ts'
 import { settleGrid } from './shopGrid.ts'
 import { cardRoom, labRoomId } from '../shared/chatRooms.ts'
+import { migrateAvatars } from '../shared/pixelLabLook.ts'
 import { normalizeRequests, parseRequests } from '../shared/taskRequests.ts'
 import { inferTaskRooms, type BackfillChat, type BackfillLog, type BackfillResult, type KnownCard } from './taskRoomBackfill.ts'
 import { createWorkBaseStore } from './workBaseStore.ts'
@@ -57,6 +58,7 @@ import { createScheduleRunStore, type ScheduleRunStore } from './scheduleRunStor
 import { ensurePeerTables, sqlitePeerStore, type PeerStore } from './peer/peerStore.ts'
 import { cleanupLegacyPeerData, type LegacyPeerCleanupResult } from './peer/legacyPeerCleanup.ts'
 import { grantedLevels, grantedZones, runIsoMigration, runLevelGrants } from './isoMigrate.ts'
+import { runTwoDirMigration } from './isoTwoDirMigrate.ts'
 
 // 사무실의 모든 영속 데이터는 사용자 데이터 폴더의 office.db 한 파일에 둔다
 let db: DatabaseSync
@@ -217,6 +219,9 @@ export function openDb() {
   if (!secretaryCols.includes('attachments')) db.exec('ALTER TABLE secretary_message ADD COLUMN attachments TEXT')
   db.exec('CREATE TABLE IF NOT EXISTS chat_reservation (id TEXT PRIMARY KEY, data TEXT NOT NULL, created_at INTEGER NOT NULL)')
   db.exec('CREATE TABLE IF NOT EXISTS chat_group (id TEXT PRIMARY KEY, data TEXT NOT NULL, created_at INTEGER NOT NULL)')
+  // 예전 생김새 번호를 PixelLab 꾸미기 번호로 옮기고(보이는 모습 그대로), 옷차림이 겹치는 직원은 뒤에 온 직원만 새 생김새로 (2026-12-08 대표)
+  const looks = db.prepare('SELECT id, role, avatar FROM staff ORDER BY hired_at, id').all() as { id: string; role: string; avatar: number }[]
+  for (const [id, avatar] of migrateAvatars(looks)) db.prepare('UPDATE staff SET avatar = ? WHERE id = ?').run(avatar, id)
 }
 
 const run = (sql: string, ...params: (string | number | null)[]) => db.prepare(sql).run(...params)
@@ -1526,6 +1531,11 @@ export function saveShop(shop: ShopState) {
 /** 칸 배치로 옮기기 (한 번만, 트랜잭션 하나) — 옮긴 상점 상태를 돌려준다 */
 export function migrateShopToGrid(level: number, legacyLevel: number): ShopState {
   return runIsoMigration(db, { level, legacyLevel })
+}
+
+/** 두 방향(r0·r3)으로 옮기기 (한 번만, 트랜잭션 하나) — 옮긴 상점 상태를 돌려준다 */
+export function migrateShopToTwoDir(level: number): ShopState {
+  return runTwoDirMigration(db, { level })
 }
 
 /** 도달한 레벨의 기본 지급 가구 (레벨마다 한 번, 트랜잭션 하나) — 바뀌었으면 새 상점 상태, 아니면 null */

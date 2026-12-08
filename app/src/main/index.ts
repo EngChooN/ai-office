@@ -37,7 +37,7 @@ import { configureAi } from './ai'
 import { codexBinaryPath } from './ai/codex'
 import { refreshCodexAssets } from './ai/codexAssets'
 import { lastProviderStatus, providerStatus } from './setup'
-import { effectiveMode, MAC_TRAFFIC_LIGHTS, WINDOW_BG, type UiMode } from '../shared/uiTheme'
+import { effectiveMode, MAC_TRAFFIC_LIGHTS, WINDOW_BG, type UiMode, type UiSkin } from '../shared/uiTheme'
 import { errorLog } from './errorLog'
 import { createWorkspaces, type Workspaces } from './workspace/index.ts'
 
@@ -256,13 +256,17 @@ function broadcast(channel: string, payload: unknown) {
 /** 바깥 UI 화면 모드를 nativeTheme에 맞춘다 — 화면의 prefers-color-scheme와 창 배경·윈도우 제목 표시줄 색이 같은 모드를 따른다.
  *  shared/uiTheme.ts DARK_COLORS_READY(2026-12-04부터 true)를 거친다 — 켜져 있으면 저장된 모드 그대로(system·light·dark), 끄면 늘 라이트.
  *  창 바탕·윈도우 제목 표시줄 색은 nativeTheme 'updated' 때 paintWindowChrome이 WINDOW_BG로 다시 칠한다 */
-function syncNativeTheme(mode: UiMode) {
+let paintedSkin: UiSkin | null = null
+function syncNativeTheme(mode: UiMode, skin: UiSkin) {
   const source = effectiveMode(mode)
   if (nativeTheme.themeSource !== source) nativeTheme.themeSource = source
+  // 화면 테마만 바꿨을 때는 nativeTheme 'updated'가 안 오니 창 색을 직접 다시 칠한다
+  if (paintedSkin !== null && paintedSkin !== skin) paintWindowChrome()
+  paintedSkin = skin
 }
 
 /** 지금 모드의 창 배경색 (첫 페인트 전·크기 바꿀 때 보이는 색) */
-const windowColors = () => WINDOW_BG[nativeTheme.shouldUseDarkColors ? 'dark' : 'light']
+const windowColors = () => WINDOW_BG[office.snapshot().settings.uiSkin][nativeTheme.shouldUseDarkColors ? 'dark' : 'light']
 
 function paintWindowChrome() {
   pet.repaint()
@@ -332,7 +336,7 @@ function registerIpc() {
   })
 
   office.on('snapshot', (s) => {
-    syncNativeTheme(s.settings.uiMode)
+    syncNativeTheme(s.settings.uiMode, s.settings.uiSkin)
     syncLoginItem(s.settings.launchAtLogin)
     broadcast('office:onSnapshot', s)
     tray.update(s)
@@ -427,7 +431,7 @@ app.whenReady().then(async () => {
   registerSceneExport(() => win)
   // 로그인으로 켜졌으면 창을 띄우지 않는다 — 윈도우는 트레이를 끈 경우 보일 곳이 없어 띄운다
   const isHidden = startedHidden() && (process.platform === 'darwin' || office.snapshot().settings.isTrayOn)
-  syncNativeTheme(office.snapshot().settings.uiMode)
+  syncNativeTheme(office.snapshot().settings.uiMode, office.snapshot().settings.uiSkin)
   // 기기 모드가 바뀌거나 themeSource를 바꾸면 창 배경·제목 표시줄 색도 바꾼다
   nativeTheme.on('updated', paintWindowChrome)
   createWindow(isHidden)

@@ -357,7 +357,7 @@ export function eveningTint(cv: Cv) {
   }
 }
 /** 낮밤 단계에 맞는 색 입히기 (낮은 그대로) */
-const tintFor = (cv: Cv, phase: TimeOfDay) => {
+export const tintFor = (cv: Cv, phase: TimeOfDay) => {
   if (phase === 'night') nightTint(cv)
   else if (phase === 'evening') eveningTint(cv)
 }
@@ -417,8 +417,8 @@ const lampSprite = (isNight: boolean) => sprite([bx(0.44, 0.44, 0.12, 0.12, 0, 2
 const poleSprite = (isNight: boolean) =>
   sprite([bx(0.45, 0.45, 0.1, 0.1, 0, 36, K.woodD), bx(0.2, 0.47, 0.6, 0.06, 31, 1, K.woodD), bx(0.42, 0.56, 0.16, 0.12, 27, 2, isNight ? '#fff3c4' : '#d8d2c4', { flat: isNight })])
 const bench = () => sprite([...legs(0.1, 0.3, 0.9, 0.7, 0.06, 4, K.metal), bx(0.08, 0.3, 0.84, 0.4, 4, 1, K.wood), bx(0.08, 0.26, 0.84, 0.06, 5, 5, K.wood)])
-/** 차 한 대 (+x로 달림 — 앞모습이 ↘). dir −1이면 180° 돌려 ↖ */
-export function carSprite(color: string, isNight: boolean, dir: 1 | -1 = 1): Sprite {
+/** 차 한 대 (+x로 달림 — 앞모습이 ↘). dir −1이면 180° 돌려 ↖. k는 크기 배율 (새 그림 동네는 작은 차) */
+export function carSprite(color: string, isNight: boolean, dir: 1 | -1 = 1, k = 1): Sprite {
   const lamp = isNight ? '#fff3c4' : '#f6f1d0'
   const body = [
     bx(0.08, 0.15, 1.84, 0.7, 2, 6, color),
@@ -429,9 +429,10 @@ export function carSprite(color: string, isNight: boolean, dir: 1 | -1 = 1): Spr
     bx(1.9, 0.22, 0.04, 0.14, 4, 2, lamp, { flat: true }),
     bx(1.9, 0.64, 0.04, 0.14, 4, 2, lamp, { flat: true }),
   ]
-  const turn = (parts: Box[]) => (dir === 1 ? parts : rotate(parts, 2, 2, 1))
+  const size = (p: Box): Box => (k === 1 ? p : { ...p, x: p.x * k, y: p.y * k, w: p.w * k, d: p.d * k, z: Math.round(p.z * k), h: Math.max(1, Math.round(p.h * k)) })
+  const turn = (parts: Box[]) => (dir === 1 ? parts : rotate(parts, 2, 2, 1)).map(size)
   // 바퀴·전조등은 차체 상자와 겹쳐 자동 정렬이 앞뒤를 못 가른다 — 차체의 안 보이는 면(y·x가 작은 쪽) 밖으로 나온 것은 차체 전에, 나머지는 뒤에 그린다
-  const isFar = (p: Box) => p.y < 0.15 || p.x < 0.08
+  const isFar = (p: Box) => p.y < 0.15 * k || p.x < 0.08 * k
   const parts = turn(outer)
   return sprite([...parts.filter(isFar), ...turn(body), ...parts.filter((p) => !isFar(p))], { noSort: true })
 }
@@ -1648,8 +1649,8 @@ export function artWalker(pose: PersonPose, dir: PersonDir, n: number, phase: Ti
 }
 
 /** 차 한 대 (밤이면 전조등만 남기고 어둡게) */
-export function artCar(color: string, phase: TimeOfDay, dir: 1 | -1): Sprite {
-  const s = carSprite(color, phase === 'night', dir)
+export function artCar(color: string, phase: TimeOfDay, dir: 1 | -1, k = 1): Sprite {
+  const s = carSprite(color, phase === 'night', dir, k)
   tintFor(s.cv, phase)
   return s
 }

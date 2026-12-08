@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import { test } from 'node:test'
-import { DARK_COLORS_READY, DEFAULT_UI_MODE, effectiveMode, resolveMode, sanitizeUi, UI_MODES, UI_THEME_CACHE_KEY, WINDOW_BG, type UiMode } from '../src/shared/uiTheme.ts'
+import { DARK_COLORS_READY, DEFAULT_UI_MODE, DEFAULT_UI_SKIN, effectiveMode, resolveMode, sanitizeUi, UI_MODES, UI_SKINS, UI_THEME_CACHE_KEY, WINDOW_BG, type UiMode, type UiSkin } from '../src/shared/uiTheme.ts'
 import { DEFAULT_SETTINGS, withSettingsDefaults, type Settings } from '../src/shared/types.ts'
 
 const read = (f: string) => fs.readFileSync(new URL(`../${f}`, import.meta.url), 'utf8')
@@ -11,6 +11,14 @@ const read = (f: string) => fs.readFileSync(new URL(`../${f}`, import.meta.url),
 test('기본값: 기기 설정 따르기, 색 테마 칸은 없다', () => {
   assert.equal(DEFAULT_SETTINGS.uiMode, 'system')
   assert.equal('uiTheme' in DEFAULT_SETTINGS, false)
+  assert.equal(DEFAULT_SETTINGS.uiSkin, DEFAULT_UI_SKIN)
+})
+
+test('화면 테마(uiSkin): 기존·도트 게임 중 하나, 모르는 값·없는 값은 기본값', () => {
+  assert.deepEqual(UI_SKINS, ['classic', 'game'])
+  assert.equal(withSettingsDefaults({}).uiSkin, DEFAULT_UI_SKIN)
+  assert.equal(withSettingsDefaults({ uiSkin: 'game' }).uiSkin, 'game')
+  assert.equal(withSettingsDefaults({ uiSkin: 'neon' as UiSkin }).uiSkin, DEFAULT_UI_SKIN)
 })
 
 test('옛 설정(칸 없음)은 기본값으로, 모르는 모드도 기본값으로', () => {
@@ -19,8 +27,8 @@ test('옛 설정(칸 없음)은 기본값으로, 모르는 모드도 기본값�
   assert.equal(old.theme, 'mint')
   const bad = withSettingsDefaults({ uiMode: 'neon' as UiMode })
   assert.equal(bad.uiMode, 'system')
-  assert.deepEqual(sanitizeUi({ uiMode: 'dark' }), { uiMode: 'dark' })
-  assert.deepEqual(sanitizeUi(null), { uiMode: 'system' })
+  assert.deepEqual(sanitizeUi({ uiMode: 'dark' }), { uiMode: 'dark', uiSkin: DEFAULT_UI_SKIN })
+  assert.deepEqual(sanitizeUi(null), { uiMode: 'system', uiSkin: DEFAULT_UI_SKIN })
 })
 
 test('옛 색 테마 값(retro·christmas·lavender 등)이 남은 설정도 오류 없이 읽고, 그 값은 버린다', () => {
@@ -35,7 +43,7 @@ test('옛 색 테마 값(retro·christmas·lavender 등)이 남은 설정도 오
     // 실제로 칠하는 모드: 다크 색이 없으면 라이트
     assert.equal(resolveMode(s.uiMode, true), DARK_COLORS_READY ? 'dark' : 'light')
   }
-  assert.deepEqual(sanitizeUi({ uiMode: 'light', uiTheme: 'retro' } as { uiMode: unknown }), { uiMode: 'light' })
+  assert.deepEqual(sanitizeUi({ uiMode: 'light', uiTheme: 'retro' } as { uiMode: unknown }), { uiMode: 'light', uiSkin: DEFAULT_UI_SKIN })
 })
 
 test('resolveMode·effectiveMode: 다크 색 스위치를 따른다', () => {
@@ -72,13 +80,16 @@ for (const file of ['index.html', 'remote.html']) {
       return { dataset, style }
     }
     for (const mode of [...UI_MODES, 'weird']) {
-      // 옛 캐시엔 theme이 들어 있다 — 무시해야 한다
+      // 옛 캐시엔 theme이 들어 있다 — 무시해야 한다. skin은 'game'일 때만 data-skin
       for (const theme of [undefined, 'retro', 'christmas', 'lavender']) {
-        for (const dark of [true, false]) {
-          const got = run(JSON.stringify({ mode, theme }), dark)
-          const want = resolveMode(sanitizeUi({ uiMode: mode }).uiMode, dark)
-          assert.deepEqual(got.dataset, { mode: want }, `${mode}/${theme}/${dark}`)
-          assert.equal(got.style.colorScheme, want)
+        for (const skin of [undefined, 'classic', 'game', 'weird']) {
+          for (const dark of [true, false]) {
+            const got = run(JSON.stringify({ mode, theme, skin }), dark)
+            const ui = sanitizeUi({ uiMode: mode, uiSkin: skin })
+            const want = resolveMode(ui.uiMode, dark)
+            assert.deepEqual(got.dataset, { mode: want, ...(ui.uiSkin === 'game' ? { skin: 'game' } : {}) }, `${mode}/${theme}/${skin}/${dark}`)
+            assert.equal(got.style.colorScheme, want)
+          }
         }
       }
     }
@@ -87,8 +98,16 @@ for (const file of ['index.html', 'remote.html']) {
   })
 }
 
-test('창 바탕: 라이트는 #F2F2F7', () => {
-  assert.equal(WINDOW_BG.light.background, '#F2F2F7')
+test('창 바탕: 칠하는 테마의 바탕·글자와 같다 (게임 테마는 바깥 테두리 --gt-edge·윗줄 글자 --gt-hud-ink)', () => {
+  assert.equal(WINDOW_BG.classic.light.background, '#F2F2F7')
+  assert.equal(WINDOW_BG.classic.dark.background, '#111216')
+  const css = read('src/renderer/theme/game/game-theme.css')
+  const block = (sel: string) => new RegExp(`${sel} \\{([\\s\\S]*?)\\n\\}`).exec(css)![1]
+  const tok = (b: string, n: string) => new RegExp(`--${n}: (#[0-9a-f]{6});`, 'i').exec(b)![1].toUpperCase()
+  const light = block(":root\\[data-skin='game'\\]")
+  const dark = block(":root\\[data-skin='game'\\]\\[data-mode='dark'\\]")
+  assert.deepEqual(WINDOW_BG.game.light, { background: tok(light, 'gt-edge'), symbol: tok(light, 'gt-hud-ink') })
+  assert.deepEqual(WINDOW_BG.game.dark, { background: tok(dark, 'gt-edge'), symbol: tok(dark, 'gt-hud-ink') })
 })
 
 test('main: 창 바탕·nativeTheme가 다크 색 스위치를 거친다', () => {

@@ -199,7 +199,7 @@ function ViewerBody({ artifact }: { artifact: ViewerArtifact }) {
             {task?.result && stripQuitNote(task.result).trim() && (
               <Section title={t('artifact.reportBody')}>
                 <Quote className="line-clamp-6">
-                  <Markdown>{stripQuitNote(task.result).trim()}</Markdown>
+                  <Markdown doc>{stripQuitNote(task.result).trim()}</Markdown>
                 </Quote>
               </Section>
             )}

@@ -340,7 +340,7 @@ export function MinutesClamp({ text, lines = 3 }: { text: string; lines?: number
   return (
     <div className="phone:text-base phone:leading-6 max-w-[720px] rounded-(--r-in) bg-(--surface-2) p-3 text-sm leading-[22px] [overflow-wrap:anywhere]">
       <div className={cn(!isOpen && isLong && 'line-clamp-3')}>
-        <Markdown>{minutesMarkdown(text)}</Markdown>
+        <Markdown doc>{minutesMarkdown(text)}</Markdown>
       </div>
       {isLong && (
         <MoreLink onClick={() => setIsOpen((v) => !v)} className="mt-1 block">

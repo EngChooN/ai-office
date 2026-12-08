@@ -322,7 +322,7 @@ export const V2_FIELDS: Partial<Record<OfficeMethod, Record<number, string[]>>> 
     // 막는 목록은 REMOTE_BLOCKED_SETTINGS 한 곳 — 비서 카드 실행도 같은 목록으로 막는다 (secretaryCore)
     // 화면 캡처 허용·공용 브라우저 로그인은 PC에서만 (폰에서 대표 화면 캡처 권한을 켜지 못하게). 바탕화면 비서·로그인 시 자동 실행·메뉴 막대도 PC에서만 (화면 모드는 폰에서도 바꾼다 — 모르는 값은 restrictRemoteArgs가 버린다. 옛 색 테마 uiTheme은 허용 필드가 아니라 조용히 빠진다)
     // 기본 작업 폴더도 PC에서만 (원격에서 바꾸면 새 고용·지시의 작업 폴더 제한이 우회된다). 효과 없는 옛 설정(RETIRED_SETTINGS)은 받지 않는다
-    0: fieldsExcept('updateSettings', 0, [...REMOTE_BLOCKED_SETTINGS, ...RETIRED_SETTINGS], { monthlyBudgetUsd: true, tokenBudget: true, dayNight: true, uiMode: true, isSecretaryBriefOn: true, workHours: true, layout: true, isOnboarded: true, seenHints: true, isHintsOff: true, isWorkMode: true, isFullAccessNoticeSeen: true, isProviderBannerSeen: true, internalAi: true, language: true, demoDay: true, isSecretaryWebOn: true, tokenSaverMode: true, reportStyle: true, quickApproval: true }),
+    0: fieldsExcept('updateSettings', 0, [...REMOTE_BLOCKED_SETTINGS, ...RETIRED_SETTINGS], { monthlyBudgetUsd: true, tokenBudget: true, dayNight: true, uiMode: true, uiSkin: true, isSecretaryBriefOn: true, workHours: true, layout: true, isOnboarded: true, seenHints: true, isHintsOff: true, isWorkMode: true, isFullAccessNoticeSeen: true, isProviderBannerSeen: true, internalAi: true, language: true, demoDay: true, isSecretaryWebOn: true, tokenSaverMode: true, reportStyle: true, quickApproval: true }),
   },
 }
 

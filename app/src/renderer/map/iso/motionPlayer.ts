@@ -31,12 +31,15 @@ import {
   type TriggerKind,
 } from '@shared/iso/propMotion'
 import manifest from './motion/manifest.json'
+import { isOfficeArtReady, officeKeyOf } from './officeSprite'
 
 const SHEETS = Object.fromEntries(Object.entries(manifest).filter(([, v]) => typeof v === 'object')) as unknown as Record<string, MotionSheet>
 const SHEET_SCALE = manifest.scale
 /** 시트 그림 주소 — 처음 쓸 때 불러온다 (Vite가 motion/*.png를 묶는다) */
 const sheetUrl = (file: string) => new URL(`./motion/${file}`, import.meta.url).href
 const textureKey = (sheet: string) => `motion-${sheet}`
+/** 새 가구 그림으로 그린 가구는 연출하지 않는다 — 시트가 예전 코드 그림이라 바꿔 끼우면 예전 가구로 돌아가 보인다 (12-08 대표 지적) */
+const motionFor = (itemId: string) => (isOfficeArtReady() && officeKeyOf(itemId) ? undefined : motionOf(itemId))
 /** 안 쓰게 된 시트를 지우기 전 기다리는 시간 — 층을 오가며 바로 다시 쓰면 다시 받지 않게 */
 const SHEET_KEEP_MS = 4000
 /** 눌렀다 뗄 때 이만큼(화면 px) 움직였으면 화면 끌기로 본다 (꾸미기와 같은 값) */
@@ -113,7 +116,7 @@ export class MotionPlayer {
   /** 가구 배치·켜짐이 바뀐 뒤 (장면 sync 끝). 이 층 상품의 시트만 올리고 나머지는 내린다 */
   sync(items: readonly GridItem[]) {
     this.items = new Map(items.map((it) => [it.uid, it]))
-    const needed = sheetsFor(items.map((it) => it.itemId))
+    const needed = sheetsFor(items.map((it) => it.itemId).filter((id) => motionFor(id)))
     for (const id of needed) this.ensureSheet(id)
     for (const id of Object.keys(SHEETS)) if (!needed.has(id)) this.scheduleRelease(id)
     for (const it of items) if (this.pending.get(it.uid) === Boolean(it.isOn)) this.pending.delete(it.uid)
@@ -210,7 +213,7 @@ export class MotionPlayer {
     for (const [uid, parts] of this.host.parts()) {
       const part = parts[0]
       const item = this.items.get(uid) ?? part?.item
-      const motion = item && motionOf(item.itemId)
+      const motion = item && motionFor(item.itemId)
       if (!motion) continue
       seen.add(uid)
       const prev = this.bindings.get(uid)

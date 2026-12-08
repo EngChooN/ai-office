@@ -1,6 +1,7 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
+import './theme/game/game-theme.css'
 import { watchSystemMode } from '@/lib/uiTheme'
 import { loadPage } from '@/layout/pages'
 
@@ -32,8 +33,8 @@ if (window.officePet) {
   // 첫 화면(store.ts의 처음 view = 오늘의 업무)은 App과 동시에 받기 시작해, 둘 다 오면 그린다 — 틀만 뜨고 본문이 비는 순간이 없게.
   // 받지 못해도 앱은 띄우고 그 자리는 "다시 시도" 안내로 (LoadErrorBoundary)
   const firstPage = loadPage('today').catch(() => {})
-  // 직원 그림 시트(약 100KB)도 같이 — 첫 화면의 아바타부터 새 그림으로 (못 읽으면 옛 그림)
-  const sheets = import('./map/iso/habboSheet').then((m) => m.preloadSheets()).catch(() => {})
+  // PixelLab 직원 그림(약 660KB)도 같이 — 첫 화면의 아바타부터 새 그림으로 (못 읽으면 옛 그림)
+  const sheets = import('./map/iso/pixelLabSprite').then((m) => m.preloadPixelLab()).catch(() => {})
   void Promise.all([import('./App'), firstPage, sheets]).then(([{ default: App }]) =>
     root.render(
       <StrictMode>

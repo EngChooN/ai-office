@@ -23,9 +23,10 @@ test('단계별 크기·정원: 의자 수가 곧 정원이다', () => {
   assert.deepEqual(meetingLayoutOfTier('oak').door, { gx: 3, gy: 3 })
 })
 
-test('의자는 테이블을 본다, 강당은 단상을 본다', () => {
+test('의자는 r0·r3만 — 테이블 뒤·왼쪽은 테이블을 보고, 앞·오른쪽은 등지고 화면 쪽을 본다. 강당은 단상을 본다', () => {
   const oak = meetingLayoutOfTier('oak')
-  for (const s of oak.seats) assert.equal(s.face, s.gy === 0 ? 0 : s.gy === 2 ? 2 : s.gx === 0 ? 3 : 1, `(${s.gx},${s.gy})`)
+  for (const s of oak.seats) assert.equal(s.face, s.gy === 0 || s.gy === 2 ? 0 : 3, `(${s.gx},${s.gy})`)
+  for (const tier of ['folding', 'wood', 'oak', 'walnut', 'board'] as MeetingTier[]) assert.ok(meetingLayoutOfTier(tier).seats.every((s) => s.face === 0 || s.face === 3), tier)
   assert.ok(meetingLayoutOfTier('hall').seats.every((s) => s.face === 2))
   assert.equal(meetingLayoutOfTier('hall').focus.y, 3)
 })

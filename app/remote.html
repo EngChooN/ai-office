@@ -18,6 +18,8 @@
         var mode = !DARK_READY ? 'light' : c.mode === 'light' || c.mode === 'dark' ? c.mode : window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
         var r = document.documentElement
         r.dataset.mode = mode
+        // 화면 테마: 설정 uiSkin (shared/uiTheme.ts UiSkin) — 'game'만 칠하고 나머지는 기존 디자인
+        if (c.skin === 'game') r.dataset.skin = 'game'
         r.style.colorScheme = mode
       })()
     </script>

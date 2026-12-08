@@ -3,25 +3,26 @@ import { useMemo, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { SHOP_ITEMS } from '@shared/economy'
-import { FURNITURE, specOf, type Rot } from '@shared/iso/furniture'
+import { FURNITURE, specOf, type GridItem, type Rot } from '@shared/iso/furniture'
 import { HH, HW, PIXEL } from '@shared/iso/grid'
 import {
   artMeetingRoom,
   artName,
   drawItem,
-  drawPersonSet,
   drawRoom,
   drawThumb,
   finishLabel,
   finishOf,
   hasArt,
-  lookOf,
+  PERSON_DIRS,
   PROP_KEYS,
   STAGE_FINISH,
   toCanvas,
   type Finish,
   type Material,
 } from '../isoArt'
+import { renewalSeatNudge } from '../officeSprite'
+import { PL_DIR_OF, plCell, plFrameOf } from '../pixelLabSprite'
 
 const ROTS: Rot[] = [0, 1, 2, 3]
 const GROUPS = [
@@ -37,16 +38,23 @@ type Tab = (typeof GROUPS)[number]['id'] | 'rooms' | 'people'
 function roomPreview(f: Finish, n = 6) {
   const room = drawRoom(n, n, f)
   const ctx = room.canvas.getContext('2d')!
+  // 책상 세트 의자는 장면과 같이 책상 가운데 바로 뒤로 옮겨 그린다 (renewalSeatNudge)
+  const sets: GridItem[] = [
+    { uid: 'c1', itemId: 'chair', floor: 1, gx: 1, gy: 1, rot: 0 },
+    { uid: 'd1', itemId: 'desk', floor: 1, gx: 1, gy: 2, rot: 0 },
+    { uid: 'c2', itemId: 'chair', floor: 1, gx: 2, gy: 3, rot: 3 },
+    { uid: 'd2', itemId: 'desk', floor: 1, gx: 3, gy: 3, rot: 3 },
+  ]
   const put = (itemId: string, gx: number, gy: number, r: Rot) => {
     const a = drawItem(itemId, r)
-    ctx.drawImage(a.canvas, Math.round(room.anchor.x + (gx - gy) * HW * PIXEL - a.anchor.x), Math.round(room.anchor.y + (gx + gy) * HH * PIXEL - a.anchor.y))
+    const set = sets.find((it) => it.itemId === itemId && it.gx === gx && it.gy === gy)
+    const [ox, oy] = set && itemId === 'chair' ? renewalSeatNudge(sets, set) : [0, 0]
+    ctx.drawImage(a.canvas, Math.round(room.anchor.x + (gx + ox - gy - oy) * HW * PIXEL - a.anchor.x), Math.round(room.anchor.y + (gx + ox + gy + oy) * HH * PIXEL - a.anchor.y))
   }
   // 뒤 → 앞 순서로 (미리보기라 깊이 정렬 없이 순서만 맞춘다)
   put('plant', n - 1, 0, 0)
-  put('chair', 1, 1, 0)
-  put('desk', 1, 2, 0)
-  put('desk', 3, 3, 1)
-  put('chair', 4, 3, 1)
+  // 방향은 r0·r3만 (design-final.md) — 의자는 책상 뒤(r0 −gy·r3 −gx)에 두어 앉은 직원이 화면 쪽을 본다
+  for (const it of sets) put(it.itemId, it.gx, it.gy, it.rot)
   put('sofa-green', 0, n - 2, 3)
   return room.canvas.toDataURL()
 }
@@ -76,10 +84,15 @@ export function IsoArtGallery() {
   const people = useMemo(
     () =>
       tab === 'people'
-        ? [0, 3, 6, 9].map((n) => {
-            const set = drawPersonSet(lookOf(n))
-            return Object.entries(set).map(([k, c]) => ({ k, src: c.toDataURL() }))
-          })
+        ? // 앱과 같은 PixelLab 직원 — 서기·걷기·앉기 × 4방향
+          [0, 3, 6, 9].map((n) =>
+            (['stand', 'walk1', 'sit'] as const).flatMap((pose) =>
+              PERSON_DIRS.flatMap((dir) => {
+                const cell = plCell(n, plFrameOf(pose, 0, 0), PL_DIR_OF[dir])
+                return cell ? [{ k: `${pose}-${dir}`, src: toCanvas(cell).toDataURL() }] : []
+              }),
+            ),
+          )
         : [],
     [tab],
   )

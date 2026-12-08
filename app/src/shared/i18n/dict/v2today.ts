@@ -115,6 +115,8 @@ export default {
   'pending.ap.ruleMade': { ko: '이번 요청을 승인하고 {name}의 같은 요청은 앞으로 자동으로 승인해요', en: 'Approved, and the same request from {name} will be approved automatically', ja: '今回を承認し、{name}の同じ依頼は今後自動で承認します', zh: '已批准，以后 {name} 的同类请求将自动批准' },
   'pending.ap.progress': { ko: '처리 상황', en: 'Progress', ja: '処理状況', zh: '处理情况' },
   'pending.stop.title': { ko: '{name}의 일을 멈출까요?', en: "Stop {name}'s work?", ja: '{name}の作業を止めますか？', zh: '要停止 {name} 的工作吗？' },
+  // 직원 정보의 [멈추기] — 결재함과 달리 대화 업무도 할 일로 돌아간다
+  'pending.stop.staffDesc': { ko: '이 직원이 하던 일을 멈출까요? 진행 중이던 업무 카드는 할 일로 돌아가요.', en: 'Stop what this staff member is doing? Any in-progress task card goes back to To do.', ja: 'このスタッフの作業を止めますか？進行中の業務カードは「やること」に戻ります。', zh: '要停止这名员工正在做的工作吗？进行中的任务卡会退回待办。' },
   'pending.stop.taskDesc': { ko: '하던 업무를 멈추고 할 일로 되돌려요. 다시 맡기면 이어서 할 수 있어요.', en: 'The task stops and goes back to to-do. You can assign it again to continue.', ja: '作業を止めて「やること」に戻します。再度任せると続けられます。', zh: '停止该任务并退回待办。重新分配即可继续。' },
   'pending.stopShort': { ko: '멈추기', en: 'Stop', ja: '止める', zh: '停止' },
 

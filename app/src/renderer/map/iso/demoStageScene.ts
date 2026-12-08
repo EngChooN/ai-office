@@ -9,7 +9,7 @@ import { walkAlong } from '@shared/iso/walkAlong'
 import type { DemoPhase, DemoReaction } from '@shared/gallery'
 import { isReducedMotion } from '@/lib/reducedMotion'
 import { isoLook } from './isoArt'
-import { CELL_H, isSheetReady, preloadSheets, SHEET_DIR_OF, sheetCell, sheetKey, sheetPoseOf } from './habboSheet'
+import { isPixelLabReady as isSheetReady, PL_DIR_OF, PL_SIZE, plCell, plFrameOf, plKey, preloadPixelLab as preloadSheets } from './pixelLabSprite'
 import {
   artHallRow,
   artPerson,
@@ -81,8 +81,8 @@ const STEP_S = 0.28
 const WALK_FRAME_S = 0.18
 const PERSON_H = 30
 const HEAD_Z = 34
-/** 하보식 시트 그림: 키 44 · 머리 위 46 · 걷기 4장. 앉기 칸은 시트에서 7칸 올려 그려 좌석보다 7칸 아래에 놓는다 (habbo-sheet.md) */
-const HB = { personH: 44, headZ: 46, sitDrop: 7, footRow: 45, walkFrameS: 0.1 }
+/** PixelLab 그림: 키 44 · 머리 위 46 · 걷기 8장. 앉으면 머리가 약 7칸 내려온다 */
+const HB = { personH: 44, headZ: 46, sitDrop: 7, footRow: 58, walkFrameS: 0.065 }
 const headZOf = (isSitting: boolean) => (isSheetReady() ? HB.headZ - (isSitting ? HB.sitDrop : 0) : isSitting ? HEAD_Z - 8 : HEAD_Z)
 const DIM_ALPHA = 0.35
 const SPOT_ALPHA = 0.9
@@ -282,13 +282,13 @@ export class DemoStageScene extends Phaser.Scene {
     return id ? (this.actors.get(id) ?? null) : null
   }
 
-  /** 직원 그림 키 — 시트를 읽었으면 하보식(`stage-hb-…`), 아니면 옛 그림 */
+  /** 직원 그림 키 — PixelLab 그림을 읽었으면 그것(`stage-pl-…`), 아니면 옛 그림 */
   private personKey(avatar: number, pose: PersonPose, dir: PersonDir, step = 0) {
     if (isSheetReady()) {
-      const sp = sheetPoseOf(pose, step, 0)
-      const key = `stage-${sheetKey(sp, SHEET_DIR_OF[dir], avatar)}`
+      const sp = plFrameOf(pose, step, 0)
+      const key = `stage-${plKey(sp, PL_DIR_OF[dir], avatar)}`
       if (this.textures.exists(key)) return key
-      const cell = sheetCell(avatar, sp, SHEET_DIR_OF[dir])
+      const cell = plCell(avatar, sp, PL_DIR_OF[dir])
       if (cell) {
         this.addArt(key, () => toCanvas(cell))
         return key
@@ -302,7 +302,7 @@ export class DemoStageScene extends Phaser.Scene {
   /** 그림을 놓을 y — 하보식은 발끝 줄 아래가 발, 앉기 칸은 좌석보다 7칸 아래 */
   private bodyY(a: Actor, isSitting: boolean) {
     const y = this.world(a.at).y + a.bow
-    return a.key.startsWith('stage-hb-') && isSitting ? y + HB.sitDrop * PIXEL : y
+    return a.key.startsWith('stage-pl-') && isSitting ? y + HB.sitDrop * PIXEL : y
   }
 
   private walk(id: string, path: Spot[], isInstant = false) {
@@ -331,7 +331,7 @@ export class DemoStageScene extends Phaser.Scene {
   /** 걸었으면 true. 서 있는 사람은 그림·자리가 그대로면 건드리지 않는다 */
   private stepActor(a: Actor, dt: number) {
     const wasWalking = a.path.length > 0
-    if (!wasWalking && a.key && a.img.y === this.bodyY(a, a.key.includes('-type1-'))) return false
+    if (!wasWalking && a.key && a.img.y === this.bodyY(a, a.key.includes('-sit'))) return false
     if (wasWalking) ({ at: a.at, path: a.path } = walkAlong(a.at, a.path, dt / STEP_S))
     // 걷는 중이면 지금 구간 쪽을 본다 (다 왔으면 아래에서 자리·무대 기준으로 정한다)
     const to = a.path[0]
@@ -343,8 +343,8 @@ export class DemoStageScene extends Phaser.Scene {
     const isSitting = isHome && a.seat.isSeated
     const pose: PersonPose = isWalking ? (Math.floor(this.walkClock / WALK_FRAME_S) % 2 ? 'walk2' : 'walk1') : isSitting ? 'sit' : 'stand'
     const foot = this.world(a.at)
-    const key = this.personKey(a.avatar, pose, a.dir, Math.floor(this.walkClock / HB.walkFrameS) % 4)
-    if (key !== a.key) a.img.setTexture(key).setOrigin(0.5, key.startsWith('stage-hb-') ? HB.footRow / CELL_H : 1)
+    const key = this.personKey(a.avatar, pose, a.dir, Math.floor(this.walkClock / HB.walkFrameS) % 8)
+    if (key !== a.key) a.img.setTexture(key).setOrigin(0.5, key.startsWith('stage-pl-') ? HB.footRow / PL_SIZE : 1)
     a.key = key
     a.img.setPosition(foot.x, this.bodyY(a, isSitting))
     a.shadow.setPosition(foot.x, foot.y)

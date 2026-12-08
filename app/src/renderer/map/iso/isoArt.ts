@@ -14,6 +14,8 @@ import { specOf, type Rot } from '../../../shared/iso/furniture.ts'
 import { decodeLook, FACE_ITEMS, HAIR_COLORS, HAIR_STYLES, HEAD_ITEMS, PANTS, SKINS, TOP_COLORS, TOPS } from '../../../shared/look.ts'
 import { itemName } from '../../../shared/i18n/names.ts'
 import { drawFigure, figureHex, type FigureDir, type FigurePose, type Grid } from './personArt.ts'
+import { isOfficeArtReady, officeItem, renewalSitLift, USE_RENEWAL_ART } from './officeSprite.ts'
+import { renewalFloorPx, renewalWallCap, renewalWallPx, renewalWindowPx } from './officeSurface.ts'
 
 type RGBA = [number, number, number, number]
 type Color = string | RGBA
@@ -2660,6 +2662,8 @@ export function deskCellOf(itemId: string, r: Rot, gx: number, gy: number, cx: n
 }
 
 function defOf(itemId: string): { def: ItemDef; isPlaceholder: boolean } {
+  // 뒤 벽에 건 표시(officeSprite WALL_MARK)는 코드 그림에 없다 — 깊이 상자·차지 칸은 원래 품목 그대로
+  if (/~w[LR]$/.test(itemId)) return defOf(itemId.slice(0, -3))
   const ji = itemId.indexOf(PART_JOIN)
   if (ji > 0 && PARTITIONS[itemId.slice(0, ji)]) return { def: PARTITIONS[itemId.slice(0, ji)](parseJoin(itemId.slice(ji + PART_JOIN.length))), isPlaceholder: false }
   if (itemId.endsWith(DESK_FLIP)) {
@@ -2686,7 +2690,10 @@ export const artSize = (itemId: string): [number, number] => {
 }
 export const artName = (itemId: string) => itemName(itemId, defOf(itemId).def.name)
 /** 앉는 가구면 앉은 직원 높이(아트 px), 아니면 null */
-export const seatHeight = (itemId: string) => defOf(itemId).def.sitZ ?? null
+export const seatHeight = (itemId: string) => {
+  const z = defOf(itemId).def.sitZ
+  return z == null ? null : z + renewalSitLift(itemId)
+}
 /** 그림이 있는 품목 id 전부 (prop-* 포함) */
 export const ART_ITEM_IDS = [...Object.keys(ITEMS), ...PROP_KEYS.map((k) => `prop-${k}`), ...ZONE_ITEM_IDS]
 
@@ -2782,7 +2789,9 @@ export interface ItemArt {
 
 /** 품목 한 방향 그림 (화면 캔버스) */
 export function drawItem(itemId: string, r: Rot, role?: 'seat' | 'back', withPets = true): ItemArt {
-  const a = artItem(itemId, r, role, withPets)
+  const code = artItem(itemId, r, role, withPets)
+  // 새 그림(스위치 켜짐·읽음·그림 있음)이 있으면 그것 — 깊이 상자·차지 칸은 코드 그림 그대로
+  const a = (USE_RENEWAL_ART && officeItem(itemId, r, code, role, !!role && artItem(itemId, r, 'back', withPets).box.h > 0)) || code
   return { canvas: toCanvas(a.cv), anchor: { x: a.o[0] * PIXEL, y: a.o[1] * PIXEL }, box: a.box, isPlaceholder: a.isPlaceholder }
 }
 
@@ -2853,7 +2862,8 @@ export function drawPet(kind: PetKind, pose: PetPose): { canvas: HTMLCanvasEleme
 
 /** 상점 카드·서랍 미리보기: 빈 여백을 잘라 낸 r0 그림 (픽셀) */
 export function artThumb(itemId: string, r: Rot = 0) {
-  const { cv } = artItem(itemId, r)
+  const code = artItem(itemId, r)
+  const { cv } = (USE_RENEWAL_ART && officeItem(itemId, r, code)) || code
   let x0 = cv.w
   let y0 = cv.h
   let x1 = -1
@@ -3327,7 +3337,7 @@ interface FloorDef {
 interface WallDef {
   name: string
   base: string
-  cap: string
+  cap: Color
   face: (a: number, z: number) => Color
 }
 export type { Material }
@@ -3732,8 +3742,20 @@ const floorLit = (f: FloorDef): FloorDef => ({
     return d < 0.1 ? mix(c, S.sh, 0.2) : d < 0.22 ? mix(c, S.sh, 0.09) : c
   },
 })
-const FLOORS: Record<FloorMat, FloorDef> = Object.fromEntries(Object.entries({ ...LEVEL_FLOORS, ...SHOP_FLOORS }).map(([k, f]) => [k, floorLit(f)])) as Record<FloorMat, FloorDef>
+/** 새 그림(리뉴얼 바닥 마름모)을 읽었으면 그 픽셀, 아니면 코드 무늬 */
+const renewalFloor = (k: string, f: FloorDef): FloorDef => ({ ...f, paint: (q) => (USE_RENEWAL_ART && renewalFloorPx(k, q.gx, q.gy)) || f.paint(q) })
+const FLOORS: Record<FloorMat, FloorDef> = Object.fromEntries(Object.entries({ ...LEVEL_FLOORS, ...SHOP_FLOORS }).map(([k, f]) => [k, floorLit(renewalFloor(k, f))])) as Record<FloorMat, FloorDef>
 const WALLS: Record<WallMat, WallDef> = { ...LEVEL_WALLS, ...SHOP_WALLS }
+/** 벽 정의 — 새 그림(벽 모서리)을 읽었으면 윗면 띠 색을 그림에서 */
+const wallOf = (m: WallMat): WallDef => {
+  const cap = USE_RENEWAL_ART && renewalWallCap(m)
+  return cap ? { ...WALLS[m], cap } : WALLS[m]
+}
+/** drawBox가 옆면에 섞을 그늘(t)을 미리 빼 둔다 — 새 그림은 면 그늘까지 그려져 있어 그대로 보이게 */
+const unshade = (c: RGBA, t: number): RGBA => {
+  const s = C(S.sh)
+  return [0, 1, 2].map((i) => Math.max(0, Math.min(255, Math.round((c[i] - s[i] * t) / (1 - t))))).concat(c[3]) as RGBA
+}
 /** 그림이 있는 상점 바닥재·벽지 id (economy.ts와 같은지 테스트가 본다) */
 export const SURFACE_ART_IDS = { floor: Object.keys(SHOP_FLOORS), wallpaper: Object.keys(SHOP_WALLS) }
 const shopFloor = (id: string | undefined): ShopFloorId | null => (id && Object.hasOwn(SHOP_FLOORS, id) ? (id as ShopFloorId) : null)
@@ -3793,7 +3815,7 @@ export const STAGE_FINISH: Record<Material, Finish> = {
   4: { ...finishOf(12), wall: 'panel' },
   5: { material: 5, floor: 'marbleGold', wall: 'glass', windows: 0 },
 }
-export const finishKey = (f: Finish) => `${f.floor}-${f.wall}-${f.windows}${f.molding ? 'm' : ''}${f.meetingWall ? `-mw${f.meetingWall.mat}@${f.meetingWall.from}` : ''}`
+export const finishKey = (f: Finish) => `${f.floor}-${f.wall}-${f.windows}${f.molding ? 'm' : ''}${f.meetingWall ? `-mw${f.meetingWall.mat}@${f.meetingWall.from}` : ''}${isOfficeArtReady() ? '-n' : ''}`
 export const finishLabel = (f: Finish) => `M${f.material} · ${FLOORS[f.floor].name} · ${WALLS[f.wall].name}${f.molding ? ' + 몰딩' : ''}`
 
 /** 상점 벽지·바닥재 고른 것 (ShopState.surfaces 모양) */
@@ -3825,7 +3847,20 @@ export function withSurfaces(base: Finish, s: Surfaces | undefined, meetingFrom:
 const wallFace = (mat: WallMat, windows: number[], molding: boolean, seg?: Finish['meetingWall']) => (q: Q) => {
   const a = q.face === 'S' ? q.gx : q.gy
   const m = seg && a >= seg.from ? seg.mat : mat
-  const w = WALLS[m]
+  const w = wallOf(m)
+  // 새 그림: 걸레받이·빛·그늘은 그림에 있다. 창은 창 그림(창틀 밖은 벽지), 몰딩만 코드로
+  const face = q.face === 'S' ? 'S' : 'E'
+  const art = USE_RENEWAL_ART && renewalWallPx(m, face, a, q.z)
+  if (art) {
+    const t = face === 'S' ? S.shadeS : S.shadeE
+    if (molding && q.z > 38 && q.z < 40) return w.cap
+    if (!isGlass(m))
+      for (const w0 of windows) {
+        const px = renewalWindowPx(face, a - w0 - 0.65, q.z)
+        if (px) return unshade(px, t)
+      }
+    return unshade(art, t)
+  }
   if (isGlass(m)) return q.z < 4 ? w.base : w.face(a, q.z)
   if (q.z < 5) return q.z < 1 ? mix(w.base, '#000000', 0.12) : w.base
   if (molding && q.z > 38 && q.z < 40) return w.cap
@@ -3850,7 +3885,7 @@ export function artRoom(cols: number, rows: number, finish: Finish = STAGE_FINIS
   const pad = 4
   const cv = new Cv((cols + rows) * HW + WALL_T * 2 * HW + pad * 2, (cols + rows) * HH + WALL_H + SLAB + pad * 2 + 4)
   const o: Pt = [rows * HW + WALL_T * HW + pad, WALL_H + pad + 2]
-  const w = WALLS[finish.wall]
+  const w = wallOf(finish.wall)
   const nS = Math.ceil(finish.windows / 2)
   const molding = !!finish.molding
   drawBox(cv, o, { x: -WALL_T, y: -WALL_T, w: WALL_T, d: WALL_T, z: -SLAB, h: WALL_H + SLAB, top: w.cap, S: w.base, E: w.base })
@@ -3929,7 +3964,7 @@ export function artPlanRoom(room: Room, finish: Finish = STAGE_FINISH[2]) {
   const pad = 4
   const cv = new Cv((cols + rows) * HW + WALL_T * 2 * HW + pad * 2, (cols + rows) * HH + WALL_H + SLAB + pad * 2 + 4)
   const o: Pt = [rows * HW + WALL_T * HW + pad, WALL_H + pad + 2]
-  const w = WALLS[finish.wall]
+  const w = wallOf(finish.wall)
   const molding = !!finish.molding
   const edges = edgesOf(room)
   const outer = (side: 'x-' | 'y-') => runsOf(edges.filter((e) => e.kind === 'outerWall' && e.side === side).map((e) => (side === 'y-' ? e.gx : e.gy)))
@@ -4008,7 +4043,7 @@ const planRail = (q: Q): Fill => (q.v > 0.8 ? K.metal : q.v < 0.12 ? K.metalL : 
  * 바깥 뒤 벽·바닥판 옆면은 artPlanRoom에 굽는다. 자리 상자는 depth.ts edgeBox와 같다
  */
 export function artPlanEdges(room: Room, finish: Finish = STAGE_FINISH[2]): PlanEdgePiece[] {
-  const w = WALLS[finish.wall]
+  const w = wallOf(finish.wall)
   const face = wallFace(finish.wall, [], !!finish.molding)
   const fk = finishKey(finish)
   const out: PlanEdgePiece[] = []

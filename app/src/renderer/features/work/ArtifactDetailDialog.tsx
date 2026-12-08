@@ -103,7 +103,7 @@ export function ArtifactDetailDialog() {
           {task?.result && stripQuitNote(task.result).trim() && (
             <Section title={t('wk.art.summary')}>
               <Quote className="line-clamp-6">
-                <Markdown>{stripQuitNote(task.result).trim()}</Markdown>
+                <Markdown doc>{stripQuitNote(task.result).trim()}</Markdown>
               </Quote>
             </Section>
           )}

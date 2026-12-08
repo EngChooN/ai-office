@@ -18,7 +18,7 @@ import type { CustomMcp, CustomMcpInput } from './customMcp'
 import type { PackResult } from './staffPack'
 import type { PairKind, PairWindowView, PeerSlotView, PeerView } from './peerProtocol'
 import { COMPANY_LEVELS, companyLevelOf } from './officeLevel.ts'
-import { DEFAULT_UI_MODE, sanitizeUi, type UiMode } from './uiTheme.ts'
+import { DEFAULT_UI_MODE, DEFAULT_UI_SKIN, sanitizeUi, type UiMode, type UiSkin } from './uiTheme.ts'
 import { initialSeenHints } from './firstHints.ts'
 import type { I18nArg, I18nText, LangSetting } from './i18n/index.ts'
 
@@ -1103,6 +1103,8 @@ export interface Settings {
   dayNight: DayNight
   /** 바깥 UI 화면 모드 — 'system'이면 기기의 라이트·다크를 따른다 */
   uiMode: UiMode
+  /** 바깥 UI 화면 테마 — 'classic' 기존 디자인, 'game' 도트 게임 테마. 설정 '화면 테마'에서 바꾼다 */
+  uiSkin: UiSkin
   /** 옛 화분 개수 — 옛 데이터 옮기기(isoMigrate)만 읽는다 (RETIRED_SETTINGS) */
   plants: number
   /** 옛 휴게실 수다 말풍선 — 지금 사무실 그림은 읽지 않는다 (RETIRED_SETTINGS) */
@@ -1812,6 +1814,7 @@ export const DEFAULT_SETTINGS: Settings = {
   theme: 'wood',
   dayNight: 'auto',
   uiMode: DEFAULT_UI_MODE,
+  uiSkin: DEFAULT_UI_SKIN,
   plants: 3,
   isChatterOn: true,
   isSecretaryBriefOn: true,

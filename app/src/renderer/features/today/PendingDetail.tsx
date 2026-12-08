@@ -17,7 +17,7 @@ import { alwaysApproveConfirm, alwaysApproveOffer } from '@shared/approvalRules'
 import { maskSecrets } from '@shared/redact'
 import { t, tr, trOr, type TKey } from '@shared/i18n'
 import { IS_REMOTE_SCREEN } from '@/shell'
-import { QuestionBox } from '../QuestionBox'
+import { QuestionBox, isChatWork, stopCardWork, stopStaffWork } from '../QuestionBox'
 import { WaitReasonLine } from '../WaitReasonLine'
 import { useTutorialTaskId } from '../Tutorial'
 import { useDecide, type DecidePhase } from '../useDecide'
@@ -331,7 +331,7 @@ function ApprovalDetail(p: DetailProps & { a: Approval }) {
       title={t('pending.stop.title', { name: v.who })}
       desc={t('question.interruptConfirm')}
       confirmLabel={t('question.interrupt')}
-      onConfirm={() => window.office.interrupt(a.staffId)}
+      onConfirm={() => stopStaffWork(a.staffId)}
     />
   )
   const what = (
@@ -556,7 +556,7 @@ function QuestionDetail(p: DetailProps & { a: Approval }) {
   const s = useRequestSend<'answer' | 'skip'>(questionRequestKey(a.id))
   const kindName = t('pending.badge.question')
   const stopBtn = v.staff?.kind === 'hired' && (
-    <ConfirmButton label={t('question.interrupt')} icon={<PauseIcon />} title={t('pending.stop.title', { name: v.who })} desc={t('question.interruptConfirm')} confirmLabel={t('question.interrupt')} onConfirm={() => window.office.interrupt(a.staffId)} />
+    <ConfirmButton label={t('question.interrupt')} icon={<PauseIcon />} title={t('pending.stop.title', { name: v.who })} desc={t('question.interruptConfirm')} confirmLabel={t('question.interrupt')} onConfirm={() => stopStaffWork(a.staffId)} />
   )
   if (s.phase === 'done')
     return (
@@ -1091,9 +1091,9 @@ export function RunningDetail({ staff, task, ctx, runs, isPhoneOpen, onBack, cru
             label={t('pending.stopShort')}
             icon={<PauseIcon />}
             title={t('pending.stop.title', { name: staff.name })}
-            desc={t(task ? 'pending.stop.taskDesc' : 'question.interruptConfirm')}
+            desc={t(task && !isChatWork(task) ? 'pending.stop.taskDesc' : 'question.interruptConfirm')}
             confirmLabel={t('pending.stopShort')}
-            onConfirm={() => (task ? window.office.stopTask(task.id) : window.office.interrupt(staff.id))}
+            onConfirm={() => (task ? stopCardWork(task) : stopStaffWork(staff.id))}
           />
         </>
       }

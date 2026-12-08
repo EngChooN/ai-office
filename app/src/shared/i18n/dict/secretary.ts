@@ -283,6 +283,7 @@ export default {
   'secretary.setting.isWorkMode': { ko: '업무 모드', en: 'Work mode', ja: '業務モード', zh: '工作模式' },
   'secretary.setting.isFullAccessNoticeSeen': { ko: '휴대폰 안내 봄', en: 'Phone notice seen', ja: '携帯の案内を確認', zh: '已看手机提示' },
   'secretary.setting.isProviderBannerSeen': { ko: 'GPT 직원 안내 봄', en: 'GPT staff notice seen', ja: 'GPTスタッフの案内を確認', zh: '已看 GPT 员工提示' },
+  'secretary.setting.uiSkin': { ko: '화면 테마(기존·도트 게임)', en: 'App theme (classic·pixel game)', ja: '画面テーマ（クラシック・ドットゲーム）', zh: '界面主题（经典·像素游戏）' },
   'secretary.setting.uiMode': { ko: '화면 모드(쉬움·자세히)', en: 'Screen mode (simple·detailed)', ja: '画面モード（かんたん・詳しく）', zh: '界面模式（简单·详细）' },
   'secretary.setting.isSecretaryBriefOn': { ko: '비서 아침 요약', en: 'Assistant morning summary', ja: '秘書の朝のまとめ', zh: '秘书早间摘要' },
   'secretary.setting.isDeskPetOn': { ko: '바탕화면 비서', en: 'Desktop secretary', ja: 'デスクトップ秘書', zh: '桌面秘书' },

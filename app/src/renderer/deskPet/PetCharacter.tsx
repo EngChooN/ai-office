@@ -14,6 +14,7 @@ import {
   BUBBLE_MAX,
   canPetMove,
   FLASH_MS,
+  idleBlinkGap,
   isDragMove,
   mergeAct,
   newReports,
@@ -21,6 +22,7 @@ import {
   petApprovals,
   petLayout,
   petMotionVars,
+  PET_IDLE_ANIM,
   petWorkingCount,
   pickBubble,
   pickFace,
@@ -49,9 +51,11 @@ const BUBBLE_MS = 5000;
 const IDLE_MIN_MS = 6_000;
 const IDLE_MAX_MS = 14_000;
 const nextIdleDelay = (r: number) => IDLE_MIN_MS + r * (IDLE_MAX_MS - IDLE_MIN_MS);
-/** 평소 숨쉬기를 조금 더 보이게 (index.css pet-breathe는 1px — 바탕화면에서 거의 안 보였다). 가끔 동작 중에는 그 동작이 이긴다 */
+/** 평소 숨쉬기를 조금 더 보이게 (index.css pet-breathe는 1px — 바탕화면에서 거의 안 보였다). 가끔 동작 중에는 그 동작이 이긴다.
+ * 평소 동작 그림(data-anim)이 도는 동안은 그림이 숨쉬니 CSS 숨쉬기를 끈다 (가끔 동작은 그 위에 얹는다) */
 const LIVE_CSS = `
 .pet-motion[data-live]:not([data-act]){animation:pet-breathe-live var(--pet-breathe,2.4s) steps(1,end) infinite}
+.pet-motion[data-live][data-anim]:not([data-act]){animation:none}
 @keyframes pet-breathe-live{0%{transform:none}27.8%{transform:translateY(calc(-2px * var(--pet-scale,1))) scaleY(1.02)}50%{transform:none}77.8%{transform:scaleY(.97)}}
 @media (prefers-reduced-motion: reduce){.pet-motion[data-live]{animation:none!important}}
 `;
@@ -154,7 +158,10 @@ export function PetCharacter() {
     return () => clearTimeout(timer);
   }, [kind, bubbleKey]);
 
-  const isBlinking = useBlink(motion.isMoving, motion.isActing);
+  // 표정이 '평소'면 평소 동작 그림이 숨쉬고 깜빡인다 — 그동안 따로 도는 깜빡임은 끈다 (다른 표정은 정지 그림 + CSS 숨쉬기 + 깜빡임)
+  const isIdleAnim = motion.isMoving && face === "idle";
+  const idleFrame = useIdleAnim(isIdleAnim);
+  const isBlinking = useBlink(motion.isMoving && !isIdleAnim, motion.isActing);
   const pose: PetPose = secretary.isBusy
     ? "thinking"
     : approvals.length
@@ -209,6 +216,7 @@ export function PetCharacter() {
           data-act={motion.act ?? undefined}
           data-held={motion.isMoving ? undefined : ""}
           data-live={motion.isMoving ? "" : undefined}
+          data-anim={isIdleAnim ? "" : undefined}
           style={
             {
               "--pet-scale": layout.scale,
@@ -217,7 +225,14 @@ export function PetCharacter() {
           }
           onAnimationEnd={motion.onAnimationEnd}
         >
-          <PetSprite face={face} isBlinking={isBlinking} layout={layout} />
+          {/* 기본 그림은 오른쪽을 본다 — 화면 오른쪽 절반에 서 있으면(align right) 왼쪽(화면 가운데 쪽)을 보게 뒤집는다 */}
+          <PetSprite
+            face={face}
+            isBlinking={isBlinking}
+            idleFrame={isIdleAnim ? idleFrame : null}
+            isFlipped={align === "right"}
+            layout={layout}
+          />
         </span>
         {badge && <PetBadge kind={badge} layout={layout} label={badgeLabel} />}
         {pose === "working" && (
@@ -355,6 +370,38 @@ function useBlink(isMoving: boolean, isActing: boolean) {
     };
   }, [isMoving]);
   return isBlinking;
+}
+
+/** 평소 동작 장 번호: 숨쉬기 바퀴(PET_IDLE_ANIM.breathe)를 되풀이하다 두세 바퀴에 한 번 깜빡이는 바퀴(blink)를 돈다.
+ * 꺼지면(다른 표정·움직임 줄이기·창이 안 보임·끄는 중) 타이머를 걸지 않고 0번(=body-idle)에 멈춘다 */
+function useIdleAnim(isOn: boolean) {
+  const [frame, setFrame] = useState(0);
+  useEffect(() => {
+    if (!isOn) return;
+    let timer: ReturnType<typeof setTimeout>;
+    let gap = idleBlinkGap(Math.random());
+    let cycle: readonly (readonly [number, number])[] = PET_IDLE_ANIM.breathe;
+    let i = 0;
+    const step = () => {
+      const [n, ms] = cycle[i];
+      setFrame(n);
+      timer = setTimeout(() => {
+        if (++i < cycle.length) return step();
+        i = 0;
+        if (cycle === PET_IDLE_ANIM.blink) {
+          cycle = PET_IDLE_ANIM.breathe;
+          gap = idleBlinkGap(Math.random());
+        } else if (--gap <= 0) cycle = PET_IDLE_ANIM.blink;
+        step();
+      }, ms);
+    };
+    step();
+    return () => {
+      clearTimeout(timer);
+      setFrame(0);
+    };
+  }, [isOn]);
+  return frame;
 }
 
 /** 누른 채 기준 거리 넘게 움직이면 끌기(창 옮기기), 아니면 클릭(펼침 창 열고 닫기) */

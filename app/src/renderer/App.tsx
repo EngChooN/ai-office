@@ -138,7 +138,7 @@ function DesktopShell({ children }: { children?: React.ReactNode }) {
   // 둘째 줄은 각 화면의 제목(방 이름·페이지 제목) — 메뉴판·본문·직원 패널은 이 줄 아래에서 시작한다
   return (
     <div className="flex h-full flex-col">
-      <div className="relative h-11 shrink-0 [-webkit-app-region:drag]">
+      <div className="app-top relative h-11 shrink-0 [-webkit-app-region:drag]">
         {/* 다른 PC 창이면 아일랜드 왼쪽 끝에 그 PC 연결 칸이 붙는다 (52절 A안) */}
         <PcIsland />
         <HelpButton variant="pill" className="win:right-[150px] absolute top-1/2 right-3 -translate-y-1/2" />

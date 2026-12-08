@@ -104,9 +104,10 @@ function openView(view: string) {
  * 마크다운 본문 (GFM: 표·체크리스트·취소선). 파싱이 무거워 글이 같으면 다시 그리지 않는다. plugins: 화면별로 덧붙일 remark 플러그인 (단체방 @이름 강조).
  * isUntrusted: 앱 밖에서 받은 글 — 목록·굵게 같은 글자 서식만 그린다
  */
-export const Markdown = memo(function Markdown({ children, className, plugins, isUntrusted = false }: { children: string; className?: string; plugins?: Options['remarkPlugins']; isUntrusted?: boolean }) {
+/** doc: 긴 문서(매뉴얼·보고서·결과물·회의록·업데이트) — 게임 테마에서 본문은 기기 글꼴로 둔다(제목만 도트, 대표 결정 12-08) */
+export const Markdown = memo(function Markdown({ children, className, plugins, isUntrusted = false, doc = false }: { children: string; className?: string; plugins?: Options['remarkPlugins']; isUntrusted?: boolean; doc?: boolean }) {
   return (
-    <div className={cn('selectable min-w-0 break-words [overflow-wrap:anywhere]', className)}>
+    <div className={cn('selectable min-w-0 break-words [overflow-wrap:anywhere]', doc && 'doc-body', className)}>
       <ReactMarkdown
         remarkPlugins={plugins ? [...REMARK_PLUGINS, ...plugins] : REMARK_PLUGINS}
         components={COMPONENTS}

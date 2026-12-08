@@ -213,7 +213,8 @@ export function autoArrange(shop: Pick<ShopState, 'owned' | 'grid' | 'placed'>, 
     const cands: { p: GridPose; s: number }[] = []
     for (let gy = 0; gy < room.rows; gy++)
       for (let gx = 0; gx < room.cols; gx++)
-        for (const rot of [0, 1, 2, 3] as Rot[]) {
+        // 방향은 r0·r3 두 가지만 (design-final.md — r1·r2는 새로 만들지 않는다)
+        for (const rot of [0, 3] as Rot[]) {
           const p: GridPose = { itemId: id, gx, gy, rot }
           const cells = cellsOf(p)
           if (!cells.every((c) => (isIndoorOnly ? isIndoor(room, c.gx, c.gy) : isInside(room, c.gx, c.gy)) && !fixedKeys.has(cellKey(room, c.gx, c.gy)) && !reserved.has(cellKey(room, c.gx, c.gy)) && !inZone(room, c))) continue

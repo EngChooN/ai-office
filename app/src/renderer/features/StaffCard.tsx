@@ -37,11 +37,12 @@ function InitialAvatar({ name, teamId, className }: { name: string; teamId?: str
   )
 }
 
-/** 직원 아바타. 업무 모드면 픽셀 캐릭터 대신 이니셜 원 (이름을 모르면 캐릭터 그대로) */
+/** 직원 아바타. 업무 모드면 픽셀 캐릭터 대신 이니셜 원 (이름을 모르면 캐릭터 그대로).
+ *  캐릭터 그림은 뒤가 비어 겹치면 섞이고 어두운 화면에선 떠 보여 기본으로 평면 원 바탕을 깐다(12-08 대표). 모양·바탕은 className으로 바꿀 수 있다 */
 export function Avatar({ avatar, className, name, teamId }: { avatar: number; className?: string; name?: string; teamId?: string | null }) {
   const isWorkMode = useWorkMode()
   if (isWorkMode && name) return <InitialAvatar name={name} teamId={teamId} className={className} />
-  return <img src={avatarUrl(avatar, true)} alt="" className={cn('size-10 shrink-0 object-contain [image-rendering:pixelated]', className)} />
+  return <img src={avatarUrl(avatar, true)} alt="" className={cn('size-10 shrink-0 rounded-full bg-(--surface-2) object-contain [image-rendering:pixelated]', className)} />
 }
 
 /** 팀장·랩 리드 표시. 업무 모드면 ★ 대신 "리드" 글자 */

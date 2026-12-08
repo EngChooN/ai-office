@@ -10,7 +10,9 @@ import { roomOf } from '@shared/iso/levels'
 import { buildWalkMap, findPath, type WalkMap } from '@shared/iso/path'
 import { seatsOf, type Seat } from '@shared/iso/seats'
 import { depthOrder, type IsoBox } from '@shared/iso/depth'
-import { drawItem, drawPersonSet, drawPersonShadow, personDirOf, drawRoom, finishOf, lookOf, roomTextureKey, STAGE_FINISH, type ArtBox, type Finish, type Material } from './isoArt'
+import { drawItem, drawPersonShadow, personDirOf, drawRoom, finishOf, roomTextureKey, STAGE_FINISH, toCanvas, type ArtBox, type Finish, type Material, type PersonDir, type PersonPose } from './isoArt'
+import { renewalSeatNudge, renewalSitLift } from './officeSprite'
+import { PL_DIR_OF, PL_FOOT_ROW, PL_PERSON_H, PL_SIZE, plCell, plFrameOf, plKey, sitRaiseOf } from './pixelLabSprite'
 
 /** 시제품 서랍 품목 (지금 그림이 있는 넷) */
 export const KINDS = ['desk', 'chair', 'sofa-green', 'monstera'] as const
@@ -22,7 +24,11 @@ const FIXED_COLOR: Record<FixedTile['kind'], number> = { meeting: 0x6b8cce, meet
 const OK_COLOR = 0x3fc168 // status-working
 const BAD_COLOR = 0xe5534b // status-error
 const WALK_SPEED = 2.4 // 칸/초
-const FRAME_SEC = 0.16
+// PixelLab 걷기 8장·대기 숨쉬기 박자 (앱 IsoOfficeScene과 같은 값)
+const PL_WALK_FRAME_S = 0.065
+const PL_LOOP_FRAME_S = 0.16
+/** 의자 좌석 높이 (아트 px) */
+const SIT_Z = 9
 
 export interface Holding {
   itemId: ProtoItem
@@ -105,6 +111,8 @@ export class IsoPrototypeScene extends Phaser.Scene {
   private staff: Staff[] = []
   private walk!: WalkMap
   private seats: Seat[] = []
+  /** 세트 의자·앉은 직원을 옮겨 그리는 칸 거리 (의자 uid → [gx, gy]) — 새 그림에서 책상 가운데 바로 뒤 */
+  private nudge = new Map<string, [number, number]>()
   private drawer = startDrawer()
   private holding: Holding | null = null
   private isDecorating = false
@@ -570,13 +578,19 @@ export class IsoPrototypeScene extends Phaser.Scene {
 
   // ── 직원 ─────────────────────────────────────────────
 
-  private staffTex(n: number) {
-    if (!this.textures.exists(`stand-${n}-front`)) for (const [k, canvas] of Object.entries(drawPersonSet(lookOf(n)))) this.textures.addCanvas(k.replace('-', `-${n}-`), canvas)
+  /** 직원 그림 한 장 — 앱과 같은 PixelLab 직원 (미리보기 진입에서 미리 읽어 둔다) */
+  private staffTex(n: number, pose: PersonPose, dir: PersonDir, step = 0, loop = 0) {
+    const f = plFrameOf(pose, step, loop)
+    const key = plKey(f, PL_DIR_OF[dir], n)
+    if (!this.textures.exists(key)) {
+      const cell = plCell(n, f, PL_DIR_OF[dir])
+      if (cell) this.textures.addCanvas(key, toCanvas(cell))
+    }
+    return key
   }
 
   private addStaff() {
     const n = this.staff.length
-    this.staffTex(n)
     const free = this.freeCell()
     const s: Staff = {
       n,
@@ -588,7 +602,7 @@ export class IsoPrototypeScene extends Phaser.Scene {
       timer: this.rand() * 1.5,
       facing: 0,
       frame: 0,
-      sprite: this.add.image(0, 0, `stand-${n}-front`).setOrigin(0.5, 1),
+      sprite: this.add.image(0, 0, this.staffTex(n, 'stand', 'front')).setOrigin(0.5, PL_FOOT_ROW / PL_SIZE),
       shadow: this.add.image(0, 0, 'person-shadow').setDepth(2),
     }
     this.staff.push(s)
@@ -607,6 +621,14 @@ export class IsoPrototypeScene extends Phaser.Scene {
   private onLayoutChanged() {
     this.walk = buildWalkMap(this.room, this.placed, this.fixed)
     this.seats = seatsOf(this.placed)
+    this.nudge.clear()
+    for (const p of this.placed) {
+      if (specOf(p.itemId).kind !== 'chair') continue
+      const [ox, oy] = renewalSeatNudge(this.placed, p)
+      if (ox || oy) this.nudge.set(p.uid, [ox, oy])
+      const w = this.world(p.gx + ox, p.gy + oy)
+      for (const { img } of this.sprites.get(p.uid)?.images ?? []) img.setPosition(w.x, w.y)
+    }
     for (const s of this.staff) {
       const chair = s.seatId ? this.seats.find((p) => p.uid === s.seatId) : undefined
       if (s.seatId && !chair) {
@@ -708,16 +730,23 @@ export class IsoPrototypeScene extends Phaser.Scene {
     }
   }
 
+  /** 앉아 있으면 의자와 같이 옮겨 그린다 (칸 좌표 s.x·s.y는 그대로 — 일어설 때 길 찾기용) */
+  private sitNudge(s: Staff): [number, number] {
+    return (s.state === 'sit' && s.seatId && this.nudge.get(s.seatId)) || [0, 0]
+  }
+
   private drawStaff(s: Staff) {
     const isSit = s.state === 'sit'
     // 보는 방향: r0 ↙ · r1 ↖ · r2 ↗ · r3 ↘ — 방향마다 따로 그린 그림 (반전 없음)
     const dir = personDirOf(s.facing)
-    const pose = isSit ? 'sit' : s.state === 'walk' ? (Math.floor(s.frame / FRAME_SEC) % 2 ? 'walk2' : 'walk1') : 'stand'
-    const p = this.world(s.x, s.y, isSit ? 9 : 0)
-    s.sprite
-      .setTexture(`${pose}-${s.n}-${dir}`)
-      .setPosition(p.x, p.y + PIXEL)
-    const f = this.world(s.x, s.y)
+    const pose = isSit ? 'sit' : s.state === 'walk' ? 'walk1' : 'stand'
+    const step = Math.floor(s.frame / PL_WALK_FRAME_S)
+    const loop = Math.floor(this.time.now / 1000 / PL_LOOP_FRAME_S + s.n * 1.7)
+    const [ox, oy] = this.sitNudge(s)
+    const f = this.world(s.x + ox, s.y + oy)
+    // 앉으면 엉덩이 줄을 좌석 높이에 맞춘다 (앱 IsoOfficeScene과 같은 계산)
+    const sitY = isSit ? (SIT_Z + renewalSitLift('chair') - sitRaiseOf(s.n, dir)) * PIXEL : 0
+    s.sprite.setTexture(this.staffTex(s.n, pose, dir, step, loop)).setPosition(f.x, f.y + PIXEL - sitY)
     s.shadow.setPosition(f.x, f.y).setVisible(!isSit)
   }
 
@@ -758,7 +787,7 @@ export class IsoPrototypeScene extends Phaser.Scene {
     const items: D[] = []
     for (const p of this.placed)
       for (const { img, box } of this.sprites.get(p.uid)?.images ?? []) items.push({ x: p.gx + box.x, y: p.gy + box.y, w: box.w, d: box.d, z: box.z, h: box.h, obj: img })
-    for (const s of this.staff) items.push({ x: s.x - 0.18, y: s.y - 0.18, w: 0.36, d: 0.36, z: s.state === 'sit' ? 12 : 0, h: 24, obj: s.sprite })
+    for (const s of this.staff) items.push({ x: s.x - 0.18, y: s.y - 0.18, w: 0.36, d: 0.36, z: s.state === 'sit' ? SIT_Z + 3 : 0, h: PL_PERSON_H, obj: s.sprite })
     depthOrder(items).forEach((it, i) => it.obj.setDepth(10 + i))
   }
 

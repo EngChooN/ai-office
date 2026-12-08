@@ -2,7 +2,8 @@
 // 같은 텍스처 키(sit-*, stand-*, desk-*, ...)로 PNG를 로드하면 씬 코드는 그대로 쓸 수 있다.
 
 import { artPerson, artPersonBust, isoLook, toCanvas } from './iso/isoArt'
-import { bustOf, SHEET_DIR_OF, sheetCell } from './iso/habboSheet'
+import { bustOf } from './iso/habboSheet'
+import { PL_DIR_OF, plCell } from './iso/pixelLabSprite'
 import { decodeLook, HAIR_COLORS, PANTS, SKINS, TOP_COLORS, type Look } from '@shared/look'
 
 export const PIXEL = 2
@@ -572,7 +573,7 @@ function drawCharacter(avatar: number, pose: Pose): HTMLCanvasElement {
   return drawFigure(avatar, 'down', CHAR_H, null, extra[pose])
 }
 
-/** 대시보드·패널용 아바타 — 사무실 지도와 같은 하보식 직원 그림(앞 ↙ 서기). bust면 상반신만 (작은 목록용) */
+/** 대시보드·패널용 아바타 — 사무실 지도와 같은 PixelLab 직원 그림(앞 ↙ 서기). bust면 상반신만 (작은 목록용) */
 const avatarCache = new Map<string, string>()
 /** 흉상 줄 수 (머리 꼭대기부터, 아트 px) — 머리와 어깨까지 */
 const BUST_ROWS = 26
@@ -580,7 +581,7 @@ export function avatarUrl(avatar: number, bust = false): string {
   const key = `${avatar}:${bust ? 'b' : 'f'}`
   let url = avatarCache.get(key)
   if (url) return url
-  const cell = sheetCell(avatar, 'stand', SHEET_DIR_OF.front)
+  const cell = plCell(avatar, { anim: 'rot', frame: 0 }, PL_DIR_OF.front)
   if (cell) {
     url = toCanvas(bustOf(cell, bust ? BUST_ROWS : cell.h)).toDataURL()
     avatarCache.set(key, url)

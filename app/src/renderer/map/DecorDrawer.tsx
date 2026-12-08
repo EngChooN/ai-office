@@ -3,7 +3,7 @@
 // 머리(꾸미기 · n층 + 닫기) · 본문(여기만 스크롤) · 아래 줄(고르기 취소 · 이 층 전부 치우기…). 폰은 고른 물건이 있으면 아래 줄이 고른 물건 도구.
 // 고른 물건 도구 순서는 고정: 옮기기 → 돌리기 → 서랍에 넣기 → 놓기 (PC는 지도 위 떠 있는 막대 DecorToolBar)
 // 조작은 꾸미기 컨트롤러(iso/decor)가 하고, 여기서는 카드·도구·확인 창만 그린다
-import { useMemo, useState } from 'react'
+import { useMemo, useState, useSyncExternalStore } from 'react'
 import { ArchiveIcon, CheckIcon, MoveIcon, PlusIcon, RotateCcwIcon, RotateCwIcon, XIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -16,6 +16,7 @@ import { pcUpdateText } from '@/mobile/remoteOffice'
 import { drawerCount, isGridFurniture, shopItem } from '@shared/economy'
 import { FURNITURE_GROUPS, isInGroup, specOf, type FurnitureGroup, type GridItem } from '@shared/iso/furniture'
 import { artName, drawThumb } from './iso/isoArt'
+import { isOfficeArtReady, subscribeOfficeArt } from './iso/officeSprite'
 import { stowTargets } from '@shared/iso/stowTargets'
 import { decor, useDecor } from './iso/decor'
 import { useSeatStatus } from './iso/seatStatus'
@@ -30,8 +31,10 @@ const thumbs = new Map<string, string>()
 /** 선택자가 매번 새 배열을 돌려주지 않게 */
 const NO_GRID: never[] = []
 const thumbOf = (itemId: string) => {
-  if (!thumbs.has(itemId)) thumbs.set(itemId, drawThumb(itemId).toDataURL())
-  return thumbs.get(itemId)!
+  // 새 가구 그림을 읽기 전에 만든 것은 읽은 뒤 다시 만든다
+  const key = `${itemId}|${isOfficeArtReady()}`
+  if (!thumbs.has(key)) thumbs.set(key, drawThumb(itemId).toDataURL())
+  return thumbs.get(key)!
 }
 
 /** PC는 오른쪽 칸 카드(불투명), 폰은 화면 아래에서 올라오는 판(진한 유리, 45절 ④) */
@@ -146,6 +149,8 @@ function ClearButton() {
 }
 
 function DrawerCard({ itemId, owned, left, isHeld }: { itemId: string; owned: number; left: number; isHeld: boolean }) {
+  // 새 가구 그림을 다 읽으면 다시 그려 썸네일을 바꾼다 (thumbOf 키에 읽음 여부가 있다)
+  useSyncExternalStore(subscribeOfficeArt, isOfficeArtReady)
   const [w, d] = specOf(itemId).size
   const isAllPlaced = left <= 0
   // 남은 게 없으면 놓인 자리를 깜빡여 보여 준다

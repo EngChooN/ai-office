@@ -6,9 +6,30 @@ import { cn } from '@/lib/utils'
 import type { Approval } from '@shared/types'
 import { collectAnswers, togglePick, type Custom, type Picked } from '@shared/questionAnswer'
 import { t } from '@shared/i18n'
+import { useOffice } from '@/store'
 import { ConfirmButton } from './today/parts'
 
-/** 결재·질문 대신 그 직원이 하던 일을 통째로 멈춘다 (업무 카드는 할 일로 돌아간다) */
+type CardLike = { assigneeId: string | null; status: string; fromChat?: unknown; parentId?: string | null; plan?: unknown }
+/** 대화로 시킨 업무(맨 위·기획 아님) — 결재함에서 멈추면 '그만둠'으로 닫는다 (대표 결정 12-08) */
+export const isChatWork = (x: CardLike) => Boolean(x.fromChat) && !x.parentId && !x.plan
+
+/** 결재함 [이 일 멈추기]: 그 직원이 하던 일을 통째로 멈추고, 하던 대화 업무는 '그만둠'으로 닫는다 (보드에서 맡긴 카드는 할 일로) */
+export async function stopStaffWork(staffId: string) {
+  const chatCards = useOffice
+    .getState()
+    .tasks.filter((x) => x.assigneeId === staffId && x.status === 'doing' && isChatWork(x))
+    .map((x) => x.id)
+  await window.office.interrupt(staffId)
+  if (chatCards.length) await window.office.quitTasks(chatCards)
+}
+
+/** 결재함에서 업무 하나를 멈춘다: 대화 업무는 '그만둠'(하던 일도 멈춤), 보드 카드는 할 일로 */
+export async function stopCardWork(task: CardLike & { id: string }) {
+  if (isChatWork(task)) await window.office.quitTasks([task.id])
+  else await window.office.stopTask(task.id)
+}
+
+/** 결재·질문 대신 그 직원이 하던 일을 통째로 멈춘다 (stopStaffWork) */
 export function StopWorkButton({ staffId, className }: { staffId: string; className?: string }) {
   return (
     <ConfirmButton
@@ -18,7 +39,7 @@ export function StopWorkButton({ staffId, className }: { staffId: string; classN
       title={t('question.interruptConfirm')}
       confirmLabel={t('question.interrupt')}
       isDanger
-      onConfirm={() => window.office.interrupt(staffId)}
+      onConfirm={() => stopStaffWork(staffId)}
       className={cn('text-muted-foreground', className)}
     />
   )

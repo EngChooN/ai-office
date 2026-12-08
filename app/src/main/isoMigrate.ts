@@ -17,7 +17,8 @@ const LEGACY_MAX_LEVEL = 10
 const LEGACY_PLANT_SPOTS = 8
 /** 회사 경험치 → 예전 10단계 레벨 (표는 shared/officeLevel.ts, 개편 안내와 같이 쓴다) */
 export { legacyLevelOfXp } from '../shared/officeLevel.ts'
-const ROTS: readonly Rot[] = [0, 1, 2, 3]
+/** 옮긴 소품을 놓아 볼 방향 — r0·r3 두 가지만 (design-final.md, r1·r2는 새로 만들지 않는다) */
+const ROTS: readonly Rot[] = [0, 3]
 
 /**
  * 예전 장면에서 그 레벨에 보이던 고정 소품 (settings.layout 키). 조건은 OfficeScene.ts LEVEL_SPECS와 같다:

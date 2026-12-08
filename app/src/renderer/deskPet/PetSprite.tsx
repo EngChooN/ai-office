@@ -1,4 +1,3 @@
-import { SparklesIcon } from 'lucide-react'
 import type { PetFace, PetLayout } from '@shared/deskPet'
 import idleSrc from './sprites/body-idle.png'
 import blinkSrc from './sprites/body-blink.png'
@@ -12,12 +11,19 @@ import sleepySrc from './sprites/face-sleepy.png'
 import sleepyBlinkSrc from './sprites/face-sleepy-blink.png'
 import focusedSrc from './sprites/face-focused.png'
 import focusedBlinkSrc from './sprites/face-focused-blink.png'
+import idle1Src from './sprites/idle-anim/idle-1.png'
+import idle2Src from './sprites/idle-anim/idle-2.png'
+import idle3Src from './sprites/idle-anim/idle-3.png'
+import idle4Src from './sprites/idle-anim/idle-4.png'
+import idle5Src from './sprites/idle-anim/idle-5.png'
+import idle6Src from './sprites/idle-anim/idle-6.png'
+import idle7Src from './sprites/idle-anim/idle-7.png'
 
-// 확정 그림(docs/design/desktop-secretary/README.md '구현용 최종 에셋'): 몸통은 body-idle 한 장, 눈 감기만 body-blink.
-// 원본(90×127)에서 투명 여백을 같은 영역으로 잘라 캐릭터만 남겼다 (60×94, docs/design/desktop-secretary/app-sprites.py) — 그래서 그림 크기가 곧 캐릭터 크기다.
-// 표정(face-*)은 같은 그림에서 얼굴만 바꿨다 (face-sprites.py가 얼굴 밖 픽셀이 같은지 검사한다) — 표정이 바뀌어도 몸통이 흔들리지 않는다.
-// 상태 표시(결재 배지·작업 점 등)는 PetCharacter가 몸통 위에 얹는다.
-// 바깥에서는 표정·눈 감기·크기(petLayout)만 넘긴다 (머리 위 도트 말풍선·작업 표시·글자 말풍선·끌기는 PetCharacter가 맡는다)
+// 확정 그림(docs/design-refresh/secretary-char/handoff.md, PixelLab): 모두 40×102 같은 판이라 그림 크기가 곧 캐릭터 크기다. 그림을 바꾸려면 같은 이름으로 덮어쓰면 된다.
+// 표정(face-*)은 같은 그림에서 얼굴만 바꿨다 (얼굴 칸 밖은 body-idle과 픽셀까지 같다) — 표정이 바뀌어도 몸통이 흔들리지 않는다.
+// 평소 동작(idle-anim/idle-0~7)은 표정이 '평소'일 때만 frame으로 고른다 (재생 순서는 shared/deskPet.ts PET_IDLE_ANIM). idle-0은 body-idle과 같아 따로 두지 않는다.
+// 기본 그림은 오른쪽을 본다 — isFlipped면 그림만 좌우로 뒤집는다 (배지·말풍선은 PetCharacter가 따로 얹어 뒤집히지 않는다).
+// 바깥에서는 표정·눈 감기·평소 동작 장·방향·크기(petLayout)만 넘긴다 (머리 위 도트 말풍선·작업 표시·글자 말풍선·끌기는 PetCharacter가 맡는다)
 
 /** 표정마다 뜬 눈·감은 눈 그림. 감은 눈이 없는 표정(놀람·기쁨 — 잠깐 나오거나 이미 눈을 감은 얼굴)은 깜빡이지 않는다 */
 const FACES: Record<PetFace, { open: string; blink?: string }> = {
@@ -29,17 +35,31 @@ const FACES: Record<PetFace, { open: string; blink?: string }> = {
   sleepy: { open: sleepySrc, blink: sleepyBlinkSrc },
   focused: { open: focusedSrc, blink: focusedBlinkSrc },
 }
-const ALL_SRC = Object.values(FACES).flatMap((f) => (f.blink ? [f.open, f.blink] : [f.open]))
+/** idle-0은 body-idle과 같은 그림이라 그 파일을 그대로 쓴다 */
+const IDLE_FRAMES = [idleSrc, idle1Src, idle2Src, idle3Src, idle4Src, idle5Src, idle6Src, idle7Src]
+const ALL_SRC = [...Object.values(FACES).flatMap((f) => (f.blink ? [f.open, f.blink] : [f.open])), ...IDLE_FRAMES.slice(1)]
 
 export type PetPose = 'idle' | 'approval' | 'working' | 'thinking'
 
-export function PetSprite({ face, isBlinking, layout }: { face: PetFace; isBlinking: boolean; layout: PetLayout }) {
-  const { char, scale } = layout
-  const px = (n: number) => Math.round(n * scale)
+export function PetSprite({
+  face,
+  isBlinking,
+  idleFrame,
+  isFlipped,
+  layout,
+}: {
+  face: PetFace
+  isBlinking: boolean
+  /** 평소 동작 중인 장 (null이면 정지 그림) */
+  idleFrame: number | null
+  isFlipped: boolean
+  layout: PetLayout
+}) {
+  const { char } = layout
   const { open, blink } = FACES[face]
-  const shown = isBlinking && blink ? blink : open
+  const shown = face === 'idle' && idleFrame !== null ? IDLE_FRAMES[idleFrame] : isBlinking && blink ? blink : open
   return (
-    <span className="relative block" style={char}>
+    <span className="relative block" style={{ ...char, transform: isFlipped ? 'scaleX(-1)' : undefined }}>
       {/* 모든 그림을 겹쳐 두고 하나만 보인다 — 처음 표정이 바뀌거나 깜빡일 때 그림을 불러오느라 비는 일이 없게 */}
       {ALL_SRC.map((src) => (
         <img
@@ -54,8 +74,6 @@ export function PetSprite({ face, isBlinking, layout }: { face: PetFace; isBlink
           style={{ ...char, visibility: src === shown ? 'visible' : 'hidden' }}
         />
       ))}
-      {/* 비서 표식: 머리 옆 반짝임 (112px일 때 12px — 크기 설정에 맞춰 함께 커진다) */}
-      <SparklesIcon className="text-primary absolute top-[30%]" style={{ right: -px(14), width: px(12), height: px(12) }} aria-hidden />
     </span>
   )
 }

@@ -83,7 +83,7 @@ function DetailSections({ sections, isUntrusted }: { sections: ChangeSection[]; 
       {titled.map((sec, i) => (
         <section key={i} className="flex flex-col gap-1.5">
           {isDetailKind(sec.kind) ? <KindBadge kind={sec.kind} count={countBullets(sec.body)} /> : <h3 className="text-muted-foreground phone:text-base text-xs font-semibold">{sec.title}</h3>}
-          <Markdown className="phone:text-base text-sm" isUntrusted={isUntrusted}>{sec.body}</Markdown>
+          <Markdown doc className="phone:text-base text-sm" isUntrusted={isUntrusted}>{sec.body}</Markdown>
         </section>
       ))}
       {notes.map((sec, i) => (

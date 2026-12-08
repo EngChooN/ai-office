@@ -1,6 +1,6 @@
 // 상점 물건 카드·분류 목록 (시안 report/a/shop.js item()·wall()·filters()·apply)
 // 카드 상태: 안 산 물건 [사기 · 코인 n] / 산 가구 [놓기] / 산 벽지·바닥 [적용] · 지금 쓰는 중 / 책상·의자 '누구에게 적용' / 시즌 한정 배지 / 잠김 줄
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 import { CheckIcon, LockIcon, PackageIcon, RotateCcwIcon, SearchIcon, SquareCheckBigIcon, SquareIcon } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
@@ -31,6 +31,7 @@ import {
 import { drawChairEmpty, drawDesk, type ChairStyle, type DeskStyle } from '@/map/sprites'
 import { useDecor } from '@/map/iso/decor'
 import { drawSurfaceThumb, drawThumb } from '@/map/iso/isoArt'
+import { isOfficeArtReady, subscribeOfficeArt } from '@/map/iso/officeSprite'
 import { t } from '@shared/i18n'
 import { coinNum, coinText } from './coin'
 
@@ -86,7 +87,9 @@ function itemCanvas(item: ShopItem): HTMLCanvasElement | null {
 
 /** 물건 그림 (시안 .shop-pic: 4:3 회색 칸). isMissing = 도감 빈 칸 → 회색 실루엣 */
 export function Preview({ item, isMissing = false, className }: { item: ShopItem; isMissing?: boolean; className?: string }) {
-  const src = useMemo(() => itemCanvas(item)?.toDataURL() ?? null, [item])
+  // 새 가구 그림을 다 읽으면 다시 그린다 (읽기 전에 그린 코드 그림이 굳지 않게)
+  const isOfficeArt = useSyncExternalStore(subscribeOfficeArt, isOfficeArtReady)
+  const src = useMemo(() => itemCanvas(item)?.toDataURL() ?? null, [item, isOfficeArt])
   const isRoomThumb = isSurface(item)
   const swatch = !isRoomThumb && !isMissing ? SWATCH[item.id] : undefined
   return (

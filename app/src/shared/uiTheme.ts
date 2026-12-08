@@ -23,20 +23,38 @@ export const resolveMode = (mode: UiMode, prefersDark: boolean): ResolvedMode =>
 /** 메인 nativeTheme.themeSource에 넣을 값 — 다크 색이 아직 없으면 늘 라이트 */
 export const effectiveMode = (mode: UiMode): UiMode => (DARK_COLORS_READY ? mode : 'light')
 
+/**
+ * 화면 테마(겉모양) — 'classic' 기존 디자인, 'game' 도트 게임 테마(2026-12-08, 원목 = 밝게·야근 밤 = 어둡게).
+ * 'game'이면 <html data-skin="game">, 값은 renderer/theme/game/game-theme.css. 설정 '화면 테마'에서 언제든 되돌린다(12-08 대표 지시)
+ */
+export type UiSkin = 'classic' | 'game'
+export const UI_SKINS: UiSkin[] = ['classic', 'game']
+/** 도트 테마가 시안만큼 갖춰질 때까지 기본은 기존 디자인 */
+export const DEFAULT_UI_SKIN: UiSkin = 'classic'
+
 /** 저장값·캐시에서 읽은 값을 알 수 있는 값으로 (모르면 기본값). 옛 색 테마(uiTheme) 값은 읽지 않고 버린다 */
-export function sanitizeUi(raw: { uiMode?: unknown } | null | undefined): { uiMode: UiMode } {
-  return { uiMode: UI_MODES.includes(raw?.uiMode as UiMode) ? (raw!.uiMode as UiMode) : DEFAULT_UI_MODE }
+export function sanitizeUi(raw: { uiMode?: unknown; uiSkin?: unknown } | null | undefined): { uiMode: UiMode; uiSkin: UiSkin } {
+  return {
+    uiMode: UI_MODES.includes(raw?.uiMode as UiMode) ? (raw!.uiMode as UiMode) : DEFAULT_UI_MODE,
+    uiSkin: UI_SKINS.includes(raw?.uiSkin as UiSkin) ? (raw!.uiSkin as UiSkin) : DEFAULT_UI_SKIN,
+  }
 }
 
-/** 첫 페인트 전에 index.html 인라인 스크립트가 읽는 캐시 키 — 값: { mode } */
+/** 첫 페인트 전에 index.html 인라인 스크립트가 읽는 캐시 키 — 값: { mode, skin } */
 export const UI_THEME_CACHE_KEY = 'office.uiTheme'
 
 /** 맥 신호등 자리 — 창 맨 위 44px 줄(App.tsx, 12-06 2단계 나안 두 줄 머리)의 세로 가운데에 오게 (단추 지름 약 14) */
 export const MAC_TRAFFIC_LIGHTS = { x: 16, y: 15 }
 
-/** 창 배경색(첫 페인트 전 깜빡임 방지·윈도우 제목 표시줄) — index.css 토큰의 --page·--text와 같은 값.
- *  다크는 시안(dark-tokens.md) 바탕 #111216·글자 #F2F3F7 */
-export const WINDOW_BG: Record<ResolvedMode, { background: string; symbol: string }> = {
-  light: { background: '#F2F2F7', symbol: '#1C1C1E' },
-  dark: { background: '#111216', symbol: '#F2F3F7' },
+/** 창 배경색(첫 페인트 전 깜빡임 방지·윈도우 제목 표시줄) — 칠하는 테마 토큰의 바탕·글자와 같은 값.
+ *  기존 다크는 시안(dark-tokens.md) 바탕 #111216·글자 #F2F3F7, 게임 테마는 game-theme.css의 --gt-edge·--hud-ink */
+export const WINDOW_BG: Record<UiSkin, Record<ResolvedMode, { background: string; symbol: string }>> = {
+  classic: {
+    light: { background: '#F2F2F7', symbol: '#1C1C1E' },
+    dark: { background: '#111216', symbol: '#F2F3F7' },
+  },
+  game: {
+    light: { background: '#24140E', symbol: '#FFF3D6' },
+    dark: { background: '#05060C', symbol: '#C9CBE6' },
+  },
 }

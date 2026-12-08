@@ -2,6 +2,7 @@
 // 지급 개수는 여기 위치 목록에서 세어 ZONE_GRANTS(economy.ts)로 쓴다 — 구역마다 zonegrant:{구역} 키로 한 번씩 (레벨 지급 levelgrant:{n}과 따로)
 // 구역 id는 바닥 종류 이름(kitchen·lounge·game·sleep·library·fitness·cafe·cafeteria·sky·ceo) 또는 같은 종류가 또 있으면 `이름:번호`
 // 위치는 그 구역이 열리는 레벨의 층 안에서 정했다(앞쪽 가장자리를 쓴다 — 레벨이 올라 칸이 늘어도 바닥은 줄지 않는다). 시험(isoZones.test.mts)이 모든 레벨·층에서 놓이는지 본다
+// 방향은 r0(↙)·r3(↘)만 쓴다 (design-final.md) — 앉는 가구는 탁자 뒤(−gy) 또는 왼쪽(−gx)에 두어 앉은 직원이 늘 화면 쪽을 본다
 
 import { cellsOf, spotsOf, type GridPose } from './furniture.ts'
 import type { ZoneRect } from './grid.ts'
@@ -17,7 +18,7 @@ const L = (itemId: string, gx: number, gy: number, rot: GridPose['rot'] = 0): Gr
 
 export const ZONE_LAYOUTS: Readonly<Record<string, ZoneLayout>> = {
   // 1층 앞 왼쪽: 휴게 코너(Lv.3) → 탕비실(Lv.7) → 카페테리아(Lv.15)
-  lounge: { level: 3, floor: 1, items: [L('lv-studio-sofa', 1, 7), L('zone-low-table', 1, 8), L('lv-studio-sofa', 1, 9, 2)] },
+  lounge: { level: 3, floor: 1, items: [L('lv-studio-sofa', 1, 7), L('zone-low-table', 1, 8), L('lv-studio-sofa', 0, 8, 3)] },
   kitchen: { level: 7, floor: 1, items: [L('lv-fridge', 0, 10), L('lv-vending', 2, 10), L('zone-high-table', 4, 10), L('zone-high-table', 4, 12)] },
   cafeteria: {
     level: 15,
@@ -25,17 +26,17 @@ export const ZONE_LAYOUTS: Readonly<Record<string, ZoneLayout>> = {
     items: [
       L('lv-long-table', 1, 15),
       ...[1, 2, 3, 4].map((x) => L('lv-bar-stool', x, 14)),
-      ...[1, 2, 3, 4].map((x) => L('lv-bar-stool', x, 17, 2)),
+      ...[15, 16].map((y) => L('lv-bar-stool', 0, y, 3)),
       L('lv-salad-bar', 6, 15),
     ],
   },
   // 2층(ㄱ자): 층이 생기는 Lv.6에 쉴 곳부터, 게임 존(Lv.9)·도서관(Lv.12)
-  'lounge:2': { level: 6, floor: 2, items: [L('lv-studio-sofa', 1, 7), L('zone-low-table', 1, 8), L('lv-studio-sofa', 1, 9, 2)] },
+  'lounge:2': { level: 6, floor: 2, items: [L('lv-studio-sofa', 1, 7), L('zone-low-table', 1, 8), L('lv-studio-sofa', 0, 8, 3)] },
   game: { level: 9, floor: 2, items: [L('lv-pingpong', 1, 11), L('zone-bistro', 5, 12)] },
   library: {
     level: 12,
     floor: 2,
-    items: [L('lv-tall-bookshelf', 7, 12), L('lv-tall-bookshelf', 9, 12), L('zone-low-table', 8, 14), L('lv-reading-chair', 8, 15, 2), L('lv-reading-chair', 9, 15, 2)],
+    items: [L('lv-tall-bookshelf', 7, 12), L('lv-tall-bookshelf', 9, 12), L('lv-reading-chair', 8, 14), L('lv-reading-chair', 9, 14), L('zone-low-table', 8, 15)],
   },
   // 3층(ㄷ자): 엘리베이터 홀 벤치(Lv.10, 오른쪽 날개) · 수면실(Lv.11, 왼쪽 날개) · 피트니스(Lv.13, 오른쪽 날개)
   'lounge:3': { level: 10, floor: 3, items: [L('lv-hall-bench', 12, 13), L('zone-bistro', 14, 12)] },
@@ -45,11 +46,11 @@ export const ZONE_LAYOUTS: Readonly<Record<string, ZoneLayout>> = {
   cafe: {
     level: 14,
     floor: 4,
-    items: [L('lv-espresso-bar', 5, 14), L('lv-bar-stool', 6, 15, 2), L('lv-bar-stool', 7, 15, 2), L('lv-bar-stool', 8, 15, 2), L('zone-bistro', 10, 15), L('zone-bistro', 10, 17)],
+    items: [L('lv-bar-stool', 5, 14), L('lv-bar-stool', 6, 14), L('lv-bar-stool', 7, 14), L('lv-espresso-bar', 5, 15), L('zone-bistro', 10, 15), L('zone-bistro', 10, 17)],
   },
   // 5층(탑): 스카이 라운지(Lv.18) · 대표실(Lv.20)
-  sky: { level: 18, floor: 5, items: [L('lv-lounge-sofa', 8, 12, 2), L('zone-low-table', 8, 11), L('lv-telescope', 13, 13)] },
-  ceo: { level: 20, floor: 5, items: [L('lv-ceo-desk', 10, 19), L('lv-reading-chair', 11, 21, 2), L('lv-trophy-case', 14, 19), L('lv-hall-of-fame', 7, 19)] },
+  sky: { level: 18, floor: 5, items: [L('lv-lounge-sofa', 8, 11), L('zone-low-table', 8, 13), L('lv-telescope', 13, 13)] },
+  ceo: { level: 20, floor: 5, items: [L('lv-reading-chair', 11, 19), L('lv-ceo-desk', 10, 20), L('lv-trophy-case', 14, 19), L('lv-hall-of-fame', 7, 19)] },
 }
 
 /** 위치 목록에서 센 레벨별 지급 개수 { 레벨: { 품목: 개수 } } */

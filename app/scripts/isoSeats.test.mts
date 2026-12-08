@@ -220,3 +220,27 @@ test('책상 세트 돌리기: 네 방향 모두 의자가 책상을 보고, 네
   const [d1, c1] = rotateSeatSet(...rotateSeatSet(d, c, 1), -1)
   assert.deepEqual([d1, c1], [d, c])
 })
+
+import { seatNudgeOf } from '../src/shared/iso/seats.ts'
+
+test('세트 의자 옮겨 그리기: 어느 방향·어느 끝이든 화면에서 책상 가운데 바로 위(원래 의자 줄), 세트가 아니면 그대로', () => {
+  // 화면 x ∝ gx − gy. 옮긴 의자 가운데의 화면 x가 책상 가운데와 같고, 의자 줄 높이는 그대로
+  const check = (d: GridItem, c: GridItem, label: string) => {
+    const [ox, oy] = seatNudgeOf([d, c], c)
+    const { w, d: dd } = { w: d.rot % 2 ? 1 : 2, d: d.rot % 2 ? 2 : 1 }
+    const [mx, my] = [d.gx + w / 2, d.gy + dd / 2]
+    const [px, py] = [c.gx + 0.5 + ox, c.gy + 0.5 + oy]
+    assert.equal(px - py, mx - my, `${label} 화면 x`)
+    assert.equal(px + py, mx + my - 2, `${label} 한 줄 뒤(화면 위, 원래 의자 줄)`)
+  }
+  const d0: GridItem = { uid: 'd', itemId: 'desk', floor: 1, gx: 4, gy: 5, rot: 0 }
+  assert.deepEqual(seatNudgeOf([d0, chair('c', 4, 4)], chair('c', 4, 4)), [-0.5, 0])
+  check(d0, chair('c', 4, 4), '왼쪽 끝')
+  check(d0, chair('c', 5, 4), '오른쪽 끝')
+  // ↘를 보는 세트 (의자 r3 · 책상 세로)
+  const d3: GridItem = { uid: 'd', itemId: 'desk', floor: 1, gx: 4, gy: 6, rot: 1 }
+  check(d3, { ...chair('c', 3, 6), rot: 3 }, '↘ 세트')
+  // 의자 둘이 한 책상을 보면 세트가 아니라 그대로, 책상이 없어도 그대로
+  assert.deepEqual(seatNudgeOf([d0, chair('c', 4, 4), chair('c2', 5, 4)], chair('c', 4, 4)), [0, 0])
+  assert.deepEqual(seatNudgeOf([chair('c', 4, 4)], chair('c', 4, 4)), [0, 0])
+})

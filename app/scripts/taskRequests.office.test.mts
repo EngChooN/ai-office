@@ -512,3 +512,26 @@ test("moveTaskRequest 'new': 새 카드로", async () => {
   assert.ok(fresh)
   assert.deepEqual(m?.linkedTask, { taskId: fresh.id, requestId: `${fresh.id}:initial`, kind: 'initial' })
 })
+
+// ── 이 방의 업무 [그만두기]: 대화 지시 카드 ──
+
+test('일하는 중인 대화 지시 카드를 그만두면 닫히고, 멈춘 턴이 늦게 끝나도 그만둠 그대로', async () => {
+  const { a, id } = await start()
+  assert.equal(card(id)?.status, 'doing')
+  assert.equal(office.quitTasks([id]), 1)
+  assert.equal(card(id)?.status, 'done')
+  rt(a).result('멈췄어요')
+  await settle()
+  assert.equal(card(id)?.status, 'done')
+  assert.match(card(id)?.result ?? '', /그만/)
+})
+
+test('결재함 [이 일 멈추기]로 할 일로 돌아온 대화 지시 카드도 그만두면 닫힌다', async () => {
+  const { a, id } = await start()
+  await office.interrupt(a)
+  rt(a).result('멈췄어요')
+  await settle()
+  assert.equal(card(id)?.status, 'todo')
+  assert.equal(office.quitTasks([id]), 1)
+  assert.equal(card(id)?.status, 'done')
+})

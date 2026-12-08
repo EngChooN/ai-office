@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { chatReviewsToSettle, closedPlan, finishedStatusOf, isRunningPlan, plansToAdvanceOnStart, shouldReopenForAnswer, tasksToReturnToTodo } from '../src/shared/taskResume.ts'
 import type { Task } from '../src/shared/types.ts'
+import officeMsg from '../src/shared/i18n/dict/officeMsg.ts'
 
 const plan = (over: Partial<NonNullable<Task['plan']>> = {}) => ({ status: 'approved', ...over }) as NonNullable<Task['plan']>
 const card = (id: string, status: Task['status'], extra: Partial<Task> = {}) => ({ id, status, plan: null, ...extra }) as Pick<Task, 'id' | 'status' | 'plan'>
@@ -83,4 +84,7 @@ test('대표가 그만둔 기획(plan.quitAt)은 앱을 켤 때 이어 가지 �
   assert.deepEqual(plansToAdvanceOnStart([{ id: 'q', status: 'doing', plan: quitPlan } as never]), [])
   assert.equal(shouldReopenForAnswer({ status: 'done', fromChat: { room: null, chatId: 1 }, plan: quitPlan }), false)
   assert.equal(shouldReopenForAnswer({ status: 'done', fromChat: { room: null, chatId: 1 } }), true)
+  // 일반 업무를 그만둔 대화 지시 카드(결과 첫 줄 '그만둠')도 결재·질문 처리로 다시 열지 않는다
+  const quitLine = officeMsg['officeMsg.taskQuitResult'].ko
+  assert.equal(shouldReopenForAnswer({ status: 'done', fromChat: { room: null, chatId: 1 }, result: `${quitLine}\n지난 보고` }), false)
 })

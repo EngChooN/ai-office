@@ -14,6 +14,7 @@ import {
   MessageSquareTextIcon,
   MoonIcon,
   NewspaperIcon,
+  PaletteIcon,
   PanelTopIcon,
   PowerIcon,
   SearchIcon,
@@ -42,7 +43,7 @@ import { openOfficeSettings } from '@/map/officeSettingsOpen'
 import { QuickApprovalToggle } from './QuickChat'
 import { InternalAiRow, PROVIDER_SECTION_ID, PROVIDERS, ProviderAccountRows, ProviderBadges, useProviders } from './ProviderCards'
 import { COMPANY_LEVELS, type EquipmentMcp, type HooksStatus, type RemoteStatus } from '@shared/types'
-import type { UiMode } from '@shared/uiTheme'
+import type { UiMode, UiSkin } from '@shared/uiTheme'
 import { moreTourCount } from './CoachTour'
 import { showToast } from '@/lib/toast'
 import { PET_OPACITY_RANGE, PET_SIZE_RANGE, petOpacity, petSize } from '@shared/deskPet'
@@ -66,6 +67,11 @@ const UI_MODES: { value: UiMode; labelKey: TKey }[] = [
   { value: 'system', labelKey: 'settingsPage.uiMode.system' },
   { value: 'light', labelKey: 'settingsPage.uiMode.light' },
   { value: 'dark', labelKey: 'settingsPage.uiMode.dark' },
+]
+
+const UI_SKINS: { value: UiSkin; labelKey: TKey }[] = [
+  { value: 'classic', labelKey: 'settingsPage.uiSkin.classic' },
+  { value: 'game', labelKey: 'settingsPage.uiSkin.game' },
 ]
 
 /** 줄 앞 색 아이콘 (시안 E .c-* 색) */
@@ -186,6 +192,17 @@ function UiModeRow() {
   )
 }
 
+function UiSkinRow() {
+  const uiSkin = useOffice((s) => s.settings.uiSkin)
+  const save = useSaveSetting()
+  // 화면 테마도 휴대폰과 PC가 설정 하나를 같이 쓴다 (main/remoteGuard.ts). 도트 테마는 밝게 = 원목, 어둡게 = 야근 밤
+  return (
+    <SetRow rowKey="uiSkin" icon={ic(PaletteIcon, INDIGO)} label={t('settingsPage.uiSkin.title')} desc={t('settingsPage.uiSkin.desc')}>
+      <Segmented aria-label={t('settingsPage.uiSkin.title')} value={uiSkin} onValueChange={(v) => save('uiSkin', { uiSkin: v })} options={UI_SKINS.map((m) => ({ value: m.value, label: t(m.labelKey) }))} />
+    </SetRow>
+  )
+}
+
 function WorkModeRow() {
   const isWorkMode = useOffice((s) => s.settings.isWorkMode)
   const save = useSaveSetting()
@@ -196,6 +213,7 @@ const screenRows = (
   <>
     <LanguageRow />
     <UiModeRow />
+    <UiSkinRow />
     <WorkModeRow />
   </>
 )

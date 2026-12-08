@@ -6,7 +6,8 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { cn } from '@/lib/utils'
-import { encodeLook, randomLook, roleLook, type Look } from '@shared/look'
+import { encodeChoice, type Choice } from '@shared/look'
+import { fitChoice, randomChoice, roleChoice } from '@shared/pixelLabLook'
 import { AvatarEditor } from './AvatarEditor'
 import { useShallow } from 'zustand/react/shallow'
 import { useOffice, useWorkMode } from '@/store'
@@ -59,7 +60,7 @@ const emptyForm = (): HireInput => ({
   labIds: [],
 })
 
-const newLooks = () => Array.from({ length: FACE_CHOICES }, () => randomLook())
+const newLooks = () => Array.from({ length: FACE_CHOICES }, () => randomChoice())
 
 /** 고르기 한 칸 (시안 .dlg-hire-opt): 동그라미 ✓ · 제목 · 설명 · 오른쪽 배지/버튼. 누르면 고름 */
 function Option({ title, desc, isOn, isError, onPick, right, extra }: { title: string; desc?: string; isOn: boolean; isError?: boolean; onPick: () => void; right?: ReactNode; extra?: ReactNode }) {
@@ -139,10 +140,10 @@ export function HireDialog() {
   const [step, setStep] = useState<HireStep>(0)
   const [firstTask, setFirstTask] = useState('')
   // 얼굴: 무작위 후보 4개 중 하나(고른 직무의 기본 옷·소품을 입힘). '직접 꾸미기'로 고치면 그 모습 그대로
-  const [looks, setLooks] = useState<Look[]>(newLooks)
+  const [looks, setLooks] = useState<Choice[]>(newLooks)
   const [lookIndex, setLookIndex] = useState(0)
   const [isLookEdited, setIsLookEdited] = useState(false)
-  const lookOf = (l: Look) => encodeLook({ ...l, ...roleLook(form.role) })
+  const lookOf = (l: Choice) => encodeChoice(fitChoice({ ...l, ...roleChoice(form.role) }))
   const avatar = isLookEdited ? form.avatar : lookOf(looks[lookIndex])
   // 연결 안 된 AI를 골랐을 때 이름·얼굴을 한 줄로 접는다 (시안 notlinked). '고치기'로 다시 펼친다
   const [isWhoOpen, setIsWhoOpen] = useState(false)

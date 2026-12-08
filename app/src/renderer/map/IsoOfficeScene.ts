@@ -33,7 +33,9 @@ import { roleLabel } from '@shared/roleLabel'
 import { isAwaitingTeam } from '@shared/delegation'
 import { behindCell, besideCell, cancel as cancelIx, chatLine, CUP_SHARE_RATE, detectEvents, dropHelpFor, emptyDirector, fallbackOf, finish as finishIx, meetPair, offer, PARTNER_KINDS, pickHelper, startNext, stepsOf, type DelegateMemo, type Director, type Interaction, type InteractionKind, type IxAnim, type IxPlace, type IxSnap, type IxStep } from '@shared/iso/interactions'
 import { FIGURE_ANIMS } from './iso/personArt'
-import { CELL_H, contentTop, isSheetReady, preloadSheets, SHEET_DIR_OF, sheetCell, sheetKey, sheetPoseOf } from './iso/habboSheet'
+import { contentTop } from './iso/habboSheet'
+import { isOfficeArtReady, preloadOfficeArt, renewalSeatNudge, USE_RENEWAL_ART, WALL_MARK, wallSideOf } from './iso/officeSprite'
+import { isPixelLabReady, PL_DIR_OF, PL_FOOT_ROW, PL_PERSON_H, PL_SIZE, plCell, plFrameOf, plKey, preloadPixelLab, sitRaiseOf } from './iso/pixelLabSprite'
 
 /** 세계 여백 (화면 px). 위쪽은 뒷벽 위로 이름표·말풍선 자리 */
 const MARGIN = 40
@@ -41,15 +43,10 @@ const TOP_SPACE = 60
 /** 걷는 빠르기 (칸/초) — 예전 120px/s ≈ 3.5칸 */
 const WALK_CELLS_PER_S = 3.5
 const WALK_FRAME_S = 0.16
-/** 하보식 시트 걷기 4장(서기→왼발→서기→오른발) 한 장 시간 — 4장 한 바퀴 0.4초로 걸음 빠르기를 옛 2장(0.32초)과 비슷하게 */
-const HB_WALK_FRAME_S = 0.1
-/** 앉아 타자 2장을 번갈아 보여 주는 간격 (초) */
-const HB_TYPE_FRAME_S = 0.3
-/** 하보식 칸: 발끝 줄(44) 아랫변이 몸 위치. 앉기 칸은 시트에서 이미 7칸 올려 그렸다 → 좌석 높이 h면 (h − 7)칸만 더 올린다 (habbo-sheet.md) */
-const HB_FOOT_ROW = 45
-const HB_SIT_RAISE = 7
-/** 하보식 직원 키 (아트 px) — 깊이 상자 높이 */
-const HB_PERSON_H = 44
+/** PixelLab 걷기 8장(한 걸음 주기) 한 장 시간 — 한 바퀴 0.52초 */
+const PL_WALK_FRAME_S = 0.065
+/** 대기 숨쉬기 8장 · 앉아 타자 되풀이 한 장 시간 (초) */
+const PL_LOOP_FRAME_S = 0.16
 /** 반려동물: 직원보다 느리게 걷고, 쉬는 그림(숨쉬기·꼬리)은 이 간격으로 바꾼다 */
 const PET_CELLS_PER_S = 1.5
 const PET_FRAME_S = 0.22
@@ -80,10 +77,6 @@ const MAX_ZOOM = 1.25
 const ZOOM_MIN_OF_FIT = 0.6
 const ZOOM_MAX = 4
 const WHEEL_ZOOM_SPEED = 0.01
-/** 처음 열 때: 전체 보기 배율이 이보다 작으면(큰 방) 이 배율로 직원이 많은 구역을 가운데에 */
-const FIRST_VIEW_ZOOM = 0.9
-/** 지도 영역을 받은 뒤 이 시간 안의 fitView는 "지도를 여는 중" */
-const OPENING_MS = 500
 const TEXT_RESOLUTION = 3
 const FONT = '-apple-system, "Apple SD Gothic Neo", "Segoe UI", "Malgun Gothic", sans-serif'
 const OUTLINE = 0x2a2230
@@ -259,6 +252,8 @@ interface FurnPart {
   skin?: string
   /** 그릴 때의 바닥 (원점이 바뀌면 다시 그린다) */
   floorKey: string
+  /** 그릴 때 새 가구 그림을 읽었는지 ('n' 새 그림 · 'o' 코드 그림) */
+  art?: string
   /** 뒤에 직원이 가려지면 반투명으로 하는 안쪽 벽 조각 (G3 A) */
   fade?: { edge: IsoBox }
 }
@@ -281,9 +276,9 @@ const pickZoned = (spots: Spot[]) => {
 export { isoLook }
 const addArt = (textures: Phaser.Textures.TextureManager, key: string, canvas: HTMLCanvasElement) => textures.addImage(key, canvas as unknown as HTMLImageElement)
 type ArtMeta = ArtBox & { ax: number; ay: number }
-/** 미리 그려 둘 기본 자세 [자세, 걷기 장(0~3), 타자 장(0~1)] × 4방향 — 하보식은 걷기 4장·타자 2장, 옛 그림은 겹치는 키를 건너뛴다 */
+/** 미리 그려 둘 기본 자세 [자세, 걷기 장(0~7), 반복 장(대기 0~7 · 타자 0~3)] × 4방향 — 옛 그림은 겹치는 키를 건너뛴다 */
 type PersonFrame = [PersonPose, PersonDir, number, number]
-const PERSON_FRAMES: PersonFrame[] = ([['stand', 0, 0], ['sit', 0, 0], ['type', 0, 0], ['type', 0, 1], ['walk1', 0, 0], ['walk1', 1, 0], ['walk2', 2, 0], ['walk2', 3, 0]] as const).flatMap(([p, step, tf]) => PERSON_DIRS.map((d) => [p, d, step, tf] as PersonFrame))
+const PERSON_FRAMES: PersonFrame[] = ([['stand', 0, 0], ['sit', 0, 0], ...[0, 1, 2].map((n) => ['type', 0, n] as const), ...[1, 2, 3, 4, 5, 6, 7].map((n) => ['stand', 0, n] as const), ...[0, 1, 2, 3, 4, 5, 6, 7].map((n) => ['walk1', n, 0] as const)] as const).flatMap(([p, step, tf]) => PERSON_DIRS.map((d) => [p, d, step, tf] as PersonFrame))
 /** 한 프레임에 미리 그려 둘 직원 그림 수 (쓰는 자세는 바로, 나머지는 프레임 사이에) */
 const WARM_PER_FRAME = 2
 /** 안 쓰게 된 방 그림을 지우기 전 기다리는 시간 — 레벨업 연출(2.8초)이 예전 방 그림을 덮어 쓰는 동안은 둔다 */
@@ -328,6 +323,8 @@ export class IsoOfficeScene extends Phaser.Scene {
   private hbTop = new Map<string, number>()
   private walk!: WalkMap
   private seatOf = new Map<string, Seat>()
+  /** 세트 의자·앉은 직원을 옮겨 그리는 칸 거리 (의자 uid → [gx, gy]) — 새 그림에서 책상 가운데 바로 뒤 */
+  private nudge = new Map<string, [number, number]>()
   /** 가구 uid → 앉은 직원이 쓰는 상점 책상·의자(gear) 품목 id */
   private skinOf = new Map<string, string>()
   /** 직전 자리 배정 (직원 id → 자리) — 의자를 옮기거나 더해도 다른 직원이 자리를 바꾸지 않게 */
@@ -355,12 +352,11 @@ export class IsoOfficeScene extends Phaser.Scene {
   /** 직원 id → 가장 오래 기다린 대표 응답 대기 일 (카드 목록이 바뀔 때만 다시 만든다) */
   private awaitBy: { tasks: Task[] | null; byStaff: Map<string, Task> } = { tasks: null, byStaff: new Map() }
   private isCameraLocked = false
-  private hasFirstView = false
+  /** 사용자 배율 = 전체 보기 배율의 몇 배 (창 크기가 바뀌어도 이 비율을 지킨다) */
+  private userZoomRel = 1
   private panFrom: { x: number; y: number } | null = null
   private pinchFrom: [{ x: number; y: number }, { x: number; y: number }] | null = null
   private mapViewport: { w: number; h: number; isVisible: boolean } | null = null
-  /** 마지막으로 지도 영역을 받은 때 (performance.now) — 지도를 여는 중인지 가린다 */
-  private viewportAt = -Infinity
   private unsubscribe: (() => void) | null = null
   private frame = 0
   /** 꾸미기 컨트롤러 (지도 장면에만) */
@@ -381,8 +377,8 @@ export class IsoOfficeScene extends Phaser.Scene {
 
   create() {
     if (!this.textures.exists('iso-person-shadow')) addArt(this.textures, 'iso-person-shadow', drawPersonShadow())
-    // 하보식 시트(약 100KB)를 읽는 동안만 옛 그림 — 다 읽으면 다음 프레임부터 draw()가 시트 그림으로 바꾼다
-    void preloadSheets()
+    // PixelLab 레이어 묶음(약 660KB)을 읽는 동안만 옛 그림 — 다 읽으면 다음 프레임부터 draw()가 새 그림으로 바꾼다
+    void preloadPixelLab()
     this.overlay = this.add.rectangle(0, 0, 10, 10, 0x0a1030, 0).setOrigin(0, 0).setDepth(DEPTH.night)
     this.tooltipBg = this.add.graphics()
     this.tooltipText = this.crisp(this.add.text(0, 0, '', { fontFamily: FONT, fontSize: '11px', color: '#e8ecf4', lineSpacing: 3 }))
@@ -414,6 +410,12 @@ export class IsoOfficeScene extends Phaser.Scene {
     this.events.on(Phaser.Scenes.Events.WAKE, () => {
       if (this.isSyncPending) syncNow()
     })
+    // 새 가구 그림(png)을 읽는 동안은 코드 그림 — 다 읽으면 가구를 한 번 다시 그린다 (배치가 그대로여도)
+    if (USE_RENEWAL_ART && !isOfficeArtReady())
+      void preloadOfficeArt().then(() => {
+        if (this.sys.isSleeping()) this.isSyncPending = true
+        else if (this.sys.isActive()) syncNow()
+      })
     this.unsubscribe = useOffice.subscribe((st, prev) => {
       const isChanged =
         st.staff !== prev.staff ||
@@ -530,7 +532,7 @@ export class IsoOfficeScene extends Phaser.Scene {
     const isLevelChanged = !this.isFirstSync && this.level !== prev.level && isRoomChanged
     if (isLevelChanged && this.fixedFloor === null) {
       this.isUserCamera = false
-      this.hasFirstView = true
+      this.userZoomRel = 1
     }
     // 층·방 크기가 바뀌면 다시 맞춘다 (사용자가 옮긴 카메라는 사무실 안으로만 당긴다)
     if (isFloorChanged || isRoomChanged || this.isFirstSync) this.fitCamera()
@@ -690,7 +692,8 @@ export class IsoOfficeScene extends Phaser.Scene {
     // 전부 치우기로 비운 사무실은 기본 자리를 깔지 않는다. 건물 어디든 책상·의자가 다시 놓이면 평소대로
     if (useSeatStatus.getState().isAutoOff && grid.some((it) => ['desk', 'chair'].includes(specOf(it.itemId).kind))) setAutoOff(false)
     const isAutoOff = useSeatStatus.getState().isAutoOff
-    const seatInput = JSON.stringify([this.floorKey, this.floor, isAutoOff, placed, staff.map((s) => [s.id, s.teamId, s.hiredAt]), teams.map((t) => [t.id, t.kind, t.leadId]), shop.gear ?? {}])
+    // 새 가구 그림을 다 읽었는지도 넣는다 — 읽은 뒤 의자 자리(renewalSeatNudge)·가구 그림이 바뀐다
+    const seatInput = JSON.stringify([this.floorKey, this.floor, isAutoOff, placed, staff.map((s) => [s.id, s.teamId, s.hiredAt]), teams.map((t) => [t.id, t.kind, t.leadId]), shop.gear ?? {}, isOfficeArtReady()])
     if (seatInput === this.seatInputKey) return
     this.seatInputKey = seatInput
     const state: FloorState = { level: this.level, floor: this.floor, items: placed, room: this.room, fixed: this.fixed }
@@ -712,19 +715,30 @@ export class IsoOfficeScene extends Phaser.Scene {
       const cap = seatCapOf(this.level, this.floor)
       useSeatStatus.setState({ short: staff.filter((s) => !plan.seats.has(s.id)).length, cap, next: nextSeatCap(this.level, this.floor) })
     }
-    const key = JSON.stringify([this.floorKey, items, [...this.skinOf]])
+    // 새 가구 그림을 다 읽으면 키가 바뀌어 한 번 다시 그린다
+    const art = isOfficeArtReady() ? 'n' : 'o'
+    const key = JSON.stringify([this.floorKey, items, [...this.skinOf], art])
     if (key === this.itemsKey) return
     this.itemsKey = key
     this.items = items
     // 그대로인 가구 그림은 둔다. 바닥을 새로 구웠으면(원점이 바뀜) 모두 다시 그린다
-    const keep = new Set(items.map((it) => `${this.floorKey}|${it.uid}|${it.itemId}|${it.gx}|${it.gy}|${it.rot}|${this.skinOf.get(it.uid) ?? ''}`))
+    const keep = new Set(items.map((it) => `${this.floorKey}|${art}|${it.uid}|${it.itemId}|${it.gx}|${it.gy}|${it.rot}|${this.skinOf.get(it.uid) ?? ''}`))
     for (const [id, parts] of this.parts) {
       const it = parts[0]?.item
-      if (it && keep.has(`${parts[0].floorKey}|${id}|${it.itemId}|${it.gx}|${it.gy}|${it.rot}|${parts[0].skin ?? ''}`)) continue
+      if (it && keep.has(`${parts[0].floorKey}|${parts[0].art}|${id}|${it.itemId}|${it.gx}|${it.gy}|${it.rot}|${parts[0].skin ?? ''}`)) continue
       for (const p of parts) p.img.destroy()
       this.parts.delete(id)
     }
     for (const it of items) if (!this.parts.has(it.uid)) this.parts.set(it.uid, this.drawFurniture(it, this.skinOf.get(it.uid)))
+    // 책상만 옮겨도 의자 그림 자리가 바뀌므로 남겨 둔 의자도 다시 맞춘다
+    this.nudge.clear()
+    for (const it of items) {
+      if (specOf(it.itemId).kind !== 'chair') continue
+      const [ox, oy] = renewalSeatNudge(items, it)
+      if (ox || oy) this.nudge.set(it.uid, [ox, oy])
+      const w = this.wpt(it.gx + ox, it.gy + oy)
+      for (const p of this.parts.get(it.uid) ?? []) p.img.setPosition(w.x, w.y)
+    }
     this.isStaticDepthDirty = true
     this.setItemHidden([...this.hiddenUids])
     this.walk = buildWalkMap(this.room, items, this.fixed)
@@ -919,7 +933,7 @@ export class IsoOfficeScene extends Phaser.Scene {
 
   /** 품목 그림 (그림이 없는 품목은 isoArt가 임시 상자로 그린다) */
   private itemTexture(itemId: string, r: Rot, role?: 'seat' | 'back') {
-    return this.artTexture(`iso-item-${itemId}-r${r}${role ? `-${role}` : ''}`, () => drawItem(itemId, r, role, false))
+    return this.artTexture(`iso-item-${itemId}-r${r}${role ? `-${role}` : ''}${isOfficeArtReady() ? '-n' : ''}`, () => drawItem(itemId, r, role, false))
   }
 
   private placeArt(key: string, item: GridItem): FurnPart {
@@ -960,6 +974,11 @@ export class IsoOfficeScene extends Phaser.Scene {
     }
     // 붙어 있는 파티션·가벽은 한 판으로 이어 그린다 (일자 → 이어 붙임, 직각 → ㄱ·ㅜ 모서리)
     for (const [uid, join] of partitionJoins(items)) skins.set(uid, `${items.find((i) => i.uid === uid)!.itemId}${join}`)
+    // 벽 그림이 있는 액자·시계·TV 등을 뒤 벽에 붙여 놓으면 벽에 건 그림으로 (새 그림을 읽기 전에는 표시만 붙고 코드 그림 그대로)
+    for (const it of items) {
+      const side = wallSideOf(it.itemId, cellsOf(it))
+      if (side) skins.set(it.uid, `${skins.get(it.uid) ?? it.itemId}${WALL_MARK}${side}`)
+    }
     return skins
   }
 
@@ -968,7 +987,7 @@ export class IsoOfficeScene extends Phaser.Scene {
     const roles: ('seat' | 'back' | undefined)[] = isSplitChair(item.itemId) ? ['seat', 'back'] : [undefined]
     return roles.flatMap((role) => {
       const key = this.itemTexture(skin ?? item.itemId, item.rot, role)
-      return role === 'back' && !this.artMeta.get(key)!.h ? [] : [{ ...this.placeArt(key, item), skin }]
+      return role === 'back' && !this.artMeta.get(key)!.h ? [] : [{ ...this.placeArt(key, item), skin, art: isOfficeArtReady() ? 'n' : 'o' }]
     })
   }
 
@@ -980,18 +999,18 @@ export class IsoOfficeScene extends Phaser.Scene {
 
   // ── 직원 ──────────────────────────────────────────────
 
-  /** 직원 그림 키 — 시트를 읽었으면 하보식(보이는 값이 같은 직원끼리 공유), 아니면 옛 그림 */
-  private personKey(avatar: number, pose: PersonPose, dir: PersonDir, step: number, typeFrame: number) {
-    return isSheetReady() ? sheetKey(sheetPoseOf(pose, step, typeFrame), SHEET_DIR_OF[dir], avatar) : `iso-${pose}-${avatar}-${dir}`
+  /** 직원 그림 키 — PixelLab 그림을 읽었으면 그것(보이는 값이 같은 직원끼리 공유), 아니면 옛 그림 */
+  private personKey(avatar: number, pose: PersonPose, dir: PersonDir, step: number, loop: number) {
+    return isPixelLabReady() ? plKey(plFrameOf(pose, step, loop), PL_DIR_OF[dir], avatar) : `iso-${pose}-${avatar}-${dir}`
   }
 
   /** 직원 그림 한 장 — 쓰는 자세만 바로 그리고, 처음 본 직원의 나머지 자세는 프레임 사이에 그린다 (폰 첫 화면 멈춤) */
-  private personTexture(avatar: number, pose: PersonPose, dir: PersonDir, step = 0, typeFrame = 0) {
-    const key = this.personKey(avatar, pose, dir, step, typeFrame)
+  private personTexture(avatar: number, pose: PersonPose, dir: PersonDir, step = 0, loop = 0) {
+    const key = this.personKey(avatar, pose, dir, step, loop)
     if (this.textures.exists(key)) return key
     if (!this.warmQueue.some((w) => w[0] === avatar) && !this.textures.exists(this.personKey(avatar, 'stand', 'front', 0, 0))) this.warmQueue.push(...PERSON_FRAMES.map((f) => [avatar, ...f] as [number, ...PersonFrame]))
-    if (isSheetReady()) {
-      const cell = sheetCell(avatar, sheetPoseOf(pose, step, typeFrame), SHEET_DIR_OF[dir])
+    if (isPixelLabReady()) {
+      const cell = plCell(avatar, plFrameOf(pose, step, loop), PL_DIR_OF[dir])
       if (cell) {
         addArt(this.textures, key, toCanvas(cell))
         this.hbTop.set(key, contentTop(cell))
@@ -1005,17 +1024,23 @@ export class IsoOfficeScene extends Phaser.Scene {
 
   private warmPeople() {
     for (let n = 0; n < WARM_PER_FRAME && this.warmQueue.length; ) {
-      const [avatar, pose, dir, step, typeFrame] = this.warmQueue.shift()!
-      if (this.textures.exists(this.personKey(avatar, pose, dir, step, typeFrame))) continue
-      this.personTexture(avatar, pose, dir, step, typeFrame)
+      const [avatar, pose, dir, step, loop] = this.warmQueue.shift()!
+      if (this.textures.exists(this.personKey(avatar, pose, dir, step, loop))) continue
+      this.personTexture(avatar, pose, dir, step, loop)
       n++
     }
   }
 
-  /** 머리 꼭대기 (몸 컨테이너 안 y) — 하보식 칸은 위가 비어 있어 텍스처 높이 대신 내용 윗줄로 */
+  /** 머리 꼭대기 (몸 컨테이너 안 y) — PixelLab 칸은 위가 비어 있어 텍스처 높이 대신 내용 윗줄로 */
+  /** 자기 의자 칸에 앉아 있으면 의자와 같이 옮겨 그린다 (칸 좌표 a.x·a.y는 그대로 — 도착·타자 판정용) */
+  private sitNudge(a: Actor): [number, number] {
+    const isOnSeat = a.isSitting && !!a.seat && Math.floor(a.x) === a.seat.gx && Math.floor(a.y) === a.seat.gy
+    return (isOnSeat && this.nudge.get(a.seat!.uid)) || [0, 0]
+  }
+
   private headY(a: Actor) {
     const top = this.hbTop.get(a.body.texture.key)
-    return top === undefined ? a.body.y - a.body.height : a.body.y - (HB_FOOT_ROW - top) * PIXEL
+    return top === undefined ? a.body.y - a.body.height : a.body.y - (PL_FOOT_ROW - top) * PIXEL
   }
 
   /** 캔버스 자체를 누른 것인지 (위에 덮인 HTML을 누른 것은 아니다) */
@@ -1611,18 +1636,19 @@ export class IsoOfficeScene extends Phaser.Scene {
     // 책상 자리에 앉았으면 키보드 치는 자세 (무릎이 책상 위로 비어져 나오지 않는다)
     const isTyping = !isTurned && a.isSitting && !!a.seat?.hasDesk && Math.floor(a.x) === a.seat.gx && Math.floor(a.y) === a.seat.gy
     const walkFrame = Math.floor(a.walkT / WALK_FRAME_S) % 2
-    // 하보식 걷기 4장 · 타자 2장 (직원마다 타자 박자를 조금씩 어긋나게)
-    const step = Math.floor(a.walkT / HB_WALK_FRAME_S) % 4
-    const typeFrame = Math.floor(this.time.now / 1000 / HB_TYPE_FRAME_S + (a.staff.avatar % 5) * 0.37) % 2
+    // PixelLab 걷기 8장 · 대기 숨쉬기·타자 되풀이 (직원마다 박자를 조금씩 어긋나게)
+    const step = Math.floor(a.walkT / PL_WALK_FRAME_S) % 8
+    const loop = Math.floor(this.time.now / 1000 / PL_LOOP_FRAME_S + (a.staff.avatar % 5) * 1.7) % 8
     const actPose = !a.isSitting && a.act ? this.actPose(a.act, isWalking, walkFrame) : null
     const pose = actPose ?? (isTyping ? 'type' : a.isSitting ? 'sit' : isWalking ? (walkFrame ? 'walk2' : 'walk1') : 'stand')
-    const key = this.personTexture(a.staff.avatar, pose, dir, step, typeFrame)
+    const key = this.personTexture(a.staff.avatar, pose, dir, step, loop)
     const isSheet = this.hbTop.has(key)
-    a.body.setTexture(key).setOrigin(0.5, isSheet ? HB_FOOT_ROW / CELL_H : 1)
-    const foot = this.wpt(a.x, a.y)
+    a.body.setTexture(key).setOrigin(0.5, isSheet ? PL_FOOT_ROW / PL_SIZE : 1)
+    const [ox, oy] = this.sitNudge(a)
+    const foot = this.wpt(a.x + ox, a.y + oy)
     const lift = a.isSitting ? a.sitZ * PIXEL : 0
     a.container.setPosition(foot.x, foot.y)
-    const sitY = isSheet ? PIXEL - (a.sitZ - HB_SIT_RAISE) * PIXEL : PIXEL - (a.sitZ + SIT_HIP - (isTyping ? TYPE_DROP : SIT_DROP)[dir]) * PIXEL
+    const sitY = isSheet ? PIXEL - (a.sitZ - sitRaiseOf(a.staff.avatar, dir)) * PIXEL : PIXEL - (a.sitZ + SIT_HIP - (isTyping ? TYPE_DROP : SIT_DROP)[dir]) * PIXEL
     a.body.setY(a.isSitting ? sitY : PIXEL)
     a.ring.setY(-lift)
     // 이름표는 머리 위에 — 발밑에 두면 앉았을 때 앞줄 책상 위에 떠서 옆 사람 이름처럼 읽힌다. 말풍선·이모티콘은 그 위
@@ -1721,7 +1747,7 @@ export class IsoOfficeScene extends Phaser.Scene {
     const cache = this.staticDepth
     const statics = cache.list
     const movers: DepthBox[] = []
-    for (const a of this.actors.values()) if (a.container.visible) movers.push({ x: a.x - 0.18, y: a.y - 0.18, w: 0.36, d: 0.36, z: a.isSitting ? a.sitZ + SIT_HIP : 0, h: isSheetReady() ? HB_PERSON_H : 30, obj: a.container })
+    for (const a of this.actors.values()) if (a.container.visible) movers.push({ x: a.x - 0.18, y: a.y - 0.18, w: 0.36, d: 0.36, z: a.isSitting ? a.sitZ + SIT_HIP : 0, h: isPixelLabReady() ? PL_PERSON_H : 30, obj: a.container })
     for (const p of this.pets.values()) if (p.img.visible) movers.push({ x: p.x - 0.18, y: p.y - 0.18, w: 0.36, d: 0.36, z: p.z, h: 8, obj: p.img })
     if (!cache.isApplied) {
       cache.ordered.forEach((it, i) => it.obj.setDepth(10 + i * 10))
@@ -2086,43 +2112,27 @@ export class IsoOfficeScene extends Phaser.Scene {
   }
 
   /**
-   * 사용자가 움직이기 전에는 전체 보기. 방이 커서 전체 보기가 너무 작으면 처음 한 번은
-   * 조금 당겨서 직원이 가장 많은 구역(앉은 자리들의 가운데값)을 가운데에 둔다 (기술 설계 1-4절)
+   * 사용자가 움직이기 전에는 늘 방 전체 보기 — 창 크기·모양이 달라도 같은 구도.
+   * 사용자가 확대했으면 '전체 보기의 몇 배'를 지킨다 (창을 줄여도 방이 상대적으로 커지지 않게, 건물 밖과 같은 규칙)
    */
   private fitCamera() {
-    if (this.isUserCamera) return this.clampCamera()
     const cam = this.cameras.main
     const fit = this.fitZoom()
-    const comfy = FIRST_VIEW_ZOOM * window.devicePixelRatio
-    const focus = this.staffFocus()
-    if (!this.hasFirstView && fit < comfy && focus) {
-      cam.setZoom(comfy)
-      cam.centerOn(focus.x, focus.y)
-      this.clampCamera()
-      return
+    if (this.isUserCamera) {
+      const c = cam.getWorldPoint(cam.width / 2, cam.height / 2)
+      cam.setZoom(Math.min(fit * this.userZoomRel, ZOOM_MAX * window.devicePixelRatio))
+      cam.centerOn(c.x, c.y)
+      return this.clampCamera()
     }
     cam.setZoom(fit)
     cam.centerOn(this.world.w / 2, this.world.h / 2)
   }
 
-  /** 직원이 몰린 곳 (발밑 칸의 가운데값) */
-  private staffFocus() {
-    const cells = [...this.actors.values()].filter((a) => a.container.visible).map((a) => (a.goal ? { x: a.goal.gx + 0.5, y: a.goal.gy + 0.5 } : { x: a.x, y: a.y }))
-    if (!cells.length) return null
-    const mid = (xs: number[]) => xs.sort((p, q) => p - q)[Math.floor(xs.length / 2)]
-    const p = this.wpt(mid(cells.map((c) => c.x)), mid(cells.map((c) => c.y)))
-    return { x: p.x, y: p.y - TILE_H }
-  }
-
-  /**
-   * 전체 보기로 돌아가기. 지도를 열 때 officeStage가 setMapViewport 바로 뒤에 부르고, 지도의 "전체 보기" 버튼도 부른다.
-   * 여는 순간의 호출은 처음 보기(직원 구역)를 두고, 그 뒤 버튼은 늘 방 전체를 보인다
-   */
+  /** 전체 보기로 돌아가기. 지도를 열 때 officeStage가 setMapViewport 바로 뒤에 부르고, 지도의 "전체 보기" 버튼도 부른다 */
   fitView() {
     if (this.isCameraLocked) return
-    const isOpening = performance.now() - this.viewportAt < OPENING_MS
-    if (!isOpening) this.hasFirstView = true
     this.isUserCamera = false
+    this.userZoomRel = 1
     this.fitCamera()
   }
 
@@ -2137,7 +2147,7 @@ export class IsoOfficeScene extends Phaser.Scene {
     cam.scrollX += before.x - after.x
     cam.scrollY += before.y - after.y
     this.isUserCamera = true
-    this.hasFirstView = true
+    this.userZoomRel = next / this.fitZoom()
     this.clampCamera()
   }
 
@@ -2147,7 +2157,6 @@ export class IsoOfficeScene extends Phaser.Scene {
     cam.scrollX += dx / cam.zoom
     cam.scrollY += dy / cam.zoom
     this.isUserCamera = true
-    this.hasFirstView = true
     this.clampCamera()
   }
 
@@ -2235,7 +2244,6 @@ export class IsoOfficeScene extends Phaser.Scene {
   /** 지도 영역: 캔버스 아래쪽에 미니 뷰 칸이 붙어 있어 메인 카메라는 지도 영역만 그린다 */
   setMapViewport(width: number, height: number, isVisible: boolean) {
     this.mapViewport = { w: Math.max(1, width), h: Math.max(1, height), isVisible }
-    this.viewportAt = performance.now()
     this.applyMapViewport()
     this.fitCamera()
   }

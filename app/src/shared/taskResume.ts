@@ -1,4 +1,5 @@
 import type { Task } from './types'
+import { isQuitTask } from './taskQuit.ts'
 
 // 업무 카드 상태를 앱 시작 때·글 질문 답을 받을 때 어떻게 바꿀지 정하는 규칙 (office.ts가 부른다)
 
@@ -59,6 +60,6 @@ export function chatReviewsToSettle(tasks: (Card & Pick<Task, 'fromChat'>)[]): s
 }
 
 /** 글 질문에 답이 오면 첫 턴으로 끝난 카드(검토 — 대화 지시 카드는 완료)를 다시 진행 중으로 — 이어지는 턴의 비용과 결과가 그 카드에 쌓이게 */
-export const shouldReopenForAnswer = (task: Pick<Task, 'status' | 'fromChat'> & Partial<Pick<Task, 'plan'>> | undefined) =>
-  // 대표가 그만둔 기획은 남은 질문에 나중에 답해도 다시 열지 않는다
-  !task?.plan?.quitAt && (task?.status === 'review' || (task?.status === 'done' && Boolean(task.fromChat)))
+export const shouldReopenForAnswer = (task: Pick<Task, 'status' | 'fromChat'> & Partial<Pick<Task, 'plan' | 'result'>> | undefined) =>
+  // 대표가 그만둔 업무(기획 quitAt·일반 업무 결과 첫 줄 '그만둠')는 남은 결재·질문을 나중에 처리해도 다시 열지 않는다
+  !!task && !isQuitTask(task) && (task.status === 'review' || (task.status === 'done' && Boolean(task.fromChat)))

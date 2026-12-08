@@ -1,0 +1,4677 @@
+{
+ "ai-core": {
+  "kind": "furniture",
+  "file": "furniture/ai-core.png",
+  "size": [
+   36,
+   64
+  ],
+  "bbox": [
+   1,
+   3,
+   35,
+   61
+  ],
+  "anchor": [
+   18,
+   61
+  ],
+  "cells": "1x1"
+ },
+ "air-purifier": {
+  "kind": "furniture",
+  "file": "furniture/air-purifier.png",
+  "size": [
+   36,
+   64
+  ],
+  "bbox": [
+   5,
+   9,
+   31,
+   54
+  ],
+  "anchor": [
+   18,
+   54
+  ],
+  "cells": "1x1"
+ },
+ "aquarium": {
+  "kind": "furniture",
+  "file": "furniture/aquarium.png",
+  "size": [
+   52,
+   64
+  ],
+  "bbox": [
+   6,
+   2,
+   47,
+   61
+  ],
+  "anchor": [
+   26,
+   61
+  ],
+  "cells": "2x1"
+ },
+ "arc-lamp": {
+  "kind": "furniture",
+  "file": "furniture/arc-lamp.png",
+  "size": [
+   36,
+   64
+  ],
+  "bbox": [
+   0,
+   2,
+   35,
+   61
+  ],
+  "anchor": [
+   17,
+   61
+  ],
+  "cells": "1x1"
+ },
+ "arcade": {
+  "kind": "furniture",
+  "file": "furniture/arcade.png",
+  "size": [
+   36,
+   64
+  ],
+  "bbox": [
+   1,
+   2,
+   35,
+   61
+  ],
+  "anchor": [
+   18,
+   61
+  ],
+  "cells": "1x1"
+ },
+ "beach-parasol": {
+  "kind": "furniture",
+  "file": "furniture/beach-parasol.png",
+  "size": [
+   36,
+   64
+  ],
+  "bbox": [
+   1,
+   4,
+   35,
+   60
+  ],
+  "anchor": [
+   18,
+   60
+  ],
+  "cells": "1x1"
+ },
+ "beanbag-blue": {
+  "kind": "furniture",
+  "file": "furniture/beanbag-blue.png",
+  "size": [
+   36,
+   64
+  ],
+  "bbox": [
+   0,
+   12,
+   36,
+   52
+  ],
+  "anchor": [
+   18,
+   52
+  ],
+  "cells": "1x1"
+ },
+ "bonsai": {
+  "kind": "furniture",
+  "file": "furniture/bonsai.png",
+  "size": [
+   36,
+   64
+  ],
+  "bbox": [
+   0,
+   3,
+   36,
+   60
+  ],
+  "anchor": [
+   18,
+   60
+  ],
+  "cells": "1x1"
+ },
+ "book-stack": {
+  "kind": "furniture",
+  "file": "furniture/book-stack.png",
+  "size": [
+   36,
+   64
+  ],
+  "bbox": [
+   4,
+   10,
+   32,
+   54
+  ],
+  "anchor": [
+   18,
+   54
+  ],
+  "cells": "1x1"
+ },
+ "bookshelf": {
+  "kind": "furniture",
+  "file": "furniture/bookshelf.png",
+  "size": [
+   52,
+   64
+  ],
+  "bbox": [
+   3,
+   2,
+   49,
+   62
+  ],
+  "anchor": [
+   26,
+   62
+  ],
+  "cells": "2x1"
+ },
+ "box-pile": {
+  "kind": "furniture",
+  "file": "furniture/box-pile.png",
+  "size": [
+   36,
+   64
+  ],
+  "bbox": [
+   2,
+   8,
+   34,
+   55
+  ],
+  "anchor": [
+   18,
+   55
+  ],
+  "cells": "1x1"
+ },
+ "cactus": {
+  "kind": "furniture",
+  "file": "furniture/cactus.png",
+  "size": [
+   36,
+   64
+  ],
+  "bbox": [
+   0,
+   15,
+   36,
+   48
+  ],
+  "anchor": [
+   18,
+   48
+  ],
+  "cells": "1x1"
+ },
+ "cat-tower": {
+  "kind": "furniture",
+  "file": "furniture/cat-tower.png",
+  "size": [
+   36,
+   64
+  ],
+  "bbox": [
+   2,
+   3,
+   34,
+   61
+  ],
+  "anchor": [
+   18,
+   61
+  ],
+  "cells": "1x1"
+ },
+ "chair-ball": {
+  "kind": "furniture",
+  "file": "furniture/chair-ball.png",
+  "size": [
+   36,
+   64
+  ],
+  "bbox": [
+   1,
+   10,
+   35,
+   54
+  ],
+  "anchor": [
+   18,
+   54
+  ],
+  "cells": "1x1"
+ },
+ "chair-egg": {
+  "kind": "furniture",
+  "file": "furniture/chair-egg.png",
+  "size": [
+   36,
+   64
+  ],
+  "bbox": [
+   0,
+   5,
+   36,
+   59
+  ],
+  "anchor": [
+   18,
+   59
+  ],
+  "cells": "1x1"
+ },
+ "chair-ergo": {
+  "kind": "furniture",
+  "file": "furniture/chair-ergo.png",
+  "size": [
+   36,
+   64
+  ],
+  "bbox": [
+   2,
+   5,
+   33,
+   58
+  ],
+  "anchor": [
+   17,
+   58
+  ],
+  "cells": "1x1"
+ },
+ "chair-gaming": {
+  "kind": "furniture",
+  "file": "furniture/chair-gaming.png",
+  "size": [
+   36,
+   64
+  ],
+  "bbox": [
+   1,
+   1,
+   35,
+   62
+  ],
+  "anchor": [
+   18,
+   62
+  ],
+  "cells": "1x1"
+ },
+ "chair-leather": {
+  "kind": "furniture",
+  "file": "furniture/chair-leather.png",
+  "size": [
+   36,
+   64
+  ],
+  "bbox": [
+   1,
+   1,
+   35,
+   62
+  ],
+  "anchor": [
+   18,
+   62
+  ],
+  "cells": "1x1"
+ },
+ "chair-mesh": {
+  "kind": "furniture",
+  "file": "furniture/chair-mesh.png",
+  "size": [
+   36,
+   64
+  ],
+  "bbox": [
+   2,
+   6,
+   33,
+   58
+  ],
+  "anchor": [
+   17,
+   58
+  ],
+  "cells": "1x1"
+ },
+ "chair-neon": {
+  "kind": "furniture",
+  "file": "furniture/chair-neon.png",
+  "size": [
+   36,
+   64
+  ],
+  "bbox": [
+   2,
+   2,
+   34,
+   61
+  ],
+  "anchor": [
+   18,
+   61
+  ],
+  "cells": "1x1"
+ },
+ "chair-pink": {
+  "kind": "furniture",
+  "file": "furniture/chair-pink.png",
+  "size": [
+   36,
+   64
+  ],
+  "bbox": [
+   2,
+   6,
+   33,
+   58
+  ],
+  "anchor": [
+   17,
+   58
+  ],
+  "cells": "1x1"
+ },
+ "chair-throne": {
+  "kind": "furniture",
+  "file": "furniture/chair-throne.png",
+  "size": [
+   36,
+   64
+  ],
+  "bbox": [
+   0,
+   2,
+   36,
+   62
+  ],
+  "anchor": [
+   18,
+   62
+  ],
+  "cells": "1x1"
+ },
+ "chair-wood": {
+  "kind": "furniture",
+  "file": "furniture/chair-wood.png",
+  "size": [
+   36,
+   64
+  ],
+  "bbox": [
+   2,
+   5,
+   34,
+   58
+  ],
+  "anchor": [
+   18,
+   58
+  ],
+  "cells": "1x1"
+ },
+ "chandelier": {
+  "kind": "furniture",
+  "file": "furniture/chandelier.png",
+  "size": [
+   36,
+   64
+  ],
+  "bbox": [
+   4,
+   2,
+   31,
+   62
+  ],
+  "anchor": [
+   17,
+   62
+  ],
+  "cells": "1x1"
+ },
+ "cherry-tree": {
+  "kind": "furniture",
+  "file": "furniture/cherry-tree.png",
+  "size": [
+   36,
+   64
+  ],
+  "bbox": [
+   0,
+   4,
+   36,
+   60
+  ],
+  "anchor": [
+   18,
+   60
+  ],
+  "cells": "1x1"
+ },
+ "city-apartment": {
+  "kind": "exterior-city",
+  "file": "exterior-city/city-apartment.png",
+  "size": [
+   128,
+   131
+  ],
+  "bbox": [
+   2,
+   0,
+   126,
+   131
+  ],
+  "anchor": [
+   64,
+   131
+  ]
+ },
+ "city-bookstore-bakery": {
+  "kind": "exterior-city",
+  "file": "exterior-city/city-bookstore-bakery.png",
+  "size": [
+   128,
+   128
+  ],
+  "bbox": [
+   0,
+   2,
+   128,
+   125
+  ],
+  "anchor": [
+   64,
+   125
+  ]
+ },
+ "city-bus-stop": {
+  "kind": "exterior-city",
+  "file": "exterior-city/city-bus-stop.png",
+  "size": [
+   128,
+   128
+  ],
+  "bbox": [
+   0,
+   0,
+   128,
+   127
+  ],
+  "anchor": [
+   64,
+   127
+  ]
+ },
+ "city-cafe": {
+  "kind": "exterior-city",
+  "file": "exterior-city/city-cafe.png",
+  "size": [
+   128,
+   128
+  ],
+  "bbox": [
+   2,
+   3,
+   126,
+   124
+  ],
+  "anchor": [
+   64,
+   124
+  ]
+ },
+ "city-convenience-store": {
+  "kind": "exterior-city",
+  "file": "exterior-city/city-convenience-store.png",
+  "size": [
+   128,
+   128
+  ],
+  "bbox": [
+   2,
+   5,
+   126,
+   122
+  ],
+  "anchor": [
+   64,
+   122
+  ]
+ },
+ "city-houses": {
+  "kind": "exterior-city",
+  "file": "exterior-city/city-houses.png",
+  "size": [
+   128,
+   128
+  ],
+  "bbox": [
+   0,
+   4,
+   128,
+   124
+  ],
+  "anchor": [
+   64,
+   124
+  ]
+ },
+ "city-office-tower": {
+  "kind": "exterior-city",
+  "file": "exterior-city/city-office-tower.png",
+  "size": [
+   128,
+   133
+  ],
+  "bbox": [
+   0,
+   0,
+   128,
+   133
+  ],
+  "anchor": [
+   64,
+   133
+  ]
+ },
+ "city-park": {
+  "kind": "exterior-city",
+  "file": "exterior-city/city-park.png",
+  "size": [
+   128,
+   128
+  ],
+  "bbox": [
+   2,
+   3,
+   126,
+   124
+  ],
+  "anchor": [
+   64,
+   124
+  ]
+ },
+ "city-parking": {
+  "kind": "exterior-city",
+  "file": "exterior-city/city-parking.png",
+  "size": [
+   128,
+   128
+  ],
+  "bbox": [
+   0,
+   12,
+   128,
+   115
+  ],
+  "anchor": [
+   64,
+   115
+  ]
+ },
+ "city-river-bridge": {
+  "kind": "exterior-city",
+  "file": "exterior-city/city-river-bridge.png",
+  "size": [
+   128,
+   128
+  ],
+  "bbox": [
+   0,
+   10,
+   128,
+   118
+  ],
+  "anchor": [
+   64,
+   118
+  ]
+ },
+ "city-road-cross": {
+  "kind": "exterior-city",
+  "file": "exterior-city/city-road-cross.png",
+  "size": [
+   128,
+   128
+  ],
+  "bbox": [
+   2,
+   13,
+   126,
+   114
+  ],
+  "anchor": [
+   64,
+   114
+  ]
+ },
+ "city-road-straight": {
+  "kind": "exterior-city",
+  "file": "exterior-city/city-road-straight.png",
+  "size": [
+   128,
+   128
+  ],
+  "bbox": [
+   2,
+   9,
+   125,
+   118
+  ],
+  "anchor": [
+   63,
+   118
+  ]
+ },
+ "claw": {
+  "kind": "furniture",
+  "file": "furniture/claw.png",
+  "size": [
+   36,
+   64
+  ],
+  "bbox": [
+   0,
+   1,
+   36,
+   63
+  ],
+  "anchor": [
+   18,
+   63
+  ],
+  "cells": "1x1"
+ },
+ "climbing-wall": {
+  "kind": "furniture",
+  "file": "furniture/climbing-wall.png",
+  "size": [
+   52,
+   64
+  ],
+  "bbox": [
+   3,
+   0,
+   49,
+   63
+  ],
+  "anchor": [
+   26,
+   63
+  ],
+  "cells": "2x1"
+ },
+ "clock-tower": {
+  "kind": "furniture",
+  "file": "furniture/clock-tower.png",
+  "size": [
+   36,
+   64
+  ],
+  "bbox": [
+   4,
+   1,
+   31,
+   62
+  ],
+  "anchor": [
+   17,
+   62
+  ],
+  "cells": "1x1"
+ },
+ "coffee-machine": {
+  "kind": "furniture",
+  "file": "furniture/coffee-machine.png",
+  "size": [
+   36,
+   64
+  ],
+  "bbox": [
+   0,
+   1,
+   35,
+   62
+  ],
+  "anchor": [
+   17,
+   62
+  ],
+  "cells": "1x1"
+ },
+ "cold-brew": {
+  "kind": "furniture",
+  "file": "furniture/cold-brew.png",
+  "size": [
+   36,
+   64
+  ],
+  "bbox": [
+   6,
+   3,
+   30,
+   60
+  ],
+  "anchor": [
+   18,
+   60
+  ],
+  "cells": "1x1"
+ },
+ "cork-board-L": {
+  "kind": "wall-mounted",
+  "file": "wall-mounted/cork-board-L.png",
+  "size": [
+   64,
+   64
+  ],
+  "bbox": [
+   12,
+   6,
+   51,
+   58
+  ],
+  "anchor": [
+   31,
+   58
+  ]
+ },
+ "cork-board-R": {
+  "kind": "wall-mounted",
+  "file": "wall-mounted/cork-board-R.png",
+  "size": [
+   64,
+   64
+  ],
+  "bbox": [
+   12,
+   6,
+   51,
+   58
+  ],
+  "anchor": [
+   31,
+   58
+  ]
+ },
+ "cotton-candy": {
+  "kind": "furniture",
+  "file": "furniture/cotton-candy.png",
+  "size": [
+   36,
+   64
+  ],
+  "bbox": [
+   0,
+   7,
+   36,
+   57
+  ],
+  "anchor": [
+   18,
+   57
+  ],
+  "cells": "1x1"
+ },
+ "dartboard": {
+  "kind": "furniture",
+  "file": "furniture/dartboard.png",
+  "size": [
+   36,
+   64
+  ],
+  "bbox": [
+   4,
+   2,
+   32,
+   61
+  ],
+  "anchor": [
+   18,
+   61
+  ],
+  "cells": "1x1"
+ },
+ "desk-bamboo": {
+  "kind": "furniture",
+  "file": "furniture/desk-bamboo.png",
+  "size": [
+   64,
+   64
+  ],
+  "bbox": [
+   7,
+   7,
+   57,
+   57
+  ],
+  "anchor": [
+   32,
+   57
+  ]
+ },
+ "desk-bamboo-back": {
+  "kind": "furniture",
+  "file": "furniture/desk-bamboo-back.png",
+  "size": [
+   52,
+   64
+  ],
+  "bbox": [
+   2,
+   6,
+   51,
+   57
+  ],
+  "anchor": [
+   26,
+   57
+  ],
+  "cells": "2x1"
+ },
+ "desk-executive": {
+  "kind": "furniture",
+  "file": "furniture/desk-executive.png",
+  "size": [
+   64,
+   64
+  ],
+  "bbox": [
+   1,
+   3,
+   62,
+   60
+  ],
+  "anchor": [
+   31,
+   60
+  ]
+ },
+ "desk-executive-back": {
+  "kind": "furniture",
+  "file": "furniture/desk-executive-back.png",
+  "size": [
+   52,
+   64
+  ],
+  "bbox": [
+   1,
+   5,
+   52,
+   58
+  ],
+  "anchor": [
+   26,
+   58
+  ],
+  "cells": "2x1"
+ },
+ "desk-gaming": {
+  "kind": "furniture",
+  "file": "furniture/desk-gaming.png",
+  "size": [
+   64,
+   64
+  ],
+  "bbox": [
+   4,
+   3,
+   60,
+   60
+  ],
+  "anchor": [
+   32,
+   60
+  ]
+ },
+ "desk-gaming-back": {
+  "kind": "furniture",
+  "file": "furniture/desk-gaming-back.png",
+  "size": [
+   52,
+   64
+  ],
+  "bbox": [
+   2,
+   5,
+   51,
+   58
+  ],
+  "anchor": [
+   26,
+   58
+  ],
+  "cells": "2x1"
+ },
+ "desk-glass": {
+  "kind": "furniture",
+  "file": "furniture/desk-glass.png",
+  "size": [
+   64,
+   64
+  ],
+  "bbox": [
+   6,
+   6,
+   58,
+   57
+  ],
+  "anchor": [
+   32,
+   57
+  ]
+ },
+ "desk-glass-back": {
+  "kind": "furniture",
+  "file": "furniture/desk-glass-back.png",
+  "size": [
+   52,
+   64
+  ],
+  "bbox": [
+   2,
+   9,
+   51,
+   54
+  ],
+  "anchor": [
+   26,
+   54
+  ],
+  "cells": "2x1"
+ },
+ "desk-gold": {
+  "kind": "furniture",
+  "file": "furniture/desk-gold.png",
+  "size": [
+   64,
+   64
+  ],
+  "bbox": [
+   3,
+   7,
+   60,
+   56
+  ],
+  "anchor": [
+   31,
+   56
+  ]
+ },
+ "desk-gold-back": {
+  "kind": "furniture",
+  "file": "furniture/desk-gold-back.png",
+  "size": [
+   52,
+   64
+  ],
+  "bbox": [
+   2,
+   6,
+   51,
+   57
+  ],
+  "anchor": [
+   26,
+   57
+  ],
+  "cells": "2x1"
+ },
+ "desk-hologram": {
+  "kind": "furniture",
+  "file": "furniture/desk-hologram.png",
+  "size": [
+   64,
+   64
+  ],
+  "bbox": [
+   6,
+   2,
+   58,
+   61
+  ],
+  "anchor": [
+   32,
+   61
+  ]
+ },
+ "desk-hologram-back": {
+  "kind": "furniture",
+  "file": "furniture/desk-hologram-back.png",
+  "size": [
+   52,
+   64
+  ],
+  "bbox": [
+   0,
+   4,
+   52,
+   60
+  ],
+  "anchor": [
+   26,
+   60
+  ],
+  "cells": "2x1"
+ },
+ "desk-pastel": {
+  "kind": "furniture",
+  "file": "furniture/desk-pastel.png",
+  "size": [
+   64,
+   64
+  ],
+  "bbox": [
+   8,
+   7,
+   56,
+   56
+  ],
+  "anchor": [
+   32,
+   56
+  ]
+ },
+ "desk-pastel-back": {
+  "kind": "furniture",
+  "file": "furniture/desk-pastel-back.png",
+  "size": [
+   52,
+   64
+  ],
+  "bbox": [
+   2,
+   8,
+   50,
+   56
+  ],
+  "anchor": [
+   26,
+   56
+  ],
+  "cells": "2x1"
+ },
+ "desk-standing": {
+  "kind": "furniture",
+  "file": "furniture/desk-standing.png",
+  "size": [
+   64,
+   64
+  ],
+  "bbox": [
+   11,
+   2,
+   53,
+   61
+  ],
+  "anchor": [
+   32,
+   61
+  ]
+ },
+ "desk-standing-back": {
+  "kind": "furniture",
+  "file": "furniture/desk-standing-back.png",
+  "size": [
+   52,
+   64
+  ],
+  "bbox": [
+   4,
+   1,
+   49,
+   62
+  ],
+  "anchor": [
+   26,
+   62
+  ],
+  "cells": "2x1"
+ },
+ "desk-walnut": {
+  "kind": "furniture",
+  "file": "furniture/desk-walnut.png",
+  "size": [
+   64,
+   64
+  ],
+  "bbox": [
+   7,
+   7,
+   57,
+   57
+  ],
+  "anchor": [
+   32,
+   57
+  ]
+ },
+ "desk-walnut-back": {
+  "kind": "furniture",
+  "file": "furniture/desk-walnut-back.png",
+  "size": [
+   52,
+   64
+  ],
+  "bbox": [
+   2,
+   7,
+   50,
+   56
+  ],
+  "anchor": [
+   26,
+   56
+  ],
+  "cells": "2x1"
+ },
+ "desk-white": {
+  "kind": "furniture",
+  "file": "furniture/desk-white.png",
+  "size": [
+   64,
+   64
+  ],
+  "bbox": [
+   3,
+   3,
+   61,
+   61
+  ],
+  "anchor": [
+   32,
+   61
+  ]
+ },
+ "diamond": {
+  "kind": "furniture",
+  "file": "furniture/diamond.png",
+  "size": [
+   36,
+   64
+  ],
+  "bbox": [
+   3,
+   12,
+   31,
+   55
+  ],
+  "anchor": [
+   17,
+   55
+  ],
+  "cells": "1x1"
+ },
+ "dino": {
+  "kind": "furniture",
+  "file": "furniture/dino.png",
+  "size": [
+   36,
+   64
+  ],
+  "bbox": [
+   2,
+   6,
+   34,
+   57
+  ],
+  "anchor": [
+   18,
+   57
+  ],
+  "cells": "1x1"
+ },
+ "dog-bed": {
+  "kind": "furniture",
+  "file": "furniture/dog-bed.png",
+  "size": [
+   36,
+   64
+  ],
+  "bbox": [
+   3,
+   19,
+   33,
+   44
+  ],
+  "anchor": [
+   18,
+   44
+  ],
+  "cells": "1x1"
+ },
+ "door-L": {
+  "kind": "wall-mounted",
+  "file": "wall-mounted/door-L.png",
+  "size": [
+   64,
+   64
+  ],
+  "bbox": [
+   17,
+   0,
+   47,
+   64
+  ],
+  "anchor": [
+   32,
+   64
+  ]
+ },
+ "door-R": {
+  "kind": "wall-mounted",
+  "file": "wall-mounted/door-R.png",
+  "size": [
+   64,
+   64
+  ],
+  "bbox": [
+   17,
+   0,
+   47,
+   64
+  ],
+  "anchor": [
+   32,
+   64
+  ]
+ },
+ "drone-dock": {
+  "kind": "furniture",
+  "file": "furniture/drone-dock.png",
+  "size": [
+   36,
+   64
+  ],
+  "bbox": [
+   0,
+   10,
+   36,
+   54
+  ],
+  "anchor": [
+   18,
+   54
+  ],
+  "cells": "1x1"
+ },
+ "easel": {
+  "kind": "furniture",
+  "file": "furniture/easel.png",
+  "size": [
+   36,
+   64
+  ],
+  "bbox": [
+   2,
+   2,
+   33,
+   62
+  ],
+  "anchor": [
+   17,
+   62
+  ],
+  "cells": "1x1"
+ },
+ "fern": {
+  "kind": "furniture",
+  "file": "furniture/fern.png",
+  "size": [
+   36,
+   64
+  ],
+  "bbox": [
+   0,
+   12,
+   36,
+   52
+  ],
+  "anchor": [
+   18,
+   52
+  ],
+  "cells": "1x1"
+ },
+ "fig-tree": {
+  "kind": "furniture",
+  "file": "furniture/fig-tree.png",
+  "size": [
+   36,
+   64
+  ],
+  "bbox": [
+   2,
+   2,
+   33,
+   62
+  ],
+  "anchor": [
+   17,
+   62
+  ],
+  "cells": "1x1"
+ },
+ "fire-pit": {
+  "kind": "furniture",
+  "file": "furniture/fire-pit.png",
+  "size": [
+   36,
+   64
+  ],
+  "bbox": [
+   0,
+   17,
+   36,
+   52
+  ],
+  "anchor": [
+   18,
+   52
+  ],
+  "cells": "1x1"
+ },
+ "fireplace": {
+  "kind": "furniture",
+  "file": "furniture/fireplace.png",
+  "size": [
+   52,
+   64
+  ],
+  "bbox": [
+   2,
+   4,
+   49,
+   59
+  ],
+  "anchor": [
+   25,
+   59
+  ],
+  "cells": "2x1"
+ },
+ "fishbowl": {
+  "kind": "furniture",
+  "file": "furniture/fishbowl.png",
+  "size": [
+   36,
+   64
+  ],
+  "bbox": [
+   4,
+   9,
+   32,
+   54
+  ],
+  "anchor": [
+   18,
+   54
+  ],
+  "cells": "1x1"
+ },
+ "floor-base-concrete": {
+  "kind": "floor",
+  "file": "floor/floor-base-concrete.png",
+  "size": [
+   32,
+   32
+  ],
+  "bbox": [
+   0,
+   8,
+   32,
+   24
+  ],
+  "anchor": [
+   16,
+   24
+  ]
+ },
+ "floor-base-wood": {
+  "kind": "floor",
+  "file": "floor/floor-base-wood.png",
+  "size": [
+   32,
+   32
+  ],
+  "bbox": [
+   0,
+   8,
+   32,
+   24
+  ],
+  "anchor": [
+   16,
+   24
+  ]
+ },
+ "floor-bluecarpet": {
+  "kind": "floor",
+  "file": "floor/floor-bluecarpet.png",
+  "size": [
+   32,
+   32
+  ],
+  "bbox": [
+   0,
+   8,
+   32,
+   24
+  ],
+  "anchor": [
+   16,
+   24
+  ]
+ },
+ "floor-carpet": {
+  "kind": "floor",
+  "file": "floor/floor-carpet.png",
+  "size": [
+   32,
+   32
+  ],
+  "bbox": [
+   0,
+   8,
+   32,
+   24
+  ],
+  "anchor": [
+   16,
+   24
+  ]
+ },
+ "floor-checker": {
+  "kind": "floor",
+  "file": "floor/floor-checker.png",
+  "size": [
+   32,
+   32
+  ],
+  "bbox": [
+   0,
+   8,
+   32,
+   24
+  ],
+  "anchor": [
+   16,
+   24
+  ]
+ },
+ "floor-cloud": {
+  "kind": "floor",
+  "file": "floor/floor-cloud.png",
+  "size": [
+   32,
+   32
+  ],
+  "bbox": [
+   0,
+   8,
+   32,
+   24
+  ],
+  "anchor": [
+   16,
+   24
+  ]
+ },
+ "floor-cork": {
+  "kind": "floor",
+  "file": "floor/floor-cork.png",
+  "size": [
+   32,
+   32
+  ],
+  "bbox": [
+   0,
+   8,
+   32,
+   24
+  ],
+  "anchor": [
+   16,
+   24
+  ]
+ },
+ "floor-gold": {
+  "kind": "floor",
+  "file": "floor/floor-gold.png",
+  "size": [
+   32,
+   32
+  ],
+  "bbox": [
+   0,
+   8,
+   32,
+   24
+  ],
+  "anchor": [
+   16,
+   24
+  ]
+ },
+ "floor-grass": {
+  "kind": "floor",
+  "file": "floor/floor-grass.png",
+  "size": [
+   32,
+   32
+  ],
+  "bbox": [
+   0,
+   8,
+   32,
+   24
+  ],
+  "anchor": [
+   16,
+   24
+  ]
+ },
+ "floor-hex": {
+  "kind": "floor",
+  "file": "floor/floor-hex.png",
+  "size": [
+   32,
+   32
+  ],
+  "bbox": [
+   0,
+   8,
+   32,
+   24
+  ],
+  "anchor": [
+   16,
+   24
+  ]
+ },
+ "floor-lamp": {
+  "kind": "furniture",
+  "file": "furniture/floor-lamp.png",
+  "size": [
+   36,
+   64
+  ],
+  "bbox": [
+   0,
+   1,
+   35,
+   63
+  ],
+  "anchor": [
+   17,
+   63
+  ],
+  "cells": "1x1"
+ },
+ "floor-leaves": {
+  "kind": "floor",
+  "file": "floor/floor-leaves.png",
+  "size": [
+   32,
+   32
+  ],
+  "bbox": [
+   0,
+   8,
+   32,
+   24
+  ],
+  "anchor": [
+   16,
+   24
+  ]
+ },
+ "floor-marble": {
+  "kind": "floor",
+  "file": "floor/floor-marble.png",
+  "size": [
+   32,
+   32
+  ],
+  "bbox": [
+   0,
+   8,
+   32,
+   24
+  ],
+  "anchor": [
+   16,
+   24
+  ]
+ },
+ "floor-parquet": {
+  "kind": "floor",
+  "file": "floor/floor-parquet.png",
+  "size": [
+   32,
+   32
+  ],
+  "bbox": [
+   0,
+   8,
+   32,
+   24
+  ],
+  "anchor": [
+   16,
+   24
+  ]
+ },
+ "floor-snow": {
+  "kind": "floor",
+  "file": "floor/floor-snow.png",
+  "size": [
+   32,
+   32
+  ],
+  "bbox": [
+   0,
+   8,
+   32,
+   24
+  ],
+  "anchor": [
+   16,
+   24
+  ]
+ },
+ "floor-terrazzo": {
+  "kind": "floor",
+  "file": "floor/floor-terrazzo.png",
+  "size": [
+   32,
+   32
+  ],
+  "bbox": [
+   0,
+   8,
+   32,
+   24
+  ],
+  "anchor": [
+   16,
+   24
+  ]
+ },
+ "floor-vinyl": {
+  "kind": "floor",
+  "file": "floor/floor-vinyl.png",
+  "size": [
+   32,
+   32
+  ],
+  "bbox": [
+   0,
+   8,
+   32,
+   24
+  ],
+  "anchor": [
+   16,
+   24
+  ]
+ },
+ "flower-pot": {
+  "kind": "furniture",
+  "file": "furniture/flower-pot.png",
+  "size": [
+   36,
+   64
+  ],
+  "bbox": [
+   4,
+   17,
+   32,
+   47
+  ],
+  "anchor": [
+   18,
+   47
+  ],
+  "cells": "1x1"
+ },
+ "foosball": {
+  "kind": "furniture",
+  "file": "furniture/foosball.png",
+  "size": [
+   52,
+   64
+  ],
+  "bbox": [
+   1,
+   9,
+   52,
+   55
+  ],
+  "anchor": [
+   26,
+   55
+  ],
+  "cells": "2x1"
+ },
+ "gacha": {
+  "kind": "furniture",
+  "file": "furniture/gacha.png",
+  "size": [
+   36,
+   64
+  ],
+  "bbox": [
+   2,
+   3,
+   34,
+   61
+  ],
+  "anchor": [
+   18,
+   61
+  ],
+  "cells": "1x1"
+ },
+ "ghost": {
+  "kind": "furniture",
+  "file": "furniture/ghost.png",
+  "size": [
+   36,
+   64
+  ],
+  "bbox": [
+   7,
+   4,
+   29,
+   60
+  ],
+  "anchor": [
+   18,
+   60
+  ],
+  "cells": "1x1"
+ },
+ "globe": {
+  "kind": "furniture",
+  "file": "furniture/globe.png",
+  "size": [
+   36,
+   64
+  ],
+  "bbox": [
+   5,
+   5,
+   31,
+   59
+  ],
+  "anchor": [
+   18,
+   59
+  ],
+  "cells": "1x1"
+ },
+ "gold-bar": {
+  "kind": "furniture",
+  "file": "furniture/gold-bar.png",
+  "size": [
+   36,
+   64
+  ],
+  "bbox": [
+   1,
+   10,
+   35,
+   54
+  ],
+  "anchor": [
+   18,
+   54
+  ],
+  "cells": "1x1"
+ },
+ "greenhouse": {
+  "kind": "furniture",
+  "file": "furniture/greenhouse.png",
+  "size": [
+   68,
+   64
+  ],
+  "bbox": [
+   4,
+   1,
+   64,
+   62
+  ],
+  "anchor": [
+   34,
+   62
+  ],
+  "cells": "2x2"
+ },
+ "hanging-clock-L": {
+  "kind": "wall-mounted",
+  "file": "wall-mounted/hanging-clock-L.png",
+  "size": [
+   64,
+   64
+  ],
+  "bbox": [
+   18,
+   16,
+   46,
+   47
+  ],
+  "anchor": [
+   32,
+   47
+  ]
+ },
+ "hanging-clock-R": {
+  "kind": "wall-mounted",
+  "file": "wall-mounted/hanging-clock-R.png",
+  "size": [
+   64,
+   64
+  ],
+  "bbox": [
+   18,
+   16,
+   46,
+   47
+  ],
+  "anchor": [
+   32,
+   47
+  ]
+ },
+ "hanging-frame-L": {
+  "kind": "wall-mounted",
+  "file": "wall-mounted/hanging-frame-L.png",
+  "size": [
+   64,
+   64
+  ],
+  "bbox": [
+   13,
+   7,
+   50,
+   56
+  ],
+  "anchor": [
+   31,
+   56
+  ]
+ },
+ "hanging-frame-R": {
+  "kind": "wall-mounted",
+  "file": "wall-mounted/hanging-frame-R.png",
+  "size": [
+   64,
+   64
+  ],
+  "bbox": [
+   13,
+   7,
+   50,
+   56
+  ],
+  "anchor": [
+   31,
+   56
+  ]
+ },
+ "hanji-lamp": {
+  "kind": "furniture",
+  "file": "furniture/hanji-lamp.png",
+  "size": [
+   36,
+   64
+  ],
+  "bbox": [
+   3,
+   5,
+   32,
+   58
+  ],
+  "anchor": [
+   17,
+   58
+  ],
+  "cells": "1x1"
+ },
+ "helipad": {
+  "kind": "furniture",
+  "file": "furniture/helipad.png",
+  "size": [
+   68,
+   64
+  ],
+  "bbox": [
+   0,
+   11,
+   68,
+   52
+  ],
+  "anchor": [
+   34,
+   52
+  ],
+  "cells": "2x2"
+ },
+ "holo-globe": {
+  "kind": "furniture",
+  "file": "furniture/holo-globe.png",
+  "size": [
+   36,
+   64
+  ],
+  "bbox": [
+   3,
+   6,
+   33,
+   57
+  ],
+  "anchor": [
+   18,
+   57
+  ],
+  "cells": "1x1"
+ },
+ "hq-E1-1": {
+  "kind": "exterior-hq",
+  "file": "exterior-hq/hq-E1-1.png",
+  "size": [
+   128,
+   128
+  ],
+  "bbox": [
+   3,
+   8,
+   125,
+   119
+  ],
+  "anchor": [
+   64,
+   119
+  ]
+ },
+ "hq-E1-2": {
+  "kind": "exterior-hq",
+  "file": "exterior-hq/hq-E1-2.png",
+  "size": [
+   128,
+   128
+  ],
+  "bbox": [
+   3,
+   7,
+   124,
+   120
+  ],
+  "anchor": [
+   63,
+   120
+  ]
+ },
+ "hq-E2-1": {
+  "kind": "exterior-hq",
+  "file": "exterior-hq/hq-E2-1.png",
+  "size": [
+   128,
+   128
+  ],
+  "bbox": [
+   3,
+   9,
+   125,
+   119
+  ],
+  "anchor": [
+   64,
+   119
+  ]
+ },
+ "hq-E2-2": {
+  "kind": "exterior-hq",
+  "file": "exterior-hq/hq-E2-2.png",
+  "size": [
+   128,
+   128
+  ],
+  "bbox": [
+   3,
+   8,
+   124,
+   119
+  ],
+  "anchor": [
+   63,
+   119
+  ]
+ },
+ "hq-E3-1": {
+  "kind": "exterior-hq",
+  "file": "exterior-hq/hq-E3-1.png",
+  "size": [
+   128,
+   128
+  ],
+  "bbox": [
+   3,
+   2,
+   124,
+   126
+  ],
+  "anchor": [
+   63,
+   126
+  ]
+ },
+ "hq-E3-2": {
+  "kind": "exterior-hq",
+  "file": "exterior-hq/hq-E3-2.png",
+  "size": [
+   128,
+   128
+  ],
+  "bbox": [
+   3,
+   2,
+   124,
+   126
+  ],
+  "anchor": [
+   63,
+   126
+  ]
+ },
+ "hq-E4-1": {
+  "kind": "exterior-hq",
+  "file": "exterior-hq/hq-E4-1.png",
+  "size": [
+   128,
+   129
+  ],
+  "bbox": [
+   0,
+   0,
+   128,
+   129
+  ],
+  "anchor": [
+   64,
+   129
+  ]
+ },
+ "hq-E4-2": {
+  "kind": "exterior-hq",
+  "file": "exterior-hq/hq-E4-2.png",
+  "size": [
+   128,
+   128
+  ],
+  "bbox": [
+   0,
+   6,
+   127,
+   122
+  ],
+  "anchor": [
+   63,
+   122
+  ]
+ },
+ "hq-E5-1": {
+  "kind": "exterior-hq",
+  "file": "exterior-hq/hq-E5-1.png",
+  "size": [
+   128,
+   132
+  ],
+  "bbox": [
+   0,
+   0,
+   127,
+   132
+  ],
+  "anchor": [
+   63,
+   132
+  ]
+ },
+ "hq-E5-2": {
+  "kind": "exterior-hq",
+  "file": "exterior-hq/hq-E5-2.png",
+  "size": [
+   128,
+   128
+  ],
+  "bbox": [
+   0,
+   1,
+   128,
+   127
+  ],
+  "anchor": [
+   64,
+   127
+  ]
+ },
+ "hq-E6-1": {
+  "kind": "exterior-hq",
+  "file": "exterior-hq/hq-E6-1.png",
+  "size": [
+   128,
+   128
+  ],
+  "bbox": [
+   0,
+   0,
+   127,
+   127
+  ],
+  "anchor": [
+   63,
+   127
+  ]
+ },
+ "hq-E7-1": {
+  "kind": "exterior-hq",
+  "file": "exterior-hq/hq-E7-1.png",
+  "size": [
+   128,
+   128
+  ],
+  "bbox": [
+   0,
+   0,
+   127,
+   127
+  ],
+  "anchor": [
+   63,
+   127
+  ]
+ },
+ "icecream": {
+  "kind": "furniture",
+  "file": "furniture/icecream.png",
+  "size": [
+   36,
+   64
+  ],
+  "bbox": [
+   0,
+   10,
+   36,
+   54
+  ],
+  "anchor": [
+   18,
+   54
+  ],
+  "cells": "1x1"
+ },
+ "jukebox": {
+  "kind": "furniture",
+  "file": "furniture/jukebox.png",
+  "size": [
+   36,
+   64
+  ],
+  "bbox": [
+   0,
+   3,
+   35,
+   60
+  ],
+  "anchor": [
+   17,
+   60
+  ],
+  "cells": "1x1"
+ },
+ "lava-lamp": {
+  "kind": "furniture",
+  "file": "furniture/lava-lamp.png",
+  "size": [
+   36,
+   64
+  ],
+  "bbox": [
+   10,
+   8,
+   26,
+   56
+  ],
+  "anchor": [
+   18,
+   56
+  ],
+  "cells": "1x1"
+ },
+ "logo-sign-R": {
+  "kind": "wall-mounted",
+  "file": "wall-mounted/logo-sign-R.png",
+  "size": [
+   64,
+   64
+  ],
+  "bbox": [
+   13,
+   13,
+   51,
+   51
+  ],
+  "anchor": [
+   32,
+   51
+  ]
+ },
+ "lunar-lantern": {
+  "kind": "furniture",
+  "file": "furniture/lunar-lantern.png",
+  "size": [
+   36,
+   64
+  ],
+  "bbox": [
+   2,
+   3,
+   33,
+   60
+  ],
+  "anchor": [
+   17,
+   60
+  ],
+  "cells": "1x1"
+ },
+ "lv-bar-stool": {
+  "kind": "furniture",
+  "file": "furniture/lv-bar-stool.png",
+  "size": [
+   36,
+   64
+  ],
+  "bbox": [
+   3,
+   5,
+   33,
+   58
+  ],
+  "anchor": [
+   18,
+   58
+  ],
+  "cells": "1x1"
+ },
+ "lv-bbq": {
+  "kind": "furniture",
+  "file": "furniture/lv-bbq.png",
+  "size": [
+   52,
+   64
+  ],
+  "bbox": [
+   2,
+   8,
+   49,
+   56
+  ],
+  "anchor": [
+   25,
+   56
+  ],
+  "cells": "2x1"
+ },
+ "lv-ceo-desk": {
+  "kind": "furniture",
+  "file": "furniture/lv-ceo-desk.png",
+  "size": [
+   104,
+   84
+  ],
+  "bbox": [
+   16,
+   12,
+   88,
+   71
+  ],
+  "anchor": [
+   52,
+   71
+  ],
+  "cells": "3x2"
+ },
+ "lv-cubicle-desk": {
+  "kind": "furniture",
+  "file": "furniture/lv-cubicle-desk.png",
+  "size": [
+   64,
+   64
+  ],
+  "bbox": [
+   1,
+   4,
+   62,
+   60
+  ],
+  "anchor": [
+   31,
+   60
+  ]
+ },
+ "lv-cubicle-desk-back": {
+  "kind": "furniture",
+  "file": "furniture/lv-cubicle-desk-back.png",
+  "size": [
+   52,
+   64
+  ],
+  "bbox": [
+   1,
+   3,
+   51,
+   61
+  ],
+  "anchor": [
+   26,
+   61
+  ],
+  "cells": "2x1"
+ },
+ "lv-dumbbell": {
+  "kind": "furniture",
+  "file": "furniture/lv-dumbbell.png",
+  "size": [
+   52,
+   64
+  ],
+  "bbox": [
+   3,
+   9,
+   49,
+   54
+  ],
+  "anchor": [
+   26,
+   54
+  ],
+  "cells": "2x1"
+ },
+ "lv-espresso-bar": {
+  "kind": "furniture",
+  "file": "furniture/lv-espresso-bar.png",
+  "size": [
+   68,
+   64
+  ],
+  "bbox": [
+   2,
+   3,
+   66,
+   61
+  ],
+  "anchor": [
+   34,
+   61
+  ],
+  "cells": "3x1"
+ },
+ "lv-floor-sign": {
+  "kind": "furniture",
+  "file": "furniture/lv-floor-sign.png",
+  "size": [
+   36,
+   64
+  ],
+  "bbox": [
+   3,
+   4,
+   33,
+   59
+  ],
+  "anchor": [
+   18,
+   59
+  ],
+  "cells": "1x1"
+ },
+ "lv-folding-chair": {
+  "kind": "furniture",
+  "file": "furniture/lv-folding-chair.png",
+  "size": [
+   36,
+   64
+  ],
+  "bbox": [
+   1,
+   5,
+   34,
+   58
+  ],
+  "anchor": [
+   17,
+   58
+  ],
+  "cells": "1x1"
+ },
+ "lv-folding-desk": {
+  "kind": "furniture",
+  "file": "furniture/lv-folding-desk.png",
+  "size": [
+   64,
+   64
+  ],
+  "bbox": [
+   5,
+   8,
+   59,
+   56
+  ],
+  "anchor": [
+   32,
+   56
+  ]
+ },
+ "lv-folding-desk-back": {
+  "kind": "furniture",
+  "file": "furniture/lv-folding-desk-back.png",
+  "size": [
+   52,
+   64
+  ],
+  "bbox": [
+   2,
+   10,
+   51,
+   54
+  ],
+  "anchor": [
+   26,
+   54
+  ],
+  "cells": "2x1"
+ },
+ "lv-fountain": {
+  "kind": "furniture",
+  "file": "furniture/lv-fountain.png",
+  "size": [
+   68,
+   64
+  ],
+  "bbox": [
+   5,
+   6,
+   62,
+   58
+  ],
+  "anchor": [
+   33,
+   58
+  ],
+  "cells": "2x2"
+ },
+ "lv-fridge": {
+  "kind": "furniture",
+  "file": "furniture/lv-fridge.png",
+  "size": [
+   36,
+   64
+  ],
+  "bbox": [
+   2,
+   3,
+   34,
+   61
+  ],
+  "anchor": [
+   18,
+   61
+  ],
+  "cells": "1x1"
+ },
+ "lv-glass-table": {
+  "kind": "furniture",
+  "file": "furniture/lv-glass-table.png",
+  "size": [
+   104,
+   84
+  ],
+  "bbox": [
+   10,
+   9,
+   94,
+   75
+  ],
+  "anchor": [
+   52,
+   75
+  ],
+  "cells": "3x2"
+ },
+ "lv-grass-pot": {
+  "kind": "furniture",
+  "file": "furniture/lv-grass-pot.png",
+  "size": [
+   36,
+   64
+  ],
+  "bbox": [
+   1,
+   16,
+   35,
+   48
+  ],
+  "anchor": [
+   18,
+   48
+  ],
+  "cells": "1x1"
+ },
+ "lv-hall-bench": {
+  "kind": "furniture",
+  "file": "furniture/lv-hall-bench.png",
+  "size": [
+   52,
+   64
+  ],
+  "bbox": [
+   3,
+   7,
+   50,
+   56
+  ],
+  "anchor": [
+   26,
+   56
+  ],
+  "cells": "2x1"
+ },
+ "lv-hall-of-fame": {
+  "kind": "furniture",
+  "file": "furniture/lv-hall-of-fame.png",
+  "size": [
+   68,
+   64
+  ],
+  "bbox": [
+   7,
+   3,
+   62,
+   61
+  ],
+  "anchor": [
+   34,
+   61
+  ],
+  "cells": "3x1"
+ },
+ "lv-hall-seats": {
+  "kind": "furniture",
+  "file": "furniture/lv-hall-seats.png",
+  "size": [
+   104,
+   84
+  ],
+  "bbox": [
+   11,
+   6,
+   93,
+   78
+  ],
+  "anchor": [
+   52,
+   78
+  ],
+  "cells": "4x1"
+ },
+ "lv-hammock": {
+  "kind": "furniture",
+  "file": "furniture/lv-hammock.png",
+  "size": [
+   52,
+   64
+  ],
+  "bbox": [
+   2,
+   7,
+   49,
+   57
+  ],
+  "anchor": [
+   25,
+   57
+  ],
+  "cells": "2x1"
+ },
+ "lv-hanger": {
+  "kind": "furniture",
+  "file": "furniture/lv-hanger.png",
+  "size": [
+   36,
+   64
+  ],
+  "bbox": [
+   6,
+   1,
+   30,
+   62
+  ],
+  "anchor": [
+   18,
+   62
+  ],
+  "cells": "1x1"
+ },
+ "lv-kettle-shelf": {
+  "kind": "furniture",
+  "file": "furniture/lv-kettle-shelf.png",
+  "size": [
+   36,
+   64
+  ],
+  "bbox": [
+   3,
+   10,
+   33,
+   53
+  ],
+  "anchor": [
+   18,
+   53
+  ],
+  "cells": "1x1"
+ },
+ "lv-long-table": {
+  "kind": "furniture",
+  "file": "furniture/lv-long-table.png",
+  "size": [
+   104,
+   84
+  ],
+  "bbox": [
+   4,
+   9,
+   99,
+   75
+  ],
+  "anchor": [
+   51,
+   75
+  ],
+  "cells": "4x2"
+ },
+ "lv-lounge-sofa": {
+  "kind": "furniture",
+  "file": "furniture/lv-lounge-sofa.png",
+  "size": [
+   84,
+   72
+  ],
+  "bbox": [
+   6,
+   15,
+   78,
+   57
+  ],
+  "anchor": [
+   42,
+   57
+  ],
+  "cells": "3x2"
+ },
+ "lv-mailbox": {
+  "kind": "furniture",
+  "file": "furniture/lv-mailbox.png",
+  "size": [
+   36,
+   64
+  ],
+  "bbox": [
+   3,
+   3,
+   32,
+   61
+  ],
+  "anchor": [
+   17,
+   61
+  ],
+  "cells": "1x1"
+ },
+ "lv-meeting-table": {
+  "kind": "furniture",
+  "file": "furniture/lv-meeting-table.png",
+  "size": [
+   68,
+   64
+  ],
+  "bbox": [
+   1,
+   6,
+   66,
+   58
+  ],
+  "anchor": [
+   33,
+   58
+  ],
+  "cells": "2x2"
+ },
+ "lv-pingpong": {
+  "kind": "furniture",
+  "file": "furniture/lv-pingpong.png",
+  "size": [
+   104,
+   84
+  ],
+  "bbox": [
+   13,
+   14,
+   91,
+   70
+  ],
+  "anchor": [
+   52,
+   70
+  ],
+  "cells": "3x2"
+ },
+ "lv-projector": {
+  "kind": "furniture",
+  "file": "furniture/lv-projector.png",
+  "size": [
+   36,
+   64
+  ],
+  "bbox": [
+   0,
+   10,
+   35,
+   54
+  ],
+  "anchor": [
+   17,
+   54
+  ],
+  "cells": "1x1"
+ },
+ "lv-reading-chair": {
+  "kind": "furniture",
+  "file": "furniture/lv-reading-chair.png",
+  "size": [
+   36,
+   64
+  ],
+  "bbox": [
+   0,
+   6,
+   36,
+   57
+  ],
+  "anchor": [
+   18,
+   57
+  ],
+  "cells": "1x1"
+ },
+ "lv-reception": {
+  "kind": "furniture",
+  "file": "furniture/lv-reception.png",
+  "size": [
+   68,
+   64
+  ],
+  "bbox": [
+   5,
+   8,
+   63,
+   55
+  ],
+  "anchor": [
+   34,
+   55
+  ],
+  "cells": "3x1"
+ },
+ "lv-salad-bar": {
+  "kind": "furniture",
+  "file": "furniture/lv-salad-bar.png",
+  "size": [
+   52,
+   64
+  ],
+  "bbox": [
+   2,
+   4,
+   51,
+   60
+  ],
+  "anchor": [
+   26,
+   60
+  ],
+  "cells": "2x1"
+ },
+ "lv-shower": {
+  "kind": "furniture",
+  "file": "furniture/lv-shower.png",
+  "size": [
+   36,
+   64
+  ],
+  "bbox": [
+   2,
+   3,
+   34,
+   61
+  ],
+  "anchor": [
+   18,
+   61
+  ],
+  "cells": "1x1"
+ },
+ "lv-sleep-pod": {
+  "kind": "furniture",
+  "file": "furniture/lv-sleep-pod.png",
+  "size": [
+   52,
+   64
+  ],
+  "bbox": [
+   0,
+   5,
+   52,
+   58
+  ],
+  "anchor": [
+   26,
+   58
+  ],
+  "cells": "1x2"
+ },
+ "lv-stage": {
+  "kind": "furniture",
+  "file": "furniture/lv-stage.png",
+  "size": [
+   104,
+   84
+  ],
+  "bbox": [
+   2,
+   11,
+   101,
+   73
+  ],
+  "anchor": [
+   51,
+   73
+  ],
+  "cells": "4x2"
+ },
+ "lv-stair-plants": {
+  "kind": "furniture",
+  "file": "furniture/lv-stair-plants.png",
+  "size": [
+   36,
+   64
+  ],
+  "bbox": [
+   1,
+   3,
+   34,
+   60
+  ],
+  "anchor": [
+   17,
+   60
+  ],
+  "cells": "1x1"
+ },
+ "lv-studio-sofa": {
+  "kind": "furniture",
+  "file": "furniture/lv-studio-sofa.png",
+  "size": [
+   52,
+   64
+  ],
+  "bbox": [
+   1,
+   9,
+   51,
+   55
+  ],
+  "anchor": [
+   26,
+   55
+  ],
+  "cells": "2x1"
+ },
+ "lv-tall-bookshelf": {
+  "kind": "furniture",
+  "file": "furniture/lv-tall-bookshelf.png",
+  "size": [
+   52,
+   64
+  ],
+  "bbox": [
+   4,
+   1,
+   49,
+   63
+  ],
+  "anchor": [
+   26,
+   63
+  ],
+  "cells": "2x1"
+ },
+ "lv-telescope": {
+  "kind": "furniture",
+  "file": "furniture/lv-telescope.png",
+  "size": [
+   36,
+   64
+  ],
+  "bbox": [
+   1,
+   5,
+   35,
+   59
+  ],
+  "anchor": [
+   18,
+   59
+  ],
+  "cells": "1x1"
+ },
+ "lv-tool-shelf": {
+  "kind": "furniture",
+  "file": "furniture/lv-tool-shelf.png",
+  "size": [
+   52,
+   64
+  ],
+  "bbox": [
+   5,
+   4,
+   48,
+   60
+  ],
+  "anchor": [
+   26,
+   60
+  ],
+  "cells": "2x1"
+ },
+ "lv-trophy-case": {
+  "kind": "furniture",
+  "file": "furniture/lv-trophy-case.png",
+  "size": [
+   52,
+   64
+  ],
+  "bbox": [
+   3,
+   3,
+   49,
+   60
+  ],
+  "anchor": [
+   26,
+   60
+  ],
+  "cells": "2x1"
+ },
+ "lv-vending": {
+  "kind": "furniture",
+  "file": "furniture/lv-vending.png",
+  "size": [
+   36,
+   72
+  ],
+  "bbox": [
+   0,
+   0,
+   36,
+   71
+  ],
+  "anchor": [
+   18,
+   71
+  ],
+  "cells": "1x1"
+ },
+ "lv-waiting-sofa": {
+  "kind": "furniture",
+  "file": "furniture/lv-waiting-sofa.png",
+  "size": [
+   52,
+   64
+  ],
+  "bbox": [
+   0,
+   9,
+   52,
+   55
+  ],
+  "anchor": [
+   26,
+   55
+  ],
+  "cells": "2x1"
+ },
+ "magazine-rack": {
+  "kind": "furniture",
+  "file": "furniture/magazine-rack.png",
+  "size": [
+   36,
+   64
+  ],
+  "bbox": [
+   1,
+   10,
+   34,
+   54
+  ],
+  "anchor": [
+   17,
+   54
+  ],
+  "cells": "1x1"
+ },
+ "maple-tree": {
+  "kind": "furniture",
+  "file": "furniture/maple-tree.png",
+  "size": [
+   36,
+   64
+  ],
+  "bbox": [
+   0,
+   4,
+   36,
+   60
+  ],
+  "anchor": [
+   18,
+   60
+  ],
+  "cells": "1x1"
+ },
+ "massage-chair": {
+  "kind": "furniture",
+  "file": "furniture/massage-chair.png",
+  "size": [
+   36,
+   64
+  ],
+  "bbox": [
+   1,
+   5,
+   35,
+   58
+  ],
+  "anchor": [
+   18,
+   58
+  ],
+  "cells": "1x1"
+ },
+ "mini-desk-plant": {
+  "kind": "furniture",
+  "file": "furniture/mini-desk-plant.png",
+  "size": [
+   36,
+   64
+  ],
+  "bbox": [
+   11,
+   22,
+   25,
+   41
+  ],
+  "anchor": [
+   18,
+   41
+  ],
+  "cells": "1x1"
+ },
+ "mini-fridge": {
+  "kind": "furniture",
+  "file": "furniture/mini-fridge.png",
+  "size": [
+   36,
+   64
+  ],
+  "bbox": [
+   2,
+   11,
+   33,
+   53
+  ],
+  "anchor": [
+   17,
+   53
+  ],
+  "cells": "1x1"
+ },
+ "monstera": {
+  "kind": "furniture",
+  "file": "furniture/monstera.png",
+  "size": [
+   36,
+   64
+  ],
+  "bbox": [
+   0,
+   4,
+   35,
+   60
+  ],
+  "anchor": [
+   17,
+   60
+  ],
+  "cells": "1x1"
+ },
+ "neon-sign": {
+  "kind": "furniture",
+  "file": "furniture/neon-sign.png",
+  "size": [
+   36,
+   64
+  ],
+  "bbox": [
+   3,
+   2,
+   33,
+   61
+  ],
+  "anchor": [
+   18,
+   61
+  ],
+  "cells": "1x1"
+ },
+ "parrot": {
+  "kind": "furniture",
+  "file": "furniture/parrot.png",
+  "size": [
+   36,
+   64
+  ],
+  "bbox": [
+   7,
+   5,
+   28,
+   58
+  ],
+  "anchor": [
+   17,
+   58
+  ],
+  "cells": "1x1"
+ },
+ "partition-low-fabric": {
+  "kind": "furniture",
+  "file": "furniture/partition-low-fabric.png",
+  "size": [
+   52,
+   64
+  ],
+  "bbox": [
+   4,
+   6,
+   49,
+   57
+  ],
+  "anchor": [
+   26,
+   57
+  ],
+  "cells": "2x1"
+ },
+ "partition-low-fabric-1": {
+  "kind": "furniture",
+  "file": "furniture/partition-low-fabric-1.png",
+  "size": [
+   36,
+   64
+  ],
+  "bbox": [
+   1,
+   5,
+   35,
+   58
+  ],
+  "anchor": [
+   18,
+   58
+  ],
+  "cells": "1x1"
+ },
+ "partition-low-glass": {
+  "kind": "furniture",
+  "file": "furniture/partition-low-glass.png",
+  "size": [
+   68,
+   64
+  ],
+  "bbox": [
+   4,
+   4,
+   64,
+   59
+  ],
+  "anchor": [
+   34,
+   59
+  ],
+  "cells": "3x1"
+ },
+ "partition-low-wood": {
+  "kind": "furniture",
+  "file": "furniture/partition-low-wood.png",
+  "size": [
+   52,
+   64
+  ],
+  "bbox": [
+   2,
+   5,
+   51,
+   58
+  ],
+  "anchor": [
+   26,
+   58
+  ],
+  "cells": "2x1"
+ },
+ "partition-wall-brick": {
+  "kind": "furniture",
+  "file": "furniture/partition-wall-brick.png",
+  "size": [
+   52,
+   64
+  ],
+  "bbox": [
+   2,
+   0,
+   50,
+   64
+  ],
+  "anchor": [
+   26,
+   64
+  ],
+  "cells": "2x1"
+ },
+ "partition-wall-glass": {
+  "kind": "furniture",
+  "file": "furniture/partition-wall-glass.png",
+  "size": [
+   52,
+   64
+  ],
+  "bbox": [
+   3,
+   1,
+   49,
+   63
+  ],
+  "anchor": [
+   26,
+   63
+  ],
+  "cells": "2x1"
+ },
+ "partition-wall-green": {
+  "kind": "furniture",
+  "file": "furniture/partition-wall-green.png",
+  "size": [
+   52,
+   64
+  ],
+  "bbox": [
+   5,
+   1,
+   48,
+   63
+  ],
+  "anchor": [
+   26,
+   63
+  ],
+  "cells": "2x1"
+ },
+ "partition-wall-white": {
+  "kind": "furniture",
+  "file": "furniture/partition-wall-white.png",
+  "size": [
+   36,
+   64
+  ],
+  "bbox": [
+   1,
+   0,
+   35,
+   63
+  ],
+  "anchor": [
+   18,
+   63
+  ],
+  "cells": "1x1"
+ },
+ "partition-wall-wood": {
+  "kind": "furniture",
+  "file": "furniture/partition-wall-wood.png",
+  "size": [
+   68,
+   64
+  ],
+  "bbox": [
+   5,
+   3,
+   63,
+   60
+  ],
+  "anchor": [
+   34,
+   60
+  ],
+  "cells": "3x1"
+ },
+ "partition-wall-wood-1": {
+  "kind": "furniture",
+  "file": "furniture/partition-wall-wood-1.png",
+  "size": [
+   36,
+   64
+  ],
+  "bbox": [
+   1,
+   0,
+   35,
+   63
+  ],
+  "anchor": [
+   18,
+   63
+  ],
+  "cells": "1x1"
+ },
+ "piano": {
+  "kind": "furniture",
+  "file": "furniture/piano.png",
+  "size": [
+   68,
+   64
+  ],
+  "bbox": [
+   4,
+   1,
+   63,
+   63
+  ],
+  "anchor": [
+   33,
+   63
+  ],
+  "cells": "2x2"
+ },
+ "planetarium": {
+  "kind": "furniture",
+  "file": "furniture/planetarium.png",
+  "size": [
+   68,
+   64
+  ],
+  "bbox": [
+   4,
+   7,
+   64,
+   56
+  ],
+  "anchor": [
+   34,
+   56
+  ],
+  "cells": "2x2"
+ },
+ "pool-table": {
+  "kind": "furniture",
+  "file": "furniture/pool-table.png",
+  "size": [
+   84,
+   72
+  ],
+  "bbox": [
+   7,
+   11,
+   76,
+   61
+  ],
+  "anchor": [
+   41,
+   61
+  ],
+  "cells": "3x2"
+ },
+ "popcorn": {
+  "kind": "furniture",
+  "file": "furniture/popcorn.png",
+  "size": [
+   36,
+   64
+  ],
+  "bbox": [
+   1,
+   1,
+   34,
+   62
+  ],
+  "anchor": [
+   17,
+   62
+  ],
+  "cells": "1x1"
+ },
+ "pumpkin": {
+  "kind": "furniture",
+  "file": "furniture/pumpkin.png",
+  "size": [
+   36,
+   64
+  ],
+  "bbox": [
+   3,
+   17,
+   32,
+   46
+  ],
+  "anchor": [
+   17,
+   46
+  ],
+  "cells": "1x1"
+ },
+ "punching-bag": {
+  "kind": "furniture",
+  "file": "furniture/punching-bag.png",
+  "size": [
+   36,
+   64
+  ],
+  "bbox": [
+   4,
+   1,
+   32,
+   63
+  ],
+  "anchor": [
+   18,
+   63
+  ],
+  "cells": "1x1"
+ },
+ "record-shelf": {
+  "kind": "furniture",
+  "file": "furniture/record-shelf.png",
+  "size": [
+   36,
+   64
+  ],
+  "bbox": [
+   0,
+   7,
+   35,
+   56
+  ],
+  "anchor": [
+   17,
+   56
+  ],
+  "cells": "1x1"
+ },
+ "red-carpet": {
+  "kind": "furniture",
+  "file": "furniture/red-carpet.png",
+  "size": [
+   68,
+   64
+  ],
+  "bbox": [
+   1,
+   14,
+   68,
+   49
+  ],
+  "anchor": [
+   34,
+   49
+  ],
+  "cells": "1x3"
+ },
+ "robot": {
+  "kind": "furniture",
+  "file": "furniture/robot.png",
+  "size": [
+   36,
+   64
+  ],
+  "bbox": [
+   1,
+   7,
+   34,
+   56
+  ],
+  "anchor": [
+   17,
+   56
+  ],
+  "cells": "1x1"
+ },
+ "rocket": {
+  "kind": "furniture",
+  "file": "furniture/rocket.png",
+  "size": [
+   36,
+   64
+  ],
+  "bbox": [
+   1,
+   3,
+   34,
+   60
+  ],
+  "anchor": [
+   17,
+   60
+  ],
+  "cells": "1x1"
+ },
+ "rug-persian": {
+  "kind": "furniture",
+  "file": "furniture/rug-persian.png",
+  "size": [
+   104,
+   84
+  ],
+  "bbox": [
+   4,
+   15,
+   100,
+   68
+  ],
+  "anchor": [
+   52,
+   68
+  ],
+  "cells": "3x2"
+ },
+ "rug-round": {
+  "kind": "furniture",
+  "file": "furniture/rug-round.png",
+  "size": [
+   68,
+   64
+  ],
+  "bbox": [
+   3,
+   12,
+   65,
+   52
+  ],
+  "anchor": [
+   34,
+   52
+  ],
+  "cells": "2x2"
+ },
+ "sakura-pot": {
+  "kind": "furniture",
+  "file": "furniture/sakura-pot.png",
+  "size": [
+   36,
+   64
+  ],
+  "bbox": [
+   1,
+   7,
+   34,
+   57
+  ],
+  "anchor": [
+   17,
+   57
+  ],
+  "cells": "1x1"
+ },
+ "snack-basket": {
+  "kind": "furniture",
+  "file": "furniture/snack-basket.png",
+  "size": [
+   36,
+   64
+  ],
+  "bbox": [
+   1,
+   13,
+   35,
+   51
+  ],
+  "anchor": [
+   18,
+   51
+  ],
+  "cells": "1x1"
+ },
+ "snowman": {
+  "kind": "furniture",
+  "file": "furniture/snowman.png",
+  "size": [
+   36,
+   64
+  ],
+  "bbox": [
+   2,
+   10,
+   33,
+   54
+  ],
+  "anchor": [
+   17,
+   54
+  ],
+  "cells": "1x1"
+ },
+ "sofa-green": {
+  "kind": "furniture",
+  "file": "furniture/sofa-green.png",
+  "size": [
+   52,
+   64
+  ],
+  "bbox": [
+   2,
+   9,
+   51,
+   55
+  ],
+  "anchor": [
+   26,
+   55
+  ],
+  "cells": "2x1"
+ },
+ "sofa-pink": {
+  "kind": "furniture",
+  "file": "furniture/sofa-pink.png",
+  "size": [
+   52,
+   64
+  ],
+  "bbox": [
+   1,
+   8,
+   51,
+   55
+  ],
+  "anchor": [
+   26,
+   55
+  ],
+  "cells": "2x1"
+ },
+ "space-console": {
+  "kind": "furniture",
+  "file": "furniture/space-console.png",
+  "size": [
+   52,
+   64
+  ],
+  "bbox": [
+   1,
+   6,
+   51,
+   57
+  ],
+  "anchor": [
+   26,
+   57
+  ],
+  "cells": "2x1"
+ },
+ "spotlight": {
+  "kind": "furniture",
+  "file": "furniture/spotlight.png",
+  "size": [
+   36,
+   64
+  ],
+  "bbox": [
+   3,
+   3,
+   32,
+   61
+  ],
+  "anchor": [
+   17,
+   61
+  ],
+  "cells": "1x1"
+ },
+ "statue": {
+  "kind": "furniture",
+  "file": "furniture/statue.png",
+  "size": [
+   36,
+   64
+  ],
+  "bbox": [
+   4,
+   1,
+   32,
+   62
+  ],
+  "anchor": [
+   18,
+   62
+  ],
+  "cells": "1x1"
+ },
+ "sushi-belt": {
+  "kind": "furniture",
+  "file": "furniture/sushi-belt.png",
+  "size": [
+   68,
+   64
+  ],
+  "bbox": [
+   2,
+   8,
+   66,
+   55
+  ],
+  "anchor": [
+   34,
+   55
+  ],
+  "cells": "3x1"
+ },
+ "tea-table": {
+  "kind": "furniture",
+  "file": "furniture/tea-table.png",
+  "size": [
+   52,
+   64
+  ],
+  "bbox": [
+   1,
+   15,
+   51,
+   48
+  ],
+  "anchor": [
+   26,
+   48
+  ],
+  "cells": "2x1"
+ },
+ "treadmill": {
+  "kind": "furniture",
+  "file": "furniture/treadmill.png",
+  "size": [
+   52,
+   64
+  ],
+  "bbox": [
+   2,
+   5,
+   50,
+   58
+  ],
+  "anchor": [
+   26,
+   58
+  ],
+  "cells": "1x2"
+ },
+ "trophy": {
+  "kind": "furniture",
+  "file": "furniture/trophy.png",
+  "size": [
+   52,
+   64
+  ],
+  "bbox": [
+   3,
+   2,
+   48,
+   62
+  ],
+  "anchor": [
+   25,
+   62
+  ],
+  "cells": "2x1"
+ },
+ "trophy-shelf": {
+  "kind": "furniture",
+  "file": "furniture/trophy-shelf.png",
+  "size": [
+   52,
+   64
+  ],
+  "bbox": [
+   4,
+   10,
+   47,
+   54
+  ],
+  "anchor": [
+   25,
+   54
+  ],
+  "cells": "2x1"
+ },
+ "tv": {
+  "kind": "furniture",
+  "file": "furniture/tv.png",
+  "size": [
+   52,
+   64
+  ],
+  "bbox": [
+   3,
+   3,
+   49,
+   61
+  ],
+  "anchor": [
+   26,
+   61
+  ],
+  "cells": "2x1"
+ },
+ "umbrella-stand": {
+  "kind": "furniture",
+  "file": "furniture/umbrella-stand.png",
+  "size": [
+   36,
+   64
+  ],
+  "bbox": [
+   4,
+   6,
+   32,
+   58
+  ],
+  "anchor": [
+   18,
+   58
+  ],
+  "cells": "1x1"
+ },
+ "vr-booth": {
+  "kind": "furniture",
+  "file": "furniture/vr-booth.png",
+  "size": [
+   36,
+   64
+  ],
+  "bbox": [
+   1,
+   5,
+   34,
+   58
+  ],
+  "anchor": [
+   17,
+   58
+  ],
+  "cells": "1x1"
+ },
+ "wall-base-blue": {
+  "kind": "wallpaper-corner",
+  "file": "wallpaper-corner/wall-base-blue.png",
+  "size": [
+   96,
+   96
+  ],
+  "bbox": [
+   16,
+   8,
+   80,
+   88
+  ],
+  "anchor": [
+   48,
+   88
+  ]
+ },
+ "wall-brick": {
+  "kind": "wallpaper-corner",
+  "file": "wallpaper-corner/wall-brick.png",
+  "size": [
+   96,
+   96
+  ],
+  "bbox": [
+   16,
+   8,
+   80,
+   88
+  ],
+  "anchor": [
+   48,
+   88
+  ]
+ },
+ "wall-concrete": {
+  "kind": "wallpaper-corner",
+  "file": "wallpaper-corner/wall-concrete.png",
+  "size": [
+   96,
+   96
+  ],
+  "bbox": [
+   16,
+   7,
+   80,
+   88
+  ],
+  "anchor": [
+   48,
+   88
+  ]
+ },
+ "wall-cream": {
+  "kind": "wallpaper-corner",
+  "file": "wallpaper-corner/wall-cream.png",
+  "size": [
+   96,
+   96
+  ],
+  "bbox": [
+   16,
+   8,
+   80,
+   88
+  ],
+  "anchor": [
+   48,
+   88
+  ]
+ },
+ "wall-forest": {
+  "kind": "wallpaper-corner",
+  "file": "wallpaper-corner/wall-forest.png",
+  "size": [
+   96,
+   96
+  ],
+  "bbox": [
+   16,
+   7,
+   80,
+   88
+  ],
+  "anchor": [
+   48,
+   88
+  ]
+ },
+ "wall-galaxy": {
+  "kind": "wallpaper-corner",
+  "file": "wallpaper-corner/wall-galaxy.png",
+  "size": [
+   96,
+   96
+  ],
+  "bbox": [
+   16,
+   8,
+   80,
+   88
+  ],
+  "anchor": [
+   48,
+   88
+  ]
+ },
+ "wall-glass": {
+  "kind": "wallpaper-corner",
+  "file": "wallpaper-corner/wall-glass.png",
+  "size": [
+   96,
+   96
+  ],
+  "bbox": [
+   16,
+   8,
+   80,
+   88
+  ],
+  "anchor": [
+   48,
+   88
+  ]
+ },
+ "wall-gold": {
+  "kind": "wallpaper-corner",
+  "file": "wallpaper-corner/wall-gold.png",
+  "size": [
+   96,
+   96
+  ],
+  "bbox": [
+   16,
+   8,
+   80,
+   88
+  ],
+  "anchor": [
+   48,
+   88
+  ]
+ },
+ "wall-halloween": {
+  "kind": "wallpaper-corner",
+  "file": "wallpaper-corner/wall-halloween.png",
+  "size": [
+   96,
+   96
+  ],
+  "bbox": [
+   16,
+   8,
+   80,
+   88
+  ],
+  "anchor": [
+   48,
+   88
+  ]
+ },
+ "wall-navy": {
+  "kind": "wallpaper-corner",
+  "file": "wallpaper-corner/wall-navy.png",
+  "size": [
+   96,
+   96
+  ],
+  "bbox": [
+   16,
+   7,
+   80,
+   88
+  ],
+  "anchor": [
+   48,
+   88
+  ]
+ },
+ "wall-polka": {
+  "kind": "wallpaper-corner",
+  "file": "wallpaper-corner/wall-polka.png",
+  "size": [
+   96,
+   96
+  ],
+  "bbox": [
+   16,
+   8,
+   80,
+   88
+  ],
+  "anchor": [
+   48,
+   88
+  ]
+ },
+ "wall-shelf-L": {
+  "kind": "wall-mounted",
+  "file": "wall-mounted/wall-shelf-L.png",
+  "size": [
+   64,
+   64
+  ],
+  "bbox": [
+   11,
+   15,
+   53,
+   49
+  ],
+  "anchor": [
+   32,
+   49
+  ]
+ },
+ "wall-stripe": {
+  "kind": "wallpaper-corner",
+  "file": "wallpaper-corner/wall-stripe.png",
+  "size": [
+   96,
+   96
+  ],
+  "bbox": [
+   16,
+   8,
+   80,
+   88
+  ],
+  "anchor": [
+   48,
+   88
+  ]
+ },
+ "wall-sunset": {
+  "kind": "wallpaper-corner",
+  "file": "wallpaper-corner/wall-sunset.png",
+  "size": [
+   96,
+   96
+  ],
+  "bbox": [
+   16,
+   8,
+   80,
+   88
+  ],
+  "anchor": [
+   48,
+   88
+  ]
+ },
+ "wall-tool-shelf-L": {
+  "kind": "wall-mounted",
+  "file": "wall-mounted/wall-tool-shelf-L.png",
+  "size": [
+   64,
+   64
+  ],
+  "bbox": [
+   13,
+   11,
+   51,
+   53
+  ],
+  "anchor": [
+   32,
+   53
+  ]
+ },
+ "wall-tv-L": {
+  "kind": "wall-mounted",
+  "file": "wall-mounted/wall-tv-L.png",
+  "size": [
+   64,
+   64
+  ],
+  "bbox": [
+   11,
+   6,
+   53,
+   58
+  ],
+  "anchor": [
+   32,
+   58
+  ]
+ },
+ "wall-tv-R": {
+  "kind": "wall-mounted",
+  "file": "wall-mounted/wall-tv-R.png",
+  "size": [
+   64,
+   64
+  ],
+  "bbox": [
+   11,
+   6,
+   53,
+   58
+  ],
+  "anchor": [
+   32,
+   58
+  ]
+ },
+ "wall-wave": {
+  "kind": "wallpaper-corner",
+  "file": "wallpaper-corner/wall-wave.png",
+  "size": [
+   96,
+   96
+  ],
+  "bbox": [
+   16,
+   8,
+   80,
+   88
+  ],
+  "anchor": [
+   48,
+   88
+  ]
+ },
+ "wall-whiteboard-R": {
+  "kind": "wall-mounted",
+  "file": "wall-mounted/wall-whiteboard-R.png",
+  "size": [
+   64,
+   64
+  ],
+  "bbox": [
+   11,
+   7,
+   53,
+   57
+  ],
+  "anchor": [
+   32,
+   57
+  ]
+ },
+ "wall-wood": {
+  "kind": "wallpaper-corner",
+  "file": "wallpaper-corner/wall-wood.png",
+  "size": [
+   96,
+   96
+  ],
+  "bbox": [
+   16,
+   8,
+   80,
+   88
+  ],
+  "anchor": [
+   48,
+   88
+  ]
+ },
+ "wall-xmas": {
+  "kind": "wallpaper-corner",
+  "file": "wallpaper-corner/wall-xmas.png",
+  "size": [
+   96,
+   96
+  ],
+  "bbox": [
+   16,
+   8,
+   80,
+   88
+  ],
+  "anchor": [
+   48,
+   88
+  ]
+ },
+ "watermelon-bar": {
+  "kind": "furniture",
+  "file": "furniture/watermelon-bar.png",
+  "size": [
+   52,
+   64
+  ],
+  "bbox": [
+   3,
+   1,
+   49,
+   63
+  ],
+  "anchor": [
+   26,
+   63
+  ],
+  "cells": "2x1"
+ },
+ "whiteboard": {
+  "kind": "furniture",
+  "file": "furniture/whiteboard.png",
+  "size": [
+   52,
+   64
+  ],
+  "bbox": [
+   3,
+   1,
+   50,
+   62
+  ],
+  "anchor": [
+   26,
+   62
+  ],
+  "cells": "2x1"
+ },
+ "window-L": {
+  "kind": "wall-mounted",
+  "file": "wall-mounted/window-L.png",
+  "size": [
+   64,
+   64
+  ],
+  "bbox": [
+   13,
+   0,
+   51,
+   63
+  ],
+  "anchor": [
+   32,
+   63
+  ]
+ },
+ "window-R": {
+  "kind": "wall-mounted",
+  "file": "wall-mounted/window-R.png",
+  "size": [
+   64,
+   64
+  ],
+  "bbox": [
+   13,
+   0,
+   51,
+   63
+  ],
+  "anchor": [
+   32,
+   63
+  ]
+ },
+ "wine-cellar": {
+  "kind": "furniture",
+  "file": "furniture/wine-cellar.png",
+  "size": [
+   36,
+   64
+  ],
+  "bbox": [
+   1,
+   3,
+   35,
+   60
+  ],
+  "anchor": [
+   18,
+   60
+  ],
+  "cells": "1x1"
+ },
+ "x-chair-back": {
+  "kind": "furniture",
+  "file": "furniture/x-chair-back.png",
+  "size": [
+   64,
+   64
+  ],
+  "bbox": [
+   17,
+   8,
+   47,
+   55
+  ],
+  "anchor": [
+   32,
+   55
+  ]
+ },
+ "x-desk-white-2": {
+  "kind": "furniture",
+  "file": "furniture/x-desk-white-2.png",
+  "size": [
+   52,
+   64
+  ],
+  "bbox": [
+   2,
+   6,
+   51,
+   58
+  ],
+  "anchor": [
+   26,
+   58
+  ],
+  "cells": "2x1"
+ },
+ "x-door": {
+  "kind": "furniture",
+  "file": "furniture/x-door.png",
+  "size": [
+   64,
+   64
+  ],
+  "bbox": [
+   18,
+   3,
+   45,
+   61
+  ],
+  "anchor": [
+   31,
+   61
+  ]
+ },
+ "x-elevator": {
+  "kind": "furniture",
+  "file": "furniture/x-elevator.png",
+  "size": [
+   64,
+   64
+  ],
+  "bbox": [
+   11,
+   0,
+   52,
+   63
+  ],
+  "anchor": [
+   31,
+   63
+  ]
+ },
+ "x-filing": {
+  "kind": "furniture",
+  "file": "furniture/x-filing.png",
+  "size": [
+   64,
+   64
+  ],
+  "bbox": [
+   16,
+   3,
+   48,
+   61
+  ],
+  "anchor": [
+   32,
+   61
+  ]
+ },
+ "x-printer": {
+  "kind": "furniture",
+  "file": "furniture/x-printer.png",
+  "size": [
+   64,
+   64
+  ],
+  "bbox": [
+   10,
+   4,
+   53,
+   59
+  ],
+  "anchor": [
+   31,
+   59
+  ]
+ },
+ "x-stairs": {
+  "kind": "furniture",
+  "file": "furniture/x-stairs.png",
+  "size": [
+   64,
+   64
+  ],
+  "bbox": [
+   8,
+   1,
+   56,
+   62
+  ],
+  "anchor": [
+   32,
+   62
+  ]
+ },
+ "x-trash": {
+  "kind": "furniture",
+  "file": "furniture/x-trash.png",
+  "size": [
+   64,
+   64
+  ],
+  "bbox": [
+   21,
+   20,
+   42,
+   44
+  ],
+  "anchor": [
+   31,
+   44
+  ]
+ },
+ "x-wall-subway": {
+  "kind": "wallpaper-corner",
+  "file": "wallpaper-corner/x-wall-subway.png",
+  "size": [
+   96,
+   96
+  ],
+  "bbox": [
+   16,
+   8,
+   80,
+   88
+  ],
+  "anchor": [
+   48,
+   88
+  ]
+ },
+ "x-wall-wainscot": {
+  "kind": "wallpaper-corner",
+  "file": "wallpaper-corner/x-wall-wainscot.png",
+  "size": [
+   96,
+   96
+  ],
+  "bbox": [
+   16,
+   8,
+   80,
+   88
+  ],
+  "anchor": [
+   48,
+   88
+  ]
+ },
+ "x-water-cooler": {
+  "kind": "furniture",
+  "file": "furniture/x-water-cooler.png",
+  "size": [
+   64,
+   64
+  ],
+  "bbox": [
+   18,
+   4,
+   46,
+   60
+  ],
+  "anchor": [
+   32,
+   60
+  ]
+ },
+ "xmas-tree": {
+  "kind": "furniture",
+  "file": "furniture/xmas-tree.png",
+  "size": [
+   36,
+   64
+  ],
+  "bbox": [
+   1,
+   3,
+   35,
+   60
+  ],
+  "anchor": [
+   18,
+   60
+  ],
+  "cells": "1x1"
+ },
+ "yoga-mat": {
+  "kind": "furniture",
+  "file": "furniture/yoga-mat.png",
+  "size": [
+   52,
+   64
+  ],
+  "bbox": [
+   0,
+   16,
+   52,
+   48
+  ],
+  "anchor": [
+   26,
+   48
+  ],
+  "cells": "1x2"
+ }
+}
