@@ -19,8 +19,10 @@ const info = await p.evaluate(() => {
   const rows = s.room.rows, cols = s.room.cols, fl = s.floor
   const ids = ['desk-white','chair-mesh','aquarium','bookshelf']
   const add = []
-  ids.forEach((id, i) => { for (const [rot, gy] of [[0, 9], [2, 13]]) add.push({ uid: `ao70-${id}-${rot}`, itemId: id, floor: fl, gx: 4 + i * 4, gy, rot }) })
-  const inBox = (it) => it.floor === fl && it.gx >= 2 && it.gx <= 19 && it.gy >= 7 && it.gy <= 15
+  // 앞줄 gy 11·뒷줄 gy 15 — gy 9에 두면 r0 책상이 기본 자리 책상 줄(gy 8)에 붙어 그 줄 책상처럼 보여, 혼자 있는 r2 책상을 r0로 착각했다 (12-09 70절).
+  // desk-white·chair-mesh는 상점 장비라 실제로는 바닥에 못 놓는다 — 여기서는 1×1 장식으로 그림만 본다
+  ids.forEach((id, i) => { for (const [rot, gy] of [[0, 11], [2, 15]]) add.push({ uid: `ao70-${id}-${rot}`, itemId: id, floor: fl, gx: 4 + i * 4, gy, rot }) })
+  const inBox = (it) => it.floor === fl && it.gx >= 2 && it.gx <= 19 && it.gy >= 9 && it.gy <= 17
   const keep = (shop.grid ?? []).filter((it) => !inBox(it))
   const surf = { wallpaper: 'wall-wood', floor: 'floor-base-wood' }
   window.__officeStore.setState({ shop: { ...shop, grid: [...keep, ...add], surfaces: { work: surf, meeting: surf, lounge: surf } } })
