@@ -1,0 +1,110 @@
+{
+ "desk-white": {
+  "size": [
+   64,
+   64
+  ],
+  "anchor": [
+   32,
+   61
+  ],
+  "bbox": [
+   3,
+   3,
+   61,
+   61
+  ],
+  "cells": null,
+  "kind": "furniture"
+ },
+ "chair-mesh": {
+  "size": [
+   36,
+   64
+  ],
+  "anchor": [
+   17,
+   58
+  ],
+  "bbox": [
+   2,
+   6,
+   33,
+   58
+  ],
+  "cells": "1x1",
+  "kind": "furniture"
+ },
+ "aquarium": {
+  "size": [
+   52,
+   64
+  ],
+  "anchor": [
+   26,
+   61
+  ],
+  "bbox": [
+   6,
+   2,
+   47,
+   61
+  ],
+  "cells": "2x1",
+  "kind": "furniture"
+ },
+ "bookshelf": {
+  "size": [
+   52,
+   64
+  ],
+  "anchor": [
+   26,
+   62
+  ],
+  "bbox": [
+   3,
+   2,
+   49,
+   62
+  ],
+  "cells": "2x1",
+  "kind": "furniture"
+ },
+ "wall-wood": {
+  "size": [
+   96,
+   96
+  ],
+  "anchor": [
+   48,
+   88
+  ],
+  "bbox": [
+   16,
+   8,
+   80,
+   88
+  ],
+  "cells": null,
+  "kind": "wallpaper-corner"
+ },
+ "floor-base-wood": {
+  "size": [
+   32,
+   32
+  ],
+  "anchor": [
+   16,
+   24
+  ],
+  "bbox": [
+   0,
+   8,
+   32,
+   24
+  ],
+  "cells": null,
+  "kind": "floor"
+ }
+}

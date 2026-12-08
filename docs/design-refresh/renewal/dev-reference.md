@@ -1197,3 +1197,10 @@ nearestRecordDay(dateMs: number, direction?: 'before' | 'after'): Promise<number
   - 메쉬 의자 뒷모습(`chair-mesh-ne.png`): 조각을 이어 붙인 그림이 어색해, 받아 둔 원본 후보(`swap2/candidate-chair-mesh-original.png`)를 좌우 뒤집어 나무·가죽 뒷모습과 방향을 맞추고 앞모습 바닥 그림자를 깔았다.
   - 책상 뒷모습은 대표 결정대로 `x-desk-white-2` 그대로.
   - 전후 캡처: `tools/swap2/shot69.mjs <port> <before|after>` (레벨 5·8 PC·회의실 확대·폰 390).
+
+## 70. 사무실 그림 전부 새로 그리기 — 앞·뒤 두 방향 (2026-12-09, 대표 지시 → 이디자 그림, 시험판 단계)
+- 대상: 가구·소품·벽지·바닥·책상·의자 약 230종(책상 13·의자 15·가구 약 140·회의 탁자 17·벽걸이 8·벽지 18·바닥 16, `manifest.json` 기준). 건물 바깥 거리·직원 그림은 범위 밖.
+- 방향: 앞(↘)·뒤(`-ne`) 두 장만 그리고 나머지 두 방향은 좌우 반전. 벽지·벽걸이는 한쪽만, 바닥은 한 장. 가정(대표 확인 전): 도트 화풍·칸 규격·1배·기준점은 그대로.
+- 순서: 시험판 6종(`desk-white`·`chair-mesh`·`aquarium`·`bookshelf`·`wall-wood`·`floor-base-wood`) → 대표 확인 → 묶음별 계획. 시험판 동안 앱 파일은 안 건드림(69절 정리드 작업과 겹침 방지).
+- 1차 초안(이디자, PixelLab) 탈락: 수족관·책장이 정면에 가까운 각도(앱은 2:1 아이소), 의자·책장 그림판 64×64, 수족관 뒷모습이 앞모습과 같음, 벽지가 모서리 한 장이 아닌 벽판 하나, 바닥 마름모 크기 다름. 원본 다운로드가 안 돼 미리보기만 받음. 비교 `office-renewal/assets/redraw/pilot/raw/draft-comparison.png`.
+- 2차: 지금 앱 그림을 본으로 줌 — `redraw/pilot/guides/`(guide-<이름>.png 1배·@4x, sizes.json 크기·기준점·칸, 지금 의자 뒷모습·책상 뒤쪽 그림). 결과는 `redraw/pilot/<이름>.png`·`<이름>-ne.png`, 비교 `compare-v2.png`.
