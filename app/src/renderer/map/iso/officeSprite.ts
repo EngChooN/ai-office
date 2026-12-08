@@ -197,12 +197,13 @@ function wallPixels(sheet: Cv, entry: OfficeEntry, side: WallSide, base: ItemPix
 /**
  * 앞 꼭짓점 높이(manifest 기준점처럼 픽셀 줄의 아랫선) — 각 열 맨 아래 픽셀을 칸 마름모 아래 두 변(기울기 HH/HW)으로 감싼
  * V자의 꼭짓점. 맨 아래 점 하나(bbox 아래)만 보면 바닥이 넓은 줄·둥근 받침인 그림이 그만큼 앞으로 나와 보인다 (12-08 수치 점검)
+ * 옅은 바닥 그림자(알파 128 미만)는 칸 밖으로 2~3px 번져 있어 빼고 잰다 — 넣으면 그만큼 떠 보인다 (12-09 68절)
  */
 export function floorApexY(sheet: Cv, vx: number): number {
   let apex = -Infinity
   for (let x = 0; x < sheet.w; x++)
     for (let y = sheet.h - 1; y >= 0; y--)
-      if (sheet.has(y * sheet.w + x)) {
+      if (sheet.px[(y * sheet.w + x) * 4 + 3] >= 128) {
         apex = Math.max(apex, y + 1 + (Math.abs(x + 0.5 - vx) * HH) / HW)
         break
       }

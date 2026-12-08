@@ -9,6 +9,7 @@ import { specOf, spotsOf, type Rot } from '../src/shared/iso/furniture.ts'
 import { HH, HW } from '../src/shared/iso/grid.ts'
 import { isTableFacingSeat, meetingLayoutOfTier } from '../src/shared/iso/meeting.ts'
 import { appPathOf, backPathOf } from './office-art-sync.mts'
+import { readPng } from './readPng.mts'
 
 const SRC = new URL('../../docs/design-refresh/office-renewal/assets/', import.meta.url)
 const APP = new URL('../src/renderer/map/iso/office/', import.meta.url)
@@ -176,6 +177,36 @@ test('앞 꼭짓점: 맨 아래 점 하나면 그 높이, 바닥이 넓은 줄�
   const flat = new Cv(64, 64)
   for (let x = 20; x <= 40; x++) flat.write(50 * 64 + x, [0, 0, 0, 255])
   assert.equal(floorApexY(flat, 30.5), 51 + Math.round((10 * HH) / HW))
+  // 옅은 바닥 그림자(알파 128 미만)는 칸 밖으로 번져 있어 빼고 잰다 (68절)
+  const shadowed = sheet()
+  shadowed.write(63 * 64 + 10, [72, 46, 52, 48])
+  assert.equal(floorApexY(shadowed, 10.5), 62)
+})
+
+test('서류함·주방·커피 코너 앞·뒤: 바닥 V자가 같고, 몸체가 차지 칸 안, 옅은 바닥 그림자가 있다 (68절)', () => {
+  for (const id of ['prop-cabinets', 'prop-kitchen', 'prop-coffeeCorner']) {
+    const e = OFFICE_ART[id]
+    const [w, d] = e.cells!.split('x').map(Number)
+    const vx = e.anchor[0] + ((w - d) * HW) / 2
+    const front = readPng(new URL(e.file, SRC))
+    const back = readPng(new URL(backPathOf(e.file)!, SRC))
+    assert.equal(floorApexY(back, vx), floorApexY(front, vx), id)
+    for (const cv of [front, back]) {
+      let left = Infinity
+      let right = -Infinity
+      let shadow = 0
+      for (let i = 0; i < cv.w * cv.h; i++) {
+        const a = cv.px[i * 4 + 3]
+        if (a >= 128) {
+          left = Math.min(left, i % cv.w)
+          right = Math.max(right, i % cv.w)
+        } else if (a > 0) shadow++
+      }
+      // 칸 마름모 가로 = 앞 꼭짓점 vx − w·HW … vx + d·HW
+      assert.ok(left >= vx - w * HW && right < vx + d * HW, `${id} 몸체 ${left}~${right}`)
+      assert.ok(shadow > 100, `${id} 바닥 그림자`)
+    }
+  }
 })
 
 test('다시 받은 그림은 새 그림(대표 책상은 전용 앞면, 반전 안 함), 긴 변이 ↗인 가구는 반전이 반대', () => {
