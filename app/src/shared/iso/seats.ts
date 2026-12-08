@@ -222,11 +222,13 @@ function facingDeskOf(items: readonly GridItem[], chair: GridItem): GridItem | n
 
 /** 세트 의자를 그리는 자리: 책상 가운데에서 의자 쪽으로 이만큼(칸) — 1이면 원래 줄, 작을수록 책상에 붙는다 */
 const SEAT_BACK = 1
+/** 책상 긴 변을 따라 옮기는 몫 — 1이면 화면에서 책상 가운데 바로 위(모니터 왼쪽 뒤로 보였다), 0.5면 모니터 바로 앞 (12-08 대표 요청) */
+const SEAT_ALONG = 0.5
 
 /**
- * 책상 세트 의자·앉은 직원을 옮겨 그리는 칸 거리 [gx, gy] — 화면에서 책상 가운데 바로 위(= 모니터 바로 뒤)에 오게 한다.
+ * 책상 세트 의자·앉은 직원을 옮겨 그리는 칸 거리 [gx, gy] — 모니터 바로 앞(화면에서 모니터 뒷면 바로 뒤)에 오게 한다.
  * 의자 칸은 2칸 책상의 한쪽 끝이라 그대로 그리면 화면에서 모니터 옆으로 비껴 보인다. 목표 = 책상 가운데 + 의자 쪽 SEAT_BACK칸,
- * 단 gx·gy 거리를 같게(화면 x가 같게) 잡는다. 세트가 아니면(책상 없음·의자 여럿) [0, 0].
+ * 긴 변 방향은 그 SEAT_ALONG배. 세트가 아니면(책상 없음·의자 여럿) [0, 0].
  * 그리기만 옮기고 칸·길·자리 배정·깊이 순서는 그대로 (12-08 이디자 재검수)
  */
 export function seatNudgeOf(items: readonly GridItem[], chair: GridItem): [number, number] {
@@ -236,9 +238,10 @@ export function seatNudgeOf(items: readonly GridItem[], chair: GridItem): [numbe
   const [fx, fy] = FACE_STEP[s.face]
   const cells = cellsOf(desk)
   const mid = (k: 'gx' | 'gy') => cells.reduce((a, c) => a + c[k], 0) / cells.length
-  // 의자 쪽 = −(보는 방향). 그 방향 성분을 gx·gy에 반씩 나눠 화면 x를 책상 가운데와 맞춘다
+  // 의자 쪽 = −(보는 방향). 보는 축은 SEAT_BACK칸 뒤로, 긴 변 축은 그 SEAT_ALONG배 (1이면 화면 x가 책상 가운데와 같다)
   const k = -(fx + fy) * SEAT_BACK
-  return [mid('gx') + k - s.gx, mid('gy') + k - s.gy]
+  const along = (axis: number) => (axis ? k : k * SEAT_ALONG)
+  return [mid('gx') + along(fx) - s.gx, mid('gy') + along(fy) - s.gy]
 }
 
 type SetPose = Pick<GridItem, 'itemId' | 'gx' | 'gy' | 'rot'>

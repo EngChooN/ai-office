@@ -1060,3 +1060,8 @@ nearestRecordDay(dateMs: number, direction?: 'before' | 'after'): Promise<number
 - 구현(정리드): 앱 시작(`main.tsx`)에서 `preloadOfficeArt()`를 뒤에서 시작(첫 화면은 안 기다림). 바깥 화면은 다 읽기 전엔 빈 바탕(#1b1e25) + '사무실 지도를 불러오는 중…'만(`OfficeExterior` → 다 읽으면 `ExteriorStreet`). 건물 안·미니 뷰는 `officeStage.ensureGame()`이 그림을 다 읽은 뒤에 Phaser 게임을 만든다(HMR destroy 중이면 만들지 않음). 꾸미기 서랍·상점 썸네일(가구·바닥재·벽지)도 다 읽기 전엔 빈 칸.
 - 지운 것: `exteriorDiorama.ts`, `exteriorSpec.ts`, 예전 외관 미리보기 `iso/preview/ExteriorGallery.tsx`(`?exterior=1`), 시험 `isoExterior.test.mts`와 `exteriorHit.test.mts`의 예전 거리 시험 3개, `exteriorLayout.ts`의 `dioramaLayout`·`dioramaWorld`·`dioramaFit`·`DioramaLayout`, `iso/exteriorArt.ts`의 예전 외관 그림(약 1,700줄 → 45줄), `scripts/iso-art.mts`의 외관 시트, `IsoOfficeScene`의 '읽는 동안 코드 그림 → 다시 그리기'.
 - 남긴 것: `exteriorLayout.ts`의 `fitScale`·`sharpScale`·`clampCamera`·`zoomCameraAt`·`toLogical`·`isOnOffice`(새 동네가 씀, 시험은 가짜 판정으로 다시 씀), `exteriorArt.ts`의 `Pt`·`P`·`nightTint`·`eveningTint`·`tintFor`(새 동네·사람·차가 씀). 가구 코드 그림(`isoArt.ts`)은 png가 없는 가구(prop-* 18종·zone-* 4종·바닥에 둔 벽 소품)와 회의실·단상에 계속 쓰인다.
+
+## 55. 책상 세트 의자를 모니터 바로 앞으로 (2026-12-08, 대표 요청 → 리더 구현, `v2`)
+- 대표 원문: "의자가 책상 왼쪽에 붙어있는거 같아. 의자 위치를 모니터 앞으로 오게 오른쪽으로 이동시켜줘"
+- 원인(리더): `seatNudgeOf`가 의자를 화면에서 책상 가운데 '바로 위'(화면 x 같음)로 옮겼다. 비스듬한 화면에선 그 자리가 책상 긴 변의 왼쪽 뒤라 모니터 왼쪽에 붙어 보였다.
+- 구현(리더): 보는 축은 그대로 1칸 뒤, 책상 긴 변 축은 그 0.5배(`SEAT_ALONG`)만 옮긴다 → 화면에서 반 칸 오른쪽 아래(↘ 세트는 왼쪽 아래), 그림 속 모니터 바로 뒤. 앉은 직원도 같은 값으로 따라간다. 칸·길·자리 배정·깊이 순서는 그대로. 반 칸·한 칸 후보 비교 `chair-pos/candidates.png`(한 칸은 모니터 오른쪽으로 벗어남), 전후 `chair-pos/compare.png`.
