@@ -223,25 +223,25 @@ test('책상 세트 돌리기: 네 방향 모두 의자가 책상을 보고, 네
 
 import { seatNudgeOf } from '../src/shared/iso/seats.ts'
 
-test('세트 의자 옮겨 그리기: 어느 방향·어느 끝이든 모니터 바로 앞(책상 가운데에서 긴 변을 따라 3/4칸), 세트가 아니면 그대로', () => {
-  // 화면 x ∝ gx − gy, 화면 y ∝ gx + gy. 옮긴 의자 가운데의 화면 x는 책상 가운데에서 side만큼(그림 속 모니터 자리), 높이는 1.25칸 뒤
-  // (긴 변을 따라 옮기면 화면에서 오른쪽과 함께 조금 아래로 간다 — 1.5칸이던 0.5 때보다 0.25칸 앞)
+test('세트 의자 옮겨 그리기: 어느 방향·어느 끝이든 모니터 바로 앞(책상 가운데에서 긴 변을 따라 0.875칸), 세트가 아니면 그대로', () => {
+  // 화면 x ∝ gx − gy, 화면 y ∝ gx + gy. 옮긴 의자 가운데의 화면 x는 책상 가운데에서 side만큼(그림 속 모니터 자리), 높이는 1.125칸 뒤
+  // (긴 변을 따라 옮기면 화면에서 오른쪽과 함께 조금 아래로 간다 — 1.5칸이던 0.5 때보다 0.375칸 앞)
   const check = (d: GridItem, c: GridItem, side: number, label: string) => {
     const [ox, oy] = seatNudgeOf([d, c], c)
     const { w, d: dd } = { w: d.rot % 2 ? 1 : 2, d: d.rot % 2 ? 2 : 1 }
     const [mx, my] = [d.gx + w / 2, d.gy + dd / 2]
     const [px, py] = [c.gx + 0.5 + ox, c.gy + 0.5 + oy]
     assert.equal(px - py, mx - my + side, `${label} 화면 x`)
-    assert.equal(px + py, mx + my - 1.25, `${label} 책상 뒤(화면 위)`)
+    assert.equal(px + py, mx + my - 1.125, `${label} 책상 뒤(화면 위)`)
   }
   const d0: GridItem = { uid: 'd', itemId: 'desk', floor: 1, gx: 4, gy: 5, rot: 0 }
-  assert.deepEqual(seatNudgeOf([d0, chair('c', 5, 4)], chair('c', 5, 4)), [-0.75, 0])
+  assert.deepEqual(seatNudgeOf([d0, chair('c', 5, 4)], chair('c', 5, 4)), [-0.625, 0])
   // ↙를 보는 세트 (책상 긴 변 ↘) — 모니터가 가운데보다 왼쪽 앞이라 의자는 가운데에서 오른쪽 위
-  check(d0, chair('c', 4, 4), 0.75, '왼쪽 끝')
-  check(d0, chair('c', 5, 4), 0.75, '오른쪽 끝')
+  check(d0, chair('c', 4, 4), 0.875, '왼쪽 끝')
+  check(d0, chair('c', 5, 4), 0.875, '오른쪽 끝')
   // ↘를 보는 세트 (의자 r3 · 책상 세로)
   const d3: GridItem = { uid: 'd', itemId: 'desk', floor: 1, gx: 4, gy: 6, rot: 1 }
-  check(d3, { ...chair('c', 3, 6), rot: 3 }, -0.75, '↘ 세트')
+  check(d3, { ...chair('c', 3, 6), rot: 3 }, -0.875, '↘ 세트')
   // 의자 둘이 한 책상을 보면 세트가 아니라 그대로, 책상이 없어도 그대로
   assert.deepEqual(seatNudgeOf([d0, chair('c', 4, 4), chair('c2', 5, 4)], chair('c', 4, 4)), [0, 0])
   assert.deepEqual(seatNudgeOf([chair('c', 4, 4)], chair('c', 4, 4)), [0, 0])
