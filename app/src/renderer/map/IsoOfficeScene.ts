@@ -34,7 +34,7 @@ import { isAwaitingTeam } from '@shared/delegation'
 import { behindCell, besideCell, cancel as cancelIx, chatLine, CUP_SHARE_RATE, detectEvents, dropHelpFor, emptyDirector, fallbackOf, finish as finishIx, meetPair, offer, PARTNER_KINDS, pickHelper, startNext, stepsOf, type DelegateMemo, type Director, type Interaction, type InteractionKind, type IxAnim, type IxPlace, type IxSnap, type IxStep } from '@shared/iso/interactions'
 import { FIGURE_ANIMS } from './iso/personArt'
 import { contentTop } from './iso/habboSheet'
-import { isOfficeArtReady, preloadOfficeArt, renewalSeatNudge, USE_RENEWAL_ART, WALL_MARK, wallSideOf } from './iso/officeSprite'
+import { isOfficeArtReady, renewalSeatNudge, WALL_MARK, wallSideOf } from './iso/officeSprite'
 import { isPixelLabReady, PL_DIR_OF, PL_FOOT_ROW, PL_PERSON_H, PL_SIZE, plCell, plFrameOf, plKey, preloadPixelLab, sitRaiseOf } from './iso/pixelLabSprite'
 
 /** 세계 여백 (화면 px). 위쪽은 뒷벽 위로 이름표·말풍선 자리 */
@@ -410,12 +410,7 @@ export class IsoOfficeScene extends Phaser.Scene {
     this.events.on(Phaser.Scenes.Events.WAKE, () => {
       if (this.isSyncPending) syncNow()
     })
-    // 새 가구 그림(png)을 읽는 동안은 코드 그림 — 다 읽으면 가구를 한 번 다시 그린다 (배치가 그대로여도)
-    if (USE_RENEWAL_ART && !isOfficeArtReady())
-      void preloadOfficeArt().then(() => {
-        if (this.sys.isSleeping()) this.isSyncPending = true
-        else if (this.sys.isActive()) syncNow()
-      })
+    // 새 가구 그림(png)은 officeStage가 게임을 만들기 전에 다 읽어 둔다 — 장면은 처음부터 새 그림으로 그린다
     this.unsubscribe = useOffice.subscribe((st, prev) => {
       const isChanged =
         st.staff !== prev.staff ||

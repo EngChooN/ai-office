@@ -186,7 +186,7 @@ let ready: Map<string, Cv | null> | null = null
 let preloading: Promise<void> | null = null
 const readyListeners = new Set<() => void>()
 
-/** png 전부(240장 — 가구 170장 740KB + 바닥·벽·외관)를 한 번에 읽어 둔다. 앱 시작·장면 시작에서 부른다 */
+/** png 전부(240장 — 가구 170장 740KB + 바닥·벽·외관)를 한 번에 읽어 둔다. 앱 시작(main.tsx)에서 뒤로 시작하고, 사무실 장면(officeStage)은 다 읽은 뒤에 만든다 */
 export function preloadOfficeArt(): Promise<void> {
   preloading ??= Promise.all(Object.entries(urls()).map(async ([path, url]) => [path.split('/').pop()!, await imageToCv(url).catch(() => null)] as const)).then((list) => {
     ready = new Map(list)

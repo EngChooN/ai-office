@@ -1,5 +1,5 @@
 // 회사 레벨표 — 레벨 정보는 모두 이 표 한 곳에 둔다 (docs/specs/office-iso-tech.md 5절, 김기획 office-iso-levels.md 2절, 대표님 확정 10절)
-// COMPANY_LEVELS(이름·경험치)·OFFICE_LEVELS(층·외관)·MEETING_ROOM_OF_LEVEL·칸 크기(iso/levels)·재질 단계(isoArt)·외관 꾸밈(exteriorSpec)은 여기서 계산한다
+// COMPANY_LEVELS(이름·경험치)·OFFICE_LEVELS(층·외관)·MEETING_ROOM_OF_LEVEL·칸 크기(iso/levels)·재질 단계(isoArt)는 여기서 계산한다
 
 import type { Meeting, Staff, Team } from './types'
 import { tx } from './i18n/index.ts'

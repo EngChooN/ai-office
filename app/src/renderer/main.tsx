@@ -35,6 +35,8 @@ if (window.officePet) {
   const firstPage = loadPage('today').catch(() => {})
   // PixelLab 직원 그림(약 660KB)도 같이 — 첫 화면의 아바타부터 새 그림으로 (못 읽으면 옛 그림)
   const sheets = import('./map/iso/pixelLabSprite').then((m) => m.preloadPixelLab()).catch(() => {})
+  // 사무실 그림(png 240장)은 뒤에서 미리 읽기만 한다 — 첫 화면은 기다리지 않는다. 사무실 화면은 다 읽은 뒤에만 그린다(예전 그림이 잠깐 보이지 않게)
+  void import('./map/iso/officeSprite').then((m) => m.preloadOfficeArt()).catch(() => {})
   void Promise.all([import('./App'), firstPage, sheets]).then(([{ default: App }]) =>
     root.render(
       <StrictMode>

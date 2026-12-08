@@ -5,7 +5,7 @@ import { eveningTint, nightTint, type Pt } from './iso/exteriorArt.ts'
 import { OFFICE_ART, officeSheet } from './iso/officeSprite.ts'
 
 // 사무실 리뉴얼 바깥 — 땅 한 덩이 블록(128×128 PixelLab)을 바둑판으로 늘어놓은 동네 (2026-12-08, handoff.md 4절 4).
-// 새 그림을 다 읽었을 때만 쓰고, 그 전에는 예전 거리(exteriorLayout)를 그린다. DOM 없이 Cv로 만든다
+// 새 그림을 다 읽었을 때만 그린다(그 전 화면은 빈 바탕 + 불러오는 중). DOM 없이 Cv로 만든다
 
 type Rect = { x: number; y: number; w: number; h: number }
 
@@ -142,7 +142,7 @@ export interface BlockLayout {
   /** 논리 크기 (캔버스 W×H) */
   W: number
   H: number
-  /** 처음 화면에 다 보이게 맞추는 범위의 왼쪽 위와 크기 (예전 거리의 부지 판 자리) */
+  /** 처음 화면에 다 보이게 맞추는 범위의 왼쪽 위와 크기 */
   ox: number
   oy: number
   frame: { w: number; h: number }
@@ -162,7 +162,7 @@ export interface BlockLayout {
   hit: (x: number, y: number) => boolean
 }
 
-/** 새 그림 동네 배치. 그림을 아직 안 읽었으면 null (예전 거리를 쓴다) */
+/** 새 그림 동네 배치. 그림을 아직 안 읽었으면 null (화면은 '불러오는 중') */
 export function blockLayout(level: number, phase: TimeOfDay): BlockLayout | null {
   const hq = officeSheet(hqKeyOf(level))
   if (!hq) return null

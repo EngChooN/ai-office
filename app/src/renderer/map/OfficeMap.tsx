@@ -15,13 +15,12 @@ import { cn } from '@/lib/utils'
 import { MOD_KEY } from '@/lib/platform'
 import { IS_REMOTE_SCREEN, IS_TOUCH } from '@/shell'
 import { useOffice, useViewLevel, viewLevelOf } from '@/store'
-import { buildFloors, LEVEL_TABLE, MAX_LEVEL, officeOf, staffFloor } from '@shared/officeLevel'
+import { LEVEL_TABLE, MAX_LEVEL, officeOf, staffFloor } from '@shared/officeLevel'
 import { COMPANY_LEVELS, isMeetingLive } from '@shared/types'
-import { dioramaLayout, dioramaWorld, clampCamera, fitScale, isOnOffice, sharpScale, zoomCameraAt, type DioramaCamera } from './exteriorLayout'
-import { blockLayout } from './exteriorBlocks'
+import { clampCamera, fitScale, isOnOffice, sharpScale, zoomCameraAt, type DioramaCamera } from './exteriorLayout'
+import { blockLayout, type BlockLayout } from './exteriorBlocks'
 import { isOfficeArtReady, subscribeOfficeArt } from './iso/officeSprite'
 import { toCanvas } from './iso/isoArt'
-import { DioramaStreet, drawDioramaDoorGlow, paintDiorama } from './exteriorDiorama'
 import { BlockStreet } from './exteriorTraffic'
 import { timeOfDay, type TimeOfDay } from '@shared/dayNight'
 import { officeStage } from './officeStage'
@@ -35,7 +34,6 @@ import { ToneMark } from '@/features/staffPanel/parts'
 import { isReducedMotion } from '@/lib/reducedMotion'
 import { t } from '@shared/i18n'
 import { levelTitle } from '@shared/i18n/names'
-import { isAwaitingTeam } from '@shared/delegation'
 
 const NIGHT_CHECK_MS = 60_000
 /** 문 불빛이 켜지고 꺼지는 속도 (초당) */
@@ -61,21 +59,6 @@ function usePhase(): TimeOfDay {
   return phase
 }
 
-/** 지금 일하는 직원이 있는 층(1층부터) — 밤에 그 층 창에만 불을 켠다. 그림 함수는 스토어를 읽지 않고 여기서 넘겨받는다.
- * 같은 층 구성이면 같은 Set을 돌려줘 외관을 다시 굽지 않는다 */
-function useWorkingFloors(level: number): ReadonlySet<number> {
-  const staff = useOfficeStaff()
-  const teams = useOffice((s) => s.teams)
-  const key = useMemo(() => {
-    const working = staff.map((s) => (s.status === 'working' || isAwaitingTeam(s) ? { ...s, status: 'working' as const } : s))
-    return buildFloors(level, working, teams, [])
-      .filter((f) => f.staff.some((s) => s.status === 'working'))
-      .map((f) => f.floor)
-      .join(',')
-  }, [level, staff, teams])
-  return useMemo(() => new Set(key ? key.split(',').map(Number) : []), [key])
-}
-
 const ZOOM_STEP = 1.25
 /** 이만큼(CSS px) 움직여야 끌기로 본다 (그 전에 떼면 누르기) */
 const DRAG_PX = 8
@@ -99,12 +82,26 @@ function ZoomButtons({ zoom, isDisabled }: { zoom: RefObject<ZoomHandle | null>;
   )
 }
 
-/** 사무실 외관 거리: 건물을 누르면 1층으로 들어간다. 사람·차가 지나가고, 문에 마우스를 올리면 불이 켜진다.
- * 거리 크기는 화면과 상관없이 정해져 있고, 건물 안처럼 스크롤·핀치로 확대·축소, 끌어서 둘러본다 */
+/** 사무실 외관 거리. 새 그림(png)을 다 읽기 전에는 빈 바탕 + '불러오는 중'만 — 예전 그림이 잠깐 보였다 바뀌지 않게 (12-08 대표 지적) */
 function OfficeExterior({ zoomRef }: { zoomRef: RefObject<ZoomHandle | null> }) {
   const level = useViewLevel()
   const phase = usePhase()
-  const litFloors = useWorkingFloors(level)
+  // 그리기와 누르기 판정이 같은 배치를 쓴다 (낮밤까지 같은 값 — 판정만 옛 배치로 남지 않게). 화면 크기와는 상관없다
+  const isArtReady = useSyncExternalStore(subscribeOfficeArt, isOfficeArtReady)
+  const layout = useMemo(() => (isArtReady ? blockLayout(level, phase) : null), [isArtReady, level, phase])
+  if (!layout)
+    return (
+      <div role="status" className="absolute inset-0 flex items-center justify-center gap-2 bg-[#1b1e25] text-[13px] text-white/70">
+        <span aria-hidden className="size-3.5 shrink-0 animate-spin rounded-full border-2 border-white/20 border-t-white/80 motion-reduce:animate-none" />
+        {t('v3office.loading')}
+      </div>
+    )
+  return <ExteriorStreet layout={layout} level={level} phase={phase} zoomRef={zoomRef} />
+}
+
+/** 새 그림 동네(블록 바둑판): 건물을 누르면 1층으로 들어간다. 사람·차가 지나가고, 우리 건물에 마우스를 올리면 둘레가 빛난다.
+ * 거리 크기는 화면과 상관없이 정해져 있고, 건물 안처럼 스크롤·핀치로 확대·축소, 끌어서 둘러본다 */
+function ExteriorStreet({ layout, level, phase, zoomRef }: { layout: BlockLayout; level: number; phase: TimeOfDay; zoomRef: RefObject<ZoomHandle | null> }) {
   const setInside = useOffice((s) => s.setInside)
   const setViewFloor = useOffice((s) => s.setViewFloor)
   const hostRef = useRef<HTMLDivElement>(null)
@@ -122,16 +119,7 @@ function OfficeExterior({ zoomRef }: { zoomRef: RefObject<ZoomHandle | null> }) 
     return () => observer.disconnect()
   }, [])
 
-  // 그리기와 누르기 판정이 같은 배치를 쓴다 (낮밤까지 같은 값 — 판정만 옛 배치로 남지 않게). 화면 크기와는 상관없다.
-  // 새 그림(땅 한 덩이 블록)을 다 읽으면 블록 바둑판 동네, 그 전에는 예전 거리
-  const isArtReady = useSyncExternalStore(subscribeOfficeArt, isOfficeArtReady)
-  const layout = useMemo(() => {
-    const blocks = isArtReady ? blockLayout(level, phase) : null
-    if (blocks) return blocks
-    const { W, H } = dioramaWorld(level)
-    return dioramaLayout(level, phase, litFloors, W, H)
-  }, [isArtReady, level, phase, litFloors])
-  const frame = 'kind' in layout ? layout.frame : layout.board.cv
+  const frame = layout.frame
   const fit = host ? fitScale(frame, host.w, host.h) : 1
   // 처음 자리: 땅 판 가운데(위 핀 자리 몫으로 살짝 위), 땅 판이 다 보이는 배율
   const home = useMemo(() => ({ x: layout.ox + frame.w / 2, y: layout.oy + frame.h * 0.45 }), [layout, frame])
@@ -240,12 +228,12 @@ function OfficeExterior({ zoomRef }: { zoomRef: RefObject<ZoomHandle | null> }) 
     drag.current = rest && viewRef.current ? { ...rest, cam: viewRef.current, moved: true } : null
   }
 
-  // 배경은 크기·레벨·낮밤이 바뀔 때만 다시 그리고, 사람·차·구름·문 불빛은 매 프레임
+  // 블록 그림은 레벨·낮밤이 바뀔 때만 다시 만들고, 사람·차·마우스 올림 빛은 매 프레임
   const hoverRef = useRef(false)
   hoverRef.current = isHover
   useEffect(() => {
     const canvas = canvasRef.current
-    if (!layout || !canvas) return
+    if (!canvas) return
     const { W, H } = layout
     // 내부 해상도는 K가 바뀔 때만 다시 잡는다 (휠 한 칸마다 캔버스를 새로 만들지 않게). 크기를 바꾸면 그리기 설정이 풀려 다시 건다
     const fitCanvas = (c: CanvasRenderingContext2D) => {
@@ -257,70 +245,36 @@ function OfficeExterior({ zoomRef }: { zoomRef: RefObject<ZoomHandle | null> }) 
       }
       c.setTransform(scale, 0, 0, scale, 0, 0)
     }
-    if ('kind' in layout) {
-      // 새 그림 동네: 블록을 뒤 → 앞으로 그리며 그 블록에 선 사람·차를 바로 뒤에 + 우리 건물 마우스 올림 빛
-      const pieces = layout.pieces.map((p) => ({ img: toCanvas(p.cv, 1), x: p.x, y: p.y }))
-      const outline = toCanvas(layout.outline, 1)
-      const street = new BlockStreet(layout, phase, isReducedMotion())
-      const c = canvas.getContext('2d')!
-      c.imageSmoothingEnabled = false
-      let glow = 0
-      let last = performance.now()
-      let raf = 0
-      const tick = (now: number) => {
-        const dt = Math.max(0, Math.min(0.1, (now - last) / 1000))
-        last = now
-        street.step(dt)
-        glow = Math.max(0, Math.min(1, glow + (hoverRef.current ? 1 : -1) * GLOW_SPEED * dt))
-        fitCanvas(c)
-        c.clearRect(0, 0, W, H)
-        const movers = street.byPiece()
-        pieces.forEach((p, k) => {
-          c.drawImage(p.img, p.x, p.y)
-          const list = movers.get(k)
-          if (list) street.draw(c, list)
-        })
-        if (glow > 0) {
-          c.globalAlpha = glow
-          c.drawImage(outline, layout.building.x - 1, layout.building.y - 1)
-          c.globalAlpha = 1
-        }
-        raf = requestAnimationFrame(tick)
-      }
-      raf = requestAnimationFrame(tick)
-      return () => cancelAnimationFrame(raf)
-    }
-    const [skyCanvas, scene, front] = [0, 0, 0].map(() => Object.assign(document.createElement('canvas'), { width: W, height: H }))
-    const isStill = isReducedMotion()
-    paintDiorama(skyCanvas, scene, front, layout, phase)
-    const street = new DioramaStreet(W, H, layout, phase, isStill)
-    const step = (dt: number) => street.step(dt)
-    const drawClouds = (c: CanvasRenderingContext2D) => street.drawClouds(c)
-    const drawFront = (c: CanvasRenderingContext2D, g: number) => {
-      street.drawTraffic(c)
-      // 거리 건너편 이웃 건물은 지나가는 사람·차보다 앞
-      c.drawImage(front, 0, 0)
-      drawDioramaDoorGlow(c, layout, g)
-    }
+    // 블록을 뒤 → 앞으로 그리며 그 블록에 선 사람·차를 바로 뒤에 + 우리 건물 마우스 올림 빛
+    const pieces = layout.pieces.map((p) => ({ img: toCanvas(p.cv, 1), x: p.x, y: p.y }))
+    const outline = toCanvas(layout.outline, 1)
+    const street = new BlockStreet(layout, phase, isReducedMotion())
     const c = canvas.getContext('2d')!
     c.imageSmoothingEnabled = false
     let glow = 0
     let last = performance.now()
     let raf = 0
-    const frame = (now: number) => {
-      // 첫 프레임의 rAF 시각은 last보다 이를 수 있다 — 음수면 걷기 프레임 번호가 음수가 되어 그림이 없다(drawImage 오류)
+    const tick = (now: number) => {
       const dt = Math.max(0, Math.min(0.1, (now - last) / 1000))
       last = now
-      step(dt)
+      street.step(dt)
       glow = Math.max(0, Math.min(1, glow + (hoverRef.current ? 1 : -1) * GLOW_SPEED * dt))
       fitCanvas(c)
-      c.drawImage(skyCanvas, 0, 0)
-      drawClouds(c)
-      c.drawImage(scene, 0, 0)
-      drawFront(c, glow)
-      raf = requestAnimationFrame(frame)
+      c.clearRect(0, 0, W, H)
+      const movers = street.byPiece()
+      pieces.forEach((p, k) => {
+        c.drawImage(p.img, p.x, p.y)
+        const list = movers.get(k)
+        if (list) street.draw(c, list)
+      })
+      if (glow > 0) {
+        c.globalAlpha = glow
+        c.drawImage(outline, layout.building.x - 1, layout.building.y - 1)
+        c.globalAlpha = 1
+      }
+      raf = requestAnimationFrame(tick)
     }
-    raf = requestAnimationFrame(frame)
+    raf = requestAnimationFrame(tick)
     return () => cancelAnimationFrame(raf)
   }, [layout, phase])
 

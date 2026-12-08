@@ -16,6 +16,7 @@ import { IsoOfficeScene } from './IsoOfficeScene'
 import { useFloorVisits } from './iso/floorVisits'
 import { afterNextRender } from './renderSignal'
 import { MINI_H, MINI_W } from './miniSize'
+import { preloadOfficeArt } from './iso/officeSprite'
 
 /** 미니 뷰 기본 크기 (CSS px) — 창은 이 비율로 그린다 */
 export { MINI_H, MINI_W }
@@ -172,6 +173,18 @@ class OfficeStage {
 
   private ensureGame(): Promise<void> {
     if (this.ready) return this.ready
+    // 새 사무실 그림(png)을 다 읽은 뒤에 게임을 만든다 — 장면(지도·미니 뷰)은 처음부터 새 그림으로만 그린다.
+    // 읽는 동안 지도 칸은 바깥 화면의 '불러오는 중' (예전 코드 그림이 잠깐 보였다 바뀌지 않게, 12-08 대표 지적)
+    const gen = ++this.gameGen
+    this.ready = preloadOfficeArt()
+      .catch(() => {})
+      .then(() => (gen === this.gameGen ? this.createGame() : undefined))
+    return this.ready
+  }
+
+  private gameGen = 0
+
+  private createGame(): Promise<void> {
     this.parking = Object.assign(document.createElement('div'), { ariaHidden: 'true' })
     // 화면 밖 자리: 지도가 닫혀 있는 동안 캔버스를 둔다 (display:none이면 그리기가 멈추는 브라우저가 있다)
     Object.assign(this.parking.style, { position: 'fixed', left: '-100000px', top: '0', width: '1px', height: '1px', overflow: 'hidden', pointerEvents: 'none' })
@@ -194,13 +207,12 @@ class OfficeStage {
     this.watchDpr()
     game.events.on(Phaser.Core.Events.PRE_RENDER, () => this.beforeRender())
     game.events.on(Phaser.Core.Events.POST_RENDER, () => this.afterRender())
-    this.ready = new Promise((resolve) => {
+    return new Promise((resolve) => {
       game.events.once(Phaser.Core.Events.READY, () => {
         this.layout()
         resolve()
       })
     })
-    return this.ready
   }
 
   /**
@@ -584,6 +596,7 @@ class OfficeStage {
     this.parking?.remove()
     this.game = null
     this.ready = null
+    this.gameGen++
     this.views.clear()
   }
 }

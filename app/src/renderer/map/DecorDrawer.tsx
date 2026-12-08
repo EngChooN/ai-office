@@ -31,10 +31,8 @@ const thumbs = new Map<string, string>()
 /** 선택자가 매번 새 배열을 돌려주지 않게 */
 const NO_GRID: never[] = []
 const thumbOf = (itemId: string) => {
-  // 새 가구 그림을 읽기 전에 만든 것은 읽은 뒤 다시 만든다
-  const key = `${itemId}|${isOfficeArtReady()}`
-  if (!thumbs.has(key)) thumbs.set(key, drawThumb(itemId).toDataURL())
-  return thumbs.get(key)!
+  if (!thumbs.has(itemId)) thumbs.set(itemId, drawThumb(itemId).toDataURL())
+  return thumbs.get(itemId)!
 }
 
 /** PC는 오른쪽 칸 카드(불투명), 폰은 화면 아래에서 올라오는 판(진한 유리, 45절 ④) */
@@ -149,8 +147,8 @@ function ClearButton() {
 }
 
 function DrawerCard({ itemId, owned, left, isHeld }: { itemId: string; owned: number; left: number; isHeld: boolean }) {
-  // 새 가구 그림을 다 읽으면 다시 그려 썸네일을 바꾼다 (thumbOf 키에 읽음 여부가 있다)
-  useSyncExternalStore(subscribeOfficeArt, isOfficeArtReady)
+  // 새 가구 그림을 다 읽기 전에는 썸네일 자리를 비워 둔다 (예전 코드 그림이 잠깐 보였다 바뀌지 않게)
+  const isArtReady = useSyncExternalStore(subscribeOfficeArt, isOfficeArtReady)
   const [w, d] = specOf(itemId).size
   const isAllPlaced = left <= 0
   // 남은 게 없으면 놓인 자리를 깜빡여 보여 준다
@@ -166,7 +164,7 @@ function DrawerCard({ itemId, owned, left, isHeld }: { itemId: string; owned: nu
         isHeld && 'shadow-[inset_0_0_0_2px_var(--primary)]',
       )}
     >
-      <img src={thumbOf(itemId)} alt="" className="phone:h-9 h-12 max-w-full object-contain [image-rendering:pixelated]" />
+      {isArtReady ? <img src={thumbOf(itemId)} alt="" className="phone:h-9 h-12 max-w-full object-contain [image-rendering:pixelated]" /> : <span aria-hidden className="phone:h-9 block h-12" />}
       <b className={cn('w-full truncate font-semibold', isHeld && 'text-primary')}>{nameOf(itemId)}</b>
       <span className="text-muted-foreground w-full truncate">
         {t('drawer.cells', { w, d })} · {isAllPlaced ? t('drawer.allPlaced') : t('drawer.leftOf', { left, owned })}

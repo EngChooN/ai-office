@@ -87,9 +87,10 @@ function itemCanvas(item: ShopItem): HTMLCanvasElement | null {
 
 /** 물건 그림 (시안 .shop-pic: 4:3 회색 칸). isMissing = 도감 빈 칸 → 회색 실루엣 */
 export function Preview({ item, isMissing = false, className }: { item: ShopItem; isMissing?: boolean; className?: string }) {
-  // 새 가구 그림을 다 읽으면 다시 그린다 (읽기 전에 그린 코드 그림이 굳지 않게)
+  // 사무실 그림(가구·바닥재·벽지)은 새 그림을 다 읽은 뒤에만 그린다 — 읽기 전 예전 코드 그림이 잠깐 보였다 바뀌지 않게
   const isOfficeArt = useSyncExternalStore(subscribeOfficeArt, isOfficeArtReady)
-  const src = useMemo(() => itemCanvas(item)?.toDataURL() ?? null, [item, isOfficeArt])
+  const isWaiting = !isOfficeArt && (isSurface(item) || isGridCategory(item.category))
+  const src = useMemo(() => (isWaiting ? null : (itemCanvas(item)?.toDataURL() ?? null)), [item, isWaiting])
   const isRoomThumb = isSurface(item)
   const swatch = !isRoomThumb && !isMissing ? SWATCH[item.id] : undefined
   return (
