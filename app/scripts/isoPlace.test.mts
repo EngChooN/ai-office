@@ -31,11 +31,11 @@ test('잘못된 입력: 소수 칸·범위 밖 rot·없는 층은 바닥 밖으�
 test('고정 칸: 회의실·출입구·계단', () => {
   assert.equal((canPlace(floorOf([]), { itemId: 'fern', gx: 6, gy: 0, rot: 0 }) as { reason: string }).reason, 'fixed_tile')
   assert.equal((canPlace(floorOf([]), { itemId: 'fern', gx: 5, gy: 9, rot: 0 }) as { reason: string }).reason, 'fixed_tile')
-  // 레벨표: Lv.6부터 2층 → 계단 2×2, Lv.1 8×8 방
+  // 레벨표: Lv.6부터 2층 → 계단 2×2, Lv.1 12×12 방
   const lv6 = fixedTiles(6, 1)
   assert.ok(lv6.some((t) => t.kind === 'stairs' && t.gx === 0 && t.gy === 0))
   assert.ok(!fixedTiles(5, 1).some((t) => t.kind === 'stairs'))
-  assert.ok(fixedTiles(1, 1).every((t) => t.gx < 8 && t.gy < 8))
+  assert.ok(fixedTiles(1, 1).every((t) => t.gx < 12 && t.gy < 12))
   assert.equal(canPlace({ level: 6, floor: 2, items: [] }, { itemId: 'fern', gx: 1, gy: 1, rot: 0 }).ok, false)
 })
 
@@ -91,9 +91,9 @@ test('서는 자리가 바닥 밖: 바닥 밖으로 거부하고 가구 칸을 �
   // 맨 앞줄에 r0로 놓으면 쓰는 자리 (2,10)이 바닥 밖 → 돌리면 된다
   assert.deepEqual(canPlace(floorOf([]), { itemId: 'dartboard', gx: 2, gy: 9, rot: 0 }), { ok: false, reason: 'out_of_bounds', tiles: [[2, 9]] })
   assert.equal(canPlace(floorOf([]), { itemId: 'dartboard', gx: 2, gy: 9, rot: 2 }).ok, true)
-  // 한리뷰 예: Lv.1(8×8) 앞벽에 붙인 책장, 왼벽에 붙인 축구 게임대
+  // 한리뷰 예: Lv.1(12×12) 앞벽에 붙인 책장, 왼벽에 붙인 축구 게임대
   const lv1 = (itemId: string, gx: number, gy: number) => canPlace({ level: 1, floor: 1, items: [] }, { itemId, gx, gy, rot: 0 })
-  assert.deepEqual(lv1('bookshelf', 0, 7), { ok: false, reason: 'out_of_bounds', tiles: [[0, 7], [1, 7]] })
+  assert.deepEqual(lv1('bookshelf', 0, 11), { ok: false, reason: 'out_of_bounds', tiles: [[0, 11], [1, 11]] })
   assert.deepEqual(lv1('foosball', 0, 3), { ok: false, reason: 'out_of_bounds', tiles: [[0, 3], [1, 3]] })
   assert.equal(lv1('foosball', 1, 3).ok, true)
 })

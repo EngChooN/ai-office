@@ -171,7 +171,7 @@ export const DEMO_EXTERNAL: { sessionId: string; cwd: string; name: Text; agoMin
 ]
 
 /**
- * 꾸민 사무실 (Lv.4 1층 11×11칸, 회의실은 뒤 오른쪽) — 상점의 Lv.4 이하 품목만. [품목, gx, gy, 돌리기]
+ * 꾸민 사무실 (Lv.4 1층 15×15칸, 회의실은 뒤 오른쪽) — 상점의 Lv.4 이하 품목만. [품목, gx, gy, 돌리기]
  * 뒤 왼쪽 개발팀 섬·오른쪽 성장팀 섬(책상 2개에 마주 앉는 의자 4개), 앞 왼쪽 라운지, 앞 오른쪽 놀이·간식 코너
  * 앱의 canPlace 검사를 통과한 배치다 — 바꾸면 꾸미기 화면에서 놓이는지 확인할 것
  */
@@ -179,10 +179,10 @@ export const DEMO_DECOR: [string, number, number, (0 | 3)?][] = [
   // 방향은 r0(↙)·r3(↘)만 (design-final.md) — 의자는 책상 뒤에서 화면 쪽을 보므로 마주 보는 자리 대신 줄을 하나 더 두고, 남는 자리는 r3 세트
   ['lv-cubicle-desk', 0, 3], ['lv-cubicle-desk', 2, 3], ['chair', 0, 2], ['chair', 2, 2], ['lv-cubicle-desk', 4, 5, 3], ['chair', 3, 5, 3],
   ['lv-cubicle-desk', 6, 6], ['lv-cubicle-desk', 8, 6], ['chair', 6, 5], ['chair', 8, 5], ['lv-cubicle-desk', 6, 9], ['lv-cubicle-desk', 8, 9], ['chair', 6, 8], ['chair', 8, 8],
-  ['lv-cubicle-desk', 11, 5, 3], ['chair', 10, 5, 3],
-  ['bookshelf', 0, 0], ['fig-tree', 2, 0], ['whiteboard', 3, 0], ['monstera', 10, 4], ['fern', 12, 7],
-  ['lv-studio-sofa', 1, 7], ['zone-low-table', 1, 8], ['lv-studio-sofa', 0, 8, 3], ['rug-round', 1, 8], ['lava-lamp', 3, 9], ['monstera', 0, 10], ['floor-lamp', 3, 7],
-  ['jukebox', 11, 8, 3], ['foosball', 6, 11], ['icecream', 11, 9, 3], ['coffee-machine', 11, 10, 3], ['flower-pot', 10, 12],
+  ['lv-cubicle-desk', 13, 5, 3], ['chair', 12, 5, 3],
+  ['bookshelf', 0, 0], ['fig-tree', 2, 0], ['whiteboard', 3, 0], ['monstera', 12, 4], ['fern', 14, 7],
+  ['lv-studio-sofa', 1, 11], ['zone-low-table', 1, 12], ['lv-studio-sofa', 0, 12, 3], ['rug-round', 1, 12], ['lava-lamp', 3, 13], ['monstera', 0, 14], ['floor-lamp', 3, 11],
+  ['jukebox', 13, 8, 3], ['foosball', 6, 13], ['icecream', 13, 9, 3], ['coffee-machine', 13, 10, 3], ['flower-pot', 12, 14],
 ]
 /** 벽지·바닥 (상점 품목 id) */
 export const DEMO_SURFACES = { work: { wallpaper: 'wall-cream', floor: 'floor-carpet' } }

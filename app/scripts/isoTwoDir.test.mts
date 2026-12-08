@@ -88,7 +88,7 @@ test('겹침 없음: 섞인 rot이 빽빽한 배치도 옮긴 뒤 칸이 겹치�
 })
 
 test('방 밖으로 나가면 서랍(삭제 아님): 맨 아래 줄 r2 책장은 r0이면 서는 자리가 방 밖', () => {
-  const grid = [g('b', 'bookshelf', 0, 7, 2), g('p', 'prop-plant', 0, 5, 1)]
+  const grid = [g('b', 'bookshelf', 0, 11, 2), g('p', 'prop-plant', 0, 5, 1)]
   assert.deepEqual(canPlace({ level: L1, floor: 1, items: [] }, grid[0]), { ok: true })
   const shop: ShopState = { ...EMPTY_SHOP, owned: { bookshelf: 1, 'prop-plant': 1 }, grid }
   assert.equal(drawerCount(shop, 'bookshelf'), 0)
@@ -104,21 +104,21 @@ test('방 밖으로 나가면 서랍(삭제 아님): 맨 아래 줄 r2 책장은
 function realistic(): GridItem[] {
   return [
     // 마주 보는 섬: 위는 r0 세트, 아래는 r2 세트
-    g('d1', 'desk', 3, 6, 0), g('c1', 'chair', 3, 5, 0),
-    g('d2', 'desk', 3, 7, 2), g('c2', 'chair', 4, 8, 2),
-    g('d3', 'desk', 5, 6, 0), g('c3', 'chair', 6, 5, 0),
-    g('d4', 'lv-folding-desk', 5, 7, 2), g('c4', 'lv-folding-chair', 5, 8, 2),
+    g('d1', 'desk', 3, 8, 0), g('c1', 'chair', 3, 7, 0),
+    g('d2', 'desk', 3, 9, 2), g('c2', 'chair', 4, 10, 2),
+    g('d3', 'desk', 5, 8, 0), g('c3', 'chair', 6, 7, 0),
+    g('d4', 'lv-folding-desk', 5, 9, 2), g('c4', 'lv-folding-chair', 5, 10, 2),
     // 세로 세트: r1 의자 (오른쪽에서 왼쪽 책상을 봄) · r3 의자
-    g('d5', 'desk', 10, 6, 1), g('c5', 'chair', 11, 6, 1),
-    g('d6', 'desk', 13, 6, 3), g('c6', 'chair', 12, 7, 3),
+    g('d5', 'desk', 10, 8, 1), g('c5', 'chair', 11, 8, 1),
+    g('d6', 'desk', 13, 8, 3), g('c6', 'chair', 12, 9, 3),
     // r2 세트
-    g('d7', 'desk', 14, 10, 2), g('c7', 'chair', 14, 11, 2),
+    g('d7', 'desk', 14, 12, 2), g('c7', 'chair', 14, 13, 2),
     // r1 의자 + 가로 책상
-    g('d8', 'desk', 5, 12, 0), g('c8', 'chair', 7, 12, 1),
+    g('d8', 'desk', 5, 14, 0), g('c8', 'chair', 7, 14, 1),
     // 책상 없는 의자 · 소파 · 소품
-    g('c9', 'chair', 16, 14, 1),
-    g('s1', 'sofa-green', 2, 14, 2),
-    g('p1', 'prop-plant', 17, 5, 1),
+    g('c9', 'chair', 16, 16, 1),
+    g('s1', 'sofa-green', 2, 16, 2),
+    g('p1', 'prop-plant', 17, 7, 1),
   ]
 }
 

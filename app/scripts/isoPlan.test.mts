@@ -60,54 +60,54 @@ test('평면은 같은 입력이면 같은 객체, 표 밖 레벨은 끝 행', (
 
 test('1-3절 격자: Lv.1 1층 정사각형 · Lv.6 2층 ㄱ자 · Lv.10 3층 ㄷ자', () => {
   const r1 = roomOf(1, 1)
-  assert.deepEqual([r1.cols, r1.rows, r1.cells], [8, 8, undefined])
-  assert.deepEqual(gridText(r1)[7], '########')
-  assert.deepEqual(gridText(roomOf(6, 2), [4, 12]), ['############', '############', '############', '############', '########····', '########····', '########····', '########····'])
-  assert.deepEqual(gridText(roomOf(10, 3), [10, 16]), ['################', '################', '#####······#####', '#####······#####', '#####······#####', '#####······#####'])
+  assert.deepEqual([r1.cols, r1.rows, r1.cells], [12, 12, undefined])
+  assert.deepEqual(gridText(r1)[11], '############')
+  assert.deepEqual(gridText(roomOf(6, 2), [8, 16]), ['################', '################', '################', '################', '############····', '############····', '############····', '############····'])
+  assert.deepEqual(gridText(roomOf(10, 3), [14, 20]), ['####################', '####################', '#######······#######', '#######······#######', '#######······#######', '#######······#######'])
 })
 
 test('1-3절 격자: ㄷ자 안뜰은 칸이 늘어도 같은 열에 앞변을 따라 내려간다 (Lv.13)', () => {
-  const full = '#'.repeat(18)
-  const row = '#####······#######'
-  assert.deepEqual(gridText(roomOf(13, 3), [12, 18]), [full, full, row, row, row, row])
+  const full = '#'.repeat(22)
+  const row = '#######······#########'
+  assert.deepEqual(gridText(roomOf(13, 3), [16, 22]), [full, full, row, row, row, row])
 })
 
 test('1-3절 격자: Lv.17 4층 T자는 깎인 자리가 옥상 정원, Lv.14~16은 빈 칸', () => {
-  const garden = 'oooo###########oooooo'
-  assert.deepEqual(gridText(roomOf(17, 4), [16, 21]), ['#'.repeat(21), '#'.repeat(21), garden, garden, garden])
-  const cut = '····#########······'
-  assert.deepEqual(gridText(roomOf(14, 4), [15, 19]), ['#'.repeat(19), cut, cut, cut])
+  const garden = 'oooo###############oooooo'
+  assert.deepEqual(gridText(roomOf(17, 4), [20, 25]), ['#'.repeat(25), '#'.repeat(25), garden, garden, garden])
+  const cut = '····#############······'
+  assert.deepEqual(gridText(roomOf(14, 4), [19, 23]), ['#'.repeat(23), cut, cut, cut])
 })
 
 test('1-3절 격자: Lv.20 5층 탑은 앞 양쪽 5×5가 빈 칸', () => {
-  const t = gridText(roomOf(20, 5), [18, 24])
-  assert.equal(t[0], '#'.repeat(24))
-  for (const row of t.slice(1)) assert.equal(row, '·····' + '#'.repeat(14) + '·····')
+  const t = gridText(roomOf(20, 5), [22, 28])
+  assert.equal(t[0], '#'.repeat(28))
+  for (const row of t.slice(1)) assert.equal(row, '·····' + '#'.repeat(18) + '·····')
 })
 
 test('1층: 현관 돌출(Lv.2~)·오른쪽 테라스(Lv.6~)·로비(Lv.8~)는 야외 칸으로 붙고 상자 밖으로만 커진다', () => {
   const lv1 = roomOf(1, 1)
   const lv2 = roomOf(2, 1)
-  assert.deepEqual([lv1.rows, lv2.cols, lv2.rows], [8, 9, 10])
-  assert.deepEqual(gridText(lv2, [9, 10]), ['···ooo···'])
+  assert.deepEqual([lv1.rows, lv2.cols, lv2.rows], [12, 13, 14])
+  assert.deepEqual(gridText(lv2, [13, 14]), ['·····ooo·····'])
   const lv6 = roomOf(6, 1)
-  assert.deepEqual([lv6.cols, lv6.rows], [15, 13])
+  assert.deepEqual([lv6.cols, lv6.rows], [19, 17])
   // 테라스: 상자 오른쪽 바깥 3열, 위에서 5줄째부터
-  assert.deepEqual(gridText(lv6, [4, 12]).map((s) => s.slice(12)), ['···', 'ooo', 'ooo', 'ooo', 'ooo', 'ooo', 'ooo', 'ooo'])
+  assert.deepEqual(gridText(lv6, [4, 16]).map((s) => s.slice(16)), ['···', ...Array(11).fill('ooo')])
   // 로비는 두 줄, 출입구는 맨 앞줄 돌출 안
   const lv8 = roomOf(8, 1)
-  assert.equal(lv8.rows, 14 + 2)
-  assert.deepEqual(lv8.entrance, { gx: 7, gy: 15 })
-  assert.equal(kindAt(lv8, 7, 15), CellKind.Outdoor)
+  assert.equal(lv8.rows, 18 + 2)
+  assert.deepEqual(lv8.entrance, { gx: 9, gy: 19 })
+  assert.equal(kindAt(lv8, 9, 19), CellKind.Outdoor)
 })
 
 test('경계 분류: Lv.10 3층 ㄷ자 — 안쪽 벽은 날개의 뒤 변, 앞변은 바닥판 옆면', () => {
   const n = roomOf(10, 3)
-  assert.deepEqual(countByKind(n), { outerWall: 32, innerWall: 4, slabSide: 36 })
+  assert.deepEqual(countByKind(n), { outerWall: 40, innerWall: 4, slabSide: 44 })
   const inner = edgesOf(n).filter((e) => e.kind === 'innerWall')
   assert.deepEqual(
     inner.map((e) => [e.gx, e.gy, e.side]),
-    [12, 13, 14, 15].map((y) => [11, y, 'x-']),
+    [16, 17, 18, 19].map((y) => [13, y, 'x-']),
   )
 })
 
@@ -119,14 +119,14 @@ test('경계 분류: Lv.17 4층 — 실내 뒤의 정원은 유리벽, 정원 �
   const glass = edgesOf(roomOf(17, 4)).filter((e) => e.kind === 'glass')
   assert.deepEqual(
     glass.map((e) => [e.gx, e.gy, e.side]),
-    [18, 19, 20].map((y) => [4, y, 'x-']),
+    [22, 23, 24].map((y) => [4, y, 'x-']),
   )
 })
 
 test('경계 분류: Lv.6 1층 — 테라스·현관 앞은 난간, 상자와 닿는 변은 문턱', () => {
   const c = countByKind(roomOf(6, 1))
-  assert.equal(c.sill, 10)
-  assert.equal(c.rail, 18)
+  assert.equal(c.sill, 14)
+  assert.equal(c.rail, 22)
   assert.equal(c.glass, undefined)
 })
 
@@ -159,18 +159,18 @@ test('고정 칸: 회의실·계단은 상자 기준 같은 자리, 3층 ㄷ자 
   const pick = (t: FixedTile[], kind: FixedTile['kind']) => t.filter((x) => x.kind === kind).map((x) => [x.gx, x.gy])
   assert.deepEqual(pick(f1, 'meeting'), pick(f3, 'meeting'))
   assert.deepEqual(pick(f1, 'stairs'), pick(f3, 'stairs'))
-  assert.deepEqual(pick(f3, 'entrance'), [[11, 15]])
+  assert.deepEqual(pick(f3, 'entrance'), [[13, 19]])
   // 회의실은 테라스가 아니라 상자 오른쪽 끝에 붙는다
   const m6 = fixedTiles(6, 1).filter((t) => t.kind === 'meeting' || t.kind === 'meetingDoor')
-  assert.equal(Math.max(...m6.map((t) => t.gx)), 11)
+  assert.equal(Math.max(...m6.map((t) => t.gx)), 15)
 })
 
 test('놓기 검사: 깎인 자리는 바닥 밖, 야외 칸에는 놓을 수 있고 기본 자리는 깔리지 않는다', () => {
-  const cut = canPlace({ level: 6, floor: 2, items: [] }, { itemId: 'prop-plant', gx: 9, gy: 9, rot: 0 })
+  const cut = canPlace({ level: 6, floor: 2, items: [] }, { itemId: 'prop-plant', gx: 13, gy: 13, rot: 0 })
   assert.deepEqual(cut.ok === false && cut.reason, 'out_of_bounds')
-  assert.equal(canPlace({ level: 6, floor: 2, items: [] }, { itemId: 'prop-plant', gx: 7, gy: 7, rot: 0 }).ok, true)
+  assert.equal(canPlace({ level: 6, floor: 2, items: [] }, { itemId: 'prop-plant', gx: 11, gy: 11, rot: 0 }).ok, true)
   // 1층 테라스(Lv.6)에도 놓인다
-  assert.equal(canPlace({ level: 6, floor: 1, items: [] }, { itemId: 'prop-plant', gx: 13, gy: 8, rot: 0 }).ok, true)
+  assert.equal(canPlace({ level: 6, floor: 1, items: [] }, { itemId: 'prop-plant', gx: 17, gy: 8, rot: 0 }).ok, true)
   const room = roomOf(8, 1)
   const autos = autoSeats({ level: 8, floor: 1, items: [] }, 400)
   assert.ok(autos.length > 0)
@@ -180,14 +180,14 @@ test('놓기 검사: 깎인 자리는 바닥 밖, 야외 칸에는 놓을 수 �
 test('길: 유리벽은 문 없이도 막고, 야외에서 실내로 넘는 문턱은 건넌다', () => {
   const room = roomOf(17, 4)
   const m = buildWalkMap(room, [])
-  // 실내 (4,19) → 정원 (3,19)는 바로 못 가고 문턱(3,18)을 돌아간다
-  const path = findPath(m, { gx: 4, gy: 19 }, { gx: 3, gy: 19 })!
+  // 실내 (4,23) → 정원 (3,23)는 바로 못 가고 문턱(3,22)을 돌아간다
+  const path = findPath(m, { gx: 4, gy: 23 }, { gx: 3, gy: 23 })!
   assert.equal(path.length, 5)
-  assert.ok(path.some((c) => c.gx === 3 && c.gy === 18))
-  // 정원 (3,19) → 실내 (4,19) 반대로도 같다
-  assert.equal(findPath(m, { gx: 3, gy: 19 }, { gx: 4, gy: 19 })!.length, 5)
-  // 정원 앞 칸(4,17)에서 정원 위(3,17→3,18)로 들어가는 문턱은 한 걸음
-  assert.equal(findPath(m, { gx: 3, gy: 17 }, { gx: 3, gy: 18 })!.length, 1)
+  assert.ok(path.some((c) => c.gx === 3 && c.gy === 22))
+  // 정원 (3,23) → 실내 (4,23) 반대로도 같다
+  assert.equal(findPath(m, { gx: 3, gy: 23 }, { gx: 4, gy: 23 })!.length, 5)
+  // 정원 앞 칸(4,21)에서 정원 위(3,21→3,22)로 들어가는 문턱은 한 걸음
+  assert.equal(findPath(m, { gx: 3, gy: 21 }, { gx: 3, gy: 22 })!.length, 1)
 })
 
 test('구획 번호: 번호가 다른 방은 문 칸으로만 드나든다 (회의실 하나가 아니어도)', () => {

@@ -48,11 +48,11 @@ test('층수: Lv.6·10·14·18에서 하나씩 늘어 최대 5층', () => {
   assert.equal(MAX_FLOORS, 5)
 })
 
-test('칸 크기: Lv.1 8×8에서 줄지 않고 넓어져 Lv.20 24×24', () => {
+test('칸 크기: Lv.1 12×12에서 줄지 않고 넓어져 Lv.20 28×28', () => {
   // 칸 크기는 1층 돌출부·테라스를 뺀 상자(boxOf)의 크기
   const sizes = LEVELS.map((lv) => boxOf(roomOf(lv, 1)).cols)
-  assert.equal(sizes[0], 8)
-  assert.equal(sizes[19], 24)
+  assert.equal(sizes[0], 12)
+  assert.equal(sizes[19], 28)
   for (let i = 1; i < sizes.length; i++) assert.ok(sizes[i] >= sizes[i - 1] && sizes[i] - sizes[i - 1] <= 1, `Lv.${i + 1}`)
   for (const lv of LEVELS) assert.equal(boxOf(roomOf(lv, 1)).rows, boxOf(roomOf(lv, 1)).cols)
 })

@@ -1191,3 +1191,9 @@ nearestRecordDay(dateMs: number, direction?: 'before' | 'after'): Promise<number
   3. **책상**: 기본 책상의 모니터 뒤쪽 그림(`x-desk-white-2`)이 직원 자리 쪽 그림(`desk-white`, 서랍·키보드)과 따로 그려져 단순해 "예전 책상 같다"는 지적 → `desk-white`를 뒤에서 본 모습으로 새로 그린다. 시안 먼저 보여 드림.
      - 결과(12-09): 이디자 시안 1안(서랍장 있음, 뒷면인데 손잡이가 보임)·2안(서랍 없음, 지금 그림과 비슷) + 리더가 1안 손잡이·칸 선을 지운 1안-수정(`swap2/desk-back/desk-white-back-option-3b.png`). 비교 `swap2/desk-back/desk-back-choice.png`. **대표 결정: "걍 원래꺼 쓰자" → `x-desk-white-2` 그대로, 책상 그림은 바꾸지 않는다.**
   4. 커피 코너 뒷모습 아래 모서리 약 3px(68절 남은 것)은 지금대로 둔다.
+- 구현(12-09, 리더):
+  - `officeLevel.ts` LEVEL_TABLE grid 전부 +4, `meeting.ts` 오크·월넛·보드룸 격자에 둘레 통로(9×6·10×6·11×6, 정원 12·14·16 그대로), `IsoOfficeScene.ts` `MEETING_FRONT_BACK_ART = true`. 구역 기본 가구 자리(`zoneLayouts.ts`)는 넓어진 앞줄을 따라 세로 +4(뒤쪽 위층 구역은 가로도 +2).
+  - 이미 놓인 가구: 넓어진 회의실 칸(통로 포함)에 걸리면 앱 시작·레벨업 때 `settleShopGrid`가 서랍으로(레벨 5·8·12·20 확인). 이미 지급된 구역 가구(`zone:`)는 한 번만(`zonerelayout:69` 키) 구역째로 같은 만큼 옮긴다(`relayoutZoneItems`) — 하나라도 못 놓는 구역은 예전 자리, 거기도 막히면 서랍. 대표 실제 데이터 사본(Lv.17)에서 39개 모두 구역째 이동 확인.
+  - 메쉬 의자 뒷모습(`chair-mesh-ne.png`): 조각을 이어 붙인 그림이 어색해, 받아 둔 원본 후보(`swap2/candidate-chair-mesh-original.png`)를 좌우 뒤집어 나무·가죽 뒷모습과 방향을 맞추고 앞모습 바닥 그림자를 깔았다.
+  - 책상 뒷모습은 대표 결정대로 `x-desk-white-2` 그대로.
+  - 전후 캡처: `tools/swap2/shot69.mjs <port> <before|after>` (레벨 5·8 PC·회의실 확대·폰 390).

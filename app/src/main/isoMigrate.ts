@@ -200,6 +200,41 @@ export function placeZoneItems(level: number, grid: readonly GridItem[], newlyZo
   return out
 }
 
+export const ZONE_RELAYOUT_69_KEY = 'zonerelayout:69'
+
+/** 바닥 +4칸(69절, 12-09)으로 구역 자리가 옮겨진 만큼 [가로, 세로] — 앞쪽 구역은 넓어진 앞줄을 따라 내려간다 */
+export const ZONE_SHIFT_69: Readonly<Record<string, readonly [number, number]>> = {
+  lounge: [0, 4], kitchen: [0, 4], cafeteria: [0, 4], 'lounge:2': [0, 4], game: [0, 4], library: [0, 4],
+  'lounge:3': [2, 4], sleep: [0, 4], fitness: [2, 4], cafe: [2, 4], sky: [2, 4], ceo: [2, 4],
+}
+
+/**
+ * 69절 바닥 넓히기: 구역 기본 가구(zone:)를 구역마다 통째로 같은 만큼 옮겨 넓어진 구역 바닥에 맞춘다.
+ * 구역 가구를 모두 들어낸 뒤 구역 단위로 놓는다 — 하나라도 새 자리에 못 놓는 구역은 예전 자리로, 거기도 막힌 가구는 서랍으로
+ */
+export function relayoutZoneItems(level: number, grid: readonly GridItem[], shifts = ZONE_SHIFT_69): GridItem[] {
+  const zoneOf = (g: GridItem) => (g.uid.startsWith(ZONE_UID_PREFIX) ? g.uid.slice(ZONE_UID_PREFIX.length, g.uid.lastIndexOf(':')) : '')
+  const groups = Object.keys(shifts).map((z) => grid.filter((g) => zoneOf(g) === z)).filter((g) => g.length)
+  if (!groups.length) return [...grid]
+  const out = grid.filter((g) => !(zoneOf(g) in shifts))
+  const tryPlace = (items: GridItem[]) => {
+    const placed = [...out]
+    for (const it of items) {
+      if (!canPlace({ level, floor: it.floor, items: placed }, it).ok) return false
+      placed.push(it)
+    }
+    out.push(...items)
+    return true
+  }
+  const stuck: GridItem[] = []
+  for (const group of groups) {
+    const [dx, dy] = shifts[zoneOf(group[0])]
+    if (!tryPlace(group.map((g) => ({ ...g, gx: g.gx + dx, gy: g.gy + dy })))) stuck.push(...group)
+  }
+  for (const g of stuck) tryPlace([g])
+  return out
+}
+
 /**
  * DB에서 기본 지급 (트랜잭션 하나). 칸 배치로 옮기기 전(schema !== 2)이면 아무것도 안 함.
  * 1~level 중 지급 표가 있는 레벨마다 levelgrant:{n}, 열린 구역마다 zonegrant:{구역} 키를 INSERT OR IGNORE — 새로 들어간 것만 준다. 바뀐 게 있으면 새 상점 상태, 없으면 null
@@ -219,11 +254,14 @@ export function runLevelGrants(db: DatabaseSync, level: number): ShopState | nul
     for (let lv = 1; lv <= level; lv++) if (LEVEL_GRANTS[lv] && insert.run(levelGrantKey(lv), at).changes === 1) newly.push(lv)
     // 구역 지급은 레벨 지급과 따로 — 이미 레벨 지급을 받은 저장분도 새 구역 가구를 받는다
     const newlyZones = zonesOpenAt(level).filter((z) => insert.run(zoneGrantKey(z), at).changes === 1)
-    if (!newly.length && !newlyZones.length) {
+    // 69절 바닥 넓히기: 예전 자리에 그대로인 구역 가구를 새 자리로 (한 번만)
+    const isRelayout = insert.run(ZONE_RELAYOUT_69_KEY, at).changes === 1
+    if (!newly.length && !newlyZones.length && !isRelayout) {
       db.exec('COMMIT')
       return null
     }
-    const next = applyLevelGrants(shop, level, newly, newlyZones)
+    const moved = isRelayout ? { ...shop, grid: relayoutZoneItems(level, shop.grid) } : shop
+    const next = applyLevelGrants(moved, level, newly, newlyZones)
     db.prepare("INSERT INTO setting (key, value) VALUES ('shop', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").run(JSON.stringify(next))
     db.exec('COMMIT')
     return next

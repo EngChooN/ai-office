@@ -42,12 +42,12 @@ test('못 가면 null', () => {
 })
 
 test('벽 있는 회의실은 문으로만 드나든다, 트인 자리는 그냥 지난다', () => {
-  const fixed = fixedTilesFor(room, { meetingCapacity: 12, hasStairs: false }) // 오크 7×4: 회의실 (3..9, 0..3), 문 (6,3)
+  const fixed = fixedTilesFor(room, { meetingCapacity: 12, hasStairs: false }) // 오크 9×6: 회의실 (1..9, 0..5), 문 (5,5)
   const m = buildWalkMap(room, [], fixed)
-  const path = findPath(m, { gx: 2, gy: 0 }, { gx: 3, gy: 0 })!
-  // 바로 옆 칸이지만 벽이라 문(6,3)으로 돌아 들어간다
+  const path = findPath(m, { gx: 0, gy: 0 }, { gx: 1, gy: 0 })!
+  // 바로 옆 칸이지만 벽이라 문(5,5)으로 돌아 들어간다
   assert.ok(path.length > 1)
-  assert.ok(path.some((c) => c.gx === 6 && c.gy === 3))
+  assert.ok(path.some((c) => c.gx === 5 && c.gy === 5))
   const seen = reachable(m, { gx: 5, gy: 9 })
   assert.equal(seen[0 * 10 + 9], 1)
   // 접이식(트인 자리 4×4, 구획 0): 바로 옆 칸으로 들어간다. 원탁 칸은 막힌 칸

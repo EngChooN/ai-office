@@ -101,9 +101,9 @@ const PLAN_WEIGHTS: ['desk' | 'fun' | 'rest' | 'office' | 'wander' | 'visit', nu
 ]
 /** 상호작용 연출: 걸어가다 이만큼 지나도 못 닿으면 포기 · 쉬다 도착한 직원이 업무 수다를 꺼낼 비율 · 커피 심부름에 들르는 가구 */
 const IX_WALK_GIVE_UP_MS = 15_000
-/** 회의실 앞·오른쪽 의자도 새 뒷모습으로 테이블을 보게 하는가 — 의자 키가 커 긴 탁자가 다 가려져(12-08 66절 대표 지적) 꺼 둔다.
- *  켜면 앞줄 직원도 테이블을 보고 앉는다(tableFace). 회의실 크기·배치를 다시 정한 뒤 켠다 */
-const MEETING_FRONT_BACK_ART = false
+/** 회의실 앞·오른쪽 의자도 새 뒷모습으로 테이블을 보게 하는가 — 66절엔 의자 키가 탁자를 다 가려 꺼 뒀고,
+ *  69절(12-09 대표 결정 2안)에 벽 있는 회의실 둘레에 통로를 둘러 넓히고 켰다. 앞줄 직원도 테이블을 보고 앉는다(tableFace) */
+const MEETING_FRONT_BACK_ART = true
 const hasFrontBackArt = (chair: string) => MEETING_FRONT_BACK_ART && hasBackArt(chair)
 /** 회의 의자를 새 그림으로 그리는가 — 테이블을 보는 의자는 앞모습, 테이블을 등진 의자는 뒷모습을 쓸 때만 (12-08 64·66절) */
 const isNewMeetingChair = (l: MeetingLayout, s: { gx: number; gy: number }, chair: string) =>

@@ -1,5 +1,6 @@
 // 회의실 배치표 (office-iso-spaces.md 1-5·3-4절): 단계별 문자 격자를 읽어 크기·테이블·의자·문·단상을 만든다. 순수 함수
 // 기호: c 의자 · T 테이블 · P 단상 · d 문 · . 통로. 위쪽 줄(gy=0)이 뒤 벽, 문은 앞줄 가운데
+// 벽 있는 회의실(오크·월넛·보드룸)은 둘레에 통로 한 칸 — 앞줄 의자도 높은 뒷모습으로 탁자를 보고 앉아 좁지 않게 (12-09 69절 대표 결정 2안)
 import { meetingRoomOf } from '../officeLevel.ts'
 import { facingOf, type Rot } from './furniture.ts'
 import type { Cell } from './grid.ts'
@@ -9,9 +10,9 @@ export type MeetingTier = 'folding' | 'wood' | 'oak' | 'walnut' | 'board' | 'hal
 const GRIDS: Record<MeetingTier, readonly string[]> = {
   folding: ['.cc.', 'cTTc', 'cTTc', '.cc.'],
   wood: ['.cccc.', 'cTTTTc', '.cccc.', '......'],
-  oak: ['.ccccc.', 'cTTTTTc', '.ccccc.', '...d...'],
-  walnut: ['.cccccc.', 'cTTTTTTc', '.cccccc.', '...d....'],
-  board: ['.ccccccc.', 'cTTTTTTTc', '.ccccccc.', '....d....'],
+  oak: ['.........', '..ccccc..', '.cTTTTTc.', '..ccccc..', '.........', '....d....'],
+  walnut: ['..........', '..cccccc..', '.cTTTTTTc.', '..cccccc..', '..........', '.....d....'],
+  board: ['...........', '..ccccccc..', '.cTTTTTTTc.', '..ccccccc..', '...........', '.....d.....'],
   hall: ['.PPPPP.', '.......', '.ccccc.', '.ccccc.', '.ccccc.', '.ccccc.', '...d...'],
 }
 
