@@ -58,6 +58,9 @@ const PET_VISIT_MS: [number, number] = [6000, 10000]
 const PET_VISIT_RATE = 0.4
 /** 앉은 직원을 띄우는 기본 높이 (아트 px) — 품목에 sitZ가 없을 때 */
 const SIT_Z = 9
+/** 얇은 문짝 그림을 칸 앞선에서 물리는 칸 수 — 엘리베이터는 왼쪽 뒤 벽까지, 출입문은 현관 안쪽 문턱까지 */
+const ELEVATOR_TO_WALL = 0.75
+const DOOR_TO_SILL = 1.2
 /** 좌석 높이 위로 엉덩이가 놓이는 높이 (아트 px) — 앉은 그림은 엉덩이를 여기에 맞추고 다리는 그 아래로 내려온다 */
 const SIT_HIP = 3
 const SIT_DROP = Object.fromEntries(PERSON_DIRS.map((d) => [d, personSitDrop(d)])) as Record<PersonDir, number>
@@ -617,14 +620,27 @@ export class IsoOfficeScene extends Phaser.Scene {
       const top = officeOf(this.level).floors
       const id = levelRowOf(this.level).elevator ? 'fixed-elevator' : this.floor <= 1 ? 'fixed-stairs-up' : this.floor >= top ? 'fixed-stairs-down' : 'fixed-stairs-both'
       const it = fixedItem(id, Math.min(...stairs.map((t) => t.gx)), Math.min(...stairs.map((t) => t.gy)))
-      this.fixedParts.push(this.placeArt(this.itemTexture(id, 0), it))
+      const part = this.placeArt(this.itemTexture(id, 0), it)
+      // 새 엘리베이터 그림은 얇은 문짝이라 2×2칸 앞쪽에 서면 왼쪽 뒤 벽에서 한 칸 넘게 떠 보인다 — 벽 쪽(−gx)으로 붙인다 (12-08 대표 지적)
+      if (id === 'fixed-elevator' && isOfficeArtReady() && officeKeyOf(id)) {
+        part.img.x -= ELEVATOR_TO_WALL * (TILE_W / 2)
+        part.img.y -= ELEVATOR_TO_WALL * (TILE_H / 2)
+      }
+      this.fixedParts.push(part)
     }
-    // 출입구: 코드 그림은 바닥 매트라 바닥에 굽고, 새 그림(서 있는 문)은 직원과 앞뒤를 가리도록 따로 세운다
+    // 출입구: 코드 그림은 바닥 매트라 바닥에 굽고, 새 그림(서 있는 문)은 직원과 앞뒤를 가리도록 따로 세운다.
+    // 계단·엘리베이터가 있는 건물은 1층에만 문이 있다 — 위층 직원은 엘리베이터·계단 앞에서 나타난다 (12-08 대표 지적)
     const isStandingDoor = isOfficeArtReady() && !!officeKeyOf('fixed-entrance')
     for (const t of this.fixed)
-      if (t.kind === 'entrance') {
-        if (isStandingDoor) this.fixedParts.push(this.placeArt(this.itemTexture('fixed-entrance', 0), fixedItem('fixed-entrance', t.gx, t.gy)))
-        else bake(this.itemTexture('fixed-entrance', 0), t.gx, t.gy)
+      if (t.kind === 'entrance' && this.hasDoor()) {
+        if (isStandingDoor) {
+          // 문은 바깥을 본다 — 앞(+gy)이 바깥이면 ↙(r3, 그림 반전), 아니면 ↘(r0). 칸 안쪽 문턱 선으로 물려 세운다
+          const isFrontLeft = !isInside(this.room, t.gx, t.gy + 1)
+          const part = this.placeArt(this.itemTexture('fixed-entrance', isFrontLeft ? 3 : 0), fixedItem('fixed-entrance', t.gx, t.gy, isFrontLeft ? 3 : 0))
+          part.img.x += (isFrontLeft ? 1 : -1) * DOOR_TO_SILL * (TILE_W / 2)
+          part.img.y -= DOOR_TO_SILL * (TILE_H / 2)
+          this.fixedParts.push(part)
+        } else bake(this.itemTexture('fixed-entrance', 0), t.gx, t.gy)
       }
     // 깎인 평면의 안쪽 벽·유리벽·문턱·난간 — 칸마다 따로 깊이 정렬한다 (안쪽 벽은 뒤에 직원이 가려지면 반투명)
     if (this.room.cells)
@@ -1153,8 +1169,15 @@ export class IsoOfficeScene extends Phaser.Scene {
     return a
   }
 
+  /** 이 층에 출입문이 있는가 — 1층이거나 계단·엘리베이터가 없는 단층 */
+  private hasDoor() {
+    return this.floor <= 1 || !this.fixed.some((t) => t.kind === 'stairs')
+  }
+
+  /** 직원이 들어오고 나가는 칸: 문이 있으면 문, 위층이면 엘리베이터·계단 앞 */
   private entrance(): Cell {
-    return entranceOf(this.room, this.fixed)
+    const door = entranceOf(this.room, this.fixed)
+    return this.hasDoor() ? door : (this.stairsCell(door) ?? door)
   }
 
   private setCell(a: Actor, gx: number, gy: number) {
