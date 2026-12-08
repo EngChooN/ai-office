@@ -1,8 +1,8 @@
 // 직원 얼굴·작은 표시 부품 — 여러 화면이 같이 쓴다. 옛 명함 카드(카드 격자)는 2.0 직원 목록(목록 + 프로필)으로 바뀌어 없앴다
-import { type CSSProperties } from 'react'
+import { type CSSProperties, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { cn } from '@/lib/utils'
 import { initialTextClass } from '@/lib/initialText'
-import { avatarUrl } from '@/map/sprites'
+import { avatarUrl, avatarUrlFitted } from '@/map/sprites'
 import { useOffice, useWorkMode } from '@/store'
 import { initials } from '@shared/dashboard'
 import type { Staff } from '@shared/types'
@@ -37,12 +37,55 @@ function InitialAvatar({ name, teamId, className }: { name: string; teamId?: str
   )
 }
 
+/** 창이 일반 화면·레티나 모니터 사이로 옮겨지면 바뀐다 */
+function useDevicePixelRatio() {
+  const [dpr, setDpr] = useState(() => window.devicePixelRatio || 1)
+  useEffect(() => {
+    const query = matchMedia(`(resolution: ${dpr}dppx)`)
+    const onChange = () => setDpr(window.devicePixelRatio || 1)
+    query.addEventListener('change', onChange)
+    return () => query.removeEventListener('change', onChange)
+  }, [dpr])
+  return dpr
+}
+
+/** 픽셀 직원 그림 img. 그려질 크기(기기 px)를 재서 그 크기에 맞춘 그림을 쓴다 — 점 폭이 고르다(56절).
+ *  재기 전(그리기 전 한 번)·시트 전에는 원래 그림을 도트 그대로 늘린다 */
+export function PixelAvatarImg({ avatar, bust = false, className }: { avatar: number; bust?: boolean; className?: string }) {
+  const ref = useRef<HTMLImageElement>(null)
+  const [box, setBox] = useState<{ w: number; h: number } | null>(null)
+  useLayoutEffect(() => {
+    const img = ref.current!
+    // 레이아웃 크기로 잰다 (getBoundingClientRect는 열리는 창의 확대 애니메이션 중 작게 잡힌다)
+    const measure = () => {
+      const style = getComputedStyle(img)
+      const w = parseFloat(style.width)
+      const h = parseFloat(style.height)
+      setBox((prev) => (prev?.w === w && prev.h === h ? prev : { w, h }))
+    }
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(img)
+    return () => observer.disconnect()
+  }, [])
+  const dpr = useDevicePixelRatio()
+  const fitted = box && avatarUrlFitted(avatar, bust, box.w * dpr, box.h * dpr)
+  return (
+    <img
+      ref={ref}
+      src={fitted ?? avatarUrl(avatar, bust)}
+      alt=""
+      className={cn('object-contain', !fitted && '[image-rendering:pixelated]', className)}
+    />
+  )
+}
+
 /** 직원 아바타. 업무 모드면 픽셀 캐릭터 대신 이니셜 원 (이름을 모르면 캐릭터 그대로).
  *  캐릭터 그림은 뒤가 비어 겹치면 섞이고 어두운 화면에선 떠 보여 기본으로 평면 원 바탕을 깐다(12-08 대표). 모양·바탕은 className으로 바꿀 수 있다 */
 export function Avatar({ avatar, className, name, teamId }: { avatar: number; className?: string; name?: string; teamId?: string | null }) {
   const isWorkMode = useWorkMode()
   if (isWorkMode && name) return <InitialAvatar name={name} teamId={teamId} className={className} />
-  return <img src={avatarUrl(avatar, true)} alt="" className={cn('size-10 shrink-0 rounded-full bg-(--surface-2) object-contain [image-rendering:pixelated]', className)} />
+  return <PixelAvatarImg avatar={avatar} bust className={cn('size-10 shrink-0 rounded-full bg-(--surface-2)', className)} />
 }
 
 /** 팀장·랩 리드 표시. 업무 모드면 ★ 대신 "리드" 글자 */

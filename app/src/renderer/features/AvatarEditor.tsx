@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Segmented } from '@/components/ui/segmented'
 import { cn } from '@/lib/utils'
-import { avatarUrl } from '@/map/sprites'
+import { PixelAvatarImg } from './StaffCard'
 import { t, type TKey } from '@shared/i18n'
 import { CLOTH_COLORS, encodeChoice, HAIR_COLORS, SKINS, type Choice } from '@shared/look'
 import { choiceOf, fitChoice, GENDER_OF, PL_SLOTS, randomChoice, type Gender } from '@shared/pixelLabLook'
@@ -121,7 +121,7 @@ export function AvatarEditor({ value, onChange, isDraft = false, name }: { value
     <div className="@container min-w-0">
     <div className="grid min-w-0 grid-cols-1 gap-4 @min-[520px]:grid-cols-[200px_minmax(0,1fr)]">
       <div className="flex flex-col items-center gap-3 rounded-(--r-card) bg-(--surface-2) p-4">
-        <img src={avatarUrl(value)} alt="" className="size-28 rounded-2xl object-contain [image-rendering:pixelated]" />
+        <PixelAvatarImg avatar={value} className="size-28 rounded-2xl" />
         {name && <b className="text-[15px] leading-[22px] [overflow-wrap:anywhere] phone:text-base">{name}</b>}
         <Button type="button" variant="secondary" onClick={() => onChange(encodeChoice(randomChoice()))}>
           <DicesIcon /> {t('v3hire.look.random')}

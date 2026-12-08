@@ -592,6 +592,31 @@ export function avatarUrl(avatar: number, bust = false): string {
   return toCanvas(bust ? artPersonBust(look) : artPerson('stand', 'front', look)).toDataURL()
 }
 
+/** avatarUrl을 화면에 그려질 크기(기기 px, object-contain 상자)에 딱 맞춘 그림으로 — 사무실 지도(53절)처럼 정수 배로 키운 뒤 부드럽게 줄인다.
+ *  2배 그림을 브라우저가 40px 등으로 늘리면 점 폭이 1칸·2칸으로 들쭉날쭉하고 작으면 줄이 빠진다. 크기별로 한 번만 만든다. 시트 전이면 null */
+const fittedCache = new Map<string, string>()
+export function avatarUrlFitted(avatar: number, bust: boolean, boxW: number, boxH: number): string | null {
+  const cell = plCell(avatar, { anim: 'rot', frame: 0 }, PL_DIR_OF.front)
+  if (!cell || !(boxW >= 1 && boxH >= 1)) return null // 숨은 칸은 크기가 NaN·0
+  const art = bustOf(cell, bust ? BUST_ROWS : cell.h)
+  const fit = Math.min(boxW / art.w, boxH / art.h)
+  const w = Math.max(1, Math.round(art.w * fit))
+  const h = Math.max(1, Math.round(art.h * fit))
+  const key = `${avatar}:${bust ? 'b' : 'f'}:${w}x${h}`
+  let url = fittedCache.get(key)
+  if (url) return url
+  const canvas = document.createElement('canvas')
+  canvas.width = w
+  canvas.height = h
+  const ctx = canvas.getContext('2d')!
+  ctx.imageSmoothingEnabled = true
+  ctx.imageSmoothingQuality = 'high'
+  ctx.drawImage(toCanvas(art, Math.ceil(fit)), 0, 0, w, h)
+  url = canvas.toDataURL()
+  fittedCache.set(key, url)
+  return url
+}
+
 // ── 가구 ────────────────────────────────────────────────
 
 type Box = (x: number, y: number, w: number, h: number, color: string) => void

@@ -31,7 +31,7 @@ import { PcOnlyState } from '@/components/pc-only-state'
 import { IS_REMOTE_SCREEN } from '@/shell'
 import { DuoIcon } from '@/components/duo-icon'
 import { StatusMark } from '@/components/status-mark'
-import { avatarUrl } from '@/map/sprites'
+import { PixelAvatarImg } from './StaffCard'
 import { Adv, FailBox, StatusBadge, type Tone } from './today/parts'
 import { requestSettingsSection } from './SettingsPage'
 
@@ -431,7 +431,7 @@ export function HireDialog() {
             <>
               {isProviderOff && !isWhoOpen && form.name.trim() ? (
                 <div className="flex min-w-0 flex-wrap items-center gap-2.5 rounded-(--r-in) bg-(--surface-2) px-3 py-2">
-                  {!isWorkMode && <img src={avatarUrl(avatar, true)} alt="" className="size-10 shrink-0 rounded-full bg-(--surface) object-contain [image-rendering:pixelated]" />}
+                  {!isWorkMode && <PixelAvatarImg avatar={avatar} bust className="size-10 shrink-0 rounded-full bg-(--surface)" />}
                   <span className="min-w-0 flex-[1_1_140px]">
                     <b className="block text-sm leading-5 phone:text-base phone:leading-6">{form.name.trim()}</b>
                     <span className="text-muted-foreground block text-xs phone:text-base">{t('v3hire.who.done')}</span>
@@ -466,7 +466,7 @@ export function HireDialog() {
                               }}
                               className={cn('focus-ring flex min-h-12 flex-col items-center gap-0.5 rounded-(--r-in) border-2 p-1 text-[11px] leading-4 phone:text-[13px]', isOn ? 'border-primary text-(--primary-press) font-bold dark:text-primary' : 'text-muted-foreground border-transparent')}
                             >
-                              <img src={avatarUrl(lookOf(l), true)} alt="" className="size-12 rounded-full bg-(--surface-2) object-contain [image-rendering:pixelated]" />
+                              <PixelAvatarImg avatar={lookOf(l)} bust className="size-12 rounded-full bg-(--surface-2)" />
                               {isOn ? t('v3hire.face.picked') : t('v3hire.face.pick')}
                             </button>
                           )
