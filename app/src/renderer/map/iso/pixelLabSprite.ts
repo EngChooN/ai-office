@@ -38,8 +38,8 @@ export const WALK_FRAMES = 8
 export const IDLE_FRAMES = 8
 /** sitting 9장 중 0~2는 서 있다 앉는 중, 7~8은 다시 일어나는 중 → 완전히 앉은 4~6만 되풀이 */
 export const SIT_LOOP = [4, 5, 6, 5] as const
-/** 가만히 앉아 있을 때 (타자 안 침) */
-export const SIT_STILL = 5
+/** 가만히 앉아 있을 때 (타자 안 침) — 남자 5번은 고개 숙여 눈 감은 그림이라 눈 뜨고 고개 든 6번 (12-08 대표 지적) */
+export const SIT_STILL = 6
 
 /**
  * 장면 자세 → 동작·프레임. step = 걷기 프레임 번호, loop = 시간으로 도는 번호(대기 숨쉬기·타자).
