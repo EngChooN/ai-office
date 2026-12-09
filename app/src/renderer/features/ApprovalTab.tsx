@@ -115,8 +115,9 @@ export function ApprovalTab({ staff, onSeeResult }: { staff: Staff; onSeeResult?
           </DoneBox>
         </div>
       )}
-      {/* 넓으면 한 줄 — 기다리는/내린 결재는 왼쪽, 거르기 칩은 오른쪽 끝 (12-09 대표). 좁으면 칩이 다음 줄로 */}
-      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-3 px-4 py-3">
+      {/* 넓으면 한 줄 — 기다리는/내린 결재는 왼쪽, 거르기 칩은 오른쪽 끝 (12-09 대표). 좁으면 칩이 다음 줄로.
+          막대 줄은 위에 붙어 떠 있고 내리면 내용이 밑으로 흐리게 지나간다 — 정보 탭과 같은 .head-blur (12-09 대표 '여기도 마찬가지') */}
+      <div className="head-blur sticky top-0 z-10 flex flex-wrap items-center justify-between gap-x-3 gap-y-3 px-4 py-3">
         <Segmented<Pane>
           aria-label={t('approvalTab.tab')}
           value={pane}
@@ -301,7 +302,8 @@ function ApprovalHistory({ staff, pendingKey, filter }: { staff: Staff; pendingK
 
   return (
     <div className="flex flex-col">
-      <label className="bg-(--fill) mx-4 mb-3 flex h-10 items-center gap-2 rounded-(--r-pill) px-3.5 phone:h-12">
+      {/* 찾기 칸도 위 막대와 같은 B안 유리(.glass-field) — 상점 찾기 칸과 같다 (12-09 대표 '왜 리퀴드가 아니냐') */}
+      <label className="glass-field mx-4 mb-3 flex h-10 items-center gap-2 rounded-(--r-pill) px-3.5 phone:h-12">
         <SearchIcon aria-hidden className="text-muted-foreground size-4 shrink-0" />
         <Input
           value={query}
