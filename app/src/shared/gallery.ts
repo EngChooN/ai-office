@@ -22,6 +22,8 @@ export interface GalleryEntry {
   images: Attachment[]
   /** 그 업무를 하는 동안 직원이 올린 아티팩트 (같은 아티팩트는 최신 버전만, 예전 항목엔 없다) */
   artifacts?: ArtifactRef[]
+  /** 업무 결과 문서 (Task.resultFiles 중 docx·xlsx·pptx, 예전 항목엔 없다) */
+  docs?: Attachment[]
   /** 작업 폴더에서 바뀐 파일 (git으로 볼 수 있을 때만) */
   files: GalleryFile[]
   finishedAt: number

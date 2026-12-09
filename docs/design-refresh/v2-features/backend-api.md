@@ -64,6 +64,8 @@ H(화면 꺼짐)는 메인 쪽 연결을 아직 안 했다(오류 이벤트가 �
 종류 판별은 화면에서 `shared/docKinds.ts`의 `docKindOf(파일 이름)`, 결과물 모으기는 `collectDocArtifacts(attachments)`(html·md 결과물 카드는 제외). 문서는 `ArtifactKind`에 넣지 않고 첨부 경로로 다룬다.
 **직원 도구 `report_file(path, caption?)`** — docx·xlsx·pptx·pdf·csv만(매크로·옛 형식·그 밖의 확장자는 거절, 20MB 이하). `importFile`로 첨부 저장소에 복사한 `Attachment`(docx 등은 mime을 `DOC_MIME`으로)를 로그·대화방에 붙이고, 업무에서 나온 것이면 `Task.resultFiles?: Attachment[]`에 넣는다(같은 이름은 최신 것만). 화면은 `collectDocArtifacts([...task.attachments, ...task.resultFiles])`로 모으면 되고, `docPreview(첨부 id)`가 바로 찾는다. 카드 없이 올린 것은 대화방·로그에만 남는다. make-docx/xlsx/pptx SKILL.md '지킬 것'에 "다 만들면 report_file로 올린다" 포함.
 
+**갤러리**: `GalleryEntry.docs?: Attachment[]` — 업무가 검토로 넘어갈 때 `Task.resultFiles` 중 docx·xlsx·pptx만(`collectDocArtifacts`) 복사해 넣는다. 없으면 필드 자체가 없다(예전 항목 포함). 꼬리표는 `docKindOf(name)`, 미리보기는 `docPreview(docs[i].id)`.
+
 한계: 직원이 만든 파일이 첨부로 등록돼 있어야 `docPreview`가 id로 찾는다. 허용 폴더(첨부·등록 작업 폴더) 밖은 거절.
 
 ## 5. 업무 예시 20개

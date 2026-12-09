@@ -271,3 +271,16 @@ test('[R7-4] report_file: docx는 업무 결과 파일(resultFiles)로 붙고, �
     assert.match((await tool.handler({ path: path.join(root, bad) })).content[0].text, /찾지 못했습니다/, bad)
   }
 })
+
+test('[갤러리 문서] 업무 결과 문서(docx·xlsx·pptx)가 갤러리 항목의 docs로 들어간다', async () => {
+  const id = await startWork('hang')
+  const card = [...office.snapshot().tasks].find((t) => t.assigneeId === id)!
+  const mk = (name: string, p: string) => ({ id: `att-${name}`, name, path: p, size: 3, mime: 'application/octet-stream' })
+  const priv = office as unknown as { tasks: Map<string, { resultFiles?: unknown[] }>; recordGallery(t: unknown, s: unknown, r: string): Promise<void>; gallery: { id: string; docs?: { name: string }[] }[] }
+  priv.tasks.get(card.id)!.resultFiles = [mk('a.xlsx', '/tmp/a.xlsx'), mk('b.pdf', '/tmp/b.pdf'), mk('c.pptx', '/tmp/c.pptx')]
+  const staff = { id, name: '시험', ...({} as object) }
+  await priv.recordGallery(card, staff, '끝')
+  const e = priv.gallery.find((g) => g.id === card.id)
+  assert.deepEqual(e?.docs?.map((d) => d.name), ['a.xlsx', 'c.pptx'], 'pdf는 제외, docKind 꼬리표는 붙지 않는다')
+  assert.ok(!('docKind' in (e!.docs![0] as object)))
+})

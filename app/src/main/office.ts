@@ -138,7 +138,7 @@ import * as shopGrid from './shopGrid'
 import { MAX_FLOORS, meetingRoomOf } from '../shared/officeLevel'
 import { BUDGET_PERIODS, budgetTokens, nextBudgetAlert, periodStart, pruneAlertKeys } from '../shared/budget'
 import { importFile, mimeOf } from './attachments'
-import { DOC_MIME, docKindOf } from '../shared/docKinds.ts'
+import { DOC_MIME, collectDocArtifacts, docKindOf } from '../shared/docKinds.ts'
 
 /** report_file로 올릴 수 있는 파일 크기 (첨부와 같은 20MB) */
 const REPORT_FILE_MAX = 20 * 1024 * 1024
@@ -5636,6 +5636,7 @@ export class Office extends EventEmitter<{
         .flatMap((l) => l.attachments ?? [])
         .filter(isImageAttachment)
         .slice(-GALLERY_IMAGES_MAX)
+      const docs = collectDocArtifacts(this.tasks.get(task.id)?.resultFiles ?? task.resultFiles).map(({ docKind: _k, ...f }) => f as Attachment)
       await storeGalleryEntry(
         async () => {
           const revert = await this.revertPlan(s.id).catch(() => null)
@@ -5652,6 +5653,7 @@ export class Office extends EventEmitter<{
             links: extractLinks(report),
             images,
             ...((this.tasks.get(task.id)?.artifacts ?? task.artifacts)?.length ? { artifacts: this.tasks.get(task.id)?.artifacts ?? task.artifacts } : {}),
+            ...(docs.length ? { docs } : {}),
             files,
             finishedAt: Date.now(),
             startedAt: since,
