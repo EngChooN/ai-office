@@ -1,6 +1,8 @@
 // 아이콘 2단계(생성): art-grid.png(칸당 1px 도트 사무실)와 16·32px 전용 그림으로 모든 배포 아이콘을 만든다.
 // 같은 입력이면 같은 결과가 나온다. 산출물은 임시 폴더에 먼저 쓰고, 모든 검사를 통과해야 실제 경로로 옮긴다.
 // 사용: node scripts/icon.mjs final   (app 폴더에서)
+// 주의(12-09): 앱 아이콘이 새 그림(도트 빌딩 + 'AI OFFICE' 띠)으로 바뀌어, 이 스크립트를 돌리면 옛 사무실 그림으로 되돌아간다.
+//   맥·윈도우는 docs/design-refresh/app-icon-renewal/handoff 그림을 쓰고, 안드로이드는 scripts/icon-android.mjs로 만든다.
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'

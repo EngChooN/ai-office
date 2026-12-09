@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- PC 앱 아이콘(app/build/icon.png)과 같은 도트 사무실. 배경은 라벤더 그라데이션, 전경은 108dp 가운데 66dp 원 안. app/scripts/icon.mjs final로 생성 -->
+<!-- 새 앱 아이콘(도트 빌딩 + 'AI OFFICE' 띠). 배경 = 장면과 남색 띠, 전경 = 글자(가운데 66dp 원 안), 단색 = 빌딩 윤곽 + 글자. app/scripts/icon-android.mjs로 생성 -->
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
-    <background android:drawable="@drawable/ic_launcher_background" />
+    <background android:drawable="@mipmap/ic_launcher_background" />
     <foreground android:drawable="@mipmap/ic_launcher_foreground" />
-    <monochrome android:drawable="@drawable/ic_launcher_monochrome" />
+    <monochrome android:drawable="@mipmap/ic_launcher_monochrome" />
 </adaptive-icon>
