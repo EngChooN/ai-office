@@ -202,6 +202,8 @@ export function run() {
     files[`${dir}/ic_launcher.png`] = encodePng(48 * k, 48 * k, resizeBox(legacySq, VIEW, 48 * k))
     files[`${dir}/ic_launcher_round.png`] = encodePng(48 * k, 48 * k, resizeBox(legacyRound, VIEW, 48 * k))
   }
+  // 연결 첫 화면 그림 (Onboarding.kt StartScreen, 72dp × 4px)
+  files['drawable-nodpi/app_icon.png'] = encodePng(288, 288, resizeBox(legacySq, VIEW, 288))
   for (const name of ['ic_launcher', 'ic_launcher_round']) files[`mipmap-anydpi-v26/${name}.xml`] = Buffer.from(ADAPTIVE_XML)
   for (const [rel, buf] of Object.entries(files)) fs.writeFileSync(path.join(RES, rel), buf)
   // 옛 라벤더 배경·옛 사무실 단색 (이제 mipmap PNG를 씀)

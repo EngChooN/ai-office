@@ -17,6 +17,7 @@ import androidx.camera.core.ImageAnalysis
 import androidx.camera.core.Preview
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -33,7 +34,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
@@ -53,6 +53,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
@@ -90,9 +91,7 @@ fun StartScreen(onScan: () -> Unit, onManual: () -> Unit) {
         },
     ) {
         Column(Modifier.fillMaxWidth().padding(top = Space.s3), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Space.s3)) {
-            Box(Modifier.size(72.dp).background(c.primary, RoundedCornerShape(18.dp)), contentAlignment = Alignment.Center) {
-                Text("CO", style = Type.titleLarge, color = c.onPrimary)
-            }
+            Image(painterResource(R.drawable.app_icon), contentDescription = null, modifier = Modifier.size(72.dp))
             Text(S.get(R.string.onb_title), style = Type.titleLarge, color = c.onSurface, textAlign = TextAlign.Center)
         }
         StepList(
