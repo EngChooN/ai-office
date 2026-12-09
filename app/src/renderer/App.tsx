@@ -6,6 +6,8 @@ import { CoachTour } from '@/features/CoachTour'
 import { Onboarding } from '@/features/Onboarding'
 import { TutorialDone, TutorialGuide, TutorialPicker } from '@/features/Tutorial'
 import { HireDialog } from '@/features/HireDialog'
+import { ExampleGallery } from '@/features/examples/ExampleGallery'
+import { ExampleFillDialog } from '@/features/examples/ExampleFillDialog'
 import { QuickStartDialog } from '@/features/QuickChat'
 import { NavTabs } from '@/features/NavTabs'
 import { NAV_GROUP_DEFS, groupOfView, showsTabRow } from '@/features/navGroups'
@@ -110,6 +112,9 @@ function AppBody() {
       <DemoStage />
       {/* 새 업무 창(오늘의 업무·보드 머리 '＋ 새 업무', 폰 아래 ＋) */}
       <NewTaskDialog />
+      {/* 업무 예시 모음 '이런 일 시켜 보세요' — 전체 보기·빈칸 채우기 (빈 화면·새 업무 창·고용 직후) */}
+      <ExampleGallery />
+      <ExampleFillDialog />
       {/* 업무 카드·지우기 확인·결과물 상세 등 업무 창 (어디서든 openWorkCard 등으로 연다) */}
       <WorkDialogs />
       <ImageViewerHost />

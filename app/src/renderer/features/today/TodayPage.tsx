@@ -28,6 +28,7 @@ import { Banner, DetailHint, EmptyCard, Face, fmtDur, fmtWhen, hhmm, LoadingNote
 import { openResult } from '@/features/results/useResults'
 import { usePageSearch } from '@/mobile/ui'
 import { useIsTutorialRunning } from '@/features/Tutorial'
+import { ExampleShelf } from '../examples/ExampleCards'
 
 type Sel = { kind: 'pending'; key: string } | { kind: 'running'; staffId: string } | { kind: 'done'; taskId: string }
 type Tab = 'today' | 'done'
@@ -539,7 +540,7 @@ function useRecentResults(): GalleryEntry[] {
 }
 
 /** '일 맡기기' 칸(예시 칩 → 입력칸, 받을 직원 고르기). 직원이 없으면 '첫 직원 데려오기'. 빈 화면 두 곳(처음·처리 대기 없음)에서 쓴다 */
-function TryTask({ staff, title = t('today.try.title') }: { staff: Staff[]; title?: string }) {
+function TryTask({ staff, title = t('today.try.title'), isExamplesHidden }: { staff: Staff[]; title?: string; isExamplesHidden?: boolean }) {
   const real = staff.filter((s) => s.kind === 'hired' && countsAsStaff(s))
   const [text, setText] = useState('')
   const [assignee, setAssignee] = useState(() => (real.find((s) => s.status === 'idle') ?? real[0])?.id ?? '')
@@ -575,14 +576,18 @@ function TryTask({ staff, title = t('today.try.title') }: { staff: Staff[]; titl
               </>
             ) : (
               <>
-                <div className="text-muted-foreground phone:text-base text-xs font-semibold">{t('today.try.hint')}</div>
-                <div className="flex flex-wrap gap-2">
-                  {examples.map((ex) => (
-                    <Button key={ex} variant="outline" className="h-auto min-h-10 text-left whitespace-normal" onClick={() => setText(ex)}>
-                      {ex}
-                    </Button>
-                  ))}
-                </div>
+                {!isExamplesHidden && (
+                  <>
+                    <div className="text-muted-foreground phone:text-base text-xs font-semibold">{t('today.try.hint')}</div>
+                    <div className="flex flex-wrap gap-2">
+                      {examples.map((ex) => (
+                        <Button key={ex} variant="outline" className="h-auto min-h-10 text-left whitespace-normal" onClick={() => setText(ex)}>
+                          {ex}
+                        </Button>
+                      ))}
+                    </div>
+                  </>
+                )}
                 <div className="flex flex-wrap items-center gap-2">
                   <Input
                     value={text}
@@ -616,7 +621,7 @@ function TryTask({ staff, title = t('today.try.title') }: { staff: Staff[]; titl
   )
 }
 
-/** 비었을 때: 큰 안내 + '첫 일 맡기기' */
+/** 비었을 때: 큰 안내 + '첫 일 맡기기' + 업무 예시 카드 6장(이런 일 시켜 보세요 — 예시는 카드로 보여 주고 입력칸의 예시 칩은 뺀다) */
 function EmptyToday({ staff }: { staff: Staff[] }) {
   return (
     <SplitLayout
@@ -624,8 +629,9 @@ function EmptyToday({ staff }: { staff: Staff[] }) {
         <>
           <EmptyCard face={<Face staff={staff.find((x) => x.kind === 'hired' && countsAsStaff(x))} size={48} />} title={t('today.empty.title')} desc={t('today.empty.desc')} />
           <Pane pad className="flex flex-col gap-2.5">
-            <TryTask staff={staff} />
+            <TryTask staff={staff} isExamplesHidden />
           </Pane>
+          <ExampleShelf className="mt-1" />
         </>
       }
       detail={<DetailHint title={t('today.hint.title')} desc={t('today.hint.desc')} />}

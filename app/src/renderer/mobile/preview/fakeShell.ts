@@ -308,6 +308,13 @@ if (params.get('calm') === '1')
     s.approvals = []
     if (s.status === 'waiting' || s.status === 'error') Object.assign(s, { status: 'idle', activity: '' })
   })
+// ?fresh=1: 업무 0건(오늘의 업무 빈 화면 + 업무 예시 카드) · ?nostaff=1: 직원도 0명 (2.0 새 기능 업무 예시 모음)
+if (params.get('fresh') === '1' || params.get('nostaff') === '1') {
+  snapshot.tasks = []
+  snapshot.meetings = []
+  staff.forEach((s) => Object.assign(s, { approvals: [], status: 'idle', activity: '' }))
+  if (params.get('nostaff') === '1') snapshot.staff = snapshot.staff.filter((s) => s.kind !== 'hired')
+}
 // ?order=1: 결재 카드 순서 안내 (76절) — k1 기획의 첫 단계 담당(김버전)이 다른 업무를 하는 중 + 고쳐 다시 올린 계획
 if (params.get('order') === '1') {
   const s8 = staff.find((s) => s.id === 's8')

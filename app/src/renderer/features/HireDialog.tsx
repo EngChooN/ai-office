@@ -36,6 +36,7 @@ import { StatusMark } from '@/components/status-mark'
 import { PixelAvatarImg } from './StaffCard'
 import { Adv, FailBox, StatusBadge, type Tone } from './today/parts'
 import { requestSettingsSection } from './SettingsPage'
+import { openExampleGallery, useExampleUi } from './examples/exampleStore'
 
 // 직원 추가 3단계 (시안 dlg-hire step1~3·checking·notlinked): 직무 → 이름·얼굴 + 쓸 AI → 첫 일.
 // 처음 쓰는 사람 기준: 폴더·결재 방식은 기본값 요약 + '자세히', 팀·성능 등급·업무 지침은 '고급', 파일 가져오기도 '고급'.
@@ -242,7 +243,12 @@ export function HireDialog() {
   /** 첫 일을 이 직원에게 맡긴다 — 못 맡기면 알림으로 (직원은 이미 추가됐다) */
   const startFirstTask = async (staffId: string, name: string) => {
     const text = firstTask.trim()
-    if (!text) return showToast({ kind: 'ok', title: t('v3hire.toast.hired', { name }) })
+    if (!text) {
+      showToast({ kind: 'ok', title: t('v3hire.toast.hired', { name }) })
+      // 첫 일을 안 적었으면 그 직무의 업무 예시 3장 ('{이름}에게 첫 일을 시켜 보세요'). 예시 창에서 '직원 뽑고 맡기기'로 온 고용이면 그 창으로 돌아간다
+      if (!useExampleUi.getState().fill) openExampleGallery({ id: staffId, name, role: form.role.trim() })
+      return
+    }
     const firstLine = text.split('\n')[0].trim()
     const title = firstLine.length > TITLE_MAX ? `${firstLine.slice(0, TITLE_MAX)}…` : firstLine
     const detail = title === text ? '' : text

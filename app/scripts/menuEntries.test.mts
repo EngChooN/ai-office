@@ -22,6 +22,7 @@ test('고용 창을 바로 여는 곳은 직원·조직 화면(PC 머리·폰 �
     'features/Dashboard.tsx',
     'features/Onboarding.tsx',
     'features/Tutorial.tsx',
+    'features/examples/ExampleFillDialog.tsx', // 업무 예시 '직원 뽑고 맡기기' — 고용 창에 다녀와 그 직원에게 맡긴다 (v2-features 기획서 §1.6)
     'layout/PhoneShell.tsx',
     'mobile/preview/main.ts', // 폰 미리보기 개발 도구
   ])

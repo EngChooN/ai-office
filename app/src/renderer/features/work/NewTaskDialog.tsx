@@ -22,6 +22,7 @@ import { createThenStartManual, type CreatedCard } from './newTaskSend'
 import { Adv } from '../talkKit'
 import { clockLabel } from './parts'
 import { WorkDialog } from './WorkDialog'
+import { ExampleChips } from '../examples/ExampleCards'
 import { useHeld } from '@/lib/motion'
 
 const K = 'work:new:'
@@ -181,6 +182,8 @@ export function NewTaskDialog() {
           placeholder={t('wk.new.whatPh')}
         />
       </label>
+      {/* 업무 예시 칩 줄 — 폰은 입력칸 위 (기획서 §1.2 ②). 하위 업무 만들 때는 뺀다 */}
+      {!parent && <ExampleChips staffId={target?.assigneeId} className="phone:-order-1" />}
       <label className="flex flex-col gap-1.5">
         <span className={label}>{t('wk.new.who')}</span>
         <NativeSelect value={who} onChange={(e) => setWho(e.target.value)} className="w-full">

@@ -6,6 +6,7 @@ import { useMobileUi } from '../ui'
 import { showToast } from '@/lib/toast'
 import { useIslandUi } from '@/features/island/islandUi'
 import { openWorkCard } from '@/features/work/workUi'
+import { openExampleGallery } from '@/features/examples/exampleStore'
 
 const p = new URLSearchParams(location.search)
 // 첫 스냅샷이 들어온 뒤
@@ -47,6 +48,9 @@ setTimeout(() => {
   // decorate=1: 사무실 꾸미기 판 (inside=1과 함께) · newtask=1: 새 업무 창 (폰 섬 자리·탭바 가림 캡처용, 12-10)
   if (p.get('decorate') === '1') s.setDecorating(true)
   if (p.get('newtask') === '1') s.openNewTask()
+  // examples=all: 업무 예시 전체 보기 · examples=first: 고용 직후 '김기획에게 첫 일을 시켜 보세요' (2.0 새 기능 업무 예시 모음)
+  if (p.get('examples') === 'all') openExampleGallery()
+  if (p.get('examples') === 'first') openExampleGallery({ id: 's5', name: '김기획', role: '기획자' })
   markReady()
 }, 400)
 
