@@ -181,6 +181,7 @@ export default {
   'v3pay.plan.howTitle': { ko: '이 값은 어떻게 받나요', en: 'Where these values come from', ja: 'この値の取得方法', zh: '这些数值从哪里来' },
   'v3pay.saver.title': { ko: 'AI 아껴 쓰기 추천', en: 'Ways to use less AI', ja: 'AI節約のおすすめ', zh: 'AI 节省建议' },
   'v3pay.saver.model': { ko: '한 단계 가벼운 AI로 바꾸기', en: 'Switch to a lighter AI', ja: '一段軽いAIに変える', zh: '换成轻一级的 AI' },
+  'v3pay.saver.effort': { ko: '생각 깊이를 한 단계 낮추기', en: 'Lower thinking depth one step', ja: '考える深さを一段下げる', zh: '把思考深度调低一档' },
   'v3pay.saver.memory': { ko: '대화 기억을 보통으로 줄이기', en: 'Set conversation memory to Normal', ja: '会話の記憶を普通に減らす', zh: '把对话记忆减为普通' },
   'v3pay.saver.apply': { ko: '이렇게 바꾸기', en: 'Change it', ja: 'こう変える', zh: '这样更改' },
   'v3pay.saver.failed': { ko: '바꾸지 못했어요', en: "Couldn't change", ja: '変更できませんでした', zh: '未能更改' },

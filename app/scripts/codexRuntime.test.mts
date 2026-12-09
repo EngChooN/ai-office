@@ -4,7 +4,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { test } from 'node:test'
 import { approvalResponse, approvalSettings, approvalTool, commandText, endedBeforeFinal, isHelperThread, newCodexState, noteHelperUsage, totalUsage, pickModel, toolOfItem, translateNotification, tuningParams, modelDefaultEffort } from '../src/main/ai/codexEvents.ts'
-import { codexCostUsd, priceFor } from '../src/main/ai/codexPricing.ts'
+import { codexCostUsd, lightCodexModel, priceFor } from '../src/main/ai/codexPricing.ts'
 import { findCodexRollout, readCodexTail } from '../src/main/ai/codexSession.ts'
 
 const usage = (o: Partial<{ inputTokens: number; cachedInputTokens: number; cacheWriteInputTokens: number; outputTokens: number }>) => ({ inputTokens: 0, cachedInputTokens: 0, cacheWriteInputTokens: 0, outputTokens: 0, ...o })
@@ -220,4 +220,13 @@ test('도우미(하위 에이전트) 대화: 직원 대화가 아닌 알림을 �
   assert.deepEqual([totalUsage(st).inputTokens, totalUsage(st).outputTokens], [180, 18], '도우미 대화는 누적값이라 대화별 마지막 값만 더한다')
   const [r] = translateNotification('turn/completed', { turn: { status: 'completed', items: [] } }, st)
   assert.equal(r.type === 'result' && r.tokensIn, 180)
+})
+
+test('쉬운 일의 가벼운 GPT 모델: 목록 중 단가표로 가장 싼 모델, 지금 모델보다 쌀 때만 (단가 모르는 모델은 안 고름)', () => {
+  const list = ['gpt-6.1-terra', 'gpt-6.1-sol', 'gpt-6-luna', 'gpt-5.6-luna']
+  assert.equal(lightCodexModel(list, 'gpt-6.1-terra'), 'gpt-6-luna', '표에 없는 지금 모델은 중간 단가로 비교')
+  assert.equal(lightCodexModel(list, undefined), 'gpt-6-luna')
+  assert.equal(lightCodexModel(list, 'gpt-6-luna'), null, '이미 가장 싼 모델')
+  assert.equal(lightCodexModel(['gpt-6.1-terra', 'gpt-5.6-luna'], 'gpt-6-luna'), null, '지금 모델보다 비싸면 안 바꾼다')
+  assert.equal(lightCodexModel(['gpt-6.1-terra', 'gpt-6.1-sol'], 'gpt-6.1-terra'), null, '단가를 아는 모델이 없으면 안 바꾼다')
 })

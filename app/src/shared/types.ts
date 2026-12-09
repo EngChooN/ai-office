@@ -1269,6 +1269,8 @@ export interface HireInput {
   labIds?: string[]
   /** 대화 기억 길이 — 생략하면 보통 (토큰 절약 모드면 짧게) */
   memory?: MemoryLength
+  /** 생각 깊이 — 생략하면 기본 (토큰 절약 모드의 GPT 직원은 낮게) */
+  effort?: EffortLevel
 }
 
 export interface AgentTemplate {

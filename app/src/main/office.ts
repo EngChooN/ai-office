@@ -72,6 +72,7 @@ import {
   type RefDocTarget,
   type SecretaryState,
   SECRETARY_ID,
+  EFFORT_LEVELS,
   PLAN_WINDOW_LABEL,
   RETIRED_SETTINGS,
   type ChatApproval,
@@ -490,6 +491,7 @@ export class Office extends EventEmitter<{
       },
       isScreenCaptureOn: () => this.settings.isStaffCaptureOn,
       reportStyle: () => this.settings.reportStyle,
+      codexModels: () => lastProviderStatus()?.codex ?? null,
       browserBlocked: (id) => this.browserBlocked.has(id),
       // 일이 끝나도 공용 브라우저는 다른 직원이 기다릴 때만 놓는다 (안 그러면 끝날 때마다 창이 닫힌다)
       releaseBrowser: (id) => (this.browserLock.holder() === id && ![...this.browserBlocked].some((b) => b !== id) ? false : this.releaseBrowserFor(id)),
@@ -1115,7 +1117,7 @@ export class Office extends EventEmitter<{
     if (!isPractice && !isQuick && this.hasPracticeData()) this.tutorial.cleanup()
     // 토큰 절약 모드: 고용 창이 비워 보낸 값만 채운다 (연습 직원은 제외)
     const saver = isPractice ? {} : hireDefaults(this.settings.tokenSaverMode, input.provider ?? defaultProvider(lastProviderStatus()))
-    input = { ...input, model: input.model || (saver.model ?? 'default'), memory: input.memory ?? saver.memory }
+    input = { ...input, model: input.model || (saver.model ?? 'default'), memory: input.memory ?? saver.memory, effort: (EFFORT_LEVELS as readonly unknown[]).includes(input.effort) ? input.effort : saver.effort }
     const fit = fitEngineModel(input.provider ?? defaultProvider(lastProviderStatus()), input.model, lastProviderStatus()?.codex.models ?? [])
     input = { ...input, ...fit }
     const id = crypto.randomUUID()
@@ -1124,6 +1126,7 @@ export class Office extends EventEmitter<{
     const deskIndex = isQuick ? -1 : this.nextDesk()
     db.insertStaff(id, input, deskIndex, hiredAt, isPractice, isQuick)
     if (input.memory && input.memory !== 'normal') db.updateStaffRow(id, { memory: input.memory })
+    if (input.effort) db.updateStaffRow(id, { effort: input.effort })
     const staff: db.StoredStaff = {
       id,
       kind: 'hired',

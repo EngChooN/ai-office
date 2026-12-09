@@ -9,19 +9,26 @@ import { StatusMark } from '@/components/status-mark'
 import { useOffice } from '@/store'
 import { t } from '@shared/i18n'
 import { pickSavers, type Saver, type SaverAction } from '@shared/tokenSaving'
-import type { PayslipRow, Staff } from '@shared/types'
+import type { EffortChoice, PayslipRow, Staff } from '@shared/types'
 import { Face } from './today/parts'
 import { claudeModelName } from './modelOptions'
 
 const patchOf = (a: SaverAction, isUndo: boolean) => {
   const value = isUndo ? a.from : a.to
-  return a.kind === 'model' ? { model: value } : { memory: value as Staff['memory'] }
+  return a.kind === 'model' ? { model: value } : a.kind === 'effort' ? { effort: value as EffortChoice } : { memory: value as Staff['memory'] }
 }
 
+/** 바꾸기 전 직원 값 (목록 계산용) */
+const beforeOf = (a: SaverAction): Partial<Staff> => (a.kind === 'model' ? { model: a.from } : a.kind === 'effort' ? { effort: a.from } : { memory: a.from })
+
+/** 생각 깊이 이름 — 일하는 방식 카드와 같은 말 (보통·깊게) */
+const effortName = (e: EffortChoice) => t(e === 'default' ? 'v3tools.effort.normal' : e === 'high' ? 'v3tools.effort.deep' : `tuning.effort.${e}`)
+
 /** 무엇을 바꾸는지 (개발 용어 없이) */
-const titleOf = (a: SaverAction) => t(a.kind === 'model' ? 'v3pay.saver.model' : 'v3pay.saver.memory')
+const titleOf = (a: SaverAction) => t(a.kind === 'model' ? 'v3pay.saver.model' : a.kind === 'effort' ? 'v3pay.saver.effort' : 'v3pay.saver.memory')
 /** 바꾸면 무엇이 달라지는지 — 모델은 낮출 모델 이름을 변수로 (Fable → Opus가 Sonnet으로 안내되지 않게) */
-const hintOf = (a: SaverAction) => (a.kind === 'model' ? t('tokenSaver.hint.model', { to: claudeModelName(a.to) }) : t('tokenSaver.hint.memory'))
+const hintOf = (a: SaverAction) =>
+  a.kind === 'model' ? t('tokenSaver.hint.model', { to: claudeModelName(a.to) }) : a.kind === 'effort' ? t('tokenSaver.hint.effort', { to: effortName(a.to) }) : t('tokenSaver.hint.memory')
 
 /** 실패한 동작 — 다시 시도는 같은 동작을 한 번 더 */
 type Failed = 'apply' | 'undo'
@@ -43,7 +50,7 @@ export function TokenSaverTop3() {
   }, [monthCost])
 
   // 바꾼 직원은 바꾸기 전 값으로 계산해야 목록에서 빠지지 않는다
-  const asBefore = staff.map((s) => (changed[s.id] ? { ...s, ...patchOf(changed[s.id], true) } : s))
+  const asBefore = staff.map((s) => (changed[s.id] ? { ...s, ...beforeOf(changed[s.id]) } : s))
   const savers = pickSavers(rows, asBefore)
   if (savers.length === 0) return null
 

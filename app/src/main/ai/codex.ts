@@ -57,6 +57,8 @@ export class CodexRuntime implements AgentRuntime {
   private inbox: { text: string; attachments: Attachment[]; slash?: CodexSlash }[] = []
   private opts: RuntimeStartOpts | null = null
   private modelId: string | undefined
+  /** state.model을 고를 때 요청했던 모델 (undefined = Codex 기본) — 요청이 바뀌면 다시 고른다 */
+  private modelAsked: string | undefined
   private tuning: RuntimeTuning = { fast: false }
   /** 지금 모델의 기본 생각 깊이 ('기본'으로 되돌릴 때 명시해 보낸다) */
   private defaultEffort: string | undefined
@@ -261,6 +263,7 @@ export class CodexRuntime implements AgentRuntime {
 
   /** model/list에서 모델을 골라 항상 명시한다 (목록을 못 받으면 요청값 그대로, 없으면 Codex 기본) */
   private async resolveModel(wanted: string | undefined) {
+    this.modelAsked = wanted
     const r = await this.call('model/list', {})
     const data = (r.result as { data?: { id: string; isDefault?: boolean; hidden?: boolean; defaultReasoningEffort?: string }[] } | undefined)?.data
     const model = data?.length ? pickModel(data, wanted) : wanted
@@ -273,7 +276,8 @@ export class CodexRuntime implements AgentRuntime {
     const next = this.inbox.shift()!
     this.turnActive = true
     const gen = this.generation
-    const model = this.modelId && this.modelId !== this.state.model ? await this.resolveModel(this.modelId) : this.state.model
+    // 요청 모델이 바뀌었으면 다시 고른다 — 쉬운 일에 가벼운 모델로 갔다가 기본(undefined)으로 돌아올 때도
+    const model = this.modelId !== this.modelAsked ? await this.resolveModel(this.modelId) : this.state.model
     if (gen !== this.generation) return
     this.state.model = model
     const r = next.slash

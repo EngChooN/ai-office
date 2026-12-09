@@ -331,8 +331,8 @@ export function EquipmentTab({ staff, top }: { staff: Staff; top?: ReactNode }) 
               </label>
             </RuleRow>
           )}
-          {/* 가벼운 AI(Haiku) 자동 전환은 Claude 직원만 — GPT 직원에겐 효과가 없어 숨긴다 (hired.ts pickModel) */}
-          {staff.provider === 'claude' && (
+          {/* 가벼운 AI 자동 전환: Claude는 Haiku, GPT는 모델 목록에서 가장 싼 모델 (hired.ts pickModel) */}
+          {(
             <RuleRow title={t('policy.ai.title')} isChanged={eq.lightModelOff !== staff.equipment.lightModelOff}>
               <label className="flex min-h-10 items-center gap-2 text-xs phone:min-h-12 phone:text-base">
                 <input type="checkbox" className="size-4" checked={!eq.lightModelOff} onChange={(e) => setEq((x) => ({ ...x, lightModelOff: !e.target.checked }))} />

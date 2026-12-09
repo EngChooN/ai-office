@@ -28,6 +28,16 @@ const FALLBACK: Price = { input: 2, cachedInput: 0.2, output: 12 }
 
 export const priceFor = (model: string | undefined): Price => (model && PRICES[model]) || FALLBACK
 
+/**
+ * 쉬운 일에 쓸 가벼운 GPT 모델: 이 계정의 모델 목록 중 단가표에 있는 가장 싼 모델 — 지금 모델보다 쌀 때만 (아니면 null).
+ * 단가를 모르는 모델은 고르지 않는다 (지금 모델이 표에 없으면 중간 단가로 비교). 이름으로 추측하지 않는다
+ */
+export function lightCodexModel(models: readonly string[], current: string | undefined): string | null {
+  const weight = (p: Price) => p.input + p.output
+  const cheapest = models.filter((m) => PRICES[m]).sort((a, b) => weight(PRICES[a]) - weight(PRICES[b]))[0]
+  return cheapest && cheapest !== current && weight(PRICES[cheapest]) < weight(priceFor(current)) ? cheapest : null
+}
+
 /** inputTokens에는 캐시 읽기·쓰기가 포함돼 있다(input_tokens_details) — 읽기는 싼 단가, 쓰기는 입력 단가의 1.25배로 따로 센다 */
 export function codexCostUsd(model: string | undefined, u: CodexUsage) {
   const p = priceFor(model)

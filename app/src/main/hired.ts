@@ -21,6 +21,7 @@ import { computerPermissionNotice } from './computer'
 import { isNetworkError } from '../shared/networkError.ts'
 import { helperToolName, isHelperBarredTool, isHelpersOn } from '../shared/helpers.ts'
 import { countsAsStaff } from '../shared/quickChat.ts'
+import { lightCodexModel } from './ai/codexPricing'
 import { createRuntime, modelIdFor, type AgentRuntime, type RateLimitInfo, type RuntimeEvent, type RuntimeMcpServer, type ToolDecision } from './ai'
 import type { RuntimeTuning } from './ai/types'
 
@@ -98,6 +99,8 @@ export interface HiredHooks {
   isScreenCaptureOn(): boolean
   /** 설정의 '보고 말투' (없으면 쉬운 말) */
   reportStyle?(): ReportStyle | undefined
+  /** 마지막으로 확인한 GPT(Codex) 모델 목록·기본 모델 — 쉬운 일을 가벼운 모델로 돌릴 때 */
+  codexModels?(): { models: string[]; defaultModel: string } | null
   equippedMcp(staffId: string): Record<string, RuntimeMcpServer>
   /** 세션이 알려 준 /명령어 목록 (세션을 열 때·목록이 바뀔 때·미리 불러올 때). terminalOnly = 터미널 화면 전용 명령 이름 */
   commands(staffId: string, raw: RawCommand[], terminalOnly: string[]): void
@@ -171,8 +174,11 @@ class Worker {
 
   private pickModel(text: string): Staff['model'] {
     const s = this.staff
-    // 가벼운 일 → Haiku 전환은 Claude 직원만 (Codex 모델 고르기는 M3 모델 추천에서)
-    return s.provider !== 'claude' || s.equipment.lightModelOff || s.model === 'haiku' || !isLightTask(text) ? s.model : 'haiku'
+    if (s.equipment.lightModelOff || !isLightTask(text)) return s.model
+    // 가벼운 일 → Claude는 Haiku, GPT는 모델 목록에서 단가가 가장 싼 모델 (지금 모델보다 쌀 때만)
+    if (s.provider !== 'codex') return s.model === 'haiku' ? s.model : 'haiku'
+    const codex = this.hooks.codexModels?.()
+    return (codex && lightCodexModel(codex.models, s.model === 'default' ? codex.defaultModel || undefined : s.model)) ?? s.model
   }
 
   /** fresh: 업무 카드를 새로 받는 지시 — 이전 대화가 길지 않아도 새 대화로 시작하고 직전 보고만 넘긴다 */

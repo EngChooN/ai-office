@@ -211,3 +211,8 @@
 - 시험: `helpers.test.mts`(이벤트 고르기·시작/끝/정리·표시 기준·막는 도구·시간 표기).
 - GPT(Codex) 직원도 (2026-12-09, v2): Codex 0.164는 하위 에이전트(`features.multi_agent`)가 기본으로 켜져 있어 스위치를 두 엔진 모두에 보이고, 켜면 지시문 도구 이름만 `spawn_agent`로(`helperToolName`). 끄면 Claude와 같이 막지 않음. 시작·끝은 직원 대화의 `subAgentActivity` 항목(kind started/completed/interrupted, id=`agentThreadId`, 이름=`agentPath` 끝)으로 `codexHelperActivity`. Codex는 도우미 대화의 알림(답 글·턴 시작/끝·토큰)도 같은 연결로 보내므로 `threadId`가 직원 대화가 아니면(`isHelperThread`) 직원 이벤트로 넘기지 않음 — 전에는 도우미 답이 직원 답으로, 도우미 턴 끝이 직원 턴 끝으로 잡혔음(엔진 기본값이라 스위치와 상관없이 생기던 문제). 도우미 토큰은 대화별 누적값을 직원 것과 합쳐 결과에(`totalUsage`), 도우미가 부른 도구는 `onToolUse(fromHelper=true)`로 사무실 도구를 막고, 승인 없이 도는 도구를 막을 땐 그 도우미 턴만 끊음. `/review`는 직원 대화 번호로 돌아 영향 없음(실측). 시험 `codexHelpers.test.mts`(실제 알림 녹화 `fixtures/codex-subagents-0.164.json` 재생).
 - 빠르게 하기는 1.10.0부터 두 엔진 모두(Codex는 turn/start `serviceTier: 'priority'`, 0.164 모델 목록 전부 지원).
+
+## GPT 직원 엔진 차이 줄이기 (2026-12-09, v2)
+- 가벼운 AI 자동 전환: 쉬운 일(`isLightTask`)이면 Claude는 Haiku, GPT는 마지막 연결 확인의 모델 목록(`codexModels` 훅 = `lastProviderStatus().codex`) 중 단가표(`codexPricing` PRICES)로 가장 싼 모델(`lightCodexModel`) — 지금 모델(기본이면 `defaultModel`)보다 쌀 때만, 단가 모르는 모델은 안 고름(이름으로 추측 안 함). 장비 '쉬운 일은 가벼운 AI로' 끄기 칸을 두 엔진 모두에. Codex 런타임은 요청 모델이 바뀌면(`modelAsked`) 다시 골라 가벼운 모델 → 기본으로도 돌아옴.
+- 토큰 절약: GPT 직원은 모델 대신 생각 깊이 한 단계(`EFFORT_STEP_DOWN` 가장 깊게·매우 높게 → 깊게 → 보통, 보통 이하는 안 건드림, 기억보다 먼저) — Top 3 `{ kind: 'effort' }`, 절약 모드 새 직원은 생각 깊이 낮게 + 기억 짧게(`HireInput.effort`, 원격 hire 칸 허용·값 검사). 대표 결정.
+- 엔진 차이로 둠(대표 결정): 앱 밖 Codex 대화 데려오기·분신 만들기(보기 전용 유지). 그 밖의 차이 — Claude 설정 명령 vs Codex `/compact`·`/review`·`/goal`, GPT만 셸 인터넷 허용 — 는 엔진 고유 기능.
