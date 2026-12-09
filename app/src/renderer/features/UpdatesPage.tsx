@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react'
-import { ChevronDownIcon, ChevronUpIcon, DownloadIcon, RefreshCwIcon } from 'lucide-react'
+import { ChevronDownIcon, ChevronLeftIcon, ChevronUpIcon, DownloadIcon, RefreshCwIcon } from 'lucide-react'
 import { DuoIcon } from '@/components/duo-icon'
 import { Markdown } from '@/components/markdown'
 import { MoreToggle } from '@/components/more-toggle'
@@ -9,6 +9,7 @@ import { cn } from '@/lib/utils'
 import { APP_VERSION, releasesFor, type ChangeSection, type Release } from '@/lib/changelog'
 import { useLang } from '@/lib/i18n'
 import { notifiableVersion, updateActions, useUpdateStore } from '@/lib/update'
+import { useOffice } from '@/store'
 import { summaryItems } from '@shared/changelogParse'
 import type { DuoName } from '@shared/iconText'
 import { fmtDate, t, type TKey } from '@shared/i18n'
@@ -445,16 +446,23 @@ export function UpdatesPage() {
     }
   }
   const canCheck = updateActions.isAvailable
+  const setView = useOffice((s) => s.setView)
   return (
     <Page
       title={t('nav.updates')}
       description={t('updates.desc', { version: APP_VERSION })}
       actions={
-        canCheck && (
-          <Button variant="secondary" onClick={() => void handleCheck()} disabled={isBusy}>
-            <RefreshCwIcon className={isBusy ? 'animate-spin motion-reduce:animate-none' : undefined} /> {isBusy ? t('update.section.checking') : t('update.section.checkNow')}
+        <>
+          {/* 업데이트 소식은 설정 머리 '업데이트 소식' 버튼으로만 들어오므로(E5) 위쪽 탭 줄 대신 '← 설정'으로 돌아간다. 폰도 머리에 버튼이 있어 보인다 */}
+          <Button variant="outline" onClick={() => setView('settings')}>
+            <ChevronLeftIcon /> {t('navTab.settings')}
           </Button>
-        )
+          {canCheck && (
+            <Button variant="secondary" onClick={() => void handleCheck()} disabled={isBusy}>
+              <RefreshCwIcon className={isBusy ? 'animate-spin motion-reduce:animate-none' : undefined} /> {isBusy ? t('update.section.checking') : t('update.section.checkNow')}
+            </Button>
+          )}
+        </>
       }
     >
       <div className={cn('grid grid-cols-1 items-start gap-4', canCheck && '@min-[1024px]/page:grid-cols-[minmax(0,1fr)_300px] @min-[1024px]/page:gap-6')}>

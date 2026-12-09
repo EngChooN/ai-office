@@ -5,7 +5,6 @@ export default {
   'v3set.cat.advanced': { ko: '고급 설정', en: 'Advanced', ja: '詳細設定', zh: '高级设置' },
   'v3set.catNav': { ko: '설정 분류', en: 'Settings categories', ja: '設定の分類', zh: '设置分类' },
   'v3set.saved': { ko: '✓ 저장했어요 · {time}', en: '✓ Saved · {time}', ja: '✓ 保存しました · {time}', zh: '✓ 已保存 · {time}' },
-  'v3set.saveFailed': { ko: '! 저장하지 못했어요 · {reason}', en: "! Couldn't save · {reason}", ja: '! 保存できませんでした · {reason}', zh: '! 未能保存 · {reason}' },
   'v3set.savedAll': { ko: '✓ 모든 변경 저장됨', en: '✓ All changes saved', ja: '✓ すべての変更を保存済み', zh: '✓ 所有更改已保存' },
   'v3set.savedAllAt': { ko: '✓ 모든 변경 저장됨 · {time}', en: '✓ All changes saved · {time}', ja: '✓ すべての変更を保存済み · {time}', zh: '✓ 所有更改已保存 · {time}' },
   'v3set.savedAllFail': { ko: '! 저장하지 못한 설정 {n}건', en: "! {n} setting(s) couldn't be saved", ja: '! 保存できなかった設定 {n}件', zh: '! {n} 项设置未能保存' },

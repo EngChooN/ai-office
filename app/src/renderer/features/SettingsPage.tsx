@@ -38,7 +38,7 @@ import { notifiableVersion, updateActions, useUpdateStore } from '@/lib/update'
 import { PcOnlyState } from '@/components/pc-only-state'
 import { IS_REMOTE_SCREEN } from '@/shell'
 import { ConnectCards } from './connect/ConnectSection'
-import { FOLD_SECTIONS, SECTION_ID, SIMPLE_SECTIONS } from './settingsSections'
+import { FOLD_SECTIONS, SECTION_ID, SIMPLE_SECTIONS, simpleHiddenRows } from './settingsSections'
 import { openOfficeSettings } from '@/map/officeSettingsOpen'
 import { QuickApprovalToggle } from './QuickChat'
 import { InternalAiRow, PROVIDER_SECTION_ID, PROVIDERS, ProviderAccountRows, ProviderBadges, useProviders } from './ProviderCards'
@@ -325,7 +325,7 @@ function ConnectedServicesRow() {
 
 function ApprovalRulesFold() {
   return (
-    <FoldRow id="settings-approval-rules" icon={ic(ListChecksIcon, ORANGE)} label={t('rule.title')} desc={t('v3set.e.rules.desc')}>
+    <FoldRow id={SECTION_ID.approvalRules} icon={ic(ListChecksIcon, ORANGE)} label={t('rule.title')} desc={t('v3set.e.rules.desc')}>
       <div className="px-4 py-3">
         <Hint className="mb-2">{t('rule.desc')}</Hint>
         <ApprovalRulesList />
@@ -341,11 +341,11 @@ function CaptureRow() {
   // 화면 찍기 허용은 PC에서만 (PC가 휴대폰에서 온 값을 버린다)
   if (IS_REMOTE_SCREEN)
     return (
-      <SetRow icon={ic(CameraIcon, PINK)} label={t('v3set.e.capture.label')} desc={t('v3set.e.capture.desc')} after={more}>
+      <SetRow id={SECTION_ID.capture} icon={ic(CameraIcon, PINK)} label={t('v3set.e.capture.label')} desc={t('v3set.e.capture.desc')} after={more}>
         <PcOnlyState isOn={isStaffCaptureOn} />
       </SetRow>
     )
-  return <SwitchRow rowKey="isStaffCaptureOn" icon={ic(CameraIcon, PINK)} label={t('v3set.e.capture.label')} desc={t('v3set.e.capture.desc')} checked={isStaffCaptureOn} onChange={(v) => save('isStaffCaptureOn', { isStaffCaptureOn: v })} after={more} />
+  return <SwitchRow id={SECTION_ID.capture} rowKey="isStaffCaptureOn" icon={ic(CameraIcon, PINK)} label={t('v3set.e.capture.label')} desc={t('v3set.e.capture.desc')} checked={isStaffCaptureOn} onChange={(v) => save('isStaffCaptureOn', { isStaffCaptureOn: v })} after={more} />
 }
 
 function SaverRow() {
@@ -375,7 +375,7 @@ function QuickApprovalRow() {
   const save = useSaveSetting()
   if (IS_REMOTE_SCREEN) return null
   return (
-    <SetRow rowKey="quickApproval" icon={ic(ZapIcon, BLUE)} label={t('v3set.e.quick.label')} desc={t('quick.settings.desc')}>
+    <SetRow id={SECTION_ID.quickApproval} rowKey="quickApproval" icon={ic(ZapIcon, BLUE)} label={t('v3set.e.quick.label')} desc={t('quick.settings.desc')}>
       <QuickApprovalToggle value={quickApproval ?? 'ask'} onChange={(v) => save('quickApproval', { quickApproval: v })} />
     </SetRow>
   )
@@ -650,6 +650,20 @@ function UpdatesButton() {
 
 // ── 두 보기 ──
 
+const HIDDEN_ROW_ICONS: Record<string, RowIconDef> = { [SECTION_ID.approvalRules]: ic(ListChecksIcon, ORANGE), [SECTION_ID.capture]: ic(CameraIcon, PINK), [SECTION_ID.quickApproval]: ic(ZapIcon, BLUE) }
+
+/** '간단히'에서 빠진 설정: 이름·한 줄 설명만 남기고, 누르면 '모두 보기'의 그 칸으로 (C5 — settingsSections SIMPLE_HIDDEN_ROWS) */
+function HiddenSettingsRows() {
+  return simpleHiddenRows(IS_REMOTE_SCREEN).map((r) => (
+    <SetRow key={r.id} icon={HIDDEN_ROW_ICONS[r.id]} label={t(r.label)} desc={t(r.desc)}>
+      <Button size="sm" variant="ghost" className="text-muted-foreground" onClick={() => requestSettingsSection(r.id)}>
+        {t('uxd.settings.hidden.open')}
+        <ChevronRightIcon aria-hidden />
+      </Button>
+    </SetRow>
+  ))
+}
+
 function SimpleList({ onShowAll }: { onShowAll: () => void }) {
   const isWorkMode = useOffice((s) => s.settings.isWorkMode)
   return (
@@ -659,6 +673,7 @@ function SimpleList({ onShowAll }: { onShowAll: () => void }) {
         <ProvidersFold />
         <ReportStyleRow />
         <AutoApproveFold />
+        <HiddenSettingsRows />
       </SetGroup>
       <SetGroup title={IS_REMOTE_SCREEN ? t('v3set.e.group.connect') : t('v3set.e.group.computerPhone')}>
         {!IS_REMOTE_SCREEN && (

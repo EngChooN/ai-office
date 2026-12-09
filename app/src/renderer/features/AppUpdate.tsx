@@ -8,6 +8,7 @@ import { notifiableVersion, updateActions, useUpdateStore } from '@/lib/update'
 import { useHeld } from '@/lib/motion'
 import { useOffice } from '@/store'
 import { fmtDate, t } from '@shared/i18n'
+import { isShownWorking } from '@shared/delegation'
 import type { InstallStatus } from '@shared/updateCheck'
 import { useIsWhatsNewOpen } from './WhatsNew'
 import { FailBox } from './today/parts'
@@ -157,7 +158,7 @@ function useIsRemoteOn(isOpen: boolean) {
 
 export function InstallConfirm({ version, open, onOpenChange }: { version: string; open: boolean; onOpenChange: (open: boolean) => void }) {
   const isWinZip = useUpdateStore((s) => s.status?.isWinZip)
-  const working = useOffice((s) => s.staff.filter((m) => m.status === 'working').length)
+  const working = useOffice((s) => s.staff.filter(isShownWorking).length)
   const isRemoteOn = useIsRemoteOn(open)
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>

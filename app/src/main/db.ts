@@ -1288,6 +1288,15 @@ export function saveCustomMcpRaw(json: string) {
   run("INSERT INTO setting (key, value) VALUES ('customMcp', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value", json)
 }
 
+/** 풀 수 없게 된 암호화 목록의 원본 백업 — 보관함이 복구되면 되살릴 수 있게 덮어쓰기 전에 한 번 둔다 (이미 있으면 덮지 않는다) */
+export function loadCustomMcpBackup(): string | null {
+  return get<{ value: string }>("SELECT value FROM setting WHERE key = 'customMcp.undecryptable'")?.value || null
+}
+
+export function saveCustomMcpBackup(raw: string) {
+  run("INSERT INTO setting (key, value) VALUES ('customMcp.undecryptable', ?) ON CONFLICT(key) DO NOTHING", raw)
+}
+
 /** 업데이트 알림에서 [나중에]로 건너뛴 버전 (없으면 null) */
 export function loadSkippedUpdate(): string | null {
   return get<{ value: string }>("SELECT value FROM setting WHERE key = 'skippedUpdate'")?.value || null

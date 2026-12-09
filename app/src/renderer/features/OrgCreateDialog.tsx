@@ -19,6 +19,7 @@ import { TEAM_COLORS, type Staff, type Team } from '@shared/types'
 import { shortPath } from './status'
 import { Face, FailBox, ImpactTable, StatusBadge } from './today/parts'
 import { addToTeam, blockedReason, errorText, freeNameExamples, nextColor, sameNameTeam, TEAM_DESC_MAX, type OrgGroup } from './orgGroup'
+import { ErrorDetail } from './ErrorDetail'
 
 type Kind = OrgGroup['kind']
 const STEPS: TKey[] = ['v3org.create.step.name', 'v3org.create.step.people', 'v3org.create.step.check']
@@ -242,7 +243,8 @@ export function OrgCreateDialog({ open = true, initialKind, onClose, onCreated, 
           <div className="flex flex-col gap-3">
             {fail && (
               <FailBox title={t(kind === 'team' ? 'v3org.create.failTeam' : 'v3org.create.failProject')}>
-                {fail.kind === 'name' ? t('v3org.create.failNameDesc', { name: fail.name }) : t('v3org.create.failOtherDesc', { reason: fail.reason || t('v3org.create.failUnknown') })}
+                {fail.kind === 'name' ? t('v3org.create.failNameDesc', { name: fail.name }) : t('v3org.create.failOtherDesc')}
+                {fail.kind !== 'name' && <ErrorDetail raw={fail.reason || t('v3org.create.failUnknown')} />}
               </FailBox>
             )}
             {(taken || isNameOpen) && nameField}

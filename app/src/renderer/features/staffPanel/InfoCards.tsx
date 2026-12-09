@@ -15,11 +15,14 @@ import { EquipCard } from '../EquipmentTab'
 import { RefDocsEditor } from '../RefDocsEditor'
 import { Avatar } from '../StaffCard'
 import { useProviders } from '../ProviderCards'
-import { claudeModelName, CLAUDE_MODEL_ROWS, usageDotsText } from '../modelOptions'
+import { aliasOf, claudeModelName, CLAUDE_MODEL_ROWS, recommendedModelFor, usageDotsText } from '../modelOptions'
+import { Chip } from '@/components/ui/chip'
+import { addGuideLine, GUIDE_CHIPS } from '@shared/hireGuide'
 import { folderName, formatCost, formatTokens, shortPath } from '../status'
 import { usageLevel } from '../QuickChat'
 import { mergeRefDocs, REF_DOCS_TOTAL } from '@shared/refDocs'
 import { fmtDate, t } from '@shared/i18n'
+import { roleLabel } from '@shared/roleLabel'
 import { IS_REMOTE_SCREEN } from '@/shell'
 import { PcOnlyState } from '@/components/pc-only-state'
 import { ApprovalStatusChips } from '../AutoApprove'
@@ -28,7 +31,11 @@ import { LookDialog } from './PanelMenu'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 
 /** 기본 모델만 번역하고 모델 이름은 그대로 */
-const modelLabel = (model: Staff['model']) => (model === 'default' ? t('staffPanel.model.default') : claudeModelName(model))
+const modelLabel = (model: Staff['model'], isCodex = false) => {
+  if (model === 'default') return t('staffPanel.model.default')
+  const alias = aliasOf(model, isCodex)
+  return alias ? `${claudeModelName(model)} · ${alias}` : claudeModelName(model)
+}
 
 /** 프로필의 모델 고르기 — Codex 직원은 Codex가 알려 준 모델 목록 (고른 모델이 목록에 없어도 남겨 둔다) */
 export function ModelSelect({ staff }: { staff: Staff }) {
@@ -42,7 +49,7 @@ export function ModelSelect({ staff }: { staff: Staff }) {
       <NativeSelect value={staff.model} onChange={onChange}>
         {CLAUDE_MODEL_ROWS.map((r) => (
           <Fragment key={r.value}>
-            <option value={r.value}>{r.dots ? `${modelLabel(r.value)}  ${usageDotsText(r.dots)}` : modelLabel(r.value)}</option>
+            <option value={r.value}>{r.dots ? `${modelLabel(r.value)}${recommendedModelFor(staff.role) === r.value ? ` (${t('model.recommend', { role: roleLabel(staff.role) })})` : ''}  ${usageDotsText(r.dots)}` : modelLabel(r.value)}</option>
             {r.value === 'default' && <hr />}
           </Fragment>
         ))}
@@ -54,7 +61,7 @@ export function ModelSelect({ staff }: { staff: Staff }) {
     <NativeSelect value={staff.model} onChange={onChange}>
       {options.map((m) => (
         <option key={m} value={m}>
-          {modelLabel(m)}
+          {modelLabel(m, true)}
         </option>
       ))}
     </NativeSelect>
@@ -146,6 +153,13 @@ function InstructionsCard({ staff }: { staff: Staff }) {
       {isEditing ? (
         <div className="flex flex-col gap-2 text-sm leading-[22px] phone:text-base phone:leading-6">
           <Textarea value={text} onChange={(e) => setText(e.target.value)} rows={6} className="text-sm phone:text-base" aria-label={t('staffPanel.profile.card.instructions')} />
+          <div className="flex flex-wrap gap-2">
+            {GUIDE_CHIPS.map((k) => (
+              <Chip key={k} onClick={() => setText(addGuideLine(text, t(k)))}>
+                {t(k)}
+              </Chip>
+            ))}
+          </div>
           <span className="text-muted-foreground text-xs phone:text-base">{t('staffPanel.instructions.restartNote')}</span>
           <div className="flex justify-end gap-1.5">
             <Button size="sm" variant="outline" onClick={() => setEditing(null)}>
@@ -186,6 +200,17 @@ export function Profile({ staff, usage }: { staff: Staff; usage: DailyRecord | n
   const todayTokens = usage ? usage.tokensIn + usage.tokensOut : 0
   return (
     <section data-split-rest className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-4">
+      {/* 승인 방식 한 줄 요약 — 고용 때 정한 방식과 회사 전체 자동결재 상태를 늘 보이게 (여기서 바꾸는 칸은 아님) */}
+      {staff.kind === 'hired' && (
+        <section className={cn(PANE, 'gap-1')}>
+          <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5 text-sm phone:text-base">
+            <b>{t('hire.approval')}</b>
+            <span className="font-medium">{t(staff.approvalMode === 'acceptEdits' ? 'hire.approval.acceptEdits' : 'hire.approval.ask')}</span>
+            <ApprovalStatusChips />
+          </div>
+          <span className="text-muted-foreground text-xs phone:text-base">{t('staffPanel.profile.approvalNote')}</span>
+        </section>
+      )}
       <div className="grid min-w-0 gap-3 @min-[720px]/panel:grid-cols-2 @min-[720px]/panel:items-start">
         <div className="flex min-w-0 flex-col gap-3">
           <section className={PANE}>
@@ -252,24 +277,12 @@ export function Profile({ staff, usage }: { staff: Staff; usage: DailyRecord | n
           </Button>
         </div>
       </EquipCard>
-      {/* 일하는 AI(엔진)·승인 방식은 처음 쓰는 사람에게 필요 없는 말이라 고급 안에. 쓸 AI 종류·생각 깊이는 정보 › 도구 '일하는 방식' */}
-      <AdvDetails note={t('v3tools.intro.adv')}>
+      {/* 일하는 AI(엔진)는 처음 쓰는 사람에게 필요 없는 말이라 고급 안에. 승인 방식은 맨 위 한 줄로 꺼냈다. 쓸 AI 종류·생각 깊이는 정보 › 도구 '일하는 방식' */}
+      <AdvDetails note={t('staffEase.adv.ai')}>
         <label className="flex flex-col gap-1 text-xs phone:text-base">
           <span className="text-muted-foreground">{t('staffPanel.profile.engine')}</span>
           <EngineSelect staff={staff} />
         </label>
-        {/* 결재 방식은 고용 때 정해져 표시만 — 이 직원 설정과 회사 전체 자동결재를 다른 줄로 나눠 무엇이 무엇인지 보이게 */}
-        {staff.kind === 'hired' && (
-          <div className="flex flex-col gap-1 text-xs phone:text-base">
-            <span className="text-muted-foreground">{t('hire.approval')}</span>
-            <span className="font-medium">{t(staff.approvalMode === 'acceptEdits' ? 'hire.approval.acceptEdits' : 'hire.approval.ask')}</span>
-            <span className="text-muted-foreground">{t('staffPanel.profile.approvalNote')}</span>
-            <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-              <span className="text-muted-foreground">{t('approvalStatus.company')}</span>
-              <ApprovalStatusChips />
-            </div>
-          </div>
-        )}
       </AdvDetails>
       {/* 맨 아래: 오늘 AI 사용량 — 토큰 수는 자세히 안에 (토큰은 처음 쓰는 사람이 모르는 말) */}
       <section className={cn(PANE, 'gap-1')}>

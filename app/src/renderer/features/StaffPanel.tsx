@@ -12,6 +12,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { cn } from '@/lib/utils'
 import { keepNewer, useDraft } from '@/lib/drafts'
 import { showToast } from '@/lib/toast'
+import { ErrorDetail } from './ErrorDetail'
 import { useShallow } from 'zustand/react/shallow'
 import { handleComposerKey } from '@/lib/composerKeys'
 import { ComposerHintLine, CopyMenuBubble, keyHintProps } from './talkKit'
@@ -253,7 +254,14 @@ const LogItem = memo(function LogItem({ entry: l, name, avatar, teamId, isContin
       <span className="w-[3.2em] shrink-0 tabular-nums">{time}</span>
       <span className={cn('shrink-0 font-semibold', LOG_COLOR[l.type])}>{t(LOG_LABEL[l.type])}</span>
       <span className={cn('selectable min-w-0 flex-1 break-words whitespace-pre-wrap', l.type === 'error' && 'text-status-error')}>
-        <IconText text={trOr(l.textI18n, l.text)} size={13} isLeadingOnly />
+        {l.type === 'error' ? (
+          <>
+            {t('staffPanel.log.errorEasy')}
+            <ErrorDetail raw={trOr(l.textI18n, l.text)} />
+          </>
+        ) : (
+          <IconText text={trOr(l.textI18n, l.text)} size={13} isLeadingOnly />
+        )}
       </span>
     </div>
   )

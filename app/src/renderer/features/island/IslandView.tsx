@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useMemo, useRef, useState, type K
 import { CheckIcon, ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon, ChevronUpIcon, ExternalLinkIcon, GaugeIcon, LockIcon, MessageCircleIcon, PauseIcon, RotateCwIcon, Undo2Icon, XIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { getLang, t } from '@shared/i18n'
+import { isShownWorking } from '@shared/delegation'
 import { approvalHeadline } from '@shared/approvalEffect'
 import { formatElapsed } from '@shared/dashboard'
 import { clampPage, isPhonePillShown, isRiskyApproval, islandAlerts, lineAlert, lineMore, pillCounts, sortAlerts, topPlanUsage, usageLevelOf, type IslandAlert } from '@shared/island'
@@ -72,7 +73,7 @@ function useIslandData() {
     const reviews = tasks.filter((tk) => tk.status === 'review').sort((a, b) => b.updatedAt - a.updatedAt)
     const alerts = sortAlerts(islandAlerts({ staff, planUsage, doneTasks: reviews }))
     const people = staff.filter((s) => !s.isQuick && s.status !== 'offline').sort((a, b) => rowOrder(a) - rowOrder(b))
-    const working = staff.filter((s) => s.status === 'working').length
+    const working = staff.filter(isShownWorking).length
     return { staff, tasks, reviews, alerts, people, working, usage: topPlanUsage(planUsage) }
   }, [staff, tasks, planUsage])
 }

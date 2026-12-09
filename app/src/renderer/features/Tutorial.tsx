@@ -69,7 +69,7 @@ export function TutorialPicker({ isOpen, onClose }: { isOpen: boolean; onClose: 
   }
   const skip = () => {
     onClose()
-    setView('map')
+    setView('dashboard')
     setHireOpen(true)
   }
   const options: { id: TutorialScenario | 'skip'; icon: React.ReactNode; title: TKey; desc: TKey; onClick: () => void }[] = [
@@ -142,12 +142,14 @@ export function TutorialGuide() {
     if (step && tutorialView) void window.office.tutorialAct({ type: 'view', view: tutorialView })
   }, [step, tutorialView])
 
-  // 단계에 들어올 때 보여 줄 화면: 사무실(팀원 작업 — 연습 첫 단계는 오늘의 업무에 머문다) · 단체방(지시 — 문장을 미리 채움 · 결과 보고). 회의 시작 단계는 주제·참석자를 미리 채운다
+  // 단계에 들어올 때 보여 줄 화면: 직원·조직(첫 '직원 추가' 단계 — 머리 버튼 data-tour=hire가 직원 추가의 한 입구, 12-09 B4) · 사무실(팀원 작업) ·
+  // 단체방(지시 — 문장을 미리 채움 · 결과 보고). 연습을 시작한 화면(오늘의 업무)에는 그 밖의 단계에서 머문다. 회의 시작 단계는 주제·참석자를 미리 채운다
   const cast = running ? tut.cast : null
   const chatRoom = running ? tut.chatRoom : null
   useEffect(() => {
     if (!step) return
     const s = useOffice.getState()
+    if (step === 'p1') s.setView('dashboard')
     if (step === 'a5wait') s.setView('map')
     if (step === 'p2' && cast) {
       s.openChatRoom(null)
@@ -265,7 +267,7 @@ export function TutorialDone() {
   const end = () => void window.office.tutorialAct({ type: 'end' })
   const goReal = () => {
     end()
-    setView('map')
+    setView('dashboard')
     setHireOpen(true)
   }
   return (

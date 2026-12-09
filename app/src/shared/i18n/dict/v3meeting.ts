@@ -247,7 +247,6 @@ export default {
   'v3sched.fail.title': { ko: '! {time} 예약을 보내지 못했어요', en: "! Couldn't send the {time} schedule", ja: '! {time}の予約を送れませんでした', zh: '! 未能发送 {time} 的预约' },
   'v3sched.fail.skippedTitle': { ko: '! {time} 예약을 건너뛰었어요', en: '! Skipped the {time} schedule', ja: '! {time}の予約をスキップしました', zh: '! 已跳过 {time} 的预约' },
   'v3sched.fail.desc': { ko: '지금 다시 시도하면 바로 보내요. 다음 예약({next})은 그대로예요.', en: 'Try again to send it now. The next run ({next}) stays as is.', ja: 'いま再試行するとすぐ送ります。次の予約（{next}）はそのままです。', zh: '现在重试会立即发送。下次预约（{next}）不变。' },
-  'v3sched.fail.detail': { ko: '자세히: {detail}', en: 'Details: {detail}', ja: '詳しく: {detail}', zh: '详细: {detail}' },
   'v3sched.result.running': { ko: '▶ 실행 중', en: '▶ Running', ja: '▶ 実行中', zh: '▶ 执行中' },
   'v3sched.result.done': { ko: '✓ 끝남', en: '✓ Done', ja: '✓ 完了', zh: '✓ 完成' },
   'v3sched.result.failed': { ko: '! 실패', en: '! Failed', ja: '! 失敗', zh: '! 失败' },

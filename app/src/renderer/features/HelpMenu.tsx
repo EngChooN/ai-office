@@ -1,8 +1,9 @@
 // ? 도움말(폰 더보기 시트 · PC 왼쪽 메뉴판 아래): 지금 화면 설명 · 연습(AI 사용량 없음) · 화면 둘러보기 · 처음 힌트 다시 보기 · 처음 안내 다시 보기 (handoff onboarding-shorten ②)
+//  · 단축키(PC만, 12-09 C7) · 지원 — 의견·후원 (메뉴판 맨 아래 링크에서 옮김, 12-09 E3)
 // 모양은 시안 dlg-system · help: PC 오른쪽 서랍 340, 폰 아래 시트(손잡이 · 위 모서리 --r-card · 글자 16 · 줄 48)
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { CheckIcon, ChevronRightIcon, HeartIcon, HelpCircleIcon, MessageSquareIcon, XIcon } from 'lucide-react'
+import { CheckIcon, ChevronDownIcon, ChevronRightIcon, HeartIcon, HelpCircleIcon, MessageSquareIcon, XIcon } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
@@ -12,7 +13,8 @@ import { useOffice, useWorkMode } from '@/store'
 import { hasDoneFirstTask } from '@/lib/firstTaskDone'
 import { useTallSheet } from '@/components/use-tall-sheet'
 import type { TutorialScenario } from '@shared/tutorial'
-import { t } from '@shared/i18n'
+import { t, type TKey } from '@shared/i18n'
+import { IS_WINDOWS, MOD_KEY } from '@/lib/platform'
 import { DuoIcon, IconText } from '@/components/duo-icon'
 import { moreTourCount, screenHelp } from './CoachTour'
 import { menuTitle } from './nav'
@@ -22,6 +24,14 @@ import { openDonate } from './DonateButton'
 
 const PRACTICE_MINUTES = 1
 const NO_COMPLETED: TutorialScenario[] = []
+
+/** 맥 ⌘K · 윈도우 Ctrl+K */
+const withMod = (key: string) => (IS_WINDOWS ? `${MOD_KEY}+${key}` : `${MOD_KEY}${key}`)
+/** 도움말 '단축키'에 펼치는 목록 — 실제로 처리하는 키만 둔다 (⌘K: App.tsx, ⌘F: ChatExtras useFindShortcut, scripts/helpShortcuts.test.mts가 확인) */
+export const SHORTCUTS: readonly { keys: string; labelKey: TKey }[] = [
+  { keys: withMod('K'), labelKey: 'helpMenu.shortcut.quickSecretary' },
+  { keys: withMod('F'), labelKey: 'helpMenu.shortcut.chatSearch' },
+]
 
 /** 도움말 여는 버튼 + 서랍 (PC는 오른쪽, 폰은 아래에서 올라오는 시트). 12-07 대표: '?'만 있는 동그라미는 눈에 안 띄어 글자를 같이 둔다
  *  - row: PC 메뉴판 아래 묶음 첫 줄 '? 도움말' (다른 메뉴 항목과 같은 모양)
@@ -98,6 +108,7 @@ function HelpDrawerBody({ state, onClose, onFeedback }: { state: 'open' | 'close
   }
   const practice = (scenario: TutorialScenario) => run(() => void window.office.tutorialStart(scenario))
   const isTried = (scenario: TutorialScenario) => completed.includes(scenario) || (scenario === 'task' && hasDoneFirstTask())
+  const [isShortcutsOpen, setIsShortcutsOpen] = useState(false)
   const resetHints = run(() => {
     void window.office.updateSettings({ seenHints: [], isHintsOff: false })
     showToast(t('helpMenu.hintsResetToast'))
@@ -192,6 +203,26 @@ function HelpDrawerBody({ state, onClose, onFeedback }: { state: 'open' | 'close
               </span>
               <ChevronRightIcon aria-hidden className="text-muted-foreground size-4 shrink-0" />
             </button>
+          )}
+          {/* 단축키 — 눌러서 펼친다. 폰 배치는 키보드 단축키가 없어 숨긴다 (App도 폰에선 ⌘K를 받지 않는다) */}
+          <button type="button" className={cn(row, 'phone:hidden')} onClick={() => setIsShortcutsOpen((v) => !v)} aria-expanded={isShortcutsOpen} aria-controls="help-shortcuts">
+            <span className={icon} aria-hidden>⌘</span>
+            <span className="min-w-0 flex-1">
+              <b className="block font-semibold">{t('helpMenu.shortcuts')}</b>
+            </span>
+            <ChevronDownIcon aria-hidden className={cn('text-muted-foreground size-4 shrink-0 transition-transform motion-reduce:transition-none', isShortcutsOpen && 'rotate-180')} />
+          </button>
+          {isShortcutsOpen && (
+            <dl id="help-shortcuts" className="phone:hidden m-0 flex flex-col gap-1.5 py-1 pr-2.5 pl-[54px]">
+              {SHORTCUTS.map((s) => (
+                <div key={s.keys} className="flex items-center gap-2 text-[13px] leading-5">
+                  <dt className="shrink-0">
+                    <kbd className="rounded-md bg-(--fill) px-1.5 py-0.5 font-sans text-xs font-semibold">{s.keys}</kbd>
+                  </dt>
+                  <dd className="text-muted-foreground m-0 min-w-0">{t(s.labelKey)}</dd>
+                </div>
+              ))}
+            </dl>
           )}
         </div>
         {/* 의견·후원 (대표 결정 12-06: 설정 › 앱 정보 밖으로도, 휴대폰·원격 화면에도) */}

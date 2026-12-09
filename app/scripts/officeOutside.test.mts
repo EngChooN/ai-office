@@ -12,10 +12,10 @@ test('지도 위 데모데이 지금 열기 버튼은 없다', () => {
   assert.ok(!read('renderer/features/DemoStage.tsx').includes('DemoDayNowButton'))
 })
 
-test('폰은 사무실 머리 버튼 줄(직원 목록·새 직원)을 숨기고, PC는 그대로 둔다', () => {
+test('폰은 사무실 머리 버튼 줄(직원 목록)을 숨기고, PC는 그대로 둔다 — 새 직원은 직원·조직 머리 한 곳(12-09 B4)', () => {
   const map = read('renderer/map/OfficeMap.tsx')
   assert.match(map, /<Page title=\{t\('v3office\.title'\)\}[^>]*actions=\{actions\}[^>]*isPhoneHeadHidden/)
-  assert.ok(map.includes("t('v3office.toStaffList')") && map.includes("t('v3office.newStaff')"))
+  assert.ok(map.includes("t('v3office.toStaffList')") && !map.includes("t('v3office.newStaff')"))
 })
 
 test('폰에도 직원 목록·새 직원으로 가는 길이 남아 있다', () => {

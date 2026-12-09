@@ -95,7 +95,7 @@ export default {
   'provider.codex.ready': { ko: 'GPT(Codex) 직원을 추가할 수 있어요.', en: 'You can add GPT (Codex) staff.', ja: 'GPT（Codex）スタッフを追加できます。', zh: '可以添加 GPT（Codex）员工。' },
   'provider.codex.login': { ko: 'GPT(Codex) 계정(ChatGPT)으로 로그인', en: 'Sign in with your GPT (Codex) account (ChatGPT)', ja: 'GPT（Codex）アカウント（ChatGPT）でログイン', zh: '使用 GPT（Codex）账号（ChatGPT）登录' },
   'provider.codex.loginWaiting': { ko: '브라우저에서 로그인해 주세요…', en: 'Finish signing in in your browser…', ja: 'ブラウザでログインしてください…', zh: '请在浏览器中完成登录…' },
-  'provider.codex.loginFailed': { ko: '로그인하지 못했어요: {error}', en: "Couldn't sign in: {error}", ja: 'ログインできませんでした: {error}', zh: '登录失败：{error}' },
+  'provider.codex.loginFailed': { ko: '로그인하지 못했어요.', en: "Couldn't sign in.", ja: 'ログインできませんでした。', zh: '登录失败。' },
   'provider.banner.text': {
     ko: 'GPT(Codex) 직원도 추가할 수 있어요. 설정에서 GPT(Codex)를 연결해 보세요.',
     en: 'You can add GPT (Codex) staff too. Connect GPT (Codex) in Settings.',

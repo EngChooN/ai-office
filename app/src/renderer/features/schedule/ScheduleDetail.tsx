@@ -19,6 +19,7 @@ import { ConfirmButton, DetailFrame, DoneBox, DSec, FailBox, fmtDur, hhmm, Loadi
 import { openWorkCard } from '../work/workUi'
 import { daysText, fmtNext, fmtPast, isRunFailed, nextAt, reasonText, RESULT_LABEL, runTone, WEEKDAY_KEYS } from './scheduleView'
 import { runList } from '@shared/scheduleRuns'
+import { ErrorDetail } from '../ErrorDetail'
 
 type Draft = Omit<Schedule, 'lastRunDate' | 'lastRun'>
 const WORKDAYS = [1, 2, 3, 4, 5]
@@ -289,7 +290,7 @@ export function ScheduleDetail({
           {isFailed && last && (
             <FailBox title={t(last.result === 'skipped' ? 'v3sched.fail.skippedTitle' : 'v3sched.fail.title', { time: hhmm(last.startedAt) })}>
               {reasonText(last)} {t('v3sched.fail.desc', { next: next ? fmtNext(next, now) : t('v3sched.meta.noNext') })}
-              {last.detail && <div className="text-muted-foreground mt-1 [overflow-wrap:anywhere]">{t('v3sched.fail.detail', { detail: last.detail })}</div>}
+              <ErrorDetail raw={last.detail} className="mt-1" />
             </FailBox>
           )}
           {!sc && (

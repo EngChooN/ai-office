@@ -2,7 +2,7 @@
 // 목록: 처리 대기(내가 할 일) → 작성하던 업무 지시(이어서 하기) → 진행 중(AI가 하는 일). 오른쪽(넓은 PC): 사무실 숫자 · 최근 결과.
 // 상세: 고른 줄(처리 대기는 결재함과 같은 상세 부품). 폰은 목록 1칸, 상세는 새 화면(뒤로 '오늘').
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { AlertCircleIcon, CheckIcon, CircleMinusIcon, CoffeeIcon, HourglassIcon, PlayIcon, PlusIcon, RotateCcwIcon, SearchIcon, SendIcon, UserPlusIcon } from 'lucide-react'
+import { AlertCircleIcon, CheckIcon, CircleMinusIcon, CoffeeIcon, HourglassIcon, PlayIcon, PlusIcon, RotateCcwIcon, SearchIcon, SendIcon, UsersIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { FilterSelect } from '@/components/ui/filter-pill'
 import { Input } from '@/components/ui/input'
@@ -567,8 +567,9 @@ function TryTask({ staff, title = t('today.try.title') }: { staff: Staff[]; titl
               <>
                 <p className="text-muted-foreground phone:text-base m-0 text-sm">{t('today.try.noStaff')}</p>
                 <div>
-                  <Button onClick={() => useOffice.getState().setHireOpen(true)}>
-                    <UserPlusIcon /> {t('today.try.hire')}
+                  {/* 직원 추가 입구는 직원·조직 머리 한 곳 (12-09 B4) — 그 화면으로 보낸다 */}
+                  <Button onClick={() => useOffice.getState().setView('dashboard')}>
+                    <UsersIcon /> {t('shell.goHire')}
                   </Button>
                 </div>
               </>

@@ -14,13 +14,17 @@ import { cn } from '@/lib/utils'
 import { clearDraft, readDraft, writeDraft } from '@/lib/drafts'
 import { useOffice } from '@/store'
 import { IS_REMOTE_SCREEN } from '@/shell'
-import { isDirty, manualProblems, type ManualField } from '@shared/manualForm'
+import { isDirty, loopChoices, manualProblems, type ManualField } from '@shared/manualForm'
+import { hasNonLatin } from '@shared/manualName'
+import { exampleBody, exampleSteps } from '@shared/manualTemplates'
+import { askConfirm } from './settingsKit'
 import type { Manual, ManualInput, ManualKind, ProcessStep } from '@shared/types'
 import { t, type TKey } from '@shared/i18n'
 import { shortPath } from './status'
 import { WorkDialog } from './work/WorkDialog'
 import { Adv, Banner, FailBox, hhmm, StatusBadge } from './today/parts'
 import { CheckRow, errorText, SavedState } from './knowhow/parts'
+import { ErrorDetail } from './ErrorDetail'
 
 export const KIND_LABEL: Record<ManualKind, TKey> = { personal: 'manuals.kind.personal', process: 'manuals.kind.process' }
 const DEFAULT_MAX_LOOPS = 2
@@ -173,6 +177,20 @@ export function ManualEditor({ open = true, initial, previousPath, projectDirs, 
     setLines(next)
   }
   const title = form.title?.trim() || t(KIND_LABEL[form.kind])
+  // 예시로 채우기: 절차·단계가 비어 있으면 바로, 이미 적은 게 있으면 한 번 묻고 덮어쓴다
+  const isLinesEmpty = lines.every((l) => !l.trim())
+  const isStepsEmpty = form.steps.every((s) => !s.title.trim() && !s.role.trim() && !s.instruction.trim())
+  const fillExample = async () => {
+    const isEmpty = form.kind === 'process' ? isStepsEmpty : isListMode ? isLinesEmpty : !form.body.trim()
+    if (!isEmpty && !(await askConfirm({ title: t('uxd.manual.example.askTitle'), desc: t('uxd.manual.example.askDesc'), confirmLabel: t('uxd.manual.example.askOk') }))) return
+    if (form.kind === 'process') update({ steps: exampleSteps() })
+    else update({ body: exampleBody() })
+  }
+  const exampleBtn = (
+    <Button variant="ghost" className="w-fit" onClick={() => void fillExample()}>
+      {t('uxd.manual.example.fill')}
+    </Button>
+  )
 
   return (
     <>
@@ -217,7 +235,7 @@ export function ManualEditor({ open = true, initial, previousPath, projectDirs, 
             }
           />
         )}
-        {error && <FailBox title={t('v3know.editor.saveFail')}>{t('v3know.editor.saveFailDesc', { error })}</FailBox>}
+        {error && <FailBox title={t('v3know.editor.saveFail')}>{t('v3know.editor.saveFailDesc')}<ErrorDetail raw={error} /></FailBox>}
 
         <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2">
           <Field id="manual-title" label={t('manuals.editor.titleLabel')} req error={bad('title') ? t('v3know.editor.errTitle') : ''}>
@@ -262,13 +280,18 @@ export function ManualEditor({ open = true, initial, previousPath, projectDirs, 
                 ))}
               </ol>
               {bad('body') && <p className="phone:text-base m-0 text-xs text-(--err)">{t('v3know.editor.errBody')}</p>}
-              <Button variant="secondary" className="w-fit" onClick={() => setLines([...lines, ''])}>
-                <PlusIcon /> {t('v3know.editor.addLine')}
-              </Button>
+              {isLinesEmpty && <p className="text-muted-foreground phone:text-base m-0 text-xs">{t('uxd.manual.example.note')}</p>}
+              <div className="flex flex-wrap gap-2">
+                <Button variant="secondary" className="w-fit" onClick={() => setLines([...lines, ''])}>
+                  <PlusIcon /> {t('v3know.editor.addLine')}
+                </Button>
+                {exampleBtn}
+              </div>
             </section>
           ) : (
             <Field id="manual-body" label={t('manuals.editor.bodyPersonal')} req error={bad('body') ? t('v3know.editor.errBody') : ''}>
               <Textarea id="manual-body" value={form.body} onChange={(e) => update({ body: e.target.value })} className="min-h-28" placeholder={'1. …\n2. …'} aria-invalid={bad('body')} />
+              {exampleBtn}
             </Field>
           ))}
 
@@ -285,13 +308,17 @@ export function ManualEditor({ open = true, initial, previousPath, projectDirs, 
             {form.steps.map((step, i) => (
               <StepCard key={step.id} step={step} index={i} steps={form.steps} bad={bad} onChange={(patch) => updateStep(i, patch)} onMove={(d) => moveStep(i, d)} onRemove={() => update({ steps: form.steps.filter((_, idx) => idx !== i) })} />
             ))}
-            <Button id="manual-add-step" variant="secondary" className={cn('w-fit', bad('steps') && 'shadow-[0_0_0_2px_var(--err)]')} onClick={() => update({ steps: [...form.steps, newStep(form.steps.length)] })}>
-              <PlusIcon /> {t('manuals.editor.addStep')}
-            </Button>
+            {isStepsEmpty && <p className="text-muted-foreground phone:text-base m-0 text-xs">{t('uxd.manual.example.note')}</p>}
+            <div className="flex flex-wrap gap-2">
+              <Button id="manual-add-step" variant="secondary" className={cn('w-fit', bad('steps') && 'shadow-[0_0_0_2px_var(--err)]')} onClick={() => update({ steps: [...form.steps, newStep(form.steps.length)] })}>
+                <PlusIcon /> {t('manuals.editor.addStep')}
+              </Button>
+              {exampleBtn}
+            </div>
           </section>
         )}
 
-        <Adv tag={t('v3know.more')} note={form.kind === 'process' ? t('manuals.editor.moreDesc') : t('manuals.editor.moreDescPersonal')} isOpen={isMoreOpen}>
+        <Adv tag={t('uxd.manual.moreTag')} note={form.kind === 'process' ? t('manuals.editor.moreDesc') : t('manuals.editor.moreDescPersonal')} isOpen={isMoreOpen}>
           <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2">
             <div className="flex min-w-0 flex-col gap-1.5">
               <Label>{t('manuals.editor.location')}</Label>
@@ -325,16 +352,19 @@ export function ManualEditor({ open = true, initial, previousPath, projectDirs, 
                 id="manual-name"
                 value={form.name}
                 readOnly={isNameLocked}
-                // 직접 고친 이름은 그대로 쓰고(겹치면 오류), 비우면 저장할 때 자동으로 정한다
+                // 직접 고친 영문 이름은 그대로 쓰고(겹치면 오류), 비우면 저장할 때 자동으로 정한다.
+                // 한글 등이 섞이면 입력은 망가뜨리지 않고 두고, 저장할 때 main이 영문 자동 이름으로 바꾼다(autoName)
                 onChange={(e) => {
-                  const name = e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, '-')
+                  const raw = e.target.value
+                  if (hasNonLatin(raw)) return update({ name: raw, autoName: true })
+                  const name = raw.toLowerCase().replace(/[^a-z0-9-]/g, '-')
                   update({ name, autoName: !name })
                 }}
                 placeholder="weekly-report"
                 aria-invalid={bad('name')}
                 className={cn('font-mono', isNameLocked && 'text-muted-foreground')}
               />
-              <p className="text-muted-foreground phone:text-base m-0 text-xs">{isNameLocked ? t('manuals.editor.fileNameLocked') : t('manuals.editor.fileNameAuto')}</p>
+              <p className="text-muted-foreground phone:text-base m-0 text-xs">{isNameLocked ? t('manuals.editor.fileNameLocked') : hasNonLatin(form.name) ? t('uxd.manual.nameKoreanNote') : t('manuals.editor.fileNameAuto')}</p>
             </div>
           </div>
           {form.kind === 'process' && (
@@ -451,8 +481,13 @@ function StepCard({ step, index: i, steps, bad, onChange, onMove, onRemove }: { 
           {step.onRevise && (
             <label className="flex items-center gap-1.5">
               {t('manuals.editor.maxLoopsBefore')}
-              <Input type="number" min={1} max={5} value={step.maxLoops} onChange={(e) => onChange({ maxLoops: Number(e.target.value) || 1 })} className="h-10 w-16" />
-              {t('manuals.editor.maxLoopsAfter')}
+              <NativeSelect value={step.maxLoops} onChange={(e) => onChange({ maxLoops: Number(e.target.value) || 1 })} className="h-10 w-24">
+                {loopChoices(step.maxLoops).map((n) => (
+                  <option key={n} value={n}>
+                    {t('uxd.manual.loops.n', { n })}
+                  </option>
+                ))}
+              </NativeSelect>
             </label>
           )}
         </div>

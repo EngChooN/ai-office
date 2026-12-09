@@ -9,6 +9,7 @@ export default {
   'staffPanel.log.approval': { ko: '결재', en: 'Approval', ja: '決裁', zh: '审批' },
   'staffPanel.log.status': { ko: '인사', en: 'Status', ja: '挨拶', zh: '问候' },
   'staffPanel.log.result': { ko: '완료', en: 'Done', ja: '完了', zh: '完成' },
+  'staffPanel.log.errorEasy': { ko: '일하다가 문제가 생겼어요. 다시 시켜 보세요.', en: 'Something went wrong while working. Please try again.', ja: '作業中に問題が起きました。もう一度お願いしてください。', zh: '工作时出了问题，请再试一次。' },
   'staffPanel.log.error': { ko: '오류', en: 'Error', ja: 'エラー', zh: '错误' },
   'staffPanel.log.delegate': { ko: '위임', en: 'Delegate', ja: '委任', zh: '委派' },
   'staffPanel.log.commit': { ko: '변경 저장', en: 'Save changes', ja: '変更の保存', zh: '保存更改' },
@@ -513,7 +514,7 @@ export default {
   'planUsage.chipCodex': { ko: 'GPT', en: 'GPT', ja: 'GPT', zh: 'GPT' },
   // settings
   // 메뉴 (nav.ts)
-  'nav.secretary': { ko: '비서', en: 'Assistant', ja: '秘書', zh: '秘书' },
+  'nav.secretary': { ko: '비서', en: 'Secretary', ja: '秘書', zh: '秘书' },
   'nav.map': { ko: '사무실', en: 'Office', ja: 'オフィス', zh: '办公室' },
   'nav.dashboard': { ko: '직원 목록', en: 'Staff list', ja: 'スタッフ一覧', zh: '员工列表' },
   'nav.org': { ko: '팀 구성', en: 'Teams', ja: 'チーム構成', zh: '团队构成' },

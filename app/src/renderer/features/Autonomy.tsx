@@ -37,9 +37,12 @@ export function TaskAutonomy({ task }: { task: Task }) {
   }
   if (task.status === 'done' || task.isPractice) return null
   return (
-    <label className="hit-44 text-muted-foreground relative flex w-fit cursor-pointer items-center gap-1 text-[10px]" title={t('autonomy.hint')}>
-      <input type="checkbox" className="size-3" checked={false} onChange={() => set(true)} />
-      {t('autonomy.label')}
+    <label className="hit-44 relative flex w-fit cursor-pointer items-start gap-2 text-sm" title={t('autonomy.hint')}>
+      <input type="checkbox" className="accent-primary mt-0.5 size-6 shrink-0" checked={false} onChange={() => set(true)} />
+      <span className="flex flex-col">
+        <b className="font-semibold">{t('autonomy.fullRun')}</b>
+        <span className="text-muted-foreground text-xs">{t('autonomy.fullRunNote')}</span>
+      </span>
     </label>
   )
 }

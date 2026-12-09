@@ -83,7 +83,7 @@ export default {
   'dialog.updateNow': { ko: '업데이트하고 다시 열기', en: 'Update and reopen', ja: 'アップデートして再起動', zh: '更新并重新打开' },
   'dialog.updateAsk': { ko: '새 버전 {version}을 받을까요?', en: 'Get new version {version}?', ja: '新バージョン {version} を入手しますか？', zh: '要获取新版本 {version} 吗？' },
   'dialog.stopAllNow': { ko: '모두 멈추기', en: 'Stop all', ja: 'すべて止める', zh: '全部停止' },
-  'dialog.autoFullAsk': { ko: '모든 결재를 자동으로 승인할까요?', en: 'Approve everything automatically?', ja: 'すべての決裁を自動で承認しますか？', zh: '要自动批准全部审批吗？' },
+  'dialog.autoFullAsk': { ko: '완전 자율로 알아서 일하게 할까요?', en: 'Let staff work fully on their own?', ja: '完全自律でおまかせしますか？', zh: '要让员工完全自主地做吗？' },
   'dialog.autoFullWarn': { ko: '켜 둔 동안 직원들이 묻지 않고 끝까지 일해요. 지우기·코드 올리기·밖으로 보내기처럼 위험한 일은 승인하지 않고 건너뛴 뒤 알려 드려요.', en: 'While it is on, staff work to the end without asking. Risky actions such as deleting, uploading code or sending things outside are skipped (not approved) and reported to you.', ja: 'オンの間、スタッフは質問せず最後まで作業します。削除・コードのアップロード・外部送信のような危険な操作は承認せずスキップし、あとでお知らせします。', zh: '开启期间，员工会不再询问、一直做到完成。删除、上传代码、对外发送等危险操作不会被批准，会跳过并告诉你。' },
   'dialog.autoFullNow': { ko: '맡기기', en: 'Hand over', ja: '任せる', zh: '交给他们' },
   'dialog.stopAllAsk': { ko: '모든 일을 멈출까요?', en: 'Stop all work?', ja: 'すべての作業を止めますか？', zh: '要停止所有工作吗？' },

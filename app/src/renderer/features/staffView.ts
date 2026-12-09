@@ -13,9 +13,9 @@ export type StaffStatusFilter = 'all' | 'wait' | 'err' | 'work' | 'rest'
 export const TEAM_ALL = ''
 export const TEAM_NONE = '-'
 
-type ListStaff = Pick<Staff, 'id' | 'name' | 'role' | 'status' | 'statusSince' | 'awaitingTeam' | 'approvals' | 'teamId'>
+type ListStaff = Pick<Staff, 'id' | 'name' | 'role' | 'status' | 'statusSince' | 'awaitingTeam' | 'backgroundWaiting' | 'approvals' | 'teamId'>
 
-export function badgeKindOf(s: Pick<Staff, 'status' | 'awaitingTeam' | 'approvals'>): StaffBadgeKind {
+export function badgeKindOf(s: Pick<Staff, 'status' | 'awaitingTeam' | 'backgroundWaiting' | 'approvals'>): StaffBadgeKind {
   // 결재가 남아 있으면 상태가 아직 바뀌기 전이라도 확인 기다림
   if (s.status === 'waiting' || (s.approvals.length > 0 && s.status !== 'error')) return 'wait'
   if (s.status === 'error') return 'err'

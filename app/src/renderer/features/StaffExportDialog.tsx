@@ -11,6 +11,7 @@ import type { PackExportFolders } from '@shared/staffPack'
 import { t, type TKey } from '@shared/i18n'
 import { roleLabel } from '@shared/roleLabel'
 import { Adv, Face, FailBox } from './today/parts'
+import { ErrorDetail } from './ErrorDetail'
 
 type FolderChip = 'desktop' | 'documents' | 'downloads'
 const CHIPS: { id: FolderChip; label: TKey }[] = [
@@ -161,7 +162,7 @@ export function StaffExportDialog({ open, onOpenChange, initialId }: { open: boo
             </Adv>
           </>
         )}
-        {error && <FailBox title={t('v3hire.export.failTitle')}>{error}</FailBox>}
+        {error && <FailBox title={t('v3hire.export.failTitle')}><ErrorDetail raw={error} /></FailBox>}
         <DialogFooter>
           <Button type="button" variant="secondary" onClick={() => onOpenChange(false)}>
             {t('common.cancel')}

@@ -27,6 +27,7 @@ import { Adv, ClampQuote, ConfirmButton, DetailFrame, DoneBox, DSec, FailBox, Fi
 import { openWorkCard } from '@/features/work/workUi'
 import { openResult } from '@/features/results/useResults'
 import { doingOf } from '../chatRoomHooks'
+import { ErrorDetail } from '../ErrorDetail'
 
 // 회의 결정 상자는 회의 화면 것을 그대로 쓰되, 첫 화면(오늘의 업무)이 회의 화면 묶음을 함께 받지 않게 열 때 불러온다
 const DecisionBox = lazy(() => import('../MeetingPage').then((m) => ({ default: m.DecisionBox })))
@@ -366,21 +367,34 @@ function ApprovalDetail(p: DetailProps & { a: Approval }) {
       </div>
     </Adv>
   )
-  const ruleBox = offer && (
-    <Adv tag={t('pending.adv.advanced')} note={t('pending.ap.autoRule')}>
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="phone:text-base min-w-0 flex-1 text-xs">{offer.kind === 'browser' ? t('equipment.browserAuto.hint') : t('pending.ap.autoRuleDesc', { name: v.who, rule: offer.rule })}</span>
-        <ConfirmButton
-          label={t(offer.kind === 'browser' ? 'browserAuto.button' : 'pending.ap.autoRuleBtn')}
-          title={t('pending.ap.autoRule')}
-          desc={alwaysApproveConfirm(offer, v.who)}
-          confirmLabel={t('pending.ap.autoRuleBtn')}
-          disabled={phase === 'busy' || phase === 'done'}
-          // 승인·반려와 같은 흐름(useDecide)을 거친다 — 처리되면 상세가 완료 상자로 바뀌어 승인 버튼이 남지 않고, 실패하면 실패 상자가 남는다
-          onConfirm={() => void decide(true, 'rule')}
-        />
-      </div>
-    </Adv>
+  // [앞으로 묻지 않기]는 승인·반려 줄에 둔다 (예전엔 '고급' 접힘 안). 누르면 확인 창이 먼저 떠 실수로 규칙이 만들어지지 않는다
+  const ruleBtn = offer && (
+    <ConfirmButton
+      label={t(offer.kind === 'browser' ? 'browserAuto.button' : 'pending.ap.autoRuleBtn')}
+      title={t('pending.ap.autoRule')}
+      desc={alwaysApproveConfirm(offer, v.who)}
+      confirmLabel={t('pending.ap.autoRuleBtn')}
+      variant="outline"
+      className="phone:hidden"
+      disabled={phase === 'busy' || phase === 'done'}
+      // 승인·반려와 같은 흐름(useDecide)을 거친다 — 처리되면 상세가 완료 상자로 바뀌어 승인 버튼이 남지 않고, 실패하면 실패 상자가 남는다
+      onConfirm={() => void decide(true, 'rule')}
+    />
+  )
+  // 폰은 아래 고정 줄이 승인·반려 두 개로 꽉 차서, 같은 버튼을 설명과 함께 본문에 펼쳐 둔다
+  const ruleRow = offer && (
+    <div className="hidden flex-wrap items-center gap-2 phone:flex">
+      <span className="phone:text-base min-w-0 flex-1 text-xs">{offer.kind === 'browser' ? t('equipment.browserAuto.hint') : t('pending.ap.autoRuleDesc', { name: v.who, rule: offer.rule })}</span>
+      <ConfirmButton
+        label={t(offer.kind === 'browser' ? 'browserAuto.button' : 'pending.ap.autoRuleBtn')}
+        title={t('pending.ap.autoRule')}
+        desc={alwaysApproveConfirm(offer, v.who)}
+        confirmLabel={t('pending.ap.autoRuleBtn')}
+        variant="outline"
+        disabled={phase === 'busy' || phase === 'done'}
+        onConfirm={() => void decide(true, 'rule')}
+      />
+    </div>
   )
 
   if (phase === 'done' && last) {
@@ -491,6 +505,7 @@ function ApprovalDetail(p: DetailProps & { a: Approval }) {
       <Button variant="outline" onClick={() => void decide(false)}>
         {t('inbox.reject')}
       </Button>
+      {ruleBtn}
       {stopBtn}
     </>
   )
@@ -538,7 +553,7 @@ function ApprovalDetail(p: DetailProps & { a: Approval }) {
       after={
         <>
           {rawBox}
-          {!isFailed && ruleBox}
+          {!isFailed && ruleRow}
         </>
       }
     >
@@ -1016,7 +1031,7 @@ function FailedDetail(p: DetailProps & { task: Task }) {
       actions={actions}
       top={
         <FailBox title={t('pending.fail.taskTitle')}>
-          {failure?.reason && <span className="block [overflow-wrap:anywhere]">{failure.reason}</span>}
+          <ErrorDetail raw={failure?.reason} />
           <span className="block">{task.assigneeId ? t('pending.fail.taskHint', { name: v.who || t('pending.someone') }) : t('pending.fail.noAssignee')}</span>
         </FailBox>
       }

@@ -1,5 +1,5 @@
 import { Suspense, useEffect, useState } from 'react'
-import { StoreIcon, UserPlusIcon } from 'lucide-react'
+import { StoreIcon, UsersIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { PageTabsProvider } from '@/components/ui/page'
 import { CoachTour } from '@/features/CoachTour'
@@ -150,7 +150,7 @@ function DesktopShell({ children }: { children?: React.ReactNode }) {
           {/* 데모데이 진행 중 띠 (시안 shell demoday-live: 본문 맨 위, 가리지 않고 자리를 차지). 업무 모드에선 숨김 */}
           {!isWorkMode && <DemoLiveBand />}
           {/* 빠른 대화 임시 직원만 있으면 아직 빈 사무실이다 (시안 shell empty: 본문 맨 위 띠) */}
-          {isLoaded && !staff.some((s) => !s.isQuick) && <EmptyOfficeHint />}
+          {isLoaded && !staff.some((s) => !s.isQuick) && view !== 'dashboard' && <EmptyOfficeHint />}
           {/* 공급자 연결은 PC에서 (휴대폰에서 누르면 휴대폰 설정 화면으로 가 버린다) */}
           {!IS_REMOTE_SCREEN && <ProviderBanner />}
           {/* 메뉴를 바꾸면 새 화면이 살짝 나타난다 (29절 12번, index.css .mo-page) — 화면마다 새로 그리므로 key로 다시 시작 */}
@@ -171,10 +171,11 @@ function DesktopShell({ children }: { children?: React.ReactNode }) {
   )
 }
 
-/** 사무실에 직원이 없을 때: 고용·직원 마켓으로 안내하고, 건너뛴 첫 실행 안내를 다시 여는 길도 둔다 */
+/** 사무실에 직원이 없을 때: 직원 추가 입구(직원·조직 머리 — 12-09 B4)·직원 마켓으로 안내하고, 건너뛴 첫 실행 안내를 다시 여는 길도 둔다.
+ *  직원·조직 화면에서는 머리 버튼과 겹쳐 그리지 않는다 */
 function EmptyOfficeHint() {
   const openMarket = useOffice((s) => s.openMarket)
-  const setHireOpen = useOffice((s) => s.setHireOpen)
+  const setView = useOffice((s) => s.setView)
   return (
     <div className="bg-sel mx-3 mb-2 flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 rounded-card px-4 py-2 text-sm">
       <StoreIcon className="size-4 shrink-0" />
@@ -188,8 +189,8 @@ function EmptyOfficeHint() {
         <Button size="sm" variant="outline" onClick={openMarket}>
           {t('market.bring')}
         </Button>
-        <Button size="sm" onClick={() => setHireOpen(true)}>
-          <UserPlusIcon /> {t('shell.hire')}
+        <Button size="sm" onClick={() => setView('dashboard')}>
+          <UsersIcon /> {t('shell.goHire')}
         </Button>
       </div>
     </div>

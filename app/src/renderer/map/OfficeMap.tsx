@@ -5,7 +5,7 @@
 // 건물 밖(외관)은 안내 상자 + [다음 확장 보기][들어가기], 꾸미기는 목록 자리를 서랍이 대신한다(폰은 아래 판).
 // 지도를 못 그리면 지도 칸만 덮개 + [다시 시도], 직원 목록은 그대로 쓴다
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type MouseEvent, type PointerEvent, type RefObject } from 'react'
-import { ChevronLeftIcon, LockIcon, MaximizeIcon, MinusIcon, PanelRightIcon, PencilIcon, PlusIcon, RotateCcwIcon, UserPlusIcon, UsersIcon } from 'lucide-react'
+import { ChevronLeftIcon, LockIcon, MaximizeIcon, MinusIcon, PanelRightIcon, PencilIcon, PlusIcon, RotateCcwIcon, UsersIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { PopMenu } from '@/components/pop-menu'
 import { filterPillClass } from '@/components/ui/filter-pill'
@@ -489,9 +489,9 @@ function MapFoot({ className }: { className?: string }) {
   )
 }
 
-/** 빈 사무실: 지도 대신 중립 빈 면 + 안내 하나 */
+/** 빈 사무실: 지도 대신 중립 빈 면 + 안내 하나 (직원 추가 입구인 직원·조직 화면으로 — 12-09 B4) */
 function EmptyStage() {
-  const setHireOpen = useOffice((s) => s.setHireOpen)
+  const setView = useOffice((s) => s.setView)
   return (
     <Pane pad aria-label={t('v3office.empty.label')} className="flex flex-col gap-3">
       <EmptyCard
@@ -500,8 +500,8 @@ function EmptyStage() {
         desc={t('v3office.empty.desc')}
         action={
           <div className="flex flex-col items-center gap-1">
-            <Button size="lg" onClick={() => setHireOpen(true)}>
-              <PlusIcon /> {t('v3office.empty.hire')}
+            <Button size="lg" onClick={() => setView('dashboard')}>
+              <UsersIcon /> {t('shell.goHire')}
             </Button>
             {!IS_REMOTE_SCREEN && <MoreLink onClick={() => void window.office.updateSettings({ isOnboarded: false })}>{t('v3office.empty.guide')} ›</MoreLink>}
           </div>
@@ -558,7 +558,6 @@ export function OfficeMap() {
   const setInside = useOffice((s) => s.setInside)
   const setViewFloor = useOffice((s) => s.setViewFloor)
   const setView = useOffice((s) => s.setView)
-  const setHireOpen = useOffice((s) => s.setHireOpen)
   const company = useOffice((s) => s.company)
   const level = useViewLevel()
   const staff = useOfficeStaff()
@@ -629,11 +628,9 @@ export function OfficeMap() {
   const actions = (
     <>
       {hasMap && <AsideMenu />}
+      {/* 직원 추가는 직원·조직 머리 한 곳 (12-09 B4) — 여기서는 그 화면으로 */}
       <Button variant="secondary" onClick={() => setView('dashboard')}>
         <UsersIcon /> {t('v3office.toStaffList')}
-      </Button>
-      <Button onClick={() => setHireOpen(true)}>
-        <UserPlusIcon /> {t('v3office.newStaff')}
       </Button>
     </>
   )

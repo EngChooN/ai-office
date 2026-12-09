@@ -307,6 +307,9 @@ export default {
   'today.try.sent': { ko: '{name}에게 맡겼어요', en: 'Handed off to {name}', ja: '{name}に任せました', zh: '已交给 {name}' },
   'today.try.failed': { ko: '맡기지 못했어요', en: "Couldn't hand it off", ja: '任せられませんでした', zh: '未能交办' },
   'today.try.noStaff': { ko: '일을 맡길 직원이 아직 없어요. 먼저 직원을 한 명 데려와 주세요.', en: 'There is no one to assign work to yet. Bring in your first staff member.', ja: 'まだ業務を任せるスタッフがいません。まずスタッフを1人迎えてください。', zh: '还没有可以交办工作的员工。请先招一名员工。' },
+  // 오늘의 업무 묶음 탭 '목록 | 보드' (12-09 E1 — 업무 보드를 오늘의 업무 안 보기로)
+  'today.view.list': { ko: '목록', en: 'List', ja: 'リスト', zh: '列表' },
+  'today.view.board': { ko: '보드', en: 'Board', ja: 'ボード', zh: '看板' },
   'today.try.hire': { ko: '첫 직원 데려오기', en: 'Bring in your first staff', ja: '最初のスタッフを迎える', zh: '招第一名员工' },
 
   // ── 결재함 ──

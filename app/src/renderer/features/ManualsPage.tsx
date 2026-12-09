@@ -27,6 +27,7 @@ import { Markdown } from '@/components/markdown'
 import { Adv, Banner, DetailFrame, DetailHint, DoneBox, DSec, EmptyCard, Face, FailBox, FileLine, hhmm, LoadingNote, MoreLink, Pane, PaneNote, Quote, SectionHead, SkDetail, SkRows, SplitLayout, StatusBadge } from './today/parts'
 import { CheckRow, DeleteConfirm, errorText, KnowTabs, Pill } from './knowhow/parts'
 import { WorkDialog } from './work/WorkDialog'
+import { ErrorDetail } from './ErrorDetail'
 
 /** 이보다 많으면 찾기·거르기 줄을 목록 위에 보인다 (시안 #many의 검색·분류 줄 — 적을 땐 거를 일이 없어 숨김) */
 const MANY = 8
@@ -241,7 +242,8 @@ export function ManualsPage() {
       {loadError ? (
         <div className="flex flex-col gap-4">
           <FailBox title={t('v3know.manuals.loadFail')}>
-            {t('v3know.manuals.loadFailDesc', { error: loadError })}
+            {t('v3know.manuals.loadFailDesc')}
+            <ErrorDetail raw={loadError} />
             <div className="mt-2">
               <Button size="sm" onClick={load}>
                 {t('v3know.retry')}
@@ -696,7 +698,7 @@ function TrainDialog({ open, manual, isJustSaved, onClose }: { open: boolean; ma
       }
     >
       {isJustSaved && <Banner tone="ok" title={t('v3know.who.savedTitle')} desc={t('v3know.who.savedDesc')} />}
-      {error && <FailBox title={t('v3know.who.fail')}>{error}</FailBox>}
+      {error && <FailBox title={t('v3know.who.fail')}><ErrorDetail raw={error} /></FailBox>}
       {isEmpty ? (
         <p className="text-muted-foreground phone:text-base m-0 text-sm">{isPersonal ? t('manuals.train.noStaff') : t('manuals.train.noGroups')}</p>
       ) : isPersonal ? (

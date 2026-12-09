@@ -46,11 +46,9 @@ export { GAME_VIEWS }
 const GROUP_ICONS: Record<NavGroupId, typeof MapIcon> = {
   today: HomeIcon,
   talk: MessagesSquareIcon,
-  work: KanbanIcon,
   inbox: ClipboardCheckIcon,
   results: GalleryHorizontalEndIcon,
   map: MapIcon,
-  meeting: PresentationIcon,
   staff: UsersIcon,
   schedule: CalendarClockIcon,
   knowhow: BookOpenIcon,

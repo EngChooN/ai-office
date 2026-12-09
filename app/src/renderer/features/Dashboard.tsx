@@ -89,10 +89,10 @@ export function Dashboard() {
     <Page
       title={t('navGroup.staffOrg')}
       description={isLoaded ? t('v3staff.desc', { n: fmtNumber(staff.length) }) : undefined}
-      // 폰은 직원 추가를 위 막대 ＋로 (PhoneShell, 시안 staff.js phoneActions: 찾기 + ＋)
+      // 직원 추가의 한 입구(12-09 B4) — 연습 '직원 추가' 단계도 여기(data-tour=hire)를 가리킨다. 폰은 위 막대 ＋로 (PhoneShell, 시안 staff.js phoneActions: 찾기 + ＋)
       isPhoneHeadHidden
       actions={
-        <Button onClick={() => setHireOpen(true)}>
+        <Button onClick={() => setHireOpen(true)} data-tour="hire">
           <UserPlusIcon /> {t('v3staff.add')}
         </Button>
       }

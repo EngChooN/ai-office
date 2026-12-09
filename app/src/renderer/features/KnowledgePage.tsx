@@ -32,6 +32,7 @@ import { WorkDialog } from './work/WorkDialog'
 import { ClampQuote, DetailFrame, DetailHint, DoneBox, DSec, EmptyCard, Face, FailBox, FileLine, hhmm, LoadingNote, MoreLink, Pane, PaneNote, SectionHead, SkDetail, SkRows, SplitLayout, StatusBadge } from './today/parts'
 import { DeleteConfirm, errorText, KnowTabs, Pill, SavedState } from './knowhow/parts'
 import { DocCard, mergeTags, TagChips } from './knowhow/KnowledgeFields'
+import { ErrorDetail } from './ErrorDetail'
 
 /** 한 번에 보이는 줄 수 · 더 보기 한 번에 늘어나는 수 */
 const PAGE = 20
@@ -304,7 +305,8 @@ export function KnowledgePage() {
             <SplitLayout
               list={
                 <FailBox title={t('v3know.knowledge.loadFail')}>
-                  {t('v3know.knowledge.loadFailDesc', { error: loadError })}
+                  {t('v3know.knowledge.loadFailDesc')}
+                  <ErrorDetail raw={loadError} />
                   <div className="mt-2 flex flex-wrap gap-2">
                     <Button size="sm" onClick={retry}>
                       <RotateCwIcon /> {t('v3know.retry')}
@@ -654,7 +656,8 @@ function KnowledgeEditor({ open, initial, onClose, onSaved }: { open: boolean; i
     >
       {error && (
         <FailBox title={t('v3know.knowledge.saveFail')}>
-          {t('v3know.knowledge.saveFailDesc', { error: error.text, time: hhmm(error.at) })}
+          {t('v3know.knowledge.saveFailDesc', { time: hhmm(error.at) })}
+          <ErrorDetail raw={error.text} />
         </FailBox>
       )}
       <div className="flex min-w-0 flex-col gap-1.5">

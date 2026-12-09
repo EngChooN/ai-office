@@ -17,6 +17,7 @@ import { moreTourCount } from './CoachTour'
 import { Banner, FailBox, hhmm, StatusBadge } from './today/parts'
 import { t, type TKey } from '@shared/i18n'
 import { IS_REMOTE_SCREEN } from '@/shell'
+import { ErrorDetail } from './ErrorDetail'
 
 // 첫 실행 안내 (시안 onboarding.js): 환영(1/4) → AI 계정(2/4) → 연습 고르기(3/4) → 연습(진짜 화면 위 안내 — 이 창은 숨는다) → 끝(4/4)
 // PC는 가운데 560 창, 폰 폭은 전체 화면. 작업 폴더는 직원을 추가할 때 고르고(고용 창 첫 힌트), 연습은 AI를 부르지 않는다 (handoff onboarding-shorten)
@@ -149,7 +150,7 @@ export function Onboarding() {
   const handleHire = () => {
     finish()
     const s = useOffice.getState()
-    s.setView('map')
+    s.setView('dashboard')
     s.setHireOpen(true)
   }
   // 원하면 더 해 보기: 방금 한 연습이 아닌 다른 연습
@@ -511,7 +512,7 @@ function LoginStep({
                 {t(isCodexWaiting && provider === 'codex' ? 'provider.codex.loginWaiting' : opened ? 'v3onb.fail.reopen' : 'onboarding.login.open')}
               </Button>
             )}
-            {provider === 'codex' && codexError && <span className="text-(--wait) phone:text-base text-xs">{t('provider.codex.loginFailed', { error: codexError })}</span>}
+            {provider === 'codex' && codexError && <span className="text-(--wait) phone:text-base text-xs">{t('provider.codex.loginFailed')} <ErrorDetail raw={codexError} /></span>}
           </div>
         )}
       </Opt>

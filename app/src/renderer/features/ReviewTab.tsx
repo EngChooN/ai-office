@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { CheckIcon, FileIcon, MessageSquareIcon, RefreshCwIcon, SparklesIcon, Undo2Icon } from 'lucide-react'
+import { CheckIcon, FileIcon, MessageSquareIcon, RefreshCwIcon, SendIcon, SparklesIcon, Undo2Icon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
@@ -189,7 +189,8 @@ export function ReviewTab({ staff, onAsked }: { staff: Staff; onAsked?: () => vo
   const handlePr = () =>
     run(async () => {
       const sent = prTitle
-      const r = await window.office.pushAndCreatePr(staff.id, prTitle.trim(), t('review.prBody', { name: staff.name, role: staff.role }))
+      // 기본 줄의 버튼은 제목을 따로 받지 않는다 — 비어 있으면 바뀐 내용 한 줄, 그것도 없으면 직원 이름
+      const r = await window.office.pushAndCreatePr(staff.id, prTitle.trim() || sum?.headline || staff.name, t('review.prBody', { name: staff.name, role: staff.role }))
       if (r.ok) setPrTitle(ifUnchanged(sent, ''))
       return r
     })
@@ -209,6 +210,13 @@ export function ReviewTab({ staff, onAsked }: { staff: Staff; onAsked?: () => vo
   if (!changes.isGit) return <Note>{t('review.notGit', { path: shortPath(staff.cwd) })}</Note>
 
   const hasFiles = files.length > 0
+  // [검토 받으러 보내기] — 기본 줄. '이대로 두기'로 저장이 끝난 뒤(보낼 기록이 있고) 이 PC에 GitHub 도구가 있을 때만 켜진다
+  const canSend = changes.ahead > 0 && changes.hasGh
+  const sendBtn = isHired && (
+    <Button variant="outline" disabled={isBusy || isWorking || !canSend} title={canSend ? undefined : t(changes.ahead > 0 ? 'review.needGh' : 'staffEase.send.afterKeep')} onClick={() => void handlePr()}>
+      <SendIcon /> {t('v3tools.adv.send')}
+    </Button>
+  )
   const folder = folderName(changes.cwd || staff.cwd)
   const addSum = files.reduce((a, f) => a + f.additions, 0)
   const delSum = files.reduce((a, f) => a + f.deletions, 0)
@@ -266,6 +274,7 @@ export function ReviewTab({ staff, onAsked }: { staff: Staff; onAsked?: () => vo
               <p className="text-muted-foreground max-w-[420px] text-sm leading-[22px] phone:text-base phone:leading-6">{t('v3tools.files.emptyDesc', { folder })}</p>
             </div>
           )}
+          {changes.ahead > 0 && sendBtn && <div className="flex flex-wrap gap-2">{sendBtn}</div>}
           <p className="text-muted-foreground flex flex-wrap items-center gap-1 text-xs phone:text-base">
             {t('v3tools.files.checked', { time: fmtDate(checkedAt, HM) })} ·
             <button type="button" onClick={load} className="text-primary min-h-10 font-semibold hover:underline phone:min-h-12">
@@ -307,6 +316,7 @@ export function ReviewTab({ staff, onAsked }: { staff: Staff; onAsked?: () => vo
                   {typeof keep === 'object' ? <RefreshCwIcon /> : <CheckIcon />}
                   {isKeeping ? t('v3tools.keep.busyBtn') : typeof keep === 'object' ? t('v3tools.keep.retry') : t('v3tools.keep.btn')}
                 </Button>
+                {sendBtn}
                 {/* 되돌리기는 PC 파일을 git으로 바꿔서 휴대폰에서는 하지 않는다 (원격 v2 pc_only) */}
                 {canRevert && (
                   <Button variant="ghost" disabled={isBusy || isWorking} onClick={() => setIsConfirming(true)}>

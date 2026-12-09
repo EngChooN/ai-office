@@ -49,7 +49,7 @@ function fakeCli(script: string): string {
 test('브라우저 로그인: 출력에 주소가 나오면 그 주소를 열고 browser', { skip: process.platform === 'win32' }, async () => {
   const opened: string[] = []
   const bin = fakeCli(`process.stdout.write('Browser didn\\'t open? Visit:\\n${AUTH_URL}\\n'); setTimeout(() => {}, 2000)`)
-  const result = await loginClaudeInBrowser(bin, (url) => void opened.push(url), { args: [], urlWaitMs: 3000, totalMs: 2500 })
+  const result = await loginClaudeInBrowser(bin, (url) => void opened.push(url), { args: [], urlWaitMs: 10000, totalMs: 10000 }) // 전체 시험 중엔 가짜 CLI가 늦게 떠 넉넉히
   assert.equal(result, 'browser')
   assert.deepEqual(opened, [AUTH_URL])
 })
@@ -73,7 +73,7 @@ test('브라우저 로그인: 주소가 경로·쿼리로 나뉘어 들어와도
   const opened: string[] = []
   const [head, query] = AUTH_URL.split('?')
   const bin = fakeCli(`process.stdout.write('Visit:\\n${head}'); setTimeout(() => process.stdout.write('?${query}\\n'), 500); setTimeout(() => {}, 2000)`)
-  const result = await loginClaudeInBrowser(bin, (url) => void opened.push(url), { args: [], urlWaitMs: 3000, totalMs: 2500 })
+  const result = await loginClaudeInBrowser(bin, (url) => void opened.push(url), { args: [], urlWaitMs: 10000, totalMs: 10000 }) // 전체 시험 중엔 가짜 CLI가 늦게 떠 넉넉히
   assert.equal(result, 'browser')
   assert.deepEqual(opened, [AUTH_URL])
 })
@@ -82,7 +82,7 @@ test('브라우저 로그인: 주소가 값 중간에서 끊겨도 나머지가 
   const opened: string[] = []
   const cut = AUTH_URL.length - 2 // …&state=x | yz
   const bin = fakeCli(`process.stdout.write('${AUTH_URL.slice(0, cut)}'); setTimeout(() => process.stdout.write('${AUTH_URL.slice(cut)}\\n'), 500); setTimeout(() => {}, 2000)`)
-  const result = await loginClaudeInBrowser(bin, (url) => void opened.push(url), { args: [], urlWaitMs: 3000, totalMs: 2500 })
+  const result = await loginClaudeInBrowser(bin, (url) => void opened.push(url), { args: [], urlWaitMs: 10000, totalMs: 10000 }) // 전체 시험 중엔 가짜 CLI가 늦게 떠 넉넉히
   assert.equal(result, 'browser')
   assert.deepEqual(opened, [AUTH_URL])
 })

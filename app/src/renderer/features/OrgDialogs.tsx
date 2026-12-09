@@ -43,6 +43,7 @@ import {
   TEAM_DESC_MAX,
   type OrgGroup,
 } from './orgGroup'
+import { ErrorDetail } from './ErrorDetail'
 
 /** 상세 버튼이 여는 창 종류 */
 export type OrgDialogKind = 'info' | 'people' | 'refDocs' | 'workplace' | 'work'
@@ -91,7 +92,7 @@ function InfoForm({ group, onClose }: { group: OrgGroup; onClose: () => void }) 
         <DialogTitle>{t('orgCard.info.title')}</DialogTitle>
         <DialogDescription className="sr-only">{groupName(group)}</DialogDescription>
       </DialogHeader>
-      {error && <FailBox title={t('v3org.saveFailed')}>{error}</FailBox>}
+      {error && <FailBox title={t('v3org.saveFailed')}><ErrorDetail raw={error} /></FailBox>}
       <label className="phone:text-base flex flex-col gap-1.5 text-sm font-semibold">
         {t('orgCard.create.name')}
         <Input value={name} maxLength={PACK_LIMITS.nameMax} onChange={(e) => setName(e.target.value)} aria-invalid={Boolean(nameError)} autoFocus />
@@ -336,7 +337,7 @@ function WorkForm({ group, onClose }: { group: OrgGroup; onClose: () => void }) 
         </>
       )}
 
-      {error && <FailBox title={t('v3org.work.failed')}>{error}</FailBox>}
+      {error && <FailBox title={t('v3org.work.failed')}><ErrorDetail raw={error} /></FailBox>}
 
       <div className="flex flex-col gap-1.5">
         <label htmlFor="org-work-input" className="phone:text-base text-sm font-semibold">

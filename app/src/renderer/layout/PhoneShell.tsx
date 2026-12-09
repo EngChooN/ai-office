@@ -1,5 +1,5 @@
 import { Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { SparkleIcon, SearchIcon, CheckCircle2Icon, FolderIcon, UserPlusIcon, WifiOffIcon, PlusIcon, HelpCircleIcon, Trash2Icon, ChevronRightIcon, MessageSquareIcon, HeartIcon } from 'lucide-react'
+import { SparkleIcon, SearchIcon, CheckCircle2Icon, FolderIcon, WifiOffIcon, PlusIcon, HelpCircleIcon, Trash2Icon, ChevronRightIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
@@ -11,9 +11,6 @@ import { NavTabs } from '@/features/NavTabs'
 import { notifiableVersion, useUpdateStore } from '@/lib/update'
 import { StaffPanel } from '@/features/StaffPanel'
 import { HelpDrawer } from '@/features/HelpMenu'
-import { useFeedback } from '@/features/FeedbackButton'
-import { openDonate } from '@/features/DonateButton'
-import { useTutorialStep } from '@/features/Tutorial'
 import { AutoApproveBadge } from '@/features/AutoApprove'
 import { DemoLiveBand } from '@/features/DemoLiveBand'
 import { cn } from '@/lib/utils'
@@ -32,8 +29,9 @@ import { GroupRoomDeleteButton } from '@/features/GroupRoomAbout'
 // 폰 틀 (docs/specs/android-pc-layout.md 2절): 상단 바 · 연결 배너 · 기존 화면 · 아래 탭 5칸 · 더보기 시트
 // 화면 컴포넌트·색·아이콘·문구는 PC 것을 그대로 쓰고, 틀만 바꾼다. 직원 패널은 전체 화면 시트(StaffPanel의 phone: 클래스)
 
-// 시안 kit.js PHONE: 오늘의 업무·대화·업무 보드·결재함 + 더보기 (업무 모드도 같다 — 첫 화면이 오늘의 업무)
-const PHONE_TABS: View[] = ['today', 'chat', 'board', 'inbox']
+// 아래 탭: 오늘의 업무·대화·결재함 + 더보기 (업무 모드도 같다 — 첫 화면이 오늘의 업무).
+// 12-09 E1: 업무 보드는 오늘의 업무 안 '목록|보드' 탭 줄로, 회의는 '대화' 묶음 탭으로 — 아래 탭은 그 묶음(navGroups)째 고른 모양
+const PHONE_TABS: View[] = ['today', 'chat', 'inbox']
 const WORK_TABS: View[] = PHONE_TABS
 const NOTICE_MS = 4000
 const RECONNECTED_MS = 1500
@@ -133,8 +131,6 @@ function PhoneTopBar({ onHelp }: { onHelp: () => void }) {
   const setPageSearchOpen = useMobileUi((s) => s.setPageSearchOpen)
   const askSecretaryClear = useMobileUi((s) => s.askSecretaryClear)
   const hasSecretaryMessages = useOffice((s) => (s.secretary?.messages.length ?? 0) > 0)
-  // 연습 '직원 추가' 단계는 이 버튼(data-tour=hire)을 가리킨다 — 그때만 보인다. 평소 직원 추가는 더보기 › 직원 화면의 ＋
-  const isHireStep = useTutorialStep() === 'p1'
   // 직원 목록 화면: 머리 버튼은 찾기 + ＋(직원 추가) 두 개 (시안 staff.js phoneActions — ✨ 대신 ＋, 아이콘 1~2개 규칙)
   const isStaffList = view === 'dashboard'
   // 좌우 분할 대화방: 찾기·방 지우기를 같은 유리 알약에 더한다
@@ -191,17 +187,12 @@ function PhoneTopBar({ onHelp }: { onHelp: () => void }) {
             <PlusIcon className="size-5" />
           </Button>
         )}
+        {/* 직원 추가의 한 입구(12-09 B4, PC는 직원·조직 머리 버튼) — 연습 '직원 추가' 단계도 이 화면으로 옮겨 여기를 가리킨다 */}
         {isStaffList ? (
-          <Button size="icon" variant="ghost" className={HEADER_ICON} onClick={() => setHireOpen(true)} aria-label={t('v3staff.add')} data-tour={isHireStep ? 'hire' : undefined}>
+          <Button size="icon" variant="ghost" className={HEADER_ICON} onClick={() => setHireOpen(true)} aria-label={t('v3staff.add')} data-tour="hire">
             <PlusIcon className="size-5" />
           </Button>
-        ) : (
-          isHireStep && (
-            <Button size="icon" variant="ghost" className={HEADER_ICON} onClick={() => setHireOpen(true)} aria-label={t('shell.hire')} data-tour="hire">
-              <UserPlusIcon className="size-5" />
-            </Button>
-          )
-        )}
+        ) : null}
       </div>
     </header>
   )
@@ -272,10 +263,11 @@ function PhoneTabBar({ ref }: { ref: React.Ref<HTMLDivElement> }) {
   const fabNewLabel = FAB_NEW_VIEWS[view]?.()
   const tabs = isWorkMode ? WORK_TABS : PHONE_TABS
   // 아래 탭에 이미 숫자가 보이는 화면(업무 보드 등)은 더보기 숫자에 다시 세지 않는다
+  const tabGroup = (v: View) => groupOfView(NAV_GROUP_DEFS, v)?.id
   const moreViews = moreGroups(isWorkMode).flatMap((g) => visibleTabs(g, isWorkMode).map((x) => x.view)).filter((v) => !tabs.includes(v))
   const moreBadge = moreViews.reduce((n, v) => n + (badges[v] ?? 0), 0)
   // 비서 화면은 상단 바 버튼이 선택 모양 — 아래 탭은 하나도 고르지 않는다
-  const isMoreSelected = !tabs.includes(view) && view !== 'secretary'
+  const isMoreSelected = !tabs.some((v) => tabGroup(v) === tabGroup(view)) && view !== 'secretary'
   const navRef = useRef<HTMLElement>(null)
   const thumbRef = useSlideThumb(navRef)
   // 키보드가 열리면 입력칸이 키보드 바로 위에 붙도록 탭을 숨긴다
@@ -284,12 +276,12 @@ function PhoneTabBar({ ref }: { ref: React.Ref<HTMLDivElement> }) {
     // 시안 .bnav/.tabbar: 화면 좌·우·아래 16 띄운 유리 알약(높이 62, 안 여백 5). 아이콘 + 아래 짧은 이름 한 줄(12-05 대표 결정), 고른 탭은 파랑 + 꽉 찬 아이콘 + 회색 알약
     // 탭 막대 오른쪽에 둥근 ＋(새 업무) 유리 버튼 (시안 .bnav .fab 62, 사이 8)
     <div ref={ref} className="phone-tabbar absolute inset-x-4 bottom-[calc(16px+env(safe-area-inset-bottom,0px))] z-20 flex items-center gap-2">
-      <nav ref={navRef} aria-label={t('shell.moreDesc')} className="glass glass-lg short:h-[52px] grid h-[62px] relative min-w-0 flex-1 grid-cols-5 rounded-full p-[5px]">
+      <nav ref={navRef} aria-label={t('shell.moreDesc')} className="glass glass-lg short:h-[52px] grid h-[62px] relative min-w-0 flex-1 grid-cols-4 rounded-full p-[5px]">
         {/* 고른 탭의 회색 알약 — 탭을 바꾸면 옆으로 미끄러진다 (29절 8번) */}
         <span ref={thumbRef} aria-hidden className="mo-thumb gsel" />
         {tabs.map((v) => {
           const item = NAV_ITEMS.find((i) => i.view === v)!
-          return <Tab key={v} label={item.label} shortLabel={t(`shell.tab.${v}` as 'shell.tab.today')} glyph={TAB_GLYPH[v] ?? 'home'} isSelected={view === v} badge={badges[v]} onClick={() => setView(v)} tour={`nav-${v}`} />
+          return <Tab key={v} label={item.label} shortLabel={t(`shell.tab.${v}` as 'shell.tab.today')} glyph={TAB_GLYPH[v] ?? 'home'} isSelected={tabGroup(v) === tabGroup(view)} badge={groupBadge(groupOfView(NAV_GROUP_DEFS, v)!, badges, isWorkMode)} onClick={() => setView(v)} tour={`nav-${v}`} />
         })}
         <Tab label={t('shell.more')} shortLabel={t('shell.more')} glyph="more"isSelected={isMoreSelected} badge={moreBadge} onClick={() => setMoreOpen(true)} tour="nav-more" />
       </nav>
@@ -327,10 +319,10 @@ function Tab({ label, shortLabel, glyph, isSelected, badge, onClick, tour }: { l
   )
 }
 
-/** 더보기 안 메뉴: 사이드바와 같은 묶음 중 아래 탭만으로 다 열 수 없는 것 (같은 순서). 비서는 상단 바 버튼 */
+/** 더보기 안 메뉴: 사이드바와 같은 묶음 중 아래 탭이 없는 것 (같은 순서). 아래 탭 묶음의 다른 탭(보드·회의)은 그 화면 위 탭 줄로. 비서는 상단 바 버튼 */
 function moreGroups(isWorkMode: boolean): NavGroup[] {
   const tabs = isWorkMode ? WORK_TABS : PHONE_TABS
-  return visibleGroups(NAV_GROUPS, isWorkMode).filter((g) => g.id !== 'secretary' && visibleTabs(g, isWorkMode).some((x) => !tabs.includes(x.view)))
+  return visibleGroups(NAV_GROUPS, isWorkMode).filter((g) => g.id !== 'secretary' && !g.tabs.some((x) => tabs.includes(x.view)))
 }
 
 function MoreSheet({ onHelp }: { onHelp: () => void }) {
@@ -347,13 +339,6 @@ function MoreSheet({ onHelp }: { onHelp: () => void }) {
     openGroup(g)
     setMoreOpen(false)
   }
-  // 피드백 창은 시트를 닫은 뒤에도 남게 시트 밖에 그린다
-  const feedback = useFeedback()
-  const closeThen = (fn: () => void) => () => {
-    setMoreOpen(false)
-    fn()
-  }
-  const row = 'text-foreground flex min-h-12 items-center gap-3 rounded-full px-4 text-left text-base'
   return (
     <>
       <Dialog open={isOpen} onOpenChange={setMoreOpen}>
@@ -395,19 +380,10 @@ function MoreSheet({ onHelp }: { onHelp: () => void }) {
               <HelpCircleIcon className="text-primary size-5" strokeWidth={1.8} />
               <span className="flex-1">{t('helpMenu.open')}</span>
             </button>
-            {/* 의견·후원 (대표 결정 12-06: 설정 › 앱 정보 밖으로도, 휴대폰 앱에도). 후원 주소는 휴대폰 앱에서도 기기 브라우저로 열린다(WebShell.kt) */}
-            <button type="button" onClick={closeThen(feedback.start)} className={row}>
-              <MessageSquareIcon className="text-primary size-5" strokeWidth={1.8} />
-              <span className="flex-1">{t('settingsPage.guide.feedback')}</span>
-            </button>
-            <button type="button" onClick={closeThen(openDonate)} className={row}>
-              <HeartIcon className="size-5 text-rose-500" strokeWidth={1.8} />
-              <span className="flex-1">{t('sidebar.donate')}</span>
-            </button>
+            {/* 의견·후원은 도움말 서랍 '지원'에 (12-09 E3 — PC 사이드바와 같게 메뉴에서 뺐다) */}
           </div>
         </DialogContent>
       </Dialog>
-      {feedback.dialog}
     </>
   )
 }

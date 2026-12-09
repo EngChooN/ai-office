@@ -10,6 +10,7 @@ import { isProviderStale, providerCardAction } from '@/lib/providerRecheck'
 import { createLatestRequest } from '@/lib/latestRequest'
 import { useOffice } from '@/store'
 import { SetFoot, SetRow, useSaveSetting, type RowIconDef } from './settingsKit'
+import { ErrorDetail } from './ErrorDetail'
 
 // 공급자(Claude·Codex) 설치·로그인 상태 — 카드(ProviderCards)는 첫 실행 온보딩 로그인 단계, 줄(ProviderBadges·ProviderAccountRows·InternalAiRow)은 설정 화면이 쓴다
 
@@ -104,7 +105,7 @@ function CodexLogin({ disabled, onDone }: { disabled: boolean; onDone?: () => vo
       <Button size="sm" variant="outline" className="w-fit" onClick={() => void start()} disabled={disabled || isWaiting}>
         {isWaiting ? <Loader2Icon className="animate-spin" /> : <LogInIcon />} {t(isWaiting ? 'provider.codex.loginWaiting' : 'provider.codex.login')}
       </Button>
-      {error && <span className="text-status-waiting text-[11px]">{t('provider.codex.loginFailed', { error })}</span>}
+      {error && <span className="text-status-waiting text-[11px]">{t('provider.codex.loginFailed')} <ErrorDetail raw={error} /></span>}
     </div>
   )
 }

@@ -7,6 +7,7 @@ import { showToast } from '@/lib/toast'
 import type { Equipment, EquipmentCatalog, Staff } from '@shared/types'
 import { changedRows, levelOf, policyLevels, policyRow, withLevel, type PolicyLevel, type PolicyRowId, type PolicyState } from '@shared/toolPolicyRows'
 import { McpSection } from './McpSection'
+import { ToolPresetPicker } from './ToolPresetPicker'
 import { fmtDate, t } from '@shared/i18n'
 import type { TKey } from '@shared/i18n'
 import { PcOnlyState } from '@/components/pc-only-state'
@@ -236,6 +237,9 @@ export function EquipmentTab({ staff, top }: { staff: Staff; top?: ReactNode }) 
         </div>
         {isLocked && <PcOnlyState />}
 
+        {/* D3 권한 3단 — 아래 카드는 '세부 조정' */}
+        <ToolPresetPicker eq={eq} setEq={setEq} disabled={isLocked} />
+        <b className="-mb-1 text-[13px] leading-5 phone:text-base">{t('uxd.preset.tuning')}</b>
         {/* 기본: 쓸 수 있는지(켜짐·꺼짐)와 지금 방식 한 줄만 — 막기·승인 받기·승인 없이는 아래 '고급' */}
         <div className="grid gap-3 @min-[560px]/panel:grid-cols-2">
           {CARD_ROWS.map((r) => (

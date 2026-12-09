@@ -55,6 +55,11 @@ import v3knowhow from './v3knowhow.ts'
 import v3office from './v3office.ts'
 import v3shop from './v3shop.ts'
 import v3hire from './v3hire.ts'
+import v3staffEase from './v3staffEase.ts'
+import uxdTools from './uxdTools.ts'
+import uxdMcp from './uxdMcp.ts'
+import uxdManual from './uxdManual.ts'
+import uxdAuto from './uxdAuto.ts'
 import v3shell from './v3shell.ts'
 import changeSummary from './changeSummary.ts'
 import v3meeting from './v3meeting.ts'
@@ -75,7 +80,7 @@ export interface Entry {
 }
 
 /** 영역별 조각 (같은 키가 두 파일에 있으면 테스트가 잡는다) */
-export const DICT_PARTS = { common, settings, featuresA, featuresB, shell, game, main, staff, logs, update, tools, knowledge, pack, gallery, tutorial, board, secretary, sceneExport, autonomy, deskPet, artifact, peer, memory, guideHint, chatStatus, chatMessenger, tokenSaving, workspace, manualTemplates, manualStart, connect, roleInfo, staffCard, alertBar, orgCard, approvalTab, recordDay, officeMsg, helpers, workStatus, quickChat, tuning, v2shell, v2today, v2work, v2talk, v2staff, v2results, v2secretary, v3staff, v3org, v3report, v3knowhow, v3office, v3shop, v3hire, v3shell, changeSummary, v3meeting, v3tools, v3settings, v3onboard, v3desk, v3chat, roomHistory, roomHistoryAside, roomHistoryNote }
+export const DICT_PARTS = { common, settings, featuresA, featuresB, shell, game, main, staff, logs, update, tools, knowledge, pack, gallery, tutorial, board, secretary, sceneExport, autonomy, deskPet, artifact, peer, memory, guideHint, chatStatus, chatMessenger, tokenSaving, workspace, manualTemplates, manualStart, connect, roleInfo, staffCard, alertBar, orgCard, approvalTab, recordDay, officeMsg, helpers, workStatus, quickChat, tuning, v2shell, v2today, v2work, v2talk, v2staff, v2results, v2secretary, v3staff, v3org, v3report, v3knowhow, v3office, v3shop, v3hire, v3staffEase, uxdTools, uxdMcp, uxdManual, uxdAuto, v3shell, changeSummary, v3meeting, v3tools, v3settings, v3onboard, v3desk, v3chat, roomHistory, roomHistoryAside, roomHistoryNote }
 
-export const DICT = { ...common, ...settings, ...featuresA, ...featuresB, ...shell, ...game, ...main, ...staff, ...logs, ...update, ...tools, ...knowledge, ...pack, ...gallery, ...tutorial, ...board, ...secretary, ...sceneExport, ...autonomy, ...deskPet, ...artifact, ...peer, ...memory, ...guideHint, ...chatStatus, ...chatMessenger, ...tokenSaving, ...workspace, ...manualTemplates, ...manualStart, ...connect, ...roleInfo, ...staffCard, ...alertBar, ...orgCard, ...approvalTab, ...recordDay, ...officeMsg, ...helpers, ...workStatus, ...quickChat, ...tuning, ...v2shell, ...v2today, ...v2work, ...v2talk, ...v2staff, ...v2results, ...v2secretary, ...v3staff, ...v3org, ...v3report, ...v3knowhow, ...v3office, ...v3shop, ...v3hire, ...v3shell, ...changeSummary, ...v3meeting, ...v3tools, ...v3settings, ...v3onboard, ...v3desk, ...v3chat, ...roomHistory, ...roomHistoryAside, ...roomHistoryNote } satisfies Record<string, Entry>
+export const DICT = { ...common, ...settings, ...featuresA, ...featuresB, ...shell, ...game, ...main, ...staff, ...logs, ...update, ...tools, ...knowledge, ...pack, ...gallery, ...tutorial, ...board, ...secretary, ...sceneExport, ...autonomy, ...deskPet, ...artifact, ...peer, ...memory, ...guideHint, ...chatStatus, ...chatMessenger, ...tokenSaving, ...workspace, ...manualTemplates, ...manualStart, ...connect, ...roleInfo, ...staffCard, ...alertBar, ...orgCard, ...approvalTab, ...recordDay, ...officeMsg, ...helpers, ...workStatus, ...quickChat, ...tuning, ...v2shell, ...v2today, ...v2work, ...v2talk, ...v2staff, ...v2results, ...v2secretary, ...v3staff, ...v3org, ...v3report, ...v3knowhow, ...v3office, ...v3shop, ...v3hire, ...v3staffEase, ...uxdTools, ...uxdMcp, ...uxdManual, ...uxdAuto, ...v3shell, ...changeSummary, ...v3meeting, ...v3tools, ...v3settings, ...v3onboard, ...v3desk, ...v3chat, ...roomHistory, ...roomHistoryAside, ...roomHistoryNote } satisfies Record<string, Entry>
 export type TKey = keyof typeof DICT

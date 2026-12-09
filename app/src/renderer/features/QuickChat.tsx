@@ -12,6 +12,7 @@ import { IS_REMOTE_SCREEN } from '@/shell'
 import type { AiProvider, ApprovalMode, ModelChoice, Staff } from '@shared/types'
 import { quickRoomId, quickStaffIdOf, sortQuickChats } from '@shared/quickChat'
 import { t } from '@shared/i18n'
+import { isShownWorking } from '@shared/delegation'
 import { ipcErrorText } from '@shared/ipcError'
 import { useProviders } from './ProviderCards'
 import { CLAUDE_MODEL_ROWS, claudeModelName } from './modelOptions'
@@ -26,10 +27,10 @@ export const quickTitleOf = (s: Pick<Staff, 'quickTitle'>) => s.quickTitle || t(
 
 /** 빠른 대화 상태 배지: 답을 기다려요(허락·질문) · 쓰는 중 · 답변 받음(마지막 글이 임시 직원이고 쉬는 중) · 닫힘 · 그 밖(새 대화 등) */
 export type QuickState = 'waiting' | 'writing' | 'answered' | 'closed' | 'open'
-export function quickStateOf(s: Pick<Staff, 'id' | 'quickClosedAt' | 'approvals' | 'status'>, lastFrom: string | undefined): QuickState {
+export function quickStateOf(s: Pick<Staff, 'id' | 'quickClosedAt' | 'approvals' | 'status' | 'awaitingTeam' | 'backgroundWaiting'>, lastFrom: string | undefined): QuickState {
   if (s.quickClosedAt) return 'closed'
   if (s.approvals.length > 0) return 'waiting'
-  if (s.status === 'working') return 'writing'
+  if (isShownWorking(s)) return 'writing'
   return lastFrom === s.id ? 'answered' : 'open'
 }
 
@@ -94,7 +95,8 @@ export function QuickApprovalToggle({ value, onChange }: { value: ApprovalMode; 
           </button>
         ))}
       </div>
-      <span className="text-muted-foreground text-xs max-md:text-sm">{t('talk.quick.autoWhy')}</span>
+      {/* 알아서 하기를 고르면 무엇을 묻지 않는지, 아니면 알아서 하기가 뭔지 */}
+      <span className="text-muted-foreground text-xs max-md:text-sm">{t(value === 'acceptEdits' ? 'quick.approval.acceptEditsHint' : 'talk.quick.autoWhy')}</span>
     </div>
   )
 }
@@ -258,7 +260,9 @@ function StartForm({ onClose }: { onClose: () => void }) {
           </label>
           {!IS_REMOTE_SCREEN && (
             <div className="flex flex-col gap-1">
-              <span className="text-sm font-semibold">{t('quick.start.folder')}</span>
+              {/* 질문 소제목 + 한 줄 설명 (D6) */}
+              <h4 className="m-0 text-sm font-bold max-md:text-base">{t('quick.start.folder')}</h4>
+              <span className="text-muted-foreground text-xs max-md:text-sm">{t('uxd.quick.folderDesc')}</span>
               <div className="bg-fill flex min-h-10 items-center gap-2 rounded-full py-1 pr-1 pl-3.5">
                 <span className={cn('min-w-0 flex-1 truncate text-sm', !cwd && 'text-muted-foreground')} title={cwd}>
                   {cwd || t('talk.quick.noFolder')}
@@ -284,7 +288,7 @@ function StartForm({ onClose }: { onClose: () => void }) {
           )}
           {!IS_REMOTE_SCREEN && (
             <div className="flex flex-col gap-1.5">
-              <span className="text-sm font-semibold">{t('quick.approval.label')}</span>
+              <h4 className="m-0 text-sm font-bold max-md:text-base">{t('quick.approval.label')}</h4>
               <QuickApprovalToggle value={approval} onChange={setApproval} />
             </div>
           )}

@@ -8,9 +8,9 @@ export default {
 
   // 도구 — 카드·승인 규칙
   'v3tools.tools.title': { ko: '이 직원이 쓸 도구', en: 'Tools this staff member can use', ja: 'このスタッフが使うツール', zh: '这位员工可用的工具' },
-  'v3tools.level.block': { ko: '막기', en: 'Block', ja: '禁止', zh: '禁止' },
-  'v3tools.level.ask': { ko: '승인 받기', en: 'Ask first', ja: '承認をもらう', zh: '先请求批准' },
-  'v3tools.level.auto': { ko: '승인 없이', en: 'No approval', ja: '承認なし', zh: '无需批准' },
+  'v3tools.level.block': { ko: '막음', en: 'Blocked', ja: '止める', zh: '禁止' },
+  'v3tools.level.ask': { ko: '매번 물어봄', en: 'Ask every time', ja: '毎回確認', zh: '每次询问' },
+  'v3tools.level.auto': { ko: '알아서 함', en: 'On its own', ja: '自分で進める', zh: '自行处理' },
   'v3tools.mode.block': { ko: '쓰지 않아요', en: 'Not used', ja: '使いません', zh: '不使用' },
   'v3tools.mode.ask': { ko: '할 때마다 승인 받아요', en: 'Asks for approval each time', ja: '使うたびに承認をもらいます', zh: '每次使用都先请求批准' },
   'v3tools.mode.auto': { ko: '승인 없이 써요', en: 'Uses it without approval', ja: '承認なしで使います', zh: '无需批准即可使用' },
@@ -132,10 +132,10 @@ export default {
   'v3tools.keep.askedDesc': { ko: '다 고치면 ‘이대로 두기’를 다시 눌러 주세요.', en: 'When it’s fixed, press “Keep changes” again.', ja: '直ったら「このままにする」をもう一度押してください。', zh: '处理好后，请再次点击“保留改动”。' },
   'v3tools.keep.askFailed': { ko: '{name}에게 전하지 못했어요', en: 'Couldn’t reach {name}', ja: '{name}に伝えられませんでした', zh: '未能转达给 {name}' },
   'v3tools.keep.askText': {
-    ko: '바뀐 파일을 이 PC에 기록(git commit)하지 못했어요.{files}\n아래 실행 결과를 보고 원인을 고쳐 주세요. 다른 곳에서 고친 내용과 겹친 부분이 있으면 두 내용을 맞춰 주세요. 기록(커밋)은 대표가 ‘이대로 두기’로 할 테니 직접 하지 마세요.\n\n{error}',
-    en: 'Saving the changed files on this PC (git commit) failed.{files}\nRead the output below and fix the cause. If something overlaps with changes made elsewhere, reconcile both. Don’t commit yourself — the owner will press “Keep changes”.\n\n{error}',
-    ja: '変更したファイルをこのPCに記録（git commit）できませんでした。{files}\n下の実行結果を見て原因を直してください。別の場所で直した内容と重なった部分があれば、両方を合わせてください。記録（コミット）は代表が「このままにする」で行うので、自分ではしないでください。\n\n{error}',
-    zh: '未能把改动的文件记录到这台电脑（git commit）。{files}\n请查看下面的输出并修复原因。如果与别处的修改有冲突，请把两边合并。记录（提交）由老板点“保留改动”完成，请不要自己提交。\n\n{error}',
+    ko: '바뀐 파일을 이 PC에 저장하지 못했어요.{files}\n아래 실행 결과를 보고 원인을 고쳐 주세요. 다른 곳에서 고친 내용과 겹친 부분이 있으면 두 내용을 맞춰 주세요. 저장은 대표가 ‘이대로 두기’로 할 테니 직접 하지 마세요.\n\n{error}',
+    en: 'Saving the changed files on this PC failed.{files}\nRead the output below and fix the cause. If something overlaps with changes made elsewhere, reconcile both. Don’t save them yourself — the owner will press “Keep changes”.\n\n{error}',
+    ja: '変更したファイルをこのPCに保存できませんでした。{files}\n下の実行結果を見て原因を直してください。別の場所で直した内容と重なった部分があれば、両方を合わせてください。保存は代表が「このままにする」で行うので、自分ではしないでください。\n\n{error}',
+    zh: '未能把改动的文件保存到这台电脑。{files}\n请查看下面的输出并修复原因。如果与别处的修改有冲突，请把两边合并。保存由老板点“保留改动”完成，请不要自己保存。\n\n{error}',
   },
   'v3tools.keep.askFiles': { ko: ' 겹친 파일: {files}', en: ' Overlapping files: {files}', ja: ' 重なったファイル: {files}', zh: ' 冲突的文件：{files}' },
   'v3tools.files.conflict': { ko: '겹침', en: 'Overlap', ja: '重なり', zh: '冲突' },

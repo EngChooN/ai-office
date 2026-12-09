@@ -3,7 +3,7 @@
 import type { View } from '@/store'
 import type { TKey } from '@shared/i18n'
 
-export type NavGroupId = 'today' | 'talk' | 'work' | 'inbox' | 'results' | 'map' | 'meeting' | 'staff' | 'schedule' | 'knowhow' | 'shop' | 'payroll' | 'config' | 'secretary'
+export type NavGroupId = 'today' | 'talk' | 'inbox' | 'results' | 'map' | 'staff' | 'schedule' | 'knowhow' | 'shop' | 'payroll' | 'config' | 'secretary'
 
 export interface NavTabDef {
   view: View
@@ -23,22 +23,22 @@ const tab = (view: View, labelKey: TKey): NavTabDef => ({ view, labelKey })
 /**
  * 사이드바 순서 (시안 kit.js MAIN·SUB). 앞 다섯 묶음(isMain)이 주 메뉴, 나머지는 선 아래 '더 보기' 자리.
  * 탭이 하나인 묶음은 id를 View와 같게 둔다 (data-tour="nav-<id>"가 옛 메뉴와 같게)
+ * 12-09 대표 결정: 업무 보드는 오늘의 업무 안 '목록|보드' 보기(E1), 회의는 대화 묶음으로(E2 — 더보기에서 뺀다),
+ * 비서는 이름 '비서'로 주 메뉴 끝에(B5). board·meeting View는 그대로 두어 바로가기·알림·연습이 그 화면으로 연다
  */
 export const NAV_GROUP_DEFS: NavGroupDef[] = [
-  { id: 'today', labelKey: 'nav.today', tabs: [tab('today', 'nav.today')], isMain: true },
-  { id: 'talk', labelKey: 'navGroup.talk', tabs: [tab('chat', 'navGroup.talk')], isMain: true },
-  { id: 'work', labelKey: 'nav.board', tabs: [tab('board', 'nav.board')], isMain: true },
+  { id: 'today', labelKey: 'nav.today', tabs: [tab('today', 'today.view.list'), tab('board', 'today.view.board')], isMain: true },
+  { id: 'talk', labelKey: 'navGroup.talk', tabs: [tab('chat', 'navGroup.talk'), tab('meeting', 'navGroup.meeting')], isMain: true },
   { id: 'inbox', labelKey: 'nav.inbox', tabs: [tab('inbox', 'nav.inbox')], isMain: true },
   { id: 'results', labelKey: 'navGroup.results', tabs: [tab('gallery', 'navTab.results'), tab('report', 'navTab.dailyLog')], isMain: true },
+  { id: 'secretary', labelKey: 'nav.secretary', tabs: [tab('secretary', 'nav.secretary')], isMain: true },
   { id: 'map', labelKey: 'navGroup.office', tabs: [tab('map', 'navGroup.office')] },
-  { id: 'meeting', labelKey: 'navGroup.meeting', tabs: [tab('meeting', 'navGroup.meeting')] },
   { id: 'staff', labelKey: 'navGroup.staffOrg', tabs: [tab('dashboard', 'nav.dashboard'), tab('org', 'nav.org')] },
   { id: 'schedule', labelKey: 'navGroup.schedule', tabs: [tab('schedule', 'navGroup.schedule')] },
   { id: 'knowhow', labelKey: 'navGroup.manualsKnowledge', tabs: [tab('manuals', 'navTab.manuals'), tab('knowledge', 'nav.knowledge')] },
   { id: 'shop', labelKey: 'navGroup.shop', tabs: [tab('shop', 'navGroup.shop')] },
   { id: 'payroll', labelKey: 'navGroup.payroll', tabs: [tab('payroll', 'navGroup.payroll')] },
   { id: 'config', labelKey: 'navGroup.config', tabs: [tab('settings', 'navTab.settings'), tab('updates', 'nav.updates')] },
-  { id: 'secretary', labelKey: 'nav.secretary', tabs: [tab('secretary', 'nav.secretary')] },
 ]
 
 /** 업무 모드에선 사무실(게임 화면)과 상점(게임 재화)을 메뉴에서 뺀다 */
@@ -79,13 +79,13 @@ export function groupEntryView(group: NavGroupDef, last: Partial<Record<NavGroup
 }
 
 /**
- * 투어·튜토리얼이 가리킬 곳: 그 화면의 탭이 보이면 탭, 아니면 사이드바(폰은 더보기) 묶음.
- * '|'로 이은 후보를 useTourTarget이 앞에서부터 찾는다
+ * 투어·튜토리얼이 가리킬 곳: 그 화면의 탭이 보이면 탭, 아니면 사이드바(폰은 더보기) 묶음, 그다음 묶음 첫 탭
+ * (폰 아래 탭은 첫 탭 View로 붙어 있다 — 회의는 '대화' 탭 nav-chat). '|'로 이은 후보를 useTourTarget이 앞에서부터 찾는다
  */
 export function tourTarget(groups: NavGroupDef[], view: View): string {
   const g = groupOfView(groups, view)
-  if (!g || g.id === view) return `nav-${view}`
-  return `nav-${view}|nav-${g.id}`
+  if (!g) return `nav-${view}`
+  return [...new Set([view, g.id, g.tabs[0].view])].map((x) => `nav-${x}`).join('|')
 }
 
 /**
@@ -93,9 +93,10 @@ export function tourTarget(groups: NavGroupDef[], view: View): string {
  * 보고·결과물(gallery): 시안 results.js는 제목·설명·필터 뒤 곧바로 목록이고, 하루 기록은 목록 판 탭('업무별 결과 · 하루 기록')·
  * 머리 '하루 기록 보기'(폰은 ⋯ 메뉴)·오른쪽 요약 카드로 간다. 하루 기록(report) 화면은 돌아갈 길로 탭 줄을 그대로 둔다
  * 매뉴얼·지식(manuals·knowledge): 목록 판 안에 '매뉴얼 / 지식' 탭을 그린다 (시안 manuals.js·knowledge.js)
- * 설정(settings): E안(12-06)은 '업데이트 소식'을 머리 막대 버튼으로 둔다. 업데이트 소식 화면은 돌아갈 길로 탭 줄을 그대로 둔다
+ * 설정·업데이트 소식(settings·updates): E안(12-06)은 '업데이트 소식'을 설정 머리 막대 버튼으로만 들어가고(E5),
+ * 업데이트 소식 화면은 '설정 / 업데이트 소식' 탭 줄 대신 머리의 '← 설정' 버튼으로 돌아간다 (UpdatesPage)
  */
-export const OWN_TAB_VIEWS: ReadonlySet<View> = new Set<View>(['gallery', 'manuals', 'knowledge', 'settings'])
+export const OWN_TAB_VIEWS: ReadonlySet<View> = new Set<View>(['gallery', 'manuals', 'knowledge', 'settings', 'updates'])
 
 /**
  * 묶음 화면 위쪽 탭 줄을 그릴지. PC에서는 '대화' 묶음(단체방·회의실)이 왼쪽 방 목록의 회의실 줄로 오가므로 탭 줄을 뺀다.

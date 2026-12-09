@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
-import { BellIcon, BriefcaseIcon, ChevronUpIcon, CircleEllipsisIcon, HeartIcon, MessageSquareIcon, SearchIcon, UserPlusIcon } from 'lucide-react'
+import { BellIcon, BriefcaseIcon, ChevronUpIcon, CircleEllipsisIcon, SearchIcon } from 'lucide-react'
 import { SwitchTrack } from '@/components/ui/switch'
 import { cn } from '@/lib/utils'
 import { MOD_KEY } from '@/lib/platform'
@@ -12,15 +12,14 @@ import { useUpdateBadge } from './AppUpdate'
 import { WorkspaceSwitcher } from './workspace/WorkspaceSwitcher'
 import { AutoApproveBadge } from './AutoApprove'
 import { HelpButton } from './HelpMenu'
-import { useFeedback } from './FeedbackButton'
-import { openDonate } from './DonateButton'
-import { TutorialChip, useIsTutorialRunning, useTutorialStep } from './Tutorial'
+import { TutorialChip, useIsTutorialRunning } from './Tutorial'
 import { useBump } from '@/lib/motion'
 
 // PC 왼쪽 메뉴판 (시안 kit.js R.shell의 side + theme.css .side). 맨 위 막대가 없어서 옛 위 막대 요소를 여기에 모은다:
 //  위 — 맥 신호등 자리(창 끌기) · 로고(연결 PC 바꾸기) · 찾기·비서에게 묻기(⌘K)
-//  가운데 — 주 메뉴 5개 + 더보기(보조 메뉴 9개는 접어 둔다. 보조 화면에 있을 때만 펼친 채로 — 시안 .side.open)
-//  아래 — '? 도움말' 글자 줄 · 연습 중·자동 승인·확인 필요(있을 때만) · 업무 모드 · 피드백·후원 링크 (시안 sfoot, 12-07 대표 2번)
+//  가운데 — 주 메뉴 5개 + 더보기(보조 메뉴 7개는 접어 둔다. 보조 화면에 있을 때만 펼친 채로 — 시안 .side.open)
+//  아래 — '? 도움말' 글자 줄 · 연습 중·자동 승인·확인 필요(있을 때만) · 업무 모드 (시안 sfoot, 12-07 대표 2번)
+//  의견·후원은 도움말(?) 안 '지원'으로 옮김 (대표 결정 12-09 E3)
 
 /** 글자 메뉴(176·208) 폭인지 — 1024 미만은 아이콘 줄 72 (시안 @media min-width:1024px) */
 const WIDE_QUERY = '(min-width: 1024px)'
@@ -243,15 +242,12 @@ function SearchButton({ isWide }: { isWide: boolean }) {
 
 /** 메뉴판 맨 아래 (시안 R.shell sfoot). 메뉴 목록이 1400×900에서 '더 보기'를 펼쳐도 다 보이게 줄였다.
  *  첫 줄은 '? 도움말' 글자 줄(다른 메뉴 항목과 같은 모양 — 12-07 대표 2번: 글자 없는 ? 동그라미는 눈에 안 띄었다).
- *  켜져 있을 때만 작게 — 연습 중·자동 승인·확인 필요 n. 연습의 '직원 추가' 단계에서만 직원 추가 버튼(안내가 가리킬 곳).
+ *  켜져 있을 때만 작게 — 연습 중·자동 승인·확인 필요 n. 연습의 '직원 추가' 단계는 직원·조직 화면 머리 버튼을 가리킨다(12-09 B4).
  *  옮긴 것: 코인 → 상점, AI 사용량 → AI 사용 비용, 직원 추가 → 직원·조직 머리, 일하는 중 → 오늘의 업무 '진행 중'.
- *  의견·후원은 설정 › 앱 정보에만 있으면 모른다고 해서 꺼냈다(대표 결정 12-06) — 12-07부터는 도움말보다 덜 눈에 띄게 'AI Office 어떠세요?' 카드 대신 맨 아래 회색 링크 두 개만 */
+ *  의견·후원은 설정 › 앱 정보에만 있으면 모른다고 해서 꺼냈다(대표 결정 12-06) — 맨 아래 회색 링크였다가 도움말(?) 안 '지원'으로 옮김(대표 결정 12-09 E3) */
 function SideFoot({ isWide }: { isWide: boolean }) {
   const setView = useOffice((s) => s.setView)
-  const setHireOpen = useOffice((s) => s.setHireOpen)
   const waitingCount = useOffice((s) => s.staff.filter((x) => x.status === 'waiting').length)
-  const isHireStep = useTutorialStep() === 'p1'
-  const feedback = useFeedback()
   const attentionLabel = t('shell.needsAttention', { n: waitingCount })
   const iconBtn = 'hover:bg-fill relative flex size-10 shrink-0 items-center justify-center rounded-full'
 
@@ -266,11 +262,6 @@ function SideFoot({ isWide }: { isWide: boolean }) {
             <NavCount n={waitingCount} />
           </button>
         )}
-        {isHireStep && (
-          <button type="button" className={cn(iconBtn, 'text-primary')} onClick={() => setHireOpen(true)} data-tour="hire" aria-label={t('shell.hire')} title={t('shell.hire')}>
-            <UserPlusIcon className="size-5" aria-hidden />
-          </button>
-        )}
         <HelpButton className="size-8" />
       </div>
     )
@@ -280,7 +271,7 @@ function SideFoot({ isWide }: { isWide: boolean }) {
   return (
     <>
       <div className="border-line mt-1 flex shrink-0 flex-col gap-0.5 border-t pt-1.5">
-        {/* ? 도움말 — 지금 화면 설명·둘러보기·연습·피드백·후원 */}
+        {/* ? 도움말 — 지금 화면 설명·둘러보기·연습·단축키·의견·후원 */}
         <HelpButton variant="row" />
         {/* 지금 상태 — 켜져 있을 때만 */}
         <TutorialChip />
@@ -291,37 +282,9 @@ function SideFoot({ isWide }: { isWide: boolean }) {
             <span className="min-w-0 truncate">{attentionLabel}</span>
           </button>
         )}
-        {isHireStep && (
-          <button type="button" onClick={() => setHireOpen(true)} data-tour="hire" className={cn(small, 'text-primary')}>
-            <UserPlusIcon className="size-3.5 shrink-0" aria-hidden />
-            <span className="min-w-0 truncate">{t('shell.hire')}</span>
-          </button>
-        )}
         {!IS_REMOTE_SCREEN && <WorkModeRow />}
-        <FeedbackDonateLinks onFeedback={feedback.start} />
       </div>
-      {feedback.dialog}
     </>
-  )
-}
-
-/** 업무 모드 줄 아래 작은 회색 글자 한 줄 '피드백 보내기 · 후원하기' (메뉴 176은 '피드백 · 후원') — 도움말 줄보다 덜 눈에 띄게 */
-function FeedbackDonateLinks({ onFeedback }: { onFeedback: () => void }) {
-  const link = 'text-muted-foreground hover:bg-fill hover:text-foreground focus-ring flex h-7 min-w-0 items-center gap-[5px] rounded-full px-2 text-xs whitespace-nowrap'
-  return (
-    <div data-slot="feedback-links" className="flex shrink-0 items-center gap-0.5 px-0.5">
-      <button type="button" onClick={onFeedback} title={t('settingsPage.guide.feedback')} className={link}>
-        <MessageSquareIcon className="text-primary size-[13px] shrink-0 dark:text-[#6aa6ff]" aria-hidden />
-        <span className="min-[1400px]:hidden">{t('sidebar.feedbackShort')}</span>
-        <span className="max-[1399px]:hidden">{t('settingsPage.guide.feedback')}</span>
-      </button>
-      <span aria-hidden className="text-muted-foreground/60 text-[11px]">·</span>
-      <button type="button" onClick={openDonate} title={t('sidebar.donate')} className={link}>
-        <HeartIcon className="size-[13px] shrink-0 text-rose-500" aria-hidden />
-        <span className="min-[1400px]:hidden">{t('sidebar.donateShort')}</span>
-        <span className="max-[1399px]:hidden">{t('sidebar.donate')}</span>
-      </button>
-    </div>
   )
 }
 

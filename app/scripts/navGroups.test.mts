@@ -6,12 +6,13 @@ import { GAME_VIEWS, NAV_GROUP_DEFS, groupBadge, groupEntryView, groupOfView, re
 const ALL_VIEWS = ['today', 'secretary', 'map', 'dashboard', 'org', 'board', 'inbox', 'chat', 'meeting', 'manuals', 'knowledge', 'gallery', 'schedule', 'report', 'payroll', 'settings', 'updates', 'shop'] as const
 const group = (id: string) => NAV_GROUP_DEFS.find((g) => g.id === id)!
 
-test('사이드바는 주 메뉴 5개 + 나머지 9개 묶음(시안 순서), 모든 화면이 정확히 한 묶음에 들어 있다', () => {
+test('사이드바는 주 메뉴 5개 + 나머지 7개 묶음, 모든 화면이 정확히 한 묶음에 들어 있다', () => {
   assert.deepEqual(
     NAV_GROUP_DEFS.map((g) => g.id),
-    ['today', 'talk', 'work', 'inbox', 'results', 'map', 'meeting', 'staff', 'schedule', 'knowhow', 'shop', 'payroll', 'config', 'secretary'],
+    ['today', 'talk', 'inbox', 'results', 'secretary', 'map', 'staff', 'schedule', 'knowhow', 'shop', 'payroll', 'config'],
   )
-  assert.deepEqual(NAV_GROUP_DEFS.filter((g) => g.isMain).map((g) => g.id), ['today', 'talk', 'work', 'inbox', 'results'])
+  // 12-09 B5: 비서는 주 메뉴 끝 (더보기 맨 끝에 묻혀 있었다)
+  assert.deepEqual(NAV_GROUP_DEFS.filter((g) => g.isMain).map((g) => g.id), ['today', 'talk', 'inbox', 'results', 'secretary'])
   for (const v of ALL_VIEWS) assert.equal(NAV_GROUP_DEFS.filter((g) => g.tabs.some((x) => x.view === v)).length, 1, v)
 })
 
@@ -19,7 +20,8 @@ test('View에서 묶음 찾기', () => {
   assert.equal(groupOfView(NAV_GROUP_DEFS, 'payroll')?.id, 'payroll')
   assert.equal(groupOfView(NAV_GROUP_DEFS, 'today')?.id, 'today')
   assert.equal(groupOfView(NAV_GROUP_DEFS, 'report')?.id, 'results')
-  assert.equal(groupOfView(NAV_GROUP_DEFS, 'meeting')?.id, 'meeting')
+  assert.equal(groupOfView(NAV_GROUP_DEFS, 'meeting')?.id, 'talk')
+  assert.equal(groupOfView(NAV_GROUP_DEFS, 'board')?.id, 'today')
   assert.equal(groupOfView(NAV_GROUP_DEFS, 'chat')?.id, 'talk')
   assert.equal(groupOfView(NAV_GROUP_DEFS, 'updates')?.id, 'config')
   assert.equal(groupOfView(NAV_GROUP_DEFS, 'gallery')?.id, 'results')
@@ -27,13 +29,12 @@ test('View에서 묶음 찾기', () => {
   assert.equal(groupOfView(NAV_GROUP_DEFS, 'inbox')?.id, 'inbox')
 })
 
-test('묶음 배지는 탭 배지의 합 (회의 배지는 회의 묶음에)', () => {
+test('묶음 배지는 탭 배지의 합 (회의 배지는 대화 묶음에, 보드 배지는 오늘의 업무에)', () => {
   const badges = { inbox: 3, meeting: 2, board: 4, shop: 1 }
-  assert.equal(groupBadge(group('meeting'), badges, false), 2)
-  assert.equal(groupBadge(group('work'), badges, false), 4)
+  assert.equal(groupBadge(group('today'), badges, false), 4)
   assert.equal(groupBadge(group('inbox'), badges, false), 3)
   assert.equal(groupBadge(group('payroll'), badges, false), 0)
-  assert.equal(groupBadge(group('talk'), { chat: 1, meeting: 2 }, false), 1)
+  assert.equal(groupBadge(group('talk'), { chat: 1, meeting: 2 }, false), 3)
   // 업무 모드에선 상점 배지를 세지 않는다
   assert.equal(groupBadge(group('shop'), badges, true), 0)
 })
@@ -41,8 +42,8 @@ test('묶음 배지는 탭 배지의 합 (회의 배지는 회의 묶음에)', (
 test('업무 모드: 사무실·상점 묶음을 빼고, 다른 묶음 탭은 그대로', () => {
   const ids = visibleGroups(NAV_GROUP_DEFS, true).map((g) => g.id)
   assert.ok(!ids.includes('map') && !ids.includes('shop'))
-  assert.equal(ids.length, 12)
-  assert.equal(visibleGroups(NAV_GROUP_DEFS, false).length, 14)
+  assert.equal(ids.length, 10)
+  assert.equal(visibleGroups(NAV_GROUP_DEFS, false).length, 12)
   for (const g of NAV_GROUP_DEFS) for (const x of visibleTabs(g, true)) assert.ok(!GAME_VIEWS.has(x.view))
 })
 
@@ -55,15 +56,36 @@ test('묶음을 누르면 마지막으로 본 탭, 처음이면 첫 탭', () => 
   assert.equal(groupEntryView(group('staff'), last, false), 'org')
   // 같은 화면이면 같은 객체
   assert.equal(rememberTab(last, NAV_GROUP_DEFS, 'report'), last)
+  // 오늘의 업무 '목록|보드'도 마지막 보기를 기억한다
+  assert.equal(groupEntryView(group('today'), last, false), 'today')
+  assert.equal(groupEntryView(group('today'), rememberTab(last, NAV_GROUP_DEFS, 'board'), false), 'board')
 })
 
-test('투어 대상: 묶음 안 화면은 탭 → 묶음 순, 탭 하나짜리는 그 메뉴', () => {
-  assert.equal(tourTarget(NAV_GROUP_DEFS, 'meeting'), 'nav-meeting')
+test('12-09 메뉴 정리: 사이드바·더보기에 업무 보드·회의 메뉴가 없고, 화면(View)은 남아 묶음 탭으로 열린다', async () => {
+  const { t } = await import('../src/shared/i18n/index.ts')
+  for (const isWorkMode of [false, true]) {
+    const groups = visibleGroups(NAV_GROUP_DEFS, isWorkMode)
+    const labels = groups.map((g) => t(g.labelKey, undefined, 'ko'))
+    assert.ok(!labels.includes('업무 보드') && !labels.includes('회의'), labels.join(','))
+    assert.ok(!groups.some((g) => (g.id as string) === 'work' || (g.id as string) === 'meeting'))
+  }
+  assert.deepEqual(group('today').tabs.map((x) => x.view), ['today', 'board'])
+  assert.deepEqual(group('today').tabs.map((x) => t(x.labelKey, undefined, 'ko')), ['목록', '보드'])
+  assert.deepEqual(group('talk').tabs.map((x) => x.view), ['chat', 'meeting'])
+  // 비서 이름은 메뉴·폰 위 막대 모두 '비서' (4개 언어 같은 말)
+  for (const lang of ['ko', 'en', 'ja', 'zh'] as const) assert.equal(t('nav.secretary', undefined, lang), t('shell.secretary', undefined, lang), lang)
+})
+
+test('투어 대상: 묶음 안 화면은 탭 → 묶음 → 묶음 첫 탭(폰 아래 탭) 순, 탭 하나짜리는 그 메뉴', () => {
+  assert.equal(tourTarget(NAV_GROUP_DEFS, 'meeting'), 'nav-meeting|nav-talk|nav-chat')
+  assert.equal(tourTarget(NAV_GROUP_DEFS, 'board'), 'nav-board|nav-today')
   assert.equal(tourTarget(NAV_GROUP_DEFS, 'chat'), 'nav-chat|nav-talk')
-  assert.equal(tourTarget(NAV_GROUP_DEFS, 'report'), 'nav-report|nav-results')
+  assert.equal(tourTarget(NAV_GROUP_DEFS, 'report'), 'nav-report|nav-results|nav-gallery')
   assert.equal(tourTarget(NAV_GROUP_DEFS, 'settings'), 'nav-settings|nav-config')
   assert.equal(tourTarget(NAV_GROUP_DEFS, 'inbox'), 'nav-inbox')
   assert.equal(tourTarget(NAV_GROUP_DEFS, 'map'), 'nav-map')
+  // 없어진 메뉴(nav-work·옛 회의 묶음)를 가리키지 않는다
+  for (const g of NAV_GROUP_DEFS) for (const x of g.tabs) assert.ok(!tourTarget(NAV_GROUP_DEFS, x.view).includes('nav-work'), x.view)
 })
 
 test('비서 지침용 메뉴 안내: 정의의 묶음·탭 이름으로 만들고, 덧붙임은 그 묶음 괄호에', async () => {
@@ -71,8 +93,8 @@ test('비서 지침용 메뉴 안내: 정의의 묶음·탭 이름으로 만들�
   const { t } = await import('../src/shared/i18n/index.ts')
   const ko = (k: Parameters<typeof t>[0]) => t(k, undefined, 'ko')
   const outline = navOutline(ko, { map: '직원 패널' })
-  assert.match(outline, /^오늘의 업무·대화·업무 보드·결재함·보고·결과물\(보고·결과물·하루 기록\)·사무실 보기\(직원 패널\)·회의·직원·조직\(직원 목록·팀 구성\)·/)
-  assert.match(outline, /설정\(설정·업데이트 소식\)·비서$/)
+  assert.match(outline, /^오늘의 업무\(목록·보드\)·대화\(대화·회의\)·결재함·보고·결과물\(보고·결과물·하루 기록\)·비서·사무실 보기\(직원 패널\)·직원·조직\(직원 목록·팀 구성\)·/)
+  assert.match(outline, /설정\(설정·업데이트 소식\)$/)
   const links = viewLinkList(ko)
   for (const g of NAV_GROUP_DEFS) for (const x of g.tabs) if (x.view !== 'secretary') assert.ok(links.includes(`${x.view}(`), x.view)
   assert.ok(!links.includes('secretary('))

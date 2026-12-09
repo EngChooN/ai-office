@@ -6,6 +6,8 @@ export default {
   'shell.needsAttention': { ko: '확인 필요 {n}', en: 'Needs attention {n}', ja: '要確認 {n}', zh: '待确认 {n}' },
   'shell.secretary': { ko: '비서', en: 'Secretary', ja: '秘書', zh: '秘书' },
   'shell.hire': { ko: '직원 추가', en: 'Add staff', ja: 'スタッフを追加', zh: '添加员工' },
+  // 직원 추가 입구(직원·조직 머리)로 보내는 버튼 — 빈 사무실 띠·빈 사무실·오늘의 업무 빈 안내 (12-09 B4)
+  'shell.goHire': { ko: '직원·조직에서 추가하기', en: 'Add in Staff & teams', ja: 'スタッフ・組織で追加', zh: '前往员工·组织添加' },
   'shell.more': { ko: '더보기', en: 'More', ja: 'その他', zh: '更多' },
   // 폰 아래 탭 아이콘 밑 짧은 글자 — 좁은 칸(약 48px)에 한 줄로 들어가야 한다
   'shell.tab.today': { ko: '오늘', en: 'Today', ja: '今日', zh: '今天' },

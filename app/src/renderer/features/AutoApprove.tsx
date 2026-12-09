@@ -16,7 +16,8 @@ import { IS_REMOTE_SCREEN } from '@/shell'
 import { DuoIcon } from '@/components/duo-icon'
 import { ConfirmButton } from './today/parts'
 import { requestSettingsSection } from './SettingsPage'
-import { askConfirm } from './settingsKit'
+import { askConfirm, ConfirmList } from './settingsKit'
+import { planConfirmText, type ConfirmPlan } from '@shared/autoConfirm'
 
 // 자동결재(대표 부재 중) 화면 3곳: 설정 칸 · 켜짐 배지(PC 메뉴판·폰 본문 첫 줄) · 결재함 "자동 처리됨" 목록
 // + "앞으로 항상 승인" 규칙: 결재 승인 옆 버튼 · 설정의 규칙 목록 (approveAlways·approvalRules·deleteApprovalRule)
@@ -74,6 +75,12 @@ function usePlan() {
   return { error, isBusy, run }
 }
 
+/** 켜기 전 확인 창 (D7) — 시간 버튼·완전 자율이 같은 틀: 질문 + 설명 아래 알아서 하는 일 2줄·안 하는 일 1줄. 기본 초점은 먼저 놓인 [취소] */
+function confirmAuto(plan: ConfirmPlan, isFull: boolean): Promise<boolean> {
+  const text = planConfirmText(plan, isFull)
+  return askConfirm({ title: text.title, confirmLabel: text.confirmLabel, body: <ConfirmList title={text.desc} items={[...text.does, ...text.doesnt]} /> })
+}
+
 /** 설정 › 자동결재 칸 */
 export function AutoApproveSection() {
   const { auto, text, now } = useAutoStatus()
@@ -87,10 +94,14 @@ export function AutoApproveSection() {
   const { error, isBusy, run: setPlan } = usePlan()
   const [fullError, setFullError] = useState<string | null>(null)
   const isFull = Boolean(config.isFull)
+  // 시간 버튼(N시간·오늘 HH:MM까지·매일 시간대)은 확인 창에서 [맡기기]를 눌러야 켠다 — 끄기는 바로
+  const askPlan = async (plan: ConfirmPlan & AutoApprovePlan) => {
+    if (await confirmAuto(plan, isFull)) await setPlan(plan)
+  }
   // 단계 바꾸기: '완전 자율' 켜기·끄기 (기간은 그대로). 휴대폰에서는 끄기만 (자동결재 'N시간' 켜기·끄기는 휴대폰에서도)
   const handleFull = async (next: boolean) => {
     // 켤 때만 확인 (기본 초점은 먼저 놓인 [취소]). 끌 때는 바로
-    if (next && !(await askConfirm({ title: t('dialog.autoFullAsk'), desc: t('dialog.autoFullWarn'), confirmLabel: t('dialog.autoFullNow') }))) return
+    if (next && !(await confirmAuto({ mode: 'full' }, true))) return
     try {
       await window.office.setAutoFull(next)
       setFullError(null)
@@ -126,12 +137,12 @@ export function AutoApproveSection() {
       <div className="flex flex-wrap items-center gap-1.5">
         <span className="text-muted-foreground w-16 text-xs">{t('autoApprove.fromNow')}</span>
         {AUTO_HOURS.map((h) => (
-          <Button key={h} size="sm" variant="outline" className="h-7 px-2.5 text-xs" disabled={isBusy} onClick={() => void setPlan({ mode: 'hours', hours: h })}>
+          <Button key={h} size="sm" variant="outline" className="h-7 px-2.5 text-xs" disabled={isBusy} onClick={() => void askPlan({ mode: 'hours', hours: h })}>
             {t('autoApprove.hours', { n: h })}
           </Button>
         ))}
         {isTodayShown && (
-          <Button size="sm" variant="outline" className="h-7 px-2.5 text-xs" disabled={isBusy || todayEndsAt === null} onClick={() => void setPlan({ mode: 'today', until: AUTO_TODAY_UNTIL })}>
+          <Button size="sm" variant="outline" className="h-7 px-2.5 text-xs" disabled={isBusy || todayEndsAt === null} onClick={() => void askPlan({ mode: 'today', until: AUTO_TODAY_UNTIL })}>
             {isTodayUntil(config, now) ? <CheckIcon /> : null} {t('autoApprove.today', { time: AUTO_TODAY_UNTIL })}
           </Button>
         )}
@@ -146,7 +157,7 @@ export function AutoApproveSection() {
           <Input type="time" value={start} onChange={(e) => setStart(e.target.value)} className="phone:w-36 h-7 w-32 text-xs" aria-label={t('autoApprove.start')} />
           <span className="text-muted-foreground text-xs">~</span>
           <Input type="time" value={end} onChange={(e) => setEnd(e.target.value)} className="phone:w-36 h-7 w-32 text-xs" aria-label={t('autoApprove.end')} />
-          <Button size="sm" variant="outline" className="h-7 px-2.5 text-xs" disabled={isBusy || !start || !end || start === end} onClick={() => void setPlan({ mode: 'daily', start, end })}>
+          <Button size="sm" variant="outline" className="h-7 px-2.5 text-xs" disabled={isBusy || !start || !end || start === end} onClick={() => void askPlan({ mode: 'daily', start, end })}>
             {config.mode === 'daily' && config.start === start && config.end === end ? <CheckIcon /> : null} {t('autoApprove.applyRange')}
           </Button>
         </div>

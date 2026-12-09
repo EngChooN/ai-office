@@ -11,6 +11,7 @@ import { cn } from '@/lib/utils'
 import { useHeld } from '@/lib/motion'
 import type { Settings } from '@shared/types'
 import { fmtDate, t } from '@shared/i18n'
+import { ErrorDetail } from './ErrorDetail'
 
 // ── 저장 표시 ──
 
@@ -81,7 +82,8 @@ function RowNoteLine({ rowKey }: { rowKey?: string }) {
     )
   return (
     <div role="alert" className="phone:text-base basis-full text-xs leading-[18px] font-semibold text-(--err)">
-      {note.reason ? t('v3set.saveFailed', { reason: note.reason }) : t('v3set.saveFailedPlain')}
+      {t('v3set.saveFailedPlain')}
+      <ErrorDetail raw={note.reason} />
     </div>
   )
 }

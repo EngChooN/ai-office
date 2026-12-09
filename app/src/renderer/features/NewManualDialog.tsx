@@ -21,6 +21,7 @@ import { KIND_LABEL, emptyInput, newStep } from './ManualEditor'
 import { WorkDialog } from './work/WorkDialog'
 import { Adv, FailBox, LoadingNote } from './today/parts'
 import { errorText } from './knowhow/parts'
+import { ErrorDetail } from './ErrorDetail'
 
 type Way = 'describe' | 'templates' | 'direct'
 
@@ -174,7 +175,8 @@ export function NewManualDialog({ open = true, projectDir, onClose, onDone }: { 
         <>
           {error && (
             <FailBox title={t('v3know.new.failTitle')}>
-              {t('v3know.new.failDesc', { error })}
+              {t('v3know.new.failDesc')}
+              <ErrorDetail raw={error} />
             </FailBox>
           )}
           <div className="flex min-w-0 flex-col gap-1.5">

@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { CheckIcon, DicesIcon, FileUpIcon, FolderOpenIcon, PencilIcon, RotateCwIcon, UsersIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { Chip } from '@/components/ui/chip'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
@@ -20,7 +21,8 @@ import { engineReason, isBothReady } from './ProviderPicker'
 import { defaultProvider } from '@shared/engineModel'
 import { shortPath } from './status'
 import { StaffMarketDialog } from './StaffMarketDialog'
-import { ModelCards } from './ModelCards'
+import { CodexModelCards, ModelCards } from './ModelCards'
+import { addGuideLine, GUIDE_CHIPS, guideAfterRoleChange } from '@shared/hireGuide'
 import { showToast } from '@/lib/toast'
 import { t, type TKey } from '@shared/i18n'
 import { roleLabel } from '@shared/roleLabel'
@@ -388,7 +390,7 @@ export function HireDialog() {
                     isOn={!isCustomRole && form.role === r}
                     onPick={() => {
                       setIsCustomRole(false)
-                      update({ role: r })
+                      update({ role: r, systemPrompt: guideAfterRoleChange(form.systemPrompt, form.role, r) })
                     }}
                   />
                 ))}
@@ -402,7 +404,7 @@ export function HireDialog() {
                     aria-pressed={isCustomRole}
                     onClick={() => {
                       setIsCustomRole(true)
-                      update({ role: '' })
+                      update({ role: '', systemPrompt: guideAfterRoleChange(form.systemPrompt, form.role, '') })
                     }}
                   >
                     <PencilIcon /> {t('hire.role.custom')}
@@ -411,7 +413,19 @@ export function HireDialog() {
                     <UsersIcon /> {t('v3hire.market')}
                   </Button>
                 </div>
-                {isCustomRole && <Input value={form.role} maxLength={40} onChange={(e) => update({ role: e.target.value })} placeholder={t('hire.role.placeholder')} aria-label={t('hire.role.placeholder')} autoFocus />}
+                {isCustomRole && (
+                  <>
+                    <Input value={form.role} maxLength={40} onChange={(e) => update({ role: e.target.value })} placeholder={t('hireGuide.roleExample')} aria-label={t('hire.role.placeholder')} autoFocus />
+                    <div className="flex flex-wrap gap-2">
+                      {([1, 2, 3] as const).map((n) => (
+                        <Chip key={n} onClick={() => update({ role: t(`hireGuide.roleChip.${n}`) })}>
+                          {t(`hireGuide.roleChip.${n}`)}
+                        </Chip>
+                      ))}
+                    </div>
+                    <span className="text-muted-foreground text-xs phone:text-base">{t('hireGuide.roleNote')}</span>
+                  </>
+                )}
               </div>
               {canImportFile && (
                 <Adv tag={t('v3hire.tag.adv')} note={t('v3hire.import.note')}>
@@ -623,30 +637,38 @@ export function HireDialog() {
                           title={tpl.description}
                           className={cn('focus-ring inline-flex min-h-9 items-center rounded-full px-3 text-xs phone:min-h-12 phone:text-base', form.role === tpl.name ? 'bg-(--surface) shadow-[inset_0_0_0_2px_var(--primary)]' : 'bg-(--fill)')}
                         >
-                          {tpl.name} <span className="text-muted-foreground ml-1">· {tpl.source}</span>
+                          {tpl.name}
                         </button>
                       ))}
                     </div>
+                    {/* 설명은 마우스를 올려야만 보이던 것을 고른 칩 아래 한 줄로 */}
+                    {templates.find((tpl) => form.role === tpl.name)?.description && (
+                      <span className="text-muted-foreground text-xs phone:text-base">
+                        {form.role} — {templates.find((tpl) => form.role === tpl.name)?.description}
+                      </span>
+                    )}
                   </div>
                 )}
                 <div className="flex flex-col gap-2">
                   <Label>{t('hire.model')}</Label>
                   {isCodex ? (
-                    <NativeSelect value={form.model} onChange={(e) => update({ model: e.target.value as ModelChoice })} className="w-56 max-w-full" aria-label={t('hire.model')}>
-                      <option value="default">{codex?.defaultModel ? t('hire.model.codexDefault', { model: codex.defaultModel }) : t('hire.model.default')}</option>
-                      {(codex?.models ?? []).map((m) => (
-                        <option key={m} value={m}>
-                          {m}
-                        </option>
-                      ))}
-                    </NativeSelect>
+                    <CodexModelCards value={form.model} onChange={(model) => update({ model: model as ModelChoice })} models={codex?.models ?? []} defaultModel={codex?.defaultModel} />
                   ) : (
-                    <ModelCards value={form.model} onChange={(model) => update({ model })} />
+                    <ModelCards value={form.model} onChange={(model) => update({ model })} role={form.role} />
                   )}
                 </div>
                 <div className="flex flex-col gap-2">
-                  <Label htmlFor="hire-prompt">{t('hire.prompt')}</Label>
+                  <Label htmlFor="hire-prompt">{t('hireGuide.promptLabel')}</Label>
                   <Textarea id="hire-prompt" value={form.systemPrompt} onChange={(e) => update({ systemPrompt: e.target.value })} placeholder={t('hire.prompt.placeholder')} className="max-h-48 min-h-20" />
+                  <span className="text-muted-foreground text-xs phone:text-base">{t('hireGuide.promptNote')}</span>
+                  <span className="text-muted-foreground text-xs font-bold phone:text-base">{t('hireGuide.chipsLabel')}</span>
+                  <div className="flex flex-wrap gap-2">
+                    {GUIDE_CHIPS.map((k) => (
+                      <Chip key={k} onClick={() => update({ systemPrompt: addGuideLine(form.systemPrompt, t(k)) })}>
+                        {t(k)}
+                      </Chip>
+                    ))}
+                  </div>
                 </div>
               </Adv>
             </>

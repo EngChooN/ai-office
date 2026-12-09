@@ -60,6 +60,7 @@ import {
 import { OrgCreateDialog, type PartialSave } from './OrgCreateDialog'
 import { OrgGroupDialog, type OrgDialogKind } from './OrgDialogs'
 import { addToTeam, errorText, groupId, groupLeadId, groupMembers, groupName, groupPending, groupRefDocs, groupStatus, groupText, groupWork, isEndedGroup, type OrgGroup } from './orgGroup'
+import { ErrorDetail } from './ErrorDetail'
 
 type Tab = 'live' | 'ended'
 type Filter = 'all' | 'waiting' | 'noLead'
@@ -640,7 +641,7 @@ function GroupDetail({
           {partial && (
             <FailBox title={t('v3org.partial.title')}>
               {failedStaff.length ? t('v3org.partial.desc', { names: failedStaff.map((s) => s.name).join(', ') }) : t('v3org.partial.descLead')}
-              {partial.reason && <span className="text-muted-foreground block">{t('v3org.partial.reason', { reason: partial.reason })}</span>}
+              <ErrorDetail raw={partial.reason} />
             </FailBox>
           )}
           {!isEnded && !lead && members.length > 0 && <div className="phone:text-base rounded-(--r-in) bg-(--wait-bg) px-3 py-2.5 text-[13px] leading-5">{t('v3org.noLeadHint')}</div>}
@@ -958,7 +959,7 @@ function EndProjectButton({ lab, onEnded }: { lab: Lab; onEnded: (id: string) =>
             <DialogTitle>{t('v3org.end.title', { name: lab.name })}</DialogTitle>
             <DialogDescription>{t('v3org.end.desc')}</DialogDescription>
           </DialogHeader>
-          {error && <FailBox title={t('v3org.end.blocked')}>{error}</FailBox>}
+          {error && <FailBox title={t('v3org.end.blocked')}><ErrorDetail raw={error} /></FailBox>}
           <DialogFooter>
             <Button variant="outline" onClick={() => setIsOpen(false)}>
               {t('common.cancel')}

@@ -296,9 +296,12 @@ const WARM_PER_FRAME = 2
 /** 안 쓰게 된 방 그림을 지우기 전 기다리는 시간 — 레벨업 연출(2.8초)이 예전 방 그림을 덮어 쓰는 동안은 둔다 */
 const ROOM_TEX_KEEP_MS = 4000
 
-const isBusy = (s: Staff) => s.status === 'working' || s.status === 'waiting' || s.status === 'error'
+// 도우미·백그라운드 작업을 기다리는 직원(idle + isAwaitingTeam)도 화면에서는 일하는 중 — 자리를 지키고 돌아다니지 않는다
+const isBusy = (s: Staff) => s.status === 'working' || s.status === 'waiting' || s.status === 'error' || isAwaitingTeam(s)
+/** 화면용 '쉬는 중': 실제 idle이고 맡긴 일도 기다리지 않는다 */
+const isRestingStatus = (s: Staff) => s.status === 'idle' && !isAwaitingTeam(s)
 /** 소품 연출 D의 '일하는 중' — 결재를 기다리는 동안도 일하는 중으로 본다 (끝나면 끝남 효과) */
-const isAtWork = (s: Staff) => s.status === 'working' || s.status === 'waiting'
+const isAtWork = (s: Staff) => s.status === 'working' || s.status === 'waiting' || isAwaitingTeam(s)
 
 export class IsoOfficeScene extends Phaser.Scene {
   /** 층을 고정한 장면 (미니 뷰 전용, officeStage가 만든다). null이면 지도 장면 — 보고 있는 층 */
@@ -1209,7 +1212,7 @@ export class IsoOfficeScene extends Phaser.Scene {
     if (isNewWork && this.cancelRun(a) && (a.goal || a.mode !== 'desk') && !this.guests.has(s.id)) this.goBack(a)
     // 놀러 온 직원은 일·회의가 생기면 계단으로 나가 자기 층으로 돌아간다
     if (this.guests.has(s.id)) {
-      if (s.status !== 'idle' || s.meetingId) this.leaveFloor(a)
+      if (!isRestingStatus(s) || s.meetingId) this.leaveFloor(a)
       return
     }
     if (this.isInvolved(s.id)) return
@@ -1352,14 +1355,14 @@ export class IsoOfficeScene extends Phaser.Scene {
 
   /** 다른 층에 놀러 간다: 계단까지 걸어가 사라진다. 사람이 가장 적은 층으로 (같으면 아무 데나) */
   private goVisit(a: Actor) {
-    if (a.staff.status !== 'idle' || a.staff.meetingId) return false
+    if (!isRestingStatus(a.staff) || a.staff.meetingId) return false
     const { visits } = useFloorVisits.getState()
     const others = this.homeIdsByFloor.map((ids, i) => ({ floor: i + 1, n: headcountOf(i + 1, ids, visits) })).filter((f) => f.floor !== this.floor)
     if (!others.length) return false
     const least = Math.min(...others.map((f) => f.n))
     const to = pick(others.filter((f) => f.n === least)).floor
     return this.leaveFloor(a, () => {
-      if (a.staff.status === 'idle' && !a.staff.meetingId) startVisit(a.staff.id, to, Date.now() + rand(VISIT_MIN_MS, VISIT_MAX_MS))
+      if (isRestingStatus(a.staff) && !a.staff.meetingId) startVisit(a.staff.id, to, Date.now() + rand(VISIT_MIN_MS, VISIT_MAX_MS))
       else this.goDesk(a, true)
     })
   }
@@ -1369,7 +1372,7 @@ export class IsoOfficeScene extends Phaser.Scene {
     for (const [id, v] of Object.entries(visits)) {
       if (v.floor === this.floor) continue
       const s = allStaff.find((x) => x.id === id)
-      if (!s || s.status !== 'idle' || s.meetingId || Date.now() >= v.until + VISIT_GRACE_MS || v.floor > this.homeIdsByFloor.length) endVisit(id)
+      if (!s || !isRestingStatus(s) || s.meetingId || Date.now() >= v.until + VISIT_GRACE_MS || v.floor > this.homeIdsByFloor.length) endVisit(id)
     }
   }
 
@@ -1882,7 +1885,7 @@ export class IsoOfficeScene extends Phaser.Scene {
   private isIdleHere(a: Actor) {
     const s = a.staff
     const leaving = (m?: Mode) => m === 'meeting' || m === 'home' || m === 'leave'
-    return s.status === 'idle' && !s.meetingId && a.container.visible && !leaving(a.mode) && !leaving(a.goal?.mode) && !this.isInvolved(s.id)
+    return isRestingStatus(s) && !s.meetingId && a.container.visible && !leaving(a.mode) && !leaving(a.goal?.mode) && !this.isInvolved(s.id)
   }
 
   private cellOf(a: Actor): Cell {

@@ -10,6 +10,8 @@ import { browserUnavailable } from './browser'
 import { COMPUTER_EQUIPMENT } from '../shared/computerTools.ts'
 import { computerPermissionNotice, computerUnavailable, isSupportedHere } from './computer'
 import * as db from './db'
+import { safeStorage } from 'electron'
+import { migrateMcpRaw, openMcpRaw, rawToBackUp, sealMcpRaw, type SecretBox } from './mcpSecret'
 import { codexAssets } from './ai/codexAssets'
 import { readMcpSources, type McpEntry, type McpSourceInput } from './mcpSources'
 
@@ -30,12 +32,29 @@ export function setMcpProbe(probe: McpSourceInput['probe']) {
   probed = probe
 }
 
+/** 접속 키(헤더·환경 변수 값)는 운영체제 보관함으로 암호화해 저장한다 (mcpSecret) */
+const keychain: SecretBox = {
+  available: () => safeStorage.isEncryptionAvailable(),
+  encrypt: (text) => safeStorage.encryptString(text),
+  decrypt: (data) => safeStorage.decryptString(data),
+}
+const secretLog = (msg: string) => console.warn(msg)
+
 export function customMcpList(): CustomMcp[] {
-  return loadCustomMcp(db.loadCustomMcpRaw())
+  return loadCustomMcp(openMcpRaw(db.loadCustomMcpRaw(), keychain, secretLog))
 }
 
 export function saveCustomMcpList(list: CustomMcp[]) {
-  db.saveCustomMcpRaw(JSON.stringify(list))
+  // 풀 수 없는 암호문이 저장돼 있으면 덮기 전에 백업 (이미 백업이 있으면 saveCustomMcpBackup이 덮지 않는다)
+  const lost = rawToBackUp(db.loadCustomMcpRaw(), keychain, secretLog)
+  if (lost) db.saveCustomMcpBackup(lost)
+  db.saveCustomMcpRaw(sealMcpRaw(JSON.stringify(list), keychain, secretLog))
+}
+
+/** 앱이 켜질 때 한 번 — 예전에 평문으로 저장된 목록을 암호화해 옮긴다 */
+export function migrateCustomMcpSecrets() {
+  const sealed = migrateMcpRaw(db.loadCustomMcpRaw(), keychain, secretLog)
+  if (sealed) db.saveCustomMcpRaw(sealed)
 }
 
 /** 모든 출처의 연결 도구와 상태 */

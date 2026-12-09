@@ -145,6 +145,9 @@ export default {
   'helpMenu.more': { ko: '더 알아보기', en: 'Learn more', ja: 'もっと知る', zh: '了解更多' },
   'helpMenu.tour': { ko: '나머지 화면 둘러보기 · {n}곳', en: 'Tour the other screens · {n}', ja: 'ほかの画面を見て回る · {n}か所', zh: '浏览其他界面 · {n} 处' },
   'helpMenu.hintsReset': { ko: '처음 힌트 다시 보기', en: 'Show first-time tips again', ja: '初回ヒントをもう一度表示', zh: '重新显示首次提示' },
+  'helpMenu.shortcuts': { ko: '단축키', en: 'Keyboard shortcuts', ja: 'ショートカット', zh: '快捷键' },
+  'helpMenu.shortcut.quickSecretary': { ko: '어느 화면에서나 찾기·비서에게 묻기 열기', en: 'Open Find · Ask secretary from any screen', ja: 'どの画面からでも「検索・秘書に聞く」を開く', zh: '在任意界面打开「查找·问秘书」' },
+  'helpMenu.shortcut.chatSearch': { ko: '대화방·비서 화면에서 대화 찾기', en: 'Search messages in a chat room or the secretary screen', ja: 'チャットルーム・秘書画面で会話を検索', zh: '在聊天室或秘书界面中查找对话' },
   'helpMenu.hintsResetToast': {
     ko: '화면을 처음 열 때처럼 힌트가 다시 나와요.',
     en: "Tips will show again as if you're opening each screen for the first time.",

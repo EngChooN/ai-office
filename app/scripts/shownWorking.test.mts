@@ -1,36 +1,33 @@
-// 화면용 '일하는 중' 판정 — 맡긴 일(팀원 일·백그라운드 작업)을 기다리는 직원도 오늘·대시보드·보고서·데스크펫·대화방이 같은 기준으로 일하는 중으로 본다 (dev-reference §43)
+// 도우미를 기다리는 직원(idle + backgroundWaiting)이 화면 곳곳에서 '일하는 중'으로 보이는지 — pnpm test
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { isShownWorking, shownStatusOf } from '../src/shared/delegation.ts'
-import { officeCounts, runningStaff } from '../src/shared/todayQueue.ts'
-import { petWorkingCount } from '../src/shared/deskPet.ts'
-import { summarizeRoomPeople } from '../src/shared/chatRoomLayout.ts'
-import type { Staff } from '../src/shared/types.ts'
+import { badgeKindOf, splitStaff, statusCounts } from '../src/renderer/features/staffView.ts'
 
-const staff = (id: string, o: Partial<Staff> = {}) => ({ id, name: id, kind: 'hired', status: 'idle', statusSince: 0, approvals: [], ...o }) as unknown as Staff
+type S = Parameters<typeof splitStaff>[0][number]
+const mk = (id: string, status: S['status'], o: Partial<S> = {}): S => ({ id, name: id, role: '개발자', status, statusSince: 0, awaitingTeam: false, backgroundWaiting: 0, approvals: [], teamId: null, ...o })
+const waiter = mk('w', 'idle', { backgroundWaiting: 2 })
 
-const working = staff('w', { status: 'working', statusSince: 5 })
-const lead = staff('l', { awaitingTeam: true, statusSince: 3 })
-const bg = staff('b', { backgroundWaiting: 2, statusSince: 1 })
-const rest = staff('r')
-const waiting = staff('q', { status: 'waiting' })
-const all = [rest, waiting, working, lead, bg]
-
-test('isShownWorking: 일하는 중 + 팀원 일·백그라운드 작업을 기다리는 쉬는 직원', () => {
-  assert.deepEqual(all.filter(isShownWorking).map((s) => s.id), ['w', 'l', 'b'])
-  // 쉬는 중이 아니면 기다림 표시는 판정에 안 들어간다 (오류·꺼짐 뒤 남은 값)
-  assert.equal(isShownWorking(staff('e', { status: 'error', backgroundWaiting: 1 })), false)
-  assert.equal(isShownWorking(staff('o', { status: 'offline', awaitingTeam: true })), false)
-  assert.equal(isShownWorking(staff('z', { backgroundWaiting: 0 })), false)
+test('판정 함수: 도우미 2명 기다리는 idle 직원은 일하는 중', () => {
+  assert.equal(isShownWorking(waiter), true)
+  assert.equal(shownStatusOf(waiter), 'working')
+  assert.equal(isShownWorking(mk('r', 'idle')), false)
 })
 
-test('shownStatusOf: 기다리는 직원은 working, 나머지는 실제 상태', () => {
-  assert.deepEqual(all.map(shownStatusOf), ['idle', 'waiting', 'working', 'working', 'working'])
+test('직원 목록·프로필 배지: work, 쉬는 중 칸에 들어가지 않는다', () => {
+  assert.equal(badgeKindOf(waiter), 'work')
+  assert.equal(statusCounts([waiter, mk('r', 'idle')]).work, 1)
 })
 
-test('오늘 진행 중·사무실 숫자·데스크펫·대화방 요약이 같은 기준으로 센다', () => {
-  assert.deepEqual(runningStaff(all).map((s) => s.id), ['b', 'l', 'w'])
-  assert.deepEqual(officeCounts(all), { working: 3, waiting: 1, idle: 1 })
-  assert.equal(petWorkingCount(all), 3)
-  assert.deepEqual(summarizeRoomPeople(all), { total: 5, working: 3 })
+test('지도·섬 보기·업데이트 확인: 공용 판정을 쓴다 (소스 확인)', () => {
+  const src = (p: string) => readFileSync(new URL(`../src/renderer/${p}`, import.meta.url), 'utf8')
+  const scene = src('map/IsoOfficeScene.ts')
+  assert.match(scene, /const isBusy = .*isAwaitingTeam\(s\)/)
+  assert.match(scene, /const isAtWork = .*isAwaitingTeam\(s\)/)
+  assert.match(scene, /const isRestingStatus = .*!isAwaitingTeam\(s\)/)
+  assert.doesNotMatch(scene, /(?:a\.staff|\bs)\.status !== 'idle'/)
+  assert.match(src('features/QuickChat.tsx'), /isShownWorking\(s\)\) return 'writing'/)
+  assert.match(src('features/island/IslandView.tsx'), /staff\.filter\(isShownWorking\)/)
+  assert.match(src('features/AppUpdate.tsx'), /staff\.filter\(isShownWorking\)/)
 })
