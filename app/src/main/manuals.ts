@@ -88,6 +88,9 @@ function parse(file: string, scope: Manual['scope'], projectDir: string | null):
   return { name, ...(title ? { title } : {}), description: meta.description ?? '', kind: meta.kind === 'process' ? 'process' : 'personal', scope, projectDir, path: file, body: body.trim(), steps, ...(error ? { error } : {}), ...(updatedAt !== null ? { updatedAt } : {}) }
 }
 
+/** SKILL.md 한 파일 읽기 — 가져오기 살펴보기가 같은 파싱을 쓴다 */
+export { parse as parseManualFile }
+
 function listIn(dir: string, scope: Manual['scope'], projectDir: string | null): Manual[] {
   let entries: fs.Dirent[]
   try {

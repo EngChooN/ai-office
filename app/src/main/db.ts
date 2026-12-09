@@ -1288,6 +1288,15 @@ export function saveCustomMcpRaw(json: string) {
   run("INSERT INTO setting (key, value) VALUES ('customMcp', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value", json)
 }
 
+/** 외부 서비스 연결의 비밀 아닌 부가 정보(쓸 직원 범위·보내기 전 확인·최근 점검) — JSON 그대로 (접속 키는 customMcp 쪽에 암호화돼 있다, main/serviceConnect) */
+export function loadServiceMeta(): string | null {
+  return get<{ value: string }>("SELECT value FROM setting WHERE key = 'serviceConnect'")?.value || null
+}
+
+export function saveServiceMeta(json: string) {
+  run("INSERT INTO setting (key, value) VALUES ('serviceConnect', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value", json)
+}
+
 /** 풀 수 없게 된 암호화 목록의 원본 백업 — 보관함이 복구되면 되살릴 수 있게 덮어쓰기 전에 한 번 둔다 (이미 있으면 덮지 않는다) */
 export function loadCustomMcpBackup(): string | null {
   return get<{ value: string }>("SELECT value FROM setting WHERE key = 'customMcp.undecryptable'")?.value || null

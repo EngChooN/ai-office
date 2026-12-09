@@ -1,0 +1,33 @@
+import type { Entry } from './index.ts'
+
+// 외부 업무 방법 가져오기 — 위험 신호(code별)·등급·오류 문구. 화면은 skillImport.risk.<code> · skillImport.error.<code> 키로 쓴다
+export default {
+  'skillImport.risk.script': { ko: '컴퓨터에서 직접 실행되는 프로그램이 들어 있어요', en: 'It contains programs that run directly on your computer', ja: 'パソコンで直接実行されるプログラムが入っています', zh: '其中包含会直接在电脑上运行的程序' },
+  'skillImport.risk.dangerous-command': { ko: '파일을 지우거나 인터넷에서 내려받는 내용이 있어요', en: 'It has steps that delete files or download from the internet', ja: 'ファイルを削除したりインターネットからダウンロードしたりする内容があります', zh: '其中有删除文件或从网上下载内容的步骤' },
+  'skillImport.risk.unsafe-name': { ko: '안전하지 않은 파일 이름이라 가져올 수 없어요', en: "The file name isn't safe, so it can't be imported", ja: '安全でないファイル名のため取り込めません', zh: '文件名不安全,无法导入' },
+  'skillImport.risk.unsafe-link': { ko: '안전하지 않은 파일 이름이라 가져올 수 없어요', en: "The file name isn't safe, so it can't be imported", ja: '安全でないファイル名のため取り込めません', zh: '文件名不安全,无法导入' },
+  'skillImport.risk.asks-secret': { ko: '비밀번호나 키를 넣으라고 해요. 출처를 확인하세요', en: 'It asks for a password or key. Check where it came from', ja: 'パスワードやキーの入力を求めます。出どころを確認してください', zh: '它会要求输入密码或密钥,请先确认来源' },
+  'skillImport.risk.unknown-source': { ko: '처음 보는 곳에서 가져왔어요', en: 'It came from a place you have not used before', ja: '初めて見る場所から取り込みました', zh: '来自一个陌生的地方' },
+  'skillImport.risk.too-large': { ko: '용량이 커요', en: "It's large", ja: '容量が大きいです', zh: '体积较大' },
+  'skillImport.level.green': { ko: '글로 된 업무 방법만 들어 있어요', en: 'It only contains written instructions', ja: '文章の業務手順だけが入っています', zh: '只包含文字形式的工作方法' },
+  'skillImport.level.yellow': { ko: '확인해 보세요', en: 'Please check', ja: '確認してください', zh: '请确认' },
+  'skillImport.level.red': { ko: '위험할 수 있어요', en: 'This may be risky', ja: '危険な可能性があります', zh: '可能有风险' },
+  'skillImport.level.blocked': { ko: '설치할 수 없어요', en: "Can't be installed", ja: 'インストールできません', zh: '无法安装' },
+  'skillImport.acknowledge': { ko: '위험 내용을 읽었고 그래도 쓰겠어요', en: 'I read the risks and still want to use it', ja: '危険な内容を読んだうえで使います', zh: '我已阅读风险内容,仍然要使用' },
+  'skillImport.tag.imported': { ko: '가져옴', en: 'Imported', ja: '取り込み済み', zh: '已导入' },
+  'skillImport.error.bad-source': { ko: '이 주소나 위치는 쓸 수 없어요. https 주소인지 확인해 주세요', en: "This address or location can't be used. Make sure it is an https address", ja: 'このアドレスや場所は使えません。https のアドレスか確認してください', zh: '无法使用此地址或位置,请确认是 https 地址' },
+  'skillImport.error.not-found': { ko: '이 주소에서 업무 방법을 찾지 못했어요. 주소를 확인해 주세요', en: "Couldn't find a work method at this address. Please check it", ja: 'このアドレスで業務手順が見つかりませんでした。アドレスを確認してください', zh: '在此地址没有找到工作方法,请检查地址' },
+  'skillImport.error.network': { ko: '인터넷이 끊겼어요. 연결 후 다시 해 보세요', en: 'The internet connection dropped. Reconnect and try again', ja: 'インターネットが切断されました。接続してからもう一度お試しください', zh: '网络已断开,请连接后重试' },
+  'skillImport.error.cannot-open': { ko: '열 수 없는 파일이에요', en: "This file can't be opened", ja: '開けないファイルです', zh: '无法打开此文件' },
+  'skillImport.error.too-large': { ko: '열 수 없는 파일이에요', en: "This file can't be opened", ja: '開けないファイルです', zh: '无法打开此文件' },
+  'skillImport.error.unsafe-archive': { ko: '안전하지 않은 파일이 들어 있어 열지 않았어요', en: 'It contains unsafe files, so it was not opened', ja: '安全でないファイルが含まれているため開きませんでした', zh: '其中含有不安全的文件,因此没有打开' },
+  'skillImport.error.no-skill': { ko: '이 파일에는 직원이 쓸 수 있는 업무 방법이 없어요', en: 'There is no work method staff can use in this', ja: 'このファイルにはスタッフが使える業務手順がありません', zh: '此文件中没有员工可以使用的工作方法' },
+  'skillImport.error.unknown-import': { ko: '이미 끝났거나 취소된 가져오기예요. 처음부터 다시 해 주세요', en: 'This import already finished or was cancelled. Please start over', ja: 'すでに終了またはキャンセルされた取り込みです。最初からやり直してください', zh: '此次导入已结束或已取消,请重新开始' },
+  'skillImport.error.blocked': { ko: '안전하지 않은 파일 이름이라 가져올 수 없어요', en: "The file name isn't safe, so it can't be imported", ja: '安全でないファイル名のため取り込めません', zh: '文件名不安全,无法导入' },
+  'skillImport.error.needs-acknowledge': { ko: '위험 내용을 읽었다고 체크해야 설치할 수 있어요', en: 'Check that you read the risks to install', ja: '危険な内容を読んだことにチェックすると取り込めます', zh: '勾选已阅读风险内容后才能安装' },
+  'skillImport.error.bad-scope': { ko: '저장할 위치를 다시 골라 주세요', en: 'Please choose where to save it again', ja: '保存先を選び直してください', zh: '请重新选择保存位置' },
+  'skillImport.error.unknown-skill': { ko: '고른 업무 방법을 찾을 수 없어요', en: "Couldn't find the work method you picked", ja: '選んだ業務手順が見つかりません', zh: '找不到所选的工作方法' },
+  'skillImport.error.not-imported': { ko: '직접 만든 업무 방법은 여기서 지우지 않아요', en: "Work methods you made yourself aren't removed here", ja: '自分で作った業務手順はここでは削除しません', zh: '自己创建的工作方法不会在这里删除' },
+  'skillImport.exists': { ko: '이미 있어요 — 이름을 바꿔 설치', en: 'Already exists — install under a new name', ja: 'すでにあります — 名前を変えてインストール', zh: '已存在 — 改名后安装' },
+  'skillImport.skip': { ko: '건너뛰기', en: 'Skip', ja: 'スキップ', zh: '跳过' },
+} satisfies Record<string, Entry>
