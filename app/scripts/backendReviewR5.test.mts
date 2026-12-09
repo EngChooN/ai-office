@@ -25,7 +25,7 @@ process.stdin.on('data', (c) => {
     if (m.id === undefined) continue
     fs.appendFileSync(process.env.FAKE_LOG, JSON.stringify({ method: m.method, params: m.params }) + '\\n')
     if (process.env.FAKE_MODE === 'hang') continue
-    const result = m.method === 'thread/resume' ? { thread: { id: m.params.threadId } } : m.method === 'thread/start' ? { thread: { id: 'thr-' + (++n) } } : {}
+    const result = m.method === 'config/read' && process.env.FAKE_CONFIG ? JSON.parse(process.env.FAKE_CONFIG) : m.method === 'thread/resume' ? { thread: { id: m.params.threadId } } : m.method === 'thread/start' ? { thread: { id: 'thr-' + (++n) } } : {}
     process.stdout.write(JSON.stringify({ id: m.id, result }) + '\\n')
   }
 })
@@ -46,6 +46,7 @@ const { Office } = await import('../src/main/office.ts')
 const { stallTiming } = await import('../src/main/hired.ts')
 const db = await import('../src/main/db.ts')
 const svc = await import('../src/main/serviceConnect.ts')
+const { refreshCodexAssets, codexAssets } = await import('../src/main/ai/codexAssets.ts')
 const { startLocalMcp, stopLocalMcp } = await import('../src/main/mcp/localMcp.ts')
 await startLocalMcp()
 after(() => {
@@ -157,6 +158,7 @@ const emit = (w: W, ev: Ev) => (w as unknown as { handle(e: Ev): void }).handle(
 const reserveReset = (id: string) => (office as unknown as { manager: { resetSession(id: string): void } }).manager.resetSession(id)
 for (const [name, ev] of [
   ['엔진 오류', { type: 'error', error: 'Codex가 종료됐습니다 (1)' }],
+  ['네트워크 실패', { type: 'result', ok: false, text: 'stream disconnected before completion: error sending request', numTurns: 1, subtype: 'error', costUsd: 0, tokensIn: 0, tokensOut: 0, sessionId: null }],
 ] as [string, Ev][]) {
   test(`[R6-1] ${name}로 턴이 끝나면 예약된 새 대화 시작이 실제로 적용되고, 다음 지시는 새 대화로 시작한다`, async () => {
     const id = await startWork('ok')
@@ -167,6 +169,7 @@ for (const [name, ev] of [
     emit(w, ev)
     assert.equal(w.pendingRestart, null, '예약이 적용됐다')
     assert.equal(w.staff.sessionId, null, '이전 대화 번호가 지워졌다')
+    if (ev.type !== 'error') return // 네트워크 실패는 받은 일을 보관했다가 연결되면 이어 가므로 다음 지시 확인은 엔진 오류에만 한다
     // 다음 지시: 이전 대화를 이어받지 않고 새 대화(thread/start)로 연다
     const from = logged().length
     process.env.FAKE_MODE = 'ok'
@@ -192,4 +195,49 @@ test('[R6-3] 불러온(Claude·Codex 설정 등) 같은 이름 도구도 연결 
   assert.equal(v(mk(null, ['notion']), 'github').manualToolBlocked, false)
   const meta = JSON.stringify({ notion: { scope: 'all', confirmBeforeWrite: false, readOnly: false, connectedAt: 1 } })
   assert.equal(v(mk(meta, ['notion']), 'notion').manualToolBlocked, false)
+})
+
+test('[R7-3] 일하는 중 중단(stop)으로 끝나도 예약된 새 대화 시작이 적용된다', async () => {
+  const id = await startWork('ok')
+  const w = workerOf(id)
+  assert.ok(w.staff.sessionId)
+  reserveReset(id)
+  ;(w as unknown as { stopping: string }).stopping = 'stop' // 대표가 '그만'을 눌러 끊기를 보낸 상태
+  emit(w, { type: 'result', ok: false, text: '', numTurns: 1, subtype: 'error_during_execution', costUsd: 0, tokensIn: 0, tokensOut: 0, sessionId: w.staff.sessionId })
+  assert.equal(w.pendingRestart, null, '예약이 적용됐다')
+  assert.equal(w.staff.sessionId, null, '이전 대화 번호가 지워졌다')
+})
+test('[R7-3] 엔진 프로세스가 실제로 죽어도 예약된 새 대화 시작이 적용된다', async () => {
+  const id = await startWork('ok')
+  const w = workerOf(id)
+  assert.ok(w.staff.sessionId)
+  reserveReset(id)
+  const child = (w.rt as unknown as { child: { pid: number } }).child
+  assert.ok(child?.pid, '엔진 프로세스가 떠 있다')
+  process.kill(child.pid, 'SIGKILL')
+  for (let i = 0; i < 30 && w.pendingRestart; i++) await wait(100)
+  assert.equal(w.pendingRestart, null, '프로세스 종료 뒤 예약이 적용됐다')
+  assert.equal(w.staff.sessionId, null, '이전 대화 번호가 지워졌다')
+})
+
+// ── R7-2: 실제 설정 파일 → 출처 읽기 → manualToolBlocked (직원 0명, 가짜 홈 폴더) ──
+test('[R7-1·2] 직원이 없어도 홈 폴더의 Claude·Codex 설정에서 불러온 같은 이름 도구가 manualToolBlocked로 잡힌다', async () => {
+  const home = process.env.HOME!
+  const files = [path.join(home, '.claude.json')]
+  fs.writeFileSync(files[0], JSON.stringify({ mcpServers: { notion: { type: 'http', url: 'https://example.com/mcp' } } }))
+  process.env.FAKE_CONFIG = JSON.stringify({ config: { mcp_servers: { github: { url: 'https://example.com/gh' } } } })
+  try {
+    assert.equal(office.snapshot().staff.length, 0, '직원이 없다')
+    await refreshCodexAssets(fakeBin, [home]) // 가짜 Codex 프로그램이 설정 읽기에 답한다
+    assert.deepEqual(codexAssets.mcp.map((m) => m.name), ['github'])
+    const list = await svc.listServices()
+    const blocked = (id: string) => list.find((x) => x.def.id === id)!.manualToolBlocked
+    assert.equal(blocked('notion'), true, 'Claude 설정(~/.claude.json)')
+    assert.equal(blocked('github'), true, 'Codex 설정')
+    assert.equal(blocked('linear'), false, '없는 도구는 해당 없음')
+  } finally {
+    for (const f of files) fs.rmSync(f, { force: true })
+    delete process.env.FAKE_CONFIG
+    codexAssets.mcp = []
+  }
 })

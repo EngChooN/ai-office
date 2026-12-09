@@ -623,7 +623,8 @@ export class Office extends EventEmitter<{
       staff: () => [...this.hired.values()].map((s) => ({ id: s.id, provider: s.provider })),
       importedNames: () => {
         const names = new Set<string>()
-        for (const cwd of new Set([...this.hired.values()].map((s) => s.cwd))) for (const n of importedMcpNames(cwd)) names.add(n)
+        // 직원이 없어도 공통 설정(홈 폴더)의 도구는 본다
+        for (const cwd of new Set([os.homedir(), ...[...this.hired.values()].map((s) => s.cwd)])) for (const n of importedMcpNames(cwd)) names.add(n)
         return [...names]
       },
       revoke: (ids) => this.manager.revokeServices(ids),
