@@ -38,6 +38,7 @@ import {
   isFieldFilled,
   isRoleMatch,
   missingFields,
+  nextFillInit,
   pickAssignee,
   roleName,
   type DocFormat,
@@ -67,9 +68,13 @@ export function ExampleFillDialog() {
   const [isFailed, setIsFailed] = useState(false)
   const fieldRefs = useRef<Record<string, HTMLInputElement | HTMLTextAreaElement | null>>({})
 
-  // 새로 열 때마다 처음 상태로 (같은 창에서 고용 창에 다녀온 경우는 nonce가 같아 그대로)
+  // 새로 열 때마다 처음 상태로 (같은 창에서 고용 창에 다녀온 경우는 nonce가 같아 그대로).
+  // 숨긴 동안 held가 비었다 돌아오면 effect는 다시 돌지만, 마지막으로 초기화한 nonce와 비교해 건너뛴다
+  const initRef = useRef<number | null>(null)
   useEffect(() => {
-    if (!held || !ex) return
+    const r = nextFillInit(held, initRef.current)
+    initRef.current = r.doneNonce
+    if (!r.isReset || !held || !ex) return
     setValues({})
     files.clear()
     setFormat(ex.format)

@@ -1187,7 +1187,8 @@ const impl: Record<string, (...args: never[]) => unknown> = {
     return next
   },
   remoteStatus: () => remoteStatus,
-  listManuals: () => [
+  // ?nomanual=1: 매뉴얼 0개 (빈 상태에도 능력 추가 버튼이 보이는지, 리뷰 R1-2)
+  listManuals: () => params.get('nomanual') === '1' ? [] : [
     { name: 'work-flow', description: '기획→디자인→개발→리뷰→QA', kind: 'process', scope: 'user', projectDir: null, path: '/x', body: '', steps: [] },
     { name: 'fix-qa', description: 'QA 티켓 수정', kind: 'personal', scope: 'user', projectDir: null, path: '/y', body: '', steps: [] },
     ...(isMany ? DEMO_MORE_MANUALS : []),
@@ -1361,6 +1362,8 @@ const port: Port = {
       const isOldPc = params.get('pc') === 'old'
       if (isOldPc && (msg.method === 'hello' || msg.method === 'placeGridItem' || msg.method === 'moveGridItem' || msg.method === 'hireMarket')) return fail(404, 'unknown_method', '알 수 없는 메서드예요')
       if (msg.method === 'hello') return ok({ capabilities: (msg.args[0]?.capabilities ?? []).filter((c: string) => c === 'iso-office') })
+      // ?capafail=1: 업무 방법 목록 조회 실패 — 능력 추가 창의 '불러오지 못했어요'·[다시 시도] 확인용 (?capa=skill과 함께)
+      if (params.get('capafail') === '1' && msg.method === 'skillImported') return fail(500, 'internal', '목록을 읽지 못했어요')
       if (PC_ONLY[msg.method]) return fail(422, 'pc_only', '휴대폰에서는 할 수 없어요. PC에서 해 주세요', PC_ONLY[msg.method])
       const isCutting = msg.method === 'regenerateRemoteQr' || (msg.method === 'setRemoteEnabled' && msg.args[0] === false)
       if (isCutting && !msg.confirm) return fail(400, 'confirm_required', '이 휴대폰의 연결이 끊어져요. 확인한 뒤 다시 보내 주세요')

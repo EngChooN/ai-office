@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { DICT } from '../src/shared/i18n/dict/index.ts'
-import { docFilesOf, previewDocument, sizeLabel } from '../src/renderer/features/doc/docView.ts'
+import { docFilesOf, docGroups, previewDocument, sizeLabel } from '../src/renderer/features/doc/docView.ts'
 
 const att = (id: string, name: string, extra = {}) => ({ id, name, path: `/a/${id}`, mime: '', size: 1000, ...extra })
 
@@ -11,6 +11,15 @@ test('업무의 문서: 결과 파일 + 첨부 중 워드·엑셀·PPT만, 같�
   const files = docFilesOf({ resultFiles: [r, att('r2', '표.XLSX')], attachments: [r, att('a1', '사진.png'), att('a2', '옛.doc'), att('a3', '발표.pptx'), att('a4', 'x.docx', { artifact: { id: 'z' } })] } as never)
   assert.deepEqual(files.map((f) => [f.id, f.docKind]), [['r1', 'docx'], ['r2', 'xlsx'], ['a3', 'pptx']])
   assert.deepEqual(docFilesOf({ attachments: undefined }), [])
+})
+
+test('리뷰 R1-4: 지시에 붙인 첨부는 "만들었어요"로 세지 않는다 — 결과 파일과 지시 첨부를 나눈다', () => {
+  const r = att('r1', '보고서.docx')
+  const files = docFilesOf({ resultFiles: [r], attachments: [r, att('a1', '자료.xlsx'), att('a2', '양식.pptx')] } as never)
+  assert.deepEqual(files.map((f) => [f.id, f.isInput]), [['r1', false], ['a1', true], ['a2', true]], '결과 파일과 같은 첨부는 결과 파일로')
+  assert.deepEqual(docGroups(files).map((g) => [g.kind, g.files.map((f) => f.id)]), [['made', ['r1']], ['input', ['a1', 'a2']]])
+  assert.deepEqual(docGroups(docFilesOf({ attachments: [att('a1', '자료.xlsx')] } as never)).map((g) => g.kind), ['input'], '첨부만 있으면 만든 문서 칸은 없다')
+  for (const lang of ['ko', 'en', 'ja', 'zh'] as const) assert.ok(DICT['docUi.inputs']?.[lang]?.includes('{n}'), lang)
 })
 
 test('크기 표기', () => {

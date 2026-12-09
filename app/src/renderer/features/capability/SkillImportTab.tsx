@@ -16,6 +16,7 @@ import { useOffice } from '@/store'
 import { t, tx } from '@shared/i18n'
 import { askConfirm } from '../settingsKit'
 import { openCapability } from './capabilityStore'
+import { settleSkillLists, skillListStatus, type SkillListStatus } from './skillListState'
 
 type Source = Parameters<typeof window.office.skillPrepare>[0]
 type Prepared = Awaited<ReturnType<typeof window.office.skillPrepare>>
@@ -29,10 +30,17 @@ export function SkillImportTab() {
   const [review, setReview] = useState<{ prepared: Prepared; source: Source | { kind: 'builtin'; name: string } } | null>(null)
   const [imported, setImported] = useState<Imported[]>([])
   const [builtins, setBuiltins] = useState<Builtin[]>([])
-  const refresh = async () => {
-    const [a, b] = await Promise.all([window.office.skillImported().catch(() => []), window.office.skillBuiltinList().catch(() => [])])
-    setImported(a)
-    setBuiltins(b)
+  // 조회 실패를 빈 목록으로 숨기지 않는다: 처음·[다시 시도]는 '불러오는 중', 못 받으면 '실패'
+  const [isLoading, setIsLoading] = useState(true)
+  const [isFailed, setIsFailed] = useState(false)
+  const refresh = async (isRetry = false) => {
+    if (isRetry) setIsLoading(true)
+    const [a, b] = await Promise.allSettled([window.office.skillImported(), window.office.skillBuiltinList()])
+    const r = settleSkillLists(a, b)
+    setImported(r.imported)
+    setBuiltins(r.builtins)
+    setIsFailed(r.isFailed)
+    setIsLoading(false)
   }
   useEffect(() => {
     void refresh()
@@ -53,16 +61,23 @@ export function SkillImportTab() {
         }}
       />
     )
-  return <FetchStep imported={imported} builtins={builtins} onPrepared={(prepared, source) => setReview({ prepared, source })} onRemoved={refresh} />
+  return <FetchStep imported={imported} builtins={builtins} isLoading={isLoading} isFailed={isFailed} onRetry={() => void refresh(true)} onPrepared={(prepared, source) => setReview({ prepared, source })} onRemoved={() => void refresh()} />
 }
 
-function FetchStep({ imported, builtins, onPrepared, onRemoved }: { imported: Imported[]; builtins: Builtin[]; onPrepared: (p: Prepared, s: Source | { kind: 'builtin'; name: string }) => void; onRemoved: () => void }) {
+function FetchStep({ imported, builtins, isLoading, isFailed, onRetry, onPrepared, onRemoved }: { imported: Imported[]; builtins: Builtin[]; isLoading: boolean; isFailed: boolean; onRetry: () => void; onPrepared: (p: Prepared, s: Source | { kind: 'builtin'; name: string }) => void; onRemoved: () => void }) {
   const [url, setUrl] = useState('')
   const [busy, setBusy] = useState<string | null>(null)
   const [error, setError] = useState('')
   const prepare = async (key: string, getSource: () => Promise<Source | null>) => {
     setError('')
-    const source = await getSource()
+    // 파일·폴더 선택 창이 열리지 않아도(throw) 조용히 끝내지 않고 화면에 알린다
+    let source: Source | null
+    try {
+      source = await getSource()
+    } catch {
+      setError(t('capa.sk.pickFailed'))
+      return
+    }
     if (!source) return
     setBusy(key)
     try {
@@ -99,6 +114,7 @@ function FetchStep({ imported, builtins, onPrepared, onRemoved }: { imported: Im
   const card = 'flex min-w-0 flex-col gap-2 rounded-(--r-card) bg-(--surface-2) p-4'
   const label = 'text-sm leading-5 font-semibold phone:text-base phone:leading-6'
   const notBuiltin = imported.filter((s) => !builtins.some((b) => b.name === s.name))
+  const listStatus: SkillListStatus = skillListStatus({ isLoading, isFailed, count: notBuiltin.length })
   return (
     <div className="flex flex-col gap-5">
       <Steps step={1} />
@@ -172,7 +188,22 @@ function FetchStep({ imported, builtins, onPrepared, onRemoved }: { imported: Im
 
       <section className="flex flex-col gap-2">
         <span className={label}>{t('capa.sk.mine')}</span>
-        {notBuiltin.length === 0 ? (
+        {listStatus === 'loading' ? (
+          <p role="status" className="text-muted-foreground m-0 flex items-center gap-2 rounded-(--r-in) bg-(--fill) p-4 text-sm phone:text-base">
+            <LoaderIcon aria-hidden className="size-4 shrink-0 animate-spin" />
+            {t('capa.sk.loading')}
+          </p>
+        ) : listStatus === 'failed' ? (
+          <div role="alert" className="flex flex-col items-start gap-3 rounded-(--r-in) bg-(--err-bg) p-4">
+            <p className="m-0 flex items-start gap-2 text-sm font-semibold text-(--err) phone:text-base">
+              <CircleAlertIcon aria-hidden className="mt-0.5 size-4 shrink-0" />
+              {t('capa.sk.loadFailed')}
+            </p>
+            <Button variant="secondary" className="text-primary" onClick={onRetry}>
+              {t('capa.sk.retry')}
+            </Button>
+          </div>
+        ) : listStatus === 'empty' ? (
           <div className="flex flex-col items-start gap-3 rounded-(--r-in) bg-(--fill) p-4">
             <p className="text-muted-foreground m-0 text-sm phone:text-base">{t('capa.sk.empty')}</p>
             <Button variant="secondary" className="text-primary" onClick={() => openCapability('service')}>
@@ -356,8 +387,10 @@ function ReviewStep({ prepared, source, onBack, onDone }: { prepared: Prepared; 
 
 function SkillRow({ s, isPicked, isMany, onToggle }: { s: SkillInfo; isPicked: boolean; isMany: boolean; onToggle: () => void }) {
   const isBlocked = s.level === 'blocked'
+  // 여럿 중에 고를 때는 행 전체(label)가 체크칸 누름 영역 — 20px 체크칸만 누르지 않아도 되게
+  const Row = isMany ? 'label' : 'div'
   return (
-    <div className={cn('flex min-w-0 gap-3 rounded-(--r-card) bg-(--surface-2) p-4', isBlocked && 'opacity-60')}>
+    <Row className={cn('flex min-w-0 gap-3 rounded-(--r-card) bg-(--surface-2) p-4', isMany && !isBlocked && 'cursor-pointer hover:bg-(--fill)', isBlocked && 'opacity-60')}>
       {isMany && <input type="checkbox" checked={isPicked} disabled={isBlocked} onChange={onToggle} aria-label={s.name} className="mt-1 size-5 shrink-0 accent-(--primary)" />}
       <span aria-hidden className="grid size-11 shrink-0 place-items-center rounded-xl bg-[#6E56CF] text-white">
         <BookOpenIcon className="size-6" />
@@ -367,7 +400,7 @@ function SkillRow({ s, isPicked, isMany, onToggle }: { s: SkillInfo; isPicked: b
         {s.description && <span className="text-muted-foreground line-clamp-3 text-sm leading-5 phone:text-[15px]">{s.description}</span>}
         {!s.providers.includes('codex') && <span className="mt-1 inline-flex h-6 self-start items-center rounded-full bg-(--fill) px-2 text-xs font-semibold phone:text-[13px]">{t('capa.sk.claudeOnly')}</span>}
       </span>
-    </div>
+    </Row>
   )
 }
 

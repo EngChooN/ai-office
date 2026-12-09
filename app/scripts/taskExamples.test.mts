@@ -10,6 +10,7 @@ import {
   EX_ROLES,
   examplesForRole,
   missingFields,
+  nextFillInit,
   pickAssignee,
   ROLE_PRESETS_OF,
   searchExamples,
@@ -99,6 +100,25 @@ test('추천 담당: 직무 맞고 쉬는 → 직무 맞는 → 쉬는 → 아�
   assert.equal(pickAssignee([{ id: 'c', role: 'QA' }], ex, isBusy)?.id, 'c')
   assert.equal(pickAssignee([], ex, isBusy), undefined)
   assert.equal(pickAssignee([a, c, { id: 'e', role: '기획자 겸 PM' }], ex, isBusy)?.id, 'e')
+})
+
+test('빈칸 창 초기화: 고용 창에 다녀와도(그동안 held가 빔) 같은 nonce면 입력 유지, 새로 열면 초기화', () => {
+  // 창이 그려질 때마다 held(숨긴 동안·닫힌 뒤는 null)를 넣고 초기화한 횟수를 센다
+  const replay = (seq: ({ nonce: number } | null)[]) => {
+    let done: number | null = null
+    return seq.map((h) => {
+      const r = nextFillInit(h, done)
+      done = r.doneNonce
+      return r.isReset
+    })
+  }
+  const a = { nonce: 1 }
+  // 열기 → 고용 창(숨김, 닫힘 시간 뒤 held 빔) → 돌아옴: 처음 한 번만
+  assert.deepEqual(replay([a, null, a]), [true, false, false])
+  assert.deepEqual(replay([a, null, null, { nonce: 1 }]), [true, false, false, false])
+  // 닫고 다른(또는 같은) 예시를 새로 열면 nonce가 달라 초기화
+  assert.deepEqual(replay([a, null, { nonce: 2 }]), [true, false, true])
+  assert.deepEqual(replay([a, { nonce: 2 }]), [true, true])
 })
 
 test('고용 직후 첫 일: 그 직무 카드, 모자라면 자유 직무로 3장', () => {

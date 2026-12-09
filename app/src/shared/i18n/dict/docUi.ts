@@ -3,6 +3,7 @@ import type { Entry } from './index.ts'
 // 문서로 받기 화면 글자 (종류 이름·미리보기 실패·간단 보기 안내는 doc.* — 백엔드). 업무 카드 파일 줄·미리보기 창
 export default {
   'docUi.made': { ko: '문서 {n}개를 만들었어요', en: '{n} document(s) made', ja: '文書を{n}件作りました', zh: '制作了 {n} 个文档' },
+  'docUi.inputs': { ko: '지시에 붙인 문서 {n}개', en: '{n} document(s) attached to the request', ja: '指示に添付した文書 {n}件', zh: '指示中附带的文档 {n} 个' },
   'docUi.preview': { ko: '미리보기', en: 'Preview', ja: 'プレビュー', zh: '预览' },
   'docUi.open': { ko: '열기', en: 'Open', ja: '開く', zh: '打开' },
   'docUi.download': { ko: '내려받기', en: 'Download', ja: 'ダウンロード', zh: '下载' },

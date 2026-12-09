@@ -117,6 +117,15 @@ export function buildTitle(ex: TaskExample, values: Record<string, string>): str
   return v && v.length <= 30 ? `${exTitle(ex)}: ${v}` : exTitle(ex)
 }
 
+/**
+ * 빈칸 창 처음 상태로 돌릴지: 그려진 창(held)의 nonce가 마지막으로 초기화한 nonce와 다를 때만.
+ * 고용 창에 다녀오는 동안 held가 비어도 마지막 nonce는 그대로 들고 있어, 같은 창으로 돌아오면 입력을 지우지 않는다
+ */
+export function nextFillInit(held: { nonce: number } | null | undefined, doneNonce: number | null): { isReset: boolean; doneNonce: number | null } {
+  if (!held || held.nonce === doneNonce) return { isReset: false, doneNonce }
+  return { isReset: true, doneNonce: held.nonce }
+}
+
 /** 추천 담당: 직무 맞고 쉬는 사람 → 직무 맞는 사람 → 쉬는 사람 → 아무나 */
 export function pickAssignee<S extends { id: string; role: string }>(staff: S[], ex: TaskExample, isBusy: (s: S) => boolean): S | undefined {
   const fit = staff.filter((s) => isRoleMatch(s.role, ex.role))

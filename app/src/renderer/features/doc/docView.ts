@@ -2,9 +2,20 @@
 import { collectDocArtifacts, type DocArtifact } from '../../../shared/docKinds.ts'
 import type { Attachment, Task } from '../../../shared/types.ts'
 
-/** 업무의 문서 파일: 직원이 올린 결과 파일 + 지시 때 붙인 첨부 중 docx·xlsx·pptx (같은 파일은 한 번) */
-export function docFilesOf(task: Pick<Task, 'attachments' | 'resultFiles'>): DocArtifact<Attachment>[] {
-  return collectDocArtifacts([...(task.resultFiles ?? []), ...(task.attachments ?? [])])
+export type DocFile = DocArtifact<Attachment> & { /** 지시 때 붙인 첨부 (직원이 만든 결과 파일이 아님) */ isInput: boolean }
+
+/** 업무의 문서 파일: 직원이 올린 결과 파일 + 지시 때 붙인 첨부 중 docx·xlsx·pptx (같은 파일은 한 번, 결과 파일과 겹치면 결과 파일) */
+export function docFilesOf(task: Pick<Task, 'attachments' | 'resultFiles'>): DocFile[] {
+  const resultIds = new Set((task.resultFiles ?? []).map((f) => f.id))
+  return collectDocArtifacts([...(task.resultFiles ?? []), ...(task.attachments ?? [])]).map((f) => ({ ...f, isInput: !resultIds.has(f.id) }))
+}
+
+/** 문서 줄 묶음: 직원이 만든 문서('…개를 만들었어요') → 지시에 붙인 문서 (빈 묶음은 뺀다, 리뷰 R1-4) */
+export function docGroups<F extends { isInput?: boolean }>(files: F[]): { kind: 'made' | 'input'; files: F[] }[] {
+  return [
+    { kind: 'made' as const, files: files.filter((f) => !f.isInput) },
+    { kind: 'input' as const, files: files.filter((f) => f.isInput) },
+  ].filter((g) => g.files.length > 0)
 }
 
 /** 48KB · 2.4MB */

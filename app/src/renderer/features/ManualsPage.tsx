@@ -247,13 +247,16 @@ export function ManualsPage() {
   const aside = <ManualsAside manuals={manuals} />
 
   return (
-    <Page title={t('manuals.title')} description={t('v3know.manuals.desc')} isPhoneHeadHidden={hasTools || !pageSearch.isShown} actions={isEmpty ? undefined : (
-      <>
-        {search}
-        {capaButton}
-        {startButton}
-      </>
-    )}>
+    <Page title={t('manuals.title')} description={t('v3know.manuals.desc')} isPhoneHeadHidden={hasTools || !pageSearch.isShown} actions={
+      // 빈 상태에도 능력 추가는 남긴다 (리뷰 R1-2: 밖에서 업무 방법을 가져오는 첫 입구)
+      isEmpty ? capaButton : (
+        <>
+          {search}
+          {capaButton}
+          {startButton}
+        </>
+      )
+    }>
       {loadError ? (
         <div className="flex flex-col gap-4">
           <FailBox title={t('v3know.manuals.loadFail')}>

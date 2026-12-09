@@ -3,7 +3,7 @@
 // 열기 = PC 기본 프로그램(openAttachment), 내려받기 = PC 저장 창(docSave) / 폰은 기기에 내려받기(openAttachment). 폰에는 [열기]가 없다
 import { useEffect, useState } from 'react'
 import { create } from 'zustand'
-import { CheckIcon, DownloadIcon, ExternalLinkIcon, EyeIcon, InfoIcon, LoaderIcon, RotateCcwIcon } from 'lucide-react'
+import { CheckIcon, DownloadIcon, PaperclipIcon, ExternalLinkIcon, EyeIcon, InfoIcon, LoaderIcon, RotateCcwIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useHeld } from '@/lib/motion'
 import { showToast } from '@/lib/toast'
@@ -13,9 +13,9 @@ import { t, tx } from '@shared/i18n'
 import { DOC_FAIL_KEY, DOC_LABEL_KEY, type DocArtifact, type DocKind } from '@shared/docKinds'
 import type { Attachment } from '@shared/types'
 import { WorkDialog } from '../work/WorkDialog'
-import { previewDocument, sizeLabel } from './docView'
+import { docGroups, previewDocument, sizeLabel } from './docView'
 
-type DocFile = DocArtifact<Attachment>
+type DocFile = DocArtifact<Attachment> & { isInput?: boolean }
 type Preview = Awaited<ReturnType<typeof window.office.docPreview>>
 
 const KIND_STYLE: Record<DocKind, { color: string; letter: string }> = {
@@ -61,16 +61,46 @@ async function downloadFile(f: DocFile) {
   }
 }
 
-/** 업무 카드·검토 상세의 문서 파일 줄. onFix가 있으면 맨 아래 '이 파일 수정 요청' */
+/** 업무 카드·검토 상세의 문서 파일 줄 — 직원이 만든 문서와 지시에 붙인 문서는 칸을 나눈다(리뷰 R1-4). onFix가 있으면 맨 아래 '이 파일 수정 요청' */
 export function DocFileList({ files, sub, onFix, className }: { files: DocFile[]; sub?: string; onFix?: () => void; className?: string }) {
   if (files.length === 0) return null
+  const groups = docGroups(files)
   return (
-    <section className={cn('flex min-w-0 flex-col gap-3', className)} aria-label={t('docUi.made', { n: files.length })}>
+    <div className={cn('flex min-w-0 flex-col gap-3', className)}>
+      {groups.map((g) => (
+        <DocGroup key={g.kind} kind={g.kind} files={g.files} sub={sub} />
+      ))}
+      <span className="text-muted-foreground flex items-start gap-1.5 text-[13px] phone:text-[15px]">
+        <InfoIcon className="mt-0.5 size-4 shrink-0" />
+        {t(IS_REMOTE_SCREEN ? 'docUi.phoneNote' : 'docUi.openNote')}
+      </span>
+      {onFix && groups.some((g) => g.kind === 'made') && (
+        <div className="flex flex-wrap items-center gap-2 rounded-(--r-in) bg-(--fill) px-4 py-2">
+          <RotateCcwIcon className="size-4 shrink-0" />
+          <span className="min-w-0 flex-1 text-sm phone:text-base">{t('docUi.fixRequest')}</span>
+          <Button size="sm" variant="ghost" className="text-primary" onClick={onFix}>
+            {t('docUi.fixButton')}
+          </Button>
+        </div>
+      )}
+    </div>
+  )
+}
+
+/** 문서 한 묶음: 제목 줄(만든 문서 ✓ / 지시 첨부 📎) + 파일 줄. 미리보기 창의 앞뒤 넘기기는 이 묶음 안에서 */
+function DocGroup({ kind, files, sub }: { kind: 'made' | 'input'; files: DocFile[]; sub?: string }) {
+  const title = t(kind === 'made' ? 'docUi.made' : 'docUi.inputs', { n: files.length })
+  return (
+    <section className="flex min-w-0 flex-col gap-3" aria-label={title}>
       <span className="flex items-center gap-2 text-sm font-semibold phone:text-base">
-        <span aria-hidden className="grid size-5 place-items-center rounded-full bg-(--ok-bg) text-(--ok)">
-          <CheckIcon className="size-3.5" strokeWidth={3} />
-        </span>
-        {t('docUi.made', { n: files.length })}
+        {kind === 'made' ? (
+          <span aria-hidden className="grid size-5 place-items-center rounded-full bg-(--ok-bg) text-(--ok)">
+            <CheckIcon className="size-3.5" strokeWidth={3} />
+          </span>
+        ) : (
+          <PaperclipIcon aria-hidden className="text-muted-foreground size-4" />
+        )}
+        {title}
       </span>
       <div className="flex flex-col gap-2">
         {files.map((f, i) => (
@@ -99,19 +129,6 @@ export function DocFileList({ files, sub, onFix, className }: { files: DocFile[]
           </div>
         ))}
       </div>
-      <span className="text-muted-foreground flex items-start gap-1.5 text-[13px] phone:text-[15px]">
-        <InfoIcon className="mt-0.5 size-4 shrink-0" />
-        {t(IS_REMOTE_SCREEN ? 'docUi.phoneNote' : 'docUi.openNote')}
-      </span>
-      {onFix && (
-        <div className="flex flex-wrap items-center gap-2 rounded-(--r-in) bg-(--fill) px-4 py-2">
-          <RotateCcwIcon className="size-4 shrink-0" />
-          <span className="min-w-0 flex-1 text-sm phone:text-base">{t('docUi.fixRequest')}</span>
-          <Button size="sm" variant="ghost" className="text-primary" onClick={onFix}>
-            {t('docUi.fixButton')}
-          </Button>
-        </div>
-      )}
     </section>
   )
 }
