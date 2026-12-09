@@ -100,6 +100,9 @@ fun ManualConnectScreen(onPayload: (QrPayload) -> Unit, onClose: () -> Unit) {
         OutlinedTextField(
             value = code, onValueChange = { code = it.filter { ch -> ch.isLetterOrDigit() || ch == '-' || ch == ' ' }.take(20); error = null }, enabled = !busy, singleLine = true,
             label = { Text(S.get(R.string.manual_code_label)) },
+            supportingText = if (code.isNotBlank() && !isPairCode(code)) {
+                { Text(S.get(R.string.manual_code_short), style = Type.bodySmall, color = c.onSurfaceMuted) }
+            } else null,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii, capitalization = KeyboardCapitalization.Characters),
             modifier = Modifier.fillMaxWidth(), textStyle = Type.bodyLarge, shape = Radius.lg, colors = colors,
         )

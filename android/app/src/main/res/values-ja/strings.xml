@@ -238,6 +238,7 @@
     <string name="manual_host_label">PCアドレス（Tailscale IP）</string>
     <string name="manual_host_hint">例: 100.64.0.1</string>
     <string name="manual_code_label">接続コード（12文字）</string>
+    <string name="manual_code_short">接続コードを12文字すべて入力してください</string>
     <string name="manual_port_label">ポート（詳細、既定 47900）</string>
     <string name="manual_connect">接続する</string>
     <string name="manual_checking">コードを確認しています…</string>

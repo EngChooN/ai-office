@@ -238,6 +238,7 @@
     <string name="manual_host_label">电脑地址（Tailscale IP）</string>
     <string name="manual_host_hint">例如：100.64.0.1</string>
     <string name="manual_code_label">连接码（12位）</string>
+    <string name="manual_code_short">请输入完整的12位连接码</string>
     <string name="manual_port_label">端口（高级，默认 47900）</string>
     <string name="manual_connect">连接</string>
     <string name="manual_checking">正在验证连接码…</string>

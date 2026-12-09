@@ -239,6 +239,7 @@
     <string name="manual_host_label">PC 주소 (Tailscale IP)</string>
     <string name="manual_host_hint">예: 100.64.0.1</string>
     <string name="manual_code_label">연결 코드 (12자)</string>
+    <string name="manual_code_short">연결 코드 12자를 모두 넣어 주세요</string>
     <string name="manual_port_label">포트 (고급, 기본 47900)</string>
     <string name="manual_connect">연결하기</string>
     <string name="manual_checking">코드를 확인하고 있어요…</string>
