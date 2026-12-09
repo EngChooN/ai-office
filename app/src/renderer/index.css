@@ -1026,10 +1026,11 @@ html[data-mode='dark'] .bg-primary.text-primary-foreground:not(:disabled, .bubbl
 .isl-undo-row { background: rgba(255,255,255,.1); position: relative; overflow: hidden; }
 .isl-bar { position: absolute; left: 14px; right: 14px; bottom: 0; height: 3px; border-radius: 2px; background: rgba(255,255,255,.12); overflow: hidden; }
 .isl-bar.ok::after { background: var(--island-ok); }
-/* 폰: 알약(8+36)·한 줄 알림(8+52) 아래로 머리 줄을 내린다 — 머리 높이는 PhoneShell이 재어 본문 위 여백(--phone-head)으로 쓴다 */
-[data-island] .head-blur { transition: padding-top .28s var(--ease-out); }
-[data-island='pill'] .head-blur { padding-top: 44px; }
-[data-island='line'] .head-blur { padding-top: 60px; }
+/* 폰: 알약(8+36)·한 줄 알림(8+52) 아래로 머리 줄을 내린다 — 머리 높이는 PhoneShell이 재어 본문 위 여백(--phone-head)으로 쓴다.
+   폰 틀의 위 막대(.phone-head)만 내린다 — 화면 안 머리(.page-head 등)까지 내리면 위 여백이 두 번 생겼다(12-09) */
+[data-island] .phone-head { transition: padding-top .28s var(--ease-out); }
+[data-island='pill'] .phone-head { padding-top: 44px; }
+[data-island='line'] .phone-head { padding-top: 60px; }
 /* 움직임 줄이기: 늘어나지 않고 0.15초 흐려짐만, 깜박임·남은 시간 줄도 멈춤 */
 @media (prefers-reduced-motion: reduce) {
   .isl-dot.on, .isl-timer::after, .isl-bar::after { animation: none; }

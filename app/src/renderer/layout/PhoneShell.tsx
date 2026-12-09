@@ -68,8 +68,9 @@ export function PhoneShell({ children }: { children?: React.ReactNode }) {
     }
     set()
     const ro = new ResizeObserver(set)
-    if (headRef.current) ro.observe(headRef.current)
-    if (footRef.current) ro.observe(footRef.current)
+    // 알림 줄(섬)은 머리 줄을 위 여백(padding)으로 내린다 — 기본 감시(content-box)는 여백 변화를 놓쳐 본문이 막대 밑으로 들어갔다(12-09)
+    if (headRef.current) ro.observe(headRef.current, { box: 'border-box' })
+    if (footRef.current) ro.observe(footRef.current, { box: 'border-box' })
     return () => ro.disconnect()
   })
   // 흰 바탕 대화 화면은 흰 머리(시안 .app:has(.room) .appbar)
@@ -89,7 +90,7 @@ export function PhoneShell({ children }: { children?: React.ReactNode }) {
             </LoadErrorBoundary>
           </div>
         </main>
-        <div ref={headRef} className={cn('head-blur absolute inset-x-0 top-0 z-20 flex flex-col', isWhiteHead && 'head-white')}>
+        <div ref={headRef} className={cn('phone-head head-blur absolute inset-x-0 top-0 z-20 flex flex-col', isWhiteHead && 'head-white')}>
           {!isSlimChat && <PhoneTopBar onHelp={() => setIsHelpOpen(true)} />}
           <ConnectionBanner />
           {/* 자동 승인 켜짐: 폰은 위 막대 대신 본문 첫 줄 (시안 shell auto-on .shell-auto-ph). 누르면 설정 › 자동 승인 */}
