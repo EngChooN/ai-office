@@ -11,8 +11,6 @@ export const RECENT_MAX = 20;
 export const NO_LOGS: LogEntry[] = [];
 /** 직원이 일하는 동안 대화를 다시 읽는 간격 (중간 답도 보이게) */
 export const STAFF_REFRESH_MS = 4000;
-/** '새로 끝난 일'에 줄로 보여 줄 수 (나머지는 건수로만) */
-export const DONE_ROWS = 3;
 
 export const titleOf = (a: PetApproval) =>
   `${a.staffName} · ${approvalHeadline(a)}`;

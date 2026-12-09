@@ -775,6 +775,92 @@ export function pickBubble(s: {
   return null;
 }
 
+// ── 캐릭터 반응 (docs/design-refresh/secretary-window/mix.html "비서 동작 — 새 그림 없이 넣는 것") ──────────────
+// 새 그림 없이 지금 표정 7종에 몸짓(CSS)과 머리 옆 표시(renderer/deskPet/PetFx.tsx)를 더한다. 표정 고르기(pickFace)는 그대로 두고 표정마다 짝을 정한다
+// 만지기(머리 쓰다듬기 → 하트) · 끌기(대롱대롱) · 결재 더미 · 오랜만에 켜면 인사도 여기서 판단만 하고, 그리기는 PetCharacter·PetFx·index.css가 맡는다
+
+/** 머리 옆 표시 기호 ('dots'는 말줄임표 점 세 개, 'zz'는 졸음 글자) */
+export type PetFxGlyph = "spark" | "drop" | "bang" | "dots" | "zz";
+/** 몸짓 (index.css .pet-motion[data-fx] — 움직일 수 있을 때만) */
+export type PetFxMotion = "jump" | "shake" | "bounce" | "sway";
+/** 표정 → 표시·몸짓. 기쁨 ✦+점프, 걱정 💧+흔들기, 놀람 !+통통, 생각 중 …, 졸림 zZ+살랑살랑, 평소·집중은 없음(일하는 중은 표정으로만) */
+export const PET_FX: Record<
+  PetFace,
+  { glyph: PetFxGlyph | null; motion: PetFxMotion | null }
+> = {
+  idle: { glyph: null, motion: null },
+  happy: { glyph: "spark", motion: "jump" },
+  worried: { glyph: "drop", motion: "shake" },
+  surprised: { glyph: "bang", motion: "bounce" },
+  thinking: { glyph: "dots", motion: null },
+  focused: { glyph: null, motion: null },
+  sleepy: { glyph: "zz", motion: "sway" },
+};
+
+/** 쓰다듬기: 머리 위(캐릭터 위쪽 headRatio)를 windowMs 안에 좌우로 turns번 방향을 바꿔 문지르면 하트. jitterPx보다 작은 떨림은 방향 바꿈으로 세지 않는다 */
+export const PET_RUB = {
+  headRatio: 0.35,
+  windowMs: 1200,
+  turns: 3,
+  jitterPx: 4,
+  heartMs: 1200,
+} as const;
+export interface RubSample {
+  x: number;
+  t: number;
+}
+/** 마지막 표본에서 windowMs 안의 좌우 방향 바꿈 횟수. 한 방향으로 jitterPx 넘게 움직여야 그 방향으로 친다 */
+export function countRubs(samples: readonly RubSample[]): number {
+  if (!samples.length) return 0;
+  const from = samples[samples.length - 1].t - PET_RUB.windowMs;
+  let dir = 0;
+  let edge: number | null = null;
+  let turns = 0;
+  for (const s of samples) {
+    if (s.t < from) continue;
+    if (edge === null) {
+      edge = s.x;
+      continue;
+    }
+    const d = s.x - edge;
+    if (dir === 0) {
+      if (Math.abs(d) >= PET_RUB.jitterPx) {
+        dir = Math.sign(d);
+        edge = s.x;
+      }
+    } else if (d * dir > 0) edge = s.x; // 같은 쪽으로 더 갔으면 끝점만 옮긴다
+    else if (-d * dir >= PET_RUB.jitterPx) {
+      turns++;
+      dir = -dir;
+      edge = s.x;
+    }
+  }
+  return turns;
+}
+export const isRubbing = (samples: readonly RubSample[]) =>
+  countRubs(samples) >= PET_RUB.turns;
+
+/** 결재가 이만큼 쌓이면 발밑에 서류 더미 */
+export const PET_PILE = { min: 4, maxSheets: 5 } as const;
+export const showsPile = (n: number) => n >= PET_PILE.min;
+/** 서류 장수: 4건이면 2장, 한 건마다 한 장씩, 최대 5장 */
+export const pileSheets = (n: number) =>
+  showsPile(n) ? Math.min(n - 2, PET_PILE.maxSheets) : 0;
+
+/** 오랜만에 켜면 인사: 마지막으로 쓴 때(localStorage)부터 gapMs 넘게 지났으면 말풍선 인사 + 기쁨 */
+export const PET_GREETING = {
+  gapMs: 6 * 60 * 60_000,
+  storageKey: "deskPet.lastUsedAt",
+} as const;
+/** 기록이 없으면(처음 켬·저장 못 함) 인사하지 않는다 — 처음 쓰는 사람에게 '다시 왔네요' 인사는 어색하고, 기록부터 남긴다.
+ * 시계가 뒤로 간 경우(last가 now보다 뒤)도 인사하지 않는다 */
+export const needsGreeting = (last: number | null, now: number) =>
+  last !== null && Number.isFinite(last) && now - last >= PET_GREETING.gapMs;
+/** 인사 문구: 시각에 맞춰 아침(5~11시)·오후(12~17시)·저녁 — '좋은 아침이에요'가 밤에 나오지 않게 */
+export type PetGreeting = "morning" | "afternoon" | "evening";
+export const greetingFor = (hour: number): PetGreeting =>
+  hour >= 5 && hour < 12 ? "morning" : hour >= 12 && hour < 18 ? "afternoon" : "evening";
+
 // ── 펼침 창 대화 흐름 (docs/design/desktop-secretary/README.md "대화 흐름·윈도우 배치 추가 시안") ──────────────
 // 상대(비서·직원·대화방)를 고르고, 그 상대의 메시지와 결재·질문·완료 카드를 시간순으로 한 줄에 섞는다
 
@@ -1048,3 +1134,81 @@ export function newReports(
       .map((s) => ({ staffId: s.id, staffName: s.name })),
   };
 }
+
+// ── 펼침 창 탭·카드 더미 (docs/audit/pet-panel-tabs-design-park.md §3 · 시안 docs/design-refresh/secretary-window/mix.html) ──────────────
+// 펼침 창을 아래 탭 3개(묻기·맡기기·결재)로 나누고, 결재 탭은 결재·질문·끝난 일을 카드 더미로 한 장씩 보여 준다.
+// '나중에'·'확인'은 창 안 상태(React)로만 두고 서버·저장소에는 쓰지 않는다 — 창을 다시 그리면 원래 순서
+
+/** 펼침 창 아래 탭 */
+export type PetTab = "ask" | "work" | "approvals";
+export const PET_TABS: readonly PetTab[] = ["ask", "work", "approvals"];
+
+/** 더미 한 장: 결재(승인·반려) · 질문(답하기) — 키는 결재 id, 끝난 일 — 키는 완료 줄 key */
+export type PetCard =
+  | { kind: "approval" | "question"; key: string; at: number; approval: PetApproval }
+  | Extract<PetFeedItem, { kind: "done" }>;
+
+/** 더미 순서: 결재·질문은 오래된 순, 끝난 일은 그 뒤(오래된 순). '나중에' 누른 카드(later, 누른 순)는 맨 아래로 */
+export function buildDeck(
+  approvals: readonly PetApproval[],
+  dones: readonly Extract<PetFeedItem, { kind: "done" }>[],
+  later: readonly string[],
+): PetCard[] {
+  const byAt = <T extends { at: number }>(list: T[]) =>
+    list
+      .map((x, i) => ({ x, i }))
+      .sort((a, b) => a.x.at - b.x.at || a.i - b.i)
+      .map((v) => v.x);
+  const cards: PetCard[] = [
+    ...byAt(
+      approvals.map((a) => ({
+        kind: a.questions?.length ? ("question" as const) : ("approval" as const),
+        key: a.id,
+        at: a.createdAt,
+        approval: a,
+      })),
+    ),
+    ...byAt([...dones]),
+  ];
+  const rank = new Map(later.map((k, i) => [k, i]));
+  return [
+    ...cards.filter((c) => !rank.has(c.key)),
+    ...cards
+      .filter((c) => rank.has(c.key))
+      .sort((a, b) => rank.get(a.key)! - rank.get(b.key)!),
+  ];
+}
+
+/** '나중에': later 맨 뒤에 넣는다 (이미 있으면 빼고 다시 맨 뒤 — 더미 맨 아래로) */
+export const deferCard = (later: readonly string[], key: string): string[] => [
+  ...later.filter((k) => k !== key),
+  key,
+];
+
+/** 더미에서 사라진(처리된) 카드 key를 later에서 뺀다. 그대로면 같은 배열을 돌려준다(React 상태가 다시 그리지 않게) */
+export function pruneLater(
+  later: string[],
+  deck: readonly PetCard[],
+): string[] {
+  const keys = new Set(deck.map((c) => c.key));
+  const kept = later.filter((k) => keys.has(k));
+  return kept.length === later.length ? later : kept;
+}
+
+/** 결재 탭으로 저절로 옮길지: 새 결재·질문이 생겼고(끝난 일만 새로 온 건 아님), 입력칸에 쓰는 중이 아니며, 이미 결재 탭이 아닐 때.
+ * prevKeys가 null이면 처음 받은 것 — 기준만 잡고 옮기지 않는다 */
+export function shouldJumpToApprovals(s: {
+  prevKeys: ReadonlySet<string> | null;
+  next: readonly PetCard[];
+  tab: PetTab;
+  isTyping: boolean;
+}): boolean {
+  if (!s.prevKeys || s.tab === "approvals" || s.isTyping) return false;
+  return s.next.some((c) => c.kind !== "done" && !s.prevKeys!.has(c.key));
+}
+
+/** 결재 탭 배지 숫자 = 더미 장수(결재 + 질문 + 끝난 일). 0이면 배지를 숨긴다 */
+export const petTabBadge = (deck: readonly PetCard[]) => deck.length;
+
+/** '지금 하는 일' 목록: 지금 일하는 고용 직원 (머리줄 '일하는 중 N'과 같은 기준) */
+export const petWorkingStaff = (staff: Staff[]) => hiredWorking(staff);

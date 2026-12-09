@@ -48,7 +48,7 @@ test('펫 대화방 줄은 원본 ChatMessage를 싣는다 (답장·처리 상�
 })
 
 test('펫: 방에 보낼 때 mode "wait", preload는 방·방식·답장을 버리지 않는다, 답장·처리 상태는 누르지 않는 표시용', () => {
-  const panel = read('src/renderer/deskPet/PetPanel.tsx')
+  const panel = read('src/renderer/deskPet/PetWorkTab.tsx')
   assert.match(panel, /\.sendChat\(text, undefined, current\.room \|\| undefined, "wait"\)/)
   const feedRow = read('src/renderer/deskPet/parts/FeedRow.tsx')
   assert.match(feedRow, /<ReplyQuote[\s\S]*?isStatic/)

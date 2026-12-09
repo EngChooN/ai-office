@@ -246,7 +246,6 @@ const pet = new PetWindows({
     else void w.loadFile(path.join(__dirname, `../renderer/${MAIN_WINDOW_VITE_NAME}/index.html`), { query: { view } })
   },
   preloadPath: path.join(__dirname, 'petPreload.cjs'),
-  background: () => windowColors().background,
 })
 
 /** 스냅샷처럼 앱 창과 비서 창이 함께 받는 이벤트 */
@@ -270,7 +269,6 @@ function syncNativeTheme(mode: UiMode, skin: UiSkin) {
 const windowColors = () => WINDOW_BG[office.snapshot().settings.uiSkin][nativeTheme.shouldUseDarkColors ? 'dark' : 'light']
 
 function paintWindowChrome() {
-  pet.repaint()
   if (!win) return
   const c = windowColors()
   win.setBackgroundColor(c.background)

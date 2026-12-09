@@ -39,8 +39,6 @@ const FACES: Record<PetFace, { open: string; blink?: string }> = {
 const IDLE_FRAMES = [idleSrc, idle1Src, idle2Src, idle3Src, idle4Src, idle5Src, idle6Src, idle7Src]
 const ALL_SRC = [...Object.values(FACES).flatMap((f) => (f.blink ? [f.open, f.blink] : [f.open])), ...IDLE_FRAMES.slice(1)]
 
-export type PetPose = 'idle' | 'approval' | 'working' | 'thinking'
-
 export function PetSprite({
   face,
   isBlinking,

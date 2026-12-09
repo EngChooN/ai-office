@@ -15,8 +15,7 @@ export function PetRoot() {
     return window.office.onSnapshot(setSnapshot)
   }, [])
   useEffect(() => {
-    if (view !== 'pet') return
-    // 캐릭터 창은 투명 — 앱 배경색을 지운다
+    // 캐릭터 창·펼침 창 모두 투명 창 — 앱 배경색을 지운다 (펼침 창 바탕·둥근 모서리는 PetPanel이 그린다)
     document.documentElement.style.background = 'transparent'
     document.body.style.background = 'transparent'
   }, [view])

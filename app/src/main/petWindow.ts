@@ -56,7 +56,6 @@ export interface PetDeps {
   /** 창에 화면을 불러온다 (?view=pet|panel) */
   load(win: BrowserWindow, view: 'pet' | 'panel'): void
   preloadPath: string
-  background(): string
 }
 
 const POS_FILE = () => path.join(app.getPath('userData'), 'desk-pet.json')
@@ -263,8 +262,9 @@ export class PetWindows {
       type: petPanelType(process.platform),
       show: false,
       title: 'AI Office',
-      backgroundColor: this.deps.background(),
-      roundedCorners: true,
+      // 투명 창 — 모서리는 화면(PetPanel)이 앱 큰 판 규칙(--r-card)대로 둥글린다. 그림자는 맥이 그린 모양을 따라 그린다
+      transparent: true,
+      backgroundColor: '#00000000',
       webPreferences: { preload: this.deps.preloadPath, backgroundThrottling: false },
     })
     this.floatAbove(panel)
@@ -336,11 +336,6 @@ export class PetWindows {
     const parent = this.panel && !this.panel.isDestroyed() ? this.panel : null
     const { response } = parent ? await dialog.showMessageBox(parent, opts) : await dialog.showMessageBox(opts)
     return response === 0
-  }
-
-  /** 테마를 바꾸면 펼침 창 바탕(첫 페인트·크기 바꿀 때 보이는 색)을 다시 칠한다 — 캐릭터 창은 투명이라 대상 아님 */
-  repaint() {
-    if (this.panel && !this.panel.isDestroyed()) this.panel.setBackgroundColor(this.deps.background())
   }
 
   /** 보낸 창이 캐릭터·펼침 창일 때만 받는다 (앱 창·다른 창이 pet:* 를 부르지 못하게) */

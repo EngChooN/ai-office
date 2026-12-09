@@ -95,13 +95,14 @@ test('펫 통로: 두 개만 열고, 펫 창이 보낸 것·글자 id만, 확인
   assert.match(preload, /ipcRenderer\.invoke\("pet:approveAlways", approvalId\)/)
   assert.match(preload, /ipcRenderer\.invoke\("pet:stopWork", staffId\)/)
   // 펼침 창 화면은 window.confirm을 쓰지 않는다
-  for (const f of ['PetPanel.tsx', ...fs.readdirSync(new URL('../src/renderer/deskPet/parts', import.meta.url)).map((n) => `parts/${n}`)])
+  for (const f of ['PetPanel.tsx', 'PetAskTab.tsx', 'PetWorkTab.tsx', 'PetApprovalTab.tsx', ...fs.readdirSync(new URL('../src/renderer/deskPet/parts', import.meta.url)).map((n) => `parts/${n}`)])
     assert.doesNotMatch(read(`src/renderer/deskPet/${f}`), /window\.confirm/, f)
 })
 
-test('테마를 바꾸면 펼침 창 바탕도 다시 칠한다', () => {
-  assert.match(read('src/main/index.ts'), /function paintWindowChrome\(\) \{\n\s+pet\.repaint\(\)/)
-  assert.match(read('src/main/petWindow.ts'), /repaint\(\) \{\n\s+if \(this\.panel && !this\.panel\.isDestroyed\(\)\) this\.panel\.setBackgroundColor\(this\.deps\.background\(\)\)/)
+test('펼침 창은 투명 창 + 화면이 큰 판 모서리(--r-card)로 둥글린다 (테마 바꿀 때 창 바탕을 다시 칠할 일이 없다)', () => {
+  assert.match(read('src/main/petWindow.ts'), /const panel = new BrowserWindow\(\{[\s\S]*?transparent: true,\n\s+backgroundColor: '#00000000',/)
+  assert.doesNotMatch(read('src/main/index.ts'), /pet\.repaint\(\)/)
+  assert.match(read('src/renderer/deskPet/PetPanel.tsx'), /className="pet-panel [^"]*overflow-hidden rounded-\(--r-card\)/)
 })
 
 test('⌘K 결재 요약: 효과 문장이 있으면 카드 제목과 같은 문장, 없으면 도구: 원문', () => {
