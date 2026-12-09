@@ -119,44 +119,36 @@ function infoBlockedReason(section: StaffInfoSection, staff: Staff): TKey | null
   return null
 }
 
-/** 처음 펼쳐 둘 묶음: 쓸 수 있는 첫 묶음 (없으면 모두 접힘) */
+/** 처음 고를 묶음: 쓸 수 있는 첫 묶음 (없으면 null) */
 const firstInfoSection = (staff: Staff) => INFO_SECTIONS.find((k) => !infoBlockedReason(k, staff)) ?? null
 
 /**
- * 정보 탭 (ux10 10번): 소개 · 바뀐 파일 · 도구를 접이식 묶음으로. 한 번에 하나만 펼치고, 펼친 묶음이 남은 높이를 채워 그 안에서 스크롤한다.
- * 이 직원이 못 쓰는 묶음은 흐리게 + 이유 한 줄
+ * 정보 탭: 소개 · 바뀐 파일 · 도구를 위쪽 칸 막대로 고른다 (12-09 대표 — 접이식 목록 대신 탭). 고른 묶음이 남은 높이를 채워 그 안에서 스크롤한다.
+ * 이 직원이 못 쓰는 묶음은 칸을 흐리게 + 막대 아래 이유 한 줄. 위 탭 줄(떨어진 알약)과 구분되게 유리 막대(track)로
  */
 function InfoTab({ staff, open, onOpen, children }: { staff: Staff; open: StaffInfoSection | null; onOpen: (section: StaffInfoSection | null) => void; children: (section: StaffInfoSection) => ReactNode }) {
   const baseId = useId()
+  const current = open && !infoBlockedReason(open, staff) ? open : firstInfoSection(staff)
+  const reason = INFO_SECTIONS.map((k) => infoBlockedReason(k, staff)).find(Boolean)
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      {INFO_SECTIONS.map((k) => {
-        const reason = infoBlockedReason(k, staff)
-        const isOpen = open === k && !reason
-        return (
-          <Fragment key={k}>
-            <button
-              type="button"
-              aria-expanded={isOpen}
-              aria-controls={`${baseId}-${k}`}
-              disabled={Boolean(reason)}
-              onClick={() => onOpen(isOpen ? null : k)}
-              className="flex min-h-12 shrink-0 items-center gap-2 border-b px-4 py-2 text-left hover:bg-(--fill) disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-transparent phone:min-h-14"
-            >
-              <span className="min-w-0 flex-1">
-                <b className="block text-sm leading-[22px] font-semibold phone:text-base phone:leading-6">{t(STAFF_INFO_SECTION_LABEL[k])}</b>
-                {reason && <span className="text-muted-foreground block text-xs leading-[18px] phone:text-sm phone:leading-5">{t(reason)}</span>}
-              </span>
-              <ChevronDownIcon aria-hidden className={cn('text-muted-foreground size-4 shrink-0 transition-transform', isOpen && 'rotate-180')} />
-            </button>
-            {isOpen && (
-              <div id={`${baseId}-${k}`} className="flex min-h-0 flex-1 flex-col border-b">
-                {children(k)}
-              </div>
-            )}
-          </Fragment>
-        )
-      })}
+      <div className="flex min-w-0 shrink-0 flex-col gap-1.5 border-b px-4 py-2 phone:px-3">
+        <Segmented
+          role="tablist"
+          aria-label={t('staffPanel.tab.info')}
+          value={current ?? INFO_SECTIONS[0]}
+          onValueChange={onOpen}
+          block
+          className="min-w-0"
+          options={INFO_SECTIONS.map((k) => ({ value: k, label: t(STAFF_INFO_SECTION_LABEL[k]), controls: `${baseId}-${k}`, disabled: Boolean(infoBlockedReason(k, staff)) }))}
+        />
+        {reason && <span className="text-muted-foreground text-xs leading-[18px] phone:text-sm phone:leading-5">{t(reason)}</span>}
+      </div>
+      {current && (
+        <div id={`${baseId}-${current}`} role="tabpanel" className="flex min-h-0 flex-1 flex-col">
+          {children(current)}
+        </div>
+      )}
     </div>
   )
 }
