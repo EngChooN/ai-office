@@ -1355,8 +1355,9 @@ const ITEMS: Record<string, ItemDef> = {
     name: '바 의자',
     W: 1,
     D: 1,
-    sitZ: 18,
-    parts: [b(0.32, 0.32, 0.36, 0.36, 0, 1, K.metal, { role: 'seat' }), b(0.45, 0.45, 0.1, 0.1, 1, 14, K.metalL, { role: 'seat' }), b(0.28, 0.28, 0.44, 0.44, 15, 3, K.orange, { role: 'seat' })],
+    // 12-09 대표 지적(탁자보다 높고 큼) → 이디자 B안 그림(전체 축소)에 맞춰 좌판 18 → 7, 폭도 줄임
+    sitZ: 7,
+    parts: [b(0.37, 0.37, 0.26, 0.26, 0, 1, K.metal, { role: 'seat' }), b(0.45, 0.45, 0.1, 0.1, 1, 3, K.metalL, { role: 'seat' }), b(0.35, 0.35, 0.3, 0.3, 4, 3, K.orange, { role: 'seat' })],
   },
   // Lv.15
   'lv-long-table': {

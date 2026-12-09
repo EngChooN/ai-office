@@ -1308,3 +1308,9 @@ nearestRecordDay(dateMs: number, direction?: 'before' | 'after'): Promise<number
 - 검사: `scripts/workOrder.office.test.mts`(8건), `scripts/planHandoff.test.mts`(5건). 바뀐 흐름에 맞춰 기존 6개 파일 검사 수정. 전체 2360건 통과.
 - 미리보기: `mobile-preview.html?lang=ko&tips=0&order=1` → 결재함 '안드로이드 1.1' (사진: `work-order-design/plan-card-order-pc.png`, `-phone.png`).
 - 안 한 것: 단체방 안 기획 카드(`ChatExtras` PlanNotice)에는 순서 안내를 넣지 않았다(결재함·휴대폰 결재 카드만). 분류 대기 제한 시간(76-4 "2분")은 정해지지 않아 넣지 않았다.
+
+## 78. 바 의자 B안(전체 축소)으로 바꾸기 (2026-12-09, 대표 지적 "의자가 책상보다 높다" → 대표가 이디자 시안 중 B안 고름 → 정리드)
+- 그림: 이디자 `office-renewal/assets/swap2/bar-stool-shrink/stool-B.png`(36×64, 점 다시 찍음, 1배)를 `assets/furniture/lv-bar-stool.png`로 → `npm run sync:office-art`. manifest bbox [3,16,33,58] → [7,29,28,58], anchor [18,58]·size 그대로.
+- 앉는 높이: 좌판 윗면이 11~12줄 내려가 `isoArt.ts` `lv-bar-stool` sitZ 18 → 7. 코드 그림 부품도 같은 높이·좁은 폭으로(깊이 상자가 sitZ+3까지라 맞춰 둠).
+- 확인: 미리보기 5173에서 카페테리아(1층)·카페(4층) 구역 가구를 놓고 직원을 앉혀 전후 촬영(`bar-stool-shrink/shot.mjs`, `app-compare-*.png`). 카페테리아는 의자 윗면이 긴 탁자보다 낮고 직원이 의자 위에 앉아 보임. 카페는 에스프레소 바(윗판 18)가 높아 앉은 직원 얼굴 아래가 카운터에 가림 — 남은 문제로 보고.
+- 다른 의자 점검(도우미 2명이 그림 점을 재서 표로, 화면 확인은 안 함): 휴게 소파·독서 의자·홀 벤치·스카이 소파가 짝 탁자(`zone-low-table`·`zone-bistro`, 새 그림 없이 코드 그림)보다 앉는 면이 높음. 회의실 의자 4종은 회의 탁자 윗판보다 5~10px 높음. 책상 의자는 책상 윗판과 거의 같은 높이, 짐볼 의자(`chair-ball`)는 15px 높음. 고치지 않음.
