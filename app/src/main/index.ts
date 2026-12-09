@@ -7,6 +7,7 @@ import { app, BrowserWindow, clipboard, dialog, ipcMain, nativeTheme, Notificati
 import path from 'node:path'
 import { artifactFileFor, serveArtifacts } from './artifacts'
 import { migrateCustomMcpSecrets } from './equipment'
+import { sweepImportTmp } from './skillImport'
 import { cleanupLegacyPeer, closeDb, loadRemoteConfig, openDb, peerStore, saveRemoteConfig } from './db'
 import { attachmentById, registerAttachmentScheme, removeAttachment, saveUpload, serveAttachments } from './attachments'
 import { Office } from './office'
@@ -387,6 +388,11 @@ app.whenReady().then(async () => {
   // 개발 실행 때도 Dock에 앱 아이콘을 보여 준다 (설치본은 번들 아이콘을 쓴다)
   if (!app.isPackaged) app.dock?.setIcon(path.join(app.getAppPath(), 'build', 'icon.png'))
   openDb()
+  try {
+    sweepImportTmp(os.tmpdir(), Date.now()) // 앱이 꺼진 사이 남은 능력 가져오기 임시 폴더 정리
+  } catch {
+    /* 정리 실패는 시작을 막지 않는다 */
+  }
   migrateCustomMcpSecrets() // 평문으로 저장된 연결 도구 접속 키를 암호화로 옮김 (되풀이해도 안전)
   // 다른 PC 직원 빌려주기·데려오기(1.3.1까지)의 옛 데이터 — 사무실이 직원·랩을 읽기 전에, 연결을 시작하기 전에
   const retired = cleanupLegacyPeer(app.getPath('userData'))

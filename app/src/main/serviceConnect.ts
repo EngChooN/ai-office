@@ -7,11 +7,12 @@ import { InvalidArgsError } from '../shared/errors.ts'
 import { t } from '../shared/i18n/index.ts'
 import { buildAuthHeaders } from '../shared/mcpPresets.ts'
 import { removeCustomMcp, upsertCustomMcp, type CustomMcp, type McpConfig } from '../shared/customMcp.ts'
+import { SecretVaultError } from './mcpSecret.ts'
 import { SERVICE_CATALOG, serviceById, type ServiceDef } from '../shared/serviceCatalog.ts'
 
 export type ServiceConnState = 'disconnected' | 'connected' | 'needs-login' | 'error'
 /** 점검 실패 이유 — faultTriage 'I'(서비스 연결 오류)와 같은 말 */
-export type ServiceFault = 'login-expired' | 'permission' | 'server' | 'network'
+export type ServiceFault = 'login-expired' | 'permission' | 'server' | 'network' | 'bad-url' | 'bad-method' | 'rate-limit'
 export type ServiceScope = 'all' | string[]
 
 export interface ServiceView {
@@ -52,7 +53,8 @@ interface ServiceMeta {
 
 export interface ServiceDeps {
   loadList(): CustomMcp[]
-  saveList(list: CustomMcp[]): void
+  /** requireEncrypted: 새 접속 키가 든 목록 — 보관함을 못 쓰면 SecretVaultError를 던져 저장을 멈춘다 */
+  saveList(list: CustomMcp[], opts?: { requireEncrypted?: boolean }): void
   loadMeta(): string | null
   saveMeta(json: string): void
   /** 서버에 MCP 시작 인사(initialize)를 보내 본다 */
@@ -73,12 +75,37 @@ function readMeta(deps: ServiceDeps): Record<string, ServiceMeta> {
 
 const hasToken = (m: CustomMcp | undefined) => Boolean(m && 'url' in m.config && m.config.headers?.Authorization)
 
-/** HTTP 상태 → 실패 이유. 200대(및 MCP가 되돌리는 400 계열 중 인증과 무관한 것)는 서버에 닿았다는 뜻이라 통과 */
+/** HTTP 상태 → 실패 이유. 200대만 성공 — 404·405·429처럼 서버에 닿았어도 쓸 수 없는 응답은 성공으로 보지 않는다 */
 export function faultOfStatus(status: number): ServiceFault | null {
-  if (status === 401) return 'login-expired'
+  if (status >= 200 && status < 300) return null
+  if (status === 401 || status === 407) return 'login-expired' // 인증 실패
   if (status === 403) return 'permission'
+  if (status === 404 || status === 410) return 'bad-url' // 주소 오류
+  if (status === 429) return 'rate-limit' // 사용 한도
   if (status >= 500) return 'server'
-  return null
+  if (status >= 400) return 'bad-method' // 405·406·415 등 보내는 방식 오류
+  return 'bad-url' // 이동(3xx)·그 밖: 주소가 바뀌었거나 맞지 않음
+}
+
+/** 이 직원이 이 서비스를 쓸 수 있는지 + 쓸 때마다 물어봐야 하는지 — 직원에게 연결 도구를 줄 때·도구를 부를 때 쓴다.
+ *  서비스 연결로 등록된 적 없는 이름(직접 추가한 도구 등)은 관리 대상이 아니라 제한 없음 */
+export function serviceAccess(metaJson: string | null, serviceId: string, staffId: string): { allowed: boolean; confirm: boolean } {
+  let m: ServiceMeta | undefined
+  try {
+    const v = JSON.parse(metaJson ?? '{}') as Record<string, ServiceMeta>
+    m = v && typeof v === 'object' && Object.prototype.hasOwnProperty.call(v, serviceId) ? v[serviceId] : undefined
+  } catch {
+    m = undefined
+  }
+  if (!m) return { allowed: true, confirm: false }
+  const allowed = m.scope === 'all' || (Array.isArray(m.scope) && m.scope.includes(staffId))
+  return { allowed, confirm: m.confirmBeforeWrite === true }
+}
+
+/** 도구 이름(mcp__<서비스>__<도구>)이 연결된 서비스의 것이면 그 서비스 id */
+export function serviceOfTool(toolName: string): string | null {
+  const m = /^mcp__(.+?)__/.exec(toolName)
+  return m && serviceById(m[1]) ? m[1] : null
 }
 
 export function createServiceConnect(deps: ServiceDeps) {
@@ -136,7 +163,13 @@ export function createServiceConnect(deps: ServiceDeps) {
     // 이미 연결돼 있으면 다시 연결 = 덮어쓰기. 키를 안 넘기면 저장된 키를 그대로 둔다
     const keep = had && !headers && 'url' in had.config && had.config.headers ? had.config.headers : undefined
     const next = upsertCustomMcp(list, [keep ? { ...item, config: { ...item.config, headers: keep } as McpConfig } : item], had ? def.id : undefined)
-    deps.saveList(next)
+    try {
+      deps.saveList(next, { requireEncrypted: Boolean(headers) })
+    } catch (e) {
+      // 새 키는 평문으로 저장하지 않는다 — 아무것도 저장하지 않고 쉬운 안내로 멈춘다
+      if (e instanceof SecretVaultError) throw new InvalidArgsError(t('service.err.vault'))
+      throw e
+    }
     const metas = readMeta(deps)
     // 쓰기 서비스의 '보내기 전에 항상 물어보기'는 화면이 값을 안 줘도 기본 true — 읽기 전용 서비스는 값을 그대로 둔다
     metas[def.id] = { scope, confirmBeforeWrite: def.writes ? input.confirmBeforeWrite !== false : false, readOnly: Boolean(input.readOnly && def.readOnlyUrl), connectedAt: had ? metas[def.id]?.connectedAt ?? now : now }
@@ -188,6 +221,7 @@ export async function probeHttp(config: Extract<McpConfig, { url: string }>, fet
       method: 'POST',
       headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream', ...(config.headers ?? {}) },
       body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-03-26', capabilities: {}, clientInfo: { name: 'ai-office', version: '1' } } }),
+      redirect: 'manual', // 접속 키가 든 요청을 다른 주소로 따라가 보내지 않는다 (3xx는 주소 오류로 본다)
       signal: AbortSignal.timeout(timeoutMs),
     })
     void res.body?.cancel().catch(() => {})
@@ -204,7 +238,7 @@ async function app() {
   const [eq, db] = await Promise.all([import('./equipment'), import('./db')])
   real = createServiceConnect({
     loadList: () => eq.customMcpList(),
-    saveList: (l) => eq.saveCustomMcpList(l),
+    saveList: (l, o) => eq.saveCustomMcpList(l, o),
     loadMeta: () => db.loadServiceMeta(),
     saveMeta: (j) => db.saveServiceMeta(j),
     probe: (c) => probeHttp(c),

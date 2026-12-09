@@ -25,10 +25,14 @@ export interface PrepareResult {
   importId: string
   skills: ImportSkillInfo[]
   sourceTrust: 'official' | 'unknown'
+  /** 설치 승인 표 — 이 PC 창에서 준비한 경우에만 주고, 설치(skillApprove)에 그대로 돌려줘야 한다. 1회용·10분 */
+  approvalTicket?: string
 }
 
 export interface ApproveRequest {
   importId: string
+  /** prepare가 준 승인 표 — 없거나 틀리면 설치하지 않는다 */
+  approvalTicket?: string
   names: string[]
   scope: 'user' | 'project'
   projectDir?: string
@@ -68,6 +72,8 @@ export type SkillImportErrorCode =
   | 'needs-acknowledge' // 빨간 항목인데 확인 체크 없음
   | 'bad-scope' // 프로젝트 폴더 없음 등
   | 'unknown-skill' // names에 없는 이름
+  | 'ticket-invalid' // 승인 표가 없거나 틀렸거나 시간이 지남 (검사 결과가 바뀐 경우 포함)
+  | 'pc-only' // 이 PC 창이 아닌 곳(원격·직원 도구)에서 설치하려 함
   | 'not-imported' // 가져온 것이 아니라 지우지 않음
 
 /** i18n 키가 되는 오류 코드 — 화면은 `skillImport.error.${code}` */
@@ -167,15 +173,43 @@ export const isUnsafeSkillName = (name: string) => !name.trim() || /[./\\:\u0000
 const OFFICIAL_HOSTS = ['github.com', 'codeload.github.com', 'raw.githubusercontent.com', 'gitlab.com']
 export const isOfficialHost = (host: string) => OFFICIAL_HOSTS.includes(host.toLowerCase())
 
-/** 안에서 연결하지 않을 주소(내 컴퓨터·사설망) */
+const privateV4 = (a: number, b: number) =>
+  a === 0 || a === 10 || a === 127 || (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 100 && b >= 64 && b <= 127) || (a === 198 && (b === 18 || b === 19)) || a >= 224
+
+/** IPv6 글자 → 16비트 8토막. 형식이 아니면 null (끝에 IPv4가 붙은 모양도 받는다) */
+function parseV6(h: string): number[] | null {
+  let s = h.split('%')[0]
+  const v4 = s.match(/(\d+)\.(\d+)\.(\d+)\.(\d+)$/)
+  if (v4) {
+    const n = v4.slice(1).map(Number)
+    if (n.some((x) => x > 255)) return null
+    s = s.slice(0, v4.index) + ((n[0] << 8) | n[1]).toString(16) + ':' + ((n[2] << 8) | n[3]).toString(16)
+  }
+  const halves = s.split('::')
+  if (halves.length > 2) return null
+  const side = (x: string) => (x ? x.split(':') : [])
+  const head = side(halves[0])
+  const tail = halves.length === 2 ? side(halves[1]) : []
+  if (halves.length === 1 ? head.length !== 8 : head.length + tail.length > 7) return null
+  const groups = [...head, ...(halves.length === 2 ? Array(8 - head.length - tail.length).fill('0') : []), ...tail]
+  if (groups.some((g) => !/^[0-9a-f]{1,4}$/i.test(g))) return null
+  return groups.map((g) => parseInt(g, 16))
+}
+
+/** 안에서 연결하지 않을 주소(내 컴퓨터·사설망·링크로컬·IPv4를 감싼 IPv6 포함). 이름(localhost 등)도 받는다 */
 export function isPrivateHost(host: string): boolean {
   const h = host.toLowerCase().replace(/^\[|\]$/g, '')
   if (h === 'localhost' || h.endsWith('.localhost') || h.endsWith('.local') || h.endsWith('.internal')) return true
-  if (h === '::1' || h === '::' || /^f[cd][0-9a-f]{2}:/.test(h) || /^fe80:/.test(h)) return true
   const m = h.match(/^(\d+)\.(\d+)\.(\d+)\.(\d+)$/)
-  if (m) {
-    const [a, b] = [Number(m[1]), Number(m[2])]
-    return a === 0 || a === 10 || a === 127 || (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168)
+  if (m) return privateV4(Number(m[1]), Number(m[2]))
+  if (h.includes(':')) {
+    const g = parseV6(h)
+    if (!g) return true // 읽을 수 없는 주소는 막는다
+    const zeros = (n: number) => g.slice(0, n).every((x) => x === 0)
+    if (zeros(7) && g[7] <= 1) return true // :: , ::1
+    // IPv4를 감싼 모양: ::ffff:a.b.c.d(매핑) · ::a.b.c.d(호환) · 64:ff9b::a.b.c.d(NAT64)
+    if ((zeros(5) && (g[5] === 0xffff || g[5] === 0)) || (g[0] === 0x64 && g[1] === 0xff9b && g.slice(2, 6).every((x) => x === 0))) return privateV4(g[6] >> 8, g[6] & 255)
+    if ((g[0] & 0xfe00) === 0xfc00 || (g[0] & 0xffc0) === 0xfe80 || (g[0] & 0xff00) === 0xff00) return true // 사설(fc00::/7)·링크로컬(fe80::/10)·멀티캐스트
   }
   return false
 }

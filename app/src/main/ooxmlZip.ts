@@ -126,7 +126,11 @@ export class OoxmlZip {
 
   async readText(name: string, maxBytes?: number): Promise<{ text: string; truncated: boolean } | null> {
     const r = await this.read(name, maxBytes)
-    return r ? { text: r.data.toString('utf8').replace(/^\uFEFF/, ''), truncated: r.truncated } : null
+    if (!r) return null
+    const text = r.data.toString('utf8').replace(/^\uFEFF/, '')
+    // XML 부분인데 XML이 아니면 빈 내용으로 넘기지 않고 깨진 문서로 본다
+    if (/\.(xml|rels)$/i.test(name) && !/^\s*(<\?xml[^>]*\?>\s*)?(<!--[\s\S]*?-->\s*)*<[A-Za-z_]/.test(text)) throw new ZipError('broken', `not xml: ${name}`)
+    return { text, truncated: r.truncated }
   }
 }
 

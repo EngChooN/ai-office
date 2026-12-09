@@ -27,6 +27,8 @@ export default {
   'skillImport.error.needs-acknowledge': { ko: '위험 내용을 읽었다고 체크해야 설치할 수 있어요', en: 'Check that you read the risks to install', ja: '危険な内容を読んだことにチェックすると取り込めます', zh: '勾选已阅读风险内容后才能安装' },
   'skillImport.error.bad-scope': { ko: '저장할 위치를 다시 골라 주세요', en: 'Please choose where to save it again', ja: '保存先を選び直してください', zh: '请重新选择保存位置' },
   'skillImport.error.unknown-skill': { ko: '고른 업무 방법을 찾을 수 없어요', en: "Couldn't find the work method you picked", ja: '選んだ業務手順が見つかりません', zh: '找不到所选的工作方法' },
+  'skillImport.error.ticket-invalid': { ko: '설치 확인이 만료됐거나 맞지 않아요. 처음부터 다시 열어 주세요', en: 'The install confirmation expired or does not match. Please start over', ja: 'インストールの確認が期限切れか一致しません。最初からやり直してください', zh: '安装确认已过期或不匹配,请重新开始' },
+  'skillImport.error.pc-only': { ko: '능력 설치는 이 PC 앞에서만 할 수 있어요', en: 'Skills can only be installed at this PC', ja: 'スキルのインストールはこのPCでのみ行えます', zh: '技能只能在这台电脑上安装' },
   'skillImport.error.not-imported': { ko: '직접 만든 업무 방법은 여기서 지우지 않아요', en: "Work methods you made yourself aren't removed here", ja: '自分で作った業務手順はここでは削除しません', zh: '自己创建的工作方法不会在这里删除' },
   'skillImport.exists': { ko: '이미 있어요 — 이름을 바꿔 설치', en: 'Already exists — install under a new name', ja: 'すでにあります — 名前を変えてインストール', zh: '已存在 — 改名后安装' },
   'skillImport.skip': { ko: '건너뛰기', en: 'Skip', ja: 'スキップ', zh: '跳过' },

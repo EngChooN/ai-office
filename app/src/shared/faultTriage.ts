@@ -90,21 +90,27 @@ export class StderrRing {
   private lines: string[] = []
   private partial = ''
   private readonly max: number
-  constructor(max = 20) {
+  private readonly maxChars: number
+  /** 줄 수와 별도로 전체 글자 수 상한 — 줄바꿈 없이 끝없이 나오는 출력·아주 긴 줄도 메모리를 먹지 않게 */
+  constructor(max = 20, maxChars = 8000) {
     this.max = max
+    this.maxChars = maxChars
   }
 
   push(chunk: string | { toString(): string }) {
     const parts = (this.partial + chunk.toString()).split(/\r?\n/)
-    this.partial = parts.pop() ?? ''
+    // 줄바꿈이 없는 채로 길게 오는 조각은 앞부분만 쥔다
+    this.partial = (parts.pop() ?? '').slice(0, 500)
     for (const l of parts) if (l.trim()) this.lines.push(l.slice(0, 500))
     if (this.lines.length > this.max) this.lines.splice(0, this.lines.length - this.max)
+    let total = this.lines.reduce((n, l) => n + l.length + 1, 0)
+    while (this.lines.length > 1 && total > this.maxChars) total -= this.lines.shift()!.length + 1
   }
 
   /** 가려진 마지막 줄들 (원문은 밖으로 내보내지 않는다) */
   tail(n = this.max): string {
     const all = this.partial.trim() ? [...this.lines, this.partial.slice(0, 500)] : this.lines
-    return redactLog(all.slice(-n).join('\n'))
+    return redactLog(all.slice(-n).join('\n').slice(-this.maxChars))
   }
 }
 
@@ -117,5 +123,5 @@ export interface FaultInfo extends FaultResult {
 /** 종료 오류를 분류해 이벤트용 정보로 만든다 (글 메시지는 호출한 쪽이 그대로 유지) */
 export function faultInfoOf(input: FaultInput): FaultInfo {
   const r = classifyFault(input)
-  return { ...r, lastLines: redactLog(input.stderrTail ?? '') }
+  return { ...r, lastLines: redactLog((input.stderrTail ?? '').slice(-8000)) }
 }

@@ -17,7 +17,7 @@ import { releaseBrowserLockOf, type BrowserLock } from './browser'
 import { fileRegistry, projectRoots } from './fileScope'
 import { checkOpen } from './fileFinder'
 import { attachmentsRoot } from './attachments'
-import { previewDocument, type PreviewResult } from './docPreview'
+import { previewDocument, realPathInside, type PreviewResult } from './docPreview'
 import { listBuiltinSkills } from './builtinSkills'
 import { approveSkillImport, cancelSkillImport, listImportedSkills, prepareSkillImport, removeImportedSkill } from './skillImport'
 import type { ApproveRequest, ImportedSkill, PrepareResult, SkillImportSource } from '../shared/skillImport.ts'
@@ -135,7 +135,9 @@ export function resolveDocRef(ctx: FeatureCtx, id: string): string | null {
     const r = checkOpen(e, 'open', [fs.realpathSync(attachmentsRoot()), ...projectRoots(ctx.snapshot())])
     return r.ok ? r.path : null
   }
-  return findById(ref)
+  // 첨부 id도 실제 위치(realpath)가 첨부 저장소 안인지 본다 — 저장소 밖을 가리키는 심볼릭 링크는 거부
+  const hit = findById(ref)
+  return hit ? realPathInside(hit, [attachmentsRoot()]) : null
 }
 
 export async function docPreview(ctx: FeatureCtx, id: string): Promise<PreviewResult> {

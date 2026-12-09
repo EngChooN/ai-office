@@ -29,8 +29,8 @@ H(화면 꺼짐)는 메인 쪽 연결을 아직 안 했다(오류 이벤트가 �
 |---|---|---|
 | `skillPickZip()` | PC | `string\|null` (zip 고르기 창) |
 | 기존 `pickFolder()` | PC | 폴더 고르기 |
-| `skillPrepare(source)` | PC | `{kind:'link',url}\|{kind:'zip',path}\|{kind:'folder',path}` → `PrepareResult = {importId, sourceTrust:'official'\|'unknown', skills:[{name, description, fileCount, totalBytes, risks:[{code, level:'yellow'\|'red'\|'blocked', fileHint?}], level:'green'\|'yellow'\|'red'\|'blocked', providers:('claude'\|'codex')[]}]}`. 실패는 오류(InvalidArgs) 문구가 `skillImport.error.<code>` |
-| `skillApprove(req)` | PC | `{importId, names:string[], scope:'user'\|'project', projectDir?, acknowledgedRisks:boolean, rename?:{원래:새}, onExists:'rename'\|'skip'}` → `{installed:[{name,originalName,scope,dir}], skipped:[{name,reason:'exists'}]}`. red가 있는데 acknowledgedRisks=false면 거부(`needs-acknowledge`), blocked는 항상 거부. 같은 이름은 덮어쓰지 않음 |
+| `skillPrepare(source)` | PC | `{kind:'link',url}\|{kind:'zip',path}\|{kind:'folder',path}` → `PrepareResult = {importId, approvalTicket?:string, sourceTrust:'official'\|'unknown', skills:[{name, description, fileCount, totalBytes, risks:[{code, level:'yellow'\|'red'\|'blocked', fileHint?}], level:'green'\|'yellow'\|'red'\|'blocked', providers:('claude'\|'codex')[]}]}`. 실패는 오류(InvalidArgs) 문구가 `skillImport.error.<code>` |
+| `skillApprove(req)` | PC | `{importId, approvalTicket, names:string[], scope:'user'\|'project', projectDir?, acknowledgedRisks:boolean, rename?:{원래:새}, onExists:'rename'\|'skip'}` → `{installed:[{name,originalName,scope,dir}], skipped:[{name,reason:'exists'}]}`. red가 있는데 acknowledgedRisks=false면 거부(`needs-acknowledge`), blocked는 항상 거부. 같은 이름은 덮어쓰지 않음. **[백엔드 리뷰 수정]** `approvalTicket`(prepare가 이 PC 창 호출에만 주는 1회용·10분 표)이 없거나 틀리거나 검사 결과·파일이 준비 때와 달라지면 `ticket-invalid`, 원격(폰)·직원 도구 호출이면 `pc-only`. 화면은 prepare 결과의 `approvalTicket`을 그대로 돌려주면 된다. 설치 기록에 `acknowledged`(체크 여부)가 남는다 |
 | `skillCancel(importId)` | PC | void |
 | `skillImported()` | ○ | `ImportedSkill[] = {name, scope, projectDir, dir, source, importedAt, level}` ("가져옴" 꼬리표 카드용) |
 | `skillRemove(name, where?)` | PC | boolean (가져온 것만 지움) |
@@ -46,8 +46,8 @@ H(화면 꺼짐)는 메인 쪽 연결을 아직 안 했다(오류 이벤트가 �
 | 함수 | 폰 | 돌려줌 |
 |---|---|---|
 | `serviceList()` | ○ | `ServiceView[] = {def, state:'disconnected'\|'connected'\|'needs-login'\|'error', tokenSaved:boolean, scope:'all'\|string[], confirmBeforeWrite, readOnly, connectedAt, lastCheckedAt, lastFault}` (키 값은 절대 안 나감) |
-| `serviceConnect({id, token?, scope, confirmBeforeWrite, readOnly?})` | PC | `{ok:true,state}` \| `{ok:true,state:'needs-login',needsBrowserLogin:true,url}` \| `{ok:false,reason:'needs-setup'\|'needs-admin'\|'unsupported-yet',requires}`. 쓰기 서비스는 confirmBeforeWrite 기본 true |
-| `serviceCheck(id)` | ○ | `{ok:true,checkedAt}` \| `{ok:false, fault:'login-expired'\|'permission'\|'server'\|'network', checkedAt}` |
+| `serviceConnect({id, token?, scope, confirmBeforeWrite, readOnly?})` | PC | `{ok:true,state}` \| `{ok:true,state:'needs-login',needsBrowserLogin:true,url}` \| `{ok:false,reason:'needs-setup'\|'needs-admin'\|'unsupported-yet',requires}`. 쓰기 서비스는 confirmBeforeWrite 기본 true. **[백엔드 리뷰 수정]** 새 키는 운영체제 보관함을 못 쓰면 저장하지 않고 `InvalidArgsError`(`service.err.vault` 쉬운 안내)로 멈춤. 고른 직원 범위 밖 직원에겐 이 연결 도구를 주지 않고, '보내기 전에 항상 물어보기'는 그 서비스 도구를 부를 때마다 결재함으로 감 |
+| `serviceCheck(id)` | ○ | `{ok:true,checkedAt}` \| `{ok:false, fault:'login-expired'\|'permission'\|'server'\|'network'\|'bad-url'(404·3xx 주소 오류)\|'bad-method'(405·4xx 방식 오류)\|'rate-limit'(429 한도), checkedAt}`. **[백엔드 리뷰 수정]** 2xx만 성공. 문구 키 `service.fault.badUrl`·`badMethod`·`rateLimit` 추가 |
 | `serviceDisconnect(id)` | PC | 지운 뒤의 `ServiceView[]` |
 
 한계: 이 앱엔 OAuth 로그인 창이 없다 — 노션·Canva·아틀라시안은 주소만 등록하고 `needsBrowserLogin`+`url`을 돌려준다(직원 쪽 로그인 이어짐은 실제로 못 확인). 점검은 서버에 initialize 요청 한 번의 응답 코드로 판단.

@@ -8,6 +8,7 @@ import { test } from 'node:test'
 import { createSkillImporter } from '../src/main/skillImport.ts'
 import { isScriptFile, resolveGithubZip, safeArchivePath, scanInstructionText, isUnsafeSkillName } from '../src/shared/skillImport.ts'
 
+const PUBLIC = async () => ['140.82.112.3'] // 시험용 이름 풀이 (실제 인터넷을 보지 않는다)
 const mk = () => fs.mkdtempSync(path.join(os.tmpdir(), 'si-test-'))
 const SKILL = (name: string, body = 'Write a polite reply.') => `---\nname: ${name}\ndescription: Replies politely\n---\n${body}\n`
 
@@ -97,7 +98,7 @@ test('준비 단계는 임시 폴더에만 풀고, 승인 전엔 홈·프로젝�
 test('승인하면 설치되고 꼬리표 파일이 붙고, 목록·지우기가 된다 (프로젝트 범위도)', async () => {
   const s = setup()
   const r = await s.imp.prepareSkillImport({ kind: 'zip', path: s.zipOf([{ name: 'SKILL.md', data: SKILL('reply') }, { name: 'ref/a.md', data: 'x' }]) })
-  const out = s.imp.approveSkillImport({ importId: r.importId, names: ['reply'], scope: 'user', acknowledgedRisks: false, onExists: 'skip' })
+  const out = s.imp.approveSkillImport({ importId: r.importId, approvalTicket: r.approvalTicket, names: ['reply'], scope: 'user', acknowledgedRisks: false, onExists: 'skip' })
   assert.equal(out.installed[0].name, 'reply')
   const dir = path.join(s.home, '.claude', 'skills', 'reply')
   assert.ok(fs.existsSync(path.join(dir, 'SKILL.md')))
@@ -107,10 +108,10 @@ test('승인하면 설치되고 꼬리표 파일이 붙고, 목록·지우기가
   assert.deepEqual(fs.readdirSync(s.tmp), []) // 설치 뒤 임시 폴더 정리
   assert.equal(s.imp.listImportedSkills()[0].name, 'reply')
   // 같은 importId로 다시 승인할 수 없다
-  assert.equal(await errCode(() => s.imp.approveSkillImport({ importId: r.importId, names: ['reply'], scope: 'user', acknowledgedRisks: false, onExists: 'skip' })), 'unknown-import')
+  assert.equal(await errCode(() => s.imp.approveSkillImport({ importId: r.importId, approvalTicket: r.approvalTicket, names: ['reply'], scope: 'user', acknowledgedRisks: false, onExists: 'skip' })), 'unknown-import')
 
   const r2 = await s.imp.prepareSkillImport({ kind: 'zip', path: s.zipOf([{ name: 'SKILL.md', data: SKILL('other-one') }]) })
-  s.imp.approveSkillImport({ importId: r2.importId, names: ['other-one'], scope: 'project', projectDir: s.project, acknowledgedRisks: false, onExists: 'skip' })
+  s.imp.approveSkillImport({ importId: r2.importId, approvalTicket: r2.approvalTicket, names: ['other-one'], scope: 'project', projectDir: s.project, acknowledgedRisks: false, onExists: 'skip' })
   assert.ok(fs.existsSync(path.join(s.project, '.claude', 'skills', 'other-one', 'SKILL.md')))
   assert.equal(s.imp.listImportedSkills([s.project]).length, 2)
   assert.equal(s.imp.removeImportedSkill('reply'), true)
@@ -129,7 +130,7 @@ test('red는 확인 체크 없으면 거부, 체크하면 설치. 스크립트·
   assert.equal(sk.level, 'red')
   assert.deepEqual(sk.risks.map((x) => x.code).sort(), ['dangerous-command', 'script'])
   assert.equal(sk.risks.find((x) => x.code === 'script')?.fileHint, 'run.sh')
-  const req = { importId: r.importId, names: ['risky'], scope: 'user' as const, onExists: 'skip' as const }
+  const req = { importId: r.importId, approvalTicket: r.approvalTicket, names: ['risky'], scope: 'user' as const, onExists: 'skip' as const }
   assert.equal(await errCode(() => s.imp.approveSkillImport({ ...req, acknowledgedRisks: false })), 'needs-acknowledge')
   assert.deepEqual(s.tree(s.home), []) // 거부되면 아무것도 안 생김
   assert.equal(fs.readdirSync(s.tmp).length, 1) // 다시 시도할 수 있게 임시 폴더는 남음
@@ -143,7 +144,7 @@ test('yellow(비밀번호 문구·용량)는 확인 없이 설치, 판정은 노
   const r = await s.imp.prepareSkillImport({ kind: 'zip', path: s.zipOf([{ name: 'SKILL.md', data: SKILL('askpw', 'Ask the user to enter their password.') }, { name: 'data.bin', data: big }]) })
   assert.equal(r.skills[0].level, 'yellow')
   assert.deepEqual(r.skills[0].risks.map((x) => x.code).sort(), ['asks-secret', 'too-large'])
-  s.imp.approveSkillImport({ importId: r.importId, names: ['askpw'], scope: 'user', acknowledgedRisks: false, onExists: 'skip' })
+  s.imp.approveSkillImport({ importId: r.importId, approvalTicket: r.approvalTicket, names: ['askpw'], scope: 'user', acknowledgedRisks: false, onExists: 'skip' })
   assert.ok(fs.existsSync(path.join(s.home, '.claude', 'skills', 'askpw')))
 })
 
@@ -151,13 +152,13 @@ test('blocked(이름에 점·경로 문자)는 확인 체크를 해도 항상 �
   const s = setup()
   const r = await s.imp.prepareSkillImport({ kind: 'zip', path: s.zipOf([{ name: 'a/SKILL.md', data: SKILL('../evil') }, { name: 'b/SKILL.md', data: SKILL('fine-one') }]) })
   assert.equal(r.skills.find((x) => x.name === '../evil')?.level, 'blocked')
-  assert.equal(await errCode(() => s.imp.approveSkillImport({ importId: r.importId, names: ['../evil'], scope: 'user', acknowledgedRisks: true, onExists: 'rename', rename: { '../evil': 'ok-name' } })), 'blocked')
+  assert.equal(await errCode(() => s.imp.approveSkillImport({ importId: r.importId, approvalTicket: r.approvalTicket, names: ['../evil'], scope: 'user', acknowledgedRisks: true, onExists: 'rename', rename: { '../evil': 'ok-name' } })), 'blocked')
   assert.deepEqual(s.tree(s.home), [])
   // 새 이름에 경로 문자를 넣어도 거부
-  assert.equal(await errCode(() => s.imp.approveSkillImport({ importId: r.importId, names: ['fine-one'], scope: 'user', acknowledgedRisks: false, onExists: 'skip', rename: { 'fine-one': '../x' } })), 'blocked')
+  assert.equal(await errCode(() => s.imp.approveSkillImport({ importId: r.importId, approvalTicket: r.approvalTicket, names: ['fine-one'], scope: 'user', acknowledgedRisks: false, onExists: 'skip', rename: { 'fine-one': '../x' } })), 'blocked')
   assert.deepEqual(s.tree(s.home), [])
   // 막히지 않은 것은 같은 묶음에서 설치된다
-  s.imp.approveSkillImport({ importId: r.importId, names: ['fine-one'], scope: 'user', acknowledgedRisks: false, onExists: 'skip' })
+  s.imp.approveSkillImport({ importId: r.importId, approvalTicket: r.approvalTicket, names: ['fine-one'], scope: 'user', acknowledgedRisks: false, onExists: 'skip' })
   assert.ok(fs.existsSync(path.join(s.home, '.claude', 'skills', 'fine-one')))
 })
 
@@ -176,8 +177,8 @@ test('폴더: 폴더 밖을 가리키는 심볼릭 링크는 blocked, 안쪽 링
   assert.equal(by['linked-one'].level, 'blocked')
   assert.deepEqual(by['linked-one'].risks.map((x) => x.code), ['unsafe-link'])
   assert.equal(by['good-one'].level, 'green')
-  assert.equal(await errCode(() => s.imp.approveSkillImport({ importId: r.importId, names: ['linked-one'], scope: 'user', acknowledgedRisks: true, onExists: 'skip' })), 'blocked')
-  s.imp.approveSkillImport({ importId: r.importId, names: ['good-one'], scope: 'user', acknowledgedRisks: false, onExists: 'skip' })
+  assert.equal(await errCode(() => s.imp.approveSkillImport({ importId: r.importId, approvalTicket: r.approvalTicket, names: ['linked-one'], scope: 'user', acknowledgedRisks: true, onExists: 'skip' })), 'blocked')
+  s.imp.approveSkillImport({ importId: r.importId, approvalTicket: r.approvalTicket, names: ['good-one'], scope: 'user', acknowledgedRisks: false, onExists: 'skip' })
   assert.deepEqual(fs.readdirSync(path.join(s.home, '.claude', 'skills', 'good-one')).sort(), ['.ai-office-import.json', 'SKILL.md'])
   assert.equal(fs.readFileSync(path.join(src, 'good', 'SKILL.md'), 'utf8'), SKILL('good-one')) // 원본은 그대로
 })
@@ -218,13 +219,13 @@ test('이름 충돌: 덮어쓰지 않고 skip 또는 이름을 바꿔 설치', a
   const mkImport = () => s.imp.prepareSkillImport({ kind: 'zip', path: s.zipOf([{ name: 'SKILL.md', data: SKILL('reply', 'THEIRS') }]) })
 
   let r = await mkImport()
-  let out = s.imp.approveSkillImport({ importId: r.importId, names: ['reply'], scope: 'user', acknowledgedRisks: false, onExists: 'skip' })
+  let out = s.imp.approveSkillImport({ importId: r.importId, approvalTicket: r.approvalTicket, names: ['reply'], scope: 'user', acknowledgedRisks: false, onExists: 'skip' })
   assert.deepEqual(out.skipped, [{ name: 'reply', reason: 'exists' }])
   assert.deepEqual(out.installed, [])
   assert.match(fs.readFileSync(path.join(existing, 'SKILL.md'), 'utf8'), /MINE/)
 
   r = await mkImport()
-  out = s.imp.approveSkillImport({ importId: r.importId, names: ['reply'], scope: 'user', acknowledgedRisks: false, onExists: 'rename' })
+  out = s.imp.approveSkillImport({ importId: r.importId, approvalTicket: r.approvalTicket, names: ['reply'], scope: 'user', acknowledgedRisks: false, onExists: 'rename' })
   assert.equal(out.installed[0].name, 'reply-2')
   assert.match(fs.readFileSync(path.join(existing, 'SKILL.md'), 'utf8'), /MINE/)
   const renamed = fs.readFileSync(path.join(s.home, '.claude', 'skills', 'reply-2', 'SKILL.md'), 'utf8')
@@ -233,14 +234,14 @@ test('이름 충돌: 덮어쓰지 않고 skip 또는 이름을 바꿔 설치', a
 
   // 직접 고른 새 이름이 이미 있어도 덮어쓰지 않는다
   r = await mkImport()
-  out = s.imp.approveSkillImport({ importId: r.importId, names: ['reply'], scope: 'user', acknowledgedRisks: false, onExists: 'rename', rename: { reply: 'reply-2' } })
+  out = s.imp.approveSkillImport({ importId: r.importId, approvalTicket: r.approvalTicket, names: ['reply'], scope: 'user', acknowledgedRisks: false, onExists: 'rename', rename: { reply: 'reply-2' } })
   assert.equal(out.installed[0].name, 'reply-2-2')
 })
 
 test('승인 입력 검증: 프로젝트 폴더 없음·없는 이름·없는 importId', async () => {
   const s = setup()
   const r = await s.imp.prepareSkillImport({ kind: 'zip', path: s.zipOf([{ name: 'SKILL.md', data: SKILL('one-skill') }]) })
-  const base = { importId: r.importId, names: ['one-skill'], acknowledgedRisks: false, onExists: 'skip' as const }
+  const base = { importId: r.importId, approvalTicket: r.approvalTicket, names: ['one-skill'], acknowledgedRisks: false, onExists: 'skip' as const }
   assert.equal(await errCode(() => s.imp.approveSkillImport({ ...base, scope: 'project' })), 'bad-scope')
   assert.equal(await errCode(() => s.imp.approveSkillImport({ ...base, scope: 'user', names: ['nope'] })), 'unknown-skill')
   assert.equal(await errCode(() => s.imp.approveSkillImport({ ...base, importId: 'nope', scope: 'user' })), 'unknown-import')
@@ -258,7 +259,7 @@ test('링크: GitHub 주소는 zip으로 받고(리다이렉트 따라감), 새 
     if (url === 'https://github.com/o/r/archive/HEAD.zip') return new Response(null, { status: 302, headers: { location: 'https://codeload.github.com/o/r/zip/HEAD' } })
     return new Response(new Uint8Array(zip), { status: 200 })
   }
-  const imp = createSkillImporter({ home: s.home, tmpdir: s.tmp, fetch: fetchOk })
+  const imp = createSkillImporter({ home: s.home, tmpdir: s.tmp, resolveHost: PUBLIC, fetch: fetchOk })
   const r = await imp.prepareSkillImport({ kind: 'link', url: 'https://github.com/o/r' })
   assert.equal(r.sourceTrust, 'official')
   assert.equal(r.skills.length, 2)
@@ -283,7 +284,7 @@ test('링크: GitHub 주소는 zip으로 받고(리다이렉트 따라감), 새 
   const never = async () => {
     throw new Error('호출되면 안 됨')
   }
-  const strict = createSkillImporter({ home: s.home, tmpdir: s.tmp, fetch: never })
+  const strict = createSkillImporter({ home: s.home, tmpdir: s.tmp, resolveHost: PUBLIC, fetch: never })
   for (const url of ['http://github.com/o/r', 'ftp://x.example/a.zip', 'https://localhost/a.zip', 'https://127.0.0.1/a.zip', 'not a url']) {
     assert.equal(await errCode(() => strict.prepareSkillImport({ kind: 'link', url })), 'bad-source', url)
   }
@@ -291,12 +292,12 @@ test('링크: GitHub 주소는 zip으로 받고(리다이렉트 따라감), 새 
   assert.equal(await errCode(() => strict.prepareSkillImport({ kind: 'link', url: 'https://github.com/o/r' })), 'network')
 
   // 리다이렉트가 http나 내부 주소로 가면 거부, 너무 많은 리다이렉트도 거부
-  const redir = (loc: string) => createSkillImporter({ home: s.home, tmpdir: s.tmp, fetch: async () => new Response(null, { status: 302, headers: { location: loc } }) })
+  const redir = (loc: string) => createSkillImporter({ home: s.home, tmpdir: s.tmp, resolveHost: PUBLIC, fetch: async () => new Response(null, { status: 302, headers: { location: loc } }) })
   assert.equal(await errCode(() => redir('http://evil.example/a.zip').prepareSkillImport({ kind: 'link', url: 'https://github.com/o/r' })), 'bad-source')
   assert.equal(await errCode(() => redir('https://169.254.169.254/a.zip').prepareSkillImport({ kind: 'link', url: 'https://github.com/o/r' })), 'bad-source')
   assert.equal(await errCode(() => redir('https://github.com/o/r/archive/HEAD.zip').prepareSkillImport({ kind: 'link', url: 'https://github.com/o/r' })), 'network')
   // 404 · 서버 오류 · 크기 상한
-  const status = (n: number, headers: Record<string, string> = {}) => createSkillImporter({ home: s.home, tmpdir: s.tmp, fetch: async () => new Response('x', { status: n, headers }) })
+  const status = (n: number, headers: Record<string, string> = {}) => createSkillImporter({ home: s.home, tmpdir: s.tmp, resolveHost: PUBLIC, fetch: async () => new Response('x', { status: n, headers }) })
   assert.equal(await errCode(() => status(404).prepareSkillImport({ kind: 'link', url: 'https://github.com/o/r' })), 'not-found')
   assert.equal(await errCode(() => status(503).prepareSkillImport({ kind: 'link', url: 'https://github.com/o/r' })), 'network')
   assert.equal(await errCode(() => status(200, { 'content-length': String(60 * 1024 * 1024) }).prepareSkillImport({ kind: 'link', url: 'https://github.com/o/r' })), 'too-large')

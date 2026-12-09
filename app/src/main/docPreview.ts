@@ -1,6 +1,7 @@
 // 워드·엑셀·PPT 간단 미리보기 — zip(OOXML)을 직접 읽어 XML에서 글만 뽑아 정적 HTML로 바꾼다 (electron 없음, scripts/docPreview.test.mts)
 // 안전: 매크로·스크립트·외부 링크·그림·DTD는 읽지도 따르지도 않는다. 출력은 아래 태그만(h1~h3·p·ul·ol·li·table·thead·tbody·tr·th·td·div·section·span) + 전부 이스케이프한 글
 import fs from 'node:fs'
+import path from 'node:path'
 import { docKindOf, type DocFailReason, type DocKind } from '../shared/docKinds.ts'
 import { looksLikeOle, OoxmlZip, ZipError } from './ooxmlZip.ts'
 
@@ -445,6 +446,24 @@ async function pptxPreview(zip: OoxmlZip, o: Required<PreviewOptions>) {
 
 // ── 입구 ───────────────────────────────────────────
 
+/** 실제 위치(realpath)가 허용 폴더 안일 때만 그 실제 경로를 돌려준다. 폴더 밖을 가리키는 심볼릭 링크·없는 파일은 null */
+export function realPathInside(p: string, roots: string[]): string | null {
+  try {
+    const real = fs.realpathSync(p)
+    const ok = roots.some((r) => {
+      try {
+        const rel = path.relative(fs.realpathSync(r), real)
+        return rel === '' || (!rel.startsWith('..') && !path.isAbsolute(rel))
+      } catch {
+        return false
+      }
+    })
+    return ok ? real : null
+  } catch {
+    return null
+  }
+}
+
 export async function previewDocument(filePath: string, opts: PreviewOptions = {}): Promise<PreviewResult> {
   const o: Required<PreviewOptions> = { maxFileBytes: PREVIEW_MAX_FILE, docxMaxChars: 6000, xlsxMaxRows: 50, pptxMaxSlides: 60, ...opts }
   const kind = docKindOf(filePath)
@@ -457,6 +476,8 @@ export async function previewDocument(filePath: string, opts: PreviewOptions = {
       return { ok: false, reason: 'not-found' }
     }
     if (!st.isFile()) return { ok: false, reason: 'not-found' }
+    // 이미 실제 위치로 풀어 온 경로만 받는다 — 심볼릭 링크는 다른 곳을 가리킬 수 있어 읽지 않는다
+    if (fs.lstatSync(filePath).isSymbolicLink()) return { ok: false, reason: 'not-found' }
     if (st.size > o.maxFileBytes) return { ok: false, reason: 'too-large' }
     if (st.size === 0) return { ok: false, reason: 'broken' }
     const buf = fs.readFileSync(filePath)
@@ -467,7 +488,8 @@ export async function previewDocument(filePath: string, opts: PreviewOptions = {
     let note: string | undefined
     if (kind === 'docx') {
       const main = await zip.readText('word/document.xml', XML_PART_CAP)
-      if (!main) return { ok: false, reason: 'broken' }
+      // 본문이 문서 XML이 아니면(뿌리 요소가 없는 글 등) 빈 성공이 아니라 변환 실패
+      if (!main || !/<(?:[\w-]+:)?document[\s>/]/.test(main.text.slice(0, 4000))) return { ok: false, reason: 'broken' }
       const r = docxBlocks(main.text, o.docxMaxChars)
       html = renderDocx(r.blocks)
       truncated = r.truncated || main.truncated

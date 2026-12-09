@@ -2,7 +2,10 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import zlib from 'node:zlib'
-import { randomUUID } from 'node:crypto'
+import dns from 'node:dns'
+import https from 'node:https'
+import { Readable } from 'node:stream'
+import { createHash, randomBytes, randomUUID } from 'node:crypto'
 import { isValidManualName, slugFromTitle, uniqueManualName } from '../shared/manualName.ts'
 import {
   IMPORT_TAG_FILE,
@@ -27,6 +30,7 @@ import {
   type SkillImportSource,
 } from '../shared/skillImport.ts'
 import { parseManualFile } from './manuals.ts'
+import { isRemoteCall } from './remoteContext.ts'
 
 // 외부 업무 방법 가져오기: (a) 임시 폴더에 받아 열어 본다 → (b) 승인하면 설치 → (c) 취소하면 임시 폴더 삭제.
 // (a)는 아무것도 실행하지 않고, 설치 위치(~/.claude/skills·프로젝트 .claude/skills)에는 아무것도 쓰지 않는다.
@@ -39,6 +43,8 @@ export interface SkillImportDeps {
   /** 임시 폴더 기준. 기본 os.tmpdir() */
   tmpdir?: string
   fetch?: FetchFn
+  /** 이름 → 실제 접속 IP들 (기본 dns.lookup). 시험에서 가짜로 바꾼다 */
+  resolveHost?: (host: string) => Promise<string[]>
   now?: () => number
 }
 
@@ -48,9 +54,13 @@ interface StagedSkill {
   dir: string
   /** 스킬 폴더 기준 상대 경로들 (이 스킬 것만) */
   files: string[]
+  /** 준비 때 찍은 파일 내용·검사 결과 지문 — 설치 직전에 같은지 다시 본다 */
+  digest: string
 }
 interface Session {
   tmp: string
+  /** 설치 승인 표 (이 PC 창에서 준비한 경우만) */
+  ticket: { value: string; expires: number } | null
   createdAt: number
   source: string
   skills: Map<string, StagedSkill>
@@ -58,6 +68,8 @@ interface Session {
 
 const TEXT_EXT = new Set(['.md', '.markdown', '.mdx', '.txt', '.rst', '.yaml', '.yml', '.json', '.toml'])
 const STALE_MS = 60 * 60 * 1000
+const TICKET_MS = 10 * 60 * 1000
+const TMP_PREFIX = 'ai-office-skill-import-'
 const norm = (p: string) => p.split(path.sep).join('/')
 const inside = (root: string, p: string) => p === root || p.startsWith(root + path.sep)
 
@@ -181,7 +193,32 @@ function copyFolder(src: string, dest: string): { links: LinkRec[]; realRoot: st
 
 // ───────── 내려받기 ─────────
 
-async function download(url: string, fetchFn: FetchFn): Promise<Buffer> {
+const defaultResolve = async (host: string) => (await dns.promises.lookup(host, { all: true, verbatim: true })).map((a) => a.address)
+
+/** 검사한 IP로만 접속하는 https 요청 (이름 풀이가 검사 뒤에 바뀌어도 그 주소로는 가지 않는다) */
+function pinnedFetch(address: string): FetchFn {
+  return (url, init) =>
+    new Promise<Response>((resolve, reject) => {
+      const u = new URL(url)
+      const family = address.includes(':') ? 6 : 4
+      const req = https.request(
+        { host: u.hostname, servername: u.hostname, path: u.pathname + u.search, method: 'GET', headers: init?.headers as Record<string, string>, signal: init?.signal ?? undefined, lookup: ((_h: string, o: { all?: boolean }, cb: (...a: unknown[]) => void) => (o?.all ? cb(null, [{ address, family }]) : cb(null, address, family))) as never },
+        (r) => {
+          const headers = new Headers()
+          for (const [k, v] of Object.entries(r.headers)) if (v !== undefined) headers.set(k, Array.isArray(v) ? v.join(', ') : v)
+          const status = r.statusCode ?? 0
+          if ([101, 204, 205, 304].includes(status)) {
+            r.resume()
+            resolve(new Response(null, { status, headers }))
+          } else resolve(new Response(Readable.toWeb(r) as unknown as ReadableStream, { status, headers }))
+        },
+      )
+      req.on('error', reject)
+      req.end()
+    })
+}
+
+async function download(url: string, fetchFn: FetchFn | undefined, resolveHost: (host: string) => Promise<string[]>): Promise<Buffer> {
   let cur = url
   for (let hop = 0; hop <= LIM.redirects; hop++) {
     let u: URL
@@ -191,9 +228,18 @@ async function download(url: string, fetchFn: FetchFn): Promise<Buffer> {
       throw new SkillImportError('bad-source')
     }
     if (u.protocol !== 'https:' || isPrivateHost(u.hostname) || u.username || u.password) throw new SkillImportError('bad-source')
+    // 이름을 실제 접속 주소로 풀어 하나라도 내부 주소면 막는다 (이동 주소마다 다시 한다)
+    let addrs: string[]
+    try {
+      addrs = await resolveHost(u.hostname.replace(/^\[|\]$/g, ''))
+    } catch {
+      throw new SkillImportError('network')
+    }
+    if (!addrs.length || addrs.some((a) => isPrivateHost(a))) throw new SkillImportError('bad-source')
+    const doFetch = fetchFn ?? pinnedFetch(addrs[0])
     let res: Response
     try {
-      res = await fetchFn(u.toString(), { redirect: 'manual', signal: AbortSignal.timeout(60_000), headers: { 'user-agent': 'ai-office' } })
+      res = await doFetch(u.toString(), { redirect: 'manual', signal: AbortSignal.timeout(60_000), headers: { 'user-agent': 'ai-office' } })
     } catch {
       throw new SkillImportError('network')
     }
@@ -321,6 +367,40 @@ function renameInSkillMd(text: string, name: string): string {
   return m[1] + body + text.slice(m[1].length + m[2].length)
 }
 
+/** 스킬 파일 내용 + 검사 결과를 한 값으로 — 준비 뒤에 임시 폴더가 바뀌었는지 설치 직전에 알아본다 */
+function skillDigest(sk: Pick<StagedSkill, 'dir' | 'files' | 'info'>): string {
+  const h = createHash('sha256')
+  h.update(JSON.stringify({ name: sk.info.name, level: sk.info.level, risks: sk.info.risks.map((r) => r.code).sort() }))
+  for (const rel of [...sk.files].sort()) {
+    h.update('\0' + rel + '\0')
+    h.update(fs.readFileSync(path.join(sk.dir, rel)))
+  }
+  return h.digest('hex')
+}
+
+/** 앱이 꺼진 사이 남은 가져오기 임시 폴더 지우기 — 한 시간 넘은 것만 (다른 창이 쓰는 중인 것은 건드리지 않는다). 지운 개수를 돌려준다 */
+export function sweepImportTmp(base: string, nowMs: number): number {
+  let n = 0
+  let ents: fs.Dirent[]
+  try {
+    ents = fs.readdirSync(base, { withFileTypes: true })
+  } catch {
+    return 0
+  }
+  for (const e of ents) {
+    if (!e.isDirectory() || !e.name.startsWith(TMP_PREFIX)) continue
+    const dir = path.join(base, e.name)
+    try {
+      if (nowMs - fs.statSync(dir).mtimeMs <= STALE_MS) continue
+      fs.rmSync(dir, { recursive: true, force: true })
+      n++
+    } catch {
+      /* 지우지 못해도 다음에 다시 */
+    }
+  }
+  return n
+}
+
 export function createSkillImporter(deps: SkillImportDeps = {}) {
   const home = () => deps.home ?? os.homedir()
   const tmpBase = () => deps.tmpdir ?? os.tmpdir()
@@ -336,7 +416,8 @@ export function createSkillImporter(deps: SkillImportDeps = {}) {
   /** (a) 임시 폴더에만 받아 열어 본다. 설치도 실행도 아니다 */
   async function prepareSkillImport(source: SkillImportSource): Promise<PrepareResult> {
     for (const [id, s] of sessions) if (now() - s.createdAt > STALE_MS) dropSession(id)
-    const tmp = fs.mkdtempSync(path.join(tmpBase(), 'ai-office-skill-import-'))
+    sweepImportTmp(tmpBase(), now())
+    const tmp = fs.mkdtempSync(path.join(tmpBase(), TMP_PREFIX))
     const stage = path.join(tmp, 'src')
     fs.mkdirSync(stage)
     try {
@@ -362,7 +443,7 @@ export function createSkillImporter(deps: SkillImportDeps = {}) {
           subpath = gh.subpath
         } else if (u.pathname.toLowerCase().endsWith('.zip')) zipUrl = u.toString()
         else throw new SkillImportError('not-found')
-        extractZip(await download(zipUrl, deps.fetch ?? ((url, init) => fetch(url, init))), stage)
+        extractZip(await download(zipUrl, deps.fetch, deps.resolveHost ?? defaultResolve), stage)
       } else if (source.kind === 'zip') {
         let st: fs.Stats
         try {
@@ -420,17 +501,16 @@ export function createSkillImporter(deps: SkillImportDeps = {}) {
           })
         const risks = inspectSkill(dir, files, parsed.name, mine, source.kind === 'link' && trust === 'unknown')
         const totalBytes = files.reduce((n, f) => n + fs.statSync(path.join(dir, f)).size, 0)
-        skills.set(parsed.name, {
-          dir,
-          files,
-          info: { name: parsed.name, description: parsed.description, fileCount: files.length, totalBytes, risks, level: worstLevel(risks), providers: ['claude', 'codex'] },
-        })
+        const info: ImportSkillInfo = { name: parsed.name, description: parsed.description, fileCount: files.length, totalBytes, risks, level: worstLevel(risks), providers: ['claude', 'codex'] }
+        skills.set(parsed.name, { dir, files, info, digest: skillDigest({ dir, files, info }) })
         if (skills.size >= LIM.skills) break
       }
       if (!skills.size) throw new SkillImportError('no-skill')
       const importId = randomUUID()
-      sessions.set(importId, { tmp, createdAt: now(), source: sourceLabel, skills })
-      return { importId, skills: [...skills.values()].map((s) => s.info), sourceTrust: trust }
+      // 설치 승인 표: 이 PC 창에서 준비한 경우에만 만든다 (원격·직원 도구 경로로는 표가 없어 설치할 수 없다)
+      const ticket = isRemoteCall() ? null : { value: randomBytes(24).toString('hex'), expires: now() + TICKET_MS }
+      sessions.set(importId, { tmp, ticket, createdAt: now(), source: sourceLabel, skills })
+      return { importId, skills: [...skills.values()].map((s) => s.info), sourceTrust: trust, ...(ticket ? { approvalTicket: ticket.value } : {}) }
     } catch (e) {
       fs.rmSync(tmp, { recursive: true, force: true })
       if (e instanceof SkillImportError) throw e
@@ -440,14 +520,30 @@ export function createSkillImporter(deps: SkillImportDeps = {}) {
 
   /** (b) 승인 — 여기서만 설치 위치에 쓴다. 검사를 모두 통과해야 첫 파일을 쓴다 */
   function approveSkillImport(req: ApproveRequest): ApproveResult {
+    if (isRemoteCall()) throw new SkillImportError('pc-only')
     const s = sessions.get(req.importId)
     if (!s) throw new SkillImportError('unknown-import')
+    // 승인 표: 준비 단계가 준 1회용 표와 같아야 하고, 시간이 지나지 않아야 한다
+    if (!s.ticket || typeof req.approvalTicket !== 'string' || req.approvalTicket !== s.ticket.value || now() > s.ticket.expires) throw new SkillImportError('ticket-invalid')
     const picked = [...new Set(req.names)].map((n) => {
       const sk = s.skills.get(n)
       if (!sk) throw new SkillImportError('unknown-skill', n)
       return sk
     })
     if (!picked.length) throw new SkillImportError('unknown-skill')
+    // 준비 때 보여 준 검사 결과·파일 그대로인지 확인 — 바뀌었으면 이 가져오기를 버린다
+    for (const p of picked) {
+      let now_: string
+      try {
+        now_ = skillDigest(p)
+      } catch {
+        now_ = ''
+      }
+      if (now_ !== p.digest) {
+        dropSession(req.importId)
+        throw new SkillImportError('ticket-invalid', 'changed')
+      }
+    }
     if (picked.some((p) => p.info.level === 'blocked')) throw new SkillImportError('blocked')
     if (picked.some((p) => p.info.level === 'red') && req.acknowledgedRisks !== true) throw new SkillImportError('needs-acknowledge')
     let root: string
@@ -496,7 +592,7 @@ export function createSkillImporter(deps: SkillImportDeps = {}) {
           if (rel === 'SKILL.md' && name !== sk.info.name) fs.writeFileSync(to, renameInSkillMd(fs.readFileSync(from, 'utf8'), name))
           else fs.copyFileSync(from, to)
         }
-        const tag = { source: s.source, importedAt: now(), originalName: sk.info.name, level: sk.info.level, risks: sk.info.risks.map((r) => r.code) }
+        const tag = { source: s.source, importedAt: now(), originalName: sk.info.name, level: sk.info.level, risks: sk.info.risks.map((r) => r.code), acknowledged: req.acknowledgedRisks === true }
         fs.writeFileSync(path.join(dest, IMPORT_TAG_FILE), JSON.stringify(tag, null, 2))
         result.installed.push({ name, originalName: sk.info.name, scope: req.scope, dir: dest })
       }
@@ -504,7 +600,7 @@ export function createSkillImporter(deps: SkillImportDeps = {}) {
       for (const d of made) fs.rmSync(d, { recursive: true, force: true })
       throw e
     }
-    dropSession(req.importId)
+    dropSession(req.importId) // 표는 여기서 함께 사라진다 (1회용)
     return result
   }
 

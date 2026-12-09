@@ -57,6 +57,8 @@ export interface HiredHooks {
   noteWrite(staffId: string, toolName: string, input: Record<string, unknown>): void
   /** 복원 결재를 승인해 다시 실행하는 도구면 한 번만 결재 없이 통과 (같은 직원·도구·요약) */
   takeOneShotAllow(staffId: string, toolName: string, summary: string): boolean
+  /** 서비스 연결의 '보내기 전에 항상 물어보기' 도구인가 — 맞으면 자동 허용·자동 결재 없이 늘 결재함으로 */
+  mustAskTool?(staffId: string, toolName: string): boolean
   /** 자동결재가 대표를 기다리게 한 이유 (이번 결재 카드에 붙인다) */
   takeWaitReason(staffId: string): ApprovalWaitReason | undefined
   /** 지금 자율 진행 중인가 (위험 명령 금지를 강제로 켠다) */
@@ -462,6 +464,8 @@ class Worker {
         // 화면 캡처는 대표 화면이 그대로 찍히므로, 설정의 '직원 화면 캡처 허용'이 켜져 있으면(기본) 모두, 꺼지면 장비에서 "화면 캡처 자율"을 켠 직원만 결재 없이 찍는다
         // 브라우저 자동 허용 켜기는 장비·규칙과 상관없이 늘 대표 승인을 거친다 (끄기는 바로)
         const isBrowserAutoGrant = toolName === BROWSER_AUTO_TOOL && input.on !== false
+        const mustAsk = this.hooks.mustAskTool?.(s.id, toolName) === true
+        if (mustAsk) return this.askApproval(toolName, input, signal)
         const isAllowed =
           !isBrowserAutoGrant &&
           ((toolName.startsWith(OFFICE_TOOL_PREFIX) && (toolName !== `${OFFICE_TOOL_PREFIX}capture_screen` || this.hooks.isScreenCaptureOn() || s.equipment.allowedTools.includes(toolName))) ||

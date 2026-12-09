@@ -1411,3 +1411,16 @@ nearestRecordDay(dateMs: number, direction?: 'before' | 'after'): Promise<number
 - **문서 받기**: `shared/docKinds.ts`·`main/docPreview.ts`가 docx·xlsx·pptx를 앞부분 글·표(첫 시트 50행·슬라이드 제목+글)로 변환(HTML 이스케이프, 매크로·외부 링크 안 따라감, 암호·폭탄·zip-slip 방어). 기본 제공 문서 만들기 능력 3개는 `main/builtinSkills/`(패키징 때 resources로 복사 — forge extraResource). 설치는 능력 가져오기와 같은 승인 길(`skillBuiltinPrepare`).
 - **업무 예시 20개**: 정리드가 renderer 쪽에 같은 데이터를 먼저 만들어 중복이라, 백엔드 쪽 사본(shared/taskExamples)은 지우고 정리드 것을 쓴다.
 - 시험: faultTriage·faultDiagnose·skillImport·serviceConnect·docPreview 새 시험, remote-v2·secretary 분류표 갱신.
+
+## 88. 2.0 새 기능 — 한리뷰 Round 2 백엔드 수정 9건 (2026-12-10, 강백엔, [백엔드 리뷰 수정])
+- 시험은 `app/scripts/backendReviewR2.test.mts`(17개), 기존 skillImport·serviceConnect 시험은 새 표·이름 풀이 주입에 맞게 고침.
+- ① 설치 승인 우회: prepare가 1회용 표(10분)를 이 PC 창 호출에만 발급(`main/skillImport.ts`), approve는 표·파일 지문(준비 때와 같은지)·원격 여부(`isRemoteCall`→`pc-only`)를 검사. 빨강 확인 체크는 설치 기록 `acknowledged`에 남김. 폰·직원 도구는 표를 못 받아 설치 불가.
+- ② 서비스 권한 적용: `serviceAccess`·`serviceOfTool`(`serviceConnect.ts`). 직원에게 도구를 주는 `office.ts equippedMcp`에서 범위 밖 직원 제외, `hired.ts canUseTool`에서 `mustAskTool`이면 자동 허용·자동 결재 없이 늘 결재함.
+- ③ 내부망: `shared/skillImport.ts isPrivateHost`가 IPv4 매핑·호환·NAT64 IPv6, 100.64/10 등까지 막음. 내려받기는 이름을 풀어 모든 IP를 검사하고(이동 주소마다), 기본 접속은 검사한 IP로만 연결(pinnedFetch).
+- ④ 첨부 id 경로도 `realPathInside`(realpath)로 첨부 저장소 안인지 확인, `previewDocument`는 심볼릭 링크 경로 거부.
+- ⑤ `StderrRing`에 글자 수 상한(기본 8000)·긴 조각 500자 제한, `lastLines`도 8000자.
+- ⑥ `faultOfStatus`: 2xx만 성공, 404→bad-url·405 등→bad-method·429→rate-limit. 점검 요청은 키가 든 채 이동을 따라가지 않음(redirect manual).
+- ⑦ XML 부분이 XML이 아니면 `ZipError('broken')`, docx는 문서 뿌리 요소 확인.
+- ⑧ 새 서비스 키만 `sealMcpRawStrict`(보관함 없음·암호화 실패 시 `SecretVaultError`→쉬운 안내 오류). 기존 MCP 저장(`sealMcpRaw`)은 그대로.
+- ⑨ 앱 시작 때 `sweepImportTmp`(한 시간 넘은 가져오기 임시 폴더 삭제, 다른 창이 쓰는 최근 것은 보존). prepare 때도 같은 정리.
+

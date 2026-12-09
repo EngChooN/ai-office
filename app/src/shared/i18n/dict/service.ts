@@ -79,6 +79,10 @@ export default {
   'service.fault.permission': { ko: '{service}에서 이 작업을 허용하지 않았어요. 권한을 확인해 주세요.', en: '{service} did not allow this. Please check the permissions.', ja: '{service}でこの操作が許可されませんでした。権限を確認してください。', zh: '{service} 未允许此操作，请检查权限。' },
   'service.fault.server': { ko: '{service} 서버에 문제가 있어요. 잠시 뒤 다시 해 보세요.', en: '{service} is having a problem. Please try again in a moment.', ja: '{service}のサーバーに問題があります。しばらくしてからもう一度お試しください。', zh: '{service} 服务器出现问题，请稍后再试。' },
   'service.fault.network': { ko: '인터넷이 불안정해요. 연결을 확인해 주세요.', en: 'The internet connection is unstable. Please check it.', ja: 'インターネットが不安定です。接続を確認してください。', zh: '网络不稳定，请检查连接。' },
+  'service.fault.badUrl': { ko: '{service} 주소를 찾을 수 없어요. 주소가 바뀌었을 수 있어요.', en: 'The {service} address could not be found. It may have changed.', ja: '{service}のアドレスが見つかりません。変更された可能性があります。', zh: '找不到 {service} 的地址，可能已更改。' },
+  'service.fault.badMethod': { ko: '{service}가 이 연결 방식을 받아 주지 않아요. 앱 업데이트가 필요할 수 있어요.', en: '{service} did not accept this way of connecting. An app update may be needed.', ja: '{service}がこの接続方式を受け付けません。アプリの更新が必要かもしれません。', zh: '{service} 不接受这种连接方式，可能需要更新应用。' },
+  'service.fault.rateLimit': { ko: '{service} 사용 한도에 걸렸어요. 잠시 뒤 다시 해 보세요.', en: 'You hit the {service} usage limit. Please try again in a moment.', ja: '{service}の利用上限に達しました。しばらくしてからもう一度お試しください。', zh: '已达到 {service} 的使用上限，请稍后再试。' },
+  'service.err.vault': { ko: '이 컴퓨터의 비밀번호 보관함을 쓸 수 없어서 접속 키를 안전하게 저장하지 못했어요. 컴퓨터 로그인 상태를 확인한 뒤 다시 시도해 주세요. 키는 저장되지 않았어요.', en: 'The computer’s secure vault is unavailable, so the access key could not be stored safely. Check your computer sign-in and try again. The key was not saved.', ja: 'このコンピューターのパスワード保管庫を使えず、接続キーを安全に保存できませんでした。コンピューターのログイン状態を確認して、もう一度お試しください。キーは保存されていません。', zh: '无法使用此电脑的密码保管库，访问密钥未能安全保存。请检查电脑登录状态后重试。密钥未被保存。' },
   'service.err.unknown': { ko: '알 수 없는 서비스예요: {id}', en: 'Unknown service: {id}', ja: '不明なサービスです: {id}', zh: '未知的服务：{id}' },
   'service.err.scope': { ko: '쓸 직원 범위가 올바르지 않아요', en: 'The staff scope is not valid', ja: '使用するスタッフの範囲が正しくありません', zh: '使用员工范围无效' },
 } satisfies Record<string, Entry>

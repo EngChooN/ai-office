@@ -105,7 +105,7 @@ test('점검 실패 이유 분류와 읽기 전용 주소', async () => {
   assert.equal(faultOfStatus(403), 'permission')
   assert.equal(faultOfStatus(503), 'server')
   assert.equal(faultOfStatus(200), null)
-  assert.equal(faultOfStatus(400), null)
+  assert.equal(faultOfStatus(400), 'bad-method')
   const { api, store } = make({ kind: 'network' })
   await api.connectService({ id: 'linear', token: 'k', scope: 'all', confirmBeforeWrite: true, readOnly: true })
   assert.equal((store.list[0].config as { url: string }).url, 'https://mcp.linear.app/mcp/readonly')

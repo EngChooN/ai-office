@@ -27,6 +27,29 @@ export function sealMcpRaw(json: string, box: SecretBox, log: SecretLog): string
   }
 }
 
+/** 보관함을 못 써서 새 접속 키를 안전하게 저장할 수 없을 때 — 평문으로 대신 저장하지 않는다 */
+export class SecretVaultError extends Error {
+  readonly code = 'vault_unavailable'
+  constructor(message: string) {
+    super(message)
+    this.name = 'SecretVaultError'
+  }
+}
+
+/** 새 서비스 키용: 암호화할 수 없으면 평문으로 저장하지 않고 멈춘다 (기존 sealMcpRaw 동작은 그대로) */
+export function sealMcpRawStrict(json: string, box: SecretBox, log: SecretLog): string {
+  if (!box.available()) {
+    log('서비스 접속 키: 운영체제 보관함을 쓸 수 없어 저장을 멈춥니다')
+    throw new SecretVaultError('vault-unavailable')
+  }
+  try {
+    return ENC_PREFIX + box.encrypt(json).toString('base64')
+  } catch (e) {
+    log(`서비스 접속 키: 암호화 실패, 저장을 멈춥니다 (${e instanceof Error ? e.message : String(e)})`)
+    throw new SecretVaultError('encrypt-failed')
+  }
+}
+
 /** 읽은 문자열 → JSON. 평문이면 그대로, 암호화돼 있는데 못 풀면 null (이때 저장소는 건드리지 않는다) */
 export function openMcpRaw(raw: string | null, box: SecretBox, log: SecretLog): string | null {
   if (!raw || !raw.startsWith(ENC_PREFIX)) return raw

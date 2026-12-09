@@ -11,7 +11,7 @@ import { COMPUTER_EQUIPMENT } from '../shared/computerTools.ts'
 import { computerPermissionNotice, computerUnavailable, isSupportedHere } from './computer'
 import * as db from './db'
 import { safeStorage } from 'electron'
-import { migrateMcpRaw, openMcpRaw, rawToBackUp, sealMcpRaw, type SecretBox } from './mcpSecret'
+import { migrateMcpRaw, openMcpRaw, rawToBackUp, sealMcpRaw, sealMcpRawStrict, type SecretBox } from './mcpSecret'
 import { codexAssets } from './ai/codexAssets'
 import { readMcpSources, type McpEntry, type McpSourceInput } from './mcpSources'
 
@@ -44,11 +44,14 @@ export function customMcpList(): CustomMcp[] {
   return loadCustomMcp(openMcpRaw(db.loadCustomMcpRaw(), keychain, secretLog))
 }
 
-export function saveCustomMcpList(list: CustomMcp[]) {
+/** requireEncrypted: 새 서비스 키를 넣을 때 — 보관함을 못 쓰면 평문 저장 대신 SecretVaultError로 멈춘다 */
+export function saveCustomMcpList(list: CustomMcp[], opts: { requireEncrypted?: boolean } = {}) {
+  // 암호화할 수 있는지 먼저 확인한 뒤에만 백업·저장을 시작한다 (실패해도 저장소는 그대로)
+  const sealed = opts.requireEncrypted ? sealMcpRawStrict(JSON.stringify(list), keychain, secretLog) : null
   // 풀 수 없는 암호문이 저장돼 있으면 덮기 전에 백업 (이미 백업이 있으면 saveCustomMcpBackup이 덮지 않는다)
   const lost = rawToBackUp(db.loadCustomMcpRaw(), keychain, secretLog)
   if (lost) db.saveCustomMcpBackup(lost)
-  db.saveCustomMcpRaw(sealMcpRaw(JSON.stringify(list), keychain, secretLog))
+  db.saveCustomMcpRaw(sealed ?? sealMcpRaw(JSON.stringify(list), keychain, secretLog))
 }
 
 /** 앱이 켜질 때 한 번 — 예전에 평문으로 저장된 목록을 암호화해 옮긴다 */

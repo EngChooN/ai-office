@@ -146,6 +146,8 @@ import { isRemoteAutoAllowed, REMOTE_BLOCKED_SETTINGS, isRemoteManualDeleteAllow
 import { pickStaffPatch, type StaffPatch } from './staffPatch'
 import { isRemoteCall, REMOTE_MARK, remoteMarked, remoteMarkedI18n } from './remoteContext'
 import * as db from './db'
+import { serviceAccess, serviceOfTool } from './serviceConnect'
+import { serviceById } from '../shared/serviceCatalog'
 import { checkCollab, collabLimit, folderClash, GROUP_MAX_RECIPIENTS, parseApprovedPairs, sameScopes, scopesOf, withApproved, type ApprovedPair, type CollabCheck, type CollabScope } from '../shared/collabPairs'
 import { legacyLevelOfXp } from './isoMigrate'
 import type { GridItem, SeatSetPart } from '../shared/iso/furniture'
@@ -498,6 +500,11 @@ export class Office extends EventEmitter<{
       reportStyle: () => this.settings.reportStyle,
       codexModels: () => lastProviderStatus()?.codex ?? null,
       browserBlocked: (id) => this.browserBlocked.has(id),
+      // 서비스 연결의 '보내기 전에 항상 물어보기' — 장비로 허용한 도구여도, 자동 결재여도 늘 대표에게 묻는다
+      mustAskTool: (id, toolName) => {
+        const svc = serviceOfTool(toolName)
+        return svc !== null && serviceAccess(db.loadServiceMeta(), svc, id).confirm
+      },
       // 일이 끝나도 공용 브라우저는 다른 직원이 기다릴 때만 놓는다 (안 그러면 끝날 때마다 창이 닫힌다)
       releaseBrowser: (id) => (this.browserLock.holder() === id && ![...this.browserBlocked].some((b) => b !== id) ? false : this.releaseBrowserFor(id)),
       equippedMcp: (id) => {
@@ -526,6 +533,8 @@ export class Office extends EventEmitter<{
               const config = computerMcpConfig()
               return config ? [[name, config]] : []
             }
+            // 서비스 연결로 등록한 도구는 고른 직원 범위 밖이면 주지 않는다
+            if (serviceById(name) && !serviceAccess(db.loadServiceMeta(), name, id).allowed) return []
             return catalog.has(name) ? [[name, catalog.get(name)!.config]] : []
           }),
         )
