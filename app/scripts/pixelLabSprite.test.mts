@@ -7,6 +7,7 @@ import manifest from '../src/renderer/map/iso/pixellab/manifest.json' with { typ
 import { encodeLook as encodeLookForTest } from '../src/shared/look.ts'
 import { choiceOf, fitChoice, migrateAvatars, PL_SLOTS, plSignature, randomChoice } from '../src/shared/pixelLabLook.ts'
 import { AVATAR_LIMIT, canonicalAvatar, CHOICE_BASE, CLOTH_COLORS, decodeChoice, decodeLook, encodeChoice, HAIR_COLORS, HAIR_STYLES, isChoiceAvatar, LEGACY_AVATARS, SKINS, type Look } from '../src/shared/look.ts'
+import { readPng } from './readPng.mts'
 
 const RED = [255, 0, 0, 255] as const
 const BLUE = [0, 0, 255, 255] as const
@@ -118,6 +119,55 @@ test('예전 번호를 옮겨도 생김새가 다르다 (예전 아바타 24개�
   const seen = new Set<string>()
   for (let n = 0; n < LEGACY_AVATARS; n++) seen.add(JSON.stringify(plLookFromChoice(choiceOf(n))))
   assert.equal(seen.size, LEGACY_AVATARS)
+})
+
+test('머리 그림: 앉기·대기 반복 장에 좌우 뒤집힌 장이 없다 (옆 장보다 뒤집은 옆 장과 더 겹치면 불량)', () => {
+  const S = PL_SIZE
+  // 장 하나의 알파>0 점 목록 + 칸 마스크 (flip이면 좌우 뒤집어서)
+  const cut = (cv: Cv, row: number, i: number, flip: boolean) => {
+    const mask = new Uint8Array(S * S)
+    const pts: number[] = []
+    for (let y = 0; y < S; y++)
+      for (let x = 0; x < S; x++)
+        if (cv.px[((row * S + y) * cv.w + i * S + x) * 4 + 3] > 0) {
+          const p = y * S + (flip ? S - 1 - x : x)
+          mask[p] = 1
+          pts.push(p)
+        }
+    return { mask, pts }
+  }
+  // 겹침(IoU) 최대값 — b를 -3..3 픽셀 밀어 보며
+  const iou = (a: ReturnType<typeof cut>, b: ReturnType<typeof cut>) => {
+    let best = 0
+    for (let dy = -3; dy <= 3; dy++)
+      for (let dx = -3; dx <= 3; dx++) {
+        let inter = 0
+        for (const p of a.pts) inter += b.mask[((Math.floor(p / S) - dy + S) % S) * S + ((p % S) - dx + S) % S]
+        best = Math.max(best, inter / (a.pts.length + b.pts.length - inter))
+      }
+    return best
+  }
+  const bad: string[] = []
+  for (const [g, gd] of Object.entries(manifest.genders))
+    for (const [id, l] of Object.entries(gd.layers as Record<string, { file: string; rows: Record<string, number>; frames: Record<string, number> }>)) {
+      if (!id.startsWith('hair-')) continue
+      const cv = readPng(new URL(`../src/renderer/map/iso/pixellab/${l.file}`, import.meta.url))
+      for (const [key, row] of Object.entries(l.rows)) {
+        if (!/^(sit|idle)-/.test(key)) continue
+        const n = l.frames[key]
+        const fr = Array.from({ length: n }, (_, i) => cut(cv, row, i, false))
+        const mr = Array.from({ length: n }, (_, i) => cut(cv, row, i, true))
+        for (let i = 0; i < n; i++) {
+          if (fr[i].pts.length < 5) continue
+          const others = [...Array(n).keys()].filter((j) => j !== i && fr[j].pts.length >= 5)
+          if (!others.length) continue
+          const same = Math.max(...others.map((j) => iou(fr[i], fr[j])))
+          const mir = Math.max(...others.map((j) => iou(fr[i], mr[j])))
+          if (mir > same + 0.05) bad.push(`${g} ${id} ${key} ${i}번 장 (옆 장 ${same.toFixed(2)} < 뒤집은 옆 장 ${mir.toFixed(2)})`)
+        }
+      }
+    }
+  assert.deepEqual(bad, [])
 })
 
 test('공용 파츠 목록 = manifest slots (그림 다시 묶으면 같이 고친다)', () => {
