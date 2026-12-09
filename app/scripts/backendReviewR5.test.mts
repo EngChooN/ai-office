@@ -241,3 +241,33 @@ test('[R7-1·2] 직원이 없어도 홈 폴더의 Claude·Codex 설정에서 불
     codexAssets.mcp = []
   }
 })
+
+// ── report_file: 직원이 만든 문서를 업무 결과 파일로 올린다 ──
+test('[R7-4] report_file: docx는 업무 결과 파일(resultFiles)로 붙고, 매크로·옛 형식·없는 파일은 거절한다', async () => {
+  const id = await startWork('hang') // 일하는 중 = 업무 카드가 이 직원에게 붙어 있는 상태
+  // 직원에게 주는 로컬 MCP를 실제로 호출한다 (토큰 인증 포함)
+  const cfg = (office as unknown as { officeTools(id: string): { url: string; headers: Record<string, string> } }).officeTools(id)
+  let rpcId = 0
+  const call = async (name: string, args: Record<string, unknown>) => {
+    const res = await fetch(cfg.url, { method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream', ...cfg.headers }, body: JSON.stringify({ jsonrpc: '2.0', id: ++rpcId, method: 'tools/call', params: { name, arguments: args } }) })
+    return ((await res.json()) as { result: { content: { text: string }[] } }).result
+  }
+  const tool = { handler: (a: Record<string, unknown>) => call('report_file', a) }
+  const docx = path.join(root, '보고서.docx')
+  fs.writeFileSync(docx, 'PK-fake-docx')
+  const r = await tool.handler({ path: docx, caption: '보고서를 만들었어요' })
+  assert.match(r.content[0].text, /붙여 보고/)
+  const card = [...office.snapshot().tasks].find((t) => t.assigneeId === id)!
+  assert.equal(card.resultFiles?.length, 1)
+  const f = card.resultFiles![0]
+  assert.equal(f.name, '보고서.docx')
+  assert.equal(f.mime, 'application/vnd.openxmlformats-officedocument.wordprocessingml.document')
+  assert.ok(fs.existsSync(f.path), '첨부 저장소에 복사됐다')
+  // 같은 이름을 다시 올리면 최신 것만 남는다
+  await tool.handler({ path: docx })
+  assert.equal([...office.snapshot().tasks].find((t) => t.assigneeId === id)!.resultFiles?.length, 1)
+  for (const bad of ['a.docm', 'a.doc', 'a.txt', 'nope.docx']) {
+    fs.writeFileSync(path.join(root, 'a.docm'), 'x'), fs.writeFileSync(path.join(root, 'a.doc'), 'x'), fs.writeFileSync(path.join(root, 'a.txt'), 'x')
+    assert.match((await tool.handler({ path: path.join(root, bad) })).content[0].text, /찾지 못했습니다/, bad)
+  }
+})

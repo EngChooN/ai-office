@@ -539,6 +539,22 @@ export default {
     zh: '找不到图片文件（png、jpg、gif、webp）。请确认绝对路径。',
   },
   'staff.tool.image.done': { ko: '이미지로 보고했습니다.', en: 'Reported with the image.', ja: '画像で報告しました。', zh: '已用图片汇报。' },
+  'staff.tool.file.desc': {
+    ko: '문서 파일(워드 docx·엑셀 xlsx·파워포인트 pptx·pdf·csv)을 만들었으면 이 도구로 올려 업무 결과에 붙인다. 작업 폴더에 저장한 파일의 절대 경로를 넘긴다. 그림은 report_image, html·md 결과물은 report_artifact를 쓴다.',
+    en: 'When you have made a document file (Word docx, Excel xlsx, PowerPoint pptx, pdf, csv), upload it with this tool to attach it to the task result. Pass the absolute path of the file saved in the working folder. Use report_image for images and report_artifact for html/md deliverables.',
+    ja: '文書ファイル（Word docx・Excel xlsx・PowerPoint pptx・pdf・csv）を作ったら、このツールで提出して業務結果に添付する。作業フォルダに保存したファイルの絶対パスを渡す。画像は report_image、html・md の成果物は report_artifact を使う。',
+    zh: '做好文档文件（Word docx、Excel xlsx、PowerPoint pptx、pdf、csv）后，用此工具提交并附到任务结果上。传入保存在工作文件夹中的文件绝对路径。图片用 report_image，html、md 成果用 report_artifact。',
+  },
+  'staff.tool.file.path': { ko: '문서 파일의 절대 경로 (docx·xlsx·pptx·pdf·csv)', en: 'Absolute path of the document file (docx, xlsx, pptx, pdf, csv)', ja: '文書ファイルの絶対パス（docx・xlsx・pptx・pdf・csv）', zh: '文档文件的绝对路径（docx、xlsx、pptx、pdf、csv）' },
+  'staff.tool.file.missing': {
+    ko: '문서 파일(docx·xlsx·pptx·pdf·csv)을 찾지 못했습니다. 절대 경로와 확장자를 확인하세요. 매크로 문서(.docm 등)와 옛 형식(.doc 등)은 올릴 수 없습니다.',
+    en: 'Could not find the document file (docx, xlsx, pptx, pdf, csv). Check the absolute path and extension. Macro documents (.docm etc.) and legacy formats (.doc etc.) cannot be uploaded.',
+    ja: '文書ファイル（docx・xlsx・pptx・pdf・csv）が見つかりませんでした。絶対パスと拡張子を確認してください。マクロ文書（.docm など）と旧形式（.doc など）は提出できません。',
+    zh: '找不到文档文件（docx、xlsx、pptx、pdf、csv）。请确认绝对路径和扩展名。不能提交宏文档（.docm 等）和旧格式（.doc 等）。',
+  },
+  'staff.tool.file.tooLarge': { ko: '파일이 너무 큽니다 (20MB 이하만 올릴 수 있습니다).', en: 'The file is too large (20 MB or less).', ja: 'ファイルが大きすぎます（20MB 以下のみ提出できます）。', zh: '文件太大（仅限 20MB 以内）。' },
+  'staff.tool.file.chat': { ko: '문서를 만들었습니다: {name}', en: 'Made a document: {name}', ja: '文書を作成しました: {name}', zh: '已生成文档：{name}' },
+  'staff.tool.file.done': { ko: '문서를 업무 결과에 붙여 보고했습니다.', en: 'Attached the document to the task result and reported it.', ja: '文書を業務結果に添付して報告しました。', zh: '已把文档附到任务结果并汇报。' },
   'staff.tool.screen.desc': {
     ko: '대표의 화면 전체를 캡처해 이미지로 보고한다. 매번 대표의 결재가 필요하다. 작업 중인 앱 화면만 필요하면 가능한 한 다른 방법(브라우저 도구 등)으로 찍어 report_image를 쓴다.',
     en: 'Capture the owner’s whole screen and report it as an image. Each use needs the owner’s approval. If you only need the app screen you are working on, take it another way where possible (browser tools, etc.) and use report_image.',

@@ -615,6 +615,8 @@ export interface Task {
   attachments?: Attachment[]
   /** 담당 직원이 이 카드를 하며 올린 아티팩트 (같은 아티팩트는 최신 버전만) */
   artifacts?: ArtifactRef[]
+  /** 담당 직원이 report_file로 올린 문서 파일(docx·xlsx·pptx·pdf·csv) — 첨부 저장소 사본, 같은 이름은 최신 것만 */
+  resultFiles?: Attachment[]
   result: string
   createdAt: number
   updatedAt: number

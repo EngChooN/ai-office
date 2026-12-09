@@ -138,6 +138,10 @@ import * as shopGrid from './shopGrid'
 import { MAX_FLOORS, meetingRoomOf } from '../shared/officeLevel'
 import { BUDGET_PERIODS, budgetTokens, nextBudgetAlert, periodStart, pruneAlertKeys } from '../shared/budget'
 import { importFile, mimeOf } from './attachments'
+import { DOC_MIME, docKindOf } from '../shared/docKinds.ts'
+
+/** report_file로 올릴 수 있는 파일 크기 (첨부와 같은 20MB) */
+const REPORT_FILE_MAX = 20 * 1024 * 1024
 import { captureScreenPng, electronCaptureDeps } from './screenCapture'
 import { saveArtifactFile } from './artifacts'
 import { replaceArtifactRef } from '../shared/artifact'
@@ -3604,6 +3608,26 @@ export class Office extends EventEmitter<{
             else if (![...this.tasks.values()].some((task) => task.artifacts?.some((a) => a.id === r.ref.id))) this.recordLooseGallery(staffId, (list, who, now) => looseArtifactEntry(list, r.ref, caption ?? '', who, now))
             this.bumpArtifactRefs(r.ref)
             return text(t('staff.tool.artifact.done', { version: r.ref.version }))
+          },
+        ),
+        defineTool(
+          'report_file',
+          t('staff.tool.file.desc'),
+          { path: z.string().describe(t('staff.tool.file.path')), caption: z.string().optional().describe(t('staff.tool.caption')) },
+          async ({ path: file, caption }) => {
+            const kind = docKindOf(file)
+            const ext = path.extname(file).toLowerCase()
+            if (!fs.existsSync(file) || !(kind || ext === '.pdf' || ext === '.csv')) return text(t('staff.tool.file.missing'))
+            if (fs.statSync(file).size > REPORT_FILE_MAX) return text(t('staff.tool.file.tooLarge'))
+            const saved = importFile(file)
+            const att: Attachment = kind ? { ...saved, mime: DOC_MIME[kind] } : saved
+            const body = caption?.trim() || t('staff.tool.file.chat', { name: att.name })
+            this.log(staffId, 'reply', body, [att])
+            this.postChat(staffId, body, [att])
+            // 업무에서 나온 것이면 그 카드의 결과 파일로 남긴다 (같은 이름은 최신 것만)
+            const card = this.taskOriginOf(staffId) ? this.tasks.get(this.taskOriginOf(staffId)!) : undefined
+            if (card) this.saveTask({ ...card, resultFiles: [...(card.resultFiles ?? []).filter((f) => f.name !== att.name), att] })
+            return text(t('staff.tool.file.done'))
           },
         ),
         defineTool(
