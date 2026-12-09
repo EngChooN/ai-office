@@ -286,10 +286,11 @@ export function DetailFrame({
           </div>
           {top}
           {children}
-          {actions && decide && (
+          {/* 결정 칸은 버튼이 없어도 그린다 — '다시 요청'을 누르면 버튼 대신 의견 칸(decide)만 남는다 (12-09 오큐에이: 의견 칸이 안 뜨던 문제) */}
+          {decide && (
             <div className="flex flex-col gap-2.5 border-t border-(--line) pt-4">
               {decide}
-              <div className="phone:hidden flex flex-wrap gap-2">{actions}</div>
+              {actions && <div className="phone:hidden flex flex-wrap gap-2">{actions}</div>}
             </div>
           )}
           {after}
