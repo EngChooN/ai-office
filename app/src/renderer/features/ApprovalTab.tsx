@@ -60,6 +60,8 @@ type Done = { title: string; at: number; allow: boolean }
 export function ApprovalTab({ staff, onSeeResult }: { staff: Staff; onSeeResult?: () => void }) {
   const n = staff.approvals.length
   const [pane, setPane] = useState<Pane>(n > 0 ? 'wait' : 'hist')
+  // '내가 내린 결재' 거르기 — 칩은 위 줄 오른쪽 끝에 있고 기록 목록이 이 값으로 거른다
+  const [filter, setFilter] = useState<ApprovalHistoryFilter>('all')
   const [done, setDone] = useState<Done | null>(null)
   // 누른 결재 — 카드가 결과를 받기 전에 목록에서 빠져도(스냅샷이 먼저 옴) 완료로 본다
   const pressed = useRef(new Map<string, Omit<Done, 'at'>>())
@@ -113,7 +115,8 @@ export function ApprovalTab({ staff, onSeeResult }: { staff: Staff; onSeeResult?
           </DoneBox>
         </div>
       )}
-      <div className="px-4 py-3">
+      {/* 넓으면 한 줄 — 기다리는/내린 결재는 왼쪽, 거르기 칩은 오른쪽 끝 (12-09 대표). 좁으면 칩이 다음 줄로 */}
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-3 px-4 py-3">
         <Segmented<Pane>
           aria-label={t('approvalTab.tab')}
           value={pane}
@@ -123,6 +126,7 @@ export function ApprovalTab({ staff, onSeeResult }: { staff: Staff; onSeeResult?
             { value: 'hist', label: histTotal !== undefined ? t('v2staff.appr.histChipN', { n: histTotal }) : t('v2staff.appr.histChip') },
           ]}
         />
+        {pane === 'hist' && <Segmented<ApprovalHistoryFilter> aria-label={t('approvalTab.history')} value={filter} onValueChange={setFilter} options={FILTERS.map((f) => ({ value: f, label: t(`approvalTab.filter.${f}`) }))} />}
       </div>
       {pane === 'wait' ? (
         n === 0 ? (
@@ -148,7 +152,7 @@ export function ApprovalTab({ staff, onSeeResult }: { staff: Staff; onSeeResult?
           </>
         )
       ) : (
-        <ApprovalHistory staff={staff} pendingKey={pendingKey} />
+        <ApprovalHistory staff={staff} pendingKey={pendingKey} filter={filter} />
       )}
     </section>
   )
@@ -219,10 +223,9 @@ function ApprovalCard({ approval: a, staff, isHired, onPress, onSettled }: { app
 
 type Load = { state: 'loading' } | { state: 'failed'; isOldPc: boolean } | { state: 'ready'; records: readonly ApprovalRecord[]; hasMore: boolean; isMoreLoading?: boolean; total?: number }
 
-/** '내가 내린 결재': 거르기 칩 5개 · 찾기 칸(PC가 찾음 — 옛 PC면 불러온 기록 안에서) · 날짜 묶음 "오늘 · n건" · 이전 기록 더 보기 (n건 중 m건) */
-function ApprovalHistory({ staff, pendingKey }: { staff: Staff; pendingKey: string }) {
+/** '내가 내린 결재': (거르기 칩 5개는 위 줄 오른쪽) · 찾기 칸(PC가 찾음 — 옛 PC면 불러온 기록 안에서) · 날짜 묶음 "오늘 · n건" · 이전 기록 더 보기 (n건 중 m건) */
+function ApprovalHistory({ staff, pendingKey, filter }: { staff: Staff; pendingKey: string; filter: ApprovalHistoryFilter }) {
   const staffId = staff.id
-  const [filter, setFilter] = useState<ApprovalHistoryFilter>('all')
   const [query, setQuery] = useState('')
   // 글자를 칠 때마다 부르지 않게 잠깐 기다렸다가 PC에 묻는다
   const [asked, setAsked] = useState('')
@@ -298,9 +301,6 @@ function ApprovalHistory({ staff, pendingKey }: { staff: Staff; pendingKey: stri
 
   return (
     <div className="flex flex-col">
-      <div className="px-4 pb-3">
-        <Segmented<ApprovalHistoryFilter> aria-label={t('approvalTab.history')} value={filter} onValueChange={setFilter} options={FILTERS.map((f) => ({ value: f, label: t(`approvalTab.filter.${f}`) }))} />
-      </div>
       <label className="bg-(--fill) mx-4 mb-3 flex h-10 items-center gap-2 rounded-(--r-pill) px-3.5 phone:h-12">
         <SearchIcon aria-hidden className="text-muted-foreground size-4 shrink-0" />
         <Input

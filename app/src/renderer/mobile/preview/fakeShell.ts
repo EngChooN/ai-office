@@ -1199,6 +1199,15 @@ const impl: Record<string, (...args: never[]) => unknown> = {
   approveAlways: async () => true,
   approvalRules: async () => [],
   approvalHistoryAll: async () => ({ records: [], hasMore: false }),
+  // 직원 패널 결재 탭 '내가 내린 결재' 예시 3건 (없으면 탭을 열자마자 화면이 멈춘다)
+  approvalHistory: async (staffId: string) => {
+    const records = [
+      { id: 3, staffId, approvalId: 'h3', decidedAt: now - 20 * min, result: 'approved' as const, actor: 'pc' as const, toolName: 'Edit', summary: '파일 수정: src/renderer/features/StaffPanel.tsx' },
+      { id: 2, staffId, approvalId: 'h2', decidedAt: now - 90 * min, result: 'rejected' as const, actor: 'phone' as const, toolName: 'Bash', summary: 'git push --force' },
+      { id: 1, staffId, approvalId: 'h1', decidedAt: now - 26 * 60 * min, result: 'approved' as const, actor: 'auto' as const, toolName: 'Bash', summary: 'pnpm test' },
+    ]
+    return { records, hasMore: false, total: records.length }
+  },
   deleteApprovalRule: async () => {},
   knowledgeList: async () => (params.get('know') === '1' ? DEMO_KNOWLEDGE : []),
   saveKnowledge: async (input: KnowledgeInput) => ({ id: input.id ?? 'k1', kind: input.kind, title: input.title, body: input.body, tags: input.tags ?? [], staffId: null, staffName: '', docPath: input.docPath ?? null, createdAt: now, updatedAt: now }),

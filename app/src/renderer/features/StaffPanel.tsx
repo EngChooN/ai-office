@@ -124,7 +124,7 @@ const firstInfoSection = (staff: Staff) => INFO_SECTIONS.find((k) => !infoBlocke
 
 /**
  * 정보 탭: 소개 · 바뀐 파일 · 도구를 위쪽 칸 막대로 고른다 (12-09 대표 — 접이식 목록 대신 탭). 고른 묶음이 남은 높이를 채워 그 안에서 스크롤한다.
- * 이 직원이 못 쓰는 묶음은 칸을 흐리게 + 막대 아래 이유 한 줄. 위 탭 줄(떨어진 알약)과 구분되게 유리 막대(track)로
+ * 이 직원이 못 쓰는 묶음은 칸을 흐리게 + 막대 아래 이유 한 줄. 위 탭 줄(떨어진 알약)과 구분되게 유리 막대(track)로, 줄을 꽉 채우지 않고 글자만큼 (12-09 대표 — 결재 탭 막대 크기)
  */
 function InfoTab({ staff, open, onOpen, children }: { staff: Staff; open: StaffInfoSection | null; onOpen: (section: StaffInfoSection | null) => void; children: (section: StaffInfoSection) => ReactNode }) {
   const baseId = useId()
@@ -138,7 +138,6 @@ function InfoTab({ staff, open, onOpen, children }: { staff: Staff; open: StaffI
           aria-label={t('staffPanel.tab.info')}
           value={current ?? INFO_SECTIONS[0]}
           onValueChange={onOpen}
-          block
           className="min-w-0"
           options={INFO_SECTIONS.map((k) => ({ value: k, label: t(STAFF_INFO_SECTION_LABEL[k]), controls: `${baseId}-${k}`, disabled: Boolean(infoBlockedReason(k, staff)) }))}
         />
