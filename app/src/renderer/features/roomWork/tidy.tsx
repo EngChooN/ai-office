@@ -58,10 +58,10 @@ export function TidyCheck({ isOn }: { isOn: boolean }) {
   )
 }
 
-/** 아래 고정 줄 (시안 .selbar): 'n개 고름' · [지우기](빨강 글자) · [그만두기 n개](파랑) — 칸이 스크롤돼도 바닥에 붙는다 */
+/** 아래 고정 줄 (시안 .selbar): 'n개 고름' · [지우기](빨강 글자) · [그만두기 n개](파랑) — 칸이 스크롤돼도 바닥에 붙는다. 폰은 불투명(옛 웹뷰는 흐림이 꺼져 글자가 비친다, 12-10 5번) */
 export function TidyBar({ count, onAsk }: { count: number; onAsk: (kind: TidyKind) => void }) {
   return (
-    <div className="border-line sticky bottom-0 z-[4] mt-2.5 flex items-center gap-2 border-t bg-surface/85 px-4 pt-3 pb-4 backdrop-blur-xl max-md:pb-[max(1.875rem,env(safe-area-inset-bottom))]">
+    <div className="border-line sticky bottom-0 z-[4] mt-2.5 flex items-center gap-2 border-t bg-surface/85 px-4 pt-3 pb-4 backdrop-blur-xl phone:bg-surface phone:backdrop-blur-none max-md:pb-[max(1.875rem,env(safe-area-inset-bottom))]">
       <span className="text-muted-foreground mr-auto text-xs font-semibold max-md:text-sm">{count > 0 ? t('rh.tidy.picked', { count }) : t('rh.tidy.none')}</span>
       <Button type="button" variant="secondary" disabled={count === 0} onClick={() => onAsk('delete')} className="text-err h-9 px-3.5 text-[13px] max-md:h-11 max-md:text-[15px]">
         {t('rh.tidy.delete')}

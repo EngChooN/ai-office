@@ -25,6 +25,7 @@ import { fmtDate, t } from '@shared/i18n'
 import { useIsSlim, useIsSplit } from './useLayout'
 import { useChatRoom } from '@/features/chatRoomHooks'
 import { GroupRoomDeleteButton } from '@/features/GroupRoomAbout'
+import { useChatView } from '@/features/chatView'
 
 // 폰 틀 (docs/specs/android-pc-layout.md 2절): 상단 바 · 연결 배너 · 기존 화면 · 아래 탭 5칸 · 더보기 시트
 // 화면 컴포넌트·색·아이콘·문구는 PC 것을 그대로 쓰고, 틀만 바꾼다. 직원 패널은 전체 화면 시트(StaffPanel의 phone: 클래스)
@@ -73,8 +74,9 @@ export function PhoneShell({ children }: { children?: React.ReactNode }) {
     if (footRef.current) ro.observe(footRef.current, { box: 'border-box' })
     return () => ro.disconnect()
   })
-  // 흰 바탕 대화 화면은 흰 머리(시안 .app:has(.room) .appbar)
-  const isWhiteHead = view === 'chat' || view === 'secretary'
+  // 흰 바탕 대화 화면은 흰 머리(시안 .app:has(.room) .appbar). 대화는 방 안에서만 — 방 목록·빠른 대화 목록은 바탕 머리 (12-10 폰 피드백 6번: 섬 자리가 흰 띠로 남았다)
+  const isPhoneList = useChatView((s) => s.isPhoneList)
+  const isWhiteHead = (view === 'chat' && !isPhoneList) || view === 'secretary'
   // 도움말 서랍: 위 막대 ? 버튼(12-07 대표 2번 — 더보기 시트 맨 아래만으론 눈에 안 띄어서)과 더보기 시트 맨 아래 '도움말'에서 연다
   const [isHelpOpen, setIsHelpOpen] = useState(false)
 

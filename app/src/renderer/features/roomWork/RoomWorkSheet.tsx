@@ -13,6 +13,11 @@ import { TidyHead } from './tidy'
 // 줄을 누르면 시트 안에서 상세로 바뀐다(‹ 이 방의 업무로 뒤로). 넓은 화면은 가운데 창 (DialogContent 규칙).
 // 51절 추가: 머리 아래 탭 [지금 하는 일 n | 지난 업무 | 직원 n]
 
+// 폰 시트 머리(목록 머리·상세 '‹ 이 방의 업무'): 시트 위 여백 18px(손잡이 자리)까지 머리가 덮고, 스크롤해도 시트 맨 위에 붙는다.
+// 바탕은 불투명 — 가상 폰의 옛 웹뷰(크롬 113)는 흐림이 꺼져 목록 글자가 비쳤고, 여백 틈으로 목록이 지나가며 손잡이도 같이 밀려 사라졌다(12-10 폰 피드백 5번).
+// 그래서 손잡이 막대도 머리가 직접 그린다(창 손잡이와 같은 자리 — dialog.tsx [data-grabber])
+const SHEET_HEAD = 'phone:-top-[18px] phone:-mt-[18px] phone:bg-surface phone:backdrop-blur-none phone:before:absolute phone:before:top-2 phone:before:left-1/2 phone:before:h-[5px] phone:before:w-9 phone:before:-translate-x-1/2 phone:before:rounded-[3px] phone:before:bg-(--grabber)'
+
 /**
  * 목록 ↔ 상세 한 칸 (옆 칸·시트 공용 상태): 보던 업무가 없어지면 목록으로.
  * picked: 고르기 모드(51절 [정리])에서 고른 업무 — null이면 고르기 모드가 아니다.
@@ -82,12 +87,13 @@ export function RoomWorkSheet({ room, open, onClose, people, staffCount }: { roo
         ) : nav.openId ? (
           <>
             <DialogTitle className="sr-only">{t('talk.work.title')}</DialogTitle>
-            <DetailBack onBack={nav.back} className="pr-14" />
+            <DetailBack onBack={nav.back} className={cn('pr-14 phone:pt-[30px]', SHEET_HEAD)} />
             <RoomWorkDetail room={room} taskId={nav.openId} onLeave={onClose} onBack={nav.back} />
           </>
         ) : (
           <>
             <RoomWorkHead
+              className={cn('phone:pt-[18px]', SHEET_HEAD)}
               nav={nav}
               count={list.current.length}
               staffCount={staffCount}
