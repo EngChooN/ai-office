@@ -7,6 +7,7 @@ import { codexMcpConfig } from './codexMcp'
 import { approvalResponse, approvalTool, CODEX_APPROVAL_METHODS, endedBeforeFinal, newCodexState, toolOfItem, translateNotification, type CodexState } from './codexEvents'
 import { codexCostUsd } from './codexPricing'
 import { codexTierModel } from './aiSelect'
+import { faultInfoOf, StderrRing } from '../../shared/faultTriage.ts'
 import type { AiBackend, AskOptions, AskResult, RuntimeEvent, RuntimeMcpServer, SecretaryEvent, SecretaryRun, SecretaryRunOpts, AiTier } from './types'
 
 // 앱 내부 AI의 Codex 백엔드: 질문 하나 = app-server 프로세스 하나 + 임시 스레드 하나. 읽기 전용·승인 없음(never)으로 돌고 끝나면 프로세스를 닫는다.
@@ -63,12 +64,14 @@ export function runCodexOneShot(o: OneShotOpts): Promise<void> {
     const binary = codexBinaryPath()
     if (!fs.existsSync(binary)) return reject(new Error('Codex 실행 파일을 찾지 못했습니다'))
     const mcp = codexMcpConfig(o.mcpServers ?? {})
-    let child: ChildProcessByStdio<Writable, Readable, null>
+    let child: ChildProcessByStdio<Writable, Readable, Readable>
     try {
-      child = spawn(binary, [...mcp.args, ...webSearchArgs(o.webSearch), ...noShellArgs(o.noShell)], { cwd: o.cwd, stdio: ['pipe', 'pipe', 'ignore'], windowsHide: true, env: { ...process.env, ...mcp.env, [HIRED_ENV]: '1' } })
+      child = spawn(binary, [...mcp.args, ...webSearchArgs(o.webSearch), ...noShellArgs(o.noShell)], { cwd: o.cwd, stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true, env: { ...process.env, ...mcp.env, [HIRED_ENV]: '1' } })
     } catch (e) {
       return reject(e)
     }
+    const ring = new StderrRing()
+    child.stderr.on('data', (c: Buffer) => ring.push(c))
     let finished = false
     let threadId = ''
     let turnId = ''
@@ -102,8 +105,8 @@ export function runCodexOneShot(o: OneShotOpts): Promise<void> {
       void call('turn/interrupt', { threadId, turnId })
     }
     child.stdin.on('error', () => {})
-    child.on('error', (e) => end(e))
-    child.on('exit', (code) => end(new Error(`Codex가 종료됐습니다 (${code ?? '신호'})`)))
+    child.on('error', (e) => end(Object.assign(e, { fault: faultInfoOf({ spawnError: e.message, stderrTail: ring.tail() }) })))
+    child.on('exit', (code, signal) => end(Object.assign(new Error(`Codex가 종료됐습니다 (${code ?? '신호'})`), { fault: faultInfoOf({ exitCode: code, signal, stderrTail: ring.tail() }) })))
     let buf = ''
     child.stdout.on('data', (chunk: Buffer) => {
       buf += chunk.toString('utf8')

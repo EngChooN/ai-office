@@ -37,7 +37,7 @@ export type RuntimeEvent =
   | { type: 'autoTurn' }
   /** 한 턴의 끝. costUsd·tokens는 세션 시작부터의 누적 */
   | { type: 'result'; ok: boolean; subtype: string; text: string; numTurns: number; costUsd: number; tokensIn: number; tokensOut: number }
-  | { type: 'error'; error: unknown }
+  | { type: 'error'; error: unknown; fault?: import('../../shared/faultTriage.ts').FaultInfo }
 
 /** 생각 깊이·빠른 모드 — 세션을 닫지 않고 바꿀 수 있다 */
 export interface RuntimeTuning {

@@ -14,6 +14,7 @@ import { codexCostUsd } from './codexPricing'
 import { approvalResponse, approvalSettings, approvalTool, isHelperThread, newCodexState, noteHelperUsage, totalUsage, tuningParams, modelDefaultEffort, pickModel, shellNetworkArgs, toolOfItem, translateNotification, CODEX_APPROVAL_METHODS, type CodexState } from './codexEvents'
 import { codexHelperActivity, pruneEnded } from '../../shared/helpers.ts'
 import { t } from '../../shared/i18n/index.ts'
+import { faultInfoOf, StderrRing, type FaultInfo } from '../../shared/faultTriage.ts'
 import { editNeedsAsk } from '../../shared/autoApprove.ts'
 import type { AgentRuntime, RuntimeEvent, RuntimeStartOpts, RuntimeTuning } from './types'
 
@@ -53,7 +54,7 @@ export function toCodexInput(text: string, attachments: Attachment[]) {
 /** 직원 1명 = app-server 프로세스 1개 + 스레드 1개. 지시는 큐에 쌓고 턴이 끝나면 다음을 보낸다 */
 export class CodexRuntime implements AgentRuntime {
   readonly provider = 'codex' as const
-  private child: ChildProcessByStdio<Writable, Readable, null> | null = null
+  private child: ChildProcessByStdio<Writable, Readable, Readable> | null = null
   private inbox: { text: string; attachments: Attachment[]; slash?: CodexSlash }[] = []
   private opts: RuntimeStartOpts | null = null
   private modelId: string | undefined
@@ -192,8 +193,11 @@ export class CodexRuntime implements AgentRuntime {
       this.skillCleanup = skills.cleanup
       // 장비에서 웹을 막았으면 Codex 웹 검색을 끈다. 내장 앱 도구(codex_apps)의 web_run으로도 검색이 되므로 features.apps도 함께 끈다 (실제 Codex 0.164로 확인)
       const noWeb = o.disallowedTools.some((x) => x === 'WebSearch' || x === 'WebFetch')
-      const child = spawn(binary, [...mcp.args, ...(noWeb ? ['-c', 'web_search="disabled"', '-c', 'features.apps=false'] : []), ...shellNetworkArgs(o.shellNetwork)], { cwd: o.cwd, stdio: ['pipe', 'pipe', 'ignore'], windowsHide: true, env: { ...process.env, ...mcp.env, [HIRED_ENV]: '1' } })
+      const child = spawn(binary, [...mcp.args, ...(noWeb ? ['-c', 'web_search="disabled"', '-c', 'features.apps=false'] : []), ...shellNetworkArgs(o.shellNetwork)], { cwd: o.cwd, stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true, env: { ...process.env, ...mcp.env, [HIRED_ENV]: '1' } })
       this.child = child
+      const ring = new StderrRing()
+      child.stderr.on('data', (c: Buffer) => ring.push(c))
+      const startedAt = Date.now()
       let buf = ''
       child.stdout.on('data', (chunk: Buffer) => {
         buf += chunk.toString('utf8')
@@ -209,20 +213,26 @@ export class CodexRuntime implements AgentRuntime {
         }
       })
       child.stdin.on('error', () => {})
-      child.on('error', (e) => this.failed(gen, e))
-      child.on('exit', (code) => this.failed(gen, new Error(`Codex가 종료됐습니다 (${code ?? '신호'})`)))
+      child.on('error', (e) => this.failed(gen, e, faultInfoOf({ spawnError: e.message, stderrTail: ring.tail() })))
+      child.on('exit', (code, signal) => {
+        // 시작 후 5초 안에 끝나는 일이 이어지면 '시작하자마자 죽음'으로 본다
+        this.quickExits = Date.now() - startedAt < 5000 ? this.quickExits + 1 : 0
+        this.failed(gen, new Error(`Codex가 종료됐습니다 (${code ?? '신호'})`), faultInfoOf({ exitCode: code, signal, stderrTail: ring.tail(), quickRepeat: this.quickExits }))
+      })
     } catch (e) {
-      this.failed(gen, e)
+      this.failed(gen, e, faultInfoOf({ spawnError: e instanceof Error ? e.message : String(e) }))
       return
     }
     void this.open(o, gen)
   }
 
   /** 프로세스가 죽으면 세션을 닫고 오류를 알린다 (닫은 뒤의 종료는 무시) */
-  private failed(gen: number, e: unknown) {
+  private quickExits = 0
+
+  private failed(gen: number, e: unknown, fault?: FaultInfo) {
     if (gen !== this.generation || !this.child) return
     this.close()
-    this.onEvent({ type: 'error', error: e instanceof Error ? e.message : e })
+    this.onEvent({ type: 'error', error: e instanceof Error ? e.message : e, ...(fault ? { fault } : {}) })
   }
 
   private write(o: object) {

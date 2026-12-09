@@ -86,7 +86,21 @@ export function createBrowserLock(isAlive: (staffId: string) => boolean = () => 
       if (holder === staffId) holder = null
     },
     holder: () => holder,
+    /** 쉬는(세션이 닫힌) 직원이 잡고 있는 잠금을 풀어 준다. 일하는 중이면 풀지 않고 false */
+    releaseIfIdle(staffId: string): boolean {
+      if (holder !== staffId) return false
+      if (isAlive(staffId)) return false
+      holder = null
+      return true
+    },
   }
+}
+
+export type BrowserLock = ReturnType<typeof createBrowserLock>
+
+/** 고장 도우미: 쉬고 있는 직원이 잡은 공용 브라우저 잠금을 풀어 준다. 풀었으면 true */
+export function releaseBrowserLockOf(lock: Pick<BrowserLock, 'holder' | 'releaseIfIdle'>, staffId: string): boolean {
+  return lock.holder() === staffId && lock.releaseIfIdle(staffId)
 }
 
 /** 스크린샷이 저장되는 폴더 (보고에 이미지로 붙일 때 이 경로를 쓴다) */
