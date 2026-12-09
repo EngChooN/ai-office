@@ -1,0 +1,115 @@
+{
+ "features": [
+  {
+   "id": "f1",
+   "title": "업무 예시 모음",
+   "lead": "\"뭘 시켜야 할지 모르겠다\"는 첫 사용자를 위해, 예시 카드를 고르고 빈칸만 채우면 직원에게 바로 맡겨요.",
+   "pick": "A안 추천 — 처음 쓰는 사람에게 칸마다 질문이 따로 있는 쪽이 덜 헷갈리고, 지시문도 펼쳐서 확인할 수 있어요.",
+   "options": [
+    {
+     "name": "A안 카드 격자 + 질문 칸 채우기",
+     "summary": "전체 보기는 직무 탭 + 카드 3열(폰 2열) 격자. 카드를 누르면 질문별 입력칸이 있는 창이 열리고, 맡길 직원·받을 파일 형식을 고른 뒤 [맡기기]. 직원에게 갈 지시문은 펼쳐서 보고 고칠 수 있어요.",
+     "pros": "칸마다 질문이 따로 있어 무엇을 채울지 분명함. 빈 칸 오류(여기를 채워 주세요)를 칸 바로 아래에 보여 주기 쉬움. 카드가 커서 폰에서도 고르기 쉬움.",
+     "cons": "카드를 고른 뒤 창이 한 번 더 열려 단계가 하나 많음. 완성될 지시문은 [내용 보기]를 눌러야 보임.",
+     "scenes": [
+      {
+       "label": "전체 보기 — 직무 탭 + 카드 격자",
+       "pc_light": "f1a_scene1_pc_light.png",
+       "pc_dark": "f1a_scene1_pc_dark.png",
+       "ph_light": "f1a_scene1_ph_light.png",
+       "ph_dark": "f1a_scene1_ph_dark.png"
+      },
+      {
+       "label": "빈칸 채우기 창 (폰은 필수 칸 비었을 때)",
+       "pc_light": "f1a_scene2_pc_light.png",
+       "pc_dark": "f1a_scene2_pc_dark.png",
+       "ph_light": "f1a_scene2_ph_light.png",
+       "ph_dark": "f1a_scene2_ph_dark.png"
+      }
+     ]
+    },
+    {
+     "name": "B안 목록 + 문장 속 빈칸",
+     "summary": "PC는 한 창 왼쪽에 검색·필터·목록, 오른쪽에 완성될 문장을 그대로 보여 주고 그 안의 파란·점선 칸만 채워요. 새 업무 창에도 '이런 일 시켜 보세요' 칩 줄을 넣어, 칩을 누르면 입력칸에 빈칸 있는 문장이 들어가요.",
+     "pros": "직원에게 갈 말이 처음부터 그대로 보여 결과를 예상하기 쉬움. 고르기와 채우기가 한 화면(PC)이라 빠름. 새 업무 창과 자연스럽게 이어짐.",
+     "cons": "문장 속 칸은 긴 값(파일·여러 줄)을 넣기 불편. 칸이 3개를 넘으면 문장이 길어져 폰에서 읽기 어려움. 칸 누르기 동작을 새로 만들어야 함.",
+     "scenes": [
+      {
+       "label": "목록에서 고르고 문장 속 빈칸 채우기",
+       "pc_light": "f1b_scene1_pc_light.png",
+       "pc_dark": "f1b_scene1_pc_dark.png",
+       "ph_light": "f1b_scene1_ph_light.png",
+       "ph_dark": "f1b_scene1_ph_dark.png"
+      },
+      {
+       "label": "새 업무 창 안 예시 칩 줄",
+       "pc_light": "f1b_scene2_pc_light.png",
+       "pc_dark": "f1b_scene2_pc_dark.png",
+       "ph_light": "f1b_scene2_ph_light.png",
+       "ph_dark": "f1b_scene2_ph_dark.png"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "f4",
+   "title": "워드·엑셀·PPT로 받기",
+   "lead": "직원이 만든 워드·엑셀·PPT 파일을 업무 결과에 붙여 주고, 앱 안에서 간단히 미리 본 뒤 열기·내려받기 해요.",
+   "pick": "A안 추천 — 업무 카드 안에서 바로 보이고 열기·내려받기가 한 줄에 있어 '어디 있지?'가 없어요. B안 갤러리 썸네일은 결과물 화면에 함께 넣으면 좋아요.",
+   "options": [
+    {
+     "name": "A안 업무 카드 파일 줄 + 미리보기 창",
+     "summary": "끝난 업무 카드에 '문서 3개를 만들었어요'와 파일 줄(아이콘·이름·크기 + 미리보기·열기·내려받기). 미리보기는 가운데 큰 창이고 위 꼬리표로 파일 사이를 오가요. 엑셀은 첫 시트 표, 워드는 앞쪽 글.",
+     "pros": "업무와 결과 파일이 한곳에 있어 찾기 쉬움. 버튼 3개가 늘 보여 다음 할 일이 분명함. 기존 업무 카드·결과 보기에 줄만 더하면 돼 개발이 작음.",
+     "cons": "파일 모양을 미리 보려면 한 번 눌러야 함. 문서가 많은 업무는 줄이 길어짐.",
+     "scenes": [
+      {
+       "label": "업무 결과에 붙은 문서 파일 줄",
+       "pc_light": "f4a_scene1_pc_light.png",
+       "pc_dark": "f4a_scene1_pc_dark.png",
+       "ph_light": "f4a_scene1_ph_light.png",
+       "ph_dark": "f4a_scene1_ph_dark.png"
+      },
+      {
+       "label": "앱 안 미리보기 — 엑셀 표",
+       "pc_light": "f4a_scene2_pc_light.png",
+       "pc_dark": "f4a_scene2_pc_dark.png",
+       "ph_light": "f4a_scene2_ph_light.png",
+       "ph_dark": "f4a_scene2_ph_dark.png"
+      },
+      {
+       "label": "앱 안 미리보기 — 워드 글",
+       "pc_light": "f4a_scene3_pc_light.png",
+       "pc_dark": "f4a_scene3_pc_dark.png",
+       "ph_light": "f4a_scene3_ph_light.png",
+       "ph_dark": "f4a_scene3_ph_dark.png"
+      }
+     ]
+    },
+    {
+     "name": "B안 갤러리 썸네일 + 전체 화면 보기",
+     "summary": "보고·결과물 화면에 문서마다 첫 쪽 그림 카드(종류 꼬리표 워드·엑셀·PPT)와 종류 필터. 카드에 올리면 미리보기·열기·내려받기. 누르면 전체 화면 보기(PPT는 왼쪽 슬라이드 줄 + 큰 슬라이드 + 글, 폰은 슬라이드 + 제목·글 목록).",
+     "pros": "안을 열지 않아도 어떤 문서인지 그림으로 알아봄. 여러 업무의 문서를 한눈에 모아 봄. 발표 자료처럼 그림이 중요한 파일에 좋음.",
+     "cons": "썸네일을 만들려면 파일마다 미리 변환해야 해 개발·저장이 큼. 업무 카드 쪽에서는 따로 파일 줄이 필요함. 썸네일 글자가 작아 내용은 못 읽음.",
+     "scenes": [
+      {
+       "label": "결과물 갤러리 — 문서 썸네일 카드",
+       "pc_light": "f4b_scene1_pc_light.png",
+       "pc_dark": "f4b_scene1_pc_dark.png",
+       "ph_light": "f4b_scene1_ph_light.png",
+       "ph_dark": "f4b_scene1_ph_dark.png"
+      },
+      {
+       "label": "전체 화면 미리보기 — PPT 슬라이드",
+       "pc_light": "f4b_scene2_pc_light.png",
+       "pc_dark": "f4b_scene2_pc_dark.png",
+       "ph_light": "f4b_scene2_ph_light.png",
+       "ph_dark": "f4b_scene2_ph_dark.png"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}
