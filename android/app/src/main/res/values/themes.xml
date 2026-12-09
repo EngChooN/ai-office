@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- 화면은 Compose 테마(ui/theme)가 그린다. 이 테마는 시작 순간의 창 배경만 맞춘다 -->
-    <style name="Theme.ClaudeOffice" parent="android:Theme.Material.NoActionBar">
+    <!-- 화면은 Compose 테마(ui/theme)가 그린다. 이 테마는 시작 순간의 창 배경만 맞춘다.
+         밝은 부모 테마여야 한다: WebView의 prefers-color-scheme가 이 테마의 밝기를 따른다 (어두운 부모면 폰이 밝은 모드여도 PC 화면이 늘 어둡게 나오고, 상태 표시줄만 밝아 흰 띠가 생긴다). 밤 모드는 values-night -->
+    <style name="Theme.ClaudeOffice" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@color/background</item>
         <item name="android:statusBarColor">@color/background</item>
         <item name="android:navigationBarColor">@color/background</item>

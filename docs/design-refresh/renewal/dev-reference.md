@@ -1382,3 +1382,12 @@ nearestRecordDay(dateMs: number, direction?: 'before' | 'after'): Promise<number
 - 검수 실패분(버튼 띠 뒤로 글자 비침): 창 판의 불투명 색 `--panel-band`(= `--panel-solid` 또는 `--glass-solid`, 게임 테마는 판 색 그대로)를 `DialogFooter`의 data-more 띠·위 흐림과 `WorkDialog` 버튼 줄 바탕에. 전: 투명/반투명(.94·.80) → 후: 흰 #fff·어두운 #22252D.
 - 확인: 옛 크롬 113·390폭 전·후(비교 그림 docs/design-refresh/feedback-1210/stage2/mid1~2.png, 낱장 shots/). 시트 끌기 113에서 마우스·터치(CDP) 모두 50px 끌면 제자리, 200px 끌면 닫힘. PC 1400·1024 미리보기 전후 픽셀 비교 — 보드·대시보드·매뉴얼실 0, 업데이트 카드·시계 숫자·(폰 앱 틀이라) 입력칸 문구·사무실 손가락 안내 말고 차이 없음.
 - 남은 것: 실제 가상 폰(office34)에선 아직 안 돌려 봄. 손가락으로 끄는 실제 감(속도·거리 값)은 실기기 확인 필요.
+
+## 84. 가상 폰(office34) 실제 앱으로 18건 확인 + 안드로이드 테마 밝기 (2026-12-10, 폰 앱 피드백 18건 3단계, 임안드)
+- 확인 방법: 대표 앱(47900)은 건드리지 않고 상용 데이터 사본(`/tmp/ao-phone-data-1210`, 연결 설정·peer 비움, 포트 47950)으로 da014500 사본 앱을 띄워 가상 폰을 'PC 2'로 연결. 폰 화면은 APK 안 자산이라 `build:mobile` → `assembleDebug`로 새 코드 확인(웹뷰 CSS에 `--island-top`). 웹뷰는 크롬 113. 손동작은 `adb shell input swipe/tap`.
+- 주의: 사본 앱은 켜질 때 진행 중이던 업무를 이어서 직원을 돌린다(이번에 리더·임안드 사본이 6분 돌다 끔). 사본으로 띄울 땐 `ANTHROPIC_BASE_URL=http://127.0.0.1:9`(AI 호출 막기) + 사본 DB의 doing·queued 업무를 todo로.
+- 통과 16건: 1·2·3·4·7·8·9·10·11·12·13·14·15·16·17·18. 4번은 손잡이를 조금(50px) 끌면 제자리, 많이 끌면 닫힘(방 업무 시트·꾸미기 판). 9번은 키보드 연 채 아래 설명 칸까지 갔다가 맨 위까지 올라감. 10·11·13·18은 끝까지 내렸다 올려 맨 위까지 감.
+- 실패 2건(웹 화면 쪽, 고치지 않음):
+  - 5번 시트 머리 흐림: `RoomWorkListView.tsx:122`(`RoomWorkDetail.tsx:164`·`tidy.tsx:64`도 같음)의 Tailwind `backdrop-blur-xl`이 크롬 113에서 `backdrop-filter: none`으로 계산됨(`--tw-backdrop-blur`는 들어가는데 `var(...,)` 사슬 전체가 무효) → 90% 흰 바탕만 남아 제목 뒤로 글자가 또렷이 비침. 또 시트 판(`ui/dialog` `.mo-dialog`)이 스크롤 칸이고 위 여백 18px이라 sticky 머리 위 틈으로 목록이 지나가며, 손잡이(absolute top-0)도 스크롤에 밀려 사라짐.
+  - 6번 섬 자리 흰 띠: `PhoneShell.tsx:77` `isWhiteHead = view === 'chat' || ...`가 방 안이 아닌 대화 목록(단체방·빠른 대화)에도 `head-white`를 씌움. 방 안(`[data-phone-room]`)일 때만 흰 머리여야 함.
+- 안드로이드 수정: `values/themes.xml` 부모를 `Theme.Material.Light.NoActionBar`로, 밤은 `values-night/themes.xml`(어두운 부모). WebView의 `prefers-color-scheme`는 앱 테마 밝기를 따르는데 부모가 늘 어두워, '기기 설정 따르기'면 폰이 밝은 모드여도 화면이 늘 어둡게 나오고 상태 표시줄만 밝았다. 고친 뒤 야간 켬→dark·끔→light 확인. 남은 것: `configChanges`에 `uiMode`가 있어 앱이 켜진 채 폰 모드를 바꾸면 다시 켤 때까지 그대로.
