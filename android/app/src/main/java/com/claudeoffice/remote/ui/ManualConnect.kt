@@ -36,6 +36,7 @@ import com.claudeoffice.remote.net.PairFailure
 import com.claudeoffice.remote.net.QrPayload
 import com.claudeoffice.remote.net.RecordingTransport
 import com.claudeoffice.remote.net.checkPairInput
+import com.claudeoffice.remote.net.isPairCode
 import com.claudeoffice.remote.net.pairWithHost
 import com.claudeoffice.remote.net.toPayload
 import com.claudeoffice.remote.ui.theme.Office
@@ -126,7 +127,7 @@ fun ManualConnectScreen(onPayload: (QrPayload) -> Unit, onClose: () -> Unit) {
                 }
             },
             Modifier.fillMaxWidth(),
-            enabled = !busy && host.isNotBlank() && code.length == 6,
+            enabled = !busy && host.isNotBlank() && isPairCode(code),
         )
         PlainTextButton(S.get(R.string.btn_go_back), onClose, Modifier.fillMaxWidth(), enabled = !busy)
         Spacer(Modifier.height(Space.s5))
