@@ -1036,6 +1036,9 @@ html[data-input='key'] [data-slot='segmented'] > button:focus-visible { outline:
     background: var(--panel-bg);
     -webkit-backdrop-filter: var(--panel-blur);
     backdrop-filter: var(--panel-blur);
+    /* 둥근 판 안이 스크롤될 때 기본 막대 트랙(네모)이 판 모서리 밖으로 삐져나와 오른쪽이 잘려 보인다 → 트랙은 투명, 막대는 얇게 */
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in srgb, currentColor 30%, transparent) transparent;
   }
   .glass-panel[data-tall] { --panel-bg: var(--glass-bg-tall); }
   @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
