@@ -316,6 +316,8 @@ if (params.get('fresh') === '1' || params.get('nostaff') === '1') {
   staff.forEach((s) => Object.assign(s, { approvals: [], status: 'idle', activity: '' }))
   if (params.get('nostaff') === '1') snapshot.staff = snapshot.staff.filter((s) => s.kind !== 'hired')
 }
+// ?capa=: 직원 둘을 GPT 직원으로 (서비스 연결의 GPT 직원 막기·안내 확인, 백엔드 R4)
+if (params.get('capa')) staff.filter((x) => x.id === 's4' || x.id === 's9').forEach((x) => Object.assign(x, { provider: 'codex' }))
 // ?fault=A~J: 오큐에이(s7)가 고장으로 멈춤 + 업무 k3를 맡았다 실패 (고장 도우미 화면 확인, 2.0 새 기능). 점검 결과는 아래 impl.faultCheck
 const FAULT_KIND = params.get('fault') as StaffFault['kind'] | null
 if (FAULT_KIND) {
@@ -988,9 +990,9 @@ const presetQuit = () => {
 const impl: Record<string, (...args: never[]) => unknown> = {
   // 능력 추가 (?capa=) — 노션 연결됨·깃허브 다시 로그인, 가져오기 살펴보기는 위험 1·주의 2
   serviceList: () =>
-    SERVICE_CATALOG.map((def) => ({ def, state: def.id === 'notion' ? 'connected' : def.id === 'github' ? 'needs-login' : 'disconnected', tokenSaved: def.id === 'github', scope: 'all', confirmBeforeWrite: true, readOnly: false, connectedAt: def.id === 'notion' ? now - 86_400_000 : null, lastCheckedAt: null, lastFault: def.id === 'github' ? 'login-expired' : null })),
+    SERVICE_CATALOG.map((def) => ({ def, state: def.id === 'notion' ? 'connected' : def.id === 'github' ? 'needs-login' : 'disconnected', tokenSaved: def.id === 'github', scope: 'all', confirmBeforeWrite: true, readOnly: false, connectedAt: def.id === 'notion' ? now - 86_400_000 : null, lastCheckedAt: null, lastFault: def.id === 'github' ? 'login-expired' : null, gptExcludedStaff: def.id === 'notion' ? staff.filter((x) => x.provider === 'codex').map((x) => x.id) : [] })),
   serviceCheck: () => ({ ok: true, checkedAt: Date.now() }),
-  serviceConnect: (input: { id: string }) => (SERVICE_CATALOG.find((d) => d.id === input.id)?.auth === 'oauth' ? { ok: true, state: 'needs-login', needsBrowserLogin: true, url: 'https://example.com/login' } : { ok: true, state: 'connected' }),
+  serviceConnect: (input: { id: string }) => (SERVICE_CATALOG.find((d) => d.id === input.id)?.auth === 'oauth' ? { ok: true, state: 'needs-login', needsBrowserLogin: true, url: 'https://example.com/login', gptExcludedStaff: [] } : { ok: true, state: 'connected', gptExcludedStaff: [] }),
   skillImported: () => [{ name: 'weekly-sales', scope: 'user', projectDir: null, dir: '/Users/me/.claude/skills/weekly-sales', source: 'https://github.com/hana-lab/weekly-sales', importedAt: now - 3 * 86_400_000, level: 'yellow' }],
   skillBuiltinList: () => [
     { name: 'make-docx', description: '', installed: true },

@@ -165,6 +165,7 @@ function ServiceCard({ view, onOpen, onList }: { view: ServiceView; onOpen: () =
         {view.def.capabilities.map((k) => tx(k, '')).join(' · ')}
       </p>
       {view.state === 'connected' && view.lastFault && <p className="m-0 text-[13px] font-semibold text-(--err) phone:text-[15px]">{faultText(view, view.lastFault)}</p>}
+      {view.gptExcludedStaff.length > 0 && <GptExcludedNote ids={view.gptExcludedStaff} />}
       {note && <p className="m-0 text-[13px] font-semibold phone:text-[15px]">{note}</p>}
       <div className="mt-auto flex flex-wrap items-center gap-2">
         {view.state === 'connected' ? (
@@ -204,13 +205,15 @@ function ServiceDetail({ view, onBack, onList }: { view: ServiceView; onBack: ()
   const [loginUrl, setLoginUrl] = useState<string | null>(null)
   const [requires, setRequires] = useState<string[]>(view.def.requires ?? [])
   const needsToken = view.def.auth === 'token' && !view.tokenSaved
-  // 쓰기 서비스에서 '항상 물어보기'가 켜져 있으면 GPT 직원은 고를 수 없다 (먼저 묻기를 강제할 수 없는 엔진 — 한리뷰 R4)
+  // '항상 물어보기'가 켜진 서비스는 GPT 직원이 받지 못한다 — 고를 수 없게 막고 이유를 보여 준다 (백엔드 R4 gptExcludedStaff와 같은 규칙: confirmBeforeWrite && provider==='codex')
   const isCodexBlocked = view.def.writes && confirmBeforeWrite
-  const hasCodex = staff.some((x) => x.provider === 'codex')
+  const codexStaff = staff.filter((x) => x.provider === 'codex')
+  const [removedNames, setRemovedNames] = useState('')
   const isSetupNeeded = view.def.status !== 'ready'
   const picked = scope === 'all' ? [] : scope
   const missing = scope !== 'all' && picked.length === 0 ? t('capa.svc.pickStaff') : needsToken && !token.trim() ? t('capa.svc.keyNeeded') : ''
 
+  const namesOf = (ids: string[]) => ids.map((id) => staff.find((x) => x.id === id)?.name ?? id).join(', ')
   const connect = async () => {
     if (missing) return setNote({ text: missing, tone: 'err' })
     setIsBusy(true)
@@ -222,10 +225,11 @@ function ServiceDetail({ view, onBack, onList }: { view: ServiceView; onBack: ()
         setNote({ text: tx(STATUS_KEY[r.reason], ''), tone: 'err' })
       } else if ('needsBrowserLogin' in r && r.needsBrowserLogin) {
         setLoginUrl(r.url)
+        if (r.gptExcludedStaff.length) setRemovedNames('')
         window.open(r.url)
         setNote({ text: t('capa.svc.browserLogin', { service: name }) })
       } else {
-        showToast({ kind: 'ok', title: t('capa.svc.connected', { service: name }) })
+        showToast({ kind: 'ok', title: t('capa.svc.connected', { service: name }), ...(r.gptExcludedStaff.length ? { desc: t('capa.svc.gptExcluded', { names: namesOf(r.gptExcludedStaff) }) } : {}) })
         onList(await window.office.serviceList())
         onBack()
         return
@@ -262,6 +266,16 @@ function ServiceDetail({ view, onBack, onList }: { view: ServiceView; onBack: ()
     }
   }
 
+  // 물어보기를 켜면 이미 고른 GPT 직원은 빠지고, 빠진 이름을 알려 준다
+  const toggleConfirm = () => {
+    const next = !confirmBeforeWrite
+    setConfirmBeforeWrite(next)
+    if (!next || !view.def.writes) return setRemovedNames('')
+    if (scope === 'all') return
+    const removed = codexStaff.filter((x) => scope.includes(x.id))
+    if (removed.length) setScope(scope.filter((id) => !removed.some((x) => x.id === id)))
+    setRemovedNames(removed.map((x) => x.name).join(', '))
+  }
   const label = 'text-sm leading-5 font-semibold phone:text-base phone:leading-6'
   const toggleStaff = (id: string) => setScope(picked.includes(id) ? picked.filter((x) => x !== id) : [...picked, id])
   return (
@@ -329,15 +343,21 @@ function ServiceDetail({ view, onBack, onList }: { view: ServiceView; onBack: ()
                   <Chip key={s.id} selected={picked.includes(s.id)} disabled={isCodexBlocked && s.provider === 'codex'} onClick={() => toggleStaff(s.id)} className="font-medium">
                     {picked.includes(s.id) && <CheckIcon />}
                     {s.name}
+                    {isCodexBlocked && s.provider === 'codex' && <span className="text-xs font-semibold phone:text-[13px]">· {t('capa.svc.gptChip')}</span>}
                   </Chip>
                 ))}
               </div>
             )}
-            {isCodexBlocked && hasCodex && <p className="text-muted-foreground m-0 text-[13px] leading-5 phone:text-[15px] phone:leading-[22px]">{t('capa.svc.codexNote')}</p>}
+            {isCodexBlocked && codexStaff.length > 0 && (
+              <p className="text-muted-foreground m-0 text-[13px] leading-5 phone:text-[15px] phone:leading-[22px]">
+                {scope === 'all' ? t('capa.svc.gptAllNote', { names: codexStaff.map((x) => x.name).join(', ') }) : t('capa.svc.gptExcluded', { names: codexStaff.map((x) => x.name).join(', ') })}
+              </p>
+            )}
+            {removedNames && <p role="status" className="m-0 text-[13px] leading-5 font-semibold phone:text-[15px] phone:leading-[22px]">{t('capa.svc.gptRemoved', { names: removedNames })}</p>}
           </div>
           {(view.def.writes || view.def.readOnlyUrl) && (
             <div className="flex flex-col">
-              {view.def.writes && <ToggleRow on={confirmBeforeWrite} onToggle={() => { if (!confirmBeforeWrite && scope !== 'all') setScope(scope.filter((id) => staff.find((x) => x.id === id)?.provider !== 'codex')); setConfirmBeforeWrite(!confirmBeforeWrite) }} text={t('service.confirmWrite')} />}
+              {view.def.writes && <ToggleRow on={confirmBeforeWrite} onToggle={toggleConfirm} text={t('service.confirmWrite')} />}
               {view.def.readOnlyUrl && <ToggleRow on={readOnly} onToggle={() => setReadOnly(!readOnly)} text={t('capa.svc.readOnly')} />}
             </div>
           )}
@@ -404,4 +424,10 @@ function ToggleRow({ on, onToggle, text }: { on: boolean; onToggle: () => void; 
       <SwitchTrack checked={on} />
     </button>
   )
+}
+
+/** 백엔드가 알려 준 '이 서비스를 못 받는 GPT 직원' 안내 (카드) */
+function GptExcludedNote({ ids }: { ids: string[] }) {
+  const names = useOffice(useShallow((s) => ids.map((id) => s.staff.find((x) => x.id === id)?.name ?? id)))
+  return <p className="text-muted-foreground m-0 text-[13px] leading-5 phone:text-[15px] phone:leading-[22px]">{t('capa.svc.gptExcluded', { names: names.join(', ') })}</p>
 }
