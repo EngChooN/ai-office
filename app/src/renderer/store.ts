@@ -58,6 +58,11 @@ interface OfficeState extends OfficeSnapshot {
   openStaffApprovals(staffId: string): void
   /** 적용한 탭 요청을 비운다 (다시 열 때 저절로 결재 탭이 되지 않게) */
   clearStaffTab(): void
+  /** 직원 패널 대화를 열며 이 파일(첨부·시안 id)이 붙은 말로 스크롤한다 (오늘의 업무 처리 대기 카드 '대화 보기'). nonce가 바뀔 때마다 한 번 */
+  staffFocus: { staffId: string; fileIds: string[]; nonce: number } | null
+  /** 그 직원 대화를 지금 화면 위에 연다 (단체방으로 옮기지 않음). 파일이 있으면 그 파일이 붙은 말 근처로 */
+  openStaffChat(staffId: string, fileIds?: readonly string[]): void
+  clearStaffFocus(): void
   /** 첫 스냅샷을 받았는지 (설정을 읽기 전 안내창이 깜빡이지 않게) */
   isLoaded: boolean
   /** 업무 매뉴얼 목록 (파일에서 읽으므로 필요할 때 새로 고친다) */
@@ -176,6 +181,10 @@ export const useOffice = create<OfficeState>((set) => ({
   staffTab: null,
   openStaffApprovals: (staffId) => set((s) => ({ selectedId: staffId, staffTab: { staffId, tab: 'approvals', nonce: (s.staffTab?.nonce ?? 0) + 1 } })),
   clearStaffTab: () => set({ staffTab: null }),
+  staffFocus: null,
+  openStaffChat: (staffId, fileIds = []) =>
+    set((s) => ({ selectedId: staffId, staffFocus: { staffId, fileIds: [...fileIds], nonce: (s.staffFocus?.nonce ?? 0) + 1 } })),
+  clearStaffFocus: () => set({ staffFocus: null }),
   isLoaded: false,
   manuals: [],
   refreshManuals: async () => set({ manuals: await window.office.listManuals() }),

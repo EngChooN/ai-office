@@ -160,6 +160,16 @@ export function openRelatedChat(task: Pick<Task, 'fromChat' | 'room'> | null | u
   if (staffId) s.select(staffId)
 }
 
+/** 처리 대기 카드 머리 '대화 보기'·얼굴: 그 직원 대화를 지금 화면 위에 연다(단체방으로 옮기지 않음). 그 일의 시안·첨부가 붙은 말 근처로. 직원이 없는 카드는 없음 */
+function openChatOf(it: PendingItem, ctx: ViewCtx): (() => void) | undefined {
+  const staffId = it.staffId
+  if (!staffId || !ctx.staffById.has(staffId)) return undefined
+  const taskId = it.kind === 'approval' || it.kind === 'question' ? it.approval.taskId : it.kind === 'run' ? it.run.taskId : undefined
+  const task = 'task' in it ? it.task : taskId ? ctx.tasks.find((x) => x.id === taskId) : undefined
+  const files = [...(task?.artifacts ?? []), ...(task?.attachments ?? []), ...(it.kind === 'run' ? (it.run.attachments ?? []) : [])]
+  return () => useOffice.getState().openStaffChat(staffId, files.map((f) => f.id))
+}
+
 /** 영향 → 쉬운 말 (표 · 한 줄) */
 function impactTexts(imp: ApprovalImpact) {
   const files = t(`pending.impact.files.${imp.files}` as TKey)
@@ -290,6 +300,7 @@ const frame = (p: DetailProps, kindName: string) => ({
   onBack: p.onBack,
   backLabel: p.backLabel,
   phoneTitle: kindName,
+  onOpenChat: openChatOf(p.item, p.ctx),
 })
 
 /** 허락 요청: 무엇을 허락하나요 → 실행하면 바뀌는 것 → 영향 한 줄 + 승인·반려·멈추기 → 자세히(명령 원문) → 고급(앞으로 자동 승인) */
@@ -1118,11 +1129,6 @@ function ExternalDetail(p: DetailProps & { staff: Staff }) {
       staff={staff}
       name={staff.name}
       meta={t('pending.meta.waited', { dur: fmtDur(ctx.now - p.item.since) })}
-      actions={
-        <Button variant="outline" onClick={() => useOffice.getState().select(staff.id)}>
-          {t('pending.external.open')}
-        </Button>
-      }
     >
       <DSec title={t('pending.external.where')}>
         <Quote>{t('pending.external.desc')}</Quote>

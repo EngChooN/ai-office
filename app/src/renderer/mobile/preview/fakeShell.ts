@@ -26,6 +26,7 @@ window.matchMedia = (query: string) => {
 const now = Date.now()
 const min = 60_000
 const params = new URLSearchParams(location.search)
+const FOCUS_ARTIFACT = { id: 'art-k5', title: '원격 프로토콜 v2 규격 시안', kind: 'html' as const, version: 1, name: 'protocol-v2.html', size: 4000 }
 
 const mk = (id: string, name: string, role: string, avatar: number, teamId: string | null, status: Staff['status'], activity: string, extra: Partial<Staff> = {}): Staff => ({
   provider: 'claude',
@@ -137,7 +138,7 @@ const snapshot = {
     { id: 'k2', title: '폰 배치안 (PC 화면 재배치)', detail: '', status: 'doing', assigneeId: 's6', teamId: 't3', labId: 'lab1', result: '', createdAt: now - 3600_000, updatedAt: now - 5 * min },
     { id: 'k3', title: 'PC 서버 v2 + SSE', detail: '', status: 'todo', assigneeId: 's10', teamId: 't1', labId: 'lab1', result: '', createdAt: now - 3600_000, updatedAt: now - 3600_000 },
     { id: 'k4', title: '화면 모바일 빌드·어댑터', detail: '', status: 'todo', assigneeId: null, teamId: 't1', labId: 'lab1', result: '', createdAt: now - 3600_000, updatedAt: now - 3600_000 },
-    { id: 'k5', title: '원격 프로토콜 v2 규격', detail: '', status: 'review', assigneeId: 's8', teamId: 't1', labId: 'lab1', result: 'remote-protocol-v2.md 작성', createdAt: now - 7200_000, updatedAt: now - 30 * min },
+    { id: 'k5', title: '원격 프로토콜 v2 규격', detail: '', status: 'review', assigneeId: 's8', teamId: 't1', labId: 'lab1', result: 'remote-protocol-v2.md 작성', createdAt: now - 7200_000, updatedAt: now - 30 * min, ...(params.get('focus') === '1' ? { artifacts: [FOCUS_ARTIFACT] } : {}) },
     { id: 'k6', title: '구조 설계: 모바일 빌드·브리지', detail: '', status: 'done', assigneeId: 's2', teamId: 't1', labId: 'lab1', result: '설계서 전달', createdAt: now - 7200_000, updatedAt: now - 40 * min },
   ],
   meetings: [
@@ -1123,6 +1124,13 @@ const impl: Record<string, (...args: never[]) => unknown> = {
     logs: [
       { id: 1, staffId: id, ts: now - 20 * min, type: 'instruction', text: '📱 원격 폰 배치안을 만들어 주세요' },
       { id: 2, staffId: id, ts: now - 10 * min, type: 'reply', text: '기존 화면을 390폭으로 캡처해 볼게요.\n\n| 화면 | 상태 |\n|---|---|\n| 보드 | 완료 |' },
+      // focus=1: 결과 검토 카드(k5 원격 프로토콜 v2)의 시안이 붙은 말 + 그 아래 지난 말 30줄 — '대화 보기'로 그 말까지 올라가 강조되는지 (12-09)
+      ...(params.get('focus') === '1'
+        ? [
+            { id: 31, staffId: id, ts: now - 9 * min, type: 'result', text: '원격 프로토콜 v2 규격 시안을 올렸어요.', attachments: [{ id: FOCUS_ARTIFACT.id, name: FOCUS_ARTIFACT.name, path: '', mime: 'text/html', size: FOCUS_ARTIFACT.size, artifact: FOCUS_ARTIFACT }] },
+            ...Array.from({ length: 30 }, (_, i) => ({ id: 40 + i, staffId: id, ts: now - 8 * min + i * 1000, type: i % 2 ? 'reply' : 'instruction', text: `지난 대화 ${i + 1}번` })),
+          ]
+        : []),
       ...(params.get('media') === '1'
         ? [
             { id: 3, staffId: id, ts: now - 8 * min, type: 'reply', text: '캡처했어요.', attachments: [{ id: demoPhoto('직원 화면 1', 780, 1688, '#a8d8ff', '#ffe0b3'), name: '캡처-1.png', path: '', mime: 'image/png', size: 1 }] },

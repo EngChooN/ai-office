@@ -83,7 +83,7 @@ export const LogItem = memo(function LogItem({ entry: l, name, avatar, teamId, i
   if (l.type === 'instruction')
     return (
       // 묶음 안 글은 위 글과 4px만 띄운다 (목록 간격 16px - 12px)
-      <div className={cn('group/run ml-auto flex w-full max-w-[min(560px,88%)] min-w-0 flex-col items-end [contain-intrinsic-size:auto_4em] [content-visibility:auto]', isContinued && '-mt-3 [contain-intrinsic-size:auto_3em]')}>
+      <div data-log-id={l.id} className={cn('group/run ml-auto flex w-full max-w-[min(560px,88%)] min-w-0 flex-col items-end [contain-intrinsic-size:auto_4em] [content-visibility:auto]', isContinued && '-mt-3 [contain-intrinsic-size:auto_3em]')}>
         {!isContinued && (
           <div className="text-muted-foreground mb-1 flex items-center gap-2 text-xs leading-[18px] phone:text-sm">
             <span className="tabular-nums">{time}</span>
@@ -101,7 +101,7 @@ export const LogItem = memo(function LogItem({ entry: l, name, avatar, teamId, i
     )
   if (l.type === 'reply' || l.type === 'result')
     return (
-      <div className={cn('group/run flex w-full max-w-[min(560px,92%)] min-w-0 flex-col [contain-intrinsic-size:auto_5em] [content-visibility:auto]', isContinued && '-mt-3 [contain-intrinsic-size:auto_4em]')}>
+      <div data-log-id={l.id} className={cn('group/run flex w-full max-w-[min(560px,92%)] min-w-0 flex-col [contain-intrinsic-size:auto_5em] [content-visibility:auto]', isContinued && '-mt-3 [contain-intrinsic-size:auto_4em]')}>
         {!isContinued && (
           <div className="text-muted-foreground mb-1 flex items-center gap-2 text-xs leading-[18px] phone:text-sm">
             <Avatar avatar={avatar} name={name} teamId={teamId} className="size-6" />

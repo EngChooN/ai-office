@@ -3,7 +3,7 @@
 // 배치: 페이지 틀(ui/page)의 @container/page 폭으로 나눈다 — 좁으면 1칸, 640 이상 목록 42% + 상세, 900 이상 목록 320 + 상세, 1150 이상 오른쪽 240 칸.
 // 폰(phone:)은 목록 1칸이고 상세는 화면 전체를 덮는 새 화면(뒤로 버튼 + 아래 고정 버튼 줄)으로 연다.
 import { useState, type ReactNode } from 'react'
-import { ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon, FileIcon } from 'lucide-react'
+import { ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon, FileIcon, MessageCircleIcon } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Segmented } from '@/components/ui/segmented'
@@ -214,6 +214,7 @@ export function DetailFrame({
   onBack,
   backLabel,
   phoneTitle,
+  onOpenChat,
 }: {
   crumb: string[]
   title: string
@@ -233,6 +234,8 @@ export function DetailFrame({
   onBack: () => void
   backLabel: string
   phoneTitle: string
+  /** 있으면 머리의 얼굴·이름과 '대화 보기'로 그 직원 대화를 연다 (처리 대기 카드) */
+  onOpenChat?: () => void
 }) {
   const bar = phoneActions ?? actions
   return (
@@ -259,9 +262,25 @@ export function DetailFrame({
             <h2 className="phone:text-[20px] mt-1.5 mb-1 text-xl leading-7 font-bold [overflow-wrap:anywhere]">{title}</h2>
             <div className="text-muted-foreground phone:text-base flex flex-wrap items-center gap-2 text-xs">
               {badge}
-              {(staff || name) && <Face staff={staff} size={20} />}
-              {name && <b className="text-foreground font-semibold">{name}</b>}
+              {onOpenChat && (staff || name) ? (
+                <button type="button" onClick={onOpenChat} aria-label={t('pending.openChatOf', { name: name ?? '' })} className="focus-ring group/who inline-flex items-center gap-2 rounded-sm">
+                  <Face staff={staff} size={20} />
+                  {name && <b className="text-foreground font-semibold group-hover/who:underline">{name}</b>}
+                </button>
+              ) : (
+                <>
+                  {(staff || name) && <Face staff={staff} size={20} />}
+                  {name && <b className="text-foreground font-semibold">{name}</b>}
+                </>
+              )}
               {meta && <span>· {meta}</span>}
+              {/* 결정 버튼보다 약한 글자 버튼 — 폰 아래 고정 줄에는 넣지 않는다 (12-09 대표: 머리 줄, 얼굴·이름 옆) */}
+              {onOpenChat && (
+                <button type="button" onClick={onOpenChat} className="focus-ring text-primary phone:-my-2 phone:py-2 inline-flex items-center gap-1 rounded-sm font-semibold hover:underline">
+                  <MessageCircleIcon aria-hidden className="size-3.5 phone:size-4" />
+                  {t('pending.seeChat')}
+                </button>
+              )}
             </div>
             {actions && !decide && <div className="phone:hidden mt-3 flex flex-wrap gap-2">{actions}</div>}
           </div>

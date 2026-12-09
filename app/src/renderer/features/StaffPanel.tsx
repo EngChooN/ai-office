@@ -45,6 +45,8 @@ import { ExternalActions } from './staffPanel/ExternalActions'
 
 /** "지시·보고만" 보기에서 남기는 기록 */
 const CONVERSATION_TYPES = new Set<LogType>(['instruction', 'reply', 'result'])
+/** '대화 보기'로 갈 말을 찾느라 이전 기록을 더 불러오는 최대 묶음 수 (그래도 없으면 바닥에서 연다) */
+const FOCUS_MAX_PAGES = 5
 /** 고용 직후 빈 패널에 띄우는 예시 지시 (시안: 칩 2개) */
 const EXAMPLE_ORDERS: TKey[] = ['guideHint.panel.ex1', 'guideHint.panel.ex2']
 const CONVERSATION_ONLY_KEY = 'office:logConversationOnly'
@@ -285,6 +287,39 @@ function PanelBody({ staff, width, onResize }: { staff: Staff; width: number; on
     logScroll.onScroll()
     maybeLoadOlder()
   }
+
+  // 오늘의 업무 처리 대기 카드 '대화 보기': 대화 탭에서 그 일의 시안·파일이 붙은 마지막 말로 옮겨 잠깐 강조한다.
+  // 불러온 기록에 없으면 이전 기록을 몇 묶음 더 불러 보고, 그래도 없으면(파일 없는 카드 포함) 바닥에서 그대로 연다
+  const staffFocus = useOffice((s) => s.staffFocus)
+  const clearStaffFocus = useOffice((s) => s.clearStaffFocus)
+  const focusPagesRef = useRef(0)
+  const { scrollToItem } = logScroll
+  useEffect(() => {
+    if (staffFocus?.staffId !== staff.id) return
+    if (tab !== 'work') return setTab('work')
+    if (history.logs === undefined) return
+    const ids = new Set(staffFocus.fileIds)
+    const hit = ids.size ? shownLogs.findLast((l) => l.attachments?.some((a) => ids.has(a.id) || (a.artifact && ids.has(a.artifact.id)))) : undefined
+    if (!hit && ids.size && history.hasMore && focusPagesRef.current < FOCUS_MAX_PAGES) {
+      if (history.older !== 'idle') return
+      focusPagesRef.current += 1
+      void history.loadOlder()
+      return
+    }
+    focusPagesRef.current = 0
+    clearStaffFocus()
+    if (!hit) return
+    // 화면 밖 줄은 그리기를 건너뛰어(content-visibility) 첫 이동 뒤 키가 바뀔 수 있어 한 번 더 맞춘다
+    const find = () => logScrollRef.current?.querySelector<HTMLElement>(`[data-log-id="${hit.id}"]`)
+    requestAnimationFrame(() => {
+      const el = find()
+      if (!el) return
+      scrollToItem(el)
+      requestAnimationFrame(() => scrollToItem(el))
+      el.classList.add('mo-flash')
+      setTimeout(() => el.classList.remove('mo-flash'), 1600)
+    })
+  }, [staffFocus, staff.id, tab, history.logs, history.hasMore, history.older, history.loadOlder, shownLogs, clearStaffFocus, scrollToItem])
 
   const handleClose = () => select(null)
   const draftFiles = useDraftAttachments(`staff:${staff.id}:files`)

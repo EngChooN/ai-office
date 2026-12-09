@@ -92,7 +92,15 @@ export function useStickToBottom<T>(items: readonly T[], keyOf: (item: T) => str
     if (isNow !== isNearRef.current || (isNow && seenKeyRef.current !== lastKeyRef.current)) markNear(isNow)
   }
 
-  return { ref, contentRef, onScroll, isNear, unread, scrollToBottom }
+  /** 이 줄을 가운데로 (코드가 특정 말로 옮길 때) — 바닥 붙기를 먼저 풀어 늦게 뜬 사진·크기 변화가 바닥으로 도로 끌어내리지 않게 */
+  const scrollToItem = (item: Element) => {
+    isGlidingRef.current = false
+    pinnedTopRef.current = null
+    markNear(false)
+    item.scrollIntoView({ block: 'center' })
+  }
+
+  return { ref, contentRef, onScroll, isNear, unread, scrollToBottom, scrollToItem }
 }
 
 /** 바닥에서 떨어져 있을 때 목록 우하단에 뜨는 '맨 아래로' 버튼 (위를 읽는 동안 온 새 줄 수 배지) — 부모는 relative여야 한다. 떠 있는 입력줄(--foot-h)이 있으면 그 위에 */

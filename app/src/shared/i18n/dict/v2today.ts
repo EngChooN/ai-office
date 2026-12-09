@@ -222,13 +222,13 @@ export default {
   'pending.task.report': { ko: '최근 보고', en: 'Latest report', ja: '最新の報告', zh: '最新汇报' },
   'pending.review.done': { ko: '검토 완료', en: 'Mark reviewed', ja: '確認完了', zh: '审阅完成' },
   'pending.review.feedbackPh': { ko: '무엇을 고쳐 주면 좋을지 적어 주세요', en: 'Write what should be changed', ja: '直してほしい点を書いてください', zh: '请写下需要修改的地方' },
-  'pending.external.open': { ko: '직원 보기', en: 'View staff', ja: 'スタッフを見る', zh: '查看员工' },
   'pending.external.where': { ko: '어디서 답하나요?', en: 'Where do I answer?', ja: 'どこで答えますか？', zh: '在哪里回答？' },
   'pending.external.desc': { ko: '이 직원은 이 PC의 다른 프로그램(창)에서 일해요. 여기서는 기다리는 것만 보여 드리고, 답은 그 프로그램 창에서 해 주세요.', en: 'This staff member works in another program (window) on this PC. You can see it waiting here, but please answer in that program.', ja: 'このスタッフはこのPCの別のプログラム（ウィンドウ）で働いています。ここでは待っていることだけを表示します。回答はそのプログラムで行ってください。', zh: '该员工在这台电脑的其他程序（窗口）中工作。这里只显示等待状态，请在该程序窗口中回答。' },
 
   // ── 진행 중 ──
   'pending.running': { ko: '진행 중', en: 'In progress', ja: '進行中', zh: '进行中' },
   'pending.seeChat': { ko: '대화 보기', en: 'View chat', ja: '会話を見る', zh: '查看对话' },
+  'pending.openChatOf': { ko: '{name} 대화 열기', en: 'Open chat with {name}', ja: '{name}との会話を開く', zh: '打开与{name}的对话' },
   'pending.nowDoing': { ko: '지금 하는 일', en: 'Doing now', ja: 'いまの作業', zh: '当前工作' },
   'pending.nowDoingUnknown': { ko: '하는 일을 정리하는 중이에요', en: 'Getting started', ja: '作業を整理しています', zh: '正在整理工作内容' },
   'pending.steps': { ko: '단계', en: 'Steps', ja: '段階', zh: '步骤' },
