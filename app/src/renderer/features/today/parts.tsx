@@ -420,7 +420,7 @@ export function FileLine({ name, sub, action }: { name: string; sub?: string; ac
 export function Banner({ tone, title, desc, actions }: { tone: 'err' | 'info' | 'wait' | 'ok'; title: string; desc?: string; actions?: ReactNode }) {
   const color = { err: 'bg-(--err-bg) text-(--err)', info: 'bg-(--sel) text-(--primary-press) dark:text-primary', wait: 'bg-(--wait-bg) text-(--wait)', ok: 'bg-(--ok-bg) text-(--ok)' }[tone]
   return (
-    <div role={tone === 'err' ? 'alert' : 'status'} className={cn('phone:text-base flex min-w-0 flex-wrap items-start gap-2.5 rounded-(--r-card) px-4 py-3 text-sm leading-5', color)}>
+    <div role={tone === 'err' ? 'alert' : 'status'} className={cn('phone:text-base flex min-w-0 flex-wrap items-start gap-2.5 rounded-(--r-in) px-4 py-3 text-sm leading-5', color)}>
       <div className="min-w-0 flex-1">
         <b className="block">{title}</b>
         {desc && <span>{desc}</span>}
