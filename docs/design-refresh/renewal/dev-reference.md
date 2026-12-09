@@ -1215,3 +1215,6 @@ nearestRecordDay(dateMs: number, direction?: 'before' | 'after'): Promise<number
 - 앱 반영: 시험판 `bookshelf-ne.png`·`aquarium-ne.png`를 `iso/office`에 넣음(크기 같음, 70절 앱 비교에서 확인). 의자·책상 시험판은 안 넣음 — `chair-mesh-ne`는 69절 손질본 유지(시험판은 그림자 빠짐), 책상 뒷면은 69절 대표 결정대로 기존 유지.
 - 대상 고르기: `office-renewal/tools/redraw/sheet71.py` → `redraw/back71/candidates.png`(바닥 가구 148종, 뒷모습 있는 것 `*`). 자리 책상·회의 탁자·`x-`·러그 제외. 앞뒤가 같은 화분·조명·공·나무와 칸막이는 지금 그림 그대로(뒤로 돌려도 앞모습). 뒷모습 필요 약 70종.
 - 첫 묶음(이디자): tv·lv-vending·sofa-green·arcade·fireplace·lv-tall-bookshelf·jukebox·coffee-machine·piano·whiteboard. 본 `redraw/back71/guides/`(`tools/redraw/guides71.py`), 결과 `back71/<이름>-ne.png`.
+  - 결과(이디자): 10장 크기 같음·좌우 반전 아님. 이디자는 "오락기 앞면 남음·피아노 의자 빠짐"으로 미완이라 했으나 리더 판단: 오락기 무늬는 반대쪽 옆판(화면·버튼 없음) → 통과, 피아노 의자는 180° 돌리면 몸통 뒤에 가려짐 → 통과. 다만 피아노 뒷모습은 뚜껑이 닫혀 있어 앞(열림)과 다름 — 대표 확인 때 함께 물음. 맨 아래 줄 1px 차이(자판기·오락기·책장·주크박스)는 앱에서 뜨거나 묻히지 않음.
+  - 리더 손질: 소파 뒤 떨어진 회색 점 3개 지움 → 최종본 `back71/final/`(이디자 파일은 그대로).
+  - 앱 확인: HEAD worktree에 final 10장 넣고 미리보기 5401, `tools/redraw/shot71.mjs <port> <tag> <이름,…>`(한 번에 4종, 5종이면 마지막이 방 밖이라 안 그려짐)로 Lv.8에 앞(r0)·뒤(r2) 진열. 10종 모두 제자리·오류 없음. 비교 `back71/compare-app-batch1.png`. **앱에는 아직 안 넣음 — 대표 확인 대기.**
