@@ -316,7 +316,7 @@ function ClearDialog() {
   const row = 'flex flex-col gap-0.5 rounded-(--r-in) bg-(--surface-2) p-3'
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && close()}>
-      <DialogContent>
+      <DialogContent isConfirm>
         <DialogHeader>
           <DialogTitle>{scope === 'floor' ? t('v3office.clear.titleFloor', { floor: viewFloor }) : t('v3office.clear.titleAll')}</DialogTitle>
           <DialogDescription>{t('v3office.clear.desc', { n: count })}</DialogDescription>

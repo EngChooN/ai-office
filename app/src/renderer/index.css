@@ -1219,6 +1219,58 @@ html[data-input='key'] [data-slot='segmented'] > button:focus-visible { outline:
 @utility panel-opaque { --panel-bg: var(--surface); --panel-solid: var(--surface); --panel-blur: none; }
 @utility panel-glass { --panel-bg: var(--glass-bg-panel); --panel-solid: var(--glass-solid); --panel-blur: blur(24px) saturate(1.8); }
 
+/* ===== ⑤ 모달 리퀴드 글래스 A안(80절, 12-09 대표 결정 — 애플 알림창 사진 그대로) =====
+   창(ui/dialog DialogContent)만: 판 .82(어둠 .80, 밝은 큰 작업 창은 .94 — 아래) + 빛 받은 얇은 테두리, 모서리 34 superellipse. 폰 긴 시트(data-tall)·전체 화면 판은 45절 ④ 그대로.
+   버튼 줄은 흰 띠·윗줄 없이 판 위에 바로 — DialogFooter는 내용이 밑으로 지나갈 때만(data-more) 판 색 띠(ui/dialog).
+   확인 창(data-dlg-confirm)은 버튼을 판 폭 알약으로 세로로 쌓는다(주 버튼 위, 높이 50·글자 16, 보조는 회색 채움 + 검은/흰 글자).
+   폰 짧은 창(data-float)은 아래에 붙지 않고 사방 14 띄운 떠 있는 판(손잡이 숨김). 게임 테마는 판·모서리·버튼 그대로(game-theme.css) */
+/* 판 .82는 확인 창(data-dlg-confirm, 버튼이 회색 채움 + 검은 글자)만. 큰 작업 창은 회색 단추 위 파란 글자(다시 요청 등)가 .82에서 4.03(12-09 측정, .92도 4.43)이라
+   밝은 화면만 원래 판 .94(4.51 이상) — 어두운 화면은 .80에서도 6.0 이상이라 같은 값 */
+:root {
+  --glass-bg-dialog: rgba(255,255,255,.82);
+  --glass-bg-dialog-work: rgba(255,255,255,.94);
+  --dlg-rim: inset 0 0 0 1px rgba(255,255,255,.75), 0 0 0 .5px rgba(0,0,0,.08), 0 24px 60px rgba(0,0,0,.22);
+  --r-dialog: 34px;
+  --dlg-btn2-bg: rgba(120,120,128,.16);
+  --dlg-btn2-bg-hover: rgba(120,120,128,.24);
+  --dlg-btn2-text: #1c1c1e;
+}
+[data-mode='dark'] {
+  --glass-bg-dialog: rgba(30,32,38,.80);
+  --glass-bg-dialog-work: var(--glass-bg-dialog);
+  --dlg-rim: inset 0 0 0 1px rgba(255,255,255,.16), 0 0 0 .5px rgba(0,0,0,.5), 0 24px 60px rgba(0,0,0,.45);
+  --dlg-btn2-bg: rgba(120,120,128,.36);
+  --dlg-btn2-bg-hover: rgba(120,120,128,.46);
+  --dlg-btn2-text: #fff;
+}
+@layer components {
+  /* --panel-bg는 .glass-panel이 var(--glass-bg-panel)로 정하니 창에서만 그 값을 바꾼다 — data-tall(--glass-bg-tall)·panel-opaque·투명도 줄이기(--panel-solid)는 그대로 이긴다 */
+  .glass-panel[data-slot='dialog'] { --glass-bg-panel: var(--glass-bg-dialog-work); box-shadow: var(--shadow-win); }
+  .glass-panel[data-slot='dialog'][data-dlg-confirm] { --glass-bg-panel: var(--glass-bg-dialog); }
+  .glass-panel[data-slot='dialog']:not([data-tall]) { box-shadow: var(--dlg-rim); }
+}
+@supports (corner-shape: superellipse(1.5)) {
+  [data-slot='dialog']:not([data-tall]) { corner-shape: superellipse(1.5); }
+}
+/* 확인 창 버튼: 판 폭 세로 알약 (주 버튼이 DOM 끝이라 column-reverse로 위로). 끈 버튼은 원래 끈 모양 */
+:root:not([data-skin='game']) [data-dlg-confirm] [data-dlg-actions] { flex-direction: column-reverse; align-items: stretch; gap: 10px; }
+:root:not([data-skin='game']) [data-dlg-confirm] [data-dlg-actions] > :not(button) { display: none; }
+:root:not([data-skin='game']) [data-dlg-confirm] [data-dlg-actions] > button { width: 100%; height: auto; min-height: 50px; font-size: 16px; }
+:root:not([data-skin='game']) [data-dlg-confirm] [data-dlg-actions] > button:is([data-variant='secondary'], [data-variant='outline'], [data-variant='ghost']):not(:disabled) { background: var(--dlg-btn2-bg); color: var(--dlg-btn2-text); }
+:root:not([data-skin='game']) [data-dlg-confirm] [data-dlg-actions] > button:is([data-variant='secondary'], [data-variant='outline'], [data-variant='ghost']):not(:disabled):hover { background: var(--dlg-btn2-bg-hover); }
+/* 폰 짧은 창: 떠 있는 판. 키보드가 열리면 그 위(--ime), 아니면 홈 막대(안전 영역) 위 14 */
+html[data-layout='phone']:not([data-skin='game']) .mo-dialog[data-float]:not([data-tall]) {
+  left: max(14px, env(safe-area-inset-left));
+  right: max(14px, env(safe-area-inset-right));
+  bottom: calc(max(var(--ime, 0px), env(safe-area-inset-bottom)) + 14px);
+  width: auto;
+  max-height: calc(92dvh - max(var(--ime, 0px), env(safe-area-inset-bottom)) - 28px);
+  border-radius: var(--r-dialog);
+  padding-top: 24px;
+  --dlg-pb: 1.5rem;
+}
+html[data-layout='phone']:not([data-skin='game']) .mo-dialog[data-float]:not([data-tall]) > [data-grabber] { display: none; }
+
 /* ===== 선택칸·스위치 유리 (12-06 대표 지시, 25절 예외: 설정 카드 안에서도 유리) =====
    선택칸(ui/select .glass-select) = 입력칸과 같은 B안 유리 알약 + 꺾쇠. 펼친 목록은 OS 기본.
    스위치(ui/switch .lg-switch) = 꺼짐은 안으로 들어간 유리 홈, 켜짐은 파란 유리 채움. 손잡이(.lg-knob)는 흰 유리 광택,

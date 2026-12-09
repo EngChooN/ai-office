@@ -954,7 +954,7 @@ function EndProjectButton({ lab, onEnded }: { lab: Lab; onEnded: (id: string) =>
         {t('orgCard.menu.endProject')}
       </Button>
       <Dialog open={isOpen} onOpenChange={setIsOpen}>
-        <DialogContent>
+        <DialogContent isConfirm>
           <DialogHeader>
             <DialogTitle>{t('v3org.end.title', { name: lab.name })}</DialogTitle>
             <DialogDescription>{t('v3org.end.desc')}</DialogDescription>

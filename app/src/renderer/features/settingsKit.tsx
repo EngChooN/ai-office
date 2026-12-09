@@ -319,7 +319,7 @@ function ConfirmHost() {
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && close(false)}>
       {req && (
-        <DialogContent>
+        <DialogContent isConfirm>
           <DialogHeader>
             <DialogTitle>{req.title}</DialogTitle>
             {req.desc && <DialogDescription>{req.desc}</DialogDescription>}

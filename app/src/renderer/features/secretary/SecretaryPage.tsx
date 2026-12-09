@@ -201,7 +201,7 @@ export function SecretaryPage() {
         </aside>
       </div>
       <Dialog open={isClearOpen} onOpenChange={setIsClearOpen}>
-        <DialogContent>
+        <DialogContent isConfirm>
           <DialogHeader>
             <DialogTitle>{t('v2sec.clear.title')}</DialogTitle>
             <DialogDescription>{t('secretary.clearConfirm')}</DialogDescription>

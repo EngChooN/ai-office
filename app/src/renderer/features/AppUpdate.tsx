@@ -162,7 +162,7 @@ export function InstallConfirm({ version, open, onOpenChange }: { version: strin
   const isRemoteOn = useIsRemoteOn(open)
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
+      <DialogContent isConfirm>
         <DialogHeader>
           <DialogTitle>{t('v3upd.confirm.title')}</DialogTitle>
           <DialogDescription>{t('v3upd.confirm.desc', { version })}</DialogDescription>

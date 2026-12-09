@@ -63,6 +63,9 @@ export function WorkDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         isPhoneCloseHidden={isPhoneCloseHidden}
+        // 확인 창(짧은 글 + 버튼 1~3개, 세로 버튼)은 판 폭 세로 알약 (80절 A안). size='confirm'이어도 isVertical 없는 창은 폼이 커서 배치 유지
+        isConfirm={size === 'confirm' && isVertical}
+        isFloatOff={isFull}
         className={cn(
           'flex flex-col gap-0 overflow-hidden p-0 phone:px-0 phone:pt-0 phone:pb-0 phone:pr-0 phone:pl-0',
           size === 'wide' && 'max-w-[min(800px,calc(100vw-32px))]',
@@ -88,10 +91,13 @@ export function WorkDialog({
           )}
         </div>
         {(left || actions) && (
+          // 본문은 위 칸에서 따로 스크롤해 버튼 밑으로 지나가지 않는다 → 띠·윗줄 없이 판 위에 바로 (80절 A안)
           <div
+            data-dlg-actions
             className={cn(
-              'flex shrink-0 flex-wrap items-center gap-2 border-t border-(--line) bg-(--surface) px-6 py-4 phone:px-4 phone:pt-2 phone:pb-[max(1rem,env(safe-area-inset-bottom))] phone:[&_button]:flex-auto',
+              'flex shrink-0 flex-wrap items-center gap-2 px-6 py-4 phone:px-4 phone:pt-2 phone:pb-[max(1rem,env(safe-area-inset-bottom))] phone:[&_button]:flex-auto',
               isVertical && 'phone:flex-col phone:items-stretch',
+              size === 'confirm' && isVertical && 'px-6 pt-2 pb-6 phone:px-6 phone:pt-2 phone:pb-[max(1.5rem,env(safe-area-inset-bottom))]',
             )}
           >
             {left}

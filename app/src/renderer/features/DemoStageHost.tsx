@@ -167,7 +167,7 @@ function DemoDayOpenDialog() {
   const isEmpty = preview?.state === 'empty'
   return (
     <Dialog open={isOpen} onOpenChange={(o) => !o && close()}>
-      <DialogContent className="max-w-[min(480px,calc(100vw-32px))]">
+      <DialogContent isConfirm className="max-w-[min(480px,calc(100vw-32px))]">
         {isEmpty ? (
           <>
             <DialogHeader>

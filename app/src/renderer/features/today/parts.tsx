@@ -560,7 +560,7 @@ export function ConfirmButton({
         {label}
       </Button>
       <Dialog open={isOpen} onOpenChange={setIsOpen}>
-        <DialogContent>
+        <DialogContent isConfirm>
           <DialogHeader>
             <DialogTitle>{title}</DialogTitle>
             {desc && <DialogDescription>{desc}</DialogDescription>}

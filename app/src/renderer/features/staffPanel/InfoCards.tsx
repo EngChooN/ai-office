@@ -107,7 +107,7 @@ function EngineSelect({ staff }: { staff: Staff }) {
       {isBusy && <span className="text-muted-foreground text-xs phone:text-base">{t('staffPanel.engine.busyHint')}</span>}
       {note && <span className="text-muted-foreground text-xs phone:text-base">{note}</span>}
       <Dialog open={isPendingOpen} onOpenChange={(v) => !v && setPending(null)}>
-        <DialogContent>
+        <DialogContent isConfirm>
           <DialogHeader>
             <DialogTitle>{t('v3tools.engine.title')}</DialogTitle>
             <DialogDescription>{shownPending && t('v3tools.engine.desc', { name: staff.name, from: ENGINE_NAME[staff.provider], to: ENGINE_NAME[shownPending] })}</DialogDescription>

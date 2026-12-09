@@ -463,7 +463,7 @@ function Conversation({ staff: s }: { staff: Staff }) {
         </div>
       </div>
       <Dialog open={isDeleteOpen} onOpenChange={(open) => !isDeleting && setIsDeleteOpen(open)}>
-        <DialogContent>
+        <DialogContent isConfirm>
           <DialogHeader>
             <DialogTitle>{t('quick.delete')}</DialogTitle>
             <DialogDescription className="whitespace-pre-line">{t('quick.confirmDelete', { title })}</DialogDescription>

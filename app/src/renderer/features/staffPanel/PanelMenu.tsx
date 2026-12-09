@@ -208,7 +208,7 @@ function RetireDialog({ staff, isOpen, onClose }: { staff: Staff; isOpen: boolea
   }
   return (
     <Dialog open={isOpen} onOpenChange={(v) => !v && onClose()}>
-      <DialogContent
+      <DialogContent isConfirm
         onOpenAutoFocus={(e) => {
           e.preventDefault()
           cancelRef.current?.focus()

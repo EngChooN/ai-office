@@ -107,6 +107,11 @@
   --r-menu: 0px;
   --r-menu-item: 0px;
   --r-pill: 0px;
+  /* 창은 모달 글래스 A안(index.css ⑤) 대신 원래 판·그림자 그대로 */
+  --r-dialog: 0px;
+  --glass-bg-dialog: var(--surface);
+  --glass-bg-dialog-work: var(--surface);
+  --dlg-rim: var(--shadow-win);
 }
 
 /* ── 색: 야근 밤(어둡게) ── */

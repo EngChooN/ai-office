@@ -35,7 +35,7 @@ function DeleteGroupDialog({ room, open, onOpenChange }: { room: GroupRoom; open
   }
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md">
+      <DialogContent isConfirm className="max-w-md">
         <DialogHeader>
           <DialogTitle>{t('talk.room.deleteTitle')}</DialogTitle>
           <DialogDescription>{t('chat.group.confirmDelete', { name: room.name })}</DialogDescription>

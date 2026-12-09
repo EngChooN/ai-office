@@ -122,6 +122,7 @@ export function TidyConfirm({ kind, ids, onClose, onDone }: { kind: TidyKind | n
   return (
     <Dialog open={!!kind && n > 0} onOpenChange={(o) => !o && onClose()}>
       <DialogContent
+        isFloatOff
         className={cn(
           'mo-alert gap-0 rounded-[30px] px-[18px] pt-5 pb-3.5 [--dlg-pb:14px] [--dlg-px:18px] max-w-[min(300px,calc(100vw-32px))] [&>button:last-child]:hidden',
           // 폰: 아래 시트 대신 가운데 작은 창 (손잡이 없음)

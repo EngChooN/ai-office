@@ -1336,3 +1336,10 @@ nearestRecordDay(dateMs: number, direction?: 'before' | 'after'): Promise<number
   - C안 더 투명하게: A안 + 판 .62·흐림 40. 밝은 화면에서 폰 아래 메뉴가 버튼 뒤로 비침.
 - 글자 대비(4.5 이상)는 구현 때 정리드가 실제 값으로 다시 잼.
 - **대표 결정(12-09 결재함 질문)**: A안(사진 그대로). 구현은 정리드(계획 2/3단계).
+- **구현(12-09 정리드)**: `index.css` ⑤ 모달 리퀴드 글래스 + `ui/dialog.tsx`·`work/WorkDialog.tsx`.
+  - 판: 확인 창 .82(어둠 .80)·빛 테두리·모서리 34 superellipse(미지원이면 border-radius만). **큰 작업 창은 밝은 화면만 .94** — 회색 단추 위 파란 글자(다시 요청)가 .82에서 4.03, .92에서 4.43이라(측정), .94에서 4.51. 어두운 화면은 .80에서 6.0 이상이라 같은 값.
+  - 버튼 줄 흰 띠·윗줄 없앰. `WorkDialog`는 본문이 따로 스크롤해 띠가 필요 없고, `DialogFooter`는 내용이 밑으로 지나갈 때만(창 `data-more`) `--panel-bg` 띠.
+  - 확인 창(`data-dlg-confirm`): `WorkDialog size='confirm' && isVertical` 13곳 + `DialogContent isConfirm` 11곳(askConfirm·ConfirmButton·설치 확인·단체방 지우기·프로젝트 끝내기·빠른 대화 지우기·비서 대화 지우기·엔진 바꾸기·직원 내보내기·가구 치우기·시연 열기). 버튼 판 폭 세로 알약(주 버튼 위, 50·16), 보조 회색 채움 .16/.36 + #1c1c1e/흰 글자. `size='confirm'`이어도 isVertical 없는 4곳(지식 쓰기·가르치기·도구 추가·되돌리기)은 폼이라 배치 유지.
+  - 폰 짧은 창(`data-float`): 사방 14 떠 있는 판, 손잡이 숨김, 키보드(--ime)·안전 영역 위. data-tall·전체 화면(`isFull`)·작은 경고창(tidy `mo-alert`, `isFloatOff`)·게임 테마는 그대로.
+  - 첫 버튼 초점 테두리: 마우스로 연 창은 안 보이고 키보드로 열 때만 보임. 앱이 스스로 띄운 창(연결 변경 안내 등)은 사용자 입력 전이라 보임 — 보고만 함(안 고침).
+
