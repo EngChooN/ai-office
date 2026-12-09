@@ -26,6 +26,9 @@ import { currentSend, planRequestKey, questionRequestKey, runRequestKey, sendRes
 import { impactShortItems, useDeviceName } from '../staffPanel/parts'
 import { Adv, ClampQuote, ConfirmButton, DetailFrame, DoneBox, DSec, FailBox, FileLine, fmtDur, fmtWhen, hhmm, ImpactLine, ImpactTable, Quote, StatusBadge, Timeline, type TimelineItem, type Tone } from './parts'
 import { openWorkCard } from '@/features/work/workUi'
+import { useQueuedIds } from '@/features/work/parts'
+import { isTurnWaiting } from '@/features/work/boardModel'
+import { workStateOf } from '@shared/workWait'
 import { openResult } from '@/features/results/useResults'
 import { doingOf } from '../chatRoomHooks'
 import { ErrorDetail } from '../ErrorDetail'
@@ -1280,6 +1283,10 @@ export function RecordDetail({ r, ctx, isPhoneOpen, onBack, crumb }: { r: Approv
   const staff = ctx.staffById.get(r.staffId) ?? null
   const task = r.taskId ? ctx.tasks.find((x) => x.id === r.taskId) : undefined
   const isTaskQuit = task ? isQuitTask(task) : false
+  // 업무 지금 상태: 업무 보드·업무 창과 같은 조건 — 담당 대기열에 줄 선 카드는 '진행 중' 대신 '순서 기다림'
+  const queued = useQueuedIds()
+  const taskState = task ? workStateOf(task) : undefined
+  const isWaitTurn = !!task && taskState === 'working' && isTurnWaiting(task, queued)
   const title = recordTitle(r)
   const isOk = r.result === 'approved' || r.result === 'answered'
   const raw = maskSecrets(trOr(r.summaryI18n, r.summary))
@@ -1327,7 +1334,7 @@ export function RecordDetail({ r, ctx, isPhoneOpen, onBack, crumb }: { r: Approv
           items={[
             ...(r.requestedAt ? [{ at: r.requestedAt, text: t('pending.hist.requested') }] : []),
             { at: r.decidedAt, text: `${t(RESULT_BADGE[r.result].label)}${r.actor === 'auto' || r.actor === 'rule' ? ` (${t('pending.actor.auto')})` : ''}`, tone: 'now' as const },
-            ...(task ? [{ at: Math.max(task.updatedAt, r.decidedAt), text: t('pending.hist.taskNow', { title: task.title, state: isTaskQuit ? t('common.quit') : t(STATE_TEXT[task.work?.state ?? (task.status === 'done' ? 'done' : task.status === 'review' ? 'review' : task.status === 'doing' ? 'working' : 'queued')]) }), tone: task.status === 'doing' ? ('cur' as const) : undefined }] : []),
+            ...(task ? [{ at: Math.max(task.updatedAt, r.decidedAt), text: t('pending.hist.taskNow', { title: task.title, state: isTaskQuit ? t('common.quit') : isWaitTurn ? t('wk.badge.waitTurn') : t(STATE_TEXT[taskState!]) }), tone: task.status === 'doing' && !isWaitTurn ? ('cur' as const) : undefined }] : []),
           ]}
         />
       </DSec>
