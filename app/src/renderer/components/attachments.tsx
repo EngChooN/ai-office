@@ -30,11 +30,7 @@ export function useDraftAttachments(key?: string, onTooBig?: (files: File[]) => 
   /** 보내기에 실패했을 때 비웠던 파일을 되돌린다 (그새 새로 붙인 게 있으면 그대로) */
   const restore = (list: File[]) => setFiles((prev) => keepNewer(prev, list))
   /** 보낼 때 호출: 파일을 main에 넘겨 저장하고 첨부 정보를 받는다. list를 주면 그 파일만 (보낼 때 떼어 둔 것 — 그새 붙인 새 파일과 섞이지 않게) */
-  const upload = async (list: File[] = files): Promise<Attachment[]> => {
-    if (list.length === 0) return []
-    const payload = await Promise.all(list.map(async (f) => ({ name: f.name || `${t('attach.pastedImage')}.${f.type.split('/')[1] ?? 'png'}`, mime: f.type, data: await f.arrayBuffer() })))
-    return window.office.saveAttachments(payload)
-  }
+  const upload = (list: File[] = files) => uploadFiles(list)
   const bind = {
     onPaste: (e: ClipboardEvent) => {
       if (e.clipboardData.files.length) {
@@ -52,6 +48,13 @@ export function useDraftAttachments(key?: string, onTooBig?: (files: File[]) => 
     },
   }
   return { files, add, remove, clear, restore, upload, bind }
+}
+
+/** 파일을 main에 넘겨 앱 첨부 폴더에 저장하고 첨부 정보를 받는다 (붙여넣은 그림처럼 이름이 없으면 '붙여넣은 이미지.png') */
+export async function uploadFiles(list: File[]): Promise<Attachment[]> {
+  if (list.length === 0) return []
+  const payload = await Promise.all(list.map(async (f) => ({ name: f.name || `${t('attach.pastedImage')}.${f.type.split('/')[1] ?? 'png'}`, mime: f.type, data: await f.arrayBuffer() })))
+  return window.office.saveAttachments(payload)
 }
 
 /**

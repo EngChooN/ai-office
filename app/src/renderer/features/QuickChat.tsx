@@ -1,5 +1,6 @@
 import { useMemo, useState, type KeyboardEvent } from 'react'
-import { CheckIcon, FolderIcon, PlusIcon, RotateCcwIcon, XIcon } from 'lucide-react'
+import { CheckIcon, FolderIcon, PaperclipIcon, PlusIcon, RotateCcwIcon, XIcon } from 'lucide-react'
+import { AttachButton, DraftAttachments, uploadFiles, useDraftAttachments } from '@/components/attachments'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -113,12 +114,14 @@ export function openQuickStart(question = '', provider: AiProvider | null = null
   useOffice.getState().setQuickStartOpen(true)
 }
 
-/** 빠른 대화 시작: 만들고 → (쓸 AI 종류) → (첫 질문을 보낸다). 실패하면 오류를 던진다 */
-export async function startQuick(input: { provider: AiProvider; cwd: string; approvalMode: ApprovalMode; model: ModelChoice; question: string }) {
+/** 빠른 대화 시작: (붙인 파일 저장) → 만들고 → (쓸 AI 종류) → (첫 질문·파일을 보낸다). 실패하면 오류를 던진다.
+ *  파일은 대화를 만들기 전에 저장한다 — 저장이 실패하면 빈 대화가 남지 않게 */
+export async function startQuick(input: { provider: AiProvider; cwd: string; approvalMode: ApprovalMode; model: ModelChoice; question: string; files?: File[] }) {
+  const attachments = input.files?.length ? await uploadFiles(input.files) : []
   const s = await window.office.startQuickChat({ provider: input.provider, ...(input.cwd ? { cwd: input.cwd } : {}), approvalMode: input.approvalMode, model: input.model })
   const room = quickRoomId(s.id)
   useOffice.getState().openChatRoom(room)
-  if (input.question.trim()) await window.office.sendChat(input.question.trim(), [], room, 'wait')
+  if (input.question.trim() || attachments.length) await window.office.sendChat(input.question.trim(), attachments, room, 'wait')
   return s
 }
 
@@ -142,6 +145,7 @@ function StartForm({ onClose }: { onClose: () => void }) {
   const { status, isChecking, check } = useProviders(true)
   const [provider, setProvider] = useState<AiProvider>(() => presetProvider ?? 'claude')
   const [question, setQuestion] = useState(() => presetQuestion)
+  const files = useDraftAttachments()
   const [cwd, setCwd] = useState('')
   const [approval, setApproval] = useState<ApprovalMode>(defaultApproval)
   const [models, setModels] = useState<Record<AiProvider, ModelChoice>>({ claude: 'default', codex: 'default' })
@@ -156,7 +160,7 @@ function StartForm({ onClose }: { onClose: () => void }) {
     setIsStarting(true)
     setError('')
     try {
-      await startQuick({ provider, cwd, approvalMode: approval, model, question })
+      await startQuick({ provider, cwd, approvalMode: approval, model, question, files: files.files })
       presetQuestion = ''
       presetProvider = null
       onClose()
@@ -244,8 +248,16 @@ function StartForm({ onClose }: { onClose: () => void }) {
         </div>
         <label className="flex flex-col gap-1.5">
           <span className="text-muted-foreground text-xs font-semibold max-md:text-sm">{t('talk.quick.question')}</span>
-          <Textarea value={question} onChange={(e) => setQuestion(e.target.value)} rows={2} placeholder={t('talk.quick.questionPh')} className="max-h-40 min-h-12 resize-none" />
+          <Textarea value={question} onChange={(e) => setQuestion(e.target.value)} {...files.bind} rows={2} placeholder={t('talk.quick.questionPh')} className="max-h-40 min-h-12 resize-none" />
         </label>
+        {/* 첫 질문에 파일 붙이기 (클립 버튼·붙여넣기·끌어다 놓기) — 칸 밖에 둬서 label 누르기와 겹치지 않게 */}
+        <div className="-mt-2 flex min-w-0 flex-col gap-2">
+          <DraftAttachments files={files.files} onRemove={files.remove} />
+          <AttachButton onPick={files.add} className="text-muted-foreground hover:text-foreground inline-flex min-h-8 w-fit items-center gap-1.5 rounded-full text-xs font-semibold max-md:min-h-11 max-md:text-sm">
+            <PaperclipIcon aria-hidden className="size-4" />
+            {t('attach.attach')}
+          </AttachButton>
+        </div>
         <Adv label={t('talk.quick.detail')} note={note}>
           <label className="flex flex-col gap-1">
             <span className="text-sm font-semibold">{t('talk.quick.model')}</span>

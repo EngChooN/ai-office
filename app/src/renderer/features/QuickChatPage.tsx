@@ -229,6 +229,7 @@ function StartPanel() {
   const defaultApproval = useOffice((s) => s.settings.quickApproval ?? 'ask')
   const [provider, setProvider] = useState<AiProvider>('claude')
   const [text, setText] = useState('')
+  const files = useDraftAttachments()
   const [isBusy, setIsBusy] = useState(false)
   const [error, setError] = useState<{ engine: AiProvider; reason: string } | null>(null)
   const { status } = useProviders(true)
@@ -238,15 +239,16 @@ function StartPanel() {
     showToast({ kind: 'err', title: t('talk.quick.startFailToast'), desc: t('talk.quick.startFailToastDesc'), actions: [{ label: t('talk.quick.retry'), onClick: () => void start(question, p) }] })
   }
   const start = async (question = text, p = provider) => {
-    if (!question.trim()) return
+    if (!question.trim() && files.files.length === 0) return
     setIsBusy(true)
     setError(null)
     try {
       // 로그인 안 된 AI는 대화를 만들지 않고 이유를 보여 준다 (다시 시도 때는 로그인 상태를 다시 본다)
       const latest = error ? await window.office.providerStatus().catch(() => status) : status
       if (latest && latest[p].state !== 'ready') return fail(p, t('quick.needLoginReason', { engine: engineName(p) }), question)
-      await startQuick({ provider: p, cwd: '', approvalMode: defaultApproval, model: 'default', question })
+      await startQuick({ provider: p, cwd: '', approvalMode: defaultApproval, model: 'default', question, files: files.files })
       setText('')
+      files.clear()
     } catch (e) {
       fail(p, ipcErrorText(e, t('quick.start.failed')), question)
     } finally {
@@ -304,17 +306,24 @@ function StartPanel() {
           </div>
         </>
       )}
-      <div className="bg-fill flex min-h-12 items-end gap-2 rounded-[24px] py-1 pr-1 pl-4">
+      {files.files.length > 0 && <DraftAttachments files={files.files} onRemove={files.remove} />}
+      <div className="bg-fill flex min-h-12 items-end gap-2 rounded-[24px] p-1">
+        {/* ＋ 파일 붙이기 (대화 안 입력 줄의 ＋와 같다) */}
+        <AttachButton onPick={files.add} className="text-primary hover:bg-fill-hover inline-flex size-10 shrink-0 items-center justify-center rounded-full">
+          <span className="sr-only">{t('talk.plus.attach')}</span>
+          <PlusIcon aria-hidden className="size-5" />
+        </AttachButton>
         <textarea
           value={text}
           onChange={(e) => setText(e.target.value)}
           onKeyDown={(e) => handleComposerKey(e, () => void start(), setText)}
+          {...files.bind}
           rows={1}
           {...keyHintProps(t('talk.quick.askPh', { engine: engineName(provider) }))}
           aria-label={t('talk.quick.askPh', { engine: engineName(provider) })}
           className="field-sizing-content placeholder:text-muted-foreground placeholder:truncate max-h-32 min-h-10 flex-1 resize-none bg-transparent py-2 text-sm outline-none max-md:text-base"
         />
-        <Button disabled={!text.trim() || isBusy} onClick={() => void start()} className="shrink-0">
+        <Button disabled={(!text.trim() && files.files.length === 0) || isBusy} onClick={() => void start()} className="shrink-0">
           <SendIcon />
           {isBusy ? t('approval.processing') : t('quick.send')}
         </Button>
