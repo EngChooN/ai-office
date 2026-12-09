@@ -199,6 +199,11 @@ function ToolButtons({ isCompact = false }: { isCompact?: boolean }) {
       <Button className={cls} disabled={hold ? !hold.ok : false} onClick={() => (hold ? d?.confirm() : d?.select(null))}>
         <CheckIcon /> {t('v3office.tool.place')}
       </Button>
+      {isCompact && (
+        <Button variant="ghost" className={cls} onClick={() => (hold ? d?.cancel() : d?.select(null))}>
+          <XIcon /> {t('common.cancel')}
+        </Button>
+      )}
       {canAgain && (
         <Button variant="secondary" className={cls} disabled={!hold.ok} onClick={() => d?.confirm(true)}>
           <PlusIcon /> {t('drawer.another')}

@@ -24,7 +24,7 @@ import { useProviders } from './ProviderCards'
 import { useChatView } from './chatView'
 import { useNow } from './status'
 import { useDecide } from './useDecide'
-import { FailBox, hhmm, keyHintProps, LoadingNote, MoreLink, Pane, QuickIcon, Sk, TalkTabs } from './talkKit'
+import { ComposerHintLine, FailBox, hhmm, keyHintProps, LoadingNote, MoreLink, Pane, QuickIcon, Sk, TalkTabs } from './talkKit'
 
 // 빠른 대화 = 임시 직원과 1:1 (시안 report/a/quickchat.js). '대화' 안 두 번째 탭 — 왼쪽 목록 맨 위 TalkTabs로 단체방과 오간다.
 // 폰: 목록 1칸(대화는 뒤로='빠른 대화' 전체 화면) · 태블릿: 목록 42% + 대화 · PC: 목록 320 + 대화 · 넓은 PC: + 오른쪽 240 '빠른 대화는'·'이 대화'
@@ -319,6 +319,7 @@ function StartPanel() {
           {isBusy ? t('approval.processing') : t('quick.send')}
         </Button>
       </div>
+      <ComposerHintLine />
     </Pane>
   )
 }

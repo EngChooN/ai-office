@@ -142,13 +142,13 @@ export function TutorialGuide() {
     if (step && tutorialView) void window.office.tutorialAct({ type: 'view', view: tutorialView })
   }, [step, tutorialView])
 
-  // 단계에 들어올 때 보여 줄 화면: 사무실(P1·팀원 작업) · 단체방(지시 — 문장을 미리 채움 · 결과 보고). 회의 시작 단계는 주제·참석자를 미리 채운다
+  // 단계에 들어올 때 보여 줄 화면: 사무실(팀원 작업 — 연습 첫 단계는 오늘의 업무에 머문다) · 단체방(지시 — 문장을 미리 채움 · 결과 보고). 회의 시작 단계는 주제·참석자를 미리 채운다
   const cast = running ? tut.cast : null
   const chatRoom = running ? tut.chatRoom : null
   useEffect(() => {
     if (!step) return
     const s = useOffice.getState()
-    if (step === 'p1' || step === 'a5wait') s.setView('map')
+    if (step === 'a5wait') s.setView('map')
     if (step === 'p2' && cast) {
       s.openChatRoom(null)
       s.setChatDraft(t('tutorial.task.p2.message', { lead: s.staff.find((x) => x.id === cast.leadId)?.name ?? '' }))

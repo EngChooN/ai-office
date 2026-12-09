@@ -52,6 +52,7 @@ export function Onboarding() {
   const isLoaded = useOffice((s) => s.isLoaded)
   const tut = useOffice((s) => s.tutorial)
   const isWorkMode = useWorkMode()
+  const [isMapAnswered, setIsMapAnswered] = useState(false)
   const [step, setStepState] = useState<Step>(keptStep)
   const setStep = useCallback((next: Step) => {
     keptStep = next
@@ -142,7 +143,7 @@ export function Onboarding() {
   // 나중에 하기: 다시 보는 곳을 알려 준다
   const handleLater = () => {
     finish()
-    useOffice.getState().setView('map')
+    useOffice.getState().setView('today')
     showToast(t('guideHint.replayToast'))
   }
   const handleHire = () => {
@@ -164,7 +165,7 @@ export function Onboarding() {
   const startPractice = (scenario: 'task' | 'meeting') => {
     setStep('practice')
     practiceStartedAt = Date.now()
-    useOffice.getState().setView('map')
+    useOffice.getState().setView('today')
     void window.office.tutorialStart(scenario)
   }
   const later = (
@@ -250,6 +251,30 @@ export function Onboarding() {
       <div className="rounded-(--r-card) bg-(--sel) p-4">
         <b className="block text-base leading-6 text-(--primary-press) dark:text-primary">{t('v3onb.done.nextTitle')}</b>
         <p className="phone:text-base mt-1 text-[13px] leading-5">{t('v3onb.done.nextDesc')}</p>
+      </div>
+      <div className="flex flex-col gap-2 rounded-(--r-card) bg-(--surface-2) p-4">
+        <b className="block text-base leading-6">{t('v3onb.map.title')}</b>
+        <p className="text-muted-foreground phone:text-base m-0 text-[13px] leading-5">{t('v3onb.map.desc')}</p>
+        <div className="flex flex-wrap gap-2">
+          <Button
+            variant={isMapAnswered && !isWorkMode ? 'default' : 'outline'}
+            onClick={() => {
+              setIsMapAnswered(true)
+              void window.office.updateSettings({ isWorkMode: false })
+            }}
+          >
+            {t('v3onb.map.yes')}
+          </Button>
+          <Button
+            variant={isMapAnswered && isWorkMode ? 'default' : 'outline'}
+            onClick={() => {
+              setIsMapAnswered(true)
+              void window.office.updateSettings({ isWorkMode: true })
+            }}
+          >
+            {t('v3onb.map.no')}
+          </Button>
+        </div>
       </div>
       {(reward > 0 && !isWorkMode) || took !== null ? (
         <dl className="grid grid-cols-2 gap-2">

@@ -249,6 +249,17 @@ export function TodayPage() {
                   <CheckIcon className="size-4" aria-hidden /> {query || chip !== 'all' || owner ? t('today.noMatch') : t('today.noPending')}
                 </PaneNote>
               )}
+              {!(items.length > 0) && !query && chip === 'all' && !owner && tab === 'today' && !isPractice && (
+                <div className="flex flex-col gap-3 border-t border-(--line) p-4">
+                  <div className="text-base font-semibold">{t('today.again.title')}</div>
+                  <div>
+                    <Button size="lg" onClick={() => openNewTask()}>
+                      <PlusIcon /> {t('shell.newTask')}
+                    </Button>
+                  </div>
+                  <TryTask staff={staff} title="" />
+                </div>
+              )}
               {isFolded && (
                 <div className="border-t border-(--line) px-4">
                   <MoreLink onClick={() => setIsAllShown(true)}>{t('today.showAll', { n: shownItems.length - PEND_SHOWN })}</MoreLink>
@@ -527,8 +538,8 @@ function useRecentResults(): GalleryEntry[] {
   return list
 }
 
-/** 비었을 때: 큰 안내 + '첫 일 맡기기'(예시 칩 → 입력칸, 받을 직원 고르기). 직원이 없으면 '첫 직원 데려오기' */
-function EmptyToday({ staff }: { staff: Staff[] }) {
+/** '일 맡기기' 칸(예시 칩 → 입력칸, 받을 직원 고르기). 직원이 없으면 '첫 직원 데려오기'. 빈 화면 두 곳(처음·처리 대기 없음)에서 쓴다 */
+function TryTask({ staff, title = t('today.try.title') }: { staff: Staff[]; title?: string }) {
   const real = staff.filter((s) => s.kind === 'hired' && countsAsStaff(s))
   const [text, setText] = useState('')
   const [assignee, setAssignee] = useState(() => (real.find((s) => s.status === 'idle') ?? real[0])?.id ?? '')
@@ -550,12 +561,8 @@ function EmptyToday({ staff }: { staff: Staff[] }) {
     }
   }
   return (
-    <SplitLayout
-      list={
         <>
-          <EmptyCard face={<Face staff={real[0]} size={48} />} title={t('today.empty.title')} desc={t('today.empty.desc')} />
-          <Pane pad className="flex flex-col gap-2.5">
-            <h3 className="m-0 text-base leading-6 font-semibold">{t('today.try.title')}</h3>
+            {title && <h3 className="m-0 text-base leading-6 font-semibold">{title}</h3>}
             {real.length === 0 ? (
               <>
                 <p className="text-muted-foreground phone:text-base m-0 text-sm">{t('today.try.noStaff')}</p>
@@ -604,6 +611,19 @@ function EmptyToday({ staff }: { staff: Staff[] }) {
                 )}
               </>
             )}
+    </>
+  )
+}
+
+/** 비었을 때: 큰 안내 + '첫 일 맡기기' */
+function EmptyToday({ staff }: { staff: Staff[] }) {
+  return (
+    <SplitLayout
+      list={
+        <>
+          <EmptyCard face={<Face staff={staff.find((x) => x.kind === 'hired' && countsAsStaff(x))} size={48} />} title={t('today.empty.title')} desc={t('today.empty.desc')} />
+          <Pane pad className="flex flex-col gap-2.5">
+            <TryTask staff={staff} />
           </Pane>
         </>
       }

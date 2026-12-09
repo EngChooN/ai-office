@@ -209,6 +209,6 @@ export default {
   'mobile.pcOnly.remoteQr': { ko: '연결 QR은 PC 화면에서만 볼 수 있어요.', en: 'The connection QR code is only shown on the PC.', ja: '接続用QRはPCの画面でのみ表示できます。', zh: '连接二维码只能在电脑上查看。' },
   'mobile.pcOnly.saved': { ko: '휴대폰의 다운로드 폴더에 저장했어요.', en: "Saved to your phone's Downloads folder.", ja: 'スマホのダウンロードフォルダに保存しました。', zh: '已保存到手机的下载文件夹。' },
   'mobile.cancelled': { ko: '취소했어요', en: 'Cancelled', ja: 'キャンセルしました', zh: '已取消' },
-  'mobile.bridgeTimeout': { ko: '휴대폰 앱이 답하지 않아요. 잠시 뒤에 다시 시도하세요', en: 'The phone app is not responding. Please try again in a moment.', ja: 'スマホアプリが応答しません。しばらくしてからもう一度お試しください', zh: '手机应用没有响应。请稍后再试' },
+  'mobile.bridgeTimeout': { ko: '휴대폰 앱이 답하지 않아요. 휴대폰 앱을 켜 둔 채 잠시 뒤 다시 시도해 주세요', en: 'The phone app is not responding. Please try again in a moment.', ja: 'スマホアプリが応答しません。しばらくしてからもう一度お試しください', zh: '手机应用没有响应。请稍后再试' },
   'mobile.appOnly': { ko: '이 화면은 AI Office 휴대폰 앱 안에서만 열려요.', en: 'This screen only opens inside the AI Office phone app.', ja: 'この画面はAI Officeのスマホアプリ内でのみ開けます。', zh: '此页面只能在 AI Office 手机应用内打开。' },
 } satisfies Record<string, Entry>

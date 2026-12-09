@@ -144,7 +144,7 @@ export default {
   'v3pay.team.label': { ko: '팀: {name}', en: 'Team: {name}', ja: 'チーム: {name}', zh: '团队：{name}' },
   'v3pay.team.all': { ko: '전체', en: 'All', ja: 'すべて', zh: '全部' },
   'v3pay.tokens.title': { ko: '사용량 원래 숫자', en: 'Raw usage numbers', ja: '使用量の元の数字', zh: '用量原始数字' },
-  'v3pay.tokens.desc': { ko: 'AI가 읽고 쓴 글의 양(토큰) 원래 숫자예요.', en: 'Raw amount of text the AI read and wrote (tokens).', ja: 'AIが読み書きした文章の量（トークン）の元の数字です。', zh: 'AI 读写文字量（token）的原始数字。' },
+  'v3pay.tokens.desc': { ko: 'AI가 읽고 쓴 글의 양 원래 숫자예요.', en: 'Raw amount of text the AI read and wrote.', ja: 'AIが読み書きした文章の量の元の数字です。', zh: 'AI 读写文字量的原始数字。' },
   'v3pay.empty.title': { ko: '이 기간에는 기록이 없어요', en: 'No records for this period', ja: 'この期間の記録はありません', zh: '该时间段没有记录' },
   'v3pay.empty.desc': {
     ko: '이 기간에는 AI를 쓴 업무가 없어요. 기간을 넓히거나 직원에게 일을 맡기면 사용량이 쌓여요.',
@@ -176,7 +176,7 @@ export default {
   'v3pay.plan.failNoValue': { ko: '아직 받은 값이 없어요.', en: 'No values yet.', ja: 'まだ値がありません。', zh: '还没有数值。' },
   'v3pay.plan.failRecords': { ko: '직원별 사용량 기록은 이 PC에 남아 있어 정상이에요.', en: 'Usage records by staff are kept on this PC and are fine.', ja: 'スタッフ別の使用量の記録はこのPCに残っていて正常です。', zh: '各员工用量记录保存在这台电脑上，一切正常。' },
   'v3pay.plan.failToast': { ko: '요금제 사용량을 받지 못했어요', en: "Couldn't fetch plan usage", ja: 'プランの使用量を取得できませんでした', zh: '未能获取套餐用量' },
-  'v3pay.plan.failToastDesc': { ko: '바뀐 것은 없어요 · 잠시 뒤 다시 시도해 주세요', en: 'Nothing changed · please try again in a moment', ja: '何も変わっていません · 少ししてからもう一度お試しください', zh: '没有任何变化 · 请稍后重试' },
+  'v3pay.plan.failToastDesc': { ko: '바뀐 것은 없어요 · 인터넷 연결을 확인하고 다시 눌러 주세요', en: 'Nothing changed · check your internet connection and try again', ja: '何も変わっていません · インターネット接続を確認してもう一度お試しください', zh: '没有任何变化 · 请检查网络连接后重试' },
   'v3pay.plan.doneToast': { ko: '사용량을 새로 받아 왔어요', en: 'Usage updated', ja: '使用量を新しく取得しました', zh: '已获取最新用量' },
   'v3pay.plan.howTitle': { ko: '이 값은 어떻게 받나요', en: 'Where these values come from', ja: 'この値の取得方法', zh: '这些数值从哪里来' },
   'v3pay.saver.title': { ko: 'AI 아껴 쓰기 추천', en: 'Ways to use less AI', ja: 'AI節約のおすすめ', zh: 'AI 节省建议' },

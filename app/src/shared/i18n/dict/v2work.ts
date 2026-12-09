@@ -152,7 +152,7 @@ export default {
   'wk.toast.sendFail': { ko: '새 업무를 보내지 못했어요', en: "Couldn't send the new task", ja: '新しい仕事を送れませんでした', zh: '新任务未能发送' },
   'wk.toast.sendFailDesc': { ko: '쓴 내용은 입력 칸에 그대로 두었어요 · 닫을 때까지 보여요', en: 'What you wrote is kept in the form · stays until you close it', ja: '書いた内容は入力欄にそのまま残しました · 閉じるまで表示', zh: '已保留你写的内容 · 关闭前一直显示' },
   'wk.toast.actionFail': { ko: '처리하지 못했어요', en: "Couldn't do that", ja: '処理できませんでした', zh: '未能处理' },
-  'wk.toast.actionFailDesc': { ko: '{title} · 잠시 뒤 다시 해 주세요', en: '{title} · please try again shortly', ja: '{title} · 少し後でもう一度お試しください', zh: '{title} · 请稍后再试' },
+  'wk.toast.actionFailDesc': { ko: '{title} · 인터넷 연결을 확인하고 다시 눌러 주세요', en: '{title} · check your internet connection and try again', ja: '{title} · インターネット接続を確認してもう一度お試しください', zh: '{title} · 请检查网络连接后再试' },
 
   // ── 매뉴얼로 진행 중 (보드 위 구역)
   'wk.manual.title': { ko: '매뉴얼로 진행 중 {n}건', en: '{n} running by manual', ja: 'マニュアルで進行中 {n}件', zh: '按手册进行中 {n} 项' },
@@ -188,7 +188,7 @@ export default {
   'wk.fact.created': { ko: '만든 때', en: 'Created', ja: '作成日時', zh: '创建时间' },
   'wk.fact.more': { ko: '자세히', en: 'More', ja: '詳しく', zh: '详细' },
   'wk.fact.usage': { ko: 'AI 사용', en: 'AI usage', ja: 'AI使用量', zh: 'AI 用量' },
-  'wk.fact.usageVal': { ko: '토큰 {tokens} · {cost}', en: '{tokens} tokens · {cost}', ja: 'トークン {tokens} · {cost}', zh: '令牌 {tokens} · {cost}' },
+  'wk.fact.usageVal': { ko: '사용량 {tokens} · {cost}', en: 'Usage {tokens} · {cost}', ja: '使用量 {tokens} · {cost}', zh: '用量 {tokens} · {cost}' },
   'wk.fact.none': { ko: '없음', en: 'None', ja: 'なし', zh: '无' },
   'wk.rework.title': { ko: '다시 요청', en: 'Ask again', ja: '再依頼', zh: '重新请求' },
   'wk.rework.desc': { ko: '{name}에게 고칠 점을 알려 주면 지난 보고를 보고 다시 해요.', en: 'Tell {name} what to fix — they will redo it from the last report.', ja: '{name}に直す点を伝えると、前回の報告を見てやり直します。', zh: '告诉 {name} 需要修改的地方，会参考上次汇报重新做。' },

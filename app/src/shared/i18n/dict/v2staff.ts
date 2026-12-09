@@ -43,7 +43,7 @@ export default {
   'v2staff.retire.done': { ko: '{name} 직원이 퇴사했어요', en: '{name} has left', ja: '{name}さんが退職しました', zh: '{name} 已离职' },
   'v2staff.retire.doneJobs': { ko: '멈춘 일 {n}건은 업무 보드 ‘할 일’에 있어요', en: '{n} stopped task(s) are in “To do” on the board', ja: '止まった業務{n}件は業務ボードの「やること」にあります', zh: '停止的 {n} 项工作在工作看板的“待办”中' },
   'v2staff.retire.toBoard': { ko: '업무 보드 보기', en: 'Open board', ja: '業務ボードを見る', zh: '查看工作看板' },
-  'v2staff.retire.failed': { ko: '{name} 직원을 퇴사시키지 못했어요. 다시 해 주세요', en: 'Couldn’t let {name} go. Please try again', ja: '{name}さんを退職させられませんでした。もう一度お試しください', zh: '未能让 {name} 离职，请再试一次' },
+  'v2staff.retire.failed': { ko: '{name} 직원을 퇴사시키지 못했어요. 인터넷 연결을 확인한 뒤 다시 눌러 주세요', en: 'Couldn’t let {name} go. Check your internet connection, then try again', ja: '{name}さんを退職させられませんでした。インターネット接続を確認してから、もう一度お試しください', zh: '未能让 {name} 离职。请检查网络连接后再试' },
   'v2staff.look.title': { ko: '{name} 직원의 생김새 바꾸기', en: "Change {name}'s look", ja: '{name}さんの見た目を変える', zh: '更换 {name} 的外观' },
   // 대화 탭 상태
   'v2staff.empty.title': { ko: '아직 기록이 없어요', en: 'No history yet', ja: 'まだ記録がありません', zh: '还没有记录' },
@@ -103,7 +103,7 @@ export default {
   'v2staff.review.cancel': { ko: '취소', en: 'Cancel', ja: 'キャンセル', zh: '取消' },
   'v2staff.review.doneToast': { ko: '검토를 마쳤어요', en: 'Marked as reviewed', ja: '確認を終えました', zh: '已完成审阅' },
   'v2staff.review.reworkToast': { ko: '다시 요청했어요', en: 'Changes requested', ja: 'やり直しを頼みました', zh: '已要求修改' },
-  'v2staff.review.failed': { ko: '처리하지 못했어요. 다시 눌러 주세요', en: "Couldn't do that. Please try again", ja: '処理できませんでした。もう一度押してください', zh: '未能处理，请再试一次' },
+  'v2staff.review.failed': { ko: '처리하지 못했어요. 인터넷 연결을 확인한 뒤 다시 눌러 주세요', en: 'Couldn\'t do that. Check your internet connection, then try again', ja: '処理できませんでした。インターネット接続を確認してから、もう一度お試しください', zh: '未能处理。请检查网络连接后再试' },
   // 결재 탭
   'v2staff.appr.waitChip': { ko: '기다리는 결재 {n}', en: 'Waiting {n}', ja: '待ちの決裁 {n}', zh: '待处理 {n}' },
   'v2staff.appr.histChip': { ko: '내가 내린 결재', en: 'My decisions', ja: '自分の決裁', zh: '我的审批' },

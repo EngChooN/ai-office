@@ -220,7 +220,7 @@ export default {
   'talk.newRoom.summary': { ko: '참여 {count}명 · 리더 {name} · 만들면 바로 그 방으로 가요', en: '{count} people · Leader {name} · Opens right after creating', ja: '参加 {count}人 · リーダー {name} · 作るとすぐそのルームへ', zh: '参与 {count} 人 · 负责人 {name} · 创建后直接进入' },
   'talk.newRoom.rules': { ko: '방이 생겨도 직원마다 결재 규칙은 그대로예요.', en: "Each staff member's approval rules stay the same.", ja: 'ルームができてもスタッフごとの承認ルールは変わりません。', zh: '建群后每位员工的审批规则保持不变。' },
   'talk.newRoom.fail': { ko: '방을 만들지 못했어요', en: "Couldn't create the room", ja: 'ルームを作れませんでした', zh: '无法创建群' },
-  'talk.newRoom.failDesc': { ko: '잠시 뒤 다시 시도해 주세요.', en: 'Please try again in a moment.', ja: 'しばらくしてからもう一度お試しください。', zh: '请稍后再试。' },
+  'talk.newRoom.failDesc': { ko: '인터넷 연결을 확인하고 잠시 뒤 다시 눌러 주세요.', en: 'Check your internet connection and try again in a moment.', ja: 'インターネット接続を確認して、しばらくしてからもう一度お試しください。', zh: '请检查网络连接，稍后再试。' },
   // 빠른 대화
   'talk.quick.new': { ko: '새 빠른 대화', en: 'New quick chat', ja: '新しいクイックチャット', zh: '新的快速对话' },
   'talk.quick.sub': { ko: '임시 직원과 1:1로 가볍게 묻기', en: 'Ask a temp helper, one on one', ja: '臨時スタッフに1対1で気軽に聞く', zh: '与临时员工一对一轻松提问' },
@@ -308,7 +308,7 @@ export default {
   'talk.quick.question': { ko: '무엇을 물어볼까요? (선택)', en: 'What do you want to ask? (optional)', ja: '何を聞きますか？（任意）', zh: '想问什么？（可选）' },
   'talk.quick.questionPh': { ko: '예: 이 엑셀 수식이 왜 틀렸는지 봐 줘', en: 'e.g. Why is this spreadsheet formula wrong?', ja: '例: このエクセルの数式がなぜ違うか見て', zh: '例：看看这个 Excel 公式哪里错了' },
   'talk.quick.detail': { ko: '자세히', en: 'Details', ja: '詳しく', zh: '详细' },
-  'talk.quick.model': { ko: '쓸 AI 종류', en: 'AI model', ja: '使うAIの種類', zh: '使用的 AI 类型' },
+  'talk.quick.model': { ko: '쓸 AI 종류', en: 'AI type', ja: '使うAIの種類', zh: '使用的 AI 类型' },
   'talk.quick.modelDefault': { ko: '기본 (추천)', en: 'Default (recommended)', ja: 'デフォルト（おすすめ）', zh: '默认（推荐）' },
   'talk.quick.modelHelp': { ko: '잘 모르겠으면 기본으로 두세요', en: 'Leave it on default if unsure', ja: 'よくわからなければデフォルトのままに', zh: '不确定就保持默认' },
   'talk.quick.noFolder': { ko: '폴더 없이 대화만', en: 'Chat only, no folder', ja: 'フォルダーなしで会話だけ', zh: '仅对话，不用文件夹' },

@@ -52,7 +52,7 @@ import { ViewerListContext } from '@/components/image-viewer'
 import { FootSpacer, useFloatingFoot } from '@/components/floating-foot'
 import { RoomSettingsMenu } from './GroupRoomAbout'
 import { useChatView, type FailedSend } from './chatView'
-import { Adv, FailBox, hhmm, Impact, keyHintProps, LoadingNote, OlderTop, Pane, PRESS_SURFACE_CLASS, Sk } from './talkKit'
+import { Adv, ComposerHintLine, FailBox, hhmm, Impact, keyHintProps, LoadingNote, OlderTop, Pane, PRESS_SURFACE_CLASS, Sk } from './talkKit'
 import { useLoadOlderOnTop } from '@/components/useLoadOlderOnTop'
 import { approvalImpact } from '@shared/todayQueue'
 import { impactShortItems } from './staffPanel/parts'
@@ -1349,6 +1349,7 @@ function Composer({ room, onSend, isDisabled = false, footRef }: { room: RoomInf
         </Button>
       </div>
       {reserveNote && <p className="lg-plate text-wait m-0 self-start rounded-full px-3 py-1 text-xs max-md:text-sm">{reserveNote}</p>}
+      <ComposerHintLine isFiles isMention />
     </div>
   )
 }

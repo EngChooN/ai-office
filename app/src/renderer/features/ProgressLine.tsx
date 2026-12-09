@@ -68,11 +68,11 @@ const WAITING_OPEN_MAX = 3
 
 /**
  * 대기 메시지: 일하는 중에 보내 앱이 들고 있는 지시 — 기록을 위로 스크롤해도 보이게 입력칸 바로 위(스크롤 영역 밖)에 둔다.
- * 마우스를 올리면(터치 화면은 늘) '지금 보내기'(하던 일을 멈추고 바로 전한다)·'취소'. 보내지면 기록에 지시로 들어가고 여기서 빠진다
+ * '지금 보내기'(하던 일을 멈추고 바로 전한다)·'취소'. 보내지면 기록에 지시로 들어가고 여기서 빠진다
  */
 export function WaitingCards({ items, className }: { items: readonly WaitingItem[]; className?: string }) {
   const cards = items.map((w) => (
-    <li key={w.id} className="group border border-status-waiting/40 bg-[color-mix(in_srgb,var(--status-waiting)_10%,var(--surface))] flex min-w-0 items-start gap-2 rounded-2xl px-3.5 py-2.5">
+    <li key={w.id} className="border border-status-waiting/40 bg-[color-mix(in_srgb,var(--status-waiting)_10%,var(--surface))] flex min-w-0 items-start gap-2 rounded-2xl px-3.5 py-2.5">
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className="text-status-waiting flex items-center gap-1.5 text-[11px] font-medium">
           <span className="bg-status-waiting size-1.5 shrink-0 rounded-full" />
@@ -82,7 +82,7 @@ export function WaitingCards({ items, className }: { items: readonly WaitingItem
           {w.text}
         </p>
       </div>
-      <div className="flex shrink-0 items-center gap-1 opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100">
+      <div className="flex shrink-0 flex-wrap items-center justify-end gap-1">
         <button type="button" onClick={() => void window.office.waitingAction(w.staffId, w.id, 'now')} className="bg-primary text-primary-foreground hover:bg-primary/90 min-h-7 rounded-full px-3 text-[11px] font-semibold max-md:min-h-11 max-md:px-4 max-md:text-sm">
           {t('progress.waiting.sendNow')}
         </button>

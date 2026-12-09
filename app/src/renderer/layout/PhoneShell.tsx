@@ -293,8 +293,9 @@ function PhoneTabBar({ ref }: { ref: React.Ref<HTMLDivElement> }) {
         })}
         <Tab label={t('shell.more')} shortLabel={t('shell.more')} glyph="more"isSelected={isMoreSelected} badge={moreBadge} onClick={() => setMoreOpen(true)} tour="nav-more" />
       </nav>
-      <button type="button" onClick={() => (fabNewLabel ? askPageNew() : openNewTask())} aria-label={fabNewLabel ?? t('shell.newTask')} data-tour="nav-new-task" className="glass glass-lg text-primary short:size-[52px] inline-flex size-[62px] shrink-0 items-center justify-center rounded-full">
-        <PlusIcon className="size-[27px]" strokeWidth={2} />
+      <button type="button" onClick={() => (fabNewLabel ? askPageNew() : openNewTask())} aria-label={fabNewLabel ?? t('shell.newTask')} data-tour="nav-new-task" className="glass glass-lg text-primary short:size-[52px] inline-flex size-[62px] shrink-0 flex-col items-center justify-center gap-0.5 rounded-full">
+        <PlusIcon className="short:size-[27px] size-[22px]" strokeWidth={2} />
+        <span className="short:hidden max-w-[56px] truncate text-[10px] leading-none font-semibold">{t('shell.newTaskShort')}</span>
       </button>
     </div>
   )

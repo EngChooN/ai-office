@@ -259,10 +259,10 @@ export default {
     zh: '无法加载成果',
   },
   'v2results.loadFail.desc': {
-    ko: '잠시 뒤 다시 시도해 주세요. 끝난 업무는 그대로 있어요.',
-    en: 'Please try again shortly. Finished work is still safe.',
-    ja: 'しばらくしてからもう一度お試しください。終わった業務はそのままです。',
-    zh: '请稍后重试。已完成的任务仍然保留。',
+    ko: '인터넷 연결을 확인하고 잠시 뒤 다시 눌러 주세요. 끝난 업무는 그대로 있어요.',
+    en: 'Check your internet connection and try again shortly. Finished work is still safe.',
+    ja: 'インターネット接続を確認して、しばらくしてからもう一度お試しください。終わった業務はそのままです。',
+    zh: '请检查网络连接，稍后重试。已完成的任务仍然保留。',
   },
   'v2results.retry': {
     ko: '다시 시도',
@@ -478,10 +478,10 @@ export default {
     zh: '{reason}任务仍保持已完成。',
   },
   'v2results.fail.other': {
-    ko: '잠시 뒤 다시 시도해 주세요. 업무는 완료 상태 그대로예요.',
-    en: 'Please try again shortly. The task stays done.',
-    ja: 'しばらくしてからもう一度お試しください。業務は完了のままです。',
-    zh: '请稍后重试。任务仍保持已完成。',
+    ko: '인터넷 연결을 확인하고 잠시 뒤 다시 눌러 주세요. 업무는 완료 상태 그대로예요.',
+    en: 'Check your internet connection and try again shortly. The task stays done.',
+    ja: 'インターネット接続を確認して、しばらくしてからもう一度お試しください。業務は完了のままです。',
+    zh: '请检查网络连接，稍后重试。任务仍保持已完成。',
   },
   'v2results.fail.toastOffline': {
     ko: '{device} 연결 끊김 · 닫을 때까지 보여요',

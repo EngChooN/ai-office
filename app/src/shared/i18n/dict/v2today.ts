@@ -295,6 +295,7 @@ export default {
   'today.kind.reportOnly': { ko: '보고 · 첨부 없음', en: 'Report · no attachments', ja: '報告 · 添付なし', zh: '汇报 · 无附件' },
   'today.empty.title': { ko: '아직 맡긴 일이 없어요', en: "You haven't assigned any work yet", ja: 'まだ任せた業務はありません', zh: '还没有交办任何工作' },
   'today.empty.desc': { ko: '아래 칸에 맡길 일을 적거나 예시를 눌러 보세요. 맡긴 일은 여기에 진행 상황과 함께 모여요.', en: 'Type something to hand off below, or tap an example. Assigned work gathers here with its progress.', ja: '下の欄に任せたいことを書くか、例を押してみてください。任せた業務は進み具合とともにここに集まります。', zh: '在下方输入要交办的事，或点一个示例。交办的工作会连同进度汇总在这里。' },
+  'today.again.title': { ko: '새 일을 맡겨 볼까요?', en: 'Hand off a new task?', ja: '新しい業務を任せてみませんか？', zh: '要交办新工作吗？' },
   'today.try.title': { ko: '첫 일 맡기기', en: 'Hand off your first task', ja: '最初の業務を任せる', zh: '交办第一项工作' },
   'today.try.hint': { ko: '예시를 누르면 아래 칸에 바로 채워져요', en: 'Tap an example to fill the box below', ja: '例を押すと下の欄にすぐ入ります', zh: '点示例会直接填入下方输入框' },
   'today.try.ex1': { ko: '이번 주 할 일 정리해 줘', en: "Organize this week's to-dos", ja: '今週やることを整理して', zh: '整理一下本周待办' },

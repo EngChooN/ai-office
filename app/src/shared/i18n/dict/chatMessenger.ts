@@ -192,10 +192,10 @@ export default {
     zh: '联合群一次最多可向 {max} 人下达指示。这次有 {count} 人，因此未发送。请按团队·项目或人员拆分后重新发送。',
   },
   'chat.group.overBudget': {
-    ko: '토큰 예산을 이미 다 써서 단체방 지시를 보내지 않았어요. 예산을 늘리거나 각 팀·프로젝트 방에서 지시해 주세요.',
-    en: 'The token budget is used up, so the group instruction was not sent. Raise the budget or instruct from each team or project room.',
-    ja: 'トークン予算を使い切ったため、グループルームの指示は送っていません。予算を増やすか、各チーム・プロジェクトのルームから指示してください。',
-    zh: '令牌预算已用完，联合群指示未发送。请提高预算，或在各团队·项目群中下达指示。',
+    ko: '사용량 한도를 다 써서 단체방 지시를 보내지 않았어요. 한도를 늘리거나 각 팀·프로젝트 방에서 따로 지시해 주세요.',
+    en: 'The usage limit is used up, so the group instruction was not sent. Raise the limit or instruct from each team or project room.',
+    ja: '使用量の上限を使い切ったため、グループルームの指示は送っていません。上限を増やすか、各チーム・プロジェクトのルームから指示してください。',
+    zh: '用量上限已用完，联合群指示未发送。请提高上限，或在各团队·项目群中分别下达指示。',
   },
   'chat.group.sameFolderWarn': {
     ko: '주의: {a}와(과) {b}는 다른 팀·프로젝트지만 같은 작업 폴더({cwd})를 써요. 같은 파일을 동시에 고치지 않게 두 사람에게 알렸어요.',
@@ -221,5 +221,5 @@ export default {
   'chat.group.memberOf': { ko: '소속: {groups}', en: 'Member of: {groups}', ja: '所属: {groups}', zh: '所属：{groups}' },
   'chat.group.delete': { ko: '이 단체방 지우기', en: 'Delete this group room', ja: 'このグループルームを削除', zh: '删除此联合群' },
   'chat.group.confirmDelete': { ko: '{name} 단체방을 지울까요? 대화 기록은 남아요.', en: 'Delete the {name} group room? The conversation history stays.', ja: '{name}グループルームを削除しますか？会話の記録は残ります。', zh: '要删除 {name} 联合群吗？聊天记录会保留。' },
-  'chat.group.deleteFailed': { ko: '단체방을 지우지 못했어요. 잠시 뒤 다시 시도해 주세요.', en: 'Could not delete the group room. Please try again in a moment.', ja: 'グループルームを削除できませんでした。しばらくしてからもう一度お試しください。', zh: '无法删除联合群，请稍后再试。' },
+  'chat.group.deleteFailed': { ko: '단체방을 지우지 못했어요. 인터넷 연결을 확인한 뒤 다시 눌러 주세요.', en: 'Could not delete the group room. Check your internet connection, then try again.', ja: 'グループルームを削除できませんでした。 インターネット接続を確認してから、もう一度お試しください。', zh: '无法删除联合群。 请检查网络连接后再试。' },
 } satisfies Record<string, Entry>

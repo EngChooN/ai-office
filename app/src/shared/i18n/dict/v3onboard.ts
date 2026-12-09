@@ -6,12 +6,21 @@ export default {
   'v3onb.stepName.account': { ko: 'AI 계정 연결', en: 'Connect AI account', ja: 'AIアカウント接続', zh: '连接 AI 账号' },
   'v3onb.stepName.practice': { ko: '연습', en: 'Practice', ja: '練習', zh: '练习' },
   'v3onb.stepName.done': { ko: '끝', en: 'Done', ja: '完了', zh: '完成' },
+  'v3onb.map.title': { ko: '사무실 지도도 볼까요?', en: 'Want to see the office map too?', ja: 'オフィスマップも見ますか？', zh: '也要看办公室地图吗？' },
+  'v3onb.map.desc': {
+    ko: '지도에서는 직원이 자리에서 일하는 모습을 보고 가구를 꾸밀 수 있어요. 업무 화면만 쓰면 지도·상점이 숨겨져요. 설정에서 언제든 바꿀 수 있어요.',
+    en: 'The map shows staff working at their desks and lets you decorate. Work-only mode hides the map and shop. You can change this anytime in Settings.',
+    ja: 'マップでは、スタッフが席で働く様子を見たり、家具を飾れます。業務画面だけにすると、マップとショップが隠れます。設定でいつでも変えられます。',
+    zh: '地图上可以看到员工在座位上工作，还能布置家具。只用工作界面时，地图和商店会隐藏。可随时在设置中更改。',
+  },
+  'v3onb.map.yes': { ko: '네, 지도도 볼래요', en: 'Yes, show the map', ja: 'はい、マップも見る', zh: '好，也看地图' },
+  'v3onb.map.no': { ko: '아니요, 업무 화면만', en: 'No, work screens only', ja: 'いいえ、業務画面だけ', zh: '不用，只看工作界面' },
   'v3onb.later': { ko: '나중에 하기', en: 'Do it later', ja: 'あとでやる', zh: '以后再说' },
   'v3onb.laterNote': {
-    ko: '나중에 하기를 누르면 안내를 닫아요. 도움말(?) › 처음 안내 다시 보기에서 언제든 다시 열 수 있어요.',
-    en: 'Do it later closes this guide. You can open it again anytime from Help (?) › Replay the intro.',
-    ja: '「あとでやる」を押すと案内を閉じます。ヘルプ（?）› 初回の案内をもう一度見る からいつでもまた開けます。',
-    zh: '点“以后再说”会关闭引导。随时可以在 帮助（?）› 重新查看入门指南 中重新打开。',
+    ko: '나중에 하기를 누르면 안내를 닫고 오늘의 업무로 가요. 도움말(?)이나 설정 › 안내의 ‘처음 안내 다시 보기’에서 언제든 다시 열 수 있어요.',
+    en: 'Do it later closes this guide and takes you to Today. You can reopen it anytime from Help (?) or Settings › Guides › Replay the intro.',
+    ja: '「あとでやる」を押すと案内を閉じて今日の業務へ移ります。ヘルプ（?）または 設定 › ご案内 の「初回の案内をもう一度見る」からいつでも開けます。',
+    zh: '点“以后再说”会关闭引导并回到今日工作。随时可以在 帮助（?）或 设置 › 指南 的“重新查看入门指南”中重新打开。',
   },
 
   // ── 환영 (1/4) ──

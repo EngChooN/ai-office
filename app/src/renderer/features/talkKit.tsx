@@ -129,6 +129,16 @@ export function keyHintProps(placeholder: string) {
   return { placeholder: IS_TOUCH ? placeholder : `${placeholder} · ${String(NEWLINE_HINT)}`, title: keyHintText() }
 }
 
+/**
+ * 입력칸 아래 짧은 한 줄 힌트 (C2): 키(Enter 전송·Shift+Enter 줄바꿈 — 폰은 화면 키보드라 뺌) · 파일 끌어놓기 · / 명령 · @ 부르기.
+ * 그 입력칸이 지원하는 것만 켠다 — @는 방 대화에만, / 는 직원 1:1에만
+ */
+export function ComposerHintLine({ isFiles = false, isSlash = false, isMention = false }: { isFiles?: boolean; isSlash?: boolean; isMention?: boolean }) {
+  const parts = [!IS_TOUCH && t('composerHint.keys'), isFiles && t(IS_TOUCH ? 'composerHint.filesTouch' : 'composerHint.files'), isSlash && t('composerHint.slash'), isMention && t('composerHint.mention')].filter(Boolean)
+  if (parts.length === 0) return null
+  return <p className="text-muted-foreground m-0 px-3 text-[11px] leading-4 max-md:text-xs">{parts.join(' · ')}</p>
+}
+
 /** 빠른 대화 임시 직원 표시: 얼굴 대신 sparkle 원 (시안 quickchat .quickchat-ico) */
 export function QuickIcon({ size = 32, className }: { size?: number; className?: string }) {
   return (
@@ -367,6 +377,8 @@ export function ActionSheet({ label, preview, actions, onClose, isReturnFocus = 
  * - PC: trigger에 초점이 오면 말풍선 group-focus-within으로 마우스 올림 버튼이 보이니, 누르면 그 첫 버튼으로 초점을 옮긴다(onDesktop)
  * actions가 비면 아무것도 붙이지 않는다
  */
+const PRESS_HINT_KEY = 'ao.hint.bubblePress'
+
 export function useBubbleActions({ actions, label, preview, onDesktop }: { actions: SheetAction[]; label: string; preview?: string; onDesktop?: () => void }) {
   // 'press' = 손가락으로 길게 눌러 엶 → 닫을 때 초점을 되돌리지 않는다(입력칸이 다시 잡혀 키보드가 뜨지 않게)
   const [openedBy, setOpenedBy] = useState<'press' | 'key' | null>(null)
@@ -380,6 +392,16 @@ export function useBubbleActions({ actions, label, preview, onDesktop }: { actio
     [hasActions, onDesktop],
   )
   const press = useLongPress(() => open('press'))
+  useEffect(() => {
+    if (!hasActions || !isPhoneNow()) return
+    try {
+      if (localStorage.getItem(PRESS_HINT_KEY)) return
+      localStorage.setItem(PRESS_HINT_KEY, '1')
+    } catch {
+      return
+    }
+    showToast({ title: t('v3chat.bubble.pressHint') })
+  }, [hasActions])
   const pressProps = hasActions
     ? {
         ...press,
@@ -390,7 +412,7 @@ export function useBubbleActions({ actions, label, preview, onDesktop }: { actio
         },
       }
     : {}
-  // 키보드·화면 읽기용 ⋯: 평소엔 투명(자리 차지 없음·누르기 통과), 키보드 초점이 오면 48px 원으로 보인다
+  // ⋯: PC는 늘 보이는 작은 단추(C1), 폰은 투명(자리 차지 없음·누르기 통과)이고 키보드 초점이 오면 48px 원으로 보인다 — 폰은 길게 누르기 안내를 처음 한 번 띄운다
   const trigger = hasActions ? (
     <button
       type="button"
@@ -399,7 +421,7 @@ export function useBubbleActions({ actions, label, preview, onDesktop }: { actio
       aria-label={label}
       title={label}
       onClick={() => open('key')}
-      className="bg-popover text-foreground pointer-events-none absolute -right-2 -bottom-3 z-10 inline-flex size-12 items-center justify-center rounded-full border text-base opacity-0 shadow-md focus-visible:pointer-events-auto focus-visible:opacity-100"
+      className="bg-popover text-foreground absolute -right-2 -bottom-3 z-10 inline-flex size-6 items-center justify-center rounded-full border text-xs leading-none opacity-70 shadow-sm hover:opacity-100 focus-visible:opacity-100 phone:pointer-events-none phone:size-12 phone:text-base phone:opacity-0 phone:shadow-md phone:focus-visible:pointer-events-auto phone:focus-visible:opacity-100"
     >
       ⋯
     </button>

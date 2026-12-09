@@ -5,10 +5,10 @@ export default {
   // HireDialog.tsx — 처음에는 이름·직무만, 나머지는 '자세히'
   'guideHint.hire.more': { ko: '자세히 설정', en: 'More settings', ja: '詳細設定', zh: '更多设置' },
   'guideHint.hire.moreDesc': {
-    ko: '팀·프로젝트·AI 엔진·성능 등급·결재 방식·업무 지침 — 안 바꿔도 기본값으로 바로 일할 수 있어요.',
-    en: 'Team, projects, AI engine, performance level, approval mode, guidelines — the defaults work fine if you skip this.',
-    ja: 'チーム・プロジェクト・AIエンジン・性能レベル・承認方式・業務指針 — 変えなくても既定値ですぐ働けます。',
-    zh: '团队、项目、AI 引擎、性能等级、审批方式、工作准则 — 不改也能用默认设置直接开始工作。',
+    ko: '팀·프로젝트·AI 종류·성능 등급·결재 방식·업무 지침 — 안 바꿔도 기본값으로 바로 일할 수 있어요.',
+    en: 'Team, projects, AI type, performance level, approval mode, guidelines — the defaults work fine if you skip this.',
+    ja: 'チーム・プロジェクト・AIの種類・性能レベル・承認方式・業務指針 — 変えなくても既定値ですぐ働けます。',
+    zh: '团队、项目、AI 类型、性能等级、审批方式、工作准则 — 不改也能用默认设置直接开始工作。',
   },
   'guideHint.hire.less': { ko: '간단히 보기', en: 'Show less', ja: '簡単に表示', zh: '收起' },
   'guideHint.model.default': {
@@ -86,10 +86,10 @@ export default {
   // App.tsx · CoachTour.tsx — 안내를 다시 보는 곳
   'guideHint.replay': { ko: '안내 다시 보기', en: 'Replay guide', ja: '案内をもう一度', zh: '重新查看指南' },
   'guideHint.replayToast': {
-    ko: '안내는 설정 › 안내에서 언제든 다시 볼 수 있어요.',
-    en: 'You can replay the guides anytime in Settings › Guides.',
-    ja: '案内は 設定 › ご案内 からいつでも見直せます。',
-    zh: '随时可以在 设置 › 指南 中重新查看。',
+    ko: '안내는 도움말(?)이나 설정 › 안내의 ‘처음 안내 다시 보기’에서 언제든 다시 열 수 있어요.',
+    en: 'You can reopen the guide anytime from Help (?) or Settings › Guides › Replay the intro.',
+    ja: '案内は ヘルプ（?）または 設定 › ご案内 の「初回の案内をもう一度見る」からいつでも開けます。',
+    zh: '随时可以在 帮助（?）或 设置 › 指南 的“重新查看入门指南”中重新打开。',
   },
   'guideHint.empty.hint': {
     ko: '아직 직원이 없어요. 직원을 추가하거나 마켓에서 데려와 일을 맡겨 보세요.',

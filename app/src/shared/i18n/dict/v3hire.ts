@@ -60,7 +60,7 @@ export default {
   'v3hire.sum.acceptEdits': { ko: '폴더 안 고치기는 묻지 않음', en: "Folder edits don't ask", ja: 'フォルダ内の編集は確認なし', zh: '文件夹内修改不询问' },
   'v3hire.where.label': { ko: '어디서 일할까요?', en: 'Where will they work?', ja: 'どこで働きますか？', zh: '在哪里工作？' },
   'v3hire.where.pick': { ko: '폴더 고르기', en: 'Choose folder', ja: 'フォルダを選ぶ', zh: '选择文件夹' },
-  'v3hire.adv.note': { ko: '팀·성능 등급·업무 지침', en: 'Team, model & guidelines', ja: 'チーム・性能レベル・業務指針', zh: '团队·性能等级·工作准则' },
+  'v3hire.adv.note': { ko: '팀·성능 등급·업무 지침', en: 'Team, performance level & guidelines', ja: 'チーム・性能レベル・業務指針', zh: '团队·性能等级·工作准则' },
   'v3hire.adv.ai': { ko: '쓸 AI', en: 'AI', ja: '使うAI', zh: '使用的 AI' },
   'v3hire.adv.aiValue': { ko: '{name} (2단계에서 고름)', en: '{name} (chosen in step 2)', ja: '{name}（ステップ2で選択）', zh: '{name}（第 2 步已选）' },
   'v3hire.fail.title': { ko: '! 직원을 추가하지 못했어요', en: "! Couldn't add the staff", ja: '! スタッフを追加できませんでした', zh: '! 无法添加员工' },

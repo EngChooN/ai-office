@@ -49,5 +49,5 @@ export default {
   // ── 상황판 접는 칸 ──
   'staffCard.board.title': { ko: '상황판', en: 'Status board', ja: '状況ボード', zh: '状况看板' },
   'staffCard.board.attention': { ko: '확인 필요 {n}', en: '{n} need attention', ja: '要確認 {n}', zh: '待确认 {n}' },
-  'staffCard.board.hint': { ko: '확인 필요 · 쓴 토큰 · 최근 활동', en: 'Needs attention · Tokens used · Recent activity', ja: '要確認 · 使用トークン · 最近の活動', zh: '待确认 · 已用 token · 最近动态' },
+  'staffCard.board.hint': { ko: '확인 필요 · 사용량 · 최근 활동', en: 'Needs attention · Usage · Recent activity', ja: '要確認 · 使用量 · 最近の活動', zh: '待确认 · 用量 · 最近动态' },
 } satisfies Record<string, Entry>

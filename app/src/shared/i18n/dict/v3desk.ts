@@ -68,7 +68,7 @@ export default {
   'v3demo.open.since': { ko: '{date} 뒤로 끝낸 결과물이에요', en: 'Results finished after {date}', ja: '{date}以降に終えた成果物です', zh: '{date} 之后完成的成果' },
   'v3demo.open.go': { ko: '데모데이 열기', en: 'Hold Demo Day', ja: 'デモデーを開く', zh: '举办演示日' },
   'v3demo.open.startFail': { ko: '데모데이를 열지 못했어요', en: "Couldn't start Demo Day", ja: 'デモデーを開けませんでした', zh: '无法举办演示日' },
-  'v3demo.open.startFailDesc': { ko: '잠시 뒤 다시 열어 보세요', en: 'Please try again in a moment', ja: 'しばらくしてからもう一度開いてください', zh: '请稍后再试' },
+  'v3demo.open.startFailDesc': { ko: '잠시 뒤 다시 열어 보세요. 계속되면 앱을 다시 켜 주세요', en: 'Please try again in a moment. If it keeps failing, restart the app', ja: 'しばらくしてからもう一度開いてください。続く場合はアプリを再起動してください', zh: '请稍后再试。如果仍然失败，请重启应用' },
 
   // ── 데모데이 빈 상태 창 (시안 dlg-system · demoday-empty) ──
   'v3demo.empty.title': { ko: '데모데이 열기', en: 'Hold Demo Day', ja: 'デモデーを開く', zh: '举办演示日' },

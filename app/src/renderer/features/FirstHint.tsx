@@ -5,6 +5,7 @@ import { SparklesIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { useOffice } from '@/store'
+import { countsAsStaff } from '@shared/quickChat'
 import { hasDoneFirstTask } from '@/lib/firstTaskDone'
 import { shouldShowHint, type FirstHintId } from '@shared/firstHints'
 import { DONE_STEP } from '@shared/tutorial'
@@ -29,7 +30,9 @@ function useCanShow(id: FirstHintId, isOn: boolean) {
   return useOffice((s) => {
     if (!isOn) return false
     const tut = s.tutorial
-    const isBusy = Boolean(tut?.scenario) || s.isCoachTourOpen || (s.activeHint !== null && s.activeHint !== id)
+    // 첫 직원이 생기기 전에는 '직원 추가' 힌트만 — 나머지는 직원이 생긴 뒤 한 번에 하나씩 (B3)
+    const hasStaff = s.staff.some((x) => x.kind === 'hired' && countsAsStaff(x))
+    const isBusy = (id !== 'hire' && !hasStaff) || Boolean(tut?.scenario) || s.isCoachTourOpen || (s.activeHint !== null && s.activeHint !== id)
     const hasPracticedTask = Boolean(tut?.completed.includes('task')) || (tut?.scenario === 'task' && tut.step === DONE_STEP)
     return shouldShowHint(id, { isOnboarded: s.settings.isOnboarded, seenHints: s.settings.seenHints, isHintsOff: s.settings.isHintsOff, hasPracticedTask: hasPracticedTask || hasDoneFirstTask(), isBusy })
   })

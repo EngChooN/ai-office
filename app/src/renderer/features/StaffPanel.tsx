@@ -15,7 +15,7 @@ import { showToast } from '@/lib/toast'
 import { useHeld } from '@/lib/motion'
 import { useShallow } from 'zustand/react/shallow'
 import { handleComposerKey } from '@/lib/composerKeys'
-import { CopyMenuBubble, keyHintProps } from './talkKit'
+import { ComposerHintLine, CopyMenuBubble, keyHintProps } from './talkKit'
 import { useOffice, useWorkMode } from '@/store'
 import { isImageAttachment, newStaffApprovalMode, ROLE_PRESETS, type AiProvider, type ApprovalMode, type Attachment, type LogEntry, type LogType, type DailyRecord, type ModelChoice, type Staff, type StaffProgress, type Task } from '@shared/types'
 import { ENGINE_NAME } from '@shared/engineModel'
@@ -1234,6 +1234,7 @@ function PanelBody({ staff, width, onResize }: { staff: Staff; width: number; on
                       <SendIcon />
                     </Button>
                   </div>
+                  <ComposerHintLine isFiles isSlash />
                 </footer>
               )}
             </div>

@@ -14,6 +14,6 @@ export default {
   'rh.note.toNone': { ko: '기록 안 함', en: "Don't save", ja: '記録しない', zh: '不记录' },
   'rh.note.toastDone': { ko: '기록을 바꿨어요', en: 'Updated', ja: '記録を変更しました', zh: '已更改记录' },
   'rh.note.toastNone': { ko: '이 말은 업무에 기록하지 않을게요', en: "This message won't be saved to a task", ja: 'このメッセージは業務に記録しません', zh: '这条消息不会记录到任务中' },
-  'rh.note.toastFail': { ko: '기록을 바꾸지 못했어요. 잠시 뒤 다시 해 주세요', en: "Couldn't update. Please try again in a moment", ja: '変更できませんでした。少ししてからもう一度お試しください', zh: '未能更改，请稍后再试' },
+  'rh.note.toastFail': { ko: '기록을 바꾸지 못했어요. 인터넷 연결을 확인하고 잠시 뒤 다시 눌러 주세요', en: 'Couldn\'t update. Check your internet connection and try again in a moment', ja: '変更できませんでした。インターネット接続を確認して、少ししてからもう一度お試しください', zh: '未能更改。请检查网络连接，稍后再试' },
   'rh.note.cantMove': { ko: '이 말은 바꿀 수 없어요', en: "This message can't be changed", ja: 'このメッセージは変更できません', zh: '这条消息无法更改' },
 }
