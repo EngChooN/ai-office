@@ -14,6 +14,7 @@ import { OFFICE_SENDER } from '@shared/mention'
 import { sanitizeUi } from '@shared/uiTheme'
 import { makeRequest, normalizeRequests, topTaskId } from '@shared/taskRequests'
 import { demoApprovalId, DEMO_CHAT, DEMO_EQUIPMENT, DEMO_EXTERNAL, DEMO_LAB, DEMO_LIVE, DEMO_MEETING, DEMO_PLAN_USAGE, DEMO_STAFF, DEMO_TASKS, DEMO_TEAMS } from './demoData'
+import { SERVICE_CATALOG } from '@shared/serviceCatalog'
 
 // 미리보기도 휴대폰처럼 손가락 기기로 친다 (단축키 문구·Enter 줄바꿈 확인용)
 const realMatchMedia = window.matchMedia.bind(window)
@@ -985,6 +986,24 @@ const presetQuit = () => {
 }
 
 const impl: Record<string, (...args: never[]) => unknown> = {
+  // 능력 추가 (?capa=) — 노션 연결됨·깃허브 다시 로그인, 가져오기 살펴보기는 위험 1·주의 2
+  serviceList: () =>
+    SERVICE_CATALOG.map((def) => ({ def, state: def.id === 'notion' ? 'connected' : def.id === 'github' ? 'needs-login' : 'disconnected', tokenSaved: def.id === 'github', scope: 'all', confirmBeforeWrite: true, readOnly: false, connectedAt: def.id === 'notion' ? now - 86_400_000 : null, lastCheckedAt: null, lastFault: def.id === 'github' ? 'login-expired' : null })),
+  serviceCheck: () => ({ ok: true, checkedAt: Date.now() }),
+  serviceConnect: (input: { id: string }) => (SERVICE_CATALOG.find((d) => d.id === input.id)?.auth === 'oauth' ? { ok: true, state: 'needs-login', needsBrowserLogin: true, url: 'https://example.com/login' } : { ok: true, state: 'connected' }),
+  skillImported: () => [{ name: 'weekly-sales', scope: 'user', projectDir: null, dir: '/Users/me/.claude/skills/weekly-sales', source: 'https://github.com/hana-lab/weekly-sales', importedAt: now - 3 * 86_400_000, level: 'yellow' }],
+  skillBuiltinList: () => [
+    { name: 'make-docx', description: '', installed: true },
+    { name: 'make-xlsx', description: '', installed: false },
+    { name: 'make-pptx', description: '', installed: false },
+  ],
+  skillPrepare: async () => {
+    await new Promise((r) => setTimeout(r, 300))
+    return { importId: 'imp1', sourceTrust: 'unknown', skills: [{ name: 'meeting-report', description: '회의 기록을 받아 정해진 양식의 보고서로 정리해요', fileCount: 12, totalBytes: 48_000, level: 'red', providers: ['claude', 'codex'], risks: [{ code: 'script', level: 'red', fileHint: 'scripts/setup.sh 외 1개' }, { code: 'asks-secret', level: 'yellow' }, { code: 'unknown-source', level: 'yellow' }] }] }
+  },
+  skillGrant: () => ({ approvalTicket: 't1' }),
+  skillPickZip: () => '/Users/me/Downloads/meeting-report.zip',
+  skillApprove: (req: { names: string[] }) => ({ installed: req.names.map((name) => ({ name, originalName: name, scope: 'user', dir: '' })), skipped: [] }),
   // 고장 도우미 (?fault=) — A는 로그인 실패, G는 쉬는 김버전이 브라우저를 잡음, C는 인터넷 없음
   faultCheck: async () => {
     await new Promise((r) => setTimeout(r, 400))

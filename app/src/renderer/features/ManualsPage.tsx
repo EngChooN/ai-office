@@ -3,7 +3,7 @@
 // 만들기·고치기·쓸 사람 고르기·지우기는 모두 앱 안 창 (시안 dlg-knowhow.js)
 import { useEffect, useMemo, useState } from 'react'
 import { useShallow } from 'zustand/react/shallow'
-import { BookOpenIcon, CheckIcon, ChevronRightIcon, PencilIcon, PlusIcon, SearchIcon, Trash2Icon, UsersIcon } from 'lucide-react'
+import { BookOpenIcon, CheckIcon, ChevronRightIcon, PencilIcon, PlusIcon, SearchIcon, SparklesIcon, Trash2Icon, UsersIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Chip } from '@/components/ui/chip'
 import { Input } from '@/components/ui/input'
@@ -28,6 +28,7 @@ import { Adv, Banner, DetailFrame, DetailHint, DoneBox, DSec, EmptyCard, Face, F
 import { CheckRow, DeleteConfirm, errorText, KnowTabs, Pill } from './knowhow/parts'
 import { WorkDialog } from './work/WorkDialog'
 import { ErrorDetail } from './ErrorDetail'
+import { openCapability } from './capability/capabilityStore'
 
 /** 이보다 많으면 찾기·거르기 줄을 목록 위에 보인다 (시안 #many의 검색·분류 줄 — 적을 땐 거를 일이 없어 숨김) */
 const MANY = 8
@@ -77,6 +78,11 @@ const sectionOf = (m: Manual, u: Usage): Section => (u.count === 0 ? 'idle' : m.
 /** 매뉴얼실: 업무 매뉴얼(스킬)을 만들고·고치고·쓸 수 있게 한다 */
 export function ManualsPage() {
   const manuals = useOffice((s) => s.manuals)
+  // 밖에서 가져온 능력은 '가져옴' 꼬리표 (같은 폴더로 맞춘다)
+  const [importedDirs, setImportedDirs] = useState<Set<string>>(new Set())
+  useEffect(() => {
+    void window.office.skillImported().then((l) => setImportedDirs(new Set(l.map((x) => x.dir))), () => {})
+  }, [manuals])
   const refresh = useOffice((s) => s.refreshManuals)
   const staff = useOffice(useShallow((s) => s.staff.filter((x) => x.kind === 'hired' && !x.isQuick)))
   const labs = useOffice((s) => s.labs)
@@ -178,6 +184,12 @@ export function ManualsPage() {
       <PlusIcon /> {t('manualStart.button')}
     </Button>
   )
+  // 직원 능력 추가: 외부 업무 방법 가져오기·서비스 연결 (2.0 새 기능)
+  const capaButton = (
+    <Button variant="secondary" className="text-primary" onClick={() => openCapability('skill')}>
+      <SparklesIcon /> {t('capa.open')}
+    </Button>
+  )
 
   const section = (s: Section) => {
     const items = bySection(s)
@@ -200,7 +212,7 @@ export function ManualsPage() {
         ) : (
           <div className="border-t border-(--line)">
             {shown.map(({ m, u }) => (
-              <ManualRow key={m.path} m={m} u={u} scope={scopeLabel(m)} isSelected={current?.m.path === m.path} onOpen={() => open(m.path)} onTrain={u.count === 0 ? () => setTraining({ manual: m }) : undefined} />
+              <ManualRow key={m.path} m={m} u={u} scope={scopeLabel(m)} isImported={importedDirs.has(dirOf(m.path))} isSelected={current?.m.path === m.path} onOpen={() => open(m.path)} onTrain={u.count === 0 ? () => setTraining({ manual: m }) : undefined} />
             ))}
           </div>
         )}
@@ -238,6 +250,7 @@ export function ManualsPage() {
     <Page title={t('manuals.title')} description={t('v3know.manuals.desc')} isPhoneHeadHidden={hasTools || !pageSearch.isShown} actions={isEmpty ? undefined : (
       <>
         {search}
+        {capaButton}
         {startButton}
       </>
     )}>
@@ -354,8 +367,10 @@ export function ManualsPage() {
   )
 }
 
+const dirOf = (p: string) => p.replace(/[\\/][^\\/]*$/, '')
+
 /** 목록 한 줄 (시안 mrow): 책 · 이름(두 줄까지) · 쓰는 사람 얼굴 + '쓰는 곳 n' 또는 '쓰는 곳 없음' · 쓰는 범위 · 단계 줄. 아무도 안 쓰면 오른쪽에 [쓸 수 있게 하기] */
-function ManualRow({ m, u, scope, isSelected, onOpen, onTrain }: { m: Manual; u: Usage; scope: string; isSelected: boolean; onOpen: () => void; onTrain?: () => void }) {
+function ManualRow({ m, u, scope, isSelected, isImported, onOpen, onTrain }: { m: Manual; u: Usage; scope: string; isSelected: boolean; isImported?: boolean; onOpen: () => void; onTrain?: () => void }) {
   const steps = m.kind === 'process' ? m.steps.map((s) => s.title).filter(Boolean).join(' → ') : ''
   return (
     <div
@@ -386,6 +401,7 @@ function ManualRow({ m, u, scope, isSelected, onOpen, onTrain }: { m: Manual; u:
               <StatusBadge tone="wait">{t('v3know.manuals.idleBadge')}</StatusBadge>
             )}
             {scope && <Pill className="text-foreground">{scope}</Pill>}
+            {isImported && <Pill className="text-foreground">{t('skillImport.tag.imported')}</Pill>}
             {m.error && <StatusBadge tone="err">{t('v3know.manuals.brokenBadge')}</StatusBadge>}
           </span>
           {steps && <span className="text-muted-foreground phone:text-[13px] phone:leading-5 phone:text-(--text-3) phone:mt-1 mt-0.5 block text-xs leading-[18px] [overflow-wrap:anywhere]">{steps}</span>}

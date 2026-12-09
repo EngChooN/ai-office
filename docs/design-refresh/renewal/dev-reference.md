@@ -1443,3 +1443,19 @@ nearestRecordDay(dateMs: number, direction?: 'before' | 'after'): Promise<number
 - ④ 시험: 실제 Claude 어댑터가 SDK에 넘긴 실행 전 훅·`canUseTool`, 실제 Codex 어댑터의 `onItemStarted`·`onRequest`(승인 요청 거절 응답)로 확인. 시험을 위해 `claude.ts`의 `sdk`를 복사본(바꿔 끼울 수 있게)으로 만듦.
 - ⑤ 화면 규격(정리드): `serviceList`/`serviceConnect` 결과의 `gptExcludedStaff`로 '미지원 안내', 물어보기 ON이면 GPT 직원 선택을 막음. 새 문구 `service.revoked.notice`(직원에게 가는 시스템 안내, 화면 노출 없음).
 
+## 89. 2.0 새 기능 4가지 — 화면 (2026-12-10, 새 기능 4가지 4단계, 정리드)
+- **① 업무 예시 모음(01429502)**: `features/examples/` — 데이터 `taskExamples.ts`(20개, 직무 탭 9개는 `ROLE_PRESETS`로 맞춤, 백엔드 개발자는 '개발자' 탭), 창 상태 `exampleStore.ts`(zustand, 전체 보기·빈칸 채우기), `ExampleGallery`(WorkDialog viewer, 직무 탭+검색+카드 3열·폰 2열 긴 시트, 고용 직후는 wide에 그 직무 3장), `ExampleFillDialog`(칸마다 질문, 추천 담당 = 직무 맞고 쉬는 → 직무 맞는 → 쉬는 → 아무나, 결과 파일 칩은 지시문 끝 줄 '결과는 엑셀 파일로 줘.', 지시문 펼쳐 고치기·처음 문장으로). 글자 `dict/taskExamples.ts`.
+  - 세 곳: 오늘의 업무 빈 화면(`EmptyToday`에 카드 6장 — 입력칸 예시 칩은 숨김), 새 업무 창 칩 줄(폰은 입력칸 위, 하위 업무 땐 숨김, 누르면 새 업무 창은 닫고 drafts에 남김), 고용 직후 첫 일을 안 적었으면 `HireDialog.startFirstTask`가 '{이름}에게 첫 일을 시켜 보세요'.
+  - 필수 칸이 비면 [맡기기]는 흐리게(aria-disabled) 두고 누르면 칸 아래 '여기를 채워 주세요' + 첫 빈 칸으로 초점. 적었다 지운 칸만 떠날 때 알림(창이 열리며 첫 칸 초점이 빠질 때는 안 뜸). 맡기기 = `createTask({start:true})` → 알림 + 업무 카드 열기, 실패면 입력 유지·[다시 시도].
+  - 직원 0명·맞는 직무 없음: [직원 뽑고 맡기기]·[뽑기] → 고용 창(빈칸 창은 숨김, 입력 유지) → 닫히면 새 직원을 담당으로 돌아옴. 기획서 §1.6대로라 `menuEntries.test` 고용 입구 목록에 `ExampleFillDialog`를 넣음(12-09 '직원 추가 입구 한 곳' 규칙의 예외 — 메뉴 입구가 아니라 맡기기 흐름 안의 단계).
+  - 미리보기 옵션: `fresh=1`(업무 0건)·`nostaff=1`(직원 0명)·`examples=all|first`.
+- **② 고장 도우미(5cc4b844)**: `features/fault/FaultCard.tsx`(band = 업무 카드 설명 탭·오늘의 업무 실패 상세 위 띠, panel = 직원 패널 머리 아래·직원 목록 상세 맨 위), 계산 `faultView.ts`(같은 문제 3번이면 [문제 알리기] 앞으로, 점검 브라우저 줄 '이름 (idle)'에서 잡은 직원 찾기), `faultRetry.ts`. 글자는 백엔드 `fault.*` + 화면용 `dict/faultUi.ts`.
+  - 버튼: restart=`faultRestart`, later=`faultDismiss`, relogin=직원 종류별 `openClaudeLogin/openCodexLogin`(I는 설정으로), install=설정 AI 계정 칸(E는 '프로그램 다시 설치/복구' 이름), report=`faultReportDraft`를 이슈 양식에(`lib/feedback.openIssueDraft`), releaseBrowserLock=점검으로 잡은 직원을 찾아 그 id로 풀기(쉬는 중일 때만 보임), reloadWindow=다시 불러오기, disconnect=`serviceDisconnect`+닫기, switchProvider=`changeEngine` 뒤 `faultRestart`, autoRetryAt=그 직원 종류의 한도 창(`planHold`)이 풀리는 시각+1분에 `faultRestart`(**앱을 켜 둔 동안만**, 시각을 모르면 버튼 숨김).
+  - G(브라우저 사용 중)는 누가 잡았는지 알아야 설명을 쓸 수 있어 카드가 뜰 때 점검을 한 번 돌림. 점검 줄 고치는 버튼은 아래 버튼 줄에 같은 게 있으면 뺌. 오늘 화면 사무실 얼굴 묶음에 고장 빨간 점(전엔 회색).
+  - 미리보기 옵션 `fault=A~J`(오큐에이 s7 고장 + k3 실패), `repeat=1`(3번째). 
+  - 남은 것: 멈춘 업무 카드 아래 [다시 시도](assignTask)는 그대로 둠 — 띠의 [다시 시작]과 겹치지만 고장 표시가 없는 실패에도 쓰여서. 실제 프로세스를 죽여 D 화면을 띄우는 확인은 안 함(미리보기 가짜 데이터로만).
+- **③ 직원 능력 추가**: `features/capability/` — `CapabilityDialog`(WorkDialog wide, 탭 2개), 상태 `capabilityStore.openCapability(tab, serviceId?)`, 글자 `dict/capability.ts`. 진입: 매뉴얼실 머리 [능력 추가](PC — 폰 머리는 페이지 머리를 숨겨서 아직 없음), 직원 정보 탭 '업무 매뉴얼' 칩 줄 맨 앞 [+ 능력 추가], 고장 도우미 I의 [다시 로그인](그 서비스 카드로).
+  - 가져오기(`SkillImportTab`): 링크·zip(`skillPickZip`)·폴더(`pickFolder`) → `skillPrepare` → 살펴보기(조심할 점 위험·주의·설치 불가, 어디에 둘지 = 내 계정/등록된 프로젝트 폴더, 같은 이름이면 이름 바꿔 설치/건너뛰기, GPT에 안 가는 것은 '클로드 직원만') → [설치]를 누를 때만 `skillGrant`(R3 1회용 표, 위험 체크 값도 여기) → `skillApprove`. 뒤로·창 닫기면 `skillCancel`. 기본 제공 능력(워드·엑셀·PPT 만들기)은 `skillBuiltinPrepare`로 같은 승인 화면. 가져온 목록·지우기(`skillRemove`). 매뉴얼실 줄에 '가져옴' 꼬리표(폴더로 맞춤). 폰은 목록만 보고 'PC에서 써 주세요'.
+  - 서비스 연결(`ServiceTab`): 11곳 카드(바로 연결 → 설정 필요 → 관리자 승인 → 준비 중 순). 카드 → 자세히(할 수 있는 일·권한·필요한 것·쓸 직원·'보내기 전에 항상 물어보기'·읽기만·접속 키) → `serviceConnect`. 노션·Canva·아틀라시안은 `needsBrowserLogin` 주소를 브라우저로 열고 [연결 점검]·[로그인 창 다시 열기]. 거절(needs-setup 등)이면 필요한 것을 보여 줌. 끊기는 확인창 뒤 `serviceDisconnect`. 연결·끊기는 PC만, 점검은 폰도.
+  - GPT 직원: 한리뷰 R4 의견대로 쓰기 서비스에서 '항상 물어보기'가 켜져 있으면 고른 직원 목록에서 GPT 직원을 고를 수 없게 막고 안내. 켜는 순간 이미 고른 GPT 직원은 빠짐. '전체 직원'일 때의 처리는 백엔드 R4 규격이 오면 맞춤.
+  - 미리보기 `capa=skill|service`. 폰 틀 미리보기는 PC 전용 부분이 숨어서, 캡처는 `__OFFICE_SHELL__`만 desktop으로 바꾼 임시 빌드(저장소 밖)로 함.

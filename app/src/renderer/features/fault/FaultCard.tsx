@@ -18,6 +18,7 @@ import { requestSettingsSection } from '../SettingsPage'
 import { clockLabel } from '../work/parts'
 import { scheduleFaultRetry } from './faultRetry'
 import { lockHolderOf, orderedActions, type Step } from './faultView'
+import { openCapability } from '../capability/capabilityStore'
 
 export function FaultCard({ staff, variant, className }: { staff: Staff; variant: 'band' | 'panel'; className?: string }) {
   const fault = staff.fault
@@ -72,7 +73,7 @@ export function FaultCard({ staff, variant, className }: { staff: Staff; variant
       } else if (a === 'later') await window.office.faultDismiss(staff.id)
       else if (a === 'relogin') {
         if (fault.kind === 'I') {
-          useOffice.getState().setView('settings')
+          openCapability('service', fault.params.serviceId)
         } else {
           if (staff.provider === 'codex') {
             const err = await window.office.openCodexLogin()
@@ -205,7 +206,6 @@ function CheckList({ steps, isChecking, isFailed, holder, shown, onAction }: { s
             <span className="flex min-w-0 flex-1 flex-col">
               <b className="text-sm leading-5 font-semibold phone:text-base">{tx(`fault.check.${s.id}`, s.id)}</b>
               <span className="text-muted-foreground text-[13px] leading-5 phone:text-[15px]">
-                <span className="sr-only">{s.ok ? '✓ ' : '✕ '}</span>
                 {desc(s)}
               </span>
             </span>

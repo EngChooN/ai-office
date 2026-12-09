@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { BookOpenIcon, CameraIcon, CheckIcon, FilePenIcon, LockIcon, SearchIcon, TerminalIcon, TriangleAlertIcon } from 'lucide-react'
+import { BookOpenIcon, CameraIcon, CheckIcon, FilePenIcon, LockIcon, PlusIcon, SearchIcon, TerminalIcon, TriangleAlertIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Chip as UiChip } from '@/components/ui/chip'
 import { cn } from '@/lib/utils'
@@ -15,6 +15,7 @@ import { IS_REMOTE_SCREEN } from '@/shell'
 import { SwitchTrack } from '@/components/ui/switch'
 import { HelperIcon } from '@/components/helper-badge'
 import { AdvDetails, FailBox, LoadingNote, PANE, StateBadge } from './staffPanel/parts'
+import { openCapability } from './capability/capabilityStore'
 
 // 직원 패널 › 정보 › 도구 (시안 staff-tools done·work-style): 맨 위 '일하는 방식'(top, 패널이 넣어 줌) →
 // '이 직원이 쓸 도구' 카드(켜짐·꺼짐 + 지금 방식 한 줄) → 고급 '앞으로의 승인 규칙'(막기·승인 받기·승인 없이) → 개발자용 '허용 명령 목록·연결 서비스 설정'.
@@ -250,6 +251,11 @@ export function EquipmentTab({ staff, top }: { staff: Staff; top?: ReactNode }) 
 
           <EquipCard icon={<BookOpenIcon />} title={t('equipment.skills.title')} desc={t('v3tools.skills.desc')} badge={isSkillsChanged ? <ChangedBadge /> : undefined}>
             <div className="flex flex-wrap gap-1.5">
+              {/* 밖에서 업무 방법 가져오기·서비스 연결 (2.0 새 기능) */}
+              <UiChip onClick={() => openCapability('skill')} className="text-primary">
+                <PlusIcon aria-hidden />
+                {t('capa.open')}
+              </UiChip>
               <UiChip selected={eq.skills === 'all'} onClick={() => setEq((e) => ({ ...e, skills: e.skills === 'all' ? [] : 'all' }))}>
                 {eq.skills === 'all' && <CheckIcon aria-hidden strokeWidth={3} />}
                 {t('equipment.skills.all')}

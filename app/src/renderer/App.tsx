@@ -38,6 +38,7 @@ import { WorkDialogs } from '@/features/work/WorkDialogs'
 import { pruneDrafts } from '@/lib/drafts'
 import { keyName } from '@/lib/keyName'
 import { t } from '@shared/i18n'
+import { CapabilityDialog } from '@/features/capability/CapabilityDialog'
 
 export default function App() {
   useEffect(() => connectOffice(), [])
@@ -115,6 +116,8 @@ function AppBody() {
       {/* 업무 예시 모음 '이런 일 시켜 보세요' — 전체 보기·빈칸 채우기 (빈 화면·새 업무 창·고용 직후) */}
       <ExampleGallery />
       <ExampleFillDialog />
+      {/* 직원 능력 추가 — 업무 방법 가져오기·서비스 연결 (매뉴얼실 머리·직원 능력 칸·고장 도우미) */}
+      <CapabilityDialog />
       {/* 업무 카드·지우기 확인·결과물 상세 등 업무 창 (어디서든 openWorkCard 등으로 연다) */}
       <WorkDialogs />
       <ImageViewerHost />

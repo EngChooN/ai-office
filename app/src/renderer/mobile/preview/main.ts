@@ -7,6 +7,7 @@ import { showToast } from '@/lib/toast'
 import { useIslandUi } from '@/features/island/islandUi'
 import { openWorkCard } from '@/features/work/workUi'
 import { openExampleGallery } from '@/features/examples/exampleStore'
+import { openCapability } from '@/features/capability/capabilityStore'
 
 const p = new URLSearchParams(location.search)
 // 첫 스냅샷이 들어온 뒤
@@ -50,6 +51,8 @@ setTimeout(() => {
   if (p.get('newtask') === '1') s.openNewTask()
   // examples=all: 업무 예시 전체 보기 · examples=first: 고용 직후 '김기획에게 첫 일을 시켜 보세요' (2.0 새 기능 업무 예시 모음)
   if (p.get('examples') === 'all') openExampleGallery()
+  // capa=skill|service: 직원 능력 추가 창 (2.0 새 기능)
+  if (p.get('capa') === 'skill' || p.get('capa') === 'service') openCapability(p.get('capa') as 'skill' | 'service')
   if (p.get('examples') === 'first') openExampleGallery({ id: 's5', name: '김기획', role: '기획자' })
   markReady()
 }, 400)
