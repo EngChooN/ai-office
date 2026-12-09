@@ -25,6 +25,7 @@ export function checkReportPath(file: string, roots: string[]): { ok: true; real
 /** 복사해 둔 파일의 속을 본다: docx·xlsx·pptx = 진짜 zip이고 매크로(vbaProject.bin) 없음, pdf = 머리가 %PDF, csv = 글자 파일(NUL 없음) */
 export async function checkReportContent(name: string, file: string): Promise<ReportFileFail | null> {
   const ext = name.toLowerCase().slice(name.lastIndexOf('.'))
+  if (ext === '.csv') return (await hasNul(file)) ? 'badFormat' : null // 파일 전체를 훑는다 (최대 20MB)
   const buf = await fs.promises.readFile(file)
   if (docKindOf(name)) {
     try {
@@ -35,7 +36,11 @@ export async function checkReportContent(name: string, file: string): Promise<Re
     }
     return null
   }
-  if (ext === '.pdf') return buf.subarray(0, 1024).includes('%PDF') ? null : 'badFormat'
-  if (buf.subarray(0, 8192).includes(0)) return 'badFormat'
-  return null
+  // pdf: 파일 맨 앞이 %PDF-숫자 (글 중간에 %PDF가 있는 것은 PDF가 아니다)
+  return /^%PDF-\d/.test(buf.subarray(0, 16).toString('latin1')) ? null : 'badFormat'
+}
+
+async function hasNul(file: string): Promise<boolean> {
+  for await (const chunk of fs.createReadStream(file) as AsyncIterable<Buffer>) if (chunk.includes(0)) return true
+  return false
 }

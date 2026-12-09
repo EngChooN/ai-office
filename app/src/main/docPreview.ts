@@ -449,10 +449,11 @@ async function pptxPreview(zip: OoxmlZip, o: Required<PreviewOptions>) {
 /** 실제 위치(realpath)가 허용 폴더 안일 때만 그 실제 경로를 돌려준다. 폴더 밖을 가리키는 심볼릭 링크·없는 파일은 null */
 export function realPathInside(p: string, roots: string[]): string | null {
   try {
-    const real = fs.realpathSync(p)
+    // native: 맥·윈도우에서 대소문자만 다른 경로도 디스크에 있는 실제 철자로 맞춘다 (대소문자 무시 비교 없이 비교)
+    const real = fs.realpathSync.native(p)
     const ok = roots.some((r) => {
       try {
-        const rel = path.relative(fs.realpathSync(r), real)
+        const rel = path.relative(fs.realpathSync.native(r), real)
         return rel === '' || (!rel.startsWith('..') && !path.isAbsolute(rel))
       } catch {
         return false

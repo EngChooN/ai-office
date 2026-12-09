@@ -386,3 +386,25 @@ test('[R8-5] 큰 파일: 복사 도중 상한을 넘으면 사본 없이 거절�
   assert.equal(ok.size, 2048)
   assert.equal(fs.statSync(ok.path).size, 2048)
 })
+
+test('[R8-2차] CSV 뒤쪽(8KB 넘어)의 NUL·PDF 중간의 %PDF는 거절하고, 정상 PDF는 통과한다', async () => {
+  const { call } = await reportFileTool()
+  const w = (n: string, d: Buffer) => (fs.writeFileSync(path.join(root, n), d), path.join(root, n))
+  assert.match(await call({ path: w('late-nul.csv', Buffer.concat([Buffer.alloc(9000, 97), Buffer.from([0]), Buffer.alloc(10, 98)])) }), /내용이 확장자와 다릅니다/)
+  assert.match(await call({ path: w('mid.pdf', Buffer.from('hello world %PDF-1.7 text')) }), /내용이 확장자와 다릅니다/)
+  assert.match(await call({ path: w('nonum.pdf', Buffer.from('%PDF-x')) }), /내용이 확장자와 다릅니다/)
+  assert.match(await call({ path: w('v2.pdf', Buffer.from('%PDF-2.0\n')) }), /붙여 보고/)
+  assert.match(await call({ path: w('ok-big.csv', Buffer.alloc(9000, 97)) }), /붙여 보고/)
+})
+
+test('[R8-2차] 맥: 대소문자만 다른 작업 폴더 경로도 안으로 인정하고, 밖은 여전히 막는다', async (t) => {
+  if (process.platform !== 'darwin') return t.skip('맥 전용')
+  const { realPathInside } = await import('../src/main/docPreview.ts')
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'RfCase-'))
+  const f = path.join(dir, 'a.csv')
+  fs.writeFileSync(f, 'x')
+  assert.ok(realPathInside(f, [dir.toLowerCase()]), '소문자로 쓴 작업 폴더')
+  assert.ok(realPathInside(f.toUpperCase().replace(/\.CSV$/, '.csv'), [dir]), '대문자로 쓴 파일 경로')
+  const other = fs.mkdtempSync(path.join(os.tmpdir(), 'RfOther-'))
+  assert.equal(realPathInside(f, [other.toLowerCase()]), null)
+})
