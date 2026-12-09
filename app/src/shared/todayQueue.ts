@@ -109,6 +109,16 @@ export function currentTaskOf(staff: Pick<Staff, 'id' | 'queuedTaskIds'>, tasks:
   return best
 }
 
+/** 직원들의 대기열에 줄 선 카드 id 전부 (staff.queuedTaskIds 모음) — 화면이 '순서 기다림'을 가릴 때 쓴다 */
+export function queuedIdSet(staff: readonly Pick<Staff, 'queuedTaskIds'>[]): Set<string> {
+  const out = new Set<string>()
+  for (const s of staff) for (const id of s.queuedTaskIds ?? []) out.add(id)
+  return out
+}
+
+/** 진행 중 칸이지만 담당의 대기열에서 차례를 기다리는 카드 (데이터는 doing·working이라 그대로 두면 '진행 중'으로 보인다) */
+export const isWaitingTurn = (tk: Pick<Task, 'id' | 'status'>, queued: ReadonlySet<string> | undefined) => tk.status === 'doing' && Boolean(queued?.has(tk.id))
+
 /** 기획 카드의 단계 진행 (하위 카드 중 끝난 수 / 전체 · 그만둔 수 — 그만둔 하위는 끝난 수에 넣지 않는다). 기획이 없거나 하위 카드가 없으면 null */
 export function planProgress(task: Pick<Task, 'plan'>, tasks: readonly Pick<Task, 'id' | 'status' | 'result'>[]): { done: number; total: number; quit: number } | null {
   const ids = task.plan?.childIds

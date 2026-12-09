@@ -26,7 +26,7 @@ import { PeerManager } from './peer/peerManager'
 import { fileTokenVault } from './peer/peerRegistry'
 import { createOpenStream, createPairTransport, createPeerHttp } from './peer/peerTransport'
 import { Secretary } from './secretary'
-import { SECRETARY_FOCUS, SECRETARY_PAGE_FOCUS, VIEW_FOCUS_PREFIX } from '../shared/types'
+import { PLAN_FOCUS_PREFIX, SECRETARY_FOCUS, SECRETARY_PAGE_FOCUS, VIEW_FOCUS_PREFIX } from '../shared/types'
 import { t } from '../shared/i18n/index.ts'
 import { ipcErrorText } from '../shared/ipcError'
 import { registerUpdates, type UpdateChecker } from './updates'
@@ -366,10 +366,11 @@ function registerIpc() {
     sendChatToPet(m)
   })
   office.on('galleryChanged', () => win?.webContents.send('office:onGalleryChanged'))
-  office.on('notify', ({ title, body, staffId }) => {
+  office.on('notify', ({ title, body, staffId, taskId }) => {
     const n = new Notification({ title, body })
     n.on('click', () => {
-      showWindow(staffId)
+      // 업무가 실린 알림("계획은 그대로예요")은 그 업무의 계획 카드를 연다
+      showWindow(taskId ? PLAN_FOCUS_PREFIX + taskId : staffId)
       if (staffId) remote?.publish('focus', staffId)
     })
     n.show()

@@ -10,6 +10,7 @@ import { t, type TKey } from '@shared/i18n'
 import { goToMessage } from '../ChatExtras'
 import { markReviewed } from '../work/BoardCard'
 import { openAssign, runWork } from '../work/workUi'
+import { useQueuedIds } from '../work/parts'
 
 // '이 방의 업무'(49절 A안) 옆 칸·폰 시트가 같이 쓰는 데이터 고리와 버튼 — 목록(RoomWorkListView)·상세(RoomWorkDetail)·ChatRoomAside
 
@@ -18,6 +19,7 @@ export const STATE_TEXT: Record<RoomTaskState, TKey> = {
   done: 'talk.work.done',
   quit: 'common.quit',
   working: 'talk.work.working',
+  waitTurn: 'talk.work.waitTurn',
   review: 'talk.work.review',
   waiting: 'talk.work.waiting',
   failed: 'talk.work.failed',
@@ -57,14 +59,16 @@ export function useRoomWork(room: string | undefined): RoomWork | null {
   const tasks = useOffice((s) => s.tasks)
   const labRoom = useLabRoom()
   const heldIds = useHeldIds()
-  return useMemo(() => roomWork(room, tasks, labRoom, Date.now(), heldIds), [room, tasks, labRoom, heldIds])
+  const queued = useQueuedIds()
+  return useMemo(() => roomWork(room, tasks, labRoom, Date.now(), heldIds, queued), [room, tasks, labRoom, heldIds, queued])
 }
 
 /** 이 방의 업무 목록 (지금 하는 일 + 지난 업무 30일, pastAll이면 전부) */
 export function useRoomWorkList(room: string | undefined, pastAll = false): RoomWorkList {
   const tasks = useOffice((s) => s.tasks)
   const labRoom = useLabRoom()
-  return useMemo(() => roomWorkList(room, tasks, labRoom, Date.now(), { pastAll }), [room, tasks, labRoom, pastAll])
+  const queued = useQueuedIds()
+  return useMemo(() => roomWorkList(room, tasks, labRoom, Date.now(), { pastAll, queued }), [room, tasks, labRoom, pastAll, queued])
 }
 
 /**
@@ -76,12 +80,13 @@ export function useTaskRoomWork(room: string | undefined, taskId: string): RoomW
   const tasks = useOffice((s) => s.tasks)
   const labRoom = useLabRoom()
   const heldIds = useHeldIds()
+  const queued = useQueuedIds()
   return useMemo(() => {
     const card = tasks.find((x) => x.id === taskId)
     if (!card?.plan) return null
     const only = tasks.filter((x) => x.parentId || x.id === taskId)
-    return roomWork(room, only, labRoom, card.status === 'done' ? card.updatedAt : Date.now(), heldIds)
-  }, [room, tasks, labRoom, heldIds, taskId])
+    return roomWork(room, only, labRoom, card.status === 'done' ? card.updatedAt : Date.now(), heldIds, queued)
+  }, [room, tasks, labRoom, heldIds, taskId, queued])
 }
 
 const ACTION_LABEL: Record<RoomRowAction['kind'], TKey> = { resumePlan: 'talk.work.resume', retry: 'talk.work.retry', pickAssignee: 'talk.work.pick', releaseHold: 'talk.work.startNow' }

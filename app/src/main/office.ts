@@ -281,7 +281,8 @@ export class Office extends EventEmitter<{
   chatUpdate: [ChatMessage]
   /** 갤러리 목록이 저장·갱신됨 — PC 화면이 목록을 다시 받는다 */
   galleryChanged: []
-  notify: [{ title: string; body: string; staffId: string }]
+  /** taskId가 있으면 알림을 누를 때 그 업무 카드를 계획 탭으로 연다 */
+  notify: [{ title: string; body: string; staffId: string; taskId?: string }]
 }> {
   private hired = new Map<string, db.StoredStaff>()
   private external: db.StoredStaff[] = []
@@ -3612,6 +3613,9 @@ export class Office extends EventEmitter<{
             if (candidates.length === 0) return text(this.helpTargetsOf(staffId).length ? t('staff.tool.plan.useHelp') : t('staff.tool.plan.notLeader'))
             const unknown = subtasks.filter((st) => !candidates.some((m) => m.name === st.assignee)).map((st) => st.assignee)
             if (unknown.length) return text(t('staff.tool.plan.unknown', { names: unknown.join(', ') }))
+            // 이번 턴에 받은 카드가 아니어도 내가 담당한 진행 중 맨 위 업무의 제목을 정확히 적었으면 그 카드 — 다른 일 하는 중에도 그 업무 계획을 고쳐 다시 올린다 (QA 12-09)
+            const namedOwn = taskTitle?.trim() ? [...this.tasks.values()].find((x) => !x.parentId && !x.isPractice && x.assigneeId === staffId && x.status !== 'done' && x.title === taskTitle.trim() && !myTasks.includes(x)) : undefined
+            if (namedOwn) myTasks.push(namedOwn)
             const picked = pickPlanCard(myTasks, { task: taskTitle, title })
             if ('error' in picked) return text(picked.error)
             // 리더가 아니면 돌려받은 회의 기획안 말고는 기획안을 올리지 못한다
@@ -3693,7 +3697,7 @@ export class Office extends EventEmitter<{
         defineTool(
           'classify_request',
           t('staff.tool.classifyRequest.desc'),
-          { requestId: z.string().describe(t('staff.tool.request.id')), kind: z.enum(['add', 'change', 'new']) },
+          { requestId: z.string().describe(t('staff.tool.request.id')), kind: z.enum(['add', 'change', 'new', 'question']) },
           async ({ requestId, kind }) => (this.noteActed(staffId), text(this.classifyRequest(staffId, requestId, kind))),
         ),
         defineTool(
@@ -6353,6 +6357,8 @@ ${m.summary}`, teamId: this.teamOf(chair.id)?.id ?? null, labId: lab?.id ?? null
     const headGap = !quote && /^(```|~~~)/.test(body) ? '\n' : ' '
     let message = body.startsWith('/') ? body : `${head}${headGap}${quote}${body || '첨부 파일을 확인해 주세요.'}`
     const origin: Origin = { kind: 'chat', room, chatId: mine.id }
+    // 답장한 말의 업무 — 대표가 그 업무 보고·결재에 답장했으면 말은 그 업무에 붙는다 (리더가 다른 일을 하는 중이어도)
+    const quotedTaskId = quoted ? (quoted.linkedTask?.taskId ?? quoted.taskId ?? quoted.plan?.taskId) : undefined
     // 앱 대화방(mode)은 직원 패널처럼: 일하는 중이면 대기 메시지로 들고 있거나(wait) 하던 일을 멈추고 바로 전한다(now).
     // mode가 없으면(비서·바탕화면 비서·휴대폰) 예전처럼 바로 보낸다
     // 받은 직원마다 처리 상태를 남긴다 (받음 → 작업 중 → 완료). 대기 메시지로 들고 있으면 '대기'
@@ -6361,10 +6367,16 @@ ${m.summary}`, teamId: this.teamOf(chair.id)?.id ?? null, labId: lab?.id ?? null
       // 업무 요청 목록: 카드로 일하는 중이면 그 맨 위 업무에 추가 요청으로 붙이고(리더 총괄 — 팀원이면 리더에게 알림),
       // 아니면 리더에게 이 방에서 하던·3일 안에 끝난 업무를 붙일 수 있다고 알려 준다 (attach_to_task)
       const isCommand = body.startsWith('/')
-      const linked = isCommand ? undefined : this.linkChatRequest(mine.id, id, body || text, room ?? GLOBAL_ROOM)
-      // 자기 업무에 붙었으면 요청 id를 알려 준다 (완료 보고 전 check_request)
+      const linked = isCommand ? undefined : this.linkChatRequest(mine.id, id, body || text, room ?? GLOBAL_ROOM, quotedTaskId)
+      // 팀원에게 직접 온 말은 리더가 먼저 가른다 — 팀원에게는 리더가 맡기거나(add·change·new) 묻는 말로 가른 뒤에 간다 (규칙표 C)
+      if (linked?.leadId) {
+        say(t('officeMsg.sendToLead', { name: this.hired.get(id)?.name ?? '', lead: this.hired.get(linked.leadId)?.name ?? '' }))
+        return this.setDelivery(mine.id, linked.leadId, { state: 'received' })
+      }
+      // 자기 업무에 붙었으면 요청 id를 알려 준다 (완료 보고 전 check_request). 붙지 않은 리더 지시는 '새 일은 계획부터' (대표 결정 12-09)
       const linkNote = linked?.isOwner ? `\n\n${t('staff.msg.requestLinkedSelf', { title: linked.title, requestId: linked.requestId })}` : ''
-      const msg = isCommand ? message : linked ? `${message}${linkNote}` : `${message}${this.attachHintFor(id, mine.id, room ?? GLOBAL_ROOM)}`
+      const planNote = !linked && this.hasDelegates(id) ? `\n\n${t('staff.msg.chatPlanFirst', { chatId: mine.id })}` : ''
+      const msg = isCommand ? message : linked ? `${message}${linkNote}` : `${message}${this.attachHintFor(id, mine.id, room ?? GLOBAL_ROOM)}${planNote}`
       // 담당 리더 자신의 업무에 붙은 말은 그 카드의 일로 이어 간다 — 대기 메시지로 기다리는 동안 카드가 먼저 닫히지 않게 (턴 끝 pendingCards)
       if (linked?.isOwner) o.cardId = linked.taskId
       if (mode === 'now' && this.hired.get(id)?.status === 'working') {
@@ -6643,22 +6655,51 @@ ${m.summary}`, teamId: this.teamOf(chair.id)?.id ?? null, labId: lab?.id ?? null
    * 그 카드의 맨 위 업무(하위 업무면 기획 카드, 위임받은 일이면 리더 카드)에 추가 요청으로 붙이고 말풍선에 linkedTask를 남긴다.
    * 받은 직원이 그 업무의 담당(리더)이 아니면 리더에게 하던 일을 끊지 않는 알림. 연습·빠른 대화·끝난 업무는 붙이지 않는다
    */
-  private linkChatRequest(chatId: number, staffId: string, text: string, room: string): { taskId: string; title: string; requestId: string; isOwner: boolean } | undefined {
+  private linkChatRequest(chatId: number, staffId: string, text: string, room: string, quotedTaskId?: string): { taskId?: string; title: string; requestId: string; isOwner: boolean; leadId?: string } | undefined {
     const s = this.hired.get(staffId)
-    if (!s || s.isPractice || !countsAsStaff(s) || s.status !== 'working') return undefined
-    const cardId = this.workCardOf(staffId)
-    const top = cardId ? this.tasks.get(topTaskId(cardId, (id) => this.tasks.get(id))) : undefined
-    if (!top || top.isPractice || top.status === 'done') return undefined
-    // 일하는 중 온 말은 바로 추가 요청으로 확정하지 않고 '분류 대기'로 둔다 — 리더가 classify_request로 추가·수정/새 일을 가른다 (76절)
+    if (!s || s.isPractice || !countsAsStaff(s)) return undefined
+    // 팀원에게 직접 온 말은 리더가 먼저 가른다 (규칙표 C) — 팀원에게 바로 전하지 않는다. 팀원이 스스로 맡은 카드로 일하는 중이면 예전처럼 그 카드에
+    const memberLead = this.leadOf(staffId)
+    const top = this.requestTargetOf(staffId, memberLead, room, quotedTaskId)
+    const leadId = top ? top.assigneeId : memberLead
+    if (!top) {
+      if (!memberLead) return undefined
+      // 붙을 업무가 없어도 리더에게 대화 번호로 알린다 — classify_request가 대화 번호로도 찾는다
+      this.instructFromPanel(memberLead, t('staff.msg.requestToLeadNoTask', { name: s.name, text: text.slice(0, 300), chatId }), [], { kind: 'user', room })
+      return { title: '', requestId: String(chatId), isOwner: false, leadId: memberLead }
+    }
+    // 일하는 중·계획 진행 중 온 말은 바로 추가 요청으로 확정하지 않고 '분류 대기'로 둔다 — 리더가 classify_request로 추가·수정/새 일을 가른다 (76절)
     const req = makeRequest({ kind: 'add', text, at: Date.now(), chatId, room, toStaffId: staffId, isUnsorted: true })
     this.addRequest(top.id, req)
-    const leadId = top.assigneeId
     if (leadId && leadId !== staffId && this.hired.has(leadId)) {
       const notice = t('staff.msg.requestLinked', { name: s.name, text: req.text.slice(0, 300), title: top.title, requestId: req.id })
       // 일하는 중이면 대기 메시지로 들고 있다가 하던 일이 끝나면 전한다 (끊지 않는다). 그 업무의 일로 받아 고친 계획을 다시 올릴 수 있게 카드를 잇는다
       this.instructFromPanel(leadId, notice, [], { kind: 'user', room: this.planRoom(top.id), cardId: top.id })
+      return { taskId: top.id, title: top.title, requestId: req.id, isOwner: false, leadId }
     }
     return { taskId: top.id, title: top.title, requestId: req.id, isOwner: leadId === staffId }
+  }
+
+  /**
+   * 대표 말이 붙을 맨 위 업무 (76절): ① 답장한 말의 업무 ② 일하는 중이면 지금 업무 — 단, 그 업무가 다른 방이고 이 방에 진행 중 업무가 있으면 이 방 것
+   * ③ 쉬는 중이면 이 방에서 진행 중인 기획 업무. 리더면 자기 업무, 팀원이면 리더의 업무(또는 팀원이 스스로 맡아 하던 카드)
+   */
+  private requestTargetOf(staffId: string, memberLead: string | null, room: string, quotedTaskId?: string): Task | undefined {
+    const owners = new Set([staffId, ...(memberLead ? [memberLead] : [])])
+    const topOf = (id: string | undefined) => (id ? this.tasks.get(topTaskId(id, (x) => this.tasks.get(x))) : undefined)
+    const isOpen = (x: Task | undefined): x is Task => Boolean(x && !x.isPractice && x.status !== 'done' && x.assigneeId && owners.has(x.assigneeId))
+    const quoted = topOf(quotedTaskId)
+    if (isOpen(quoted)) return quoted
+    const roomPlans = [...this.tasks.values()]
+      .filter((x) => !x.parentId && x.plan && x.status === 'doing' && isOpen(x) && this.taskRoom(x.id) === room)
+      .sort((a, b) => b.updatedAt - a.updatedAt)
+    const working = this.hired.get(staffId)?.status === 'working' ? topOf(this.workCardOf(staffId)) : undefined
+    const current = working && !working.isPractice && working.status !== 'done' ? working : undefined
+    // 팀원이 리더 몫이 아닌 자기 카드로 일하는 중이면 그 카드 (리더가 맡긴 일이면 리더 카드가 맨 위다)
+    if (current && (owners.has(current.assigneeId ?? '') || current.assigneeId === staffId)) {
+      return this.taskRoom(current.id) !== room && roomPlans[0] ? roomPlans[0] : current
+    }
+    return roomPlans[0]
   }
 
   /** 리더에게 보낸 말에 붙이는 연결 안내: 이 방에서 하던·3일 안에 끝난 그 리더의 맨 위 업무 (attach_to_task로 붙이게) */
@@ -6719,26 +6760,70 @@ ${m.summary}`, teamId: this.teamOf(chair.id)?.id ?? null, labId: lab?.id ?? null
   }
 
   /** 리더 도구 classify_request: 추가/수정 표시, new면 떼어 새 업무로 (분류 대기 표시를 뗀다) */
-  private classifyRequest(staffId: string, requestId: string, kind: 'add' | 'change' | 'new'): string {
-    const found = this.findRequest(requestId)
-    if (!found) return t('staff.tool.request.notFound')
+  private classifyRequest(staffId: string, requestId: string, kind: 'add' | 'change' | 'new' | 'question'): string {
+    const id = requestId.trim()
+    // 대화 번호로 불러도 찾는다 — 업무에 붙은 말이면 그 요청, 아직 안 붙은 말(팀원에게 온 새 말·리더에게 온 새 지시)이면 대화 말 그대로 (QA 12-09)
+    const chat = /^\d+$/.test(id) ? db.getChat(Number(id)) : null
+    const found = this.findRequest(chat?.linkedTask?.requestId ?? id)
+    if (!found) return chat?.from === 'me' ? this.classifyChat(staffId, chat, kind) : t('staff.tool.request.notFound')
     const { task, req } = found
     if (task.assigneeId !== staffId) return t('staff.tool.request.notYours')
-    if (req.kind === 'initial') return t('staff.tool.request.initial')
+    if (req.kind === 'initial') return kind === 'new' && task.fromChat?.chatId === req.chatId ? this.planCardFor(staffId, task) : t('staff.tool.request.initial')
+    // 묻는 말·대화: 요청 목록에서 떼고 답만 (새 카드·계획 없음). 팀원에게 온 말이면 그 팀원에게 전해 답하게 한다
+    if (kind === 'question') {
+      this.dropRequest(task.id, req.id)
+      if (req.chatId) this.setLinkedTask(req.chatId, undefined)
+      return this.answerAsQuestion(staffId, req.toStaffId, req.text, req.room ?? this.taskRoom(task.id) ?? GLOBAL_ROOM)
+    }
     if (kind === 'new') {
       const card = this.splitRequest(task, req)
       if (!this.hasDelegates(staffId)) return t('staff.tool.request.split', { title: card.title })
-      // 새 일은 크기와 상관없이 계획부터 (76절): 리더 카드로 받아 이번 답에서 propose_plan(task)이 이 카드를 고르게 한다 — 승인 전엔 시작하지 않는다
-      this.saveTask({ ...card, assigneeId: staffId, status: 'doing', updatedAt: Date.now() })
-      this.addCurrentOrigin(staffId, { kind: 'task', taskId: card.id, room: this.taskRoom(card.id) ?? this.roomOf(staffId) })
-      this.emit('notify', { title: t('notify.requestNew'), body: card.title, staffId })
-      return t('staff.tool.request.splitPlan', { title: card.title })
+      return this.planCardFor(staffId, card)
     }
     this.saveTask({ ...task, requests: (task.requests ?? []).map((r) => (r.id === requestId ? { ...sortedRequest(r), kind } : r)), updatedAt: Date.now() })
     if (req.chatId) this.setLinkedTask(req.chatId, { taskId: task.id, requestId, kind })
     // 범위 안 추가는 결재 없이 알림만 (계획은 그대로), 수정은 범위가 바뀌면 고친 계획을 다시 결재에
-    if (kind === 'add') this.emit('notify', { title: t('notify.requestAdded', { title: task.title }), body: req.text.slice(0, 120), staffId })
-    return `${t('staff.tool.request.classified', { title: task.title, kind })}${kind === 'change' ? `\n${t('staff.tool.request.changeHint', { title: task.title })}` : ''}`
+    // 누르면 그 업무의 계획 카드가 열린다 (대표 결정 12-09 — 범위 판단이 틀렸으면 대표가 바로 확인)
+    if (kind === 'add') this.emit('notify', { title: t('notify.requestAdded', { title: task.title }), body: req.text.slice(0, 120), staffId, ...(task.plan ? { taskId: task.id } : {}) })
+    // 승인된 계획에 범위 안 추가면 계획을 다시 올리지 않게 분명히 적는다 (QA 12-09: 리더가 승인 전으로 알고 다시 결재에 올림)
+    const addHint = kind === 'add' && task.plan?.status === 'approved' ? `\n${t('staff.tool.request.addHint', { title: task.title })}` : ''
+    return `${t('staff.tool.request.classified', { title: task.title, kind })}${kind === 'change' ? `\n${t('staff.tool.request.changeHint', { title: task.title })}` : addHint}`
+  }
+
+  /** 새 일은 크기와 상관없이 계획부터 (76절): 리더 카드로 받아 이번 답에서 propose_plan(task)이 이 카드를 고르게 한다 — 승인 전엔 시작하지 않는다 */
+  private planCardFor(staffId: string, card: Task): string {
+    this.saveTask({ ...card, assigneeId: staffId, status: 'doing', updatedAt: Date.now() })
+    if (!cardIdsOf(this.origins.get(staffId) ?? []).includes(card.id)) this.addCurrentOrigin(staffId, { kind: 'task', taskId: card.id, room: this.taskRoom(card.id) ?? this.roomOf(staffId) })
+    this.emit('notify', { title: t('notify.requestNew'), body: card.title, staffId })
+    return t('staff.tool.request.splitPlan', { title: card.title })
+  }
+
+  /** 업무에 안 붙은 대화 말을 대화 번호로 가른다: 묻는 말이면 답만, 새 일이면 그 말로 카드(이미 그 말로 생긴 카드가 있으면 그 카드)를 만들어 계획부터 */
+  private classifyChat(staffId: string, chat: ChatMessage, kind: 'add' | 'change' | 'new' | 'question'): string {
+    const room = chat.room ?? GLOBAL_ROOM
+    const toStaffId = this.mentionedMemberOf(staffId, chat.text) ?? (this.delegatesOf(staffId).some((m) => m.id === chat.replyTo?.from) ? chat.replyTo?.from : undefined)
+    const body = chat.text.replace(/(^|\s)@\S+/g, ' ').trim() || chat.text
+    if (kind === 'question') return this.answerAsQuestion(staffId, toStaffId, body, room)
+    if (kind !== 'new') return t('staff.tool.request.needAttach', { chatId: chat.id })
+    // 대화 지시로 이미 생긴 카드(도구를 쓰면 저절로 생긴다)가 있으면 그 카드로 — 같은 일의 카드가 둘 생기지 않게
+    const made = [...this.tasks.values()].find((x) => x.fromChat?.chatId === chat.id && x.status !== 'done')
+    if (made) return this.planCardFor(staffId, made)
+    const card = this.splitRequest(undefined, makeRequest({ kind: 'add', text: body, at: chat.ts, chatId: chat.id, room, toStaffId: toStaffId ?? staffId }))
+    if (!this.hasDelegates(staffId)) return t('staff.tool.request.split', { title: card.title })
+    return this.planCardFor(staffId, card)
+  }
+
+  /** 팀원 이름이 불린 말이면 그 팀원 (대화 번호로 가를 때 누구에게 온 말인지) */
+  private mentionedMemberOf(leadId: string, text: string): string | undefined {
+    return this.delegatesOf(leadId).find((m) => text.includes(`@${m.name}`))?.id
+  }
+
+  /** 묻는 말로 가름: 리더 자신에게 온 말이면 답만, 팀원에게 온 말이면 그 팀원에게 전해 답만 하게 한다 (분류 전엔 팀원에게 가지 않았다) */
+  private answerAsQuestion(staffId: string, toStaffId: string | null | undefined, text: string, room: string): string {
+    const member = toStaffId && toStaffId !== staffId ? this.hired.get(toStaffId) : undefined
+    if (!member) return t('staff.tool.request.question')
+    this.instructFromPanel(member.id, t('staff.msg.questionForward', { text: text.slice(0, 1000) }), [], { kind: 'user', room })
+    return t('staff.tool.request.questionForwarded', { name: member.name })
   }
 
   /** 리더 도구 check_request: 요청마다 반영 여부 */

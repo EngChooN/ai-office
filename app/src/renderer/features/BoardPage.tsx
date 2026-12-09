@@ -25,7 +25,7 @@ import {
   activeRuns, groupBoard, isFailed, isFreshReviewed, MANY_TASKS, matchesFilter, mineSummary, PAGE_SIZE, shownCount, weekStart, workSummary, type BoardGroup,
 } from './work/boardModel'
 import { BoardCard } from './work/BoardCard'
-import { sinceLabel } from './work/parts'
+import { sinceLabel, useQueuedIds } from './work/parts'
 import { closeWorkCard, openManualStep, openWaitList, openWorkCard, runWork, useWorkUi } from './work/workUi'
 import { TaskCardDialog } from './work/TaskCardDialog'
 import { PresenceList } from '@/components/presence-list'
@@ -76,11 +76,12 @@ export function BoardPage() {
   const visible = useMemo(() => tasks.filter((tk) => !isAbsorbedOpen(tk, tk.parentId ? byId.get(tk.parentId) : undefined)), [tasks, byId])
   const nameOf = useCallback((id: string | null) => (id ? (staffById.get(id)?.name ?? '') : ''), [staffById])
   const filtered = useMemo(() => visible.filter((tk) => matchesFilter(tk, { query, labId, assigneeId }, nameOf)), [visible, query, labId, assigneeId, nameOf])
+  const queued = useQueuedIds()
   const groups = useMemo(() => {
-    const g = groupBoard(filtered)
+    const g = groupBoard(filtered, queued)
     if (isWeek) g.done = g.done.filter((tk) => tk.updatedAt >= weekStart(now))
     return g
-  }, [filtered, isWeek, now])
+  }, [filtered, isWeek, now, queued])
   // 완료 묶음의 수: 그만둔 카드는 완료 수에서 빼고 '그만둠 n개'로 따로 (카드는 묶음 안에 회색 배지로 그대로)
   const doneQuit = useMemo(() => groups.done.filter(isQuitTask).length, [groups.done])
   const doneSuffix = doneQuit > 0 ? ` · ${t('common.quitCount', { n: doneQuit })}` : ''
@@ -328,7 +329,8 @@ function MineGroup({ tasks, now, pages, setPages, card, isFirst, hasFresh }: { t
 }
 
 function WorkGroup({ tasks, pages, setPages, card, isUnder }: { tasks: Task[]; pages: number; setPages: (n: number) => void; card: (tk: Task) => ReactNode; isUnder: boolean }) {
-  const sum = workSummary(tasks)
+  const queued = useQueuedIds()
+  const sum = workSummary(tasks, queued)
   const ready = tasks.filter((tk) => tk.status === 'todo' && tk.assigneeId)
   return (
     <section aria-label={`${t('wk.work.title')} ${t('wk.count', { n: tasks.length })}`} className="flex min-w-0 flex-col gap-2">

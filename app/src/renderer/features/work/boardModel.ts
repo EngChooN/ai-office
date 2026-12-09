@@ -1,6 +1,7 @@
 // 업무 보드 B안(시안 report/a/board.js) — 카드를 '내 차례 / 직원이 하는 일 / 완료' 세 묶음으로 나누고 5단계 막대 위치를 정한다.
 // 화면 없이 계산만 (scripts/boardModel.test.mts)
 import { isQuitTask } from '../../../shared/taskQuit.ts'
+import { isWaitingTurn } from '../../../shared/todayQueue.ts'
 import { workStateOf } from '../../../shared/workWait.ts'
 import type { ChangeFile, ProcessRun, Task, TaskStatus, WorkState } from '../../../shared/types.ts'
 
@@ -43,15 +44,15 @@ const waitSince = (tk: Task) => tk.work?.waitingSince ?? tk.updatedAt
 /**
  * 묶음 나누기·순서:
  * 내 차례 — 대표 답 기다림(오래 기다린 순) 다음 검토(최근 보고 순)
- * 직원이 하는 일 — 실패 → 진행 중 → 대기(최근 순)
+ * 직원이 하는 일 — 실패 → 진행 중 → 대기·순서 기다림(최근 순)
  * 완료 — 최근 순
  */
-export function groupBoard(tasks: readonly Task[]): Record<BoardGroup, Task[]> {
+export function groupBoard(tasks: readonly Task[], queued?: ReadonlySet<string>): Record<BoardGroup, Task[]> {
   const out: Record<BoardGroup, Task[]> = { mine: [], work: [], done: [] }
   for (const tk of tasks) out[groupOf(tk)].push(tk)
   const mineRank = (tk: Task) => (workStateOf(tk) === 'awaitingUser' ? 0 : 1)
   out.mine.sort((a, b) => mineRank(a) - mineRank(b) || (mineRank(a) === 0 ? waitSince(a) - waitSince(b) : b.updatedAt - a.updatedAt))
-  const workRank = (tk: Task) => (tk.failure && tk.status === 'todo' ? 0 : workStateOf(tk) === 'working' ? 1 : 2)
+  const workRank = (tk: Task) => (tk.failure && tk.status === 'todo' ? 0 : workStateOf(tk) === 'working' && !isTurnWaiting(tk, queued) ? 1 : 2)
   out.work.sort((a, b) => workRank(a) - workRank(b) || b.updatedAt - a.updatedAt)
   out.done.sort((a, b) => b.updatedAt - a.updatedAt)
   return out
@@ -76,13 +77,13 @@ export function mineSummary(mine: readonly Task[]) {
   return { plans, reviews, asks, oldest }
 }
 
-/** '직원이 하는 일' 설명 줄: 진행 중 n · 대기 n (실패 n) */
-export function workSummary(work: readonly Task[]) {
+/** '직원이 하는 일' 설명 줄: 진행 중 n · 대기 n (실패 n) — 순서 기다림은 대기로 센다 */
+export function workSummary(work: readonly Task[], queued?: ReadonlySet<string>) {
   let doing = 0
   let waiting = 0
   let failed = 0
   for (const tk of work) {
-    if (workStateOf(tk) === 'working') doing++
+    if (workStateOf(tk) === 'working' && !isTurnWaiting(tk, queued)) doing++
     else waiting++
     if (tk.failure && tk.status === 'todo') failed++
   }
@@ -105,9 +106,18 @@ export function movePlan(task: Pick<Task, 'status' | 'assigneeId'>, to: TaskStat
 /** 할 일로 돌아온 실패 카드 (다시 진행·옮기면 메인이 failure를 지운다) */
 export const isFailed = (tk: Pick<Task, 'failure' | 'status'>) => Boolean(tk.failure) && tk.status === 'todo'
 
-/** 상태 배지: 그만둠·실패·다시 요청·기획 상태가 단계 이름보다 앞선다 (그만둠 = 대표가 [그만두기]로 닫은 기획·함께 닫힌 하위 — 완료 칸의 회색 배지) */
-export type BadgeKind = 'quit' | 'failed' | 'reworked' | 'reworkedWorking' | 'planWaiting' | 'planRevise' | 'planPaused' | 'aggregating' | 'reviewed' | WorkState
-export function badgeOf(tk: Task, now: number): BadgeKind {
+/**
+ * 담당의 대기열에 줄 서 차례를 기다리는 카드 (queued = 직원 스냅샷 queuedTaskIds 모음, shared/todayQueue queuedIdSet).
+ * 기획 부모 카드는 빼고 원래 단계대로 보인다 — 하위가 도는 동안 리더 대기열에 걸려도 기획 전체가 기다리는 것은 아니다
+ */
+export const isTurnWaiting = (tk: Pick<Task, 'id' | 'status' | 'plan'>, queued?: ReadonlySet<string>) => !tk.plan && isWaitingTurn(tk, queued)
+
+/**
+ * 상태 배지: 그만둠·실패·다시 요청·기획 상태가 단계 이름보다 앞선다 (그만둠 = 대표가 [그만두기]로 닫은 기획·함께 닫힌 하위 — 완료 칸의 회색 배지).
+ * waitTurn = 진행 중 칸이지만 담당 대기열에서 차례를 기다림 ('순서 기다림')
+ */
+export type BadgeKind = 'quit' | 'failed' | 'reworked' | 'reworkedWorking' | 'planWaiting' | 'planRevise' | 'planPaused' | 'aggregating' | 'reviewed' | 'waitTurn' | WorkState
+export function badgeOf(tk: Task, now: number, queued?: ReadonlySet<string>): BadgeKind {
   const s = workStateOf(tk)
   if (isQuitTask(tk)) return 'quit'
   if (isFailed(tk)) return 'failed'
@@ -116,6 +126,8 @@ export function badgeOf(tk: Task, now: number): BadgeKind {
   if (tk.plan?.isPaused && s !== 'done') return 'planPaused'
   if (tk.plan?.isAggregating && tk.status === 'doing') return 'aggregating'
   if (isFreshReviewed(tk, now)) return 'reviewed'
+  // 줄 선 카드: 다시 요청한 카드면 '대기 · 다시 요청함', 아니면 '순서 기다림' (데이터는 working이라도 아직 하지 않는다)
+  if (isTurnWaiting(tk, queued) && s === 'working') return tk.reworkAt && lastAt(tk, 'review') <= tk.reworkAt ? 'reworked' : 'waitTurn'
   // 다시 요청한 뒤 아직 새 보고가 오지 않음: 대기열이면 '대기 · 다시 요청함', 하는 중이면 '진행 중 · 다시 요청함'
   if (tk.reworkAt && (s === 'queued' || s === 'working') && lastAt(tk, 'review') <= tk.reworkAt) return s === 'queued' ? 'reworked' : 'reworkedWorking'
   return s
@@ -140,12 +152,14 @@ export function isFreshReviewed(tk: Pick<Task, 'history' | 'status' | 'plan' | '
 
 /** 카드 버튼 (시안 board.js 상황별). 배열 앞이 주 버튼 쪽 */
 export type CardAction = 'retry' | 'retryRun' | 'relatedChat' | 'start' | 'pickAssignee' | 'chat' | 'stop' | 'stopPlan' | 'resume' | 'approve' | 'reject' | 'openPlan' | 'check' | 'answer' | 'reviewDone' | 'rework' | 'result'
-export function cardActions(tk: Task, o: { hasChat: boolean; runChecking: boolean; hasRun: boolean; runFailed?: boolean }): CardAction[] {
+export function cardActions(tk: Task, o: { hasChat: boolean; runChecking: boolean; hasRun: boolean; runFailed?: boolean }, queued?: ReadonlySet<string>): CardAction[] {
   const s = workStateOf(tk)
   // 매뉴얼 실행이 한 단계에서 실패: 그 단계부터 다시 (retryRun)
   if (o.runFailed) return ['retryRun', ...(o.hasChat ? (['relatedChat'] as const) : [])]
   if (isFailed(tk)) return [...(tk.assigneeId ? (['retry'] as const) : (['pickAssignee'] as const)), ...(o.hasChat ? (['relatedChat'] as const) : [])]
   if (tk.plan?.isPaused && tk.status === 'doing') return ['resume']
+  // 담당 대기열에서 차례를 기다리는 카드 — 아래 'queued' 분기와 같은 뜻 (빼기만)
+  if (isTurnWaiting(tk, queued) && s === 'working') return ['stop']
   switch (s) {
     case 'queued':
       if (tk.status === 'doing') return ['stop'] // 담당이 다른 일 중이라 차례를 기다림
@@ -170,23 +184,28 @@ export const canMoveTo = (tk: Pick<Task, 'status' | 'assigneeId'>, to: TaskStatu
 // ───────────────────────── 하위 업무 ─────────────────────────
 
 export type SubFilter = 'all' | 'failed' | 'working' | 'todo' | 'review' | 'done' | 'quit'
-export function subKind(tk: Task): Exclude<SubFilter, 'all'> {
+/** 하위 업무 한 줄의 상태 — 필터 칸(SubFilter)에 줄 선 카드(waitTurn, '순서 기다림')를 더한 것. waitTurn은 '할 일' 칸으로 센다 (subFilterOf) */
+export type SubKind = Exclude<SubFilter, 'all'> | 'waitTurn'
+export function subKind(tk: Task, queued?: ReadonlySet<string>): SubKind {
   if (isQuitTask(tk)) return 'quit'
   if (isFailed(tk)) return 'failed'
   const s = workStateOf(tk)
   if (s === 'done') return 'done'
   if (s === 'review') return 'review'
+  if (s === 'working' && isTurnWaiting(tk, queued)) return 'waitTurn'
   if (s === 'working' || s === 'awaitingUser') return 'working'
   return 'todo'
 }
-const SUB_ORDER: Record<Exclude<SubFilter, 'all'>, number> = { failed: 0, working: 1, review: 2, todo: 3, done: 4, quit: 5 }
-/** 실패 → 진행 중 → 검토 → 할 일 → 완료 → 그만둠, 같으면 만든 순 */
-export function sortSubtasks(list: readonly Task[]): Task[] {
-  return [...list].sort((a, b) => SUB_ORDER[subKind(a)] - SUB_ORDER[subKind(b)] || a.createdAt - b.createdAt)
+/** 줄 상태 → 필터 칸 (순서 기다림은 아직 시작하지 않은 일이라 '할 일') */
+export const subFilterOf = (k: SubKind): Exclude<SubFilter, 'all'> => (k === 'waitTurn' ? 'todo' : k)
+const SUB_ORDER: Record<SubKind, number> = { failed: 0, working: 1, review: 2, waitTurn: 3, todo: 3, done: 4, quit: 5 }
+/** 실패 → 진행 중 → 검토 → 할 일(순서 기다림 포함) → 완료 → 그만둠, 같으면 만든 순 */
+export function sortSubtasks(list: readonly Task[], queued?: ReadonlySet<string>): Task[] {
+  return [...list].sort((a, b) => SUB_ORDER[subKind(a, queued)] - SUB_ORDER[subKind(b, queued)] || a.createdAt - b.createdAt)
 }
-export function subtaskStats(list: readonly Task[]): Record<SubFilter, number> {
+export function subtaskStats(list: readonly Task[], queued?: ReadonlySet<string>): Record<SubFilter, number> {
   const out: Record<SubFilter, number> = { all: list.length, failed: 0, working: 0, todo: 0, review: 0, done: 0, quit: 0 }
-  for (const tk of list) out[subKind(tk)]++
+  for (const tk of list) out[subFilterOf(subKind(tk, queued))]++
   return out
 }
 

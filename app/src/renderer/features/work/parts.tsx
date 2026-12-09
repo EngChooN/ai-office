@@ -1,15 +1,22 @@
 // 업무 보드·업무 창이 같이 쓰는 작은 조각 (시안 report/a/board.js·dlg-work.js)
-import type { ReactNode } from 'react'
-import { CheckIcon, CircleAlertIcon, CircleMinusIcon, PauseIcon, RotateCcwIcon, InboxIcon } from 'lucide-react'
+import { useMemo, type ReactNode } from 'react'
+import { CheckIcon, CircleAlertIcon, CircleMinusIcon, PauseIcon, RotateCcwIcon, InboxIcon, HourglassIcon } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { DuoIcon } from '@/components/duo-icon'
 import { cn } from '@/lib/utils'
 import { useOffice } from '@/store'
 import { fmtDate, t, type TKey } from '@shared/i18n'
 import { waitLabel, waitTime } from '@shared/workWait'
+import { queuedIdSet } from '@shared/todayQueue'
 import type { Staff, WorkState } from '@shared/types'
 import { Avatar } from '../StaffCard'
 import { STAGES, subjectName, type BadgeKind } from './boardModel'
+
+/** 직원 대기열에 줄 선 카드 id (staff.queuedTaskIds 모음) — badgeOf·subKind·taskRowState에 넘겨 '순서 기다림'을 가린다 */
+export function useQueuedIds(): ReadonlySet<string> {
+  const staff = useOffice((s) => s.staff)
+  return useMemo(() => queuedIdSet(staff), [staff])
+}
 
 export const STAGE_KEY: Record<WorkState, TKey> = {
   queued: 'wk.stage.queued',
@@ -108,6 +115,13 @@ export function WorkBadge({ kind, pausedAt, hasAssignee = true }: { kind: BadgeK
         <Badge variant="info">
           <InboxIcon />
           {t('wk.badge.aggregating')}
+        </Badge>
+      )
+    case 'waitTurn':
+      return (
+        <Badge variant="neutral">
+          <HourglassIcon />
+          {t('wk.badge.waitTurn')}
         </Badge>
       )
     case 'reviewed':

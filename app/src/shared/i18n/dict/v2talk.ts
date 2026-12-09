@@ -77,6 +77,7 @@ export default {
   'talk.work.noOne': { ko: '담당 없음', en: 'Unassigned', ja: '担当なし', zh: '未分配' },
   'talk.work.done': { ko: '완료', en: 'Done', ja: '完了', zh: '完成' },
   'talk.work.working': { ko: '진행 중', en: 'In progress', ja: '進行中', zh: '进行中' },
+  'talk.work.waitTurn': { ko: '순서 기다림', en: 'Waiting for turn', ja: '順番待ち', zh: '排队中' },
   'talk.work.review': { ko: '검토 중', en: 'In review', ja: 'レビュー中', zh: '审核中' },
   'talk.work.reportReview': { ko: '확인 대기', en: 'Awaiting your check', ja: '確認待ち', zh: '待你确认' },
   'talk.work.view': { ko: '보기', en: 'View', ja: '見る', zh: '查看' },

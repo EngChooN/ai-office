@@ -137,7 +137,7 @@ export function ChatRoomAside({ room: info, className }: { room: RoomInfo | unde
 }
 
 /** 요약 줄 앞 상태 동그라미 순서 (멈춤·확인 대기·답 기다림이 먼저) */
-const MARK_ORDER: RoomTaskState[] = ['failed', 'review', 'waiting', 'working', 'queued', 'planned']
+const MARK_ORDER: RoomTaskState[] = ['failed', 'review', 'waiting', 'working', 'waitTurn', 'queued', 'planned']
 const MARK_MAX = 3
 
 /**

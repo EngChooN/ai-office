@@ -4,6 +4,7 @@ export default {
   'rh.note.change': { ko: "'{title}'에 수정 요청으로 기록했어요", en: "Saved as a change request to '{title}'", ja: "「{title}」に修正依頼として記録しました", zh: "已作为修改请求记录到「{title}」" },
   'rh.note.unsorted': { ko: "리더가 확인하고 있어요 ('{title}' 추가인지 새 일인지). 하던 일은 계속돼요", en: "The lead is checking whether this adds to '{title}' or is new work. Current work continues", ja: "リーダーが確認中です（「{title}」への追加か新しい仕事か）。今の作業は続きます", zh: "负责人正在确认（是「{title}」的追加还是新工作）。手头工作照常进行" },
   'rh.note.initial': { ko: "새 업무로 따로 기록했어요: '{title}'", en: "Saved as a new task: '{title}'", ja: "新しい業務として記録しました:「{title}」", zh: "已另记为新任务：「{title}」" },
+  'rh.note.viewPlan': { ko: '계획 다시 보기', en: 'View plan', ja: '計画を見る', zh: '查看计划' },
   'rh.note.openTask': { ko: "'{title}' 업무 열기", en: "Open '{title}'", ja: "「{title}」を開く", zh: "打开「{title}」" },
   'rh.note.swap': { ko: '바꾸기', en: 'Change', ja: '変更', zh: '更改' },
   'rh.note.menuTitle': { ko: '이 말을 어디에 기록할까요?', en: 'Where should this message go?', ja: 'このメッセージをどこに記録しますか?', zh: '这条消息记录到哪里?' },

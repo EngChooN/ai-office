@@ -2056,3 +2056,9 @@ export const VIEW_FOCUS_PREFIX = '__view__:'
 
 /** onFocus로 온 값이 화면 이동 표시면 그 뷰 이름, 아니면 null (직원 id와 구분) */
 export const viewFromFocus = (focus: string): string | null => (focus.startsWith(VIEW_FOCUS_PREFIX) ? focus.slice(VIEW_FOCUS_PREFIX.length) : null)
+
+/** 알림 "계획은 그대로예요" 누름 → 그 업무 카드를 계획 탭으로 열라는 표시 (뒤에 업무 id가 붙는다, onFocus로 온다 — 대표 결정 12-09) */
+export const PLAN_FOCUS_PREFIX = '__plan__:'
+
+/** onFocus로 온 값이 계획 열기 표시면 그 업무 id, 아니면 null */
+export const planFromFocus = (focus: string): string | null => (focus.startsWith(PLAN_FOCUS_PREFIX) ? focus.slice(PLAN_FOCUS_PREFIX.length) || null : null)

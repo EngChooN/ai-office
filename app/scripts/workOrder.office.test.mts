@@ -104,7 +104,7 @@ type Priv = {
   taskQueue: Map<string, { taskId: string }[]>
   cardForChatWork(id: string): void
   delegateFrom(l: string, m: string, i: string): string
-  classifyRequest(staffId: string, requestId: string, kind: 'add' | 'change' | 'new'): string
+  classifyRequest(staffId: string, requestId: string, kind: 'add' | 'change' | 'new' | 'question'): string
   isWorkingOn(staffId: string, taskId: string): boolean
 }
 const priv = () => office as unknown as Priv
@@ -118,7 +118,7 @@ const rt = (id: string) => runtimes.get(id)!
 const snap = () => office.snapshot()
 const card = (id: string) => snap().tasks.find((x) => x.id === id) as Task
 const chatIdOf = (text: string) => db.recentChat(300).filter((m) => m.from === 'me' && m.text === text).at(-1)!.id
-const notices: { title: string; body: string }[] = []
+const notices: { title: string; body: string; taskId?: string }[] = []
 const noticeTitles = () => notices.map((n) => n.title)
 
 let teamSeq = 0
@@ -132,14 +132,14 @@ async function team() {
   await settle()
   for (const id of [a, b, c]) rt(id).init()
   await flush()
-  office.on('notify', (n: { title: string; body: string }) => notices.push(n))
+  office.on('notify', (n: { title: string; body: string; taskId?: string }) => notices.push(n))
   notices.length = 0
   return { tm, a, b, c }
 }
 
 /** 리더 a의 기획(단계마다 담당)을 승인한다 */
-async function approvedPlan(a: string, steps: [string, string][], title = '결제 붙이기') {
-  const parent = office.createTask({ title, detail: '', teamId: null, assigneeId: a })
+async function approvedPlan(a: string, steps: [string, string][], title = '결제 붙이기', room?: string) {
+  const parent = office.createTask({ title, detail: '', teamId: null, assigneeId: a, ...(room !== undefined ? { room } : {}) })
   const subtasks = steps.map(([t, who]) => ({ title: t, detail: '', assigneeId: who, assigneeName: '' }))
   priv().saveTask({ ...card(parent.id), status: 'doing', plan: { spec: '기획서', subtasks, status: 'waiting', feedback: '', isAggregating: false, proposedAt: Date.now() } })
   assert.equal(office.reviewPlan(parent.id, true, ''), true)
@@ -320,6 +320,130 @@ test('팀원이 직접 받은 말도 분류 대기 → 리더가 new로 가르�
   assert.ok(priv().isWorkingOn(a, split.id), 'propose_plan(task)이 이 카드를 고를 수 있다')
   assert.ok(noticeTitles().includes('새 일로 보고 계획을 만들고 있어요. 승인하시면 시작해요.'))
   assert.equal(card(top.id).requests!.some((r) => r.id === req.id), false, '하던 업무에서는 뗀다')
+  assert.ok(!rt(b).sent.some((m) => m.includes('회사 소개 페이지')), '분류 전엔 팀원에게 전하지 않는다')
+})
+
+// ── QA 12-09 검수 실패 고치기 ──
+
+const plansOf = () => snap().tasks.filter((x) => !x.parentId)
+
+test('(1) 계획 진행 중 리더가 쉴 때 온 말도 그 기획에 분류 대기로 붙고, 대화 번호로 가르면 "계획은 그대로" 알림 — 고아 카드 없음', async () => {
+  const { tm, a, b } = await team()
+  const { id } = await approvedPlan(a, [['기획', b]], '결제 붙이기', tm.id)
+  assert.notEqual(office.snapshot().staff.find((s) => s.id === a)?.status, 'working', '리더는 쉬는 중')
+  const before = plansOf().length
+  const text = '@정리드 결제 버튼 글자도 키워 주세요'
+  office.sendChat(text, [], tm.id, 'wait')
+  await settle()
+  const chatId = chatIdOf(text)
+  const req = card(id).requests!.find((r) => r.chatId === chatId)!
+  assert.ok(req?.isUnsorted, '진행 중 기획에 분류 대기로')
+  assert.match(rt(a).sent.at(-1)!, new RegExp(`요청 id: ${req.id}`), '리더 안내에 요청 id')
+  notices.length = 0
+  const added = priv().classifyRequest(a, String(chatId), 'add')
+  assert.match(added, /add/, '대화 번호로도 찾는다')
+  assert.match(added, /propose_plan을 다시 부르지 말고/, '승인된 계획엔 다시 결재하지 않게 안내 (실제 시험에서 리더가 다시 올림)')
+  assert.ok(noticeTitles().includes("'결제 붙이기'에 추가했어요. 계획은 그대로예요."))
+  assert.equal(notices.find((n) => n.title.includes('계획은 그대로예요'))?.taskId, id, '알림을 누르면 그 업무의 계획 카드를 연다 (대표 결정 12-09)')
+  assert.equal(db.getChat(chatId)?.linkedTask?.isUnsorted, undefined)
+  assert.equal(plansOf().length, before, '새 카드가 따로 생기지 않는다')
+})
+
+test('(2) 리더가 다른 일 중이어도 대표가 답장한 업무에 붙고, 묻는 말은 question으로 가르면 새 카드가 안 생긴다', async () => {
+  const { tm, a, b } = await team()
+  const { id } = await approvedPlan(a, [['기획', b]], '결제 붙이기', tm.id)
+  // 리더는 다른 업무 O(방 없는 보드 카드)를 하는 중
+  const other = office.createTask({ title: '로그인 고치기', detail: '', teamId: null })
+  office.assignTask(other.id, a)
+  await settle()
+  assert.ok(priv().isWorkingOn(a, other.id))
+  // 기획 P의 결재 말풍선(plan 메타)에 답장
+  const planChat = db.recentChat(300).filter((m) => m.plan?.taskId === id).at(-1)
+  const quoted = planChat ?? db.insertChat(a, '보고', undefined, undefined, tm.id, true, { taskId: id, reportKind: 'step' })
+  const text = '결제 수단에 카카오페이도 넣어 주세요'
+  office.sendChat(text, [], tm.id, 'wait', quoted.id)
+  await flush()
+  const chatId = chatIdOf(text)
+  assert.ok(card(id).requests!.some((r) => r.chatId === chatId && r.isUnsorted), '답장한 업무(P)에 붙는다')
+  assert.ok(!card(other.id).requests?.some((r) => r.chatId === chatId), '지금 하던 다른 일(O)에는 안 붙는다')
+  // 묻는 말
+  const q = '지금 어디까지 했어요?'
+  office.sendChat(q, [], tm.id, 'wait', quoted.id)
+  await flush()
+  const qId = chatIdOf(q)
+  const before = plansOf().length
+  assert.match(priv().classifyRequest(a, String(qId), 'question'), /답만/)
+  assert.equal(plansOf().length, before, '묻는 말은 새 카드가 되지 않는다')
+  assert.ok(!card(id).requests!.some((r) => r.chatId === qId), '요청 목록에서도 뗀다')
+  assert.equal(db.getChat(qId)?.linkedTask, undefined)
+})
+
+test('(2) 이번 턴에 받지 않은 기획도 제목을 정확히 적으면 고쳐 다시 올릴 수 있게 그 카드를 고른다', async () => {
+  const src = fs.readFileSync(new URL('../src/main/office.ts', import.meta.url), 'utf8')
+  assert.match(src, /namedOwn/, 'propose_plan이 내 진행 중 업무 제목을 찾는다')
+})
+
+test('(3) 팀원이 쉬는 중 직접 받은 말: 팀원에게 바로 가지 않고 리더에게 대화 번호로 → question이면 팀원에게 답만 하게, new면 리더 카드로 계획부터', async () => {
+  const { tm, a, b } = await team()
+  const sentB = rt(b).sent.length
+  const text = '@최팀원 q.txt 파일 만들어 줘'
+  office.sendChat(text, [], tm.id, 'wait')
+  await settle()
+  const chatId = chatIdOf(text)
+  assert.equal(rt(b).sent.length, sentB, '팀원에게 바로 전하지 않는다 (승인 전에 파일을 만들지 않게)')
+  const toLead = rt(a).sent.at(-1)!
+  assert.match(toLead, /\[분류 대기\]/)
+  assert.ok(toLead.includes(`requestId: "${chatId}"`), '리더 안내에 대화 번호')
+  assert.ok(db.recentChat(50).some((m) => m.from !== 'me' && m.text.includes('리더 정리드 님이 먼저 확인해요')), '방에 리더가 확인한다는 안내')
+  const before = plansOf().length
+  assert.match(priv().classifyRequest(a, String(chatId), 'new'), /propose_plan\(task: "/)
+  const made = plansOf().filter((x) => x.fromChat?.chatId === chatId)
+  assert.equal(made.length, 1, '카드 하나만')
+  assert.equal(plansOf().length, before + 1)
+  assert.equal(made[0].assigneeId, a, '리더 카드로 받아 계획부터')
+  assert.ok(priv().isWorkingOn(a, made[0].id))
+  assert.equal(rt(b).sent.length, sentB, '승인 전엔 팀원이 시작하지 않는다')
+  // 묻는 말이면 팀원에게 답만 하게
+  const q = '@최팀원 오늘 몇 시에 끝나요?'
+  office.sendChat(q, [], tm.id, 'wait')
+  await settle()
+  assert.match(priv().classifyRequest(a, String(chatIdOf(q)), 'question'), /최팀원에게 전했어요/)
+  await settle()
+  assert.ok(rt(b).sent.some((m) => m.includes('[대표 질문]') && m.includes('오늘 몇 시에 끝나요')), '팀원에게 답만 하라고 전한다')
+})
+
+test('(3) 리더 기획이 결재 대기 중일 때 팀원에게 온 말은 그 기획에 분류 대기로 붙고 팀원에게는 안 간다', async () => {
+  const { tm, a, b } = await team()
+  const parent = office.createTask({ title: '시험 일 Q', detail: '', teamId: null, assigneeId: a, room: tm.id })
+  priv().saveTask({ ...card(parent.id), status: 'doing', plan: { spec: '기획서', subtasks: [{ title: '개발', detail: '', assigneeId: b, assigneeName: '' }], status: 'waiting', feedback: '', isAggregating: false, proposedAt: Date.now() } })
+  await settle()
+  const sentB = rt(b).sent.length
+  const text = "@최팀원 시험 일 Q 말인데요, q.txt에 '큐' 뒤에 느낌표도 붙여 주세요"
+  office.sendChat(text, [], tm.id, 'wait')
+  await settle()
+  const req = card(parent.id).requests?.find((r) => r.chatId === chatIdOf(text))
+  assert.ok(req?.isUnsorted, '결재 대기 기획에 분류 대기')
+  assert.equal(req.toStaffId, b)
+  assert.equal(rt(b).sent.length, sentB, '팀원에게 바로 가지 않는다')
+  assert.ok(rt(a).sent.at(-1)!.includes(req.id), '리더에게 요청 id와 함께 알림')
+})
+
+test('(4) 대화로 리더에게 일을 시키면 "계획부터" 안내가 붙고, 대화 번호로 new를 가르면 이미 생긴 카드를 쓴다 (카드 둘 안 생김)', async () => {
+  const { tm, a } = await team()
+  const text = '@정리드 a.txt 파일 만들어 줘'
+  office.sendChat(text, [], tm.id)
+  await settle()
+  const msg = rt(a).sent.at(-1)!
+  assert.match(msg, /\[새 지시\]/)
+  assert.match(msg, /propose_plan/)
+  const chatId = chatIdOf(text)
+  priv().cardForChatWork(a)
+  const before = plansOf().length
+  assert.match(priv().classifyRequest(a, String(chatId), 'new'), /propose_plan/)
+  assert.equal(plansOf().length, before, '도구를 쓰며 생긴 그 카드로 계획 — 새 카드 없음')
+  for (const lang of ['ko', 'en', 'ja', 'zh'] as const) assert.match(t('staff.leadGuide', {}, lang), /- question/, lang)
+  assert.doesNotMatch(t('staff.ctx.leaderGuide', {}, 'ko'), /작은 단발성 일은/)
+  assert.doesNotMatch(t('staff.ctx.leaderGuide', {}, 'en'), /straight to someone/)
 })
 
 // ── 리더 지시문 ──
@@ -332,4 +456,22 @@ test('리더 지시문: 작은 일 예외가 빠지고 분류 규칙이 4개 언
   }
   assert.doesNotMatch(t('staff.leadGuide', {}, 'ko'), /기획안 없이 직접 처리해도/)
   assert.doesNotMatch(t('staff.leadGuide', {}, 'en'), /without a plan\./)
+})
+
+test("'계획은 그대로예요' 알림·말풍선에서 계획 카드 열기 (대표 결정 12-09): 알림 표시·[계획 다시 보기] 조건", async () => {
+  const { PLAN_FOCUS_PREFIX, planFromFocus, viewFromFocus } = await import('../src/shared/types.ts')
+  const { showsPlanLink } = await import('../src/shared/taskRequests.ts')
+  assert.equal(planFromFocus(`${PLAN_FOCUS_PREFIX}abc`), 'abc')
+  assert.equal(planFromFocus('직원-id'), null)
+  assert.equal(planFromFocus(PLAN_FOCUS_PREFIX), null)
+  assert.equal(viewFromFocus(`${PLAN_FOCUS_PREFIX}abc`), null, '뷰 이동 표시와 겹치지 않는다')
+  assert.equal(showsPlanLink({ kind: 'add' }, true), true)
+  assert.equal(showsPlanLink({ kind: 'add', isUnsorted: true }, true), false, '분류 대기 중엔 아직')
+  assert.equal(showsPlanLink({ kind: 'change' }, true), false, '수정은 다시 결재로 가므로 버튼 없음')
+  assert.equal(showsPlanLink({ kind: 'add' }, false), false, '계획 없는 업무')
+  for (const lang of ['ko', 'en', 'ja', 'zh'] as const) assert.ok(t('rh.note.viewPlan', {}, lang))
+  const main = fs.readFileSync(new URL('../src/main/index.ts', import.meta.url), 'utf8')
+  assert.match(main, /showWindow\(taskId \? PLAN_FOCUS_PREFIX \+ taskId : staffId\)/, 'OS 알림 클릭 → 계획 카드')
+  const dialogs = fs.readFileSync(new URL('../src/renderer/features/work/WorkDialogs.tsx', import.meta.url), 'utf8')
+  assert.match(dialogs, /openWorkCard\(taskId, 'plan'\)/)
 })

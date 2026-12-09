@@ -9,6 +9,7 @@ import { openWorkCard } from '@/features/work/workUi'
 import { labRoomId, roomLabs } from '@shared/chatRooms'
 import { RECENT_MS, roomWorkList, type RoomWorkItem } from '@shared/roomWork'
 import { t, type TKey } from '@shared/i18n'
+import { showsPlanLink } from '@shared/taskRequests'
 import type { ChatMessage } from '@shared/types'
 
 // 49절 A안: 대표가 일하는 중에 보낸 말풍선 바로 아래 "＋ '업무'에 추가 요청으로 기록했어요 · 바꾸기" (시안 room-history/a.html .note·#swapMenu).
@@ -42,6 +43,7 @@ function useMoveTargets(room: string | null | undefined, linkedId: string, isOpe
 export function RequestNote({ message: m }: { message: ChatMessage }) {
   const linked = m.linkedTask
   const title = useOffice((s) => (linked ? s.tasks.find((x) => x.id === linked.taskId)?.title : undefined))
+  const hasPlan = useOffice((s) => (linked ? Boolean(s.tasks.find((x) => x.id === linked.taskId)?.plan) : false))
   const pushChat = useOffice((s) => s.pushChat)
   const [isOpen, setIsOpen] = useState(false)
   const [opens, setOpens] = useState<'up' | 'down'>('down')
@@ -106,6 +108,14 @@ export function RequestNote({ message: m }: { message: ChatMessage }) {
         {titleButton}
         {after}
       </span>
+      {showsPlanLink(linked, hasPlan) && (
+        <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap">
+          <span aria-hidden>·</span>
+          <button type="button" onClick={() => openWorkCard(linked.taskId, 'plan')} className="hit-44 text-primary relative rounded-full px-0.5 py-0.5 font-semibold hover:underline">
+            {t('rh.note.viewPlan')}
+          </button>
+        </span>
+      )}
       {canSwap && (
         <span ref={anchorRef} className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap">
           <span aria-hidden>·</span>

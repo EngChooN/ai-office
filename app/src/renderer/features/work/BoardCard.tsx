@@ -22,7 +22,7 @@ import { useTutorialTaskId } from '../Tutorial'
 import { PracticeBadge } from '../StaffCard'
 import { useManualLabelOf } from '@/components/slash-menu'
 import { badgeOf, canMoveTo, cardActions, isFailed, lastAt, movePlan, MOVE_TARGETS, planProgress, planReporters, planWho, stageIndex, type CardAction } from './boardModel'
-import { clockLabel, FaceName, sinceLabel, StageBar, WorkBadge } from './parts'
+import { clockLabel, FaceName, sinceLabel, StageBar, useQueuedIds, WorkBadge } from './parts'
 import { openArtifactViewer, openAssign, openDeleteTask, openManualStep, openRework, openStopTask, openWorkCard, runWork } from './workUi'
 import { UnresolvedChip } from '../roomWork/parts'
 
@@ -98,14 +98,15 @@ const sameProps = (a: Props, b: Props) =>
 export const BoardCard = memo(function BoardCard({ task, parent, subtasks, assignee, run, now, isSelected, isMenuOpen, isUnder, onMenu }: Props) {
   const state = workStateOf(task)
   const menuExit = useExit(isMenuOpen, EXIT_MS.menu)
-  const badge = badgeOf(task, now)
+  const queued = useQueuedIds()
+  const badge = badgeOf(task, now, queued)
   const failed = isFailed(task)
   const isMine = state === 'awaitingUser'
   const isFresh = badge === 'reviewed'
   const prog = planProgress(task, subtasks)
   const labelOf = useManualLabelOf()
   const runFailed = run?.status === 'failed'
-  const actions = cardActions(task, { hasChat: hasTaskChat(task), runChecking: run?.status === 'checking', hasRun: Boolean(run && !runFailed), runFailed })
+  const actions = cardActions(task, { hasChat: hasTaskChat(task), runChecking: run?.status === 'checking', hasRun: Boolean(run && !runFailed), runFailed }, queued)
   const staffAll = useOffice((s) => s.staff)
   const reporters = badge === 'aggregating' ? planReporters(task, subtasks, (id) => staffAll.find((x) => x.id === id)?.name ?? '') : []
   const desc = badge === 'planPaused' ? t('wk.plan.pausedDesc') : reporters.length ? t('wk.plan.gatherDesc', { names: reporters.join('·') }) : null
@@ -140,7 +141,7 @@ export const BoardCard = memo(function BoardCard({ task, parent, subtasks, assig
           </h3>
           <FaceName staff={assignee}>{metaText(task, badge, now) && ` · ${metaText(task, badge, now)}`}</FaceName>
         </div>
-        <StageBar index={stageIndex(task)} quit={badge === 'quit'} className="order-3 @min-[640px]/card:order-none @min-[640px]/card:col-span-2 @min-[640px]/card:row-start-2 @min-[1060px]/card:col-span-1 @min-[1060px]/card:col-start-2 @min-[1060px]/card:row-start-1" />
+        <StageBar index={badge === 'waitTurn' ? 0 : stageIndex(task)} quit={badge === 'quit'} className="order-3 @min-[640px]/card:order-none @min-[640px]/card:col-span-2 @min-[640px]/card:row-start-2 @min-[1060px]/card:col-span-1 @min-[1060px]/card:col-start-2 @min-[1060px]/card:row-start-1" />
         {actions.length > 0 && (
           <div className="order-2 flex min-w-0 flex-wrap justify-end gap-2 @min-[640px]/card:order-none @min-[640px]/card:col-start-2 @min-[640px]/card:row-start-1 @min-[640px]/card:max-w-80 @min-[1060px]/card:col-start-3 max-[639px]:[&>button]:flex-auto phone:[&>button]:flex-auto">
             {actions.map((a) => (
@@ -184,7 +185,7 @@ export const BoardCard = memo(function BoardCard({ task, parent, subtasks, assig
           </span>
         </div>
       )}
-      {task.status === 'doing' && assignee && <HelpersChip staff={assignee} />}
+      {task.status === 'doing' && badge !== 'waitTurn' && assignee && <HelpersChip staff={assignee} />}
       {badge === 'planWaiting' && task.plan && <PlanSummary task={task} />}
       {state === 'review' && <ResultPreview task={task} />}
       {badge === 'planWaiting' && <p className="text-muted-foreground m-0 text-[13px] leading-5 phone:text-sm">{t('wk.plan.flow')}</p>}
@@ -198,6 +199,7 @@ function metaText(task: Task, badge: ReturnType<typeof badgeOf>, now: number): s
   if (badge === 'failed') return task.failure ? t('wk.meta.stopped', { time: sinceLabel(task.failure.at, now) }) : ''
   if (badge === 'reworked') return t('wk.meta.reworked')
   if (badge === 'planPaused') return ''
+  if (badge === 'waitTurn') return t('wk.meta.waitTurn')
   switch (state) {
     case 'queued':
       if (task.parentId) return t('wk.meta.subtask')

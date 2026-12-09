@@ -14,6 +14,7 @@ import { OverviewDialog } from '../RoomWorkDialogs'
 import { openAssign, runWork } from '../work/workUi'
 import { ActionPill, QuitChip, ReviewPills, STATE_TEXT, topStateText, reportRowOf, useActionLock, useReportMessage, useStopControls, useTaskRoomWork, workSig } from './controls'
 import { DetailBox, DetailHead, RequestList, StateMark, UnresolvedChip } from './parts'
+import { useQueuedIds } from '../work/parts'
 import { TidyConfirm, type TidyKind } from './tidy'
 
 // '이 방의 업무' 상세 (49절 A안, 시안 room-history/a.html detailHTML): 뒤로 · 종류 · 제목 · 상태/담당 · 요청 목록 · (큰 일) 하위 업무 · 기록 흐름 · 버튼.
@@ -23,6 +24,7 @@ import { TidyConfirm, type TidyKind } from './tidy'
 /** 상태 알약 색 (시안 .schip) */
 const CHIP: Record<RoomTaskState, string> = {
   working: 'bg-sel text-primary',
+  waitTurn: 'bg-fill text-muted-foreground',
   review: 'bg-wait-bg text-wait',
   waiting: 'bg-wait-bg text-wait',
   failed: 'bg-err-bg text-err',
@@ -199,7 +201,8 @@ function DetailBody({ room, task, onLeave, onBack }: { room: string | undefined;
   const chat = useOffice((s) => s.chat)
   const nameOf = (id: string | null) => (id ? (staff.find((x: Staff) => x.id === id)?.name ?? t('talk.work.noOne')) : t('talk.work.noOne'))
   const work = useTaskRoomWork(room, task.id)
-  const state = taskRowState(task)
+  const queued = useQueuedIds()
+  const state = taskRowState(task, queued)
   const isPlan = !!task.plan
   const now = Date.now()
   // 이 업무(기획이면 하위 카드까지)의 중간 보고 — 불러온 대화에 있는 것만

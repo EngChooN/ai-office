@@ -17,7 +17,7 @@ import { useOffice } from '@/store'
 import { t, tr } from '@shared/i18n'
 import { roleLabel } from '@shared/roleLabel'
 import { workStateOf } from '@shared/workWait'
-import type { Approval, Task } from '@shared/types'
+import { planFromFocus, type Approval, type Task } from '@shared/types'
 import { useNow } from '../status'
 import { Avatar } from '../StaffCard'
 import { josa, lastAt } from './boardModel'
@@ -29,6 +29,15 @@ import { WorkDialog } from './WorkDialog'
 import { closeWorkCard, openArtifactViewer, openManualStep, openWorkCard, runWork, useWorkUi } from './workUi'
 
 export function WorkDialogs() {
+  // 알림 "계획은 그대로예요"를 누르면 그 업무 카드를 계획 탭으로 (대표 결정 12-09)
+  useEffect(
+    () =>
+      window.office.onFocus((focus) => {
+        const taskId = planFromFocus(focus)
+        if (taskId) openWorkCard(taskId, 'plan')
+      }),
+    [],
+  )
   // 창들은 닫힌 뒤에도 닫힘 움직임 동안 마지막 값으로 그려 둔다 (29절)
   const { held: card, isOpen: isCardOpen } = useHeld(useWorkUi((s) => s.card))
   const viewer = useWorkUi((s) => s.viewer)

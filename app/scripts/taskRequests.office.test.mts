@@ -189,7 +189,7 @@ test('리더가 대화 지시 카드로 일하는 중 대표가 리더에게 더
 
 // ── 2. 팀원에게 직접 말하면 맨 위(리더) 카드에, 리더에게 알림 ──
 
-test('위임받은 팀원이 일하는 중 대표가 팀원에게 직접 말하면: 리더 카드에 toStaffId=팀원 요청, 일하는 리더에겐 대기 메시지로 requestLinked 알림', async () => {
+test('위임받은 팀원이 일하는 중 대표가 팀원에게 직접 말하면: 리더 카드에 toStaffId=팀원 요청, 일하는 리더에겐 대기 메시지로 requestLinked 알림 (팀원에게는 분류 뒤에)', async () => {
   const { team, a, b, id } = await start()
   priv().delegateFrom(a, '최팀원', '로그인 버튼 고쳐 주세요')
   rt(b).init()
@@ -207,9 +207,9 @@ test('위임받은 팀원이 일하는 중 대표가 팀원에게 직접 말하�
   assert.ok(notice, '리더에게 대기 메시지로 알림')
   assert.ok(notice.text.includes(req.id))
   assert.ok(notice.text.includes('최팀원'))
-  const toB = waiting(b)
-  assert.equal(toB.length, 1)
-  assert.ok(!toB[0].text.includes(req.id), '담당이 아닌 팀원 지시 글에는 요청 id 안내가 없다')
+  // 규칙표 C (QA 12-09): 리더가 가르기 전엔 팀원에게 전하지 않는다 — 리더가 add·change면 delegate로, question이면 앱이 답만 하게 전한다
+  assert.equal(waiting(b).length, 0)
+  assert.ok(!rt(b).sent.some((m) => m.includes('글자도 키워')))
 })
 
 test('위임받은 팀원에게 직접 말할 때 리더가 쉬는 중(맡기고 턴 끝)이면 requestLinked 알림이 바로 리더에게 간다', async () => {

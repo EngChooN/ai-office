@@ -8,7 +8,7 @@ import { shortTime } from '../results/parts'
 
 // '이 방의 업무' 기록(49절 A안, 시안 room-history/a.html)의 공용 조각 — 옆 칸 상세·폰 시트·업무 보드 카드 상세·[업무 개요] 창이 같이 쓴다
 
-/** 상태 동그라미 (시안 st/rmark): 진행 파랑 ▶ · 확인 대기 노랑 눈 · 답 기다림 노랑 모래시계 · 멈춤 빨강 ! · 완료 초록 ✓ · 그만둠 회색 − · 시작 전 회색 점 · 아직(todo) 빈 고리 */
+/** 상태 동그라미 (시안 st/rmark): 진행 파랑 ▶ · 순서 기다림 회색 모래시계 · 확인 대기 노랑 눈 · 답 기다림 노랑 모래시계 · 멈춤 빨강 ! · 완료 초록 ✓ · 그만둠 회색 − · 시작 전 회색 점 · 아직(todo) 빈 고리 */
 export function StateMark({ state, size = 20, className }: { state: RoomTaskState | 'todo'; size?: number; className?: string }) {
   const base = cn('inline-flex shrink-0 items-center justify-center rounded-full', className)
   const box = { width: size, height: size }
@@ -17,6 +17,7 @@ export function StateMark({ state, size = 20, className }: { state: RoomTaskStat
   if (state === 'done') return <span aria-hidden style={box} className={cn(base, 'bg-ok text-surface')}><CheckIcon style={icon} strokeWidth={3.2} /></span>
   if (state === 'working') return <span aria-hidden style={box} className={cn(base, 'bg-sel text-primary')}><PlayIcon style={{ width: icon.width * 0.8, height: icon.height * 0.8 }} className="fill-current" strokeWidth={0} /></span>
   if (state === 'review') return <span aria-hidden style={box} className={cn(base, 'bg-wait-bg text-wait')}><EyeIcon style={icon} strokeWidth={2.4} /></span>
+  if (state === 'waitTurn') return <span aria-hidden style={box} className={cn(base, 'bg-fill text-muted-foreground')}><HourglassIcon style={icon} strokeWidth={2.4} /></span>
   if (state === 'waiting') return <span aria-hidden style={box} className={cn(base, 'bg-wait-bg text-wait')}><HourglassIcon style={icon} strokeWidth={2.4} /></span>
   if (state === 'failed') return <span aria-hidden style={box} className={cn(base, 'bg-err-bg text-err font-extrabold')} ><span style={{ fontSize: size * 0.6, lineHeight: 1 }}>!</span></span>
   if (state === 'quit') return <span aria-hidden style={box} className={cn(base, 'bg-fill text-muted-foreground')}><CircleMinusIcon style={icon} strokeWidth={2.4} /></span>

@@ -110,3 +110,6 @@ export function parseRequests(raw: unknown): TaskRequest[] {
     ]
   })
 }
+
+/** 범위 안 추가로 붙은 말(결재 없이 반영)이고 그 업무에 계획이 있으면 말풍선 아래 [계획 다시 보기] — 범위 판단이 틀렸으면 대표가 바로 계획을 본다 (대표 결정 12-09) */
+export const showsPlanLink = (linked: { kind: TaskRequestKind; isUnsorted?: boolean }, hasPlan: boolean): boolean => hasPlan && linked.kind === 'add' && !linked.isUnsorted

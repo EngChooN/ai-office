@@ -24,8 +24,8 @@ import { formatCost, formatTokens, useNow } from '../status'
 import { useTutorialTaskId } from '../Tutorial'
 import { TaskAutonomy } from '../Autonomy'
 import { Avatar } from '../StaffCard'
-import { badgeOf, isFailed, lastAt, planProgress, sortSubtasks, subKind, subtaskStats, type SubFilter } from './boardModel'
-import { clockLabel, FaceName, Facts, Impact, LinkButton, More, Quote, Section, sinceLabel, STAGE_KEY, WorkBadge, subj } from './parts'
+import { badgeOf, isFailed, isTurnWaiting, lastAt, planProgress, sortSubtasks, subFilterOf, subKind, subtaskStats, type SubFilter, type SubKind } from './boardModel'
+import { clockLabel, FaceName, Facts, Impact, LinkButton, More, Quote, Section, sinceLabel, STAGE_KEY, useQueuedIds, WorkBadge, subj } from './parts'
 import { hasTaskChat, markReviewed, openResult, openTaskChat, stopWithConfirm } from './BoardCard'
 import { WorkDialog } from './WorkDialog'
 import { useHeld } from '@/lib/motion'
@@ -45,6 +45,7 @@ export function TaskCardDialog({ taskId, initialTab, open, onOpenChange }: { tas
   const assignee = useOffice((s) => (task?.assigneeId ? s.staff.find((x) => x.id === task.assigneeId) : undefined))
   const run = useOffice((s) => s.runs.find((r) => r.taskId === taskId && r.status === 'checking'))
   const now = useNow(60_000)
+  const queued = useQueuedIds()
   const defaultTab: CardTab = initialTab ?? (task?.plan?.status === 'waiting' ? 'plan' : 'desc')
   const [tab, setTab] = useState<CardTab>(defaultTab)
   const [feedback, setFeedback] = useState('')
@@ -62,7 +63,7 @@ export function TaskCardDialog({ taskId, initialTab, open, onOpenChange }: { tas
   if (!task) return null
 
   const state = workStateOf(task)
-  const badge = badgeOf(task, now)
+  const badge = badgeOf(task, now, queued)
   const plan = task.plan
   const isPlanWaiting = plan?.status === 'waiting' && state === 'awaitingUser'
   const failed = isFailed(task)
@@ -106,7 +107,7 @@ export function TaskCardDialog({ taskId, initialTab, open, onOpenChange }: { tas
   )
 
   // 설명 줄: 하위 업무 탭은 '24개 중 9개 완료 · 1개 실패', 기획 확인 대기는 기획 안내, 그 밖엔 업무 첫 줄
-  const subStats = subtaskStats(children)
+  const subStats = subtaskStats(children, queued)
   const desc =
     tab === 'sub' && children.length > 0
       ? `${t('wk.sub.desc', { n: subStats.all, d: subStats.done + subStats.review })}${subStats.failed ? ` · ${t('wk.sub.descFail', { f: subStats.failed })}` : ''}${subStats.quit ? ` · ${t('common.quitCount', { n: subStats.quit })}` : ''}`
@@ -211,7 +212,7 @@ export function TaskCardDialog({ taskId, initialTab, open, onOpenChange }: { tas
       ) : task.assigneeId ? (
         <Button onClick={() => (useOffice.getState().openStaffApprovals(task.assigneeId!), onOpenChange(false))}>{t('wk.act.answer')}</Button>
       ) : null
-    else if (state === 'working' && task.assigneeId)
+    else if (state === 'working' && badge !== 'waitTurn' && task.assigneeId)
       actions = (
         <Button variant="outline" onClick={() => (useOffice.getState().select(task.assigneeId), onOpenChange(false))}>
           {t('wk.act.chat')}
@@ -229,7 +230,7 @@ export function TaskCardDialog({ taskId, initialTab, open, onOpenChange }: { tas
           {isReviseBlocked && <p className="text-muted-foreground text-sm">{t('tutorial.task.reviseBlocked')}</p>}
         </PlanTab>
       )}
-      {task.status === 'doing' && assignee && tab === 'desc' && <HelpersBar staff={assignee} className="rounded-(--r-in)" />}
+      {task.status === 'doing' && badge !== 'waitTurn' && assignee && tab === 'desc' && <HelpersBar staff={assignee} className="rounded-(--r-in)" />}
     </WorkDialog>
   )
 }
@@ -255,9 +256,10 @@ function DescTab({ task, parent, children_, onSub }: { task: Task; parent: Task 
   const prog = planProgress(task, children_) ?? (children_.length ? { total: children_.length, done: children_.filter((c) => c.status === 'done' || c.status === 'review').length - quitKids, quit: quitKids } : null)
   const failed = isFailed(task)
   const now = useNow(60_000)
+  const queued = useQueuedIds()
   const rows: [ReactNode, ReactNode][] = [
     [t('wk.fact.assignee'), assignee?.name ?? t('wk.meta.none')],
-    [t('wk.fact.stage'), isQuitTask(task) ? t('common.quit') : t(STAGE_KEY[workStateOf(task)])],
+    [t('wk.fact.stage'), isQuitTask(task) ? t('common.quit') : workStateOf(task) === 'working' && isTurnWaiting(task, queued) ? t('wk.badge.waitTurn') : t(STAGE_KEY[workStateOf(task)])],
   ]
   if (lab) rows.push([t('wk.fact.project'), lab.name])
   if (team) rows.push([t('wk.fact.team'), team.name])
@@ -396,9 +398,10 @@ function PlanTab({ task, feedback, setFeedback, isWaiting, children }: { task: T
   )
 }
 
-const SUB_BADGE: Record<Exclude<SubFilter, 'all'>, { cls: string; key: 'wk.badge.failed' | 'wk.stage.working' | 'wk.stage.review' | 'wk.stage.queued' | 'wk.stage.done' | 'common.quit' }> = {
+const SUB_BADGE: Record<SubKind, { cls: string; key: 'wk.badge.failed' | 'wk.stage.working' | 'wk.badge.waitTurn' | 'wk.stage.review' | 'wk.stage.queued' | 'wk.stage.done' | 'common.quit' }> = {
   failed: { cls: 'bg-(--err-bg) text-(--err)', key: 'wk.badge.failed' },
   working: { cls: 'bg-(--sel) text-(--primary-press)', key: 'wk.stage.working' },
+  waitTurn: { cls: 'bg-(--fill) text-muted-foreground', key: 'wk.badge.waitTurn' },
   review: { cls: 'bg-(--sel) text-(--primary-press)', key: 'wk.stage.review' },
   todo: { cls: 'bg-(--fill) text-muted-foreground', key: 'wk.stage.queued' },
   done: { cls: 'bg-(--ok-bg) text-(--ok)', key: 'wk.stage.done' },
@@ -409,14 +412,15 @@ const SUB_BADGE: Record<Exclude<SubFilter, 'all'>, { cls: string; key: 'wk.badge
 function SubtasksTab({ list }: { list: Task[] }) {
   const staff = useOffice((s) => s.staff)
   const now = useNow(60_000)
+  const queued = useQueuedIds()
   const [filter, setFilter] = useState<SubFilter>('all')
   const [query, setQuery] = useState('')
   const [isAll, setIsAll] = useState(false)
-  const stats = useMemo(() => subtaskStats(list), [list])
+  const stats = useMemo(() => subtaskStats(list, queued), [list, queued])
   const rows = useMemo(() => {
     const q = query.trim().toLowerCase()
-    return sortSubtasks(list).filter((tk) => (filter === 'all' || subKind(tk) === filter) && (!q || tk.title.toLowerCase().includes(q)))
-  }, [list, filter, query])
+    return sortSubtasks(list, queued).filter((tk) => (filter === 'all' || subFilterOf(subKind(tk, queued)) === filter) && (!q || tk.title.toLowerCase().includes(q)))
+  }, [list, filter, query, queued])
   if (list.length === 0) return <p className="text-muted-foreground text-sm phone:text-base">{t('wk.sub.none')}</p>
   const done = stats.done + stats.review
   const shown = isAll ? rows : rows.slice(0, SUB_SHOW)
@@ -460,9 +464,9 @@ function SubtasksTab({ list }: { list: Task[] }) {
       ) : (
         <div className="rounded-(--r-in) bg-(--surface-2)">
           {shown.map((tk, i) => {
-            const kind = subKind(tk)
+            const kind = subKind(tk, queued)
             const who = staff.find((s) => s.id === tk.assigneeId)?.name ?? t('wk.meta.none')
-            const when = kind === 'failed' ? (tk.failure?.reason ?? '') : kind === 'done' ? t('wk.meta.doneAt', { time: clockLabel(lastAt(tk, 'done') || tk.updatedAt, now) }) : kind === 'quit' ? t('wk.meta.quitAt', { time: clockLabel(lastAt(tk, 'done') || tk.updatedAt, now) }) : kind === 'working' ? t('wk.meta.working', { time: sinceLabel(lastAt(tk, 'working') || tk.updatedAt, now) }) : t(STAGE_KEY[workStateOf(tk)])
+            const when = kind === 'failed' ? (tk.failure?.reason ?? '') : kind === 'done' ? t('wk.meta.doneAt', { time: clockLabel(lastAt(tk, 'done') || tk.updatedAt, now) }) : kind === 'quit' ? t('wk.meta.quitAt', { time: clockLabel(lastAt(tk, 'done') || tk.updatedAt, now) }) : kind === 'working' ? t('wk.meta.working', { time: sinceLabel(lastAt(tk, 'working') || tk.updatedAt, now) }) : kind === 'waitTurn' ? t('wk.meta.waitTurn') : t(STAGE_KEY[workStateOf(tk)])
             return (
               <div key={tk.id} className={cn('flex min-h-[52px] min-w-0 flex-wrap items-center gap-2.5 border-t border-(--line) px-3 py-2 first:border-t-0')}>
                 <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-(--surface) text-xs font-bold">{i + 1}</span>
