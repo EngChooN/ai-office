@@ -932,6 +932,8 @@ html[data-mode='dark'] .bg-primary.text-primary-foreground:not(:disabled, .bubbl
 .isl-timer::after, .isl-bar::after { content: ''; position: absolute; inset: 0; background: rgba(255,255,255,.55); transform-origin: left; animation: isl-shrink var(--t, 4s) linear forwards; }
 @keyframes isl-shrink { from { transform: scaleX(1); } to { transform: scaleX(0); } }
 .isl-line.isl-ph { width: 100%; height: 52px; border-radius: 26px; padding: 0 4px 0 12px; gap: 10px; }
+/* 폰 한 줄 알림은 머리 줄(뒤로·도움말·찾기 버튼, 8+48px) 아래에 — 맨 위에 뜨면 상세·대화창의 '뒤로'가 눌리지 않았다 (12-09 오큐에이). 평소 알약·펼친 카드는 맨 위 그대로 */
+.isl-line.isl-ph { margin-top: 56px; }
 .isl-ph .isl-tt { font-size: 15px; line-height: 52px; }
 .isl-ph .isl-lk { height: 44px; min-width: 44px; border-radius: 22px; font-size: 15px; }
 .isl-ph .isl-xb { width: 44px; height: 44px; }

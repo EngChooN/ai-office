@@ -95,7 +95,8 @@ export function ToastHost() {
   const isPhone = useLayout() === 'phone'
   if (!isPhone) return null
   return (
-    <div {...pauseHandlers} data-toast-host className="pointer-events-none fixed inset-x-0 top-[calc(env(safe-area-inset-top,0px)+8px)] z-[100] flex justify-center px-3 *:pointer-events-auto">
+    // 띠·알약·펼친 카드(와 그 뒤 어둠)만 눌린다 — 감싼 틀은 손가락을 통과시켜 맨 위 줄의 '뒤로'·도움말이 눌리게 (12-09)
+    <div {...pauseHandlers} data-toast-host className="pointer-events-none fixed inset-x-0 top-[calc(env(safe-area-inset-top,0px)+8px)] z-[100] flex justify-center px-3 [&_.isl-scrim]:pointer-events-auto [&_.island]:pointer-events-auto">
       <IslandView variant="phone" note={note} />
     </div>
   )
