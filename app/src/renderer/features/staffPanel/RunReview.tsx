@@ -9,6 +9,7 @@ import { type Staff, type StaffProgress, type Task } from '@shared/types'
 import { useNow } from '../status'
 import { formatElapsed } from '@shared/dashboard'
 import { fmtDate, t, type TKey } from '@shared/i18n'
+import { internalName } from '@shared/instructionHead'
 import { StateBadge, type Tone } from './parts'
 import { currentTaskOf } from '@shared/todayQueue'
 import { isDoneNotQuit } from '@shared/taskQuit'
@@ -48,7 +49,7 @@ export function RunStrip({ staff, progress, lastAt, onStop }: { staff: Staff; pr
   const badge = RUN_BADGE[progress.state]
   const steps = planSteps(currentTaskOf(staff, tasks), tasks)
   const text = [
-    progress.text,
+    internalName(progress.text) ?? progress.text,
     steps ? t('v2staff.aside.step', { done: steps.done, total: steps.total }) : '',
     formatElapsed(now - staff.statusSince),
     staff.todayDone > 0 ? t('v2staff.run.todayDone', { n: staff.todayDone }) : '',

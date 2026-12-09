@@ -19,7 +19,7 @@ import { appendLive, filterDay, groupByStaff, oneLine, RECORD_FILTERS, shiftDay,
 import { countsAsStaff } from '@shared/quickChat'
 import { isShownWorking } from '@shared/delegation'
 import { Banner, DetailHint, EmptyCard, Face, hhmm, LoadingNote, MoreLink, Pane, PaneNote, PaneTabs, SectionHead, SkDetail, SkRows, SplitLayout } from './today/parts'
-import { DateBar, LogLine, StatCard, StatSkeleton, lineKindOf, runFor, runText } from './report/parts'
+import { DateBar, LogLine, StatCard, StatSkeleton, lineKindOf, logLineText, runFor, runText } from './report/parts'
 import { ReportDetail, RunDetail } from './report/ReportDetail'
 
 /** 한 묶음에 처음 보이는 줄 수 */
@@ -505,7 +505,7 @@ function ReportLogLine({ log, who, withName, isSelected, isNew, onClick }: { log
       time={hhmm(log.ts)}
       kind={lineKindOf(log)}
       type={log.type}
-      text={oneLine(trOr(log.textI18n, log.text))}
+      text={logLineText(log)}
       who={withName && <WhoTag who={who} />}
       isSelected={isSelected}
       isNew={isNew}

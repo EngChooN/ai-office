@@ -11,10 +11,11 @@ import { useOffice } from '@/store'
 import type { LogEntry, Staff } from '@shared/types'
 import { fmtNumber, t, trOr } from '@shared/i18n'
 import { oneLine } from '@shared/recordDay'
+import { internalName } from '@shared/instructionHead'
 import { currentTaskOf } from '@shared/todayQueue'
 import { DetailFrame, DSec, hhmm, MoreLink, Quote, Timeline, type TimelineItem } from '../today/parts'
 import { openTaskOnBoard } from '../results/ResultDetail'
-import { KindBadge, lineKindOf, runFor, runText } from './parts'
+import { KindBadge, lineKindOf, logLineText, runFor, runText } from './parts'
 
 /** 이보다 길면 세 줄까지만 보이고 '더 보기' */
 const LONG_CHARS = 240
@@ -49,7 +50,7 @@ export function ReportDetail({ log, who, crumbDate, isPhoneOpen, onBack }: { log
   return (
     <DetailFrame
       crumb={[t('v2results.tab.dailyLog'), crumbDate]}
-      title={titleOf(text)}
+      title={(log.type === 'instruction' && internalName(log.text)) || titleOf(text)}
       badge={<KindBadge kind={kind} type={log.type} />}
       staff={who ?? null}
       name={who?.name ?? t('common.formerStaff')}
@@ -113,7 +114,7 @@ export function RunDetail({ staff, dayLogs, crumbDate, isPhoneOpen, onBack }: { 
   // 일을 시작한 뒤 이 직원이 남긴 기록 (도구 사용은 빼고, 오래된 것부터 마지막 6개)
   const mine = dayLogs.filter((l) => l.staffId === staff.id && l.type !== 'tool' && l.ts >= staff.statusSince).sort((a, b) => a.ts - b.ts || a.id - b.id)
   const items: TimelineItem[] = [
-    ...mine.slice(-6).map((l) => ({ at: l.ts, text: oneLine(trOr(l.textI18n, l.text)) })),
+    ...mine.slice(-6).map((l) => ({ at: l.ts, text: logLineText(l) })),
     { at: Math.max(Date.now(), staff.statusSince), text: `▶ ${runText(staff)}`, tone: 'cur' as const },
   ]
   const latest = mine.at(-1)?.ts

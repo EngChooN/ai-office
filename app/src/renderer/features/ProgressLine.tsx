@@ -2,6 +2,7 @@ import type { Staff, StaffProgress } from '@shared/types'
 import { ChevronDownIcon } from 'lucide-react'
 import { PROGRESS_LABEL, PROGRESS_STATUS } from '@shared/progressView'
 import { t } from '@shared/i18n'
+import { internalName } from '@shared/instructionHead'
 import { cn } from '@/lib/utils'
 import { Markdown } from '@/components/markdown'
 import { Avatar } from './StaffCard'
@@ -53,7 +54,7 @@ export function ProgressLine({ staff, progress, variant, writing }: { staff: Pic
         {helperToggle}
         {more && <span className="text-muted-foreground ml-auto shrink-0">{more}</span>}
       </div>
-      {progress.text && <p className="mt-1 truncate">{progress.text}</p>}
+      {progress.text && <p className="mt-1 truncate">{internalName(progress.text) ?? progress.text}</p>}
       {detail && <p className="text-muted-foreground mt-0.5 truncate">{detail}</p>}
       <HelperPanel staff={staff} isOpen={helpers.isOpen} className="-mx-4 mt-2 -mb-3" />
     </section>
@@ -79,7 +80,7 @@ export function WaitingCards({ items, className }: { items: readonly WaitingItem
           {w.name ? t('progress.waiting.labelTo', { name: w.name }) : t('progress.waiting.label')}
         </span>
         <p title={w.text} className="line-clamp-2 min-w-0 text-xs break-words whitespace-pre-line">
-          {w.text}
+          {internalName(w.text) ?? w.text}
         </p>
       </div>
       <div className="flex shrink-0 flex-wrap items-center justify-end gap-1">

@@ -1127,6 +1127,16 @@ const impl: Record<string, (...args: never[]) => unknown> = {
             { id: 16, staffId: id, ts: now - 2 * min, type: 'reply', text: '빌드했어요. 캡처를 붙일게요.' },
           ]
         : []),
+      // internal=1: 앱이 보낸 안내문 — 원문 대신 쉬운 이름 한 줄(누르면 원문), 대표가 쓴 지시는 말풍선 그대로
+      ...(params.get('internal') === '1'
+        ? [
+            { id: 21, staffId: id, ts: now - 2 * min, type: 'instruction', text: '[팀원 보고] 최가독(설계): 설계안을 정리했어요.\n저장은 그대로 두고 화면에서만 이름을 붙입니다.' },
+            { id: 22, staffId: id, ts: now - 2 * min, type: 'reply', text: '설계안대로 구현할게요.' },
+            { id: 23, staffId: id, ts: now - 1 * min, type: 'instruction', text: '[자동 점검] 보고에 남은 일이 있는데 지금 맡겨진 일이 없습니다. 지금 팀원에게 맡기거나 업무 카드로 올리세요. 대표 결정을 기다리는 중이면 아무것도 하지 말고 한 줄로만 답하세요.' },
+            { id: 24, staffId: id, ts: now - 1 * min, type: 'instruction', text: '[대표 답변] 질문: 지금 커밋할까요?\n답: 푸시까지 해\n이 답으로 이어서 진행하세요.' },
+            { id: 25, staffId: id, ts: now, type: 'instruction', text: '알림 배너도 정식 배포 때 같이 봐 주세요' },
+          ]
+        : []),
     ],
     hasMore: false,
     costUsd: 1.2,

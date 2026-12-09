@@ -1,5 +1,5 @@
 import { memo, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { BookOpenIcon } from 'lucide-react'
+import { BookOpenIcon, ChevronRightIcon } from 'lucide-react'
 import { AttachmentView } from '@/components/attachments'
 import { cn } from '@/lib/utils'
 import { ErrorDetail } from '../ErrorDetail'
@@ -7,7 +7,7 @@ import { CopyMenuBubble } from '../talkKit'
 import { type LogEntry, type LogType } from '@shared/types'
 import { Avatar } from '../StaffCard'
 import { Markdown } from '@/components/markdown'
-import { splitInstruction, type InstructionParts } from '@shared/instructionHead'
+import { internalLabel, splitInstruction, type InstructionParts, type InternalLabel } from '@shared/instructionHead'
 import { fmtDate, t, trOr, type TKey } from '@shared/i18n'
 import { dayLabel } from '../ApprovalTab'
 import { type OlderState } from '../useStaffRecord'
@@ -46,7 +46,8 @@ export function continuedKeys(logs: readonly LogEntry[], dayStartIds: Set<number
   const keys = new Set<string>()
   let prev: { from: string; ts: number } | null = null
   for (const l of logs) {
-    const from = l.type === 'instruction' ? 'me' : l.type === 'reply' || l.type === 'result' ? 'staff' : null
+    // 앱이 보낸 안내문(작은 회색 줄)은 내 지시 묶음을 끊는다
+    const from = l.type === 'instruction' ? (internalLabel(l.text) ? null : 'me') : l.type === 'reply' || l.type === 'result' ? 'staff' : null
     if (!from) {
       prev = null
       continue
@@ -70,6 +71,14 @@ function RunTime({ time }: { time: string }) {
  */
 export const LogItem = memo(function LogItem({ entry: l, name, avatar, teamId, isContinued = false }: { entry: LogEntry; name: string; avatar: number; teamId: string | null; isContinued?: boolean }) {
   const time = fmtDate(l.ts, HM)
+  const internal = l.type === 'instruction' ? internalLabel(l.text) : undefined
+  if (internal)
+    return (
+      <div className="flex min-w-0 gap-2 pl-8 text-xs leading-[18px] [contain-intrinsic-size:auto_1.5em] [content-visibility:auto] phone:text-sm phone:leading-5">
+        <span className="text-muted-foreground w-[3.2em] shrink-0 tabular-nums">{time}</span>
+        <InternalNote text={l.text} label={internal} />
+      </div>
+    )
   if (l.type === 'instruction')
     return (
       // 묶음 안 글은 위 글과 4px만 띄운다 (목록 간격 16px - 12px)
@@ -193,6 +202,28 @@ function InstructionBody({ text }: { text: string }) {
         </button>
       )}
       {parts.reportTo && <div className="text-muted-foreground mt-1 flex items-center gap-1 text-[11px]">↩ {t('staffPanel.instr.reportTo', { name: parts.reportTo })}</div>}
+    </div>
+  )
+}
+
+/**
+ * 앱이 직원에게 보낸 안내문(자동 점검·팀원 보고 전달 등): 원문 대신 쉬운 이름 한 줄, 누르면 원문을 펼친다.
+ * 펼침은 화면에서만 기억한다 (새로 열면 접힘)
+ */
+export function InternalNote({ text, label, className }: { text: string; label: InternalLabel; className?: string }) {
+  const id = useId()
+  const [isOpen, setIsOpen] = useState(false)
+  return (
+    <div className={cn('text-muted-foreground min-w-0 flex-1', className)}>
+      <button type="button" aria-expanded={isOpen} aria-controls={id} title={t('staffPanel.internal.hint')} onClick={() => setIsOpen((v) => !v)} className="hover:text-foreground flex max-w-full min-w-0 items-center gap-1 text-left">
+        <ChevronRightIcon className={cn('size-3 shrink-0 transition-transform', isOpen && 'rotate-90')} />
+        <span className="truncate">{t(`staffPanel.internal.${label.key}`, { name: label.name ?? '' })}</span>
+      </button>
+      {isOpen && (
+        <div id={id} className="selectable mt-1 ml-4 border-l-2 pl-2 break-words whitespace-pre-wrap [overflow-wrap:anywhere]">
+          {text}
+        </div>
+      )}
     </div>
   )
 }

@@ -4,7 +4,8 @@ import { useRef, type ReactNode } from 'react'
 import { CalendarIcon, ChevronLeftIcon, ChevronRightIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import type { LogEntry, LogType, Staff } from '@shared/types'
-import { t, type TKey } from '@shared/i18n'
+import { t, trOr, type TKey } from '@shared/i18n'
+import { internalName } from '@shared/instructionHead'
 import { oneLine, recordKind } from '@shared/recordDay'
 import { StatusBadge, type Tone } from '../today/parts'
 
@@ -123,8 +124,11 @@ export function DateBar({ label, value, max, isLast, onPrev, onNext, onPick, rig
   )
 }
 
-/** 진행 중 줄의 글: 지금 처리 중인 지시(없으면 활동, 그것도 없으면 '일하는 중') */
-export const runText = (s: Pick<Staff, 'progress' | 'activity'>) => oneLine(s.progress?.text || s.activity) || t('v3report.run.working')
+/** 기록 한 줄의 글: 앱이 보낸 안내문 지시는 쉬운 이름, 나머지는 첫 줄 */
+export const logLineText = (l: LogEntry) => (l.type === 'instruction' && internalName(l.text)) || oneLine(trOr(l.textI18n, l.text))
+
+/** 진행 중 줄의 글: 지금 처리 중인 지시(없으면 활동, 그것도 없으면 '일하는 중'). 앱이 보낸 안내문은 쉬운 이름 */
+export const runText = (s: Pick<Staff, 'progress' | 'activity'>) => internalName(s.progress?.text ?? '') || oneLine(s.progress?.text || s.activity) || t('v3report.run.working')
 
 /** '12분째' · '1시간 5분째' */
 export const runFor = (s: Pick<Staff, 'statusSince'>) => {
