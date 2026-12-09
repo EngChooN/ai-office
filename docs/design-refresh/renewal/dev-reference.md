@@ -1209,3 +1209,9 @@ nearestRecordDay(dateMs: number, direction?: 'before' | 'after'): Promise<number
   - 앱 확인: HEAD worktree 둘(전 5399·후 5400, 후는 시험판 9장 + noseam 바닥을 `iso/office`에 넣음)을 미리보기로 띄워 Lv.8에 앞(r0)·뒤(r2) 진열, 벽지·바닥 `wall-wood`·`floor-base-wood`. 스크립트 `office-renewal/tools/redraw/shot70.mjs <port> <tag>`. 비교 `redraw/pilot/compare-app.png`·`floor-tiles-compare.png`. 기준점·자리 어긋남 없음, 뒤로 돌린 책장·수족관이 뒷모습으로 나옴. `desk-white` r2는 전·후 모두 안 그려져(진열 칸 문제 추정) 책상 뒷모습은 앱에서 확인 못 함. 직원이 앉은 모습도 확인 못 함.
   - 앱 파일은 바꾸지 않음. 대표 확인 대기.
   - 책상 r2 확인(12-09 정리드): 앱 버그 아님, 진열 칸 문제. gy 9에 둔 r0 책상이 기본 자리 책상 줄(gy 8)에 붙어 그 줄처럼 보였고, 혼자 보이던 책상이 r2였다. `shot70.mjs` 진열 줄을 gy 11·15로 옮김. 실제 흐름(꾸미기에서 기본 책상 세트를 두 번 돌림 + 흰 책상 장비)도 r2로 그려지고 직원이 앉음 — `redraw/pilot/app-desk-r2-sit.png`·`app-desk-r0-r2.png`. 참고: `desk-white`는 상점 장비라 바닥에 못 놓고, 앱은 자리 책상을 `<id>-back`(없으면 `x-desk-white-2`) 그림으로 그린다 → 시험판 `desk-white.png`·`-ne.png`를 그 이름으로 넣어도 안 쓰인다. 앱에서 보려면 `desk-white-back.png`·`desk-white-back-ne.png`로 넣어야 한다.
+
+## 71. 사무실 가구 뒷모습만 새로 그리기 (2026-12-09, 대표 결정)
+- 대표 결정: 앞·뒤 전부 다시 그리기(70절) 대신 **뒷모습만**. 앞모습·바닥·벽지는 지금 그림 그대로. 대표 질문 "뒷모습만 따로 만들면 앞모습이랑 다르지 않나" → 앞모습을 본으로 주고 그리고, 묶음마다 앞|뒤 나란히 비교해 어긋난 것만 다시 그리기로 답함. 첫 묶음은 대표에게 먼저 보여 준다.
+- 앱 반영: 시험판 `bookshelf-ne.png`·`aquarium-ne.png`를 `iso/office`에 넣음(크기 같음, 70절 앱 비교에서 확인). 의자·책상 시험판은 안 넣음 — `chair-mesh-ne`는 69절 손질본 유지(시험판은 그림자 빠짐), 책상 뒷면은 69절 대표 결정대로 기존 유지.
+- 대상 고르기: `office-renewal/tools/redraw/sheet71.py` → `redraw/back71/candidates.png`(바닥 가구 148종, 뒷모습 있는 것 `*`). 자리 책상·회의 탁자·`x-`·러그 제외. 앞뒤가 같은 화분·조명·공·나무와 칸막이는 지금 그림 그대로(뒤로 돌려도 앞모습). 뒷모습 필요 약 70종.
+- 첫 묶음(이디자): tv·lv-vending·sofa-green·arcade·fireplace·lv-tall-bookshelf·jukebox·coffee-machine·piano·whiteboard. 본 `redraw/back71/guides/`(`tools/redraw/guides71.py`), 결과 `back71/<이름>-ne.png`.
