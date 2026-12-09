@@ -1,0 +1,172 @@
+{
+ "lv-hall-seats": {
+  "size": [
+   104,
+   84
+  ],
+  "anchor": [
+   52,
+   78
+  ],
+  "bbox": [
+   11,
+   6,
+   93,
+   78
+  ],
+  "cells": "4x1"
+ },
+ "lv-kettle-shelf": {
+  "size": [
+   36,
+   64
+  ],
+  "anchor": [
+   18,
+   53
+  ],
+  "bbox": [
+   3,
+   10,
+   33,
+   53
+  ],
+  "cells": "1x1"
+ },
+ "lv-lounge-sofa": {
+  "size": [
+   84,
+   72
+  ],
+  "anchor": [
+   42,
+   57
+  ],
+  "bbox": [
+   6,
+   15,
+   78,
+   57
+  ],
+  "cells": "3x2"
+ },
+ "lv-mailbox": {
+  "size": [
+   36,
+   64
+  ],
+  "anchor": [
+   17,
+   61
+  ],
+  "bbox": [
+   3,
+   3,
+   32,
+   61
+  ],
+  "cells": "1x1"
+ },
+ "lv-projector": {
+  "size": [
+   36,
+   64
+  ],
+  "anchor": [
+   17,
+   54
+  ],
+  "bbox": [
+   0,
+   10,
+   35,
+   54
+  ],
+  "cells": "1x1"
+ },
+ "lv-reading-chair": {
+  "size": [
+   36,
+   64
+  ],
+  "anchor": [
+   18,
+   57
+  ],
+  "bbox": [
+   0,
+   6,
+   36,
+   57
+  ],
+  "cells": "1x1"
+ },
+ "lv-reception": {
+  "size": [
+   68,
+   64
+  ],
+  "anchor": [
+   34,
+   55
+  ],
+  "bbox": [
+   5,
+   8,
+   63,
+   55
+  ],
+  "cells": "3x1"
+ },
+ "lv-salad-bar": {
+  "size": [
+   52,
+   64
+  ],
+  "anchor": [
+   26,
+   60
+  ],
+  "bbox": [
+   2,
+   4,
+   51,
+   60
+  ],
+  "cells": "2x1"
+ },
+ "lv-sleep-pod": {
+  "size": [
+   52,
+   64
+  ],
+  "anchor": [
+   26,
+   58
+  ],
+  "bbox": [
+   0,
+   5,
+   52,
+   58
+  ],
+  "cells": "1x2"
+ },
+ "lv-studio-sofa": {
+  "size": [
+   52,
+   64
+  ],
+  "anchor": [
+   26,
+   55
+  ],
+  "bbox": [
+   1,
+   9,
+   51,
+   55
+  ],
+  "cells": "2x1"
+ }
+}
