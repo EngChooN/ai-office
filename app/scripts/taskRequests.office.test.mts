@@ -104,7 +104,7 @@ type Priv = {
   cardForChatWork(id: string): void
   delegateFrom(l: string, m: string, i: string): string
   checkRequest(staffId: string, requestId: string, state: 'done' | 'skipped' | 'doing', note?: string): string
-  classifyRequest(staffId: string, requestId: string, kind: 'add' | 'change' | 'new'): string
+  classifyRequest(staffId: string, requestId: string, kind: 'add' | 'change' | 'new' | 'question'): string
   attachToTask(staffId: string, taskId: string, chatId: number): string
 }
 const priv = () => office as unknown as Priv
@@ -189,11 +189,12 @@ test('리더가 대화 지시 카드로 일하는 중 대표가 리더에게 더
 
 // ── 2. 팀원에게 직접 말하면 맨 위(리더) 카드에, 리더에게 알림 ──
 
-test('위임받은 팀원이 일하는 중 대표가 팀원에게 직접 말하면: 리더 카드에 toStaffId=팀원 요청, 일하는 리더에겐 대기 메시지로 requestLinked 알림 (팀원에게는 분류 뒤에)', async () => {
+test('일하는 팀원을 @로 부르면: 팀원 대기 메시지에 줄 서고, 리더 카드에 toStaffId=팀원 분류 대기 요청, 일하는 리더는 끊지도 줄 세우지도 않고 다음 지시에 알림 (규칙표 C, 대표 결정 12-09)', async () => {
   const { team, a, b, id } = await start()
   priv().delegateFrom(a, '최팀원', '로그인 버튼 고쳐 주세요')
   rt(b).init()
   await flush()
+  const sentA = rt(a).sent.length
   const text = '@최팀원 글자도 키워 주세요'
   office.sendChat(text, [], team.id, 'wait')
   await flush()
@@ -203,16 +204,27 @@ test('위임받은 팀원이 일하는 중 대표가 팀원에게 직접 말하�
   assert.equal(req.kind, 'add')
   assert.equal(req.toStaffId, b)
   assert.deepEqual(chat(chatId)?.linkedTask, { taskId: id, requestId: req.id, kind: 'add', isUnsorted: true })
-  const notice = waiting(a).find((w) => w.text.includes('[분류 대기]'))
-  assert.ok(notice, '리더에게 대기 메시지로 알림')
-  assert.ok(notice.text.includes(req.id))
-  assert.ok(notice.text.includes('최팀원'))
-  // 규칙표 C (QA 12-09): 리더가 가르기 전엔 팀원에게 전하지 않는다 — 리더가 add·change면 delegate로, question이면 앱이 답만 하게 전한다
-  assert.equal(waiting(b).length, 0)
-  assert.ok(!rt(b).sent.some((m) => m.includes('글자도 키워')))
+  // 말은 팀원에게 그대로 — 일하는 중이니 대기 메시지
+  assert.ok(waiting(b).some((w) => w.text.includes('글자도 키워')), '팀원 대기 메시지에 줄 선다')
+  assert.equal(delivery(chatId, b)?.state, 'waiting')
+  assert.equal(delivery(chatId, a), undefined, '리더는 받는 사람이 아니다')
+  // 리더는 깨우지 않는다 — 대기 메시지도, 새로 보낸 지시도 없다
+  assert.equal(waiting(a).length, 0)
+  assert.equal(rt(a).sent.length, sentA)
+  assert.ok(!db.recentChat(50).some((m) => m.from === a && m.ts >= chat(chatId)!.ts), '리더 글이 대화방에 생기지 않는다')
+  // 리더가 다음 지시를 받을 때 알림이 함께 간다 (한 번만)
+  office.instruct(a, '다음 지시')
+  const next = rt(a).sent.at(-1)!
+  assert.ok(next.startsWith('다음 지시'))
+  assert.ok(next.includes('[분류 대기]') && next.includes(req.id) && next.includes('최팀원'))
+  assert.ok(next.includes('이미 최팀원에게 전해졌어요'))
+  office.instruct(a, '그다음 지시')
+  assert.ok(!rt(a).sent.at(-1)!.includes('[분류 대기]'), '알림은 한 번만')
+  // 완료 보고 전 체크에 그 요청이 남아 있다
+  assert.ok(card(id)!.requests!.some((r) => r.id === req.id && r.isUnsorted))
 })
 
-test('위임받은 팀원에게 직접 말할 때 리더가 쉬는 중(맡기고 턴 끝)이면 requestLinked 알림이 바로 리더에게 간다', async () => {
+test('위임받은 팀원에게 직접 말할 때 리더가 쉬는 중(맡기고 턴 끝)이어도 리더를 깨우지 않고, 다음에 깨어날 때 알림', async () => {
   const { team, a, b, id } = await start()
   priv().delegateFrom(a, '최팀원', '로그인 버튼 고쳐 주세요')
   rt(b).init()
@@ -226,9 +238,38 @@ test('위임받은 팀원에게 직접 말할 때 리더가 쉬는 중(맡기고
   const req = reqOfChat(id, chatIdOf(text))
   assert.ok(req)
   assert.equal(req.toStaffId, b)
-  const sent = rt(a).sent.slice(before)
-  assert.ok(sent.some((s) => s.includes('[분류 대기]') && s.includes(req.id)), '쉬는 리더에게 바로 지시')
+  assert.equal(rt(a).sent.length, before, '쉬는 리더에게 턴을 새로 시작하지 않는다')
   assert.equal(waiting(a).length, 0)
+  assert.notEqual(snap().staff.find((s) => s.id === a)?.status, 'working')
+  assert.ok(waiting(b).some((w) => w.text.includes('글자도 키워')), '일하는 팀원 대기 메시지에')
+  // 팀원 보고 등으로 리더가 깨어나면 함께 전한다
+  office.instruct(a, '[팀원 보고] 끝났어요')
+  assert.ok(rt(a).sent.at(-1)!.includes(req.id))
+})
+
+test('쉬는 팀원을 @로 부르면 그 팀원이 바로 받고, 리더는 깨우지 않는다 (붙을 업무 없음 → 다음 지시에 대화 번호로 알림)', async () => {
+  const team = office.createTeam(`팀${++teamSeq}`, '#888')
+  const a = hire('정리드', team.id)
+  const b = hire('최팀원', team.id)
+  office.updateTeam(team.id, { leadId: a })
+  await settle()
+  const sentA = rt(a).sent.length
+  const text = '@최팀원 오늘 몇 시에 끝나요?'
+  office.sendChat(text, [], team.id, 'wait')
+  await flush()
+  const chatId = chatIdOf(text)
+  assert.ok(rt(b).sent.some((m) => m.includes('오늘 몇 시에 끝나요')), '팀원이 바로 받는다')
+  assert.equal(delivery(chatId, b)?.state, 'received')
+  assert.equal(rt(a).sent.length, sentA, '리더 턴 없음')
+  assert.equal(waiting(a).length, 0)
+  office.instruct(a, '다음 지시')
+  assert.ok(rt(a).sent.at(-1)!.includes(`requestId: "${chatId}"`), '다음 지시에 대화 번호로 알림')
+  // 묻는 말로 가르면 기록만 — 팀원에게 다시 전하지 않는다
+  const n = rt(b).sent.length
+  assert.match(priv().classifyRequest(a, String(chatId), 'question'), /이미 받아/)
+  await flush()
+  assert.equal(rt(b).sent.length, n)
+  assert.equal(waiting(b).length, 0)
 })
 
 // ── 3. 제외 ──

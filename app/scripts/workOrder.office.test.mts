@@ -320,7 +320,9 @@ test('팀원이 직접 받은 말도 분류 대기 → 리더가 new로 가르�
   assert.ok(priv().isWorkingOn(a, split.id), 'propose_plan(task)이 이 카드를 고를 수 있다')
   assert.ok(noticeTitles().includes('새 일로 보고 계획을 만들고 있어요. 승인하시면 시작해요.'))
   assert.equal(card(top.id).requests!.some((r) => r.id === req.id), false, '하던 업무에서는 뗀다')
-  assert.ok(!rt(b).sent.some((m) => m.includes('회사 소개 페이지')), '분류 전엔 팀원에게 전하지 않는다')
+  // 말은 팀원이 이미 받았다 (규칙표 C, 대표 결정 12-09) — 가른 뒤 다시 전하지 않는다
+  const heldB = (office as unknown as { waitingMsgs: { list(id: string): { text: string }[] } }).waitingMsgs.list(b)
+  assert.equal(heldB.filter((w) => w.text.includes('회사 소개 페이지')).length + rt(b).sent.filter((m) => m.includes('회사 소개 페이지')).length, 1, '팀원에게 한 번 전해진다')
 })
 
 // ── QA 12-09 검수 실패 고치기 ──
@@ -383,18 +385,21 @@ test('(2) 이번 턴에 받지 않은 기획도 제목을 정확히 적으면 �
   assert.match(src, /namedOwn/, 'propose_plan이 내 진행 중 업무 제목을 찾는다')
 })
 
-test('(3) 팀원이 쉬는 중 직접 받은 말: 팀원에게 바로 가지 않고 리더에게 대화 번호로 → question이면 팀원에게 답만 하게, new면 리더 카드로 계획부터', async () => {
+test('(3) 팀원이 쉬는 중 직접 받은 말: 팀원이 바로 받고 리더는 깨우지 않음 → 다음 지시에 대화 번호로 알림, new면 리더 카드로 계획부터, question이면 기록만 (규칙표 C, 대표 결정 12-09)', async () => {
   const { tm, a, b } = await team()
-  const sentB = rt(b).sent.length
+  const sentA = rt(a).sent.length
   const text = '@최팀원 q.txt 파일 만들어 줘'
   office.sendChat(text, [], tm.id, 'wait')
   await settle()
   const chatId = chatIdOf(text)
-  assert.equal(rt(b).sent.length, sentB, '팀원에게 바로 전하지 않는다 (승인 전에 파일을 만들지 않게)')
+  assert.ok(rt(b).sent.some((m) => m.includes('q.txt 파일 만들어 줘')), '팀원이 바로 받는다')
+  assert.equal(rt(a).sent.length, sentA, '리더 턴을 새로 시작하지 않는다')
+  assert.ok(!db.recentChat(50).some((m) => m.from !== 'me' && m.text.includes('먼저 확인해요')), '리더가 먼저 확인한다는 안내 없음')
+  office.instruct(a, '다음 지시')
   const toLead = rt(a).sent.at(-1)!
   assert.match(toLead, /\[분류 대기\]/)
   assert.ok(toLead.includes(`requestId: "${chatId}"`), '리더 안내에 대화 번호')
-  assert.ok(db.recentChat(50).some((m) => m.from !== 'me' && m.text.includes('리더 정리드 님이 먼저 확인해요')), '방에 리더가 확인한다는 안내')
+  const sentB = rt(b).sent.length
   const before = plansOf().length
   assert.match(priv().classifyRequest(a, String(chatId), 'new'), /propose_plan\(task: "/)
   const made = plansOf().filter((x) => x.fromChat?.chatId === chatId)
@@ -402,17 +407,22 @@ test('(3) 팀원이 쉬는 중 직접 받은 말: 팀원에게 바로 가지 않
   assert.equal(plansOf().length, before + 1)
   assert.equal(made[0].assigneeId, a, '리더 카드로 받아 계획부터')
   assert.ok(priv().isWorkingOn(a, made[0].id))
-  assert.equal(rt(b).sent.length, sentB, '승인 전엔 팀원이 시작하지 않는다')
-  // 묻는 말이면 팀원에게 답만 하게
+  assert.equal(rt(b).sent.length, sentB, '가른 뒤 팀원에게 다시 전하지 않는다')
+  // 묻는 말이면 기록만 — 팀원은 이미 받아 답한다
+  rt(b).result('네 만들게요')
+  await settle()
   const q = '@최팀원 오늘 몇 시에 끝나요?'
   office.sendChat(q, [], tm.id, 'wait')
   await settle()
-  assert.match(priv().classifyRequest(a, String(chatIdOf(q)), 'question'), /최팀원에게 전했어요/)
+  assert.ok(rt(b).sent.some((m) => m.includes('오늘 몇 시에 끝나요')), '팀원이 바로 받는다')
+  const n = rt(b).sent.length
+  assert.match(priv().classifyRequest(a, String(chatIdOf(q)), 'question'), /이미 받아/)
   await settle()
-  assert.ok(rt(b).sent.some((m) => m.includes('[대표 질문]') && m.includes('오늘 몇 시에 끝나요')), '팀원에게 답만 하라고 전한다')
+  assert.equal(rt(b).sent.length, n, '다시 전하지 않는다')
+  assert.ok(!rt(b).sent.some((m) => m.includes('[대표 질문]')))
 })
 
-test('(3) 리더 기획이 결재 대기 중일 때 팀원에게 온 말은 그 기획에 분류 대기로 붙고 팀원에게는 안 간다', async () => {
+test('(3) 리더 기획이 결재 대기 중일 때 팀원에게 온 말은 그 기획에 분류 대기로 붙고 팀원이 받는다', async () => {
   const { tm, a, b } = await team()
   const parent = office.createTask({ title: '시험 일 Q', detail: '', teamId: null, assigneeId: a, room: tm.id })
   priv().saveTask({ ...card(parent.id), status: 'doing', plan: { spec: '기획서', subtasks: [{ title: '개발', detail: '', assigneeId: b, assigneeName: '' }], status: 'waiting', feedback: '', isAggregating: false, proposedAt: Date.now() } })
@@ -424,8 +434,10 @@ test('(3) 리더 기획이 결재 대기 중일 때 팀원에게 온 말은 그 
   const req = card(parent.id).requests?.find((r) => r.chatId === chatIdOf(text))
   assert.ok(req?.isUnsorted, '결재 대기 기획에 분류 대기')
   assert.equal(req.toStaffId, b)
-  assert.equal(rt(b).sent.length, sentB, '팀원에게 바로 가지 않는다')
-  assert.ok(rt(a).sent.at(-1)!.includes(req.id), '리더에게 요청 id와 함께 알림')
+  assert.ok(rt(b).sent.slice(sentB).some((m) => m.includes('느낌표도')), '팀원이 바로 받는다 (규칙표 C, 대표 결정 12-09)')
+  assert.ok(!rt(a).sent.some((m) => m.includes(req.id)), '리더는 깨우지 않는다')
+  office.instruct(a, '다음 지시')
+  assert.ok(rt(a).sent.at(-1)!.includes(req.id), '리더 다음 지시에 요청 id와 함께 알림')
 })
 
 test('(4) 대화로 리더에게 일을 시키면 "계획부터" 안내가 붙고, 대화 번호로 new를 가르면 이미 생긴 카드를 쓴다 (카드 둘 안 생김)', async () => {

@@ -42,7 +42,6 @@ export default {
   'officeMsg.sendNoStaff': { ko: '직원이 없어 아무에게도 전달하지 못했어요.', en: 'There are no staff, so nothing was delivered.', ja: 'スタッフがいないため、誰にも届けられませんでした。', zh: '没有员工，所以没有发送给任何人。' },
   'officeMsg.sendEmpty': { ko: '내용이 없어 전달하지 않았어요.', en: 'There was no content, so nothing was sent.', ja: '内容がないため送信しませんでした。', zh: '没有内容，所以没有发送。' },
   'officeMsg.sendNoBudget': { ko: '모든 직원이 이번 달 예산을 다 써서 전달하지 못했어요.', en: 'Every staff member has used up this month’s budget, so nothing was delivered.', ja: '全スタッフが今月の予算を使い切ったため、届けられませんでした。', zh: '所有员工本月预算都已用完，无法发送。' },
-  'officeMsg.sendToLead': { ko: '{name} 님에게 온 말은 리더 {lead} 님이 먼저 확인해요. 하던 일은 계속돼요.', en: 'Your message to {name} goes to the leader {lead} first. Work in progress continues.', ja: '{name}さんへの言葉はリーダーの{lead}さんが先に確認します。進行中の作業は続きます。', zh: '发给 {name} 的话会先由负责人 {lead} 确认。进行中的工作会继续。' },
   'officeMsg.sendReceived': { ko: '{name} 님이 받았어요.', en: '{name} received it.', ja: '{name}さんが受け取りました。', zh: '{name} 已收到。' },
   'officeMsg.sendEmptyGroups': { ko: '{names}에는 직원이 없어요.', en: 'There are no staff in {names}.', ja: '{names}にはスタッフがいません。', zh: '{names} 中没有员工。' },
   'officeMsg.sendDelivered': { ko: '{count}명에게 전달했어요.', en: 'Delivered to {count} people.', ja: '{count}人に届けました。', zh: '已发送给 {count} 人。' },

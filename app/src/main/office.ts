@@ -386,6 +386,8 @@ export class Office extends EventEmitter<{
   private isNetChecking = false
   /** 대화하려고 멈춘 직원 → 멈춘 업무 카드. 그 직원과 이야기가 끝나면 이어서 맡긴다 */
   private resumeAfterTalk = new Map<string, string[]>()
+  /** 깨우지 않는 리더 알림 (팀원에게 직접 온 말, 규칙표 C): 다음에 그 리더에게 가는 지시 끝에 붙여 전한다. 저장하지 않는다 — 요청 목록의 분류 대기는 남는다 */
+  private leadNotes = new Map<string, string[]>()
   /** 자동 점검 지시를 받은 직원 — 그 턴이 끝나면 다시 점검하지 않는다 (무한 반복 방지) */
   private autoChecked = new Set<string>()
   /** 완료 보고 뒤 자동 점검을 받은 리드 → 그 턴에 실제로 일을 했는지. 할 일 없이 답만 했으면 대화방에 올리지 않는다 */
@@ -1441,6 +1443,7 @@ export class Office extends EventEmitter<{
     }
     // 자율 진행이면 지시 끝에 머리말을 붙인다 — 지침(시스템 프롬프트)은 세션을 새로 열어야 바뀌므로 (끝에 붙여 가벼운 업무 판정은 그대로)
     if (!parseSlash(text) && this.isAutonomous(staffId)) text = `${text}\n\n${t('staff.msg.autonomous')}`
+    text = this.withLeadNotes(staffId, text)
     if (isDirect && this.withdrawApprovals(staffId)) {
       // 결재를 기다리며 멈춘 턴은 대기열 지시를 받지 못한다 — 끼어들기처럼 끊고 바로 전한다 (/명령은 앞에 글을 붙이면 깨진다)
       void this.manager.interrupt(staffId, { text: parseSlash(text) ? text : `${t('staff.msg.withdrawn')}\n\n${text}`, attachments })
@@ -1636,6 +1639,19 @@ export class Office extends EventEmitter<{
     return false
   }
 
+  /** 깨우지 않는 리더 알림을 넣어 둔다 — 리더 턴을 새로 시작하지 않는다 (일하는 중이면 다음 답에, 쉬는 중이면 다음에 깨어날 때 함께) */
+  private addLeadNote(leadId: string, note: string) {
+    this.leadNotes.set(leadId, [...(this.leadNotes.get(leadId) ?? []), note])
+  }
+
+  /** 넣어 둔 리더 알림을 지시 끝에 붙이고 비운다 (/명령은 앞뒤에 글을 붙이면 깨지므로 다음 지시로 미룬다) */
+  private withLeadNotes(staffId: string, text: string) {
+    const notes = this.leadNotes.get(staffId)
+    if (!notes?.length || parseSlash(text)) return text
+    this.leadNotes.delete(staffId)
+    return `${text}\n\n${notes.join('\n\n')}`
+  }
+
   /** 대기 메시지 '지금 보내기'(하던 일을 멈추고 바로 전한다 — 끼어들기)·'취소' */
   async waitingAction(staffId: string, messageId: string, action: 'now' | 'cancel') {
     const msg = this.waitingMsgs.take(staffId, messageId)
@@ -1696,6 +1712,7 @@ export class Office extends EventEmitter<{
         if (!origins.some((o) => o.kind === 'delegate' && origin.kind === 'delegate' && o.leadId === origin.leadId)) this.origins.set(staffId, [...origins, { ...origin, text: summarizeInstruction(text) }])
         if (this.isAutonomous(staffId)) text = `${text}\n\n${t('staff.msg.autonomous')}`
       }
+      text = this.withLeadNotes(staffId, text)
       // 기다리던 결재는 '취소됨' 대신 '철회됨'으로 닫고 사유를 함께 전한다
       const withdrew = this.withdrawApprovals(staffId) && !parseSlash(text)
       await this.manager.interrupt(staffId, { text: withdrew ? `${t('staff.msg.withdrawn')}\n\n${text}` : text, attachments })
@@ -6367,12 +6384,8 @@ ${m.summary}`, teamId: this.teamOf(chair.id)?.id ?? null, labId: lab?.id ?? null
       // 업무 요청 목록: 카드로 일하는 중이면 그 맨 위 업무에 추가 요청으로 붙이고(리더 총괄 — 팀원이면 리더에게 알림),
       // 아니면 리더에게 이 방에서 하던·3일 안에 끝난 업무를 붙일 수 있다고 알려 준다 (attach_to_task)
       const isCommand = body.startsWith('/')
+      // 팀원에게 직접 온 말은 그 팀원이 받는다 — 리더는 깨우지 않는 알림으로 알고 가르기만 한다 (규칙표 C, 대표 결정 12-09)
       const linked = isCommand ? undefined : this.linkChatRequest(mine.id, id, body || text, room ?? GLOBAL_ROOM, quotedTaskId)
-      // 팀원에게 직접 온 말은 리더가 먼저 가른다 — 팀원에게는 리더가 맡기거나(add·change·new) 묻는 말로 가른 뒤에 간다 (규칙표 C)
-      if (linked?.leadId) {
-        say(t('officeMsg.sendToLead', { name: this.hired.get(id)?.name ?? '', lead: this.hired.get(linked.leadId)?.name ?? '' }))
-        return this.setDelivery(mine.id, linked.leadId, { state: 'received' })
-      }
       // 자기 업무에 붙었으면 요청 id를 알려 준다 (완료 보고 전 check_request). 붙지 않은 리더 지시는 '새 일은 계획부터' (대표 결정 12-09)
       const linkNote = linked?.isOwner ? `\n\n${t('staff.msg.requestLinkedSelf', { title: linked.title, requestId: linked.requestId })}` : ''
       const planNote = !linked && this.hasDelegates(id) ? `\n\n${t('staff.msg.chatPlanFirst', { chatId: mine.id })}` : ''
@@ -6653,29 +6666,27 @@ ${m.summary}`, teamId: this.teamOf(chair.id)?.id ?? null, labId: lab?.id ?? null
   /**
    * 업무 요청 자동 연결 (대표 확정 12-07 '리더가 총괄'): 대표 말을 받은 직원이 지금 업무 카드로 일하는 중이면
    * 그 카드의 맨 위 업무(하위 업무면 기획 카드, 위임받은 일이면 리더 카드)에 추가 요청으로 붙이고 말풍선에 linkedTask를 남긴다.
-   * 받은 직원이 그 업무의 담당(리더)이 아니면 리더에게 하던 일을 끊지 않는 알림. 연습·빠른 대화·끝난 업무는 붙이지 않는다
+   * 받은 직원이 그 업무의 담당(리더)이 아니면 리더에게 깨우지 않는 알림 (addLeadNote). 연습·빠른 대화·끝난 업무는 붙이지 않는다
    */
-  private linkChatRequest(chatId: number, staffId: string, text: string, room: string, quotedTaskId?: string): { taskId?: string; title: string; requestId: string; isOwner: boolean; leadId?: string } | undefined {
+  private linkChatRequest(chatId: number, staffId: string, text: string, room: string, quotedTaskId?: string): { taskId?: string; title: string; requestId: string; isOwner: boolean } | undefined {
     const s = this.hired.get(staffId)
     if (!s || s.isPractice || !countsAsStaff(s)) return undefined
-    // 팀원에게 직접 온 말은 리더가 먼저 가른다 (규칙표 C) — 팀원에게 바로 전하지 않는다. 팀원이 스스로 맡은 카드로 일하는 중이면 예전처럼 그 카드에
+    // 팀원에게 직접 온 말은 그 팀원에게 그대로 간다 (규칙표 C, 대표 결정 12-09). 리더에게는 깨우지 않는 알림만 — 리더 글이 대화방에 끼어들지 않게
     const memberLead = this.leadOf(staffId)
     const top = this.requestTargetOf(staffId, memberLead, room, quotedTaskId)
     const leadId = top ? top.assigneeId : memberLead
     if (!top) {
       if (!memberLead) return undefined
       // 붙을 업무가 없어도 리더에게 대화 번호로 알린다 — classify_request가 대화 번호로도 찾는다
-      this.instructFromPanel(memberLead, t('staff.msg.requestToLeadNoTask', { name: s.name, text: text.slice(0, 300), chatId }), [], { kind: 'user', room })
-      return { title: '', requestId: String(chatId), isOwner: false, leadId: memberLead }
+      this.addLeadNote(memberLead, t('staff.msg.requestToLeadNoTask', { name: s.name, text: text.slice(0, 300), chatId }))
+      return { title: '', requestId: String(chatId), isOwner: false }
     }
     // 일하는 중·계획 진행 중 온 말은 바로 추가 요청으로 확정하지 않고 '분류 대기'로 둔다 — 리더가 classify_request로 추가·수정/새 일을 가른다 (76절)
     const req = makeRequest({ kind: 'add', text, at: Date.now(), chatId, room, toStaffId: staffId, isUnsorted: true })
     this.addRequest(top.id, req)
     if (leadId && leadId !== staffId && this.hired.has(leadId)) {
-      const notice = t('staff.msg.requestLinked', { name: s.name, text: req.text.slice(0, 300), title: top.title, requestId: req.id })
-      // 일하는 중이면 대기 메시지로 들고 있다가 하던 일이 끝나면 전한다 (끊지 않는다). 그 업무의 일로 받아 고친 계획을 다시 올릴 수 있게 카드를 잇는다
-      this.instructFromPanel(leadId, notice, [], { kind: 'user', room: this.planRoom(top.id), cardId: top.id })
-      return { taskId: top.id, title: top.title, requestId: req.id, isOwner: false, leadId }
+      this.addLeadNote(leadId, t('staff.msg.requestLinked', { name: s.name, text: req.text.slice(0, 300), title: top.title, requestId: req.id }))
+      return { taskId: top.id, title: top.title, requestId: req.id, isOwner: false }
     }
     return { taskId: top.id, title: top.title, requestId: req.id, isOwner: leadId === staffId }
   }
@@ -6769,11 +6780,11 @@ ${m.summary}`, teamId: this.teamOf(chair.id)?.id ?? null, labId: lab?.id ?? null
     const { task, req } = found
     if (task.assigneeId !== staffId) return t('staff.tool.request.notYours')
     if (req.kind === 'initial') return kind === 'new' && task.fromChat?.chatId === req.chatId ? this.planCardFor(staffId, task) : t('staff.tool.request.initial')
-    // 묻는 말·대화: 요청 목록에서 떼고 답만 (새 카드·계획 없음). 팀원에게 온 말이면 그 팀원에게 전해 답하게 한다
+    // 묻는 말·대화: 요청 목록에서 떼고 답만 (새 카드·계획 없음). 팀원에게 온 말이면 팀원이 이미 받았으니 기록만
     if (kind === 'question') {
       this.dropRequest(task.id, req.id)
       if (req.chatId) this.setLinkedTask(req.chatId, undefined)
-      return this.answerAsQuestion(staffId, req.toStaffId, req.text, req.room ?? this.taskRoom(task.id) ?? GLOBAL_ROOM)
+      return this.answerAsQuestion(staffId, req.toStaffId)
     }
     if (kind === 'new') {
       const card = this.splitRequest(task, req)
@@ -6803,7 +6814,7 @@ ${m.summary}`, teamId: this.teamOf(chair.id)?.id ?? null, labId: lab?.id ?? null
     const room = chat.room ?? GLOBAL_ROOM
     const toStaffId = this.mentionedMemberOf(staffId, chat.text) ?? (this.delegatesOf(staffId).some((m) => m.id === chat.replyTo?.from) ? chat.replyTo?.from : undefined)
     const body = chat.text.replace(/(^|\s)@\S+/g, ' ').trim() || chat.text
-    if (kind === 'question') return this.answerAsQuestion(staffId, toStaffId, body, room)
+    if (kind === 'question') return this.answerAsQuestion(staffId, toStaffId)
     if (kind !== 'new') return t('staff.tool.request.needAttach', { chatId: chat.id })
     // 대화 지시로 이미 생긴 카드(도구를 쓰면 저절로 생긴다)가 있으면 그 카드로 — 같은 일의 카드가 둘 생기지 않게
     const made = [...this.tasks.values()].find((x) => x.fromChat?.chatId === chat.id && x.status !== 'done')
@@ -6818,12 +6829,11 @@ ${m.summary}`, teamId: this.teamOf(chair.id)?.id ?? null, labId: lab?.id ?? null
     return this.delegatesOf(leadId).find((m) => text.includes(`@${m.name}`))?.id
   }
 
-  /** 묻는 말로 가름: 리더 자신에게 온 말이면 답만, 팀원에게 온 말이면 그 팀원에게 전해 답만 하게 한다 (분류 전엔 팀원에게 가지 않았다) */
-  private answerAsQuestion(staffId: string, toStaffId: string | null | undefined, text: string, room: string): string {
+  /** 묻는 말로 가름: 리더 자신에게 온 말이면 답만, 팀원에게 온 말이면 팀원이 이미 받아 답하므로 기록만 (다시 전하지 않는다, 규칙표 C) */
+  private answerAsQuestion(staffId: string, toStaffId: string | null | undefined): string {
     const member = toStaffId && toStaffId !== staffId ? this.hired.get(toStaffId) : undefined
     if (!member) return t('staff.tool.request.question')
-    this.instructFromPanel(member.id, t('staff.msg.questionForward', { text: text.slice(0, 1000) }), [], { kind: 'user', room })
-    return t('staff.tool.request.questionForwarded', { name: member.name })
+    return t('staff.tool.request.questionRecorded', { name: member.name })
   }
 
   /** 리더 도구 check_request: 요청마다 반영 여부 */
