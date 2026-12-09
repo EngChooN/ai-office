@@ -17,7 +17,8 @@ import { LoginWatch } from '../../shared/loginError.ts'
 import type { AgentRuntime, AiBackend, AskOptions, AskResult, RuntimeEvent, RuntimeStartOpts, RuntimeTuning, SecretaryEvent, SecretaryRun, SecretaryRunOpts } from './types'
 
 // SDK는 ESM 전용이라 externals로 두고 require(esm)로 불러온다
-export const sdk = createRequire(__filename)('@anthropic-ai/claude-agent-sdk') as typeof import('@anthropic-ai/claude-agent-sdk')
+// 모듈 객체는 읽기 전용이라 복사해 둔다 — 시험이 query만 바꿔 끼워 어댑터가 SDK에 넘기는 옵션을 볼 수 있게
+export const sdk = { ...createRequire(__filename)('@anthropic-ai/claude-agent-sdk') } as typeof import('@anthropic-ai/claude-agent-sdk')
 
 /** 비서에게 여는 기본 도구 — 읽기만 하므로 결재 없이 */
 const SECRETARY_WEB_TOOLS = ['WebSearch', 'WebFetch']

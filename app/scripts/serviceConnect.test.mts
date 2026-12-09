@@ -52,7 +52,7 @@ test('토큰 서비스: 연결 → 상태 → 점검 → 끊기, 키는 목록 �
   const { store, api } = make()
   assert.equal(api.listServices().find((s) => s.def.id === 'github')?.state, 'disconnected')
   const r = await api.connectService({ id: 'github', token: 'ghp_SECRET123', scope: 'all', confirmBeforeWrite: true })
-  assert.deepEqual(r, { ok: true, state: 'connected' })
+  assert.deepEqual(r, { ok: true, state: 'connected', gptExcludedStaff: [] })
   // 기존 연결 도구 목록에 들어가고 키는 그 안에 있다
   assert.equal(store.list[0].name, 'github')
   assert.equal((store.list[0].config as { headers?: Record<string, string> }).headers?.Authorization, 'Bearer ghp_SECRET123')
@@ -85,7 +85,7 @@ test('쓰기 서비스는 확인 기본값 true, 읽기 전용(피그마)은 fal
 test('OAuth 서비스는 로그인이 남았다고 정직하게 알리고, 점검 401이면 needs-login', async () => {
   const { api } = make({ kind: 'status', status: 401 })
   const r = await api.connectService({ id: 'notion', scope: 'all', confirmBeforeWrite: true })
-  assert.deepEqual(r, { ok: true, state: 'needs-login', needsBrowserLogin: true, url: 'https://mcp.notion.com/mcp' })
+  assert.deepEqual(r, { ok: true, state: 'needs-login', needsBrowserLogin: true, url: 'https://mcp.notion.com/mcp', gptExcludedStaff: [] })
   const c = await api.checkService('notion')
   assert.equal(c.ok, false)
   assert.equal(api.listServices().find((s) => s.def.id === 'notion')?.state, 'needs-login')

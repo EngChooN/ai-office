@@ -375,6 +375,25 @@ class Worker {
     this.closeSession()
   }
 
+  /**
+   * 서비스 연결 범위가 줄거나 끊김 — 열려 있는 세션의 연결을 회수한다.
+   * 쉬는 중이면 지금 닫아 다음 지시 때 새 설정으로 연다. 일하는 중이면:
+   * · 클로드: 도구를 쓰는 순간마다 범위를 다시 확인하니(실행 전 단계) 서비스 요청이 나가기 전에 막힌다 → 끝난 뒤 닫는다
+   * · GPT: 엔진이 이미 연 연결을 밖에서 막을 방법이 없어, 엔진을 지금 닫고 같은 대화를 새 설정으로 다시 열어 하던 일을 이어 가게 한다 (줄 선 지시는 그대로)
+   */
+  revokeServices() {
+    if (!this.isRunning) return this.closeSession()
+    if (this.staff.provider !== 'codex') return this.restart()
+    this.interruptSeq++
+    this.clearFirstResponseTimer()
+    this.stopping = null
+    this.pendingRestart = null
+    this.hooks.log(this.staff.id, 'status', t('service.revoked.notice'))
+    this.rt.closeKeepingQueued()
+    this.closeSession()
+    this.send(t('service.revoked.notice'), [])
+  }
+
   /** 생각 깊이·빠른 모드가 바뀜 — 세션을 닫지 않고 바로 (일하는 중이면 다음 모델 호출부터) */
   retune() {
     this.rt.setTuning(tuningOf(this.staff))
@@ -789,6 +808,10 @@ export class HiredStaffManager {
 
   restart(staffId: string) {
     this.workers.get(staffId)?.restart()
+  }
+
+  revokeServices(staffIds: string[]) {
+    for (const id of staffIds) this.workers.get(id)?.revokeServices()
   }
 
   retune(staffId: string) {

@@ -1434,3 +1434,12 @@ nearestRecordDay(dateMs: number, direction?: 'before' | 'after'): Promise<number
 - ⑥ 포트: 검사한 IP 접속(`pinnedFetch`)에 `port` 전달, `github.com:포트`는 공식 아님·GitHub 변환 안 함.
 - ⑦ 키 재저장: `equipment.saveCustomMcpList`가 서비스 키가 든 목록이면 늘 암호화 요구, `office.saveCustomMcp/deleteCustomMcp`는 `service.err.vault` 안내로 멈춤.
 - 화면(정리드): `skillPrepare` 결과에 `approvalTicket` 없음 → [설치] 누를 때 `skillGrant({importId,names,acknowledgedRisks})` → 받은 표로 `skillApprove`.
+
+## 88-3. 2.0 새 기능 — 한리뷰 Round 4 백엔드 수정 5건 (2026-12-10, 강백엔, [백엔드 리뷰 수정 R4])
+시험은 `app/scripts/backendReviewR4.test.mts`(가짜는 프로세스·SDK query뿐, `ClaudeRuntime`·`CodexRuntime` 코드는 진짜 통과).
+- ① GPT는 '항상 물어보기' 서비스 지급·실행 안 함: `serviceAccess(meta, id, staffId, provider)`가 `codex`+confirm이면 `allowed:false(reason:'gpt-confirm')`. `office.ts`의 지급(`equippedMcp`)·`serviceToolBlocked`·`mustAskTool`이 직원 종류를 넘김 → 지급 제외 + Codex 설정의 같은 이름은 `codexDisabledMcp`로 끔. 저장 때 `ServiceView`·`ConnectResult`에 `gptExcludedStaff`(범위 안 GPT 직원 id).
+- ② GPT 열린 세션: 1.5초 뒤 중단에 기대지 않고, 범위가 줄거나 끊기면 `serviceConnect`가 잃은 직원을 `revokeStaff`→`HiredStaffManager.revokeServices`로 회수. 쉬는 중이면 닫기만, Claude 일하는 중은 실행 전 훅이 매번 재검사(요청 전 차단)+끝나면 닫기, GPT 일하는 중은 엔진을 즉시 닫고 줄 선 지시는 보존한 채 `service.revoked.notice`를 넣어 같은 대화를 새 설정으로 다시 연다(업무는 중단 처리 안 됨).
+- ③ 끊은 뒤: 카탈로그 서비스는 기록이 없으면 거절(`reason:'disconnected'`). 끊기·범위 변경 모두 회수. (사용자가 같은 이름 도구를 직접 추가한 경우도 서비스로 연결하기 전엔 거절 — 의도된 안전 쪽 변경)
+- ④ 시험: 실제 Claude 어댑터가 SDK에 넘긴 실행 전 훅·`canUseTool`, 실제 Codex 어댑터의 `onItemStarted`·`onRequest`(승인 요청 거절 응답)로 확인. 시험을 위해 `claude.ts`의 `sdk`를 복사본(바꿔 끼울 수 있게)으로 만듦.
+- ⑤ 화면 규격(정리드): `serviceList`/`serviceConnect` 결과의 `gptExcludedStaff`로 '미지원 안내', 물어보기 ON이면 GPT 직원 선택을 막음. 새 문구 `service.revoked.notice`(직원에게 가는 시스템 안내, 화면 노출 없음).
+

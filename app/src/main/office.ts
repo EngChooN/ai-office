@@ -146,7 +146,7 @@ import { isRemoteAutoAllowed, REMOTE_BLOCKED_SETTINGS, isRemoteManualDeleteAllow
 import { pickStaffPatch, type StaffPatch } from './staffPatch'
 import { isRemoteCall, REMOTE_MARK, remoteMarked, remoteMarkedI18n } from './remoteContext'
 import * as db from './db'
-import { serviceAccess, serviceOfTool } from './serviceConnect'
+import { serviceAccess, serviceOfTool, setServiceHooks } from './serviceConnect'
 import { serviceById } from '../shared/serviceCatalog'
 import { checkCollab, collabLimit, folderClash, GROUP_MAX_RECIPIENTS, parseApprovedPairs, sameScopes, scopesOf, withApproved, type ApprovedPair, type CollabCheck, type CollabScope } from '../shared/collabPairs'
 import { legacyLevelOfXp } from './isoMigrate'
@@ -504,11 +504,11 @@ export class Office extends EventEmitter<{
       // 서비스 연결의 '보내기 전에 항상 물어보기' — 장비로 허용한 도구여도, 자동 결재여도 늘 대표에게 묻는다
       mustAskTool: (id, toolName) => {
         const svc = serviceOfTool(toolName)
-        return svc !== null && serviceAccess(db.loadServiceMeta(), svc, id).confirm
+        return svc !== null && serviceAccess(db.loadServiceMeta(), svc, id, this.hired.get(id)?.provider).confirm
       },
       serviceToolBlocked: (id, toolName) => {
         const svc = serviceOfTool(toolName)
-        return svc !== null && !serviceAccess(db.loadServiceMeta(), svc, id).allowed
+        return svc !== null && !serviceAccess(db.loadServiceMeta(), svc, id, this.hired.get(id)?.provider).allowed
       },
       // 일이 끝나도 공용 브라우저는 다른 직원이 기다릴 때만 놓는다 (안 그러면 끝날 때마다 창이 닫힌다)
       releaseBrowser: (id) => (this.browserLock.holder() === id && ![...this.browserBlocked].some((b) => b !== id) ? false : this.releaseBrowserFor(id)),
@@ -539,7 +539,7 @@ export class Office extends EventEmitter<{
               return config ? [[name, config]] : []
             }
             // 서비스 연결로 등록한 도구는 고른 직원 범위 밖이면 주지 않는다
-            if (serviceById(name) && !serviceAccess(db.loadServiceMeta(), name, id).allowed) return []
+            if (serviceById(name) && !serviceAccess(db.loadServiceMeta(), name, id, s.provider).allowed) return []
             return catalog.has(name) ? [[name, catalog.get(name)!.config]] : []
           }),
         )
@@ -617,6 +617,11 @@ export class Office extends EventEmitter<{
       hasPracticeData: () => this.hasPracticeData(),
       clearPracticeData: () => this.clearPracticeData(),
       changed: () => this.scheduleEmit(),
+    })
+    // 서비스 연결: 직원 목록을 알려 주고, 범위가 줄거나 끊긴 직원의 열린 세션 연결을 회수한다
+    setServiceHooks({
+      staff: () => [...this.hired.values()].map((s) => ({ id: s.id, provider: s.provider })),
+      revoke: (ids) => this.manager.revokeServices(ids),
     })
   }
 

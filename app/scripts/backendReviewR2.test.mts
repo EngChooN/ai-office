@@ -103,11 +103,11 @@ test('[1] 원격(폰)·직원 도구 경로(runAsRemote)에서는 승인도 설�
 test('[2] serviceAccess: 고른 직원만 허용, 범위 밖은 지급 안 함, 보내기 전 확인 표시', () => {
   const meta = JSON.stringify({ slack: { scope: ['s1'], confirmBeforeWrite: true }, github: { scope: 'all', confirmBeforeWrite: false } })
   assert.deepEqual(serviceAccess(meta, 'slack', 's1'), { allowed: true, confirm: true })
-  assert.deepEqual(serviceAccess(meta, 'slack', 's2'), { allowed: false, confirm: true })
+  assert.deepEqual(serviceAccess(meta, 'slack', 's2'), { allowed: false, confirm: true, reason: 'scope' })
   assert.deepEqual(serviceAccess(meta, 'github', 'anyone'), { allowed: true, confirm: false })
-  assert.deepEqual(serviceAccess(meta, 'notion', 's2'), { allowed: true, confirm: false }) // 연결로 등록 안 된 이름은 관리 대상 아님
-  assert.deepEqual(serviceAccess('{bad', 'slack', 's1'), { allowed: true, confirm: false })
-  assert.deepEqual(serviceAccess(meta, '__proto__', 's1'), { allowed: true, confirm: false })
+  assert.deepEqual(serviceAccess(meta, 'notion', 's2'), { allowed: false, confirm: false, reason: 'disconnected' }) // R4: 기록 없는 카탈로그 서비스는 허용이 아니라 거절
+  assert.deepEqual(serviceAccess('{bad', 'slack', 's1'), { allowed: false, confirm: false, reason: 'disconnected' })
+  assert.deepEqual(serviceAccess(meta, '__proto__', 's1'), { allowed: false, confirm: false, reason: 'disconnected' })
 })
 test('[2] serviceOfTool: 서비스 도구 이름만 서비스로 본다', () => {
   assert.equal(serviceOfTool('mcp__slack__post_message'), 'slack')

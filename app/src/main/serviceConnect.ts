@@ -27,12 +27,15 @@ export interface ServiceView {
   connectedAt: number | null
   lastCheckedAt: number | null
   lastFault: ServiceFault | null
+  /** 범위 안에 있지만 '항상 물어보기' 때문에 이 서비스를 못 받는 GPT(Codex) 직원 id — 화면이 '미지원 안내'를 보이고 GPT 직원 선택을 막는다 */
+  gptExcludedStaff: string[]
 }
 
 export type ConnectResult =
-  | { ok: true; state: ServiceConnState }
+  /** gptExcludedStaff: 범위에 넣었지만 '항상 물어보기'가 켜져 있어 이 서비스가 빠지는 GPT 직원 id (없으면 빈 배열) */
+  | { ok: true; state: ServiceConnState; gptExcludedStaff: string[] }
   /** 브라우저 로그인이 남은 서비스 — 이 앱에는 OAuth 로그인 창이 없다. 등록은 해 두었고 상태는 'needs-login' */
-  | { ok: true; state: 'needs-login'; needsBrowserLogin: true; url: string }
+  | { ok: true; state: 'needs-login'; needsBrowserLogin: true; url: string; gptExcludedStaff: string[] }
   /** 연결하지 못함 — 화면이 '필요한 설정·관리자 승인'을 보여 준다 */
   | { ok: false; reason: 'needs-setup' | 'needs-admin' | 'unsupported-yet'; requires: NonNullable<ServiceDef['requires']> }
 
@@ -60,6 +63,15 @@ export interface ServiceDeps {
   /** 서버에 MCP 시작 인사(initialize)를 보내 본다 */
   probe(config: Extract<McpConfig, { url: string }>): Promise<ProbeResult>
   now(): number
+  /** 직원 목록 (범위·GPT 판정용). 없으면 직원 단위 판정은 건너뛴다 */
+  staff?(): StaffRef[]
+  /** 서비스 접근이 줄거나 끊긴 직원의 열린 세션 연결을 회수한다 (아래 revokeStaff 규칙) */
+  revoke?(staffIds: string[]): void
+}
+
+export interface StaffRef {
+  id: string
+  provider: string
 }
 
 const SCOPE_MAX = 100
@@ -118,8 +130,9 @@ export function readInitializeReply(text: string): NonNullable<Extract<ProbeResu
 }
 
 /** 이 직원이 이 서비스를 쓸 수 있는지 + 쓸 때마다 물어봐야 하는지 — 직원에게 연결 도구를 줄 때·도구를 부를 때 쓴다.
- *  서비스 연결로 등록된 적 없는 이름(직접 추가한 도구 등)은 관리 대상이 아니라 제한 없음 */
-export function serviceAccess(metaJson: string | null, serviceId: string, staffId: string): { allowed: boolean; confirm: boolean } {
+ *  카탈로그 서비스는 연결 기록(meta)이 없으면 '허용'이 아니라 거절한다 (끊은 서비스·기록이 사라진 서비스가 제한 없이 풀리지 않게).
+ *  GPT(Codex)는 엔진이 승인을 안 묻고 실행하는 도구가 있어 '항상 물어보기'를 강제할 수 없다 — 물어보기가 켜진 서비스는 GPT 직원에게 주지 않는다 */
+export function serviceAccess(metaJson: string | null, serviceId: string, staffId: string, provider?: string): { allowed: boolean; confirm: boolean; reason?: 'disconnected' | 'scope' | 'gpt-confirm' } {
   let m: ServiceMeta | undefined
   try {
     const v = JSON.parse(metaJson ?? '{}') as Record<string, ServiceMeta>
@@ -127,9 +140,18 @@ export function serviceAccess(metaJson: string | null, serviceId: string, staffI
   } catch {
     m = undefined
   }
-  if (!m) return { allowed: true, confirm: false }
-  const allowed = m.scope === 'all' || (Array.isArray(m.scope) && m.scope.includes(staffId))
-  return { allowed, confirm: m.confirmBeforeWrite === true }
+  if (!m) return { allowed: false, confirm: false, reason: 'disconnected' }
+  const inScope = m.scope === 'all' || (Array.isArray(m.scope) && m.scope.includes(staffId))
+  const confirm = m.confirmBeforeWrite === true
+  if (!inScope) return { allowed: false, confirm, reason: 'scope' }
+  if (provider === 'codex' && confirm) return { allowed: false, confirm, reason: 'gpt-confirm' }
+  return { allowed: true, confirm }
+}
+
+/** 범위 안인데 '항상 물어보기' 때문에 서비스를 못 받는 GPT 직원 id */
+export function gptExcludedOf(scope: ServiceScope, confirm: boolean, staff: StaffRef[]): string[] {
+  if (!confirm) return []
+  return staff.filter((s) => s.provider === 'codex' && (scope === 'all' || scope.includes(s.id))).map((s) => s.id)
 }
 
 /** 도구 이름(mcp__<서비스>__<도구>)이 연결된 서비스의 것이면 그 서비스 id */
@@ -162,6 +184,7 @@ export function createServiceConnect(deps: ServiceDeps) {
       connectedAt: mcp ? meta?.connectedAt ?? mcp.addedAt : null,
       lastCheckedAt: meta?.lastCheckedAt ?? null,
       lastFault: meta?.lastOk === false ? meta.lastFault ?? null : null,
+      gptExcludedStaff: mcp ? gptExcludedOf(meta?.scope ?? 'all', meta?.confirmBeforeWrite ?? def.writes, deps.staff?.() ?? []) : [],
     }
   }
 
@@ -192,6 +215,7 @@ export function createServiceConnect(deps: ServiceDeps) {
     const had = mcpOf(list, def.id)
     // 이미 연결돼 있으면 다시 연결 = 덮어쓰기. 키를 안 넘기면 저장된 키를 그대로 둔다
     const keep = had && !headers && 'url' in had.config && had.config.headers ? had.config.headers : undefined
+    const prevJson = deps.loadMeta()
     const next = upsertCustomMcp(list, [keep ? { ...item, config: { ...item.config, headers: keep } as McpConfig } : item], had ? def.id : undefined)
     try {
       deps.saveList(next, { requireEncrypted: hasToken(mcpOf(next, def.id)) })
@@ -204,9 +228,10 @@ export function createServiceConnect(deps: ServiceDeps) {
     // 쓰기 서비스의 '보내기 전에 항상 물어보기'는 화면이 값을 안 줘도 기본 true — 읽기 전용 서비스는 값을 그대로 둔다
     metas[def.id] = { scope, confirmBeforeWrite: def.writes ? input.confirmBeforeWrite !== false : false, readOnly: Boolean(input.readOnly && def.readOnlyUrl), connectedAt: had ? metas[def.id]?.connectedAt ?? now : now }
     deps.saveMeta(JSON.stringify(metas))
-    const state = view(def, next, metas).state
-    if (state === 'needs-login') return { ok: true, state, needsBrowserLogin: true, url: def.keyHelpUrl ?? def.url }
-    return { ok: true, state }
+    revokeLost(def.id, prevJson)
+    const v = view(def, next, metas)
+    if (v.state === 'needs-login') return { ok: true, state: 'needs-login', needsBrowserLogin: true, url: def.keyHelpUrl ?? def.url, gptExcludedStaff: v.gptExcludedStaff }
+    return { ok: true, state: v.state, gptExcludedStaff: v.gptExcludedStaff }
   }
 
   async function checkService(id: string): Promise<CheckResult> {
@@ -228,8 +253,19 @@ export function createServiceConnect(deps: ServiceDeps) {
     return record(faultOfProbe(r))
   }
 
+  /** 바꾸기 전엔 쓸 수 있었는데 지금은 못 쓰는 직원의 열린 세션 연결을 회수한다  */
+  function revokeLost(id: string, beforeJson: string | null) {
+    if (!deps.revoke) return
+    const staff = deps.staff?.()
+    if (!staff) return
+    const afterJson = deps.loadMeta()
+    const lost = staff.filter((s) => serviceAccess(beforeJson, id, s.id, s.provider).allowed && !serviceAccess(afterJson, id, s.id, s.provider).allowed).map((s) => s.id)
+    if (lost.length) deps.revoke(lost)
+  }
+
   function disconnectService(id: string): ServiceView[] {
     const def = need(id)
+    const prevJson = deps.loadMeta()
     const list = deps.loadList()
     // 연결돼 있지 않으면 아무것도 안 한다 (되풀이해도 안전)
     if (mcpOf(list, def.id)) deps.saveList(removeCustomMcp(list, def.id))
@@ -238,6 +274,8 @@ export function createServiceConnect(deps: ServiceDeps) {
       delete metas[def.id]
       deps.saveMeta(JSON.stringify(metas))
     }
+    // 끊은 서비스는 기록이 없어 거절 — 열려 있던 클로드·GPT 세션의 연결도 회수한다
+    revokeLost(def.id, prevJson)
     return listServices()
   }
 
@@ -286,6 +324,12 @@ export async function probeHttp(config: Extract<McpConfig, { url: string }>, fet
   }
 }
 
+/** 사무실이 직원 목록·세션 회수를 연결해 둔다 (이 모듈은 electron 없이 시험해야 해서 주입) */
+const hooks: { staff?: () => StaffRef[]; revoke?: (staffIds: string[]) => void } = {}
+export function setServiceHooks(h: typeof hooks) {
+  Object.assign(hooks, h)
+}
+
 // ── 앱에서 쓰는 연결 (electron·DB는 처음 부를 때 불러온다) ──
 let real: ReturnType<typeof createServiceConnect> | null = null
 async function app() {
@@ -298,6 +342,8 @@ async function app() {
     saveMeta: (j) => db.saveServiceMeta(j),
     probe: (c) => probeHttp(c),
     now: () => Date.now(),
+    staff: () => hooks.staff?.() ?? [],
+    revoke: (ids) => hooks.revoke?.(ids),
   })
   return real
 }
