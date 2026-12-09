@@ -423,7 +423,7 @@ export function useBubbleActions({ actions, label, preview, onDesktop }: { actio
         },
       }
     : {}
-  // ⋯: PC는 늘 보이는 작은 단추(C1), 폰은 투명(자리 차지 없음·누르기 통과)이고 키보드 초점이 오면 48px 원으로 보인다 — 폰은 길게 누르기 안내를 처음 한 번 띄운다
+  // ⋯: PC·폰 모두 투명(자리 차지 없음·누르기 통과)이고 키보드 초점이 올 때만 보인다(PC 작은 원, 폰 48px 원) — PC는 마우스 올림 버튼으로 충분하다. 폰은 길게 누르기 안내를 처음 한 번 띄운다
   const trigger = hasActions ? (
     <button
       type="button"
@@ -432,7 +432,7 @@ export function useBubbleActions({ actions, label, preview, onDesktop }: { actio
       aria-label={label}
       title={label}
       onClick={() => open('key')}
-      className="bg-popover text-foreground absolute -right-2 -bottom-3 z-10 inline-flex size-6 items-center justify-center rounded-full border text-xs leading-none opacity-70 shadow-sm hover:opacity-100 focus-visible:opacity-100 phone:pointer-events-none phone:size-12 phone:text-base phone:opacity-0 phone:shadow-md phone:focus-visible:pointer-events-auto phone:focus-visible:opacity-100"
+      className="bg-popover text-foreground absolute -right-2 -bottom-3 z-10 inline-flex size-6 items-center justify-center rounded-full border text-xs leading-none opacity-0 shadow-sm pointer-events-none focus-visible:pointer-events-auto focus-visible:opacity-100 phone:size-12 phone:text-base phone:shadow-md"
     >
       ⋯
     </button>
@@ -446,11 +446,19 @@ export function useBubbleActions({ actions, label, preview, onDesktop }: { actio
 }
 
 /**
- * 복사만 있는 말풍선 (직원 패널 기록·비서 대화): 폰은 길게 누르면 [복사] 시트, PC·키보드는 초점 때 보이는 ⋯로 같은 시트.
+ * 복사만 있는 말풍선 (직원 패널 기록·비서 대화): 폰은 길게 누르면 [복사] 시트, PC는 마우스를 올리면 뜨는 [복사] 버튼(키보드는 초점 때 보이는 ⋯로 그 버튼에 초점).
  * 답장이 있는 단체방·빠른 대화 말풍선은 ChatExtras useBubbleMenu
  */
 export function CopyMenuBubble({ text, className, children }: { text: string; className?: string; children: ReactNode }) {
   const body = text.trim()
+  const copyRef = useRef<HTMLButtonElement>(null)
+  const [isCopied, setIsCopied] = useState(false)
+  const copyHover = () =>
+    void copyText(body).then((ok) => {
+      if (!ok) return showToast({ kind: 'err', title: t('v3chat.bubble.copyFail') })
+      setIsCopied(true)
+      setTimeout(() => setIsCopied(false), 1200)
+    })
   const actions: SheetAction[] = body
     ? [
         {
@@ -462,11 +470,19 @@ export function CopyMenuBubble({ text, className, children }: { text: string; cl
         },
       ]
     : []
-  const { pressProps, trigger, sheet } = useBubbleActions({ actions, label: t('v3chat.bubble.menu'), preview: body.replace(/\s+/g, ' ') || undefined })
+  const focusCopy = useCallback(() => copyRef.current?.focus(), [])
+  const { pressProps, trigger, sheet } = useBubbleActions({ actions, label: t('v3chat.bubble.menu'), preview: body.replace(/\s+/g, ' ') || undefined, onDesktop: focusCopy })
   return (
     <>
-      <div {...pressProps} className={cn('relative', PRESS_SURFACE_CLASS, className)}>
+      <div {...pressProps} className={cn('group/bubble relative', PRESS_SURFACE_CLASS, className)}>
         {children}
+        {body && (
+          <div className="glass-menu text-popover-foreground absolute -top-3 right-1 z-10 hidden w-max rounded-(--r-menu) p-1.5 group-hover/bubble:flex group-focus-within/bubble:flex phone:hidden!">
+            <button ref={copyRef} type="button" onClick={copyHover} className="hover:bg-accent text-foreground flex items-center gap-1 rounded-(--r-menu-item) px-1.5 py-0.5 text-[11px]">
+              <CopyIcon className="size-3" /> {isCopied ? t('chat.copied') : t('chat.copy')}
+            </button>
+          </div>
+        )}
         {trigger}
       </div>
       {sheet}
