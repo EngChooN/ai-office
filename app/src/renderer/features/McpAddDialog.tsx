@@ -195,7 +195,7 @@ export function McpAddDialog({
                     aria-pressed={isOn}
                     onClick={() => pickPreset(p)}
                     className={cn(
-                      'phone:min-h-12 flex min-h-10 min-w-0 flex-col items-start gap-0.5 rounded-(--r-card) border px-3 py-2.5 text-left transition-colors hover:bg-(--sel)',
+                      'phone:min-h-12 flex min-h-10 min-w-0 flex-col items-start gap-0.5 rounded-(--r-in) border px-4 py-3 text-left transition-colors hover:bg-(--sel)',
                       isOn && 'border-primary bg-(--sel)',
                     )}
                   >
