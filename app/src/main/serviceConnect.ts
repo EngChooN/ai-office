@@ -29,6 +29,8 @@ export interface ServiceView {
   lastFault: ServiceFault | null
   /** 범위 안에 있지만 '항상 물어보기' 때문에 이 서비스를 못 받는 GPT(Codex) 직원 id — 화면이 '미지원 안내'를 보이고 GPT 직원 선택을 막는다 */
   gptExcludedStaff: string[]
+  /** true = 같은 이름의 도구를 사용자가 직접 추가해 둔 상태(서비스 연결 기록 없음) — 직원에게는 지급되지 않는다. 화면이 "직접 추가한 ○○ 도구가 있어요. 서비스 연결로 바꿔 주세요"를 보이고, 연결하면 false가 된다 */
+  manualToolBlocked: boolean
 }
 
 export type ConnectResult =
@@ -184,6 +186,7 @@ export function createServiceConnect(deps: ServiceDeps) {
       connectedAt: mcp ? meta?.connectedAt ?? mcp.addedAt : null,
       lastCheckedAt: meta?.lastCheckedAt ?? null,
       lastFault: meta?.lastOk === false ? meta.lastFault ?? null : null,
+      manualToolBlocked: !!mcp && !meta,
       gptExcludedStaff: mcp ? gptExcludedOf(meta?.scope ?? 'all', meta?.confirmBeforeWrite ?? def.writes, deps.staff?.() ?? []) : [],
     }
   }

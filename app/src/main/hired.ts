@@ -387,11 +387,14 @@ class Worker {
     this.interruptSeq++
     this.clearFirstResponseTimer()
     this.stopping = null
-    this.pendingRestart = null
+    // 예약된 '새 대화 시작'은 지우지 않는다 — 이번 턴이 끝날 때 적용된다 (지금 적용하면 하던 일의 대화가 사라진다)
+    if (this.pendingRestart !== 'reset') this.pendingRestart = null
     this.hooks.log(this.staff.id, 'status', t('service.revoked.notice'))
     this.rt.closeKeepingQueued()
     this.closeSession()
     this.send(t('service.revoked.notice'), [])
+    // send는 이미 일하는 중이라 감시를 걸지 않는다 — 새 엔진이 응답하지 않을 때를 위해 다시 건다
+    this.watchFirstResponse()
   }
 
   /** 생각 깊이·빠른 모드가 바뀜 — 세션을 닫지 않고 바로 (일하는 중이면 다음 모델 호출부터) */
