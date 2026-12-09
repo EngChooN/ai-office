@@ -2,7 +2,8 @@ import * as React from 'react'
 import { cn } from '@/lib/utils'
 import { useSlideThumb } from '@/lib/motion'
 
-/** 알약 묶음 선택 (시안 .seg / .tabs): B안 유리 막대 안에서 고른 칸만 밝은 유리가 떠오른다(12-06 24절 ②). 높이 40, 폰 48.
+/** 알약 묶음 선택 (시안 .seg / .tabs): B안 유리 막대 안에서 고른 칸만 밝은 유리가 떠오른다(12-06 24절 ②).
+ *  크기는 docs/design/size-guide.md 단계를 따른다 — size="md"(기본) 칸 높이 40·폰 48, size="sm" 32·폰 44 (좁은 칸: 직원 패널·대화 목록·방 옆 칸·창 안 보조).
  *  variant="pills" (시안 .hscroll>.tabs — 업무 창·직원 패널 안 탭): 트랙 없이 떨어진 알약, 고른 칸은 회색 유리·굵게.
  *  role="group"(기본) = 버튼마다 aria-pressed, role="tablist" = 탭마다 role="tab"·aria-selected(좌우 화살표로 이동) */
 type SegmentedOption<T extends string> = {
@@ -24,6 +25,8 @@ type SegmentedProps<T extends string> = {
   block?: boolean
   /** track = 유리 막대 안 밝은 유리 알약(기본), pills = 떨어진 알약 */
   variant?: 'track' | 'pills'
+  /** 크기 단계 (docs/design/size-guide.md): md = 보통(기본), sm = 작게. 높이·글자는 itemClassName으로 덮지 말고 이걸로 고른다 */
+  size?: 'sm' | 'md'
   className?: string
   itemClassName?: string
   'aria-label'?: string
@@ -44,7 +47,12 @@ if (typeof document !== 'undefined' && !document.documentElement.dataset.inputWa
 const trackClass =
   'relative flex w-max max-w-full min-w-0 data-overflow:overflow-x-auto data-overflow:overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden rounded-(--r-pill) glass-field p-[3px] phone:p-0.5'
 const itemClass =
-  'relative inline-flex h-10 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-(--r-pill) border-0 px-4 text-sm font-medium text-foreground transition-[background-color,box-shadow] duration-(--transition-fast) disabled:cursor-not-allowed disabled:text-muted-foreground phone:h-12 phone:min-w-12 phone:text-base'
+  'relative inline-flex shrink-0 items-center justify-center whitespace-nowrap rounded-(--r-pill) border-0 font-medium text-foreground transition-[background-color,box-shadow] duration-(--transition-fast) disabled:cursor-not-allowed disabled:text-muted-foreground phone:text-base'
+// 크기 단계 — 칸 높이(PC/폰): 작게 32/44, 보통 40/48. 폰 글자는 둘 다 16
+const itemSizeClass = {
+  sm: 'h-8 gap-1 px-3 text-[13px] phone:h-11 phone:min-w-11 phone:px-3.5',
+  md: 'h-10 gap-1.5 px-4 text-sm phone:h-12 phone:min-w-12',
+} as const
 // 고른 칸의 밝은 유리는 칸 대신 뒤에 깔린 알약(.mo-thumb)이 그리고, 고르면 옆으로 미끄러진다 (29절 7번)
 const itemOnClass = 'font-bold'
 const itemOffClass = 'bg-transparent hover:bg-white/50 dark:hover:bg-white/10'
@@ -53,7 +61,7 @@ const pillsTrackClass = 'flex w-max max-w-full min-w-0 gap-2 p-1 -m-1 phone:gap-
 const pillsOnClass = 'bg-(--glass-sel) font-bold shadow-(--glass-sel-edge)'
 const pillsOffClass = 'bg-(--glass-bg) shadow-(--glass-edge) hover:bg-(--fill)'
 
-function Segmented<T extends string>({ value, onValueChange, options, role = 'group', block, variant = 'track', className, itemClassName, 'aria-label': ariaLabel }: SegmentedProps<T>) {
+function Segmented<T extends string>({ value, onValueChange, options, role = 'group', block, variant = 'track', size = 'md', className, itemClassName, 'aria-label': ariaLabel }: SegmentedProps<T>) {
   const isTabs = role === 'tablist'
   const isPills = variant === 'pills'
   const refs = React.useRef<(HTMLButtonElement | null)[]>([])
@@ -119,7 +127,7 @@ function Segmented<T extends string>({ value, onValueChange, options, role = 'gr
             onClick={() => onValueChange(o.value)}
             onKeyDown={(e) => onKeyDown(e, i)}
             // 꽉 채울 때도 칸은 글자보다 좁아지지 않는다 — 폰 min-w-12가 먹으면 글자끼리 겹친다. 넘치면 막대 안에서 밀어 본다
-            className={cn(itemClass, isPills ? (isOn ? pillsOnClass : pillsOffClass) : isOn ? itemOnClass : itemOffClass, block && 'flex-1 min-w-fit phone:min-w-fit', itemClassName)}
+            className={cn(itemClass, itemSizeClass[size], isPills ? (isOn ? pillsOnClass : pillsOffClass) : isOn ? itemOnClass : itemOffClass, block && 'flex-1 min-w-fit phone:min-w-fit', itemClassName)}
           >
             {o.label}
           </button>

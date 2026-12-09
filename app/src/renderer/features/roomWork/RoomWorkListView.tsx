@@ -130,7 +130,7 @@ export function RoomWorkHead({ nav, count, staffCount, title, end, className }: 
         {end}
       </div>
       <div className="px-4 pt-1">
-        <Segmented<RoomWorkTab> role="tablist" block aria-label={t('rh.tab.label')} value={nav.tab} onValueChange={nav.setTab} options={tabs} itemClassName="h-[30px] gap-1 px-2 text-[13px] font-semibold phone:h-9 phone:text-[15px]" />
+        <Segmented<RoomWorkTab> role="tablist" block size="sm" aria-label={t('rh.tab.label')} value={nav.tab} onValueChange={nav.setTab} options={tabs} itemClassName="px-2" />
       </div>
     </div>
   )

@@ -128,11 +128,11 @@ function QuickList({ current, className, isLoaded }: { current: Staff | undefine
       </div>
       {chats.length >= TOOLS_MIN && (
         <div className="flex flex-wrap gap-2 px-4 pt-3">
-          <label className="glass-field flex h-10 min-w-0 flex-[1_1_180px] items-center gap-2 rounded-full px-3.5 max-md:h-12">
+          <label className="glass-field flex h-8 min-w-0 flex-[1_1_180px] items-center gap-2 rounded-full px-3 max-md:h-11 max-md:px-3.5">
             <SearchIcon className="text-muted-foreground size-4 shrink-0" />
-            <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('talk.quick.find')} aria-label={t('talk.quick.find')} className="placeholder:text-muted-foreground min-w-0 flex-1 bg-transparent text-sm outline-none max-md:text-base" />
+            <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('talk.quick.find')} aria-label={t('talk.quick.find')} className="placeholder:text-muted-foreground min-w-0 flex-1 bg-transparent text-[13px] outline-none max-md:text-base" />
           </label>
-          <button type="button" onClick={nextEngine} className="bg-fill inline-flex min-h-10 items-center gap-1.5 rounded-full px-4 text-[13px] font-semibold max-md:min-h-12 max-md:text-sm">
+          <button type="button" onClick={nextEngine} className="bg-fill inline-flex min-h-8 items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold max-md:min-h-11 max-md:text-base">
             <FilterIcon className="size-4" />
             {t('talk.quick.aiFilter', { name: engine ? engineName(engine) : t('talk.quick.all') })}
           </button>

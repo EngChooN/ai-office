@@ -54,6 +54,7 @@ export function TalkTabs({ active, onPick, className }: { active: ChatTab | null
     <Segmented
       role="tablist"
       block
+      size="sm"
       aria-label={t('talk.tabs.label')}
       value={active ?? ('' as ChatTab)}
       onValueChange={go}

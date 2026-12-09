@@ -104,6 +104,7 @@ function PanelTabs({ tab, onTab, approvals }: { tab: StaffPanelTab; onTab: (tab:
         value={tab}
         onValueChange={onTab}
         variant="pills"
+        size="sm"
         className="min-w-0"
         itemClassName="@max-[379px]/panel:px-3"
         options={TABS.map((k) => ({ value: k, label: tabLabel(k, approvals) }))}
@@ -152,6 +153,7 @@ function InfoTab({ staff, open, onOpen, children }: { staff: Staff; open: StaffI
           aria-label={t('staffPanel.tab.info')}
           value={current ?? INFO_SECTIONS[0]}
           onValueChange={onOpen}
+          size="sm"
           className="min-w-0"
           options={INFO_SECTIONS.map((k) => ({ value: k, label: t(STAFF_INFO_SECTION_LABEL[k]), controls: `${baseId}-${k}`, disabled: Boolean(infoBlockedReason(k, staff)) }))}
         />

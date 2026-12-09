@@ -119,6 +119,7 @@ export function ApprovalTab({ staff, onSeeResult }: { staff: Staff; onSeeResult?
           막대 줄은 위에 붙어 떠 있고 내리면 내용이 밑으로 흐리게 지나간다 — 정보 탭과 같은 .head-blur (12-09 대표 '여기도 마찬가지') */}
       <div className="head-blur sticky top-0 z-10 flex flex-wrap items-center justify-between gap-x-3 gap-y-3 px-4 py-3">
         <Segmented<Pane>
+          size="sm"
           aria-label={t('approvalTab.tab')}
           value={pane}
           onValueChange={setPane}
@@ -127,7 +128,7 @@ export function ApprovalTab({ staff, onSeeResult }: { staff: Staff; onSeeResult?
             { value: 'hist', label: histTotal !== undefined ? t('v2staff.appr.histChipN', { n: histTotal }) : t('v2staff.appr.histChip') },
           ]}
         />
-        {pane === 'hist' && <Segmented<ApprovalHistoryFilter> aria-label={t('approvalTab.history')} value={filter} onValueChange={setFilter} options={FILTERS.map((f) => ({ value: f, label: t(`approvalTab.filter.${f}`) }))} />}
+        {pane === 'hist' && <Segmented<ApprovalHistoryFilter> size="sm" aria-label={t('approvalTab.history')} value={filter} onValueChange={setFilter} options={FILTERS.map((f) => ({ value: f, label: t(`approvalTab.filter.${f}`) }))} />}
       </div>
       {pane === 'wait' ? (
         n === 0 ? (
@@ -303,14 +304,14 @@ function ApprovalHistory({ staff, pendingKey, filter }: { staff: Staff; pendingK
   return (
     <div className="flex flex-col">
       {/* 찾기 칸도 위 막대와 같은 B안 유리(.glass-field) — 상점 찾기 칸과 같다 (12-09 대표 '왜 리퀴드가 아니냐') */}
-      <label className="glass-field mx-4 mb-3 flex h-10 items-center gap-2 rounded-(--r-pill) px-3.5 phone:h-12">
+      <label className="glass-field mx-4 mb-3 flex h-8 items-center gap-2 rounded-(--r-pill) px-3 phone:h-11 phone:px-3.5">
         <SearchIcon aria-hidden className="text-muted-foreground size-4 shrink-0" />
         <Input
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder={t('v2staff.appr.search')}
           aria-label={t('v2staff.appr.search')}
-          className="h-full min-w-0 flex-1 border-0 bg-transparent px-0 shadow-none focus-visible:ring-0 dark:bg-transparent"
+          className="h-full min-w-0 flex-1 border-0 bg-transparent px-0 text-[13px] shadow-none focus-visible:ring-0 phone:text-base dark:bg-transparent"
         />
       </label>
       {load.state === 'loading' ? (
