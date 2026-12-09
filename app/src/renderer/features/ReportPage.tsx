@@ -644,7 +644,7 @@ function ErrorView({ date, isToday, onRetry, onToday }: { date: string; isToday:
   return (
     <SplitLayout
       list={
-        <div role="alert" className="rounded-(--r-card) bg-(--err-bg) p-4">
+        <div role="alert" className="rounded-(--r-in) bg-(--err-bg) p-4">
           <b className="phone:text-base block text-sm leading-5 text-(--err)">! {t('recordDay.loadFailed')}</b>
           <div className="phone:text-base mt-0.5 text-[13px] leading-5">{t('v3report.error.desc')}</div>
           <div className="mt-3 flex flex-wrap gap-2">

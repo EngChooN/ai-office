@@ -341,7 +341,7 @@ export function Timeline({ items }: { items: TimelineItem[] }) {
 /** 끝남 상자 (시안 .donebox) */
 export function DoneBox({ icon, title, desc }: { icon: ReactNode; title: string; desc: string }) {
   return (
-    <div role="status" className="rounded-(--r-card) bg-(--ok-bg) p-4 text-foreground">
+    <div role="status" className="rounded-(--r-in) bg-(--ok-bg) p-4 text-foreground">
       <div className="flex items-center gap-1.5 text-base leading-6 font-bold text-(--ok)">
         {icon}
         {title}
@@ -354,7 +354,7 @@ export function DoneBox({ icon, title, desc }: { icon: ReactNode; title: string;
 /** 실패 상자 (시안 .failbox) */
 export function FailBox({ title, children }: { title: string; children?: ReactNode }) {
   return (
-    <div role="alert" className="rounded-(--r-card) bg-(--err-bg) p-3">
+    <div role="alert" className="rounded-(--r-in) bg-(--err-bg) p-3">
       <b className="phone:text-base block text-sm leading-5 text-(--err)">{title}</b>
       {children && <div className="phone:text-base mt-0.5 text-xs leading-[18px] text-foreground">{children}</div>}
     </div>

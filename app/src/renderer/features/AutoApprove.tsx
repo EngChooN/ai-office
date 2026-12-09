@@ -217,7 +217,7 @@ export function AutoApproveBadge({ variant = 'side', className }: { variant?: 's
         type="button"
         onClick={openAutoSettings}
         aria-label={aria}
-        className={cn('flex min-h-14 w-full min-w-0 items-center gap-2.5 rounded-(--r-card) bg-(--wait-bg) px-4 py-2 text-left text-(--wait)', className)}
+        className={cn('flex min-h-14 w-full min-w-0 items-center gap-2.5 rounded-(--r-in) bg-(--wait-bg) px-4 py-2 text-left text-(--wait)', className)}
       >
         <BotIcon aria-hidden className="size-5 shrink-0" />
         <span className="min-w-0 flex-1 text-base leading-6">

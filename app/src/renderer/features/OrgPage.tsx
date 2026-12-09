@@ -621,7 +621,7 @@ function GroupDetail({
       top={
         <>
           {isNew && !partial && (
-            <div role="status" className="rounded-(--r-card) bg-(--ok-bg) p-4">
+            <div role="status" className="rounded-(--r-in) bg-(--ok-bg) p-4">
               <div className="flex items-center gap-1.5 text-base leading-6 font-bold text-(--ok)">
                 <CheckIcon className="size-4" /> {t('v3org.done.title', { name })}
               </div>
@@ -648,7 +648,7 @@ function GroupDetail({
           {isEnded && <div className="phone:text-base text-muted-foreground rounded-(--r-in) bg-(--surface-2) px-3 py-2.5 text-[13px] leading-5">{t('v3org.ended.note')}</div>}
           {shownPending.length > 0 && (
             <DSec title={t('v3org.waiting.title', { n: pending.length })}>
-              <div className="rounded-(--r-card) bg-(--wait-bg) px-3">
+              <div className="rounded-(--r-in) bg-(--wait-bg) px-3">
                 {shownPending.map((it, i) => (
                   <PendingRow key={it.key} it={it} ctx={ctx} isFirst={i === 0} />
                 ))}

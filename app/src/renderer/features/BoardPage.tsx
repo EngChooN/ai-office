@@ -353,7 +353,7 @@ function FailBand({ failed }: { failed: Task[] }) {
   const first = failed[0]
   const retry = failed.filter((tk) => tk.assigneeId)
   return (
-    <div role="alert" className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-(--r-card) bg-(--err-bg) px-4 py-3">
+    <div role="alert" className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-(--r-in) bg-(--err-bg) px-4 py-3">
       <CircleAlertIcon aria-hidden className="size-5 shrink-0 text-(--err)" />
       <div className="min-w-0 flex-[1_1_240px] text-sm leading-5 phone:text-base phone:leading-6">
         <b className="block text-(--err)">{t('wk.failBand.title', { n: failed.length })}</b>

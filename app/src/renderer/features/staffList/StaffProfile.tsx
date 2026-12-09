@@ -360,7 +360,7 @@ function AskCard({ staff, a, more }: { staff: Staff; a: Approval; more: number }
     </Button>
   )
   return (
-    <div className="rounded-(--r-card) bg-(--wait-bg) px-4 py-3">
+    <div className="rounded-(--r-in) bg-(--wait-bg) px-4 py-3">
       <b className="phone:text-base flex items-start gap-1.5 text-sm leading-5 text-(--wait)">
         <HourglassIcon aria-hidden className="mt-0.5 size-4 shrink-0" />
         <span className="min-w-0 [overflow-wrap:anywhere]">{t(isQuestion ? 'v3staff.ask.question' : 'v3staff.ask.title', { what: headline })}</span>

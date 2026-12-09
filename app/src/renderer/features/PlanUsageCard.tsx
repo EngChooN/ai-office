@@ -173,7 +173,7 @@ export function PlanUsageCard() {
   return (
     <div className="flex min-w-0 flex-col gap-4">
       {isFailed && (
-        <div role="alert" className="rounded-(--r-card) bg-(--err-bg) p-4">
+        <div role="alert" className="rounded-(--r-in) bg-(--err-bg) p-4">
           <b className="phone:text-base block text-sm leading-5 text-(--err)">! {t('v3pay.plan.failTitle')}</b>
           <div className="phone:text-base mt-0.5 text-[13px] leading-5">
             {hasValue && updatedAt > 0 ? t('v3pay.plan.failOld', { ago: agoText(Date.now() - updatedAt) }) : t('v3pay.plan.failNoValue')} {t('v3pay.plan.failRecords')}

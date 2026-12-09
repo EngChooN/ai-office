@@ -1246,3 +1246,8 @@ nearestRecordDay(dateMs: number, direction?: 'before' | 'after'): Promise<number
 - 원인: 앱 코드 버그가 아니라 개발 창 메인이 옛 코드. 그만두기(`office.quitTasks`, 51절 `0c29c80f` 12-07 21:57)보다 개발 창(9333)이 먼저 켜져 있었고 메인은 자동 재시작이 없어 화면만 새 버튼 → `error-log.json` 12-08 21:35 "No handler registered for 'office:quitTasks'". 실패 알림은 이유와 상관없이 "인터넷 연결을 확인"이라 원인을 알 수 없었다.
 - 확인: 12-09 19:43 개발 창 재시작 뒤 `quitTasks([])`·`quitTasks(['없는 id'])`·`reopenQuitTasks` 모두 오류 없이 0. 그만두기 검사(`taskQuit.office`·`taskRequests.office`·`remote-v2`) 76개 통과.
 - 고침: `runWork`가 "No handler registered" 오류면 인터넷 대신 "앱이 새 기능을 아직 못 받았어요. 앱을 껐다 켜고 다시 눌러 주세요"(`wk.toast.actionFailRestart`). 개발 창에 실제로 띄워 확인.
+
+## 75. 알림 상자 모서리 덜 둥글게 (2026-12-09, 대표 지적 "너무 굴곡져서 웃기다" → 리더, `v2`)
+- 원인: 끝남·실패·대기 색 상자(“답변을 보냈어요” 등)가 큰 판 모서리 `--r-card` 36을 써서 높이 80 안팎 상자가 거의 알약이 됐다.
+- 고침: 색 상자 10곳(`today/parts` DoneBox·FailBox, Org·Payroll·Board·AutoApprove·Report·PlanUsageCard·StaffProfile)을 `--r-in` 20으로. `staffPanel/parts`의 같은 상자는 이미 20이었다. `index.css` 모서리 3단계 주석에서 알림 상자를 둘째 단계로 옮김.
+- 확인: 미리보기 결재함 승인 뒤 끝남 상자 `feedback-1209/notice-box-r20.png`.

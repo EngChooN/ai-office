@@ -141,7 +141,7 @@ export function PayrollPage() {
             {hold && heldItems.length > 0 && <HeldList ref={heldRef} hold={hold} />}
 
             {isFailed && slip === null ? (
-              <div role="alert" className="rounded-(--r-card) bg-(--err-bg) p-4">
+              <div role="alert" className="rounded-(--r-in) bg-(--err-bg) p-4">
                 <b className="phone:text-base block text-sm leading-5 text-(--err)">! {t('v3pay.loadFail.title')}</b>
                 <div className="phone:text-base mt-0.5 text-[13px] leading-5">{t('v3pay.loadFail.desc')}</div>
                 <Button variant="secondary" className="mt-3" onClick={() => setReload((n) => n + 1)}>
