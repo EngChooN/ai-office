@@ -153,7 +153,7 @@ import { legacyLevelOfXp } from './isoMigrate'
 import type { GridItem, SeatSetPart } from '../shared/iso/furniture'
 import { ExternalWatcher, upgradeAskHook } from './external'
 import { loadDemoLive } from './demoLive'
-import { customMcpList, equipmentCatalog, mcpConfigs, saveCustomMcpList, setMcpProbe } from './equipment'
+import { customMcpList, equipmentCatalog, importedMcpNames, mcpConfigs, saveCustomMcpList, setMcpProbe } from './equipment'
 import { SecretVaultError } from './mcpSecret'
 import { parseCustomMcp, removeCustomMcp, upsertCustomMcp, type CustomMcp, type CustomMcpInput } from '../shared/customMcp.ts'
 import { browserMcpConfig, createBrowserLock } from './browser'
@@ -623,7 +623,7 @@ export class Office extends EventEmitter<{
       staff: () => [...this.hired.values()].map((s) => ({ id: s.id, provider: s.provider })),
       importedNames: () => {
         const names = new Set<string>()
-        for (const cwd of new Set([...this.hired.values()].map((s) => s.cwd))) for (const m of equipmentCatalog(cwd).mcpServers) if (m.sourceKind !== 'builtin' && m.sourceKind !== 'custom') names.add(m.name)
+        for (const cwd of new Set([...this.hired.values()].map((s) => s.cwd))) for (const n of importedMcpNames(cwd)) names.add(n)
         return [...names]
       },
       revoke: (ids) => this.manager.revokeServices(ids),

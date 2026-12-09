@@ -75,6 +75,11 @@ export function mcpConfigs(cwd: string) {
   return out
 }
 
+/** 앱에 직접 저장한 목록 밖에서 불러온 MCP 이름 (Claude 설정·프로젝트·플러그인·Codex 설정) — 서비스 연결과 이름이 겹치는지 볼 때 쓴다 */
+export function importedMcpNames(cwd: string): string[] {
+  return [...mcpEntries(cwd).filter((e) => e.kind !== 'custom' && e.kind !== 'builtin').map((e) => e.name), ...codexAssets.mcp.map((m) => m.name)]
+}
+
 /** Codex 설정(~/.codex/config.toml)의 MCP 서버 — 이름·전송 방식만 (설정 값은 읽지 않는다). Codex 직원에게만 쓸 수 있다: Codex가 자기 설정으로 직접 띄운다 */
 function codexMcpEntries(taken: Set<string>): EquipmentMcp[] {
   // 같은 이름이 Claude 쪽에도 있으면 그 설정을 Codex 직원에게도 넘기므로 한 줄만 둔다
