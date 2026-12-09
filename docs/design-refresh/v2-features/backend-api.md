@@ -66,6 +66,9 @@ H(화면 꺼짐)는 메인 쪽 연결을 아직 안 했다(오류 이벤트가 �
 
 **갤러리**: `GalleryEntry.docs?: Attachment[]` — 업무가 검토로 넘어갈 때 `Task.resultFiles` 중 docx·xlsx·pptx만(`collectDocArtifacts`) 복사해 넣는다. 없으면 필드 자체가 없다(예전 항목 포함). 꼬리표는 `docKindOf(name)`, 미리보기는 `docPreview(docs[i].id)`.
 
+**report_file 점검(R8)**: ① 그 직원의 작업 폴더 안(realpath 기준)의 일반 파일만 — 밖 파일·밖을 가리키는 심볼릭 링크·폴더는 거절(`staff.tool.file.outside`·`notFile`). ② 복사 도중 20MB를 다시 재며 비동기 스트림 복사(`importFileAsync`). ③ 사본을 만든 뒤 속을 확인: docx·xlsx·pptx = 진짜 zip이고 `vbaProject.bin` 없음, pdf = `%PDF` 머리, csv = NUL 없는 글자 파일. 어긋나면 사본을 지우고 거절(`badFormat`·`macro`). ④ 카드 없이 올리면 완료 문구가 `staff.tool.file.doneLoose`(대화·기록에만 남음)로 나뉜다.
+**이전 첨부를 지우지 않는 까닭**: 같은 이름을 다시 올리면 카드의 `resultFiles`만 최신으로 바꾼다. 이전 사본은 옛 대화·로그·갤러리 `docs`가 첨부 id로 가리키고 있어 지우면 그곳의 미리보기·내려받기가 깨진다. 따로 정리가 필요하면(제안) 어디서도 가리키지 않는 첨부를 오래된 순으로 지우는 '첨부 청소'를 한 번 돌리는 방식이 안전하다 — 지금은 넣지 않았다.
+
 한계: 직원이 만든 파일이 첨부로 등록돼 있어야 `docPreview`가 id로 찾는다. 허용 폴더(첨부·등록 작업 폴더) 밖은 거절.
 
 ## 5. 업무 예시 20개

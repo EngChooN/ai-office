@@ -1,6 +1,8 @@
 import { app, net, protocol } from 'electron'
 import fs from 'node:fs'
 import path from 'node:path'
+import { Transform } from 'node:stream'
+import { pipeline } from 'node:stream/promises'
 import { pathToFileURL } from 'node:url'
 import type { Attachment, UploadFile } from '../shared/types'
 import { ARTIFACT_SCHEME_PRIVILEGES } from './artifacts.ts'
@@ -102,6 +104,32 @@ export function removeAttachment(id: string) {
 
 export function saveUploads(files: UploadFile[]): Attachment[] {
   return files.map((f) => write(f.name, f.mime || mimeOf(f.name), Buffer.from(f.data)))
+}
+
+/** 큰 파일용: 읽은 만큼만 비동기로 복사한다. 열어 둔 파일에서 크기를 다시 재고, 상한을 넘으면 만든 사본을 지우고 'too-large'로 던진다 */
+export async function importFileAsync(file: string, maxBytes: number): Promise<Attachment> {
+  const fh = await fs.promises.open(file, 'r')
+  const id = crypto.randomUUID()
+  const name = path.basename(file)
+  const dest = path.join(dir(), `${id}__${safeName(name)}`)
+  try {
+    if ((await fh.stat()).size > maxBytes) throw new Error('too-large')
+    let size = 0
+    const cap = new Transform({
+      transform(chunk, _e, cb) {
+        size += chunk.length
+        cb(size > maxBytes ? new Error('too-large') : null, chunk)
+      },
+    })
+    await pipeline(fh.createReadStream(), cap, fs.createWriteStream(dest))
+    if (index?.dir === path.dirname(dest)) index.files.set(id, dest)
+    return { id, name, path: dest, mime: mimeOf(file), size }
+  } catch (e) {
+    fs.rmSync(dest, { force: true })
+    throw e
+  } finally {
+    await fh.close().catch(() => {})
+  }
 }
 
 /** 직원이 만든 파일(스크린샷 등)을 첨부 저장소로 가져온다 */

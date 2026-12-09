@@ -242,6 +242,39 @@ test('[R7-1·2] 직원이 없어도 홈 폴더의 Claude·Codex 설정에서 불
   }
 })
 
+/** 저장(무압축) 방식의 최소 zip — 실제 형식 점검용 */
+function zipOf(files: Record<string, string>): Buffer {
+  const locals: Buffer[] = []
+  const cds: Buffer[] = []
+  let off = 0
+  for (const [name, content] of Object.entries(files)) {
+    const raw = Buffer.from(content)
+    const nm = Buffer.from(name)
+    const lh = Buffer.alloc(30)
+    lh.writeUInt32LE(0x04034b50, 0)
+    lh.writeUInt32LE(raw.length, 18)
+    lh.writeUInt32LE(raw.length, 22)
+    lh.writeUInt16LE(nm.length, 26)
+    locals.push(lh, nm, raw)
+    const cd = Buffer.alloc(46)
+    cd.writeUInt32LE(0x02014b50, 0)
+    cd.writeUInt32LE(raw.length, 20)
+    cd.writeUInt32LE(raw.length, 24)
+    cd.writeUInt16LE(nm.length, 28)
+    cd.writeUInt32LE(off, 42)
+    cds.push(cd, nm)
+    off += 30 + nm.length + raw.length
+  }
+  const cdBuf = Buffer.concat(cds)
+  const end = Buffer.alloc(22)
+  end.writeUInt32LE(0x06054b50, 0)
+  end.writeUInt16LE(cds.length / 2, 8)
+  end.writeUInt16LE(cds.length / 2, 10)
+  end.writeUInt32LE(cdBuf.length, 12)
+  end.writeUInt32LE(off, 16)
+  return Buffer.concat([...locals, cdBuf, end])
+}
+
 // ── report_file: 직원이 만든 문서를 업무 결과 파일로 올린다 ──
 test('[R7-4] report_file: docx는 업무 결과 파일(resultFiles)로 붙고, 매크로·옛 형식·없는 파일은 거절한다', async () => {
   const id = await startWork('hang') // 일하는 중 = 업무 카드가 이 직원에게 붙어 있는 상태
@@ -254,7 +287,7 @@ test('[R7-4] report_file: docx는 업무 결과 파일(resultFiles)로 붙고, �
   }
   const tool = { handler: (a: Record<string, unknown>) => call('report_file', a) }
   const docx = path.join(root, '보고서.docx')
-  fs.writeFileSync(docx, 'PK-fake-docx')
+  fs.writeFileSync(docx, zipOf({ '[Content_Types].xml': '<Types/>', 'word/document.xml': '<w:document/>' }))
   const r = await tool.handler({ path: docx, caption: '보고서를 만들었어요' })
   assert.match(r.content[0].text, /붙여 보고/)
   const card = [...office.snapshot().tasks].find((t) => t.assigneeId === id)!
@@ -283,4 +316,73 @@ test('[갤러리 문서] 업무 결과 문서(docx·xlsx·pptx)가 갤러리 항
   const e = priv.gallery.find((g) => g.id === card.id)
   assert.deepEqual(e?.docs?.map((d) => d.name), ['a.xlsx', 'c.pptx'], 'pdf는 제외, docKind 꼬리표는 붙지 않는다')
   assert.ok(!('docKind' in (e!.docs![0] as object)))
+})
+
+// ── R8: report_file 점검 ──
+async function reportFileTool() {
+  const id = await startWork('hang')
+  const cfg = (office as unknown as { officeTools(id: string): { url: string; headers: Record<string, string> } }).officeTools(id)
+  let rpcId = 0
+  const call = async (args: Record<string, unknown>) => {
+    const res = await fetch(cfg.url, { method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream', ...cfg.headers }, body: JSON.stringify({ jsonrpc: '2.0', id: ++rpcId, method: 'tools/call', params: { name: 'report_file', arguments: args } }) })
+    return ((await res.json()) as { result: { content: { text: string }[] } }).result.content[0].text
+  }
+  return { id, call }
+}
+
+test('[R8-1] 작업 폴더 밖 파일과 폴더 밖을 가리키는 심볼릭 링크는 거절한다', async () => {
+  const { call } = await reportFileTool()
+  const outDir = fs.mkdtempSync(path.join(os.tmpdir(), 'rf5-out-'))
+  const outside = path.join(outDir, 'secret.csv')
+  fs.writeFileSync(outside, 'a,b\n1,2\n')
+  assert.match(await call({ path: outside }), /작업 폴더 밖/)
+  const link = path.join(root, 'link.csv')
+  fs.rmSync(link, { force: true })
+  fs.symlinkSync(outside, link)
+  assert.match(await call({ path: link }), /작업 폴더 밖/, '심볼릭 링크')
+  fs.mkdirSync(path.join(root, 'dir.csv'), { recursive: true })
+  assert.match(await call({ path: path.join(root, 'dir.csv') }), /일반 파일이 아닙니다/)
+  fs.writeFileSync(path.join(root, 'ok.csv'), 'a,b\n1,2\n')
+  assert.match(await call({ path: path.join(root, 'ok.csv') }), /붙여 보고/)
+})
+
+test('[R8-2] 업무 카드가 없으면 완료 문구가 "업무 결과에 붙지 않았다"로 나뉜다', async () => {
+  const { id, call } = await reportFileTool()
+  fs.writeFileSync(path.join(root, 'loose.csv'), 'a\n')
+  assert.match(await call({ path: path.join(root, 'loose.csv') }), /붙여 보고/, '카드 있음')
+  const priv = office as unknown as { taskOriginOf(id: string): string | undefined }
+  const orig = priv.taskOriginOf
+  priv.taskOriginOf = () => undefined
+  try {
+    const msg = await call({ path: path.join(root, 'loose.csv') })
+    assert.match(msg, /업무 카드가 없어/)
+    assert.doesNotMatch(msg, /업무 결과에 붙여/)
+  } finally {
+    priv.taskOriginOf = orig
+  }
+  void id
+})
+
+test('[R8-3] 실제 형식 확인: 가짜 docx·pdf, 매크로 포함 docx, 글자 아닌 csv는 거절하고 사본도 남기지 않는다', async () => {
+  const { call } = await reportFileTool()
+  const w = (n: string, d: string | Buffer) => (fs.writeFileSync(path.join(root, n), d), path.join(root, n))
+  assert.match(await call({ path: w('fake.docx', 'PK-fake-docx') }), /내용이 확장자와 다릅니다/)
+  assert.match(await call({ path: w('fake.pdf', 'hello') }), /내용이 확장자와 다릅니다/)
+  assert.match(await call({ path: w('bin.csv', Buffer.from([1, 0, 2, 0])) }), /내용이 확장자와 다릅니다/)
+  assert.match(await call({ path: w('macro.xlsx', zipOf({ 'xl/workbook.xml': '<a/>', 'xl/vbaProject.bin': 'x' })) }), /매크로/)
+  assert.match(await call({ path: w('real.pdf', '%PDF-1.4\n') }), /붙여 보고/)
+  const { attachmentsRoot } = await import('../src/main/attachments.ts')
+  const names = fs.readdirSync(attachmentsRoot())
+  for (const bad of ['fake.docx', 'fake.pdf', 'bin.csv', 'macro.xlsx']) assert.ok(!names.some((n) => n.endsWith(`__${bad}`)), `${bad} 사본이 남지 않는다`)
+})
+
+test('[R8-5] 큰 파일: 복사 도중 상한을 넘으면 사본 없이 거절한다', async () => {
+  const { importFileAsync, attachmentsRoot } = await import('../src/main/attachments.ts')
+  const f = path.join(root, 'big.csv')
+  fs.writeFileSync(f, Buffer.alloc(2048, 97))
+  await assert.rejects(importFileAsync(f, 1000), /too-large/)
+  assert.ok(!fs.readdirSync(attachmentsRoot()).some((n) => n.endsWith('__big.csv')))
+  const ok = await importFileAsync(f, 4096)
+  assert.equal(ok.size, 2048)
+  assert.equal(fs.statSync(ok.path).size, 2048)
 })

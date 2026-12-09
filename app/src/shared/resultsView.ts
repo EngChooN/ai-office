@@ -1,28 +1,30 @@
 // 보고·결과물 화면 (시안 report/a/results.js) — 목록 거르기·종류·날짜 묶음·요약 숫자. 화면 없이 시험한다 (scripts/resultsView.test.mts)
 import { filterGallery, type GalleryEntry, type GalleryPeriod } from './gallery.ts'
 
-/** 결과 종류: 문서(아티팩트) · 화면(캡처) · 파일(바뀐 파일) · 보고(첨부 없이 보고만) */
+/** 결과 종류: 문서(아티팩트·워드·엑셀·PPT) · 화면(캡처) · 파일(바뀐 파일) · 보고(첨부 없이 보고만) */
 export type ResultKind = 'doc' | 'screen' | 'file' | 'report'
 export const RESULT_KINDS: ResultKind[] = ['doc', 'screen', 'file', 'report']
 
-type Entry = Pick<GalleryEntry, 'images' | 'artifacts' | 'files'>
+type Entry = Pick<GalleryEntry, 'images' | 'artifacts' | 'docs' | 'files'>
+
+const docCount = (e: Entry) => (e.artifacts?.length ?? 0) + (e.docs?.length ?? 0)
 
 /** 줄에 붙는 종류 칩 [종류, 수] — 화면 → 문서 → 파일 순. 첨부가 하나도 없으면 [['report', 0]] */
 export function resultKinds(e: Entry): [ResultKind, number][] {
   const out: [ResultKind, number][] = []
   if (e.images.length) out.push(['screen', e.images.length])
-  if (e.artifacts?.length) out.push(['doc', e.artifacts.length])
+  if (docCount(e)) out.push(['doc', docCount(e)])
   if (e.files.length) out.push(['file', e.files.length])
   return out.length ? out : [['report', 0]]
 }
 
 /** 첨부(화면·문서·파일) 수 */
-export const attachmentCount = (e: Entry) => e.images.length + (e.artifacts?.length ?? 0) + e.files.length
+export const attachmentCount = (e: Entry) => e.images.length + docCount(e) + e.files.length
 
 /** 요약 숫자용 대표 종류 하나: 화면이 있으면 화면, 문서·파일이 있으면 문서·파일, 아니면 보고 (합이 결과 수와 같게) */
 export function mainKind(e: Entry): 'screen' | 'docFile' | 'report' {
   if (e.images.length) return 'screen'
-  if (e.artifacts?.length || e.files.length) return 'docFile'
+  if (docCount(e) || e.files.length) return 'docFile'
   return 'report'
 }
 

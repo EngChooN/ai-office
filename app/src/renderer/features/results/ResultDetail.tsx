@@ -15,10 +15,12 @@ import { IS_REMOTE_SCREEN } from '@/shell'
 import { useOffice } from '@/store'
 import { findRoom } from '@shared/chatRooms'
 import type { GalleryEntry } from '@shared/gallery'
+import { collectDocArtifacts } from '@shared/docKinds'
 import { attachmentCount, JUST_DONE_MS, resultBadge, reviewedAt } from '@shared/resultsView'
 import { attachmentUrl, type ArtifactRef, type Attachment } from '@shared/types'
 import { t } from '@shared/i18n'
 import { isQuitTask, stripQuitNote } from '@shared/taskQuit'
+import { DocFileList } from '../doc/DocFiles'
 import { DeviceDot, Face, ResultBadge, dayText, shortTime, whenText } from './parts'
 import { failureOf, useResults, type OpenFailure, type ResultDevice } from './useResults'
 
@@ -59,6 +61,7 @@ export function ResultDetail({ entry: e, device, onBack }: { entry: GalleryEntry
   // '(그만둠) …' 안내 줄은 걷는다 — 그만둠 표시는 배지가 한다
   const body = stripQuitNote(e.body || e.summary || '').trim()
   const artifacts = e.artifacts ?? []
+  const docs = collectDocArtifacts(e.docs ?? [])
   const hasChat = Boolean(e.fromChat) || e.room !== undefined
   const chatRoomName = hasChat ? (findRoom((e.fromChat ? e.fromChat.room : e.room) || null, teams, labs, groups)?.name ?? t('chat.room.allName')) : ''
   const first: OpenTarget | null = artifacts[0] ? { kind: 'artifact', artifact: artifacts[0] } : e.images[0] ? { kind: 'image', image: e.images[0] } : null
@@ -224,6 +227,7 @@ export function ResultDetail({ entry: e, device, onBack }: { entry: GalleryEntry
                   ))}
                 </div>
               )}
+              <DocFileList files={docs} sub={e.title} />
               {artifacts.map((a) => (
                 <FileLine
                   key={`${a.id}-${a.version}`}

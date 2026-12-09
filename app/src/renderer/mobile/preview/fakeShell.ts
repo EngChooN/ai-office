@@ -6,6 +6,7 @@
 import { APP_VERSION } from '@/lib/changelog'
 import { companyFromXp, DEFAULT_EQUIPMENT, DEFAULT_SETTINGS, type ChatMessage, type OfficeSnapshot, type Staff, type StaffFault, type WorkState } from '@shared/types'
 import type { GridItem, SeatSetPart } from '@shared/iso/furniture'
+import type { GalleryEntry } from '@shared/gallery'
 import type { KnowledgeEntry, KnowledgeInput } from '@shared/knowledge'
 import { summarizeChanges } from '@shared/changeSummary'
 import { effectOf } from '@shared/approvalEffect'
@@ -318,10 +319,14 @@ if (params.get('fresh') === '1' || params.get('nostaff') === '1') {
 }
 // ?capa=: 직원 둘을 GPT 직원으로 (서비스 연결의 GPT 직원 막기·안내 확인, 백엔드 R4)
 if (params.get('capa')) staff.filter((x) => x.id === 's4' || x.id === 's9').forEach((x) => Object.assign(x, { provider: 'codex' }))
-// ?doc=1: 검토 대기 k5에 직원이 만든 문서 3개 (문서로 받기 화면 확인, 2.0 새 기능) — 미리보기는 impl.docPreview
+// ?doc=1: 검토 대기 k5에 직원이 만든 문서 3개 (문서로 받기 화면 확인, 2.0 새 기능) — 미리보기는 impl.docPreview. 보고·결과물에도 같은 문서 항목 하나
+let DOC_GALLERY: GalleryEntry[] = []
 if (params.get('doc') === '1') {
   const f = (id: string, name: string, size: number) => ({ id, name, path: `/Users/me/out/${name}`, mime: '', size })
-  snapshot.tasks = snapshot.tasks.map((x) => (x.id === 'k5' ? { ...x, title: '3분기 매출 정리와 보고 자료', result: '7~9월 판매 내역을 엑셀 표로 정리하고, 그 내용으로 보고서와 발표 자료를 만들었어요.', resultFiles: [f('d1', '3분기-매출-정리.xlsx', 48 * 1024), f('d2', '3분기-매출-보고서.docx', 120 * 1024), f('d3', '3분기-보고-발표.pptx', 2.4 * 1024 * 1024)] } : x))
+  const docs = [f('d1', '3분기-매출-정리.xlsx', 48 * 1024), f('d2', '3분기-매출-보고서.docx', 120 * 1024), f('d3', '3분기-보고-발표.pptx', 2.4 * 1024 * 1024)]
+  const result = '7~9월 판매 내역을 엑셀 표로 정리하고, 그 내용으로 보고서와 발표 자료를 만들었어요.'
+  snapshot.tasks = snapshot.tasks.map((x) => (x.id === 'k5' ? { ...x, title: '3분기 매출 정리와 보고 자료', result, resultFiles: docs } : x))
+  DOC_GALLERY = [{ id: 'k5', title: '3분기 매출 정리와 보고 자료', staffId: 's8', staffName: staff.find((x) => x.id === 's8')?.name ?? '', teamId: 't1', labId: 'lab1', summary: result, body: result, links: [], images: [], docs, files: [], finishedAt: now - 30 * min, startedAt: now - 7200_000, origin: 'owner' }]
 }
 // ?fault=A~J: 오큐에이(s7)가 고장으로 멈춤 + 업무 k3를 맡았다 실패 (고장 도우미 화면 확인, 2.0 새 기능). 점검 결과는 아래 impl.faultCheck
 const FAULT_KIND = params.get('fault') as StaffFault['kind'] | null
@@ -1302,7 +1307,7 @@ const impl: Record<string, (...args: never[]) => unknown> = {
   knowledgeList: async () => (params.get('know') === '1' ? DEMO_KNOWLEDGE : []),
   saveKnowledge: async (input: KnowledgeInput) => ({ id: input.id ?? 'k1', kind: input.kind, title: input.title, body: input.body, tags: input.tags ?? [], staffId: null, staffName: '', docPath: input.docPath ?? null, createdAt: now, updatedAt: now }),
   deleteKnowledge: async () => {},
-  galleryList: async () => [],
+  galleryList: async () => DOC_GALLERY,
   deleteGalleryEntry: async () => {},
   runDemoDayNow: async () => {},
   demoReact: async () => {},

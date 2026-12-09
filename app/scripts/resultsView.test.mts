@@ -43,6 +43,11 @@ test('종류 칩: 화면·문서·파일 순, 첨부가 없으면 보고 하나'
   assert.deepEqual(resultKinds(entry({ id: 'b', files: [{ path: 'x', added: 1, removed: 0 }] })), [['file', 1]])
   assert.deepEqual(resultKinds(entry({ id: 'c' })), [['report', 0]])
   assert.equal(attachmentCount(entry({ id: 'a', images: [img('1')], artifacts: [art('d')] })), 2)
+  // 업무 결과 문서(워드·엑셀·PPT)도 '문서'로 센다
+  const docEntry = entry({ id: 'd', artifacts: [art('d')], docs: [{ ...img('w'), name: 'a.docx' }] })
+  assert.deepEqual(resultKinds(docEntry), [['doc', 2]])
+  assert.equal(attachmentCount(docEntry), 2)
+  assert.equal(mainKind(entry({ id: 'e', docs: [{ ...img('x'), name: 'b.xlsx' }] })), 'docFile')
 })
 
 test('대표 종류로 나눈 요약 숫자는 합이 결과 수와 같고, 30일 넘은 것은 빠진다', () => {

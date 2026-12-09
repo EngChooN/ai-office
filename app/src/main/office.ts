@@ -137,11 +137,9 @@ import { remoteSafeEquipment } from '../shared/staffPack'
 import * as shopGrid from './shopGrid'
 import { MAX_FLOORS, meetingRoomOf } from '../shared/officeLevel'
 import { BUDGET_PERIODS, budgetTokens, nextBudgetAlert, periodStart, pruneAlertKeys } from '../shared/budget'
-import { importFile, mimeOf } from './attachments'
+import { importFile, importFileAsync, removeAttachment, mimeOf } from './attachments'
+import { checkReportContent, checkReportPath, REPORT_FILE_MAX, type ReportFileFail } from './reportFile.ts'
 import { DOC_MIME, collectDocArtifacts, docKindOf } from '../shared/docKinds.ts'
-
-/** report_file로 올릴 수 있는 파일 크기 (첨부와 같은 20MB) */
-const REPORT_FILE_MAX = 20 * 1024 * 1024
 import { captureScreenPng, electronCaptureDeps } from './screenCapture'
 import { saveArtifactFile } from './artifacts'
 import { replaceArtifactRef } from '../shared/artifact'
@@ -3615,18 +3613,30 @@ export class Office extends EventEmitter<{
           t('staff.tool.file.desc'),
           { path: z.string().describe(t('staff.tool.file.path')), caption: z.string().optional().describe(t('staff.tool.caption')) },
           async ({ path: file, caption }) => {
+            const fail = (r: ReportFileFail) => text(t(`staff.tool.file.${r}`))
             const kind = docKindOf(file)
-            const ext = path.extname(file).toLowerCase()
-            if (!fs.existsSync(file) || !(kind || ext === '.pdf' || ext === '.csv')) return text(t('staff.tool.file.missing'))
-            if (fs.statSync(file).size > REPORT_FILE_MAX) return text(t('staff.tool.file.tooLarge'))
-            const saved = importFile(file)
+            // 그 직원의 작업 폴더 안(실제 경로 기준)의 일반 파일만 — 밖을 가리키는 심볼릭 링크도 거절
+            const checked = checkReportPath(file, [this.hired.get(staffId)?.cwd ?? os.homedir()])
+            if (!checked.ok) return fail(checked.reason)
+            let saved: Attachment
+            try {
+              saved = await importFileAsync(checked.real, REPORT_FILE_MAX)
+            } catch (e) {
+              return fail(e instanceof Error && e.message === 'too-large' ? 'tooLarge' : 'missing')
+            }
+            const bad = await checkReportContent(path.basename(file), saved.path).catch(() => 'badFormat' as const)
+            if (bad) {
+              removeAttachment(saved.id)
+              return fail(bad)
+            }
             const att: Attachment = kind ? { ...saved, mime: DOC_MIME[kind] } : saved
             const body = caption?.trim() || t('staff.tool.file.chat', { name: att.name })
             this.log(staffId, 'reply', body, [att])
             this.postChat(staffId, body, [att])
-            // 업무에서 나온 것이면 그 카드의 결과 파일로 남긴다 (같은 이름은 최신 것만)
+            // 업무에서 나온 것이면 그 카드의 결과 파일로 남긴다 (같은 이름은 최신 것만. 이전 첨부는 옛 대화·로그가 쓰니 지우지 않는다)
             const card = this.taskOriginOf(staffId) ? this.tasks.get(this.taskOriginOf(staffId)!) : undefined
-            if (card) this.saveTask({ ...card, resultFiles: [...(card.resultFiles ?? []).filter((f) => f.name !== att.name), att] })
+            if (!card) return text(t('staff.tool.file.doneLoose'))
+            this.saveTask({ ...card, resultFiles: [...(card.resultFiles ?? []).filter((f) => f.name !== att.name), att] })
             return text(t('staff.tool.file.done'))
           },
         ),

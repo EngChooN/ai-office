@@ -186,7 +186,7 @@ export function ManualsPage() {
   )
   // 직원 능력 추가: 외부 업무 방법 가져오기·서비스 연결 (2.0 새 기능)
   const capaButton = (
-    <Button variant="secondary" className="text-primary" onClick={() => openCapability('skill')}>
+    <Button variant="secondary" className="text-primary phone:hidden" onClick={() => openCapability('skill')}>
       <SparklesIcon /> {t('capa.open')}
     </Button>
   )

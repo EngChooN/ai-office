@@ -1,5 +1,5 @@
 import { Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { SparkleIcon, SearchIcon, CheckCircle2Icon, FolderIcon, WifiOffIcon, PlusIcon, HelpCircleIcon, Trash2Icon, ChevronRightIcon } from 'lucide-react'
+import { BlocksIcon, SparkleIcon, SearchIcon, CheckCircle2Icon, FolderIcon, WifiOffIcon, PlusIcon, HelpCircleIcon, Trash2Icon, ChevronRightIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
@@ -13,6 +13,7 @@ import { StaffPanel } from '@/features/StaffPanel'
 import { HelpDrawer } from '@/features/HelpMenu'
 import { AutoApproveBadge } from '@/features/AutoApprove'
 import { DemoLiveBand } from '@/features/DemoLiveBand'
+import { openCapability } from '@/features/capability/capabilityStore'
 import { cn } from '@/lib/utils'
 import { useBump, useSlideThumb } from '@/lib/motion'
 import { folderName, recentFolderEntries } from '@/mobile/recentFolders'
@@ -166,6 +167,12 @@ function PhoneTopBar({ onHelp }: { onHelp: () => void }) {
           <Button size="icon" variant="ghost" className={HEADER_ICON} onClick={() => setView('secretary')} aria-label={t('shell.secretary')}>
             {/* 시안 R.ic(sparkle): 꼭지 넷 별 하나 (작은 별 붙은 ✨ 아님) */}
             <SparkleIcon className="size-5" />
+          </Button>
+        )}
+        {/* 능력 추가 (2.0 새 기능, PC는 매뉴얼실 머리 버튼) — 비서 ✨와 헷갈리지 않게 블록 아이콘 */}
+        {view === 'manuals' && (
+          <Button size="icon" variant="ghost" className={HEADER_ICON} onClick={() => openCapability('skill')} aria-label={t('capa.open')}>
+            <BlocksIcon className="size-5" />
           </Button>
         )}
         {/* 찾기: 화면 안 찾기 칸이 있으면 그 칸을 펼치고, 없으면 빠른 비서(⌘K 창과 같은 것: 업무·직원 찾기·비서에게 묻기)를 아래 시트로 */}
