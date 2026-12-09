@@ -94,7 +94,7 @@ const config: ForgeConfig = {
     icon: 'build/icon',
     // 메뉴바(맥: 흑백 템플릿)·알림 영역(윈도우: 16·32px 전용 컬러 trayWin) 아이콘은 Resources 폴더에 그대로 둔다
     // 비서가 사용법 근거로 읽는 문서(SPEC·업데이트 소식)도 함께 넣는다 (main/secretary.ts guidePath)
-    extraResource: ['build/trayTemplate.png', 'build/trayTemplate@2x.png', 'build/trayWin.png', 'build/trayWin@2x.png', 'build/icon.png', '../SPEC.md', '../CHANGELOG.md'],
+    extraResource: ['build/trayTemplate.png', 'build/trayTemplate@2x.png', 'build/trayWin.png', 'build/trayWin@2x.png', 'build/icon.png', '../SPEC.md', '../CHANGELOG.md', 'src/main/builtinSkills'],
     // claude 실행 파일은 asar 안에서 실행할 수 없어 풀어 둔다
     asar: { unpack: '**/node_modules/@anthropic-ai/**' },
   },
