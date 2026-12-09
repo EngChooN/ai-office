@@ -7,7 +7,7 @@ import { DICT } from '../src/shared/i18n/dict/index.ts'
 import { LANGS } from '../src/shared/i18n/index.ts'
 import { SERVICE_CATALOG } from '../src/shared/serviceCatalog.ts'
 
-function make(probeResult: ProbeResult = { kind: 'status', status: 200 }) {
+function make(probeResult: ProbeResult = { kind: 'status', status: 200, rpc: 'ok' }) {
   const store = { list: [] as CustomMcp[], meta: null as string | null, probeResult }
   const deps: ServiceDeps = {
     loadList: () => structuredClone(store.list),

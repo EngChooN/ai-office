@@ -19,8 +19,8 @@ import { checkOpen } from './fileFinder'
 import { attachmentsRoot } from './attachments'
 import { previewDocument, realPathInside, type PreviewResult } from './docPreview'
 import { listBuiltinSkills } from './builtinSkills'
-import { approveSkillImport, cancelSkillImport, listImportedSkills, prepareSkillImport, removeImportedSkill } from './skillImport'
-import type { ApproveRequest, ImportedSkill, PrepareResult, SkillImportSource } from '../shared/skillImport.ts'
+import { approveSkillImport, grantSkillImport, cancelSkillImport, listImportedSkills, prepareSkillImport, removeImportedSkill } from './skillImport'
+import type { ApproveRequest, GrantRequest, ImportedSkill, PrepareResult, SkillImportSource } from '../shared/skillImport.ts'
 
 /** 앱 쪽에서 넘겨 받는 재료 (Office가 채운다) */
 export interface FeatureCtx {
@@ -106,6 +106,8 @@ const asSource = (x: unknown): SkillImportSource => {
   throw new InvalidArgsError(t('skillImport.error.bad-source'))
 }
 export const skillPrepare = (source: SkillImportSource): Promise<PrepareResult> => prepareSkillImport(asSource(source))
+/** 승인 — 프로젝트 설치 위치도 여기서 한 번 더 본다. PC 창 IPC에서만 도착한다 */
+export const skillGrant = (req: GrantRequest) => grantSkillImport({ importId: String(req?.importId ?? ''), names: Array.isArray(req?.names) ? req.names.map(String) : [], acknowledgedRisks: req?.acknowledgedRisks === true })
 export const skillApprove = (ctx: FeatureCtx, req: ApproveRequest) => {
   // 프로젝트에 설치하려면 이미 등록된 작업 폴더여야 한다 (아무 폴더에 파일을 만들지 못하게)
   if (req.scope === 'project' && !ctx.projectDirs().some((d) => path.resolve(d) === path.resolve(String(req.projectDir ?? '')))) throw new InvalidArgsError(t('skillImport.error.bad-scope'))

@@ -49,6 +49,7 @@ export const SECRETARY_TOOLS: Record<OfficeMethod, ToolSpec> = {
   faultReportDraft: exclude,
   skillPickZip: exclude,
   skillPrepare: exclude,
+  skillGrant: exclude,
   skillApprove: exclude,
   skillCancel: exclude,
   skillImported: exclude,

@@ -12,7 +12,7 @@ import type { ChangeSummary } from './changeSummary'
 import type { ApprovalRule, ApprovalRuleDraft } from './approvalRules'
 import type { FaultInfo } from './faultTriage'
 import type { CheckStep } from '../main/faultDiagnose'
-import type { SkillImportSource, PrepareResult, ApproveRequest, ApproveResult, ImportedSkill } from './skillImport'
+import type { SkillImportSource, PrepareResult, GrantRequest, GrantResult, ApproveRequest, ApproveResult, ImportedSkill } from './skillImport'
 import type { ServiceView, ConnectResult, CheckResult as ServiceCheckResult } from '../main/serviceConnect'
 import type { PreviewResult as DocPreviewResult } from '../main/docPreview'
 import type { KnowledgeEntry, KnowledgeInput } from './knowledge'
@@ -1638,6 +1638,8 @@ export interface OfficeApi {
   // ── 능력 추가 (2.0): 외부 스킬 가져오기 — 살펴보기 → 승인해야 설치 ──
   skillPickZip(): Promise<string | null>
   skillPrepare(source: SkillImportSource): Promise<PrepareResult>
+  /** 승인: 검사 결과를 본 대표가 PC 창에서 누를 때만 1회용 표를 준다 (준비 → 승인 → 설치) */
+  skillGrant(req: GrantRequest): Promise<GrantResult>
   skillApprove(req: ApproveRequest): Promise<ApproveResult>
   skillCancel(importId: string): Promise<void>
   skillImported(): Promise<ImportedSkill[]>

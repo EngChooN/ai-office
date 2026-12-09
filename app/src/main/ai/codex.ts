@@ -8,12 +8,13 @@ import type { Attachment, HelperRun } from '../../shared/types'
 import type { RawCommand } from '../../shared/slashCommands.ts'
 import { HIRED_ENV } from '../external'
 import { exeName } from '../platform'
-import { codexMcpConfig } from './codexMcp'
+import { codexDisabledMcp, codexMcpConfig } from './codexMcp'
 import { codexAssets, codexQuery, codexSlash, type CodexSlash, codexSkillRoots, parseRateLimits, parseSkills, skillsAsCommands } from './codexAssets'
 import { codexCostUsd } from './codexPricing'
 import { approvalResponse, approvalSettings, approvalTool, isHelperThread, newCodexState, noteHelperUsage, totalUsage, tuningParams, modelDefaultEffort, pickModel, shellNetworkArgs, toolOfItem, translateNotification, CODEX_APPROVAL_METHODS, type CodexState } from './codexEvents'
 import { codexHelperActivity, pruneEnded } from '../../shared/helpers.ts'
 import { t } from '../../shared/i18n/index.ts'
+import { serviceById } from '../../shared/serviceCatalog.ts'
 import { faultInfoOf, StderrRing, type FaultInfo } from '../../shared/faultTriage.ts'
 import { editNeedsAsk } from '../../shared/autoApprove.ts'
 import type { AgentRuntime, RuntimeEvent, RuntimeStartOpts, RuntimeTuning } from './types'
@@ -185,7 +186,7 @@ export class CodexRuntime implements AgentRuntime {
       if (!fs.existsSync(binary)) throw new Error('Codex 실행 파일을 찾지 못했습니다')
       // 장비·office MCP는 -c 인자로 넘기고 비밀 값은 환경 변수로 (사용자 config.toml의 MCP는 Codex가 따로 읽는다)
       // 사용자 Codex 설정의 MCP 서버는 장비로 고른 것만 켠다
-      const mcp = codexMcpConfig(o.mcpServers, codexAssets.mcp.filter((m) => !o.selectedMcp.includes(m.name)).map((m) => m.name))
+      const mcp = codexMcpConfig(o.mcpServers, codexDisabledMcp(codexAssets.mcp.map((m) => m.name), o.selectedMcp, o.mcpServers, (n) => serviceById(n) !== undefined))
       // 장비의 Claude 형식 스킬을 Codex가 읽도록 (open에서 skills/extraRoots/set)
       this.skillCleanup?.()
       const skills = codexSkillRoots(o.cwd, o.skills)

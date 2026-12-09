@@ -154,6 +154,7 @@ export const V2_METHODS: Record<OfficeMethod, MethodSpec> = {
   faultReportDraft: R('s'),
   skillPickZip: P('open_on_pc'),
   skillPrepare: P('open_on_pc', 'o'),
+  skillGrant: P('open_on_pc', 'o'),
   skillApprove: P('open_on_pc', 'o'),
   skillCancel: P('open_on_pc', 's'),
   skillImported: R(),

@@ -154,7 +154,8 @@ import type { GridItem, SeatSetPart } from '../shared/iso/furniture'
 import { ExternalWatcher, upgradeAskHook } from './external'
 import { loadDemoLive } from './demoLive'
 import { customMcpList, equipmentCatalog, mcpConfigs, saveCustomMcpList, setMcpProbe } from './equipment'
-import { parseCustomMcp, removeCustomMcp, upsertCustomMcp, type CustomMcpInput } from '../shared/customMcp.ts'
+import { SecretVaultError } from './mcpSecret'
+import { parseCustomMcp, removeCustomMcp, upsertCustomMcp, type CustomMcp, type CustomMcpInput } from '../shared/customMcp.ts'
 import { browserMcpConfig, createBrowserLock } from './browser'
 import { computerMcpConfig } from './computer'
 import { COMPUTER_EQUIPMENT, computerSummaryI18n } from '../shared/computerTools.ts'
@@ -504,6 +505,10 @@ export class Office extends EventEmitter<{
       mustAskTool: (id, toolName) => {
         const svc = serviceOfTool(toolName)
         return svc !== null && serviceAccess(db.loadServiceMeta(), svc, id).confirm
+      },
+      serviceToolBlocked: (id, toolName) => {
+        const svc = serviceOfTool(toolName)
+        return svc !== null && !serviceAccess(db.loadServiceMeta(), svc, id).allowed
       },
       // 일이 끝나도 공용 브라우저는 다른 직원이 기다릴 때만 놓는다 (안 그러면 끝날 때마다 창이 닫힌다)
       releaseBrowser: (id) => (this.browserLock.holder() === id && ![...this.browserBlocked].some((b) => b !== id) ? false : this.releaseBrowserFor(id)),
@@ -4352,13 +4357,23 @@ export class Office extends EventEmitter<{
   saveCustomMcp(input: CustomMcpInput, prevName?: string) {
     const next = upsertCustomMcp(customMcpList(), parseCustomMcp(input, Date.now()), prevName)
     // 이름을 바꾸거나 지우면 그 이름을 지급받은 직원에게선 다음 세션부터 빠진다 (equippedMcp가 없는 이름을 건너뛴다)
-    saveCustomMcpList(next)
+    this.saveMcpList(next)
     return next
+  }
+
+  /** 서비스 키가 든 목록은 보관함을 못 쓰면 저장하지 않는다 — 쉬운 안내로 멈춘다 */
+  private saveMcpList(next: CustomMcp[]) {
+    try {
+      saveCustomMcpList(next)
+    } catch (e) {
+      if (e instanceof SecretVaultError) throw new InvalidArgsError(t('service.err.vault'))
+      throw e
+    }
   }
 
   deleteCustomMcp(name: string) {
     const next = removeCustomMcp(customMcpList(), name)
-    saveCustomMcpList(next)
+    this.saveMcpList(next)
     return next
   }
 

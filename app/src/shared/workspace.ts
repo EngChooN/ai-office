@@ -276,6 +276,7 @@ export const METHOD_ACCESS: Record<OfficeMethod, MethodAccess> = {
   faultReportDraft: 'read',
   skillPickZip: 'read',
   skillPrepare: 'write',
+  skillGrant: 'write',
   skillApprove: 'write',
   skillCancel: 'write',
   skillImported: 'read',

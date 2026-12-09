@@ -169,6 +169,7 @@ export const OFFICE_METHODS = [
   'faultReportDraft',
   'skillPickZip',
   'skillPrepare',
+  'skillGrant',
   'skillApprove',
   'skillCancel',
   'skillImported',

@@ -59,6 +59,8 @@ export interface HiredHooks {
   takeOneShotAllow(staffId: string, toolName: string, summary: string): boolean
   /** 서비스 연결의 '보내기 전에 항상 물어보기' 도구인가 — 맞으면 자동 허용·자동 결재 없이 늘 결재함으로 */
   mustAskTool?(staffId: string, toolName: string): boolean
+  /** 서비스 연결 도구인데 이 직원이 쓸 수 있는 범위 밖인가 — 도구를 부르는 순간마다 다시 본다 (범위를 줄여도 열린 세션에서 바로 막힌다) */
+  serviceToolBlocked?(staffId: string, toolName: string): boolean
   /** 자동결재가 대표를 기다리게 한 이유 (이번 결재 카드에 붙인다) */
   takeWaitReason(staffId: string): ApprovalWaitReason | undefined
   /** 지금 자율 진행 중인가 (위험 명령 금지를 강제로 켠다) */
@@ -464,6 +466,7 @@ class Worker {
         // 화면 캡처는 대표 화면이 그대로 찍히므로, 설정의 '직원 화면 캡처 허용'이 켜져 있으면(기본) 모두, 꺼지면 장비에서 "화면 캡처 자율"을 켠 직원만 결재 없이 찍는다
         // 브라우저 자동 허용 켜기는 장비·규칙과 상관없이 늘 대표 승인을 거친다 (끄기는 바로)
         const isBrowserAutoGrant = toolName === BROWSER_AUTO_TOOL && input.on !== false
+        if (this.hooks.serviceToolBlocked?.(s.id, toolName) === true) return Promise.resolve<ToolDecision>({ behavior: 'deny', message: t('service.deny.scope') })
         const mustAsk = this.hooks.mustAskTool?.(s.id, toolName) === true
         if (mustAsk) return this.askApproval(toolName, input, signal)
         const isAllowed =
@@ -490,6 +493,13 @@ class Worker {
           this.hooks.log(s.id, 'tool', `막힘 (도우미): ${toolName}`.slice(0, ACTIVITY_MAX))
           return { deny: t('staff.deny.helperTool') }
         }
+        // 서비스 연결 도구는 실행 직전에 범위를 다시 본다 — 장비 지급 뒤 범위를 줄였거나 설정 파일에 같은 이름이 있어도 범위 밖이면 거절
+        if (this.hooks.serviceToolBlocked?.(s.id, toolName) === true) {
+          this.hooks.log(s.id, 'tool', `막힘 (서비스 범위): ${toolName}`.slice(0, ACTIVITY_MAX))
+          return { deny: t('service.deny.scope') }
+        }
+        // '항상 물어보기' 서비스 도구는 settings.json 허용 규칙·장비 허용보다 앞서 묻는다 (실행 전 훅이 ask를 내면 허용 규칙이 있어도 승인 절차로 간다)
+        if (this.hooks.mustAskTool?.(s.id, toolName) === true) return { ask: true }
         // "위험 명령 금지"는 결재 판단보다 앞서 막는다 (settings.json 허용 규칙·자율 장비로도 못 뚫게). 자율 진행 중에는 장비 설정과 상관없이 켠다
         const command = toolName === 'Bash' ? (toolInput as { command?: unknown }).command : undefined
         const risky = typeof command === 'string' && (s.equipment.disallowedTools.includes(RISKY_BASH) || this.hooks.isAutonomous(s.id)) ? findRiskyCommand(command) : null

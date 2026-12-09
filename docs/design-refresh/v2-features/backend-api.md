@@ -23,21 +23,22 @@
 H(화면 꺼짐)는 메인 쪽 연결을 아직 안 했다(오류 이벤트가 없음) — 화면이 `window-gone`을 직접 띄우려면 render-process-gone 때 보내 줄 필요, 요청하면 추가.
 
 ## 2. 능력 추가 — 업무 방법 가져오기
-흐름: 고르기 → `skillPrepare`(임시 폴더에만 받아 열어 봄, 설치 아님) → 승인 화면 → `skillApprove`(이때 처음 설치) / `skillCancel`.
+흐름 **[백엔드 리뷰 수정 R3] 준비 → 승인 → 설치**: 고르기 → `skillPrepare`(임시 폴더에만 받아 열어 봄, 검사 결과·미리보기만 돌려줌 — **승인 표 없음**) → 승인 화면(위험이 있으면 "읽었어요" 체크) → 대표가 [설치] 버튼을 누르면 `skillGrant`(PC 창에서만, 체크 값도 여기서 받음 → 1회용 `approvalTicket`) → 곧바로 `skillApprove`에 그 표를 넣어 설치 / `skillCancel`. 준비만 호출해서는 설치까지 갈 수 없다.
 
 | 함수 | 폰 | 입력 → 돌려줌 |
 |---|---|---|
 | `skillPickZip()` | PC | `string\|null` (zip 고르기 창) |
 | 기존 `pickFolder()` | PC | 폴더 고르기 |
-| `skillPrepare(source)` | PC | `{kind:'link',url}\|{kind:'zip',path}\|{kind:'folder',path}` → `PrepareResult = {importId, approvalTicket?:string, sourceTrust:'official'\|'unknown', skills:[{name, description, fileCount, totalBytes, risks:[{code, level:'yellow'\|'red'\|'blocked', fileHint?}], level:'green'\|'yellow'\|'red'\|'blocked', providers:('claude'\|'codex')[]}]}`. 실패는 오류(InvalidArgs) 문구가 `skillImport.error.<code>` |
-| `skillApprove(req)` | PC | `{importId, approvalTicket, names:string[], scope:'user'\|'project', projectDir?, acknowledgedRisks:boolean, rename?:{원래:새}, onExists:'rename'\|'skip'}` → `{installed:[{name,originalName,scope,dir}], skipped:[{name,reason:'exists'}]}`. red가 있는데 acknowledgedRisks=false면 거부(`needs-acknowledge`), blocked는 항상 거부. 같은 이름은 덮어쓰지 않음. **[백엔드 리뷰 수정]** `approvalTicket`(prepare가 이 PC 창 호출에만 주는 1회용·10분 표)이 없거나 틀리거나 검사 결과·파일이 준비 때와 달라지면 `ticket-invalid`, 원격(폰)·직원 도구 호출이면 `pc-only`. 화면은 prepare 결과의 `approvalTicket`을 그대로 돌려주면 된다. 설치 기록에 `acknowledged`(체크 여부)가 남는다 |
+| `skillPrepare(source)` | PC | `{kind:'link',url}\|{kind:'zip',path}\|{kind:'folder',path}` → `PrepareResult = {importId, sourceTrust:'official'\|'unknown', skills:[{name, description, fileCount, totalBytes, risks:[{code, level:'yellow'\|'red'\|'blocked', fileHint?}], level:'green'\|'yellow'\|'red'\|'blocked', providers:('claude'\|'codex')[]}]}`. 실패는 오류(InvalidArgs) 문구가 `skillImport.error.<code>` |
+| `skillGrant(req)` | PC (폰·직원 도구 불가 — 원격 차단표 P·비서 제외표 등록) | `{importId, names:string[], acknowledgedRisks:boolean}` → `{approvalTicket}`. 위험(red)이 있는 이름이 있는데 `acknowledgedRisks`가 true가 아니면 `needs-acknowledge`, blocked면 `blocked`. **대표가 PC 창에서 직접 누른 [설치] 한 번에만 부른다**(화면이 자동으로 부르지 말 것) |
+| `skillApprove(req)` | PC | `{importId, approvalTicket, names:string[], scope:'user'\|'project', projectDir?, rename?:{원래:새}, onExists:'rename'\|'skip'}` → `{installed:[{name,originalName,scope,dir}], skipped:[{name,reason:'exists'}]}`. `approvalTicket`은 `skillGrant`가 준 표여야 하고(1회용·10분·승인한 이름만), 없거나 틀리거나 검사 결과·파일이 준비 때와 달라지면 `ticket-invalid`, 원격(폰)·직원 도구 호출이면 `pc-only`. 위험 체크 값은 승인(grant) 때 받은 것만 쓴다 — 요청의 `acknowledgedRisks`는 있어도 무시(화면은 안 보내도 됨). blocked는 항상 거부, 같은 이름은 덮어쓰지 않음. 설치 기록에 `acknowledged`가 남는다 |
 | `skillCancel(importId)` | PC | void |
 | `skillImported()` | ○ | `ImportedSkill[] = {name, scope, projectDir, dir, source, importedAt, level}` ("가져옴" 꼬리표 카드용) |
 | `skillRemove(name, where?)` | PC | boolean (가져온 것만 지움) |
 | `skillBuiltinList()` | ○ | `{name:'make-docx'\|'make-xlsx'\|'make-pptx', description, installed}[]` |
-| `skillBuiltinPrepare(name)` | PC | `PrepareResult` (같은 승인 화면 → `skillApprove`로 설치) |
+| `skillBuiltinPrepare(name)` | PC | `PrepareResult` (같은 승인 화면 → `skillGrant` → `skillApprove`로 설치) |
 
-오류 코드 `bad-source not-found network cannot-open too-large unsafe-archive no-skill unknown-import blocked needs-acknowledge bad-scope unknown-skill not-imported`. 위험 코드 `script dangerous-command unsafe-name unsafe-link asks-secret unknown-source too-large` → 문구 `skillImport.risk.<code>`, 등급 문구도 같은 사전. `scope:'project'`는 등록된 작업 폴더만 허용.
+오류 코드 `bad-source not-found network cannot-open too-large unsafe-archive no-skill unknown-import blocked needs-acknowledge bad-scope unknown-skill not-imported ticket-invalid pc-only`. 위험 코드 `script dangerous-command unsafe-name unsafe-link asks-secret unknown-source too-large` → 문구 `skillImport.risk.<code>`, 등급 문구도 같은 사전. `scope:'project'`는 등록된 작업 폴더만 허용.
 시험으로 증명: 승인(approve) 전엔 skills 폴더에 아무것도 생기지 않는다(`scripts/skillImport.test.mts`).
 
 ## 3. 서비스 연결 (10곳)
@@ -47,10 +48,10 @@ H(화면 꺼짐)는 메인 쪽 연결을 아직 안 했다(오류 이벤트가 �
 |---|---|---|
 | `serviceList()` | ○ | `ServiceView[] = {def, state:'disconnected'\|'connected'\|'needs-login'\|'error', tokenSaved:boolean, scope:'all'\|string[], confirmBeforeWrite, readOnly, connectedAt, lastCheckedAt, lastFault}` (키 값은 절대 안 나감) |
 | `serviceConnect({id, token?, scope, confirmBeforeWrite, readOnly?})` | PC | `{ok:true,state}` \| `{ok:true,state:'needs-login',needsBrowserLogin:true,url}` \| `{ok:false,reason:'needs-setup'\|'needs-admin'\|'unsupported-yet',requires}`. 쓰기 서비스는 confirmBeforeWrite 기본 true. **[백엔드 리뷰 수정]** 새 키는 운영체제 보관함을 못 쓰면 저장하지 않고 `InvalidArgsError`(`service.err.vault` 쉬운 안내)로 멈춤. 고른 직원 범위 밖 직원에겐 이 연결 도구를 주지 않고, '보내기 전에 항상 물어보기'는 그 서비스 도구를 부를 때마다 결재함으로 감 |
-| `serviceCheck(id)` | ○ | `{ok:true,checkedAt}` \| `{ok:false, fault:'login-expired'\|'permission'\|'server'\|'network'\|'bad-url'(404·3xx 주소 오류)\|'bad-method'(405·4xx 방식 오류)\|'rate-limit'(429 한도), checkedAt}`. **[백엔드 리뷰 수정]** 2xx만 성공. 문구 키 `service.fault.badUrl`·`badMethod`·`rateLimit` 추가 |
+| `serviceCheck(id)` | ○ | `{ok:true,checkedAt}` \| `{ok:false, fault:'login-expired'\|'permission'\|'server'\|'network'\|'bad-url'(404·3xx 주소 오류)\|'bad-method'(405·4xx 방식 오류)\|'rate-limit'(429 한도), checkedAt}`. **[백엔드 리뷰 수정]** 2xx만 성공. **[R3]** 2xx여도 본문(JSON 또는 이벤트 스트림)에서 initialize의 `result`가 없거나 JSON-RPC `error`가 있으면 실패(`server`, -32601은 `bad-method`) — 화면 변경 없음. 문구 키 `service.fault.badUrl`·`badMethod`·`rateLimit` 추가 |
 | `serviceDisconnect(id)` | PC | 지운 뒤의 `ServiceView[]` |
 
-한계: 이 앱엔 OAuth 로그인 창이 없다 — 노션·Canva·아틀라시안은 주소만 등록하고 `needsBrowserLogin`+`url`을 돌려준다(직원 쪽 로그인 이어짐은 실제로 못 확인). 점검은 서버에 initialize 요청 한 번의 응답 코드로 판단.
+한계: 이 앱엔 OAuth 로그인 창이 없다 — 노션·Canva·아틀라시안은 주소만 등록하고 `needsBrowserLogin`+`url`을 돌려준다(직원 쪽 로그인 이어짐은 실제로 못 확인). 점검은 서버에 initialize 요청 한 번의 응답 코드와 본문(JSON-RPC 성공·오류)으로 판단. **[R3]** 직원 범위는 도구를 부르는 순간마다 다시 보고(범위 줄이면 열린 세션에서도 바로 거절, 안내 문구 `service.deny.scope`), '항상 물어보기'는 허용 규칙보다 앞선 실행 전 단계에서 강제. 서비스 키가 든 연결 목록은 어떤 저장(범위만 바꾸기·다른 연결 도구 저장·삭제)도 보관함을 못 쓰면 저장하지 않고 `service.err.vault`로 멈춘다(기존 직접 추가 MCP 키 동작은 서비스 키가 없는 목록에서 그대로).
 
 ## 4. 문서 받기 (docx·xlsx·pptx)
 | 함수 | 폰 | 돌려줌 |

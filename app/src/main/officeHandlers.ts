@@ -260,6 +260,7 @@ export function createOfficeHandlers(office: Office, remoteApi: () => RemoteServ
     faultReportDraft: (staffId: string) => office.faultReportDraft(String(staffId)),
     skillPickZip: () => feature.skillPickZip(),
     skillPrepare: (source: Parameters<typeof feature.skillPrepare>[0]) => feature.skillPrepare(source),
+    skillGrant: (req: Parameters<typeof feature.skillGrant>[0]) => feature.skillGrant(req),
     skillApprove: (req: Parameters<Office['skillApprove']>[0]) => office.skillApprove(req),
     skillCancel: (importId: string) => feature.skillCancel(importId),
     skillImported: () => office.skillImported(),

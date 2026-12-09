@@ -129,9 +129,67 @@ export class OoxmlZip {
     if (!r) return null
     const text = r.data.toString('utf8').replace(/^\uFEFF/, '')
     // XML 부분인데 XML이 아니면 빈 내용으로 넘기지 않고 깨진 문서로 본다
-    if (/\.(xml|rels)$/i.test(name) && !/^\s*(<\?xml[^>]*\?>\s*)?(<!--[\s\S]*?-->\s*)*<[A-Za-z_]/.test(text)) throw new ZipError('broken', `not xml: ${name}`)
+    if (/\.(xml|rels)$/i.test(name)) {
+      const bad = xmlProblem(text, r.truncated)
+      if (bad) throw new ZipError('broken', `${bad}: ${name}`)
+    }
     return { text, truncated: r.truncated }
   }
+}
+
+/** XML이 제대로 짜였는지 본다 — 시작 모양만이 아니라 여는·닫는 태그 짝, 뿌리 요소 하나, 따옴표를 끝까지 확인. 문제가 있으면 짧은 이유, 없으면 null.
+ *  partial(상한에서 잘린 앞부분)이면 끝이 열려 있는 것은 허용하고, 이미 어긋난 곳만 잡는다 */
+export function xmlProblem(text: string, partial = false): string | null {
+  const stack: string[] = []
+  let i = 0
+  let roots = 0
+  const n = text.length
+  const end = (s: string, from: number) => text.indexOf(s, from)
+  while (i < n) {
+    const lt = end('<', i)
+    if (lt < 0) {
+      if (stack.length === 0 && /\S/.test(text.slice(i)) && roots > 0) return 'text after root'
+      i = n
+      break
+    }
+    if (stack.length === 0 && /\S/.test(text.slice(i, lt))) return 'text outside root'
+    if (text.startsWith('<!--', lt)) {
+      const e = end('-->', lt + 4)
+      if (e < 0) return partial ? null : 'unclosed comment'
+      i = e + 3
+    } else if (text.startsWith('<![CDATA[', lt)) {
+      const e = end(']]>', lt + 9)
+      if (e < 0) return partial ? null : 'unclosed cdata'
+      i = e + 3
+    } else if (text.startsWith('<?', lt)) {
+      const e = end('?>', lt + 2)
+      if (e < 0) return partial ? null : 'unclosed pi'
+      i = e + 2
+    } else if (text.startsWith('<!', lt)) {
+      const e = end('>', lt + 2)
+      if (e < 0) return partial ? null : 'unclosed doctype'
+      i = e + 1
+    } else if (text[lt + 1] === '/') {
+      const m = /^<\/([A-Za-z_][\w.:-]*)\s*>/.exec(text.slice(lt, lt + 300))
+      if (!m) return partial && lt + 300 > n ? null : 'bad close tag'
+      if (stack.pop() !== m[1]) return 'mismatched close tag'
+      i = lt + m[0].length
+    } else {
+      const m = /^<([A-Za-z_][\w.:-]*)((?:\s+[A-Za-z_][\w.:-]*\s*=\s*(?:"[^"<]*"|'[^'<]*'))*)\s*(\/?)>/.exec(text.slice(lt, lt + 20000))
+      if (!m) {
+        if (!/^<[A-Za-z_]/.test(text.slice(lt, lt + 2))) return 'bad tag'
+        return partial && !text.includes('>', lt) ? null : 'bad tag'
+      }
+      if (stack.length === 0) {
+        if (++roots > 1) return 'multiple roots'
+      }
+      if (!m[3]) stack.push(m[1])
+      i = lt + m[0].length
+    }
+  }
+  if (roots === 0) return partial && text.includes('<') ? null : 'no root'
+  if (stack.length && !partial) return 'unclosed tag'
+  return null
 }
 
 /** deflate를 limit바이트까지만 푼다. 넘으면 스트림을 닫고 truncated */

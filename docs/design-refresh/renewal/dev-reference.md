@@ -1424,3 +1424,13 @@ nearestRecordDay(dateMs: number, direction?: 'before' | 'after'): Promise<number
 - ⑧ 새 서비스 키만 `sealMcpRawStrict`(보관함 없음·암호화 실패 시 `SecretVaultError`→쉬운 안내 오류). 기존 MCP 저장(`sealMcpRaw`)은 그대로.
 - ⑨ 앱 시작 때 `sweepImportTmp`(한 시간 넘은 가져오기 임시 폴더 삭제, 다른 창이 쓰는 최근 것은 보존). prepare 때도 같은 정리.
 
+## 88-2. 2.0 새 기능 — 한리뷰 Round 3 백엔드 수정 7건 (2026-12-10, 강백엔, [백엔드 리뷰 수정 R3])
+기준: "대표가 아닌 쪽" = 직원(클로드·GPT)의 도구·명령, 폰·원격 서버, 화면 버튼을 거치지 않은 호출. PC 창에서 대표가 직접 누른 동작만 승인. 시험은 `app/scripts/backendReviewR3.test.mts`.
+- ① 준비 → **승인 → 설치**: `prepareSkillImport`는 검사 결과만(표 없음). 새 `skillGrant`(`grantSkillImport`)가 1회용 표 발급, 위험 체크 값도 여기서만 받음. 설치(`approveSkillImport`)는 표·승인한 이름만, 요청의 체크 값 무시. 원격 v2 `P`·비서 `exclude`·`isRemoteCall` 모두 차단.
+- ② 직원 범위: `hired.ts`가 도구 실행 직전(`onToolUse`·`canUseTool`)에 `serviceToolBlocked`로 현재 범위 재검사 → 범위 밖이면 거절(열린 세션 포함). Codex는 `codexDisabledMcp`로 같은 이름이 설정에 있어도 지급 제외 시 끔.
+- ③ 항상 물어보기: `onToolUse`가 `{ask:true}` → Claude 어댑터가 PreToolUse `permissionDecision:'ask'`로 전달해 settings 허용 규칙·장비 허용보다 앞서 묻는다.
+- ④ 점검: `probeHttp`가 2xx 본문을 64KB까지 읽어 `readInitializeReply`로 result/error 판정(`faultOfProbe`).
+- ⑤ 깨진 XML: `ooxmlZip.xmlProblem`(태그 짝·뿌리 하나·따옴표). 상한에서 잘린 문서는 어긋남만 잡음.
+- ⑥ 포트: 검사한 IP 접속(`pinnedFetch`)에 `port` 전달, `github.com:포트`는 공식 아님·GitHub 변환 안 함.
+- ⑦ 키 재저장: `equipment.saveCustomMcpList`가 서비스 키가 든 목록이면 늘 암호화 요구, `office.saveCustomMcp/deleteCustomMcp`는 `service.err.vault` 안내로 멈춤.
+- 화면(정리드): `skillPrepare` 결과에 `approvalTicket` 없음 → [설치] 누를 때 `skillGrant({importId,names,acknowledgedRisks})` → 받은 표로 `skillApprove`.

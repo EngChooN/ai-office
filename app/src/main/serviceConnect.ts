@@ -39,7 +39,7 @@ export type ConnectResult =
 export type CheckResult = { ok: true; checkedAt: number } | { ok: false; fault: ServiceFault; checkedAt: number }
 
 /** 점검 호출 결과 — 서버가 돌려준 HTTP 상태, 못 닿으면 network */
-export type ProbeResult = { kind: 'status'; status: number } | { kind: 'network' }
+export type ProbeResult = { kind: 'status'; status: number; /** 2xx일 때 본문을 읽은 결과 — 'ok'는 initialize의 result가 있는 응답뿐 */ rpc?: 'ok' | 'error' | 'method-not-found' | 'invalid' } | { kind: 'network' }
 
 interface ServiceMeta {
   scope: ServiceScope
@@ -85,6 +85,36 @@ export function faultOfStatus(status: number): ServiceFault | null {
   if (status >= 500) return 'server'
   if (status >= 400) return 'bad-method' // 405·406·415 등 보내는 방식 오류
   return 'bad-url' // 이동(3xx)·그 밖: 주소가 바뀌었거나 맞지 않음
+}
+
+/** 점검 호출 결과 → 실패 이유. HTTP 200대여도 본문이 JSON-RPC 오류거나 initialize 결과가 없으면 실패 */
+export function faultOfProbe(r: ProbeResult): ServiceFault | null {
+  if (r.kind === 'network') return 'network'
+  const f = faultOfStatus(r.status)
+  if (f) return f
+  if (r.rpc === 'ok') return null
+  return r.rpc === 'method-not-found' ? 'bad-method' : 'server'
+}
+
+/** 응답 본문(JSON 또는 text/event-stream) 안에서 initialize(id 1) 답을 찾아 성공·오류를 가린다 */
+export function readInitializeReply(text: string): NonNullable<Extract<ProbeResult, { kind: 'status' }>['rpc']> {
+  const candidates: unknown[] = []
+  const tryParse = (s: string) => {
+    try {
+      const v = JSON.parse(s) as unknown
+      if (Array.isArray(v)) candidates.push(...v)
+      else candidates.push(v)
+    } catch {
+      /* 읽을 수 없는 줄은 건너뜀 */
+    }
+  }
+  const body = text.trim()
+  if (body.startsWith('{') || body.startsWith('[')) tryParse(body)
+  else for (const line of body.split(/\r?\n/)) if (line.startsWith('data:')) tryParse(line.slice(5).trim())
+  const msg = candidates.find((c) => c && typeof c === 'object' && (c as { id?: unknown }).id === 1) as { result?: unknown; error?: { code?: unknown } } | undefined
+  if (!msg) return 'invalid'
+  if (msg.error !== undefined) return msg.error && (msg.error as { code?: unknown }).code === -32601 ? 'method-not-found' : 'error'
+  return msg.result && typeof msg.result === 'object' ? 'ok' : 'invalid'
 }
 
 /** 이 직원이 이 서비스를 쓸 수 있는지 + 쓸 때마다 물어봐야 하는지 — 직원에게 연결 도구를 줄 때·도구를 부를 때 쓴다.
@@ -164,7 +194,7 @@ export function createServiceConnect(deps: ServiceDeps) {
     const keep = had && !headers && 'url' in had.config && had.config.headers ? had.config.headers : undefined
     const next = upsertCustomMcp(list, [keep ? { ...item, config: { ...item.config, headers: keep } as McpConfig } : item], had ? def.id : undefined)
     try {
-      deps.saveList(next, { requireEncrypted: Boolean(headers) })
+      deps.saveList(next, { requireEncrypted: hasToken(mcpOf(next, def.id)) })
     } catch (e) {
       // 새 키는 평문으로 저장하지 않는다 — 아무것도 저장하지 않고 쉬운 안내로 멈춘다
       if (e instanceof SecretVaultError) throw new InvalidArgsError(t('service.err.vault'))
@@ -195,7 +225,7 @@ export function createServiceConnect(deps: ServiceDeps) {
     }
     if (!mcp || !('url' in mcp.config)) throw new InvalidArgsError(t('mcp.err.missing', { name: def.id }))
     const r = await deps.probe(mcp.config)
-    return record(r.kind === 'network' ? 'network' : faultOfStatus(r.status))
+    return record(faultOfProbe(r))
   }
 
   function disconnectService(id: string): ServiceView[] {
@@ -214,7 +244,28 @@ export function createServiceConnect(deps: ServiceDeps) {
   return { listServices, connectService, checkService, disconnectService }
 }
 
-/** 실제 점검: MCP 시작 인사(initialize)를 서버에 보내 응답 코드만 본다 (본문은 읽지 않는다) */
+async function readBodyReply(res: Response): Promise<NonNullable<Extract<ProbeResult, { kind: 'status' }>['rpc']>> {
+  const reader = res.body?.getReader()
+  if (!reader) return 'invalid'
+  const dec = new TextDecoder()
+  let text = ''
+  try {
+    while (text.length < 65_536) {
+      const { done, value } = await reader.read()
+      if (done) break
+      text += dec.decode(value, { stream: true })
+      const r = readInitializeReply(text)
+      if (r !== 'invalid') return r
+    }
+  } catch {
+    /* 읽다가 끊김 — 지금까지 읽은 것으로 판단 */
+  } finally {
+    void reader.cancel().catch(() => {})
+  }
+  return readInitializeReply(text)
+}
+
+/** 실제 점검: MCP 시작 인사(initialize)를 서버에 보내 응답 코드와 본문(JSON-RPC 성공·오류)을 본다 */
 export async function probeHttp(config: Extract<McpConfig, { url: string }>, fetchImpl: typeof fetch = fetch, timeoutMs = 10_000): Promise<ProbeResult> {
   try {
     const res = await fetchImpl(config.url, {
@@ -224,8 +275,12 @@ export async function probeHttp(config: Extract<McpConfig, { url: string }>, fet
       redirect: 'manual', // 접속 키가 든 요청을 다른 주소로 따라가 보내지 않는다 (3xx는 주소 오류로 본다)
       signal: AbortSignal.timeout(timeoutMs),
     })
-    void res.body?.cancel().catch(() => {})
-    return { kind: 'status', status: res.status }
+    if (res.status < 200 || res.status >= 300) {
+      void res.body?.cancel().catch(() => {})
+      return { kind: 'status', status: res.status }
+    }
+    // 본문을 64KB까지만 읽어 initialize 답이 성공인지 본다 (이벤트 스트림은 답이 오면 바로 멈춘다)
+    return { kind: 'status', status: res.status, rpc: await readBodyReply(res) }
   } catch {
     return { kind: 'network' }
   }

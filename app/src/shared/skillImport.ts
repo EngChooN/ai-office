@@ -25,8 +25,18 @@ export interface PrepareResult {
   importId: string
   skills: ImportSkillInfo[]
   sourceTrust: 'official' | 'unknown'
-  /** 설치 승인 표 — 이 PC 창에서 준비한 경우에만 주고, 설치(skillApprove)에 그대로 돌려줘야 한다. 1회용·10분 */
-  approvalTicket?: string
+}
+
+/** 승인(skillGrant) — PC 창에서 대표가 직접 누른 때만. 위험 확인 체크도 여기서 받는다 */
+export interface GrantRequest {
+  importId: string
+  names: string[]
+  /** "위험 내용을 읽었고 그래도 쓰겠어요" 체크 — red가 하나라도 있으면 true여야 한다 */
+  acknowledgedRisks: boolean
+}
+export interface GrantResult {
+  /** 설치(skillApprove)에 그대로 돌려줄 1회용 표 — 10분 */
+  approvalTicket: string
 }
 
 export interface ApproveRequest {
@@ -36,8 +46,8 @@ export interface ApproveRequest {
   names: string[]
   scope: 'user' | 'project'
   projectDir?: string
-  /** "위험 내용을 읽었고 그래도 쓰겠어요" 체크 — red가 하나라도 있으면 true여야 한다 */
-  acknowledgedRisks: boolean
+  /** (참고용) 위험 확인 값은 승인(skillGrant) 때 받은 것만 쓴다 — 여기 값은 무시한다 */
+  acknowledgedRisks?: boolean
   /** 이름을 바꿔 설치할 때 원래 이름 → 새 이름 */
   rename?: Record<string, string>
   /** 같은 이름이 이미 있을 때: 이름을 바꿔 설치 / 건너뛰기 (덮어쓰지 않는다) */
@@ -216,7 +226,7 @@ export function isPrivateHost(host: string): boolean {
 
 /** GitHub 저장소 주소 → 받을 zip 주소 + 그 안의 하위 폴더. 형식이 아니면 null */
 export function resolveGithubZip(u: URL): { zipUrl: string; subpath: string } | null {
-  if (u.hostname.toLowerCase() !== 'github.com') return null
+  if (u.hostname.toLowerCase() !== 'github.com' || u.port) return null
   let segs: string[]
   try {
     segs = u.pathname.split('/').filter(Boolean).map(decodeURIComponent)

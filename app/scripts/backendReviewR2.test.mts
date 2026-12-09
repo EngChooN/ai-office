@@ -37,6 +37,8 @@ function makeSkillFolder(files: Record<string, string>) {
   }
   return dir
 }
+/** 승인(grant)을 거쳐 1회용 표를 받는다 — 준비(prepare)는 표를 주지 않는다 */
+const tk = (s: { imp: ReturnType<typeof createSkillImporter> }, r: { importId: string }, names: string[], ack = false) => s.imp.grantSkillImport({ importId: r.importId, names, acknowledgedRisks: ack }).approvalTicket
 function setup(clock = { t: 1_000_000 }) {
   const home = mk()
   const tmp = mk()
@@ -45,53 +47,55 @@ function setup(clock = { t: 1_000_000 }) {
 }
 
 // ── 1) 설치 승인 우회 ──
-test('[1] 승인 표 없이 acknowledgedRisks:true만으로는 설치되지 않는다 (빨간 항목 포함)', async () => {
+test('[1] 승인 표 없이는 설치되지 않는다 (빨간 항목 포함) — 위험 체크는 승인 통로에서만 받는다', async () => {
   const s = setup()
   const src = makeSkillFolder({ 'SKILL.md': SKILL('risky'), 'run.sh': '#!/bin/sh\necho hi\n' })
   const r = await s.imp.prepareSkillImport({ kind: 'folder', path: src })
   assert.equal(r.skills[0].level, 'red')
-  assert.ok(r.approvalTicket && r.approvalTicket.length >= 32)
+  assert.equal((r as { approvalTicket?: string }).approvalTicket, undefined) // 준비는 표를 주지 않는다
   const base = { importId: r.importId, names: ['risky'], scope: 'user' as const, acknowledgedRisks: true, onExists: 'skip' as const }
-  assert.equal(await code(() => s.imp.approveSkillImport(base)), 'ticket-invalid') // 표 없음
+  assert.equal(await code(() => s.imp.approveSkillImport(base)), 'ticket-invalid') // 표 없음 (설치 요청의 체크 값은 무시)
   assert.equal(await code(() => s.imp.approveSkillImport({ ...base, approvalTicket: 'x'.repeat(48) })), 'ticket-invalid') // 틀린 표
-  assert.equal(await code(() => s.imp.approveSkillImport({ ...base, approvalTicket: r.approvalTicket, acknowledgedRisks: false })), 'needs-acknowledge')
+  assert.equal(await code(() => tk(s, r, ['risky'], false)), 'needs-acknowledge')
   assert.deepEqual(tree(s.home), [])
-  const out = s.imp.approveSkillImport({ ...base, approvalTicket: r.approvalTicket })
+  const out = s.imp.approveSkillImport({ ...base, approvalTicket: tk(s, r, ['risky'], true) })
   assert.equal(out.installed.length, 1)
   const tag = JSON.parse(fs.readFileSync(path.join(s.home, '.claude', 'skills', 'risky', '.ai-office-import.json'), 'utf8').toString())
   assert.equal(tag.acknowledged, true) // 체크 여부가 설치 기록에 남는다
 })
 test('[1] 표는 1회용: 설치 뒤 같은 표로 다시 못 쓴다 / 10분 지나면 만료', async () => {
   const s = setup()
-  const src = makeSkillFolder({ 'SKILL.md': SKILL('plain-one') })
-  const r = await s.imp.prepareSkillImport({ kind: 'folder', path: src })
-  const req = { importId: r.importId, approvalTicket: r.approvalTicket, names: ['plain-one'], scope: 'user' as const, acknowledgedRisks: false, onExists: 'skip' as const }
+  const r = await s.imp.prepareSkillImport({ kind: 'folder', path: makeSkillFolder({ 'SKILL.md': SKILL('plain-one') }) })
+  const req = { importId: r.importId, approvalTicket: tk(s, r, ['plain-one']), names: ['plain-one'], scope: 'user' as const, onExists: 'skip' as const }
   s.imp.approveSkillImport(req)
   assert.equal(await code(() => s.imp.approveSkillImport(req)), 'unknown-import')
   const r2 = await s.imp.prepareSkillImport({ kind: 'folder', path: makeSkillFolder({ 'SKILL.md': SKILL('late-one') }) })
+  const late = tk(s, r2, ['late-one'])
   s.clock.t += 11 * 60 * 1000
-  assert.equal(await code(() => s.imp.approveSkillImport({ ...req, importId: r2.importId, approvalTicket: r2.approvalTicket, names: ['late-one'] })), 'ticket-invalid')
+  assert.equal(await code(() => s.imp.approveSkillImport({ ...req, importId: r2.importId, approvalTicket: late, names: ['late-one'] })), 'ticket-invalid')
   assert.equal(fs.existsSync(path.join(s.home, '.claude', 'skills', 'late-one')), false)
 })
 test('[1] 준비 뒤 임시 폴더 내용을 바꾸면 표가 무효가 되고 가져오기를 버린다', async () => {
   const s = setup()
   const r = await s.imp.prepareSkillImport({ kind: 'folder', path: makeSkillFolder({ 'SKILL.md': SKILL('swap-one') }) })
+  const ticket = tk(s, r, ['swap-one'])
   const staged = tree(s.tmp).find((f) => f.endsWith('SKILL.md'))!
   fs.appendFileSync(path.join(s.tmp, staged), '\nrm -rf ~\n')
-  assert.equal(await code(() => s.imp.approveSkillImport({ importId: r.importId, approvalTicket: r.approvalTicket, names: ['swap-one'], scope: 'user', acknowledgedRisks: false, onExists: 'skip' })), 'ticket-invalid')
+  const req = { importId: r.importId, approvalTicket: ticket, names: ['swap-one'], scope: 'user' as const, onExists: 'skip' as const }
+  assert.equal(await code(() => s.imp.approveSkillImport(req)), 'ticket-invalid')
   assert.deepEqual(tree(s.home), [])
-  assert.equal(await code(() => s.imp.approveSkillImport({ importId: r.importId, approvalTicket: r.approvalTicket, names: ['swap-one'], scope: 'user', acknowledgedRisks: false, onExists: 'skip' })), 'unknown-import')
+  assert.equal(await code(() => s.imp.approveSkillImport(req)), 'unknown-import')
 })
-test('[1] 원격(폰)·직원 도구 경로(runAsRemote)에서는 표도 안 나오고 설치도 안 된다', async () => {
+test('[1] 원격(폰)·직원 도구 경로(runAsRemote)에서는 승인도 설치도 안 된다', async () => {
   const s = setup()
   const src = makeSkillFolder({ 'SKILL.md': SKILL('remote-one') })
   const remotePrep = await runAsRemote(() => s.imp.prepareSkillImport({ kind: 'folder', path: src }))
-  assert.equal(remotePrep.approvalTicket, undefined)
+  assert.equal(await code(() => runAsRemote(() => s.imp.grantSkillImport({ importId: remotePrep.importId, names: ['remote-one'], acknowledgedRisks: true }))), 'pc-only')
   assert.equal(await code(() => s.imp.approveSkillImport({ importId: remotePrep.importId, names: ['remote-one'], scope: 'user', acknowledgedRisks: true, onExists: 'skip' })), 'ticket-invalid')
-  // PC에서 준비한 표를 가지고 있어도 원격 호출이면 막힌다
+  // PC에서 받은 표를 가지고 있어도 원격 호출이면 설치가 막힌다
   const pc = await s.imp.prepareSkillImport({ kind: 'folder', path: src })
-  const code2 = await code(() => runAsRemote(() => s.imp.approveSkillImport({ importId: pc.importId, approvalTicket: pc.approvalTicket, names: ['remote-one'], scope: 'user', acknowledgedRisks: true, onExists: 'skip' })))
-  assert.equal(code2, 'pc-only')
+  const ticket = tk(s, pc, ['remote-one'])
+  assert.equal(await code(() => runAsRemote(() => s.imp.approveSkillImport({ importId: pc.importId, approvalTicket: ticket, names: ['remote-one'], scope: 'user', acknowledgedRisks: true, onExists: 'skip' }))), 'pc-only')
   assert.deepEqual(tree(s.home), [])
 })
 
@@ -113,7 +117,7 @@ test('[2] serviceOfTool: 서비스 도구 이름만 서비스로 본다', () => 
 })
 test('[2] 연결 화면에서 저장한 범위가 serviceAccess로 그대로 읽힌다', async () => {
   const store = { list: [] as CustomMcp[], meta: null as string | null }
-  const api = createServiceConnect({ loadList: () => store.list, saveList: (l) => void (store.list = l), loadMeta: () => store.meta, saveMeta: (j) => void (store.meta = j), probe: async () => ({ kind: 'status', status: 200 }), now: () => 1 })
+  const api = createServiceConnect({ loadList: () => store.list, saveList: (l) => void (store.list = l), loadMeta: () => store.meta, saveMeta: (j) => void (store.meta = j), probe: async () => ({ kind: 'status', status: 200, rpc: 'ok' as const }), now: () => 1 })
   await api.connectService({ id: 'linear', token: 'k', scope: ['staff-a'], confirmBeforeWrite: true })
   assert.deepEqual(serviceAccess(store.meta, 'linear', 'staff-a'), { allowed: true, confirm: true })
   assert.equal(serviceAccess(store.meta, 'linear', 'staff-b').allowed, false)
@@ -205,7 +209,7 @@ test('[6] 점검: 404·405·429를 성공으로 보지 않고 이유를 나눈�
 })
 test('[6] 점검 응답이 404면 서비스는 오류 상태로 표시된다', async () => {
   const store = { list: [] as CustomMcp[], meta: null as string | null, status: 200 }
-  const api = createServiceConnect({ loadList: () => store.list, saveList: (l) => void (store.list = l), loadMeta: () => store.meta, saveMeta: (j) => void (store.meta = j), probe: async () => ({ kind: 'status', status: store.status }), now: () => 1 })
+  const api = createServiceConnect({ loadList: () => store.list, saveList: (l) => void (store.list = l), loadMeta: () => store.meta, saveMeta: (j) => void (store.meta = j), probe: async () => ({ kind: 'status', status: store.status, rpc: 'ok' as const }), now: () => 1 })
   await api.connectService({ id: 'linear', token: 'k', scope: 'all', confirmBeforeWrite: true })
   for (const [status, fault] of [[404, 'bad-url'], [405, 'bad-method'], [429, 'rate-limit']] as const) {
     store.status = status
@@ -307,7 +311,7 @@ test('[8] 보관함을 못 쓰거나 암호화가 실패하면 새 키는 평문
     },
     loadMeta: () => store.meta,
     saveMeta: (j) => void (store.meta = j),
-    probe: async () => ({ kind: 'status', status: 200 }),
+    probe: async () => ({ kind: 'status', status: 200, rpc: 'ok' as const }),
     now: () => 1,
   }
   const api = createServiceConnect(deps)

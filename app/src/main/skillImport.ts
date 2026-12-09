@@ -22,6 +22,8 @@ import {
   worstLevel,
   type ApproveRequest,
   type ApproveResult,
+  type GrantRequest,
+  type GrantResult,
   type ImportSkillInfo,
   type ImportedSkill,
   type PrepareResult,
@@ -59,8 +61,8 @@ interface StagedSkill {
 }
 interface Session {
   tmp: string
-  /** 설치 승인 표 (이 PC 창에서 준비한 경우만) */
-  ticket: { value: string; expires: number } | null
+  /** 설치 승인 표 — 승인(grant) 통로에서만 만든다. 승인한 이름·위험 확인 값이 함께 묶인다 */
+  ticket: { value: string; expires: number; names: Set<string>; acknowledged: boolean } | null
   createdAt: number
   source: string
   skills: Map<string, StagedSkill>
@@ -202,7 +204,7 @@ function pinnedFetch(address: string): FetchFn {
       const u = new URL(url)
       const family = address.includes(':') ? 6 : 4
       const req = https.request(
-        { host: u.hostname, servername: u.hostname, path: u.pathname + u.search, method: 'GET', headers: init?.headers as Record<string, string>, signal: init?.signal ?? undefined, lookup: ((_h: string, o: { all?: boolean }, cb: (...a: unknown[]) => void) => (o?.all ? cb(null, [{ address, family }]) : cb(null, address, family))) as never },
+        { host: u.hostname, port: u.port ? Number(u.port) : 443, servername: u.hostname, path: u.pathname + u.search, method: 'GET', headers: init?.headers as Record<string, string>, signal: init?.signal ?? undefined, lookup: ((_h: string, o: { all?: boolean }, cb: (...a: unknown[]) => void) => (o?.all ? cb(null, [{ address, family }]) : cb(null, address, family))) as never },
         (r) => {
           const headers = new Headers()
           for (const [k, v] of Object.entries(r.headers)) if (v !== undefined) headers.set(k, Array.isArray(v) ? v.join(', ') : v)
@@ -434,7 +436,8 @@ export function createSkillImporter(deps: SkillImportDeps = {}) {
           throw new SkillImportError('bad-source')
         }
         if (u.protocol !== 'https:' || isPrivateHost(u.hostname)) throw new SkillImportError('bad-source')
-        trust = isOfficialHost(u.hostname) ? 'official' : 'unknown'
+        // 다른 포트(github.com:8443 등)는 공식 주소가 아니다 — 포트를 바꿔 공식인 척하지 못하게
+        trust = isOfficialHost(u.hostname) && !u.port ? 'official' : 'unknown'
         sourceLabel = `${u.origin}${u.pathname}`
         const gh = resolveGithubZip(u)
         let zipUrl: string
@@ -507,10 +510,9 @@ export function createSkillImporter(deps: SkillImportDeps = {}) {
       }
       if (!skills.size) throw new SkillImportError('no-skill')
       const importId = randomUUID()
-      // 설치 승인 표: 이 PC 창에서 준비한 경우에만 만든다 (원격·직원 도구 경로로는 표가 없어 설치할 수 없다)
-      const ticket = isRemoteCall() ? null : { value: randomBytes(24).toString('hex'), expires: now() + TICKET_MS }
-      sessions.set(importId, { tmp, ticket, createdAt: now(), source: sourceLabel, skills })
-      return { importId, skills: [...skills.values()].map((s) => s.info), sourceTrust: trust, ...(ticket ? { approvalTicket: ticket.value } : {}) }
+      // 준비는 검사 결과·미리보기만 돌려준다 — 승인 표는 grantSkillImport(PC 창 승인 통로)에서만 나온다
+      sessions.set(importId, { tmp, ticket: null, createdAt: now(), source: sourceLabel, skills })
+      return { importId, skills: [...skills.values()].map((s) => s.info), sourceTrust: trust }
     } catch (e) {
       fs.rmSync(tmp, { recursive: true, force: true })
       if (e instanceof SkillImportError) throw e
@@ -518,7 +520,30 @@ export function createSkillImporter(deps: SkillImportDeps = {}) {
     }
   }
 
-  /** (b) 승인 — 여기서만 설치 위치에 쓴다. 검사를 모두 통과해야 첫 파일을 쓴다 */
+  /** (b-1) 승인 — 대표가 PC 창에서 "설치할게요"를 누른 때만. 1회용 표를 만든다 (원격·직원 도구는 거절). 위험 확인 체크도 여기서만 받는다 */
+  function grantSkillImport(req: GrantRequest): GrantResult {
+    if (isRemoteCall()) throw new SkillImportError('pc-only')
+    const s = sessions.get(req.importId)
+    if (!s) throw new SkillImportError('unknown-import')
+    if (now() - s.createdAt > STALE_MS) {
+      dropSession(req.importId)
+      throw new SkillImportError('unknown-import')
+    }
+    const names = [...new Set(Array.isArray(req.names) ? req.names : [])]
+    const picked = names.map((n) => {
+      const sk = s.skills.get(n)
+      if (!sk) throw new SkillImportError('unknown-skill', n)
+      return sk
+    })
+    if (!picked.length) throw new SkillImportError('unknown-skill')
+    if (picked.some((p) => p.info.level === 'blocked')) throw new SkillImportError('blocked')
+    const acknowledged = req.acknowledgedRisks === true
+    if (picked.some((p) => p.info.level === 'red') && !acknowledged) throw new SkillImportError('needs-acknowledge')
+    s.ticket = { value: randomBytes(24).toString('hex'), expires: now() + TICKET_MS, names: new Set(names), acknowledged }
+    return { approvalTicket: s.ticket.value }
+  }
+
+  /** (b-2) 설치 — 여기서만 설치 위치에 쓴다. 승인 표가 맞고 검사를 모두 통과해야 첫 파일을 쓴다 */
   function approveSkillImport(req: ApproveRequest): ApproveResult {
     if (isRemoteCall()) throw new SkillImportError('pc-only')
     const s = sessions.get(req.importId)
@@ -545,7 +570,10 @@ export function createSkillImporter(deps: SkillImportDeps = {}) {
       }
     }
     if (picked.some((p) => p.info.level === 'blocked')) throw new SkillImportError('blocked')
-    if (picked.some((p) => p.info.level === 'red') && req.acknowledgedRisks !== true) throw new SkillImportError('needs-acknowledge')
+    // 승인한 이름만 설치하고, 위험 확인 값은 승인 통로가 받은 것만 쓴다 (설치 요청의 값은 믿지 않는다)
+    if (picked.some((p) => !s.ticket!.names.has(p.info.name))) throw new SkillImportError('ticket-invalid')
+    const acknowledged = s.ticket.acknowledged
+    if (picked.some((p) => p.info.level === 'red') && !acknowledged) throw new SkillImportError('needs-acknowledge')
     let root: string
     if (req.scope === 'user') root = path.join(home(), '.claude', 'skills')
     else if (req.scope === 'project') {
@@ -592,7 +620,7 @@ export function createSkillImporter(deps: SkillImportDeps = {}) {
           if (rel === 'SKILL.md' && name !== sk.info.name) fs.writeFileSync(to, renameInSkillMd(fs.readFileSync(from, 'utf8'), name))
           else fs.copyFileSync(from, to)
         }
-        const tag = { source: s.source, importedAt: now(), originalName: sk.info.name, level: sk.info.level, risks: sk.info.risks.map((r) => r.code), acknowledged: req.acknowledgedRisks === true }
+        const tag = { source: s.source, importedAt: now(), originalName: sk.info.name, level: sk.info.level, risks: sk.info.risks.map((r) => r.code), acknowledged }
         fs.writeFileSync(path.join(dest, IMPORT_TAG_FILE), JSON.stringify(tag, null, 2))
         result.installed.push({ name, originalName: sk.info.name, scope: req.scope, dir: dest })
       }
@@ -658,8 +686,8 @@ export function createSkillImporter(deps: SkillImportDeps = {}) {
     return true
   }
 
-  return { prepareSkillImport, approveSkillImport, cancelSkillImport, listImportedSkills, removeImportedSkill, pendingImportCount: () => sessions.size }
+  return { prepareSkillImport, grantSkillImport, approveSkillImport, cancelSkillImport, listImportedSkills, removeImportedSkill, pendingImportCount: () => sessions.size }
 }
 
 const defaultImporter = createSkillImporter()
-export const { prepareSkillImport, approveSkillImport, cancelSkillImport, listImportedSkills, removeImportedSkill } = defaultImporter
+export const { prepareSkillImport, grantSkillImport, approveSkillImport, cancelSkillImport, listImportedSkills, removeImportedSkill } = defaultImporter

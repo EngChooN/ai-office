@@ -1,3 +1,4 @@
+import { serviceById } from '../shared/serviceCatalog'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
@@ -46,8 +47,10 @@ export function customMcpList(): CustomMcp[] {
 
 /** requireEncrypted: 새 서비스 키를 넣을 때 — 보관함을 못 쓰면 평문 저장 대신 SecretVaultError로 멈춘다 */
 export function saveCustomMcpList(list: CustomMcp[], opts: { requireEncrypted?: boolean } = {}) {
+  // 서비스 연결이 넣은 접속 키가 목록에 있으면 어떤 경로(범위만 바꾸기·다른 연결 도구 저장·지우기)로 저장해도 평문으로 다시 쓰지 않는다
+  const holdsServiceKey = list.some((m) => serviceById(m.name) && 'url' in m.config && m.config.headers?.Authorization)
   // 암호화할 수 있는지 먼저 확인한 뒤에만 백업·저장을 시작한다 (실패해도 저장소는 그대로)
-  const sealed = opts.requireEncrypted ? sealMcpRawStrict(JSON.stringify(list), keychain, secretLog) : null
+  const sealed = opts.requireEncrypted || holdsServiceKey ? sealMcpRawStrict(JSON.stringify(list), keychain, secretLog) : null
   // 풀 수 없는 암호문이 저장돼 있으면 덮기 전에 백업 (이미 백업이 있으면 saveCustomMcpBackup이 덮지 않는다)
   const lost = rawToBackUp(db.loadCustomMcpRaw(), keychain, secretLog)
   if (lost) db.saveCustomMcpBackup(lost)

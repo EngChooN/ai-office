@@ -19,6 +19,12 @@ export interface CodexMcpConfig {
   env: Record<string, string>
 }
 
+/** Codex 설정(config.toml)에 있는 MCP 중 이번 세션에서 꺼야 할 이름 — 장비로 고르지 않은 것, 그리고 서비스 연결인데 이 직원 범위 밖이라 지급에서 빠진 것
+ *  (같은 이름이 Codex 설정에 있으면 Codex가 자기 설정으로 직접 띄우므로, 지급 제외만으로는 못 막는다) */
+export function codexDisabledMcp(configNames: string[], selected: string[], supplied: Record<string, unknown>, isService: (name: string) => boolean): string[] {
+  return configNames.filter((n) => !selected.includes(n) || (isService(n) && !Object.hasOwn(supplied, n)))
+}
+
 /** 서버 목록 → 실행 인자·환경. 같은 이름은 뒤의 것이 덮는다 */
 export function codexMcpConfig(servers: Record<string, RuntimeMcpServer>, disable: string[] = []): CodexMcpConfig {
   const args: string[] = []
