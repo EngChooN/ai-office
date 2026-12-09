@@ -159,6 +159,7 @@ import { COMPUTER_EQUIPMENT, computerSummaryI18n } from '../shared/computerTools
 import { BROWSER_AUTO_TOOL, BROWSER_EQUIPMENT } from '../shared/browserTools.ts'
 import { CLAUDE_MODEL_CHOICES, EFFORT_CHOICES, parseEffortArg, parseFastArg, parseModelArg, parseSlash, parseTranslations, pendingDescriptions, slashAction, toStaffCommands, translationPrompt, type RawCommand, type StaffCommand } from '../shared/slashCommands.ts'
 import { listManuals, removeManual, saveManual } from './manuals'
+import * as feature from './featureApi'
 import { cleanTitle, manualLabel, resolveTitle } from '../shared/manualName'
 import {
   ACHIEVEMENTS,
@@ -3957,6 +3958,60 @@ export class Office extends EventEmitter<{
   // ── 업무 매뉴얼 ───────────────────────────────────────
 
   /** 매뉴얼을 찾을 프로젝트 폴더: 고용 직원·랩의 작업 폴더 */
+  /** 2.0 새 기능 통로 재료 (고장 도우미·능력 추가·문서 받기) */
+  private featureCtx(): feature.FeatureCtx {
+    return {
+      staff: (id) => this.hired.get(id),
+      snapshot: () => this.snapshot(),
+      providerStatus: () => providerStatus(),
+      browserLock: this.browserLock,
+      isSessionOpen: (id) => this.manager.isSessionOpen(id),
+      retryFailed: (id) => this.retryFailed(id),
+      clearFault: (id) => this.patch(id, { fault: undefined }),
+      projectDirs: () => this.projectDirs(),
+      builtinDir: () => (app.isPackaged ? path.join(process.resourcesPath, 'builtinSkills') : path.join(app.getAppPath(), 'src', 'main', 'builtinSkills')),
+    }
+  }
+  faultCheck(staffId: string) {
+    return feature.faultCheck(this.featureCtx(), staffId)
+  }
+  faultRestart(staffId: string) {
+    feature.faultRestart(this.featureCtx(), staffId)
+  }
+  faultReleaseBrowserLock(staffId: string) {
+    const ok = feature.faultReleaseBrowserLock(this.featureCtx(), staffId)
+    if (ok) this.scheduleEmit()
+    return ok
+  }
+  faultDismiss(staffId: string) {
+    const s = this.hired.get(staffId)
+    if (!s) return
+    this.patch(staffId, { fault: undefined, ...(s.status === 'error' ? { status: 'idle' as const, activity: '' } : {}) })
+  }
+  faultReportDraft(staffId: string) {
+    return feature.faultReportDraft(this.featureCtx(), staffId)
+  }
+  skillApprove(req: Parameters<typeof feature.skillApprove>[1]) {
+    const r = feature.skillApprove(this.featureCtx(), req)
+    this.scheduleEmit()
+    return r
+  }
+  skillImported() {
+    return feature.skillImported(this.featureCtx())
+  }
+  skillBuiltinList() {
+    return feature.skillBuiltinList(this.featureCtx())
+  }
+  skillBuiltinPrepare(name: string) {
+    return feature.skillBuiltinPrepare(this.featureCtx(), name)
+  }
+  docPreview(id: string) {
+    return feature.docPreview(this.featureCtx(), id)
+  }
+  docSave(id: string) {
+    return feature.docSave(this.featureCtx(), id)
+  }
+
   private projectDirs() {
     return [...[...this.hired.values()].map((s) => s.cwd), ...[...this.labs.values()].flatMap((l) => (l.cwd ? [l.cwd] : []))].filter((d) => fs.existsSync(d))
   }

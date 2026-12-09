@@ -27,6 +27,8 @@ import type { PeerManager } from './peer/peerManager'
 import type { Secretary } from './secretary'
 import { claudeStatus, openClaudeLogin, openCodexLogin, providerStatus } from './setup'
 import { hireMarket } from './staffPack'
+import * as feature from './featureApi'
+import { listServices as serviceList, connectService as serviceConnect, checkService as serviceCheck, disconnectService as serviceDisconnect } from './serviceConnect'
 
 // OfficeApi 메서드 하나 = 처리 함수 하나. PC 화면(IPC)과 휴대폰(원격 v2 /v2/call)이 이 표를 함께 쓴다 — 같은 코드 경로
 // 키는 OfficeMethod와 정확히 같아야 한다 (빠지거나 남으면 tsc 오류)
@@ -251,6 +253,25 @@ export function createOfficeHandlers(office: Office, remoteApi: () => RemoteServ
     claudeStatus: () => claudeStatus(),
     providerStatus: () => providerStatus(),
     listManuals: () => office.listManuals(),
+    faultCheck: (staffId: string) => office.faultCheck(String(staffId)),
+    faultRestart: (staffId: string) => office.faultRestart(String(staffId)),
+    faultReleaseBrowserLock: (staffId: string) => office.faultReleaseBrowserLock(String(staffId)),
+    faultDismiss: (staffId: string) => office.faultDismiss(String(staffId)),
+    faultReportDraft: (staffId: string) => office.faultReportDraft(String(staffId)),
+    skillPickZip: () => feature.skillPickZip(),
+    skillPrepare: (source: Parameters<typeof feature.skillPrepare>[0]) => feature.skillPrepare(source),
+    skillApprove: (req: Parameters<Office['skillApprove']>[0]) => office.skillApprove(req),
+    skillCancel: (importId: string) => feature.skillCancel(importId),
+    skillImported: () => office.skillImported(),
+    skillRemove: (name: string, where?: { scope?: 'user' | 'project'; projectDir?: string }) => feature.skillRemove(name, where),
+    skillBuiltinList: () => office.skillBuiltinList(),
+    skillBuiltinPrepare: (name: string) => office.skillBuiltinPrepare(String(name)),
+    serviceList: () => serviceList(),
+    serviceConnect: (input: Parameters<typeof serviceConnect>[0]) => serviceConnect(input),
+    serviceCheck: (id: string) => serviceCheck(String(id)),
+    serviceDisconnect: (id: string) => serviceDisconnect(String(id)),
+    docPreview: (id: string) => office.docPreview(String(id)),
+    docSave: (id: string) => office.docSave(String(id)),
     saveManual: (input: Parameters<Office['saveManual']>[0], prev?: string) => office.saveManual(input, prev),
     deleteManual: (file: string) => office.deleteManual(file),
     draftManual: (staffId: string, request: string, kind: Parameters<Office['draftManual']>[2]) => office.draftManual(staffId, request, kind),

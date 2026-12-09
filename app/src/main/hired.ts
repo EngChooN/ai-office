@@ -1,5 +1,6 @@
 import path from 'node:path'
-import type { AiProvider, Approval, ApprovalWaitReason, Attachment, ReportStyle, Staff, StaffQuestion } from '../shared/types'
+import type { AiProvider, Approval, ApprovalWaitReason, Attachment, ReportStyle, Staff, StaffFault, StaffQuestion } from '../shared/types'
+import { faultInfoOf } from '../shared/faultTriage.ts'
 import { findRiskyCommand, isBashPolicyMark, isReadOnlyCommand, READ_ONLY_BASH, RISKY_BASH } from '../shared/bashPolicy'
 import { autoWaitReason, isEditTool } from '../shared/autoApprove'
 import { toQuestions } from './external'
@@ -200,7 +201,7 @@ class Worker {
     this.isRunning = true
     if (!wasRunning) this.watchFirstResponse()
     this.syncBackground()
-    this.hooks.update(this.staff.id, { status: 'working', activity: '지시 확인 중' })
+    this.hooks.update(this.staff.id, { status: 'working', activity: '지시 확인 중', fault: undefined })
   }
 
   /**
@@ -567,7 +568,11 @@ class Worker {
       const pending = isEcho ? Number.MAX_SAFE_INTEGER : this.rt.backlog
       this.rt.dropQueued()
       this.hideBackground()
-      this.hooks.update(id, { status: 'error', activity: String(m.error).slice(0, ACTIVITY_MAX) })
+      // 고장 도우미: 종류(A~J)와 쉬운 설명 키·추천 동작을 직원에게 붙인다 (엔진이 분류를 못 줬으면 글로 판정)
+      const info = m.fault ?? faultInfoOf({ message: String(m.error) })
+      const prev = this.staff.fault
+      const fault: StaffFault = { ...info, at: Date.now(), count: prev && prev.code === info.code && Date.now() - prev.at < 30 * 60_000 ? prev.count + 1 : 1 }
+      this.hooks.update(id, { status: 'error', activity: String(m.error).slice(0, ACTIVITY_MAX), fault })
       this.hooks.log(id, 'error', String(m.error))
       this.hooks.failed(id, String(m.error), pending)
       return

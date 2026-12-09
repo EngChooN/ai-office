@@ -10,6 +10,11 @@ import type { SecretaryResume, SecretaryResumeResult } from './secretaryProgress
 import type { PlanHoldState } from './planHold'
 import type { ChangeSummary } from './changeSummary'
 import type { ApprovalRule, ApprovalRuleDraft } from './approvalRules'
+import type { FaultInfo } from './faultTriage'
+import type { CheckStep } from '../main/faultDiagnose'
+import type { SkillImportSource, PrepareResult, ApproveRequest, ApproveResult, ImportedSkill } from './skillImport'
+import type { ServiceView, ConnectResult, CheckResult as ServiceCheckResult } from '../main/serviceConnect'
+import type { PreviewResult as DocPreviewResult } from '../main/docPreview'
 import type { KnowledgeEntry, KnowledgeInput } from './knowledge'
 import type { DemoDayConfig, DemoReaction, DemoStage, GalleryEntry, Praise } from './gallery'
 import type { TutorialInput, TutorialScenario, TutorialSnapshot } from './tutorial'
@@ -197,6 +202,9 @@ export interface StaffProgress {
   chatIds?: number[]
 }
 
+/** 직원이 멈춘 이유 (고장 도우미) — 화면은 fault.<kind>.title·body 키와 actions 버튼으로 그린다 */
+export type StaffFault = FaultInfo & { at: number; count: number }
+
 export interface Staff {
   id: string
   kind: StaffKind
@@ -257,6 +265,8 @@ export interface Staff {
   awaitingTeam?: boolean
   /** 턴은 끝났지만(쉬는 중 idle) 세션에 남은 백그라운드 작업(도우미·Bash·Monitor) 수 — 화면 표시용, main(hired)이 채운다, 저장 안 함 (shared/delegation.ts isAwaitingTeam) */
   backgroundWaiting?: number
+  /** 고장 도우미: 오류로 멈췄을 때 분류 결과 (A~J·쉬운 설명 키·추천 동작·마지막 오류 줄). 다시 일하면 사라진다 */
+  fault?: StaffFault
   /** 이번 턴에 띄운 도우미(서브에이전트) — 도는 중 + 이번 턴에 끝난 것. 턴이 끝나면 끝난 것은 빠진다 (화면 표시용, main이 채운다, 저장 안 함) */
   helpers?: HelperRun[]
   /** 튜토리얼 연습 회사 데이터 — '연습 회사 정리'와 첫 실제 고용 때 지운다 */
@@ -1612,6 +1622,42 @@ export interface OfficeApi {
   saveCustomMcp(input: CustomMcpInput, prevName?: string): Promise<CustomMcp[]>
   deleteCustomMcp(name: string): Promise<CustomMcp[]>
   setEquipment(staffId: string, equipment: Equipment): Promise<void>
+
+  // ── 고장 도우미 (2.0) ──
+  /** 연결 점검: 인터넷→프로그램→로그인→짧은 시험→브라우저 잠금 5단계 결과 (직원 종류에 맞게) */
+  faultCheck(staffId: string): Promise<CheckStep[]>
+  /** [다시 시작]: 그 직원 세션을 닫고 멈춘 일을 이어서 시작 */
+  faultRestart(staffId: string): Promise<void>
+  /** [{이름}에게서 풀기]: 쉬는 직원이 잡은 공용 브라우저 잠금 풀기 — 풀었으면 true, 일하는 중이면 false */
+  faultReleaseBrowserLock(staffId: string): Promise<boolean>
+  /** [나중에]: 고장 카드 닫기 */
+  faultDismiss(staffId: string): Promise<void>
+  /** [문제 알리기]: 이슈 글 초안 (제목·본문, 가려진 오류 줄 포함) */
+  faultReportDraft(staffId: string): Promise<{ title: string; body: string }>
+
+  // ── 능력 추가 (2.0): 외부 스킬 가져오기 — 살펴보기 → 승인해야 설치 ──
+  skillPickZip(): Promise<string | null>
+  skillPrepare(source: SkillImportSource): Promise<PrepareResult>
+  skillApprove(req: ApproveRequest): Promise<ApproveResult>
+  skillCancel(importId: string): Promise<void>
+  skillImported(): Promise<ImportedSkill[]>
+  skillRemove(name: string, where?: { scope?: 'user' | 'project'; projectDir?: string }): Promise<boolean>
+  /** 기본 제공 '문서 만들기' 능력(워드·엑셀·PPT) 목록과 설치 여부 */
+  skillBuiltinList(): Promise<{ name: string; description: string; installed: boolean }[]>
+  /** 기본 제공 능력도 같은 살펴보기·승인 길로 설치한다 */
+  skillBuiltinPrepare(name: string): Promise<PrepareResult>
+
+  // ── 서비스 연결 (2.0): 10곳 ──
+  serviceList(): Promise<ServiceView[]>
+  serviceConnect(input: { id: string; token?: string; scope: 'all' | string[]; confirmBeforeWrite: boolean; readOnly?: boolean }): Promise<ConnectResult>
+  serviceCheck(id: string): Promise<ServiceCheckResult>
+  serviceDisconnect(id: string): Promise<ServiceView[]>
+
+  // ── 문서 받기 (2.0): docx·xlsx·pptx ──
+  /** 간단 미리보기 (id = 첨부 id 또는 비서가 찾은 파일 id). 내려받기는 PC는 docSave, 폰은 /v2/files/{id} */
+  docPreview(id: string): Promise<DocPreviewResult>
+  /** 저장 창으로 고른 곳에 복사 — 저장한 경로, 취소면 null (PC 전용) */
+  docSave(id: string): Promise<string | null>
 
   claudeStatus(): Promise<ClaudeStatus>
   providerStatus(): Promise<ProvidersStatus>

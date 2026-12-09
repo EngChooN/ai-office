@@ -44,7 +44,8 @@ test('분류표: OfficeApi 메서드와 빠짐없이 같은 이름 (더하거나
   // R +1: retryFailed(오류·한도로 멈춘 직원 [다시 맡기기] — 폰에서도)
   // R +1: moveTaskRequest(말풍선 아래 [바꾸기] 업무 요청 연결 고치기 — 폰에서도)
   // R +3: quitTask·quitTasks·reopenQuitTasks(일반 업무 [그만두기]·되돌리기 — 폰에서도)
-  assert.deepEqual(count, { R: 131, S: 19, P: 39, C: 2, U: 1 })
+  // 2.0 새 기능 4가지: R +10(고장 도우미 5·능력 목록 2·서비스 목록·점검·문서 미리보기), P +9(능력 가져오기·서비스 키 저장·문서 저장은 PC에서만)
+  assert.deepEqual(count, { R: 141, S: 19, P: 48, C: 2, U: 1 })
   // PC 전용은 모두 대신할 길(alternative)을 알려 준다
   for (const [name, s] of Object.entries(V2_METHODS)) if (s.cls === 'P') assert.ok(s.alternative, name)
 })

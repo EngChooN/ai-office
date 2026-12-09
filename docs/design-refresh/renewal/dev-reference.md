@@ -1402,3 +1402,12 @@ nearestRecordDay(dateMs: number, direction?: 'before' | 'after'): Promise<number
 - 대표 결정(결재함 답): ① 4기능 모두 A안 — 고장 도우미는 업무 카드 위 안내 띠 + 직원 패널 고장 카드, 능력 추가는 탭 2개(업무 방법 가져오기·서비스 연결) 한 창(폰은 긴 시트), 문서 받기는 업무 카드 파일 줄 + 앱 안 미리보기 창, 예시 모음은 직무 탭 + 카드 격자 + 칸마다 질문. ② 개발 순서: 고장 도우미 → 능력 추가 → 문서로 받기 → 예시 모음. ③ 위험 신호가 있으면 "읽었고 그래도 쓰겠어요" 체크 후에만 [설치]. ④ 서비스 연결은 1차부터 10곳 전부(기획서 §2.4 표; 구글 3종·슬랙·MS 365는 사용자 설정·관리자 승인 안내 필요).
 - 문서 만들기·미리보기는 기획서 추천(능력으로 기본 제공, 간단 변환 미리보기 + 열기·내려받기)으로 진행 — 대표 미확인, A안 시안이 이 방식을 그림.
 - 남은 시안 쟁점: 멈춘 업무 카드 아래 버튼([다시 요청]·[검토 완료])을 멈춤 상태에 맞게 바꿀지는 개발 때 정함.
+
+## 87. 2.0 새 기능 4가지 — 백엔드 통로 (2026-12-10, 새 기능 4가지 3단계, 강백엔)
+- 갈래 `feature/v2-new-features`. 화면이 부를 통로·돌려주는 모양은 `docs/design-refresh/v2-features/backend-api.md`. 같은 이름이 `OfficeApi`(shared/types.ts)에 있고 PC(IPC)·폰(원격 v2) 표에 모두 올렸다.
+- **고장 도우미**: `shared/faultTriage.ts`가 A~J 분류·가림(redactLog)·마지막 오류 줄 보관(StderrRing). 코드 1073807364·15→D, 시작 5초 안 반복 1→E, 화면 꺼짐→H(이슈 #22·#23 입력을 시험에 넣음). codex 프로그램의 stderr를 버리지 않고 모아 종료 오류에 `fault`로 싣는다. `hired.ts`가 직원에게 `Staff.fault`(분류·키·동작·마지막 줄·시각·연속 횟수)를 붙이고, 다시 일하면 지운다. #22 잠금은 `browser.ts`의 `releaseIfIdle`로 쉬는 직원 것만 풀린다(일하는 중이면 false).
+- **능력 추가**: 가져오기는 `prepare → approve` 두 단계. 임시 폴더에만 풀고(실행 없음), 승인 때 처음으로 `~/.claude/skills`(또는 등록된 작업 폴더 `.claude/skills`)에 쓴다 — 이 위치는 클로드·GPT 직원 둘 다 가져가는 길이다. 위험 신호 빨강은 `acknowledgedRisks`가 true여야 하고, 이름·링크가 위험한 것(blocked)은 항상 거부. zip은 `../`·절대 경로·심볼릭 링크 항목이 하나라도 있으면 통째로 거부. 가져오기·서비스 키 저장은 폰에서 못 한다(PC 전용).
+- **서비스 연결**: 10곳 카탈로그(`shared/serviceCatalog.ts`) + 연결 상태·점검·끊기(`main/serviceConnect.ts`). 키는 기존 customMcp(운영체제 보관함 암호화)에만 들어가고 목록 응답엔 없다. 구글 3종·슬랙·피그마는 `needs-setup`/`needs-admin` 상태를 화면에 넘기고 키 없이는 등록하지 않는다. MS365는 주소 미확인이라 `unsupported-yet`.
+- **문서 받기**: `shared/docKinds.ts`·`main/docPreview.ts`가 docx·xlsx·pptx를 앞부분 글·표(첫 시트 50행·슬라이드 제목+글)로 변환(HTML 이스케이프, 매크로·외부 링크 안 따라감, 암호·폭탄·zip-slip 방어). 기본 제공 문서 만들기 능력 3개는 `main/builtinSkills/`(패키징 때 resources로 복사 — forge extraResource). 설치는 능력 가져오기와 같은 승인 길(`skillBuiltinPrepare`).
+- **업무 예시 20개**: 정리드가 renderer 쪽에 같은 데이터를 먼저 만들어 중복이라, 백엔드 쪽 사본(shared/taskExamples)은 지우고 정리드 것을 쓴다.
+- 시험: faultTriage·faultDiagnose·skillImport·serviceConnect·docPreview 새 시험, remote-v2·secretary 분류표 갱신.
