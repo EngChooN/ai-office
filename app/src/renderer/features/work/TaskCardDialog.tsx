@@ -31,6 +31,7 @@ import { WorkDialog } from './WorkDialog'
 import { useHeld } from '@/lib/motion'
 import { closeWorkCard, openArtifactDetail, openAssign, openManualStep, openRework, openStopTask, openWorkCard, runWork, type CardTab } from './workUi'
 import { RequestList, UnresolvedChip } from '../roomWork/parts'
+import { FaultCard } from '../fault/FaultCard'
 
 const NO_TASKS: Task[] = []
 /** 하위 업무 창은 앞 20건만, 나머지는 '모두 보기' */
@@ -274,7 +275,8 @@ function DescTab({ task, parent, children_, onSub }: { task: Task; parent: Task 
   return (
     <div className="grid grid-cols-1 gap-4 md:grid-cols-[minmax(0,1fr)_220px] phone:grid-cols-1">
       <div className="flex min-w-0 flex-col gap-4">
-        {failed && task.failure?.reason && <div role="note" className="rounded-(--r-in) bg-(--err-bg) px-3 py-2 text-sm text-(--err) phone:text-base">{task.failure.reason}</div>}
+        {/* 담당이 고장으로 멈췄으면 고장 도우미 띠(원인·고치는 버튼), 아니면 실패 사유 한 줄 */}
+        {assignee?.fault && (failed || task.status === 'doing') ? <FaultCard staff={assignee} variant="band" /> : failed && task.failure?.reason && <div role="note" className="rounded-(--r-in) bg-(--err-bg) px-3 py-2 text-sm text-(--err) phone:text-base">{task.failure.reason}</div>}
         <Section title={t('wk.card.original')}>
           <Quote>{task.detail ? <Markdown>{task.detail}</Markdown> : task.title}</Quote>
         </Section>

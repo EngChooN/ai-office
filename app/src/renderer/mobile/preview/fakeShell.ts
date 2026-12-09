@@ -4,7 +4,7 @@
 // 주소 쿼리: view=board · select=s4 · hire=1 · more=1 · banner=reconnecting|closed · work=1 · pc=old(hello·칸 배치를 모르는 예전 PC) · decor=1(꾸미기 서랍에 가구, 놓기·옮기기·넣기 응답) · xp=28000(회사 경험치 — 개편 안내 확인용) · ws=1(상태 보드: 대표 응답 대기·재검토 필요 카드) · kinds=1(개발팀 방 끝에 답·중간 보고·완료 보고, room=t1과 함께) · rail=1(접은 방 목록 띠: 방마다 안 읽은 글·결재 기다림) · runs=1(연속 메시지 묶기: 개발팀 방 room=t1·직원 기록) · island=work|idle|ask|risky|question|question-many|done|error|usage80|usage95|many(다이나믹 아일랜드 시안 상황, isl=open이면 펼친 카드) · rh=1(이 방의 업무 기록·추가/수정 요청 예시, 랩 방이 열림 · card=rh1이면 카드 상세) · pcws=blue|teal|orange(다른 PC 창 아일랜드 표시, pcstate=ready|reconnecting|offline·pcname=이름·pcself=1이면 그 PC를 목록에만 둔 이 PC 창)
 
 import { APP_VERSION } from '@/lib/changelog'
-import { companyFromXp, DEFAULT_EQUIPMENT, DEFAULT_SETTINGS, type ChatMessage, type OfficeSnapshot, type Staff, type WorkState } from '@shared/types'
+import { companyFromXp, DEFAULT_EQUIPMENT, DEFAULT_SETTINGS, type ChatMessage, type OfficeSnapshot, type Staff, type StaffFault, type WorkState } from '@shared/types'
 import type { GridItem, SeatSetPart } from '@shared/iso/furniture'
 import type { KnowledgeEntry, KnowledgeInput } from '@shared/knowledge'
 import { summarizeChanges } from '@shared/changeSummary'
@@ -314,6 +314,15 @@ if (params.get('fresh') === '1' || params.get('nostaff') === '1') {
   snapshot.meetings = []
   staff.forEach((s) => Object.assign(s, { approvals: [], status: 'idle', activity: '' }))
   if (params.get('nostaff') === '1') snapshot.staff = snapshot.staff.filter((s) => s.kind !== 'hired')
+}
+// ?fault=A~J: 오큐에이(s7)가 고장으로 멈춤 + 업무 k3를 맡았다 실패 (고장 도우미 화면 확인, 2.0 새 기능). 점검 결과는 아래 impl.faultCheck
+const FAULT_KIND = params.get('fault') as StaffFault['kind'] | null
+if (FAULT_KIND) {
+  const FAULT_ACTIONS: Record<string, StaffFault['actions']> = { A: ['relogin', 'later'], B: ['autoRetryAt', 'switchProvider'], C: ['check', 'restart'], D: ['restart', 'check', 'report'], E: ['install', 'check', 'report'], F: ['install'], G: ['releaseBrowserLock', 'later'], H: ['reloadWindow'], I: ['relogin', 'disconnect'], J: ['restart', 'check', 'report'] }
+  const s7 = staff.find((s) => s.id === 's7')!
+  const fault: StaffFault = { kind: FAULT_KIND, code: 'preview', actions: FAULT_ACTIONS[FAULT_KIND] ?? [], params: FAULT_KIND === 'D' ? { exitCode: '1073807364' } : FAULT_KIND === 'I' ? { serviceId: 'notion' } : {}, lastLines: 'Error: process exited (code 1073807364)\n    at ChildProcess.<anonymous> (/Users/***/codex.js:213)', at: now - 12 * min, count: params.get('repeat') === '1' ? 3 : 1 }
+  Object.assign(s7, { status: 'error', activity: '', fault })
+  snapshot.tasks = snapshot.tasks.map((x) => (x.id === 'k3' ? { ...x, assigneeId: 's7', status: 'todo', failure: { at: now - 12 * min, reason: 'Codex가 종료됐습니다 (1073807364)' } } : x))
 }
 // ?order=1: 결재 카드 순서 안내 (76절) — k1 기획의 첫 단계 담당(김버전)이 다른 업무를 하는 중 + 고쳐 다시 올린 계획
 if (params.get('order') === '1') {
@@ -976,6 +985,22 @@ const presetQuit = () => {
 }
 
 const impl: Record<string, (...args: never[]) => unknown> = {
+  // 고장 도우미 (?fault=) — A는 로그인 실패, G는 쉬는 김버전이 브라우저를 잡음, C는 인터넷 없음
+  faultCheck: async () => {
+    await new Promise((r) => setTimeout(r, 400))
+    const k = FAULT_KIND
+    return [
+      { id: 'internet', ok: k !== 'C', detail: '' },
+      { id: 'binary', ok: k !== 'F' && k !== 'C', detail: '' },
+      { id: 'login', ok: k !== 'A' && k !== 'C', detail: k === 'A' ? 'loggedOut' : 'ready' },
+      { id: 'trial', ok: !['A', 'C', 'F', 'E'].includes(k ?? ''), detail: ['A', 'C', 'F'].includes(k ?? '') ? 'skipped' : '' },
+      k === 'G' ? { id: 'browserLock', ok: false, detail: '김버전 (idle)' } : { id: 'browserLock', ok: true, detail: '' },
+    ]
+  },
+  faultRestart: () => undefined,
+  faultDismiss: () => undefined,
+  faultReleaseBrowserLock: () => true,
+  faultReportDraft: () => ({ title: '[고장] preview', body: 'preview' }),
   snapshot: () => snapshot,
   decide: (approvalId: string) => settleApproval(approvalId),
   answerQuestion: (approvalId: string) => settleApproval(approvalId),

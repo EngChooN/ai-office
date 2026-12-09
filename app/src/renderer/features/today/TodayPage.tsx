@@ -473,7 +473,7 @@ function TodayAside() {
             {real.slice(0, 12).map((s) => (
               <button key={s.id} type="button" title={s.name} aria-label={s.name} onClick={() => useOffice.getState().select(s.id)} className="focus-ring relative rounded-full">
                 <Face staff={s} size={28} />
-                <span aria-hidden className={`absolute -right-0.5 -bottom-0.5 size-2.5 rounded-full ring-2 ring-(--surface-2) ${isShownWorking(s) ? 'bg-(--ok)' : s.status === 'waiting' || s.approvals.length ? 'bg-(--wait)' : 'bg-(--status-idle)'}`} />
+                <span aria-hidden className={`absolute -right-0.5 -bottom-0.5 size-2.5 rounded-full ring-2 ring-(--surface-2) ${isShownWorking(s) ? 'bg-(--ok)' : s.status === 'error' ? 'bg-(--err)' : s.status === 'waiting' || s.approvals.length ? 'bg-(--wait)' : 'bg-(--status-idle)'}`} />
               </button>
             ))}
           </div>

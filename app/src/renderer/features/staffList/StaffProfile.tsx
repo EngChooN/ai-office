@@ -25,6 +25,7 @@ import { retryTask } from '../today/PendingDetail'
 import { openStopTask } from '../work/workUi'
 import { PhoneLayer } from '@/layout/PhoneLayer'
 import { openResult } from '../results/useResults'
+import { FaultCard } from '../fault/FaultCard'
 
 /** 끝낸 지 이만큼 안이고 지금 쉬는 중이면 맨 위에 '끝냈어요' 상자 */
 const JUST_DONE_MS = 30 * 60_000
@@ -131,6 +132,7 @@ export function StaffProfile({ staff, now, isPhoneOpen, onBack }: { staff: Staff
   // 맨 위 상자
   let top: ReactNode = null
   if (kind === 'wait' && ask) top = <AskCard staff={staff} a={ask} more={staff.approvals.length - 1} />
+  else if (kind === 'err' && staff.fault) top = <FaultCard staff={staff} variant="panel" />
   else if (kind === 'err')
     top = (
       <FailBox

@@ -29,6 +29,14 @@ export async function openFeedbackIssue(errors: ErrorEntry[] = []) {
   window.open(`${FEEDBACK_ISSUE_URL}?${new URLSearchParams({ title, body })}`)
 }
 
+/** 미리 쓴 제목·본문(고장 도우미 faultReportDraft — 오류 줄은 이미 가려짐)에 앱 버전·OS를 붙여 이슈 작성 화면을 연다 */
+export function openIssueDraft(draft: { title: string; body: string }) {
+  const { platform, osVersion } = window.office
+  const os = [OS_NAMES[platform] ?? platform, osVersion].filter(Boolean).join(' ')
+  const body = [draft.body, '', '---', `- App: AI Office v${APP_VERSION}`, `- OS: ${os}`, `- Platform: ${platform}`].join('\n')
+  window.open(`${FEEDBACK_ISSUE_URL}?${new URLSearchParams({ title: draft.title, body })}`)
+}
+
 async function copyText(text: string) {
   try {
     await navigator.clipboard.writeText(text)

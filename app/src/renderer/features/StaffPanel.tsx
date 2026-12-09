@@ -39,6 +39,7 @@ import { ResizeHandle, readPanelWidth, usePanelFit } from './staffPanel/panelWid
 import { DayDivider, LogItem, OlderLogsTop, continuedKeys, logKey } from './staffPanel/LogItems'
 import { ReviewRow, RunStrip, reviewTaskOf } from './staffPanel/RunReview'
 import { ExternalActions } from './staffPanel/ExternalActions'
+import { FaultCard } from './fault/FaultCard'
 
 // 직원 패널 (시안 report/a/staff-panel.js, ux10 10번 통일안): 머리(얼굴 48·이름·직무·상태·[＋][⋯][✕]) → 상태 띠(결재·진행) → 알약 탭 3개(대화·결재·정보) → 내용 → 입력줄.
 // 직원 종류(고용·외부·빠른 대화)·패널 폭·기기와 상관없이 같은 순서·모양. 자리는 본문 오른쪽에 붙는 칸(끌어서 폭 조절), 자리가 모자라면 본문 위에 겹친다
@@ -515,6 +516,8 @@ function PanelBody({ staff, width, onResize }: { staff: Staff; width: number; on
       {/* 상태 띠: 머리 바로 아래 한 자리 — 결재(결재 탭에선 숨김)·진행. 어느 탭에서나 같은 자리에 보인다 */}
       {tab !== 'approvals' && <ApprovalBand staff={staff} onView={() => setTab('approvals')} />}
       {staff.progress && <RunStrip staff={staff} progress={staff.progress} lastAt={logs.at(-1)?.ts ?? null} onStop={isBusy ? handleInterrupt : null} />}
+      {/* 고장 도우미: 멈춘 이유와 고치는 버튼 (어느 탭에서나) */}
+      {staff.fault && <FaultCard staff={staff} variant="panel" className="mx-4 mb-3 shrink-0" />}
       <PanelTabs tab={tab} onTab={setTab} approvals={staff.approvals.length} />
 
       <div className="flex min-h-0 flex-1 flex-col border-t">

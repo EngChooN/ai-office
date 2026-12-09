@@ -32,6 +32,7 @@ import { workStateOf } from '@shared/workWait'
 import { openResult } from '@/features/results/useResults'
 import { doingOf } from '../chatRoomHooks'
 import { ErrorDetail } from '../ErrorDetail'
+import { FaultCard } from '../fault/FaultCard'
 
 // 회의 결정 상자는 회의 화면 것을 그대로 쓰되, 첫 화면(오늘의 업무)이 회의 화면 묶음을 함께 받지 않게 열 때 불러온다
 const DecisionBox = lazy(() => import('../MeetingPage').then((m) => ({ default: m.DecisionBox })))
@@ -1098,10 +1099,14 @@ function FailedDetail(p: DetailProps & { task: Task }) {
       meta={t('pending.meta.failedAgo', { dur: fmtDur(ctx.now - p.item.since) })}
       actions={actions}
       top={
+        v.staff?.fault ? (
+          <FaultCard staff={v.staff} variant="band" />
+        ) : (
         <FailBox title={t('pending.fail.taskTitle')}>
           <ErrorDetail raw={failure?.reason} />
           <span className="block">{task.assigneeId ? t('pending.fail.taskHint', { name: v.who || t('pending.someone') }) : t('pending.fail.noAssignee')}</span>
         </FailBox>
+        )
       }
     >
       <TaskBody task={task} extra={failure ? [{ at: failure.at, text: t('pending.hist.failed', { reason: failure.reason }), tone: 'err' }] : []} />
