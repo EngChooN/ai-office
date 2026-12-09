@@ -611,6 +611,8 @@ class Worker {
       this.hooks.update(id, { status: 'error', activity: String(m.error).slice(0, ACTIVITY_MAX), fault })
       this.hooks.log(id, 'error', String(m.error))
       this.hooks.failed(id, String(m.error), pending)
+      // 오류·종료로 끝나도 예약된 새 대화·재시작은 적용한다 (안 하면 다음 지시가 이전 대화에서 돈다)
+      if (this.pendingRestart) this.applyPendingRestart()
       return
     }
     if (m.type === 'rateLimit') {

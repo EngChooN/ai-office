@@ -67,6 +67,8 @@ export interface ServiceDeps {
   now(): number
   /** 직원 목록 (범위·GPT 판정용). 없으면 직원 단위 판정은 건너뛴다 */
   staff?(): StaffRef[]
+  /** 앱에 저장한 목록 밖(Claude·Codex 설정·프로젝트·플러그인)에서 불러온 MCP 이름 — 같은 이름이면 서비스 연결 전에는 마찬가지로 막힌다 */
+  importedNames?(): string[]
   /** 서비스 접근이 줄거나 끊긴 직원의 열린 세션 연결을 회수한다 (아래 revokeStaff 규칙) */
   revoke?(staffIds: string[]): void
 }
@@ -165,7 +167,7 @@ export function serviceOfTool(toolName: string): string | null {
 export function createServiceConnect(deps: ServiceDeps) {
   const mcpOf = (list: CustomMcp[], id: string) => list.find((m) => m.name === id)
 
-  function view(def: ServiceDef, list: CustomMcp[], metas: Record<string, ServiceMeta>): ServiceView {
+  function view(def: ServiceDef, list: CustomMcp[], metas: Record<string, ServiceMeta>, imported: Set<string>): ServiceView {
     const mcp = mcpOf(list, def.id)
     const meta = metas[def.id]
     const token = hasToken(mcp)
@@ -186,7 +188,7 @@ export function createServiceConnect(deps: ServiceDeps) {
       connectedAt: mcp ? meta?.connectedAt ?? mcp.addedAt : null,
       lastCheckedAt: meta?.lastCheckedAt ?? null,
       lastFault: meta?.lastOk === false ? meta.lastFault ?? null : null,
-      manualToolBlocked: !!mcp && !meta,
+      manualToolBlocked: !meta && (!!mcp || imported.has(def.id)),
       gptExcludedStaff: mcp ? gptExcludedOf(meta?.scope ?? 'all', meta?.confirmBeforeWrite ?? def.writes, deps.staff?.() ?? []) : [],
     }
   }
@@ -194,7 +196,8 @@ export function createServiceConnect(deps: ServiceDeps) {
   function listServices(): ServiceView[] {
     const list = deps.loadList()
     const metas = readMeta(deps)
-    return SERVICE_CATALOG.map((d) => view(d, list, metas))
+    const imported = new Set(deps.importedNames?.() ?? [])
+    return SERVICE_CATALOG.map((d) => view(d, list, metas, imported))
   }
 
   function need(id: string): ServiceDef {
@@ -232,7 +235,7 @@ export function createServiceConnect(deps: ServiceDeps) {
     metas[def.id] = { scope, confirmBeforeWrite: def.writes ? input.confirmBeforeWrite !== false : false, readOnly: Boolean(input.readOnly && def.readOnlyUrl), connectedAt: had ? metas[def.id]?.connectedAt ?? now : now }
     deps.saveMeta(JSON.stringify(metas))
     revokeLost(def.id, prevJson)
-    const v = view(def, next, metas)
+    const v = view(def, next, metas, new Set())
     if (v.state === 'needs-login') return { ok: true, state: 'needs-login', needsBrowserLogin: true, url: def.keyHelpUrl ?? def.url, gptExcludedStaff: v.gptExcludedStaff }
     return { ok: true, state: v.state, gptExcludedStaff: v.gptExcludedStaff }
   }
@@ -328,7 +331,7 @@ export async function probeHttp(config: Extract<McpConfig, { url: string }>, fet
 }
 
 /** 사무실이 직원 목록·세션 회수를 연결해 둔다 (이 모듈은 electron 없이 시험해야 해서 주입) */
-const hooks: { staff?: () => StaffRef[]; revoke?: (staffIds: string[]) => void } = {}
+const hooks: { staff?: () => StaffRef[]; importedNames?: () => string[]; revoke?: (staffIds: string[]) => void } = {}
 export function setServiceHooks(h: typeof hooks) {
   Object.assign(hooks, h)
 }
@@ -346,6 +349,7 @@ async function app() {
     probe: (c) => probeHttp(c),
     now: () => Date.now(),
     staff: () => hooks.staff?.() ?? [],
+    importedNames: () => hooks.importedNames?.() ?? [],
     revoke: (ids) => hooks.revoke?.(ids),
   })
   return real

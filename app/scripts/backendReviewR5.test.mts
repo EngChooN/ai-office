@@ -117,19 +117,26 @@ test('[R5-2] 예약된 새 대화 시작은 범위 회수로 지워지지 않고
   assert.ok(reopened.some((r) => r.method === 'thread/resume' && r.params.threadId === sid), '실제 시작 함수를 거쳐 같은 대화를 다시 연다')
   assert.equal(w.isRunning, true)
 })
-test('[R5-3] 이전 엔진의 늦은 응답은 새 세션·업무 상태를 건드리지 못한다', async () => {
-  const id = await startWork('ok')
+test('[R5-3] 이전 엔진의 늦은 응답·늦은 종료는 새 세션·업무 상태를 건드리지 못한다 (세대 검사)', async () => {
+  const id = await startWork('hang') // 새 엔진이 첫 인사에 답하지 않는 상태로 둔다 — 이때 새 엔진의 요청 번호가 대기 중
   const w = workerOf(id)
-  const oldGen = w.rt.generation
-  const sid = w.staff.sessionId
+  const rt = w.rt as unknown as { generation: number; pending: Map<number, unknown>; failed(gen: number, e: Error): void; onMessage(m: unknown, gen: number): void }
+  const oldGen = rt.generation
   await revoke()
   await wait(200)
-  assert.notEqual(w.rt.generation, oldGen, '세대가 바뀌었다')
-  w.rt.onMessage({ method: 'turn/completed', params: { turn: { id: 't', status: 'completed' } } }, oldGen)
-  w.rt.onMessage({ method: 'thread/started', params: { thread: { id: 'stale' } } }, oldGen)
-  await flush()
+  assert.notEqual(rt.generation, oldGen, '세대가 바뀌었다')
+  const waiting = [...rt.pending.keys()]
+  assert.ok(waiting.length > 0, '새 엔진이 인사 답을 기다리는 중')
+  const before = logged().length
+  // 이전 엔진이 늦게 보낸 '대화 열기' 응답이 새 엔진의 같은 번호 요청에 붙으면 새 세션이 엉뚱하게 이어진다
+  rt.onMessage({ id: waiting[0], result: { thread: { id: 'stale' } } }, oldGen)
+  // 이전 프로세스의 늦은 종료 알림이 새 세션을 오류로 끝내면 업무가 실패 처리된다
+  rt.failed(oldGen, new Error('Codex가 종료됐습니다 (1)'))
+  await wait(150)
+  assert.equal(logged().length, before, '새 엔진에 후속 요청이 나가지 않았다 (늦은 응답이 새 요청을 풀지 못함)')
+  assert.ok(rt.pending.has(waiting[0]), '새 엔진의 대기 요청은 그대로')
   assert.equal(w.isRunning, true, '업무는 계속 일하는 중')
-  assert.equal(w.staff.sessionId, sid, '세션 번호도 그대로')
+  assert.notEqual(office.snapshot().staff.find((s) => s.id === id)?.status, 'error')
 })
 test('[R5-4] 직접 추가한 같은 이름 도구: 연결 기록이 없으면 manualToolBlocked, 서비스로 연결하면 풀린다', async () => {
   const mcp = { name: 'notion', config: { url: 'https://mcp.notion.com/mcp' }, addedAt: 1 }
@@ -142,4 +149,47 @@ test('[R5-4] 직접 추가한 같은 이름 도구: 연결 기록이 없으면 m
   const s2 = svc.createServiceConnect({ loadList: () => list as never, saveList() {}, loadMeta: () => meta, saveMeta() {}, probe: async () => ({ kind: 'network' }), now: () => 1 })
   assert.equal(s2.listServices().find((x) => x.def.id === 'notion')!.manualToolBlocked, false)
   assert.equal(s.listServices().find((x) => x.def.id === 'github')!.manualToolBlocked, false) // 아무것도 없으면 해당 없음
+})
+
+// ── R6: 오류·종료로 턴이 끝나도 예약된 새 대화 시작이 적용된다 ──
+type Ev = { type: string; [k: string]: unknown }
+const emit = (w: W, ev: Ev) => (w as unknown as { handle(e: Ev): void }).handle(ev)
+const reserveReset = (id: string) => (office as unknown as { manager: { resetSession(id: string): void } }).manager.resetSession(id)
+for (const [name, ev] of [
+  ['엔진 오류', { type: 'error', error: 'Codex가 종료됐습니다 (1)' }],
+] as [string, Ev][]) {
+  test(`[R6-1] ${name}로 턴이 끝나면 예약된 새 대화 시작이 실제로 적용되고, 다음 지시는 새 대화로 시작한다`, async () => {
+    const id = await startWork('ok')
+    const w = workerOf(id)
+    assert.ok(w.staff.sessionId)
+    reserveReset(id)
+    assert.equal(w.pendingRestart, 'reset')
+    emit(w, ev)
+    assert.equal(w.pendingRestart, null, '예약이 적용됐다')
+    assert.equal(w.staff.sessionId, null, '이전 대화 번호가 지워졌다')
+    // 다음 지시: 이전 대화를 이어받지 않고 새 대화(thread/start)로 연다
+    const from = logged().length
+    process.env.FAKE_MODE = 'ok'
+    const card = office.createTask({ title: '다음 일', detail: '', teamId: null })
+    office.assignTask(card.id, id)
+    await wait(300)
+    const opened = logged().slice(from).filter((r) => r.method === 'thread/resume' || r.method === 'thread/start')
+    assert.ok(opened.length > 0 && opened.every((r) => r.method === 'thread/start'), '이전 대화를 이어받지 않는다')
+  })
+}
+test('[R6-1] 정상 완료로 끝나도 예약이 적용된다 (기존 동작 유지)', async () => {
+  const id = await startWork('ok')
+  const w = workerOf(id)
+  reserveReset(id)
+  emit(w, { type: 'result', ok: true, text: '끝', numTurns: 1, subtype: 'success', costUsd: 0, tokensIn: 0, tokensOut: 0, sessionId: w.staff.sessionId })
+  assert.equal(w.pendingRestart, null)
+  assert.equal(w.staff.sessionId, null)
+})
+test('[R6-3] 불러온(Claude·Codex 설정 등) 같은 이름 도구도 연결 기록이 없으면 manualToolBlocked', () => {
+  const mk = (meta: string | null, imported: string[]) => svc.createServiceConnect({ loadList: () => [], saveList() {}, loadMeta: () => meta, saveMeta() {}, probe: async () => ({ kind: 'network' }), now: () => 1, importedNames: () => imported })
+  const v = (s: ReturnType<typeof mk>, id: string) => s.listServices().find((x) => x.def.id === id)!
+  assert.equal(v(mk(null, ['notion']), 'notion').manualToolBlocked, true)
+  assert.equal(v(mk(null, ['notion']), 'github').manualToolBlocked, false)
+  const meta = JSON.stringify({ notion: { scope: 'all', confirmBeforeWrite: false, readOnly: false, connectedAt: 1 } })
+  assert.equal(v(mk(meta, ['notion']), 'notion').manualToolBlocked, false)
 })

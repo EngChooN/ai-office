@@ -621,6 +621,11 @@ export class Office extends EventEmitter<{
     // 서비스 연결: 직원 목록을 알려 주고, 범위가 줄거나 끊긴 직원의 열린 세션 연결을 회수한다
     setServiceHooks({
       staff: () => [...this.hired.values()].map((s) => ({ id: s.id, provider: s.provider })),
+      importedNames: () => {
+        const names = new Set<string>()
+        for (const cwd of new Set([...this.hired.values()].map((s) => s.cwd))) for (const m of equipmentCatalog(cwd).mcpServers) if (m.sourceKind !== 'builtin' && m.sourceKind !== 'custom') names.add(m.name)
+        return [...names]
+      },
       revoke: (ids) => this.manager.revokeServices(ids),
     })
   }
