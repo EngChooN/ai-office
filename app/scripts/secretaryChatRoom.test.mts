@@ -50,8 +50,9 @@ test('펫 대화방 줄은 원본 ChatMessage를 싣는다 (답장·처리 상�
 test('펫: 방에 보낼 때 mode "wait", preload는 방·방식·답장을 버리지 않는다, 답장·처리 상태는 누르지 않는 표시용', () => {
   const panel = read('src/renderer/deskPet/PetPanel.tsx')
   assert.match(panel, /\.sendChat\(text, undefined, current\.room \|\| undefined, "wait"\)/)
-  assert.match(panel, /<ReplyQuote[\s\S]*?isStatic/)
-  assert.match(panel, /<DeliveryLine message=\{m\} isStatic \/>/)
+  const feedRow = read('src/renderer/deskPet/parts/FeedRow.tsx')
+  assert.match(feedRow, /<ReplyQuote[\s\S]*?isStatic/)
+  assert.match(feedRow, /<DeliveryLine message=\{m\} isStatic \/>/)
   assert.match(read('src/petPreload.ts'), /ipcRenderer\.invoke\("office:sendChat", text, undefined, room, mode, replyTo\)/)
   const extras = read('src/renderer/features/ChatExtras.tsx')
   assert.match(extras, /if \(isStatic\) return <div className=\{cls\}>/)

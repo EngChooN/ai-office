@@ -81,7 +81,7 @@ test('일 멈추기는 일하는 중(결재·인터넷 대기 포함)인 고용 
   for (const status of ['idle', 'offline', 'error'] as const) assert.equal(canPetStopWork(staffAt('hired', status), 's1'), false, status)
   assert.equal(canPetStopWork(staffAt('external', 'working'), 's1'), false)
   assert.equal(canPetStopWork(staffAt('hired', 'working'), 'nobody'), false)
-  const src = read('src/renderer/deskPet/PetPanel.tsx')
+  const src = read('src/renderer/deskPet/parts/ApprovalCard.tsx')
   assert.match(src, /canPetStopWork\(s\.staff, a\.staffId\)/)
   assert.match(src, /\.\.\.\(canStop\s*\?\s*\[\s*\{\s*key: "stop"/)
 })
@@ -95,7 +95,8 @@ test('펫 통로: 두 개만 열고, 펫 창이 보낸 것·글자 id만, 확인
   assert.match(preload, /ipcRenderer\.invoke\("pet:approveAlways", approvalId\)/)
   assert.match(preload, /ipcRenderer\.invoke\("pet:stopWork", staffId\)/)
   // 펼침 창 화면은 window.confirm을 쓰지 않는다
-  assert.doesNotMatch(read('src/renderer/deskPet/PetPanel.tsx'), /window\.confirm/)
+  for (const f of ['PetPanel.tsx', ...fs.readdirSync(new URL('../src/renderer/deskPet/parts', import.meta.url)).map((n) => `parts/${n}`)])
+    assert.doesNotMatch(read(`src/renderer/deskPet/${f}`), /window\.confirm/, f)
 })
 
 test('테마를 바꾸면 펼침 창 바탕도 다시 칠한다', () => {
