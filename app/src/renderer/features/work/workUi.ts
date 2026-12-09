@@ -44,12 +44,16 @@ export const openManualStep = (runId: string) => set({ runId })
 export const openArtifactDetail = (artifact: ArtifactTarget) => set({ artifact })
 export const openArtifactViewer = (artifact: ArtifactTarget) => set({ viewer: artifact })
 
-/** 메인 호출 한 번 — 실패하면 닫을 때까지 남는 알림(무엇이 안 됐는지 제목에) */
+/**
+ * 메인 호출 한 번 — 실패하면 닫을 때까지 남는 알림(무엇이 안 됐는지 제목에).
+ * 화면만 새 코드로 바뀌고 메인은 옛 코드로 도는 개발 창(메인 자동 재시작 없음)에서는 새 기능 통로가 없다 → 인터넷 대신 앱 다시 켜기 안내
+ */
 export async function runWork<T>(title: string, act: () => Promise<T>): Promise<T | undefined> {
   try {
     return await act()
-  } catch {
-    showToast({ kind: 'err', title: t('wk.toast.actionFail'), desc: t('wk.toast.actionFailDesc', { title }) })
+  } catch (e) {
+    const isStaleMain = /No handler registered/.test(String(e))
+    showToast({ kind: 'err', title: t('wk.toast.actionFail'), desc: t(isStaleMain ? 'wk.toast.actionFailRestart' : 'wk.toast.actionFailDesc', { title }) })
     return undefined
   }
 }

@@ -1241,3 +1241,8 @@ nearestRecordDay(dateMs: number, direction?: 'before' | 'after'): Promise<number
 - 값 고르기: 앱 배치 식을 그대로 옮긴 합성 도구 `tools/redraw/seat73_compose.py`로 0.125/0.375/0.625/칸 붙이기 비교(`back73/seat-variants.png`) → 0.625. 12종 모두 r1·r2에서 의자가 모니터 앞(`back73/all12-rotated-after.png`). 미리보기 5299 실제 화면 전후(`back73/app-before-after.png`, `tools/redraw/rot73.mjs`).
 - 같이 고침: 71·72절 뒷모습 81장이 앱 폴더에만 있고 디자인 원본(`office-renewal/assets/furniture*`)에 없어 `officeSprite.test`(뒷모습 원본 검사) 1건 실패 → 앱 그림을 원본에 복사(덮어쓴 것 없음), `sync:office-art` 뒤 앱 폴더 변경 없음, 테스트 실패 0.
 - 남은 점(12-09 대표 결정): r1·r2에서 의자 등받이가 앉은 직원 앞에 와 직원이 가려 보임 → **그대로 둠**(뒤에서 보는 방향이라 자연스러움).
+
+## 74. '이 방의 업무' 그만두기가 늘 "처리하지 못했어요" (2026-12-09, 대표 지적 → 리더, `v2`)
+- 원인: 앱 코드 버그가 아니라 개발 창 메인이 옛 코드. 그만두기(`office.quitTasks`, 51절 `0c29c80f` 12-07 21:57)보다 개발 창(9333)이 먼저 켜져 있었고 메인은 자동 재시작이 없어 화면만 새 버튼 → `error-log.json` 12-08 21:35 "No handler registered for 'office:quitTasks'". 실패 알림은 이유와 상관없이 "인터넷 연결을 확인"이라 원인을 알 수 없었다.
+- 확인: 12-09 19:43 개발 창 재시작 뒤 `quitTasks([])`·`quitTasks(['없는 id'])`·`reopenQuitTasks` 모두 오류 없이 0. 그만두기 검사(`taskQuit.office`·`taskRequests.office`·`remote-v2`) 76개 통과.
+- 고침: `runWork`가 "No handler registered" 오류면 인터넷 대신 "앱이 새 기능을 아직 못 받았어요. 앱을 껐다 켜고 다시 눌러 주세요"(`wk.toast.actionFailRestart`). 개발 창에 실제로 띄워 확인.

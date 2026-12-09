@@ -153,6 +153,7 @@ export default {
   'wk.toast.sendFailDesc': { ko: '쓴 내용은 입력 칸에 그대로 두었어요 · 닫을 때까지 보여요', en: 'What you wrote is kept in the form · stays until you close it', ja: '書いた内容は入力欄にそのまま残しました · 閉じるまで表示', zh: '已保留你写的内容 · 关闭前一直显示' },
   'wk.toast.actionFail': { ko: '처리하지 못했어요', en: "Couldn't do that", ja: '処理できませんでした', zh: '未能处理' },
   'wk.toast.actionFailDesc': { ko: '{title} · 인터넷 연결을 확인하고 다시 눌러 주세요', en: '{title} · check your internet connection and try again', ja: '{title} · インターネット接続を確認してもう一度お試しください', zh: '{title} · 请检查网络连接后再试' },
+  'wk.toast.actionFailRestart': { ko: '{title} · 앱이 새 기능을 아직 못 받았어요. 앱을 껐다 켜고 다시 눌러 주세요', en: "{title} · The app hasn't loaded this feature yet. Restart the app and try again", ja: '{title} · アプリがまだこの機能を読み込んでいません。アプリを再起動してもう一度お試しください', zh: '{title} · 应用尚未加载此功能。请重启应用后再试' },
 
   // ── 매뉴얼로 진행 중 (보드 위 구역)
   'wk.manual.title': { ko: '매뉴얼로 진행 중 {n}건', en: '{n} running by manual', ja: 'マニュアルで進行中 {n}件', zh: '按手册进行中 {n} 项' },
