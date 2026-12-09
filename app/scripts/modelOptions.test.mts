@@ -40,6 +40,6 @@ test('실제 호출 이름은 claude-fable-5-1로 고정, 저장 규칙 목록(�
 test('고용 창·직원 패널은 같은 목록(modelOptions)을 쓴다 — 목록이 두 벌로 갈라지지 않게', () => {
   assert.match(src('src/renderer/features/ModelCards.tsx'), /from '\.\/modelOptions'/)
   assert.match(src('src/renderer/features/HireDialog.tsx'), /<ModelCards /)
-  assert.match(src('src/renderer/features/StaffPanel.tsx'), /CLAUDE_MODEL_ROWS\.map/)
-  assert.doesNotMatch(src('src/renderer/features/StaffPanel.tsx'), /\['default', 'opus'/)
+  assert.match(src('src/renderer/features/staffPanel/InfoCards.tsx'), /CLAUDE_MODEL_ROWS\.map/)
+  assert.doesNotMatch(src('src/renderer/features/staffPanel/InfoCards.tsx'), /\['default', 'opus'/)
 })

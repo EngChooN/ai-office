@@ -244,7 +244,7 @@ test('어댑터: 마켓 채용은 /v2/call로 가고, 예전 PC(unknown_method)�
   assert.deepEqual(await createRemoteOffice(old.bridge, handlers().h).office.hireMarket('planner'), { ok: false, message: pcUpdateFeatureText(), staffIds: [] })
   // 가구 전용 문구("가구를 놓을 수 있어요")가 아니라 범용 문구 — 엔진 바꾸기 실패도 같은 문구
   assert.notEqual(pcUpdateFeatureText(), pcUpdateText())
-  assert.match(read('src/renderer/features/StaffPanel.tsx'), /setNote\(t\('shell\.pcUpdateFeature'\)\)/)
+  assert.match(read('src/renderer/features/staffPanel/InfoCards.tsx'), /setNote\(t\('shell\.pcUpdateFeature'\)\)/)
 })
 
 test('설치: 새 PC로 확인되면 스냅샷을 다시 읽고(hello 전에 Lv.10으로 줄어 왔을 수 있음), 예전 PC면 꾸미기 서랍이 "PC를 업데이트" 안내', () => {

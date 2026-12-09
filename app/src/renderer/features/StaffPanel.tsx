@@ -1,6 +1,6 @@
-import { Fragment, memo, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ChangeEvent, type KeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
+import { Fragment, memo, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
 import { HelperPanel, HelpersToggle, useHelpersOpen } from '@/components/helper-badge'
-import { BookOpenIcon, BotIcon, CalendarClockIcon, CheckIcon, ChevronDownIcon, ChevronLeftIcon, FolderIcon, InfoIcon, PaperclipIcon, PauseIcon, PencilIcon, PlusIcon, SendIcon, SlidersHorizontalIcon, UserMinusIcon, XIcon } from 'lucide-react'
+import { BookOpenIcon, BotIcon, CheckIcon, ChevronDownIcon, ChevronLeftIcon, PaperclipIcon, PauseIcon, PlusIcon, SendIcon, SlidersHorizontalIcon, UserMinusIcon, XIcon } from 'lucide-react'
 import { NativeSelect } from '@/components/ui/select'
 import { AttachButton, AttachmentView, DraftAttachments, useDraftAttachments } from '@/components/attachments'
 import { flashAttachment, ViewerListContext, type ViewerList } from '@/components/image-viewer'
@@ -10,24 +10,18 @@ import { Input } from '@/components/ui/input'
 import { Segmented } from '@/components/ui/segmented'
 import { Textarea } from '@/components/ui/textarea'
 import { cn } from '@/lib/utils'
-import { ifUnchanged, keepNewer, useDraft } from '@/lib/drafts'
+import { keepNewer, useDraft } from '@/lib/drafts'
 import { showToast } from '@/lib/toast'
-import { useHeld } from '@/lib/motion'
 import { useShallow } from 'zustand/react/shallow'
 import { handleComposerKey } from '@/lib/composerKeys'
 import { ComposerHintLine, CopyMenuBubble, keyHintProps } from './talkKit'
-import { useOffice, useWorkMode } from '@/store'
-import { isImageAttachment, newStaffApprovalMode, ROLE_PRESETS, type AiProvider, type ApprovalMode, type Attachment, type LogEntry, type LogType, type DailyRecord, type ModelChoice, type Staff, type StaffProgress, type Task } from '@shared/types'
-import { ENGINE_NAME } from '@shared/engineModel'
-import { EquipCard, EquipmentTab } from './EquipmentTab'
-import { RefDocsEditor } from './RefDocsEditor'
+import { useOffice } from '@/store'
+import { isImageAttachment, newStaffApprovalMode, ROLE_PRESETS, type ApprovalMode, type Attachment, type LogEntry, type LogType, type ModelChoice, type Staff, type StaffProgress, type Task } from '@shared/types'
+import { EquipmentTab } from './EquipmentTab'
 import { ReviewTab } from './ReviewTab'
 import { Avatar } from './StaffCard'
 import { WaitingCards } from './ProgressLine'
-import { useProviders } from './ProviderCards'
-import { claudeModelName, CLAUDE_MODEL_ROWS, usageDotsText } from './modelOptions'
-import { folderName, formatCost, formatTokens, shortPath, useNow } from './status'
-import { usageLevel } from './QuickChat'
+import { useNow } from './status'
 import { Markdown } from '@/components/markdown'
 import { splitInstruction, type InstructionParts } from '@shared/instructionHead'
 import { JumpToBottom, useStickToBottom } from '@/components/stick-to-bottom'
@@ -35,13 +29,11 @@ import { FootSpacer, useFloatingFoot } from '@/components/floating-foot'
 import { manualLabel } from '@shared/manualName'
 import { commandItem, manualItem, SlashMenu, useManualLabelOf, usePersonalManuals, useSlashKeys, useStaffCommands, type SlashMode } from '@/components/slash-menu'
 import { matchCommands, runsOnEnter } from '@shared/slashCommands'
-import { mergeRefDocs, REF_DOCS_TOTAL } from '@shared/refDocs'
 import { formatElapsed } from '@shared/dashboard'
 import { fmtDate, t, trOr, type TKey } from '@shared/i18n'
 import { roleLabel } from '@shared/roleLabel'
 import { IS_REMOTE_SCREEN } from '@/shell'
 import { PcOnlyState } from '@/components/pc-only-state'
-import { ApprovalStatusChips } from './AutoApprove'
 import { ApprovalBand } from './ApprovalBand'
 import { ApprovalTab, dayLabel } from './ApprovalTab'
 import { STAFF_INFO_SECTION_LABEL, STAFF_PANEL_TAB_LABEL, type StaffInfoSection, type StaffPanelTab } from './navGroups'
@@ -50,14 +42,15 @@ import { dayStarts } from '@shared/recordLogs'
 import { continuesRun } from '@shared/chatRun'
 import { DuoIcon, IconText } from '@/components/duo-icon'
 import { PopMenu, PopMenuItem } from '@/components/pop-menu'
-import { AdvDetails, Banner, BubbleSkeleton, Clamp, FailBox, LoadingNote, MoreDetails, PANE, StateBadge, ToneMark, type Tone } from './staffPanel/parts'
-import { LookDialog, PanelMenu } from './staffPanel/PanelMenu'
+import { Banner, BubbleSkeleton, Clamp, FailBox, LoadingNote, StateBadge, ToneMark, type Tone } from './staffPanel/parts'
+import { PanelMenu } from './staffPanel/PanelMenu'
 import { ResumeCard, WorkStyleCard } from './staffPanel/WorkStyle'
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { ConfirmButton } from './today/parts'
 import { currentTaskOf } from '@shared/todayQueue'
 import { isDoneNotQuit } from '@shared/taskQuit'
 import { staffStatusText, staffTone } from './staffPanel/staffTone'
+import { ModelSelect, Profile } from './staffPanel/InfoCards'
 
 // 직원 패널 (시안 report/a/staff-panel.js, ux10 10번 통일안): 머리(얼굴 48·이름·직무·상태·[＋][⋯][✕]) → 상태 띠(결재·진행) → 알약 탭 3개(대화·결재·정보) → 내용 → 입력줄.
 // 직원 종류(고용·외부·빠른 대화)·패널 폭·기기와 상관없이 같은 순서·모양. 자리는 본문 오른쪽에 붙는 칸(끌어서 폭 조절), 자리가 모자라면 본문 위에 겹친다
@@ -169,99 +162,6 @@ const LOG_COLOR: Partial<Record<LogType, string>> = {
   error: 'text-status-error',
   delegate: 'text-accent-a',
   commit: 'text-accent-b',
-}
-/** 기본 모델만 번역하고 모델 이름은 그대로 */
-const modelLabel = (model: Staff['model']) => (model === 'default' ? t('staffPanel.model.default') : claudeModelName(model))
-
-/** 프로필의 모델 고르기 — Codex 직원은 Codex가 알려 준 모델 목록 (고른 모델이 목록에 없어도 남겨 둔다) */
-function ModelSelect({ staff }: { staff: Staff }) {
-  const isCodex = staff.provider === 'codex'
-  const { status } = useProviders(isCodex)
-  const codexModels = status?.codex.models ?? []
-  const onChange = (e: ChangeEvent<HTMLSelectElement>) => void window.office.updateStaff(staff.id, { model: e.target.value as ModelChoice })
-  if (!isCodex) {
-    // Claude: 기본 → Fable → Opus → Sonnet → Haiku, 오른쪽에 사용량 점(글자), 기본 아래 구분선
-    return (
-      <NativeSelect value={staff.model} onChange={onChange}>
-        {CLAUDE_MODEL_ROWS.map((r) => (
-          <Fragment key={r.value}>
-            <option value={r.value}>{r.dots ? `${modelLabel(r.value)}  ${usageDotsText(r.dots)}` : modelLabel(r.value)}</option>
-            {r.value === 'default' && <hr />}
-          </Fragment>
-        ))}
-      </NativeSelect>
-    )
-  }
-  const options = ['default', ...codexModels, ...(staff.model === 'default' || codexModels.includes(staff.model) ? [] : [staff.model])]
-  return (
-    <NativeSelect value={staff.model} onChange={onChange}>
-      {options.map((m) => (
-        <option key={m} value={m}>
-          {modelLabel(m)}
-        </option>
-      ))}
-    </NativeSelect>
-  )
-}
-
-const ENGINES: AiProvider[] = ['claude', 'codex']
-
-/** 프로필의 엔진 고르기 — 쉬는 중이고 연결된 엔진만, 바꾸기 전에 대화가 새로 시작된다고 앱 안 확인 창으로 묻는다 (휴대폰도 원격으로 같은 길) */
-function EngineSelect({ staff }: { staff: Staff }) {
-  const { status } = useProviders()
-  const [note, setNote] = useState('')
-  const [isChanging, setIsChanging] = useState(false)
-  /** 확인을 기다리는 새 엔진 (null = 확인 창 닫힘) */
-  const [pending, setPending] = useState<AiProvider | null>(null)
-  // 확인 창 글은 닫힘 움직임 동안 마지막 값으로 그려 둔다 (29절)
-  const { held: shownPending, isOpen: isPendingOpen } = useHeld(pending)
-  const isBusy = staff.status === 'working' || staff.status === 'waiting'
-  // 상태를 아직 모르면 막지 않는다 (바꿀 때 PC가 다시 확인한다)
-  const isReady = (p: AiProvider) => !status || status[p].state === 'ready'
-  const handleChange = async (provider: AiProvider) => {
-    setPending(null)
-    setIsChanging(true)
-    try {
-      const r = await window.office.changeEngine(staff.id, provider)
-      setNote(r.error || (r.unsupported?.length ? t('staffPanel.engine.unsupported', { engine: ENGINE_NAME[provider], tools: r.unsupported.join(', ') }) : ''))
-    } catch {
-      // 예전 PC(changeEngine을 모름)·연결 끊김 — 처리 안 된 reject로 남기지 않는다
-      setNote(t('shell.pcUpdateFeature'))
-    } finally {
-      setIsChanging(false)
-    }
-  }
-  return (
-    <>
-      <NativeSelect value={staff.provider} disabled={isBusy || isChanging} onChange={(e) => setPending(e.target.value as AiProvider)} aria-label={t('staffPanel.profile.engine')}>
-        {ENGINES.map((p) => (
-          <option key={p} value={p} disabled={p !== staff.provider && !isReady(p)}>
-            {isReady(p) ? ENGINE_NAME[p] : t('staffPanel.engine.notReady', { engine: ENGINE_NAME[p] })}
-          </option>
-        ))}
-      </NativeSelect>
-      {isBusy && <span className="text-muted-foreground text-xs phone:text-base">{t('staffPanel.engine.busyHint')}</span>}
-      {note && <span className="text-muted-foreground text-xs phone:text-base">{note}</span>}
-      <Dialog open={isPendingOpen} onOpenChange={(v) => !v && setPending(null)}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>{t('v3tools.engine.title')}</DialogTitle>
-            <DialogDescription>{shownPending && t('v3tools.engine.desc', { name: staff.name, from: ENGINE_NAME[staff.provider], to: ENGINE_NAME[shownPending] })}</DialogDescription>
-          </DialogHeader>
-          <ul className="m-0 flex list-disc flex-col gap-1 pl-5 text-sm leading-[22px] phone:text-base phone:leading-6">
-            <li>{t('v3tools.engine.lost')}</li>
-            <li>{shownPending && t('v3tools.engine.keep', { to: ENGINE_NAME[shownPending] })}</li>
-          </ul>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setPending(null)}>
-              {t('common.cancel')}
-            </Button>
-            <Button onClick={() => pending && void handleChange(pending)}>{t('v3tools.engine.confirm')}</Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-    </>
-  )
 }
 
 export function StaffPanel() {
@@ -1247,284 +1147,6 @@ function PanelBody({ staff, width, onResize }: { staff: Staff; width: number; on
   )
 }
 
-const PROFILE_DATE: Intl.DateTimeFormatOptions = {
-  year: 'numeric',
-  month: 'long',
-  day: 'numeric',
-}
-
-/** 소개 탭 '업무 지침' — 보이기·고치기. 저장하면 다음 지시 때 같은 대화를 새 지침으로 다시 연다(restart). 일하는 중에는 고칠 수 없다 */
-function InstructionsCard({ staff }: { staff: Staff }) {
-  // 고치는 중인 글 (null = 고치는 중 아님) — 다른 탭·페이지에 갔다 와도 편집창과 글이 남는다
-  const [editing, setEditing] = useDraft<string | null>(`staff:${staff.id}:guide`, null)
-  const isEditing = editing !== null
-  const text = editing ?? staff.systemPrompt
-  const setText = (v: string) => setEditing(v)
-  const isBusy = staff.status === 'working' || staff.status === 'waiting'
-  const save = async () => {
-    const sent = editing
-    await window.office.updateStaff(staff.id, { systemPrompt: text.trim() })
-    // 저장을 기다리는 사이 더 고쳤으면 편집창을 닫지 않는다
-    setEditing(ifUnchanged(sent, null))
-  }
-  return (
-    <EquipCard icon={<BookOpenIcon />} title={t('staffPanel.profile.card.instructions')}>
-      {isEditing ? (
-        <div className="flex flex-col gap-2 text-sm leading-[22px] phone:text-base phone:leading-6">
-          <Textarea value={text} onChange={(e) => setText(e.target.value)} rows={6} className="text-sm phone:text-base" aria-label={t('staffPanel.profile.card.instructions')} />
-          <span className="text-muted-foreground text-xs phone:text-base">{t('staffPanel.instructions.restartNote')}</span>
-          <div className="flex justify-end gap-1.5">
-            <Button size="sm" variant="outline" onClick={() => setEditing(null)}>
-              {t('staffPanel.instructions.cancel')}
-            </Button>
-            <Button size="sm" disabled={isBusy || text.trim() === staff.systemPrompt.trim()} onClick={() => void save()}>
-              {t('staffPanel.instructions.save')}
-            </Button>
-          </div>
-        </div>
-      ) : (
-        <div className="flex flex-col gap-2 text-sm leading-[22px] phone:text-base phone:leading-6">
-          <p className={cn('selectable line-clamp-6 whitespace-pre-wrap', !staff.systemPrompt.trim() && 'text-muted-foreground')}>{staff.systemPrompt.trim() || t('staffPanel.instructions.empty')}</p>
-          <div className="flex items-center gap-2">
-            <Button size="sm" variant="secondary" disabled={isBusy} onClick={() => setEditing(staff.systemPrompt)}>
-              {t('staffPanel.instructions.edit')}
-            </Button>
-            {isBusy && <span className="text-muted-foreground text-xs phone:text-base">{t('staffPanel.instructions.busy')}</span>}
-          </div>
-        </div>
-      )}
-    </EquipCard>
-  )
-}
-
-/**
- * 소개 탭 (시안 staff-tools long, fill-spec §6-2): 이름·직무 · 생김새·레벨([생김새 바꾸기]) · 업무 지침 · 팀·일하는 곳 · 예약 업무 ·
- * 고급(일하는 AI·승인 방식) · 맨 아래 오늘 AI 사용량(+자세히 토큰). 업무 모드에선 레벨·경험치·생김새를 숨기고 끝낸 일 수만
- */
-function Profile({ staff, usage }: { staff: Staff; usage: DailyRecord | null }) {
-  const isWorkMode = useWorkMode()
-  const [isLookOpen, setIsLookOpen] = useState(false)
-  const teams = useOffice(useShallow((s) => s.teams.filter((tm) => tm.kind === 'hired')))
-  const schedules = useOffice(useShallow((s) => s.schedules.filter((x) => x.staffId === staff.id)))
-  const setView = useOffice((s) => s.setView)
-  const team = teams.find((tm) => tm.id === staff.teamId)
-  const st = staff.stats
-  const todayTokens = usage ? usage.tokensIn + usage.tokensOut : 0
-  return (
-    <section data-split-rest className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-4">
-      <div className="grid min-w-0 gap-3 @min-[720px]/panel:grid-cols-2 @min-[720px]/panel:items-start">
-        <div className="flex min-w-0 flex-col gap-3">
-          <section className={PANE}>
-            <b className="text-[15px] leading-[22px] phone:text-base phone:leading-6">{t('v3tools.intro.nameRole')}</b>
-            <NameRole key={`${staff.name}\n${staff.role}`} staff={staff} />
-          </section>
-          <section className={PANE}>
-            <b className="text-[15px] leading-[22px] phone:text-base phone:leading-6">{t(isWorkMode ? 'v3tools.intro.record' : 'v3tools.intro.look')}</b>
-            {isWorkMode ? (
-              <p className="m-0 text-sm phone:text-base">{t('v3tools.intro.done', { n: st.tasksDone })}</p>
-            ) : (
-              <div className="flex flex-wrap items-center gap-3">
-                <Avatar avatar={staff.avatar} name={staff.name} teamId={staff.teamId} className="size-16 shrink-0 rounded-2xl" />
-                <div className="min-w-[160px] flex-1 text-[13px] leading-5 phone:text-base phone:leading-6">
-                  <b className="block text-[15px] leading-[22px] phone:text-base phone:leading-6">{t('v3tools.intro.level', { level: st.level, n: st.tasksDone })}</b>
-                  {/* 경험치 규칙은 늘 보일 필요가 없어 ⓘ(마우스를 올리면) 안으로 */}
-                  <span className="text-muted-foreground inline-flex items-center gap-1" title={t('staffPanel.profile.xpRule')}>
-                    {t('staffPanel.profile.xp', { n: st.xp })}
-                    <InfoIcon className="size-3" aria-label={t('staffPanel.profile.xpRule')} />
-                  </span>
-                  <div className="bg-(--fill) mt-1 h-2 overflow-hidden rounded-full">
-                    <div className="bg-primary h-full rounded-full" style={{ width: `${Math.round(st.progress * 100)}%` }} />
-                  </div>
-                  <span className="text-muted-foreground mt-1 block">{t('v3tools.intro.lookHint')}</span>
-                </div>
-                <Button variant="ghost" onClick={() => setIsLookOpen(true)}>
-                  <PencilIcon />
-                  {t('v2staff.menu.look')}
-                </Button>
-              </div>
-            )}
-          </section>
-        </div>
-        <InstructionsCard key={staff.systemPrompt} staff={staff} />
-      </div>
-      <EquipCard icon={<FolderIcon />} title={t('v3tools.intro.place')}>
-        <label className="flex flex-col gap-1 text-xs phone:text-base">
-          <span className="text-muted-foreground">
-            {t('staffPanel.profile.team')} {team?.leadId === staff.id && (isWorkMode ? t('staffPanel.profile.lead') : t('staffPanel.profile.leader'))}
-          </span>
-          <NativeSelect value={staff.teamId ?? ''} onChange={(e) => void window.office.updateStaff(staff.id, { teamId: e.target.value || null })}>
-            <option value="">{t('staffPanel.noTeam')}</option>
-            {teams.map((tm) => (
-              <option key={tm.id} value={tm.id}>
-                {tm.name}
-              </option>
-            ))}
-          </NativeSelect>
-        </label>
-        <WorkDir staff={staff} />
-        {staff.kind === 'hired' && <StaffRefDocs staff={staff} />}
-      </EquipCard>
-      <EquipCard icon={<CalendarClockIcon />} title={t('staffPanel.profile.schedules')}>
-        <div className="flex flex-col gap-1 text-xs phone:text-base">
-          {schedules.length === 0 && <span className="text-muted-foreground">{t('staffPanel.profile.none')}</span>}
-          {schedules.map((sc) => (
-            <span key={sc.id}>
-              {sc.time} · {sc.label}
-              {!sc.enabled && t('staffPanel.profile.scheduleOff')}
-            </span>
-          ))}
-          <Button size="sm" variant="secondary" className="mt-1 w-fit" onClick={() => setView('schedule')}>
-            {t('staffPanel.profile.manageSchedules')}
-          </Button>
-        </div>
-      </EquipCard>
-      {/* 일하는 AI(엔진)·승인 방식은 처음 쓰는 사람에게 필요 없는 말이라 고급 안에. 쓸 AI 종류·생각 깊이는 정보 › 도구 '일하는 방식' */}
-      <AdvDetails note={t('v3tools.intro.adv')}>
-        <label className="flex flex-col gap-1 text-xs phone:text-base">
-          <span className="text-muted-foreground">{t('staffPanel.profile.engine')}</span>
-          <EngineSelect staff={staff} />
-        </label>
-        {/* 결재 방식은 고용 때 정해져 표시만 — 이 직원 설정과 회사 전체 자동결재를 다른 줄로 나눠 무엇이 무엇인지 보이게 */}
-        {staff.kind === 'hired' && (
-          <div className="flex flex-col gap-1 text-xs phone:text-base">
-            <span className="text-muted-foreground">{t('hire.approval')}</span>
-            <span className="font-medium">{t(staff.approvalMode === 'acceptEdits' ? 'hire.approval.acceptEdits' : 'hire.approval.ask')}</span>
-            <span className="text-muted-foreground">{t('staffPanel.profile.approvalNote')}</span>
-            <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-              <span className="text-muted-foreground">{t('approvalStatus.company')}</span>
-              <ApprovalStatusChips />
-            </div>
-          </div>
-        )}
-      </AdvDetails>
-      {/* 맨 아래: 오늘 AI 사용량 — 토큰 수는 자세히 안에 (토큰은 처음 쓰는 사람이 모르는 말) */}
-      <section className={cn(PANE, 'gap-1')}>
-        <b className="text-sm leading-[22px] phone:text-base phone:leading-6">
-          {usage ? t('v3tools.usage.today', { level: usageLevel(todayTokens), cost: formatCost(usage.costUsd) }) : t('v3tools.usage.loading')}
-        </b>
-        <MoreDetails>
-          <dl className="m-0 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-xs leading-[18px] phone:text-base phone:leading-6">
-            {usage && (
-              <>
-                <dt className="text-muted-foreground">{t('v3tools.usage.todayTokens')}</dt>
-                <dd className="m-0 tabular-nums">{t('v3tools.usage.tokens', { in: formatTokens(usage.tokensIn), out: formatTokens(usage.tokensOut) })}</dd>
-              </>
-            )}
-            <dt className="text-muted-foreground">{t('v3tools.usage.total')}</dt>
-            <dd className="m-0 tabular-nums">{formatCost(staff.costUsd)}</dd>
-            <dt className="text-muted-foreground">{t('staffPanel.profile.toolCalls')}</dt>
-            <dd className="m-0 tabular-nums">{st.toolCalls}</dd>
-            <dt className="text-muted-foreground">{t('staffPanel.profile.approvals')}</dt>
-            <dd className="m-0 tabular-nums">{st.approvals}</dd>
-          </dl>
-        </MoreDetails>
-        <p className="text-muted-foreground m-0 text-xs phone:text-base">{t('staffPanel.profile.hiredAt', { date: fmtDate(staff.hiredAt, PROFILE_DATE) })}</p>
-      </section>
-      {!isWorkMode && <LookDialog staff={staff} isOpen={isLookOpen} onClose={() => setIsLookOpen(false)} />}
-    </section>
-  )
-}
-
-/** 이름·직무 바꾸기. 저장된 값이 바뀌면 key로 새로 열려 입력값도 맞춰진다 */
-function NameRole({ staff }: { staff: Staff }) {
-  const [name, setName] = useState(staff.name)
-  const [role, setRole] = useState(staff.role)
-  const nextName = name.trim()
-  const nextRole = role.trim()
-  const isDirty = nextName !== staff.name || nextRole !== staff.role
-  const isValid = nextName !== '' && nextRole !== ''
-  const handleSave = () => {
-    if (isDirty && isValid) void window.office.updateStaff(staff.id, { name: nextName, role: nextRole })
-  }
-  const handleKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === 'Enter' && !e.nativeEvent.isComposing) handleSave()
-  }
-  return (
-    <div className="flex flex-col gap-2 text-xs phone:text-base">
-      <div className="grid grid-cols-2 gap-2 @max-[379px]/panel:grid-cols-1">
-        <label className="flex flex-col gap-1">
-          <span className="text-muted-foreground">{t('staffPanel.profile.name')}</span>
-          <Input value={name} onChange={(e) => setName(e.target.value)} onKeyDown={handleKeyDown} className="h-10 text-sm phone:h-12 phone:text-base" />
-        </label>
-        <label className="flex flex-col gap-1">
-          <span className="text-muted-foreground">{t('staffPanel.profile.role')}</span>
-          <Input value={role} maxLength={40} onChange={(e) => setRole(e.target.value)} onKeyDown={handleKeyDown} className="h-10 text-sm phone:h-12 phone:text-base" />
-        </label>
-      </div>
-      {isDirty && (
-        <div className="flex items-center gap-2">
-          <Button size="sm" disabled={!isValid} onClick={handleSave}>
-            {t('common.save')}
-          </Button>
-          <span className="text-muted-foreground text-xs phone:text-base">{isValid ? t('staffPanel.profile.nameHint') : t('staffPanel.profile.nameRequired')}</span>
-        </div>
-      )}
-    </div>
-  )
-}
-
-/** 작업 폴더: 직접 지정하거나, 지정 안 하면 홈 폴더에서 어떤 프로젝트 일이든 맡는다 */
-const NO_DOCS: string[] = []
-
-/** 직원 참고 문서. 팀·랩 문서까지 합쳐 프롬프트 합계 상한을 넘으면 빠지는 수를 알려 준다 */
-function StaffRefDocs({ staff }: { staff: Staff }) {
-  const teams = useOffice((s) => s.teams)
-  const labs = useOffice((s) => s.labs)
-  const docs = staff.refDocs ?? NO_DOCS
-  const omitted = useMemo(() => {
-    const team = teams.find((tm) => tm.id === staff.teamId)
-    const myLabs = labs.filter((l) => l.memberIds.includes(staff.id) || l.leadId === staff.id)
-    // 없는 파일은 main이 세션을 열 때 빼므로 여기선 모두 있다고 보고 센다 (최대치 기준 안내)
-    return mergeRefDocs([{ label: '개인', docs }, ...(team ? [{ label: team.name, docs: team.refDocs ?? [] }] : []), ...myLabs.map((l) => ({ label: l.name, docs: l.refDocs ?? [] }))], () => true)
-      .omitted
-  }, [docs, staff.id, staff.teamId, teams, labs])
-  return (
-    <div className="flex flex-col gap-1">
-      <RefDocsEditor target={{ kind: 'staff', id: staff.id }} docs={docs} audience={t('staffPanel.refDocs.audience')} />
-      {omitted > 0 && (
-        <span className="text-status-waiting text-[11px]">
-          {t('staffPanel.refDocs.omitted', { total: REF_DOCS_TOTAL, n: omitted })}
-        </span>
-      )}
-    </div>
-  )
-}
-
-function WorkDir({ staff }: { staff: Staff }) {
-  const handlePick = async () => {
-    const dir = await window.office.pickFolder()
-    if (dir) void window.office.updateStaff(staff.id, { cwd: dir })
-  }
-  return (
-    <div className="flex flex-col gap-1 text-xs">
-      <span className="text-muted-foreground">{t('staffPanel.workDir.title')}</span>
-      {staff.ownCwd ? (
-        <span className="flex min-w-0 flex-col" title={staff.ownCwd}>
-          <span className="truncate text-sm font-medium">{folderName(staff.ownCwd)}</span>
-          <span className="selectable text-muted-foreground truncate font-mono text-[11px]">{shortPath(staff.ownCwd)}</span>
-        </span>
-      ) : (
-        <span>{t('staffPanel.workDir.none')}</span>
-      )}
-      {/* 작업 폴더는 직원이 읽고 쓰는 범위라 PC에서만 바꾼다 (PC가 휴대폰에서 온 값을 버린다) */}
-      {IS_REMOTE_SCREEN ? (
-        <PcOnlyState />
-      ) : (
-        <div className="flex gap-1.5">
-          <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => void handlePick()}>
-            {staff.ownCwd ? t('staffPanel.workDir.change') : t('staffPanel.workDir.pick')}
-          </Button>
-          {staff.ownCwd && (
-            <Button size="sm" variant="ghost" className="h-7 text-xs" onClick={() => void window.office.updateStaff(staff.id, { cwd: '' })}>
-              {t('staffPanel.workDir.clear')}
-            </Button>
-          )}
-        </div>
-      )}
-      <span className="text-muted-foreground text-[11px]">{t('staffPanel.workDir.hint')}</span>
-    </div>
-  )
-}
 
 /**
  * 외부 직원 (ux10 10번): 입력줄 자리에 [사무실로 데려오기] 한 줄만 — 분신에게 맡기기·정식 채용·내보내기는 창(Dialog) 안에서.
