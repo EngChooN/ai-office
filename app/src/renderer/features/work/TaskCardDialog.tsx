@@ -32,6 +32,8 @@ import { useHeld } from '@/lib/motion'
 import { closeWorkCard, openArtifactDetail, openAssign, openManualStep, openRework, openStopTask, openWorkCard, runWork, type CardTab } from './workUi'
 import { RequestList, UnresolvedChip } from '../roomWork/parts'
 import { FaultCard } from '../fault/FaultCard'
+import { DocFileList } from '../doc/DocFiles'
+import { docFilesOf } from '../doc/docView'
 
 const NO_TASKS: Task[] = []
 /** 하위 업무 창은 앞 20건만, 나머지는 '모두 보기' */
@@ -336,6 +338,8 @@ function ReportTab({ task }: { task: Task }) {
           <ArtifactCards artifacts={task.artifacts} onOpen={(a) => openArtifactDetail({ ...a, taskId: task.id, staffId: task.assigneeId ?? undefined })} />
         </Section>
       )}
+      {/* 문서로 받기: 직원이 만든 워드·엑셀·PPT (미리보기·열기·내려받기, 고칠 점은 수정 요청으로) */}
+      <DocFileList files={docFilesOf(task)} sub={task.title} onFix={task.status === 'done' || task.status === 'review' ? () => openRework(task.id) : undefined} />
       {history.length > 0 && (
         <More label={t('wk.card.history')}>
           <ol className="m-0 flex list-none flex-col gap-1 p-0 text-[13px] leading-5 phone:text-base phone:leading-6">

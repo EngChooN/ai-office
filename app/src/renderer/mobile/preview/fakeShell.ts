@@ -318,6 +318,11 @@ if (params.get('fresh') === '1' || params.get('nostaff') === '1') {
 }
 // ?capa=: 직원 둘을 GPT 직원으로 (서비스 연결의 GPT 직원 막기·안내 확인, 백엔드 R4)
 if (params.get('capa')) staff.filter((x) => x.id === 's4' || x.id === 's9').forEach((x) => Object.assign(x, { provider: 'codex' }))
+// ?doc=1: 검토 대기 k5에 직원이 만든 문서 3개 (문서로 받기 화면 확인, 2.0 새 기능) — 미리보기는 impl.docPreview
+if (params.get('doc') === '1') {
+  const f = (id: string, name: string, size: number) => ({ id, name, path: `/Users/me/out/${name}`, mime: '', size })
+  snapshot.tasks = snapshot.tasks.map((x) => (x.id === 'k5' ? { ...x, title: '3분기 매출 정리와 보고 자료', result: '7~9월 판매 내역을 엑셀 표로 정리하고, 그 내용으로 보고서와 발표 자료를 만들었어요.', resultFiles: [f('d1', '3분기-매출-정리.xlsx', 48 * 1024), f('d2', '3분기-매출-보고서.docx', 120 * 1024), f('d3', '3분기-보고-발표.pptx', 2.4 * 1024 * 1024)] } : x))
+}
 // ?fault=A~J: 오큐에이(s7)가 고장으로 멈춤 + 업무 k3를 맡았다 실패 (고장 도우미 화면 확인, 2.0 새 기능). 점검 결과는 아래 impl.faultCheck
 const FAULT_KIND = params.get('fault') as StaffFault['kind'] | null
 if (FAULT_KIND) {
@@ -1008,6 +1013,15 @@ const impl: Record<string, (...args: never[]) => unknown> = {
   skillGrant: () => ({ approvalTicket: 't1' }),
   skillPickZip: () => '/Users/me/Downloads/meeting-report.zip',
   skillApprove: (req: { names: string[] }) => ({ installed: req.names.map((name) => ({ name, originalName: name, scope: 'user', dir: '' })), skipped: [] }),
+  docPreview: async (id: string) => {
+    await new Promise((r) => setTimeout(r, 300))
+    const rows = [['월', '제품', '판매 수', '매출(원)', '지난해 대비'], ['7월', '기본 요금제', '1,240', '37,200,000', '+12%'], ['7월', '팀 요금제', '318', '47,700,000', '+21%'], ['8월', '기본 요금제', '1,302', '39,060,000', '+15%'], ['8월', '팀 요금제', '355', '53,250,000', '+24%'], ['9월', '기본 요금제', '1,416', '42,480,000', '+18%'], ['합계', '', '5,107', '398,390,000', '+18%']]
+    const table = `<table><tbody>${rows.map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table>`
+    if (id === 'd1') return { ok: true, kind: 'xlsx', truncated: false, html: `<div class="doc-preview doc-xlsx"><ul class="sheets"><li class="active">매출 정리</li><li>제품별</li><li>메모</li></ul>${table}</div>` }
+    if (id === 'd2') return { ok: true, kind: 'docx', truncated: true, html: '<div class="doc-preview doc-docx"><h1>3분기 매출 보고서</h1><p>3분기 매출은 3억 9,839만 원으로 지난해보다 18% 늘었어요.</p><h2>요약</h2><ul><li>팀 요금제가 가장 많이 늘었어요(+24%).</li><li>기업 요금제는 비슷해요.</li></ul></div>' }
+    return { ok: false, reason: 'encrypted' }
+  },
+  docSave: () => '/Users/me/Downloads/3분기-매출-정리.xlsx',
   // 고장 도우미 (?fault=) — A는 로그인 실패, G는 쉬는 김버전이 브라우저를 잡음, C는 인터넷 없음
   faultCheck: async () => {
     await new Promise((r) => setTimeout(r, 400))

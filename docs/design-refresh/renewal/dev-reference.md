@@ -1460,3 +1460,9 @@ nearestRecordDay(dateMs: number, direction?: 'before' | 'after'): Promise<number
   - GPT 직원(백엔드 R4 `41f271d3` `gptExcludedStaff`): 쓰기 서비스에서 '항상 물어보기'가 켜져 있으면 고른 직원 목록의 GPT 직원 칩을 막고 'GPT · 쓸 수 없음' + 이유 한 줄. 켜는 순간 이미 고른 GPT 직원은 빼고 '뺐어요, 다시 넣으려면 물어보기를 꺼 주세요' 알림. '전체 직원'이면 'GPT 직원({이름})은 받지 않아요' 안내. 카드에는 서버가 준 `gptExcludedStaff` 이름으로 안내, 연결 성공 알림에도 덧붙임. 직원용 `service.revoked.notice`는 화면에 안 씀.
   - 미리보기 `capa=skill|service`. 폰 틀 미리보기는 PC 전용 부분이 숨어서, 캡처는 `__OFFICE_SHELL__`만 desktop으로 바꾼 임시 빌드(저장소 밖)로 함.
   - 같은 이름 도구(백엔드 R5 `9cd846af`·R6 `1321c763`·`c182d894` `manualToolBlocked`): 앱에 직접 추가했거나 Claude·Codex 설정·플러그인에서 불러온 같은 이름 도구가 있고 서비스 연결 기록이 없으면 막혀 있음 → 카드(빨간 테두리)와 자세히 화면에 '같은 이름의 ○○ 도구가 이미 있어요. 지금은 쓸 수 없으니 서비스 연결로 바꿔 주세요' + 버튼 [서비스 연결로 바꾸기]. state가 '연결 안 됨'이어도 같이 보이게 함. 미리보기(Linear)에서 키를 넣어 연결하면 안내가 사라지는 것 확인.
+- **④ 문서로 받기**: `features/doc/DocFiles.tsx`(`DocFileList` 파일 줄 + `DocViewer` 미리보기 창, 상태는 같은 파일의 작은 zustand), 계산 `docView.ts`(`docFilesOf` = `Task.resultFiles`(강백엔 `50265df7` report_file) + `task.attachments` 중 docx·xlsx·pptx, 크기 표기, iframe 문서), 글자 `dict/docUi.ts` + 백엔드 `doc.*`.
+  - 자리: 업무 카드 '보고' 탭(문서 N개를 만들었어요 + 줄마다 [미리보기][열기][내려받기], 완료·검토 단계면 '이 파일 수정 요청' → 기존 다시 요청 창), 오늘의 업무 검토 상세 파일 칸(문서는 줄로, 나머지 첨부는 그대로).
+  - 미리보기: `docPreview(id)`의 정적 html을 `<iframe sandbox="">`(스크립트·같은 출처 없음) + 문서 안 CSP `default-src 'none'; style-src 'unsafe-inline'`로만 그림. 밝은·어두운 화면 색, 엑셀 시트 목록 알약·표, PPT 슬라이드 상자. 여러 문서면 위 탭으로 옮김. 실패 사유(암호·너무 큼·깨짐·없음)는 `doc.fail.*`, 잘렸으면 '앞부분만'.
+  - 열기 = PC `openAttachment`(기본 프로그램), 내려받기 = PC `docSave`(저장 창 → '저장했어요'+경로) / 폰 `openAttachment`(기기에 내려받기). 폰엔 [열기] 없음 + '문서 앱으로 열 수 있어요' 안내.
+  - 미리보기 옵션 `doc=1`(k5에 문서 3개, pptx는 암호 오류 예시).
+  - 남은 것: 보고·결과물 갤러리 카드의 문서 꼬리표(기획서 §4.4 첫 줄)는 아직 — 갤러리 항목(`GalleryEntry`)에 문서 파일이 들어오지 않아 백엔드가 `resultFiles`를 갤러리에 넣어야 함. 실제 직원이 report_file로 올리는 것과 폰 웹뷰에서 srcdoc iframe이 CSP(frame-src)에 막히지 않는지는 확인 못 함.

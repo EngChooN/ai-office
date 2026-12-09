@@ -1,0 +1,212 @@
+// 문서로 받기 (대표 결정 A안, 시안 f4a): 업무 카드 파일 줄 — 종류 아이콘·이름·크기 + [미리보기] [열기] [내려받기], 그리고 앱 안 미리보기 창.
+// 미리보기는 백엔드 docPreview가 만든 정적 html을 스크립트 없는 샌드박스 iframe에만 그린다(간단 보기 — 정확한 모양은 [열기]).
+// 열기 = PC 기본 프로그램(openAttachment), 내려받기 = PC 저장 창(docSave) / 폰은 기기에 내려받기(openAttachment). 폰에는 [열기]가 없다
+import { useEffect, useState } from 'react'
+import { create } from 'zustand'
+import { CheckIcon, DownloadIcon, ExternalLinkIcon, EyeIcon, InfoIcon, LoaderIcon, RotateCcwIcon } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { useHeld } from '@/lib/motion'
+import { showToast } from '@/lib/toast'
+import { cn } from '@/lib/utils'
+import { IS_REMOTE_SCREEN } from '@/shell'
+import { t, tx } from '@shared/i18n'
+import { DOC_FAIL_KEY, DOC_LABEL_KEY, type DocArtifact, type DocKind } from '@shared/docKinds'
+import type { Attachment } from '@shared/types'
+import { WorkDialog } from '../work/WorkDialog'
+import { previewDocument, sizeLabel } from './docView'
+
+type DocFile = DocArtifact<Attachment>
+type Preview = Awaited<ReturnType<typeof window.office.docPreview>>
+
+const KIND_STYLE: Record<DocKind, { color: string; letter: string }> = {
+  docx: { color: '#2B62C8', letter: 'W' },
+  xlsx: { color: '#1E7B46', letter: 'X' },
+  pptx: { color: '#C9502A', letter: 'P' },
+}
+
+/** 문서 종류 아이콘 (흰 글자라 밝은·어두운 화면 같은 색) */
+export function DocIcon({ kind, size = 44 }: { kind: DocKind; size?: number }) {
+  const k = KIND_STYLE[kind]
+  return (
+    <span aria-hidden className="relative grid shrink-0 place-items-center font-extrabold text-white" style={{ width: size, height: Math.round(size * 1.18), borderRadius: Math.round(size / 5), background: k.color, fontSize: Math.round(size * 0.42) }}>
+      {k.letter}
+    </span>
+  )
+}
+
+const kindName = (f: DocFile) => tx(DOC_LABEL_KEY[f.docKind], f.docKind)
+
+// ── 미리보기 창 상태 ──
+interface DocViewerUi {
+  open: { files: DocFile[]; index: number; sub?: string; nonce: number } | null
+}
+const useDocViewer = create<DocViewerUi>(() => ({ open: null }))
+export const openDocViewer = (files: DocFile[], index: number, sub?: string) => useDocViewer.setState((s) => ({ open: { files, index, sub, nonce: (s.open?.nonce ?? 0) + 1 } }))
+const closeDocViewer = () => useDocViewer.setState({ open: null })
+
+async function openFile(f: DocFile) {
+  try {
+    await window.office.openAttachment(f.id)
+  } catch {
+    showToast({ kind: 'err', title: t('docUi.openFail') })
+  }
+}
+async function downloadFile(f: DocFile) {
+  try {
+    if (IS_REMOTE_SCREEN) return await window.office.openAttachment(f.id)
+    const saved = await window.office.docSave(f.id)
+    if (saved) showToast({ kind: 'ok', title: t('docUi.saved'), desc: saved })
+  } catch (e) {
+    showToast({ kind: 'err', title: e instanceof Error ? e.message.replace(/^Error invoking remote method '[^']+': (Error: )?/, '') : t('docUi.openFail') })
+  }
+}
+
+/** 업무 카드·검토 상세의 문서 파일 줄. onFix가 있으면 맨 아래 '이 파일 수정 요청' */
+export function DocFileList({ files, sub, onFix, className }: { files: DocFile[]; sub?: string; onFix?: () => void; className?: string }) {
+  if (files.length === 0) return null
+  return (
+    <section className={cn('flex min-w-0 flex-col gap-3', className)} aria-label={t('docUi.made', { n: files.length })}>
+      <span className="flex items-center gap-2 text-sm font-semibold phone:text-base">
+        <span aria-hidden className="grid size-5 place-items-center rounded-full bg-(--ok-bg) text-(--ok)">
+          <CheckIcon className="size-3.5" strokeWidth={3} />
+        </span>
+        {t('docUi.made', { n: files.length })}
+      </span>
+      <div className="flex flex-col gap-2">
+        {files.map((f, i) => (
+          <div key={f.id} className="flex min-w-0 flex-wrap items-center gap-3 rounded-(--r-card) bg-(--surface) p-3 shadow-(--shadow-card) phone:p-3">
+            <DocIcon kind={f.docKind} size={36} />
+            <span className="flex min-w-0 flex-1 basis-40 flex-col">
+              <b className="text-sm leading-5 font-semibold [overflow-wrap:anywhere] phone:text-base">{f.name}</b>
+              <span className="text-muted-foreground text-[13px] phone:text-[15px]">{[kindName(f), sizeLabel(f.size)].filter(Boolean).join(' · ')}</span>
+            </span>
+            <span className="flex flex-wrap gap-2 phone:w-full">
+              <Button size="sm" variant="secondary" className="text-primary phone:h-11 phone:flex-1" onClick={() => openDocViewer(files, i, sub)}>
+                <EyeIcon />
+                {t('docUi.preview')}
+              </Button>
+              {!IS_REMOTE_SCREEN && (
+                <Button size="sm" variant="secondary" onClick={() => void openFile(f)}>
+                  <ExternalLinkIcon />
+                  {t('docUi.open')}
+                </Button>
+              )}
+              <Button size="sm" variant="secondary" className="phone:h-11 phone:flex-1" onClick={() => void downloadFile(f)}>
+                <DownloadIcon />
+                {t('docUi.download')}
+              </Button>
+            </span>
+          </div>
+        ))}
+      </div>
+      <span className="text-muted-foreground flex items-start gap-1.5 text-[13px] phone:text-[15px]">
+        <InfoIcon className="mt-0.5 size-4 shrink-0" />
+        {t(IS_REMOTE_SCREEN ? 'docUi.phoneNote' : 'docUi.openNote')}
+      </span>
+      {onFix && (
+        <div className="flex flex-wrap items-center gap-2 rounded-(--r-in) bg-(--fill) px-4 py-2">
+          <RotateCcwIcon className="size-4 shrink-0" />
+          <span className="min-w-0 flex-1 text-sm phone:text-base">{t('docUi.fixRequest')}</span>
+          <Button size="sm" variant="ghost" className="text-primary" onClick={onFix}>
+            {t('docUi.fixButton')}
+          </Button>
+        </div>
+      )}
+    </section>
+  )
+}
+
+/** 앱 안 간단 미리보기 창 (App에 한 번) — 파일 탭으로 같은 업무의 다른 문서로 옮겨 간다 */
+export function DocViewer() {
+  const { held, isOpen } = useHeld(useDocViewer((s) => s.open))
+  const [index, setIndex] = useState(0)
+  const [preview, setPreview] = useState<Preview | null>(null)
+  const [isFailed, setIsFailed] = useState(false)
+  useEffect(() => {
+    if (held) setIndex(held.index)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [held?.nonce])
+  const file = held?.files[index]
+  useEffect(() => {
+    if (!file) return
+    let isLive = true
+    setPreview(null)
+    setIsFailed(false)
+    window.office.docPreview(file.id).then(
+      (r) => isLive && setPreview(r),
+      () => isLive && setIsFailed(true),
+    )
+    return () => {
+      isLive = false
+    }
+  }, [file?.id])
+  if (!held || !file) return null
+  const isDark = document.documentElement.dataset.mode === 'dark'
+  return (
+    <WorkDialog
+      open={isOpen}
+      onOpenChange={(o) => !o && closeDocViewer()}
+      size="viewer"
+      title={
+        <span className="flex min-w-0 items-center gap-3">
+          <DocIcon kind={file.docKind} size={36} />
+          <span className="min-w-0 [overflow-wrap:anywhere]">{file.name}</span>
+        </span>
+      }
+      desc={[kindName(file), sizeLabel(file.size), held.sub].filter(Boolean).join(' · ')}
+      head={
+        held.files.length > 1 && (
+          <div role="tablist" aria-label={t('docUi.preview')} className="-mr-14 -ml-6 flex gap-2 overflow-x-auto pr-14 pb-1 pl-6 [scrollbar-width:none] phone:-ml-4 phone:pl-4">
+            {held.files.map((f, i) => (
+              <button
+                key={f.id}
+                type="button"
+                role="tab"
+                aria-selected={i === index}
+                onClick={() => setIndex(i)}
+                className={cn('focus-ring inline-flex min-h-9 shrink-0 items-center gap-2 rounded-full px-3 text-[13px] font-semibold phone:min-h-11 phone:text-[15px]', i === index ? 'bg-foreground text-white dark:bg-(--sel) dark:text-foreground' : 'bg-(--fill) hover:bg-(--fill-hover)')}
+              >
+                <DocIcon kind={f.docKind} size={16} />
+                {f.name}
+              </button>
+            ))}
+          </div>
+        )
+      }
+      bodyClassName="h-full min-h-0"
+      actions={
+        <>
+          {!IS_REMOTE_SCREEN && (
+            <Button variant="secondary" onClick={() => void openFile(file)}>
+              <ExternalLinkIcon />
+              {t('docUi.open')}
+            </Button>
+          )}
+          <Button onClick={() => void downloadFile(file)}>
+            <DownloadIcon />
+            {t('docUi.download')}
+          </Button>
+        </>
+      }
+    >
+      <p className="text-muted-foreground m-0 flex items-start gap-1.5 rounded-(--r-in) bg-(--fill) px-3 py-2 text-[13px] phone:text-[15px]">
+        <InfoIcon className="mt-0.5 size-4 shrink-0" />
+        {t('doc.notice')}
+        {preview?.ok && preview.truncated && ` ${t('doc.truncated')}`}
+      </p>
+      {isFailed || (preview && !preview.ok) ? (
+        <p role="alert" className="m-0 rounded-(--r-in) bg-(--err-bg) p-4 text-sm font-semibold text-(--err) phone:text-base">
+          {preview && !preview.ok ? tx(DOC_FAIL_KEY[preview.reason], t('doc.fail.broken')) : t('doc.fail.broken')}
+        </p>
+      ) : !preview ? (
+        <p className="text-muted-foreground m-0 flex items-center gap-2 p-4 text-sm phone:text-base">
+          <LoaderIcon className="size-4 animate-spin" />
+          {t('docUi.loading')}
+        </p>
+      ) : (
+        // 스크립트·같은 출처 없이 가둔다 (sandbox 빈 값) — 문서 안 매크로·링크는 동작하지 않는다
+        <iframe sandbox="" srcDoc={previewDocument(preview.html, isDark)} title={file.name} className="min-h-[60vh] w-full flex-1 rounded-(--r-in) border-0 shadow-(--shadow-card)" />
+      )}
+    </WorkDialog>
+  )
+}

@@ -33,6 +33,8 @@ import { openResult } from '@/features/results/useResults'
 import { doingOf } from '../chatRoomHooks'
 import { ErrorDetail } from '../ErrorDetail'
 import { FaultCard } from '../fault/FaultCard'
+import { DocFileList } from '../doc/DocFiles'
+import { docFilesOf } from '../doc/docView'
 
 // 회의 결정 상자는 회의 화면 것을 그대로 쓰되, 첫 화면(오늘의 업무)이 회의 화면 묶음을 함께 받지 않게 열 때 불러온다
 const DecisionBox = lazy(() => import('../MeetingPage').then((m) => ({ default: m.DecisionBox })))
@@ -951,11 +953,14 @@ function DecisionDetail(p: DetailProps & { meeting: Meeting; decision: MeetingDe
 /** 첨부·결과물 칸: 직원이 올린 아티팩트(열기) + 지시에 붙인 파일 */
 function TaskFiles({ task }: { task: Task }) {
   const arts = task.artifacts ?? []
-  const files = task.attachments ?? []
-  if (!arts.length && !files.length) return null
+  // 워드·엑셀·PPT는 문서 줄(미리보기·열기·내려받기)로, 나머지 첨부는 그대로
+  const docs = docFilesOf(task)
+  const files = (task.attachments ?? []).filter((a) => !docs.some((d) => d.id === a.id))
+  if (!arts.length && !files.length && !docs.length) return null
   return (
-    <DSec title={t('pending.files', { n: arts.length + files.length })}>
+    <DSec title={t('pending.files', { n: arts.length + files.length + docs.length })}>
       <div className="flex flex-col gap-2">
+        <DocFileList files={docs} sub={task.title} />
         {arts.map((x) => (
           <FileLine
             key={x.id}

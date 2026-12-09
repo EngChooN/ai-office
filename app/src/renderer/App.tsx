@@ -39,6 +39,7 @@ import { pruneDrafts } from '@/lib/drafts'
 import { keyName } from '@/lib/keyName'
 import { t } from '@shared/i18n'
 import { CapabilityDialog } from '@/features/capability/CapabilityDialog'
+import { DocViewer } from '@/features/doc/DocFiles'
 
 export default function App() {
   useEffect(() => connectOffice(), [])
@@ -118,6 +119,8 @@ function AppBody() {
       <ExampleFillDialog />
       {/* 직원 능력 추가 — 업무 방법 가져오기·서비스 연결 (매뉴얼실 머리·직원 능력 칸·고장 도우미) */}
       <CapabilityDialog />
+      {/* 문서로 받기 — 워드·엑셀·PPT 앱 안 간단 미리보기 */}
+      <DocViewer />
       {/* 업무 카드·지우기 확인·결과물 상세 등 업무 창 (어디서든 openWorkCard 등으로 연다) */}
       <WorkDialogs />
       <ImageViewerHost />

@@ -1,0 +1,35 @@
+// 문서로 받기 화면 계산 (renderer/features/doc/docView.ts) — pnpm test
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { DICT } from '../src/shared/i18n/dict/index.ts'
+import { docFilesOf, previewDocument, sizeLabel } from '../src/renderer/features/doc/docView.ts'
+
+const att = (id: string, name: string, extra = {}) => ({ id, name, path: `/a/${id}`, mime: '', size: 1000, ...extra })
+
+test('업무의 문서: 결과 파일 + 첨부 중 워드·엑셀·PPT만, 같은 파일은 한 번, html 결과물은 뺀다', () => {
+  const r = att('r1', '보고서.docx')
+  const files = docFilesOf({ resultFiles: [r, att('r2', '표.XLSX')], attachments: [r, att('a1', '사진.png'), att('a2', '옛.doc'), att('a3', '발표.pptx'), att('a4', 'x.docx', { artifact: { id: 'z' } })] } as never)
+  assert.deepEqual(files.map((f) => [f.id, f.docKind]), [['r1', 'docx'], ['r2', 'xlsx'], ['a3', 'pptx']])
+  assert.deepEqual(docFilesOf({ attachments: undefined }), [])
+})
+
+test('크기 표기', () => {
+  assert.equal(sizeLabel(48 * 1024), '48KB')
+  assert.equal(sizeLabel(300), '1KB')
+  assert.equal(sizeLabel(2.4 * 1024 * 1024), '2.4MB')
+  assert.equal(sizeLabel(25 * 1024 * 1024), '25MB')
+  assert.equal(sizeLabel(undefined), '')
+})
+
+test('미리보기 문서: 스크립트를 막는 CSP, 받은 html은 본문에 그대로, 어두운 화면 색', () => {
+  const doc = previewDocument('<div class="doc-preview doc-xlsx"><table></table></div>', true)
+  assert.match(doc, /default-src 'none'; style-src 'unsafe-inline'/)
+  assert.ok(!/<script/i.test(doc))
+  assert.ok(doc.includes('<body><div class="doc-preview doc-xlsx">'))
+  assert.match(doc, /color-scheme:dark/)
+  assert.match(previewDocument('', false), /color-scheme:light/)
+})
+
+test('문서 화면 글자 4개 언어', () => {
+  for (const k of ['made', 'preview', 'open', 'download', 'openNote', 'phoneNote', 'saved', 'openFail', 'loading', 'fixRequest', 'fixButton']) assert.ok((DICT as Record<string, unknown>)[`docUi.${k}`], k)
+})
