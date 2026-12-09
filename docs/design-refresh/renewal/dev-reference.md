@@ -1239,3 +1239,4 @@ nearestRecordDay(dateMs: number, direction?: 'before' | 'after'): Promise<number
 - 고침: 보는 방향 ↖·↗(r1·r2)일 때만 `SEAT_ALONG_FRONT = 0.625` — 의자·앉은 직원이 키보드 바로 앞. r0·r3은 그대로. 그리기만 옮기고 칸·길·자리 배정은 그대로.
 - 값 고르기: 앱 배치 식을 그대로 옮긴 합성 도구 `tools/redraw/seat73_compose.py`로 0.125/0.375/0.625/칸 붙이기 비교(`back73/seat-variants.png`) → 0.625. 12종 모두 r1·r2에서 의자가 모니터 앞(`back73/all12-rotated-after.png`). 미리보기 5299 실제 화면 전후(`back73/app-before-after.png`, `tools/redraw/rot73.mjs`).
 - 같이 고침: 71·72절 뒷모습 81장이 앱 폴더에만 있고 디자인 원본(`office-renewal/assets/furniture*`)에 없어 `officeSprite.test`(뒷모습 원본 검사) 1건 실패 → 앱 그림을 원본에 복사(덮어쓴 것 없음), `sync:office-art` 뒤 앱 폴더 변경 없음, 테스트 실패 0.
+- 남은 점(12-09 대표 결정): r1·r2에서 의자 등받이가 앉은 직원 앞에 와 직원이 가려 보임 → **그대로 둠**(뒤에서 보는 방향이라 자연스러움).
