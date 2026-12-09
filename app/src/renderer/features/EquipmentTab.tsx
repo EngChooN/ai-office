@@ -221,8 +221,8 @@ export function EquipmentTab({ staff, top }: { staff: Staff; top?: ReactNode }) 
   const rulesChanged = ruleChanges + (eq.browserAuto !== staff.equipment.browserAuto ? 1 : 0) + (eq.lightModelOff !== staff.equipment.lightModelOff ? 1 : 0) + (eq.shellNetwork !== staff.equipment.shellNetwork ? 1 : 0)
 
   return (
-    <section data-split-rest className="flex min-h-0 flex-1 flex-col overflow-y-auto text-sm">
-      <div className="flex flex-col gap-4 p-4">
+    <section data-split-rest className="flex min-h-0 flex-1 flex-col overflow-y-auto pt-4 text-sm">
+      <div className="flex flex-col gap-4 px-4 pb-4">
         {top}
 
         <div className="flex flex-wrap items-start justify-between gap-2">

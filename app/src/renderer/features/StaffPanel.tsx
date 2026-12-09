@@ -125,14 +125,28 @@ const firstInfoSection = (staff: Staff) => INFO_SECTIONS.find((k) => !infoBlocke
 /**
  * 정보 탭: 소개 · 바뀐 파일 · 도구를 위쪽 칸 막대로 고른다 (12-09 대표 — 접이식 목록 대신 탭). 고른 묶음이 남은 높이를 채워 그 안에서 스크롤한다.
  * 이 직원이 못 쓰는 묶음은 칸을 흐리게 + 막대 아래 이유 한 줄. 위 탭 줄(떨어진 알약)과 구분되게 유리 막대(track)로, 줄을 꽉 채우지 않고 글자만큼 (12-09 대표 — 결재 탭 막대 크기)
+ * 막대 줄은 띠(선·판) 없이 내용 위에 떠 있고, 내리면 내용이 막대 밑으로 흐리게 지나간다 — 페이지 머리와 같은 .head-blur (12-09 대표 '메인화면처럼 블러로').
+ * 묶음 스크롤 칸(data-split-rest)의 위 여백을 막대 높이(--info-head)만큼 늘려 처음엔 가리지 않는다
  */
 function InfoTab({ staff, open, onOpen, children }: { staff: Staff; open: StaffInfoSection | null; onOpen: (section: StaffInfoSection | null) => void; children: (section: StaffInfoSection) => ReactNode }) {
   const baseId = useId()
   const current = open && !infoBlockedReason(open, staff) ? open : firstInfoSection(staff)
   const reason = INFO_SECTIONS.map((k) => infoBlockedReason(k, staff)).find(Boolean)
+  const rootRef = useRef<HTMLDivElement>(null)
+  const headRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const root = rootRef.current
+    const head = headRef.current
+    if (!root || !head) return
+    const sync = () => root.style.setProperty('--info-head', `${head.offsetHeight}px`)
+    sync()
+    const ro = new ResizeObserver(sync)
+    ro.observe(head)
+    return () => ro.disconnect()
+  }, [])
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
-      <div className="flex min-w-0 shrink-0 flex-col gap-1.5 border-b px-4 py-2 phone:px-3">
+    <div ref={rootRef} className="relative flex min-h-0 flex-1 flex-col">
+      <div ref={headRef} className="head-blur absolute inset-x-0 top-0 z-10 flex min-w-0 flex-col gap-1.5 px-4 py-2 phone:px-3">
         <Segmented
           role="tablist"
           aria-label={t('staffPanel.tab.info')}
@@ -144,7 +158,7 @@ function InfoTab({ staff, open, onOpen, children }: { staff: Staff; open: StaffI
         {reason && <span className="text-muted-foreground text-xs leading-[18px] phone:text-sm phone:leading-5">{t(reason)}</span>}
       </div>
       {current && (
-        <div id={`${baseId}-${current}`} role="tabpanel" className="flex min-h-0 flex-1 flex-col">
+        <div id={`${baseId}-${current}`} role="tabpanel" className="flex min-h-0 flex-1 flex-col [&>[data-split-rest]]:pt-[calc(var(--info-head,0px)+1rem)]">
           {children(current)}
         </div>
       )}
