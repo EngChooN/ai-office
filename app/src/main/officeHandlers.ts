@@ -160,6 +160,7 @@ export function createOfficeHandlers(office: Office, remoteApi: () => RemoteServ
     reworkTask: (taskId: string, feedback: string) => office.reworkTask(String(taskId ?? ''), String(feedback ?? '')),
     moveTaskRequest: (chatId: number, target: string, kind?: 'add' | 'change') => office.moveTaskRequest(Number(chatId), String(target ?? ''), kind),
     resumePlan: (taskId: string) => office.resumePlan(taskId),
+    prioritizePlan: (taskId: string, isFirst: boolean) => office.prioritizePlan(String(taskId ?? ''), Boolean(isFirst)),
     quitPlan: (taskId: string) => office.quitPlan(taskId),
     quitTask: (taskId: string) => office.quitTask(taskId),
     quitTasks: (taskIds: string[]) => office.quitTasks(taskIds),

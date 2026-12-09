@@ -111,6 +111,7 @@ export const OFFICE_METHODS = [
   'reworkTask',
   'moveTaskRequest',
   'resumePlan',
+  'prioritizePlan',
   'quitPlan',
   'quitTask',
   'quitTasks',

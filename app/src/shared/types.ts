@@ -660,6 +660,8 @@ export interface TaskRequest {
   note?: string
   /** 리더가 마지막으로 체크한 시각 */
   checkedAt?: number
+  /** 분류 대기: 일하는 중 온 말이라 리더가 classify_request로 추가·수정/새 일을 가르기 전 (76절) */
+  isUnsorted?: boolean
 }
 
 /** 카드 기록 한 줄에 붙는 까닭 — assigneeLeft: 담당자가 퇴사해 할 일로 돌아옴 (officeMsg.taskAssigneeLeft) */
@@ -729,6 +731,14 @@ export interface TaskPlan {
   overview?: PlanOverview
   /** 대표가 '이 방의 업무' [그만두기]로 닫은 시각 — 남은 하위 업무는 진행하지 않고 닫았다 */
   quitAt?: number
+  /** 단계가 끝나 리더가 결과를 검토하는 중인 다음 하위 카드 — 리더 턴이 끝나면 그 카드를 맡긴다 (76절, 앱이 몰래 넘기지 않음) */
+  handoffFor?: string
+  /** 리더가 검토하고 넘긴(또는 승인으로 바로 시작한) 하위 카드 */
+  handedOffIds?: string[]
+  /** 이미 승인된 기획을 리더가 고쳐 다시 올렸다 — 승인 전까지 아직 시작 안 한 단계는 멈춘다 */
+  isRevision?: boolean
+  /** 대표가 결재 카드에서 '이 일 먼저'를 골랐다 — 담당이 바쁘면 그 사람 대기열 맨 앞에 선다 */
+  isFirst?: boolean
 }
 
 export interface PlanOverview {
@@ -975,7 +985,7 @@ export interface ChatMessage {
   /** 업무 연습(튜토리얼) 단체방 글 — 연습 회사를 정리하면 함께 지운다 */
   isPractice?: boolean
   /** 내가 보낸 말이 업무 요청 목록에 붙은 곳 — 말풍선 아래 "'업무'에 추가 요청으로 기록했어요 · 바꾸기" (kind 'initial' = 새 업무로 뗌) */
-  linkedTask?: { taskId: string; requestId: string; kind: TaskRequestKind }
+  linkedTask?: { taskId: string; requestId: string; kind: TaskRequestKind; isUnsorted?: boolean }
 }
 
 /** 한 업무 카드 안에서는 착수(start) 1건 → 중간(step) n건 → 완료(final) 1건 순서 (대표 결정 12-06) */
@@ -1671,6 +1681,8 @@ export interface OfficeApi {
   moveTaskRequest(chatId: number, target: string, kind?: 'add' | 'change'): Promise<ChatMessage | null>
   /** 멈춘 기획을 다시 진행한다 */
   resumePlan(taskId: string): Promise<void>
+  /** 결재 카드 '이 일 먼저': 이 기획의 단계가 담당 대기열 맨 앞에 선다 (하던 일은 끝까지). 끝난·없는 기획이면 false */
+  prioritizePlan(taskId: string, isFirst: boolean): Promise<boolean>
   /** 승인된 기획을 그만둔다: 진행 중인 일을 멈추고 남은 하위 업무와 기획을 닫는다 (대화 기록·결과물은 남는다) */
   quitPlan(taskId: string): Promise<void>
   /** 업무 카드 하나를 그만둔다 (진행 중이면 멈추고 '그만둠'으로 닫음, 승인된 기획은 quitPlan과 같음). 하위 카드·완료·없는 카드면 false */

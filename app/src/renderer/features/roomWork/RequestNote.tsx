@@ -87,7 +87,9 @@ export function RequestNote({ message: m }: { message: ChatMessage }) {
     setIsOpen(next)
   }
 
-  const [before, after] = t(NOTE_KEY[linked.kind], { title: SLOT }).split(SLOT)
+  // 분류 대기: 리더가 추가·수정/새 일을 가르기 전 (76절) — 대표가 [바꾸기]로 직접 골라도 된다
+  const isUnsorted = Boolean(linked.isUnsorted) && linked.kind !== 'initial'
+  const [before, after] = t(isUnsorted ? 'rh.note.unsorted' : NOTE_KEY[linked.kind], { title: SLOT }).split(SLOT)
   const titleButton = (
     <button type="button" onClick={() => openWorkCard(linked.taskId)} className="text-foreground decoration-border hover:decoration-foreground relative font-semibold underline underline-offset-[3px] hit-44" aria-label={t('rh.note.openTask', { title })}>
       {title}
@@ -97,7 +99,7 @@ export function RequestNote({ message: m }: { message: ChatMessage }) {
   return (
     <div className="text-muted-foreground flex max-w-full min-w-0 flex-wrap items-center justify-end gap-x-1 text-right text-xs leading-[18px] max-md:text-[13px] max-md:leading-5">
       <span aria-hidden className="font-bold">
-        {MARK[linked.kind]}
+        {isUnsorted ? '…' : MARK[linked.kind]}
       </span>
       <span className="min-w-0 [overflow-wrap:anywhere]">
         {before}

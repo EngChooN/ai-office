@@ -137,10 +137,13 @@ test('[멈추기] → [이어서 진행]: 기획 전체가 멈췄다가 멈춘 �
 })
 
 test('[멈추기] → [그만두기]: 남은 하위 업무와 기획이 닫히고(그만둠 표시) 끝난 하위 보고는 남는다, 멈춘 직원의 턴이 늦게 끝나도 다시 열리지 않는다', async () => {
-  const { a, b, parentId, c1, c2 } = await runningPlan()
+  const { lead, a, b, parentId, c1, c2 } = await runningPlan()
   rt(a).sdk({ type: 'result', subtype: 'success', is_error: false, result: '서류 전달 결과', num_turns: 1, total_cost_usd: 0, modelUsage: {} })
   await settle()
   assert.equal(task(c1).status, 'review', '첫 하위는 보고하고 검토로')
+  // 단계가 끝나면 리더가 검토하고 넘긴다 (76절)
+  rt(lead).sdk({ type: 'result', subtype: 'success', is_error: false, result: '검토했어요', num_turns: 1, total_cost_usd: 0, modelUsage: {} })
+  await settle()
   assert.equal(task(c2).status, 'doing', '다음 차례가 진행 중')
   office.stopTask(parentId)
   await settle()

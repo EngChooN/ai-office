@@ -333,11 +333,16 @@ test('기획안: 올리고 끝낸 첫 답이 착수 보고 → 하위 3단계 �
   await settle()
   assert.equal(office.reviewPlan(id, true, ''), true)
   await settle()
-  for (const x of [b, c, b]) {
+  for (const [i, x] of [b, c, b].entries()) {
     rt(x).init()
     await flush()
     rt(x).result('단계 끝')
     await settle()
+    // 단계가 끝나면 리더가 검토하고 다음 담당에게 넘긴다 (76절) — 마지막 단계 뒤엔 취합
+    if (i < 2) {
+      rt(a).result('검토했어요')
+      await settle()
+    }
   }
   const children = card(id)!.plan!.childIds!
   const childFlow = children.flatMap((cid) => flow(cid))

@@ -128,10 +128,11 @@ import { findSameNameTeam } from '../shared/teamName'
 import { addUnread, clearUnread, unreadOf, type UnreadReports } from '../shared/unreadReports'
 import { planBoardCleanup, selectDoneToDelete, type BoardCleanupPlan, type DeleteTasksCond } from '../shared/boardCleanup'
 import { APP_ASK_PREFIX, OneShotAllow, isPersistable, restoredInstruction, splitRestorable, toPending, toRestoredApproval, withPending, withoutPending, type PendingApproval } from './pendingApprovals.ts'
+import { approvedHandoffs, enqueue, handedOff, moveToFront, planStepOf, reusedChildren } from '../shared/planHandoff'
 import { chatReviewsToSettle, closedPlan, finishedStatusOf, isRunningPlan, orphanTasksOnStart, plansToAdvanceOnStart, shouldReopenForAnswer, tasksToReturnToTodo } from '../shared/taskResume'
 import { isQuitTask } from '../shared/taskQuit'
 import { taskEndedAt } from '../shared/roomWork'
-import { initialRequestOf, makeRequest, normalizeRequests, REOPEN_MS, topTaskId, unresolvedCountOf } from '../shared/taskRequests'
+import { initialRequestOf, makeRequest, normalizeRequests, REOPEN_MS, sortedRequest, topTaskId, unresolvedCountOf } from '../shared/taskRequests'
 import { remoteSafeEquipment } from '../shared/staffPack'
 import * as shopGrid from './shopGrid'
 import { MAX_FLOORS, meetingRoomOf } from '../shared/officeLevel'
@@ -2194,6 +2195,8 @@ export class Office extends EventEmitter<{
         this.instruct(reportTo, t('staff.msg.memberReport', { name: s.name, role: s.role, text: leaderText }), { kind: 'user', room: o.room, ...(resumeCtx ? { help: resumeCtx } : {}), ...(o.isAutonomous ? { isAutonomous: true } : {}), ...delegateParentRef(o) })
       }
     }
+    // 리더가 단계 검토를 마쳤다 — 다음 담당에게 넘긴다 (이 턴의 답이 검토 메모로 다음 담당에게 간다. 실패한 턴이어도 기획이 멈추지 않게 넘긴다)
+    for (const o of origins) if (o.kind === 'task' && this.tasks.get(o.taskId)?.plan?.handoffFor) this.handOff(o.taskId, isError ? '' : summary)
     if (isError) {
       this.failDelegations(staffId, origins, 'error', summary)
       this.notifyHelpFailed(staffId, origins, 'error')
@@ -3644,6 +3647,8 @@ export class Office extends EventEmitter<{
             const isOwnItem = (a: string) => ownItems.some((it) => it === a.trim() || it.includes(a.trim()) || a.includes(it))
             const absorbed = matchAbsorbed((absorbs ?? []).filter((a) => !isOwnItem(a)), [...this.tasks.values()], task.id)
             // 회의 결과 카드의 기획안이면 결정 섹션을 회의 원본으로 덮어쓴다 (회의 기록이 지워졌으면 카드에 넣어 둔 섹션)
+            const prevPlan = task.plan
+            const revisedFrom = prevPlan?.childIds?.length && !prevPlan.quitAt && !prevPlan.isAggregating && (prevPlan.status === 'approved' || prevPlan.isRevision) ? prevPlan : undefined
             const meeting = task.meetingId ? this.meetings.find((x) => x.id === task.meetingId) : undefined
             const sections = meeting ? decisionSections(meeting) : task.meetingId ? decisionSectionsOf(task.detail) : null
             const plan: TaskPlan = {
@@ -3658,6 +3663,8 @@ export class Office extends EventEmitter<{
               proposedAt: Date.now(),
               absorbedIds: absorbed.ids,
               overview: planOverview({ summary, why, decided }),
+              // 진행 중인 기획을 고쳐 다시 올린다 — 승인 전까지 아직 시작 안 한 단계는 멈추고(advancePlan), 진행 중 단계는 끝까지 한다 (76절)
+              ...(revisedFrom ? { isRevision: true, childIds: revisedFrom.childIds, handedOffIds: revisedFrom.handedOffIds, ...(revisedFrom.isFirst ? { isFirst: true } : {}) } : {}),
             }
             // 방이 정해지지 않은 카드(방 없는 보드 카드)로 기획하면 지금 일의 방을 실어 둔다 — 하위 업무·취합 보고가 그 방으로 가게
             const workRoom = this.workRoomOf(staffId)
@@ -3678,8 +3685,8 @@ export class Office extends EventEmitter<{
               this.recordAuto(lead, { kind: 'plan', toolName: 'propose_plan', summary: `${task.title} (${plan.subtasks.map((st) => st.title).join(' · ')})`, category: 'other' })
               return text(t('staff.tool.plan.autoApproved', { n: plan.subtasks.length, note: absorbNote }))
             }
-            this.emit('notify', { title: t('notify.planConfirm', { name: lead.name }), body: task.title, staffId })
-            return text(t('staff.tool.plan.asked', { note: absorbNote }))
+            this.emit('notify', { title: t(revisedFrom ? 'notify.planChanged' : 'notify.planConfirm', { name: lead.name }), body: task.title, staffId })
+            return text(`${t('staff.tool.plan.asked', { note: absorbNote })}${revisedFrom ? `\n${t('staff.tool.plan.revisionAsked')}` : ''}`)
           },
         ),
         // 업무 요청 목록 (49절): 추가/수정 가르기 · 완료 보고 전 체크 · 이어진 말을 업무에 붙여 다시 열기 — 내가 담당한 업무만
@@ -4779,7 +4786,7 @@ export class Office extends EventEmitter<{
     }
     const all = [...this.tasks.values()]
     for (const id of tasksToReturnToTodo(all)) this.saveTask({ ...this.tasks.get(id)!, status: 'todo', updatedAt: Date.now() })
-    for (const id of plansToAdvanceOnStart(all)) this.advancePlan(id)
+    for (const id of plansToAdvanceOnStart(all)) this.continuePlan(id)
   }
 
   /** 예전엔 보고를 단체방 길이로 잘라 저장했다 — 직원 기록에 남은 원문으로 되살린다 */
@@ -4844,9 +4851,15 @@ export class Office extends EventEmitter<{
     // 이미 다른 카드를 하는 중이면 대기열에 넣는다 (같이 보내면 한 응답으로 뭉쳐 두 카드가 같은 보고로 끝난다)
     const isBusyWithTask = (this.origins.get(staffId) ?? []).some((o) => o.kind === 'task' && o.taskId !== taskId)
     if (isBusyWithTask) {
-      this.taskQueue.set(staffId, [...(this.taskQueue.get(staffId) ?? []).filter((q) => q.taskId !== taskId), { taskId, context, ...(keepResult ? { keepResult: true } : {}) }])
+      // 기본은 먼저 온 일 먼저(줄 서기). 대표가 결재 카드에서 '이 일 먼저'를 고른 기획의 단계면 맨 앞 — 하던 일은 끝까지 한 다음 (76절)
+      const isFirst = Boolean(task.parentId && this.tasks.get(task.parentId)?.plan?.isFirst)
+      this.taskQueue.set(staffId, enqueue(this.taskQueue.get(staffId) ?? [], { taskId, context, ...(keepResult ? { keepResult: true } : {}) }, isFirst))
       this.saveTask({ ...task, assigneeId: staffId, status: 'doing', result: keepResult ? task.result : '', plan: task.parentId ? task.plan : null, updatedAt: Date.now() })
       this.log(staffId, 'status', tk('log.queued', { title: task.title }))
+      // 줄 섬 알림: 대표가 왜 안 시작하는지 알게
+      const busyId = (this.origins.get(staffId) ?? []).flatMap((o) => (o.kind === 'task' && o.taskId !== taskId ? [o.taskId] : []))[0]
+      const busy = busyId ? this.tasks.get(busyId) : undefined
+      if (busy) this.emit('notify', { title: t('notify.queued', { title: task.title }), body: t('notify.queuedBody', { name: s.name, title: busy.title }), staffId })
       return
     }
     // 다시 돌리는 카드면 지난 보고·기획안을 비우고 새로 시작한다 (자율 진행의 글 질문 재지시 횟수도 새로)
@@ -4939,7 +4952,33 @@ export class Office extends EventEmitter<{
     // 취합 중에 멈췄으면 하위가 다 끝난 상태라 advancePlan이 취합을 다시 맡긴다
     this.saveTask({ ...t, plan: { ...t.plan, isPaused: false, isAggregating: false }, updatedAt: Date.now() })
     this.postChat('me', `▶️ "${t.title}" 기획을 다시 진행해요.`.slice(0, CHAT_TEXT_MAX), undefined, undefined, this.planRoom(t.id))
-    this.advancePlan(t.id)
+    this.continuePlan(t.id)
+  }
+
+  /**
+   * 결재 카드 '이 일 먼저' (76절): 이 기획의 단계가 담당 대기열에 서면 맨 앞에 선다 — 하던 일은 끝까지 한 다음.
+   * 승인 뒤에 골라도 이미 줄 선 단계를 앞으로 옮긴다. 끄면 다음에 줄 설 때부터 먼저 온 순서
+   */
+  prioritizePlan(taskId: string, isFirst: boolean): boolean {
+    const t = this.tasks.get(taskId)
+    if (!t?.plan || t.status === 'done' || t.plan.quitAt) return false
+    const { isFirst: _, ...rest } = t.plan
+    this.saveTask({ ...t, plan: isFirst ? { ...rest, isFirst: true } : rest, updatedAt: Date.now() })
+    if (!isFirst) return true
+    const kids = new Set(t.plan.childIds ?? [])
+    for (const [staffId, queue] of this.taskQueue) {
+      if (queue.some((q) => kids.has(q.taskId))) this.taskQueue.set(staffId, moveToFront(queue, (id) => kids.has(id)))
+    }
+    return true
+  }
+
+  /** 멈췄던 기획 잇기 (앱 시작·다시 진행): 리더가 단계 검토 중이었는데 그 지시가 사라졌으면 검토를 다시 맡긴다 — 중간 보고 알림은 이미 갔다 */
+  private continuePlan(taskId: string) {
+    const t = this.tasks.get(taskId)
+    const handoffFor = t?.plan?.handoffFor
+    if (!t?.plan || !handoffFor || t.plan.status !== 'approved' || t.plan.isPaused || t.plan.quitAt || !t.assigneeId) return this.advancePlan(taskId)
+    if (this.isWorkingOn(t.assigneeId, t.id)) return
+    this.askHandoff(t, undefined, handoffFor, { isResend: true })
   }
 
   /**
@@ -5118,15 +5157,19 @@ export class Office extends EventEmitter<{
       return true
     }
     // 하위 카드는 리드가 적은 순서대로 하나씩 진행한다 (설계 → 구현 → 리뷰처럼 앞 결과가 다음 입력)
-    const childIds = t.plan.subtasks.map((st) => {
+    // 진행 중에 고쳐 올린 기획이면 앞 회차에서 이미 시작했거나 끝난 같은 단계는 그대로 잇는다 (끝난 단계를 다시 하지 않는다, 76절)
+    const prevKids = t.plan.isRevision ? (t.plan.childIds ?? []).flatMap((id) => this.tasks.get(id) ?? []) : []
+    const reused = reusedChildren(t.plan.subtasks, prevKids)
+    const childIds = t.plan.subtasks.map((st, i) => {
+      if (reused[i]) return reused[i].id
       const child = this.createTask({ title: st.title, detail: st.detail, teamId: t.teamId, labId: t.labId })
       this.saveTask({ ...child, parentId: t.id, assigneeId: st.assigneeId && this.hired.has(st.assigneeId) ? st.assigneeId : null })
       return child.id
     })
-    // 다시 올려 승인한 기획이면 앞 회차 하위 업무는 새 하위로 대체됐으니 닫는다
+    // 다시 올려 승인한 기획이면 앞 회차 하위 업무는 새 하위로 대체됐으니 닫는다 — 진행 중인 단계는 끝까지 하게 둔다
     const now = Date.now()
     for (const old of this.tasks.values()) {
-      if (old.parentId === t.id && old.status !== 'done' && !childIds.includes(old.id) && !t.plan.absorbedIds?.includes(old.id))
+      if (old.parentId === t.id && old.status !== 'done' && !(t.plan.isRevision && old.status === 'doing') && !childIds.includes(old.id) && !t.plan.absorbedIds?.includes(old.id))
         this.saveTask({ ...old, status: 'done', result: `(대체됨) 다시 올린 기획안의 하위 업무로 바뀌었어요.\n${old.result}`.slice(0, TASK_RESULT_MAX), updatedAt: now })
     }
     // 기획이 대신 처리하는 카드는 기획 아래로 넣는다 (보드 칸에선 숨고, 기획이 끝나면 함께 완료)
@@ -5134,7 +5177,10 @@ export class Office extends EventEmitter<{
       const card = this.tasks.get(id)
       if (card && card.status === 'todo' && !card.parentId) this.saveTask({ ...card, parentId: t.id, updatedAt: now })
     }
-    this.saveTask({ ...t, plan: { ...t.plan, status: 'approved', feedback, childIds }, updatedAt: now })
+    // 승인이 곧 시작 신호 — 처음 시작할 단계는 리더 검토 없이 맡긴다
+    const kids = childIds.flatMap((id) => this.tasks.get(id) ?? [])
+    const { handoffFor: _h, isRevision: _r, ...approved } = t.plan
+    this.saveTask({ ...t, plan: { ...approved, status: 'approved', feedback, childIds, handedOffIds: approvedHandoffs(t.plan, kids) }, updatedAt: now })
     this.postChat('me', `✅ "${t.title}" 기획안 승인 — 하위 업무 ${childIds.length}건을 순서대로 진행해요.${feedback ? ` 코멘트: ${feedback}` : ''}`.slice(0, CHAT_TEXT_MAX), undefined, undefined, this.planRoom(t.id))
     this.advancePlan(t.id)
     return true
@@ -5159,19 +5205,23 @@ export class Office extends EventEmitter<{
     for (const c of this.tasks.values()) if (c.parentId === parentId && c.status !== 'done') this.saveTask({ ...c, status: 'done', updatedAt: now })
   }
 
-  /** 기획안의 다음 하위 업무를 시작하고, 모두 끝나면 리드에게 결과를 모아 보내 취합 보고를 맡긴다 */
-  private advancePlan(parentId: string) {
+  /**
+   * 기획안의 다음 하위 업무를 시작하고, 모두 끝나면 리드에게 결과를 모아 보내 취합 보고를 맡긴다.
+   * 단계가 끝나면 바로 넘기지 않고 리더에게 검토를 맡긴다 — 리더 턴이 끝나면 handOff가 다음 담당에게 넘긴다 (76절). leadNote: 리더 검토 메모
+   */
+  private advancePlan(parentId: string, leadNote = '') {
     const parent = this.tasks.get(parentId)
-    // 그만둔 기획은 하위 카드를 손으로 옮겨도 다음 차례를 맡기지 않는다
+    // 그만둔 기획은 하위 카드를 손으로 옮겨도 다음 차례를 맡기지 않는다. 고쳐 다시 올린 기획(결재 대기)은 승인 전까지 다음 단계를 시작하지 않는다
     if (!parent?.plan || parent.plan.status !== 'approved' || parent.plan.isAggregating || parent.plan.isPaused || parent.plan.quitAt || !parent.assigneeId) return
     const children = (parent.plan.childIds ?? []).flatMap((id) => this.tasks.get(id) ?? [])
     const isFinished = (c: Task) => c.status === 'review' || c.status === 'done'
-    const next = children.find((c) => !isFinished(c))
-    if (next) {
-      // 진행 중이거나 담당이 없으면(대표가 직접 배정) 기다린다
-      if (next.status !== 'todo' || !next.assigneeId) return
+    const step = planStepOf(parent.plan, children)
+    if (step.kind === 'wait') return
+    if (step.kind === 'review') return this.askHandoff(parent, step.done?.id, step.next.id)
+    if (step.kind === 'assign') {
+      const next = this.tasks.get(step.next.id)!
       // 한도가 거의 찼으면 다음 하위 업무를 보류 — 회복되면 이어서 시작한다
-      if (this.holdJob({ kind: 'task', id: next.id, label: next.title, staffId: next.assigneeId, parentId })) return
+      if (this.holdJob({ kind: 'task', id: next.id, label: next.title, staffId: next.assigneeId!, parentId })) return
       const lead = this.hired.get(parent.assigneeId)
       const prev = children.filter(isFinished).map((c) => `### ${c.title} — ${this.hired.get(c.assigneeId ?? '')?.name ?? ''}\n${c.result.slice(0, PREV_RESULT_MAX)}`)
       const context = [
@@ -5179,18 +5229,47 @@ export class Office extends EventEmitter<{
         `\n${t('staff.msg.spec')}\n${parent.plan.spec.slice(0, PLAN_CONTEXT_MAX)}`,
         parent.plan.feedback ? `\n${t('staff.msg.feedback')}\n${parent.plan.feedback}` : '',
         prev.length ? `\n${t('staff.msg.prev')}\n${prev.join('\n\n')}` : '',
+        leadNote.trim() ? `\n${t('staff.msg.leadNote', { name: lead?.name ?? '' })}\n${leadNote.trim().slice(0, PREV_RESULT_MAX)}` : '',
       ].join('\n')
-      this.assignTask(next.id, next.assigneeId, context)
+      this.assignTask(next.id, next.assigneeId!, context)
       return
     }
-    if (children.length === 0) return
     this.saveTask({ ...parent, plan: { ...parent.plan, isAggregating: true }, updatedAt: Date.now() })
+    const last = [...children].reverse().find(isFinished)
+    // 마지막 단계도 중간 보고 알림 — 대표 답은 기다리지 않는다
+    if (last) this.emit('notify', { title: t('notify.stepDone', { step: last.title }), body: t('notify.stepDoneLast', { lead: this.hired.get(parent.assigneeId)?.name ?? '' }), staffId: parent.assigneeId })
     const results = children.map((c) => `### ${c.title} — ${this.hired.get(c.assigneeId ?? '')?.name ?? t('staff.msg.noAssignee')}\n${c.result || t('staff.msg.noReport')}`).join('\n\n')
     this.instruct(
       parent.assigneeId,
       `${t('staff.msg.subDone', { title: parent.title })}\n\n${results}`,
       { kind: 'task', taskId: parent.id },
     )
+  }
+
+  /** 단계가 끝났다: 리더에게 결과 검토를 맡기고(다음 담당에게 넘기는 건 리더 턴이 끝난 뒤), 대표에게 중간 보고 알림 (기다리지 않음) */
+  private askHandoff(parent: Task, doneId: string | undefined, nextId: string, { isResend = false } = {}) {
+    if (!parent.plan || !parent.assigneeId) return
+    if (!isResend) this.saveTask({ ...parent, plan: { ...parent.plan, handoffFor: nextId }, updatedAt: Date.now() })
+    const children = (parent.plan.childIds ?? []).flatMap((id) => this.tasks.get(id) ?? [])
+    const next = this.tasks.get(nextId)
+    const done = this.tasks.get(doneId ?? '') ?? children.slice(0, Math.max(0, children.findIndex((c) => c.id === nextId))).reverse().find((c) => c.status === 'review' || c.status === 'done')
+    const lead = this.hired.get(parent.assigneeId)
+    const nextName = this.hired.get(next?.assigneeId ?? '')?.name ?? t('staff.msg.noAssignee')
+    if (done && !isResend) this.emit('notify', { title: t('notify.stepDone', { step: done.title }), body: t('notify.stepDoneBody', { lead: lead?.name ?? '', next: nextName }), staffId: parent.assigneeId })
+    const doneText = done ? `### ${done.title} — ${this.hired.get(done.assigneeId ?? '')?.name ?? t('staff.msg.noAssignee')}\n${done.result.slice(0, PREV_RESULT_MAX) || t('staff.msg.noReport')}` : ''
+    this.instruct(
+      parent.assigneeId,
+      `${t('staff.msg.stepReview', { title: parent.title, i: children.findIndex((c) => c.id === nextId), n: children.length, next: next?.title ?? '', name: nextName })}\n\n${doneText}`,
+      { kind: 'task', taskId: parent.id },
+    )
+  }
+
+  /** 리더가 단계 검토를 마쳤다 (리더 턴 끝) — 다음 담당에게 넘긴다. 리더가 그 턴에 기획을 고쳐 다시 올렸으면 승인 때 넘긴다 */
+  private handOff(parentId: string, leadNote: string) {
+    const parent = this.tasks.get(parentId)
+    if (!parent?.plan?.handoffFor || parent.plan.status !== 'approved') return
+    this.saveTask({ ...parent, plan: handedOff(parent.plan, parent.plan.handoffFor), updatedAt: Date.now() })
+    this.advancePlan(parentId, leadNote)
   }
 
   /** 카드 한 줄만 지운다 — 결과물·대화 기록은 남고, 하위 카드(parentId)도 보드에 남는다. 진행 중이면 먼저 멈춘다(stopTask와 같은 길) */
@@ -6570,13 +6649,14 @@ ${m.summary}`, teamId: this.teamOf(chair.id)?.id ?? null, labId: lab?.id ?? null
     const cardId = this.workCardOf(staffId)
     const top = cardId ? this.tasks.get(topTaskId(cardId, (id) => this.tasks.get(id))) : undefined
     if (!top || top.isPractice || top.status === 'done') return undefined
-    const req = makeRequest({ kind: 'add', text, at: Date.now(), chatId, room, toStaffId: staffId })
+    // 일하는 중 온 말은 바로 추가 요청으로 확정하지 않고 '분류 대기'로 둔다 — 리더가 classify_request로 추가·수정/새 일을 가른다 (76절)
+    const req = makeRequest({ kind: 'add', text, at: Date.now(), chatId, room, toStaffId: staffId, isUnsorted: true })
     this.addRequest(top.id, req)
     const leadId = top.assigneeId
     if (leadId && leadId !== staffId && this.hired.has(leadId)) {
       const notice = t('staff.msg.requestLinked', { name: s.name, text: req.text.slice(0, 300), title: top.title, requestId: req.id })
-      // 일하는 중이면 대기 메시지로 들고 있다가 하던 일이 끝나면 전한다 (끊지 않는다)
-      this.instructFromPanel(leadId, notice, [], { kind: 'user', room: this.planRoom(top.id) })
+      // 일하는 중이면 대기 메시지로 들고 있다가 하던 일이 끝나면 전한다 (끊지 않는다). 그 업무의 일로 받아 고친 계획을 다시 올릴 수 있게 카드를 잇는다
+      this.instructFromPanel(leadId, notice, [], { kind: 'user', room: this.planRoom(top.id), cardId: top.id })
     }
     return { taskId: top.id, title: top.title, requestId: req.id, isOwner: leadId === staffId }
   }
@@ -6599,7 +6679,7 @@ ${m.summary}`, teamId: this.teamOf(chair.id)?.id ?? null, labId: lab?.id ?? null
     const task = this.tasks.get(taskId)
     if (!task) return
     this.saveTask({ ...task, ...patch, requests: [...(task.requests ?? []), req], updatedAt: Date.now() })
-    if (req.chatId) this.setLinkedTask(req.chatId, { taskId, requestId: req.id, kind: req.kind })
+    if (req.chatId) this.setLinkedTask(req.chatId, { taskId, requestId: req.id, kind: req.kind, ...(req.isUnsorted ? { isUnsorted: true } : {}) })
   }
 
   private setLinkedTask(chatId: number, linked: ChatMessage['linkedTask']): ChatMessage | null {
@@ -6638,17 +6718,27 @@ ${m.summary}`, teamId: this.teamOf(chair.id)?.id ?? null, labId: lab?.id ?? null
     return this.tasks.get(card.id) ?? next
   }
 
-  /** 리더 도구 classify_request: 추가/수정 표시, new면 떼어 새 업무로 */
+  /** 리더 도구 classify_request: 추가/수정 표시, new면 떼어 새 업무로 (분류 대기 표시를 뗀다) */
   private classifyRequest(staffId: string, requestId: string, kind: 'add' | 'change' | 'new'): string {
     const found = this.findRequest(requestId)
     if (!found) return t('staff.tool.request.notFound')
     const { task, req } = found
     if (task.assigneeId !== staffId) return t('staff.tool.request.notYours')
     if (req.kind === 'initial') return t('staff.tool.request.initial')
-    if (kind === 'new') return t('staff.tool.request.split', { title: this.splitRequest(task, req).title })
-    this.saveTask({ ...task, requests: (task.requests ?? []).map((r) => (r.id === requestId ? { ...r, kind } : r)), updatedAt: Date.now() })
+    if (kind === 'new') {
+      const card = this.splitRequest(task, req)
+      if (!this.hasDelegates(staffId)) return t('staff.tool.request.split', { title: card.title })
+      // 새 일은 크기와 상관없이 계획부터 (76절): 리더 카드로 받아 이번 답에서 propose_plan(task)이 이 카드를 고르게 한다 — 승인 전엔 시작하지 않는다
+      this.saveTask({ ...card, assigneeId: staffId, status: 'doing', updatedAt: Date.now() })
+      this.addCurrentOrigin(staffId, { kind: 'task', taskId: card.id, room: this.taskRoom(card.id) ?? this.roomOf(staffId) })
+      this.emit('notify', { title: t('notify.requestNew'), body: card.title, staffId })
+      return t('staff.tool.request.splitPlan', { title: card.title })
+    }
+    this.saveTask({ ...task, requests: (task.requests ?? []).map((r) => (r.id === requestId ? { ...sortedRequest(r), kind } : r)), updatedAt: Date.now() })
     if (req.chatId) this.setLinkedTask(req.chatId, { taskId: task.id, requestId, kind })
-    return t('staff.tool.request.classified', { title: task.title, kind })
+    // 범위 안 추가는 결재 없이 알림만 (계획은 그대로), 수정은 범위가 바뀌면 고친 계획을 다시 결재에
+    if (kind === 'add') this.emit('notify', { title: t('notify.requestAdded', { title: task.title }), body: req.text.slice(0, 120), staffId })
+    return `${t('staff.tool.request.classified', { title: task.title, kind })}${kind === 'change' ? `\n${t('staff.tool.request.changeHint', { title: task.title })}` : ''}`
   }
 
   /** 리더 도구 check_request: 요청마다 반영 여부 */
@@ -6713,7 +6803,8 @@ ${m.summary}`, teamId: this.teamOf(chair.id)?.id ?? null, labId: lab?.id ?? null
     const room = chat.room ?? GLOBAL_ROOM
     // 처음 요청(그 말로 생긴 카드)은 떼지 않는다 — 이미 그 말의 업무다
     if (cur?.req.kind === 'initial') return null
-    const base = cur?.req ?? makeRequest({ kind: 'add', text: body, at: chat.ts, chatId, room, toStaffId: null })
+    // 대표가 직접 고르면 분류가 끝난 것이다
+    const base = sortedRequest(cur?.req ?? makeRequest({ kind: 'add', text: body, at: chat.ts, chatId, room, toStaffId: null }))
     const req = nextKind ? { ...base, kind: nextKind } : base
     if (target === 'new') {
       this.splitRequest(cur?.task, req)
@@ -6725,8 +6816,8 @@ ${m.summary}`, teamId: this.teamOf(chair.id)?.id ?? null, labId: lab?.id ?? null
     const top = this.tasks.get(topId)
     if (!top || top.isPractice) throw new InvalidArgsError(t('officeMsg.errRequestNoTask'))
     if (cur?.task.id === top.id) {
-      if (!nextKind || nextKind === cur.req.kind) return chat
-      this.saveTask({ ...cur.task, requests: (cur.task.requests ?? []).map((r) => (r.id === cur.req.id ? { ...r, kind: nextKind } : r)), updatedAt: Date.now() })
+      if (!nextKind || (nextKind === cur.req.kind && !cur.req.isUnsorted)) return chat
+      this.saveTask({ ...cur.task, requests: (cur.task.requests ?? []).map((r) => (r.id === cur.req.id ? { ...sortedRequest(r), kind: nextKind } : r)), updatedAt: Date.now() })
       return this.setLinkedTask(chatId, { taskId: top.id, requestId: cur.req.id, kind: nextKind })
     }
     if (cur) this.dropRequest(cur.task.id, cur.req.id)

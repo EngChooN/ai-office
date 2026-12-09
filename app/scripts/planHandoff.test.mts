@@ -1,0 +1,66 @@
+// 계획 진행 규칙 (dev-reference 76절): 다음 할 일 고르기 · 다시 올린 기획의 하위 잇기 · 대기열 '이 일 먼저' · 결재 카드 순서 안내
+
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { approvedHandoffs, busyWorkOf, enqueue, handedOff, moveToFront, planStepOf, reusedChildren } from '../src/shared/planHandoff.ts'
+import type { Task, TaskPlan } from '../src/shared/types.ts'
+
+const kid = (id: string, status: Task['status'], assigneeId: string | null = 'm') => ({ id, status, assigneeId })
+
+test('planStepOf: 첫 단계는 바로 · 끝난 뒤 다음 단계는 리더 검토 · 검토 중엔 기다림 · 넘긴 단계는 맡김 · 다 끝나면 취합', () => {
+  assert.deepEqual(planStepOf({}, [kid('a', 'todo'), kid('b', 'todo')]), { kind: 'assign', next: kid('a', 'todo') })
+  assert.deepEqual(planStepOf({}, [kid('a', 'doing'), kid('b', 'todo')]), { kind: 'wait' })
+  assert.deepEqual(planStepOf({}, [kid('a', 'review'), kid('b', 'todo')]), { kind: 'review', next: kid('b', 'todo'), done: kid('a', 'review') })
+  assert.deepEqual(planStepOf({ handoffFor: 'b' }, [kid('a', 'review'), kid('b', 'todo')]), { kind: 'wait' })
+  assert.deepEqual(planStepOf({ handedOffIds: ['b'] }, [kid('a', 'review'), kid('b', 'todo')]), { kind: 'assign', next: kid('b', 'todo') })
+  assert.deepEqual(planStepOf({}, [kid('a', 'review'), kid('b', 'todo', null)]), { kind: 'wait' }, '담당 없는 단계는 대표 배정을 기다린다')
+  assert.deepEqual(planStepOf({}, [kid('a', 'done'), kid('b', 'review')]), { kind: 'aggregate' })
+  assert.deepEqual(planStepOf({}, []), { kind: 'wait' })
+})
+
+test('handedOff·approvedHandoffs: 넘긴 단계를 기록하고 검토 표시를 뗀다, 승인 때는 처음 시작할 단계만 미리 넘긴 것으로', () => {
+  const plan = { handoffFor: 'b', handedOffIds: ['a'] } as TaskPlan
+  assert.deepEqual(handedOff(plan, 'b'), { handedOffIds: ['a', 'b'] })
+  assert.deepEqual(approvedHandoffs({}, [kid('a', 'review'), kid('b', 'todo'), kid('c', 'todo')]), ['b'])
+  assert.deepEqual(approvedHandoffs({ handedOffIds: ['a'] }, [kid('a', 'doing')]), ['a'])
+})
+
+test('reusedChildren: 시작했거나 끝난 같은 단계(제목·담당)는 잇고, 시작 안 한 단계는 새로', () => {
+  const prev = [
+    { ...kid('k1', 'review', 'b'), title: '기획' },
+    { ...kid('k2', 'doing', 'c'), title: '디자인' },
+    { ...kid('k3', 'todo', 'b'), title: '개발' },
+  ]
+  const got = reusedChildren(
+    [
+      { title: '기획', assigneeId: 'b' },
+      { title: '디자인', assigneeId: 'c' },
+      { title: '개발', assigneeId: 'b' },
+      { title: '기획', assigneeId: 'b' },
+    ],
+    prev,
+  )
+  assert.deepEqual(
+    got.map((c) => c?.id ?? null),
+    ['k1', 'k2', null, null],
+    '같은 카드를 두 번 쓰지 않는다',
+  )
+  assert.deepEqual(reusedChildren([{ title: '기획', assigneeId: 'x' }], prev), [null], '담당이 바뀌면 새로')
+})
+
+test("enqueue·moveToFront: 기본은 뒤에, '이 일 먼저'면 맨 앞 · 같은 카드는 한 번만", () => {
+  const q = [{ taskId: 'x' }, { taskId: 'y' }]
+  assert.deepEqual(enqueue(q, { taskId: 'z' }, false), [{ taskId: 'x' }, { taskId: 'y' }, { taskId: 'z' }])
+  assert.deepEqual(enqueue(q, { taskId: 'z' }, true), [{ taskId: 'z' }, { taskId: 'x' }, { taskId: 'y' }])
+  assert.deepEqual(enqueue(q, { taskId: 'x' }, false), [{ taskId: 'y' }, { taskId: 'x' }])
+  assert.deepEqual(moveToFront([{ taskId: 'x' }, { taskId: 'p1' }, { taskId: 'y' }, { taskId: 'p2' }], (id) => id.startsWith('p')), [{ taskId: 'p1' }, { taskId: 'p2' }, { taskId: 'x' }, { taskId: 'y' }])
+})
+
+test('busyWorkOf: 일하는 중인 담당이 직접 하는 다른 카드만 (줄 선 카드·리더 기획 카드·이 기획 카드는 아님)', () => {
+  const card = (id: string, extra: Partial<Task> = {}) => ({ id, title: id, status: 'doing' as Task['status'], assigneeId: 'b', parentId: null, plan: null, ...extra }) as Pick<Task, 'id' | 'title' | 'status' | 'assigneeId' | 'parentId' | 'plan'>
+  const staff = { id: 'b', status: 'working', queuedTaskIds: ['q'] }
+  const leadPlan = card('lead', { plan: { status: 'approved' } as TaskPlan })
+  assert.equal(busyWorkOf(staff, [card('q'), leadPlan, card('mine'), card('real')], 'mine')?.id, 'real')
+  assert.equal(busyWorkOf({ ...staff, status: 'idle' }, [card('real')], 'p'), undefined, '쉬는 중이면 안내 없음')
+  assert.equal(busyWorkOf(undefined, [card('real')], 'p'), undefined)
+})

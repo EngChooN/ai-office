@@ -13,6 +13,7 @@ import type { Approval, ApprovalRecord, Meeting, MeetingDecision, ProcessRun, St
 import { approvalImpact, planProgress, taskTimeline, wasReviewed, type ApprovalImpact, type PendingItem } from '@shared/todayQueue'
 import { approvalHeadline } from '@shared/approvalEffect'
 import { isQuitTask, stripQuitNote } from '@shared/taskQuit'
+import { busyWorkOf } from '@shared/planHandoff'
 import { alwaysApproveConfirm, alwaysApproveOffer } from '@shared/approvalRules'
 import { maskSecrets } from '@shared/redact'
 import { t, tr, trOr, type TKey } from '@shared/i18n'
@@ -710,6 +711,7 @@ function PlanDetail(p: DetailProps & { task: Task }) {
         )
       }
     >
+      <PlanOrderNotice task={task} />
       <DSec title={t('pending.plan.summary')}>
         <ClampMarkdown text={plan.spec} />
       </DSec>
@@ -736,6 +738,58 @@ function PlanDetail(p: DetailProps & { task: Task }) {
         />
       </DSec>
     </DetailFrame>
+  )
+}
+
+/**
+ * 결재 카드 순서 안내 (76절, 대표 선택 A안 체크박스 12-09): 고쳐 올린 계획이면 '계획이 바뀌어요',
+ * 첫 단계 담당이 다른 업무를 하는 중이면 '그 뒤에 시작해요' + [이 일 먼저] — 고르면 담당 대기열 맨 앞 (하던 단계는 끝까지)
+ */
+function PlanOrderNotice({ task }: { task: Task }) {
+  const plan = task.plan
+  const firstId = plan?.subtasks[0]?.assigneeId ?? undefined
+  const staff = useOffice((s) => (firstId ? s.staff.find((x) => x.id === firstId) : undefined))
+  const tasks = useOffice((s) => s.tasks)
+  const busy = useMemo(() => busyWorkOf(staff, tasks, task.id), [staff, tasks, task.id])
+  const [isSaving, setIsSaving] = useState(false)
+  if (!plan || (!busy && !plan.isRevision)) return null
+  const toggle = async (isFirst: boolean) => {
+    setIsSaving(true)
+    try {
+      if (!(await window.office.prioritizePlan(task.id, isFirst))) showToast({ kind: 'err', title: t('pending.order.fail') })
+      else if (isFirst) showToast({ title: t('pending.order.firstToast', { name: staff?.name ?? '' }) })
+    } catch {
+      showToast({ kind: 'err', title: t('pending.order.fail') })
+    } finally {
+      setIsSaving(false)
+    }
+  }
+  return (
+    <div className="flex min-w-0 flex-col gap-2.5 rounded-(--r-in) bg-(--fill) px-3.5 py-3">
+      {plan.isRevision && (
+        <p className="phone:text-base m-0 flex min-w-0 gap-2 text-[13px] leading-5">
+          <AlertCircleIcon className="text-muted-foreground mt-0.5 size-4 shrink-0" aria-hidden />
+          <span className="[overflow-wrap:anywhere]">
+            <b className="font-semibold">{t('pending.order.revision')}</b> {t('pending.order.revisionDesc')}
+          </span>
+        </p>
+      )}
+      {busy && staff && (
+        <>
+          <p className="phone:text-base m-0 flex min-w-0 gap-2 text-[13px] leading-5">
+            <HourglassIcon className="text-muted-foreground mt-0.5 size-4 shrink-0" aria-hidden />
+            <span className="[overflow-wrap:anywhere]">{t('pending.order.busy', { name: staff.name, title: busy.title })}</span>
+          </p>
+          <label className={cn('flex min-w-0 cursor-pointer items-start gap-2.5 rounded-(--r-in) py-1 pl-0.5', isSaving && 'pointer-events-none opacity-60')}>
+            <input type="checkbox" className="accent-primary mt-0.5 size-[18px] shrink-0 cursor-pointer" checked={Boolean(plan.isFirst)} disabled={isSaving} onChange={(e) => void toggle(e.target.checked)} />
+            <span className="flex min-w-0 flex-col">
+              <span className="phone:text-base text-[13px] leading-5 font-semibold">{t('pending.order.first')}</span>
+              <span className="text-muted-foreground phone:text-[15px] text-xs leading-[18px]">{t('pending.order.firstDesc')}</span>
+            </span>
+          </label>
+        </>
+      )}
+    </div>
   )
 }
 

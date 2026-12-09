@@ -239,10 +239,13 @@ test('reopenQuitTasks: 할 일 카드는 원래 모습으로, 진행 중이던 �
 })
 
 test('reopenQuitTasks: 승인된 기획 — 하위 상태가 돌아오고 기획은 멈춘 채 진행 중, [이어서 진행]으로 재개', async () => {
-  const { a, b, parentId, c1, c2 } = await runningPlan()
+  const { lead, a, b, parentId, c1, c2 } = await runningPlan()
   rt(a).sdk(done('서류 전달 결과'))
   await settle()
   assert.equal(task(c1).status, 'review')
+  // 리더가 검토하고 넘긴다 (76절)
+  rt(lead).sdk(done('검토했어요'))
+  await settle()
   assert.equal(task(c2).status, 'doing')
   const absorbed = office.createTask({ title: '회의 할 일', detail: '', teamId: null })
   save({ ...task(absorbed.id), parentId })

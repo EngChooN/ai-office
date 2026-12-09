@@ -226,6 +226,11 @@ test('리더 퇴사: 기획안·하위 연결은 남고, 하던 하위 업무는
   assert.equal(task(parent.id).assigneeId, newLead)
   assert.deepEqual(task(parent.id).plan?.childIds, [first, second], '기획안 그대로')
   assert.equal(task(parent.id).plan?.awaitsHandover, undefined, '넘겨받으면 인계 표시를 뗀다')
+  // 끝난 첫 단계는 새 리더가 검토하고 넘긴다 (76절) — 검토가 끝나야 둘째 하위 업무 시작
+  assert.equal(task(second).status, 'todo', '리더 검토 전엔 다음 단계를 시작하지 않는다')
+  assert.equal(task(parent.id).plan?.handoffFor, second)
+  rt(newLead).sdk({ type: 'result', subtype: 'success', is_error: false, result: '검토했어요', num_turns: 1, total_cost_usd: 0, modelUsage: {} })
+  await settle()
   assert.equal(task(second).status, 'doing', '둘째 하위 업무 시작')
   assert.equal(task(first).status, 'review', '끝난 하위 결과는 그대로')
 

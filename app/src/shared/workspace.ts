@@ -218,6 +218,7 @@ export const METHOD_ACCESS: Record<OfficeMethod, MethodAccess> = {
   reworkTask: 'write',
   moveTaskRequest: 'write',
   resumePlan: 'write',
+  prioritizePlan: 'write',
   quitPlan: 'write',
   quitTask: 'write',
   quitTasks: 'write',

@@ -32,6 +32,7 @@ export default {
   'secretary.tool.decide': { ko: '결재', en: 'Approval', ja: '決裁', zh: '审批' },
   'secretary.tool.answerQuestion': { ko: '질문에 답하기', en: 'Answer a question', ja: '質問に答える', zh: '回答问题' },
   'secretary.tool.reviewPlan': { ko: '기획 확인', en: 'Review plan', ja: '企画の確認', zh: '确认计划' },
+  'secretary.tool.prioritizePlan': { ko: "기획 '이 일 먼저'", en: 'Plan: do this first', ja: '企画「この仕事を先に」', zh: '计划“先做这件事”' },
   'secretary.tool.resumePlan': { ko: '기획 다시 진행', en: 'Resume plan', ja: '企画を再開', zh: '继续计划' },
   'secretary.tool.quitPlan': { ko: '기획 그만두기', en: 'Stop plan for good', ja: '企画をやめる', zh: '放弃计划' },
   'secretary.tool.quitTask': { ko: '업무 그만두기', en: 'Stop task for good', ja: '業務をやめる', zh: '放弃任务' },

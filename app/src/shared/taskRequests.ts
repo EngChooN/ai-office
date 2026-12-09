@@ -64,7 +64,7 @@ export function normalizeRequests<T extends Task>(t: T): T {
 }
 
 /** 새 요청 한 줄 */
-export function makeRequest(input: { kind: TaskRequestKind; text: string; at: number; chatId?: number; room?: string; toStaffId: string | null }, id: string = crypto.randomUUID()): TaskRequest {
+export function makeRequest(input: { kind: TaskRequestKind; text: string; at: number; chatId?: number; room?: string; toStaffId: string | null; isUnsorted?: boolean }, id: string = crypto.randomUUID()): TaskRequest {
   return {
     id,
     kind: input.kind,
@@ -74,7 +74,14 @@ export function makeRequest(input: { kind: TaskRequestKind; text: string; at: nu
     ...(input.room !== undefined ? { room: input.room } : {}),
     toStaffId: input.toStaffId,
     state: 'todo',
+    ...(input.isUnsorted ? { isUnsorted: true } : {}),
   }
+}
+
+/** 분류가 끝난 요청 (분류 대기 표시를 뗀다) — 리더가 classify_request로 가르거나 대표가 [바꾸기]로 직접 고르면 */
+export function sortedRequest(r: TaskRequest): TaskRequest {
+  const { isUnsorted: _, ...rest } = r
+  return rest
 }
 
 /** 저장된 요청 목록 JSON을 읽는다 — 깨졌거나 모양이 안 맞는 줄은 버린다 */
@@ -98,6 +105,7 @@ export function parseRequests(raw: unknown): TaskRequest[] {
         state: v.state as TaskRequest['state'],
         ...(typeof v.note === 'string' && v.note ? { note: v.note } : {}),
         ...(typeof v.checkedAt === 'number' ? { checkedAt: v.checkedAt } : {}),
+        ...(v.isUnsorted === true ? { isUnsorted: true } : {}),
       },
     ]
   })

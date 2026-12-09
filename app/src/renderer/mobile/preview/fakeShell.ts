@@ -307,6 +307,12 @@ if (params.get('calm') === '1')
     s.approvals = []
     if (s.status === 'waiting' || s.status === 'error') Object.assign(s, { status: 'idle', activity: '' })
   })
+// ?order=1: 결재 카드 순서 안내 (76절) — k1 기획의 첫 단계 담당(김버전)이 다른 업무를 하는 중 + 고쳐 다시 올린 계획
+if (params.get('order') === '1') {
+  const s8 = staff.find((s) => s.id === 's8')
+  if (s8) Object.assign(s8, { status: 'working', activity: '원격 프로토콜 v2 규격 쓰는 중' })
+  snapshot.tasks = snapshot.tasks.map((x) => (x.id === 'k5' ? { ...x, status: 'doing' } : x.id === 'k1' && x.plan ? { ...x, plan: { ...x.plan, isRevision: true } } : x))
+}
 const DEMO_KNOWLEDGE: KnowledgeEntry[] = [
   { id: 'kn1', kind: 'decision', title: '환불 문구는 법무 확인 뒤에 쓴다', body: '환불 안내 글은 법무팀 확인을 받은 문구만 써요. 새 문구가 필요하면 결재함에 먼저 올려요.', tags: ['환불', '고객안내', '법무'], staffId: null, staffName: '', docPath: '/Users/me/문서/회사 문서/환불 정책 2026.pdf', createdAt: now - 3 * 86_400_000, updatedAt: now - 2 * 3600_000 },
   { id: 'kn2', kind: 'feedback', title: '환불 안내 메일은 첫 줄에 결론부터', body: '첫 줄에 환불 여부, 둘째 줄에 날짜, 셋째 줄에 다음 할 일을 써요.', tags: ['환불', '메일'], staffId: null, staffName: '', docPath: null, createdAt: now - 4 * 86_400_000, updatedAt: now - 5 * 3600_000 },
@@ -996,6 +1002,13 @@ const impl: Record<string, (...args: never[]) => unknown> = {
       const next = kids.find((k) => k.status === 'todo')
       if (next) next.status = 'doing'
     }),
+  prioritizePlan: async (id: string, isFirst: boolean) => {
+    editPlan(id, (card) => {
+      const { isFirst: _, ...rest } = card.plan!
+      card.plan = isFirst ? { ...rest, isFirst: true } : rest
+    })
+    return true
+  },
   quitPlan: (id: string) =>
     editPlan(id, (card, kids) => {
       // PC quitPlan처럼: 보고까지 낸(검토) 하위는 그대로 완료, 진행하지 못한 하위·기획 카드엔 '(그만둠)' 줄 (shared/taskQuit.ts가 이걸로 알아본다)
