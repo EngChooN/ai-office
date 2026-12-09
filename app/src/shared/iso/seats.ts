@@ -224,6 +224,9 @@ function facingDeskOf(items: readonly GridItem[], chair: GridItem): GridItem | n
 const SEAT_BACK = 1
 /** 책상 긴 변을 따라 옮기는 몫 — 1이면 화면에서 책상 가운데 바로 위(모니터 왼쪽 뒤로 보였다), 0.5면 모니터 바로 앞, 0.25·0.125로 조금씩 더 오른쪽 (12-08 대표 요청 세 번) */
 const SEAT_ALONG = 0.125
+/** 돌려서 의자가 책상 앞(화면 쪽, 보는 방향 ↖·↗)에 올 때의 몫 — 반대쪽 책상 그림은 모니터·키보드가 긴 변 가운데라
+ *  SEAT_ALONG을 그대로 쓰면 의자가 책상 끝 빈자리 앞에 앉는다. 키보드 바로 앞이 되게 더 민다 (12-09 대표 지적, 73절) */
+const SEAT_ALONG_FRONT = 0.625
 
 /**
  * 책상 세트 의자·앉은 직원을 옮겨 그리는 칸 거리 [gx, gy] — 모니터 바로 앞(화면에서 모니터 뒷면 바로 뒤)에 오게 한다.
@@ -240,7 +243,8 @@ export function seatNudgeOf(items: readonly GridItem[], chair: GridItem): [numbe
   const mid = (k: 'gx' | 'gy') => cells.reduce((a, c) => a + c[k], 0) / cells.length
   // 의자 쪽 = −(보는 방향). 보는 축은 SEAT_BACK칸 뒤로, 긴 변 축은 그 SEAT_ALONG배 (1이면 화면 x가 책상 가운데와 같다)
   const k = -(fx + fy) * SEAT_BACK
-  const along = (axis: number) => (axis ? k : k * SEAT_ALONG)
+  const share = s.face === 1 || s.face === 2 ? SEAT_ALONG_FRONT : SEAT_ALONG
+  const along = (axis: number) => (axis ? k : k * share)
   return [mid('gx') + along(fx) - s.gx, mid('gy') + along(fy) - s.gy]
 }
 

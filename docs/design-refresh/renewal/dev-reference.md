@@ -1232,3 +1232,10 @@ nearestRecordDay(dateMs: number, direction?: 'before' | 'after'): Promise<number
   - 52×64·바닥 닿는 열의 맨 아래 점 S와 0px. 다리 공간이 뚫린 열만 위로 올라감(바닥 V자는 그대로).
   - 홀로그램은 화면이 원래 먼 쪽이라 먼 쪽에 둔 채 좌우만 바꿈. 칸막이 책상은 입구가 ↘로 와 안쪽이 보임.
 - 앱: `iso/office`에 12장 넣음(코드 변경 없음 — `backFileOf` 자동). 미리보기에서 기본·standing+mesh·gaming+gaming·executive+leather를 r0~r3 돌려 확인 → r1·r2에서 화면·키보드가 의자 쪽, 오류 없음(`back72/app/after-4sets.png`).
+
+## 73. 돌린 책상 세트 — 의자를 키보드 앞으로 (2026-12-09, 대표 지적 → 리더, `v2`)
+- 대표 지적: "돌렸는데 책상이 왜 이따구로 있냐, 의자가 뭔 책상 앞에 있는데?" 대표 개발 창 배치(책상 17,9 r1 + 의자 18,9, 스탠딩+메시)를 미리보기에 그대로 재현.
+- 원인: 72절 반대쪽 책상 그림은 맞음(모니터·키보드가 긴 변 가운데, 화면이 의자 쪽). 문제는 `seatNudgeOf`의 긴 변 몫 `SEAT_ALONG`(0.125) — r0(의자가 책상 뒤)에 맞춰 대표가 고른 값이라, 의자가 책상 앞(화면 쪽)에 오는 r1·r2에서는 의자가 화면 오른쪽(↘ 쪽)으로 밀려 **책상 끝 빈자리 앞**에 앉은 모양이 됨.
+- 고침: 보는 방향 ↖·↗(r1·r2)일 때만 `SEAT_ALONG_FRONT = 0.625` — 의자·앉은 직원이 키보드 바로 앞. r0·r3은 그대로. 그리기만 옮기고 칸·길·자리 배정은 그대로.
+- 값 고르기: 앱 배치 식을 그대로 옮긴 합성 도구 `tools/redraw/seat73_compose.py`로 0.125/0.375/0.625/칸 붙이기 비교(`back73/seat-variants.png`) → 0.625. 12종 모두 r1·r2에서 의자가 모니터 앞(`back73/all12-rotated-after.png`). 미리보기 5299 실제 화면 전후(`back73/app-before-after.png`, `tools/redraw/rot73.mjs`).
+- 같이 고침: 71·72절 뒷모습 81장이 앱 폴더에만 있고 디자인 원본(`office-renewal/assets/furniture*`)에 없어 `officeSprite.test`(뒷모습 원본 검사) 1건 실패 → 앱 그림을 원본에 복사(덮어쓴 것 없음), `sync:office-art` 뒤 앱 폴더 변경 없음, 테스트 실패 0.
