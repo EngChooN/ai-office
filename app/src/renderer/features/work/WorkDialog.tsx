@@ -71,11 +71,12 @@ export function WorkDialog({
           size === 'wide' && 'max-w-[min(800px,calc(100vw-32px))]',
           size === 'viewer' && 'h-[85vh] max-w-[min(1100px,calc(100vw-32px))]',
           size === 'confirm' && 'max-w-[min(560px,calc(100vw-32px))]',
-          // 폰 꽉 찬 창은 전체 화면 판이라 불투명 (45절 ④)
-          isFull && 'phone:h-dvh phone:max-h-dvh phone:rounded-none phone:[&>div:first-child]:hidden phone:panel-opaque',
+          // 폰 꽉 찬 창은 전체 화면 판이라 불투명 (45절 ④). 키보드가 열리면 키보드를 뺀 높이로 줄인다 — 화면 높이 그대로 키보드 위로 밀려 윗부분이 화면 밖으로 나갔다(12-10 9번).
+          // ✕와 머리는 섬 자리(--island-top) 아래에서 시작 (12-10 8번)
+          isFull && 'phone:h-[calc(100dvh-var(--ime,0px))] phone:max-h-[calc(100dvh-var(--ime,0px))] phone:rounded-none phone:[&>div:first-child]:hidden phone:panel-opaque phone:[--dlg-close-top:calc(var(--island-top)+0.5rem)]',
         )}
       >
-        <div className={cn('flex shrink-0 flex-col gap-2 px-6 pt-6 pr-14 phone:px-4 phone:pt-[25px] phone:pr-14', isFull && 'phone:pt-4')}>
+        <div className={cn('flex shrink-0 flex-col gap-2 px-6 pt-6 pr-14 phone:px-4 phone:pt-[25px] phone:pr-14', isFull && 'phone:pt-[calc(var(--island-top)+1rem)]')}>
           {above}
           <DialogTitle className="[word-break:keep-all]">{title}</DialogTitle>
           {desc ? <DialogDescription asChild><div>{desc}</div></DialogDescription> : <DialogDescription className="sr-only">{typeof title === 'string' ? title : ''}</DialogDescription>}

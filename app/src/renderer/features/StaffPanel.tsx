@@ -481,7 +481,7 @@ function PanelBody({ staff, width, onResize }: { staff: Staff; width: number; on
       <ResizeHandle width={width} onResize={onResize} />
       {/* 머리 (시안 .staff-panel-ph, ux10 10번): 얼굴 · 이름 · "직무 · 상태" · [＋] [⋯] [✕] — 직원 종류·패널 폭·기기와 상관없이 같은 모양·자리.
           폰은 ✕ 대신 왼쪽 ‹ 뒤로. 머리 버튼은 하나씩 B안 유리(.glass-field, 25절 유리 규칙) */}
-      <header className="flex min-w-0 items-center gap-3 p-4 phone:gap-2 phone:px-2 phone:pt-[max(0.5rem,env(safe-area-inset-top))] phone:pb-2">
+      <header className="flex min-w-0 items-center gap-3 p-4 phone:gap-2 phone:px-2 phone:pt-[calc(var(--island-top)+0.5rem)] phone:pb-2">
         <Button variant="ghost" size="icon" className="glass-field hidden phone:inline-flex" onClick={handleClose} aria-label={t('v2staff.back')}>
           <ChevronLeftIcon className="size-6" />
         </Button>

@@ -69,7 +69,7 @@ function DialogContent({
       >
         <div aria-hidden data-grabber className="phone:block absolute top-2 left-1/2 hidden h-[5px] w-9 -translate-x-1/2 rounded-[3px] bg-(--grabber)" />
         {children}
-        <DialogPrimitive.Close className={cn('hit-44 text-primary phone:size-10 phone:top-2 phone:right-2 absolute top-4 right-4 flex size-8 items-center justify-center rounded-full bg-transparent hover:bg-(--fill) focus-visible:outline-3 focus-visible:outline-solid focus-visible:outline-(--focus) focus-visible:outline-offset-2', isPhoneCloseHidden && 'phone:hidden')}>
+        <DialogPrimitive.Close className={cn('hit-44 text-primary phone:size-10 phone:top-(--dlg-close-top,0.5rem) phone:right-2 absolute top-4 right-4 flex size-8 items-center justify-center rounded-full bg-transparent hover:bg-(--fill) focus-visible:outline-3 focus-visible:outline-solid focus-visible:outline-(--focus) focus-visible:outline-offset-2', isPhoneCloseHidden && 'phone:hidden')}>
           <XIcon className="size-5" />
           <span className="sr-only">{t('common.close')}</span>
         </DialogPrimitive.Close>

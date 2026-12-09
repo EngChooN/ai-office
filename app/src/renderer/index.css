@@ -807,6 +807,8 @@ html:not([data-mode='dark']) .glass-primary { box-shadow: inset 0 0 0 1px rgba(2
   -webkit-mask-image: linear-gradient(#000 65%, transparent);
   mask-image: linear-gradient(#000 65%, transparent);
 }
+/* 폰 위 막대: 섬 자리(맨 위)부터 묶음 탭 줄까지 흐림이 먹게, 끝 12px만 사라진다 (12-10 5번 — 65%부터 투명해 탭 줄 부근이 안 흐렸다) */
+.phone-head.head-blur::before { -webkit-mask-image: linear-gradient(#000 calc(100% - 12px), transparent); mask-image: linear-gradient(#000 calc(100% - 12px), transparent); }
 .head-blur.head-white { background: var(--surface); }
 .head-blur.head-white::before { display: none; }
 .head-blur.head-white::after {
@@ -935,8 +937,6 @@ html[data-mode='dark'] .bg-primary.text-primary-foreground:not(:disabled, .bubbl
 .isl-timer::after, .isl-bar::after { content: ''; position: absolute; inset: 0; background: rgba(255,255,255,.55); transform-origin: left; animation: isl-shrink var(--t, 4s) linear forwards; }
 @keyframes isl-shrink { from { transform: scaleX(1); } to { transform: scaleX(0); } }
 .isl-line.isl-ph { width: 100%; height: 52px; border-radius: 26px; padding: 0 4px 0 12px; gap: 10px; }
-/* 폰 한 줄 알림은 머리 줄(뒤로·도움말·찾기 버튼, 8+48px) 아래에 — 맨 위에 뜨면 상세·대화창의 '뒤로'가 눌리지 않았다 (12-09 오큐에이). 평소 알약·펼친 카드는 맨 위 그대로 */
-.isl-line.isl-ph { margin-top: 56px; }
 .isl-ph .isl-tt { font-size: 15px; line-height: 52px; }
 .isl-ph .isl-lk { height: 44px; min-width: 44px; border-radius: 22px; font-size: 15px; }
 .isl-ph .isl-xb { width: 44px; height: 44px; }
@@ -1026,11 +1026,13 @@ html[data-mode='dark'] .bg-primary.text-primary-foreground:not(:disabled, .bubbl
 .isl-undo-row { background: rgba(255,255,255,.1); position: relative; overflow: hidden; }
 .isl-bar { position: absolute; left: 14px; right: 14px; bottom: 0; height: 3px; border-radius: 2px; background: rgba(255,255,255,.12); overflow: hidden; }
 .isl-bar.ok::after { background: var(--island-ok); }
-/* 폰: 알약(8+36)·한 줄 알림(8+52) 아래로 머리 줄을 내린다 — 머리 높이는 PhoneShell이 재어 본문 위 여백(--phone-head)으로 쓴다.
-   폰 틀의 위 막대(.phone-head)만 내린다 — 화면 안 머리(.page-head 등)까지 내리면 위 여백이 두 번 생겼다(12-09) */
-[data-island] .phone-head { transition: padding-top .28s var(--ease-out); }
-[data-island='pill'] .phone-head { padding-top: 44px; }
-[data-island='line'] .phone-head { padding-top: 60px; }
+/* 폰 섬 자리(--island-top): 알약(8+36)·한 줄 알림(8+52)이 떠 있는 높이. 웹뷰에선 env(safe-area-inset-top)이 0이라 이 값 하나로 위를 비운다(12-10).
+   화면 맨 위에 붙는 머리(폰 틀 위 막대·전체 화면 창·직원 상세·시트 머리)는 모두 이 값만큼 내린다 — 머리 높이는 PhoneShell이 재어 본문 위 여백(--phone-head)으로 쓴다.
+   화면 안 머리(.page-head 등)는 폰 틀 위 막대 밑이라 내리지 않는다 — 내리면 위 여백이 두 번 생겼다(12-09) */
+:root { --island-top: env(safe-area-inset-top, 0px); }
+[data-island='pill'] { --island-top: calc(env(safe-area-inset-top, 0px) + 44px); }
+[data-island='line'] { --island-top: calc(env(safe-area-inset-top, 0px) + 60px); }
+[data-layout='phone'] .island-top { padding-top: var(--island-top); transition: padding-top .28s var(--ease-out); }
 /* 움직임 줄이기: 늘어나지 않고 0.15초 흐려짐만, 깜박임·남은 시간 줄도 멈춤 */
 @media (prefers-reduced-motion: reduce) {
   .isl-dot.on, .isl-timer::after, .isl-bar::after { animation: none; }

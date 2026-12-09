@@ -12,6 +12,7 @@ import { cn } from '@/lib/utils'
 import type { Staff } from '@shared/types'
 import { durationParts } from '@shared/todayQueue'
 import { fmtDate, t } from '@shared/i18n'
+import { PhoneLayer } from '@/layout/PhoneLayer'
 import { Avatar } from '../StaffCard'
 
 // ── 시간 글자 ──
@@ -239,66 +240,68 @@ export function DetailFrame({
 }) {
   const bar = phoneActions ?? actions
   return (
-    <div className={cn('min-w-0', isPhoneOpen ? 'phone:fixed phone:inset-0 phone:z-40 phone:flex phone:flex-col phone:bg-(--page)' : 'phone:hidden')}>
-      {/* 폰 새 화면 머리: 뒤로(유리 원) + 제목 */}
-      <header className="phone:flex hidden h-16 shrink-0 items-center gap-2 px-4 pt-[env(safe-area-inset-top)]">
-        <button type="button" onClick={onBack} aria-label={t('pending.backTo', { name: backLabel })} className="glass glass-btn focus-ring inline-flex size-12 shrink-0 items-center justify-center rounded-full">
-          <ChevronLeftIcon className="size-6" />
-        </button>
-        <h1 className="min-w-0 flex-1 truncate text-[20px] leading-7 font-bold">{phoneTitle}</h1>
-        <span className="w-12 shrink-0" />
-      </header>
-      <div className={cn('phone:min-h-0 phone:flex-1 phone:overflow-y-auto phone:px-4 phone:pb-4', bar && 'phone:pb-28')}>
-        <Pane className="flex flex-col gap-5 p-5 phone:p-4">
-          <div className="min-w-0">
-            <nav aria-label={t('pending.crumbLabel')} className="text-muted-foreground phone:text-base flex flex-wrap items-center gap-1.5 text-xs">
-              {crumb.map((c, i) => (
-                <span key={i} className="inline-flex items-center gap-1.5">
-                  {i > 0 && <ChevronRightIcon aria-hidden className="size-3" />}
-                  {c}
-                </span>
-              ))}
-            </nav>
-            <h2 className="phone:text-[20px] mt-1.5 mb-1 text-xl leading-7 font-bold [overflow-wrap:anywhere]">{title}</h2>
-            <div className="text-muted-foreground phone:text-base flex flex-wrap items-center gap-2 text-xs">
-              {badge}
-              {onOpenChat && (staff || name) ? (
-                <button type="button" onClick={onOpenChat} aria-label={t('pending.openChatOf', { name: name ?? '' })} className="focus-ring group/who inline-flex items-center gap-2 rounded-sm">
-                  <Face staff={staff} size={20} />
-                  {name && <b className="text-foreground font-semibold group-hover/who:underline">{name}</b>}
-                </button>
-              ) : (
-                <>
-                  {(staff || name) && <Face staff={staff} size={20} />}
-                  {name && <b className="text-foreground font-semibold">{name}</b>}
-                </>
-              )}
-              {meta && <span>· {meta}</span>}
-              {/* 결정 버튼보다 약한 글자 버튼 — 폰 아래 고정 줄에는 넣지 않는다 (12-09 대표: 머리 줄, 얼굴·이름 옆) */}
-              {onOpenChat && (
-                <button type="button" onClick={onOpenChat} className="focus-ring text-primary phone:-my-2 phone:py-2 inline-flex items-center gap-1 rounded-sm font-semibold hover:underline">
-                  <MessageCircleIcon aria-hidden className="size-3.5 phone:size-4" />
-                  {t('pending.seeChat')}
-                </button>
-              )}
+    <PhoneLayer isOn={isPhoneOpen}>
+      <div className={cn('min-w-0', isPhoneOpen ? 'phone:fixed phone:inset-0 phone:z-40 phone:flex phone:flex-col phone:bg-(--page)' : 'phone:hidden')}>
+        {/* 폰 새 화면 머리: 뒤로(유리 원) + 제목 */}
+        <header className="island-top phone:flex hidden box-content h-16 shrink-0 items-center gap-2 px-4">
+          <button type="button" onClick={onBack} aria-label={t('pending.backTo', { name: backLabel })} className="glass glass-btn focus-ring inline-flex size-12 shrink-0 items-center justify-center rounded-full">
+            <ChevronLeftIcon className="size-6" />
+          </button>
+          <h1 className="min-w-0 flex-1 truncate text-[20px] leading-7 font-bold">{phoneTitle}</h1>
+          <span className="w-12 shrink-0" />
+        </header>
+        <div className={cn('phone:min-h-0 phone:flex-1 phone:overflow-y-auto phone:px-4 phone:pb-4', bar && 'phone:pb-28')}>
+          <Pane className="flex flex-col gap-5 p-5 phone:p-4">
+            <div className="min-w-0">
+              <nav aria-label={t('pending.crumbLabel')} className="text-muted-foreground phone:text-base flex flex-wrap items-center gap-1.5 text-xs">
+                {crumb.map((c, i) => (
+                  <span key={i} className="inline-flex items-center gap-1.5">
+                    {i > 0 && <ChevronRightIcon aria-hidden className="size-3" />}
+                    {c}
+                  </span>
+                ))}
+              </nav>
+              <h2 className="phone:text-[20px] mt-1.5 mb-1 text-xl leading-7 font-bold [overflow-wrap:anywhere]">{title}</h2>
+              <div className="text-muted-foreground phone:text-base flex flex-wrap items-center gap-2 text-xs">
+                {badge}
+                {onOpenChat && (staff || name) ? (
+                  <button type="button" onClick={onOpenChat} aria-label={t('pending.openChatOf', { name: name ?? '' })} className="focus-ring group/who inline-flex items-center gap-2 rounded-sm">
+                    <Face staff={staff} size={20} />
+                    {name && <b className="text-foreground font-semibold group-hover/who:underline">{name}</b>}
+                  </button>
+                ) : (
+                  <>
+                    {(staff || name) && <Face staff={staff} size={20} />}
+                    {name && <b className="text-foreground font-semibold">{name}</b>}
+                  </>
+                )}
+                {meta && <span>· {meta}</span>}
+                {/* 결정 버튼보다 약한 글자 버튼 — 폰 아래 고정 줄에는 넣지 않는다 (12-09 대표: 머리 줄, 얼굴·이름 옆) */}
+                {onOpenChat && (
+                  <button type="button" onClick={onOpenChat} className="focus-ring text-primary phone:-my-2 phone:py-2 inline-flex items-center gap-1 rounded-sm font-semibold hover:underline">
+                    <MessageCircleIcon aria-hidden className="size-3.5 phone:size-4" />
+                    {t('pending.seeChat')}
+                  </button>
+                )}
+              </div>
+              {actions && !decide && <div className="phone:hidden mt-3 flex flex-wrap gap-2">{actions}</div>}
             </div>
-            {actions && !decide && <div className="phone:hidden mt-3 flex flex-wrap gap-2">{actions}</div>}
-          </div>
-          {top}
-          {children}
-          {/* 결정 칸은 버튼이 없어도 그린다 — '다시 요청'을 누르면 버튼 대신 의견 칸(decide)만 남는다 (12-09 오큐에이: 의견 칸이 안 뜨던 문제) */}
-          {decide && (
-            <div className="flex flex-col gap-2.5 border-t border-(--line) pt-4">
-              {decide}
-              {actions && <div className="phone:hidden flex flex-wrap gap-2">{actions}</div>}
-            </div>
-          )}
-          {after}
-        </Pane>
+            {top}
+            {children}
+            {/* 결정 칸은 버튼이 없어도 그린다 — '다시 요청'을 누르면 버튼 대신 의견 칸(decide)만 남는다 (12-09 오큐에이: 의견 칸이 안 뜨던 문제) */}
+            {decide && (
+              <div className="flex flex-col gap-2.5 border-t border-(--line) pt-4">
+                {decide}
+                {actions && <div className="phone:hidden flex flex-wrap gap-2">{actions}</div>}
+              </div>
+            )}
+            {after}
+          </Pane>
+        </div>
+        {/* 폰 아래 고정 버튼 줄 (시안 .actbar) */}
+        {bar && <div className="glass glass-strong phone:flex fixed inset-x-4 bottom-[max(16px,env(safe-area-inset-bottom))] z-10 hidden flex-wrap justify-end gap-2 rounded-(--r-card) p-2 [&>*]:flex-1">{bar}</div>}
       </div>
-      {/* 폰 아래 고정 버튼 줄 (시안 .actbar) */}
-      {bar && <div className="glass glass-strong phone:flex fixed inset-x-4 bottom-[max(16px,env(safe-area-inset-bottom))] z-10 hidden flex-wrap justify-end gap-2 rounded-(--r-card) p-2 [&>*]:flex-1">{bar}</div>}
-    </div>
+    </PhoneLayer>
   )
 }
 

@@ -44,6 +44,9 @@ setTimeout(() => {
   }
   // card=rh1: 그 업무 카드 상세 창을 연다 (업무 보드 카드 상세 캡처용)
   if (p.get('card')) openWorkCard(p.get('card')!)
+  // decorate=1: 사무실 꾸미기 판 (inside=1과 함께) · newtask=1: 새 업무 창 (폰 섬 자리·탭바 가림 캡처용, 12-10)
+  if (p.get('decorate') === '1') s.setDecorating(true)
+  if (p.get('newtask') === '1') s.openNewTask()
   markReady()
 }, 400)
 
@@ -68,6 +71,14 @@ p.get('click')
     ),
   )
 if (p.get('scroll') === 'bottom') setTimeout(() => document.querySelectorAll('main .overflow-y-auto').forEach((el) => el.scrollTo({ top: el.scrollHeight })), 1500)
+// ime=300: 키보드가 그 높이(px)만큼 열린 것처럼 (셸 insets 대신 --ime·data-keyboard를 직접)
+const imeHeight = Number(p.get('ime') ?? 0)
+if (imeHeight > 0)
+  setTimeout(() => {
+    document.documentElement.style.setProperty('--ime', `${imeHeight}px`)
+    document.documentElement.dataset.keyboard = ''
+    useMobileUi.setState({ isKeyboardOpen: true })
+  }, 1200)
 // 대화상자 안의 "폴더 선택"처럼, 열린 대화상자 위에 경로 입력 시트를 띄운다
 if (p.get('path') === '1') setTimeout(() => void window.office.pickFolder(), 1500)
 

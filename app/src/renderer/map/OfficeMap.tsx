@@ -25,6 +25,7 @@ import { BlockStreet } from './exteriorTraffic'
 import { timeOfDay, type TimeOfDay } from '@shared/dayNight'
 import { officeStage } from './officeStage'
 import { DecorDrawer, DecorToolBar } from './DecorDrawer'
+import { PhoneLayer } from '@/layout/PhoneLayer'
 import { OfficeSettingsButton } from './OfficeSettings'
 import { OfficeAside, OfficeStaffList, SeatShortBand, toneCounts, useOfficeStaff, useStaffFloors } from './OfficeStaffList'
 import { canExportScene, RecordingFrame, SceneExportButton, SceneExportNotice } from '@/features/sceneExport/SceneExport'
@@ -739,7 +740,10 @@ export function OfficeMap() {
             </div>
             {isDecorating && isInside ? (
               <div className="flex min-h-0 flex-1 flex-col @min-[640px]/page:*:max-h-full">
-                <DecorDrawer />
+                {/* 폰: 아래에서 올라오는 판은 화면 맨 바깥으로 (스크롤 칸 @container에 갇혀 아래 탭 밑에 깔렸다, 12-10) */}
+                <PhoneLayer isOn>
+                  <DecorDrawer />
+                </PhoneLayer>
               </div>
             ) : (
               // 폰은 머리 버튼 줄이 없어 [상세·오늘]을 직원 칸 머리에 둔다

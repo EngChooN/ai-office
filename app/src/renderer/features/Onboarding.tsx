@@ -324,7 +324,7 @@ function OnbFrame({ step, title, desc, hasCue, left, actions, children }: { step
         aria-labelledby="onb-title"
         className="glass-panel phone:panel-opaque phone:h-dvh phone:max-h-dvh phone:max-w-none phone:rounded-none flex max-h-full w-full max-w-[560px] flex-col overflow-hidden rounded-(--r-card) shadow-(--shadow-win)"
       >
-        <div className="phone:px-4 phone:pt-[max(1.5rem,env(safe-area-inset-top))] flex shrink-0 flex-col gap-1 px-6 pt-6">
+        <div className="phone:px-4 phone:pt-[max(1.5rem,calc(var(--island-top)+0.5rem))] flex shrink-0 flex-col gap-1 px-6 pt-6">
           <div className="text-muted-foreground phone:text-base mb-2 flex flex-wrap items-center gap-1.5 text-xs leading-[18px]">
             {Array.from({ length: STEP_TOTAL }, (_, i) => (
               <i key={i} aria-hidden className={cn('inline-block h-1.5 w-6 rounded-full', i < no ? 'bg-primary' : 'bg-(--fill)')} />

@@ -23,6 +23,7 @@ import { DoneBox, FailBox, ImpactList, impactShortItems, useDeviceName } from '.
 import { ConfirmButton, DSec, fmtDur, fmtWhen, hhmm, MoreLink, Pane, Quote } from '../today/parts'
 import { retryTask } from '../today/PendingDetail'
 import { openStopTask } from '../work/workUi'
+import { PhoneLayer } from '@/layout/PhoneLayer'
 import { openResult } from '../results/useResults'
 
 /** 끝낸 지 이만큼 안이고 지금 쉬는 중이면 맨 위에 '끝냈어요' 상자 */
@@ -266,39 +267,41 @@ function ProfileFrame({
 }) {
   const back = t('v3staff.back')
   return (
-    <div className={cn('min-w-0', isPhoneOpen ? 'phone:fixed phone:inset-0 phone:z-40 phone:flex phone:flex-col phone:bg-(--page)' : 'phone:hidden')}>
-      <header className="phone:flex hidden h-16 shrink-0 items-center gap-2 px-4 pt-[env(safe-area-inset-top)]">
-        <button type="button" onClick={onBack} aria-label={t('pending.backTo', { name: back })} className="glass glass-btn focus-ring inline-flex size-12 shrink-0 items-center justify-center rounded-full">
-          <ChevronLeftIcon className="size-6" />
-        </button>
-        <h1 className="min-w-0 flex-1 truncate text-[20px] leading-7 font-bold">{staff.name}</h1>
-        <span className="w-12 shrink-0" />
-      </header>
-      <div className="phone:min-h-0 phone:flex-1 phone:overflow-y-auto phone:px-4 phone:pb-28">
-        <Pane className="phone:p-4 flex flex-col gap-5 p-5">
-          <div className="min-w-0">
-            <nav aria-label={t('pending.crumbLabel')} className="text-muted-foreground phone:text-base flex flex-wrap items-center gap-1.5 text-xs">
-              <span>{t('navGroup.staffOrg')}</span>
-              <ChevronRightIcon aria-hidden className="size-3" />
-              <span>{t('nav.dashboard')}</span>
-            </nav>
-            <div className="mt-2 flex min-w-0 flex-wrap items-start gap-4">
-              <Avatar avatar={staff.avatar} name={staff.name} teamId={staff.teamId} className="size-16 shrink-0 rounded-xl bg-(--surface-2) text-lg" />
-              <div className="min-w-[200px] flex-1">
-                <h2 className="phone:text-[20px] m-0 mb-1 text-xl leading-7 font-bold [overflow-wrap:anywhere]">{staff.name}</h2>
-                <div className="text-muted-foreground phone:text-base flex flex-wrap items-center gap-2 text-xs">
-                  {badge}
-                  <span className="[overflow-wrap:anywhere]">{roleTeam}</span>
+    <PhoneLayer isOn={isPhoneOpen}>
+      <div className={cn('min-w-0', isPhoneOpen ? 'phone:fixed phone:inset-0 phone:z-40 phone:flex phone:flex-col phone:bg-(--page)' : 'phone:hidden')}>
+        <header className="island-top phone:flex hidden box-content h-16 shrink-0 items-center gap-2 px-4">
+          <button type="button" onClick={onBack} aria-label={t('pending.backTo', { name: back })} className="glass glass-btn focus-ring inline-flex size-12 shrink-0 items-center justify-center rounded-full">
+            <ChevronLeftIcon className="size-6" />
+          </button>
+          <h1 className="min-w-0 flex-1 truncate text-[20px] leading-7 font-bold">{staff.name}</h1>
+          <span className="w-12 shrink-0" />
+        </header>
+        <div className="phone:min-h-0 phone:flex-1 phone:overflow-y-auto phone:px-4 phone:pb-28">
+          <Pane className="phone:p-4 flex flex-col gap-5 p-5">
+            <div className="min-w-0">
+              <nav aria-label={t('pending.crumbLabel')} className="text-muted-foreground phone:text-base flex flex-wrap items-center gap-1.5 text-xs">
+                <span>{t('navGroup.staffOrg')}</span>
+                <ChevronRightIcon aria-hidden className="size-3" />
+                <span>{t('nav.dashboard')}</span>
+              </nav>
+              <div className="mt-2 flex min-w-0 flex-wrap items-start gap-4">
+                <Avatar avatar={staff.avatar} name={staff.name} teamId={staff.teamId} className="size-16 shrink-0 rounded-xl bg-(--surface-2) text-lg" />
+                <div className="min-w-[200px] flex-1">
+                  <h2 className="phone:text-[20px] m-0 mb-1 text-xl leading-7 font-bold [overflow-wrap:anywhere]">{staff.name}</h2>
+                  <div className="text-muted-foreground phone:text-base flex flex-wrap items-center gap-2 text-xs">
+                    {badge}
+                    <span className="[overflow-wrap:anywhere]">{roleTeam}</span>
+                  </div>
                 </div>
               </div>
+              <div className="phone:hidden mt-3 flex flex-wrap gap-2">{actions}</div>
             </div>
-            <div className="phone:hidden mt-3 flex flex-wrap gap-2">{actions}</div>
-          </div>
-          {children}
-        </Pane>
+            {children}
+          </Pane>
+        </div>
+        <div className="glass glass-strong phone:flex fixed inset-x-4 bottom-[max(16px,env(safe-area-inset-bottom))] z-10 hidden flex-wrap justify-end gap-2 rounded-(--r-card) p-2 [&>*]:flex-1">{phoneBar}</div>
       </div>
-      <div className="glass glass-strong phone:flex fixed inset-x-4 bottom-[max(16px,env(safe-area-inset-bottom))] z-10 hidden flex-wrap justify-end gap-2 rounded-(--r-card) p-2 [&>*]:flex-1">{phoneBar}</div>
-    </div>
+    </PhoneLayer>
   )
 }
 

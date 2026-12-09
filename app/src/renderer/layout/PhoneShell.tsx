@@ -90,7 +90,7 @@ export function PhoneShell({ children }: { children?: React.ReactNode }) {
             </LoadErrorBoundary>
           </div>
         </main>
-        <div ref={headRef} className={cn('phone-head head-blur absolute inset-x-0 top-0 z-20 flex flex-col', isWhiteHead && 'head-white')}>
+        <div ref={headRef} className={cn('phone-head head-blur island-top absolute inset-x-0 top-0 z-20 flex flex-col', isWhiteHead && 'head-white')}>
           {!isSlimChat && <PhoneTopBar onHelp={() => setIsHelpOpen(true)} />}
           <ConnectionBanner />
           {/* 자동 승인 켜짐: 폰은 위 막대 대신 본문 첫 줄 (시안 shell auto-on .shell-auto-ph). 누르면 설정 › 자동 승인 */}
@@ -271,8 +271,10 @@ function PhoneTabBar({ ref }: { ref: React.Ref<HTMLDivElement> }) {
   const isMoreSelected = !tabs.some((v) => tabGroup(v) === tabGroup(view)) && view !== 'secretary'
   const navRef = useRef<HTMLElement>(null)
   const thumbRef = useSlideThumb(navRef)
+  // 사무실 꾸미기 판(아래에서 올라오는 판)이 열려 있으면 그 판이 아래를 쓴다 — 탭을 숨긴다 (12-10 16번: 판이 탭에 가렸다)
+  const isDecorOpen = useOffice((s) => s.isDecorating && s.isInside) && view === 'map'
   // 키보드가 열리면 입력칸이 키보드 바로 위에 붙도록 탭을 숨긴다
-  if (isKeyboardOpen) return null
+  if (isKeyboardOpen || isDecorOpen) return null
   return (
     // 시안 .bnav/.tabbar: 화면 좌·우·아래 16 띄운 유리 알약(높이 62, 안 여백 5). 아이콘 + 아래 짧은 이름 한 줄(12-05 대표 결정), 고른 탭은 파랑 + 꽉 찬 아이콘 + 회색 알약
     // 탭 막대 오른쪽에 둥근 ＋(새 업무) 유리 버튼 (시안 .bnav .fab 62, 사이 8)

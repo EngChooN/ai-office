@@ -1360,3 +1360,14 @@ nearestRecordDay(dateMs: number, direction?: 'before' | 'after'): Promise<number
 - 원인 ①: `PhoneShell`의 `ResizeObserver`가 기본(content-box)으로 머리를 감시 → 알림 줄이 주는 위 여백(`[data-island] padding-top` 44·60, .28초 전환)을 놓쳐 `--phone-head`가 섬 없는 높이(128)에 멈춤. → `observe(el, { box: 'border-box' })`.
 - 원인 ②: `[data-island] .head-blur`가 화면 안 머리(`.page-head` 등)까지 내려 설정 화면 위 여백이 두 번 생김(+47px). → 폰 틀 머리에 `.phone-head`를 붙이고 섬 여백은 그 줄에만.
 - 실측(전→후, 알림 줄 있음): 오늘의 업무 여백 128→188(막대 188), 결재 120→124, 업무 보드 185→188, 설정 첫 줄 237→190. 알림 없음은 128 그대로. PC는 섬 속성이 폰에서만 붙어 영향 없음.
+
+## 82. 폰 위·아래 자리 확보와 스크롤 (2026-12-10, 폰 앱 피드백 18건 1단계 — 1·2·5·6·8·9·10·11·13·16·17·18번, 정리드)
+- 원인 확인: 대표가 본 가상 폰 office34의 안드로이드 웹뷰는 **113**(옛 크롬). 크롬 테스트판 113으로 재 보니 `ui/page` 스크롤 칸(`@container/page`)이 position:fixed 자손을 가둠(스크롤 300 → fixed top:0 요소가 -300). 최신 크롬(156)은 안 가둠 — 그래서 PC·미리보기에선 안 보였다. 직원 상세(ProfileFrame)·업무 상세(DetailFrame: 오늘의 업무·결재함·조직·매뉴얼실·지식·일정·회의)·꾸미기 판이 스크롤을 따라가고 위 막대·아래 탭(z-20) 밑에 깔린 공통 원인(10·11·13·16·18번). 기획서의 `fixed bottom-16 z-10`은 코드에 없음 — 버튼 줄은 DetailFrame·ProfileFrame 안의 아래 고정 줄.
+- 고침 ① `layout/PhoneLayer.tsx`: 폰에서 열렸을 때만 `createPortal(…, document.body)`, PC 배치는 제자리. DetailFrame·ProfileFrame·DecorDrawer(OfficeMap)에 씌움. 꾸미기 판이 열리면 아래 탭을 숨김(16번).
+- 고침 ② 섬 자리 공통 변수 `--island-top`(index.css): 없음 env(safe-area-inset-top) · 알약 +44 · 한 줄 알림 +60. `.island-top`(폰에서만 padding-top) — 폰 틀 위 막대·DetailFrame/ProfileFrame 머리(`box-content h-16`)·새 업무 등 전체 화면 창 머리와 ✕(`--dlg-close-top`)·직원 패널 머리·첫 안내 머리(8·17번).
+- 고침 ③ 한 줄 알림 `margin-top:56px` 없앰 → 섬 자리(맨 위 가운데)에 뜨고 머리들이 내려옴(1번). 12-09에 '뒤로'를 덮던 문제는 머리가 내려와 생기지 않음(대화방 머리도 확인).
+- 고침 ④ 폰 위 막대 흐림 마스크를 끝 12px만 사라지게(5번, `.phone-head.head-blur::before`). 대화 화면은 섬 자리가 머리 바탕과 같은 판이라 밝은·어두운 화면 모두 이어짐 확인(6번).
+- 고침 ⑤ 새 업무 창(WorkDialog isFull) 높이 `100dvh - --ime` — 키보드가 열려도 맨 위가 화면 안(9번).
+- 2번(목록·보드 알약 겹침): 새 빌드에서 겹침 없음 확인만.
+- 확인: 크롬 113·390폭으로 전·후 38장(알약 있음·없음·한 줄 알림, 밝은·어두운). PC 1400·1024 전후 픽셀 비교 — 시계·경과 시간 숫자 말고 차이 없음. 미리보기 옵션 추가: `decorate=1`·`newtask=1`·`ime=320`. 비교 그림: docs/design-refresh/feedback-1210/stage1/mid1~3.png (낱장 38쌍은 shots/, 커밋 안 함).
+- 남은 것: 포털로 뺀 상세 화면은 연결이 끊겼을 때 main의 흐림·막기(isOffline)를 받지 않음. 직원 패널 머리는 미리보기에서 열 방법이 없어 화면 확인 못 함(클래스·검사로만). 실제 가상 폰(office34)에선 아직 안 돌려 봄.
