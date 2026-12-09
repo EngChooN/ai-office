@@ -63,6 +63,13 @@ export default {
     zh: '已开启「发送前始终询问」,所以把GPT员工({names})移出了。要加回来请关闭询问。',
   },
   'capa.svc.gptChip': { ko: 'GPT · 쓸 수 없음', en: 'GPT · not available', ja: 'GPT · 使えません', zh: 'GPT · 不可用' },
+  'capa.svc.manualBlocked': {
+    ko: '같은 이름의 {service} 도구가 이미 있어요. 지금은 쓸 수 없으니 서비스 연결로 바꿔 주세요.',
+    en: 'A tool with the same name ({service}) already exists. It is blocked for now, so switch it to a service connection.',
+    ja: '同じ名前の{service}ツールがすでにあります。今は使えないので、サービス連携に切り替えてください。',
+    zh: '已经有同名的 {service} 工具。它目前无法使用,请改为服务连接。',
+  },
+  'capa.svc.switchConnect': { ko: '서비스 연결로 바꾸기', en: 'Switch to service connection', ja: 'サービス連携に切り替える', zh: '改为服务连接' },
   'capa.svc.save': { ko: '설정 저장', en: 'Save settings', ja: '設定を保存', zh: '保存设置' },
   'capa.sk.lead': { ko: '다른 사람이 만든 업무 방법을 가져와 직원이 쓰게 해요. 설치 전에 안전한지 먼저 살펴봐요.', en: 'Bring in work methods others made for your staff. We check them for safety before installing.', ja: 'ほかの人が作った仕事の手順を取り込み、社員が使えるようにします。インストール前に安全か確認します。', zh: '导入别人做好的工作方法给员工用。安装前会先检查是否安全。' },
   'capa.sk.link': { ko: '링크로', en: 'From a link', ja: 'リンクから', zh: '通过链接' },

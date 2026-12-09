@@ -987,12 +987,14 @@ const presetQuit = () => {
   if (params.get('rw') === '1' && params.get('rwq') === '1') void impl.quitPlan('rw' as never)
 }
 
+/** 미리보기에서 연결한 서비스 (?capa= — Linear는 직접 추가 도구가 막힌 상태로 시작, 연결하면 안내가 사라진다) */
+const FAKE_SVC_JOINED = new Set<string>()
 const impl: Record<string, (...args: never[]) => unknown> = {
   // 능력 추가 (?capa=) — 노션 연결됨·깃허브 다시 로그인, 가져오기 살펴보기는 위험 1·주의 2
   serviceList: () =>
-    SERVICE_CATALOG.map((def) => ({ def, state: def.id === 'notion' ? 'connected' : def.id === 'github' ? 'needs-login' : 'disconnected', tokenSaved: def.id === 'github', scope: 'all', confirmBeforeWrite: true, readOnly: false, connectedAt: def.id === 'notion' ? now - 86_400_000 : null, lastCheckedAt: null, lastFault: def.id === 'github' ? 'login-expired' : null, gptExcludedStaff: def.id === 'notion' ? staff.filter((x) => x.provider === 'codex').map((x) => x.id) : [] })),
+    SERVICE_CATALOG.map((def) => ({ def, manualToolBlocked: def.id === 'linear' && !FAKE_SVC_JOINED.has('linear'), state: def.id === 'notion' || FAKE_SVC_JOINED.has(def.id) ? 'connected' : def.id === 'github' ? 'needs-login' : 'disconnected', tokenSaved: def.id === 'github', scope: 'all', confirmBeforeWrite: true, readOnly: false, connectedAt: def.id === 'notion' ? now - 86_400_000 : null, lastCheckedAt: null, lastFault: def.id === 'github' ? 'login-expired' : null, gptExcludedStaff: def.id === 'notion' ? staff.filter((x) => x.provider === 'codex').map((x) => x.id) : [] })),
   serviceCheck: () => ({ ok: true, checkedAt: Date.now() }),
-  serviceConnect: (input: { id: string }) => (SERVICE_CATALOG.find((d) => d.id === input.id)?.auth === 'oauth' ? { ok: true, state: 'needs-login', needsBrowserLogin: true, url: 'https://example.com/login', gptExcludedStaff: [] } : { ok: true, state: 'connected', gptExcludedStaff: [] }),
+  serviceConnect: (input: { id: string }) => (SERVICE_CATALOG.find((d) => d.id === input.id)?.auth !== 'oauth' && FAKE_SVC_JOINED.add(input.id), SERVICE_CATALOG.find((d) => d.id === input.id)?.auth === 'oauth' ? { ok: true, state: 'needs-login', needsBrowserLogin: true, url: 'https://example.com/login', gptExcludedStaff: [] } : { ok: true, state: 'connected', gptExcludedStaff: [] }),
   skillImported: () => [{ name: 'weekly-sales', scope: 'user', projectDir: null, dir: '/Users/me/.claude/skills/weekly-sales', source: 'https://github.com/hana-lab/weekly-sales', importedAt: now - 3 * 86_400_000, level: 'yellow' }],
   skillBuiltinList: () => [
     { name: 'make-docx', description: '', installed: true },

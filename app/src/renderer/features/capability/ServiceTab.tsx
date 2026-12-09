@@ -153,7 +153,7 @@ function ServiceCard({ view, onOpen, onList }: { view: ServiceView; onOpen: () =
     }
   }
   return (
-    <div className={cn('flex min-w-0 flex-col gap-3 rounded-(--r-card) bg-(--surface-2) p-4', isBroken(view) && 'shadow-[inset_0_0_0_1.5px_var(--err)]')}>
+    <div className={cn('flex min-w-0 flex-col gap-3 rounded-(--r-card) bg-(--surface-2) p-4', (isBroken(view) || view.manualToolBlocked) && 'shadow-[inset_0_0_0_1.5px_var(--err)]')}>
       <div className="flex min-w-0 items-center gap-3">
         <ServiceMark view={view} />
         <div className="flex min-w-0 flex-col items-start gap-1">
@@ -165,6 +165,7 @@ function ServiceCard({ view, onOpen, onList }: { view: ServiceView; onOpen: () =
         {view.def.capabilities.map((k) => tx(k, '')).join(' · ')}
       </p>
       {view.state === 'connected' && view.lastFault && <p className="m-0 text-[13px] font-semibold text-(--err) phone:text-[15px]">{faultText(view, view.lastFault)}</p>}
+      {view.manualToolBlocked && <ManualBlockedNote view={view} />}
       {view.gptExcludedStaff.length > 0 && <GptExcludedNote ids={view.gptExcludedStaff} />}
       {note && <p className="m-0 text-[13px] font-semibold phone:text-[15px]">{note}</p>}
       <div className="mt-auto flex flex-wrap items-center gap-2">
@@ -181,7 +182,7 @@ function ServiceCard({ view, onOpen, onList }: { view: ServiceView; onOpen: () =
         ) : isBroken(view) ? (
           <Button onClick={onOpen}>{t('fault.btn.relogin')}</Button>
         ) : view.def.status === 'ready' ? (
-          <Button onClick={onOpen}>{view.def.auth === 'token' ? t('capa.svc.connect') : t('capa.svc.loginConnect')}</Button>
+          <Button onClick={onOpen}>{view.manualToolBlocked ? t('capa.svc.switchConnect') : view.def.auth === 'token' ? t('capa.svc.connect') : t('capa.svc.loginConnect')}</Button>
         ) : view.def.status !== 'unsupported-yet' ? (
           <Button variant="secondary" className="text-primary" onClick={onOpen}>
             {t('capa.svc.setupHow')}
@@ -291,6 +292,7 @@ function ServiceDetail({ view, onBack, onList }: { view: ServiceView; onBack: ()
         </div>
       </div>
       <p className="m-0 text-sm leading-5 phone:text-base phone:leading-6">{tx(view.def.easyKey, '')}</p>
+      {view.manualToolBlocked && <ManualBlockedNote view={view} />}
 
       <div className="flex flex-col gap-2">
         <span className={label}>{t('capa.svc.canDo')}</span>
@@ -409,7 +411,7 @@ function ServiceDetail({ view, onBack, onList }: { view: ServiceView; onBack: ()
         {view.def.status !== 'unsupported-yet' && !loginUrl && (
           <Button disabled={isBusy || IS_REMOTE_SCREEN} aria-disabled={Boolean(missing)} className={cn(missing && 'opacity-50')} onClick={() => void connect()}>
             {isBusy && <LoaderIcon className="animate-spin" />}
-            {isConnected ? t('capa.svc.save') : isBroken(view) ? t('fault.btn.relogin') : view.def.auth === 'token' ? t('capa.svc.connect') : t('capa.svc.loginConnect')}
+            {isConnected ? t('capa.svc.save') : view.manualToolBlocked ? t('capa.svc.switchConnect') : isBroken(view) ? t('fault.btn.relogin') : view.def.auth === 'token' ? t('capa.svc.connect') : t('capa.svc.loginConnect')}
           </Button>
         )}
       </div>
@@ -430,4 +432,13 @@ function ToggleRow({ on, onToggle, text }: { on: boolean; onToggle: () => void; 
 function GptExcludedNote({ ids }: { ids: string[] }) {
   const names = useOffice(useShallow((s) => ids.map((id) => s.staff.find((x) => x.id === id)?.name ?? id)))
   return <p className="text-muted-foreground m-0 text-[13px] leading-5 phone:text-[15px] phone:leading-[22px]">{t('capa.svc.gptExcluded', { names: names.join(', ') })}</p>
+}
+
+/** 같은 이름 도구를 직접 추가해 둔 채 서비스 연결 기록이 없으면 그 도구는 막혀 있다 (백엔드 R5 manualToolBlocked) — 서비스 연결로 바꾸면 사라진다 */
+function ManualBlockedNote({ view }: { view: ServiceView }) {
+  return (
+    <p role="note" className="m-0 rounded-(--r-in) bg-(--err-bg) px-3 py-2 text-[13px] leading-5 font-semibold text-(--err) phone:text-[15px] phone:leading-[22px]">
+      {t('capa.svc.manualBlocked', { service: nameOf(view) })}
+    </p>
+  )
 }
