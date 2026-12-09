@@ -1,78 +1,53 @@
-import { Fragment, memo, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
-import { HelperPanel, HelpersToggle, useHelpersOpen } from '@/components/helper-badge'
-import { BookOpenIcon, BotIcon, CheckIcon, ChevronDownIcon, ChevronLeftIcon, PaperclipIcon, PauseIcon, PlusIcon, SendIcon, SlidersHorizontalIcon, UserMinusIcon, XIcon } from 'lucide-react'
-import { NativeSelect } from '@/components/ui/select'
-import { AttachButton, AttachmentView, DraftAttachments, useDraftAttachments } from '@/components/attachments'
+import { Fragment, useCallback, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { BookOpenIcon, BotIcon, CheckIcon, ChevronDownIcon, ChevronLeftIcon, PaperclipIcon, PlusIcon, SendIcon, SlidersHorizontalIcon, XIcon } from 'lucide-react'
+import { AttachButton, DraftAttachments, useDraftAttachments } from '@/components/attachments'
 import { flashAttachment, ViewerListContext, type ViewerList } from '@/components/image-viewer'
 import { Button } from '@/components/ui/button'
 import { Chip } from '@/components/ui/chip'
-import { Input } from '@/components/ui/input'
 import { Segmented } from '@/components/ui/segmented'
 import { Textarea } from '@/components/ui/textarea'
 import { cn } from '@/lib/utils'
 import { keepNewer, useDraft } from '@/lib/drafts'
-import { showToast } from '@/lib/toast'
-import { ErrorDetail } from './ErrorDetail'
-import { useShallow } from 'zustand/react/shallow'
 import { handleComposerKey } from '@/lib/composerKeys'
-import { ComposerHintLine, CopyMenuBubble, keyHintProps } from './talkKit'
+import { ComposerHintLine, keyHintProps } from './talkKit'
 import { useOffice } from '@/store'
-import { isImageAttachment, newStaffApprovalMode, ROLE_PRESETS, type ApprovalMode, type Attachment, type LogEntry, type LogType, type ModelChoice, type Staff, type StaffProgress, type Task } from '@shared/types'
+import { isImageAttachment, type Attachment, type LogEntry, type LogType, type Staff } from '@shared/types'
 import { EquipmentTab } from './EquipmentTab'
 import { ReviewTab } from './ReviewTab'
 import { Avatar } from './StaffCard'
 import { WaitingCards } from './ProgressLine'
-import { useNow } from './status'
-import { Markdown } from '@/components/markdown'
-import { splitInstruction, type InstructionParts } from '@shared/instructionHead'
 import { JumpToBottom, useStickToBottom } from '@/components/stick-to-bottom'
 import { FootSpacer, useFloatingFoot } from '@/components/floating-foot'
 import { manualLabel } from '@shared/manualName'
 import { commandItem, manualItem, SlashMenu, useManualLabelOf, usePersonalManuals, useSlashKeys, useStaffCommands, type SlashMode } from '@/components/slash-menu'
 import { matchCommands, runsOnEnter } from '@shared/slashCommands'
-import { formatElapsed } from '@shared/dashboard'
-import { fmtDate, t, trOr, type TKey } from '@shared/i18n'
+import { fmtDate, t, type TKey } from '@shared/i18n'
 import { roleLabel } from '@shared/roleLabel'
-import { IS_REMOTE_SCREEN } from '@/shell'
-import { PcOnlyState } from '@/components/pc-only-state'
 import { ApprovalBand } from './ApprovalBand'
-import { ApprovalTab, dayLabel } from './ApprovalTab'
+import { ApprovalTab } from './ApprovalTab'
 import { STAFF_INFO_SECTION_LABEL, STAFF_PANEL_TAB_LABEL, type StaffInfoSection, type StaffPanelTab } from './navGroups'
-import { useStaffRecord, type OlderState } from './useStaffRecord'
+import { useStaffRecord } from './useStaffRecord'
 import { dayStarts } from '@shared/recordLogs'
-import { continuesRun } from '@shared/chatRun'
-import { DuoIcon, IconText } from '@/components/duo-icon'
+import { DuoIcon } from '@/components/duo-icon'
 import { PopMenu, PopMenuItem } from '@/components/pop-menu'
-import { Banner, BubbleSkeleton, Clamp, FailBox, LoadingNote, StateBadge, ToneMark, type Tone } from './staffPanel/parts'
+import { Banner, BubbleSkeleton, FailBox, LoadingNote, ToneMark } from './staffPanel/parts'
 import { PanelMenu } from './staffPanel/PanelMenu'
 import { ResumeCard, WorkStyleCard } from './staffPanel/WorkStyle'
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { ConfirmButton } from './today/parts'
-import { currentTaskOf } from '@shared/todayQueue'
-import { isDoneNotQuit } from '@shared/taskQuit'
 import { staffStatusText, staffTone } from './staffPanel/staffTone'
 import { ModelSelect, Profile } from './staffPanel/InfoCards'
+import { ResizeHandle, readPanelWidth, usePanelFit } from './staffPanel/panelWidth'
+import { DayDivider, LogItem, OlderLogsTop, continuedKeys, logKey } from './staffPanel/LogItems'
+import { ReviewRow, RunStrip, reviewTaskOf } from './staffPanel/RunReview'
+import { ExternalActions } from './staffPanel/ExternalActions'
 
 // 직원 패널 (시안 report/a/staff-panel.js, ux10 10번 통일안): 머리(얼굴 48·이름·직무·상태·[＋][⋯][✕]) → 상태 띠(결재·진행) → 알약 탭 3개(대화·결재·정보) → 내용 → 입력줄.
 // 직원 종류(고용·외부·빠른 대화)·패널 폭·기기와 상관없이 같은 순서·모양. 자리는 본문 오른쪽에 붙는 칸(끌어서 폭 조절), 자리가 모자라면 본문 위에 겹친다
 
-const LOG_LABEL: Record<LogType, TKey> = {
-  instruction: 'staffPanel.log.instruction',
-  reply: 'staffPanel.log.reply',
-  tool: 'staffPanel.log.tool',
-  approval: 'staffPanel.log.approval',
-  status: 'staffPanel.log.status',
-  result: 'staffPanel.log.result',
-  error: 'staffPanel.log.error',
-  delegate: 'staffPanel.log.delegate',
-  commit: 'staffPanel.log.commit',
-}
 /** "지시·보고만" 보기에서 남기는 기록 */
 const CONVERSATION_TYPES = new Set<LogType>(['instruction', 'reply', 'result'])
 /** 고용 직후 빈 패널에 띄우는 예시 지시 (시안: 칩 2개) */
 const EXAMPLE_ORDERS: TKey[] = ['guideHint.panel.ex1', 'guideHint.panel.ex2']
 const CONVERSATION_ONLY_KEY = 'office:logConversationOnly'
-const HM: Intl.DateTimeFormatOptions = { hour: '2-digit', minute: '2-digit', hour12: false }
 
 // 기록 보기 방식은 이 기기에서만 기억하면 충분하다 (못 읽으면 전체 보기)
 function readConversationOnly() {
@@ -91,79 +66,6 @@ function writeConversationOnly(isOn: boolean) {
   }
 }
 
-const PANEL_WIDTH_KEY = 'office:staffPanelWidth'
-const DEFAULT_PANEL_WIDTH = 400
-const MIN_PANEL_WIDTH = 340
-const MAX_PANEL_WIDTH = 1040
-/** 패널 옆 본문(가운데 화면)은 이보다 좁아지면 안 된다 — 방 목록·표·검색칸이 서로 겹치지 않는 폭 (12-07 대표 4번) */
-const BODY_MIN_WIDTH = 560
-/** 겹침 모드에서 왼쪽에 남기는 여백 — compact:max-w-[calc(100%-3rem)]과 같게 */
-const OVERLAY_GAP = 48
-
-/** 패널이 본문 옆에 차지할 수 있는 폭: 창폭 − 메뉴판(오른쪽 가장자리까지) − 본문 최소. 메뉴판이 없는 폰 배치는 0으로 본다 */
-function panelRoom() {
-  const side = document.querySelector<HTMLElement>('.sidebar')
-  const sidebarRight = side ? side.getBoundingClientRect().right : 0
-  return window.innerWidth - sidebarRight - BODY_MIN_WIDTH
-}
-
-/** 자리가 패널 최소 폭(340)보다 좁으면 옆에 둘 수 없다 → 본문 위에 겹친다 (index.css compact: 변형, <html data-panel-overlay>) */
-const isOverlayRoom = (room: number) => room < MIN_PANEL_WIDTH
-
-// 가운데 화면이 본문 최소 폭 아래로 눌리지 않게 자른다 — 창 크기가 바뀔 때마다 다시(usePanelFit). 겹칠 때는 창 폭 안에서만
-function clampPanelWidth(width: number, room = panelRoom()) {
-  const cap = isOverlayRoom(room) ? window.innerWidth - OVERLAY_GAP : room
-  return Math.round(Math.min(Math.max(width, MIN_PANEL_WIDTH), MAX_PANEL_WIDTH, Math.max(MIN_PANEL_WIDTH, cap)))
-}
-
-// 패널 폭도 이 기기에서만 기억한다 (못 읽으면 기본 폭) — 사람이 고른 폭 그대로 두고, 창에 맞춰 자르는 건 보일 때(usePanelFit)
-function readPanelWidth() {
-  try {
-    const saved = Number(localStorage.getItem(PANEL_WIDTH_KEY))
-    return saved > 0 ? Math.round(Math.min(Math.max(saved, MIN_PANEL_WIDTH), MAX_PANEL_WIDTH)) : DEFAULT_PANEL_WIDTH
-  } catch {
-    return DEFAULT_PANEL_WIDTH
-  }
-}
-
-/**
- * 창 크기가 바뀔 때마다 패널 자리를 다시 재서 보이는 폭과 겹침 여부를 돌려준다.
- * 자리가 모자라면(본문 560 미달) <html data-panel-overlay>를 붙여 compact: 변형(좁은 창과 같은 겹침)을 켠다 — 패널이 닫혀 있으면 떼어 둔다
- */
-function usePanelFit(width: number, isOpen: boolean) {
-  const [room, setRoom] = useState(panelRoom)
-  useEffect(() => {
-    // 메뉴판 폭은 창 폭 구간(1024·1400)에 따라 바뀌므로 창 크기 변화만 보면 된다. 처음엔 메뉴판이 아직 안 그려졌을 수 있어 한 번 더 잰다
-    const measure = () => setRoom(panelRoom())
-    measure()
-    window.addEventListener('resize', measure)
-    return () => window.removeEventListener('resize', measure)
-  }, [])
-  const isOverlay = isOpen && isOverlayRoom(room)
-  useEffect(() => {
-    if (!isOverlay) return
-    document.documentElement.dataset.panelOverlay = ''
-    return () => {
-      delete document.documentElement.dataset.panelOverlay
-    }
-  }, [isOverlay])
-  return { shown: clampPanelWidth(width, room), isOverlay }
-}
-
-function writePanelWidth(width: number) {
-  try {
-    localStorage.setItem(PANEL_WIDTH_KEY, String(width))
-  } catch {
-    // 저장 못 해도 이번 화면에서는 적용된다
-  }
-}
-
-const LOG_COLOR: Partial<Record<LogType, string>> = {
-  approval: 'text-status-waiting',
-  error: 'text-status-error',
-  delegate: 'text-accent-a',
-  commit: 'text-accent-b',
-}
 
 export function StaffPanel() {
   const staff = useOffice((s) => s.staff.find((x) => x.id === s.selectedId))
@@ -172,229 +74,6 @@ export function StaffPanel() {
   const fit = usePanelFit(width, Boolean(staff))
   if (!staff) return null
   return <PanelBody key={staff.id} staff={staff} width={fit.shown} onResize={setWidth} />
-}
-
-const logKey = (l: LogEntry) => `${l.id}-${l.ts}`
-
-/** 연속 메시지 묶기: 내 지시끼리·직원 답끼리 5분 안에 이어지면 묶는다. 일 기록 줄·날짜선은 끊는다 (logKey 모음) */
-function continuedKeys(logs: readonly LogEntry[], dayStartIds: Set<number>) {
-  const keys = new Set<string>()
-  let prev: { from: string; ts: number } | null = null
-  for (const l of logs) {
-    const from = l.type === 'instruction' ? 'me' : l.type === 'reply' || l.type === 'result' ? 'staff' : null
-    if (!from) {
-      prev = null
-      continue
-    }
-    const cur = { from, ts: l.ts }
-    if (!dayStartIds.has(l.id) && continuesRun(prev, cur)) keys.add(logKey(l))
-    prev = cur
-  }
-  return keys
-}
-
-/** 묶음 안 말풍선의 시간: PC에서 마우스를 올리거나 안에 초점이 있을 때만 (폰엔 없음) */
-function RunTime({ time }: { time: string }) {
-  return <span className="text-muted-foreground shrink-0 text-[11px] leading-[22px] tabular-nums opacity-0 transition-opacity group-focus-within/run:opacity-100 group-hover/run:opacity-100 phone:hidden">{time}</span>
-}
-
-/**
- * 기록 한 줄 (시안 대화방 말풍선): 내 지시 = 오른쪽 연파랑 말풍선, 직원 답·보고 = 얼굴 + 연회색 말풍선(보고는 3줄 넘으면 접음),
- * 도구·상태 같은 일 기록 = 얼굴 칸만큼 들인 작은 한 줄. 지시 입력 중에 다시 그려지지 않도록 한 줄씩 메모한다.
- * 긴 기록: 화면 밖 줄은 그리기·배치를 건너뛴다(content-visibility)
- */
-const LogItem = memo(function LogItem({ entry: l, name, avatar, teamId, isContinued = false }: { entry: LogEntry; name: string; avatar: number; teamId: string | null; isContinued?: boolean }) {
-  const time = fmtDate(l.ts, HM)
-  if (l.type === 'instruction')
-    return (
-      // 묶음 안 글은 위 글과 4px만 띄운다 (목록 간격 16px - 12px)
-      <div className={cn('group/run ml-auto flex max-w-[min(560px,88%)] min-w-0 flex-col items-end [contain-intrinsic-size:auto_4em] [content-visibility:auto]', isContinued && '-mt-3 [contain-intrinsic-size:auto_3em]')}>
-        {!isContinued && (
-          <div className="text-muted-foreground mb-1 flex items-center gap-2 text-xs leading-[18px] phone:text-sm">
-            <span className="tabular-nums">{time}</span>
-            <b className="text-foreground font-semibold">{t('v2staff.me')}</b>
-          </div>
-        )}
-        <div className="flex min-w-0 items-end justify-end gap-1.5">
-          {isContinued && <RunTime time={time} />}
-          <CopyMenuBubble text={l.text} className={cn('bg-(--sel) text-foreground selectable min-w-0 rounded-[18px] px-3 py-2 text-sm leading-[22px] [overflow-wrap:anywhere] phone:text-base phone:leading-6', !isContinued && 'rounded-tr-[4px]')}>
-            <InstructionBody text={l.text} />
-            <AttachmentView attachments={l.attachments} size="sm" />
-          </CopyMenuBubble>
-        </div>
-      </div>
-    )
-  if (l.type === 'reply' || l.type === 'result')
-    return (
-      <div className={cn('group/run flex max-w-[min(560px,92%)] min-w-0 flex-col [contain-intrinsic-size:auto_5em] [content-visibility:auto]', isContinued && '-mt-3 [contain-intrinsic-size:auto_4em]')}>
-        {!isContinued && (
-          <div className="text-muted-foreground mb-1 flex items-center gap-2 text-xs leading-[18px] phone:text-sm">
-            <Avatar avatar={avatar} name={name} teamId={teamId} className="size-6" />
-            <b className="text-foreground font-semibold">{name}</b>
-            <span className="tabular-nums">{time}</span>
-          </div>
-        )}
-        <div className="flex min-w-0 items-end gap-1.5">
-          <CopyMenuBubble text={l.text} className={cn('bg-(--fill) selectable min-w-0 rounded-[18px] px-3 py-2 text-sm leading-[22px] [overflow-wrap:anywhere] phone:text-base phone:leading-6', !isContinued && 'rounded-tl-[4px]')}>
-            <Clamp lines={l.type === 'result' ? 3 : 8}>
-              <Markdown>{l.text}</Markdown>
-            </Clamp>
-          </CopyMenuBubble>
-          {isContinued && <RunTime time={time} />}
-        </div>
-        {l.attachments && l.attachments.length > 0 && (
-          <div className="mt-2">
-            <AttachmentView attachments={l.attachments} size="sm" />
-          </div>
-        )}
-      </div>
-    )
-  return (
-    <div className="text-muted-foreground flex min-w-0 gap-2 pl-8 text-xs leading-[18px] [contain-intrinsic-size:auto_1.5em] [content-visibility:auto] phone:text-sm phone:leading-5">
-      <span className="w-[3.2em] shrink-0 tabular-nums">{time}</span>
-      <span className={cn('shrink-0 font-semibold', LOG_COLOR[l.type])}>{t(LOG_LABEL[l.type])}</span>
-      <span className={cn('selectable min-w-0 flex-1 break-words whitespace-pre-wrap', l.type === 'error' && 'text-status-error')}>
-        {l.type === 'error' ? (
-          <>
-            {t('staffPanel.log.errorEasy')}
-            <ErrorDetail raw={trOr(l.textI18n, l.text)} />
-          </>
-        ) : (
-          <IconText text={trOr(l.textI18n, l.text)} size={13} isLeadingOnly />
-        )}
-      </span>
-    </div>
-  )
-})
-
-/** 지시 앞머리 '[○○의 도움 요청]' 등 → 보낸 곳 칩. 매뉴얼은 '매뉴얼 · 매뉴얼 이름' */
-function SourceChip({ source }: { source: NonNullable<InstructionParts['source']> }) {
-  const isManual = source.kind === 'manual'
-  const name = isManual ? t('staffPanel.instr.manual') : source.name
-  const tail = isManual ? source.name : t(source.kind === 'help' ? 'staffPanel.instr.help' : 'staffPanel.instr.order')
-  return (
-    <span className="bg-card text-muted-foreground inline-flex max-w-full items-center gap-1 rounded-full py-0 pr-[7px] pl-[3px] text-[11px] leading-[18px] whitespace-nowrap">
-      <span className={cn('grid size-[13px] shrink-0 place-items-center rounded-full text-[8.5px] leading-[13px] font-bold text-white dark:text-background', isManual ? 'bg-status-waiting' : 'bg-accent-a')}>
-        {isManual ? <BookOpenIcon className="size-2" /> : Array.from(name)[0]}
-      </span>
-      <b className="text-foreground font-semibold">{name}</b>
-      <span className="truncate">· {tail}</span>
-    </span>
-  )
-}
-
-/**
- * 지시 본문: 앞머리는 칩·굵은 제목으로, 끝의 '(끝나면 … 보고하세요)'는 작은 안내로 바꿔 보인다 (저장된 글은 그대로).
- * 4줄이 넘으면 접고 '더 보기 (N줄)'. 접힘은 화면에서만 기억한다 (새로 열면 접힘)
- */
-function InstructionBody({ text }: { text: string }) {
-  const parts = useMemo(() => splitInstruction(text), [text])
-  const id = useId()
-  const ref = useRef<HTMLDivElement>(null)
-  const [isOpen, setIsOpen] = useState(false)
-  const [lines, setLines] = useState(0) // 넘칠 때만 전체 줄 수, 아니면 0
-  useLayoutEffect(() => {
-    const el = ref.current
-    if (!el || isOpen) return
-    const measure = () => {
-      if (el.scrollHeight <= el.clientHeight + 1) return setLines(0)
-      const p = el.querySelector('p') ?? el
-      const lh = parseFloat(getComputedStyle(p).lineHeight) || parseFloat(getComputedStyle(p).fontSize) * 1.5
-      setLines(Math.max(5, Math.round(el.scrollHeight / lh)))
-    }
-    measure()
-    // 패널 폭이 바뀌면 줄 수도 바뀌니 다시 잰다 (화면 밖이라 처음에 못 잰 줄도 보이면 잰다)
-    const ro = new ResizeObserver(measure)
-    ro.observe(el)
-    return () => ro.disconnect()
-  }, [isOpen, parts.body])
-  return (
-    <div className="min-w-0">
-      {(parts.source || parts.title) && (
-        <div className="mb-[3px] flex flex-wrap items-center gap-x-1.5 gap-y-1">
-          {parts.source && <SourceChip source={parts.source} />}
-          {parts.title && <span className="text-[12.5px] font-semibold">{parts.title}</span>}
-        </div>
-      )}
-      {parts.body && (
-        // 지시는 대표가 엔터로 나눈 줄을 그대로 살린다 (마크다운은 한 줄 바꿈을 이어 붙인다)
-        <div id={id} ref={ref} className={cn(!isOpen && 'line-clamp-4')}>
-          <Markdown className="[&_li]:whitespace-pre-line [&_p]:whitespace-pre-line">{parts.body}</Markdown>
-        </div>
-      )}
-      {(lines > 0 || isOpen) && (
-        <button type="button" aria-expanded={isOpen} aria-controls={id} onClick={() => setIsOpen((v) => !v)} className="text-primary mt-0.5 text-[13px] font-semibold hover:underline phone:text-base">
-          {isOpen ? t('v2staff.clampLess') : t('v2staff.clampMore', { n: lines })}
-        </button>
-      )}
-      {parts.reportTo && <div className="text-muted-foreground mt-1 flex items-center gap-1 text-[11px]">↩ {t('staffPanel.instr.reportTo', { name: parts.reportTo })}</div>}
-    </div>
-  )
-}
-
-/** 날짜가 바뀌는 자리의 구분선 (예: 11월 6일 (금), 올해가 아니면 연도도) */
-const DayDivider = memo(function DayDivider({ ts }: { ts: number }) {
-  const label = dayLabel(ts)
-  return (
-    <div role="separator" className="text-muted-foreground flex items-center gap-2 py-1 text-xs font-medium phone:text-sm">
-      <span className="bg-(--line) h-px flex-1" />
-      {label}
-      <span className="bg-(--line) h-px flex-1" />
-    </div>
-  )
-})
-
-/** 기록 맨 위: 이전 기록을 불러오는 중·더 보기, 더 없으면 '처음 기록이에요' (실패는 탭 위 빨간 띠가 알린다) */
-function OlderLogsTop({ hasMore, state, onLoad }: { hasMore: boolean; state: OlderState; onLoad: () => void }) {
-  if (!hasMore) return <p className="text-muted-foreground py-1 text-center text-xs phone:text-sm">{t('v2staff.first')}</p>
-  if (state === 'loading') return <LoadingNote className="justify-center py-1">{t('v2staff.loading')}</LoadingNote>
-  return (
-    <button type="button" onClick={onLoad} className="text-primary self-center py-1 text-[13px] font-semibold hover:underline phone:text-base">
-      {t('v2staff.olderMore')}
-    </button>
-  )
-}
-
-/** 패널 왼쪽 가장자리를 끌어 폭을 바꾼다. 더블클릭하면 기본 폭으로 */
-function ResizeHandle({ width, onResize }: { width: number; onResize: (width: number) => void }) {
-  const handlePointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
-    e.preventDefault()
-    const startX = e.clientX
-    const startWidth = width
-    let latest = width
-    const handle = e.currentTarget
-    handle.setPointerCapture(e.pointerId)
-    // 끄는 동안 창 크기는 안 바뀌니 자리는 한 번만 잰다
-    const room = panelRoom()
-    const handleMove = (ev: PointerEvent) => {
-      latest = clampPanelWidth(startWidth + startX - ev.clientX, room)
-      onResize(latest)
-    }
-    const handleUp = () => {
-      handle.removeEventListener('pointermove', handleMove)
-      handle.removeEventListener('pointerup', handleUp)
-      handle.removeEventListener('pointercancel', handleUp)
-      writePanelWidth(latest)
-    }
-    handle.addEventListener('pointermove', handleMove)
-    handle.addEventListener('pointerup', handleUp)
-    handle.addEventListener('pointercancel', handleUp)
-  }
-  const handleDoubleClick = () => {
-    onResize(DEFAULT_PANEL_WIDTH)
-    writePanelWidth(DEFAULT_PANEL_WIDTH)
-  }
-  return (
-    <div
-      role="separator"
-      aria-orientation="vertical"
-      aria-label={t('staffPanel.resize.label')}
-      title={t('staffPanel.resize.title')}
-      onPointerDown={handlePointerDown}
-      onDoubleClick={handleDoubleClick}
-      className="hover:bg-primary/40 active:bg-primary/60 phone:hidden absolute inset-y-0 left-0 z-10 w-1.5 cursor-col-resize transition-colors"
-    />
-  )
 }
 
 /** 탭 이름은 비서 지침과 같은 표(navGroups STAFF_PANEL_TAB_LABEL). 직원 종류·폭·기기와 상관없이 늘 대화 · 결재 n · 정보 (ux10 10번) */
@@ -478,116 +157,6 @@ function InfoTab({ staff, open, onOpen, children }: { staff: Staff; open: StaffI
           </Fragment>
         )
       })}
-    </div>
-  )
-}
-
-/** 진행 띠 배지 (진행 상태 → 시안 배지) */
-const RUN_BADGE: Record<StaffProgress['state'], { tone: Tone; key: TKey }> = {
-  working: { tone: 'info', key: 'v2staff.run.badge' },
-  queued: { tone: 'pause', key: 'v2staff.run.queued' },
-  approval: { tone: 'wait', key: 'v2staff.run.approval' },
-  error: { tone: 'err', key: 'v2staff.run.error' },
-  netWait: { tone: 'neutral', key: 'v2staff.run.netWait' },
-}
-
-/** 직원이 맡은 기획의 단계: 하위 업무 중 끝난 수(그만둠 제외) / 전체 (기획이 아니면 null) */
-export function planSteps(task: Task | null | undefined, tasks: readonly Task[]): { title: string; done: number; total: number } | null {
-  if (!task) return null
-  const plan = task.plan ? task : task.parentId ? tasks.find((x) => x.id === task.parentId) : undefined
-  if (!plan) return null
-  const kids = tasks.filter((x) => x.parentId === plan.id)
-  if (kids.length === 0) return null
-  // 그만둔 하위 업무는 끝난 수에 넣지 않는다
-  return { title: plan.title, done: kids.filter(isDoneNotQuit).length, total: kids.length }
-}
-
-/**
- * 머리 아래 진행 띠 (시안 .staff-panel-run, ux10 10번): "▶ 진행 중 · {지시} · 3/5단계 · 12분째 · 오늘 끝낸 일 2 · 최근 14:05 [멈추기]" + 도우미 n명 ▾.
- * 예전 넓은 패널의 '지금 하는 일' 칸(단계·오늘 끝낸 일)을 이 한 줄에 합쳐 폭이 바뀌어도 열 수가 그대로다
- */
-function RunStrip({ staff, progress, lastAt, onStop }: { staff: Staff; progress: StaffProgress; lastAt: number | null; onStop: (() => void) | null }) {
-  const now = useNow(30_000)
-  const helpers = useHelpersOpen()
-  const tasks = useOffice((s) => s.tasks)
-  const badge = RUN_BADGE[progress.state]
-  const steps = planSteps(currentTaskOf(staff, tasks), tasks)
-  const text = [
-    progress.text,
-    steps ? t('v2staff.aside.step', { done: steps.done, total: steps.total }) : '',
-    formatElapsed(now - staff.statusSince),
-    staff.todayDone > 0 ? t('v2staff.run.todayDone', { n: staff.todayDone }) : '',
-    lastAt ? t('v2staff.run.latest', { time: fmtDate(lastAt, HM) }) : '',
-  ]
-    .filter(Boolean)
-    .join(' · ')
-  return (
-    <div role="status" className="bg-(--sel) @container shrink-0 px-4 py-2.5 text-[13px] leading-5 text-(--primary-press) phone:text-base phone:leading-6">
-      <div className="flex flex-wrap items-center gap-2">
-        <StateBadge tone={badge.tone}>{t(badge.key)}</StateBadge>
-        <span className="min-w-[140px] flex-1 truncate" title={steps ? `${progress.text} · ${steps.title}` : progress.text}>
-          {progress.requestedBy && `${t('progress.helpFrom', { name: progress.requestedBy })} · `}
-          {text}
-        </span>
-        {onStop && (
-          <Button size="sm" variant="ghost" onClick={onStop} title={t('v2staff.run.stopTitle')}>
-            <PauseIcon /> {t('v2staff.run.stop')}
-          </Button>
-        )}
-      </div>
-      <div className="flex">
-        <HelpersToggle staff={staff} isOpen={helpers.isOpen} onToggle={helpers.toggle} isStandalone />
-      </div>
-      <HelperPanel staff={staff} isOpen={helpers.isOpen} className="bg-(--surface) mt-1.5 rounded-(--r-in) border-t-0" />
-    </div>
-  )
-}
-
-/** 지금 검토를 기다리는 이 직원의 보고 카드 (검토 칸, 최근 것) */
-const reviewTaskOf = (staffId: string, tasks: readonly Task[]) =>
-  tasks.filter((x) => x.assigneeId === staffId && x.status === 'review').sort((a, b) => b.updatedAt - a.updatedAt)[0]
-
-/** 보고 검토 줄 (시안 long: 입력줄 위 [검토 완료][다시 요청]) — 업무 보드의 검토 카드와 같은 처리 */
-function ReviewRow({ task }: { task: Task }) {
-  const [isRework, setIsRework] = useState(false)
-  const [feedback, setFeedback] = useState('')
-  const [isBusy, setIsBusy] = useState(false)
-  const run = async (job: () => Promise<unknown>, done: TKey) => {
-    setIsBusy(true)
-    try {
-      await job()
-      showToast({ title: t(done), desc: task.title, taskId: task.id })
-      setIsRework(false)
-      setFeedback('')
-    } catch {
-      showToast({ kind: 'err', title: t('v2staff.review.failed'), desc: task.title })
-    } finally {
-      setIsBusy(false)
-    }
-  }
-  return (
-    <div className="flex flex-col gap-2">
-      <span className="text-muted-foreground truncate text-xs phone:text-sm">{t('v2staff.review.label', { title: task.title })}</span>
-      {isRework ? (
-        <div className="flex flex-wrap items-center gap-2">
-          <Input value={feedback} onChange={(e) => setFeedback(e.target.value)} placeholder={t('v2staff.review.reworkPh')} aria-label={t('v2staff.review.reworkPh')} className="h-10 min-w-0 flex-1 basis-48" autoFocus />
-          <Button size="sm" disabled={isBusy || !feedback.trim()} onClick={() => void run(() => window.office.reworkTask(task.id, feedback.trim()), 'v2staff.review.reworkToast')}>
-            {t('v2staff.review.send')}
-          </Button>
-          <Button size="sm" variant="ghost" onClick={() => setIsRework(false)}>
-            {t('v2staff.review.cancel')}
-          </Button>
-        </div>
-      ) : (
-        <div className="flex flex-wrap gap-2">
-          <Button size="sm" disabled={isBusy} onClick={() => void run(() => window.office.updateTask(task.id, { status: 'done' }), 'v2staff.review.doneToast')}>
-            {t('v2staff.review.done')}
-          </Button>
-          <Button size="sm" variant="outline" disabled={isBusy} onClick={() => setIsRework(true)}>
-            {t('v2staff.review.rework')}
-          </Button>
-        </div>
-      )}
     </div>
   )
 }
@@ -1155,168 +724,6 @@ function PanelBody({ staff, width, onResize }: { staff: Staff; width: number; on
   )
 }
 
-
-/**
- * 외부 직원 (ux10 10번): 입력줄 자리에 [사무실로 데려오기] 한 줄만 — 분신에게 맡기기·정식 채용·내보내기는 창(Dialog) 안에서.
- * 패널 뼈대(머리·상태 띠·탭)는 고용 직원과 같다
- */
-function ExternalActions({ staff }: { staff: Staff }) {
-  const teams = useOffice(useShallow((s) => s.teams.filter((tm) => tm.kind === 'hired')))
-  const select = useOffice((s) => s.select)
-  const [isOpen, setIsOpen] = useState(false)
-  const [isRecruiting, setIsRecruiting] = useState(false)
-  const [role, setRole] = useState<string>(ROLE_PRESETS[1])
-  const [model, setModel] = useState<ModelChoice>('default')
-  const [teamId, setTeamId] = useState('')
-  const [approvalMode, setApprovalMode] = useState<ApprovalMode>(newStaffApprovalMode(IS_REMOTE_SCREEN))
-  const [order, setOrder] = useDraft(`staff:${staff.id}:order`, '')
-  const [isSending, setIsSending] = useState(false)
-
-  /** 원래 창은 그대로 두고, 대화를 복사한 분신이 사무실에서 지시를 받아 일한다 */
-  const orderFiles = useDraftAttachments(`staff:${staff.id}:orderFiles`)
-  const handleFork = async () => {
-    const text = order.trim()
-    if (!text) return
-    setIsSending(true)
-    // 보낼 지시·첨부를 떼어 두고 먼저 비운다 — 늦게 끝나도 그새 새로 쓴 것을 지우지 않는다. 분신을 못 만들면 되돌린다
-    const files = orderFiles.files
-    orderFiles.clear()
-    setOrder('')
-    try {
-      const attachments = await orderFiles.upload(files)
-      const clone = await window.office.forkExternal(staff.id, text, attachments)
-      if (!clone) throw new Error('fork failed')
-      select(clone.id)
-    } catch {
-      setOrder((v) => keepNewer(v, order))
-      orderFiles.restore(files)
-      showToast(t('common.sendFailedKept'))
-    } finally {
-      setIsSending(false)
-    }
-  }
-
-  // 확인은 ConfirmButton 앱 창에서 받는다 (window.confirm 대신)
-  const handleFire = async () => {
-    const isDone = await window.office.fireExternal(staff.id).catch(() => false)
-    if (!isDone) showToast(t('staffPanel.external.fireFailed'))
-  }
-  const handleRecruit = async () => {
-    const hired = await window.office.recruitExternal(staff.id, {
-      role,
-      model,
-      teamId: teamId || null,
-      approvalMode,
-    })
-    if (hired) select(hired.id)
-  }
-
-  // Codex 터미널·앱 세션은 보기 전용 — 분신·채용(Claude 세션 복사·이어받기)·해고(프로세스 종료)는 연결할 수 없어 숨긴다
-  if (staff.provider === 'codex') return <footer className="text-muted-foreground border-t p-4 text-xs phone:text-sm">{t('staffPanel.external.codexReadOnly')}</footer>
-
-  // 창 안: 분신에게 맡기기 ─ 정식 채용 ─ 내보내기
-  const bringBody = (
-    <div className="flex min-w-0 flex-col gap-2 text-xs phone:text-sm">
-      <DraftAttachments files={orderFiles.files} onRemove={orderFiles.remove} />
-      <Textarea value={order} onChange={(e) => setOrder(e.target.value)} {...orderFiles.bind} placeholder={t('staffPanel.external.placeholder', { name: staff.name })} className="max-h-32 min-h-14 resize-none" />
-      <div className="flex items-center gap-2">
-        <AttachButton onPick={orderFiles.add} />
-        <Button size="sm" onClick={handleFork} disabled={!order.trim() || isSending || !staff.sessionId}>
-          <SendIcon /> {t('staffPanel.external.fork')}
-        </Button>
-        <span className="text-muted-foreground">{t('staffPanel.external.forkHint')}</span>
-      </div>
-      <div className="border-t" />
-      {isRecruiting ? (
-        <div className="flex flex-col gap-2">
-          <div className="flex gap-2">
-            <NativeSelect value={role} onChange={(e) => setRole(e.target.value)} className="h-8 flex-1 text-xs">
-              {ROLE_PRESETS.map((r) => (
-                <option key={r} value={r}>
-                  {roleLabel(r)}
-                </option>
-              ))}
-            </NativeSelect>
-            <NativeSelect value={model} onChange={(e) => setModel(e.target.value as ModelChoice)} className="h-8 w-24 text-xs">
-              <option value="default">{t('staffPanel.external.modelDefault')}</option>
-              <option value="fable">Fable</option>
-              <option value="opus">Opus</option>
-              <option value="sonnet">Sonnet</option>
-              <option value="haiku">Haiku</option>
-            </NativeSelect>
-          </div>
-          <div className="flex gap-2">
-            <NativeSelect value={teamId} onChange={(e) => setTeamId(e.target.value)} className="h-8 flex-1 text-xs">
-              <option value="">{t('staffPanel.noTeam')}</option>
-              {teams.map((tm) => (
-                <option key={tm.id} value={tm.id}>
-                  {tm.name}
-                </option>
-              ))}
-            </NativeSelect>
-            {/* 휴대폰에서 정식 채용하면 늘 '매번 묻기' (파일 수정 자동 승인은 PC에서만) */}
-            <NativeSelect value={approvalMode} onChange={(e) => setApprovalMode(e.target.value as ApprovalMode)} className="h-8 w-28 text-xs">
-              <option value="ask">{t('staffPanel.external.approveAll')}</option>
-              <option value="acceptEdits" disabled={IS_REMOTE_SCREEN}>
-                {t('staffPanel.external.acceptEdits')}
-              </option>
-            </NativeSelect>
-          </div>
-          {IS_REMOTE_SCREEN && <PcOnlyState />}
-          <div className="flex gap-2">
-            <ConfirmButton
-              variant="default"
-              size="sm"
-              label={t('staffPanel.external.recruit')}
-              title={t('staffPanel.external.recruit')}
-              desc={t('staffPanel.external.recruitConfirm', { name: staff.name })}
-              confirmLabel={t('staffPanel.external.recruit')}
-              onConfirm={handleRecruit}
-            />
-            <Button size="sm" variant="ghost" onClick={() => setIsRecruiting(false)}>
-              {t('common.cancel')}
-            </Button>
-          </div>
-        </div>
-      ) : (
-        <div className="flex gap-2">
-          <Button size="sm" onClick={() => setIsRecruiting(true)} disabled={!staff.sessionId}>
-            {t('staffPanel.external.recruit')}
-          </Button>
-          <ConfirmButton
-            size="sm"
-            className="text-muted-foreground ml-auto"
-            icon={<UserMinusIcon />}
-            label={t('staffPanel.external.fire')}
-            title={t('staffPanel.external.fire')}
-            desc={t('staffPanel.external.fireConfirm', { name: staff.name })}
-            confirmLabel={t('staffPanel.external.fire')}
-            isDanger
-            disabled={!staff.pid}
-            onConfirm={handleFire}
-          />
-        </div>
-      )}
-    </div>
-  )
-
-  return (
-    <footer className="flex shrink-0 items-center gap-2 border-t px-3 pt-2 pb-3 phone:pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-      <Button className="h-11 min-w-0 flex-1 rounded-full phone:h-12" onClick={() => setIsOpen(true)}>
-        {t('staffPanel.external.bring')}
-      </Button>
-      <Dialog open={isOpen} onOpenChange={setIsOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>{t('staffPanel.external.bring')}</DialogTitle>
-            <DialogDescription>{t('staffPanel.external.bringDesc', { name: staff.name })}</DialogDescription>
-          </DialogHeader>
-          {bringBody}
-        </DialogContent>
-      </Dialog>
-    </footer>
-  )
-}
 
 /** 지시창에서 고를 수 있는 매뉴얼 — scope가 있으면 랩·팀 프로세스(실행 시작), 없으면 개인 매뉴얼(스킬로 지시) */
 interface ManualChoice {

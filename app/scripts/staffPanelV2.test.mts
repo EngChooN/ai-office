@@ -21,7 +21,7 @@ test('대화 탭: 멈추기는 진행 띠로, 일하는 중에만 입력칸 안 
   assert.equal((panel.match(/<SendIcon \/>/g) ?? []).length >= 1, true)
   assert.doesNotMatch(panel, /<ZapIcon|staffPanel\.composer\.queue\)|CircleStopIcon/)
   // 보내기 실패는 알림 대신 내 말풍선 아래 실패 상자 (다시 보내기·계정 연결 확인·고쳐 보내기) — 알림은 외부 직원 분신 보내기에만 남는다
-  assert.equal(panel.match(/common\.sendFailedKept/g)?.length, 1)
+  assert.equal((panel + read('staffPanel/ExternalActions.tsx')).match(/common\.sendFailedKept/g)?.length, 1)
   assert.match(panel, /setFailed\(payload\)/)
   assert.match(panel, /v2staff\.sendFail\.retry/)
 })
@@ -57,7 +57,7 @@ test('통일 패널(ux10 10번): 탭은 늘 대화·결재·정보 3개, 소개�
   assert.doesNotMatch(panel, /NowAside|HIRED_TABS|QUICK_TABS|EXTERNAL_TABS|isToolsLook|v2staff\.tab\.advMenu|@max-\[439px\]/)
   assert.equal((panel.match(/<PlusIcon \/>/g) ?? []).length, 2) // 머리 ＋ · 입력줄 ＋
   assert.match(panel, /disabled=\{Boolean\(assignBlocked\)\}/)
-  assert.match(panel, /staffPanel\.external\.bring/)
+  assert.match(read('staffPanel/ExternalActions.tsx'), /staffPanel\.external\.bring/)
 })
 
 test('단체방 입력줄(ux10 8번): 전달 방식 단추는 받는 직원이 일하는 중일 때만, 예약은 ＋ 메뉴로', () => {

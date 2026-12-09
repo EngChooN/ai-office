@@ -93,5 +93,5 @@ test('저장된 채팅·기록은 고치지 않고 보여 줄 때 바꾼다 (내
   const chat = src('src/renderer/features/ChatPage.tsx')
   assert.match(chat, /<IconText text=\{m\.text\}/)
   assert.match(chat, /splitLeadingIcon\(text\)/)
-  assert.match(src('src/renderer/features/StaffPanel.tsx'), /<IconText text=\{trOr\(l\.textI18n, l\.text\)\}/)
+  assert.match(src('src/renderer/features/staffPanel/LogItems.tsx'), /<IconText text=\{trOr\(l\.textI18n, l\.text\)\}/)
 })
