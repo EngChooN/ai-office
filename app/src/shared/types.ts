@@ -434,7 +434,7 @@ export interface Equipment {
   shellNetwork?: boolean
   /** true면 자동결재·자율 진행 중 브라우저 이동·클릭·입력·제출을 결재 없이 한다 (로그인·결제 칸 입력 등은 그대로 기다린다 — browserAutoVerdict). 대표만 켠다 */
   browserAuto?: boolean
-  /** true면 일할 때 늘 도우미(서브에이전트)에게 나눠 맡기라고 지시하고, 도우미 안에서는 사무실 도구·또 다른 도우미를 막는다 (Claude 직원만 — shared/helpers.ts) */
+  /** true면 일할 때 늘 도우미(서브에이전트)에게 나눠 맡기라고 지시하고, 도우미 안에서는 사무실 도구·또 다른 도우미를 막는다 (Claude·GPT 직원 모두 — shared/helpers.ts) */
   helpers?: boolean
 }
 

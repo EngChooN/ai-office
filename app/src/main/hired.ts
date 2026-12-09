@@ -19,7 +19,7 @@ import { parseSlash, type RawCommand } from '../shared/slashCommands.ts'
 import { browserOutputDir } from './browser'
 import { computerPermissionNotice } from './computer'
 import { isNetworkError } from '../shared/networkError.ts'
-import { isHelperBarredTool, isHelpersOn } from '../shared/helpers.ts'
+import { helperToolName, isHelperBarredTool, isHelpersOn } from '../shared/helpers.ts'
 import { countsAsStaff } from '../shared/quickChat.ts'
 import { createRuntime, modelIdFor, type AgentRuntime, type RateLimitInfo, type RuntimeEvent, type RuntimeMcpServer, type ToolDecision } from './ai'
 import type { RuntimeTuning } from './ai/types'
@@ -441,7 +441,7 @@ class Worker {
       resumeId: s.sessionId,
       approvalMode: s.approvalMode === 'acceptEdits' ? 'acceptEdits' : 'ask',
       tuning: tuningOf(s),
-      systemPromptAppend: capPrompt([t('staff.identity', { name: s.name, role: s.role }), t('staff.language'), reportStyleRule(this.hooks.reportStyle?.()), this.hooks.context(s.id), refDocs.prompt, browserGuide, computerGuide, t('staff.captureGuide'), countsAsStaff(s) ? t('staff.startReport') : '', isHelpersOn(s) ? t('staff.helpers.guide') : '', capPrompt(s.systemPrompt, PERSONA_MAX)].filter(Boolean).join('\n'), PROMPT_MAX),
+      systemPromptAppend: capPrompt([t('staff.identity', { name: s.name, role: s.role }), t('staff.language'), reportStyleRule(this.hooks.reportStyle?.()), this.hooks.context(s.id), refDocs.prompt, browserGuide, computerGuide, t('staff.captureGuide'), countsAsStaff(s) ? t('staff.startReport') : '', isHelpersOn(s) ? t('staff.helpers.guide', { tool: helperToolName(s.provider) }) : '', capPrompt(s.systemPrompt, PERSONA_MAX)].filter(Boolean).join('\n'), PROMPT_MAX),
       mcpServers: { ...mcpServers, office: this.hooks.officeTools(s.id) },
       selectedMcp: s.equipment.mcpServers,
       shellNetwork: s.provider === 'codex' && s.equipment.shellNetwork === true,

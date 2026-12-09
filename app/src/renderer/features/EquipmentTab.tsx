@@ -279,8 +279,8 @@ export function EquipmentTab({ staff, top }: { staff: Staff; top?: ReactNode }) 
             )}
           </EquipCard>
 
-          {/* 도우미(서브에이전트)는 Claude 직원만 — GPT 엔진에는 없다 */}
-          {staff.provider === 'claude' && <HelpersCard isOn={eq.helpers === true} isChanged={(eq.helpers === true) !== (staff.equipment.helpers === true)} onChange={(isOn) => setEq((x) => ({ ...x, helpers: isOn }))} />}
+          {/* 도우미(서브에이전트): Claude는 Agent 도구, GPT(Codex)는 하위 에이전트(spawn_agent) — 두 엔진 모두 */}
+          <HelpersCard isOn={eq.helpers === true} isChanged={(eq.helpers === true) !== (staff.equipment.helpers === true)} onChange={(isOn) => setEq((x) => ({ ...x, helpers: isOn }))} />
         </div>
 
         <AdvDetails note={rulesChanged > 0 ? `${t('v3tools.rules.note')} · ${t('v3tools.rules.changed', { n: rulesChanged })}` : t('v3tools.rules.note')}>

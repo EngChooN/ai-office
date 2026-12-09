@@ -3,7 +3,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { test } from 'node:test'
-import { approvalResponse, approvalSettings, approvalTool, commandText, endedBeforeFinal, newCodexState, pickModel, toolOfItem, translateNotification, tuningParams, modelDefaultEffort } from '../src/main/ai/codexEvents.ts'
+import { approvalResponse, approvalSettings, approvalTool, commandText, endedBeforeFinal, isHelperThread, newCodexState, noteHelperUsage, totalUsage, pickModel, toolOfItem, translateNotification, tuningParams, modelDefaultEffort } from '../src/main/ai/codexEvents.ts'
 import { codexCostUsd, priceFor } from '../src/main/ai/codexPricing.ts'
 import { findCodexRollout, readCodexTail } from '../src/main/ai/codexSession.ts'
 
@@ -203,4 +203,21 @@ test('Codex 명령 목록: 기본 명령 3개가 앞에 오고 같은 이름의 
   const list = skillsAsCommands([sk('review'), sk('pdf'), sk('off', false)])
   assert.deepEqual(list.map((c) => c.name), ['compact', 'review', 'goal', 'pdf'])
   assert.ok(list.slice(0, 3).every((c) => c.builtin === true))
+})
+
+test('도우미(하위 에이전트) 대화: 직원 대화가 아닌 알림을 가려내고, 토큰은 직원 대화와 합쳐 result에 싣는다', () => {
+  assert.equal(isHelperThread({ threadId: 'child' }, 'main'), true)
+  assert.equal(isHelperThread({ threadId: 'main' }, 'main'), false)
+  assert.equal(isHelperThread({}, 'main'), false, '계정 알림처럼 대화 번호가 없으면 직원 것')
+  assert.equal(isHelperThread({ threadId: 'x' }, null), false, '대화를 열기 전에는 가리지 않는다')
+  const st = newCodexState('gpt-5.5')
+  translateNotification('thread/tokenUsage/updated', { tokenUsage: { total: { inputTokens: 100, cachedInputTokens: 0, outputTokens: 10 }, last: { inputTokens: 100 } } }, st)
+  noteHelperUsage('thread/tokenUsage/updated', { threadId: 'c1', tokenUsage: { total: { inputTokens: 40, cachedInputTokens: 0, outputTokens: 4 } } }, st)
+  noteHelperUsage('thread/tokenUsage/updated', { threadId: 'c1', tokenUsage: { total: { inputTokens: 50, cachedInputTokens: 0, outputTokens: 5 } } }, st)
+  noteHelperUsage('thread/tokenUsage/updated', { threadId: 'c2', tokenUsage: { total: { inputTokens: 30, cachedInputTokens: 0, outputTokens: 3 } } }, st)
+  noteHelperUsage('item/completed', { threadId: 'c3', item: { type: 'agentMessage', text: 'APPLE' } }, st)
+  assert.equal(st.usage.inputTokens, 100, '직원 대화 토큰은 도우미 것으로 덮이지 않는다')
+  assert.deepEqual([totalUsage(st).inputTokens, totalUsage(st).outputTokens], [180, 18], '도우미 대화는 누적값이라 대화별 마지막 값만 더한다')
+  const [r] = translateNotification('turn/completed', { turn: { status: 'completed', items: [] } }, st)
+  assert.equal(r.type === 'result' && r.tokensIn, 180)
 })

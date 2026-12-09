@@ -1,0 +1,470 @@
+[
+{
+"method": "turn/started",
+"params": {
+"threadId": "01a259fe-66f0-7a11-8f30-039184182245",
+"turn": {
+"id": "01a259fe-67ae-7c51-ab81-44570c3d064a",
+"status": "inProgress",
+"items": []
+}
+}
+},
+{
+"method": "item/started",
+"params": {
+"threadId": "01a259fe-66f0-7a11-8f30-039184182245",
+"item": {
+"type": "subAgentActivity",
+"id": "call_9d8751b3522f4fbf9849465f1419df23",
+"kind": "started",
+"agentThreadId": "01a259fe-77c1-7f62-91fb-e7efd319f7b7",
+"agentPath": "/root/agent_a"
+}
+}
+},
+{
+"method": "item/completed",
+"params": {
+"threadId": "01a259fe-66f0-7a11-8f30-039184182245",
+"item": {
+"type": "subAgentActivity",
+"id": "call_9d8751b3522f4fbf9849465f1419df23",
+"kind": "started",
+"agentThreadId": "01a259fe-77c1-7f62-91fb-e7efd319f7b7",
+"agentPath": "/root/agent_a"
+}
+}
+},
+{
+"method": "thread/tokenUsage/updated",
+"params": {
+"threadId": "01a259fe-66f0-7a11-8f30-039184182245",
+"tokenUsage": {
+"total": {
+"inputTokens": 16338,
+"cachedInputTokens": 13568,
+"outputTokens": 31
+},
+"last": {
+"inputTokens": 16338
+}
+}
+}
+},
+{
+"method": "turn/started",
+"params": {
+"threadId": "01a259fe-77c1-7f62-91fb-e7efd319f7b7",
+"turn": {
+"id": "01a259fe-77de-75a2-a2f7-42af9661ed2d",
+"status": "inProgress",
+"items": []
+}
+}
+},
+{
+"method": "item/started",
+"params": {
+"threadId": "01a259fe-66f0-7a11-8f30-039184182245",
+"item": {
+"type": "subAgentActivity",
+"id": "call_43d753d881d7486eae6f6fbdb87207ae",
+"kind": "started",
+"agentThreadId": "01a259fe-7e6d-7f10-ac97-dbbce46f3ae2",
+"agentPath": "/root/agent_b"
+}
+}
+},
+{
+"method": "item/completed",
+"params": {
+"threadId": "01a259fe-66f0-7a11-8f30-039184182245",
+"item": {
+"type": "subAgentActivity",
+"id": "call_43d753d881d7486eae6f6fbdb87207ae",
+"kind": "started",
+"agentThreadId": "01a259fe-7e6d-7f10-ac97-dbbce46f3ae2",
+"agentPath": "/root/agent_b"
+}
+}
+},
+{
+"method": "thread/tokenUsage/updated",
+"params": {
+"threadId": "01a259fe-66f0-7a11-8f30-039184182245",
+"tokenUsage": {
+"total": {
+"inputTokens": 32729,
+"cachedInputTokens": 29696,
+"outputTokens": 62
+},
+"last": {
+"inputTokens": 16391
+}
+}
+}
+},
+{
+"method": "turn/started",
+"params": {
+"threadId": "01a259fe-7e6d-7f10-ac97-dbbce46f3ae2",
+"turn": {
+"id": "01a259fe-7e80-7143-8e36-cc8fc8190962",
+"status": "inProgress",
+"items": []
+}
+}
+},
+{
+"method": "item/started",
+"params": {
+"threadId": "01a259fe-77c1-7f62-91fb-e7efd319f7b7",
+"item": {
+"type": "agentMessage",
+"id": "msg_00953afe9724378c016b191625017c87d0bed2b61e05f0be25",
+"text": "",
+"phase": "final_answer"
+}
+}
+},
+{
+"method": "item/agentMessage/delta",
+"params": {
+"threadId": "01a259fe-77c1-7f62-91fb-e7efd319f7b7",
+"delta": "APPLE",
+"itemId": "msg_00953afe9724378c016b191625017c87d0bed2b61e05f0be25"
+}
+},
+{
+"method": "item/completed",
+"params": {
+"threadId": "01a259fe-77c1-7f62-91fb-e7efd319f7b7",
+"item": {
+"type": "agentMessage",
+"id": "msg_00953afe9724378c016b191625017c87d0bed2b61e05f0be25",
+"text": "APPLE",
+"phase": "final_answer"
+}
+}
+},
+{
+"method": "thread/tokenUsage/updated",
+"params": {
+"threadId": "01a259fe-77c1-7f62-91fb-e7efd319f7b7",
+"tokenUsage": {
+"total": {
+"inputTokens": 23786,
+"cachedInputTokens": 16256,
+"outputTokens": 5
+},
+"last": {
+"inputTokens": 23786
+}
+}
+}
+},
+{
+"method": "item/started",
+"params": {
+"threadId": "01a259fe-66f0-7a11-8f30-039184182245",
+"item": {
+"type": "subAgentActivity",
+"id": "subagent-completed-01a259fe-77de-75a2-a2f7-42af9661ed2d",
+"kind": "completed",
+"agentThreadId": "01a259fe-77c1-7f62-91fb-e7efd319f7b7",
+"agentPath": "/root/agent_a"
+}
+}
+},
+{
+"method": "turn/completed",
+"params": {
+"threadId": "01a259fe-77c1-7f62-91fb-e7efd319f7b7",
+"turn": {
+"id": "01a259fe-77de-75a2-a2f7-42af9661ed2d",
+"status": "completed",
+"items": [
+{
+"type": "agentMessage",
+"text": "APPLE",
+"phase": "final_answer"
+}
+]
+}
+}
+},
+{
+"method": "item/completed",
+"params": {
+"threadId": "01a259fe-66f0-7a11-8f30-039184182245",
+"item": {
+"type": "subAgentActivity",
+"id": "subagent-completed-01a259fe-77de-75a2-a2f7-42af9661ed2d",
+"kind": "completed",
+"agentThreadId": "01a259fe-77c1-7f62-91fb-e7efd319f7b7",
+"agentPath": "/root/agent_a"
+}
+}
+},
+{
+"method": "item/started",
+"params": {
+"threadId": "01a259fe-66f0-7a11-8f30-039184182245",
+"item": {
+"type": "collabAgentToolCall",
+"id": "call_572e5857315e44aa8281c2a6fa042bd5",
+"tool": "wait",
+"status": "inProgress"
+}
+}
+},
+{
+"method": "item/completed",
+"params": {
+"threadId": "01a259fe-66f0-7a11-8f30-039184182245",
+"item": {
+"type": "collabAgentToolCall",
+"id": "call_572e5857315e44aa8281c2a6fa042bd5",
+"tool": "wait",
+"status": "completed"
+}
+}
+},
+{
+"method": "thread/tokenUsage/updated",
+"params": {
+"threadId": "01a259fe-66f0-7a11-8f30-039184182245",
+"tokenUsage": {
+"total": {
+"inputTokens": 49173,
+"cachedInputTokens": 45952,
+"outputTokens": 83
+},
+"last": {
+"inputTokens": 16444
+}
+}
+}
+},
+{
+"method": "item/started",
+"params": {
+"threadId": "01a259fe-7e6d-7f10-ac97-dbbce46f3ae2",
+"item": {
+"type": "agentMessage",
+"id": "msg_0ee0080eef40a0c2016b1916268fac87d0b1d833612ebda4d8",
+"text": "",
+"phase": "final_answer"
+}
+}
+},
+{
+"method": "item/agentMessage/delta",
+"params": {
+"threadId": "01a259fe-7e6d-7f10-ac97-dbbce46f3ae2",
+"delta": "BAN",
+"itemId": "msg_0ee0080eef40a0c2016b1916268fac87d0b1d833612ebda4d8"
+}
+},
+{
+"method": "item/agentMessage/delta",
+"params": {
+"threadId": "01a259fe-7e6d-7f10-ac97-dbbce46f3ae2",
+"delta": "ANA",
+"itemId": "msg_0ee0080eef40a0c2016b1916268fac87d0b1d833612ebda4d8"
+}
+},
+{
+"method": "item/completed",
+"params": {
+"threadId": "01a259fe-7e6d-7f10-ac97-dbbce46f3ae2",
+"item": {
+"type": "agentMessage",
+"id": "msg_0ee0080eef40a0c2016b1916268fac87d0b1d833612ebda4d8",
+"text": "BANANA",
+"phase": "final_answer"
+}
+}
+},
+{
+"method": "thread/tokenUsage/updated",
+"params": {
+"threadId": "01a259fe-7e6d-7f10-ac97-dbbce46f3ae2",
+"tokenUsage": {
+"total": {
+"inputTokens": 23839,
+"cachedInputTokens": 16256,
+"outputTokens": 6
+},
+"last": {
+"inputTokens": 23839
+}
+}
+}
+},
+{
+"method": "item/started",
+"params": {
+"threadId": "01a259fe-66f0-7a11-8f30-039184182245",
+"item": {
+"type": "subAgentActivity",
+"id": "subagent-completed-01a259fe-7e80-7143-8e36-cc8fc8190962",
+"kind": "completed",
+"agentThreadId": "01a259fe-7e6d-7f10-ac97-dbbce46f3ae2",
+"agentPath": "/root/agent_b"
+}
+}
+},
+{
+"method": "turn/completed",
+"params": {
+"threadId": "01a259fe-7e6d-7f10-ac97-dbbce46f3ae2",
+"turn": {
+"id": "01a259fe-7e80-7143-8e36-cc8fc8190962",
+"status": "completed",
+"items": [
+{
+"type": "agentMessage",
+"text": "BANANA",
+"phase": "final_answer"
+}
+]
+}
+}
+},
+{
+"method": "item/completed",
+"params": {
+"threadId": "01a259fe-66f0-7a11-8f30-039184182245",
+"item": {
+"type": "subAgentActivity",
+"id": "subagent-completed-01a259fe-7e80-7143-8e36-cc8fc8190962",
+"kind": "completed",
+"agentThreadId": "01a259fe-7e6d-7f10-ac97-dbbce46f3ae2",
+"agentPath": "/root/agent_b"
+}
+}
+},
+{
+"method": "item/started",
+"params": {
+"threadId": "01a259fe-66f0-7a11-8f30-039184182245",
+"item": {
+"type": "collabAgentToolCall",
+"id": "call_dc223b96a88b43dc87fb43e07f134a81",
+"tool": "wait",
+"status": "inProgress"
+}
+}
+},
+{
+"method": "item/completed",
+"params": {
+"threadId": "01a259fe-66f0-7a11-8f30-039184182245",
+"item": {
+"type": "collabAgentToolCall",
+"id": "call_dc223b96a88b43dc87fb43e07f134a81",
+"tool": "wait",
+"status": "completed"
+}
+}
+},
+{
+"method": "thread/tokenUsage/updated",
+"params": {
+"threadId": "01a259fe-66f0-7a11-8f30-039184182245",
+"tokenUsage": {
+"total": {
+"inputTokens": 65700,
+"cachedInputTokens": 62208,
+"outputTokens": 104
+},
+"last": {
+"inputTokens": 16527
+}
+}
+}
+},
+{
+"method": "item/started",
+"params": {
+"threadId": "01a259fe-66f0-7a11-8f30-039184182245",
+"item": {
+"type": "agentMessage",
+"id": "msg_0c6b00669f315cef016b1916285f3087d082a7467ad2e677e5",
+"text": "",
+"phase": "final_answer"
+}
+}
+},
+{
+"method": "item/agentMessage/delta",
+"params": {
+"threadId": "01a259fe-66f0-7a11-8f30-039184182245",
+"delta": "APPLE",
+"itemId": "msg_0c6b00669f315cef016b1916285f3087d082a7467ad2e677e5"
+}
+},
+{
+"method": "item/agentMessage/delta",
+"params": {
+"threadId": "01a259fe-66f0-7a11-8f30-039184182245",
+"delta": " BAN",
+"itemId": "msg_0c6b00669f315cef016b1916285f3087d082a7467ad2e677e5"
+}
+},
+{
+"method": "item/agentMessage/delta",
+"params": {
+"threadId": "01a259fe-66f0-7a11-8f30-039184182245",
+"delta": "ANA",
+"itemId": "msg_0c6b00669f315cef016b1916285f3087d082a7467ad2e677e5"
+}
+},
+{
+"method": "item/completed",
+"params": {
+"threadId": "01a259fe-66f0-7a11-8f30-039184182245",
+"item": {
+"type": "agentMessage",
+"id": "msg_0c6b00669f315cef016b1916285f3087d082a7467ad2e677e5",
+"text": "APPLE BANANA",
+"phase": "final_answer"
+}
+}
+},
+{
+"method": "thread/tokenUsage/updated",
+"params": {
+"threadId": "01a259fe-66f0-7a11-8f30-039184182245",
+"tokenUsage": {
+"total": {
+"inputTokens": 82311,
+"cachedInputTokens": 78592,
+"outputTokens": 111
+},
+"last": {
+"inputTokens": 16611
+}
+}
+}
+},
+{
+"method": "turn/completed",
+"params": {
+"threadId": "01a259fe-66f0-7a11-8f30-039184182245",
+"turn": {
+"id": "01a259fe-67ae-7c51-ab81-44570c3d064a",
+"status": "completed",
+"items": [
+{
+"type": "agentMessage",
+"text": "APPLE BANANA",
+"phase": "final_answer"
+}
+]
+}
+}
+}
+]

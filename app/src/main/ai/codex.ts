@@ -4,14 +4,15 @@ import fs from 'node:fs'
 import { spawn, type ChildProcessByStdio } from 'node:child_process'
 import type { Readable, Writable } from 'node:stream'
 import { app } from 'electron'
-import type { Attachment } from '../../shared/types'
+import type { Attachment, HelperRun } from '../../shared/types'
 import type { RawCommand } from '../../shared/slashCommands.ts'
 import { HIRED_ENV } from '../external'
 import { exeName } from '../platform'
 import { codexMcpConfig } from './codexMcp'
 import { codexAssets, codexQuery, codexSlash, type CodexSlash, codexSkillRoots, parseRateLimits, parseSkills, skillsAsCommands } from './codexAssets'
 import { codexCostUsd } from './codexPricing'
-import { approvalResponse, approvalSettings, approvalTool, newCodexState, tuningParams, modelDefaultEffort, pickModel, shellNetworkArgs, toolOfItem, translateNotification, CODEX_APPROVAL_METHODS, type CodexState } from './codexEvents'
+import { approvalResponse, approvalSettings, approvalTool, isHelperThread, newCodexState, noteHelperUsage, totalUsage, tuningParams, modelDefaultEffort, pickModel, shellNetworkArgs, toolOfItem, translateNotification, CODEX_APPROVAL_METHODS, type CodexState } from './codexEvents'
+import { codexHelperActivity, pruneEnded } from '../../shared/helpers.ts'
 import { t } from '../../shared/i18n/index.ts'
 import { editNeedsAsk } from '../../shared/autoApprove.ts'
 import type { AgentRuntime, RuntimeEvent, RuntimeStartOpts, RuntimeTuning } from './types'
@@ -79,6 +80,10 @@ export class CodexRuntime implements AgentRuntime {
   private autoTurns = 0
   /** 한도를 넘어 Codex가 연 목표 턴을 끊는 중 — 그 턴의 알림은 버린다 */
   private quietStop = false
+  /** 지금 도는 도우미(하위 에이전트) — 직원 대화의 subAgentActivity로 고친다 */
+  private helpers: HelperRun[] = []
+  /** 도우미 대화 → 진행 중인 턴 (막아야 하는 도구를 쓰면 그 도우미 턴만 끊는다) */
+  private helperTurns = new Map<string, string>()
 
   constructor(private onEvent: (e: RuntimeEvent) => void) {}
 
@@ -133,8 +138,16 @@ export class CodexRuntime implements AgentRuntime {
     this.turnActive = false
     this.interruptPending = false
     this.quietStop = false
+    this.helperTurns.clear()
+    this.setHelpers([]) // 세션과 함께 도우미도 끝난다
     for (const r of this.pending.values()) r({ error: { message: 'closed' } })
     this.pending.clear()
+  }
+
+  private setHelpers(next: HelperRun[]) {
+    if (next === this.helpers || (next.length === 0 && this.helpers.length === 0)) return
+    this.helpers = next
+    this.onEvent({ type: 'helpers', helpers: next })
   }
 
   private abortApprovals() {
@@ -287,7 +300,8 @@ export class CodexRuntime implements AgentRuntime {
       slash.method === 'thread/goal/clear' ? t('codex.goal.cleared') : slash.arg === 'pause' ? t('codex.goal.paused') : slash.arg === 'resume' ? t('codex.goal.resumed') : t('codex.goal.set', { goal: slash.arg })
     this.turnActive = false
     this.onEvent({ type: 'text', text })
-    this.onEvent({ type: 'result', ok: true, subtype: 'success', text, numTurns: 1, costUsd: codexCostUsd(this.state.model, this.state.usage), tokensIn: this.state.usage.inputTokens, tokensOut: this.state.usage.outputTokens })
+    const usage = totalUsage(this.state)
+    this.onEvent({ type: 'result', ok: true, subtype: 'success', text, numTurns: 1, costUsd: codexCostUsd(this.state.model, usage), tokensIn: usage.inputTokens, tokensOut: usage.outputTokens })
     void this.pump()
   }
 
@@ -309,6 +323,7 @@ export class CodexRuntime implements AgentRuntime {
     const method = m.method ?? ''
     const params = m.params ?? {}
     if (m.id !== undefined) return void this.onRequest(m.id, method, params, gen)
+    if (isHelperThread(params, this.threadId)) return this.onHelperMessage(method, params)
     if (method === 'turn/started') {
       // 보낸 지시가 없는데 열린 턴 — 목표(/goal)를 이어 가려고 Codex가 스스로 연 것
       if (!this.turnActive) {
@@ -334,7 +349,11 @@ export class CodexRuntime implements AgentRuntime {
       const info = parseRateLimits({ rateLimits: params.rateLimits, ordinaryUsageAllowed: true })
       if (info) this.onEvent({ type: 'rateLimit', info })
     }
-    if (method === 'item/started') this.onItemStarted(params.item as Json | undefined)
+    if (method === 'item/started') {
+      const item = params.item as Json | undefined
+      if (item?.type === 'subAgentActivity') this.setHelpers(codexHelperActivity(this.helpers, item, Date.now()))
+      else this.onItemStarted(item)
+    }
     // 한도를 넘어 끊은 턴은 사용량 외에는 앱에 알리지 않는다 (업무로 받지 않았다)
     const events = translateNotification(method, params, this.state)
     if (!this.quietStop) for (const e of events) this.onEvent(e)
@@ -346,22 +365,45 @@ export class CodexRuntime implements AgentRuntime {
       this.abortApprovals()
       this.denied.clear()
       this.asked.clear()
+      this.setHelpers(pruneEnded(this.helpers))
       void this.pump()
     }
   }
 
-  /** 도구 실행 시작: 활동 표시·위험 명령 판정 (결재 전에 한 번) */
-  private onItemStarted(item: Json | undefined) {
+  /**
+   * 도우미 대화의 알림: 토큰은 비용에 더하고, 도구 시작은 도우미 도구 막기에, 턴 번호는 끊을 때 쓴다. 파일 변경은 직원이 바꾼 파일로 알린다.
+   * 답 글·턴 시작/끝·오류는 직원 대화로 넘기지 않는다 (도우미 결과는 직원이 받아 정리한다)
+   */
+  private onHelperMessage(method: string, params: Json) {
+    const thread = String(params.threadId)
+    noteHelperUsage(method, params, this.state)
+    if (method === 'turn/started') this.helperTurns.set(thread, String((params.turn as Json | undefined)?.id ?? ''))
+    if (method === 'turn/completed') this.helperTurns.delete(thread)
+    if (method === 'item/started') this.onItemStarted(params.item as Json | undefined, thread)
+    if (method === 'item/started' || method === 'item/completed') {
+      // 파일 변경 경로만 받는다 — '최종 답 없이 멈춤' 판정은 직원 대화 것이라 되돌린다
+      const awaiting = this.state.awaitingFinal
+      for (const e of translateNotification(method, params, this.state)) if (e.type === 'fileTouched') this.onEvent(e)
+      this.state.awaitingFinal = awaiting
+    }
+  }
+
+  /** 도구 실행 시작: 활동 표시·위험 명령 판정 (결재 전에 한 번). helperThread = 도우미 대화에서 부른 도구 */
+  private onItemStarted(item: Json | undefined, helperThread?: string) {
     const tool = item ? toolOfItem(item) : null
     if (!item || !tool || !this.opts) return
-    const verdict = this.opts.onToolUse(tool.toolName, tool.input, false)
+    const verdict = this.opts.onToolUse(tool.toolName, tool.input, helperThread !== undefined)
     if (!verdict || 'ask' in verdict) return // ask는 승인 요청 쪽(onRequest)이 결재로 돌린다
     const id = String(item.id)
     this.denied.set(id, verdict.deny)
     // 승인 정책상 묻지 않고 도는 도구(읽기 명령·웹 검색 등)는 승인 응답으로 막을 수 없으니, 요청이 오지 않으면 턴을 끊는다
     const gen = this.generation
     setTimeout(() => {
-      if (gen === this.generation && this.turnActive && this.denied.has(id) && !this.asked.has(id)) void this.interrupt()
+      if (gen !== this.generation || !this.turnActive || !this.denied.has(id) || this.asked.has(id)) return
+      // 도우미 도구면 그 도우미 턴만 끊는다 (직원은 도우미가 멈춘 것을 받아 이어 간다)
+      const helperTurn = helperThread && this.helperTurns.get(helperThread)
+      if (helperThread) return void (helperTurn && this.call('turn/interrupt', { threadId: helperThread, turnId: helperTurn }).catch(() => {}))
+      void this.interrupt()
     }, 1500)
   }
 

@@ -22,6 +22,8 @@ export interface CodexState {
   fileChanges: Map<string, string[]>
   /** 마지막 도구 호출·예고(commentary) 뒤에 최종 답(final_answer)이 아직 없다 — 이 상태로 턴이 끝나면 예고만 하고 멈춘 것 */
   awaitingFinal: boolean
+  /** 도우미(하위 에이전트) 대화별 누적 토큰 — 비용·토큰은 직원 대화와 합쳐 알린다 */
+  helperUsage: Map<string, CodexUsage>
 }
 
 export const newCodexState = (model?: string): CodexState => ({
@@ -29,7 +31,31 @@ export const newCodexState = (model?: string): CodexState => ({
   usage: { inputTokens: 0, cachedInputTokens: 0, cacheWriteInputTokens: 0, outputTokens: 0 },
   fileChanges: new Map(),
   awaitingFinal: false,
+  helperUsage: new Map(),
 })
+
+/** 직원 대화 + 도우미 대화 누적 토큰 */
+export function totalUsage(state: CodexState): CodexUsage {
+  const sum = { ...state.usage }
+  for (const u of state.helperUsage.values()) {
+    sum.inputTokens += u.inputTokens
+    sum.cachedInputTokens += u.cachedInputTokens
+    sum.cacheWriteInputTokens += u.cacheWriteInputTokens
+    sum.outputTokens += u.outputTokens
+  }
+  return sum
+}
+
+/**
+ * 직원 본인 대화가 아닌 도우미(하위 에이전트) 대화의 알림인가. Codex는 도우미 대화의 답 글·턴 시작/끝·토큰도 같은 연결로 보낸다 (실제 Codex 0.164로 확인) —
+ * 그대로 받으면 도우미 답이 직원 답으로 나가고 도우미 턴 끝이 직원 턴 끝으로 잡힌다
+ */
+export const isHelperThread = (params: Json, mainId: string | null) => mainId !== null && typeof params.threadId === 'string' && params.threadId !== mainId
+
+/** 도우미 대화의 알림 → 누적 토큰만 적어 둔다 (나머지는 직원 대화에 넘기지 않는다) */
+export function noteHelperUsage(method: string, params: Json, state: CodexState) {
+  if (method === 'thread/tokenUsage/updated') state.helperUsage.set(str(params.threadId), usageOf(obj(params.tokenUsage).total))
+}
 
 const usageOf = (v: unknown): CodexUsage => {
   const u = obj(v)
@@ -157,6 +183,7 @@ export function translateNotification(method: string, params: Json, state: Codex
     const items = Array.isArray(turn.items) ? turn.items.map(obj) : []
     const finals = items.filter((i) => i.type === 'agentMessage' && str(i.text).trim())
     const final = finals.find((i) => i.phase === 'final_answer') ?? finals[finals.length - 1]
+    const usage = totalUsage(state)
     return [
       {
         type: 'result',
@@ -164,9 +191,9 @@ export function translateNotification(method: string, params: Json, state: Codex
         subtype: turnSubtype(status),
         text: status === 'completed' ? str(final?.text) : '',
         numTurns: 1,
-        costUsd: codexCostUsd(state.model, state.usage),
-        tokensIn: state.usage.inputTokens,
-        tokensOut: state.usage.outputTokens,
+        costUsd: codexCostUsd(state.model, usage),
+        tokensIn: usage.inputTokens,
+        tokensOut: usage.outputTokens,
       },
     ]
   }

@@ -204,8 +204,10 @@
 
 
 ## 도우미(서브에이전트) 쓰기 + 사용 중 표시 (2026-11-25, 버전 미정)
-- 대표 결정: 직원 장비에 '도우미 나눠 쓰기' 스위치(Claude 직원만, 기본 꺼짐, 휴대폰도 PC와 같이 켜고 끔). 화면 이름은 '도우미'('서브에이전트'·'분신' 안 씀). 사무실은 머리 위 '×N' 말풍선(감정 말풍선이 뜨면 감정 먼저, 끝나면 ×N), 업무 모드에선 사무실 말풍선만 숨김. 시안·규격 `docs/design/subagent-indicator/`(`handoff.md`).
+- 대표 결정: 직원 장비에 '도우미 나눠 쓰기' 스위치(처음엔 Claude 직원만 → 2026-12-09 GPT 직원도, 기본 꺼짐, 휴대폰도 PC와 같이 켜고 끔). 화면 이름은 '도우미'('서브에이전트'·'분신' 안 씀). 사무실은 머리 위 '×N' 말풍선(감정 말풍선이 뜨면 감정 먼저, 끝나면 ×N), 업무 모드에선 사무실 말풍선만 숨김. 시안·규격 `docs/design/subagent-indicator/`(`handoff.md`).
 - 세기: SDK system `task_started`(task_type `local_agent`, ambient·skip_transcript 제외)·`task_notification`으로 `ClaudeRuntime`이 목록을 고쳐 `helpers` 이벤트 → `hired.ts`가 `Staff.helpers`(저장 안 함). 턴 결과 때 끝난 도우미를 지우고(도는 백그라운드 도우미는 남김), 세션을 열고 닫을 때 비움. 규칙은 `shared/helpers.ts`(2명 이상·스위치 켬·Claude만 표시, 머리말은 도는 중 N명 / 이번 턴 2명 이상 쓰고 모두 끝남).
 - 켜면: 지시문 `staff.helpers.guide`(2명 이상 동시에 나눠 맡기고 직접 취합). PreToolUse 훅의 `agent_id`로 도우미 안에서 부른 사무실 도구(`mcp__office__*`)·`Agent`/`Task`를 막음(`staff.deny.helperTool`). 끄면 지금과 같음(막지 않음). 건당 비용 상한은 넣지 않음 — 직원 세션은 계속 이어지는 query라 SDK `maxBudgetUsd`가 턴 단위가 아님(대표 결정 필요).
 - 화면: `components/helper-badge.tsx` — 카드 '도우미 N' 칩(상태 글자 옆)·직원 목록 줄과 업무 카드 '×N'·`ProgressLine`(대화방·직원 패널) 뒤 '· 도우미 N명과 함께 ▾'(@container 320 미만이면 ×N, 펼치면 번호·제목 원문·경과 시간/끝남)·세로 폰 직원 패널과 업무 상세는 `HelpersBar`·장비 탭 `HelpersCard`(카드 전체가 스위치, 노란 비용 경고 상시). 사무실은 `emoteArt.artHelperBubble`(감정 말풍선 틀, 폭만 숫자에 맞춤)·`IsoOfficeScene.drawHelper`. 원격 `setEquipment`에 `helpers` 허용.
 - 시험: `helpers.test.mts`(이벤트 고르기·시작/끝/정리·표시 기준·막는 도구·시간 표기).
+- GPT(Codex) 직원도 (2026-12-09, v2): Codex 0.164는 하위 에이전트(`features.multi_agent`)가 기본으로 켜져 있어 스위치를 두 엔진 모두에 보이고, 켜면 지시문 도구 이름만 `spawn_agent`로(`helperToolName`). 끄면 Claude와 같이 막지 않음. 시작·끝은 직원 대화의 `subAgentActivity` 항목(kind started/completed/interrupted, id=`agentThreadId`, 이름=`agentPath` 끝)으로 `codexHelperActivity`. Codex는 도우미 대화의 알림(답 글·턴 시작/끝·토큰)도 같은 연결로 보내므로 `threadId`가 직원 대화가 아니면(`isHelperThread`) 직원 이벤트로 넘기지 않음 — 전에는 도우미 답이 직원 답으로, 도우미 턴 끝이 직원 턴 끝으로 잡혔음(엔진 기본값이라 스위치와 상관없이 생기던 문제). 도우미 토큰은 대화별 누적값을 직원 것과 합쳐 결과에(`totalUsage`), 도우미가 부른 도구는 `onToolUse(fromHelper=true)`로 사무실 도구를 막고, 승인 없이 도는 도구를 막을 땐 그 도우미 턴만 끊음. `/review`는 직원 대화 번호로 돌아 영향 없음(실측). 시험 `codexHelpers.test.mts`(실제 알림 녹화 `fixtures/codex-subagents-0.164.json` 재생).
+- 빠르게 하기는 1.10.0부터 두 엔진 모두(Codex는 turn/start `serviceTier: 'priority'`, 0.164 모델 목록 전부 지원).
