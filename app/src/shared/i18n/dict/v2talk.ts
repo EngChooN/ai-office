@@ -19,6 +19,7 @@ export default {
   'talk.keys.win': { ko: 'Enter 보내기 · Ctrl+Enter 줄바꿈', en: 'Enter to send · Ctrl+Enter for a new line', ja: 'Enterで送信 · Ctrl+Enterで改行', zh: 'Enter 发送 · Ctrl+Enter 换行' },
   'talk.keys.touch': { ko: '줄바꿈은 Enter, 보내기는 버튼', en: 'Enter adds a line, the button sends', ja: '改行はEnter、送信はボタン', zh: 'Enter 换行，按钮发送' },
   'talk.input.room': { ko: '방에 메시지 보내기…', en: 'Message this room…', ja: 'ルームにメッセージ…', zh: '在群里发消息…' },
+  'talk.input.roomTouch': { ko: '메시지 보내기', en: 'Message', ja: 'メッセージ', zh: '发消息' },
   'talk.input.quick': { ko: '편하게 물어보세요', en: 'Ask anything', ja: '気軽に聞いてください', zh: '随便问吧' },
   'talk.newBelow': { ko: '새 메시지 {count} · 맨 아래로', en: '{count} new · Jump to latest', ja: '新着 {count} · 一番下へ', zh: '新消息 {count} · 到底部' },
   'talk.day.today': { ko: '오늘 {date}', en: 'Today, {date}', ja: '今日 {date}', zh: '今天 {date}' },

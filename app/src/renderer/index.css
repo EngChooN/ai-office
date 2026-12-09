@@ -1251,6 +1251,9 @@ html[data-input='key'] [data-slot='segmented'] > button:focus-visible { outline:
   .glass-panel[data-slot='dialog'] { --glass-bg-panel: var(--glass-bg-dialog-work); box-shadow: var(--shadow-win); }
   .glass-panel[data-slot='dialog'][data-dlg-confirm] { --glass-bg-panel: var(--glass-bg-dialog); }
   .glass-panel[data-slot='dialog']:not([data-tall]) { box-shadow: var(--dlg-rim); }
+  /* 버튼 줄 띠(DialogFooter data-more·WorkDialog 버튼 줄)는 판의 불투명 색 — 반투명 판 색이면 밑으로 지나가는 글자가 비친다(12-10 오큐에이 검수). 게임 테마는 판이 원래 불투명이라 판 색 그대로 */
+  .glass-panel[data-slot='dialog'] { --panel-band: var(--panel-solid, var(--glass-solid)); }
+  :root[data-skin='game'] .glass-panel[data-slot='dialog'] { --panel-band: var(--panel-bg); }
 }
 @supports (corner-shape: superellipse(1.5)) {
   [data-slot='dialog']:not([data-tall]) { corner-shape: superellipse(1.5); }
@@ -1273,6 +1276,9 @@ html[data-layout='phone']:not([data-skin='game']) .mo-dialog[data-float]:not([da
   --dlg-pb: 1.5rem;
 }
 html[data-layout='phone']:not([data-skin='game']) .mo-dialog[data-float]:not([data-tall]) > [data-grabber] { display: none; }
+/* 폰 시트(손잡이 보임, components/use-sheet-drag useSheetMark가 data-sheet)는 끌어 내려 닫으니 ✕를 숨긴다 (12-10 폰 피드백 4번). 떠 있는 짧은 판·전체 화면 판은 ✕ 그대로. 머리는 끌기 자리라 손가락 스크롤을 넘기지 않는다 */
+html[data-layout='phone'] .mo-dialog[data-sheet] > [data-dialog-close] { display: none; }
+html[data-layout='phone'] :is(.mo-dialog[data-sheet], [data-decor-sheet]) [data-sheet-drag] { touch-action: none; }
 
 /* ===== 선택칸·스위치 유리 (12-06 대표 지시, 25절 예외: 설정 카드 안에서도 유리) =====
    선택칸(ui/select .glass-select) = 입력칸과 같은 B안 유리 알약 + 꺾쇠. 펼친 목록은 OS 기본.

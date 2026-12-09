@@ -93,7 +93,8 @@ export function RoomWorkSheet({ room, open, onClose, people, staffCount }: { roo
               staffCount={staffCount}
               title={<DialogTitle className="text-[22px] leading-7 font-bold max-md:text-[22px]">{t('talk.work.title')}</DialogTitle>}
               end={
-                <DialogClose className="text-primary hover:bg-fill flex size-10 shrink-0 items-center justify-center rounded-full">
+                // 폰 시트는 끌어 내려 닫으니 ✕를 숨긴다 (12-10 폰 피드백 4번)
+                <DialogClose className="text-primary hover:bg-fill phone:hidden flex size-10 shrink-0 items-center justify-center rounded-full">
                   <XIcon className="size-5" />
                   <span className="sr-only">{t('common.close')}</span>
                 </DialogClose>

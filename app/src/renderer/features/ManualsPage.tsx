@@ -192,7 +192,9 @@ export function ManualsPage() {
     }[s]
     return (
       <div key={s} className="border-t border-(--line) first:border-t-0">
-        <SectionHead title={head.title} n={items.length} note={head.note} />
+        <div className="phone:pt-1.5 phone:pb-2">
+          <SectionHead title={head.title} n={items.length} note={head.note} />
+        </div>
         {items.length === 0 ? (
           <PaneNote>{isFiltering ? t('v3know.manuals.sec.noneFiltered') : t('manuals.empty')}</PaneNote>
         ) : (
@@ -367,14 +369,14 @@ function ManualRow({ m, u, scope, isSelected, onOpen, onTrain }: { m: Manual; u:
         type="button"
         onClick={onOpen}
         aria-current={isSelected ? 'true' : undefined}
-        className="flex min-h-16 min-w-0 flex-1 items-start gap-3 py-3 pl-4 text-left focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-(--focus) focus-visible:outline-solid"
+        className="phone:py-4 flex min-h-16 min-w-0 flex-1 items-start gap-3 py-3 pl-4 text-left focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-(--focus) focus-visible:outline-solid"
       >
         <span aria-hidden className="text-primary flex size-8 shrink-0 items-center justify-center">
           <BookOpenIcon className="size-[18px]" />
         </span>
         <span className="min-w-0 flex-1">
           <span className={cn('phone:text-base phone:leading-6 line-clamp-2 block text-sm leading-5 font-[650] [overflow-wrap:anywhere]', !m.title && 'font-mono')}>{manualLabel(m)}</span>
-          <span className="text-muted-foreground phone:text-base phone:leading-6 mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs leading-[18px]">
+          <span className="text-muted-foreground phone:text-[13px] phone:leading-5 phone:mt-2 mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs leading-[18px]">
             {u.count > 0 ? (
               <>
                 {u.people.length > 0 && <Faces people={u.people} />}
@@ -386,15 +388,15 @@ function ManualRow({ m, u, scope, isSelected, onOpen, onTrain }: { m: Manual; u:
             {scope && <Pill className="text-foreground">{scope}</Pill>}
             {m.error && <StatusBadge tone="err">{t('v3know.manuals.brokenBadge')}</StatusBadge>}
           </span>
-          {steps && <span className="text-muted-foreground phone:text-base mt-0.5 block text-xs leading-[18px] [overflow-wrap:anywhere]">{steps}</span>}
+          {steps && <span className="text-muted-foreground phone:text-[13px] phone:leading-5 phone:text-(--text-3) phone:mt-1 mt-0.5 block text-xs leading-[18px] [overflow-wrap:anywhere]">{steps}</span>}
         </span>
       </button>
       {onTrain ? (
-        <Button size="sm" variant="secondary" className="mt-4 shrink-0" onClick={onTrain}>
+        <Button size="sm" variant="secondary" className="phone:mt-5 mt-4 shrink-0" onClick={onTrain}>
           {t('manuals.train.submit')}
         </Button>
       ) : (
-        <ChevronRightIcon aria-hidden className="text-muted-foreground mt-[18px] size-4 shrink-0" />
+        <ChevronRightIcon aria-hidden className="text-muted-foreground phone:mt-[22px] mt-[18px] size-4 shrink-0" />
       )}
     </div>
   )

@@ -4,6 +4,7 @@ import { XIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { t } from '@shared/i18n'
 import { useTallSheet } from '@/components/use-tall-sheet'
+import { useSheetDrag, useSheetMark } from '@/components/use-sheet-drag'
 
 const Dialog = DialogPrimitive.Root
 const DialogTrigger = DialogPrimitive.Trigger
@@ -33,8 +34,12 @@ function DialogContent({
 }) {
   // 판은 진한 유리(45절 ④). 폰 시트가 화면 70% 이상이면 더 불투명
   const [el, setEl] = React.useState<HTMLDivElement | null>(null)
+  const closeRef = React.useRef<HTMLButtonElement>(null)
   useTallSheet(el)
   useMoreBelow(el)
+  useSheetMark(el)
+  // 닫기는 숨은 ✕를 눌러 Radix 닫기 흐름(onOpenChange)을 그대로 탄다
+  useSheetDrag(el, () => closeRef.current?.click())
   const setRef = React.useCallback(
     (node: HTMLDivElement | null) => {
       setEl(node)
@@ -67,9 +72,10 @@ function DialogContent({
         }}
         {...props}
       >
-        <div aria-hidden data-grabber className="phone:block absolute top-2 left-1/2 hidden h-[5px] w-9 -translate-x-1/2 rounded-[3px] bg-(--grabber)" />
+        {/* 손잡이: 위 25px 띠 전체가 끌기 자리, 막대는 그 안 가운데 (12-10 폰 피드백 4번). 첫 자식이어야 한다 — 전체 화면 창이 [&>div:first-child]:hidden으로 숨긴다 */}
+        <div aria-hidden data-grabber className="phone:block absolute inset-x-0 top-0 hidden h-[25px] touch-none before:absolute before:top-2 before:left-1/2 before:h-[5px] before:w-9 before:-translate-x-1/2 before:rounded-[3px] before:bg-(--grabber)" />
         {children}
-        <DialogPrimitive.Close className={cn('hit-44 text-primary phone:size-10 phone:top-(--dlg-close-top,0.5rem) phone:right-2 absolute top-4 right-4 flex size-8 items-center justify-center rounded-full bg-transparent hover:bg-(--fill) focus-visible:outline-3 focus-visible:outline-solid focus-visible:outline-(--focus) focus-visible:outline-offset-2', isPhoneCloseHidden && 'phone:hidden')}>
+        <DialogPrimitive.Close ref={closeRef} data-dialog-close className={cn('hit-44 text-primary phone:size-10 phone:top-(--dlg-close-top,0.5rem) phone:right-2 absolute top-4 right-4 flex size-8 items-center justify-center rounded-full bg-transparent hover:bg-(--fill) focus-visible:outline-3 focus-visible:outline-solid focus-visible:outline-(--focus) focus-visible:outline-offset-2', isPhoneCloseHidden && 'phone:hidden')}>
           <XIcon className="size-5" />
           <span className="sr-only">{t('common.close')}</span>
         </DialogPrimitive.Close>
@@ -78,11 +84,12 @@ function DialogContent({
   )
 }
 
+/** 창 머리 — 폰 시트에서는 손잡이처럼 끌어 내려 닫는 자리(data-sheet-drag) */
 function DialogHeader({ className, ...props }: React.ComponentProps<'div'>) {
-  return <div className={cn('flex flex-col gap-1', className)} {...props} />
+  return <div data-sheet-drag className={cn('flex flex-col gap-1', className)} {...props} />
 }
 
-/** 창 안이 스크롤되고 아래에 더 있으면 data-more — 그때만 버튼 줄에 판 색 띠를 깐다(애플 스크롤 가장자리처럼, 평소엔 판 위에 버튼만).
+/** 창 안이 스크롤되고 아래에 더 있으면 data-more — 그때만 버튼 줄에 판의 불투명 색 띠(--panel-band)를 깐다(애플 스크롤 가장자리처럼, 평소엔 판 위에 버튼만).
  *  내용 높이는 창 높이가 막혀도 바뀌므로 자식들 크기도 본다 */
 function useMoreBelow(el: HTMLElement | null) {
   React.useEffect(() => {
@@ -118,8 +125,8 @@ function DialogFooter({ className, ...props }: React.ComponentProps<'div'>) {
       data-dlg-actions
       className={cn(
         'phone:[&>button]:flex-auto flex flex-wrap justify-end gap-2',
-        'sticky -bottom-(--dlg-pb) z-[1] -mx-(--dlg-px) -mb-(--dlg-pb) px-(--dlg-px) pt-2 pb-(--dlg-pb) in-data-more:bg-(--panel-bg,var(--surface))',
-        'before:pointer-events-none before:absolute before:inset-x-0 before:-top-3 before:h-3 before:bg-linear-to-t before:from-(--panel-bg,var(--surface)) before:to-transparent before:opacity-0 in-data-more:before:opacity-100',
+        'sticky -bottom-(--dlg-pb) z-[1] -mx-(--dlg-px) -mb-(--dlg-pb) px-(--dlg-px) pt-2 pb-(--dlg-pb) in-data-more:bg-(--panel-band,var(--surface))',
+        'before:pointer-events-none before:absolute before:inset-x-0 before:-top-3 before:h-3 before:bg-linear-to-t before:from-(--panel-band,var(--surface)) before:to-transparent before:opacity-0 in-data-more:before:opacity-100',
         className,
       )}
       {...props}

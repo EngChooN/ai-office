@@ -472,7 +472,7 @@ export function UpdatesPage() {
           {cards.map((r) => {
             const isCurrent = r.version === APP_VERSION
             return (
-              <Pane key={r.version} className={cn('flex flex-col gap-4 p-5 max-sm:p-4', isCurrent && 'shadow-[inset_0_3px_0_var(--ok),var(--shadow-card)]')}>
+              <Pane key={r.version} className="flex flex-col gap-4 p-5 max-sm:p-4">
                 <ReleaseHeader release={r} chip={isCurrent && <StatusBadge tone="ok">{t('v3upd.currentBadge')}</StatusBadge>} />
                 <ReleaseNotes release={r} />
               </Pane>

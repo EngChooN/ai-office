@@ -8,6 +8,7 @@ import { cn } from '@/lib/utils'
 import { keepNewer, useDraft } from '@/lib/drafts'
 import { showToast } from '@/lib/toast'
 import { handleComposerKey } from '@/lib/composerKeys'
+import { IS_TOUCH } from '@/shell'
 import { commandDescription, commandItem, manualItem, SlashMenu, usePersonalManuals, useSlashKeys, useStaffCommands, type SlashMode } from '@/components/slash-menu'
 import { matchCommands, runsOnEnter } from '@shared/slashCommands'
 import { manualLabel } from '@shared/manualName'
@@ -1188,7 +1189,7 @@ function Composer({ room, onSend, isDisabled = false, footRef }: { room: RoomInf
   const hasDefaultRecipient = Boolean(replyStaff ?? roomLead)
   const room4netWait = useRoomPeople(room).filter((s) => s.status === 'netWait')
   return (
-    <div ref={footRef} className="foot-float flex flex-col gap-2 px-3 pt-2 pb-[34px] md:px-4 md:py-3">
+    <div ref={footRef} className="foot-float phone:pb-2 flex flex-col gap-2 px-3 pt-2 pb-[34px] md:px-4 md:py-3">
       {slashQuery !== null && (
         <SlashMenu
           query={slashQuery}
@@ -1322,8 +1323,8 @@ function Composer({ room, onSend, isDisabled = false, footRef }: { room: RoomInf
             onKeyDown={handleKeyDown}
             {...draftFiles.bind}
             rows={1}
-            {...keyHintProps(t('talk.input.room'))}
-            placeholder={isDisabled ? t('talk.loadingInput') : keyHintProps(t('talk.input.room')).placeholder}
+            {...keyHintProps(t(IS_TOUCH ? 'talk.input.roomTouch' : 'talk.input.room'))}
+            placeholder={isDisabled ? t('talk.loadingInput') : keyHintProps(t(IS_TOUCH ? 'talk.input.roomTouch' : 'talk.input.room')).placeholder}
             className="field-sizing-content placeholder-shown:field-sizing-fixed placeholder:text-muted-foreground max-h-32 min-h-9 flex-1 resize-none border-0 bg-transparent px-0 py-[7px] text-sm leading-5 shadow-none placeholder-shown:h-9 placeholder-shown:overflow-hidden placeholder-shown:whitespace-nowrap focus-visible:ring-0 max-md:min-h-10 max-md:text-base max-md:leading-6"
           />
           {busy.length > 0 && (

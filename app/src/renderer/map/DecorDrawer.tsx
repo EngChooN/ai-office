@@ -8,6 +8,7 @@ import { ArchiveIcon, CheckIcon, MoveIcon, PlusIcon, RotateCcwIcon, RotateCwIcon
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Segmented } from '@/components/ui/segmented'
+import { useSheetDrag } from '@/components/use-sheet-drag'
 import { cn } from '@/lib/utils'
 import { IS_TOUCH } from '@/shell'
 import { useOffice } from '@/store'
@@ -50,6 +51,9 @@ export function DecorDrawer() {
   const [isLeftOnly, setIsLeftOnly] = useState(false)
   // 폰이 예전 PC에 붙었으면 칸 배치를 못 한다 — 카드 대신 안내만 (데스크톱은 늘 false)
   const isPcOutdated = useMobileUi((s) => s.isPcOutdated)
+  // 폰: 머리를 끌어 내리면 꾸미기를 끝낸다 — ✕는 폰에서 숨김 (12-10 폰 피드백 4번)
+  const [panelEl, setPanelEl] = useState<HTMLDivElement | null>(null)
+  useSheetDrag(panelEl, () => setDecorating(false), () => true)
 
   // 산 순서 = owned에 처음 들어간 순서 → 최근 산 것이 앞
   const cards = useMemo(() => {
@@ -73,13 +77,13 @@ export function DecorDrawer() {
   const handleDeselect = () => (hold ? decor()?.cancel() : decor()?.select(null))
 
   return (
-    <div role="region" aria-label={t('drawer.title')} className={PANEL}>
-      {/* 머리 (고정) */}
-      <div className="flex shrink-0 flex-col gap-1 px-4 pt-3 pb-2">
+    <div ref={setPanelEl} role="region" aria-label={t('drawer.title')} data-decor-sheet className={PANEL}>
+      {/* 머리 (고정) — 폰은 끌어 내려 닫는 자리 */}
+      <div data-sheet-drag className="flex shrink-0 flex-col gap-1 px-4 pt-3 pb-2">
         <span aria-hidden className="phone:block mx-auto mb-1 hidden h-1.5 w-10 rounded-full bg-(--fill)" />
         <div className="flex items-center justify-between gap-2">
           <h2 className="phone:text-lg m-0 text-lg leading-[26px] font-bold">{t('v3office.drawer.head', { floor: viewFloor })}</h2>
-          <Button size="icon" variant="ghost" className="glass-field phone:size-12" onClick={() => setDecorating(false)} aria-label={t('common.close')}>
+          <Button size="icon" variant="ghost" className="glass-field phone:hidden" onClick={() => setDecorating(false)} aria-label={t('common.close')}>
             <XIcon />
           </Button>
         </div>

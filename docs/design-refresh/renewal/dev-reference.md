@@ -1371,3 +1371,14 @@ nearestRecordDay(dateMs: number, direction?: 'before' | 'after'): Promise<number
 - 2번(목록·보드 알약 겹침): 새 빌드에서 겹침 없음 확인만.
 - 확인: 크롬 113·390폭으로 전·후 38장(알약 있음·없음·한 줄 알림, 밝은·어두운). PC 1400·1024 전후 픽셀 비교 — 시계·경과 시간 숫자 말고 차이 없음. 미리보기 옵션 추가: `decorate=1`·`newtask=1`·`ime=320`. 비교 그림: docs/design-refresh/feedback-1210/stage1/mid1~3.png (낱장 38쌍은 shots/, 커밋 안 함).
 - 남은 것: 포털로 뺀 상세 화면은 연결이 끊겼을 때 main의 흐림·막기(isOffline)를 받지 않음. 직원 패널 머리는 미리보기에서 열 방법이 없어 화면 확인 못 함(클래스·검사로만). 실제 가상 폰(office34)에선 아직 안 돌려 봄.
+
+## 83. 폰 입력창·시트 끌어 닫기·글자·간격·사무실 도구줄·창 버튼 띠 (2026-12-10, 폰 앱 피드백 18건 2단계 — 3·4·7·12·14·15번 + 오큐에이 검수 실패분, 정리드)
+- 3번 입력창: `IS_TOUCH`를 `IS_MOBILE_SHELL` 그대로로(`shell.ts`) — office34는 마우스를 단 가상 폰이라 `pointer:coarse`가 거짓이어서 ⌘ 안내가 떴다. 폰 앱이면 자리표시에 줄바꿈 키를 붙이지 않고, 방 입력칸은 '메시지 보내기'(`talk.input.roomTouch`). 입력칸 아래 안내 줄(`ComposerHintLine`)은 `mobile:hidden`, 대화방·빠른 대화 입력부 아래 34px은 `phone:pb-2`. PC 앱(데스크톱 셸)은 그대로 — 미리보기(폰 앱 틀)는 넓은 폭에서도 터치 문구가 나온다.
+- 4번 시트 끌어 닫기: `components/use-sheet-drag.ts` — `useSheetMark`(손잡이가 보이는 폰 시트면 `data-sheet`) + `useSheetDrag`(손잡이 띠 25px·`[data-sheet-drag]` 머리를 끌면 판이 따라 내려오고, 120px 넘게 또는 0.5px/ms보다 빨리 놓으면 닫고 아니면 제자리). 판 안이 스크롤돼 있거나 단추·입력칸에서 시작하면 끌지 않는다. 닫기는 숨은 ✕를 눌러 Radix 흐름 그대로(닫힘 움직임은 끈 자리에서 이어짐). `ui/dialog`의 손잡이는 위 25px 띠 전체로(막대는 ::before), `DialogHeader`·`RoomWorkHead`에 `data-sheet-drag`. 폰 시트(`data-sheet`)는 ✕를 숨기고 머리는 `touch-action:none`(index.css). 떠 있는 짧은 판·전체 화면 판(새 업무)은 손잡이가 없어 ✕ 그대로. 방 업무 시트 머리 ✕·꾸미기 판 ✕는 `phone:hidden`, 꾸미기 판은 머리를 끌면 꾸미기를 끝낸다.
+- 7번: 지금 버전 카드의 초록 inset 윗 테두리 삭제(PC·폰), '지금 버전' 배지만.
+- 12번: `report/parts` `StatCard`(하루 기록·AI 사용 비용 공용) 폰에서 값 24→20px, 이름 16→14px, 설명 16→13px.
+- 14번: 매뉴얼실 폰에서 구역 머리 위아래 여백 +, 줄 `py-4`, 사용 정보·단계 설명 13px, 단계 설명은 `--text-3`(더 연하게).
+- 15번: 사무실 위 도구줄을 폰에서 두 줄 — 1줄 '‹ 밖으로'(폰 전용 단추) ··· 연필·톱니, 2줄 층 칩 폭 꽉 차게 가로 스크롤 + 잠긴 층은 자물쇠 작은 칩('3층', 전체 문장은 aria-label·PC 그대로, `v3office.floorLockShort`). PC는 한 줄 그대로.
+- 검수 실패분(버튼 띠 뒤로 글자 비침): 창 판의 불투명 색 `--panel-band`(= `--panel-solid` 또는 `--glass-solid`, 게임 테마는 판 색 그대로)를 `DialogFooter`의 data-more 띠·위 흐림과 `WorkDialog` 버튼 줄 바탕에. 전: 투명/반투명(.94·.80) → 후: 흰 #fff·어두운 #22252D.
+- 확인: 옛 크롬 113·390폭 전·후(비교 그림 docs/design-refresh/feedback-1210/stage2/mid1~2.png, 낱장 shots/). 시트 끌기 113에서 마우스·터치(CDP) 모두 50px 끌면 제자리, 200px 끌면 닫힘. PC 1400·1024 미리보기 전후 픽셀 비교 — 보드·대시보드·매뉴얼실 0, 업데이트 카드·시계 숫자·(폰 앱 틀이라) 입력칸 문구·사무실 손가락 안내 말고 차이 없음.
+- 남은 것: 실제 가상 폰(office34)에선 아직 안 돌려 봄. 손가락으로 끄는 실제 감(속도·거리 값)은 실기기 확인 필요.

@@ -147,7 +147,8 @@ export function keyHintProps(placeholder: string) {
 export function ComposerHintLine({ isFiles = false, isSlash = false, isMention = false }: { isFiles?: boolean; isSlash?: boolean; isMention?: boolean }) {
   const parts = [!IS_TOUCH && t('composerHint.keys'), isFiles && t(IS_TOUCH ? 'composerHint.filesTouch' : 'composerHint.files'), isSlash && t('composerHint.slash'), isMention && t('composerHint.mention')].filter(Boolean)
   if (parts.length === 0) return null
-  return <p className="text-muted-foreground m-0 px-3 text-[11px] leading-4 max-md:text-xs">{parts.join(' · ')}</p>
+  // 폰 앱은 안내 줄을 두지 않는다 — 입력칸을 바닥에 붙인다 (12-10 폰 피드백 3번)
+  return <p className="text-muted-foreground mobile:hidden m-0 px-3 text-[11px] leading-4 max-md:text-xs">{parts.join(' · ')}</p>
 }
 
 /** 빠른 대화 임시 직원 표시: 얼굴 대신 sparkle 원 (시안 quickchat .quickchat-ico) */

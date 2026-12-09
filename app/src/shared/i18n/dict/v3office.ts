@@ -15,6 +15,7 @@ export default {
   'v3office.floorChip': { ko: '{floor}층 {name}', en: 'Floor {floor} {name}', ja: '{floor}階 {name}', zh: '{floor}层 {name}' },
   'v3office.floorOffice': { ko: '사무실', en: 'Office', ja: 'オフィス', zh: '办公室' },
   'v3office.floorLock': { ko: '{floor}층 · Lv.{level}에 열려요', en: 'Floor {floor} · opens at Lv.{level}', ja: '{floor}階 · Lv.{level}で開放', zh: '{floor}层 · Lv.{level} 开放' },
+  'v3office.floorLockShort': { ko: '{floor}층', en: 'Floor {floor}', ja: '{floor}階', zh: '{floor}层' },
   'v3office.floorLockAria': { ko: '{floor}층은 잠김: 회사 Lv.{level}에 열려요', en: 'Floor {floor} is locked: opens at company Lv.{level}', ja: '{floor}階はロック中: 会社 Lv.{level}で開放', zh: '{floor}层未开放：公司 Lv.{level} 时开放' },
   'v3office.decor': { ko: '꾸미기', en: 'Decorate', ja: '模様替え', zh: '装饰' },
   'v3office.decorOn': { ko: '꾸미는 중', en: 'Decorating', ja: '模様替え中', zh: '装饰中' },

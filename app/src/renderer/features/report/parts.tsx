@@ -43,9 +43,9 @@ export function KindBadge({ kind, type }: { kind: LineKind; type?: LogType }) {
 export function StatCard({ label, value, sub, isBad, isOn, onClick }: { label: string; value: ReactNode; sub?: string; isBad?: boolean; isOn?: boolean; onClick?: () => void }) {
   const body = (
     <>
-      <span className="text-muted-foreground phone:text-base block text-xs leading-[18px]">{label}</span>
-      <b className={cn('block text-2xl leading-8 font-bold tabular-nums', isBad && 'text-(--err)')}>{value}</b>
-      {sub && <i className="text-muted-foreground phone:text-base block text-xs leading-[18px] not-italic [overflow-wrap:anywhere]">{sub}</i>}
+      <span className="text-muted-foreground phone:text-sm phone:leading-5 block text-xs leading-[18px]">{label}</span>
+      <b className={cn('phone:text-[20px] phone:leading-7 block text-2xl leading-8 font-bold tabular-nums', isBad && 'text-(--err)')}>{value}</b>
+      {sub && <i className="text-muted-foreground phone:text-[13px] phone:leading-5 block text-xs leading-[18px] not-italic [overflow-wrap:anywhere]">{sub}</i>}
     </>
   )
   const cls = cn('min-w-0 rounded-(--r-card) bg-(--surface) px-4 py-3 text-left shadow-(--shadow-card)', isOn && 'shadow-[inset_0_0_0_2px_var(--primary)]')

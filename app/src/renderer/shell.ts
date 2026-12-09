@@ -11,5 +11,6 @@ export const IS_MOBILE_SHELL = SHELL === 'mobile'
  * scripts/workspace.test.mts가 IS_MOBILE_SHELL을 레이아웃 파일 밖에서 쓰지 않는지 확인한다 */
 export const IS_REMOTE_SCREEN = SHELL !== 'desktop'
 
-/** 손가락으로 쓰는 기기인지 (모바일 빌드에서만 참 — 데스크톱 문구·키는 그대로) */
-export const IS_TOUCH = IS_MOBILE_SHELL && typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches
+/** 손가락으로 쓰는 기기인지 (모바일 빌드면 참 — 데스크톱 문구·키는 그대로).
+ * pointer:coarse로 가르면 마우스를 단 가상 폰·일부 기기에서 거짓이 되어 ⌘ 안내가 폰에 뜬다 (12-10 폰 피드백 3번) */
+export const IS_TOUCH = IS_MOBILE_SHELL

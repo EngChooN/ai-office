@@ -354,10 +354,15 @@ function FloorRow() {
   const lock = nextFloorUnlock(level)
   return (
     // @container/floorbar: 줄이 좁으면 '사무실 설정'은 톱니만 (잠긴 위층 글자가 밀려 잘리지 않게)
-    <div className="@container/floorbar flex min-w-0 items-center gap-2">
-      <nav aria-label={t('v3office.floors')} className="-my-1 flex min-w-0 flex-1 flex-nowrap items-center gap-2 overflow-x-auto py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+    // 폰은 두 줄 (15번): 1줄 [‹ 밖으로] ··· [연필][톱니] / 2줄 층 칩(폭 꽉 차게 가로로 밀어 봄) + 잠긴 위층 작은 칩. PC는 한 줄 그대로
+    <div className="@container/floorbar phone:flex-wrap flex min-w-0 items-center gap-2">
+      {/* 폰 1줄 왼쪽 '밖으로' — PC는 층 칩 줄 안의 것을 쓴다 (둘 중 하나만 보인다) */}
+      <button type="button" className={cn(filterPillClass(), 'phone:inline-flex hidden')} onClick={() => setInside(false)}>
+        <ChevronLeftIcon /> {t('v3office.outside')}
+      </button>
+      <nav aria-label={t('v3office.floors')} className="phone:order-last phone:basis-full -my-1 flex min-w-0 flex-1 flex-nowrap items-center gap-2 overflow-x-auto py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {/* 지도 위 단추는 유리 (25절): 밖으로는 유리 알약, 층 고르기는 유리 묶음 — 가로로 밀어 보게 줄이지 않는다 */}
-        <button type="button" className={filterPillClass()} onClick={() => setInside(false)}>
+        <button type="button" className={cn(filterPillClass(), 'phone:hidden')} onClick={() => setInside(false)}>
           <ChevronLeftIcon /> {t('v3office.outside')}
         </button>
         <Segmented
@@ -367,13 +372,15 @@ function FloorRow() {
           options={floors.map((f) => ({ value: String(f.floor), label: floorName(f) }))}
         />
         {lock && (
-          <span aria-label={t('v3office.floorLockAria', lock)} className="text-muted-foreground phone:text-base inline-flex min-h-10 shrink-0 items-center gap-1 px-1 text-[13px] whitespace-nowrap">
-            <LockIcon aria-hidden className="size-3.5" /> {t('v3office.floorLock', lock)}
+          // 폰: 큰 글자 줄 대신 자물쇠 작은 칩 (층 칩 뒤에 붙어 같이 밀린다)
+          <span aria-label={t('v3office.floorLockAria', lock)} className="text-muted-foreground phone:min-h-8 phone:rounded-(--r-pill) phone:bg-(--fill) phone:px-2.5 phone:text-[13px] inline-flex min-h-10 shrink-0 items-center gap-1 px-1 text-[13px] whitespace-nowrap">
+            <LockIcon aria-hidden className="size-3.5" /> <span className="phone:hidden">{t('v3office.floorLock', lock)}</span>
+            <span className="phone:inline hidden">{t('v3office.floorLockShort', lock)}</span>
           </span>
         )}
       </nav>
       {/* 폰처럼 줄이 아주 좁으면 연필만 (층 칩 글자가 밀려 잘리지 않게) — 글자는 화면 읽기용으로 남긴다 */}
-      <Button variant="secondary" className="shrink-0 @max-[479px]/floorbar:w-12 @max-[479px]/floorbar:px-0" disabled={isRecording} aria-pressed={isDecorating} title={isDecorating ? t('v3office.decorOn') : t('v3office.decor')} onClick={() => setDecorating(!isDecorating)}>
+      <Button variant="secondary" className="phone:ml-auto shrink-0 @max-[479px]/floorbar:w-12 @max-[479px]/floorbar:px-0" disabled={isRecording} aria-pressed={isDecorating} title={isDecorating ? t('v3office.decorOn') : t('v3office.decor')} onClick={() => setDecorating(!isDecorating)}>
         <PencilIcon /> <span className="@max-[479px]/floorbar:sr-only">{isDecorating ? t('v3office.decorOn') : t('v3office.decor')}</span>
       </Button>
       <OfficeSettingsButton />

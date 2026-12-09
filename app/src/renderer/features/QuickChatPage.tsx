@@ -590,7 +590,7 @@ function QuickComposer({ staff: s, onSend, hasActBar }: { staff: Staff; onSend: 
   }
   return (
     // 아래 고정 줄이 있으면 화면 끝 여백은 그 줄이 가진다 (시안 .app.has-actbar .room-foot)
-    <div className={cn('flex shrink-0 flex-col gap-2 px-3 pt-2 md:px-4 md:py-3', hasActBar ? 'pb-3 in-data-keyboard:pb-[34px]' : 'pb-[34px]')}>
+    <div className={cn('flex shrink-0 flex-col gap-2 px-3 pt-2 md:px-4 md:py-3', hasActBar ? 'pb-3 in-data-keyboard:pb-[34px]' : 'pb-[34px]', 'phone:pb-2')}>
       {files.files.length > 0 && (
         <div className="lg-plate rounded-2xl px-3 py-2">
           <DraftAttachments files={files.files} onRemove={files.remove} />
