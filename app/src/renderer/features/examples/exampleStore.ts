@@ -22,10 +22,9 @@ interface ExampleUi {
 
 export const useExampleUi = create<ExampleUi>(() => ({ gallery: null, fill: null }))
 const set = useExampleUi.setState
-const next = () => {
-  const s = useExampleUi.getState()
-  return Math.max(s.gallery?.nonce ?? 0, s.fill?.nonce ?? 0) + 1
-}
+// 창을 닫아도 번호를 되돌리지 않는다 — 다시 쓰면 빈칸 창이 '새로 연 것'을 못 알아채 이전 입력이 남는다
+let lastNonce = 0
+const next = () => ++lastNonce
 
 export const openExampleGallery = (staff?: GalleryOpen['staff']) => set({ gallery: { staff, nonce: next() } })
 export const closeExampleGallery = () => set({ gallery: null })

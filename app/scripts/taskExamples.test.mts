@@ -16,6 +16,7 @@ import {
   searchExamples,
   TASK_EXAMPLES,
 } from '../src/renderer/features/examples/taskExamples.ts'
+import { closeExampleFill, closeExampleGallery, openExampleFill, openExampleGallery, setFillHiring, useExampleUi } from '../src/renderer/features/examples/exampleStore.ts'
 
 const D = DICT as Record<string, { ko: string; en: string; ja: string; zh: string } | undefined>
 const has = (k: string) => {
@@ -119,6 +120,42 @@ test('빈칸 창 초기화: 고용 창에 다녀와도(그동안 held가 빔) �
   // 닫고 다른(또는 같은) 예시를 새로 열면 nonce가 달라 초기화
   assert.deepEqual(replay([a, null, { nonce: 2 }]), [true, false, true])
   assert.deepEqual(replay([a, { nonce: 2 }]), [true, true])
+})
+
+test('빈칸 창 실제 흐름: 고용 창 왕복만 입력 유지, 닫고 새로 열면 (다른 예시든 같은 예시든) 비움', () => {
+  // 화면과 같은 조건으로 held를 만든다: 고용 창에 다녀오는 동안은 숨김(null)
+  let done: number | null = null
+  const step = () => {
+    const f = useExampleUi.getState().fill
+    const r = nextFillInit(f && !f.isHiring ? f : null, done)
+    done = r.doneNonce
+    return r.isReset
+  }
+  closeExampleGallery()
+  closeExampleFill()
+  // 1. 열기 → 입력 → 고용 창 왕복 → 값 유지
+  openExampleFill('market')
+  assert.equal(step(), true)
+  setFillHiring(true)
+  assert.equal(step(), false)
+  setFillHiring(false)
+  assert.equal(step(), false, '고용 창에 다녀오면 입력 유지')
+  // 2. 닫기 → 다른 예시 열기 → 빈칸
+  closeExampleFill()
+  assert.equal(step(), false)
+  openExampleFill('blog')
+  assert.equal(step(), true, '다른 예시를 새로 열면 비움')
+  // 3. 닫기 → 같은 예시 다시 열기 → 빈칸
+  closeExampleFill()
+  assert.equal(step(), false)
+  openExampleFill('blog')
+  assert.equal(step(), true, '같은 예시라도 새로 열면 비움')
+  // 전체 보기를 거쳐 열어도 마찬가지
+  closeExampleFill()
+  openExampleGallery()
+  openExampleFill('blog')
+  assert.equal(step(), true, '전체 보기를 거쳐 새로 열어도 비움')
+  closeExampleFill()
 })
 
 test('고용 직후 첫 일: 그 직무 카드, 모자라면 자유 직무로 3장', () => {
