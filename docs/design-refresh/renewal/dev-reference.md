@@ -1224,3 +1224,11 @@ nearestRecordDay(dateMs: number, direction?: 'before' | 'after'): Promise<number
   - 일부러 윤곽이 바뀐 것: 등받이가 앞으로 오는 소파·의자류(sofa-pink·lv-waiting-sofa·massage-chair·lv-hall-bench·lv-reading-chair), L자 소파(lv-lounge-sofa, ∧→V), 벽 뒤에 선반이 있던 lv-tool-shelf, 벽이 앞으로 오는 climbing-wall, 런닝머신 콘솔이 앞으로(treadmill). lv-reception은 거의 정면 그림이라 좌우 반전 윤곽 위에 직원 쪽을 그림. beach-parasol만 맨 아래 줄 1px 위(의자 다리 위치, 그림자는 그대로).
   - meet-podium은 고정 그림(`FIXED_ART.podium`, 늘 r0)이라 뒷모습이 쓰이지 않음 → 만든 그림(`batch7/final/meet-podium-ne.png`)은 앱에 안 넣음.
   - 앱 확인: worktree `/tmp/ao71b`에 57장 넣고 미리보기 5401, shot71로 15번(4종씩) 앞·뒤 진열 → 모두 제자리·화면 오류 없음. 모음 `back71/app/compare-app-batch2-7.png`. `iso/office`에 57장 넣음(뒷모습 모두 77장, 앞모습과 크기 같음 확인).
+
+## 72. 자리 책상 반대쪽 그림 12종 (2026-12-09, 대표 지적 → 리더 도우미 그림, `v2`)
+- 대표 지적: "책상을 돌리면 이상하다, 뒷모습이 있는데 안 쓰는 것 같다". 확인해 보니 의자 뒷모습(`chair-*-ne`)은 r1·r2에서 제대로 쓰임. 문제는 자리 책상 — `officeKeyOf`가 늘 `<id>-back`(모니터 뒤판 쪽)을 고르고 그 `-ne`가 없어 r1·r2에서도 뒤판 그림을 그대로 씀 → 직원이 모니터 뒤판을 보고 앉음. 전 사진 `back72/app/before-default.png`·`before-standing-mesh.png`(미리보기 5299, `tools/redraw/rot72.mjs`).
+- 옛 앞모습(`desk-white.png`·`desk-standing.png` 등 64×64)은 반전 없이 그대로가 정확히 반대쪽 시점이지만 디자인·색·크기가 달라(예: standing 나무 상판↔검은 상판) 그대로 못 씀 → 구조 참고만.
+- 도우미 3명(묶음 1~3, 4종씩)이 `<id>-back.png` 점·색으로 180° 돌린 1배 그림을 그림: 모니터 화면 앞면·키보드·다리 공간이 ↘(직원 쪽). 대상: x-desk-white-2(기본 책상·흰 책상 대체)·desk-standing·walnut·bamboo·executive·gaming·glass·gold·hologram·pastel·lv-cubicle-desk·lv-folding-desk(`-back-ne.png`). 스크립트 `tools/redraw/back72_batch<N>.py`, 결과 `back72/batch<N>/final/`, 모음 `back72/compare-all-12.png`.
+  - 52×64·바닥 닿는 열의 맨 아래 점 S와 0px. 다리 공간이 뚫린 열만 위로 올라감(바닥 V자는 그대로).
+  - 홀로그램은 화면이 원래 먼 쪽이라 먼 쪽에 둔 채 좌우만 바꿈. 칸막이 책상은 입구가 ↘로 와 안쪽이 보임.
+- 앱: `iso/office`에 12장 넣음(코드 변경 없음 — `backFileOf` 자동). 미리보기에서 기본·standing+mesh·gaming+gaming·executive+leather를 r0~r3 돌려 확인 → r1·r2에서 화면·키보드가 의자 쪽, 오류 없음(`back72/app/after-4sets.png`).
