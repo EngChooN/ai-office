@@ -113,7 +113,8 @@ function Segmented<T extends string>({ value, onValueChange, options, role = 'gr
             aria-pressed={isTabs ? undefined : isOn}
             aria-controls={isTabs ? o.controls : undefined}
             aria-label={o.ariaLabel}
-            tabIndex={isTabs && !isOn ? -1 : undefined}
+            // 고른 탭이 없으면(대화 전환 탭이 다른 화면에 놓일 때) 모든 탭에 Tab 키로 닿게 둔다
+            tabIndex={isTabs && !isOn && onIndex !== -1 ? -1 : undefined}
             disabled={o.disabled}
             onClick={() => onValueChange(o.value)}
             onKeyDown={(e) => onKeyDown(e, i)}

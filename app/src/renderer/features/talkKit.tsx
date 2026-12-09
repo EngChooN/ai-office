@@ -2,6 +2,7 @@ import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent, ty
 import { createPortal } from 'react-dom'
 import { ChevronDownIcon, CopyIcon, MessagesSquareIcon, PresentationIcon, SparklesIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { Segmented } from '@/components/ui/segmented'
 import { copyText } from '@/lib/copyText'
 import { showToast } from '@/lib/toast'
 import { EXIT_MS, useBump, useExit } from '@/lib/motion'
@@ -48,19 +49,28 @@ export function TalkTabs({ active, onPick, className }: { active: ChatTab | null
     else openQuickList()
     onPick?.()
   }
+  // 결재 탭·상태 막대와 같은 B안 유리 막대(Segmented) — 고른 칸은 밝은 유리 알약이 미끄러진다 (12-09 대표 '여기도 리퀴드가 아님')
   return (
-    <div role="tablist" aria-label={t('talk.tabs.label')} className={cn('bg-fill mx-4 mt-4 grid shrink-0 grid-cols-2 rounded-full p-[3px] max-md:p-0.5', className)}>
-      {(['rooms', 'quick'] as const).map((k) => {
+    <Segmented
+      role="tablist"
+      block
+      aria-label={t('talk.tabs.label')}
+      value={active ?? ('' as ChatTab)}
+      onValueChange={go}
+      options={(['rooms', 'quick'] as const).map((k) => {
         const Icon = k === 'rooms' ? MessagesSquareIcon : SparklesIcon
-        const isOn = active === k
-        return (
-          <button key={k} type="button" role="tab" aria-selected={isOn} onClick={() => go(k)} className={cn('flex h-10 min-w-0 items-center justify-center gap-1.5 rounded-full px-3 text-sm max-md:h-12 max-md:text-base', isOn ? 'bg-surface text-primary font-semibold shadow-[0_3px_8px_rgba(0,0,0,.12),0_0_0_.5px_rgba(0,0,0,.04)]' : 'text-muted-foreground hover:text-foreground font-medium')}>
-            <Icon className="size-4 shrink-0" />
-            <span className="truncate">{t(k === 'rooms' ? 'talk.tab.rooms' : 'talk.tab.quick')}</span>
-          </button>
-        )
+        return {
+          value: k,
+          label: (
+            <>
+              <Icon className="size-4 shrink-0" />
+              <span className="truncate">{t(k === 'rooms' ? 'talk.tab.rooms' : 'talk.tab.quick')}</span>
+            </>
+          ),
+        }
       })}
-    </div>
+      className={cn('mx-4 mt-4 w-auto shrink-0', className)}
+    />
   )
 }
 

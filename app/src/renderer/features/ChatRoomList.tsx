@@ -136,7 +136,7 @@ export function ChatRoomList({ className, current, onPicked }: { className?: str
       {/* 찾기 칸은 바로가기 아래 구분선 안쪽 — 걸러 내는 방 목록 바로 위에 둔다 */}
       {hasSearch && (
         <div className="border-line shrink-0 border-t px-4 pt-3 pb-3">
-          <label className="bg-fill flex h-10 items-center gap-2 rounded-full px-3.5 max-md:h-12">
+          <label className="glass-field flex h-10 items-center gap-2 rounded-full px-3.5 max-md:h-12">
             <SearchIcon className="text-muted-foreground size-4 shrink-0" />
             <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('talk.list.find')} aria-label={t('talk.list.find')} className="placeholder:text-muted-foreground min-w-0 flex-1 bg-transparent text-sm outline-none max-md:text-base" />
           </label>

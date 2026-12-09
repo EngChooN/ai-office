@@ -128,7 +128,7 @@ function QuickList({ current, className, isLoaded }: { current: Staff | undefine
       </div>
       {chats.length >= TOOLS_MIN && (
         <div className="flex flex-wrap gap-2 px-4 pt-3">
-          <label className="bg-fill flex h-10 min-w-0 flex-[1_1_180px] items-center gap-2 rounded-full px-3.5 max-md:h-12">
+          <label className="glass-field flex h-10 min-w-0 flex-[1_1_180px] items-center gap-2 rounded-full px-3.5 max-md:h-12">
             <SearchIcon className="text-muted-foreground size-4 shrink-0" />
             <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('talk.quick.find')} aria-label={t('talk.quick.find')} className="placeholder:text-muted-foreground min-w-0 flex-1 bg-transparent text-sm outline-none max-md:text-base" />
           </label>
