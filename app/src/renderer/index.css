@@ -1245,8 +1245,16 @@ html[data-layout='phone'] .mo-drawer[data-state='closed'] { animation-name: mo-u
 /* 19 레벨업 */
 .mo-level { animation: mo-level var(--dur-level) var(--ease-out) var(--dur-dialog-in) backwards; }
 
+/* 20 찾아간 말 표시(검색·업무 링크로 이동): 테두리 대신 옅은 바탕이 말 둘레로 살짝 번졌다 사라진다 */
+@keyframes mo-flash {
+  0%, 35% { background-color: var(--mo-flash-tint); box-shadow: 0 0 0 10px var(--mo-flash-tint); }
+  100% { background-color: transparent; box-shadow: 0 0 0 10px transparent; }
+}
+.mo-flash { --mo-flash-tint: color-mix(in srgb, var(--primary) 12%, transparent); animation: mo-flash 1.6s var(--ease-out) forwards; }
+
 @media (prefers-reduced-motion: reduce) {
   :is(.mo-overlay, .mo-dialog, .mo-menu, .mo-sheet, .mo-drawer, .mo-pop, .mo-shade, .mo-hold-sheet, .mo-band, .mo-rise, .mo-enter, .mo-leave, .mo-page, .mo-room-in, .mo-room-back, .mo-count, .mo-toast-out, .mo-image, .mo-viewer, .mo-level),
   .mo-typing > i { animation: none !important; }
   .mo-press:active:not(:disabled) { scale: none; }
+  .mo-flash { animation: none; background-color: var(--mo-flash-tint); box-shadow: 0 0 0 10px var(--mo-flash-tint); }
 }

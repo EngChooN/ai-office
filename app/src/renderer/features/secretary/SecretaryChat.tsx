@@ -327,7 +327,7 @@ export function SecretaryMessages({ since, className, empty, searchQuery = '', f
       {summary && !since && <SummaryRow text={summary} from={summaryFrom} to={summaryTo} count={summaryCount} />}
       {shown.map((m) => (
         // 묶음 안 글은 위 글과 4px만 띄운다 (목록 간격 16px - 12px)
-        <div key={m.id} data-secretary-id={m.id} className={cn('group/run flex min-w-0 rounded-(--r-in) transition-shadow', continued.has(m.id) && '-mt-3', m.ts > openedAt && 'mo-rise', flashId === m.id && 'ring-primary/70 ring-offset-background ring-2 ring-offset-4')}>
+        <div key={m.id} data-secretary-id={m.id} className={cn('group/run flex min-w-0 rounded-(--r-in)', continued.has(m.id) && '-mt-3', m.ts > openedAt && 'mo-rise', flashId === m.id && 'mo-flash')}>
           <SecretaryBubble message={m} onRetry={m.isError ? retry : undefined} isContinued={continued.has(m.id)} />
         </div>
       ))}

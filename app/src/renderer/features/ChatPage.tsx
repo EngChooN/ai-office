@@ -569,7 +569,7 @@ export function MessageList({
             prevMsg = m.from === OFFICE_SENDER ? null : m
             return (
               // 묶음 안 글은 위 글과 4px만 띄운다 (목록 간격 14px - 10px)
-              <div key={m.id} data-chat-id={m.id} className={cn('flex flex-col gap-3.5 rounded-2xl transition-shadow', isContinued && '-mt-2.5', m.ts > opened.at && 'mo-rise', flashId === m.id && 'ring-primary/70 ring-offset-background ring-2 ring-offset-4')}>
+              <div key={m.id} data-chat-id={m.id} className={cn('flex flex-col gap-3.5 rounded-2xl', isContinued && '-mt-2.5', m.ts > opened.at && 'mo-rise', flashId === m.id && 'mo-flash')}>
                 {isNewDay && <span className="bg-fill text-muted-foreground self-center rounded-full px-2.5 py-0.5 text-xs leading-[18px] max-md:text-sm">{dayLabel(m.ts)}</span>}
                 {divider?.id === m.id && (
                   <div className="text-err before:bg-err/40 after:bg-err/40 flex items-center gap-2 text-[11px] before:h-px before:flex-1 after:h-px after:flex-1 max-md:text-sm">{t('chat.unread.divider', { count: divider.count })}</div>
