@@ -72,7 +72,7 @@ export default {
   // 입력줄
   'v2staff.composer.ph': { ko: '{name}에게 지시하기', en: 'Give {name} an order', ja: '{name}さんに指示する', zh: '给 {name} 下达指令' },
   'v2staff.composer.phShort': { ko: '지시하기', en: 'Give an order', ja: '指示する', zh: '下达指令' },
-  'v2staff.composer.send':{ ko: '보내기', en: 'Send', ja: '送信', zh: '发送' },
+  'v2staff.composer.send': { ko: '보내기', en: 'Send', ja: '送信', zh: '发送' },
   'v2staff.composer.keysPc': { ko: 'Enter 보내기 · {mod}+Enter 줄바꿈', en: 'Enter to send · {mod}+Enter for a new line', ja: 'Enterで送信 · {mod}+Enterで改行', zh: 'Enter 发送 · {mod}+Enter 换行' },
   'v2staff.composer.keysTouch': { ko: '줄바꿈은 Enter, 보내기는 버튼', en: 'Enter for a new line, the button to send', ja: '改行はEnter、送信はボタン', zh: 'Enter 换行，按钮发送' },
   'v2staff.composer.mode': { ko: '보내는 방식', en: 'How to send', ja: '送り方', zh: '发送方式' },
