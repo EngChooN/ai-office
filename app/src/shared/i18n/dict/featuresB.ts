@@ -471,6 +471,8 @@ export default {
   'planHold.badge': { ko: '한도로 보류 · {time} 시작', en: 'Held by limit · starts {time}', ja: '上限で保留 · {time}開始', zh: '因额度暂缓 · {time} 开始' },
   'planHold.badgeUnknown': { ko: '한도로 보류 · 한도 풀리면 시작', en: 'Held by limit · starts when it resets', ja: '上限で保留 · 回復したら開始', zh: '因额度暂缓 · 额度恢复后开始' },
   'planHold.badgeShort': { ko: '보류 · {time} 시작', en: 'Held · {time}', ja: '保留 · {time}開始', zh: '暂缓 · {time} 开始' },
+  'planHold.head': { ko: '한도로 보류', en: 'Held by limit', ja: '上限で保留', zh: '因额度暂缓' },
+  'planHold.startsOnReset': { ko: '한도 풀리면 시작', en: 'Starts when it resets', ja: '回復したら開始', zh: '额度恢复后开始' },
   'planHold.short': { ko: '{time} 시작', en: 'Starts {time}', ja: '{time}開始', zh: '{time} 开始' },
   'planHold.shortUnknown': { ko: '한도 보류', en: 'Held', ja: '上限で保留', zh: '额度暂缓' },
   'planHold.stage': { ko: '보류', en: 'Held', ja: '保留', zh: '暂缓' },

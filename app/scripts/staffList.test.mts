@@ -69,4 +69,8 @@ test('보류 표시(shownHold)는 직원 목록 배지와 같은 우선순위 �
   assert.equal(shownHold({ ...mk('a', 'offline'), progress: null }, h), null)
   assert.equal(shownHold({ ...mk('a', 'idle'), progress: { state: 'error' } } as Parameters<typeof shownHold>[0], h), null) // 진행 줄 오류 = 문제 생김
   assert.equal(shownHold({ ...mk('a', 'idle'), progress: null }, null), null)
+  // 쉬는 중인데 진행 줄만 오류: 목록 배지도 패널·사무실처럼 '문제 생김' (보류로 보이지 않는다)
+  const errIdle = { ...mk('a', 'idle'), progress: { state: 'error' } } as Parameters<typeof shownHold>[0]
+  assert.equal(badgeKindOf(errIdle, true), 'err')
+  assert.equal(badgeKindOf(errIdle), 'err')
 })

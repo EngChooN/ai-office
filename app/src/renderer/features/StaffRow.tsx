@@ -16,7 +16,7 @@ import { HoldBadge, StartNowButton, useHeldOfStaff } from '@/components/hold-bad
 import { StateBadge, type Tone } from './staffPanel/parts'
 import { Face, Row } from './today/parts'
 import { PracticeBadge, UnreadBadge } from './StaffCard'
-import { badgeKindOf, type StaffBadgeKind } from './staffView'
+import { badgeKindOf, shownHold, type StaffBadgeKind } from './staffView'
 import { useNow } from './status'
 
 const BADGE: Record<Exclude<StaffBadgeKind, 'held'>, { tone: Tone; label: TKey }> = {
@@ -30,7 +30,7 @@ const BADGE: Record<Exclude<StaffBadgeKind, 'held'>, { tone: Tone; label: TKey }
 }
 
 /** 기호 + 글자 상태 배지 (⏳ 확인 기다림 · ! 문제 생김 · ▶ 일하는 중 · – 쉬는 중). held = 그 직원의 한도 보류 항목(useHeldOfStaff) — 쉬는 중이면 주황 '한도로 보류' 이름표 */
-export function StaffBadge({ staff, held = null }: { staff: Pick<Staff, 'status' | 'awaitingTeam' | 'approvals'>; held?: HeldItem | null }) {
+export function StaffBadge({ staff, held = null }: { staff: Pick<Staff, 'status' | 'awaitingTeam' | 'approvals' | 'progress'>; held?: HeldItem | null }) {
   const kind = badgeKindOf(staff, !!held)
   if (kind === 'held' && held) return <HoldBadge item={held} />
   const b = BADGE[kind === 'held' ? 'rest' : kind]
@@ -53,7 +53,7 @@ export function StaffRow({ staff, isSelected, onSelect }: { staff: Staff; isSele
   const task = useMemo(() => (staff.kind === 'hired' ? currentTaskOf(staff, tasks) : null), [staff, tasks])
   const kind = useRoleTeam(staff)
   const heldItem = useHeldOfStaff(staff.id)
-  const held = heldItem && badgeKindOf(staff, true) === 'held' ? heldItem : null
+  const held = shownHold(staff, heldItem)
   const line = tr(nowLine(staff, task))
   const since = staff.status !== 'offline' && staff.statusSince ? formatElapsed(Math.max(0, now - staff.statusSince)) : ''
   const row = (

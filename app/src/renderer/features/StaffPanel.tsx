@@ -34,7 +34,7 @@ import { Banner, BubbleSkeleton, FailBox, LoadingNote, ToneMark } from './staffP
 import { PanelMenu } from './staffPanel/PanelMenu'
 import { ResumeCard, WorkStyleCard } from './staffPanel/WorkStyle'
 import { shownHold, staffStatusText, staffTone } from './staffPanel/staffTone'
-import { StartNowButton, holdText, useHeldOfStaff } from '@/components/hold-badge'
+import { StartNowButton, holdStartText, useHeldOfStaff } from '@/components/hold-badge'
 import { ModelSelect, Profile } from './staffPanel/InfoCards'
 import { ResizeHandle, readPanelWidth, usePanelFit } from './staffPanel/panelWidth'
 import { DayDivider, LogItem, OlderLogsTop, continuedKeys, logKey } from './staffPanel/LogItems'
@@ -494,7 +494,8 @@ function PanelBody({ staff, width, onResize }: { staff: Staff; width: number; on
           <span className="text-muted-foreground flex min-w-0 items-center gap-1 text-xs leading-[18px] phone:text-sm phone:leading-5">
             <span className="min-w-0 truncate">{roleLabel(staff.role)} ·</span>
             <ToneMark tone={tone} className={cn('shrink-0', tone === 'err' && 'text-(--err)', tone === 'wait' && 'text-(--wait)', tone === 'info' && 'text-primary')} />
-            <span className={cn('shrink-0', held && 'min-w-0 truncate text-(--wait)')}>{held ? holdText(held) : staffStatusText(staff)}</span>
+            {/* 상태는 줄이지 않고 직무를 말줄임 — 보류면 시각은 아래 주황 띠에 있어 '한도로 보류'만 */}
+            <span className={cn('shrink-0 whitespace-nowrap', held && 'text-(--wait)')}>{held ? t('planHold.head') : staffStatusText(staff)}</span>
           </span>
         </div>
         <div className="flex shrink-0 items-center gap-2">
@@ -517,13 +518,14 @@ function PanelBody({ staff, width, onResize }: { staff: Staff; width: number; on
       </header>
       {/* 상태 띠: 머리 바로 아래 한 자리 — 결재(결재 탭에선 숨김)·진행. 어느 탭에서나 같은 자리에 보인다 */}
       {tab !== 'approvals' && <ApprovalBand staff={staff} onView={() => setTab('approvals')} />}
-      {/* 한도 보류 띠 (feedback-1210 hold-A): 머리에 '한도로 보류 · 시각'이 있어 띠는 보류된 일 이름 + [바로 시작]만. 사무실 주황 말풍선을 눌러 열어도 여기서 바로 시작할 수 있다. 결재가 남으면 shownHold가 null이라 결재 띠만 보인다 */}
+      {/* 한도 보류 띠 (feedback-1210 hold-A): 머리는 '한도로 보류'만, 띠는 보류된 일 이름 · 시작 시각 + [바로 시작]. 사무실 주황 말풍선을 눌러 열어도 여기서 바로 시작할 수 있다. 결재가 남으면 shownHold가 null이라 결재 띠만 보인다 */}
       {held && (
         <div className="bg-(--wait-bg) flex shrink-0 items-center gap-2 px-4 py-2.5 text-[13px] leading-5 text-(--wait) phone:text-base phone:leading-6">
           <HourglassIcon aria-hidden className="size-4 shrink-0" />
           <span className="min-w-0 flex-1 truncate" title={held.label}>
             {held.label}
           </span>
+          <span className="shrink-0 whitespace-nowrap">{holdStartText(held)}</span>
           <StartNowButton item={held} size="sm" className="shrink-0" />
         </div>
       )}

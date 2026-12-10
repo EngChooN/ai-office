@@ -24,10 +24,11 @@ export const TEAM_NONE = '-'
 type ListStaff = Pick<Staff, 'id' | 'name' | 'role' | 'status' | 'statusSince' | 'awaitingTeam' | 'backgroundWaiting' | 'approvals' | 'teamId'>
 
 /** isHeld = 그 직원에게 한도 보류 항목이 있음 — 원래 '쉬는 중'일 때만 '한도로 보류'로 바꾼다 (일하는 중·확인·문제·퇴근은 그대로) */
-export function badgeKindOf(s: Pick<Staff, 'status' | 'awaitingTeam' | 'backgroundWaiting' | 'approvals'>, isHeld = false): StaffBadgeKind {
+export function badgeKindOf(s: Pick<Staff, 'status' | 'awaitingTeam' | 'backgroundWaiting' | 'approvals' | 'progress'>, isHeld = false): StaffBadgeKind {
   // 결재가 남아 있으면 상태가 아직 바뀌기 전이라도 확인 기다림
   if (s.status === 'waiting' || (s.approvals.length > 0 && s.status !== 'error')) return 'wait'
-  if (s.status === 'error') return 'err'
+  // 진행 줄이 오류로 끝났으면 상태가 쉬는 중이어도 문제 생김 — 직원 패널·사무실 머리 배지(staffTone)와 같은 판정
+  if (s.status === 'error' || s.progress?.state === 'error') return 'err'
   if (s.status === 'working') return 'work'
   if (s.status === 'netWait') return 'net'
   // 백그라운드 작업만 기다리는 직원은 그냥 '일하는 중'
@@ -41,7 +42,7 @@ export function badgeKindOf(s: Pick<Staff, 'status' | 'awaitingTeam' | 'backgrou
  * 결재가 남았거나(확인 기다림) 일하는 중·문제·퇴근이면 null — 진행 줄이 오류로 끝난 직원도 머리 배지가 '문제 생김'이라 보류로 보이지 않는다
  */
 export function shownHold<H>(s: Pick<Staff, 'status' | 'approvals' | 'progress' | 'awaitingTeam' | 'backgroundWaiting'>, held: H | null | undefined): H | null {
-  return held && s.progress?.state !== 'error' && badgeKindOf(s, true) === 'held' ? held : null
+  return held && badgeKindOf(s, true) === 'held' ? held : null
 }
 
 /** 대표가 무언가 해야 하는 직원 (목록 맨 위 '처리 대기' 구역) */

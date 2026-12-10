@@ -34,6 +34,12 @@ export function holdShortText(item: Pick<HeldItem, 'resumeAt'>): string {
   return at && at > Date.now() ? t('planHold.short', { time: resetClock(at) }) : t('planHold.shortUnknown')
 }
 
+/** 직원 패널 보류 띠용 시작 시각: '오후 6:30 시작' / '한도 풀리면 시작' (머리에 '한도로 보류'가 이미 있어서) */
+export function holdStartText(item: Pick<HeldItem, 'resumeAt'>): string {
+  const at = item.resumeAt
+  return at && at > Date.now() ? t('planHold.short', { time: resetClock(at) }) : t('planHold.startsOnReset')
+}
+
 /** 주황 이름표 (기존 '대기'·'쉬는 중' 배지 자리). isCompact = 좁은 목록용 '보류 · 오후 6:30 시작' (전체 글은 title) */
 export function HoldBadge({ item, isCompact, className }: { item: Pick<HeldItem, 'resumeAt'>; isCompact?: boolean; className?: string }) {
   const at = item.resumeAt
