@@ -26,7 +26,7 @@ import { useProviders } from './ProviderCards'
 import { useChatView } from './chatView'
 import { useNow } from './status'
 import { useDecide } from './useDecide'
-import { ComposerHintLine, FailBox, hhmm, keyHintProps, LoadingNote, MoreLink, Pane, QuickIcon, RoomTitlePill, Sk, TalkTabs } from './talkKit'
+import { ComposerHintLine, FailBox, hhmm, keyHintProps, LoadingNote, MoreLink, Pane, PaneHead, QuickIcon, RoomTitlePill, Sk, TalkTabs } from './talkKit'
 
 // 빠른 대화 = 임시 직원과 1:1 (시안 report/a/quickchat.js). '대화' 안 두 번째 탭 — 왼쪽 목록 맨 위 TalkTabs로 단체방과 오간다.
 // 폰: 목록 1칸(대화는 뒤로='빠른 대화' 전체 화면) · 태블릿: 목록 42% + 대화 · PC: 목록 320 + 대화 · 넓은 PC: + 오른쪽 240 '빠른 대화는'·'이 대화'
@@ -59,10 +59,12 @@ export function QuickChatPage({ staff }: { staff: Staff | undefined }) {
   const showDetail = Boolean(staff) && !isPhoneList
   return (
     // 칸 나누기는 창 폭이 아니라 이 화면 폭(@container/quick)으로 — 직원 패널을 넓혀 680 아래로 줄면 폰처럼 한 칸(목록 또는 대화, 대화 머리 ‹로 목록).
-    // 680·832·1180 = 패널을 닫았을 때 예전 창 폭 768·1024·1400에서 메뉴판 폭을 뺀 값
+    // 680·832·1180 = 패널을 닫았을 때 예전 창 폭 768·1024·1400에서 메뉴판 폭을 뺀 값. 폰(768 미만)은 680을 넘어도 한 칸(md: — 92절 후속)
     <div className="@container/quick flex h-full min-h-0 flex-col">
-      {/* 머리: 제목 + 설명 · '＋ 새 빠른 대화'(주). 단체방으로 가는 길은 왼쪽 목록 맨 위 전환 탭(TalkTabs, 12-07 대표 A안). 폰에서 대화를 열면 대화 막대가 대신한다 */}
-      <header className={cn('flex shrink-0 flex-wrap items-center gap-3 px-4 pt-3 pb-2 md:px-6 md:pt-4', showDetail && 'max-md:hidden')}>
+      {/* 머리: 제목 + 설명 · '＋ 새 빠른 대화'(주). 단체방으로 가는 길은 왼쪽 목록 맨 위 전환 탭(TalkTabs, 12-07 대표 A안).
+          폰은 이 머리 없이 단체방 목록처럼 목록 안 '대화 목록 n · ＋ 새 빠른 대화' 머리가 대신한다 (92절 후속) */}
+      {isPhoneList && !showDetail && <span data-phone-list hidden />}
+      <header className="flex shrink-0 flex-wrap items-center gap-3 px-4 pt-3 pb-2 max-md:hidden md:px-6 md:pt-4">
         <div className="min-w-0 flex-1 pl-1">
           <h1 className="m-0 text-[20px] leading-7 font-bold tracking-[-0.4px] md:text-[24px] md:leading-8">{t('talk.tab.quick')}</h1>
           <p className="text-muted-foreground m-0 text-[13px] leading-[18px] max-md:text-sm">{chats.length > TOOLS_MIN ? t('talk.quick.counts', { open: openCount, closed: closedCount }) : t('talk.quick.sub')}</p>
@@ -73,12 +75,9 @@ export function QuickChatPage({ staff }: { staff: Staff | undefined }) {
             <PlusIcon />
             {t('talk.quick.new')}
           </Button>
-          <Button size="icon" onClick={() => openQuickStart()} className="md:hidden" aria-label={t('talk.quick.new')}>
-            <PlusIcon />
-          </Button>
         </div>
       </header>
-      <div className={cn('grid min-h-0 flex-1 grid-cols-1 gap-4 @min-[680px]/quick:grid-cols-[minmax(260px,42%)_minmax(0,1fr)] md:px-4 md:pb-4 @min-[832px]/quick:grid-cols-[320px_minmax(0,1fr)] lg:gap-6 lg:px-6 lg:pb-6 @min-[1180px]/quick:grid-cols-[320px_minmax(0,1fr)_240px]')}>
+      <div className={cn('grid min-h-0 flex-1 grid-cols-1 gap-4 md:@min-[680px]/quick:grid-cols-[minmax(260px,42%)_minmax(0,1fr)] md:px-4 md:pb-4 @min-[832px]/quick:grid-cols-[320px_minmax(0,1fr)] lg:gap-6 lg:px-6 lg:pb-6 @min-[1180px]/quick:grid-cols-[320px_minmax(0,1fr)_240px]')}>
         <QuickList current={staff} className={cn(showDetail && 'max-md:hidden @max-[680px]/quick:hidden')} isLoaded={isLoaded} />
         <div className={cn('flex min-h-0 min-w-0 flex-col', !showDetail && 'max-md:hidden @max-[680px]/quick:hidden')}>
           {!isLoaded ? <LoadingConv /> : staff ? <Conversation key={staff.id} staff={staff} /> : <StartPanel />}
@@ -117,11 +116,27 @@ function QuickList({ current, className, isLoaded }: { current: Staff | undefine
   }
   const nextEngine = () => setEngine((e) => (e === null ? 'claude' : e === 'claude' ? 'codex' : null))
   return (
-    <Pane label={t('talk.tab.quick')} className={cn('flex min-h-0 flex-col max-md:mx-4 max-md:max-h-full max-md:self-start', className)}>
+    // 폰은 단체방 목록(ChatRoomList)처럼 화면 가득·둥근 틀 없이 (92절 후속)
+    <Pane label={t('talk.tab.quick')} className={cn('flex min-h-0 flex-col max-md:rounded-none max-md:shadow-none', className)}>
       {/* 맨 위 '단체방 | 빠른 대화' 전환 탭 — 단체방 방 목록과 같은 자리·같은 부품 */}
       <TalkTabs active="quick" />
+      {/* 폰 머리: 단체방 목록의 '방 목록 n · ＋ 새 방' + 설명과 같은 자리·모양. PC는 화면 머리(header)가 맡는다 */}
+      <div className="md:hidden">
+        <PaneHead
+          className="pt-3"
+          title={t('talk.quick.listTitle')}
+          count={chats.length}
+          right={
+            <MoreLink onClick={() => openQuickStart()} className="py-0">
+              <PlusIcon className="size-3.5" />
+              {t('talk.quick.new')}
+            </MoreLink>
+          }
+        />
+        <p className="text-muted-foreground m-0 px-4 pb-2.5 text-xs leading-[18px] max-md:text-base">{t('talk.quick.sub')}</p>
+      </div>
       {/* 바로 위 '단체방/빠른 대화' 탭(ui/segmented)과 같은 유리 막대 + 고른 칸 밝은 유리(86절 D1) */}
-      <div role="tablist" aria-label={t('talk.quick.listTabs')} className="glass-field mx-4 mt-3 flex w-max max-w-[calc(100%-2rem)] rounded-full p-[3px] max-md:p-0.5">
+      <div role="tablist" aria-label={t('talk.quick.listTabs')} className="glass-field mx-4 mt-3 max-md:mt-0.5 flex w-max max-w-[calc(100%-2rem)] rounded-full p-[3px] max-md:p-0.5">
         {(['open', 'closed'] as const).map((k) => (
           <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={cn('flex h-10 items-center justify-center gap-1.5 rounded-full px-4 text-sm max-md:h-12 max-md:text-base', tab === k ? 'lg-on font-semibold' : 'font-medium hover:bg-white/50 dark:hover:bg-white/10')}>
             {t(k === 'open' ? 'talk.quick.tabOpen' : 'talk.quick.tabClosed')}
@@ -142,7 +157,7 @@ function QuickList({ current, className, isLoaded }: { current: Staff | undefine
           </button>
         </div>
       )}
-      <div className="min-h-0 flex-1 overflow-y-auto">
+      <div className="min-h-0 flex-1 overflow-y-auto max-md:pb-[var(--phone-foot,0px)]">
         {!isLoaded && (
           <div aria-hidden className="flex flex-col gap-3 p-4">
             <Sk className="h-4 w-4/5" />

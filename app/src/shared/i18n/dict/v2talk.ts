@@ -228,6 +228,7 @@ export default {
   'talk.newRoom.failDesc': { ko: '인터넷 연결을 확인하고 잠시 뒤 다시 눌러 주세요.', en: 'Check your internet connection and try again in a moment.', ja: 'インターネット接続を確認して、しばらくしてからもう一度お試しください。', zh: '请检查网络连接，稍后再试。' },
   // 빠른 대화
   'talk.quick.new': { ko: '새 빠른 대화', en: 'New quick chat', ja: '新しいクイックチャット', zh: '新的快速对话' },
+  'talk.quick.listTitle': { ko: '대화 목록', en: 'Chats', ja: '会話一覧', zh: '对话列表' },
   'talk.quick.sub': { ko: '임시 직원과 1:1로 가볍게 묻기', en: 'Ask a temp helper, one on one', ja: '臨時スタッフに1対1で気軽に聞く', zh: '与临时员工一对一轻松提问' },
   'talk.quick.counts': { ko: '열린 대화 {open} · 닫힌 대화 {closed}', en: '{open} open · {closed} closed', ja: '開いた会話 {open} · 閉じた会話 {closed}', zh: '进行中 {open} · 已关闭 {closed}' },
   'talk.quick.tabOpen': { ko: '열린 대화', en: 'Open', ja: '開いた会話', zh: '进行中' },
