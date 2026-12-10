@@ -1389,12 +1389,13 @@ html[data-layout='phone']:not([data-skin='game']) .glass-panel[data-slot='dialog
 /* ===== ⑧ 굴절 유리 (87절, 12-10 대표 확정 — 시안 docs/design/liquid-refraction.html, fill=even · tab=now) =====
    작은 떠 있는 유리 6종에만: 폰 탭바·새 업무 동그라미(.phone-tabbar > .glass-lg), 머리 동그라미 버튼(.glass.glass-btn), 대화 입력칸(.lgx-field)·＋·맨 아래로(.lgx-bare), 확인 창(짧은 판).
    lib/liquidGlass.ts가 크기별 변위 맵 필터를 만들어 --lg-rf(url(#…))로 넘기고 html[data-refract]를 정한다. 'off'(게임 테마·움직임/투명도 줄이기·대비 높이기·크롬 계열 아님)면 아래가 하나도 안 걸려 위 B안 흐림 유리 그대로.
-   덮개: 가운데 판 없이 유리 전체를 같은 진하기 — 밝음 흰 30%(글 있는 유리)·20%(글 없는 동그라미), 어둠 판 색 50%·35%, 입력칸은 +.2. 흐림 1px · 채도 1.4.
+   덮개: 가운데 판 없이 유리 전체를 같은 진하기 — 밝음 흰 30%(글 있는 유리)·20%(글 없는 동그라미), 어둠 판 색 50%·35%, 입력칸은 +.2. 흐림 1px · 채도 1.4. 확인 창(바텀시트)만 40%·60% + 흐림 6px.
    유리 위 회색 글자(탭 이름·안내 글·확인 창 설명)는 판을 진하게 하지 않고 글자만 검정(어둠 흰색)으로. 선택된 탭은 지금처럼 흰 알약(.gsel) */
 :root[data-refract='on']:not([data-skin='game']) {
   --lgx-ov: 255, 255, 255;
   --lgx-op: .2;
   --lgx-opt: .3;
+  --lgx-sheet: .4;
   --lgx-ink: #000;
   --lgx-blur: blur(1px) saturate(1.4);
   --lgx-edge: inset 0 0 0 1px rgba(255,255,255,.7), inset 1.5px 1.5px 1px -.5px rgba(255,255,255,.95), inset -1px -1px 1px -.5px rgba(255,255,255,.6), 0 0 0 .5px rgba(0,0,0,.08), 0 2px 12px rgba(0,0,0,.08);
@@ -1403,6 +1404,7 @@ html[data-layout='phone']:not([data-skin='game']) .glass-panel[data-slot='dialog
   --lgx-ov: 30, 33, 41;
   --lgx-op: .35;
   --lgx-opt: .5;
+  --lgx-sheet: .6;
   --lgx-ink: #fff;
   --lgx-edge: inset 0 0 0 1px rgba(255,255,255,.12), inset 1px 1px 1px -.5px rgba(255,255,255,.3), inset -1px -1px 1px -.5px rgba(255,255,255,.22), 0 4px 12px rgba(0,0,0,.35);
 }
@@ -1417,7 +1419,9 @@ html[data-layout='phone']:not([data-skin='game']) .glass-panel[data-slot='dialog
   --text-2: var(--lgx-ink);
   --dlg-btn2-text: var(--lgx-ink);
 }
-:root[data-refract='on']:not([data-skin='game']) :is(.phone-tabbar > .glass-lg, [data-slot='dialog'][data-dlg-confirm]) { --lgx-cop: var(--lgx-opt); }
+:root[data-refract='on']:not([data-skin='game']) .phone-tabbar > .glass-lg { --lgx-cop: var(--lgx-opt); }
+/* 확인 창(바텀시트): 12-10 대표 결정 — 시안 C안 + 흐림 6px. 30%·1px는 밝음에서 뒤가 그림일 때 설명 글 3.2였다 → 40%·6px로 6.3 */
+:root[data-refract='on']:not([data-skin='game']) [data-slot='dialog'][data-dlg-confirm] { --lgx-cop: var(--lgx-sheet); --lgx-blur: blur(6px) saturate(1.4); }
 :root[data-refract='on']:not([data-skin='game']) .lgx-field { --lgx-cop: min(1, calc(var(--lgx-opt) + .2)); }
 :root[data-refract='on']:not([data-skin='game']) .lgx-bare:is(:hover, :active):not(:disabled) { --lgx-cop: min(1, calc(var(--lgx-op) + .15)); }
 /* ＋ 메뉴가 열린 동안은 지금처럼 밝은 알약 */
