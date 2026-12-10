@@ -1539,6 +1539,8 @@ html[data-layout='phone']:not([data-skin='game']) .glass-panel[data-slot='dialog
 /* .glass 유리: 층은 그대로, 모양만 */
 :root[data-refract='on']:not([data-skin='game']) .glass[data-lgs-on]::before { border-radius: 0; clip-path: var(--lg-clip); }
 :root[data-refract='on']:not([data-skin='game']) .glass[data-lgs-on]::after { inset: -18px; border-radius: 0; box-shadow: none; background: var(--lg-rim) 0 0 / 100% 100% no-repeat; }
+/* 그림자 그림(::after -18px)이 화면 끝 버튼(머리 ⋯·탭바)에서 폰 화면 밖으로 2px 나가 옆으로 밀리지 않게 — 넘친 쪽은 어차피 화면 밖 */
+:root[data-refract='on']:not([data-skin='game']) .phone-shell { overflow-x: clip; }
 /* 요소 자체가 유리인 부품: 바탕은 --lgs-bg·--lgs-filter로 받아 ::before에 칠한다 (요소에 칠하는 기존 규칙(상태별)보다 앞서야 해서 !important) */
 :root[data-refract='on']:not([data-skin='game']) :is(.lgx-field, .lgx-bare) { --lgs-bg: var(--lgx-bg-on, var(--lgx-bg)); --lgs-filter: var(--lgx-filter); }
 :root[data-refract='on']:not([data-skin='game']) .glass-send:not(:disabled) { --lgs-bg: var(--lg-send-bg); --lgs-filter: blur(2px) saturate(1.6); }

@@ -306,6 +306,10 @@
 
 /* 입력칸 2안(90절) 칸 안 ＋: 켜진 칸(slot-on)이 아니라 보조 버튼 틀 — 늘 '고른 상태'처럼 보이지 않게 */
 :root[data-skin='game'] .lgs.lg-on { border-image: var(--gt-btn2) 3 fill / 9px stretch; image-rendering: pixelated; }
+/* 입력칸 2안 글자칸: 바깥 알약이 이미 틀 — 안쪽 작은 틀(9px)까지 겹치면 '메시지 보내기'가 잘린다 */
+:root[data-skin='game'] .lgx-field [data-slot='textarea'] { border: 0; border-image-source: none; }
+/* 상단 A안 제목 알약: 틀(위아래 9px)이 글을 덮지 않게 두 줄(19+15px)이 들어갈 높이로 */
+:root[data-skin='game'] .lgs-plate { height: 54px; }
 
 /* 둥근 모서리 없음 — 유틸리티(rounded-full 등)는 --r-* 토큰을 거치지 않아 여기서 끈다 (이 파일은 @layer 밖이라 앞선다) */
 :root[data-skin='game'] [class*='rounded'] { border-radius: 0; }
