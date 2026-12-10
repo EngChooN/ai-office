@@ -27,8 +27,8 @@ def save(im, name):
     return im
 
 a0 = save(front(source, .26), 'A0-front-only.png')
-a1 = save(front(a_img, .16), 'A1-front-light.png')
-a2 = save(front(a_img, .26), 'A2-front-medium.png')
+a1 = save(front(a_img, .16), 'A1-front-soft.png')
+a2 = save(front(a_img, .26), 'A2-front-mid.png')
 a3 = save(front(a_img, .38), 'A3-front-strong.png')
 
 items=[('원본',source),('A 얇은 유리',a_img),('A0 원본+앞면',a0),('A1 약',a1),('A2 중',a2),('A3 강',a3)]
