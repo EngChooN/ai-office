@@ -58,7 +58,7 @@ export function RunStrip({ staff, progress, lastAt, onStop }: { staff: Staff; pr
     .filter(Boolean)
     .join(' · ')
   return (
-    <div role="status" className="bg-(--sel) @container shrink-0 px-4 py-2.5 text-[13px] leading-5 text-(--primary-press) phone:text-base phone:leading-6">
+    <div role="status" data-band className="bg-(--sel) @container shrink-0 px-4 py-2.5 text-[13px] leading-5 text-(--primary-press) phone:text-base phone:leading-6">
       <div className="flex flex-wrap items-center gap-2">
         <StateBadge tone={badge.tone}>{t(badge.key)}</StateBadge>
         <span className="min-w-[140px] flex-1 truncate" title={steps ? `${progress.text} · ${steps.title}` : progress.text}>

@@ -20,7 +20,7 @@ function ApprovalBandBody({ staff, onView }: { staff: Staff; onView: () => void 
   const n = staff.approvals.length
   const head = first.questions ? (first.questions[0]?.question ?? '') : approvalHeadline(first)
   return (
-    <div className="bg-(--wait-bg) flex shrink-0 flex-wrap items-center gap-2 px-4 py-2.5 text-[13px] leading-5 text-(--wait) phone:text-base phone:leading-6">
+    <div data-band className="bg-(--wait-bg) flex shrink-0 flex-wrap items-center gap-2 px-4 py-2.5 text-[13px] leading-5 text-(--wait) phone:text-base phone:leading-6">
       <StateBadge tone="wait">{t('v2staff.band.badge', { n })}</StateBadge>
       <span className="min-w-[140px] flex-1 truncate">
         {t('v2staff.band.text', { n })}

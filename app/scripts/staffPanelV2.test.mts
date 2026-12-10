@@ -18,7 +18,7 @@ test('대화 탭: 멈추기는 진행 띠로, 일하는 중에만 입력칸 안 
   assert.match(panel, /\{isBusy && \(\s*<PopMenu/)
   assert.match(panel, /\(\['after', 'now'\] as const\)\.map/)
   assert.match(panel, /setSendMode\(m\)/)
-  assert.equal((panel.match(/<SendIcon \/>/g) ?? []).length >= 1, true)
+  assert.equal((panel.match(/<SendIcon[ />]/g) ?? []).length >= 1, true)
   assert.doesNotMatch(panel, /<ZapIcon|staffPanel\.composer\.queue\)|CircleStopIcon/)
   // 보내기 실패는 알림 대신 내 말풍선 아래 실패 상자 (다시 보내기·계정 연결 확인·고쳐 보내기) — 알림은 외부 직원 분신 보내기에만 남는다
   assert.equal((panel + read('staffPanel/ExternalActions.tsx')).match(/common\.sendFailedKept/g)?.length, 1)

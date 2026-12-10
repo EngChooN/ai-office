@@ -1528,13 +1528,21 @@ html[data-layout='phone']:not([data-skin='game']) .glass-panel[data-slot='dialog
 
 :root[data-refract='on']:not([data-skin='game']) .glass.lgs-plate::before { background: var(--lgs-plate); -webkit-backdrop-filter: var(--lg-rf,) blur(12px) saturate(1.5); backdrop-filter: var(--lg-rf,) blur(12px) saturate(1.5); }
 :root[data-refract='on']:not([data-skin='game']) .glass.glass-btn:is([aria-expanded='true'], [aria-pressed='true'])::before { background: var(--lg-on); }
+/* 직원 패널 머리 판(3안, 91절): 제목 알약과 같은 덜 비치는 바탕의 큰 판 — 판 모양('판' rxm 1.2·n 3)은 .glass.glass-btn으로 받는다.
+   게임 테마의 .lgs-plate 높이 54를 받지 않게 이름을 따로 둔다. 굴절 유리 글자 규칙(⑧, 회색 글자를 검정으로)은 판 안에서 원래 색으로 되돌린다 */
+.glass.staff-plate::before { background: var(--lgs-plate); -webkit-backdrop-filter: blur(12px) saturate(1.5); backdrop-filter: blur(12px) saturate(1.5); }
+:root[data-refract='on']:not([data-skin='game']) .glass.staff-plate::before { background: var(--lgs-plate); -webkit-backdrop-filter: var(--lg-rf,) blur(12px) saturate(1.5); backdrop-filter: var(--lg-rf,) blur(12px) saturate(1.5); }
+:root[data-refract='on']:not([data-skin='game']) .glass.glass-btn.staff-plate { --foreground: inherit; --muted-foreground: inherit; --text: inherit; --text-2: inherit; --dlg-btn2-text: inherit; }
+/* 판 안 상태 줄(결재·보류·진행·고장): 줄마다 위 선, 띠 바탕 없이 판 위에 글자만 (시안 .band-in.rw) */
+[data-plate-rows] > * { border-top: 1px solid var(--border); }
+[data-plate-rows] [data-band] { background: transparent; padding: 8px 6px; }
 /* 위 제목 알약·열린 머리 버튼 규칙이 ③ 접근성(투명도 줄이기·대비 높이기)·흐림 미지원 대체를 뒤에서 덮지 않게 다시 막는다 (12-10 한리뷰 지적) */
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
-  :is(.glass.lgs-plate, :root[data-refract='on']:not([data-skin='game']) .glass.lgs-plate)::before { background: var(--glass-solid); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  :is(.glass:is(.lgs-plate, .staff-plate), :root[data-refract='on']:not([data-skin='game']) .glass:is(.lgs-plate, .staff-plate))::before { background: var(--glass-solid); -webkit-backdrop-filter: none; backdrop-filter: none; }
   :is(.glass.glass-btn, :root[data-refract='on']:not([data-skin='game']) .glass.glass-btn):is([aria-expanded='true'], [aria-pressed='true'])::before { background: linear-gradient(var(--glass-sel), var(--glass-sel)) var(--glass-solid); }
 }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  :is(.glass.lgs-plate, :root[data-refract='on']:not([data-skin='game']) .glass.lgs-plate)::before { background: var(--glass-solid); }
+  :is(.glass:is(.lgs-plate, .staff-plate), :root[data-refract='on']:not([data-skin='game']) .glass:is(.lgs-plate, .staff-plate))::before { background: var(--glass-solid); }
 }
 /* .glass 유리: 층은 그대로, 모양만 */
 :root[data-refract='on']:not([data-skin='game']) .glass[data-lgs-on]::before { border-radius: 0; clip-path: var(--lg-clip); }
