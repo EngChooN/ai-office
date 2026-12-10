@@ -1,7 +1,7 @@
 // 직원 목록(2.0 staff): 두 구역·급한 순·거르기(찾기·상태·팀)·요약 숫자 — pnpm test
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { EMPTY_FILTER, TEAM_NONE, badgeKindOf, heldStaffIds, isFilterOn, matchesStaff, shownHold, splitStaff, statusCounts } from '../src/renderer/features/staffView.ts'
+import { EMPTY_FILTER, PRESENCE_DOT_CLASS, TEAM_NONE, badgeKindOf, heldStaffIds, isFilterOn, matchesStaff, shownHold, splitStaff, statusCounts } from '../src/renderer/features/staffView.ts'
 
 type S = Parameters<typeof splitStaff>[0][number]
 const mk = (id: string, status: S['status'], o: Partial<S> = {}): S => ({ id, name: id, role: '디자이너', status, statusSince: 0, awaitingTeam: false, approvals: [], teamId: null, ...o })
@@ -43,6 +43,13 @@ test('거르기: 이름·직무(보이는 이름 포함) 찾기, 상태, 팀·�
 test('요약 숫자: 팀원 기다림·인터넷 기다림은 일하는 중, 퇴근은 쉬는 중', () => {
   const n = statusCounts([mk('a', 'working'), mk('b', 'netWait'), mk('c', 'idle', { awaitingTeam: true }), mk('d', 'offline'), mk('e', 'waiting'), mk('f', 'error')])
   assert.deepEqual(n, { wait: 1, err: 1, work: 3, held: 0, rest: 1 })
+})
+
+test('요약 숫자·점 색: 진행 줄이 오류로 끝난 쉬는 중 직원은 문제 생김으로 센다 (사무실 범례와 같게)', () => {
+  const failed = { ...mk('g', 'idle'), progress: { state: 'error' } } as unknown as ReturnType<typeof mk>
+  assert.deepEqual(statusCounts([failed, mk('h', 'idle')]), { wait: 0, err: 1, work: 0, held: 0, rest: 1 })
+  assert.equal(PRESENCE_DOT_CLASS[badgeKindOf(failed)], 'bg-(--err)')
+  assert.equal(PRESENCE_DOT_CLASS[badgeKindOf(mk('a', 'idle'), true)], 'bg-(--wait)')
 })
 
 test('한도로 보류: 쉬는 중인 직원만 held로 바뀌고 따로 센다, 일하는 중·확인·퇴근은 그대로', () => {

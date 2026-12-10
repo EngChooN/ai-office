@@ -37,6 +37,18 @@ export function badgeKindOf(s: Pick<Staff, 'status' | 'awaitingTeam' | 'backgrou
   return isHeld ? 'held' : 'rest'
 }
 
+/** 사무실 요약 얼굴 옆 점 색 — 줄 배지·사무실 범례와 같은 판정 (진행 줄 오류도 빨강, 한도로 보류는 주황) */
+export const PRESENCE_DOT_CLASS: Record<StaffBadgeKind, string> = {
+  wait: 'bg-(--wait)',
+  err: 'bg-(--err)',
+  work: 'bg-(--ok)',
+  lead: 'bg-(--ok)',
+  net: 'bg-(--ok)',
+  held: 'bg-(--wait)',
+  rest: 'bg-(--status-idle)',
+  off: 'bg-(--status-idle)',
+}
+
 /**
  * 쉬는 중으로 보일 직원에게 요금제 한도 보류 항목이 있으면 그 항목 (feedback-1210 hold-A) — 직원 목록·직원 패널·사무실 말풍선이 모두 이 판정을 쓴다.
  * 결재가 남았거나(확인 기다림) 일하는 중·문제·퇴근이면 null — 진행 줄이 오류로 끝난 직원도 머리 배지가 '문제 생김'이라 보류로 보이지 않는다

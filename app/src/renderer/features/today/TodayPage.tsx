@@ -16,15 +16,14 @@ import { useOffice, useWorkMode } from '@/store'
 import type { Staff, Task } from '@shared/types'
 import type { GalleryEntry } from '@shared/gallery'
 import { isDoneNotQuit, isQuitTask } from '@shared/taskQuit'
-import { countKinds, currentTaskOf, doneTasks, matchesQuery, officeCounts, pendingQueue, planProgress, runningStaff, wasReviewed, type PendingItem, type PendingKind } from '@shared/todayQueue'
-import { isShownWorking } from '@shared/delegation'
+import { countKinds, currentTaskOf, doneTasks, matchesQuery, pendingQueue, planProgress, runningStaff, wasReviewed, type PendingItem, type PendingKind } from '@shared/todayQueue'
 import { doingOf } from '../chatRoomHooks'
 import { countsAsStaff } from '@shared/quickChat'
 import { fmtDate, t } from '@shared/i18n'
 import { limitReasonText } from '@shared/limitReason'
 import { friendlyToastText } from '@shared/ipcError'
 import { useNow } from '../status'
-import { badgeKindOf, heldStaffIds } from '../staffView'
+import { PRESENCE_DOT_CLASS, badgeKindOf, heldStaffIds, statusCounts } from '../staffView'
 import { DoneTaskDetail, itemView, KindBadge, PendingDetail, retryTask, RunningDetail, useDecidePhases, type ViewCtx } from './PendingDetail'
 import { keepsGoneItem } from './decidePhases'
 import { Banner, DetailHint, EmptyCard, Face, fmtDur, fmtWhen, hhmm, LoadingNote, MoreLink, Pane, PaneNote, PaneTabs, PracticeBanner, Row, SectionHead, SkDetail, SkRows, SplitLayout, StatusBadge } from './parts'
@@ -460,13 +459,11 @@ function TodayAside() {
   const setView = useOffice((s) => s.setView)
   const isWorkMode = useWorkMode()
   const now = useNow(60_000)
-  const counts = officeCounts(staff)
   const real = staff.filter((s) => s.kind === 'hired' && countsAsStaff(s))
-  // 요금제 한도로 보류된 직원은 '쉬는 중'과 따로 센다 (직원 목록과 같은 판정)
+  // 직원 목록·사무실 범례와 같은 판정으로 센다 — 한도로 보류·문제 생김은 '쉬는 중'과 따로
   const heldItems = useOffice((s) => s.planHold?.items)
   const held = useMemo(() => heldStaffIds(heldItems), [heldItems])
-  const isHeld = (s: Staff) => badgeKindOf(s, held.has(s.id)) === 'held'
-  const heldN = real.filter(isHeld).length
+  const counts = statusCounts(real, held)
   const recent = useRecentResults()
   const staffById = new Map(staff.map((s) => [s.id, s]))
   return (
@@ -481,25 +478,30 @@ function TodayAside() {
             {real.slice(0, 12).map((s) => (
               <button key={s.id} type="button" title={s.name} aria-label={s.name} onClick={() => useOffice.getState().select(s.id)} className="focus-ring relative rounded-full">
                 <Face staff={s} size={28} />
-                <span aria-hidden className={`absolute -right-0.5 -bottom-0.5 size-2.5 rounded-full ring-2 ring-(--surface-2) ${isShownWorking(s) ? 'bg-(--ok)' : s.status === 'error' ? 'bg-(--err)' : s.status === 'waiting' || s.approvals.length || isHeld(s) ? 'bg-(--wait)' : 'bg-(--status-idle)'}`} />
+                <span aria-hidden className={`absolute -right-0.5 -bottom-0.5 size-2.5 rounded-full ring-2 ring-(--surface-2) ${PRESENCE_DOT_CLASS[badgeKindOf(s, held.has(s.id))]}`} />
               </button>
             ))}
           </div>
         )}
         <div className="text-muted-foreground phone:text-base mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs">
           <span className="inline-flex items-center gap-1">
-            <PlayIcon aria-hidden className="size-3" /> {t('today.officeWorking', { n: counts.working })}
+            <PlayIcon aria-hidden className="size-3" /> {t('today.officeWorking', { n: counts.work })}
           </span>
           <span className="inline-flex items-center gap-1">
-            <HourglassIcon aria-hidden className="size-3" /> {t('today.officeWaiting', { n: counts.waiting })}
+            <HourglassIcon aria-hidden className="size-3" /> {t('today.officeWaiting', { n: counts.wait })}
           </span>
-          {heldN > 0 && (
+          {counts.err > 0 && (
+            <span className="inline-flex items-center gap-1 font-semibold text-(--err)">
+              <AlertCircleIcon aria-hidden className="size-3" /> {t('today.officeError', { n: counts.err })}
+            </span>
+          )}
+          {counts.held > 0 && (
             <span className="inline-flex items-center gap-1 font-semibold text-(--wait)">
-              <HourglassIcon aria-hidden className="size-3" /> {t('planHold.count', { n: heldN })}
+              <HourglassIcon aria-hidden className="size-3" /> {t('planHold.count', { n: counts.held })}
             </span>
           )}
           <span className="inline-flex items-center gap-1">
-            <CoffeeIcon aria-hidden className="size-3" /> {t('today.officeIdle', { n: counts.idle - heldN })}
+            <CoffeeIcon aria-hidden className="size-3" /> {t('today.officeIdle', { n: counts.rest })}
           </span>
         </div>
       </Pane>

@@ -294,6 +294,7 @@ export default {
   'today.officeOpen': { ko: '사무실 보기 ›', en: 'View office ›', ja: 'オフィスを見る ›', zh: '查看办公室 ›' },
   'today.officeWorking': { ko: '일하는 중 {n}', en: 'Working {n}', ja: '作業中 {n}', zh: '工作中 {n}' },
   'today.officeWaiting': { ko: '확인 필요 {n}', en: 'Needs you {n}', ja: '確認が必要 {n}', zh: '需要确认 {n}' },
+  'today.officeError': { ko: '문제 생김 {n}', en: 'Problem {n}', ja: '問題あり {n}', zh: '遇到问题 {n}' },
   'today.officeIdle': { ko: '쉬는 중 {n}', en: 'Idle {n}', ja: '休憩中 {n}', zh: '空闲 {n}' },
   'today.recentResults': { ko: '최근 결과', en: 'Recent results', ja: '最近の結果', zh: '最近结果' },
   'today.resultsOpen': { ko: '보고·결과물 ›', en: 'Reports & results ›', ja: '報告・成果物 ›', zh: '报告·成果 ›' },

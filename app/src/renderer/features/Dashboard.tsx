@@ -3,7 +3,7 @@
 // 목록 = '처리 대기 · 대표 확인 필요'(확인 기다림·문제) → '그 밖의 직원 · 급한 순'. 위 '직원 목록 / 팀 구성' 탭은 묶음 탭 줄(NavTabs: dashboard·org)이 그린다.
 // 상황: loading(뼈대) · empty(직원 0명) · 문제(맨 위 띠 + 실패 상자) · 많음(구역 건수·모두 보기·팀 거르기) · 결과 없음(필터 지우기)
 import { useEffect, useMemo, useState } from 'react'
-import { CoffeeIcon, FilterIcon, HourglassIcon, PlayIcon, SearchIcon, UserPlusIcon } from 'lucide-react'
+import { AlertCircleIcon, CoffeeIcon, FilterIcon, HourglassIcon, PlayIcon, SearchIcon, UserPlusIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { NativeSelect } from '@/components/ui/select'
@@ -15,13 +15,12 @@ import type { LogEntry, Staff } from '@shared/types'
 import { fmtNumber, t, type TKey } from '@shared/i18n'
 import { roleLabel } from '@shared/roleLabel'
 import { inboxItems, pendingQueue } from '@shared/todayQueue'
-import { isShownWorking } from '@shared/delegation'
 import { isTutorialRunning } from '@shared/tutorial'
 import { Banner, ToneMark, type Tone } from './staffPanel/parts'
 import { DetailHint, EmptyCard, Face, LoadingNote, MoreLink, Pane, SectionHead, SkDetail, SkRows, SplitLayout } from './today/parts'
 import { StaffRow } from './StaffRow'
 import { StaffProfile, retryStaff } from './staffList/StaffProfile'
-import { EMPTY_FILTER, MANY_STAFF, REST_PAGE, TEAM_ALL, TEAM_NONE, heldStaffIds, isFilterOn, matchesStaff, splitStaff, statusCounts, type StaffFilter, type StaffStatusFilter } from './staffView'
+import { EMPTY_FILTER, MANY_STAFF, PRESENCE_DOT_CLASS, REST_PAGE, TEAM_ALL, TEAM_NONE, badgeKindOf, heldStaffIds, isFilterOn, matchesStaff, splitStaff, statusCounts, type StaffFilter, type StaffStatusFilter } from './staffView'
 import { useNow } from './status'
 import { PresenceList, ROW_ITEM_CLASS } from '@/components/presence-list'
 
@@ -305,7 +304,7 @@ function StaffAside({ staff, doneToday, onPick }: { staff: Staff[]; doneToday: n
             {staff.slice(0, 12).map((s) => (
               <button key={s.id} type="button" title={s.name} aria-label={s.name} onClick={() => onPick(s.id)} className="focus-ring relative rounded-full">
                 <Face staff={s} size={28} />
-                <span aria-hidden className={`absolute -right-0.5 -bottom-0.5 size-2.5 rounded-full ring-2 ring-(--surface-2) ${isShownWorking(s) ? 'bg-(--ok)' : s.status === 'error' ? 'bg-(--err)' : s.status === 'waiting' || s.approvals.length || (held.has(s.id) && s.status !== 'offline') ? 'bg-(--wait)' : 'bg-(--status-idle)'}`} />
+                <span aria-hidden className={`absolute -right-0.5 -bottom-0.5 size-2.5 rounded-full ring-2 ring-(--surface-2) ${PRESENCE_DOT_CLASS[badgeKindOf(s, held.has(s.id))]}`} />
               </button>
             ))}
           </div>
@@ -316,6 +315,11 @@ function StaffAside({ staff, doneToday, onPick }: { staff: Staff[]; doneToday: n
             <span className="inline-flex items-center gap-1">
               <HourglassIcon aria-hidden className="size-3" /> {t('v3staff.badge.wait')} {fmtNumber(counts.wait)}
             </span>
+            {counts.err > 0 && (
+              <span className="inline-flex items-center gap-1 font-semibold text-(--err)">
+                <AlertCircleIcon aria-hidden className="size-3" /> {t('v3staff.badge.err')} {fmtNumber(counts.err)}
+              </span>
+            )}
             {counts.held > 0 && (
               <span className="inline-flex items-center gap-1 font-semibold text-(--wait)">
                 <HourglassIcon aria-hidden className="size-3" /> {t('planHold.count', { n: fmtNumber(counts.held) })}
