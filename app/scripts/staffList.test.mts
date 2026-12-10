@@ -1,7 +1,7 @@
 // 직원 목록(2.0 staff): 두 구역·급한 순·거르기(찾기·상태·팀)·요약 숫자 — pnpm test
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { EMPTY_FILTER, TEAM_NONE, badgeKindOf, heldStaffIds, isFilterOn, matchesStaff, splitStaff, statusCounts } from '../src/renderer/features/staffView.ts'
+import { EMPTY_FILTER, TEAM_NONE, badgeKindOf, heldStaffIds, isFilterOn, matchesStaff, shownHold, splitStaff, statusCounts } from '../src/renderer/features/staffView.ts'
 
 type S = Parameters<typeof splitStaff>[0][number]
 const mk = (id: string, status: S['status'], o: Partial<S> = {}): S => ({ id, name: id, role: '디자이너', status, statusSince: 0, awaitingTeam: false, approvals: [], teamId: null, ...o })
@@ -57,4 +57,16 @@ test('한도로 보류: 쉬는 중인 직원만 held로 바뀌고 따로 센다,
   assert.equal(matchesStaff(mk('a', 'idle'), { ...EMPTY_FILTER, status: 'rest' }, '', [], held), false)
   // 보류는 쉬는 중보다 위
   assert.deepEqual(splitStaff([mk('a', 'idle'), mk('z', 'idle')], heldStaffIds([{ staffId: 'z' }])).rest.map((s) => s.id), ['z', 'a'])
+})
+
+test('보류 표시(shownHold)는 직원 목록 배지와 같은 우선순위 — 결재가 남으면 확인 기다림이 먼저 (사무실 말풍선도 같은 함수)', () => {
+  const h = { id: 't1' }
+  assert.equal(shownHold({ ...mk('a', 'idle'), progress: null }, h), h)
+  assert.equal(shownHold({ ...mk('a', 'idle', { approvals: [ap] }), progress: null }, h), null)
+  assert.equal(badgeKindOf(mk('a', 'idle', { approvals: [ap] }), true), 'wait')
+  assert.equal(shownHold({ ...mk('a', 'working'), progress: null }, h), null)
+  assert.equal(shownHold({ ...mk('a', 'idle', { awaitingTeam: true }), progress: null }, h), null)
+  assert.equal(shownHold({ ...mk('a', 'offline'), progress: null }, h), null)
+  assert.equal(shownHold({ ...mk('a', 'idle'), progress: { state: 'error' } } as Parameters<typeof shownHold>[0], h), null) // 진행 줄 오류 = 문제 생김
+  assert.equal(shownHold({ ...mk('a', 'idle'), progress: null }, null), null)
 })

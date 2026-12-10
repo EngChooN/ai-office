@@ -1,5 +1,5 @@
 import { Fragment, useCallback, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
-import { BookOpenIcon, BotIcon, CheckIcon, ChevronDownIcon, ChevronLeftIcon, PaperclipIcon, PlusIcon, SendIcon, SlidersHorizontalIcon, XIcon } from 'lucide-react'
+import { BookOpenIcon, BotIcon, CheckIcon, ChevronDownIcon, ChevronLeftIcon, HourglassIcon, PaperclipIcon, PlusIcon, SendIcon, SlidersHorizontalIcon, XIcon } from 'lucide-react'
 import { AttachButton, DraftAttachments, useDraftAttachments } from '@/components/attachments'
 import { flashAttachment, ViewerListContext, type ViewerList } from '@/components/image-viewer'
 import { Button } from '@/components/ui/button'
@@ -34,7 +34,7 @@ import { Banner, BubbleSkeleton, FailBox, LoadingNote, ToneMark } from './staffP
 import { PanelMenu } from './staffPanel/PanelMenu'
 import { ResumeCard, WorkStyleCard } from './staffPanel/WorkStyle'
 import { shownHold, staffStatusText, staffTone } from './staffPanel/staffTone'
-import { holdText, useHeldOfStaff } from '@/components/hold-badge'
+import { StartNowButton, holdText, useHeldOfStaff } from '@/components/hold-badge'
 import { ModelSelect, Profile } from './staffPanel/InfoCards'
 import { ResizeHandle, readPanelWidth, usePanelFit } from './staffPanel/panelWidth'
 import { DayDivider, LogItem, OlderLogsTop, continuedKeys, logKey } from './staffPanel/LogItems'
@@ -517,6 +517,16 @@ function PanelBody({ staff, width, onResize }: { staff: Staff; width: number; on
       </header>
       {/* 상태 띠: 머리 바로 아래 한 자리 — 결재(결재 탭에선 숨김)·진행. 어느 탭에서나 같은 자리에 보인다 */}
       {tab !== 'approvals' && <ApprovalBand staff={staff} onView={() => setTab('approvals')} />}
+      {/* 한도 보류 띠 (feedback-1210 hold-A): 머리에 '한도로 보류 · 시각'이 있어 띠는 보류된 일 이름 + [바로 시작]만. 사무실 주황 말풍선을 눌러 열어도 여기서 바로 시작할 수 있다. 결재가 남으면 shownHold가 null이라 결재 띠만 보인다 */}
+      {held && (
+        <div className="bg-(--wait-bg) flex shrink-0 items-center gap-2 px-4 py-2.5 text-[13px] leading-5 text-(--wait) phone:text-base phone:leading-6">
+          <HourglassIcon aria-hidden className="size-4 shrink-0" />
+          <span className="min-w-0 flex-1 truncate" title={held.label}>
+            {held.label}
+          </span>
+          <StartNowButton item={held} size="sm" className="shrink-0" />
+        </div>
+      )}
       {staff.progress && <RunStrip staff={staff} progress={staff.progress} lastAt={logs.at(-1)?.ts ?? null} onStop={isBusy ? handleInterrupt : null} />}
       {/* 고장 도우미: 멈춘 이유와 고치는 버튼 (어느 탭에서나) */}
       {staff.fault && <FaultCard staff={staff} variant="panel" className="mx-4 mb-3 shrink-0" />}

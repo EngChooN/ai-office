@@ -1,7 +1,7 @@
 // 플랜 한도 보류 판단 단위 테스트 — pnpm test
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { heldOfStaff, heldTaskMap, planHold, type HeldItem } from '../src/shared/planHold.ts'
+import { heldOfStaff, heldTaskMap, isStartLocked, planHold, type HeldItem } from '../src/shared/planHold.ts'
 import type { PlanUsage } from '../src/shared/types.ts'
 
 const NOW = 1_000_000
@@ -34,4 +34,10 @@ test('보류 항목: 카드 id 표는 업무만, 직원 항목은 가장 먼저 
   assert.equal(heldOfStaff(items, 's1')?.id, 'sc')
   assert.equal(heldOfStaff(items, 's3'), null)
   assert.equal(heldTaskMap(undefined).size, 0)
+})
+
+test('[바로 시작] 잠금은 요청 중인 그 항목에만 — 다음 보류로 바뀌거나 요청이 끝나면 풀린다', () => {
+  assert.equal(isStartLocked('A', 'A'), true)
+  assert.equal(isStartLocked('A', 'B'), false) // A를 시작한 뒤 같은 직원의 B가 보이면 누를 수 있다
+  assert.equal(isStartLocked(null, 'A'), false) // 성공·실패 뒤
 })

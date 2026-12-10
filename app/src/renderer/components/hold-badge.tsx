@@ -7,7 +7,7 @@ import { showToast } from '@/lib/toast'
 import { cn } from '@/lib/utils'
 import { useOffice } from '@/store'
 import { t } from '@shared/i18n'
-import { heldOfStaff, heldTaskMap, type HeldItem } from '@shared/planHold'
+import { heldOfStaff, heldTaskMap, isStartLocked, type HeldItem } from '@shared/planHold'
 import { resetClock } from '@/features/PlanUsageCard'
 
 /** 보류 중인 업무 카드 id → 항목 */
@@ -46,22 +46,27 @@ export function HoldBadge({ item, isCompact, className }: { item: Pick<HeldItem,
   )
 }
 
-/** [▷ 바로 시작]: 그 보류 항목 하나만 지금 시작 (다른 보류·회복 시각은 그대로). 누르면 새 상태가 올 때까지 잠근다 */
+/**
+ * [▷ 바로 시작]: 그 보류 항목 하나만 지금 시작 (다른 보류·회복 시각은 그대로). 누른 항목의 요청이 끝날 때까지만 잠근다 —
+ * 잠금은 항목 id에 묶여 있어, 같은 직원의 다음 보류(A 시작 → B 표시)로 바뀌면 바로 풀린다 (isStartLocked)
+ */
 export function StartNowButton({ item, variant = 'secondary', size, className }: { item: Pick<HeldItem, 'id' | 'label'>; variant?: 'secondary' | 'ghost'; size?: 'sm' | 'default'; className?: string }) {
-  const [busy, setBusy] = useState(false)
+  const [startingId, setStartingId] = useState<string | null>(null)
   const start = async (e: React.MouseEvent) => {
     e.stopPropagation()
-    setBusy(true)
+    const { id, label } = item
+    setStartingId(id)
     try {
-      await window.office.releasePlanHoldItem(item.id)
-      showToast({ kind: 'ok', title: t('v3pay.held.started', { label: item.label }) })
+      await window.office.releasePlanHoldItem(id)
+      showToast({ kind: 'ok', title: t('v3pay.held.started', { label }) })
     } catch {
-      setBusy(false)
       showToast({ kind: 'err', title: t('v3pay.held.failTitle'), desc: t('planHold.itemMissing') })
+    } finally {
+      setStartingId((cur) => (cur === id ? null : cur))
     }
   }
   return (
-    <Button type="button" variant={variant} size={size} disabled={busy} className={className} onClick={(e) => void start(e)}>
+    <Button type="button" variant={variant} size={size} disabled={isStartLocked(startingId, item.id)} className={className} onClick={(e) => void start(e)}>
       <PlayIcon aria-hidden />
       {t('planHold.startNow')}
     </Button>

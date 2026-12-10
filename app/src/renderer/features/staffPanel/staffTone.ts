@@ -2,7 +2,6 @@ import type { Staff } from '@shared/types'
 import { t } from '@shared/i18n'
 import { isAwaitingTeam } from '@shared/delegation'
 import type { Tone } from './parts'
-import { badgeKindOf } from '../staffView'
 
 /**
  * 머리 상태 배지 (시안 ST): ▶ 일하는 중 / ⏳ 확인 필요(n) / – 쉬는 중 / ! 문제 생김.
@@ -26,10 +25,5 @@ export function staffStatusText(s: Pick<Staff, 'status' | 'approvals' | 'progres
   return t('v2staff.status.idle')
 }
 
-/**
- * 쉬는 중으로 보일 직원에게 요금제 한도 보류 항목이 있으면 그 항목 (feedback-1210 hold-A) — 머리 배지·구성원 줄이 '쉬는 중' 대신 '한도로 보류'를 쓴다.
- * 판정은 직원 목록과 같은 badgeKindOf(…, true) === 'held'. 일하는 중·확인·문제·퇴근이면 null
- */
-export function shownHold<H>(s: Pick<Staff, 'status' | 'approvals' | 'progress' | 'awaitingTeam' | 'backgroundWaiting'>, held: H | null | undefined): H | null {
-  return held && staffTone(s) === 'neutral' && badgeKindOf(s, true) === 'held' ? held : null
-}
+// 한도 보류 판정은 직원 목록·사무실과 같이 쓰도록 staffView에 있다
+export { shownHold } from '../staffView'

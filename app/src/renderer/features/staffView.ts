@@ -36,6 +36,14 @@ export function badgeKindOf(s: Pick<Staff, 'status' | 'awaitingTeam' | 'backgrou
   return isHeld ? 'held' : 'rest'
 }
 
+/**
+ * 쉬는 중으로 보일 직원에게 요금제 한도 보류 항목이 있으면 그 항목 (feedback-1210 hold-A) — 직원 목록·직원 패널·사무실 말풍선이 모두 이 판정을 쓴다.
+ * 결재가 남았거나(확인 기다림) 일하는 중·문제·퇴근이면 null — 진행 줄이 오류로 끝난 직원도 머리 배지가 '문제 생김'이라 보류로 보이지 않는다
+ */
+export function shownHold<H>(s: Pick<Staff, 'status' | 'approvals' | 'progress' | 'awaitingTeam' | 'backgroundWaiting'>, held: H | null | undefined): H | null {
+  return held && s.progress?.state !== 'error' && badgeKindOf(s, true) === 'held' ? held : null
+}
+
 /** 대표가 무언가 해야 하는 직원 (목록 맨 위 '처리 대기' 구역) */
 export const needsYou = (s: Pick<Staff, 'status' | 'awaitingTeam' | 'approvals'>): boolean => {
   const k = badgeKindOf(s)

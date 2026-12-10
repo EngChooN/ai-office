@@ -56,3 +56,8 @@ export function heldOfStaff(items: readonly HeldItem[] | undefined, staffId: str
   const mine = (items ?? []).filter((h) => h.staffId === staffId)
   return mine.length ? mine.reduce((a, b) => (b.heldAt < a.heldAt ? b : a)) : null
 }
+
+/** [바로 시작] 잠금: 지금 시작 요청 중인 항목(startingId)을 보여 줄 때만 잠근다 — 다른 항목으로 바뀌었거나 요청이 끝나면(null) 풀린다 */
+export function isStartLocked(startingId: string | null, shownId: string): boolean {
+  return startingId !== null && startingId === shownId
+}

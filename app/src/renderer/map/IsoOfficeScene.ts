@@ -23,6 +23,7 @@ import { drawEmote, drawHelperBubble, emoteKindOf, type EmoteKind } from './iso/
 import { helperBadgeCount } from '@shared/helpers'
 import { awaitingTasks, waitLabel, waitTime } from '@shared/workWait'
 import { heldOfStaff, type HeldItem } from '@shared/planHold'
+import { shownHold } from '@/features/staffView'
 import { holdShortText, holdText } from '@/components/hold-badge'
 import { playLevelUpFx } from './iso/levelUpFx'
 import { pinchStep } from './gestures'
@@ -1605,10 +1606,9 @@ export class IsoOfficeScene extends Phaser.Scene {
     this.setBubble(a, text, tone)
   }
 
-  /** 쉬는 중(idle)인데 요금제 한도로 보류된 일이 있으면 그 항목 — 일하는 중이면 보류 표시를 하지 않는다 */
+  /** 쉬는 중으로 보일 직원에게 요금제 한도로 보류된 일이 있으면 그 항목 — 직원 목록과 같은 판정(shownHold): 결재가 남았거나 일하는 중이면 보류 표시를 하지 않는다 */
   private heldOf(s: Staff): HeldItem | null {
-    if (!isRestingStatus(s)) return null
-    return heldOfStaff(useOffice.getState().planHold?.items, s.id)
+    return shownHold(s, heldOfStaff(useOffice.getState().planHold?.items, s.id))
   }
 
   /**
