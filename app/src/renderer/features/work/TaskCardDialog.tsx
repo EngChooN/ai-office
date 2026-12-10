@@ -488,6 +488,7 @@ function SubtasksTab({ list }: { list: Task[] }) {
                     {tk.title}
                   </button>
                   <span className="text-muted-foreground block text-xs leading-[18px] phone:text-sm phone:leading-[22px]">{t('wk.sub.rowMeta', { name: who, state: when })}</span>
+                  {kind === 'failed' && <ErrorDetail raw={tk.failure?.reason} className="mt-0.5" />}
                 </div>
                 <span className={cn('inline-flex h-6 items-center gap-1 rounded-full px-2.5 text-xs font-semibold whitespace-nowrap', SUB_BADGE[kind].cls)}>
                   {kind === 'quit' && <CircleMinusIcon aria-hidden className="size-3.5" />}

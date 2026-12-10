@@ -148,7 +148,7 @@ function PausedNote({ work, isLocked, press, busy, onQuit }: { work: RoomWork; i
         <CircleAlertIcon aria-hidden className="text-wait mt-0.5 size-4 shrink-0" />
         <span className="flex min-w-0 flex-col gap-0.5">
           <b className="text-sm leading-5 max-md:text-base">{t('talk.work.paused')}</b>
-          <span className="text-muted-foreground line-clamp-2 text-xs leading-[18px] [overflow-wrap:anywhere] max-md:text-sm">{(paused.reason && limitReasonText(paused.reason)) ?? t('talk.work.pausedNoReason')}</span>
+          <span className="text-muted-foreground line-clamp-2 text-xs leading-[18px] [overflow-wrap:anywhere] max-md:text-sm">{(paused.reason ? limitReasonText(paused.reason) : null) || t('talk.work.pausedNoReason')}</span>
           {paused.reason && !limitReasonText(paused.reason) && <ErrorDetail raw={paused.reason} />}
         </span>
       </span>

@@ -998,6 +998,8 @@ export interface ChatMessage {
   isPractice?: boolean
   /** 내가 보낸 말이 업무 요청 목록에 붙은 곳 — 말풍선 아래 "'업무'에 추가 요청으로 기록했어요 · 바꾸기" (kind 'initial' = 새 업무로 뗌) */
   linkedTask?: { taskId: string; requestId: string; kind: TaskRequestKind; isUnsorted?: boolean }
+  /** 오류로 멈춘 안내의 프로그램 원문 — 말풍선에서 [자세히]로 접어 보인다 */
+  errorDetail?: string
 }
 
 /** 한 업무 카드 안에서는 착수(start) 1건 → 중간(step) n건 → 완료(final) 1건 순서 (대표 결정 12-06) */

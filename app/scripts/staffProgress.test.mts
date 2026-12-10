@@ -45,7 +45,8 @@ test('요약: 공백 정리·80자 제한', () => {
 
 test('오류 문구 4개 언어', () => {
   const d = (MAIN_DICT as Record<string, Record<string, string>>)['chat.runError']
-  for (const l of ['ko', 'en', 'ja', 'zh']) assert.ok(d[l].includes('{error}'))
+  // 원문은 글에 넣지 않고 errorDetail로 따로 넘겨 말풍선에서 [자세히]로 접는다
+  for (const l of ['ko', 'en', 'ja', 'zh']) assert.ok(d[l] && !d[l].includes('{error}'))
 })
 
 test('도움 요청으로 받은 일: 현재 지시의 부탁한 사람 이름을 붙인다', () => {

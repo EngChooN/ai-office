@@ -962,8 +962,8 @@ export class Office extends EventEmitter<{
     // 쉬는 중에 세션만 끊긴 경우는 다시 보낼 지시가 없으니 대화방에 알리지 않는다 (상태·기록에는 남는다)
     // 받은 일이 없고 대기 카드만 있으면 그 카드의 방으로 (소속 방으로 새지 않게)
     const errorRoom = this.roomForOrigins(staffId, origins.length ? origins : queued.map((q): Origin => ({ kind: 'task', taskId: q.taskId })))
-    const notice = isFailure ? t('chat.runError', { error: error.slice(0, 200) }) : t('officeMsg.stopped')
-    if (origins.length || queued.length) this.postChat(staffId, notice, undefined, undefined, errorRoom)
+    const notice = isFailure ? t('chat.runError') : t('officeMsg.stopped')
+    if (origins.length || queued.length) this.postChat(staffId, notice, undefined, undefined, errorRoom, false, isFailure ? { errorDetail: error.slice(0, 2000) } : {})
     this.releaseHeld(staffId)
     this.releaseWaiting(staffId)
     this.scheduleEmit()
@@ -2254,7 +2254,7 @@ export class Office extends EventEmitter<{
     let hasFinalReport = false
     // 실패로 끝난 턴은 완료 보고가 아니다 — 방마다 오류 안내만 올리고, 지시 말풍선은 '오류'로 (안 읽은 보고·보고 알림·글 질문 없음)
     if (isError) {
-      for (const r of rooms) this.postChat(staffId, t('chat.runError', { error: summary.slice(0, 200) }), undefined, undefined, r)
+      for (const r of rooms) this.postChat(staffId, t('chat.runError'), undefined, undefined, r, false, { errorDetail: summary.slice(0, 2000) })
       for (const o of origins) this.setDelivery(o.chatId, staffId, { state: 'error' })
       this.finishScheduleOrigins(origins, 'failed', { reason: 'error', detail: failure?.reason || summary })
       this.scheduleEmit()

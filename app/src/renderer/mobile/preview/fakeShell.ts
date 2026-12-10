@@ -446,6 +446,8 @@ if (params.get('wide') === '1') {
     { id: 10, ts: now, from: 's1', text: '도구 확인: `mcp__office__team_very_long_tool_name_without_spaces_for_overflow_check {}` 그리고 Supercalifragilisticexpialidociouslylongenglishwordwithoutanybreaks' },
   )
 }
+// ?errs=1: 대화방 실패 안내 — 쉬운 문장 아래 원문은 [자세히]로 접힌다
+if (isErrs) chat.push({ id: 11, ts: now - 1 * min, from: 's3', text: '오류로 멈췄어요. 다시 보내 주세요.', errorDetail: 'Error: spawn codex ENOENT (exit code 1073807364)' } as ChatMessage)
 // ?rw=1: '이 방의 업무' [업무 개요]·[멈추기] 확인용 — 전체 방 맨 앞에 원래 요청 메시지 (개요의 [원래 요청 메시지로 가기]가 스크롤해 간다)
 if (params.get('rw') === '1') chat.unshift({ id: 100, ts: now - 26 * 3600_000, from: 'me', text: '사무실만 봐도 일이 보이도록 네 가지 움직임을 만들어 주세요.' } as ChatMessage)
 

@@ -65,7 +65,7 @@ function BatchItem({ item, isChoosing, isOn, onToggle }: { item: SecretaryBatchI
         <span className={cn('break-words', item.risk === 'caution' && 'text-(--wait)', isOff && 'line-through')}>
           <span className="font-medium">{labelOf(item)}</span> {item.detail && <span className="selectable whitespace-pre-wrap">{detailOf(item)}</span>}
         </span>
-        {item.status === 'failed' && item.error && (
+        {item.status === 'failed' && (
           <span className="text-(--err)">
             {t('secretary.step.failNote')}
             <ErrorDetail raw={item.error} />
@@ -143,7 +143,7 @@ export function ConfirmCard({ card }: { card: SecretaryCard }) {
               {s.detail && <span className="text-muted-foreground selectable text-xs leading-[18px] whitespace-pre-wrap phone:text-base phone:leading-6">{detailOf(s)}</span>}
               {/* 비서(모델)가 붙인 설명은 보조로만 */}
               {s.note && <span className="text-muted-foreground text-xs phone:text-base">{t('secretary.stepNote', { note: s.note })}</span>}
-              {s.status === 'failed' && s.error && (
+              {s.status === 'failed' && (
                 <span className="text-xs text-(--err) phone:text-base">
                   {t('secretary.step.failNote')}
                   <ErrorDetail raw={s.error} />

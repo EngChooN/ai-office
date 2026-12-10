@@ -59,6 +59,7 @@ import { approvalImpact } from '@shared/todayQueue'
 import { impactShortItems } from './staffPanel/parts'
 import { typingNames } from '@shared/midReply'
 import { TypingDots } from '@/components/typing-dots'
+import { ErrorDetail } from './ErrorDetail'
 
 // 대화(단체방) — 시안 docs/design-refresh/renewal/report/a/chat.js.
 // 폰(768 미만): 방 하나가 화면 전체(뒤로 = 방 목록 화면) · 768+: 방 목록 240 + 방 · 1400+: + 오른쪽 '이 방의 업무' 280.
@@ -810,6 +811,7 @@ const Bubble = memo(function Bubble({
       {bubbleMenu.menu}
       {m.replyTo && <ReplyQuote reply={m.replyTo} isMe={false} />}
       {text}
+      <ErrorDetail raw={m.errorDetail} className="mt-1" />
       {files}
     </div>
   )

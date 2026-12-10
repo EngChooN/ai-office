@@ -108,7 +108,7 @@ export default {
   },
   'notify.report': { ko: '{name} 님이 보고를 올렸어요', en: '{name} sent a report', ja: '{name} さんが報告しました', zh: '{name} 提交了报告' },
   'notify.reportDone': { ko: '일을 끝냈어요.', en: 'Finished the work.', ja: '作業を終えました。', zh: '工作已完成。' },
-  'chat.runError': { ko: '오류로 멈췄어요. 다시 보내 주세요. ({error})', en: 'Stopped due to an error. Please send it again. ({error})', ja: 'エラーで停止しました。もう一度送ってください。({error})', zh: '因错误而停止。请重新发送。({error})' },
+  'chat.runError': { ko: '오류로 멈췄어요. 다시 보내 주세요.', en: 'Stopped due to an error. Please send it again.', ja: 'エラーで停止しました。もう一度送ってください。', zh: '因错误而停止。请重新发送。' },
   'chat.netParked': { ko: '🔌 인터넷이 끊겨 하던 일을 잠시 멈췄어요. 연결되면 이어서 할게요.', en: '🔌 The internet dropped, so I paused my task. I’ll continue once it’s back.', ja: '🔌 インターネットが切れたので作業を一時停止しました。つながったら続けます。', zh: '🔌 网络断开，我先暂停了手头的工作。连接恢复后会继续。' },
   'chat.netResumed': { ko: '🔌 인터넷이 다시 연결돼서 하던 일을 이어서 할게요.', en: '🔌 The internet is back. Continuing my task.', ja: '🔌 インターネットが再接続したので作業を続けます。', zh: '🔌 网络已恢复，我继续手头的工作。' },
   'chatLog.title': { ko: '{name} 대화 기록', en: '{name} conversation log', ja: '{name} 会話記録', zh: '{name} 对话记录' },
