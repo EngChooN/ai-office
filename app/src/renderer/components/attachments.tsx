@@ -1,4 +1,4 @@
-import { useContext, useEffect, useMemo, useRef, useState, type ClipboardEvent, type DragEvent, type ReactNode } from 'react'
+import { useContext, useEffect, useRef, useState, type ClipboardEvent, type DragEvent, type ReactNode } from 'react'
 import { FileIcon, PaperclipIcon, XIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { ArtifactCards } from '@/components/artifact-card'
@@ -99,8 +99,15 @@ export function AttachButton({ onPick, className, children }: { onPick: (files: 
 
 /** 보내기 전 첨부 미리보기 */
 export function DraftAttachments({ files, onRemove }: { files: File[]; onRemove: (i: number) => void }) {
-  const urls = useMemo(() => files.map((f) => (f.type.startsWith('image/') ? URL.createObjectURL(f) : null)), [files])
-  useEffect(() => () => urls.forEach((u) => u && URL.revokeObjectURL(u)), [urls])
+  // 주소는 effect 안에서 만들고 지운다: useMemo로 만들면 StrictMode 정리 한 번에 첫 주소가 지워져 첫 사진이 깨졌다
+  //   파일 목록과 짝으로 두어, 목록이 막 바뀐 한 번의 그리기에서 옛 주소를 다른 파일에 쓰지 않는다
+  const [made, setMade] = useState<{ files: File[]; urls: (string | null)[] }>({ files: [], urls: [] })
+  useEffect(() => {
+    const urls = files.map((f) => (f.type.startsWith('image/') ? URL.createObjectURL(f) : null))
+    setMade({ files, urls })
+    return () => urls.forEach((u) => u && URL.revokeObjectURL(u))
+  }, [files])
+  const urls = made.files === files ? made.urls : []
   if (files.length === 0) return null
   return (
     <div className="flex flex-wrap gap-2">

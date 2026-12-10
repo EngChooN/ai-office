@@ -878,6 +878,17 @@ html:not([data-mode='dark']) .glass-primary { box-shadow: inset 0 0 0 1px rgba(2
   :is(.page-actions, html:not([data-layout='phone']) .pc-header, :root:not([data-skin='game']) [data-layer-root='float']) [data-slot='button']:is([data-variant='default'], :not([data-variant])) { background: var(--primary-fill); }
 }
 
+/* PC 맨 윗줄 흐림 잇기 (12-10): 본문 칸이 맨 윗줄(.app-top 44px, App DesktopShell) 밑까지 올라가, 공통 틀(ui/page) 머리(.head-blur)가 윗줄까지 이어서 흐린다.
+   메뉴판·직원 패널은 윗줄 아래 그대로. 머리는 윗줄만큼 위 여백을 늘려 스크롤 0일 때 자리는 같다.
+   공통 틀이 아닌 화면(대화)·본문 위 띠(데모데이·빈 사무실·공급자 안내)가 있을 때는 본문이 예전처럼 윗줄 아래에서 시작한다.
+   게임 테마는 본문이 픽셀 틀(panel)이고 흐림이 없어 그대로 둔다 */
+:root:not([data-skin='game']) .app-top { z-index: 40; }
+:root:not([data-skin='game']) .app-body { margin-top: -44px; }
+:root:not([data-skin='game']) .app-body > :not(main) { margin-top: 44px; height: auto; } /* h-full이면 윗줄만큼 넘친다 — 늘이기(stretch)가 여백을 빼고 채운다 */
+:root:not([data-skin='game']) .app-body > main { padding-top: 44px; }
+:root:not([data-skin='game']) .app-body > main:has(> .mo-page:first-child > [data-page-scroll]) { padding-top: 0; }
+:root:not([data-skin='game']) .app-body > main > .mo-page:first-child > [data-page-scroll] > .page-head { padding-top: calc(1rem + 44px); }
+
 /* 폰 틀: 공통 틀(ui/page)을 쓰지 않는 화면은 떠 있는 위 막대·아래 탭 밑에 가리지 않게 main이 비운다 */
 .phone-main:not(:has([data-page-scroll])) { padding-top: var(--phone-head, 0px); padding-bottom: var(--phone-foot, 0px); }
 /* 폰(768 미만)에서 대화방(단체방·빠른 대화)을 열면 아래 탭을 숨겨 입력 줄이 맨 아래에 붙는다 (시안 theme.css .app:has(.room) .bnav). 뒤로는 방 머리 ‹ */
