@@ -93,11 +93,11 @@ export function WorkDialog({
           )}
         </div>
         {(left || actions) && (
-          // 본문은 위 칸에서 따로 스크롤한다. 줄 바탕은 판의 불투명 색(--panel-band) — 반투명이면 판 뒤 글자가 비친다(12-10 오큐에이 검수)
+          // 본문은 위 칸에서 따로 스크롤해 줄 밑으로 지나가지 않는다 — 줄은 띠 없이 판 위에 바로(12-10 대표 지시: 버튼 뒤 띠 없애기)
           <div
             data-dlg-actions
             className={cn(
-              'flex shrink-0 bg-(--panel-band,var(--surface)) flex-wrap items-center gap-2 px-6 py-4 phone:px-4 phone:pt-2 phone:pb-[max(1rem,env(safe-area-inset-bottom))] phone:[&_button]:flex-auto',
+              'flex shrink-0 flex-wrap items-center gap-2 px-6 py-4 phone:px-4 phone:pt-2 phone:pb-[max(1rem,env(safe-area-inset-bottom))] phone:[&_button]:flex-auto',
               isVertical && 'phone:flex-col phone:items-stretch',
               size === 'confirm' && isVertical && 'px-6 pt-2 pb-6 phone:px-6 phone:pt-2 phone:pb-[max(1.5rem,env(safe-area-inset-bottom))]',
             )}

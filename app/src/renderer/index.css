@@ -1249,9 +1249,9 @@ html[data-input='key'] [data-slot='segmented'] > button:focus-visible { outline:
   .glass-panel[data-slot='dialog'] { --glass-bg-panel: var(--glass-bg-dialog-work); box-shadow: var(--shadow-win); }
   .glass-panel[data-slot='dialog'][data-dlg-confirm] { --glass-bg-panel: var(--glass-bg-dialog); }
   .glass-panel[data-slot='dialog']:not([data-tall]) { box-shadow: var(--dlg-rim); }
-  /* 버튼 줄 띠(DialogFooter data-more·WorkDialog 버튼 줄)는 판의 불투명 색 — 반투명 판 색이면 밑으로 지나가는 글자가 비친다(12-10 오큐에이 검수). 게임 테마는 판이 원래 불투명이라 판 색 그대로 */
-  .glass-panel[data-slot='dialog'] { --panel-band: var(--panel-solid, var(--glass-solid)); }
-  :root[data-skin='game'] .glass-panel[data-slot='dialog'] { --panel-band: var(--panel-bg); }
+  /* 버튼 줄 뒤 띠(DialogFooter data-more)는 판과 같은 색 + 판 흐림 — 불투명 색 띠는 판과 색이 달라 버튼 뒤에 띠가 보였다(12-10 대표 지시: 없애기).
+     흐림이 밑으로 지나가는 글자를 뭉개 비침을 막는다(12-10 오큐에이 검수). WorkDialog 줄은 본문이 따로 스크롤해 띠가 없다 */
+  .glass-panel[data-slot='dialog'] { --panel-band: var(--panel-bg); }
 }
 @supports (corner-shape: superellipse(1.5)) {
   [data-slot='dialog']:not([data-tall]) { corner-shape: superellipse(1.5); }
@@ -1331,8 +1331,17 @@ html[data-layout='phone'] :is(.mo-dialog[data-sheet], [data-decor-sheet]) [data-
   backdrop-filter: none;
 }
 :root:not([data-skin='game']) [data-slot='button'][data-layer='plate'][data-variant='default']:not(:disabled):is(:hover, :active) { background: var(--glass-primary-bg-hover); }
-/* 늘 어두운 곳의 떠 있는 줄(.lg-dark FloatLayer — 데모데이 발표장, 86절 B2b): 밝은 화면에서도 올림은 어두운 유리 값, 꺼진 버튼 글자는 흰색 반투명 */
-:root:not([data-skin='game']) .lg-dark[data-layer-root='float'] [data-slot='button']:not([data-variant='default']):hover:not(:disabled) { background: var(--lg-bg-hover); }
+/* 늘 어두운 곳의 떠 있는 줄(.lg-dark FloatLayer — 데모데이 발표장, 86절 B2b): 밝은 화면에서도 올림은 어두운 유리 값, 꺼진 버튼 글자는 흰색 반투명.
+   올림 유리는 유리가 켜진 때만 — 이 선택자가 투명도 줄이기·대비 높이기 대응(위 25절 올림 = --glass-solid)보다 구체적이라 감싸지 않으면 대응 규칙을 덮는다(12-10 한리뷰).
+   흐림 미지원은 25절 대응이 없어 밝은 화면 흰 올림이 어두운 줄에 깔리므로 여기서 단색(.lg-dark의 --glass-solid) */
+@media not ((prefers-reduced-transparency: reduce) or (prefers-contrast: more)) {
+  @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+    :root:not([data-skin='game']) .lg-dark[data-layer-root='float'] [data-slot='button']:not([data-variant='default']):hover:not(:disabled) { background: var(--lg-bg-hover); }
+  }
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :root:not([data-skin='game']) .lg-dark[data-layer-root='float'] [data-slot='button']:not([data-variant='default']):hover:not(:disabled) { background: var(--glass-solid); }
+}
 :root:not([data-skin='game']) .lg-dark[data-layer-root='float'] [data-slot='button']:disabled { color: rgba(255,255,255,.5); }
 /* plate 위 선택 묶음: 막대 흐림을 끈다(유리 위 유리 금지) */
 :root:not([data-skin='game']) [data-slot='segmented'][data-layer='plate'] { -webkit-backdrop-filter: none; backdrop-filter: none; }

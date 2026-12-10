@@ -128,7 +128,7 @@ function DialogFooter({ className, children, ...props }: React.ComponentProps<'d
       data-dlg-actions
       className={cn(
         'phone:[&>button]:flex-auto flex flex-wrap justify-end gap-2',
-        'sticky -bottom-(--dlg-pb) z-[1] -mx-(--dlg-px) -mb-(--dlg-pb) px-(--dlg-px) pt-2 pb-(--dlg-pb) in-data-more:bg-(--panel-band,var(--surface))',
+        'sticky -bottom-(--dlg-pb) z-[1] -mx-(--dlg-px) -mb-(--dlg-pb) px-(--dlg-px) pt-2 pb-(--dlg-pb) in-data-more:bg-(--panel-band,var(--surface)) in-data-more:backdrop-filter-(--panel-blur)',
         'before:pointer-events-none before:absolute before:inset-x-0 before:-top-3 before:h-3 before:bg-linear-to-t before:from-(--panel-band,var(--surface)) before:to-transparent before:opacity-0 in-data-more:before:opacity-100',
         className,
       )}

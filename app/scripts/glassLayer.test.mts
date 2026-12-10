@@ -140,21 +140,33 @@ test('T2 버튼 변형마다 plate 재질이 정해져 있다', () => {
 })
 
 test('T3 화면에 붙어 떠 있는 요소가 평면이면 허용 목록에 사유가 있다', () => {
-  const allow = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, 'glass-allowlist.json'), 'utf8')) as { entries: { file: string; count: number; reason: string }[] }
-  const cap = new Map(allow.entries.map((e) => [e.file, e.count]))
-  for (const e of allow.entries) assert.ok(e.reason && e.reason.trim().length > 5, `${e.file}: 허용 사유가 없습니다`)
-  const hits = new Map<string, number>()
+  const allow = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, 'glass-allowlist.json'), 'utf8')) as { entries: { file: string; match: string; reason: string }[] }
+  for (const e of allow.entries) {
+    assert.ok(e.match && e.match.trim().length > 0, `${e.file}: 허용 항목에 match(요소를 가리키는 className 조각)가 없습니다`)
+    assert.ok(e.reason && e.reason.trim().length > 5, `${e.file} '${e.match}': 허용 사유가 없습니다`)
+  }
+  const hits: { file: string; line: number; c: string }[] = []
   for (const f of tsxFiles) {
     const s = fs.readFileSync(f, 'utf8')
     for (const m of s.matchAll(/className=(?:"([^"]*)"|\{cn\(([\s\S]*?)\)\}|\{'([^']*)'\}|\{`([^`]*)`\})/g)) {
       const c = m[1] ?? m[2] ?? m[3] ?? m[4] ?? ''
       const isPinned = /(^|[\s:'"])(fixed|sticky)(\s|'|"|$)/.test(c) && /(^|[\s:'"-])(top-|bottom-|inset-x-)/.test(c)
-      if (isPinned && !/glass|lg-|head-blur|island|mo-dialog/.test(c)) hits.set(rel(f), (hits.get(rel(f)) ?? 0) + 1)
+      if (isPinned && !/glass|lg-|head-blur|island|mo-dialog/.test(c)) hits.push({ file: rel(f), line: s.slice(0, m.index).split('\n').length, c })
     }
   }
-  for (const [f, n] of hits) assert.ok(n <= (cap.get(f) ?? 0), `${f}: 떠 있는 줄이 평면입니다(${n}곳, 허용 ${cap.get(f) ?? 0}). FloatLayer·유리로 감싸거나 scripts/glass-allowlist.json에 사유를 적으세요`)
-  // 고쳐서 줄었으면 허용 개수도 낮춘다(상한이 남아 있으면 같은 자리에 평면이 다시 생겨도 못 잡는다)
-  for (const [f, n] of cap) assert.ok((hits.get(f) ?? 0) >= n, `${f}: 허용 ${n}곳인데 지금 ${hits.get(f) ?? 0}곳 — glass-allowlist.json 개수를 낮추세요`)
+  // 요소 단위로 짝짓는다 — 파일별 개수만 보면 하나 고치고 다른 평면을 넣어도 못 잡는다
+  const used = new Map(allow.entries.map((e) => [e, [] as typeof hits]))
+  for (const h of hits) {
+    const ok = allow.entries.filter((e) => e.file === h.file && h.c.includes(e.match))
+    assert.ok(ok.length > 0, `${h.file}:${h.line} 떠 있는 줄이 평면입니다. FloatLayer·유리로 감싸거나 scripts/glass-allowlist.json에 이 요소를 가리키는 match와 사유를 적으세요`)
+    assert.equal(ok.length, 1, `${h.file}:${h.line} 허용 항목 ${ok.length}개에 함께 맞습니다(${ok.map((e) => `'${e.match}'`).join(', ')}) — match를 이 요소에만 맞게 고치세요`)
+    used.get(ok[0])!.push(h)
+  }
+  for (const [e, hs] of used) {
+    // 고쳐서 사라졌으면 항목도 지운다(남아 있으면 같은 자리에 평면이 다시 생겨도 못 잡는다)
+    assert.ok(hs.length > 0, `${e.file} '${e.match}': 맞는 요소가 없습니다 — 고쳐졌으면 glass-allowlist.json에서 이 항목을 지우세요`)
+    assert.equal(hs.length, 1, `${e.file} '${e.match}': 평면 요소 ${hs.length}곳(${hs.map((h) => h.line).join('·')}행)에 맞습니다 — match가 모호하니 한 요소에만 맞게 고치세요`)
+  }
 })
 
 test('T4 확인 크기 창은 모두 세로 알약(isVertical), 창 틀은 유리 판·버튼 줄 표시를 유지한다', () => {
@@ -163,7 +175,8 @@ test('T4 확인 크기 창은 모두 세로 알약(isVertical), 창 틀은 유�
     lines.forEach((l, i) => {
       if (!/size="confirm"/.test(l)) return
       const near = lines.slice(Math.max(0, i - 6), i + 7).join('\n')
-      assert.match(near, /isVertical/, `${rel(f)}:${i + 1} 확인 크기 창이 세로 알약 규칙을 못 받습니다(isVertical)`)
+      // 켜진 속성만 센다 — 값 없는 isVertical 또는 isVertical={true}. ={false}·조건식은 세로 알약이 꺼질 수 있어 실패
+      assert.match(near, /(^|\s)isVertical(=\{true\})?(?=\s|\/?>|$)/m, `${rel(f)}:${i + 1} 확인 크기 창이 세로 알약 규칙을 못 받습니다(isVertical이 없거나 켜져 있지 않음)`)
     })
   }
   const dialog = read('components/ui/dialog.tsx')
