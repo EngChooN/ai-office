@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from 'react'
-import { CheckIcon, ChevronLeftIcon, FilterIcon, PlayIcon, PlusIcon, RotateCcwIcon, SearchIcon, SendIcon, Trash2Icon, XIcon } from 'lucide-react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { CheckIcon, ChevronLeftIcon, ClipboardPlusIcon, FilterIcon, PlayIcon, PlusIcon, RotateCcwIcon, SearchIcon, SendIcon, SparklesIcon, Trash2Icon, XIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { LayerProvider } from '@/components/ui/layer'
 import { useFloatingFoot } from '@/components/floating-foot'
@@ -26,7 +26,7 @@ import { useProviders } from './ProviderCards'
 import { useChatView } from './chatView'
 import { useNow } from './status'
 import { useDecide } from './useDecide'
-import { ComposerHintLine, FailBox, hhmm, keyHintProps, LoadingNote, MoreLink, Pane, QuickIcon, Sk, TalkTabs } from './talkKit'
+import { ComposerHintLine, FailBox, hhmm, keyHintProps, LoadingNote, MoreLink, Pane, QuickIcon, RoomTitlePill, Sk, TalkTabs } from './talkKit'
 
 // 빠른 대화 = 임시 직원과 1:1 (시안 report/a/quickchat.js). '대화' 안 두 번째 탭 — 왼쪽 목록 맨 위 TalkTabs로 단체방과 오간다.
 // 폰: 목록 1칸(대화는 뒤로='빠른 대화' 전체 화면) · 태블릿: 목록 42% + 대화 · PC: 목록 320 + 대화 · 넓은 PC: + 오른쪽 240 '빠른 대화는'·'이 대화'
@@ -415,54 +415,65 @@ function Conversation({ staff: s }: { staff: Staff }) {
       setIsDeleting(false)
     }
   }
+  // 제목 알약 부제: 단체방('팀 방 · 4명 · ○○ 리더')과 같은 결로 '빠른 대화 · 엔진 · 상태'
+  const subline = [t('talk.tab.quick'), engine, t(s.quickClosedAt ? 'talk.quick.stClosed' : 'talk.quick.openChat')].join(' · ')
+  const pillIcon = <SparklesIcon className="size-[17px]" />
+  // 머리 오른쪽 ○: 열린 대화는 ✕ 닫기, 닫힌 대화는 지우기
+  const endButton = (size: string) =>
+    s.quickClosedAt ? (
+      <Button variant="ghost" size="icon" className={cn('glass glass-btn shrink-0 rounded-full', size)} onClick={() => setIsDeleteOpen(true)} aria-label={t('quick.delete')} title={t('quick.delete')}>
+        <Trash2Icon className="size-5" />
+      </Button>
+    ) : (
+      <Button variant="ghost" size="icon" className={cn('glass glass-btn shrink-0 rounded-full', size)} onClick={() => void closeChat(s)} aria-label={t('talk.quick.close')} title={t('talk.quick.close')}>
+        <XIcon className="size-5" />
+      </Button>
+    )
+  // 떠 있는 머리 높이 → --head-h (대화 목록 위 여백·위 흐림 높이, ChatPage와 같은 방식)
+  const headRef = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const box = foot.boxRef.current
+    const head = headRef.current
+    if (!box || !head) return
+    const set = () => box.style.setProperty('--head-h', `${head.offsetHeight}px`)
+    set()
+    const ro = new ResizeObserver(set)
+    ro.observe(head, { box: 'border-box' })
+    return () => ro.disconnect()
+  }, [foot.boxRef])
   return (
     <Pane label={title} className="flex min-h-0 flex-1 flex-col max-md:rounded-none max-md:shadow-none">
       {/* 폰에서 대화를 열면 아래 탭을 숨긴다 (PhoneShell — index.css .phone-shell:has([data-phone-room])) */}
       {!isPhoneList && <span data-phone-room hidden />}
-      {/* 폰 막대: 뒤로 '빠른 대화' + 제목 + ✕ 대화 닫기 */}
-      <div className="flex h-16 shrink-0 items-center gap-2 px-2 md:hidden">
-        <Button variant="ghost" size="icon" className="glass glass-btn size-12 shrink-0 rounded-full" onClick={() => useChatView.setState({ isPhoneList: true })} aria-label={t('talk.backTo', { name: t('talk.tab.quick') })}>
-          <ChevronLeftIcon className="size-6" />
-        </Button>
-        <h1 className="line-clamp-2 min-w-0 flex-1 text-[17px] leading-[22px] font-bold [overflow-wrap:anywhere]">{title}</h1>
-        {s.quickClosedAt ? (
-          <Button variant="ghost" size="icon" className="glass glass-btn size-12 shrink-0 rounded-full" onClick={() => setIsDeleteOpen(true)} aria-label={t('quick.delete')}>
-            <Trash2Icon className="size-5" />
-          </Button>
-        ) : (
-          <Button variant="ghost" size="icon" className="glass glass-btn size-12 shrink-0 rounded-full" onClick={() => void closeChat(s)} aria-label={t('talk.quick.close')}>
-            <XIcon className="size-5" />
-          </Button>
-        )}
-      </div>
-      <div className="border-line flex shrink-0 items-center gap-2.5 border-b px-4 py-3 max-md:hidden">
-        {/* 좁은 본문(한 칸)에서는 목록이 숨으니 ‹로 목록에 돌아간다 */}
-        <Button variant="ghost" size="icon" className="glass-field -ml-1 hidden shrink-0 @max-[680px]/quick:inline-flex" onClick={() => useChatView.setState({ isPhoneList: true })} aria-label={t('talk.backTo', { name: t('talk.tab.quick') })}>
-          <ChevronLeftIcon className="size-5" />
-        </Button>
-        <QuickIcon size={32} />
-        <div className="min-w-0 flex-1">
-          <b className="block text-base leading-6 [overflow-wrap:anywhere]">
-            {title} <span className="text-muted-foreground font-normal">· {t('talk.tab.quick')} · {engine}</span>
-          </b>
-          <span className="text-muted-foreground text-xs leading-[18px]">{t('talk.quick.headSub', { state: t(s.quickClosedAt ? 'talk.quick.stClosed' : 'talk.quick.openChat') })}</span>
-        </div>
-        <Button variant="ghost" className="glass-field px-4" disabled={!hasAnswer} onClick={() => void makeTask(s, messages)}>
-          {t('talk.quick.toTask')}
-        </Button>
-        {s.quickClosedAt ? (
-          <Button variant="ghost" size="icon" className="glass-field" onClick={() => setIsDeleteOpen(true)} aria-label={t('quick.delete')} title={t('quick.delete')}>
-            <Trash2Icon className="size-5" />
-          </Button>
-        ) : (
-          <Button variant="ghost" size="icon" className="glass-field" onClick={() => void closeChat(s)} aria-label={t('talk.quick.close')} title={t('talk.quick.close')}>
-            <XIcon className="size-5" />
-          </Button>
-        )}
-      </div>
-      {/* 상태 줄·입력줄·폰 승인 줄은 대화 위에 떠 있다 (12-06 대표: 단체방처럼, 입력줄 뒤 바탕 없이) */}
-      <div ref={foot.boxRef} className="relative flex min-h-0 flex-1 flex-col">
+      {/* 상단 A안(90절, 단체방과 같은 모양): 막힌 띠 없이 뒤로 ○ · 제목 알약(반짝이 + 제목 + '빠른 대화 · 엔진 · 상태') · 오른쪽 ○ 가 떠 있고,
+          대화는 그 밑으로 흐려지며 지나간다. 머리 높이는 --head-h, 상태 줄·입력줄·폰 승인 줄 높이는 --foot-h로 대화 목록이 비운다 */}
+      <div ref={foot.boxRef} data-room-float={!isPhoneList || undefined} className="relative flex min-h-0 flex-1 flex-col">
         <MessageList room={room} searchQuery="" pending={pendingSends.items} onRetry={pendingSends.retry} isQuick hello={<p className="text-muted-foreground m-auto py-10 text-center text-sm max-md:text-base">{t('talk.quick.helloConv', { engine })}</p>} />
+        <div aria-hidden className="room-fade-t" />
+        <div aria-hidden className="room-fade-b" />
+        <div ref={headRef} className="pointer-events-none absolute inset-x-0 top-0 z-20 flex flex-col gap-2 px-3 pt-[calc(var(--phone-head,0px)+6px)] md:px-4 md:pt-3.5 [&>*]:pointer-events-auto">
+          {/* 폰: 뒤로 · 제목 알약 · ✕ 대화 닫기(닫힌 대화는 지우기). 버튼이 하나라 ⋯ 로 묶지 않는다 — 업무로 만들기는 아래 상태 줄에 */}
+          <div className="flex min-w-0 items-center gap-2 md:hidden">
+            <Button variant="ghost" size="icon" className="glass glass-btn size-[46px] shrink-0 rounded-full" onClick={() => useChatView.setState({ isPhoneList: true })} aria-label={t('talk.backTo', { name: t('talk.tab.quick') })}>
+              <ChevronLeftIcon className="size-[22px]" />
+            </Button>
+            <RoomTitlePill name={title} subline={subline} isLoaded icon={pillIcon} className="flex-1" />
+            {endButton('size-[46px]')}
+          </div>
+          {/* 768+: 좁은 본문(한 칸)이면 ‹ · 제목 알약(왼쪽, 420까지) · 업무로 만들기 · ✕. 업무로 만들기 글자는 머리 폭 520 이상, 좁으면 동그라미로 접는다 */}
+          <div className="@container/head flex min-w-0 items-center gap-2 max-md:hidden">
+            <Button variant="ghost" size="icon" className="glass glass-btn hidden size-11 shrink-0 rounded-full @max-[680px]/quick:inline-flex" onClick={() => useChatView.setState({ isPhoneList: true })} aria-label={t('talk.backTo', { name: t('talk.tab.quick') })}>
+              <ChevronLeftIcon className="size-5" />
+            </Button>
+            <RoomTitlePill name={title} subline={subline} isLoaded icon={pillIcon} className="max-w-[420px] min-w-0 shrink" />
+            <span className="flex-1" />
+            <Button variant="ghost" size="icon" className="glass glass-btn size-11 shrink-0 rounded-full @min-[520px]/head:h-10 @min-[520px]/head:w-auto @min-[520px]/head:gap-1.5 @min-[520px]/head:px-3.5" disabled={!hasAnswer} onClick={() => void makeTask(s, messages)} aria-label={t('talk.quick.toTask')} title={t('talk.quick.toTask')}>
+              <ClipboardPlusIcon className="size-5 @min-[520px]/head:size-[17px]" />
+              <span className="hidden text-sm font-semibold @min-[520px]/head:inline">{t('talk.quick.toTask')}</span>
+            </Button>
+            {endButton('size-11')}
+          </div>
+        </div>
         <div ref={foot.footRef} className="foot-float flex flex-col">
           <QuickFoot staff={s} state={state} lastTs={last?.ts} longAnswer={last && last.from === s.id && isLongAnswer(last.text) ? last.text : undefined} onTask={() => void makeTask(s, messages)} onKnow={() => void saveAsKnowledge(s, messages)} hasAnswer={hasAnswer} />
           <QuickComposer staff={s} onSend={pendingSends.send} hasActBar={Boolean(permit)} />

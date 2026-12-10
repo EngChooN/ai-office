@@ -54,7 +54,7 @@ import { FootSpacer, useFloatingFoot } from '@/components/floating-foot'
 import { RoomSettingsMenu } from './GroupRoomAbout'
 import { PopMenuItem } from '@/components/pop-menu'
 import { useChatView, type FailedSend } from './chatView'
-import { Adv, ComposerHintLine, FailBox, hhmm, Impact, keyHintProps, LoadingNote, OlderTop, Pane, PRESS_SURFACE_CLASS, Sk } from './talkKit'
+import { Adv, ComposerHintLine, FailBox, hhmm, Impact, keyHintProps, LoadingNote, OlderTop, Pane, PRESS_SURFACE_CLASS, RoomTitlePill, Sk } from './talkKit'
 import { useLoadOlderOnTop } from '@/components/useLoadOlderOnTop'
 import { approvalImpact } from '@shared/todayQueue'
 import { impactShortItems } from './staffPanel/parts'
@@ -141,26 +141,6 @@ function useRoomSubline(room: RoomInfo | undefined): string {
     const lead = room.leadId ? members.find((s) => s.id === room.leadId) : undefined
     return [t(ROOM_KIND_TAG[room.kind]), t('talk.head.people', { count: members.length + 1 }), lead ? t('talk.head.leadBy', { name: lead.name }) : null].filter(Boolean).join(' · ')
   }, [staff, room])
-}
-
-/** 채팅방 A안 제목 알약: 방 아이콘 + 이름(한 줄, 넘치면 …, 전체는 title) + 부제. 머리 버튼과 같은 유리 층에 덜 비치는 바탕(.lgs-plate) */
-function RoomTitlePill({ name, subline, isLoaded, className }: { name: string; subline: string; isLoaded: boolean; className?: string }) {
-  return (
-    <div className={cn('glass glass-btn lgs-plate flex h-[46px] min-w-0 items-center gap-[9px] rounded-full pr-4 pl-[7px]', className)} title={isLoaded ? name : undefined}>
-      <span className="bg-sel text-primary inline-flex size-8 shrink-0 items-center justify-center rounded-full">
-        <UsersIcon className="size-[17px]" />
-      </span>
-      {/* 불러오기 전엔 방을 몰라 '전체 방'으로 보이지 않게 윤곽 (시안 loading) */}
-      {isLoaded ? (
-        <span className="flex min-w-0 flex-col">
-          <h1 className="m-0 truncate text-[15px] leading-[19px] font-bold">{name}</h1>
-          <span className="lgs-sub truncate text-xs leading-[15px] font-medium">{subline}</span>
-        </span>
-      ) : (
-        <Sk className="h-4 w-2/5 flex-none" />
-      )}
-    </div>
-  )
 }
 
 function RoomChatPage() {

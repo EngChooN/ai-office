@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { ChevronDownIcon, CopyIcon, MessagesSquareIcon, PresentationIcon, SparklesIcon } from 'lucide-react'
+import { ChevronDownIcon, CopyIcon, MessagesSquareIcon, PresentationIcon, SparklesIcon, UsersIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Segmented } from '@/components/ui/segmented'
 import { copyText } from '@/lib/copyText'
@@ -171,6 +171,27 @@ export function ShortcutIcon({ kind, size, pending = 0 }: { kind: 'meeting' | 'q
       <Icon className={size === 40 ? 'size-[18px]' : 'size-[17px]'} />
       {pending > 0 && <span className="bg-status-waiting text-background ring-surface absolute -top-[3px] -right-[5px] grid h-[19px] min-w-[19px] place-items-center rounded-full px-[5px] text-[11px] font-bold ring-2">{pending > 99 ? '99+' : pending}</span>}
     </span>
+  )
+}
+
+/** 채팅방 A안 제목 알약(90절): 방 아이콘 + 이름(한 줄, 넘치면 …, 전체는 title) + 부제. 머리 버튼과 같은 유리 층에 덜 비치는 바탕(.lgs-plate).
+ *  단체방은 사람들 아이콘, 빠른 대화는 반짝이(icon) */
+export function RoomTitlePill({ name, subline, isLoaded, icon = <UsersIcon className="size-[17px]" />, className }: { name: string; subline: string; isLoaded: boolean; icon?: ReactNode; className?: string }) {
+  return (
+    <div className={cn('glass glass-btn lgs-plate flex h-[46px] min-w-0 items-center gap-[9px] rounded-full pr-4 pl-[7px]', className)} title={isLoaded ? name : undefined}>
+      <span aria-hidden className="bg-sel text-primary inline-flex size-8 shrink-0 items-center justify-center rounded-full">
+        {icon}
+      </span>
+      {/* 불러오기 전엔 방을 몰라 '전체 방'으로 보이지 않게 윤곽 (시안 loading) */}
+      {isLoaded ? (
+        <span className="flex min-w-0 flex-col">
+          <h1 className="m-0 truncate text-[15px] leading-[19px] font-bold">{name}</h1>
+          <span className="lgs-sub truncate text-xs leading-[15px] font-medium">{subline}</span>
+        </span>
+      ) : (
+        <Sk className="h-4 w-2/5 flex-none" />
+      )}
+    </div>
   )
 }
 

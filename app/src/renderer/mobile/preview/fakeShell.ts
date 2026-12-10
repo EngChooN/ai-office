@@ -674,12 +674,14 @@ if (params.get('media') === '1') {
 }
 
 // ?quick=answered|writing|permit: 빠른 대화 하나(q1, 스크롤될 만큼 긴 대화) — 떠 있는 입력줄·상태 줄·폰 승인 줄 확인용 (12-06). 여는 법: &view=chat&room=quick:q1
+// &qlong=1: 제목 알약 … 확인용 긴 제목, &qclosed=1: 닫힌 대화(머리 ○ = 지우기)
 const quickMode = params.get('quick')
 if (quickMode) {
   staff.push(
     mk('q1', '빠른 대화', '', 0, null, quickMode === 'writing' ? 'working' : 'idle', '', {
       isQuick: true,
-      quickTitle: '회의록을 세 줄로 줄여 주세요',
+      quickTitle: params.get('qlong') === '1' ? '지난주 출시 회의록을 세 줄로 줄이고 담당자별 남은 일과 마감 날짜를 표로 정리해 주세요' : '회의록을 세 줄로 줄여 주세요',
+      ...(params.get('qclosed') === '1' ? { quickClosedAt: now - min } : {}),
       statusSince: now - 20_000,
       ...(quickMode === 'permit' ? { status: 'waiting', approvals: [{ id: 'qa1', staffId: 'q1', toolName: 'Write', summary: '파일 쓰기: notes/summary.md', createdAt: now - min }] } : {}),
     }),
