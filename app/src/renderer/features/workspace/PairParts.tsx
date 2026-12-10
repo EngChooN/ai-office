@@ -5,7 +5,7 @@ import { Input } from '@/components/ui/input'
 import { Banner } from '../today/parts'
 import { WorkDialog } from '../work/WorkDialog'
 import { t } from '@shared/i18n'
-import { ipcErrorText } from '@shared/ipcError'
+import { friendlyError } from '@shared/ipcError'
 import { formatPairCode, parsePeerInvite, type PairWindowView } from '@shared/peerProtocol'
 
 // 짝짓기 조각: 이 PC 보여 주기(연결 정보 만들기·복사) / 다른 PC 보기(붙여넣기 한 번으로 연결) — 새 기기 연결 창(WorkspaceWizard)과
@@ -13,13 +13,17 @@ import { formatPairCode, parsePeerInvite, type PairWindowView } from '@shared/pe
 
 const DEFAULT_PORT = 47900 // main/remote/service.ts DEFAULT_REMOTE_PORT와 같아야 함
 const COPIED_MS = 1500
-const errText = (e: unknown) => ipcErrorText(e, t('peer.error.failed'))
+// main이 번역해 보내는 연결 오류 문장(main/peer/peerErrors) — 영어 화면에서도 원문으로 접지 않고 그대로 보인다
+const PEER_ERRORS = ['bad_host', 'bad_code', 'unreachable', 'closed', 'spki_mismatch', 'server_proof_mismatch', 'wrong_code', 'full', 'failed', 'offline', 'pair_off', 'unknown_peer'] as const
+export const peerErrorTexts = () => PEER_ERRORS.map((k) => t(`peer.error.${k}`))
+/** 실패 띠 글: 앱 문장은 그대로, 프로그램 원문은 쉬운 문장 + [자세히]에 접을 원문 */
+const errText = (e: unknown) => friendlyError(e, t('peer.error.failed'), peerErrorTexts())
 /** 보내는 PC: 들어오면 연결 코드를 보여 준다(없으면 만들고, 있으면 그대로 — 시간 제한 없이 '코드 끄기'를 누를 때까지 유지, 연결돼도 그대로). 새 연결이 생기면 알린다 */
 export function HostPart({ onSlotsChanged }: { onSlotsChanged: () => void }) {
   const [win, setWin] = useState<PairWindowView | null>(null)
   const [isClosed, setIsClosed] = useState(false)
   const [isRotated, setIsRotated] = useState(false)
-  const [error, setError] = useState('')
+  const [error, setError] = useState<{ text: string; raw: string } | null>(null)
   const [isCopied, setIsCopied] = useState(false)
   const [newName, setNewName] = useState('')
   // 코드를 만들기 직전에 받아 둔 연결 목록 — 이것과 비교해야 기존 연결을 새 연결로 착각하지 않는다
@@ -33,7 +37,7 @@ export function HostPart({ onSlotsChanged }: { onSlotsChanged: () => void }) {
   const open = useCallback(async () => {
     const seq = ++openSeq.current
     const isStale = () => seq !== openSeq.current
-    setError('')
+    setError(null)
     setIsClosed(false)
     setIsRotated(false)
     setNewName('')
@@ -125,7 +129,7 @@ export function HostPart({ onSlotsChanged }: { onSlotsChanged: () => void }) {
     <div className="phone:text-base flex flex-col gap-2 text-[13px] leading-5">
       <h3 className="text-muted-foreground phone:text-sm text-xs font-semibold">{t('v3dev.pair.sendLabel')}</h3>
       <p className="text-muted-foreground">{t('peer.host.sendDesc')}</p>
-      {error && <Banner tone="err" title={error} actions={<Button size="sm" variant="secondary" onClick={() => void open()}>{t('peer.host.retry')}</Button>} />}
+      {error && <Banner tone="err" title={error.text} detail={error.raw} actions={<Button size="sm" variant="secondary" onClick={() => void open()}>{t('peer.host.retry')}</Button>} />}
       {newName && <Banner tone="ok" title={t('peer.host.newSlot', { name: newName })} />}
       {isRotated && win && <Banner tone="info" title={t('peer.host.rotated')} />}
       {win && (
@@ -184,7 +188,7 @@ export function ClientPart({ onConnected }: { onConnected: (peerId: string) => v
   const [code, setCode] = useState('')
   const [isManual, setIsManual] = useState(false)
   const [isBusy, setIsBusy] = useState(false)
-  const [message, setMessage] = useState<{ isError: boolean; text: string; sub?: string } | null>(null)
+  const [message, setMessage] = useState<{ isError: boolean; text: string; sub?: string; raw?: string } | null>(null)
 
   // 붙여넣기 칸이 우선. 직접 입력을 펼쳤으면 두 칸을 합쳐 같은 해석기로 읽는다
   const raw = isManual ? `${host} ${code}` : pasted
@@ -204,7 +208,8 @@ export function ClientPart({ onConnected }: { onConnected: (peerId: string) => v
       setCode('')
       onConnected(r.id)
     } catch (e) {
-      setMessage({ isError: true, text: errText(e) })
+      const { text, raw } = errText(e)
+      setMessage({ isError: true, text, raw })
     } finally {
       setIsBusy(false)
     }
@@ -253,6 +258,7 @@ export function ClientPart({ onConnected }: { onConnected: (peerId: string) => v
             tone="err"
             title={t('v3dev.pair.failTitle')}
             desc={message.text}
+            detail={message.raw}
             actions={
               <Button size="sm" variant="secondary" disabled={isBusy || !hasInput} onClick={() => void handleConnect()}>
                 <RefreshCwIcon /> {t('peer.host.retry')}

@@ -12,11 +12,14 @@ const CJK = /[぀-ヿ㐀-鿿가-힯]/
 /** 앱이 직접 만든 사람 말인가 (메인이 한·중·일 문장으로 던진 이유) — 아니면 프로그램 원문으로 보고 쉬운 말 뒤 [자세히]에 접는다 */
 export const isPlainSentence = (text: string): boolean => CJK.test(text) && !TECH_MARK.test(text)
 
-/** 오류를 화면용 두 갈래로: text = 먼저 보일 쉬운 문장, raw = [자세히]에 접을 원문(앱 문장이면 빈 글) */
-export function friendlyError(e: unknown, fallback: string): { text: string; raw: string } {
+/**
+ * 오류를 화면용 두 갈래로: text = 먼저 보일 쉬운 문장, raw = [자세히]에 접을 원문(앱 문장이면 빈 글)
+ * known = main이 번역해 보내는 앱 문장들 — 영어 화면에서는 한·중·일 글자로 가릴 수 없어 이 목록과 같으면 그대로 보인다
+ */
+export function friendlyError(e: unknown, fallback: string, known: readonly string[] = []): { text: string; raw: string } {
   const msg = e instanceof Error ? ipcErrorText(e) : typeof e === 'string' ? e.replace(/^(?:[A-Z]\w*)?Error: /, '') : ''
   if (!msg.trim()) return { text: fallback, raw: '' }
-  return isPlainSentence(msg) ? { text: msg, raw: '' } : { text: fallback, raw: msg }
+  return isPlainSentence(msg) || known.includes(msg) ? { text: msg, raw: '' } : { text: fallback, raw: msg }
 }
 
 /** 칸이 없는 알림용: 쉬운 문장만 돌려주고 원문은 기록(console)에만 남긴다 */

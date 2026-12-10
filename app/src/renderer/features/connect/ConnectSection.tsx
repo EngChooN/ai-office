@@ -13,7 +13,7 @@ import { RecentAccess, RemoteGuide, timeText, upnpText } from '../RemoteSection'
 import { FriendlyError } from '../ErrorDetail'
 import { canAddWorkspace, canOpenWindow, cleanWorkspaceName, nextFreeColor, WORKSPACE_MAX, type WorkspaceView } from '@shared/workspace'
 import { ColorPicker, WorkspaceWizard } from '../workspace/WorkspaceWizard'
-import { PairCodeDialog } from '../workspace/PairParts'
+import { PairCodeDialog, peerErrorTexts } from '../workspace/PairParts'
 import type { WizardWhat } from '../workspace/wizard'
 import { Banner, EmptyCard } from '../today/parts'
 import { SECTION_ID } from '../settingsSections'
@@ -493,7 +493,7 @@ function PcRows({ devices, workspaces, now, onSlotsChanged, onPeersChanged }: { 
       {error && (
         <SetFoot>
           <div role="alert" className="phone:text-base m-0 text-xs font-semibold text-(--err)">
-            <FriendlyError error={error} fallback={t('peer.error.failed')} />
+            <FriendlyError error={error} fallback={t('peer.error.failed')} known={[...peerErrorTexts(), t('workspace.error.full'), t('workspace.error.duplicate'), t('workspace.error.unknown_peer')]} />
           </div>
         </SetFoot>
       )}

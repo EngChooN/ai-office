@@ -20,6 +20,13 @@ test('프로그램 원문은 쉬운 문장 + 원문 따로', () => {
   assert.equal(friendlyError(ipc("TypeError: Cannot read properties of undefined (reading '팀')"), 'x').text, 'x')
 })
 
+test('main이 번역해 보낸 앱 문장은 영어 화면에서도 그대로 (known)', () => {
+  const known = ['It is already past 18:00 today. Turn it on with "From now" or "Daily".']
+  assert.deepEqual(friendlyError(ipc(`InvalidArgsError: ${known[0]}`), 'x', known), { text: known[0], raw: '' })
+  // 목록에 없는 영어는 원문으로 접는다
+  assert.deepEqual(friendlyError(ipc('Error: database is locked'), 'x', known), { text: 'x', raw: 'database is locked' })
+})
+
 test('빈 오류·오류 아닌 값은 쉬운 문장만', () => {
   assert.deepEqual(friendlyError(undefined, 'x'), { text: 'x', raw: '' })
   assert.deepEqual(friendlyError(new Error(''), 'x'), { text: 'x', raw: '' })

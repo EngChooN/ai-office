@@ -1,7 +1,7 @@
 // 개발 미리보기 전용 가짜 안드로이드 셸: OfficeBridge 계약(docs/specs/android-bridge.md)대로 답하고, 사무실은 고정 데이터
 // 실제 어댑터(remoteOffice.ts)·폰 틀을 그대로 거치므로 pc_only·confirm_required·첨부 올리기도 브라우저에서 확인할 수 있다
 // 앱(dist-mobile)에는 들어가지 않는다 — mobile-preview.html만 이 파일을 쓴다
-// 주소 쿼리: view=board · select=s4 · hire=1 · more=1 · banner=reconnecting|closed · work=1 · pc=old(hello·칸 배치를 모르는 예전 PC) · decor=1(꾸미기 서랍에 가구, 놓기·옮기기·넣기 응답) · xp=28000(회사 경험치 — 개편 안내 확인용) · ws=1(상태 보드: 대표 응답 대기·재검토 필요 카드) · kinds=1(개발팀 방 끝에 답·중간 보고·완료 보고, room=t1과 함께) · rail=1(접은 방 목록 띠: 방마다 안 읽은 글·결재 기다림) · runs=1(연속 메시지 묶기: 개발팀 방 room=t1·직원 기록) · island=work|idle|ask|risky|question|question-many|done|error|usage80|usage95|many(다이나믹 아일랜드 시안 상황, isl=open이면 펼친 카드) · rh=1(이 방의 업무 기록·추가/수정 요청 예시, 랩 방이 열림 · card=rh1이면 카드 상세) · pcws=blue|teal|orange(다른 PC 창 아일랜드 표시, pcstate=ready|reconnecting|offline·pcname=이름·pcself=1이면 그 PC를 목록에만 둔 이 PC 창)
+// 주소 쿼리: view=board · select=s4 · hire=1 · more=1 · banner=reconnecting|closed · work=1 · pc=old(hello·칸 배치를 모르는 예전 PC) · decor=1(꾸미기 서랍에 가구, 놓기·옮기기·넣기 응답) · xp=28000(회사 경험치 — 개편 안내 확인용) · ws=1(상태 보드: 대표 응답 대기·재검토 필요 카드) · kinds=1(개발팀 방 끝에 답·중간 보고·완료 보고, room=t1과 함께) · rail=1(접은 방 목록 띠: 방마다 안 읽은 글·결재 기다림) · runs=1(연속 메시지 묶기: 개발팀 방 room=t1·직원 기록) · island=work|idle|ask|risky|question|question-many|done|error|usage80|usage95|many(다이나믹 아일랜드 시안 상황, isl=open이면 펼친 카드) · rh=1(이 방의 업무 기록·추가/수정 요청 예시, 랩 방이 열림 · card=rh1이면 카드 상세) · pcws=blue|teal|orange(다른 PC 창 아일랜드 표시, pcstate=ready|reconnecting|offline·pcname=이름·pcself=1이면 그 PC를 목록에만 둔 이 PC 창) · errs=1(오류 원문이 쉬운 문장 + [자세히]로 접히는지 — 실패 카드·지식·자동 승인·완전 자율·사람 바꾸기 등, 아래 isErrs 설명)
 
 import { APP_VERSION } from '@/lib/changelog'
 import { companyFromXp, DEFAULT_EQUIPMENT, DEFAULT_SETTINGS, type ChatMessage, type OfficeSnapshot, type Staff, type StaffFault, type WorkState } from '@shared/types'
@@ -338,8 +338,11 @@ if (FAULT_KIND) {
   snapshot.tasks = snapshot.tasks.map((x) => (x.id === 'k3' ? { ...x, assigneeId: 's7', status: 'todo', failure: { at: now - 12 * min, reason: 'Codex가 종료됐습니다 (1073807364)' } } : x))
 }
 // ?errs=1: 오류 원문이 [자세히]로 접히는지 확인 (쉬운 말 다듬기 12-10) — k3 실패(엔진 원문) · k4 매뉴얼 2단계 실패 · 비서 확인/다듬기 카드 실패 · 깨진 매뉴얼 · 지식 불러오기 실패 · 문서 d3 너무 큼(?doc=1과 함께)
+//   · 자동 승인 켜기(today 말고 N시간·끄기) 실패 · 완전 자율 끄기 실패(휴대폰은 끄기만 되므로 완전 자율 켜진 채로 시작) · 사람 바꾸기 저장 실패(updateTeam 리더·updateLab 사람)
+//   · 짝 코드(peerPairStart·peerPairConnect)·새 휴대폰 허락(remoteDecideDevice) 실패 — 이 셋은 PC 화면 전용이라 휴대폰 미리보기에는 창이 없다(가짜 함수만 던진다)
 const isErrs = params.get('errs') === '1'
 if (isErrs) {
+  snapshot.autoApprove = { ...snapshot.autoApprove, config: { ...snapshot.autoApprove.config, isFull: true } }
   const raw = 'Error: spawn codex ENOENT (exit code 1073807364)'
   snapshot.tasks = snapshot.tasks.map((x) =>
     x.id === 'k3' ? { ...x, assigneeId: 's7', status: 'todo', failure: { at: now - 12 * min, reason: raw } } : x.id === 'k4' ? { ...x, assigneeId: 's3', status: 'todo', failure: { at: now - 6 * min, reason: 'Request failed with status code 529 (overloaded_error)' } } : x,
@@ -1336,6 +1339,31 @@ const impl: Record<string, (...args: never[]) => unknown> = {
     if (isErrs) throw new Error("Error invoking remote method 'knowledge:list': Error: SQLITE_BUSY: database is locked")
     return params.get('know') === '1' ? DEMO_KNOWLEDGE : []
   },
+  // ?errs=1: 아래 가짜 함수들도 프로그램 원문으로 실패한다 (원래는 없던 함수라 값 없이 성공 — 평소엔 그대로)
+  // 자동 승인: N시간·끄기만 실패 ('오늘 18:00까지'는 main이 쉬운 문장을 보내는 길이라 그대로 둔다)
+  setAutoApprove: async (plan: { mode: string }) => {
+    if (isErrs && plan.mode !== 'today') throw new Error("Error invoking remote method 'office:setAutoApprove': Error: SQLITE_BUSY: database is locked")
+  },
+  setAutoFull: async () => {
+    if (isErrs) throw new Error("Error invoking remote method 'office:setAutoFull': Error: SQLITE_BUSY: database is locked")
+  },
+  // 짝 코드 창·새 휴대폰 허락 창은 PC 화면 전용 — 휴대폰 미리보기에선 창이 안 뜬다
+  peerPairStart: async () => {
+    if (isErrs) throw new Error("Error invoking remote method 'office:peerPairStart': Error: listen EADDRINUSE: address already in use 0.0.0.0:47900")
+  },
+  peerPairConnect: async () => {
+    if (isErrs) throw new Error("Error invoking remote method 'office:peerPairConnect': Error: connect ECONNREFUSED 192.168.0.12:47900")
+  },
+  remoteDecideDevice: async () => {
+    if (isErrs) throw new Error("Error invoking remote method 'office:remoteDecideDevice': Error: ENOENT: no such file or directory, open '/Users/***/Library/Application Support/AI Office/remote-devices.json'")
+  },
+  // 사람 바꾸기 저장(orgGroup saveGroupPeople): 팀은 마지막 updateTeam(리더), 프로젝트는 updateLab(사람)에서 실패
+  updateTeam: async (_id: string, patch: Record<string, unknown>) => {
+    if (isErrs && 'leadId' in patch) throw new Error("Error invoking remote method 'office:updateTeam': Error: SQLITE_CONSTRAINT: FOREIGN KEY constraint failed")
+  },
+  updateLab: async (_id: string, patch: Record<string, unknown>) => {
+    if (isErrs && 'memberIds' in patch) throw new Error("Error invoking remote method 'office:updateLab': Error: SQLITE_CONSTRAINT: FOREIGN KEY constraint failed")
+  },
   saveKnowledge: async (input: KnowledgeInput) => ({ id: input.id ?? 'k1', kind: input.kind, title: input.title, body: input.body, tags: input.tags ?? [], staffId: null, staffName: '', docPath: input.docPath ?? null, createdAt: now, updatedAt: now }),
   deleteKnowledge: async () => {},
   galleryList: async () => DOC_GALLERY,
@@ -1391,7 +1419,8 @@ const port: Port = {
       // PC 서버처럼: hello는 아는 능력만 돌려주고, 예전 PC는 hello·칸 배치를 모른다 (office-iso-tech.md 4-3절)
       const isOldPc = params.get('pc') === 'old'
       if (isOldPc && (msg.method === 'hello' || msg.method === 'placeGridItem' || msg.method === 'moveGridItem' || msg.method === 'hireMarket')) return fail(404, 'unknown_method', '알 수 없는 메서드예요')
-      if (msg.method === 'hello') return ok({ capabilities: (msg.args[0]?.capabilities ?? []).filter((c: string) => c === 'iso-office') })
+      // ?errs=1은 자율 기능(remote-autonomy)도 아는 PC로 답한다 — 안 그러면 자동 승인 'N시간'이 가짜 함수에 닿기 전에 'PC를 업데이트해 주세요'로 막힌다
+      if (msg.method === 'hello') return ok({ capabilities: (msg.args[0]?.capabilities ?? []).filter((c: string) => c === 'iso-office' || (isErrs && c === 'remote-autonomy')) })
       // ?capafail=1: 업무 방법 목록 조회 실패 — 능력 추가 창의 '불러오지 못했어요'·[다시 시도] 확인용 (?capa=skill과 함께)
       if (params.get('capafail') === '1' && msg.method === 'skillImported') return fail(500, 'internal', '목록을 읽지 못했어요')
       if (PC_ONLY[msg.method]) return fail(422, 'pc_only', '휴대폰에서는 할 수 없어요. PC에서 해 주세요', PC_ONLY[msg.method])

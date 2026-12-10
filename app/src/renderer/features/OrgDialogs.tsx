@@ -44,6 +44,7 @@ import {
   type OrgGroup,
 } from './orgGroup'
 import { ErrorDetail } from './ErrorDetail'
+import { friendlyError } from '@shared/ipcError'
 
 /** 상세 버튼이 여는 창 종류 */
 export type OrgDialogKind = 'info' | 'people' | 'refDocs' | 'workplace' | 'work'
@@ -147,6 +148,8 @@ function PeopleForm({ group, onClose }: { group: OrgGroup; onClose: () => void }
     }
   }
   const currentTeamId = group.kind === 'team' ? group.team.id : undefined
+  // 제목이 이미 '저장하지 못했어요' — 프로그램 원문이면 쉬운 문장을 더하지 않고 [자세히]에만 접는다
+  const { text: failText, raw: failRaw } = friendlyError(error, '')
   return (
     <>
       <DialogHeader>
@@ -157,7 +160,9 @@ function PeopleForm({ group, onClose }: { group: OrgGroup; onClose: () => void }
       </DialogHeader>
       {error && (
         <FailBox title={t('v3org.saveFailed')}>
-          {error} {t('v3org.people.retryNote')}
+          {failText && `${failText} `}
+          {t('v3org.people.retryNote')}
+          <ErrorDetail raw={failRaw} />
         </FailBox>
       )}
       <PeopleHead picked={picked.length} hasLead={Boolean(leadId && picked.includes(leadId))} />

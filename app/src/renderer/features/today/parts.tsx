@@ -445,14 +445,15 @@ export function FileLine({ name, sub, action }: { name: string; sub?: string; ac
   )
 }
 
-/** 본문 맨 위 띠 (시안 R.banner) */
-export function Banner({ tone, title, desc, actions }: { tone: 'err' | 'info' | 'wait' | 'ok'; title: string; desc?: string; actions?: ReactNode }) {
+/** 본문 맨 위 띠 (시안 R.banner) — detail = [자세히]에 접을 오류 원문 (비면 그리지 않음) */
+export function Banner({ tone, title, desc, detail, actions }: { tone: 'err' | 'info' | 'wait' | 'ok'; title: string; desc?: string; detail?: string; actions?: ReactNode }) {
   const color = { err: 'bg-(--err-bg) text-(--err)', info: 'bg-(--sel) text-(--primary-press) dark:text-primary', wait: 'bg-(--wait-bg) text-(--wait)', ok: 'bg-(--ok-bg) text-(--ok)' }[tone]
   return (
     <div role={tone === 'err' ? 'alert' : 'status'} className={cn('phone:text-base flex min-w-0 flex-wrap items-start gap-2.5 rounded-(--r-in) px-4 py-3 text-sm leading-5', color)}>
       <div className="min-w-0 flex-1">
         <b className="block">{title}</b>
         {desc && <span>{desc}</span>}
+        <ErrorDetail raw={detail} />
       </div>
       {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
     </div>

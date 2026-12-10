@@ -3,7 +3,7 @@ import { SmartphoneIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { showToast } from '@/lib/toast'
 import { t } from '@shared/i18n'
-import { ipcErrorText } from '@shared/ipcError'
+import { friendlyToastText } from '@shared/ipcError'
 import { clockLeft } from '@shared/connectModel'
 import { useHeld } from '@/lib/motion'
 import type { RemoteDeviceRequest, RemoteStatus } from '@shared/types'
@@ -47,7 +47,7 @@ export function DeviceRequestDialog() {
       setHiddenId(shown.id)
       if (isApproved) showToast({ kind: 'ok', title: t('connect.device.allowed') })
     } catch (e) {
-      showToast({ kind: 'err', title: t('connect.fail.title'), desc: ipcErrorText(e) })
+      showToast({ kind: 'err', title: t('connect.fail.title'), desc: friendlyToastText(e, t('common.errorTryAgain'), 'DeviceRequestDialog') })
     } finally {
       setIsBusy(false)
     }

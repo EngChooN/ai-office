@@ -5,7 +5,7 @@ import { Input } from '@/components/ui/input'
 import { cn } from '@/lib/utils'
 import { useOffice } from '@/store'
 import { AUTO_DAILY_DEFAULT, AUTO_HOURS, AUTO_TODAY_UNTIL, formatRemaining, isTodayUntil, todayUntilEndsAt, type AutoApprovePlan } from '@shared/autoApprove'
-import { ipcErrorText } from '@shared/ipcError'
+import { friendlyError } from '@shared/ipcError'
 import { alwaysApproveConfirm, alwaysApproveOffer, ruleLabel, type ApprovalRule } from '@shared/approvalRules'
 import { maskSecrets } from '@shared/redact'
 import type { Approval, AutoHandled, Staff } from '@shared/types'
@@ -15,6 +15,7 @@ import { toolDisplayName } from '@shared/computerTools'
 import { IS_REMOTE_SCREEN } from '@/shell'
 import { DuoIcon } from '@/components/duo-icon'
 import { ConfirmButton } from './today/parts'
+import { ErrorDetail } from './ErrorDetail'
 import { requestSettingsSection } from './SettingsPage'
 import { askConfirm, ConfirmList } from './settingsKit'
 import { planConfirmText, type ConfirmPlan } from '@shared/autoConfirm'
@@ -50,22 +51,32 @@ function useAutoStatus() {
   return { auto, text, now }
 }
 
+/** 실패 문구: text = 먼저 보일 쉬운 문장, raw = [자세히]에 접을 원문 */
+type PlanError = { text: string; raw: string }
+
+/** main(office.ts setAutoApprove)이 번역해 보내는 거절 이유 — 영어 화면에서도 원문으로 접지 않고 그대로 보인다 */
+const planRefusals = (plan: AutoApprovePlan) => [
+  t('autoApprove.todayPassed', { time: (plan.mode === 'today' && plan.until) || AUTO_TODAY_UNTIL }),
+  t('autoApprove.remoteMaxHours'),
+  t('autoApprove.dailyPcOnly'),
+  t('officeMsg.errAutoPeriod'),
+]
+
 /** 켜기·끄기 — 실패하면 화면에 알린다 (실패 문구를 돌려준다) */
-async function applyPlan(plan: AutoApprovePlan): Promise<string | null> {
+async function applyPlan(plan: AutoApprovePlan): Promise<PlanError | null> {
   try {
     await window.office.setAutoApprove(plan)
     return null
   } catch (e) {
-    const message = ipcErrorText(e)
-    // '오늘 18:00까지'를 그 시각이 지난 뒤 누르면 main이 'autoApprove.todayPassed' 문장을 그대로 보낸다
-    if (plan.mode === 'today' && message) return message
-    const reason = message ? `: ${message}` : ''
-    return plan.mode === 'off' ? t('autoApprove.error.off', { reason }) : t('autoApprove.error.on', { reason })
+    // 앱이 만든 이유('오늘 18:00이 이미 지났어요' 등)는 그대로. 프로그램 원문은 '켜지 못했어요' 뒤 [자세히]에 접는다
+    const { text, raw } = friendlyError(e, '', planRefusals(plan))
+    if (text) return { text, raw: '' }
+    return { text: plan.mode === 'off' ? t('autoApprove.error.off', { reason: '' }) : t('autoApprove.error.on', { reason: '' }), raw }
   }
 }
 
 function usePlan() {
-  const [error, setError] = useState<string | null>(null)
+  const [error, setError] = useState<PlanError | null>(null)
   const [isBusy, setIsBusy] = useState(false)
   const run = async (plan: AutoApprovePlan) => {
     setIsBusy(true)
@@ -92,7 +103,7 @@ export function AutoApproveSection() {
   const c = auto.counts
   const handled = c.edit + c.command + c.other
   const { error, isBusy, run: setPlan } = usePlan()
-  const [fullError, setFullError] = useState<string | null>(null)
+  const [fullError, setFullError] = useState<PlanError | null>(null)
   const isFull = Boolean(config.isFull)
   // 시간 버튼(N시간·오늘 HH:MM까지·매일 시간대)은 확인 창에서 [맡기기]를 눌러야 켠다 — 끄기는 바로
   const askPlan = async (plan: ConfirmPlan & AutoApprovePlan) => {
@@ -106,7 +117,7 @@ export function AutoApproveSection() {
       await window.office.setAutoFull(next)
       setFullError(null)
     } catch (e) {
-      setFullError(e instanceof Error ? e.message.replace(/^Error invoking remote method '[^']+': (Error: )?/, '') : t('autonomy.pcOnly'))
+      setFullError(e instanceof Error ? friendlyError(e, t('common.errorTryAgain'), [t('autonomy.pcOnly')]) : { text: t('autonomy.pcOnly'), raw: '' })
     }
   }
   return (
@@ -129,9 +140,10 @@ export function AutoApproveSection() {
         </label>
         <p className="text-muted-foreground pl-5 text-xs">{IS_REMOTE_SCREEN && !isFull ? t('autonomy.pcOnly') : t('autonomy.fullHint')}</p>
         {fullError && (
-          <p role="alert" className="text-status-error pl-5 text-xs">
-            {fullError}
-          </p>
+          <div role="alert" className="text-status-error pl-5 text-xs">
+            {fullError.text}
+            <ErrorDetail raw={fullError.raw} />
+          </div>
         )}
       </div>
       <div className="flex flex-wrap items-center gap-1.5">
@@ -168,9 +180,10 @@ export function AutoApproveSection() {
         </Button>
       )}
       {error && (
-        <p role="alert" className="text-status-error text-xs">
-          {error}
-        </p>
+        <div role="alert" className="text-status-error text-xs">
+          {error.text}
+          <ErrorDetail raw={error.raw} />
+        </div>
       )}
       <p className="text-muted-foreground text-xs">
         {t('autoApprove.help', { scope: autoScopeText() })}

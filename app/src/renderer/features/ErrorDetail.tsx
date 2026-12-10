@@ -15,8 +15,8 @@ export function ErrorDetail({ raw, className }: { raw?: string | null; className
 }
 
 /** 오류 칸에 넣을 글: 앱이 만든 쉬운 문장은 그대로, 프로그램 원문(spawn·ENOENT 등)은 쉬운 문장 + [자세히]에 접은 원문 */
-export function FriendlyError({ error, fallback, className }: { error?: string | null; fallback?: string; className?: string }) {
-  const { text, raw } = friendlyError(error ?? '', fallback ?? t('common.errorTryAgain'))
+export function FriendlyError({ error, fallback, known, className }: { error?: string | null; fallback?: string; known?: readonly string[]; className?: string }) {
+  const { text, raw } = friendlyError(error ?? '', fallback ?? t('common.errorTryAgain'), known)
   return (
     <>
       {text}
