@@ -78,7 +78,24 @@ export function HostPart({ onSlotsChanged }: { onSlotsChanged: () => void }) {
   useEffect(() => {
     if (!win) return
     let isActive = true
+    let isReading = false
+    // 새 코드 읽기: 성공한 뒤에만 바뀐 시각을 적는다 — 실패하면 실패 띠를 보이고 다음 확인 때 다시 읽는다
+    const readRotated = (rotatedAt: number | null) => {
+      isReading = true
+      void window.office
+        .peerPairStart('view')
+        .then((v) => {
+          if (!isActive) return
+          lastRotatedAt.current = rotatedAt
+          setError(null)
+          setWin(v)
+          setIsRotated(true)
+        })
+        .catch((e) => isActive && setError(errText(e)))
+        .finally(() => (isReading = false))
+    }
     const poll = setInterval(() => {
+      // 상태 확인이 한 번 실패해도(잠깐 끊김 등) 3초 뒤 다시 보므로 띠를 띄우지 않는다
       void Promise.all([window.office.peerSlots(), window.office.remoteStatus()]).then(([list, status]) => {
         if (!isActive) return
         onSlotsChanged()
@@ -91,15 +108,8 @@ export function HostPart({ onSlotsChanged }: { onSlotsChanged: () => void }) {
         if (status.pairOpen !== 'view') {
           setWin(null)
           setIsClosed(true)
-        } else if ((status.pairRotatedAt ?? null) !== lastRotatedAt.current) {
-          lastRotatedAt.current = status.pairRotatedAt ?? null
-          void window.office.peerPairStart('view').then((v) => {
-            if (!isActive) return
-            setWin(v)
-            setIsRotated(true)
-          })
-        }
-      })
+        } else if ((status.pairRotatedAt ?? null) !== lastRotatedAt.current && !isReading) readRotated(status.pairRotatedAt ?? null)
+      }, () => {})
     }, 3000)
     return () => {
       isActive = false
