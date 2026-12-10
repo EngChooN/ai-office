@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { Button } from '@/components/ui/button'
+import { LayerProvider } from '@/components/ui/layer'
 import { MENU_WIDTH, menuPosition } from '@/lib/menuPosition'
 import { EXIT_MS, useExit } from '@/lib/motion'
 import { cn } from '@/lib/utils'
@@ -65,7 +66,8 @@ export function PopMenu({ icon, label, hasDot, opens = 'up', className, buttonCl
         createPortal(
           // 안드로이드 뒤로 가기가 열린 대화상자처럼 찾아 Esc로 닫게 role·data-state를 단다 (닫히는 중엔 closed라 찾지 않는다)
           <div ref={menuRef} role="dialog" data-state={exit.state} aria-label={label} onMouseDown={keepFocus} style={{ ...style, width: Math.min(menuWidth, window.innerWidth - 16) }} className="mo-menu glass-menu text-popover-foreground fixed z-50 flex flex-col gap-0.5 overflow-y-auto rounded-(--r-menu) p-1.5">
-            {children(close)}
+            {/* 메뉴 판 안 줄은 평면(86절 A10) — 메뉴를 연 머리 막대의 층을 끊는다 */}
+            <LayerProvider value="content">{children(close)}</LayerProvider>
           </div>,
           document.body,
         )}

@@ -34,6 +34,8 @@
 
 '유리로' 9줄과 지금 앱의 대비 미달 3곳(B2b·B3·C2)은 기획안 승인 때 함께 적용합니다.
 
+**구현(12-10 정리드, `dev-reference.md` 86절)**: 위 결정과 '유리로' 9줄·대비 미달 3곳 적용. B2는 `JumpToBottom`(회색 '맨 아래로')만 유리 — 대화 화면 파란 '새 글' 알약은 46절 A대로 평면. 어두운 화면 plate 글자는 최악 배경 대비 때문에 #A9CCFF → #C7DEFF, 밝은 화면은 #0A4FA8 → #003F94(`--glass-primary`).
+
 ## 판정 기준
 
 - 유리 규칙: `index.css` B안 토큰(`--lg-bg`·`--lg-edge`·`--lg-blur`), 떠 있는 주 버튼은 `glass-primary`(`--glass-primary-bg` + `--lg-primary-edge`), 모달은 80절 A안(판 유리, 확인 창 세로 알약).

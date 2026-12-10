@@ -6,6 +6,7 @@ import { useState, type ReactNode } from 'react'
 import { ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon, FileIcon, MessageCircleIcon } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { LayerProvider } from '@/components/ui/layer'
 import { Segmented } from '@/components/ui/segmented'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { cn } from '@/lib/utils'
@@ -299,7 +300,12 @@ export function DetailFrame({
           </Pane>
         </div>
         {/* 폰 아래 고정 버튼 줄 (시안 .actbar) */}
-        {bar && <div className="glass glass-strong phone:flex fixed inset-x-4 bottom-[max(16px,env(safe-area-inset-bottom))] z-10 hidden flex-wrap justify-end gap-2 rounded-(--r-card) p-2 [&>*]:flex-1">{bar}</div>}
+        {/* 떠 있는 유리 줄 위 버튼은 흐림 없는 유리 질감(plate, 86절 B1) */}
+        {bar && (
+          <div className="glass glass-strong phone:flex fixed inset-x-4 bottom-[max(16px,env(safe-area-inset-bottom))] z-10 hidden flex-wrap justify-end gap-2 rounded-(--r-card) p-2 [&>*]:flex-1">
+            <LayerProvider value="plate">{bar}</LayerProvider>
+          </div>
+        )}
       </div>
     </PhoneLayer>
   )

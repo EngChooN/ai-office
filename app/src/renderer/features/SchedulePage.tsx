@@ -9,6 +9,7 @@ import { FilterSelect } from '@/components/ui/filter-pill'
 import { Page } from '@/components/ui/page'
 import { Segmented } from '@/components/ui/segmented'
 import { Switch } from '@/components/ui/switch'
+import { FloatLayer } from '@/components/ui/layer'
 import { showToast } from '@/lib/toast'
 import { cn } from '@/lib/utils'
 import { StatusMark, type MarkKind } from '@/components/status-mark'
@@ -162,10 +163,10 @@ export function SchedulePage() {
           )}
           {isMany && tab === 'list' && (
             <div className="flex flex-wrap items-center gap-2">
-              <div className="relative min-w-0 flex-[1_1_200px] @min-[640px]/page:max-w-80">
+              <FloatLayer className="relative min-w-0 flex-[1_1_200px] @min-[640px]/page:max-w-80">
                 <SearchIcon aria-hidden className="text-muted-foreground pointer-events-none absolute top-1/2 left-4 z-10 size-4 -translate-y-1/2" />
                 <Input value={query} onChange={(e) => (setQuery(e.target.value), setLimit(STEP))} placeholder={t('v3sched.search')} aria-label={t('v3sched.search')} className="h-10 pl-10" />
-              </div>
+              </FloatLayer>
               {/* 머리 밑 상태 고르기는 유리 묶음 (25절, 12-06 유리 규칙) */}
               <Segmented<StateFilter>
                 className="flex-wrap rounded-[24px]"

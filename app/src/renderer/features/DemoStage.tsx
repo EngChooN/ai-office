@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import * as Phaser from 'phaser'
 import { ArrowLeftIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { FloatLayer } from '@/components/ui/layer'
 import { Input } from '@/components/ui/input'
 import { cn } from '@/lib/utils'
 import { isReducedMotion } from '@/lib/reducedMotion'
@@ -18,6 +19,9 @@ import { useNow } from './status'
 import { PixelAvatarImg } from './StaffCard'
 import { t } from '@shared/i18n'
 import { DuoIcon } from '@/components/duo-icon'
+
+/** 발표장 위 떠 있는 줄: 화면 모드와 상관없이 어두운 유리(.lg-dark) + 흰 글자 — 안의 버튼·한마디 칸이 머리 유리 규칙(FloatLayer)으로 칠해진다 */
+const STAGE_GLASS = 'lg-dark [--text:#fff] [--foreground:#fff] [--muted-foreground:rgba(255,255,255,.72)]'
 
 const SLIDE_MS = 3_000
 const TYPING_MS_PER_CHAR = 45
@@ -190,12 +194,13 @@ export function StageOverlay({ meetingId, onClose }: { meetingId: string; onClos
         </div>
       </div>
 
-      <div className="absolute inset-x-0 top-0 flex items-center gap-3 p-3">
+      {/* 늘 어두운 무대 위 떠 있는 버튼 = 어두운 유리 + 흰 글자(86절 B2b — 밝은 화면 파란 글자 2.52 미달 해소) */}
+      <FloatLayer className={cn('absolute inset-x-0 top-0 flex items-center gap-3 p-3', STAGE_GLASS)}>
         <Button size="sm" variant="secondary" onClick={leave}>
           <ArrowLeftIcon /> {t('stage.back')}
         </Button>
         {status && <span className="truncate rounded-full bg-black/40 px-3 py-1 text-sm text-white">{status}</span>}
-      </div>
+      </FloatLayer>
       {!isDone && presenter && demo.phase !== 'remark' && <ReactionBar meeting={meeting} presenterId={presenter.id} onReacted={handleReacted} />}
 
       {zoomed && <ZoomedSlide image={zoomed} onClose={() => setZoomed(null)} />}
@@ -403,7 +408,7 @@ function ReactionBar({ meeting, presenterId, onReacted }: { meeting: Meeting; pr
   return (
     // 오른쪽 위: 하단 대화창·한마디 말풍선과 겹치지 않게. 세로 폰은 위쪽 돌아가기 줄과 겹치므로 화면 아래(키보드 위)로
     <div className="portrait:top-auto portrait:bottom-[var(--ime,0px)] portrait:left-0 portrait:items-center absolute top-0 right-0 flex flex-col items-end gap-2 p-3">
-      <div className="portrait:max-w-full portrait:flex-wrap portrait:justify-center portrait:rounded-3xl flex items-center gap-2 rounded-full bg-black/50 p-1.5 shadow-lg">
+      <FloatLayer className={cn('portrait:max-w-full portrait:flex-wrap portrait:justify-center portrait:rounded-3xl flex items-center gap-2 rounded-full bg-black/50 p-1.5 shadow-lg', STAGE_GLASS)}>
         <Button size="sm" variant="secondary" className="rounded-full" disabled={isBusy} onClick={() => void send('clap')}>
           👏 {t('stage.react.clap')}
         </Button>
@@ -418,7 +423,7 @@ function ReactionBar({ meeting, presenterId, onReacted }: { meeting: Meeting; pr
               if (comment.trim()) void send('comment', comment.trim())
             }}
           >
-            <Input autoFocus value={comment} maxLength={DEMO_COMMENT_MAX} onChange={(e) => setComment(e.target.value)} placeholder={t('stage.react.placeholder')} className="portrait:w-auto portrait:min-w-0 portrait:flex-1 h-8 w-64 rounded-full bg-white text-xs text-black" />
+            <Input autoFocus value={comment} maxLength={DEMO_COMMENT_MAX} onChange={(e) => setComment(e.target.value)} placeholder={t('stage.react.placeholder')} className="portrait:w-auto portrait:min-w-0 portrait:flex-1 h-8 w-64 rounded-full text-xs" />
             <Button size="sm" type="submit" className="rounded-full" disabled={isBusy || !comment.trim()}>
               {t('stage.react.send')}
             </Button>
@@ -428,7 +433,7 @@ function ReactionBar({ meeting, presenterId, onReacted }: { meeting: Meeting; pr
             💬 {t('stage.react.comment')}
           </Button>
         )}
-      </div>
+      </FloatLayer>
       {error && <span className="rounded-md bg-black/60 px-3 py-1 text-xs text-white">{error}</span>}
     </div>
   )

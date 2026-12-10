@@ -11,6 +11,7 @@ import { Label } from '@/components/ui/label'
 import { Segmented } from '@/components/ui/segmented'
 import { Page } from '@/components/ui/page'
 import { Textarea } from '@/components/ui/textarea'
+import { FloatLayer } from '@/components/ui/layer'
 import { copyText } from '@/lib/copyText'
 import { clearDraft, readDraft, writeDraft } from '@/lib/drafts'
 import { showToast } from '@/lib/toast'
@@ -200,10 +201,10 @@ export function KnowledgePage() {
   const isEmpty = state === 'ok' && entries.length === 0
   const filters = (
     <div className="flex min-w-0 flex-wrap items-center gap-2">
-      <div className={cn('relative min-w-0 flex-[1_1_220px] sm:max-w-[420px]', !pageSearch.isShown && 'phone:hidden')}>
+      <FloatLayer className={cn('relative min-w-0 flex-[1_1_220px] sm:max-w-[420px]', !pageSearch.isShown && 'phone:hidden')}>
         <SearchIcon aria-hidden className="text-muted-foreground pointer-events-none absolute top-1/2 left-4 z-10 size-4 -translate-y-1/2" />
         <Input ref={pageSearch.ref} value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('v3know.knowledge.search')} aria-label={t('v3know.knowledge.search')} className="h-10 pl-10" />
-      </div>
+      </FloatLayer>
       {/* 머리 밑 종류 고르기는 유리 묶음 — 개수는 글자 옆에 흐리게 (25절, 상점 PC 탭과 같게) */}
       <Segmented<KnowledgeKind | 'all'>
         aria-label={t('v3know.knowledge.kindLabel')}
@@ -639,9 +640,11 @@ function KnowledgeEditor({ open, initial, onClose, onSaved }: { open: boolean; i
       open={open}
       onOpenChange={(o) => !o && onClose()}
       size="confirm"
+      isVertical
       title={initial.id ? t('knowledge.edit') : t('v3know.knowledge.newTitle')}
       desc={t('v3know.knowledge.editorDesc')}
-      left={error ? <SavedState isFailed /> : <SavedState at={draftAt} />}
+      // 확인 창 모양(세로 알약)은 버튼 줄에 버튼만 두므로 저장 상태는 머리에 (86절 A2)
+      head={error ? <SavedState isFailed /> : <SavedState at={draftAt} />}
       actions={
         <>
           <Button variant="outline" onClick={onClose}>

@@ -1,5 +1,6 @@
 import * as React from 'react'
 import { cn } from '@/lib/utils'
+import { FloatLayer } from '@/components/ui/layer'
 
 /**
  * 사이드바 각 화면의 공통 틀 (시안 theme.css .phead).
@@ -67,7 +68,8 @@ function Page({
           <h1 className="text-[24px] leading-8 font-bold tracking-[-0.4px] break-words">{title}</h1>
           {description && <p className="text-muted-foreground mt-0.5 text-[13px] leading-[18px]">{description}</p>}
         </div>
-        {actions && <div className="page-actions phone:w-full flex flex-wrap items-center gap-2">{actions}</div>}
+        {/* 머리 버튼 줄은 떠 있는 조작층 — 안의 버튼·입력칸이 B안 유리(ui/layer) */}
+        {actions && <FloatLayer className="page-actions phone:w-full flex flex-wrap items-center gap-2">{actions}</FloatLayer>}
       </header>
       {/* 묶음 탭 줄: 제목 아래, 머리와 달리 붙어 있지 않고 본문과 함께 지나간다. 탭이 없는 화면이면 NavTabs가 아무것도 그리지 않아 자리도 없다 */}
       {/* 위 pt-2 + 머리 pb-2 = 설명 줄과 16, 아래 pb-2 + 본문 pt-2 = 본문과 16 (탭 없는 화면의 머리↔본문 간격과 같게) */}

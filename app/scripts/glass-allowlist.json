@@ -1,0 +1,17 @@
+{
+  "_": "glassLayer.test.mts T3 허용 목록 — 화면에 붙어 있거나(fixed·sticky) 떠 있는데 유리·층(FloatLayer) 표시가 없는 요소. 파일별 개수 상한과 사유를 함께 적는다. 고쳐서 줄면 개수를 낮추고, 늘리려면 사유를 먼저 적는다 (86절, 12-10 기준선)",
+  "entries": [
+    { "file": "features/ChatRoomRail.tsx", "count": 1, "reason": "대화 방 목록 위에 붙는 머리(불투명 바탕) — 12-10 검토 '빠진 항목' 4, 유리로 할지 다음 단계에서 판단" },
+    { "file": "features/EquipmentTab.tsx", "count": 1, "reason": "직원 장비 탭 아래 고정 저장 줄(불투명 카드색) — 12-10 검토 '빠진 항목' 1, B1과 같은 규칙으로 할지 다음 단계에서 판단" },
+    { "file": "features/FirstHint.tsx", "count": 1, "reason": "첫 사용 힌트 말풍선 — 선택 강조색(--sel) 말풍선이 의도(master-list '참고'), 유리 대상 아님" },
+    { "file": "features/Onboarding.tsx", "count": 1, "reason": "'아래로 더 있어요' 단서 띠 — 누르는 것 없이 판 색으로 흐려지는 글자, 조작층 아님" },
+    { "file": "features/UpdatesPage.tsx", "count": 1, "reason": "넓은 화면 업데이트 소식 옆 칸 — 내용 카드가 머리 밑에 붙어 따라오는 것(내용층, master-list E2)" },
+    { "file": "features/roomWork/RoomWorkDetail.tsx", "count": 1, "reason": "방 업무 상세 위에 붙는 머리(직접 넣은 흐림) — 12-10 검토 '빠진 항목' 3, 공통 머리 흐림과 맞출지 다음 단계에서 판단" },
+    { "file": "features/roomWork/RoomWorkListView.tsx", "count": 1, "reason": "방 업무 목록 위에 붙는 머리(직접 넣은 흐림) — 12-10 검토 '빠진 항목' 3, 공통 머리 흐림과 맞출지 다음 단계에서 판단" },
+    { "file": "features/roomWork/tidy.tsx", "count": 1, "reason": "방 업무 정리 아래 고정 줄(직접 넣은 흐림) — 12-10 검토 '빠진 항목' 2, 유리 토큰으로 통일할지 다음 단계에서 판단" },
+    { "file": "features/sceneExport/SceneExport.tsx", "count": 1, "reason": "사무실 장면 내보내기 알림 판(불투명) — 12-10 검토 '빠진 항목' 8, F2와 같은 규칙으로 할지 다음 단계에서 판단" },
+    { "file": "features/secretary/QuickSecretary.tsx", "count": 1, "reason": "'아래로 더 있어요' 단서 띠 — 누르는 것 없이 판 색으로 흐려지는 글자, 조작층 아님" },
+    { "file": "features/work/WorkDialog.tsx", "count": 1, "reason": "'아래로 더 있어요' 단서 띠 — 누르는 것 없이 판 색으로 흐려지는 글자, 조작층 아님" },
+    { "file": "map/iso/preview/IsoArtGallery.tsx", "count": 1, "reason": "개발용 그림 미리보기 화면 머리 — 사용자 화면 아님" }
+  ]
+}

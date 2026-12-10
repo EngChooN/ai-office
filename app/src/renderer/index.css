@@ -847,8 +847,9 @@ html:not([data-mode='dark']) .glass-primary { box-shadow: inset 0 0 0 1px rgba(2
 }
 
 /* 페이지 머리의 버튼·입력칸은 하나씩 유리(시안 .phead .pa>.glass). 층 밖 규칙이라 버튼의 bg-* 유틸보다 앞선다.
-   25절 유리 규칙: .page-actions는 폰에서도 유리(폰 page-head·방 머리). .pc-header는 PC만 — 폰 위 막대는 감싸는 .glass-btn 알약이 이미 유리 */
-:is(.page-actions, html:not([data-layout='phone']) .pc-header) :is([data-slot='button'], [data-slot='input'], [data-slot='select'], .help-button) {
+   25절 유리 규칙: .page-actions는 폰에서도 유리(폰 page-head·방 머리). .pc-header는 PC만 — 폰 위 막대는 감싸는 .glass-btn 알약이 이미 유리.
+   86절: 떠 있는 조작층 틀(ui/layer FloatLayer, [data-layer-root='float'] — 맨 아래로·창 맨 위 도움말·본문 찾기 칸 등)도 이 규칙 하나로 칠한다(float 재질은 여기 한 곳) */
+:is(.page-actions, html:not([data-layout='phone']) .pc-header, :root:not([data-skin='game']) [data-layer-root='float']) :is([data-slot='button'], [data-slot='input'], [data-slot='select'], .help-button) {
   border: 0;
   /* 12-06 7단계 B안 유리 (가장자리 빛 + 안쪽 그림자) */
   background: var(--lg-bg);
@@ -856,8 +857,8 @@ html:not([data-mode='dark']) .glass-primary { box-shadow: inset 0 0 0 1px rgba(2
   backdrop-filter: var(--lg-blur);
   box-shadow: var(--lg-edge);
 }
-:is(.page-actions, html:not([data-layout='phone']) .pc-header) [data-slot='button']:not([data-variant='default'], [data-keep-color]) { color: var(--text); }
-:is(.page-actions, html:not([data-layout='phone']) .pc-header) [data-slot='button']:is([data-variant='default'], :not([data-variant])) {
+:is(.page-actions, html:not([data-layout='phone']) .pc-header, :root:not([data-skin='game']) [data-layer-root='float']) [data-slot='button']:not([data-variant='default'], [data-keep-color]) { color: var(--text); }
+:is(.page-actions, html:not([data-layout='phone']) .pc-header, :root:not([data-skin='game']) [data-layer-root='float']) [data-slot='button']:is([data-variant='default'], :not([data-variant])) {
   background: var(--glass-primary-bg);
   color: #fff;
   font-weight: 700;
@@ -865,16 +866,16 @@ html:not([data-mode='dark']) .glass-primary { box-shadow: inset 0 0 0 1px rgba(2
   backdrop-filter: blur(10px) saturate(1.8);
   box-shadow: var(--lg-primary-edge);
 }
-:is(.page-actions, html:not([data-layout='phone']) .pc-header) [data-slot='button']:is([data-variant='default'], :not([data-variant])):hover { background: var(--glass-primary-bg-hover); }
-:is(.page-actions, html:not([data-layout='phone']) .pc-header) [data-slot='button']:disabled { color: #3A3A3C; }
-[data-mode='dark'] :is(.page-actions, html:not([data-layout='phone']) .pc-header) [data-slot='button']:disabled { color: var(--text-3); }
+:is(.page-actions, html:not([data-layout='phone']) .pc-header, :root:not([data-skin='game']) [data-layer-root='float']) [data-slot='button']:is([data-variant='default'], :not([data-variant])):hover { background: var(--glass-primary-bg-hover); }
+:is(.page-actions, html:not([data-layout='phone']) .pc-header, :root:not([data-skin='game']) [data-layer-root='float']) [data-slot='button']:disabled { color: #3A3A3C; }
+[data-mode='dark'] :is(.page-actions, html:not([data-layout='phone']) .pc-header, :root:not([data-skin='game']) [data-layer-root='float']) [data-slot='button']:disabled { color: var(--text-3); }
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
-  :is(.page-actions, html:not([data-layout='phone']) .pc-header) :is([data-slot='button'], [data-slot='input'], [data-slot='select']) { background: var(--glass-solid); backdrop-filter: none; -webkit-backdrop-filter: none; }
-  :is(.page-actions, html:not([data-layout='phone']) .pc-header) [data-slot='button']:is([data-variant='default'], :not([data-variant])) { background: var(--primary-fill); backdrop-filter: none; -webkit-backdrop-filter: none; }
+  :is(.page-actions, html:not([data-layout='phone']) .pc-header, :root:not([data-skin='game']) [data-layer-root='float']) :is([data-slot='button'], [data-slot='input'], [data-slot='select']) { background: var(--glass-solid); backdrop-filter: none; -webkit-backdrop-filter: none; }
+  :is(.page-actions, html:not([data-layout='phone']) .pc-header, :root:not([data-skin='game']) [data-layer-root='float']) [data-slot='button']:is([data-variant='default'], :not([data-variant])) { background: var(--primary-fill); backdrop-filter: none; -webkit-backdrop-filter: none; }
 }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  :is(.page-actions, html:not([data-layout='phone']) .pc-header) :is([data-slot='button'], [data-slot='input'], [data-slot='select']) { background: var(--glass-solid); }
-  :is(.page-actions, html:not([data-layout='phone']) .pc-header) [data-slot='button']:is([data-variant='default'], :not([data-variant])) { background: var(--primary-fill); }
+  :is(.page-actions, html:not([data-layout='phone']) .pc-header, :root:not([data-skin='game']) [data-layer-root='float']) :is([data-slot='button'], [data-slot='input'], [data-slot='select']) { background: var(--glass-solid); }
+  :is(.page-actions, html:not([data-layout='phone']) .pc-header, :root:not([data-skin='game']) [data-layer-root='float']) [data-slot='button']:is([data-variant='default'], :not([data-variant])) { background: var(--primary-fill); }
 }
 
 /* 폰 틀: 공통 틀(ui/page)을 쓰지 않는 화면은 떠 있는 위 막대·아래 탭 밑에 가리지 않게 main이 비운다 */
@@ -1155,6 +1156,7 @@ html[data-mode='dark'] .bg-primary.text-primary-foreground:not(:disabled, .bubbl
 }
 .lg-dark {
   --lg-bg: linear-gradient(160deg, rgba(255,255,255,.2), rgba(255,255,255,.07) 52%, rgba(255,255,255,.13));
+  --lg-bg-hover: linear-gradient(160deg, rgba(255,255,255,.28), rgba(255,255,255,.12) 52%, rgba(255,255,255,.2));
   --lg-edge: inset 0 0 0 1px rgba(255,255,255,.26), inset 0 1px 2px rgba(255,255,255,.4), inset 0 -2px 4px rgba(0,0,0,.5), 0 4px 10px rgba(0,0,0,.45);
   --lg-menu-bg: linear-gradient(160deg, rgba(52,56,66,.9), rgba(36,39,47,.86) 52%, rgba(46,50,60,.88));
   --glass-solid: #22252D;
@@ -1174,16 +1176,16 @@ html[data-mode='dark'] .bg-primary.text-primary-foreground:not(:disabled, .bubbl
 html[data-input='key'] [data-slot='segmented'] > button:focus-visible { outline: 2px solid color-mix(in srgb, var(--focus) 60%, transparent); outline-offset: -2px; }
 /* 25절 유리 규칙: 머리 유리 버튼(.glass-field·.page-actions)의 마우스 올림·열림(⋯ 메뉴·검색)·눌림(사진) 표시.
    유리 바탕이 버튼 자체 hover·gsel 색을 덮으므로 같은 유리 안에서 밝기로 보여 준다 */
-:is(.page-actions, html:not([data-layout='phone']) .pc-header) [data-slot='button']:not([data-variant='default']):hover:not(:disabled) { background: linear-gradient(160deg, rgba(255,255,255,.75), rgba(255,255,255,.4) 52%, rgba(255,255,255,.55)); }
-[data-mode='dark'] :is(.page-actions, html:not([data-layout='phone']) .pc-header) [data-slot='button']:not([data-variant='default']):hover:not(:disabled) { background: linear-gradient(160deg, rgba(255,255,255,.28), rgba(255,255,255,.12) 52%, rgba(255,255,255,.2)); }
+:is(.page-actions, html:not([data-layout='phone']) .pc-header, :root:not([data-skin='game']) [data-layer-root='float']) :is([data-slot='button']:not([data-variant='default']), .help-button):hover:not(:disabled) { background: linear-gradient(160deg, rgba(255,255,255,.75), rgba(255,255,255,.4) 52%, rgba(255,255,255,.55)); }
+[data-mode='dark'] :is(.page-actions, html:not([data-layout='phone']) .pc-header, :root:not([data-skin='game']) [data-layer-root='float']) :is([data-slot='button']:not([data-variant='default']), .help-button):hover:not(:disabled) { background: linear-gradient(160deg, rgba(255,255,255,.28), rgba(255,255,255,.12) 52%, rgba(255,255,255,.2)); }
 .glass-field:is([aria-expanded='true'], [aria-pressed='true']),
-:is(.page-actions, html:not([data-layout='phone']) .pc-header) [data-slot='button']:not([data-variant='default']):is([aria-expanded='true'], [aria-pressed='true']) { background: var(--lg-on); box-shadow: var(--lg-on-edge); }
+:is(.page-actions, html:not([data-layout='phone']) .pc-header, :root:not([data-skin='game']) [data-layer-root='float']) [data-slot='button']:not([data-variant='default']):is([aria-expanded='true'], [aria-pressed='true']) { background: var(--lg-on); box-shadow: var(--lg-on-edge); }
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
   .glass:is(.glass-btn, .glass-lg)::before, .glass-field, .glass-menu { background: var(--glass-solid); -webkit-backdrop-filter: none; backdrop-filter: none; }
   .lg-on { background: var(--glass-sel); box-shadow: var(--glass-sel-edge); }
-  :is(.page-actions, html:not([data-layout='phone']) .pc-header) [data-slot='button']:not([data-variant='default']):hover:not(:disabled) { background: var(--glass-solid); }
+  :is(.page-actions, html:not([data-layout='phone']) .pc-header, :root:not([data-skin='game']) [data-layer-root='float']) :is([data-slot='button']:not([data-variant='default']), .help-button):hover:not(:disabled) { background: var(--glass-solid); }
   .glass-field:is([aria-expanded='true'], [aria-pressed='true']),
-  :is(.page-actions, html:not([data-layout='phone']) .pc-header) [data-slot='button']:not([data-variant='default']):is([aria-expanded='true'], [aria-pressed='true']) { background: var(--glass-sel); box-shadow: var(--glass-sel-edge); }
+  :is(.page-actions, html:not([data-layout='phone']) .pc-header, :root:not([data-skin='game']) [data-layer-root='float']) [data-slot='button']:not([data-variant='default']):is([aria-expanded='true'], [aria-pressed='true']) { background: var(--glass-sel); box-shadow: var(--glass-sel-edge); }
 }
 @media (prefers-contrast: more) {
   .glass-menu { box-shadow: inset 0 0 0 1.5px var(--text); }
@@ -1225,7 +1227,7 @@ html[data-input='key'] [data-slot='segmented'] > button:focus-visible { outline:
 /* ===== ⑤ 모달 리퀴드 글래스 A안(80절, 12-09 대표 결정 — 애플 알림창 사진 그대로) =====
    창(ui/dialog DialogContent)만: 판 .82(어둠 .80, 밝은 큰 작업 창은 .94 — 아래) + 빛 받은 얇은 테두리, 모서리 34 superellipse. 폰 긴 시트(data-tall)·전체 화면 판은 45절 ④ 그대로.
    버튼 줄은 흰 띠·윗줄 없이 판 위에 바로 — DialogFooter는 내용이 밑으로 지나갈 때만(data-more) 판 색 띠(ui/dialog).
-   확인 창(data-dlg-confirm)은 버튼을 판 폭 알약으로 세로로 쌓는다(주 버튼 위, 높이 50·글자 16, 보조는 회색 채움 + 검은/흰 글자).
+   확인 창(data-dlg-confirm)은 버튼을 판 폭 알약으로 세로로 쌓는다(주 버튼 위, 높이 50·글자 16, 보조는 ⑦ 유리 질감 + 검은/흰 글자 — 86절).
    폰 짧은 창(data-float)은 아래에 붙지 않고 사방 14 띄운 떠 있는 판(손잡이 숨김). 게임 테마는 판·모서리·버튼 그대로(game-theme.css) */
 /* 판 .82는 확인 창(data-dlg-confirm, 버튼이 회색 채움 + 검은 글자)만. 큰 작업 창은 회색 단추 위 파란 글자(다시 요청 등)가 .82에서 4.03(12-09 측정, .92도 4.43)이라
    밝은 화면만 원래 판 .94(4.51 이상) — 어두운 화면은 .80에서도 6.0 이상이라 같은 값 */
@@ -1234,16 +1236,12 @@ html[data-input='key'] [data-slot='segmented'] > button:focus-visible { outline:
   --glass-bg-dialog-work: rgba(255,255,255,.94);
   --dlg-rim: inset 0 0 0 1px rgba(255,255,255,.75), 0 0 0 .5px rgba(0,0,0,.08), 0 24px 60px rgba(0,0,0,.22);
   --r-dialog: 34px;
-  --dlg-btn2-bg: rgba(120,120,128,.16);
-  --dlg-btn2-bg-hover: rgba(120,120,128,.24);
   --dlg-btn2-text: #1c1c1e;
 }
 [data-mode='dark'] {
   --glass-bg-dialog: rgba(30,32,38,.80);
   --glass-bg-dialog-work: var(--glass-bg-dialog);
   --dlg-rim: inset 0 0 0 1px rgba(255,255,255,.16), 0 0 0 .5px rgba(0,0,0,.5), 0 24px 60px rgba(0,0,0,.45);
-  --dlg-btn2-bg: rgba(120,120,128,.36);
-  --dlg-btn2-bg-hover: rgba(120,120,128,.46);
   --dlg-btn2-text: #fff;
 }
 @layer components {
@@ -1262,8 +1260,8 @@ html[data-input='key'] [data-slot='segmented'] > button:focus-visible { outline:
 :root:not([data-skin='game']) [data-dlg-confirm] [data-dlg-actions] { flex-direction: column-reverse; align-items: stretch; gap: 10px; }
 :root:not([data-skin='game']) [data-dlg-confirm] [data-dlg-actions] > :not(button) { display: none; }
 :root:not([data-skin='game']) [data-dlg-confirm] [data-dlg-actions] > button { width: 100%; height: auto; min-height: 50px; font-size: 16px; }
-:root:not([data-skin='game']) [data-dlg-confirm] [data-dlg-actions] > button:is([data-variant='secondary'], [data-variant='outline'], [data-variant='ghost']):not(:disabled) { background: var(--dlg-btn2-bg); color: var(--dlg-btn2-text); }
-:root:not([data-skin='game']) [data-dlg-confirm] [data-dlg-actions] > button:is([data-variant='secondary'], [data-variant='outline'], [data-variant='ghost']):not(:disabled):hover { background: var(--dlg-btn2-bg-hover); }
+/* 보조 버튼 바탕은 ⑦ plate(86절 A1 — 모달 버튼 줄과 같은 유리 질감), 글자만 80절 A안대로 검은/흰 글자 */
+:root:not([data-skin='game']) [data-dlg-confirm] [data-dlg-actions] > button:is([data-variant='secondary'], [data-variant='outline'], [data-variant='ghost']):not(:disabled) { color: var(--dlg-btn2-text); }
 /* 폰 짧은 창: 떠 있는 판. 키보드가 열리면 그 위(--ime), 아니면 홈 막대(안전 영역) 위 14 */
 html[data-layout='phone']:not([data-skin='game']) .mo-dialog[data-float]:not([data-tall]) {
   left: max(14px, env(safe-area-inset-left));
@@ -1279,6 +1277,87 @@ html[data-layout='phone']:not([data-skin='game']) .mo-dialog[data-float]:not([da
 /* 폰 시트(손잡이 보임, components/use-sheet-drag useSheetMark가 data-sheet)는 끌어 내려 닫으니 ✕를 숨긴다 (12-10 폰 피드백 4번). 떠 있는 짧은 판·전체 화면 판은 ✕ 그대로. 머리는 끌기 자리라 손가락 스크롤을 넘기지 않는다 */
 html[data-layout='phone'] .mo-dialog[data-sheet] > [data-dialog-close] { display: none; }
 html[data-layout='phone'] :is(.mo-dialog[data-sheet], [data-decor-sheet]) [data-sheet-drag] { touch-action: none; }
+
+/* ===== ⑦ 층 재질 (86절, 12-10 대표 결정 — docs/design-refresh/glass-audit-1210 master-list '대표 결정') =====
+   층(ui/layer): content = 평면 · float = 흐림 있는 B안 유리(머리 유리 규칙, 위) · plate = 유리 판 위 '흐림 없는 유리 질감'.
+   plate 재질은 아래 --mat-plate-* 한 세트로만 정한다 — 버튼마다 따로 정하지 않는다. 쓰는 곳:
+   ① 창 아래 버튼 줄(DialogFooter·WorkDialog 줄)과 확인 창 버튼(A1·A3·A4) ② 폰 아래 떠 있는 줄·꾸미기 도구 막대 안 버튼(B1)
+   ③ 화면 본문 카드 위 보조 버튼(B3, Page 안 secondary·outline — 창은 body에 떠서 해당 없음) ④ 설정 '지금 상태' 칩(D3, .mat-plate)
+   글자: 밝음 --glass-primary(#003F94), 어둠 #C7DEFF. 판 뒤가 흰색·검정인 최악 배경(덮개 36% + 판 .78~.94 + 채움 + 빛 띠 가장 밝은/어두운 곳)에서
+   밝음 5.66·어둠 4.64 이상(scripts/glassLayer.test.mts T8이 이 값으로 계산). 게임 테마는 유리를 안 쓰니 모두 :root:not([data-skin='game']) 안 */
+:root:not([data-skin='game']) {
+  --mat-plate-sheen: linear-gradient(160deg, rgba(255,255,255,.7), rgba(255,255,255,.12) 55%, rgba(255,255,255,.4));
+  --mat-plate-fill: rgba(118,118,128,.13);
+  --mat-plate-fill-hover: rgba(118,118,128,.2);
+  --mat-plate-bg: var(--mat-plate-sheen), linear-gradient(var(--mat-plate-fill), var(--mat-plate-fill));
+  --mat-plate-bg-hover: var(--mat-plate-sheen), linear-gradient(var(--mat-plate-fill-hover), var(--mat-plate-fill-hover));
+  --mat-plate-edge: var(--lg-edge);
+  --mat-plate-text: var(--glass-primary);
+  /* float 재질 중 칩(D2)이 쓰는 값 — 머리 유리 규칙과 같은 B안 */
+  --mat-float-bg: var(--lg-bg);
+  --mat-float-bg-hover: var(--lg-bg-hover);
+  --mat-float-edge: var(--lg-edge);
+  --mat-float-blur: var(--lg-blur);
+  /* 폰 짧은 시트(A7): 뒤가 비치는 유리 .78 + 흐림 24 (판 흐림은 .glass-panel 그대로) */
+  --mat-sheet-bg: rgba(255,255,255,.78);
+}
+:root:not([data-skin='game'])[data-mode='dark'] {
+  --mat-plate-sheen: linear-gradient(160deg, rgba(255,255,255,.12), rgba(255,255,255,.04) 55%, rgba(255,255,255,.08));
+  --mat-plate-fill: rgba(120,120,128,.2);
+  --mat-plate-fill-hover: rgba(120,120,128,.24);
+  --mat-plate-text: #C7DEFF;
+  --mat-sheet-bg: rgba(30,33,41,.78);
+}
+/* plate 버튼: 보조·테두리·투명 버튼(B1·A3·A4·B3)과 직접 만든 .mat-plate(D3). 꺼진 버튼은 원래 끈 모양(회색 채움) */
+:root:not([data-skin='game']) :is([data-slot='button'][data-layer='plate']:not([data-variant='default'], [data-variant='destructive']), [data-page-scroll] [data-slot='button']:not([data-layer]):is([data-variant='secondary'], [data-variant='outline']):not(:is(.glass, .glass-panel, .glass-menu, .lg-plate, .lg-dark) *), .mat-plate):not(:disabled) {
+  background: var(--mat-plate-bg);
+  box-shadow: var(--mat-plate-edge);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  /* 글자는 --primary로 — 쓰는 곳이 text-err 등으로 덮은 색은 그대로. 올림·누름 때도 같은 파랑(바탕이 진해지는 만큼 T8이 확인) */
+  --primary: var(--mat-plate-text);
+  --primary-hover: var(--mat-plate-text);
+  --primary-press: var(--mat-plate-text);
+}
+:root:not([data-skin='game']) :is([data-slot='button'][data-layer='plate']:not([data-variant='default'], [data-variant='destructive']), [data-page-scroll] [data-slot='button']:not([data-layer]):is([data-variant='secondary'], [data-variant='outline']):not(:is(.glass, .glass-panel, .glass-menu, .lg-plate, .lg-dark) *), .mat-plate):not(:disabled):is(:hover, :active) { background: var(--mat-plate-bg-hover); }
+/* 직접 만든 .mat-plate는 포커스 링(focus-ring = box-shadow)이 재질 그림자에 덮이므로 바깥 선으로 */
+:root:not([data-skin='game']) .mat-plate:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+/* plate 위 주 버튼: 파랑을 입힌 유리 질감(흐림 없음) — 12-10 시안 그대로 */
+:root:not([data-skin='game']) [data-slot='button'][data-layer='plate'][data-variant='default']:not(:disabled) {
+  background: var(--glass-primary-bg);
+  box-shadow: var(--lg-primary-edge);
+  color: #fff;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+:root:not([data-skin='game']) [data-slot='button'][data-layer='plate'][data-variant='default']:not(:disabled):is(:hover, :active) { background: var(--glass-primary-bg-hover); }
+/* 늘 어두운 곳의 떠 있는 줄(.lg-dark FloatLayer — 데모데이 발표장, 86절 B2b): 밝은 화면에서도 올림은 어두운 유리 값, 꺼진 버튼 글자는 흰색 반투명 */
+:root:not([data-skin='game']) .lg-dark[data-layer-root='float'] [data-slot='button']:not([data-variant='default']):hover:not(:disabled) { background: var(--lg-bg-hover); }
+:root:not([data-skin='game']) .lg-dark[data-layer-root='float'] [data-slot='button']:disabled { color: rgba(255,255,255,.5); }
+/* plate 위 선택 묶음: 막대 흐림을 끈다(유리 위 유리 금지) */
+:root:not([data-skin='game']) [data-slot='segmented'][data-layer='plate'] { -webkit-backdrop-filter: none; backdrop-filter: none; }
+/* 칩(D2): 안 고른 칩은 B안 유리 — 창·메뉴·유리 판 안에서는 회색 채움 그대로(유리 위 유리 금지) */
+:root:not([data-skin='game']) [data-slot='chip']:not([aria-pressed='true'], :disabled) {
+  background: var(--mat-float-bg);
+  box-shadow: var(--mat-float-edge);
+  -webkit-backdrop-filter: var(--mat-float-blur);
+  backdrop-filter: var(--mat-float-blur);
+}
+:root:not([data-skin='game']) [data-slot='chip']:not([aria-pressed='true'], :disabled):hover { background: var(--mat-float-bg-hover); }
+:root:not([data-skin='game']) :is([data-slot='dialog'], .glass-panel, .glass-menu, .glass, .lg-plate) [data-slot='chip']:not([aria-pressed='true'], :disabled) { background: var(--fill); box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+:root:not([data-skin='game']) :is([data-slot='dialog'], .glass-panel, .glass-menu, .glass, .lg-plate) [data-slot='chip']:not([aria-pressed='true'], :disabled):hover { background: var(--fill-hover); }
+/* 폰 짧은 시트(A7: 더 보기·도움말·사기·⋯ 메뉴 등 떠 있는 짧은 창): 뒤가 비치는 유리. 확인 창(.82)·긴 시트(data-tall)·전체 화면은 그대로 */
+html[data-layout='phone']:not([data-skin='game']) .glass-panel[data-slot='dialog'][data-float]:not([data-tall], [data-dlg-confirm]) { --glass-bg-panel: var(--mat-sheet-bg); }
+/* 투명도 줄이기·대비 높이기·흐림 미지원: 재질 변수만 바꾼다 (어두운 화면 값보다 앞서게 같은 선택자를 함께) */
+@media (prefers-reduced-transparency: reduce) {
+  :root:not([data-skin='game']), :root:not([data-skin='game'])[data-mode='dark'] { --mat-plate-bg: linear-gradient(var(--mat-plate-fill), var(--mat-plate-fill)); --mat-plate-bg-hover: linear-gradient(var(--mat-plate-fill-hover), var(--mat-plate-fill-hover)); --mat-float-bg: var(--glass-solid); --mat-float-bg-hover: var(--glass-solid); --mat-float-blur: none; --mat-sheet-bg: var(--glass-solid); }
+}
+@media (prefers-contrast: more) {
+  :root:not([data-skin='game']), :root:not([data-skin='game'])[data-mode='dark'] { --mat-plate-bg: linear-gradient(var(--mat-plate-fill), var(--mat-plate-fill)); --mat-plate-edge: inset 0 0 0 1.5px var(--text); --mat-float-bg: var(--glass-solid); --mat-float-bg-hover: var(--glass-solid); --mat-float-edge: inset 0 0 0 1.5px var(--text); --mat-float-blur: none; --mat-sheet-bg: var(--glass-solid); }
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :root:not([data-skin='game']), :root:not([data-skin='game'])[data-mode='dark'] { --mat-plate-bg: linear-gradient(var(--mat-plate-fill), var(--mat-plate-fill)); --mat-float-bg: var(--glass-solid); --mat-float-bg-hover: var(--glass-solid); --mat-sheet-bg: var(--glass-solid); }
+}
 
 /* ===== 선택칸·스위치 유리 (12-06 대표 지시, 25절 예외: 설정 카드 안에서도 유리) =====
    선택칸(ui/select .glass-select) = 입력칸과 같은 B안 유리 알약 + 꺾쇠. 펼친 목록은 OS 기본.
@@ -1329,9 +1408,9 @@ html[data-layout='phone'] :is(.mo-dialog[data-sheet], [data-decor-sheet]) [data-
   }
 }
 /* 머리(.page-actions·PC .pc-header) 안 선택칸도 유리 바탕 위에 꺾쇠를 다시 그린다 (머리 규칙의 background가 꺾쇠를 지우므로) */
-:is(.page-actions, html:not([data-layout='phone']) .pc-header) .glass-select { background: var(--select-chevron) right 1rem center / .875rem no-repeat, var(--lg-bg); }
+:is(.page-actions, html:not([data-layout='phone']) .pc-header, :root:not([data-skin='game']) [data-layer-root='float']) .glass-select { background: var(--select-chevron) right 1rem center / .875rem no-repeat, var(--lg-bg); }
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
-  .glass-select, :is(.page-actions, html:not([data-layout='phone']) .pc-header) .glass-select, .glass-select:hover:not(:disabled) { background: var(--select-chevron) right 1rem center / .875rem no-repeat, var(--glass-solid); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .glass-select, :is(.page-actions, html:not([data-layout='phone']) .pc-header, :root:not([data-skin='game']) [data-layer-root='float']) .glass-select, .glass-select:hover:not(:disabled) { background: var(--select-chevron) right 1rem center / .875rem no-repeat, var(--glass-solid); -webkit-backdrop-filter: none; backdrop-filter: none; }
   .lg-switch { background: var(--switch-off); box-shadow: none; }
   .lg-switch[aria-checked='true'] { background: var(--sw-on-solid, var(--primary-fill)); }
   [role='switch']:active .lg-knob { background: #fff; -webkit-backdrop-filter: none; backdrop-filter: none; }
@@ -1341,7 +1420,7 @@ html[data-layout='phone'] :is(.mo-dialog[data-sheet], [data-decor-sheet]) [data-
   .lg-switch:not([aria-checked='true']) { box-shadow: inset 0 0 0 1.5px var(--text); }
 }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .glass-select, :is(.page-actions, html:not([data-layout='phone']) .pc-header) .glass-select, .glass-select:hover:not(:disabled) { background: var(--select-chevron) right 1rem center / .875rem no-repeat, var(--glass-solid); }
+  .glass-select, :is(.page-actions, html:not([data-layout='phone']) .pc-header, :root:not([data-skin='game']) [data-layer-root='float']) .glass-select, .glass-select:hover:not(:disabled) { background: var(--select-chevron) right 1rem center / .875rem no-repeat, var(--glass-solid); }
   [role='switch']:active .lg-knob { background: rgba(255,255,255,.85); }
 }
 

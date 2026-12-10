@@ -177,6 +177,7 @@ function ReworkDialog() {
       open={isOpen}
       onOpenChange={(o) => !o && close()}
       size="confirm"
+      isVertical
       title={t('wk.rework.title')}
       desc={t('wk.rework.desc', { name: assignee?.name ?? '' })}
       actions={

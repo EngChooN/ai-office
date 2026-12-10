@@ -3,6 +3,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { ArrowDownIcon } from 'lucide-react'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
+import { LayerProvider } from '@/components/ui/layer'
 import { cn } from '@/lib/utils'
 import { t } from '@shared/i18n'
 
@@ -63,7 +64,7 @@ export function WorkDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         isPhoneCloseHidden={isPhoneCloseHidden}
-        // 확인 창(짧은 글 + 버튼 1~3개, 세로 버튼)은 판 폭 세로 알약 (80절 A안). size='confirm'이어도 isVertical 없는 창은 폼이 커서 배치 유지
+        // 확인 창(짧은 글 + 버튼 1~3개, 세로 버튼)은 판 폭 세로 알약 (80절 A안). size='confirm'이면 isVertical을 함께 준다(86절 A2 — scripts/glassLayer.test.mts T4)
         isConfirm={size === 'confirm' && isVertical}
         isFloatOff={isFull}
         className={cn(
@@ -101,9 +102,12 @@ export function WorkDialog({
               size === 'confirm' && isVertical && 'px-6 pt-2 pb-6 phone:px-6 phone:pt-2 phone:pb-[max(1.5rem,env(safe-area-inset-bottom))]',
             )}
           >
-            {left}
-            <span className="flex-1 phone:hidden" />
-            {actions}
+            {/* 판 위 버튼 줄 — 버튼이 흐림 없는 유리 질감(plate, 86절 A3·A4). DOM은 그대로(확인 창 규칙이 줄의 바로 아래 자식을 본다) */}
+            <LayerProvider value="plate">
+              {left}
+              <span className="flex-1 phone:hidden" />
+              {actions}
+            </LayerProvider>
           </div>
         )}
       </DialogContent>

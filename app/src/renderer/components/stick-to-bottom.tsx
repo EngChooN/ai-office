@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { ArrowDownIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { FloatLayer } from '@/components/ui/layer'
 import { t } from '@shared/i18n'
 
 /** 바닥에서 이만큼 안이면 '바닥에 있다'로 본다 */
@@ -106,10 +107,13 @@ export function useStickToBottom<T>(items: readonly T[], keyOf: (item: T) => str
 /** 바닥에서 떨어져 있을 때 목록 우하단에 뜨는 '맨 아래로' 버튼 (위를 읽는 동안 온 새 줄 수 배지) — 부모는 relative여야 한다. 떠 있는 입력줄(--foot-h)이 있으면 그 위에 */
 export function JumpToBottom({ isNear, unread, onClick }: { isNear: boolean; unread: number; onClick: () => void }) {
   if (isNear) return null
+  // 목록 위에 떠 있는 버튼 = 흐림 있는 유리(86절 B2, ui/layer FloatLayer). 대화 화면의 파란 '새 글' 알약(ChatPage)은 46절 A대로 평면 — 이 버튼과 다른 것
   return (
-    <Button type="button" size="sm" variant="secondary" onClick={onClick} title={t('common.toBottom')} aria-label={t('common.toBottom')} className="absolute right-4 z-10 rounded-full border shadow-md" style={{ bottom: 'calc(var(--foot-h, 0px) + 12px)' }}>
-      <ArrowDownIcon />
-      {unread > 0 && <span className="bg-primary text-primary-foreground rounded-full px-1.5 text-[10px] leading-4 font-semibold tabular-nums">{t('common.newMessages', { count: unread > 99 ? '99+' : unread })}</span>}
-    </Button>
+    <FloatLayer className="contents">
+      <Button type="button" size="sm" variant="secondary" onClick={onClick} title={t('common.toBottom')} aria-label={t('common.toBottom')} className="absolute right-4 z-10 rounded-full border shadow-md" style={{ bottom: 'calc(var(--foot-h, 0px) + 12px)' }}>
+        <ArrowDownIcon />
+        {unread > 0 && <span className="bg-primary text-primary-foreground rounded-full px-1.5 text-[10px] leading-4 font-semibold tabular-nums">{t('common.newMessages', { count: unread > 99 ? '99+' : unread })}</span>}
+      </Button>
+    </FloatLayer>
   )
 }

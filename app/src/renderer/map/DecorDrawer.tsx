@@ -6,6 +6,7 @@
 import { useMemo, useState, useSyncExternalStore } from 'react'
 import { ArchiveIcon, CheckIcon, MoveIcon, PlusIcon, RotateCcwIcon, RotateCwIcon, XIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { LayerProvider } from '@/components/ui/layer'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Segmented } from '@/components/ui/segmented'
 import { useSheetDrag } from '@/components/use-sheet-drag'
@@ -254,7 +255,10 @@ export function DecorToolBar() {
       )}
       <div role="toolbar" aria-label={t('v3office.tool.label', { name })} className="glass glass-strong pointer-events-auto flex max-w-full flex-wrap items-center justify-center gap-1.5 rounded-(--r-pill) p-1.5">
         <span className="text-muted-foreground hidden max-w-32 truncate px-1.5 text-xs font-bold @min-[900px]/page:inline">{name}</span>
-        <ToolButtons isCompact />
+        {/* 떠 있는 유리 막대 위 버튼은 흐림 없는 유리 질감(plate, 86절 B1) */}
+        <LayerProvider value="plate">
+          <ToolButtons isCompact />
+        </LayerProvider>
       </div>
     </div>
   )

@@ -2,6 +2,7 @@ import { Suspense, useEffect, useState } from 'react'
 import { StoreIcon, UsersIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { PageTabsProvider } from '@/components/ui/page'
+import { FloatLayer } from '@/components/ui/layer'
 import { CoachTour } from '@/features/CoachTour'
 import { Onboarding } from '@/features/Onboarding'
 import { TutorialDone, TutorialGuide, TutorialPicker } from '@/features/Tutorial'
@@ -141,7 +142,10 @@ function DesktopShell({ children }: { children?: React.ReactNode }) {
       <div className="app-top relative h-11 shrink-0 [-webkit-app-region:drag]">
         {/* 다른 PC 창이면 아일랜드 왼쪽 끝에 그 PC 연결 칸이 붙는다 (52절 A안) */}
         <PcIsland />
-        <HelpButton variant="pill" className="win:right-[150px] absolute top-1/2 right-3 -translate-y-1/2" />
+        {/* 창 맨 위 줄 오른쪽 '? 도움말'은 떠 있는 조작층 — 머리 버튼과 같은 유리(86절 B4) */}
+        <FloatLayer className="contents">
+          <HelpButton variant="pill" className="win:right-[150px] absolute top-1/2 right-3 -translate-y-1/2" />
+        </FloatLayer>
       </div>
       {/* app-body: 다른 PC 창이 끊기면 이 칸 전체(메뉴판·본문·직원)가 회색·반투명 (index.css [data-ws-offline]) */}
       <div className="app-body relative flex min-h-0 flex-1 overflow-hidden">

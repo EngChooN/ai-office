@@ -6,6 +6,7 @@ import { SearchIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Chip } from '@/components/ui/chip'
 import { Input } from '@/components/ui/input'
+import { FloatLayer } from '@/components/ui/layer'
 import { cn } from '@/lib/utils'
 import { useOffice, useViewLevel } from '@/store'
 import { buildFloors } from '@shared/officeLevel'
@@ -140,10 +141,10 @@ export function OfficeStaffList({ isLoading = false, className, headExtra, foote
       {(isMany || floors.length > 1) && (
         <div className="flex shrink-0 flex-wrap gap-2 px-4 pt-1 pb-3 @max-[639px]/page:pb-2">
           {isMany && (
-            <div className="relative min-w-40 flex-1">
-              <SearchIcon aria-hidden className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2" />
+            <FloatLayer className="relative min-w-40 flex-1">
+              <SearchIcon aria-hidden className="text-muted-foreground pointer-events-none absolute top-1/2 z-10 left-3 size-4 -translate-y-1/2" />
               <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('v3office.list.search')} aria-label={t('v3office.list.search')} className="phone:h-12 h-10 pl-10 @max-[639px]/page:h-10" />
-            </div>
+            </FloatLayer>
           )}
           {isInside && floors.length > 1 && (
             <Chip selected={!isAllFloors} onClick={() => setIsAllFloors((v) => !v)}>

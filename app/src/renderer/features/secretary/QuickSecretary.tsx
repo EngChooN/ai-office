@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNod
 import { CircleMinusIcon, SearchIcon } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } from '@/components/ui/dialog'
 import { MOD_KEY } from '@/lib/platform'
 import { cn } from '@/lib/utils'
 import { useOffice } from '@/store'
@@ -240,13 +240,14 @@ export function QuickSecretary() {
             ↓ {t('v2sec.quick.moreBelow')}
           </div>
         </div>
-        <div className="flex shrink-0 flex-wrap items-center gap-2 border-t pt-3">
+        {/* 공통 버튼 줄 — 다른 창과 같은 유리 질감 버튼(86절 A11). 윗줄 없이 판 위에 바로(80절 A안) */}
+        <DialogFooter className="shrink-0 items-center">
           <span className="text-muted-foreground mr-auto text-xs phone:text-base">{t('v2sec.quick.sinceOnly')}</span>
           <Button variant="outline" onClick={close}>
             {t('v2sec.quick.close')}
           </Button>
           <Button onClick={goSecretary}>{t('v2sec.quick.continue')}</Button>
-        </div>
+        </DialogFooter>
       </DialogContent>
     </Dialog>
   )

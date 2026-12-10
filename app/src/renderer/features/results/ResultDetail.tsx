@@ -4,6 +4,7 @@ import { ChevronLeftIcon, ChevronRightIcon, CheckIcon, EyeIcon, FileIcon, ImageO
 import { ArtifactViewer } from '@/components/artifact-viewer'
 import { Markdown } from '@/components/markdown'
 import { Button } from '@/components/ui/button'
+import { LayerProvider } from '@/components/ui/layer'
 import { openImageViewer } from '@/components/image-viewer'
 import { useChatGroups } from '@/features/chatRoomHooks'
 import { openWorkCard } from '@/features/work/workUi'
@@ -273,17 +274,20 @@ export function ResultDetail({ entry: e, device, onBack }: { entry: GalleryEntry
       {/* 폰: 아래 고정 행동 (시안 actbar — 관련 대화 + 결과 보기/다시 시도) */}
       {(first || hasChat) && (
         <div className="glass phone:sticky phone:bottom-[calc(var(--phone-foot,0px)-40px)] z-10 mt-4 hidden gap-2 rounded-full p-2 phone:flex">
-          {hasChat && (
-            <Button size="lg" variant="secondary" className="flex-1" onClick={() => openRelatedChat(e)}>
-              {t('v2results.relChat')}
-            </Button>
-          )}
-          {first && (
-            <Button size="lg" className="flex-1" onClick={failure ? retry : () => void open(first)}>
-              {failure && <RotateCwIcon />}
-              {failure ? t('v2results.retry') : t('v2results.view')}
-            </Button>
-          )}
+          {/* 떠 있는 유리 줄 위 버튼은 흐림 없는 유리 질감(plate, 86절 B1) */}
+          <LayerProvider value="plate">
+            {hasChat && (
+              <Button size="lg" variant="secondary" className="flex-1" onClick={() => openRelatedChat(e)}>
+                {t('v2results.relChat')}
+              </Button>
+            )}
+            {first && (
+              <Button size="lg" className="flex-1" onClick={failure ? retry : () => void open(first)}>
+                {failure && <RotateCwIcon />}
+                {failure ? t('v2results.retry') : t('v2results.view')}
+              </Button>
+            )}
+          </LayerProvider>
         </div>
       )}
 

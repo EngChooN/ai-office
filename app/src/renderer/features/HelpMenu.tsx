@@ -21,6 +21,7 @@ import { menuTitle } from './nav'
 import { IS_REMOTE_SCREEN } from '@/shell'
 import { useFeedback } from './FeedbackButton'
 import { openDonate } from './DonateButton'
+import { LayerProvider } from '@/components/ui/layer'
 
 const PRACTICE_MINUTES = 1
 const NO_COMPLETED: TutorialScenario[] = []
@@ -43,7 +44,8 @@ export function HelpButton({ variant = 'icon', className }: { variant?: 'icon' |
     variant === 'row'
       ? 'text-foreground hover:bg-fill flex min-h-10 w-full shrink-0 items-center gap-3 rounded-full px-3 text-left text-sm font-medium'
       : variant === 'pill'
-        ? 'text-muted-foreground hover:bg-fill hover:text-foreground flex h-7 shrink-0 items-center gap-1 rounded-full px-2.5 text-xs font-semibold'
+        ? // 떠 있는 층(App 맨 위 줄 FloatLayer)이면 머리 버튼과 같은 B안 유리 — index.css 머리 유리 규칙의 .help-button (86절 B4)
+          'help-button text-foreground hover:bg-fill flex h-7 shrink-0 items-center gap-1 rounded-full px-2.5 text-xs font-semibold'
         : 'help-button border-border text-primary hover:bg-accent flex size-[26px] shrink-0 items-center justify-center rounded-full border text-sm font-bold'
   return (
     <>
@@ -79,7 +81,8 @@ export function HelpDrawer({ isOpen, onClose }: { isOpen: boolean; onClose: () =
   const feedback = useFeedback()
   return (
     <>
-      {exit.isMounted && createPortal(<HelpDrawerBody state={exit.state} onClose={onClose} onFeedback={feedback.start} />, document.body)}
+      {/* 서랍은 판(내용층) — 여는 버튼이 놓인 층(맨 위 줄 float)을 끊는다 */}
+      {exit.isMounted && createPortal(<LayerProvider value="content"><HelpDrawerBody state={exit.state} onClose={onClose} onFeedback={feedback.start} /></LayerProvider>, document.body)}
       {feedback.dialog}
     </>
   )

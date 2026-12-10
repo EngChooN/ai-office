@@ -35,6 +35,7 @@ export function RevertDialog({ open, onOpenChange, staffName, info, cwd, current
       open={open}
       onOpenChange={onOpenChange}
       size="confirm"
+      isVertical
       title={t('wk.rv.title')}
       desc={desc}
       left={

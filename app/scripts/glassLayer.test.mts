@@ -1,0 +1,280 @@
+// 유리 층 검사 (86절, docs/design-refresh/glass-audit-1210 code-inventory §7) — 새 부품·새 화면이 유리를 빠뜨리지 않게 소스·CSS만 읽는 정적 검사. pnpm test
+// 실제로 그려진 모습(흐림·겹침·밝기)은 못 본다 — 화면 확인(오큐에이)이 짝이다
+import assert from 'node:assert/strict'
+import fs from 'node:fs'
+import path from 'node:path'
+import { test } from 'node:test'
+
+const SRC = path.join(import.meta.dirname, '../src/renderer')
+const read = (rel: string) => fs.readFileSync(path.join(SRC, rel), 'utf8')
+const CSS = read('index.css')
+const GAME_CSS = read('theme/game/game-theme.css')
+
+const tsxFiles: string[] = []
+const walk = (d: string) => {
+  for (const f of fs.readdirSync(d, { withFileTypes: true })) {
+    const p = path.join(d, f.name)
+    if (f.isDirectory()) walk(p)
+    else if (p.endsWith('.tsx')) tsxFiles.push(p)
+  }
+}
+walk(SRC)
+const rel = (p: string) => path.relative(SRC, p).split(path.sep).join('/')
+
+/** 맨 바깥(@media·@supports·@layer 밖) 규칙 블록만: [선택자, 내용] */
+function topBlocks(css: string): [string, string][] {
+  const out: [string, string][] = []
+  const s = css.replace(/\/\*[\s\S]*?\*\//g, '')
+  let depth = 0
+  let start = 0
+  let sel = ''
+  for (let i = 0; i < s.length; i++) {
+    if (s[i] === '{') {
+      if (depth === 0) {
+        sel = s.slice(start, i).trim()
+        start = i + 1
+      }
+      depth++
+    } else if (s[i] === '}') {
+      depth--
+      if (depth === 0) {
+        out.push([sel, s.slice(start, i)])
+        start = i + 1
+      }
+    } else if (s[i] === ';' && depth === 0) start = i + 1
+  }
+  return out
+}
+
+/** @media·@supports 블록 안 내용 (머리 줄이 pattern에 맞는 것) */
+function atBlocks(css: string, head: RegExp): string[] {
+  const s = css.replace(/\/\*[\s\S]*?\*\//g, '')
+  const out: string[] = []
+  for (const m of s.matchAll(/@(media|supports)[^{]*\{/g)) {
+    if (!head.test(m[0])) continue
+    let depth = 1
+    let i = m.index! + m[0].length
+    const from = i
+    for (; i < s.length && depth > 0; i++) {
+      if (s[i] === '{') depth++
+      else if (s[i] === '}') depth--
+    }
+    out.push(s.slice(from, i - 1))
+  }
+  return out
+}
+
+const decls = (body: string) => {
+  const m = new Map<string, string>()
+  for (const d of body.matchAll(/(--[\w-]+)\s*:\s*([^;]+);/g)) m.set(d[1], d[2].trim())
+  return m
+}
+
+/** 밝음·어둠 토큰 — 맨 바깥 :root / 어두운 화면 블록을 차례로 덮어 쓴 값 */
+function tokens(mode: 'light' | 'dark'): Map<string, string> {
+  const light = new Set([':root', ":root:not([data-skin='game'])"])
+  const dark = new Set(["[data-mode='dark']", ":root:not([data-skin='game'])[data-mode='dark']"])
+  const out = new Map<string, string>()
+  for (const [sel, body] of topBlocks(CSS)) {
+    if (light.has(sel) || (mode === 'dark' && dark.has(sel))) for (const [k, v] of decls(body)) out.set(k, v)
+  }
+  return out
+}
+
+type RGBA = [number, number, number, number]
+function resolve(t: Map<string, string>, v: string, depth = 0): string {
+  assert.ok(depth < 10, `변수 순환: ${v}`)
+  return v.replace(/var\((--[\w-]+)\)/g, (_, k) => {
+    assert.ok(t.has(k), `토큰 ${k}이(가) 없습니다`)
+    return resolve(t, t.get(k)!, depth + 1)
+  })
+}
+function colors(v: string): RGBA[] {
+  const out: RGBA[] = []
+  for (const m of v.matchAll(/rgba?\(([^)]+)\)|#([0-9a-fA-F]{6})\b/g)) {
+    if (m[2]) out.push([parseInt(m[2].slice(0, 2), 16), parseInt(m[2].slice(2, 4), 16), parseInt(m[2].slice(4, 6), 16), 1])
+    else {
+      const [r, g, b, a = '1'] = m[1].split(',').map((x) => x.trim())
+      out.push([+r, +g, +b, +a])
+    }
+  }
+  return out
+}
+const color = (t: Map<string, string>, name: string) => {
+  const c = colors(resolve(t, `var(${name})`))
+  assert.equal(c.length, 1, `${name}은(는) 색 하나여야 합니다`)
+  return c[0]
+}
+const over = (top: RGBA, bottom: [number, number, number]): [number, number, number] => [0, 1, 2].map((i) => top[i] * top[3] + bottom[i] * (1 - top[3])) as [number, number, number]
+const lum = (c: [number, number, number]) => {
+  const ch = c.map((x) => {
+    const v = x / 255
+    return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4
+  })
+  return 0.2126 * ch[0] + 0.7152 * ch[1] + 0.0722 * ch[2]
+}
+const ratio = (a: [number, number, number], b: [number, number, number]) => {
+  const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p)
+  return (x + 0.05) / (y + 0.05)
+}
+const WHITE: [number, number, number] = [255, 255, 255]
+const BLACK: [number, number, number] = [0, 0, 0]
+
+test('T1 부품 4종이 층을 읽고 data-layer를 단다', () => {
+  for (const f of ['components/ui/button.tsx', 'components/ui/input.tsx', 'components/ui/segmented.tsx', 'components/ui/chip.tsx']) {
+    const s = read(f)
+    assert.match(s, /useLayer\(/, `${f}가 층을 읽지 않습니다(useLayer)`)
+    assert.match(s, /data-layer=\{/, `${f}가 data-layer를 달지 않습니다`)
+  }
+})
+
+test('T2 버튼 변형마다 plate 재질이 정해져 있다', () => {
+  const s = read('components/ui/button.tsx')
+  const block = s.match(/variant:\s*\{([\s\S]*?)\n\s{6}\},/)
+  assert.ok(block, 'button.tsx variants를 찾지 못했습니다')
+  const keys = [...block[1].matchAll(/^\s{8}(\w+):/gm)].map((m) => m[1]).sort()
+  // 새 변형이 생기면 plate 재질(질감·주 버튼 파란 유리·제외)을 정하고 이 목록을 고친다
+  assert.deepEqual(keys, ['default', 'destructive', 'ghost', 'outline', 'secondary'], `버튼 변형이 바뀌었습니다(${keys.join(', ')}) — index.css ⑦ plate 재질을 정하고 이 검사를 고치세요`)
+  assert.ok(CSS.includes(`[data-slot='button'][data-layer='plate']:not([data-variant='default'], [data-variant='destructive'])`), '보조·테두리·투명 버튼의 plate 질감 규칙이 없습니다')
+  assert.ok(CSS.includes(`[data-slot='button'][data-layer='plate'][data-variant='default']:not(:disabled)`), '주 버튼의 plate(파란 유리 질감) 규칙이 없습니다')
+})
+
+test('T3 화면에 붙어 떠 있는 요소가 평면이면 허용 목록에 사유가 있다', () => {
+  const allow = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, 'glass-allowlist.json'), 'utf8')) as { entries: { file: string; count: number; reason: string }[] }
+  const cap = new Map(allow.entries.map((e) => [e.file, e.count]))
+  for (const e of allow.entries) assert.ok(e.reason && e.reason.trim().length > 5, `${e.file}: 허용 사유가 없습니다`)
+  const hits = new Map<string, number>()
+  for (const f of tsxFiles) {
+    const s = fs.readFileSync(f, 'utf8')
+    for (const m of s.matchAll(/className=(?:"([^"]*)"|\{cn\(([\s\S]*?)\)\}|\{'([^']*)'\}|\{`([^`]*)`\})/g)) {
+      const c = m[1] ?? m[2] ?? m[3] ?? m[4] ?? ''
+      const isPinned = /(^|[\s:'"])(fixed|sticky)(\s|'|"|$)/.test(c) && /(^|[\s:'"-])(top-|bottom-|inset-x-)/.test(c)
+      if (isPinned && !/glass|lg-|head-blur|island|mo-dialog/.test(c)) hits.set(rel(f), (hits.get(rel(f)) ?? 0) + 1)
+    }
+  }
+  for (const [f, n] of hits) assert.ok(n <= (cap.get(f) ?? 0), `${f}: 떠 있는 줄이 평면입니다(${n}곳, 허용 ${cap.get(f) ?? 0}). FloatLayer·유리로 감싸거나 scripts/glass-allowlist.json에 사유를 적으세요`)
+  // 고쳐서 줄었으면 허용 개수도 낮춘다(상한이 남아 있으면 같은 자리에 평면이 다시 생겨도 못 잡는다)
+  for (const [f, n] of cap) assert.ok((hits.get(f) ?? 0) >= n, `${f}: 허용 ${n}곳인데 지금 ${hits.get(f) ?? 0}곳 — glass-allowlist.json 개수를 낮추세요`)
+})
+
+test('T4 확인 크기 창은 모두 세로 알약(isVertical), 창 틀은 유리 판·버튼 줄 표시를 유지한다', () => {
+  for (const f of tsxFiles) {
+    const lines = fs.readFileSync(f, 'utf8').split('\n')
+    lines.forEach((l, i) => {
+      if (!/size="confirm"/.test(l)) return
+      const near = lines.slice(Math.max(0, i - 6), i + 7).join('\n')
+      assert.match(near, /isVertical/, `${rel(f)}:${i + 1} 확인 크기 창이 세로 알약 규칙을 못 받습니다(isVertical)`)
+    })
+  }
+  const dialog = read('components/ui/dialog.tsx')
+  assert.match(dialog, /'mo-dialog glass-panel /, 'DialogContent가 유리 판(glass-panel)이 아닙니다')
+  assert.match(dialog, /data-dlg-actions/, 'DialogFooter가 버튼 줄 표시(data-dlg-actions)를 잃었습니다')
+  assert.match(read('features/work/WorkDialog.tsx'), /data-dlg-actions/, 'WorkDialog 버튼 줄이 data-dlg-actions를 잃었습니다')
+})
+
+test('T5 층을 켜는 틀이 빠지지 않았다', () => {
+  assert.match(read('components/ui/page.tsx'), /<FloatLayer className="page-actions/, 'Page 머리 버튼 줄이 FloatLayer 밖입니다')
+  const dialog = read('components/ui/dialog.tsx')
+  assert.match(dialog, /<LayerProvider value="content">\{children\}<\/LayerProvider>/, 'DialogContent가 바깥 층을 끊지 않습니다(본문은 content)')
+  assert.match(dialog, /<LayerProvider value="plate">\{children\}<\/LayerProvider>/, 'DialogFooter 버튼이 plate가 아닙니다')
+  assert.match(read('features/work/WorkDialog.tsx'), /<LayerProvider value="plate">/, 'WorkDialog 버튼 줄이 plate가 아닙니다')
+  assert.match(read('components/pop-menu.tsx'), /<LayerProvider value="content">/, 'PopMenu 판이 바깥 층을 끊지 않습니다')
+  assert.match(read('layout/PhoneShell.tsx'), /role="status" className="glass-menu /, '폰 안내 한 줄(F2)이 유리가 아닙니다')
+  // 폰 아래 떠 있는 줄(glass-strong) 안 버튼은 plate
+  for (const f of ['features/staffList/StaffProfile.tsx', 'features/today/parts.tsx', 'map/DecorDrawer.tsx', 'features/results/ResultDetail.tsx', 'features/QuickChatPage.tsx']) assert.match(read(f), /<LayerProvider value="plate">/, `${f}의 떠 있는 줄 버튼이 plate가 아닙니다`)
+})
+
+/** 선택자 목록을 괄호 밖 쉼표로만 나눈다 (:is(a, b) 안은 그대로) */
+function splitTop(sel: string): string[] {
+  const out: string[] = []
+  let depth = 0
+  let from = 0
+  for (let i = 0; i < sel.length; i++) {
+    if (sel[i] === '(') depth++
+    else if (sel[i] === ')') depth--
+    else if (sel[i] === ',' && depth === 0) {
+      out.push(sel.slice(from, i))
+      from = i + 1
+    }
+  }
+  out.push(sel.slice(from))
+  return out
+}
+
+test('T6 층 재질 규칙은 게임 테마 밖에서만', () => {
+  const s = CSS.replace(/\/\*[\s\S]*?\*\//g, '')
+  for (const m of s.matchAll(/[^{};]*(\[data-layer|\[data-layer-root|\.mat-plate|\[data-slot='chip'\])[^{};]*\{/g)) {
+    const sel = m[0]
+    for (const part of splitTop(sel.slice(0, -1))) {
+      if (!/\[data-layer|\.mat-plate|\[data-slot='chip'\]/.test(part)) continue
+      assert.match(part, /:not\(\[data-skin='game'\]\)/, `게임 테마 가드가 없습니다: ${part.trim()}`)
+    }
+  }
+  assert.ok(!/data-layer|mat-plate/.test(GAME_CSS), '게임 테마 CSS에 층 재질이 들어갔습니다')
+  assert.match(CSS, /:root:not\(\[data-skin='game'\]\) \{\s*\n?\s*--mat-plate-sheen/, '--mat-* 변수가 게임 테마 밖에 정의되지 않았습니다')
+})
+
+test('T7 투명도 줄이기·대비 높이기·흐림 미지원 3블록이 재질 변수를 다시 정한다', () => {
+  const cases: [string, RegExp][] = [
+    ['prefers-reduced-transparency', /prefers-reduced-transparency:\s*reduce\)\s*\{$/],
+    ['prefers-contrast: more', /prefers-contrast:\s*more\)\s*\{$/],
+    ['@supports not backdrop-filter', /@supports not \(\(backdrop-filter/],
+  ]
+  for (const [name, head] of cases) {
+    const blocks = atBlocks(CSS, head).filter((b) => b.includes('--mat-'))
+    assert.ok(blocks.length > 0, `${name} 블록에 --mat- 변수가 없습니다`)
+    const body = blocks.join('\n')
+    assert.match(body, /--mat-plate-bg:/, `${name} 블록에 --mat-plate-bg가 없습니다`)
+    assert.match(body, /--mat-float-bg:/, `${name} 블록에 --mat-float-bg가 없습니다`)
+  }
+})
+
+test('T8 plate 글자 대비 — 판 뒤가 흰색·검정인 최악 배경에서 4.5 이상', () => {
+  for (const mode of ['light', 'dark'] as const) {
+    const t = tokens(mode)
+    const overlay = color(t, '--overlay-bg')
+    const sheen = colors(resolve(t, 'var(--mat-plate-sheen)'))
+    assert.ok(sheen.length >= 2, '빛 띠(--mat-plate-sheen) 색을 읽지 못했습니다')
+    const fills = [color(t, '--mat-plate-fill'), color(t, '--mat-plate-fill-hover')]
+    const text = color(t, '--mat-plate-text')
+    // 창 판(작업 창·확인 창·폰 짧은 시트)은 덮개 위, 떠 있는 줄(glass-strong)은 바로 내용 위, 카드는 불투명
+    const grounds: [string, (back: [number, number, number]) => [number, number, number]][] = [
+      ...['--glass-bg-dialog-work', '--glass-bg-dialog', '--mat-sheet-bg'].map((p) => [p, (back: [number, number, number]) => over(color(t, p), over(overlay, back))] as [string, (b: [number, number, number]) => [number, number, number]]),
+      ['--glass-bg-strong', (back) => over(color(t, '--glass-bg-strong'), back)],
+      ['--surface', () => over(color(t, '--surface'), BLACK)],
+      ['--surface-2', () => over(color(t, '--surface-2'), BLACK)],
+    ]
+    for (const [name, ground] of grounds) {
+      for (const back of [WHITE, BLACK]) {
+        for (const fill of fills) {
+          for (const s of sheen) {
+            const bg = over(s, over(fill, ground(back)))
+            const r = ratio(bg, [text[0], text[1], text[2]])
+            assert.ok(r >= 4.5, `${mode} plate 글자 대비 ${r.toFixed(2)} < 4.5 (${name}, 뒤 ${back === WHITE ? '흰색' : '검정'})`)
+          }
+        }
+      }
+    }
+    // plate 위 주 버튼: 파란 유리 질감 위 흰 글자
+    for (const p of ['--glass-primary-bg', '--glass-primary-bg-hover']) {
+      for (const back of [WHITE, BLACK]) {
+        const bg = over(color(t, p), over(color(t, '--glass-bg-dialog-work'), over(overlay, back)))
+        const r = ratio(bg, WHITE)
+        assert.ok(r >= 4.5, `${mode} plate 주 버튼 흰 글자 대비 ${r.toFixed(2)} < 4.5 (${p})`)
+      }
+    }
+  }
+})
+
+test('T9 부품을 안 쓰고 직접 만든 <button>·<input>이 늘지 않는다', () => {
+  let buttons = 0
+  let inputs = 0
+  for (const f of tsxFiles) {
+    const s = fs.readFileSync(f, 'utf8')
+    buttons += (s.match(/<button\b/g) ?? []).length
+    inputs += (s.match(/<input\b/g) ?? []).length
+  }
+  // 12-10 기준선. 부품(Button·Input)으로 바꿔 줄었으면 이 숫자도 낮춘다
+  assert.ok(buttons <= 316, `직접 쓴 <button>이 늘었습니다(316→${buttons}) — components/ui/button을 쓰세요`)
+  assert.ok(inputs <= 39, `직접 쓴 <input>이 늘었습니다(39→${inputs}) — components/ui/input을 쓰세요`)
+})
