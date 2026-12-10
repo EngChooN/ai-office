@@ -26,7 +26,7 @@ import { fmtDate, t } from '@shared/i18n'
 import { useIsSlim, useIsSplit } from './useLayout'
 import { useChatRoom } from '@/features/chatRoomHooks'
 import { GroupRoomDeleteButton } from '@/features/GroupRoomAbout'
-import { useChatView } from '@/features/chatView'
+import { isPhoneOneColumn, openRoomsTab, useChatView } from '@/features/chatView'
 
 // 폰 틀 (docs/specs/android-pc-layout.md 2절): 상단 바 · 연결 배너 · 기존 화면 · 아래 탭 5칸 · 더보기 시트
 // 화면 컴포넌트·색·아이콘·문구는 PC 것을 그대로 쓰고, 틀만 바꾼다. 직원 패널은 전체 화면 시트(StaffPanel의 phone: 클래스)
@@ -50,7 +50,7 @@ export function PhoneShell({ children }: { children?: React.ReactNode }) {
   const isOffline = wasOpen && connection !== 'open'
   // 좌우 분할 대화방은 묶음 탭 줄도 없앤다 (회의실은 왼쪽 칸 목록에)
   const isSplitChat = useIsSplit() && view === 'chat'
-  // 세로 폰 대화방: 상단 앱 바·묶음 탭 줄 대신 대화방의 한 줄 머리(ChatSlimBar: 방 이름 ▾ 안에 회의실)
+  // 세로 폰(600 미만) 대화 화면: 상단 앱 바·묶음 탭 줄 없이 목록은 단체방|빠른 대화 칸부터, 방은 방 머리(‹ · 제목 알약 · ⋯)부터
   const isSlimChat = useIsSlim() && view === 'chat'
   const isWorkMode = useWorkMode()
 
@@ -94,14 +94,21 @@ export function PhoneShell({ children }: { children?: React.ReactNode }) {
           </div>
         </main>
         <div ref={headRef} className={cn('phone-head head-blur island-top absolute inset-x-0 top-0 z-20 flex flex-col', isWhiteHead && 'head-white')}>
-          {!isSlimChat && <PhoneTopBar onHelp={() => setIsHelpOpen(true)} />}
+          {/* 폰 한 칸 대화방 안(data-phone-room)이면 index.css가 .phone-room-hide를 숨긴다 — 방 머리가 섬·상태 표시줄 자리 바로 아래 온다 (12-11) */}
+          {!isSlimChat && (
+            <div className="phone-room-hide contents">
+              <PhoneTopBar onHelp={() => setIsHelpOpen(true)} />
+            </div>
+          )}
           <ConnectionBanner />
-          {/* 자동 승인 켜짐: 폰은 위 막대 대신 본문 첫 줄 (시안 shell auto-on .shell-auto-ph). 누르면 설정 › 자동 승인 */}
-          {!isSlimChat && <AutoApproveBadge variant="phone" className="mx-4 mb-2 w-auto" />}
-          {/* 데모데이 진행 중 띠 (시안 shell demoday-live). 업무 모드에선 숨김 */}
-          {!isSlimChat && !isWorkMode && <DemoLiveBand className="mx-4" />}
-          {/* 묶음 화면 위쪽 탭 (PC와 같은 탭 줄) */}
-          {!isSplitChat && !isSlimChat && <NavTabs />}
+          <div className="phone-room-hide contents">
+            {/* 자동 승인 켜짐: 폰은 위 막대 대신 본문 첫 줄 (시안 shell auto-on .shell-auto-ph). 누르면 설정 › 자동 승인 */}
+            {!isSlimChat && <AutoApproveBadge variant="phone" className="mx-4 mb-2 w-auto" />}
+            {/* 데모데이 진행 중 띠 (시안 shell demoday-live). 업무 모드에선 숨김 */}
+            {!isSlimChat && !isWorkMode && <DemoLiveBand className="mx-4" />}
+            {/* 묶음 화면 위쪽 탭 (PC와 같은 탭 줄) */}
+            {!isSplitChat && !isSlimChat && <NavTabs />}
+          </div>
         </div>
         <PhoneTabBar ref={footRef} />
       </div>
@@ -294,7 +301,7 @@ function PhoneTabBar({ ref }: { ref: React.Ref<HTMLDivElement> }) {
         <span ref={thumbRef} aria-hidden className="mo-thumb gsel" />
         {tabs.map((v) => {
           const item = NAV_ITEMS.find((i) => i.view === v)!
-          return <Tab key={v} label={item.label} shortLabel={t(`shell.tab.${v}` as 'shell.tab.today')} glyph={TAB_GLYPH[v] ?? 'home'} isSelected={tabGroup(v) === tabGroup(view)} badge={groupBadge(groupOfView(NAV_GROUP_DEFS, v)!, badges, isWorkMode)} onClick={() => setView(v)} tour={`nav-${v}`} />
+          return <Tab key={v} label={item.label} shortLabel={t(`shell.tab.${v}` as 'shell.tab.today')} glyph={TAB_GLYPH[v] ?? 'home'} isSelected={tabGroup(v) === tabGroup(view)} badge={groupBadge(groupOfView(NAV_GROUP_DEFS, v)!, badges, isWorkMode)} onClick={() => (setView(v), v === 'chat' && isPhoneOneColumn() && openRoomsTab())} tour={`nav-${v}`} />
         })}
         <Tab label={t('shell.more')} shortLabel={t('shell.more')} glyph="more"isSelected={isMoreSelected} badge={moreBadge} onClick={() => setMoreOpen(true)} tour="nav-more" />
       </nav>

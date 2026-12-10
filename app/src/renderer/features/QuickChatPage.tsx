@@ -167,17 +167,21 @@ function QuickList({ current, className, isLoaded }: { current: Staff | undefine
             if (rows.length === 0) return null
             return (
               <div key={title}>
-                <h2 className="m-0 px-4 pt-3 pb-1 text-[13px] leading-5 font-bold max-md:text-base">{title}</h2>
+                {/* 폰은 단체방 목록 묶음 제목과 같은 크기·흐린 색 (12-11 목록 손질) */}
+                <h2 className="max-md:text-muted-foreground m-0 px-4 pt-3 pb-1 text-[13px] leading-5 font-bold max-md:text-sm max-md:leading-[18px]">{title}</h2>
                 <div className="border-line border-t">
                   {rows.map((s) => {
                     const st = stateOf(s)
                     const isSel = current?.id === s.id
                     return (
-                      <button key={s.id} type="button" aria-current={isSel ? 'true' : undefined} onClick={() => (openChatRoom(quickRoomId(s.id)), useChatView.setState({ isPhoneList: false }))} className={cn('flex min-h-16 w-full items-start gap-3 px-4 py-3 text-left', isSel ? 'bg-sel' : 'hover:bg-fill')}>
-                        <QuickIcon size={32} />
+                      <button key={s.id} type="button" aria-current={isSel ? 'true' : undefined} onClick={() => (openChatRoom(quickRoomId(s.id)), useChatView.setState({ isPhoneList: false }))} className={cn('flex min-h-16 w-full items-start gap-3 px-4 py-3 text-left', isSel ? 'md:bg-sel max-md:hover:bg-fill' : 'hover:bg-fill')}>
+                        {/* 폰은 단체방 줄과 같은 얼굴 28·위 2 */}
+                        <span className="flex shrink-0 max-md:pt-0.5">
+                          <QuickIcon size={32} className="max-md:size-7!" />
+                        </span>
                         <span className="flex min-w-0 flex-1 flex-col">
-                          <b className="line-clamp-2 text-sm leading-5 font-[650] [overflow-wrap:anywhere] max-md:text-base max-md:leading-6">{quickTitleOf(s)}</b>
-                          <span className="text-muted-foreground mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs leading-[18px] max-md:text-sm">
+                          <b className="line-clamp-2 text-sm leading-5 font-[650] [overflow-wrap:anywhere] max-md:text-base">{quickTitleOf(s)}</b>
+                          <span className="text-muted-foreground mt-1.5 max-md:mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs leading-[18px] max-md:text-sm">
                             {st !== 'open' && <QuickBadge state={st} />}
                             <span>{metaOf(s)}</span>
                           </span>

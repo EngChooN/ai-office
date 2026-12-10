@@ -34,6 +34,8 @@ interface OfficeState extends OfficeSnapshot {
   chat: ChatMessage[]
   /** 단체방에서 보고 있는 방 — null = 전체 방, 팀 id = 팀 방, 'lab:<랩 id>' = 랩 방, 'group:<id>' = 여러 팀·프로젝트 단체방 */
   chatRoom: string | null
+  /** openChatRoom을 부를 때마다 +1 — 같은 방을 다시 열어도 '대화' 화면이 목록 대신 그 방으로 간다 (chatView 구독) */
+  chatOpenSeq: number
   setChatRoom(room: string | null): void
   /** 단체방 화면으로 가서 그 방을 연다 (조직도 팀 카드 '팀 대화방', 랩 카드 '랩 대화방') */
   openChatRoom(room: string | null): void
@@ -166,8 +168,9 @@ export const useOffice = create<OfficeState>((set) => ({
   liveLogs: [],
   chat: [],
   chatRoom: null,
+  chatOpenSeq: 0,
   setChatRoom: (chatRoom) => set({ chatRoom }),
-  openChatRoom: (chatRoom) => set((s) => ({ chatRoom, view: shownView('chat', s.settings.isWorkMode) })),
+  openChatRoom: (chatRoom) => set((s) => ({ chatRoom, chatOpenSeq: s.chatOpenSeq + 1, view: shownView('chat', s.settings.isWorkMode) })),
   isChatGroupDialogOpen: false,
   setChatGroupDialogOpen: (isChatGroupDialogOpen) => set({ isChatGroupDialogOpen }),
   isQuickStartOpen: false,

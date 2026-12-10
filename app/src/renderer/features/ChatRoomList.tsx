@@ -133,16 +133,18 @@ export function ChatRoomList({ className, current, onPicked }: { className?: str
           }}
         />
       </div>
+      {/* 바로가기 아래 구분선 — 폰은 다른 줄 구분선처럼 왼쪽 16 들여 쓴다(PC는 끝까지) */}
+      <div aria-hidden className="bg-line h-px shrink-0 max-md:ml-4" />
       {/* 찾기 칸은 바로가기 아래 구분선 안쪽 — 걸러 내는 방 목록 바로 위에 둔다 */}
       {hasSearch && (
-        <div className="border-line shrink-0 border-t px-4 pt-3 pb-3">
+        <div className="shrink-0 px-4 pt-3 pb-3">
           <label className="glass-field flex h-8 items-center gap-2 rounded-full px-3 max-md:h-11 max-md:px-3.5">
             <SearchIcon className="text-muted-foreground size-4 shrink-0" />
             <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('talk.list.find')} aria-label={t('talk.list.find')} className="placeholder:text-muted-foreground min-w-0 flex-1 bg-transparent text-[13px] outline-none max-md:text-base" />
           </label>
         </div>
       )}
-      <div className={cn('min-h-0 flex-1 overflow-y-auto', !hasSearch && 'border-line border-t')} onKeyDown={roomArrowKeys}>
+      <div className="min-h-0 flex-1 overflow-y-auto max-md:pb-[var(--phone-foot,0px)]" onKeyDown={roomArrowKeys}>
         {!isLoaded &&
           [0, 1, 2].map((i) => (
             <div key={i} aria-hidden className="flex items-start gap-3 px-4 py-3">
@@ -170,7 +172,7 @@ export function ChatRoomList({ className, current, onPicked }: { className?: str
                     setPhoneList(false)
                     onPicked?.()
                   }}
-                  className={cn('flex min-h-16 w-full items-start gap-3 px-4 py-3 text-left', e.isActive ? 'bg-sel' : 'hover:bg-fill')}
+                  className={cn('flex min-h-16 w-full items-start gap-3 px-4 py-3 text-left', e.isActive ? 'md:bg-sel max-md:hover:bg-fill' : 'hover:bg-fill')}
                 >
                   <span className="flex shrink-0 pt-0.5">
                     {faces.length === 0 && <span className="bg-sel size-7 rounded-full" />}
@@ -200,7 +202,7 @@ export function ChatRoomList({ className, current, onPicked }: { className?: str
 function ShortcutRow({ kind, name, sub, pending = 0, isActive, onClick }: { kind: 'meeting'; name: string; sub: string; pending?: number; isActive: boolean; onClick: () => void }) {
   const label = [name, pending > 0 && t('chat.side.meetingPending', { count: pending })].filter(Boolean).join(' · ')
   return (
-    <button type="button" aria-label={label} aria-current={isActive ? 'page' : undefined} onClick={onClick} className={cn('flex min-h-[52px] w-full items-center gap-2.5 px-4 py-2 text-left max-md:min-h-16', isActive ? 'bg-sel' : 'hover:bg-fill')}>
+    <button type="button" aria-label={label} aria-current={isActive ? 'page' : undefined} onClick={onClick} className={cn('flex min-h-[52px] w-full items-center gap-2.5 px-4 py-2 text-left max-md:min-h-16', isActive ? 'md:bg-sel max-md:hover:bg-fill' : 'hover:bg-fill')}>
       <ShortcutIcon kind={kind} size={36} pending={pending} />
       <span className="flex min-w-0 flex-1 flex-col">
         <b className="truncate text-sm leading-5 font-[650] max-md:text-base">{name}</b>

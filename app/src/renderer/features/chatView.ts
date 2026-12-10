@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import { useOffice } from '@/store'
+import { getLayoutState } from '@/layout/layoutState'
 import { quickStaffIdOf } from '@shared/quickChat'
 import type { Attachment, ChatSendMode } from '@shared/types'
 
@@ -39,6 +40,12 @@ interface ChatViewState {
 
 let seq = 0
 
+/**
+ * 폰 틀에서 대화 화면이 한 칸(목록 또는 방)만 보이는지 — 폭 768 미만(ChatPage max-md:·index.css data-phone-room과 같은 선).
+ * 600~767은 틀이 '나란히 보기'여도 대화 화면은 한 칸이라 넣는다(12-11 폴더블 펼침에서 방 위에 '대화' 머리가 남았다). PC·원격은 늘 false(layoutState는 폰 틀만 채운다)
+ */
+export const isPhoneOneColumn = () => getLayoutState().isPhone && window.matchMedia('(max-width: 767px)').matches
+
 export const useChatView = create<ChatViewState>((set) => ({
   tab: quickStaffIdOf(useOffice.getState().chatRoom) ? 'quick' : 'rooms',
   isPhoneList: false,
@@ -50,18 +57,18 @@ export const useChatView = create<ChatViewState>((set) => ({
   removeFailed: (id) => set((s) => ({ failed: s.failed.filter((x) => x.id !== id) })),
 }))
 
-// 다른 화면(비서·알림·검색 결과)이 방을 열면 그 방 종류의 탭으로, 폰은 그 방 화면으로
+// 다른 화면(비서·알림·검색 결과)이 방을 열면 그 방 종류의 탭으로, 폰은 그 방 화면으로 — 목록을 보던 중 같은 방을 열어도(chatOpenSeq) 방으로
 useOffice.subscribe((s, prev) => {
-  if (s.chatRoom === prev.chatRoom) return
+  if (s.chatRoom === prev.chatRoom && s.chatOpenSeq === prev.chatOpenSeq) return
   const isQuick = Boolean(quickStaffIdOf(s.chatRoom))
   useChatView.setState({ tab: isQuick ? 'quick' : 'rooms', isPhoneList: false, ...(isQuick ? {} : { lastRoom: s.chatRoom }) })
 })
 
-/** 단체방 탭으로 — 마지막으로 본 단체방을 연다 */
+/** 단체방 탭으로 — PC·넓은 화면은 마지막으로 본 단체방을 열고, 폰 한 칸이면 방 목록(빠른 대화 칸과 같은 방식). 아래 탭 '대화'도 폰에선 이걸로 목록부터 */
 export function openRoomsTab() {
   const { lastRoom } = useChatView.getState()
   useOffice.getState().setChatRoom(lastRoom)
-  useChatView.setState({ tab: 'rooms', isPhoneList: false })
+  useChatView.setState({ tab: 'rooms', isPhoneList: isPhoneOneColumn() })
 }
 
 /** 빠른 대화 탭으로 (대화를 고르지 않은 목록 상태) — 방 값을 비운 뒤 탭을 다시 정한다(구독이 단체방 탭으로 돌리므로 순서 중요) */

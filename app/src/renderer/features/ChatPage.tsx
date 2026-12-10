@@ -219,7 +219,7 @@ function RoomChatPage() {
       )}
       <Pane label={name} className={cn('flex min-h-0 min-w-0 flex-1 flex-col max-md:rounded-none max-md:shadow-none', isPhoneList && 'max-md:hidden', phoneNav.dir === 'in' && 'mo-room-in')}>
         {/* 폰에서 방을 열면 아래 탭을 숨긴다 (PhoneShell — index.css .phone-shell:has([data-phone-room])) */}
-        {!isPhoneList && <span data-phone-room hidden />}
+        {isPhoneList ? <span data-phone-list hidden /> : <span data-phone-room hidden />}
         {/* 채팅방 상단 A안(90절): 막힌 띠 없이 뒤로 ○ · 방 이름 알약(이름 + 부제) · ⋯ 가 따로 떠 있고, 대화는 그 밑으로 흐려지며 지나간다.
             입력줄도 대화 위에 떠 있다 (12-06 7단계 B안). 머리 높이는 --head-h, 입력줄 높이는 --foot-h로 대화 목록이 비운다.
             폰은 섬 자리(--phone-head, PhoneShell)까지 대화가 올라가고 머리는 그 아래에 뜬다 — index.css '채팅방 A안' */}
