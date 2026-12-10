@@ -337,7 +337,7 @@ if (FAULT_KIND) {
   Object.assign(s7, { status: 'error', activity: '', fault })
   snapshot.tasks = snapshot.tasks.map((x) => (x.id === 'k3' ? { ...x, assigneeId: 's7', status: 'todo', failure: { at: now - 12 * min, reason: 'Codex가 종료됐습니다 (1073807364)' } } : x))
 }
-// ?errs=1: 오류 원문이 [자세히]로 접히는지 확인 (쉬운 말 다듬기 12-10) — k3 실패(엔진 원문) · k4 매뉴얼 2단계 실패 · 비서 확인/다듬기 카드 실패 · 깨진 매뉴얼 · 문서 d3 너무 큼(?doc=1과 함께)
+// ?errs=1: 오류 원문이 [자세히]로 접히는지 확인 (쉬운 말 다듬기 12-10) — k3 실패(엔진 원문) · k4 매뉴얼 2단계 실패 · 비서 확인/다듬기 카드 실패 · 깨진 매뉴얼 · 지식 불러오기 실패 · 문서 d3 너무 큼(?doc=1과 함께)
 const isErrs = params.get('errs') === '1'
 if (isErrs) {
   const raw = 'Error: spawn codex ENOENT (exit code 1073807364)'
@@ -1331,7 +1331,11 @@ const impl: Record<string, (...args: never[]) => unknown> = {
     return { records, hasMore: false, total: records.length }
   },
   deleteApprovalRule: async () => {},
-  knowledgeList: async () => (params.get('know') === '1' ? DEMO_KNOWLEDGE : []),
+  // ?errs=1: 지식 불러오기 실패 — 원문(SQLITE_BUSY)은 [자세히]로 접히고 쉬운 문장만 보인다
+  knowledgeList: async () => {
+    if (isErrs) throw new Error("Error invoking remote method 'knowledge:list': Error: SQLITE_BUSY: database is locked")
+    return params.get('know') === '1' ? DEMO_KNOWLEDGE : []
+  },
   saveKnowledge: async (input: KnowledgeInput) => ({ id: input.id ?? 'k1', kind: input.kind, title: input.title, body: input.body, tags: input.tags ?? [], staffId: null, staffName: '', docPath: input.docPath ?? null, createdAt: now, updatedAt: now }),
   deleteKnowledge: async () => {},
   galleryList: async () => DOC_GALLERY,
@@ -1394,7 +1398,10 @@ const port: Port = {
       const isCutting = msg.method === 'regenerateRemoteQr' || (msg.method === 'setRemoteEnabled' && msg.args[0] === false)
       if (isCutting && !msg.confirm) return fail(400, 'confirm_required', '이 휴대폰의 연결이 끊어져요. 확인한 뒤 다시 보내 주세요')
       // async 가짜 함수는 값이 나온 뒤 보낸다 (Promise를 그대로 JSON으로 만들면 {}가 된다)
-      return void Promise.resolve(impl[msg.method]?.(...(msg.args as never[]))).then(ok)
+      // 가짜 함수가 던지면(?errs=1 등) PC 서버처럼 실패로 답한다 — 안 그러면 화면이 '불러오는 중'에 멈춘다
+      return void Promise.resolve()
+        .then(() => impl[msg.method]?.(...(msg.args as never[])))
+        .then(ok, (e: unknown) => fail(500, 'internal', e instanceof Error ? e.message : String(e)))
     }
     if (msg.type === 'upload') return ok({ id: crypto.randomUUID(), name: msg.name, mime: msg.mime, size: Math.floor((msg.base64.length * 3) / 4) })
     // 예전 PC(1.4.5 전)는 결과물 받기 주소를 몰라 not_found로 답한다

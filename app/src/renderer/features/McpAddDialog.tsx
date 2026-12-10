@@ -14,6 +14,8 @@ import type { EquipmentMcp } from '@shared/types'
 import { WorkDialog } from './work/WorkDialog'
 import { Banner, FailBox } from './today/parts'
 import { CheckRow } from './knowhow/parts'
+import { ErrorDetail } from './ErrorDetail'
+import { friendlyError } from '@shared/ipcError'
 
 // 연결 서비스 직접 연결·고치기 (PC 전용, 시안 dlg-knowhow.js#tool-add 고급·#tool-edit·#tool-error): 연결 주소 / 프로그램 실행 / 설정 글 붙여넣기
 // 검사는 main(parseCustomMcp)이 하고, 거절 문구(mcp.err.*)를 실패 상자에 그대로 보여 준다. 추가해도 자동으로 켜지 않는다
@@ -177,7 +179,8 @@ export function McpAddDialog({
     >
       {error && (
         <FailBox title={t('v3know.tool.saveFail')}>
-          {error} {t('v3know.tool.notSaved')}
+          {friendlyError(error, t('common.errorTryAgain')).text} {t('v3know.tool.notSaved')}
+          <ErrorDetail raw={friendlyError(error, '').raw} />
         </FailBox>
       )}
       <div className="phone:text-base flex min-w-0 flex-col gap-3 text-sm">

@@ -14,6 +14,7 @@ import { ipcErrorText } from '@shared/ipcError'
 import { roleLabel } from '@shared/roleLabel'
 import { countsAsStaff } from '@shared/quickChat'
 import { Avatar } from './StaffCard'
+import { FriendlyError } from './ErrorDetail'
 import { Adv, FailBox } from './talkKit'
 
 /** 방에 들어올 사람 미리보기에 펼쳐 두는 수 */
@@ -203,7 +204,7 @@ function GroupForm({ onClose }: { onClose: () => void }) {
         <p className="text-muted-foreground m-0 text-xs max-md:text-sm">{t('talk.newRoom.rules')}</p>
         {error && (
           <FailBox title={t('talk.newRoom.fail')} actions={<Button size="sm" disabled={isSaving} onClick={() => void handleCreate()}><RotateCcwIcon />{t('talk.quick.retry')}</Button>}>
-            {error}
+            <FriendlyError error={error} fallback={t('talk.newRoom.failDesc')} />
           </FailBox>
         )}
       </div>

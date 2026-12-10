@@ -10,6 +10,7 @@ import { ipcErrorText } from '@shared/ipcError'
 import type { RemoteStatus } from '@shared/types'
 import { devicesOf, isConnectFailShown, seenAgo, type ConnectDevice } from '@shared/connectModel'
 import { RecentAccess, RemoteGuide, timeText, upnpText } from '../RemoteSection'
+import { FriendlyError } from '../ErrorDetail'
 import { canAddWorkspace, canOpenWindow, cleanWorkspaceName, nextFreeColor, WORKSPACE_MAX, type WorkspaceView } from '@shared/workspace'
 import { ColorPicker, WorkspaceWizard } from '../workspace/WorkspaceWizard'
 import { PairCodeDialog } from '../workspace/PairParts'
@@ -491,9 +492,9 @@ function PcRows({ devices, workspaces, now, onSlotsChanged, onPeersChanged }: { 
       })}
       {error && (
         <SetFoot>
-          <p role="alert" className="phone:text-base m-0 text-xs font-semibold text-(--err)">
-            {error}
-          </p>
+          <div role="alert" className="phone:text-base m-0 text-xs font-semibold text-(--err)">
+            <FriendlyError error={error} fallback={t('peer.error.failed')} />
+          </div>
         </SetFoot>
       )}
     </>

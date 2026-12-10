@@ -28,6 +28,7 @@ import { Adv, Banner, DetailFrame, DetailHint, DoneBox, DSec, EmptyCard, Face, F
 import { CheckRow, DeleteConfirm, errorText, KnowTabs, Pill } from './knowhow/parts'
 import { WorkDialog } from './work/WorkDialog'
 import { ErrorDetail } from './ErrorDetail'
+import { friendlyToastText } from '@shared/ipcError'
 import { openCapability } from './capability/capabilityStore'
 
 /** 이보다 많으면 찾기·거르기 줄을 목록 위에 보인다 (시안 #many의 검색·분류 줄 — 적을 땐 거를 일이 없어 숨김) */
@@ -154,7 +155,7 @@ export function ManualsPage() {
       await window.office.deleteManual(m.path)
       showToast({ kind: 'ok', title: t('v3know.manuals.toastDeleted'), desc: manualLabel(m) })
     } catch (e) {
-      showToast({ kind: 'err', title: t('v3know.manuals.deleteFail'), desc: errorText(e) })
+      showToast({ kind: 'err', title: t('v3know.manuals.deleteFail'), desc: friendlyToastText(e, '', 'ManualsPage.delete') || undefined })
     }
     void refresh()
   }

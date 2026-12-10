@@ -17,6 +17,7 @@ import { DEMO_COMMENT_MAX, plainSpeech, speechPageAt, wrapSpeech, type DemoReact
 import { useNow } from './status'
 import { PixelAvatarImg } from './StaffCard'
 import { t } from '@shared/i18n'
+import { friendlyToastText } from '@shared/ipcError'
 import { DuoIcon } from '@/components/duo-icon'
 
 const SLIDE_MS = 3_000
@@ -47,8 +48,6 @@ function slideAt(demo: DemoProgress, now: number) {
   const images = demo.slides.filter(isImageAttachment)
   return { images, index: Math.floor(Math.max(0, now - demo.startedAt) / SLIDE_MS) % Math.max(1, images.length) }
 }
-
-const errorText = (e: unknown) => (e instanceof Error ? e.message.replace(/^Error invoking remote method '[^']+': (\w*Error: )?/, '') : String(e))
 
 type Curtain = 'open' | 'closed'
 
@@ -394,7 +393,7 @@ function ReactionBar({ meeting, presenterId, onReacted }: { meeting: Meeting; pr
         setIsWriting(false)
       }
     } catch (e) {
-      setError(errorText(e))
+      setError(friendlyToastText(e, t('common.errorTryAgain'), 'DemoStage.react'))
     } finally {
       setIsBusy(false)
     }

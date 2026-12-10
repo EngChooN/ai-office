@@ -10,6 +10,7 @@ import { formatPairCode, type PairWindowView } from '@shared/peerProtocol'
 import { clockLeft } from '@shared/connectModel'
 import type { AccessEntry, RemoteQr, RemoteStatus } from '@shared/types'
 import { DuoIcon } from '@/components/duo-icon'
+import { FriendlyError } from './ErrorDetail'
 import { askConfirm } from './settingsKit'
 
 // 설정 › 휴대폰·PC 연결의 조각들: 공유기 직접 설정 안내 창(켜기 → 포트 → 공유기 → 주소 → QR), QR 판(QrPanel), 코드로 연결(PhoneCode), 알림 띠, 최근 접속 기록.
@@ -105,7 +106,11 @@ export function PhoneCode({ pairOpen, pairRotatedAt }: { pairOpen: RemoteStatus[
           {t('remote.phoneCode.show')}
         </Button>
       )}
-      {error && <p className="text-status-error">{error}</p>}
+      {error && (
+        <div className="text-status-error">
+          <FriendlyError error={error} />
+        </div>
+      )}
     </div>
   )
 }

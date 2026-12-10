@@ -14,9 +14,10 @@ import type { AiProvider, ApprovalMode, ModelChoice, Staff } from '@shared/types
 import { quickRoomId, quickStaffIdOf, sortQuickChats } from '@shared/quickChat'
 import { t } from '@shared/i18n'
 import { isShownWorking } from '@shared/delegation'
-import { ipcErrorText } from '@shared/ipcError'
+import { friendlyError } from '@shared/ipcError'
 import { useProviders } from './ProviderCards'
 import { CLAUDE_MODEL_ROWS, claudeModelName } from './modelOptions'
+import { ErrorDetail } from './ErrorDetail'
 import { Adv, FailBox, QuickIcon } from './talkKit'
 
 // 빠른 대화 공용: 목록·상태 계산, 시작 창(시안 dlg-team quick-start·quick-detail), 파일 고칠 때 토글(설정 화면도 씀).
@@ -150,7 +151,7 @@ function StartForm({ onClose }: { onClose: () => void }) {
   const [approval, setApproval] = useState<ApprovalMode>(defaultApproval)
   const [models, setModels] = useState<Record<AiProvider, ModelChoice>>({ claude: 'default', codex: 'default' })
   const [isStarting, setIsStarting] = useState(false)
-  const [error, setError] = useState('')
+  const [error, setError] = useState<{ text: string; raw: string } | null>(null)
   const model = models[provider]
   const isReady = (p: AiProvider) => status?.[p].state === 'ready'
   const other: AiProvider = provider === 'claude' ? 'codex' : 'claude'
@@ -158,7 +159,7 @@ function StartForm({ onClose }: { onClose: () => void }) {
   const modelList = provider === 'codex' ? ['default', ...(status?.codex.models ?? [])] : CLAUDE_MODEL_ROWS.map((r) => r.value as string)
   const start = async () => {
     setIsStarting(true)
-    setError('')
+    setError(null)
     try {
       await startQuick({ provider, cwd, approvalMode: approval, model, question, files: files.files })
       presetQuestion = ''
@@ -166,7 +167,7 @@ function StartForm({ onClose }: { onClose: () => void }) {
       onClose()
     } catch (e) {
       // 창 안 실패 상자로만 알린다 (다시 시도는 상자 안)
-      setError(ipcErrorText(e, t('quick.start.failed')))
+      setError(friendlyError(e, t('quick.start.failed')))
     } finally {
       setIsStarting(false)
     }
@@ -322,8 +323,9 @@ function StartForm({ onClose }: { onClose: () => void }) {
               </>
             }
           >
-            {error}
+            {error.text}
             {question.trim() && ` ${t('talk.quick.questionKept', { text: question.trim() })}`}
+            <ErrorDetail raw={error.raw} />
           </FailBox>
         )}
         {status && !isPickedReady && <p className="text-muted-foreground m-0 text-xs max-md:text-sm">{t('talk.quick.afterLogin')}</p>}

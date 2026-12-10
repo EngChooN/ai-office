@@ -22,6 +22,7 @@ import { doingOf } from '../chatRoomHooks'
 import { countsAsStaff } from '@shared/quickChat'
 import { fmtDate, t } from '@shared/i18n'
 import { limitReasonText } from '@shared/limitReason'
+import { friendlyToastText } from '@shared/ipcError'
 import { useNow } from '../status'
 import { DoneTaskDetail, itemView, KindBadge, PendingDetail, retryTask, RunningDetail, useDecidePhases, type ViewCtx } from './PendingDetail'
 import { keepsGoneItem } from './decidePhases'
@@ -557,7 +558,7 @@ function TryTask({ staff, title = t('today.try.title'), isExamplesHidden }: { st
       setText('')
       showToast({ title: t('today.try.sent', { name: target.name }), desc: body.split('\n')[0].slice(0, 80) })
     } catch (e) {
-      showToast({ kind: 'err', title: t('today.try.failed'), desc: e instanceof Error ? e.message.replace(/^Error invoking remote method '[^']+': (Error: )?/, '') : undefined })
+      showToast({ kind: 'err', title: t('today.try.failed'), desc: friendlyToastText(e, '', 'TodayPage.send') || undefined })
     } finally {
       setIsBusy(false)
     }

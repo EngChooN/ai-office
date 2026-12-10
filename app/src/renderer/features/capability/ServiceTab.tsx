@@ -13,7 +13,9 @@ import { cn } from '@/lib/utils'
 import { IS_REMOTE_SCREEN } from '@/shell'
 import { useOffice } from '@/store'
 import { t, tx } from '@shared/i18n'
+import { friendlyError } from '@shared/ipcError'
 import { countsAsStaff } from '@shared/quickChat'
+import { ErrorDetail } from '../ErrorDetail'
 import { askConfirm } from '../settingsKit'
 import { clockLabel } from '../work/parts'
 import { closeCapability } from './capabilityStore'
@@ -202,7 +204,7 @@ function ServiceDetail({ view, onBack, onList }: { view: ServiceView; onBack: ()
   const [readOnly, setReadOnly] = useState(view.readOnly)
   const [token, setToken] = useState('')
   const [isBusy, setIsBusy] = useState(false)
-  const [note, setNote] = useState<{ text: string; tone?: 'err' | 'ok' } | null>(null)
+  const [note, setNote] = useState<{ text: string; tone?: 'err' | 'ok'; raw?: string } | null>(null)
   const [loginUrl, setLoginUrl] = useState<string | null>(null)
   const [requires, setRequires] = useState<string[]>(view.def.requires ?? [])
   const needsToken = view.def.auth === 'token' && !view.tokenSaved
@@ -240,8 +242,8 @@ function ServiceDetail({ view, onBack, onList }: { view: ServiceView; onBack: ()
       onList(await window.office.serviceList())
     } catch (e) {
       // 보관함 오류 등은 백엔드가 쉬운 문장으로 보낸다
-      const msg = e instanceof Error ? e.message.replace(/^Error invoking remote method '[^']+': (Error: )?/, '') : ''
-      setNote({ text: msg || t('capa.svc.failed'), tone: 'err' })
+      const { text, raw } = friendlyError(e, t('capa.svc.failed'))
+      setNote({ text, tone: 'err', raw })
     } finally {
       setIsBusy(false)
     }
@@ -386,9 +388,12 @@ function ServiceDetail({ view, onBack, onList }: { view: ServiceView; onBack: ()
       )}
 
       {note && (
-        <p role={note.tone === 'err' ? 'alert' : 'status'} className={cn('m-0 text-sm font-semibold phone:text-base', note.tone === 'err' && 'text-(--err)', note.tone === 'ok' && 'text-(--ok)')}>
-          {note.text}
-        </p>
+        <>
+          <p role={note.tone === 'err' ? 'alert' : 'status'} className={cn('m-0 text-sm font-semibold phone:text-base', note.tone === 'err' && 'text-(--err)', note.tone === 'ok' && 'text-(--ok)')}>
+            {note.text}
+          </p>
+          <ErrorDetail raw={note.raw} />
+        </>
       )}
       {IS_REMOTE_SCREEN && <p className="text-muted-foreground m-0 text-sm phone:text-base">{t('capa.pcOnly')}</p>}
 

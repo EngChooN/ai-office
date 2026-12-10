@@ -14,6 +14,8 @@ import { cn } from '@/lib/utils'
 import { IS_REMOTE_SCREEN } from '@/shell'
 import { useOffice } from '@/store'
 import { t, tx } from '@shared/i18n'
+import { ipcErrorText } from '@shared/ipcError'
+import { FriendlyError } from '../ErrorDetail'
 import { askConfirm } from '../settingsKit'
 import { openCapability } from './capabilityStore'
 import { settleSkillLists, skillListStatus, type SkillListStatus } from './skillListState'
@@ -24,7 +26,7 @@ type SkillInfo = Prepared['skills'][number]
 type Imported = Awaited<ReturnType<typeof window.office.skillImported>>[number]
 type Builtin = Awaited<ReturnType<typeof window.office.skillBuiltinList>>[number]
 
-const errText = (e: unknown) => (e instanceof Error ? e.message.replace(/^Error invoking remote method '[^']+': (Error: )?/, '') : '') || t('capa.svc.failed')
+const errText = (e: unknown) => ipcErrorText(e, t('capa.svc.failed'))
 
 export function SkillImportTab() {
   const [review, setReview] = useState<{ prepared: Prepared; source: Source | { kind: 'builtin'; name: string } } | null>(null)
@@ -153,9 +155,9 @@ function FetchStep({ imported, builtins, isLoading, isFailed, onRetry, onPrepare
       )}
       {busy && <p className="text-muted-foreground m-0 text-sm phone:text-base">{t('capa.sk.checking')}</p>}
       {error && (
-        <p role="alert" className="m-0 text-sm font-semibold text-(--err) phone:text-base">
-          {error}
-        </p>
+        <div role="alert" className="m-0 text-sm font-semibold text-(--err) phone:text-base">
+          <FriendlyError error={error} fallback={t('capa.svc.failed')} />
+        </div>
       )}
 
       {builtins.length > 0 && (
@@ -357,9 +359,9 @@ function ReviewStep({ prepared, source, onBack, onDone }: { prepared: Prepared; 
       </div>
 
       {error && (
-        <p role="alert" className="m-0 text-sm font-semibold text-(--err) phone:text-base">
-          {error}
-        </p>
+        <div role="alert" className="m-0 text-sm font-semibold text-(--err) phone:text-base">
+          <FriendlyError error={error} fallback={t('capa.svc.failed')} />
+        </div>
       )}
       <div className="flex flex-wrap items-center gap-3 border-t border-(--line) pt-4">
         {reds.length > 0 ? (

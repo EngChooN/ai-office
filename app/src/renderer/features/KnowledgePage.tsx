@@ -33,6 +33,7 @@ import { ClampQuote, DetailFrame, DetailHint, DoneBox, DSec, EmptyCard, Face, Fa
 import { DeleteConfirm, errorText, KnowTabs, Pill, SavedState } from './knowhow/parts'
 import { DocCard, mergeTags, TagChips } from './knowhow/KnowledgeFields'
 import { ErrorDetail } from './ErrorDetail'
+import { friendlyToastText } from '@shared/ipcError'
 
 /** 한 번에 보이는 줄 수 · 더 보기 한 번에 늘어나는 수 */
 const PAGE = 20
@@ -78,7 +79,7 @@ function useKnowledge() {
     } catch (e) {
       setError(errorText(e))
       setState((s) => (s === 'ok' ? 'ok' : 'error'))
-      showToast({ kind: 'err', title: t('v3know.knowledge.loadFail'), desc: errorText(e) })
+      showToast({ kind: 'err', title: t('v3know.knowledge.loadFail'), desc: friendlyToastText(e, '', 'KnowledgePage.load') || undefined })
     }
   }, [])
   useEffect(() => {
@@ -192,7 +193,7 @@ export function KnowledgePage() {
       clearDraft(draftKeyOf(e.id))
       showToast({ kind: 'ok', title: t('v3know.knowledge.toastDeleted'), desc: e.title })
     } catch (err) {
-      showToast({ kind: 'err', title: t('v3know.knowledge.deleteFail'), desc: errorText(err) })
+      showToast({ kind: 'err', title: t('v3know.knowledge.deleteFail'), desc: friendlyToastText(err, '', 'KnowledgePage.delete') || undefined })
     }
     void refresh()
   }
@@ -446,7 +447,7 @@ function KnowledgeDetail({
   const lines = e.body.split('\n').filter((l) => l.trim()).length
   // 긴 글(ClampQuote가 접는 글)만 '원문 복사'를 머리 버튼 줄에 (시안 knowledge long: 고치기·원문 복사·지우기). 짧은 글은 복사 버튼 없음 (시안 기본 상세 버튼 줄은 고치기·매뉴얼에 넣기·지우기)
   const isLong = e.body.length > 160 || lines > 3
-  const openDoc = () => window.office.openKnowledgeDoc(e.id).catch((err) => showToast({ kind: 'err', title: t('v3know.knowledge.openDocFail'), desc: errorText(err) }))
+  const openDoc = () => window.office.openKnowledgeDoc(e.id).catch((err) => showToast({ kind: 'err', title: t('v3know.knowledge.openDocFail'), desc: friendlyToastText(err, '', 'KnowledgePage.openDoc') || undefined }))
   const isEdited = e.updatedAt - e.createdAt > 60_000
   const meta = `${dayLabel(e.updatedAt)} ${hhmm(e.updatedAt)}${isEdited ? ` · ${t('v3know.knowledge.edited')}` : ''}`
   return (

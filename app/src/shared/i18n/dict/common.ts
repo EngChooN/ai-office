@@ -25,4 +25,11 @@ export default {
     ja: '送れませんでした。書いた内容を戻したので、もう一度送ってください',
     zh: '发送失败。已把内容放回输入框，请再发送一次',
   },
+  // 오류가 프로그램 원문뿐일 때 먼저 보일 쉬운 문장 (원문은 [자세히] — features/ErrorDetail FriendlyError)
+  'common.errorTryAgain': {
+    ko: '문제가 생겨 하지 못했어요. 잠시 뒤 다시 해 주세요',
+    en: 'Something went wrong. Please try again in a moment',
+    ja: '問題が起きてできませんでした。少し待ってからもう一度お試しください',
+    zh: '出了点问题，没能完成。请稍后再试',
+  },
 } satisfies Record<string, Entry>

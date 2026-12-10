@@ -20,6 +20,7 @@ import { shortPath } from './status'
 import { Face, FailBox, ImpactTable, StatusBadge } from './today/parts'
 import { addToTeam, blockedReason, errorText, freeNameExamples, nextColor, sameNameTeam, TEAM_DESC_MAX, type OrgGroup } from './orgGroup'
 import { ErrorDetail } from './ErrorDetail'
+import { friendlyToastText } from '@shared/ipcError'
 
 type Kind = OrgGroup['kind']
 const STEPS: TKey[] = ['v3org.create.step.name', 'v3org.create.step.people', 'v3org.create.step.check']
@@ -81,7 +82,7 @@ export function OrgCreateDialog({ open = true, initialKind, onClose, onCreated, 
     setFail(f)
     if (f.kind === 'name') setIsNameOpen(true)
     const kindTitle = t(kind === 'team' ? 'v3org.create.failTeam' : 'v3org.create.failProject')
-    showToast({ kind: 'err', title: kindTitle, desc: f.kind === 'name' ? t('v3org.create.failToastName') : f.reason })
+    showToast({ kind: 'err', title: kindTitle, desc: f.kind === 'name' ? t('v3org.create.failToastName') : friendlyToastText(f.reason, '', 'OrgCreateDialog') || undefined })
   }
 
   const handleCreate = async () => {

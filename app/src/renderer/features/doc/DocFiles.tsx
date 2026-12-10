@@ -10,6 +10,7 @@ import { showToast } from '@/lib/toast'
 import { cn } from '@/lib/utils'
 import { IS_REMOTE_SCREEN } from '@/shell'
 import { t, tx } from '@shared/i18n'
+import { friendlyToastText } from '@shared/ipcError'
 import { docFailKey, DOC_LABEL_KEY, type DocArtifact, type DocKind } from '@shared/docKinds'
 import type { Attachment } from '@shared/types'
 import { WorkDialog } from '../work/WorkDialog'
@@ -57,7 +58,7 @@ async function downloadFile(f: DocFile) {
     const saved = await window.office.docSave(f.id)
     if (saved) showToast({ kind: 'ok', title: t('docUi.saved'), desc: saved })
   } catch (e) {
-    showToast({ kind: 'err', title: e instanceof Error ? e.message.replace(/^Error invoking remote method '[^']+': (Error: )?/, '') : t('docUi.openFail') })
+    showToast({ kind: 'err', title: friendlyToastText(e, t('docUi.openFail'), 'DocFiles.download') })
   }
 }
 

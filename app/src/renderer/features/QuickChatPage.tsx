@@ -14,12 +14,13 @@ import { useOffice } from '@/store'
 import { IS_REMOTE_SCREEN } from '@/shell'
 import type { AiProvider, ChatMessage, QuickChatStats, Staff } from '@shared/types'
 import { isLongAnswer, quickRoomId } from '@shared/quickChat'
-import { ipcErrorText } from '@shared/ipcError'
+import { friendlyError } from '@shared/ipcError'
 import { roomKey } from '@shared/chatUnread'
 import { fmtDate, t, type TKey } from '@shared/i18n'
 import { MessageList } from './ChatPage'
 import { usePendingSends } from './usePendingSends'
 import { engineName, openQuickStart, quickStateOf, quickTitleOf, startQuick, usageLevel, useQuickChats, type QuickState } from './QuickChat'
+import { ErrorDetail } from './ErrorDetail'
 import { useProviders } from './ProviderCards'
 import { useChatView } from './chatView'
 import { useNow } from './status'
@@ -231,11 +232,11 @@ function StartPanel() {
   const [text, setText] = useState('')
   const files = useDraftAttachments()
   const [isBusy, setIsBusy] = useState(false)
-  const [error, setError] = useState<{ engine: AiProvider; reason: string } | null>(null)
+  const [error, setError] = useState<{ engine: AiProvider; reason: string; raw: string } | null>(null)
   const { status } = useProviders(true)
   const examples = [t('talk.quick.ex1'), t('talk.quick.ex2'), t('talk.quick.ex3')]
-  const fail = (p: AiProvider, reason: string, question: string) => {
-    setError({ engine: p, reason })
+  const fail = (p: AiProvider, reason: string, question: string, raw = '') => {
+    setError({ engine: p, reason, raw })
     showToast({ kind: 'err', title: t('talk.quick.startFailToast'), desc: t('talk.quick.startFailToastDesc'), actions: [{ label: t('talk.quick.retry'), onClick: () => void start(question, p) }] })
   }
   const start = async (question = text, p = provider) => {
@@ -250,7 +251,8 @@ function StartPanel() {
       setText('')
       files.clear()
     } catch (e) {
-      fail(p, ipcErrorText(e, t('quick.start.failed')), question)
+      const { text: reason, raw } = friendlyError(e, t('quick.start.failed'))
+      fail(p, reason, question, raw)
     } finally {
       setIsBusy(false)
     }
@@ -287,6 +289,7 @@ function StartPanel() {
             }
           >
             {error.reason} {text.trim() && t('talk.quick.questionKept', { text: text.trim() })}
+            <ErrorDetail raw={error.raw} />
           </FailBox>
           <div>
             <div className="text-muted-foreground mb-1.5 text-xs font-semibold max-md:text-sm">{t('talk.quick.otherAi')}</div>

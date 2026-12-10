@@ -61,6 +61,7 @@ import { OrgCreateDialog, type PartialSave } from './OrgCreateDialog'
 import { OrgGroupDialog, type OrgDialogKind } from './OrgDialogs'
 import { addToTeam, errorText, groupId, groupLeadId, groupMembers, groupName, groupPending, groupRefDocs, groupStatus, groupText, groupWork, isEndedGroup, type OrgGroup } from './orgGroup'
 import { ErrorDetail } from './ErrorDetail'
+import { friendlyToastText } from '@shared/ipcError'
 
 type Tab = 'live' | 'ended'
 type Filter = 'all' | 'waiting' | 'noLead'
@@ -535,7 +536,7 @@ function GroupDetail({
       showToast({ kind: 'ok', title: t('v3org.toast.reopened', { name }) })
       onReopened(g.id)
     } catch (e) {
-      showToast({ kind: 'err', title: t('v3org.toast.reopenFailed'), desc: errorText(e) })
+      showToast({ kind: 'err', title: t('v3org.toast.reopenFailed'), desc: friendlyToastText(e, '', 'OrgPage.reopen') || undefined })
     }
   }
 
@@ -754,7 +755,7 @@ function GroupDetail({
                       try {
                         await window.office.stopRun(r.id)
                       } catch (e) {
-                        showToast({ kind: 'err', title: t('v3org.stopRun.failed'), desc: errorText(e) })
+                        showToast({ kind: 'err', title: t('v3org.stopRun.failed'), desc: friendlyToastText(e, '', 'OrgPage.stopRun') || undefined })
                       }
                     }}
                   />
@@ -826,7 +827,7 @@ function GroupDetail({
                   try {
                     await window.office.deleteTeam(group.team.id)
                   } catch (e) {
-                    showToast({ kind: 'err', title: t('v3org.deleteTeam.failed'), desc: errorText(e) })
+                    showToast({ kind: 'err', title: t('v3org.deleteTeam.failed'), desc: friendlyToastText(e, '', 'OrgPage.deleteTeam') || undefined })
                   }
                 }}
               />
@@ -876,7 +877,7 @@ function PendingRow({ it, ctx, isFirst }: { it: PendingItem; ctx: ViewCtx; isFir
       await window.office.updateTask(task.id, { status: 'done' })
       showToast({ kind: 'ok', title: t('pending.toast.reviewed'), desc: t('pending.toast.movedDone', { title: task.title }) })
     } catch (e) {
-      showToast({ kind: 'err', title: t('pending.fail.reviewTitle'), desc: errorText(e) })
+      showToast({ kind: 'err', title: t('pending.fail.reviewTitle'), desc: friendlyToastText(e, '', 'OrgPage.review') || undefined })
     } finally {
       setIsBusy(false)
     }

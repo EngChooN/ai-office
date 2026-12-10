@@ -16,6 +16,7 @@ import { isQuitTask, stripQuitNote } from '@shared/taskQuit'
 import { busyWorkOf } from '@shared/planHandoff'
 import { alwaysApproveConfirm, alwaysApproveOffer } from '@shared/approvalRules'
 import { maskSecrets } from '@shared/redact'
+import { friendlyToastText } from '@shared/ipcError'
 import { t, tr, trOr, tx, type TKey } from '@shared/i18n'
 import { IS_REMOTE_SCREEN } from '@/shell'
 import { QuestionBox, isChatWork, stopCardWork, stopStaffWork } from '../QuestionBox'
@@ -257,9 +258,6 @@ function SendFailBox({ title, failKind, name, device, isInputKept, onRetry }: { 
     </FailBox>
   )
 }
-
-/** 오류 문구 (IPC 머리 떼기) */
-const errText = (e: unknown) => (e instanceof Error ? e.message.replace(/^Error invoking remote method '[^']+': (Error: )?/, '') : '')
 
 // ── 상세 ──
 
@@ -1018,7 +1016,7 @@ function ReviewDetail(p: DetailProps & { task: Task }) {
       p.onReviewed?.(task)
     } catch (e) {
       setMode('idle')
-      showToast({ kind: 'err', title: t('pending.fail.reviewTitle'), desc: errText(e) || undefined, actions: [{ label: t('pending.retry'), onClick: () => void complete() }] })
+      showToast({ kind: 'err', title: t('pending.fail.reviewTitle'), desc: friendlyToastText(e, '', 'PendingDetail.complete') || undefined, actions: [{ label: t('pending.retry'), onClick: () => void complete() }] })
     }
   }
   const rework = async (text: string) => {
@@ -1027,7 +1025,7 @@ function ReviewDetail(p: DetailProps & { task: Task }) {
       showToast({ title: t('pending.toast.reworked'), desc: t('pending.toast.reworkedDesc', { name: v.who || t('pending.someone') }) })
       p.onBack()
     } catch (e) {
-      showToast({ kind: 'err', title: t('pending.fail.reworkTitle'), desc: errText(e) || undefined })
+      showToast({ kind: 'err', title: t('pending.fail.reworkTitle'), desc: friendlyToastText(e, '', 'PendingDetail.rework') || undefined })
     }
   }
   const actions =
@@ -1127,7 +1125,7 @@ export async function retryTask(task: Task) {
     await window.office.assignTask(task.id, task.assigneeId)
     showToast({ title: t('pending.toast.retried'), desc: task.title })
   } catch (e) {
-    showToast({ kind: 'err', title: t('pending.fail.retryTitle'), desc: errText(e) || task.title })
+    showToast({ kind: 'err', title: t('pending.fail.retryTitle'), desc: friendlyToastText(e, '', 'PendingDetail.retryTask') || task.title })
   }
 }
 

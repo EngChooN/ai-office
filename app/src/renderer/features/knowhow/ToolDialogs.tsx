@@ -17,7 +17,8 @@ import { t } from '@shared/i18n'
 import { McpAddDialog } from '../McpAddDialog'
 import { WorkDialog } from '../work/WorkDialog'
 import { Adv, Face, hhmm, StatusBadge } from '../today/parts'
-import { DeleteConfirm, errorText, TagPoints } from './parts'
+import { DeleteConfirm, TagPoints } from './parts'
+import { friendlyToastText } from '@shared/ipcError'
 
 /** 이 연결을 장비로 받은 직원 */
 export function useToolUsers() {
@@ -65,7 +66,7 @@ export function ToolDeleteDialog({ open = true, name, users, hint, onClose, onDe
       showToast({ kind: 'ok', title: t('v3know.tool.del.toast', { name }) })
       onDeleted(list)
     } catch (e) {
-      showToast({ kind: 'err', title: t('v3know.tool.del.fail', { name }), desc: errorText(e) })
+      showToast({ kind: 'err', title: t('v3know.tool.del.fail', { name }), desc: friendlyToastText(e, '', 'ToolDialogs.delete') || undefined })
     }
   }
   return (
