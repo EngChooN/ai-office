@@ -331,7 +331,7 @@ if (params.get('doc') === '1') {
 // ?fault=A~J: 오큐에이(s7)가 고장으로 멈춤 + 업무 k3를 맡았다 실패 (고장 도우미 화면 확인, 2.0 새 기능). 점검 결과는 아래 impl.faultCheck
 const FAULT_KIND = params.get('fault') as StaffFault['kind'] | null
 if (FAULT_KIND) {
-  const FAULT_ACTIONS: Record<string, StaffFault['actions']> = { A: ['relogin', 'later'], B: ['autoRetryAt', 'switchProvider'], C: ['check', 'restart'], D: ['restart', 'check', 'report'], E: ['install', 'check', 'report'], F: ['install'], G: ['releaseBrowserLock', 'later'], H: ['reloadWindow'], I: ['relogin', 'disconnect'], J: ['restart', 'check', 'report'] }
+  const FAULT_ACTIONS: Record<string, StaffFault['actions']> = { A: ['relogin', 'later'], B: ['autoRetryAt', 'switchProvider', 'later'], C: ['check', 'restart'], D: ['restart', 'check', 'report'], E: ['install', 'check', 'report'], F: ['install'], G: ['releaseBrowserLock', 'later'], H: ['reloadWindow'], I: ['relogin', 'disconnect'], J: ['restart', 'check', 'report'] }
   const s7 = staff.find((s) => s.id === 's7')!
   const fault: StaffFault = { kind: FAULT_KIND, code: 'preview', actions: FAULT_ACTIONS[FAULT_KIND] ?? [], params: FAULT_KIND === 'D' ? { exitCode: '1073807364' } : FAULT_KIND === 'I' ? { serviceId: 'notion' } : {}, lastLines: 'Error: process exited (code 1073807364)\n    at ChildProcess.<anonymous> (/Users/***/codex.js:213)', at: now - 12 * min, count: params.get('repeat') === '1' ? 3 : 1 }
   Object.assign(s7, { status: 'error', activity: '', fault })

@@ -36,6 +36,8 @@ test('결과에 코드 slug·버튼·값이 들어간다', () => {
   assert.deepEqual(r.actions, ['restart', 'check', 'report'])
   assert.equal(r.params.exitCode, '1073807364')
   assert.equal(classifyFault({ message: 'usage limit' }).actions.includes('autoRetryAt'), true)
+  // 사용 한도: 시각을 몰라 자동 다시 시작이 빠져도 [기다릴게요](later)는 남는다
+  assert.deepEqual(classifyFault({ message: 'usage limit' }).actions, ['autoRetryAt', 'switchProvider', 'later'])
 })
 
 test('이메일·키·토큰·사용자 폴더명이 가려진다', () => {

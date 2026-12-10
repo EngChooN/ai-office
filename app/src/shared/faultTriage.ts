@@ -25,7 +25,7 @@ export interface FaultResult {
 
 const KIND_INFO: Record<FaultKind, { code: string; actions: FaultAction[] }> = {
   A: { code: 'login-expired', actions: ['relogin', 'later'] },
-  B: { code: 'usage-limit', actions: ['autoRetryAt', 'switchProvider'] },
+  B: { code: 'usage-limit', actions: ['autoRetryAt', 'switchProvider', 'later'] },
   C: { code: 'network', actions: ['check', 'restart'] },
   D: { code: 'killed', actions: ['restart', 'check', 'report'] },
   E: { code: 'crash-loop', actions: ['install', 'check', 'report'] },

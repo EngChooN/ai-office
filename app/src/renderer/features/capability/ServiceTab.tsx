@@ -1,5 +1,5 @@
 // 능력 추가 ② 서비스 연결 (대표 결정: 처음부터 10곳 전부, 시안 f2a scene2). 카드 격자 → 카드를 고르면 같은 칸에서 자세히(할 수 있는 일·권한·쓸 직원·키) → 연결.
-// 구글 3종·슬랙·Figma는 설정·관리자 승인이 먼저라 '준비 방법 보기'로 필요한 것을 보여 준다(백엔드가 연결을 거절하면 같은 안내). 마이크로소프트 365는 준비 중.
+// 구글 3종·슬랙·Figma는 설정·관리자 승인이 먼저라 '준비 방법 보기'로 필요한 것만 보여 준다(연결 버튼 없음, 백엔드도 연결을 거절). 마이크로소프트 365는 준비 중.
 // 연결·끊기는 PC에서만(폰은 안내), 점검은 폰에서도. 로그인 정보는 이 컴퓨터에만 저장
 import { useEffect, useState } from 'react'
 import { ArrowLeftIcon, CheckIcon, ChevronRightIcon, ExternalLinkIcon, LoaderIcon } from 'lucide-react'
@@ -166,7 +166,7 @@ function ServiceCard({ view, onOpen, onList }: { view: ServiceView; onOpen: () =
       </p>
       {view.state === 'connected' && view.lastFault && <p className="m-0 text-[13px] font-semibold text-(--err) phone:text-[15px]">{faultText(view, view.lastFault)}</p>}
       {view.manualToolBlocked && <ManualBlockedNote view={view} />}
-      {view.gptExcludedStaff.length > 0 && <GptExcludedNote ids={view.gptExcludedStaff} />}
+      {view.gptExcludedStaff.length > 0 && <GptExcludedNote ids={view.gptExcludedStaff} hasEditButton={view.state === 'connected'} />}
       {note && <p className="m-0 text-[13px] font-semibold phone:text-[15px]">{note}</p>}
       <div className="mt-auto flex flex-wrap items-center gap-2">
         {view.state === 'connected' ? (
@@ -211,6 +211,8 @@ function ServiceDetail({ view, onBack, onList }: { view: ServiceView; onBack: ()
   const codexStaff = staff.filter((x) => x.provider === 'codex')
   const [removedNames, setRemovedNames] = useState('')
   const isSetupNeeded = view.def.status !== 'ready'
+  // 설정·승인이 먼저인 서비스는 백엔드가 연결을 거절한다 — 준비 안내만 보이고 쓸 직원·연결 버튼은 감춘다 (이미 연결된 것은 설정을 바꿀 수 있게 둔다)
+  const canConnect = !isSetupNeeded || isConnected
   const picked = scope === 'all' ? [] : scope
   const missing = scope !== 'all' && picked.length === 0 ? t('capa.svc.pickStaff') : needsToken && !token.trim() ? t('capa.svc.keyNeeded') : ''
 
@@ -323,11 +325,11 @@ function ServiceDetail({ view, onBack, onList }: { view: ServiceView; onBack: ()
               ))}
             </div>
           )}
-          {view.def.setupKey && <p className="m-0 text-sm leading-5 phone:text-base phone:leading-6">{tx(view.def.setupKey, '')}</p>}
+          {view.def.setupKey && <p className="m-0 text-sm leading-5 whitespace-pre-line phone:text-base phone:leading-6">{tx(view.def.setupKey, '')}</p>}
         </div>
       )}
 
-      {view.def.status !== 'unsupported-yet' && (
+      {canConnect && (
         <>
           <div className="flex flex-col gap-2">
             <span className={label}>{t('capa.svc.who')}</span>
@@ -390,31 +392,33 @@ function ServiceDetail({ view, onBack, onList }: { view: ServiceView; onBack: ()
       )}
       {IS_REMOTE_SCREEN && <p className="text-muted-foreground m-0 text-sm phone:text-base">{t('capa.pcOnly')}</p>}
 
-      <div className="flex flex-wrap items-center gap-2 border-t border-(--line) pt-4">
-        {isConnected && !IS_REMOTE_SCREEN && (
-          <Button variant="ghost" className="text-(--err)" onClick={() => void disconnect()}>
-            {t('capa.svc.disconnect')}
-          </Button>
-        )}
-        <span className="flex-1" />
-        {(isConnected || loginUrl) && (
-          <Button variant="secondary" className="text-primary" disabled={isBusy} onClick={() => void check()}>
-            {t('capa.svc.check')}
-          </Button>
-        )}
-        {loginUrl && (
-          <Button variant="secondary" className="text-primary" onClick={() => window.open(loginUrl)}>
-            <ExternalLinkIcon />
-            {t('capa.svc.openLogin')}
-          </Button>
-        )}
-        {view.def.status !== 'unsupported-yet' && !loginUrl && (
-          <Button disabled={isBusy || IS_REMOTE_SCREEN} aria-disabled={Boolean(missing)} className={cn(missing && 'opacity-50')} onClick={() => void connect()}>
-            {isBusy && <LoaderIcon className="animate-spin" />}
-            {isConnected ? t('capa.svc.save') : view.manualToolBlocked ? t('capa.svc.switchConnect') : isBroken(view) ? t('fault.btn.relogin') : view.def.auth === 'token' ? t('capa.svc.connect') : t('capa.svc.loginConnect')}
-          </Button>
-        )}
-      </div>
+      {canConnect && (
+        <div className="flex flex-wrap items-center gap-2 border-t border-(--line) pt-4">
+          {isConnected && !IS_REMOTE_SCREEN && (
+            <Button variant="ghost" className="text-(--err)" onClick={() => void disconnect()}>
+              {t('capa.svc.disconnect')}
+            </Button>
+          )}
+          <span className="flex-1" />
+          {(isConnected || loginUrl) && (
+            <Button variant="secondary" className="text-primary" disabled={isBusy} onClick={() => void check()}>
+              {t('capa.svc.check')}
+            </Button>
+          )}
+          {loginUrl && (
+            <Button variant="secondary" className="text-primary" onClick={() => window.open(loginUrl)}>
+              <ExternalLinkIcon />
+              {t('capa.svc.openLogin')}
+            </Button>
+          )}
+          {!loginUrl && (
+            <Button disabled={isBusy || IS_REMOTE_SCREEN} aria-disabled={Boolean(missing)} className={cn(missing && 'opacity-50')} onClick={() => void connect()}>
+              {isBusy && <LoaderIcon className="animate-spin" />}
+              {isConnected ? t('capa.svc.save') : view.manualToolBlocked ? t('capa.svc.switchConnect') : isBroken(view) ? t('fault.btn.relogin') : view.def.auth === 'token' ? t('capa.svc.connect') : t('capa.svc.loginConnect')}
+            </Button>
+          )}
+        </div>
+      )}
     </div>
   )
 }
@@ -428,10 +432,10 @@ function ToggleRow({ on, onToggle, text }: { on: boolean; onToggle: () => void; 
   )
 }
 
-/** 백엔드가 알려 준 '이 서비스를 못 받는 GPT 직원' 안내 (카드) */
-function GptExcludedNote({ ids }: { ids: string[] }) {
+/** 백엔드가 알려 준 '이 서비스를 못 받는 GPT 직원' 안내 (카드) — [설정 바꾸기]가 보이면 거기서 끄라고 알려 준다 */
+function GptExcludedNote({ ids, hasEditButton }: { ids: string[]; hasEditButton: boolean }) {
   const names = useOffice(useShallow((s) => ids.map((id) => s.staff.find((x) => x.id === id)?.name ?? id)))
-  return <p className="text-muted-foreground m-0 text-[13px] leading-5 phone:text-[15px] phone:leading-[22px]">{t('capa.svc.gptExcluded', { names: names.join(', ') })}</p>
+  return <p className="text-muted-foreground m-0 text-[13px] leading-5 phone:text-[15px] phone:leading-[22px]">{t(hasEditButton ? 'capa.svc.gptExcludedCard' : 'capa.svc.gptExcluded', { names: names.join(', ') })}</p>
 }
 
 /** 같은 이름 도구를 직접 추가해 둔 채 서비스 연결 기록이 없으면 그 도구는 막혀 있다 (백엔드 R5 manualToolBlocked) — 서비스 연결로 바꾸면 사라진다 */

@@ -57,7 +57,12 @@ export default {
   'service.ms365.cap1': { ko: '아웃룩 메일 읽기', en: 'Read Outlook mail', ja: 'Outlookメールを読む', zh: '读取 Outlook 邮件' },
   'service.ms365.cap2': { ko: '원드라이브 파일 찾기', en: 'Find OneDrive files', ja: 'OneDriveのファイルを探す', zh: '查找 OneDrive 文件' },
   'service.ms365.perm': { ko: '아직 연결할 수 없어요. 준비되면 권한을 안내해 드려요.', en: 'Not available yet. We will explain the permissions once it is ready.', ja: 'まだ連携できません。準備ができたら権限をご案内します。', zh: '暂时无法连接。准备好后会说明所需权限。' },
-  'service.setup.google': { ko: '구글 클라우드에서 해당 API를 켜고 AI 에이전트용 로그인 설정을 먼저 해야 해요. 개발자 도움이 필요할 수 있어요.', en: 'You first need to turn on the API in Google Cloud and set up an AI-agent sign-in. You may need a developer\'s help.', ja: '先にGoogle Cloudで該当APIを有効にし、AIエージェント用のログイン設定を行う必要があります。開発者の助けが必要な場合があります。', zh: '需要先在 Google Cloud 中开启对应 API，并设置 AI 代理登录。可能需要开发人员帮助。' },
+  'service.setup.google': {
+    ko: '구글 서비스는 바로 연결되지 않아서 먼저 준비가 필요해요.\n① 구글 클라우드(구글의 관리용 사이트)에서 이 서비스를 쓸 수 있게 켜요.\n② AI Office가 내 구글 계정으로 로그인해도 된다는 허락 설정을 만들어요.\n혼자 하기 어려우면 회사 IT 담당자에게 이 화면을 보여 주세요.',
+    en: "Google services can't be connected right away, so some preparation is needed first.\n① In Google Cloud (Google's admin site), turn this service on.\n② Create a permission setting that lets AI Office sign in with your Google account.\nIf this is hard to do yourself, show this screen to your company's IT person.",
+    ja: 'Googleのサービスはすぐには連携できないため、先に準備が必要です。\n① Google Cloud(Googleの管理用サイト)で、このサービスを使えるようにオンにします。\n② AI OfficeがあなたのGoogleアカウントでログインしてよいという許可の設定を作ります。\n自分で行うのが難しい場合は、会社のIT担当者にこの画面を見せてください。',
+    zh: 'Google 服务无法直接连接，需要先做一些准备。\n① 在 Google Cloud(Google 的管理网站)中开启此服务。\n② 创建允许 AI Office 用你的 Google 账号登录的授权设置。\n如果自己操作有困难，请把这个页面给公司的 IT 负责人看。',
+  },
   'service.setup.slack': { ko: 'Slack 관리자가 등록한 Slack 앱(클라이언트 ID·비밀값)과 관리자 승인이 필요해요.', en: 'A Slack app registered by a Slack admin (client ID and secret) and admin approval are required.', ja: 'Slack管理者が登録したSlackアプリ（クライアントID・シークレット）と管理者の承認が必要です。', zh: '需要 Slack 管理员注册的 Slack 应用（客户端 ID 和密钥）以及管理员批准。' },
   'service.setup.figma': { ko: 'Figma는 등록된 앱만 연결할 수 있어요. AI Office가 등록 대상인지 확인이 필요해요.', en: 'Figma only connects to registered apps. We still need to confirm AI Office is registered.', ja: 'Figmaは登録済みのアプリだけが接続できます。AI Officeが登録対象か確認が必要です。', zh: 'Figma 仅允许已注册的应用连接。需确认 AI Office 是否已注册。' },
   'service.setup.ms365': { ko: '관리자 승인이 필요하고, 연결 주소는 아직 확인하지 못했어요.', en: 'Admin approval is required, and the connection address is not confirmed yet.', ja: '管理者の承認が必要で、接続先アドレスはまだ確認できていません。', zh: '需要管理员批准，且尚未确认连接地址。' },

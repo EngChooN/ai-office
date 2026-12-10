@@ -34,6 +34,7 @@ export default {
   "fault.btn.switchProvider": { ko: "다른 직원 종류로 바꾸기", en: "Switch to another kind of staff", ja: "別の種類のスタッフに変更", zh: "换成其他类型的员工" },
   "fault.btn.autoRetryAt": { ko: "{time}에 자동으로 다시 시작", en: "Restart automatically at {time}", ja: "{time} に自動で再開", zh: "{time} 自动重新开始" },
   "fault.btn.later": { ko: "나중에", en: "Later", ja: "あとで", zh: "稍后" },
+  "fault.btn.wait": { ko: "기다릴게요", en: "I'll wait", ja: "待ちます", zh: "我等一等" },
 
   "fault.check.internet": { ko: "인터넷 연결", en: "Internet connection", ja: "インターネット接続", zh: "网络连接" },
   "fault.check.binary": { ko: "직원 프로그램 설치", en: "Staff program installed", ja: "スタッフのプログラムの有無", zh: "员工程序是否已安装" },

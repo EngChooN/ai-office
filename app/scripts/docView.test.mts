@@ -42,3 +42,13 @@ test('미리보기 문서: 스크립트를 막는 CSP, 받은 html은 본문에 
 test('문서 화면 글자 4개 언어', () => {
   for (const k of ['made', 'preview', 'open', 'download', 'openNote', 'phoneNote', 'saved', 'openFail', 'loading', 'fixRequest', 'fixButton']) assert.ok((DICT as Record<string, unknown>)[`docUi.${k}`], k)
 })
+
+test('미리보기 안내: 폰 문구는 [열기] 대신 [내려받기]를 가리킨다 (4개 언어)', () => {
+  const D = DICT as Record<string, Record<'ko' | 'en' | 'ja' | 'zh', string>>
+  for (const lang of ['ko', 'en', 'ja', 'zh'] as const) {
+    const phone = D['doc.noticePhone'][lang]
+    assert.ok(phone.includes(D['docUi.download'][lang]), `${lang} 내려받기`)
+    assert.ok(!phone.includes(D['docUi.open'][lang]), `${lang} 열기 없음`)
+    assert.ok(D['doc.notice'][lang].includes(D['docUi.open'][lang]), `${lang} PC는 열기`)
+  }
+})

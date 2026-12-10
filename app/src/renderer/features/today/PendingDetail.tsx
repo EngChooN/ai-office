@@ -16,7 +16,7 @@ import { isQuitTask, stripQuitNote } from '@shared/taskQuit'
 import { busyWorkOf } from '@shared/planHandoff'
 import { alwaysApproveConfirm, alwaysApproveOffer } from '@shared/approvalRules'
 import { maskSecrets } from '@shared/redact'
-import { t, tr, trOr, type TKey } from '@shared/i18n'
+import { t, tr, trOr, tx, type TKey } from '@shared/i18n'
 import { IS_REMOTE_SCREEN } from '@/shell'
 import { QuestionBox, isChatWork, stopCardWork, stopStaffWork } from '../QuestionBox'
 import { WaitReasonLine } from '../WaitReasonLine'
@@ -33,6 +33,7 @@ import { openResult } from '@/features/results/useResults'
 import { doingOf } from '../chatRoomHooks'
 import { ErrorDetail } from '../ErrorDetail'
 import { FaultCard } from '../fault/FaultCard'
+import { failedLineKey } from '../fault/faultView'
 import { DocFileList } from '../doc/DocFiles'
 import { docFilesOf } from '../doc/docView'
 
@@ -1114,7 +1115,7 @@ function FailedDetail(p: DetailProps & { task: Task }) {
         )
       }
     >
-      <TaskBody task={task} extra={failure ? [{ at: failure.at, text: t('pending.hist.failed', { reason: failure.reason }), tone: 'err' }] : []} />
+      <TaskBody task={task} extra={failure ? [{ at: failure.at, text: t('pending.hist.failed', { reason: tx(failedLineKey(v.staff?.fault), t('pending.fail.taskTitle')) }), tone: 'err', detail: failure.reason }] : []} />
     </DetailFrame>
   )
 }

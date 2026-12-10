@@ -108,7 +108,7 @@ export function FaultCard({ staff, variant, className }: { staff: Staff; variant
     }
   }
 
-  const label = (a: FaultAction) => (a === 'releaseBrowserLock' ? t('fault.btn.releaseBrowserLock', { name: holder?.name ?? '' }) : a === 'autoRetryAt' ? t('fault.btn.autoRetryAt', { time }) : a === 'install' && fault.kind === 'E' ? t('fault.btn.reinstall') : tx(`fault.btn.${a}`, a))
+  const label = (a: FaultAction) => (a === 'releaseBrowserLock' ? t('fault.btn.releaseBrowserLock', { name: holder?.name ?? '' }) : a === 'autoRetryAt' ? t('fault.btn.autoRetryAt', { time }) : a === 'install' && fault.kind === 'E' ? t('fault.btn.reinstall') : a === 'later' && fault.kind === 'B' ? t('fault.btn.wait') : tx(`fault.btn.${a}`, a))
   const isBand = variant === 'band'
   const small = 'text-[13px] leading-5 phone:text-[15px] phone:leading-[22px]'
 

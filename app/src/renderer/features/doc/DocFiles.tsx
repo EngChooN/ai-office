@@ -208,7 +208,7 @@ export function DocViewer() {
     >
       <p className="text-muted-foreground m-0 flex items-start gap-1.5 rounded-(--r-in) bg-(--fill) px-3 py-2 text-[13px] phone:text-[15px]">
         <InfoIcon className="mt-0.5 size-4 shrink-0" />
-        {t('doc.notice')}
+        {t(IS_REMOTE_SCREEN ? 'doc.noticePhone' : 'doc.notice')}
         {preview?.ok && preview.truncated && ` ${t('doc.truncated')}`}
       </p>
       {isFailed || (preview && !preview.ok) ? (

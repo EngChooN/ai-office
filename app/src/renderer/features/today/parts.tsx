@@ -14,6 +14,7 @@ import { durationParts } from '@shared/todayQueue'
 import { fmtDate, t } from '@shared/i18n'
 import { PhoneLayer } from '@/layout/PhoneLayer'
 import { Avatar } from '../StaffCard'
+import { ErrorDetail } from '../ErrorDetail'
 
 // ── 시간 글자 ──
 export const hhmm = (ts: number) => fmtDate(ts, { hour: '2-digit', minute: '2-digit', hour12: false })
@@ -345,6 +346,8 @@ export interface TimelineItem {
   text: string
   /** now 초록(끝남) · cur 파랑(지금) · err 빨강 · quit 회색(대표가 그만둔 기획) */
   tone?: 'now' | 'cur' | 'err' | 'quit'
+  /** 접어 둘 원문 (오류 원문 등) — 줄 아래 [자세히]를 눌러야 보인다 */
+  detail?: string
 }
 
 /** 처리 이력 (시안 .tl): 시각 + 글. now = 초록(끝난 지금), cur = 파랑(진행 중 지금), err = 빨강 */
@@ -354,7 +357,10 @@ export function Timeline({ items }: { items: TimelineItem[] }) {
       {items.map((it, i) => (
         <li key={i} className={cn('flex gap-2.5 py-1', it.tone === 'now' && 'text-(--ok) font-[650]', it.tone === 'cur' && 'text-primary font-[650]', it.tone === 'err' && 'text-(--err) font-[650]', it.tone === 'quit' && 'text-muted-foreground font-[650]')}>
           <time className="text-muted-foreground w-11 shrink-0 tabular-nums phone:w-14">{hhmm(it.at)}</time>
-          <span className="min-w-0 [overflow-wrap:anywhere]">{it.text}</span>
+          <span className="min-w-0 [overflow-wrap:anywhere]">
+            {it.text}
+            <ErrorDetail raw={it.detail} className="mt-0.5" />
+          </span>
         </li>
       ))}
     </ul>

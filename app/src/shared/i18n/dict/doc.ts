@@ -35,6 +35,13 @@ export default {
     ja: 'プレビューは簡易表示です。 正確なレイアウトは［開く］でご確認ください。',
     zh: '预览仅为简易显示。 请点击［打开］查看准确样式。',
   },
+  // 폰(원격 화면)엔 [열기]가 없다 — [내려받기] 뒤 문서 앱으로
+  'doc.noticePhone': {
+    ko: '미리보기는 간단히 보여 드려요. 정확한 모양은 [내려받기]한 뒤 문서 앱에서 확인하세요.',
+    en: 'This is a simple preview. Tap [Download] and open it in a document app to see the exact layout.',
+    ja: 'プレビューは簡易表示です。 正確なレイアウトは［ダウンロード］して文書アプリでご確認ください。',
+    zh: '预览仅为简易显示。 请点击［下载］后用文档应用查看准确样式。',
+  },
   'doc.truncated': {
     ko: '앞부분만 보여 드려요.',
     en: 'Showing only the beginning.',
