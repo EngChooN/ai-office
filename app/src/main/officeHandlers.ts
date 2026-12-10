@@ -1,5 +1,5 @@
 import { app, BrowserWindow, dialog, shell } from 'electron'
-import { writeFile } from 'node:fs/promises'
+import { copyFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { safeFileName } from '../shared/chatLogExport'
 import type { AutoApprovePlan } from '../shared/autoApprove'
@@ -100,7 +100,16 @@ export function createOfficeHandlers(office: Office, remoteApi: () => RemoteServ
     saveAttachments: (files: Parameters<typeof saveUploads>[0]) => saveUploads(files),
     openAttachment: async (id: string) => {
       const file = findById(id)
-      if (file) await shell.openPath(file)
+      if (!file) return
+      // PC에 열 앱이 없는 안드로이드 설치 파일(apk)은 저장 창으로 내려받는다
+      if (path.extname(file).toLowerCase() === '.apk') {
+        const win = BrowserWindow.getFocusedWindow()
+        const options = { defaultPath: path.join(app.getPath('downloads'), path.basename(file).slice(`${id}__`.length)) }
+        const r = win ? await dialog.showSaveDialog(win, options) : await dialog.showSaveDialog(options)
+        if (!r.canceled && r.filePath) await copyFile(file, r.filePath)
+        return
+      }
+      await shell.openPath(file)
     },
     openFoundFile: (id: string, how: 'open' | 'reveal') => openFound(office.snapshot(), String(id), how === 'reveal' ? 'reveal' : 'open'),
     openKnowledgeDoc: async (id: string) => {

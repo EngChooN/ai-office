@@ -22,6 +22,7 @@ const MIME_BY_EXT: Record<string, string> = {
   '.md': 'text/markdown',
   '.json': 'application/json',
   '.csv': 'text/csv',
+  '.apk': 'application/vnd.android.package-archive',
 }
 
 const dir = () => {

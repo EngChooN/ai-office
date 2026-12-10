@@ -1581,3 +1581,7 @@ nearestRecordDay(dateMs: number, direction?: 'before' | 'after'): Promise<number
 - **확인**: 미리보기 412·700·840 × 일반·게임으로 대화 탭 → 목록 / 방 고름 → 방(위 막대 없음) / 뒤로 → 목록 / 빠른 대화 ↔ 단체방 칸 → 각 목록 / 방 → 다른 탭 → 대화 탭 → 목록 / 목록에서 같은 방 `openChatRoom` → 방, 모두 기대대로(412·700). 전 사진은 HEAD worktree(5402). 사진 `feedback-1211/phone-chat-list/`(`summary.png`).
 - **남은 것 / 확인 못 함**: 빠른 대화 목록은 아직 카드 모양(단체방 목록은 화면 가득) — 판 모양 통일은 대표 확인 필요로 남김. 폰 뒤로 키(안드로이드)는 방 → 목록을 처리하지 않음(원래 그대로, 이번 범위 밖). 실제 기기 미확인.
 - **후속 — 빠른 대화 목록도 화면 가득**(12-11, 리더 ① 결정·대표 미확인, 767 이하만): `QuickList` 판 `max-md:mx-4 self-start`(카드) → `max-md:rounded-none shadow-none`, 화면 머리(header '빠른 대화'·파란 ＋ 원)는 폰에서 숨기고 목록 안에 단체방과 같은 `PaneHead` '대화 목록 n · ＋ 새 빠른 대화'(새 키 `talk.quick.listTitle`) + 설명 줄. 목록일 때 `data-phone-list` + 스크롤 `pb-[var(--phone-foot)]`. 원인 하나 더: 680 이상 두 칸 규칙(`@min-[680px]/quick`)이 폰 700에도 걸려 목록·대화가 왼쪽 294만 썼음 → `md:@min-[680px]/quick:`로 PC만. 확인: 412·700 × 일반·게임 × 대화 있음/0개, 700에서 대화 열면 폭 700. PC 840·1024·1400 전후 색 차이 최대 4(눈에 안 보이는 흐림 잡음). 사진 `feedback-1211/quick-list/summary.png`.
+
+## 93. 직원 파일 올리기 100MB · APK 허용 (2026-12-11, 업무 보드 '올리는거 100mb로 제한풀고 올려줘' 1/1단계, 리더 기획 → 정리드 구현)
+
+- report_file 한도 20MB → 100MB(`REPORT_FILE_MAX`), `.apk` 허용(진짜 zip + `AndroidManifest.xml`, 목록만 읽고 항목 수 한도 65534), mime `application/vnd.android.package-archive`. PC 방 카드에서 apk를 누르면 기본 앱 대신 저장 창(기본 다운로드 폴더) — `openAttachment`. 폰 내려받기(`/v2/files`)는 원래 크기 제한 없음. 대표 입력칸 첨부 20MB는 그대로. 메인 코드라 앱 재시작 필요. 확인 못 함: 실제 앱·폰에서 47MB 내려받기(안드로이드 `v2Bytes`가 통째로 메모리에 올리고 약 140초 시간 제한).

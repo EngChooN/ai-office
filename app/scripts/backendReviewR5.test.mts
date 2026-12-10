@@ -397,6 +397,24 @@ test('[R8-2차] CSV 뒤쪽(8KB 넘어)의 NUL·PDF 중간의 %PDF는 거절하�
   assert.match(await call({ path: w('ok-big.csv', Buffer.alloc(9000, 97)) }), /붙여 보고/)
 })
 
+test('[APK] apk: 진짜 zip이고 AndroidManifest.xml이 있으면 통과, 가짜·매니페스트 없는 zip은 거절, 100MB 넘으면 거절', async () => {
+  const { id, call } = await reportFileTool()
+  const w = (n: string, d: string | Buffer) => (fs.writeFileSync(path.join(root, n), d), path.join(root, n))
+  assert.match(await call({ path: w('app.apk', zipOf({ 'AndroidManifest.xml': 'x', 'classes.dex': 'dex' })) }), /붙여 보고/)
+  const f = [...office.snapshot().tasks].find((t) => t.assigneeId === id)!.resultFiles!.find((r) => r.name === 'app.apk')!
+  assert.equal(f.mime, 'application/vnd.android.package-archive')
+  assert.match(await call({ path: w('fake.apk', 'PK-not-a-zip') }), /내용이 확장자와 다릅니다/)
+  assert.match(await call({ path: w('nomanifest.apk', zipOf({ 'classes.dex': 'dex' })) }), /내용이 확장자와 다릅니다/)
+  const big = path.join(root, 'big.apk')
+  fs.writeFileSync(big, '')
+  fs.truncateSync(big, 100 * 1024 * 1024 + 1) // 빈 공간 파일 (디스크를 실제로 쓰지 않는다)
+  assert.match(await call({ path: big }), /100MB 이하/)
+  fs.truncateSync(big, 0)
+  const { attachmentsRoot } = await import('../src/main/attachments.ts')
+  const names = fs.readdirSync(attachmentsRoot())
+  for (const bad of ['fake.apk', 'nomanifest.apk', 'big.apk']) assert.ok(!names.some((n) => n.endsWith(`__${bad}`)), `${bad} 사본이 남지 않는다`)
+})
+
 test('[R8-2차] 맥: 대소문자만 다른 작업 폴더 경로도 안으로 인정하고, 밖은 여전히 막는다', async (t) => {
   if (process.platform !== 'darwin') return t.skip('맥 전용')
   const { realPathInside } = await import('../src/main/docPreview.ts')
