@@ -1149,13 +1149,20 @@ html[data-mode='dark'] .bg-primary.text-primary-foreground:not(:disabled, .bubbl
   box-shadow: inset 0 0 0 1px var(--line), var(--shadow-card);
 }
 /* 유리 입력칸 안 작은 단추('끝나면 보내기 ▾', 받는 직원이 일하는 중일 때만): PC는 칸 안에 도드라진 작은 유리, 폰은 칸과 한 몸(투명) */
+/* 대화방 진행 요약 띠(ChatRoomAside 떠 있는 판, .lgx-plate): 머리 판들과 같이 입력칸 진하기 (12-10 대표 결정 '③ 입력칸과 같게').
+   굴절 꺼짐은 --lg-bg·--lg-blur, 켜짐은 ⑧ 입력칸 값(아래). 상태 색 기운(--lg-tint)은 그대로 위에 얹는다 */
+:root:not([data-skin='game']) .lg-plate.lgx-plate {
+  background: linear-gradient(var(--lg-tint, transparent), var(--lg-tint, transparent)), var(--lg-bg);
+  -webkit-backdrop-filter: var(--lg-blur);
+  backdrop-filter: var(--lg-blur);
+}
 @media (min-width: 768px) {
   html:not([data-layout='phone']) .lg-chip { background: var(--lg-bg); box-shadow: var(--lg-edge); }
   html:not([data-layout='phone']) .lg-chip:hover { background: var(--lg-bg-hover); }
 }
 /* 투명도 줄이기·대비 높이기·흐림 미지원: 판은 불투명, 파란 유리는 단색 파랑 */
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
-  .lg-plate { background: linear-gradient(var(--lg-tint, transparent), var(--lg-tint, transparent)), var(--glass-solid); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  :is(.lg-plate, :root:not([data-skin='game']) .lg-plate.lgx-plate) { background: linear-gradient(var(--lg-tint, transparent), var(--lg-tint, transparent)), var(--glass-solid); -webkit-backdrop-filter: none; backdrop-filter: none; }
   .glass-send:not(:disabled), .glass-send:not(:disabled):hover { background: var(--primary-fill); -webkit-backdrop-filter: none; backdrop-filter: none; }
   .glass-send:disabled { background: var(--glass-solid); -webkit-backdrop-filter: none; backdrop-filter: none; }
 }
@@ -1167,7 +1174,7 @@ html[data-mode='dark'] .bg-primary.text-primary-foreground:not(:disabled, .bubbl
   .glass-send:not(:disabled) { box-shadow: inset 0 0 0 1.5px var(--text); }
 }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .lg-plate { background: linear-gradient(var(--lg-tint, transparent), var(--lg-tint, transparent)), var(--glass-solid); }
+  :is(.lg-plate, :root:not([data-skin='game']) .lg-plate.lgx-plate) { background: linear-gradient(var(--lg-tint, transparent), var(--lg-tint, transparent)), var(--glass-solid); }
   .glass-send:not(:disabled) { background: var(--primary-fill); }
   .glass-send:disabled { background: var(--glass-solid); }
 }
@@ -1447,7 +1454,7 @@ html[data-layout='phone']:not([data-skin='game']) .glass-panel[data-slot='dialog
 }
 /* 유리마다 덮개 진하기(--lgx-cop)를 고른 뒤 바탕·필터를 그 자리에서 계산한다(변수는 쓰는 요소에서 풀려야 해서 :root가 아니라 여기).
    종류별 값(--lgx-cop)·열림 표시(--lgx-bg-on)는 이 규칙이 정하지 않고 기본값(var(…, 대체))으로만 받는다 — 선택자 우선순위 다툼 없이 아래 한 줄 규칙들이 이긴다 */
-:root[data-refract='on']:not([data-skin='game']) :is(.phone-tabbar > .glass-lg, .glass.glass-btn, .lgx-field, .lgx-bare, [data-slot='dialog'][data-dlg-confirm]:not([data-tall])) {
+:root[data-refract='on']:not([data-skin='game']) :is(.phone-tabbar > .glass-lg, .glass.glass-btn, .lgx-field, .lgx-bare, .lg-plate.lgx-plate, [data-slot='dialog'][data-dlg-confirm]:not([data-tall])) {
   --lgx-bg: linear-gradient(160deg, rgba(var(--lgx-ov), min(1, calc(var(--lgx-cop, var(--lgx-op)) + .05))), rgba(var(--lgx-ov), var(--lgx-cop, var(--lgx-op))) 52%, rgba(var(--lgx-ov), min(1, calc(var(--lgx-cop, var(--lgx-op)) + .03))));
   --lgx-filter: var(--lg-rf,) var(--lgx-blur);
   --foreground: var(--lgx-ink);
@@ -1460,6 +1467,13 @@ html[data-layout='phone']:not([data-skin='game']) .glass-panel[data-slot='dialog
 /* 확인 창(바텀시트): 12-10 대표 결정 — 시안 C안 + 흐림 6px. 30%·1px는 밝음에서 뒤가 그림일 때 설명 글 3.2였다 → 40%·6px로 6.3 */
 :root[data-refract='on']:not([data-skin='game']) [data-slot='dialog'][data-dlg-confirm] { --lgx-cop: var(--lgx-sheet); --lgx-blur: blur(6px) saturate(1.4); }
 :root[data-refract='on']:not([data-skin='game']) .lgx-field { --lgx-cop: min(1, calc(var(--lgx-opt) + .2)); }
+/* 진행 요약 띠: 입력칸과 같은 진하기·흐림, 상태 색 기운은 위에 */
+:root[data-refract='on']:not([data-skin='game']) .lg-plate.lgx-plate {
+  --lgx-cop: min(1, calc(var(--lgx-opt) + .2));
+  background: linear-gradient(var(--lg-tint, transparent), var(--lg-tint, transparent)), var(--lgx-bg);
+  -webkit-backdrop-filter: var(--lgx-filter);
+  backdrop-filter: var(--lgx-filter);
+}
 :root[data-refract='on']:not([data-skin='game']) .lgx-bare:is(:hover, :active):not(:disabled) { --lgx-cop: min(1, calc(var(--lgx-op) + .15)); }
 /* ＋ 메뉴가 열린 동안은 지금처럼 밝은 알약 */
 :root[data-refract='on']:not([data-skin='game']) .lgx-bare[aria-expanded='true'] { --lgx-bg-on: var(--lg-on); --lgx-edge-on: var(--lg-on-edge); }
@@ -1497,8 +1511,7 @@ html[data-layout='phone']:not([data-skin='game']) .glass-panel[data-slot='dialog
   --lgs-r3: rgba(255,255,255,.6);
   --lgs-hair: rgba(0,0,0,.09);
   --lgs-sh: rgba(40,50,66,.13);
-  /* 제목 알약(시안 plate): 글이 많아 덜 비치게. 입력칸 안 꺼진 보내기(시안 faint) */
-  --lgs-plate: linear-gradient(160deg, rgba(255,255,255,.9), rgba(255,255,255,.76) 52%, rgba(255,255,255,.84));
+  /* 입력칸 안 꺼진 보내기(시안 faint) */
   --lgs-faint: rgba(118,118,128,.13);
 }
 [data-mode='dark'] {
@@ -1507,7 +1520,6 @@ html[data-layout='phone']:not([data-skin='game']) .glass-panel[data-slot='dialog
   --lgs-r3: rgba(255,255,255,.26);
   --lgs-hair: rgba(0,0,0,.45);
   --lgs-sh: rgba(0,0,0,.5);
-  --lgs-plate: linear-gradient(160deg, rgba(60,64,76,.8), rgba(40,43,52,.72) 52%, rgba(50,54,64,.76));
   --lgs-faint: rgba(190,197,215,.14);
 }
 /* 부품별 테두리 색 (시안 data-m=send·on·faint) */
@@ -1521,18 +1533,17 @@ html[data-layout='phone']:not([data-skin='game']) .glass-panel[data-slot='dialog
 .lgs.lg-on > svg { transition: rotate .2s var(--ease-out); }
 .lgs.lg-on[aria-expanded='true'] > svg { rotate: 45deg; }
 .lgs.lg-on:hover:not(:disabled) { filter: brightness(1.04); }
-/* 채팅방 상단 A안(90절): 제목 알약은 머리 버튼과 같은 유리 층에 바탕만 덜 비치게(시안 plate) */
-.glass.lgs-plate::before { background: var(--lgs-plate); -webkit-backdrop-filter: blur(12px) saturate(1.5); backdrop-filter: blur(12px) saturate(1.5); }
+/* 채팅방 상단 A안(90절): 제목 알약은 머리 버튼과 같은 유리 층. 바탕은 입력칸과 같은 진하기 — 굴절 꺼짐은 머리 버튼 바탕(--lg-bg) 그대로,
+   굴절 켜짐은 ⑧ 진하기(--lgx-cop, 바로 아래)만 입력칸과 같게 (12-10 대표 결정 '③ 입력칸과 같게'. 전엔 덜 비치는 --lgs-plate) */
 /* 떠 있는 머리 버튼이 메뉴를 열었거나(⋯) 칸을 열었으면(사진·파일) 밝은 알약 */
 .glass.glass-btn:is([aria-expanded='true'], [aria-pressed='true'])::before { background: var(--lg-on); }
 
-:root[data-refract='on']:not([data-skin='game']) .glass.lgs-plate::before { background: var(--lgs-plate); -webkit-backdrop-filter: var(--lg-rf,) blur(12px) saturate(1.5); backdrop-filter: var(--lg-rf,) blur(12px) saturate(1.5); }
+:root[data-refract='on']:not([data-skin='game']) .glass.glass-btn:is(.lgs-plate, .staff-plate) { --lgx-cop: min(1, calc(var(--lgx-opt) + .2)); }
+/* 판이 옅어져 뒤 대화와 겹쳐도 읽히게 부제도 굴절 유리 글자(⑧, --lgx-ink) */
+:root[data-refract='on']:not([data-skin='game']) .glass.lgs-plate .lgs-sub { color: var(--lgx-ink); }
 :root[data-refract='on']:not([data-skin='game']) .glass.glass-btn:is([aria-expanded='true'], [aria-pressed='true'])::before { background: var(--lg-on); }
-/* 직원 패널 머리 판(3안, 91절): 제목 알약과 같은 덜 비치는 바탕의 큰 판 — 판 모양('판' rxm 1.2·n 3)은 .glass.glass-btn으로 받는다.
-   게임 테마의 .lgs-plate 높이 54를 받지 않게 이름을 따로 둔다. 굴절 유리 글자 규칙(⑧, 회색 글자를 검정으로)은 판 안에서 원래 색으로 되돌린다 */
-.glass.staff-plate::before { background: var(--lgs-plate); -webkit-backdrop-filter: blur(12px) saturate(1.5); backdrop-filter: blur(12px) saturate(1.5); }
-:root[data-refract='on']:not([data-skin='game']) .glass.staff-plate::before { background: var(--lgs-plate); -webkit-backdrop-filter: var(--lg-rf,) blur(12px) saturate(1.5); backdrop-filter: var(--lg-rf,) blur(12px) saturate(1.5); }
-:root[data-refract='on']:not([data-skin='game']) .glass.glass-btn.staff-plate { --foreground: inherit; --muted-foreground: inherit; --text: inherit; --text-2: inherit; --dlg-btn2-text: inherit; }
+/* 직원 패널 머리 판(3안, 91절): 제목 알약과 같은 바탕(입력칸 진하기, 위 규칙)의 큰 판 — 판 모양('판' rxm 1.2·n 3)은 .glass.glass-btn으로 받는다.
+   게임 테마의 .lgs-plate 높이 54를 받지 않게 이름을 따로 둔다. 글자는 입력칸처럼 굴절 유리 글자 규칙(⑧)을 그대로 받는다 */
 /* 판 안 상태 줄(결재·보류·진행·고장): 줄마다 위 선, 띠 바탕 없이 판 위에 글자만 (시안 .band-in.rw) */
 [data-plate-rows] > * { border-top: 1px solid var(--border); }
 [data-plate-rows] [data-band] { background: transparent; padding: 8px 6px; }

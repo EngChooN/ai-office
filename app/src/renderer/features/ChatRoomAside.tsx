@@ -193,7 +193,7 @@ export function RoomSummaryLine({ room: info, isFloating }: { room: RoomInfo | u
         onClick={() => canOpen && setIsOpen(true)}
         className={cn(
           'flex w-full min-w-0 items-center gap-2.5 py-2 pr-3 pl-4 text-left max-md:min-h-[52px]',
-          isFloating ? cn('lg-plate rounded-2xl', !isCalm && '[--lg-tint:color-mix(in_srgb,var(--wait-bg)_80%,transparent)]') : cn('border-line border-b', isCalm ? 'bg-surface' : 'bg-wait-bg'),
+          isFloating ? cn('lg-plate lgx-plate rounded-2xl', !isCalm && '[--lg-tint:color-mix(in_srgb,var(--wait-bg)_35%,transparent)]') : cn('border-line border-b', isCalm ? 'bg-surface' : 'bg-wait-bg'),
         )}
       >
         {marks.length > 0 && (

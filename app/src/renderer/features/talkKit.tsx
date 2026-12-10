@@ -207,7 +207,7 @@ export function ShortcutIcon({ kind, size, pending = 0 }: { kind: 'meeting' | 'q
   )
 }
 
-/** 채팅방 A안 제목 알약(90절): 방 아이콘 + 이름(한 줄, 넘치면 …, 전체는 title) + 부제. 머리 버튼과 같은 유리 층에 덜 비치는 바탕(.lgs-plate).
+/** 채팅방 A안 제목 알약(90절): 방 아이콘 + 이름(한 줄, 넘치면 …, 전체는 title) + 부제. 머리 버튼과 같은 유리 층에 입력칸과 같은 진하기(.lgs-plate).
  *  단체방은 사람들 아이콘, 빠른 대화는 반짝이(icon) */
 export function RoomTitlePill({ name, subline, isLoaded, icon = <UsersIcon className="size-[17px]" />, className }: { name: string; subline: string; isLoaded: boolean; icon?: ReactNode; className?: string }) {
   return (

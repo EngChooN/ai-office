@@ -74,3 +74,12 @@ test('입력칸 자리표시(91절 후속): 칸이 좁으면 글자 중간에서
   assert.match(kit, /export function useFitPlaceholder\(/)
   assert.match(kit, /new ResizeObserver\(measure\)/)
 })
+
+test('상단 진하기 ③(12-10 대표 결정): 제목 알약·직원 패널 판·진행 띠는 입력칸과 같은 진하기, 판 안 글자는 굴절 유리 글자 규칙', () => {
+  const css = read('../index.css')
+  assert.match(css, /\.glass\.glass-btn:is\(\.lgs-plate, \.staff-plate\) \{ --lgx-cop: min\(1, calc\(var\(--lgx-opt\) \+ \.2\)\); \}/)
+  assert.match(css, /\.lgx-field \{ --lgx-cop: min\(1, calc\(var\(--lgx-opt\) \+ \.2\)\); \}/)
+  assert.match(css, /\.lg-plate\.lgx-plate \{\n  --lgx-cop: min\(1, calc\(var\(--lgx-opt\) \+ \.2\)\);/)
+  assert.doesNotMatch(css, /--lgs-plate:|staff-plate \{ --foreground: inherit/)
+  assert.match(read('ChatRoomAside.tsx'), /lg-plate lgx-plate rounded-2xl', !isCalm && '\[--lg-tint:color-mix\(in_srgb,var\(--wait-bg\)_35%,transparent\)\]'/)
+})
