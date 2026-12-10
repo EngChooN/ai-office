@@ -288,8 +288,9 @@ test('T9 부품을 안 쓰고 직접 만든 <button>·<input>이 늘지 않는�
     inputs += (s.match(/<input\b/g) ?? []).length
   }
   // 12-10 기준선. 부품(Button·Input)으로 바꿔 줄었으면 이 숫자도 낮춘다
-  assert.ok(buttons <= 315, `직접 쓴 <button>이 늘었습니다(315→${buttons}) — components/ui/button을 쓰세요`)
-  assert.ok(inputs <= 39, `직접 쓴 <input>이 늘었습니다(39→${inputs}) — components/ui/input을 쓰세요`)
+  // 315→326·39→41: 같은 날 새 기능 갈래(feature/v2-new-features)를 합치며 이 규칙 전에 만든 화면의 카드·스위치·펼치기 단추 11개, 체크 상자 2개가 들어옴
+  assert.ok(buttons <= 326, `직접 쓴 <button>이 늘었습니다(326→${buttons}) — components/ui/button을 쓰세요`)
+  assert.ok(inputs <= 41, `직접 쓴 <input>이 늘었습니다(41→${inputs}) — components/ui/input을 쓰세요`)
 })
 
 test('T10 게임 테마에서는 판 띠(.glass-band) 유리가 꺼진다 — 판 색 단색·흐림 없음', () => {
