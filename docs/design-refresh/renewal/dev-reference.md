@@ -1426,3 +1426,12 @@ nearestRecordDay(dateMs: number, direction?: 'before' | 'after'): Promise<number
   - T3 허용 목록을 파일별 개수 → 요소 하나당 항목(file + match + 사유)으로. 하나 고치고 같은 파일에 다른 평면을 넣어도 잡힌다.
   - 모달 '담당자·프로젝트 고르는 상자'는 유리 알약 그대로(대표 결정, master-list 표).
   - T4: `isVertical` 글자만 찾던 것을 켜진 속성(값 없음·`={true}`)만 통과로. `={false}`로 바꾸면 실패 확인.
+- **12-10 후속 2차(대표 지시 '유리 적용 2차' — 위 '남은 것' 8건)**:
+  - 새 규칙 `.glass-band`(`index.css` ④ 창 블록 끝, `@layer components`): 판 안에 붙는 머리·아래 줄 띠 = 놓인 판과 같은 색(`--panel-band` → `--panel-bg`) + 판 흐림(`--panel-blur`). 유리 판이면 유리, `panel-opaque`면 불투명, 판 변수가 없는 칸(Pane)은 판 색 .9 + 흐림 24. 투명도 줄이기·대비 높이기·흐림 미지원은 `--panel-solid` 단색. 모달 버튼 줄 띠(위 후속 1차)와 같은 생각을 판 밖 칸에도 쓰려고 이름을 붙임 — 칸마다 `bg-surface/90 backdrop-blur-xl`처럼 따로 적던 것을 없앰. 안 버튼은 쓰는 곳이 `LayerProvider value="plate"`.
+  - 적용 5곳: 직원 장비 탭 저장 줄(`EquipmentTab`, 불투명 카드색 → 띠 + 안 버튼 plate), 방 업무 머리 2곳(`RoomWorkDetail` DetailBack·`RoomWorkListView` RoomWorkHead), 정리 줄(`tidy` TidyBar, 안 버튼 plate), 대화 방 목록 머리(`ChatRoomRail`). **폰 시트 머리·정리 줄의 폰 불투명(85절, 옛 웹뷰 흐림 꺼짐)은 유지** — `phone:backdrop-blur-none`은 `.glass-band`의 `backdrop-filter`를 못 끄므로 `phone:backdrop-filter-none`으로 바꿈(`RoomWorkSheet` SHEET_HEAD·TidyBar).
+  - 장면 내보내기 판 2곳(녹화 판 `RecordPanel`·완료/실패 알림) → F2 폰 안내 줄과 같은 `glass-menu` + `shadow-(--shadow-win)`(인라인 그림자 뺌 — 메뉴 유리 가장자리를 덮었다), 안 버튼 plate. 완료 알림은 붙어 있지 않아(absolute) T3 대상은 아니지만 같은 판이라 함께.
+  - 닫기 ✕: 유리 판 위에 뜨는 것(모달 공통 `DialogContent`·방 업무 시트 `RoomWorkSheet`·도움말 서랍 `HelpMenu`)을 `.mat-plate` 동그라미로 — 판 위 버튼 줄과 같은 흐림 없는 질감. 투명 동그라미 2종·회색 평면 1종이 하나로. 크기는 그대로(모달 32·폰 40, 시트 40, 서랍 36·폰 48). 게임 테마는 `.mat-plate`가 꺼져 원래 모양. 패널 머리 ✕(직원 패널·꾸미기 서랍·미디어 판·빠른 대화·펫, `glass-field`)와 사진 보기 창(어두운 바탕 흰 반투명)·작은 줄 안 ✕는 놓인 곳이 달라 그대로.
+  - 미디어 판 탭(`RoomMedia`): 직접 만든 평면 알약 → `Segmented role="tablist" block size="sm"`(같은 자리 '이 방의 업무' 탭과 같은 유리 막대 + 고른 칸 `lg-on`). 직접 쓴 `<button>` 하나 줄어 T9 상한 316 → 315.
+  - 상점 '물건 찾기' 칸(`ShopPage`): 이미 머리 버튼 줄(FloatLayer) 안이라 칸은 흐림 유리였고, 아이콘에 `z-10`이 없어 흐림 밑에 깔림 → C1 7곳과 같게 `z-10`.
+  - 허용 목록 12 → 6곳(고친 6요소 뺌). 남은 6곳은 사유가 '유리 대상 아님'(힌트 말풍선·'아래로 더 있어요' 단서 3곳·업데이트 소식 옆 칸·개발용 미리보기).
+  - 확인: 타입 검사 통과, 자동 검사 2,392건 실패 0(건너뜀 1), glassLayer 9건 통과. 미리보기 빌드(`/tmp/glass86c-preview`, 5331)에서 `.glass-band`·`phone:backdrop-filter-none` CSS 생성 확인, 미디어 판 탭(밝음·어둠)·새 단체방 창 ✕·도움말 서랍 ✕(어둠) 촬영(`/tmp/glass86/shots/86b-*`·`86c-*`). 상점 찾기 칸은 미리보기(원격 화면 모드)에서 숨는 칸이라 화면 확인 못 함, 직원 장비 저장 줄·정리 줄·장면 내보내기 판도 이번엔 화면으로 안 봄 — 오큐에이 확인 몫.

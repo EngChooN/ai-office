@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState } from 'react'
 import { ChevronLeftIcon, FileCode2Icon, FileTextIcon, MessageSquareIcon, XIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { Segmented } from '@/components/ui/segmented'
 import { ArtifactViewer } from '@/components/artifact-viewer'
 import { openImageViewer, type ViewerItem, type ViewerList } from '@/components/image-viewer'
 import { useLoadOlderOnTop } from '@/components/useLoadOlderOnTop'
@@ -52,9 +53,9 @@ export function RoomMediaPanel({ media, roomName, older, onGoto, onClose, classN
   // 이 방은 최근 대화만 불러와 있다 — 최신이 위라 바닥 가까이 내리면 더 오래된 대화를 저절로 불러오고, 그 안의 사진·결과물이 여기 모인다
   const scrollRef = useRef<HTMLDivElement>(null)
   const olderLoad = useLoadOlderOnTop(scrollRef, { hasMore: older.count > 0, load: older.loadMore, edge: 'bottom', contentKey: photos.length + results.length })
-  const tabs: { id: Tab; label: string }[] = [
-    { id: 'photos', label: `${t('media.photos')} ${photos.length}` },
-    { id: 'results', label: `${t('media.results')} ${results.length}` },
+  const tabs: { value: Tab; label: string }[] = [
+    { value: 'photos', label: `${t('media.photos')} ${photos.length}` },
+    { value: 'results', label: `${t('media.results')} ${results.length}` },
   ]
   return (
     <Pane as="aside" label={t('media.button')} className={cn('flex min-h-0 flex-col', className)}>
@@ -71,12 +72,9 @@ export function RoomMediaPanel({ media, roomName, older, onGoto, onClose, classN
           <XIcon className="size-4" />
         </Button>
       </div>
-      <div role="tablist" aria-label={t('media.button')} className="flex shrink-0 gap-1.5 px-4 pb-3 max-md:px-4">
-        {tabs.map((x) => (
-          <button key={x.id} type="button" role="tab" aria-selected={tab === x.id} onClick={() => setTab(x.id)} className={cn('min-h-9 rounded-full px-3 text-[13px] font-semibold max-md:min-h-11 max-md:px-4 max-md:text-[15px]', tab === x.id ? 'bg-sel text-primary-press' : 'bg-fill text-muted-foreground hover:bg-fill-hover')}>
-            {x.label}
-          </button>
-        ))}
+      {/* 탭: 같은 자리(방 오른쪽 칸) '이 방의 업무' 탭과 같은 유리 막대 + 고른 칸 밝은 유리 (86절 후속 — 평면 알약이던 것) */}
+      <div className="shrink-0 px-4 pb-3">
+        <Segmented<Tab> role="tablist" block size="sm" aria-label={t('media.button')} value={tab} onValueChange={setTab} options={tabs} />
       </div>
       <div ref={scrollRef} onScroll={olderLoad.maybeLoadOlder} className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 pb-4">
         {tab === 'photos' && (

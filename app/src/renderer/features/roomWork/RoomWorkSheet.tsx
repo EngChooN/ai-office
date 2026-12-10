@@ -16,7 +16,7 @@ import { TidyHead } from './tidy'
 // 폰 시트 머리(목록 머리·상세 '‹ 이 방의 업무'): 시트 위 여백 18px(손잡이 자리)까지 머리가 덮고, 스크롤해도 시트 맨 위에 붙는다.
 // 바탕은 불투명 — 가상 폰의 옛 웹뷰(크롬 113)는 흐림이 꺼져 목록 글자가 비쳤고, 여백 틈으로 목록이 지나가며 손잡이도 같이 밀려 사라졌다(12-10 폰 피드백 5번).
 // 그래서 손잡이 막대도 머리가 직접 그린다(창 손잡이와 같은 자리 — dialog.tsx [data-grabber])
-const SHEET_HEAD = 'phone:-top-[18px] phone:-mt-[18px] phone:bg-surface phone:backdrop-blur-none phone:before:absolute phone:before:top-2 phone:before:left-1/2 phone:before:h-[5px] phone:before:w-9 phone:before:-translate-x-1/2 phone:before:rounded-[3px] phone:before:bg-(--grabber)'
+const SHEET_HEAD = 'phone:-top-[18px] phone:-mt-[18px] phone:bg-surface phone:backdrop-filter-none phone:before:absolute phone:before:top-2 phone:before:left-1/2 phone:before:h-[5px] phone:before:w-9 phone:before:-translate-x-1/2 phone:before:rounded-[3px] phone:before:bg-(--grabber)'
 
 /**
  * 목록 ↔ 상세 한 칸 (옆 칸·시트 공용 상태): 보던 업무가 없어지면 목록으로.
@@ -100,7 +100,7 @@ export function RoomWorkSheet({ room, open, onClose, people, staffCount }: { roo
               title={<DialogTitle className="text-[22px] leading-7 font-bold max-md:text-[22px]">{t('talk.work.title')}</DialogTitle>}
               end={
                 // 폰 시트는 끌어 내려 닫으니 ✕를 숨긴다 (12-10 폰 피드백 4번)
-                <DialogClose className="text-primary hover:bg-fill phone:hidden flex size-10 shrink-0 items-center justify-center rounded-full">
+                <DialogClose className="mat-plate text-primary hover:bg-fill phone:hidden flex size-10 shrink-0 items-center justify-center rounded-full">
                   <XIcon className="size-5" />
                   <span className="sr-only">{t('common.close')}</span>
                 </DialogClose>

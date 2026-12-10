@@ -158,10 +158,10 @@ function PausedNote({ work, isLocked, press, busy, onQuit }: { work: RoomWork; i
   )
 }
 
-/** 상세 위 '‹ 이 방의 업무' (시안 .dbar) — 판 위에 붙어 있다 */
+/** 상세 위 '‹ 이 방의 업무' (시안 .dbar) — 판 위에 붙어 있다. 바탕은 놓인 판 색 + 판 흐림 띠(.glass-band, 86절 후속) */
 export function DetailBack({ onBack, className }: { onBack: () => void; className?: string }) {
   return (
-    <div className={cn('bg-surface/90 sticky top-0 z-[3] flex items-center px-2.5 pt-3 pb-1.5 backdrop-blur-xl', className)}>
+    <div className={cn('glass-band sticky top-0 z-[3] flex items-center px-2.5 pt-3 pb-1.5', className)}>
       <button type="button" onClick={onBack} aria-label={t('rh.aside.backLabel')} className="text-primary hover:bg-fill flex h-9 items-center gap-0.5 rounded-full pr-3 pl-1.5 text-[15px] font-semibold max-md:h-11 max-md:text-[17px]">
         <ChevronLeftIcon aria-hidden className="size-5" />
         {t('talk.work.title')}

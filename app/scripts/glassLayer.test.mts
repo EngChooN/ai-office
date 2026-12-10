@@ -288,6 +288,6 @@ test('T9 부품을 안 쓰고 직접 만든 <button>·<input>이 늘지 않는�
     inputs += (s.match(/<input\b/g) ?? []).length
   }
   // 12-10 기준선. 부품(Button·Input)으로 바꿔 줄었으면 이 숫자도 낮춘다
-  assert.ok(buttons <= 316, `직접 쓴 <button>이 늘었습니다(316→${buttons}) — components/ui/button을 쓰세요`)
+  assert.ok(buttons <= 315, `직접 쓴 <button>이 늘었습니다(315→${buttons}) — components/ui/button을 쓰세요`)
   assert.ok(inputs <= 39, `직접 쓴 <input>이 늘었습니다(39→${inputs}) — components/ui/input을 쓰세요`)
 })

@@ -143,8 +143,8 @@ function HelpDrawerBody({ state, onClose, onFeedback }: { state: 'open' | 'close
         <div aria-hidden className="phone:block absolute top-2 left-1/2 hidden h-[5px] w-9 -translate-x-1/2 rounded-[3px] bg-(--grabber)" />
         <div className="flex items-center justify-between gap-2 pl-2.5">
           <h2 className="m-0 text-lg leading-[26px] font-semibold">{t('helpMenu.open')}</h2>
-          {/* 평면 ghost(눌리는 영역이 보이는 연한 판) — 유리 동그라미(glass-field)는 끌기 띠와 겹쳐 안 눌리는 것처럼 보였다 */}
-          <Button size="icon" variant="ghost" onClick={onClose} aria-label={t('helpMenu.close')} className="size-9 phone:size-12 rounded-full bg-(--fill) hover:bg-(--fill-hover)">
+          {/* 눌리는 영역이 보이는 채운 동그라미 — 유리 동그라미(glass-field)는 끌기 띠와 겹쳐 안 눌리는 것처럼 보였다. 모달 ✕와 같은 판 위 질감(.mat-plate, 86절 후속) */}
+          <Button size="icon" variant="ghost" onClick={onClose} aria-label={t('helpMenu.close')} className="mat-plate text-primary size-9 phone:size-12 rounded-full bg-(--fill) hover:bg-(--fill-hover)">
             <XIcon className="size-5" />
           </Button>
         </div>

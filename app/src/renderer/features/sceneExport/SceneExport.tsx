@@ -6,6 +6,7 @@ import { createPortal } from 'react-dom'
 import { AlertTriangleIcon, CameraIcon, CheckCircle2Icon, PauseIcon, XIcon } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { LayerProvider } from '@/components/ui/layer'
 import { cn } from '@/lib/utils'
 import { GIF_SECONDS } from '@shared/sceneExport'
 import { t } from '@shared/i18n'
@@ -132,8 +133,8 @@ function RecordPanel() {
     <div
       role="status"
       aria-label={t('v3demo.rec.label')}
-      className="phone:left-4 phone:right-4 phone:bottom-[110px] phone:w-auto phone:text-base fixed right-6 bottom-6 z-[60] flex w-[380px] max-w-[calc(100vw-32px)] flex-col gap-2 rounded-(--r-card) bg-(--surface) p-3 text-sm leading-5 text-foreground"
-      style={{ boxShadow: 'var(--shadow-win)' }}
+      // 떠 있는 알림 판은 폰 안내 줄(F2)과 같은 메뉴 유리, 안 버튼은 plate (86절 후속)
+      className="glass-menu phone:left-4 phone:right-4 phone:bottom-[110px] phone:w-auto phone:text-base fixed right-6 bottom-6 z-[60] flex w-[380px] max-w-[calc(100vw-32px)] flex-col gap-2 rounded-(--r-card) p-3 text-sm leading-5 text-foreground shadow-(--shadow-win)"
     >
       <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
         {isRecording ? (
@@ -154,12 +155,14 @@ function RecordPanel() {
       </p>
       {isRecording && (
         <div className="flex justify-end gap-2">
-          <Button size="sm" variant="ghost" onClick={cancelGif}>
-            {t('v3demo.rec.cancel')}
-          </Button>
-          <Button size="sm" onClick={stopGif}>
-            <PauseIcon /> {t('v3demo.rec.stopSave')}
-          </Button>
+          <LayerProvider value="plate">
+            <Button size="sm" variant="ghost" onClick={cancelGif}>
+              {t('v3demo.rec.cancel')}
+            </Button>
+            <Button size="sm" onClick={stopGif}>
+              <PauseIcon /> {t('v3demo.rec.stopSave')}
+            </Button>
+          </LayerProvider>
         </div>
       )}
     </div>
@@ -210,9 +213,10 @@ export function SceneExportNotice() {
       onMouseEnter={() => setIsHover(true)}
       onMouseLeave={() => setIsHover(false)}
       // 실패는 빨간 ! 아이콘과 빨간 제목(12-06 6단계: 왼쪽 빨간 줄 없앰) — '저장하지 못했어요' + 이유 + [다른 폴더 고르기]
-      className="phone:text-base absolute bottom-14 left-1/2 z-20 flex w-[min(500px,calc(100%-24px))] -translate-x-1/2 flex-wrap items-center gap-x-3 gap-y-2 rounded-(--r-card) bg-(--surface) px-4 py-3 text-sm leading-5 text-foreground"
-      style={{ boxShadow: 'var(--shadow-win)' }}
+      // 녹화 판과 같은 메뉴 유리, 안 버튼은 plate (86절 후속)
+      className="glass-menu phone:text-base absolute bottom-14 left-1/2 z-20 flex w-[min(500px,calc(100%-24px))] -translate-x-1/2 flex-wrap items-center gap-x-3 gap-y-2 rounded-(--r-card) px-4 py-3 text-sm leading-5 text-foreground shadow-(--shadow-win)"
     >
+      <LayerProvider value="plate">
       {isOk && notice.size === 'ok' ? <CheckCircle2Icon className="size-5 shrink-0 text-(--ok)" /> : <AlertTriangleIcon className={cn('size-5 shrink-0', isOk ? 'text-(--wait)' : 'text-(--err)')} />}
       <div className="min-w-0 flex-[1_1_200px]">
         <b className={cn('block', !isOk && 'text-(--err)')}>{noticeTitle(notice)}</b>
@@ -231,6 +235,7 @@ export function SceneExportNotice() {
       <Button size="icon" variant="ghost" onClick={dismiss} aria-label={t('common.close')} className="size-8 shrink-0">
         <XIcon className="size-4" />
       </Button>
+      </LayerProvider>
     </div>
   )
 }
