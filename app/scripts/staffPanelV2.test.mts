@@ -65,3 +65,12 @@ test('단체방 입력줄(ux10 8번): 전달 방식 단추는 받는 직원이 �
   assert.match(chat, /\{busy\.length > 0 && \(\s*<button/)
   assert.match(chat, /talk\.plus\.reserve/)
 })
+
+test('입력칸 자리표시(91절 후속): 칸이 좁으면 글자 중간에서 자르지 않고 키 안내 → 이름 → 지시하기 순으로 줄인다', () => {
+  const panel = read('StaffPanel.tsx')
+  assert.match(panel, /useFitPlaceholder\(composerEl, \[\.\.\.new Set\(\[keyHintProps\(composerPhFull\)\.placeholder, composerPhFull, t\('v2staff\.composer\.phShort'\)\]\)\]\)/)
+  assert.match(panel, /placeholder=\{isFirstLoading \? t\('v2staff\.loadingPh'\) : composerPh\}/)
+  const kit = read('talkKit.tsx')
+  assert.match(kit, /export function useFitPlaceholder\(/)
+  assert.match(kit, /new ResizeObserver\(measure\)/)
+})

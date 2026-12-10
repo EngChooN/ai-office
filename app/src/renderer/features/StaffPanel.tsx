@@ -10,7 +10,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { cn } from '@/lib/utils'
 import { keepNewer, useDraft } from '@/lib/drafts'
 import { handleComposerKey } from '@/lib/composerKeys'
-import { ComposerHintLine, keyHintProps } from './talkKit'
+import { ComposerHintLine, keyHintProps, useFitPlaceholder } from './talkKit'
 import { useOffice } from '@/store'
 import { isImageAttachment, type Attachment, type LogEntry, type LogType, type Staff } from '@shared/types'
 import { EquipmentTab } from './EquipmentTab'
@@ -190,6 +190,11 @@ function PanelBody({ staff, width, onResize }: { staff: Staff; width: number; on
   // 쓰던 지시는 다른 직원·페이지에 갔다 와도 남는다 (보내면 비운다)
   const [draft, setDraft] = useDraft(`staff:${staff.id}:draft`, '')
   const composerRef = useRef<HTMLTextAreaElement>(null)
+  const [composerEl, setComposerEl] = useState<HTMLTextAreaElement | null>(null)
+  const bindComposer = useCallback((el: HTMLTextAreaElement | null) => {
+    composerRef.current = el
+    setComposerEl(el)
+  }, [])
   const [tab, setTab] = useState<StaffPanelTab>('work')
   const isHired = staff.kind === 'hired'
   // 빠른 대화 임시 직원: 탭은 같고, 정보 탭의 소개·도구·바뀐 파일과 퇴사·내보내기처럼 정식 직원으로 다루는 것은 흐리게
@@ -234,6 +239,9 @@ function PanelBody({ staff, width, onResize }: { staff: Staff; width: number; on
   const logScrollRef = useRef<HTMLDivElement>(null)
   const history = useStaffRecord(staff.id, isHired, staff.costUsd, logScrollRef)
   const isFirstLoading = history.logs === undefined && !history.isFirstFailed
+  // 칸이 좁으면(폰에서 '끝나면 보내기 ▾'가 같이 있을 때·긴 이름·게임 테마) 키 안내 → 이름 → '지시하기' 순으로 줄인다
+  const composerPhFull = t('v2staff.composer.ph', { name: staff.name })
+  const composerPh = useFitPlaceholder(composerEl, [...new Set([keyHintProps(composerPhFull).placeholder, composerPhFull, t('v2staff.composer.phShort')])])
 
   // 패널을 열면 보고를 확인한 것 — 카드의 안 읽은 보고 배지를 지운다 (열어 둔 채 새 보고가 와도 곧바로 지운다)
   const unread = staff.unreadReports ?? 0
@@ -741,14 +749,14 @@ function PanelBody({ staff, width, onResize }: { staff: Staff; width: number; on
                       {/* 일하는 중일 때만 보내기 왼쪽에 보내는 방식 ▾ — 끝나면 보내기(기본) · 지금 끼어들기. 쉬는 중엔 바로 보낸다 */}
                       <div className="flex min-w-0 flex-1 items-end gap-1.5">
                         <Textarea
-                          ref={composerRef}
+                          ref={bindComposer}
                           value={draft}
                           onChange={(e) => setDraft(e.target.value)}
                           onKeyDown={handleKeyDown}
                           {...draftFiles.bind}
                           disabled={isFirstLoading}
                           {...keyHintProps(t('v2staff.composer.ph', { name: staff.name }))}
-                          placeholder={isFirstLoading ? t('v2staff.loadingPh') : keyHintProps(t('v2staff.composer.ph', { name: staff.name })).placeholder}
+                          placeholder={isFirstLoading ? t('v2staff.loadingPh') : composerPh}
                           aria-label={t('v2staff.composer.ph', { name: staff.name })}
                           className="field-sizing-content placeholder:truncate placeholder-shown:field-sizing-fixed placeholder-shown:h-[38px] placeholder-shown:overflow-hidden placeholder-shown:whitespace-nowrap max-h-40 min-h-[38px] min-w-0 flex-1 resize-none rounded-none border-0 bg-transparent px-0 py-[9px] text-sm leading-5 shadow-none focus-visible:ring-0 phone:min-h-10 phone:placeholder-shown:h-10 phone:py-2 phone:text-base phone:leading-6"
                         />

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent, type ReactNode } from 'react'
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { ChevronDownIcon, CopyIcon, MessagesSquareIcon, PresentationIcon, SparklesIcon, UsersIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
@@ -138,6 +138,39 @@ export const keyHintText = () => t(IS_TOUCH ? 'talk.keys.touch' : IS_WINDOWS ? '
  */
 export function keyHintProps(placeholder: string) {
   return { placeholder: IS_TOUCH ? placeholder : `${placeholder} · ${String(NEWLINE_HINT)}`, title: keyHintText() }
+}
+
+/**
+ * 자리표시가 칸에 다 들어가는 문구를 고른다 — 긴 것부터 넣어 보고 안 들어가면 다음 것, 다 안 들어가면 마지막 것.
+ * textarea 자리표시는 Chrome에서 …이 안 붙고 글자 중간이 잘리므로(12-10 폰 390 '정리드에게 지시하' 잘림) 칸 폭을 재서 문구를 바꾼다.
+ * 칸 폭이 바뀌면(보내는 방식 ▾ 등장·게임 테마 글꼴·창 크기) 다시 잰다. 칸은 탭에 따라 생겼다 없어지므로 ref 대신 요소를 받는다
+ */
+export function useFitPlaceholder(el: HTMLTextAreaElement | null, candidates: string[]) {
+  const key = candidates.join('\n')
+  const [fit, setFit] = useState(candidates[0])
+  useLayoutEffect(() => {
+    const list = key.split('\n')
+    if (!el) return setFit(list[0])
+    const ctx = document.createElement('canvas').getContext('2d')
+    const measure = () => {
+      const st = getComputedStyle(el, '::placeholder')
+      const box = el.clientWidth - parseFloat(st.paddingLeft || '0') - parseFloat(st.paddingRight || '0')
+      if (!ctx || box <= 0) return setFit(list[0])
+      ctx.font = `${st.fontStyle} ${st.fontWeight} ${st.fontSize} ${st.fontFamily}`
+      setFit(list.find((s) => ctx.measureText(s).width <= box) ?? list[list.length - 1])
+    }
+    measure()
+    const ro = new ResizeObserver(measure)
+    ro.observe(el)
+    // 테마(글꼴)만 바뀌고 칸 폭은 그대로일 때도 다시 잰다
+    const mo = new MutationObserver(measure)
+    mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-skin', 'class'] })
+    return () => {
+      ro.disconnect()
+      mo.disconnect()
+    }
+  }, [el, key])
+  return fit
 }
 
 /**

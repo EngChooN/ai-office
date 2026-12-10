@@ -71,7 +71,8 @@ export default {
   'v2staff.run.stopTitle': { ko: '하던 일을 멈춰요. 진행 중이던 업무 카드는 할 일로 돌아가요', en: 'Stops the current work. The in-progress task card goes back to To do', ja: '作業を止めます。進行中だった業務カードは「やること」に戻ります', zh: '停止当前工作。进行中的任务卡会回到待办' },
   // 입력줄
   'v2staff.composer.ph': { ko: '{name}에게 지시하기', en: 'Give {name} an order', ja: '{name}さんに指示する', zh: '给 {name} 下达指令' },
-  'v2staff.composer.send': { ko: '보내기', en: 'Send', ja: '送信', zh: '发送' },
+  'v2staff.composer.phShort': { ko: '지시하기', en: 'Give an order', ja: '指示する', zh: '下达指令' },
+  'v2staff.composer.send':{ ko: '보내기', en: 'Send', ja: '送信', zh: '发送' },
   'v2staff.composer.keysPc': { ko: 'Enter 보내기 · {mod}+Enter 줄바꿈', en: 'Enter to send · {mod}+Enter for a new line', ja: 'Enterで送信 · {mod}+Enterで改行', zh: 'Enter 发送 · {mod}+Enter 换行' },
   'v2staff.composer.keysTouch': { ko: '줄바꿈은 Enter, 보내기는 버튼', en: 'Enter for a new line, the button to send', ja: '改行はEnter、送信はボタン', zh: 'Enter 换行，按钮发送' },
   'v2staff.composer.mode': { ko: '보내는 방식', en: 'How to send', ja: '送り方', zh: '发送方式' },
