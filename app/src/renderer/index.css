@@ -1252,19 +1252,6 @@ html[data-input='key'] [data-slot='segmented'] > button:focus-visible { outline:
   /* 버튼 줄 뒤 띠(DialogFooter data-more)는 판과 같은 색 + 판 흐림 — 불투명 색 띠는 판과 색이 달라 버튼 뒤에 띠가 보였다(12-10 대표 지시: 없애기).
      흐림이 밑으로 지나가는 글자를 뭉개 비침을 막는다(12-10 오큐에이 검수). WorkDialog 줄은 본문이 따로 스크롤해 띠가 없다 */
   .glass-panel[data-slot='dialog'] { --panel-band: var(--panel-bg); }
-  /* 판 안에 붙는 머리·아래 줄 띠(86절 후속) — 직원 장비 저장 줄·방 업무 머리·정리 줄·대화 방 목록 머리. 모달 버튼 줄 띠와 같은 규칙:
-     놓인 판과 같은 색 + 판 흐림(유리 판이면 유리, panel-opaque면 불투명). 판 변수가 없는 칸(Pane 등)은 판 색 .9 + 흐림. 안 버튼은 쓰는 곳이 plate로 */
-  .glass-band {
-    background: var(--panel-band, var(--panel-bg, color-mix(in srgb, var(--surface) 90%, transparent)));
-    -webkit-backdrop-filter: var(--panel-blur, blur(24px) saturate(1.8));
-    backdrop-filter: var(--panel-blur, blur(24px) saturate(1.8));
-  }
-  @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
-    .glass-band { background: var(--panel-solid, var(--surface)); -webkit-backdrop-filter: none; backdrop-filter: none; }
-  }
-  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-    .glass-band { background: var(--panel-solid, var(--surface)); }
-  }
 }
 @supports (corner-shape: superellipse(1.5)) {
   [data-slot='dialog']:not([data-tall]) { corner-shape: superellipse(1.5); }
@@ -1370,6 +1357,24 @@ html[data-layout='phone'] :is(.mo-dialog[data-sheet], [data-decor-sheet]) [data-
 :root:not([data-skin='game']) :is([data-slot='dialog'], .glass-panel, .glass-menu, .glass, .lg-plate) [data-slot='chip']:not([aria-pressed='true'], :disabled):hover { background: var(--fill-hover); }
 /* 폰 짧은 시트(A7: 더 보기·도움말·사기·⋯ 메뉴 등 떠 있는 짧은 창): 뒤가 비치는 유리. 확인 창(.82)·긴 시트(data-tall)·전체 화면은 그대로 */
 html[data-layout='phone']:not([data-skin='game']) .glass-panel[data-slot='dialog'][data-float]:not([data-tall], [data-dlg-confirm]) { --glass-bg-panel: var(--mat-sheet-bg); }
+/* 판 안에 붙는 머리·아래 줄 띠(86절 후속) — 직원 장비 저장 줄·방 업무 머리·정리 줄·대화 방 목록 머리. 모달 버튼 줄 띠와 같은 규칙:
+   놓인 판과 같은 색 + 판 흐림(유리 판이면 유리, panel-opaque면 불투명). 판 변수가 없는 칸(Pane 등)은 판 색 .9 + 흐림. 안 버튼은 쓰는 곳이 plate로.
+   기본(게임 테마)은 판 색 단색·흐림 없음 — 유리는 게임 테마 밖에서만(12-10 한리뷰, glassLayer T10).
+   쓰는 곳의 phone:bg-surface 같은 유틸리티가 이기도록 @layer components 안 */
+@layer components {
+  .glass-band { background: var(--panel-solid, var(--surface)); }
+  :root:not([data-skin='game']) .glass-band {
+    background: var(--panel-band, var(--panel-bg, color-mix(in srgb, var(--surface) 90%, transparent)));
+    -webkit-backdrop-filter: var(--panel-blur, blur(24px) saturate(1.8));
+    backdrop-filter: var(--panel-blur, blur(24px) saturate(1.8));
+  }
+  @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+    :root:not([data-skin='game']) .glass-band { background: var(--panel-solid, var(--surface)); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  }
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    :root:not([data-skin='game']) .glass-band { background: var(--panel-solid, var(--surface)); }
+  }
+}
 /* 투명도 줄이기·대비 높이기·흐림 미지원: 재질 변수만 바꾼다 (어두운 화면 값보다 앞서게 같은 선택자를 함께) */
 @media (prefers-reduced-transparency: reduce) {
   :root:not([data-skin='game']), :root:not([data-skin='game'])[data-mode='dark'] { --mat-plate-bg: linear-gradient(var(--mat-plate-fill), var(--mat-plate-fill)); --mat-plate-bg-hover: linear-gradient(var(--mat-plate-fill-hover), var(--mat-plate-fill-hover)); --mat-float-bg: var(--glass-solid); --mat-float-bg-hover: var(--glass-solid); --mat-float-blur: none; --mat-sheet-bg: var(--glass-solid); }

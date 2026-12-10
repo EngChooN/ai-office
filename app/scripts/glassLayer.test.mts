@@ -291,3 +291,22 @@ test('T9 부품을 안 쓰고 직접 만든 <button>·<input>이 늘지 않는�
   assert.ok(buttons <= 315, `직접 쓴 <button>이 늘었습니다(315→${buttons}) — components/ui/button을 쓰세요`)
   assert.ok(inputs <= 39, `직접 쓴 <input>이 늘었습니다(39→${inputs}) — components/ui/input을 쓰세요`)
 })
+
+test('T10 게임 테마에서는 판 띠(.glass-band) 유리가 꺼진다 — 판 색 단색·흐림 없음', () => {
+  const s = CSS.replace(/\/\*[\s\S]*?\*\//g, '')
+  // 가장 안쪽 규칙 블록(@layer·@media 안 포함): [선택자, 내용]
+  const rules = [...s.matchAll(/([^{};]+)\{([^{}]*)\}/g)].filter((m) => /\.glass-band\b/.test(m[1]))
+  assert.ok(rules.length > 0, '.glass-band 규칙이 없습니다')
+  let base = false
+  for (const [, sel, body] of rules) {
+    for (const part of splitTop(sel)) {
+      if (!/\.glass-band\b/.test(part) || /:not\(\[data-skin='game'\]\)/.test(part)) continue
+      assert.doesNotMatch(body, /backdrop-filter\s*:\s*(?!none\b)/, `게임 테마 가드 없이 흐림을 켭니다: ${part.trim()}`)
+      const bg = body.match(/background\s*:\s*([^;]+)/)?.[1] ?? ''
+      assert.doesNotMatch(bg, /color-mix|transparent|rgba|--panel-bg|--panel-band|--glass-bg/, `게임 테마 가드 없이 반투명 바탕을 씁니다: ${part.trim()}`)
+      if (/^\.glass-band$/.test(part.trim()) && bg) base = true
+    }
+  }
+  assert.ok(base, '게임 테마용 판 색 단색 기본 규칙(.glass-band)이 없습니다')
+  assert.ok(!/glass-band/.test(GAME_CSS), '게임 테마 CSS에 띠 유리가 들어갔습니다')
+})
