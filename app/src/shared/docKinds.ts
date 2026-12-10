@@ -22,6 +22,12 @@ export const DOC_FAIL_KEY: Record<DocFailReason, string> = {
   unsupported: 'doc.fail.broken',
 }
 export const DOC_NOTICE_KEY = 'doc.notice'
+/** 미리보기 실패 문구 키 — 폰엔 [열기]가 없어 '열기나 내려받기' 대신 [내려받기]만 안내하는 문구로 (까닭을 모르면 '못 보는 파일') */
+const PHONE_FAIL_KEYS = new Set(['doc.fail.tooLarge', 'doc.fail.broken'])
+export function docFailKey(reason: DocFailReason | undefined, isPhone: boolean): string {
+  const key = reason ? DOC_FAIL_KEY[reason] : 'doc.fail.broken'
+  return isPhone && PHONE_FAIL_KEYS.has(key) ? `${key}Phone` : key
+}
 
 /** 파일 이름 → 문서 종류. 매크로 문서(.docm·.xlsm·.pptm)와 옛 형식(.doc·.xls·.ppt)은 null */
 export function docKindOf(fileName: string): DocKind | null {

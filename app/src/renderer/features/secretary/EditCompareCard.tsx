@@ -9,6 +9,7 @@ import { Words } from './CompareView'
 import { requestSecretaryDraft } from './draft'
 import { t } from '@shared/i18n'
 import { CardHead, cardFrameClass, cardPhase, isCardExpired, useClosedCards } from './cardView'
+import { ErrorDetail } from '../ErrorDetail'
 
 // 첨삭 비교 (secretary-ui.md 4-4): 원문·다듬은 안을 나란히(좁으면 위아래). 지운 말은 취소선, 더한 말은 밑줄 — 색만으로 구분하지 않는다
 // [적용]·[일부 적용]은 확인 카드와 같은 길(secretaryRun)로, 그사이 원문이 바뀌었으면 main이 멈춘다
@@ -117,7 +118,12 @@ export function EditCompareCard({ card }: { card: SecretaryCard }) {
           </Button>
         </div>
       )}
-      {card.status === 'failed' && <p className="text-xs text-(--err) phone:text-base">{card.steps[0]?.error ?? t('secretary.diff.applyFailed')}</p>}
+      {card.status === 'failed' && (
+        <div className="text-xs text-(--err) phone:text-base">
+          {t('secretary.diff.applyFailed')}
+          <ErrorDetail raw={card.steps[0]?.error} />
+        </div>
+      )}
       {isPending && !isExpired && !isPartial && (
         <div className="flex flex-wrap items-center gap-2 border-t pt-3">
           <Button size="sm" variant="outline" className="mr-auto" disabled={isSending} onClick={() => void window.office.secretaryCancel(card.id)}>

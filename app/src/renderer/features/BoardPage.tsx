@@ -13,10 +13,12 @@ import { DuoIcon } from '@/components/duo-icon'
 import { useOffice } from '@/store'
 import { isAbsorbedOpen } from '@shared/planTasks'
 import { isQuitTask } from '@shared/taskQuit'
-import { t } from '@shared/i18n'
+import { t, tx } from '@shared/i18n'
 import type { ProcessRun, ReReview, Task } from '@shared/types'
 import { useManualLabelOf } from '@/components/slash-menu'
 import { usePageSearch } from '@/mobile/ui'
+import { ErrorDetail } from './ErrorDetail'
+import { failedLineKey } from './fault/faultView'
 import { FirstHint } from './FirstHint'
 import { navTourTarget } from './nav'
 import { useNow } from './status'
@@ -361,7 +363,6 @@ function FailBand({ failed }: { failed: Task[] }) {
         <b className="block text-(--err)">{t('wk.failBand.title', { n: failed.length })}</b>
         <span className="[overflow-wrap:anywhere]">
           {first.title}
-          {first.failure?.reason ? `: ${first.failure.reason}` : ''}
           {failed.length > 1 ? ` · ${t('wk.failBand.more', { n: failed.length - 1 })}` : ''}
         </span>
       </div>
@@ -396,12 +397,13 @@ function ManualRuns({ now }: { now: number }) {
         ? next
           ? t('wk.manual.stepDone', { i, step: step?.title ?? '', name: who, next: next.title })
           : t('wk.manual.step', { i, step: step?.title ?? '', name: who })
-        : `${t('wk.manual.step', { i, step: step?.title ?? '', name: who })}${r.status === 'failed' && r.failReason ? ` · ${r.failReason}` : ''}`
+        : `${t('wk.manual.step', { i, step: step?.title ?? '', name: who })}${r.status === 'failed' ? ` · ${tx(failedLineKey(staff.find((s) => s.name === who)?.fault), t('pending.fail.taskTitle'))}` : ''}`
     return (
       <div key={r.id} className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2 border-t border-(--line) px-4 py-2.5">
         <div className="min-w-0 flex-[1_1_200px]">
           <b className="block text-sm leading-5 [overflow-wrap:anywhere] phone:text-base phone:leading-6">{labelOf(r.manualName)}</b>
           <span className="text-muted-foreground text-xs leading-[18px] phone:text-base phone:leading-6">{sub}</span>
+          {r.status === 'failed' && <ErrorDetail raw={r.failReason} className="mt-0.5" />}
         </div>
         <span role="img" aria-label={t('wk.manual.dots', { i, n: r.steps.length })} className="text-primary text-[13px] font-bold tracking-[1px] whitespace-nowrap phone:text-base">
           {'●'.repeat(i)}

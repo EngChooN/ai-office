@@ -10,6 +10,7 @@ import { cn } from '@/lib/utils'
 import { useOffice } from '@/store'
 import type { Approval, ProcessRun, Staff, Task } from '@shared/types'
 import { t, tr } from '@shared/i18n'
+import { ErrorDetail } from '../ErrorDetail'
 import { nowLine, roleInfo } from '@shared/staffCard'
 import { approvalImpact, currentTaskOf, doneTasks, planProgress } from '@shared/todayQueue'
 import { isDoneNotQuit } from '@shared/taskQuit'
@@ -143,8 +144,8 @@ export function StaffProfile({ staff, now, isPhoneOpen, onBack }: { staff: Staff
           </Button>
         }
       >
-        {failed?.failure?.reason && <span className="block [overflow-wrap:anywhere]">{failed.failure.reason}</span>}
         <span className="block">{t(failed ? 'v3staff.fail.hintTask' : 'v3staff.fail.hintChat', { title: failed?.title ?? '' })}</span>
+        <ErrorDetail raw={failed?.failure?.reason} className="mt-0.5" />
       </FailBox>
     )
   else if (justDone)

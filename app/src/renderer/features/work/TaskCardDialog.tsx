@@ -15,7 +15,9 @@ import { HelpersBar } from '@/components/helper-badge'
 import { cn } from '@/lib/utils'
 import { useOffice } from '@/store'
 import { findRoom } from '@shared/chatRooms'
-import { fmtDate, t, type TKey } from '@shared/i18n'
+import { fmtDate, t, tx, type TKey } from '@shared/i18n'
+import { ErrorDetail } from '../ErrorDetail'
+import { failedLineKey } from '../fault/faultView'
 import { workStateOf } from '@shared/workWait'
 import { isQuitTask, stripQuitNote } from '@shared/taskQuit'
 import type { Task, TaskHistoryNote, TaskRequest } from '@shared/types'
@@ -278,7 +280,12 @@ function DescTab({ task, parent, children_, onSub }: { task: Task; parent: Task 
     <div className="grid grid-cols-1 gap-4 md:grid-cols-[minmax(0,1fr)_220px] phone:grid-cols-1">
       <div className="flex min-w-0 flex-col gap-4">
         {/* 담당이 고장으로 멈췄으면 고장 도우미 띠(원인·고치는 버튼), 아니면 실패 사유 한 줄 */}
-        {assignee?.fault && (failed || task.status === 'doing') ? <FaultCard staff={assignee} variant="band" /> : failed && task.failure?.reason && <div role="note" className="rounded-(--r-in) bg-(--err-bg) px-3 py-2 text-sm text-(--err) phone:text-base">{task.failure.reason}</div>}
+        {assignee?.fault && (failed || task.status === 'doing') ? <FaultCard staff={assignee} variant="band" /> : failed && task.failure?.reason && (
+          <div role="note" className="rounded-(--r-in) bg-(--err-bg) px-3 py-2 text-sm text-(--err) phone:text-base">
+            {t('pending.fail.taskTitle')}
+            <ErrorDetail raw={task.failure.reason} className="mt-0.5" />
+          </div>
+        )}
         <Section title={t('wk.card.original')}>
           <Quote>{task.detail ? <Markdown>{task.detail}</Markdown> : task.title}</Quote>
         </Section>
@@ -472,7 +479,7 @@ function SubtasksTab({ list }: { list: Task[] }) {
           {shown.map((tk, i) => {
             const kind = subKind(tk, queued)
             const who = staff.find((s) => s.id === tk.assigneeId)?.name ?? t('wk.meta.none')
-            const when = kind === 'failed' ? (tk.failure?.reason ?? '') : kind === 'done' ? t('wk.meta.doneAt', { time: clockLabel(lastAt(tk, 'done') || tk.updatedAt, now) }) : kind === 'quit' ? t('wk.meta.quitAt', { time: clockLabel(lastAt(tk, 'done') || tk.updatedAt, now) }) : kind === 'working' ? t('wk.meta.working', { time: sinceLabel(lastAt(tk, 'working') || tk.updatedAt, now) }) : kind === 'waitTurn' ? t('wk.meta.waitTurn') : t(STAGE_KEY[workStateOf(tk)])
+            const when = kind === 'failed' ? tx(failedLineKey(staff.find((s) => s.id === tk.assigneeId)?.fault), t('pending.fail.taskTitle')) : kind === 'done' ? t('wk.meta.doneAt', { time: clockLabel(lastAt(tk, 'done') || tk.updatedAt, now) }) : kind === 'quit' ? t('wk.meta.quitAt', { time: clockLabel(lastAt(tk, 'done') || tk.updatedAt, now) }) : kind === 'working' ? t('wk.meta.working', { time: sinceLabel(lastAt(tk, 'working') || tk.updatedAt, now) }) : kind === 'waitTurn' ? t('wk.meta.waitTurn') : t(STAGE_KEY[workStateOf(tk)])
             return (
               <div key={tk.id} className={cn('flex min-h-[52px] min-w-0 flex-wrap items-center gap-2.5 border-t border-(--line) px-3 py-2 first:border-t-0')}>
                 <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-(--surface) text-xs font-bold">{i + 1}</span>

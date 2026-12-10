@@ -10,7 +10,7 @@ import { showToast } from '@/lib/toast'
 import { cn } from '@/lib/utils'
 import { IS_REMOTE_SCREEN } from '@/shell'
 import { t, tx } from '@shared/i18n'
-import { DOC_FAIL_KEY, DOC_LABEL_KEY, type DocArtifact, type DocKind } from '@shared/docKinds'
+import { docFailKey, DOC_LABEL_KEY, type DocArtifact, type DocKind } from '@shared/docKinds'
 import type { Attachment } from '@shared/types'
 import { WorkDialog } from '../work/WorkDialog'
 import { docGroups, previewDocument, sizeLabel } from './docView'
@@ -213,7 +213,7 @@ export function DocViewer() {
       </p>
       {isFailed || (preview && !preview.ok) ? (
         <p role="alert" className="m-0 rounded-(--r-in) bg-(--err-bg) p-4 text-sm font-semibold text-(--err) phone:text-base">
-          {preview && !preview.ok ? tx(DOC_FAIL_KEY[preview.reason], t('doc.fail.broken')) : t('doc.fail.broken')}
+          {tx(docFailKey(preview && !preview.ok ? preview.reason : undefined, IS_REMOTE_SCREEN), t('doc.fail.broken'))}
         </p>
       ) : !preview ? (
         <p className="text-muted-foreground m-0 flex items-center gap-2 p-4 text-sm phone:text-base">

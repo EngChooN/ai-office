@@ -4,6 +4,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { cn } from '@/lib/utils'
 import { useOffice } from '@/store'
 import { t } from '@shared/i18n'
+import { limitReasonText } from '@shared/limitReason'
 import { waitLabel, waitTime, workStateLabel, workStateOf } from '@shared/workWait'
 import type { ReReview, Task, WorkState } from '@shared/types'
 import { useNow } from './status'
@@ -46,7 +47,8 @@ export function ReReviewChip({ value, className }: { value: ReReview | undefined
 /** 담당 직원이 오류로 못 끝내 할 일로 돌아온 카드 — 이유는 마우스를 올리면 */
 export function FailedChip({ task, className }: { task: Task; className?: string }) {
   if (!task.failure || task.status !== 'todo') return null
-  const reason = task.failure.reason
+  // 오류 원문은 카드 안 [자세히]에 — 툴팁엔 사용 한도처럼 쉬운 말로 풀리는 이유만
+  const reason = limitReasonText(task.failure.reason)
   return (
     <span
       title={reason ? t('workStatus.failedTitle', { reason }) : t('workStatus.failedTitleNoReason')}

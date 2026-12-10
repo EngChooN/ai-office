@@ -337,6 +337,29 @@ if (FAULT_KIND) {
   Object.assign(s7, { status: 'error', activity: '', fault })
   snapshot.tasks = snapshot.tasks.map((x) => (x.id === 'k3' ? { ...x, assigneeId: 's7', status: 'todo', failure: { at: now - 12 * min, reason: 'Codex가 종료됐습니다 (1073807364)' } } : x))
 }
+// ?errs=1: 오류 원문이 [자세히]로 접히는지 확인 (쉬운 말 다듬기 12-10) — k3 실패(엔진 원문) · k4 매뉴얼 2단계 실패 · 비서 확인/다듬기 카드 실패 · 깨진 매뉴얼 · 문서 d3 너무 큼(?doc=1과 함께)
+const isErrs = params.get('errs') === '1'
+if (isErrs) {
+  const raw = 'Error: spawn codex ENOENT (exit code 1073807364)'
+  snapshot.tasks = snapshot.tasks.map((x) =>
+    x.id === 'k3' ? { ...x, assigneeId: 's7', status: 'todo', failure: { at: now - 12 * min, reason: raw } } : x.id === 'k4' ? { ...x, assigneeId: 's3', status: 'todo', failure: { at: now - 6 * min, reason: 'Request failed with status code 529 (overloaded_error)' } } : x,
+  )
+  const step = (id: string, title: string) => ({ id, title, role: '', instruction: '', needsMyCheck: false, onRevise: null, maxLoops: 0 })
+  snapshot.runs = [
+    { id: 'run1', manualName: 'work-flow', manualTitle: '', steps: [step('p1', '기획'), step('p2', '디자인'), step('p3', '개발')], scope: { kind: 'lab', id: 'lab1', name: '' }, input: '', taskId: 'k4', status: 'failed', stepIndex: 1, currentStaffId: null, history: [{ stepId: 'p1', staffId: 's3', staffName: '최가독', output: '', verdict: 'done', ts: now - 20 * min }], loops: {}, pendingOutput: '', failReason: 'Request failed with status code 529 (overloaded_error)', createdAt: now - 30 * min, updatedAt: now - 6 * min },
+  ] as unknown as OfficeSnapshot['runs']
+  const sec = snapshot.secretary!
+  snapshot.secretary = {
+    ...sec,
+    messages: sec.messages.map((m) =>
+      m.card?.id === 'c1'
+        ? { ...m, card: { ...m.card, status: 'failed', steps: m.card.steps.map((s, i) => ({ ...s, status: i === 0 ? 'done' : 'failed', ...(i === 1 ? { error: "TypeError: Cannot read properties of undefined (reading 'teamId')" } : {}) })) } }
+        : m.card?.id === 'c2'
+          ? { ...m, card: { ...m.card, status: 'failed', steps: m.card.steps.map((s) => ({ ...s, status: 'failed', error: 'SQLITE_BUSY: database is locked' })) } }
+          : m,
+    ),
+  } as unknown as OfficeSnapshot['secretary']
+}
 // ?order=1: 결재 카드 순서 안내 (76절) — k1 기획의 첫 단계 담당(김버전)이 다른 업무를 하는 중 + 고쳐 다시 올린 계획
 if (params.get('order') === '1') {
   const s8 = staff.find((s) => s.id === 's8')
@@ -1024,7 +1047,7 @@ const impl: Record<string, (...args: never[]) => unknown> = {
     const table = `<table><tbody>${rows.map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table>`
     if (id === 'd1') return { ok: true, kind: 'xlsx', truncated: false, html: `<div class="doc-preview doc-xlsx"><ul class="sheets"><li class="active">매출 정리</li><li>제품별</li><li>메모</li></ul>${table}</div>` }
     if (id === 'd2') return { ok: true, kind: 'docx', truncated: true, html: '<div class="doc-preview doc-docx"><h1>3분기 매출 보고서</h1><p>3분기 매출은 3억 9,839만 원으로 지난해보다 18% 늘었어요.</p><h2>요약</h2><ul><li>팀 요금제가 가장 많이 늘었어요(+24%).</li><li>기업 요금제는 비슷해요.</li></ul></div>' }
-    return { ok: false, reason: 'encrypted' }
+    return { ok: false, reason: isErrs ? 'too-large' : 'encrypted' }
   },
   docSave: () => '/Users/me/Downloads/3분기-매출-정리.xlsx',
   // 고장 도우미 (?fault=) — A는 로그인 실패, G는 쉬는 김버전이 브라우저를 잡음, C는 인터넷 없음
@@ -1191,6 +1214,7 @@ const impl: Record<string, (...args: never[]) => unknown> = {
   listManuals: () => params.get('nomanual') === '1' ? [] : [
     { name: 'work-flow', description: '기획→디자인→개발→리뷰→QA', kind: 'process', scope: 'user', projectDir: null, path: '/x', body: '', steps: [] },
     { name: 'fix-qa', description: 'QA 티켓 수정', kind: 'personal', scope: 'user', projectDir: null, path: '/y', body: '', steps: [] },
+    ...(isErrs ? [{ name: 'weekly-report', description: '주간 보고 정리', kind: 'process', scope: 'user', projectDir: null, path: '/z', body: '', steps: [], error: 'steps[1].role: 문자열이어야 해요 (받은 값: null)' }] : []),
     ...(isMany ? DEMO_MORE_MANUALS : []),
   ],
   timeline: () => staff.slice(0, 5).map((s, i) => ({ id: i, staffId: s.id, ts: now - i * 7 * min, type: 'result', text: `${s.name}: 작업을 마쳤어요` })),

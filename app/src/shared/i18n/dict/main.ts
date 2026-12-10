@@ -32,6 +32,7 @@ export default {
   'tray.autoFullAsk': { ko: '모든 결재 맡기기…', en: 'Hand over all approvals…', ja: 'すべての決裁を任せる…', zh: '交出全部审批…' },
   'tray.autoAllOn': { ko: '모든 결재 맡기는 중 (누르면 그만)', en: 'Handing over all approvals (click to stop)', ja: 'すべての決裁を任せ中（押すと終了）', zh: '正在交出全部审批（点击停止）' },
   'tray.autoErrorTitle': { ko: '자동 승인을 켜지 못했어요', en: "Couldn't turn on auto-approve", ja: '自動承認をオンにできませんでした', zh: '无法开启自动审批' },
+  'tray.autoErrorBody': { ko: '잠시 뒤 메뉴에서 다시 골라 주세요. 계속 안 되면 앱을 껐다 켜 주세요.', en: 'Please pick it again from the menu in a moment. If it keeps failing, restart the app.', ja: '少し待ってからメニューでもう一度選んでください。続く場合はアプリを再起動してください。', zh: '请稍后在菜单中重新选择。如果仍然不行，请重启应用。' },
   'tray.autoWaits': { ko: '지우기·코드 올리기·밖으로 보내기는 계속 물어봐요', en: 'Deleting, uploading code and sending outside still ask you', ja: '削除・コードのアップロード・外部送信は引き続き確認します', zh: '删除、上传代码和对外发送仍会询问你' },
   'tray.staff': { ko: '직원', en: 'Staff', ja: 'スタッフ', zh: '员工' },
   'tray.st.working': { ko: '일하는 중', en: 'Working', ja: '作業中', zh: '工作中' },

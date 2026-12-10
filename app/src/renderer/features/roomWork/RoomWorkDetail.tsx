@@ -7,6 +7,7 @@ import { reportKindOf, type ChatMessage, type Staff, type Task, type TaskRequest
 import { isStaleItem, taskRowState, type RoomRowAction, type RoomTaskState, type RoomWork } from '@shared/roomWork'
 import { fmtDate, t, type TKey } from '@shared/i18n'
 import { limitReasonText } from '@shared/limitReason'
+import { ErrorDetail } from '../ErrorDetail'
 import { goToMessage } from '../ChatExtras'
 import { shortTime } from '../results/parts'
 import { showToast } from '@/lib/toast'
@@ -39,6 +40,8 @@ interface FlowLine {
   at: number
   text: string
   quote?: string
+  /** 접어 둘 오류 원문 — [자세히]를 눌러야 보인다 */
+  detail?: string
   tone?: 'blue' | 'yel' | 'green' | 'red'
 }
 
@@ -67,7 +70,8 @@ function flowOf(task: Task, nameOf: (id: string | null) => string, reports: Chat
   }
   for (const r of task.requests ?? []) if (r.kind !== 'initial') out.push({ at: r.at, text: t(r.kind === 'add' ? 'rh.aside.flow.add' : 'rh.aside.flow.change', { text: clip(r.text) }), tone: r.kind === 'add' ? 'blue' : 'yel' })
   for (const m of reports) out.push({ at: m.ts, text: t('rh.aside.flow.step', { name: nameOf(m.from) }), quote: clip(m.text) })
-  if (task.failure) out.push({ at: task.failure.at, text: t('rh.aside.flow.failed'), quote: clip(limitReasonText(task.failure.reason) ?? task.failure.reason), tone: 'red' })
+  // 사용 한도는 쉬운 말로 풀어 인용, 그 밖의 오류 원문은 [자세히]에 접는다
+  if (task.failure) out.push({ at: task.failure.at, text: t('rh.aside.flow.failed'), quote: limitReasonText(task.failure.reason) ?? undefined, detail: task.failure.reason, tone: 'red' })
   if (task.plan?.quitAt) out.push({ at: task.plan.quitAt, text: t('rh.aside.flow.quit') })
   return out.sort((a, b) => a.at - b.at)
 }
@@ -94,6 +98,7 @@ function Flow({ lines, now }: { lines: FlowLine[]; now: number }) {
             <span className="min-w-0 flex-1 text-[13px] leading-[1.5] break-keep [overflow-wrap:anywhere] max-md:text-[15px]">
               {l.text}
               {l.quote && <span className="text-muted-foreground block text-xs max-md:text-sm">“{l.quote}”</span>}
+              <ErrorDetail raw={l.detail} className="mt-0.5" />
             </span>
           </li>
         ))}
@@ -143,7 +148,8 @@ function PausedNote({ work, isLocked, press, busy, onQuit }: { work: RoomWork; i
         <CircleAlertIcon aria-hidden className="text-wait mt-0.5 size-4 shrink-0" />
         <span className="flex min-w-0 flex-col gap-0.5">
           <b className="text-sm leading-5 max-md:text-base">{t('talk.work.paused')}</b>
-          <span className="text-muted-foreground line-clamp-2 text-xs leading-[18px] [overflow-wrap:anywhere] max-md:text-sm">{paused.reason ? (limitReasonText(paused.reason) ?? paused.reason) : t('talk.work.pausedNoReason')}</span>
+          <span className="text-muted-foreground line-clamp-2 text-xs leading-[18px] [overflow-wrap:anywhere] max-md:text-sm">{(paused.reason && limitReasonText(paused.reason)) ?? t('talk.work.pausedNoReason')}</span>
+          {paused.reason && !limitReasonText(paused.reason) && <ErrorDetail raw={paused.reason} />}
         </span>
       </span>
       {/* 둘 중 하나를 누르는 중이면 다른 쪽도 잠근다 (이어서 진행 직후 그만두기가 겹치지 않게) */}

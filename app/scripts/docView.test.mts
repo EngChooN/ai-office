@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { DICT } from '../src/shared/i18n/dict/index.ts'
 import { docFilesOf, docGroups, previewDocument, sizeLabel } from '../src/renderer/features/doc/docView.ts'
+import { docFailKey } from '../src/shared/docKinds.ts'
 
 const att = (id: string, name: string, extra = {}) => ({ id, name, path: `/a/${id}`, mime: '', size: 1000, ...extra })
 
@@ -50,5 +51,22 @@ test('미리보기 안내: 폰 문구는 [열기] 대신 [내려받기]를 가�
     assert.ok(phone.includes(D['docUi.download'][lang]), `${lang} 내려받기`)
     assert.ok(!phone.includes(D['docUi.open'][lang]), `${lang} 열기 없음`)
     assert.ok(D['doc.notice'][lang].includes(D['docUi.open'][lang]), `${lang} PC는 열기`)
+  }
+})
+
+test('미리보기 실패: 폰은 [열기] 대신 [내려받기]만 안내, PC 문구와 다른 까닭은 그대로 (4개 언어)', () => {
+  const D = DICT as Record<string, Record<'ko' | 'en' | 'ja' | 'zh', string>>
+  assert.equal(docFailKey('too-large', false), 'doc.fail.tooLarge')
+  assert.equal(docFailKey('too-large', true), 'doc.fail.tooLargePhone')
+  assert.equal(docFailKey('unsupported', true), 'doc.fail.brokenPhone')
+  assert.equal(docFailKey(undefined, true), 'doc.fail.brokenPhone')
+  assert.equal(docFailKey(undefined, false), 'doc.fail.broken')
+  assert.equal(docFailKey('encrypted', true), 'doc.fail.encrypted')
+  assert.equal(docFailKey('not-found', true), 'doc.fail.notFound')
+  for (const lang of ['ko', 'en', 'ja', 'zh'] as const) {
+    for (const k of ['doc.fail.tooLargePhone', 'doc.fail.brokenPhone']) {
+      assert.ok(D[k][lang].includes(D['docUi.download'][lang]), `${k} ${lang} 내려받기`)
+      assert.ok(!D[k][lang].includes(D['docUi.open'][lang]), `${k} ${lang} 열기 없음`)
+    }
   }
 })

@@ -550,7 +550,8 @@ function ManualDetail({
           {isLocked && <Banner tone="info" title={t('v3know.manuals.lockedTitle')} desc={t('manuals.userPcOnly')} />}
           {m.error && (
             <FailBox title={t('v3know.manuals.brokenTitle')}>
-              {t('v3know.manuals.brokenDesc')} <span className="text-muted-foreground">({m.error})</span>
+              {t('v3know.manuals.brokenDesc')}
+              <ErrorDetail raw={m.error} className="mt-1" />
             </FailBox>
           )}
         </>

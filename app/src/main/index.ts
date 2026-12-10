@@ -30,6 +30,7 @@ import { Secretary } from './secretary'
 import { PLAN_FOCUS_PREFIX, SECRETARY_FOCUS, SECRETARY_PAGE_FOCUS, VIEW_FOCUS_PREFIX } from '../shared/types'
 import { t } from '../shared/i18n/index.ts'
 import { ipcErrorText } from '../shared/ipcError'
+import { isInvalidArgs } from '../shared/errors'
 import { registerUpdates, type UpdateChecker } from './updates'
 import { registerPack } from './staffPack'
 import { registerSceneExport } from './sceneExport'
@@ -161,7 +162,9 @@ const tray = new OfficeTray(
       try {
         office.setAutoApprove(plan)
       } catch (e) {
-        new Notification({ title: t('tray.autoErrorTitle'), body: ipcErrorText(e, t('officeMsg.errAutoPeriod')) }).show()
+        // 앱이 고른 이유(기간 지남 등)는 그대로, 저장 실패 같은 프로그램 원문은 쉬운 말로 바꾸고 원문은 기록에만 남긴다
+        if (!isInvalidArgs(e)) console.error('[tray] setAutoApprove', e)
+        new Notification({ title: t('tray.autoErrorTitle'), body: isInvalidArgs(e) ? ipcErrorText(e, t('officeMsg.errAutoPeriod')) : t('tray.autoErrorBody') }).show()
       }
     },
     setAutoFull: (isFull) => office.setAutoFull(isFull),

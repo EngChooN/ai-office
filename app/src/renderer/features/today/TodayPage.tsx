@@ -21,6 +21,7 @@ import { isShownWorking } from '@shared/delegation'
 import { doingOf } from '../chatRoomHooks'
 import { countsAsStaff } from '@shared/quickChat'
 import { fmtDate, t } from '@shared/i18n'
+import { limitReasonText } from '@shared/limitReason'
 import { useNow } from '../status'
 import { DoneTaskDetail, itemView, KindBadge, PendingDetail, retryTask, RunningDetail, useDecidePhases, type ViewCtx } from './PendingDetail'
 import { keepsGoneItem } from './decidePhases'
@@ -92,7 +93,7 @@ export function TodayPage() {
     if (!before) return
     const fresh = nowFailed.find((x) => !before.has(x.key))
     if (fresh?.kind === 'failed')
-      showToast({ kind: 'err', title: t('today.toast.failed', { title: fresh.task.title }), desc: fresh.task.failure?.reason, actions: fresh.task.assigneeId ? [{ label: t('pending.retry'), onClick: () => void retryTask(fresh.task) }] : undefined })
+      showToast({ kind: 'err', title: t('today.toast.failed', { title: fresh.task.title }), desc: (fresh.task.failure?.reason && limitReasonText(fresh.task.failure.reason)) || undefined, actions: fresh.task.assigneeId ? [{ label: t('pending.retry'), onClick: () => void retryTask(fresh.task) }] : undefined })
   }, [items, isLoaded])
 
   const nameOf = (id: string | null) => (id ? (staffById.get(id)?.name ?? '') : '')

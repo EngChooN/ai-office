@@ -1178,6 +1178,7 @@ export default {
   'secretary.step.done': { ko: '완료', en: 'Done', ja: '完了', zh: '已完成' },
   'secretary.step.failed': { ko: '실패', en: 'Failed', ja: '失敗', zh: '失败' },
   'secretary.step.skipped': { ko: '건너뜀', en: 'Skipped', ja: 'スキップ', zh: '已跳过' },
+  'secretary.step.failNote': { ko: '이 일은 하지 못했어요', en: "Couldn't do this one", ja: 'これはできませんでした', zh: '这一项没能完成' },
   'secretary.step.skippedNote': { ko: '앞 단계가 안 돼서 건너뛰었어요', en: 'Skipped because an earlier step didn\'t succeed', ja: '前の手順が失敗したためスキップしました', zh: '因前一步未成功而跳过' },
   'secretary.run': { ko: '실행', en: 'Run', ja: '実行', zh: '执行' },
   'secretary.running': { ko: '실행 중…', en: 'Running…', ja: '実行中…', zh: '执行中…' },

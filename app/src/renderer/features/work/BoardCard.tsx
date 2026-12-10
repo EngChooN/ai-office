@@ -14,7 +14,7 @@ import { useOffice } from '@/store'
 import { openResult as openResultsPage } from '@/features/results/useResults'
 import { findRoom } from '@shared/chatRooms'
 import { helperHeadline } from '@shared/helpers'
-import { t, type TKey } from '@shared/i18n'
+import { t, tx, type TKey } from '@shared/i18n'
 import { workStateOf } from '@shared/workWait'
 import type { ProcessRun, Staff, Task, TaskStatus } from '@shared/types'
 import { useChatGroups } from '../chatRoomHooks'
@@ -25,6 +25,8 @@ import { badgeOf, canMoveTo, cardActions, isFailed, lastAt, movePlan, MOVE_TARGE
 import { clockLabel, FaceName, sinceLabel, StageBar, useQueuedIds, WorkBadge } from './parts'
 import { openArtifactViewer, openAssign, openDeleteTask, openManualStep, openRework, openStopTask, openWorkCard, runWork } from './workUi'
 import { UnresolvedChip } from '../roomWork/parts'
+import { ErrorDetail } from '../ErrorDetail'
+import { failedLineKey } from '../fault/faultView'
 
 const MOVE_LABEL: Record<TaskStatus, TKey> = { todo: 'wk.stage.queued', doing: 'wk.stage.working', review: 'wk.stage.review', done: 'wk.stage.done' }
 
@@ -156,12 +158,14 @@ export const BoardCard = memo(function BoardCard({ task, parent, subtasks, assig
       {run && runFailed && (
         <div role="note" className="rounded-(--r-in) bg-(--err-bg) px-2.5 py-2 text-[13px] leading-5 text-(--err) phone:text-base phone:leading-6">
           {t('wk.run.failNote', { i: Math.min(run.stepIndex + 1, run.steps.length), step: run.steps[run.stepIndex]?.title ?? '' })}
-          {run.failReason ? ` · ${run.failReason}` : ''}
+          <ErrorDetail raw={run.failReason} className="mt-0.5" />
         </div>
       )}
-      {failed && task.failure?.reason && (
+      {/* 쉬운 말(고장 카드가 떠 있으면 그 제목)을 먼저, 오류 원문은 [자세히]에 — 매뉴얼 단계 실패 상자가 이미 떠 있으면 겹쳐 보이지 않는다 */}
+      {failed && task.failure?.reason && !(run && runFailed) && (
         <div role="note" className="rounded-(--r-in) bg-(--err-bg) px-2.5 py-2 text-[13px] leading-5 text-(--err) phone:text-base phone:leading-6">
-          {task.failure.reason}
+          {tx(failedLineKey(assignee?.fault), t('pending.fail.taskTitle'))}
+          <ErrorDetail raw={task.failure.reason} className="mt-0.5" />
         </div>
       )}
       {isFresh && <p className="m-0 text-[13px] leading-5 phone:text-base phone:leading-6">{task.artifacts?.length ? t('wk.fresh.desc', { n: task.artifacts.length }) : t('wk.fresh.descReport')}</p>}

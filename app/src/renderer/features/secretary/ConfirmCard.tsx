@@ -12,6 +12,7 @@ import { useProviders } from '../ProviderCards'
 import { CompareList } from './CompareView'
 import { DoneBox, FailBox, ImpactList, ToneMark } from '../staffPanel/parts'
 import { CardHead, cardFrameClass, cardPhase, NOT_REPEATABLE, useClosedCards } from './cardView'
+import { ErrorDetail } from '../ErrorDetail'
 
 // 확인 카드 (시안 secretary.js confirmCard): 상태 배지 + "확인 카드 · n단계" · 제목 · 번호 원 단계 · 바뀌는 것 · 비교 ·
 // "10분 안에 승인하지 않으면 다시 확인해요" + [반려] [고치기] [승인]. [승인]을 눌러야만 앱이 실행한다 (main secretaryCore)
@@ -64,7 +65,12 @@ function BatchItem({ item, isChoosing, isOn, onToggle }: { item: SecretaryBatchI
         <span className={cn('break-words', item.risk === 'caution' && 'text-(--wait)', isOff && 'line-through')}>
           <span className="font-medium">{labelOf(item)}</span> {item.detail && <span className="selectable whitespace-pre-wrap">{detailOf(item)}</span>}
         </span>
-        {item.status === 'failed' && item.error && <span className="text-(--err)">{item.error}</span>}
+        {item.status === 'failed' && item.error && (
+          <span className="text-(--err)">
+            {t('secretary.step.failNote')}
+            <ErrorDetail raw={item.error} />
+          </span>
+        )}
       </div>
     </li>
   )
@@ -137,7 +143,12 @@ export function ConfirmCard({ card }: { card: SecretaryCard }) {
               {s.detail && <span className="text-muted-foreground selectable text-xs leading-[18px] whitespace-pre-wrap phone:text-base phone:leading-6">{detailOf(s)}</span>}
               {/* 비서(모델)가 붙인 설명은 보조로만 */}
               {s.note && <span className="text-muted-foreground text-xs phone:text-base">{t('secretary.stepNote', { note: s.note })}</span>}
-              {s.status === 'failed' && s.error && <span className="text-xs text-(--err) phone:text-base">{s.error}</span>}
+              {s.status === 'failed' && s.error && (
+                <span className="text-xs text-(--err) phone:text-base">
+                  {t('secretary.step.failNote')}
+                  <ErrorDetail raw={s.error} />
+                </span>
+              )}
               {s.status === 'skipped' && !s.items && <span className="text-xs phone:text-base">{t('secretary.step.skippedNote')}</span>}
               {s.items && (
                 <>

@@ -29,6 +29,19 @@ export default {
     ja: 'このファイルはプレビューできません。 「開く」か「ダウンロード」をお使いください。',
     zh: '无法预览该文件。 请使用“打开”或“下载”。',
   },
+  // 폰(원격 화면)엔 [열기]가 없다 — [내려받기]만 안내
+  'doc.fail.tooLargePhone': {
+    ko: '파일이 너무 커서 미리볼 수 없어요. [내려받기]한 뒤 문서 앱에서 열어 주세요.',
+    en: 'This file is too large to preview. Tap [Download] and open it in a document app.',
+    ja: 'ファイルが大きすぎてプレビューできません。 ［ダウンロード］して文書アプリで開いてください。',
+    zh: '文件太大，无法预览。 请点击［下载］后用文档应用查看。',
+  },
+  'doc.fail.brokenPhone': {
+    ko: '미리볼 수 없는 파일이에요. [내려받기]한 뒤 문서 앱에서 열어 주세요.',
+    en: 'This file can’t be previewed. Tap [Download] and open it in a document app.',
+    ja: 'このファイルはプレビューできません。 ［ダウンロード］して文書アプリで開いてください。',
+    zh: '无法预览该文件。 请点击［下载］后用文档应用查看。',
+  },
   'doc.notice': {
     ko: '미리보기는 간단히 보여 드려요. 정확한 모양은 [열기]로 확인하세요.',
     en: 'This is a simple preview. Use [Open] to see the exact layout.',
