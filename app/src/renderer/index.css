@@ -893,6 +893,32 @@ html:not([data-mode='dark']) .glass-primary { box-shadow: inset 0 0 0 1px rgba(2
 .phone-main:not(:has([data-page-scroll])) { padding-top: var(--phone-head, 0px); padding-bottom: var(--phone-foot, 0px); }
 /* 폰(768 미만)에서 대화방(단체방·빠른 대화)을 열면 아래 탭을 숨겨 입력 줄이 맨 아래에 붙는다 (시안 theme.css .app:has(.room) .bnav). 뒤로는 방 머리 ‹ */
 @media (max-width: 767px) { .phone-shell:has([data-phone-room]) .phone-tabbar { display: none; } }
+/* 채팅방 상단 A안(90절): 방 안에서는 대화가 섬 자리(폰 머리)까지 올라가고, 흰 머리 대신 방이 그린 위 흐림(.room-fade-t)이 덮는다.
+   떠 있는 방 머리는 섬 자리 아래(ChatPage pt-[calc(var(--phone-head)+6px)]) */
+.phone-main:has([data-room-float]) { padding-top: 0; }
+.phone-shell:has([data-room-float]) .phone-head.head-white { background: transparent; }
+.phone-shell:has([data-room-float]) .phone-head.head-white::after { display: none; }
+/* 떠 있는 머리·입력줄 밑으로 대화가 흐려지며 사라진다 (시안 .fade-t·.fade-b). 입력줄(.foot-float z 10)·머리(z 20) 아래, 대화 위 */
+.room-fade-t,
+.room-fade-b { position: absolute; left: 0; right: 0; z-index: 9; pointer-events: none; }
+.room-fade-t {
+  top: 0;
+  height: calc(var(--head-h, 0px) + 30px);
+  background: linear-gradient(color-mix(in srgb, var(--surface) 90%, transparent), color-mix(in srgb, var(--surface) 60%, transparent) 60%, transparent);
+  -webkit-mask-image: linear-gradient(#000 70%, transparent);
+  mask-image: linear-gradient(#000 70%, transparent);
+}
+.room-fade-b {
+  bottom: 0;
+  height: calc(var(--foot-h, 0px) + 24px);
+  background: linear-gradient(transparent, color-mix(in srgb, var(--surface) 55%, transparent) 45%, color-mix(in srgb, var(--surface) 88%, transparent));
+  -webkit-mask-image: linear-gradient(transparent, #000 45%);
+  mask-image: linear-gradient(transparent, #000 45%);
+}
+/* 제목 알약 부제: 덜 비치는 판이라 회색 그대로(굴절 유리 글자 규칙 ⑧이 검정으로 바꾸지 않게 고정 색) */
+.lgs-sub { color: #545458; }
+[data-mode='dark'] .lgs-sub { color: #C2C5CF; }
+:root[data-skin='game'] .lgs-sub { color: var(--muted-foreground); }
 
 /* 다크: 꽉 찬 파랑 바탕(bg-primary + text-primary-foreground — 주 버튼·개수·보내기)은 글자용 밝은 파랑 대신 진한 파랑 + 흰 글자(시안 .btn.primary·.count·.chat-send).
    점·진행 막대처럼 글자 없는 bg-primary는 밝은 파랑 그대로. 못 누르는 버튼은 버튼 자체 disabled 색을 따른다 */
@@ -1458,6 +1484,91 @@ html[data-layout='phone']:not([data-skin='game']) .glass-panel[data-slot='dialog
 :root[data-refract='on']:not([data-skin='game']) .phone-tabbar > button.glass-lg > span { color: var(--lgx-ink); }
 :root[data-refract='on']:not([data-skin='game']) .lgx-field::placeholder,
 :root[data-refract='on']:not([data-skin='game']) .lgx-field ::placeholder { color: var(--lgx-ink); opacity: 1; }
+
+/* ===== ⑨ 유리 모양 '약' (90절, 12-10 대표 결정 — 시안 docs/design-refresh/feedback-1210/liquid-shape-chat) =====
+   끝만 반원인 알약 대신 모서리가 긴 변으로 이어지고 위아래가 살짝 솟은 모양. lib/liquidShape.ts가 크기마다 path를 계산해
+   --lg-clip(path())·--lg-rim(테두리 빛·바깥 머리선·그림자 그림)을 넣고 data-lgs-on을 단다 — 굴절과 같은 조건(data-refract='on')에서만, 아니면 지금 모양.
+   바탕·흐림·굴절 층(::before)은 모양대로 오리고, 가장자리 그림(::after)은 그림자 자리만큼(18px) 크게 깐다.
+   .glass 유리(탭바·머리 버튼·제목 알약)는 원래 ::before·::after 층을 그대로 쓰고, 요소 자체가 유리인 것(입력칸·보내기·＋·맨 아래로·선택 탭)은 바탕을 ::before로 옮긴다.
+   테두리 색(--lgs-r1~3·머리선·그림자)은 시안 값 — 스크립트가 읽어 그림에 굽는다(밝음/어둠·켜짐/꺼짐이 바뀌면 다시 굽는다) */
+:root {
+  --lgs-r1: rgba(255,255,255,.98);
+  --lgs-r2: rgba(255,255,255,.72);
+  --lgs-r3: rgba(255,255,255,.6);
+  --lgs-hair: rgba(0,0,0,.09);
+  --lgs-sh: rgba(40,50,66,.13);
+  /* 제목 알약(시안 plate): 글이 많아 덜 비치게. 입력칸 안 꺼진 보내기(시안 faint) */
+  --lgs-plate: linear-gradient(160deg, rgba(255,255,255,.9), rgba(255,255,255,.76) 52%, rgba(255,255,255,.84));
+  --lgs-faint: rgba(118,118,128,.13);
+}
+[data-mode='dark'] {
+  --lgs-r1: rgba(255,255,255,.46);
+  --lgs-r2: rgba(255,255,255,.22);
+  --lgs-r3: rgba(255,255,255,.26);
+  --lgs-hair: rgba(0,0,0,.45);
+  --lgs-sh: rgba(0,0,0,.5);
+  --lgs-plate: linear-gradient(160deg, rgba(60,64,76,.8), rgba(40,43,52,.72) 52%, rgba(50,54,64,.76));
+  --lgs-faint: rgba(190,197,215,.14);
+}
+/* 부품별 테두리 색 (시안 data-m=send·on·faint) */
+.glass-send:not(:disabled) { --lgs-r1: rgba(255,255,255,.72); --lgs-r2: rgba(255,255,255,.3); --lgs-r3: rgba(255,255,255,.34); --lgs-hair: transparent; --lgs-sh: rgba(10,85,181,.16); }
+:is(.lgs.lg-on, .mo-thumb) { --lgs-r1: rgba(255,255,255,.95); --lgs-r2: rgba(255,255,255,.4); --lgs-r3: rgba(255,255,255,.3); --lgs-hair: transparent; --lgs-sh: rgba(40,50,66,.08); }
+[data-mode='dark'] :is(.lgs.lg-on, .mo-thumb) { --lgs-r1: rgba(255,255,255,.4); --lgs-r2: rgba(255,255,255,.1); --lgs-r3: rgba(255,255,255,.1); --lgs-sh: transparent; }
+.glass-send.lgs-in:disabled { --lgs-r1: transparent; --lgs-r2: transparent; --lgs-r3: transparent; --lgs-hair: transparent; --lgs-sh: transparent; }
+
+/* 입력칸 2안(90절): ＋·보내기가 칸 안에 든다. 꺼진 보내기는 옅은 회색 동그라미(늘 같은 자리), ＋ 메뉴가 열리면 ＋가 ×로 돈다 */
+.glass-send.lgs-in:disabled { background: var(--lgs-faint); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; color: var(--text-3); }
+.lgs.lg-on > svg { transition: rotate .2s var(--ease-out); }
+.lgs.lg-on[aria-expanded='true'] > svg { rotate: 45deg; }
+.lgs.lg-on:hover:not(:disabled) { filter: brightness(1.04); }
+/* 채팅방 상단 A안(90절): 제목 알약은 머리 버튼과 같은 유리 층에 바탕만 덜 비치게(시안 plate) */
+.glass.lgs-plate::before { background: var(--lgs-plate); -webkit-backdrop-filter: blur(12px) saturate(1.5); backdrop-filter: blur(12px) saturate(1.5); }
+/* 떠 있는 머리 버튼이 메뉴를 열었거나(⋯) 칸을 열었으면(사진·파일) 밝은 알약 */
+.glass.glass-btn:is([aria-expanded='true'], [aria-pressed='true'])::before { background: var(--lg-on); }
+
+:root[data-refract='on']:not([data-skin='game']) .glass.lgs-plate::before { background: var(--lgs-plate); -webkit-backdrop-filter: var(--lg-rf,) blur(12px) saturate(1.5); backdrop-filter: var(--lg-rf,) blur(12px) saturate(1.5); }
+:root[data-refract='on']:not([data-skin='game']) .glass.glass-btn:is([aria-expanded='true'], [aria-pressed='true'])::before { background: var(--lg-on); }
+/* .glass 유리: 층은 그대로, 모양만 */
+:root[data-refract='on']:not([data-skin='game']) .glass[data-lgs-on]::before { border-radius: 0; clip-path: var(--lg-clip); }
+:root[data-refract='on']:not([data-skin='game']) .glass[data-lgs-on]::after { inset: -18px; border-radius: 0; box-shadow: none; background: var(--lg-rim) 0 0 / 100% 100% no-repeat; }
+/* 요소 자체가 유리인 부품: 바탕은 --lgs-bg·--lgs-filter로 받아 ::before에 칠한다 (요소에 칠하는 기존 규칙(상태별)보다 앞서야 해서 !important) */
+:root[data-refract='on']:not([data-skin='game']) :is(.lgx-field, .lgx-bare) { --lgs-bg: var(--lgx-bg-on, var(--lgx-bg)); --lgs-filter: var(--lgx-filter); }
+:root[data-refract='on']:not([data-skin='game']) .glass-send:not(:disabled) { --lgs-bg: var(--lg-send-bg); --lgs-filter: blur(2px) saturate(1.6); }
+:root[data-refract='on']:not([data-skin='game']) .glass-send:not(:disabled):hover { --lgs-bg: var(--lg-send-bg-hover); }
+:root[data-refract='on']:not([data-skin='game']) .glass-send:disabled { --lgs-bg: var(--lg-bg); --lgs-filter: var(--lg-blur); }
+:root[data-refract='on']:not([data-skin='game']) .glass-send.lgs-in:disabled { --lgs-bg: var(--lgs-faint); --lgs-filter: none; }
+:root[data-refract='on']:not([data-skin='game']) .lgs.lg-on { --lgs-bg: var(--lg-on); --lgs-filter: none; }
+:root[data-refract='on']:not([data-skin='game']) .phone-tabbar > .glass-lg > .mo-thumb { --lgs-bg: rgba(255,255,255,.75); --lgs-filter: none; }
+:root[data-refract='on']:not([data-skin='game'])[data-mode='dark'] .phone-tabbar > .glass-lg > .mo-thumb { --lgs-bg: rgba(255,255,255,.14); }
+:root[data-refract='on']:not([data-skin='game']) :is(.lgx-field, .lgx-bare, .glass-send, .lgs, .mo-thumb)[data-lgs-on] {
+  background: none !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  isolation: isolate;
+}
+/* 제자리 부품만 relative — 맨 아래로(absolute)·선택 탭(absolute)은 그대로 (:where라 Tailwind absolute가 이긴다) */
+:root[data-refract='on']:not([data-skin='game']) :where(.lgx-field, .glass-send, .lgs)[data-lgs-on] { position: relative; }
+:root[data-refract='on']:not([data-skin='game']) :is(.lgx-field, .lgx-bare, .glass-send, .lgs, .mo-thumb)[data-lgs-on]::before,
+:root[data-refract='on']:not([data-skin='game']) :is(.lgx-field, .lgx-bare, .glass-send, .lgs, .mo-thumb)[data-lgs-on]::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+}
+:root[data-refract='on']:not([data-skin='game']) :is(.lgx-field, .lgx-bare, .glass-send, .lgs, .mo-thumb)[data-lgs-on]::before {
+  inset: 0;
+  background: var(--lgs-bg);
+  -webkit-backdrop-filter: var(--lgs-filter);
+  backdrop-filter: var(--lgs-filter);
+  clip-path: var(--lg-clip);
+}
+:root[data-refract='on']:not([data-skin='game']) :is(.lgx-field, .lgx-bare, .glass-send, .lgs, .mo-thumb)[data-lgs-on]::after { inset: -18px; background: var(--lg-rim) 0 0 / 100% 100% no-repeat; }
+/* 메뉴 판: 안이 스크롤돼 오린 층이 내용과 같이 밀리므로 모서리 모양만(corner-shape — 그림자·흐림이 같이 따라온다). '약'의 판 값 = 모서리 1.2배·지수 3(superellipse log2 3) */
+@supports (corner-shape: superellipse(1.585)) {
+  :root[data-refract='on']:not([data-skin='game']) .glass-menu { corner-shape: superellipse(1.585); }
+  :root[data-refract='on']:not([data-skin='game']) .glass-menu.rounded-\(--r-menu\) { border-radius: calc(var(--r-menu) * 1.2); }
+}
 
 /* ===== 선택칸·스위치 유리 (12-06 대표 지시, 25절 예외: 설정 카드 안에서도 유리) =====
    선택칸(ui/select .glass-select) = 입력칸과 같은 B안 유리 알약 + 꺾쇠. 펼친 목록은 OS 기본.

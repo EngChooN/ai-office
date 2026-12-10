@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { DownloadIcon, MoreHorizontalIcon, PresentationIcon, SparklesIcon, Trash2Icon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -64,7 +64,7 @@ async function saveLog(room: string | null) {
 }
 
 /** 방 머리 오른쪽 '⋯ 방 설정' */
-export function RoomSettingsMenu({ room, description }: { room: RoomInfo | undefined; description: string }) {
+export function RoomSettingsMenu({ room, description, buttonClassName = 'size-10 max-md:size-12', extra }: { room: RoomInfo | undefined; description: string; /** 머리 버튼 모양 (채팅방 A안은 떠 있는 유리 동그라미) */ buttonClassName?: string; /** 폰 A안: 머리에서 뺀 사진·파일·방에서 검색을 메뉴 맨 위에 */ extra?: (close: () => void) => ReactNode }) {
   const setView = useOffice((s) => s.setView)
   const setMeetingPreset = useOffice((s) => s.setMeetingPreset)
   const [isDeleteOpen, setIsDeleteOpen] = useState(false)
@@ -76,9 +76,10 @@ export function RoomSettingsMenu({ room, description }: { room: RoomInfo | undef
   }
   return (
     <>
-      <PopMenu opens="down" icon={<MoreHorizontalIcon className="size-5" />} label={t('talk.room.settings')} buttonClassName="size-10 max-md:size-12">
+      <PopMenu opens="down" icon={<MoreHorizontalIcon className="size-5" />} label={t('talk.room.settings')} buttonClassName={buttonClassName}>
         {(close) => (
           <div className="flex flex-col gap-0.5">
+            {extra && <div className="mb-1 flex flex-col gap-0.5 border-b pb-1">{extra(close)}</div>}
             <p className="text-muted-foreground px-2.5 pt-1 pb-2 text-xs leading-[18px]">{description}</p>
             {room?.kind === 'group' && (
               <div className="flex flex-col gap-1.5 border-t px-2.5 py-2">

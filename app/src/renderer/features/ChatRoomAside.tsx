@@ -151,7 +151,7 @@ const MARK_MAX = 3
  * (없으면 노랑 '오래 그대로인 일 n개').
  * 기다리는 결재·멈춘 일·확인 대기가 있으면 노랑, 아니면 흰색. 누르면 '이 방의 업무' 시트(목록 → 상세)와 그 아래 '이 방의 직원'
  */
-export function RoomSummaryLine({ room: info }: { room: RoomInfo | undefined }) {
+export function RoomSummaryLine({ room: info, isFloating }: { room: RoomInfo | undefined; /** 채팅방 A안: 떠 있는 머리 밑에 뜨는 판(띠 대신) */ isFloating?: boolean }) {
   const room = info?.room
   const work = useRoomWork(room)
   const list = useRoomWorkList(room)
@@ -191,7 +191,10 @@ export function RoomSummaryLine({ room: info }: { room: RoomInfo | undefined }) 
         type="button"
         aria-haspopup={canOpen ? 'dialog' : undefined}
         onClick={() => canOpen && setIsOpen(true)}
-        className={cn('border-line flex w-full min-w-0 items-center gap-2.5 border-b py-2 pr-3 pl-4 text-left max-md:min-h-[52px]', isCalm ? 'bg-surface' : 'bg-wait-bg')}
+        className={cn(
+          'flex w-full min-w-0 items-center gap-2.5 py-2 pr-3 pl-4 text-left max-md:min-h-[52px]',
+          isFloating ? cn('lg-plate rounded-2xl', !isCalm && '[--lg-tint:color-mix(in_srgb,var(--wait-bg)_80%,transparent)]') : cn('border-line border-b', isCalm ? 'bg-surface' : 'bg-wait-bg'),
+        )}
       >
         {marks.length > 0 && (
           <span aria-hidden className="flex shrink-0 [&>*+*]:-ml-[5px]">

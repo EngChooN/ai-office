@@ -50,6 +50,9 @@ export default {
   // 방 머리·구성원·설정
   'talk.members.lead': { ko: '리더 {name}', en: 'Leader {name}', ja: 'リーダー {name}', zh: '负责人 {name}' },
   'talk.members.more': { ko: '외 {count}명', en: '+{count} more', ja: 'ほか{count}人', zh: '等 {count} 人' },
+  // 채팅방 상단 A안(90절) 제목 알약 부제: '프로젝트 · 6명 · 정리드 리더' (인원은 대표 포함)
+  'talk.head.people': { ko: '{count}명', en: '{count} people', ja: '{count}人', zh: '{count} 人' },
+  'talk.head.leadBy': { ko: '{name} 리더', en: 'Lead {name}', ja: 'リーダー {name}', zh: '负责人 {name}' },
   'talk.members.all': { ko: '직원 {count}명 · 대표', en: '{count} staff · You', ja: 'スタッフ {count}人 · 代表', zh: '{count} 名员工 · 我' },
   'talk.room.search': { ko: '방에서 검색', en: 'Search this room', ja: 'ルーム内を検索', zh: '在群内搜索' },
   'talk.room.settings': { ko: '방 설정', en: 'Room settings', ja: 'ルーム設定', zh: '群设置' },

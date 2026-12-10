@@ -52,6 +52,7 @@ import { RoomMediaPanel, useRoomMedia } from './RoomMedia'
 import { ViewerListContext } from '@/components/image-viewer'
 import { FootSpacer, useFloatingFoot } from '@/components/floating-foot'
 import { RoomSettingsMenu } from './GroupRoomAbout'
+import { PopMenuItem } from '@/components/pop-menu'
 import { useChatView, type FailedSend } from './chatView'
 import { Adv, ComposerHintLine, FailBox, hhmm, Impact, keyHintProps, LoadingNote, OlderTop, Pane, PRESS_SURFACE_CLASS, Sk } from './talkKit'
 import { useLoadOlderOnTop } from '@/components/useLoadOlderOnTop'
@@ -79,8 +80,6 @@ const RESULT_LABEL: Record<ChatApprovalResult, TKey> = {
   withdrawn: 'chat.approval.withdrawn',
   superseded: 'chat.approval.superseded',
 }
-/** 구성원 줄에 이름을 펼쳐 두는 사람 수 (리더 빼고) — 넘으면 '외 n명' */
-const MEMBERS_SHOWN = 3
 /** 방 머리 꼬리표 */
 const ROOM_KIND_TAG: Record<RoomInfo['kind'], TKey> = { team: 'chat.head.tagTeam', lab: 'chat.head.tagLab', group: 'chat.group.tag' }
 
@@ -132,19 +131,36 @@ function useIsNarrower(ref: React.RefObject<HTMLElement | null>, px: number) {
   return isNarrow
 }
 
-/** 구성원 한 줄: '리더 백서버 · 채컬러 · 표테스트 · 대표' (많으면 '… 외 n명 · 대표'), 전체 방은 '직원 n명 · 대표' */
-function useMembersLine(room: RoomInfo | undefined): string {
+/** 채팅방 A안(90절) 제목 알약 부제: '프로젝트 · 6명 · 정리드 리더' (인원은 대표 포함). 전체 방은 '직원 n명 · 대표' */
+function useRoomSubline(room: RoomInfo | undefined): string {
   const staff = useOffice((s) => s.staff)
   return useMemo(() => {
     const hired = staff.filter((s) => s.kind === 'hired' && countsAsStaff(s))
     if (!room) return t('talk.members.all', { count: hired.length })
     const members = chatRoomMembers(room, hired)
     const lead = room.leadId ? members.find((s) => s.id === room.leadId) : undefined
-    const others = members.filter((s) => s !== lead)
-    const shown = others.slice(0, MEMBERS_SHOWN).map((s) => s.name)
-    const rest = others.length - shown.length
-    return [lead ? t('talk.members.lead', { name: lead.name }) : null, ...shown, rest > 0 ? t('talk.members.more', { count: rest }) : null, t('talk.me')].filter(Boolean).join(' · ')
+    return [t(ROOM_KIND_TAG[room.kind]), t('talk.head.people', { count: members.length + 1 }), lead ? t('talk.head.leadBy', { name: lead.name }) : null].filter(Boolean).join(' · ')
   }, [staff, room])
+}
+
+/** 채팅방 A안 제목 알약: 방 아이콘 + 이름(한 줄, 넘치면 …, 전체는 title) + 부제. 머리 버튼과 같은 유리 층에 덜 비치는 바탕(.lgs-plate) */
+function RoomTitlePill({ name, subline, isLoaded, className }: { name: string; subline: string; isLoaded: boolean; className?: string }) {
+  return (
+    <div className={cn('glass glass-btn lgs-plate flex h-[46px] min-w-0 items-center gap-[9px] rounded-full pr-4 pl-[7px]', className)} title={isLoaded ? name : undefined}>
+      <span className="bg-sel text-primary inline-flex size-8 shrink-0 items-center justify-center rounded-full">
+        <UsersIcon className="size-[17px]" />
+      </span>
+      {/* 불러오기 전엔 방을 몰라 '전체 방'으로 보이지 않게 윤곽 (시안 loading) */}
+      {isLoaded ? (
+        <span className="flex min-w-0 flex-col">
+          <h1 className="m-0 truncate text-[15px] leading-[19px] font-bold">{name}</h1>
+          <span className="lgs-sub truncate text-xs leading-[15px] font-medium">{subline}</span>
+        </span>
+      ) : (
+        <Sk className="h-4 w-2/5 flex-none" />
+      )}
+    </div>
+  )
 }
 
 function RoomChatPage() {
@@ -158,7 +174,7 @@ function RoomChatPage() {
   const [phoneNav, setPhoneNav] = useState<{ was: boolean; dir: '' | 'in' | 'back' }>({ was: isPhoneList, dir: '' })
   if (phoneNav.was !== isPhoneList) setPhoneNav({ was: isPhoneList, dir: isPhoneList ? 'back' : 'in' })
   const description = t(byKind(room, { all: 'chat.description', team: 'chat.room.description', lab: 'chat.labRoom.description', group: 'chat.group.description' }), { all: ALL_MENTION })
-  const members = useMembersLine(room)
+  const subline = useRoomSubline(room)
   const name = roomNameOf(room)
   // 대화 찾기: 방 머리 '방에서 검색' 또는 ⌘F·Ctrl+F (폰 분할 화면은 상단 바 🔍가 store 신호로 연다)
   const [isSearchOpen, setIsSearchOpen] = useState(false)
@@ -176,6 +192,18 @@ function RoomChatPage() {
   const isListFolded = isChatNarrow
   // 사진·결과물 모음 칸 (12-06 5단계 A안): 방 머리 버튼으로 열고 닫는다. 방을 바꾸면 닫는다
   const foot = useFloatingFoot()
+  // 떠 있는 머리 높이 → --head-h (대화 목록 위 여백·위 흐림 높이). 섬·연결 띠가 위 여백을 바꾸므로 border-box로 잰다
+  const headRef = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const box = foot.boxRef.current
+    const head = headRef.current
+    if (!box || !head) return
+    const set = () => box.style.setProperty('--head-h', `${head.offsetHeight}px`)
+    set()
+    const ro = new ResizeObserver(set)
+    ro.observe(head, { box: 'border-box' })
+    return () => ro.disconnect()
+  }, [foot.boxRef])
   const [isMediaOpen, setIsMediaOpen] = useState(false)
   useEffect(() => setIsMediaOpen(false), [room?.room])
   const focusChat = useOffice((s) => s.focusChat)
@@ -191,8 +219,8 @@ function RoomChatPage() {
   const roomFirstId = useOffice((s) => s.chat.find((m) => roomKey(m.room) === roomKey(room?.room))?.id)
   const older = useOlder(room?.room, roomFirstId)
   const mediaButton = (
-    <Button variant="ghost" size="icon" className={cn('max-md:size-12 @min-[760px]/head:w-auto @min-[760px]/head:gap-1.5 @min-[760px]/head:rounded-full @min-[760px]/head:px-3', isMediaOpen && 'gsel text-primary')} onClick={() => setIsMediaOpen((v) => !v)} aria-label={t('media.button')} aria-pressed={isMediaOpen}>
-      <ImagesIcon className="size-5 @min-[760px]/head:size-4" />
+    <Button variant="ghost" size="icon" className={cn('glass glass-btn size-11 shrink-0 rounded-full @min-[760px]/head:h-10 @min-[760px]/head:w-auto @min-[760px]/head:gap-1.5 @min-[760px]/head:px-3.5', isMediaOpen && 'text-primary')} onClick={() => setIsMediaOpen((v) => !v)} aria-label={t('media.button')} aria-pressed={isMediaOpen}>
+      <ImagesIcon className="size-5 @min-[760px]/head:size-[17px]" />
       <span className="hidden text-sm font-semibold @min-[760px]/head:inline">{t('media.button')}</span>
     </Button>
   )
@@ -212,69 +240,10 @@ function RoomChatPage() {
       <Pane label={name} className={cn('flex min-h-0 min-w-0 flex-1 flex-col max-md:rounded-none max-md:shadow-none', isPhoneList && 'max-md:hidden', phoneNav.dir === 'in' && 'mo-room-in')}>
         {/* 폰에서 방을 열면 아래 탭을 숨긴다 (PhoneShell — index.css .phone-shell:has([data-phone-room])) */}
         {!isPhoneList && <span data-phone-room hidden />}
-        {/* 폰 위 막대: 뒤로 '대화'(방 목록) + 방 이름(긴 이름 2줄) + 🔍 · ⋯ */}
-        <div className="flex h-16 shrink-0 items-center gap-2 px-2 md:hidden">
-          <Button variant="ghost" size="icon" className="glass glass-btn size-12 shrink-0 rounded-full" onClick={() => setPhoneList(true)} aria-label={t('talk.backTo', { name: t('nav.chat') })}>
-            <ChevronLeftIcon className="size-6" />
-          </Button>
-          {/* 불러오기 전엔 방을 몰라 '전체 방'으로 보이지 않게 윤곽 (시안 loading) */}
-          {isLoaded ? <h1 className="line-clamp-2 min-w-0 flex-1 text-[17px] leading-[22px] font-bold [overflow-wrap:anywhere]">{name}</h1> : <Sk className="h-5 w-2/5 flex-none" />}
-          {!isLoaded && <span className="flex-1" />}
-          <div className="glass glass-btn flex shrink-0 items-center rounded-full">
-            {mediaButton}
-            <Button variant="ghost" size="icon" className="size-12 rounded-full" onClick={openSearch} aria-label={t('talk.room.search')}>
-              <SearchIcon className="size-5" />
-            </Button>
-            <RoomSettingsMenu room={room} description={description} />
-          </div>
-        </div>
-        {/* 768+ 방 머리: 방 아이콘 + 이름 + 구성원 줄 + '방에서 검색' + ⋯ 방 설정.
-            검색칸 알약은 창 폭이 아니라 머리 폭(@container/head) 600 이상에서만 — 직원 패널·방 목록이 열려 좁아지면 🔍 아이콘으로 접어 제목 자리를 남긴다 */}
-        <div className="@container/head border-line flex shrink-0 items-center gap-2.5 border-b py-2.5 pr-3 pl-4 max-md:hidden">
-          <span className="bg-sel text-primary inline-flex size-10 shrink-0 items-center justify-center rounded-full">
-            <UsersIcon className="size-5" />
-          </span>
-          {isLoaded ? (
-            <div className="min-w-0 flex-1">
-              <h1 className="m-0 line-clamp-2 text-base leading-6 font-bold [overflow-wrap:anywhere]">{name}</h1>
-              <p className="text-muted-foreground m-0 truncate text-xs leading-[18px]">
-                {/* 방 꼬리표 (v1-diff 455): 팀 / 프로젝트 / 단체방 */}
-                {room && <span className="text-foreground font-semibold">{t(ROOM_KIND_TAG[room.kind])} · </span>}
-                {members}
-              </p>
-            </div>
-          ) : (
-            <div className="min-w-0 flex-1">
-              <Sk className="w-2/5" />
-            </div>
-          )}
-          {/* page-actions: 머리 버튼·검색칸을 하나씩 B안 유리로(25절 유리 규칙, index.css). 막대 자체는 유리로 감싸지 않는다 */}
-          <div className="page-actions flex shrink-0 items-center gap-2">
-            {mediaButton}
-            <Button variant="ghost" onClick={openSearch} data-keep-color className="text-muted-foreground hidden h-10 w-[200px] justify-start gap-2 rounded-full px-3 font-normal @min-[600px]/head:flex" aria-expanded={isSearchOpen}>
-              <SearchIcon className="size-4" />
-              {t('talk.room.search')}
-            </Button>
-            <Button variant="ghost" size="icon" className="@min-[600px]/head:hidden" onClick={openSearch} aria-label={t('talk.room.search')} aria-expanded={isSearchOpen}>
-              <SearchIcon className="size-5" />
-            </Button>
-            <RoomSettingsMenu room={room} description={description} />
-          </div>
-        </div>
-        {isLoaded && (
-          <p className="border-line text-muted-foreground m-0 shrink-0 border-b px-4 py-2 text-sm leading-[22px] [overflow-wrap:anywhere] md:hidden">
-            {room && <span className="text-foreground font-semibold">{t(ROOM_KIND_TAG[room.kind])} · </span>}
-            {members}
-          </p>
-        )}
-        {isLoaded && <RoomSummaryLine room={room} />}
-        {isSearchOpen && (
-          <div className="border-line border-b px-4 pb-2">
-            <ChatSearch room={room?.room} onClose={() => setIsSearchOpen(false)} onQuery={setSearchQuery} />
-          </div>
-        )}
-        {/* 입력줄은 대화 위에 떠 있다 (12-06 7단계 B안 — 유리 입력칸 뒤로 대화가 비친다) */}
-        <div ref={foot.boxRef} className="relative flex min-h-0 flex-1 flex-col">
+        {/* 채팅방 상단 A안(90절): 막힌 띠 없이 뒤로 ○ · 방 이름 알약(이름 + 부제) · ⋯ 가 따로 떠 있고, 대화는 그 밑으로 흐려지며 지나간다.
+            입력줄도 대화 위에 떠 있다 (12-06 7단계 B안). 머리 높이는 --head-h, 입력줄 높이는 --foot-h로 대화 목록이 비운다.
+            폰은 섬 자리(--phone-head, PhoneShell)까지 대화가 올라가고 머리는 그 아래에 뜬다 — index.css '채팅방 A안' */}
+        <div ref={foot.boxRef} data-room-float={!isPhoneList || undefined} className="relative flex min-h-0 flex-1 flex-col">
           {isLoaded ? (
             <ViewerListContext.Provider value={media.photos}>
               <MessageList room={room?.room} leadId={room?.leadId ?? null} searchQuery={isSearchOpen ? searchQuery : ''} pending={pendingSends.items} onRetry={pendingSends.retry} hello={<RoomHello room={room} />} />
@@ -282,6 +251,53 @@ function RoomChatPage() {
           ) : (
             <LoadingLog text={t('talk.loading')} />
           )}
+          <div aria-hidden className="room-fade-t" />
+          <div aria-hidden className="room-fade-b" />
+          <div ref={headRef} className="pointer-events-none absolute inset-x-0 top-0 z-20 flex flex-col gap-2 px-3 pt-[calc(var(--phone-head,0px)+6px)] md:px-4 md:pt-3.5 [&>*]:pointer-events-auto">
+            {/* 폰: 뒤로 · 제목 알약 · ⋯ (사진·파일·방에서 검색은 ⋯ 메뉴 맨 위로) */}
+            <div className="flex min-w-0 items-center gap-2 md:hidden">
+              <Button variant="ghost" size="icon" className="glass glass-btn size-[46px] shrink-0 rounded-full" onClick={() => setPhoneList(true)} aria-label={t('talk.backTo', { name: t('nav.chat') })}>
+                <ChevronLeftIcon className="size-[22px]" />
+              </Button>
+              <RoomTitlePill name={name} subline={subline} isLoaded={isLoaded} className="flex-1" />
+              <RoomSettingsMenu
+                room={room}
+                description={description}
+                buttonClassName="glass glass-btn size-[46px] rounded-full"
+                extra={(close) => (
+                  <>
+                    <PopMenuItem icon={<ImagesIcon />} onClick={() => (close(), setIsMediaOpen(true))}>
+                      {t('media.button')}
+                    </PopMenuItem>
+                    <PopMenuItem icon={<SearchIcon />} onClick={() => (close(), setIsSearchOpen(true))}>
+                      {t('talk.room.search')}
+                    </PopMenuItem>
+                  </>
+                )}
+              />
+            </div>
+            {/* 768+: 제목 알약(왼쪽, 420까지) · 사진·파일 · 방에서 검색 · ⋯ 이 각각 뜬다.
+                사진·파일 글자는 머리 폭(@container/head) 760 이상, 검색 알약은 600 이상 — 직원 패널·방 목록이 열려 좁아지면 동그라미로 접는다 */}
+            <div className="@container/head flex min-w-0 items-center gap-2 max-md:hidden">
+              <RoomTitlePill name={name} subline={subline} isLoaded={isLoaded} className="max-w-[420px] min-w-0 shrink" />
+              <span className="flex-1" />
+              {mediaButton}
+              <Button variant="ghost" onClick={openSearch} data-keep-color className="glass glass-btn text-muted-foreground hidden h-10 w-[200px] shrink-0 justify-start gap-2 rounded-full px-3.5 font-medium @min-[600px]/head:flex" aria-expanded={isSearchOpen}>
+                <SearchIcon className="size-[17px]" />
+                {t('talk.room.search')}
+              </Button>
+              <Button variant="ghost" size="icon" className="glass glass-btn size-11 shrink-0 rounded-full @min-[600px]/head:hidden" onClick={openSearch} aria-label={t('talk.room.search')} aria-expanded={isSearchOpen}>
+                <SearchIcon className="size-5" />
+              </Button>
+              <RoomSettingsMenu room={room} description={description} buttonClassName="glass glass-btn size-11 rounded-full" />
+            </div>
+            {isLoaded && <RoomSummaryLine room={room} isFloating />}
+            {isSearchOpen && (
+              <div className="lg-plate rounded-2xl px-3 py-2">
+                <ChatSearch room={room?.room} onClose={() => setIsSearchOpen(false)} onQuery={setSearchQuery} />
+              </div>
+            )}
+          </div>
           <Composer room={room} onSend={pendingSends.send} isDisabled={!isLoaded} footRef={foot.footRef} />
         </div>
         {/* 처음 열 때 한 번 (업무 연습을 해 본 사람에게는 안 띄움): 보내기 위 */}
@@ -548,8 +564,9 @@ export function MessageList({
     <div className="relative flex min-h-0 flex-1 flex-col">
       {/* 짧은 대화는 입력 줄 바로 위에 모인다 (시안 .room-scroll column-reverse) — 목록을 아래로 밀고, 길어지면 그대로 스크롤. 빈 방 인사는 가운데 */}
       {/* 가로로는 절대 밀리지 않게(마지막 안전장치). 넘침 원인은 말풍선 줄 w-full·overflow-wrap:anywhere로 막는다 */}
-      <div ref={scroll.ref} onScroll={handleScroll} className="flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto">
-        <div ref={scroll.contentRef} className={cn('flex min-w-0 shrink-0 flex-col gap-3.5 p-4', !isEmpty && 'mt-auto', isAway && 'pb-[76px]')}>
+      {/* 채팅방 A안: 떠 있는 머리(--head-h) 밑에서 시작하고, 글로 옮길 때도 머리 밑에 가리지 않게 (빠른 대화는 0) */}
+      <div ref={scroll.ref} onScroll={handleScroll} className="flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto [scroll-padding-top:var(--head-h,0px)]">
+        <div ref={scroll.contentRef} className={cn('flex min-w-0 shrink-0 flex-col gap-3.5 p-4 pt-[calc(var(--head-h,0px)+16px)]', !isEmpty && 'mt-auto', isAway && 'pb-[76px]')}>
           {/* 맨 위: 불러오는 중 / 처음 대화예요 (실패는 알림으로) */}
           {lines.length > 0 && <OlderTop hasMore={older.hasMore} state={olderLoad.state} />}
           {isEmpty && hello}
@@ -1295,7 +1312,8 @@ function Composer({ room, onSend, isDisabled = false, footRef }: { room: RoomInf
           )}
         </div>
       )}
-      <div className="flex min-w-0 items-end gap-2">
+      {/* 입력칸 2안(90절): ＋ 동그라미(칸 안 왼쪽) · 글 · 보내기 동그라미(칸 안 오른쪽, 늘 같은 자리) 한 알약. 여러 줄이면 알약이 자라고 두 동그라미는 아래에 붙는다 */}
+      <div className="glass-field lgx-field flex min-w-0 items-end gap-2.5 rounded-[25px] p-1.5 max-md:rounded-[27px] max-md:p-[7px]">
         <Button
           type="button"
           variant="ghost"
@@ -1305,11 +1323,11 @@ function Composer({ room, onSend, isDisabled = false, footRef }: { room: RoomInf
           aria-label={t('talk.plus.label')}
           aria-haspopup="menu"
           aria-expanded={menu === 'plus'}
-          className="glass-field lgx-bare text-primary size-11 shrink-0 rounded-full max-md:size-12"
+          className="lgs lg-on text-primary size-[38px] shrink-0 rounded-full max-md:size-10"
         >
           <PlusIcon className="size-5" />
         </Button>
-        <div className={cn('glass-field lgx-field flex min-h-11 min-w-0 flex-1 items-end gap-1.5 rounded-[22px] py-1 pr-1.5 pl-4 max-md:min-h-12 max-md:pr-0', menu === 'plus' && 'pointer-events-none')} inert={menu === 'plus' || undefined}>
+        <div className={cn('flex min-w-0 flex-1 items-end gap-1.5', menu === 'plus' && 'pointer-events-none')} inert={menu === 'plus' || undefined}>
           <MentionTextarea
             id={inputId}
             aria-expanded={isMentionOpen}
@@ -1327,7 +1345,7 @@ function Composer({ room, onSend, isDisabled = false, footRef }: { room: RoomInf
             rows={1}
             {...keyHintProps(t(IS_TOUCH ? 'talk.input.roomTouch' : 'talk.input.room'))}
             placeholder={isDisabled ? t('talk.loadingInput') : keyHintProps(t(IS_TOUCH ? 'talk.input.roomTouch' : 'talk.input.room')).placeholder}
-            className="field-sizing-content placeholder-shown:field-sizing-fixed placeholder:text-muted-foreground max-h-32 min-h-9 flex-1 resize-none border-0 bg-transparent px-0 py-[7px] text-sm leading-5 shadow-none placeholder-shown:h-9 placeholder-shown:overflow-hidden placeholder-shown:whitespace-nowrap focus-visible:ring-0 max-md:min-h-10 max-md:text-base max-md:leading-6"
+            className="field-sizing-content placeholder-shown:field-sizing-fixed placeholder:text-muted-foreground max-h-32 min-h-[38px] flex-1 resize-none border-0 bg-transparent px-0 py-[9px] text-sm leading-5 shadow-none placeholder-shown:h-[38px] placeholder-shown:overflow-hidden placeholder-shown:whitespace-nowrap focus-visible:ring-0 max-md:min-h-10 max-md:py-2 max-md:text-base max-md:leading-6 max-md:placeholder-shown:h-10"
           />
           {busy.length > 0 && (
             <button
@@ -1338,7 +1356,7 @@ function Composer({ room, onSend, isDisabled = false, footRef }: { room: RoomInf
               aria-haspopup="menu"
               aria-expanded={menu === 'mode'}
               className={cn(
-                'mb-0.5 inline-flex h-8 shrink-0 items-center gap-0.5 rounded-full px-2.5 text-xs font-semibold whitespace-nowrap max-md:mb-0 max-md:h-12 max-md:rounded-l-none max-md:pr-3 max-md:pl-2 max-md:text-sm',
+                'mb-[3px] inline-flex h-8 shrink-0 items-center gap-0.5 rounded-full px-2.5 text-xs font-semibold whitespace-nowrap max-md:mb-1 max-md:px-2 max-md:text-sm',
                 mode === 'now' ? 'bg-(--wait-bg) text-(--wait)' : 'lg-chip max-md:bg-transparent max-md:text-muted-foreground',
               )}
             >
@@ -1347,8 +1365,8 @@ function Composer({ room, onSend, isDisabled = false, footRef }: { room: RoomInf
             </button>
           )}
         </div>
-        <Button onClick={() => void handleSend()} disabled={!hasDraft || isDisabled} size="icon" className="glass-send size-11 shrink-0 rounded-full max-md:size-12" title={t('secretary.send')} aria-label={t('secretary.send')} data-tour="tut-send">
-          <SendIcon className="size-5" />
+        <Button onClick={() => void handleSend()} disabled={!hasDraft || isDisabled} size="icon" className="glass-send lgs-in size-[38px] shrink-0 rounded-full max-md:size-10" title={t('secretary.send')} aria-label={t('secretary.send')} data-tour="tut-send">
+          <SendIcon className="size-[18px] max-md:size-5" />
         </Button>
       </div>
       {reserveNote && <p className="lg-plate text-wait m-0 self-start rounded-full px-3 py-1 text-xs max-md:text-sm">{reserveNote}</p>}

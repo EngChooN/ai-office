@@ -652,9 +652,9 @@ test('축소형: slim: 변형은 data-slim(install.ts)일 때만 — 폴드(data
 
 test('축소형: 대화방·직원 패널은 한 벌 마크업 — 입력칸은 두 벌 만들지 않는다 (2.0 대화방은 폭 768 미만에서 방 막대만 바꾼다)', () => {
   const chat = read('src/renderer/features/ChatPage.tsx')
-  // 폰 위 막대(뒤로 '대화' + 방 이름 + 🔍)와 768+ 방 머리는 같은 화면 안에서 md:hidden / max-md:hidden으로 갈린다
-  assert.match(chat, /flex h-16 shrink-0 items-center gap-2 px-2 md:hidden/)
-  assert.match(chat, /border-b py-2\.5 pr-3 pl-4 max-md:hidden/)
+  // 채팅방 상단 A안(90절): 떠 있는 머리 안에서 폰 줄(뒤로 · 제목 알약 · ⋯)과 768+ 줄(제목 알약 · 사진·검색·⋯)이 md:hidden / max-md:hidden으로 갈린다
+  assert.match(chat, /flex min-w-0 items-center gap-2 md:hidden/)
+  assert.match(chat, /@container\/head flex min-w-0 items-center gap-2 max-md:hidden/)
   assert.equal((chat.match(/<MentionTextarea/g) ?? []).length, 1)
   const panel = read('src/renderer/features/StaffPanel.tsx')
   assert.match(panel, /<ApprovalBand /)

@@ -467,10 +467,10 @@ export function SecretaryComposer({
       {fail && <FailBand fail={fail} />}
       {tooBig.length > 0 && <FailBand fail={{ kind: 'custom', text: tooBig.map((f) => t('talk.attach.tooBig', { name: f.name, size: sizeText(f.size) })).join(' ') }} />}
       {canAttach && <DraftAttachments files={files.files} onRemove={files.remove} />}
-      <div className="flex items-end gap-2">
-        {/* ＋ (시안 R.roomInput .iconbtn: 회색 원 + 파란 ＋) — 파일 붙이기 */}
+      {/* 입력칸 2안(90절): ＋ · 글 · 보내기가 한 알약 — 대화방과 같은 크기. ＋가 없으면(onSubmit) 글이 칸 왼쪽 16px에서 시작 */}
+      <div className={cn('glass-field lgx-field flex min-w-0 items-end gap-2.5 rounded-[25px] p-1.5 phone:rounded-[27px] phone:p-[7px]', !canAttach && 'pl-4 phone:pl-4')}>
         {canAttach && (
-          <AttachButton onPick={files.add} className="glass-field lgx-bare text-primary inline-flex size-11 shrink-0 items-center justify-center rounded-full disabled:opacity-50 phone:size-12">
+          <AttachButton onPick={files.add} className="lgs lg-on text-primary inline-flex size-[38px] shrink-0 items-center justify-center rounded-full disabled:opacity-50 phone:size-10">
             <span className="sr-only">{t('talk.plus.attach')}</span>
             <PlusIcon aria-hidden className="size-5" />
           </AttachButton>
@@ -489,10 +489,10 @@ export function SecretaryComposer({
           rows={1}
           aria-label={t('v2sec.placeholder')}
           placeholder={disabled ? t('v2sec.loadingPh') : (placeholder ?? (IS_TOUCH ? t('v2sec.placeholder') : t('secretary.placeholder', { hint: String(NEWLINE_HINT) })))}
-          className="field-sizing-content placeholder:truncate placeholder-shown:field-sizing-fixed placeholder-shown:h-11 placeholder-shown:overflow-hidden placeholder-shown:whitespace-nowrap glass-field lgx-field max-h-32 min-h-11 resize-none rounded-[22px] border-0 px-4 py-[11px] leading-[22px] phone:min-h-12 phone:placeholder-shown:h-12 phone:py-3 phone:leading-6"
+          className="field-sizing-content placeholder:truncate placeholder-shown:field-sizing-fixed placeholder-shown:h-[38px] placeholder-shown:overflow-hidden placeholder-shown:whitespace-nowrap max-h-32 min-h-[38px] min-w-0 flex-1 resize-none rounded-none border-0 bg-transparent px-0 disabled:bg-transparent py-[9px] leading-5 shadow-none focus-visible:ring-0 phone:min-h-10 phone:placeholder-shown:h-10 phone:py-2 phone:leading-6"
         />
-        <Button size="icon" className="glass-send size-11 shrink-0 rounded-full phone:size-12" onClick={send} disabled={(!draft.trim() && !hasFiles) || disabled} aria-label={t('secretary.send')}>
-          <SendIcon />
+        <Button size="icon" className="glass-send lgs-in size-[38px] shrink-0 rounded-full phone:size-10" onClick={send} disabled={(!draft.trim() && !hasFiles) || disabled} aria-label={t('secretary.send')}>
+          <SendIcon className="size-[18px] phone:size-5" />
         </Button>
       </div>
     </div>

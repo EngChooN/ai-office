@@ -5,6 +5,7 @@ import './theme/game/game-theme.css'
 import { watchSystemMode } from '@/lib/uiTheme'
 import { loadPage } from '@/layout/pages'
 import { startLiquidGlass } from '@/lib/liquidGlass'
+import { startLiquidShape } from '@/lib/liquidShape'
 
 // OS별 여백·문구를 CSS(win: 변형)와 화면에서 나눠 쓰도록 <html>에 표시해 둔다
 document.documentElement.dataset.platform = window.office.platform
@@ -33,6 +34,7 @@ if (window.officePet) {
 } else {
   // 작은 떠 있는 유리에 굴절을 건다(87절) — 못 쓰는 환경은 html[data-refract='off']로 지금 흐림 유리
   startLiquidGlass()
+  startLiquidShape()
   // 첫 화면(store.ts의 처음 view = 오늘의 업무)은 App과 동시에 받기 시작해, 둘 다 오면 그린다 — 틀만 뜨고 본문이 비는 순간이 없게.
   // 받지 못해도 앱은 띄우고 그 자리는 "다시 시도" 안내로 (LoadErrorBoundary)
   const firstPage = loadPage('today').catch(() => {})

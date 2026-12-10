@@ -606,13 +606,13 @@ function QuickComposer({ staff: s, onSend, hasActBar }: { staff: Staff; onSend: 
           <DraftAttachments files={files.files} onRemove={files.remove} />
         </div>
       )}
-      <div className="flex min-w-0 items-end gap-2">
-        {/* ＋ (시안 R.roomInput .iconbtn: 회색 원 + 파란 ＋). 빠른 대화의 ＋는 파일 붙이기 하나라 메뉴 없이 바로 고르기 */}
-        <AttachButton onPick={files.add} className="glass-field lgx-bare text-primary inline-flex size-11 shrink-0 items-center justify-center rounded-full max-md:size-12">
+      {/* 입력칸 2안(90절): ＋ · 글 · 보내기가 한 알약 — ChatPage와 같은 크기. 빠른 대화의 ＋는 파일 붙이기 하나라 메뉴 없이 바로 고르기 */}
+      <div className="glass-field lgx-field flex min-w-0 items-end gap-2.5 rounded-[25px] p-1.5 max-md:rounded-[27px] max-md:p-[7px]">
+        <AttachButton onPick={files.add} className="lgs lg-on text-primary inline-flex size-[38px] shrink-0 items-center justify-center rounded-full max-md:size-10">
           <span className="sr-only">{t('talk.plus.attach')}</span>
           <PlusIcon aria-hidden className="size-5" />
         </AttachButton>
-        <div className="glass-field lgx-field flex min-h-11 min-w-0 flex-1 items-end rounded-[22px] py-1 pr-1.5 pl-4 max-md:min-h-12">
+        <div className="flex min-w-0 flex-1 items-end">
           <MentionTextarea
             value={draft}
             targets={[]}
@@ -622,11 +622,11 @@ function QuickComposer({ staff: s, onSend, hasActBar }: { staff: Staff; onSend: 
             rows={1}
             {...keyHintProps(t('talk.input.quick'))}
             aria-label={t('talk.input.quick')}
-            className="field-sizing-content placeholder-shown:field-sizing-fixed placeholder-shown:overflow-hidden placeholder-shown:whitespace-nowrap placeholder:truncate placeholder:text-muted-foreground max-h-32 min-h-9 flex-1 resize-none border-0 bg-transparent px-0 py-[7px] text-sm leading-5 shadow-none placeholder-shown:h-9 focus-visible:ring-0 max-md:min-h-10 max-md:text-base max-md:leading-6"
+            className="field-sizing-content placeholder-shown:field-sizing-fixed placeholder-shown:overflow-hidden placeholder-shown:whitespace-nowrap placeholder:truncate placeholder:text-muted-foreground max-h-32 min-h-[38px] flex-1 resize-none border-0 bg-transparent px-0 py-[9px] text-sm leading-5 shadow-none placeholder-shown:h-[38px] focus-visible:ring-0 max-md:min-h-10 max-md:py-2 max-md:text-base max-md:leading-6 max-md:placeholder-shown:h-10"
           />
         </div>
-        <Button onClick={() => void send()} disabled={!draft.trim() && files.files.length === 0} size="icon" className="glass-send size-11 shrink-0 rounded-full max-md:size-12" aria-label={t('quick.send')} title={t('quick.send')}>
-          <SendIcon className="size-5" />
+        <Button onClick={() => void send()} disabled={!draft.trim() && files.files.length === 0} size="icon" className="glass-send lgs-in size-[38px] shrink-0 rounded-full max-md:size-10" aria-label={t('quick.send')} title={t('quick.send')}>
+          <SendIcon className="size-[18px] max-md:size-5" />
         </Button>
       </div>
     </div>
