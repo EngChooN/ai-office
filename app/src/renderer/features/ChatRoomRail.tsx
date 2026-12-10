@@ -106,8 +106,8 @@ export function ChatRoomRail({ current }: { current: string | undefined }) {
       <Pane as="aside" label={t('chat.rooms')} className={cn('flex w-[88px] flex-col transition-opacity duration-200 motion-reduce:transition-none', peek === 'on' && 'opacity-60')}>
         {/* 세로 스크롤만: 세로 스크롤바가 자리를 차지해도 칸이 옆으로 넘치지 않게(칸 폭은 w-full·max-w 76) 가로 스크롤은 잠근다 (12-07 대표) */}
         <nav aria-label={t('chat.rooms')} onScroll={hideTip} onKeyDown={roomArrowKeys} className="flex min-h-0 flex-1 flex-col items-center gap-1 overflow-x-hidden overflow-y-auto pb-3.5">
-          {/* 펼치기·회의실·빠른 대화는 방 목록을 내려도 위에 붙어 따라온다 (12-07 대표) — 판 색으로 뒤의 방을 가린다 */}
-          <div className="bg-surface sticky top-0 z-10 flex w-full shrink-0 flex-col items-center gap-1 pt-3.5 pb-1">
+          {/* 펼치기·회의실·빠른 대화는 방 목록을 내려도 위에 붙어 따라온다 (12-07 대표) — 판 색 + 흐림 띠(.glass-band, 86절 후속)로 뒤의 방을 흐리게 가린다 */}
+          <div className="glass-band sticky top-0 z-10 flex w-full shrink-0 flex-col items-center gap-1 pt-3.5 pb-1">
           <Button variant="ghost" size="icon" className="bg-surface border-line text-primary mb-1 size-10 shrink-0 rounded-full border shadow-(--shadow-card)" onClick={() => (isPeekOpen ? closePeek() : openPeek())} aria-expanded={isPeekOpen} title={t('chat.side.expand')} aria-label={t('chat.side.expand')}>
             <PanelLeftOpenIcon className="size-[18px]" />
           </Button>

@@ -4,6 +4,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { CheckIcon, ChevronLeftIcon, ChevronRightIcon, HourglassIcon, MessageCircleIcon, PauseIcon, RotateCcwIcon, SendIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { LayerProvider } from '@/components/ui/layer'
 import { HelperPanel, HelpersToggle } from '@/components/helper-badge'
 import { HoldBadge, StartNowButton, useHeldOfStaff } from '@/components/hold-badge'
 import { showToast } from '@/lib/toast'
@@ -312,7 +313,10 @@ function ProfileFrame({
             {children}
           </Pane>
         </div>
-        <div className="glass glass-strong phone:flex fixed inset-x-4 bottom-[max(16px,env(safe-area-inset-bottom))] z-10 hidden flex-wrap justify-end gap-2 rounded-(--r-card) p-2 [&>*]:flex-1">{phoneBar}</div>
+        <div className="glass glass-strong phone:flex fixed inset-x-4 bottom-[max(16px,env(safe-area-inset-bottom))] z-10 hidden flex-wrap justify-end gap-2 rounded-(--r-card) p-2 [&>*]:flex-1">
+          {/* 떠 있는 유리 줄 위 버튼은 흐림 없는 유리 질감(plate, 86절 B1) */}
+          <LayerProvider value="plate">{phoneBar}</LayerProvider>
+        </div>
       </div>
     </PhoneLayer>
   )

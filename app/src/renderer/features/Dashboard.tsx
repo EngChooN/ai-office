@@ -9,6 +9,7 @@ import { Input } from '@/components/ui/input'
 import { NativeSelect } from '@/components/ui/select'
 import { Page } from '@/components/ui/page'
 import { Segmented } from '@/components/ui/segmented'
+import { FloatLayer } from '@/components/ui/layer'
 import { cn } from '@/lib/utils'
 import { useOffice, useWorkMode } from '@/store'
 import type { LogEntry, Staff } from '@shared/types'
@@ -169,10 +170,10 @@ export function Dashboard() {
                 </div>
                 {/* 찾기 + 팀 거르기(많을 때). 상태는 위 요약 줄(Segmented)로 거른다 — PC 상태 펼침 목록은 같은 일이라 뺐다 (12-06 유리 규칙) */}
                 <div className="phone:flex-nowrap flex flex-wrap gap-2 px-4 pb-3">
-                  <div className="relative min-w-0 flex-[1_1_180px]">
+                  <FloatLayer className="relative min-w-0 flex-[1_1_180px]">
                     <SearchIcon aria-hidden className="text-muted-foreground pointer-events-none absolute top-1/2 left-4 z-10 size-4 -translate-y-1/2" />
                     <Input value={filter.query} onChange={(e) => update({ query: e.target.value })} placeholder={t('v3staff.search')} aria-label={t('v3staff.search')} className="h-10 pl-10" />
-                  </div>
+                  </FloatLayer>
                   {(isMany || hiredTeams.length > 1 || filter.team !== TEAM_ALL) && hiredTeams.length > 0 && (
                     <label className="phone:max-w-[44%] relative inline-flex min-w-0 shrink-0 items-center">
                       <FilterIcon aria-hidden className="text-muted-foreground pointer-events-none absolute left-4 size-4" />

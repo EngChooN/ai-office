@@ -225,7 +225,8 @@ function SearchButton({ isWide }: { isWide: boolean }) {
       aria-label={label}
       title={label}
       className={cn(
-        'bg-fill hover:bg-fill-hover text-muted-foreground mb-2 flex h-9 shrink-0 items-center rounded-full text-[13px]',
+        // 평면 그대로, 어두운 화면 글자만 진하게 — 유리 메뉴판 위 옅은 채움에서 #C2C5CF는 4.41(86절 C2, 12-10 대표 결정) → #D6D9E1 5.39
+        'bg-fill hover:bg-fill-hover text-muted-foreground mb-2 flex h-9 shrink-0 items-center rounded-full text-[13px] dark:text-[#D6D9E1]',
         isWide ? 'gap-2 px-3' : 'mx-auto w-10 justify-center',
       )}
     >

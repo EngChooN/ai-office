@@ -588,7 +588,7 @@ function StatusChip({ isOn, label, onClick }: { isOn: boolean; label: string; on
     <button
       type="button"
       onClick={onClick}
-      className="focus-ring phone:h-[30px] phone:text-[13px] inline-flex h-[34px] shrink-0 items-center gap-[7px] rounded-full bg-(--surface) pr-2.5 pl-3 text-sm whitespace-nowrap shadow-(--shadow-card) hover:bg-(--fill)"
+      className="mat-plate focus-ring phone:h-[30px] phone:text-[13px] inline-flex h-[34px] shrink-0 items-center gap-[7px] rounded-full bg-(--surface) pr-2.5 pl-3 text-sm whitespace-nowrap shadow-(--shadow-card) hover:bg-(--fill)"
     >
       <i aria-hidden className={cn('size-2 rounded-full', isOn ? 'bg-[#34C759]' : 'bg-[#AEAEB2]')} />
       {label}

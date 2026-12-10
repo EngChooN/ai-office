@@ -5,6 +5,7 @@ import { cn } from '@/lib/utils'
 import { t } from '@shared/i18n'
 import { useTallSheet } from '@/components/use-tall-sheet'
 import { useSheetDrag, useSheetMark } from '@/components/use-sheet-drag'
+import { LayerProvider } from '@/components/ui/layer'
 
 const Dialog = DialogPrimitive.Root
 const DialogTrigger = DialogPrimitive.Trigger
@@ -74,8 +75,10 @@ function DialogContent({
       >
         {/* 손잡이: 위 25px 띠 전체가 끌기 자리, 막대는 그 안 가운데 (12-10 폰 피드백 4번). 첫 자식이어야 한다 — 전체 화면 창이 [&>div:first-child]:hidden으로 숨긴다 */}
         <div aria-hidden data-grabber className="phone:block absolute inset-x-0 top-0 hidden h-[25px] touch-none before:absolute before:top-2 before:left-1/2 before:h-[5px] before:w-9 before:-translate-x-1/2 before:rounded-[3px] before:bg-(--grabber)" />
-        {children}
-        <DialogPrimitive.Close ref={closeRef} data-dialog-close className={cn('hit-44 text-primary phone:size-10 phone:top-(--dlg-close-top,0.5rem) phone:right-2 absolute top-4 right-4 flex size-8 items-center justify-center rounded-full bg-transparent hover:bg-(--fill) focus-visible:outline-3 focus-visible:outline-solid focus-visible:outline-(--focus) focus-visible:outline-offset-2', isPhoneCloseHidden && 'phone:hidden')}>
+        {/* 판 안 본문은 내용층(86절 A5·A9: 입력칸·선택 카드·본문 버튼은 평면) — 머리 막대 등 바깥 층을 여기서 끊는다. 아래 버튼 줄만 plate(DialogFooter) */}
+        <LayerProvider value="content">{children}</LayerProvider>
+        {/* 닫기 ✕: 판 위 버튼과 같은 흐림 없는 유리 질감 동그라미(.mat-plate) — 시트·도움말 서랍 ✕도 같은 모양(86절 후속). 게임 테마는 투명 동그라미 그대로 */}
+        <DialogPrimitive.Close ref={closeRef} data-dialog-close className={cn('mat-plate hit-44 text-primary phone:size-10 phone:top-(--dlg-close-top,0.5rem) phone:right-2 absolute top-4 right-4 flex size-8 items-center justify-center rounded-full bg-transparent hover:bg-(--fill) focus-visible:outline-3 focus-visible:outline-solid focus-visible:outline-(--focus) focus-visible:outline-offset-2', isPhoneCloseHidden && 'phone:hidden')}>
           <XIcon className="size-5" />
           <span className="sr-only">{t('common.close')}</span>
         </DialogPrimitive.Close>
@@ -118,19 +121,22 @@ function useMoreBelow(el: HTMLElement | null) {
  *  창이 화면보다 길면 내용만 스크롤하고 버튼 줄은 창 아래에 붙어 있다(sticky, 스크롤 칸의 안쪽 여백만큼 아래로 — 크롬은 여백 안쪽에 붙인다).
  *  평소엔 띠 없이 판 위에 버튼만(80절 A안), 내용이 밑으로 지나갈 때만(창 data-more) 창 여백만큼 넓힌 판 색 띠로 가리고
  *  위쪽 12px은 흐려지는 띠로 내용이 버튼 줄 밑으로 들어가는 것을 보여 준다 */
-function DialogFooter({ className, ...props }: React.ComponentProps<'div'>) {
+function DialogFooter({ className, children, ...props }: React.ComponentProps<'div'>) {
+  // 버튼 줄은 유리 판 위 — 버튼이 흐림 없는 유리 질감(plate, 86절 A1·A3·A4)
   return (
     <div
       data-slot="dialog-footer"
       data-dlg-actions
       className={cn(
         'phone:[&>button]:flex-auto flex flex-wrap justify-end gap-2',
-        'sticky -bottom-(--dlg-pb) z-[1] -mx-(--dlg-px) -mb-(--dlg-pb) px-(--dlg-px) pt-2 pb-(--dlg-pb) in-data-more:bg-(--panel-band,var(--surface))',
+        'sticky -bottom-(--dlg-pb) z-[1] -mx-(--dlg-px) -mb-(--dlg-pb) px-(--dlg-px) pt-2 pb-(--dlg-pb) in-data-more:bg-(--panel-band,var(--surface)) in-data-more:backdrop-filter-(--panel-blur)',
         'before:pointer-events-none before:absolute before:inset-x-0 before:-top-3 before:h-3 before:bg-linear-to-t before:from-(--panel-band,var(--surface)) before:to-transparent before:opacity-0 in-data-more:before:opacity-100',
         className,
       )}
       {...props}
-    />
+    >
+      <LayerProvider value="plate">{children}</LayerProvider>
+    </div>
   )
 }
 

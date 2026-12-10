@@ -11,6 +11,7 @@ import { Segmented } from '@/components/ui/segmented'
 import { usePageNew, usePageSearch } from '@/mobile/ui'
 import { FilterSelect } from '@/components/ui/filter-pill'
 import { Page } from '@/components/ui/page'
+import { FloatLayer } from '@/components/ui/layer'
 import { showToast } from '@/lib/toast'
 import { cn } from '@/lib/utils'
 import { useHeld } from '@/lib/motion'
@@ -174,10 +175,10 @@ export function ManualsPage() {
   const isEmpty = isLoaded && !loadError && manuals.length === 0
   // 찾기 칸: PC는 머리 오른쪽. 폰은 찾기·분류 줄 맨 앞(시안 many .inp.ph-only) — 줄이 없을 때만 머리 찾기 버튼으로 펼친다
   const searchInput = (className: string, ref?: typeof pageSearch.ref) => (
-    <div className={cn('relative', className)}>
+    <FloatLayer className={cn('relative', className)}>
       <SearchIcon aria-hidden className="text-muted-foreground pointer-events-none absolute top-1/2 left-4 z-10 size-4 -translate-y-1/2" />
       <Input ref={ref} value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('v3know.manuals.search')} aria-label={t('v3know.manuals.search')} className="h-10 pl-10" />
-    </div>
+    </FloatLayer>
   )
   const search = hasTools ? searchInput('phone:hidden w-[220px]') : searchInput(cn('phone:w-full w-[220px]', !pageSearch.isShown && 'phone:hidden'), pageSearch.ref)
   const startButton = (
@@ -707,6 +708,7 @@ function TrainDialog({ open, manual, isJustSaved, onClose }: { open: boolean; ma
       open={open}
       onOpenChange={(o) => !o && onClose()}
       size="confirm"
+      isVertical
       title={t('manuals.train.title', { name: manualLabel(manual) })}
       desc={isPersonal ? t('manuals.train.descPersonal') : t('manuals.train.descProcess')}
       actions={

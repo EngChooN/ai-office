@@ -470,7 +470,7 @@ export function SecretaryComposer({
       <div className="flex items-end gap-2">
         {/* ＋ (시안 R.roomInput .iconbtn: 회색 원 + 파란 ＋) — 파일 붙이기 */}
         {canAttach && (
-          <AttachButton onPick={files.add} className="glass-field text-primary inline-flex size-11 shrink-0 items-center justify-center rounded-full disabled:opacity-50 phone:size-12">
+          <AttachButton onPick={files.add} className="glass-field lgx-bare text-primary inline-flex size-11 shrink-0 items-center justify-center rounded-full disabled:opacity-50 phone:size-12">
             <span className="sr-only">{t('talk.plus.attach')}</span>
             <PlusIcon aria-hidden className="size-5" />
           </AttachButton>
@@ -489,7 +489,7 @@ export function SecretaryComposer({
           rows={1}
           aria-label={t('v2sec.placeholder')}
           placeholder={disabled ? t('v2sec.loadingPh') : (placeholder ?? (IS_TOUCH ? t('v2sec.placeholder') : t('secretary.placeholder', { hint: String(NEWLINE_HINT) })))}
-          className="field-sizing-content placeholder:truncate placeholder-shown:field-sizing-fixed placeholder-shown:h-11 placeholder-shown:overflow-hidden placeholder-shown:whitespace-nowrap glass-field max-h-32 min-h-11 resize-none rounded-[22px] border-0 px-4 py-[11px] leading-[22px] phone:min-h-12 phone:placeholder-shown:h-12 phone:py-3 phone:leading-6"
+          className="field-sizing-content placeholder:truncate placeholder-shown:field-sizing-fixed placeholder-shown:h-11 placeholder-shown:overflow-hidden placeholder-shown:whitespace-nowrap glass-field lgx-field max-h-32 min-h-11 resize-none rounded-[22px] border-0 px-4 py-[11px] leading-[22px] phone:min-h-12 phone:placeholder-shown:h-12 phone:py-3 phone:leading-6"
         />
         <Button size="icon" className="glass-send size-11 shrink-0 rounded-full phone:size-12" onClick={send} disabled={(!draft.trim() && !hasFiles) || disabled} aria-label={t('secretary.send')}>
           <SendIcon />

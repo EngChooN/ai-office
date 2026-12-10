@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { CheckIcon, ChevronLeftIcon, FilterIcon, PlayIcon, PlusIcon, RotateCcwIcon, SearchIcon, SendIcon, Trash2Icon, XIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { LayerProvider } from '@/components/ui/layer'
 import { useFloatingFoot } from '@/components/floating-foot'
 import { Badge } from '@/components/ui/badge'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -119,9 +120,10 @@ function QuickList({ current, className, isLoaded }: { current: Staff | undefine
     <Pane label={t('talk.tab.quick')} className={cn('flex min-h-0 flex-col max-md:mx-4 max-md:max-h-full max-md:self-start', className)}>
       {/* 맨 위 '단체방 | 빠른 대화' 전환 탭 — 단체방 방 목록과 같은 자리·같은 부품 */}
       <TalkTabs active="quick" />
-      <div role="tablist" aria-label={t('talk.quick.listTabs')} className="bg-fill mx-4 mt-3 flex w-max max-w-[calc(100%-2rem)] rounded-full p-[3px] max-md:p-0.5">
+      {/* 바로 위 '단체방/빠른 대화' 탭(ui/segmented)과 같은 유리 막대 + 고른 칸 밝은 유리(86절 D1) */}
+      <div role="tablist" aria-label={t('talk.quick.listTabs')} className="glass-field mx-4 mt-3 flex w-max max-w-[calc(100%-2rem)] rounded-full p-[3px] max-md:p-0.5">
         {(['open', 'closed'] as const).map((k) => (
-          <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={cn('flex h-10 items-center justify-center gap-1.5 rounded-full px-4 text-sm max-md:h-12 max-md:text-base', tab === k ? 'bg-surface font-semibold shadow-[0_3px_8px_rgba(0,0,0,.12),0_0_0_.5px_rgba(0,0,0,.04)]' : 'font-medium')}>
+          <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={cn('flex h-10 items-center justify-center gap-1.5 rounded-full px-4 text-sm max-md:h-12 max-md:text-base', tab === k ? 'lg-on font-semibold' : 'font-medium hover:bg-white/50 dark:hover:bg-white/10')}>
             {t(k === 'open' ? 'talk.quick.tabOpen' : 'talk.quick.tabClosed')}
             <span className="text-muted-foreground">{k === 'open' ? chats.filter((s) => !s.quickClosedAt).length : chats.filter((s) => s.quickClosedAt).length}</span>
           </button>
@@ -133,7 +135,8 @@ function QuickList({ current, className, isLoaded }: { current: Staff | undefine
             <SearchIcon className="text-muted-foreground size-4 shrink-0" />
             <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('talk.quick.find')} aria-label={t('talk.quick.find')} className="placeholder:text-muted-foreground min-w-0 flex-1 bg-transparent text-[13px] outline-none max-md:text-base" />
           </label>
-          <button type="button" onClick={nextEngine} className="bg-fill inline-flex min-h-8 items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold max-md:min-h-11 max-md:text-base">
+          {/* 엔진 거르기 알약도 칩 유리 — 옆 찾기 칸(유리)과 맞춘다 (86절 D2) */}
+          <button type="button" data-slot="chip" onClick={nextEngine} className="bg-fill inline-flex min-h-8 items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold max-md:min-h-11 max-md:text-base">
             <FilterIcon className="size-4" />
             {t('talk.quick.aiFilter', { name: engine ? engineName(engine) : t('talk.quick.all') })}
           </button>
@@ -302,7 +305,8 @@ function StartPanel() {
           {who(provider)}
           <div className="flex flex-wrap gap-2">
             {examples.map((x) => (
-              <button key={x} type="button" onClick={() => setText(x)} className="bg-fill hover:bg-fill-hover min-h-10 rounded-full px-4 text-[13px] font-semibold max-md:min-h-12 max-md:text-sm">
+              // 예시 알약 = 칩과 같은 유리(data-slot="chip", 86절 D2)
+              <button key={x} type="button" data-slot="chip" onClick={() => setText(x)} className="bg-fill hover:bg-fill-hover min-h-10 rounded-full px-4 text-[13px] font-semibold max-md:min-h-12 max-md:text-sm">
                 {x}
               </button>
             ))}
@@ -493,14 +497,17 @@ function QuickActBar({ approvalId }: { approvalId: string }) {
   return (
     <div className="shrink-0 px-4 pb-[max(16px,env(safe-area-inset-bottom))] md:hidden in-data-keyboard:hidden">
       {isFailed && <p className="text-err m-0 px-2 pb-2 text-sm">{t('secretary.approvals.failed')}</p>}
-      <div className="glass flex gap-2 rounded-full p-2">
-        <Button size="lg" variant="secondary" className="flex-1" disabled={isBusy} onClick={() => void decide(false)}>
-          {t('inbox.reject')}
-        </Button>
-        <Button size="lg" className="flex-1" disabled={isBusy} onClick={() => void decide(true)}>
-          {isBusy ? t('approval.processing') : t('inbox.approve')}
-        </Button>
-      </div>
+      {/* 떠 있는 유리 줄 위 버튼은 흐림 없는 유리 질감(plate, 86절 B1) */}
+      <LayerProvider value="plate">
+        <div className="glass flex gap-2 rounded-full p-2">
+          <Button size="lg" variant="secondary" className="flex-1" disabled={isBusy} onClick={() => void decide(false)}>
+            {t('inbox.reject')}
+          </Button>
+          <Button size="lg" className="flex-1" disabled={isBusy} onClick={() => void decide(true)}>
+            {isBusy ? t('approval.processing') : t('inbox.approve')}
+          </Button>
+        </div>
+      </LayerProvider>
     </div>
   )
 }
@@ -601,11 +608,11 @@ function QuickComposer({ staff: s, onSend, hasActBar }: { staff: Staff; onSend: 
       )}
       <div className="flex min-w-0 items-end gap-2">
         {/* ＋ (시안 R.roomInput .iconbtn: 회색 원 + 파란 ＋). 빠른 대화의 ＋는 파일 붙이기 하나라 메뉴 없이 바로 고르기 */}
-        <AttachButton onPick={files.add} className="glass-field text-primary inline-flex size-11 shrink-0 items-center justify-center rounded-full max-md:size-12">
+        <AttachButton onPick={files.add} className="glass-field lgx-bare text-primary inline-flex size-11 shrink-0 items-center justify-center rounded-full max-md:size-12">
           <span className="sr-only">{t('talk.plus.attach')}</span>
           <PlusIcon aria-hidden className="size-5" />
         </AttachButton>
-        <div className="glass-field flex min-h-11 min-w-0 flex-1 items-end rounded-[22px] py-1 pr-1.5 pl-4 max-md:min-h-12">
+        <div className="glass-field lgx-field flex min-h-11 min-w-0 flex-1 items-end rounded-[22px] py-1 pr-1.5 pl-4 max-md:min-h-12">
           <MentionTextarea
             value={draft}
             targets={[]}

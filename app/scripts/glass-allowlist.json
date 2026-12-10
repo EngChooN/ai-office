@@ -1,0 +1,11 @@
+{
+  "_": "glassLayer.test.mts T3 허용 목록 — 화면에 붙어 있거나(fixed·sticky) 떠 있는데 유리·층(FloatLayer) 표시가 없는 요소. 요소 하나에 항목 하나: file + match(그 요소 className 안에 있고 그 파일에서 그 요소에만 있는 짧은 조각) + 사유. 고쳐서 사라지면 항목을 지우고, 새로 두려면 사유를 먼저 적는다 (86절, 12-10 기준선)",
+  "entries": [
+    { "file": "features/FirstHint.tsx", "match": "first-hint fixed", "reason": "첫 사용 힌트 말풍선 — 선택 강조색(--sel) 말풍선이 의도(master-list '참고'), 유리 대상 아님" },
+    { "file": "features/Onboarding.tsx", "match": "sticky bottom-0 hidden", "reason": "'아래로 더 있어요' 단서 띠 — 누르는 것 없이 판 색으로 흐려지는 글자, 조작층 아님" },
+    { "file": "features/UpdatesPage.tsx", "match": "page:sticky", "reason": "넓은 화면 업데이트 소식 옆 칸 — 내용 카드가 머리 밑에 붙어 따라오는 것(내용층, master-list E2)" },
+    { "file": "features/secretary/QuickSecretary.tsx", "match": "sticky bottom-0 hidden", "reason": "'아래로 더 있어요' 단서 띠 — 누르는 것 없이 판 색으로 흐려지는 글자, 조작층 아님" },
+    { "file": "features/work/WorkDialog.tsx", "match": "sticky bottom-0 hidden", "reason": "'아래로 더 있어요' 단서 띠 — 누르는 것 없이 판 색으로 흐려지는 글자, 조작층 아님" },
+    { "file": "map/iso/preview/IsoArtGallery.tsx", "match": "bg-background/95 sticky", "reason": "개발용 그림 미리보기 화면 머리 — 사용자 화면 아님" }
+  ]
+}

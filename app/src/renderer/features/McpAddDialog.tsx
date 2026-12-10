@@ -163,6 +163,7 @@ export function McpAddDialog({
       open={isOpen}
       onOpenChange={onOpenChange}
       size="confirm"
+      isVertical
       title={shownEditing ? t('v3know.tool.editTitle', { name: shownEditing.name }) : t('v3know.tool.addTitle')}
       desc={shownEditing ? t('v3know.tool.editDesc') : t('v3know.tool.addDesc')}
       actions={

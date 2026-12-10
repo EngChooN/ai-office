@@ -119,7 +119,7 @@ export function RoomWorkHead({ nav, count, staffCount, title, end, className }: 
     ...(staffCount !== undefined ? [{ value: 'staff' as const, label: <TabLabel text={t('rh.tab.staff')} count={staffCount} isOn={nav.tab === 'staff'} /> }] : []),
   ]
   return (
-    <div data-sheet-drag className={cn('bg-surface/90 sticky top-0 z-[3] pb-1.5 backdrop-blur-xl', className)}>
+    <div data-sheet-drag className={cn('glass-band sticky top-0 z-[3] pb-1.5', className)}>
       <div className="flex min-h-14 min-w-0 items-center gap-1 pt-4 pr-3 pb-1.5 pl-4 max-md:pt-5">
         <div className="min-w-0 flex-1">{title}</div>
         {nav.tab === 'now' && count > 0 && (

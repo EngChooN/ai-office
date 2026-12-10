@@ -10,6 +10,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Input } from '@/components/ui/input'
 import { Page } from '@/components/ui/page'
 import { Segmented } from '@/components/ui/segmented'
+import { FloatLayer } from '@/components/ui/layer'
 import { openDemoDay } from '@/features/DemoStageHost'
 import { Face as StaffFace, PaneTabs } from '@/features/today/parts'
 import { openWorkCard } from '@/features/work/workUi'
@@ -268,10 +269,10 @@ function Filters({ filter, labs, onChange, onMore, className }: { filter: Result
   const lab = labs.find((l) => l.id === filter.labId)
   return (
     <div className={cn('flex min-w-0 flex-wrap items-center gap-2', className)}>
-      <div className="relative min-w-0 flex-[1_1_220px] max-w-[360px] phone:max-w-none phone:flex-1">
-        <SearchIcon aria-hidden className="text-muted-foreground pointer-events-none absolute top-1/2 left-4 size-4 -translate-y-1/2" />
+      <FloatLayer className="relative min-w-0 flex-[1_1_220px] max-w-[360px] phone:max-w-none phone:flex-1">
+        <SearchIcon aria-hidden className="text-muted-foreground pointer-events-none absolute top-1/2 z-10 left-4 size-4 -translate-y-1/2" />
         <Input type="search" value={filter.query} onChange={(e) => onChange({ query: e.target.value })} placeholder={t('v2results.search')} aria-label={t('v2results.search')} className="pl-10" />
-      </div>
+      </FloatLayer>
       {/* 폰 머리 ⋯ (시안 phoneActions): 위 막대는 공통 틀이라 찾기 칸 옆에 둔다 */}
       <Button size="icon" variant="ghost" className="glass glass-btn phone:inline-flex hidden size-12 shrink-0 rounded-full" onClick={onMore} aria-label={t('v2results.moreMenuAria')} aria-haspopup="menu">
         <MoreHorizontalIcon className="size-5" />

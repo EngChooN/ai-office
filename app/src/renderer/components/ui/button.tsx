@@ -2,6 +2,7 @@ import * as React from 'react'
 import { Slot } from '@radix-ui/react-slot'
 import { cva, type VariantProps } from 'class-variance-authority'
 import { cn } from '@/lib/utils'
+import { layerAttr, useLayer, type Layer } from '@/components/ui/layer'
 
 /** 알약 버튼 (시안 theme.css .btn). 테두리·그라데이션·색 그림자 없음.
  *  default = 주 버튼(꽉 찬 파랑), secondary = 보조(회색 채움 + 파란 글자), outline = 보조와 같음(회색 채움 + 파란 글자),
@@ -46,11 +47,12 @@ function Button({
   variant,
   size,
   asChild = false,
+  layer,
   ...props
-}: React.ComponentProps<'button'> & VariantProps<typeof buttonVariants> & { asChild?: boolean }) {
+}: React.ComponentProps<'button'> & VariantProps<typeof buttonVariants> & { asChild?: boolean; /** 놓인 층을 덮어쓴다(예외용) — 기본은 감싼 틀의 층(ui/layer) */ layer?: Layer }) {
   const Comp = asChild ? Slot : 'button'
-  // data-variant: 머리 막대 유리 버튼용(index.css .page-actions)
-  return <Comp data-slot="button" data-variant={variant ?? 'default'} className={cn(buttonVariants({ variant, size, className }))} {...props} />
+  // data-variant·data-layer: 층별 재질용(index.css 머리 유리 규칙·⑦ plate). 내용층이면 data-layer 없음
+  return <Comp data-slot="button" data-variant={variant ?? 'default'} data-layer={layerAttr(useLayer(layer))} className={cn(buttonVariants({ variant, size, className }))} {...props} />
 }
 
 export { Button, buttonVariants }

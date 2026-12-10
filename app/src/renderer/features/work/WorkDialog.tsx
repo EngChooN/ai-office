@@ -3,6 +3,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { ArrowDownIcon } from 'lucide-react'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
+import { LayerProvider } from '@/components/ui/layer'
 import { cn } from '@/lib/utils'
 import { t } from '@shared/i18n'
 
@@ -63,7 +64,7 @@ export function WorkDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         isPhoneCloseHidden={isPhoneCloseHidden}
-        // 확인 창(짧은 글 + 버튼 1~3개, 세로 버튼)은 판 폭 세로 알약 (80절 A안). size='confirm'이어도 isVertical 없는 창은 폼이 커서 배치 유지
+        // 확인 창(짧은 글 + 버튼 1~3개, 세로 버튼)은 판 폭 세로 알약 (80절 A안). size='confirm'이면 isVertical을 함께 준다(86절 A2 — scripts/glassLayer.test.mts T4)
         isConfirm={size === 'confirm' && isVertical}
         isFloatOff={isFull}
         className={cn(
@@ -92,18 +93,21 @@ export function WorkDialog({
           )}
         </div>
         {(left || actions) && (
-          // 본문은 위 칸에서 따로 스크롤한다. 줄 바탕은 판의 불투명 색(--panel-band) — 반투명이면 판 뒤 글자가 비친다(12-10 오큐에이 검수)
+          // 본문은 위 칸에서 따로 스크롤해 줄 밑으로 지나가지 않는다 — 줄은 띠 없이 판 위에 바로(12-10 대표 지시: 버튼 뒤 띠 없애기)
           <div
             data-dlg-actions
             className={cn(
-              'flex shrink-0 bg-(--panel-band,var(--surface)) flex-wrap items-center gap-2 px-6 py-4 phone:px-4 phone:pt-2 phone:pb-[max(1rem,env(safe-area-inset-bottom))] phone:[&_button]:flex-auto',
+              'flex shrink-0 flex-wrap items-center gap-2 px-6 py-4 phone:px-4 phone:pt-2 phone:pb-[max(1rem,env(safe-area-inset-bottom))] phone:[&_button]:flex-auto',
               isVertical && 'phone:flex-col phone:items-stretch',
               size === 'confirm' && isVertical && 'px-6 pt-2 pb-6 phone:px-6 phone:pt-2 phone:pb-[max(1.5rem,env(safe-area-inset-bottom))]',
             )}
           >
-            {left}
-            <span className="flex-1 phone:hidden" />
-            {actions}
+            {/* 판 위 버튼 줄 — 버튼이 흐림 없는 유리 질감(plate, 86절 A3·A4). DOM은 그대로(확인 창 규칙이 줄의 바로 아래 자식을 본다) */}
+            <LayerProvider value="plate">
+              {left}
+              <span className="flex-1 phone:hidden" />
+              {actions}
+            </LayerProvider>
           </div>
         )}
       </DialogContent>

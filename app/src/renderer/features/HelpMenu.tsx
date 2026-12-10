@@ -21,6 +21,7 @@ import { menuTitle } from './nav'
 import { IS_REMOTE_SCREEN } from '@/shell'
 import { useFeedback } from './FeedbackButton'
 import { openDonate } from './DonateButton'
+import { LayerProvider } from '@/components/ui/layer'
 
 const PRACTICE_MINUTES = 1
 const NO_COMPLETED: TutorialScenario[] = []
@@ -43,7 +44,8 @@ export function HelpButton({ variant = 'icon', className }: { variant?: 'icon' |
     variant === 'row'
       ? 'text-foreground hover:bg-fill flex min-h-10 w-full shrink-0 items-center gap-3 rounded-full px-3 text-left text-sm font-medium'
       : variant === 'pill'
-        ? 'text-muted-foreground hover:bg-fill hover:text-foreground flex h-7 shrink-0 items-center gap-1 rounded-full px-2.5 text-xs font-semibold'
+        ? // 떠 있는 층(App 맨 위 줄 FloatLayer)이면 머리 버튼과 같은 B안 유리 — index.css 머리 유리 규칙의 .help-button (86절 B4)
+          'help-button text-foreground hover:bg-fill flex h-7 shrink-0 items-center gap-1 rounded-full px-2.5 text-xs font-semibold'
         : 'help-button border-border text-primary hover:bg-accent flex size-[26px] shrink-0 items-center justify-center rounded-full border text-sm font-bold'
   return (
     <>
@@ -79,7 +81,8 @@ export function HelpDrawer({ isOpen, onClose }: { isOpen: boolean; onClose: () =
   const feedback = useFeedback()
   return (
     <>
-      {exit.isMounted && createPortal(<HelpDrawerBody state={exit.state} onClose={onClose} onFeedback={feedback.start} />, document.body)}
+      {/* 서랍은 판(내용층) — 여는 버튼이 놓인 층(맨 위 줄 float)을 끊는다 */}
+      {exit.isMounted && createPortal(<LayerProvider value="content"><HelpDrawerBody state={exit.state} onClose={onClose} onFeedback={feedback.start} /></LayerProvider>, document.body)}
       {feedback.dialog}
     </>
   )
@@ -140,8 +143,8 @@ function HelpDrawerBody({ state, onClose, onFeedback }: { state: 'open' | 'close
         <div aria-hidden className="phone:block absolute top-2 left-1/2 hidden h-[5px] w-9 -translate-x-1/2 rounded-[3px] bg-(--grabber)" />
         <div className="flex items-center justify-between gap-2 pl-2.5">
           <h2 className="m-0 text-lg leading-[26px] font-semibold">{t('helpMenu.open')}</h2>
-          {/* 평면 ghost(눌리는 영역이 보이는 연한 판) — 유리 동그라미(glass-field)는 끌기 띠와 겹쳐 안 눌리는 것처럼 보였다 */}
-          <Button size="icon" variant="ghost" onClick={onClose} aria-label={t('helpMenu.close')} className="size-9 phone:size-12 rounded-full bg-(--fill) hover:bg-(--fill-hover)">
+          {/* 눌리는 영역이 보이는 채운 동그라미 — 유리 동그라미(glass-field)는 끌기 띠와 겹쳐 안 눌리는 것처럼 보였다. 모달 ✕와 같은 판 위 질감(.mat-plate, 86절 후속) */}
+          <Button size="icon" variant="ghost" onClick={onClose} aria-label={t('helpMenu.close')} className="mat-plate text-primary size-9 phone:size-12 rounded-full bg-(--fill) hover:bg-(--fill-hover)">
             <XIcon className="size-5" />
           </Button>
         </div>

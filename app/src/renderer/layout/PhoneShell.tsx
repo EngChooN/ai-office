@@ -252,7 +252,8 @@ function NoticeBar() {
   if (!notice) return null
   return (
     // 직원 패널(전체 화면 시트)·대화상자 위에도 보이게 떠 있는 한 줄
-    <div role="status" className="bg-card text-foreground short:bottom-[calc(4.5rem+var(--ime,0px))] fixed inset-x-4 bottom-[calc(90px+env(safe-area-inset-bottom,0px)+var(--ime,0px))] z-[60] rounded-card px-4 py-3 text-base shadow-(--shadow-win)">
+    // 맨 아래 떠 있는 안내 = 메뉴와 같은 진한 유리(86절 F2 — 글자 줄이라 덜 비치고 더 흐리게, 흰·검은 사진 위에서도 4.5 이상)
+    <div role="status" className="glass-menu text-foreground short:bottom-[calc(4.5rem+var(--ime,0px))] fixed inset-x-4 bottom-[calc(90px+env(safe-area-inset-bottom,0px)+var(--ime,0px))] z-[60] rounded-card px-4 py-3 text-base shadow-(--shadow-win)">
       {notice.text}
     </div>
   )

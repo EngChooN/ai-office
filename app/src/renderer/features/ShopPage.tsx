@@ -97,7 +97,7 @@ export function ShopPage() {
             <CoinsIcon className="size-4" aria-hidden /> {t('v3shop.coins.have')} <b className="text-foreground text-[15px] tabular-nums">{coinNum(funds)}</b>
           </span>
           <div className="relative hidden w-[200px] @min-[1024px]/page:block mobile:hidden!">
-            <SearchIcon aria-hidden className="text-muted-foreground pointer-events-none absolute top-1/2 left-4 size-4 -translate-y-1/2" />
+            <SearchIcon aria-hidden className="text-muted-foreground pointer-events-none absolute top-1/2 left-4 z-10 size-4 -translate-y-1/2" />
             <Input type="search" value={query} onChange={(e) => setQuery(e.target.value)} onKeyDown={(e) => e.key === 'Escape' && setQuery('')} placeholder={t('v3shop.search.label')} aria-label={t('v3shop.search.label')} className="h-10 pl-10" />
           </div>
         </>

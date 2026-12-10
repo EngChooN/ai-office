@@ -1,6 +1,7 @@
 import * as React from 'react'
 import { cn } from '@/lib/utils'
 import { useSlideThumb } from '@/lib/motion'
+import { layerAttr, useLayer } from '@/components/ui/layer'
 
 /** 알약 묶음 선택 (시안 .seg / .tabs): B안 유리 막대 안에서 고른 칸만 밝은 유리가 떠오른다(12-06 24절 ②).
  *  크기는 docs/design/size-guide.md 단계를 따른다 — size="md"(기본) 칸 높이 40·폰 48, size="sm" 32·폰 44 (좁은 칸: 직원 패널·대화 목록·방 옆 칸·창 안 보조).
@@ -68,6 +69,8 @@ function Segmented<T extends string>({ value, onValueChange, options, role = 'gr
   const groupRef = React.useRef<HTMLDivElement>(null)
   const thumbRef = useSlideThumb(groupRef)
   const onIndex = options.findIndex((o) => o.value === value)
+  // 판 위(plate)에서는 막대 흐림을 끈다 — 유리 위 유리 금지 (index.css ⑦)
+  const layer = layerAttr(useLayer())
 
   // 칸이 넘치는지 지켜보다 넘치면 data-overflow를 단다 (창·글자 폭이 바뀌면 다시 잰다)
   React.useLayoutEffect(() => {
@@ -104,7 +107,7 @@ function Segmented<T extends string>({ value, onValueChange, options, role = 'gr
   }
 
   return (
-    <div ref={groupRef} role={role} aria-label={ariaLabel} data-slot="segmented" className={cn(isPills ? pillsTrackClass : trackClass, block && (isPills ? 'w-[calc(100%+0.5rem)]' : 'w-full'), className)}>
+    <div ref={groupRef} role={role} aria-label={ariaLabel} data-slot="segmented" data-layer={layer} className={cn(isPills ? pillsTrackClass : trackClass, block && (isPills ? 'w-[calc(100%+0.5rem)]' : 'w-full'), className)}>
       {/* 떨어진 알약(pills)은 칸마다 바탕이 있어 미끄러지는 알약이 가려진다 — 고른 칸 색만 바뀐다 */}
       {!isPills && <span ref={thumbRef} aria-hidden className="mo-thumb lg-on" />}
       {options.map((o, i) => {
