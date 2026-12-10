@@ -24,6 +24,7 @@ import { fmtDate, t } from '@shared/i18n'
 import { limitReasonText } from '@shared/limitReason'
 import { friendlyToastText } from '@shared/ipcError'
 import { useNow } from '../status'
+import { badgeKindOf, heldStaffIds } from '../staffView'
 import { DoneTaskDetail, itemView, KindBadge, PendingDetail, retryTask, RunningDetail, useDecidePhases, type ViewCtx } from './PendingDetail'
 import { keepsGoneItem } from './decidePhases'
 import { Banner, DetailHint, EmptyCard, Face, fmtDur, fmtWhen, hhmm, LoadingNote, MoreLink, Pane, PaneNote, PaneTabs, PracticeBanner, Row, SectionHead, SkDetail, SkRows, SplitLayout, StatusBadge } from './parts'
@@ -461,6 +462,11 @@ function TodayAside() {
   const now = useNow(60_000)
   const counts = officeCounts(staff)
   const real = staff.filter((s) => s.kind === 'hired' && countsAsStaff(s))
+  // 요금제 한도로 보류된 직원은 '쉬는 중'과 따로 센다 (직원 목록과 같은 판정)
+  const heldItems = useOffice((s) => s.planHold?.items)
+  const held = useMemo(() => heldStaffIds(heldItems), [heldItems])
+  const isHeld = (s: Staff) => badgeKindOf(s, held.has(s.id)) === 'held'
+  const heldN = real.filter(isHeld).length
   const recent = useRecentResults()
   const staffById = new Map(staff.map((s) => [s.id, s]))
   return (
@@ -475,7 +481,7 @@ function TodayAside() {
             {real.slice(0, 12).map((s) => (
               <button key={s.id} type="button" title={s.name} aria-label={s.name} onClick={() => useOffice.getState().select(s.id)} className="focus-ring relative rounded-full">
                 <Face staff={s} size={28} />
-                <span aria-hidden className={`absolute -right-0.5 -bottom-0.5 size-2.5 rounded-full ring-2 ring-(--surface-2) ${isShownWorking(s) ? 'bg-(--ok)' : s.status === 'error' ? 'bg-(--err)' : s.status === 'waiting' || s.approvals.length ? 'bg-(--wait)' : 'bg-(--status-idle)'}`} />
+                <span aria-hidden className={`absolute -right-0.5 -bottom-0.5 size-2.5 rounded-full ring-2 ring-(--surface-2) ${isShownWorking(s) ? 'bg-(--ok)' : s.status === 'error' ? 'bg-(--err)' : s.status === 'waiting' || s.approvals.length || isHeld(s) ? 'bg-(--wait)' : 'bg-(--status-idle)'}`} />
               </button>
             ))}
           </div>
@@ -487,8 +493,13 @@ function TodayAside() {
           <span className="inline-flex items-center gap-1">
             <HourglassIcon aria-hidden className="size-3" /> {t('today.officeWaiting', { n: counts.waiting })}
           </span>
+          {heldN > 0 && (
+            <span className="inline-flex items-center gap-1 font-semibold text-(--wait)">
+              <HourglassIcon aria-hidden className="size-3" /> {t('planHold.count', { n: heldN })}
+            </span>
+          )}
           <span className="inline-flex items-center gap-1">
-            <CoffeeIcon aria-hidden className="size-3" /> {t('today.officeIdle', { n: counts.idle })}
+            <CoffeeIcon aria-hidden className="size-3" /> {t('today.officeIdle', { n: counts.idle - heldN })}
           </span>
         </div>
       </Pane>

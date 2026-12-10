@@ -27,7 +27,8 @@ import { isTutorialRunning } from '@shared/tutorial'
 import type { Lab, ProcessRun, Staff, Task, Team } from '@shared/types'
 import { openRework, openStopTask, openWorkCard } from './work/workUi'
 import { approvalImpactItems } from './staffPanel/parts'
-import { staffStatusText, staffTone } from './staffPanel/staffTone'
+import { shownHold, staffStatusText, staffTone } from './staffPanel/staffTone'
+import { holdText, useHeldOfStaff } from '@/components/hold-badge'
 import { useNow } from './status'
 import { itemView, KindBadge, type ViewCtx } from './today/PendingDetail'
 import { runDecide, useDecidePhases } from './today/decidePhases'
@@ -437,10 +438,16 @@ type MemberNote = { mark: MarkKind; text: string }
 function MemberCard({ s, isLead, tasks, now, note, isFailed }: { s: Staff; isLead: boolean; tasks: readonly Task[]; now: number; note?: MemberNote; isFailed?: boolean }) {
   const select = useOffice((st) => st.select)
   const tone = staffTone(s)
+  // 쉬는 중인데 요금제 한도로 보류된 일이 있으면 '한도로 보류 · 오후 6:30 시작'(주황) — 직원 목록과 같은 판정
+  const held = shownHold(s, useHeldOfStaff(s.id))
   const task = tasks.find((x) => x.assigneeId === s.id && x.status === 'doing' && !(s.queuedTaskIds ?? []).includes(x.id))
   const line: MemberNote =
     note ??
-    (tone === 'info' && task ? { mark: 'running', text: t('v3org.mem.doing', { title: task.title, dur: fmtDur(now - s.statusSince) }) } : { mark: TONE_MARK[tone] ?? 'none', text: staffStatusText(s) })
+    (held
+      ? { mark: 'wait', text: holdText(held) }
+      : tone === 'info' && task
+        ? { mark: 'running', text: t('v3org.mem.doing', { title: task.title, dur: fmtDur(now - s.statusSince) }) }
+        : { mark: TONE_MARK[tone] ?? 'none', text: staffStatusText(s) })
   return (
     <button
       type="button"
@@ -453,7 +460,7 @@ function MemberCard({ s, isLead, tasks, now, note, isFailed }: { s: Staff; isLea
           {s.name}
           {isLead && ` · ${t('v3org.leadBadge')}`}
         </b>
-        <span className={cn('phone:text-sm block text-xs leading-[18px] [overflow-wrap:anywhere]', isFailed ? 'font-semibold text-(--err)' : 'text-muted-foreground')}>
+        <span className={cn('phone:text-sm block text-xs leading-[18px] [overflow-wrap:anywhere]', isFailed ? 'font-semibold text-(--err)' : held && !note ? 'font-semibold text-(--wait)' : 'text-muted-foreground')}>
           <StatusMark kind={line.mark} className="mr-1" />
           {line.text}
         </span>

@@ -186,6 +186,8 @@ const snapshot = {
     { type: 'five_hour', percent: 42, resetsAt: now + 2 * 3600_000, status: 'allowed', updatedAt: now - 5 * min },
     { type: 'seven_day', percent: 63, resetsAt: now + 3 * 86_400_000, status: 'allowed', updatedAt: now - 5 * min },
   ],
+  // ?rw=1이면 아래에서 요금제 한도 보류 예시를 넣는다
+  planHold: undefined as OfficeSnapshot['planHold'],
   funds: 128_400_000,
   shop:
     params.get('decor') === '1'
@@ -423,10 +425,16 @@ if (params.get('rw') === '1') {
     },
     kid('rw1', '서류 전달 움직임', 's6', 'done'),
     kid('rw2', '결재 대기 줄', 's6', 'done'),
-    kid('rw3', '모니터 화면 구분', 's10', 'doing'),
+    kid('rw3', '모니터 화면 구분', 's9', 'doing'),
     kid('rw4', '팀 완료 축하', 's10', 'todo'),
     ...snapshot.tasks.filter((x) => x.id !== 'k1'),
   ] as typeof snapshot.tasks
+  // 요금제 한도 보류 예시 (feedback-1210 hold-A): '팀 완료 축하'가 한도로 보류돼 강백엔은 쉬는 중 — 시작은 오늘 오후 6:30 (지났으면 지금부터 2시간 뒤)
+  const sixThirty = new Date(now).setHours(18, 30, 0, 0)
+  const resumeAt = sixThirty > now ? sixThirty : now + 2 * 3600_000
+  snapshot.planHold = { isHeld: true, resumeAt, type: 'five_hour', percent: 96, items: [{ kind: 'task', id: 'rw4', label: '팀 완료 축하', staffId: 's10', heldAt: now - 20 * min, resumeAt }] }
+  snapshot.planUsage = [{ type: 'five_hour', percent: 96, resetsAt: resumeAt, status: 'allowed_warning', updatedAt: now - 5 * min }, ...snapshot.planUsage.filter((u) => u.type !== 'five_hour')] as OfficeSnapshot['planUsage']
+  Object.assign(staff.find((x) => x.id === 's10')!, { status: 'idle', activity: '', statusSince: now - 20 * min })
 }
 
 const chat: ChatMessage[] = [
@@ -1304,6 +1312,17 @@ const impl: Record<string, (...args: never[]) => unknown> = {
   },
   refreshPlanUsage: () => snapshot.planUsage,
   releasePlanHold: async () => {},
+  // ?rw=1 [바로 시작]: PC(office.ts releasePlanHoldItem)처럼 그 항목만 빼고 일을 시작한다 — 카드는 진행 중, 담당 직원은 일하는 중. 다른 보류·회복 시각은 그대로
+  releasePlanHoldItem: async (itemId: string) => {
+    const hold = snapshot.planHold
+    const item = hold?.items.find((h) => h.id === itemId)
+    if (!hold || !item) throw new Error(t('planHold.itemMissing'))
+    snapshot.planHold = { ...hold, items: hold.items.filter((h) => h !== item) }
+    const at = Date.now()
+    if (item.kind === 'task') snapshot.tasks = snapshot.tasks.map((x) => (x.id === item.id ? { ...x, status: 'doing', updatedAt: at } : x))
+    Object.assign(staff.find((x) => x.id === item.staffId) ?? {}, { status: 'working', activity: 'Edit', statusSince: at })
+    pushSnapshot()
+  },
   // decor=1: 칸 배치를 고정 데이터에 바로 반영하고 snapshot 이벤트로 알린다 (PC 메인 검사는 하지 않음)
   placeGridItem: (itemId: string, floor: number, gx: number, gy: number, rot: number) => {
     const uid = crypto.randomUUID()

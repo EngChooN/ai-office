@@ -41,6 +41,7 @@ export default {
   'wk.mine.more': { ko: '내 차례 모두 보기 {n}건', en: 'View all your turn ({n})', ja: 'あなたの番をすべて見る {n}件', zh: '查看全部轮到你的 {n} 项' },
   'wk.work.title': { ko: '직원이 하는 일', en: 'Staff at work', ja: 'スタッフがしている仕事', zh: '员工在做的事' },
   'wk.work.hint': { ko: '진행 중 {doing}건 · 대기 {waiting}건', en: '{doing} in progress · {waiting} waiting', ja: '進行中 {doing}件 · 待機 {waiting}件', zh: '进行中 {doing} 项 · 等待 {waiting} 项' },
+  'wk.work.hintHeld': { ko: '보류 {n}건', en: '{n} held', ja: '保留 {n}件', zh: '暂缓 {n} 项' },
   'wk.work.hintFail': { ko: '(실패 {n}건 포함)', en: '(incl. {n} failed)', ja: '(失敗 {n}件を含む)', zh: '（含失败 {n} 项）' },
   'wk.work.empty': { ko: '진행 중인 일이 없어요', en: 'Nothing in progress', ja: '進行中の仕事はありません', zh: '没有进行中的任务' },
   'wk.work.more': { ko: '직원이 하는 일 모두 보기 {n}건', en: 'View all staff work ({n})', ja: 'スタッフの仕事をすべて見る {n}件', zh: '查看全部员工任务 {n} 项' },

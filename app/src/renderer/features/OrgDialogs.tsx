@@ -19,10 +19,12 @@ import { PACK_LIMITS } from '@shared/staffPack'
 import { roleLabel } from '@shared/roleLabel'
 import { planProgress } from '@shared/todayQueue'
 import { isQuitTask } from '@shared/taskQuit'
-import type { Task } from '@shared/types'
+import type { Staff, Task } from '@shared/types'
 import { ColorChoice, MoveNote, PeopleHead, PeoplePicker, WorkplaceChoice } from './OrgCreateDialog'
 import { RefDocsEditor } from './RefDocsEditor'
-import { staffStatusText } from './staffPanel/staffTone'
+import { shownHold, staffStatusText } from './staffPanel/staffTone'
+import { heldOfStaff } from '@shared/planHold'
+import { holdText } from '@/components/hold-badge'
 import { useNow } from './status'
 import { Banner, Face, FailBox, fmtWhen, StatusBadge, type Tone } from './today/parts'
 import {
@@ -246,6 +248,12 @@ function WorkForm({ group, onClose }: { group: OrgGroup; onClose: () => void }) 
   const scopeKind = group.kind === 'team' ? 'team' : 'lab'
   const hired = useOffice(useShallow((s) => s.staff.filter((x) => x.kind === 'hired' && !x.isQuick)))
   const tasks = useOffice((s) => s.tasks)
+  const heldItems = useOffice((s) => s.planHold?.items)
+  // 쉬는 중인데 한도로 보류된 일이 있으면 '쉬는 중' 대신 '한도로 보류 · 오후 6:30 시작'
+  const statusOf = (x: Staff) => {
+    const held = shownHold(x, heldOfStaff(heldItems, x.id))
+    return held ? holdText(held) : staffStatusText(x)
+  }
   const now = useNow(30_000)
   const members = groupMembers(group, hired)
   const lead = members.find((m) => m.id === groupLeadId(group))
@@ -299,7 +307,7 @@ function WorkForm({ group, onClose }: { group: OrgGroup; onClose: () => void }) 
         <div className="flex min-w-0 items-center gap-2.5">
           <Face staff={lead} size={32} />
           <div className="phone:text-base min-w-0 text-sm">
-            <b>{lead.name}</b> <span className="text-muted-foreground phone:text-sm text-xs">· {t('v3org.work.leadLine', { status: staffStatusText(lead) })}</span>
+            <b>{lead.name}</b> <span className="text-muted-foreground phone:text-sm text-xs">· {t('v3org.work.leadLine', { status: statusOf(lead) })}</span>
           </div>
         </div>
       )}
@@ -328,7 +336,7 @@ function WorkForm({ group, onClose }: { group: OrgGroup; onClose: () => void }) 
                       <span className="min-w-0 flex-1">
                         <b className="phone:text-base block text-sm leading-5 [overflow-wrap:anywhere]">{m.name}</b>
                         <span className="text-muted-foreground phone:text-sm block text-xs">
-                          {roleLabel(m.role)} · {staffStatusText(m)}
+                          {roleLabel(m.role)} · {statusOf(m)}
                         </span>
                       </span>
                       <Face staff={m} size={32} />

@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { CheckIcon, ChevronLeftIcon, ChevronRightIcon, HourglassIcon, MessageCircleIcon, PauseIcon, RotateCcwIcon, SendIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { HelperPanel, HelpersToggle } from '@/components/helper-badge'
+import { HoldBadge, StartNowButton, useHeldOfStaff } from '@/components/hold-badge'
 import { showToast } from '@/lib/toast'
 import { cn } from '@/lib/utils'
 import { useOffice } from '@/store'
@@ -66,7 +67,10 @@ export function StaffProfile({ staff, now, isPhoneOpen, onBack }: { staff: Staff
   const roleTeam = useRoleTeam(staff)
   const [isHelpersOpen, setIsHelpersOpen] = useState(false)
 
-  const kind = badgeKindOf(staff)
+  // 쉬는 중인데 요금제 한도로 보류된 일이 있으면 'held' — 보류 항목이 사라지면 저절로 원래 상태로
+  const heldItem = useHeldOfStaff(staff.id)
+  const kind = badgeKindOf(staff, !!heldItem)
+  const held = kind === 'held' ? heldItem : null
   const isHired = staff.kind === 'hired'
   const canAssign = isHired && staff.status !== 'offline'
   const task = useMemo(() => (isHired ? currentTaskOf(staff, tasks) : null), [isHired, staff, tasks])
@@ -165,7 +169,7 @@ export function StaffProfile({ staff, now, isPhoneOpen, onBack }: { staff: Staff
 
   // 지금 하는 일
   const since = staff.status !== 'offline' && staff.statusSince ? fmtDur(Math.max(0, now - staff.statusSince)) : ''
-  const nowText = staff.status === 'working' && staff.progress?.text ? maskSecrets(staff.progress.text) : tr(nowLine(staff, task))
+  const nowText = held ? t('planHold.heldTask', { label: held.label }) : staff.status === 'working' && staff.progress?.text ? maskSecrets(staff.progress.text) : tr(nowLine(staff, task))
   const nowNote =
     kind === 'wait'
       ? t('v3staff.now.waitNote')
@@ -190,12 +194,18 @@ export function StaffProfile({ staff, now, isPhoneOpen, onBack }: { staff: Staff
   const examples = canAssign ? roleInfo(staff.role).exampleKeys : []
 
   return (
-    <ProfileFrame staff={staff} badge={<StaffBadge staff={staff} />} roleTeam={roleTeam} actions={actions} phoneBar={phoneBar} isPhoneOpen={isPhoneOpen} onBack={onBack}>
+    <ProfileFrame staff={staff} badge={<StaffBadge staff={staff} held={held} />} roleTeam={roleTeam} actions={actions} phoneBar={phoneBar} isPhoneOpen={isPhoneOpen} onBack={onBack}>
       {top}
       <DSec title={t('v3staff.now.title')}>
         <Quote>
           <span className="line-clamp-4">{nowText}</span>
           {nowNote && <span className="text-muted-foreground mt-1 block">{nowNote}</span>}
+          {held && (
+            <span className="mt-2 flex flex-wrap items-center gap-2 whitespace-normal">
+              <HoldBadge item={held} />
+              <StartNowButton item={held} size="sm" />
+            </span>
+          )}
         </Quote>
         {step && (
           <div className="mt-2 h-2 overflow-hidden rounded bg-(--surface-2)" role="progressbar" aria-label={t('v3staff.now.title')} aria-valuemin={0} aria-valuemax={step.n} aria-valuenow={step.i}>

@@ -45,19 +45,21 @@ export function clockLabel(ts: number, now = Date.now()): string {
 
 /**
  * 5단계 막대: 지난 단계 연파랑, 지금 단계 진파랑 + 굵게 + 점(색만으로 구분하지 않음), 남은 단계 회색.
- * 단계마다 이름 길이만큼 자리를 줘서 이름이 잘리지 않는다 (폰 16px 한 줄, 사이 12px)
+ * 단계마다 이름 길이만큼 자리를 줘서 이름이 잘리지 않는다 (폰 16px 한 줄, 사이 12px).
+ * held = 요금제 한도로 보류: 첫 칸 '대기' 대신 주황 '● 보류' (feedback-1210 hold-A)
  */
-export function StageBar({ index, quit, className }: { index: number; quit?: boolean; className?: string }) {
+export function StageBar({ index, quit, held, className }: { index: number; quit?: boolean; held?: boolean; className?: string }) {
   const now = STAGES[index] ?? 'queued'
   // 그만둔 카드: '완료'에 불이 들어오지 않게 모든 단계를 회색으로 (그만둠 표시는 배지가 한다)
-  const at = quit ? -1 : index
+  const at = quit ? -1 : held ? 0 : index
+  const label = (s: WorkState) => (held && s === 'queued' ? t('planHold.stage') : t(STAGE_KEY[s]))
   return (
-    <ol aria-label={quit ? t('common.quit') : t('wk.stage.aria', { stage: t(STAGE_KEY[now]) })} className={cn('grid min-w-0 grid-cols-[repeat(5,minmax(max-content,1fr))] gap-x-1.5 gap-y-1 phone:gap-x-3', className)}>
+    <ol aria-label={quit ? t('common.quit') : t('wk.stage.aria', { stage: held ? t('planHold.stage') : t(STAGE_KEY[now]) })} className={cn('grid min-w-0 grid-cols-[repeat(5,minmax(max-content,1fr))] gap-x-1.5 gap-y-1 phone:gap-x-3', className)}>
       {STAGES.map((s, i) => (
-        <li key={s} aria-current={i === at ? 'step' : undefined} className={cn('text-muted-foreground text-center text-xs leading-[18px] whitespace-nowrap phone:text-base phone:leading-6', i === at && 'text-primary font-bold')}>
-          <span aria-hidden className={cn('mb-1.5 block h-1.5 rounded-[3px]', i === at ? 'bg-primary' : i < at ? 'bg-primary/45' : 'bg-[rgba(118,118,128,.2)]')} />
+        <li key={s} aria-current={i === at ? 'step' : undefined} className={cn('text-muted-foreground text-center text-xs leading-[18px] whitespace-nowrap phone:text-base phone:leading-6', i === at && (held ? 'font-bold text-(--wait)' : 'text-primary font-bold'))}>
+          <span aria-hidden className={cn('mb-1.5 block h-1.5 rounded-[3px]', i === at ? (held ? 'bg-(--wait)' : 'bg-primary') : i < at ? 'bg-primary/45' : 'bg-[rgba(118,118,128,.2)]')} />
           {i === at && <span aria-hidden>● </span>}
-          {t(STAGE_KEY[s])}
+          {label(s)}
         </li>
       ))}
     </ol>
@@ -115,6 +117,14 @@ export function WorkBadge({ kind, pausedAt, hasAssignee = true }: { kind: BadgeK
         <Badge variant="info">
           <InboxIcon />
           {t('wk.badge.aggregating')}
+        </Badge>
+      )
+    case 'held':
+      // 보통은 시각까지 적힌 HoldBadge(components/hold-badge)를 쓴다 — 보류 항목이 없을 때의 짧은 이름표
+      return (
+        <Badge variant="wait">
+          <HourglassIcon />
+          {t('planHold.stage')}
         </Badge>
       )
     case 'waitTurn':

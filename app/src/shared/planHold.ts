@@ -38,8 +38,21 @@ export interface HeldItem {
   staffId: string
   /** 보류(대기)를 시작한 시각(ms) — 화면의 "13:40부터 대기" */
   heldAt: number
+  /** 이 일이 시작될 시각(ms) — 담당 직원 엔진(Claude·Codex)의 한도가 풀리는 때. 모르면 null (메인이 스냅샷에 채운다) */
+  resumeAt?: number | null
 }
 
 export interface PlanHoldState extends PlanHold {
   items: HeldItem[]
+}
+
+/** 보류 중인 업무 카드 id → 그 항목 (예약 업무는 카드가 아니라 뺀다) */
+export function heldTaskMap(items: readonly HeldItem[] | undefined): ReadonlyMap<string, HeldItem> {
+  return new Map((items ?? []).flatMap((h) => (h.kind === 'task' ? [[h.id, h] as const] : [])))
+}
+
+/** 그 직원의 보류 항목 중 가장 먼저 보류된 것 (없으면 null) — 직원 목록·사무실 이름표 */
+export function heldOfStaff(items: readonly HeldItem[] | undefined, staffId: string): HeldItem | null {
+  const mine = (items ?? []).filter((h) => h.staffId === staffId)
+  return mine.length ? mine.reduce((a, b) => (b.heldAt < a.heldAt ? b : a)) : null
 }

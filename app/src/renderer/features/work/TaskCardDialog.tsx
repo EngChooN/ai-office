@@ -12,6 +12,7 @@ import { Markdown } from '@/components/markdown'
 import { AttachmentView } from '@/components/attachments'
 import { ArtifactCards } from '@/components/artifact-card'
 import { HelpersBar } from '@/components/helper-badge'
+import { HoldBadge, StartNowButton, useHeldTasks } from '@/components/hold-badge'
 import { cn } from '@/lib/utils'
 import { useOffice } from '@/store'
 import { findRoom } from '@shared/chatRooms'
@@ -26,7 +27,7 @@ import { formatCost, formatTokens, useNow } from '../status'
 import { useTutorialTaskId } from '../Tutorial'
 import { TaskAutonomy } from '../Autonomy'
 import { Avatar } from '../StaffCard'
-import { badgeOf, isFailed, isTurnWaiting, lastAt, planProgress, sortSubtasks, subFilterOf, subKind, subtaskStats, type SubFilter, type SubKind } from './boardModel'
+import { badgeOf, isFailed, isHeld, isTurnWaiting, lastAt, planProgress, sortSubtasks, subFilterOf, subKind, subtaskStats, type SubFilter, type SubKind } from './boardModel'
 import { clockLabel, FaceName, Facts, Impact, LinkButton, More, Quote, Section, sinceLabel, STAGE_KEY, useQueuedIds, WorkBadge, subj } from './parts'
 import { hasTaskChat, markReviewed, openResult, openTaskChat, stopWithConfirm } from './BoardCard'
 import { WorkDialog } from './WorkDialog'
@@ -51,6 +52,8 @@ export function TaskCardDialog({ taskId, initialTab, open, onOpenChange }: { tas
   const run = useOffice((s) => s.runs.find((r) => r.taskId === taskId && r.status === 'checking'))
   const now = useNow(60_000)
   const queued = useQueuedIds()
+  // 요금제 한도로 보류된 카드 — 풀리거나 [바로 시작]하면 메인이 목록에서 빼서 원래 단계로 돌아간다
+  const heldMap = useHeldTasks()
   const defaultTab: CardTab = initialTab ?? (task?.plan?.status === 'waiting' ? 'plan' : 'desc')
   const [tab, setTab] = useState<CardTab>(defaultTab)
   const [feedback, setFeedback] = useState('')
@@ -68,7 +71,8 @@ export function TaskCardDialog({ taskId, initialTab, open, onOpenChange }: { tas
   if (!task) return null
 
   const state = workStateOf(task)
-  const badge = badgeOf(task, now, queued)
+  const badge = badgeOf(task, now, queued, heldMap)
+  const heldItem = badge === 'held' ? heldMap.get(task.id) : undefined
   const plan = task.plan
   const isPlanWaiting = plan?.status === 'waiting' && state === 'awaitingUser'
   const failed = isFailed(task)
@@ -86,6 +90,8 @@ export function TaskCardDialog({ taskId, initialTab, open, onOpenChange }: { tas
         <FaceName staff={assignee} />
         {isPlanWaiting ? (
           <span className="inline-flex h-6 items-center rounded-full bg-(--wait-bg) px-2.5 text-xs font-semibold text-(--wait)">{t('wk.plan.waiting')}</span>
+        ) : heldItem ? (
+          <HoldBadge item={heldItem} />
         ) : (
           <WorkBadge kind={badge} pausedAt={task.updatedAt} />
         )}
@@ -202,6 +208,8 @@ export function TaskCardDialog({ taskId, initialTab, open, onOpenChange }: { tas
       ) : (
         <Button onClick={() => openAssign(task.id)}>{t('wk.act.pickAssignee')}</Button>
       )
+    // 한도 보류: [시작] 자리에 [바로 시작] (그 보류 하나만 지금 시작)
+    else if (heldItem && task.assigneeId) actions = <StartNowButton item={heldItem} variant="secondary" />
     else if (state === 'queued' && task.status === 'todo')
       actions = task.assigneeId ? (
         <Button onClick={() => go(() => window.office.assignTask(task.id, task.assigneeId!))}>
@@ -262,9 +270,26 @@ function DescTab({ task, parent, children_, onSub }: { task: Task; parent: Task 
   const failed = isFailed(task)
   const now = useNow(60_000)
   const queued = useQueuedIds()
+  const heldMap = useHeldTasks()
+  const heldItem = isHeld(task, heldMap) ? heldMap.get(task.id) : undefined
   const rows: [ReactNode, ReactNode][] = [
     [t('wk.fact.assignee'), assignee?.name ?? t('wk.meta.none')],
-    [t('wk.fact.stage'), isQuitTask(task) ? t('common.quit') : workStateOf(task) === 'working' && isTurnWaiting(task, queued) ? t('wk.badge.waitTurn') : t(STAGE_KEY[workStateOf(task)])],
+    [
+      t('wk.fact.stage'),
+      isQuitTask(task) ? (
+        t('common.quit')
+      ) : heldItem ? (
+        // 한도 보류: 주황 이름표 + [바로 시작]
+        <span className="flex flex-wrap items-center gap-1.5">
+          <HoldBadge item={heldItem} />
+          {task.assigneeId && <StartNowButton item={heldItem} variant="ghost" size="sm" />}
+        </span>
+      ) : workStateOf(task) === 'working' && isTurnWaiting(task, queued) ? (
+        t('wk.badge.waitTurn')
+      ) : (
+        t(STAGE_KEY[workStateOf(task)])
+      ),
+    ],
   ]
   if (lab) rows.push([t('wk.fact.project'), lab.name])
   if (team) rows.push([t('wk.fact.team'), team.name])
@@ -411,8 +436,10 @@ function PlanTab({ task, feedback, setFeedback, isWaiting, children }: { task: T
   )
 }
 
-const SUB_BADGE: Record<SubKind, { cls: string; key: 'wk.badge.failed' | 'wk.stage.working' | 'wk.badge.waitTurn' | 'wk.stage.review' | 'wk.stage.queued' | 'wk.stage.done' | 'common.quit' }> = {
+const SUB_BADGE: Record<SubKind, { cls: string; key: 'wk.badge.failed' | 'wk.stage.working' | 'wk.badge.waitTurn' | 'planHold.stage' | 'wk.stage.review' | 'wk.stage.queued' | 'wk.stage.done' | 'common.quit' }> = {
   failed: { cls: 'bg-(--err-bg) text-(--err)', key: 'wk.badge.failed' },
+  // 보류 줄은 보통 HoldBadge(시각 포함)로 그린다 — 보류 항목을 못 찾을 때만 이 짧은 이름표
+  held: { cls: 'bg-(--wait-bg) text-(--wait)', key: 'planHold.stage' },
   working: { cls: 'bg-(--sel) text-(--primary-press)', key: 'wk.stage.working' },
   waitTurn: { cls: 'bg-(--fill) text-muted-foreground', key: 'wk.badge.waitTurn' },
   review: { cls: 'bg-(--sel) text-(--primary-press)', key: 'wk.stage.review' },
@@ -426,14 +453,17 @@ function SubtasksTab({ list }: { list: Task[] }) {
   const staff = useOffice((s) => s.staff)
   const now = useNow(60_000)
   const queued = useQueuedIds()
+  const heldMap = useHeldTasks()
   const [filter, setFilter] = useState<SubFilter>('all')
   const [query, setQuery] = useState('')
   const [isAll, setIsAll] = useState(false)
   const stats = useMemo(() => subtaskStats(list, queued), [list, queued])
   const rows = useMemo(() => {
     const q = query.trim().toLowerCase()
-    return sortSubtasks(list, queued).filter((tk) => (filter === 'all' || subFilterOf(subKind(tk, queued)) === filter) && (!q || tk.title.toLowerCase().includes(q)))
-  }, [list, filter, query, queued])
+    return sortSubtasks(list, queued, heldMap).filter((tk) => (filter === 'all' || subFilterOf(subKind(tk, queued, heldMap)) === filter) && (!q || tk.title.toLowerCase().includes(q)))
+  }, [list, filter, query, queued, heldMap])
+  // 한도 보류 수 — 진행 요약 줄에 대기와 섞지 않고 따로 적는다 (필터 칸은 '할 일'로 센다)
+  const heldN = useMemo(() => list.filter((tk) => subKind(tk, queued, heldMap) === 'held').length, [list, queued, heldMap])
   if (list.length === 0) return <p className="text-muted-foreground text-sm phone:text-base">{t('wk.sub.none')}</p>
   const done = stats.done + stats.review
   const shown = isAll ? rows : rows.slice(0, SUB_SHOW)
@@ -453,6 +483,12 @@ function SubtasksTab({ list }: { list: Task[] }) {
           <i className="bg-primary block h-full" style={{ width: `${Math.round((done / stats.all) * 100)}%` }} />
         </div>
         <p className="text-muted-foreground mt-1 mb-0 text-[13px] phone:text-base">{t('wk.sub.summary', { d: done, n: stats.all, w: stats.working, f: stats.failed })}
+          {heldN > 0 && (
+            <>
+              {' · '}
+              <b className="font-bold text-(--wait)">{t('wk.work.hintHeld', { n: heldN })}</b>
+            </>
+          )}
           {stats.quit > 0 && ` · ${t('common.quitCount', { n: stats.quit })}`}
         </p>
       </div>
@@ -477,9 +513,10 @@ function SubtasksTab({ list }: { list: Task[] }) {
       ) : (
         <div className="rounded-(--r-in) bg-(--surface-2)">
           {shown.map((tk, i) => {
-            const kind = subKind(tk, queued)
+            const kind = subKind(tk, queued, heldMap)
+            const heldItem = kind === 'held' ? heldMap.get(tk.id) : undefined
             const who = staff.find((s) => s.id === tk.assigneeId)?.name ?? t('wk.meta.none')
-            const when = kind === 'failed' ? tx(failedLineKey(staff.find((s) => s.id === tk.assigneeId)?.fault), t('pending.fail.taskTitle')) : kind === 'done' ? t('wk.meta.doneAt', { time: clockLabel(lastAt(tk, 'done') || tk.updatedAt, now) }) : kind === 'quit' ? t('wk.meta.quitAt', { time: clockLabel(lastAt(tk, 'done') || tk.updatedAt, now) }) : kind === 'working' ? t('wk.meta.working', { time: sinceLabel(lastAt(tk, 'working') || tk.updatedAt, now) }) : kind === 'waitTurn' ? t('wk.meta.waitTurn') : t(STAGE_KEY[workStateOf(tk)])
+            const when = kind === 'failed' ? tx(failedLineKey(staff.find((s) => s.id === tk.assigneeId)?.fault), t('pending.fail.taskTitle')) : kind === 'done' ? t('wk.meta.doneAt', { time: clockLabel(lastAt(tk, 'done') || tk.updatedAt, now) }) : kind === 'quit' ? t('wk.meta.quitAt', { time: clockLabel(lastAt(tk, 'done') || tk.updatedAt, now) }) : kind === 'working' ? t('wk.meta.working', { time: sinceLabel(lastAt(tk, 'working') || tk.updatedAt, now) }) : kind === 'waitTurn' ? t('wk.meta.waitTurn') : kind === 'held' ? t('planHold.stage') : t(STAGE_KEY[workStateOf(tk)])
             return (
               <div key={tk.id} className={cn('flex min-h-[52px] min-w-0 flex-wrap items-center gap-2.5 border-t border-(--line) px-3 py-2 first:border-t-0')}>
                 <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-(--surface) text-xs font-bold">{i + 1}</span>
@@ -490,10 +527,15 @@ function SubtasksTab({ list }: { list: Task[] }) {
                   <span className="text-muted-foreground block text-xs leading-[18px] phone:text-sm phone:leading-[22px]">{t('wk.sub.rowMeta', { name: who, state: when })}</span>
                   {kind === 'failed' && <ErrorDetail raw={tk.failure?.reason} className="mt-0.5" />}
                 </div>
-                <span className={cn('inline-flex h-6 items-center gap-1 rounded-full px-2.5 text-xs font-semibold whitespace-nowrap', SUB_BADGE[kind].cls)}>
-                  {kind === 'quit' && <CircleMinusIcon aria-hidden className="size-3.5" />}
-                  {t(SUB_BADGE[kind].key)}
-                </span>
+                {heldItem ? (
+                  <HoldBadge item={heldItem} />
+                ) : (
+                  <span className={cn('inline-flex h-6 items-center gap-1 rounded-full px-2.5 text-xs font-semibold whitespace-nowrap', SUB_BADGE[kind].cls)}>
+                    {kind === 'quit' && <CircleMinusIcon aria-hidden className="size-3.5" />}
+                    {t(SUB_BADGE[kind].key)}
+                  </span>
+                )}
+                {heldItem && tk.assigneeId && <StartNowButton item={heldItem} variant="ghost" size="sm" />}
                 {kind === 'failed' && tk.assigneeId && (
                   <Button variant="ghost" onClick={() => void runWork(tk.title, () => window.office.assignTask(tk.id, tk.assigneeId!))}>
                     <RotateCwIcon />

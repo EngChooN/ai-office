@@ -65,11 +65,15 @@ function untilText(at: number) {
   return h ? t('planUsage.inHoursMinutes', { h, m }) : t('planUsage.inMinutes', { m })
 }
 
-export function resetText(at: number) {
+/** '오후 6:30' (오늘이 아니면 '12. 11. (목) 오후 6:30') — 초기화·보류 시작 시각 */
+export function resetClock(at: number) {
   const d = new Date(at)
   const isToday = d.toDateString() === new Date().toDateString()
-  const time = fmtDate(d, isToday ? { hour: 'numeric', minute: '2-digit' } : { month: 'numeric', day: 'numeric', weekday: 'short', hour: 'numeric', minute: '2-digit' })
-  return `${t('planUsage.resetAt', { time })} · ${untilText(at)}`
+  return fmtDate(d, isToday ? { hour: 'numeric', minute: '2-digit' } : { month: 'numeric', day: 'numeric', weekday: 'short', hour: 'numeric', minute: '2-digit' })
+}
+
+export function resetText(at: number) {
+  return `${t('planUsage.resetAt', { time: resetClock(at) })} · ${untilText(at)}`
 }
 
 /** 막대 색: 75% 이상 주의, 90% 이상(또는 막힘) 위험 (시안 payroll-bar hot·full) */

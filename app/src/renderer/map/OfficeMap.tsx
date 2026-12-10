@@ -27,7 +27,7 @@ import { officeStage } from './officeStage'
 import { DecorDrawer, DecorToolBar } from './DecorDrawer'
 import { PhoneLayer } from '@/layout/PhoneLayer'
 import { OfficeSettingsButton } from './OfficeSettings'
-import { OfficeAside, OfficeStaffList, SeatShortBand, toneCounts, useOfficeStaff, useStaffFloors } from './OfficeStaffList'
+import { OfficeAside, OfficeStaffList, SeatShortBand, toneCounts, useHeldStaffIds, useOfficeStaff, useStaffFloors } from './OfficeStaffList'
 import { canExportScene, RecordingFrame, SceneExportButton, SceneExportNotice } from '@/features/sceneExport/SceneExport'
 import { useSceneExport } from '@/features/sceneExport/useSceneExport'
 import { Banner, EmptyCard, hhmm, LoadingNote, MoreLink, Pane } from '@/features/today/parts'
@@ -441,12 +441,13 @@ function FloorMini() {
   const viewFloor = useOffice((s) => s.viewFloor)
   const setViewFloor = useOffice((s) => s.setViewFloor)
   const { floors } = useStaffFloors()
+  const held = useHeldStaffIds()
   if (floors.length < 2) return null
   return (
     <div className="phone:hidden grid grid-cols-[repeat(auto-fill,minmax(140px,1fr))] gap-2">
       {floors.map((f) => {
-        const c = toneCounts(f.staff)
-        const parts = [c.info > 0 && t('v3office.legend.working', { n: c.info }), c.wait > 0 && t('v3office.legend.waiting', { n: c.wait }), c.err > 0 && t('v3office.legend.error', { n: c.err })].filter(Boolean)
+        const c = toneCounts(f.staff, held)
+        const parts = [c.info > 0 && t('v3office.legend.working', { n: c.info }), c.wait > 0 && t('v3office.legend.waiting', { n: c.wait }), c.err > 0 && t('v3office.legend.error', { n: c.err }), c.held > 0 && t('planHold.count', { n: c.held })].filter(Boolean)
         const isOn = f.floor === viewFloor
         return (
           <button
@@ -470,7 +471,7 @@ function FloorMini() {
 function MapFoot({ className }: { className?: string }) {
   const staff = useOfficeStaff()
   const running = useOffice((s) => s.meetings.find(isMeetingLive))
-  const c = toneCounts(staff)
+  const c = toneCounts(staff, useHeldStaffIds())
   const item = 'inline-flex items-center gap-1'
   return (
     <div className={cn('text-muted-foreground phone:text-base phone:leading-6 flex flex-col gap-1 text-xs leading-[18px]', className)}>
@@ -487,6 +488,11 @@ function MapFoot({ className }: { className?: string }) {
         <span className={item}>
           <ToneMark tone="wait" className="text-(--wait)" /> {t('v3office.legend.waiting', { n: c.wait })}
         </span>
+        {c.held > 0 && (
+          <span className={cn(item, 'font-semibold text-(--wait)')}>
+            <ToneMark tone="wait" /> {t('planHold.count', { n: c.held })}
+          </span>
+        )}
         <span className={item}>
           <ToneMark tone="neutral" /> {t('v3office.legend.idle', { n: c.neutral })}
         </span>

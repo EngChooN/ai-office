@@ -6296,7 +6296,8 @@ ${m.summary}`, teamId: this.teamOf(chair.id)?.id ?? null, labId: lab?.id ?? null
   }
 
   private planHoldState(): PlanHoldState {
-    return { ...this.anyHold(), items: this.heldJobs.map(({ parentId: _p, ...item }) => item) }
+    // 시작 시각은 항목마다 그 직원 엔진의 한도로 — Claude 직원과 GPT 직원의 회복 시각이 섞이지 않게
+    return { ...this.anyHold(), items: this.heldJobs.map(({ parentId: _p, ...item }) => ({ ...item, resumeAt: this.currentHold(this.jobProvider(item.staffId)).resumeAt })) }
   }
 
   /** 보류해야 하면 목록에 넣고 true (처음 보류될 때 단체방에 한 번 알린다) */

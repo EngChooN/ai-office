@@ -27,6 +27,7 @@ import {
   activeRuns, groupBoard, isFailed, isFreshReviewed, MANY_TASKS, matchesFilter, mineSummary, PAGE_SIZE, shownCount, weekStart, workSummary, type BoardGroup,
 } from './work/boardModel'
 import { BoardCard } from './work/BoardCard'
+import { useHeldTasks } from '@/components/hold-badge'
 import { sinceLabel, useQueuedIds } from './work/parts'
 import { closeWorkCard, openManualStep, openWaitList, openWorkCard, runWork, useWorkUi } from './work/workUi'
 import { TaskCardDialog } from './work/TaskCardDialog'
@@ -332,11 +333,25 @@ function MineGroup({ tasks, now, pages, setPages, card, isFirst, hasFresh }: { t
 
 function WorkGroup({ tasks, pages, setPages, card, isUnder }: { tasks: Task[]; pages: number; setPages: (n: number) => void; card: (tk: Task) => ReactNode; isUnder: boolean }) {
   const queued = useQueuedIds()
-  const sum = workSummary(tasks, queued)
-  const ready = tasks.filter((tk) => tk.status === 'todo' && tk.assigneeId)
+  const held = useHeldTasks()
+  const sum = workSummary(tasks, queued, held)
+  // 한도로 보류된 카드는 '모두 시작'에서 뺀다 — 메인 startTasks는 보류 목록을 모르고 바로 시작하므로 한도를 무시하게 된다 (보류 카드는 카드의 [바로 시작]으로)
+  const ready = tasks.filter((tk) => tk.status === 'todo' && tk.assigneeId && !held.has(tk.id))
+  const hint = (
+    <>
+      {t('wk.work.hint', { doing: sum.doing, waiting: sum.waiting })}
+      {sum.held > 0 && (
+        <>
+          {' · '}
+          <b className="font-bold text-(--wait)">{t('wk.work.hintHeld', { n: sum.held })}</b>
+        </>
+      )}
+      {sum.failed > 0 && ` ${t('wk.work.hintFail', { n: sum.failed })}`}
+    </>
+  )
   return (
     <section aria-label={`${t('wk.work.title')} ${t('wk.count', { n: tasks.length })}`} className="flex min-w-0 flex-col gap-2">
-      <GroupHead title={t('wk.work.title')} n={tasks.length} hint={`${t('wk.work.hint', { doing: sum.doing, waiting: sum.waiting })}${sum.failed ? ` ${t('wk.work.hintFail', { n: sum.failed })}` : ''}`} />
+      <GroupHead title={t('wk.work.title')} n={tasks.length} hint={hint} />
       {ready.length > 0 && (
         <div aria-hidden={isUnder || undefined} className="flex flex-wrap items-center gap-2 rounded-(--r-in) bg-(--surface) px-2.5 py-2 text-[13px] leading-5 font-semibold phone:text-base">
           <span className="min-w-0 flex-[1_1_120px]">{t('wk.work.allGo', { n: ready.length })}</span>

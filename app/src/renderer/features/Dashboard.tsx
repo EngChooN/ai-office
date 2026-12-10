@@ -21,7 +21,7 @@ import { Banner, ToneMark, type Tone } from './staffPanel/parts'
 import { DetailHint, EmptyCard, Face, LoadingNote, MoreLink, Pane, SectionHead, SkDetail, SkRows, SplitLayout } from './today/parts'
 import { StaffRow } from './StaffRow'
 import { StaffProfile, retryStaff } from './staffList/StaffProfile'
-import { EMPTY_FILTER, MANY_STAFF, REST_PAGE, TEAM_ALL, TEAM_NONE, isFilterOn, matchesStaff, splitStaff, statusCounts, type StaffFilter, type StaffStatusFilter } from './staffView'
+import { EMPTY_FILTER, MANY_STAFF, REST_PAGE, TEAM_ALL, TEAM_NONE, heldStaffIds, isFilterOn, matchesStaff, splitStaff, statusCounts, type StaffFilter, type StaffStatusFilter } from './staffView'
 import { useNow } from './status'
 import { PresenceList, ROW_ITEM_CLASS } from '@/components/presence-list'
 
@@ -29,6 +29,7 @@ const STATUS_LABEL: Record<Exclude<StaffStatusFilter, 'all'>, TKey> = {
   wait: 'v3staff.badge.wait',
   err: 'v3staff.badge.err',
   work: 'v3staff.badge.work',
+  held: 'planHold.stage',
   rest: 'v3staff.badge.rest',
 }
 /** 요약 줄은 짧은 이름 (시안 '⏳ 확인 6 · ! 문제 1 · ▶ 일하는 중 29 · – 쉬는 중 12' — 390폭에서 한 줄) */
@@ -36,10 +37,18 @@ const SUMMARY_LABEL: Record<Exclude<StaffStatusFilter, 'all'>, TKey> = {
   wait: 'v3staff.sum.wait',
   err: 'v3staff.sum.err',
   work: 'v3staff.badge.work',
+  held: 'planHold.stage',
   rest: 'v3staff.badge.rest',
 }
-const SUMMARY_TONE: Record<Exclude<StaffStatusFilter, 'all'>, Tone> = { wait: 'wait', err: 'err', work: 'info', rest: 'neutral' }
-const SUMMARY_ORDER = ['wait', 'err', 'work', 'rest'] as const
+const SUMMARY_TONE: Record<Exclude<StaffStatusFilter, 'all'>, Tone> = { wait: 'wait', err: 'err', work: 'info', held: 'wait', rest: 'neutral' }
+/** 한도로 보류(feedback-1210 hold-A)는 쉬는 중과 따로 — 0이면 칸을 숨긴다 */
+const SUMMARY_ORDER = ['wait', 'err', 'work', 'held', 'rest'] as const
+
+/** 요금제 한도로 보류된 일이 있는 직원 id — 스냅샷 planHold.items에서 바로 (저장하지 않음) */
+function useHeldStaffIds(): ReadonlySet<string> {
+  const items = useOffice((s) => s.planHold?.items)
+  return useMemo(() => heldStaffIds(items), [items])
+}
 
 export function Dashboard() {
   const isLoaded = useOffice((s) => s.isLoaded)
@@ -58,10 +67,11 @@ export function Dashboard() {
   const [selId, setSelId] = useState<string | null>(null)
   const [isPhoneDetail, setIsPhoneDetail] = useState(false)
   const doneToday = useTodayDoneCount()
+  const held = useHeldStaffIds()
 
-  const counts = useMemo(() => statusCounts(staff), [staff])
-  const filtered = useMemo(() => staff.filter((s) => matchesStaff(s, filter, roleLabel(s.role), hiredTeams)), [staff, filter, hiredTeams])
-  const { need, rest } = useMemo(() => splitStaff(filtered), [filtered])
+  const counts = useMemo(() => statusCounts(staff, held), [staff, held])
+  const filtered = useMemo(() => staff.filter((s) => matchesStaff(s, filter, roleLabel(s.role), hiredTeams, held)), [staff, filter, hiredTeams, held])
+  const { need, rest } = useMemo(() => splitStaff(filtered, held), [filtered, held])
   const shownRest = rest.slice(0, restLimit)
   const isMany = staff.length > MANY_STAFF
   const isFiltered = isFilterOn(filter)
@@ -147,7 +157,7 @@ export function Dashboard() {
                       { value: 'all', label: <>{t('v2results.all')} <span className="text-muted-foreground tabular-nums">{fmtNumber(staff.length)}</span></> },
                       ...SUMMARY_ORDER.filter((k) => counts[k] > 0 || filter.status === k).map((k) => ({
                         value: k,
-                        ariaLabel: `${t(STATUS_LABEL[k])} ${fmtNumber(counts[k])}`,
+                        ariaLabel: k === 'held' ? t('planHold.count', { n: fmtNumber(counts[k]) }) : `${t(STATUS_LABEL[k])} ${fmtNumber(counts[k])}`,
                         label: (
                           <>
                             <ToneMark tone={SUMMARY_TONE[k]} className="inline-block" />
@@ -273,7 +283,8 @@ function StaffAside({ staff, doneToday, onPick }: { staff: Staff[]; doneToday: n
   // 확인 필요 = 결재함 처리 대기와 같은 수 (연습 중엔 결재함처럼 연습 항목만)
   const isPractice = useOffice((s) => isTutorialRunning(s.tutorial))
   const waiting = useMemo(() => inboxItems(pendingQueue({ staff: allStaff, tasks, runs, meetings, isPractice })).length, [allStaff, tasks, runs, meetings, isPractice])
-  const counts = statusCounts(staff)
+  const held = useHeldStaffIds()
+  const counts = statusCounts(staff, held)
   return (
     <>
       <Pane pad>
@@ -294,7 +305,7 @@ function StaffAside({ staff, doneToday, onPick }: { staff: Staff[]; doneToday: n
             {staff.slice(0, 12).map((s) => (
               <button key={s.id} type="button" title={s.name} aria-label={s.name} onClick={() => onPick(s.id)} className="focus-ring relative rounded-full">
                 <Face staff={s} size={28} />
-                <span aria-hidden className={`absolute -right-0.5 -bottom-0.5 size-2.5 rounded-full ring-2 ring-(--surface-2) ${isShownWorking(s) ? 'bg-(--ok)' : s.status === 'error' ? 'bg-(--err)' : s.status === 'waiting' || s.approvals.length ? 'bg-(--wait)' : 'bg-(--status-idle)'}`} />
+                <span aria-hidden className={`absolute -right-0.5 -bottom-0.5 size-2.5 rounded-full ring-2 ring-(--surface-2) ${isShownWorking(s) ? 'bg-(--ok)' : s.status === 'error' ? 'bg-(--err)' : s.status === 'waiting' || s.approvals.length || (held.has(s.id) && s.status !== 'offline') ? 'bg-(--wait)' : 'bg-(--status-idle)'}`} />
               </button>
             ))}
           </div>
@@ -305,6 +316,11 @@ function StaffAside({ staff, doneToday, onPick }: { staff: Staff[]; doneToday: n
             <span className="inline-flex items-center gap-1">
               <HourglassIcon aria-hidden className="size-3" /> {t('v3staff.badge.wait')} {fmtNumber(counts.wait)}
             </span>
+            {counts.held > 0 && (
+              <span className="inline-flex items-center gap-1 font-semibold text-(--wait)">
+                <HourglassIcon aria-hidden className="size-3" /> {t('planHold.count', { n: fmtNumber(counts.held) })}
+              </span>
+            )}
             <span className="inline-flex items-center gap-1">
               <CoffeeIcon aria-hidden className="size-3" /> {t('v3staff.badge.rest')} {fmtNumber(counts.rest)}
             </span>

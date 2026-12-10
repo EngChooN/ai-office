@@ -21,6 +21,8 @@ import { useChatGroups } from '../chatRoomHooks'
 import { useTutorialTaskId } from '../Tutorial'
 import { PracticeBadge } from '../StaffCard'
 import { useManualLabelOf } from '@/components/slash-menu'
+import { HoldBadge, StartNowButton, useHeldTasks } from '@/components/hold-badge'
+import type { HeldItem } from '@shared/planHold'
 import { badgeOf, canMoveTo, cardActions, isFailed, lastAt, movePlan, MOVE_TARGETS, planProgress, planReporters, planWho, stageIndex, type CardAction } from './boardModel'
 import { clockLabel, FaceName, sinceLabel, StageBar, useQueuedIds, WorkBadge } from './parts'
 import { openArtifactViewer, openAssign, openDeleteTask, openManualStep, openRework, openStopTask, openWorkCard, runWork } from './workUi'
@@ -101,14 +103,17 @@ export const BoardCard = memo(function BoardCard({ task, parent, subtasks, assig
   const state = workStateOf(task)
   const menuExit = useExit(isMenuOpen, EXIT_MS.menu)
   const queued = useQueuedIds()
-  const badge = badgeOf(task, now, queued)
+  // 요금제 한도로 보류된 카드 (풀리거나 [바로 시작]하면 메인이 목록에서 빼서 원래 단계로 돌아간다)
+  const heldMap = useHeldTasks()
+  const badge = badgeOf(task, now, queued, heldMap)
+  const heldItem = badge === 'held' ? heldMap.get(task.id) : undefined
   const failed = isFailed(task)
   const isMine = state === 'awaitingUser'
   const isFresh = badge === 'reviewed'
   const prog = planProgress(task, subtasks)
   const labelOf = useManualLabelOf()
   const runFailed = run?.status === 'failed'
-  const actions = cardActions(task, { hasChat: hasTaskChat(task), runChecking: run?.status === 'checking', hasRun: Boolean(run && !runFailed), runFailed }, queued)
+  const actions = cardActions(task, { hasChat: hasTaskChat(task), runChecking: run?.status === 'checking', hasRun: Boolean(run && !runFailed), runFailed }, queued, heldMap)
   const staffAll = useOffice((s) => s.staff)
   const reporters = badge === 'aggregating' ? planReporters(task, subtasks, (id) => staffAll.find((x) => x.id === id)?.name ?? '') : []
   const desc = badge === 'planPaused' ? t('wk.plan.pausedDesc') : reporters.length ? t('wk.plan.gatherDesc', { names: reporters.join('·') }) : null
@@ -129,7 +134,7 @@ export const BoardCard = memo(function BoardCard({ task, parent, subtasks, assig
         <div className="flex min-w-0 flex-col gap-1 pr-10 @min-[640px]/card:pr-0">
           <CardTags task={task} parent={parent} isPlanWaiting={badge === 'planWaiting'} />
           <div className="flex flex-wrap items-center gap-1.5">
-            <WorkBadge kind={badge} pausedAt={task.updatedAt} hasAssignee={Boolean(task.assigneeId)} />
+            {heldItem ? <HoldBadge item={heldItem} /> : <WorkBadge kind={badge} pausedAt={task.updatedAt} hasAssignee={Boolean(task.assigneeId)} />}
             {/* 연습을 끝내기만 하고 정리 전이면 연습 카드가 보드에 남는다 — 진짜 일과 헷갈리지 않게 꼬리표 */}
             {task.isPractice && <PracticeBadge />}
             {/* 완료 보고에 반영 안 된 추가·수정 요청 (49절) */}
@@ -143,11 +148,11 @@ export const BoardCard = memo(function BoardCard({ task, parent, subtasks, assig
           </h3>
           <FaceName staff={assignee}>{metaText(task, badge, now) && ` · ${metaText(task, badge, now)}`}</FaceName>
         </div>
-        <StageBar index={badge === 'waitTurn' ? 0 : stageIndex(task)} quit={badge === 'quit'} className="order-3 @min-[640px]/card:order-none @min-[640px]/card:col-span-2 @min-[640px]/card:row-start-2 @min-[1060px]/card:col-span-1 @min-[1060px]/card:col-start-2 @min-[1060px]/card:row-start-1" />
+        <StageBar index={badge === 'waitTurn' ? 0 : stageIndex(task)} quit={badge === 'quit'} held={badge === 'held'} className="order-3 @min-[640px]/card:order-none @min-[640px]/card:col-span-2 @min-[640px]/card:row-start-2 @min-[1060px]/card:col-span-1 @min-[1060px]/card:col-start-2 @min-[1060px]/card:row-start-1" />
         {actions.length > 0 && (
           <div className="order-2 flex min-w-0 flex-wrap justify-end gap-2 @min-[640px]/card:order-none @min-[640px]/card:col-start-2 @min-[640px]/card:row-start-1 @min-[640px]/card:max-w-80 @min-[1060px]/card:col-start-3 max-[639px]:[&>button]:flex-auto phone:[&>button]:flex-auto">
             {actions.map((a) => (
-              <ActionButton key={a} action={a} task={task} run={run} isFresh={isFresh} />
+              <ActionButton key={a} action={a} task={task} run={run} isFresh={isFresh} held={heldItem} />
             ))}
           </div>
         )}
@@ -280,7 +285,7 @@ function CardTags({ task, parent, isPlanWaiting }: { task: Task; parent: Task | 
   return <div className="relative z-[1] flex min-w-0 flex-wrap items-center gap-1.5">{items}</div>
 }
 
-function ActionButton({ action, task, run, isFresh }: { action: CardAction; task: Task; run: ProcessRun | undefined; isFresh: boolean }) {
+function ActionButton({ action, task, run, isFresh, held }: { action: CardAction; task: Task; run: ProcessRun | undefined; isFresh: boolean; held?: HeldItem }) {
   const go = (fn: () => Promise<unknown>) => void runWork(task.title, fn)
   // 연습: 기획 승인 버튼을 안내가 가리킨다
   const isTutorial = useTutorialTaskId() === task.id
@@ -299,6 +304,9 @@ function ActionButton({ action, task, run, isFresh }: { action: CardAction; task
       return b('wk.act.relatedChat', () => openTaskChat(task), 'outline')
     case 'start':
       return b('wk.act.start', () => task.assigneeId && go(() => window.office.assignTask(task.id, task.assigneeId!)), 'secondary', <PlayIcon />)
+    case 'startNow':
+      // 한도 보류 카드: 그 보류 하나만 지금 시작 (폰에선 위 줄의 [&>button]:flex-auto로 시작 버튼처럼 폭을 채운다)
+      return held ? <StartNowButton item={held} /> : null
     case 'pickAssignee':
       return b('wk.act.pickAssignee', () => openAssign(task.id), 'outline')
     case 'chat':

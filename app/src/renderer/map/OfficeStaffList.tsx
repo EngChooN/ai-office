@@ -20,7 +20,9 @@ import { t } from '@shared/i18n'
 import { useNow } from '@/features/status'
 import { Banner, Face, fmtDur, fmtWhen, MoreLink, Pane, PaneNote, SkRows } from '@/features/today/parts'
 import { StateBadge, ToneMark, type Tone } from '@/features/staffPanel/parts'
-import { staffStatusText, staffTone } from '@/features/staffPanel/staffTone'
+import { shownHold, staffStatusText, staffTone } from '@/features/staffPanel/staffTone'
+import { HoldBadge, useHeldOfStaff } from '@/components/hold-badge'
+import { heldStaffIds } from '@/features/staffView'
 import { useSeatStatus } from './iso/seatStatus'
 
 /** 사무실에 있는 직원 — 빠른 대화 임시 직원은 사무실 그림·층 인원·목록에서 뺀다 */
@@ -50,11 +52,21 @@ const groupTone = (s: Staff): Tone => {
   return tone === 'err' || tone === 'wait' || tone === 'info' ? tone : 'neutral'
 }
 
-/** 상태별 수 (범례·층 요약) */
-export function toneCounts(staff: readonly Staff[]): Record<'err' | 'wait' | 'info' | 'neutral', number> {
-  const out = { err: 0, wait: 0, info: 0, neutral: 0 }
-  for (const s of staff) out[groupTone(s) as keyof typeof out]++
+/** 상태별 수 (범례·층 요약). held = 한도 보류 항목이 있는 직원 id — 쉬는 중으로 보일 직원 중 보류는 neutral 대신 held로 센다 */
+export function toneCounts(staff: readonly Staff[], held: ReadonlySet<string> = new Set()): Record<'err' | 'wait' | 'info' | 'neutral' | 'held', number> {
+  const out = { err: 0, wait: 0, info: 0, neutral: 0, held: 0 }
+  for (const s of staff) {
+    const tone = groupTone(s)
+    if (tone === 'neutral' && shownHold(s, held.has(s.id) || null)) out.held++
+    else out[tone as 'err' | 'wait' | 'info' | 'neutral']++
+  }
   return out
+}
+
+/** 한도 보류 항목이 있는 직원 id */
+export function useHeldStaffIds(): ReadonlySet<string> {
+  const items = useOffice((s) => s.planHold?.items)
+  return useMemo(() => heldStaffIds(items), [items])
 }
 
 /** 이보다 많으면 찾기 칸을 보인다 */
@@ -215,6 +227,8 @@ function ApprovalLine({ staff }: { staff: readonly Staff[] }) {
 /** 직원 한 줄: 얼굴 · 이름 · 직무 · 상태 (누르면 직원 패널). 하는 일은 마우스를 올리면 보인다 */
 function StaffRow({ staff: s, meta, isSelected, onClick }: { staff: Staff; meta: string; isSelected: boolean; onClick?: () => void }) {
   const tone = staffTone(s)
+  // 쉬는 중인데 한도로 보류된 일이 있으면 '쉬는 중' 대신 주황 '한도로 보류 · 오후 6:30 시작' (직원 목록과 같은 판정)
+  const held = shownHold(s, useHeldOfStaff(s.id))
   const body = (
     <>
       <Face staff={s} size={28} />
@@ -224,9 +238,13 @@ function StaffRow({ staff: s, meta, isSelected, onClick }: { staff: Staff; meta:
         {/* 하는 일: 화면 읽기용 (보이는 줄은 한 줄로 압축, 마우스는 title) */}
         {meta && <span className="sr-only">, {meta}</span>}
       </div>
-      <StateBadge tone={tone} className="shrink-0">
-        {staffStatusText(s)}
-      </StateBadge>
+      {held ? (
+        <HoldBadge item={held} isCompact className="shrink-0" />
+      ) : (
+        <StateBadge tone={tone} className="shrink-0">
+          {staffStatusText(s)}
+        </StateBadge>
+      )}
     </>
   )
   const cls = cn('flex min-h-11 w-full min-w-0 items-center gap-2.5 border-t border-(--line) px-4 py-1.5 text-left first:border-t-0', isSelected ? 'bg-(--sel)' : 'bg-(--surface)')

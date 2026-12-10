@@ -17,7 +17,8 @@ import { useDecide } from '../useDecide'
 import { useDecidePhases } from '../today/decidePhases'
 import { resetTime } from '../AlertBar'
 import { approvalImpactItems } from '../staffPanel/parts'
-import { staffStatusText, staffTone } from '../staffPanel/staffTone'
+import { shownHold, staffStatusText, staffTone } from '../staffPanel/staffTone'
+import { holdText, useHeldOfStaff } from '@/components/hold-badge'
 import { UNDO_MS, useIslandUi, type PendingStop } from './islandUi'
 
 // 다이나믹 아일랜드 (34절, 시안 renewal/island/mockup.html · 대표 결정 B안).
@@ -708,6 +709,8 @@ function StaffRow({ staff, task, onChat }: { staff: Staff; task: Task | null; on
   const stopLater = useIslandUi((s) => s.stopLater)
   const now = useNow(30_000)
   const tone = staffTone(staff)
+  // 쉬는 중인데 한도로 보류된 일이 있으면 '한도로 보류 · 오후 6:30 시작' (주황)
+  const held = shownHold(staff, useHeldOfStaff(staff.id))
   const doing = task?.title ?? (staff.status === 'idle' ? '' : staff.activity)
   const since = tone === 'info' || tone === 'wait' ? formatElapsed(now - staff.statusSince) : ''
   const stop = () =>
@@ -721,7 +724,7 @@ function StaffRow({ staff, task, onChat }: { staff: Staff; task: Task | null; on
       <div className="isl-rt">
         <b>
           {staff.name}
-          <em className={cn('isl-st', ST_CLASS[tone])}>{staffStatusText(staff)}</em>
+          <em className={cn('isl-st', held ? 'wait' : ST_CLASS[tone])}>{held ? holdText(held) : staffStatusText(staff)}</em>
         </b>
         {(doing || since) && <span>{[doing, since].filter(Boolean).join(' · ')}</span>}
       </div>

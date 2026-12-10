@@ -45,7 +45,7 @@ test('카드 버튼: 줄 선 카드는 멈추기만, 하는 중 카드는 대화
 })
 
 test('보드 묶음·설명 줄: 순서 기다림은 진행 중 수에 안 들고 진행 중 카드 뒤로', () => {
-  assert.deepEqual(workSummary([inLine, doingNow], queued), { doing: 1, waiting: 1, failed: 0 })
+  assert.deepEqual(workSummary([inLine, doingNow], queued), { doing: 1, waiting: 1, held: 0, failed: 0 })
   const later = { ...inLine, updatedAt: NOW }
   assert.deepEqual(groupBoard([later, doingNow], queued).work.map((x) => x.id), ['a', 'q1'])
 })

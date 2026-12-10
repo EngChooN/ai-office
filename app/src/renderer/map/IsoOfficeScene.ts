@@ -22,6 +22,8 @@ import { DESK_FLIP, deskCellOf, partitionJoins, HALL_CHAIR, HALL_CHAIR_KEY, artH
 import { drawEmote, drawHelperBubble, emoteKindOf, type EmoteKind } from './iso/emoteArt'
 import { helperBadgeCount } from '@shared/helpers'
 import { awaitingTasks, waitLabel, waitTime } from '@shared/workWait'
+import { heldOfStaff, type HeldItem } from '@shared/planHold'
+import { holdShortText, holdText } from '@/components/hold-badge'
 import { playLevelUpFx } from './iso/levelUpFx'
 import { pinchStep } from './gestures'
 import { isNightTime } from '@shared/dayNight'
@@ -83,6 +85,13 @@ const WHEEL_ZOOM_SPEED = 0.01
 const TEXT_RESOLUTION = 3
 const FONT = '-apple-system, "Apple SD Gothic Neo", "Segoe UI", "Malgun Gothic", sans-serif'
 const OUTLINE = 0x2a2230
+/** 한도 보류 말풍선 — 앱의 주황(wait) 이름표와 같은 색 (index.css --wait·--wait-bg 밝은 테마) */
+const HOLD_BG = 0xffefd9
+const HOLD_INK = 0x7a4300
+const HOLD_INK_CSS = '#7A4300'
+/** 모래시계 그림 폭·글과의 간격 (px) */
+const HOLD_ICON_W = 7
+const HOLD_ICON_GAP = 3
 /** 고정 깊이 (기술 설계 1-2절) */
 /** 직원 그림자는 직원 깊이에서 이만큼 아래 */
 const SHADOW_BELOW = 0.01
@@ -205,6 +214,8 @@ interface Actor {
   bubble: Phaser.GameObjects.Container
   bubbleText: Phaser.GameObjects.Text
   bubbleBg: Phaser.GameObjects.Graphics
+  /** 말풍선 모양 — hold = 요금제 한도 보류 (주황 + 모래시계, 누르면 직원 상세) */
+  bubbleTone: BubbleTone
   emote: Phaser.GameObjects.Image
   /** 도우미 말풍선 "×N" — 감정 말풍선이 뜨는 동안은 숨었다가 끝나면 돌아온다 */
   helper: Phaser.GameObjects.Image
@@ -235,6 +246,8 @@ interface Actor {
   /** 상호작용 연출 자세 (없으면 평소 자세). carry = 들고 걷는 것 */
   act: { anim: IxAnim; t: number; carry?: 'paper' | 'cup' } | null
 }
+
+type BubbleTone = 'say' | 'hold'
 
 /** 상호작용 연출 한 편의 진행 (shared/iso/interactions의 단계를 차례로) */
 interface IxRun {
@@ -1107,6 +1120,15 @@ export class IsoOfficeScene extends Phaser.Scene {
     awaitImg.on('pointerout', () => {
       if (this.hoverId === s.id) this.hoverId = null
     })
+    // 한도 보류 말풍선은 몸통처럼 누르면 직원 상세(바로 시작 버튼)를 연다 — 보통 말풍선은 누를 수 없다 (setBubble이 켜고 끈다)
+    bubbleBg.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
+      const st = useOffice.getState()
+      if (this.isCanvasPress(pointer) && !st.isDecorating) st.select(s.id)
+    })
+    bubbleBg.on('pointerover', () => (this.hoverId = s.id))
+    bubbleBg.on('pointerout', () => {
+      if (this.hoverId === s.id) this.hoverId = null
+    })
     const label = this.add.container(0, 0, [name, bubble, helper, awaitImg, emote]).setDepth(DEPTH.label)
     container.setInteractive({ useHandCursor: true, hitArea: new Phaser.Geom.Rectangle(-18, -90, 36, 94), hitAreaCallback: Phaser.Geom.Rectangle.Contains })
     container.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
@@ -1133,6 +1155,7 @@ export class IsoOfficeScene extends Phaser.Scene {
       bubble,
       bubbleText,
       bubbleBg,
+      bubbleTone: 'say',
       emote,
       helper,
       helperN: 2,
@@ -1168,7 +1191,7 @@ export class IsoOfficeScene extends Phaser.Scene {
     } else if (this.isFirstSync || s.kind === 'external') {
       // 처음 그릴 때는 걷지 않고 하던 일 자리에 바로 둔다
       if (s.meetingId && this.meetingOf(s.id)) this.goMeeting(a, false)
-      else if (isBusy(s) || !this.plan(a, false)) this.goDesk(a, false)
+      else if (isBusy(s) || this.heldOf(s) || !this.plan(a, false)) this.goDesk(a, false)
     } else {
       // 새로 고용된 직원은 출입구로 들어와 자리로 간다
       const door = this.entrance()
@@ -1355,7 +1378,7 @@ export class IsoOfficeScene extends Phaser.Scene {
 
   /** 다른 층에 놀러 간다: 계단까지 걸어가 사라진다. 사람이 가장 적은 층으로 (같으면 아무 데나) */
   private goVisit(a: Actor) {
-    if (!isRestingStatus(a.staff) || a.staff.meetingId) return false
+    if (!isRestingStatus(a.staff) || a.staff.meetingId || this.heldOf(a.staff)) return false
     const { visits } = useFloorVisits.getState()
     const others = this.homeIdsByFloor.map((ids, i) => ({ floor: i + 1, n: headcountOf(i + 1, ids, visits) })).filter((f) => f.floor !== this.floor)
     if (!others.length) return false
@@ -1540,10 +1563,15 @@ export class IsoOfficeScene extends Phaser.Scene {
       const isResting = !isBusy(s) && !s.meetingId && a.mode !== 'meeting'
       const isWalking = a.path.length > 0
       const visit = this.guests.has(s.id) ? visits[s.id] : undefined
+      // 한도로 보류된 일이 있는 직원은 놀러 다니지 않고 자리에서 시작을 기다린다 (퇴근 시간엔 그대로 퇴근)
+      const isHeldHere = isResting && !isOffHours && !visit && a.mode !== 'home' && Boolean(this.heldOf(s))
       if (visit && (isOffHours || Date.now() >= visit.until)) this.leaveFloor(a)
       else if (isResting && isOffHours && a.mode !== 'home' && a.goal?.mode !== 'home') this.goHome(a)
       else if (a.mode === 'home' && !isOffHours) this.comeBack(a)
-      else if (isResting && a.mode !== 'home' && a.mode !== 'leave' && !isWalking && !a.goal && now >= a.nextPlanAt && a.chatUntil < now) this.plan(a, true)
+      else if (isHeldHere) {
+        const isThere = (m?: Mode) => m === 'desk' || m === 'wait'
+        if (!isThere(a.mode) && !isThere(a.goal?.mode) && a.mode !== 'leave' && a.chatUntil < now) this.goDesk(a, true)
+      } else if (isResting && a.mode !== 'home' && a.mode !== 'leave' && !isWalking && !a.goal && now >= a.nextPlanAt && a.chatUntil < now) this.plan(a, true)
       this.applyLook(a, s.id === state.selectedId)
     }
     this.updateTooltip()
@@ -1557,8 +1585,10 @@ export class IsoOfficeScene extends Phaser.Scene {
     a.mark.setBackgroundColor(s.status === 'error' ? '#e0533c' : '#f0c541')
     a.ring.setVisible(isSelected)
     const atDesk = a.mode === 'desk' && !a.goal
-    a.name.setVisible(atDesk || isSelected || s.id === this.hoverId)
+    const held = this.heldOf(s)
+    a.name.setVisible(atDesk || isSelected || s.id === this.hoverId || Boolean(held))
     let text = ''
+    let tone: BubbleTone = 'say'
     if (a.chatUntil > this.time.now) text = a.chatText
     else if (a.mode === 'meeting') {
       // 그 직원의 마지막 발언 — 뒤에서부터 찾는다 (매 프레임 배열을 복사·뒤집지 않게)
@@ -1567,8 +1597,18 @@ export class IsoOfficeScene extends Phaser.Scene {
       for (let i = messages.length - 1; i >= 0 && !last; i--) if (messages[i].staffId === s.id) last = messages[i]
       if (last && Date.now() - last.ts < 7000) text = last.text
     } else if (this.awayMeeting.has(s.id)) text = t('map.say.meetingFloor', { floor: this.awayMeeting.get(s.id) ?? '' })
-    else if (atDesk && s.activity && (isSelected || s.status === 'waiting')) text = s.activity
-    this.setBubble(a, text)
+    else if (held && !this.isWorkMode) {
+      // 쉬는 중으로 보이지 않게: 주황 말풍선 '⌛ 오후 6:30 시작' (업무 모드에서는 다른 말풍선처럼 숨긴다)
+      text = holdShortText(held)
+      tone = 'hold'
+    } else if (atDesk && s.activity && (isSelected || s.status === 'waiting')) text = s.activity
+    this.setBubble(a, text, tone)
+  }
+
+  /** 쉬는 중(idle)인데 요금제 한도로 보류된 일이 있으면 그 항목 — 일하는 중이면 보류 표시를 하지 않는다 */
+  private heldOf(s: Staff): HeldItem | null {
+    if (!isRestingStatus(s)) return null
+    return heldOfStaff(useOffice.getState().planHold?.items, s.id)
   }
 
   /**
@@ -1583,18 +1623,53 @@ export class IsoOfficeScene extends Phaser.Scene {
     for (const a of this.actors.values()) this.applyLook(a, a.staff.id === selectedId)
     this.updateTooltip()
   }
-  private setBubble(a: Actor, text: string) {
+  /**
+   * tone hold: 한도 보류 — 주황 바탕·글 + 왼쪽에 모래시계(앱 아이콘 lucide Hourglass와 같은 모양을 선으로 그림).
+   * 캔버스(Phaser)라 DOM 아이콘을 못 넣어 말풍선 그래픽에 같이 그린다. 이 말풍선만 누를 수 있다
+   */
+  private setBubble(a: Actor, text: string, tone: BubbleTone = 'say') {
     a.bubble.setVisible(Boolean(text))
-    if (!text) return
+    if (!text) {
+      if (a.bubbleTone === 'hold') a.bubbleBg.disableInteractive()
+      a.bubbleTone = 'say'
+      a.bubbleText.setText('')
+      return
+    }
     const label = this.isRedacting ? '···' : text.length > BUBBLE_TEXT_MAX ? `${text.slice(0, BUBBLE_TEXT_MAX)}…` : text
-    if (a.bubbleText.text === label) return
-    a.bubbleText.setText(label)
+    if (a.bubbleText.text === label && a.bubbleTone === tone) return
+    const isHold = tone === 'hold'
+    a.bubbleTone = tone
+    a.bubbleText.setText(label).setColor(isHold ? HOLD_INK_CSS : '#2a2230')
+    const iconW = isHold ? HOLD_ICON_W + HOLD_ICON_GAP : 0
+    a.bubbleText.setX(iconW / 2)
     const b = a.bubbleText.getBounds()
+    const w = b.width + iconW
     const pad = 5
+    const fill = isHold ? HOLD_BG : 0xffffff
     a.bubbleBg.clear()
-    a.bubbleBg.fillStyle(OUTLINE).fillRoundedRect(-b.width / 2 - pad - 1, -b.height - pad - 1, b.width + pad * 2 + 2, b.height + pad * 1.6 + 2, 5)
-    a.bubbleBg.fillStyle(0xffffff).fillRoundedRect(-b.width / 2 - pad, -b.height - pad, b.width + pad * 2, b.height + pad * 1.6, 4)
-    a.bubbleBg.fillStyle(0xffffff).fillTriangle(-4, pad * 0.6, 4, pad * 0.6, 0, pad * 0.6 + 5)
+    a.bubbleBg.fillStyle(OUTLINE).fillRoundedRect(-w / 2 - pad - 1, -b.height - pad - 1, w + pad * 2 + 2, b.height + pad * 1.6 + 2, 5)
+    a.bubbleBg.fillStyle(fill).fillRoundedRect(-w / 2 - pad, -b.height - pad, w + pad * 2, b.height + pad * 1.6, 4)
+    a.bubbleBg.fillStyle(fill).fillTriangle(-4, pad * 0.6, 4, pad * 0.6, 0, pad * 0.6 + 5)
+    if (!isHold) {
+      a.bubbleBg.disableInteractive()
+      return
+    }
+    // 모래시계: lucide Hourglass (24칸: 위·아래 막대 5~19, 몸통 7~17이 가운데 12,12에서 만남)를 7×10px로
+    const x0 = -w / 2
+    const y0 = -b.height / 2 - 5
+    const p = (x: number, y: number) => new Phaser.Math.Vector2(x0 + ((x - 5) / 14) * HOLD_ICON_W, y0 + ((y - 2) / 20) * 10)
+    a.bubbleBg.lineStyle(1.2, HOLD_INK)
+    a.bubbleBg.lineBetween(p(5, 2).x, p(5, 2).y, p(19, 2).x, p(19, 2).y)
+    a.bubbleBg.lineBetween(p(5, 22).x, p(5, 22).y, p(19, 22).x, p(19, 22).y)
+    a.bubbleBg.strokePoints([p(7, 2), p(7, 6), p(12, 12), p(7, 18), p(7, 22)])
+    a.bubbleBg.strokePoints([p(17, 2), p(17, 6), p(12, 12), p(17, 18), p(17, 22)])
+    // 아래쪽에 쌓인 모래
+    a.bubbleBg.fillStyle(HOLD_INK).fillTriangle(p(8, 21).x, p(8, 21).y, p(16, 21).x, p(16, 21).y, p(12, 16).x, p(12, 16).y)
+    const hit = new Phaser.Geom.Rectangle(-w / 2 - pad - 1, -b.height - pad - 1, w + pad * 2 + 2, b.height + pad * 1.6 + 7)
+    if (a.bubbleBg.input) {
+      a.bubbleBg.input.hitArea = hit
+      a.bubbleBg.setInteractive()
+    } else a.bubbleBg.setInteractive({ useHandCursor: true, hitArea: hit, hitAreaCallback: Phaser.Geom.Rectangle.Contains })
   }
 
   /** 감정 도트 말풍선 그림 (처음 쓸 때 한 번 그린다) */
@@ -1631,7 +1706,8 @@ export class IsoOfficeScene extends Phaser.Scene {
     if (!a) return
     const s = a.staff
     const activity = s.activity.length > 42 ? `${s.activity.slice(0, 42)}…` : s.activity
-    const status = t(s.awaitingTeam ? 'status.awaitingTeam' : STATUS_LABEL[s.status])
+    const held = this.heldOf(s)
+    const status = held ? holdText(held) : t(s.awaitingTeam ? 'status.awaitingTeam' : STATUS_LABEL[s.status])
     const lines = [`${s.name} · ${roleLabel(s.role)}`, t('map.tip.status', { status }), t('map.tip.activity', { activity: activity || '—' })]
     if (s.kind === 'hired') lines.push(t('map.tip.level', { level: s.stats.level, done: s.stats.tasksDone }))
     if (a.awaitTask) {
@@ -1885,7 +1961,7 @@ export class IsoOfficeScene extends Phaser.Scene {
   private isIdleHere(a: Actor) {
     const s = a.staff
     const leaving = (m?: Mode) => m === 'meeting' || m === 'home' || m === 'leave'
-    return isRestingStatus(s) && !s.meetingId && a.container.visible && !leaving(a.mode) && !leaving(a.goal?.mode) && !this.isInvolved(s.id)
+    return isRestingStatus(s) && !s.meetingId && !this.heldOf(s) && a.container.visible && !leaving(a.mode) && !leaving(a.goal?.mode) && !this.isInvolved(s.id)
   }
 
   private cellOf(a: Actor): Cell {

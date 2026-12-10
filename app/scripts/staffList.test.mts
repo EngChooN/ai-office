@@ -1,7 +1,7 @@
 // 직원 목록(2.0 staff): 두 구역·급한 순·거르기(찾기·상태·팀)·요약 숫자 — pnpm test
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { EMPTY_FILTER, TEAM_NONE, badgeKindOf, isFilterOn, matchesStaff, splitStaff, statusCounts } from '../src/renderer/features/staffView.ts'
+import { EMPTY_FILTER, TEAM_NONE, badgeKindOf, heldStaffIds, isFilterOn, matchesStaff, splitStaff, statusCounts } from '../src/renderer/features/staffView.ts'
 
 type S = Parameters<typeof splitStaff>[0][number]
 const mk = (id: string, status: S['status'], o: Partial<S> = {}): S => ({ id, name: id, role: '디자이너', status, statusSince: 0, awaitingTeam: false, approvals: [], teamId: null, ...o })
@@ -42,5 +42,19 @@ test('거르기: 이름·직무(보이는 이름 포함) 찾기, 상태, 팀·�
 
 test('요약 숫자: 팀원 기다림·인터넷 기다림은 일하는 중, 퇴근은 쉬는 중', () => {
   const n = statusCounts([mk('a', 'working'), mk('b', 'netWait'), mk('c', 'idle', { awaitingTeam: true }), mk('d', 'offline'), mk('e', 'waiting'), mk('f', 'error')])
-  assert.deepEqual(n, { wait: 1, err: 1, work: 3, rest: 1 })
+  assert.deepEqual(n, { wait: 1, err: 1, work: 3, held: 0, rest: 1 })
+})
+
+test('한도로 보류: 쉬는 중인 직원만 held로 바뀌고 따로 센다, 일하는 중·확인·퇴근은 그대로', () => {
+  const held = heldStaffIds([{ staffId: 'a' }, { staffId: 'b' }, { staffId: 'c' }, { staffId: 'd' }])
+  assert.equal(badgeKindOf(mk('a', 'idle'), true), 'held')
+  assert.equal(badgeKindOf(mk('a', 'idle')), 'rest')
+  assert.equal(badgeKindOf(mk('b', 'working'), true), 'work')
+  assert.equal(badgeKindOf(mk('d', 'offline'), true), 'off')
+  const list = [mk('a', 'idle'), mk('b', 'working'), mk('c', 'waiting'), mk('d', 'offline'), mk('e', 'idle')]
+  assert.deepEqual(statusCounts(list, held), { wait: 1, err: 0, work: 1, held: 1, rest: 2 })
+  assert.equal(matchesStaff(mk('a', 'idle'), { ...EMPTY_FILTER, status: 'held' }, '', [], held), true)
+  assert.equal(matchesStaff(mk('a', 'idle'), { ...EMPTY_FILTER, status: 'rest' }, '', [], held), false)
+  // 보류는 쉬는 중보다 위
+  assert.deepEqual(splitStaff([mk('a', 'idle'), mk('z', 'idle')], heldStaffIds([{ staffId: 'z' }])).rest.map((s) => s.id), ['z', 'a'])
 })

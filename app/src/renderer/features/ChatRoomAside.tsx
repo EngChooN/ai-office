@@ -6,12 +6,15 @@ import type { ChatGroup, Lab, Staff, Team } from '@shared/types'
 import { chatRoomMembers, type ChatRoomInfo } from '@shared/chatRooms'
 import { roomKey } from '@shared/chatUnread'
 import { isShownWorking } from '@shared/delegation'
+import { heldOfStaff } from '@shared/planHold'
 import { countsAsStaff } from '@shared/quickChat'
 import { isStaleItem, type RoomTaskState } from '@shared/roomWork'
 import { t } from '@shared/i18n'
 import { Avatar } from './StaffCard'
 import { byShownStatus } from './chatRoomHooks'
 import { statusMetaOf } from './status'
+import { shownHold } from './staffPanel/staffTone'
+import { holdText } from '@/components/hold-badge'
 import { MoreLink, Pane, PaneHead } from './talkKit'
 import { useRoomWork, useRoomWorkList } from './roomWork/controls'
 import { DetailBack, RoomWorkDetail } from './roomWork/RoomWorkDetail'
@@ -44,12 +47,15 @@ function useRoomStaff(room: RoomInfo | undefined): Staff[] {
  */
 function RoomPeople({ room, people, isTab }: { room: RoomInfo | undefined; people: Staff[]; isTab?: boolean }) {
   const select = useOffice((s) => s.select)
+  const heldItems = useOffice((s) => s.planHold?.items)
   const working = people.filter(isShownWorking).length
   const rows = (
     <>
       {people.length === 0 && <p className="text-muted-foreground m-0 px-4 pt-1 pb-3 text-sm max-md:text-base">{t('talk.people.empty')}</p>}
       {people.map((s) => {
         const meta = statusMetaOf(s)
+        // 쉬는 중인데 요금제 한도로 보류된 일이 있으면 '쉬는 중' 대신 '한도로 보류 · 오후 6:30 시작'(주황) — 직원 목록과 같은 판정
+        const held = shownHold(s, heldOfStaff(heldItems, s.id))
         return (
           <button key={s.id} type="button" onClick={() => select(s.id)} className="hover:bg-fill flex min-h-11 w-full items-center gap-2.5 px-4 py-1.5 text-left max-md:min-h-[52px]">
             <Avatar avatar={s.avatar} name={s.name} teamId={s.teamId} className="size-7 shrink-0 rounded-full" />
@@ -59,8 +65,8 @@ function RoomPeople({ room, people, isTab }: { room: RoomInfo | undefined; peopl
                 {room?.leadId === s.id && <span className="bg-sel text-primary-press inline-flex h-5 shrink-0 items-center rounded-full px-2 text-[11px] font-bold max-md:text-xs">{t('talk.lead')}</span>}
               </span>
               <span className="text-muted-foreground flex min-w-0 items-center gap-1.5 text-xs leading-[18px] max-md:text-sm">
-                <span aria-hidden className={cn('size-2 shrink-0 rounded-full', meta.dot)} />
-                <span className="truncate">{meta.label}</span>
+                <span aria-hidden className={cn('size-2 shrink-0 rounded-full', held ? 'bg-status-waiting' : meta.dot)} />
+                <span className={cn('truncate', held && 'text-status-waiting font-semibold')}>{held ? holdText(held) : meta.label}</span>
               </span>
             </span>
           </button>

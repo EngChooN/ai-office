@@ -33,7 +33,8 @@ import { PopMenu, PopMenuItem } from '@/components/pop-menu'
 import { Banner, BubbleSkeleton, FailBox, LoadingNote, ToneMark } from './staffPanel/parts'
 import { PanelMenu } from './staffPanel/PanelMenu'
 import { ResumeCard, WorkStyleCard } from './staffPanel/WorkStyle'
-import { staffStatusText, staffTone } from './staffPanel/staffTone'
+import { shownHold, staffStatusText, staffTone } from './staffPanel/staffTone'
+import { holdText, useHeldOfStaff } from '@/components/hold-badge'
 import { ModelSelect, Profile } from './staffPanel/InfoCards'
 import { ResizeHandle, readPanelWidth, usePanelFit } from './staffPanel/panelWidth'
 import { DayDivider, LogItem, OlderLogsTop, continuedKeys, logKey } from './staffPanel/LogItems'
@@ -454,7 +455,8 @@ function PanelBody({ staff, width, onResize }: { staff: Staff; width: number; on
     handleComposerKey(e, sendNow, setDraft)
   }
   const handleInterrupt = () => void window.office.interrupt(staff.id)
-  const tone = staffTone(staff)
+  const held = shownHold(staff, useHeldOfStaff(staff.id))
+  const tone = held ? 'wait' : staffTone(staff)
   const reviewTask = isHired && !isQuick ? reviewTaskOf(staff.id, tasks) : undefined
   const isChat = tab === 'work'
   /** ＋(일 시키기)는 늘 같은 자리에 — 정식 직원이 아니면 흐리게 (외부 세션은 사무실로 데려온 뒤, 빠른 대화는 쓰지 않음) */
@@ -492,7 +494,7 @@ function PanelBody({ staff, width, onResize }: { staff: Staff; width: number; on
           <span className="text-muted-foreground flex min-w-0 items-center gap-1 text-xs leading-[18px] phone:text-sm phone:leading-5">
             <span className="min-w-0 truncate">{roleLabel(staff.role)} ·</span>
             <ToneMark tone={tone} className={cn('shrink-0', tone === 'err' && 'text-(--err)', tone === 'wait' && 'text-(--wait)', tone === 'info' && 'text-primary')} />
-            <span className="shrink-0">{staffStatusText(staff)}</span>
+            <span className={cn('shrink-0', held && 'min-w-0 truncate text-(--wait)')}>{held ? holdText(held) : staffStatusText(staff)}</span>
           </span>
         </div>
         <div className="flex shrink-0 items-center gap-2">

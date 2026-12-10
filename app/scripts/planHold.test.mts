@@ -1,7 +1,7 @@
 // 플랜 한도 보류 판단 단위 테스트 — pnpm test
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { planHold } from '../src/shared/planHold.ts'
+import { heldOfStaff, heldTaskMap, planHold, type HeldItem } from '../src/shared/planHold.ts'
 import type { PlanUsage } from '../src/shared/types.ts'
 
 const NOW = 1_000_000
@@ -25,4 +25,13 @@ test('막힌(rejected) 창은 사용률을 몰라도 보류, 바로 시작하면
   assert.equal(planHold([u('five_hour', null, NOW + 100, 'rejected')], NOW).isHeld, true)
   assert.equal(planHold([u('five_hour', 99, NOW + 100)], NOW, NOW + 100).isHeld, false)
   assert.equal(planHold([u('five_hour', 99, NOW + 200)], NOW + 100, NOW + 100).isHeld, true)
+})
+
+test('보류 항목: 카드 id 표는 업무만, 직원 항목은 가장 먼저 보류된 것', () => {
+  const it = (kind: HeldItem['kind'], id: string, staffId: string, heldAt: number): HeldItem => ({ kind, id, staffId, label: id, heldAt, resumeAt: NOW + 100 })
+  const items = [it('task', 't2', 's1', 20), it('schedule', 'sc', 's1', 5), it('task', 't1', 's1', 10), it('task', 't3', 's2', 1)]
+  assert.deepEqual([...heldTaskMap(items).keys()], ['t2', 't1', 't3'])
+  assert.equal(heldOfStaff(items, 's1')?.id, 'sc')
+  assert.equal(heldOfStaff(items, 's3'), null)
+  assert.equal(heldTaskMap(undefined).size, 0)
 })

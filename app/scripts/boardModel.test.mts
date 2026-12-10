@@ -32,7 +32,7 @@ test('순서: 내 차례는 답 기다림(오래된 순) 먼저, 직원은 실�
   ])
   assert.deepEqual(g.mine.map((x) => x.id), ['a1', 'a2', 'r'])
   assert.deepEqual(g.work.map((x) => x.id), ['f', 'd', 'q'])
-  assert.deepEqual(workSummary(g.work), { doing: 1, waiting: 2, failed: 1 })
+  assert.deepEqual(workSummary(g.work), { doing: 1, waiting: 2, held: 0, failed: 1 })
   const ms = mineSummary(g.mine)
   assert.equal(ms.reviews, 1)
   assert.equal(ms.oldest, NOW - 100)
@@ -197,4 +197,31 @@ test('그만둠: 그만둔 기획·함께 닫힌 하위는 회색 배지, 완료
   // 그만둠은 완료 뒤 맨 끝
   assert.deepEqual(sortSubtasks(kids).map((x) => x.id), ['w', 'ok', 'q1', 'q2'])
   assert.deepEqual(planProgress({ plan }, kids), { done: 1, total: 4, quit: 2 })
+})
+
+test('한도 보류: 대기 카드만 보류로 — 배지·버튼·요약·하위 줄 (feedback-1210 hold-A)', () => {
+  const held = new Set(['h', 'h2', 'd'])
+  const heldTk = task({ id: 'h', assigneeId: 's' })
+  const noOne = task({ id: 'h2' })
+  // 보류 목록에 남아 있어도 이미 진행 중이면 원래 단계 (메인이 목록에서 빼기 전 잠깐)
+  const doing = task({ id: 'd', status: 'doing', assigneeId: 's' })
+  const plain = task({ id: 'q', assigneeId: 's' })
+  assert.equal(badgeOf(heldTk, NOW, undefined, held), 'held')
+  assert.equal(badgeOf(doing, NOW, undefined, held), 'working')
+  assert.equal(badgeOf(heldTk, NOW), 'queued')
+  // Map(useHeldTasks)도 받는다
+  assert.equal(badgeOf(heldTk, NOW, undefined, new Map([['h', 1]])), 'held')
+  // 실패가 보류보다 앞선다
+  assert.equal(badgeOf(task({ id: 'h', failure: { at: 1, reason: 'x' } }), NOW, undefined, held), 'failed')
+  const o = { hasChat: false, runChecking: false, hasRun: false }
+  assert.deepEqual(cardActions(heldTk, o, undefined, held), ['startNow'])
+  assert.deepEqual(cardActions(noOne, o, undefined, held), ['pickAssignee'])
+  assert.deepEqual(cardActions(plain, o, undefined, held), ['start'])
+  assert.deepEqual(workSummary([heldTk, noOne, doing, plain], undefined, held), { doing: 1, waiting: 1, held: 2, failed: 0 })
+  // 하위 줄: 'held'는 '할 일' 칸으로 세고 할 일과 같은 순서
+  assert.equal(subKind(heldTk, undefined, held), 'held')
+  assert.equal(subKind(heldTk), 'todo')
+  const kids = [task({ id: 'h', createdAt: 1 }), task({ id: 'q', createdAt: 2 }), task({ id: 'd', status: 'doing', createdAt: 3 })]
+  assert.deepEqual(sortSubtasks(kids, undefined, held).map((x) => x.id), ['d', 'h', 'q'])
+  assert.deepEqual(subtaskStats(kids), { all: 3, failed: 0, working: 1, todo: 2, review: 0, done: 0, quit: 0 })
 })
