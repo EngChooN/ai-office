@@ -1303,11 +1303,11 @@ function Composer({ room, onSend, isDisabled = false, footRef }: { room: RoomInf
           aria-label={t('talk.plus.label')}
           aria-haspopup="menu"
           aria-expanded={menu === 'plus'}
-          className="glass-field text-primary size-11 shrink-0 rounded-full max-md:size-12"
+          className="glass-field lgx-bare text-primary size-11 shrink-0 rounded-full max-md:size-12"
         >
           <PlusIcon className="size-5" />
         </Button>
-        <div className={cn('glass-field flex min-h-11 min-w-0 flex-1 items-end gap-1.5 rounded-[22px] py-1 pr-1.5 pl-4 max-md:min-h-12 max-md:pr-0', menu === 'plus' && 'pointer-events-none')} inert={menu === 'plus' || undefined}>
+        <div className={cn('glass-field lgx-field flex min-h-11 min-w-0 flex-1 items-end gap-1.5 rounded-[22px] py-1 pr-1.5 pl-4 max-md:min-h-12 max-md:pr-0', menu === 'plus' && 'pointer-events-none')} inert={menu === 'plus' || undefined}>
           <MentionTextarea
             id={inputId}
             aria-expanded={isMentionOpen}

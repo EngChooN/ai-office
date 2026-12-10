@@ -110,7 +110,7 @@ export function JumpToBottom({ isNear, unread, onClick }: { isNear: boolean; unr
   // 목록 위에 떠 있는 버튼 = 흐림 있는 유리(86절 B2, ui/layer FloatLayer). 대화 화면의 파란 '새 글' 알약(ChatPage)은 46절 A대로 평면 — 이 버튼과 다른 것
   return (
     <FloatLayer className="contents">
-      <Button type="button" size="sm" variant="secondary" onClick={onClick} title={t('common.toBottom')} aria-label={t('common.toBottom')} className="absolute right-4 z-10 rounded-full border shadow-md" style={{ bottom: 'calc(var(--foot-h, 0px) + 12px)' }}>
+      <Button type="button" size="sm" variant="secondary" onClick={onClick} title={t('common.toBottom')} aria-label={t('common.toBottom')} className="lgx-bare absolute right-4 z-10 rounded-full border shadow-md" style={{ bottom: 'calc(var(--foot-h, 0px) + 12px)' }}>
         <ArrowDownIcon />
         {unread > 0 && <span className="bg-primary text-primary-foreground rounded-full px-1.5 text-[10px] leading-4 font-semibold tabular-nums">{t('common.newMessages', { count: unread > 99 ? '99+' : unread })}</span>}
       </Button>

@@ -605,11 +605,11 @@ function QuickComposer({ staff: s, onSend, hasActBar }: { staff: Staff; onSend: 
       )}
       <div className="flex min-w-0 items-end gap-2">
         {/* ＋ (시안 R.roomInput .iconbtn: 회색 원 + 파란 ＋). 빠른 대화의 ＋는 파일 붙이기 하나라 메뉴 없이 바로 고르기 */}
-        <AttachButton onPick={files.add} className="glass-field text-primary inline-flex size-11 shrink-0 items-center justify-center rounded-full max-md:size-12">
+        <AttachButton onPick={files.add} className="glass-field lgx-bare text-primary inline-flex size-11 shrink-0 items-center justify-center rounded-full max-md:size-12">
           <span className="sr-only">{t('talk.plus.attach')}</span>
           <PlusIcon aria-hidden className="size-5" />
         </AttachButton>
-        <div className="glass-field flex min-h-11 min-w-0 flex-1 items-end rounded-[22px] py-1 pr-1.5 pl-4 max-md:min-h-12">
+        <div className="glass-field lgx-field flex min-h-11 min-w-0 flex-1 items-end rounded-[22px] py-1 pr-1.5 pl-4 max-md:min-h-12">
           <MentionTextarea
             value={draft}
             targets={[]}

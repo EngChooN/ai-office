@@ -1386,6 +1386,64 @@ html[data-layout='phone']:not([data-skin='game']) .glass-panel[data-slot='dialog
   :root:not([data-skin='game']), :root:not([data-skin='game'])[data-mode='dark'] { --mat-plate-bg: linear-gradient(var(--mat-plate-fill), var(--mat-plate-fill)); --mat-float-bg: var(--glass-solid); --mat-float-bg-hover: var(--glass-solid); --mat-sheet-bg: var(--glass-solid); }
 }
 
+/* ===== ⑧ 굴절 유리 (87절, 12-10 대표 확정 — 시안 docs/design/liquid-refraction.html, fill=even · tab=now) =====
+   작은 떠 있는 유리 6종에만: 폰 탭바·새 업무 동그라미(.phone-tabbar > .glass-lg), 머리 동그라미 버튼(.glass.glass-btn), 대화 입력칸(.lgx-field)·＋·맨 아래로(.lgx-bare), 확인 창(짧은 판).
+   lib/liquidGlass.ts가 크기별 변위 맵 필터를 만들어 --lg-rf(url(#…))로 넘기고 html[data-refract]를 정한다. 'off'(게임 테마·움직임/투명도 줄이기·대비 높이기·크롬 계열 아님)면 아래가 하나도 안 걸려 위 B안 흐림 유리 그대로.
+   덮개: 가운데 판 없이 유리 전체를 같은 진하기 — 밝음 흰 30%(글 있는 유리)·20%(글 없는 동그라미), 어둠 판 색 50%·35%, 입력칸은 +.2. 흐림 1px · 채도 1.4.
+   유리 위 회색 글자(탭 이름·안내 글·확인 창 설명)는 판을 진하게 하지 않고 글자만 검정(어둠 흰색)으로. 선택된 탭은 지금처럼 흰 알약(.gsel) */
+:root[data-refract='on']:not([data-skin='game']) {
+  --lgx-ov: 255, 255, 255;
+  --lgx-op: .2;
+  --lgx-opt: .3;
+  --lgx-ink: #000;
+  --lgx-blur: blur(1px) saturate(1.4);
+  --lgx-edge: inset 0 0 0 1px rgba(255,255,255,.7), inset 1.5px 1.5px 1px -.5px rgba(255,255,255,.95), inset -1px -1px 1px -.5px rgba(255,255,255,.6), 0 0 0 .5px rgba(0,0,0,.08), 0 2px 12px rgba(0,0,0,.08);
+}
+:root[data-refract='on']:not([data-skin='game'])[data-mode='dark'] {
+  --lgx-ov: 30, 33, 41;
+  --lgx-op: .35;
+  --lgx-opt: .5;
+  --lgx-ink: #fff;
+  --lgx-edge: inset 0 0 0 1px rgba(255,255,255,.12), inset 1px 1px 1px -.5px rgba(255,255,255,.3), inset -1px -1px 1px -.5px rgba(255,255,255,.22), 0 4px 12px rgba(0,0,0,.35);
+}
+/* 유리마다 덮개 진하기(--lgx-cop)를 고른 뒤 바탕·필터를 그 자리에서 계산한다(변수는 쓰는 요소에서 풀려야 해서 :root가 아니라 여기).
+   종류별 값(--lgx-cop)·열림 표시(--lgx-bg-on)는 이 규칙이 정하지 않고 기본값(var(…, 대체))으로만 받는다 — 선택자 우선순위 다툼 없이 아래 한 줄 규칙들이 이긴다 */
+:root[data-refract='on']:not([data-skin='game']) :is(.phone-tabbar > .glass-lg, .glass.glass-btn, .lgx-field, .lgx-bare, [data-slot='dialog'][data-dlg-confirm]:not([data-tall])) {
+  --lgx-bg: linear-gradient(160deg, rgba(var(--lgx-ov), min(1, calc(var(--lgx-cop, var(--lgx-op)) + .05))), rgba(var(--lgx-ov), var(--lgx-cop, var(--lgx-op))) 52%, rgba(var(--lgx-ov), min(1, calc(var(--lgx-cop, var(--lgx-op)) + .03))));
+  --lgx-filter: var(--lg-rf,) var(--lgx-blur);
+  --foreground: var(--lgx-ink);
+  --muted-foreground: var(--lgx-ink);
+  --text: var(--lgx-ink);
+  --text-2: var(--lgx-ink);
+  --dlg-btn2-text: var(--lgx-ink);
+}
+:root[data-refract='on']:not([data-skin='game']) :is(.phone-tabbar > .glass-lg, [data-slot='dialog'][data-dlg-confirm]) { --lgx-cop: var(--lgx-opt); }
+:root[data-refract='on']:not([data-skin='game']) .lgx-field { --lgx-cop: min(1, calc(var(--lgx-opt) + .2)); }
+:root[data-refract='on']:not([data-skin='game']) .lgx-bare:is(:hover, :active):not(:disabled) { --lgx-cop: min(1, calc(var(--lgx-op) + .15)); }
+/* ＋ 메뉴가 열린 동안은 지금처럼 밝은 알약 */
+:root[data-refract='on']:not([data-skin='game']) .lgx-bare[aria-expanded='true'] { --lgx-bg-on: var(--lg-on); --lgx-edge-on: var(--lg-on-edge); }
+/* .glass 유리(탭바·머리 버튼)는 ::before가 바탕·흐림, ::after가 가장자리 */
+:root[data-refract='on']:not([data-skin='game']) :is(.phone-tabbar > .glass-lg, .glass.glass-btn)::before { background: var(--lgx-bg); -webkit-backdrop-filter: var(--lgx-filter); backdrop-filter: var(--lgx-filter); }
+:root[data-refract='on']:not([data-skin='game']) :is(.phone-tabbar > .glass-lg, .glass.glass-btn)::after { box-shadow: var(--lgx-edge); }
+/* 입력칸·＋·맨 아래로·확인 창은 요소 자체가 유리. 맨 아래로(떠 있는 층 규칙)보다 앞서게 같은 선택자를 두 번 */
+:root[data-refract='on']:not([data-skin='game']) :is(.lgx-field, .lgx-bare, [data-slot='dialog'][data-dlg-confirm]:not([data-tall])):is(.lgx-field, .lgx-bare, [data-slot='dialog'][data-dlg-confirm]:not([data-tall])) {
+  --panel-bg: rgba(var(--lgx-ov), var(--lgx-cop, var(--lgx-op)));
+  background: var(--lgx-bg-on, var(--lgx-bg));
+  border-color: transparent;
+  -webkit-backdrop-filter: var(--lgx-filter);
+  backdrop-filter: var(--lgx-filter);
+  box-shadow: var(--lgx-edge-on, var(--lgx-edge));
+}
+/* 선택된 탭: 시안 tab=now — 밝음 흰 .75 알약, 어둠 흰 .14 알약 + 흰 글자(파란 글자는 밝은 그림 위에서 2.6) */
+:root[data-refract='on']:not([data-skin='game']) .phone-tabbar > .glass-lg > .mo-thumb { background: rgba(255,255,255,.75); box-shadow: var(--lg-on-edge); }
+:root[data-refract='on']:not([data-skin='game'])[data-mode='dark'] .phone-tabbar > .glass-lg > .mo-thumb { background: rgba(255,255,255,.14); box-shadow: inset 0 1px 1px rgba(255,255,255,.3); }
+:root[data-refract='on']:not([data-skin='game'])[data-mode='dark'] .phone-tabbar > .glass-lg > [aria-current='page'] { color: #fff; }
+/* 흐린 글자 보완: 탭 이름 굵게, '새 업무' 글자·입력칸 안내 글도 글자색(검정/흰색). ＋ 아이콘은 파랑 그대로 */
+:root[data-refract='on']:not([data-skin='game']) .phone-tabbar > .glass-lg span:not([data-nav-badge]) { font-weight: 600; }
+:root[data-refract='on']:not([data-skin='game']) .phone-tabbar > button.glass-lg > span { color: var(--lgx-ink); }
+:root[data-refract='on']:not([data-skin='game']) .lgx-field::placeholder,
+:root[data-refract='on']:not([data-skin='game']) .lgx-field ::placeholder { color: var(--lgx-ink); opacity: 1; }
+
 /* ===== 선택칸·스위치 유리 (12-06 대표 지시, 25절 예외: 설정 카드 안에서도 유리) =====
    선택칸(ui/select .glass-select) = 입력칸과 같은 B안 유리 알약 + 꺾쇠. 펼친 목록은 OS 기본.
    스위치(ui/switch .lg-switch) = 꺼짐은 안으로 들어간 유리 홈, 켜짐은 파란 유리 채움. 손잡이(.lg-knob)는 흰 유리 광택,
