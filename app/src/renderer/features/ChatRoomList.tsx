@@ -135,16 +135,19 @@ export function ChatRoomList({ className, current, onPicked }: { className?: str
       </div>
       {/* 바로가기 아래 구분선 — 폰은 다른 줄 구분선처럼 왼쪽 16 들여 쓴다(PC는 끝까지) */}
       <div aria-hidden className="bg-line h-px shrink-0 max-md:ml-4" />
-      {/* 찾기 칸은 바로가기 아래 구분선 안쪽 — 걸러 내는 방 목록 바로 위에 둔다 */}
-      {hasSearch && (
-        <div className="shrink-0 px-4 pt-3 pb-3">
-          <label className="glass-field flex h-8 items-center gap-2 rounded-full px-3 max-md:h-11 max-md:px-3.5">
-            <SearchIcon className="text-muted-foreground size-4 shrink-0" />
-            <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('talk.list.find')} aria-label={t('talk.list.find')} className="placeholder:text-muted-foreground min-w-0 flex-1 bg-transparent text-[13px] outline-none max-md:text-base" />
-          </label>
-        </div>
-      )}
-      <div className="min-h-0 flex-1 overflow-y-auto max-md:pb-[var(--phone-foot,0px)]" onKeyDown={roomArrowKeys}>
+      {/* 찾기 칸은 바로가기 아래 구분선 안쪽 — 걸러 내는 방 목록 바로 위에 둔다.
+          뒤 띠 없이 목록 위에 떠 있게(105절, 12-11 대표 지시): 목록이 찾기 칸 밑으로 지나가고 유리가 뒤를 흐린다.
+          목록은 찾기 칸 높이(12+32+12, 폰 12+44+12)만큼 띄워 시작 */}
+      <div className="relative flex min-h-0 flex-1 flex-col">
+        {hasSearch && (
+          <div className="pointer-events-none absolute inset-x-0 top-0 z-10 px-4 pt-3">
+            <label className="glass-field pointer-events-auto flex h-8 items-center gap-2 rounded-full px-3 max-md:h-11 max-md:px-3.5">
+              <SearchIcon className="text-muted-foreground size-4 shrink-0" />
+              <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('talk.list.find')} aria-label={t('talk.list.find')} className="placeholder:text-muted-foreground min-w-0 flex-1 bg-transparent text-[13px] outline-none max-md:text-base" />
+            </label>
+          </div>
+        )}
+        <div className={cn('min-h-0 flex-1 overflow-y-auto max-md:pb-[var(--phone-foot,0px)]', hasSearch && 'scroll-pt-14 pt-14 max-md:scroll-pt-[68px] max-md:pt-[68px]')} onKeyDown={roomArrowKeys}>
         {!isLoaded &&
           [0, 1, 2].map((i) => (
             <div key={i} aria-hidden className="flex items-start gap-3 px-4 py-3">
@@ -193,6 +196,7 @@ export function ChatRoomList({ className, current, onPicked }: { className?: str
             )
           })}
         {isLoaded && q && filtered.length === 0 && <p className="text-muted-foreground px-4 py-3 text-sm">{t('talk.list.noMatch')}</p>}
+        </div>
       </div>
     </Pane>
   )
