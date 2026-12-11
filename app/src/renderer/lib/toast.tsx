@@ -86,7 +86,7 @@ function useIslandNote(): IslandNote | null {
 }
 
 /**
- * 폰 아일랜드 (34절): 화면 맨 위 가운데. 평소 알약은 직원이 일하거나 결재가 있을 때만(대표 결정), 알림은 한 줄로, 누르면 크게 펼침.
+ * 폰 아일랜드 (34절): 화면 맨 위 가운데. 평소엔 숨기고 알림이 올 때만 한 줄로 뜬다(12-11 대표 지시), 누르면 크게 펼침.
  * PC·태블릿은 창 맨 위 줄(WindowTopBar)의 Island가 그리므로 여기서는 타이머만 돈다
  */
 export function ToastHost() {

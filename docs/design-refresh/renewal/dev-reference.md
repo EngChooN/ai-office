@@ -1739,3 +1739,9 @@ nearestRecordDay(dateMs: number, direction?: 'before' | 'after'): Promise<number
 - **빠진 것(추정 아닌 사실)**: 서비스 연결 '항상 물어보기' 도구(`mustAskTool`)와 '브라우저 자동 허용 켜기'(직원이 스스로 켜지 못하게)는 대표가 따로 정한 예외라 완전 자율에서도 결재함에 올라옴.
 - **시험**: `autonomy.test`(판정 allow/deny·옛 값 이전·전환), `approvalRecord.test`(실제 Office: ask 직원의 rm -rf·git push·외부 전송 → 켬 allow / 끔 대기, 재시작 유지·옛 hours·daily 이전), `autoApprove.test`·`autoTodayTray.test`(메뉴바), `uxdAutoSettings.test`(확인 창), 폰·원격 시험 정리.
 - **못 본 것**: 설정 화면·메뉴바의 실제 모양(미리보기 틀이 폰 모양이라 설정 칸 사진 없음), 실제 폰·PC 연결, 옛 PC에서 보는 원격 화면의 완전 자율 칸.
+
+## 116. 폰 아일랜드 평소엔 숨김 — 알림 올 때만 (2026-12-11, 업무 보드 '사이드바 흐림·…8건' 추가 항목, 대표 지시 "평소엔 숨기고 알림이 올 때만, 태블릿 가로는 그대로")
+- **바꾼 것**: 폰(`ToastHost` → `IslandView variant="phone"`)에서 평소 알약('n명 일하는 중 · 승인 대기 n')을 그리지 않음. 한 줄 알림(결재·질문·오류·한도·완료·일반 알림·멈추기 되돌리기)과 그 알림에서 연 펼친 카드는 그대로. 알약이 없으면 `data-island`도 없어 `--island-top`이 0 → 머리 위 빈 띠 없음. 안 쓰게 된 `isPhonePillShown`과 그 시험은 지움.
+- **그대로**: 태블릿·PC는 `variant="pc"`(창 머리 `Island`, 다른 PC 창 `PcIsland`의 돌아가기·연결 상태 포함)라 바뀌지 않음 — 태블릿 가로 1194×834 고치기 전·후 사진이 화면 속 시각 외엔 같음. 폰에는 원래 다른 PC 표시·연결 상태 섬이 없음(PC 바꾸기 버튼·연결 띠가 따로 함).
+- **상태 표시줄**: 앱의 메인 웹뷰는 셸이 `systemBarsPadding()`으로 시계 줄 아래에 두므로 `--island-top` 0이어도 머리가 시계 줄에 붙지 않음(예전 '아무도 일 안 할 때'와 같은 상태).
+- **사진**: `docs/design-refresh/feedback-1211/island-hide/`(폰 390 전·후·알림, 태블릿 가로 전·후).

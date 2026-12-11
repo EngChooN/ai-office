@@ -36,11 +36,6 @@ export function isRiskyApproval(a: Pick<Approval, 'questions' | 'impact' | 'wait
   return false
 }
 
-/** 폰 평소 알약을 보일지 — 직원이 일하거나 결재가 있을 때만 */
-export function isPhonePillShown(working: number, asks: number): boolean {
-  return working > 0 || asks > 0
-}
-
 export type IslandAlertKind = 'ask' | 'error' | 'usage' | 'done' | 'note'
 export interface IslandAlert {
   /** 같은 알림을 가리키는 고정 이름 — 'ask:<approvalId>' · 'error:<staffId>:<statusSince>' · 'usage:<level>:<type>:<resetsAt ?? 0>' · 'done:<taskId>:<updatedAt>' · 'note:<id>' */

@@ -5,7 +5,7 @@ import { getLang, t } from '@shared/i18n'
 import { isShownWorking } from '@shared/delegation'
 import { approvalHeadline } from '@shared/approvalEffect'
 import { formatElapsed } from '@shared/dashboard'
-import { clampPage, isPhonePillShown, isRiskyApproval, islandAlerts, lineAlert, lineMore, pillCounts, sortAlerts, topPlanUsage, usageLevelOf, type IslandAlert } from '@shared/island'
+import { clampPage, isRiskyApproval, islandAlerts, lineAlert, lineMore, pillCounts, sortAlerts, topPlanUsage, usageLevelOf, type IslandAlert } from '@shared/island'
 import { currentTaskOf } from '@shared/todayQueue'
 import type { Approval, Staff, Task } from '@shared/types'
 import { useOffice } from '@/store'
@@ -128,11 +128,12 @@ export function IslandView({ variant, note, lead, idle, status }: { variant: Var
   else if (status) body = status
   else if (line) body = <AlertLine variant={variant} alert={line} data={data} more={lineMore(data.alerts, line)} onOpen={openCard} />
   else if (idle) body = idle
-  else if (variant === 'pc' || isPhonePillShown(data.working, counts.asks))
+  // 폰은 평소 알약을 그리지 않는다 — 알림이 올 때만 섬이 뜨고, 평소엔 위 자리도 비우지 않는다 (12-11 대표 지시). 태블릿 가로·PC는 그대로
+  else if (variant === 'pc')
     body = <Pill ref={pillRef} variant={variant} working={data.working} asks={counts.asks} more={counts.more} onOpen={openCard} />
   else body = null
 
-  // 폰: 평소 알약·한 줄 알림이 머리 줄(제목·버튼)을 가리지 않게 그 높이만큼 머리를 내린다 (시안 12번 — index.css [data-island])
+  // 폰: 한 줄 알림(과 그 알림에서 연 카드)이 머리 줄(제목·버튼)을 가리지 않게 그 높이만큼 머리를 내린다 (시안 12번 — index.css [data-island])
   const shape = isCardHeld ? (stop || note || line ? 'line' : 'pill') : stop || note || line ? 'line' : body ? 'pill' : null
   useEffect(() => {
     if (variant !== 'phone') return

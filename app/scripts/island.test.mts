@@ -1,7 +1,7 @@
 // 다이나믹 아일랜드 판정 (한도 단계·위험 결재·알림 순서·한 줄 알림·숫자) — pnpm test
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { alertRank, clampPage, isPhonePillShown, isRiskyApproval, islandAlerts, lineAlert, lineMore, pillCounts, sortAlerts, topPlanUsage, usageLevelOf } from '../src/shared/island.ts'
+import { alertRank, clampPage, isRiskyApproval, islandAlerts, lineAlert, lineMore, pillCounts, sortAlerts, topPlanUsage, usageLevelOf } from '../src/shared/island.ts'
 import type { IslandAlert } from '../src/shared/island.ts'
 import type { Approval, PlanUsage } from '../src/shared/types.ts'
 
@@ -50,13 +50,6 @@ test('isRiskyApproval', () => {
   assert.equal(isRiskyApproval({ impact: safe, waitReason: 'risky' }), true)
   assert.equal(isRiskyApproval({ impact: safe, waitReason: 'danger-path' }), true)
   assert.equal(isRiskyApproval({ impact: safe, waitReason: 'command' }), false)
-})
-
-test('isPhonePillShown: 일하거나 결재가 있을 때만', () => {
-  assert.equal(isPhonePillShown(0, 0), false)
-  assert.equal(isPhonePillShown(1, 0), true)
-  assert.equal(isPhonePillShown(0, 2), true)
-  assert.equal(isPhonePillShown(3, 1), true)
 })
 
 test('islandAlerts: 결재·질문·오류·한도·완료 생성과 key', () => {
