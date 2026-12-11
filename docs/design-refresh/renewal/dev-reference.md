@@ -1633,3 +1633,9 @@ nearestRecordDay(dateMs: number, direction?: 'before' | 'after'): Promise<number
 - **전**: 직원 창 탭 줄(`PanelTabs`) `pt-0.5 pb-1.5` — 이름 줄과 2, 아래 상태 줄 선과 6.
 - **후**: `py-2` — 위아래 8. 머리 판 높이는 ResizeObserver(`--head-h`)로 다시 재서 결재·정보 탭 떠 있는 막대도 따라 내려감.
 - **확인**: 실행 중 개발 앱(PC, 어둠) — 이름 줄 아래 114, 막대 122~160, 아래 선 168(위아래 8/8), 버튼 아래~막대 15. 사진 `docs/design-refresh/feedback-1211/tab-gap/pc-staff-tabs.png`. 타입 검사 통과. 폰·밝음 모드·안드로이드는 직접 못 봄.
+
+## 101. 결과물 크게 보기 창 안이 통째로 흐려지는 문제 (2026-12-11, 대표 제보 — "html을 보려고 했는데 블러가 걸려 있다")
+- **증상**: 굴절 유리가 켜진 PC(크롬 계열)에서 결과물 크게 보기 창(`ArtifactViewer`)을 열면 제목·버튼·미리보기가 모두 흐리게 보임. 따로 유리 층을 가진 ✕·'실제 화면/원본 파일' 막대만 또렷함.
+- **원인**: 창 판(`.glass-panel`)의 `backdrop-filter`에 굴절 SVG 필터(`url(#lgrf…)`, `--lg-rf`)가 걸린 상태에서 판 안에 iframe이 있으면 크롬이 판 안 내용 전체를 흐리게 그린다. 실행 중 개발 앱에서 iframe만 숨기면 또렷, iframe은 두고 url 필터만 빼도 또렷 — 둘이 같이 있을 때만 생김.
+- **고침**: `index.css` — 굴절이 켜졌을 때 `:is(.glass-panel, .glass-menu, .glass, .lg-plate):has(iframe)`는 `--lg-rf: initial !important`(JS가 인라인으로 넣어 !important로만 덮임). 흐림 6px·채도·투명도는 그대로라 겉모습은 거의 같고 굴절 일그러짐만 빠진다. iframe이 들어가는 곳: 결과물 크게 보기·결과 미리보기(`ArtifactDetailDialog`)·문서 미리보기(`DocFiles`).
+- **확인**: 실행 중 개발 앱(PC, 어둠)에서 같은 시안을 열어 전·후 비교 — 사진 `docs/design-refresh/feedback-1211/iframe-blur/`. 유리 검사 61건 통과. 결과 미리보기·문서 미리보기 화면은 직접 열어 보지 못함(같은 규칙으로 막힘, 추정). 밝음 모드·윈도우·안드로이드 못 봄.

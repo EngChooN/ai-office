@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="ko" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<title>빠른 대화 — 단체방과 같은 틀로 (시안)</title>
+<style>
+  :root {
+    --bg: #F2F3F6; --surface: #FFFFFF; --text: #17181C; --muted: #6B7180; --line: rgba(0,0,0,.08);
+    --field: rgba(118,118,128,.10); --field-edge: rgba(0,0,0,.08); --sel: rgba(118,118,128,.18);
+    --glass: rgba(255,255,255,.72); --glass-edge: 0 0 0 .5px rgba(0,0,0,.1), 0 3px 10px rgba(0,0,0,.06), inset 0 0 0 1px rgba(255,255,255,.7);
+    --primary: #2F6FE8; --primary-soft: rgba(47,111,232,.12); --wait: #C77A12; --hi: #E7F0FF; --note: #D9480F;
+  }
+  [data-theme=dark] {
+    --bg: #111318; --surface: #1C1F26; --text: #F2F3F5; --muted: #9AA0AC; --line: rgba(255,255,255,.08);
+    --field: rgba(255,255,255,.06); --field-edge: rgba(255,255,255,.12); --sel: rgba(255,255,255,.14);
+    --glass: rgba(44,47,56,.72); --glass-edge: 0 0 0 1px rgba(255,255,255,.12), 0 3px 10px rgba(0,0,0,.3), inset 0 1px 1px rgba(255,255,255,.08);
+    --primary: #6EA8FF; --primary-soft: rgba(110,168,255,.16); --wait: #F2B24C; --hi: #22324F; --note: #FF8A5B;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.5 -apple-system, "Apple SD Gothic Neo", "Pretendard", sans-serif; background: #0B0C10; color: #EDEEF0; padding: 28px 32px 80px; }
+  [data-theme=light] body { background: #DADDE3; color: #17181C; }
+  h1 { font-size: 24px; margin: 0 0 6px; }
+  .lead { color: #9AA0AC; margin: 0 0 20px; }
+  [data-theme=light] .lead { color: #555B66; }
+  .toggle { position: fixed; top: 16px; right: 20px; z-index: 9; display: flex; gap: 4px; padding: 3px; border-radius: 999px; background: rgba(128,128,128,.25); }
+  .toggle button { border: 0; border-radius: 999px; padding: 6px 14px; font: inherit; font-weight: 600; background: transparent; color: inherit; cursor: pointer; }
+  .toggle button.on { background: rgba(255,255,255,.85); color: #111; }
+  section { margin: 0 0 44px; }
+  section > h2 { font-size: 19px; margin: 0 0 4px; }
+  section > h2 .tag { font-size: 12px; font-weight: 700; padding: 2px 9px; border-radius: 999px; background: #2F6FE8; color: #fff; vertical-align: 3px; margin-left: 6px; }
+  section > p { margin: 0 0 12px; color: #9AA0AC; max-width: 980px; }
+  [data-theme=light] section > p { color: #555B66; }
+  ul.diff { margin: 0 0 14px; padding-left: 20px; max-width: 980px; }
+  ul.diff li { margin: 3px 0; }
+  .shots { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; max-width: 1400px; }
+  .shots figure { margin: 0; }
+  .shots img { width: 100%; border-radius: 14px; display: block; }
+  figcaption { font-size: 13px; font-weight: 600; margin: 6px 2px 0; }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; max-width: 2260px; }
+
+  /* ── 앱 틀 ── */
+  .app { width: 1100px; height: 660px; background: var(--bg); color: var(--text); border-radius: 18px; overflow: hidden; display: flex; flex-direction: column; position: relative; }
+  .scale { transform-origin: 0 0; }
+  .wrap { overflow: hidden; }
+  .body { flex: 1; min-height: 0; display: flex; gap: 16px; padding: 16px 24px 24px; }
+  .pane { background: var(--surface); border-radius: 36px; overflow: hidden; display: flex; flex-direction: column; min-height: 0; box-shadow: 0 1px 3px rgba(0,0,0,.04); }
+  .list { width: 240px; flex-shrink: 0; }
+  .main { flex: 1; min-width: 0; position: relative; }
+  .aside { width: 240px; flex-shrink: 0; display: flex; flex-direction: column; gap: 16px; }
+  .aside .pane { padding: 16px; font-size: 13px; }
+  .aside .k { color: var(--muted); font-size: 12px; font-weight: 600; margin-bottom: 6px; }
+
+  .seg { display: inline-flex; padding: 3px; border-radius: 999px; background: var(--field); box-shadow: inset 0 0 0 1px var(--field-edge); }
+  .seg > span { height: 32px; padding: 0 16px; border-radius: 999px; display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 500; white-space: nowrap; }
+  .seg > span.on { background: var(--sel); font-weight: 650; }
+  .seg .n { color: var(--muted); }
+  .talktabs { display: flex; justify-content: center; padding: 16px 16px 0; }
+  .ph { display: flex; justify-content: space-between; align-items: baseline; padding: 12px 16px 4px; }
+  .ph b { font-size: 15px; }
+  .ph b i { font-style: normal; color: var(--primary); }
+  .ph a { color: var(--primary); font-size: 13px; font-weight: 600; }
+  .desc { color: var(--muted); font-size: 12px; line-height: 18px; padding: 0 16px 10px; margin: 0; }
+  .search { margin: 4px 16px 8px; height: 36px; border-radius: 999px; background: var(--field); box-shadow: inset 0 0 0 1px var(--field-edge); display: flex; align-items: center; gap: 8px; padding: 0 12px; color: var(--muted); font-size: 13px; }
+  .grp { font-size: 12px; font-weight: 700; color: var(--muted); padding: 10px 16px 4px; }
+  .row { display: flex; gap: 10px; padding: 10px 16px; border-top: 1px solid var(--line); }
+  .row.on { background: var(--hi); }
+  .row .t { font-size: 13px; font-weight: 650; line-height: 19px; }
+  .row .m { font-size: 12px; color: var(--muted); margin-top: 3px; }
+  .row .m .w { color: var(--wait); font-weight: 600; }
+  .ic { width: 32px; height: 32px; border-radius: 999px; background: var(--primary-soft); color: var(--primary); display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 15px; }
+  .ava { width: 32px; height: 32px; border-radius: 10px; background: linear-gradient(135deg,#5B7CFA,#9B6BFF); flex-shrink: 0; }
+  .center-seg { display: flex; justify-content: center; padding: 2px 16px 6px; }
+
+  /* 떠 있는 머리 (단체방 A안과 같음) */
+  .head { position: absolute; inset: 0 0 auto 0; padding: 14px 16px; display: flex; gap: 8px; align-items: center; z-index: 2; }
+  .glass { background: var(--glass); box-shadow: var(--glass-edge); backdrop-filter: blur(12px); }
+  .pill { height: 46px; border-radius: 999px; display: flex; align-items: center; gap: 9px; padding: 0 16px 0 7px; }
+  .pill .ic { background: var(--sel); }
+  .pill b { display: block; font-size: 15px; line-height: 19px; }
+  .pill small { display: block; font-size: 12px; line-height: 15px; color: var(--muted); }
+  .circ { width: 44px; height: 44px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; font-size: 18px; }
+  .sp { flex: 1; }
+  .newbtn { height: 40px; padding: 0 16px; border-radius: 999px; background: var(--primary); color: #fff; display: inline-flex; align-items: center; gap: 6px; font-weight: 650; font-size: 13px; }
+  [data-theme=dark] .newbtn { background: #2F6FE8; }
+
+  /* 입력줄 (단체방과 같은 떠 있는 입력줄) */
+  .foot { position: absolute; inset: auto 0 0 0; padding: 0 16px 10px; z-index: 2; }
+  .composer { height: 52px; border-radius: 999px; display: flex; align-items: center; gap: 8px; padding: 0 6px; }
+  .composer .plus { width: 40px; height: 40px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; color: var(--primary); font-size: 22px; background: var(--field); }
+  .composer .ph2 { flex: 1; color: var(--muted); font-size: 14px; }
+  .composer .ai { height: 36px; padding: 0 12px; border-radius: 999px; display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; box-shadow: inset 0 0 0 1px var(--field-edge); }
+  .composer .send { width: 40px; height: 40px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; background: var(--field); color: var(--muted); }
+  .hint { font-size: 12px; color: var(--muted); padding: 6px 12px 0; }
+
+  /* 시작 화면 내용 */
+  .start { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 80px 40px 100px; text-align: center; }
+  .start h3 { margin: 0; font-size: 20px; }
+  .start p { margin: 0; color: var(--muted); font-size: 13px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+  .chip { height: 40px; padding: 0 16px; border-radius: 999px; display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; box-shadow: inset 0 0 0 1px var(--field-edge); }
+  .chip.on { background: var(--surface); box-shadow: 0 0 0 2px var(--primary); }
+  [data-theme=dark] .chip.on { background: #F2F3F5; color: #17181C; box-shadow: none; }
+  .chip.ex { background: var(--field); box-shadow: none; }
+  .k2 { font-size: 12px; color: var(--muted); font-weight: 600; margin-top: 8px; }
+
+  /* B안: 판 안 가운데 카드 */
+  .card { width: 520px; border-radius: 20px; background: var(--field); padding: 22px; display: flex; flex-direction: column; gap: 14px; text-align: left; }
+  .card h3 { font-size: 18px; }
+  .card .chips { justify-content: flex-start; }
+  .card .composer { box-shadow: inset 0 0 0 1px var(--field-edge); background: var(--surface); }
+
+  /* 메모 표시 */
+  .note { position: absolute; z-index: 5; font-size: 12px; font-weight: 700; color: #fff; background: var(--note); border-radius: 999px; padding: 3px 10px; white-space: nowrap; box-shadow: 0 2px 6px rgba(0,0,0,.25); }
+  .msg { display: flex; gap: 10px; margin: 0 24px 14px; }
+  .msg.me { justify-content: flex-end; }
+  .bub { max-width: 70%; padding: 10px 14px; border-radius: 18px; background: var(--field); font-size: 13px; }
+  .msg.me .bub { background: var(--primary-soft); }
+</style>
+</head>
+<body>
+<div class="toggle"><button class="on" data-t="dark">어두움</button><button data-t="light">밝음</button></div>
+<h1>빠른 대화 — 단체방과 같은 틀로 맞추기 (시안)</h1>
+<p class="lead">2026-12-11 · 대표 지시 "빠른대화 페이지 포맷이 달라서 탭바로 전환할 때 어색하다, 디자인 통일" · PC 기준. 폰은 이미 단체방 목록과 같은 모양이라 바뀌는 곳 없음.</p>
+
+<section>
+  <h2>지금 — 왜 어색한가</h2>
+  <ul class="diff">
+    <li><b>① 위 제목 줄:</b> 빠른 대화에만 '빠른 대화 / 임시 직원과…' 제목과 '＋ 새 빠른 대화' 버튼 줄이 있어, 목록 판과 '단체방 | 빠른 대화' 탭이 약 60px 아래로 밀립니다. 탭을 누르면 탭이 위아래로 튑니다.</li>
+    <li><b>② 목록 폭:</b> 단체방 목록 240px, 빠른 대화 목록 320px — 탭 위치가 좌우로도 움직입니다.</li>
+    <li><b>③ 오른쪽 판:</b> 단체방은 화면 끝까지 채운 대화 판(머리 알약 떠 있음·입력줄 아래). 빠른 대화(아무것도 안 고름)는 위쪽 짧은 카드 하나라 아래가 비어 보입니다.</li>
+    <li><b>④ 목록 머리:</b> 단체방은 '방 목록 11 · ＋ 새 방' + 설명 한 줄, 빠른 대화는 이 머리 없이 바로 '열린 대화 | 닫힌 대화'.</li>
+  </ul>
+  <div class="shots">
+    <figure><img src="now-rooms.png" alt="지금 단체방"><figcaption>지금 · 단체방</figcaption></figure>
+    <figure><img src="now-quick.png" alt="지금 빠른 대화"><figcaption>지금 · 빠른 대화</figcaption></figure>
+  </div>
+</section>
+
+<section>
+  <h2>A안 — 단체방과 똑같은 틀 <span class="tag">추천</span></h2>
+  <p>제목 줄을 없애고 목록·오른쪽 판 자리와 크기를 단체방과 같게 합니다. 목록 머리는 '빠른 대화 n · ＋ 새 대화' + 설명(단체방 '방 목록 · ＋ 새 방'과 같은 자리). 오른쪽은 끝까지 채운 판에 머리 알약이 떠 있고, '어떤 AI와 이야기할까요?'는 판 가운데, 입력줄은 단체방처럼 맨 아래에 떠 있습니다(AI는 입력줄 안 작은 선택칸으로도 바꿀 수 있음). 탭을 오가도 탭·목록·판·입력줄이 제자리에 있습니다.</p>
+  <div class="pair">
+    <div>
+      <div class="app" id="a-rooms"></div>
+      <figcaption>기준 · 단체방 (지금 그대로)</figcaption>
+    </div>
+    <div>
+      <div class="app">
+        <span class="note" style="left:120px;top:4px">탭 같은 자리</span>
+        <span class="note" style="left:620px;top:4px">제목 줄 없음 · 머리 알약이 떠 있음</span>
+        <span class="note" style="left:520px;bottom:4px">입력줄도 단체방과 같은 자리</span>
+        <div class="body">
+          <div class="pane list">
+            <div class="talktabs"><div class="seg"><span>💬 단체방</span><span class="on">✦ 빠른 대화</span></div></div>
+            <div class="ph"><b>빠른 대화 <i>3</i></b><a>＋ 새 대화</a></div>
+            <p class="desc">임시 직원과 1:1로 가볍게 묻기. 업무 보드에 카드가 생기지 않아요.</p>
+            <div class="center-seg"><div class="seg"><span class="on">열린 대화 <span class="n">2</span></span><span>닫힌 대화 <span class="n">1</span></span></div></div>
+            <div class="grp">답을 기다려요 1</div>
+            <div class="row"><span class="ic">✦</span><div><div class="t">이 오류 무슨 뜻이야?</div><div class="m"><span class="w">Claude · 물어봤어요 · 3분</span></div></div></div>
+            <div class="grp">최근</div>
+            <div class="row"><span class="ic">✦</span><div><div class="t">지난주 매출 합계 정리</div><div class="m">GPT · 13:20</div></div></div>
+          </div>
+          <div class="pane main">
+            <div class="head"><div class="pill glass"><span class="ic">✦</span><span><b>새 빠른 대화</b><small>임시 직원과 1:1</small></span></div><span class="sp"></span><span class="circ glass">⋯</span></div>
+            <div class="start">
+              <h3>어떤 AI와 이야기할까요?</h3>
+              <div class="chips"><span class="chip on">✦ Claude ✓</span><span class="chip">✦ GPT</span></div>
+              <div class="k2">이렇게 물어볼 수 있어요</div>
+              <div class="chips"><span class="chip ex">지난주 매출 합계는?</span><span class="chip ex">이 문장 더 쉽게 바꿔 줘</span><span class="chip ex">이 오류 무슨 뜻이야?</span></div>
+            </div>
+            <div class="foot"><div class="composer glass"><span class="plus">＋</span><span class="ph2">Claude에게 물어보세요 · ⌘+Enter 줄바꿈</span><span class="ai">✦ Claude ▾</span><span class="send">➤</span></div><div class="hint">Enter 전송 · Shift+Enter 줄바꿈 · 파일 끌어놓기·붙여넣기</div></div>
+          </div>
+        </div>
+      </div>
+      <figcaption>A안 · 빠른 대화 (아무것도 안 고름)</figcaption>
+    </div>
+  </div>
+  <p style="margin-top:12px">대화를 연 뒤 화면은 지금도 단체방과 같은 떠 있는 머리·입력줄이라 그대로 둡니다. 넓은 화면(1180+)의 오른쪽 '빠른 대화는…' 안내 칸은 단체방 '이 방의 업무' 칸과 같은 폭(280)·같은 시작 폭(1100)으로 맞춥니다.</p>
+</section>
+
+<section>
+  <h2>B안 — 틀만 맞추고 시작 카드는 판 가운데</h2>
+  <p>제목 줄 없애기·목록 폭·목록 머리는 A안과 같습니다. 다른 점은 오른쪽: 판은 끝까지 채우되, 지금의 시작 카드(AI 고르기 + 예시 + 입력칸)를 그대로 판 가운데에 둡니다. 지금 모양에 더 가깝지만, 대화를 시작하면 입력칸이 가운데에서 아래로 옮겨 가 한 번 움직입니다.</p>
+  <div class="app" style="max-width:1100px">
+    <span class="note" style="left:640px;top:70px">시작 카드는 판 가운데</span>
+    <div class="body">
+      <div class="pane list">
+        <div class="talktabs"><div class="seg"><span>💬 단체방</span><span class="on">✦ 빠른 대화</span></div></div>
+        <div class="ph"><b>빠른 대화 <i>3</i></b><a>＋ 새 대화</a></div>
+        <p class="desc">임시 직원과 1:1로 가볍게 묻기. 업무 보드에 카드가 생기지 않아요.</p>
+        <div class="center-seg"><div class="seg"><span class="on">열린 대화 <span class="n">2</span></span><span>닫힌 대화 <span class="n">1</span></span></div></div>
+        <div class="grp">답을 기다려요 1</div>
+        <div class="row"><span class="ic">✦</span><div><div class="t">이 오류 무슨 뜻이야?</div><div class="m"><span class="w">Claude · 물어봤어요 · 3분</span></div></div></div>
+        <div class="grp">최근</div>
+        <div class="row"><span class="ic">✦</span><div><div class="t">지난주 매출 합계 정리</div><div class="m">GPT · 13:20</div></div></div>
+      </div>
+      <div class="pane main" style="justify-content:center;align-items:center">
+        <div class="card">
+          <h3 style="margin:0">어떤 AI와 이야기할까요?</h3>
+          <div class="chips"><span class="chip on">✦ Claude ✓</span><span class="chip">✦ GPT</span></div>
+          <div class="chips"><span class="chip ex">지난주 매출 합계는?</span><span class="chip ex">이 문장 더 쉽게 바꿔 줘</span><span class="chip ex">이 오류 무슨 뜻이야?</span></div>
+          <div class="composer"><span class="plus">＋</span><span class="ph2">Claude에게 물어보세요</span><span class="send">➤</span></div>
+          <div class="hint" style="padding:0 4px">Enter 전송 · Shift+Enter 줄바꿈</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <figcaption>B안 · 빠른 대화 (아무것도 안 고름)</figcaption>
+</section>
+
+<template id="rooms">
+  <div class="body">
+    <div class="pane list">
+      <div class="talktabs"><div class="seg"><span class="on">💬 단체방</span><span>✦ 빠른 대화</span></div></div>
+      <div class="ph"><b>방 목록 <i>11</i></b><a>＋ 새 방</a></div>
+      <p class="desc">여러 직원이 함께 있는 방이에요. 팀·프로젝트마다 저절로 생기고, 직접 만들 수도 있어요.</p>
+      <div class="search">⌕ 방 이름·직원 찾기</div>
+      <div class="row"><span class="ava"></span><div><div class="t">백엔드 팀</div><div class="m">강백엔: 결재 기록 저장 칸…</div></div></div>
+      <div class="row"><span class="ava"></span><div><div class="t">QA 팀</div><div class="m">오큐에이: 실제 맥·윈도우…</div></div></div>
+      <div class="row on"><span class="ava"></span><div><div class="t">AI Office</div><div class="m">ai-office: 결재·정보 탭…</div></div></div>
+    </div>
+    <div class="pane main">
+      <div class="head"><div class="pill glass"><span class="ic">👥</span><span><b>AI Office</b><small>프로젝트 · 14명 · ai-office 리더</small></span></div><span class="sp"></span><span class="circ glass">⌕</span><span class="circ glass">⋯</span></div>
+      <div style="flex:1"></div>
+      <div class="msg me"><div class="bub">그리고 탭바 위아래가 너무 타이트해보여</div></div>
+      <div class="msg"><span class="ava"></span><div class="bub">결재·정보 탭에만 있는 어두운 띠를 찾았습니다…</div></div>
+      <div style="height:84px"></div>
+      <div class="foot"><div class="composer glass"><span class="plus">＋</span><span class="ph2">방에 메시지 보내기… · ⌘+Enter 줄바꿈</span><span class="ai">끝나면 보내기 ▾</span><span class="send">➤</span></div><div class="hint">Enter 전송 · Shift+Enter 줄바꿈 · 파일 끌어놓기·붙여넣기 · @ 로 직원 부르기</div></div>
+    </div>
+  </div>
+</template>
+<script>
+  document.getElementById('a-rooms').append(document.getElementById('rooms').content.cloneNode(true))
+  document.querySelectorAll('.toggle button').forEach((b) => b.onclick = () => {
+    document.documentElement.dataset.theme = b.dataset.t
+    document.querySelectorAll('.toggle button').forEach((x) => x.classList.toggle('on', x === b))
+  })
+</script>
+</body>
+</html>

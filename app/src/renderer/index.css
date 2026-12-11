@@ -1693,6 +1693,10 @@ html[data-layout='phone']:not([data-skin='game']) .glass-panel[data-slot='dialog
   --glass-bg-panel: rgba(var(--lgx-ov), var(--lgx-sheet));
   --glass-panel-blur: var(--lg-rf,) blur(6px) saturate(1.4);
 }
+/* 안에 웹페이지 칸(iframe — 결과물 크게 보기·결과 미리보기·문서 미리보기)이 있는 유리는 굴절(url 필터)만 뺀다.
+   크롬은 backdrop-filter에 url() 필터가 걸린 판 안에 iframe이 있으면 판 안 글·그림을 통째로 흐리게 그린다(101절, 12-11 대표 제보).
+   --lg-rf는 lib/liquidGlass.ts가 인라인으로 넣어 !important로만 덮인다. 흐림·채도는 그대로 */
+:root[data-refract='on']:not([data-skin='game']) :is(.glass-panel, .glass-menu, .glass, .lg-plate):has(iframe) { --lg-rf: initial !important; }
 :root[data-refract='on']:not([data-skin='game']) .glass-menu:not(.lg-dark, #lgx) {
   --lgx-cop: var(--lgx-sheet);
   --lgx-bg: linear-gradient(160deg, rgba(var(--lgx-ov), min(1, calc(var(--lgx-cop) + .05))), rgba(var(--lgx-ov), var(--lgx-cop)) 52%, rgba(var(--lgx-ov), min(1, calc(var(--lgx-cop) + .03))));
