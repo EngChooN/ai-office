@@ -69,7 +69,7 @@ export function TalkTabs({ active, onPick, className }: { active: ChatTab | null
           ),
         }
       })}
-      className={cn('talk-tabs mx-4 mt-4 w-auto shrink-0', className)}
+      className={cn('talk-tabs mx-4 mt-4 shrink-0', className)}
     />
   )
 }
