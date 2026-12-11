@@ -1253,12 +1253,23 @@ html[data-mode='dark'] .bg-primary.text-primary-foreground:not(:disabled, .bubbl
   --lg-on: rgba(255,255,255,.75);
   /* 12-09 대표: 라이트 모드 그림자 과함 → B안(애플식 — 아주 옅은 두 겹, 아래 안그림자 .08) */
   --lg-on-edge: inset 0 1px 1px #fff, 0 1px 2px rgba(40,50,66,.05), 0 3px 10px rgba(40,50,66,.06);
+  /* 메뉴 고른 칸 A안(119절, 12-12 대표): 옅은 파란 판 + 굵은 파란 글자, 그림자 없음. PC 메뉴판·태블릿 막대·폰 탭바 */
+  --nav-on: rgba(0,102,230,.13);
+  --nav-on-btn: rgba(0,102,230,.17);
+  --nav-on-tab: rgba(0,102,230,.14);
+  --nav-on-ink: #003F94;
+  --nav-on-tab-ink: #003F94;
 }
 [data-mode='dark'] {
   /* 시안 .82·.76·.8에서 올림: 흰 사진 위에서도 글자 대비 4.5 이상 */
   --lg-menu-bg: linear-gradient(160deg, rgba(52,56,66,.9), rgba(36,39,47,.86) 52%, rgba(46,50,60,.88));
   --lg-on: rgba(255,255,255,.22);
   --lg-on-edge: inset 0 1px 1px rgba(255,255,255,.35);
+  --nav-on: rgba(128,182,255,.24);
+  --nav-on-btn: rgba(128,182,255,.32);
+  --nav-on-tab: rgba(128,182,255,.26);
+  --nav-on-ink: #fff;
+  --nav-on-tab-ink: #80B6FF;
 }
 .lg-dark {
   --lg-bg: linear-gradient(160deg, rgba(255,255,255,.2), rgba(255,255,255,.07) 52%, rgba(255,255,255,.13));
@@ -1551,12 +1562,12 @@ html[data-layout='phone']:not([data-skin='game']) .glass-panel[data-slot='dialog
   backdrop-filter: var(--lgx-filter);
   box-shadow: var(--lgx-edge-on, var(--lgx-edge));
 }
-/* 선택된 탭: 시안 tab=now — 밝음 흰 .75 알약, 어둠 흰 .14 알약 + 흰 글자(파란 글자는 밝은 그림 위에서 2.6) */
-:root[data-refract='on']:not([data-skin='game']) .phone-tabbar > .glass-lg > .mo-thumb { background: rgba(255,255,255,.75); box-shadow: var(--lg-on-edge); }
-:root[data-refract='on']:not([data-skin='game'])[data-mode='dark'] .phone-tabbar > .glass-lg > .mo-thumb { background: rgba(255,255,255,.14); box-shadow: inset 0 1px 1px rgba(255,255,255,.3); }
-:root[data-refract='on']:not([data-skin='game'])[data-mode='dark'] .phone-tabbar > .glass-lg > [aria-current='page'] { color: #fff; }
+/* 선택된 탭: 메뉴 고른 칸 A안(119절) — 옅은 파란 알약, 그림자 없음, 이름 굵게. 글자 밝음 #003F94·어둠 #80B6FF(전엔 흰 알약 + 어둠 흰 글자) */
+:root:not([data-skin='game']) .phone-tabbar > .glass-lg > .mo-thumb { background: var(--nav-on-tab); box-shadow: none; }
+:root:not([data-skin='game']) .phone-tabbar > .glass-lg > [aria-current='page'] { color: var(--nav-on-tab-ink); }
 /* 흐린 글자 보완: 탭 이름 굵게, '새 업무' 글자·입력칸 안내 글도 글자색(검정/흰색). ＋ 아이콘은 파랑 그대로 */
 :root[data-refract='on']:not([data-skin='game']) .phone-tabbar > .glass-lg span:not([data-nav-badge]) { font-weight: 600; }
+:root:not([data-skin='game']) .phone-tabbar > .glass-lg > [aria-current='page'] > span:not([data-nav-badge]) { font-weight: 700; }
 :root[data-refract='on']:not([data-skin='game']) .phone-tabbar > button.glass-lg > span { color: var(--lgx-ink); }
 :root[data-refract='on']:not([data-skin='game']) .lgx-field::placeholder,
 :root[data-refract='on']:not([data-skin='game']) .lgx-field ::placeholder { color: var(--lgx-ink); opacity: 1; }
@@ -1604,8 +1615,11 @@ html[data-layout='phone']:not([data-skin='game']) .glass-panel[data-slot='dialog
 /* 판이 옅어져 뒤 대화와 겹쳐도 읽히게 부제도 굴절 유리 글자(⑧, --lgx-ink) */
 :root[data-refract='on']:not([data-skin='game']) .glass.lgs-plate .lgs-sub { color: var(--lgx-ink); }
 :root[data-refract='on']:not([data-skin='game']) .glass.glass-btn:is([aria-expanded='true'], [aria-pressed='true'], [aria-current='page'])::before { background: var(--lg-on); }
-/* 라이트는 밝은 유리(--lg-on)가 다른 버튼과 거의 같아, 태블릿 메뉴 막대의 지금 화면 버튼만 연회색 유리 — 다크의 회색 끼와 같은 구분 (12-11 대표 선택 1안) */
-:root:not([data-mode='dark']):not([data-skin='game']) .sidebar .glass.glass-btn[aria-current='page']::before { background: rgba(120,120,128,.22); }
+/* 태블릿 메뉴 막대의 지금 화면 버튼: 메뉴 고른 칸 A안(119절) 옅은 파란 유리. 아이콘 파랑은 그대로 (전엔 밝음 연회색 .22·어둠 --lg-on) */
+:root:not([data-skin='game']) .sidebar .glass.glass-btn[aria-current='page']::before { background: var(--nav-on-btn); }
+:root:not([data-skin='game']) .sidebar .glass.glass-btn[aria-current='page']:where(:root[data-solid] *)::before { background: linear-gradient(var(--nav-on-btn), var(--nav-on-btn)) var(--glass-solid); }
+/* PC 메뉴판 고른 칸: 같은 A안 옅은 파란 판 + 파란 글자(굵기는 Sidebar.tsx font-bold). 다른 .lg-on(분류 알약·선택 묶음)은 그대로 */
+:root:not([data-skin='game']) .sidebar .lg-on[aria-current='page'] { background: var(--nav-on); box-shadow: none; color: var(--nav-on-ink); }
 /* 직원 패널 머리 판(3안, 91절): 제목 알약과 같은 바탕(입력칸 진하기, 위 규칙)의 큰 판 — 판 모양('판' rxm 1.2·n 3)은 .glass.glass-btn으로 받는다.
    게임 테마의 .lgs-plate 높이 54를 받지 않게 이름을 따로 둔다. 글자는 입력칸처럼 굴절 유리 글자 규칙(⑧)을 그대로 받는다 */
 /* 판 안 상태 줄(결재·보류·진행·고장): 줄마다 위 선, 띠 바탕 없이 판 위에 글자만 (시안 .band-in.rw) */
@@ -1629,8 +1643,7 @@ html[data-layout='phone']:not([data-skin='game']) .glass-panel[data-slot='dialog
 :root[data-refract='on']:not([data-skin='game']) .glass-send:disabled { --lgs-bg: var(--lg-bg); --lgs-filter: var(--lg-blur); }
 :root[data-refract='on']:not([data-skin='game']) .glass-send.lgs-in:disabled { --lgs-bg: var(--lgs-faint); --lgs-filter: none; }
 :root[data-refract='on']:not([data-skin='game']) .lgs.lg-on { --lgs-bg: var(--lg-on); --lgs-filter: none; }
-:root[data-refract='on']:not([data-skin='game']) .phone-tabbar > .glass-lg > .mo-thumb { --lgs-bg: rgba(255,255,255,.75); --lgs-filter: none; }
-:root[data-refract='on']:not([data-skin='game'])[data-mode='dark'] .phone-tabbar > .glass-lg > .mo-thumb { --lgs-bg: rgba(255,255,255,.14); }
+:root[data-refract='on']:not([data-skin='game']) .phone-tabbar > .glass-lg > .mo-thumb { --lgs-bg: var(--nav-on-tab); --lgs-filter: none; --lgs-sh: transparent; }
 :root[data-refract='on']:not([data-skin='game']) :is(.lgx-field, .lgx-bare, .glass-send, .lgs, .mo-thumb)[data-lgs-on] {
   background: none !important;
   box-shadow: none !important;

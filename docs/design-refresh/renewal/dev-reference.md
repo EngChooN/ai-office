@@ -1767,3 +1767,13 @@ nearestRecordDay(dateMs: number, direction?: 'before' | 'after'): Promise<number
 - **폰 지식**: 매뉴얼처럼 머리 줄 없음(`isPhoneHeadHidden={!pageSearch.isShown}`, 찾기는 위 막대 돋보기). 종류 고르기는 결재함 거르기 단추(`FilterSelect`, 106절)로, '새 지식'은 + 아이콘으로 목록 판 탭 줄 오른쪽(`KnowTabs right`)에. PC 머리 종류 막대·'새 지식' 글자 버튼은 `phone:hidden`.
 - **목록 판 시작 높이(측정, 미리보기)**: PC 1400·1024 결과물 190 = 하루 기록 190, 매뉴얼 128 = 지식 128. 폰 390 매뉴얼 140 = 지식 140. 폰 결과물 338 ≠ 하루 기록 260 — 결과물 폰은 찾기·기간·종류 줄이 3줄이라(결과물은 '그대로'가 결정) 순서만 같음.
 - **사진**: `docs/design-refresh/feedback-1211/tabbar-impl/`(`pair1-results-daily-impl.png`·`pair2-manual-knowledge-impl.png` 전·후 비교, 폭별 낱장).
+
+## 119. 선택 표시 — A안 '옅은 파란 판 + 굵은 글자' (2026-12-12, 업무 보드 '선택 표시 시안 3~4안' 대표 결정)
+- **요청**: "선택이 되었을 때 파란 아이콘으로만 표시되는 거 가시성이 아쉽다, 시안 여러 개". 시안 4안(A 옅은 파란 판 / B 막대 / C 점 / D 파란 꽉 찬 판)을 미리보기·실제 앱 창에 CSS만 덧입혀 찍음 → 대표가 **A안** 고름.
+- **들어갈 곳(같은 규칙을 셋에)**: PC 사이드바 `features/Sidebar.tsx`의 고른 칸(`lg-on`, `index.css` `.lg-on`·`--lg-on`) / 태블릿 메뉴 막대 `.sidebar .glass.glass-btn[aria-current='page']::before`(`index.css` 1601·1608 근처) / 폰 탭바 `.phone-tabbar .mo-thumb.gsel`·`[aria-current='page']`(`layout/PhoneShell.tsx`, `index.css` `.gsel`·1555~1557 굴절 규칙).
+- **시안 값**: 판 밝은 `rgba(0,102,230,.13)`(태블릿 `.17`)·어두운 `rgba(128,182,255,.24)`(태블릿 `.32`), 판 그림자 없음. 글자 굵게, 색 밝은 `#003F94`·어두운 PC `#fff`·폰 `#80B6FF`(굴절 켜짐 어두운 폰의 `#fff` 덮어씀). 시안 CSS·사진: `docs/design-refresh/feedback-1212/selected-state/`(`A.css`, `compare-A~D.png`).
+- **구현(2026-12-12)**: 시안 값 그대로, 진하기 올리지 않음. `index.css` 변수 `--nav-on`(PC 판)·`--nav-on-btn`(태블릿)·`--nav-on-tab`(폰)·`--nav-on-ink`(PC 글자, 어둠 `#fff`)·`--nav-on-tab-ink`(폰 글자, 어둠 `#80B6FF`)를 `:root`·`[data-mode='dark']`에 두고 세 자리가 이것만 씀. 게임 테마는 제외(`:not([data-skin='game'])`).
+  - PC: `.sidebar .lg-on[aria-current='page']`만 덮음 — 분류 알약·선택 묶음 등 다른 `.lg-on`은 그대로. 굵기는 원래 `font-bold`. 안 고른 칸 마우스 올림은 회색(`hover:bg-fill`) 그대로라 고른 칸과 구분됨.
+  - 태블릿: 옛 밝은 연회색 `.22`(12-11 1안) 규칙을 `--nav-on-btn`으로 바꿈. 투명도 줄이기(`data-solid`)는 `linear-gradient(--nav-on-btn) var(--glass-solid)`로 불투명 판 위에 칠함.
+  - 폰: 흰 알약 규칙(굴절 켜짐 밝음 `.75`·어둠 `.14` + 어둠 흰 글자)을 굴절 켜짐·꺼짐 공통 `.phone-tabbar > .glass-lg > .mo-thumb { background: var(--nav-on-tab); box-shadow: none }`로 바꿈. 굴절 켜짐은 `--lgs-bg: var(--nav-on-tab)`·`--lgs-sh: transparent`. 고른 탭 이름 700(나머지 600).
+  - **사진**: `docs/design-refresh/feedback-1212/selected-state/impl/` — `before-*`/`after-*`(1024·태블릿 1180·폰 390, 밝은·어두운, `-solid`는 투명도 줄이기), `*-pc1400-*`·`*-pc1024-*`(실제 앱 창). 찍는 스크립트 `preview.mjs`·`pc.mjs`.
