@@ -11,6 +11,13 @@ export const REFRACT_SELECTOR = [
   '.lgx-field',
   '.lgx-bare',
   "[data-slot='dialog'][data-dlg-confirm]:not([data-tall])",
+  // 95절(12-11 대표 지시 '투명도까지 똑같게'): index.css ⑩의 떠 있는 유리 전부 — 입력칸과 같은 굴절
+  '.glass-field:not(.lgx-field, .lgx-bare)',
+  '.glass-select',
+  '.lg-plate',
+  "[data-slot='chip']:not(:is([data-slot='dialog'], .glass-panel, .glass-menu, .glass, .lg-plate) *)",
+  ":is(.page-actions, .pc-header, [data-layer-root='float']) :is([data-slot='button'][data-variant]:not([data-variant='default']), [data-slot='input'], [data-slot='select'], .help-button):not(.glass *)",
+  '.glass:not(.glass-btn, .glass-strong)',
 ].join(',')
 
 // 시안 DEFAULTS와 같은 값: 밀림 모양 circle · 안쪽에서 끌어오기 · 띠 = 짧은 변 × .3(8~32px) · 세기 = 띠 × 1

@@ -1590,3 +1590,13 @@ nearestRecordDay(dateMs: number, direction?: 'before' | 'after'): Promise<number
 
 - 원인: `lib/liquidShape.ts` `rimImage`의 오리기 틀(`<clipPath id="c">`) path에 `translate(18 18)`을 줬는데, 틀은 쓰는 쪽(테두리 빛 path)의 translate 뒤 좌표계에 놓여 18px가 두 번 먹었다. 틀이 오른쪽 아래로 18px 밀려 위·왼쪽 빛은 잘려 사라지고, 오른쪽·아래는 안쪽·바깥 빛이 다 남아 2px로 굵어졌고, 틀 끝에서 각지게 끊겼다. 시안 원본(`feedback-1210/liquid-shape-chat/src/template.html`)엔 translate가 없었다 — 앱으로 옮기며(90절) 생김.
 - 고침: 틀 path의 translate를 뺌. 검사 `scripts/liquidShape.test.mts`(고치기 전 코드에선 실패). 개발 앱(어둠)에서 입력칸 양 끝·제목 알약 확대 사진으로 테두리가 고르게 돈 것 확인. 확인 못 함: 밝음 모드·폰.
+
+## 95. 유리 부품 전부 같은 곡률·같은 투명도 + 폰 탭바 폭 고정 (2026-12-11, 대표 지시 — "리퀴드가 적용된 다른 컴포넌트도 단체방 머리·입력칸과 같은 곡률 전부 + 투명도까지 똑같게", "탭바는 부모 폭 따라 넓어지지 말고 가운데")
+- **곡률**: 90절 '약' 값(알약 모서리 가로 1.25배·n 2.3 / 동그라미 n 2.25 / 판 둥글기 1.2배·n 3)을 나머지 유리 부품 전부에. `lib/liquidShape.ts` `CORNER_SELECTOR`(`.glass`·`.glass-field`·`.glass-menu`·`.glass-panel`·모달·`.glass-select`·`.glass-primary`·`.lg-plate`·`.lg-chip`·`.lg-on`·`.lg-switch`·`.mat-plate`·칩·plate 층 버튼·머리 줄/떠 있는 층의 버튼·입력칸·선택칸·도움말)이 모서리 길이(`--lgs-br`, 모서리마다 따로 — 각진 모서리는 그대로)·곡선(`--lgs-cs: superellipse(log2 n)`)을 넣고 `data-lgs-corner`를 단다. `index.css` ⑨가 `border-radius`(!important)·`corner-shape`로 입힘, `::before/::after`는 `corner-shape: inherit`.
+  - 오리기(SVG path, 90절) 대신 모서리 모양을 쓴 까닭: `<input>`·`<select>`는 그림 층을 못 달고, 메뉴·창은 안이 스크롤돼 오린 층이 밀리고, 이미 `::before`를 쓰는 부품이 많음. 모서리 곡선은 같은 식(|x/rx|^n+|y/ry|^n=1)이라 같고, 위아래 변 가운데 .6~.8px 솟음만 빠짐. 90절 오리기 대상(SHAPE_SELECTOR)은 그대로 오리기가 먼저.
+  - 원래 둥글기를 다시 읽을 때 입힌 값을 떼고 읽음 — 여러 부품을 뗌(쓰기) → 한꺼번에 읽기 → 입히기로 묶어 부품마다 다시 계산하지 않게. 고른 칸(`.lg-on`)이 클래스로 바뀌어서 `class` 변화도 본다(`<html>` 클래스 변화로는 전체를 다시 하지 않음). 메뉴 판 전용 corner-shape 규칙(90절)은 이 규칙으로 합침.
+- **투명도(⑩)**: 떠 있는 유리 전부 입력칸과 같은 값 — 덮개 밝음 50%·어둠 70%(`--lgx-opt`+.2), 흐림 1px·채도 1.4, 굴절(`lib/liquidGlass.ts` `REFRACT_SELECTOR`에 같은 부품 추가), 가장자리 `--lgx-edge`, 글자 검정/흰색. 대상: `.glass-field`(탭 막대·찾기 칸·패널 머리 버튼), 머리 줄·떠 있는 층의 버튼·입력칸·선택칸(파란 주 버튼 제외), 떠 있는 칩, `.glass-select`(꺾쇠 유지), `.lg-plate`(상태 색 기운 유지), `.glass` 판(왼쪽 메뉴판 등, `::before`). 판 위 버튼(plate 층)·창/메뉴 안 칩·`.lg-dark`는 놓인 판을 따르므로 제외. 기존 B안 상태 규칙보다 앞서게 `:not(#lgx)`, 올림 +.35·열림/눌림 `--lg-on`.
+  - **메뉴·큰 창(.glass-menu·.glass-panel)은 이번엔 모양만** — 입력칸 투명도로 하면 뒤 대화 글이 메뉴 글씨와 겹침(비교 사진 B). 대표 확인 대기.
+- **폰 탭바**: `.phone-tabbar`에 `mx-auto max-w-[358px]` — 390 폰의 폭(358)까지만, 더 넓으면 그 폭 그대로 가운데.
+- **비교 사진**: `docs/design-refresh/feedback-1211/glass-all/` (폰 오늘·대화, 넓은 폰 탭바, PC 단체방 밝음·어둠·위쪽 확대, 메뉴 전·A 모양만·B 모양+투명도). 미리보기 크롬에서 전(ba3e3c2b)·후 빌드를 같은 장면으로 찍음, 가로 넘침 0.
+- **확인**: 계산값 — 도움말·왼쪽 메뉴판·탭 막대 바탕 `rgba(255,255,255,.55→.5)`·`url(#lgrfN) blur(1px) saturate(1.4)`, 모서리 `23.75px / 19px`·`superellipse(1.202)`, 판 `43.2px`·`superellipse(1.585)`. 타입 검사 통과, 자동 검사 2,542건 실패 0(건너뜀 1, `liquidShape.test` 모서리 값 3건 추가). 실제 Electron 창·안드로이드 기기는 확인 못 함.

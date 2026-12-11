@@ -3,10 +3,32 @@
 // 바탕·흐림·굴절 층(::before)은 clip-path: path()로 오리고, 테두리 빛·바깥 머리선·그림자는 같은 path로 그린 SVG 그림(::after)으로 얹는다.
 // 크기가 바뀌면(입력칸 여러 줄) 멈춘 뒤 한 번만 다시 계산한다. 굴절과 같은 조건(html[data-refract='on'])에서만 켜지고,
 // 'off'(게임 테마·움직임/투명도 줄이기·대비 높이기·크롬 계열 아님)면 지금 둥근 모양 그대로다. 색·층 규칙은 index.css ⑨.
-// 안이 스크롤되는 메뉴 판(.glass-menu)은 ::before 층이 내용과 같이 밀려서 오리지 않고 ⑨의 corner-shape로 모서리만 맞춘다
+// 그 밖의 유리 부품(메뉴·창·찾기 칸·칩·선택칸 등, 95절)은 오리지 않고 같은 곡률을 corner-shape로 모서리에만 입힌다(CORNER_SELECTOR)
 
 /** 모양을 입히는 곳: 폰 탭바·새 업무 동그라미, 머리 동그라미·버튼 묶음, 대화 입력칸과 칸 안 ＋·보내기, 맨 아래로, 제목 알약(.lgs) */
 export const SHAPE_SELECTOR = ['.phone-tabbar > .glass-lg', '.phone-tabbar > .glass-lg > .mo-thumb', '.glass.glass-btn', '.lgx-field', '.lgx-bare', '.glass-send', '.lgs'].join(',')
+
+/** 나머지 유리 부품 전부(95절, 12-11 대표 지시 '다른 컴포넌트도 단체방 머리·입력칸과 같은 곡률로 전부'): 같은 '약' 곡률을 모서리 모양(corner-shape)으로만 입힌다.
+ *  입력칸·선택칸처럼 그림 층(::before·::after)을 못 달거나, 안이 스크롤되는 판·메뉴라 오릴 수 없는 것도 그대로 된다(그림자·흐림·테두리 빛이 모서리를 따라온다).
+ *  위아래 변 가운데가 .6~.8px 솟는 것만 빠짐(눈으로 구분 안 되는 크기). 위 SHAPE_SELECTOR에 든 것은 그쪽(오리기)이 먼저 */
+export const CORNER_SELECTOR = [
+  '.glass',
+  '.glass-field',
+  '.glass-menu',
+  '.glass-panel',
+  "[data-slot='dialog']",
+  '.glass-select',
+  '.glass-primary',
+  '.lg-plate',
+  '.lg-chip',
+  '.lg-on',
+  '.lg-switch',
+  '.mat-plate',
+  "[data-slot='chip']",
+  "[data-slot='button'][data-layer='plate']",
+  ":is(.page-actions, .pc-header, [data-layer-root='float']) :is([data-slot='button'], [data-slot='input'], [data-slot='select'], .help-button)",
+].join(',')
+const ALL_SELECTOR = `${SHAPE_SELECTOR},${CORNER_SELECTOR}`
 
 /** 시안 '약' 단계 값 (PRM[k][1]) — rxm: 모서리 가로 길이 배수, n: superellipse 지수, b/sb: 위아래·좌우 변 가운데가 솟는 px */
 const LEVEL = {
@@ -80,6 +102,24 @@ export function shapePath(w: number, h: number, kind: Kind, radius: number): str
   )
 }
 
+/** 모서리 모양용 값 — shapePath와 같은 모서리(알약: 가로 1.25배·세로 반, 판: 둥글기 1.2배, 동그라미: 반)를 border-radius(가로 / 세로)로.
+ *  모서리마다 원래 둥글기를 따로 받아 붙어 있는 판(위만 둥근 시트 등)의 각진 모서리는 각진 채로 둔다. superellipse 지수 n = 2^K */
+export function cornerStyle(w: number, h: number, radii: number[]): { radius: string; shape: string } {
+  const max = Math.max(...radii)
+  const kind = kindOf(w, h, max)
+  const p = LEVEL[kind]
+  const shape = `superellipse(${Math.log2(p.n).toFixed(3)})`
+  if (kind === 'circle') return { radius: '50%', shape }
+  const one = (r: number): [number, number] => {
+    if (r <= 0) return [0, 0]
+    if (kind === 'pill' && r >= h / 2 - 0.5) return [Math.min(w / 2, (h / 2) * p.rxm), h / 2]
+    return [Math.min(w / 2, r * p.rxm), Math.min(h / 2, r * p.rxm)]
+  }
+  const xy = radii.map(one)
+  const f = (v: number) => `${+v.toFixed(2)}px`
+  return { radius: `${xy.map((c) => f(c[0])).join(' ')} / ${xy.map((c) => f(c[1])).join(' ')}`, shape }
+}
+
 type Rim = { r1: string; r2: string; r3: string; hair: string; sh: string }
 
 /** 테두리 빛(안쪽 1px 기울기 선)·바깥 머리선·아래 그림자를 같은 path로 그린 그림. 그림자·머리선은 모양 바깥만(유리가 비치므로) */
@@ -110,6 +150,42 @@ function readRim(node: HTMLElement): Rim {
   return { r1: v('--lgs-r1'), r2: v('--lgs-r2'), r3: v('--lgs-r3'), hair: v('--lgs-hair'), sh: v('--lgs-sh') }
 }
 
+/** 원래 둥글기 한 모서리(px). 50% 같은 비율은 가로 기준, '가로 세로' 두 값이면 가로 값 */
+function radiusPx(v: string, w: number): number {
+  const n = parseFloat(v) || 0
+  return v.trim().split(' ')[0].endsWith('%') ? (n / 100) * w : n
+}
+
+type CornerRead = { w: number; h: number; radii: number[] } | null
+
+/** 원래 크기·둥글기 읽기 — 쓰기(applyCorner)와 나눠 여러 부품을 한 번의 계산으로 읽는다 */
+function readCorner(node: HTMLElement): CornerRead {
+  const w = Math.round(node.offsetWidth)
+  const h = Math.round(node.offsetHeight)
+  if (!w || !h) return null
+  const cs = getComputedStyle(node)
+  return { w, h, radii: [cs.borderTopLeftRadius, cs.borderTopRightRadius, cs.borderBottomRightRadius, cs.borderBottomLeftRadius].map((v) => radiusPx(v, w)) }
+}
+
+function applyCorner(node: HTMLElement, r: CornerRead) {
+  if (!r || Math.max(...r.radii) <= 0) return clearCorner(node)
+  const key = `c${r.w}x${r.h}r${r.radii.map(Math.round).join(',')}`
+  if (keyOf.get(node) !== key) {
+    const s = cornerStyle(r.w, r.h, r.radii)
+    keyOf.set(node, key)
+    node.style.setProperty('--lgs-br', s.radius)
+    node.style.setProperty('--lgs-cs', s.shape)
+  }
+  node.dataset.lgsCorner = ''
+}
+
+function clearCorner(node: HTMLElement) {
+  keyOf.delete(node)
+  node.style.removeProperty('--lgs-br')
+  node.style.removeProperty('--lgs-cs')
+  delete node.dataset.lgsCorner
+}
+
 function apply(node: HTMLElement) {
   const w = Math.round(node.offsetWidth)
   const h = Math.round(node.offsetHeight)
@@ -134,7 +210,7 @@ function apply(node: HTMLElement) {
 }
 
 function clear(node: HTMLElement) {
-  keyOf.delete(node)
+  clearCorner(node)
   node.style.removeProperty('--lg-clip')
   node.style.removeProperty('--lg-rim')
   delete node.dataset.lgsOn
@@ -148,12 +224,15 @@ let isOn = false
 
 function flush() {
   timer = 0
-  for (const n of dirty) {
-    if (!n.isConnected) continue
-    if (isOn) apply(n)
-    else clear(n)
-  }
+  const nodes = [...dirty].filter((n) => n.isConnected)
   dirty.clear()
+  if (!isOn) return nodes.forEach(clear)
+  // 모서리 모양 부품: 입힌 값을 모두 뗀 뒤(쓰기) 원래 둥글기를 한꺼번에 읽고(읽기) 다시 입힌다 — 부품마다 다시 계산하지 않게
+  const corner = nodes.filter((n) => !n.matches(SHAPE_SELECTOR))
+  corner.forEach((n) => delete n.dataset.lgsCorner)
+  const reads = corner.map(readCorner)
+  corner.forEach((n, i) => applyCorner(n, reads[i]))
+  nodes.filter((n) => n.matches(SHAPE_SELECTOR)).forEach(apply)
 }
 
 function markDirty(n: HTMLElement, isNow = false) {
@@ -179,8 +258,8 @@ function unwatch(n: HTMLElement) {
 }
 
 function scan(root: Element, fn: (n: HTMLElement) => void) {
-  if (root.matches(SHAPE_SELECTOR)) fn(root as HTMLElement)
-  if (root.firstElementChild) root.querySelectorAll<HTMLElement>(SHAPE_SELECTOR).forEach(fn)
+  if (root.matches(ALL_SELECTOR)) fn(root as HTMLElement)
+  if (root.firstElementChild) root.querySelectorAll<HTMLElement>(ALL_SELECTOR).forEach(fn)
 }
 
 function refreshAll() {
@@ -200,10 +279,13 @@ export function startLiquidShape() {
     for (const rec of records) {
       if (rec.type === 'attributes') {
         const el = rec.target
-        // 굴절 켜짐/꺼짐·밝음/어둠이 바뀌면 모두, 보내기 켜짐/꺼짐·＋ 메뉴 열림처럼 색이 바뀌는 상태는 그 부품만
-        if (el === document.documentElement) refreshAll()
+        // 굴절 켜짐/꺼짐·밝음/어둠이 바뀌면 모두, 보내기 켜짐/꺼짐·＋ 메뉴 열림처럼 색이 바뀌는 상태는 그 부품만.
+        // class는 고른 칸(.lg-on)처럼 클래스로 유리가 되고 빠지는 부품 때문에 본다
+        if (el === document.documentElement) {
+          if (rec.attributeName !== 'class') refreshAll()
+        }
         else if (el instanceof HTMLElement) {
-          if (el.matches(SHAPE_SELECTOR)) {
+          if (el.matches(ALL_SELECTOR)) {
             if (watched.has(el)) markDirty(el, true)
             else watch(el)
           } else unwatch(el)
@@ -213,5 +295,5 @@ export function startLiquidShape() {
       rec.removedNodes.forEach((n) => n instanceof Element && scan(n, unwatch))
       rec.addedNodes.forEach((n) => n instanceof Element && scan(n, watch))
     }
-  }).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-refract', 'data-mode', 'data-skin', 'disabled', 'aria-expanded', 'aria-pressed'] })
+  }).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-refract', 'data-mode', 'data-skin', 'disabled', 'aria-expanded', 'aria-pressed', 'class'] })
 }

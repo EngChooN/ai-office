@@ -1601,11 +1601,70 @@ html[data-layout='phone']:not([data-skin='game']) .glass-panel[data-slot='dialog
   clip-path: var(--lg-clip);
 }
 :root[data-refract='on']:not([data-skin='game']) :is(.lgx-field, .lgx-bare, .glass-send, .lgs, .mo-thumb)[data-lgs-on]::after { inset: -18px; background: var(--lg-rim) 0 0 / 100% 100% no-repeat; }
-/* 메뉴 판: 안이 스크롤돼 오린 층이 내용과 같이 밀리므로 모서리 모양만(corner-shape — 그림자·흐림이 같이 따라온다). '약'의 판 값 = 모서리 1.2배·지수 3(superellipse log2 3) */
-@supports (corner-shape: superellipse(1.585)) {
-  :root[data-refract='on']:not([data-skin='game']) .glass-menu { corner-shape: superellipse(1.585); }
-  :root[data-refract='on']:not([data-skin='game']) .glass-menu.rounded-\(--r-menu\) { border-radius: calc(var(--r-menu) * 1.2); }
+/* 나머지 유리 부품 전부(95절, 12-11 대표 지시 — 메뉴·창·찾기 칸·칩·선택칸·탭 막대·떠 있는 판·왼쪽 메뉴판 등): 같은 '약' 곡률을 모서리 모양으로.
+   lib/liquidShape.ts(CORNER_SELECTOR)가 크기·원래 둥글기로 모서리 길이(--lgs-br: 알약 가로 1.25배, 판 1.2배)·곡선(--lgs-cs: superellipse log2 n)을 넣고 data-lgs-corner를 단다.
+   오리지 않으므로 안이 스크롤되는 판·입력칸(<input>)도 되고, 그림자·흐림·가장자리 빛·안 내용 자르기가 모서리를 따라온다. 쓰는 곳의 rounded-* 보다 앞서야 해서 !important */
+@supports (corner-shape: superellipse(2)) {
+  :root[data-refract='on']:not([data-skin='game']) [data-lgs-corner] { border-radius: var(--lgs-br) !important; corner-shape: var(--lgs-cs); }
+  :root[data-refract='on']:not([data-skin='game']) [data-lgs-corner]::before,
+  :root[data-refract='on']:not([data-skin='game']) [data-lgs-corner]::after { corner-shape: inherit; }
 }
+
+/* ===== ⑩ 떠 있는 유리 전부 입력칸과 같은 진하기 (95절, 12-11 대표 지시 '투명도까지 똑같게') =====
+   ⑧이 대화 입력칸·제목 알약에 쓰는 값(덮개 밝음 50%·어둠 70%, 흐림 1px·채도 1.4, 굴절, 가장자리 --lgx-edge, 글자 검정/흰색)을
+   그 밖의 떠 있는 유리에도: 탭 막대·패널 머리 버튼·찾기 칸(.glass-field), 머리 버튼 줄·떠 있는 층의 버튼·입력칸·선택칸(파란 주 버튼 제외),
+   떠 있는 칩, 선택칸(.glass-select), 떠 있는 글 판(.lg-plate), 왼쪽 메뉴판·떠 있는 묶음(.glass ::before).
+   판 위 버튼(plate 층)·창·메뉴 안의 칩, 늘 어두운 유리(.lg-dark)는 놓인 판을 따르므로 빼고, 메뉴·큰 창은 모양만(위).
+   기존 B안 상태 규칙(올림·열림)보다 앞서도록 :not(#lgx)로 한 단계 올리고, 상태는 아래 두 줄이 같은 방식으로 다시 칠한다 */
+:root[data-refract='on']:not([data-skin='game']) :is(
+  .glass-field:not(.lgx-field, .lgx-bare, [data-layer='plate'], .lg-dark),
+  .glass-select:not(:disabled),
+  .lg-plate:not(.lgx-plate),
+  [data-slot='chip']:not([aria-pressed='true'], :disabled, :is([data-slot='dialog'], .glass-panel, .glass-menu, .glass, .lg-plate) *),
+  :is(.page-actions, [data-layer-root='float'], :root:not([data-layout='phone']) .pc-header) :is([data-slot='button'][data-variant]:not([data-variant='default']), [data-slot='input'], [data-slot='select'], .help-button):not(.lgx-bare, .glass *, .lg-dark *),
+  .glass:not(.glass-btn, .glass-strong, .phone-tabbar > .glass-lg)
+):not(#lgx) {
+  --lgx-cop: min(1, calc(var(--lgx-opt) + .2));
+  --lgx-bg: linear-gradient(160deg, rgba(var(--lgx-ov), min(1, calc(var(--lgx-cop) + .05))), rgba(var(--lgx-ov), var(--lgx-cop)) 52%, rgba(var(--lgx-ov), min(1, calc(var(--lgx-cop) + .03))));
+  --lgx-filter: var(--lg-rf,) var(--lgx-blur);
+  --foreground: var(--lgx-ink);
+  --muted-foreground: var(--lgx-ink);
+  --text: var(--lgx-ink);
+  --text-2: var(--lgx-ink);
+}
+/* 올리면 조금 진하게, 메뉴·칸을 열었거나 눌린 상태는 지금처럼 밝은 알약(--lg-on) */
+:root[data-refract='on']:not([data-skin='game']) :is(.glass-field, .glass-select, [data-slot='chip'], [data-slot='button'], .help-button):is(:hover, :active):not(:disabled, .glass, .lgx-field, .lgx-bare, #lgx) { --lgx-cop: min(1, calc(var(--lgx-opt) + .35)); }
+:root[data-refract='on']:not([data-skin='game']) :is(.glass-field, [data-slot='button'], .help-button):is([aria-expanded='true'], [aria-pressed='true']):not(.glass, .lgx-field, .lgx-bare, #lgx) { --lgx-bg-on: var(--lg-on); --lgx-edge-on: var(--lg-on-edge); }
+/* 요소 자체가 유리인 것 */
+:root[data-refract='on']:not([data-skin='game']) :is(
+  .glass-field:not(.lgx-field, .lgx-bare, [data-layer='plate'], .lg-dark),
+  [data-slot='chip']:not([aria-pressed='true'], :disabled, :is([data-slot='dialog'], .glass-panel, .glass-menu, .glass, .lg-plate) *),
+  :is(.page-actions, [data-layer-root='float'], :root:not([data-layout='phone']) .pc-header) :is([data-slot='button'][data-variant]:not([data-variant='default']), [data-slot='input'], [data-slot='select'], .help-button):not(.lgx-bare, .glass *, .lg-dark *)
+):not(#lgx) {
+  background: var(--lgx-bg-on, var(--lgx-bg));
+  border-color: transparent;
+  -webkit-backdrop-filter: var(--lgx-filter);
+  backdrop-filter: var(--lgx-filter);
+  box-shadow: var(--lgx-edge-on, var(--lgx-edge));
+}
+/* 선택칸은 꺾쇠 그림을 바탕 위에 같이 */
+:root[data-refract='on']:not([data-skin='game']) .glass-select:not(:disabled, #lgx) {
+  background: var(--select-chevron) right 1rem center / .875rem no-repeat, var(--lgx-bg);
+  -webkit-backdrop-filter: var(--lgx-filter);
+  backdrop-filter: var(--lgx-filter);
+  box-shadow: var(--lgx-edge);
+}
+:root[data-refract='on']:not([data-skin='game']) .glass-select:focus-visible:not(#lgx) { box-shadow: 0 0 0 2px var(--focus), 0 0 0 5px rgba(10,100,214,.18), var(--lgx-edge); }
+/* 떠 있는 글 판: 상태 색 기운(--lg-tint)은 위에 그대로 */
+:root[data-refract='on']:not([data-skin='game']) .lg-plate:not(.lgx-plate, #lgx) {
+  background: linear-gradient(var(--lg-tint, transparent), var(--lg-tint, transparent)), var(--lgx-bg);
+  -webkit-backdrop-filter: var(--lgx-filter);
+  backdrop-filter: var(--lgx-filter);
+  box-shadow: var(--lgx-edge);
+}
+/* .glass 유리(왼쪽 메뉴판·떠 있는 묶음)는 ::before 바탕·흐림, ::after 가장자리 — 탭바·머리 버튼(⑧)과 같은 방식 */
+:root[data-refract='on']:not([data-skin='game']) .glass:not(.glass-btn, .glass-strong, .phone-tabbar > .glass-lg, #lgx)::before { background: var(--lgx-bg); -webkit-backdrop-filter: var(--lgx-filter); backdrop-filter: var(--lgx-filter); }
+:root[data-refract='on']:not([data-skin='game']) .glass:not(.glass-btn, .glass-strong, .phone-tabbar > .glass-lg, #lgx)::after { box-shadow: var(--lgx-edge); }
 
 /* ===== 선택칸·스위치 유리 (12-06 대표 지시, 25절 예외: 설정 카드 안에서도 유리) =====
    선택칸(ui/select .glass-select) = 입력칸과 같은 B안 유리 알약 + 꺾쇠. 펼친 목록은 OS 기본.
