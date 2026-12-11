@@ -1245,6 +1245,15 @@ html[data-mode='dark'] .bg-primary.text-primary-foreground:not(:disabled, .bubbl
   --lg-menu-bg: linear-gradient(160deg, rgba(52,56,66,.9), rgba(36,39,47,.86) 52%, rgba(46,50,60,.88));
   --glass-solid: #22252D;
 }
+/* 사진 창에서 사진 위에 뜬 유리(도구 막대·열기·닫기·이전·다음, 112절 12-11 대표): 밝은 사진을 확대하면 B안 .07~.2가 옅어 글자가 안 보였다 →
+   바텀시트 어둠 값(판 색 60% · 흐림 6px · 채도 1.4, 가장자리 ⑧ 어둠)을 늘 쓴다. 투명도 줄이기·대비 높이기는 .glass-field 불투명 규칙(바탕을 직접 칠함)이 그대로 이긴다 */
+.lg-dark.lg-viewer {
+  --lg-bg: linear-gradient(160deg, rgba(30,33,41,.65), rgba(30,33,41,.6) 52%, rgba(30,33,41,.63));
+  --lg-blur: blur(6px) saturate(1.4);
+  --lg-edge: inset 0 0 0 1px rgba(255,255,255,.12), inset 1px 1px 1px -.5px rgba(255,255,255,.3), inset -1px -1px 1px -.5px rgba(255,255,255,.22), 0 4px 12px rgba(0,0,0,.35);
+}
+/* 버튼 올림: 밝은 화면의 .glass-field 흰 올림 대신 같은 어두운 판에 흰 기운만 조금 */
+.lg-dark.lg-viewer:is(button):hover:not(:disabled) { background: linear-gradient(rgba(255,255,255,.12), rgba(255,255,255,.12)), var(--lg-bg); }
 .glass-menu {
   border: 0;
   --muted-foreground: var(--glass-muted);
