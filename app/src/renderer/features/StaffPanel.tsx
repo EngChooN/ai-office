@@ -99,10 +99,10 @@ function tabLabel(k: StaffPanelTab, approvals: number) {
   )
 }
 
-/** 탭 줄 (직원 패널 3안): 머리 판 안에 줄을 꽉 채운 막대 하나 — 칸 3개가 같은 폭, PC·폰 같은 모양 */
+/** 탭 줄 (직원 패널 3안): 머리 판 안 막대 하나 — 칸 = 글자 + 양옆 16(97절), 막대는 줄 가운데(98절). PC·폰 같은 모양 */
 function PanelTabs({ tab, onTab, approvals }: { tab: StaffPanelTab; onTab: (tab: StaffPanelTab) => void; approvals: number }) {
   return (
-    <div className="flex min-w-0 shrink-0 items-center pt-0.5 pb-1.5">
+    <div className="flex min-w-0 shrink-0 items-center justify-center pt-0.5 pb-1.5">
       <Segmented
         role="tablist"
         aria-label={t('v2staff.more')}

@@ -49,7 +49,8 @@ export function TalkTabs({ active, onPick, className }: { active: ChatTab | null
     else openQuickList()
     onPick?.()
   }
-  // 결재 탭·상태 막대와 같은 B안 유리 막대(Segmented) — 고른 칸은 밝은 유리 알약이 미끄러진다 (12-09 대표 '여기도 리퀴드가 아님')
+  // 결재 탭·상태 막대와 같은 B안 유리 막대(Segmented) — 고른 칸은 밝은 유리 알약이 미끄러진다 (12-09 대표 '여기도 리퀴드가 아님').
+  // 막대는 칸 폭만큼, 줄 가운데에 (98절, 12-11 대표 지시)
   return (
     <Segmented
       role="tablist"
@@ -69,7 +70,7 @@ export function TalkTabs({ active, onPick, className }: { active: ChatTab | null
           ),
         }
       })}
-      className={cn('talk-tabs mx-4 mt-4 shrink-0', className)}
+      className={cn('talk-tabs mx-auto mt-4 max-w-[calc(100%-2rem)] shrink-0', className)}
     />
   )
 }

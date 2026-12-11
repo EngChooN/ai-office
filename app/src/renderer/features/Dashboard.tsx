@@ -148,7 +148,8 @@ export function Dashboard() {
                 <div className="phone:overflow-x-auto phone:[scrollbar-width:none] px-4 pt-3 pb-3">
                   <Segmented<StaffStatusFilter>
                     aria-label={t('v3staff.filter.status')}
-                    // 칸 = 글자 + 양옆 16 (97절, 12-11 대표 결정 — 꽉 채움 대신). 넘치면 막대 안에서 밀어 본다
+                    // 칸 = 글자 + 양옆 16 (97절, 12-11 대표 결정 — 꽉 채움 대신), 막대는 가운데(98절). 넘치면 막대 안에서 밀어 본다
+                    className="mx-auto"
                     itemClassName="gap-1"
                     value={filter.status}
                     onValueChange={(status) => update({ status })}

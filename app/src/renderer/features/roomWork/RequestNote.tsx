@@ -149,7 +149,7 @@ function SwapMenu({ items, linkedId, kind, isBusy, onKind, onMove }: { items: Ro
         onValueChange={onKind}
         aria-label={t('rh.note.menuTitle')}
         size="sm"
-        className="mb-2"
+        className="mx-auto mb-2"
         options={[
           { value: 'add', label: t('rh.note.kindAdd'), disabled: isBusy },
           { value: 'change', label: t('rh.note.kindChange'), disabled: isBusy },

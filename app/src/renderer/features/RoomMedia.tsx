@@ -74,7 +74,7 @@ export function RoomMediaPanel({ media, roomName, older, onGoto, onClose, classN
       </div>
       {/* 탭: 같은 자리(방 오른쪽 칸) '이 방의 업무' 탭과 같은 유리 막대 + 고른 칸 밝은 유리 (86절 후속 — 평면 알약이던 것) */}
       <div className="shrink-0 px-4 pb-3">
-        <Segmented<Tab> role="tablist" size="sm" aria-label={t('media.button')} value={tab} onValueChange={setTab} options={tabs} />
+        <Segmented<Tab> role="tablist" size="sm" className="mx-auto" aria-label={t('media.button')} value={tab} onValueChange={setTab} options={tabs} />
       </div>
       <div ref={scrollRef} onScroll={olderLoad.maybeLoadOlder} className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 pb-4">
         {tab === 'photos' && (

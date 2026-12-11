@@ -1615,3 +1615,8 @@ nearestRecordDay(dateMs: number, direction?: 'before' | 'after'): Promise<number
 - **예외**: 아이콘 위·글자 아래 탭바(폰 맨 아래 탭바 `PhoneShell`, 데스크 펫 `PetPanel` `block`)는 칸을 똑같이 나누는 그대로.
 - **확인**: 모바일 미리보기 390·1280 폭에서 고른 칸 글자 좌·우 계산값 — 오늘 탭·목록 탭·직원 창 '대화'·단체방/빠른 대화·상점 분류 모두 `16/16`. 사진 `docs/design-refresh/feedback-1211/tab-pad-x/`.
 - **후속(12-11 대표 제보 "여긴 왜그럼")**: 단체방/빠른 대화 전환 탭(`TalkTabs`)은 칸만 글자 폭으로 줄고 막대는 `w-auto`로 목록 폭을 꽉 채워, 마지막 칸 오른쪽에 빈 막대(약 35px)가 남았다. `w-auto` 떼서 막대 = 칸 폭(Segmented 기본 `w-max`). 실행 중 앱에서 막대~칸 좌 3·우 3 확인. 글자 탭바 막대에 `w-auto`·`w-full`을 주지 않는다.
+
+## 98. 글자 탭바 가운데 · 유리 모양 '약' 끄기 (2026-12-11, 대표 지시 — "이런 애들은 중앙에 위치하게", "리퀴드 컴포넌트 모양 양옆 라운딩만, 윗변·아랫변이 튀어나오게 하지 말고")
+- **가운데**: 97절에서 꽉 채움을 뗀 줄 단독 탭바는 막대가 왼쪽에 붙어 있었다 → 줄 가운데로. 단체방/빠른 대화(`TalkTabs`, `mx-auto` + 좌우 16 남김), 직원 창 대화·결재·정보(`PanelTabs` 줄 `justify-center`), 방 사진·파일, 방 업무 기록, 요청 메모 옮기기, 직원 목록 상태 막대(`mx-auto`). 설정 간단/전체·일하는 방식처럼 줄 오른쪽에 놓인 선택칸과 직원 정보 안 구역 탭(넘치면 밀어 보는 줄)은 그대로.
+- **모양**: `main.tsx`에서 `startLiquidShape()`를 부르지 않음 → 90절 '약'(위아래 변 솟음 SVG 오리기)·95절 모서리 superellipse가 모두 꺼지고 보통 `border-radius`(알약은 양 끝 반원, 위아래 변 곧음). 투명도·흐림·굴절(⑧·⑩, `lib/liquidGlass.ts`)은 그대로. `lib/liquidShape.ts`·index.css ⑨ 규칙은 다시 켤 수 있게 남겨 둠(`data-lgs-*`가 안 붙어 적용 안 됨).
+- **확인**: 미리보기 크롬 PC 1280(어둠) — 직원 창 탭 막대 좌·우 95/95, 단체방/빠른 대화 25/25, `data-lgs-*` 0개, 유리 부품 `corner-shape: superellipse(1)`(= 보통 둥근 모서리)·알약 `999px`. 사진 `docs/design-refresh/feedback-1211/center-plain/pc-staff-tabs.png`. 타입 검사 통과, 자동 검사 2,542건 실패 0(건너뜀 1). 폰 화면·밝음 모드·실제 Electron 창·안드로이드는 직접 못 봄.
