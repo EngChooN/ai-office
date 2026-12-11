@@ -1,0 +1,10 @@
+/* A 옅은 파란 판 + 굵은 글자 */
+nav.sidebar button[aria-current="page"]:not(.glass-btn){background:rgba(0,102,230,.13)!important;box-shadow:none!important;color:#003F94!important;font-weight:700!important}
+html[data-mode=dark] nav.sidebar button[aria-current="page"]:not(.glass-btn){background:rgba(128,182,255,.24)!important;color:#fff!important}
+nav.sidebar .glass.glass-btn[aria-current="page"]::before{background:rgba(0,102,230,.17)!important}
+html[data-mode=dark] nav.sidebar .glass.glass-btn[aria-current="page"]::before{background:rgba(128,182,255,.32)!important}
+.phone-tabbar .mo-thumb.gsel{background:rgba(0,102,230,.14)!important;box-shadow:none!important}
+html[data-mode=dark] .phone-tabbar .mo-thumb.gsel{background:rgba(128,182,255,.26)!important}
+.phone-tabbar nav button[aria-current="page"]{color:#003F94!important}
+html[data-mode=dark] .phone-tabbar nav button[aria-current="page"]{color:#80B6FF!important}
+.phone-tabbar nav button[aria-current="page"] > span[aria-hidden]{font-weight:700!important}

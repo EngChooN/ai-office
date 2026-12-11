@@ -1,0 +1,9 @@
+/* B 막대: PC·태블릿은 왼쪽 세로 막대, 폰은 아이콘 위 가로 막대 */
+nav.sidebar button[aria-current="page"]:not(.glass-btn){position:relative}
+nav.sidebar button[aria-current="page"]:not(.glass-btn)::after{content:"";position:absolute;left:3px;top:50%;width:4px;height:22px;margin-top:-11px;border-radius:3px;background:#0A64E6}
+html[data-mode=dark] nav.sidebar button[aria-current="page"]:not(.glass-btn)::after{background:#80B6FF}
+nav.sidebar .glass.glass-btn[aria-current="page"]{overflow:visible!important}
+nav.sidebar .glass.glass-btn[aria-current="page"] > .sr-only{position:absolute!important;left:-13px!important;top:50%!important;width:4px!important;height:24px!important;margin:-12px 0 0 0!important;clip:auto!important;clip-path:none!important;overflow:hidden!important;font-size:0!important;color:transparent!important;border-radius:3px;background:#0A64E6;white-space:nowrap}
+html[data-mode=dark] nav.sidebar .glass.glass-btn[aria-current="page"] > .sr-only{background:#80B6FF}
+.phone-tabbar nav button[aria-current="page"]::after{content:"";position:absolute;top:1px;left:50%;width:22px;height:3px;margin-left:-11px;border-radius:3px;background:#0A64E6}
+html[data-mode=dark] .phone-tabbar nav button[aria-current="page"]::after{background:#80B6FF}

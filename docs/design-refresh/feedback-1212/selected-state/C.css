@@ -1,0 +1,10 @@
+/* C 점: 아이콘(이름) 아래·옆 작은 파란 점 */
+nav.sidebar button[aria-current="page"]:not(.glass-btn){position:relative}
+nav.sidebar button[aria-current="page"]:not(.glass-btn)::after{content:"";position:absolute;right:12px;top:50%;width:7px;height:7px;margin-top:-3.5px;border-radius:50%;background:#0A64E6}
+html[data-mode=dark] nav.sidebar button[aria-current="page"]:not(.glass-btn)::after{background:#80B6FF}
+nav.sidebar .glass.glass-btn[aria-current="page"] > svg{transform:translateY(-3px)}
+nav.sidebar .glass.glass-btn[aria-current="page"] > .sr-only{position:absolute!important;left:50%!important;bottom:5px!important;top:auto!important;width:5px!important;height:5px!important;margin:0 0 0 -2.5px!important;clip:auto!important;clip-path:none!important;overflow:hidden!important;font-size:0!important;color:transparent!important;border-radius:50%;background:#0A64E6;white-space:nowrap}
+html[data-mode=dark] nav.sidebar .glass.glass-btn[aria-current="page"] > .sr-only{background:#80B6FF}
+.phone-tabbar nav button[aria-current="page"]{padding-bottom:7px}
+.phone-tabbar nav button[aria-current="page"]::after{content:"";position:absolute;bottom:3px;left:50%;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:#0A64E6}
+html[data-mode=dark] .phone-tabbar nav button[aria-current="page"]::after{background:#80B6FF}
