@@ -2,7 +2,7 @@
 // PC: 목록 320 + 판단 상세 (+ 넓은 PC 오른쪽 240: 자동 승인 규칙 · 오늘 처리). 폰: 목록 1칸 → 상세 새 화면 + 아래 고정 승인/반려.
 // 처리하면 줄이 사라지지 않고 상세에 완료 상자가 남으며 기록은 완료·보관으로 옮겨 간다. 결재 버튼은 모두 useDecide(a.id)를 거친다 (today/PendingDetail)
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { AlertCircleIcon, CheckCheckIcon, CheckIcon, HelpCircleIcon, PlayIcon, SearchIcon, SettingsIcon, Undo2Icon } from 'lucide-react'
+import { AlertCircleIcon, CheckCheckIcon, CheckIcon, FunnelIcon, HelpCircleIcon, PlayIcon, SearchIcon, SettingsIcon, Undo2Icon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { FilterSelect } from '@/components/ui/filter-pill'
 import { Input } from '@/components/ui/input'
@@ -212,6 +212,7 @@ export function InboxPage() {
                     { value: 'pending', label: t('inboxv2.tab.pending'), n: items.length },
                     { value: 'done', label: t('pending.tab.done'), n: records.isLoaded ? (records.total ?? `${records.list.length}${records.hasMore ? '+' : ''}`) : '–' },
                   ]}
+                  right={tab === 'done' && kindFilter()}
                 />
                 {tab === 'pending' ? pendingList() : doneList()}
               </Pane>
@@ -332,12 +333,23 @@ export function InboxPage() {
     )
   }
 
+  /** 완료·보관 종류 거르기 = 팝업 버튼(애플 HIG pop-up button — 하나만 고르는 목록, 기본 '전체'). 탭 두 줄이 되지 않게 탭 줄 오른쪽에.
+   *  탭 줄이 360px보다 좁으면(PC 목록 판 320) 글자 없이 거르기 아이콘 동그라미만 — 거르는 중이면 파랗게 (106절, 12-11 대표 결정) */
+  function kindFilter() {
+    return (
+      <FilterSelect label={t('inboxv2.kindIs', { name: t(FILTERS.find((f) => f.value === records.filter)?.label ?? 'inboxv2.filter.all') })} value={records.filter} onChange={(v) => records.setFilter(v as ApprovalHistoryFilter)} isOn={records.filter !== 'all'} icon={<FunnelIcon aria-hidden className="hidden @max-[360px]/tabs:block" />} labelClassName="@max-[360px]/tabs:hidden" className="@max-[360px]/tabs:size-10 @max-[360px]/tabs:justify-center @max-[360px]/tabs:px-0 phone:@max-[360px]/tabs:size-12">
+        {FILTERS.map((f) => (
+          <option key={f.value} value={f.value}>
+            {t(f.label)}
+          </option>
+        ))}
+      </FilterSelect>
+    )
+  }
+
   function doneList() {
     return (
       <>
-        <div className="px-4 pt-3 pb-1">
-          <Segmented<ApprovalHistoryFilter> aria-label={t('pending.tab.done')} value={records.filter} onValueChange={records.setFilter} options={FILTERS.map((f) => ({ value: f.value, label: t(f.label) }))} />
-        </div>
         {records.error ? (
           <div className="flex flex-col items-start gap-2 border-t border-(--line) p-4">
             <span className="text-muted-foreground phone:text-base text-sm">{t(records.error === 'old' ? 'inboxv2.done.oldPc' : 'inboxv2.done.loadFailed')}</span>

@@ -346,6 +346,7 @@ export default {
   'inboxv2.empty.seeDone': { ko: '완료·보관 보기', en: 'View Done & archived', ja: '完了・保管を見る', zh: '查看已完成·归档' },
   'inboxv2.hint.title': { ko: '결재를 고르면 판단에 필요한 내용이 여기에 보여요', en: 'Pick an item to see what you need to decide', ja: '決裁を選ぶと判断に必要な内容がここに表示されます', zh: '选择审批后，这里会显示判断所需的内容' },
   'inboxv2.hint.desc': { ko: '무엇을 하려는지, 어느 기기에서, 무엇이 바뀌는지 먼저 보여 드려요.', en: 'You see first what they want to do, on which device, and what will change.', ja: '何をしようとしているか、どの機器で、何が変わるかを先に表示します。', zh: '会先显示要做什么、在哪台设备上、会改变什么。' },
+  'inboxv2.kindIs': { ko: '종류: {name}', en: 'Type: {name}', ja: '種類: {name}', zh: '类型：{name}' },
   'inboxv2.filter.all': { ko: '전체', en: 'All', ja: 'すべて', zh: '全部' },
   'inboxv2.filter.approved': { ko: '승인', en: 'Approved', ja: '承認', zh: '批准' },
   'inboxv2.filter.rejected': { ko: '반려', en: 'Rejected', ja: '差し戻し', zh: '驳回' },
