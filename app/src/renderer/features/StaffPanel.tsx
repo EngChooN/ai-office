@@ -1,5 +1,5 @@
 import { Fragment, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
-import { BookOpenIcon, BotIcon, CheckIcon, ChevronDownIcon, ChevronLeftIcon, HourglassIcon, PaperclipIcon, PlusIcon, SendIcon, SlidersHorizontalIcon, XIcon } from 'lucide-react'
+import { BookOpenIcon, BotIcon, ChevronLeftIcon, HourglassIcon, PaperclipIcon, PlusIcon, SendIcon, SlidersHorizontalIcon, XIcon } from 'lucide-react'
 import { AttachButton, DraftAttachments, useDraftAttachments } from '@/components/attachments'
 import { flashAttachment, ViewerListContext, type ViewerList } from '@/components/image-viewer'
 import { Button } from '@/components/ui/button'
@@ -31,6 +31,7 @@ import { useStaffRecord } from './useStaffRecord'
 import { dayStarts } from '@shared/recordLogs'
 import { DuoIcon } from '@/components/duo-icon'
 import { PopMenu, PopMenuItem } from '@/components/pop-menu'
+import { SendModeMenu } from '@/components/send-mode-menu'
 import { Banner, BubbleSkeleton, FailBox, LoadingNote, ToneMark } from './staffPanel/parts'
 import { PanelMenu } from './staffPanel/PanelMenu'
 import { ResumeCard, WorkStyleCard } from './staffPanel/WorkStyle'
@@ -761,40 +762,14 @@ function PanelBody({ staff, width, onResize }: { staff: Staff; width: number; on
                           className="field-sizing-content placeholder:truncate placeholder-shown:field-sizing-fixed placeholder-shown:h-[38px] placeholder-shown:overflow-hidden placeholder-shown:whitespace-nowrap max-h-40 min-h-[38px] min-w-0 flex-1 resize-none rounded-none border-0 bg-transparent px-0 py-[9px] text-sm leading-5 shadow-none focus-visible:ring-0 phone:min-h-10 phone:placeholder-shown:h-10 phone:py-2 phone:text-base phone:leading-6"
                         />
                         {isBusy && (
-                          <PopMenu
+                          <SendModeMenu
+                            mode={sendMode}
+                            onPick={(m) => (setSendMode(m), composerRef.current?.focus())}
                             label={t('v2staff.composer.mode')}
-                            icon={
-                              <>
-                                {t(sendMode === 'now' ? 'v2staff.composer.now' : 'v2staff.composer.after')}
-                                <ChevronDownIcon className="size-3.5" />
-                              </>
-                            }
+                            hints={{ after: 'v2staff.composer.afterHint', now: 'v2staff.composer.nowHint' }}
                             className="mb-1 shrink-0 phone:mb-1.5"
                             buttonClassName={cn('h-[30px] w-auto gap-0.5 rounded-full px-2.5 text-xs font-semibold whitespace-nowrap hover:bg-(--fill-hover) phone:h-9 phone:min-h-0 phone:min-w-0 phone:px-3 phone:text-sm', sendMode === 'now' ? 'bg-(--wait-bg) text-(--wait)' : 'lg-chip text-foreground phone:bg-transparent phone:text-muted-foreground')}
-                          >
-                            {(close) =>
-                              (['after', 'now'] as const).map((m) => (
-                                <button
-                                  key={m}
-                                  type="button"
-                                  role="menuitemradio"
-                                  aria-checked={sendMode === m}
-                                  onClick={() => {
-                                    setSendMode(m)
-                                    close()
-                                    composerRef.current?.focus()
-                                  }}
-                                  className="hover:bg-accent flex min-h-12 items-center gap-2 rounded-(--r-menu-item) px-2.5 py-1.5 text-left"
-                                >
-                                  <span className="min-w-0 flex-1">
-                                    <b className="block text-sm font-semibold phone:text-base">{t(`v2staff.composer.${m}`)}</b>
-                                    <span className="text-muted-foreground block text-xs phone:text-sm">{t(`v2staff.composer.${m}Hint`)}</span>
-                                  </span>
-                                  {sendMode === m && <CheckIcon className="text-primary size-4 shrink-0" />}
-                                </button>
-                              ))
-                            }
-                          </PopMenu>
+                          />
                         )}
                       </div>
                       <Button

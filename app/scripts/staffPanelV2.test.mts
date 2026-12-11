@@ -15,9 +15,13 @@ test('머리: 미니 뷰·글자 크기·토큰/비용 줄이 없고, [일 시�
 test('대화 탭: 멈추기는 진행 띠로, 일하는 중에만 입력칸 안 "끝나면 보내기·지금 끼어들기" 고르기(12-06 3단계 B안) + 보내기 버튼 하나', () => {
   const panel = read('StaffPanel.tsx')
   assert.match(panel, /<RunStrip /)
-  assert.match(panel, /\{isBusy && \(\s*<PopMenu/)
-  assert.match(panel, /\(\['after', 'now'\] as const\)\.map/)
+  // 전달 방식 메뉴는 단체방과 같은 부품 (110절): 굵은 이름·설명·고른 줄 체크, PopMenu라 펼쳐지며 뜬다
+  assert.match(panel, /\{isBusy && \(\s*<SendModeMenu/)
   assert.match(panel, /setSendMode\(m\)/)
+  const modeMenu = read('../components/send-mode-menu.tsx')
+  assert.match(modeMenu, /<PopMenu/)
+  assert.match(modeMenu, /\(\['after', 'now'\] as const\)\.map/)
+  assert.match(modeMenu, /<CheckIcon /)
   assert.equal((panel.match(/<SendIcon[ />]/g) ?? []).length >= 1, true)
   assert.doesNotMatch(panel, /<ZapIcon|staffPanel\.composer\.queue\)|CircleStopIcon/)
   // 보내기 실패는 알림 대신 내 말풍선 아래 실패 상자 (다시 보내기·계정 연결 확인·고쳐 보내기) — 알림은 외부 직원 분신 보내기에만 남는다
@@ -62,7 +66,8 @@ test('통일 패널(ux10 10번): 탭은 늘 대화·결재·정보 3개, 소개�
 
 test('단체방 입력줄(ux10 8번): 전달 방식 단추는 받는 직원이 일하는 중일 때만, 예약은 ＋ 메뉴로', () => {
   const chat = read('ChatPage.tsx')
-  assert.match(chat, /\{busy\.length > 0 && \(\s*<button/)
+  assert.match(chat, /\{busy\.length > 0 && \(\s*<SendModeMenu/)
+  assert.doesNotMatch(chat, /function ModeMenu/) // 따로 만든 판 대신 직원 패널과 같은 부품 (110절)
   assert.match(chat, /talk\.plus\.reserve/)
 })
 

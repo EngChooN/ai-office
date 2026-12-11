@@ -53,6 +53,7 @@ import { ViewerListContext } from '@/components/image-viewer'
 import { FootSpacer, useFloatingFoot } from '@/components/floating-foot'
 import { RoomSettingsMenu } from './GroupRoomAbout'
 import { PopMenuItem } from '@/components/pop-menu'
+import { SendModeMenu } from '@/components/send-mode-menu'
 import { useChatView, type FailedSend } from './chatView'
 import { Adv, ComposerHintLine, FailBox, hhmm, Impact, keyHintProps, LoadingNote, OlderTop, Pane, PRESS_SURFACE_CLASS, RoomTitlePill, Sk } from './talkKit'
 import { useLoadOlderOnTop } from '@/components/useLoadOlderOnTop'
@@ -1066,7 +1067,7 @@ function Composer({ room, onSend, isDisabled = false, footRef }: { room: RoomInf
   // 전달 방식(시안 '전달 방식 고르기'): 기본 '끝나면 보내기'(일하는 직원은 하던 일이 끝나면 받는다), '지금 끼어들기'는 하던 일을 멈추고 바로.
   // 받는 직원이 일하는 중일 때만 고르는 단추가 보이고(직원 패널과 같은 규칙·문구, ux10 8번), 쉬는 중이면 기본(wait)으로 바로 보낸다
   const [mode, setMode] = useState<ChatSendMode>('wait')
-  const [menu, setMenu] = useState<'plus' | 'mode' | 'reserve' | null>(null)
+  const [menu, setMenu] = useState<'plus' | 'reserve' | null>(null)
   const handleSend = async (typed = draft, sendMode: ChatSendMode = busy.length > 0 ? mode : 'wait') => {
     const text = typed.trim()
     if (!text && draftFiles.files.length === 0) return
@@ -1244,13 +1245,6 @@ function Composer({ room, onSend, isDisabled = false, footRef }: { room: RoomInf
           onClose={() => setMenu(null)}
         />
       )}
-      {menu === 'mode' && busy.length > 0 && (
-        <ModeMenu
-          mode={mode}
-          onPick={(m) => (setMode(m), setMenu(null))}
-          onClose={() => setMenu(null)}
-        />
-      )}
       {menu === 'reserve' && (
         <ReserveMenu
           onPick={(p) => void handleReserve(p)}
@@ -1325,22 +1319,17 @@ function Composer({ room, onSend, isDisabled = false, footRef }: { room: RoomInf
             placeholder={isDisabled ? t('talk.loadingInput') : keyHintProps(t(IS_TOUCH ? 'talk.input.roomTouch' : 'talk.input.room')).placeholder}
             className="field-sizing-content placeholder-shown:field-sizing-fixed placeholder:text-muted-foreground max-h-32 min-h-[38px] flex-1 resize-none border-0 bg-transparent px-0 py-[9px] text-sm leading-5 shadow-none placeholder-shown:h-[38px] placeholder-shown:overflow-hidden placeholder-shown:whitespace-nowrap focus-visible:ring-0 max-md:min-h-10 max-md:py-2 max-md:text-base max-md:leading-6 max-md:placeholder-shown:h-10"
           />
+          {/* 전달 방식 = 직원 패널과 같은 부품(굵은 이름·설명·체크, 펼쳐지며 뜸) — 단체방 설명은 '일하는 직원은 …' (110절) */}
           {busy.length > 0 && (
-            <button
-              type="button"
-              disabled={isDisabled}
-              onClick={() => setMenu((v) => (v === 'mode' ? null : 'mode'))}
-              aria-label={t('talk.mode.label')}
-              aria-haspopup="menu"
-              aria-expanded={menu === 'mode'}
-              className={cn(
-                'mb-[3px] inline-flex h-8 shrink-0 items-center gap-0.5 rounded-full px-2.5 text-xs font-semibold whitespace-nowrap max-md:mb-1 max-md:px-2 max-md:text-sm',
-                mode === 'now' ? 'bg-(--wait-bg) text-(--wait)' : 'lg-chip max-md:bg-transparent max-md:text-muted-foreground',
-              )}
-            >
-              {t(MODE_LABEL[mode])}
-              <ChevronDownIcon className="size-3.5" />
-            </button>
+            <SendModeMenu
+              mode={mode === 'now' ? 'now' : 'after'}
+              onPick={(m) => setMode(m === 'now' ? 'now' : 'wait')}
+              label={t('talk.mode.label')}
+              hints={{ after: 'talk.mode.waitHint', now: 'talk.mode.nowHint' }}
+              isDisabled={isDisabled}
+              className="mb-[3px] max-md:mb-1"
+              buttonClassName={cn('h-8 w-auto gap-0.5 rounded-full px-2.5 text-xs font-semibold whitespace-nowrap hover:bg-(--fill-hover) phone:min-h-0 phone:min-w-0 max-md:min-h-0 max-md:min-w-0 max-md:px-2 max-md:text-sm', mode === 'now' ? 'bg-(--wait-bg) text-(--wait)' : 'lg-chip text-foreground max-md:bg-transparent max-md:text-muted-foreground')}
+            />
           )}
         </div>
         <Button onClick={() => void handleSend()} disabled={!hasDraft || isDisabled} size="icon" className="glass-send lgs-in size-[38px] shrink-0 rounded-full max-md:size-10" title={t('secretary.send')} aria-label={t('secretary.send')} data-tour="tut-send">
@@ -1468,20 +1457,6 @@ function PlusMenu({ hasStaff, commandsFor, onAttach, onManual, onCommand, onRese
         {t('talk.plus.reserve')}
       </MenuRow>
       <p className="text-muted-foreground m-0 px-3.5 pt-1.5 pb-2 text-xs max-md:text-base">{t('talk.plus.note')}</p>
-    </MenuSheet>
-  )
-}
-
-/** 전달 방식 메뉴 (받는 직원이 일하는 중일 때만): 끝나면 보내기 / 지금 끼어들기 — 직원 패널과 같은 순서·문구. 예약은 ＋ 메뉴로 */
-function ModeMenu({ mode, onPick, onClose }: { mode: ChatSendMode; onPick: (m: ChatSendMode) => void; onClose: () => void }) {
-  return (
-    <MenuSheet label={t('talk.mode.label')} onClose={onClose} align="right">
-      <MenuRow isOn={mode === 'wait'} onClick={() => onPick('wait')} hint={t('talk.mode.waitHint')}>
-        {t('talk.mode.wait')}
-      </MenuRow>
-      <MenuRow isOn={mode === 'now'} onClick={() => onPick('now')} hint={t('talk.mode.nowHint')}>
-        {t('talk.mode.now')}
-      </MenuRow>
     </MenuSheet>
   )
 }
