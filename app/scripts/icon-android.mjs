@@ -1,4 +1,6 @@
 // 안드로이드 런처 아이콘: 새 앱 아이콘 원본(도트 빌딩 + 아래 남색 띠 'AI OFFICE')으로 mipmap-* 를 만든다.
+// 유리막 앞면 반사(A3, 12-11): 대표가 고른 liquid-glass/A3-front-strong.png와 같은 식으로 옅은 유리 덧칠 + 왼쪽 위 빛·대각선 줄을 씌운다.
+//   맥 시안의 여백·그림자·테두리 빛(rim·윗줄)은 런처가 잘라내므로 빼고, 여백 없는 정사각 원본에 앞면 반사만 씌운다 (glass 함수).
 // 원본은 정사각 그림 전체가 장면이라 그대로 원으로 자르면 글자 양 끝이 잘린다. 그래서
 //   배경 = 장면 + 빈 남색 띠 (가운데 72dp가 원본 한 장, 바깥 여백은 같은 그림을 크게 깔고 띠는 남색으로 이음)
 //   전경 = 띠에서 떼어 낸 글자만, 가운데 66dp 원(안전 영역) 안으로 줄여서
@@ -61,6 +63,29 @@ function splitText(src) {
   return [plain, text]
 }
 
+/** 유리막 앞면 반사(A3) — liquid-glass/make_previews.py(A 덧칠)·make_front_previews.py(반사, 세기 0.38)와 같은 식.
+ *  좌표는 맥 1024 캔버스(몸통 100~923, 824px)로 바꿔 계산한다. 픽셀별 screen이라 글자·배경에 따로 씌워 합쳐도 같다. 알파는 그대로 */
+function glass(rgba) {
+  const out = Buffer.from(rgba)
+  const TINT = [224, 245, 255]
+  for (let y = 0; y < S; y++)
+    for (let x = 0; x < S; x++) {
+      const i = at({ w: S }, x, y)
+      if (!out[i + 3]) continue
+      const X = 100 + ((x + 0.5) * 824) / S, Y = 100 + ((y + 0.5) * 824) / S
+      const clip = (v) => Math.max(0, Math.min(1, v))
+      const glow = clip(1 - (X + Y - 150) / 900) ** 1.8
+      const streak = Math.exp(-(((X + Y - 640) / 70) ** 2)) * clip(1 - (X - Y) ** 2 / 700 ** 2)
+      const fade = clip(1 - (Y - 500) / 450)
+      const s = clip(0.38 * (0.55 * glow + streak) * fade)
+      for (let c = 0; c < 3; c++) {
+        const v = out[i + c] * (1 - 0.035) + TINT[c] * 0.035
+        out[i + c] = Math.round(255 - (255 - v) * (1 - s))
+      }
+    }
+  return out
+}
+
 /** dst(N×N)에 src(n×n)를 (ox, oy)에 덮어 그린다 (알파 합성) */
 function over(dst, dn, src, sn, ox = 0, oy = 0) {
   for (let y = 0; y < sn; y++)
@@ -83,7 +108,10 @@ function background(plain) {
   const bg = resizeBox(plain, S, N)
   const off = (N - VIEW) / 2
   const bandY = Math.floor(off + BAND_TOP * ART)
-  for (let y = bandY; y < N; y++) for (let x = 0; x < N; x++) bg.set([...NAVY, 255], (y * N + x) * 4)
+  // 띠 이음 색 = 유리 씌운 원본 띠 맨 아래 줄 색 (반사는 아래로 갈수록 0, 옅은 덧칠만 남음)
+  const edge = at({ w: S }, S >> 1, S - 1)
+  const navy = [plain[edge], plain[edge + 1], plain[edge + 2]]
+  for (let y = bandY; y < N; y++) for (let x = 0; x < N; x++) bg.set([...navy, 255], (y * N + x) * 4)
   // 가운데 72dp = 원본 한 장
   return over(bg, N, resizeBox(plain, S, VIEW), VIEW, off, off)
 }
@@ -167,7 +195,7 @@ function farthestDp(img, n, k) {
 }
 
 const ADAPTIVE_XML = `<?xml version="1.0" encoding="utf-8"?>
-<!-- 새 앱 아이콘(도트 빌딩 + 'AI OFFICE' 띠). 배경 = 장면과 남색 띠, 전경 = 글자(가운데 66dp 원 안), 단색 = 빌딩 윤곽 + 글자. app/scripts/icon-android.mjs로 생성 -->
+<!-- 새 앱 아이콘(도트 빌딩 + 'AI OFFICE' 띠)에 유리막 앞면 반사(A3, 12-11)를 씌운 판. 배경 = 장면과 남색 띠, 전경 = 글자(가운데 66dp 원 안), 단색 = 빌딩 윤곽 + 글자. app/scripts/icon-android.mjs로 생성 -->
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
     <background android:drawable="@mipmap/ic_launcher_background" />
     <foreground android:drawable="@mipmap/ic_launcher_foreground" />
@@ -177,10 +205,11 @@ const ADAPTIVE_XML = `<?xml version="1.0" encoding="utf-8"?>
 
 export function run() {
   const src = loadSource()
+  // 글자 떼어 내기는 원본 남색과 정확히 비교해야 해서 유리 씌우기 전에
   const [plain, text] = splitText(src)
-  const bg = background(plain)
-  const fg = foreground(text)
-  const mono = monochrome(fg)
+  const bg = background(glass(plain))
+  const fg = foreground(glass(text))
+  const mono = monochrome(foreground(text)) // 단색은 모양만 — 유리 전 글자로 (흰 글자 판정이 덧칠에 흔들리지 않게)
   const errs = []
   for (const [name, img] of [['전경', fg], ['단색', mono]]) {
     const far = farthestDp(img, N, DP)
