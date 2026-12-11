@@ -21,8 +21,8 @@ export const SSE_LIMITS = {
   /** snapshot·remoteStatus는 첫 값을 바로 보낸 뒤 이 간격으로 묶어 마지막 값만 보낸다 */
   coalesceMs: 500,
   perToken: 2,
-  /** 휴대폰 1~2 + 피어 슬롯(8개까지: 일반 짝은 슬롯당 1개, '화면 보기' 열쇠는 휴대폰처럼 2개)을 합쳐. 열쇠 하나가 다른 열쇠 자리를 밀어내지 않게 모두 열 수 있는 수 */
-  total: 18,
+  /** 휴대폰 8대(각 2개까지) + 피어 슬롯(8개까지: 일반 짝은 슬롯당 1개, '화면 보기' 열쇠는 휴대폰처럼 2개)을 합쳐. 열쇠 하나가 다른 열쇠 자리를 밀어내지 않게 모두 열 수 있는 수 */
+  total: 26,
   /** 쓰기 대기가 이만큼 쌓인 채로 slowMs가 지나면 끊는다 */
   slowBytes: 1024 * 1024,
   slowMs: 10_000,
@@ -129,6 +129,11 @@ export class EventHub {
   /** 이 슬롯의 연결을 닫는다 (해제) */
   closeSlot(slotId: string, reason: ByeReason) {
     for (const c of [...this.clients]) if (c.slot === slotId) this.close(c, reason)
+  }
+
+  /** 이 토큰의 연결을 닫는다 (휴대폰 한 대 끊기 — 다른 휴대폰·PC 연결은 그대로) */
+  closeToken(tokenHash: string, reason: ByeReason) {
+    for (const c of [...this.clients]) if (c.tokenHash === tokenHash) this.close(c, reason)
   }
 
   /** Last-Event-ID 뒤로 놓친 log·chat·focus (모두 보관 범위 안이면 그 목록, 아니면 null = 앱이 다시 읽어야 함) */

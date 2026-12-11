@@ -263,7 +263,7 @@ test('승인은 그 요청자에게만: 기기 토큰으로 바꾸기 전에는 
   assert.equal(after.ok ? 'ok' : after.code, 'approval_denied', '첫 연결 뒤라도 기기 토큰 전에는 같은 QR을 가진 다른 주소를 들이지 않는다')
   const device = g.claimPhoneToken(token, IP, NOW + 50)!
   assert.ok(device)
-  assert.deepEqual(g.check(device, IP2, NOW + 60), { ok: true, slot: 'phone' }, '와이파이→LTE처럼 주소가 바뀌어도 끊기지 않는다')
+  assert.equal(g.check(device, IP2, NOW + 60).ok, true, '와이파이→LTE처럼 주소가 바뀌어도 끊기지 않는다')
 })
 
 test('기기 토큰 받기: 승인받은 주소에서만 · QR 토큰은 그 자리에서 폐기 · 기기 토큰은 다시 못 바꾼다', () => {
@@ -276,12 +276,12 @@ test('기기 토큰 받기: 승인받은 주소에서만 · QR 토큰은 그 자
   assert.equal(g.claimPhoneToken('wrong', IP, NOW + 20), null)
   const device = g.claimPhoneToken(token, IP, NOW + 30)!
   assert.ok(device && device !== token)
-  assert.equal(g.current.tokenHash, hashToken(device))
-  assert.equal(g.current.isDeviceToken, true)
+  assert.equal(g.current.tokenHash, null, '대표 열쇠 자리는 비어 새 휴대폰이 또 붙을 수 있다')
+  assert.deepEqual(g.current.phones!.map((p) => p.tokenHash), [hashToken(device)])
   assert.deepEqual(events.filter((e) => e.type === 'claimed').map((e) => e.type), ['claimed'])
   const old = g.check(token, IP2, NOW + 40)
   assert.equal(old.ok ? 'ok' : old.code, 'token_revoked', 'QR 토큰은 일회용 (다른 주소는 다시 받기도 안 된다)')
-  assert.deepEqual(g.check(device, IP2, NOW + 50), { ok: true, slot: 'phone' })
+  assert.equal(g.check(device, IP2, NOW + 50).ok, true)
   assert.equal(g.claimPhoneToken(device, IP, NOW + 60), null, '기기 토큰은 다시 바꿔 받지 못한다')
   assert.equal(g.isTokenUsed, true)
 })
@@ -295,7 +295,7 @@ test('기기 토큰 다시 받기: 응답이 끊겨도 2분 안·같은 주소·
   const retry = g.check(token, IP, NOW + 30)
   assert.deepEqual(retry, { ok: true, slot: 'phone', isClaimRetry: true }, '같은 주소의 QR 토큰은 다시 받기로만 통과')
   assert.equal(g.claimPhoneToken(token, IP, NOW + 30), device, '같은 기기 토큰을 다시 준다 (새로 만들지 않는다)')
-  assert.equal(g.current.tokenHash, hashToken(device))
+  assert.equal(g.current.phones!.length, 1, '슬롯도 하나뿐')
   assert.equal(g.claimPhoneToken(token, IP2, NOW + 40), null, '다른 주소는 못 받는다')
   const stranger = g.check(token, IP2, NOW + 40)
   assert.equal(stranger.ok ? 'ok' : stranger.code, 'token_revoked')
@@ -303,7 +303,7 @@ test('기기 토큰 다시 받기: 응답이 끊겨도 2분 안·같은 주소·
   assert.equal(g.claimPhoneToken(token, IP, NOW + 20 + CLAIM_RETRY_MS), null, '2분이 지나면 못 받는다')
   const late = g.check(token, IP, NOW + 20 + CLAIM_RETRY_MS)
   assert.equal(late.ok ? 'ok' : late.code, 'token_revoked')
-  assert.deepEqual(g.check(device, IP, NOW + 20 + CLAIM_RETRY_MS + 1), { ok: true, slot: 'phone' })
+  assert.equal(g.check(device, IP, NOW + 20 + CLAIM_RETRY_MS + 1).ok, true)
 })
 
 test('기기 토큰이 처음 쓰이면 QR 토큰은 완전히 폐기 — 2분 안·같은 주소라도 다시 받기 안 됨', () => {
@@ -311,7 +311,7 @@ test('기기 토큰이 처음 쓰이면 QR 토큰은 완전히 폐기 — 2분 �
   g.check(token, IP, NOW)
   g.decidePhone(g.phoneRequest!.id, true, NOW + 10)
   const device = g.claimPhoneToken(token, IP, NOW + 20)!
-  assert.deepEqual(g.check(device, IP, NOW + 30), { ok: true, slot: 'phone' })
+  assert.equal(g.check(device, IP, NOW + 30).ok, true)
   assert.equal(g.claimPhoneToken(token, IP, NOW + 40), null)
   const old = g.check(token, IP, NOW + 40)
   assert.equal(old.ok ? 'ok' : old.code, 'token_revoked')
@@ -323,7 +323,7 @@ test('예전에 승인된 토큰(업그레이드 전 연결된 폰)도 기기 �
   assert.deepEqual(g.check(t, IP2, NOW), { ok: true, slot: 'phone' })
   const device = g.claimPhoneToken(t, IP, NOW + 1)!
   assert.ok(device)
-  assert.deepEqual(g.check(device, IP, NOW + 2), { ok: true, slot: 'phone' })
+  assert.equal(g.check(device, IP, NOW + 2).ok, true)
 })
 
 test('반려되면 새 QR을 바로 만들고, 그 휴대폰이 다시 물으면 token_revoked 대신 approval_denied', { timeout: 20_000 }, async () => {
@@ -389,8 +389,8 @@ test('/v2/call claimDeviceToken: 승인받은 휴대폰이 새 토큰을 받으�
     assert.equal(claimed.status, 200)
     const device: string = claimed.body.result.token
     assert.ok(device && device !== qrToken)
-    assert.equal(config().tokenHash, hashToken(device), '새 해시를 저장 — 앱을 다시 켜도 그대로')
-    assert.equal(config().isDeviceToken, true)
+    assert.deepEqual(config().phones!.map((p) => p.tokenHash), [hashToken(device)], '휴대폰 슬롯으로 저장 — 앱을 다시 켜도 그대로')
+    assert.equal(config().tokenHash, null)
     assert.equal(config().isTokenUsed, true)
     assert.equal(svc.status().isQrReady, false, 'QR을 거둔다')
     const old = await httpsGet(port, '/v1/status', qrToken)
@@ -451,12 +451,12 @@ async function claimedConfig() {
 
 test('기기 토큰을 받은 뒤 앱을 다시 켜면(저장된 설정으로 다시 만들기) 기기 토큰을 또 바꿔 받지 못한다', { timeout: 20_000 }, async () => {
   const { saved, device } = await claimedConfig()
-  assert.equal(saved.isDeviceToken, true, '기기 토큰으로 바뀐 사실이 저장된다')
+  assert.equal(saved.phones!.length, 1, '기기 토큰을 받은 휴대폰이 슬롯으로 저장된다')
   const port = await freePort()
   const { svc, guard } = makeService(port, v2Deps, { ...saved, port })
   try {
-    assert.equal(guard().current.isDeviceToken, true, '다시 켠 guard도 기기 토큰인 줄 안다')
-    assert.deepEqual(guard().check(device, IP, Date.now()), { ok: true, slot: 'phone' }, '기기 토큰은 그대로 통과')
+    assert.equal(guard().current.phones!.length, 1, '다시 켠 guard도 그 휴대폰을 안다')
+    assert.equal(guard().check(device, IP, Date.now()).ok, true, '기기 토큰은 그대로 통과')
     assert.equal(guard().claimPhoneToken(device, IP, Date.now()), null, '다시 켠 뒤에도 기기 토큰은 다시 바꿔 받지 못한다')
     await svc.enable(port)
     const twice = await httpsPost(port, '/v2/call', device, { method: 'claimDeviceToken', args: [] })
@@ -473,8 +473,8 @@ test('기기 토큰을 받은 뒤 새 QR을 다시 만들면 isDeviceToken이 �
   let reopenedSaved!: RemoteConfig
   try {
     await first.svc.regenerate()
-    assert.ok(!first.config().isDeviceToken, '새 QR을 내면 저장된 isDeviceToken이 지워진다')
-    assert.ok(!first.guard().current.isDeviceToken)
+    assert.equal(first.config().phones!.length, 1, '새 QR을 내도 연결된 휴대폰은 그대로 남는다')
+    assert.ok(first.config().tokenHash, '새 QR 열쇠가 생긴다')
     reopenedSaved = first.config()
   } finally {
     await first.svc.shutdown(10)
@@ -482,7 +482,7 @@ test('기기 토큰을 받은 뒤 새 QR을 다시 만들면 isDeviceToken이 �
   // 새 QR을 낸 뒤 다시 켜도 기기 토큰으로 잘못 알지 않는다
   const { svc, token, guard } = makeService(port, v2Deps, reopenedSaved)
   try {
-    assert.ok(!guard().current.isDeviceToken)
+    assert.equal(guard().current.phones!.length, 1)
     await svc.regenerate()
     const qrToken = token()
     const pending = guard().check(qrToken, IP, Date.now())
@@ -490,8 +490,61 @@ test('기기 토큰을 받은 뒤 새 QR을 다시 만들면 isDeviceToken이 �
     assert.equal(svc.decideDevice(svc.status().deviceRequest!.id, true), true)
     const device = guard().claimPhoneToken(qrToken, IP, Date.now())
     assert.ok(device && device !== qrToken, '새 QR 토큰은 다시 기기 토큰으로 바꿔 받는다')
-    assert.equal(guard().current.isDeviceToken, true)
+    assert.equal(guard().current.phones!.length, 2, '두 번째 휴대폰이 붙어도 첫 휴대폰은 그대로 (총 2대)')
   } finally {
     await svc.shutdown(10)
   }
+})
+
+// ── 휴대폰 여러 대 동시 연결 (12-11 대표 지시 2번) ─────────
+
+test('휴대폰 두 대가 동시에 붙고, 한 대만 끊어도 다른 한 대는 그대로 — 새 QR도 붙은 휴대폰을 끊지 않는다', { timeout: 20_000 }, async () => {
+  const port = await freePort()
+  const { svc, token } = makeService(port, v2Deps)
+  try {
+    await svc.enable(port)
+    const pair = async (qr: string) => {
+      const hello = await httpsPost(port, '/v2/call', qr, { method: 'hello', args: [{ capabilities: ['device-token'] }] })
+      assert.equal(hello.body.error, 'approval_pending', JSON.stringify(hello.body))
+      assert.equal(svc.decideDevice(svc.status().deviceRequest!.id, true), true)
+      const claimed = await httpsPost(port, '/v2/call', qr, { method: 'claimDeviceToken', args: [] })
+      return claimed.body.result.token as string
+    }
+    const a = await pair(token())
+    assert.equal(svc.status().phones.length, 1)
+    assert.equal(svc.status().isQrReady, false, '붙은 뒤에는 QR을 거둔다')
+    await svc.regenerate()
+    assert.equal((await httpsGet(port, '/v1/status', a)).status, 200, '새 QR을 만들어도 첫 휴대폰은 끊기지 않는다')
+    const b = await pair(token())
+    assert.equal(svc.status().phones.length, 2)
+    assert.equal((await httpsGet(port, '/v1/status', a)).status, 200)
+    assert.equal((await httpsGet(port, '/v1/status', b)).status, 200, '두 대가 동시에 통과')
+    const [first, second] = svc.status().phones
+    assert.notEqual(first.id, second.id)
+    svc.revokePhoneSlot(first.id)
+    assert.equal((await httpsGet(port, '/v1/status', a)).body.error, 'token_revoked', '끊은 휴대폰만 거절')
+    assert.equal((await httpsGet(port, '/v1/status', b)).status, 200, '다른 휴대폰은 그대로')
+    assert.equal(svc.status().phones.length, 1)
+    assert.equal(svc.revokePhoneSlot('없는id').phones.length, 1, '없는 id는 아무 일도 없다')
+  } finally {
+    await svc.shutdown(10)
+  }
+})
+
+test('예전 저장값(대표 자리의 기기 토큰 1대)은 휴대폰 슬롯으로 옮겨져 그대로 붙는다', () => {
+  const device = newToken()
+  const g = new AuthGuard({ tokenHash: hashToken(device), revoked: [], isDeviceToken: true }, () => {}, { isApproved: true })
+  assert.equal(g.current.tokenHash, null)
+  assert.equal(g.current.isDeviceToken, undefined)
+  assert.equal(g.current.phones!.length, 1)
+  assert.equal(g.check(device, IP, NOW).ok, true)
+})
+
+test('휴대폰은 8대까지 — 가득 차면 새 휴대폰은 기기 토큰을 못 받는다', () => {
+  const full = Array.from({ length: 8 }, (_, i) => ({ id: `p${i}`, label: '', tokenHash: hashToken(newToken()), createdAt: 0, lastSeenAt: null }))
+  const g = new AuthGuard({ tokenHash: null, revoked: [], phones: full }, () => {}, { isApproved: false })
+  const { token } = g.rotate(NOW)
+  g.check(token, IP, NOW)
+  g.decidePhone(g.phoneRequest!.id, true, NOW + 10)
+  assert.equal(g.claimPhoneToken(token, IP, NOW + 20), null)
 })

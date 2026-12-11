@@ -214,6 +214,7 @@ export const SECRETARY_TOOLS: Record<OfficeMethod, ToolSpec> = {
   quickChatStats: exclude,
   remoteQr: exclude,
   regenerateRemoteQr: exclude,
+  revokeRemotePhone: exclude,
   setRemoteEnabled: exclude,
   setRemoteHost: exclude,
   setRemoteLanOnly: exclude,

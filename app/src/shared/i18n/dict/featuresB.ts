@@ -306,10 +306,10 @@ export default {
   },
   'remote.guide.skip': { ko: '건너뛰기', en: 'Skip', ja: 'スキップ', zh: '跳过' },
   'remote.confirm.regenerateQr': {
-    ko: '이 휴대폰 연결이 바로 끊겨요.\n새 QR을 만들면 지금 연결된 휴대폰이 모두 끊겨요. 다시 쓰려면 PC 화면의 새 QR을 찍어야 해요.',
-    en: 'This phone will be disconnected right away.\nCreating a new QR code disconnects every connected phone. To use it again, scan the new QR code on the PC screen.',
-    ja: 'このスマホの接続がすぐに切れます。\n新しいQRを作ると、接続中のスマホがすべて切断されます。再び使うにはPC画面の新しいQRを読み取ってください。',
-    zh: '此手机的连接会立即断开。\n生成新二维码后，所有已连接的手机都会断开。要继续使用，请扫描电脑屏幕上的新二维码。',
+    ko: '새 QR을 만들면 아직 쓰지 않은 예전 QR만 못 쓰게 돼요. 이미 연결된 휴대폰은 그대로예요.',
+    en: 'Creating a new QR code only invalidates the old, unused QR code.',
+    ja: '新しいQRを作ると、まだ接続していない古いQRは使えなくなります。',
+    zh: '生成新二维码只会让尚未使用的旧二维码失效。',
   },
   'remote.confirm.setEnabled': {
     ko: '이 휴대폰 연결이 바로 끊겨요.\n연결을 끄거나 설정을 바꾸면 이 휴대폰도 바로 끊기고, 다시 켜려면 PC 앞에서 켜야 해요.',

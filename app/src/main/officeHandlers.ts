@@ -68,6 +68,7 @@ export function createOfficeHandlers(office: Office, remoteApi: () => RemoteServ
     remoteStatus: () => remoteApi().status(),
     setRemoteEnabled: (isEnabled: boolean, port?: number) => (isEnabled ? remoteApi().enable(port) : remoteApi().disable()),
     regenerateRemoteQr: () => remoteApi().regenerate(),
+    revokeRemotePhone: (phoneId: string) => remoteApi().revokePhoneSlot(phoneId),
     remoteQr: () => remoteApi().qr(),
     setRemoteHost: (host: string) => remoteApi().setHost(host),
     setRemoteLanOnly: (isLanOnly: boolean) => remoteApi().setLanOnly(isLanOnly),

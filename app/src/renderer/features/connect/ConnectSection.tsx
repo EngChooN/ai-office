@@ -8,7 +8,7 @@ import { showToast } from '@/lib/toast'
 import { t } from '@shared/i18n'
 import { ipcErrorText } from '@shared/ipcError'
 import type { RemoteStatus } from '@shared/types'
-import { devicesOf, isConnectFailShown, seenAgo, type ConnectDevice } from '@shared/connectModel'
+import { devicesOf, isConnectFailShown, phoneName, seenAgo, type ConnectDevice } from '@shared/connectModel'
 import { RecentAccess, RemoteGuide, timeText, upnpText } from '../RemoteSection'
 import { FriendlyError } from '../ErrorDetail'
 import { canAddWorkspace, canOpenWindow, cleanWorkspaceName, nextFreeColor, WORKSPACE_MAX, type WorkspaceView } from '@shared/workspace'
@@ -77,7 +77,7 @@ export function ConnectCards({ part, outsideRows }: { part: 'simple' | 'all'; ou
   }
 
   const devices = devicesOf({ status, slots: data.slots, peers: data.peers, workspaces: data.workspaces, now: data.now })
-  const phone = devices.find((d) => d.kind === 'phone')
+  const phones = devices.filter((d): d is Extract<ConnectDevice, { kind: 'phone' }> => d.kind === 'phone')
   const pcs = devices.filter((d) => d.kind !== 'phone')
   const openGuide = (step: number) => {
     setGuideStep(step)
@@ -94,9 +94,9 @@ export function ConnectCards({ part, outsideRows }: { part: 'simple' | 'all'; ou
     const ok = await askConfirm({ title: t('v3set.link.offConfirm.title'), desc: t('connect.offConfirm'), confirmLabel: t('connect.off'), isDanger: true })
     if (ok) await markSaved('remoteEnabled', async () => setStatus(await window.office.setRemoteEnabled(false)))
   }
-  const handleDropPhone = async () => {
+  const handleDropPhone = async (d: Extract<ConnectDevice, { kind: 'phone' }>, name: string) => {
     const ok = await askConfirm({
-      title: t('v3set.link.phoneOff.title'),
+      title: phones.length > 1 ? t('v3set.link.phoneOff.name', { name }) : t('v3set.link.phoneOff.title'),
       desc: t('v3set.link.phoneOff.desc'),
       body: (
         <>
@@ -107,7 +107,9 @@ export function ConnectCards({ part, outsideRows }: { part: 'simple' | 'all'; ou
       confirmLabel: t('connect.unpair'),
       isDanger: true,
     })
-    if (ok) setStatus(await window.office.regenerateRemoteQr())
+    if (!ok) return
+    // 슬롯이 없는 옛 휴대폰('phone')은 예전처럼 새 QR로 끊는다
+    setStatus(d.id === 'phone' ? await window.office.regenerateRemoteQr() : await window.office.revokeRemotePhone(d.id))
   }
 
   const phoneSwitch = (
@@ -120,21 +122,26 @@ export function ConnectCards({ part, outsideRows }: { part: 'simple' | 'all'; ou
       checked={status.isEnabled}
       disabled={actions.isBusy}
       onChange={(v) => void handleSwitch(v)}
-      extra={phone ? <span className="text-muted-foreground phone:text-base text-sm">{t('v3set.e.phoneOne')}</span> : undefined}
+      extra={phones.length ? <span className="text-muted-foreground phone:text-base text-sm">{phones.length === 1 ? t('v3set.e.phoneOne') : t('v3set.e.phoneMany', { n: phones.length })}</span> : undefined}
       // '간단히'는 한 줄로 — 켜는 중일 때만 아래 글 (안전 안내는 '모두 보기'에서)
       after={actions.isBusy ? <Hint className="flex items-center gap-1.5"><Loader2Icon className="size-3.5 animate-spin motion-reduce:animate-none" />{t('v3set.link.turningOn')}</Hint> : part === 'simple' ? undefined : status.isEnabled ? <Hint>{t('connect.on.hint')}</Hint> : <Hint>{t('connect.safety')}</Hint>}
     />
   )
 
   const phoneFold = (
-    <FoldRow id="settings-phones" icon={PHONE_ICON} label={t('v3set.e.phones')} desc={t('v3set.e.phonesDesc')} value={phone ? t('v3set.e.count', { n: 1 }) : t('v3set.e.none')}>
-      {phone ? (
+    <FoldRow id="settings-phones" icon={PHONE_ICON} label={t('v3set.e.phones')} desc={t('v3set.e.phonesDesc')} value={phones.length ? t('v3set.e.count', { n: phones.length }) : t('v3set.e.none')}>
+      {phones.length ? (
         <>
-          <SetRow label={<span className="inline-flex items-center gap-1.5"><SmartphoneIcon aria-hidden className="size-4 shrink-0" />{t('connect.device.phone')}</span>} desc={<SeenText isOnline={phone.isOnline} at={phone.seenAt} now={data.now} />}>
-            <Button size="sm" variant="ghost" className="text-(--err)" onClick={() => void handleDropPhone()}>
-              {t('connect.unpair')}
-            </Button>
-          </SetRow>
+          {phones.map((phone, i) => {
+            const name = phoneName(phone.label, i, t('connect.device.phone'))
+            return (
+              <SetRow key={phone.id} label={<span className="inline-flex items-center gap-1.5"><SmartphoneIcon aria-hidden className="size-4 shrink-0" />{name}</span>} desc={<SeenText isOnline={phone.isOnline} at={phone.seenAt} now={data.now} />}>
+                <Button size="sm" variant="ghost" className="text-(--err)" onClick={() => void handleDropPhone(phone, name)}>
+                  {t('connect.unpair')}
+                </Button>
+              </SetRow>
+            )
+          })}
           <SetFoot>
             <Button size="sm" variant="outline" onClick={() => openWizard('phone')}>
               {t('v3set.link.addPhone')}

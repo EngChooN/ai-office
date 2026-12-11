@@ -117,7 +117,7 @@ export function preflight(req: Pick<RemoteRequest, 'url' | 'authorization' | 'ip
   if (auth.isClaimRetry && path !== '/v2/call') return fail('token_revoked')
   // 피어 토큰은 휴대폰 토큰보다 좁다: v1·v2 대부분의 경로는 막고 /v2/events·/v2/peer/*·/v2/call(결재 메서드만, 아래에서 다시 거른다)만 지나간다 (설계서 8-1)
   if (auth.slot !== 'phone' && !isPeerPathAllowed(path)) return { status: 403, headers: {}, body: { protocolVersion: version ? Number(version[1]) : 1, error: 'scope_denied', message: '이 연결로는 할 수 없는 일이에요' } }
-  const retryAfterSec = guard.rateLimit(now, auth.slot)
+  const retryAfterSec = guard.rateLimit(now, auth.slot, auth.phoneId)
   if (retryAfterSec !== null) return fail('rate_limited', { retryAfterSec })
   if (!ctx.isReady) return fail('office_unavailable', { retryAfterSec: RETRY_SEC_WHEN_UNAVAILABLE })
   return null

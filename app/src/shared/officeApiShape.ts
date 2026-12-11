@@ -195,6 +195,7 @@ export const OFFICE_METHODS = [
   'remoteStatus',
   'setRemoteEnabled',
   'regenerateRemoteQr',
+  'revokeRemotePhone',
   'remoteQr',
   'setRemoteHost',
   'setRemoteLanOnly',

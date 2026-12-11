@@ -106,7 +106,7 @@ test('어댑터: confirm_required면 확인창을 한 번 띄우고 동의하면
   const { office } = createRemoteOffice(yes.bridge, y.h)
   assert.deepEqual(await office.regenerateRemoteQr(), { isEnabled: true })
   assert.equal(y.confirms.length, 1)
-  assert.match(y.confirms[0], /이 휴대폰 연결이 바로 끊겨요/)
+  assert.match(y.confirms[0], /새 QR을 만들면/)
   assert.deepEqual(
     yes.sent.map((s) => (s as { confirm?: boolean }).confirm ?? false),
     [false, true],

@@ -74,6 +74,18 @@ export interface PeerSlot {
 /** 피어 슬롯 최대 수 */
 export const PEER_SLOTS_MAX = 8
 
+/** 승인받아 기기 토큰으로 바꿔 받은 휴대폰 한 대 — 대수만큼 있고 각각 끊을 수 있다. 해시만 저장한다 */
+export interface PhoneSlot {
+  id: string
+  label: string
+  tokenHash: string
+  createdAt: number
+  lastSeenAt: number | null
+}
+
+/** 휴대폰 슬롯 최대 수 */
+export const PHONE_SLOTS_MAX = 8
+
 export interface AuthState {
   /** 지금 쓰는 토큰의 해시 (원격을 처음 켜기 전에는 null) */
   tokenHash: string | null
@@ -81,8 +93,17 @@ export interface AuthState {
   revoked: string[]
   /** 피어 슬롯 (없으면 빈 목록 — 예전 저장값은 그대로 읽는다) */
   peers?: PeerSlot[]
+  /** 승인받은 휴대폰들 (없으면 빈 목록). tokenHash는 아직 짝짓기를 기다리는 새 QR의 열쇠 한 개뿐 — 연결된 휴대폰은 여기 따로 */
+  phones?: PhoneSlot[]
   /** 지금 휴대폰 토큰이 승인 뒤 바꿔 받은 기기 토큰인지 (QR·연결 코드에 실린 토큰이 아님 — 다시 바꿔 받을 수 없다). 예전 저장값은 없음 = QR 토큰 */
   isDeviceToken?: boolean
+}
+
+function migrateDevicePhone(state: AuthState): AuthState {
+  const { isDeviceToken: _legacy, ...rest } = state
+  const phones = state.phones ?? []
+  if (phones.length >= PHONE_SLOTS_MAX) return { ...rest, tokenHash: null, revoked: [state.tokenHash!, ...state.revoked].slice(0, REVOKED_KEEP), phones }
+  return { ...rest, tokenHash: null, phones: [...phones, { id: crypto.randomBytes(6).toString('base64url'), label: '', tokenHash: state.tokenHash!, createdAt: 0, lastSeenAt: null }] }
 }
 
 /** 인증을 통과한 토큰 칸: 'phone' 또는 'peer:<슬롯 id>' */
@@ -92,7 +113,7 @@ export type AuthSlot = 'phone' | `peer:${string}`
 export type PhoneGateCode = 'approval_pending' | 'approval_denied' | 'approval_timeout' | 'qr_expired'
 
 export type AuthResult =
-  | { ok: true; slot: AuthSlot; isClaimRetry?: boolean }
+  | { ok: true; slot: AuthSlot; isClaimRetry?: boolean; phoneId?: string }
   | { ok: false; code: 'unauthorized' | 'token_revoked' }
   | { ok: false; code: 'auth_locked'; retryAt: number }
   | { ok: false; code: PhoneGateCode; expiresAt?: number }
@@ -173,11 +194,14 @@ export class AuthGuard {
    * 방금 기기 토큰으로 바꿔 준 QR 토큰: 응답이 끊겼을 때 같은 주소가 until 전에 claimDeviceToken을 다시 부르면 같은 기기 토큰을 다시 준다.
    * 기기 토큰이 처음 쓰이거나 시간이 지나면 지운다 — 그 뒤 QR 토큰은 완전히 폐기 (메모리만 — 앱을 다시 켜면 없음)
    */
+  /** 방금 기기 토큰으로 바꿔 받은 휴대폰 슬롯 id (서비스가 이름을 붙이려고 읽는다) */
+  claimedPhoneId: string | null = null
   private claim: { qrHash: string; device: string; ip: string; until: number } | null = null
 
   // (테스트가 타입만 지우고 돌리므로 생성자 매개변수 속성은 쓰지 않는다)
   constructor(state: AuthState, onLock: LockListener = () => {}, phoneGate: PhoneGateOptions | null = null) {
-    this.state = state
+    // 예전 저장값: 기기 토큰으로 바꿔 받은 휴대폰 1대가 대표 토큰 자리에 있었다 — 휴대폰 슬롯으로 옮기고 대표 자리는 비운다
+    this.state = state.isDeviceToken && state.tokenHash ? migrateDevicePhone(state) : state
     this.onLock = onLock
     this.gateOpts = phoneGate
     this.gate = { approved: phoneGate?.isApproved ?? true, approvedIp: null, closed: null, pending: null, issuedAt: null, isExpiredNotified: false }
@@ -311,6 +335,14 @@ export class AuthGuard {
       this.phoneSeen = now
       return { ok: true, slot: 'phone' }
     }
+    const phone = (this.state.phones ?? []).find((p) => sameHash(hash, p.tokenHash))
+    if (phone) {
+      // 기기 토큰이 처음 쓰였다 = 휴대폰이 받아 저장했다 → QR 토큰으로 다시 받기를 닫는다
+      if (this.claim && sameHash(hash, hashToken(this.claim.device))) this.claim = null
+      phone.lastSeenAt = now
+      this.phoneSeen = now
+      return { ok: true, slot: 'phone', phoneId: phone.id }
+    }
     const peer = (this.state.peers ?? []).find((p) => sameHash(hash, p.tokenHash))
     if (peer) {
       peer.lastSeenAt = now
@@ -384,7 +416,26 @@ export class AuthGuard {
 
   /** 이 토큰 해시가 휴대폰·피어 어느 칸이든 지금 쓸 수 있는지 (SSE가 15초마다 확인) */
   isValidHash(hash: string) {
-    return Boolean((this.state.tokenHash && sameHash(hash, this.state.tokenHash)) || (this.state.peers ?? []).some((p) => sameHash(hash, p.tokenHash)))
+    return Boolean((this.state.tokenHash && sameHash(hash, this.state.tokenHash)) || (this.state.phones ?? []).some((p) => sameHash(hash, p.tokenHash)) || (this.state.peers ?? []).some((p) => sameHash(hash, p.tokenHash)))
+  }
+
+  /** 이 열쇠로 붙은 휴대폰 슬롯 (대표 열쇠이거나 모르면 null) */
+  phoneSlotOf(hash: string) {
+    return (this.state.phones ?? []).find((p) => sameHash(hash, p.tokenHash)) ?? null
+  }
+
+  /** 휴대폰 슬롯을 지운다. 그 토큰은 이제 token_revoked로 답한다 */
+  removePhoneSlot(id: string): PhoneSlot | null {
+    const phones = this.state.phones ?? []
+    const slot = phones.find((p) => p.id === id)
+    if (!slot) return null
+    this.state = { ...this.state, phones: phones.filter((p) => p.id !== id), revoked: [slot.tokenHash, ...this.state.revoked].slice(0, REVOKED_KEEP) }
+    return slot
+  }
+
+  /** 휴대폰 이름 붙이기 (승인 창에서 알게 된 이름 등) */
+  labelPhoneSlot(id: string, label: string) {
+    this.state = { ...this.state, phones: (this.state.phones ?? []).map((p) => (p.id === id ? { ...p, label: label.slice(0, 60) } : p)) }
   }
 
   /** 해시가 가리키는 피어 슬롯 (휴대폰 토큰이거나 모르면 null) */
@@ -439,8 +490,8 @@ export class AuthGuard {
   }
 
   /** 인증된 요청의 속도 제한 (토큰 칸마다 분당 300회). 넘으면 다시 시도할 수 있을 때까지 남은 초 */
-  rateLimit(now: number, slot: AuthSlot = 'phone'): number | null {
-    const key = slot === 'phone' ? (this.state.tokenHash ?? '') : slot
+  rateLimit(now: number, slot: AuthSlot = 'phone', phoneId?: string): number | null {
+    const key = slot === 'phone' ? (phoneId ? `phone:${phoneId}` : (this.state.tokenHash ?? '')) : slot
     const list = [...(this.rates.get(key) ?? []).filter((t) => now - t < RATE_WINDOW_MS)]
     if (list.length >= RATE_MAX) return Math.max(1, Math.ceil((list[0] + RATE_WINDOW_MS - now) / 1000))
     list.push(now)
@@ -458,12 +509,15 @@ export class AuthGuard {
     // 응답이 끊겨 같은 휴대폰이 다시 물었으면 같은 기기 토큰을 다시 준다 (새로 만들지 않는다)
     if (this.isClaimRetry(hashToken(token), ip, now)) return this.claim!.device
     if (!this.state.tokenHash || !sameHash(hashToken(token), this.state.tokenHash)) return null
-    if (this.state.isDeviceToken || !this.gate.approved || (this.gate.approvedIp !== null && this.gate.approvedIp !== ip)) return null
+    const phones = this.state.phones ?? []
+    if (this.state.isDeviceToken || phones.length >= PHONE_SLOTS_MAX || !this.gate.approved || (this.gate.approvedIp !== null && this.gate.approvedIp !== ip)) return null
     const device = newToken()
     this.claim = { qrHash: this.state.tokenHash, device, ip, until: now + CLAIM_RETRY_MS }
-    this.state = { ...this.state, tokenHash: hashToken(device), isDeviceToken: true, revoked: [this.state.tokenHash, ...this.state.revoked].slice(0, REVOKED_KEEP) }
+    // 기기 토큰은 휴대폰 슬롯으로 — 대표 열쇠 자리는 비워 둬서 다른 휴대폰이 새 QR로 또 붙을 수 있다 (이미 붙은 휴대폰은 그대로)
+    const slot: PhoneSlot = { id: crypto.randomBytes(6).toString('base64url'), label: '', tokenHash: hashToken(device), createdAt: now, lastSeenAt: now }
+    this.state = { ...this.state, tokenHash: null, phones: [...phones, slot], revoked: [this.state.tokenHash, ...this.state.revoked].slice(0, REVOKED_KEEP) }
     this.gate = { ...this.gate, approvedIp: null }
-    this.rates.clear()
+    this.claimedPhoneId = slot.id
     this.isUsed = true
     this.phoneSeen = now
     this.gateOpts?.onEvent?.({ type: 'claimed', ip, at: now })
@@ -488,7 +542,7 @@ export class AuthGuard {
     // 새 토큰은 아직 승인 전 — now(발급 시각)부터 QR 유효 시간을 잰다. 기다리던 요청은 버린다
     this.gate = { approved: !this.gateOpts, approvedIp: null, closed: null, pending: null, issuedAt: now, isExpiredNotified: false }
     const revoked = this.state.tokenHash ? [this.state.tokenHash, ...this.state.revoked].slice(0, REVOKED_KEEP) : this.state.revoked
-    this.state = { tokenHash: hashToken(token), revoked, peers: this.state.peers ?? [] }
+    this.state = { tokenHash: hashToken(token), revoked, peers: this.state.peers ?? [], phones: this.state.phones ?? [] }
     if (!keepLimits) {
       this.ipFailures.clear()
       this.globalFailures = []
@@ -496,7 +550,8 @@ export class AuthGuard {
     }
     this.rates.clear()
     this.isUsed = false
-    this.phoneSeen = null
+    // 이미 붙은 휴대폰이 있으면 마지막 접속 시각은 그대로 (새 QR은 그 휴대폰들을 끊지 않는다)
+    if (!(this.state.phones ?? []).length) this.phoneSeen = null
     return { token, state: this.state }
   }
 }

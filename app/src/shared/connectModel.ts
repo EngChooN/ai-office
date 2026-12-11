@@ -14,23 +14,28 @@ export function readinessOf(status: Pick<RemoteStatus, 'mode' | 'tsState'>): { i
   return ts === 'running' ? { isReady: true, pc: 'ok' } : { isReady: false, pc: ts }
 }
 
-/** [+ 기기 추가 › 휴대폰]: 휴대폰 열쇠는 하나라, 이미 붙은 휴대폰이 있으면 새 QR(재발급)이 지금 휴대폰을 끊는다 */
-export const phoneAddAction = (status: Pick<RemoteStatus, 'isTokenUsed'>): 'show' | 'replace' => (status.isTokenUsed ? 'replace' : 'show')
+/** [+ 기기 추가 › 휴대폰]: 보여 줄 QR이 있으면 바로 보이고('show'), 없으면(앞 휴대폰이 QR을 썼음) 새 QR을 만든다('replace') — 휴대폰은 여러 대라 이미 붙은 휴대폰은 끊기지 않는다 */
+export const phoneAddAction = (status: Pick<RemoteStatus, 'isQrReady'>): 'show' | 'replace' => (status.isQrReady ? 'show' : 'replace')
+
+/** 휴대폰 한 줄의 이름: 이름이 없으면 '휴대폰 N' (N은 목록 순서, 1부터) */
+export const phoneName = (label: string, index: number, word: string) => label.trim() || `${word} ${index + 1}`
 
 export type ConnectDevice =
-  | { kind: 'phone'; id: 'phone'; seenAt: number | null; isOnline: boolean }
+  /** 연결된 휴대폰 한 대 — id는 휴대폰 슬롯 id (옛 방식으로 붙어 슬롯이 없는 휴대폰은 'phone') */
+  | { kind: 'phone'; id: string; label: string; seenAt: number | null; isOnline: boolean }
   /** 이 PC가 보는 PC — 짝(peer)과 PC 목록 항목(workspace: 이름·색)을 같은 PC면 한 줄로 합친다. 목록에만 있고 짝이 없으면 peer null(다시 연결 필요) */
   | { kind: 'pc'; id: string; name: string; isOnline: boolean; peer: PeerView | null; workspace: WorkspaceView | null }
   /** 이 PC를 보는 PC (이 PC가 열쇠를 내준 슬롯) */
   | { kind: 'to'; id: string; name: string; seenAt: number | null; isOnline: boolean }
 
-/** 연결된 기기 목록 — 휴대폰(열쇠가 쓰였으면 1대) + 이 PC가 보는 PC + 이 PC를 보는 PC */
-export function devicesOf({ status, slots, peers, workspaces, now }: { status: Pick<RemoteStatus, 'isTokenUsed' | 'phoneSeenAt'>; slots: PeerSlotView[]; peers: PeerView[]; workspaces: WorkspaceView[]; now: number }): ConnectDevice[] {
+/** 연결된 기기 목록 — 휴대폰(연결된 만큼 여러 대) + 이 PC가 보는 PC + 이 PC를 보는 PC */
+export function devicesOf({ status, slots, peers, workspaces, now }: { status: Pick<RemoteStatus, 'isTokenUsed' | 'phoneSeenAt' | 'phones'>; slots: PeerSlotView[]; peers: PeerView[]; workspaces: WorkspaceView[]; now: number }): ConnectDevice[] {
   const isRecent = (at: number | null) => at !== null && now - at < ONLINE_MS
   const byPeer = new Map(workspaces.map((w) => [w.peerId, w]))
   const peerIds = new Set(peers.map((p) => p.id))
   return [
-    ...(status.isTokenUsed ? [{ kind: 'phone', id: 'phone', seenAt: status.phoneSeenAt, isOnline: isRecent(status.phoneSeenAt) } as const] : []),
+    ...(status.phones ?? []).map((p) => ({ kind: 'phone', id: p.id, label: p.label, seenAt: p.lastSeenAt, isOnline: isRecent(p.lastSeenAt) }) as const),
+    ...((status.phones ?? []).length === 0 && status.isTokenUsed ? [{ kind: 'phone', id: 'phone', label: '', seenAt: status.phoneSeenAt, isOnline: isRecent(status.phoneSeenAt) } as const] : []),
     ...peers.map((p) => {
       const w = byPeer.get(p.id) ?? null
       return { kind: 'pc', id: p.id, name: w?.name ?? p.name, isOnline: p.state === 'online', peer: p, workspace: w } as const

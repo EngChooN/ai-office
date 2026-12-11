@@ -21,7 +21,7 @@ import type { TutorialInput, TutorialScenario, TutorialSnapshot } from './tutori
 import type { BoardCleanupPlan, DeleteTasksCond } from './boardCleanup'
 import type { CustomMcp, CustomMcpInput } from './customMcp'
 import type { PackResult } from './staffPack'
-import type { PairKind, PairWindowView, PeerSlotView, PeerView } from './peerProtocol'
+import type { PairKind, PairWindowView, PeerSlotView, PeerView, PhoneSlotView } from './peerProtocol'
 import { COMPANY_LEVELS, companyLevelOf } from './officeLevel.ts'
 import { DEFAULT_UI_MODE, DEFAULT_UI_SKIN, sanitizeUi, type UiMode, type UiSkin } from './uiTheme.ts'
 import { initialSeenHints } from './firstHints.ts'
@@ -1414,6 +1414,8 @@ export interface RemoteStatus {
   recentAccess: AccessEntry[]
   /** 지금 토큰으로 휴대폰이 붙은 적이 있는지 (있으면 새 휴대폰은 QR 다시 만들기로) */
   isTokenUsed: boolean
+  /** 연결된(승인받아 기기 토큰을 받은) 휴대폰 목록 — 여러 대가 동시에 붙고 각각 끊을 수 있다 (revokeRemotePhone) */
+  phones: PhoneSlotView[]
   /** 휴대폰이 마지막으로 접속한 시각 (메모리만 — PC 앱을 다시 켜거나 새 QR을 만들면 null). 요청마다 화면에 알리지는 않는다 */
   phoneSeenAt: number | null
   /** 저장된 연결 키를 읽지 못해 새로 만들었는지 — 휴대폰은 새 QR로 다시 연결해야 한다 */
@@ -1487,6 +1489,8 @@ export interface OfficeApi {
   remoteStatus(): Promise<RemoteStatus>
   setRemoteEnabled(isEnabled: boolean, port?: number): Promise<RemoteStatus>
   regenerateRemoteQr(): Promise<RemoteStatus>
+  /** 연결된 휴대폰 한 대만 끊는다 (다른 휴대폰은 그대로). 없는 id면 아무 일도 없다 */
+  revokeRemotePhone(phoneId: string): Promise<RemoteStatus>
   remoteQr(): Promise<RemoteQr | null>
   setRemoteHost(host: string): Promise<RemoteStatus>
   setRemoteLanOnly(isLanOnly: boolean): Promise<RemoteStatus>

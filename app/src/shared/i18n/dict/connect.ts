@@ -35,7 +35,7 @@ export default {
   'connect.qr.oneTime': { ko: 'QR과 코드는 한 번 쓰면 사라져요. 사진으로 남기지 마세요.', en: 'The QR code and code disappear after one use. Do not save them as photos.', ja: 'QRとコードは一度使うと消えます。写真に残さないでください。', zh: '二维码和验证码使用一次后即失效。请勿拍照保存。' },
   'connect.copy': { ko: '복사', en: 'Copy', ja: 'コピー', zh: '复制' },
   'connect.copied': { ko: '복사했어요', en: 'Copied', ja: 'コピーしました', zh: '已复制' },
-  'connect.replace.desc': { ko: '지금 휴대폰이 연결돼 있어요. 새 휴대폰을 연결하면 지금 휴대폰은 끊겨요. 휴대폰은 한 대만 연결할 수 있어요.', en: 'A phone is connected now. Connecting a new phone disconnects the current one. Only one phone can be connected.', ja: 'いまスマホがつながっています。新しいスマホをつなぐと、いまのスマホは切れます。スマホは1台だけつなげます。', zh: '当前已连接一部手机。连接新手机会断开当前手机。只能连接一部手机。' },
+  'connect.replace.desc': { ko: '이미 연결된 휴대폰이 있어요. 새 휴대폰용 QR을 만들어도 지금 휴대폰은 끊기지 않아요. 휴대폰은 8대까지 연결할 수 있어요.', en: 'A phone is already connected. Making a new QR code does not disconnect it. Up to 8 phones can be connected.', ja: 'すでにスマホがつながっています。新しいQRを作っても、いまのスマホは切れません。スマホは8台までつなげます。', zh: '已有手机连接。生成新二维码不会断开当前手机。最多可连接 8 部手机。' },
   'connect.replace.go': { ko: '새 QR 만들고 계속', en: 'Make a new QR code and continue', ja: '新しいQRを作って続ける', zh: '生成新二维码并继续' },
 
   // 평소 화면

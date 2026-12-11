@@ -714,6 +714,10 @@ const remoteStatus = {
   lockedUntil: null,
   recentAccess: [],
   isTokenUsed: true,
+  phones: [
+    { id: 'p1', label: '', createdAt: Date.now() - 86_400_000, lastSeenAt: Date.now() - 4 * 60_000 },
+    { id: 'p2', label: '영희 폰', createdAt: Date.now() - 3_600_000, lastSeenAt: Date.now() - 20_000 },
+  ],
   phoneSeenAt: Date.now() - 4 * 60_000,
   isKeyRegenerated: false,
   isFullAccess: true,

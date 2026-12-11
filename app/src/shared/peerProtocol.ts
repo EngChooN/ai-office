@@ -61,6 +61,14 @@ export interface PeerView {
   state: PeerLinkState
 }
 
+/** 연결된 휴대폰 한 대 (설정 › 연결된 기기 목록 한 줄). 이름이 비어 있으면 화면이 '휴대폰 N'으로 보여 준다 — 토큰·해시는 보내지 않는다 */
+export interface PhoneSlotView {
+  id: string
+  label: string
+  createdAt: number
+  lastSeenAt: number | null
+}
+
 /** B컴 화면의 피어 슬롯 한 줄 (토큰·해시는 보내지 않는다) */
 export interface PeerSlotView {
   id: string

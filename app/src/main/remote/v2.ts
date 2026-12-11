@@ -53,6 +53,7 @@ export const V2_METHODS: Record<OfficeMethod, MethodSpec> = {
   remoteStatus: R(),
   setRemoteEnabled: { cls: 'C', args: 'b n?' },
   regenerateRemoteQr: { cls: 'C', args: '' },
+  revokeRemotePhone: P('open_on_pc', 's'),
   remoteQr: P('open_on_pc'),
   setRemoteHost: R('s'),
   // 전용 모드를 끄면 밖에서 붙을 수 있게 되므로 휴대폰에서는 바꾸지 못한다

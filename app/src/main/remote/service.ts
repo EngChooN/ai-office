@@ -15,7 +15,7 @@ import { EventHub, type HubEvent } from './events.ts'
 import { V2Routes, type V2Office } from './v2routes.ts'
 import { PeerRoutes } from './peerRoutes.ts'
 import { PairingWindow, type PairingInfo } from '../peer/pairing.ts'
-import type { PairKind, PairWindowView, PeerSlotView } from '../../shared/peerProtocol'
+import type { PairKind, PairWindowView, PeerSlotView, PhoneSlotView } from '../../shared/peerProtocol'
 import type { AccessEntry, RemoteAutoFixResult, RemoteConnectFail, RemoteDeviceRequest, RemoteMode, RemoteQr, RemoteStatus, UpnpState } from '../../shared/types'
 import * as upnp from './upnp.ts'
 
@@ -44,7 +44,7 @@ export interface RemoteConfig extends AuthState {
   isTsNoticeSeen: boolean
 }
 
-export const DEFAULT_REMOTE_CONFIG: RemoteConfig = { isEnabled: false, port: DEFAULT_REMOTE_PORT, host: '', tokenHash: null, revoked: [], peers: [], isTokenUsed: false, lanOnly: false, isLanNoticeSeen: false, isTsNoticeSeen: false }
+export const DEFAULT_REMOTE_CONFIG: RemoteConfig = { isEnabled: false, port: DEFAULT_REMOTE_PORT, host: '', tokenHash: null, revoked: [], peers: [], phones: [], isTokenUsed: false, lanOnly: false, isLanNoticeSeen: false, isTsNoticeSeen: false }
 /** 통로 자동 고치기가 찾아보는 번호 범위 (기본 포트부터 100개) */
 export const AUTO_PORT_RANGE = { from: DEFAULT_REMOTE_PORT, to: DEFAULT_REMOTE_PORT + 99 }
 
@@ -272,9 +272,8 @@ export class RemoteService {
     if (r.kind === 'phone') {
       // 휴대폰 열쇠는 한 개뿐이다. 코드로 짝지으면 늘 새 열쇠를 낸다 — 지금 QR의 열쇠를 함께 쓰면 QR로 온 휴대폰이 '코드로 온 휴대폰'으로 보이고,
       // 남은 시간이 짧은(곧 만료될) 열쇠를 줄 수도 있다. 전에 붙어 있던 휴대폰은 끊기고 PC의 QR도 새것으로 바뀐다
-      this.issueToken()
+      this.replacePendingToken()
       this.save()
-      this.hub.closeAll('token_revoked', { phonesOnly: true })
       this.phoneVia = { via: 'code', label: r.label && r.label !== 'phone' ? r.label : null }
       return { token: this.shownToken!.token }
     }
@@ -323,7 +322,7 @@ export class RemoteService {
     const gate = pa ? { isApproved: this.config.isTokenUsed, ...(typeof pa === 'object' ? pa : {}), onEvent: (e: PhoneGateEvent) => this.onPhoneGate(e) } : null
     // 알림은 종류마다 10분에 한 번 (AuthGuard가 합쳐서 부른다) — count는 그 사이 합친 횟수
     // 기기 토큰으로 바뀐 사실도 넘긴다 — 빠지면 앱을 다시 켠 뒤 이미 바뀐 기기 토큰을 claim으로 또 바꿀 수 있다
-    return new AuthGuard({ tokenHash: this.config.tokenHash, revoked: this.config.revoked, peers: this.config.peers ?? [], ...(this.config.isDeviceToken ? { isDeviceToken: true } : {}) }, (scope, until, count) => {
+    return new AuthGuard({ tokenHash: this.config.tokenHash, revoked: this.config.revoked, peers: this.config.peers ?? [], phones: this.config.phones ?? [], ...(this.config.isDeviceToken ? { isDeviceToken: true } : {}) }, (scope, until, count) => {
       const at = new Date(until).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' })
       if (scope === 'global')
         this.deps.alert('⚠️ 원격 접속 실패가 많아요', `여러 곳에서 틀린 열쇠로 ${count}번 이상 연결하려 했어요. 내가 한 일이 아니라면 휴대폰 연결을 끄거나 QR을 다시 만들어 주세요.`)
@@ -349,8 +348,9 @@ export class RemoteService {
       return
     }
     if (e.type === 'claimed') {
-      // 승인받은 휴대폰이 기기 토큰으로 바꿔 받았다 — QR 토큰은 폐기됐으니 QR도 거두고 새 해시를 저장한다
+      // 승인받은 휴대폰이 기기 토큰으로 바꿔 받았다 — QR 토큰은 폐기됐으니 QR도 거두고 새 휴대폰 슬롯을 저장한다 (다른 휴대폰은 그대로)
       this.shownToken = null
+      if (this.guard.claimedPhoneId && this.phoneVia.label) this.guard.labelPhoneSlot(this.guard.claimedPhoneId, this.phoneVia.label)
       this.save()
       return
     }
@@ -460,7 +460,8 @@ export class RemoteService {
       qrExpiresAt: this.shownToken ? this.guard.qrExpiresAt : null,
       deviceRequest: this.deviceRequest(),
       lastConnectFail: this.lastConnectFail,
-      isTokenUsed: this.config.isTokenUsed || this.guard.isTokenUsed,
+      isTokenUsed: this.config.isTokenUsed || this.guard.isTokenUsed || (this.guard.current.phones ?? []).length > 0,
+      phones: this.phoneSlots(),
       phoneSeenAt: this.guard.phoneSeenAt,
       isFullAccess: true,
       isKeyRegenerated: this.isKeyRegenerated,
@@ -514,7 +515,8 @@ export class RemoteService {
     this.config = { ...this.config, port, isEnabled: true }
     // 처음이거나, 지금 토큰으로 붙은 휴대폰이 없으면 새 토큰을 내서 QR을 바로 보여 준다 (끊을 휴대폰이 없으니 안전).
     // 이미 붙은 휴대폰이 있으면 토큰을 그대로 둬서 그 휴대폰이 계속 붙게 한다 (원문이 없어 QR은 다시 만들어야 보인다)
-    if (!this.config.tokenHash || (!this.config.isTokenUsed && !this.guard.isTokenUsed && !this.shownToken)) this.issueToken()
+    // 연결된 휴대폰이 있으면 대표 열쇠 자리가 비어 있어도 QR을 새로 내지 않는다 (새 휴대폰은 [휴대폰 추가]에서 QR 다시 만들기)
+    if ((!this.config.tokenHash && !(this.guard.current.phones ?? []).length) || (!this.config.isTokenUsed && !this.guard.isTokenUsed && !this.shownToken)) this.issueToken()
     this.save()
     await this.open()
     return this.status()
@@ -587,9 +589,8 @@ export class RemoteService {
 
   /** QR 다시 만들기: 새 토큰, 이전 토큰은 즉시 폐기, 열린 연결은 끊는다 */
   async regenerate() {
-    this.issueToken()
+    this.replacePendingToken()
     this.save()
-    this.hub.closeAll('token_revoked', { phonesOnly: true })
     if (this.server.isListening) {
       await this.server.stop()
       await this.listen()
@@ -626,6 +627,28 @@ export class RemoteService {
     this.hub.closeAll('shutdown')
     // 공유기가 답이 없어도 앱 종료를 오래 붙잡지 않는다 (매핑은 1시간 임대라 못 지워도 1시간 안에 사라진다)
     await Promise.race([this.close(), new Promise<void>((resolve) => setTimeout(resolve, waitMs).unref?.())])
+  }
+
+  /** 새 QR: 아직 짝짓기를 기다리는 열쇠만 바꾼다. 이미 연결된 휴대폰(휴대폰 슬롯)은 끊지 않는다 */
+  private replacePendingToken() {
+    const old = this.guard.current.tokenHash
+    this.issueToken()
+    if (old) this.hub.closeToken(old, 'token_revoked')
+  }
+
+  /** 연결된 휴대폰 목록 */
+  phoneSlots(): PhoneSlotView[] {
+    return (this.guard.current.phones ?? []).map((p) => ({ id: p.id, label: p.label, createdAt: p.createdAt, lastSeenAt: p.lastSeenAt }))
+  }
+
+  /** 휴대폰 한 대 끊기: 그 열쇠만 폐기하고 그 휴대폰의 연결을 바로 닫는다 */
+  revokePhoneSlot(phoneId: string) {
+    const removed = this.guard.removePhoneSlot(phoneId)
+    if (removed) {
+      this.save()
+      this.hub.closeToken(removed.tokenHash, 'token_revoked')
+    }
+    return this.status()
   }
 
   private issueToken(opts: { keepLimits?: boolean } = {}) {

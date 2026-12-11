@@ -302,6 +302,7 @@ export const METHOD_ACCESS: Record<OfficeMethod, MethodAccess> = {
   remoteStatus: 'read',
   setRemoteEnabled: 'write',
   regenerateRemoteQr: 'write',
+  revokeRemotePhone: 'write',
   // 연결 QR에는 짝짓기 비밀이 들어 있다 — 읽기여도 막는 쪽으로
   remoteQr: 'write',
   setRemoteHost: 'write',
