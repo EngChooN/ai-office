@@ -1639,3 +1639,9 @@ nearestRecordDay(dateMs: number, direction?: 'before' | 'after'): Promise<number
 - **원인**: 창 판(`.glass-panel`)의 `backdrop-filter`에 굴절 SVG 필터(`url(#lgrf…)`, `--lg-rf`)가 걸린 상태에서 판 안에 iframe이 있으면 크롬이 판 안 내용 전체를 흐리게 그린다. 실행 중 개발 앱에서 iframe만 숨기면 또렷, iframe은 두고 url 필터만 빼도 또렷 — 둘이 같이 있을 때만 생김.
 - **고침**: `index.css` — 굴절이 켜졌을 때 `:is(.glass-panel, .glass-menu, .glass, .lg-plate):has(iframe)`는 `--lg-rf: initial !important`(JS가 인라인으로 넣어 !important로만 덮임). 흐림 6px·채도·투명도는 그대로라 겉모습은 거의 같고 굴절 일그러짐만 빠진다. iframe이 들어가는 곳: 결과물 크게 보기·결과 미리보기(`ArtifactDetailDialog`)·문서 미리보기(`DocFiles`).
 - **확인**: 실행 중 개발 앱(PC, 어둠)에서 같은 시안을 열어 전·후 비교 — 사진 `docs/design-refresh/feedback-1211/iframe-blur/`. 유리 검사 61건 통과. 결과 미리보기·문서 미리보기 화면은 직접 열어 보지 못함(같은 규칙으로 막힘, 추정). 밝음 모드·윈도우·안드로이드 못 봄.
+
+## 102. 빠른 대화 화면을 단체방과 같은 틀로 — B안 (2026-12-11, 대표 지시 "빠른대화 페이지 포맷이 달라서 탭바로 전환할 때 어색하다, 디자인 통일" → 시안 A·B 중 대표가 B안 고름)
+- **시안**: `docs/design-refresh/feedback-1211/quick-unify/quick-unify.html` (A안 = 입력줄까지 단체방처럼 맨 아래, B안 = 틀만 맞추고 시작 카드는 판 가운데).
+- **전**: PC에만 화면 제목 줄('빠른 대화 / 임시 직원과…' + '＋ 새 빠른 대화')이 있어 목록·'단체방 | 빠른 대화' 탭이 약 60px 아래로 밀리고, 목록 폭 320(단체방 240), 오른쪽 시작 카드는 위쪽 짧은 판.
+- **후(`QuickChatPage`)**: 제목 줄 없앰. 틀 = 단체방(`ChatPage`)과 같은 여백(`md:p-4 lg:px-6 lg:pt-4 lg:pb-6`, 사이 16)·목록 240·오른쪽 안내 칸 280(화면 폭 1100+). 목록 머리 '대화 목록 n · ＋ 새 빠른 대화' + 설명을 PC에도(폰과 같음). '열린 대화 | 닫힌 대화' 막대는 줄 가운데(98절). 시작 화면은 판을 끝까지 채우고 카드(최대 560, `--surface-2`, 모서리 `--r-in`)를 가운데에 — 폰은 카드 없이 위에서부터 그대로.
+- **확인**: 실행 중 개발 앱(PC 1300 폭, 어둠)에서 단체방 ↔ 빠른 대화 — 전환 탭 위치 (269, 76) 같음, 목록 (244, 60, 폭 240) 같음. 사진 `quick-unify/after-b-pc.jpg`. 타입 검사 통과, 자동 검사 2,542건 실패 0(건너뜀 1). 폰·밝음 모드·안드로이드는 직접 못 봄.

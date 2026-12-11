@@ -54,35 +54,20 @@ export function QuickChatPage({ staff }: { staff: Staff | undefined }) {
   const chats = useQuickChats()
   const isLoaded = useOffice((s) => s.isLoaded)
   const isPhoneList = useChatView((s) => s.isPhoneList)
-  const openCount = chats.filter((s) => !s.quickClosedAt).length
-  const closedCount = chats.length - openCount
   const showDetail = Boolean(staff) && !isPhoneList
   return (
     // 칸 나누기는 창 폭이 아니라 이 화면 폭(@container/quick)으로 — 직원 패널을 넓혀 680 아래로 줄면 폰처럼 한 칸(목록 또는 대화, 대화 머리 ‹로 목록).
     // 680·832·1180 = 패널을 닫았을 때 예전 창 폭 768·1024·1400에서 메뉴판 폭을 뺀 값. 폰(768 미만)은 680을 넘어도 한 칸(md: — 92절 후속)
     <div className="@container/quick flex h-full min-h-0 flex-col">
-      {/* 머리: 제목 + 설명 · '＋ 새 빠른 대화'(주). 단체방으로 가는 길은 왼쪽 목록 맨 위 전환 탭(TalkTabs, 12-07 대표 A안).
-          폰은 이 머리 없이 단체방 목록처럼 목록 안 '대화 목록 n · ＋ 새 빠른 대화' 머리가 대신한다 (92절 후속) */}
+      {/* 화면 제목 줄 없이 단체방 화면(ChatPage)과 같은 틀 — 여백·목록 폭 240·오른쪽 칸 280(1100+)을 맞춰 '단체방 | 빠른 대화' 탭을 오가도 탭·목록·판이 제자리에 있다.
+          '＋ 새 빠른 대화'는 목록 머리(단체방 '＋ 새 방' 자리)로 (102절 B안, 12-11 대표) */}
       {isPhoneList && !showDetail && <span data-phone-list hidden />}
-      <header className="flex shrink-0 flex-wrap items-center gap-3 px-4 pt-3 pb-2 max-md:hidden md:px-6 md:pt-4">
-        <div className="min-w-0 flex-1 pl-1">
-          <h1 className="m-0 text-[20px] leading-7 font-bold tracking-[-0.4px] md:text-[24px] md:leading-8">{t('talk.tab.quick')}</h1>
-          <p className="text-muted-foreground m-0 text-[13px] leading-[18px] max-md:text-sm">{chats.length > TOOLS_MIN ? t('talk.quick.counts', { open: openCount, closed: closedCount }) : t('talk.quick.sub')}</p>
-        </div>
-        {/* page-actions: PC 머리 버튼을 하나씩 유리(주 = 파란 유리)로 — 다른 페이지 머리와 같은 규칙(index.css). 막대 통째 판은 두지 않는다 */}
-        <div className="page-actions flex items-center gap-2">
-          <Button onClick={() => openQuickStart()} className="max-md:hidden">
-            <PlusIcon />
-            {t('talk.quick.new')}
-          </Button>
-        </div>
-      </header>
-      <div className={cn('grid min-h-0 flex-1 grid-cols-1 gap-4 md:@min-[680px]/quick:grid-cols-[minmax(260px,42%)_minmax(0,1fr)] md:px-4 md:pb-4 @min-[832px]/quick:grid-cols-[320px_minmax(0,1fr)] lg:gap-6 lg:px-6 lg:pb-6 @min-[1180px]/quick:grid-cols-[320px_minmax(0,1fr)_240px]')}>
+      <div className={cn('grid min-h-0 flex-1 grid-cols-1 gap-4 md:p-4 md:@min-[680px]/quick:grid-cols-[240px_minmax(0,1fr)] lg:px-6 lg:pt-4 lg:pb-6 @min-[1100px]/quick:grid-cols-[240px_minmax(0,1fr)_280px]')}>
         <QuickList current={staff} className={cn(showDetail && 'max-md:hidden @max-[680px]/quick:hidden')} isLoaded={isLoaded} />
         <div className={cn('flex min-h-0 min-w-0 flex-col', !showDetail && 'max-md:hidden @max-[680px]/quick:hidden')}>
           {!isLoaded ? <LoadingConv /> : staff ? <Conversation key={staff.id} staff={staff} /> : <StartPanel />}
         </div>
-        <QuickAside staff={staff} className="hidden @min-[1180px]/quick:flex" />
+        <QuickAside staff={staff} className="hidden @min-[1100px]/quick:flex" />
       </div>
     </div>
   )
@@ -120,23 +105,21 @@ function QuickList({ current, className, isLoaded }: { current: Staff | undefine
     <Pane label={t('talk.tab.quick')} className={cn('flex min-h-0 flex-col max-md:rounded-none max-md:shadow-none', className)}>
       {/* 맨 위 '단체방 | 빠른 대화' 전환 탭 — 단체방 방 목록과 같은 자리·같은 부품 */}
       <TalkTabs active="quick" />
-      {/* 폰 머리: 단체방 목록의 '방 목록 n · ＋ 새 방' + 설명과 같은 자리·모양. PC는 화면 머리(header)가 맡는다 */}
-      <div className="md:hidden">
-        <PaneHead
-          className="pt-3"
-          title={t('talk.quick.listTitle')}
-          count={chats.length}
-          right={
-            <MoreLink onClick={() => openQuickStart()} className="py-0">
-              <PlusIcon className="size-3.5" />
-              {t('talk.quick.new')}
-            </MoreLink>
-          }
-        />
-        <p className="text-muted-foreground m-0 px-4 pb-2.5 text-xs leading-[18px] max-md:text-base">{t('talk.quick.sub')}</p>
-      </div>
-      {/* 바로 위 '단체방/빠른 대화' 탭(ui/segmented)과 같은 유리 막대 + 고른 칸 밝은 유리(86절 D1) */}
-      <div role="tablist" aria-label={t('talk.quick.listTabs')} className="glass-field mx-4 mt-3 max-md:mt-0.5 flex w-max max-w-[calc(100%-2rem)] rounded-full p-(--tab-inset)">
+      {/* 목록 머리: 단체방 목록의 '방 목록 n · ＋ 새 방' + 설명과 같은 자리·모양 — PC·폰 같음 (102절, PC 화면 제목 줄을 없애며 PC에도) */}
+      <PaneHead
+        className="pt-3"
+        title={t('talk.quick.listTitle')}
+        count={chats.length}
+        right={
+          <MoreLink onClick={() => openQuickStart()} className="py-0">
+            <PlusIcon className="size-3.5" />
+            {t('talk.quick.new')}
+          </MoreLink>
+        }
+      />
+      <p className="text-muted-foreground m-0 px-4 pb-2.5 text-xs leading-[18px] max-md:text-base">{t('talk.quick.sub')}</p>
+      {/* 바로 위 '단체방/빠른 대화' 탭(ui/segmented)과 같은 유리 막대 + 고른 칸 밝은 유리(86절 D1). 줄 단독 탭바라 가운데(98절) */}
+      <div role="tablist" aria-label={t('talk.quick.listTabs')} className="glass-field mx-auto mt-0.5 flex w-max max-w-[calc(100%-2rem)] rounded-full p-(--tab-inset)">
         {(['open', 'closed'] as const).map((k) => (
           <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={cn('flex h-10 items-center justify-center gap-1.5 rounded-full px-(--tab-pad-x) text-sm max-md:h-12 max-md:text-base', tab === k ? 'lg-on font-semibold' : 'font-medium hover:bg-white/50 dark:hover:bg-white/10')}>
             {t(k === 'open' ? 'talk.quick.tabOpen' : 'talk.quick.tabClosed')}
@@ -291,70 +274,73 @@ function StartPanel() {
     </div>
   )
   return (
-    <Pane className="flex flex-col gap-5 overflow-y-auto p-5 max-md:rounded-none max-md:shadow-none">
-      {error ? (
-        <>
-          <FailBox
-            title={t('talk.quick.startFail')}
-            actions={
-              <>
-                <Button size="sm" disabled={isBusy} onClick={() => void start(text, error.engine)}>
-                  <RotateCcwIcon />
-                  {t('talk.quick.retry')}
-                </Button>
-                {!IS_REMOTE_SCREEN && (
-                  <Button size="sm" variant="secondary" onClick={() => void (error.engine === 'codex' ? window.office.openCodexLogin() : window.office.openClaudeLogin())}>
-                    {t('talk.quick.connect')}
+    // 판은 단체방 대화 판처럼 끝까지 채우고 시작 카드는 그 가운데 (102절 B안). 폰은 카드 없이 위에서부터 그대로
+    <Pane className="flex min-h-0 flex-1 flex-col overflow-y-auto p-5 max-md:rounded-none max-md:shadow-none">
+      <div className="flex w-full flex-col gap-5 md:m-auto md:max-w-[560px] md:rounded-(--r-in) md:bg-(--surface-2) md:p-6">
+        {error ? (
+          <>
+            <FailBox
+              title={t('talk.quick.startFail')}
+              actions={
+                <>
+                  <Button size="sm" disabled={isBusy} onClick={() => void start(text, error.engine)}>
+                    <RotateCcwIcon />
+                    {t('talk.quick.retry')}
                   </Button>
-                )}
-              </>
-            }
-          >
-            {error.reason} {text.trim() && t('talk.quick.questionKept', { text: text.trim() })}
-            <ErrorDetail raw={error.raw} />
-          </FailBox>
-          <div>
-            <div className="text-muted-foreground mb-1.5 text-xs font-semibold max-md:text-sm">{t('talk.quick.otherAi')}</div>
-            {who(null)}
-          </div>
-        </>
-      ) : (
-        <>
-          <h2 className="m-0 text-lg leading-[26px] font-[650]">{t('talk.quick.whoTitle')}</h2>
-          {who(provider)}
-          <div className="flex flex-wrap gap-2">
-            {examples.map((x) => (
-              // 예시 알약 = 칩과 같은 유리(data-slot="chip", 86절 D2)
-              <button key={x} type="button" data-slot="chip" onClick={() => setText(x)} className="bg-fill hover:bg-fill-hover min-h-10 rounded-full px-4 text-[13px] font-semibold max-md:min-h-12 max-md:text-sm">
-                {x}
-              </button>
-            ))}
-          </div>
-        </>
-      )}
-      {files.files.length > 0 && <DraftAttachments files={files.files} onRemove={files.remove} />}
-      <div className="bg-fill flex min-h-12 items-end gap-2 rounded-[24px] p-1">
-        {/* ＋ 파일 붙이기 (대화 안 입력 줄의 ＋와 같다) */}
-        <AttachButton onPick={files.add} className="text-primary hover:bg-fill-hover inline-flex size-10 shrink-0 items-center justify-center rounded-full">
-          <span className="sr-only">{t('talk.plus.attach')}</span>
-          <PlusIcon aria-hidden className="size-5" />
-        </AttachButton>
-        <textarea
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-          onKeyDown={(e) => handleComposerKey(e, () => void start(), setText)}
-          {...files.bind}
-          rows={1}
-          {...keyHintProps(t('talk.quick.askPh', { engine: engineName(provider) }))}
-          aria-label={t('talk.quick.askPh', { engine: engineName(provider) })}
-          className="field-sizing-content placeholder:text-muted-foreground placeholder:truncate max-h-32 min-h-10 flex-1 resize-none bg-transparent py-2 text-sm outline-none max-md:text-base"
-        />
-        <Button disabled={(!text.trim() && files.files.length === 0) || isBusy} onClick={() => void start()} className="shrink-0">
-          <SendIcon />
-          {isBusy ? t('approval.processing') : t('quick.send')}
-        </Button>
+                  {!IS_REMOTE_SCREEN && (
+                    <Button size="sm" variant="secondary" onClick={() => void (error.engine === 'codex' ? window.office.openCodexLogin() : window.office.openClaudeLogin())}>
+                      {t('talk.quick.connect')}
+                    </Button>
+                  )}
+                </>
+              }
+            >
+              {error.reason} {text.trim() && t('talk.quick.questionKept', { text: text.trim() })}
+              <ErrorDetail raw={error.raw} />
+            </FailBox>
+            <div>
+              <div className="text-muted-foreground mb-1.5 text-xs font-semibold max-md:text-sm">{t('talk.quick.otherAi')}</div>
+              {who(null)}
+            </div>
+          </>
+        ) : (
+          <>
+            <h2 className="m-0 text-lg leading-[26px] font-[650]">{t('talk.quick.whoTitle')}</h2>
+            {who(provider)}
+            <div className="flex flex-wrap gap-2">
+              {examples.map((x) => (
+                // 예시 알약 = 칩과 같은 유리(data-slot="chip", 86절 D2)
+                <button key={x} type="button" data-slot="chip" onClick={() => setText(x)} className="bg-fill hover:bg-fill-hover min-h-10 rounded-full px-4 text-[13px] font-semibold max-md:min-h-12 max-md:text-sm">
+                  {x}
+                </button>
+              ))}
+            </div>
+          </>
+        )}
+        {files.files.length > 0 && <DraftAttachments files={files.files} onRemove={files.remove} />}
+        <div className="bg-fill flex min-h-12 items-end gap-2 rounded-[24px] p-1">
+          {/* ＋ 파일 붙이기 (대화 안 입력 줄의 ＋와 같다) */}
+          <AttachButton onPick={files.add} className="text-primary hover:bg-fill-hover inline-flex size-10 shrink-0 items-center justify-center rounded-full">
+            <span className="sr-only">{t('talk.plus.attach')}</span>
+            <PlusIcon aria-hidden className="size-5" />
+          </AttachButton>
+          <textarea
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            onKeyDown={(e) => handleComposerKey(e, () => void start(), setText)}
+            {...files.bind}
+            rows={1}
+            {...keyHintProps(t('talk.quick.askPh', { engine: engineName(provider) }))}
+            aria-label={t('talk.quick.askPh', { engine: engineName(provider) })}
+            className="field-sizing-content placeholder:text-muted-foreground placeholder:truncate max-h-32 min-h-10 flex-1 resize-none bg-transparent py-2 text-sm outline-none max-md:text-base"
+          />
+          <Button disabled={(!text.trim() && files.files.length === 0) || isBusy} onClick={() => void start()} className="shrink-0">
+            <SendIcon />
+            {isBusy ? t('approval.processing') : t('quick.send')}
+          </Button>
+        </div>
+        <ComposerHintLine />
       </div>
-      <ComposerHintLine />
     </Pane>
   )
 }
