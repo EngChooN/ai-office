@@ -4,7 +4,7 @@
 import { loadChatHistory, useOffice } from '@/store'
 import { isPhoneLayout } from '@/layout/useLayout'
 import { createLayoutTracker, setLayoutState } from '@/layout/layoutState'
-import { createBridge } from './bridge'
+import { createBridge, type BridgeNotice } from './bridge'
 import { createRemoteOffice, SCREEN_CAPABILITIES } from './remoteOffice'
 import { useMobileUi } from './ui'
 import { t } from '@shared/i18n'
@@ -134,17 +134,31 @@ document.addEventListener('focusin', (e) => {
 // 'iso-office' = 회사 레벨 11 이상을 그릴 수 있다 → 셸이 /v2/call·/v2/events 헤더 X-Office-Capabilities로 PC에 알린다 (없으면 PC가 Lv.10으로 줄여 보냄)
 bridge.notify({ type: 'ready', features: ['ime', 'pc-chip', ...SCREEN_CAPABILITIES] })
 
-// 칩을 얹어도 되는지: 칩이 올라갈 점(왼쪽 위)에 실제로 제목 줄(.pc-header)이 보일 때만 true.
-// 직원 패널·팝업·대화방 연결 안내(제목 위)·가로/낮은 창에서 제목 줄이 숨은 경우는 그 점이 다른 요소라 false → 앱이 예전 별도 PC 줄로 돌린다
-let lastChipShow: boolean | null = null
+// 칩을 얹어도 되는지와 자리(114절):
+//  - 태블릿(PC 배치): 메뉴판 맨 위 칸([data-pc-chip-slot], features/Sidebar)이 가려지지 않고 보이면 그 칸 가운데에. 글자를 비킬 필요 없음(pad:false)
+//  - 폰: 칩이 올라갈 점(왼쪽 위)에 실제로 제목 줄(.pc-header)이 보일 때만 — 제목 줄 세로 가운데, 제목 글자와 같은 왼쪽 16에.
+//    직원 패널·팝업·대화방 연결 안내(제목 위)·가로/낮은 창에서 제목 줄이 숨은 경우는 그 점이 다른 요소라 false → 앱이 예전 별도 PC 줄로 돌린다
+let lastChip = ''
 let chipFrame = 0
+function chipNotice(): Extract<BridgeNotice, { type: 'chip' }> {
+  const slot = document.querySelector<HTMLElement>('[data-pc-chip-slot]')
+  if (slot) {
+    const r = slot.getBoundingClientRect()
+    const isSeen = r.width > 0 && !!document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)?.closest('[data-pc-chip-slot]')
+    return isSeen ? { type: 'chip', show: true, x: Math.round(r.left), y: Math.round(r.top + r.height / 2), w: Math.round(r.width), pad: false } : { type: 'chip', show: false }
+  }
+  const head = document.elementFromPoint(16, 24)?.closest<HTMLElement>('.pc-header')
+  const r = head?.getBoundingClientRect()
+  if (!r || r.top > 2) return { type: 'chip', show: false }
+  return { type: 'chip', show: true, x: 16, y: Math.round(r.top + r.height / 2), w: Math.round(Math.min(220, r.width * 0.3)), pad: true }
+}
 function reportChip(): void {
   chipFrame = 0
-  const el = document.elementFromPoint(16, 24)
-  const show = !!el?.closest('.pc-header') && (el!.closest('.pc-header') as HTMLElement).getBoundingClientRect().top <= 2
-  if (show === lastChipShow) return
-  lastChipShow = show
-  bridge.notify({ type: 'chip', show })
+  const notice = chipNotice()
+  const key = JSON.stringify(notice)
+  if (key === lastChip) return
+  lastChip = key
+  bridge.notify(notice)
 }
 const scheduleChip = () => {
   if (!chipFrame) chipFrame = requestAnimationFrame(reportChip)

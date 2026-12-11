@@ -1,7 +1,6 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
-import './theme/game/game-theme.css'
 import { watchSystemMode } from '@/lib/uiTheme'
 import { loadPage } from '@/layout/pages'
 import { startLiquidGlass } from '@/lib/liquidGlass'

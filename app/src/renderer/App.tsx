@@ -1,6 +1,7 @@
 import { Suspense, useEffect, useState } from 'react'
 import { StoreIcon, UsersIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { cn } from '@/lib/utils'
 import { PageTabsProvider } from '@/components/ui/page'
 import { FloatLayer } from '@/components/ui/layer'
 import { CoachTour } from '@/features/CoachTour'
@@ -132,13 +133,14 @@ function AppBody() {
   // 휴대폰 앱: 폰↔태블릿 배치가 바뀌어도(회전·폴드 펼침) 고용 창 같은 대화상자는 다시 만들지 않게 틀 밖 형제로 둔다 (모두 Portal·fixed라 자리는 같다)
   return (
     <>
-      {isPhone ? <PhoneShell /> : <DesktopShell />}
+      {isPhone ? <PhoneShell /> : <DesktopShell isTablet />}
       {overlays}
     </>
   )
 }
 
-function DesktopShell({ children }: { children?: React.ReactNode }) {
+/** isTablet: 휴대폰 앱의 PC 배치(태블릿) — 메뉴판을 아이콘 줄로 (114절) */
+function DesktopShell({ children, isTablet = false }: { children?: React.ReactNode; isTablet?: boolean }) {
   const view = useOffice((s) => s.view)
   const staff = useOffice((s) => s.staff)
   const isLoaded = useOffice((s) => s.isLoaded)
@@ -160,7 +162,9 @@ function DesktopShell({ children }: { children?: React.ReactNode }) {
       </div>
       {/* app-body: 다른 PC 창이 끊기면 이 칸 전체(메뉴판·본문·직원)가 회색·반투명 (index.css [data-ws-offline]) */}
       <div className="app-body relative flex min-h-0 flex-1 overflow-hidden">
-        <Sidebar />
+        {/* 메뉴판 칸 머리 흐림 — 본문 머리 흐림과 이어지게 (114절, index.css .side-head-blur). 폭 = 왼쪽 여백 12 + 메뉴판 */}
+        <div aria-hidden className={cn('side-head-blur', isTablet ? 'w-[84px]' : 'w-[188px] min-[1400px]:w-[220px] max-[1023px]:w-[84px]')} />
+        <Sidebar isTablet={isTablet} />
         <main className="flex min-h-0 min-w-0 flex-1 flex-col">
           {/* 데모데이 진행 중 띠 (시안 shell demoday-live: 본문 맨 위, 가리지 않고 자리를 차지). 업무 모드에선 숨김 */}
           {!isWorkMode && <DemoLiveBand />}

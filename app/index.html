@@ -13,8 +13,11 @@
         var mode = !DARK_READY ? 'light' : c.mode === 'light' || c.mode === 'dark' ? c.mode : window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
         var r = document.documentElement
         r.dataset.mode = mode
-        // 화면 테마: 설정 uiSkin (shared/uiTheme.ts UiSkin) — 'game'만 칠하고 나머지는 기존 디자인
-        if (c.skin === 'game') r.dataset.skin = 'game'
+        // 도트 게임 테마는 설정에서 뺐다(114절) — 예전 캐시가 'game'이어도 칠하지 않는다.
+        // 투명도 줄이기: 설정(이 기기 저장) 또는 기기의 투명도 줄이기·대비 높이기 (lib/uiTheme.ts paintSolid와 같은 판정)
+        var solid = false
+        try { solid = localStorage.getItem('office.reduceTransparency') === '1' } catch (e) {}
+        if (solid || window.matchMedia('(prefers-reduced-transparency: reduce)').matches || window.matchMedia('(prefers-contrast: more)').matches) r.dataset.solid = ''
         r.style.colorScheme = mode
       })()
     </script>

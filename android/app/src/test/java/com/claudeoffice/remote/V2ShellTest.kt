@@ -77,6 +77,16 @@ class V2ShellTest {
 
     // ── 브리지 계약 ──────────────────────────────────────
 
+    @Test fun chipMessageCarriesPlaceOnlyWhenWellFormed() {
+        // 114절: 화면이 칩 자리(x·세로 가운데 y·폭 w·글자 비킴 pad)를 알린다. 옛 화면(자리 없음)·이상한 값은 자리 없이
+        assertEquals(BridgeRequest.Chip(true, com.claudeoffice.remote.web.ChipPlace(16, 32, 117, true)), parseBridge("""{"type":"chip","show":true,"x":16,"y":32,"w":117,"pad":true}"""))
+        assertEquals(BridgeRequest.Chip(true, com.claudeoffice.remote.web.ChipPlace(20, 104, 56, false)), parseBridge("""{"type":"chip","show":true,"x":20,"y":104,"w":56,"pad":false}"""))
+        assertEquals(BridgeRequest.Chip(true, null), parseBridge("""{"type":"chip","show":true}"""))
+        assertEquals(BridgeRequest.Chip(false, null), parseBridge("""{"type":"chip","show":false}"""))
+        assertEquals(BridgeRequest.Chip(true, null), parseBridge("""{"type":"chip","show":true,"x":"16","y":32,"w":117}"""))
+        assertEquals(BridgeRequest.Chip(true, null), parseBridge("""{"type":"chip","show":true,"x":-5,"y":32,"w":0}"""))
+    }
+
     @Test fun bridgeAcceptsOnlyWellFormedMessages() {
         assertEquals(BridgeRequest.Ready(), parseBridge("""{"type":"ready"}"""))
         // 화면이 키보드를 직접 처리한다고 알리면 셸은 WebView를 줄이지 않는다 (한쪽만 올린다)

@@ -38,11 +38,23 @@ function Page({
     const head = headRef.current
     const box = head?.parentElement
     if (!head || !box) return
-    const set = () => box.style.setProperty('--page-head-h', `${head.offsetHeight}px`)
+    // PC 틀 본문 화면이면 메뉴판 칸도 같은 높이로 흐린다(index.css .side-head-blur — 머리 흐림이 본문에만 있어 메뉴판 쪽과 경계가 보였다, 114절)
+    const body = box.closest<HTMLElement>('.app-body > main')?.parentElement
+    const set = () => {
+      box.style.setProperty('--page-head-h', `${head.offsetHeight}px`)
+      if (!body) return
+      body.style.setProperty('--app-head-top', `${Math.round(head.getBoundingClientRect().top - body.getBoundingClientRect().top)}px`)
+      // 본문 머리 흐림과 같은 높이(머리 + 아래로 사라지는 12px)
+      body.style.setProperty('--side-band-h', `${head.offsetHeight + 12}px`)
+    }
     set()
     const ro = new ResizeObserver(set)
     ro.observe(head)
-    return () => ro.disconnect()
+    return () => {
+      ro.disconnect()
+      body?.style.removeProperty('--app-head-top')
+      body?.style.removeProperty('--side-band-h')
+    }
   }, [])
   return (
     <div

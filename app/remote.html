@@ -18,8 +18,7 @@
         var mode = !DARK_READY ? 'light' : c.mode === 'light' || c.mode === 'dark' ? c.mode : window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
         var r = document.documentElement
         r.dataset.mode = mode
-        // 화면 테마: 설정 uiSkin (shared/uiTheme.ts UiSkin) — 'game'만 칠하고 나머지는 기존 디자인
-        if (c.skin === 'game') r.dataset.skin = 'game'
+        // 도트 게임 테마는 설정에서 뺐다(114절) — 예전 캐시가 'game'이어도 칠하지 않는다
         r.style.colorScheme = mode
       })()
     </script>

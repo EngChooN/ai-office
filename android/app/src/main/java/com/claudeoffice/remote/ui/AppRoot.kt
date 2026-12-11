@@ -118,9 +118,9 @@ private class PcCtl(
     @Composable
     fun Bar() = PcBar(pcs, onSwitch, onAdd, onFull, onSettings = onSettings, probe = probe)
 
-    /** 제목 줄 안에 얹는 작은 칩 (세로 폰 + 화면이 자리를 비워 주는 경우) */
+    /** 화면 안에 얹는 작은 칩 (폰 제목 줄·태블릿 메뉴판 맨 위 — 화면이 자리를 비워 주는 경우). maxWidth = 화면이 준 폭(dp) */
     @Composable
-    fun Chip(modifier: Modifier, onWidth: (Int) -> Unit) = PcBar(pcs, onSwitch, onAdd, onFull, modifier, onSettings, compact = true, onChipWidth = onWidth, probe = probe)
+    fun Chip(modifier: Modifier, maxWidth: Int?, onWidth: (Int) -> Unit) = PcBar(pcs, onSwitch, onAdd, onFull, modifier, onSettings, compact = true, onChipWidth = onWidth, probe = probe, compactMaxWidth = maxWidth)
 }
 
 @Composable
@@ -332,7 +332,7 @@ private fun WebRoot(repo: OfficeRepository, entry: com.claudeoffice.remote.web.W
     Column(Modifier.fillMaxSize().systemBarsPadding()) {
         if (!chipInTitle) ctl.Bar()
         Box(Modifier.weight(1f)) {
-            if (ready) com.claudeoffice.remote.web.WebShell(repo, entry, chip = { m, w -> ctl.Chip(m, w) }, onChipMode = { chipInTitle = it })
+            if (ready) com.claudeoffice.remote.web.WebShell(repo, entry, chip = { m, max, w -> ctl.Chip(m, max, w) }, onChipMode = { chipInTitle = it })
         }
     }
 }

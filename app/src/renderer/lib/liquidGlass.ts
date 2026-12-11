@@ -111,7 +111,8 @@ export function makeRefractionMap(w: number, h: number, radius: number, band: nu
 /** 굴절을 켤지 한 곳에서 정한다 (시안 glassMode와 같은 규칙 + 앱의 투명도 줄이기·대비 높이기 대체 규칙) */
 export function canRefract(): boolean {
   if (document.documentElement.dataset.skin === 'game') return false
-  if (['(prefers-reduced-motion: reduce)', '(prefers-reduced-transparency: reduce)', '(prefers-contrast: more)'].some((q) => matchMedia(q).matches)) return false
+  // 투명도 줄이기(설정·기기)·대비 높이기는 <html data-solid> 하나로 (lib/uiTheme paintSolid, 114절)
+  if (document.documentElement.hasAttribute('data-solid') || matchMedia('(prefers-reduced-motion: reduce)').matches) return false
   const nav = navigator as Navigator & { userAgentData?: { brands?: { brand: string }[] } }
   const brands = nav.userAgentData?.brands?.map((b) => b.brand).join(' ') ?? ''
   const isChromium = /Chromium|Google Chrome|Electron/.test(brands) || /Electron\/|Chrome\//.test(navigator.userAgent)
@@ -257,7 +258,7 @@ export function startLiquidGlass() {
   new MutationObserver((records) => {
     for (const rec of records) {
       if (rec.type === 'attributes') {
-        // 테마(data-skin) 변경, 또는 창이 긴 시트(data-tall)·확인 창으로 바뀌어 대상에서 빠지거나 들어올 때
+        // 테마(data-skin)·투명도 줄이기(data-solid) 변경, 또는 창이 긴 시트(data-tall)·확인 창으로 바뀌어 대상에서 빠지거나 들어올 때
         if (rec.target === document.documentElement) refreshMode()
         else if (rec.target instanceof HTMLElement) {
           if (rec.target.matches(REFRACT_SELECTOR)) watch(rec.target)
@@ -268,6 +269,6 @@ export function startLiquidGlass() {
       rec.removedNodes.forEach((n) => n instanceof Element && scan(n, unwatch))
       rec.addedNodes.forEach((n) => n instanceof Element && scan(n, watch))
     }
-  }).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-skin', 'data-tall', 'data-dlg-confirm'] })
-  for (const q of ['(prefers-reduced-motion: reduce)', '(prefers-reduced-transparency: reduce)', '(prefers-contrast: more)']) matchMedia(q).addEventListener('change', refreshMode)
+  }).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-skin', 'data-solid', 'data-tall', 'data-dlg-confirm'] })
+  matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', refreshMode)
 }

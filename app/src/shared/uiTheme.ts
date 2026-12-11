@@ -25,10 +25,11 @@ export const effectiveMode = (mode: UiMode): UiMode => (DARK_COLORS_READY ? mode
 
 /**
  * 화면 테마(겉모양) — 'classic' 기존 디자인, 'game' 도트 게임 테마(2026-12-08, 원목 = 밝게·야근 밤 = 어둡게).
- * 'game'이면 <html data-skin="game">, 값은 renderer/theme/game/game-theme.css. 설정 '화면 테마'에서 언제든 되돌린다(12-08 대표 지시)
+ * 도트 게임 테마는 12-11 대표 지시로 설정에서 빼고 그림 파일(renderer/theme/game)도 지웠다(114절). 'game' 값은 옛 저장값 호환용 타입으로만 남는다
  */
 export type UiSkin = 'classic' | 'game'
-export const UI_SKINS: UiSkin[] = ['classic', 'game']
+/** 고를 수 있는 값 — 도트 게임은 설정에서 뺐다(114절, 12-11 대표 지시 "옵션에서 픽셀게임테마 없애"). 예전 저장값 'game'은 기본값으로 읽는다 */
+export const UI_SKINS: UiSkin[] = ['classic']
 /** 도트 테마가 시안만큼 갖춰질 때까지 기본은 기존 디자인 */
 export const DEFAULT_UI_SKIN: UiSkin = 'classic'
 

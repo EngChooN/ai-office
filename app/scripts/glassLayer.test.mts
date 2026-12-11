@@ -8,7 +8,6 @@ import { test } from 'node:test'
 const SRC = path.join(import.meta.dirname, '../src/renderer')
 const read = (rel: string) => fs.readFileSync(path.join(SRC, rel), 'utf8')
 const CSS = read('index.css')
-const GAME_CSS = read('theme/game/game-theme.css')
 
 const tsxFiles: string[] = []
 const walk = (d: string) => {
@@ -224,13 +223,15 @@ test('T6 층 재질 규칙은 게임 테마 밖에서만', () => {
       assert.match(part, /:not\(\[data-skin='game'\]\)/, `게임 테마 가드가 없습니다: ${part.trim()}`)
     }
   }
-  assert.ok(!/data-layer|mat-plate/.test(GAME_CSS), '게임 테마 CSS에 층 재질이 들어갔습니다')
   assert.match(CSS, /:root:not\(\[data-skin='game'\]\) \{\s*\n?\s*--mat-plate-sheen/, '--mat-* 변수가 게임 테마 밖에 정의되지 않았습니다')
 })
 
 test('T7 투명도 줄이기·대비 높이기·흐림 미지원 3블록이 재질 변수를 다시 정한다', () => {
+  // 투명도 줄이기는 설정 스위치로도 켜져 미디어 쿼리 대신 <html data-solid> 규칙(114절, lib/uiTheme paintSolid)
+  const solid = /^:root\[data-solid\]:not\(\[data-skin='game'\]\).*\{.*$/m.exec(CSS)?.[0] ?? ''
+  assert.match(solid, /--mat-plate-bg:/, 'data-solid 규칙에 --mat-plate-bg가 없습니다')
+  assert.match(solid, /--mat-float-bg:/, 'data-solid 규칙에 --mat-float-bg가 없습니다')
   const cases: [string, RegExp][] = [
-    ['prefers-reduced-transparency', /prefers-reduced-transparency:\s*reduce\)\s*\{$/],
     ['prefers-contrast: more', /prefers-contrast:\s*more\)\s*\{$/],
     ['@supports not backdrop-filter', /@supports not \(\(backdrop-filter/],
   ]
@@ -310,5 +311,4 @@ test('T10 게임 테마에서는 판 띠(.glass-band) 유리가 꺼진다 — �
     }
   }
   assert.ok(base, '게임 테마용 판 색 단색 기본 규칙(.glass-band)이 없습니다')
-  assert.ok(!/glass-band/.test(GAME_CSS), '게임 테마 CSS에 띠 유리가 들어갔습니다')
 })

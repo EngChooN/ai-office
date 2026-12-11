@@ -14,10 +14,10 @@ test('기본값: 기기 설정 따르기, 색 테마 칸은 없다', () => {
   assert.equal(DEFAULT_SETTINGS.uiSkin, DEFAULT_UI_SKIN)
 })
 
-test('화면 테마(uiSkin): 기존·도트 게임 중 하나, 모르는 값·없는 값은 기본값', () => {
-  assert.deepEqual(UI_SKINS, ['classic', 'game'])
+test('화면 테마(uiSkin): 도트 게임은 설정에서 뺐다(114절) — 예전 저장값 game·모르는 값·없는 값은 기본값', () => {
+  assert.deepEqual(UI_SKINS, ['classic'])
   assert.equal(withSettingsDefaults({}).uiSkin, DEFAULT_UI_SKIN)
-  assert.equal(withSettingsDefaults({ uiSkin: 'game' }).uiSkin, 'game')
+  assert.equal(withSettingsDefaults({ uiSkin: 'game' }).uiSkin, DEFAULT_UI_SKIN)
   assert.equal(withSettingsDefaults({ uiSkin: 'neon' as UiSkin }).uiSkin, DEFAULT_UI_SKIN)
 })
 
@@ -87,27 +87,22 @@ for (const file of ['index.html', 'remote.html']) {
             const got = run(JSON.stringify({ mode, theme, skin }), dark)
             const ui = sanitizeUi({ uiMode: mode, uiSkin: skin })
             const want = resolveMode(ui.uiMode, dark)
-            assert.deepEqual(got.dataset, { mode: want, ...(ui.uiSkin === 'game' ? { skin: 'game' } : {}) }, `${mode}/${theme}/${skin}/${dark}`)
+            // 도트 게임은 칠하지 않는다. index.html은 투명도 줄이기(기기 설정 — 이 가짜 창은 모든 matchMedia가 prefersDark와 같다)면 data-solid
+            assert.deepEqual(got.dataset, { mode: want, ...(file === 'index.html' && dark ? { solid: '' } : {}) }, `${mode}/${theme}/${skin}/${dark}`)
             assert.equal(got.style.colorScheme, want)
           }
         }
       }
     }
-    assert.deepEqual(run(null, true).dataset, { mode: resolveMode('system', true) })
+    assert.deepEqual(run(null, true).dataset, { mode: resolveMode('system', true), ...(file === 'index.html' ? { solid: '' } : {}) })
     assert.deepEqual(run('{broken', false).dataset, { mode: 'light' })
   })
 }
 
-test('창 바탕: 칠하는 테마의 바탕·글자와 같다 (게임 테마는 바깥 테두리 --gt-edge·윗줄 글자 --gt-hud-ink)', () => {
+test('창 바탕: 칠하는 테마의 바탕·글자와 같다 (도트 게임 테마 파일은 지웠다 — 114절)', () => {
   assert.equal(WINDOW_BG.classic.light.background, '#F2F2F7')
   assert.equal(WINDOW_BG.classic.dark.background, '#111216')
-  const css = read('src/renderer/theme/game/game-theme.css')
-  const block = (sel: string) => new RegExp(`${sel} \\{([\\s\\S]*?)\\n\\}`).exec(css)![1]
-  const tok = (b: string, n: string) => new RegExp(`--${n}: (#[0-9a-f]{6});`, 'i').exec(b)![1].toUpperCase()
-  const light = block(":root\\[data-skin='game'\\]")
-  const dark = block(":root\\[data-skin='game'\\]\\[data-mode='dark'\\]")
-  assert.deepEqual(WINDOW_BG.game.light, { background: tok(light, 'gt-edge'), symbol: tok(light, 'gt-hud-ink') })
-  assert.deepEqual(WINDOW_BG.game.dark, { background: tok(dark, 'gt-edge'), symbol: tok(dark, 'gt-hud-ink') })
+  assert.equal(fs.existsSync(new URL('../src/renderer/theme/game/game-theme.css', import.meta.url)), false)
 })
 
 test('main: 창 바탕·nativeTheme가 다크 색 스위치를 거친다', () => {

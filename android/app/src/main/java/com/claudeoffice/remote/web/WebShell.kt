@@ -53,6 +53,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.background
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
@@ -190,8 +191,8 @@ private class ArtifactViewAssets(private val views: ArtifactViews) : WebViewAsse
 @Composable
 fun WebShell(
     repo: OfficeRepository, entry: WebEntry, modifier: Modifier = Modifier,
-    /** 제목 줄 안에 얹는 PC 칩 (화면이 "pc-chip"을 알리고 세로 폰일 때만 그린다) */
-    chip: (@Composable (Modifier, (Int) -> Unit) -> Unit)? = null,
+    /** 제목 줄 안에 얹는 PC 칩 (화면이 "pc-chip"을 알리고 칩 자리가 보일 때만 그린다). 둘째 값 = 칩 최대 폭(dp, null이면 기본) */
+    chip: (@Composable (Modifier, Int?, (Int) -> Unit) -> Unit)? = null,
     onChipMode: (Boolean) -> Unit = {},
 ) {
     val activity = LocalContext.current as Activity
@@ -279,8 +280,15 @@ fun WebShell(
     SideEffect { onChipMode(noSeparateBar) }
     DisposableEffect(Unit) { onDispose { onChipMode(false) } }
     var chipWidth by remember { mutableStateOf(0) }
-    // 칩이 차지하는 폭(왼쪽 끝부터, dp)을 화면에 알려 제목 줄이 그만큼 비킨다. 칩을 안 그리면 0
-    LaunchedEffect(isChipMode, chipWidth, bridge.readyTick) { bridge.sendChip(if (isChipMode) chipWidth else 0, webView) }
+    val place = bridge.chipPlace
+    // 칩이 차지하는 폭(왼쪽 끝부터, dp)을 화면에 알려 제목 줄이 그만큼 비킨다. 칩을 안 그리거나 비킬 글자가 없는 자리(태블릿 메뉴판)면 0
+    val chipRight = when {
+        !isChipMode -> 0
+        place == null -> chipWidth
+        !place.pad -> 0
+        else -> place.x + chipWidth
+    }
+    LaunchedEffect(chipRight, bridge.readyTick) { bridge.sendChip(chipRight, webView) }
 
     Box(modifier = modifier.fillMaxSize()) {
         key(webView) {
@@ -289,7 +297,14 @@ fun WebShell(
                 factory = { webView.also { (it.parent as? ViewGroup)?.removeView(it) } },
             )
         }
-        if (isChipMode && !failed) chip!!(Modifier.align(Alignment.TopStart)) { chipWidth = it }
+        // 화면이 알린 자리에 칩 가운데를 맞춘다 (칩 누르는 곳 높이 48 → 세로 가운데에서 24 위). 자리를 안 알리는 옛 화면은 왼쪽 위
+        if (isChipMode && !failed) {
+            // 글자를 비키지 않는 자리(태블릿 메뉴판 맨 위 칸)는 칸 폭 가운데에, 제목 줄은 제목 글자와 같은 왼쪽에
+            val x = if (place == null) 0 else if (place.pad) place.x else place.x + ((place.w - chipWidth) / 2).coerceAtLeast(0)
+            val at = if (place == null) Modifier.align(Alignment.TopStart)
+            else Modifier.align(Alignment.TopStart).offset(x = x.dp, y = (place.y - 24).coerceAtLeast(0).dp)
+            chip!!(at, place?.w) { chipWidth = it }
+        }
         if (failed) {
             Column(
                 modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).padding(24.dp),
@@ -474,6 +489,9 @@ private class Bridge(
     /** 화면이 알린 "지금 칩 자리(왼쪽 위)에 제목 줄이 보인다" — 덮이면 false (ready마다 다시 알린다) */
     var isChipSlot by androidx.compose.runtime.mutableStateOf(false)
         private set
+    /** 화면이 알린 칩 자리 (폰 제목 줄 가운데·태블릿 메뉴판 맨 위 칸). null이면 왼쪽 위 예전 자리 */
+    var chipPlace by androidx.compose.runtime.mutableStateOf<ChipPlace?>(null)
+        private set
     /** 같은 요청 id를 다시 보내면 같은 Idempotency-Key — PC가 한 번만 처리한다 */
     private val session = UUID.randomUUID().toString()
     var isTablet = false
@@ -575,7 +593,10 @@ private class Bridge(
                 }
             }
             is BridgeRequest.View -> post(BridgeOut.ok(r.id, buildJsonObject { put("url", "$ASSET_ORIGIN$ARTIFACT_VIEW_PATH${views.put(r.html)}") }))
-            is BridgeRequest.Chip -> isChipSlot = r.show
+            is BridgeRequest.Chip -> {
+                isChipSlot = r.show
+                chipPlace = r.place
+            }
             is BridgeRequest.BackResult -> pendingBack?.complete(r.handled)
             is BridgeRequest.Invalid -> r.id?.let { post(BridgeOut.fail(it, 0, "invalid_message", S.get(R.string.bridge_bad_request))) }
         }
@@ -644,6 +665,7 @@ private class Bridge(
         hasPcChip = false
         isReadySeen = false
         isChipSlot = false
+        chipPlace = null
         pendingBack?.complete(false)
         pendingBack = null
     }

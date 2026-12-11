@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Settings
@@ -60,7 +61,7 @@ import com.claudeoffice.remote.ui.theme.Type
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun PcBar(pcs: PcListState, onSwitch: (String) -> Unit, onAdd: () -> Unit, onFull: () -> Unit, modifier: Modifier = Modifier, onSettings: (() -> Unit)? = null, compact: Boolean = false, onChipWidth: (Int) -> Unit = {}, probe: (suspend (String) -> Boolean?)? = null) {
+fun PcBar(pcs: PcListState, onSwitch: (String) -> Unit, onAdd: () -> Unit, onFull: () -> Unit, modifier: Modifier = Modifier, onSettings: (() -> Unit)? = null, compact: Boolean = false, onChipWidth: (Int) -> Unit = {}, probe: (suspend (String) -> Boolean?)? = null, compactMaxWidth: Int? = null) {
     val current = pcs.current ?: return
     val c = Office.colors
     var open by remember { mutableStateOf(false) }
@@ -69,34 +70,34 @@ fun PcBar(pcs: PcListState, onSwitch: (String) -> Unit, onAdd: () -> Unit, onFul
     val others = pcs.items.filter { it.id != current.id }.sumOf { it.pending }
 
     if (compact) {
-        // 제목 줄 안에 얹는 작은 칩: 보이는 높이 32dp, 누르는 곳은 줄 높이 48dp 전체. 폭은 화면의 30%까지
-        val maxCompact = (LocalConfiguration.current.screenWidthDp * 0.3f).coerceAtMost(220f).dp
+        // 화면 안에 얹는 작은 칩 — PC 메뉴판 맨 위 'PC 이름 ▾'와 같은 모양: 상자·테두리 없이 색 점 + 굵은 이름 + 가는 꺾쇠 (114절, 12-11 대표 지시 "pc처럼").
+        // 누르는 곳은 높이 48dp 전체, 화면이 알린 자리 가운데에 놓인다(WebShell). 폭은 화면이 준 폭(없으면 화면의 30%)까지,
+        // 그 폭이 좁으면(태블릿 아이콘 메뉴판 56) 이름 없이 점·꺾쇠만 — PC 좁은 메뉴판과 같다
+        val maxCompact = (compactMaxWidth?.toFloat() ?: (LocalConfiguration.current.screenWidthDp * 0.3f).coerceAtMost(220f)).dp
+        val showName = (compactMaxWidth ?: Int.MAX_VALUE) >= 80
         val density = androidx.compose.ui.platform.LocalDensity.current
         Box(
             modifier
                 .height(48.dp)
+                .widthIn(max = maxCompact)
                 .onSizeChanged { onChipWidth(with(density) { it.width.toDp().value.toInt() }) }
+                .clip(Radius.lg)
                 .clickable { open = true }
                 .semantics { contentDescription = S.get(R.string.pc_switch_cd) + ", " + current.name }
-                .padding(start = Space.s3),
-            contentAlignment = Alignment.CenterStart,
+                .padding(horizontal = if (compactMaxWidth == null) Space.s3 else 4.dp),
+            contentAlignment = Alignment.Center,
         ) {
-            Row(
-                Modifier
-                    .widthIn(max = maxCompact)
-                    .height(32.dp)
-                    .background(c.surface, Radius.lg)
-                    .border(1.dp, c.outline, Radius.lg)
-                    .padding(start = Space.s2, end = 0.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                StatusDot(dotColor(current))
-                Spacer(Modifier.width(Space.s1))
-                Text(current.name, style = Type.label, color = c.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-                Icon(Icons.Filled.ArrowDropDown, contentDescription = null, tint = c.onSurfaceMuted, modifier = Modifier.size(20.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(8.dp).background(dotColor(current), androidx.compose.foundation.shape.CircleShape))
+                Spacer(Modifier.width(7.dp))
+                if (showName) {
+                    Text(current.name, style = Type.label.copy(fontSize = androidx.compose.ui.unit.TextUnit(15f, androidx.compose.ui.unit.TextUnitType.Sp), fontWeight = androidx.compose.ui.text.font.FontWeight.Bold), color = c.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                    Spacer(Modifier.width(6.dp))
+                }
+                Icon(Icons.Filled.KeyboardArrowDown, contentDescription = null, tint = c.onSurfaceMuted, modifier = Modifier.size(16.dp))
             }
             // 다른 PC에 결재 대기가 있으면 칩 오른쪽 위에 작은 점 (숫자는 PC 목록에서)
-            if (others > 0) Box(Modifier.align(Alignment.CenterEnd).offset(x = 2.dp, y = (-12).dp).size(8.dp).background(c.statusWaitingFill, androidx.compose.foundation.shape.CircleShape))
+            if (others > 0) Box(Modifier.align(Alignment.TopEnd).offset(x = 2.dp, y = 8.dp).size(8.dp).background(c.statusWaitingFill, androidx.compose.foundation.shape.CircleShape))
         }
     } else Row(modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = Space.s4), verticalAlignment = Alignment.CenterVertically) {
         Row(

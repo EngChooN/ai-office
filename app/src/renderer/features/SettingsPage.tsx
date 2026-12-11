@@ -43,7 +43,8 @@ import { openOfficeSettings } from '@/map/officeSettingsOpen'
 import { QuickApprovalToggle } from './QuickChat'
 import { InternalAiRow, PROVIDER_SECTION_ID, PROVIDERS, ProviderAccountRows, ProviderBadges, useProviders } from './ProviderCards'
 import { COMPANY_LEVELS, type EquipmentMcp, type HooksStatus, type RemoteStatus } from '@shared/types'
-import type { UiMode, UiSkin } from '@shared/uiTheme'
+import type { UiMode } from '@shared/uiTheme'
+import { setReduceTransparency, useReduceTransparency } from '@/lib/uiTheme'
 import { moreTourCount } from './CoachTour'
 import { showToast } from '@/lib/toast'
 import { PET_OPACITY_RANGE, PET_SIZE_RANGE, petOpacity, petSize } from '@shared/deskPet'
@@ -67,11 +68,6 @@ const UI_MODES: { value: UiMode; labelKey: TKey }[] = [
   { value: 'system', labelKey: 'settingsPage.uiMode.system' },
   { value: 'light', labelKey: 'settingsPage.uiMode.light' },
   { value: 'dark', labelKey: 'settingsPage.uiMode.dark' },
-]
-
-const UI_SKINS: { value: UiSkin; labelKey: TKey }[] = [
-  { value: 'classic', labelKey: 'settingsPage.uiSkin.classic' },
-  { value: 'game', labelKey: 'settingsPage.uiSkin.game' },
 ]
 
 /** 줄 앞 색 아이콘 (시안 E .c-* 색) */
@@ -192,14 +188,20 @@ function UiModeRow() {
   )
 }
 
-function UiSkinRow() {
-  const uiSkin = useOffice((s) => s.settings.uiSkin)
-  const save = useSaveSetting()
-  // 화면 테마도 휴대폰과 PC가 설정 하나를 같이 쓴다 (main/remoteGuard.ts). 도트 테마는 밝게 = 원목, 어둡게 = 야근 밤
+/** 투명도 줄이기 — 유리(리퀴드 글래스)·흐림을 빼고 평면 단색으로 (114절, 12-11 대표 지시 — 도트 게임 테마 줄 자리).
+ *  화면 겉모양이라 이 기기(PC·휴대폰 따로)에만 저장한다(lib/uiTheme). 기기 설정의 투명도 줄이기·대비 높이기가 켜져 있으면 이 스위치와 상관없이 단색 */
+function ReduceTransparencyRow() {
+  const isOn = useReduceTransparency()
+  const markSaved = useMarkSaved()
   return (
-    <SetRow rowKey="uiSkin" icon={ic(PaletteIcon, INDIGO)} label={t('settingsPage.uiSkin.title')} desc={t('settingsPage.uiSkin.desc')}>
-      <Segmented aria-label={t('settingsPage.uiSkin.title')} value={uiSkin} onValueChange={(v) => save('uiSkin', { uiSkin: v })} options={UI_SKINS.map((m) => ({ value: m.value, label: t(m.labelKey) }))} />
-    </SetRow>
+    <SwitchRow
+      rowKey="reduceTransparency"
+      icon={ic(PaletteIcon, INDIGO)}
+      label={t('settingsPage.reduceTransparency.title')}
+      desc={t('settingsPage.reduceTransparency.desc')}
+      checked={isOn}
+      onChange={(v) => void markSaved('reduceTransparency', async () => setReduceTransparency(v))}
+    />
   )
 }
 
@@ -213,7 +215,7 @@ const screenRows = (
   <>
     <LanguageRow />
     <UiModeRow />
-    <UiSkinRow />
+    <ReduceTransparencyRow />
     <WorkModeRow />
   </>
 )
