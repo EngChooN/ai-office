@@ -120,14 +120,25 @@ function Viewer() {
   const hasMany = items.length > 1
   const canGoto = Boolean(onGoto && item.messageId != null)
 
-  // 사진이 들어갈 칸 크기
+  // 사진 칸은 창 전체 — 머리·아래 도구는 그 위에 떠 있다 (바탕 띠로 가리지 않음, 12-11 대표).
+  // 맞춤 크기·가운데는 두 막대 사이(growRef)로 잡고, 확대하면 막대 뒤로도 보인다
+  const topRef = useRef<HTMLDivElement>(null)
+  const bottomRef = useRef<HTMLDivElement>(null)
+  const [insets, setInsets] = useState({ top: 0, bottom: 0 })
   useLayoutEffect(() => {
-    const el = stageRef.current
-    if (!el) return
-    const read = () => setBox({ w: el.clientWidth, h: el.clientHeight })
+    const el = growRef.current
+    const top = topRef.current
+    const bottom = bottomRef.current
+    if (!el || !top || !bottom) return
+    const read = () => {
+      setInsets({ top: top.offsetHeight, bottom: bottom.offsetHeight })
+      setBox({ w: el.clientWidth, h: el.clientHeight })
+    }
     read()
     const ro = new ResizeObserver(read)
     ro.observe(el)
+    ro.observe(top)
+    ro.observe(bottom)
     return () => ro.disconnect()
   }, [])
   const fit = natural && box.w ? Math.min(1, (box.w - 32) / natural.w, (box.h - 32) / natural.h) : 1
@@ -169,7 +180,7 @@ function Viewer() {
   const pointers = useRef(new Map<number, { x: number; y: number }>())
   const gesture = useRef<{ startX: number; startY: number; view: View; dist?: number; moved: boolean } | null>(null)
   const center = (e: { clientX: number; clientY: number }) => {
-    const r = stageRef.current!.getBoundingClientRect()
+    const r = growRef.current!.getBoundingClientRect()
     return { x: e.clientX - r.left - r.width / 2, y: e.clientY - r.top - r.height / 2 }
   }
   const onPointerDown = (e: ReactPointerEvent) => {
@@ -219,27 +230,11 @@ function Viewer() {
   const tool = 'focus-ring inline-flex min-h-10 shrink-0 items-center justify-center gap-1.5 rounded-full px-3 text-[13px] font-semibold text-white/90 hover:bg-white/12 disabled:opacity-35 disabled:hover:bg-transparent phone:min-h-12 phone:text-sm'
   const round = 'focus-ring inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-white/10 text-white hover:bg-white/20 phone:size-12'
   return (
-    <div role="dialog" aria-modal="true" aria-label={t('viewer.label')} className={cn('viewer fixed inset-0 z-[110] flex flex-col bg-[#0d0f14]/95 text-white', entry && 'mo-viewer')}>
-      {/* PC: 창 맨 위 44px 줄(신호등·윈도우 창 버튼 자리)은 비워 두고 창 끌기로 — 머리는 그 아래에서 */}
-      <div aria-hidden className="h-11 shrink-0 [-webkit-app-region:drag] phone:hidden" />
-      {/* 머리: 파일 이름 · 방 이름 / 보낸 사람 — 오른쪽 열기·닫기 */}
-      <div className="flex shrink-0 items-center gap-3 px-5 pb-3 phone:px-3 phone:pt-[max(14px,env(safe-area-inset-top))]">
-        <div className="min-w-0 flex-1">
-          <b className="block truncate text-[15px] leading-[22px] font-semibold">{a.name}</b>
-          {(place || item.meta) && <span className="block truncate text-xs leading-[18px] text-white/60 phone:text-[13px]">{[place, item.meta].filter(Boolean).join(' · ')}</span>}
-        </div>
-        <button type="button" onClick={() => window.office.openAttachment(a.id).catch(() => {})} className={cn(tool, 'bg-white/10')} title={IS_REMOTE_SCREEN ? undefined : t('attach.openDefault')}>
-          <ExternalLinkIcon className="size-4" />
-          {IS_REMOTE_SCREEN ? t('artifact.download') : t('viewer.open')}
-        </button>
-        <button ref={closeRef} type="button" onClick={close} aria-label={t('viewer.close')} className={round}>
-          <XIcon className="size-5" />
-        </button>
-      </div>
+    <div role="dialog" aria-modal="true" aria-label={t('viewer.label')} className={cn('viewer fixed inset-0 z-[110] bg-[#0d0f14]/95 text-white', entry && 'mo-viewer')}>
       {/* 사진 칸: 휠·두 손가락으로 확대, 끌어서 옮기기, 맞춤 크기에선 옆으로 밀어 넘기기 */}
-      <div ref={stageRef} className="relative min-h-0 flex-1 touch-none overflow-hidden select-none" onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp} onWheel={onWheel} onDoubleClick={(e) => (isFit ? zoomTo(Math.max(1, fit * 2), center(e)) : setView(null))}>
-        {/* 열 때 커지는 움직임만 맡는 칸 (누르기는 사진만 받는다 — 빈 곳 누르면 닫기는 그대로) */}
-        <div ref={growRef} className="pointer-events-none absolute inset-0">
+      <div ref={stageRef} className="absolute inset-0 touch-none overflow-hidden select-none" onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp} onWheel={onWheel} onDoubleClick={(e) => (isFit ? zoomTo(Math.max(1, fit * 2), center(e)) : setView(null))}>
+        {/* 두 막대 사이 칸 — 맞춤 크기·가운데 기준이자 열 때 커지는 움직임만 맡는다 (누르기는 사진만 받는다 — 빈 곳 누르면 닫기는 그대로) */}
+        <div ref={growRef} className="pointer-events-none absolute inset-x-0" style={{ top: insets.top, bottom: insets.bottom }}>
         <img
           ref={imgRef}
           src={attachmentUrl(a)}
@@ -261,9 +256,28 @@ function Viewer() {
           </>
         )}
       </div>
-      {/* 아래 도구 (4단계 A안): − 100% ＋ · 화면 맞춤 · 원래 크기 | 3 / 6 · 원래 메시지로 가기 */}
-      <div className="flex shrink-0 justify-center px-3 pt-2 pb-[max(16px,env(safe-area-inset-bottom))]">
-        <div role="toolbar" aria-label={t('viewer.tools')} className="glass-field lg-dark flex max-w-full flex-wrap items-center justify-center gap-0.5 rounded-[26px] p-1">
+      {/* 위 — 바탕 없이 사진 위에 뜬다. 빈 곳 누르기는 사진 칸으로 넘긴다 */}
+      <div ref={topRef} className="pointer-events-none absolute inset-x-0 top-0">
+      {/* PC: 창 맨 위 44px 줄(신호등·윈도우 창 버튼 자리)은 비워 두고 창 끌기로 — 머리는 그 아래에서 */}
+      <div aria-hidden className="pointer-events-auto h-11 [-webkit-app-region:drag] phone:hidden" />
+      {/* 머리: 파일 이름 · 방 이름 / 보낸 사람 — 오른쪽 열기·닫기 */}
+      <div className="flex items-center gap-3 px-5 pb-3 phone:px-3 phone:pt-[max(14px,env(safe-area-inset-top))] [&>button]:pointer-events-auto">
+        <div className="min-w-0 flex-1 [text-shadow:0_1px_3px_rgba(0,0,0,.6)]">
+          <b className="block truncate text-[15px] leading-[22px] font-semibold">{a.name}</b>
+          {(place || item.meta) && <span className="block truncate text-xs leading-[18px] text-white/60 phone:text-[13px]">{[place, item.meta].filter(Boolean).join(' · ')}</span>}
+        </div>
+        <button type="button" onClick={() => window.office.openAttachment(a.id).catch(() => {})} className={cn(tool, 'bg-white/10')} title={IS_REMOTE_SCREEN ? undefined : t('attach.openDefault')}>
+          <ExternalLinkIcon className="size-4" />
+          {IS_REMOTE_SCREEN ? t('artifact.download') : t('viewer.open')}
+        </button>
+        <button ref={closeRef} type="button" onClick={close} aria-label={t('viewer.close')} className={round}>
+          <XIcon className="size-5" />
+        </button>
+      </div>
+      </div>
+      {/* 아래 도구 (4단계 A안): − 100% ＋ · 화면 맞춤 · 원래 크기 | 3 / 6 · 원래 메시지로 가기 — 유리 막대만 뜨고 바탕 띠는 없다 */}
+      <div ref={bottomRef} className="pointer-events-none absolute inset-x-0 bottom-0 flex justify-center px-3 pt-2 pb-[max(16px,env(safe-area-inset-bottom))]">
+        <div role="toolbar" aria-label={t('viewer.tools')} className="glass-field lg-dark pointer-events-auto flex max-w-full flex-wrap items-center justify-center gap-0.5 rounded-[26px] p-1">
           <button type="button" onClick={() => zoomTo(cur.scale / ZOOM_STEP)} aria-label={t('viewer.zoomOut')} className={cn(tool, 'w-10 px-0 phone:w-12')}>
             <MinusIcon className="size-4" />
           </button>
