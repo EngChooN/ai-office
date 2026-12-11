@@ -808,8 +808,6 @@ export function SettingsPage() {
   const viewSwitch: ReactNode = (
     <Segmented
       aria-label={t('v3set.e.viewSwitch')}
-      className="phone:w-full"
-      itemClassName="phone:flex-1"
       value={view}
       onValueChange={pick}
       options={[

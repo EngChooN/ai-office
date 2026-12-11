@@ -49,8 +49,8 @@ export function NavTabs({ className }: { className?: string }) {
             }}
             data-tour={`nav-${v}`}
             className={cn(
-              'relative flex h-10 shrink-0 items-center gap-1.5 rounded-full px-4 text-sm whitespace-nowrap short:h-9',
-              'phone:h-12 phone:min-w-12 phone:text-[15px] phone:px-5',
+              'relative flex h-10 shrink-0 items-center gap-1.5 rounded-full px-(--tab-pad-x) text-sm whitespace-nowrap short:h-9',
+              'phone:h-12 phone:min-w-12 phone:text-[15px]',
               isSelected ? 'font-semibold' : 'text-foreground font-medium hover:bg-white/50 dark:hover:bg-white/10',
             )}
           >

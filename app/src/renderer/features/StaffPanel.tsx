@@ -108,10 +108,8 @@ function PanelTabs({ tab, onTab, approvals }: { tab: StaffPanelTab; onTab: (tab:
         aria-label={t('v2staff.more')}
         value={tab}
         onValueChange={onTab}
-        block
         size="sm"
         className="min-w-0"
-        itemClassName="@max-[379px]/panel:px-3"
         options={TABS.map((k) => ({ value: k, label: tabLabel(k, approvals) }))}
       />
     </div>

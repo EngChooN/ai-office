@@ -145,13 +145,11 @@ function SwapMenu({ items, linkedId, kind, isBusy, onKind, onMove }: { items: Ro
     <>
       <p className="text-muted-foreground m-0 px-3 pt-1.5 pb-2 text-xs font-semibold max-md:text-[13px]">{t('rh.note.menuTitle')}</p>
       <Segmented<MoveKind>
-        block
         value={kind}
         onValueChange={onKind}
         aria-label={t('rh.note.menuTitle')}
         size="sm"
         className="mb-2"
-        itemClassName="px-2"
         options={[
           { value: 'add', label: t('rh.note.kindAdd'), disabled: isBusy },
           { value: 'change', label: t('rh.note.kindChange'), disabled: isBusy },

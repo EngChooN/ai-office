@@ -22,7 +22,7 @@ type SegmentedProps<T extends string> = {
   onValueChange: (value: T) => void
   options: readonly SegmentedOption<T>[]
   role?: 'group' | 'tablist'
-  /** 줄 폭을 꽉 채우고 칸을 똑같이 나눈다 (시안 .tabs.tph) */
+  /** 줄 폭을 꽉 채우고 칸을 똑같이 나눈다 — 아이콘 위·글자 아래 탭바(데스크 펫)만. 글자 탭바는 쓰지 않는다: 칸 = 글자 + 양옆 16 (97절) */
   block?: boolean
   /** track = 유리 막대 안 밝은 유리 알약(기본), pills = 떨어진 알약 */
   variant?: 'track' | 'pills'
@@ -49,10 +49,10 @@ const trackClass =
   'relative flex w-max max-w-full min-w-0 data-overflow:overflow-x-auto data-overflow:overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden rounded-(--r-pill) glass-field p-(--tab-inset)'
 const itemClass =
   'relative inline-flex shrink-0 items-center justify-center whitespace-nowrap rounded-(--r-pill) border-0 font-medium text-foreground transition-[background-color,box-shadow] duration-(--transition-fast) disabled:cursor-not-allowed disabled:text-muted-foreground phone:text-base'
-// 크기 단계 — 칸 높이(PC/폰): 작게 32/44, 보통 40/48. 폰 글자는 둘 다 16
+// 크기 단계 — 칸 높이(PC/폰): 작게 32/44, 보통 40/48. 폰 글자는 둘 다 16. 글자 양옆 여백은 크기와 상관없이 --tab-pad-x(16) — itemClassName으로 덮지 않는다 (97절)
 const itemSizeClass = {
-  sm: 'h-8 gap-1 px-3 text-[13px] phone:h-11 phone:min-w-11 phone:px-3.5',
-  md: 'h-10 gap-1.5 px-4 text-sm phone:h-12 phone:min-w-12',
+  sm: 'h-8 gap-1 px-(--tab-pad-x) text-[13px] phone:h-11 phone:min-w-11',
+  md: 'h-10 gap-1.5 px-(--tab-pad-x) text-sm phone:h-12 phone:min-w-12',
 } as const
 // 고른 칸의 밝은 유리는 칸 대신 뒤에 깔린 알약(.mo-thumb)이 그리고, 고르면 옆으로 미끄러진다 (29절 7번)
 const itemOnClass = 'font-bold'

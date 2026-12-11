@@ -681,7 +681,7 @@ export function ChatSearch({ room, onClose, onQuery }: { room: string | undefine
           value={scope}
           onValueChange={setScope}
           className="shrink-0"
-          itemClassName="h-8 px-3 text-xs phone:h-10"
+          itemClassName="h-8 text-xs phone:h-10"
           options={[
             { value: 'room', label: t('chat.search.thisRoom') },
             { value: 'all', label: t('chat.search.allRooms') },

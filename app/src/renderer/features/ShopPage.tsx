@@ -166,7 +166,7 @@ function CategoryNav({ tab, onTab, claimable }: { tab: Tab; onTab: (t: Tab) => v
           value={tab}
           onValueChange={onTab}
           className="glass-field flex-wrap rounded-[24px]"
-          itemClassName="px-3.5 text-[13px]"
+          itemClassName="text-[13px]"
           options={TABS.map((tb) => ({
             value: tb,
             label: (
@@ -198,7 +198,7 @@ function CategoryNav({ tab, onTab, claimable }: { tab: Tab; onTab: (t: Tab) => v
         </label>
         {/* 앞·지금·뒤 분류를 PC와 같은 유리 묶음으로 (지금 분류가 밝게), 전체 목록 열기는 유리 거르기 알약 (25절) */}
         <div className="flex flex-wrap items-center gap-2">
-          <Segmented aria-label={t('v3shop.nav.label')} value={tab} onValueChange={onTab} itemClassName="px-3.5" options={near.map((tb) => ({ value: tb, label: t(TAB_LABEL[tb]) }))} />
+          <Segmented aria-label={t('v3shop.nav.label')} value={tab} onValueChange={onTab} options={near.map((tb) => ({ value: tb, label: t(TAB_LABEL[tb]) }))} />
           <button type="button" className={filterPillClass()} onClick={openPicker}>
             {t('v3shop.nav.all', { n: TABS.length })}
           </button>

@@ -116,8 +116,6 @@ export function WorkStyleCard({ staff, modelSelect, isAutonomous, onAutonomous }
           onValueChange={(v) => void window.office.updateStaff(staff.id, { effort: v })}
           options={effortOptions}
           size="sm"
-          className="phone:w-full"
-          itemClassName="phone:flex-1 phone:px-1"
         />
       </Row>
       <Row label={t('memory.label')} more={t(`memory.${memory}.hint` as TKey)}>
@@ -127,8 +125,6 @@ export function WorkStyleCard({ staff, modelSelect, isAutonomous, onAutonomous }
           onValueChange={(v) => void window.office.updateStaff(staff.id, { memory: v })}
           options={MEMORY.map((m) => ({ value: m, label: t(`memory.${m}` as TKey) }))}
           size="sm"
-          className="phone:w-full"
-          itemClassName="phone:flex-1 phone:px-1"
         />
       </Row>
     </section>
