@@ -25,7 +25,6 @@ import { REMOTE_MARK, remoteMarked, runAsRemote } from '../src/main/remoteContex
 import { BlockedError, InvalidArgsError } from '../src/shared/errors.ts'
 import { acceptHello, clampCompanyLevel, parseCapabilities, shapeFor } from '../src/main/remote/capabilities.ts'
 import { COMPANY_LEVELS } from '../src/shared/officeLevel.ts'
-import { planToConfig } from '../src/shared/autoApprove.ts'
 
 const NOW = 1_800_000_000_000
 const ATT_ID = '11111111-2222-4333-8444-555555555555'
@@ -46,7 +45,8 @@ test('분류표: OfficeApi 메서드와 빠짐없이 같은 이름 (더하거나
   // R +3: quitTask·quitTasks·reopenQuitTasks(일반 업무 [그만두기]·되돌리기 — 폰에서도)
   // 2.0 새 기능 4가지: R +10(고장 도우미 5·능력 목록 2·서비스 목록·점검·문서 미리보기), P +9(능력 가져오기·서비스 키 저장·문서 저장은 PC에서만)
   // P +1: revokeRemotePhone(연결된 휴대폰 한 대 끊기 — PC에서만)
-  assert.deepEqual(count, { R: 141, S: 19, P: 50, C: 2, U: 1 })
+  // R -1: setAutoApprove(자동 승인 기간 고르기 없앰 — 완전 자율만, 12-11)
+  assert.deepEqual(count, { R: 140, S: 19, P: 50, C: 2, U: 1 })
   // PC 전용은 모두 대신할 길(alternative)을 알려 준다
   for (const [name, s] of Object.entries(V2_METHODS)) if (s.cls === 'P') assert.ok(s.alternative, name)
 })
@@ -165,18 +165,16 @@ test('연결이 끊기는 설정은 confirm이 있어야 하고, 응답을 보�
   assert.deepEqual([same.response.status, same.after, same.calls.map((c) => c.method)], [200, undefined, ['setRemoteEnabled']])
 })
 
-test('처리 함수가 InvalidArgsError를 던지면 400 invalid_args (잘못된 setAutoApprove, QA)', async () => {
-  // office.setAutoApprove와 같은 검증: planToConfig가 null이면 InvalidArgsError → 400 (500 아님)
-  const setAutoApprove = (plan: unknown) => {
-    if (!planToConfig(plan as never, 0)) throw new InvalidArgsError('자동결재 기간이 맞지 않아요')
+test('처리 함수가 InvalidArgsError를 던지면 400 invalid_args (휴대폰에서 완전 자율 켜기, QA)', async () => {
+  // office.setAutoFull과 같은 검증: 원격에서 켜기는 InvalidArgsError → 400 (500 아님)
+  const setAutoFull = (isFull: unknown) => {
+    if (isFull) throw new InvalidArgsError('PC에서만 켤 수 있어요')
     return { ok: true }
   }
-  for (const plan of [{ mode: 'hours', hours: 99 }, { mode: 'always' }, { mode: 'daily', start: '25:99', end: 'abc' }]) {
-    const bad = await call({ method: 'setAutoApprove', args: [plan] }, { call: (m, a) => (m === 'setAutoApprove' ? setAutoApprove((a as unknown[])[0]) : null) })
-    assert.deepEqual([bad.response.status, bad.response.body.error], [400, 'invalid_args'], JSON.stringify(plan))
-  }
-  // 맞는 값은 정상 처리
-  const ok = await call({ method: 'setAutoApprove', args: [{ mode: 'hours', hours: 4 }] }, { call: (m, a) => (m === 'setAutoApprove' ? setAutoApprove((a as unknown[])[0]) : null) })
+  const bad = await call({ method: 'setAutoFull', args: [true] }, { call: (m, a) => (m === 'setAutoFull' ? setAutoFull((a as unknown[])[0]) : null) })
+  assert.deepEqual([bad.response.status, bad.response.body.error], [400, 'invalid_args'])
+  // 끄기는 정상 처리
+  const ok = await call({ method: 'setAutoFull', args: [false] }, { call: (m, a) => (m === 'setAutoFull' ? setAutoFull((a as unknown[])[0]) : null) })
   assert.equal(ok.response.status, 200)
   // 일반 예외는 그대로 500 call_failed
   const boom = await call({ method: 'snapshot' }, { call: () => { throw new Error('boom') } })
@@ -709,7 +707,7 @@ test('L2: 객체 인자는 메서드별 허용 필드만 — updateTask에 id·�
   assert.deepEqual(V2_FIELDS.updateTask![1].sort(), ['assigneeId', 'detail', 'isAutonomous', 'labId', 'status', 'teamId', 'title'])
   assert.ok(V2_FIELDS.createTask![0].includes('isAutonomous'), '카드 만들기에서 자율 켜기')
   assert.deepEqual(V2_FIELDS.instruct![3], ['isAutonomous'], '지시창 자율 진행')
-  assert.ok(!V2_FIELDS.setAutoApprove![0].includes('isFull'), '완전 자율은 PC에서만')
+  assert.equal(V2_FIELDS.setAutoApprove, undefined, '자동 승인 기간 고르기는 없어졌다 (완전 자율만 — setAutoFull)')
 })
 
 test('L3: remoteStatus도 snapshot처럼 첫 값은 바로, 뒤따르는 값은 500ms로 묶어 마지막 값만 보낸다', async () => {
@@ -1167,7 +1165,6 @@ test('0단계 4: 화면 보기 열쇠에도 휴대폰과 같은 서버 허용 �
       const bodies = [
         { method: 'updateSettings', args: [{ defaultCwd: '/etc', isStaffCaptureOn: true, uiMode: 'x', language: 'ko' }] },
         { method: 'hire', args: [{ name: 'k', cwd: '/etc', approvalMode: 'auto-edit' }] },
-        { method: 'setAutoApprove', args: [{ mode: 'hours', hours: 2, isFull: true }] },
       ]
       const out: unknown[] = []
       for (const b of bodies) out.push((await v2call(port, token, b)).status)
@@ -1178,10 +1175,9 @@ test('0단계 4: 화면 보기 열쇠에도 휴대폰과 같은 서버 허용 �
     const view = await run(k.viewA.token)
     assert.deepEqual(view, phone) // 휴대폰과 한 글자도 다르지 않다
     assert.equal(view.pc, 'pc_only')
-    const [upd, hire, auto] = view.forwarded
+    const [upd, hire] = view.forwarded
     assert.deepEqual(upd.args, [{ isStaffCaptureOn: undefined, language: 'ko' }].map(() => ({ language: 'ko' })))
     assert.deepEqual(hire.args, [{ name: 'k', cwd: '/safe/default', approvalMode: 'ask' }])
-    assert.deepEqual(auto.args, [{ mode: 'hours', hours: 2 }])
     assert.ok(view.forwarded.every((c) => c.isRemote))
   } finally {
     await t.cleanup()

@@ -90,7 +90,7 @@ export function compactOverview(snap: OfficeSnapshot, section: OverviewSection =
       '## 설정',
       `- 업무 모드 ${st.isWorkMode ? '켬' : '끔'} · 월 비용 예산 $${st.monthlyBudgetUsd} · 토큰 한도 일 ${st.tokenBudget.day} / 주 ${st.tokenBudget.week} / 월 ${st.tokenBudget.month}`,
       `- 근무시간 ${st.workHours.isEnabled ? `${st.workHours.start}–${st.workHours.end}` : '끔'} · 이번 달 비용 $${snap.monthCostUsd.toFixed(2)}`,
-      `- 자동결재: ${autoText(snap.autoApprove, now)}`,
+      `- 완전 자율: ${autoText(snap.autoApprove)}`,
     )
   }
   return capText(out.join('\n'))
@@ -99,9 +99,9 @@ export function compactOverview(snap: OfficeSnapshot, section: OverviewSection =
 const DAY = ['일', '월', '화', '수', '목', '금', '토']
 const weekdaysText = (days: number[]) => (days.length >= 7 ? '매일' : days.length ? [...days].sort().map((d) => DAY[d] ?? '?').join('·') : '요일 없음')
 
-function autoText(a: AutoApproveState, now: number) {
-  if (a.isActive) return `켜져 있음${a.endsAt ? ` (${Math.max(0, Math.round((a.endsAt - now) / 60_000))}분 남음)` : ''} · 대신 승인 ${a.counts.edit + a.counts.command + a.counts.other} · 대신 답함 ${a.counts.answered} · 기다리게 함 ${a.counts.waited ?? 0}`
-  return a.config.mode === 'daily' ? `매일 ${a.config.start}–${a.config.end} (지금은 밖)` : '꺼짐'
+function autoText(a: AutoApproveState) {
+  if (a.isActive) return `완전 자율 켜짐 (끌 때까지) · 대신 승인 ${a.counts.edit + a.counts.command + a.counts.other} · 대신 답함 ${a.counts.answered} · 기다리게 함 ${a.counts.waited ?? 0}`
+  return '꺼짐'
 }
 
 /** 직원 한 명 자세히 — 첨삭할 업무 지침(전문)·작업 폴더·장비·결재 대기·최근 기록 */
@@ -171,7 +171,7 @@ export function compactPeriod({ since, until, snapshot, logs, autoLog }: PeriodI
   const approved = autos.filter((h) => h.kind === 'approval')
   const answered = autos.filter((h) => h.kind === 'answer')
   const cat = (k: string) => approved.filter((h) => h.category === k).length
-  lines.push(`### 자동결재: 대신 승인 ${approved.length}건(수정 ${cat('edit')} · 명령 ${cat('command')} · 기타 ${cat('other')}) · 대신 답한 질문 ${answered.length}건 · 지금 ${autoText(snapshot.autoApprove, until)}`)
+  lines.push(`### 완전 자율: 대신 승인 ${approved.length}건(수정 ${cat('edit')} · 명령 ${cat('command')} · 기타 ${cat('other')}) · 대신 답한 질문 ${answered.length}건 · 지금 ${autoText(snapshot.autoApprove)}`)
   for (const h of answered.slice(-10)) lines.push(`- ${hhmm(h.at)} ${h.staffName}: ${clip(h.summary, 160)}`)
   const waitingQuestions = snapshot.staff.flatMap((s) => s.approvals.filter((a) => a.questions).map((a) => ({ a, s })))
   const waitingOther = snapshot.staff.reduce((n, s) => n + s.approvals.filter((a) => !a.questions).length, 0)

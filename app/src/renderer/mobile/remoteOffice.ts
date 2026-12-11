@@ -275,7 +275,6 @@ export function createRemoteOffice(bridge: Bridge, h: RemoteHandlers): RemoteSes
     instruct: autonomyCall('instruct', (a) => Boolean(flag(a[3], 'isAutonomous'))),
     createTask: autonomyCall('createTask', (a) => Boolean(flag(a[0], 'isAutonomous'))),
     updateTask: autonomyCall('updateTask', (a) => flag(a[1], 'isAutonomous') === true),
-    setAutoApprove: autonomyCall('setAutoApprove', (a) => flag(a[0], 'mode') === 'hours'),
   }
 
   const listeners = new Map<string, Set<(payload: unknown) => void>>()

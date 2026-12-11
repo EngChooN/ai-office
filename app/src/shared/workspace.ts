@@ -226,7 +226,6 @@ export const METHOD_ACCESS: Record<OfficeMethod, MethodAccess> = {
   reviewPlan: 'write',
   answerQuestion: 'write',
   autoApproveStatus: 'read',
-  setAutoApprove: 'write',
   setAutoFull: 'write',
   autoApproveLog: 'read',
   approveAlways: 'write',

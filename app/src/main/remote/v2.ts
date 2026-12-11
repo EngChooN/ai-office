@@ -208,7 +208,6 @@ export const V2_METHODS: Record<OfficeMethod, MethodSpec> = {
   answerQuestion: R('s o'),
   // 자동결재: 휴대폰에서도 'N시간' 켜기·끄기 (기획서 — 대표가 밖에서 켜 두고 잠들 수 있게). 매일 시간대는 office가 막는다
   autoApproveStatus: R(),
-  setAutoApprove: R('o'),
   // 완전 자율: 휴대폰에서는 끄기만 (켜기는 office가 막는다)
   setAutoFull: R('b'),
   autoApproveLog: R(),
@@ -329,7 +328,6 @@ export const V2_FIELDS: Partial<Record<OfficeMethod, Record<number, string[]>>> 
   // isAutonomous 켜기·끄기 모두 (켜면 office가 PC에 알린다)
   updateTask: { 1: fieldsOf('updateTask', 1, { title: true, detail: true, status: true, teamId: true, labId: true, assigneeId: true, isAutonomous: true }) },
   // 완전 자율 단계는 PC에서만
-  setAutoApprove: { 0: fieldsExcept('setAutoApprove', 0, ['isFull'], { mode: true, hours: true, until: true, start: true, end: true }) },
   saveKnowledge: { 0: fieldsOf('saveKnowledge', 0, { id: true, kind: true, title: true, body: true, tags: true, docPath: true }) },
   startMeeting: { 0: fieldsOf('startMeeting', 0, { topic: true, participantIds: true, rounds: true }) },
   // 고르기는 종류마다 필드가 달라(artifact만 format) 공통 키로 고를 수 없어 직접 적는다
@@ -655,7 +653,7 @@ export async function handleV2Call(body: unknown, deps: V2CallDeps): Promise<V2C
     const out = DECISION_METHODS.has(name) ? null : stripAttachmentPaths(result)
     return { response: ok(out, deps.now) }
   } catch (e) {
-    // 처리 함수가 "입력이 잘못됐다"(InvalidArgsError)를 던지면 500이 아니라 400 invalid_args로 (예: setAutoApprove 잘못된 기간)
+    // 처리 함수가 "입력이 잘못됐다"(InvalidArgsError)를 던지면 500이 아니라 400 invalid_args로
     if (isInvalidArgs(e)) return { response: v2Fail('invalid_args', { method, message: safeErrorMessage(e) || V2_MESSAGE.invalid_args }) }
     // 칸 배치를 놓기 검사가 막으면 422 blocked + 이유 (out_of_bounds·fixed_tile·overlap·not_owned·level_locked·blocks_path, 예전 placeItem은 no_space)
     if (isBlocked(e)) return { response: v2Fail('blocked', { method, reason: e.reason, message: safeErrorMessage(e) || V2_MESSAGE.blocked }) }

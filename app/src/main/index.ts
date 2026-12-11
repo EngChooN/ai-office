@@ -139,6 +139,16 @@ function showWindow(focus?: string) {
   else win?.webContents.send('office:onFocus', focus)
 }
 
+/** 메뉴에서 완전 자율을 켜고 끈다 — 저장 실패 같은 일이 생기면 알림으로 알린다 */
+function setAutoFullFromTray(isFull: boolean) {
+  try {
+    office.setAutoFull(isFull)
+  } catch (e) {
+    console.error('[tray] setAutoFull', e)
+    new Notification({ title: t('tray.autoErrorTitle'), body: t('tray.autoErrorBody') }).show()
+  }
+}
+
 const tray = new OfficeTray(
   {
     open: (staffId) => {
@@ -158,23 +168,13 @@ const tray = new OfficeTray(
         })
     },
     decide: (approvalId, allow) => office.decide(approvalId, allow),
-    // 메뉴를 그린 뒤 시간이 지나 고를 수 없게 된 기간(예: 18시가 지난 '오늘 18시까지')은 알림으로 이유만 알린다
-    setAutoApprove: (plan) => {
-      try {
-        office.setAutoApprove(plan)
-      } catch (e) {
-        // 앱이 고른 이유(기간 지남 등)는 그대로, 저장 실패 같은 프로그램 원문은 쉬운 말로 바꾸고 원문은 기록에만 남긴다
-        if (!isInvalidArgs(e)) console.error('[tray] setAutoApprove', e)
-        new Notification({ title: t('tray.autoErrorTitle'), body: isInvalidArgs(e) ? ipcErrorText(e, t('officeMsg.errAutoPeriod')) : t('tray.autoErrorBody') }).show()
-      }
-    },
-    setAutoFull: (isFull) => office.setAutoFull(isFull),
-    // '모든 결재 맡기기…': 묻지 않고 끝까지 일하게 되므로 항상 한 번 확인한다 (취소가 기본)
+    setAutoFull: (isFull) => setAutoFullFromTray(isFull),
+    // '완전 자율 켜기…': 위험한 작업도 모두 승인되므로 항상 한 번 확인한다 (취소가 기본)
     askAutoFull: () => {
       void dialog
         .showMessageBox({ type: 'warning', buttons: [t('dialog.cancel'), t('dialog.autoFullNow')], defaultId: 0, cancelId: 0, message: t('dialog.autoFullAsk'), detail: t('dialog.autoFullWarn') })
         .then(({ response }) => {
-          if (response === 1) office.setAutoFull(true)
+          if (response === 1) setAutoFullFromTray(true)
         })
     },
     // 모든 일이 끊기고 자동결재도 꺼지므로 항상 한 번 확인한다 (취소가 기본)

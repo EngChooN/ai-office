@@ -2,7 +2,6 @@ import { app, BrowserWindow, dialog, shell } from 'electron'
 import { copyFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { safeFileName } from '../shared/chatLogExport'
-import type { AutoApprovePlan } from '../shared/autoApprove'
 import type { DeleteTasksCond } from '../shared/boardCleanup'
 import type { DemoReaction } from '../shared/gallery'
 import type { KnowledgeInput } from '../shared/knowledge'
@@ -180,7 +179,6 @@ export function createOfficeHandlers(office: Office, remoteApi: () => RemoteServ
     reviewPlan: (taskId: string, isApproved: boolean, feedback: string) => office.reviewPlan(taskId, isApproved, feedback),
     answerQuestion: (approvalId: string, answers: Record<string, string>) => office.answerQuestion(approvalId, answers),
     autoApproveStatus: () => office.autoApproveStatus(),
-    setAutoApprove: (plan: AutoApprovePlan) => office.setAutoApprove(plan),
     setAutoFull: (isFull: boolean) => office.setAutoFull(Boolean(isFull)),
     autoApproveLog: () => office.autoApproveLog(),
     approveAlways: (approvalId: string) => office.approveAlways(approvalId),

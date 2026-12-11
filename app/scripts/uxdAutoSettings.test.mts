@@ -1,69 +1,39 @@
-// D7 자동결재 시간 버튼 확인 창 문구 · C5 설정 '간단히'에서 빠진 칸 이름 줄 (12-09) — pnpm test
+// D7 완전 자율 켜기 확인 창 문구 · C5 설정 '간단히'에서 빠진 칸 이름 줄 (12-09) — pnpm test
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import path from 'node:path'
 import { test } from 'node:test'
-import { planConfirmText } from '../src/shared/autoConfirm.ts'
+import { fullConfirmText } from '../src/shared/autoConfirm.ts'
 import { setLang, t } from '../src/shared/i18n/index.ts'
 import { FOLD_SECTIONS, SECTION_ID, SIMPLE_HIDDEN_ROWS, SIMPLE_SECTIONS, simpleHiddenRows } from '../src/renderer/features/settingsSections.ts'
 
 const src = (p: string) => fs.readFileSync(path.join(import.meta.dirname, '..', p), 'utf8')
 
-test('planConfirmText: N시간 — 제목은 질문, 버튼은 "N시간만 맡기기"', () => {
+test('fullConfirmText: 제목은 메뉴바와 같은 dialog.autoFullAsk, "위험한 작업도 모두 승인됩니다"를 알린다 (알아서 하는 일 2줄 + 주의 1줄)', () => {
   setLang('ko')
-  for (const n of [1, 4, 8, 12]) {
-    const x = planConfirmText({ mode: 'hours', hours: n })
-    assert.equal(x.title, `${n}시간 동안 알아서 결재할까요?`)
-    assert.equal(x.confirmLabel, `${n}시간만 맡기기`)
-    // 알아서 하는 일 2줄 + 안 하는 일 1줄
-    assert.equal(x.does.length, 2)
-    assert.equal(x.doesnt.length, 1)
-    assert.ok(x.desc)
-  }
-})
-
-test('planConfirmText: 오늘까지 · 매일 시간대', () => {
-  setLang('ko')
-  const today = planConfirmText({ mode: 'today', until: '18:00' })
-  assert.equal(today.title, '오늘 18:00까지 알아서 결재할까요?')
-  assert.equal(today.confirmLabel, '18:00까지 맡기기')
-  assert.equal(planConfirmText({ mode: 'today' }).title, today.title, '시각이 없으면 18:00')
-  const daily = planConfirmText({ mode: 'daily', start: '23:00', end: '08:00' })
-  assert.equal(daily.title, '매일 23:00–08:00에 알아서 결재할까요?')
-  assert.equal(daily.confirmLabel, '매일 이 시간에 맡기기')
-})
-
-test('planConfirmText: 완전 자율도 같은 틀 (제목은 메뉴바와 같은 dialog.autoFullAsk), 완전 자율 단계면 기간 창도 완전 자율 예시', () => {
-  setLang('ko')
-  const full = planConfirmText({ mode: 'full' })
+  const full = fullConfirmText()
   assert.equal(full.title, t('dialog.autoFullAsk'))
-  assert.equal(full.confirmLabel, '완전 자율로 맡기기')
+  assert.equal(full.confirmLabel, '위험해도 모두 승인하기')
   assert.equal(full.does.length, 2)
   assert.equal(full.doesnt.length, 1)
-  const hoursFull = planConfirmText({ mode: 'hours', hours: 4 }, true)
-  assert.deepEqual(hoursFull.does, full.does)
-  assert.notDeepEqual(planConfirmText({ mode: 'hours', hours: 4 }).does, full.does)
+  assert.match(full.desc, /위험한 작업도 모두 승인됩니다/)
+  assert.match(t('dialog.autoFullWarn'), /위험한 작업도 모두 승인됩니다/, '메뉴바 확인 창도 같은 안내')
 })
 
-test('planConfirmText: 4개 언어 모두 키 이름이 아닌 문장', () => {
+test('fullConfirmText: 4개 언어 모두 키 이름이 아닌 문장', () => {
   for (const lang of ['ko', 'en', 'ja', 'zh'] as const) {
     setLang(lang)
-    for (const plan of [{ mode: 'hours', hours: 4 }, { mode: 'today' }, { mode: 'daily', start: '23:00', end: '08:00' }, { mode: 'full' }] as const) {
-      const x = planConfirmText(plan)
-      for (const s of [x.title, x.confirmLabel, x.desc, ...x.does, ...x.doesnt]) assert.ok(s && !s.startsWith('uxd.') && !s.includes('{'), `${lang} ${plan.mode}: ${s}`)
-    }
+    const x = fullConfirmText()
+    for (const s of [x.title, x.confirmLabel, x.desc, ...x.does, ...x.doesnt, t('dialog.autoFullWarn')]) assert.ok(s && !s.startsWith('uxd.') && !s.startsWith('dialog.') && !s.includes('{'), `${lang}: ${s}`)
   }
   setLang('ko')
 })
 
-test('확인 창은 기존 askConfirm 재사용, 시간 버튼 3곳 모두 확인 뒤 켠다 (끄기는 바로). 시험이 원문을 요구하는 scope 키는 그대로', () => {
+test('확인 창은 기존 askConfirm 재사용: 켤 때만 확인하고 끄기는 바로. 기간 고르기 흔적은 없다', () => {
   const auto = src('src/renderer/features/AutoApprove.tsx')
-  assert.match(auto, /function confirmAuto\([\s\S]{0,200}askConfirm\(/)
-  for (const plan of ["askPlan({ mode: 'hours', hours: h })", "askPlan({ mode: 'today', until: AUTO_TODAY_UNTIL })", "askPlan({ mode: 'daily', start, end })"]) assert.ok(auto.includes(plan), plan)
-  assert.ok(!/setPlan\(\{ mode: '(hours|today|daily)'/.test(auto), '시간 버튼이 확인 없이 setPlan을 부르지 않는다')
-  assert.ok(auto.includes("setPlan({ mode: 'off' })"))
-  assert.ok(auto.includes("confirmAuto({ mode: 'full' }, true)"))
-  assert.ok(!src('src/shared/autoConfirm.ts').includes("t('autoApprove.scope"))
+  assert.match(auto, /function confirmFull\([\s\S]{0,200}askConfirm\(/)
+  assert.ok(auto.includes('if (next && !(await confirmFull())) return'), '켤 때만 확인')
+  for (const gone of ['askPlan', 'AUTO_HOURS', 'AUTO_TODAY_UNTIL', 'AUTO_DAILY_DEFAULT', "mode: 'hours'", "mode: 'daily'", "mode: 'today'"]) assert.ok(!auto.includes(gone), gone)
 })
 
 test("C5: '간단히'에서 빠진 칸은 SIMPLE_SECTIONS에 없어서 requestSettingsSection이 '모두 보기'로 바꿔 연다", () => {

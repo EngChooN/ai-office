@@ -65,6 +65,8 @@ export interface HiredHooks {
   takeWaitReason(staffId: string): ApprovalWaitReason | undefined
   /** 지금 자율 진행 중인가 (위험 명령 금지를 강제로 켠다) */
   isAutonomous(staffId: string): boolean
+  /** 지금 '완전 자율'이 켜져 있는가 — 켜져 있으면 위험 명령·실행 위험 경로 막기도 푼다 */
+  isFullAutonomy(): boolean
   /** Claude 구독 사용률 알림 (값이 바뀔 때만 온다) */
   rateLimit(info: RateLimitInfo, provider: AiProvider): void
   /** 세션이 결재 요청을 거둬들임 (취소·세션 재시작) */
@@ -524,7 +526,7 @@ class Worker {
         if (this.hooks.mustAskTool?.(s.id, toolName) === true) return { ask: true }
         // "위험 명령 금지"는 결재 판단보다 앞서 막는다 (settings.json 허용 규칙·자율 장비로도 못 뚫게). 자율 진행 중에는 장비 설정과 상관없이 켠다
         const command = toolName === 'Bash' ? (toolInput as { command?: unknown }).command : undefined
-        const risky = typeof command === 'string' && (s.equipment.disallowedTools.includes(RISKY_BASH) || this.hooks.isAutonomous(s.id)) ? findRiskyCommand(command) : null
+        const risky = typeof command === 'string' && !this.hooks.isFullAutonomy() && (s.equipment.disallowedTools.includes(RISKY_BASH) || this.hooks.isAutonomous(s.id)) ? findRiskyCommand(command) : null
         // GPT 엔진은 disallowedTools를 엔진이 알지 못하니 여기서 막는다 (도구 이름은 Claude 이름으로 맞춰져 온다)
         const barred = s.provider === 'codex' ? s.equipment.disallowedTools.find((x) => !isBashPolicyMark(x) && (toolName === x || toolName.startsWith(`mcp__${x}__`))) : undefined
         if (barred) {
@@ -538,7 +540,7 @@ class Worker {
         }
         if (isEditTool(toolName) || toolName === 'Bash') this.hooks.noteWrite(s.id, toolName, toolInput as Record<string, unknown>)
         // 파일 수정 자동 승인(acceptEdits)이어도 실행 위험 경로(.git/hooks·.github/workflows·.husky·.claude …)는 묻는다. 자율 진행 중이면 거부
-        if (s.approvalMode === 'acceptEdits' && isEditTool(toolName) && autoWaitReason(toolName, toolInput as Record<string, unknown>) === 'danger-path') {
+        if (!this.hooks.isFullAutonomy() && s.approvalMode === 'acceptEdits' && isEditTool(toolName) && autoWaitReason(toolName, toolInput as Record<string, unknown>) === 'danger-path') {
           this.hooks.log(s.id, 'tool', `위험 경로 쓰기: ${summarizeInput(toolInput, toolName)}`.slice(0, ACTIVITY_MAX))
           if (this.hooks.isAutonomous(s.id)) return { deny: t('staff.deny.autonomous', { action: `${toolName}: ${summarizeInput(toolInput, toolName).slice(0, 200)}` }) }
           return { ask: true }

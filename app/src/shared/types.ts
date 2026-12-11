@@ -3,7 +3,7 @@
 import type { LedgerRow, MissionsView, ShopState, Zone } from './economy'
 import type { GridItem, SeatSetPart } from './iso/furniture'
 import type { RefDocReject } from './refDocs'
-import type { AutoApproveConfig, AutoApprovePlan, AutoKind } from './autoApprove'
+import type { AutoApproveConfig, AutoKind } from './autoApprove'
 import type { StaffCommand } from './slashCommands'
 import type { SecretaryAskResult } from './secretaryQueue'
 import type { SecretaryResume, SecretaryResumeResult } from './secretaryProgress'
@@ -1248,7 +1248,7 @@ export interface AutoApproveState {
   config: AutoApproveConfig
   /** 지금 대신 결재하는 중인지 */
   isActive: boolean
-  /** 켜져 있으면 끝나는 시각 */
+  /** 끝나는 시각 — 완전 자율은 끌 때까지라 늘 null */
   endsAt: number | null
   /** 매일 시간대인데 지금은 밖이면 다음 시작 시각 */
   startsAt: number | null
@@ -1750,10 +1750,9 @@ export interface OfficeApi {
   reviewPlan(taskId: string, isApproved: boolean, feedback: string): Promise<boolean>
   /** 직원 질문에 답한다 (질문 문장 → 답, 여러 개 고르면 쉼표로). 답하지 않고 넘기려면 decide(id, false) */
   answerQuestion(approvalId: string, answers: Record<string, string>): Promise<boolean>
-  /** 자동결재(대표 부재 중): 지금 상태 · 켜기(N시간·매일 시간대)/끄기 · 대신 처리한 목록(최근 것부터) */
+  /** 완전 자율(대표 부재 중): 지금 상태 · 대신 처리한 목록(최근 것부터) */
   autoApproveStatus(): Promise<AutoApproveState>
-  setAutoApprove(plan: AutoApprovePlan): Promise<AutoApproveState>
-  /** 자동결재 단계: '완전 자율' 켜기·끄기 (기간은 그대로). 켜기는 PC에서만 */
+  /** '완전 자율' 켜기·끄기 — 켜면 끌 때까지 모든 결재를 승인한다. 켜기는 PC에서만 */
   setAutoFull(isFull: boolean): Promise<AutoApproveState>
   autoApproveLog(): Promise<AutoHandled[]>
   /** 이 결재를 승인하고 같은 직원의 같은 종류 요청은 앞으로 자동 승인 (규칙을 만들 수 없는 결재면 false) */

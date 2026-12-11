@@ -144,7 +144,7 @@ import { captureScreenPng, electronCaptureDeps } from './screenCapture'
 import { saveArtifactFile } from './artifacts'
 import { replaceArtifactRef } from '../shared/artifact'
 import type { RemoteOfficePort } from './remote/handler.ts'
-import { isRemoteAutoAllowed, REMOTE_BLOCKED_SETTINGS, isRemoteManualDeleteAllowed, isRemoteManualDirAllowed, isRemoteManualScopeAllowed, isRemoteRuleBlocked } from './remoteGuard'
+import { REMOTE_BLOCKED_SETTINGS, isRemoteManualDeleteAllowed, isRemoteManualDirAllowed, isRemoteManualScopeAllowed, isRemoteRuleBlocked } from './remoteGuard'
 import { pickStaffPatch, type StaffPatch } from './staffPatch'
 import { isRemoteCall, REMOTE_MARK, remoteMarked, remoteMarkedI18n } from './remoteContext'
 import * as db from './db'
@@ -208,7 +208,7 @@ import { expireMissed, isReservationDue, reservationDay, settleMissedOnStart, sk
 import { codexBinaryPath } from './ai/codex'
 import { codexUsageAfterFailure, readCodexRateLimits, refreshCodexAssets, shareInFlight } from './ai/codexAssets'
 import { defineTool, registerLocalMcp, type LocalMcpHandle } from './mcp/localMcp'
-import { autoWaitReason, autoActionKey, autoKindOf, autoStep, autoSummaryText, autoWindow, AUTO_TODAY_UNTIL, AWAY_ANSWER, formatRemaining, planToConfig, todayUntilEndsAt, type AutoApprovePlan } from '../shared/autoApprove'
+import { autoWaitReason, autoActionKey, autoKindOf, autoStep, autoSummaryText, autoWindow, AWAY_ANSWER, normalizeAutoConfig } from '../shared/autoApprove'
 import { HELP_MAX_PER_TASK, HELP_TEXT_MAX, HelpLedger, mustUseHelp, helpTargetIds, helpCtxOf, inHelpContext, isHelpWaiting, type HelpCtx } from '../shared/helpRequest'
 import { AUTONOMY_TEXT_ASK_MAX, autonomyVerdict, fallbackAnswers, isFullAutonomy, isTaskAutonomous, markProxyAnswers, nextTextAskRetry, resolveAutonomy } from '../shared/autonomy'
 import { clipLeaderReport } from '../shared/memberReport'
@@ -480,6 +480,7 @@ export class Office extends EventEmitter<{
       takeWaitReason: (id) => this.takeWaitReason(id),
       takeOneShotAllow: (id, toolName, summary) => this.oneShot.take(id, toolName, summary),
       isAutonomous: (id) => this.isAutonomous(id),
+      isFullAutonomy: () => isFullAutonomy(this.auto.config),
       cancelApproval: (id) => this.dropApproval(id, '취소됨'),
       rateLimit: (info, provider) => (provider === 'codex' ? this.onCodexRateLimit(info) : this.onRateLimit(info)),
       finished: (id, summary, backgroundTasks, pending, isError) => this.onFinished(id, summary, backgroundTasks, pending, isError),
@@ -647,7 +648,12 @@ export class Office extends EventEmitter<{
       .map((r) => (r.status === 'running' ? { ...r, status: 'checking', pendingOutput: '앱이 다시 켜졌어요. 이 단계를 다시 진행하거나(반려·다시) 다음 단계로 넘길 수 있어요.' } : r))
     for (const t of db.loadTasks()) this.tasks.set(t.id, this.restoreTaskResult(t))
     this.planUsage = db.loadPlanUsage()
-    this.auto = { ...this.auto, ...db.loadAutoApprove() }
+    {
+      // 옛 저장값(N시간·매일 시간대)은 꺼짐으로 옮긴다 — 완전 자율만 남았다 (12-11). 켜져 있던 것이 꺼지면 요약도 보내지 않는다
+      const saved = db.loadAutoApprove()
+      const config = normalizeAutoConfig(saved.config)
+      this.auto = { ...this.auto, ...saved, config, wasActive: config.mode === 'full' ? Boolean(saved.wasActive) : false }
+    }
     this.rules = db.loadApprovalRules()
     this.collabPairs = parseApprovedPairs(db.loadCollabPairs())
     this.knowledge = db.loadKnowledge()
@@ -1071,7 +1077,7 @@ export class Office extends EventEmitter<{
     this.patch(staffId, { status: 'working', activity: '' })
     this.log(staffId, 'status', tk('log.netResumed'))
     this.postChat(staffId, t('chat.netResumed'), undefined, undefined, this.roomForOrigins(staffId, p.origins))
-    const text = this.isAutonomous(staffId) ? `${t('staff.msg.netResume')}\n\n${t('staff.msg.autonomous')}` : t('staff.msg.netResume')
+    const text = this.isAutonomous(staffId) ? `${t('staff.msg.netResume')}\n\n${this.autonomousNote()}` : t('staff.msg.netResume')
     this.manager.instruct(staffId, text, [], false)
     this.releaseHeld(staffId)
     this.releaseWaiting(staffId)
@@ -1470,7 +1476,7 @@ export class Office extends EventEmitter<{
       this.rememberSent(staffId, o, text, attachments)
     }
     // 자율 진행이면 지시 끝에 머리말을 붙인다 — 지침(시스템 프롬프트)은 세션을 새로 열어야 바뀌므로 (끝에 붙여 가벼운 업무 판정은 그대로)
-    if (!parseSlash(text) && this.isAutonomous(staffId)) text = `${text}\n\n${t('staff.msg.autonomous')}`
+    if (!parseSlash(text) && this.isAutonomous(staffId)) text = `${text}\n\n${this.autonomousNote()}`
     text = this.withLeadNotes(staffId, text)
     if (isDirect && this.withdrawApprovals(staffId)) {
       // 결재를 기다리며 멈춘 턴은 대기열 지시를 받지 못한다 — 끼어들기처럼 끊고 바로 전한다 (/명령은 앞에 글을 붙이면 깨진다)
@@ -1497,7 +1503,12 @@ export class Office extends EventEmitter<{
   /** 이 직원이 지금 자율 진행 중인가: '완전 자율' 기간이거나 자율 업무를 받아 하는 중 (고용 직원만) */
   private isAutonomous(staffId: string) {
     if (!this.hired.has(staffId)) return false
-    return isFullAutonomy(this.auto.config, Date.now()) || this.hasAutonomousOrigin(this.origins.get(staffId) ?? [])
+    return isFullAutonomy(this.auto.config) || this.hasAutonomousOrigin(this.origins.get(staffId) ?? [])
+  }
+
+  /** 직원에게 붙이는 자율 진행 안내 한 줄 — 완전 자율이면 위험 작업도 해도 된다고(모두 승인됨) 알린다 */
+  private autonomousNote() {
+    return t(isFullAutonomy(this.auto.config) ? 'staff.msg.fullAutonomous' : 'staff.msg.autonomous')
   }
 
   /** 지시창에서 '자율 진행'을 켜고 보낸 지시 — 휴대폰에서 켜면 PC에 알린다 (위험 작업은 자율 진행이어도 건너뛴다) */
@@ -1738,7 +1749,7 @@ export class Office extends EventEmitter<{
         // 끊긴 턴은 보고로 치지 않으므로(hired.ts stopping='resume') 받은 일 맨 뒤 = 이어 보낸 지시 몫이다. 같은 리더의 출처가 이미 있으면 보고가 두 번 가지 않게 하나만
         const origins = this.origins.get(staffId) ?? []
         if (!origins.some((o) => o.kind === 'delegate' && origin.kind === 'delegate' && o.leadId === origin.leadId)) this.origins.set(staffId, [...origins, { ...origin, text: summarizeInstruction(text) }])
-        if (this.isAutonomous(staffId)) text = `${text}\n\n${t('staff.msg.autonomous')}`
+        if (this.isAutonomous(staffId)) text = `${text}\n\n${this.autonomousNote()}`
       }
       text = this.withLeadNotes(staffId, text)
       // 기다리던 결재는 '취소됨' 대신 '철회됨'으로 닫고 사유를 함께 전한다
@@ -2039,7 +2050,7 @@ export class Office extends EventEmitter<{
     if (!found) return
     const taskId = origins.flatMap((o) => (o.kind === 'task' ? [o.taskId] : []))[0] ?? null
     // 자율 진행: 결재함에 올리지 않고 "추천안대로 스스로 판단해 계속"을 다시 지시한다 (업무당 횟수 제한 — 넘으면 평소처럼 질문 카드)
-    if (isFullAutonomy(this.auto.config, Date.now()) || this.hasAutonomousOrigin(origins)) {
+    if (isFullAutonomy(this.auto.config) || this.hasAutonomousOrigin(origins)) {
       const retry = nextTextAskRetry(this.textAskRetries, taskId ?? staffId)
       this.textAskRetries = retry.counts
       if (retry.isRetry) {
@@ -2608,42 +2619,22 @@ export class Office extends EventEmitter<{
   // ── 자동결재 (대표 부재 중) ───────────────────────────
 
   autoApproveStatus(): AutoApproveState {
-    const w = autoWindow(this.auto.config, Date.now())
+    const w = autoWindow(this.auto.config)
     return { config: this.auto.config, ...w, counts: this.auto.counts }
   }
 
-  /** 켜기(N시간·매일 시간대)·끄기. 켜져 있던 것을 끄면 그때까지의 요약을 보낸다 */
-  setAutoApprove(plan: AutoApprovePlan): AutoApproveState {
-    // 휴대폰에서는 끄기와 'N시간' 켜기만 — 매일 시간대·완전 자율은 PC에서만. 휴대폰에서 바꾸면 PC에 알린다
-    if (isRemoteCall()) {
-      if (plan.mode === 'today' && todayUntilEndsAt(Date.now(), plan.until) === null) throw new InvalidArgsError(t('autoApprove.todayPassed', { time: plan.until ?? AUTO_TODAY_UNTIL }))
-      if (!isRemoteAutoAllowed(plan)) throw new InvalidArgsError(t(plan.mode === 'hours' || plan.mode === 'today' ? 'autoApprove.remoteMaxHours' : 'autoApprove.dailyPcOnly'))
-      this.notifyRemoteChange(plan.mode === 'off' ? 'notify.remoteAuto' : 'notify.remoteAutoOn')
-    }
-    // '완전 자율' 단계는 고르지 않았으면 지금 단계를 따른다. 원격에서 끄면 단계도 내린다 (다시 켜기는 PC에서)
-    const isFull = isRemoteCall() ? false : (plan.isFull ?? Boolean(this.auto.config.isFull))
-    const config = planToConfig({ ...plan, isFull }, Date.now())
-    // '오늘 18시까지'를 18시가 지나서 고르면 이유를 알려 준다 (화면·메뉴는 todayUntilEndsAt으로 미리 막는다)
-    if (!config && plan.mode === 'today') throw new InvalidArgsError(t('autoApprove.todayPassed', { time: plan.until ?? AUTO_TODAY_UNTIL }))
-    if (!config) throw new InvalidArgsError(t('officeMsg.errAutoPeriod'))
-    this.auto = { ...this.auto, config }
-    this.saveAuto()
-    this.syncAutoWindow()
-    this.scheduleEmit()
-    return this.autoApproveStatus()
-  }
-
-  /** 자동결재 단계 바꾸기: '완전 자율' 켜기·끄기 (기간은 그대로). 켜기는 PC에서만 — 원격은 끄기만 */
+  /**
+   * 완전 자율 켜기·끄기 — 켜면 끌 때까지(앱을 다시 켜도) 직원별 승인 설정을 무시하고 모든 결재를 승인한다.
+   * 켜기는 PC에서만 — 휴대폰(원격)은 끄기만. 끌 때는 그때까지의 요약을 보낸다
+   */
   setAutoFull(isFull: boolean): AutoApproveState {
     if (isRemoteCall()) {
       if (isFull) throw new InvalidArgsError(t('autonomy.pcOnly'))
       this.notifyRemoteChange('notify.remoteAuto')
     }
-    const { isFull: _was, ...rest } = this.auto.config
-    const config = isFull ? { ...rest, isFull: true } : rest
-    this.auto = { ...this.auto, config }
+    this.auto = { ...this.auto, config: { mode: isFull ? 'full' : 'off' } }
     this.saveAuto()
-    if (isFull && autoWindow(config, Date.now()).isActive) this.postChat('me', t('autonomy.fullStart'))
+    this.syncAutoWindow()
     this.scheduleEmit()
     return this.autoApproveStatus()
   }
@@ -2673,24 +2664,14 @@ export class Office extends EventEmitter<{
     this.autoSaveTimer.unref?.()
   }
 
-  /**
-   * 기간에 들어가고 나가는 순간을 챙긴다: 들어가면 수를 0부터, 나가면 요약을 보내고 N시간 설정은 끈다.
-   * 켜져 있으면 true (남은 시간을 화면에 다시 보내려고)
-   */
+  /** 켜지고 꺼지는 순간을 챙긴다: 켜지면 수를 0부터 세고 알리며, 꺼지면 요약을 보낸다. 켜져 있으면 true */
   private syncAutoWindow() {
-    const step = autoStep(this.auto.config, this.auto.wasActive, Date.now())
+    const step = autoStep(this.auto.config, this.auto.wasActive)
     if (step.event === 'start') {
       this.auto = { ...this.auto, wasActive: true, counts: { edit: 0, command: 0, other: 0, answered: 0, waited: 0 } }
-      const endsAt = autoWindow(step.config, Date.now()).endsAt
-      const until = endsAt ? new Date(endsAt).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' }) : ''
-      this.postChat('me', `🤖 자동결재를 시작해요${until ? ` (${until}까지, ${formatRemaining(endsAt! - Date.now())})` : ''}. 위험 명령·푸시·외부 전송은 기다렸다가 결재함에 남겨요.`)
-      if (step.config.isFull) this.postChat('me', t('autonomy.fullStart'))
-    } else if (step.event === 'end') this.finishAutoWindow()
-    // N시간이 지났으면 설정도 끈다 (다시 켜면 새로 고른다)
-    if (step.event || step.config !== this.auto.config) {
-      this.auto = { ...this.auto, config: step.config }
       this.saveAuto()
-    }
+      this.postChat('me', t('autonomy.fullStart'))
+    } else if (step.event === 'end') this.finishAutoWindow()
     return step.isActive
   }
 
@@ -2854,14 +2835,16 @@ export class Office extends EventEmitter<{
     // 자율 진행: 기다려야 할 도구는 결재함에 올리지 않고 거부한다 — 직원은 보고의 "대표 확인 필요"에 남기고 나머지를 계속한다
     // 대표가 켠 브라우저 자동 허용 — 이동·클릭·입력·제출을 넘긴다 (로그인·결제 칸 입력 등은 그대로 — browserAutoVerdict)
     const autoOpts = { browserAuto: s.equipment.browserAuto === true }
-    if (isAuto && autonomyVerdict(toolName, input, runsWrittenFile, autoOpts) === 'deny') {
+    // 완전 자율이면 직원별 승인 설정과 위험 여부를 보지 않고 전부 승인한다 (대표 결정 12-11) — 건너뛰기·대기 없음
+    const isFull = isFullAutonomy(this.auto.config)
+    if (isAuto && autonomyVerdict(toolName, input, runsWrittenFile, autoOpts, isFull) === 'deny') {
       this.auto.counts = { ...this.auto.counts, waited: this.auto.counts.waited + 1 }
       record({ kind: 'skipped', toolName, summary, category: autoKindOf(toolName) })
       this.recordApproval(staffId, { approvalId: '', requestedAt: Date.now(), result: 'skipped', actor: 'auto', toolName, summary, effectI18n: effectOf(toolName, input) ?? undefined })
       this.log(staffId, 'approval', tk('log.autonomousSkip', { tool: tk(autoActionKey(toolName)), summary }))
       return Promise.resolve({ deny: t('staff.deny.autonomous', { action: `${toolName} ${maskSecrets(summary)}`.slice(0, 300) }) })
     }
-    const waitReason = writtenReason ?? autoWaitReason(toolName, input, autoOpts)
+    const waitReason = isFull ? null : (writtenReason ?? autoWaitReason(toolName, input, autoOpts))
     if (waitReason) {
       this.waitReasons.set(staffId, waitReason)
       // 대기로 넘긴 건수 — 요약의 "기다리는 것 N건"
@@ -3037,7 +3020,7 @@ export class Office extends EventEmitter<{
     }
     // 비상 정지 — 자동결재도 함께 끈다 (멈춘 직후 들어오는 예약·휴대폰 지시가 다시 자동 승인되지 않게, M4)
     const autoWasOn = this.auto.config.mode !== 'off'
-    if (autoWasOn) this.setAutoApprove({ mode: 'off', isFull: false })
+    if (autoWasOn) this.setAutoFull(false)
     return { stopped: working.length, autoWasOn }
   }
 
@@ -3475,7 +3458,7 @@ export class Office extends EventEmitter<{
     // 업무 요청 목록: 일하는 중 붙은 추가·수정 요청을 완료 보고 전에 모두 체크 (49절)
     lines.push(t('staff.ctx.requestGuide'))
     // 자율 진행으로 여는 세션은 "물어보라" 대신 "묻지 말고 끝까지" (앞 안내의 묻기 부분도 이 줄이 덮는다)
-    lines.push(this.isAutonomous(staffId) ? t('staff.ctx.autonomyGuide') : t('staff.ctx.askGuide'))
+    lines.push(this.isAutonomous(staffId) ? t(isFullAutonomy(this.auto.config) ? 'staff.ctx.fullAutonomyGuide' : 'staff.ctx.autonomyGuide') : t('staff.ctx.askGuide'))
     return lines.join('\n')
   }
 
@@ -4454,7 +4437,7 @@ export class Office extends EventEmitter<{
   }
 
   /** 휴대폰에서 장비·자동결재·자율 진행·규칙이 바뀌면 PC에 알린다 (원격 호출 안에서만) */
-  private notifyRemoteChange(bodyKey: 'notify.remoteEquipment' | 'notify.remoteAuto' | 'notify.remoteAutoOn' | 'notify.remoteAutonomy' | 'notify.remoteRule', vars: Record<string, string> = {}) {
+  private notifyRemoteChange(bodyKey: 'notify.remoteEquipment' | 'notify.remoteAuto' | 'notify.remoteAutonomy' | 'notify.remoteRule', vars: Record<string, string> = {}) {
     if (!isRemoteCall()) return
     this.emit('notify', { title: t('notify.remoteChange'), body: t(bodyKey, vars), staffId: '' })
   }

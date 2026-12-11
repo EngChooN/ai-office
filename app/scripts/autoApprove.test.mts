@@ -1,7 +1,7 @@
 // 자동결재(대표 부재 중) 판정·기간·요약, 메뉴바 메뉴 내용 단위 테스트 — npm test
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { autoApprove, autoWaitReason, autoKindOf, autoStep, autoSummaryText, autoWindow, commandWaits, formatRemaining, planToConfig } from '../src/shared/autoApprove.ts'
+import { autoApprove, autoWaitReason, autoKindOf, autoSummaryText, commandWaits } from '../src/shared/autoApprove.ts'
 import { findRiskyCommand } from '../src/shared/bashPolicy.ts'
 import { BROWSER_EQUIPMENT, browserAutoVerdict, browserVerdict, isSecretBrowserInput } from '../src/shared/browserTools.ts'
 import { autonomyVerdict } from '../src/shared/autonomy.ts'
@@ -230,57 +230,6 @@ test('요약 종류: 수정·명령·기타', () => {
 
 const at = (h: number, m = 0, dayOffset = 0) => new Date(2026, 9, 23 + dayOffset, h, m).getTime()
 
-test('기간: N시간은 끝나는 시각을 저장하고, 지나면 꺼진다', () => {
-  const config = planToConfig({ mode: 'hours', hours: 4 }, at(22))!
-  assert.deepEqual(config, { mode: 'hours', until: at(2, 0, 1) })
-  assert.deepEqual(autoWindow(config, at(23)), { isActive: true, endsAt: at(2, 0, 1), startsAt: null })
-  assert.equal(autoWindow(config, at(2, 0, 1)).isActive, false)
-  assert.equal(autoWindow(config, at(3, 0, 1)).isActive, false)
-  for (const bad of [0, -1, 25, NaN, 99]) assert.equal(planToConfig({ mode: 'hours', hours: bad }, at(22)), null, String(bad))
-  // QA 재현 입력은 모두 "맞지 않음"(null) → office가 InvalidArgsError → v2 400 invalid_args (remote-v2.test.mts)
-  for (const bad of [{ mode: 'always' }, { mode: 'daily', start: '25:99', end: 'abc' }, { mode: 'daily', start: '08:00' }]) assert.equal(planToConfig(bad as never, at(22)), null, JSON.stringify(bad))
-})
-
-test('기간: 매일 시간대 — 자정을 넘겨도 되고, 밖이면 다음 시작 시각', () => {
-  const night = planToConfig({ mode: 'daily', start: '23:00', end: '08:00' }, at(12))!
-  assert.deepEqual(autoWindow(night, at(23, 30)), { isActive: true, endsAt: at(8, 0, 1), startsAt: null })
-  assert.deepEqual(autoWindow(night, at(3)), { isActive: true, endsAt: at(8), startsAt: null })
-  assert.deepEqual(autoWindow(night, at(8)), { isActive: false, endsAt: null, startsAt: at(23) })
-  assert.deepEqual(autoWindow(night, at(12)), { isActive: false, endsAt: null, startsAt: at(23) })
-  const lunch = planToConfig({ mode: 'daily', start: '12:00', end: '13:00' }, at(9))!
-  assert.equal(autoWindow(lunch, at(12, 30)).isActive, true)
-  assert.deepEqual(autoWindow(lunch, at(14)).startsAt, at(12, 0, 1))
-  assert.equal(planToConfig({ mode: 'daily', start: '25:00', end: '08:00' }, at(9)), null)
-  assert.equal(planToConfig({ mode: 'daily', start: '08:00', end: '08:00' }, at(9)), null)
-  assert.deepEqual(autoWindow(planToConfig({ mode: 'off' }, at(9))!, at(9)), { isActive: false, endsAt: null, startsAt: null })
-  assert.deepEqual([formatRemaining(3 * 3600_000 + 12 * 60_000), formatRemaining(8 * 60_000), formatRemaining(2 * 3600_000)], ['3시간 12분', '8분', '2시간'])
-})
-
-test('M3 서머타임: 매일 시간대는 시·분으로 비교해 한 시간 어긋나지 않는다', () => {
-  // 자정 이후 "경과 분"이 아니라 getHours()*60+getMinutes()로 봐야 08:00에 꺼진다.
-  // 2026-03-08은 미국 동부에서 02:00→03:00로 건너뛰는 날이지만, 로컬 시·분으로 보므로 환경 시간대와 무관하게 성립한다
-  const night = planToConfig({ mode: 'daily', start: '23:00', end: '08:00' }, at(12))!
-  assert.equal(autoWindow(night, at(7, 59, 1)).isActive, true)
-  assert.equal(autoWindow(night, at(8, 0, 1)).isActive, false)
-  assert.equal(autoWindow(night, at(8, 30, 1)).isActive, false)
-  assert.equal(autoWindow(night, at(9, 0, 1)).isActive, false)
-})
-
-test('기간 전환: 들어가면 start, 끝나면 end(요약)와 함께 N시간 설정이 저절로 꺼진다', () => {
-  const hours = planToConfig({ mode: 'hours', hours: 1 }, at(22))!
-  assert.deepEqual(autoStep(hours, false, at(22, 1)), { config: hours, isActive: true, event: 'start' })
-  assert.deepEqual(autoStep(hours, true, at(22, 30)), { config: hours, isActive: true, event: null })
-  assert.deepEqual(autoStep(hours, true, at(23, 1)), { config: { mode: 'off' }, isActive: false, event: 'end' })
-  // 앱이 꺼져 있는 동안 지났어도 켜자마자 end
-  assert.deepEqual(autoStep(hours, true, at(9, 0, 1)).event, 'end')
-  // 매일 시간대는 끝나도 설정이 남아 다음 날 다시 켜진다
-  const night = planToConfig({ mode: 'daily', start: '23:00', end: '08:00' }, at(12))!
-  assert.deepEqual(autoStep(night, true, at(8, 0, 1)), { config: night, isActive: false, event: 'end' })
-  assert.deepEqual(autoStep(night, false, at(23, 0, 1)), { config: night, isActive: true, event: 'start' })
-  // 끄면 end
-  assert.deepEqual(autoStep({ mode: 'off' }, true, at(1)), { config: { mode: 'off' }, isActive: false, event: 'end' })
-})
-
 // ── 메뉴바 ────────────────────────────────────────────
 
 const person = (id: string, over: Partial<Staff>): Staff => ({ id, name: id, kind: 'hired', status: 'idle', activity: '', approvals: [], teamId: null, labIds: [], ...over }) as Staff
@@ -307,7 +256,8 @@ const calls: string[] = []
 const actions: TrayMenuActions = {
   open: (id) => calls.push(`open:${id ?? ''}`),
   decide: (id, allow) => calls.push(`decide:${id}:${allow}`),
-  setAutoApprove: (p) => calls.push(`auto:${JSON.stringify(p)}`),
+  setAutoFull: (v) => calls.push(`full:${v}`),
+  askAutoFull: () => calls.push('askFull'),
   openView: (v) => calls.push(`view:${v}`),
   installUpdate: () => calls.push('update'),
   talkToSecretary: () => calls.push('secretary'),
@@ -326,14 +276,14 @@ const find = (items: any[], re: RegExp): any => {
   return null
 }
 
-test('메뉴바: 요약·확인 필요·자동 승인·직원(팀·프로젝트 묶음)·빠른 동작·기본 항목 (시안 desktop tray)', () => {
+test('메뉴바: 요약·확인 필요·완전 자율·직원(팀·프로젝트 묶음)·빠른 동작·기본 항목 (시안 desktop tray)', () => {
   const items = buildTrayMenu(snap(), extra, actions)
   const all = labels(items)
   assert.equal(items[0].label, '오늘: 끝낸 일 5 · 진행 중 1 · 확인 필요 2')
   assert.equal(items[0].enabled, false)
-  assert.ok(all.includes('자리 비울 때 자동 승인: 꺼짐'))
-  for (const l of ['끄기', '1시간만', '오늘 18:00까지', '매일 근무시간 밖 (23:00–08:00)', '모든 결재 맡기기…']) assert.ok(all.includes(l), l)
-  assert.ok(!all.some((l) => /4시간|8시간|12시간/.test(l)), '4·8·12시간 항목은 없앰')
+  assert.ok(all.includes('완전 자율: 꺼짐'))
+  for (const l of ['완전 자율 켜기…', '위험한 작업도 모두 승인돼요']) assert.ok(all.includes(l), l)
+  assert.ok(!all.some((l) => /시간만|시간|오늘 18|매일 근무/.test(l.replace(/직원|일하는 중|쉬는 중/g, ''))), '옛 기간 항목은 없앰')
   const need = find(items, /^확인 필요 2건$/)
   assert.ok(need, all.join('\n'))
   assert.deepEqual(
@@ -353,12 +303,12 @@ test('메뉴바: 요약·확인 필요·자동 승인·직원(팀·프로젝트 
   assert.deepEqual(items.slice(-3).map((i) => i.label), ['AI Office 열기', '설정…', 'AI Office 끝내기'])
 
   calls.length = 0
-  find(items, /^1시간만$/).click()
+  find(items, /^완전 자율 켜기…$/).click()
   find(items, /^승인$/).click()
   find(staffRoot.submenu, /직원5/).click()
   find(items, /^모든 일 멈추기…/).click()
   find(items, /^휴대폰 연결 끄기/).click()
-  assert.deepEqual(calls, ['auto:{"mode":"hours","hours":1}', 'decide:a1:true', 'open:s5', 'stopAll', 'remote:false'])
+  assert.deepEqual(calls, ['askFull', 'decide:a1:true', 'open:s5', 'stopAll', 'remote:false'])
 })
 
 test('메뉴바: 결재 영향 한 줄은 Approval.impact를 따르고, 질문·긴 제목은 승인/반려 없이 사무실에서 열기만', () => {
@@ -384,7 +334,7 @@ test('메뉴바: 결재 영향 한 줄은 Approval.impact를 따르고, 질문·
 test('메뉴바: 최종 순서 (시안 desktop tray 20줄)', () => {
   const items = buildTrayMenu(snap(), { ...extra, update: { version: '1.11.0', isInstalling: false } }, { ...actions, summonDeskPet: () => {}, setDeskPetOn: () => {} })
   const top = items.map((i) => (i.type === 'separator' ? '─' : String(i.label)))
-  const order = [/^오늘: /, /─/, /^확인 필요 \d+건$/, /^자리 비울 때 자동 승인/, /─/, /^결재함 열기$/, /^업무 보드 열기$/, /^직원$/, /^비서에게 말하기…$/, /─/, /^복사한 글로 할 일 만들기$/, /^바탕화면 비서 보이기$/, /^휴대폰 연결: /, /^새 버전 1\.11\.0 받기$/, /─/, /^모든 일 멈추기…$/, /─/, /^AI Office 열기$/, /^설정…$/, /^AI Office 끝내기$/]
+  const order = [/^오늘: /, /─/, /^확인 필요 \d+건$/, /^완전 자율: /, /─/, /^결재함 열기$/, /^업무 보드 열기$/, /^직원$/, /^비서에게 말하기…$/, /─/, /^복사한 글로 할 일 만들기$/, /^바탕화면 비서 보이기$/, /^휴대폰 연결: /, /^새 버전 1\.11\.0 받기$/, /─/, /^모든 일 멈추기…$/, /─/, /^AI Office 열기$/, /^설정…$/, /^AI Office 끝내기$/]
   assert.equal(top.length, order.length, top.join(' | '))
   order.forEach((re, i) => assert.match(top[i], re, `${i}: ${top.join(' | ')}`))
 })
@@ -415,9 +365,9 @@ test('메뉴바: 새 버전이 있으면 \'새 버전 n 받기\'(확인은 호�
   assert.notEqual(menuKey(plain), menuKey(avail))
 })
 
-test('메뉴바 아이콘 글자: 확인 필요 수 · 자동(자동 승인 켜짐) · 새 버전 점', () => {
-  assert.equal(trayTitle(3, true, true), ' 3 자동 •')
-  assert.equal(trayTitle(0, true, false), ' 자동')
+test('메뉴바 아이콘 글자: 확인 필요 수 · 자율(완전 자율 켜짐) · 새 버전 점', () => {
+  assert.equal(trayTitle(3, true, true), ' 3 자율 •')
+  assert.equal(trayTitle(0, true, false), ' 자율')
   assert.equal(trayTitle(2, false, false), ' 2')
   assert.equal(trayTitle(0, false, false), '')
 })
@@ -438,22 +388,21 @@ test('store focus 분기: __view__: 접두어는 화면 이동, 직원 id·비�
   assert.equal(viewFromFocus(SECRETARY_FOCUS), null)
 })
 
-test('메뉴바: 자동 승인 중이면 남은 시간·대신 처리한 수. 예전 4시간으로 켠 사람도 체크 없이 \'끄기\'로 끈다', () => {
-  const autoOn = { config: { mode: 'hours' as const, until: at(2, 0, 1) }, isActive: true, endsAt: at(2, 0, 1), startsAt: null, counts: { edit: 3, command: 2, other: 0, answered: 1, waited: 4 } }
+test('메뉴바: 완전 자율 중이면 켜짐·대신 처리한 수, 누르면 바로 끈다. 꺼져 있으면 켜기는 확인 단계로', () => {
+  const autoOn = { config: { mode: 'full' as const }, isActive: true, endsAt: null, startsAt: null, counts: { edit: 3, command: 2, other: 0, answered: 1, waited: 4 } }
   const items = buildTrayMenu(snap({ autoApprove: autoOn }), extra, { ...actions, talkToSecretary: () => calls.push('secretary') })
   const all = labels(items)
-  assert.ok(all.includes('자리 비울 때 자동 승인: 켜짐 · 남은 3시간'), all.join('\n'))
+  assert.ok(all.includes('완전 자율: 켜짐 (끌 때까지)'), all.join('\n'))
   assert.ok(all.includes('대신 승인 5건 · 대신 답한 질문 1건'))
-  const off = find(items, /^끄기$/)
-  assert.equal(off.checked, false, '끄기는 꺼져 있을 때만 체크')
-  assert.equal(off.enabled, undefined, '늘 누를 수 있다')
+  assert.ok(all.includes('위험한 작업도 모두 승인돼요'))
+  const off = find(items, /^완전 자율 켜짐/)
+  assert.equal(off.checked, true)
   calls.length = 0
   off.click()
   find(items, /^비서에게 말하기…$/).click()
-  assert.deepEqual(calls, ['auto:{"mode":"off"}', 'secretary'])
-  assert.equal(find(buildTrayMenu(snap(), extra, actions), /^끄기$/).checked, true)
-  // 메뉴가 바뀌었는지 열쇠: 남은 시간이 바뀌면 다시 그린다
-  assert.notEqual(menuKey(items), menuKey(buildTrayMenu(snap({ autoApprove: autoOn }), { ...extra, now: at(0, 0, 1) }, actions)))
+  assert.deepEqual(calls, ['full:false', 'secretary'])
+  assert.ok(find(buildTrayMenu(snap(), extra, actions), /^완전 자율 켜기…$/), '꺼져 있으면 켜기 항목')
+  assert.notEqual(menuKey(items), menuKey(buildTrayMenu(snap(), extra, actions)), '켜짐·꺼짐이 바뀌면 다시 그린다')
 })
 
 test('브라우저 장비: 조회는 허용, 이동·클릭·입력·업로드·제출은 기다린다 (결재 판정과 같은 기준)', () => {

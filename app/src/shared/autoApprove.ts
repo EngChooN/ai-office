@@ -1,4 +1,4 @@
-// 자동결재(대표 부재 중): 결재 요청을 대신 판정하는 규칙과 켜 둔 기간 계산 — electron 없이 테스트한다
+// 완전 자율(대표 부재 중): 결재 요청을 대신 판정하는 규칙과 켜짐 상태 — 옛 '자동 승인' 기간 고르기는 12-11에 없앴다 — electron 없이 테스트한다
 // 대표 결정(2026-10-23): 위험 명령을 뺀 전부 자동 승인. 위험 명령(RISKY_BASH)과 푸시·외부 전송은 대표를 기다린다
 
 import { findRiskyCommand } from './bashPolicy.ts'
@@ -12,30 +12,16 @@ export type AutoVerdict = 'allow' | 'wait'
 /** 요약에 쓰는 종류: 파일 수정·명령·그 밖 */
 export type AutoKind = 'edit' | 'command' | 'other'
 
-/** 기간 고르기: 지금부터 N시간 · 오늘 특정 시각까지 · 매일 시간대(HH:MM–HH:MM, 자정을 넘겨도 됨) · 끄기 */
-export interface AutoApprovePlan {
-  mode: 'off' | 'hours' | 'daily' | 'today'
-  /** mode 'hours': 1·4·8·12 */
-  hours?: number
-  /** mode 'today': 오늘 이 시각까지 'HH:MM' (없으면 AUTO_TODAY_UNTIL = 18:00). 이미 지났으면 고를 수 없다(planToConfig가 null) */
-  until?: string
-  /** mode 'daily': 예 '23:00' → '08:00' */
-  start?: string
-  end?: string
-  /** '완전 자율' 단계: 기간 동안 모든 고용 직원이 묻지 않고 끝까지 (위험 작업은 건너뛰고 보고). 없으면 지금 설정을 따른다 */
-  isFull?: boolean
+/** 저장하는 설정: 꺼짐 또는 '완전 자율'(켜면 끌 때까지 — 직원별 승인 설정을 무시하고 모든 결재를 승인한다) */
+export interface AutoApproveConfig {
+  mode: 'off' | 'full'
 }
 
-/** 저장하는 설정 (hours는 끝나는 시각으로 바꿔 둔다 — 앱을 다시 켜도 그 시각에 끝난다) */
-export type AutoApproveConfig = ({ mode: 'off' } | { mode: 'hours'; until: number } | { mode: 'daily'; start: string; end: string }) & {
-  /** '완전 자율' 단계 (꺼져 있을 때도 다음에 켤 단계로 남는다) */
-  isFull?: boolean
+/** 저장된 옛 값을 지금 모양으로: 'full'만 켜짐, 옛 기간 설정(hours·daily)과 알 수 없는 값은 꺼짐 (대표 결정 12-11) */
+export function normalizeAutoConfig(raw: unknown): AutoApproveConfig {
+  return raw && typeof raw === 'object' && (raw as { mode?: unknown }).mode === 'full' ? { mode: 'full' } : { mode: 'off' }
 }
 
-export const AUTO_HOURS = [1, 4, 8, 12] as const
-export const AUTO_DAILY_DEFAULT = { start: '23:00', end: '08:00' }
-/** '오늘 18시까지'의 기본 끝 시각 */
-export const AUTO_TODAY_UNTIL = '18:00'
 /** 대표 부재 중 질문에 하는 답 (비서가 생기기 전까지) */
 export const AWAY_ANSWER = '대표 부재 중, 알아서 판단하고 진행'
 
@@ -1035,98 +1021,15 @@ export function autoActionKey(tool: string): TKey {
   return 'log.action.other'
 }
 
-const HHMM = /^([01]\d|2[0-3]):([0-5]\d)$/
-const minutesOf = (hhmm: string) => {
-  const m = hhmm.match(HHMM)!
-  return Number(m[1]) * 60 + Number(m[2])
+/** 지금 완전 자율이 켜져 있는지 (끝이 없으니 endsAt·startsAt은 늘 null — 화면 모양을 지키려고 남겨 둔다) */
+export function autoWindow(config: AutoApproveConfig): { isActive: boolean; endsAt: number | null; startsAt: number | null } {
+  return { isActive: config.mode === 'full', endsAt: null, startsAt: null }
 }
 
-/** 고른 기간을 저장할 설정으로 바꾼다. 맞지 않는 값이면 null */
-export function planToConfig(plan: AutoApprovePlan, now: number): AutoApproveConfig | null {
-  const full = plan.isFull ? { isFull: true } : {}
-  if (plan.mode === 'off') return { mode: 'off', ...full }
-  if (plan.mode === 'hours') {
-    const h = plan.hours
-    if (typeof h !== 'number' || !Number.isFinite(h) || h <= 0 || h > 24) return null
-    return { mode: 'hours', until: now + Math.round(h * 3600_000), ...full }
-  }
-  if (plan.mode === 'today') {
-    // 저장은 'hours'와 같은 끝 시각 설정으로 — 앱을 다시 켜도 그 시각에 끝나고, 끝나면 꺼진다
-    const until = todayUntilEndsAt(now, plan.until ?? AUTO_TODAY_UNTIL)
-    return until === null ? null : { mode: 'hours', until, ...full }
-  }
-  if (plan.mode === 'daily') {
-    const start = plan.start ?? AUTO_DAILY_DEFAULT.start
-    const end = plan.end ?? AUTO_DAILY_DEFAULT.end
-    if (!HHMM.test(start) || !HHMM.test(end) || start === end) return null
-    return { mode: 'daily', start, end, ...full }
-  }
-  return null
-}
-
-/**
- * '오늘 HH:MM까지'의 끝 시각(ms). 이미 그 시각이 지났거나(같은 분 포함) 시각 형식이 틀리면 null —
- * 화면·메뉴는 null이면 그 항목을 고를 수 없게(비활성) 보여 준다
- */
-export function todayUntilEndsAt(now: number, until: string = AUTO_TODAY_UNTIL): number | null {
-  if (!HHMM.test(until)) return null
-  const d = new Date(now)
-  const m = minutesOf(until)
-  const at = new Date(d.getFullYear(), d.getMonth(), d.getDate(), Math.floor(m / 60), m % 60).getTime()
-  return at > now ? at : null
-}
-
-/** 지금 설정이 '오늘 HH:MM까지'로 켠 것인지 (끝 시각이 오늘 그 시각과 같은 N시간 설정) — 메뉴·화면의 체크 표시용 */
-export function isTodayUntil(config: AutoApproveConfig, now: number, until: string = AUTO_TODAY_UNTIL): boolean {
-  if (config.mode !== 'hours' || !HHMM.test(until)) return false
-  const d = new Date(now)
-  const m = minutesOf(until)
-  return config.until === new Date(d.getFullYear(), d.getMonth(), d.getDate(), Math.floor(m / 60), m % 60).getTime()
-}
-
-/**
- * 지금 자동결재가 켜져 있는지와 끝나는 시각. 매일 시간대는 자정을 넘겨도 된다(23:00–08:00).
- * 시간대 밖이면 다음 시작 시각(startsAt)을 알려 준다
- */
-export function autoWindow(config: AutoApproveConfig, now: number): { isActive: boolean; endsAt: number | null; startsAt: number | null } {
-  if (config.mode === 'off') return { isActive: false, endsAt: null, startsAt: null }
-  if (config.mode === 'hours') return now < config.until ? { isActive: true, endsAt: config.until, startsAt: null } : { isActive: false, endsAt: null, startsAt: null }
-  const d = new Date(now)
-  const at = (dayOffset: number, minutes: number) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + dayOffset, Math.floor(minutes / 60), minutes % 60).getTime()
-  const start = minutesOf(config.start)
-  const end = minutesOf(config.end)
-  // 자정부터 지난 시간(서머타임 때 한 시간 어긋남)이 아니라 지금 시각의 시·분으로 비교한다 (M3)
-  const nowMin = d.getHours() * 60 + d.getMinutes()
-  if (start < end) {
-    if (nowMin >= start && nowMin < end) return { isActive: true, endsAt: at(0, end), startsAt: null }
-    return {
-      isActive: false,
-      endsAt: null,
-      startsAt: nowMin < start ? at(0, start) : at(1, start),
-    }
-  }
-  // 자정을 넘기는 시간대: 오늘 start 이후이거나 end 이전
-  if (nowMin >= start) return { isActive: true, endsAt: at(1, end), startsAt: null }
-  if (nowMin < end) return { isActive: true, endsAt: at(0, end), startsAt: null }
-  return { isActive: false, endsAt: null, startsAt: at(0, start) }
-}
-
-/**
- * 시간이 흐를 때의 전환: 시간대에 들어가면 'start'(수를 0부터), 나가면 'end'(요약). N시간이 지났으면 설정을 끈다.
- * wasActive = 지난번에 켜져 있었는지
- */
-export function autoStep(config: AutoApproveConfig, wasActive: boolean, now: number): { config: AutoApproveConfig; isActive: boolean; event: 'start' | 'end' | null } {
-  const w = autoWindow(config, now)
-  const event = w.isActive && !wasActive ? 'start' : !w.isActive && wasActive ? 'end' : null
-  return { config: config.mode === 'hours' && !w.isActive ? { mode: 'off', ...(config.isFull ? { isFull: true } : {}) } : config, isActive: w.isActive, event }
-}
-
-/** 남은 시간 "3시간 12분" / "8분" */
-export function formatRemaining(ms: number) {
-  const totalMin = Math.max(0, Math.ceil(ms / 60_000))
-  const h = Math.floor(totalMin / 60)
-  const m = totalMin % 60
-  return h ? t('time.hours', { h }) + (m ? ` ${t('time.minutes', { m })}` : '') : t('time.minutes', { m })
+/** 켜지고 꺼지는 순간: 켜지면 'start'(수를 0부터), 꺼지면 'end'(요약). wasActive = 지난번에 켜져 있었는지 */
+export function autoStep(config: AutoApproveConfig, wasActive: boolean): { config: AutoApproveConfig; isActive: boolean; event: 'start' | 'end' | null } {
+  const isActive = autoWindow(config).isActive
+  return { config, isActive, event: isActive && !wasActive ? 'start' : !isActive && wasActive ? 'end' : null }
 }
 
 /** 끝났을 때 요약 문장 */

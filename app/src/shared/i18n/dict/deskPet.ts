@@ -43,18 +43,8 @@ export default {
     ja: "承認待ちなし",
     zh: "没有待审批",
   },
-  "deskPet.autoOn": {
-    ko: "자동결재",
-    en: "Auto-approve",
-    ja: "自動承認",
-    zh: "自动审批",
-  },
-  "deskPet.autoOnHint": {
-    ko: "자동결재가 켜져 있어 대부분의 결재는 비서가 대신 처리해요",
-    en: "Auto-approve is on, so the secretary handles most approvals",
-    ja: "自動承認がオンのため、ほとんどの承認は秘書が代わりに処理します",
-    zh: "自动审批已开启，大部分审批由秘书代为处理",
-  },
+  'deskPet.autoOn': { ko: '완전 자율', en: 'Full autonomy', ja: '完全自律', zh: '完全自主' },
+  'deskPet.autoOnHint': { ko: '완전 자율이 켜져 있어 모든 결재를 자동으로 승인해요', en: 'Full autonomy is on, so every approval is granted automatically', ja: '完全自律がオンのため、すべての決裁を自動で承認します', zh: '完全自主已开启，所有审批都会自动批准' },
   "deskPet.approve": { ko: "승인", en: "Approve", ja: "承認", zh: "批准" },
   "deskPet.reject": { ko: "반려", en: "Reject", ja: "却下", zh: "驳回" },
   "deskPet.placeholder": {
@@ -231,18 +221,8 @@ export default {
     ja: "他の場所で処理済み",
     zh: "已在其他地方处理",
   },
-  "deskPet.autoList": {
-    ko: "자동결재가 처리함",
-    en: "Handled by auto-approve",
-    ja: "自動承認が処理",
-    zh: "自动审批已处理",
-  },
-  "deskPet.autoApproved": {
-    ko: "자동 승인",
-    en: "Auto-approved",
-    ja: "自動承認",
-    zh: "自动批准",
-  },
+  'deskPet.autoList': { ko: '대신 처리한 내역', en: 'Handled for you', ja: '代理処理した内容', zh: '代为处理的记录' },
+  'deskPet.autoApproved': { ko: '대신 승인', en: 'Approved for you', ja: '代理承認', zh: '已代批准' },
   "deskPet.pickTarget": {
     ko: "대화 상대 고르기 (지금: {name})",
     en: "Choose who to talk to (now: {name})",

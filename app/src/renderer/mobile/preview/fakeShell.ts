@@ -340,11 +340,11 @@ if (FAULT_KIND) {
   snapshot.tasks = snapshot.tasks.map((x) => (x.id === 'k3' ? { ...x, assigneeId: 's7', status: 'todo', failure: { at: now - 12 * min, reason: 'Codex가 종료됐습니다 (1073807364)' } } : x))
 }
 // ?errs=1: 오류 원문이 [자세히]로 접히는지 확인 (쉬운 말 다듬기 12-10) — k3 실패(엔진 원문) · k4 매뉴얼 2단계 실패 · 비서 확인/다듬기 카드 실패 · 깨진 매뉴얼 · 지식 불러오기 실패 · 문서 d3 너무 큼(?doc=1과 함께)
-//   · 자동 승인 켜기(today 말고 N시간·끄기) 실패 · 완전 자율 끄기 실패(휴대폰은 끄기만 되므로 완전 자율 켜진 채로 시작) · 사람 바꾸기 저장 실패(updateTeam 리더·updateLab 사람)
+//   · 완전 자율 끄기 실패(휴대폰은 끄기만 되므로 완전 자율 켜진 채로 시작) · 사람 바꾸기 저장 실패(updateTeam 리더·updateLab 사람)
 //   · 짝 코드(peerPairStart·peerPairConnect)·새 휴대폰 허락(remoteDecideDevice) 실패 — 이 셋은 PC 화면 전용이라 휴대폰 미리보기에는 창이 없다(가짜 함수만 던진다)
 const isErrs = params.get('errs') === '1'
 if (isErrs) {
-  snapshot.autoApprove = { ...snapshot.autoApprove, config: { ...snapshot.autoApprove.config, isFull: true } }
+  snapshot.autoApprove = { ...snapshot.autoApprove, config: { mode: 'full' }, isActive: true }
   const raw = 'Error: spawn codex ENOENT (exit code 1073807364)'
   snapshot.tasks = snapshot.tasks.map((x) =>
     x.id === 'k3' ? { ...x, assigneeId: 's7', status: 'todo', failure: { at: now - 12 * min, reason: raw } } : x.id === 'k4' ? { ...x, assigneeId: 's3', status: 'todo', failure: { at: now - 6 * min, reason: 'Request failed with status code 529 (overloaded_error)' } } : x,
@@ -1365,10 +1365,6 @@ const impl: Record<string, (...args: never[]) => unknown> = {
     return params.get('know') === '1' ? DEMO_KNOWLEDGE : []
   },
   // ?errs=1: 아래 가짜 함수들도 프로그램 원문으로 실패한다 (원래는 없던 함수라 값 없이 성공 — 평소엔 그대로)
-  // 자동 승인: N시간·끄기만 실패 ('오늘 18:00까지'는 main이 쉬운 문장을 보내는 길이라 그대로 둔다)
-  setAutoApprove: async (plan: { mode: string }) => {
-    if (isErrs && plan.mode !== 'today') throw new Error("Error invoking remote method 'office:setAutoApprove': Error: SQLITE_BUSY: database is locked")
-  },
   setAutoFull: async () => {
     if (isErrs) throw new Error("Error invoking remote method 'office:setAutoFull': Error: SQLITE_BUSY: database is locked")
   },
@@ -1444,7 +1440,7 @@ const port: Port = {
       // PC 서버처럼: hello는 아는 능력만 돌려주고, 예전 PC는 hello·칸 배치를 모른다 (office-iso-tech.md 4-3절)
       const isOldPc = params.get('pc') === 'old'
       if (isOldPc && (msg.method === 'hello' || msg.method === 'placeGridItem' || msg.method === 'moveGridItem' || msg.method === 'hireMarket')) return fail(404, 'unknown_method', '알 수 없는 메서드예요')
-      // ?errs=1은 자율 기능(remote-autonomy)도 아는 PC로 답한다 — 안 그러면 자동 승인 'N시간'이 가짜 함수에 닿기 전에 'PC를 업데이트해 주세요'로 막힌다
+      // ?errs=1은 자율 기능(remote-autonomy)도 아는 PC로 답한다 — 안 그러면 자율 진행 호출이 가짜 함수에 닿기 전에 'PC를 업데이트해 주세요'로 막힌다
       if (msg.method === 'hello') return ok({ capabilities: (msg.args[0]?.capabilities ?? []).filter((c: string) => c === 'iso-office' || (isErrs && c === 'remote-autonomy')) })
       // ?capafail=1: 업무 방법 목록 조회 실패 — 능력 추가 창의 '불러오지 못했어요'·[다시 시도] 확인용 (?capa=skill과 함께)
       if (params.get('capafail') === '1' && msg.method === 'skillImported') return fail(500, 'internal', '목록을 읽지 못했어요')

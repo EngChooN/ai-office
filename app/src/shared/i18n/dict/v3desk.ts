@@ -6,7 +6,7 @@ export default {
   'v3desk.bubble.doneMany': { ko: '{name} 외 {n}명 일 끝났어요', en: '{name} and {n} more finished', ja: '{name}ほか{n}人の仕事が終わりました', zh: '{name} 等 {n} 人完成了工作' },
 
   // ── 바탕화면 비서 펼침 창 (시안 desktop · pet-panel) ──
-  'v3desk.pet.autoOn': { ko: '자동 승인 켜짐', en: 'Auto-approve on', ja: '自動承認オン', zh: '自动批准已开启' },
+  'v3desk.pet.autoOn': { ko: '완전 자율 켜짐', en: 'Full autonomy on', ja: '完全自律オン', zh: '完全自主已开启' },
   'v3desk.pet.working': { ko: '일하는 중 {n}', en: 'Working {n}', ja: '作業中 {n}', zh: '工作中 {n}' },
   'v3desk.pet.need': { ko: '확인 필요', en: 'Needs you', ja: '確認が必要', zh: '需要确认' },
   'v3desk.pet.doneHead': { ko: '새로 끝난 일 {n}건', en: '{n} newly finished', ja: '新しく終わった仕事 {n}件', zh: '新完成的工作 {n} 件' },

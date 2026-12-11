@@ -113,20 +113,6 @@ export function describeLines(method: OfficeMethod, args: unknown[], nameOf: Nam
     case 'reviewPlan':
       lines.push(L('secretary.d.plan', { target: id(a0) }), L(a1 ? 'secretary.d.planApprove' : 'secretary.d.redo'), ...(a2 ? [L('secretary.d.opinion', { text: quote(a2) })] : []))
       break
-    case 'setAutoApprove': {
-      const p = obj(a0)
-      lines.push(
-        p.mode === 'off'
-          ? L('secretary.d.autoOff')
-          : p.mode === 'hours'
-            ? L('secretary.d.autoHours', { hours: String(p.hours) })
-            : p.mode === 'daily'
-              ? L('secretary.d.autoDaily', { start: String(p.start), end: String(p.end) })
-              : L('secretary.d.autoOther', { value: valueText('', p, nameOf) }),
-      )
-      if (p.mode !== 'off') lines.push(L('secretary.d.autoNote'))
-      break
-    }
     case 'updateSettings':
       lines.push(...objectLines(obj(a0), nameOf, settingLabel))
       break
@@ -246,7 +232,6 @@ export function stepRisk(method: OfficeMethod, args: unknown[]): { risk: Secreta
     risk = max(risk, 'caution')
     reason ??= why
   }
-  if (method === 'setAutoApprove' && o0.mode !== 'off') up('자동결재를 켜면 그동안 결재를 대표 대신 승인해요')
   if (method === 'updateSettings' && Object.keys(o0).some((k) => !COSMETIC_SETTINGS.has(k))) up('예산·업무 모드 같은 설정이 바뀌어요')
   if (method === 'openFoundFile') up(a1 === 'reveal' ? 'PC에서 파인더(탐색기)가 열려요' : 'PC에서 그 파일이 열려요')
   if (method === 'changeEngine') up('이전 대화 맥락이 이어지지 않고 새로 시작돼요')

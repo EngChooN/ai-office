@@ -248,11 +248,11 @@ function ReportStyleRow() {
   )
 }
 
-/** 자리 비울 때 자동 승인: 지금 값(꺼짐·켜짐·완전 자율·매일 시간대) + › 상세(시간·완전 자율·자세히) */
+/** 완전 자율: 지금 값(꺼짐·켜짐) + › 상세(켜기·끄기·자세히) */
 function AutoApproveFold() {
   const auto = useOffice((s) => s.autoApprove)
-  const { config, isActive } = auto
-  const value = config.isFull && isActive ? t('v3set.e.auto.full') : isActive ? t('v3set.e.auto.on') : config.mode === 'daily' ? t('v3set.e.auto.daily', { start: config.start, end: config.end }) : t('v3set.e.auto.off')
+  const { isActive } = auto
+  const value = isActive ? t('v3set.e.auto.full') : t('v3set.e.auto.off')
   return (
     <FoldRow id={AUTO_APPROVE_SECTION_ID} icon={ic(ShieldCheckIcon, ORANGE)} label={t('v3set.card.auto')} desc={t('v3set.e.auto.desc')} value={value}>
       <div className="px-4 py-3">
@@ -613,7 +613,7 @@ function StatusLine({ view, onGo }: { view: SettingsView; onGo: (id: string) => 
     <div className="flex flex-wrap items-center gap-2">
       <span className="text-muted-foreground phone:hidden mr-0.5 text-[13px] font-semibold">{t('v3set.e.status')}</span>
       <StatusChip isOn={!!aiN} label={aiN === null ? t('v3set.e.st.aiChecking') : aiN > 0 ? t('v3set.e.st.ai', { n: aiN }) : t('v3set.e.st.aiNone')} onClick={() => onGo(PROVIDER_SECTION_ID)} />
-      <StatusChip isOn={isAutoOn} label={isAutoOn ? t('v3set.e.st.autoOn') : auto.config.mode === 'daily' ? t('v3set.e.st.autoDaily', { start: auto.config.start, end: auto.config.end }) : t('v3set.e.st.autoOff')} onClick={() => onGo(AUTO_APPROVE_SECTION_ID)} />
+      <StatusChip isOn={isAutoOn} label={isAutoOn ? t('v3set.e.st.autoOn') : t('v3set.e.st.autoOff')} onClick={() => onGo(AUTO_APPROVE_SECTION_ID)} />
       <StatusChip isOn={isWorkMode} label={isWorkMode ? t('v3set.e.st.workOn') : t('v3set.e.st.workOff')} onClick={() => onGo(SECTION_ID.workMode)} />
       {isRemoteOn !== null && <StatusChip isOn={isRemoteOn} label={isRemoteOn ? t('v3set.e.st.phoneOn') : t('v3set.e.st.phoneOff')} onClick={() => onGo(view === 'simple' ? SECTION_ID.phone : SECTION_ID.remote)} />}
       <StatusChip

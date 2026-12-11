@@ -1,9 +1,8 @@
 // 메뉴바(맥)·알림 영역 트레이(윈도우) 메뉴 내용 — electron 없이 만들어 테스트한다 (그리는 건 tray.ts)
-// 순서(시안 report/a/desktop.js TRAY, fill-spec §4-2 tray): 오늘 요약 → 확인 필요 n건 ▸ → 자리 비울 때 자동 승인 ▸ → 결재함·보드 열기 → 직원 ▸ → 비서에게 말하기
+// 순서(시안 report/a/desktop.js TRAY, fill-spec §4-2 tray): 오늘 요약 → 확인 필요 n건 ▸ → 완전 자율 ▸ → 결재함·보드 열기 → 직원 ▸ → 비서에게 말하기
 //   → 복사한 글로 할 일·바탕화면 비서·휴대폰 연결 ▸·새 버전 받기 → 모든 일 멈추기 → AI Office 열기·설정·끝내기
 
 import type { MenuItemConstructorOptions } from 'electron'
-import { AUTO_DAILY_DEFAULT, AUTO_TODAY_UNTIL, formatRemaining, isTodayUntil, todayUntilEndsAt, type AutoApprovePlan } from '../shared/autoApprove.ts'
 import type { Approval, OfficeSnapshot, Staff, StaffStatus } from '../shared/types'
 import { isAwaitingTeam } from '../shared/delegation.ts'
 import { t, tr, type TKey } from '../shared/i18n/index.ts'
@@ -21,10 +20,9 @@ export interface TrayMenuActions {
   /** 새 버전 설치 (확인 창은 호출 쪽이 띄운다) */
   installUpdate(): void
   decide(approvalId: string, allow: boolean): void
-  setAutoApprove(plan: AutoApprovePlan): void
-  /** 자동결재 단계: '완전 자율' 켜기·끄기. 메뉴는 끌 때만 바로 부른다 (켜기는 askAutoFull로 확인을 거친다) */
+  /** '완전 자율' 끄기. 메뉴는 끌 때만 바로 부른다 (켜기는 askAutoFull로 확인을 거친다) */
   setAutoFull(isFull: boolean): void
-  /** '모든 결재 맡기기…': 확인 창을 띄우고 [맡기기]를 누를 때만 완전 자율을 켠다 (확인 창은 호출 쪽이 띄운다) */
+  /** '완전 자율 켜기…': 확인 창을 띄우고 [맡기기]를 누를 때만 완전 자율을 켠다 (확인 창은 호출 쪽이 띄운다) */
   askAutoFull(): void
   /** 전체 멈추기 (확인 창은 호출 쪽이 띄운다) */
   stopAll(): void
@@ -57,18 +55,14 @@ export function attentionCount(snap: OfficeSnapshot) {
   return snap.staff.reduce((n, s) => n + s.approvals.length, 0) + snap.staff.filter((s) => s.kind === 'external' && s.status === 'waiting').length
 }
 
-/** 맥 메뉴바 아이콘 옆 글자: ' 3 자동 •' (확인 필요 수 · 자동 승인 켜짐 · 새 버전) */
+/** 맥 메뉴바 아이콘 옆 글자: ' 3 자율 •' (확인 필요 수 · 완전 자율 켜짐 · 새 버전) */
 export function trayTitle(count: number, isAuto: boolean, hasUpdate: boolean) {
   return `${count ? ` ${count}` : ''}${isAuto ? ` ${t('tray.titleAuto')}` : ''}${hasUpdate ? ' •' : ''}`
 }
 
-/** '자리 비울 때 자동 승인: …' 뒤의 상태 — 꺼짐 / 켜짐 · 남은 3시간 12분 / 매일 23:00–08:00 */
-export function autoApproveState(snap: OfficeSnapshot, now: number) {
-  const a = snap.autoApprove
-  const full = a.config.isFull ? ` · ${t('tray.autoAllState')}` : ''
-  if (a.isActive && a.endsAt) return t('tray.autoOnLeft', { left: formatRemaining(a.endsAt - now) }) + full
-  if (a.config.mode === 'daily') return t('tray.autoDaily', { start: a.config.start, end: a.config.end }) + full
-  return t('tray.autoOff')
+/** '완전 자율: …' 뒤의 상태 — 꺼짐 / 켜짐 (끌 때까지) */
+export function autoApproveState(snap: OfficeSnapshot) {
+  return snap.autoApprove.config.mode === 'full' ? t('tray.autoOn') : t('tray.autoOff')
 }
 
 /** 결재 영향 한 줄 (화면 staffPanel/parts.tsx impactShortItems와 같은 규칙: 설치 · 파일 · 돈·외부 전송) */
@@ -140,38 +134,17 @@ function staffMenu(snap: OfficeSnapshot, actions: TrayMenuActions): MenuItemCons
   return items
 }
 
-/** '자리 비울 때 자동 승인 ▸' 하위: 끄기 / 1시간만 / 오늘 18:00까지 / 매일 근무시간 밖 / ─ / 모든 결재 맡기기… */
-function autoMenu(snap: OfficeSnapshot, extra: TrayExtra, actions: TrayMenuActions): MenuItemConstructorOptions {
+/** '완전 자율 ▸' 하위: 켜기(확인 창을 거친다)·끄기 한 줄 + 위험한 작업도 승인된다는 안내 */
+function autoMenu(snap: OfficeSnapshot, actions: TrayMenuActions): MenuItemConstructorOptions {
   const a = snap.autoApprove
   const c = a.counts
-  const isOff = a.config.mode === 'off'
-  const isToday = isTodayUntil(a.config, extra.now)
-  const isDailyDefault = a.config.mode === 'daily' && a.config.start === AUTO_DAILY_DEFAULT.start && a.config.end === AUTO_DAILY_DEFAULT.end
   const submenu: MenuItemConstructorOptions[] = [
     ...(a.isActive ? [{ label: t('tray.autoDone', { done: c.edit + c.command + c.other, answered: c.answered }), enabled: false }, { type: 'separator' as const }] : []),
-    // 끄기는 늘 누를 수 있다 — 예전 4·8·12시간·직접 고른 시간대로 켜 둔 사람도 체크 없이 여기서 끈다
-    { label: t('tray.autoOffItem'), type: 'checkbox', checked: isOff, click: () => actions.setAutoApprove({ mode: 'off' }) },
-    { label: t('tray.autoOneHour'), click: () => actions.setAutoApprove({ mode: 'hours', hours: 1 }) },
-    // 오늘 18시까지 — 18시가 지났으면 고를 수 없게 비활성 (그 뒤엔 '1시간만'·'매일'을 고른다)
-    {
-      label: t('tray.autoTodayUntil', { time: AUTO_TODAY_UNTIL }),
-      type: 'checkbox',
-      checked: isToday,
-      enabled: todayUntilEndsAt(extra.now) !== null,
-      click: () => actions.setAutoApprove(isToday ? { mode: 'off' } : { mode: 'today', until: AUTO_TODAY_UNTIL }),
-    },
-    {
-      label: t('tray.autoEveryDay', { start: AUTO_DAILY_DEFAULT.start, end: AUTO_DAILY_DEFAULT.end }),
-      type: 'checkbox',
-      checked: isDailyDefault,
-      click: () => actions.setAutoApprove(isDailyDefault ? { mode: 'off' } : { mode: 'daily', ...AUTO_DAILY_DEFAULT }),
-    },
-    { type: 'separator' },
-    // 단계: 완전 자율 — 켜기는 확인 창을 거친다 (askAutoFull), 이미 켜져 있으면 체크된 항목을 눌러 바로 끈다
-    a.config.isFull ? { label: t('tray.autoAllOn'), type: 'checkbox', checked: true, click: () => actions.setAutoFull(false) } : { label: t('tray.autoFullAsk'), click: () => actions.askAutoFull() },
+    // 켜기는 확인 창을 거친다 (askAutoFull), 이미 켜져 있으면 체크된 항목을 눌러 바로 끈다
+    a.config.mode === 'full' ? { label: t('tray.autoAllOn'), type: 'checkbox', checked: true, click: () => actions.setAutoFull(false) } : { label: t('tray.autoFullAsk'), click: () => actions.askAutoFull() },
     { label: t('tray.autoWaits'), enabled: false },
   ]
-  return { label: t('tray.autoLabel', { state: autoApproveState(snap, extra.now) }), submenu }
+  return { label: t('tray.autoLabel', { state: autoApproveState(snap) }), submenu }
 }
 
 /** 새 버전 줄: 없으면 안 보이고, 있으면 눌러서 받기(확인은 호출 쪽), 받는 중이면 비활성 */
@@ -193,7 +166,7 @@ export function buildTrayMenu(snap: OfficeSnapshot, extra: TrayExtra, actions: T
     { label: t('tray.summary', { done: extra.today.done, working, count }), enabled: false },
     { type: 'separator' },
     need.length ? { label: t('tray.need', { n: count }), submenu: need } : { label: t('tray.need', { n: 0 }), enabled: false },
-    autoMenu(snap, extra, actions),
+    autoMenu(snap, actions),
     { type: 'separator' },
     { label: t('tray.openInbox'), click: () => actions.openView('inbox') },
     { label: t('tray.openBoard'), click: () => actions.openView('board') },

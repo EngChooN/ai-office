@@ -21,13 +21,13 @@ test('복사한 글로 할 일: 첫 줄 제목, 나머지 내용, 미리보기�
   assert.ok(!long.dialogDetail.includes('줄5'))
 })
 
-test('모두 멈추기 확인 창: 멈출 직원 수 점 목록, 자동 승인이 켜져 있을 때만 그 줄', () => {
+test('모두 멈추기 확인 창: 멈출 직원 수 점 목록, 완전 자율이 켜져 있을 때만 그 줄', () => {
   const staff = [person('a', { status: 'working' }), person('b', { status: 'waiting' }), person('c', { status: 'netWait' }), person('d', {}), person('e', { kind: 'external', status: 'working' } as Partial<Staff>)]
   const on = stopAllDialog(snap(staff, true))
   assert.equal(on.message, '모든 일을 멈출까요?')
-  assert.equal(on.detail, '• 일하는 직원 3명의 일이 모두 멈춰요\n• 자리 비울 때 자동 승인도 꺼져요\n• 끝낸 일·결과물은 그대로예요\n• 멈춘 일은 다시 맡겨야 이어져요')
-  assert.ok(!stopAllDialog(snap(staff)).detail.includes('자동 승인'))
-  assert.deepEqual(stopAllResult(4, true), { title: '모든 일을 멈췄어요', body: '직원 4명 · 자동 승인 꺼짐' })
+  assert.equal(on.detail, '• 일하는 직원 3명의 일이 모두 멈춰요\n• 완전 자율도 꺼져요\n• 끝낸 일·결과물은 그대로예요\n• 멈춘 일은 다시 맡겨야 이어져요')
+  assert.ok(!stopAllDialog(snap(staff)).detail.includes('완전 자율'))
+  assert.deepEqual(stopAllResult(4, true), { title: '모든 일을 멈췄어요', body: '직원 4명 · 완전 자율 꺼짐' })
   assert.deepEqual(stopAllResult(0, false), { title: '모든 일을 멈췄어요', body: '멈출 일이 없었어요' })
 })
 

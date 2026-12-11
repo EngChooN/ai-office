@@ -1725,3 +1725,17 @@ nearestRecordDay(dateMs: number, direction?: 'before' | 'after'): Promise<number
 - **8 PC 바꾸기 버튼(안드로이드)**: 원인 — 칩은 화면이 '칩 자리'(왼쪽 위 점에 제목 줄)를 알릴 때만 그리는데 태블릿 PC 배치엔 그 자리가 없어 칩도 별도 줄도 안 나옴. 폰은 칩 상자(48 높이)를 맨 위에 붙여 제목 줄(64) 가운데보다 8 위. 고침 — 화면이 `chip` 메시지에 자리(`x·y·w·pad`, `docs/specs/android-bridge.md`)를 보냄: 폰은 제목 줄 세로 가운데·왼쪽 16, 태블릿은 메뉴판 맨 위 칸(`[data-pc-chip-slot]`) 가운데. 셸(`WebShell`)이 그 자리에 칩을 놓고, 칩 모양은 PC 메뉴판 'PC 이름 ▾'처럼 상자·테두리 없이 색 점 8 + 굵은 이름 15 + 가는 꺾쇠(`PcBar` compact). 태블릿 칸(56)은 이름 없이 점·꺾쇠만. 옛 화면(자리 안 보냄)은 예전 자리.
 - **확인**: 미리보기(가짜 데이터) PC 1024·1400·태블릿 1180·폰 390 밝음·어둠, 더보기 펼침 높이 재기(PC·태블릿), 설정 스위치 켜고 끄기(밝음·어둠 — `data-solid`·굴절 꺼짐/다시 켜짐), 에뮬레이터 office34 폰(1080×2400)·태블릿(2560×1600, 밀도 280)에서 칩 자리·누르면 PC 고르기 창. 타입 검사, 자동 검사 2,538건 실패 0(건너뜀 1), 안드로이드 단위 시험 통과(칩 자리 해석 시험 추가). 사진 `feedback-1211/sidebar-theme/`.
 - **못 본 것**: 실제 PC 앱 창(Electron)·실제 태블릿/폰 기기, 칩의 어둠 모드 색(앱 쪽 테마 색 그대로), 데스크펫 창의 투명도 줄이기(데스크펫은 기기 설정만 따름), 원격 창(다른 PC 화면)에서의 설정 스위치.
+
+## 115. '자동 승인' 없애고 '완전 자율'만 — 켜면 모든 결재 승인 (2026-12-11, 업무 보드 '사이드바 흐림·…8건' 9번, 대표 지시)
+대표 원문: "자동 승인이랑 완전 자율 이렇게 두개가 있는데 완전 자율만 냅두고 자동승인은 없애. 완전 자율은 옵션을 키는순간 직원의 승인 설정을 무시하고 다 승인해주는거야 위험한거든 아니든 신경쓰지말고" (목적: 자고 일어나면 일이 다 끝나 있게)
+- **설정값**: `AutoApproveConfig = { mode: 'off' | 'full' }` 하나(`shared/autoApprove.ts`). N시간·오늘 18시까지·매일 시간대(`planToConfig`·`autoWindow` 시간 계산·`formatRemaining`·`isRemoteAutoAllowed`)와 `setAutoApprove` API(PC·폰 v2·비서 도구·권한 표·`officeApiShape`)를 모두 지움. 켜면 **끌 때까지** 유지(저장 → 앱을 다시 켜도 그대로). 옛 저장값(hours·daily·isFull만 남은 off)은 `normalizeAutoConfig`가 **꺼짐**으로 옮기고, 켜져 있던 것이 꺼지면 요약 알림은 보내지 않음(`office.ts` 시작 때).
+- **판정**(`office.ts autoDecide`): 완전 자율이면 `autonomyVerdict(..., isFull=true)`가 무조건 allow — 직원 승인 설정(ask·acceptEdits)·위험 명령(rm -rf·git push·배포·외부 전송·삭제)·실행 위험 경로 쓰기·쓴 파일 실행·화면 캡처·MCP 쓰기·브라우저·컴퓨터 조작까지 전부. `skipped(건너뜀)`·대기(`waitReason`) 없음. 승인 내역은 `result: approved / actor: auto`로 남음(③ 자동 처리 내역 목록 유지).
+- **위험 명령 막기 풀기**(`hired.ts onToolUse`): 완전 자율 중엔 '위험 명령 금지'(RISKY_BASH 강제)·acceptEdits 위험 경로 막기도 건너뜀(`hooks.isFullAutonomy()`). 끄면 곧바로 원래대로. **업무 카드별 '자율 진행' 스위치는 그대로**(위험 작업 건너뛰고 보고) — 완전 자율이 아닐 때의 옛 동작.
+- **직원 안내문**: 완전 자율이면 `staff.msg.fullAutonomous`·`staff.ctx.fullAutonomyGuide`(위험 작업도 해도 되고 모두 승인됨, 되돌릴 수 없는 일은 꼭 필요할 때만·한 일은 보고에 적기). 카드 자율은 옛 안내문(위험 작업은 하지 말고 '대표 확인 필요'에 적기) 그대로.
+- **질문·기획안**: 지금처럼 — 질문은 비서가 근거 보고 답, 못 하면 추천(첫 번째) 선택지, 글 질문은 재지시, 기획안 자동 승인.
+- **켜기 확인**(④): 설정·메뉴바 모두 켤 때만 한 번 — 제목 `dialog.autoFullAsk` + "위험한 작업도 모두 승인됩니다…"(`fullConfirmText`·`dialog.autoFullWarn`). 끌 때는 바로.
+- **켜고 끄는 곳**: PC 설정 칸·메뉴바(완전 자율 ▸ 켜기…/켜짐 누르면 끄기)·폰(끄기만, 켜기는 `autonomy.pcOnly` 안내). 켜짐 배지(PC 메뉴판·폰 첫 줄)는 "완전 자율 켜짐 · 끌 때까지".
+- **문구**: 4개 언어에서 '자동 승인'·'자동결재' 기간 문구 전부 삭제·교체(설정·메뉴바·알림·로그·비서·데스크펫·상태 칩). **그대로 둔 것**: 결재 버튼 옆 "앞으로 자동 승인" 규칙 기능(`rule.*`·`v2staff.appr.autoAdv`·`talk.card.autoRule` 등)과 기획안 '자동 승인'(`autonomy.planApproved`). 예전에 글자만 남은 '🤖 자동결재 승인' 줄은 `recordDay`·`approvalLegacy`가 옛 머리말로 계속 읽음.
+- **빠진 것(추정 아닌 사실)**: 서비스 연결 '항상 물어보기' 도구(`mustAskTool`)와 '브라우저 자동 허용 켜기'(직원이 스스로 켜지 못하게)는 대표가 따로 정한 예외라 완전 자율에서도 결재함에 올라옴.
+- **시험**: `autonomy.test`(판정 allow/deny·옛 값 이전·전환), `approvalRecord.test`(실제 Office: ask 직원의 rm -rf·git push·외부 전송 → 켬 allow / 끔 대기, 재시작 유지·옛 hours·daily 이전), `autoApprove.test`·`autoTodayTray.test`(메뉴바), `uxdAutoSettings.test`(확인 창), 폰·원격 시험 정리.
+- **못 본 것**: 설정 화면·메뉴바의 실제 모양(미리보기 틀이 폰 모양이라 설정 칸 사진 없음), 실제 폰·PC 연결, 옛 PC에서 보는 원격 화면의 완전 자율 칸.

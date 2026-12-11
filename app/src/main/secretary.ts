@@ -60,7 +60,7 @@ const ASK_LIMITS = [
   { ms: 3_600_000, max: 60 },
 ]
 /** propose 설명에 인자 모양을 싣는 자주 쓰는 변경 */
-const COMMON_CHANGES = new Set<string>(['hire', 'updateStaff', 'instruct', 'decide', 'answerQuestion', 'createTeam', 'createLab', 'createTask', 'assignTask', 'updateTask', 'startMeeting', 'setAutoApprove', 'sendChat', 'saveSchedule', 'deleteSchedule', 'setRefDocs', 'setEquipment', 'saveManual', 'deleteManual', 'placeGridItem', 'moveGridItem', 'storeItem', 'stowAllGrid'])
+const COMMON_CHANGES = new Set<string>(['hire', 'updateStaff', 'instruct', 'decide', 'answerQuestion', 'createTeam', 'createLab', 'createTask', 'assignTask', 'updateTask', 'startMeeting', 'sendChat', 'saveSchedule', 'deleteSchedule', 'setRefDocs', 'setEquipment', 'saveManual', 'deleteManual', 'placeGridItem', 'moveGridItem', 'storeItem', 'stowAllGrid'])
 const AWAY_LIMITS = [{ ms: 3_600_000, max: 30 }]
 
 /** 지침은 한국어 한 벌 — 화면 이름은 메뉴 정의(navGroups)에서 만들어 메뉴가 바뀌면 같이 바뀐다 */
@@ -71,7 +71,7 @@ const VIEWS = `hire(직원 추가 창 열기) ${viewLinkList(ko)}`
 const NAV_GUIDE = navOutline(ko, {
   map: `직원을 누르면 직원 패널: ${Object.values(STAFF_PANEL_TAB_LABEL).map(ko).join('·')}(${Object.values(STAFF_INFO_SECTION_LABEL).map(ko).join('·')}).층 막대의 ${ko('v3office.settings')}(톱니)에서 ${ko('settingsPage.dayNight.title')}·${ko('settingsPage.workHours.title')}(그림 속 출퇴근만 — 시간 밖에도 말을 걸면 일함)`,
   talk: '단체방에서 @이름으로 지시',
-  config: `설정은 ${ko('v3set.e.simple')}|${ko('v3set.e.all')} 두 보기 — ${ko('settingsPage.workMode.title')}·자동결재·${ko('settingsPage.remote.title')}(휴대폰·다른 PC)`,
+  config: `설정은 ${ko('v3set.e.simple')}|${ko('v3set.e.all')} 두 보기 — ${ko('settingsPage.workMode.title')}·완전 자율·${ko('settingsPage.remote.title')}(휴대폰·다른 PC)`,
 })
 const STAFF_TOOLS_TAB = `직원 패널 ${ko(STAFF_PANEL_TAB_LABEL.info)} 탭의 ${ko(STAFF_INFO_SECTION_LABEL.equip)}`
 
@@ -123,7 +123,7 @@ const SYSTEM_PROMPT = `당신은 AI Office의 비서입니다. 대표(사용자)
 - 연결·보안 설정(${ko('settingsPage.remote.title')}·QR), 상점 구매·바닥/벽·미션 보상·직원 장식, 코드 저장·공유는 대신 하지 않습니다. 화면에서 직접 하도록 링크를 줍니다.
 - 개인정보·비밀값(토큰, 비밀번호)을 답이나 기록에 옮기지 않습니다.`
 
-const AWAY_SYSTEM = `당신은 AI Office의 비서입니다. 대표가 자리를 비운 동안(자동결재 중) 직원의 질문에 대신 답합니다.
+const AWAY_SYSTEM = `당신은 AI Office의 비서입니다. 대표가 자리를 비운 동안(완전 자율 중) 직원의 질문에 대신 답합니다.
 판정 규칙 (애매하면 둔다):
 - 답한다: 기획서·업무 카드·참고 문서·이전 지시에 근거가 있을 때.
 - 답한다(근거가 없어도): 나중에 쉽게 바꿀 수 있는 작은 선택 — 파일·변수 이름, 들여쓰기·형식, 순서, 문구 언어, 작은 기본값. 흔한 관례에 맞는 쪽을 고르고 basis에 "되돌리기 쉬운 선택: 관례"라고 적는다.
@@ -634,7 +634,7 @@ export class Secretary {
     return registerLocalMcp('secretary', 'secretary', [
         defineTool(
           'overview',
-          '사무실 현황을 짧게. section: all(직원+결재 대기, 기본) · people(직원 상태) · approvals(결재·질문·기획 대기와 id) · tasks(열린 업무 카드와 id) · org(팀·프로젝트·멤버와 id) · schedules(예약 업무 전부와 id) · settings(설정·자동결재·이번 달 비용). 질문에 필요한 section만.',
+          '사무실 현황을 짧게. section: all(직원+결재 대기, 기본) · people(직원 상태) · approvals(결재·질문·기획 대기와 id) · tasks(열린 업무 카드와 id) · org(팀·프로젝트·멤버와 id) · schedules(예약 업무 전부와 id) · settings(설정·완전 자율·이번 달 비용). 질문에 필요한 section만.',
           { section: z.enum(['all', 'people', 'approvals', 'tasks', 'org', 'settings', 'schedules']).optional() },
           async ({ section }) => doc(`현황: ${section ?? 'all'}`, compactOverview(this.office.snapshot(), section ?? 'all')),
         ),
@@ -668,7 +668,7 @@ export class Secretary {
         }),
         defineTool(
           'period_summary',
-          '기간 요약 (밤사이·오늘·이번 주): 직원별 완료·보고·오류, 끝낸 업무 카드, 자동결재 요약(대신 승인·대신 답한 질문), 지금 결재함에 남은 질문. hours: 지금부터 몇 시간 전까지 (밤사이는 보통 14, 오늘은 자정부터면 생략하고 today: true).',
+          '기간 요약 (밤사이·오늘·이번 주): 직원별 완료·보고·오류, 끝낸 업무 카드, 완전 자율 요약(대신 승인·대신 답한 질문), 지금 결재함에 남은 질문. hours: 지금부터 몇 시간 전까지 (밤사이는 보통 14, 오늘은 자정부터면 생략하고 today: true).',
           { hours: z.number().min(1).max(168).optional(), today: z.boolean().optional() },
           async ({ hours, today }) => {
             const until = Date.now()
@@ -918,7 +918,7 @@ export class Secretary {
    */
   async answerWhileAway(staff: Staff, questions: StaffQuestion[]): Promise<Record<string, string> | null> {
     const wait = (why: string, lines: string[] = questions.map((q) => `· ${q.question}`)) => {
-      this.add({ role: 'notice', text: `자동결재 중 ${staff.name}의 질문은 대표님 답을 기다려요 (${why}) — 결재함에 있어요\n${lines.join('\n')}` })
+      this.add({ role: 'notice', text: `완전 자율 중 ${staff.name}의 질문은 대표님 답을 기다려요 (${why}) — 결재함에 있어요\n${lines.join('\n')}` })
       return null
     }
     if (this.isLimited()) return wait('토큰 한도')
@@ -955,7 +955,7 @@ export class Secretary {
       const lines = decided.map((d) => `· ${d.question} → ${d.decision === 'answer' ? `${d.answer} (근거: ${d.basis || '근거 없음'})` : REASON[d.reason]}`)
       const answers = awayAnswers(decided)
       if (!answers) return wait('답하지 못한 질문이 있음', lines)
-      this.add({ role: 'notice', text: `자동결재 중 ${staff.name}의 질문에 대신 답했어요\n${lines.join('\n')}` })
+      this.add({ role: 'notice', text: `완전 자율 중 ${staff.name}의 질문에 대신 답했어요\n${lines.join('\n')}` })
       return answers
     } catch (e) {
       console.error('[secretary] answerWhileAway', e)

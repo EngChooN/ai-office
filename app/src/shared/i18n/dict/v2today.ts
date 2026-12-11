@@ -240,7 +240,7 @@ export default {
   'pending.actor.pc': { ko: '내가 결정', en: 'decided by me', ja: '自分で決定', zh: '由我决定' },
   'pending.actor.phone': { ko: '폰에서 결정', en: 'decided on phone', ja: 'スマホで決定', zh: '在手机上决定' },
   'pending.actor.rule': { ko: '규칙으로 자동', en: 'auto by rule', ja: 'ルールで自動', zh: '按规则自动' },
-  'pending.actor.auto': { ko: '자동 결재', en: 'auto-approval', ja: '自動決裁', zh: '自动审批' },
+  'pending.actor.auto': { ko: '대신 승인', en: 'approved for you', ja: '代理承認', zh: '已代批准' },
   'pending.record.answer': { ko: '보낸 답·의견', en: 'Your reply', ja: '送った回答・意見', zh: '发送的回答·意见' },
 
   // ── 오늘의 업무 ──

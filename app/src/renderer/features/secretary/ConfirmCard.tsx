@@ -30,7 +30,7 @@ const RESULT_VIEW: Record<string, View> = {
   saveSchedule: 'schedule', deleteSchedule: 'schedule', runScheduleNow: 'schedule',
   saveManual: 'manuals', deleteManual: 'manuals', trainStaff: 'manuals', trainGroups: 'manuals', startRun: 'manuals',
   saveKnowledge: 'knowledge', deleteKnowledge: 'knowledge',
-  decide: 'inbox', answerQuestion: 'inbox', setAutoApprove: 'inbox', approveAlways: 'inbox', deleteApprovalRule: 'settings', updateSettings: 'settings',
+  decide: 'inbox', answerQuestion: 'inbox', approveAlways: 'inbox', deleteApprovalRule: 'settings', updateSettings: 'settings',
 }
 const BOARD_METHODS = new Set(['createTask', 'updateTask', 'assignTask', 'startTasks', 'stopTask', 'mergeTasks', 'resumePlan', 'quitPlan', 'quitTask', 'quitTasks', 'reopenQuitTasks'])
 const methodsOf = (card: SecretaryCard) => card.steps.flatMap((s) => (s.items ?? [s]).filter((x) => x.status === 'done').map((x) => x.method))

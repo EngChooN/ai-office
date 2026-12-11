@@ -79,7 +79,7 @@ test('창은 확인을 통과했거나 한 번 열었던 상태에서만 연다'
 
 test('읽기/쓰기 표: OfficeApi 메서드 전부, 결재·지시·고용·설정은 쓰기', () => {
   assert.deepEqual(Object.keys(METHOD_ACCESS).sort(), [...OFFICE_METHODS].sort())
-  for (const m of ['decide', 'answerQuestion', 'instruct', 'sendChat', 'hire', 'fire', 'updateSettings', 'setAutoApprove', 'setAutoFull', 'createTask', 'remoteQr', 'peerPairStart', 'pickFolder'] as const) assert.equal(METHOD_ACCESS[m], 'write', m)
+  for (const m of ['decide', 'answerQuestion', 'instruct', 'sendChat', 'hire', 'fire', 'updateSettings', 'setAutoFull', 'createTask', 'remoteQr', 'peerPairStart', 'pickFolder'] as const) assert.equal(METHOD_ACCESS[m], 'write', m)
   for (const m of ['snapshot', 'chatHistory', 'timeline', 'getRecord'] as const) assert.equal(METHOD_ACCESS[m], 'read', m)
 })
 

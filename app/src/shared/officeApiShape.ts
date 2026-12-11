@@ -119,7 +119,6 @@ export const OFFICE_METHODS = [
   'reviewPlan',
   'answerQuestion',
   'autoApproveStatus',
-  'setAutoApprove',
   'setAutoFull',
   'autoApproveLog',
   'approveAlways',

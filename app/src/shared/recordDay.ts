@@ -28,6 +28,8 @@ export type ApprovalOutcome = 'approved' | 'rejected' | 'answered' | 'auto'
 const RESULT_KEYS: Record<string, ApprovalOutcome> = { 'log.approved': 'approved', 'log.rejected': 'rejected', 'log.answered': 'answered' }
 const AUTO_KEYS = ['log.autoApprove', 'log.ruleApprove', 'log.autonomousSkip', 'log.autoAnswer', 'log.autonomousAnswer', 'log.pastDecision'] as const
 const REMOTE_MARK = '📱 원격'
+/** 12-11에 문구를 바꾸기 전 글자만 남은 줄의 머리 (예전 '자동결재' 이름) — 계속 '자동'으로 읽는다 */
+const LEGACY_AUTO_HEADS = ['🤖 자동결재 승인:', '🤖 Auto-approved:', '🤖 自動承認:', '🤖 自动批准:', '🤖 자동결재 답변 (', '🤖 Auto-approve answer (', '🤖 自動承認の回答（', '🤖 自动审批回答（']
 
 const isText = (v: I18nArg): v is I18nText => typeof v === 'object' && 'key' in v
 
@@ -59,6 +61,7 @@ function prefixes(): [string, ApprovalOutcome][] {
       if (head) out.push([head, 'auto'])
     }
   }
+  for (const head of LEGACY_AUTO_HEADS) out.push([head, 'auto'])
   return (textPrefixes = out)
 }
 

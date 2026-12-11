@@ -257,7 +257,7 @@ test('새 메서드가 OfficeApi 목록·원격 v2·권한·비서 분류·비�
   }
   assert.equal(SECRETARY_TOOLS.archiveLab.label, '프로젝트 끝내기')
   assert.equal(SECRETARY_TOOLS.deleteLab.label, '프로젝트 없애기')
-  for (const k of ['officeMsg.teamNameTaken', 'officeMsg.labBusy', 'officeMsg.labMissing', 'planHold.itemMissing', 'autoApprove.todayPassed', 'tray.autoTodayUntil', 'tray.autoFullAsk', 'tray.autoErrorTitle', 'dialog.autoFullAsk', 'dialog.autoFullWarn', 'dialog.autoFullNow']) {
+  for (const k of ['officeMsg.teamNameTaken', 'officeMsg.labBusy', 'officeMsg.labMissing', 'planHold.itemMissing', 'tray.autoFullAsk', 'tray.autoErrorTitle', 'dialog.autoFullAsk', 'dialog.autoFullWarn', 'dialog.autoFullNow']) {
     const entry = (DICT as Record<string, Record<string, string>>)[k]
     for (const lang of ['ko', 'en', 'ja', 'zh']) assert.ok(entry?.[lang], `${k} ${lang}`)
   }
