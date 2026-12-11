@@ -929,6 +929,15 @@ html:not([data-mode='dark']) .glass-primary { box-shadow: inset 0 0 0 1px rgba(2
   -webkit-mask-image: linear-gradient(transparent, #000 45%);
   mask-image: linear-gradient(transparent, #000 45%);
 }
+/* 단체방 (103절, 12-11 대표 '인풋 백그라운드 없애서 떠 있는 느낌'): 입력줄 뒤 띠를 없애고 대화가 입력칸 둘레로 그대로 비친다.
+   입력칸 아래 안내 줄(Enter 전송…)이 대화 글자와 겹치지 않게 맨 아래만 얇게 흐린다 — 안내 줄이 없는 폰은 바닥 여백만 */
+.room-fade-b.is-thin {
+  height: 60px;
+  background: linear-gradient(transparent, color-mix(in srgb, var(--surface) 80%, transparent) 40%, var(--surface) 62%);
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+[data-shell='mobile'] .room-fade-b.is-thin { height: calc(env(safe-area-inset-bottom, 0px) + 14px); }
 /* 직원 창 결재·정보 탭 막대 줄 (99절, 12-11 대표): 흐림 띠(.head-blur) 대신 대화 탭과 같은 위 흐림을 떠 있는 판 위부터 막대 아래까지 이어 그린다.
    내용은 판·막대 밑으로 흐려지며 지나간다 — 막대 줄이 판 아래(--head-h)에 붙어 있을 때 */
 .float-bar { isolation: isolate; }

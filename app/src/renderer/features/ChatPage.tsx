@@ -232,7 +232,8 @@ function RoomChatPage() {
             <LoadingLog text={t('talk.loading')} />
           )}
           <div aria-hidden className="room-fade-t" />
-          <div aria-hidden className="room-fade-b" />
+          {/* 입력줄 뒤 띠 없이 떠 있게 — 맨 아래 안내 줄 자리만 얇게 흐린다 (103절) */}
+          <div aria-hidden className="room-fade-b is-thin" />
           <div ref={headRef} className="pointer-events-none absolute inset-x-0 top-0 z-20 flex flex-col gap-2 px-3 pt-[calc(var(--phone-head,0px)+6px)] md:px-4 md:pt-3.5 [&>*]:pointer-events-auto">
             {/* 폰: 뒤로 · 제목 알약 · ⋯ (사진·파일·방에서 검색은 ⋯ 메뉴 맨 위로) */}
             <div className="flex min-w-0 items-center gap-2 md:hidden">
