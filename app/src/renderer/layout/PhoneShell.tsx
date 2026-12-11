@@ -297,7 +297,7 @@ function PhoneTabBar({ ref }: { ref: React.Ref<HTMLDivElement> }) {
     // 탭 막대 오른쪽에 둥근 ＋(새 업무) 유리 버튼 (시안 .bnav .fab 62, 사이 8)
     // 폭은 화면을 따라 늘지 않고 390 폰의 폭(358)까지만 — 더 넓은 화면(가로·태블릿)에선 그 폭 그대로 가운데 (12-11 대표 지시)
     <div ref={ref} className="phone-tabbar absolute inset-x-4 mx-auto max-w-[358px] bottom-[calc(16px+env(safe-area-inset-bottom,0px))] z-20 flex items-center gap-2">
-      <nav ref={navRef} aria-label={t('shell.moreDesc')} className="glass glass-lg short:h-[52px] grid h-[62px] relative min-w-0 flex-1 grid-cols-4 rounded-full p-[5px]">
+      <nav ref={navRef} aria-label={t('shell.moreDesc')} className="glass glass-lg short:h-[52px] grid h-[62px] relative min-w-0 flex-1 grid-cols-4 rounded-full p-(--tabbar-inset)">
         {/* 고른 탭의 회색 알약 — 탭을 바꾸면 옆으로 미끄러진다 (29절 8번) */}
         <span ref={thumbRef} aria-hidden className="mo-thumb gsel" />
         {tabs.map((v) => {

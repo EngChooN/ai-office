@@ -165,7 +165,7 @@ function CategoryNav({ tab, onTab, claimable }: { tab: Tab; onTab: (t: Tab) => v
           aria-label={t('v3shop.nav.label')}
           value={tab}
           onValueChange={onTab}
-          className="glass-field flex-wrap rounded-[24px] p-1"
+          className="glass-field flex-wrap rounded-[24px]"
           itemClassName="px-3.5 text-[13px]"
           options={TABS.map((tb) => ({
             value: tb,

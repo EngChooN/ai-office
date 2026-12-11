@@ -30,7 +30,7 @@ export function NavTabs({ className }: { className?: string }) {
     // 25절 유리 규칙: 머리 밑 분류 알약이라 바는 B안 유리(.glass-field), 고른 칸은 밝은 유리(.lg-on) — ui/segmented와 같다
     // 칸이 많으면 바째 가로로 밀어 본다. 폰에서 입력 중이면 화면 제목처럼 숨긴다
     <div className={cn('typing:hidden phone:px-4 phone:pt-2 phone:pb-1 flex shrink-0 overflow-x-auto overflow-y-hidden px-6 pt-3 [scrollbar-width:none]', className)}>
-      <div ref={listRef} role="tablist" className="phone:p-[2px] glass-field relative flex w-max gap-0 rounded-full p-[3px]">
+      <div ref={listRef} role="tablist" className="glass-field relative flex w-max gap-0 rounded-full p-(--tab-inset)">
       {/* 고른 칸의 밝은 유리 — 탭을 바꾸면 옆으로 미끄러진다 (29절 7번) */}
       <span ref={thumbRef} aria-hidden className="mo-thumb lg-on" />
       {tabs.map(({ view: v, labelKey }) => {

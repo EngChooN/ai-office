@@ -46,7 +46,7 @@ if (typeof document !== 'undefined' && !document.documentElement.dataset.inputWa
 // 칸이 줄 폭보다 많으면(data-overflow) 막대 밖으로 삐져나오지 않고 막대 안에서 옆으로 밀어 본다 (스크롤 막대는 숨김, 12-07 직원 상태 막대).
 // 넘칠 때만 자른다 — 늘 자르면 밝은 화면에서 고른 칸 아래로 퍼지는 그림자까지 잘린다
 const trackClass =
-  'relative flex w-max max-w-full min-w-0 data-overflow:overflow-x-auto data-overflow:overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden rounded-(--r-pill) glass-field p-[3px] phone:p-0.5'
+  'relative flex w-max max-w-full min-w-0 data-overflow:overflow-x-auto data-overflow:overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden rounded-(--r-pill) glass-field p-(--tab-inset)'
 const itemClass =
   'relative inline-flex shrink-0 items-center justify-center whitespace-nowrap rounded-(--r-pill) border-0 font-medium text-foreground transition-[background-color,box-shadow] duration-(--transition-fast) disabled:cursor-not-allowed disabled:text-muted-foreground phone:text-base'
 // 크기 단계 — 칸 높이(PC/폰): 작게 32/44, 보통 40/48. 폰 글자는 둘 다 16

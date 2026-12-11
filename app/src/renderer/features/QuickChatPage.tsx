@@ -136,7 +136,7 @@ function QuickList({ current, className, isLoaded }: { current: Staff | undefine
         <p className="text-muted-foreground m-0 px-4 pb-2.5 text-xs leading-[18px] max-md:text-base">{t('talk.quick.sub')}</p>
       </div>
       {/* 바로 위 '단체방/빠른 대화' 탭(ui/segmented)과 같은 유리 막대 + 고른 칸 밝은 유리(86절 D1) */}
-      <div role="tablist" aria-label={t('talk.quick.listTabs')} className="glass-field mx-4 mt-3 max-md:mt-0.5 flex w-max max-w-[calc(100%-2rem)] rounded-full p-[3px] max-md:p-0.5">
+      <div role="tablist" aria-label={t('talk.quick.listTabs')} className="glass-field mx-4 mt-3 max-md:mt-0.5 flex w-max max-w-[calc(100%-2rem)] rounded-full p-(--tab-inset)">
         {(['open', 'closed'] as const).map((k) => (
           <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={cn('flex h-10 items-center justify-center gap-1.5 rounded-full px-4 text-sm max-md:h-12 max-md:text-base', tab === k ? 'lg-on font-semibold' : 'font-medium hover:bg-white/50 dark:hover:bg-white/10')}>
             {t(k === 'open' ? 'talk.quick.tabOpen' : 'talk.quick.tabClosed')}
