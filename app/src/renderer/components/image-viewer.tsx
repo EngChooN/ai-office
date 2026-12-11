@@ -264,9 +264,12 @@ function Viewer() {
       <div aria-hidden className="pointer-events-auto h-11 [-webkit-app-region:drag] phone:hidden" />
       {/* 머리: 파일 이름 · 방 이름 / 보낸 사람 — 오른쪽 열기·닫기 */}
       <div className="flex items-center gap-3 px-5 pb-3 phone:px-3 phone:pt-[max(14px,env(safe-area-inset-top))] [&>button]:pointer-events-auto">
-        <div className="min-w-0 flex-1 [text-shadow:0_1px_3px_rgba(0,0,0,.6)]">
-          <b className="block truncate text-[15px] leading-[22px] font-semibold">{a.name}</b>
-          {(place || item.meta) && <span className="block truncate text-xs leading-[18px] text-white/60 phone:text-[13px]">{[place, item.meta].filter(Boolean).join(' · ')}</span>}
+        {/* 파일 이름도 같은 유리 알약에 — 밝은 사진 위에서도 읽히게 (112절 후속, 12-11 대표) */}
+        <div className="min-w-0 flex-1">
+          <div className={cn(floatGlass, 'inline-block max-w-full rounded-[26px] px-4 py-1.5')}>
+            <b className="block truncate text-[15px] leading-[22px] font-semibold">{a.name}</b>
+            {(place || item.meta) && <span className="block truncate text-xs leading-[18px] text-white/75 phone:text-[13px]">{[place, item.meta].filter(Boolean).join(' · ')}</span>}
+          </div>
         </div>
         <button type="button" onClick={() => window.office.openAttachment(a.id).catch(() => {})} className={cn(tool, floatGlass)} title={IS_REMOTE_SCREEN ? undefined : t('attach.openDefault')}>
           <ExternalLinkIcon className="size-4" />
