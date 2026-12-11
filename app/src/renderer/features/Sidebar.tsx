@@ -11,15 +11,14 @@ import { NAV_GROUP_DEFS, groupBadge, groupOfView, visibleGroups } from './navGro
 import { useUpdateBadge } from './AppUpdate'
 import { WorkspaceSwitcher } from './workspace/WorkspaceSwitcher'
 import { AutoApproveBadge } from './AutoApprove'
-import { HelpButton } from './HelpMenu'
 import { TutorialChip, useIsTutorialRunning } from './Tutorial'
 import { useBump } from '@/lib/motion'
 
 // PC 왼쪽 메뉴판 (시안 kit.js R.shell의 side + theme.css .side). 맨 위 막대가 없어서 옛 위 막대 요소를 여기에 모은다:
-//  위 — 맥 신호등 자리(창 끌기) · 로고(연결 PC 바꾸기) · 찾기·비서에게 묻기(⌘K)
+//  위 — 창 끌기 줄(연결 PC 바꾸기) · 찾기·비서에게 묻기(⌘K)
 //  가운데 — 주 메뉴 5개 + 더보기(보조 메뉴 7개는 접어 둔다. 보조 화면에 있을 때만 펼친 채로 — 시안 .side.open)
-//  아래 — '? 도움말' 글자 줄 · 연습 중·자동 승인·확인 필요(있을 때만) · 업무 모드 (시안 sfoot, 12-07 대표 2번)
-//  의견·후원은 도움말(?) 안 '지원'으로 옮김 (대표 결정 12-09 E3)
+//  아래 — 연습 중·자동 승인·확인 필요(있을 때만) · 업무 모드 (시안 sfoot)
+//  도움말은 창 맨 위 오른쪽 '? 도움말' 하나로 (108절, 12-11 대표 지시 — 메뉴판 '? 도움말' 줄은 뺐다). 의견·후원은 도움말(?) 안 '지원' (12-09 E3)
 
 /** 글자 메뉴(176·208) 폭인지 — 1024 미만은 아이콘 줄 72 (시안 @media min-width:1024px) */
 const WIDE_QUERY = '(min-width: 1024px)'
@@ -137,22 +136,16 @@ export function Sidebar() {
       aria-label={t('sidebar.label')}
       className="sidebar glass glass-lg rounded-card mb-3 ml-3 flex min-h-0 w-[176px] shrink-0 flex-col gap-0.5 overflow-hidden px-2 pt-3 pb-2 min-[1400px]:w-[208px] max-[1023px]:w-[72px]"
     >
-      {/* 로고(시안 .brand). 빈 곳은 창 끌기, 연결 PC가 있으면 이름 ▾로 PC를 바꾼다 */}
-      <div className="mb-1 flex h-10 shrink-0 items-center gap-2 px-3 [-webkit-app-region:drag] max-[1023px]:justify-center max-[1023px]:px-0">
-        <span aria-hidden className="bg-primary flex size-7 shrink-0 items-center justify-center rounded-[9px] text-xs font-extrabold text-white">
-          AI
-        </span>
-        {isWide && (
+      {/* 맨 위 줄(시안 .brand): 빈 곳은 창 끌기, 연결 PC가 있으면 이름 ▾로 PC를 바꾼다. 'AI' 로고 네모는 뺐다(108절, 12-11 대표 지시) */}
+      <div className="mb-1 flex h-10 shrink-0 items-center px-3 [-webkit-app-region:drag] max-[1023px]:justify-center max-[1023px]:px-0">
+        {isWide ? (
           <div className="flex min-w-0 flex-1 items-center">
             <WorkspaceSwitcher />
           </div>
+        ) : (
+          <WorkspaceSwitcher isCompact />
         )}
       </div>
-      {!isWide && (
-        <div className="flex shrink-0 justify-center empty:hidden">
-          <WorkspaceSwitcher isCompact />
-        </div>
-      )}
       <SearchButton isWide={isWide} />
       {/* 창이 낮으면 메뉴 목록만 스크롤하고 찾기칸·아래 줄은 남긴다. 포커스 테두리가 잘리지 않게 옆·아래만 안쪽 여백(위로 넓히면 찾기칸 밑으로 겹쳐 보인다).
           넘친 쪽 끝은 흐려지게 해서 잘린 항목이 찾기칸·아래 줄에 붙어 보이지 않게 한다 */}
@@ -242,7 +235,7 @@ function SearchButton({ isWide }: { isWide: boolean }) {
 }
 
 /** 메뉴판 맨 아래 (시안 R.shell sfoot). 메뉴 목록이 1400×900에서 '더 보기'를 펼쳐도 다 보이게 줄였다.
- *  첫 줄은 '? 도움말' 글자 줄(다른 메뉴 항목과 같은 모양 — 12-07 대표 2번: 글자 없는 ? 동그라미는 눈에 안 띄었다).
+ *  '? 도움말' 글자 줄은 뺐다 — 창 맨 위 오른쪽 '? 도움말' 하나로(108절, 12-11 대표 지시).
  *  켜져 있을 때만 작게 — 연습 중·자동 승인·확인 필요 n. 연습의 '직원 추가' 단계는 직원·조직 화면 머리 버튼을 가리킨다(12-09 B4).
  *  옮긴 것: 코인 → 상점, AI 사용량 → AI 사용 비용, 직원 추가 → 직원·조직 머리, 일하는 중 → 오늘의 업무 '진행 중'.
  *  의견·후원은 설정 › 앱 정보에만 있으면 모른다고 해서 꺼냈다(대표 결정 12-06) — 맨 아래 회색 링크였다가 도움말(?) 안 '지원'으로 옮김(대표 결정 12-09 E3) */
@@ -253,9 +246,9 @@ function SideFoot({ isWide }: { isWide: boolean }) {
   const iconBtn = 'hover:bg-fill relative flex size-10 shrink-0 items-center justify-center rounded-full'
 
   if (!isWide) {
-    // 좁은 메뉴판(72): 아이콘만 (이름은 title·aria-label). ? 도움말은 남기고, 업무 모드·의견·후원은 설정 화면에 있다
+    // 좁은 메뉴판(72): 아이콘만 (이름은 title·aria-label). 업무 모드·의견·후원은 설정 화면에, 도움말은 창 맨 위 '? 도움말'에
     return (
-      <div className="flex shrink-0 flex-col items-center gap-1">
+      <div className="flex shrink-0 flex-col items-center gap-1 empty:hidden">
         <AutoApproveBadge variant="compact" />
         {waitingCount > 0 && (
           <button type="button" className={cn(iconBtn, 'text-status-waiting')} onClick={() => setView('inbox')} aria-label={attentionLabel} title={attentionLabel}>
@@ -263,7 +256,6 @@ function SideFoot({ isWide }: { isWide: boolean }) {
             <NavCount n={waitingCount} />
           </button>
         )}
-        <HelpButton className="size-8" />
       </div>
     )
   }
@@ -271,9 +263,8 @@ function SideFoot({ isWide }: { isWide: boolean }) {
   const small = 'hover:bg-fill flex min-h-8 shrink-0 items-center gap-2 rounded-full px-3 text-left text-xs font-semibold'
   return (
     <>
-      <div className="border-line mt-1 flex shrink-0 flex-col gap-0.5 border-t pt-1.5">
-        {/* ? 도움말 — 지금 화면 설명·둘러보기·연습·단축키·의견·후원 */}
-        <HelpButton variant="row" />
+      <div className="border-line mt-1 flex shrink-0 flex-col gap-0.5 border-t pt-1.5 empty:hidden">
+        {/* '? 도움말' 줄은 뺐다 — 창 맨 위 오른쪽 '? 도움말'에서 연다(108절, 12-11 대표 지시) */}
         {/* 지금 상태 — 켜져 있을 때만 */}
         <TutorialChip />
         <AutoApproveBadge />

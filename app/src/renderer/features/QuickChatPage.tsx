@@ -27,6 +27,7 @@ import { useChatView } from './chatView'
 import { useNow } from './status'
 import { useDecide } from './useDecide'
 import { ComposerHintLine, FailBox, hhmm, keyHintProps, LoadingNote, MoreLink, Pane, PaneHead, QuickIcon, RoomTitlePill, Sk, TalkTabs } from './talkKit'
+import { PhoneSearch } from '@/components/ui/phone-search'
 
 // 빠른 대화 = 임시 직원과 1:1 (시안 report/a/quickchat.js). '대화' 안 두 번째 탭 — 왼쪽 목록 맨 위 TalkTabs로 단체방과 오간다.
 // 폰: 목록 1칸(대화는 뒤로='빠른 대화' 전체 화면) · 태블릿: 목록 42% + 대화 · PC: 목록 320 + 대화 · 넓은 PC: + 오른쪽 240 '빠른 대화는'·'이 대화'
@@ -129,10 +130,13 @@ function QuickList({ current, className, isLoaded }: { current: Staff | undefine
       </div>
       {chats.length >= TOOLS_MIN && (
         <div className="flex flex-wrap gap-2 px-4 pt-3">
-          <label className="glass-field flex h-8 min-w-0 flex-[1_1_180px] items-center gap-2 rounded-full px-3 max-md:h-11 max-md:px-3.5">
-            <SearchIcon className="text-muted-foreground size-4 shrink-0" />
-            <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('talk.quick.find')} aria-label={t('talk.quick.find')} className="placeholder:text-muted-foreground min-w-0 flex-1 bg-transparent text-[13px] outline-none max-md:text-base" />
-          </label>
+          {/* 폰: 칸 대신 돋보기 유리 버튼, 누르면 펼침 (108절) */}
+          <PhoneSearch query={query} label={t('talk.quick.find')}>
+            <label className="glass-field flex h-8 min-w-0 flex-[1_1_180px] items-center gap-2 rounded-full px-3 max-md:h-11 max-md:px-3.5">
+              <SearchIcon className="text-muted-foreground size-4 shrink-0" />
+              <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('talk.quick.find')} aria-label={t('talk.quick.find')} className="placeholder:text-muted-foreground min-w-0 flex-1 bg-transparent text-[13px] outline-none max-md:text-base" />
+            </label>
+          </PhoneSearch>
           {/* 엔진 거르기 알약도 칩 유리 — 옆 찾기 칸(유리)과 맞춘다 (86절 D2) */}
           <button type="button" data-slot="chip" onClick={nextEngine} className="bg-fill inline-flex min-h-8 items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold max-md:min-h-11 max-md:text-base">
             <FilterIcon className="size-4" />

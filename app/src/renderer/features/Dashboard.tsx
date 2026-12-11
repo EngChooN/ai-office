@@ -24,6 +24,7 @@ import { StaffProfile, retryStaff } from './staffList/StaffProfile'
 import { EMPTY_FILTER, MANY_STAFF, PRESENCE_DOT_CLASS, REST_PAGE, TEAM_ALL, TEAM_NONE, badgeKindOf, heldStaffIds, isFilterOn, matchesStaff, splitStaff, statusCounts, type StaffFilter, type StaffStatusFilter } from './staffView'
 import { useNow } from './status'
 import { PresenceList, ROW_ITEM_CLASS } from '@/components/presence-list'
+import { PhoneSearch } from '@/components/ui/phone-search'
 
 const STATUS_LABEL: Record<Exclude<StaffStatusFilter, 'all'>, TKey> = {
   wait: 'v3staff.badge.wait',
@@ -170,10 +171,13 @@ export function Dashboard() {
                 </div>
                 {/* 찾기 + 팀 거르기(많을 때). 상태는 위 요약 줄(Segmented)로 거른다 — PC 상태 펼침 목록은 같은 일이라 뺐다 (12-06 유리 규칙) */}
                 <div className="phone:flex-nowrap flex flex-wrap gap-2 px-4 pb-3">
-                  <FloatLayer className="relative min-w-0 flex-[1_1_180px]">
-                    <SearchIcon aria-hidden className="text-muted-foreground pointer-events-none absolute top-1/2 left-4 z-10 size-4 -translate-y-1/2" />
-                    <Input value={filter.query} onChange={(e) => update({ query: e.target.value })} placeholder={t('v3staff.search')} aria-label={t('v3staff.search')} className="h-10 pl-10" />
-                  </FloatLayer>
+                  {/* 폰: 칸 대신 돋보기 유리 버튼, 누르면 펼침 (108절) */}
+                  <PhoneSearch query={filter.query} label={t('v3staff.search')}>
+                    <FloatLayer className="relative min-w-0 flex-[1_1_180px]">
+                      <SearchIcon aria-hidden className="text-muted-foreground pointer-events-none absolute top-1/2 left-4 z-10 size-4 -translate-y-1/2" />
+                      <Input value={filter.query} onChange={(e) => update({ query: e.target.value })} placeholder={t('v3staff.search')} aria-label={t('v3staff.search')} className="h-10 pl-10" />
+                    </FloatLayer>
+                  </PhoneSearch>
                   {(isMany || hiredTeams.length > 1 || filter.team !== TEAM_ALL) && hiredTeams.length > 0 && (
                     <label className="phone:max-w-[44%] relative inline-flex min-w-0 shrink-0 items-center">
                       <FilterIcon aria-hidden className="text-muted-foreground pointer-events-none absolute left-4 size-4" />

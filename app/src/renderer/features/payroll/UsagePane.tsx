@@ -13,6 +13,7 @@ import { roleLabel } from '@shared/roleLabel'
 import { Adv, MoreLink, Pane, SectionHead, StatusBadge, type Tone } from '../today/parts'
 import { Avatar } from '../StaffCard'
 import { SecretaryFace } from '../secretary/SecretaryFace'
+import { PhoneSearch } from '@/components/ui/phone-search'
 
 /** 처음 보이는 사람 수 — 넘으면 '모두 보기' */
 const LIST_PAGE = 12
@@ -79,10 +80,13 @@ export function UsagePane({ slip, periodLabel }: { slip: Payslip; periodLabel: s
       {/* 제목 글줄과 조작 줄 사이 16 = 제목 아래 4 + 위 12 (12-07 직원 목록과 같게) */}
       {isTools && (
         <div className="flex min-w-0 flex-wrap items-center gap-2 px-4 pt-3 pb-2">
-          <div className="relative min-w-0 max-w-[280px] flex-[1_1_200px] phone:max-w-none">
-            <SearchIcon aria-hidden className="text-muted-foreground pointer-events-none absolute top-1/2 left-4 size-4 -translate-y-1/2" />
-            <Input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('v3pay.search')} aria-label={t('v3pay.search')} className="h-10 pl-10" />
-          </div>
+          {/* 폰: 칸 대신 돋보기 유리 버튼, 누르면 펼침 (108절) */}
+          <PhoneSearch query={query} label={t('v3pay.search')}>
+            <div className="relative min-w-0 max-w-[280px] flex-[1_1_200px] phone:max-w-none">
+              <SearchIcon aria-hidden className="text-muted-foreground pointer-events-none absolute top-1/2 left-4 size-4 -translate-y-1/2" />
+              <Input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('v3pay.search')} aria-label={t('v3pay.search')} className="h-10 pl-10" />
+            </div>
+          </PhoneSearch>
           {/* 정렬·팀 모두 유리 알약 (25절). 정렬은 늘 값이 있어 중립, 팀은 거를 때만 켜진 색 */}
           <PopMenu opens="down" label={sortLabel} buttonClassName={filterPillClass()} icon={sortLabel}>
             {(close) =>

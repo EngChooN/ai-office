@@ -1,5 +1,6 @@
 import { Fragment, useMemo, useState } from 'react'
 import { PlusIcon, SearchIcon } from 'lucide-react'
+import { PhoneSearchButton, usePhoneSearch } from '@/components/ui/phone-search'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { useOffice } from '@/store'
@@ -103,6 +104,9 @@ export function ChatRoomList({ className, current, onPicked }: { className?: str
   // 줄 수 제한 없이 전부 스크롤로 보여 준다 ('모두 보기'에 가려 프로젝트 방을 못 찾던 문제)
   const shown = filtered
   const hasSearch = rows.length >= SEARCH_MIN
+  // 폰은 찾기 칸 대신 머리 줄 오른쪽 돋보기 유리 버튼 — 누르면 목록 위에 칸이 떠서 펼쳐진다 (108절)
+  const search = usePhoneSearch(query)
+  const isPhoneCollapsed = hasSearch && search.isCollapsed
 
   return (
     <Pane as="aside" label={t('chat.rooms')} className={cn('flex min-h-0 flex-col', className)}>
@@ -113,10 +117,13 @@ export function ChatRoomList({ className, current, onPicked }: { className?: str
         title={t('talk.list.title')}
         count={rows.length}
         right={
-          <MoreLink onClick={() => openGroupDialog(true)} className="py-0">
-            <PlusIcon className="size-3.5" />
-            {t('talk.list.newRoom')}
-          </MoreLink>
+          <span className="flex items-center gap-2 self-center">
+            <MoreLink onClick={() => openGroupDialog(true)} className="py-0">
+              <PlusIcon className="size-3.5" />
+              {t('talk.list.newRoom')}
+            </MoreLink>
+            {isPhoneCollapsed && <PhoneSearchButton label={t('talk.list.find')} onClick={search.open} className="-my-2" />}
+          </span>
         }
       />
       <p className="text-muted-foreground m-0 px-4 pb-2.5 text-xs leading-[18px] max-md:text-base">{t('talk.list.what')}</p>
@@ -140,14 +147,14 @@ export function ChatRoomList({ className, current, onPicked }: { className?: str
           목록은 찾기 칸 높이(12+32+12, 폰 12+44+12)만큼 띄워 시작 */}
       <div className="relative flex min-h-0 flex-1 flex-col">
         {hasSearch && (
-          <div className="pointer-events-none absolute inset-x-0 top-0 z-10 px-4 pt-3">
+          <div {...search.boxProps} className={cn('pointer-events-none absolute inset-x-0 top-0 z-10 px-4 pt-3', isPhoneCollapsed && 'phone:hidden')}>
             <label className="glass-field pointer-events-auto flex h-8 items-center gap-2 rounded-full px-3 max-md:h-11 max-md:px-3.5">
               <SearchIcon className="text-muted-foreground size-4 shrink-0" />
               <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('talk.list.find')} aria-label={t('talk.list.find')} className="placeholder:text-muted-foreground min-w-0 flex-1 bg-transparent text-[13px] outline-none max-md:text-base" />
             </label>
           </div>
         )}
-        <div className={cn('min-h-0 flex-1 overflow-y-auto max-md:pb-[var(--phone-foot,0px)]', hasSearch && 'scroll-pt-14 pt-14 max-md:scroll-pt-[68px] max-md:pt-[68px]')} onKeyDown={roomArrowKeys}>
+        <div className={cn('min-h-0 flex-1 overflow-y-auto max-md:pb-[var(--phone-foot,0px)]', hasSearch && 'scroll-pt-14 pt-14 max-md:scroll-pt-[68px] max-md:pt-[68px]', isPhoneCollapsed && 'phone:scroll-pt-0! phone:pt-0!')} onKeyDown={roomArrowKeys}>
         {!isLoaded &&
           [0, 1, 2].map((i) => (
             <div key={i} aria-hidden className="flex items-start gap-3 px-4 py-3">

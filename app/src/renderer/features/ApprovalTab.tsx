@@ -22,6 +22,7 @@ import { Avatar } from './StaffCard'
 import { useNow } from './status'
 import { useDecide } from './useDecide'
 import { AdvDetails, approvalImpactItems, DoneBox, FailBox, ImpactList, LoadingNote, StateBadge, useDeviceName, type Tone } from './staffPanel/parts'
+import { PhoneSearch } from '@/components/ui/phone-search'
 
 const DAY_LABEL: Intl.DateTimeFormatOptions = { month: 'long', day: 'numeric', weekday: 'short' }
 const HM: Intl.DateTimeFormatOptions = { hour: '2-digit', minute: '2-digit', hour12: false }
@@ -316,16 +317,19 @@ function ApprovalHistory({ staff, pendingKey, filter }: { staff: Staff; pendingK
   return (
     <div className="flex flex-col">
       {/* 찾기 칸도 위 막대와 같은 B안 유리(.glass-field) — 상점 찾기 칸과 같다 (12-09 대표 '왜 리퀴드가 아니냐') */}
-      <label className="glass-field mx-4 mb-3 flex h-8 items-center gap-2 rounded-(--r-pill) px-3 phone:h-11 phone:px-3.5">
-        <SearchIcon aria-hidden className="text-muted-foreground size-4 shrink-0" />
-        <Input
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder={t('v2staff.appr.search')}
-          aria-label={t('v2staff.appr.search')}
-          className="h-full min-w-0 flex-1 border-0 bg-transparent px-0 text-[13px] shadow-none focus-visible:ring-0 phone:text-base dark:bg-transparent"
-        />
-      </label>
+      {/* 폰: 칸 대신 오른쪽 돋보기 유리 버튼, 누르면 펼침 (108절) */}
+      <PhoneSearch query={query} label={t('v2staff.appr.search')} buttonClassName="mx-4 mb-3 self-end">
+        <label className="glass-field mx-4 mb-3 flex h-8 items-center gap-2 rounded-(--r-pill) px-3 phone:h-11 phone:px-3.5">
+          <SearchIcon aria-hidden className="text-muted-foreground size-4 shrink-0" />
+          <Input
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder={t('v2staff.appr.search')}
+            aria-label={t('v2staff.appr.search')}
+            className="h-full min-w-0 flex-1 border-0 bg-transparent px-0 text-[13px] shadow-none focus-visible:ring-0 phone:text-base dark:bg-transparent"
+          />
+        </label>
+      </PhoneSearch>
       {load.state === 'loading' ? (
         <LoadingNote className="px-4 py-3">{t('approvalTab.loading')}</LoadingNote>
       ) : load.state === 'failed' ? (
