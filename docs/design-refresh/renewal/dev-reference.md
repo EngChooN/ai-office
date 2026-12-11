@@ -1585,3 +1585,8 @@ nearestRecordDay(dateMs: number, direction?: 'before' | 'after'): Promise<number
 ## 93. 직원 파일 올리기 100MB · APK 허용 (2026-12-11, 업무 보드 '올리는거 100mb로 제한풀고 올려줘' 1/1단계, 리더 기획 → 정리드 구현)
 
 - report_file 한도 20MB → 100MB(`REPORT_FILE_MAX`), `.apk` 허용(진짜 zip + `AndroidManifest.xml`, 목록만 읽고 항목 수 한도 65534), mime `application/vnd.android.package-archive`. PC 방 카드에서 apk를 누르면 기본 앱 대신 저장 창(기본 다운로드 폴더) — `openAttachment`. 폰 내려받기(`/v2/files`)는 원래 크기 제한 없음. 대표 입력칸 첨부 20MB는 그대로. 메인 코드라 앱 재시작 필요. 확인 못 함: 실제 앱·폰에서 47MB 내려받기(안드로이드 `v2Bytes`가 통째로 메모리에 올리고 약 140초 시간 제한).
+
+## 94. 유리 모양 '약' 테두리가 오른쪽·아래에만 굵게 보이던 문제 (2026-12-11, 대표 제보 — 입력칸·머리 버튼 스크린샷)
+
+- 원인: `lib/liquidShape.ts` `rimImage`의 오리기 틀(`<clipPath id="c">`) path에 `translate(18 18)`을 줬는데, 틀은 쓰는 쪽(테두리 빛 path)의 translate 뒤 좌표계에 놓여 18px가 두 번 먹었다. 틀이 오른쪽 아래로 18px 밀려 위·왼쪽 빛은 잘려 사라지고, 오른쪽·아래는 안쪽·바깥 빛이 다 남아 2px로 굵어졌고, 틀 끝에서 각지게 끊겼다. 시안 원본(`feedback-1210/liquid-shape-chat/src/template.html`)엔 translate가 없었다 — 앱으로 옮기며(90절) 생김.
+- 고침: 틀 path의 translate를 뺌. 검사 `scripts/liquidShape.test.mts`(고치기 전 코드에선 실패). 개발 앱(어둠)에서 입력칸 양 끝·제목 알약 확대 사진으로 테두리가 고르게 돈 것 확인. 확인 못 함: 밝음 모드·폰.

@@ -92,7 +92,8 @@ export function rimImage(d: string, w: number, h: number, c: Rim): string {
     `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">` +
     `<defs><filter id="f" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="5"/></filter>` +
     `<mask id="m" maskUnits="userSpaceOnUse" x="0" y="0" width="${W}" height="${H}"><rect width="${W}" height="${H}" fill="#fff"/><path d="${d}" ${at} fill="#000"/></mask>` +
-    `<clipPath id="c"><path d="${d}" ${at}/></clipPath>` +
+    // 오리기 틀은 쓰는 쪽(테두리 빛 path)의 translate 뒤 좌표에 놓이므로 틀 자체엔 translate를 또 주지 않는다 — 주면 18px 밀려 오른쪽·아래만 빛이 두 겹으로 굵게 남는다
+    `<clipPath id="c"><path d="${d}"/></clipPath>` +
     `<linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${c.r1}"/><stop offset=".5" stop-color="${c.r2}"/><stop offset="1" stop-color="${c.r3}"/></linearGradient></defs>` +
     `<g mask="url(#m)"><path d="${d}" transform="translate(${P} ${P + 3})" fill="${c.sh}" filter="url(#f)"/><path d="${d}" ${at} fill="none" stroke="${c.hair}" stroke-width="1.2"/></g>` +
     `<path d="${d}" ${at} fill="none" stroke="url(#g)" stroke-width="2" clip-path="url(#c)"/></svg>`
