@@ -447,6 +447,10 @@
   --border: color-mix(in oklab, var(--foreground) 22%, var(--background));
   --input: color-mix(in oklab, var(--foreground) 38%, var(--background));
 }
+/* 117절(12-11 대표 지시 6번 "유리처럼 비치게"): 맥·윈도우 11은 창 자체가 운영체제 유리(petPanelGlass)라 판은 반투명으로만 —
+   바탕화면이 흐리게 비친다. 모서리·그림자는 운영체제가 그려 판엔 둥글림·테두리가 없다. 투명도 줄이기면 불투명 판(유리 규칙 95절과 같은 값) */
+.pet-panel-glass { background: color-mix(in oklab, var(--surface) 58%, transparent); }
+.pet-panel-glass:where(:root[data-solid] *) { background: var(--surface); }
 
 /* 바탕화면 비서 캐릭터 움직임 (shared/deskPet.ts PET_MOTION · docs/design/desktop-secretary/README.md 동작 제안표)
    동작 시간은 PET_MOTION이 CSS 변수로 넘긴다 (petMotionVars) — 여기 기본값은 변수가 없을 때만

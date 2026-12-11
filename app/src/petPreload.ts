@@ -5,6 +5,7 @@ import type {
   PetFlashFace,
   PetOpenTarget,
 } from "./shared/deskPet";
+import { petPanelGlass } from "./main/petPlatform";
 
 // 바탕화면 비서 창(캐릭터·펼침 창) 전용 preload — 앱 창 preload보다 좁게 연다.
 // 사무실 API는 읽기(snapshot·onSnapshot·자동결재 기록·직원 기록·단체방 글)와 말하기(비서·직원 지시·단체방 — 앱과 같은 office:* 처리 함수라 기록이 앱에도 남는다)만,
@@ -67,6 +68,9 @@ ipcRenderer.on("pet:align", (_e, a: PetAlign) => {
 
 const pet: OfficePetApi = {
   view,
+  hasGlass:
+    view === "panel" &&
+    petPanelGlass(process.platform, process.getSystemVersion()) !== null,
   setInteractive: (isOn) => ipcRenderer.send("pet:interactive", isOn),
   dragStart: () => ipcRenderer.send("pet:dragStart"),
   dragMove: (dx, dy) => ipcRenderer.send("pet:dragMove", dx, dy),

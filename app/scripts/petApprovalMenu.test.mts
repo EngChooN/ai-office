@@ -99,10 +99,13 @@ test('펫 통로: 두 개만 열고, 펫 창이 보낸 것·글자 id만, 확인
     assert.doesNotMatch(read(`src/renderer/deskPet/${f}`), /window\.confirm/, f)
 })
 
-test('펼침 창은 투명 창 + 화면이 큰 판 모서리(--r-card)로 둥글린다 (테마 바꿀 때 창 바탕을 다시 칠할 일이 없다)', () => {
-  assert.match(read('src/main/petWindow.ts'), /const panel = new BrowserWindow\(\{[\s\S]*?transparent: true,\n\s+backgroundColor: '#00000000',/)
+test('펼침 창: 맥·윈도우 11은 운영체제 유리 창 + 반투명 판, 그 밖은 투명 창 + 큰 판 모서리(--r-card) (테마 바꿀 때 창 바탕을 다시 칠할 일이 없다, 117절)', () => {
+  assert.match(read('src/main/petWindow.ts'), /const panel = new BrowserWindow\(\{[\s\S]*?\.\.\.\(glass \?\? \{ transparent: true \}\),\n\s+backgroundColor: '#00000000',/)
   assert.doesNotMatch(read('src/main/index.ts'), /pet\.repaint\(\)/)
-  assert.match(read('src/renderer/deskPet/PetPanel.tsx'), /className="pet-panel [^"]*overflow-hidden rounded-\(--r-card\)/)
+  const panel = read('src/renderer/deskPet/PetPanel.tsx')
+  assert.match(panel, /pet\(\)\.hasGlass \? "pet-panel-glass" : "bg-\(--surface\) rounded-\(--r-card\)/)
+  // 투명도 줄이기면 유리 창 위 판도 불투명
+  assert.match(read('src/renderer/index.css'), /\.pet-panel-glass:where\(:root\[data-solid\] \*\) \{ background: var\(--surface\); \}/)
 })
 
 test('⌘K 결재 요약: 효과 문장이 있으면 카드 제목과 같은 문장, 없으면 도구: 원문', () => {

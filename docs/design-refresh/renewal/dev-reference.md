@@ -1745,3 +1745,11 @@ nearestRecordDay(dateMs: number, direction?: 'before' | 'after'): Promise<number
 - **그대로**: 태블릿·PC는 `variant="pc"`(창 머리 `Island`, 다른 PC 창 `PcIsland`의 돌아가기·연결 상태 포함)라 바뀌지 않음 — 태블릿 가로 1194×834 고치기 전·후 사진이 화면 속 시각 외엔 같음. 폰에는 원래 다른 PC 표시·연결 상태 섬이 없음(PC 바꾸기 버튼·연결 띠가 따로 함).
 - **상태 표시줄**: 앱의 메인 웹뷰는 셸이 `systemBarsPadding()`으로 시계 줄 아래에 두므로 `--island-top` 0이어도 머리가 시계 줄에 붙지 않음(예전 '아무도 일 안 할 때'와 같은 상태).
 - **사진**: `docs/design-refresh/feedback-1211/island-hide/`(폰 390 전·후·알림, 태블릿 가로 전·후).
+
+## 117. 바탕화면 비서 펼침 창 — 유리처럼 비치고 세로로 길게 (2026-12-11, 업무 보드 '사이드바 흐림·…8건' 6번, 대표 지시)
+- **유리**: 창 뒤 바탕화면이 비치는 건 화면 안 CSS(`backdrop-filter`)로는 안 돼 운영체제 창 효과를 씀 — `main/petPlatform.ts` `petPanelGlass`: 맥 `vibrancy: 'popover'`(+`visualEffectState: 'active'`, 창이 앞에 없어도 켜 둠), 윈도우 11 22H2(빌드 22621) 이상 `backgroundMaterial: 'acrylic'`, 그 밖(윈도우 10·리눅스)은 예전처럼 투명 창 + 불투명 판. 유리 창은 `transparent`를 끄고 모서리·그림자를 운영체제가 그림(투명 창이면 효과가 사각으로 깔려 모서리가 각짐).
+- **판 색**: `PetPanel`은 `officePet.hasGlass`면 `.pet-panel-glass`(`--surface` 58% 반투명, 둥글림·테두리 없음), 아니면 예전 `bg-(--surface) rounded-(--r-card) border`.
+- **투명도 줄이기(114절)**: `:root[data-solid]`면 `.pet-panel-glass`도 불투명 `--surface` — 창 효과는 그대로 켜 있어도 판이 덮어 안 비침. 앱 설정 창에서 바꾸면 이미 열린 펼침 창도 `storage` 이벤트로 바로 따라감(`uiTheme.ts watchSystemMode`).
+- **길이**: `PANEL_SIZE` 높이 240~520 → 560~760(내용이 적어도 560). 화면이 낮으면 여백 12px 안으로 줄임 — 최소 높이가 화면보다 크면 넘치던 계산(`Math.max(…, min(minHeight, area.height))`)을 고침. 폭 400 그대로.
+- **그대로**: 5번 다른 PC 비서 바꾸기(`petSource`)는 건드리지 않음. 캐릭터 창은 그대로 투명 창.
+- **확인 못 함**: 실제 맥 바탕화면 위 전·후 사진 — 작업 때 맥 화면이 잠겨 있어 화면 찍기가 검게 나옴. 윈도우 11 acrylic 실제 모양도 못 봄. 오큐에이 검수 때 찍을 것.

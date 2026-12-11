@@ -55,11 +55,11 @@ export const BUBBLE_MAX = 240;
 const BUBBLE_SPACE = 128;
 /** 창 아래쪽과 캐릭터 사이 */
 const CHAR_BOTTOM = 4;
-/** 펼침 창 크기 (높이는 화면이 모자라면 줄인다) */
+/** 펼침 창 크기 (높이는 화면이 모자라면 줄인다). 117절(12-11 대표 지시 6번): 슬랙 iOS처럼 세로로 길게 — 내용이 적어도 560 */
 export const PANEL_SIZE = {
   width: 400,
-  maxHeight: 520,
-  minHeight: 240,
+  maxHeight: 760,
+  minHeight: 560,
 } as const;
 /** 화면 가장자리·캐릭터와 띄우는 거리 */
 export const SCREEN_MARGIN = 12;
@@ -211,10 +211,8 @@ export function settlePet(
 /** 펼침 창 위치: 캐릭터 옆(왼쪽 우선, 모자라면 오른쪽), 캐릭터 아래쪽에 맞춘다. 높이는 내용 높이(want, 없으면 최대)를 최소~최대 안에서 쓰고, 화면이 모자라면 줄이고 안에서 스크롤한다 */
 export function placePanel(pet: Rect, area: Rect, want?: number): Rect {
   const wanted = want && want > 0 ? Math.min(PANEL_SIZE.maxHeight, Math.max(PANEL_SIZE.minHeight, Math.ceil(want))) : PANEL_SIZE.maxHeight;
-  const height = Math.max(
-    Math.min(wanted, area.height - SCREEN_MARGIN * 2),
-    Math.min(PANEL_SIZE.minHeight, area.height),
-  );
+  // 화면이 최소 높이보다 낮아도 여백 안에 들어가게 (최소 높이가 화면을 넘기지 않게)
+  const height = Math.min(wanted, area.height - SCREEN_MARGIN * 2);
   const width = PANEL_SIZE.width;
   const leftX = pet.x - width - SCREEN_MARGIN;
   const rightX = pet.x + pet.width + SCREEN_MARGIN;
@@ -591,6 +589,8 @@ export type PetOpenTarget =
 export interface OfficePetApi {
   /** 이 창이 캐릭터('pet')인지 펼침 창('panel')인지 */
   view: "pet" | "panel";
+  /** 펼침 창이 운영체제 유리 창인지 (main/petPlatform petPanelGlass) — 그러면 판을 반투명으로 칠해 바탕화면이 비친다 */
+  hasGlass: boolean;
   /** 캐릭터·말풍선 위에 마우스가 있으면 true — 나머지 투명한 곳은 클릭이 뒤 창으로 지나간다 */
   setInteractive(isOn: boolean): void;
   dragStart(): void;

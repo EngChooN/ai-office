@@ -1,11 +1,12 @@
 import fs from 'node:fs'
 import path from 'node:path'
+import os from 'node:os'
 import { app, BrowserWindow, dialog, ipcMain, powerMonitor, screen, type IpcMainEvent, type IpcMainInvokeEvent } from 'electron'
 import { alwaysApproveConfirm } from '../shared/approvalRules'
 import { t } from '../shared/i18n/index.ts'
 import type { OfficeSnapshot } from '../shared/types'
 import { openLinksInBrowser } from './externalLinks'
-import { isPetPlatform, needsBoundsRetry, petAllWorkspaces, petPanelType, petTopLevel } from './petPlatform'
+import { isPetPlatform, needsBoundsRetry, petAllWorkspaces, petPanelGlass, petPanelType, petTopLevel } from './petPlatform'
 import {
   clampToArea,
   defaultPetBounds,
@@ -249,6 +250,7 @@ export class PetWindows {
 
   private ensurePanel(): BrowserWindow {
     if (this.panel && !this.panel.isDestroyed()) return this.panel
+    const glass = petPanelGlass(process.platform, os.release())
     const panel = new BrowserWindow({
       width: PANEL_SIZE.width,
       height: PANEL_SIZE.maxHeight,
@@ -262,8 +264,9 @@ export class PetWindows {
       type: petPanelType(process.platform),
       show: false,
       title: 'AI Office',
-      // 투명 창 — 모서리는 화면(PetPanel)이 앱 큰 판 규칙(--r-card)대로 둥글린다. 그림자는 맥이 그린 모양을 따라 그린다
-      transparent: true,
+      // 맥·윈도우: 운영체제 유리 창(바탕화면이 흐리게 비침) — 모서리·그림자는 운영체제가, 판 색은 화면(PetPanel .pet-panel-glass)이 반투명으로.
+      // 그 밖: 투명 창 — 모서리는 화면이 앱 큰 판 규칙(--r-card)대로 둥글린다
+      ...(glass ?? { transparent: true }),
       backgroundColor: '#00000000',
       webPreferences: { preload: this.deps.preloadPath, backgroundThrottling: false },
     })

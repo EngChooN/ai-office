@@ -17,6 +17,21 @@ export const petAllWorkspaces = (platform: string) => platform === 'darwin'
  */
 export const petPanelType = (platform: string) => (platform === 'darwin' ? 'panel' : undefined)
 
+/**
+ * 펼침 창 유리 (117절, 12-11 대표 지시 6번 "비서창을 유리처럼 비치게"): 창 뒤 바탕화면이 흐리게 비치는 건 화면 안 CSS로는 안 돼
+ * 운영체제 창 효과를 쓴다 — 맥 vibrancy(창이 앞에 없어도 늘 켜 둠), 윈도우 11 acrylic. 투명 창(transparent)이면 효과가 사각으로 깔려
+ * 모서리가 각지므로 보통 창으로 두고 모서리·그림자는 운영체제가 그린다. 그 밖(윈도우 10 포함)은 null(예전처럼 투명 창 + 불투명 판)
+ */
+export const petPanelGlass = (platform: string, osRelease: string) =>
+  platform === 'darwin'
+    ? ({ vibrancy: 'popover', visualEffectState: 'active' } as const)
+    : platform === 'win32' && Number(osRelease.split('.')[2]) >= WIN11_22H2_BUILD
+      ? ({ backgroundMaterial: 'acrylic' } as const)
+      : null
+
+/** backgroundMaterial이 듣는 첫 윈도우 빌드 (11 22H2) — 그 전 윈도우는 효과 없이 검은 판이 된다 */
+const WIN11_22H2_BUILD = 22621
+
 const sameSize = (a: Rect, b: Rect) => a.width === b.width && a.height === b.height
 
 /**

@@ -10,6 +10,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Segmented } from "@/components/ui/segmented";
 import { trayPlace } from "@/lib/platform";
+import { cn } from "@/lib/utils";
 import { useOffice } from "@/store";
 import { SecretaryFace } from "@/features/secretary/SecretaryFace";
 import { EMPTY_SECRETARY } from "@shared/types";
@@ -181,7 +182,7 @@ export function PetPanel() {
   const badge = petTabBadge(deck);
 
   return (
-    <div ref={rootRef} className="pet-panel bg-(--surface) text-foreground relative flex h-screen flex-col overflow-hidden rounded-(--r-card) border border-(--line) text-sm leading-5">
+    <div ref={rootRef} className={cn("pet-panel text-foreground relative flex h-screen flex-col overflow-hidden text-sm leading-5", pet().hasGlass ? "pet-panel-glass" : "bg-(--surface) rounded-(--r-card) border border-(--line)")}>
       <header className="flex items-center gap-2 border-b border-(--line) px-4 py-2.5 [-webkit-app-region:drag]">
         <SecretaryFace className="size-7 shrink-0" />
         <span className="mr-auto flex min-w-0 items-baseline gap-1.5">

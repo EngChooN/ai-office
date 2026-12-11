@@ -38,8 +38,18 @@ export function applyUiTheme(next: { uiMode: UiMode; uiSkin: UiSkin }) {
 export function watchSystemMode() {
   const queries = [DARK_QUERY, ...SOLID_QUERIES].map((q) => window.matchMedia(q))
   for (const mq of queries) mq.addEventListener('change', paint)
+  // 다른 창(앱 설정)에서 '투명도 줄이기'를 바꾸면 이 창(바탕화면 비서 펼침 창 등)도 바로 따라간다 — 같은 저장소라 storage 이벤트가 온다
+  const onStorage = (e: StorageEvent) => {
+    if (e.key !== REDUCE_TRANSPARENCY_KEY) return
+    paintSolid()
+    solidListeners.forEach((fn) => fn())
+  }
+  window.addEventListener('storage', onStorage)
   paintSolid()
-  return () => queries.forEach((mq) => mq.removeEventListener('change', paint))
+  return () => {
+    queries.forEach((mq) => mq.removeEventListener('change', paint))
+    window.removeEventListener('storage', onStorage)
+  }
 }
 
 // ── 투명도 줄이기 (114절, 12-11 대표 지시 "리퀴드 글래스·투명 블러를 없애고 평면 단색으로") ──
