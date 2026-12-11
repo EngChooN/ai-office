@@ -1627,3 +1627,9 @@ nearestRecordDay(dateMs: number, direction?: 'before' | 'after'): Promise<number
   - 결재 탭(`ApprovalTab`): 맨 위에 판 높이 빈 칸, 막대 줄 `sticky top-(--head-h)`. 결재 처리 완료 상자는 막대 줄 아래로 옮김(위 흐림에 덮이지 않게).
   - 정보 탭(`StaffPanel` `InfoTab`): 막대 줄 `absolute top-(--head-h)`, 묶음 스크롤 칸 위 여백 = 판 + 막대 + 1rem.
 - **확인**: 실행 중 개발 앱(PC 1439 폭, 어둠) — 판 아래 245, 막대 줄 253(판 아래 여백 8)에서 스크롤해도 고정, `.head-blur` 0개, 내용이 판·막대 밑으로 흐리게 지나감. 사진 `docs/design-refresh/feedback-1211/staff-float/`. 폰·밝음 모드·안드로이드는 직접 못 봄.
+
+## 100. 직원 창 탭바 위아래 바깥 간격 넓히기 (2026-12-11, 대표 지시 — "탭바 위아래가 너무 타이트해보여")
+- **대표 선택**: 칸 높이(작게 32)는 그대로, 바깥 간격만 넓힘 (선택지: 칸 높이+바깥 / 칸 높이만 / 바깥만).
+- **전**: 직원 창 탭 줄(`PanelTabs`) `pt-0.5 pb-1.5` — 이름 줄과 2, 아래 상태 줄 선과 6.
+- **후**: `py-2` — 위아래 8. 머리 판 높이는 ResizeObserver(`--head-h`)로 다시 재서 결재·정보 탭 떠 있는 막대도 따라 내려감.
+- **확인**: 실행 중 개발 앱(PC, 어둠) — 이름 줄 아래 114, 막대 122~160, 아래 선 168(위아래 8/8), 버튼 아래~막대 15. 사진 `docs/design-refresh/feedback-1211/tab-gap/pc-staff-tabs.png`. 타입 검사 통과. 폰·밝음 모드·안드로이드는 직접 못 봄.
