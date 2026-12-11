@@ -21,7 +21,7 @@ export function useExit(isOpen: boolean, exitMs: number): { isMounted: boolean; 
 }
 
 type ThumbRect = { x: number; y: number; w: number; h: number; at: number }
-/** 화면을 바꾸면 탭 줄이 새로 그려지는 곳(PC 페이지 머리 탭) — 직전 알약 자리를 기억해 두었다가 거기서 출발한다 */
+/** 화면을 바꾸면 탭 줄이 새로 그려지는 곳(PC 페이지 머리 탭, 누르면 다른 화면으로 가는 탭 — 단체방/빠른 대화 등) — 직전 알약 자리를 기억해 두었다가 거기서 출발한다 */
 const lastThumb = new Map<string, ThumbRect>()
 const THUMB_MEMORY_MS = 1500
 
@@ -76,6 +76,9 @@ export function useSlideThumb(groupRef: RefObject<HTMLElement | null>, memoryKey
     return () => {
       cancelAnimationFrame(frame)
       ro.disconnect()
+      // 다른 화면으로 넘어가며 줄이 사라지는 순간을 시각으로 적는다 — 오래 머문 뒤 눌러도 새 화면 줄이 이 자리에서 미끄러져 온다 (111절)
+      const last = memoryKey ? lastThumb.get(memoryKey) : undefined
+      if (last) last.at = Date.now()
     }
   })
   return thumbRef

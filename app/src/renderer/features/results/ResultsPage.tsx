@@ -429,6 +429,7 @@ function ResultList({
       {/* 하루 기록은 따로 화면(report)이라 탭을 누르면 그 화면으로 간다 — 위쪽 묶음 탭 줄 대신 (navGroups OWN_TAB_VIEWS) */}
       <PaneTabs<'byTask' | 'dailyLog'>
         label={t('v2results.tabs')}
+        memoryKey="results"
         value="byTask"
         onChange={(v) => v === 'dailyLog' && onDailyLog()}
         options={[

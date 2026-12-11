@@ -40,8 +40,6 @@ interface OfficeState extends OfficeSnapshot {
   /** 단체방 화면으로 가서 그 방을 연다 (조직도 팀 카드 '팀 대화방', 랩 카드 '랩 대화방') */
   openChatRoom(room: string | null): void
   /** 여러 팀·프로젝트 단체방 만들기 창 (방 목록이 팝업 안에 있어도 창이 닫히지 않게 대화방 화면이 그린다) */
-  isChatGroupDialogOpen: boolean
-  setChatGroupDialogOpen(isOpen: boolean): void
   /** 빠른 대화 시작 창 (방 목록·회의실 어디서 눌러도 열리게 App이 그린다) */
   isQuickStartOpen: boolean
   setQuickStartOpen(isOpen: boolean): void
@@ -171,8 +169,6 @@ export const useOffice = create<OfficeState>((set) => ({
   chatOpenSeq: 0,
   setChatRoom: (chatRoom) => set({ chatRoom }),
   openChatRoom: (chatRoom) => set((s) => ({ chatRoom, chatOpenSeq: s.chatOpenSeq + 1, view: shownView('chat', s.settings.isWorkMode) })),
-  isChatGroupDialogOpen: false,
-  setChatGroupDialogOpen: (isChatGroupDialogOpen) => set({ isChatGroupDialogOpen }),
   isQuickStartOpen: false,
   newTask: null,
   openNewTask: (preset = {}) => set((s) => ({ newTask: { ...preset, nonce: (s.newTask?.nonce ?? 0) + 1 } })),

@@ -31,6 +31,8 @@ type SegmentedProps<T extends string> = {
   className?: string
   itemClassName?: string
   'aria-label'?: string
+  /** 누르면 다른 화면으로 가서 줄이 새로 그려지는 탭(단체방/빠른 대화 등) — 같은 이름끼리 직전 알약 자리에서 미끄러져 온다 (111절) */
+  memoryKey?: string
 }
 
 // 칸 포커스 테두리는 키보드로 옮길 때만 은은하게 (index.css [data-slot='segmented']) — 마우스로 누른 뒤·창이 열리며 저절로 잡힌 포커스엔 안 그린다.
@@ -62,12 +64,12 @@ const pillsTrackClass = 'flex w-max max-w-full min-w-0 gap-2 p-1 -m-1 phone:gap-
 const pillsOnClass = 'bg-(--glass-sel) font-bold shadow-(--glass-sel-edge)'
 const pillsOffClass = 'bg-(--glass-bg) shadow-(--glass-edge) hover:bg-(--fill)'
 
-function Segmented<T extends string>({ value, onValueChange, options, role = 'group', block, variant = 'track', size = 'md', className, itemClassName, 'aria-label': ariaLabel }: SegmentedProps<T>) {
+function Segmented<T extends string>({ value, onValueChange, options, role = 'group', block, variant = 'track', size = 'md', className, itemClassName, 'aria-label': ariaLabel, memoryKey }: SegmentedProps<T>) {
   const isTabs = role === 'tablist'
   const isPills = variant === 'pills'
   const refs = React.useRef<(HTMLButtonElement | null)[]>([])
   const groupRef = React.useRef<HTMLDivElement>(null)
-  const thumbRef = useSlideThumb(groupRef)
+  const thumbRef = useSlideThumb(groupRef, memoryKey)
   const onIndex = options.findIndex((o) => o.value === value)
   // 판 위(plate)에서는 막대 흐림을 끈다 — 유리 위 유리 금지 (index.css ⑦)
   const layer = layerAttr(useLayer())

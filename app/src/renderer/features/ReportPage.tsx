@@ -328,6 +328,7 @@ export function ReportPage() {
                   <Pane>
                     <PaneTabs<'results' | 'daily'>
                       label={t('v2results.tabs')}
+                      memoryKey="results"
                       value="daily"
                       onChange={(v) => v === 'results' && setView('gallery')}
                       options={[

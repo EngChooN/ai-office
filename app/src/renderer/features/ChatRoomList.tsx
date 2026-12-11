@@ -1,5 +1,5 @@
 import { Fragment, useMemo, useState } from 'react'
-import { PlusIcon, SearchIcon } from 'lucide-react'
+import { SearchIcon } from 'lucide-react'
 import { PhoneSearchButton, usePhoneSearch } from '@/components/ui/phone-search'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
@@ -13,10 +13,10 @@ import { fmtDate, t, type TKey } from '@shared/i18n'
 import { Avatar } from './StaffCard'
 import { byShownStatus, roomArrowKeys, useChatGroups, useMeetingEntry, useQuickEntry, useRoomEntries, type RoomEntry } from './chatRoomHooks'
 import { useChatView } from './chatView'
-import { CountBadge, MoreLink, Pane, PaneHead, ShortcutIcon, TalkTabs } from './talkKit'
+import { CountBadge, Pane, PaneHead, ShortcutIcon, TalkTabs } from './talkKit'
 
 // 단체방 방 목록 (시안 chat.js list): 맨 위 '단체방 | 빠른 대화' 전환 탭(TalkTabs, 빠른 대화 목록과 같은 부품 — 12-07 대표 A안),
-// 머리 '방 목록 n · ＋ 새 방' + 설명, 줄 = 얼굴 2개 + 방 이름(꼬리표) + 마지막 대화 2줄 + 안 읽음 수.
+// 머리 '방 목록 n' + 설명 (방 만들기는 없앰 — 팀·프로젝트 방만, 111절 12-11 대표 지시), 줄 = 얼굴 2개 + 방 이름(꼬리표) + 마지막 대화 2줄 + 안 읽음 수.
 // 결재 기다림은 노란 점 대신 미리보기 글로, 보내지 못한 글은 '! 보내지 못한 메시지 n개'. 방이 많으면 찾기 칸
 // 회의실 바로가기 한 줄은 설명 아래·방 목록 위 (dev-reference 41절 C안, 접은 띠와 같은 아이콘, PC·폰 같음). 빠른 대화는 위 탭으로 오간다
 
@@ -94,7 +94,6 @@ export function ChatRoomList({ className, current, onPicked }: { className?: str
   const { rows, preview } = useRoomRows(current)
   const isLoaded = useOffice((s) => s.isLoaded)
   const isChatView = useOffice((s) => s.view === 'chat')
-  const openGroupDialog = useOffice((s) => s.setChatGroupDialogOpen)
   const setPhoneList = useChatView((s) => s.setPhoneList)
   const meeting = useMeetingEntry()
   const quick = useQuickEntry()
@@ -116,15 +115,7 @@ export function ChatRoomList({ className, current, onPicked }: { className?: str
         className="pt-3"
         title={t('talk.list.title')}
         count={rows.length}
-        right={
-          <span className="flex items-center gap-2 self-center">
-            <MoreLink onClick={() => openGroupDialog(true)} className="py-0">
-              <PlusIcon className="size-3.5" />
-              {t('talk.list.newRoom')}
-            </MoreLink>
-            {isPhoneCollapsed && <PhoneSearchButton label={t('talk.list.find')} onClick={search.open} className="-my-2" />}
-          </span>
-        }
+        right={isPhoneCollapsed && <PhoneSearchButton label={t('talk.list.find')} onClick={search.open} className="-my-2 self-center" />}
       />
       <p className="text-muted-foreground m-0 px-4 pb-2.5 text-xs leading-[18px] max-md:text-base">{t('talk.list.what')}</p>
       <div className="shrink-0 pt-0.5 pb-2">

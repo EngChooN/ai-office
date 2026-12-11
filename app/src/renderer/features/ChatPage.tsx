@@ -44,7 +44,6 @@ import { continuesRun } from '@shared/chatRun'
 import { DuoIcon, IconText } from '@/components/duo-icon'
 import { splitLeadingIcon } from '@shared/iconText'
 import { useChatGroups, useChatRoom, useRoomPeople } from './chatRoomHooks'
-import { ChatGroupDialog } from './ChatGroupDialog'
 import { ChatRoomList } from './ChatRoomList'
 import { ChatRoomRail } from './ChatRoomRail'
 import { ChatRoomAside, RoomSummaryLine } from './ChatRoomAside'
@@ -105,12 +104,7 @@ function MeText({ text, targets }: { text: string; targets: MentionTarget[] }) {
 export function ChatPage() {
   const tab = useChatView((s) => s.tab)
   const quick = useQuickRoomStaff()
-  return (
-    <>
-      {tab === 'quick' || quick ? <QuickChatPage staff={quick} /> : <RoomChatPage />}
-      <ChatGroupDialog />
-    </>
-  )
+  return tab === 'quick' || quick ? <QuickChatPage staff={quick} /> : <RoomChatPage />
 }
 
 /** 방 이름 (전체 방은 '전체 방') */

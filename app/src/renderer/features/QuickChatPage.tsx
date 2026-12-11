@@ -28,6 +28,7 @@ import { useNow } from './status'
 import { useDecide } from './useDecide'
 import { ComposerHintLine, FailBox, hhmm, keyHintProps, LoadingNote, MoreLink, Pane, PaneHead, QuickIcon, RoomTitlePill, Sk, TalkTabs } from './talkKit'
 import { PhoneSearch } from '@/components/ui/phone-search'
+import { Segmented } from '@/components/ui/segmented'
 
 // 빠른 대화 = 임시 직원과 1:1 (시안 report/a/quickchat.js). '대화' 안 두 번째 탭 — 왼쪽 목록 맨 위 TalkTabs로 단체방과 오간다.
 // 폰: 목록 1칸(대화는 뒤로='빠른 대화' 전체 화면) · 태블릿: 목록 42% + 대화 · PC: 목록 320 + 대화 · 넓은 PC: + 오른쪽 240 '빠른 대화는'·'이 대화'
@@ -119,15 +120,23 @@ function QuickList({ current, className, isLoaded }: { current: Staff | undefine
         }
       />
       <p className="text-muted-foreground m-0 px-4 pb-2.5 text-xs leading-[18px] max-md:text-base">{t('talk.quick.sub')}</p>
-      {/* 바로 위 '단체방/빠른 대화' 탭(ui/segmented)과 같은 유리 막대 + 고른 칸 밝은 유리(86절 D1). 줄 단독 탭바라 가운데(98절) */}
-      <div role="tablist" aria-label={t('talk.quick.listTabs')} className="glass-field mx-auto mt-0.5 flex w-max max-w-[calc(100%-2rem)] rounded-full p-(--tab-inset)">
-        {(['open', 'closed'] as const).map((k) => (
-          <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={cn('flex h-10 items-center justify-center gap-1.5 rounded-full px-(--tab-pad-x) text-sm max-md:h-12 max-md:text-base', tab === k ? 'lg-on font-semibold' : 'font-medium hover:bg-white/50 dark:hover:bg-white/10')}>
-            {t(k === 'open' ? 'talk.quick.tabOpen' : 'talk.quick.tabClosed')}
-            <span className="text-muted-foreground">{k === 'open' ? chats.filter((s) => !s.quickClosedAt).length : chats.filter((s) => s.quickClosedAt).length}</span>
-          </button>
-        ))}
-      </div>
+      {/* 바로 위 '단체방/빠른 대화' 탭과 같은 부품(ui/segmented) — 고른 칸 밝은 유리가 옆으로 미끄러진다(111절, 예전엔 직접 만든 탭이라 움직임이 없었다). 줄 단독 탭바라 가운데(98절) */}
+      <Segmented
+        role="tablist"
+        aria-label={t('talk.quick.listTabs')}
+        value={tab}
+        onValueChange={setTab}
+        className="mx-auto mt-0.5 max-w-[calc(100%-2rem)] shrink-0"
+        options={(['open', 'closed'] as const).map((k) => ({
+          value: k,
+          label: (
+            <>
+              {t(k === 'open' ? 'talk.quick.tabOpen' : 'talk.quick.tabClosed')}
+              <span className="text-muted-foreground">{k === 'open' ? chats.filter((s) => !s.quickClosedAt).length : chats.filter((s) => s.quickClosedAt).length}</span>
+            </>
+          ),
+        }))}
+      />
       {chats.length >= TOOLS_MIN && (
         <div className="flex flex-wrap gap-2 px-4 pt-3">
           {/* 폰: 칸 대신 돋보기 유리 버튼, 누르면 펼침 (108절) */}

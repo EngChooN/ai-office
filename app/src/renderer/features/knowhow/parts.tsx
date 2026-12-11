@@ -15,6 +15,7 @@ export function KnowTabs({ value, manualsN, knowledgeN }: { value: 'manuals' | '
   return (
     <PaneTabs<'manuals' | 'knowledge'>
       label={t('v3know.tabs')}
+      memoryKey="know"
       value={value}
       onChange={(v) => v !== value && setView(v)}
       options={[
