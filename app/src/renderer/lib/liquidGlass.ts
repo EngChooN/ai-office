@@ -18,6 +18,9 @@ export const REFRACT_SELECTOR = [
   "[data-slot='chip']:not(:is([data-slot='dialog'], .glass-panel, .glass-menu, .glass, .lg-plate) *)",
   ":is(.page-actions, .pc-header, [data-layer-root='float']) :is([data-slot='button'][data-variant]:not([data-variant='default']), [data-slot='input'], [data-slot='select'], .help-button):not(.glass *)",
   '.glass:not(.glass-btn, .glass-strong)',
+  // 메뉴·큰 판은 확인 창(바텀시트) 규칙 — 같은 굴절 (12-11 대표 결정)
+  '.glass-menu:not(.lg-dark)',
+  '.glass-panel:not([data-tall], .panel-opaque)',
 ].join(',')
 
 // 시안 DEFAULTS와 같은 값: 밀림 모양 circle · 안쪽에서 끌어오기 · 띠 = 짧은 변 × .3(8~32px) · 세기 = 띠 × 1

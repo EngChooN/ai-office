@@ -1257,7 +1257,8 @@ html[data-input='key'] [data-slot='segmented'] > button:focus-visible { outline:
 @layer components {
   .glass-panel {
     --panel-bg: var(--glass-bg-panel);
-    --panel-blur: blur(24px) saturate(1.8);
+    /* --glass-panel-blur: 굴절 유리가 켜지면 ⑩이 판마다 확인 창 값(굴절 + 흐림 6px)으로 바꾼다. panel-opaque는 --panel-blur를 직접 none으로 둬서 안 따라온다 */
+    --panel-blur: var(--glass-panel-blur, blur(24px) saturate(1.8));
     background: var(--panel-bg);
     -webkit-backdrop-filter: var(--panel-blur);
     backdrop-filter: var(--panel-blur);
@@ -1274,7 +1275,7 @@ html[data-input='key'] [data-slot='segmented'] > button:focus-visible { outline:
   }
 }
 @utility panel-opaque { --panel-bg: var(--surface); --panel-solid: var(--surface); --panel-blur: none; }
-@utility panel-glass { --panel-bg: var(--glass-bg-panel); --panel-solid: var(--glass-solid); --panel-blur: blur(24px) saturate(1.8); }
+@utility panel-glass { --panel-bg: var(--glass-bg-panel); --panel-solid: var(--glass-solid); --panel-blur: var(--glass-panel-blur, blur(24px) saturate(1.8)); }
 
 /* ===== ⑤ 모달 리퀴드 글래스 A안(80절, 12-09 대표 결정 — 애플 알림창 사진 그대로) =====
    창(ui/dialog DialogContent)만: 판 .82(어둠 .80, 밝은 큰 작업 창은 .94 — 아래) + 빛 받은 얇은 테두리, 모서리 34 superellipse. 폰 긴 시트(data-tall)·전체 화면 판은 45절 ④ 그대로.
@@ -1614,7 +1615,7 @@ html[data-layout='phone']:not([data-skin='game']) .glass-panel[data-slot='dialog
    ⑧이 대화 입력칸·제목 알약에 쓰는 값(덮개 밝음 50%·어둠 70%, 흐림 1px·채도 1.4, 굴절, 가장자리 --lgx-edge, 글자 검정/흰색)을
    그 밖의 떠 있는 유리에도: 탭 막대·패널 머리 버튼·찾기 칸(.glass-field), 머리 버튼 줄·떠 있는 층의 버튼·입력칸·선택칸(파란 주 버튼 제외),
    떠 있는 칩, 선택칸(.glass-select), 떠 있는 글 판(.lg-plate), 왼쪽 메뉴판·떠 있는 묶음(.glass ::before).
-   판 위 버튼(plate 층)·창·메뉴 안의 칩, 늘 어두운 유리(.lg-dark)는 놓인 판을 따르므로 빼고, 메뉴·큰 창은 모양만(위).
+   판 위 버튼(plate 층)·창·메뉴 안의 칩, 늘 어두운 유리(.lg-dark)는 놓인 판을 따르므로 빼고, 메뉴·큰 창은 아래 바텀시트 규칙.
    기존 B안 상태 규칙(올림·열림)보다 앞서도록 :not(#lgx)로 한 단계 올리고, 상태는 아래 두 줄이 같은 방식으로 다시 칠한다 */
 :root[data-refract='on']:not([data-skin='game']) :is(
   .glass-field:not(.lgx-field, .lgx-bare, [data-layer='plate'], .lg-dark),
@@ -1658,6 +1659,26 @@ html[data-layout='phone']:not([data-skin='game']) .glass-panel[data-slot='dialog
 /* 떠 있는 글 판: 상태 색 기운(--lg-tint)은 위에 그대로 */
 :root[data-refract='on']:not([data-skin='game']) .lg-plate:not(.lgx-plate, #lgx) {
   background: linear-gradient(var(--lg-tint, transparent), var(--lg-tint, transparent)), var(--lgx-bg);
+  -webkit-backdrop-filter: var(--lgx-filter);
+  backdrop-filter: var(--lgx-filter);
+  box-shadow: var(--lgx-edge);
+}
+/* 메뉴·큰 판(모달·작업 창·도움말 서랍·좁은 창 직원 패널·꾸미기 폰 판·첫 실행 안내 등)은 확인 창(바텀시트, 87절 12-10 대표 결정) 규칙 — 밝음 40%·어둠 60%, 흐림 6px·채도 1.4, 굴절.
+   12-11 대표 결정: 메뉴·창은 입력칸 투명도(B) 대신 바텀시트 규칙을 따른다(글 줄이 많은 판은 이 값). 판은 --glass-bg-panel·--glass-panel-blur만 바꿔
+   data-tall(.97)·panel-opaque(불투명)는 원래대로 둔다. 늘 어두운 메뉴(.lg-dark)는 제외 */
+:root[data-refract='on']:not([data-skin='game']) .glass-panel:not(#lgx) {
+  --glass-bg-panel: rgba(var(--lgx-ov), var(--lgx-sheet));
+  --glass-panel-blur: var(--lg-rf,) blur(6px) saturate(1.4);
+}
+:root[data-refract='on']:not([data-skin='game']) .glass-menu:not(.lg-dark, #lgx) {
+  --lgx-cop: var(--lgx-sheet);
+  --lgx-bg: linear-gradient(160deg, rgba(var(--lgx-ov), min(1, calc(var(--lgx-cop) + .05))), rgba(var(--lgx-ov), var(--lgx-cop)) 52%, rgba(var(--lgx-ov), min(1, calc(var(--lgx-cop) + .03))));
+  --lgx-filter: var(--lg-rf,) blur(6px) saturate(1.4);
+  --foreground: var(--lgx-ink);
+  --muted-foreground: var(--lgx-ink);
+  --text: var(--lgx-ink);
+  --text-2: var(--lgx-ink);
+  background: var(--lgx-bg);
   -webkit-backdrop-filter: var(--lgx-filter);
   backdrop-filter: var(--lgx-filter);
   box-shadow: var(--lgx-edge);
