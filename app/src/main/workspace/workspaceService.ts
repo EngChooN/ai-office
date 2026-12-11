@@ -58,6 +58,8 @@ export interface ServiceDeps {
   emit(senderId: number, state: WorkspacesState): void
   /** 결과물 미리보기 문서를 맡기고 그 창 안의 전용 주소를 받는다 (없으면 view 요청을 거절한다) */
   stageView?(workspaceId: string, html: string): string
+  /** 저쪽 PC가 보낸 글(이벤트·연결 상태)을 원격 창 말고도 보고 싶을 때 (바탕화면 비서가 보는 PC를 따라간다) */
+  tap?(workspaceId: string, msg: unknown): void
   now?: () => number
 }
 
@@ -111,7 +113,7 @@ export function createWorkspaceService(deps: ServiceDeps) {
   const targetOf = (senderId: number): WorkspaceTarget | null => (hub.isLocal(senderId) ? 'self' : hub.ownerOf(senderId))
 
   const reply = (workspaceId: string, msg: unknown) => hub.window(workspaceId)?.send('ws:msg', JSON.stringify(msg))
-  links.listen({ changed: () => broadcast(), message: reply })
+  links.listen({ changed: () => broadcast(), message: (id, msg) => (reply(id, msg), deps.tap?.(id, msg)) })
   links.sync(store.list().map((w) => w.id))
 
   return {
@@ -190,6 +192,12 @@ export function createWorkspaceService(deps: ServiceDeps) {
       }
     },
     broadcast,
+    /** 바탕화면 비서가 보는 PC에 부르는 호출 — 원격 창과 같은 막기 규칙(끊김·허락 전엔 쓰기 거절)을 거친다 */
+    async callRemote(workspaceId: string, method: string, args: unknown[]): Promise<unknown> {
+      const gate = gateCall(method, links.status(workspaceId))
+      if (!gate.ok) throw { status: 0, code: gate.code, message: '' }
+      return links.request(workspaceId, { type: 'call', method, args })
+    },
   }
 }
 

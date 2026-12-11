@@ -44,9 +44,9 @@ import {
 export interface PetDeps {
   snapshot(): OfficeSnapshot
   /** 앱 화면·휴대폰과 같은 결재 처리 함수 */
-  decide(approvalId: string, allow: boolean): boolean
+  decide(approvalId: string, allow: boolean): boolean | Promise<boolean>
   /** 앱 화면·휴대폰과 같은 질문 답 처리 함수 */
-  answerQuestion(approvalId: string, answers: Record<string, string>): boolean
+  answerQuestion(approvalId: string, answers: Record<string, string>): boolean | Promise<boolean>
   /** 앱 화면과 같은 "앞으로 자동 승인"·일 멈추기 처리 함수 */
   approveAlways(approvalId: string): Promise<boolean>
   interrupt(staffId: string): Promise<void>

@@ -14,6 +14,7 @@ import { Office } from './office'
 import { OfficeTray } from './tray'
 import { quickTaskDialog, stopAllDialog, stopAllResult, updateDialog } from './desktopText'
 import { PetWindows } from './petWindow'
+import { createPetSource } from './petSource'
 import { openLinksInBrowser } from './externalLinks'
 import { isPetPlatform } from './petPlatform'
 import { createOfficeHandlers, type OfficeHandlers } from './officeHandlers'
@@ -238,12 +239,14 @@ const tray = new OfficeTray(
 
 // 바탕화면 비서 캐릭터 (맥, 설정에서 켠다) — 결재는 앱 화면과 같은 처리 함수 표(handlers.decide)로
 const pet = new PetWindows({
-  snapshot: () => office.snapshot(),
-  decide: (approvalId, allow) => (handlers!.decide as (id: string, allow: boolean) => boolean)(approvalId, allow),
-  answerQuestion: (approvalId, answers) => (handlers!.answerQuestion as (id: string, answers: Record<string, string>) => boolean)(approvalId, answers),
-  approveAlways: (approvalId) => (handlers!.approveAlways as (id: string) => Promise<boolean>)(approvalId),
-  interrupt: (staffId) => (handlers!.interrupt as (id: string) => Promise<void>)(staffId),
-  openApp: (target) => showWindow(target.kind === 'secretary' ? SECRETARY_PAGE_FOCUS : target.kind === 'staff' ? target.staffId : undefined),
+  // 다른 PC 화면을 보는 동안은 그 PC의 스냅샷·결재·질문으로 (petSource) — 캐릭터 켜기·크기 같은 설정은 늘 이 PC 것
+  snapshot: () => petSource.snapshot(),
+  decide: (approvalId, allow) => (petSource.isRemote() ? (petSource.call('decide', [approvalId, allow]) as Promise<boolean>) : (handlers!.decide as (id: string, allow: boolean) => boolean)(approvalId, allow)),
+  answerQuestion: (approvalId, answers) => (petSource.isRemote() ? (petSource.call('answerQuestion', [approvalId, answers]) as Promise<boolean>) : (handlers!.answerQuestion as (id: string, answers: Record<string, string>) => boolean)(approvalId, answers)),
+  approveAlways: (approvalId) => (petSource.isRemote() ? (petSource.call('approveAlways', [approvalId]) as Promise<boolean>) : (handlers!.approveAlways as (id: string) => Promise<boolean>)(approvalId)),
+  interrupt: (staffId) => (petSource.isRemote() ? (petSource.call('interrupt', [staffId]) as Promise<void>) : (handlers!.interrupt as (id: string) => Promise<void>)(staffId)),
+  // 다른 PC를 보는 중이면 그 PC 창을 앞으로 (이 PC 창이 겹쳐 뜨지 않게)
+  openApp: (target) => (petSource.isRemote() && workspaces?.showCurrent() ? undefined : showWindow(target.kind === 'secretary' ? SECRETARY_PAGE_FOCUS : target.kind === 'staff' ? target.staffId : undefined)),
   setOn: (isOn) => office.updateSettings({ isDeskPetOn: isOn }),
   load: (w, view) => {
     if (MAIN_WINDOW_VITE_DEV_SERVER_URL) void w.loadURL(`${MAIN_WINDOW_VITE_DEV_SERVER_URL}?view=${view}`)
@@ -252,9 +255,18 @@ const pet = new PetWindows({
   preloadPath: path.join(__dirname, 'petPreload.cjs'),
 })
 
-/** 스냅샷처럼 앱 창과 비서 창이 함께 받는 이벤트 */
+const petSource = createPetSource({
+  target: () => workspaces?.current() ?? 'self',
+  localSnapshot: () => office.snapshot(),
+  call: (workspaceId, method, args) => workspaces!.callRemote(workspaceId, method, args),
+  sendToPet: (channel, payload) => {
+    for (const w of pet.windows()) if (!w.isDestroyed()) w.webContents.send(channel, payload)
+  },
+})
+
+/** 스냅샷처럼 앱 창과 비서 창이 함께 받는 이벤트 (비서 창은 다른 PC를 보는 동안 이 PC 것을 받지 않는다) */
 function broadcast(channel: string, payload: unknown) {
-  for (const w of [win, ...pet.windows()]) if (w && !w.isDestroyed()) w.webContents.send(channel, payload)
+  for (const w of [win, ...(petSource.isRemote() ? [] : pet.windows())]) if (w && !w.isDestroyed()) w.webContents.send(channel, payload)
 }
 
 /** 바깥 UI 화면 모드를 nativeTheme에 맞춘다 — 화면의 prefers-color-scheme와 창 배경·윈도우 제목 표시줄 색이 같은 모드를 따른다.
@@ -316,7 +328,8 @@ function createWindow(isHidden = false) {
 }
 
 /** 이 PC의 창(앱 창·바탕화면 비서 창)이 보낸 IPC인지 — 원격 창(다른 PC 화면)이 이 PC 사무실을 움직이지 못하게 한다 */
-const isLocalSender = (sender: Electron.WebContents) => sender === win?.webContents || pet.windows().some((w) => w.webContents === sender)
+const isPetSender = (sender: Electron.WebContents) => pet.windows().some((w) => w.webContents === sender)
+const isLocalSender = (sender: Electron.WebContents) => sender === win?.webContents || isPetSender(sender)
 
 /** renderer가 부르는 사무실 API — 채널 이름 = office:<메서드>. 이 PC 창이 보낸 것만 처리한다 */
 function registerIpc() {
@@ -324,6 +337,8 @@ function registerIpc() {
   for (const [name, fn] of Object.entries(handlers))
     ipcMain.handle(`office:${name}`, (e, ...args) => {
       if (!isLocalSender(e.sender)) throw new Error('not_local_window')
+      // 바탕화면 비서 창은 다른 PC를 보는 동안 그 PC에 묻고 시킨다 (앱 창은 늘 이 PC 것 — 원격 창이 따로 있다)
+      if (isPetSender(e.sender) && petSource.isRemote()) return petSource.call(name, args)
       return (fn as (...a: unknown[]) => unknown)(...args)
     })
   // 화면을 다시 불러오면 지난 window:shown을 모른다 — 시작할 때 지금 값을 묻는다
@@ -357,6 +372,7 @@ function registerIpc() {
   office.on('approvalRecord', (r) => win?.webContents.send('office:onApprovalRecord', r))
   // 바탕화면 비서 창도 단체방 글을 받는다 (앱에서 보낸 글·직원의 중간 글을 펼침 창이 곧바로 다시 읽게)
   const sendChatToPet = (m: unknown) => {
+    if (petSource.isRemote()) return
     for (const w of pet.windows()) w.webContents.send('office:onChat', m)
   }
   office.on('chat', (m) => {
@@ -430,6 +446,8 @@ app.whenReady().then(async () => {
     preloadPath: path.join(__dirname, 'remotePreload.cjs'),
     background: () => windowColors().background,
     isWindows: IS_WINDOWS,
+    onCurrent: () => petSource.onSwitch(),
+    tap: (workspaceId, msg) => petSource.onMessage(workspaceId, msg),
   })
   office.start()
   void remote.init()
