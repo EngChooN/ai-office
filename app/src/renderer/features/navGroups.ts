@@ -91,12 +91,13 @@ export function tourTarget(groups: NavGroupDef[], view: View): string {
 /**
  * 화면 안에 묶음 탭을 스스로 그리는 화면 — 위쪽 탭 줄(NavTabs)을 빼서 제목 위에 '묶음 이름 / 탭' 줄이 겹쳐 나오지 않게 한다.
  * 보고·결과물(gallery): 시안 results.js는 제목·설명·필터 뒤 곧바로 목록이고, 하루 기록은 목록 판 탭('업무별 결과 · 하루 기록')·
- * 머리 '하루 기록 보기'(폰은 ⋯ 메뉴)·오른쪽 요약 카드로 간다. 하루 기록(report) 화면은 돌아갈 길로 탭 줄을 그대로 둔다
+ * 머리 '하루 기록 보기'(폰은 ⋯ 메뉴)·오른쪽 요약 카드로 간다. 하루 기록(report)도 113절(12-11 대표 결정 ①, 결과물 틀로)부터 위쪽 탭 줄 없이
+ * 목록 판 탭('업무별 결과 · 하루 기록')으로만 돌아간다 — 두 화면 틀이 같아 탭을 눌러도 화면이 흔들리지 않게
  * 매뉴얼·지식(manuals·knowledge): 목록 판 안에 '매뉴얼 / 지식' 탭을 그린다 (시안 manuals.js·knowledge.js)
  * 설정·업데이트 소식(settings·updates): E안(12-06)은 '업데이트 소식'을 설정 머리 막대 버튼으로만 들어가고(E5),
  * 업데이트 소식 화면은 '설정 / 업데이트 소식' 탭 줄 대신 머리의 '← 설정' 버튼으로 돌아간다 (UpdatesPage)
  */
-export const OWN_TAB_VIEWS: ReadonlySet<View> = new Set<View>(['gallery', 'manuals', 'knowledge', 'settings', 'updates'])
+export const OWN_TAB_VIEWS: ReadonlySet<View> = new Set<View>(['gallery', 'report', 'manuals', 'knowledge', 'settings', 'updates'])
 
 /**
  * 묶음 화면 위쪽 탭 줄을 그릴지. PC에서는 '대화' 묶음(단체방·회의실)이 왼쪽 방 목록의 회의실 줄로 오가므로 탭 줄을 뺀다.

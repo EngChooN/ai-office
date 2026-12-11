@@ -10,12 +10,13 @@ import { WorkDialog } from '../work/WorkDialog'
 import { PaneTabs, hhmm } from '../today/parts'
 
 /** 목록 판 맨 위 '매뉴얼 · 지식' 탭 — 누르면 그 화면으로 간다 (시안 tabs([['매뉴얼', n], ['지식', n]])) */
-export function KnowTabs({ value, manualsN, knowledgeN }: { value: 'manuals' | 'knowledge'; manualsN?: number | string; knowledgeN?: number | string }) {
+export function KnowTabs({ value, manualsN, knowledgeN, right }: { value: 'manuals' | 'knowledge'; manualsN?: number | string; knowledgeN?: number | string; right?: ReactNode }) {
   const setView = useOffice((s) => s.setView)
   return (
     <PaneTabs<'manuals' | 'knowledge'>
       label={t('v3know.tabs')}
       memoryKey="know"
+      right={right}
       value={value}
       onChange={(v) => v !== value && setView(v)}
       options={[

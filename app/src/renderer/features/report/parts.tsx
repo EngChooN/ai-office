@@ -58,9 +58,9 @@ export function StatCard({ label, value, sub, isBad, isOn, onClick }: { label: s
 }
 
 /** 요약 칸 뼈대 4개 */
-export function StatSkeleton() {
+export function StatSkeleton({ className = 'grid grid-cols-2 gap-3 @min-[640px]/page:grid-cols-4' }: { className?: string }) {
   return (
-    <div aria-hidden className="grid grid-cols-2 gap-3 @min-[640px]/page:grid-cols-4">
+    <div aria-hidden className={className}>
       {[0, 1, 2, 3].map((i) => (
         <div key={i} className="rounded-(--r-card) bg-(--surface) px-4 py-3 shadow-(--shadow-card)">
           <span className="block h-3 w-1/3 rounded-md bg-(--surface-2)" />

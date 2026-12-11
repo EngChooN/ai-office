@@ -13,3 +13,8 @@ test("업데이트 소식 화면 머리에 '← 설정' 버튼이 있다 (setVie
   const src = readFileSync(new URL('../src/renderer/features/UpdatesPage.tsx', import.meta.url), 'utf8')
   assert.match(src, /setView\('settings'\)/)
 })
+
+test('하루 기록도 위쪽 탭 줄 없이 목록 판 탭으로만 오간다 — 결과물과 같은 틀 (113절)', () => {
+  assert.ok(OWN_TAB_VIEWS.has('report'))
+  assert.ok(OWN_TAB_VIEWS.has('gallery'))
+})

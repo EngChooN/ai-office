@@ -235,7 +235,8 @@ export function ReportPage() {
       }
     >
       <div className="flex min-w-0 flex-col gap-4">
-        <div className={cn(isPhoneOpen && 'phone:hidden')}>{dateBar}</div>
+        {/* 결과물 찾기·기간 줄(기간 막대 46px)과 같은 높이 — 탭으로 오갈 때 목록 판이 같은 자리에서 시작하게 (113절) */}
+        <div className={cn('flex min-h-[46px] flex-col justify-center', isPhoneOpen && 'phone:hidden')}>{dateBar}</div>
 
         {status === 'loading' && <LoadingView date={shortDate(dayStart)} />}
 
@@ -269,34 +270,6 @@ export function ReportPage() {
 
         {status === 'ready' && !isEmpty && (
           <>
-            {running.length > 0 && (
-              <div className={cn(isPhoneOpen && 'phone:hidden')}>
-                <Banner
-                  tone="info"
-                  title={t('v3report.live.title')}
-                  desc={[
-                    t('v3report.live.working', { n: running.length }),
-                    newIds.size > 0 && t('v3report.live.added', { n: newIds.size }),
-                    logs.length > 0 && t('v3report.live.latest', { time: hhmm(Math.max(...logs.map((l) => l.ts))) }),
-                  ]
-                    .filter(Boolean)
-                    .join(' · ')}
-                  actions={
-                    newIds.size > 0 && (
-                      <Button variant="secondary" onClick={showNew}>
-                        {t('v3report.live.show')}
-                      </Button>
-                    )
-                  }
-                />
-              </div>
-            )}
-            {/* 0인 날은 숫자 칸 대신 다음 행동 (D27) — 기록이 하나라도 있으면 4칸 */}
-            {logs.length > 0 && (
-              <div className={cn('grid grid-cols-2 gap-3 @min-[640px]/page:grid-cols-4', isPhoneOpen && 'phone:hidden')}>
-                <SumCards summary={summary} filter={filter} onPick={pickFilter} />
-              </div>
-            )}
             {/* 칩 줄(종류·직원·직원별/시간순)은 기록이 많은 날만 (시안: done 29건엔 없음, many 221건엔 있음). 종류 거르기는 위 숫자 칸으로도 된다.
                 거르는 중이거나 시간순이면 되돌릴 수 있게 남긴다 */}
             {(dayCount > MANY || isFiltered || isByTime) && (
@@ -392,7 +365,42 @@ export function ReportPage() {
                   <DetailHint title={t('v3report.hint.title')} desc={t('v3report.hint.desc')} />
                 )
               }
-              aside={logs.length > 0 && <ReportAside date={shortDate(dayStart)} isToday={isToday} summary={summary} logs={logs} isCopied={isCopied} onCopy={() => void copyReport()} />}
+              // 113절(12-11 대표 결정 ①, 결과물 틀로): 숫자 4칸(2×2) → 안내 띠 → 오늘 보고서 순서로 오른쪽 칸에 — 목록 판이 결과물과 같은 높이(날짜 줄 바로 아래)에서 시작한다.
+              // 0인 날은 숫자 칸 대신 다음 행동 (D27) — 기록이 하나라도 있으면 4칸. 오른쪽 칸이 아래로 내려가는 폭(640~1150)에선 4칸 한 줄
+              aside={
+                (logs.length > 0 || running.length > 0) && (
+                  <>
+                    {logs.length > 0 && (
+                      <div className={cn(ASIDE_STAT_GRID, isPhoneOpen && 'phone:hidden')}>
+                        <SumCards summary={summary} filter={filter} onPick={pickFilter} />
+                      </div>
+                    )}
+                    {running.length > 0 && (
+                      <div className={cn(isPhoneOpen && 'phone:hidden')}>
+                        <Banner
+                          tone="info"
+                          title={t('v3report.live.title')}
+                          desc={[
+                            t('v3report.live.working', { n: running.length }),
+                            newIds.size > 0 && t('v3report.live.added', { n: newIds.size }),
+                            logs.length > 0 && t('v3report.live.latest', { time: hhmm(Math.max(...logs.map((l) => l.ts))) }),
+                          ]
+                            .filter(Boolean)
+                            .join(' · ')}
+                          actions={
+                            newIds.size > 0 && (
+                              <Button variant="secondary" onClick={showNew}>
+                                {t('v3report.live.show')}
+                              </Button>
+                            )
+                          }
+                        />
+                      </div>
+                    )}
+                    {logs.length > 0 && <ReportAside date={shortDate(dayStart)} isToday={isToday} summary={summary} logs={logs} isCopied={isCopied} onCopy={() => void copyReport()} />}
+                  </>
+                )
+              }
             />
           </>
         )}
@@ -400,6 +408,9 @@ export function ReportPage() {
     </Page>
   )
 }
+
+/** 오른쪽 칸 숫자 4칸 — 오른쪽 칸(1150↑)·폰은 2×2, 오른쪽 칸이 목록 아래로 내려가는 폭(640~1150)은 한 줄 4칸 */
+const ASIDE_STAT_GRID = 'grid grid-cols-2 gap-3 @min-[640px]/page:grid-cols-4 @min-[1150px]/page:grid-cols-2'
 
 /** 요약 4칸: 끝낸 일 · 내린 지시 · 결재 · 문제 생김 (누르면 그 종류만) */
 function SumCards({ summary, filter, onPick }: { summary: DaySummary; filter: RecordFilter; onPick: (f: RecordFilter) => void }) {
@@ -621,7 +632,6 @@ function LoadingView({ date }: { date: string }) {
   return (
     <>
       <LoadingNote text={t('v3report.loading', { date })} />
-      <StatSkeleton />
       <SplitLayout
         list={
           <Pane aria-hidden>
@@ -631,9 +641,12 @@ function LoadingView({ date }: { date: string }) {
         }
         detail={<SkDetail tall={140} />}
         aside={
-          <Pane pad aria-hidden className="phone:hidden">
-            <span className="block h-40 rounded-md bg-(--surface-2)" />
-          </Pane>
+          <>
+            <StatSkeleton className={ASIDE_STAT_GRID} />
+            <Pane pad aria-hidden className="phone:hidden">
+              <span className="block h-40 rounded-md bg-(--surface-2)" />
+            </Pane>
+          </>
         }
       />
     </>

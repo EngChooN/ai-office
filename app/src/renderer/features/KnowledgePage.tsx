@@ -2,13 +2,14 @@
 // 폰: 목록 1칸 → 상세 새 화면. 남기기·고치기는 앱 안 창(시안 dlg-knowhow#knowledge-edit·#knowledge-fail), 지우기도 앱 안 확인 창.
 // 찾으면 관련도 순(태그 3·제목 2·내용 1 — shared/knowledge knowledgeScore), 아니면 최근 것이 위. 20건씩 더 보기
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { CheckIcon, PencilIcon, PlusIcon, RotateCwIcon, SearchIcon, Trash2Icon } from 'lucide-react'
+import { CheckIcon, FunnelIcon, PencilIcon, PlusIcon, RotateCwIcon, SearchIcon, Trash2Icon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Chip } from '@/components/ui/chip'
 import { Input } from '@/components/ui/input'
 import { usePageSearch } from '@/mobile/ui'
 import { Label } from '@/components/ui/label'
 import { Segmented } from '@/components/ui/segmented'
+import { FilterSelect } from '@/components/ui/filter-pill'
 import { Page } from '@/components/ui/page'
 import { Textarea } from '@/components/ui/textarea'
 import { FloatLayer } from '@/components/ui/layer'
@@ -200,16 +201,18 @@ export function KnowledgePage() {
   }
 
   const isEmpty = state === 'ok' && entries.length === 0
+  // 113절(12-11 대표 결정 ①, 매뉴얼 틀로): 찾기 칸·종류 막대는 머리 오른쪽('새 지식' 왼쪽)에 — 따로 있던 줄을 없애 목록 판이 매뉴얼과 같은 높이에서 시작한다
   const filters = (
-    <div className="flex min-w-0 flex-wrap items-center gap-2">
-      <FloatLayer className={cn('relative min-w-0 flex-[1_1_220px] sm:max-w-[420px]', !pageSearch.isShown && 'phone:hidden')}>
+    <>
+      {/* 좁은 PC(1024 창)에선 찾기 칸을 줄이고 종류 개수를 숨겨 머리가 한 줄·설명도 한 줄로 — 꺾이면 목록 판이 매뉴얼보다 내려간다 */}
+      <FloatLayer className={cn('phone:w-full relative w-[220px] @max-[1000px]/page:w-[170px]', !pageSearch.isShown && 'phone:hidden')}>
         <SearchIcon aria-hidden className="text-muted-foreground pointer-events-none absolute top-1/2 left-4 z-10 size-4 -translate-y-1/2" />
         <Input ref={pageSearch.ref} value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('v3know.knowledge.search')} aria-label={t('v3know.knowledge.search')} className="h-10 pl-10" />
       </FloatLayer>
       {/* 머리 밑 종류 고르기는 유리 묶음 — 개수는 글자 옆에 흐리게 (25절, 상점 PC 탭과 같게) */}
       <Segmented<KnowledgeKind | 'all'>
         aria-label={t('v3know.knowledge.kindLabel')}
-        className="flex-wrap rounded-[24px]"
+        className="phone:hidden flex-wrap rounded-[24px]"
         value={kind}
         onValueChange={setKind}
         options={[
@@ -218,7 +221,7 @@ export function KnowledgePage() {
             label: (
               <>
                 {t('knowledge.kind.all')}
-                {state === 'ok' && <span className="text-muted-foreground tabular-nums">{matched.length}</span>}
+                {state === 'ok' && <span className="text-muted-foreground tabular-nums @max-[1000px]/page:hidden">{matched.length}</span>}
               </>
             ),
           },
@@ -227,18 +230,42 @@ export function KnowledgePage() {
             label: (
               <>
                 {knowledgeKindLabel(k)}
-                {state === 'ok' && <span className="text-muted-foreground tabular-nums">{countOf(k)}</span>}
+                {state === 'ok' && <span className="text-muted-foreground tabular-nums @max-[1000px]/page:hidden">{countOf(k)}</span>}
               </>
             ),
           })),
         ]}
       />
-    </div>
+    </>
+  )
+
+  // 폰: 머리 줄 없이(매뉴얼과 같게) 종류 고르기·새 지식은 목록 판 탭 줄 오른쪽에 — 결재함 '종류' 거르기 단추와 같은 모양 (113절·106절)
+  const phoneTools = (
+    <span className="hidden items-center gap-2 phone:flex">
+      <FilterSelect
+        label={t('v2results.kindFilter', { name: kind === 'all' ? t('knowledge.kind.all') : knowledgeKindLabel(kind) })}
+        value={kind}
+        onChange={(v) => setKind(v as KnowledgeKind | 'all')}
+        isOn={kind !== 'all'}
+        icon={<FunnelIcon aria-hidden className="hidden @max-[360px]/tabs:block" />}
+        labelClassName="@max-[360px]/tabs:hidden"
+        className="@max-[360px]/tabs:size-12 @max-[360px]/tabs:justify-center @max-[360px]/tabs:px-0"
+      >
+        {(['all', ...KNOWLEDGE_KINDS] as const).map((k) => (
+          <option key={k} value={k}>
+            {k === 'all' ? t('knowledge.kind.all') : knowledgeKindLabel(k)}
+          </option>
+        ))}
+      </FilterSelect>
+      <Button size="icon" className="size-12" aria-label={t('v3know.knowledge.add')} onClick={() => setEditing(emptyInput())}>
+        <PlusIcon />
+      </Button>
+    </span>
   )
 
   const list = (
     <Pane>
-      <KnowTabs value="knowledge" manualsN={manualsN || undefined} knowledgeN={state === 'ok' ? entries.length : '–'} />
+      <KnowTabs value="knowledge" manualsN={manualsN || undefined} knowledgeN={state === 'ok' ? entries.length : '–'} right={phoneTools} />
       <SectionHead title={isSearching ? t('v3know.knowledge.found') : kind === 'all' ? t('v3know.knowledge.all') : knowledgeKindLabel(kind)} n={state === 'ok' ? shown.length : undefined} note={isSearching ? t('v3know.knowledge.byRelevance') : t('v3know.knowledge.byRecent')} />
       {state === 'loading' ? (
         <SkRows n={4} />
@@ -266,34 +293,42 @@ export function KnowledgePage() {
     <Page
       title={t('v3know.knowledge.title')}
       description={t('v3know.knowledge.desc')}
+      // 폰 머리엔 찾기 칸만(위 막대 돋보기로 열 때) — 종류·새 지식은 목록 판 탭 줄에
+      isPhoneHeadHidden={!pageSearch.isShown}
       actions={
         isEmpty ? undefined : (
-          <Button onClick={() => setEditing(emptyInput())}>
-            <PlusIcon /> {t('v3know.knowledge.add')}
-          </Button>
+          <>
+            {filters}
+            <Button className="phone:hidden" onClick={() => setEditing(emptyInput())}>
+              <PlusIcon /> {t('v3know.knowledge.add')}
+            </Button>
+          </>
         )
       }
     >
       {isEmpty ? (
         <SplitLayout
           list={
-            <EmptyCard
-              // 시안 R.empty({ f: 'ryu' }): 직원 얼굴 48 (직원이 없으면 빈 얼굴 원)
-              face={<Face staff={staff.find((s) => s.kind === 'hired' && countsAsStaff(s))} size={48} />}
-              title={t('v3know.knowledge.emptyTitle')}
-              desc={t('v3know.knowledge.emptyDesc')}
-              action={
-                <Button size="lg" onClick={() => setEditing(emptyInput())}>
-                  <PlusIcon /> {t('v3know.knowledge.emptyStart')}
-                </Button>
-              }
-            />
+            // 비어 있어도 목록 판 맨 위 '매뉴얼 · 지식' 탭은 남겨 매뉴얼로 돌아갈 수 있게 (113절)
+            <Pane>
+              <KnowTabs value="knowledge" manualsN={manualsN || undefined} knowledgeN={0} />
+              <EmptyCard
+                // 시안 R.empty({ f: 'ryu' }): 직원 얼굴 48 (직원이 없으면 빈 얼굴 원)
+                face={<Face staff={staff.find((s) => s.kind === 'hired' && countsAsStaff(s))} size={48} />}
+                title={t('v3know.knowledge.emptyTitle')}
+                desc={t('v3know.knowledge.emptyDesc')}
+                action={
+                  <Button size="lg" onClick={() => setEditing(emptyInput())}>
+                    <PlusIcon /> {t('v3know.knowledge.emptyStart')}
+                  </Button>
+                }
+              />
+            </Pane>
           }
           detail={<DetailHint title={t('v3know.knowledge.hintTitle')} desc={t('v3know.knowledge.hintDesc')} />}
         />
       ) : (
         <div className="flex flex-col gap-4">
-          {filters}
           {state === 'loading' && <LoadingNote text={t('v3know.knowledge.loading')} />}
           {/* 많을 때·찾을 때: '전체 n건 중 m건' + 찾기 지우기 */}
           {state === 'ok' && isFiltering && (
