@@ -675,13 +675,13 @@ export function ChatSearch({ room, onClose, onQuery }: { room: string | undefine
   return (
     <div className="relative mt-2">
       <SearchField query={query} onChange={setQuery} total={hits.length} index={index} onMove={scope === 'room' ? move : undefined} onClose={onClose}>
-        {/* 찾는 범위 = 하나만 고르기라 작은 Segmented (25절) */}
+        {/* 찾는 범위 = 하나만 고르기라 작은 Segmented (25절). 입력 알약(40/48)보다 낮게 — 위아래 4px씩 띄운다 (109절) */}
         <Segmented<'room' | 'all'>
           aria-label={t('chat.search.thisRoom') + ' / ' + t('chat.search.allRooms')}
           value={scope}
           onValueChange={setScope}
           className="shrink-0"
-          itemClassName="h-8 text-xs phone:h-10"
+          itemClassName="h-[26px] text-xs phone:h-[34px]"
           options={[
             { value: 'room', label: t('chat.search.thisRoom') },
             { value: 'all', label: t('chat.search.allRooms') },
@@ -721,7 +721,7 @@ export function SearchField({ query, onChange, total, index, onMove, onClose, ch
   }
   return (
     // 머리 밑에 펼치는 찾기 줄 = 머리 검색칸이라 B안 유리 알약 (25절 유리 규칙)
-    <div className="glass-field flex h-10 items-center gap-2 rounded-full px-3 text-sm">
+    <div className="glass-field flex h-10 items-center gap-2 rounded-full px-3 text-sm phone:h-12">
       <SearchIcon className="text-muted-foreground size-4 shrink-0" />
       <input autoFocus value={query} onChange={(e) => onChange(e.target.value)} onKeyDown={onKeyDown} placeholder={t('chat.search.placeholder')} className="min-w-0 flex-1 bg-transparent text-sm outline-none" />
       {query.trim() && onMove && (

@@ -273,11 +273,8 @@ function RoomChatPage() {
               <RoomSettingsMenu room={room} description={description} buttonClassName="glass glass-btn size-11 rounded-full" />
             </div>
             {isLoaded && <RoomSummaryLine room={room} isFloating />}
-            {isSearchOpen && (
-              <div className="lg-plate rounded-2xl px-3 py-2">
-                <ChatSearch room={room?.room} onClose={() => setIsSearchOpen(false)} onQuery={setSearchQuery} />
-              </div>
-            )}
+            {/* 찾기 줄은 겉 판 없이 유리 알약만 떠 있게 (109절, 12-11 대표 지시) */}
+            {isSearchOpen && <ChatSearch room={room?.room} onClose={() => setIsSearchOpen(false)} onQuery={setSearchQuery} />}
           </div>
           <Composer room={room} onSend={pendingSends.send} isDisabled={!isLoaded} footRef={foot.footRef} />
         </div>
