@@ -1269,7 +1269,7 @@ html[data-mode='dark'] .bg-primary.text-primary-foreground:not(:disabled, .bubbl
   --nav-on-btn: rgba(128,182,255,.32);
   --nav-on-tab: rgba(128,182,255,.26);
   --nav-on-ink: #fff;
-  --nav-on-tab-ink: #80B6FF;
+  --nav-on-tab-ink: #fff;
 }
 .lg-dark {
   --lg-bg: linear-gradient(160deg, rgba(255,255,255,.2), rgba(255,255,255,.07) 52%, rgba(255,255,255,.13));
@@ -1562,7 +1562,7 @@ html[data-layout='phone']:not([data-skin='game']) .glass-panel[data-slot='dialog
   backdrop-filter: var(--lgx-filter);
   box-shadow: var(--lgx-edge-on, var(--lgx-edge));
 }
-/* 선택된 탭: 메뉴 고른 칸 A안(119절) — 옅은 파란 알약, 그림자 없음, 이름 굵게. 글자 밝음 #003F94·어둠 #80B6FF(전엔 흰 알약 + 어둠 흰 글자) */
+/* 선택된 탭: 메뉴 고른 칸 A안(119절) — 옅은 파란 알약, 그림자 없음, 이름 굵게. 글자 밝음 #003F94·어둠 #fff(12-12 대표: 밝은 그림 위 #80B6FF 대비 2.2라 흰색으로) */
 :root:not([data-skin='game']) .phone-tabbar > .glass-lg > .mo-thumb { background: var(--nav-on-tab); box-shadow: none; }
 :root:not([data-skin='game']) .phone-tabbar > .glass-lg > [aria-current='page'] { color: var(--nav-on-tab-ink); }
 /* 흐린 글자 보완: 탭 이름 굵게, '새 업무' 글자·입력칸 안내 글도 글자색(검정/흰색). ＋ 아이콘은 파랑 그대로 */

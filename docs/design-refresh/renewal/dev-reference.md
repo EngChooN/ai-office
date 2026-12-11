@@ -1777,3 +1777,4 @@ nearestRecordDay(dateMs: number, direction?: 'before' | 'after'): Promise<number
   - 태블릿: 옛 밝은 연회색 `.22`(12-11 1안) 규칙을 `--nav-on-btn`으로 바꿈. 투명도 줄이기(`data-solid`)는 `linear-gradient(--nav-on-btn) var(--glass-solid)`로 불투명 판 위에 칠함.
   - 폰: 흰 알약 규칙(굴절 켜짐 밝음 `.75`·어둠 `.14` + 어둠 흰 글자)을 굴절 켜짐·꺼짐 공통 `.phone-tabbar > .glass-lg > .mo-thumb { background: var(--nav-on-tab); box-shadow: none }`로 바꿈. 굴절 켜짐은 `--lgs-bg: var(--nav-on-tab)`·`--lgs-sh: transparent`. 고른 탭 이름 700(나머지 600).
   - **사진**: `docs/design-refresh/feedback-1212/selected-state/impl/` — `before-*`/`after-*`(1024·태블릿 1180·폰 390, 밝은·어두운, `-solid`는 투명도 줄이기), `*-pc1400-*`·`*-pc1024-*`(실제 앱 창). 찍는 스크립트 `preview.mjs`·`pc.mjs`.
+- **12-12 대표: 어두운 폰 탭 이름 #80B6FF→#fff (밝은 그림 위 대비 2.2)** — `[data-mode='dark']` `--nav-on-tab-ink`만 바꿈. 판 색·굵기·밝은 화면 `#003F94`·PC·태블릿 그대로. 문제 사진 `feedback-1212/selected-state/apk/3-dark-over-bright-art-tab.png`.
