@@ -1751,6 +1751,7 @@ nearestRecordDay(dateMs: number, direction?: 'before' | 'after'): Promise<number
 - **가운데**: `Sidebar` 태블릿은 `mobile:self-start` → `self-center`, 윗줄 밑 여백(`.app-body > :not(main)` margin-top 44)을 `mobile:!mt-0`으로 빼서 1194×834에서 위아래 빈 곳 160·160(전엔 위에 붙음).
 - **유리 버튼(B안, 대표 선택 — A안 '오른쪽 위 찾기 칸·새 업무를 유리 버튼'과 그림으로 비교해 물음)**: 태블릿은 큰 유리 판(`glass glass-lg`)을 없애고 메뉴 항목·더보기·확인 필요 종을 맨 위 찾기 버튼과 같은 48 `glass glass-btn` 동그라미로, 사이 8. 고른 칸은 `aria-current='page'`면 밝은 유리(index.css `.glass.glass-btn` 눌린 상태 규칙에 더함) + 고른 칸만 파란 아이콘, 나머지는 진한 회색. PC 메뉴판은 그대로.
 - **사진**: `docs/design-refresh/feedback-1211/tablet-rail/`(options.png 두 안, impl.png 구현).
+- **고른 칸 표시 다듬기 (12-11 대표 답장 "파란 아이콘만으론 가시성 아쉽다")**: 시안 5개(A 파란 꽉 찬 원·B 연파랑+테두리·C 왼쪽 막대·D 이름 같이·E 크게+점)를 보여 드리자 대표가 "지금 안이 좋다, 다크는 회색 끼로 구분되는데 라이트가 문제" → 라이트만 3안 다시 보여 드려 **1 연회색** 선택. index.css: 라이트(`:root:not([data-mode='dark'])`) 태블릿 메뉴(`.sidebar`)의 `aria-current='page'` 유리 버튼만 `::before` `rgba(120,120,128,.22)`. 다크·PC·다른 유리 버튼은 그대로. 사진 `tablet-rail/active/`(compare.png 5안, light-compare.png 라이트 3안, impl.png 구현 라이트·다크).
 
 ## 117. 바탕화면 비서 펼침 창 — 유리처럼 비치고 세로로 길게 (2026-12-11, 업무 보드 '사이드바 흐림·…8건' 6번, 대표 지시)
 - **유리**: 창 뒤 바탕화면이 비치는 건 화면 안 CSS(`backdrop-filter`)로는 안 돼 운영체제 창 효과를 씀 — `main/petPlatform.ts` `petPanelGlass`: 맥 `vibrancy: 'popover'`(+`visualEffectState: 'active'`, 창이 앞에 없어도 켜 둠), 윈도우 11 22H2(빌드 22621) 이상 `backgroundMaterial: 'acrylic'`, 그 밖(윈도우 10·리눅스)은 예전처럼 투명 창 + 불투명 판. 유리 창은 `transparent`를 끄고 모서리·그림자를 운영체제가 그림(투명 창이면 효과가 사각으로 깔려 모서리가 각짐).
