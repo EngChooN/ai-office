@@ -54,9 +54,9 @@ function UpdatePill({ version }: { version: string }) {
 
 const ITEM = 'relative flex shrink-0 items-center rounded-full text-left'
 /** 넓은 메뉴: 아이콘 + 긴 이름 한 줄(48) / 좁은 메뉴: 아이콘 위·짧은 이름 아래(56) */
-/** 태블릿은 아이콘만 48 — 이름은 title·읽기용으로만 (114절) */
+/** 태블릿은 아이콘만 48 유리 동그라미(맨 위 찾기 버튼과 같은 모양, 12-11 대표 B안) — 이름은 title·읽기용으로만 (114절) */
 const itemShape = (isTablet: boolean) =>
-  isTablet ? 'min-h-12 justify-center px-0' : 'min-h-12 gap-3 px-3 text-sm rail:min-h-14 rail:flex-col rail:justify-center rail:gap-0.5 rail:px-0 rail:text-center rail:text-xs'
+  isTablet ? 'glass glass-btn mx-auto size-12 justify-center px-0' : 'min-h-12 gap-3 px-3 text-sm rail:min-h-14 rail:flex-col rail:justify-center rail:gap-0.5 rail:px-0 rail:text-center rail:text-xs'
 const itemLabel = (isTablet: boolean) => (isTablet ? 'sr-only' : 'min-w-0 flex-1 truncate rail:w-full rail:flex-none')
 const SUB_MENU_ID = 'sidebar-more-menu'
 
@@ -123,10 +123,12 @@ export function Sidebar({ isTablet = false }: { isTablet?: boolean }) {
           itemShape(isTablet),
           // 넓은 메뉴의 보조 메뉴는 아이콘 없이 회색 글자 한 줄(40) — 시안 .side.open .mi.sub
           isSub && isWide && 'min-h-10',
-          isOn ? 'lg-on text-foreground font-bold' : cn('hover:bg-fill font-medium', isSub ? 'text-muted-foreground hover:text-foreground rail:text-foreground' : 'text-foreground'),
+          // 태블릿 유리 버튼은 고른 칸을 aria-current로 밝힌다(index.css .glass.glass-btn — 판 바탕을 덮지 않게)
+          isOn ? cn(!isTablet && 'lg-on', 'text-foreground font-bold') : cn(!isTablet && 'hover:bg-fill', 'font-medium', isSub ? 'text-muted-foreground hover:text-foreground rail:text-foreground' : 'text-foreground'),
         )}
       >
-        {!(isSub && isWide) && <Icon className="text-primary size-5 shrink-0" strokeWidth={1.8} />}
+        {/* 태블릿은 판이 모두 같은 유리라 고른 칸만 파란 아이콘, 나머지는 진한 회색 (12-11 B안) */}
+        {!(isSub && isWide) && <Icon className={cn('size-5 shrink-0', isTablet && !isOn ? 'text-foreground' : 'text-primary')} strokeWidth={1.8} />}
         <span className={itemLabel(isTablet)}>{g.label}</span>
         {badge > 0 && <NavCount n={badge} />}
         {g.id === 'config' && newVersion && <UpdatePill version={newVersion} />}
@@ -140,9 +142,13 @@ export function Sidebar({ isTablet = false }: { isTablet?: boolean }) {
     <nav
       aria-label={t('sidebar.label')}
       className={cn(
-        'sidebar glass glass-lg rounded-card mb-3 ml-3 flex min-h-0 shrink-0 flex-col gap-0.5 overflow-hidden px-2 pt-3 pb-2',
+        // 태블릿은 큰 유리 판 없이 버튼마다 유리 동그라미 (12-11 대표 B안)
+        'sidebar mb-3 ml-3 flex min-h-0 shrink-0 flex-col gap-0.5 overflow-hidden px-2 pt-3 pb-2',
+        !isTablet && 'glass glass-lg rounded-card',
         isWide ? 'w-[176px] min-[1400px]:w-[208px]' : 'w-[72px]',
-        'mobile:max-h-[calc(100%-56px)] mobile:self-start',
+        // 태블릿: 높이는 목록만큼, 세로로는 화면 정가운데 (12-11 대표 지시 "위로 치우쳐 있다" — 예전엔 위에 붙였음).
+        // 윗줄 밑 여백(index.css .app-body > :not(main) margin-top 44)을 빼야 위아래 빈 곳이 같다
+        'mobile:max-h-[calc(100%-56px)] mobile:self-center mobile:!mt-0 mobile:mb-0',
       )}
     >
       {/* 맨 위 줄(시안 .brand): 빈 곳은 창 끌기, 연결 PC가 있으면 이름 ▾로 PC를 바꾼다. 'AI' 로고 네모는 뺐다(108절, 12-11 대표 지시) */}
@@ -165,7 +171,9 @@ export function Sidebar({ isTablet = false }: { isTablet?: boolean }) {
         ref={scrollRef}
         onScroll={updateEdges}
         className={cn(
-          'flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto px-1 pb-1 -mx-1 [scrollbar-width:none] mobile:flex-auto',
+          'flex min-h-0 flex-1 flex-col overflow-y-auto [scrollbar-width:none] mobile:flex-auto',
+          // 태블릿 유리 동그라미는 그림자가 잘리지 않게 옆 여백을 메뉴판 끝까지
+          isTablet ? '-mx-2 gap-2 px-2 py-1' : 'gap-0.5 px-1 pb-1 -mx-1',
           edges.top && edges.bottom
             ? '[mask-image:linear-gradient(transparent,#000_24px,#000_calc(100%-24px),transparent)]'
             : edges.top
@@ -214,13 +222,13 @@ export function Sidebar({ isTablet = false }: { isTablet?: boolean }) {
             title={t('shell.more')}
             className={cn(ITEM, itemShape(isTablet), 'text-foreground hover:bg-fill font-medium')}
           >
-            <CircleEllipsisIcon className="text-primary size-5 shrink-0" strokeWidth={1.8} />
+            <CircleEllipsisIcon className={cn('size-5 shrink-0', isTablet ? 'text-foreground' : 'text-primary')} strokeWidth={1.8} />
             <span className={itemLabel(isTablet)}>{t('shell.more')}</span>
             {subBadge > 0 ? <NavCount n={subBadge} /> : hasUpdateInSubs && newVersion && <UpdatePill version={newVersion} />}
           </button>
         )}
       </div>
-      <SideFoot isWide={isWide} />
+      <SideFoot isWide={isWide} isTablet={isTablet} />
     </nav>
   )
 }
@@ -259,11 +267,11 @@ function SearchButton({ isWide, isTablet }: { isWide: boolean; isTablet: boolean
  *  켜져 있을 때만 작게 — 연습 중·자동 승인·확인 필요 n. 연습의 '직원 추가' 단계는 직원·조직 화면 머리 버튼을 가리킨다(12-09 B4).
  *  옮긴 것: 코인 → 상점, AI 사용량 → AI 사용 비용, 직원 추가 → 직원·조직 머리, 일하는 중 → 오늘의 업무 '진행 중'.
  *  의견·후원은 설정 › 앱 정보에만 있으면 모른다고 해서 꺼냈다(대표 결정 12-06) — 맨 아래 회색 링크였다가 도움말(?) 안 '지원'으로 옮김(대표 결정 12-09 E3) */
-function SideFoot({ isWide }: { isWide: boolean }) {
+function SideFoot({ isWide, isTablet = false }: { isWide: boolean; isTablet?: boolean }) {
   const setView = useOffice((s) => s.setView)
   const waitingCount = useOffice((s) => s.staff.filter((x) => x.status === 'waiting').length)
   const attentionLabel = t('shell.needsAttention', { n: waitingCount })
-  const iconBtn = 'hover:bg-fill relative flex size-10 shrink-0 items-center justify-center rounded-full'
+  const iconBtn = isTablet ? 'glass glass-btn relative mt-1 flex size-12 shrink-0 items-center justify-center rounded-full' : 'hover:bg-fill relative flex size-10 shrink-0 items-center justify-center rounded-full'
 
   if (!isWide) {
     // 좁은 메뉴판(72): 아이콘만 (이름은 title·aria-label). 업무 모드·의견·후원은 설정 화면에, 도움말은 창 맨 위 '? 도움말'에

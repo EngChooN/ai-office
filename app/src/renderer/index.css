@@ -1597,13 +1597,13 @@ html[data-layout='phone']:not([data-skin='game']) .glass-panel[data-slot='dialog
 .lgs.lg-on:hover:not(:disabled) { filter: brightness(1.04); }
 /* 채팅방 상단 A안(90절): 제목 알약은 머리 버튼과 같은 유리 층. 바탕은 입력칸과 같은 진하기 — 굴절 꺼짐은 머리 버튼 바탕(--lg-bg) 그대로,
    굴절 켜짐은 ⑧ 진하기(--lgx-cop, 바로 아래)만 입력칸과 같게 (12-10 대표 결정 '③ 입력칸과 같게'. 전엔 덜 비치는 --lgs-plate) */
-/* 떠 있는 머리 버튼이 메뉴를 열었거나(⋯) 칸을 열었으면(사진·파일) 밝은 알약 */
-.glass.glass-btn:is([aria-expanded='true'], [aria-pressed='true'])::before { background: var(--lg-on); }
+/* 떠 있는 머리 버튼이 메뉴를 열었거나(⋯) 칸을 열었으면(사진·파일) 밝은 알약. 태블릿 메뉴 막대의 지금 화면 버튼(aria-current)도 같은 밝은 유리 (12-11 B안) */
+.glass.glass-btn:is([aria-expanded='true'], [aria-pressed='true'], [aria-current='page'])::before { background: var(--lg-on); }
 
 :root[data-refract='on']:not([data-skin='game']) .glass.glass-btn:is(.lgs-plate, .staff-plate) { --lgx-cop: min(1, calc(var(--lgx-opt) + .2)); }
 /* 판이 옅어져 뒤 대화와 겹쳐도 읽히게 부제도 굴절 유리 글자(⑧, --lgx-ink) */
 :root[data-refract='on']:not([data-skin='game']) .glass.lgs-plate .lgs-sub { color: var(--lgx-ink); }
-:root[data-refract='on']:not([data-skin='game']) .glass.glass-btn:is([aria-expanded='true'], [aria-pressed='true'])::before { background: var(--lg-on); }
+:root[data-refract='on']:not([data-skin='game']) .glass.glass-btn:is([aria-expanded='true'], [aria-pressed='true'], [aria-current='page'])::before { background: var(--lg-on); }
 /* 직원 패널 머리 판(3안, 91절): 제목 알약과 같은 바탕(입력칸 진하기, 위 규칙)의 큰 판 — 판 모양('판' rxm 1.2·n 3)은 .glass.glass-btn으로 받는다.
    게임 테마의 .lgs-plate 높이 54를 받지 않게 이름을 따로 둔다. 글자는 입력칸처럼 굴절 유리 글자 규칙(⑧)을 그대로 받는다 */
 /* 판 안 상태 줄(결재·보류·진행·고장): 줄마다 위 선, 띠 바탕 없이 판 위에 글자만 (시안 .band-in.rw) */

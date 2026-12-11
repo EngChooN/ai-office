@@ -1747,6 +1747,11 @@ nearestRecordDay(dateMs: number, direction?: 'before' | 'after'): Promise<number
 - **사진**: `docs/design-refresh/feedback-1211/island-hide/`(폰 390 전·후·알림, 태블릿 가로 전·후).
 - **덧붙임 (같은 날, 대표 답장 "알림이 와도 화면을 내릴 필요 없다, 알림이니까 가려도 된다")**: 폰 알림은 머리 위에 덮어 뜨고 머리를 내리지 않음. `IslandView`의 `data-island` 넣기와 `index.css`의 `[data-island='pill'|'line']` 규칙을 지워 `--island-top`은 늘 상태 표시줄 자리만. 알림이 떠 있는 동안 그 밑 머리 버튼(?·✨·찾기)은 가려져 눌리지 않음 — 알림 ✕나 시간 지나 사라지면 다시 눌림. 사진 `island-hide/overlay-compare.png`(이전 알림·지금 평소·지금 알림).
 
+## 116-2. 태블릿 메뉴 막대 — 화면 세로 가운데 + 버튼마다 유리 동그라미 (2026-12-11, 대표 답장 "사이드바가 위로 치우쳐 있다, 태블릿 가로는 비서·검색처럼 글래스 버튼으로")
+- **가운데**: `Sidebar` 태블릿은 `mobile:self-start` → `self-center`, 윗줄 밑 여백(`.app-body > :not(main)` margin-top 44)을 `mobile:!mt-0`으로 빼서 1194×834에서 위아래 빈 곳 160·160(전엔 위에 붙음).
+- **유리 버튼(B안, 대표 선택 — A안 '오른쪽 위 찾기 칸·새 업무를 유리 버튼'과 그림으로 비교해 물음)**: 태블릿은 큰 유리 판(`glass glass-lg`)을 없애고 메뉴 항목·더보기·확인 필요 종을 맨 위 찾기 버튼과 같은 48 `glass glass-btn` 동그라미로, 사이 8. 고른 칸은 `aria-current='page'`면 밝은 유리(index.css `.glass.glass-btn` 눌린 상태 규칙에 더함) + 고른 칸만 파란 아이콘, 나머지는 진한 회색. PC 메뉴판은 그대로.
+- **사진**: `docs/design-refresh/feedback-1211/tablet-rail/`(options.png 두 안, impl.png 구현).
+
 ## 117. 바탕화면 비서 펼침 창 — 유리처럼 비치고 세로로 길게 (2026-12-11, 업무 보드 '사이드바 흐림·…8건' 6번, 대표 지시)
 - **유리**: 창 뒤 바탕화면이 비치는 건 화면 안 CSS(`backdrop-filter`)로는 안 돼 운영체제 창 효과를 씀 — `main/petPlatform.ts` `petPanelGlass`: 맥 `vibrancy: 'popover'`(+`visualEffectState: 'active'`, 창이 앞에 없어도 켜 둠), 윈도우 11 22H2(빌드 22621) 이상 `backgroundMaterial: 'acrylic'`, 그 밖(윈도우 10·리눅스)은 예전처럼 투명 창 + 불투명 판. 유리 창은 `transparent`를 끄고 모서리·그림자를 운영체제가 그림(투명 창이면 효과가 사각으로 깔려 모서리가 각짐).
 - **판 색**: `PetPanel`은 `officePet.hasGlass`면 `.pet-panel-glass`(`--surface` 58% 반투명, 둥글림·테두리 없음), 아니면 예전 `bg-(--surface) rounded-(--r-card) border`.
