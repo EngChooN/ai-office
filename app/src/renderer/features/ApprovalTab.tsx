@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { ChevronRightIcon, SearchIcon } from 'lucide-react'
+import { ChevronRightIcon, FunnelIcon, SearchIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { FilterSelect } from '@/components/ui/filter-pill'
 import { Input } from '@/components/ui/input'
 import { Segmented } from '@/components/ui/segmented'
 import { cn } from '@/lib/utils'
@@ -112,7 +113,8 @@ export function ApprovalTab({ staff, onSeeResult }: { staff: Staff; onSeeResult?
       <div aria-hidden className="h-(--head-h) shrink-0" />
       {/* 넓으면 한 줄 — 기다리는/내린 결재는 왼쪽, 거르기 칩은 오른쪽 끝 (12-09 대표). 좁으면 칩이 다음 줄로.
           막대 줄은 판 아래(--head-h)에 붙어 떠 있고 내리면 내용이 판·막대 밑으로 흐리게 지나간다 — 정보 탭과 같은 .float-bar (99절, 12-11 대표 '대화처럼 떠 있게, 흐림 띠 없이') */}
-      <div className="float-bar sticky top-(--head-h) z-10 flex flex-wrap items-center justify-between gap-x-3 gap-y-3 px-4 py-3">
+      {/* 탭 두 줄 금지 (107절, 12-11 대표): 거르기 5개 탭은 같은 줄 오른쪽 팝업 버튼 '종류: 전체 ▾'로. 줄이 400px보다 좁으면 거르기 아이콘만(PC 32 = 안쪽 탭 높이·폰 44 — 최소 폭 직원 창에서도 '내가 내린 결재 829' 옆에 들어가게) — 받은 함 106절과 같은 틀 */}
+      <div className="float-bar @container/bar sticky top-(--head-h) z-10 flex flex-wrap items-center justify-between gap-x-1.5 gap-y-3 px-4 py-3">
         <Segmented<Pane>
           size="sm"
           aria-label={t('approvalTab.tab')}
@@ -123,7 +125,15 @@ export function ApprovalTab({ staff, onSeeResult }: { staff: Staff; onSeeResult?
             { value: 'hist', label: histTotal !== undefined ? t('v2staff.appr.histChipN', { n: histTotal }) : t('v2staff.appr.histChip') },
           ]}
         />
-        {pane === 'hist' && <Segmented<ApprovalHistoryFilter> size="sm" aria-label={t('approvalTab.history')} value={filter} onValueChange={setFilter} options={FILTERS.map((f) => ({ value: f, label: t(`approvalTab.filter.${f}`) }))} />}
+        {pane === 'hist' && (
+          <FilterSelect label={t('inboxv2.kindIs', { name: t(`approvalTab.filter.${filter}`) })} ariaLabel={t('approvalTab.history')} value={filter} onChange={(v) => setFilter(v as ApprovalHistoryFilter)} isOn={filter !== 'all'} icon={<FunnelIcon aria-hidden className="hidden @max-[400px]/bar:block" />} labelClassName="@max-[400px]/bar:hidden" className="@max-[400px]/bar:size-8 @max-[400px]/bar:min-h-8 @max-[400px]/bar:justify-center @max-[400px]/bar:px-0 phone:@max-[400px]/bar:size-11 phone:@max-[400px]/bar:min-h-11">
+            {FILTERS.map((f) => (
+              <option key={f} value={f}>
+                {t(`approvalTab.filter.${f}`)}
+              </option>
+            ))}
+          </FilterSelect>
+        )}
       </div>
       {done && (
         <div className="px-4 pt-3">
