@@ -1745,6 +1745,7 @@ nearestRecordDay(dateMs: number, direction?: 'before' | 'after'): Promise<number
 - **그대로**: 태블릿·PC는 `variant="pc"`(창 머리 `Island`, 다른 PC 창 `PcIsland`의 돌아가기·연결 상태 포함)라 바뀌지 않음 — 태블릿 가로 1194×834 고치기 전·후 사진이 화면 속 시각 외엔 같음. 폰에는 원래 다른 PC 표시·연결 상태 섬이 없음(PC 바꾸기 버튼·연결 띠가 따로 함).
 - **상태 표시줄**: 앱의 메인 웹뷰는 셸이 `systemBarsPadding()`으로 시계 줄 아래에 두므로 `--island-top` 0이어도 머리가 시계 줄에 붙지 않음(예전 '아무도 일 안 할 때'와 같은 상태).
 - **사진**: `docs/design-refresh/feedback-1211/island-hide/`(폰 390 전·후·알림, 태블릿 가로 전·후).
+- **덧붙임 (같은 날, 대표 답장 "알림이 와도 화면을 내릴 필요 없다, 알림이니까 가려도 된다")**: 폰 알림은 머리 위에 덮어 뜨고 머리를 내리지 않음. `IslandView`의 `data-island` 넣기와 `index.css`의 `[data-island='pill'|'line']` 규칙을 지워 `--island-top`은 늘 상태 표시줄 자리만. 알림이 떠 있는 동안 그 밑 머리 버튼(?·✨·찾기)은 가려져 눌리지 않음 — 알림 ✕나 시간 지나 사라지면 다시 눌림. 사진 `island-hide/overlay-compare.png`(이전 알림·지금 평소·지금 알림).
 
 ## 117. 바탕화면 비서 펼침 창 — 유리처럼 비치고 세로로 길게 (2026-12-11, 업무 보드 '사이드바 흐림·…8건' 6번, 대표 지시)
 - **유리**: 창 뒤 바탕화면이 비치는 건 화면 안 CSS(`backdrop-filter`)로는 안 돼 운영체제 창 효과를 씀 — `main/petPlatform.ts` `petPanelGlass`: 맥 `vibrancy: 'popover'`(+`visualEffectState: 'active'`, 창이 앞에 없어도 켜 둠), 윈도우 11 22H2(빌드 22621) 이상 `backgroundMaterial: 'acrylic'`, 그 밖(윈도우 10·리눅스)은 예전처럼 투명 창 + 불투명 판. 유리 창은 `transparent`를 끄고 모서리·그림자를 운영체제가 그림(투명 창이면 효과가 사각으로 깔려 모서리가 각짐).

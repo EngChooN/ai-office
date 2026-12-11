@@ -133,17 +133,7 @@ export function IslandView({ variant, note, lead, idle, status }: { variant: Var
     body = <Pill ref={pillRef} variant={variant} working={data.working} asks={counts.asks} more={counts.more} onOpen={openCard} />
   else body = null
 
-  // 폰: 한 줄 알림(과 그 알림에서 연 카드)이 머리 줄(제목·버튼)을 가리지 않게 그 높이만큼 머리를 내린다 (시안 12번 — index.css [data-island])
-  const shape = isCardHeld ? (stop || note || line ? 'line' : 'pill') : stop || note || line ? 'line' : body ? 'pill' : null
-  useEffect(() => {
-    if (variant !== 'phone') return
-    const root = document.documentElement
-    if (shape) root.dataset.island = shape
-    else delete root.dataset.island
-    return () => {
-      delete root.dataset.island
-    }
-  }, [variant, shape])
+  // 폰: 알림(과 그 알림에서 연 카드)은 머리 줄 위에 덮어 뜬다 — 알림이 와도 화면을 내리지 않는다 (12-11 대표 지시). 위 여백은 늘 상태 표시줄 자리(--island-top)만
 
   return (
     <div onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)} className={cn('flex justify-center', variant === 'phone' && 'w-full')}>

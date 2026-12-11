@@ -1,5 +1,6 @@
 // 폰 알림 띠가 맨 위 줄('뒤로'·도움말)을 덮지 않는다 (12-09 오큐에이: 결재 카드·직원 대화창 '뒤로'가 안 눌림)
 // 12-10: 알림은 섬 자리(맨 위 가운데)에 그대로 뜨고, 맨 위에 붙는 머리들이 섬 높이(--island-top)만큼 내려온다
+// 12-11: 알림은 머리 위에 덮어 뜨고 머리를 내리지 않는다(대표 지시) — --island-top은 상태 표시줄 자리만
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import { test } from 'node:test'
@@ -13,9 +14,10 @@ test('폰 한 줄 알림은 섬 자리(맨 위)에 — 머리 줄 아래로 내�
   assert.doesNotMatch(css, /\.isl-pill\.isl-ph[^}]*margin-top/)
 })
 
-test('섬 자리(--island-top)는 알약 8+36, 한 줄 알림 8+52를 덮는다', () => {
-  assert.match(css, /\[data-island='pill'\] \{ --island-top: calc\(env\(safe-area-inset-top, 0px\) \+ 44px\); \}/)
-  assert.match(css, /\[data-island='line'\] \{ --island-top: calc\(env\(safe-area-inset-top, 0px\) \+ 60px\); \}/)
+test('알림이 와도 머리를 내리지 않는다 — 위 여백은 상태 표시줄 자리만 (12-11 대표 지시)', () => {
+  assert.doesNotMatch(css, /\[data-island=/)
+  assert.doesNotMatch(read('features/island/IslandView.tsx'), /dataset\.island/)
+  assert.match(css, /:root \{ --island-top: env\(safe-area-inset-top, 0px\); \}/)
   assert.match(css, /\[data-layout='phone'\] \.island-top \{ padding-top: var\(--island-top\)/)
 })
 

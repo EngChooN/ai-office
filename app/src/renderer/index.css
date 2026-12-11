@@ -1130,12 +1130,10 @@ html[data-mode='dark'] .bg-primary.text-primary-foreground:not(:disabled, .bubbl
 .isl-undo-row { background: rgba(255,255,255,.1); position: relative; overflow: hidden; }
 .isl-bar { position: absolute; left: 14px; right: 14px; bottom: 0; height: 3px; border-radius: 2px; background: rgba(255,255,255,.12); overflow: hidden; }
 .isl-bar.ok::after { background: var(--island-ok); }
-/* 폰 섬 자리(--island-top): 알약(8+36)·한 줄 알림(8+52)이 떠 있는 높이. 웹뷰에선 env(safe-area-inset-top)이 0이라 이 값 하나로 위를 비운다(12-10).
+/* 폰 위 여백(--island-top): 상태 표시줄 자리만. 알림 섬은 머리 위에 덮어 뜨고 머리를 내리지 않는다(12-11 대표 지시 — 12-10엔 알약 44·한 줄 60만큼 내렸음).
    화면 맨 위에 붙는 머리(폰 틀 위 막대·전체 화면 창·직원 상세·시트 머리)는 모두 이 값만큼 내린다 — 머리 높이는 PhoneShell이 재어 본문 위 여백(--phone-head)으로 쓴다.
    화면 안 머리(.page-head 등)는 폰 틀 위 막대 밑이라 내리지 않는다 — 내리면 위 여백이 두 번 생겼다(12-09) */
 :root { --island-top: env(safe-area-inset-top, 0px); }
-[data-island='pill'] { --island-top: calc(env(safe-area-inset-top, 0px) + 44px); }
-[data-island='line'] { --island-top: calc(env(safe-area-inset-top, 0px) + 60px); }
 [data-layout='phone'] .island-top { padding-top: var(--island-top); transition: padding-top .28s var(--ease-out); }
 /* 움직임 줄이기: 늘어나지 않고 0.15초 흐려짐만, 깜박임·남은 시간 줄도 멈춤 */
 @media (prefers-reduced-motion: reduce) {
