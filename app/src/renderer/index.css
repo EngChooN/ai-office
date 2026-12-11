@@ -1992,3 +1992,33 @@ html[data-layout='phone'] .mo-drawer[data-state='closed'] { animation-name: mo-u
 @media (prefers-reduced-motion: reduce) {
   .pet-deck-fly { display: none; }
 }
+
+/* ===== ⑪ 스크롤 잘림 페이드 (104절, 12-11 대표 A안·24px) =====
+   lib/scrollFade.ts가 바탕 없는 스크롤 칸에 data-sf="y|x"를 붙이면, 숨은 내용이 있는 쪽만 24px 투명해지며 사라진다(마스크 — 바탕색과 무관).
+   흐림 길이는 스크롤 위치로: 처음 24px을 내리는 동안 위가 0→24, 마지막 24px 동안 아래가 24→0. 넘치지 않는 칸은 타임라인이 없어 흐림 0.
+   붙박이 줄(sticky)·유리(흐림 판은 마스크 안에서 뒤를 못 봄)·fixed(마스크 밖이 잘림)가 든 칸은 끈다 */
+@property --sf-s { syntax: '<length>'; inherits: false; initial-value: 0px; }
+@property --sf-e { syntax: '<length>'; inherits: false; initial-value: 0px; }
+@keyframes sf-s { from { --sf-s: 0px; } to { --sf-s: 24px; } }
+@keyframes sf-e { from { --sf-e: 24px; } to { --sf-e: 0px; } }
+@supports (animation-timeline: scroll()) {
+  [data-sf] {
+    animation: sf-s linear both, sf-e linear both;
+    animation-range: 0px 24px, calc(100% - 24px) 100%;
+  }
+  [data-sf='y'] {
+    animation-timeline: scroll(self block), scroll(self block);
+    -webkit-mask-image: linear-gradient(to bottom, transparent, #000 var(--sf-s), #000 calc(100% - var(--sf-e)), transparent);
+    mask-image: linear-gradient(to bottom, transparent, #000 var(--sf-s), #000 calc(100% - var(--sf-e)), transparent);
+  }
+  [data-sf='x'] {
+    animation-timeline: scroll(self inline), scroll(self inline);
+    -webkit-mask-image: linear-gradient(to right, transparent, #000 var(--sf-s), #000 calc(100% - var(--sf-e)), transparent);
+    mask-image: linear-gradient(to right, transparent, #000 var(--sf-s), #000 calc(100% - var(--sf-e)), transparent);
+  }
+  [data-sf]:has(:is([class*='sticky'], .fixed, [class*='glass'], .lg-plate, [class*='backdrop-blur'])) {
+    animation: none;
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+}

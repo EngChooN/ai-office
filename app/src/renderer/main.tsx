@@ -5,6 +5,7 @@ import './theme/game/game-theme.css'
 import { watchSystemMode } from '@/lib/uiTheme'
 import { loadPage } from '@/layout/pages'
 import { startLiquidGlass } from '@/lib/liquidGlass'
+import { startScrollFade } from '@/lib/scrollFade'
 
 // OS별 여백·문구를 CSS(win: 변형)와 화면에서 나눠 쓰도록 <html>에 표시해 둔다
 document.documentElement.dataset.platform = window.office.platform
@@ -33,6 +34,8 @@ if (window.officePet) {
 } else {
   // 작은 떠 있는 유리에 굴절을 건다(87절) — 못 쓰는 환경은 html[data-refract='off']로 지금 흐림 유리
   startLiquidGlass()
+  // 스크롤 칸 끝이 잘려 보이지 않게 숨은 내용 쪽만 흐리게 (104절, 12-11 대표 A안·24px)
+  startScrollFade()
   // 유리 모양 '약'(lib/liquidShape — 위아래 변이 솟은 모양·모서리 superellipse)은 끔: 보통 둥근 모서리(알약은 양 끝 반원)로 (98절, 12-11 대표 지시)
   // 첫 화면(store.ts의 처음 view = 오늘의 업무)은 App과 동시에 받기 시작해, 둘 다 오면 그린다 — 틀만 뜨고 본문이 비는 순간이 없게.
   // 받지 못해도 앱은 띄우고 그 자리는 "다시 시도" 안내로 (LoadErrorBoundary)
