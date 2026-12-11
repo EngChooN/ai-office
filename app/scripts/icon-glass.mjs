@@ -42,11 +42,70 @@ function encodeIco(pngs) {
   })
   return Buffer.concat([header, ...entries, ...pngs.map(([, p]) => p)])
 }
-// icns: 조각(형식 4글자 + 길이 + PNG)을 이어 붙인다. iconutil 없이 맥·윈도우 어디서나 만들 수 있다
-const ICNS_TYPES = [['icp4', 16], ['icp5', 32], ['ic11', 32], ['ic12', 64], ['ic07', 128], ['ic08', 256], ['ic13', 256], ['ic09', 512], ['ic14', 512], ['ic10', 1024]]
-function encodeIcns(pngOf) {
+// icns: 조각(형식 4글자 + 길이 + 내용)을 이어 붙인다. iconutil 없이 맥·윈도우 어디서나 만들 수 있다
+// 16·32px(1배)은 iconutil과 같이 ic04·ic05에 ARGB 압축으로 넣는다 (icp4·icp5 PNG는 iconutil이 깨진 색으로 읽음, 12-11 확인)
+const ICNS_TYPES = [['ic04', 16], ['ic05', 32], ['ic11', 32], ['ic12', 64], ['ic07', 128], ['ic08', 256], ['ic13', 256], ['ic09', 512], ['ic14', 512], ['ic10', 1024]]
+const ARGB_TYPES = new Set(['ic04', 'ic05'])
+/** icns RLE: 0~127 → 뒤 (b+1)바이트 그대로, 128~255 → 다음 1바이트를 (b-125)번 반복 (3~130) */
+function rleChannel(bytes) {
+  const out = []
+  let i = 0
+  while (i < bytes.length) {
+    let run = 1
+    while (i + run < bytes.length && run < 130 && bytes[i + run] === bytes[i]) run++
+    if (run >= 3) {
+      out.push(run + 125, bytes[i])
+      i += run
+      continue
+    }
+    const start = i
+    while (i < bytes.length && i - start < 128) {
+      if (i + 2 < bytes.length && bytes[i] === bytes[i + 1] && bytes[i] === bytes[i + 2]) break
+      i++
+    }
+    out.push(i - start - 1, ...bytes.subarray(start, i))
+  }
+  return out
+}
+/** RGBA 칸 → 'ARGB' + 채널별(A·R·G·B) RLE */
+function encodeArgb(rgba) {
+  const n = rgba.length / 4
+  const body = [0, 1, 2, 3].flatMap((k) => {
+    const c = [3, 0, 1, 2][k]
+    const plane = Buffer.alloc(n)
+    for (let i = 0; i < n; i++) plane[i] = rgba[i * 4 + c]
+    return rleChannel(plane)
+  })
+  return Buffer.concat([Buffer.from('ARGB', 'ascii'), Buffer.from(body)])
+}
+/** encodeArgb의 반대 (검사용) → RGBA */
+function decodeArgb(buf, n) {
+  if (buf.toString('ascii', 0, 4) !== 'ARGB') throw new Error('ARGB 머리 없음')
+  const planes = []
+  let p = 4
+  for (let k = 0; k < 4; k++) {
+    const plane = []
+    while (plane.length < n * n) {
+      const b = buf[p++]
+      if (b < 128) { for (let j = 0; j <= b; j++) plane.push(buf[p++]) }
+      else { for (let j = 0; j < b - 125; j++) plane.push(buf[p]); p++ }
+    }
+    if (plane.length !== n * n) throw new Error('ARGB 길이 틀림')
+    planes.push(plane)
+  }
+  if (p !== buf.length) throw new Error('ARGB 뒤에 남는 바이트')
+  const out = Buffer.alloc(n * n * 4)
+  for (let i = 0; i < n * n; i++) {
+    out[i * 4] = planes[1][i]
+    out[i * 4 + 1] = planes[2][i]
+    out[i * 4 + 2] = planes[3][i]
+    out[i * 4 + 3] = planes[0][i]
+  }
+  return out
+}
+function encodeIcns(pngOf, rgbaOf) {
   const parts = ICNS_TYPES.map(([type, n]) => {
-    const png = pngOf(n)
+    const png = ARGB_TYPES.has(type) ? encodeArgb(rgbaOf(n)) : pngOf(n)
     const head = Buffer.alloc(8)
     head.write(type, 0, 'ascii')
     head.writeUInt32BE(png.length + 8, 4)
@@ -143,7 +202,7 @@ export function build() {
 
   const files = {
     'app/build/icon.png': srcBuf,
-    'app/build/icon.icns': encodeIcns((n) => (n === SIZE ? srcBuf : encodePng(n, n, macPx(n)))),
+    'app/build/icon.icns': encodeIcns((n) => (n === SIZE ? srcBuf : encodePng(n, n, macPx(n))), macPx),
     'app/build/icon.ico': encodeIco(ICO_SIZES.map((n) => [n, encodePng(n, n, winPx[n])])),
   }
   // 확인용 8배 확대 그림 (윈도우 16·32, 맥 16·32)
@@ -159,9 +218,9 @@ export function build() {
 function verify(dir) {
   const errs = []
   const read = (rel) => fs.readFileSync(path.join(dir, rel))
-  const checkPng = (name, png, n, { opaqueCenter }) => {
+  const checkPng = (name, png, n, { opaqueCenter, argb }) => {
     let img
-    try { img = decodePng(png) } catch (e) { errs.push(`${name}: PNG 읽기 실패 ${e.message}`); return }
+    try { img = argb ? { w: n, h: n, rgba: decodeArgb(png, n) } : decodePng(png) } catch (e) { errs.push(`${name}: 읽기 실패 ${e.message}`); return }
     if (img.w !== n || img.h !== n) { errs.push(`${name}: 크기 ${img.w}×${img.h} (${n}이어야 함)`); return }
     let visible = 0
     for (let i = 3; i < img.rgba.length; i += 4) if (img.rgba[i] > 0) visible++
@@ -183,7 +242,7 @@ function verify(dir) {
   ico.forEach((e) => checkPng(`icon.ico ${e.n}`, e.png, e.n, { opaqueCenter: 'win' }))
   const icns = parseIcns(read('app/build/icon.icns'))
   if (icns.map((e) => e.type).join() !== ICNS_TYPES.map(([t]) => t).join()) errs.push(`icon.icns 조각 ${icns.map((e) => e.type)}`)
-  icns.forEach((e, i) => checkPng(`icon.icns ${e.type}`, e.png, ICNS_TYPES[i][1], { opaqueCenter: 'mac' }))
+  icns.forEach((e, i) => checkPng(`icon.icns ${e.type}`, e.png, ICNS_TYPES[i][1], { opaqueCenter: 'mac', argb: ARGB_TYPES.has(e.type) }))
   return errs
 }
 
