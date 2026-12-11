@@ -929,6 +929,23 @@ html:not([data-mode='dark']) .glass-primary { box-shadow: inset 0 0 0 1px rgba(2
   -webkit-mask-image: linear-gradient(transparent, #000 45%);
   mask-image: linear-gradient(transparent, #000 45%);
 }
+/* 직원 창 결재·정보 탭 막대 줄 (99절, 12-11 대표): 흐림 띠(.head-blur) 대신 대화 탭과 같은 위 흐림을 떠 있는 판 위부터 막대 아래까지 이어 그린다.
+   내용은 판·막대 밑으로 흐려지며 지나간다 — 막대 줄이 판 아래(--head-h)에 붙어 있을 때 */
+.float-bar { isolation: isolate; }
+.float-bar::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(-1 * var(--head-h, 0px));
+  bottom: -30px;
+  z-index: -1;
+  pointer-events: none;
+  /* 막대 줄 높이와 상관없이 막대 아래까지는 진하게 남고, 그 뒤 30px에서 사라진다 */
+  background: linear-gradient(color-mix(in srgb, var(--surface) 90%, transparent), color-mix(in srgb, var(--surface) 70%, transparent) calc(100% - 30px), transparent);
+  -webkit-mask-image: linear-gradient(#000 calc(100% - 30px), transparent);
+  mask-image: linear-gradient(#000 calc(100% - 30px), transparent);
+}
 /* 제목 알약 부제: 덜 비치는 판이라 회색 그대로(굴절 유리 글자 규칙 ⑧이 검정으로 바꾸지 않게 고정 색) */
 .lgs-sub { color: #545458; }
 [data-mode='dark'] .lgs-sub { color: #C2C5CF; }

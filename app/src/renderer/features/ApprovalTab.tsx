@@ -108,16 +108,11 @@ export function ApprovalTab({ staff, onSeeResult }: { staff: Staff; onSeeResult?
   const isHired = staff.kind === 'hired'
   return (
     <section className="flex min-h-0 flex-1 flex-col overflow-y-auto pb-4">
-      {done && (
-        <div className="px-4 pt-3">
-          <DoneBox title={t(done.allow ? 'v2staff.appr.doneApproved' : 'v2staff.appr.doneRejected')}>
-            {t(done.allow ? 'v2staff.appr.doneDesc' : 'v2staff.appr.doneRejectedDesc', { title: done.title, time: fmtDate(done.at, HM), name: staff.name })}
-          </DoneBox>
-        </div>
-      )}
+      {/* 직원 창의 떠 있는 머리 판(--head-h) 자리 — 내용이 판 밑에서 시작해 내리면 판 밑으로 지나간다 (99절) */}
+      <div aria-hidden className="h-(--head-h) shrink-0" />
       {/* 넓으면 한 줄 — 기다리는/내린 결재는 왼쪽, 거르기 칩은 오른쪽 끝 (12-09 대표). 좁으면 칩이 다음 줄로.
-          막대 줄은 위에 붙어 떠 있고 내리면 내용이 밑으로 흐리게 지나간다 — 정보 탭과 같은 .head-blur (12-09 대표 '여기도 마찬가지') */}
-      <div className="head-blur sticky top-0 z-10 flex flex-wrap items-center justify-between gap-x-3 gap-y-3 px-4 py-3">
+          막대 줄은 판 아래(--head-h)에 붙어 떠 있고 내리면 내용이 판·막대 밑으로 흐리게 지나간다 — 정보 탭과 같은 .float-bar (99절, 12-11 대표 '대화처럼 떠 있게, 흐림 띠 없이') */}
+      <div className="float-bar sticky top-(--head-h) z-10 flex flex-wrap items-center justify-between gap-x-3 gap-y-3 px-4 py-3">
         <Segmented<Pane>
           size="sm"
           aria-label={t('approvalTab.tab')}
@@ -130,6 +125,13 @@ export function ApprovalTab({ staff, onSeeResult }: { staff: Staff; onSeeResult?
         />
         {pane === 'hist' && <Segmented<ApprovalHistoryFilter> size="sm" aria-label={t('approvalTab.history')} value={filter} onValueChange={setFilter} options={FILTERS.map((f) => ({ value: f, label: t(`approvalTab.filter.${f}`) }))} />}
       </div>
+      {done && (
+        <div className="px-4 pt-3">
+          <DoneBox title={t(done.allow ? 'v2staff.appr.doneApproved' : 'v2staff.appr.doneRejected')}>
+            {t(done.allow ? 'v2staff.appr.doneDesc' : 'v2staff.appr.doneRejectedDesc', { title: done.title, time: fmtDate(done.at, HM), name: staff.name })}
+          </DoneBox>
+        </div>
+      )}
       {pane === 'wait' ? (
         n === 0 ? (
           <p className="text-muted-foreground px-4 py-3 text-sm phone:text-base">{t('v2staff.appr.none')}</p>

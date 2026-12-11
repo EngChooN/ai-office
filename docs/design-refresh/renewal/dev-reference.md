@@ -1620,3 +1620,10 @@ nearestRecordDay(dateMs: number, direction?: 'before' | 'after'): Promise<number
 - **가운데**: 97절에서 꽉 채움을 뗀 줄 단독 탭바는 막대가 왼쪽에 붙어 있었다 → 줄 가운데로. 단체방/빠른 대화(`TalkTabs`, `mx-auto` + 좌우 16 남김), 직원 창 대화·결재·정보(`PanelTabs` 줄 `justify-center`), 방 사진·파일, 방 업무 기록, 요청 메모 옮기기, 직원 목록 상태 막대(`mx-auto`). 설정 간단/전체·일하는 방식처럼 줄 오른쪽에 놓인 선택칸과 직원 정보 안 구역 탭(넘치면 밀어 보는 줄)은 그대로.
 - **모양**: `main.tsx`에서 `startLiquidShape()`를 부르지 않음 → 90절 '약'(위아래 변 솟음 SVG 오리기)·95절 모서리 superellipse가 모두 꺼지고 보통 `border-radius`(알약은 양 끝 반원, 위아래 변 곧음). 투명도·흐림·굴절(⑧·⑩, `lib/liquidGlass.ts`)은 그대로. `lib/liquidShape.ts`·index.css ⑨ 규칙은 다시 켤 수 있게 남겨 둠(`data-lgs-*`가 안 붙어 적용 안 됨).
 - **확인**: 미리보기 크롬 PC 1280(어둠) — 직원 창 탭 막대 좌·우 95/95, 단체방/빠른 대화 25/25, `data-lgs-*` 0개, 유리 부품 `corner-shape: superellipse(1)`(= 보통 둥근 모서리)·알약 `999px`. 사진 `docs/design-refresh/feedback-1211/center-plain/pc-staff-tabs.png`. 타입 검사 통과, 자동 검사 2,542건 실패 0(건너뜀 1). 폰 화면·밝음 모드·실제 Electron 창·안드로이드는 직접 못 봄.
+
+## 99. 직원 창 결재·정보 탭도 대화처럼 떠 있게 — 흐림 띠 없애기 (2026-12-11, 대표 지시 — "결재, 정보도 대화처럼 떠있는 느낌으로, 페이드 백그라운드 없애라")
+- **전**: 결재·정보 탭은 본문 전체가 머리 판 아래(`pt-(--head-h)`)에서 잘려 시작하고, 위 막대 줄(기다리는/내린 결재·거르기, 소개/바뀐 파일/도구)에 어두운 흐림 띠(`.head-blur`)가 깔려 판 아래가 막힌 띠처럼 보였다.
+- **후**: 세 탭 모두 내용이 머리 판 밑으로 지나간다. 막대 줄은 판 바로 아래(`top-(--head-h)`)에 붙어 떠 있고, 바탕 띠 대신 새 `.float-bar` — 대화 탭 위 흐림(`.room-fade-t`)과 같은 색(`--surface` 90%→70%)을 판 위부터 막대 아래까지 이어 그리고 그 뒤 30px에서 사라진다(흐림·blur 없음).
+  - 결재 탭(`ApprovalTab`): 맨 위에 판 높이 빈 칸, 막대 줄 `sticky top-(--head-h)`. 결재 처리 완료 상자는 막대 줄 아래로 옮김(위 흐림에 덮이지 않게).
+  - 정보 탭(`StaffPanel` `InfoTab`): 막대 줄 `absolute top-(--head-h)`, 묶음 스크롤 칸 위 여백 = 판 + 막대 + 1rem.
+- **확인**: 실행 중 개발 앱(PC 1439 폭, 어둠) — 판 아래 245, 막대 줄 253(판 아래 여백 8)에서 스크롤해도 고정, `.head-blur` 0개, 내용이 판·막대 밑으로 흐리게 지나감. 사진 `docs/design-refresh/feedback-1211/staff-float/`. 폰·밝음 모드·안드로이드는 직접 못 봄.

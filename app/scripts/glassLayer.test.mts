@@ -151,7 +151,8 @@ test('T3 화면에 붙어 떠 있는 요소가 평면이면 허용 목록에 사
     for (const m of s.matchAll(/className=(?:"([^"]*)"|\{cn\(([\s\S]*?)\)\}|\{'([^']*)'\}|\{`([^`]*)`\})/g)) {
       const c = m[1] ?? m[2] ?? m[3] ?? m[4] ?? ''
       const isPinned = /(^|[\s:'"])(fixed|sticky)(\s|'|"|$)/.test(c) && /(^|[\s:'"-])(top-|bottom-|inset-x-)/.test(c)
-      if (isPinned && !/glass|lg-|head-blur|island|mo-dialog/.test(c)) hits.push({ file: rel(f), line: s.slice(0, m.index).split('\n').length, c })
+      // float-bar: 직원 창 결재 막대 줄 — 흐림 띠 대신 대화와 같은 위 흐림을 그린다 (99절)
+      if (isPinned && !/glass|lg-|head-blur|float-bar|island|mo-dialog/.test(c)) hits.push({ file: rel(f), line: s.slice(0, m.index).split('\n').length, c })
     }
   }
   // 요소 단위로 짝짓는다 — 파일별 개수만 보면 하나 고치고 다른 평면을 넣어도 못 잡는다

@@ -129,8 +129,8 @@ const firstInfoSection = (staff: Staff) => INFO_SECTIONS.find((k) => !infoBlocke
 /**
  * 정보 탭: 소개 · 바뀐 파일 · 도구를 위쪽 칸 막대로 고른다 (12-09 대표 — 접이식 목록 대신 탭). 고른 묶음이 남은 높이를 채워 그 안에서 스크롤한다.
  * 이 직원이 못 쓰는 묶음은 칸을 흐리게 + 막대 아래 이유 한 줄. 위 탭 줄(떨어진 알약)과 구분되게 유리 막대(track)로, 줄을 꽉 채우지 않고 글자만큼 (12-09 대표 — 결재 탭 막대 크기)
- * 막대 줄은 띠(선·판) 없이 내용 위에 떠 있고, 내리면 내용이 막대 밑으로 흐리게 지나간다 — 페이지 머리와 같은 .head-blur (12-09 대표 '메인화면처럼 블러로').
- * 묶음 스크롤 칸(data-split-rest)의 위 여백을 막대 높이(--info-head)만큼 늘려 처음엔 가리지 않는다
+ * 막대 줄은 띠(선·판) 없이 떠 있는 머리 판 바로 아래(--head-h)에 떠 있고, 내리면 내용이 판·막대 밑으로 흐리게 지나간다 — 대화 탭과 같은 위 흐림 .float-bar (99절, 12-11 대표 '대화처럼 떠 있게').
+ * 묶음 스크롤 칸(data-split-rest)의 위 여백을 판+막대 높이(--head-h + --info-head)만큼 늘려 처음엔 가리지 않는다
  */
 function InfoTab({ staff, open, onOpen, children }: { staff: Staff; open: StaffInfoSection | null; onOpen: (section: StaffInfoSection | null) => void; children: (section: StaffInfoSection) => ReactNode }) {
   const baseId = useId()
@@ -150,7 +150,7 @@ function InfoTab({ staff, open, onOpen, children }: { staff: Staff; open: StaffI
   }, [])
   return (
     <div ref={rootRef} className="relative flex min-h-0 flex-1 flex-col">
-      <div ref={headRef} className="head-blur absolute inset-x-0 top-0 z-10 flex min-w-0 flex-col gap-1.5 px-4 py-2 phone:px-3">
+      <div ref={headRef} className="float-bar absolute inset-x-0 top-(--head-h) z-10 flex min-w-0 flex-col gap-1.5 px-4 py-2 phone:px-3">
         <Segmented
           role="tablist"
           aria-label={t('staffPanel.tab.info')}
@@ -163,7 +163,7 @@ function InfoTab({ staff, open, onOpen, children }: { staff: Staff; open: StaffI
         {reason && <span className="text-muted-foreground text-xs leading-[18px] phone:text-sm phone:leading-5">{t(reason)}</span>}
       </div>
       {current && (
-        <div id={`${baseId}-${current}`} role="tabpanel" className="flex min-h-0 flex-1 flex-col [&>[data-split-rest]]:pt-[calc(var(--info-head,0px)+1rem)]">
+        <div id={`${baseId}-${current}`} role="tabpanel" className="flex min-h-0 flex-1 flex-col [&>[data-split-rest]]:pt-[calc(var(--head-h,0px)+var(--info-head,0px)+1rem)]">
           {children(current)}
         </div>
       )}
@@ -504,7 +504,7 @@ function PanelBody({ staff, width, onResize }: { staff: Staff; width: number; on
       <ResizeHandle width={width} onResize={onResize} />
       <div ref={bodyRef} className="relative flex min-h-0 flex-1 flex-col">
         {/* 머리 판 (12-10 대표 결정 3안, feedback-1210/staff-panel-chat): 막힌 띠 없이 판 하나가 떠 있고, 그 안에 [‹ · 얼굴 · 이름 · "직무 · 상태" · ＋ ⋯ ✕] · 탭 · 상태 줄.
-            상태 줄이 없으면 판이 줄어든다. 대화 탭은 판 밑으로 대화가 흐려지며 지나가고, 결재·정보 탭은 판 아래(--head-h)에서 시작한다.
+            상태 줄이 없으면 판이 줄어든다. 대화·결재·정보 탭 모두 판 밑으로 내용이 흐려지며 지나간다 (결재·정보는 막대 줄이 판 아래에 붙어 떠 있다, 99절).
             판 위 버튼은 흐림 없는 판 질감(LayerProvider plate). 폰은 ✕ 대신 왼쪽 ‹ 뒤로(투명) */}
         <div
           ref={headRef}
@@ -569,7 +569,8 @@ function PanelBody({ staff, width, onResize }: { staff: Staff; width: number; on
         </div>
         {isChat && <div aria-hidden className="room-fade-t" />}
 
-        <div className={cn('flex min-h-0 flex-1 flex-col', !isChat && 'pt-(--head-h)')}>
+        {/* 결재·정보 탭도 판 밑으로 내용이 지나간다 — 위 흐림은 각 탭 막대 줄(.float-bar)이 판 위부터 함께 그린다 (99절) */}
+        <div className="flex min-h-0 flex-1 flex-col">
           {tab === 'approvals' ? (
             <ApprovalTab staff={staff} onSeeResult={() => setTab('work')} />
           ) : tab === 'info' ? (
