@@ -17,6 +17,7 @@
   .key { background: #eaf3ff; border-radius: 12px; padding: 14px 16px; margin-top: 14px; }
   .tag { display: inline-flex; align-items: center; justify-content: center; min-width: 38px; height: 34px; padding: 0 10px; border-radius: 10px; color: #fff; font-weight: 800; font-size: 18px; }
   .A { background: #34c759; } .B { background: #ff9500; } .C { background: #af52de; } .D { background: #ff2d55; } .E { background: #8e8e93; } .R { background: #0a84ff; }
+  .CD { background: linear-gradient(90deg,#af52de,#ff2d55); }
   .dir { margin-top: 28px; }
   .dir img, .rec img { display: block; width: 100%; height: auto; border-radius: 12px; border: 1px solid #e5e5ea; margin: 14px 0 16px; }
   .def { font-size: 18px; font-weight: 600; margin: 8px 0 0; }
@@ -157,6 +158,35 @@
       <li><b>대안:</b> 처음 쓰는 사람의 거부감이 가장 큰 문제라면 정 붙이기(D) 중심도 됩니다. 다만 정보를 새로 모아야 해서 더 오래 걸립니다. 줄이기(E)는 앱의 얼굴을 잃어 권하지 않습니다.</li>
     </ul>
     <p class="note" style="margin:12px 0 0">개발 전에 확인할 것: 오늘 성과와 "결과 도착" 신호를 지도에서 가져올 수 있는지, 직원 기분·특기 정보가 있는지.</p>
+  </section>
+
+  <h2>C+D 섞은 안 <span class="note" style="font-size:16px;font-weight:600">(대표 미확인)</span></h2>
+  <section class="card rec">
+    <h3><span class="tag CD">C+D</span>키우기 + 직원과 친해지기</h3>
+    <p class="def">일을 끝내면 사무실이 크고, 칭찬하면 직원과 친해져요.</p>
+    <p class="note" style="margin:16px 0 -6px;font-weight:600">① 들어오면</p>
+    <img src="dir-CD-1-enter.png" alt="들어온 장면: 왼쪽 위 성과판에 오늘 끝낸 일과 코인, 문 옆 직원이 손을 흔들며 인사, 직원 머리 위 별과 옆의 커피잔">
+    <p class="note" style="margin:16px 0 -6px;font-weight:600">② 직원을 누르면</p>
+    <img src="dir-CD-2-card.png" alt="직원을 누른 장면: 특기, 오늘 끝낸 일, 함께한 날, 친해짐 단계와 칭찬하기 버튼이 있는 직원 카드">
+    <p class="note" style="margin:16px 0 -6px;font-weight:600">③ 칭찬한 뒤</p>
+    <img src="dir-CD-3-praise.png" alt="칭찬한 뒤 장면: 직원 옆에 하트 +1, 친해짐 3단계로 올라 자리 꾸밈이 열렸다는 알림, 막힌 직원의 도와주실래요 말풍선">
+    <div class="first10"><b>처음 10초</b>사무실을 열면 왼쪽 위 성과판에 오늘 끝낸 일과 코인이 보입니다. 문 옆 직원이 손을 흔들며 "안녕하세요, 대표님!" 하고 인사합니다. 막 일을 끝낸 직원 머리 위엔 별, 쉬는 직원 옆엔 커피잔이 있습니다. 직원을 누르면 특기·오늘 끝낸 일·함께한 날·친해짐 단계와 [칭찬하기] 버튼이 있는 카드가 뜹니다.</div>
+    <dl>
+      <dt>둘을 잇는 고리</dt><dd>코인은 일을 끝내야만, 하트는 칭찬해야만 쌓입니다. 두 숫자는 섞지 않습니다. 친해짐 단계가 오르면 그 직원 자리 꾸밈(명패·화분)이 열립니다.</dd>
+      <dt>막힌 직원</dt><dd>"도와주실래요?" 말풍선을 누르면 그 직원 대화로 갑니다.</dd>
+    </dl>
+    <h3 style="margin-top:20px;font-size:19px">기존 추천안과 비교</h3>
+    <table style="margin-top:10px">
+      <thead><tr><th></th><th>기존 추천안 (키우기 + 일 맡기기 + 직원 한눈 카드)</th><th>C+D 섞은 안</th></tr></thead>
+      <tbody>
+        <tr><th>가져오는 것</th><td data-k="기존 추천안">키우기(성과판·우편함·다음 확장 안내), 지도에서 일 맡기기, 직원 한눈 카드</td><td data-k="C+D 섞은 안">키우기(성과판·우편함·다음 확장 안내), 인사 말풍선, 별·커피잔, 직원 카드(특기·친해짐 단계·칭찬하기), 막힌 직원 도와주기</td></tr>
+        <tr><th>빼는 것</th><td data-k="기존 추천안">지도에서 바로 승인, 기분이 일에 영향 주는 규칙, 방 직접 짓기(2차로)</td><td data-k="C+D 섞은 안">지도에서 바로 승인(내용을 덜 읽고 누를 수 있음), 기분이 일 결과에 영향 주는 규칙(오해 위험)</td></tr>
+        <tr><th>만드는 크기</th><td data-k="기존 추천안">작음~중간 (있는 정보를 지도에 올림)</td><td data-k="C+D 섞은 안">중간~큼: 직원 기분·칭찬·특기 데이터가 지금 앱에 없어 새로 만들어야 함</td></tr>
+        <tr><th>위험</th><td data-k="기존 추천안">코인이 진짜 돈인지 헷갈림, 일 맡기는 입구가 하나 더 생김</td><td data-k="C+D 섞은 안">칭찬해도 일 결과는 안 바뀐다는 걸 알려야 함, 직원이 많으면 돌볼 게 부담</td></tr>
+        <tr><th>처음 쓰는 사람 느낌</th><td data-k="기존 추천안">할 일이 바로 보임</td><td data-k="C+D 섞은 안">직원이 사람처럼 반겨 거부감이 줄어듦</td></tr>
+      </tbody>
+    </table>
+    <p class="note" style="margin:12px 0 0">돈 단위는 코인, 친해짐은 하트로만 셉니다. 그림은 키우기(C) 그림 위에 덧그린 대략 그림입니다.</p>
   </section>
 </main>
 </body>
