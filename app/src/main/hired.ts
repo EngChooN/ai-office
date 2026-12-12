@@ -91,8 +91,8 @@ export interface HiredHooks {
   failed(staffId: string, error: string, pending?: number): void
   /** 사무실 MCP 도구(팀 조회·위임·보드). 직원마다 같은 서버를 붙이고 권한은 도구 안에서 판단한다 */
   officeTools(staffId: string): RuntimeMcpServer
-  /** 공용 브라우저 로그인을 다른 직원이 쓰고 있어 이 직원에게는 브라우저를 못 붙였는가 */
-  browserBlocked?(staffId: string): boolean
+  /** 공용 브라우저 로그인을 다른 직원이 쓰고 있어 이 직원에게는 브라우저를 못 붙였으면 쓰는 직원 이름 (아니면 null) */
+  browserBlockedBy?(staffId: string): string | null
   /** 한가해졌을 때 공용 브라우저 락을 쥐었거나 막혀 있던 직원이면 놓고 true — 세션을 닫아 크롬을 끝내고 다음 지시 때 다시 연다 */
   releaseBrowser?(staffId: string): boolean
   /** 직원이 쓰고 있는 답 글 (글자가 나오는 대로, 몰아서). 빈 글 = 다 썼거나 멈춤 */
@@ -441,6 +441,11 @@ class Worker {
     return this.rt.isOpen
   }
 
+  /** 지시를 받아 일하는 중 (세션이 열려 있어도 결과를 낸 뒤면 쉬는 중) */
+  get isWorking() {
+    return this.isRunning
+  }
+
   stop() {
     this.clearFirstResponseTimer()
     for (const resolve of this.pending.values()) resolve({ behavior: 'deny', message: t('staff.deny.fired'), interrupt: true })
@@ -464,7 +469,8 @@ class Worker {
     const refDocs = this.hooks.refDocs(s.id)
     const refDocPaths = new Set(refDocs.paths)
     const mcpServers = this.hooks.equippedMcp(s.id)
-    const browserGuide = mcpServers[BROWSER_EQUIPMENT] ? t('staff.browser.guide', { dir: browserOutputDir(s.id) }) : this.hooks.browserBlocked?.(s.id) ? t('staff.browser.sharedBusy') : ''
+    const blockedBy = this.hooks.browserBlockedBy?.(s.id) ?? null
+    const browserGuide = mcpServers[BROWSER_EQUIPMENT] ? t('staff.browser.guide', { dir: browserOutputDir(s.id) }) : blockedBy !== null ? t('staff.browser.sharedBusy', { name: blockedBy }) : ''
     // 맥 권한이 빠진 채 누르면 클릭이 무시되고 시스템 설정만 열리니, 시작할 때 빠진 권한을 미리 알려 준다
     const computerNotice = mcpServers[COMPUTER_EQUIPMENT] ? computerPermissionNotice() : null
     const computerGuide = mcpServers[COMPUTER_EQUIPMENT] ? [t('staff.computer.guide'), computerNotice && t('staff.computer.noPermission', { notice: computerNotice })].filter(Boolean).join('\n') : ''
@@ -794,6 +800,10 @@ export class HiredStaffManager {
 
   isSessionOpen(staffId: string) {
     return this.workers.get(staffId)?.isSessionOpen ?? false
+  }
+
+  isWorking(staffId: string) {
+    return this.workers.get(staffId)?.isWorking ?? false
   }
 
   instruct(staffId: string, text: string, attachments: Attachment[] = [], fresh = false) {

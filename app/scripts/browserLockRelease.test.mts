@@ -38,7 +38,10 @@ class FakeClaude extends ClaudeRuntime {
   override get isOpen() {
     return this.open
   }
-  override start() {
+  /** 마지막으로 세션을 열 때 받은 지침 (브라우저 안내 확인용) */
+  prompt = ''
+  override start(o: Parameters<ClaudeRuntime['start']>[0]) {
+    this.prompt = o.systemPromptAppend ?? ''
     this.open = true
     this.drain()
   }
@@ -153,7 +156,7 @@ test('다른 직원이 막혀 기다리면 락을 쥔 직원의 턴이 끝날 �
   assert.equal(priv().browserLock.claim(b), true)
 })
 
-test('락을 쥔 직원이 쉬는 중에 다른 직원이 막히면 쥔 직원의 세션을 바로 닫아, 다음 지시 때 막힌 직원이 받는다', async () => {
+test('락을 쥔 직원이 쉬는 중이면 다른 직원이 지시받을 때 쥔 직원의 세션을 닫고 바로 넘겨받는다 (#22)', async () => {
   office.updateSettings({ sharedBrowserLogin: true })
   const team = office.createTeam('프론트', '#888')
   const a = hire('가직원', team.id)
@@ -164,15 +167,61 @@ test('락을 쥔 직원이 쉬는 중에 다른 직원이 막히면 쥔 직원�
   assert.equal(priv().browserLock.claim(a), true)
   rt(a).result('끝')
   await settle()
-  assert.equal(priv().browserLock.holder(), a, '쉬는 동안에도 락은 쥐고 있다')
+  assert.equal(priv().browserLock.holder(), a, '쉬는 동안에도 락은 쥐고 있다 (창이 매번 닫히지 않게)')
   office.setEquipment(b, { ...staff(b).equipment, mcpServers: [BROWSER_EQUIPMENT] })
   await settle()
   const before = rt(a).closes
   office.instruct(b, '사이트 확인')
   await settle()
-  assert.equal(priv().browserBlocked.has(b), true, '이번 턴은 브라우저 없이 연다')
-  assert.ok(rt(a).closes > before, '쉬던 직원의 세션을 닫았다')
-  assert.equal(priv().browserLock.claim(b), true)
+  assert.equal(priv().browserBlocked.has(b), false, '이번 턴부터 바로 브라우저를 받는다')
+  assert.equal(priv().browserLock.holder(), b)
+  assert.ok(rt(a).closes > before, '쉬던 직원의 세션(크롬)을 닫았다')
+  assert.doesNotMatch(rt(b).prompt, /공용 브라우저 로그인을 쓰는 중/)
+})
+
+test('락을 쥔 직원이 일하는 중이면 막히고, 안내에 그 직원 이름과 푸는 법이 나온다. 그 직원 일이 끝나면 풀린다', async () => {
+  office.updateSettings({ sharedBrowserLogin: true })
+  const team = office.createTeam('프론트', '#888')
+  const a = hire('가직원', team.id)
+  const b = hire('나직원', team.id)
+  await settle()
+  office.instruct(a, '로그인 해 주세요')
+  rt(a).init()
+  assert.equal(priv().browserLock.claim(a), true)
+  office.setEquipment(b, { ...staff(b).equipment, mcpServers: [BROWSER_EQUIPMENT] })
+  await settle()
+  const before = rt(a).closes
+  office.instruct(b, '사이트 확인')
+  await settle()
+  assert.equal(priv().browserBlocked.has(b), true)
+  assert.equal(priv().browserLock.holder(), a)
+  assert.equal(rt(a).closes, before, '일하는 직원의 세션은 끊지 않는다')
+  assert.match(rt(b).prompt, /가직원 직원이 일하면서 공용 브라우저 로그인을 쓰는 중/)
+  assert.match(rt(b).prompt, /일이 끝나면 저절로 풀리니/)
+  assert.match(rt(b).prompt, /고장 도우미에서 풀 수 있어요/)
+  rt(a).result('끝')
+  await settle()
+  assert.equal(priv().browserLock.holder(), null, '기다리는 직원이 있으니 끝나면 놓는다')
+  assert.ok(rt(a).closes > before)
+})
+
+test('고장 도우미: 세션을 열어 둔 채 쉬는 직원의 락도 풀고 세션을 닫는다. 일하는 중이면 풀지 않는다', async () => {
+  office.updateSettings({ sharedBrowserLogin: true })
+  const team = office.createTeam('프론트', '#888')
+  const a = hire('가직원', team.id)
+  await settle()
+  office.instruct(a, '로그인 해 주세요')
+  rt(a).init()
+  assert.equal(priv().browserLock.claim(a), true)
+  assert.equal(office.faultReleaseBrowserLock(a), false, '일하는 중에는 풀지 않는다')
+  assert.equal(priv().browserLock.holder(), a)
+  rt(a).result('끝')
+  await settle()
+  assert.equal(rt(a).isOpen, true, '쉬는 중에도 세션은 열려 있다')
+  const before = rt(a).closes
+  assert.equal(office.faultReleaseBrowserLock(a), true)
+  assert.equal(priv().browserLock.holder(), null)
+  assert.ok(rt(a).closes > before)
 })
 
 test('락이 없는 직원의 턴이 끝나도 세션을 닫지 않는다', async () => {

@@ -663,7 +663,8 @@ if (params.get('rail') === '1') {
 // ?media=1: 사진 크게 보기·방 사진·결과물 모음 확인용 (12-06 4·5단계). 미리보기는 첨부 주소 앞부분이 비어 있어(vite.mobile.config preview) id에 그림 data 주소를 넣는다
 const demoPhoto = (label: string, w: number, h: number, from: string, to: string) =>
   `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${from}"/><stop offset="1" stop-color="${to}"/></linearGradient></defs><rect width="${w}" height="${h}" fill="url(#g)"/><rect x="${w * 0.08}" y="${h * 0.1}" width="${w * 0.84}" height="${h * 0.12}" rx="${h * 0.03}" fill="#fff" opacity=".75"/><rect x="${w * 0.08}" y="${h * 0.3}" width="${w * 0.5}" height="${h * 0.5}" rx="${h * 0.03}" fill="#fff" opacity=".5"/><text x="${w / 2}" y="${h * 0.92}" font-family="sans-serif" font-size="${Math.round(h * 0.06)}" fill="#1c1e25" text-anchor="middle">${label} · ${w}×${h}</text></svg>`)}`
-if (params.get('media') === '1') {
+// &media=12: 사진을 12장으로 (방 사진 넘겨 보기 3/12 확인용, #24)
+if (params.get('media') === '1' || params.get('media') === '12') {
   const photo = (n: number, w: number, h: number, a: string, b: string) => ({ id: demoPhoto(`화면 ${n}`, w, h, a, b), name: `화면-${n}.png`, path: '', mime: 'image/png', size: 120_000 })
   chat.push(
     { id: 201, ts: now - 90 * min, from: 's6', text: '폰 배치 시안 캡처 두 장이에요.', attachments: [photo(1, 780, 1688, '#9ec5ff', '#f4c7d9'), photo(2, 780, 1688, '#b9e4c9', '#f5e6a8')] },
@@ -671,6 +672,12 @@ if (params.get('media') === '1') {
     { id: 203, ts: now - 5 * min, from: 's1', text: 'PC 1400 화면도 찍었어요.', attachments: [photo(3, 2800, 1800, '#c9d6ff', '#e2e2e2'), photo(4, 2800, 1800, '#ffd8b5', '#d6c9ff')] },
     { id: 204, ts: now - 3 * min, from: 's1', text: '정리 문서입니다.', attachments: [{ id: 'art-b', name: 'notes.md', path: '', mime: 'text/markdown', size: 900, artifact: { id: 'art-b', title: '화면 정리 문서', kind: 'md', version: 1, name: 'notes.md', size: 900 } }] },
   )
+  if (params.get('media') === '12') {
+    const tints = [['#ffe0e9', '#c9e7ff'], ['#e3ffd6', '#ffe9c2'], ['#e6dcff', '#d0f4f0'], ['#fff3c4', '#ffd1dc']]
+    chat.push(
+      ...tints.map(([a, b], i) => ({ id: 205 + i, ts: now - (2 - i * 0.4) * min, from: i % 2 ? 's1' : 's6', text: `${i + 1}차 확인 화면이에요.`, attachments: [photo(5 + i * 2, 1400, 900, a, b), photo(6 + i * 2, 780, 1688, b, a)] })),
+    )
+  }
 }
 
 // ?quick=answered|writing|permit: 빠른 대화 하나(q1, 스크롤될 만큼 긴 대화) — 떠 있는 입력줄·상태 줄·폰 승인 줄 확인용 (12-06). 여는 법: &view=chat&room=quick:q1

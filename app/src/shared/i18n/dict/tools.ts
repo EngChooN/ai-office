@@ -131,11 +131,12 @@ export default {
     zh: '这台电脑没有安装 Node.js（免费程序），无法使用。请在 nodejs.org 点击“LTS”按钮安装后重新打开。',
   },
   'staff.browser.sharedBusy': {
-    ko: '지금은 다른 직원이 공용 브라우저 로그인을 쓰는 중이라 브라우저를 쓸 수 없습니다. 브라우저가 필요하면 대표에게 "다른 직원이 공용 로그인을 쓰는 중이라 지금은 브라우저를 못 써요"라고 알리세요. 그 직원의 일이 끝나면 풀리니 "잠시 뒤 다시 지시하면 쓸 수 있어요"라고 함께 알리세요.',
-    en: 'Another staff member is using the shared browser login right now, so you cannot use the browser. If you need it, tell the owner: "Another staff member is using the shared login, so I cannot use the browser right now." Also add that it frees up when that staff member finishes: "Give me the instruction again in a little while and I can use it."',
-    ja: '今は別のスタッフが共有ブラウザログインを使用中のため、ブラウザは使えません。必要な場合は代表に「別のスタッフが共有ログインを使用中のため、今はブラウザを使えません」と伝えてください。その作業が終われば使えるようになるので、「しばらくしてからもう一度指示すれば使えます」も添えてください。',
-    zh: '目前其他员工正在使用共用浏览器登录，因此无法使用浏览器。如需使用，请告诉代表：“其他员工正在使用共用登录，现在无法使用浏览器。”并补充：对方工作结束后即可使用，“请稍后再次下达指示即可使用”。',
+    ko: '지금은 {name} 직원이 일하면서 공용 브라우저 로그인을 쓰는 중이라 브라우저를 쓸 수 없습니다. 브라우저가 필요하면 대표에게 "{name} 직원이 공용 브라우저 로그인을 쓰는 중이라 지금은 브라우저를 못 써요. {name} 직원의 일이 끝나면 저절로 풀리니 그때 다시 지시해 주세요. 급하면 {name} 직원의 일을 멈추면 바로 풀리고, {name} 직원 일이 끝났는데도 안 풀리면 고장 도우미에서 풀 수 있어요"라고 알리세요.',
+    en: '{name} is working with the shared browser login right now, so you cannot use the browser. If you need it, tell the owner: "{name} is using the shared browser login, so I cannot use the browser right now. It frees up on its own when {name} finishes, so give me the instruction again then. If it is urgent, stopping {name}\'s work frees it right away, and if it stays locked after {name} is done, you can release it from the troubleshooter."',
+    ja: '今は{name}が仕事中で共有ブラウザログインを使っているため、ブラウザは使えません。必要な場合は代表に「{name}が共有ブラウザログインを使用中のため、今はブラウザを使えません。{name}の仕事が終われば自動で解除されるので、そのときにもう一度指示してください。急ぎなら{name}の仕事を止めればすぐ解除され、{name}の仕事が終わっても解除されない場合は故障ヘルパーから解除できます」と伝えてください。',
+    zh: '目前{name}正在工作并使用共用浏览器登录，因此无法使用浏览器。如需使用，请告诉代表：“{name}正在使用共用浏览器登录，现在无法使用浏览器。{name}的工作结束后会自动释放，届时请再次下达指示。如果着急，停止{name}的工作即可立即释放；如果{name}的工作结束后仍未释放，可以在故障助手中释放。”',
   },
+  'staff.browser.someone': { ko: '다른', en: 'Another staff member', ja: '別のスタッフ', zh: '其他员工' },
   'equip.browser.sepWhy': {
     ko: '직원 브라우저는 내 크롬과 따로 써요. 직원이 내 로그인·비밀번호를 마음대로 쓰지 못하게 하려는 보안 때문이에요.',
     en: 'The staff browser is kept separate from your own Chrome, so staff cannot freely use your logins and passwords. It is a security choice.',
