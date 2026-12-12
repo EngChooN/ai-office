@@ -47,6 +47,12 @@ const RE_NET = /ECONNREFUSED|ECONNRESET|ETIMEDOUT|ENOTFOUND|EAI_AGAIN|ENETUNREAC
 const RE_BROWSER = /공용 브라우저|browser is already in use|already in use by|use(?:d)? by another|profile is already|SingletonLock|browser lock/i
 const RE_SERVICE = /\b(?:401|403)\b|unauthori[sz]ed|forbidden|expired|permission|insufficient scope|invalid_grant|\b5\d\d\b/i
 
+/** 사용 한도 안내 글("try again at 8:40 PM" · "resets 4:40am")에서 다시 쓸 수 있는 시각 문구만 뽑는다. 시간대는 바꾸지 않고 원문 그대로 */
+export function retryTimeOf(text: string): string {
+  const m = /(?:try again at|resets?(?: at)?)\s+([^.\n·(]{3,40}?)\s*(?:\(|\.|\n|$)/i.exec(text)
+  return m ? m[1].trim() : ''
+}
+
 function make(kind: FaultKind, params: Record<string, string>): FaultResult {
   return { kind, code: KIND_INFO[kind].code, actions: [...KIND_INFO[kind].actions], params }
 }
@@ -63,7 +69,10 @@ export function classifyFault(input: FaultInput): FaultResult {
   if (input.spawnError && /ENOENT|EACCES|EPERM|not found|찾지 못/i.test(input.spawnError)) return make('F', params)
   if (input.serviceId && RE_SERVICE.test(text)) return make('I', params)
   if (RE_AUTH.test(text)) return make('A', params)
-  if (RE_LIMIT.test(text)) return make('B', params)
+  if (RE_LIMIT.test(text)) {
+    const at = retryTimeOf(text)
+    return make('B', at ? { ...params, retryAt: at } : params)
+  }
   if (RE_NET.test(text)) return make('C', params)
   if (RE_BROWSER.test(text)) return make('G', params)
   const code = input.exitCode

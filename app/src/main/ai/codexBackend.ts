@@ -1,3 +1,4 @@
+import { codexExitError } from '../../shared/codexExit.ts'
 import fs from 'node:fs'
 import { spawn, type ChildProcessByStdio } from 'node:child_process'
 import type { Readable, Writable } from 'node:stream'
@@ -106,7 +107,10 @@ export function runCodexOneShot(o: OneShotOpts): Promise<void> {
     }
     child.stdin.on('error', () => {})
     child.on('error', (e) => end(Object.assign(e, { fault: faultInfoOf({ spawnError: e.message, stderrTail: ring.tail() }) })))
-    child.on('exit', (code, signal) => end(Object.assign(new Error(`Codex가 종료됐습니다 (${code ?? '신호'})`), { fault: faultInfoOf({ exitCode: code, signal, stderrTail: ring.tail() }) })))
+    child.on('exit', (code, signal) => {
+      const ex = codexExitError({ exitCode: code, signal, stderrTail: ring.tail() })
+      end(Object.assign(new Error(ex.message), { fault: ex.fault }))
+    })
     let buf = ''
     child.stdout.on('data', (chunk: Buffer) => {
       buf += chunk.toString('utf8')

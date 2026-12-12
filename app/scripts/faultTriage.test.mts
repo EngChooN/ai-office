@@ -64,3 +64,36 @@ test('분류별 화면 문구가 4개 언어로 있다', () => {
     for (const l of ['ko', 'en', 'ja', 'zh'] as const) assert.ok(e[l], `${k}.${f}.${l}`)
   }
 })
+
+// ── 이슈 #23·#24: Codex 종료 문구 ──
+import { codexExitText } from '../src/shared/codexExit.ts'
+import { retryTimeOf } from '../src/shared/faultTriage.ts'
+
+test('Codex 종료: 사용량 한도는 다시 쓸 시각과 함께 쉬운 말로', () => {
+  const tail = "ERROR: You've hit your usage limit. Upgrade to Pro or try again at 8:40 PM."
+  assert.equal(retryTimeOf(tail), '8:40 PM')
+  assert.equal(classifyFault({ exitCode: 1, stderrTail: tail }).params.retryAt, '8:40 PM')
+  const ko = codexExitText({ exitCode: 1, stderrTail: tail }, 'ko')
+  assert.match(ko, /사용량 한도/)
+  assert.match(ko, /8:40 PM/)
+  assert.doesNotMatch(ko, /종료됐습니다/)
+  assert.match(codexExitText({ exitCode: 1, stderrTail: tail }, 'en'), /8:40 PM/)
+  assert.match(codexExitText({ exitCode: 1, stderrTail: 'usage limit reached' }, 'ko'), /한도가 풀릴 때까지/)
+})
+
+test('Codex 종료: 로그인·윈도우 강제 종료·신호·알 수 없음', () => {
+  assert.match(codexExitText({ exitCode: 1, stderrTail: 'Not logged in' }, 'ko'), /로그인/)
+  const win = codexExitText({ exitCode: 1073807364 }, 'ko')
+  assert.match(win, /윈도우/)
+  assert.match(win, /1073807364/)
+  assert.match(codexExitText({ exitCode: 1073807364 }, 'en'), /Windows/)
+  assert.doesNotMatch(codexExitText({ exitCode: null, signal: 'SIGTERM' }, 'ko'), /윈도우/)
+  assert.match(codexExitText({ exitCode: 1, stderrTail: 'error: unexpected argument --foo' }, 'ko'), /마지막 기록: error: unexpected argument --foo/)
+  assert.match(codexExitText({ exitCode: 1 }, 'ko'), /자세히 보기/)
+  assert.match(codexExitText({ exitCode: 1, quickRepeat: 3 }, 'ko'), /계속 꺼져요/)
+})
+
+test('Codex 종료 문구는 4개 언어 모두 있다', () => {
+  for (const lang of ['ko', 'en', 'ja', 'zh'] as const) for (const inp of [{ exitCode: 1 }, { exitCode: 1073807364 }, { exitCode: 1, stderrTail: 'usage limit try again at 8:40 PM' }])
+    assert.doesNotMatch(codexExitText(inp, lang), /fault\.exit\./)
+})

@@ -1,3 +1,4 @@
+import { codexExitError } from '../../shared/codexExit.ts'
 import path from 'node:path'
 import { withLanguageTail, withLanguageTurn } from './languageRule.ts'
 import fs from 'node:fs'
@@ -218,7 +219,8 @@ export class CodexRuntime implements AgentRuntime {
       child.on('exit', (code, signal) => {
         // 시작 후 5초 안에 끝나는 일이 이어지면 '시작하자마자 죽음'으로 본다
         this.quickExits = Date.now() - startedAt < 5000 ? this.quickExits + 1 : 0
-        this.failed(gen, new Error(`Codex가 종료됐습니다 (${code ?? '신호'})`), faultInfoOf({ exitCode: code, signal, stderrTail: ring.tail(), quickRepeat: this.quickExits }))
+        const ex = codexExitError({ exitCode: code, signal, stderrTail: ring.tail(), quickRepeat: this.quickExits })
+        this.failed(gen, new Error(ex.message), ex.fault)
       })
     } catch (e) {
       this.failed(gen, e, faultInfoOf({ spawnError: e instanceof Error ? e.message : String(e) }))

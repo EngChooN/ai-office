@@ -55,7 +55,7 @@ export function FaultCard({ staff, variant, className }: { staff: Staff; variant
 
   const holder = lockHolderOf(steps, allStaff)
   const provider = t(staff.provider === 'codex' ? 'faultUi.provider.codex' : 'faultUi.provider.claude')
-  const time = resumeAt ? clockLabel(resumeAt) : t('faultUi.soon')
+  const time = resumeAt ? clockLabel(resumeAt) : fault.params.retryAt || t('faultUi.soon')
   const vars = { provider, time, name: holder?.name ?? '…', service: fault.params.serviceId ? tx(`service.${fault.params.serviceId}.name`, fault.params.serviceId) : '' }
   const title = tx(`fault.${fault.kind}.title`, fault.kind)
   const body = tx(fault.kind === 'G' && holder?.isIdle ? 'fault.G.bodyIdle' : `fault.${fault.kind}.body`, '', vars)

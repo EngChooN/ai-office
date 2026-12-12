@@ -3,6 +3,7 @@
 // 앱(dist-mobile)에는 들어가지 않는다 — mobile-preview.html만 이 파일을 쓴다
 // 주소 쿼리: view=board · select=s4 · hire=1 · more=1 · banner=reconnecting|closed · work=1 · pc=old(hello·칸 배치를 모르는 예전 PC) · decor=1(꾸미기 서랍에 가구, 놓기·옮기기·넣기 응답) · xp=28000(회사 경험치 — 개편 안내 확인용) · ws=1(상태 보드: 대표 응답 대기·재검토 필요 카드) · kinds=1(개발팀 방 끝에 답·중간 보고·완료 보고, room=t1과 함께) · rail=1(접은 방 목록 띠: 방마다 안 읽은 글·결재 기다림) · runs=1(연속 메시지 묶기: 개발팀 방 room=t1·직원 기록) · island=work|idle|ask|risky|question|question-many|done|error|usage80|usage95|many(다이나믹 아일랜드 시안 상황, isl=open이면 펼친 카드) · rh=1(이 방의 업무 기록·추가/수정 요청 예시, 랩 방이 열림 · card=rh1이면 카드 상세) · pcws=blue|teal|orange(다른 PC 창 아일랜드 표시, pcstate=ready|reconnecting|offline·pcname=이름·pcself=1이면 그 PC를 목록에만 둔 이 PC 창) · errs=1(오류 원문이 쉬운 문장 + [자세히]로 접히는지 — 실패 카드·지식·자동 승인·완전 자율·사람 바꾸기 등, 아래 isErrs 설명)
 
+import { codexExitText } from '../../../shared/codexExit.ts'
 import { APP_VERSION } from '@/lib/changelog'
 import { companyFromXp, DEFAULT_EQUIPMENT, DEFAULT_SETTINGS, type ChatMessage, type OfficeSnapshot, type Staff, type StaffFault, type WorkState } from '@shared/types'
 import type { GridItem, SeatSetPart } from '@shared/iso/furniture'
@@ -337,7 +338,7 @@ if (FAULT_KIND) {
   const s7 = staff.find((s) => s.id === 's7')!
   const fault: StaffFault = { kind: FAULT_KIND, code: 'preview', actions: FAULT_ACTIONS[FAULT_KIND] ?? [], params: FAULT_KIND === 'D' ? { exitCode: '1073807364' } : FAULT_KIND === 'I' ? { serviceId: 'notion' } : {}, lastLines: 'Error: process exited (code 1073807364)\n    at ChildProcess.<anonymous> (/Users/***/codex.js:213)', at: now - 12 * min, count: params.get('repeat') === '1' ? 3 : 1 }
   Object.assign(s7, { status: 'error', activity: '', fault })
-  snapshot.tasks = snapshot.tasks.map((x) => (x.id === 'k3' ? { ...x, assigneeId: 's7', status: 'todo', failure: { at: now - 12 * min, reason: 'Codex가 종료됐습니다 (1073807364)' } } : x))
+  snapshot.tasks = snapshot.tasks.map((x) => (x.id === 'k3' ? { ...x, assigneeId: 's7', status: 'todo', failure: { at: now - 12 * min, reason: codexExitText({ exitCode: 1073807364 }) } } : x))
 }
 // ?errs=1: 오류 원문이 [자세히]로 접히는지 확인 (쉬운 말 다듬기 12-10) — k3 실패(엔진 원문) · k4 매뉴얼 2단계 실패 · 비서 확인/다듬기 카드 실패 · 깨진 매뉴얼 · 지식 불러오기 실패 · 문서 d3 너무 큼(?doc=1과 함께)
 //   · 완전 자율 끄기 실패(휴대폰은 끄기만 되므로 완전 자율 켜진 채로 시작) · 사람 바꾸기 저장 실패(updateTeam 리더·updateLab 사람)
