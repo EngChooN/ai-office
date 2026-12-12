@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>사무실 페이지는 무엇을 위해 있어야 하나 — 방향 5개</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #f2f2f7; color: #1c1c1e; font: 16px/1.6 -apple-system, "Apple SD Gothic Neo", "Pretendard", sans-serif; overflow-wrap: anywhere; }
+  main { max-width: 1120px; margin: 0 auto; padding: 32px 20px 64px; }
+  h1 { font-size: 30px; line-height: 1.3; margin: 0 0 6px; }
+  h2 { font-size: 24px; margin: 48px 0 14px; }
+  h3 { font-size: 22px; margin: 0; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .meta { color: #6e6e73; font-size: 14px; margin: 0 0 24px; }
+  .card { background: #fff; border-radius: 18px; padding: 22px 24px; box-shadow: 0 1px 3px rgba(0,0,0,.06); }
+  .q { font-size: 22px; font-weight: 700; margin: 0 0 10px; }
+  .key { background: #eaf3ff; border-radius: 12px; padding: 14px 16px; margin-top: 14px; }
+  .tag { display: inline-flex; align-items: center; justify-content: center; min-width: 38px; height: 34px; padding: 0 10px; border-radius: 10px; color: #fff; font-weight: 800; font-size: 18px; }
+  .A { background: #34c759; } .B { background: #ff9500; } .C { background: #af52de; } .D { background: #ff2d55; } .E { background: #8e8e93; } .R { background: #0a84ff; }
+  .dir { margin-top: 28px; }
+  .dir img, .rec img { display: block; width: 100%; height: auto; border-radius: 12px; border: 1px solid #e5e5ea; margin: 14px 0 16px; }
+  .def { font-size: 18px; font-weight: 600; margin: 8px 0 0; }
+  .first10 { background: #f2f2f7; border-radius: 12px; padding: 12px 14px; margin: 0 0 14px; }
+  .first10 b { display: block; font-size: 14px; color: #6e6e73; margin-bottom: 2px; }
+  dl { display: grid; grid-template-columns: 9em 1fr; gap: 6px 14px; margin: 0; }
+  dt { color: #6e6e73; font-weight: 600; }
+  dd { margin: 0; }
+  .warn { color: #d70015; font-weight: 600; }
+  table { width: 100%; border-collapse: collapse; background: #fff; border-radius: 18px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,.06); font-size: 15px; }
+  th, td { padding: 11px 12px; border-bottom: 1px solid #e5e5ea; text-align: left; vertical-align: top; }
+  thead th { background: #f9f9fb; font-size: 14px; color: #3a3a3c; }
+  tbody th { white-space: nowrap; }
+  .good { color: #248a3d; font-weight: 600; } .bad { color: #d70015; font-weight: 600; }
+  .rec ul { margin: 8px 0 0; padding-left: 1.2em; }
+  .note { color: #6e6e73; font-size: 14px; }
+  @media (max-width: 720px) {
+    main { padding: 20px 14px 48px; }
+    h1 { font-size: 24px; } h2 { font-size: 21px; } h3 { font-size: 19px; }
+    .card { padding: 18px 16px; }
+    dl { grid-template-columns: 1fr; gap: 0; } dd { margin-bottom: 8px; }
+    table, thead, tbody, tr, th, td { display: block; }
+    table { background: none; box-shadow: none; }
+    thead { display: none; }
+    tbody tr { background: #fff; border-radius: 14px; margin-bottom: 12px; padding: 6px 0; box-shadow: 0 1px 3px rgba(0,0,0,.06); }
+    tbody th { border: 0; font-size: 17px; padding: 8px 14px 4px; }
+    tbody td { border: 0; padding: 3px 14px; display: grid; grid-template-columns: 8.5em 1fr; gap: 8px; }
+    tbody td::before { content: attr(data-k); color: #6e6e73; font-size: 14px; font-weight: 400; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <h1>사무실 페이지는 무엇을 위해 있어야 하나</h1>
+  <p class="meta">방향 후보 5개 · 2026-12-12 · 문서 김기획, 그림 정리드 · 추천은 <b>대표 미확인</b></p>
+
+  <section class="card">
+    <p class="q">질문: 사무실은 무엇을 위해 있어야 할까요?</p>
+    <p style="margin:0">오늘·대화·결재함·업무 보드·직원 목록 페이지가 이미 <b>일을 시키고, 확인하고, 결재하는 일</b>을 거의 다 합니다. 사무실이 그 일을 또 하면 "같은 걸 하는 화면이 하나 더"가 됩니다.</p>
+    <div class="key"><b>핵심 발견:</b> 사무실에서만 할 수 있는 건 <b>직원이 일하는 모습을 눈으로 보는 것</b>과 <b>꾸미기</b>뿐입니다. 그래서 사무실은 또 하나의 관리 화면보다 <b>눈으로 보고 즐기는 곳</b>이어야 이 앱만의 얼굴이 됩니다.</div>
+    <p class="note" style="margin:12px 0 0">그림은 지금 앱 사무실 화면 위에 덧그린 대략 그림입니다(다듬은 시안이 아님). 키우기는 지난번 C안 그림을 그대로 썼습니다. 직원·가구 그림은 앱 그대로입니다.</p>
+  </section>
+
+  <h2>방향 5개</h2>
+
+  <section class="card dir">
+    <h3><span class="tag A">A</span>상황판</h3>
+    <p class="def">회사가 지금 어떻게 돌아가는지 지도에서 한눈에 봐요.</p>
+    <img src="dir-A-dashboard.png" alt="상황판 그림: 직원 머리 위 색 점, 위쪽 숫자 한 줄, 문제 생긴 직원 설명 카드">
+    <div class="first10"><b>처음 10초</b>사무실을 열면 건물 안이 바로 보이고, 직원 머리 위에 색 점이 뜹니다. 초록은 일하는 중, 노랑은 대표 확인을 기다림, 빨강은 문제입니다. 위쪽에 "일하는 중 4 · 확인 필요 1 · 문제 1"이 보입니다. 빨간 직원을 누르면 무슨 문제인지 작은 카드가 뜹니다.</div>
+    <dl>
+      <dt>얻는 것</dt><dd>목록을 읽지 않고도 "지금 괜찮은가"를 3초 만에 압니다. 문제 난 직원이 눈에 띕니다.</dd>
+      <dt>참고 앱</dt><dd>투 포인트 호스피탈(병원 전체를 위에서 보며 막힌 곳 찾기), 공장·공항 관제실 화면</dd>
+      <dt>다른 페이지와 겹침</dt><dd class="bad">높음 — 오늘·직원 목록이 이미 같은 정보를 줍니다.</dd>
+      <dt>만드는 크기</dt><dd>작음~중간 (이미 있는 상태 정보를 지도 위로 올림)</dd>
+      <dt>위험</dt><dd>목록이 더 읽기 쉬워 쓸 이유가 약합니다. 직원이 많아지면 지도가 어지럽습니다.</dd>
+    </dl>
+  </section>
+
+  <section class="card dir">
+    <h3><span class="tag B">B</span>조종실</h3>
+    <p class="def">사무실에서 직원을 눌러 바로 일을 맡기고 결재해요.</p>
+    <img src="dir-B-cockpit.png" alt="조종실 그림: 직원 옆 지시 카드, 일 시작한 직원, 결과 카드와 위험 표시가 붙은 승인 버튼">
+    <div class="first10"><b>처음 10초</b>한 직원 위에 "눌러서 일 맡기기" 표시가 깜빡입니다. 누르면 그 직원 옆에 "무엇을 맡길까요?" 입력칸과 자주 쓰는 지시 3개가 뜹니다. 하나를 고르면 직원이 일하기 시작합니다.</div>
+    <dl>
+      <dt>얻는 것</dt><dd>화면을 옮겨 다니지 않고 사장처럼 손가락으로 지시하는 느낌. 일 맡기기가 쉬워집니다.</dd>
+      <dt>참고 앱</dt><dd>오버쿡드(손이 바쁜 주방), 스타듀밸리(누구에게 무엇을 시킬지 고르기)</dd>
+      <dt>다른 페이지와 겹침</dt><dd class="bad">매우 높음 — 비서·업무 보드·결재함과 같은 기능을 하나 더 만드는 셈입니다.</dd>
+      <dt>만드는 크기</dt><dd>중간</dd>
+      <dt>위험</dt><dd>일을 시키는 입구가 3개가 되어 처음 쓰는 사람이 헷갈립니다. <span class="warn">지도에서 바로 승인하면 내용을 덜 읽고 누를 수 있습니다.</span> 그래서 추천안에서는 이 기능을 뺐습니다.</dd>
+    </dl>
+  </section>
+
+  <section class="card dir">
+    <h3><span class="tag C">C</span>키우기(타이쿤)</h3>
+    <p class="def">일을 끝낼수록 사무실이 커지는 게임 같은 재미.</p>
+    <img src="dir-C-tycoon.png" alt="키우기 그림: 왼쪽 위 성과판, 직원 머리 위 편지, 직원 한눈 카드, 아래 도구 막대">
+    <div class="first10"><b>처음 10초</b>위쪽 성과판에 "오늘 끝낸 일 30 · 코인 +120"이 보입니다. 한 직원 머리 위에 편지가 떠 있어 누르면 결과가 열리고, "다음 단계까지 경험치"가 줄어듭니다. "일을 시키면 사무실이 큰다"는 규칙을 바로 압니다.</div>
+    <dl>
+      <dt>얻는 것</dt><dd>"오늘 이만큼 했다"는 뿌듯함, 또 오고 싶은 이유, 다음 목표(휴게실 열기)가 보입니다.</dd>
+      <dt>참고 앱</dt><dd>게임 개발 스토리(일 끝나면 결과와 보상), 카이로소프트 게임들(숫자가 바로 오름), 투 포인트 호스피탈(방을 늘림)</dd>
+      <dt>다른 페이지와 겹침</dt><dd class="good">낮음 — 성과·성장·꾸미기는 사무실에만 있습니다.</dd>
+      <dt>만드는 크기</dt><dd>작음~중간(1차: 성과판·우편함·안내판). 방 직접 짓기는 큼.</dd>
+      <dt>위험</dt><dd>"코인이 진짜 돈인가?" 헷갈림, "방이 없으면 일이 안 되나?" 오해. 지난 기획서에 문구로 막는 법을 정리해 두었습니다.</dd>
+    </dl>
+  </section>
+
+  <section class="card dir">
+    <h3><span class="tag D">D</span>정 붙이기</h3>
+    <p class="def">직원을 동료처럼 대하고 친해지는 곳.</p>
+    <img src="dir-D-bond.png" alt="정 붙이기 그림: 인사하는 직원, 커피잔과 별 표시, 특기와 칭찬하기 버튼이 있는 직원 카드, 막힌 직원의 도움 요청">
+    <div class="first10"><b>처음 10초</b>직원이 대표를 보고 "안녕하세요!" 인사합니다. 쉬는 직원에겐 커피잔, 막 일을 끝낸 직원에겐 별이 있습니다. 직원을 누르면 이름·특기·"오늘 3건 끝냄" 카드와 [칭찬하기] 버튼이 보입니다.</div>
+    <dl>
+      <dt>얻는 것</dt><dd>AI를 "도구"가 아니라 "동료"로 느낍니다. 처음 쓰는 사람의 거부감이 줄어듭니다.</dd>
+      <dt>참고 앱</dt><dd>동물의 숲(주민과 친해지기), 다마고치(돌보기), 게임 개발 스토리(직원 특기 성장)</dd>
+      <dt>다른 페이지와 겹침</dt><dd>중간 — 직원 목록의 상태·소개와 조금 겹칩니다. 표정·칭찬·추억은 사무실에만 둘 수 있습니다.</dd>
+      <dt>만드는 크기</dt><dd>중간~큼 — 기분·특기 정보를 새로 모아야 할 수 있습니다(확인 필요).</dd>
+      <dt>위험</dt><dd>"기분이 나쁘면 일을 못 하나?" 오해. 칭찬해도 결과가 안 바뀌면 의미 없게 느낄 수 있습니다. 직원이 많으면 돌보기가 부담입니다.</dd>
+    </dl>
+  </section>
+
+  <section class="card dir">
+    <h3><span class="tag E">E</span>줄이기</h3>
+    <p class="def">사무실은 구경·꾸미기만 남기고 다른 페이지에 힘을 실어요.</p>
+    <img src="dir-E-minimal.png" alt="줄이기 그림: 위쪽 띠와 오른쪽 목록을 걷어 낸 화면, 오늘 페이지로 가기 버튼, 꾸미기만 남음">
+    <div class="first10"><b>처음 10초</b>직원들이 조용히 일하는 모습만 보입니다. "오늘 페이지로 가기" 버튼 하나가 있고, 누를 수 있는 건 꾸미기뿐입니다.</div>
+    <dl>
+      <dt>얻는 것</dt><dd>앱이 단순해집니다. 오늘·비서 같은 핵심 화면에 힘을 더 쓸 수 있습니다.</dd>
+      <dt>참고 앱</dt><dd>노션·슬랙(장식 없이 일 중심)</dd>
+      <dt>다른 페이지와 겹침</dt><dd class="good">없음</dd>
+      <dt>만드는 크기</dt><dd>가장 작음</dd>
+      <dt>위험</dt><dd class="bad">이 앱만의 얼굴(직원이 일하는 모습)을 버리게 됩니다. 지금까지 만든 직원·가구 그림과 꾸미기가 아깝고, 소개 사이트·인스타에서 보여 줄 장면이 약해집니다.</dd>
+    </dl>
+  </section>
+
+  <h2>비교표</h2>
+  <table>
+    <thead><tr><th></th><th>처음 쓰는 사람이 바로 이해</th><th>이 앱만의 얼굴</th><th>다른 페이지와 겹침</th><th>만드는 크기</th><th>다시 오고 싶은 이유</th><th>가장 큰 위험</th></tr></thead>
+    <tbody>
+      <tr><th><span class="tag A" style="height:26px;min-width:28px;font-size:14px">A</span> 상황판</th><td data-k="바로 이해">○ 색만 보면 됨</td><td data-k="앱만의 얼굴">△</td><td data-k="겹침" class="bad">높음</td><td data-k="만드는 크기">작음~중간</td><td data-k="다시 올 이유">약함</td><td data-k="가장 큰 위험">목록과 같은 일</td></tr>
+      <tr><th><span class="tag B" style="height:26px;min-width:28px;font-size:14px">B</span> 조종실</th><td data-k="바로 이해">△ 입구가 또 생김</td><td data-k="앱만의 얼굴">△</td><td data-k="겹침" class="bad">매우 높음</td><td data-k="만드는 크기">중간</td><td data-k="다시 올 이유">보통</td><td data-k="가장 큰 위험">입구 3개 혼란·결재 실수</td></tr>
+      <tr><th><span class="tag C" style="height:26px;min-width:28px;font-size:14px">C</span> 키우기</th><td data-k="바로 이해">◎ 숫자·편지가 쉬움</td><td data-k="앱만의 얼굴">◎</td><td data-k="겹침" class="good">낮음</td><td data-k="만드는 크기">작음~중간(1차)</td><td data-k="다시 올 이유" class="good">강함</td><td data-k="가장 큰 위험">코인이 진짜 돈인지 헷갈림</td></tr>
+      <tr><th><span class="tag D" style="height:26px;min-width:28px;font-size:14px">D</span> 정 붙이기</th><td data-k="바로 이해">◎ 사람 같아서 쉬움</td><td data-k="앱만의 얼굴">◎</td><td data-k="겹침">중간</td><td data-k="만드는 크기">중간~큼</td><td data-k="다시 올 이유" class="good">강함</td><td data-k="가장 큰 위험">기분 오해·정보 새로 모아야 함</td></tr>
+      <tr><th><span class="tag E" style="height:26px;min-width:28px;font-size:14px">E</span> 줄이기</th><td data-k="바로 이해">○ 할 게 없음</td><td data-k="앱만의 얼굴" class="bad">✕</td><td data-k="겹침" class="good">없음</td><td data-k="만드는 크기">가장 작음</td><td data-k="다시 올 이유" class="bad">없음</td><td data-k="가장 큰 위험">앱의 얼굴을 잃음</td></tr>
+    </tbody>
+  </table>
+  <p class="note">◎ 아주 좋음 · ○ 좋음 · △ 보통 · ✕ 나쁨</p>
+
+  <h2>추천 1개 <span class="note" style="font-size:16px;font-weight:600">(대표 미확인)</span></h2>
+  <section class="card rec">
+    <h3><span class="tag R">추천</span>키우기 중심 + 지도에서 일 맡기기 + 직원 한눈 카드</h3>
+    <img src="dir-mix.png" alt="추천 섞은 안 그림: 왼쪽 키우기 기본 화면, 오른쪽 일 맡기기를 눌러 맡길 수 있는 직원이 빛나는 화면">
+    <ul>
+      <li>다른 페이지와 겹치지 않는 건 "눈으로 보는 재미"뿐이라, 겹침이 낮은 키우기가 사무실이 있을 이유를 만듭니다.</li>
+      <li>일 맡기기·직원 카드는 있는 정보를 지도에 올리는 작은 일이고, 처음 10초에 "눌러 볼 것"을 줍니다.</li>
+      <li>이미 만든 기획서와 C안 그림을 그대로 이어 쓸 수 있습니다.</li>
+      <li><b>빼는 것:</b> 지도에서 바로 승인(내용을 덜 읽고 누를 수 있음), 기분이 일에 영향 주는 규칙, 방 직접 짓기(2차로).</li>
+      <li><b>대안:</b> 처음 쓰는 사람의 거부감이 가장 큰 문제라면 정 붙이기(D) 중심도 됩니다. 다만 정보를 새로 모아야 해서 더 오래 걸립니다. 줄이기(E)는 앱의 얼굴을 잃어 권하지 않습니다.</li>
+    </ul>
+    <p class="note" style="margin:12px 0 0">개발 전에 확인할 것: 오늘 성과와 "결과 도착" 신호를 지도에서 가져올 수 있는지, 직원 기분·특기 정보가 있는지.</p>
+  </section>
+</main>
+</body>
+</html>
