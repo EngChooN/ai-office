@@ -39,7 +39,7 @@ export function useRoomMedia(room: string | undefined, onGoto: (messageId: numbe
         else if (isImageAttachment(a)) items.push({ attachment: a, meta, messageId: m.id })
       }
     }
-    return { photos: { items, place, onGoto: (item) => item.messageId != null && onGoto(item.messageId), listId: `room:${key}` }, results: results.reverse() }
+    return { photos: { items, place, onGoto: (item) => item.messageId != null && onGoto(item.messageId) }, results: results.reverse() }
   }, [chat, staff, room, place, onGoto])
 }
 

@@ -1,4 +1,4 @@
-import { memo, useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { memo, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { BookOpenIcon, CalendarClockIcon, ChevronDownIcon, ChevronLeftIcon, FlaskConicalIcon, HourglassIcon, ImagesIcon, MegaphoneIcon, MessageCircleQuestionIcon, PaperclipIcon, PlusIcon, RotateCcwIcon, SearchIcon, SendIcon, ShieldCheckIcon, UsersIcon, XIcon } from 'lucide-react'
 import { useShallow } from 'zustand/react/shallow'
 import { Button } from '@/components/ui/button'
@@ -48,7 +48,7 @@ import { ChatRoomList } from './ChatRoomList'
 import { ChatRoomRail } from './ChatRoomRail'
 import { ChatRoomAside, RoomSummaryLine } from './ChatRoomAside'
 import { RoomMediaPanel, useRoomMedia } from './RoomMedia'
-import { syncImageViewer, ViewerListContext } from '@/components/image-viewer'
+import { ViewerListContext } from '@/components/image-viewer'
 import { FootSpacer, useFloatingFoot } from '@/components/floating-foot'
 import { RoomSettingsMenu } from './GroupRoomAbout'
 import { PopMenuItem } from '@/components/pop-menu'
@@ -526,14 +526,6 @@ export function MessageList({
     scroll.onScroll()
     olderLoad.maybeLoadOlder()
   }
-  // 사진 크게 보기: 방 사진 목록에 '이전 대화 더 불러오기'를 달아, 첫 사진까지 넘기면 스크롤 없이 앞 사진이 이어 붙는다 (#24)
-  const roomPhotos = useContext(ViewerListContext)
-  const loadOlderPhotos = olderLoad.loadOlder
-  const hasOlder = older.count > 0
-  const viewerList = useMemo(() => (roomPhotos ? { ...roomPhotos, hasOlder, loadOlder: () => void loadOlderPhotos() } : null), [roomPhotos, hasOlder, loadOlderPhotos])
-  useEffect(() => {
-    if (viewerList) syncImageViewer(viewerList)
-  }, [viewerList])
 
   const isEmpty = lines.length === 0 && roomPending.length === 0 && roomFailed.length === 0
   // 새 메시지: 줄을 차지하지 않고 목록 맨 아래 가운데에 떠 있는 버튼 (시안 chat-new)
@@ -542,76 +534,74 @@ export function MessageList({
   // 연속 메시지 묶기: 바로 앞 글(시스템 줄·방 요약·날짜선·구분선이 끼면 끊긴다)
   let prevMsg: ChatMessage | null = null
   return (
-    <ViewerListContext.Provider value={viewerList}>
-      <div className="relative flex min-h-0 flex-1 flex-col">
-        {/* 짧은 대화는 입력 줄 바로 위에 모인다 (시안 .room-scroll column-reverse) — 목록을 아래로 밀고, 길어지면 그대로 스크롤. 빈 방 인사는 가운데 */}
-        {/* 가로로는 절대 밀리지 않게(마지막 안전장치). 넘침 원인은 말풍선 줄 w-full·overflow-wrap:anywhere로 막는다 */}
-        {/* 채팅방 A안: 떠 있는 머리(--head-h) 밑에서 시작하고, 글로 옮길 때도 머리 밑에 가리지 않게 (빠른 대화는 0) */}
-        <div ref={scroll.ref} onScroll={handleScroll} className="flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto [scroll-padding-top:var(--head-h,0px)]">
-          <div ref={scroll.contentRef} className={cn('flex min-w-0 shrink-0 flex-col gap-3.5 p-4 pt-[calc(var(--head-h,0px)+16px)]', !isEmpty && 'mt-auto', isAway && 'pb-[76px]')}>
-            {/* 맨 위: 불러오는 중 / 처음 대화예요 (실패는 알림으로) */}
-            {lines.length > 0 && <OlderTop hasMore={older.hasMore} state={olderLoad.state} />}
-            {isEmpty && hello}
-            {lines.map((line) => {
-              if (line.kind === 'roomSummary') {
-                const info = findRoom(line.room, teams, labs, groups)
-                const parsed = parseRoom(line.room)?.kind
-                const kind = !parsed || parsed === 'quick' ? 'team' : parsed
-                prevMsg = null
-                return <RoomSummary key={`room:${line.room}:${line.firstId}`} info={info} kind={kind} count={line.count} onOpen={info ? () => setChatRoom(line.room) : undefined} />
-              }
-              const m = line.message
-              const sender = staff.find((s) => s.id === m.from)
-              const day = dayOf(m.ts)
-              const isNewDay = day !== lastDay
-              lastDay = day
-              // 예약으로 보낸 글·연습 글은 머리줄에 표시가 있어 새 묶음으로
-              const isContinued = !isNewDay && divider?.id !== m.id && m.from !== OFFICE_SENDER && !m.scheduled && continuesRun(prevMsg, m) && Boolean(prevMsg?.isPractice) === Boolean(m.isPractice)
-              prevMsg = m.from === OFFICE_SENDER ? null : m
-              return (
-                // 묶음 안 글은 위 글과 4px만 띄운다 (목록 간격 14px - 10px)
-                <div key={m.id} data-chat-id={m.id} className={cn('flex flex-col gap-3.5 rounded-2xl', isContinued && '-mt-2.5', m.ts > opened.at && 'mo-rise', flashId === m.id && 'mo-flash')}>
-                  {isNewDay && <span className="bg-fill text-muted-foreground self-center rounded-full px-2.5 py-0.5 text-xs leading-[18px] max-md:text-sm">{dayLabel(m.ts)}</span>}
-                  {divider?.id === m.id && (
-                    <div className="text-err before:bg-err/40 after:bg-err/40 flex items-center gap-2 text-[11px] before:h-px before:flex-1 after:h-px after:flex-1 max-md:text-sm">{t('chat.unread.divider', { count: divider.count })}</div>
-                  )}
-                  <Bubble
-                    message={m}
-                    senderId={sender?.id}
-                    senderName={sender?.name ?? t('common.formerStaff')}
-                    senderAvatar={sender?.avatar ?? 0}
-                    senderTeamId={sender?.teamId ?? null}
-                    isLead={!isQuick && Boolean(leadId) && m.from === leadId}
-                    isQuickStaff={Boolean(sender?.isQuick)}
-                    pendingApproval={m.approval && pendingById.get(m.approval.id)}
-                    mentions={mentions}
-                    onSelect={select}
-                    canReply={!isQuick}
-                    isContinued={isContinued}
-                  />
-                </div>
-              )
-            })}
-            {roomPending.map((p) => (
-              <PendingBubble key={p.tempId} pending={p} onRetry={onRetry} />
-            ))}
-            {roomFailed.map((f) => (
-              <FailedBubble key={f.id} failed={f} />
-            ))}
-            <ProgressLines room={room} />
-            <FootSpacer />
-          </div>
+    <div className="relative flex min-h-0 flex-1 flex-col">
+      {/* 짧은 대화는 입력 줄 바로 위에 모인다 (시안 .room-scroll column-reverse) — 목록을 아래로 밀고, 길어지면 그대로 스크롤. 빈 방 인사는 가운데 */}
+      {/* 가로로는 절대 밀리지 않게(마지막 안전장치). 넘침 원인은 말풍선 줄 w-full·overflow-wrap:anywhere로 막는다 */}
+      {/* 채팅방 A안: 떠 있는 머리(--head-h) 밑에서 시작하고, 글로 옮길 때도 머리 밑에 가리지 않게 (빠른 대화는 0) */}
+      <div ref={scroll.ref} onScroll={handleScroll} className="flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto [scroll-padding-top:var(--head-h,0px)]">
+        <div ref={scroll.contentRef} className={cn('flex min-w-0 shrink-0 flex-col gap-3.5 p-4 pt-[calc(var(--head-h,0px)+16px)]', !isEmpty && 'mt-auto', isAway && 'pb-[76px]')}>
+          {/* 맨 위: 불러오는 중 / 처음 대화예요 (실패는 알림으로) */}
+          {lines.length > 0 && <OlderTop hasMore={older.hasMore} state={olderLoad.state} />}
+          {isEmpty && hello}
+          {lines.map((line) => {
+            if (line.kind === 'roomSummary') {
+              const info = findRoom(line.room, teams, labs, groups)
+              const parsed = parseRoom(line.room)?.kind
+              const kind = !parsed || parsed === 'quick' ? 'team' : parsed
+              prevMsg = null
+              return <RoomSummary key={`room:${line.room}:${line.firstId}`} info={info} kind={kind} count={line.count} onOpen={info ? () => setChatRoom(line.room) : undefined} />
+            }
+            const m = line.message
+            const sender = staff.find((s) => s.id === m.from)
+            const day = dayOf(m.ts)
+            const isNewDay = day !== lastDay
+            lastDay = day
+            // 예약으로 보낸 글·연습 글은 머리줄에 표시가 있어 새 묶음으로
+            const isContinued = !isNewDay && divider?.id !== m.id && m.from !== OFFICE_SENDER && !m.scheduled && continuesRun(prevMsg, m) && Boolean(prevMsg?.isPractice) === Boolean(m.isPractice)
+            prevMsg = m.from === OFFICE_SENDER ? null : m
+            return (
+              // 묶음 안 글은 위 글과 4px만 띄운다 (목록 간격 14px - 10px)
+              <div key={m.id} data-chat-id={m.id} className={cn('flex flex-col gap-3.5 rounded-2xl', isContinued && '-mt-2.5', m.ts > opened.at && 'mo-rise', flashId === m.id && 'mo-flash')}>
+                {isNewDay && <span className="bg-fill text-muted-foreground self-center rounded-full px-2.5 py-0.5 text-xs leading-[18px] max-md:text-sm">{dayLabel(m.ts)}</span>}
+                {divider?.id === m.id && (
+                  <div className="text-err before:bg-err/40 after:bg-err/40 flex items-center gap-2 text-[11px] before:h-px before:flex-1 after:h-px after:flex-1 max-md:text-sm">{t('chat.unread.divider', { count: divider.count })}</div>
+                )}
+                <Bubble
+                  message={m}
+                  senderId={sender?.id}
+                  senderName={sender?.name ?? t('common.formerStaff')}
+                  senderAvatar={sender?.avatar ?? 0}
+                  senderTeamId={sender?.teamId ?? null}
+                  isLead={!isQuick && Boolean(leadId) && m.from === leadId}
+                  isQuickStaff={Boolean(sender?.isQuick)}
+                  pendingApproval={m.approval && pendingById.get(m.approval.id)}
+                  mentions={mentions}
+                  onSelect={select}
+                  canReply={!isQuick}
+                  isContinued={isContinued}
+                />
+              </div>
+            )
+          })}
+          {roomPending.map((p) => (
+            <PendingBubble key={p.tempId} pending={p} onRetry={onRetry} />
+          ))}
+          {roomFailed.map((f) => (
+            <FailedBubble key={f.id} failed={f} />
+          ))}
+          <ProgressLines room={room} />
+          <FootSpacer />
         </div>
-        {isAway && (
-          <div className="pointer-events-none absolute inset-x-0 z-[11] flex justify-center" style={{ bottom: 'calc(var(--foot-h, 0px) + 12px)' }}>
-            <button type="button" onClick={() => scroll.scrollToBottom(true)} className="bg-primary text-primary-foreground pointer-events-auto inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold shadow-[0_4px_16px_rgba(0,0,0,.18)] max-md:min-h-12 max-md:text-sm">
-              <ChevronDownIcon className="size-3.5" />
-              {scroll.unread > 0 ? t('talk.newBelow', { count: scroll.unread > 99 ? '99+' : scroll.unread }) : t('common.toBottom')}
-            </button>
-          </div>
-        )}
       </div>
-    </ViewerListContext.Provider>
+      {isAway && (
+        <div className="pointer-events-none absolute inset-x-0 z-[11] flex justify-center" style={{ bottom: 'calc(var(--foot-h, 0px) + 12px)' }}>
+          <button type="button" onClick={() => scroll.scrollToBottom(true)} className="bg-primary text-primary-foreground pointer-events-auto inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold shadow-[0_4px_16px_rgba(0,0,0,.18)] max-md:min-h-12 max-md:text-sm">
+            <ChevronDownIcon className="size-3.5" />
+            {scroll.unread > 0 ? t('talk.newBelow', { count: scroll.unread > 99 ? '99+' : scroll.unread }) : t('common.toBottom')}
+          </button>
+        </div>
+      )}
+    </div>
   )
 }
 
@@ -803,7 +793,7 @@ const Bubble = memo(function Bubble({
   const text = <FoldableText text={m.text}>{isMe ? <MeText text={m.text} targets={mentions} /> : <Markdown plugins={plugins} className="[&_p]:whitespace-pre-line">{m.text}</Markdown>}</FoldableText>
   const files = m.attachments?.length ? (
     <div className="mt-2">
-      <AttachmentView attachments={m.attachments} messageId={m.id} />
+      <AttachmentView attachments={m.attachments} />
     </div>
   ) : null
   const bubble = (
