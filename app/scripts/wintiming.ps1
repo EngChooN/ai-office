@@ -26,7 +26,7 @@ function Clean {
   }
 }
 
-function Measure($name, $run) {
+function Time-Install($name, $run, $av) {
   Clean
   $exe = Join-Path $vdir "$name.exe"
   # 실제 사용자처럼 파일 이름은 같게
@@ -36,7 +36,7 @@ function Measure($name, $run) {
   $t0 = Get-Date
   $sp = Start-Process -FilePath $setup -PassThru
   $tRet = ((Get-Date) - $t0).TotalSeconds
-  $r = [ordered]@{ variant = $name; run = $run; size = (Get-Item $exe).Length; startProcRet = [math]::Round($tRet, 2) }
+  $r = [ordered]@{ variant = $name; run = $run; av = $av; size = (Get-Item $exe).Length; startProcRet = [math]::Round($tRet, 2) }
   $gif = $null; $gifEnd = $null; $upd = $null; $appProc = $null; $appWin = $null
   while (((Get-Date) - $t0).TotalSeconds -lt 120) {
     $now = ((Get-Date) - $t0).TotalSeconds
@@ -59,5 +59,10 @@ function Measure($name, $run) {
 }
 
 $variants = 'base', 'ctrl', 'nodelay', 'store', 'slim', 'best'
-for ($run = 1; $run -le 3; $run++) { foreach ($v in $variants) { Measure $v $run } }
+# 가상 PC는 백신 실시간 검사가 꺼져 있다 — 꺼진 채로 한 번, 켜고 한 번(실제 PC에 가까움)
+for ($run = 1; $run -le 2; $run++) { foreach ($v in $variants) { Time-Install $v $run 'off' } }
+try { Set-MpPreference -DisableRealtimeMonitoring $false -ErrorAction Stop } catch { Write-Host "AV on fail: $_" }
+Start-Sleep -Seconds 5
+Get-MpComputerStatus | Select-Object RealTimeProtectionEnabled, OnAccessProtectionEnabled | Format-List | Out-String | Write-Host
+for ($run = 1; $run -le 2; $run++) { foreach ($v in $variants) { Time-Install $v $run 'on' } }
 Clean
