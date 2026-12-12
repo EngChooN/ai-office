@@ -451,6 +451,13 @@
    바탕화면이 흐리게 비친다. 모서리·그림자는 운영체제가 그려 판엔 둥글림·테두리가 없다. 투명도 줄이기면 불투명 판(유리 규칙 95절과 같은 값) */
 .pet-panel-glass { background: color-mix(in oklab, var(--surface) 58%, transparent); }
 .pet-panel-glass:where(:root[data-solid] *) { background: var(--surface); }
+/* 떠 있는 머리줄 뒤 얇은 흐림 (12-12 대표 '대화가 머리·탭바 뒤로 보여도 됨'): 대화방 .room-fade-b.is-thin(80%→불투명)보다 옅게 끝까지 비친다 —
+   유리 알약이 아닌 이름·상태 글자가 뒤 글자와 섞이지 않을 만큼만. 대화 위·머리줄(z 20) 아래. 탭바·입력 묶음은 유리 알약이라 흐림 없음 */
+.pet-fade-t {
+  position: absolute; top: 0; left: 0; right: 0; z-index: 9; pointer-events: none;
+  height: calc(var(--head-h, 0px) + 10px);
+  background: linear-gradient(color-mix(in srgb, var(--surface) 85%, transparent), color-mix(in srgb, var(--surface) 72%, transparent) calc(100% - 10px), transparent);
+}
 
 /* 바탕화면 비서 캐릭터 움직임 (shared/deskPet.ts PET_MOTION · docs/design/desktop-secretary/README.md 동작 제안표)
    동작 시간은 PET_MOTION이 CSS 변수로 넘긴다 (petMotionVars) — 여기 기본값은 변수가 없을 때만
