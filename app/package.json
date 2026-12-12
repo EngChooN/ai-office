@@ -21,7 +21,7 @@
     "preview:mobile": "vite build -c vite.mobile.config.mts --mode preview && vite preview -c vite.mobile.config.mts --mode preview --port 5299 --strictPort",
     "preview:iso": "vite build -c vite.iso.config.mts && vite preview -c vite.iso.config.mts --port 5301 --strictPort",
     "sync:office-art": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/office-art-sync.mts",
-    "test": "node --test --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/*.test.mts"
+    "test": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/wintiming.ps1"
   },
   "dependencies": {
     "@anthropic-ai/claude-agent-sdk": "0.3.304",
