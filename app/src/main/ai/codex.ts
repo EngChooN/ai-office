@@ -1,4 +1,4 @@
-import { codexExitError } from '../../shared/codexExit.ts'
+import { codexExitError, limitInputOf } from '../../shared/codexExit.ts'
 import path from 'node:path'
 import { withLanguageTail, withLanguageTurn } from './languageRule.ts'
 import fs from 'node:fs'
@@ -18,7 +18,7 @@ import { t } from '../../shared/i18n/index.ts'
 import { serviceById } from '../../shared/serviceCatalog.ts'
 import { faultInfoOf, StderrRing, type FaultInfo } from '../../shared/faultTriage.ts'
 import { editNeedsAsk } from '../../shared/autoApprove.ts'
-import type { AgentRuntime, RuntimeEvent, RuntimeStartOpts, RuntimeTuning } from './types'
+import type { AgentRuntime, RateLimitInfo, RuntimeEvent, RuntimeStartOpts, RuntimeTuning } from './types'
 
 /** Codex app-server 패키지 폴더 (bin/codex-app-server + bin/codex-code-mode-host + codex-path/rg).
  * 설치본: Resources/codex. 개발: AI_OFFICE_CODEX_DIR 또는 app/vendor/codex/<플랫폼>-<arch> (scripts/fetch-codex.mts 가 받는다) */
@@ -85,6 +85,8 @@ export class CodexRuntime implements AgentRuntime {
   private autoTurns = 0
   /** 한도를 넘어 Codex가 연 목표 턴을 끊는 중 — 그 턴의 알림은 버린다 */
   private quietStop = false
+  /** 마지막 한도 알림 — 오류 출력 없이 꺼졌을 때 꺼짐 문구에 붙인다 (이슈 #23) */
+  private lastLimit: RateLimitInfo | null = null
   /** 지금 도는 도우미(하위 에이전트) — 직원 대화의 subAgentActivity로 고친다 */
   private helpers: HelperRun[] = []
   /** 도우미 대화 → 진행 중인 턴 (막아야 하는 도구를 쓰면 그 도우미 턴만 끊는다) */
@@ -219,7 +221,7 @@ export class CodexRuntime implements AgentRuntime {
       child.on('exit', (code, signal) => {
         // 시작 후 5초 안에 끝나는 일이 이어지면 '시작하자마자 죽음'으로 본다
         this.quickExits = Date.now() - startedAt < 5000 ? this.quickExits + 1 : 0
-        const ex = codexExitError({ exitCode: code, signal, stderrTail: ring.tail(), quickRepeat: this.quickExits })
+        const ex = codexExitError({ exitCode: code, signal, stderrTail: ring.tail(), quickRepeat: this.quickExits, ...limitInputOf(this.lastLimit) })
         this.failed(gen, new Error(ex.message), ex.fault)
       })
     } catch (e) {
@@ -364,7 +366,10 @@ export class CodexRuntime implements AgentRuntime {
     // 계정 사용량이 바뀌면 알려 준다 (app-server가 보내는 알림 — 없으면 새로 고침 때 읽는다)
     if (method === 'account/rateLimits/updated') {
       const info = parseRateLimits({ rateLimits: params.rateLimits, ordinaryUsageAllowed: true })
-      if (info) this.onEvent({ type: 'rateLimit', info })
+      if (info) {
+        this.lastLimit = info
+        this.onEvent({ type: 'rateLimit', info })
+      }
     }
     if (method === 'item/started') {
       const item = params.item as Json | undefined
