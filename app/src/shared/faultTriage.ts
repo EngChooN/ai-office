@@ -13,6 +13,10 @@ export interface FaultInput {
   quickRepeat?: number
   renderGone?: boolean
   serviceId?: string
+  /** 꺼지기 전 마지막 한도 알림(account/rateLimits/updated)이 '막힘'이었는지 — 오류 출력 없이 알림으로만 한도가 온 경우 (이슈 #23) */
+  limitReached?: boolean
+  /** 그 알림의 한도 풀리는 시각 (초 단위) */
+  limitResetsAt?: number
 }
 
 export interface FaultResult {
@@ -45,7 +49,14 @@ const RE_AUTH = /\b401\b|unauthori[sz]ed|not logged in|please log ?in|login requ
 const RE_LIMIT = /usage limit|rate[ _-]?limit|\b429\b|too many requests|quota (?:exceeded|reached)|insufficient_quota|hit your limit/i
 const RE_NET = /ECONNREFUSED|ECONNRESET|ETIMEDOUT|ENOTFOUND|EAI_AGAIN|ENETUNREACH|EHOSTUNREACH|getaddrinfo|network is unreachable|socket hang up|timed? ?out|dns/i
 const RE_BROWSER = /공용 브라우저|browser is already in use|already in use by|use(?:d)? by another|profile is already|SingletonLock|browser lock/i
+const RE_NOT_FOUND = /command not found|not recognized as an internal or external command|No such file or directory/i
 const RE_SERVICE = /\b(?:401|403)\b|unauthori[sz]ed|forbidden|expired|permission|insufficient scope|invalid_grant|\b5\d\d\b/i
+
+/** 사용 한도 안내 글("try again at 8:40 PM" · "resets 4:40am")에서 다시 쓸 수 있는 시각 문구만 뽑는다. 시간대는 바꾸지 않고 원문 그대로 */
+export function retryTimeOf(text: string): string {
+  const m = /(?:try again at|resets?(?: at)?)\s+([^.\n·(]{3,40}?)\s*(?:\(|\.|\n|$)/i.exec(text)
+  return m ? m[1].trim() : ''
+}
 
 function make(kind: FaultKind, params: Record<string, string>): FaultResult {
   return { kind, code: KIND_INFO[kind].code, actions: [...KIND_INFO[kind].actions], params }
@@ -62,8 +73,13 @@ export function classifyFault(input: FaultInput): FaultResult {
   if (input.renderGone) return make('H', params)
   if (input.spawnError && /ENOENT|EACCES|EPERM|not found|찾지 못/i.test(input.spawnError)) return make('F', params)
   if (input.serviceId && RE_SERVICE.test(text)) return make('I', params)
+  // 셸이 프로그램을 못 찾음 (127 + command not found) — 실행 오류 없이 종료 번호로만 온다
+  if (input.exitCode === 127 && RE_NOT_FOUND.test(text)) return make('F', params)
   if (RE_AUTH.test(text)) return make('A', params)
-  if (RE_LIMIT.test(text)) return make('B', params)
+  if (RE_LIMIT.test(text) || input.limitReached) {
+    const at = retryTimeOf(text)
+    return make('B', at ? { ...params, retryAt: at } : params)
+  }
   if (RE_NET.test(text)) return make('C', params)
   if (RE_BROWSER.test(text)) return make('G', params)
   const code = input.exitCode

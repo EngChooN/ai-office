@@ -1,14 +1,16 @@
+import { codexExitError, limitInputOf } from '../../shared/codexExit.ts'
 import fs from 'node:fs'
 import { spawn, type ChildProcessByStdio } from 'node:child_process'
 import type { Readable, Writable } from 'node:stream'
 import { HIRED_ENV } from '../external'
 import { codexBinaryPath } from './codex'
 import { codexMcpConfig } from './codexMcp'
+import { parseRateLimits } from './codexAssets'
 import { approvalResponse, approvalTool, CODEX_APPROVAL_METHODS, endedBeforeFinal, newCodexState, toolOfItem, translateNotification, type CodexState } from './codexEvents'
 import { codexCostUsd } from './codexPricing'
 import { codexTierModel } from './aiSelect'
 import { faultInfoOf, StderrRing } from '../../shared/faultTriage.ts'
-import type { AiBackend, AskOptions, AskResult, RuntimeEvent, RuntimeMcpServer, SecretaryEvent, SecretaryRun, SecretaryRunOpts, AiTier } from './types'
+import type { AiBackend, AskOptions, AskResult, RateLimitInfo, RuntimeEvent, RuntimeMcpServer, SecretaryEvent, SecretaryRun, SecretaryRunOpts, AiTier } from './types'
 
 // 앱 내부 AI의 Codex 백엔드: 질문 하나 = app-server 프로세스 하나 + 임시 스레드 하나. 읽기 전용·승인 없음(never)으로 돌고 끝나면 프로세스를 닫는다.
 
@@ -71,6 +73,7 @@ export function runCodexOneShot(o: OneShotOpts): Promise<void> {
       return reject(e)
     }
     const ring = new StderrRing()
+    let lastLimit: RateLimitInfo | null = null
     child.stderr.on('data', (c: Buffer) => ring.push(c))
     let finished = false
     let threadId = ''
@@ -106,7 +109,10 @@ export function runCodexOneShot(o: OneShotOpts): Promise<void> {
     }
     child.stdin.on('error', () => {})
     child.on('error', (e) => end(Object.assign(e, { fault: faultInfoOf({ spawnError: e.message, stderrTail: ring.tail() }) })))
-    child.on('exit', (code, signal) => end(Object.assign(new Error(`Codex가 종료됐습니다 (${code ?? '신호'})`), { fault: faultInfoOf({ exitCode: code, signal, stderrTail: ring.tail() }) })))
+    child.on('exit', (code, signal) => {
+      const ex = codexExitError({ exitCode: code, signal, stderrTail: ring.tail(), ...limitInputOf(lastLimit) })
+      end(Object.assign(new Error(ex.message), { fault: ex.fault }))
+    })
     let buf = ''
     child.stdout.on('data', (chunk: Buffer) => {
       buf += chunk.toString('utf8')
@@ -149,6 +155,8 @@ export function runCodexOneShot(o: OneShotOpts): Promise<void> {
         })
         return
       }
+      // 마지막 한도 알림 — 오류 출력 없이 꺼졌을 때 꺼짐 문구에 붙인다 (이슈 #23)
+      if (method === 'account/rateLimits/updated') lastLimit = parseRateLimits({ rateLimits: params.rateLimits, ordinaryUsageAllowed: true }) ?? lastLimit
       if (method === 'turn/started') turnId = String((params.turn as Json | undefined)?.id ?? '')
       if (method === 'item/started') {
         const item = params.item as Json | undefined
