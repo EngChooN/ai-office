@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="ko" data-mode="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>'새로워진 점' 창 — 지금 모습과 개선 시안 A·B</title>
+<style>
+:root{
+  --page:#F2F2F7;--surface:#FFFFFF;--surface-2:#EDEDF2;--text:#1C1C1E;--text-2:#545458;--text-3:#636366;
+  --primary:#0A64D6;--primary-fill:#0A64D6;--sel:#E5EEFB;--line:#E3E3E8;--fill:rgba(118,118,128,.12);
+  --ok:#1B7A34;--ok-bg:#E3F5E7;--wait:#7A4300;--wait-bg:#FFEFD9;
+  --glass-bg-strong:rgba(255,255,255,.8);--shadow-win:0 16px 48px rgba(0,0,0,.18);
+  --scrim:rgba(0,0,0,.32);
+  --r-card:36px;--r-in:20px;--r-pill:999px;
+  --page-glow:radial-gradient(40vmax 40vmax at 6% 8%,rgba(140,210,255,.18),transparent 70%),radial-gradient(36vmax 36vmax at 96% 26%,rgba(200,175,255,.14),transparent 70%),radial-gradient(44vmax 44vmax at 44% 100%,rgba(255,200,165,.14),transparent 70%);
+}
+[data-mode=dark]{
+  --page:#111216;--surface:#1C1E24;--surface-2:#292C34;--text:#F2F3F7;--text-2:#C2C5CF;--text-3:#A5AAB8;
+  --primary:#80B6FF;--primary-fill:#1765C1;--sel:#263B58;--line:#454A56;--fill:rgba(190,197,215,.12);
+  --ok:#91D9AA;--ok-bg:#19382A;--wait:#FFD291;--wait-bg:#3B2D1C;
+  --glass-bg-strong:rgba(30,33,41,.94);--shadow-win:0 16px 48px rgba(0,0,0,.5);--scrim:rgba(0,0,0,.5);
+  --page-glow:none;
+}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.55 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Malgun Gothic",sans-serif;background:var(--page);background-image:var(--page-glow);color:var(--text);-webkit-font-smoothing:antialiased}
+.wrap{max-width:1480px;margin:0 auto;padding:28px 24px 80px}
+h1{font-size:26px;margin:0 0 6px}
+h2{font-size:21px;margin:0 0 4px}
+h3{font-size:16px;margin:0}
+.lead{color:var(--text-2);margin:0 0 18px}
+.bar{position:sticky;top:0;z-index:20;display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:10px 0;margin-bottom:10px;background:color-mix(in srgb,var(--page) 85%,transparent);backdrop-filter:blur(14px)}
+.seg{display:inline-flex;background:var(--fill);border-radius:var(--r-pill);padding:3px}
+.seg button{border:0;background:none;color:var(--text);font:inherit;font-size:14px;padding:6px 16px;border-radius:var(--r-pill);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--surface);font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.bar a{color:var(--primary);text-decoration:none;font-size:14px;margin-left:6px}
+.summary{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:0 0 28px}
+.summary div{background:var(--surface);border-radius:var(--r-in);padding:14px 16px}
+.summary b{display:block;margin-bottom:4px}
+.summary p{margin:0;color:var(--text-2);font-size:14px}
+section.plan{background:var(--surface);border-radius:var(--r-card);padding:24px;margin:0 0 28px}
+.plan-head{display:flex;justify-content:space-between;gap:16px;align-items:flex-start;margin-bottom:16px}
+.tag{display:inline-block;font-size:12px;font-weight:700;padding:2px 10px;border-radius:var(--r-pill);background:var(--sel);color:var(--primary);margin-right:6px}
+.tag.now{background:var(--fill);color:var(--text-2)}
+.pros{display:flex;gap:16px;flex-wrap:wrap;font-size:14px;color:var(--text-2);margin:6px 0 0}
+.pros span::before{content:"• "}
+.stage{display:flex;gap:24px;align-items:flex-start;flex-wrap:wrap}
+.stage figure{margin:0}
+.stage figcaption{font-size:13px;color:var(--text-3);margin-top:6px;text-align:center}
+.shot{display:block;border-radius:14px;box-shadow:0 0 0 .5px rgba(0,0,0,.12),0 6px 20px rgba(0,0,0,.08);background:#fff}
+.note{font-size:13px;color:var(--text-2);background:var(--fill);border-radius:14px;padding:10px 14px;margin:14px 0 0}
+.note b{color:var(--text)}
+
+/* ── 모의 화면(PC 1400 → 축소, 폰 390) ── */
+.pc{position:relative;width:700px;height:450px;border-radius:14px;overflow:hidden;box-shadow:0 0 0 .5px rgba(0,0,0,.15),0 10px 30px rgba(0,0,0,.12);flex:none}
+.pc .scale{position:absolute;left:0;top:0;width:1400px;height:900px;transform:scale(.5);transform-origin:0 0}
+.phone{position:relative;width:300px;height:649px;border-radius:40px;overflow:hidden;box-shadow:0 0 0 8px #1c1c1e,0 10px 30px rgba(0,0,0,.2);flex:none;margin:8px}
+.phone .scale{position:absolute;left:0;top:0;width:390px;height:844px;transform:scale(.76923);transform-origin:0 0}
+.bg{position:absolute;inset:0;background:var(--page) center/cover no-repeat}
+.scrim{position:absolute;inset:0;background:var(--scrim)}
+.dlg{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:800px;max-height:820px;display:flex;flex-direction:column;background:var(--glass-bg-strong);backdrop-filter:blur(30px) saturate(1.6);-webkit-backdrop-filter:blur(30px) saturate(1.6);border-radius:var(--r-card);box-shadow:inset 0 0 0 1px rgba(255,255,255,.5),var(--shadow-win);padding:28px 28px 20px}
+.sheet{position:absolute;left:0;right:0;bottom:0;max-height:792px;display:flex;flex-direction:column;background:var(--glass-bg-strong);backdrop-filter:blur(30px) saturate(1.6);-webkit-backdrop-filter:blur(30px) saturate(1.6);border-radius:var(--r-card) var(--r-card) 0 0;padding:10px 20px 30px;box-shadow:var(--shadow-win)}
+.grab{width:36px;height:5px;border-radius:3px;background:#C7C7CC;margin:0 auto 12px}
+.x{position:absolute;right:20px;top:20px;width:32px;height:32px;border-radius:50%;background:var(--fill);display:grid;place-items:center;color:var(--text-2);font-size:16px}
+.sheet .x{top:18px}
+.dt{font-size:24px;font-weight:700;margin:0 40px 2px 0;letter-spacing:-.2px}
+.dd{color:var(--text-2);font-size:14px;margin:0 0 16px}
+.btns{display:flex;gap:10px;align-items:center;margin-top:18px}
+.btns .sp{flex:1}
+.btn{font:inherit;font-size:15px;font-weight:600;border:0;border-radius:var(--r-pill);padding:11px 22px;cursor:default}
+.btn.p{background:var(--primary-fill);color:#fff}
+.btn.g{background:none;color:var(--primary)}
+.btn.s{background:var(--fill);color:var(--text)}
+.sheet .btns{flex-direction:column-reverse;align-items:stretch}
+.sheet .btns .sp{display:none}
+.sheet .btn{padding:14px}
+
+/* A안 */
+.a-list{display:flex;flex-direction:column;gap:10px;overflow:auto}
+.a-row{display:grid;grid-template-columns:220px 1fr;gap:16px;align-items:center;background:var(--surface);border-radius:var(--r-in);padding:10px}
+.a-row .pic{height:120px;border-radius:12px;background:var(--surface-2) center/cover no-repeat;box-shadow:0 0 0 .5px rgba(0,0,0,.1)}
+.a-row h4{margin:0 0 3px;font-size:17px}
+.a-row p{margin:0;color:var(--text-2);font-size:14px;line-height:1.5}
+.kind{font-size:12px;font-weight:700;color:var(--primary);margin-bottom:2px}
+.kind.warn{color:var(--wait)}
+.a-more{font-size:14px;color:var(--text-2);padding:4px 4px 0}
+.a-more b{color:var(--text)}
+.alert{display:flex;gap:10px;align-items:flex-start;background:var(--wait-bg);color:var(--wait);border-radius:var(--r-in);padding:12px 14px;font-size:14px;font-weight:600}
+.sheet .a-row{grid-template-columns:96px 1fr;gap:12px;padding:8px}
+.sheet .a-row .pic{height:80px}
+.sheet .a-row h4{font-size:16px}
+.sheet .a-row p{font-size:14px}
+
+/* B안 */
+.b-card{display:flex;flex-direction:column;flex:1;min-height:0}
+.b-pic{position:relative;border-radius:var(--r-in);background:var(--surface-2) center/cover no-repeat;box-shadow:0 0 0 .5px rgba(0,0,0,.1);overflow:hidden}
+.dlg .b-pic{height:400px}
+.sheet .b-pic{height:330px}
+.ring{position:absolute;border:4px solid #FF6B35;border-radius:18px;box-shadow:0 0 0 6px rgba(255,107,53,.25)}
+.bubble{position:absolute;background:#FF6B35;color:#fff;font-weight:700;font-size:15px;padding:6px 12px;border-radius:12px;white-space:nowrap}
+.guide{display:flex;gap:12px;align-items:flex-end;margin-top:14px}
+.guide img{width:64px;height:auto;image-rendering:pixelated;flex:none}
+.say{position:relative;background:var(--surface);border-radius:var(--r-in);padding:12px 16px;flex:1}
+.say h4{margin:0 0 4px;font-size:19px}
+.say p{margin:0;color:var(--text-2);font-size:15px}
+.sheet .say h4{font-size:18px}
+.dots{display:flex;gap:6px;justify-content:center;margin-top:14px}
+.dots i{width:7px;height:7px;border-radius:50%;background:var(--line)}
+.dots i.on{width:20px;border-radius:4px;background:var(--primary)}
+.b-strip{display:flex;gap:16px;overflow-x:auto;padding:6px 2px 10px}
+.b-strip figure{flex:none}
+.mini{position:relative;width:420px;height:270px;border-radius:12px;overflow:hidden;box-shadow:0 0 0 .5px rgba(0,0,0,.15),0 6px 18px rgba(0,0,0,.1)}
+.mini .scale{position:absolute;left:0;top:0;width:1400px;height:900px;transform:scale(.3);transform-origin:0 0}
+.checks{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:10px}
+.checks li{display:flex;gap:12px;align-items:center;background:var(--surface);border-radius:var(--r-in);padding:12px 14px;font-size:15px}
+.checks li i{font-style:normal;font-size:22px;width:32px;text-align:center}
+.checks li b{display:block}
+.checks li span{color:var(--text-2);font-size:14px}
+
+table.cmp{width:100%;border-collapse:collapse;font-size:14px}
+table.cmp th,table.cmp td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+table.cmp th{color:var(--text-2);font-weight:600;width:20%}
+@media (max-width:900px){.summary{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="bar">
+    <div class="seg" role="group" aria-label="화면 밝기">
+      <button aria-pressed="true" data-mode="light">라이트</button>
+      <button aria-pressed="false" data-mode="dark">다크</button>
+    </div>
+    <a href="#now">지금 모습</a><a href="#a">A안</a><a href="#b">B안</a><a href="#cmp">비교 표</a>
+  </div>
+
+  <h1>'새로워진 점' 창 — 지금 모습과 개선 시안 2개</h1>
+  <p class="lead">1.0(1.10.1)을 쓰던 분이 2.0으로 올린 뒤 앱을 처음 켜면 뜨는 창입니다. 기준은 'AI를 처음 쓰는 비개발자가 한 번에 알아보는가'입니다. 버전 이름 '2.0.0'은 추천안입니다(대표 미확인).</p>
+
+  <div class="summary">
+    <div><b>지금 모습</b><p>업데이트 소식 글을 목록으로 보여 주는 창. 2.0 글이 아직 없어서, 지금 그대로 내면 창이 아예 뜨지 않습니다.</p></div>
+    <div><b>A안 · 한 창에 다 보기</b><p>지금 창 틀은 그대로. 핵심 5가지를 실제 화면 그림과 함께 한 줄씩. 한 번 훑고 닫기 좋음.</p></div>
+    <div><b>B안 · 넘겨 보는 카드 4장</b><p>한 장에 하나씩 큰 그림으로 '어디가 바뀌었는지' 동그라미로 짚어 줌. 비서 직원이 설명.</p></div>
+  </div>
+
+  <!-- ───────── 지금 모습 ───────── -->
+  <section class="plan" id="now">
+    <div class="plan-head"><div><span class="tag now">지금 모습</span><h2>지금 '새로워진 점' 창</h2>
+      <p class="lead" style="margin:4px 0 0">2.0 글이 없어 강제로 열었습니다. 왼쪽 두 장은 지금 들어 있는 1.10.1 글, 오른쪽 두 장은 '지금 틀에 2.0 글만 넣으면' 이렇게 보인다는 확인용입니다.</p></div></div>
+    <div class="stage" id="now-shots"><!--NOW_SHOTS--></div>
+    <p class="note"><b>지금 그대로 2.0을 내면:</b> 앱 버전과 같은 소식 글이 없어서 창이 뜨지 않고 '본 것'으로 넘어갑니다(코드로 확인). 어느 안을 고르든 2.0 글을 넣는 작업이 함께 필요합니다.</p>
+  </section>
+
+  <!-- ───────── A안 ───────── -->
+  <section class="plan" id="a">
+    <div class="plan-head"><div><span class="tag">A안</span><h2>한 창에 핵심 5가지를 그림과 함께</h2>
+      <div class="pros"><span>지금 창 틀·버튼 그대로라 만들기 쉬움</span><span>한 번에 전부 보임</span><span>글 대신 실제 화면 조각으로 알아봄</span></div></div></div>
+    <div class="stage">
+      <figure><div class="pc"><div class="scale">
+        <div class="bg" style="background-image:url(assets/today-pc.png)"></div><div class="scrim"></div>
+        <div class="dlg"><div class="x">✕</div>
+          <div class="dt">2.0으로 새로워졌어요</div>
+          <div class="dd">12월 20일 업데이트 · 이 안내는 한 번만 보여요</div>
+          <div class="a-list" id="a-list-pc"></div>
+          <div class="btns"><button class="btn g">전체 업데이트 이력</button><span class="sp"></span><button class="btn p">시작하기</button></div>
+        </div>
+      </div></div><figcaption>PC (1400폭 화면을 절반으로 줄여 보임)</figcaption></figure>
+      <figure><div class="phone"><div class="scale">
+        <div class="bg" style="background-image:url(assets/today-phone.png)"></div><div class="scrim"></div>
+        <div class="sheet"><div class="grab"></div><div class="x">✕</div>
+          <div class="dt" style="font-size:22px">2.0으로 새로워졌어요</div>
+          <div class="dd">12월 20일 업데이트 · 한 번만 보여요</div>
+          <div class="a-list" id="a-list-phone"></div>
+          <div class="btns"><button class="btn g">전체 업데이트 이력</button><span class="sp"></span><button class="btn p">시작하기</button></div>
+        </div>
+      </div></div><figcaption>폰 (아래에서 올라오는 창, 스크롤)</figcaption></figure>
+    </div>
+    <p class="note"><b>좋은 점</b> 지금 창을 조금만 고치면 됩니다. <b>아쉬운 점</b> 다섯 줄이 한꺼번에 보여 처음 쓰는 분은 대충 넘길 수 있고, 폰에선 아래로 내려야 다 보입니다.</p>
+  </section>
+
+  <!-- ───────── B안 ───────── -->
+  <section class="plan" id="b">
+    <div class="plan-head"><div><span class="tag">B안</span><h2>넘겨 보는 카드 4장 — 바뀐 곳을 짚어 주기</h2>
+      <div class="pros"><span>한 장에 한 가지만</span><span>'어디로 갔는지' 그림에 동그라미</span><span>비서 직원이 말로 설명</span></div></div></div>
+    <div class="stage">
+      <figure><div class="pc"><div class="scale">
+        <div class="bg" style="background-image:url(assets/today-pc.png)"></div><div class="scrim"></div>
+        <div class="dlg" style="height:820px" id="b-pc"></div>
+      </div></div><figcaption>PC · 1장째 (화살표·[다음]으로 넘김)</figcaption></figure>
+      <figure><div class="phone"><div class="scale">
+        <div class="bg" style="background-image:url(assets/today-phone.png)"></div><div class="scrim"></div>
+        <div class="sheet" style="height:792px" id="b-phone"></div>
+      </div></div><figcaption>폰 · 1장째 (옆으로 밀어 넘김)</figcaption></figure>
+    </div>
+    <h3 style="margin:22px 0 8px">카드 4장 전부 (PC 모양, 작게)</h3>
+    <div class="b-strip" id="b-strip"></div>
+    <p class="note"><b>좋은 점</b> 한 장씩 보니 놓치기 어렵고, 사무실처럼 '옮겨진 것'을 그림으로 바로 찾습니다. <b>아쉬운 점</b> 넘기는 동작과 그림 표시를 새로 만들어야 해 A안보다 손이 더 갑니다. 빨리 닫고 싶은 분을 위해 [건너뛰기]를 둡니다.</p>
+  </section>
+
+  <section class="plan" id="cmp">
+    <h2 style="margin-bottom:12px">한눈에 비교</h2>
+    <table class="cmp">
+      <tr><th></th><th>지금 모습</th><th>A안 · 한 창</th><th>B안 · 카드 4장</th></tr>
+      <tr><th>2.0 사용자에게 뜨나</th><td>안 뜸(2.0 글 없음)</td><td colspan="2">2.0 글을 넣고 뜨게 고침(둘 다 필요)</td></tr>
+      <tr><th>처음 쓰는 분이 알아보기</th><td>글 목록이라 어려움</td><td>그림 + 짧은 글, 한 번에 다 보임</td><td>한 장에 하나, 바뀐 곳에 동그라미</td></tr>
+      <tr><th>'사무실 어디 갔지?'</th><td>안내 없음</td><td>2번 줄 글로 안내</td><td>메뉴 그림에 '더 보기 › 사무실' 표시</td></tr>
+      <tr><th>꼭 알릴 것(테마·폰 업데이트)</th><td>없음</td><td>5번 줄 + 노란 알림 칸</td><td>마지막 장 '꼭 알아 두세요'</td></tr>
+      <tr><th>보는 데 드는 시간(추정)</th><td>—</td><td>약 20초</td><td>약 30초(넘기기 4번)</td></tr>
+      <tr><th>만드는 품</th><td>—</td><td>작음(지금 창 안 내용만)</td><td>중간(넘기기·표시 새로)</td></tr>
+    </table>
+    <p class="note"><b>정리드 추천:</b> B안. 1.0 쓰던 분이 가장 많이 헤맬 곳이 '사무실이 어디 갔지'와 '메뉴가 줄었네'인데, 그림에 직접 짚어 주는 쪽이 비개발자에게 한 번에 통합니다. 빨리 만들어야 하면 A안도 충분합니다.</p>
+  </section>
+</div>
+
+<script>
+// 핵심 5가지 (김기획 changes.md 5절, 35자 이내)
+const ITEMS=[
+  {k:'새 기능',img:'assets/today-pc.png',t:"첫 화면이 '오늘의 업무'로 바뀌었어요",d:'내가 할 일, AI가 하는 일, 끝난 일이 한 화면에 모여요.'},
+  {k:'바뀜',img:'assets/menu-crop.png',t:"메뉴를 5개로 줄였어요",d:"사무실·직원·상점 같은 나머지는 '더 보기' 안에 있어요."},
+  {k:'새 기능',img:'assets/report-steps.png',t:'일을 시키면 단계마다 보고가 와요',d:'시작할 때, 중간에, 끝났을 때 알려 줘요.'},
+  {k:'바뀜',img:'assets/device-allow.png',t:'새 폰은 PC에서 허락해야 연결돼요',d:'내 PC가 허락한 폰만 들어올 수 있어 더 안전해요.'},
+  {k:'바뀜',img:'assets/theme-setting.png',t:'색 테마는 라이트·다크 두 가지로',d:'크리스마스·레트로 같은 색 테마는 없어졌어요.'},
+];
+const row=i=>`<div class="a-row"><div class="pic" style="background-image:url(${i.img})"></div><div><div class="kind">${i.k}</div><h4>${i.t}</h4><p>${i.d}</p></div></div>`;
+const MORE=`<div class="alert"><span>⚠️</span><span>PC와 폰 앱을 함께 업데이트해 주세요. 옛 폰 앱은 처음 연결할 때 실패할 수 있어요.</span></div>
+<div class="a-more"><b>그 밖에</b> 직원 능력 추가, '이런 일 시켜 보세요' 예시, 새 모양 비서, 대화방 옆 '이 방의 업무', 사무실·직원 그림 새로 그림</div>`;
+document.getElementById('a-list-pc').innerHTML=ITEMS.map(row).join('')+MORE;
+document.getElementById('a-list-phone').innerHTML=ITEMS.map(row).join('')+MORE;
+
+// B안 카드 4장 — 그림 위 동그라미 위치는 1400x900 화면 기준 비율(%)
+const GUIDE='assets/staff-1.png';
+const CARDS=[
+  {img:'assets/today-pc.png',ring:{l:0,t:0,w:0,h:0},bub:null,t:"첫 화면이 '오늘의 업무'가 됐어요",d:'내가 할 일, AI가 하는 일, 끝난 일을 여기서 한눈에 봐요.'},
+  {img:'assets/menu-pc.png',ring:RING_MENU,bub:BUB_MENU,t:"메뉴가 5개로 줄었어요",d:"사무실은 '더 보기' 안으로 옮겼어요. 누르면 예전 사무실이 그대로 있어요."},
+  {img:'assets/report-steps.png',ring:{l:0,t:0,w:0,h:0},bub:null,t:'일을 맡기면 단계마다 보고해요',d:'시작했어요 → 2/3단계 → 끝났어요. 기다리기만 하면 돼요.'},
+  {check:true,t:'꼭 알아 두세요',d:''},
+];
+const CHECKS=`<ul class="checks">
+<li><i>📱</i><div><b>PC와 폰 앱을 함께 업데이트해 주세요</b><span>옛 폰 앱은 처음 연결할 때 실패할 수 있어요.</span></div></li>
+<li><i>🔒</i><div><b>새 폰은 PC에서 허락해야 연결돼요</b><span>PC에 '이 폰을 연결할까요?'가 뜨면 [허락]을 눌러 주세요.</span></div></li>
+<li><i>🎨</i><div><b>색 테마는 라이트·다크 두 가지로</b><span>크리스마스·레트로 같은 색 테마는 없어졌어요.</span></div></li>
+<li><i>✨</i><div><b>그 밖에도 많아요</b><span>능력 추가, 일 예시 모음, 새 비서, 새 사무실 그림 — [전체 업데이트 이력]에서 볼 수 있어요.</span></div></li></ul>`;
+function card(c,n,where){
+  const pic=c.check?CHECKS:`<div class="b-pic" style="background-image:url(${c.img})">${c.ring&&c.ring.w?`<div class="ring" style="left:${c.ring.l}%;top:${c.ring.t}%;width:${c.ring.w}%;height:${c.ring.h}%"></div>`:''}${c.bub?`<div class="bubble" style="left:${c.bub.l}%;top:${c.bub.t}%">${c.bub.s}</div>`:''}</div>`;
+  const last=n===CARDS.length-1;
+  return `<div class="x">✕</div><div class="dd" style="margin:0 40px 10px 0">2.0 새로워진 점 · ${n+1}/${CARDS.length}</div>
+  <div class="b-card">${pic}
+  ${c.check?`<div class="dt" style="margin:0 0 0">${''}</div>`:`<div class="guide"><img src="${GUIDE}" alt=""><div class="say"><h4>${c.t}</h4><p>${c.d}</p></div></div>`}</div>
+  <div class="dots">${CARDS.map((_,i)=>`<i class="${i===n?'on':''}"></i>`).join('')}</div>
+  <div class="btns">${n===0?'<button class="btn g">건너뛰기</button>':'<button class="btn s">이전</button>'}<span class="sp"></span><button class="btn p">${last?'시작하기':'다음'}</button></div>`;
+}
+function checkHead(c){return c.check?`<div class="dt" style="margin-bottom:14px">${c.t}</div>`:''}
+document.getElementById('b-pc').innerHTML=card(CARDS[0],0);
+document.getElementById('b-phone').innerHTML=card(CARDS[0],0);
+document.getElementById('b-strip').innerHTML=CARDS.map((c,n)=>`<figure><div class="mini"><div class="scale"><div class="bg" style="background-image:url(assets/today-pc.png)"></div><div class="scrim"></div><div class="dlg" style="height:820px">${card(c,n).replace('<div class="b-card">','<div class="b-card">'+checkHead(c))}</div></div></div><figcaption>${n+1}장 · ${c.t}</figcaption></figure>`).join('');
+
+document.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{
+  document.documentElement.dataset.mode=b.dataset.mode;
+  document.querySelectorAll('.seg button').forEach(x=>x.setAttribute('aria-pressed',x===b));
+  const dk=b.dataset.mode==='dark';
+  document.querySelectorAll('[data-light]').forEach(el=>{el.style.backgroundImage=`url(${dk&&el.dataset.dark?el.dataset.dark:el.dataset.light})`;if(el.tagName==='IMG')el.src=dk&&el.dataset.dark?el.dataset.dark:el.dataset.light});
+});
+</script>
+</body>
+</html>
