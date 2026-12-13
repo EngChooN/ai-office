@@ -11,6 +11,8 @@ CMP = os.path.join(M, 'compare')
 def img(name, w=1600):
     p = os.path.join(CMP if name.startswith('cmp-') else M, name)
     im = Image.open(p).convert('RGB')
+    if im.width > 5000:
+        w = max(w, 3000)
     if im.width > w:
         im = im.resize((w, round(im.height * w / im.width)), Image.LANCZOS)
     b = io.BytesIO()
@@ -40,7 +42,7 @@ SECTIONS = [
     ('7. 화면 둘러보기 상자 (PC 1400 · 폰 390)', '상자를 가리키는 곳 반대쪽 빈 곳에 두고, 진한 판으로 바꿨습니다. 글은 2줄, 폰 글자는 16px입니다. 진행 표시는 "n/11 · 장 이름" 하나로 줄였습니다.',
      [('cmp-7a-office.png', '사무실(지금 "회사 레벨" → 새 "사무실 보기")'), ('cmp-7b-secretary.png', '비서'), ('cmp-7c-board.png', '업무 보드')], None),
     ('7-1. 둘러보기 길이', '', [('s8-tour-length.png', '18곳 · 11곳 · 5곳 목록 비교')], '§7-2 둘러보기 길이'),
-    ('8. 안내 다시 보기 입구 (설정)', '', [('cmp-9-settings-pc.png', 'PC: 전 · 안 가(추천) · 나 · 다'), ('cmp-9-settings-phone.png', '폰: 전 · 안 가(추천) · 나 · 다')], '§7-5 다시 보기 입구'),
+    ('8. 안내 다시 보기 입구 (설정)', '튜토리얼을 다시 보는 곳을 어디에 둘지 고르는 안입니다. 가(추천)는 기본 설정 화면 \'앱 정보\'에 한 줄, 나는 지금처럼 \'모두 보기\' 안에만, 다는 왼쪽 메뉴(폰은 더보기 목록)에 단추를 둡니다.', [('cmp-9-settings-pc.png', 'PC: 전 · 안 가(추천) · 다 · 나 (설정 화면 아래쪽만 잘라 보임)'), ('cmp-9-settings-phone.png', '폰: 전 · 안 가(추천) · 나 · 다')], '§7-5 다시 보기 입구'),
 ]
 
 QUESTIONS = '''

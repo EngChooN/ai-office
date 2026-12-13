@@ -16,6 +16,6 @@ for k t in a "사무실 (진단 P4)" b "비서 (진단 P5)" c "업무 보드 (�
   n=$([ $k = a ] && echo office || ([ $k = b ] && echo secretary || echo board))
   H=1000 c cmp-7$k-$n.png "화면 둘러보기 — $t" "전 PC=s7$k-before-pc.png" "후 PC=s7$k-after-pc.png" "전 폰=s7$k-before-phone.png" "후 폰=s7$k-after-phone.png"
 done
-SET=${SET:-"@0,40,1400,860"}
-H=1000 c cmp-9-settings-pc.png "안내 다시 보기 입구 — PC (§7-5)" "전 (지금)=s9-before-pc.png$SET" "가 · 추천: 기본 화면에 한 줄=s9-opt-a-pc.png$SET" "다 · 왼쪽 메뉴 단추=s9-opt-c-pc.png$SET" "나 · 모두 보기 안에만=s9-opt-b-pc.png"
+SET=${SET:-"@0,400,900,480"}
+H=1000 c cmp-9-settings-pc.png "안내 다시 보기 입구 — PC (§7-5)" "전 (지금)=s9-before-pc.png$SET" "가 · 추천: 기본 화면에 한 줄=s9-opt-a-pc.png$SET" "다 · 왼쪽 메뉴 단추=s9-opt-c-pc.png$SET" "나 · 모두 보기 › 앱 정보 안에만=s9-opt-b-pc-all.png@200,400,1000,480"
 H=1300 c cmp-9-settings-phone.png "안내 다시 보기 입구 — 폰 (§7-5)" "전 (지금)=s9-before-phone.png" "가 · 추천=s9-opt-a-phone.png" "나 · 모두 보기 안에만=s9-opt-b-phone.png" "다 · 더보기 목록=s9-opt-c-phone.png"
