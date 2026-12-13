@@ -28,7 +28,8 @@ export interface FeatureCtx {
   snapshot(): Pick<OfficeSnapshot, 'staff' | 'labs'>
   providerStatus(): Promise<ProvidersStatus>
   browserLock: Pick<BrowserLock, 'holder' | 'releaseIfIdle'>
-  isSessionOpen(id: string): boolean
+  /** 지시를 받아 일하는 중 (세션이 열려 있어도 결과를 낸 뒤면 쉬는 중) */
+  isWorking(id: string): boolean
   retryFailed(id: string): void
   clearFault(id: string): void
   projectDirs(): string[]
@@ -69,7 +70,7 @@ export function faultCheck(ctx: FeatureCtx, staffId: string): Promise<CheckStep[
       const id = ctx.browserLock.holder()
       if (!id) return null
       const h = ctx.staff(id)
-      return { staffId: id, name: h?.name ?? id, idle: !ctx.isSessionOpen(id) }
+      return { staffId: id, name: h?.name ?? id, idle: !ctx.isWorking(id) }
     },
   })
 }

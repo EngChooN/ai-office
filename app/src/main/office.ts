@@ -503,7 +503,11 @@ export class Office extends EventEmitter<{
       isScreenCaptureOn: () => this.settings.isStaffCaptureOn,
       reportStyle: () => this.settings.reportStyle,
       codexModels: () => lastProviderStatus()?.codex ?? null,
-      browserBlocked: (id) => this.browserBlocked.has(id),
+      browserBlockedBy: (id) => {
+        if (!this.browserBlocked.has(id)) return null
+        const holder = this.browserLock.holder()
+        return (holder && this.hired.get(holder)?.name) || t('staff.browser.someone')
+      },
       // 서비스 연결의 '보내기 전에 항상 물어보기' — 장비로 허용한 도구여도, 자동 결재여도 늘 대표에게 묻는다
       mustAskTool: (id, toolName) => {
         const svc = serviceOfTool(toolName)
@@ -526,10 +530,12 @@ export class Office extends EventEmitter<{
               const isShared = this.settings.sharedBrowserLogin === true
               // 공용 로그인: 한 번에 한 직원만 (같은 프로필을 크롬 둘이 열 수 없다)
               this.browserBlocked.delete(id)
+              // 쥔 직원은 일이 끝나도 세션(=크롬)을 열어 둔 채 락을 들고 있다. 쉬는 중이면 지금 닫고 바로 넘겨받는다 (#22)
+              const holder = isShared ? this.browserLock.holder() : null
+              if (holder && holder !== id && !this.manager.isWorking(holder)) this.manager.restart(holder)
               if (isShared && !this.browserLock.claim(id)) {
                 this.browserBlocked.add(id)
-                // 쥔 직원은 일이 끝나도 락을 들고 있으니, 쉬는 중이면 지금 닫고 일하는 중이면 끝날 때 닫는다 (다음 지시 때 이 직원이 받는다)
-                const holder = this.browserLock.holder()
+                // 일하는 중이면 끝날 때 닫는다 (다음 지시 때 이 직원이 받는다)
                 if (holder) this.manager.restart(holder)
                 return []
               }
@@ -4007,7 +4013,7 @@ export class Office extends EventEmitter<{
       snapshot: () => this.snapshot(),
       providerStatus: () => providerStatus(),
       browserLock: this.browserLock,
-      isSessionOpen: (id) => this.manager.isSessionOpen(id),
+      isWorking: (id) => this.manager.isWorking(id),
       retryFailed: (id) => this.retryFailed(id),
       clearFault: (id) => this.patch(id, { fault: undefined }),
       projectDirs: () => this.projectDirs(),
@@ -4021,6 +4027,8 @@ export class Office extends EventEmitter<{
     feature.faultRestart(this.featureCtx(), staffId)
   }
   faultReleaseBrowserLock(staffId: string) {
+    // 쉬는 직원은 세션을 열어 둔 채 락을 들고 있으니 먼저 세션(=크롬)을 닫는다. 일하는 중이면 닫지 않는다 (restart가 끝난 뒤로 미룸)
+    if (this.browserLock.holder() === staffId && !this.manager.isWorking(staffId)) this.manager.restart(staffId)
     const ok = feature.faultReleaseBrowserLock(this.featureCtx(), staffId)
     if (ok) this.scheduleEmit()
     return ok
