@@ -1785,3 +1785,10 @@ nearestRecordDay(dateMs: number, direction?: 'before' | 'after'): Promise<number
 - **빼는 것**: 지도에서 바로 승인, 기분이 일 결과에 영향 주는 규칙, 지도에서 일 맡기기(대표 미선택), 방 직접 짓기(2차).
 - **개발 전 확인**: 칭찬·친해짐·특기 저장소 없음(직원 정보엔 데모데이 칭찬 배지 `praise`만 있음, `shared/types.ts`). 성과 집계·결과 도착 신호를 지도에서 가져올 수 있는지.
 - **문서·그림**: `docs/design-refresh/tycoon/office/direction/`(`direction.md`, `index.html`, `dir-CD-*.png`, 비교 `dir-compare-mix-vs-CD.png`), 기능 기획 `tycoon/office/plan.md`.
+
+## 2026-12-13 대표 지시: 사무실 개편안 취소, 기존으로
+
+- 12-12에 시작한 사무실 개편(타이쿤 시안 3안 → C+D '키우기+친해지기' 섞은 안 → 1차 기능 8개 기획 → 선물 단계 시안)을 **취소**하고, 사무실은 지금 모습 그대로 둔다.
+- 12-12에 정한 아래 결정도 모두 **없던 일**이다: C+D 방향, 칭찬 하루 3번, Lv 표기 앱 전체 변경, 폰 이유 줄, 4단계 선물 책 더미.
+- **앱 코드 변경은 없었다.** 관련 커밋(d44532ad~1bb8b6bc)은 `docs/design-refresh/tycoon/` 아래 문서·시안뿐이다.
+- 문서·시안 파일은 지우지 않고 기록용으로 남긴다. 기획서(.md)는 맨 위에 "취소됨" 한 줄을 넣었다.

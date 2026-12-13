@@ -1,3 +1,5 @@
+> 취소됨 — 2026-12-13 대표 지시로 사무실 개편(C+D 포함)을 취소했습니다. 기록용으로만 남깁니다.
+
 # C+D 데이터 확인·저장 설계 (코드 수정 없음, 12-12, 강백엔)
 
 읽은 곳: `shared/types.ts`(Staff·Company·Task), `shared/officeLevel.ts`, `shared/economy.ts`, `renderer/features/shop/coin.ts`, `renderer/map/OfficeMap.tsx`·`OfficeStaffList.tsx`, `main/office.ts`, `main/db.ts`. 화면에서는 모두 `useOffice` 상태(PC와 폰이 같은 상태)로 읽습니다.
