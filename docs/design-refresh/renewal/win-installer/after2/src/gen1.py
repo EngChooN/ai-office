@@ -37,28 +37,39 @@ def base_room():
 def put(im,spr,anchor,pos):
     im.alpha_composite(spr,(round(pos[0]-anchor[0]),round(pos[1]-anchor[1])))
 MANI=json.load(open(OF+'manifest.json'))
-def furn(name): 
-    m=MANI.get(name) or MANI[name.replace('-ne','')]; return ofimg(name), m['anchor']
+def furn(name,flip=False):
+    m=MANI.get(name) or MANI[name.replace('-ne','')]; s=ofimg(name); ax,ay=m['anchor']
+    if flip: s=s.transpose(Image.FLIP_LEFT_RIGHT); ax=s.width-ax
+    return s,(ax,ay)
+DEBUG=os.environ.get('AO_DEBUG')  # 바닥 칸 표시(확인용)
 def scene(t):
     im=base_room()
     items=[]  # (depth, draw)
-    def F(name,gx,gy,dx=0,dy=0):
-        s,a=furn(name); x,y=P(gx,gy); items.append((gx+gy,lambda: put(im,s,a,(x+dx,y+dy))))
+    def F(name,gx,gy,w=1,d=1,flip=False):
+        # 바닥 칸 [gx,gx+w)×[gy,gy+d)를 차지 — 그림 기준점(anchor)은 칸의 앞 꼭짓점
+        s,a=furn(name,flip)
+        if w!=d:  # 긴 가구는 manifest 기준점이 그림 가운데라, 그림 왼쪽 끝·맨 아래를 칸 왼쪽·앞 꼭짓점에 맞춘다
+            bx0,_,_,by1=s.getbbox(); a=(bx0+16*w,by1)
+        pos=P(gx+w,gy+d); items.append((gx+gy+(w+d)/2,lambda: put(im,s,a,pos)))
+        if DEBUG: items.append((99,lambda: ImageDraw.Draw(im).polygon([P(gx,gy),P(gx+w,gy),P(gx+w,gy+d),P(gx,gy+d)],outline=(255,0,0))))
     def PER(spr,gx,gy,dx=0,dy=0,dep=None):
         x,y=P(gx,gy); items.append((dep if dep is not None else gx+gy,lambda: put(im,spr,(36,58),(x+dx,y+dy))))
-    F('monstera',0.55,0.55)
-    F('whiteboard',2.3,0.55)
-    F('bookshelf',4.4,0.5)
-    F('coffee-machine',6.9,0.5)
-    F('x-door',0.3,3.2)
-    F('box-pile',0.7,4.7)
-    F('box-pile',1.5,5.2)
-    for i,(gx,gy,look,g) in enumerate([(3.7,3.1,FEM,'female'),(6.3,3.1,MAL,'male')]):
-        F('desk-walnut-back',gx,gy)
-        PER(person(g,look,'sit','SW',[4,5,6,5][(int(t*4)+i*2)%4]),gx+0.1,gy-0.8,0,-11,dep=gx+gy-0.6)
-    F('monstera',9.2,2.6)
+    # 왼쪽 벽(gx=0) — 아래 그림들은 모두 앞면이 오른쪽 아래(↘)·긴 변이 벽을 따라가므로 왼쪽 벽에 붙인다
+    F('whiteboard',0,0.4,1,2)
+    F('x-door',0,2.8,1,1)
+    F('bookshelf',0,4.2,1,2)
+    F('box-pile',0,6.6)
+    F('box-pile',1,6.6)
+    # 오른쪽 벽(gy=0)
+    F('monstera',2.2,0)
+    F('coffee-machine',3.4,0)
+    # 자리 책상 — 앱과 같이 뒷면 그림을 좌우 반전하면 앞판이 왼쪽 아래(↙). 직원은 책상 뒤(gy 작은 쪽)에서 같은 쪽을 본다
+    for i,(gx,gy,look,g) in enumerate([(3.6,3.2,FEM,'female'),(6.4,3.2,MAL,'male')]):
+        F('desk-walnut-back',gx,gy,2,1,flip=True)
+        PER(person(g,look,'sit','SW',[4,5,6,5][(int(t*4)+i*2)%4]),gx+0.7,gy-0.6,0,2,dep=gx+gy)
+    F('monstera',9.6,2.0)
     cyc=7.0; u=(t%cyc)/cyc
-    gx=0.2+u*9.0; gy=5.6
+    gx=1.3+u*8.0; gy=5.6  # 책장 칸(gx<1)에서 시작하지 않게
     PER(person('female',FEM2,'walk','SE',int(t*10)%8),gx,gy)
     items.sort(key=lambda x:x[0])
     for _,fn in items: fn()
