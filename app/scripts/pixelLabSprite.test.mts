@@ -285,15 +285,20 @@ test('검사 2 · 다리 고정 줄(↘ 49 · ↖ 47)부터 아래는 1~4번 장
       for (let f = 1; f < MOTION_FRAMES; f++) assert.ok(sameRows(cellOf(look, { anim: 'raise', frame: f }, dir), stillOf(look, dir), seamOf(dir).leg, PL_SIZE), `${look.parts.top} ${dir} ${f}`)
 })
 
-test('검사 3 · 목선 ±1줄에서 합본 어깨 가로 범위와 바탕 자세 차이 ≤ 2점', () => {
+test('검사 3 · 목선 ±1줄에서 합본 어깨 가로 범위와 바탕 자세 차이 ≤ 2점 (든 팔이 어깨 밖으로 지나가는 쪽 끝은 팔이라 빼고, 팔은 검사 7이 본다)', () => {
+  const arms = ARMS as Record<string, number[][]>
   for (const look of COMBOS)
     for (const dir of ['SE', 'NW'] as const)
       for (let f = 1; f < MOTION_FRAMES; f++) {
         const up = rawUpper(look, f, dir)
         const still = bareStillOf(look, dir)
+        const handX = arms[`raise-${dir}`][f - 1][0]
         for (const y of [seamOf(dir).neck - 1, seamOf(dir).neck, seamOf(dir).neck + 1]) {
           const [a, b] = [xRange(up, y), xRange(still, y)]
-          assert.ok(a && b && Math.abs(a[0] - b[0]) <= 2 && Math.abs(a[1] - b[1]) <= 2, `${look.parts.top} ${dir} ${f} 줄 ${y}: 합본 ${a} 바탕 ${b}`)
+          assert.ok(a && b, `${look.parts.top} ${dir} ${f} 줄 ${y}: 빈 줄`)
+          const left = handX < b[0] || Math.abs(a[0] - b[0]) <= 2
+          const right = handX > b[1] || Math.abs(a[1] - b[1]) <= 2
+          assert.ok(left && right, `${look.parts.top} ${dir} ${f} 줄 ${y}: 합본 ${a} 바탕 ${b}`)
         }
       }
 })
