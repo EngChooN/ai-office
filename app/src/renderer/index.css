@@ -1636,7 +1636,7 @@ html[data-layout='phone']:not([data-skin='game']) .glass-panel[data-slot='dialog
   --sb-solid: #28282C;
   --sb-edge: rgba(255, 255, 255, .1);
   --sb-sel: rgba(255, 255, 255, .12);
-  --sb-count: #ADADB5;
+  --sb-count: #B4B4BC; /* #ADADB5는 투명도 줄이기 고른 줄 위 4.49 → 한 단계 밝게 */
 }
 /* 창 맨 위 44px 줄 밑으로 내리는 여백(.app-body > :not(main))을 받지 않고 창 맨 위부터 */
 :root:not([data-skin='game']) .app-body > nav.side-pane { margin: 0; border-right: 1px solid var(--sb-edge); }
@@ -1652,6 +1652,10 @@ html[data-layout='phone']:not([data-skin='game']) .glass-panel[data-slot='dialog
 :root:not([data-skin='game']) nav.sidebar.side-pane.glass:not(#lgx):not(#lgx-side):where(:root[data-solid] *)::before { background: var(--sb-solid); -webkit-backdrop-filter: none; backdrop-filter: none; }
 :root:not([data-skin='game']) .sidebar.side-pane :is([data-tour^='nav-'], #sidebar-more-menu > button):not([aria-current='page']):hover { background: color-mix(in srgb, var(--sb-sel) 55%, transparent); }
 :root:not([data-skin='game']) .sidebar.side-pane .lg-on[aria-current='page'] { background: var(--sb-sel); box-shadow: none; color: var(--text); }
+/* 고른 줄 Tab 포커스: 위 box-shadow none·.lg-on 유리 그림자가 전역 focus-ring(그림자)을 덮어 테두리가 안 보였다(121절 오큐에이) — 다른 메뉴와 같은 테두리 */
+:root:not([data-skin='game']) .sidebar .lg-on:focus-visible { box-shadow: var(--focus-ring), var(--lg-on-edge); }
+:root:not([data-skin='game']) .sidebar .lg-on:focus-visible:where(:root[data-solid] *) { box-shadow: var(--focus-ring), var(--glass-sel-edge); }
+:root:not([data-skin='game']) .sidebar.side-pane .lg-on[aria-current='page']:focus-visible { box-shadow: var(--focus-ring); }
 /* 숨기기 버튼(App 맨 윗줄): 아이콘은 묶음 제목과 같은 회색 */
 .side-toggle { color: var(--sb-count); }
 /* 직원 패널 머리 판(3안, 91절): 제목 알약과 같은 바탕(입력칸 진하기, 위 규칙)의 큰 판 — 판 모양('판' rxm 1.2·n 3)은 .glass.glass-btn으로 받는다.
