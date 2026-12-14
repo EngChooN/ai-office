@@ -9,7 +9,7 @@ import { Input } from '@/components/ui/input'
 import { FloatLayer } from '@/components/ui/layer'
 import { cn } from '@/lib/utils'
 import { useOffice, useViewLevel } from '@/store'
-import { buildFloors } from '@shared/officeLevel'
+import { buildFloors, roofFloorOf } from '@shared/officeLevel'
 import { currentTaskOf, doneTasks, matchesQuery } from '@shared/todayQueue'
 import { isDoneNotQuit } from '@shared/taskQuit'
 import { approvalHeadline } from '@shared/approvalEffect'
@@ -25,6 +25,7 @@ import { shownHold, staffStatusText, staffTone } from '@/features/staffPanel/sta
 import { HoldBadge, useHeldOfStaff } from '@/components/hold-badge'
 import { heldStaffIds } from '@/features/staffView'
 import { useSeatStatus } from './iso/seatStatus'
+import { useFloorVisits } from './iso/floorVisits'
 
 /** 사무실에 있는 직원 — 빠른 대화 임시 직원은 사무실 그림·층 인원·목록에서 뺀다 */
 export function useOfficeStaff(): Staff[] {
@@ -95,6 +96,8 @@ export function OfficeStaffList({ isLoading = false, className, headExtra, foote
   const isInside = useOffice((s) => s.isInside)
   const isDecorating = useOffice((s) => s.isDecorating)
   const viewFloor = useOffice((s) => s.viewFloor)
+  const level = useViewLevel()
+  const visits = useFloorVisits((s) => s.visits)
   const { floors, floorOf } = useStaffFloors()
   const now = useNow(30_000)
   const [query, setQuery] = useState('')
@@ -109,18 +112,21 @@ export function OfficeStaffList({ isLoading = false, className, headExtra, foote
 
   // 건물 안에서 층이 여럿이면 보는 층 직원만 (칩으로 모든 층) — 밖에서는 건물 안 전체
   const isFloorFiltered = isInside && floors.length > 1 && !isAllFloors
-  const inScope = isFloorFiltered ? staff.filter((s) => (floorOf.get(s.id) ?? 1) === viewFloor) : staff
+  // 옥상에는 앉는 직원이 없다 — 놀러 올라온 쉬는 직원을 보여 준다
+  const isRoof = viewFloor === roofFloorOf(level)
+  const inScope = isFloorFiltered ? staff.filter((s) => (isRoof ? visits[s.id]?.floor === viewFloor : (floorOf.get(s.id) ?? 1) === viewFloor)) : staff
+  const floorTitle = isRoof ? t('v3office.list.roof') : t('v3office.list.floor', { floor: viewFloor })
   const isMany = staff.length > MANY
   const shown = query.trim() ? inScope.filter((s) => matchesQuery([s.name, s.role, roleLabel(s.role), s.activity], query)) : inScope
   const rows = [...shown].sort((a, b) => GROUP_ORDER.indexOf(groupTone(a)) - GROUP_ORDER.indexOf(groupTone(b)) || (a.statusSince || 0) - (b.statusSince || 0))
   const doneToday = staff.reduce((n, s) => n + (s.todayDone || 0), 0)
-  const title = !isInside ? t('v3office.list.building') : floors.length > 1 && !isAllFloors ? t('v3office.list.floor', { floor: viewFloor }) : isMany ? t('v3office.list.all') : t('v3office.list.floor', { floor: viewFloor })
+  const title = !isInside ? t('v3office.list.building') : floors.length > 1 && !isAllFloors ? floorTitle : isMany ? t('v3office.list.all') : floorTitle
   const pane = cn('flex min-h-0 flex-col', className)
 
   if (isLoading)
     return (
       <Pane className={pane}>
-        <ListHead title={t('v3office.list.floor', { floor: viewFloor })} />
+        <ListHead title={floorTitle} />
         <SkRows n={4} />
       </Pane>
     )
@@ -128,7 +134,7 @@ export function OfficeStaffList({ isLoading = false, className, headExtra, foote
   if (staff.length === 0)
     return (
       <Pane className={cn(pane, 'phone:hidden')}>
-        <ListHead title={t('v3office.list.floor', { floor: viewFloor })} n={0} />
+        <ListHead title={floorTitle} n={0} />
         <p className="text-muted-foreground m-0 px-4 pb-4 text-[13px] leading-5">{t('v3office.empty.list')}</p>
       </Pane>
     )
@@ -160,7 +166,7 @@ export function OfficeStaffList({ isLoading = false, className, headExtra, foote
           )}
           {isInside && floors.length > 1 && (
             <Chip selected={!isAllFloors} onClick={() => setIsAllFloors((v) => !v)}>
-              {t('v3office.list.floorFilter', { floor: viewFloor })}
+              {isRoof ? t('v3office.list.roofFilter') : t('v3office.list.floorFilter', { floor: viewFloor })}
             </Chip>
           )}
         </div>

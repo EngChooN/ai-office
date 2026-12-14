@@ -1,9 +1,10 @@
 // 층 평면(칸 표)과 경계 분류 — docs/specs/office-iso-spaces.md 1-1·1-3·3-1절. 순수 함수, 저장하지 않는다(레벨·층에서 계산)
 // 장면·메인 검사(shopGrid)·옮기기·외관이 같은 planOf를 읽어야 화면과 메인의 판정이 같다
-import { LEVEL_TABLE, levelRowOf } from '../officeLevel.ts'
+import { LEVEL_TABLE, MAX_FLOORS, levelRowOf } from '../officeLevel.ts'
 import { cellKey, type Cell, type Room, type ZoneRect } from './grid.ts'
 import { ZONE_LAYOUTS, zoneRectsOf } from './zoneLayouts.ts'
 import { annexesOfFloor, corridorCellsOf, roomCellsOf } from './annex.ts'
+import { roofSizeOf } from './roof.ts'
 
 export type { ZoneRect }
 
@@ -11,7 +12,7 @@ export type { ZoneRect }
 export const CellKind = { None: 0, Indoor: 1, Outdoor: 2 } as const
 export type CellKind = (typeof CellKind)[keyof typeof CellKind]
 
-/** 현관 돌출이 생기는 레벨(1줄, 3칸 폭) · 리셉션 로비로 넓어지는 레벨(2줄, 6칸 폭) · 4층 깎인 자리가 옥상 정원(야외)이 되는 레벨 */
+/** 현관 돌출이 생기는 레벨(1줄, 3칸 폭) · 리셉션 로비로 넓어지는 레벨(2줄, 6칸 폭) · 4층 깎인 자리가 하늘 정원(야외)이 되는 레벨 */
 export const ENTRY_LEVEL = 2
 export const LOBBY_LEVEL = 8
 export const GARDEN_LEVEL = 17
@@ -46,7 +47,7 @@ function cutsOf(floor: number, n: number, level: number): { rect: Rect; kind: Ce
       return [{ rect: { x0, x1: x0 + 6, ...front(4) }, kind: CellKind.None }]
     }
     case 4: {
-      // T자 — 앞 왼쪽 4×3, 앞 오른쪽 6×3. 옥상 정원 레벨부터 깎인 자리가 야외 바닥
+      // T자 — 앞 왼쪽 4×3, 앞 오른쪽 6×3. 하늘 정원 레벨부터 깎인 자리가 야외 바닥
       const kind = level >= GARDEN_LEVEL ? CellKind.Outdoor : CellKind.None
       return [
         { rect: { x0: 0, x1: 4, ...front(3) }, kind },
@@ -68,20 +69,34 @@ const cache = new Map<number, Room>()
  * 레벨·층의 평면. 층이 그 레벨에 없어도 그 층 모양대로 돌려준다(검사하는 쪽이 층 수를 따로 본다).
  * - 1층: 상자 N×N + 현관·로비 돌출(앞쪽, 야외) + 오른쪽 테라스(야외). 돌출·테라스가 없는 레벨은 cells 없는 정사각형
  * - 2층 ㄱ · 3층 ㄷ · 4층 T · 5층 탑: 상자 N×N에서 앞쪽을 깎는다
+ * - 옥상(ROOF_PLAN_FLOOR): 모두 야외 칸인 정사각형 (roof.ts)
  */
 export function planOf(level: number, floor: number): Room {
   const row = levelRowOf(level)
   const lv = LEVEL_TABLE.indexOf(row) + 1
-  const f = Math.min(5, Math.max(1, Math.floor(floor) || 1))
+  const f = Math.min(ROOF_PLAN_FLOOR, Math.max(1, Math.floor(floor) || 1))
   const key = lv * 10 + f
   const hit = cache.get(key)
   if (hit) return hit
   const n = row.grid
+  if (f === ROOF_PLAN_FLOOR) {
+    const roof = roofPlan(roofSizeOf(n))
+    cache.set(key, roof)
+    return roof
+  }
   const room = withAnnexes(f === 1 ? groundPlan(lv, n, row.floors) : cutPlan(lv, n, f), lv, f)
   const zones = zoneRectsOf(lv, f)
   if (zones.length) room.zones = zones
   cache.set(key, room)
   return room
+}
+
+/** 옥상 평면의 층 번호 — 사무실 층(최대 MAX_FLOORS) 바로 위. 옥상이 열리는 레벨은 officeLevel ROOF_LEVEL */
+export const ROOF_PLAN_FLOOR = MAX_FLOORS + 1
+
+/** 옥상: size×size 모두 야외 칸. 출입구는 왼쪽 뒤 계단실 탑(2×2) 문 앞 */
+function roofPlan(size: number): Room {
+  return { cols: size, rows: size, cells: new Uint8Array(size * size).fill(CellKind.Outdoor), entrance: { gx: 2, gy: 1 }, roof: true }
 }
 
 function groundPlan(level: number, n: number, floors: number): Room {

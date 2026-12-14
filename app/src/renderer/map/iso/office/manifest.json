@@ -5072,5 +5072,117 @@
    59
   ],
   "cells": "3x1"
+ },
+ "roof-tower": {
+  "kind": "furniture",
+  "file": "furniture/roof-tower.png",
+  "size": [
+   92,
+   99
+  ],
+  "bbox": [
+   0,
+   0,
+   92,
+   99
+  ],
+  "anchor": [
+   46,
+   94
+  ],
+  "cells": "2x2"
+ },
+ "roof-water-tank": {
+  "kind": "furniture",
+  "file": "furniture/roof-water-tank.png",
+  "size": [
+   66,
+   72
+  ],
+  "bbox": [
+   0,
+   0,
+   66,
+   70
+  ],
+  "anchor": [
+   33,
+   71
+  ],
+  "cells": "2x2"
+ },
+ "roof-ac": {
+  "kind": "furniture",
+  "file": "furniture/roof-ac.png",
+  "size": [
+   42,
+   44
+  ],
+  "bbox": [
+   0,
+   0,
+   42,
+   42
+  ],
+  "anchor": [
+   21,
+   43
+  ],
+  "cells": "1x2"
+ },
+ "roof-antenna": {
+  "kind": "furniture",
+  "file": "furniture/roof-antenna.png",
+  "size": [
+   42,
+   117
+  ],
+  "bbox": [
+   1,
+   0,
+   42,
+   117
+  ],
+  "anchor": [
+   21,
+   115
+  ],
+  "cells": "1x1"
+ },
+ "floor-roof": {
+  "kind": "floor",
+  "file": "floor/floor-roof.png",
+  "size": [
+   32,
+   32
+  ],
+  "bbox": [
+   0,
+   8,
+   32,
+   24
+  ],
+  "anchor": [
+   16,
+   24
+  ]
+ },
+ "floor-roof-deck": {
+  "kind": "floor",
+  "file": "floor/floor-roof-deck.png",
+  "size": [
+   32,
+   32
+  ],
+  "bbox": [
+   0,
+   8,
+   32,
+   24
+  ],
+  "anchor": [
+   16,
+   24
+  ]
  }
 }

@@ -52,6 +52,8 @@ export interface Room {
   zones?: ZoneRect[]
   /** 1층 밖에 붙은 방 id (annex.ts ANNEX_ROOMS) — 열린 것만 */
   annexes?: readonly string[]
+  /** 옥상 층 (roof.ts) — 모든 칸이 야외, 뒤 두 변은 콘크리트 난간, 바닥은 방수 바닥과 나무 데크 */
+  roof?: true
 }
 
 export interface Cell {

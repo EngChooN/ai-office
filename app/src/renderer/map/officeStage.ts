@@ -10,7 +10,7 @@
 import * as Phaser from 'phaser'
 import { IS_TOUCH } from '@/shell'
 import { useOffice, viewLevelOf } from '@/store'
-import { buildFloors, officeOf, staffFloor } from '@shared/officeLevel'
+import { buildFloors, staffFloor, viewFloorsOf } from '@shared/officeLevel'
 import { isMeetingLive } from '@shared/types'
 import { IsoOfficeScene } from './IsoOfficeScene'
 import { useFloorVisits } from './iso/floorVisits'
@@ -403,7 +403,8 @@ class OfficeStage {
     if (!game) return
     const st = useOffice.getState()
     const level = viewLevelOf(st)
-    const floors = officeOf(level).floors
+    // 층 장면은 옥상까지 (옥상에 놀러 간 직원의 미니 뷰)
+    const floors = viewFloorsOf(level)
     const main = this.mainScene()
     // 지도 장면이 자는 동안에는 층 변경을 아직 안 맞췄다 — 깨어나면 맞출 층(store)을 기준으로
     const mainFloor = main && !main.sys.isSleeping() ? main.currentFloor : st.viewFloor

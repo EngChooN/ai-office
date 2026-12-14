@@ -15,11 +15,12 @@ import { cn } from '@/lib/utils'
 import { MOD_KEY } from '@/lib/platform'
 import { IS_REMOTE_SCREEN, IS_TOUCH } from '@/shell'
 import { useOffice, useViewLevel, viewLevelOf } from '@/store'
-import { LEVEL_TABLE, MAX_LEVEL, officeOf, staffFloor } from '@shared/officeLevel'
+import { LEVEL_TABLE, MAX_LEVEL, officeOf, roofFloorOf, staffFloor } from '@shared/officeLevel'
 import { COMPANY_LEVELS, isMeetingLive } from '@shared/types'
 import { clampCamera, fitScale, isOnOffice, sharpScale, zoomCameraAt, type DioramaCamera } from './exteriorLayout'
 import { blockLayout, type BlockLayout } from './exteriorBlocks'
 import { isOfficeArtReady, subscribeOfficeArt } from './iso/officeSprite'
+import { headcountOf, useFloorVisits } from './iso/floorVisits'
 import { toCanvas } from './iso/isoArt'
 import { BlockStreet } from './exteriorTraffic'
 import { timeOfDay, type TimeOfDay } from '@shared/dayNight'
@@ -352,6 +353,9 @@ function FloorRow() {
   const isRecording = useSceneExport((s) => s.phase === 'recording')
   const { floors } = useStaffFloors()
   const lock = nextFloorUnlock(level)
+  // 옥상(Lv.18~)은 사무실 층 맨 끝 칩 — 팀이 앉지 않는 쉬는 층이라 꾸미기는 잠근다
+  const roof = roofFloorOf(level)
+  const isRoof = viewFloor === roof
   return (
     // @container/floorbar: 줄이 좁으면 '사무실 설정'은 톱니만 (잠긴 위층 글자가 밀려 잘리지 않게)
     // 폰은 두 줄 (15번): 1줄 [‹ 밖으로] ··· [연필][톱니] / 2줄 층 칩(폭 꽉 차게 가로로 밀어 봄) + 잠긴 위층 작은 칩. PC는 한 줄 그대로
@@ -369,7 +373,7 @@ function FloorRow() {
           className="max-w-none shrink-0"
           value={String(viewFloor)}
           onValueChange={(v) => setViewFloor(Number(v))}
-          options={floors.map((f) => ({ value: String(f.floor), label: floorName(f) }))}
+          options={[...floors.map((f) => ({ value: String(f.floor), label: floorName(f) })), ...(roof ? [{ value: String(roof), label: t('v3office.floorRoof') }] : [])]}
         />
         {lock && (
           // 폰: 큰 글자 줄 대신 자물쇠 작은 칩 (층 칩 뒤에 붙어 같이 밀린다)
@@ -380,7 +384,7 @@ function FloorRow() {
         )}
       </nav>
       {/* 폰처럼 줄이 아주 좁으면 연필만 (층 칩 글자가 밀려 잘리지 않게) — 글자는 화면 읽기용으로 남긴다 */}
-      <Button variant="secondary" className="phone:ml-auto shrink-0 @max-[479px]/floorbar:w-12 @max-[479px]/floorbar:px-0" disabled={isRecording} aria-pressed={isDecorating} title={isDecorating ? t('v3office.decorOn') : t('v3office.decor')} onClick={() => setDecorating(!isDecorating)}>
+      <Button variant="secondary" className="phone:ml-auto shrink-0 @max-[479px]/floorbar:w-12 @max-[479px]/floorbar:px-0" disabled={isRecording || isRoof} aria-pressed={isDecorating} title={isRoof ? t('v3office.roofNoDecor') : isDecorating ? t('v3office.decorOn') : t('v3office.decor')} onClick={() => setDecorating(!isDecorating)}>
         <PencilIcon /> <span className="@max-[479px]/floorbar:sr-only">{isDecorating ? t('v3office.decorOn') : t('v3office.decor')}</span>
       </Button>
       <OfficeSettingsButton />
@@ -442,9 +446,14 @@ function FloorMini() {
   const setViewFloor = useOffice((s) => s.setViewFloor)
   const { floors } = useStaffFloors()
   const held = useHeldStaffIds()
+  const level = useViewLevel()
+  const roof = roofFloorOf(level)
+  // 옥상 카드: 앉는 직원이 없어 놀러 올라온 쉬는 직원 수만 센다
+  const roofVisitors = useFloorVisits((s) => (roof ? headcountOf(roof, [], s.visits) : 0))
   if (floors.length < 2) return null
   return (
-    <div className="phone:hidden grid grid-cols-[repeat(auto-fill,minmax(140px,1fr))] gap-2">
+    // 옥상까지 여섯 장이면 한 줄에 들어가게 카드 최소 폭을 줄인다 (사무실 층만일 때는 그대로)
+    <div className={cn('phone:hidden grid gap-2', roof ? 'grid-cols-[repeat(auto-fit,minmax(104px,1fr))]' : 'grid-cols-[repeat(auto-fill,minmax(140px,1fr))]')}>
       {floors.map((f) => {
         const c = toneCounts(f.staff, held)
         const parts = [c.info > 0 && t('v3office.legend.working', { n: c.info }), c.wait > 0 && t('v3office.legend.waiting', { n: c.wait }), c.err > 0 && t('v3office.legend.error', { n: c.err }), c.held > 0 && t('planHold.count', { n: c.held })].filter(Boolean)
@@ -463,6 +472,17 @@ function FloorMini() {
           </button>
         )
       })}
+      {roof && (
+        <button
+          type="button"
+          onClick={() => setViewFloor(roof)}
+          aria-current={roof === viewFloor ? 'true' : undefined}
+          className={cn('min-w-0 rounded-(--r-in) px-2.5 py-2 text-left text-xs leading-[18px]', roof === viewFloor ? 'bg-(--sel) shadow-[inset_0_0_0_2px_var(--primary)]' : 'bg-(--surface-2) hover:bg-(--fill)')}
+        >
+          <b className="block truncate text-[13px]">{t('v3office.floorRoof')}</b>
+          <span className="text-muted-foreground block truncate">{roofVisitors > 0 ? t('v3office.legend.idle', { n: roofVisitors }) : t('v3office.mini.empty')}</span>
+        </button>
+      )}
     </div>
   )
 }
@@ -648,7 +668,8 @@ export function OfficeMap() {
       </Button>
     </>
   )
-  const description = !isLoaded ? undefined : isInsideWanted ? t('v3office.sub', { floor: viewFloor, n: staff.length }) : t('v3office.subOutside', { n: staff.length })
+  const isRoofView = viewFloor === roofFloorOf(level)
+  const description = !isLoaded ? undefined : isInsideWanted ? (isRoofView ? t('v3office.subRoof', { n: staff.length }) : t('v3office.sub', { floor: viewFloor, n: staff.length })) : t('v3office.subOutside', { n: staff.length })
 
   function stageBox() {
     if (!isLoaded)

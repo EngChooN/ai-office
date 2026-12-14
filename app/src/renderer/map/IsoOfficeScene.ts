@@ -5,13 +5,15 @@
 import * as Phaser from 'phaser'
 import { useOffice, viewLevelOf } from '@/store'
 import { t, type TKey } from '@shared/i18n'
-import { buildFloors, levelRowOf, officeOf } from '@shared/officeLevel'
+import { buildFloors, levelRowOf, officeOf, roofFloorOf } from '@shared/officeLevel'
 import type { ShopState } from '@shared/economy'
 import { isMeetingLive, type Meeting, type Settings, type Staff, type Task, type Team } from '@shared/types'
 import { PIXEL, TILE_H, TILE_W, cellKey, heightOf, isInside, miniFocus, toGrid, toWorld, widthOf, type Cell, type Room } from '@shared/iso/grid'
 import { cellsOf, FACE_STEP, facingOf, specOf, spotsOf, type GridItem, type Rot } from '@shared/iso/furniture'
 import { fixedTiles, nextSeatCap, seatCapOf, type FixedTile, type FloorState } from '@shared/iso/place'
 import { roomOf } from '@shared/iso/levels'
+import { ROOF_VISIT_CAP, roofItemsOf } from '@shared/iso/roof'
+import { drawRoofBackdrop } from './iso/roofBackdrop'
 import { buildWalkMap, entranceOf, findPath, reachable, waitCellFor, type WalkMap } from '@shared/iso/path'
 import { assignSeats, autoSeats, isAutoSeat, seatsOf, type Seat, type SeatMemory } from '@shared/iso/seats'
 import { depthOrder, edgeBox, hidesMover, placeMovers, type IsoBox } from '@shared/iso/depth'
@@ -43,6 +45,10 @@ import { isPixelLabReady, PL_DIR_OF, PL_FOOT_ROW, PL_PERSON_H, PL_SIZE, plCell, 
 /** 세계 여백 (화면 px). 위쪽은 뒷벽 위로 이름표·말풍선 자리 */
 const MARGIN = 40
 const TOP_SPACE = 60
+/** 옥상에서 카메라가 맞추는 둘레 (방 그림 크기 대비) — 위 하늘·아래로 내려가는 외벽과 도시가 함께 보이게 */
+const ROOF_VIEW_PAD = { x: 0.08, top: 0.18, bottom: 0.42 }
+/** 쉬는 직원이 놀러 갈 층을 고를 때 옥상을 고르는 몫 (옥상 인원 상한 ROOF_VISIT_CAP 안에서) */
+const ROOF_VISIT_CHANCE = 0.5
 /** 걷는 빠르기 (칸/초) — 예전 120px/s ≈ 3.5칸 */
 const WALK_CELLS_PER_S = 3.5
 const WALK_FRAME_S = 0.16
@@ -347,6 +353,8 @@ export class IsoOfficeScene extends Phaser.Scene {
   /** 지금 구운 방 그림 텍스처 키 — 안 쓰게 된 방 그림을 지울 때 다른 장면이 쓰는지 본다 */
   roomTexKey = ''
   private overlay!: Phaser.GameObjects.Rectangle
+  /** 옥상 뒤 배경 (하늘·도시·외벽, roofBackdrop) — 옥상이 아니면 null */
+  private backdrop: Phaser.GameObjects.Image | null = null
   private tooltip!: Phaser.GameObjects.Container
   private tooltipText!: Phaser.GameObjects.Text
   private tooltipBg!: Phaser.GameObjects.Graphics
@@ -506,7 +514,10 @@ export class IsoOfficeScene extends Phaser.Scene {
     const prev = { level: this.level, room: this.room, finish: this.finish }
     this.level = viewLevelOf(state)
     // 층·직원 층 나누기(buildFloors·teamFloors)도 칸 크기와 같은 LEVEL_TABLE을 따른다
-    const floors = buildFloors(this.level, allStaff, teams, meetings.filter(isMeetingLive))
+    const office = buildFloors(this.level, allStaff, teams, meetings.filter(isMeetingLive))
+    // 옥상은 팀·회의 없는 빈 층으로 맨 끝에 붙인다 (쉬는 직원만 놀러 온다)
+    const roofFloor = roofFloorOf(this.level)
+    const floors = roofFloor ? [...office, { floor: roofFloor, teams: [], staff: [], meetingRoom: { meetings: [] } }] : office
     const here = floors[(this.fixedFloor ?? state.viewFloor) - 1] ?? floors[0]
     const isFloorChanged = here.floor !== this.floor
     this.floor = here.floor
@@ -519,6 +530,7 @@ export class IsoOfficeScene extends Phaser.Scene {
     this.fixed = fixedTiles(this.level, this.floor)
     // 같은 레벨·층에서 벽지·바닥재만 바꿨으면 다시 굽기만 하고 레벨업 연출·카메라 맞추기는 하지 않는다
     const isRoomChanged = this.bakeFloor(state.shop.surfaces) && !(this.level === prev.level && !isFloorChanged && !this.isFirstSync)
+    this.syncBackdrop()
 
     // 자리는 이 층 직원 몫으로 정하고, 그리는 건 놀러 나간 사람을 빼고 놀러 온 사람을 더한다
     const { visits } = useFloorVisits.getState()
@@ -526,7 +538,9 @@ export class IsoOfficeScene extends Phaser.Scene {
     this.guests = new Set(allStaff.filter((s) => visits[s.id]?.floor === this.floor).map((s) => s.id))
     const staff = here.staff
     this.layoutFurniture(state.shop, staff, teams, allStaff)
-    this.overlay.setSize(this.world.w, this.world.h).setFillStyle(0x0a1030, isNightTime(settings) ? 0.2 : 0)
+    // 밤 덮개는 옥상이면 배경(하늘·도시)까지 덮는다
+    const night = this.backdrop ? this.backdrop.getBounds() : new Phaser.Geom.Rectangle(0, 0, this.world.w, this.world.h)
+    this.overlay.setPosition(night.x, night.y).setSize(night.width, night.height).setFillStyle(0x0a1030, isNightTime(settings) ? 0.2 : 0)
 
     const shown = [...staff.filter((s) => !visits[s.id]), ...allStaff.filter((s) => this.guests.has(s.id))]
     const seen = new Set<string>()
@@ -603,6 +617,28 @@ export class IsoOfficeScene extends Phaser.Scene {
     })
   }
 
+  /** 옥상이면 뒤 배경을 깔고(도시 그림을 다 읽으면 한 번 다시 그린다), 아니면 걷는다 */
+  private syncBackdrop() {
+    if (!this.room.roof) {
+      this.backdrop?.destroy()
+      this.backdrop = null
+      return
+    }
+    const withCity = isOfficeArtReady()
+    const key = `iso-roof-backdrop-${this.room.cols}${withCity ? '-n' : ''}`
+    if (!this.textures.exists(key)) {
+      const b = drawRoofBackdrop(this.room.cols, withCity)
+      addArt(this.textures, key, toCanvas(b.cv, 1))
+      this.textures.get(key).customData = { o: b.o }
+    }
+    if (this.backdrop?.texture.key !== key) {
+      this.backdrop?.destroy()
+      this.backdrop = this.add.image(0, 0, key).setOrigin(0, 0).setDepth(DEPTH.floor - 1)
+    }
+    const { o } = this.textures.get(key).customData as { o: { x: number; y: number } }
+    this.backdrop.setPosition(this.o.x - o.x, this.o.y - o.y)
+  }
+
   /** 바닥·벽·고정 칸을 한 장에 굽는다 — 레벨(칸 크기·재질 단계)·층·상점 벽지·바닥재가 바뀔 때만 (기술 설계 1-3절). 새로 구웠으면 true */
   private bakeFloor(surfaces: ShopState['surfaces'] | undefined) {
     const layout = meetingLayoutOf(this.level)
@@ -627,18 +663,22 @@ export class IsoOfficeScene extends Phaser.Scene {
     const tex = this.textures.get(texKey)
     const { anchor, walls: outerWalls = [] } = tex.customData as { anchor: { x: number; y: number }; walls?: PlanEdgePiece[] }
     const src = tex.getSourceImage() as HTMLCanvasElement
-    this.world = { w: src.width + MARGIN * 2, h: src.height + MARGIN * 2 + TOP_SPACE }
-    this.o = { x: MARGIN + anchor.x, y: MARGIN + TOP_SPACE + anchor.y }
+    // 옥상은 둘레(하늘·아래 외벽과 도시)가 보이게 카메라 맞춤 범위를 넓힌다
+    const pad = this.room.roof
+      ? { x: MARGIN + Math.round(src.width * ROOF_VIEW_PAD.x), top: MARGIN + TOP_SPACE + Math.round(src.height * ROOF_VIEW_PAD.top), bottom: MARGIN + Math.round(src.height * ROOF_VIEW_PAD.bottom) }
+      : { x: MARGIN, top: MARGIN + TOP_SPACE, bottom: MARGIN }
+    this.world = { w: src.width + pad.x * 2, h: src.height + pad.top + pad.bottom }
+    this.o = { x: pad.x + anchor.x, y: pad.top + anchor.y }
 
     this.floorRt?.destroy()
-    const rt = this.add.renderTexture(MARGIN, MARGIN + TOP_SPACE, src.width, src.height).setOrigin(0, 0).setDepth(DEPTH.floor)
+    const rt = this.add.renderTexture(pad.x, pad.top, src.width, src.height).setOrigin(0, 0).setDepth(DEPTH.floor)
     rt.stamp(texKey, undefined, 0, 0, { originX: 0, originY: 0 })
     // 고정 칸: 바닥에 붙는 것(구역 바닥·회의실 바닥·출입구)은 함께 굽고, 서 있는 것(유리 칸막이·계단·테이블·경계 벽)은 가구처럼 깊이 정렬한다
     const bake = (artKey: string, gx: number, gy: number) => {
       const m = this.artMeta.get(artKey)!
       const img = this.textures.get(artKey).getSourceImage() as HTMLCanvasElement
       const p = this.wpt(gx, gy)
-      rt.stamp(artKey, undefined, p.x - MARGIN - m.ax * img.width, p.y - MARGIN - TOP_SPACE - m.ay * img.height, { originX: 0, originY: 0 })
+      rt.stamp(artKey, undefined, p.x - pad.x - m.ax * img.width, p.y - pad.top - m.ay * img.height, { originX: 0, originY: 0 })
     }
     for (const p of this.fixedParts) p.img.destroy()
     this.fixedParts = []
@@ -654,8 +694,9 @@ export class IsoOfficeScene extends Phaser.Scene {
     if (meeting.length) this.bakeMeeting(layout, meetingFloor, bake, fixedItem, pixels)
     const stairs = this.fixed.filter((t) => t.kind === 'stairs')
     if (stairs.length) {
-      const top = officeOf(this.level).floors
-      const id = levelRowOf(this.level).elevator ? 'fixed-elevator' : this.floor <= 1 ? 'fixed-stairs-up' : this.floor >= top ? 'fixed-stairs-down' : 'fixed-stairs-both'
+      // 맨 위 사무실 층도 옥상이 있으면 계단이 위로 이어진다. 옥상은 계단실 탑
+      const top = officeOf(this.level).floors + (roofFloorOf(this.level) ? 1 : 0)
+      const id = this.room.roof ? 'roof-tower' : levelRowOf(this.level).elevator ? 'fixed-elevator' : this.floor <= 1 ? 'fixed-stairs-up' : this.floor >= top ? 'fixed-stairs-down' : 'fixed-stairs-both'
       const it = fixedItem(id, Math.min(...stairs.map((t) => t.gx)), Math.min(...stairs.map((t) => t.gy)))
       const part = this.placeArt(this.itemTexture(id, 0), it)
       // 새 엘리베이터 그림은 얇은 문짝이라 2×2칸 앞쪽에 서면 왼쪽 뒤 벽에서 한 칸 넘게 떠 보인다 — 벽 쪽(−gx)으로 붙인다 (12-08 대표 지적)
@@ -760,7 +801,10 @@ export class IsoOfficeScene extends Phaser.Scene {
     const grid = shop.grid ?? []
     const floors = officeOf(this.level).floors
     // 층 수·바닥 칸을 넘는 가구는 그리지 않는다 (데이터는 그대로, 기술 설계 2-2절 — 개발용 낮은 레벨 미리보기)
-    const placed = grid.filter((it) => it.floor === this.floor && it.floor <= floors && cellsOf(it).every((c) => isInside(this.room, c.gx, c.gy)))
+    // 옥상은 저장한 가구 대신 옥상 시설·쉬는 가구를 깐다 (roof.ts — 옮길 수 없다)
+    const placed = this.room.roof
+      ? roofItemsOf(this.room.cols, this.floor)
+      : grid.filter((it) => it.floor === this.floor && it.floor <= floors && cellsOf(it).every((c) => isInside(this.room, c.gx, c.gy)))
     // 내보낸·지운 직원의 자리 기억은 뺀다 (다른 층 직원이어도)
     const alive = new Set(allStaff.map((s) => s.id))
     if ([...this.seatMemory.keys()].some((id) => !alive.has(id))) this.seatMemory = new Map([...this.seatMemory].filter(([id]) => alive.has(id)))
@@ -1448,10 +1492,13 @@ export class IsoOfficeScene extends Phaser.Scene {
   private goVisit(a: Actor) {
     if (!isRestingStatus(a.staff) || a.staff.meetingId || this.heldOf(a.staff)) return false
     const { visits } = useFloorVisits.getState()
-    const others = this.homeIdsByFloor.map((ids, i) => ({ floor: i + 1, n: headcountOf(i + 1, ids, visits) })).filter((f) => f.floor !== this.floor)
-    if (!others.length) return false
+    const roof = roofFloorOf(this.level)
+    const others = this.homeIdsByFloor.map((ids, i) => ({ floor: i + 1, n: headcountOf(i + 1, ids, visits) })).filter((f) => f.floor !== this.floor && f.floor !== roof)
+    // 옥상은 늘 비어 있어 '사람이 가장 적은 층'이면 모두 몰린다 — 반쯤만, 한 번에 ROOF_VISIT_CAP명까지 올라간다
+    const isRoof = !!roof && roof !== this.floor && headcountOf(roof, [], visits) < ROOF_VISIT_CAP && (!others.length || Math.random() < ROOF_VISIT_CHANCE)
+    if (!others.length && !isRoof) return false
     const least = Math.min(...others.map((f) => f.n))
-    const to = pick(others.filter((f) => f.n === least)).floor
+    const to = isRoof ? roof : pick(others.filter((f) => f.n === least)).floor
     return this.leaveFloor(a, () => {
       if (isRestingStatus(a.staff) && !a.staff.meetingId) startVisit(a.staff.id, to, Date.now() + rand(VISIT_MIN_MS, VISIT_MAX_MS))
       else this.goDesk(a, true)

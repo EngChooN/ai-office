@@ -3,6 +3,7 @@ export default {
   // ── 페이지 머리 ──
   'v3office.title': { ko: '사무실 보기', en: 'Office view', ja: 'オフィス表示', zh: '办公室视图' },
   'v3office.sub': { ko: '{floor}층 사무실 · 직원 {n}명', en: 'Floor {floor} office · {n} staff', ja: '{floor}階オフィス · スタッフ{n}名', zh: '{floor}层办公室 · 员工 {n} 人' },
+  'v3office.subRoof': { ko: '옥상 · 직원 {n}명', en: 'Rooftop · {n} staff', ja: '屋上 · スタッフ{n}名', zh: '屋顶 · 员工 {n} 人' },
   'v3office.subOutside': { ko: '건물 밖 · 직원 {n}명', en: 'Outside the building · {n} staff', ja: '建物の外 · スタッフ{n}名', zh: '楼外 · 员工 {n} 人' },
   'v3office.toStaffList': { ko: '직원 목록으로 보기', en: 'View as staff list', ja: 'スタッフ一覧で見る', zh: '以员工列表查看' },
   'v3office.newStaff': { ko: '새 직원', en: 'New staff', ja: '新しいスタッフ', zh: '新员工' },
@@ -14,6 +15,8 @@ export default {
   'v3office.outside': { ko: '밖으로', en: 'Outside', ja: '外へ', zh: '到外面' },
   'v3office.floorChip': { ko: '{floor}층 {name}', en: 'Floor {floor} {name}', ja: '{floor}階 {name}', zh: '{floor}层 {name}' },
   'v3office.floorOffice': { ko: '사무실', en: 'Office', ja: 'オフィス', zh: '办公室' },
+  'v3office.floorRoof': { ko: '옥상', en: 'Rooftop', ja: '屋上', zh: '屋顶' },
+  'v3office.roofNoDecor': { ko: '옥상은 꾸밀 수 없어요', en: "The rooftop can't be decorated", ja: '屋上は模様替えできません', zh: '屋顶不能装饰' },
   'v3office.floorLock': { ko: '{floor}층 · Lv.{level}에 열려요', en: 'Floor {floor} · opens at Lv.{level}', ja: '{floor}階 · Lv.{level}で開放', zh: '{floor}层 · Lv.{level} 开放' },
   'v3office.floorLockShort': { ko: '{floor}층', en: 'Floor {floor}', ja: '{floor}階', zh: '{floor}层' },
   'v3office.floorLockAria': { ko: '{floor}층은 잠김: 회사 Lv.{level}에 열려요', en: 'Floor {floor} is locked: opens at company Lv.{level}', ja: '{floor}階はロック中: 会社 Lv.{level}で開放', zh: '{floor}层未开放：公司 Lv.{level} 时开放' },
@@ -77,11 +80,13 @@ export default {
 
   // ── 직원 목록 ──
   'v3office.list.floor': { ko: '{floor}층 직원', en: 'Floor {floor} staff', ja: '{floor}階のスタッフ', zh: '{floor}层员工' },
+  'v3office.list.roof': { ko: '옥상 직원', en: 'Rooftop staff', ja: '屋上のスタッフ', zh: '屋顶员工' },
   'v3office.list.all': { ko: '전체 직원', en: 'All staff', ja: '全スタッフ', zh: '全部员工' },
   'v3office.list.building': { ko: '건물 안 직원', en: 'Staff in the building', ja: '建物内のスタッフ', zh: '楼内员工' },
   'v3office.list.doneToday': { ko: '오늘 끝낸 일 {n}건', en: '{n} done today', ja: '今日終えた仕事 {n}件', zh: '今天完成 {n} 项' },
   'v3office.list.search': { ko: '이름·직무 찾기', en: 'Search name or role', ja: '名前・職務で探す', zh: '搜索姓名或职务' },
   'v3office.list.floorFilter': { ko: '층: {floor}층', en: 'Floor: {floor}', ja: 'フロア: {floor}階', zh: '楼层：{floor}层' },
+  'v3office.list.roofFilter': { ko: '층: 옥상', en: 'Floor: Rooftop', ja: 'フロア: 屋上', zh: '楼层：屋顶' },
   'v3office.list.noMatch': { ko: '찾는 직원이 없어요', en: 'No matching staff', ja: '該当するスタッフがいません', zh: '没有符合的员工' },
   'v3office.list.clear': { ko: '찾기 지우기', en: 'Clear search', ja: '検索をクリア', zh: '清除搜索' },
   'v3office.list.floorEmpty': { ko: '이 층에는 직원이 없어요', en: 'No staff on this floor', ja: 'このフロアにスタッフはいません', zh: '这一层没有员工' },
