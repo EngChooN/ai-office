@@ -20,6 +20,16 @@ PROPS = {'coffee', 'book'}
 HAND_ON_HEAD = {'scratch'}  # 손이 머리 위에 얹히는 동작 (pixelLabSprite.ts UPPER_HAND_ON_HEAD)
 K = 2
 FORE = 5
+FORE_STAND = 8  # 선 동작 하와이안: 팔을 펴 들면 팔뚝이 길어 손(컵)에서 8점까지 맨살 — 5점이면 긴소매처럼 보임
+REST = {('coffee', 'SE', 1)}
+SAME_AS = {('book', 'SE', 4): 3, ('book', 'NW', 4): 3}  # 안내 그림 4번 장은 책을 덮어 어두운 표지가 몸과 뭉개짐 → 펴서 읽는 3번 장을 이어 씀
+PROP_MIN = 5  # 이보다 작은 밝은 점 덩어리는 안내 그림 흰 소매 끝·셔츠 조각  # 안내 그림 손이 거의 검은 덩어리이고 팔도 안 움직이는 장 → 바탕 자세 그대로
+# 서서 하는 동작은 움직이는 팔 쪽(L = 그림 왼쪽, R = 오른쪽)만 안내 그림으로 바꾸고 나머지(몸통·쉬는 팔)는 바탕 그대로.
+# 안내 그림은 장마다 몸통을 새로 그려서, 이걸 안 막으면 하와이안 무늬가 정장 명암으로 바뀌고 쉬는 손이 검은 덩어리가 된다 (리더 검토 12-15)
+ACTIVE = {'cheer': {'SE': 'LR', 'NW': 'LR'}, 'coffee': {'SE': 'R', 'NW': 'L'}, 'book': {'SE': 'R', 'NW': 'L'}, 'wave': {'SE': 'R', 'NW': 'L'}}
+CX = {'SE': 36, 'NW': 37}  # 몸통 가운데 열 — 팔은 여기서 ARM_DX열 이상 바깥
+ARM_DX = 5
+MOVED_MIN = 6  # 점 종류가 바뀐 덩어리가 이보다 작으면 장마다 다시 그린 흔들림
 LEG = {'sit': {'SE': 49, 'NW': 47}, 'stand': {'SE': 48, 'NW': 48}}
 
 
@@ -66,6 +76,55 @@ def pick(rmp, t):
     return rmp[min(len(rmp) - 1, max(0, round(t * (len(rmp) - 1))))]
 
 
+def kind_of(c):
+    # 점 종류: 0 빈칸 · 1 몸(외곽선·옷) · 2 살색 · 3 밝은 점(컵·책장·셔츠)
+    if not c[3]:
+        return 0
+    if is_skin(c):
+        return 2
+    return 3 if lum(c) >= 170 else 1
+
+
+def comps(pts):
+    # 8방향으로 이어진 덩어리들
+    pts, out = set(pts), []
+    while pts:
+        p0 = pts.pop()
+        comp, st = {p0}, [p0]
+        while st:
+            x, y = st.pop()
+            for dx in (-1, 0, 1):
+                for dy in (-1, 0, 1):
+                    p = (x + dx, y + dy)
+                    if p in pts:
+                        pts.discard(p), comp.add(p), st.append(p)
+        out.append(comp)
+    return out
+
+
+def arm_zone(m, d, gp, g0p, neck, leg, hand, is_prop_at):
+    # 목선 아래에서 안내 그림을 쓸 자리: 움직이는 팔 쪽의 (점 종류가 바뀐 덩어리 둘레 2점 ∪ 몸통 바깥 팔 자리 ∪ 손) + 소품과 소품을 쥔 손
+    cx, act = CX[d], ACTIVE[m][d]
+    side = lambda x: 'L' if x < cx else 'R'
+    moved = set()
+    for c in comps({(x, y) for y in range(neck, leg) for x in range(N) if kind_of(gp[x, y]) != kind_of(g0p[x, y])}):
+        if len(c) >= MOVED_MIN:
+            moved |= c
+    props = set()
+    for c in comps({(x, y) for y in range(neck, leg) for x in range(N) if gp[x, y][3] and is_prop_at(x, y) and (side(x) in act or abs(x - cx) <= 4)}):
+        if len(c) >= PROP_MIN:
+            props |= c
+    keep = set()
+    for y in range(neck, leg):
+        for x in range(N):
+            near = lambda s, k: any((x + dx, y + dy) in s for dx in range(-k, k + 1) for dy in range(-k, k + 1))
+            if (x, y) in props or ((x, y) in hand and near(props, 2)):
+                keep.add((x, y))
+            elif side(x) in act and (abs(x - cx) >= ARM_DX or (x, y) in hand or near(moved, 2)):
+                keep.add((x, y))
+    return keep
+
+
 def make(m, d, top, kind):
     pose = 'sit' if m in SIT else 'stand'
     neck = NECK[pose][d]
@@ -75,6 +134,7 @@ def make(m, d, top, kind):
     bpart = img(f'{pdir}/part-base-{pose}-{d}.png')
     legs = img(f'{pdir}/part-legs-{pose}-{d}.png')
     pants_top = legs.getbbox()[1]
+    lp = legs.load()
     g0 = img(f'{R}/{m}-guide-{d}-0.png')
     trg, srg_skin = ramp(tpart), skin_ramp(bpart)
     # 외곽선: 안내 그림의 정장 외곽선(남색)은 바지 남색과 겹쳐 바지로 오인되므로 윗옷 그림의 외곽선 색으로
@@ -88,6 +148,12 @@ def make(m, d, top, kind):
     bp = base.load()
     base.save(f'{OUT}/{m}-{d}-00.png')
     for f in range(1, 5):
+        if (m, d, f) in SAME_AS:
+            Image.open(f'{OUT}/{m}-{d}-0{SAME_AS[(m, d, f)]}.png').save(f'{OUT}/{m}-{d}-0{f}.png')
+            continue
+        if (m, d, f) in REST:
+            base.save(f'{OUT}/{m}-{d}-0{f}.png')
+            continue
         gf = img(f'{R}/{m}-guide-{d}-{f}.png')
         gp = gf.load()
         moved = {(x, y) for y in range(N) for x in range(N) if gp[x, y] != g0p[x, y]}
@@ -102,6 +168,8 @@ def make(m, d, top, kind):
         def is_prop_at(x, y):
             # 흰 컵·책장은 안내 그림 셔츠 흰색과 색이 같아, 0번 장에서 밝지 않던 자리에 나타난 밝은 점도 소품
             c = gp[x, y]
+            if abs(x - CX[d]) <= 3 and neck <= y <= neck + 3:
+                return False  # 목 아래 가운데 = 안내 그림 흰 셔츠 깃 (장마다 1점씩 옮겨 그려짐)
             return is_prop(c) or (m in PROPS and c[3] and lum(c) >= 170 and not (g0p[x, y][3] and lum(g0p[x, y]) >= 170))
 
         def is_hairc(c):
@@ -170,6 +238,16 @@ def make(m, d, top, kind):
                         sleeve[(x, y)] = c
                 elif b[3] and body_skin(x, y) and not is_skin(c):
                     op[x, y] = line_to(c) if is_line(c) else suit_to(c, False)
+        if m in ACTIVE:
+            keep = arm_zone(m, d, gp, g0p, neck, leg, hand, is_prop_at)
+            for y in range(neck, leg):
+                for x in range(N):
+                    if (x, y) not in keep:
+                        op[x, y] = bp[x, y]
+                        sleeve.pop((x, y), None)
+                    elif not gp[x, y][3] and abs(x - CX[d]) >= ARM_DX and not lp[x, y][3]:
+                        op[x, y] = (0, 0, 0, 0)  # 움직이는 팔이 떠난 자리의 바탕 팔
+                        sleeve.pop((x, y), None)
         # 목선 위: 목선 아래에서 안내 그림으로 바꾼 팔(소매·손·소품) 점에서 위로 이어진 덩어리만 (머리카락 색·얼굴은 빼고, 손은 머리 위도 허용)
         ok = lambda x, y: 0 <= x < N and 0 <= y < neck and (x, y) in moved and gp[x, y][3] and not is_line(gp[x, y]) and (is_prop_at(x, y) or (not is_hairc(gp[x, y]) and (x, y) not in face))
         from_guide = set(sleeve) | {(x, y) for y in range(neck, leg) for x in range(N) if op[x, y] == gp[x, y] and op[x, y] != bp[x, y] and op[x, y][3] and not is_line(op[x, y])}
@@ -202,10 +280,10 @@ def make(m, d, top, kind):
                     op[x, y] = line_to(c)
                 else:
                     sleeve[(x, y)] = c
-        # 소매 점: 후드티는 모두 소매, 하와이안은 손에서 FORE점 안(팔뚝)은 살색
+        # 소매 점: 후드티는 모두 소매, 하와이안은 손에서 FORE점(선 동작은 손·컵에서 FORE_STAND점) 안(팔뚝)은 살색
         fore = {}
         if kind == 'W':
-            q = deque(p for p in hand if gp[p][3] and is_skin(gp[p]) and (p[1] >= neck or p in arm))
+            q = deque(p for p in hand if gp[p][3] and (is_skin(gp[p]) or (m in ACTIVE and is_prop_at(*p))) and (p[1] >= neck or p in arm))
             for p in q:
                 fore[p] = 0
             while q:
@@ -217,7 +295,7 @@ def make(m, d, top, kind):
                             fore[p] = fore[(x, y)] + 1
                             q.append(p)
         for p, c in sleeve.items():
-            op[p] = suit_to(c, p in fore and fore[p] <= FORE)
+            op[p] = suit_to(c, p in fore and fore[p] <= (FORE_STAND if m in ACTIVE else FORE))
         out.save(f'{OUT}/{m}-{d}-0{f}.png')
 
 

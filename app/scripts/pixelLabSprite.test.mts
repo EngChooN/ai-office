@@ -683,6 +683,35 @@ test('검사 13 · 머리 긁기: 손이 머리에 닿아 보인다 — 1~4번 �
     }
 })
 
+/** 선 동작에서 안 움직이는 몸통 열 — pixellab-upper-from-guide.py ACTIVE·CX와 같게 (환호는 두 팔 다 들어 가운데 ±3열) */
+const STILL_TORSO: Partial<Record<PlMotion, Record<'SE' | 'NW', [number, number]>>> = {
+  cheer: { SE: [33, 39], NW: [34, 40] },
+  coffee: { SE: [32, 35], NW: [37, 40] },
+  book: { SE: [32, 35], NW: [37, 40] },
+  wave: { SE: [32, 35], NW: [37, 40] },
+}
+test('검사 14 · 옷 그대로: 선 동작 1~4번 장 낱장(test-five/out)의 안 움직이는 쪽 몸통(목선+2줄~바지 위)이 바탕 장(00)과 90% 이상 같은 점 — 안내 그림 정장 몸통이 옷을 덮지 않는다 (하와이안 무늬·흰 깃)', () => {
+  for (const [m, cols] of Object.entries(STILL_TORSO) as [PlMotion, Record<'SE' | 'NW', [number, number]>][])
+    for (const top of ['top-9', 'top-13'])
+      for (const dir of ['SE', 'NW'] as const) {
+        const png = (f: number) => readPng(new URL(`../../docs/design-refresh/renewal/office-life/pixellab-motions/test-five/out/male-${top}/${m}-${dir}-0${f}.png`, import.meta.url))
+        const still = png(0)
+        const { neck } = seamOf(m, dir)
+        for (let f = 1; f < MOTION_FRAMES; f++) {
+          const cell = png(f)
+          let same = 0, all = 0
+          for (let y = neck + 2; y < 44; y++)
+            for (let x = cols[dir][0]; x <= cols[dir][1]; x++) {
+              const i = y * PL_SIZE + x
+              if (!still.has(i) || (cell.has(i) && lumOf(cell.read(i)) >= 170 && lumOf(still.read(i)) < 170)) continue // 몸 앞을 지나는 컵·책장은 셈에서 뺌
+              all++
+              if (cell.has(i) && still.read(i).every((v, k) => v === cell.read(i)[k])) same++
+            }
+          assert.ok(same >= all * 0.9, `${m} ${top} ${dir} ${f}번 장: ${same}/${all}`)
+        }
+      }
+})
+
 test('몸동작 방향: 앞(↘·↙)은 앞 그림, 뒤(↖·↗)는 뒤 그림 — 앞을 뒤집어 뒤로 쓰지 않는다', () => {
   assert.deepEqual(motionSourceDir('SE'), { dir: 'SE', flip: false })
   assert.deepEqual(motionSourceDir('SW'), { dir: 'SE', flip: true })
