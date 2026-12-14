@@ -25,6 +25,12 @@ for (const lang of ['en', 'ja', 'zh']) {
   })
 }
 
+// '새로워진 점' 창은 앱 버전과 같은 글을 찾는다 — 없으면 창 없이 본 것으로 넘어간다 (2.0.0 때 실제로 빠졌던 일)
+test('앱 버전(app/package.json)과 같은 글이 4개 언어 변경 기록 맨 위에 있다', () => {
+  const { version } = JSON.parse(fs.readFileSync(path.join(root, 'app', 'package.json'), 'utf8'))
+  for (const f of ['CHANGELOG.md', 'CHANGELOG.en.md', 'CHANGELOG.ja.md', 'CHANGELOG.zh.md']) assert.equal(read(f)[0]?.version, version, f)
+})
+
 test('한국어 변경 기록의 섹션 제목은 모두 종류로 읽힌다', () => {
   assert.ok(ko.length > 0)
   for (const r of ko) assert.ok(!r.sections.some((s) => s.kind === 'other' && s.title), `${r.version} 알 수 없는 섹션 제목`)

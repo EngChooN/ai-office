@@ -16,3 +16,9 @@ test('업데이트 소식 창: 새 설치는 본 것으로 적고, 업데이트�
   assert.equal(whatsNewAction({ ...base, isBusy: true }), 'wait', '코치마크·튜토리얼 중엔 미룬다')
   assert.equal(whatsNewAction({ ...base, hasRelease: false }), 'markSeen', '이번 버전 소식이 없으면 띄우지 않는다')
 })
+
+test('1.10.1 → 2.0.0: 첫 실행에 한 번 뜨고, 닫아서 2.0.0을 본 것으로 적으면 다시 안 뜬다', () => {
+  const v2 = { ...base, version: '2.0.0', hasRelease: true }
+  assert.equal(whatsNewAction({ ...v2, seen: '1.10.1' }), 'open')
+  assert.equal(whatsNewAction({ ...v2, seen: '2.0.0' }), 'markSeen')
+})

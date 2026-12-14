@@ -1465,9 +1465,9 @@ const port: Port = {
 }
 window.OfficeBridge = port
 
-// 처음 띄울 때 안내창이 뜨지 않게
+// 처음 띄울 때 안내창이 뜨지 않게 (news=1이면 지난 버전 1.10.1을 본 것으로 둬 '새로워진 점' 창을 띄운다)
 try {
-  localStorage.setItem('office:lastSeenVersion', APP_VERSION)
+  localStorage.setItem('office:lastSeenVersion', params.get('news') === '1' ? '1.10.1' : APP_VERSION)
   // xp=…면 개편 안내를 보려고 비워 둔다 (예전 레벨은 경험치로 센다)
   if (!params.has('xp')) {
     localStorage.setItem('office:lastSeenLevel', '99')
