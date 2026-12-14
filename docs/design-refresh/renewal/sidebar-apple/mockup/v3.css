@@ -1,0 +1,38 @@
+
+/* 3안: 1안 바탕 + 묶음 제목 + 사이드바 숨기기 버튼(신호등 오른쪽, 맥 기본 앱 자리) */
+/* 묶음 제목: 주 메뉴 위 '업무', 보조 메뉴 위 '더 보기' — 11 회색 */
+nav.sidebar .overflow-y-auto::before {
+  content: '업무';
+  display: block;
+  flex: none;
+  padding: 6px 8px 4px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--sb-title);
+}
+nav.sidebar [aria-controls='sidebar-more-menu'][aria-expanded='true'] {
+  min-height: 0;
+  height: auto;
+  padding: 14px 8px 4px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--sb-title);
+  border-radius: 0;
+}
+nav.sidebar [aria-controls='sidebar-more-menu'][aria-expanded='true']:hover { background: none; }
+/* 보조 메뉴 위 구분선은 묶음 제목이 대신한다 */
+nav.sidebar [role='separator'] { display: none; }
+/* 숨기기 버튼 (모양만 — 시안) */
+nav.sidebar.glass::after {
+  content: '';
+  inset: auto;
+  top: 16px;
+  right: 14px;
+  width: 18px;
+  height: 14px;
+  z-index: 1;
+  border: 1.5px solid var(--sb-title);
+  border-radius: 4px;
+  background: linear-gradient(90deg, transparent 5px, var(--sb-title) 5px, var(--sb-title) 6.5px, transparent 6.5px);
+  box-shadow: none;
+}
