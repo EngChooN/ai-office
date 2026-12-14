@@ -21,17 +21,17 @@ export function roofItemsOf(size: number, floor: number): GridItem[] {
   const d = roofDeckOf(size)
   const p = (itemId: string, gx: number, gy: number, rot: Rot = 0): GridItem => ({ uid: `${ROOF_UID}${itemId}:${gx},${gy}`, itemId, floor, gx, gy, rot })
   return [
-    // 시설: 왼쪽 뒤 난간을 따라 실외기 셋, 오른쪽 뒤 난간 쪽 물탱크·철탑
+    // 시설: 왼쪽 뒤 난간을 따라 실외기 셋(팬은 앞쪽), 오른쪽 뒤 난간 쪽 물탱크·철탑
     p('roof-ac', 0, 4),
-    p('roof-ac', 0, 7),
-    p('roof-ac', 0, 10),
+    p('roof-ac', 0, 6),
+    p('roof-ac', 0, 8),
     p('roof-water-tank', 6, 1),
     p('roof-antenna', size - 3, 1),
-    // 데크 위 쉬는 자리: 벚꽃 화분 · 벤치 둘 · 파라솔 · 잔디 화분 · 몬스테라 · 꽃 화분
+    // 데크 위 쉬는 자리: 벚꽃 화분 · 벤치 둘 · 파라솔 탁자 · 잔디 화분 · 몬스테라 · 꽃 화분
     p('sakura-pot', d.gx, d.gy),
     p('lv-hall-bench', d.gx + 2, d.gy, 0),
     p('lv-hall-bench', d.gx, d.gy + 2, 1),
-    p('beach-parasol', d.gx + 3, d.gy + 3),
+    p('roof-parasol', d.gx + 3, d.gy + 3),
     p('lv-grass-pot', d.gx + 7, d.gy),
     p('lv-grass-pot', d.gx + 7, d.gy + 1),
     p('monstera', d.gx, d.gy + 7),

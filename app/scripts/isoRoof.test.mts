@@ -50,7 +50,7 @@ test('옥상 평면: 한 변 (칸 크기 − 8)의 정사각형, 모든 칸 야�
   }
 })
 
-test('옥상 경계: 네 변 모두 난간 — 뒤 두 변은 허리 높이 콘크리트(20px), 앞 두 변은 유리 난간', () => {
+test('옥상 경계: 네 변 모두 난간 — 뒤 두 변은 허리 높이 콘크리트(22px, PixelLab 그림 높이), 앞 두 변은 유리 난간', () => {
   const room = roomOf(18, 6)
   const edges = edgesOf(room)
   assert.ok(edges.every((e) => e.kind === 'rail'))
@@ -60,8 +60,8 @@ test('옥상 경계: 네 변 모두 난간 — 뒤 두 변은 허리 높이 콘�
   const pieces = artPlanEdges(room, finishOf(18))
   for (const p of pieces) {
     const isBack = p.side === 'x-' || p.side === 'y-'
-    if (isBack) assert.equal(p.box.h, 20, `${p.key}`)
-    else assert.ok(p.box.h < 20, `${p.key}`)
+    if (isBack) assert.equal(p.box.h, 22, `${p.key}`)
+    else assert.ok(p.box.h < 22, `${p.key}`)
   }
 })
 

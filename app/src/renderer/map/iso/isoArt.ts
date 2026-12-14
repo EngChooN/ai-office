@@ -2232,21 +2232,29 @@ const ITEMS: Record<string, ItemDef> = {
   },
   'roof-water-tank': {
     name: '물탱크',
-    W: 2,
-    D: 2,
-    parts: [b(0.2, 0.2, 1.6, 1.6, 0, 14, '#545a64'), b(0.25, 0.25, 1.5, 1.5, 14, 33, '#96bed2', { top: '#c4def0' })],
+    W: 1,
+    D: 1,
+    parts: [b(0.1, 0.1, 0.8, 0.8, 0, 12, '#545a64'), b(0.12, 0.12, 0.76, 0.76, 12, 40, '#8c9098', { top: '#b4b8be' })],
   },
   'roof-ac': {
     name: '실외기',
-    W: 1,
-    D: 2,
-    parts: [b(0.05, 0.2, 0.9, 1.6, 0, 17, '#dcdad0')],
+    W: 2,
+    D: 1,
+    parts: [b(0.2, 0.05, 1.6, 0.9, 0, 26, '#a4a6ac')],
   },
   'roof-antenna': {
     name: '안테나',
     W: 1,
     D: 1,
-    parts: [b(0.1, 0.1, 0.8, 0.8, 0, 4, '#bebec2'), b(0.4, 0.4, 0.2, 0.2, 4, 88, '#ce3c38')],
+    parts: [b(0.1, 0.1, 0.8, 0.8, 0, 4, '#bebec2'), b(0.4, 0.4, 0.2, 0.2, 4, 60, '#5a5a5e')],
+  },
+  'roof-parasol': {
+    name: '파라솔 탁자',
+    W: 1,
+    D: 1,
+    extraH: 10,
+    parts: [b(0.2, 0.2, 0.6, 0.6, 12, 2, '#e0b47c'), b(0.46, 0.46, 0.08, 0.08, 0, 34, K.woodL)],
+    after: (a) => parasolCanopy(a, 36),
   },
   // ── Lv.11~20 상점 가구·소품 (0.14.0): 레벨마다 두 개씩 새로 열린다 ──
   // Lv.11
@@ -4265,16 +4273,23 @@ const planGlass = (q: Q): Fill => {
 const planRail = (q: Q): Fill => (q.v > 0.8 ? K.metal : q.v < 0.12 ? K.metalL : [190, 228, 244, 120])
 /** 새 그림 난간 높이 (아트 px) */
 const RAIL_ART_H = 16
-/** 옥상 뒤 콘크리트 난간: 높이(아트 px)·갓돌·벽면 (A안 시안 make.py wall_face — 아래 4px는 바닥 방수층이 벽으로 올라간 띠) */
-const PARAPET = { h: 20, cap: '#cfd0d4', base: '#a6a6ac', baseR: '#b4b4ba' }
+/** 옥상 뒤 콘크리트 난간: PixelLab rooftop-concrete_straight 색 그대로 (갓돌 턱 4px · 진한 줄 1px · 그림자 띠 2px · 벽).
+ *  drawBox 그늘(S 0.16·E 0.36)을 unshade로 미리 빼 화면에 그 색이 나온다. base = x쪽 벽(E면), baseR = y쪽 벽(S면) */
+const parapetPaint = (t: number, lip: string, line: string, band: string, wall: string) => ({ lip: unshade(hex(lip), t), line: unshade(hex(line), t), band: unshade(hex(band), t), wall: unshade(hex(wall), t) })
+const PARAPET = {
+  h: 22,
+  cap: '#d4d3ce',
+  base: parapetPaint(S.shadeE, '#606368', '#3c3d44', '#494a51', '#606368'),
+  baseR: parapetPaint(S.shadeS, '#a0a0a4', '#31323a', '#555e62', '#81898e'),
+}
 const parapetFace = (isX: boolean) => (q: Q): Fill => {
   const v = q.v * PARAPET.h
-  const base = isX ? PARAPET.base : PARAPET.baseR
+  const c = isX ? PARAPET.base : PARAPET.baseR
   const a = isX ? q.gy : q.gx
-  if (v < 3) return '#6a7c70'
-  if (v < 4) return '#5a685f'
-  if (v > PARAPET.h - 2) return mix(base, S.sh, 0.14)
-  return frac(a / 2) < 0.03 ? mix(base, S.sh, 0.16) : base
+  if (v >= PARAPET.h - 4) return c.lip
+  if (v >= PARAPET.h - 5) return c.line
+  if (v >= PARAPET.h - 7) return c.band
+  return frac(a / 2) < 0.03 ? mix(c.wall, S.sh, 0.16) : c.wall
 }
 /** 새 그림 난간: 낮은 유리 칸막이를 입힌다. a0 = 이어진 줄에서 이 칸 앞의 칸 수, n = 줄 길이, at = 이 칸의 줄 방향 좌표 */
 const railArt = (a0: number, n: number, at: number) => (q: Q): Fill =>

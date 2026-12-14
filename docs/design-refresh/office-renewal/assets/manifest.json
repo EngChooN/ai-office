@@ -5077,18 +5077,18 @@
   "kind": "furniture",
   "file": "furniture/roof-tower.png",
   "size": [
-   92,
-   99
+   68,
+   58
   ],
   "bbox": [
-   0,
-   0,
-   92,
-   99
+   5,
+   1,
+   56,
+   57
   ],
   "anchor": [
-   46,
-   94
+   34,
+   57
   ],
   "cells": "2x2"
  },
@@ -5096,56 +5096,75 @@
   "kind": "furniture",
   "file": "furniture/roof-water-tank.png",
   "size": [
-   66,
-   72
+   38,
+   63
   ],
   "bbox": [
-   0,
-   0,
-   66,
-   70
+   1,
+   1,
+   37,
+   62
   ],
   "anchor": [
-   33,
-   71
+   19,
+   62
   ],
-  "cells": "2x2"
+  "cells": "1x1"
  },
  "roof-ac": {
   "kind": "furniture",
   "file": "furniture/roof-ac.png",
   "size": [
-   42,
-   44
+   52,
+   50
   ],
   "bbox": [
-   0,
-   0,
-   42,
-   42
+   5,
+   1,
+   48,
+   49
   ],
   "anchor": [
-   21,
-   43
+   26,
+   49
   ],
-  "cells": "1x2"
+  "cells": "2x1"
  },
  "roof-antenna": {
   "kind": "furniture",
   "file": "furniture/roof-antenna.png",
   "size": [
    42,
-   117
+   73
   ],
   "bbox": [
    1,
-   0,
-   42,
-   117
+   1,
+   41,
+   72
   ],
   "anchor": [
    21,
-   115
+   72
+  ],
+  "cells": "1x1"
+ },
+ "roof-parasol": {
+  "kind": "furniture",
+  "file": "furniture/roof-parasol.png",
+  "size": [
+   48,
+   57
+  ],
+  "bbox": [
+   1,
+   1,
+   46,
+   56
+  ],
+  "anchor": [
+   24,
+   56
   ],
   "cells": "1x1"
  },

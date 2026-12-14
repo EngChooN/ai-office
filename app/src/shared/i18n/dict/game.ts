@@ -133,6 +133,7 @@ export default {
   'item.roof-water-tank.name': { ko: '물탱크', en: 'Water tank', ja: '貯水タンク', zh: '水箱' },
   'item.roof-ac.name': { ko: '실외기', en: 'AC unit', ja: '室外機', zh: '空调外机' },
   'item.roof-antenna.name': { ko: '안테나', en: 'Antenna', ja: 'アンテナ', zh: '天线' },
+  'item.roof-parasol.name': { ko: '파라솔 탁자', en: 'Parasol table', ja: 'パラソルテーブル', zh: '遮阳伞桌' },
   'item.prop-printer.name': { ko: '복합기', en: 'Multifunction printer', ja: '複合機', zh: '多功能打印机' },
   'item.prop-cabinets.name': { ko: '서류함', en: 'File cabinets', ja: '書類棚', zh: '文件柜' },
   'item.prop-trash.name': { ko: '분리수거함', en: 'Recycling bins', ja: '分別回収箱', zh: '分类回收箱' },
