@@ -14,11 +14,15 @@ export const PL_FOOT_ROW = 58
 export const PL_PERSON_H = 44
 
 export type PlDir = 'SE' | 'NE' | 'SW' | 'NW'
-export type PlAnim = 'rot' | 'idle' | 'walk' | 'sit'
+/** 직원 몸동작 6종 (2026-12-14) — 손 들기(결재·확인 대기) · 머리 긁기(오류) · 환호(끝남) · 커피 · 책 · 손 흔들기(인사) */
+export const PL_MOTIONS = ['raise', 'scratch', 'cheer', 'coffee', 'book', 'wave'] as const
+export type PlMotion = (typeof PL_MOTIONS)[number]
+export type PlAnim = 'rot' | 'idle' | 'walk' | 'sit' | PlMotion
 export interface PlFrame {
   anim: PlAnim
   frame: number
 }
+export const isPlMotion = (anim: PlAnim): anim is PlMotion => (PL_MOTIONS as readonly string[]).includes(anim)
 
 export { plLookFromChoice, SLOT_ORDER, type PlLook }
 
@@ -189,16 +193,15 @@ export function recolor(cv: Cv, kind: RecolorKind, ref: number, hex: string, mai
 
 const CLOTH_SLOTS = Object.keys(CLOTH_COLOR_OF) as ClothSlot[]
 
-/** 레이어 묶음들(layerIdsOf 순서)을 겹쳐 한 칸. 몸이 없거나 이 동작 그림이 없으면 null */
-export function composeFrame(metas: readonly LayerMeta[], sheets: readonly (Cv | null)[], ids: readonly string[], look: PlLook, f: PlFrame, dir: PlDir): Cv | null {
+/** 레이어 묶음들(layerIdsOf 순서)을 이 동작·방향으로 잘라 색을 입힌 칸들 (겹치기 전). 몸이 없거나 이 동작 그림이 없으면 null */
+export function composeLayers(metas: readonly LayerMeta[], sheets: readonly (Cv | null)[], ids: readonly string[], look: PlLook, f: PlFrame, dir: PlDir): (Cv | null)[] | null {
   if (!sheets[0]) return null
   const src = sourceDir(metas, f.anim, dir)
   if (!src) return null
   const key = `${f.anim}-${src.dir}`
-  const out = new Cv(PL_SIZE, PL_SIZE)
-  metas.forEach((m, i) => {
+  return metas.map((m, i) => {
     const sheet = sheets[i]
-    if (!sheet) return
+    if (!sheet) return null
     let cell = cutFrame(sheet, m.rows[key], Math.min(f.frame, m.frames[key] - 1), src.flip)
     if (i === 0) cell = recolor(cell, 'skin', refLum(sheet, 'skin'), look.colors.skin)
     if (ids[i] === look.parts.hair) cell = recolor(cell, 'hair', refLum(sheet, 'hair'), look.colors.hair)
@@ -206,9 +209,112 @@ export function composeFrame(metas: readonly LayerMeta[], sheets: readonly (Cv |
       const hex = look.colors[slot]
       if (hex && ids[i] === look.parts[slot]) cell = recolor(cell, 'cloth', refLum(sheet, 'cloth'), hex, mainColor(sheet, 'cloth'))
     }
-    out.blit(cell, 0, 0)
+    return cell
   })
+}
+
+/** 레이어 묶음들(layerIdsOf 순서)을 겹쳐 한 칸. 몸이 없거나 이 동작 그림이 없으면 null */
+export function composeFrame(metas: readonly LayerMeta[], sheets: readonly (Cv | null)[], ids: readonly string[], look: PlLook, f: PlFrame, dir: PlDir): Cv | null {
+  const cells = composeLayers(metas, sheets, ids, look, f, dir)
+  if (!cells) return null
+  const out = new Cv(PL_SIZE, PL_SIZE)
+  for (const cell of cells) if (cell) out.blit(cell, 0, 0)
   return out
+}
+
+// ── 몸동작: 동작 그림(한 사람 통째)에서 뽑은 팔·손·소품 조각을 직원 자기 그림 위에 얹는다 (app/scripts/pixellab-motions.py) ──
+/** 동작 그림 한 방향의 장 수 */
+export const MOTION_FRAMES = 5
+/** 동작 그림을 그린 사람 = 남자 · 머리1 · 정장(top-7) · 바지8 · 신발6. 조각 색은 이 사람의 부위 색이다 */
+const MOTION_MODEL: Record<MotionPart, string> = { skin: 'base', hair: 'hair-1', top: 'top-7', bottoms: 'bottoms-8', shoes: 'shoes-6' }
+type MotionPart = 'skin' | 'hair' | 'top' | 'bottoms' | 'shoes'
+/** motions.png 부위 줄의 R 값 (pixellab-motions.py PART와 같다) */
+const PART_OF: Record<number, MotionPart | 'erase' | 'keep'> = { 1: 'erase', 2: 'skin', 3: 'hair', 4: 'top', 5: 'bottoms', 6: 'shoes', 7: 'keep' }
+/** 조각을 얹을 바탕 — 손 들기·머리 긁기는 앉은 채(가만히 앉은 장), 나머지는 선 채(대기 첫 장). 그림 첫 장이 이 장과 같다 */
+export const MOTION_BASE: Record<PlMotion, PlFrame> = {
+  raise: { anim: 'sit', frame: SIT_STILL },
+  scratch: { anim: 'sit', frame: SIT_STILL },
+  cheer: { anim: 'idle', frame: 0 },
+  coffee: { anim: 'idle', frame: 0 },
+  book: { anim: 'idle', frame: 0 },
+  wave: { anim: 'idle', frame: 0 },
+}
+export const isSittingMotion = (m: PlMotion) => MOTION_BASE[m].anim === 'sit'
+/** 그림은 앞(↘ SE)·뒤(↖ NW) 두 방향 — ↙·↗는 같은 앞·뒤 그림을 좌우 반전 (기존 옷 레이어 규칙과 같다. 앞을 뒤집어 뒤로 쓰지 않는다) */
+export const motionSourceDir = (dir: PlDir): { dir: PlDir; flip: boolean } => (dir[0] === 'S' ? { dir: 'SE', flip: dir !== 'SE' } : { dir: 'NW', flip: dir !== 'NW' })
+
+const PART_KIND: Record<MotionPart, RecolorKind> = { skin: 'skin', hair: 'hair', top: 'cloth', bottoms: 'cloth', shoes: 'cloth' }
+/** 부위 그림의 주된 색 계열 (주된 색과 색 비율이 비슷한 색만, 밝기순) — 무늬 옷의 무늬색으로 팔을 칠하지 않게 */
+const toneCache = new WeakMap<Cv, Partial<Record<RecolorKind, { main: number; tones: Rgb[] }>>>()
+function tonesOf(sheet: Cv, kind: RecolorKind) {
+  const memo = toneCache.get(sheet) ?? {}
+  if (!memo[kind]) {
+    const main = mainColor(sheet, kind)
+    const [mr, mg] = chroma(...main)
+    const seen = new Set<number>()
+    const tones: Rgb[] = []
+    const p = sheet.px
+    for (let j = 0; j < p.length; j += 4) {
+      if (!p[j + 3] || lumAt(p, j) < OUTLINE_LUM || (kind === 'skin' && !RECOLOR_PICK.skin(p, j))) continue
+      const key = (p[j] << 16) | (p[j + 1] << 8) | p[j + 2]
+      if (seen.has(key)) continue
+      seen.add(key)
+      const [r, g] = chroma(p[j], p[j + 1], p[j + 2])
+      if (Math.abs(r - mr) + Math.abs(g - mg) < 0.09) tones.push([p[j], p[j + 1], p[j + 2]])
+    }
+    const l = (c: Rgb) => 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2]
+    memo[kind] = { main: l(main) || 1, tones: tones.sort((a, b) => l(a) - l(b)) }
+    toneCache.set(sheet, memo)
+  }
+  return memo[kind]!
+}
+
+/**
+ * 그림 속 사람의 부위 색 → 이 직원의 같은 부위 색. 고른 색(피부·머리는 늘, 옷은 고른 경우)이 있으면 원본 점의 명암 그대로 그 색을 입힌다(기존 색 입히기와 같은 식).
+ * 옷 원래 색이면 직원 옷 그림의 주된 색 계열에서, 주된 색 대비 밝기 비율이 같은 색을 고른다
+ */
+function partColor(px: Px, j: number, model: Cv, own: Cv, kind: RecolorKind, hex: string | null): Rgb {
+  if (hex) {
+    const t = hexRgb(hex)
+    const l = lumAt(px, j)
+    const ref = refLum(model, kind)
+    return t.map((c) => Math.max(0, Math.min(255, Math.round(l <= ref ? (c * l) / ref : c + (l - ref) * 0.8)))) as unknown as Rgb
+  }
+  if (own === model) return [px[j], px[j + 1], px[j + 2]]
+  const m = tonesOf(model, kind)
+  const o = tonesOf(own, kind)
+  if (!o.tones.length) return [px[j], px[j + 1], px[j + 2]]
+  const want = (lumAt(px, j) / m.main) * o.main
+  const lumOf = (c: Rgb) => 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2]
+  let best = o.tones[0]
+  for (const c of o.tones) if (Math.abs(lumOf(c) - want) < Math.abs(lumOf(best) - want)) best = c
+  return best
+}
+
+/**
+ * 몸동작 한 칸: 직원 자기 그림(MOTION_BASE)에 동작 조각을 얹는다. 팔 소매·손은 직원 윗옷·피부 색으로, 소품(컵·책)·외곽선은 그대로.
+ * motions: motions.png · model/own: 그림 속 사람과 이 직원의 부위 묶음 (없으면 그 부위 원래 색)
+ */
+export function composeMotion(motions: Cv, baseCells: readonly (Cv | null)[], m: PlMotion, frame: number, dir: PlDir, look: PlLook, model: Partial<Record<MotionPart, Cv>>, own: Partial<Record<MotionPart, Cv>>): Cv {
+  const src = motionSourceDir(dir)
+  const out = new Cv(PL_SIZE, PL_SIZE)
+  for (const cell of baseCells) if (cell) out.blit(cell, 0, 0)
+  const rows = PL_MOTIONS.length * 2
+  const row = PL_MOTIONS.indexOf(m) * 2 + (src.dir === 'SE' ? 0 : 1)
+  const f = Math.max(0, Math.min(frame, MOTION_FRAMES - 1))
+  const hexOf: Record<MotionPart, string | null> = { skin: look.colors.skin, hair: look.colors.hair, top: look.colors.top, bottoms: look.colors.bottoms, shoes: look.colors.shoes }
+  for (let y = 0; y < PL_SIZE; y++)
+    for (let x = 0; x < PL_SIZE; x++) {
+      const at = (row * PL_SIZE + y) * motions.w + f * PL_SIZE + x
+      const kindAt = ((rows + row) * PL_SIZE + y) * motions.w + f * PL_SIZE + x
+      if (!motions.has(kindAt)) continue
+      const part = PART_OF[motions.px[kindAt * 4]]
+      const i = y * PL_SIZE + x
+      if (part === 'erase') out.write(i, [0, 0, 0, 0])
+      else if (part === 'keep' || !part || !model[part] || !own[part]) out.write(i, motions.read(at))
+      else out.write(i, [...partColor(motions.px, at * 4, model[part]!, own[part]!, PART_KIND[part], hexOf[part]), 255])
+    }
+  return src.flip ? cutFrame(out, 0, 0, true) : out
 }
 
 // ── 브라우저 전용: png → Cv ──
@@ -229,11 +335,23 @@ export const isPixelLabReady = () => ready !== null
 /** 직원 한 칸(72×72)을 합성. 아직 안 읽었으면 null(= 옛 그림으로) */
 export function plCell(avatar: number, f: PlFrame, dir: PlDir): Cv | null {
   if (!ready) return null
-  const look = plLookOf(avatar)
+  return plCellFrom(plLookOf(avatar), f, dir, (file) => ready!.get(file) ?? null)
+}
+
+/** 생김새 → 한 칸 (sheetOf: 묶음 png 파일 이름 → Cv — 앱은 미리 읽은 것, 시험은 파일에서) */
+export function plCellFrom(look: PlLook, f: PlFrame, dir: PlDir, sheetOf: (file: string) => Cv | null): Cv | null {
   const g = GENDERS[look.gender]
   const ids = layerIdsOf(look)
   const metas = ids.map((id) => g.layers[id])
-  return composeFrame(metas, metas.map((m) => ready!.get(m.file) ?? null), ids, look, f, dir)
+  const sheets = metas.map((m) => sheetOf(m.file))
+  if (!isPlMotion(f.anim)) return composeFrame(metas, sheets, ids, look, f, dir)
+  const motions = sheetOf('motions.png')
+  const base = composeLayers(metas, sheets, ids, look, MOTION_BASE[f.anim], motionSourceDir(dir).dir)
+  if (!motions || !base) return composeFrame(metas, sheets, ids, look, MOTION_BASE[f.anim], dir)
+  const parts = (gm: GenderMeta, own: Record<MotionPart, string | null>) =>
+    Object.fromEntries(Object.entries(own).flatMap(([part, id]) => (id && gm.layers[id] && sheetOf(gm.layers[id].file) ? [[part, sheetOf(gm.layers[id].file)!]] : []))) as Partial<Record<MotionPart, Cv>>
+  const own = { skin: 'base', hair: look.parts.hair, top: look.parts.top, bottoms: look.parts.bottoms, shoes: look.parts.shoes }
+  return composeMotion(motions, base, f.anim, f.frame, dir, look, parts(GENDERS.male, MOTION_MODEL), parts(g, own))
 }
 
 async function imageToCv(url: string): Promise<Cv> {

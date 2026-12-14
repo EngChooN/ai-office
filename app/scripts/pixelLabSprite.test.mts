@@ -2,7 +2,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { Cv } from '../src/renderer/map/iso/isoArt.ts'
-import { composeFrame, cutFrame, layerIdsOf, mainColor, PL_SIZE, plFrameOf, plLookFromChoice, recolor, refLum, SIT_LOOP, sourceDir } from '../src/renderer/map/iso/pixelLabSprite.ts'
+import { composeFrame, cutFrame, isSittingMotion, layerIdsOf, mainColor, MOTION_BASE, MOTION_FRAMES, motionSourceDir, PL_MOTIONS, PL_SIZE, plCellFrom, plFrameOf, plLookFromChoice, recolor, refLum, SIT_LOOP, sourceDir, type PlLook } from '../src/renderer/map/iso/pixelLabSprite.ts'
+import { deskMotionOf, isGreetClose, MOTION_PLAY, motionFrameAt, motionLength, SPOT_MOTION } from '../src/renderer/map/iso/officeMotion.ts'
 import manifest from '../src/renderer/map/iso/pixellab/manifest.json' with { type: 'json' }
 import { encodeLook as encodeLookForTest } from '../src/shared/look.ts'
 import { choiceOf, fitChoice, migrateAvatars, PL_SLOTS, plSignature, randomChoice } from '../src/shared/pixelLabLook.ts'
@@ -214,4 +215,90 @@ test('옷 색 번호: 전에 만든 번호는 "원래 색"으로 그대로 · �
   const b = plLookFromChoice(colored)
   assert.deepEqual([b.colors.top, b.colors.bottoms, b.colors.shoes, b.colors.head], [CLOTH_COLORS.at(-1), CLOTH_COLORS[0], CLOTH_COLORS[1], CLOTH_COLORS[2]])
   assert.deepEqual(b.parts, pl.parts)
+})
+
+// ── 몸동작 6종 (2026-12-14) ──
+const motionSheets = new Map<string, Cv | null>()
+const motionSheetOf = (file: string) => {
+  if (!motionSheets.has(file)) motionSheets.set(file, readPng(new URL(`../src/renderer/map/iso/pixellab/${file}`, import.meta.url)))
+  return motionSheets.get(file)!
+}
+const hexOf = (c: readonly number[]) => `#${c.map((v) => v.toString(16).padStart(2, '0')).join('')}`
+/** 동작 그림을 그린 사람 그대로 (머리·피부는 그림의 주된 색 = 사실상 원래 색) */
+const MODEL_LOOK = (): PlLook => ({
+  gender: 'male',
+  parts: { shoes: 'shoes-6', bottoms: 'bottoms-8', top: 'top-7', hair: 'hair-1', head: null },
+  colors: { hair: hexOf(mainColor(motionSheetOf('male-hair-1.png')!, 'hair')), skin: hexOf(mainColor(motionSheetOf('male-base.png')!, 'skin')), top: null, bottoms: null, shoes: null, head: null },
+})
+const sameCell = (a: Cv, b: Cv) => a.px.every((v, i) => v === b.px[i])
+const bottomRow = (c: Cv) => {
+  for (let y = PL_SIZE - 1; y >= 0; y--) for (let x = 0; x < PL_SIZE; x++) if (c.has(y * PL_SIZE + x)) return y
+  return -1
+}
+
+test('몸동작 첫 장(0)은 바탕 자세(앉기 6 · 대기 0)와 같고, 들어 올린 장은 다르다', () => {
+  const look = plLookFromChoice(choiceOf(3))
+  for (const m of PL_MOTIONS)
+    for (const dir of ['SE', 'SW', 'NW', 'NE'] as const) {
+      const still = plCellFrom(look, MOTION_BASE[m], dir, motionSheetOf)!
+      assert.ok(sameCell(plCellFrom(look, { anim: m, frame: 0 }, dir, motionSheetOf)!, still), `${m} ${dir} 0번 장`)
+      assert.ok(!sameCell(plCellFrom(look, { anim: m, frame: 3 }, dir, motionSheetOf)!, still), `${m} ${dir} 3번 장`)
+    }
+})
+
+test('몸동작 발끝 줄 = 바탕 자세 발끝 줄 (기존 직원과 같은 기준점)', () => {
+  for (const av of [0, 5, 11])
+    for (const m of PL_MOTIONS)
+      for (const dir of ['SE', 'NW'] as const) {
+        const look = plLookFromChoice(choiceOf(av))
+        const still = bottomRow(plCellFrom(look, MOTION_BASE[m], dir, motionSheetOf)!)
+        for (let f = 1; f < MOTION_FRAMES; f++) assert.equal(bottomRow(plCellFrom(look, { anim: m, frame: f }, dir, motionSheetOf)!), still, `${av} ${m} ${dir} ${f}`)
+      }
+})
+
+test('몸동작은 직원마다 자기 옷: 옷·머리가 다른 두 직원의 같은 장은 다르고, 그림 속 사람은 원래 그림 팔 색 그대로', () => {
+  const a = plCellFrom(plLookFromChoice({ ...choiceOf(0), gender: 0, top: 4, hair: 4 }), { anim: 'raise', frame: 2 }, 'SE', motionSheetOf)!
+  const b = plCellFrom(plLookFromChoice({ ...choiceOf(0), gender: 1, top: 1, hair: 2 }), { anim: 'raise', frame: 2 }, 'SE', motionSheetOf)!
+  assert.ok(!sameCell(a, b))
+  // 그림 속 사람에게 입히면 팔이 움직인 자리(첫 장과 크게 다른 점 · 머리 흔들림은 버리므로 목 아래)는 원본 동작 그림과 거의 같은 색이다
+  const own = plCellFrom(MODEL_LOOK(), { anim: 'raise', frame: 2 }, 'SE', motionSheetOf)!
+  const frameOf = (n: number) => readPng(new URL(`../../docs/design-refresh/renewal/office-life/frames/raise/final/front/frame-0${n}.png`, import.meta.url))
+  const [art0, art] = [frameOf(0), frameOf(2)]
+  let same = 0
+  let all = 0
+  for (let i = 0; i < PL_SIZE * PL_SIZE; i++) {
+    if (i < 28 * PL_SIZE || !art.has(i) || (art0.has(i) && art0.read(i).reduce((n, v, k) => n + (k < 3 ? Math.abs(v - art.read(i)[k]) : 0), 0) <= 120)) continue
+    all++
+    if (own.has(i) && own.read(i).every((v, k) => Math.abs(v - art.read(i)[k]) < 40)) same++
+  }
+  assert.ok(all > 50 && same / all > 0.8, `팔 자리 중 원본과 같은 점 ${same}/${all}`)
+})
+
+test('몸동작 방향: 앞(↘·↙)은 앞 그림, 뒤(↖·↗)는 뒤 그림 — 앞을 뒤집어 뒤로 쓰지 않는다', () => {
+  assert.deepEqual(motionSourceDir('SE'), { dir: 'SE', flip: false })
+  assert.deepEqual(motionSourceDir('SW'), { dir: 'SE', flip: true })
+  assert.deepEqual(motionSourceDir('NW'), { dir: 'NW', flip: false })
+  assert.deepEqual(motionSourceDir('NE'), { dir: 'NW', flip: true })
+  assert.ok(isSittingMotion('raise') && isSittingMotion('scratch') && !isSittingMotion('cheer'))
+})
+
+test('몸동작 재생: 반복 동작은 끝없이, 환호·손 흔들기는 한 번 하고 끝', () => {
+  for (const m of PL_MOTIONS) assert.ok(MOTION_PLAY[m].frames.every((f) => f >= 0 && f < MOTION_FRAMES), m)
+  assert.equal(motionFrameAt('cheer', 0), MOTION_PLAY.cheer.frames[0])
+  assert.equal(motionFrameAt('cheer', motionLength('cheer') + 0.01), null)
+  assert.equal(motionFrameAt('wave', 99), null)
+  for (const m of ['raise', 'scratch', 'coffee', 'book'] as const) assert.notEqual(motionFrameAt(m, 1234.5), null)
+  // 커피·책은 꺼내는 장(1·2)을 되풀이하지 않고 마시는·읽는 구간만
+  assert.ok(MOTION_PLAY.book.frames.slice(MOTION_PLAY.book.loopFrom).every((f) => f >= 3))
+})
+
+test('몸동작 상태: 오류 = 머리 긁기, 결재·확인 대기 = 손 들기, 일하는 중·쉬는 중 = 없음', () => {
+  assert.equal(deskMotionOf('error', false), 'scratch')
+  assert.equal(deskMotionOf('waiting', false), 'raise')
+  assert.equal(deskMotionOf('working', true), 'raise')
+  assert.equal(deskMotionOf('working', false), null)
+  assert.equal(deskMotionOf('idle', false), null)
+  assert.equal(SPOT_MOTION['coffee-machine'], 'coffee')
+  assert.equal(SPOT_MOTION.bookshelf, 'book')
+  assert.ok(isGreetClose({ x: 1, y: 1 }, { x: 2, y: 2 }) && !isGreetClose({ x: 1, y: 1 }, { x: 3, y: 1 }))
 })
