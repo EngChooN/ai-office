@@ -67,9 +67,15 @@ const ELEVATOR_TO_WALL = 0.75
 const DOOR_TO_SILL = 1.2
 /**
  * 출입구 매트 (12-14 대표 선택: 1층 정문은 문 대신 매트 2칸, 밖에 붙은 방 입구도 2칸). 색·크기는 이디자 검수에서 바뀔 수 있어 값은 여기만 —
- * fill 안쪽 판 · border 테두리 띠(바닥과 대비) · edge 바깥 선 · inset 정문 매트를 칸 가장자리에서 띄우는 칸 비율 · borderW 테두리 띠 두께(칸)
+ * front 정문(청록·크림, 이디자 검수 12-14 — 전체 화면에서 방 입구 매트와 갈리게) · room 방 입구 (각각 fill 안쪽 판 · border 테두리 띠 · edge 바깥 선)
+ * · inset 정문 매트를 칸 가장자리에서 띄우는 칸 비율 · borderW 테두리 띠 두께(칸)
  */
-const ENTRANCE_MAT = { fill: '#3f332c', border: '#c99a52', edge: '#2a221d', inset: 0.06, borderW: 0.13 }
+const ENTRANCE_MAT = {
+  front: { fill: '#176A78', border: '#FFE09A', edge: '#0d3a42' },
+  room: { fill: '#3f332c', border: '#c99a52', edge: '#2a221d' },
+  inset: 0.06,
+  borderW: 0.13,
+}
 /** 좌석 높이 위로 엉덩이가 놓이는 높이 (아트 px) — 앉은 그림은 엉덩이를 여기에 맞추고 다리는 그 아래로 내려온다 */
 const SIT_HIP = 3
 const SIT_DROP = Object.fromEntries(PERSON_DIRS.map((d) => [d, personSitDrop(d)])) as Record<PersonDir, number>
@@ -664,7 +670,7 @@ export class IsoOfficeScene extends Phaser.Scene {
     for (const t of this.fixed)
       if (t.kind === 'entrance' && this.floor <= 1) {
         const i = ENTRANCE_MAT.inset
-        this.fixedParts.push(this.placeArt(this.matTexture({ x0: -1 + i, y0: i, x1: 1 - i, y1: 1 - i }), fixedItem('entrance-mat', t.gx, t.gy)))
+        this.fixedParts.push(this.placeArt(this.matTexture({ x0: -1 + i, y0: i, x1: 1 - i, y1: 1 - i }, 'front'), fixedItem('entrance-mat', t.gx, t.gy)))
       } else if (t.kind === 'entrance' && this.hasDoor()) {
         if (isStandingDoor) {
           // 문은 바깥을 본다 — 앞(+gy)이 바깥이면 ↙(r3, 그림 반전), 아니면 ↘(r0). 칸 안쪽 문턱 선으로 물려 세운다
@@ -680,13 +686,17 @@ export class IsoOfficeScene extends Phaser.Scene {
       if (this.room.annexes?.includes(a.id)) {
         const m = annexMatOf(a)
         const [cx, cy] = [Math.floor(m.x0), Math.floor(m.y0)]
-        bake(this.matTexture({ x0: m.x0 - cx, y0: m.y0 - cy, x1: m.x1 - cx, y1: m.y1 - cy }), cx, cy)
+        bake(this.matTexture({ x0: m.x0 - cx, y0: m.y0 - cy, x1: m.x1 - cx, y1: m.y1 - cy }, 'room'), cx, cy)
       }
     // 깎인 평면의 안쪽 벽·유리벽·문턱·난간 — 칸마다 따로 깊이 정렬한다 (안쪽 벽은 뒤에 직원이 가려지면 반투명)
     if (this.room.cells)
       for (const pc of artPlanEdges(this.room, finish)) {
         const part = this.placeArt(pixels(pc.key, pc), fixedItem(`plan-${pc.kind}`, pc.gx, pc.gy))
         if (pc.canFade) part.fade = { edge: edgeBox({ gx: pc.gx, gy: pc.gy, side: pc.side, kind: pc.kind }) }
+        // 정문 매트 오른쪽 옆 난간: 보는 각도상 매트 오른쪽 뒤 반 칸을 덮는다(이디자 검수 12-14) — 정렬 상자만 화면 가로 자리는 그대로 두고
+        // 대각선 한 칸 뒤(−x·−y)로 물려 매트·매트 위 직원보다 먼저 그린다. 대신 그 난간 칸 안에 선 직원은 유리 앞에 그려진다
+        const ent = this.room.box && this.floor <= 1 ? this.room.entrance : undefined
+        if (ent && pc.kind === 'rail' && pc.side === 'y+' && pc.gx === ent.gx + 1 && pc.gy === ent.gy) part.box = { ...part.box, x: part.box.x - 1, y: part.box.y - 1 }
         this.fixedParts.push(part)
       }
     rt.render()
@@ -981,9 +991,10 @@ export class IsoOfficeScene extends Phaser.Scene {
 
   // ── 그리기 ────────────────────────────────────────────
 
-  /** 출입구 매트 그림 — 칸 (0,0) 꼭짓점 기준 사각형 [x0, x1) × [y0, y1) (칸 단위 실수). 바깥 테두리 띠 + 안쪽 짙은 판 (ENTRANCE_MAT) */
-  private matTexture(r: { x0: number; y0: number; x1: number; y1: number }) {
-    const { fill, border, edge, borderW } = ENTRANCE_MAT
+  /** 출입구 매트 그림 — 칸 (0,0) 꼭짓점 기준 사각형 [x0, x1) × [y0, y1) (칸 단위 실수). 바깥 테두리 띠 + 안쪽 판 (ENTRANCE_MAT[look]) */
+  private matTexture(r: { x0: number; y0: number; x1: number; y1: number }, look: 'front' | 'room') {
+    const { fill, border, edge } = ENTRANCE_MAT[look]
+    const { borderW } = ENTRANCE_MAT
     return this.artTexture(`entrance-mat-${[r.x0, r.y0, r.x1, r.y1].map((v) => v.toFixed(2)).join('_')}-${fill}-${border}-${borderW}`, () => {
       const p0 = this.wpt(0, 0)
       const quad = (x0: number, y0: number, x1: number, y1: number) =>
