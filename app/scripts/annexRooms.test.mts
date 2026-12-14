@@ -262,3 +262,50 @@ test('runLevelGrants: 카페테리아를 받은 저장분의 바 의자는 한 �
   runLevelGrants(db, 10)
   assert.ok(!grantedZones(db).includes('cafeteria-stools'))
 })
+
+// 열린 방은 그 방 가구가 항상 방 안에 놓여 있어야 한다 (12-14 대표 지적 — 방이 비어 보임)
+const roomShop = (db: DatabaseSync): ShopState => JSON.parse((db.prepare("SELECT value FROM setting WHERE key = 'shop'").get() as { value: string }).value)
+const roomsFilled = (shop: ShopState, level: number) => {
+  const empty: string[] = []
+  for (const a of ANNEX_ROOMS) {
+    const z = ZONE_LAYOUTS[a.id]
+    if (!z || z.level > level) continue
+    const cells = new Set(roomCellsOf(a).map((c) => `${c.gx},${c.gy}`))
+    const inside = shop.grid.filter((g) => g.uid.startsWith(`zone:${a.id}:`) && g.floor === a.floor && cells.has(`${g.gx},${g.gy}`)).length
+    if (inside < z.items.length) empty.push(`${a.id} ${inside}/${z.items.length}`)
+  }
+  return empty
+}
+const newDb = (shop: ShopState) => {
+  const db = new DatabaseSync(':memory:')
+  db.exec('CREATE TABLE setting (key TEXT PRIMARY KEY, value TEXT)')
+  db.prepare("INSERT INTO setting (key, value) VALUES ('shop', ?)").run(JSON.stringify({ ...shop, schema: 2 }))
+  return db
+}
+
+test('새 사무실: 레벨이 한 칸씩 오를 때마다 열린 방(1~5층)에 가구가 다 놓인다', () => {
+  const db = newDb(EMPTY_SHOP)
+  for (let lv = 1; lv <= 20; lv++) {
+    runLevelGrants(db, lv)
+    assert.deepEqual(roomsFilled(roomShop(db), lv), [], `Lv.${lv}`)
+  }
+})
+
+test('기존 사무실: 구역은 이미 받았고 옮기기 키가 없는 저장분(앱을 다시 켜기 전)은 켤 때 한 번에 방 안으로 채워진다', () => {
+  const db = newDb(EMPTY_SHOP)
+  runLevelGrants(db, 20)
+  // 방 안 가구를 예전 자리(사무실 안)로 되돌리고 옮기기 키를 지운 저장분을 흉내 낸다
+  const shop = roomShop(db)
+  const old = shop.grid.map((g) => (g.uid.startsWith('zone:') ? { ...g, gx: 1, gy: 1 + Number(g.uid.split(':').pop()) } : g))
+  db.prepare("UPDATE setting SET value = ? WHERE key = 'shop'").run(JSON.stringify({ ...shop, grid: old }))
+  db.prepare("DELETE FROM setting WHERE key LIKE 'zonerelayout:annex%'").run()
+  assert.notDeepEqual(roomsFilled(roomShop(db), 20), [])
+  runLevelGrants(db, 20)
+  assert.deepEqual(roomsFilled(roomShop(db), 20), [])
+  // 한 번만 — 다시 돌려도 대표가 옮긴 가구는 그대로
+  const after = roomShop(db)
+  const moved = after.grid.map((g, i) => (i === after.grid.findIndex((x) => x.uid.startsWith('zone:sky:')) ? { ...g, gx: g.gx + 1 } : g))
+  db.prepare("UPDATE setting SET value = ? WHERE key = 'shop'").run(JSON.stringify({ ...after, grid: moved }))
+  runLevelGrants(db, 20)
+  assert.deepEqual(roomShop(db).grid, moved)
+})
