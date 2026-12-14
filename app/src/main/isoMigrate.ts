@@ -4,7 +4,7 @@
 
 import type { DatabaseSync } from 'node:sqlite'
 import { drawerCount, EMPTY_SHOP, isGridFurniture, LEVEL_GRANTS, type ShopState } from '../shared/economy.ts'
-import { FURNITURE, type GridItem, type Rot } from '../shared/iso/furniture.ts'
+import { FURNITURE, type GridItem, type GridPose, type Rot } from '../shared/iso/furniture.ts'
 import { boxOf } from '../shared/iso/grid.ts'
 import { isoLevelOf, roomOf } from '../shared/iso/levels.ts'
 import { canPlace } from '../shared/iso/place.ts'
@@ -280,6 +280,30 @@ export function relayoutAnnexItems(level: number, shop: Pick<ShopState, 'grid' |
   return out
 }
 
+export const CAFETERIA_BENCH_KEY = 'zonerelayout:cafeteria-bench'
+const stools = (xs: number[], gy: number, rot: Rot) => xs.map((gx) => ({ itemId: 'lv-bar-stool', gx, gy, rot }))
+const stoolsY = (gx: number, ys: number[], rot: Rot) => ys.map((gy) => ({ itemId: 'lv-bar-stool', gx, gy, rot }))
+/** 벤치에 앉게 되기 전(12-14) 카페테리아 표에 따로 있던 바 의자 6개 자리 (방 안 좌표) */
+export const CAFETERIA_STOOLS_1214: readonly GridPose[] = [...stools([6, 7, 8, 9], -7, 0), ...stoolsY(5, [-6, -5], 3)]
+/** 바 의자가 자동으로 놓였던 자리 전부 — 방 안(위) + 방 옮기기 전 사무실 안 (69절 전·후, 0.11 표의 앞줄 의자 포함). 방향은 보지 않는다(2방향 정리로 r2 의자가 r0이 됐다) */
+const PAST_CAFETERIA_STOOLS: readonly GridPose[] = [
+  ...CAFETERIA_STOOLS_1214,
+  ...[0, 4].flatMap((dy) => [...stools([1, 2, 3, 4], 14 + dy, 0), ...stoolsY(0, [15 + dy, 16 + dy], 3), ...stools([1, 2, 3, 4], 17 + dy, 2)]),
+]
+/** 그때 카페테리아를 받은 저장분이 같이 받았던 바 의자 — 업적 셈(grantedCounts)이 산 가구로 치지 않게 zonegrant:{이 이름} 키를 남긴다 */
+export const CAFETERIA_STOOLS_GRANT = 'cafeteria-stools'
+
+/**
+ * 자동으로 놓였던 카페테리아 바 의자(zone:cafeteria:…, 놓였던 자리 그대로)를 서랍으로 — 대표가 옮긴 의자는 그대로 둔다.
+ * 밖에 붙는 방 옮기기(relayoutAnnexItems)보다 먼저 한다 — 같은 번에 옮기면 짝 없는 의자로 방 안 빈칸에 흩어진다
+ */
+export function drawerCafeteriaStools(grid: readonly GridItem[]): GridItem[] {
+  const z = ZONE_LAYOUTS.cafeteria
+  const isAuto = (g: GridItem) =>
+    g.floor === z.floor && g.uid.startsWith(`${ZONE_UID_PREFIX}cafeteria:`) && PAST_CAFETERIA_STOOLS.some((p) => p.itemId === g.itemId && p.gx === g.gx && p.gy === g.gy)
+  return grid.filter((g) => !isAuto(g))
+}
+
 /**
  * DB에서 기본 지급 (트랜잭션 하나). 칸 배치로 옮기기 전(schema !== 2)이면 아무것도 안 함.
  * 1~level 중 지급 표가 있는 레벨마다 levelgrant:{n}, 열린 구역마다 zonegrant:{구역} 키를 INSERT OR IGNORE — 새로 들어간 것만 준다. 바뀐 게 있으면 새 상점 상태, 없으면 null
@@ -303,11 +327,15 @@ export function runLevelGrants(db: DatabaseSync, level: number): ShopState | nul
     const isRelayout = insert.run(ZONE_RELAYOUT_69_KEY, at).changes === 1
     // 밖에 붙는 방(12-14): 이미 받은 구역 가구를 방 안으로 (한 번만)
     const isAnnexRelayout = insert.run(ZONE_RELAYOUT_ANNEX_KEY, at).changes === 1
-    if (!newly.length && !newlyZones.length && !isRelayout && !isAnnexRelayout) {
+    // 카페테리아 벤치(12-14): 따로 놓였던 바 의자를 서랍으로 (한 번만). 이미 받은 카페테리아였으면 그 의자는 지급분으로 남긴다
+    const isBench = insert.run(CAFETERIA_BENCH_KEY, at).changes === 1
+    if (isBench && zonesOpenAt(level).includes('cafeteria') && !newlyZones.includes('cafeteria')) insert.run(zoneGrantKey(CAFETERIA_STOOLS_GRANT), at)
+    if (!newly.length && !newlyZones.length && !isRelayout && !isAnnexRelayout && !isBench) {
       db.exec('COMMIT')
       return null
     }
     let grid = isRelayout ? relayoutZoneItems(level, shop.grid) : shop.grid
+    if (isBench) grid = drawerCafeteriaStools(grid)
     if (isAnnexRelayout) grid = relayoutAnnexItems(level, { ...shop, grid })
     const next = applyLevelGrants({ ...shop, grid }, level, newly, newlyZones)
     db.prepare("INSERT INTO setting (key, value) VALUES ('shop', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").run(JSON.stringify(next))

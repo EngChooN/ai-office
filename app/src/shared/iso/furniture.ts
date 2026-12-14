@@ -16,6 +16,8 @@ export interface FurnitureSpot {
   use: 'sit' | 'use'
   /** ITEM_ACTIONS 키 */
   action?: string
+  /** 이 자리만 앉은 엉덩이 높이(아트 px)를 따로 — 없으면 품목 그림의 sitZ */
+  sitZ?: number
 }
 
 export interface FurnitureSpec {
@@ -72,6 +74,9 @@ const sides = (w: number, d: number, action: string) =>
 const divider = (L: number, isTall: boolean): FurnitureSpec => ({ ...spec(L, 1), ...(isTall ? { isTallWall: true } : {}) })
 /** 앞(+gy)에 서서 쓰는 가구 */
 const front = (w: number, d: number, action?: string) => spec(w, d, 'deco', [{ at: [0, d], face: 2, use: 'use', ...(action ? { action } : {}) }])
+
+/** 긴 탁자 뒤 벤치에 앉은 높이(아트 px) — 앞 벤치는 그림의 sitZ */
+const LONG_TABLE_BACK_SIT_Z = 20
 
 /** 칸 크기·자리를 따로 정한 품목. 나머지는 specOf()에서 기본값(1×1 object, 행동이 있으면 앞자리 하나) */
 export const FURNITURE: Record<string, FurnitureSpec> = {
@@ -148,7 +153,12 @@ export const FURNITURE: Record<string, FurnitureSpec> = {
   'lv-dumbbell': front(2, 1),
   'lv-espresso-bar': front(3, 1, 'coffee-machine'),
   'lv-bar-stool': seat(1),
-  'lv-long-table': desk(4, 2),
+  // 벤치 붙은 긴 탁자(12-14 대표 지적): 뒤 벤치(gy 0)는 화면 쪽을 보고, 앞 벤치(gy 1)는 탁자를 보아 뒷모습(sit-NE)으로 앉는다.
+  // 앞 벤치는 그림에서 3칸 길이라 3자리. 뒤 벤치는 상판에 가려 머리만 보이지 않게 더 띄운다(다리는 상판 뒤라 안 보인다)
+  'lv-long-table': spec(4, 2, 'seat', [
+    ...Array.from({ length: 4 }, (_, i): FurnitureSpot => ({ at: [i, 0], face: 0, use: 'sit', sitZ: LONG_TABLE_BACK_SIT_Z })),
+    ...Array.from({ length: 3 }, (_, i): FurnitureSpot => ({ at: [i, 1], face: 2, use: 'sit' })),
+  ]),
   'lv-salad-bar': front(2, 1),
   'lv-stage': spec(4, 2),
   'lv-hall-seats': seat(4),
@@ -253,6 +263,7 @@ export interface PlacedSpot extends Cell {
   face: Rot
   use: 'sit' | 'use'
   action?: string
+  sitZ?: number
   /** 차지 칸 안의 자리(의자·소파) — 그 칸은 걸어 지나갈 수 없고 앉으러만 들어간다 */
   isInside: boolean
 }

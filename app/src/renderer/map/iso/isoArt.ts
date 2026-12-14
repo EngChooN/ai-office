@@ -402,6 +402,8 @@ interface ItemDef {
   sitZ?: number
   /** 밟고 지나가는 것(러그) — 바닥 그림자 없음 */
   flat?: boolean
+  /** 깊이 상자의 바닥 범위(r0 칸)를 부품 합 대신 이것으로 — 벤치 붙은 탁자는 상판 줄만 잡아 뒤 벤치에 앉은 직원은 탁자 뒤, 앞 벤치는 앞에 그린다 */
+  depthRect?: { x: number; y: number; w: number; d: number }
 }
 
 const SIDES = ['N', 'E', 'S', 'W'] as const
@@ -411,6 +413,17 @@ const unrot = (q: Q, r: Rot): Q => {
   for (let i = 0; i < r; i++) [u, v] = [v, 1 - u]
   return { ...q, u, v }
 }
+/** 칸 사각형 하나를 rotPart와 같이 돌린다 */
+function rotRect(q: { x: number; y: number; w: number; d: number }, r: Rot, W: number, D: number) {
+  let d = D
+  let w = W
+  for (let i = 0; i < r; i++) {
+    q = { x: d - q.y - q.d, y: q.x, w: q.d, d: q.w }
+    ;[w, d] = [d, w]
+  }
+  return q
+}
+
 function rotPart(p: Part, r: Rot, W: number, D: number): Box & { role?: Part['role'] } {
   let q = { x: p.x, y: p.y, w: p.w, d: p.d }
   let d = D
@@ -1364,6 +1377,9 @@ const ITEMS: Record<string, ItemDef> = {
     name: '카페테리아 긴 테이블',
     W: 4,
     D: 2,
+    // 양옆 벤치에 앉는다 (furniture.ts) — 엉덩이 높이는 새 그림 벤치 좌판, 깊이 상자는 두 벤치 사이 상판 줄
+    sitZ: 6,
+    depthRect: { x: 0, y: 0.7, w: 4, d: 0.6 },
     parts: [
       ...legs(0.2, 0.2, 3.8, 1.8, 0.1, 12, '#b3a088'),
       b(1.95, 0.2, 0.1, 0.1, 0, 12, '#b3a088'),
@@ -2766,6 +2782,7 @@ function artDef(def: ItemDef, r: Rot, role?: 'seat' | 'back', isPlaceholder = fa
   // 앉는 가구의 좌석 장: 팔걸이가 엉덩이보다 높아도 깊이 상자는 엉덩이 높이까지 — 앉은 직원이 늘 좌석 위(앞)에 그려진다
   const box = boxOf(parts)
   if (role === 'seat' && def.sitZ !== undefined) box.h = Math.min(box.h, def.sitZ + 3 - box.z)
+  if (def.depthRect && !role) Object.assign(box, rotRect(def.depthRect, r, W, D))
   return { cv, o, box, w, d, isPlaceholder }
 }
 

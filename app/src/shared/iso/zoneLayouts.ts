@@ -2,7 +2,7 @@
 // 지급 개수는 여기 위치 목록에서 세어 ZONE_GRANTS(economy.ts)로 쓴다 — 구역마다 zonegrant:{구역} 키로 한 번씩 (레벨 지급 levelgrant:{n}과 따로)
 // 구역 id는 바닥 종류 이름(kitchen·lounge·game·sleep·library·fitness·cafe·cafeteria·sky·ceo) 또는 같은 종류가 또 있으면 `이름:번호`
 // 위치는 그 구역이 열리는 레벨의 층 안에서 정했다(앞쪽 가장자리를 쓴다 — 레벨이 올라 칸이 늘어도 바닥은 줄지 않는다). 시험(isoZones.test.mts)이 모든 레벨·층에서 놓이는지 본다
-// 방향은 r0(↙)·r3(↘)만 쓴다 (design-final.md) — 앉는 가구는 탁자 뒤(−gy) 또는 왼쪽(−gx)에 두어 앉은 직원이 늘 화면 쪽을 본다
+// 방향은 r0(↙)·r3(↘)만 쓴다 (design-final.md) — 앉는 가구는 탁자 뒤(−gy) 또는 왼쪽(−gx)에 두어 앉은 직원이 늘 화면 쪽을 본다 (벤치 붙은 긴 탁자는 앞 벤치에 뒷모습으로 앉는다)
 
 import { cellsOf, spotsOf, type GridPose } from './furniture.ts'
 import type { ZoneRect } from './grid.ts'
@@ -25,12 +25,8 @@ export const ZONE_LAYOUTS: Readonly<Record<string, ZoneLayout>> = {
   cafeteria: {
     level: 15,
     floor: 1,
-    items: [
-      L('lv-long-table', 6, -6),
-      ...[6, 7, 8, 9].map((x) => L('lv-bar-stool', x, -7)),
-      ...[-6, -5].map((y) => L('lv-bar-stool', 5, y, 3)),
-      L('lv-salad-bar', 11, -6),
-    ],
+    // 긴 탁자는 양옆 벤치에 앉는다 — 따로 두던 바 의자 6개는 12-14에 뺐다 (저장분은 isoMigrate drawerCafeteriaStools)
+    items: [L('lv-long-table', 6, -6), L('lv-salad-bar', 11, -6)],
   },
   // 2층(ㄱ자): 층이 생기는 Lv.6에 쉴 곳부터, 게임 존(Lv.9)·도서관(Lv.12)
   'lounge:2': { level: 6, floor: 2, items: [L('lv-studio-sofa', 1, 11), L('zone-low-table', 1, 12), L('lv-studio-sofa', 0, 12, 3)] },

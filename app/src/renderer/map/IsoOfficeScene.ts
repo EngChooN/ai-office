@@ -984,7 +984,7 @@ export class IsoOfficeScene extends Phaser.Scene {
         const act = s.action ? ITEM_ACTIONS[s.action] : undefined
         const category: Category = s.action ? 'fun' : spec.kind === 'seat' ? 'rest' : 'office'
         const zone = (this.room.zones ?? []).find((z) => s.gx >= z.gx && s.gx < z.gx + z.w && s.gy >= z.gy && s.gy < z.gy + z.d)?.id
-        this.spots.push({ uid: it.uid, gx: s.gx, gy: s.gy, face: s.face, category, zone, isSitting: s.use === 'sit', sitZ: seatHeight(it.itemId) ?? SIT_Z, takenBy: taken.get(`${s.gx},${s.gy}`) ?? null, emote: act?.emote, say: act?.say })
+        this.spots.push({ uid: it.uid, gx: s.gx, gy: s.gy, face: s.face, category, zone, isSitting: s.use === 'sit', sitZ: s.sitZ ?? seatHeight(it.itemId) ?? SIT_Z, takenBy: taken.get(`${s.gx},${s.gy}`) ?? null, emote: act?.emote, say: act?.say })
       }
     }
   }

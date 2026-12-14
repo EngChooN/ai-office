@@ -357,6 +357,8 @@ export const LEVEL_GRANTS: Readonly<Record<number, Readonly<Record<string, numbe
 
 /** 구역 기본 가구 묶음(ZONE_LAYOUTS)의 위치 목록에서 센 구역별 지급 개수 (키 zonegrant:{구역}). 업적은 LEVEL_GRANTS와 이 표를 모두 무료 지급분으로 뺀다 */
 export const ZONE_GRANTS: Readonly<Record<string, Readonly<Record<string, number>>>> = zoneGrantsById(ZONE_LAYOUTS)
+/** 표에서 빠졌지만 예전에 받은 구역 가구 (키 zonegrant:{이름}) — 12-14 전 카페테리아의 바 의자 6개 (isoMigrate CAFETERIA_STOOLS_GRANT) */
+const PAST_ZONE_GRANTS: Readonly<Record<string, Readonly<Record<string, number>>>> = { 'cafeteria-stools': { 'lv-bar-stool': 6 } }
 
 export function mergeGrants(a: Readonly<Record<number, Readonly<Record<string, number>>>>, b: Readonly<Record<number, Readonly<Record<string, number>>>>) {
   const out: Record<number, Record<string, number>> = {}
@@ -613,7 +615,7 @@ export const isSetComplete = (set: ShopSet, owned: Record<string, number>) => se
 export function grantedCounts(levels: Iterable<number>, zones: Iterable<string> = []): Record<string, number> {
   const out: Record<string, number> = {}
   for (const lv of levels) for (const [id, n] of Object.entries(LEVEL_GRANTS[lv] ?? {})) out[id] = (out[id] ?? 0) + n
-  for (const z of zones) for (const [id, n] of Object.entries(ZONE_GRANTS[z] ?? {})) out[id] = (out[id] ?? 0) + n
+  for (const z of zones) for (const [id, n] of Object.entries(ZONE_GRANTS[z] ?? PAST_ZONE_GRANTS[z] ?? {})) out[id] = (out[id] ?? 0) + n
   return out
 }
 

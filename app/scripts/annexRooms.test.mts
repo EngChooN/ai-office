@@ -108,3 +108,78 @@ test('relayoutAnnexItems: 구역 기본 가구(zone:)를 품목끼리 짝지어 
   // Lv.2에는 방이 없어 그대로
   assert.deepEqual(relayoutAnnexItems(2, shop), lounge)
 })
+
+// ── 카페테리아 벤치 (12-14 대표 지적): 긴 탁자 벤치에 앉고, 따로 두던 바 의자는 표에서 빼고 저장분은 서랍으로 ──
+import { DatabaseSync } from 'node:sqlite'
+import { grantedCounts } from '../src/shared/economy.ts'
+import { spotsOf, specOf } from '../src/shared/iso/furniture.ts'
+import { CAFETERIA_BENCH_KEY, CAFETERIA_STOOLS_1214, drawerCafeteriaStools, grantedZones, levelGrantKey, runLevelGrants, ZONE_RELAYOUT_ANNEX_KEY, ZONE_RELAYOUT_69_KEY, zoneGrantKey } from '../src/main/isoMigrate.ts'
+
+test('긴 탁자: 뒤 벤치 4자리는 화면 쪽(↙), 앞 벤치 3자리는 탁자 쪽(↗)을 보고 앉는다. 카페테리아 표에는 바 의자가 없다', () => {
+  assert.equal(specOf('lv-long-table').kind, 'seat')
+  const spots = spotsOf({ itemId: 'lv-long-table', gx: 6, gy: -6, rot: 0 })
+  assert.deepEqual(spots.map((s) => [s.gx, s.gy, s.face, s.use, s.isInside].join()), [
+    ...[6, 7, 8, 9].map((x) => `${x},-6,0,sit,true`),
+    ...[6, 7, 8].map((x) => `${x},-5,2,sit,true`),
+  ])
+  assert.ok(!ZONE_LAYOUTS.cafeteria.items.some((it) => it.itemId === 'lv-bar-stool'))
+  // 바 의자 표에서 빼도 벤치 칸은 방 안이다
+  const cells = new Set(roomCellsOf(ANNEX_ROOMS.find((a) => a.id === 'cafeteria')!).map((c) => `${c.gx},${c.gy}`))
+  for (const s of spots) assert.ok(cells.has(`${s.gx},${s.gy}`), `${s.gx},${s.gy}`)
+})
+
+test('drawerCafeteriaStools: 예전 자리 그대로인 구역 바 의자만 서랍으로, 옮긴 의자·직접 산 의자는 그대로', () => {
+  const auto = CAFETERIA_STOOLS_1214.map((p, i) => ({ uid: `zone:cafeteria:${i + 1}`, floor: 1, ...p })) as GridItem[]
+  const moved = { ...auto[0], gx: 3, gy: -8 }
+  const bought = { uid: 'u1', itemId: 'lv-bar-stool', floor: 1, gx: 7, gy: -7, rot: 0 } as GridItem
+  const table = { uid: 'zone:cafeteria:0', itemId: 'lv-long-table', floor: 1, gx: 6, gy: -6, rot: 0 } as GridItem
+  assert.deepEqual(drawerCafeteriaStools([table, moved, ...auto.slice(1), bought]), [table, moved, bought])
+})
+
+test('runLevelGrants: 카페테리아를 받은 저장분의 바 의자는 한 번만 서랍으로 — 개수는 그대로, 다시 켜도 반복 없음', () => {
+  const run = (grid: GridItem[], doneKeys: string[]) => {
+    const db = new DatabaseSync(':memory:')
+    db.exec('CREATE TABLE setting (key TEXT PRIMARY KEY, value TEXT)')
+    const shop: ShopState = { ...EMPTY_SHOP, schema: 2, owned: { 'lv-long-table': 1, 'lv-bar-stool': 6, 'lv-salad-bar': 1 }, grid }
+    db.prepare("INSERT INTO setting (key, value) VALUES ('shop', ?)").run(JSON.stringify(shop))
+    for (let lv = 1; lv <= 18; lv++) db.prepare('INSERT INTO setting (key, value) VALUES (?, ?)').run(levelGrantKey(lv), '{}')
+    for (const z of ['lounge', 'kitchen', 'cafeteria', 'lounge:2', 'game', 'library', 'lounge:3', 'sleep', 'fitness', 'cafe', 'sky']) db.prepare('INSERT INTO setting (key, value) VALUES (?, ?)').run(zoneGrantKey(z), '{}')
+    for (const k of doneKeys) db.prepare('INSERT INTO setting (key, value) VALUES (?, ?)').run(k, '{}')
+    return { db, next: runLevelGrants(db, 18) }
+  }
+  const stools = (g: GridItem[]) => g.filter((x) => x.itemId === 'lv-bar-stool')
+  // ① 방 옮기기를 이미 한 저장분: 방 안 예전 자리의 의자 6개
+  const inRoom = [
+    { uid: 'zone:cafeteria:0', itemId: 'lv-long-table', floor: 1, gx: 6, gy: -6, rot: 0 },
+    ...CAFETERIA_STOOLS_1214.map((p, i) => ({ uid: `zone:cafeteria:${i + 1}`, floor: 1, ...p })),
+    { uid: 'zone:cafeteria:7', itemId: 'lv-salad-bar', floor: 1, gx: 11, gy: -6, rot: 0 },
+  ] as GridItem[]
+  const a = run(inRoom, [ZONE_RELAYOUT_69_KEY, ZONE_RELAYOUT_ANNEX_KEY])
+  assert.equal(stools(a.next!.grid).length, 0)
+  assert.equal(a.next!.owned['lv-bar-stool'], 6)
+  assert.ok(a.db.prepare('SELECT 1 FROM setting WHERE key = ?').get(CAFETERIA_BENCH_KEY))
+  assert.equal(runLevelGrants(a.db, 18), null)
+  // 업적 셈: 예전에 받은 바 의자 6개는 여전히 무료 지급분
+  assert.ok(grantedZones(a.db).includes('cafeteria-stools'))
+  assert.equal(grantedCounts([], grantedZones(a.db))['lv-bar-stool'], 3 + 6)
+  // ② 방 옮기기 전 저장분(사무실 안 예전 자리): 같은 번에 방으로 옮겨진 뒤 의자는 방 안 빈칸에 흩어지지 않고 서랍으로
+  const old = [
+    { uid: 'zone:cafeteria:0', itemId: 'lv-long-table', floor: 1, gx: 1, gy: 19, rot: 0 },
+    ...[1, 2, 3, 4].map((x, i) => ({ uid: `zone:cafeteria:${i + 1}`, itemId: 'lv-bar-stool', floor: 1, gx: x, gy: 18, rot: 0 })),
+    ...[19, 20].map((y, i) => ({ uid: `zone:cafeteria:${i + 5}`, itemId: 'lv-bar-stool', floor: 1, gx: 0, gy: y, rot: 3 })),
+    { uid: 'zone:cafeteria:7', itemId: 'lv-salad-bar', floor: 1, gx: 6, gy: 19, rot: 0 },
+  ] as GridItem[]
+  const b = run(old, [ZONE_RELAYOUT_69_KEY])
+  assert.deepEqual(stools(b.next!.grid), [])
+  const table = b.next!.grid.find((g) => g.itemId === 'lv-long-table')!
+  assert.deepEqual([table.gx, table.gy], [6, -6])
+  // ③ 대표가 옮긴 의자는 그대로
+  const c = run([...inRoom.slice(0, 1), { ...inRoom[1], gx: 3, gy: -8 }, ...inRoom.slice(2)], [ZONE_RELAYOUT_69_KEY, ZONE_RELAYOUT_ANNEX_KEY])
+  assert.deepEqual(stools(c.next!.grid).map((g) => [g.gx, g.gy]), [[3, -8]])
+  // ④ 아직 카페테리아가 없던 저장분은 지급분 키를 남기지 않는다
+  const db = new DatabaseSync(':memory:')
+  db.exec('CREATE TABLE setting (key TEXT PRIMARY KEY, value TEXT)')
+  db.prepare("INSERT INTO setting (key, value) VALUES ('shop', ?)").run(JSON.stringify({ ...EMPTY_SHOP, schema: 2 }))
+  runLevelGrants(db, 10)
+  assert.ok(!grantedZones(db).includes('cafeteria-stools'))
+})
