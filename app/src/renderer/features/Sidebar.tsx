@@ -129,7 +129,8 @@ export function Sidebar({ isTablet = false }: { isTablet?: boolean }) {
         )}
       >
         {/* 태블릿은 판이 모두 같은 유리라 고른 칸만 파란 아이콘, 나머지는 진한 회색 (12-11 B안) */}
-        {!(isSub && isWide) && <Icon className={cn('size-5 shrink-0', isTablet && !isOn ? 'text-foreground' : 'text-primary')} strokeWidth={1.8} />}
+        {/* 시안 갈래 전용: 넓은 메뉴의 보조 메뉴 아이콘도 그려 두고 숨김 — 3안 CSS(v3.css)만 보이게 한다 */}
+        <Icon className={cn('size-5 shrink-0', isTablet && !isOn ? 'text-foreground' : 'text-primary', isSub && isWide && 'sb-sub-icon hidden')} strokeWidth={1.8} />
         <span className={itemLabel(isTablet)}>{g.label}</span>
         {badge > 0 && <NavCount n={badge} />}
         {g.id === 'config' && newVersion && <UpdatePill version={newVersion} />}

@@ -1,7 +1,8 @@
 
 /* 1안: Finder처럼 창 왼쪽 가장자리에 붙은 한 판 — 신호등이 판 안, 회색 선택, 회색 숫자 */
-:root { --sb-bg: #F2F2F5; --sb-edge: rgba(0, 0, 0, .1); }
-:root[data-mode='dark'] { --sb-bg: #25262B; --sb-edge: rgba(0, 0, 0, .55); }
+/* 이디자 검수: 단색 판 → 약한 반투명(0.82)·흐림 20·경계선 1px */
+:root { --sb-bg: rgba(242, 242, 247, .82); --sb-edge: rgba(0, 0, 0, .1); }
+:root[data-mode='dark'] { --sb-bg: rgba(40, 40, 44, .82); --sb-edge: rgba(255, 255, 255, .1); }
 :root:not([data-skin='game']) .app-body > nav.sidebar {
   margin: 0;
   border-radius: 0;
@@ -10,6 +11,6 @@
   border-right: 1px solid var(--sb-edge);
 }
 @media (max-width: 1399px) { :root:not([data-skin='game']) .app-body > nav.sidebar { width: 188px; } }
-nav.sidebar.glass::before { background: var(--sb-bg) !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; border-radius: 0; }
+nav.sidebar.glass::before { background: var(--sb-bg) !important; -webkit-backdrop-filter: blur(20px) !important; backdrop-filter: blur(20px) !important; border-radius: 0; }
 nav.sidebar.glass::after { box-shadow: none !important; }
 :root:not([data-skin='game']) .app-body > .side-head-blur { display: none; }
