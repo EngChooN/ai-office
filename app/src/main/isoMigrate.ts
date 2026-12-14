@@ -3,13 +3,14 @@
 // settings.layout은 지우지 않는다(예전 폰 화면만 읽음). electron을 쓰지 않아 scripts/isoMigrate.test.mts가 그대로 돌린다
 
 import type { DatabaseSync } from 'node:sqlite'
-import { EMPTY_SHOP, isGridFurniture, LEVEL_GRANTS, type ShopState } from '../shared/economy.ts'
+import { drawerCount, EMPTY_SHOP, isGridFurniture, LEVEL_GRANTS, type ShopState } from '../shared/economy.ts'
 import { FURNITURE, type GridItem, type Rot } from '../shared/iso/furniture.ts'
 import { boxOf } from '../shared/iso/grid.ts'
 import { isoLevelOf, roomOf } from '../shared/iso/levels.ts'
 import { canPlace } from '../shared/iso/place.ts'
 import { ZONE_LAYOUTS, zoneGrantsById, type ZoneLayout } from '../shared/iso/zoneLayouts.ts'
 import { autoSeats } from '../shared/iso/seats.ts'
+import { ANNEX_ROOMS, roomCellsOf } from '../shared/iso/annex.ts'
 
 export const SHOP_BACKUP_KEY = 'shop.backup.v1'
 /** 예전 장면(OfficeScene LEVEL_SPECS)은 10단계 — 소품이 보이던 조건은 이 레벨로 본다 */
@@ -235,6 +236,50 @@ export function relayoutZoneItems(level: number, grid: readonly GridItem[], shif
   return out
 }
 
+export const ZONE_RELAYOUT_ANNEX_KEY = 'zonerelayout:annex'
+
+/**
+ * 밖에 붙는 방(12-14, annex.ts): 이미 받은 휴게실·탕비실·카페테리아 기본 가구(zone:{구역}:…)를 구역 표의 새 자리(방 안)로 옮긴다.
+ * 자리마다 같은 품목을 짝짓는다(예전 표는 의자가 더 많았다) — 남는 그 구역 가구는 방 안 빈칸으로, 빈 자리는 서랍에 남은 같은 품목으로 채운다.
+ * 놓기 검사를 못 넘는 가구는 그대로 둔다. 아직 안 열린 구역은 지급될 때 새 자리에 놓인다
+ */
+export function relayoutAnnexItems(level: number, shop: Pick<ShopState, 'grid' | 'owned' | 'placed'>, layouts: Readonly<Record<string, ZoneLayout>> = ZONE_LAYOUTS): GridItem[] {
+  let out = [...shop.grid]
+  const fits = (it: GridItem, ignoreUid?: string) => canPlace({ level, floor: it.floor, items: out }, it, ignoreUid).ok
+  const move = (from: GridItem, to: GridItem) => {
+    out = out.map((g) => (g === from ? to : g))
+  }
+  for (const a of ANNEX_ROOMS) {
+    const z = layouts[a.id]
+    if (!z || z.level > level) continue
+    const prefix = `${ZONE_UID_PREFIX}${a.id}:`
+    const mine = out.filter((g) => g.floor === z.floor && g.uid.startsWith(prefix))
+    const used = new Set<GridItem>()
+    z.items.forEach((slot, i) => {
+      const pose = { floor: z.floor, gx: slot.gx, gy: slot.gy, rot: slot.rot, itemId: slot.itemId }
+      const old = mine.find((g) => !used.has(g) && g.itemId === slot.itemId)
+      if (old) {
+        used.add(old)
+        const to = { ...old, ...pose }
+        if (fits(to, old.uid)) move(old, to)
+        return
+      }
+      // 서랍에 남은 같은 품목으로 빈 자리를 채운다 (꾸미기에서 치웠거나 다른 층으로 옮긴 경우)
+      if (drawerCount({ ...EMPTY_SHOP, ...shop, grid: out }, slot.itemId) <= 0) return
+      const uid = out.some((g) => g.uid === `${prefix}${i}`) ? `${prefix}${i}-annex` : `${prefix}${i}`
+      const it: GridItem = { uid, ...pose }
+      if (isGridFurniture(slot.itemId) && fits(it)) out.push(it)
+    })
+    // 짝이 없는 그 구역 가구(예전 표에만 있던 의자 등)는 방 안 빈칸으로
+    const cells = roomCellsOf(a)
+    for (const g of mine.filter((x) => !used.has(x))) {
+      const spot = cells.flatMap((c) => [0, 3].map((rot) => ({ ...g, gx: c.gx, gy: c.gy, rot: rot as Rot }))).find((to) => fits(to, g.uid))
+      if (spot) move(g, spot)
+    }
+  }
+  return out
+}
+
 /**
  * DB에서 기본 지급 (트랜잭션 하나). 칸 배치로 옮기기 전(schema !== 2)이면 아무것도 안 함.
  * 1~level 중 지급 표가 있는 레벨마다 levelgrant:{n}, 열린 구역마다 zonegrant:{구역} 키를 INSERT OR IGNORE — 새로 들어간 것만 준다. 바뀐 게 있으면 새 상점 상태, 없으면 null
@@ -256,12 +301,15 @@ export function runLevelGrants(db: DatabaseSync, level: number): ShopState | nul
     const newlyZones = zonesOpenAt(level).filter((z) => insert.run(zoneGrantKey(z), at).changes === 1)
     // 69절 바닥 넓히기: 예전 자리에 그대로인 구역 가구를 새 자리로 (한 번만)
     const isRelayout = insert.run(ZONE_RELAYOUT_69_KEY, at).changes === 1
-    if (!newly.length && !newlyZones.length && !isRelayout) {
+    // 밖에 붙는 방(12-14): 이미 받은 구역 가구를 방 안으로 (한 번만)
+    const isAnnexRelayout = insert.run(ZONE_RELAYOUT_ANNEX_KEY, at).changes === 1
+    if (!newly.length && !newlyZones.length && !isRelayout && !isAnnexRelayout) {
       db.exec('COMMIT')
       return null
     }
-    const moved = isRelayout ? { ...shop, grid: relayoutZoneItems(level, shop.grid) } : shop
-    const next = applyLevelGrants(moved, level, newly, newlyZones)
+    let grid = isRelayout ? relayoutZoneItems(level, shop.grid) : shop.grid
+    if (isAnnexRelayout) grid = relayoutAnnexItems(level, { ...shop, grid })
+    const next = applyLevelGrants({ ...shop, grid }, level, newly, newlyZones)
     db.prepare("INSERT INTO setting (key, value) VALUES ('shop', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").run(JSON.stringify(next))
     db.exec('COMMIT')
     return next

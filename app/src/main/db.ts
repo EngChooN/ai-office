@@ -1561,12 +1561,12 @@ export function grantLevelItems(level: number): ShopState | null {
   return runLevelGrants(db, level)
 }
 
-/** 바닥 밖·고정 칸에 걸린 가구를 서랍으로 (settleGrid) — 저장하고 뺀 개수를 돌려준다 */
-export function settleShopGrid(level: number): { shop: ShopState; count: number } {
+/** 바닥 밖·고정 칸에 걸린 가구를 서랍으로, 통로에 걸린 가구는 가까운 빈칸으로 (settleGrid) — 저장하고 뺀 개수를 돌려준다 */
+export function settleShopGrid(level: number): { shop: ShopState; count: number; moved: number } {
   const cur = loadShop()
-  const { shop, removed } = settleGrid(cur, level)
-  if (removed.length) saveShop(shop)
-  return { shop, count: removed.length }
+  const { shop, removed, moved } = settleGrid(cur, level)
+  if (removed.length || moved.length) saveShop(shop)
+  return { shop, count: removed.length, moved: moved.length }
 }
 
 /** 기본 지급을 이미 받은 레벨들 — 업적이 무료 지급분을 빼고 센다 */

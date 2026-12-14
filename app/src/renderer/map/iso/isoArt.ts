@@ -3967,7 +3967,7 @@ function cellsHash(room: Room) {
   return (h >>> 0).toString(36)
 }
 /** 칸 표 방 텍스처 키. cells가 없으면 예전 정사각형 방과 같은 키 */
-export const planRoomTextureKey = (room: Room, finish: Finish) => (room.cells ? `room-${room.cols}x${room.rows}-${cellsHash(room)}-${finishKey(finish)}` : roomTextureKey(room.cols, room.rows, finish))
+export const planRoomTextureKey = (room: Room, finish: Finish) => (room.cells ? `room-${room.x0 ?? 0},${room.y0 ?? 0}-${room.cols}x${room.rows}-${cellsHash(room)}-${finishKey(finish)}` : roomTextureKey(room.cols, room.rows, finish))
 
 /** 벽 끝 마구리: 벽이 앞에서 끊기는 단면 — 바닥판 높이 아래는 바닥 옆면색, 위는 벽 윗면색 */
 const endCap = (w: WallDef) => (q: Q): Fill => (q.z < 0 ? mix(w.base, S.sh, 0.2) : w.cap)
@@ -3990,48 +3990,72 @@ function runsOf(at: number[]) {
 export function artPlanRoom(room: Room, finish: Finish = STAGE_FINISH[2]) {
   const { cols, rows } = room
   if (!room.cells) return artRoom(cols, rows, finish)
+  // 칸 표는 x0·y0(1층 밖에 붙은 방이 있으면 음수)부터 — o는 (0,0) 꼭짓점 자리
+  const [x0, y0] = [room.x0 ?? 0, room.y0 ?? 0]
   const pad = 4
-  const cv = new Cv((cols + rows) * HW + WALL_T * 2 * HW + pad * 2, (cols + rows) * HH + WALL_H + SLAB + pad * 2 + 4)
-  const o: Pt = [rows * HW + WALL_T * HW + pad, WALL_H + pad + 2]
+  const cv = new Cv((cols - x0 + rows - y0) * HW + WALL_T * 2 * HW + pad * 2, (cols - x0 + rows - y0) * HH + WALL_H + SLAB + pad * 2 + 4)
+  const o: Pt = [(rows - x0) * HW + WALL_T * HW + pad, -(x0 + y0) * HH + WALL_H + pad + 2]
   const w = wallOf(finish.wall)
   const molding = !!finish.molding
   const edges = edgesOf(room)
-  const outer = (side: 'x-' | 'y-') => runsOf(edges.filter((e) => e.kind === 'outerWall' && e.side === side).map((e) => (side === 'y-' ? e.gx : e.gy)))
+  // 바깥 뒤 벽은 선(gy 또는 gx)마다 이어진 구간 — 밖에 붙은 방·복도는 0이 아닌 선에도 바깥 벽이 선다. [선, 시작, 끝)
+  const outer = (side: 'x-' | 'y-') => {
+    const byLine = new Map<number, number[]>()
+    for (const e of edges)
+      if (e.kind === 'outerWall' && e.side === side) {
+        const line = side === 'y-' ? e.gy : e.gx
+        byLine.set(line, [...(byLine.get(line) ?? []), side === 'y-' ? e.gx : e.gy])
+      }
+    return [...byLine].flatMap(([line, at]) => runsOf(at).map(([a, e]) => [line, a, e] as const))
+  }
   // 창 개수는 artRoom처럼 뒤 벽(gy=0)에 반, 왼쪽 벽(gx=0)에 나머지 — 구간이 여럿이면 길이 비례
   const wallRuns = (side: 'x-' | 'y-', want: number) => {
     const runs = outer(side)
-    const total = runs.reduce((n, [a, e]) => n + e - a, 0)
-    return runs.map(([a, e]) => ({ a, len: e - a, windows: windowsAlong(e - a, Math.round((want * (e - a)) / Math.max(1, total))).map((p) => p + a) }))
+    const total = runs.reduce((n, [, a, e]) => n + e - a, 0)
+    return runs.map(([line, a, e]) => ({ line, a, len: e - a, windows: windowsAlong(e - a, Math.round((want * (e - a)) / Math.max(1, total))).map((p) => p + a) }))
   }
   const nS = Math.ceil(finish.windows / 2)
-  if (kindAt(room, 0, 0) !== CellKind.None) drawBox(cv, o, { x: -WALL_T, y: -WALL_T, w: WALL_T, d: WALL_T, z: -SLAB, h: WALL_H + SLAB, top: w.cap, S: w.base, E: w.base })
+  // 벽·바닥판을 뒤 → 앞(gx + gy) 순서로 함께 그린다 — 같은 자리면 벽 먼저. 밖에 붙은 방이 없으면 예전처럼 벽을 다 그린 뒤 바닥
+  const draws: { k: number; draw: () => void }[] = []
+  const corners = new Set(edges.filter((e) => e.kind === 'outerWall' && e.side === 'x-').map((e) => `${e.gx},${e.gy}`))
+  for (const e of edges)
+    if (e.kind === 'outerWall' && e.side === 'y-' && corners.has(`${e.gx},${e.gy}`))
+      draws.push({ k: e.gx + e.gy - 1, draw: () => drawBox(cv, o, { x: e.gx - WALL_T, y: e.gy - WALL_T, w: WALL_T, d: WALL_T, z: -SLAB, h: WALL_H + SLAB, top: w.cap, S: w.base, E: w.base }) })
   for (const r of wallRuns('y-', nS)) {
-    const seg = finish.meetingWall && finish.meetingWall.from < r.a + r.len ? finish.meetingWall : undefined
-    drawBox(cv, o, { x: r.a, y: -WALL_T, w: r.len, d: WALL_T, z: -SLAB, h: WALL_H + SLAB, top: w.cap, S: wallFace(finish.wall, r.windows, molding, seg), E: endCap(w) })
+    const seg = r.line === 0 && finish.meetingWall && finish.meetingWall.from < r.a + r.len && finish.meetingWall.from >= r.a ? finish.meetingWall : undefined
+    draws.push({ k: r.a + r.line - 0.5, draw: () => drawBox(cv, o, { x: r.a, y: r.line - WALL_T, w: r.len, d: WALL_T, z: -SLAB, h: WALL_H + SLAB, top: w.cap, S: wallFace(finish.wall, r.windows, molding, seg), E: endCap(w) }) })
   }
   for (const r of wallRuns('x-', finish.windows - nS))
-    drawBox(cv, o, { x: -WALL_T, y: r.a, w: WALL_T, d: r.len, z: -SLAB, h: WALL_H + SLAB, top: w.cap, S: endCap(w), E: wallFace(finish.wall, r.windows, molding) })
-  // 바닥판: 뒤 → 앞으로 칸마다. 앞모서리 하이라이트는 다 그린 뒤 실제로 드러난 옆면 위에만 (칸 경계에 줄이 생기지 않게)
-  const cells: [number, number, CellKind][] = []
-  for (let gy = 0; gy < rows; gy++) for (let gx = 0; gx < cols; gx++) if (kindAt(room, gx, gy) !== CellKind.None) cells.push([gx, gy, kindAt(room, gx, gy)])
-  cells.sort((p, q) => p[0] + p[1] - (q[0] + q[1]))
+    draws.push({ k: r.a + r.line - 0.5, draw: () => drawBox(cv, o, { x: r.line - WALL_T, y: r.a, w: WALL_T, d: r.len, z: -SLAB, h: WALL_H + SLAB, top: w.cap, S: endCap(w), E: wallFace(finish.wall, r.windows, molding) }) })
+  // 바닥판: 칸마다. 앞모서리 하이라이트는 다 그린 뒤 실제로 드러난 옆면 위에만 (칸 경계에 줄이 생기지 않게)
   const top = new Set<number>()
   const side = new Set<number>()
   const slabSide = mix(w.base, S.sh, 0.2)
   const outSide = '#8a7a64'
-  for (const [gx, gy, k] of cells) {
-    const isOut = k === CellKind.Outdoor
-    const sideC = isOut ? outSide : slabSide
-    const hit = drawBox(cv, o, { x: gx, y: gy, w: 1, d: 1, z: -SLAB, h: SLAB, top: isOut ? outdoorFloorAt(room, gx, gy) : FLOORS[finish.floor].paint, S: sideC, E: sideC, noHi: true })
-    for (const i of hit.side) {
-      side.add(i)
-      top.delete(i)
+  const hasAnnex = !!room.annexes?.length
+  for (let gy = y0; gy < rows; gy++)
+    for (let gx = x0; gx < cols; gx++) {
+      const k = kindAt(room, gx, gy)
+      if (k === CellKind.None) continue
+      const isOut = k === CellKind.Outdoor
+      const sideC = isOut ? outSide : slabSide
+      draws.push({
+        k: (hasAnnex ? 0 : 1e6) + gx + gy,
+        draw: () => {
+          const hit = drawBox(cv, o, { x: gx, y: gy, w: 1, d: 1, z: -SLAB, h: SLAB, top: isOut ? outdoorFloorAt(room, gx, gy) : FLOORS[finish.floor].paint, S: sideC, E: sideC, noHi: true })
+          for (const i of hit.side) {
+            side.add(i)
+            top.delete(i)
+          }
+          for (const i of hit.top) {
+            top.add(i)
+            side.delete(i)
+          }
+        },
+      })
     }
-    for (const i of hit.top) {
-      top.add(i)
-      side.delete(i)
-    }
-  }
+  // 같은 자리끼리는 넣은 순서 (Array.sort는 안정 정렬)
+  draws.sort((p, q) => p.k - q.k).forEach((d) => d.draw())
   for (const i of top) if (side.has(i + cv.w)) cv.write(i, mix(cv.read(i), WHITE, S.hi))
   outline(cv)
   return { cv, o }

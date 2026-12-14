@@ -1118,13 +1118,15 @@ export class Office extends EventEmitter<{
     this.grantLevelItems(c.level)
   }
 
-  /** 바닥 밖·고정 칸에 걸린 가구를 서랍에 넣고 알린다. 앱 시작 때는 소식 한 줄, 레벨업 때는 알림도 (멱등 — 다시 불러도 뺄 게 없다) */
+  /** 바닥 밖·고정 칸에 걸린 가구를 서랍에 넣고 알린다(통로에 걸린 가구는 가까운 빈칸으로 비키기만). 앱 시작 때는 소식 한 줄, 레벨업 때는 알림도 (멱등 — 다시 불러도 뺄 게 없다) */
   private settleShop(isLevelUp: boolean) {
     if (this.shop.schema !== 2) return
     try {
-      const { shop, count } = db.settleShopGrid(this.company().level)
-      if (!count) return
+      const { shop, count, moved } = db.settleShopGrid(this.company().level)
+      if (!count && !moved) return
       this.shop = shop
+      this.scheduleEmit()
+      if (!count) return
       const text = t('notify.stowedBody', { count })
       this.postChat('me', `📦 ${text}`)
       if (isLevelUp && !this.settings.isWorkMode) this.emit('notify', { title: t('notify.stowedTitle'), body: text, staffId: '' })

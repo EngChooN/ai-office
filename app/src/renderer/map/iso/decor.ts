@@ -6,7 +6,7 @@ import { create } from 'zustand'
 import { useOffice, viewLevelOf } from '@/store'
 import { drawerCount } from '@shared/economy'
 import { cellsOf, sizeOf, specOf, type GridItem, type Rot, type SeatSetPart } from '@shared/iso/furniture'
-import { isInside } from '@shared/iso/grid'
+import { allCells, isInside } from '@shared/iso/grid'
 import { roomOf } from '@shared/iso/levels'
 import { canPlace, REASON_TEXT, type FloorState } from '@shared/iso/place'
 import { isAutoSeat, rotateSeatSet, seatSetOf, seatsOf } from '@shared/iso/seats'
@@ -459,7 +459,7 @@ export class DecorController {
   /** 꾸미는 동안 칸 선 (방 크기·층이 바뀔 때만 다시) */
   private drawGrid() {
     const room = roomOf(viewLevelOf(useOffice.getState()), this.scene.currentFloor)
-    const key = `${this.scene.currentFloor}:${room.cols}x${room.rows}:${this.scene.worldOf(0, 0).x}:${this.scene.worldOf(0, 0).y}`
+    const key = `${this.scene.currentFloor}:${room.x0 ?? 0},${room.y0 ?? 0}:${room.cols}x${room.rows}:${this.scene.worldOf(0, 0).x}:${this.scene.worldOf(0, 0).y}`
     if (key === this.gridKey) return
     this.gridKey = key
     // 바닥 칸(isInside)에만 선을 긋는다 — 칸마다 뒤쪽(왼·위) 변은 이웃이 바닥이 아닐 때만, 앞쪽(오른·아래) 변은 늘
@@ -468,8 +468,8 @@ export class DecorController {
       const [a, b] = [this.scene.worldOf(x0, y0), this.scene.worldOf(x1, y1)]
       g.lineBetween(a.x, a.y, b.x, b.y)
     }
-    for (let gy = 0; gy < room.rows; gy++)
-      for (let gx = 0; gx < room.cols; gx++) {
+    for (let gy = room.y0 ?? 0; gy < room.rows; gy++)
+      for (let gx = room.x0 ?? 0; gx < room.cols; gx++) {
         if (!isInside(room, gx, gy)) continue
         if (!isInside(room, gx - 1, gy)) line(gx, gy, gx, gy + 1)
         if (!isInside(room, gx, gy - 1)) line(gx, gy, gx + 1, gy)
@@ -572,11 +572,11 @@ export class DecorController {
     const room = roomOf(viewLevelOf(useOffice.getState()), this.scene.currentFloor)
     const mid = this.scene.cameras.main.midPoint
     const c = this.scene.cellAt(mid.x, mid.y)
-    const center = { gx: Phaser.Math.Clamp(c.gx, 0, room.cols - 1), gy: Phaser.Math.Clamp(c.gy, 0, room.rows - 1) }
+    const center = { gx: Phaser.Math.Clamp(c.gx, room.x0 ?? 0, room.cols - 1), gy: Phaser.Math.Clamp(c.gy, room.y0 ?? 0, room.rows - 1) }
     const state = this.floorState()
     // 바닥 칸만 후보 — 깎인 평면에서 화면 가운데가 바닥 밖이어도 가장 가까운 바닥 칸으로
     const cells: { gx: number; gy: number }[] = []
-    for (let gy = 0; gy < room.rows; gy++) for (let gx = 0; gx < room.cols; gx++) if (isInside(room, gx, gy)) cells.push({ gx, gy })
+    for (const c of allCells(room)) if (isInside(room, c.gx, c.gy)) cells.push(c)
     cells.sort((a, b) => Math.abs(a.gx - center.gx) + Math.abs(a.gy - center.gy) - (Math.abs(b.gx - center.gx) + Math.abs(b.gy - center.gy)))
     return cells.find((p) => canPlace(state, { itemId, gx: p.gx, gy: p.gy, rot: 0 }).ok) ?? cells[0] ?? center
   }

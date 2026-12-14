@@ -7,7 +7,7 @@ import { isoLevelOf } from '../src/shared/iso/levels.ts'
 import { roomOf } from '../src/shared/iso/levels.ts'
 import { fixedTiles } from '../src/shared/iso/place.ts'
 import { buildWalkMap, reachable } from '../src/shared/iso/path.ts'
-import { isInside, boxOf } from '../src/shared/iso/grid.ts'
+import { isInside, boxOf, cellKey } from '../src/shared/iso/grid.ts'
 
 const LEVELS = Array.from({ length: MAX_LEVEL }, (_, i) => i + 1)
 const floorsOf = (lv: number) => Array.from({ length: isoLevelOf(lv).floors }, (_, i) => i + 1)
@@ -50,9 +50,9 @@ test('모든 레벨·층에서 회의실이 평면 안에 들어가고, 의자·
       assert.ok(!fixed.some((t) => t.kind === 'stairs' && t.gx >= x0 && t.gy < l.d), `Lv.${lv} 계단`)
       const m = buildWalkMap(room, [], fixed)
       const seen = reachable(m, entrance)
-      for (const s of l.seats) assert.equal(seen[(s.gy) * room.cols + x0 + s.gx], 1, `Lv.${lv} ${f}층 의자 (${s.gx},${s.gy})`)
-      if (l.door) assert.equal(seen[l.door.gy * room.cols + x0 + l.door.gx], 1, `Lv.${lv} ${f}층 문`)
-      for (const c of l.solid) assert.equal(m.blocked[c.gy * room.cols + x0 + c.gx], 1, `Lv.${lv} 테이블 칸`)
+      for (const s of l.seats) assert.equal(seen[cellKey(room, x0 + s.gx, s.gy)], 1, `Lv.${lv} ${f}층 의자 (${s.gx},${s.gy})`)
+      if (l.door) assert.equal(seen[cellKey(room, x0 + l.door.gx, l.door.gy)], 1, `Lv.${lv} ${f}층 문`)
+      for (const c of l.solid) assert.equal(m.blocked[cellKey(room, x0 + c.gx, c.gy)], 1, `Lv.${lv} 테이블 칸`)
     }
   }
 })

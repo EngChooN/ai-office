@@ -8,10 +8,11 @@ import { t, type TKey } from '@shared/i18n'
 import { buildFloors, levelRowOf, officeOf } from '@shared/officeLevel'
 import type { ShopState } from '@shared/economy'
 import { isMeetingLive, type Meeting, type Settings, type Staff, type Task, type Team } from '@shared/types'
-import { PIXEL, TILE_H, TILE_W, cellKey, isInside, miniFocus, toGrid, toWorld, type Cell, type Room } from '@shared/iso/grid'
+import { PIXEL, TILE_H, TILE_W, cellKey, heightOf, isInside, miniFocus, toGrid, toWorld, widthOf, type Cell, type Room } from '@shared/iso/grid'
 import { cellsOf, FACE_STEP, facingOf, specOf, spotsOf, type GridItem, type Rot } from '@shared/iso/furniture'
 import { fixedTiles, nextSeatCap, seatCapOf, type FixedTile, type FloorState } from '@shared/iso/place'
 import { roomOf } from '@shared/iso/levels'
+import { ANNEX_ROOMS, annexMatOf } from '@shared/iso/annex'
 import { buildWalkMap, entranceOf, findPath, reachable, waitCellFor, type WalkMap } from '@shared/iso/path'
 import { assignSeats, autoSeats, isAutoSeat, seatsOf, type Seat, type SeatMemory } from '@shared/iso/seats'
 import { depthOrder, edgeBox, hidesMover, placeMovers, type IsoBox } from '@shared/iso/depth'
@@ -64,6 +65,11 @@ const SIT_Z = 9
 /** 얇은 문짝 그림을 칸 앞선에서 물리는 칸 수 — 엘리베이터는 왼쪽 뒤 벽까지, 출입문은 현관 안쪽 문턱까지 */
 const ELEVATOR_TO_WALL = 0.75
 const DOOR_TO_SILL = 1.2
+/**
+ * 출입구 매트 (12-14 대표 선택: 1층 정문은 문 대신 매트 2칸, 밖에 붙은 방 입구도 2칸). 색·크기는 이디자 검수에서 바뀔 수 있어 값은 여기만 —
+ * fill 안쪽 판 · border 테두리 띠(바닥과 대비) · edge 바깥 선 · inset 정문 매트를 칸 가장자리에서 띄우는 칸 비율 · borderW 테두리 띠 두께(칸)
+ */
+const ENTRANCE_MAT = { fill: '#3f332c', border: '#c99a52', edge: '#2a221d', inset: 0.06, borderW: 0.13 }
 /** 좌석 높이 위로 엉덩이가 놓이는 높이 (아트 px) — 앉은 그림은 엉덩이를 여기에 맞추고 다리는 그 아래로 내려온다 */
 const SIT_HIP = 3
 const SIT_DROP = Object.fromEntries(PERSON_DIRS.map((d) => [d, personSitDrop(d)])) as Record<PersonDir, number>
@@ -653,9 +659,13 @@ export class IsoOfficeScene extends Phaser.Scene {
     }
     // 출입구: 코드 그림은 바닥 매트라 바닥에 굽고, 새 그림(서 있는 문)은 직원과 앞뒤를 가리도록 따로 세운다.
     // 계단·엘리베이터가 있는 건물은 1층에만 문이 있다 — 위층 직원은 엘리베이터·계단 앞에서 나타난다 (12-08 대표 지적)
+    // 1층 정문은 문 없이 매트 2칸(출입구 칸과 왼쪽 칸, 12-14 대표 선택) — 앞 테라스 바닥이 굽은 바닥 위에 따로 서 있어 굽지 않고 세운다
     const isStandingDoor = isOfficeArtReady() && !!officeKeyOf('fixed-entrance')
     for (const t of this.fixed)
-      if (t.kind === 'entrance' && this.hasDoor()) {
+      if (t.kind === 'entrance' && this.floor <= 1) {
+        const i = ENTRANCE_MAT.inset
+        this.fixedParts.push(this.placeArt(this.matTexture({ x0: -1 + i, y0: i, x1: 1 - i, y1: 1 - i }), fixedItem('entrance-mat', t.gx, t.gy)))
+      } else if (t.kind === 'entrance' && this.hasDoor()) {
         if (isStandingDoor) {
           // 문은 바깥을 본다 — 앞(+gy)이 바깥이면 ↙(r3, 그림 반전), 아니면 ↘(r0). 칸 안쪽 문턱 선으로 물려 세운다
           const isFrontLeft = !isInside(this.room, t.gx, t.gy + 1)
@@ -664,6 +674,13 @@ export class IsoOfficeScene extends Phaser.Scene {
           part.img.y -= DOOR_TO_SILL * (TILE_H / 2)
           this.fixedParts.push(part)
         } else bake(this.itemTexture('fixed-entrance', 0), t.gx, t.gy)
+      }
+    // 밖에 붙은 방 입구 매트 2칸 (이디자 검수 12-14) — 복도의 방 쪽 끝 줄, 실내 바닥이라 굽는다
+    for (const a of ANNEX_ROOMS)
+      if (this.room.annexes?.includes(a.id)) {
+        const m = annexMatOf(a)
+        const [cx, cy] = [Math.floor(m.x0), Math.floor(m.y0)]
+        bake(this.matTexture({ x0: m.x0 - cx, y0: m.y0 - cy, x1: m.x1 - cx, y1: m.y1 - cy }), cx, cy)
       }
     // 깎인 평면의 안쪽 벽·유리벽·문턱·난간 — 칸마다 따로 깊이 정렬한다 (안쪽 벽은 뒤에 직원이 가려지면 반투명)
     if (this.room.cells)
@@ -963,6 +980,46 @@ export class IsoOfficeScene extends Phaser.Scene {
   }
 
   // ── 그리기 ────────────────────────────────────────────
+
+  /** 출입구 매트 그림 — 칸 (0,0) 꼭짓점 기준 사각형 [x0, x1) × [y0, y1) (칸 단위 실수). 바깥 테두리 띠 + 안쪽 짙은 판 (ENTRANCE_MAT) */
+  private matTexture(r: { x0: number; y0: number; x1: number; y1: number }) {
+    const { fill, border, edge, borderW } = ENTRANCE_MAT
+    return this.artTexture(`entrance-mat-${[r.x0, r.y0, r.x1, r.y1].map((v) => v.toFixed(2)).join('_')}-${fill}-${border}-${borderW}`, () => {
+      const p0 = this.wpt(0, 0)
+      const quad = (x0: number, y0: number, x1: number, y1: number) =>
+        [
+          [x0, y0],
+          [x1, y0],
+          [x1, y1],
+          [x0, y1],
+        ].map(([x, y]) => {
+          const p = this.wpt(x, y)
+          return { x: p.x - p0.x, y: p.y - p0.y }
+        })
+      const outer = quad(r.x0, r.y0, r.x1, r.y1)
+      const ax = -Math.min(...outer.map((q) => q.x)) + 2
+      const ay = -Math.min(...outer.map((q) => q.y)) + 2
+      const canvas = document.createElement('canvas')
+      canvas.width = Math.ceil(ax + Math.max(...outer.map((q) => q.x)) + 2)
+      canvas.height = Math.ceil(ay + Math.max(...outer.map((q) => q.y)) + 2)
+      const c = canvas.getContext('2d')!
+      const path = (pts: { x: number; y: number }[]) => {
+        c.beginPath()
+        pts.forEach((q, i) => (i ? c.lineTo(q.x + ax, q.y + ay) : c.moveTo(q.x + ax, q.y + ay)))
+        c.closePath()
+      }
+      path(outer)
+      c.fillStyle = border
+      c.fill()
+      c.lineWidth = PIXEL
+      c.strokeStyle = edge
+      c.stroke()
+      path(quad(r.x0 + borderW, r.y0 + borderW, r.x1 - borderW, r.y1 - borderW))
+      c.fillStyle = fill
+      c.fill()
+      return { canvas, anchor: { x: ax, y: ay }, box: { x: 0, y: 0, w: 1, d: 1, z: 0, h: 0 } }
+    })
+  }
 
   /** 칸 좌표 → 세계 px (z는 아트 px) */
   private wpt(gx: number, gy: number, z = 0) {
@@ -1489,8 +1546,8 @@ export class IsoOfficeScene extends Phaser.Scene {
     const seen = reachable(this.walk, from)
     let best: Cell | null = null
     let bestD = Infinity
-    for (let gy = 0; gy < this.room.rows; gy++)
-      for (let gx = 0; gx < this.room.cols; gx++) {
+    for (let gy = this.room.y0 ?? 0; gy < this.room.rows; gy++)
+      for (let gx = this.room.x0 ?? 0; gx < this.room.cols; gx++) {
         const k = cellKey(this.room, gx, gy)
         if (!seen[k] || this.walk.blocked[k]) continue
         const d = Math.abs(gx - goal.gx) + Math.abs(gy - goal.gy)
@@ -1516,8 +1573,8 @@ export class IsoOfficeScene extends Phaser.Scene {
   private randomFreeCell(): Cell | null {
     const seen = reachable(this.walk, this.entrance())
     for (let i = 0; i < 30; i++) {
-      const gx = Math.floor(Math.random() * this.room.cols)
-      const gy = Math.floor(Math.random() * this.room.rows)
+      const gx = (this.room.x0 ?? 0) + Math.floor(Math.random() * widthOf(this.room))
+      const gy = (this.room.y0 ?? 0) + Math.floor(Math.random() * heightOf(this.room))
       const k = cellKey(this.room, gx, gy)
       if (seen[k] && !this.walk.blocked[k] && !this.walk.region[k]) return { gx, gy }
     }

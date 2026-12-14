@@ -20,7 +20,7 @@ export type ProtoItem = (typeof KINDS)[number]
 export const ITEM_NAME: Record<ProtoItem, string> = { desk: '책상', chair: '의자', 'sofa-green': '소파', monstera: '화분' }
 /** 방 크기 → 그 칸 크기의 레벨 (레벨표: Lv.3 10×10, Lv.15 20×20) */
 const LEVEL_OF_SIZE: Record<number, number> = { 10: 3, 20: 15 }
-const FIXED_COLOR: Record<FixedTile['kind'], number> = { meeting: 0x6b8cce, meetingDoor: 0x9ab4ea, stairs: 0xb08a5a, entrance: 0xe0b84a }
+const FIXED_COLOR: Record<FixedTile['kind'], number> = { meeting: 0x6b8cce, meetingDoor: 0x9ab4ea, stairs: 0xb08a5a, entrance: 0xe0b84a, passage: 0xd9c9a0 }
 const OK_COLOR = 0x3fc168 // status-working
 const BAD_COLOR = 0xe5534b // status-error
 const WALK_SPEED = 2.4 // 칸/초

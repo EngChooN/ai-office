@@ -2,7 +2,7 @@
 // 걸을 수 있는 칸: 바닥 안(칸 표 마스크)이고 object 가구가 없는 칸(flat 가구 위는 통과), 고정 칸(회의실 안쪽·문·계단·출입구).
 // 구획(region): 0 = 트인 바닥, 1 이상 = 벽 있는 방(회의실·강당·대표실). 구획이 다른 칸 사이는 둘 중 하나가 문 칸일 때만 건넌다
 // 유리벽(실내 칸 뒤에 야외가 있는 변, plan.ts edgesOf)은 문과 상관없이 지나갈 수 없고, 야외 칸에서 실내로 넘어가는 문턱은 지나간다
-import { boxOf, cellKey, isInside, type Cell, type Room } from './grid.ts'
+import { allCells, boxOf, cellCountOf, cellKey, cellOfKey, isInside, type Cell, type Room } from './grid.ts'
 import { cellsOf, specOf, type GridPose } from './furniture.ts'
 import { edgesOf, isIndoor } from './plan.ts'
 import type { FixedTile } from './place.ts'
@@ -32,7 +32,7 @@ function glassOf(room: Room) {
   if (!room.cells) return null
   const hit = glassCache.get(room)
   if (hit !== undefined) return hit
-  const n = room.cols * room.rows
+  const n = cellCountOf(room)
   const g = { x: new Uint8Array(n), y: new Uint8Array(n) }
   for (const e of edgesOf(room)) if (e.kind === 'glass') (e.side === 'x-' ? g.x : g.y)[cellKey(room, e.gx, e.gy)] = 1
   glassCache.set(room, g)
@@ -41,7 +41,7 @@ function glassOf(room: Room) {
 
 /** 층의 길 지도. 배치가 바뀔 때만 다시 만든다 */
 export function buildWalkMap(room: Room, items: readonly GridPose[], fixed: readonly FixedTile[] = []): WalkMap {
-  const n = room.cols * room.rows
+  const n = cellCountOf(room)
   const glass = glassOf(room)
   const m: WalkMap = { room, blocked: new Uint8Array(n), region: new Uint8Array(n), door: new Uint8Array(n), wallX: glass?.x ?? new Uint8Array(n), wallY: glass?.y ?? new Uint8Array(n) }
   for (const it of items) {
@@ -75,9 +75,7 @@ function canCross(m: WalkMap, a: number, b: number, dx: number, dy: number) {
 /** 이웃 칸 key들 (바닥 안, 방·유리벽 경계 통과 가능한 것만. 막힌 칸 여부는 안 봄) */
 function neighbors(m: WalkMap, k: number, out: number[]) {
   out.length = 0
-  const { cols } = m.room
-  const x = k % cols
-  const y = Math.floor(k / cols)
+  const { gx: x, gy: y } = cellOfKey(m.room, k)
   for (const [dx, dy] of DIRS) {
     const nx = x + dx
     const ny = y + dy
@@ -119,7 +117,7 @@ export function canEnter(m: WalkMap, seen: Uint8Array, c: Cell) {
  * 거리 제한 없이 층 전체를 본다 — 가까운 칸이 다 차도 한 칸에 겹치지 않게
  */
 export function nearestFreeCell(m: WalkMap, seen: Uint8Array, from: Cell, skip: ReadonlySet<number>): Cell | null {
-  const maxD = m.room.cols + m.room.rows
+  const maxD = m.room.cols + m.room.rows - (m.room.x0 ?? 0) - (m.room.y0 ?? 0)
   for (let d = 1; d <= maxD; d++)
     for (let dy = d; dy >= -d; dy--) {
       const rest = d - Math.abs(dy)
@@ -144,7 +142,10 @@ export function findPath(m: WalkMap, start: Cell, goal: Cell): Cell[] | null {
   const startK = cellKey(room, start.gx, start.gy)
   const goalK = cellKey(room, goal.gx, goal.gy)
   if (startK === goalK) return []
-  const h = (k: number) => Math.abs((k % room.cols) - goal.gx) + Math.abs(Math.floor(k / room.cols) - goal.gy)
+  const h = (k: number) => {
+    const c = cellOfKey(room, k)
+    return Math.abs(c.gx - goal.gx) + Math.abs(c.gy - goal.gy)
+  }
   const g = new Map<number, number>([[startK, 0]])
   const from = new Map<number, number>()
   const heap = new Heap()
@@ -154,7 +155,7 @@ export function findPath(m: WalkMap, start: Cell, goal: Cell): Cell[] | null {
     const cur = heap.pop()
     if (cur === goalK) {
       const path: Cell[] = []
-      for (let c = cur; c !== startK; c = from.get(c)!) path.push({ gx: c % room.cols, gy: Math.floor(c / room.cols) })
+      for (let c = cur; c !== startK; c = from.get(c)!) path.push(cellOfKey(room, c))
       return path.reverse()
     }
     for (const nk of neighbors(m, cur, nb)) {
@@ -220,12 +221,11 @@ export function entranceOf(room: Room, fixed: readonly FixedTile[]): Cell {
   if (isInside(room, want.gx, want.gy)) return { gx: want.gx, gy: want.gy }
   let best: Cell = { gx: 0, gy: 0 }
   let bestD = Infinity
-  for (let gy = 0; gy < room.rows; gy++)
-    for (let gx = 0; gx < room.cols; gx++) {
-      if (!isIndoor(room, gx, gy)) continue
-      const d = Math.abs(gx - want.gx) + Math.abs(gy - want.gy)
-      if (d < bestD) [best, bestD] = [{ gx, gy }, d]
-    }
+  for (const { gx, gy } of allCells(room)) {
+    if (!isIndoor(room, gx, gy)) continue
+    const d = Math.abs(gx - want.gx) + Math.abs(gy - want.gy)
+    if (d < bestD) [best, bestD] = [{ gx, gy }, d]
+  }
   return best
 }
 
@@ -239,6 +239,6 @@ export function waitCellFor(m: WalkMap, fixed: readonly FixedTile[], occupied: R
   const skip = new Set(occupied)
   for (const t of fixed) skip.add(cellKey(m.room, t.gx, t.gy))
   const indoor = new Set(skip)
-  for (let gy = 0; gy < m.room.rows; gy++) for (let gx = 0; gx < m.room.cols; gx++) if (!isIndoor(m.room, gx, gy)) indoor.add(cellKey(m.room, gx, gy))
+  for (const { gx, gy } of allCells(m.room)) if (!isIndoor(m.room, gx, gy)) indoor.add(cellKey(m.room, gx, gy))
   return nearestFreeCell(m, seen, from, indoor) ?? nearestFreeCell(m, seen, from, skip)
 }

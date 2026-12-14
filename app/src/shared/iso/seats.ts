@@ -2,7 +2,7 @@
 // 자리 = 의자(kind 'chair'의 앉는 자리). 의자가 보는 칸에 책상이 붙어 있으면 책상 자리
 // 직전 배정(SeatMemory, 장면 메모리에만)을 받으면 그 의자가 남아 있는 직원은 그대로 두고, 새로 온·쫓겨난 직원만 앉힌다 (박패턴 A2 리뷰 1번)
 import type { Staff, Team } from '../types'
-import type { Cell } from './grid.ts'
+import { boxOf, type Cell } from './grid.ts'
 import { cellsOf, FACE_STEP, specOf, spotsOf, type GridItem, type Rot } from './furniture.ts'
 import { roomOf } from './levels.ts'
 import { isIndoor } from './plan.ts'
@@ -191,7 +191,8 @@ export function autoSeats(state: FloorState, need: number, prev: readonly GridIt
     out.push(desk, chair)
   }
   for (const c of prev) if (c.itemId === 'chair' && isAutoSeat(c.uid) && out.length < need * 2) tryPut(c.gx, c.gy)
-  const { cols, rows } = room
+  // 사무실 상자 안에만 (밖에 붙은 방·복도에는 깔지 않는다)
+  const { cols, rows } = boxOf(room)
   for (let gy = 0; gy < rows - 1 && out.length < need * 2; gy++) for (let gx = 0; gx < cols - 1 && out.length < need * 2; gx++) if (isAisleSlot(gx, gy)) tryPut(gx, gy)
   for (let gy = 0; gy < rows - 1 && out.length < need * 2; gy++) for (let gx = 0; gx < cols - 1 && out.length < need * 2; gx++) tryPut(gx, gy)
   return out

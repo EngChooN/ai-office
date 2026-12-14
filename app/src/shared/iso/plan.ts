@@ -1,8 +1,9 @@
 // 층 평면(칸 표)과 경계 분류 — docs/specs/office-iso-spaces.md 1-1·1-3·3-1절. 순수 함수, 저장하지 않는다(레벨·층에서 계산)
 // 장면·메인 검사(shopGrid)·옮기기·외관이 같은 planOf를 읽어야 화면과 메인의 판정이 같다
 import { LEVEL_TABLE, levelRowOf } from '../officeLevel.ts'
-import type { Cell, Room, ZoneRect } from './grid.ts'
-import { zoneRectsOf } from './zoneLayouts.ts'
+import { cellKey, type Cell, type Room, type ZoneRect } from './grid.ts'
+import { ZONE_LAYOUTS, zoneRectsOf } from './zoneLayouts.ts'
+import { ANNEX_ROOMS, corridorCellsOf, roomCellsOf } from './annex.ts'
 
 export type { ZoneRect }
 
@@ -76,7 +77,7 @@ export function planOf(level: number, floor: number): Room {
   const hit = cache.get(key)
   if (hit) return hit
   const n = row.grid
-  const room = f === 1 ? groundPlan(lv, n, row.floors) : cutPlan(lv, n, f)
+  const room = f === 1 ? withAnnexes(groundPlan(lv, n, row.floors), lv) : cutPlan(lv, n, f)
   const zones = zoneRectsOf(lv, f)
   if (zones.length) room.zones = zones
   cache.set(key, room)
@@ -87,7 +88,7 @@ function groundPlan(level: number, n: number, floors: number): Room {
   const depth = level >= LOBBY_LEVEL ? 2 : level >= ENTRY_LEVEL ? 1 : 0
   const hasTerrace = floors >= 2
   const entrance = { gx: Math.floor(n / 2), gy: n + depth - 1 }
-  if (!depth && !hasTerrace) return { cols: n, rows: n, entrance }
+  if (!depth && !hasTerrace) return { cols: n, rows: n, box: { cols: n, rows: n }, entrance }
   const cols = n + (hasTerrace ? TERRACE_COLS : 0)
   const rows = n + depth
   const cells = new Uint8Array(cols * rows)
@@ -102,6 +103,24 @@ function groundPlan(level: number, n: number, floors: number): Room {
     entrance.gx = ex
   }
   return { cols, rows, cells, box: { cols: n, rows: n }, entrance }
+}
+
+/** 그 레벨에 열린 밖에 붙는 방(annex.ts)과 복도를 1층 평면에 더한다. 칸 표가 왼쪽·뒤로 늘어 x0·y0가 음수가 된다 */
+function withAnnexes(base: Room, level: number): Room {
+  const open = ANNEX_ROOMS.filter((a) => (ZONE_LAYOUTS[a.id]?.level ?? Infinity) <= level)
+  if (!open.length) return base
+  const added = open.flatMap((a) => [...roomCellsOf(a), ...corridorCellsOf(a)])
+  const room: Room = {
+    ...base,
+    x0: Math.min(0, ...added.map((c) => c.gx)),
+    y0: Math.min(0, ...added.map((c) => c.gy)),
+    box: base.box ?? { cols: base.cols, rows: base.rows },
+    annexes: open.map((a) => a.id),
+  }
+  room.cells = new Uint8Array((room.cols - room.x0!) * (room.rows - room.y0!))
+  for (let gy = 0; gy < base.rows; gy++) for (let gx = 0; gx < base.cols; gx++) room.cells[cellKey(room, gx, gy)] = kindAt(base, gx, gy)
+  for (const c of added) room.cells[cellKey(room, c.gx, c.gy)] = CellKind.Indoor
+  return room
 }
 
 function cutPlan(level: number, n: number, floor: number): Room {
@@ -129,8 +148,8 @@ function frontCenterFloor(room: Room): Cell {
 
 /** 칸 종류 (상자 밖은 없음) */
 export function kindAt(room: Room, gx: number, gy: number): CellKind {
-  if (gx < 0 || gy < 0 || gx >= room.cols || gy >= room.rows) return CellKind.None
-  return room.cells ? (room.cells[gy * room.cols + gx] as CellKind) : CellKind.Indoor
+  if (gx < (room.x0 ?? 0) || gy < (room.y0 ?? 0) || gx >= room.cols || gy >= room.rows) return CellKind.None
+  return room.cells ? (room.cells[cellKey(room, gx, gy)] as CellKind) : CellKind.Indoor
 }
 
 /** 실내 바닥인가 (야외 칸은 기본 자리·업무 자리를 깔지 않는다) */
@@ -140,7 +159,7 @@ export const isIndoor = (room: Room, gx: number, gy: number) => kindAt(room, gx,
 
 /**
  * 칸의 변이 어떤 경계인가
- * - outerWall: 바깥 뒤 벽 (상자 가장자리 gx=0·gy=0) · innerWall: 안쪽 벽 (깎인 자리 쪽 뒤 변)
+ * - outerWall: 바깥 뒤 벽 (뒤에 사무실 상자 밖(gx<0·gy<0) — 상자 가장자리와 밖에 붙은 방·복도의 뒤 벽) · innerWall: 안쪽 벽 (깎인 자리 쪽 뒤 변)
  * - glass: 실내 칸 뒤에 야외가 있는 변(유리벽, 지나갈 수 없음) · sill: 야외 칸 뒤에 실내가 있는 변(낮은 문턱, 지나갈 수 있음)
  * - rail: 야외 칸이 바닥 없음과 닿는 모든 변(난간) · slabSide: 실내 칸 앞쪽(+x·+y)이 바닥 없음(벽 없이 바닥판 옆면만)
  */
@@ -170,13 +189,16 @@ export function edgesOf(room: Room): readonly Edge[] {
   const hit = edgeCache.get(room)
   if (hit) return hit
   const out: Edge[] = []
-  for (let gy = 0; gy < room.rows; gy++)
-    for (let gx = 0; gx < room.cols; gx++) {
+  const ent = room.box ? room.entrance : undefined
+  for (let gy = room.y0 ?? 0; gy < room.rows; gy++)
+    for (let gx = room.x0 ?? 0; gx < room.cols; gx++) {
       const k = kindAt(room, gx, gy)
       if (k === CellKind.None) continue
       for (const { side, dx, dy, isBack } of SIDES) {
         const [nx, ny] = [gx + dx, gy + dy]
         const nk = kindAt(room, nx, ny)
+        // 정문은 문 없이 매트 2칸(출입구 칸과 왼쪽 칸) — 그 앞 난간을 튼다 (12-14 대표 선택)
+        if (ent && side === 'y+' && k === CellKind.Outdoor && gy === ent.gy && (gx === ent.gx || gx === ent.gx - 1)) continue
         if (nk === CellKind.None) {
           if (k === CellKind.Outdoor) out.push({ gx, gy, side, kind: 'rail' })
           else if (!isBack) out.push({ gx, gy, side, kind: 'slabSide' })

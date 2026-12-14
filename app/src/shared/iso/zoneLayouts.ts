@@ -6,6 +6,7 @@
 
 import { cellsOf, spotsOf, type GridPose } from './furniture.ts'
 import type { ZoneRect } from './grid.ts'
+import { annexById } from './annex.ts'
 
 export interface ZoneLayout {
   /** 이 레벨에 도달하면 지급·배치 */
@@ -17,17 +18,18 @@ export interface ZoneLayout {
 const L = (itemId: string, gx: number, gy: number, rot: GridPose['rot'] = 0): GridPose => ({ itemId, gx, gy, rot })
 
 export const ZONE_LAYOUTS: Readonly<Record<string, ZoneLayout>> = {
-  // 1층 앞 왼쪽: 휴게 코너(Lv.3) → 탕비실(Lv.7) → 카페테리아(Lv.15)
-  lounge: { level: 3, floor: 1, items: [L('lv-studio-sofa', 1, 11), L('zone-low-table', 1, 12), L('lv-studio-sofa', 0, 12, 3)] },
-  kitchen: { level: 7, floor: 1, items: [L('lv-fridge', 0, 14), L('lv-vending', 2, 14), L('zone-high-table', 4, 14), L('zone-high-table', 4, 16)] },
+  // 1층: 휴게실(Lv.3) → 탕비실(Lv.7) → 카페테리아(Lv.15)
+  // 12-14부터 사무실 밖에 붙는 방 안(annex.ts — 좌표가 음수). 입구 끝 줄(복도 앞 1칸)은 비운다
+  lounge: { level: 3, floor: 1, items: [L('lv-studio-sofa', -6, 2), L('zone-low-table', -6, 3), L('lv-studio-sofa', -7, 3, 3)] },
+  kitchen: { level: 7, floor: 1, items: [L('lv-fridge', -8, 8), L('lv-vending', -6, 8), L('zone-high-table', -7, 11), L('zone-high-table', -6, 13)] },
   cafeteria: {
     level: 15,
     floor: 1,
     items: [
-      L('lv-long-table', 1, 19),
-      ...[1, 2, 3, 4].map((x) => L('lv-bar-stool', x, 18)),
-      ...[19, 20].map((y) => L('lv-bar-stool', 0, y, 3)),
-      L('lv-salad-bar', 6, 19),
+      L('lv-long-table', 6, -6),
+      ...[6, 7, 8, 9].map((x) => L('lv-bar-stool', x, -7)),
+      ...[-6, -5].map((y) => L('lv-bar-stool', 5, y, 3)),
+      L('lv-salad-bar', 11, -6),
     ],
   },
   // 2층(ㄱ자): 층이 생기는 Lv.6에 쉴 곳부터, 게임 존(Lv.9)·도서관(Lv.12)
@@ -78,6 +80,12 @@ export function zoneRectsOf(level: number, floor: number, layouts: Readonly<Reco
   const out: ZoneRect[] = []
   for (const [id, z] of Object.entries(layouts)) {
     if (z.floor !== floor || z.level > level) continue
+    // 밖에 붙은 방은 방 바닥 전체가 구역
+    const a = floor === 1 ? annexById(id) : undefined
+    if (a) {
+      out.push({ id, gx: a.x0, gy: a.y0, w: a.x1 - a.x0, d: a.y1 - a.y0 })
+      continue
+    }
     const pts = z.items.flatMap((it) => [...cellsOf(it), ...spotsOf(it)])
     const [x0, x1] = [Math.min(...pts.map((c) => c.gx)), Math.max(...pts.map((c) => c.gx))]
     const [y0, y1] = [Math.min(...pts.map((c) => c.gy)), Math.max(...pts.map((c) => c.gy))]

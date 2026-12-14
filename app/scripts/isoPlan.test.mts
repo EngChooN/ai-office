@@ -1,7 +1,7 @@
 // 층 평면(칸 표)·경계 분류·구획 길찾기 (docs/specs/office-iso-spaces.md 1-1·1-3·3-1) — pnpm test
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { boxOf, isInside, type Room } from '../src/shared/iso/grid.ts'
+import { allCells, boxOf, cellKey, isInside, type Room } from '../src/shared/iso/grid.ts'
 import { isoLevelOf, roomOf } from '../src/shared/iso/levels.ts'
 import { CellKind, edgesOf, kindAt, planOf, type EdgeKind } from '../src/shared/iso/plan.ts'
 import { buildWalkMap, findPath, reachable } from '../src/shared/iso/path.ts'
@@ -126,7 +126,8 @@ test('경계 분류: Lv.17 4층 — 실내 뒤의 정원은 유리벽, 정원 �
 test('경계 분류: Lv.6 1층 — 테라스·현관 앞은 난간, 상자와 닿는 변은 문턱', () => {
   const c = countByKind(roomOf(6, 1))
   assert.equal(c.sill, 14)
-  assert.equal(c.rail, 22)
+  // 정문 매트 2칸 앞 난간은 튼다 (12-14) — 예전 22
+  assert.equal(c.rail, 20)
   assert.equal(c.glass, undefined)
 })
 
@@ -150,7 +151,8 @@ test('출입구는 늘 바닥 위, 모든 바닥 칸이 출입구에서 걸어�
       assert.ok(isInside(room, door.gx, door.gy), `Lv.${lv} ${f}층 출입구`)
       const m = buildWalkMap(room, [], fixed)
       const seen = reachable(m, door)
-      for (let gy = 0; gy < room.rows; gy++) for (let gx = 0; gx < room.cols; gx++) if (isInside(room, gx, gy) && !m.blocked[gy * room.cols + gx]) assert.equal(seen[gy * room.cols + gx], 1, `Lv.${lv} ${f}층 (${gx},${gy})`)
+      // 1층 밖에 붙은 방·복도(음수 좌표)까지
+      for (const { gx, gy } of allCells(room)) if (isInside(room, gx, gy) && !m.blocked[cellKey(room, gx, gy)]) assert.equal(seen[cellKey(room, gx, gy)], 1, `Lv.${lv} ${f}층 (${gx},${gy})`)
     }
 })
 
