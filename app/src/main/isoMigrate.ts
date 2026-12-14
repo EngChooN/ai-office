@@ -10,7 +10,7 @@ import { isoLevelOf, roomOf } from '../shared/iso/levels.ts'
 import { canPlace } from '../shared/iso/place.ts'
 import { ZONE_LAYOUTS, zoneGrantsById, type ZoneLayout } from '../shared/iso/zoneLayouts.ts'
 import { autoSeats } from '../shared/iso/seats.ts'
-import { ANNEX_ROOMS, roomCellsOf } from '../shared/iso/annex.ts'
+import { ANNEX_ROOMS, roomCellsOf, type AnnexRoom } from '../shared/iso/annex.ts'
 
 export const SHOP_BACKUP_KEY = 'shop.backup.v1'
 /** 예전 장면(OfficeScene LEVEL_SPECS)은 10단계 — 소품이 보이던 조건은 이 레벨로 본다 */
@@ -237,19 +237,23 @@ export function relayoutZoneItems(level: number, grid: readonly GridItem[], shif
 }
 
 export const ZONE_RELAYOUT_ANNEX_KEY = 'zonerelayout:annex'
+/** 2~5층 방도 밖에 붙게 된 12-14 (1층은 위 키로 이미 옮겼다) */
+export const ZONE_RELAYOUT_ANNEX_UPPER_KEY = 'zonerelayout:annex-upper'
+const isGroundRoom = (a: AnnexRoom) => a.floor === 1
+const isUpperRoom = (a: AnnexRoom) => a.floor > 1
 
 /**
  * 밖에 붙는 방(12-14, annex.ts): 이미 받은 휴게실·탕비실·카페테리아 기본 가구(zone:{구역}:…)를 구역 표의 새 자리(방 안)로 옮긴다.
  * 자리마다 같은 품목을 짝짓는다(예전 표는 의자가 더 많았다) — 남는 그 구역 가구는 방 안 빈칸으로, 빈 자리는 서랍에 남은 같은 품목으로 채운다.
  * 놓기 검사를 못 넘는 가구는 그대로 둔다. 아직 안 열린 구역은 지급될 때 새 자리에 놓인다
  */
-export function relayoutAnnexItems(level: number, shop: Pick<ShopState, 'grid' | 'owned' | 'placed'>, layouts: Readonly<Record<string, ZoneLayout>> = ZONE_LAYOUTS): GridItem[] {
+export function relayoutAnnexItems(level: number, shop: Pick<ShopState, 'grid' | 'owned' | 'placed'>, layouts: Readonly<Record<string, ZoneLayout>> = ZONE_LAYOUTS, rooms: readonly AnnexRoom[] = ANNEX_ROOMS.filter(isGroundRoom)): GridItem[] {
   let out = [...shop.grid]
   const fits = (it: GridItem, ignoreUid?: string) => canPlace({ level, floor: it.floor, items: out }, it, ignoreUid).ok
   const move = (from: GridItem, to: GridItem) => {
     out = out.map((g) => (g === from ? to : g))
   }
-  for (const a of ANNEX_ROOMS) {
+  for (const a of rooms) {
     const z = layouts[a.id]
     if (!z || z.level > level) continue
     const prefix = `${ZONE_UID_PREFIX}${a.id}:`
@@ -327,16 +331,18 @@ export function runLevelGrants(db: DatabaseSync, level: number): ShopState | nul
     const isRelayout = insert.run(ZONE_RELAYOUT_69_KEY, at).changes === 1
     // 밖에 붙는 방(12-14): 이미 받은 구역 가구를 방 안으로 (한 번만)
     const isAnnexRelayout = insert.run(ZONE_RELAYOUT_ANNEX_KEY, at).changes === 1
+    const isUpperRelayout = insert.run(ZONE_RELAYOUT_ANNEX_UPPER_KEY, at).changes === 1
     // 카페테리아 벤치(12-14): 따로 놓였던 바 의자를 서랍으로 (한 번만). 이미 받은 카페테리아였으면 그 의자는 지급분으로 남긴다
     const isBench = insert.run(CAFETERIA_BENCH_KEY, at).changes === 1
     if (isBench && zonesOpenAt(level).includes('cafeteria') && !newlyZones.includes('cafeteria')) insert.run(zoneGrantKey(CAFETERIA_STOOLS_GRANT), at)
-    if (!newly.length && !newlyZones.length && !isRelayout && !isAnnexRelayout && !isBench) {
+    if (!newly.length && !newlyZones.length && !isRelayout && !isAnnexRelayout && !isUpperRelayout && !isBench) {
       db.exec('COMMIT')
       return null
     }
     let grid = isRelayout ? relayoutZoneItems(level, shop.grid) : shop.grid
     if (isBench) grid = drawerCafeteriaStools(grid)
     if (isAnnexRelayout) grid = relayoutAnnexItems(level, { ...shop, grid })
+    if (isUpperRelayout) grid = relayoutAnnexItems(level, { ...shop, grid }, ZONE_LAYOUTS, ANNEX_ROOMS.filter(isUpperRoom))
     const next = applyLevelGrants({ ...shop, grid }, level, newly, newlyZones)
     db.prepare("INSERT INTO setting (key, value) VALUES ('shop', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").run(JSON.stringify(next))
     db.exec('COMMIT')

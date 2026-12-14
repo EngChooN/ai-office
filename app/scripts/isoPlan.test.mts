@@ -103,7 +103,8 @@ test('1층: 현관 돌출(Lv.2~)·오른쪽 테라스(Lv.6~)·로비(Lv.8~)는 �
 
 test('경계 분류: Lv.10 3층 ㄷ자 — 안쪽 벽은 날개의 뒤 변, 앞변은 바닥판 옆면', () => {
   const n = roomOf(10, 3)
-  assert.deepEqual(countByKind(n), { outerWall: 40, innerWall: 4, slabSide: 44 })
+  // Lv.10엔 3층 밖에 붙는 휴게실이 열린다(annex.ts) — 방·복도 바깥 벽 14칸·옆면 14칸이 더해진 값
+  assert.deepEqual(countByKind(n), { outerWall: 54, innerWall: 4, slabSide: 58 })
   const inner = edgesOf(n).filter((e) => e.kind === 'innerWall')
   assert.deepEqual(
     inner.map((e) => [e.gx, e.gy, e.side]),

@@ -3,7 +3,7 @@
 import { LEVEL_TABLE, levelRowOf } from '../officeLevel.ts'
 import { cellKey, type Cell, type Room, type ZoneRect } from './grid.ts'
 import { ZONE_LAYOUTS, zoneRectsOf } from './zoneLayouts.ts'
-import { ANNEX_ROOMS, corridorCellsOf, roomCellsOf } from './annex.ts'
+import { annexesOfFloor, corridorCellsOf, roomCellsOf } from './annex.ts'
 
 export type { ZoneRect }
 
@@ -77,7 +77,7 @@ export function planOf(level: number, floor: number): Room {
   const hit = cache.get(key)
   if (hit) return hit
   const n = row.grid
-  const room = f === 1 ? withAnnexes(groundPlan(lv, n, row.floors), lv) : cutPlan(lv, n, f)
+  const room = withAnnexes(f === 1 ? groundPlan(lv, n, row.floors) : cutPlan(lv, n, f), lv, f)
   const zones = zoneRectsOf(lv, f)
   if (zones.length) room.zones = zones
   cache.set(key, room)
@@ -105,16 +105,17 @@ function groundPlan(level: number, n: number, floors: number): Room {
   return { cols, rows, cells, box: { cols: n, rows: n }, entrance }
 }
 
-/** 그 레벨에 열린 밖에 붙는 방(annex.ts)과 복도를 1층 평면에 더한다. 칸 표가 왼쪽·뒤로 늘어 x0·y0가 음수가 된다 */
-function withAnnexes(base: Room, level: number): Room {
-  const open = ANNEX_ROOMS.filter((a) => (ZONE_LAYOUTS[a.id]?.level ?? Infinity) <= level)
+/** 그 레벨·층에 열린 밖에 붙는 방(annex.ts)과 복도를 평면에 더한다. 칸 표가 왼쪽·뒤로 늘어 x0·y0가 음수가 된다 */
+function withAnnexes(base: Room, level: number, floor: number): Room {
+  const open = annexesOfFloor(floor).filter((a) => (ZONE_LAYOUTS[a.id]?.level ?? Infinity) <= level)
   if (!open.length) return base
   const added = open.flatMap((a) => [...roomCellsOf(a), ...corridorCellsOf(a)])
   const room: Room = {
     ...base,
     x0: Math.min(0, ...added.map((c) => c.gx)),
     y0: Math.min(0, ...added.map((c) => c.gy)),
-    box: base.box ?? { cols: base.cols, rows: base.rows },
+    // box는 1층(돌출부·테라스가 있는 층)만 — 2층 위는 cols×rows가 곧 상자다
+    ...(floor === 1 ? { box: base.box ?? { cols: base.cols, rows: base.rows } } : {}),
     annexes: open.map((a) => a.id),
   }
   room.cells = new Uint8Array((room.cols - room.x0!) * (room.rows - room.y0!))

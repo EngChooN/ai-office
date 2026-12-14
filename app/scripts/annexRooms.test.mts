@@ -21,7 +21,8 @@ test('레벨이 오르면 방이 하나씩 생기고 앞 방은 남는다 (Lv.3 
   assert.deepEqual(opened(7), ['lounge', 'kitchen'])
   assert.deepEqual(opened(15), ['lounge', 'kitchen', 'cafeteria'])
   assert.deepEqual(opened(20), ['lounge', 'kitchen', 'cafeteria'])
-  for (const f of [2, 3, 4, 5]) assert.equal(roomOf(20, f).annexes, undefined, `${f}층에는 없다`)
+  // 1층 방은 위층 평면에 없다
+  for (const f of [2, 3, 4, 5]) assert.ok(!roomOf(20, f).annexes?.some((id) => ['lounge', 'kitchen', 'cafeteria'].includes(id)), `${f}층에는 1층 방이 없다`)
   // 아직 안 열린 방은 바닥이 없다
   const lv3 = roomOf(3, 1)
   for (const c of roomCellsOf(ANNEX_ROOMS.find((a) => a.id === 'kitchen')!)) assert.ok(!isInside(lv3, c.gx, c.gy))
@@ -40,7 +41,7 @@ test('사무실 상자는 늘 (0,0)부터 — 방이 붙어도 저장 좌표·�
 
 test('방·복도 바닥과 벽: 복도는 앞 벽 없이 뒤 벽만, 사무실 벽은 복도 자리와 탕비실 양옆 1칸이 트인다', () => {
   const room = roomOf(20, 1)
-  for (const a of ANNEX_ROOMS) for (const c of [...roomCellsOf(a), ...corridorCellsOf(a)]) assert.ok(isInside(room, c.gx, c.gy), `${a.id} (${c.gx},${c.gy})`)
+  for (const a of ANNEX_ROOMS.filter((r) => r.floor === 1)) for (const c of [...roomCellsOf(a), ...corridorCellsOf(a)]) assert.ok(isInside(room, c.gx, c.gy), `${a.id} (${c.gx},${c.gy})`)
   const walls = new Set(edgesOf(room).filter((e) => e.kind === 'outerWall').map((e) => `${e.side}:${e.gx},${e.gy}`))
   for (const y of [2, 3, 4, 9, 10, 11, 12, 13]) assert.ok(!walls.has(`x-:0,${y}`), `왼쪽 벽 ${y} 트임`)
   for (const y of [0, 1, 5, 8, 14]) assert.ok(walls.has(`x-:0,${y}`), `왼쪽 벽 ${y} 그대로`)
@@ -55,7 +56,7 @@ test('방·복도 바닥과 벽: 복도는 앞 벽 없이 뒤 벽만, 사무실 
 test('구역 가구는 방 안, 통로(복도·입구 안팎 1칸)는 비고 가구를 놓을 수 없다', () => {
   const room = roomOf(20, 1)
   const passage = new Set(fixedTiles(20, 1).filter((t) => t.kind === 'passage').map((t) => `${t.gx},${t.gy}`))
-  for (const a of ANNEX_ROOMS) {
+  for (const a of ANNEX_ROOMS.filter((r) => r.floor === 1)) {
     for (const c of passageCellsOf(a)) assert.ok(passage.has(`${c.gx},${c.gy}`), `${a.id} 통로 (${c.gx},${c.gy})`)
     const inRoom = new Set(roomCellsOf(a).map((c) => `${c.gx},${c.gy}`))
     for (const it of ZONE_LAYOUTS[a.id].items) assert.ok(inRoom.has(`${it.gx},${it.gy}`), `${a.id} ${it.itemId} 방 안`)
@@ -109,11 +110,87 @@ test('relayoutAnnexItems: 구역 기본 가구(zone:)를 품목끼리 짝지어 
   assert.deepEqual(relayoutAnnexItems(2, shop), lounge)
 })
 
+// ── 2~5층 밖에 붙는 방 (12-14, 이디자 배치표 annex-floors) ──
+const upper = ANNEX_ROOMS.filter((a) => a.floor > 1)
+
+test('2~5층: 층마다 열리는 레벨에 방이 하나씩 생기고 앞 방은 남는다', () => {
+  const open = (lv: number, f: number) => roomOf(lv, f).annexes ?? []
+  assert.deepEqual(open(5, 2), [])
+  assert.deepEqual(open(6, 2), ['lounge:2'])
+  assert.deepEqual(open(9, 2), ['lounge:2', 'game'])
+  assert.deepEqual(open(12, 2), ['lounge:2', 'game', 'library'])
+  assert.deepEqual(open(10, 3), ['lounge:3'])
+  assert.deepEqual(open(11, 3), ['lounge:3', 'sleep'])
+  assert.deepEqual(open(13, 3), ['lounge:3', 'sleep', 'fitness'])
+  assert.deepEqual(open(14, 4), ['cafe'])
+  assert.deepEqual(open(18, 5), ['sky'])
+  assert.deepEqual(open(20, 5), ['sky', 'ceo'])
+  // 상자는 늘 (0,0)부터, 칸 크기는 그대로 (cols·rows = 상자)
+  const r = roomOf(20, 5)
+  assert.deepEqual([r.x0, r.y0, r.cols, r.rows], [-10, -10, 28, 28])
+  assert.equal(r.box, undefined)
+})
+
+test('2~5층: 방·복도 바닥이 모든 레벨에서 바닥이고, 복도가 닿는 사무실 벽 3칸과 입구 안팎 통로가 있다', () => {
+  for (const a of upper) {
+    const z = ZONE_LAYOUTS[a.id]
+    for (let lv = z.level; lv <= 20; lv++) {
+      const room = roomOf(lv, a.floor)
+      for (const c of [...roomCellsOf(a), ...corridorCellsOf(a)]) assert.ok(isInside(room, c.gx, c.gy), `${a.id} Lv.${lv} (${c.gx},${c.gy})`)
+      // 복도가 붙는 사무실 쪽 칸(벽 자리)은 사무실 바닥
+      for (let v = a.at; v < a.at + 3; v++) {
+        const [gx, gy] = a.side === 'x-' ? [0, v] : [v, 0]
+        assert.ok(isInside(room, gx, gy), `${a.id} Lv.${lv} 벽 자리 (${gx},${gy})`)
+      }
+      // 통로는 회의실·계단 같은 고정 칸과 겹치지 않고 모두 passage로 남는다
+      const kinds = new Map(fixedTiles(lv, a.floor).map((t) => [`${t.gx},${t.gy}`, t.kind]))
+      for (const c of passageCellsOf(a)) if (isInside(room, c.gx, c.gy)) assert.equal(kinds.get(`${c.gx},${c.gy}`), 'passage', `${a.id} Lv.${lv} 통로 (${c.gx},${c.gy})`)
+    }
+  }
+})
+
+test('2~5층: 같은 층 방끼리·복도끼리 겹치지 않고 구역 가구는 모두 방 안 — 열린 순서대로 다 놓인다', () => {
+  for (const f of [2, 3, 4, 5]) {
+    const rooms = upper.filter((a) => a.floor === f)
+    const taken = new Map<string, string>()
+    for (const a of rooms) for (const c of [...roomCellsOf(a), ...corridorCellsOf(a)]) {
+      const k = `${c.gx},${c.gy}`
+      assert.ok(!taken.has(k), `${f}층 ${a.id}·${taken.get(k)} 겹침 ${k}`)
+      taken.set(k, a.id)
+    }
+    let items: GridItem[] = []
+    for (const a of [...rooms].sort((x, y) => ZONE_LAYOUTS[x.id].level - ZONE_LAYOUTS[y.id].level)) {
+      const z = ZONE_LAYOUTS[a.id]
+      const inRoom = new Set(roomCellsOf(a).map((c) => `${c.gx},${c.gy}`))
+      for (const it of z.items) {
+        assert.ok(inRoom.has(`${it.gx},${it.gy}`), `${a.id} ${it.itemId} 방 안`)
+        const r = canPlace({ level: 20, floor: f, items }, it)
+        assert.ok(r.ok, `${a.id} ${it.itemId} (${it.gx},${it.gy}) ${r.ok ? '' : r.reason}`)
+        items = [...items, { uid: `${a.id}${items.length}`, floor: f, ...it }]
+      }
+    }
+  }
+})
+
+test('2~5층: 통로에는 가구를 놓을 수 없다', () => {
+  const r = canPlace({ level: 20, floor: 2, items: [] }, { itemId: 'plant', gx: -2, gy: 4, rot: 0 })
+  assert.deepEqual(r.ok ? null : r.reason, 'fixed_tile')
+  assert.equal(canPlace({ level: 20, floor: 4, items: [] }, { itemId: 'plant', gx: 9, gy: -2, rot: 0 }).ok, false)
+})
+
+test('relayoutAnnexItems(위층): 이미 받은 2~5층 구역 가구를 방 안 새 자리로, 1층 가구는 건드리지 않는다', () => {
+  const old = [{ uid: 'zone:game:0', itemId: 'lv-pingpong', floor: 2, gx: 1, gy: 15, rot: 0 }, { uid: 'zone:lounge:0', itemId: 'lv-studio-sofa', floor: 1, gx: 1, gy: 11, rot: 0 }] as GridItem[]
+  const out = relayoutAnnexItems(9, { grid: old, owned: {}, placed: [] }, ZONE_LAYOUTS, upper)
+  const pp = out.find((g) => g.uid === 'zone:game:0')!
+  assert.deepEqual([pp.gx, pp.gy, pp.floor], [-9, 10, 2])
+  assert.deepEqual(out.find((g) => g.uid === 'zone:lounge:0'), old[1])
+})
+
 // ── 카페테리아 벤치 (12-14 대표 지적): 긴 탁자 벤치에 앉고, 따로 두던 바 의자는 표에서 빼고 저장분은 서랍으로 ──
 import { DatabaseSync } from 'node:sqlite'
 import { grantedCounts } from '../src/shared/economy.ts'
 import { spotsOf, specOf } from '../src/shared/iso/furniture.ts'
-import { CAFETERIA_BENCH_KEY, CAFETERIA_STOOLS_1214, drawerCafeteriaStools, grantedZones, levelGrantKey, runLevelGrants, ZONE_RELAYOUT_ANNEX_KEY, ZONE_RELAYOUT_69_KEY, zoneGrantKey } from '../src/main/isoMigrate.ts'
+import { CAFETERIA_BENCH_KEY, CAFETERIA_STOOLS_1214, drawerCafeteriaStools, grantedZones, levelGrantKey, runLevelGrants, ZONE_RELAYOUT_ANNEX_KEY, ZONE_RELAYOUT_ANNEX_UPPER_KEY, ZONE_RELAYOUT_69_KEY, zoneGrantKey } from '../src/main/isoMigrate.ts'
 
 test('긴 탁자: 뒤 벤치 4자리는 화면 쪽(↙), 앞 벤치 3자리는 탁자 쪽(↗)을 보고 다리를 탁자 밑에 넣는다. 카페테리아 표에는 바 의자가 없다', () => {
   assert.equal(specOf('lv-long-table').kind, 'seat')
@@ -156,7 +233,7 @@ test('runLevelGrants: 카페테리아를 받은 저장분의 바 의자는 한 �
     ...CAFETERIA_STOOLS_1214.map((p, i) => ({ uid: `zone:cafeteria:${i + 1}`, floor: 1, ...p })),
     { uid: 'zone:cafeteria:7', itemId: 'lv-salad-bar', floor: 1, gx: 11, gy: -6, rot: 0 },
   ] as GridItem[]
-  const a = run(inRoom, [ZONE_RELAYOUT_69_KEY, ZONE_RELAYOUT_ANNEX_KEY])
+  const a = run(inRoom, [ZONE_RELAYOUT_69_KEY, ZONE_RELAYOUT_ANNEX_KEY, ZONE_RELAYOUT_ANNEX_UPPER_KEY])
   assert.equal(stools(a.next!.grid).length, 0)
   assert.equal(a.next!.owned['lv-bar-stool'], 6)
   assert.ok(a.db.prepare('SELECT 1 FROM setting WHERE key = ?').get(CAFETERIA_BENCH_KEY))
@@ -171,12 +248,12 @@ test('runLevelGrants: 카페테리아를 받은 저장분의 바 의자는 한 �
     ...[19, 20].map((y, i) => ({ uid: `zone:cafeteria:${i + 5}`, itemId: 'lv-bar-stool', floor: 1, gx: 0, gy: y, rot: 3 })),
     { uid: 'zone:cafeteria:7', itemId: 'lv-salad-bar', floor: 1, gx: 6, gy: 19, rot: 0 },
   ] as GridItem[]
-  const b = run(old, [ZONE_RELAYOUT_69_KEY])
+  const b = run(old, [ZONE_RELAYOUT_69_KEY, ZONE_RELAYOUT_ANNEX_UPPER_KEY])
   assert.deepEqual(stools(b.next!.grid), [])
   const table = b.next!.grid.find((g) => g.itemId === 'lv-long-table')!
   assert.deepEqual([table.gx, table.gy], [6, -6])
   // ③ 대표가 옮긴 의자는 그대로
-  const c = run([...inRoom.slice(0, 1), { ...inRoom[1], gx: 3, gy: -8 }, ...inRoom.slice(2)], [ZONE_RELAYOUT_69_KEY, ZONE_RELAYOUT_ANNEX_KEY])
+  const c = run([...inRoom.slice(0, 1), { ...inRoom[1], gx: 3, gy: -8 }, ...inRoom.slice(2)], [ZONE_RELAYOUT_69_KEY, ZONE_RELAYOUT_ANNEX_KEY, ZONE_RELAYOUT_ANNEX_UPPER_KEY])
   assert.deepEqual(stools(c.next!.grid).map((g) => [g.gx, g.gy]), [[3, -8]])
   // ④ 아직 카페테리아가 없던 저장분은 지급분 키를 남기지 않는다
   const db = new DatabaseSync(':memory:')

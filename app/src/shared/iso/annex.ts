@@ -1,4 +1,4 @@
-// 1층 밖에 붙는 레벨업 방 (12-14 대표가 고른 나안): 휴게실·탕비실·카페테리아가 열리는 레벨에 사무실 밖에 방이 생기고, 폭 3·길이 3 직선 복도로 잇는다.
+// 밖에 붙는 레벨업 방(1층 + 2~5층) (12-14 대표가 고른 나안): 휴게실·탕비실·카페테리아가 열리는 레벨에 사무실 밖에 방이 생기고, 폭 3·길이 3 직선 복도로 잇는다.
 // 좌표는 사무실 좌표 그대로(음수 가능) — 사무실 상자는 늘 (0,0)부터라 저장된 가구 좌표가 레벨이 올라도 바뀌지 않는다 (grid.ts Room.x0·y0).
 // 위치·크기는 이디자 디자인안(12-14): 뒤 모서리를 1번으로 세어 휴게실 왼쪽 벽 2번부터 5×5, 탕비실 9번부터 7×5, 카페테리아 뒤 벽 5번부터 10×5.
 // 열리는 레벨은 구역 표(zoneLayouts.ts ZONE_LAYOUTS)를 따른다. 방 바닥은 구역 바닥(방마다 다른 색)이고 가구는 구역 표 위치에 놓인다
@@ -8,6 +8,8 @@ import type { Cell } from './grid.ts'
 export interface AnnexRoom {
   /** 구역 id (ZONE_LAYOUTS) */
   id: string
+  /** 붙는 층 (구역 표 floor와 같다) */
+  floor: number
   /** 방 바닥 [x0, x1) × [y0, y1) */
   x0: number
   y0: number
@@ -28,11 +30,24 @@ export const CORRIDOR_W = 3
 export const CORRIDOR_LEN = 3
 
 export const ANNEX_ROOMS: readonly AnnexRoom[] = [
-  { id: 'lounge', x0: -8, x1: -3, y0: 1, y1: 6, side: 'x-', at: 2 },
-  { id: 'kitchen', x0: -8, x1: -3, y0: 8, y1: 15, side: 'x-', at: 10, openWall: [9, 13] },
-  { id: 'cafeteria', x0: 4, x1: 14, y0: -8, y1: -3, side: 'y-', at: 8 },
+  // 1층
+  { id: 'lounge', floor: 1, x0: -8, x1: -3, y0: 1, y1: 6, side: 'x-', at: 2 },
+  { id: 'kitchen', floor: 1, x0: -8, x1: -3, y0: 8, y1: 15, side: 'x-', at: 10, openWall: [9, 13] },
+  { id: 'cafeteria', floor: 1, x0: 4, x1: 14, y0: -8, y1: -3, side: 'y-', at: 8 },
+  // 2~5층 (이디자 배치표 annex-floors/배치표.md, 12-14) — 층마다 왼쪽 방 둘·뒤쪽 방 하나까지. 사무실 모양이 레벨마다 달라도 왼쪽·뒤 벽 자리는 모든 층이 바닥이다(시험이 본다)
+  { id: 'lounge:2', floor: 2, x0: -10, x1: -3, y0: 1, y1: 8, side: 'x-', at: 3 },
+  { id: 'game', floor: 2, x0: -10, x1: -3, y0: 9, y1: 18, side: 'x-', at: 11 },
+  { id: 'library', floor: 2, x0: 4, x1: 15, y0: -10, y1: -3, side: 'y-', at: 7 },
+  { id: 'lounge:3', floor: 3, x0: -10, x1: -3, y0: 1, y1: 8, side: 'x-', at: 3 },
+  { id: 'sleep', floor: 3, x0: -10, x1: -3, y0: 9, y1: 18, side: 'x-', at: 11 },
+  { id: 'fitness', floor: 3, x0: 4, x1: 15, y0: -10, y1: -3, side: 'y-', at: 8 },
+  { id: 'cafe', floor: 4, x0: 4, x1: 15, y0: -10, y1: -3, side: 'y-', at: 8 },
+  { id: 'sky', floor: 5, x0: -10, x1: -3, y0: 1, y1: 8, side: 'x-', at: 3 },
+  { id: 'ceo', floor: 5, x0: 4, x1: 15, y0: -10, y1: -3, side: 'y-', at: 8 },
 ]
 
+/** 그 층에 붙는 방들 */
+export const annexesOfFloor = (floor: number) => ANNEX_ROOMS.filter((a) => a.floor === floor)
 export const annexById = (id: string) => ANNEX_ROOMS.find((a) => a.id === id)
 
 const span = (a: number, n: number) => Array.from({ length: n }, (_, i) => a + i)
