@@ -18,6 +18,7 @@ NECK = {'sit': {'SE': 30, 'NW': 29}, 'stand': {'SE': 29, 'NW': 29}}
 SIT = {'scratch'}
 PROPS = {'coffee', 'book'}
 HAND_ON_HEAD = {'scratch'}  # 손이 머리 위에 얹히는 동작 (pixelLabSprite.ts UPPER_HAND_ON_HEAD)
+SCRATCH_UP = 2  # 뒷모습 머리 긁기 손을 더 올리는 점 수 (0·2·3 비교: 3은 맨팔뚝이 얼굴 옆 긴 살색 띠로 보임)
 K = 2
 FORE = 5
 FORE_STAND = 8  # 선 동작 하와이안: 팔을 펴 들면 팔뚝이 길어 손(컵)에서 8점까지 맨살 — 5점이면 긴소매처럼 보임
@@ -74,6 +75,15 @@ def skin_ramp(base):
 
 def pick(rmp, t):
     return rmp[min(len(rmp) - 1, max(0, round(t * (len(rmp) - 1))))]
+
+
+def head_top(gp):
+    return min(y for y in range(N) for x in range(N) if gp[x, y][3])
+
+
+def head_right(gp):
+    # 안내 그림 머리 오른쪽 끝(16~20줄) — 뒷모습 손은 머리 왼쪽에 있어 안 걸림
+    return max(x for y in range(16, 21) for x in range(N) if gp[x, y][3])
 
 
 def kind_of(c):
@@ -296,6 +306,18 @@ def make(m, d, top, kind):
                             q.append(p)
         for p, c in sleeve.items():
             op[p] = suit_to(c, p in fore and fore[p] <= (FORE_STAND if m in ACTIVE else FORE))
+        if m in HAND_ON_HEAD and d == 'NW':
+            # 뒷모습 머리 긁기: 안내 그림은 3·4번 장에서 머리를 옮겨 그려(왼쪽 2점·아래 1점) 손이 옮긴 머리 귀에 닿는다.
+            # 앱은 바탕 머리 자리를 쓰니 목선 위 팔·손을 머리가 옮겨 간 만큼 되돌려야 손이 머리에 얹힌다 (이디자 12-15: 얼굴 앞 손으로 보임)
+            # 머리가 옆으로 옮겨진 장(3·4번)은 손을 SCRATCH_UP점 더 올려 귀 높이가 아니라 머리카락 위에 얹는다. 벌어진 사이는 목선 바로 위 줄(팔뚝)을 늘여 잇는다
+            sx, sy = head_right(g0p) - head_right(gp), head_top(g0p) - head_top(gp)
+            up = SCRATCH_UP if sx else 0
+            if sx or sy:
+                above = {(x, y): op[x, y] for y in range(neck) for x in range(N)}
+                for y in range(neck):
+                    for x in range(N):
+                        src = (x - sx, min(neck - 1, y - sy + up))
+                        op[x, y] = above.get(src, (0, 0, 0, 0)) if y < neck - 1 or not above[(x, y)][3] else above[(x, y)]
         out.save(f'{OUT}/{m}-{d}-0{f}.png')
 
 
