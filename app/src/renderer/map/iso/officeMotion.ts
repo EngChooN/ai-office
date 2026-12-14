@@ -1,4 +1,4 @@
-// 직원 몸동작 6종 — 언제 하고 몇 번째 장을 그리는가 (2026-12-14). 그림 합성은 pixelLabSprite.ts의 composeMotion
+// 직원 몸동작 6종 — 언제 하고 몇 번째 장을 그리는가 (2026-12-14). 그림은 pixelLabSprite.ts의 motionCell (직원별 PixelLab 그림)
 // 결재·확인 대기 = 앉은 채 손 들기 반복 · 오류 = 머리 긁기 반복 · 끝남 = 환호 1회 · 커피머신 = 커피 · 책장 = 책 · 마주친 직원끼리 = 손 흔들기
 import type { Staff } from '../../../shared/types.ts'
 import type { PlMotion } from './pixelLabSprite.ts'
