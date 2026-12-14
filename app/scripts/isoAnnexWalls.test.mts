@@ -52,27 +52,49 @@ test('조각 픽셀은 구운 방 그림의 같은 자리 픽셀과 같다 (모�
   }
 })
 
-// 조각 그림의 세로줄마다 칠해진 픽셀 수 중 가장 큰 값 — 벽 높이를 잰다
-const heightOf = (p: { cv: { w: number; h: number; has: (i: number) => boolean } }) => {
-  let max = 0
-  for (let x = 0; x < p.cv.w; x++) {
+// 조각 그림의 세로줄마다 칠해진 픽셀 수 — 벽 높이를 잰다
+const columnsOf = (p: { cv: { w: number; h: number; has: (i: number) => boolean } }) =>
+  Array.from({ length: p.cv.w }, (_, x) => {
     let n = 0
     for (let y = 0; y < p.cv.h; y++) if (p.cv.has(y * p.cv.w + x)) n++
-    max = Math.max(max, n)
-  }
-  return max
-}
+    return n
+  })
+const heightOf = (p: Parameters<typeof columnsOf>[0]) => Math.max(...columnsOf(p))
 
 test('밖 방 입구 앞쪽 사무실 벽은 허리 높이 한 칸으로 반듯하고, 양 끝에 원래 높이 문기둥이 선다 (이디자 재검수 12-14)', () => {
-  // 2층 게임방: 왼쪽 벽 복도 gy 11~13 → gy 14만 낮고 15부터 원래 높이
-  const at = (gy: number) => wallsOf(18, 2).walls.filter((p) => p.side === 'x-' && p.gx === 0 && p.gy === gy).map(heightOf)
-  const full = Math.max(...at(15))
-  assert.deepEqual(at(16), [full])
-  // gy 14: 낮은 벽 한 토막 + 양 끝 문기둥 둘(원래 높이)
-  const h14 = at(14).sort((p, q) => p - q)
-  assert.equal(h14.length, 3, `${h14}`)
-  assert.equal(full - h14[0], WALL_H - LOW_WALL_STEP, `낮은 벽 ${h14[0]} · 원래 벽 ${full}`)
-  for (const h of h14.slice(1)) assert.equal(h, full, `문기둥 ${h}`)
+  // 2층 게임방(왼쪽 벽 복도 gy 11~13 → gy 14만 낮음) · 서재(뒤 벽 복도 gx 7~9 → gx 10만 낮음)
+  const { walls } = wallsOf(18, 2)
+  const piece = (side: string, gx: number, gy: number) => {
+    const ps = walls.filter((p) => p.side === side && p.gx === gx && p.gy === gy)
+    assert.equal(ps.length, 1, `${side} ${gx},${gy} 조각 하나`)
+    return ps[0]
+  }
+  for (const [side, low, next, step] of [
+    ['x-', [0, 14], [0, 15], -1],
+    ['y-', [10, 0], [11, 0], 1],
+  ] as const) {
+    const p = piece(side, low[0], low[1])
+    const full = heightOf(piece(side, next[0], next[1]))
+    const cols = columnsOf(p)
+    // 칸 가운데는 허리 높이, 양 끝(복도 틈 옆 · 원래 벽과 만나는 곳)은 원래 높이 문기둥
+    const mid = cols[Math.floor(cols.length / 2)]
+    assert.equal(full - mid, WALL_H - LOW_WALL_STEP, `${side} 낮은 벽 ${mid} · 원래 벽 ${full}`)
+    const ends = step < 0 ? [cols.slice(-4), cols.slice(0, 4)] : [cols.slice(0, 4), cols.slice(-4)]
+    for (const e of ends) assert.ok(Math.max(...e) >= full - 1, `${side} 문기둥 ${e}`)
+  }
+})
+
+test('벽 조각 key는 겹치지 않는다 (같은 칸의 낮은 벽·문기둥은 한 조각)', () => {
+  for (const [lv, f] of [
+    [18, 1],
+    [18, 2],
+    [18, 3],
+    [20, 4],
+    [20, 5],
+  ]) {
+    const keys = wallsOf(lv, f).walls.map((p) => p.key)
+    assert.equal(new Set(keys).size, keys.length, `Lv.${lv} ${f}층`)
+  }
 })
 
 test('낮출 벽 칸: 복도 바로 앞쪽 한 칸, 없앤 벽 자리는 뺀다', () => {

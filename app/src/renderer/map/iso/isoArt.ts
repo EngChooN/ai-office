@@ -4170,9 +4170,16 @@ function outerWallPieces(room: Room, finish: Finish, cv: Cv, o: Pt, owner: Int32
   }
   const roomKey = planRoomTextureKey(room, finish)
   const out: PlanEdgePiece[] = []
+  // 같은 칸의 띠(낮춘 벽 + 문기둥)는 한 조각으로 — 조각 key가 칸마다 하나라 따로 내면 텍스처 캐시에서 겹친다
+  const byCell = new Map<string, number[]>()
   strips.forEach((st, id) => {
-    if (!st.at.some((i) => touchesBehind(st, i))) return
-    const mine = st.at.filter((i) => owner[i] === id)
+    const k = `${st.side}:${st.line}:${st.c}`
+    byCell.set(k, [...(byCell.get(k) ?? []), id])
+  })
+  byCell.forEach((ids) => {
+    const st = strips[ids[0]]
+    if (!ids.some((id) => strips[id].at.some((i) => touchesBehind(st, i)))) return
+    const mine = ids.flatMap((id) => strips[id].at.filter((i) => owner[i] === id))
     const set = new Set(mine)
     // 외곽선(띠 둘레의 빈칸에 칠해진 픽셀)도 함께 — 뒤로 지나가는 직원 위에 선이 남게
     for (const i of mine)
