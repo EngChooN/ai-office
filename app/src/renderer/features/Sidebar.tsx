@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
-import { BellIcon, BriefcaseIcon, ChevronUpIcon, CircleEllipsisIcon, SearchIcon } from 'lucide-react'
+import { BellIcon, BriefcaseIcon, ChevronUpIcon, CircleEllipsisIcon, PanelLeftIcon, SearchIcon } from 'lucide-react'
 import { SwitchTrack } from '@/components/ui/switch'
 import { cn } from '@/lib/utils'
-import { MOD_KEY } from '@/lib/platform'
+import { IS_WINDOWS, MOD_KEY } from '@/lib/platform'
+import { keyName } from '@/lib/keyName'
 import { IS_REMOTE_SCREEN } from '@/shell'
 import { useOffice, useWorkMode } from '@/store'
 import { t } from '@shared/i18n'
@@ -32,12 +33,94 @@ const subscribeWide = (cb: () => void) => {
 const isWideNow = () => typeof matchMedia !== 'function' || matchMedia(WIDE_QUERY).matches
 const useIsWideMenu = () => useSyncExternalStore(subscribeWide, isWideNow)
 
-/** 메뉴 숫자: 파란 알약(시안 .count). 좁은 메뉴판에선 아이콘 오른쪽 위에 붙인다 */
-function NavCount({ n }: { n: number }) {
+// ── 사이드바 숨기기 (121절 3안, 12-14 대표 결정): 신호등 옆 버튼·⌃⌘S로 넓은 메뉴판을 접고 편다. 화면 겉모양이라 이 기기에만 저장 ──
+const HIDDEN_KEY = 'office.sidebarHidden'
+const hiddenListeners = new Set<() => void>()
+function readHidden(): boolean {
+  try {
+    return localStorage.getItem(HIDDEN_KEY) === '1'
+  } catch {
+    return false
+  }
+}
+function toggleHidden() {
+  try {
+    if (readHidden()) localStorage.removeItem(HIDDEN_KEY)
+    else localStorage.setItem(HIDDEN_KEY, '1')
+  } catch {
+    // 저장소를 못 쓰면 바꾸지 않는다
+  }
+  hiddenListeners.forEach((fn) => fn())
+}
+const subscribeHidden = (fn: () => void) => {
+  hiddenListeners.add(fn)
+  // 같은 기기의 다른 창(원격 창 등)에서 바꿔도 따라간다
+  window.addEventListener('storage', fn)
+  return () => {
+    hiddenListeners.delete(fn)
+    window.removeEventListener('storage', fn)
+  }
+}
+/** 넓은 메뉴판을 접었는지. 둘러보기·연습 안내는 메뉴를 가리키므로 안내 중에는 펼쳐 둔다 */
+function useIsSidebarHidden() {
+  const isStored = useSyncExternalStore(subscribeHidden, readHidden)
+  const isTourOpen = useOffice((s) => s.isCoachTourOpen)
+  const isTutorial = useIsTutorialRunning()
+  return isStored && !isTourOpen && !isTutorial
+}
+
+/** 사이드바 숨기기 버튼 — 창 맨 위 줄(App DesktopShell .app-top)의 신호등 옆 32×32. 접혀도 그 자리(신호등 바로 오른쪽)에 남는다.
+ *  넓은 메뉴(1024 이상 PC)에만 — 1024 미만 아이콘 줄·태블릿은 그대로. 키보드 ⌃⌘S도 같은 동작 */
+export function SidebarToggle() {
+  const isWide = useIsWideMenu()
+  const isHidden = useIsSidebarHidden()
+  useEffect(() => {
+    if (!isWide) return
+    const onKey = (e: KeyboardEvent) => {
+      if (keyName(e) !== 's' || !e.ctrlKey || !e.metaKey || e.altKey || e.shiftKey) return
+      e.preventDefault()
+      toggleHidden()
+    }
+    window.addEventListener('keydown', onKey, true)
+    return () => window.removeEventListener('keydown', onKey, true)
+  }, [isWide])
+  if (!isWide) return null
+  const label = t(isHidden ? 'sidebar.show' : 'sidebar.hide')
+  return (
+    <button
+      type="button"
+      onClick={toggleHidden}
+      aria-label={label}
+      aria-expanded={!isHidden}
+      aria-controls={SIDEBAR_ID}
+      title={IS_WINDOWS ? label : `${label} (⌃⌘S)`}
+      className={cn(
+        'side-toggle hover:bg-fill absolute top-[5px] flex size-8 items-center justify-center rounded-lg [-webkit-app-region:no-drag]',
+        // 펼침: 메뉴판 오른쪽 끝에서 8 안쪽(188·220 − 8 − 32). 접힘: 신호등(왼쪽 16 + 점 3개 52) 바로 오른쪽, 윈도우는 신호등이 없어 왼쪽 끝
+        isHidden ? 'left-[78px] win:left-2' : 'left-[148px] min-[1400px]:left-[180px]',
+      )}
+    >
+      <PanelLeftIcon className="size-[18px]" strokeWidth={2} aria-hidden />
+    </button>
+  )
+}
+
+/** 메뉴 숫자: 파란 알약(시안 .count). 좁은 메뉴판에선 아이콘 오른쪽 위에 붙인다.
+ *  넓은 메뉴(isPlain)는 동그라미 없이 오른쪽 회색 숫자(121절 3안 — 색은 index.css --sb-count, 고른 줄 위 대비 4.5 이상) */
+function NavCount({ n, isPlain = false }: { n: number; isPlain?: boolean }) {
   // 숫자가 바뀌면 살짝 커졌다 돌아온다 (29절)
   const bump = useBump(n)
   return (
-    <span key={bump.key} data-nav-badge className={cn(bump.className, 'bg-primary text-primary-foreground inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full px-1.5 text-xs font-bold rail:absolute rail:top-0.5 rail:right-1 rail:h-[18px] rail:min-w-[18px] rail:text-[11px]')}>
+    <span
+      key={bump.key}
+      data-nav-badge
+      className={cn(
+        bump.className,
+        isPlain
+          ? 'shrink-0 text-xs font-medium text-(--sb-count) tabular-nums'
+          : 'bg-primary text-primary-foreground inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full px-1.5 text-xs font-bold rail:absolute rail:top-0.5 rail:right-1 rail:h-[18px] rail:min-w-[18px] rail:text-[11px]',
+      )}
+    >
       {n > 99 ? '99+' : n}
     </span>
   )
@@ -52,14 +135,22 @@ function UpdatePill({ version }: { version: string }) {
   )
 }
 
-const ITEM = 'relative flex shrink-0 items-center rounded-full text-left'
-/** 넓은 메뉴: 아이콘 + 긴 이름 한 줄(48) / 좁은 메뉴: 아이콘 위·짧은 이름 아래(56) */
+const ITEM = 'relative flex shrink-0 items-center text-left'
+/** 넓은 메뉴: 아이콘 19 + 이름 14 한 줄(32), 모서리 10 — Finder '보통' 줄 (121절 3안) / 좁은 메뉴: 아이콘 위·짧은 이름 아래(56) */
 /** 태블릿은 아이콘만 48 유리 동그라미(맨 위 찾기 버튼과 같은 모양, 12-11 대표 B안) — 이름은 title·읽기용으로만 (114절).
  *  화면 높이가 920 아래면 40, 800 아래면 36으로 줄인다 — 더보기를 펼치면 1180×820·1024×768에서 맨 아래 'AI 사용 비용'이 흐림 끝에 걸렸다 (12-12 검수) */
 const itemShape = (isTablet: boolean) =>
-  isTablet ? 'glass glass-btn mx-auto size-12 justify-center px-0 [@media(min-height:800px)_and_(max-height:919px)]:size-10 [@media(max-height:799px)]:size-9' : 'min-h-12 gap-3 px-3 text-sm rail:min-h-14 rail:flex-col rail:justify-center rail:gap-0.5 rail:px-0 rail:text-center rail:text-xs'
+  isTablet
+    ? 'glass glass-btn mx-auto size-12 justify-center rounded-full px-0 [@media(min-height:800px)_and_(max-height:919px)]:size-10 [@media(max-height:799px)]:size-9'
+    : 'h-8 gap-2 rounded-[10px] px-2 text-[14px] rail:h-auto rail:min-h-14 rail:flex-col rail:justify-center rail:gap-0.5 rail:rounded-full rail:px-0 rail:text-center rail:text-xs'
 const itemLabel = (isTablet: boolean) => (isTablet ? 'sr-only' : 'min-w-0 flex-1 truncate rail:w-full rail:flex-none')
+/** 넓은 메뉴 아이콘 19·선 1.7 (121절), 좁은 메뉴·태블릿 20·1.8 그대로 */
+const iconShape = (isWide: boolean) => (isWide ? 'size-[19px]' : 'size-5')
+const iconStroke = (isWide: boolean) => (isWide ? 1.7 : 1.8)
+/** 넓은 메뉴 묶음 제목('업무'·'더 보기') — 12 굵게 회색(숫자와 같은 색, 대비 4.5 이상) */
+const GROUP_TITLE = 'px-2 pb-1 text-xs font-semibold text-(--sb-count)'
 const SUB_MENU_ID = 'sidebar-more-menu'
+const SIDEBAR_ID = 'app-sidebar'
 
 /** isTablet: 휴대폰 앱의 PC 배치(App DesktopShell이 넘긴다) — 폭과 상관없이 아이콘 줄, 글자 없이 아이콘만, 높이는 목록만큼 (114절, 12-11 대표 지시) */
 export function Sidebar({ isTablet = false }: { isTablet?: boolean }) {
@@ -69,6 +160,7 @@ export function Sidebar({ isTablet = false }: { isTablet?: boolean }) {
   const newVersion = useUpdateBadge()
   const openGroup = useOpenGroup()
   const isWide = useIsWideMenu() && !isTablet
+  const isHidden = useIsSidebarHidden() && isWide
   // 묶음 이름만 둔다 — 비슷한 화면은 그 화면 위쪽 탭(NavTabs). 업무 모드에선 사무실·상점을 뺀다
   const groups = visibleGroups(NAV_GROUPS, isWorkMode)
   const mains = groups.filter((g) => g.isMain)
@@ -122,31 +214,37 @@ export function Sidebar({ isTablet = false }: { isTablet?: boolean }) {
         className={cn(
           ITEM,
           itemShape(isTablet),
-          // 넓은 메뉴의 보조 메뉴는 아이콘 없이 회색 글자 한 줄(40) — 시안 .side.open .mi.sub
-          isSub && isWide && 'min-h-10',
-          // 태블릿 유리 버튼은 고른 칸을 aria-current로 밝힌다(index.css .glass.glass-btn — 판 바탕을 덮지 않게)
-          isOn ? cn(!isTablet && 'lg-on', 'text-foreground font-bold') : cn(!isTablet && 'hover:bg-fill', 'font-medium', isSub ? 'text-muted-foreground hover:text-foreground rail:text-foreground' : 'text-foreground'),
+          // 태블릿 유리 버튼은 고른 칸을 aria-current로 밝힌다(index.css .glass.glass-btn — 판 바탕을 덮지 않게).
+          // 넓은 메뉴는 글자 400·고른 칸 600, 고른 칸 바탕은 회색 판(index.css .side-pane, 121절)
+          isOn
+            ? cn(!isTablet && 'lg-on', 'text-foreground', isWide ? 'font-semibold' : 'font-bold')
+            : cn(!isTablet && 'hover:bg-fill', isWide ? 'font-normal' : 'font-medium', isSub ? 'text-muted-foreground hover:text-foreground rail:text-foreground' : 'text-foreground'),
         )}
       >
-        {/* 태블릿은 판이 모두 같은 유리라 고른 칸만 파란 아이콘, 나머지는 진한 회색 (12-11 B안) */}
-        {!(isSub && isWide) && <Icon className={cn('size-5 shrink-0', isTablet && !isOn ? 'text-foreground' : 'text-primary')} strokeWidth={1.8} />}
+        {/* 태블릿은 판이 모두 같은 유리라 고른 칸만 파란 아이콘, 나머지는 진한 회색 (12-11 B안). 넓은 메뉴는 보조 메뉴도 아이콘(121절 3안) */}
+        <Icon className={cn(iconShape(isWide), 'shrink-0', isTablet && !isOn ? 'text-foreground' : 'text-primary')} strokeWidth={iconStroke(isWide)} />
         <span className={itemLabel(isTablet)}>{g.label}</span>
-        {badge > 0 && <NavCount n={badge} />}
+        {badge > 0 && <NavCount n={badge} isPlain={isWide} />}
         {g.id === 'config' && newVersion && <UpdatePill version={newVersion} />}
       </button>
     )
   }
 
+  // 숨기기 버튼·⌃⌘S로 접으면 메뉴판을 빼고 본문이 그 폭만큼 넓어진다 (버튼은 App 맨 윗줄에 남는다)
+  if (isHidden) return null
   return (
-    // 시안 .side: 왼쪽·위·아래 12 띄운 유리 메뉴판(큰 판 모서리). 폭 176(넓은 PC 208), 좁은 창(1024 미만)은 아이콘+짧은 이름 72
-    // 창 맨 위 44px 줄(App — 신호등·알림 알약) 아래에서 시작한다. 태블릿은 아이콘만 72, 높이는 창 끝까지가 아니라 목록만큼(넘치면 창 높이까지 — 114절)
+    // 넓은 PC(1024 이상, 121절 3안): 창 왼쪽·위·아래에 붙은 판(폭 188, 1400 이상 220 — 본문 시작 자리는 예전 12 띄움 + 176·208과 같다).
+    //   창 맨 위부터 시작해 신호등·숨기기 버튼(맨 윗줄 52)이 판 안에 든다. 바탕·경계선은 index.css .side-pane
+    // 좁은 창(1024 미만): 왼쪽·아래 12 띄운 유리 메뉴판 72(아이콘+짧은 이름), 창 맨 위 44px 줄 아래에서 시작한다.
+    // 태블릿은 아이콘만 72, 높이는 창 끝까지가 아니라 목록만큼(넘치면 창 높이까지 — 114절)
     <nav
+      id={SIDEBAR_ID}
       aria-label={t('sidebar.label')}
       className={cn(
         // 태블릿은 큰 유리 판 없이 버튼마다 유리 동그라미 (12-11 대표 B안)
-        'sidebar mb-3 ml-3 flex min-h-0 shrink-0 flex-col gap-0.5 overflow-hidden px-2 pt-3 pb-2',
-        !isTablet && 'glass glass-lg rounded-card',
-        isWide ? 'w-[176px] min-[1400px]:w-[208px]' : 'w-[72px]',
+        'sidebar flex min-h-0 shrink-0 flex-col gap-0.5 overflow-hidden pb-2',
+        !isTablet && 'glass glass-lg',
+        isWide ? 'side-pane w-[188px] px-2.5 pt-[52px] min-[1400px]:w-[220px]' : 'rounded-card mb-3 ml-3 w-[72px] px-2 pt-3',
         // 태블릿: 높이는 목록만큼, 세로로는 화면 정가운데 (12-11 대표 지시 "위로 치우쳐 있다" — 예전엔 위에 붙였음).
         // 윗줄 밑 여백(index.css .app-body > :not(main) margin-top 44)을 빼야 위아래 빈 곳이 같다
         'mobile:max-h-[calc(100%-56px)] mobile:self-center mobile:!mt-0 mobile:mb-0',
@@ -174,7 +272,7 @@ export function Sidebar({ isTablet = false }: { isTablet?: boolean }) {
         className={cn(
           'flex min-h-0 flex-1 flex-col overflow-y-auto [scrollbar-width:none] mobile:flex-auto',
           // 태블릿 유리 동그라미는 그림자가 잘리지 않게 옆 여백을 메뉴판 끝까지
-          isTablet ? '-mx-2 gap-2 px-2 py-1 [@media(min-height:800px)_and_(max-height:919px)]:gap-1.5 [@media(max-height:799px)]:gap-1' : 'gap-0.5 px-1 pb-1 -mx-1',
+          isTablet ? '-mx-2 gap-2 px-2 py-1 [@media(min-height:800px)_and_(max-height:919px)]:gap-1.5 [@media(max-height:799px)]:gap-1' : cn('px-1 pb-1 -mx-1', isWide ? 'gap-0' : 'gap-0.5'),
           edges.top && edges.bottom
             ? '[mask-image:linear-gradient(transparent,#000_24px,#000_calc(100%-24px),transparent)]'
             : edges.top
@@ -182,13 +280,16 @@ export function Sidebar({ isTablet = false }: { isTablet?: boolean }) {
               : edges.bottom && '[mask-image:linear-gradient(#000_calc(100%-24px),transparent)]',
         )}
       >
+        {/* 넓은 메뉴는 주 메뉴 위에 묶음 제목 '업무' (121절 3안) */}
+        {isWide && <div className={cn(GROUP_TITLE, 'shrink-0 pt-1.5')}>{t('sidebar.mainGroup')}</div>}
         {mains.map((g) => item(g, false))}
         {/* 보조 메뉴는 '더보기'를 누르면 내용 높이만큼 펼쳐지며 나타나고(접을 때는 접히며 사라진다) — 결재 띠와 같은 움직임(29절 9번, 114절) */}
         {subs.length > 0 && (
           <BandMotion>
             {isOpen && (
-              <div className="flex flex-col gap-0.5">
-                <div role="separator" className="bg-line mx-3 my-1.5 h-px shrink-0" />
+              <div className={cn('flex flex-col', isWide ? 'gap-0' : 'gap-0.5')}>
+                {/* 넓은 메뉴는 구분선 대신 묶음 제목 '더 보기'가 나눈다 */}
+                {!isWide && <div role="separator" className="bg-line mx-3 my-1.5 h-px shrink-0" />}
                 {/* 시안 .mgrp '더 보기'. 직접 펼쳤을 때는 눌러서 다시 접는다. 태블릿은 글자 없이 꺾쇠만 */}
                 {canCollapse ? (
                   <button
@@ -197,15 +298,24 @@ export function Sidebar({ isTablet = false }: { isTablet?: boolean }) {
                     aria-expanded
                     aria-controls={SUB_MENU_ID}
                     aria-label={t('navGroup.more')}
-                    className="text-muted-foreground hover:text-foreground flex min-h-8 shrink-0 items-center gap-1 rounded-full px-3 text-left text-xs font-semibold rail:justify-center rail:px-0 rail:text-[11px]"
+                    className={cn(
+                      'flex shrink-0 items-center gap-1 text-left',
+                      isWide
+                        ? cn(GROUP_TITLE, 'pt-3.5')
+                        : 'text-muted-foreground hover:text-foreground min-h-8 rounded-full px-3 text-xs font-semibold rail:justify-center rail:px-0 rail:text-[11px]',
+                    )}
                   >
                     <span className={cn('min-w-0 truncate', isTablet && 'sr-only')}>{t('navGroup.more')}</span>
                     <ChevronUpIcon className="size-3.5 shrink-0" aria-hidden />
                   </button>
                 ) : (
-                  !isTablet && <div className="text-muted-foreground shrink-0 truncate px-3 pt-1 pb-1 text-xs font-semibold rail:px-0 rail:text-center rail:text-[11px]">{t('navGroup.more')}</div>
+                  !isTablet && (
+                    <div className={cn('shrink-0 truncate', isWide ? cn(GROUP_TITLE, 'pt-3.5') : 'text-muted-foreground px-3 pt-1 pb-1 text-xs font-semibold rail:px-0 rail:text-center rail:text-[11px]')}>
+                      {t('navGroup.more')}
+                    </div>
+                  )
                 )}
-                <div id={SUB_MENU_ID} className="flex shrink-0 flex-col gap-0.5">
+                <div id={SUB_MENU_ID} className={cn('flex shrink-0 flex-col', isWide ? 'gap-0' : 'gap-0.5')}>
                   {subs.map((g) => item(g, true))}
                 </div>
               </div>
@@ -221,11 +331,11 @@ export function Sidebar({ isTablet = false }: { isTablet?: boolean }) {
             aria-controls={SUB_MENU_ID}
             data-tour="nav-more"
             title={t('shell.more')}
-            className={cn(ITEM, itemShape(isTablet), 'text-foreground hover:bg-fill font-medium')}
+            className={cn(ITEM, itemShape(isTablet), 'text-foreground hover:bg-fill', isWide ? 'font-normal' : 'font-medium')}
           >
-            <CircleEllipsisIcon className={cn('size-5 shrink-0', isTablet ? 'text-foreground' : 'text-primary')} strokeWidth={1.8} />
+            <CircleEllipsisIcon className={cn(iconShape(isWide), 'shrink-0', isTablet ? 'text-foreground' : 'text-primary')} strokeWidth={iconStroke(isWide)} />
             <span className={itemLabel(isTablet)}>{t('shell.more')}</span>
-            {subBadge > 0 ? <NavCount n={subBadge} /> : hasUpdateInSubs && newVersion && <UpdatePill version={newVersion} />}
+            {subBadge > 0 ? <NavCount n={subBadge} isPlain={isWide} /> : hasUpdateInSubs && newVersion && <UpdatePill version={newVersion} />}
           </button>
         )}
       </div>
@@ -249,14 +359,18 @@ function SearchButton({ isWide, isTablet }: { isWide: boolean; isTablet: boolean
           ? // 태블릿: 폰 찾기 버튼과 같은 48 돋보기 유리 버튼 (108절 PhoneSearchButton, 114절 — 12-11 대표 지시 "리퀴드 글래스의 검색 아이콘 버튼 형태")
             'glass glass-btn text-foreground mx-auto mb-2 flex size-12 shrink-0 items-center justify-center rounded-full [@media(min-height:800px)_and_(max-height:919px)]:size-10 [@media(max-height:799px)]:size-9'
           : // 평면 그대로, 어두운 화면 글자만 진하게 — 유리 메뉴판 위 옅은 채움에서 #C2C5CF는 4.41(86절 C2, 12-10 대표 결정) → #D6D9E1 5.39
-            cn('bg-fill hover:bg-fill-hover text-muted-foreground mb-2 flex h-9 shrink-0 items-center rounded-full text-[13px] dark:text-[#D6D9E1]', isWide ? 'gap-2 px-3' : 'mx-auto w-10 justify-center'),
+            // 넓은 메뉴(121절 3안): 줄(32)에 맞춰 낮게 28·모서리 8·글자 14. 1400 미만은 '찾기·비서에게 묻기'가 잘리지 않게 ⌘K 표시를 빼고 안쪽 여백을 줄인다(⌘K는 이름표에 그대로)
+            cn(
+              'bg-fill hover:bg-fill-hover text-muted-foreground flex shrink-0 items-center dark:text-[#D6D9E1]',
+              isWide ? 'mb-1.5 h-7 gap-1.5 rounded-lg px-2 text-[14px] min-[1400px]:gap-2 min-[1400px]:px-3' : 'mx-auto mb-2 h-9 w-10 justify-center rounded-full text-[13px]',
+            ),
       )}
     >
       <SearchIcon className={cn('shrink-0', isTablet ? 'size-5' : 'size-4')} aria-hidden />
       {isWide && (
         <>
           <span className="min-w-0 flex-1 truncate text-left">{t('v2sec.topbar')}</span>
-          <span className="shrink-0 text-[11px]">{MOD_KEY}K</span>
+          <span className="shrink-0 text-[11px] max-[1399px]:hidden">{MOD_KEY}K</span>
         </>
       )}
     </button>

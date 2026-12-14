@@ -1620,6 +1620,40 @@ html[data-layout='phone']:not([data-skin='game']) .glass-panel[data-slot='dialog
 :root:not([data-skin='game']) .sidebar .glass.glass-btn[aria-current='page']:where(:root[data-solid] *)::before { background: linear-gradient(var(--nav-on-btn), var(--nav-on-btn)) var(--glass-solid); }
 /* PC 메뉴판 고른 칸: 같은 A안 옅은 파란 판 + 파란 글자(굵기는 Sidebar.tsx font-bold). 다른 .lg-on(분류 알약·선택 묶음)은 그대로 */
 :root:not([data-skin='game']) .sidebar .lg-on[aria-current='page'] { background: var(--nav-on); box-shadow: none; color: var(--nav-on-ink); }
+/* ===== PC 넓은 메뉴판 3안 (121절, 12-14 대표 결정 — 시안 갈래 feature/sidebar-apple-mockup mockup/rows.css·v1.css·v3.css 값) =====
+   Finder처럼 창 왼쪽·위·아래에 붙은 판(Sidebar.tsx .side-pane, 1024 이상 PC만). 약한 반투명 + 흐림 20 + 오른쪽 경계선 1px, 신호등은 판 안.
+   고른 칸은 PC에서만 119절 옅은 파란 판 대신 회색 판 + 기본 글자색(대표 답 "3안 그대로 회색"). 태블릿 막대·폰 탭바·1024 미만 아이콘 줄은 그대로.
+   숫자·묶음 제목 회색은 고른 줄 위에서도 대비 4.5 이상(시안 측정 4.6) */
+:root {
+  --sb-bg: rgba(242, 242, 247, .82);
+  --sb-solid: #F2F2F7;
+  --sb-edge: rgba(0, 0, 0, .1);
+  --sb-sel: rgba(0, 0, 0, .085);
+  --sb-count: #5E5E62;
+}
+[data-mode='dark'] {
+  --sb-bg: rgba(40, 40, 44, .82);
+  --sb-solid: #28282C;
+  --sb-edge: rgba(255, 255, 255, .1);
+  --sb-sel: rgba(255, 255, 255, .12);
+  --sb-count: #ADADB5;
+}
+/* 창 맨 위 44px 줄 밑으로 내리는 여백(.app-body > :not(main))을 받지 않고 창 맨 위부터 */
+:root:not([data-skin='game']) .app-body > nav.side-pane { margin: 0; border-right: 1px solid var(--sb-edge); }
+/* 굴절 유리 규칙(.glass ::before, 아래 '굴절' 묶음)보다 앞서게 #lgx 두 번 — 메뉴판 굴절 규칙(.sidebar.glass)과 같은 방식 */
+:root:not([data-skin='game']) nav.sidebar.side-pane.glass:not(#lgx):not(#lgx-side)::before {
+  border-radius: 0;
+  background: var(--sb-bg);
+  -webkit-backdrop-filter: blur(20px);
+  backdrop-filter: blur(20px);
+}
+:root:not([data-skin='game']) nav.sidebar.side-pane.glass:not(#lgx):not(#lgx-side)::after { box-shadow: none; }
+/* 투명도 줄이기(114절 data-solid): 같은 색의 불투명 단색 */
+:root:not([data-skin='game']) nav.sidebar.side-pane.glass:not(#lgx):not(#lgx-side):where(:root[data-solid] *)::before { background: var(--sb-solid); -webkit-backdrop-filter: none; backdrop-filter: none; }
+:root:not([data-skin='game']) .sidebar.side-pane :is([data-tour^='nav-'], #sidebar-more-menu > button):not([aria-current='page']):hover { background: color-mix(in srgb, var(--sb-sel) 55%, transparent); }
+:root:not([data-skin='game']) .sidebar.side-pane .lg-on[aria-current='page'] { background: var(--sb-sel); box-shadow: none; color: var(--text); }
+/* 숨기기 버튼(App 맨 윗줄): 아이콘은 묶음 제목과 같은 회색 */
+.side-toggle { color: var(--sb-count); }
 /* 직원 패널 머리 판(3안, 91절): 제목 알약과 같은 바탕(입력칸 진하기, 위 규칙)의 큰 판 — 판 모양('판' rxm 1.2·n 3)은 .glass.glass-btn으로 받는다.
    게임 테마의 .lgs-plate 높이 54를 받지 않게 이름을 따로 둔다. 글자는 입력칸처럼 굴절 유리 글자 규칙(⑧)을 그대로 받는다 */
 /* 판 안 상태 줄(결재·보류·진행·고장): 줄마다 위 선, 띠 바탕 없이 판 위에 글자만 (시안 .band-in.rw) */

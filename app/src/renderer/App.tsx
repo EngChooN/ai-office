@@ -13,7 +13,7 @@ import { ExampleFillDialog } from '@/features/examples/ExampleFillDialog'
 import { QuickStartDialog } from '@/features/QuickChat'
 import { NavTabs } from '@/features/NavTabs'
 import { NAV_GROUP_DEFS, groupOfView, showsTabRow } from '@/features/navGroups'
-import { Sidebar } from '@/features/Sidebar'
+import { Sidebar, SidebarToggle } from '@/features/Sidebar'
 import { StaffPanel } from '@/features/StaffPanel'
 import { LevelUp } from '@/features/LevelUp'
 import { DemoStage } from '@/features/DemoStageHost'
@@ -155,6 +155,8 @@ function DesktopShell({ children, isTablet = false }: { children?: React.ReactNo
       <div className="app-top relative h-11 shrink-0 [-webkit-app-region:drag]">
         {/* 다른 PC 창이면 아일랜드 왼쪽 끝에 그 PC 연결 칸이 붙는다 (52절 A안) */}
         <PcIsland />
+        {/* 사이드바 숨기기(121절 3안): 신호등 옆 — 넓은 PC 메뉴판에만 (1024 미만 아이콘 줄·태블릿은 그대로) */}
+        {!isTablet && <SidebarToggle />}
         {/* 창 맨 위 줄 오른쪽 '? 도움말'은 떠 있는 조작층 — 머리 버튼과 같은 유리(86절 B4) */}
         <FloatLayer className="contents">
           <HelpButton variant="pill" className="win:right-[150px] absolute top-1/2 right-3 -translate-y-1/2" />
@@ -162,8 +164,9 @@ function DesktopShell({ children, isTablet = false }: { children?: React.ReactNo
       </div>
       {/* app-body: 다른 PC 창이 끊기면 이 칸 전체(메뉴판·본문·직원)가 회색·반투명 (index.css [data-ws-offline]) */}
       <div className="app-body relative flex min-h-0 flex-1 overflow-hidden">
-        {/* 메뉴판 칸 머리 흐림 — 본문 머리 흐림과 이어지게 (114절, index.css .side-head-blur). 폭 = 왼쪽 여백 12 + 메뉴판 */}
-        <div aria-hidden className={cn('side-head-blur', isTablet ? 'w-[84px]' : 'w-[188px] min-[1400px]:w-[220px] max-[1023px]:w-[84px]')} />
+        {/* 메뉴판 칸 머리 흐림 — 본문 머리 흐림과 이어지게 (114절, index.css .side-head-blur). 폭 = 왼쪽 여백 12 + 메뉴판.
+            넓은 PC(1024 이상)는 메뉴판이 창 맨 위부터 붙은 판이라 필요 없다 (121절 3안) */}
+        <div aria-hidden className={cn('side-head-blur', isTablet ? 'w-[84px]' : 'w-[84px] min-[1024px]:!hidden')} />
         <Sidebar isTablet={isTablet} />
         <main className="flex min-h-0 min-w-0 flex-1 flex-col">
           {/* 데모데이 진행 중 띠 (시안 shell demoday-live: 본문 맨 위, 가리지 않고 자리를 차지). 업무 모드에선 숨김 */}
