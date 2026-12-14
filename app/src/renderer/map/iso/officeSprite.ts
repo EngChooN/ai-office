@@ -170,8 +170,13 @@ export function officePixels(itemId: string, sheet: Cv, entry: OfficeEntry, r: R
   // 앞 꼭짓점은 칸 가운데에서 (w−d)·HW/2 옆 — 반전 전 원본 그림 좌표로 바꿔 잰다
   const vx = entry.anchor[0] + ((flip ? -1 : 1) * (w - d) * HW) / 2
   const o: [number, number] = [ax - ((w - d) * HW) / 2, floorApexY(sheet, vx) - (w + d) * HH]
-  return { cv, o, box: base.box, w, d, isPlaceholder: false }
+  return { cv, o, box: FILLS_FRONT.has(baseIdOf(itemId)) ? fillFront(base.box, w, d) : base.box, w, d, isPlaceholder: false }
 }
+
+/** 새 그림이 차지 칸 앞 모서리까지 꽉 차는 책장류 — 코드 그림의 얇은 상자(칸 뒤쪽 반 칸)만 쓰면 그림이 앞 칸 직원 쪽으로 더 나와 있어도
+ *  앞뒤 순서가 정해지지 않아(placeMovers가 맨 뒤로 보냄) 앞 칸에 선 직원이 책장 뒤로 가려졌다 (12-14) */
+const FILLS_FRONT = new Set(['bookshelf', 'lv-tall-bookshelf', 'lv-tool-shelf'])
+const fillFront = (box: ItemPixels['box'], w: number, d: number): ItemPixels['box'] => ({ ...box, w: Math.max(box.w, w - box.x - 0.04), d: Math.max(box.d, d - box.y - 0.04) })
 
 /**
  * 벽 소품 한 장: 그림 영역 가운데를 차지 칸이 닿은 벽 구간 가운데, 벽 밑변에서 WALL_LIFT 위에 맞춘다.
