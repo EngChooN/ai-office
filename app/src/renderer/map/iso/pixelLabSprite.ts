@@ -6,6 +6,7 @@ import { choiceOf, CLOTH_COLOR_OF, plLookFromChoice, SLOT_ORDER, type ClothSlot,
 import { Cv, type PersonDir } from './isoArt.ts'
 import type { FigurePose } from './personArt.ts'
 import manifest from './pixellab/manifest.json' with { type: 'json' }
+import upperRows from './pixellab/upper/upper.json' with { type: 'json' }
 
 export const PL_SIZE = 72
 /** 발끝 줄(57)의 아랫변 — 몸 위치(origin y) */
@@ -81,8 +82,6 @@ export const layerIdsOf = (look: PlLook) => ['base', ...SLOT_ORDER.flatMap((s) =
 /** 텍스처 캐시 키 — 보이는 값만 넣어 같은 모습인 직원끼리 공유한다 */
 export function plKey(f: PlFrame, dir: PlDir, avatar: number) {
   const l = plLookOf(avatar)
-  // 몸동작 그림은 직원마다 따로 그렸다 → 직원별로
-  if (isPlMotion(f.anim)) return `pl-${f.anim}${f.frame}-${dir}-a${avatar}`
   return `pl-${f.anim}${f.frame}-${dir}-${l.gender}.${layerIdsOf(l).join('.')}.${l.colors.hair}.${l.colors.skin}.${CLOTH_SLOTS.map((s) => l.colors[s] ?? '-').join('.')}`
 }
 
@@ -224,10 +223,11 @@ export function composeFrame(metas: readonly LayerMeta[], sheets: readonly (Cv |
   return out
 }
 
-// ── 몸동작: 직원마다 PixelLab으로 따로 만든 동작 그림 (app/scripts/pixellab-staff-motions.py → pixellab/motions/{avatar}.png) ──
-/** 동작 그림 한 방향의 장 수 */
+// ── 몸동작: 윗옷마다 "몸+윗옷" 합본 그림 (구조-확정.md · app/scripts/pixellab-upper-pack.py → pixellab/upper/) ──
+// 합본은 팔·소매를 한 장에 그려 장마다 어긋나지 않는다. 목선 위(머리)·다리 고정 줄 아래(다리)는 바탕 자세 그대로 덮는다
+/** 동작 한 방향의 장 수 — 0번은 바탕 자세(그리지 않음), 1~4번이 합본 */
 export const MOTION_FRAMES = 5
-/** 동작 그림의 바탕 자세 — 손 들기·머리 긁기는 앉은 채(가만히 앉은 장), 나머지는 선 채(대기 첫 장). 그림 첫 장이 이 장과 같다. 그림이 없는 직원은 이 자세로 */
+/** 동작의 바탕 자세 — 손 들기·머리 긁기는 앉은 채(가만히 앉은 장), 나머지는 선 채(대기 첫 장). 합본이 없는 직원은 이 자세로 */
 export const MOTION_BASE: Record<PlMotion, PlFrame> = {
   raise: { anim: 'sit', frame: SIT_STILL },
   scratch: { anim: 'sit', frame: SIT_STILL },
@@ -239,17 +239,63 @@ export const MOTION_BASE: Record<PlMotion, PlFrame> = {
 export const isSittingMotion = (m: PlMotion) => MOTION_BASE[m].anim === 'sit'
 /** 그림은 앞(↘ SE)·뒤(↖ NW) 두 방향 — ↙·↗는 같은 앞·뒤 그림을 좌우 반전 (기존 옷 레이어 규칙과 같다. 앞을 뒤집어 뒤로 쓰지 않는다) */
 export const motionSourceDir = (dir: PlDir): { dir: PlDir; flip: boolean } => (dir[0] === 'S' ? { dir: 'SE', flip: dir !== 'SE' } : { dir: 'NW', flip: dir !== 'NW' })
-/** 직원 동작 그림 파일 — 행 = 동작(PL_MOTIONS 순서) × (앞 SE, 뒤 NW), 열 = 5장. 모습을 바꾸면 avatar가 바뀌어 그림이 없어진다 */
-export const motionFileOf = (avatar: number) => `motions/${avatar}.png`
 
-/** 몸동작 한 칸: 그 직원의 동작 그림에서 자른다 */
-export function motionCell(sheet: Cv, m: PlMotion, frame: number, dir: PlDir): Cv {
-  const src = motionSourceDir(dir)
-  return cutFrame(sheet, PL_MOTIONS.indexOf(m) * 2 + (src.dir === 'SE' ? 0 : 1), Math.max(0, Math.min(frame, MOTION_FRAMES - 1)), src.flip)
+/** 합본 시트 — 옷·외곽선 점(.png)과 피부 점(.skin.png)을 나눠 두어 옷 색·피부색을 따로 입힌다. 행 = 동작(PL_MOTIONS 순서) × (앞 SE, 뒤 NW), 열 = 1~4번 장 */
+export const upperFileOf = (gender: Gender, top: string) => `upper/${gender}-${top}.png`
+export const upperSkinFileOf = (gender: Gender, top: string) => `upper/${gender}-${top}.skin.png`
+/** 합본이 있는 윗옷과 동작-방향 (예: male-top-9 → raise-SE·raise-NW) */
+const UPPER_ROWS = upperRows as Record<string, string[]>
+export const hasUpper = (gender: Gender, top: string | null | undefined, motionDir: string) => !!top && !!UPPER_ROWS[`${gender}-${top}`]?.includes(motionDir)
+
+/** 이음 줄(시트 칸 좌표) — neck 위는 바탕 자세(단 바탕이 빈 자리의 손·팔은 합본), leg부터 아래는 바탕 자세. 기준 그림 실측(시험-손들기-규격.md 3절) */
+export const UPPER_SEAM: Partial<Record<Gender, Record<'SE' | 'NW', { neck: number; leg: number }>>> = {
+  male: { SE: { neck: 30, leg: 49 }, NW: { neck: 29, leg: 47 } },
+}
+/** 손이 머리카락 위로 와야 하는 동작-방향 — 합본을 머리 다음에 그린다 */
+const UPPER_OVER_HAIR = new Set(['raise-NW'])
+
+/** 합본 한 칸: 잘라서 옷 점엔 윗옷 색, 피부 점엔 피부색 (색 기준은 평소 윗옷·몸 그림과 같게 — 바탕 자세와 색이 어긋나지 않게) */
+export function upperCell(cloth: Cv, skin: Cv, row: number, frame: number, flip: boolean, look: PlLook, topSheet: Cv | null, baseSheet: Cv): Cv {
+  let c = cutFrame(cloth, row, frame - 1, flip)
+  const hex = look.colors.top
+  if (hex && topSheet) c = recolor(c, 'cloth', refLum(topSheet, 'cloth'), hex, mainColor(topSheet, 'cloth'))
+  c.blit(recolor(cutFrame(skin, row, frame - 1, flip), 'skin', refLum(baseSheet, 'skin'), look.colors.skin), 0, 0)
+  return c
+}
+
+/**
+ * 바탕 자세 칸들(composeLayers)에 합본을 끼워 한 칸으로. 몸·윗옷 층은 목선~다리 고정 줄 사이를 빼고 그리고,
+ * 그 사이는 합본으로 채운다. 목선 위 합본은 바탕 자세가 빈 자리(든 팔·손)만 쓴다
+ */
+export function stitchUpper(cells: readonly (Cv | null)[], ids: readonly string[], look: PlLook, upper: Cv, seam: { neck: number; leg: number }, overHair: boolean): Cv {
+  const still = new Cv(PL_SIZE, PL_SIZE)
+  for (const cell of cells) if (cell) still.blit(cell, 0, 0)
+  const topAt = ids.indexOf(look.parts.top ?? '')
+  const hairAt = ids.indexOf(look.parts.hair ?? '')
+  const upperAt = overHair && hairAt >= 0 ? hairAt + 1 : topAt + 1
+  const out = new Cv(PL_SIZE, PL_SIZE)
+  const drawUpper = () => {
+    for (let y = 0; y < seam.leg; y++)
+      for (let x = 0; x < PL_SIZE; x++) {
+        const i = y * PL_SIZE + x
+        if (upper.has(i) && (y >= seam.neck || !still.has(i))) out.set(x, y, upper.read(i))
+      }
+  }
+  cells.forEach((cell, n) => {
+    if (n === upperAt) drawUpper()
+    if (!cell) return
+    const cut = n === 0 || n === topAt
+    for (let y = 0; y < PL_SIZE; y++) {
+      if (cut && y >= seam.neck && y < seam.leg) continue
+      for (let x = 0; x < PL_SIZE; x++) if (cell.has(y * PL_SIZE + x)) out.set(x, y, cell.read(y * PL_SIZE + x))
+    }
+  })
+  if (upperAt >= cells.length) drawUpper()
+  return out
 }
 
 // ── 브라우저 전용: png → Cv ──
-const urls = () => import.meta.glob<string>(['./pixellab/*.png', './pixellab/motions/*.png'], { eager: true, query: '?url', import: 'default' })
+const urls = () => import.meta.glob<string>(['./pixellab/*.png', './pixellab/upper/*.png'], { eager: true, query: '?url', import: 'default' })
 let ready: Map<string, Cv | null> | null = null
 let preloading: Promise<void> | null = null
 
@@ -266,18 +312,29 @@ export const isPixelLabReady = () => ready !== null
 /** 직원 한 칸(72×72)을 합성. 아직 안 읽었으면 null(= 옛 그림으로) */
 export function plCell(avatar: number, f: PlFrame, dir: PlDir): Cv | null {
   if (!ready) return null
-  return plCellFrom(plLookOf(avatar), f, dir, (file) => ready!.get(file) ?? null, avatar)
+  return plCellFrom(plLookOf(avatar), f, dir, (file) => ready!.get(file) ?? null)
 }
 
-/** 생김새 → 한 칸 (sheetOf: 묶음 png 파일 이름 → Cv — 앱은 미리 읽은 것, 시험은 파일에서 · avatar: 몸동작 그림을 찾을 직원) */
-export function plCellFrom(look: PlLook, f: PlFrame, dir: PlDir, sheetOf: (file: string) => Cv | null, avatar?: number): Cv | null {
+/** 생김새 → 한 칸 (sheetOf: 묶음 png 파일 이름 → Cv — 앱은 미리 읽은 것, 시험은 파일에서) */
+export function plCellFrom(look: PlLook, f: PlFrame, dir: PlDir, sheetOf: (file: string) => Cv | null): Cv | null {
   const g = GENDERS[look.gender]
   const ids = layerIdsOf(look)
   const metas = ids.map((id) => g.layers[id])
   const sheets = metas.map((m) => sheetOf(m.file))
   if (!isPlMotion(f.anim)) return composeFrame(metas, sheets, ids, look, f, dir)
-  const motions = avatar === undefined ? null : sheetOf(motionFileOf(avatar))
-  return motions ? motionCell(motions, f.anim, f.frame, dir) : composeFrame(metas, sheets, ids, look, MOTION_BASE[f.anim], dir)
+  // 합본이 없거나(그 윗옷·성별·동작 그림 아직 없음) 0번 장이면 통째로 바탕 자세 — 반쪽 동작은 그리지 않는다
+  const src = motionSourceDir(dir)
+  const motionDir = `${f.anim}-${src.dir}`
+  const top = look.parts.top
+  const seam = UPPER_SEAM[look.gender]?.[src.dir as 'SE' | 'NW']
+  const cloth = top && seam && f.frame > 0 && hasUpper(look.gender, top, motionDir) ? sheetOf(upperFileOf(look.gender, top)) : null
+  const skin = cloth && top ? sheetOf(upperSkinFileOf(look.gender, top)) : null
+  if (!cloth || !skin || !seam || !sheets[0]) return composeFrame(metas, sheets, ids, look, MOTION_BASE[f.anim], dir)
+  const cells = composeLayers(metas, sheets, ids, look, MOTION_BASE[f.anim], dir)
+  if (!cells) return null
+  const row = PL_MOTIONS.indexOf(f.anim) * 2 + (src.dir === 'SE' ? 0 : 1)
+  const upper = upperCell(cloth, skin, row, Math.min(f.frame, MOTION_FRAMES - 1), src.flip, look, sheets[ids.indexOf(top!)], sheets[0])
+  return stitchUpper(cells, ids, look, upper, seam, UPPER_OVER_HAIR.has(motionDir))
 }
 
 async function imageToCv(url: string): Promise<Cv> {

@@ -3,9 +3,10 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import { test } from 'node:test'
 import { Cv } from '../src/renderer/map/iso/isoArt.ts'
-import { composeFrame, cutFrame, isSittingMotion, layerIdsOf, mainColor, MOTION_BASE, MOTION_FRAMES, motionFileOf, motionSourceDir, PL_MOTIONS, PL_SIZE, plCellFrom, plFrameOf, plKey, plLookFromChoice, recolor, refLum, SIT_LOOP, sourceDir, type PlDir, type PlFrame } from '../src/renderer/map/iso/pixelLabSprite.ts'
+import { composeFrame, cutFrame, hasUpper, isSittingMotion, layerIdsOf, mainColor, MOTION_BASE, MOTION_FRAMES, motionSourceDir, PL_MOTIONS, PL_SIZE, plCellFrom, plFrameOf, plKey, plLookFromChoice, recolor, refLum, SIT_LOOP, sourceDir, UPPER_SEAM, upperCell, upperFileOf, upperSkinFileOf, type PlDir, type PlFrame, type PlLook } from '../src/renderer/map/iso/pixelLabSprite.ts'
 import { deskMotionOf, isGreetClose, MOTION_PLAY, motionFrameAt, motionLength, SPOT_MOTION } from '../src/renderer/map/iso/officeMotion.ts'
 import manifest from '../src/renderer/map/iso/pixellab/manifest.json' with { type: 'json' }
+import ARMS from '../src/renderer/map/iso/pixellab/upper/arms.json' with { type: 'json' }
 import { encodeLook as encodeLookForTest } from '../src/shared/look.ts'
 import { choiceOf, fitChoice, migrateAvatars, PL_SLOTS, plSignature, randomChoice } from '../src/shared/pixelLabLook.ts'
 import { AVATAR_LIMIT, canonicalAvatar, CHOICE_BASE, CLOTH_COLORS, decodeChoice, decodeLook, encodeChoice, HAIR_COLORS, HAIR_STYLES, isChoiceAvatar, LEGACY_AVATARS, SKINS, type Look } from '../src/shared/look.ts'
@@ -226,41 +227,138 @@ const motionSheetOf = (file: string) => {
   return motionSheets.get(file)!
 }
 const sameCell = (a: Cv, b: Cv) => a.px.every((v, i) => v === b.px[i])
-const bottomRow = (c: Cv) => {
-  for (let y = PL_SIZE - 1; y >= 0; y--) for (let x = 0; x < PL_SIZE; x++) if (c.has(y * PL_SIZE + x)) return y
-  return -1
+const sameRows = (a: Cv, b: Cv, from: number, to: number) => a.px.slice(from * PL_SIZE * 4, to * PL_SIZE * 4).every((v, i) => v === b.px[from * PL_SIZE * 4 + i])
+const cellOf = (look: PlLook, f: PlFrame, dir: PlDir) => plCellFrom(look, f, dir, motionSheetOf)!
+const MALE = plLookFromChoice({ ...choiceOf(0), gender: 1 })
+/** 시험 조합: 남자 몸 + 윗옷 + 머리 (topHex = 윗옷 색, null이면 그림 원래 색) */
+const lookWith = (top: string, hair = 'hair-1', topHex: string | null = null): PlLook => ({ ...MALE, parts: { ...MALE.parts, top, hair }, colors: { ...MALE.colors, top: topHex } })
+const RED_HEX = CLOTH_COLORS[5]
+/** 합본 시험 조합 3개 — 후드티(긴 소매)·하와이안(짧은 소매)·하와이안 빨강+다른 머리 (구조-확정.md 5절) */
+const COMBOS = [lookWith('top-9'), lookWith('top-13'), lookWith('top-13', 'hair-3', RED_HEX)]
+const ALL_DIRS = ['SE', 'SW', 'NW', 'NE'] as const
+const seamOf = (dir: PlDir) => UPPER_SEAM.male![motionSourceDir(dir).dir as 'SE' | 'NW']
+const stillOf = (look: PlLook, dir: PlDir) => cellOf(look, MOTION_BASE.raise, dir)
+/** 머리·모자를 뺀 바탕 자세 — 머리카락은 원래 어깨를 덮기도 해서(hair-3) 어깨·가림 검사는 몸만 본다 */
+const bareStillOf = (look: PlLook, dir: PlDir) => stillOf({ ...look, parts: { ...look.parts, hair: null, head: null } }, dir)
+/** 합본 한 칸 (색 입힌 것, 끼우기 전) */
+const rawUpper = (look: PlLook, frame: number, dir: PlDir) => {
+  const src = motionSourceDir(dir)
+  const file = upperFileOf(look.gender, look.parts.top!)
+  const layer = (id: string) => motionSheetOf((manifest.genders as Record<string, { layers: Record<string, { file: string }> }>)[look.gender].layers[id].file)
+  return upperCell(motionSheetOf(file)!, motionSheetOf(upperSkinFileOf(look.gender, look.parts.top!))!, src.dir === 'SE' ? 0 : 1, frame, src.flip, look, layer(look.parts.top!), layer('base')!)
 }
-/** 동작 그림이 있는 직원 avatar 전부 (pixellab/motions/{avatar}.png) */
-const MOTION_AVATARS = fs.readdirSync(new URL('../src/renderer/map/iso/pixellab/motions/', import.meta.url)).map((f) => Number(f.replace('.png', '')))
-const cellOf = (av: number, f: PlFrame, dir: PlDir) => plCellFrom(plLookFromChoice(choiceOf(av)), f, dir, motionSheetOf, av)!
+/** 손 = 바탕 자세에 없던 점(다리 고정 줄 위) 중 가장 높은 줄, 그 줄 점들의 x 평균 — pixellab-upper-pack.py hand_of와 같은 정의 */
+const handOf = (cell: Cv, still: Cv, leg: number) => {
+  for (let y = 0; y < leg; y++) {
+    const xs: number[] = []
+    for (let x = 0; x < PL_SIZE; x++) if (cell.has(y * PL_SIZE + x) && !still.has(y * PL_SIZE + x)) xs.push(x)
+    if (xs.length) return [Math.round(xs.reduce((a, b) => a + b) / xs.length), y]
+  }
+  return null
+}
+const xRange = (c: Cv, y: number) => {
+  const xs = [...Array(PL_SIZE).keys()].filter((x) => c.has(y * PL_SIZE + x))
+  return xs.length ? [xs[0], xs.at(-1)!] : null
+}
 
-test('몸동작 그림: 직원마다 6동작 × 앞·뒤 × 5장, 첫 장은 그 직원의 바탕 자세(앉기 6 · 대기 0)와 같다', () => {
-  assert.ok(MOTION_AVATARS.length >= 2)
-  for (const av of MOTION_AVATARS) {
-    const sheet = motionSheetOf(motionFileOf(av))!
-    assert.deepEqual([sheet.w, sheet.h], [PL_SIZE * MOTION_FRAMES, PL_SIZE * PL_MOTIONS.length * 2], `${av}`)
-    for (const m of PL_MOTIONS)
-      for (const dir of ['SE', 'NW'] as const) {
-        const still = cellOf(av, MOTION_BASE[m], dir)
-        assert.ok(sameCell(cellOf(av, { anim: m, frame: 0 }, dir), still), `${av} ${m} ${dir} 0번 장`)
-        assert.ok(!sameCell(cellOf(av, { anim: m, frame: 2 }, dir), still), `${av} ${m} ${dir} 2번 장은 움직인다`)
-      }
+test('합본 시트: 윗옷마다 옷·피부 두 장, 행 = 동작 × 앞·뒤, 열 = 1~4번 장 · 시험 조합은 손 들기 앞·뒤가 있다', () => {
+  for (const look of COMBOS) {
+    assert.ok(hasUpper('male', look.parts.top, 'raise-SE') && hasUpper('male', look.parts.top, 'raise-NW'), look.parts.top!)
+    for (const file of [upperFileOf('male', look.parts.top!), upperSkinFileOf('male', look.parts.top!)]) {
+      const sheet = motionSheetOf(file)!
+      assert.deepEqual([sheet.w, sheet.h], [PL_SIZE * (MOTION_FRAMES - 1), PL_SIZE * PL_MOTIONS.length * 2], file)
+    }
   }
 })
 
-test('몸동작 발끝 줄 = 바탕 자세 발끝 줄 (기존 직원과 같은 기준점)', () => {
-  for (const av of MOTION_AVATARS)
-    for (const m of PL_MOTIONS)
-      for (const dir of ['SE', 'NW'] as const) {
-        const still = bottomRow(cellOf(av, MOTION_BASE[m], dir))
-        for (let f = 1; f < MOTION_FRAMES; f++) assert.equal(bottomRow(cellOf(av, { anim: m, frame: f }, dir)), still, `${av} ${m} ${dir} ${f}`)
+test('검사 1 · 0번 장 = 바탕 자세(가만히 앉은 장), 점 단위로 같다 · 1~4번은 움직인다', () => {
+  for (const look of COMBOS)
+    for (const dir of ALL_DIRS) {
+      assert.ok(sameCell(cellOf(look, { anim: 'raise', frame: 0 }, dir), stillOf(look, dir)), `${look.parts.top} ${dir}`)
+      assert.ok(!sameCell(cellOf(look, { anim: 'raise', frame: 2 }, dir), stillOf(look, dir)), `${look.parts.top} ${dir} 2번 장`)
+    }
+})
+
+test('검사 2 · 다리 고정 줄(↘ 49 · ↖ 47)부터 아래는 1~4번 장도 바탕 자세와 같다', () => {
+  for (const look of COMBOS)
+    for (const dir of ALL_DIRS)
+      for (let f = 1; f < MOTION_FRAMES; f++) assert.ok(sameRows(cellOf(look, { anim: 'raise', frame: f }, dir), stillOf(look, dir), seamOf(dir).leg, PL_SIZE), `${look.parts.top} ${dir} ${f}`)
+})
+
+test('검사 3 · 목선 ±1줄에서 합본 어깨 가로 범위와 바탕 자세 차이 ≤ 2점', () => {
+  for (const look of COMBOS)
+    for (const dir of ['SE', 'NW'] as const)
+      for (let f = 1; f < MOTION_FRAMES; f++) {
+        const up = rawUpper(look, f, dir)
+        const still = bareStillOf(look, dir)
+        for (const y of [seamOf(dir).neck - 1, seamOf(dir).neck, seamOf(dir).neck + 1]) {
+          const [a, b] = [xRange(up, y), xRange(still, y)]
+          assert.ok(a && b && Math.abs(a[0] - b[0]) <= 2 && Math.abs(a[1] - b[1]) <= 2, `${look.parts.top} ${dir} ${f} 줄 ${y}: 합본 ${a} 바탕 ${b}`)
+        }
       }
 })
 
-test('몸동작 그림이 없는 직원(새 직원·모습 바꾼 직원)은 바탕 자세 그대로', () => {
-  const av = 3
-  assert.ok(!MOTION_AVATARS.includes(av))
-  for (const m of PL_MOTIONS) assert.ok(sameCell(cellOf(av, { anim: m, frame: 2 }, 'SE'), cellOf(av, MOTION_BASE[m], 'SE')), m)
+test('검사 4 · 합본 점(목선~다리 고정 줄) 95% 이상이 합성 결과에 그대로 보인다 — 다른 층에 가려지지 않음 (바탕 자세에서도 머리카락이 덮는 점은 뺌)', () => {
+  for (const look of COMBOS)
+    for (const dir of ['SE', 'NW'] as const)
+      for (let f = 1; f < MOTION_FRAMES; f++) {
+        const up = rawUpper(look, f, dir)
+        const out = cellOf(look, { anim: 'raise', frame: f }, dir)
+        const [still, bare] = [stillOf(look, dir), bareStillOf(look, dir)]
+        const hairAt = (i: number) => still.has(i) && still.read(i).some((v, c) => v !== bare.read(i)[c])
+        let all = 0
+        let seen = 0
+        for (let i = seamOf(dir).neck * PL_SIZE; i < seamOf(dir).leg * PL_SIZE; i++)
+          if (up.has(i) && !hairAt(i)) {
+            all++
+            if (up.read(i).every((v, c) => v === out.read(i)[c])) seen++
+          }
+        assert.ok(all > 0 && seen / all >= 0.95, `${look.parts.top} ${dir} ${f}: ${seen}/${all}`)
+      }
+})
+
+test('검사 5 · 합본이 없는 조합(남자 다른 윗옷, 여자 전원)은 손 들기 장도 바탕 자세 그대로', () => {
+  const female = plLookFromChoice({ ...choiceOf(0), gender: 0 })
+  const looks = [lookWith('top-7'), lookWith('top-11'), female]
+  for (const look of looks) {
+    assert.ok(!hasUpper(look.gender, look.parts.top, 'raise-SE'), `${look.gender} ${look.parts.top}`)
+    for (const dir of ALL_DIRS) for (let f = 0; f < MOTION_FRAMES; f++) assert.ok(sameCell(cellOf(look, { anim: 'raise', frame: f }, dir), stillOf(look, dir)), `${look.gender} ${look.parts.top} ${dir} ${f}`)
+  }
+})
+
+test('검사 6 · 하와이안을 빨강으로: 옷 점은 빨강, 손·팔뚝(피부 점)은 피부색 그대로', () => {
+  const plain = lookWith('top-13')
+  const red = lookWith('top-13', 'hair-1', RED_HEX)
+  const skin = motionSheetOf(upperSkinFileOf('male', 'top-13'))!
+  for (const dir of ['SE', 'NW'] as const)
+    for (let f = 1; f < MOTION_FRAMES; f++) {
+      const [a, b] = [rawUpper(plain, f, dir), rawUpper(red, f, dir)]
+      const skinAt = cutFrame(skin, dir === 'SE' ? 0 : 1, f - 1, false)
+      let skinPx = 0
+      let reddened = 0
+      for (let i = 0; i < PL_SIZE * PL_SIZE; i++) {
+        if (skinAt.has(i)) {
+          skinPx++
+          assert.deepEqual(b.read(i), a.read(i), `${dir} ${f} 피부 점 ${i}`)
+        } else if (b.has(i) && b.read(i).some((v, c) => v !== a.read(i)[c])) {
+          const [r, g, bl] = b.read(i)
+          assert.ok(r > g && r > bl, `${dir} ${f} 옷 점 ${i}는 빨강 계열 ${b.read(i)}`)
+          reddened++
+        }
+      }
+      assert.ok(skinPx > 0 && reddened > 20, `${dir} ${f}: 피부 ${skinPx} · 빨강으로 바뀐 옷 ${reddened}`)
+    }
+})
+
+test('검사 7 · 두 윗옷의 손 좌표가 arms.json(안내 그림)과 장마다 2점 안', () => {
+  const arms = ARMS as Record<string, number[][]>
+  for (const look of COMBOS.slice(0, 2))
+    for (const dir of ['SE', 'NW'] as const)
+      for (let f = 1; f < MOTION_FRAMES; f++) {
+        const hand = handOf(cellOf(look, { anim: 'raise', frame: f }, dir), stillOf(look, dir), seamOf(dir).leg)
+        const want = arms[`raise-${dir}`][f - 1]
+        assert.ok(hand && Math.abs(hand[0] - want[0]) <= 2 && Math.abs(hand[1] - want[1]) <= 2, `${look.parts.top} ${dir} ${f}: 손 ${hand} 기준 ${want}`)
+      }
 })
 
 test('몸동작 방향: 앞(↘·↙)은 앞 그림, 뒤(↖·↗)는 뒤 그림 — 앞을 뒤집어 뒤로 쓰지 않는다', () => {
@@ -269,12 +367,10 @@ test('몸동작 방향: 앞(↘·↙)은 앞 그림, 뒤(↖·↗)는 뒤 그림
   assert.deepEqual(motionSourceDir('NW'), { dir: 'NW', flip: false })
   assert.deepEqual(motionSourceDir('NE'), { dir: 'NW', flip: true })
   assert.ok(isSittingMotion('raise') && isSittingMotion('scratch') && !isSittingMotion('cheer'))
-  const av = MOTION_AVATARS[0]
-  const se = cellOf(av, { anim: 'wave', frame: 2 }, 'SE')
-  assert.ok(sameCell(cellOf(av, { anim: 'wave', frame: 2 }, 'SW'), cutFrame(se, 0, 0, true)))
-  assert.ok(!sameCell(cellOf(av, { anim: 'wave', frame: 2 }, 'NE'), cutFrame(se, 0, 0, true)))
-  // 몸동작 텍스처 키는 직원별 (같은 생김새라도 그림이 따로)
-  assert.notEqual(plKey({ anim: 'wave', frame: 2 }, 'SE', av), plKey({ anim: 'wave', frame: 2 }, 'SE', av + 1))
+  const look = COMBOS[0]
+  const se = cellOf(look, { anim: 'raise', frame: 2 }, 'SE')
+  assert.ok(sameCell(cellOf(look, { anim: 'raise', frame: 2 }, 'SW'), cutFrame(se, 0, 0, true)))
+  assert.ok(!sameCell(cellOf(look, { anim: 'raise', frame: 2 }, 'NE'), cutFrame(se, 0, 0, true)))
 })
 
 test('몸동작 재생: 반복 동작은 끝없이, 환호·손 흔들기는 한 번 하고 끝', () => {
