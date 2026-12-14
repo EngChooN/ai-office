@@ -88,7 +88,7 @@ export function drawRoofBackdrop(size: number, withCity = true): RoofBackdrop {
     for (const [dx, dy, rx, ry] of parts)
       for (let y = Math.floor(cy + dy - ry); y <= cy + dy + ry; y++)
         for (let x = Math.floor(cx + dx - rx); x <= cx + dx + rx; x++)
-          if (((x - cx - dx) / rx) ** 2 + ((y - cy - dy) / ry) ** 2 <= 1 && y <= cy + 3) pts.set(y * aw + x, [250, 252, 255])
+          if (x >= 0 && x < aw && ((x - cx - dx) / rx) ** 2 + ((y - cy - dy) / ry) ** 2 <= 1 && y <= cy + 3) pts.set(y * aw + x, [250, 252, 255])
     for (const [i] of pts) {
       const x = i % aw
       const y = Math.floor(i / aw)
@@ -127,7 +127,18 @@ export function drawRoofBackdrop(size: number, withCity = true): RoofBackdrop {
   const W = aw * P
   const H = ah * P
   const cv = new Cv(W, H)
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) cv.write(y * W + x, art.read(Math.floor(y / P) * aw + Math.floor(x / P)))
+  // 한 아트 줄을 세계 한 줄로 늘려 P줄에 그대로 복사한다 (점마다 배열을 만들지 않게)
+  for (let ay = 0; ay < ah; ay++) {
+    const row = (ay * P) * W * 4
+    for (let x = 0; x < W; x++) {
+      const si = (ay * aw + Math.floor(x / P)) * 4
+      cv.px[row + x * 4] = art.px[si]
+      cv.px[row + x * 4 + 1] = art.px[si + 1]
+      cv.px[row + x * 4 + 2] = art.px[si + 2]
+      cv.px[row + x * 4 + 3] = art.px[si + 3]
+    }
+    for (let k = 1; k < P; k++) cv.px.copyWithin(row + k * W * 4, row, row + W * 4)
+  }
 
   // 3. 아래 도시: '밖으로' 화면의 블록 그림을 원래 크기(세계 1px)로 — 블록 하나가 옥상 칸 2×2쯤으로 작게 내려다보인다.
   // 위(지평선 쪽)일수록 하늘빛 안개를 조금만 (옅게 바래지 않게 — 리더 검토 3)

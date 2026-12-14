@@ -649,7 +649,9 @@ export function OfficeMap() {
     const st = useOffice.getState()
     const s = st.staff.find((x) => x.id === selectedId)
     // 빠른 대화 임시 직원은 사무실에 없으니 층을 옮기지 않는다
-    if (s && !s.isQuick) st.setViewFloor(staffFloor(s, st.teams, viewLevelOf(st), undefined, st.staff.filter((x) => !x.isQuick)))
+    // 다른 층(옥상 포함)에 놀러 가 있으면 그 층으로 — 자리 층으로 옮기면 그 직원이 없는 층이 보인다
+    const visit = useFloorVisits.getState().visits[s?.id ?? '']
+    if (s && !s.isQuick) st.setViewFloor(visit?.floor ?? staffFloor(s, st.teams, viewLevelOf(st), undefined, st.staff.filter((x) => !x.isQuick)))
   }, [selectedId])
 
   const handleRetry = () => {

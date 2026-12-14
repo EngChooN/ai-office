@@ -12,7 +12,8 @@ export function roofDeckOf(size: number) {
   return { gx: x0, gy: x0, w: 8, d: 8 }
 }
 
-/** 옥상 가구 uid 머리 — 저장하는 가구(shop.grid)와 겹치지 않는다 */
+/** 옥상 가구 uid 머리 — 저장하는 가구(shop.grid)와 겹치지 않는다.
+ *  눌러서 켜는 소품(PROP_MOTION)은 넣지 말 것: 켜고 끄기는 shop.grid에 저장하는데 이 가구는 거기 없어 메인이 거절한다 */
 export const ROOF_UID = 'roof:'
 
 /** 옥상에 까는 가구 (계단실 탑 제외). 시설은 뒤 두 난간을 따라, 쉬는 가구는 데크 위에. floor = 옥상 층 번호 */

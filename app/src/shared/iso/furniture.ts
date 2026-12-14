@@ -151,6 +151,7 @@ export const FURNITURE: Record<string, FurnitureSpec> = {
   'roof-tower': spec(2, 2),
   'roof-water-tank': spec(2, 2),
   'roof-ac': spec(1, 2),
+  'roof-antenna': spec(1, 1),
   'lv-floor-sign': spec(1, 1),
   'lv-sleep-pod': spec(1, 2),
   'lv-shower': front(1, 1),

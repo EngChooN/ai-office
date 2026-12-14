@@ -619,21 +619,26 @@ export class IsoOfficeScene extends Phaser.Scene {
 
   /** 옥상이면 뒤 배경을 깔고(도시 그림을 다 읽으면 한 번 다시 그린다), 아니면 걷는다 */
   private syncBackdrop() {
+    const old = this.backdrop?.texture.key
     if (!this.room.roof) {
       this.backdrop?.destroy()
       this.backdrop = null
+      if (old) this.dropBackdropTexture(old)
       return
     }
     const withCity = isOfficeArtReady()
+    // 도시 블록 그림을 아직 못 읽었으면 땅 안개만 깔고, 읽히면 다시 그린다
+    if (!withCity) this.time.delayedCall(1000, () => this.room.roof && this.syncBackdrop())
     const key = `iso-roof-backdrop-${this.room.cols}${withCity ? '-n' : ''}`
     if (!this.textures.exists(key)) {
       const b = drawRoofBackdrop(this.room.cols, withCity)
       addArt(this.textures, key, toCanvas(b.cv, 1))
       this.textures.get(key).customData = { o: b.o }
     }
-    if (this.backdrop?.texture.key !== key) {
+    if (!this.backdrop || old !== key) {
       this.backdrop?.destroy()
       this.backdrop = this.add.image(0, 0, key).setOrigin(0, 0).setDepth(DEPTH.floor - 1)
+      if (old && old !== key) this.dropBackdropTexture(old)
     }
     const { o } = this.textures.get(key).customData as { o: { x: number; y: number } }
     this.backdrop.setPosition(this.o.x - o.x, this.o.y - o.y)
@@ -788,6 +793,14 @@ export class IsoOfficeScene extends Phaser.Scene {
   }
 
   /** 안 쓰게 된 방 그림을 지운다 (벽지·바닥재를 바꿀 때마다 큰 텍스처가 쌓이지 않게). 다른 층 장면(미니 뷰)이 쓰고 있으면 둔다 */
+  /** 옥상 배경은 커서(한 장 수십 MB) 쓰는 장면이 없으면 지운다 — 다시 옥상에 오면 새로 그린다 */
+  private dropBackdropTexture(key: string) {
+    this.time.delayedCall(ROOM_TEX_KEEP_MS, () => {
+      const isInUse = this.game.scene.getScenes(false).some((sc) => sc instanceof IsoOfficeScene && sc.backdrop?.texture.key === key)
+      if (!isInUse && this.textures.exists(key)) this.textures.remove(key)
+    })
+  }
+
   private dropRoomTexture(key: string) {
     this.time.delayedCall(ROOM_TEX_KEEP_MS, () => {
       const isInUse = this.game.scene.getScenes(false).some((sc) => sc instanceof IsoOfficeScene && sc.roomTexKey === key)
@@ -1500,8 +1513,12 @@ export class IsoOfficeScene extends Phaser.Scene {
     const least = Math.min(...others.map((f) => f.n))
     const to = isRoof ? roof : pick(others.filter((f) => f.n === least)).floor
     return this.leaveFloor(a, () => {
-      if (isRestingStatus(a.staff) && !a.staff.meetingId) startVisit(a.staff.id, to, Date.now() + rand(VISIT_MIN_MS, VISIT_MAX_MS))
-      else this.goDesk(a, true)
+      if (!isRestingStatus(a.staff) || a.staff.meetingId) return this.goDesk(a, true)
+      // 계단까지 걷는 사이 다른 직원이 옥상을 채웠으면 사람이 가장 적은 사무실 층으로 (없으면 자리로)
+      const isFull = to === roof && headcountOf(roof, [], useFloorVisits.getState().visits) >= ROOF_VISIT_CAP
+      const dest = !isFull ? to : others.length ? pick(others.filter((f) => f.n === least)).floor : null
+      if (dest === null) this.goDesk(a, true)
+      else startVisit(a.staff.id, dest, Date.now() + rand(VISIT_MIN_MS, VISIT_MAX_MS))
     })
   }
 
