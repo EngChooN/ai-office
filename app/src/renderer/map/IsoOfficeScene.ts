@@ -12,7 +12,6 @@ import { PIXEL, TILE_H, TILE_W, cellKey, heightOf, isInside, miniFocus, toGrid, 
 import { cellsOf, FACE_STEP, facingOf, specOf, spotsOf, type GridItem, type Rot } from '@shared/iso/furniture'
 import { fixedTiles, nextSeatCap, seatCapOf, type FixedTile, type FloorState } from '@shared/iso/place'
 import { roomOf } from '@shared/iso/levels'
-import { ANNEX_ROOMS, annexMatOf } from '@shared/iso/annex'
 import { buildWalkMap, entranceOf, findPath, reachable, waitCellFor, type WalkMap } from '@shared/iso/path'
 import { assignSeats, autoSeats, isAutoSeat, seatsOf, type Seat, type SeatMemory } from '@shared/iso/seats'
 import { depthOrder, edgeBox, hidesMover, placeMovers, type IsoBox } from '@shared/iso/depth'
@@ -684,13 +683,6 @@ export class IsoOfficeScene extends Phaser.Scene {
           part.img.y -= DOOR_TO_SILL * (TILE_H / 2)
           this.fixedParts.push(part)
         } else bake(this.itemTexture('fixed-entrance', 0), t.gx, t.gy)
-      }
-    // 밖에 붙은 방 입구 매트 2칸 (이디자 검수 12-14) — 복도의 방 쪽 끝 줄, 실내 바닥이라 굽는다
-    for (const a of ANNEX_ROOMS)
-      if (this.room.annexes?.includes(a.id)) {
-        const m = annexMatOf(a)
-        const [cx, cy] = [Math.floor(m.x0), Math.floor(m.y0)]
-        bake(this.matTexture({ x0: m.x0 - cx, y0: m.y0 - cy, x1: m.x1 - cx, y1: m.y1 - cy }, 'room'), cx, cy)
       }
     // 깎인 평면의 안쪽 벽·유리벽·문턱·난간 — 칸마다 따로 깊이 정렬한다 (안쪽 벽은 뒤에 직원이 가려지면 반투명)
     if (this.room.cells)

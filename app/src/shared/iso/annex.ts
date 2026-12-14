@@ -76,11 +76,12 @@ export function passageCellsOf(a: AnnexRoom): Cell[] {
 }
 
 /**
- * 방 입구 매트 (이디자 검수 12-14: 입구마다 2칸) — 복도의 방 쪽 끝 줄에 폭 가운데로 2칸 너비. 칸 좌표 사각형 [x0, x1) × [y0, y1) (실수)
+ * 낮추는 사무실 벽 칸 (이디자 검수 12-14 "입구 매트가 벽에 가려 입구로 읽히지 않음"). along = 벽을 따라가는 좌표, step = 칸 높이 단(1 = 허리 높이).
+ * 비스듬히 보면 복도 깊이 d칸 자리는 복도 앞쪽(+along) d칸 뒤 벽에 겹쳐 보인다 — 복도 바로 앞쪽 칸부터 1단·2단…으로 계단처럼 낮춰
+ * 복도 바닥·매트는 보이고, 복도 옆 바깥(빈 곳)은 여전히 가린다 (단 하나 = 칸 하나 깊이의 화면 높이, 마지막 단은 원래 벽 높이라 뺀다).
+ * 없앤 벽 자리(openWall)는 벽이 없으니 뺀다
  */
-export function annexMatOf(a: AnnexRoom): { x0: number; y0: number; x1: number; y1: number } {
-  const mid = a.at + CORRIDOR_W / 2
-  const [u0, u1] = [mid - 1, mid + 1]
-  const [v0, v1] = [-CORRIDOR_LEN + 0.08, -CORRIDOR_LEN + 0.92]
-  return a.side === 'x-' ? { x0: v0, x1: v1, y0: u0, y1: u1 } : { x0: u0, x1: u1, y0: v0, y1: v1 }
-}
+export const lowWallOf = (a: AnnexRoom): { along: number; step: number }[] =>
+  span(1, CORRIDOR_LEN - 1)
+    .map((step) => ({ along: a.at + CORRIDOR_W + step - 1, step }))
+    .filter((c) => !a.openWall?.includes(c.along))

@@ -1,7 +1,8 @@
 // 밖에 붙은 방 쪽 바깥 벽 가림 (12-14 대표 지적: 휴게실 잔디가 사무실 벽 위로 그려짐) — pnpm test
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { artPlanRoom, finishOf } from '../src/renderer/map/iso/isoArt.ts'
+import { artPlanRoom, finishOf, LOW_WALL_STEP } from '../src/renderer/map/iso/isoArt.ts'
+import { annexById, lowWallOf } from '../src/shared/iso/annex.ts'
 import { HH, HW } from '../src/shared/iso/grid.ts'
 import { isoLevelOf, roomOf } from '../src/shared/iso/levels.ts'
 
@@ -49,4 +50,23 @@ test('조각 픽셀은 구운 방 그림의 같은 자리 픽셀과 같다 (모�
       assert.deepEqual([p.kind, p.canFade], ['outerWall', false])
     }
   }
+})
+
+test('밖 방 입구 앞쪽 사무실 벽은 계단처럼 낮다 — 복도 옆 칸이 가장 낮고, 셋째 칸부터 원래 높이 (이디자 검수 12-14)', () => {
+  // 2층 게임방: 왼쪽 벽 복도 gy 11~13 → gy 14(1단) < 15(2단) < 16(원래)
+  const byGy = new Map(wallsOf(18, 2).walls.filter((p) => p.side === 'x-' && p.gx === 0).map((p) => [p.gy, p.cv.h]))
+  for (const gy of [14, 15, 16]) assert.ok(byGy.has(gy), `gy=${gy} 조각`)
+  assert.ok(byGy.get(14)! < byGy.get(15)! && byGy.get(15)! < byGy.get(16)!, `높이 ${[14, 15, 16].map((g) => byGy.get(g))}`)
+  // 낮춘 높이 차 = 한 단(칸 하나 깊이의 화면 높이)
+  assert.equal(byGy.get(16)! - byGy.get(15)!, LOW_WALL_STEP)
+  assert.equal(byGy.get(15)! - byGy.get(14)!, LOW_WALL_STEP)
+})
+
+test('낮출 벽 칸: 없앤 벽 자리는 빼고, 마지막 단(원래 높이)은 넣지 않는다', () => {
+  assert.deepEqual(lowWallOf(annexById('game')!), [
+    { along: 14, step: 1 },
+    { along: 15, step: 2 },
+  ])
+  // 1층 주방은 13번 벽을 없앴다 → 14만 2단
+  assert.deepEqual(lowWallOf(annexById('kitchen')!), [{ along: 14, step: 2 }])
 })

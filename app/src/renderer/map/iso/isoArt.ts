@@ -10,6 +10,7 @@ import { levelRowOf, type Material } from '../../../shared/officeLevel.ts'
 import { HH, HW, PIXEL, SLAB, WALL_H, WALL_T, type Room } from '../../../shared/iso/grid.ts'
 import { CellKind, edgesOf, kindAt, type EdgeSide } from '../../../shared/iso/plan.ts'
 import { edgeBox } from '../../../shared/iso/depth.ts'
+import { annexById, lowWallOf } from '../../../shared/iso/annex.ts'
 import { specOf, type Rot } from '../../../shared/iso/furniture.ts'
 import { decodeLook, FACE_ITEMS, HAIR_COLORS, HAIR_STYLES, HEAD_ITEMS, PANTS, SKINS, TOP_COLORS, TOPS } from '../../../shared/look.ts'
 import { itemName } from '../../../shared/i18n/names.ts'
@@ -3987,6 +3988,8 @@ function cellsHash(room: Room) {
 export const planRoomTextureKey = (room: Room, finish: Finish) => (room.cells ? `room-${room.x0 ?? 0},${room.y0 ?? 0}-${room.cols}x${room.rows}-${cellsHash(room)}-${finishKey(finish)}` : roomTextureKey(room.cols, room.rows, finish))
 
 /** 벽 끝 마구리: 벽이 앞에서 끊기는 단면 — 바닥판 높이 아래는 바닥 옆면색, 위는 벽 윗면색 */
+/** 밖 방 입구 앞쪽의 낮춘 사무실 벽 한 단 높이 (아트 px) — 칸 하나 깊이의 화면 높이(2·HH), 첫 단은 창턱 높이·직원 허리쯤 */
+export const LOW_WALL_STEP = 2 * HH
 const endCap = (w: WallDef) => (q: Q): Fill => (q.z < 0 ? mix(w.base, S.sh, 0.2) : w.cap)
 
 /** 한 축(뒤 변)을 따라 이어진 칸 구간 [시작, 끝) */
@@ -4079,12 +4082,33 @@ export function artPlanRoom(room: Room, finish: Finish = STAGE_FINISH[2]) {
           if (owner) for (const i of [...hit.top, ...hit.side]) owner[i] = -3
         },
       })
+  // 밖 방 입구 앞쪽 사무실 벽(선 0)은 계단처럼 낮춘다 — 비스듬히 봐도 복도 바닥·입구 매트가 보이게 (annex.ts lowWallOf). 그 칸에 걸친 창은 뺀다
+  const lowAt = { 'x-': new Map<number, number>(), 'y-': new Map<number, number>() }
+  for (const id of room.annexes ?? []) {
+    const a = annexById(id)
+    if (a) for (const c of lowWallOf(a)) lowAt[a.side].set(c.along, c.step * LOW_WALL_STEP)
+  }
+  // 한 구간을 높이가 같은 토막 [시작, 끝, 높이]로 나눈다
+  const pieces = (side: 'x-' | 'y-', r: { line: number; a: number; len: number; windows: number[] }) => {
+    const low = r.line === 0 ? lowAt[side] : new Map<number, number>()
+    const windows = r.windows.filter((w0) => ![Math.floor(w0), Math.floor(w0) + 1, Math.floor(w0 + 1.35)].some((c) => low.has(c)))
+    const out: [number, number, number][] = []
+    for (let c = r.a; c < r.a + r.len; c++) {
+      const h = low.get(c) ?? WALL_H
+      const last = out[out.length - 1]
+      if (last && last[2] === h) last[1] = c + 1
+      else out.push([c, c + 1, h])
+    }
+    return out.map(([a, e, h]) => ({ a, len: e - a, h: h + SLAB, windows }))
+  }
   for (const r of wallRuns('y-', nS)) {
     const seg = r.line === 0 && finish.meetingWall && finish.meetingWall.from < r.a + r.len && finish.meetingWall.from >= r.a ? finish.meetingWall : undefined
-    pushWall('y-', r.line, r.a, r.len, { x: r.a, y: r.line - WALL_T, w: r.len, d: WALL_T, z: -SLAB, h: WALL_H + SLAB, top: w.cap, S: wallFace(finish.wall, r.windows, molding, seg), E: endCap(w) })
+    for (const p of pieces('y-', r))
+      pushWall('y-', r.line, p.a, p.len, { x: p.a, y: r.line - WALL_T, w: p.len, d: WALL_T, z: -SLAB, h: p.h, top: w.cap, S: wallFace(finish.wall, p.windows, molding, seg), E: endCap(w) })
   }
   for (const r of wallRuns('x-', finish.windows - nS))
-    pushWall('x-', r.line, r.a, r.len, { x: r.line - WALL_T, y: r.a, w: WALL_T, d: r.len, z: -SLAB, h: WALL_H + SLAB, top: w.cap, S: endCap(w), E: wallFace(finish.wall, r.windows, molding) })
+    for (const p of pieces('x-', r))
+      pushWall('x-', r.line, p.a, p.len, { x: r.line - WALL_T, y: p.a, w: WALL_T, d: p.len, z: -SLAB, h: p.h, top: w.cap, S: endCap(w), E: wallFace(finish.wall, p.windows, molding) })
   // 바닥판: 칸마다. 앞모서리 하이라이트는 다 그린 뒤 실제로 드러난 옆면 위에만 (칸 경계에 줄이 생기지 않게)
   const top = new Set<number>()
   const side = new Set<number>()
