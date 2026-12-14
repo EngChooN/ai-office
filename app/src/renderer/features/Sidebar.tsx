@@ -330,11 +330,11 @@ export function Sidebar({ isTablet = false }: { isTablet?: boolean }) {
             aria-expanded={false}
             aria-controls={SUB_MENU_ID}
             data-tour="nav-more"
-            title={t('shell.more')}
+            title={t('navGroup.more')}
             className={cn(ITEM, itemShape(isTablet), 'text-foreground hover:bg-fill', isWide ? 'font-normal' : 'font-medium')}
           >
             <CircleEllipsisIcon className={cn(iconShape(isWide), 'shrink-0', isTablet ? 'text-foreground' : 'text-primary')} strokeWidth={iconStroke(isWide)} />
-            <span className={itemLabel(isTablet)}>{t('shell.more')}</span>
+            <span className={itemLabel(isTablet)}>{t('navGroup.more')}</span>
             {subBadge > 0 ? <NavCount n={subBadge} isPlain={isWide} /> : hasUpdateInSubs && newVersion && <UpdatePill version={newVersion} />}
           </button>
         )}
@@ -362,7 +362,7 @@ function SearchButton({ isWide, isTablet }: { isWide: boolean; isTablet: boolean
             // 넓은 메뉴(121절 3안): 줄(32)에 맞춰 낮게 28·모서리 8·글자 14. 1400 미만은 '찾기·비서에게 묻기'가 잘리지 않게 ⌘K 표시를 빼고 안쪽 여백을 줄인다(⌘K는 이름표에 그대로)
             cn(
               'bg-fill hover:bg-fill-hover text-muted-foreground flex shrink-0 items-center dark:text-[#D6D9E1]',
-              isWide ? 'mb-1.5 h-7 gap-1.5 rounded-lg px-2 text-[14px] min-[1400px]:gap-2 min-[1400px]:px-3' : 'mx-auto mb-2 h-9 w-10 justify-center rounded-full text-[13px]',
+              isWide ? 'mb-1.5 h-7 gap-1.5 rounded-[8px] px-2 text-[14px] min-[1400px]:gap-2 min-[1400px]:px-3' : 'mx-auto mb-2 h-9 w-10 justify-center rounded-full text-[13px]',
             ),
       )}
     >
