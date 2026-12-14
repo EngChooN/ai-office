@@ -256,7 +256,7 @@ export const hasUpper = (gender: Gender, top: string | null | undefined, motionD
 export const UPPER_SEAM: Partial<Record<Gender, Record<'SE' | 'NW', { neck: number; leg: number }>>> = {
   male: { SE: { neck: 30, leg: 49 }, NW: { neck: 29, leg: 47 } },
 }
-/** 손이 머리카락 위로 와야 하는 동작-방향 — 합본을 머리 다음에 그린다 */
+/** 손이 머리카락 위로 와야 하는 동작-방향 — 바탕 몸 밖의 합본 점(든 팔·손)만 머리 다음에 한 번 더 그린다 */
 const UPPER_OVER_HAIR = new Set(['raise-NW'])
 
 /**
@@ -277,25 +277,74 @@ export function upperCell(cloth: Cv, skin: Cv, pants: Cv | null, row: number, fr
 }
 
 /**
- * 바탕 자세 칸들(composeLayers)에 합본을 끼워 한 칸으로. 몸·윗옷 층은 목선~다리 고정 줄 사이를 빼고 그리고,
- * 그 사이는 합본으로 채운다. 목선 위 합본은 바탕 자세가 빈 자리(든 팔·손)만 쓴다
+ * 목선 위에서 합본이 쓸 점 = 든 팔·손 덩어리. 바탕 자세가 빈 합본 점 중 외곽선이 아닌 점끼리 8방향으로 이어
+ * 목선 바로 위 줄(몸)까지 내려오는 덩어리와 그 둘레 외곽선 (가로 외곽선 한 줄은 위아래로 건넌다). 합본 그림의 머리는 바탕 머리보다 1~2줄 높아 테두리가
+ * 바탕 머리 밖으로 삐져나오는데(덧머리), 몸과 이어지지 않아 빠진다. line = 색 입히기 전 옷·외곽선 판 (검은 옷 그늘과 헷갈리지 않게)
  */
-export function stitchUpper(cells: readonly (Cv | null)[], ids: readonly string[], look: PlLook, upper: Cv, seam: { neck: number; leg: number }, overHair: boolean): Cv {
+export function raisedArm(upper: Cv, still: Cv, line: Cv, neck: number): Set<number> {
+  const isNew = (x: number, y: number) => x >= 0 && x < PL_SIZE && y >= 0 && y < neck && upper.has(y * PL_SIZE + x) && !still.has(y * PL_SIZE + x)
+  const isLine = (i: number) => line.has(i) && lumAt(line.px, i * 4) < OUTLINE_LUM
+  const around = (i: number, visit: (x: number, y: number) => void) => {
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) visit((i % PL_SIZE) + dx, Math.floor(i / PL_SIZE) + dy)
+  }
+  const arm = new Set<number>()
+  const todo: number[] = []
+  for (let x = 0; x < PL_SIZE; x++) {
+    const i = (neck - 1) * PL_SIZE + x
+    if (isNew(x, neck - 1) && !isLine(i)) arm.add(i), todo.push(i)
+  }
+  const reach = (j: number) => {
+    if (!arm.has(j)) arm.add(j), todo.push(j)
+  }
+  while (todo.length) {
+    const i = todo.pop()!
+    const [x0, y0] = [i % PL_SIZE, Math.floor(i / PL_SIZE)]
+    around(i, (x, y) => {
+      if (isNew(x, y) && !isLine(y * PL_SIZE + x)) reach(y * PL_SIZE + x)
+    })
+    // 소맷부리처럼 가로 외곽선 한 줄은 위아래로 건너 잇는다 (든 팔은 세로로 서 있고, 덧머리는 팔 옆에 붙어 있다)
+    for (const dy of [-2, 2])
+      for (let dx = -1; dx <= 1; dx++) {
+        const [x, y] = [x0 + dx, y0 + dy]
+        if (isNew(x, y) && !isLine(y * PL_SIZE + x) && isLine((y0 + dy / 2) * PL_SIZE + x0)) reach(y * PL_SIZE + x)
+      }
+  }
+  for (const i of [...arm])
+    around(i, (x, y) => {
+      if (isNew(x, y) && isLine(y * PL_SIZE + x)) arm.add(y * PL_SIZE + x)
+    })
+  return arm
+}
+
+/**
+ * 바탕 자세 칸들(composeLayers)에 합본을 끼워 한 칸으로. 몸·윗옷 층은 목선~다리 고정 줄 사이를 빼고 그리고,
+ * 그 사이는 합본으로 채운다(윗옷 다음 차례). 목선 위 합본은 든 팔·손 덩어리(raisedArm)만 쓴다.
+ * overHair면 바탕 몸(머리·모자 뺀 층)에 없던 합본 점만 머리 다음에 한 번 더 — 등에 내려온 머리카락은 셔츠에 덮이지 않는다
+ */
+export function stitchUpper(cells: readonly (Cv | null)[], ids: readonly string[], look: PlLook, upper: Cv, line: Cv, seam: { neck: number; leg: number }, overHair: boolean): Cv {
   const still = new Cv(PL_SIZE, PL_SIZE)
-  for (const cell of cells) if (cell) still.blit(cell, 0, 0)
+  const bare = new Cv(PL_SIZE, PL_SIZE)
   const topAt = ids.indexOf(look.parts.top ?? '')
   const hairAt = ids.indexOf(look.parts.hair ?? '')
-  const upperAt = overHair && hairAt >= 0 ? hairAt + 1 : topAt + 1
+  const hatAt = look.parts.head ? ids.indexOf(look.parts.head) : -1
+  cells.forEach((cell, n) => {
+    if (!cell) return
+    still.blit(cell, 0, 0)
+    if (n !== hairAt && n !== hatAt) bare.blit(cell, 0, 0)
+  })
+  const arm = raisedArm(upper, still, line, seam.neck)
+  const againAt = overHair && hairAt >= 0 ? hairAt + 1 : -1
   const out = new Cv(PL_SIZE, PL_SIZE)
-  const drawUpper = () => {
+  const drawUpper = (outsideBody: boolean) => {
     for (let y = 0; y < seam.leg; y++)
       for (let x = 0; x < PL_SIZE; x++) {
         const i = y * PL_SIZE + x
-        if (upper.has(i) && (y >= seam.neck || !still.has(i))) out.set(x, y, upper.read(i))
+        if (upper.has(i) && (y >= seam.neck || arm.has(i)) && (!outsideBody || !bare.has(i))) out.set(x, y, upper.read(i))
       }
   }
   cells.forEach((cell, n) => {
-    if (n === upperAt) drawUpper()
+    if (n === topAt + 1) drawUpper(false)
+    if (n === againAt) drawUpper(true)
     if (!cell) return
     const cut = n === 0 || n === topAt
     for (let y = 0; y < PL_SIZE; y++) {
@@ -303,7 +352,8 @@ export function stitchUpper(cells: readonly (Cv | null)[], ids: readonly string[
       for (let x = 0; x < PL_SIZE; x++) if (cell.has(y * PL_SIZE + x)) out.set(x, y, cell.read(y * PL_SIZE + x))
     }
   })
-  if (upperAt >= cells.length) drawUpper()
+  if (topAt + 1 >= cells.length) drawUpper(false)
+  if (againAt >= cells.length) drawUpper(true)
   return out
 }
 
@@ -349,7 +399,8 @@ export function plCellFrom(look: PlLook, f: PlFrame, dir: PlDir, sheetOf: (file:
   const row = PL_MOTIONS.indexOf(f.anim) * 2 + (src.dir === 'SE' ? 0 : 1)
   const bottomsAt = ids.indexOf(look.parts.bottoms ?? '')
   const upper = upperCell(cloth, skin, pants, row, Math.min(f.frame, MOTION_FRAMES - 1), src.flip, look, sheets[ids.indexOf(top!)], sheets[0], bottomsAt >= 0 ? sheets[bottomsAt] : null)
-  return stitchUpper(cells, ids, look, upper, seam, UPPER_OVER_HAIR.has(motionDir))
+  const line = cutFrame(cloth, row, Math.min(f.frame, MOTION_FRAMES - 1) - 1, src.flip)
+  return stitchUpper(cells, ids, look, upper, line, seam, UPPER_OVER_HAIR.has(motionDir))
 }
 
 async function imageToCv(url: string): Promise<Cv> {

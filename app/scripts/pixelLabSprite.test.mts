@@ -372,11 +372,14 @@ test('검사 6 · 하와이안을 빨강으로: 옷 점은 빨강, 손·팔뚝(�
     }
 })
 
-test('검사 7 · 두 윗옷의 손 좌표가 arms.json(안내 그림)과 장마다 2점 안', () => {
+/** 손을 머리 위로 든 장 — 1·4번 장은 손이 목선 아래(몸 앞)라 arms.json 좌표가 손이 아니라 합본의 덧머리 테두리를 가리킨다(검사 12가 그 자리를 본다) */
+const RAISED_FRAMES = [2, 3]
+
+test('검사 7 · 두 윗옷의 손 좌표가 arms.json(안내 그림)과 2점 안 — 손을 머리 위로 든 2·3번 장', () => {
   const arms = ARMS as Record<string, number[][]>
   for (const look of COMBOS.slice(0, 2))
     for (const dir of ['SE', 'NW'] as const)
-      for (let f = 1; f < MOTION_FRAMES; f++) {
+      for (const f of RAISED_FRAMES) {
         const hand = handOf(cellOf(look, { anim: 'raise', frame: f }, dir), stillOf(look, dir), seamOf(dir).leg)
         const want = arms[`raise-${dir}`][f - 1]
         assert.ok(hand && Math.abs(hand[0] - want[0]) <= 2 && Math.abs(hand[1] - want[1]) <= 2, `${look.parts.top} ${dir} ${f}: 손 ${hand} 기준 ${want}`)
@@ -471,6 +474,91 @@ test('검사 10 · 판 나누기: 옷·피부·바지 세 장은 서로 겹치�
         }
       }
   }
+})
+
+/** 손 들기 칸의 든 팔·손 덩어리 (검사 12) — 2·3번 장은 arms.json 손 좌표에서 시작해(1·4번 장은 목선 위에 팔이 없어 빈 덩어리), 바탕 자세가 빈 목선 위 점 중 외곽선(색 입히기 전 옷 판에서 아주 짙은 점)이 아닌 점끼리 8방향(가로 외곽선 한 줄은 위아래로 건너)으로 잇고, 그 둘레 외곽선을 붙인다 */
+const armBlobOf = (look: PlLook, frame: number, dir: PlDir, cell: Cv, still: Cv) => {
+  const src = motionSourceDir(dir)
+  const line = cutFrame(motionSheetOf(upperFileOf(look.gender, look.parts.top!))!, src.dir === 'SE' ? 0 : 1, frame - 1, src.flip)
+  const { neck } = seamOf(dir)
+  const isNew = (x: number, y: number) => x >= 0 && x < PL_SIZE && y >= 0 && y < neck && cell.has(y * PL_SIZE + x) && !still.has(y * PL_SIZE + x)
+  const isLine = (i: number) => line.has(i) && lumOf(line.read(i)) < 25
+  const [hx0, hy] = (ARMS as Record<string, number[][]>)[`raise-${src.dir}`][frame - 1]
+  const hx = src.flip ? PL_SIZE - 1 - hx0 : hx0
+  const blob = new Set<number>()
+  let seed = -1
+  if (RAISED_FRAMES.includes(frame)) for (let d = 0; d <= 3 && seed < 0; d++)
+    for (let y = hy - d; y <= hy + d && seed < 0; y++)
+      for (let x = hx - d; x <= hx + d && seed < 0; x++) if (isNew(x, y) && !isLine(y * PL_SIZE + x)) seed = y * PL_SIZE + x
+  const todo = seed < 0 ? [] : [seed]
+  if (seed >= 0) blob.add(seed)
+  while (todo.length) {
+    const i = todo.pop()!
+    const [x0, y0] = [i % PL_SIZE, Math.floor(i / PL_SIZE)]
+    for (let dy = -2; dy <= 2; dy++)
+      for (let dx = -1; dx <= 1; dx++) {
+        const [x, y] = [x0 + dx, y0 + dy]
+        const j = y * PL_SIZE + x
+        // 바로 옆 점, 또는 가로 외곽선 한 줄(소맷부리) 건너 위아래 점
+        const near = Math.abs(dy) <= 1 || isLine((y0 + dy / 2) * PL_SIZE + x0)
+        if (near && isNew(x, y) && !isLine(j) && !blob.has(j)) blob.add(j), todo.push(j)
+      }
+  }
+  const edge = new Set(blob)
+  for (const i of blob)
+    for (let dy = -1; dy <= 1; dy++)
+      for (let dx = -1; dx <= 1; dx++) {
+        const [x, y] = [(i % PL_SIZE) + dx, Math.floor(i / PL_SIZE) + dy]
+        if (isNew(x, y) && isLine(y * PL_SIZE + x)) edge.add(y * PL_SIZE + x)
+      }
+  return edge
+}
+
+test('검사 11 · 뒷모습(↖·↗) 1~4번 장: 등에 내려온 머리카락(바탕 몸 위의 머리 점)이 합성 결과에도 그대로 — 셔츠가 머리를 덮지 않는다', () => {
+  let checked = 0
+  for (const look of COMBOS)
+    for (const dir of ['NW', 'NE'] as const) {
+      const [still, bare] = [stillOf(look, dir), bareStillOf(look, dir)]
+      for (let f = 1; f < MOTION_FRAMES; f++) {
+        const out = cellOf(look, { anim: 'raise', frame: f }, dir)
+        // 든 팔이 지나가는 자리(바탕 몸 밖, 머리 위로 그림)는 바탕 몸 점이 아니라 여기서 저절로 빠진다
+        let lost = 0
+        for (let i = 0; i < PL_SIZE * PL_SIZE; i++) {
+          if (!bare.has(i) || !still.has(i) || still.read(i).every((v, c) => v === bare.read(i)[c])) continue
+          checked++
+          if (!out.read(i).every((v, c) => v === still.read(i)[c])) lost++
+        }
+        assert.equal(lost, 0, `${look.parts.top} ${look.parts.hair} ${dir} ${f}: 머리 점 ${lost}개가 덮임`)
+      }
+    }
+  assert.ok(checked > 0, '긴 머리 조합에 등 머리카락 점이 있어야 한다')
+})
+
+test('검사 12 · 덧머리 없음: 48칸(조합 3 × 네 방향 × 1~4번 장) 모두 바탕 머리 윤곽 밖 2줄 안에 든 팔·손 덩어리가 아닌 새 점 = 0개', () => {
+  for (const look of COMBOS)
+    for (const dir of ALL_DIRS)
+      for (let f = 1; f < MOTION_FRAMES; f++) {
+        const out = cellOf(look, { anim: 'raise', frame: f }, dir)
+        const still = stillOf(look, dir)
+        const blob = armBlobOf(look, f, dir, out, still)
+        const { neck } = seamOf(dir)
+        const nearHead = (x: number, y: number) => {
+          for (let dy = -2; dy <= 2; dy++)
+            for (let dx = -2; dx <= 2; dx++) {
+              const [sx, sy] = [x + dx, y + dy]
+              if (sx >= 0 && sx < PL_SIZE && sy >= 0 && sy < neck && still.has(sy * PL_SIZE + sx)) return true
+            }
+          return false
+        }
+        if (RAISED_FRAMES.includes(f)) assert.ok(blob.size > 0, `${look.parts.top} ${dir} ${f}: 든 팔이 없음`)
+        const extra: string[] = []
+        for (let y = 0; y < neck; y++)
+          for (let x = 0; x < PL_SIZE; x++) {
+            const i = y * PL_SIZE + x
+            if (out.has(i) && !still.has(i) && !blob.has(i) && nearHead(x, y)) extra.push(`${x},${y}`)
+          }
+        assert.equal(extra.length, 0, `${look.parts.top} ${look.parts.hair} ${dir} ${f}: 덧머리 점 ${extra.slice(0, 8).join(' ')}`)
+      }
 })
 
 test('몸동작 방향: 앞(↘·↙)은 앞 그림, 뒤(↖·↗)는 뒤 그림 — 앞을 뒤집어 뒤로 쓰지 않는다', () => {
