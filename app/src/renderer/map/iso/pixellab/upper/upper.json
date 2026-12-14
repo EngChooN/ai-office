@@ -1,0 +1,30 @@
+{
+ "male-top-13": [
+  "raise-SE",
+  "raise-NW",
+  "scratch-SE",
+  "scratch-NW",
+  "cheer-SE",
+  "cheer-NW",
+  "coffee-SE",
+  "coffee-NW",
+  "book-SE",
+  "book-NW",
+  "wave-SE",
+  "wave-NW"
+ ],
+ "male-top-9": [
+  "raise-SE",
+  "raise-NW",
+  "scratch-SE",
+  "scratch-NW",
+  "cheer-SE",
+  "cheer-NW",
+  "coffee-SE",
+  "coffee-NW",
+  "book-SE",
+  "book-NW",
+  "wave-SE",
+  "wave-NW"
+ ]
+}

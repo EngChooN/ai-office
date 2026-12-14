@@ -9,6 +9,10 @@ import { MakerZIP } from '@electron-forge/maker-zip'
 import { VitePlugin } from '@electron-forge/plugin-vite'
 import { FusesPlugin } from '@electron-forge/plugin-fuses'
 import { FuseV1Options, FuseVersion } from '@electron/fuses'
+import { prepareSquirrelVendor } from './scripts/squirrel-vendor.mts'
+
+/** 윈도우 설치 파일을 만들 때 쓰는 고친 Squirrel vendor 폴더 (scripts/squirrel-vendor.mts) */
+const squirrelVendorDir = path.resolve(import.meta.dirname, 'out', 'squirrel-vendor')
 
 /** Vite가 번들하지 않고 남겨 둔(main external) 패키지 — 설치본 node_modules에 직접 복사한다.
  * claude 실행 파일 패키지는 빌드하는 PC가 아니라 만드는 설치본의 OS·CPU 것을 넣는다 (맥에서 윈도우용을 만들 때 win32-x64) */
@@ -104,6 +108,7 @@ const config: ForgeConfig = {
     // 깨진 서명은 내려받은 사람 맥에서 "손상되었기 때문에 열 수 없습니다"로 막힌다.
     // 하위 실행 파일(claude-agent-sdk 바이너리 등)은 먼저 같은 인증서로 서명하고, 그다음 앱 전체를 --deep으로 묶는다.
     postPackage: async (_config, result) => {
+      if (result.platform === 'win32') prepareSquirrelVendor(path.resolve(import.meta.dirname, 'node_modules', 'electron-winstaller', 'vendor'), squirrelVendorDir)
       // Codex app-server 패키지(scripts/fetch-codex.mts 로 받아 둔 것)를 설치본 Resources/codex 로 복사한다
       const codexSrc = path.resolve(import.meta.dirname, 'vendor', 'codex', `${result.platform}-${result.arch}`)
       for (const dir of result.outputPaths) {
@@ -147,6 +152,10 @@ const config: ForgeConfig = {
       setupExe: 'AI-Office-win-x64-Setup.exe',
       setupIcon: path.resolve(import.meta.dirname, 'build', 'icon.ico'),
       iconUrl: 'https://raw.githubusercontent.com/EngChooN/ai-office/main/app/build/icon.ico',
+      // 설치 중 그림 창(320×200, 30초 한 번 재생). 원본·다시 만들기: docs/design-refresh/renewal/win-installer/after2 (1안 사무실 안)
+      loadingGif: path.resolve(import.meta.dirname, 'build', 'installer-loading.gif'),
+      // 그림 창 4초 대기를 없앤 vendor 복사본 (postPackage 에서 만든다)
+      vendorDirectory: squirrelVendorDir,
       noMsi: true,
     }),
     new MakerZIP({}, ['darwin']),

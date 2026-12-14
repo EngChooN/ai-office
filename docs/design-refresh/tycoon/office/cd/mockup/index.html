@@ -1,0 +1,52 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>사무실 C+D 화면 시안 (PC·폰)</title>
+<style>
+body{margin:0;background:#f2f2f7;color:#1c1c1e;font:15px/1.6 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard",sans-serif}
+main{max-width:1240px;margin:0 auto;padding:32px 20px 80px}
+h1{font-size:26px;margin:0 0 12px} h2{font-size:20px;margin:0 0 6px} h3{font-size:16px;margin:18px 0 6px}
+.lead{background:#fff;border-radius:20px;padding:18px 22px;margin-bottom:22px}
+section{background:#fff;border-radius:24px;padding:20px 22px;margin:18px 0}
+section>p{margin:0 0 14px;color:#3a3a3c}
+.pcs{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.phs{display:flex;gap:12px;flex-wrap:wrap;margin-top:12px;align-items:flex-start}
+figure{margin:0} figure img{display:block;width:100%;border-radius:12px;border:1px solid #e3e3e8}
+.ph{width:290px;max-width:100%}
+figcaption{font-size:13px;color:#6e6e73;margin-top:4px}
+ul{margin:6px 0;padding-left:20px} li{margin:3px 0}
+table{border-collapse:collapse;width:100%;font-size:14px} td,th{border-top:1px solid #e3e3e8;padding:7px 8px;text-align:left;vertical-align:top} th{color:#6e6e73;font-weight:600}
+.tag{display:inline-block;font-size:12px;font-weight:700;padding:1px 8px;border-radius:99px;background:#fff1dc;color:#7a4300}
+@media (max-width:760px){.pcs{grid-template-columns:1fr}}
+</style></head><body><main>
+<h1>사무실 C+D(키우기+친해지기) 화면 시안</h1>
+<div class="lead"><p style="margin:0"><b>어떤 화면인지:</b> 대표님이 고르신 C+D 섞은 안을 <b>지금 앱의 사무실 화면 위에</b> 그린 시안입니다. 김기획의 1차 기획서(cd/plan.md)대로 장면 4개를 만들었습니다. ① 들어오면 ② 직원 카드 ③ 칭찬 뒤 ④ 막힌 직원 도와주기입니다. 각 장면을 PC 1400폭과 폰 390폭, 밝은 화면과 어두운 화면으로 찍었습니다. 직원·가구·지도는 앱 미리보기를 실제로 띄워 찍은 것이고, 새 기능(성과판·말풍선·별·커피잔·편지·최근 소식·직원 카드)만 덧입혔습니다. 앱 코드는 바꾸지 않았습니다. 숫자는 미리보기 예시 자료입니다(오늘 끝낸 일 17건은 직원 목록의 "오늘 끝낸 일 17건"과 같은 값이고, 오늘 번 코인 +120은 예시).</p></div>
+<section><h2>시안에서 정한 것 <span class="tag">추천안 · 대표 미확인</span></h2>
+<ul>
+<li><b>하루 칭찬 횟수: 직원 1명당 3번</b>으로 그렸습니다(카드에 "오늘 3번 더 칭찬할 수 있어요").</li>
+<li><b>"Lv." 표기는 사무실 화면 안에서만 "단계"로:</b> "회사 Lv.7" → "사무실 7단계", "Lv.10에 열려요" → "사무실 10단계에 열려요". 다른 페이지는 그대로입니다.</li>
+<li><b>그림 문자 대신 앱 아이콘:</b> 코인·별·커피잔·편지·하트·ⓘ는 앱이 쓰는 아이콘 모양(lucide)으로 그렸습니다.</li>
+<li><b>선택 표시:</b> 고른 직원은 지도 이름표에 파란 테두리를 두릅니다. 카드 속 "놓였어요" 칸과 누른 말풍선도 파란 테두리입니다(선택 표시 규칙). 앉아 있으면 발밑이 책상에 가려서, 발밑 고리는 쓰지 않았습니다.</li>
+<li><b>유리 판 규칙:</b> 직원 카드와 말풍선은 내용이라 유리를 쓰지 않았습니다. 성과판 ⓘ 안내 창(잠깐 떴다 사라짐)과 폰의 아래에서 올라오는 판만 유리입니다. 폰 판은 뒤 글자가 비치지 않게 진하게 했습니다.</li>
+<li><b>폰에서는 이유 줄을 하나만:</b> 폰 지도는 좁아서 말풍선끼리 겹칩니다. 그래서 가장 급한 직원(문제 생김)에게만 이유 줄을 보이고, 나머지 "도와주실래요?"는 한 줄로 줄였습니다. PC는 모두 이유 줄을 보입니다.</li>
+<li><b>폰 지도 크게:</b> 지금 폰 지도는 높이 160입니다. 기획서대로 "꽉 차게"(높이 400) 키워 그렸습니다.</li>
+</ul></section>
+<section><h2>① 들어오면</h2><p>사무실에 들어오면 위 띠 오른쪽에 <b>성과판</b>(오늘 끝낸 일·오늘 번 코인)이 보입니다. "다음 확장까지"는 왼쪽 단계 옆에 한 번만 둡니다. 직원 머리 위에는 큰 표시가 하나씩 뜹니다(도와주실래요? &gt; 편지 &gt; 인사). 이름표 옆에는 별(오늘 끝낸 일 수, 3개 넘으면 +)과 커피잔(쉬는 중)이 붙습니다. 오른쪽 칸 맨 위에는 <b>최근 소식</b>이 들어갑니다. PC 그림은 성과판 ⓘ를 누른 상태이고, 안내 창은 앱의 떠 있는 메뉴와 같은 유리 판입니다.</p><div class="pcs"><figure class="pc"><img src="1-pc-light.png" alt="PC 1400 · 밝은"><figcaption>PC 1400 · 밝은</figcaption></figure><figure class="pc"><img src="1-pc-dark.png" alt="PC 1400 · 어두운"><figcaption>PC 1400 · 어두운</figcaption></figure></div><div class="phs"><figure class="ph"><img src="1-phone-light.png" alt="폰 390 · 밝은"><figcaption>폰 390 · 밝은</figcaption></figure><figure class="ph"><img src="1-phone-dark.png" alt="폰 390 · 어두운"><figcaption>폰 390 · 어두운</figcaption></figure></div></section><section><h2>② 직원 카드</h2><p>강백엔을 누른 상태입니다. 지도에서는 이름표에 파란 테두리가 둘러지고, PC는 오른쪽 칸 위에, 폰은 아래에서 올라오는 판에 직원 카드가 뜹니다. 카드에는 특기·오늘 끝낸 일·함께한 날·친해짐 단계, 하트, 자리 꾸밈(단계별 선물)과 [칭찬하기]·[대화하기]가 있습니다. "칭찬해도 일 결과는 바뀌지 않아요"는 맨 아래 작은 회색 글씨입니다.</p><div class="pcs"><figure class="pc"><img src="2-pc-light.png" alt="PC 1400 · 밝은"><figcaption>PC 1400 · 밝은</figcaption></figure><figure class="pc"><img src="2-pc-dark.png" alt="PC 1400 · 어두운"><figcaption>PC 1400 · 어두운</figcaption></figure></div><div class="phs"><figure class="ph"><img src="2-phone-light.png" alt="폰 390 · 밝은"><figcaption>폰 390 · 밝은</figcaption></figure><figure class="ph"><img src="2-phone-dark.png" alt="폰 390 · 어두운"><figcaption>폰 390 · 어두운</figcaption></figure></div></section><section><h2>③ 칭찬 뒤</h2><p>[칭찬하기]를 누른 직후입니다. 머리 위에 하트 +1과 "고마워요! 힘이 나요"가 뜨고, 하트가 5개가 되어 친해짐 2단계로 오릅니다. 위쪽 알림에 "자리에 고사리 화분이 놓였어요"가 뜨고, <b>지도의 강백엔 자리 옆에 실제 고사리 화분이 놓입니다</b>(앱 가구 그림 그대로). 남은 칭찬 횟수는 "오늘 2번 더"로 줄어듭니다.</p><div class="pcs"><figure class="pc"><img src="3-pc-light.png" alt="PC 1400 · 밝은"><figcaption>PC 1400 · 밝은</figcaption></figure><figure class="pc"><img src="3-pc-dark.png" alt="PC 1400 · 어두운"><figcaption>PC 1400 · 어두운</figcaption></figure></div><div class="phs"><figure class="ph"><img src="3-phone-light.png" alt="폰 390 · 밝은"><figcaption>폰 390 · 밝은</figcaption></figure><figure class="ph"><img src="3-phone-dark.png" alt="폰 390 · 어두운"><figcaption>폰 390 · 어두운</figcaption></figure></div></section><section><h2>④ 막힌 직원 도와주기</h2><p>문제가 생긴 오큐에이의 "도와주실래요?" 말풍선을 누르는 순간입니다(파란 테두리). 말풍선 아래 한 줄에 이유가 나옵니다. 지도에서 승인·재시도는 하지 않고, 누르면 아래 ④-2처럼 그 직원 대화로 이동합니다.</p><div class="pcs"><figure class="pc"><img src="4-pc-light.png" alt="PC 1400 · 밝은"><figcaption>PC 1400 · 밝은</figcaption></figure><figure class="pc"><img src="4-pc-dark.png" alt="PC 1400 · 어두운"><figcaption>PC 1400 · 어두운</figcaption></figure></div><div class="phs"><figure class="ph"><img src="4-phone-light.png" alt="폰 390 · 밝은"><figcaption>폰 390 · 밝은</figcaption></figure><figure class="ph"><img src="4-phone-dark.png" alt="폰 390 · 어두운"><figcaption>폰 390 · 어두운</figcaption></figure></div></section><section><h2>④-2 누르면 가는 곳 (지금 앱 그대로)</h2><p>"도와주실래요?"를 누르면 열리는 오큐에이 대화 화면입니다. 지금 앱의 직원 패널을 손대지 않고 그대로 찍었습니다. 그래서 이 그림의 위 띠는 아직 "회사 Lv.7"로 나옵니다.</p><div class="pcs"><figure class="pc"><img src="4b-pc-light.png" alt="PC 1400 · 밝은"><figcaption>PC 1400 · 밝은</figcaption></figure><figure class="pc"><img src="4b-pc-dark.png" alt="PC 1400 · 어두운"><figcaption>PC 1400 · 어두운</figcaption></figure></div><div class="phs"><figure class="ph"><img src="4b-phone-light.png" alt="폰 390 · 밝은"><figcaption>폰 390 · 밝은</figcaption></figure><figure class="ph"><img src="4b-phone-dark.png" alt="폰 390 · 어두운"><figcaption>폰 390 · 어두운</figcaption></figure></div></section>
+<section><h2>⑤ 폰에서 PC가 꺼졌을 때 (지금 앱 동작 + 제안)</h2>
+<p>실제 앱에서 확인해 보니, PC와 연결이 끊겨도 폰 사무실 화면은 사라지지 않습니다. 화면 전체가 흐려지고 눌리지 않습니다. 맨 위에는 "PC와 연결이 끊겼어요. 다시 연결하는 중…" 띠가 뜹니다(그림은 앱 그대로입니다). 화면 전체가 눌리지 않으니 직원 카드도 열 수 없고, 칭찬도 할 수 없습니다. <b>제안:</b> 기획서의 띠("PC 앱이 꺼져 있어요")를 따로 만들지 말고, 이 기존 띠를 그대로 쓰면 됩니다. 칭찬 버튼을 회색으로 바꾸는 처리도 필요 없습니다(카드가 이미 열려 있을 때만 해당됨).</p>
+<div class="phs"><figure class="ph"><img src="5-phone-light.png" alt="폰 · 밝은"><figcaption>폰 · 밝은</figcaption></figure><figure class="ph"><img src="5-phone-dark.png" alt="폰 · 어두운"><figcaption>폰 · 어두운</figcaption></figure></div></section>
+<section><h2>선물 가구를 실제 자리 옆에 놓아 보기</h2>
+<p>강백엔 의자 바로 옆 칸에 하나씩 놓아 찍었습니다. 지금 기본 자리 배치에서는 직원마다 <b>옆 빈 칸이 1칸뿐</b>입니다(위·아래 칸은 통로와 책상). 동그란 러그는 2×2칸이라 책상과 옆 의자를 덮어서 들어가지 않습니다. 꽃 화분은 카페 세트, 아크 조명은 서재 세트 가구라 세트 모으기와 섞일 수 있습니다. <b>제안:</b> 원래 안은 그대로 두고, 1칸·세트 없는 대체 후보(책 더미·간식 바구니·스탠드 조명)를 함께 놓아 봤습니다. 또 옆 칸이 하나뿐이라 "단계가 오를 때마다 그 칸의 선물이 새것으로 바뀜"으로 하는 방법도 제안합니다.</p>
+<figure><img src="gift-fit.png" alt="선물 가구 맞춰 보기"></figure></section>
+<section><h2>확인 기준 (기획서 5절)</h2>
+<table><tr><th>기준</th><th>결과</th></tr>
+<tr><td>① 문구가 줄 안에서 안 잘림</td><td>덧입힌 글자마다 잘림을 자동으로 검사했습니다. 20장 모두 잘림 0건입니다. 처음에 "1단계 · 처음 만났어요"가 잘려서 단계와 이름을 두 줄로 나눴습니다. 지도 가장자리의 별 표시는 지도 칸 밖으로 조금 나가 잘리는 곳이 있습니다(지도 그림과 같음).</td></tr>
+<tr><td>② 코인·하트 외 돈 표시(₩) 없음</td><td>사무실 화면에 새로 넣은 글자에 ₩·비용이 없습니다.</td></tr>
+<tr><td>③ 숫자가 다른 페이지와 같음</td><td>오늘 끝낸 일 17건은 직원 목록 칸의 "오늘 끝낸 일 17건"과 같은 값(앱 자료)입니다. 오늘 번 코인은 미리보기에 코인 내역이 없어 예시 숫자입니다.</td></tr>
+<tr><td>④ 가로 넘침 없음</td><td>PC 1400·폰 390, 밝은·어두운 화면 모두 페이지 가로 넘침 0건입니다(자동 검사).</td></tr>
+</table></section>
+<section><h2>확인 못 한 것 · 남은 것</h2><ul>
+<li>실제 PC 앱 창(일렉트론)이 아니라 같은 화면 코드로 도는 미리보기로 찍었습니다. 맥 창 테두리는 없습니다.</li>
+<li>책상이 붙어 있어 앞줄 직원 말풍선이 뒷줄 직원을 조금 가립니다. 그래서 말풍선 방향(왼쪽·위·옆)을 직원마다 다르게 둬서 겹침을 줄였습니다. 개발할 때는 "겹치면 옆으로 비킴" 규칙이 필요합니다.</li>
+<li>쉬는 직원은 원래 돌아다닙니다. 그림에서는 책상 옆 빈 바닥에 세워 두고 찍었습니다.</li>
+<li>④-2 대화 화면과 ⑤ 연결 끊김 화면은 지금 앱 그대로라서, 그 그림 안의 "Lv." 표기나 PC 머리 위 원래 표시(!)는 바꾸지 않았습니다.</li>
+</ul></section>
+</main></body></html>

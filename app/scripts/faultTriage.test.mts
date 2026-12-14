@@ -97,3 +97,47 @@ test('Codex 종료 문구는 4개 언어 모두 있다', () => {
   for (const lang of ['ko', 'en', 'ja', 'zh'] as const) for (const inp of [{ exitCode: 1 }, { exitCode: 1073807364 }, { exitCode: 1, stderrTail: 'usage limit try again at 8:40 PM' }])
     assert.doesNotMatch(codexExitText(inp, lang), /fault\.exit\./)
 })
+
+// ── 오큐에이 검수 1~3번 (이슈 #23) ──
+import { limitInputOf, resetAtText } from '../src/shared/codexExit.ts'
+
+test('Codex 종료: 한도가 오류 출력 없이 알림으로만 왔으면 꺼짐 문구에 한도를 붙인다', () => {
+  const now = new Date(2026, 11, 13, 12, 0).getTime()
+  const at = new Date(2026, 11, 13, 20, 40).getTime() / 1000
+  const lim = limitInputOf({ status: 'rejected', resetsAt: at }, now)
+  assert.deepEqual(lim, { limitReached: true, limitResetsAt: at })
+  assert.equal(resetAtText(at, 'ko', now), '오후 8:40')
+  assert.equal(resetAtText(new Date(2026, 11, 14, 9, 5).getTime() / 1000, 'ko', now), '12월 14일 오전 9:05')
+  assert.equal(classifyFault({ exitCode: 1, stderrTail: '', ...lim }).kind, 'B')
+  assert.match(codexExitText({ exitCode: 1, stderrTail: '', ...lim }, 'ko'), /사용량 한도.*다시 쓸 수 있어요/)
+  assert.match(codexExitText({ exitCode: 1, stderrTail: '', ...lim }, 'en'), /usage limit was reached\. You can use it again at/)
+  // 시각 없이 막힘만 왔을 때
+  assert.match(codexExitText({ exitCode: 1, limitReached: true }, 'ko'), /한도가 풀릴 때까지/)
+  // 사용 중 알림·이미 풀린 옛 알림은 원인으로 보지 않는다
+  assert.deepEqual(limitInputOf({ status: 'allowed_warning', resetsAt: at }, now), {})
+  assert.deepEqual(limitInputOf({ status: 'rejected', resetsAt: at }, at * 1000 + 1), {})
+  assert.deepEqual(limitInputOf(null, now), {})
+  // 오류 출력에 시각이 있으면 그쪽이 먼저
+  assert.match(codexExitText({ exitCode: 1, stderrTail: 'usage limit, try again at 9:10 PM.', ...lim }, 'ko'), /9:10 PM/)
+})
+
+test('Codex 종료: 127 + command not found는 프로그램 없음', () => {
+  assert.equal(classifyFault({ exitCode: 127, stderrTail: 'sh: codex: command not found' }).kind, 'F')
+  assert.equal(classifyFault({ exitCode: 127, stderrTail: "'codex' is not recognized as an internal or external command" }).kind, 'F')
+  assert.match(codexExitText({ exitCode: 127, stderrTail: 'codex: command not found' }, 'ko'), /프로그램을 찾을 수 없어요/)
+  assert.match(codexExitText({ exitCode: 127, stderrTail: 'codex: command not found' }, 'en'), /could not be found/)
+  // 127이어도 기록이 다르면 프로그램 없음으로 단정하지 않는다
+  assert.notEqual(classifyFault({ exitCode: 127, stderrTail: 'something else' }).kind, 'F')
+})
+
+test('Codex 종료: 신호로 꺼지면 "종료 번호 SIGKILL"이 아니라 자연스러운 문구', () => {
+  const ko = codexExitText({ exitCode: null, signal: 'SIGKILL' }, 'ko')
+  assert.doesNotMatch(ko, /종료 번호/)
+  assert.match(ko, /꺼진 신호: SIGKILL/)
+  const en = codexExitText({ exitCode: null, signal: 'SIGTERM' }, 'en')
+  assert.doesNotMatch(en, /exit code/)
+  assert.match(en, /signal: SIGTERM/)
+  // 숫자 종료 번호(137 등)는 그대로 종료 번호 문구
+  assert.match(codexExitText({ exitCode: 137 }, 'ko'), /종료 번호 137/)
+  for (const lang of ['ko', 'en', 'ja', 'zh'] as const) assert.doesNotMatch(codexExitText({ exitCode: null, signal: 'SIGKILL' }, lang), /fault\.exit\./)
+})

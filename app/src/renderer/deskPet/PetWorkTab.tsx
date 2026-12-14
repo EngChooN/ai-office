@@ -134,10 +134,10 @@ export function PetWorkTab({
       role="tabpanel"
       aria-label={t("deskPet.tab.work")}
       hidden={!isActive}
-      className={cn("min-h-0 flex-1 flex-col", isActive ? "flex" : "hidden")}
+      className={cn("absolute inset-0", isActive ? "block" : "hidden")}
     >
-      <div data-pet-scroll className="min-h-0 flex-1 overflow-y-auto">
-        <div data-pet-content className="flex min-w-0 flex-col gap-2.5 px-4 py-3">
+      <div data-pet-scroll className="h-full overflow-y-auto">
+        <div data-pet-content className="flex min-w-0 flex-col gap-2.5 px-4 pt-[calc(var(--head-h,0px)+12px)] pb-[calc(var(--tabs-h,0px)+12px)]">
           <p className={label}>{t("deskPet.work.who")}</p>
           {targets.staff.length > 0 ? (
             <div

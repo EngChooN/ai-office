@@ -451,6 +451,32 @@
    바탕화면이 흐리게 비친다. 모서리·그림자는 운영체제가 그려 판엔 둥글림·테두리가 없다. 투명도 줄이기면 불투명 판(유리 규칙 95절과 같은 값) */
 .pet-panel-glass { background: color-mix(in oklab, var(--surface) 58%, transparent); }
 .pet-panel-glass:where(:root[data-solid] *) { background: var(--surface); }
+/* 떠 있는 머리줄 뒤 흐림 (12-12 대표 '대화가 머리·탭바 뒤로 보여도 됨'): 이름·상태 글자는 유리 알약 위가 아니라서
+   색만 덮으면 뒤 글자가 그대로 겹친다(12-13 검수) → 페이지 머리(.head-blur)처럼 흐림 10px + 옅은 판 색, 아래 12px(묻기 탭 첫 글 위 여백)는 서서히 사라진다.
+   대화 위·머리줄(z 20) 아래. 투명도 줄이기·흐림 미지원이면 .head-blur처럼 불투명 */
+.pet-fade-t {
+  position: absolute; top: 0; left: 0; right: 0; z-index: 9; pointer-events: none;
+  height: calc(var(--head-h, 0px) + 12px);
+  background: color-mix(in srgb, var(--surface) 62%, transparent);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  -webkit-mask-image: linear-gradient(#000 calc(100% - 12px), transparent);
+  mask-image: linear-gradient(#000 calc(100% - 12px), transparent);
+}
+.pet-fade-t:where(:root[data-solid] *) { background: var(--surface); backdrop-filter: none; -webkit-backdrop-filter: none; }
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .pet-fade-t { background: var(--surface); }
+}
+/* 빠른 버튼·입력 알약·탭바 (12-13 검수 '뒤 글자가 버튼 글자와 섞임'): 비서창은 굴절 유리(⑧, main.tsx startLiquidGlass)를 켜지 않아
+   옛 B안 유리(어둠 흰 7~20%)가 그대로라 거의 투명했다. 대화방 같은 요소(.lgx-field·칩·막대, 굴절 켜짐)와 같은 덮개 진하기 —
+   밝음 흰 50%·어둠 판 색 70%, 올리면 +.15. 흐림은 B안 8px 그대로. 투명도 줄이기(data-solid)는 원래 불투명 규칙 */
+:root:not([data-skin='game']) .pet-panel { --pet-lg-ov: 255, 255, 255; --pet-lg-op: .5; }
+:root[data-mode='dark']:not([data-skin='game']) .pet-panel { --pet-lg-ov: 30, 33, 41; --pet-lg-op: .7; }
+:root:not([data-skin='game']):not([data-solid]) .pet-panel :is([data-slot='chip']:not([aria-pressed='true'], :disabled), .lgx-field, .pet-tabs .glass-field) {
+  background: linear-gradient(160deg, rgba(var(--pet-lg-ov), calc(var(--pet-lg-op) + .05)), rgba(var(--pet-lg-ov), var(--pet-lg-op)) 52%, rgba(var(--pet-lg-ov), calc(var(--pet-lg-op) + .03)));
+}
+:root:not([data-skin='game']):not([data-solid]) .pet-panel [data-slot='chip']:not([aria-pressed='true'], :disabled):hover { --pet-lg-op: .65; }
+:root[data-mode='dark']:not([data-skin='game']):not([data-solid]) .pet-panel [data-slot='chip']:not([aria-pressed='true'], :disabled):hover { --pet-lg-op: .85; }
 
 /* 바탕화면 비서 캐릭터 움직임 (shared/deskPet.ts PET_MOTION · docs/design/desktop-secretary/README.md 동작 제안표)
    동작 시간은 PET_MOTION이 CSS 변수로 넘긴다 (petMotionVars) — 여기 기본값은 변수가 없을 때만

@@ -11,6 +11,30 @@ Writing rules
 - Leave out: internal or development matters, re-fixes of features added in the same version, how a security hole worked (if needed, one line on the result), minor wording or spacing tweaks.
 - Couldn't do it before → new feature; easier than before → improvement; was working wrongly → bug fix.
 
+## [2.0.0] - 2026-12-20
+
+Please update the PC and phone apps together. A new phone must be approved on the PC to connect.
+
+### At a glance
+- **New** Home is now "Today's tasks"
+- **New** "Office alerts" appear at the top
+- **New** Staff report at every step
+- **Better** 5 menu items; the rest are in "More"
+- **Better** New design, with Light and Dark only
+
+### New features
+- Home is now "Today's tasks". See what you need to do, what the AI is doing, and what's finished at a glance.
+- "Office alerts" appear at the top of the screen, showing who is working and approvals, questions and finished tasks in one line.
+- When you assign work, you get reports at the start, at each step, and at the end.
+- The "This room's tasks" panel next to a chat gathers that room's work, and lets you resume or redo stalled tasks.
+- Pick a "Try asking for this" example and just fill in the blanks to start, and add new skills to your staff.
+
+### Improvements
+- The menu is down to 5 items and the rest are in "More". The office map is under "More › Office".
+- A new see-through design. Color themes are gone, and it's simply Light or Dark.
+- The desktop secretary is redone with Ask, Assign and Approve tabs, and the office and staff art is redrawn.
+- A new phone must be approved on the PC before it connects. You can connect up to 8 phones.
+
 ## [1.10.1] - 2026-11-29
 
 ### At a glance

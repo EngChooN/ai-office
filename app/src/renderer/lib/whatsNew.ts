@@ -19,3 +19,9 @@ export function whatsNewAction(i: WhatsNewInput): WhatsNewAction {
   if (i.seen === i.version || !i.hasRelease) return 'markSeen'
   return i.isBusy ? 'wait' : 'open'
 }
+
+/**
+ * 2.0 개편 그림 줄(8줄)을 보여 줄지 — 1.x(본 버전 기록이 없던 옛 버전 포함)에서 2.x로 올라온 사람만.
+ * 2.0.0 안내를 이미 본 사람은 2.0.1부터 그 버전의 소식 글을 본다
+ */
+export const isFromV1 = (seen: string | null, version: string) => /^2\./.test(version) && (seen === null || /^[01]\./.test(seen))

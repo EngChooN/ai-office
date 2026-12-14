@@ -38,7 +38,8 @@ import { behindCell, besideCell, cancel as cancelIx, chatLine, CUP_SHARE_RATE, d
 import { FIGURE_ANIMS } from './iso/personArt'
 import { contentTop } from './iso/habboSheet'
 import { hasBackArt, isOfficeArtReady, officeKeyOf, renewalSeatNudge, renewalSitLift, WALL_MARK, wallSideOf } from './iso/officeSprite'
-import { isPixelLabReady, PL_DIR_OF, PL_FOOT_ROW, PL_PERSON_H, PL_SIZE, plCell, plFrameOf, plKey, preloadPixelLab, sitRaiseOf } from './iso/pixelLabSprite'
+import { isPixelLabReady, isPlMotion, MOTION_BASE, PL_DIR_OF, PL_FOOT_ROW, PL_PERSON_H, PL_SIZE, plCell, plFrameOf, plKey, preloadPixelLab, sitRaiseOf, type PlFrame, type PlMotion } from './iso/pixelLabSprite'
+import { deskMotionOf, GREET_COOLDOWN_MS, isGreetClose, motionFrameAt, SPOT_MOTION } from './iso/officeMotion'
 
 /** 세계 여백 (화면 px). 위쪽은 뒷벽 위로 이름표·말풍선 자리 */
 const MARGIN = 40
@@ -178,6 +179,8 @@ interface Spot extends Cell {
   zone?: string
   emote?: string
   say?: string[]
+  /** 가구 동작 키 (actions.ts) — 커피머신·책장이면 그 자리에서 몸동작 */
+  action?: string
 }
 
 /** 걸어가서 도착하면 할 일 */
@@ -256,6 +259,12 @@ interface Actor {
   chatUntil: number
   chatText: string
   prevStatus: Staff['status']
+  /** 서서 하는 몸동작 (환호·커피·책·손 흔들기 — 앉은 손 들기·머리 긁기는 상태로 정해 여기 두지 않는다). t = 시작하고 지난 초 */
+  motion: { kind: PlMotion; t: number } | null
+  /** 일을 끝냈다 — 자리에서 일어나 한 칸 나오면 환호 1회 */
+  isCheerDue: boolean
+  /** 이때(scene ms)까지는 다시 손 흔들지 않는다 */
+  greetAfter: number
   /** 상호작용 연출 자세 (없으면 평소 자세). carry = 들고 걷는 것 */
   act: { anim: IxAnim; t: number; carry?: 'paper' | 'cup' } | null
 }
@@ -327,6 +336,8 @@ const isBusy = (s: Staff) => s.status === 'working' || s.status === 'waiting' ||
 /** 화면용 '쉬는 중': 실제 idle이고 맡긴 일도 기다리지 않는다 */
 const isRestingStatus = (s: Staff) => s.status === 'idle' && !isAwaitingTeam(s)
 /** 소품 연출 D의 '일하는 중' — 결재를 기다리는 동안도 일하는 중으로 본다 (끝나면 끝남 효과) */
+/** 걸음을 멈추고 하는 한 번짜리 몸동작 (환호·손 흔들기) */
+const isPausingMotion = (m: PlMotion) => m === 'cheer' || m === 'wave'
 const isAtWork = (s: Staff) => s.status === 'working' || s.status === 'waiting' || isAwaitingTeam(s)
 
 export class IsoOfficeScene extends Phaser.Scene {
@@ -544,6 +555,9 @@ export class IsoOfficeScene extends Phaser.Scene {
       if (actor.prevStatus !== s.status) {
         const icon = EMOTES[`${actor.prevStatus}>${s.status}`] ?? EMOTES[`*>${s.status}`]
         if (icon && !this.isFirstSync) this.showEmote(actor, icon)
+        // 몸동작: 일을 끝냈으면 일어나 한 칸 나와 환호 1회, 다시 바빠지면 하던 동작을 그만둔다
+        actor.isCheerDue = !this.isFirstSync && actor.prevStatus === 'working' && isRestingStatus(s)
+        if (isBusy(s)) actor.motion = null
         actor.prevStatus = s.status
       }
       const shortName = s.name.length > NAME_MAX ? `${s.name.slice(0, NAME_MAX)}…` : s.name
@@ -983,7 +997,7 @@ export class IsoOfficeScene extends Phaser.Scene {
         const category: Category = s.action ? 'fun' : spec.kind === 'seat' ? 'rest' : 'office'
         const zone = (this.room.zones ?? []).find((z) => s.gx >= z.gx && s.gx < z.gx + z.w && s.gy >= z.gy && s.gy < z.gy + z.d)?.id
         if (s.isLegsUnder) this.legsUnderAt.add(`${s.gx},${s.gy}`)
-        this.spots.push({ uid: it.uid, gx: s.gx, gy: s.gy, face: s.face, category, zone, isSitting: s.use === 'sit', sitZ: s.sitZ ?? seatHeight(it.itemId) ?? SIT_Z, takenBy: taken.get(`${s.gx},${s.gy}`) ?? null, emote: act?.emote, say: act?.say })
+        this.spots.push({ uid: it.uid, gx: s.gx, gy: s.gy, face: s.face, category, zone, isSitting: s.use === 'sit', sitZ: s.sitZ ?? seatHeight(it.itemId) ?? SIT_Z, takenBy: taken.get(`${s.gx},${s.gy}`) ?? null, emote: act?.emote, say: act?.say, action: s.action })
       }
     }
   }
@@ -1121,20 +1135,22 @@ export class IsoOfficeScene extends Phaser.Scene {
   // ── 직원 ──────────────────────────────────────────────
 
   /** 직원 그림 키 — PixelLab 그림을 읽었으면 그것(보이는 값이 같은 직원끼리 공유), 아니면 옛 그림 */
-  private personKey(avatar: number, pose: PersonPose, dir: PersonDir, step: number, loop: number) {
-    return isPixelLabReady() ? plKey(plFrameOf(pose, step, loop), PL_DIR_OF[dir], avatar) : `iso-${pose}-${avatar}-${dir}`
+  private personKey(avatar: number, pose: PersonPose, dir: PersonDir, step: number, loop: number, body?: PlFrame) {
+    return isPixelLabReady() ? plKey(body ?? plFrameOf(pose, step, loop), PL_DIR_OF[dir], avatar) : `iso-${pose}-${avatar}-${dir}`
   }
 
   /** 직원 그림 한 장 — 쓰는 자세만 바로 그리고, 처음 본 직원의 나머지 자세는 프레임 사이에 그린다 (폰 첫 화면 멈춤) */
-  private personTexture(avatar: number, pose: PersonPose, dir: PersonDir, step = 0, loop = 0) {
-    const key = this.personKey(avatar, pose, dir, step, loop)
+  private personTexture(avatar: number, pose: PersonPose, dir: PersonDir, step = 0, loop = 0, body?: PlFrame) {
+    const key = this.personKey(avatar, pose, dir, step, loop, body)
     if (this.textures.exists(key)) return key
     if (!this.warmQueue.some((w) => w[0] === avatar) && !this.textures.exists(this.personKey(avatar, 'stand', 'front', 0, 0))) this.warmQueue.push(...PERSON_FRAMES.map((f) => [avatar, ...f] as [number, ...PersonFrame]))
     if (isPixelLabReady()) {
-      const cell = plCell(avatar, plFrameOf(pose, step, loop), PL_DIR_OF[dir])
+      const cell = plCell(avatar, body ?? plFrameOf(pose, step, loop), PL_DIR_OF[dir])
       if (cell) {
         addArt(this.textures, key, toCanvas(cell))
-        this.hbTop.set(key, contentTop(cell))
+        // 몸동작은 팔을 머리 위로 들어도 이름표가 뛰지 않게 바탕 자세의 머리 꼭대기로
+        const still = body && isPlMotion(body.anim) ? plCell(avatar, MOTION_BASE[body.anim], PL_DIR_OF[dir]) : null
+        this.hbTop.set(key, contentTop(still ?? cell))
         return key
       }
     }
@@ -1246,6 +1262,9 @@ export class IsoOfficeScene extends Phaser.Scene {
       chatUntil: 0,
       chatText: '',
       prevStatus: s.status,
+      motion: null,
+      isCheerDue: false,
+      greetAfter: 0,
       act: null,
     }
     this.actors.set(s.id, a)
@@ -1409,8 +1428,8 @@ export class IsoOfficeScene extends Phaser.Scene {
       if (!isGuest && isWalking && this.goVisit(a)) return true
       choice = 'wander'
     }
-    // 놀러 온 층에는 자기 자리가 없다
-    if (choice === 'desk' && isGuest) choice = 'wander'
+    // 놀러 온 층에는 자기 자리가 없다 · 일을 끝낸 직원은 일어나 나와서 환호한다
+    if (choice === 'desk' && (isGuest || a.isCheerDue)) choice = 'wander'
     if (choice !== 'desk' && choice !== 'wander') {
       const free = this.spots.filter((s) => s.category === choice && !s.takenBy)
       const spot = free.length ? pickZoned(free) : undefined
@@ -1483,6 +1502,9 @@ export class IsoOfficeScene extends Phaser.Scene {
 
   private arriveAt(a: Actor, spot: Spot) {
     if (spot.emote) this.showEmote(a, spot.emote)
+    // 커피머신·책장 앞에 서면 커피 마시기·책 읽기 (머무는 동안 되풀이, 말풍선은 도착할 때 한 번)
+    const motion = spot.action ? SPOT_MOTION[spot.action] : undefined
+    if (motion && !spot.isSitting) a.motion = { kind: motion, t: 0 }
     // 업무 내용 수다: 쉬는 자리에 앉으면 가끔 최근 업무 제목을 한 줄 (구역 말풍선 대신)
     if (this.fixedFloor === null && spot.category !== 'office' && Math.random() < IX_CHAT_RATE) {
       const text = chatLine(a.staff.id, useOffice.getState().tasks)
@@ -1510,6 +1532,7 @@ export class IsoOfficeScene extends Phaser.Scene {
   private release(a: Actor) {
     if (a.spot && a.spot.takenBy === a.staff.id) a.spot.takenBy = null
     a.spot = null
+    if (a.motion && !isPausingMotion(a.motion.kind)) a.motion = null
   }
 
   /** 걸어가거나(isWalking) 바로 그 자리에 둔다 */
@@ -1642,6 +1665,7 @@ export class IsoOfficeScene extends Phaser.Scene {
       } else if (isResting && a.mode !== 'home' && a.mode !== 'leave' && !isWalking && !a.goal && now >= a.nextPlanAt && a.chatUntil < now) this.plan(a, true)
       this.applyLook(a, s.id === state.selectedId)
     }
+    if (this.fixedFloor === null) this.greet(now)
     this.updateTooltip()
   }
 
@@ -1793,6 +1817,13 @@ export class IsoOfficeScene extends Phaser.Scene {
 
   /** 걷기 한 프레임 (칸 단위, 가는 방향으로 r0~r3) */
   private step(a: Actor, dt: number) {
+    // 환호·손 흔들기는 걸음을 멈추고 한다. 커피·책은 걷기 시작하면 그만둔다
+    if (a.motion) {
+      if (isPausingMotion(a.motion.kind)) {
+        if (motionFrameAt(a.motion.kind, a.motion.t) !== null) return
+        a.motion = null
+      } else if (a.path.length) a.motion = null
+    }
     const next = a.path[0]
     if (!next) {
       if (a.goal && Math.floor(a.x) === a.goal.gx && Math.floor(a.y) === a.goal.gy) this.arrive(a)
@@ -1812,6 +1843,11 @@ export class IsoOfficeScene extends Phaser.Scene {
       a.path.shift()
       // 소품 연출 E: 새 칸에 들어왔다 — 바로 옆 소품이 반응
       this.motion?.passBy(next)
+      // 일을 끝내고 자리에서 한 칸 나왔다 — 환호 1회
+      if (a.isCheerDue) {
+        a.isCheerDue = false
+        a.motion = { kind: 'cheer', t: 0 }
+      }
       if (!a.path.length) this.arrive(a)
     } else {
       a.x += (dx / dist) * move
@@ -1832,8 +1868,9 @@ export class IsoOfficeScene extends Phaser.Scene {
     const step = Math.floor(a.walkT / PL_WALK_FRAME_S) % 8
     const loop = Math.floor(this.time.now / 1000 / PL_LOOP_FRAME_S + (a.staff.avatar % 5) * 1.7) % 8
     const actPose = !a.isSitting && a.act ? this.actPose(a.act, isWalking, walkFrame) : null
-    const pose = actPose ?? (isTyping ? 'type' : a.isSitting ? 'sit' : isWalking ? (walkFrame ? 'walk2' : 'walk1') : 'stand')
-    const key = this.personTexture(a.staff.avatar, pose, dir, step, loop)
+    const body = this.bodyMotion(a, isTurned)
+    const pose = actPose ?? (isTyping ? 'type' : a.isSitting ? 'sit' : isWalking && !body ? (walkFrame ? 'walk2' : 'walk1') : 'stand')
+    const key = this.personTexture(a.staff.avatar, pose, dir, step, loop, actPose ? undefined : body)
     const isSheet = this.hbTop.has(key)
     a.body.setTexture(key).setOrigin(0.5, isSheet ? PL_FOOT_ROW / PL_SIZE : 1)
     // 탁자 밑으로 다리를 넣는 자리(긴 탁자 앞 벤치): 다리·신발이 벤치 앞으로 보이지 않게 엉덩이 줄 아래를 잘라 그린다
@@ -1915,6 +1952,7 @@ export class IsoOfficeScene extends Phaser.Scene {
     this.runInteractions()
     for (const a of this.actors.values()) {
       if (a.act) a.act.t += dt
+      if (a.motion) a.motion.t += dt
       this.step(a, dt)
       this.draw(a)
     }
@@ -2242,6 +2280,40 @@ export class IsoOfficeScene extends Phaser.Scene {
       }
     }
     return wasInvolved
+  }
+
+  /**
+   * 몸동작 한 장 (PixelLab 그림일 때만). 자기 자리에 앉아 있으면 상태로 — 결재·확인 대기 손 들기 · 오류 머리 긁기 (직원마다 박자를 어긋나게 되풀이).
+   * 서 있으면 시작한 동작(환호·커피·책·손 흔들기)
+   */
+  private bodyMotion(a: Actor, isTurned: boolean): PlFrame | undefined {
+    if (!isPixelLabReady() || isTurned) return undefined
+    if (a.isSitting) {
+      const isOnSeat = a.mode === 'desk' && !!a.seat && Math.floor(a.x) === a.seat.gx && Math.floor(a.y) === a.seat.gy
+      const m = isOnSeat ? deskMotionOf(a.staff.status, Boolean(a.awaitTask)) : null
+      const f = m && motionFrameAt(m, this.time.now / 1000 + (a.staff.avatar % 7) * 0.37)
+      return m && f !== null ? { anim: m, frame: f } : undefined
+    }
+    if (!a.motion || a.act) return undefined
+    const f = motionFrameAt(a.motion.kind, a.motion.t)
+    return f === null ? undefined : { anim: a.motion.kind, frame: f }
+  }
+
+  /** 마주친 쉬는 직원끼리 손 흔들기 — 둘 중 하나는 걷는 중, 앉았거나 다른 동작·연출 중이면 빼고, 한 번 흔들면 한동안 쉰다. 말풍선은 먼저 본 쪽에 한 번 */
+  private greet(now: number) {
+    if (!isPixelLabReady()) return
+    const free = [...this.actors.values()].filter((a) => a.container.visible && isRestingStatus(a.staff) && !a.isSitting && !a.motion && !a.act && now >= a.greetAfter && !this.isInvolved(a.staff.id))
+    for (let i = 0; i < free.length; i++)
+      for (let j = i + 1; j < free.length; j++) {
+        const [a, b] = [free[i], free[j]]
+        if (a.motion || b.motion || (!a.path.length && !b.path.length) || !isGreetClose(a, b)) continue
+        for (const [me, you] of [[a, b], [b, a]]) {
+          me.motion = { kind: 'wave', t: 0 }
+          me.greetAfter = now + GREET_COOLDOWN_MS
+          me.facing = facingOf(you.x - me.x, you.y - me.y)
+        }
+        this.showEmote(a, '👋')
+      }
   }
 
   /** 연출 자세 → 그림 자세 (iso/personArt FIGURE_ANIMS). 들고 걸으면 들기 걷기, 한 번만 하는 자세는 마지막 프레임에서 멈춘다 */

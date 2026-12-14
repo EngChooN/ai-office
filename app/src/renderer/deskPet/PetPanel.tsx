@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   BellIcon,
   BriefcaseIcon,
@@ -41,6 +41,8 @@ import { PetApprovalTab } from "./PetApprovalTab";
 //   → 탭 화면 하나 → 아래 탭바(묻기 · 맡기기 · 결재 [n])
 // 이 파일은 껍데기: 탭을 바꿔도 끊기면 안 되는 상태(결재 처리 중·완료 4초 표시·단체방 글·자동결재 기록·카드 더미)를 여기서 한 번 만들어 내린다.
 // 탭 화면은 모두 마운트한 채 숨김(hidden)으로 바꿔 쓰던 글·스크롤이 남는다. 창 높이는 보이는 탭 내용으로 잰다
+// 떠 있는 유리(12-12, 대화방과 같은 방식): 탭 화면이 창 전체(위~아래)를 쓰고 머리줄·탭바(묻기 탭은 입력 묶음도)가 그 위에 떠 있다.
+//   구분선·띠 없이 대화가 머리·탭바 뒤로 그대로 지나간다. 머리·탭바 높이를 --head-h·--tabs-h로 재서 탭 화면이 첫·끝 내용을 그만큼 비운다
 // 탭 화면: PetAskTab(비서) · PetWorkTab(직원·대화방) · PetApprovalTab(결재 카드 더미). 부품(결재 카드·피드 줄·상태 훅)은 ./parts
 
 /** 입력칸에 글을 쓰는 중인지 — 이때는 새 결재가 와도 결재 탭으로 옮기지 않는다 */
@@ -158,6 +160,24 @@ export function PetPanel() {
     report();
     return () => ro.disconnect();
   }, [tab]);
+  // 떠 있는 머리줄·탭바 높이 → --head-h·--tabs-h (탭 화면 위·아래 여백, 묻기 탭 입력 묶음 위치)
+  const headRef = useRef<HTMLElement>(null);
+  const tabsRef = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    const root = rootRef.current;
+    const head = headRef.current;
+    const tabs = tabsRef.current;
+    if (!root || !head || !tabs) return;
+    const set = () => {
+      root.style.setProperty("--head-h", `${head.offsetHeight}px`);
+      root.style.setProperty("--tabs-h", `${tabs.offsetHeight}px`);
+    };
+    set();
+    const ro = new ResizeObserver(set);
+    ro.observe(head);
+    ro.observe(tabs);
+    return () => ro.disconnect();
+  }, []);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Escape" || e.defaultPrevented) return;
@@ -183,7 +203,9 @@ export function PetPanel() {
 
   return (
     <div ref={rootRef} className={cn("pet-panel text-foreground relative flex h-screen flex-col overflow-hidden text-sm leading-5", pet().hasGlass ? "pet-panel-glass" : "bg-(--surface) rounded-(--r-card) border border-(--line)")}>
-      <header className="flex items-center gap-2 border-b border-(--line) px-4 py-2.5 [-webkit-app-region:drag]">
+      {/* 머리줄 뒤 얇은 흐림: 이름·상태 글자가 읽힐 만큼만 — 대화는 그대로 비친다 */}
+      <div aria-hidden className="pet-fade-t" />
+      <header ref={headRef} className="absolute inset-x-0 top-0 z-20 flex items-center gap-2 px-4 py-2.5 [-webkit-app-region:drag]">
         <SecretaryFace className="size-7 shrink-0" />
         <span className="mr-auto flex min-w-0 items-baseline gap-1.5">
           <b className="shrink-0 text-[15px]">{t("secretary.name")}</b>
@@ -249,8 +271,8 @@ export function PetPanel() {
         {actions.announce}
       </span>
 
-      {/* 탭바는 창 아래·양옆 가장자리에서 조금 띄우고, 칸마다 아이콘 아래에 글자를 둔다 */}
-      <nav className="pet-tabs border-t border-(--line) px-14 pt-2 pb-4">
+      {/* 탭바는 창 아래·양옆 가장자리에서 조금 띄우고, 칸마다 아이콘 아래에 글자를 둔다. 알약 둘레는 뒤 대화를 누를 수 있게 비운다 */}
+      <nav ref={tabsRef} className="pet-tabs pointer-events-none absolute inset-x-0 bottom-0 z-20 px-14 pt-2 pb-4 [&>*]:pointer-events-auto">
         <Segmented
           role="tablist"
           block

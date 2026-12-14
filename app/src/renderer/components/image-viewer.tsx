@@ -7,7 +7,6 @@ import { keyName } from '@/lib/keyName'
 import { attachmentUrl, type Attachment } from '@shared/types'
 import { t } from '@shared/i18n'
 import { IS_REMOTE_SCREEN } from '@/shell'
-import { reindexViewer } from './viewerList'
 
 // 사진 크게 보기 (12-06 4단계 A안: 어두운 바탕 가운데 사진 + 아래 도구, 5단계: 같은 방 사진 이전·다음 + 원래 메시지로 가기).
 // 대화 말풍선·직원 패널·결과물 상세·방 사진함이 모두 이 창 하나를 연다 (openImageViewer). 그리는 곳은 App의 ImageViewerHost 하나
@@ -26,14 +25,9 @@ interface ViewerState {
   /** 머리 둘째 줄 — 방 이름 등 */
   place?: string
   onGoto?: (item: ViewerItem) => void
-  /** 연 목록 (대화방 등) — 열어 둔 채 그 목록이 바뀌면 따라간다 (syncImageViewer) */
-  listId?: string
-  /** 아직 안 불러온 이전 대화가 있다 — 첫 사진 가까이 가면 loadOlder로 더 불러온다 */
-  hasOlder?: boolean
-  loadOlder?: () => void
   /** 막 열었을 때만: 누른 작은 사진의 화면 자리 — 거기서 커지며 열린다 (29절 18번). 첫 그림을 그리면 비운다 */
   entry: { from: DOMRect | null } | null
-  open(items: ViewerItem[], index: number, opts?: ViewerOpts): void
+  open(items: ViewerItem[], index: number, opts?: { place?: string; onGoto?: (item: ViewerItem) => void }): void
   move(delta: number): void
   close(): void
 }
@@ -53,15 +47,13 @@ const useViewer = create<ViewerState>((set) => ({
   entry: null,
   open: (items, index, opts) => {
     const i = Math.max(0, Math.min(items.length - 1, index))
-    set({ items, index: i, place: opts?.place, onGoto: opts?.onGoto, listId: opts?.listId, hasOlder: opts?.hasOlder, loadOlder: opts?.loadOlder, entry: { from: thumbRectOf(items[i].attachment.id) } })
+    set({ items, index: i, place: opts?.place, onGoto: opts?.onGoto, entry: { from: thumbRectOf(items[i].attachment.id) } })
   },
   move: (delta) => set((s) => ({ index: Math.max(0, Math.min(s.items.length - 1, s.index + delta)) })),
-  close: () => set({ items: [], index: 0, place: undefined, onGoto: undefined, listId: undefined, hasOlder: undefined, loadOlder: undefined, entry: null }),
+  close: () => set({ items: [], index: 0, place: undefined, onGoto: undefined, entry: null }),
 }))
 
-type ViewerOpts = Omit<ViewerList, 'items'>
-
-export const openImageViewer = (items: ViewerItem[], index = 0, opts?: ViewerOpts) => {
+export const openImageViewer = (items: ViewerItem[], index = 0, opts?: { place?: string; onGoto?: (item: ViewerItem) => void }) => {
   if (items.length) useViewer.getState().open(items, index, opts)
 }
 
@@ -70,21 +62,8 @@ export interface ViewerList {
   items: ViewerItem[]
   place?: string
   onGoto?: (item: ViewerItem) => void
-  /** 이 목록의 이름표 (예: 방) — 있으면 열어 둔 창이 목록 변화를 따라간다 */
-  listId?: string
-  hasOlder?: boolean
-  loadOlder?: () => void
 }
 export const ViewerListContext = createContext<ViewerList | null>(null)
-
-/** 이 목록으로 연 창이 떠 있으면 새 목록으로 바꾸고 보던 사진에 머문다 (이전 대화를 더 불러와 앞에 사진이 붙을 때 — #24) */
-export function syncImageViewer(list: ViewerList) {
-  const s = useViewer.getState()
-  if (!list.listId || s.listId !== list.listId || !s.items.length) return
-  const at = reindexViewer(list.items, s.items[s.index])
-  if (at < 0) return
-  useViewer.setState({ items: list.items, index: at, onGoto: list.onGoto, hasOlder: list.hasOlder, loadOlder: list.loadOlder })
-}
 
 /** 원래 메시지로 가기 (말풍선 id가 없는 곳 — 직원 대화): 그 사진 썸네일(data-attach-id)로 스크롤하고 잠깐 테두리로 강조 */
 export function flashAttachment(root: ParentNode | null | undefined, attachmentId: string) {
@@ -107,11 +86,11 @@ type View = { scale: number; x: number; y: number }
 export function ImageViewerHost() {
   const { items, index } = useViewer()
   if (!items.length) return null
-  return createPortal(<Viewer key={`${items[index].attachment.id}-${items[index].messageId ?? ''}`} />, document.body)
+  return createPortal(<Viewer key={items[index].attachment.id} />, document.body)
 }
 
 function Viewer() {
-  const { items, index, place, onGoto, hasOlder, loadOlder, move, close } = useViewer()
+  const { items, index, place, onGoto, move, close } = useViewer()
   const item = items[index]
   const a = item.attachment
   const stageRef = useRef<HTMLDivElement>(null)
@@ -138,11 +117,7 @@ function Viewer() {
     wrap.classList.add('mo-image')
     // eslint-disable-next-line react-hooks/exhaustive-deps -- 사진 크기를 처음 알았을 때 한 번
   }, [natural])
-  const hasMany = items.length > 1 || Boolean(hasOlder)
-  // 맨 앞 가까이 오면 이전 대화를 더 불러와 앞 사진을 이어 붙인다 (스크롤하지 않아도 끝까지 넘겨 보게)
-  useEffect(() => {
-    if (index <= 1 && hasOlder) loadOlder?.()
-  }, [index, hasOlder, loadOlder])
+  const hasMany = items.length > 1
   const canGoto = Boolean(onGoto && item.messageId != null)
 
   // 사진 칸은 창 전체 — 머리·아래 도구는 그 위에 떠 있다 (바탕 띠로 가리지 않음, 12-11 대표).
@@ -274,7 +249,7 @@ function Viewer() {
         </div>
         {hasMany && (
           <>
-            <button type="button" onClick={() => (index === 0 ? loadOlder?.() : move(-1))} disabled={index === 0 && !hasOlder} aria-label={t('viewer.prev')} className={cn(round, 'absolute top-1/2 left-4 size-12 -translate-y-1/2 disabled:opacity-0 phone:left-2')}>
+            <button type="button" onClick={() => move(-1)} disabled={index === 0} aria-label={t('viewer.prev')} className={cn(round, 'absolute top-1/2 left-4 size-12 -translate-y-1/2 disabled:opacity-0 phone:left-2')}>
               <ChevronLeftIcon className="size-6" />
             </button>
             <button type="button" onClick={() => move(1)} disabled={index === items.length - 1} aria-label={t('viewer.next')} className={cn(round, 'absolute top-1/2 right-4 size-12 -translate-y-1/2 disabled:opacity-0 phone:right-2')}>

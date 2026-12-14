@@ -74,10 +74,10 @@ export function PetApprovalTab({
       role="tabpanel"
       aria-label={t("deskPet.tab.approvals")}
       hidden={!isActive}
-      className={cn("min-h-0 flex-1 flex-col", isActive ? "flex" : "hidden")}
+      className={cn("absolute inset-0", isActive ? "block" : "hidden")}
     >
-      <div data-pet-scroll className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto">
-        <div data-pet-content className="flex min-w-0 flex-col gap-2 px-4 pt-3 pb-5">
+      <div data-pet-scroll className="h-full overflow-x-hidden overflow-y-auto">
+        <div data-pet-content className="flex min-w-0 flex-col gap-2 px-4 pt-[calc(var(--head-h,0px)+12px)] pb-[calc(var(--tabs-h,0px)+20px)]">
           {deck.length > 0 && (
             <div className="flex flex-wrap items-baseline justify-between gap-x-2">
               <b className="tabular-nums">{t("deskPet.deck.left", { n: deck.length })}</b>

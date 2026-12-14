@@ -3,7 +3,6 @@ import { FileIcon, PaperclipIcon, XIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { ArtifactCards } from '@/components/artifact-card'
 import { openImageViewer, ViewerListContext } from '@/components/image-viewer'
-import { viewerIndexOf } from '@/components/viewerList'
 import { cn } from '@/lib/utils'
 import { keepNewer, useDraft } from '@/lib/drafts'
 import { attachmentUrl, isImageAttachment, type Attachment } from '@shared/types'
@@ -128,15 +127,14 @@ export function DraftAttachments({ files, onRemove }: { files: File[]; onRemove:
 /** 보낸·받은 첨부 보기: 이미지는 썸네일(누르면 크게), 파일은 누르면 기본 앱으로 연다, 아티팩트는 카드(누르면 크게 보기) */
 const THUMB_CLASS = { sm: 'size-12', md: 'max-h-40 max-w-56', lg: 'max-h-80 max-w-full' } as const
 
-/** messageId: 이 첨부가 달린 메시지 — 같은 사진이 여러 메시지에 있어도 방 목록에서 이 메시지의 자리로 연다 */
-export function AttachmentView({ attachments, size = 'md', messageId }: { attachments?: Attachment[]; size?: keyof typeof THUMB_CLASS; messageId?: number }) {
+export function AttachmentView({ attachments, size = 'md' }: { attachments?: Attachment[]; size?: keyof typeof THUMB_CLASS }) {
   const list = useContext(ViewerListContext)
   if (!attachments?.length) return null
   const artifacts = attachments.flatMap((a) => (a.artifact ? [a.artifact] : []))
   const files = attachments.filter((a) => !a.artifact)
   // 사진을 누르면 크게 (components/image-viewer): 방·대화 목록 안이면 그 목록 전체에서 넘기고, 아니면 이 메시지의 사진끼리
   const zoom = (a: Attachment) => {
-    const at = list ? viewerIndexOf(list.items, a.id, messageId) : -1
+    const at = list?.items.findIndex((x) => x.attachment.id === a.id) ?? -1
     if (list && at >= 0) return openImageViewer(list.items, at, list)
     const own = files.filter(isImageAttachment)
     openImageViewer(own.map((x) => ({ attachment: x })), own.indexOf(a))
