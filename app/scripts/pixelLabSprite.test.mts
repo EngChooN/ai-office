@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import { test } from 'node:test'
 import { Cv } from '../src/renderer/map/iso/isoArt.ts'
-import { composeFrame, cutFrame, hasUpper, isSittingMotion, layerIdsOf, mainColor, MOTION_BASE, MOTION_FRAMES, motionSourceDir, PL_MOTIONS, PL_SIZE, plCellFrom, plFrameOf, plKey, plLookFromChoice, recolor, refLum, SIT_LOOP, sourceDir, UPPER_SEAM, upperCell, upperFileOf, upperSkinFileOf, type PlDir, type PlFrame, type PlLook } from '../src/renderer/map/iso/pixelLabSprite.ts'
+import { composeFrame, cutFrame, hasUpper, isSittingMotion, layerIdsOf, mainColor, MOTION_BASE, MOTION_FRAMES, motionSourceDir, PL_MOTIONS, PL_SIZE, plCellFrom, plFrameOf, plKey, plLookFromChoice, recolor, refLum, SIT_LOOP, sourceDir, UPPER_SEAM, upperCell, upperFileOf, upperPantsFileOf, upperSkinFileOf, type PlDir, type PlFrame, type PlLook } from '../src/renderer/map/iso/pixelLabSprite.ts'
 import { deskMotionOf, isGreetClose, MOTION_PLAY, motionFrameAt, motionLength, SPOT_MOTION } from '../src/renderer/map/iso/officeMotion.ts'
 import manifest from '../src/renderer/map/iso/pixellab/manifest.json' with { type: 'json' }
 import ARMS from '../src/renderer/map/iso/pixellab/upper/arms.json' with { type: 'json' }
@@ -245,7 +245,7 @@ const rawUpper = (look: PlLook, frame: number, dir: PlDir) => {
   const src = motionSourceDir(dir)
   const file = upperFileOf(look.gender, look.parts.top!)
   const layer = (id: string) => motionSheetOf((manifest.genders as Record<string, { layers: Record<string, { file: string }> }>)[look.gender].layers[id].file)
-  return upperCell(motionSheetOf(file)!, motionSheetOf(upperSkinFileOf(look.gender, look.parts.top!))!, src.dir === 'SE' ? 0 : 1, frame, src.flip, look, layer(look.parts.top!), layer('base')!)
+  return upperCell(motionSheetOf(file)!, motionSheetOf(upperSkinFileOf(look.gender, look.parts.top!))!, motionSheetOf(upperPantsFileOf(look.gender, look.parts.top!)), src.dir === 'SE' ? 0 : 1, frame, src.flip, look, layer(look.parts.top!), layer('base')!, layer(look.parts.bottoms!))
 }
 /** 손 = 바탕 자세에 없던 점(다리 고정 줄 위) 중 가장 높은 줄, 그 줄 점들의 x 평균 — pixellab-upper-pack.py hand_of와 같은 정의 */
 const handOf = (cell: Cv, still: Cv, leg: number) => {
@@ -261,10 +261,10 @@ const xRange = (c: Cv, y: number) => {
   return xs.length ? [xs[0], xs.at(-1)!] : null
 }
 
-test('합본 시트: 윗옷마다 옷·피부 두 장, 행 = 동작 × 앞·뒤, 열 = 1~4번 장 · 시험 조합은 손 들기 앞·뒤가 있다', () => {
+test('합본 시트: 윗옷마다 옷·피부·바지 세 장, 행 = 동작 × 앞·뒤, 열 = 1~4번 장 · 시험 조합은 손 들기 앞·뒤가 있다', () => {
   for (const look of COMBOS) {
     assert.ok(hasUpper('male', look.parts.top, 'raise-SE') && hasUpper('male', look.parts.top, 'raise-NW'), look.parts.top!)
-    for (const file of [upperFileOf('male', look.parts.top!), upperSkinFileOf('male', look.parts.top!)]) {
+    for (const file of [upperFileOf('male', look.parts.top!), upperSkinFileOf('male', look.parts.top!), upperPantsFileOf('male', look.parts.top!)]) {
       const sheet = motionSheetOf(file)!
       assert.deepEqual([sheet.w, sheet.h], [PL_SIZE * (MOTION_FRAMES - 1), PL_SIZE * PL_MOTIONS.length * 2], file)
     }
@@ -364,6 +364,96 @@ test('검사 7 · 두 윗옷의 손 좌표가 arms.json(안내 그림)과 장마
         const want = arms[`raise-${dir}`][f - 1]
         assert.ok(hand && Math.abs(hand[0] - want[0]) <= 2 && Math.abs(hand[1] - want[1]) <= 2, `${look.parts.top} ${dir} ${f}: 손 ${hand} 기준 ${want}`)
       }
+})
+
+/** 바지 판 한 칸 (색 입히기 전, 시트 남색) — 몸동작 방향대로 잘라 뒤집음 */
+const pantsAt = (look: PlLook, frame: number, dir: PlDir) => {
+  const src = motionSourceDir(dir)
+  return cutFrame(motionSheetOf(upperPantsFileOf(look.gender, look.parts.top!))!, src.dir === 'SE' ? 0 : 1, frame - 1, src.flip)
+}
+const lumOf = (p: readonly number[]) => 0.299 * p[0] + 0.587 * p[1] + 0.114 * p[2]
+const chromaOf = (p: readonly number[]) => {
+  const s = p[0] + p[1] + p[2] || 1
+  return [p[0] / s, p[1] / s]
+}
+const nearChroma = (p: readonly number[], q: readonly number[]) => {
+  const [a, b] = [chromaOf(p), chromaOf(q)]
+  return Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) < 0.09
+}
+const bottomsMain = (id: string) => mainColor(motionSheetOf((manifest.genders.male.layers as Record<string, { file: string }>)[id].file)!, 'cloth')
+/** 시트 바지의 남색 (외곽선처럼 아주 짙은 색은 뺌 — 색을 바꾸지 않는 점) */
+const NAVY = (() => {
+  const set = new Set<string>()
+  for (const top of ['top-9', 'top-13']) {
+    const sheet = motionSheetOf(upperPantsFileOf('male', top))!
+    for (let i = 0; i < sheet.w * sheet.h; i++) if (sheet.has(i) && lumOf(sheet.read(i)) >= 18) set.add(sheet.read(i).slice(0, 3).join(','))
+  }
+  return set
+})()
+const lookPants = (top: string, bottoms: string, bottomsHex: string | null = null): PlLook => ({ ...lookWith(top), parts: { ...lookWith(top).parts, bottoms }, colors: { ...lookWith(top).colors, bottoms: bottomsHex } })
+
+test('검사 8 · 바지 4종(남색 아닌 회색 10번·베이지 14번 포함): 1~4번 장 바지 점이 모두 그 직원 바지 색 계열, 구멍 없음, 회색·베이지는 시트 남색 0개', () => {
+  assert.ok(NAVY.size >= 4, `시트 남색 ${NAVY.size}가지`)
+  for (const bottoms of ['bottoms-8', 'bottoms-10', 'bottoms-12', 'bottoms-14']) {
+    const own = bottomsMain(bottoms)
+    const navyBottoms = nearChroma(own, [53, 70, 102])
+    for (const top of ['top-9', 'top-13'])
+      for (const dir of ALL_DIRS)
+        for (let f = 1; f < MOTION_FRAMES; f++) {
+          const look = lookPants(top, bottoms)
+          const out = cellOf(look, { anim: 'raise', frame: f }, dir)
+          const plate = pantsAt(look, f, dir)
+          const { neck, leg } = seamOf(dir)
+          let n = 0
+          for (let i = neck * PL_SIZE; i < leg * PL_SIZE; i++) {
+            if (!plate.has(i) || lumOf(plate.read(i)) < 18) continue
+            n++
+            assert.ok(out.has(i), `${bottoms} ${top} ${dir} ${f}: 바지 점 ${i} 구멍`)
+            assert.ok(nearChroma(out.read(i), own), `${bottoms} ${top} ${dir} ${f}: 바지 점 ${i} ${out.read(i)} ≠ 자기 바지 ${own}`)
+          }
+          assert.ok(n > 20, `${bottoms} ${top} ${dir} ${f}: 바지 점 ${n}`)
+          if (navyBottoms) continue
+          let navy = 0
+          for (let i = neck * PL_SIZE; i < leg * PL_SIZE; i++) if (out.has(i) && NAVY.has(out.read(i).slice(0, 3).join(','))) navy++
+          assert.equal(navy, 0, `${bottoms} ${top} ${dir} ${f}: 남색 점 ${navy}`)
+        }
+  }
+})
+
+test('검사 9 · 바지를 빨강으로: 바지 점은 빨강, 윗옷·피부 점은 그대로', () => {
+  for (const top of ['top-9', 'top-13'])
+    for (const dir of ['SE', 'NW'] as const)
+      for (let f = 1; f < MOTION_FRAMES; f++) {
+        const [a, b] = [rawUpper(lookPants(top, 'bottoms-10'), f, dir), rawUpper(lookPants(top, 'bottoms-10', RED_HEX), f, dir)]
+        const plate = pantsAt(lookPants(top, 'bottoms-10'), f, dir)
+        let red = 0
+        for (let i = 0; i < PL_SIZE * PL_SIZE; i++) {
+          if (!plate.has(i)) assert.deepEqual(b.read(i), a.read(i), `${top} ${dir} ${f} 바지 아닌 점 ${i}`)
+          else if (lumOf(plate.read(i)) >= 18) {
+            const [r, g, bl] = b.read(i)
+            assert.ok(r > g && r > bl, `${top} ${dir} ${f} 바지 점 ${i} ${b.read(i)}`)
+            red++
+          }
+        }
+        assert.ok(red > 20, `${top} ${dir} ${f}: 빨강 ${red}`)
+      }
+})
+
+test('검사 10 · 판 나누기: 옷·피부·바지 세 장은 서로 겹치지 않고, 합치면 out-pal 원본 그림과 점 단위로 같다', () => {
+  const pal = new URL('../../docs/design-refresh/renewal/office-life/pixellab-motions/test-raise/out-pal/', import.meta.url)
+  for (const top of ['top-9', 'top-13']) {
+    const plates = [upperFileOf, upperSkinFileOf, upperPantsFileOf].map((fn) => motionSheetOf(fn('male', top))!)
+    for (const [di, dir] of (['SE', 'NW'] as const).entries())
+      for (let f = 1; f < MOTION_FRAMES; f++) {
+        const src = readPng(new URL(`male-${top}/raise-${dir}-0${f}.png`, pal))
+        const cells = plates.map((p) => cutFrame(p, di, f - 1, false))
+        for (let i = 0; i < PL_SIZE * PL_SIZE; i++) {
+          const on = cells.filter((c) => c.has(i))
+          assert.ok(on.length === (src.has(i) ? 1 : 0), `${top} ${dir} ${f} 점 ${i}: ${on.length}장`)
+          if (on.length) assert.deepEqual(on[0].read(i), src.read(i), `${top} ${dir} ${f} 점 ${i}`)
+        }
+      }
+  }
 })
 
 test('몸동작 방향: 앞(↘·↙)은 앞 그림, 뒤(↖·↗)는 뒤 그림 — 앞을 뒤집어 뒤로 쓰지 않는다', () => {

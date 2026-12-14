@@ -6,7 +6,10 @@
 # 임시 그림: python3 app/scripts/pixellab-upper-pack.py --placeholder <refs 폴더> <out 폴더>
 #   이디자 그림이 오기 전 연결 시험용 낱장 (male-top-9 ← H-sit + raise-guide, male-top-13 ← W-sit + raise-guide)
 # 시트: 행 = MOTIONS 순서 index*2 + (SE 0, NW 1) 12줄, 열 = 1~4번 장, 칸 72×72. 그림 없는 행은 투명
-#   <성별>-<윗옷>.png 옷·외곽선 점만, .skin.png 피부 점만 (앱 피부 판정과 같은 규칙, 두 장 합치면 원본)
+#   <성별>-<윗옷>.png 옷·외곽선 점만, .skin.png 피부 점만 (앱 피부 판정과 같은 규칙),
+#   .pants.png 바지 전용색 점만 (앱이 직원 바지 색으로 다시 칠함 — 구조-확정.md 6절). 세 장 합치면 원본
+#   바지 전용색 = refs/part-legs-sit-<방향>.png의 다리 고정 줄 위 색(신발 색 빼려고) 중 몸·윗옷·머리 기준 그림(part-base·part-top-*·part-hair-*)에 없는 색
+#   그 색이라도 다리 그림 맨 윗줄(↘39·↖41)보다 위면 옷 판에 남김 (하와이안 무늬·그늘이 남색으로 맞춰진 점)
 # 규격: docs/design-refresh/renewal/office-life/pixellab-motions/시험-손들기-규격.md · 구조-확정.md
 import json, os, shutil, sys
 from PIL import Image, ImageChops
@@ -29,14 +32,33 @@ def is_skin(r, g, b, a):
     return a > 0 and r > 110 and r >= g >= b and r - b > 50 and lum >= 25
 
 
-def split_skin(im):
-    cloth, skin = Image.new('RGBA', im.size), Image.new('RGBA', im.size)
-    cp, sp = cloth.load(), skin.load()
+def colors_of(p, rows=SIZE):
+    return {px[:3] for i, px in enumerate(load(p).getdata()) if px[3] and i // SIZE < rows}
+
+
+def pants_colors(refs):
+    # 방향마다 (바지 전용색, 바지 맨 윗줄) — 바지·몸이 같이 쓰는 외곽선 색은 옷 판에 남김
+    out = {}
+    for d in DIRS:
+        others = set()
+        for f in os.listdir(refs):
+            if f.endswith(f'-sit-{d}.png') and f.startswith(('part-base-', 'part-top-', 'part-hair-')):
+                others |= colors_of(os.path.join(refs, f))
+        legs = os.path.join(refs, f'part-legs-sit-{d}.png')
+        top = min(i // SIZE for i, px in enumerate(load(legs).getdata()) if px[3])
+        out[d] = (colors_of(legs, LEG_ROW[d]) - others, top)
+    return out
+
+
+def split_plates(im, pants):
+    colors, top = pants
+    cloth, skin, legs = (Image.new('RGBA', im.size) for _ in range(3))
+    cp, sp, lp = cloth.load(), skin.load(), legs.load()
     for (x, y), px in zip(((x, y) for y in range(SIZE) for x in range(SIZE)), im.getdata()):
         if px[3] == 0:
             continue
-        (sp if is_skin(*px) else cp)[x, y] = px
-    return cloth, skin
+        (lp if y >= top and px[:3] in colors else sp if is_skin(*px) else cp)[x, y] = px
+    return cloth, skin, legs
 
 
 def hand_of(frame, base, leg_row):
@@ -55,9 +77,9 @@ def check_legs(name, key, f, base, im, d):
         print(f'경고 {name}/{key}-0{f}: 다리가 바뀜(다시 만들 신호) 차이 아래끝 {box[3]} > {LEG_ROW[d]}')
 
 
-def pack_one(src, name, dest):
+def pack_one(src, name, dest, pants):
     cloth = Image.new('RGBA', (SIZE * len(FRAMES), SIZE * len(MOTIONS) * len(DIRS)))
-    skin = cloth.copy()
+    skin, legs = cloth.copy(), cloth.copy()
     rows = []
     for mi, m in enumerate(MOTIONS):
         for di, d in enumerate(DIRS):
@@ -77,15 +99,17 @@ def pack_one(src, name, dest):
                 im = load(p)
                 if base is not None:
                     check_legs(name, key, f, base, im, d)
-                c, s = split_skin(im)
+                c, s, l = split_plates(im, pants[d])
                 at = (col * SIZE, (mi * 2 + di) * SIZE)
                 cloth.paste(c, at)
                 skin.paste(s, at)
+                legs.paste(l, at)
             rows.append(key)
     if rows:
         cloth.save(os.path.join(dest, f'{name}.png'), optimize=True)
         skin.save(os.path.join(dest, f'{name}.skin.png'), optimize=True)
-        print(f'묶음 {name} → {name}.png · {name}.skin.png ({", ".join(rows)})')
+        legs.save(os.path.join(dest, f'{name}.pants.png'), optimize=True)
+        print(f'묶음 {name} → {name}.png · .skin.png · .pants.png ({", ".join(rows)})')
     return rows
 
 
@@ -104,10 +128,12 @@ def arms_of(refs):
 def main(out, refs, dest):
     os.makedirs(dest, exist_ok=True)
     upper = {}
+    pants = pants_colors(refs)
+    print('바지 전용색·맨 윗줄', {d: (len(c), top) for d, (c, top) in pants.items()})
     for name in sorted(os.listdir(out)):
         src = os.path.join(out, name)
         if os.path.isdir(src):
-            rows = pack_one(src, name, dest)
+            rows = pack_one(src, name, dest, pants)
             if rows:
                 upper[name] = rows
     arms = arms_of(refs)

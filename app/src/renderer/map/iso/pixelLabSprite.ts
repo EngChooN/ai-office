@@ -174,6 +174,7 @@ export function refLum(sheet: Cv, kind: RecolorKind): number {
 }
 
 const hexRgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16))
+const rgbHex = (c: Rgb) => `#${c.map((v) => v.toString(16).padStart(2, '0')).join('')}`
 
 /**
  * 기준 밝기보다 어두운 픽셀은 고른 색을 그 비율만큼 어둡게, 밝은 픽셀은 밝기 차이만큼 더한다 — 원본의 그늘·광택이 그대로 남는다.
@@ -240,9 +241,13 @@ export const isSittingMotion = (m: PlMotion) => MOTION_BASE[m].anim === 'sit'
 /** 그림은 앞(↘ SE)·뒤(↖ NW) 두 방향 — ↙·↗는 같은 앞·뒤 그림을 좌우 반전 (기존 옷 레이어 규칙과 같다. 앞을 뒤집어 뒤로 쓰지 않는다) */
 export const motionSourceDir = (dir: PlDir): { dir: PlDir; flip: boolean } => (dir[0] === 'S' ? { dir: 'SE', flip: dir !== 'SE' } : { dir: 'NW', flip: dir !== 'NW' })
 
-/** 합본 시트 — 옷·외곽선 점(.png)과 피부 점(.skin.png)을 나눠 두어 옷 색·피부색을 따로 입힌다. 행 = 동작(PL_MOTIONS 순서) × (앞 SE, 뒤 NW), 열 = 1~4번 장 */
+/**
+ * 합본 시트 — 옷·외곽선 점(.png), 피부 점(.skin.png), 바지 점(.pants.png)을 나눠 두어 옷 색·피부색·바지 색을 따로 입힌다.
+ * 행 = 동작(PL_MOTIONS 순서) × (앞 SE, 뒤 NW), 열 = 1~4번 장
+ */
 export const upperFileOf = (gender: Gender, top: string) => `upper/${gender}-${top}.png`
 export const upperSkinFileOf = (gender: Gender, top: string) => `upper/${gender}-${top}.skin.png`
+export const upperPantsFileOf = (gender: Gender, top: string) => `upper/${gender}-${top}.pants.png`
 /** 합본이 있는 윗옷과 동작-방향 (예: male-top-9 → raise-SE·raise-NW) */
 const UPPER_ROWS = upperRows as Record<string, string[]>
 export const hasUpper = (gender: Gender, top: string | null | undefined, motionDir: string) => !!top && !!UPPER_ROWS[`${gender}-${top}`]?.includes(motionDir)
@@ -254,12 +259,20 @@ export const UPPER_SEAM: Partial<Record<Gender, Record<'SE' | 'NW', { neck: numb
 /** 손이 머리카락 위로 와야 하는 동작-방향 — 합본을 머리 다음에 그린다 */
 const UPPER_OVER_HAIR = new Set(['raise-NW'])
 
-/** 합본 한 칸: 잘라서 옷 점엔 윗옷 색, 피부 점엔 피부색 (색 기준은 평소 윗옷·몸 그림과 같게 — 바탕 자세와 색이 어긋나지 않게) */
-export function upperCell(cloth: Cv, skin: Cv, row: number, frame: number, flip: boolean, look: PlLook, topSheet: Cv | null, baseSheet: Cv): Cv {
+/**
+ * 합본 한 칸: 잘라서 옷 점엔 윗옷 색, 피부 점엔 피부색 (색 기준은 평소 윗옷·몸 그림과 같게 — 바탕 자세와 색이 어긋나지 않게).
+ * 바지 점(시트는 남색 바지로 그려짐)은 직원 바지 색으로 — 고른 색이 없으면 직원 바지 그림의 주된 색 (구조-확정.md 6절)
+ */
+export function upperCell(cloth: Cv, skin: Cv, pants: Cv | null, row: number, frame: number, flip: boolean, look: PlLook, topSheet: Cv | null, baseSheet: Cv, bottomsSheet: Cv | null): Cv {
   let c = cutFrame(cloth, row, frame - 1, flip)
   const hex = look.colors.top
   if (hex && topSheet) c = recolor(c, 'cloth', refLum(topSheet, 'cloth'), hex, mainColor(topSheet, 'cloth'))
   c.blit(recolor(cutFrame(skin, row, frame - 1, flip), 'skin', refLum(baseSheet, 'skin'), look.colors.skin), 0, 0)
+  const pantsHex = look.colors.bottoms ?? (bottomsSheet && rgbHex(mainColor(bottomsSheet, 'cloth')))
+  if (pants) {
+    const cell = cutFrame(pants, row, frame - 1, flip)
+    c.blit(pantsHex ? recolor(cell, 'cloth', refLum(pants, 'cloth'), pantsHex, mainColor(pants, 'cloth')) : cell, 0, 0)
+  }
   return c
 }
 
@@ -329,11 +342,13 @@ export function plCellFrom(look: PlLook, f: PlFrame, dir: PlDir, sheetOf: (file:
   const seam = UPPER_SEAM[look.gender]?.[src.dir as 'SE' | 'NW']
   const cloth = top && seam && f.frame > 0 && hasUpper(look.gender, top, motionDir) ? sheetOf(upperFileOf(look.gender, top)) : null
   const skin = cloth && top ? sheetOf(upperSkinFileOf(look.gender, top)) : null
+  const pants = cloth && top ? sheetOf(upperPantsFileOf(look.gender, top)) : null
   if (!cloth || !skin || !seam || !sheets[0]) return composeFrame(metas, sheets, ids, look, MOTION_BASE[f.anim], dir)
   const cells = composeLayers(metas, sheets, ids, look, MOTION_BASE[f.anim], dir)
   if (!cells) return null
   const row = PL_MOTIONS.indexOf(f.anim) * 2 + (src.dir === 'SE' ? 0 : 1)
-  const upper = upperCell(cloth, skin, row, Math.min(f.frame, MOTION_FRAMES - 1), src.flip, look, sheets[ids.indexOf(top!)], sheets[0])
+  const bottomsAt = ids.indexOf(look.parts.bottoms ?? '')
+  const upper = upperCell(cloth, skin, pants, row, Math.min(f.frame, MOTION_FRAMES - 1), src.flip, look, sheets[ids.indexOf(top!)], sheets[0], bottomsAt >= 0 ? sheets[bottomsAt] : null)
   return stitchUpper(cells, ids, look, upper, seam, UPPER_OVER_HAIR.has(motionDir))
 }
 
