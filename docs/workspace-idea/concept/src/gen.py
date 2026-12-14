@@ -130,7 +130,7 @@ modal = """<div class="abs" style="inset:0;background:rgba(18,22,32,.42)"></div>
   <div style="font-size:12px;color:#6b6f78;line-height:1.45">허락해야만 들어와요. 들어온 사람은 '멤버'가 되고, 직원 고용과 설정은 만든 사람만 바꿀 수 있어요.</div>
  </div>
 </div></div>"""
-page('today', modal + '<div class="cap" style="left:252px;top:12px">그림 2 · 공용 사무실 만들기 — <b>만든 사람(민지)</b> 화면</div>', 'fig2-create')
+page('today', cover('today', 28, 60, 160, 32, '<div class="sw"><span class="dot" style="background:#1d1d1f"></span>내 사무실 <span class="chip personal">개인</span><span style="color:#8a8f99;font-size:11px">⌄</span></div>') + modal + '<div class="cap" style="left:252px;top:12px">그림 2 · 공용 사무실 만들기 — <b>만든 사람(민지)</b> 화면</div>', 'fig2-create')
 
 
 # ── 그림 3: 함께 있는 공용 사무실 (멤버 철수 화면)
@@ -165,6 +165,7 @@ body3 = (
     cover('office', 214, 95, 106, 19, '<div style="font-size:13px;color:#6b6f78;line-height:19px;white-space:nowrap">건물 밖 · 공용 직원 5명 · 멤버 3명</div>') +
     cover('office', 232, 150, 770, 50, '<div style="font-size:16px;font-weight:700;line-height:24px">마케팅팀 사무실 <span class="chip shared" style="vertical-align:2px">공용</span></div><div style="font-size:12.5px;color:#6b6f78">개인 사무실과 따로 레벨·꾸미기를 가져요 · 건물을 누르면 들어가요</div>') +
     cover('office', 1047, 129, 290, 708, right, 'background:#fff;border-radius:18px') +
+    cover('office', 445, 806, 13, 18) +  # 아래 '쉬는 중 25' → '쉬는 중 2' (공용 직원 5명 중 일하는 3명)
     off_inset +
     '<div class="cap" style="left:216px;top:10px">그림 3 · 함께 쓰는 공용 사무실 — <b>멤버(철수)</b> 화면</div>'
 )
