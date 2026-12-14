@@ -5,9 +5,6 @@ import { useLang } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 import { t } from '@shared/i18n'
 
-/** 2.0 개편 버전(2.0.x)에만 그림 줄을 보여 준다 (다른 버전은 업데이트 소식 글 그대로) */
-export const hasHighlights = (version: string) => /^2\.0\./.test(version)
-
 // isLeft: 핵심이 그림 왼쪽에 있어 폰 창(가운데만 보이는 좁은 칸)에서도 왼쪽을 남긴다
 const ROWS = [
   { key: 'design', kind: 'changed' },

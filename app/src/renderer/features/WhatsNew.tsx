@@ -1,17 +1,17 @@
 // 새로워진 점 창 (시안 report/a/dlg-system.js whats-new, dev-plan §3 dlg-system ①): 제목 옆 닫기, 날짜·한 번만 뜬다는 안내, [전체 업데이트 이력] … [시작하기]
-// 2.0.x는 업데이트 소식 글 대신 그림 줄 8개 (시안 renewal/whats-new-2.0 A안)
-import { useEffect } from 'react'
+// 1.x에서 2.x로 올라온 사람은 업데이트 소식 글 대신 그림 줄 8개 (시안 renewal/whats-new-2.0 A안)
+import { useEffect, useState } from 'react'
 import { create } from 'zustand'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { APP_VERSION, releasesFor } from '@/lib/changelog'
 import { useLang } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
-import { whatsNewAction } from '@/lib/whatsNew'
+import { isFromV1, whatsNewAction } from '@/lib/whatsNew'
 import { useOffice } from '@/store'
 import { fmtDate, t } from '@shared/i18n'
 import { ReleaseNotes } from './UpdatesPage'
-import { WhatsNewHighlights, hasHighlights } from './WhatsNewHighlights'
+import { WhatsNewHighlights } from './WhatsNewHighlights'
 
 const SEEN_KEY = 'office:lastSeenVersion'
 
@@ -51,6 +51,8 @@ export function WhatsNew({ isBusy }: { isBusy: boolean }) {
   const isOpen = useIsWhatsNewOpen()
   const lang = useLang()
   const release = releasesFor(lang).find((r) => r.version === APP_VERSION)
+  // 켤 때 본 버전 — 닫으면 바로 지금 버전으로 적히므로, 닫히는 동안 내용이 바뀌지 않게 처음 값을 쓴다
+  const [seenAtStart] = useState(readSeen)
 
   useEffect(() => {
     if (isOpen) return
@@ -89,7 +91,7 @@ export function WhatsNew({ isBusy }: { isBusy: boolean }) {
           <DialogDescription>{day ? t('v3lvl.news.descDate', { date: fmtDate(day, { month: 'long', day: 'numeric' }) }) : t('v3lvl.news.desc')}</DialogDescription>
         </DialogHeader>
         {/* 길면 창 전체가 스크롤되고 버튼 줄은 아래에 붙어 있다 (DialogFooter) */}
-        {hasHighlights(release.version) ? (
+        {isFromV1(seenAtStart, release.version) ? (
           <WhatsNewHighlights />
         ) : (
           <div className="phone:[&_li]:text-base phone:[&_li]:leading-6 flex min-w-0 flex-col gap-3">

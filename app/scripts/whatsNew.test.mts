@@ -1,7 +1,7 @@
 // 업데이트 소식 창: 새로 설치하면 띄우지 않고, 업데이트한 사람에게만 · 튜토리얼과 겹치지 않게 — npm test
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { whatsNewAction, type WhatsNewInput } from '../src/renderer/lib/whatsNew.ts'
+import { isFromV1, whatsNewAction, type WhatsNewInput } from '../src/renderer/lib/whatsNew.ts'
 
 const base: WhatsNewInput = { isLoaded: true, isOnboarded: true, isBusy: false, seen: '0.12.1', version: '0.13.0', hasRelease: true }
 
@@ -21,4 +21,13 @@ test('1.10.1 → 2.0.0: 첫 실행에 한 번 뜨고, 닫아서 2.0.0을 본 것
   const v2 = { ...base, version: '2.0.0', hasRelease: true }
   assert.equal(whatsNewAction({ ...v2, seen: '1.10.1' }), 'open')
   assert.equal(whatsNewAction({ ...v2, seen: '2.0.0' }), 'markSeen')
+})
+
+test('2.0 그림 줄 8개: 1.x에서 올라온 사람만 — 2.0.0을 본 사람은 2.0.1에서 그 버전 소식 글을 본다', () => {
+  assert.equal(isFromV1('1.10.1', '2.0.0'), true)
+  assert.equal(isFromV1('1.10.1', '2.0.1'), true, '2.0.0을 건너뛰고 바로 올라옴')
+  assert.equal(isFromV1(null, '2.0.0'), true, '본 버전 기록이 없던 옛 버전')
+  assert.equal(isFromV1('2.0.0', '2.0.1'), false)
+  assert.equal(isFromV1('2.0.1', '2.1.0'), false)
+  assert.equal(isFromV1('1.10.1', '1.10.2'), false, '1.x 안에서의 업데이트')
 })
