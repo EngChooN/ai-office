@@ -115,13 +115,15 @@ import { grantedCounts } from '../src/shared/economy.ts'
 import { spotsOf, specOf } from '../src/shared/iso/furniture.ts'
 import { CAFETERIA_BENCH_KEY, CAFETERIA_STOOLS_1214, drawerCafeteriaStools, grantedZones, levelGrantKey, runLevelGrants, ZONE_RELAYOUT_ANNEX_KEY, ZONE_RELAYOUT_69_KEY, zoneGrantKey } from '../src/main/isoMigrate.ts'
 
-test('긴 탁자: 뒤 벤치 4자리는 화면 쪽(↙), 앞 벤치 3자리는 탁자 쪽(↗)을 보고 앉는다. 카페테리아 표에는 바 의자가 없다', () => {
+test('긴 탁자: 뒤 벤치 4자리는 화면 쪽(↙), 앞 벤치 3자리는 탁자 쪽(↗)을 보고 다리를 탁자 밑에 넣는다. 카페테리아 표에는 바 의자가 없다', () => {
   assert.equal(specOf('lv-long-table').kind, 'seat')
   const spots = spotsOf({ itemId: 'lv-long-table', gx: 6, gy: -6, rot: 0 })
   assert.deepEqual(spots.map((s) => [s.gx, s.gy, s.face, s.use, s.isInside].join()), [
     ...[6, 7, 8, 9].map((x) => `${x},-6,0,sit,true`),
     ...[6, 7, 8].map((x) => `${x},-5,2,sit,true`),
   ])
+  // 앞 벤치만 다리를 탁자 밑으로 넣는다(엉덩이 아래를 잘라 그림)
+  assert.deepEqual(spots.map((s) => !!s.isLegsUnder), [false, false, false, false, true, true, true])
   assert.ok(!ZONE_LAYOUTS.cafeteria.items.some((it) => it.itemId === 'lv-bar-stool'))
   // 바 의자 표에서 빼도 벤치 칸은 방 안이다
   const cells = new Set(roomCellsOf(ANNEX_ROOMS.find((a) => a.id === 'cafeteria')!).map((c) => `${c.gx},${c.gy}`))

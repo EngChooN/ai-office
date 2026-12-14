@@ -78,6 +78,8 @@ const ENTRANCE_MAT = {
 }
 /** 좌석 높이 위로 엉덩이가 놓이는 높이 (아트 px) — 앉은 그림은 엉덩이를 여기에 맞추고 다리는 그 아래로 내려온다 */
 const SIT_HIP = 3
+/** 다리를 탁자 밑으로 넣는 자리: 보는 쪽(탁자)으로 당기는 칸 — 엉덩이 앞으로 벤치 앞쪽이 보이게 (12-14 후보 B) */
+const LEGS_UNDER_PULL = 0.2
 const SIT_DROP = Object.fromEntries(PERSON_DIRS.map((d) => [d, personSitDrop(d)])) as Record<PersonDir, number>
 const TYPE_DROP = Object.fromEntries(PERSON_DIRS.map((d) => [d, personSitDrop(d, 'type')])) as Record<PersonDir, number>
 const TICK_MS = 150
@@ -375,6 +377,8 @@ export class IsoOfficeScene extends Phaser.Scene {
   /** 자리 배정 입력(배치·인원·팀) — 그대로면 다시 계산하지 않는다 (직원 상태만 바뀐 경우) */
   private seatInputKey = ''
   private spots: Spot[] = []
+  /** 다리를 탁자 밑으로 넣고 앉는 칸 ("gx,gy") — 앉으면 엉덩이 아래를 잘라 그린다 */
+  private legsUnderAt = new Set<string>()
   private hereMeetings: Meeting[] = []
   private awayMeeting = new Map<string, number>()
   /** 다른 층에서 놀러 와 이 층에 있는 직원 id */
@@ -977,6 +981,7 @@ export class IsoOfficeScene extends Phaser.Scene {
   private buildSpots() {
     const taken = new Map(this.spots.filter((s) => s.takenBy).map((s) => [`${s.gx},${s.gy}`, s.takenBy]))
     this.spots = []
+    this.legsUnderAt.clear()
     for (const it of this.items) {
       const spec = specOf(it.itemId)
       if (spec.kind === 'chair') continue
@@ -984,6 +989,7 @@ export class IsoOfficeScene extends Phaser.Scene {
         const act = s.action ? ITEM_ACTIONS[s.action] : undefined
         const category: Category = s.action ? 'fun' : spec.kind === 'seat' ? 'rest' : 'office'
         const zone = (this.room.zones ?? []).find((z) => s.gx >= z.gx && s.gx < z.gx + z.w && s.gy >= z.gy && s.gy < z.gy + z.d)?.id
+        if (s.isLegsUnder) this.legsUnderAt.add(`${s.gx},${s.gy}`)
         this.spots.push({ uid: it.uid, gx: s.gx, gy: s.gy, face: s.face, category, zone, isSitting: s.use === 'sit', sitZ: s.sitZ ?? seatHeight(it.itemId) ?? SIT_Z, takenBy: taken.get(`${s.gx},${s.gy}`) ?? null, emote: act?.emote, say: act?.say })
       }
     }
@@ -1837,7 +1843,13 @@ export class IsoOfficeScene extends Phaser.Scene {
     const key = this.personTexture(a.staff.avatar, pose, dir, step, loop)
     const isSheet = this.hbTop.has(key)
     a.body.setTexture(key).setOrigin(0.5, isSheet ? PL_FOOT_ROW / PL_SIZE : 1)
-    const [ox, oy] = this.sitNudge(a)
+    // 탁자 밑으로 다리를 넣는 자리(긴 탁자 앞 벤치): 다리·신발이 벤치 앞으로 보이지 않게 엉덩이 줄 아래를 잘라 그린다
+    const isLegsUnder = isSheet && a.isSitting && this.legsUnderAt.has(`${Math.floor(a.x)},${Math.floor(a.y)}`)
+    if (isLegsUnder) a.body.setCrop(0, 0, PL_SIZE * PIXEL, (PL_FOOT_ROW - sitRaiseOf(a.staff.avatar, dir)) * PIXEL)
+    else if (a.body.isCropped) a.body.setCrop()
+    const [nx, ny] = this.sitNudge(a)
+    const [fx, fy] = isLegsUnder ? FACE_STEP[a.facing] : [0, 0]
+    const [ox, oy] = [nx + fx * LEGS_UNDER_PULL, ny + fy * LEGS_UNDER_PULL]
     const foot = this.wpt(a.x + ox, a.y + oy)
     const lift = a.isSitting ? a.sitZ * PIXEL : 0
     a.container.setPosition(foot.x, foot.y)
