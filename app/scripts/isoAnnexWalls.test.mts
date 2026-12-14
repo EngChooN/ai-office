@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { artPlanRoom, finishOf, LOW_WALL_STEP } from '../src/renderer/map/iso/isoArt.ts'
 import { annexById, lowWallOf } from '../src/shared/iso/annex.ts'
-import { HH, HW } from '../src/shared/iso/grid.ts'
+import { HH, HW, WALL_H } from '../src/shared/iso/grid.ts'
 import { isoLevelOf, roomOf } from '../src/shared/iso/levels.ts'
 
 const wallsOf = (lv: number, f: number) => {
@@ -52,21 +52,32 @@ test('조각 픽셀은 구운 방 그림의 같은 자리 픽셀과 같다 (모�
   }
 })
 
-test('밖 방 입구 앞쪽 사무실 벽은 계단처럼 낮다 — 복도 옆 칸이 가장 낮고, 셋째 칸부터 원래 높이 (이디자 검수 12-14)', () => {
-  // 2층 게임방: 왼쪽 벽 복도 gy 11~13 → gy 14(1단) < 15(2단) < 16(원래)
-  const byGy = new Map(wallsOf(18, 2).walls.filter((p) => p.side === 'x-' && p.gx === 0).map((p) => [p.gy, p.cv.h]))
-  for (const gy of [14, 15, 16]) assert.ok(byGy.has(gy), `gy=${gy} 조각`)
-  assert.ok(byGy.get(14)! < byGy.get(15)! && byGy.get(15)! < byGy.get(16)!, `높이 ${[14, 15, 16].map((g) => byGy.get(g))}`)
-  // 낮춘 높이 차 = 한 단(칸 하나 깊이의 화면 높이)
-  assert.equal(byGy.get(16)! - byGy.get(15)!, LOW_WALL_STEP)
-  assert.equal(byGy.get(15)! - byGy.get(14)!, LOW_WALL_STEP)
+// 조각 그림의 세로줄마다 칠해진 픽셀 수 중 가장 큰 값 — 벽 높이를 잰다
+const heightOf = (p: { cv: { w: number; h: number; has: (i: number) => boolean } }) => {
+  let max = 0
+  for (let x = 0; x < p.cv.w; x++) {
+    let n = 0
+    for (let y = 0; y < p.cv.h; y++) if (p.cv.has(y * p.cv.w + x)) n++
+    max = Math.max(max, n)
+  }
+  return max
+}
+
+test('밖 방 입구 앞쪽 사무실 벽은 허리 높이 한 칸으로 반듯하고, 양 끝에 원래 높이 문기둥이 선다 (이디자 재검수 12-14)', () => {
+  // 2층 게임방: 왼쪽 벽 복도 gy 11~13 → gy 14만 낮고 15부터 원래 높이
+  const at = (gy: number) => wallsOf(18, 2).walls.filter((p) => p.side === 'x-' && p.gx === 0 && p.gy === gy).map(heightOf)
+  const full = Math.max(...at(15))
+  assert.deepEqual(at(16), [full])
+  // gy 14: 낮은 벽 한 토막 + 양 끝 문기둥 둘(원래 높이)
+  const h14 = at(14).sort((p, q) => p - q)
+  assert.equal(h14.length, 3, `${h14}`)
+  assert.equal(full - h14[0], WALL_H - LOW_WALL_STEP, `낮은 벽 ${h14[0]} · 원래 벽 ${full}`)
+  for (const h of h14.slice(1)) assert.equal(h, full, `문기둥 ${h}`)
 })
 
-test('낮출 벽 칸: 없앤 벽 자리는 빼고, 마지막 단(원래 높이)은 넣지 않는다', () => {
-  assert.deepEqual(lowWallOf(annexById('game')!), [
-    { along: 14, step: 1 },
-    { along: 15, step: 2 },
-  ])
-  // 1층 주방은 13번 벽을 없앴다 → 14만 2단
-  assert.deepEqual(lowWallOf(annexById('kitchen')!), [{ along: 14, step: 2 }])
+test('낮출 벽 칸: 복도 바로 앞쪽 한 칸, 없앤 벽 자리는 뺀다', () => {
+  assert.deepEqual(lowWallOf(annexById('game')!), [14])
+  assert.deepEqual(lowWallOf(annexById('library')!), [10])
+  // 1층 주방은 13번 벽을 없앴다 → 낮출 칸 없음
+  assert.deepEqual(lowWallOf(annexById('kitchen')!), [])
 })

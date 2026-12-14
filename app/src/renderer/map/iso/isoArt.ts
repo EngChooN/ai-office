@@ -3987,9 +3987,9 @@ function cellsHash(room: Room) {
 /** 칸 표 방 텍스처 키. cells가 없으면 예전 정사각형 방과 같은 키 */
 export const planRoomTextureKey = (room: Room, finish: Finish) => (room.cells ? `room-${room.x0 ?? 0},${room.y0 ?? 0}-${room.cols}x${room.rows}-${cellsHash(room)}-${finishKey(finish)}` : roomTextureKey(room.cols, room.rows, finish))
 
-/** 벽 끝 마구리: 벽이 앞에서 끊기는 단면 — 바닥판 높이 아래는 바닥 옆면색, 위는 벽 윗면색 */
-/** 밖 방 입구 앞쪽의 낮춘 사무실 벽 한 단 높이 (아트 px) — 칸 하나 깊이의 화면 높이(2·HH), 첫 단은 창턱 높이·직원 허리쯤 */
+/** 밖 방 입구 앞쪽의 낮춘 사무실 벽 높이 (아트 px) — 칸 하나 깊이의 화면 높이(2·HH), 창턱 높이·직원 허리쯤 */
 export const LOW_WALL_STEP = 2 * HH
+/** 벽 끝 마구리: 벽이 앞에서 끊기는 단면 — 바닥판 높이 아래는 바닥 옆면색, 위는 벽 윗면색 */
 const endCap = (w: WallDef) => (q: Q): Fill => (q.z < 0 ? mix(w.base, S.sh, 0.2) : w.cap)
 
 /** 한 축(뒤 변)을 따라 이어진 칸 구간 [시작, 끝) */
@@ -4082,11 +4082,11 @@ export function artPlanRoom(room: Room, finish: Finish = STAGE_FINISH[2]) {
           if (owner) for (const i of [...hit.top, ...hit.side]) owner[i] = -3
         },
       })
-  // 밖 방 입구 앞쪽 사무실 벽(선 0)은 계단처럼 낮춘다 — 비스듬히 봐도 복도 바닥·입구 매트가 보이게 (annex.ts lowWallOf). 그 칸에 걸친 창은 뺀다
+  // 밖 방 입구 앞쪽 사무실 벽(선 0)은 허리 높이로 반듯하게 낮춘다 — 비스듬히 봐도 복도 바닥이 보이게 (annex.ts lowWallOf). 그 칸에 걸친 창은 뺀다
   const lowAt = { 'x-': new Map<number, number>(), 'y-': new Map<number, number>() }
   for (const id of room.annexes ?? []) {
     const a = annexById(id)
-    if (a) for (const c of lowWallOf(a)) lowAt[a.side].set(c.along, c.step * LOW_WALL_STEP)
+    if (a) for (const along of lowWallOf(a)) lowAt[a.side].set(along, LOW_WALL_STEP)
   }
   // 한 구간을 높이가 같은 토막 [시작, 끝, 높이]로 나눈다
   const pieces = (side: 'x-' | 'y-', r: { line: number; a: number; len: number; windows: number[] }) => {
@@ -4109,6 +4109,13 @@ export function artPlanRoom(room: Room, finish: Finish = STAGE_FINISH[2]) {
   for (const r of wallRuns('x-', finish.windows - nS))
     for (const p of pieces('x-', r))
       pushWall('x-', r.line, p.a, p.len, { x: r.line - WALL_T, y: p.a, w: WALL_T, d: p.len, z: -SLAB, h: p.h, top: w.cap, S: endCap(w), E: wallFace(finish.wall, p.windows, molding) })
+  // 낮은 벽 양 끝(복도 틈 옆 · 원래 벽과 만나는 곳)에 문기둥 — 원래 벽 높이, 벽 윗면색. 복도 반대편 틈 옆은 원래 벽 끝 마구리가 같은 색이라 짝이 맞는다. 낮은 벽 위로 그리게 벽 다음에 넣는다
+  for (const side of ['x-', 'y-'] as const)
+    for (const [s, e] of runsOf([...lowAt[side].keys()]))
+      for (const p of [s, e - WALL_T]) {
+        const [x, y] = side === 'x-' ? [-WALL_T, p] : [p, -WALL_T]
+        pushWall(side, 0, Math.floor(p), 1, { x, y, w: WALL_T, d: WALL_T, z: -SLAB, h: WALL_H + SLAB, top: w.cap, S: endCap(w), E: endCap(w) })
+      }
   // 바닥판: 칸마다. 앞모서리 하이라이트는 다 그린 뒤 실제로 드러난 옆면 위에만 (칸 경계에 줄이 생기지 않게)
   const top = new Set<number>()
   const side = new Set<number>()

@@ -75,13 +75,13 @@ export function passageCellsOf(a: AnnexRoom): Cell[] {
   return [...corridorCellsOf(a), ...[...mouth, ...(a.openWall ?? [])].map((v) => at(a, v, 0)), ...mouth.map((v) => at(a, v, -CORRIDOR_LEN - 1))]
 }
 
+/** 복도 앞쪽(+along)에서 허리 높이로 낮추는 사무실 벽 칸 수 */
+export const LOW_WALL_CELLS = 1
+
 /**
- * 낮추는 사무실 벽 칸 (이디자 검수 12-14 "입구 매트가 벽에 가려 입구로 읽히지 않음"). along = 벽을 따라가는 좌표, step = 칸 높이 단(1 = 허리 높이).
- * 비스듬히 보면 복도 깊이 d칸 자리는 복도 앞쪽(+along) d칸 뒤 벽에 겹쳐 보인다 — 복도 바로 앞쪽 칸부터 1단·2단…으로 계단처럼 낮춰
- * 복도 바닥·매트는 보이고, 복도 옆 바깥(빈 곳)은 여전히 가린다 (단 하나 = 칸 하나 깊이의 화면 높이, 마지막 단은 원래 벽 높이라 뺀다).
+ * 허리 높이로 낮추는 사무실 벽 칸 (벽을 따라가는 좌표) — 이디자 검수 12-14 "복도 바닥이 벽에 가려 입구로 읽히지 않음", 재검수 "계단 모양은 부서진 벽 같음".
+ * 비스듬히 보면 복도 깊이 d칸 자리는 복도 앞쪽(+along) d칸 뒤 벽에 겹쳐 보인다 — 복도 바로 앞쪽 LOW_WALL_CELLS칸을 한 높이(허리)로 반듯하게 낮춰
+ * 복도 바닥은 보이고, 그보다 앞쪽 벽은 원래 높이라 복도 옆 바깥(빈 곳)은 여전히 가린다. 낮은 벽 양 끝에는 문기둥이 선다(isoArt artPlanRoom).
  * 없앤 벽 자리(openWall)는 벽이 없으니 뺀다
  */
-export const lowWallOf = (a: AnnexRoom): { along: number; step: number }[] =>
-  span(1, CORRIDOR_LEN - 1)
-    .map((step) => ({ along: a.at + CORRIDOR_W + step - 1, step }))
-    .filter((c) => !a.openWall?.includes(c.along))
+export const lowWallOf = (a: AnnexRoom): number[] => span(a.at + CORRIDOR_W, LOW_WALL_CELLS).filter((v) => !a.openWall?.includes(v))
