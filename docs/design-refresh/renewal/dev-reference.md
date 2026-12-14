@@ -1785,3 +1785,9 @@ nearestRecordDay(dateMs: number, direction?: 'before' | 'after'): Promise<number
 - **빼는 것**: 지도에서 바로 승인, 기분이 일 결과에 영향 주는 규칙, 지도에서 일 맡기기(대표 미선택), 방 직접 짓기(2차).
 - **개발 전 확인**: 칭찬·친해짐·특기 저장소 없음(직원 정보엔 데모데이 칭찬 배지 `praise`만 있음, `shared/types.ts`). 성과 집계·결과 도착 신호를 지도에서 가져올 수 있는지.
 - **문서·그림**: `docs/design-refresh/tycoon/office/direction/`(`direction.md`, `index.html`, `dir-CD-*.png`, 비교 `dir-compare-mix-vs-CD.png`), 기능 기획 `tycoon/office/plan.md`.
+
+## 121. PC 사이드바 — 애플 지침 3안 '붙은 판 + 묶음 제목 + 숨기기 버튼' (2026-12-14, 업무 보드 '왼쪽 사이드바를 애플 지침대로 — 시안' 대표 결정)
+- **흐름**: 이디자 애플 사이드바 지침 조사(Finder 실측 대조) → 정리드 3안을 실제 앱 화면에 덧입혀 촬영 → 이디자 검수(글자 13→14, 1·3안 약한 반투명, 3안 보조 메뉴 아이콘) → 재촬영 → 단일 HTML → 대표가 **3안** 고름.
+- **3안 내용**: 창 왼쪽에 붙은 판(띄운 둥근 유리 판 아님), 신호등이 판 안, 신호등 옆 사이드바 숨기기 버튼(시안은 모양만 — 구현 때 실제로 접히게), '업무'·'더 보기' 묶음 제목(12), '더 보기' 보조 메뉴를 사이드바에서 펼침(아이콘: 사무실 보기 `Map`·직원·조직 `Users`·일정 `CalendarClock`·매뉴얼·지식 `BookOpen`·꾸미기 상점 `Store`·AI 사용 비용 `Banknote`·설정 `Settings`), 줄 높이 32·메뉴 글자 14, 회색 숫자(파란 동그라미 아님), 1024폭에서 찾기 칸 ⌘K 표시 빼서 글자 안 잘림.
+- **선택 표시 — 대표 답 "3안 그대로 회색"**: PC 사이드바 고른 칸은 회색 판 + 검은(어둠 흰) 글자. 119절 '옅은 파란 판'은 **PC 사이드바에서만** 바뀜. 태블릿 메뉴 막대·폰 탭바는 119절 그대로.
+- **시안 값·사진**: 갈래 `feature/sidebar-apple-mockup`(`330b287a`·HTML `a8037b67`), `docs/design-refresh/renewal/sidebar-apple/`(`조사.md`·`검수.md`·`mockup/rows.css`·`v1.css`·`v3.css`·`shots/`·`사이드바-애플-시안.html`). 글자 대비 최저 메뉴 5.7·고른 줄 숫자 4.6·묶음 제목 5.7(기준 4.5).
