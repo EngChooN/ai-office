@@ -1,0 +1,52 @@
+// 밖에 붙은 방 쪽 바깥 벽 가림 (12-14 대표 지적: 휴게실 잔디가 사무실 벽 위로 그려짐) — pnpm test
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { artPlanRoom, finishOf } from '../src/renderer/map/iso/isoArt.ts'
+import { HH, HW } from '../src/shared/iso/grid.ts'
+import { isoLevelOf, roomOf } from '../src/shared/iso/levels.ts'
+
+const wallsOf = (lv: number, f: number) => {
+  const art = artPlanRoom(roomOf(lv, f), finishOf(lv))
+  return { art, walls: 'walls' in art ? art.walls : [] }
+}
+
+test('밖 방이 없는 층은 따로 세우는 바깥 벽 조각이 없다', () => {
+  for (let lv = 1; lv <= 20; lv++)
+    for (let f = 1; f <= isoLevelOf(lv).floors; f++) if (!roomOf(lv, f).annexes?.length) assert.equal(wallsOf(lv, f).walls.length, 0, `Lv.${lv} ${f}층`)
+})
+
+test('Lv.18 1층: 휴게실·주방 앞 사무실 왼쪽 벽과 카페테리아 앞 뒤 벽이 조각으로 선다', () => {
+  const keys = new Set(wallsOf(18, 1).walls.map((p) => `${p.side}:${p.gx},${p.gy}`))
+  // 휴게실 복도(gy 2~4) 옆 벽, 주방 복도(gy 9~13) 앞 벽
+  for (const gy of [5, 6, 7, 8, 14, 15]) assert.ok(keys.has(`x-:0,${gy}`), `x=0 벽 gy=${gy}`)
+  // 카페테리아 복도(gx 8~10) 오른쪽 뒤 벽
+  for (const gx of [11, 12, 13]) assert.ok(keys.has(`y-:${gx},0`), `y=0 벽 gx=${gx}`)
+  // 뚫린 복도 자리에는 벽이 없다
+  for (const gy of [2, 3, 4, 9, 10, 11, 12, 13]) assert.ok(!keys.has(`x-:0,${gy}`), `복도 gy=${gy}`)
+})
+
+test('조각 픽셀은 구운 방 그림의 같은 자리 픽셀과 같다 (모습은 그대로, 앞뒤만 바뀐다)', () => {
+  for (const [lv, f] of [
+    [18, 1],
+    [18, 2],
+    [20, 5],
+  ]) {
+    const { art, walls } = wallsOf(lv, f)
+    assert.ok(walls.length > 0)
+    for (const p of walls) {
+      // 조각 o = 칸 (gx, gy) 꼭짓점 → 방 그림 안 위치로 옮긴다
+      const dx = art.o[0] + (p.gx - p.gy) * HW - p.o[0]
+      const dy = art.o[1] + (p.gx + p.gy) * HH - p.o[1]
+      let n = 0
+      for (let y = 0; y < p.cv.h; y++)
+        for (let x = 0; x < p.cv.w; x++) {
+          const i = y * p.cv.w + x
+          if (!p.cv.has(i)) continue
+          assert.deepEqual(p.cv.read(i), art.cv.read((y + dy) * art.cv.w + x + dx), `Lv.${lv} ${f}층 ${p.key} (${x},${y})`)
+          n++
+        }
+      assert.ok(n > 0, p.key)
+      assert.deepEqual([p.kind, p.canFade], ['outerWall', false])
+    }
+  }
+})

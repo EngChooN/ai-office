@@ -4034,22 +4034,62 @@ export function artPlanRoom(room: Room, finish: Finish = STAGE_FINISH[2]) {
   const nS = Math.ceil(finish.windows / 2)
   // 벽·바닥판을 뒤 → 앞(gx + gy) 순서로 함께 그린다 — 같은 자리면 벽 먼저. 밖에 붙은 방이 없으면 예전처럼 벽을 다 그린 뒤 바닥
   const draws: { k: number; draw: () => void }[] = []
+  const hasAnnex = !!room.annexes?.length
+  // 밖에 붙은 방이 있으면 픽셀마다 마지막에 칠한 것: 벽 띠 번호 · −2 바닥 · −3 모서리 기둥 · −1 없음 (벽 조각 뽑기용)
+  const owner = hasAnnex ? new Int32Array(cv.w * cv.h).fill(-1) : null
+  const strips: { side: 'x-' | 'y-'; line: number; c: number; at: number[] }[] = []
+  // 긴 벽 한 줄. 밖에 붙은 방이 있으면 벽 뒤에도 바닥이 있어 한 줄을 한 값으로 정렬할 수 없다 →
+  // 따로 한 번 그린 뒤 칸마다 화면 세로 띠로 잘라 그 칸 자리(시작 + 선 − 0.5)에 붙인다 (무늬·창은 한 줄 그대로)
+  const pushWall = (along: 'x-' | 'y-', line: number, a: number, len: number, box: Box) => {
+    if (!owner) {
+      draws.push({ k: a + line - 0.5, draw: () => drawBox(cv, o, box) })
+      return
+    }
+    const layer = new Cv(cv.w, cv.h)
+    drawBox(layer, o, box)
+    const byCell = new Map<number, number[]>()
+    for (let i = 0; i < layer.w * layer.h; i++) {
+      if (!layer.has(i)) continue
+      // 벽 앞면 위의 칸 좌표: 화면 x = (gx − gy)·HW, 앞면은 y- 벽이면 gy = 선, x- 벽이면 gx = 선
+      const s = ((i % layer.w) + 0.5 - o[0]) / HW
+      const c = Math.min(a + len - 1, Math.max(a, Math.floor(along === 'y-' ? s + line : line - s)))
+      const at = byCell.get(c)
+      if (at) at.push(i)
+      else byCell.set(c, [i])
+    }
+    for (const [c, at] of byCell) {
+      const id = strips.push({ side: along, line, c, at }) - 1
+      draws.push({
+        k: c + line - 0.5,
+        draw: () =>
+          at.forEach((i) => {
+            cv.set(i % cv.w, Math.floor(i / cv.w), layer.read(i))
+            owner[i] = id
+          }),
+      })
+    }
+  }
   const corners = new Set(edges.filter((e) => e.kind === 'outerWall' && e.side === 'x-').map((e) => `${e.gx},${e.gy}`))
   for (const e of edges)
     if (e.kind === 'outerWall' && e.side === 'y-' && corners.has(`${e.gx},${e.gy}`))
-      draws.push({ k: e.gx + e.gy - 1, draw: () => drawBox(cv, o, { x: e.gx - WALL_T, y: e.gy - WALL_T, w: WALL_T, d: WALL_T, z: -SLAB, h: WALL_H + SLAB, top: w.cap, S: w.base, E: w.base }) })
+      draws.push({
+        k: e.gx + e.gy - 1,
+        draw: () => {
+          const hit = drawBox(cv, o, { x: e.gx - WALL_T, y: e.gy - WALL_T, w: WALL_T, d: WALL_T, z: -SLAB, h: WALL_H + SLAB, top: w.cap, S: w.base, E: w.base })
+          if (owner) for (const i of [...hit.top, ...hit.side]) owner[i] = -3
+        },
+      })
   for (const r of wallRuns('y-', nS)) {
     const seg = r.line === 0 && finish.meetingWall && finish.meetingWall.from < r.a + r.len && finish.meetingWall.from >= r.a ? finish.meetingWall : undefined
-    draws.push({ k: r.a + r.line - 0.5, draw: () => drawBox(cv, o, { x: r.a, y: r.line - WALL_T, w: r.len, d: WALL_T, z: -SLAB, h: WALL_H + SLAB, top: w.cap, S: wallFace(finish.wall, r.windows, molding, seg), E: endCap(w) }) })
+    pushWall('y-', r.line, r.a, r.len, { x: r.a, y: r.line - WALL_T, w: r.len, d: WALL_T, z: -SLAB, h: WALL_H + SLAB, top: w.cap, S: wallFace(finish.wall, r.windows, molding, seg), E: endCap(w) })
   }
   for (const r of wallRuns('x-', finish.windows - nS))
-    draws.push({ k: r.a + r.line - 0.5, draw: () => drawBox(cv, o, { x: r.line - WALL_T, y: r.a, w: WALL_T, d: r.len, z: -SLAB, h: WALL_H + SLAB, top: w.cap, S: endCap(w), E: wallFace(finish.wall, r.windows, molding) }) })
+    pushWall('x-', r.line, r.a, r.len, { x: r.line - WALL_T, y: r.a, w: WALL_T, d: r.len, z: -SLAB, h: WALL_H + SLAB, top: w.cap, S: endCap(w), E: wallFace(finish.wall, r.windows, molding) })
   // 바닥판: 칸마다. 앞모서리 하이라이트는 다 그린 뒤 실제로 드러난 옆면 위에만 (칸 경계에 줄이 생기지 않게)
   const top = new Set<number>()
   const side = new Set<number>()
   const slabSide = mix(w.base, S.sh, 0.2)
   const outSide = '#8a7a64'
-  const hasAnnex = !!room.annexes?.length
   for (let gy = y0; gy < rows; gy++)
     for (let gx = x0; gx < cols; gx++) {
       const k = kindAt(room, gx, gy)
@@ -4068,6 +4108,7 @@ export function artPlanRoom(room: Room, finish: Finish = STAGE_FINISH[2]) {
             top.add(i)
             side.delete(i)
           }
+          if (owner) for (const i of [...hit.top, ...hit.side]) owner[i] = -2
         },
       })
     }
@@ -4075,18 +4116,60 @@ export function artPlanRoom(room: Room, finish: Finish = STAGE_FINISH[2]) {
   draws.sort((p, q) => p.k - q.k).forEach((d) => d.draw())
   for (const i of top) if (side.has(i + cv.w)) cv.write(i, mix(cv.read(i), WHITE, S.hi))
   outline(cv)
-  return { cv, o }
+  return { cv, o, walls: owner ? outerWallPieces(room, finish, cv, o, owner, strips) : [] }
 }
 
-/** 칸 표 방 (화면 캔버스) */
-export function drawPlanRoom(room: Room, finish: Finish = STAGE_FINISH[2]): RoomArt {
-  const { cv, o } = artPlanRoom(room, finish)
-  return { canvas: toCanvas(cv), anchor: { x: o[0] * PIXEL, y: o[1] * PIXEL } }
+/**
+ * 밖에 붙은 방 쪽 바깥 벽 조각 (12-14 대표 지적): 구운 벽 뒤(선 너머)에 바닥이 있는 칸은 그 칸 벽을 한 번 더 따로 세운다.
+ * 방 텍스처에 이미 같은 픽셀이 있으니 모습은 그대로 — 뒤 밖 방·복도의 구역 바닥·가구·직원을 벽이 가린다.
+ * 픽셀 = 다 그린 방에서 그 띠가 마지막으로 칠한 곳 + 둘레 외곽선
+ */
+function outerWallPieces(room: Room, finish: Finish, cv: Cv, o: Pt, owner: Int32Array, strips: { side: 'x-' | 'y-'; line: number; c: number; at: number[] }[]): PlanEdgePiece[] {
+  // 화면 픽셀이 바닥 높이에서 닿는 칸이 선 너머(뒤) 바닥인가 — 칸 경계에 걸친 것도 잡게 ±0.3칸
+  const touchesBehind = (st: (typeof strips)[number], i: number) => {
+    const a = ((i % cv.w) + 0.5 - o[0]) / HW
+    const s = (Math.floor(i / cv.w) + 0.5 - o[1]) / HH
+    for (const dx of [-0.3, 0.3])
+      for (const dy of [-0.3, 0.3]) {
+        const gx = Math.floor((a + s) / 2 + dx)
+        const gy = Math.floor((s - a) / 2 + dy)
+        if ((st.side === 'x-' ? gx < st.line : gy < st.line) && kindAt(room, gx, gy) !== CellKind.None) return true
+      }
+    return false
+  }
+  const roomKey = planRoomTextureKey(room, finish)
+  const out: PlanEdgePiece[] = []
+  strips.forEach((st, id) => {
+    if (!st.at.some((i) => touchesBehind(st, i))) return
+    const mine = st.at.filter((i) => owner[i] === id)
+    const set = new Set(mine)
+    // 외곽선(띠 둘레의 빈칸에 칠해진 픽셀)도 함께 — 뒤로 지나가는 직원 위에 선이 남게
+    for (const i of mine)
+      for (const j of [i - 1, i + 1, i - cv.w, i + cv.w]) if (j >= 0 && j < owner.length && owner[j] === -1 && cv.has(j)) set.add(j)
+    if (!set.size) return
+    const xs = [...set].map((i) => i % cv.w)
+    const ys = [...set].map((i) => Math.floor(i / cv.w))
+    const [bx, by] = [Math.min(...xs), Math.min(...ys)]
+    const piece = new Cv(Math.max(...xs) - bx + 1, Math.max(...ys) - by + 1)
+    for (const i of set) piece.write((Math.floor(i / cv.w) - by) * piece.w + (i % cv.w) - bx, cv.read(i))
+    const [gx, gy] = st.side === 'x-' ? [st.line, st.c] : [st.c, st.line]
+    const at = P(o, gx, gy, 0)
+    const e = { gx, gy, side: st.side, kind: 'outerWall' as const }
+    const b = edgeBox(e)
+    out.push({ cv: piece, o: [at[0] - bx, at[1] - by], box: { x: b.x - gx, y: b.y - gy, w: b.w, d: b.d, z: b.z, h: b.h }, w: 1, d: 1, isPlaceholder: false, ...e, key: `plan-outerWall-${st.side}-${gx}x${gy}-${roomKey}`, canFade: false })
+  })
+  return out
+}
+
+/** 칸 표 방 (화면 캔버스). walls = 밖에 붙은 방 쪽 바깥 벽 조각 (가구처럼 깊이 정렬) */
+export function drawPlanRoom(room: Room, finish: Finish = STAGE_FINISH[2]): RoomArt & { walls: PlanEdgePiece[] } {
+  const art = artPlanRoom(room, finish)
+  return { canvas: toCanvas(art.cv), anchor: { x: art.o[0] * PIXEL, y: art.o[1] * PIXEL }, walls: 'walls' in art ? art.walls : [] }
 }
 
 /** 따로 정렬하는 경계 조각. o·box는 칸 (gx, gy) 기준 — 가구처럼 그 칸에 놓는다 */
 export interface PlanEdgePiece extends ItemPixels {
-  kind: 'innerWall' | 'glass' | 'sill' | 'rail'
+  kind: 'outerWall' | 'innerWall' | 'glass' | 'sill' | 'rail'
   gx: number
   gy: number
   side: EdgeSide

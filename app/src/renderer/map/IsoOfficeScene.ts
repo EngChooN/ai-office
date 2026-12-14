@@ -19,7 +19,7 @@ import { depthOrder, edgeBox, hidesMover, placeMovers, type IsoBox } from '@shar
 import { isTableFacingSeat, meetingLayoutOf, meetingSeatFor, type MeetingLayout, type MeetingSeat } from '@shared/iso/meeting'
 import { setAutoOff, useSeatStatus } from './iso/seatStatus'
 import { ITEM_ACTIONS } from '@shared/iso/actions'
-import { DESK_FLIP, deskCellOf, partitionJoins, HALL_CHAIR, HALL_CHAIR_KEY, artHallChair, hallSitZ, MEETING_CHAIR, artMeetingChair, isSplitChair, podiumKey, WALL_FADE_ALPHA, ZONE_FLOOR_KINDS, artHallRow, artMeetingRoom, artMeetingTable, artPodium, artPlanEdges, artZoneFloor, drawItem, drawPerson, isoLook, personSitDrop, drawPet, PET_HOMES, type PetKind, type PetPose, drawPersonShadow, drawPlanRoom, PERSON_DIRS, personDirOf, finishKey, finishLabel, finishOf, hallRowKey, meetingTableKey, planRoomTextureKey, withSurfaces, zoneFloorKey, type Finish, type MeetingTableKind, type ZoneFloor, seatHeight, toCanvas, type ArtBox, type ItemArt, type PersonDir, type PersonPose } from './iso/isoArt'
+import { DESK_FLIP, deskCellOf, partitionJoins, HALL_CHAIR, HALL_CHAIR_KEY, artHallChair, hallSitZ, MEETING_CHAIR, artMeetingChair, isSplitChair, podiumKey, WALL_FADE_ALPHA, ZONE_FLOOR_KINDS, artHallRow, artMeetingRoom, artMeetingTable, artPodium, artPlanEdges, artZoneFloor, drawItem, drawPerson, isoLook, personSitDrop, drawPet, PET_HOMES, type PetKind, type PetPose, drawPersonShadow, drawPlanRoom, PERSON_DIRS, personDirOf, finishKey, finishLabel, finishOf, hallRowKey, meetingTableKey, planRoomTextureKey, withSurfaces, zoneFloorKey, type Finish, type MeetingTableKind, type ZoneFloor, seatHeight, toCanvas, type ArtBox, type ItemArt, type PersonDir, type PersonPose, type PlanEdgePiece } from './iso/isoArt'
 import { drawEmote, drawHelperBubble, emoteKindOf, type EmoteKind } from './iso/emoteArt'
 import { helperBadgeCount } from '@shared/helpers'
 import { awaitingTasks, waitLabel, waitTime } from '@shared/workWait'
@@ -624,10 +624,10 @@ export class IsoOfficeScene extends Phaser.Scene {
     if (!this.textures.exists(texKey)) {
       const art = drawPlanRoom(this.room, finish)
       addArt(this.textures, texKey, art.canvas)
-      this.textures.get(texKey).customData = { anchor: art.anchor }
+      this.textures.get(texKey).customData = { anchor: art.anchor, walls: art.walls }
     }
     const tex = this.textures.get(texKey)
-    const anchor = (tex.customData as { anchor: { x: number; y: number } }).anchor
+    const { anchor, walls: outerWalls = [] } = tex.customData as { anchor: { x: number; y: number }; walls?: PlanEdgePiece[] }
     const src = tex.getSourceImage() as HTMLCanvasElement
     this.world = { w: src.width + MARGIN * 2, h: src.height + MARGIN * 2 + TOP_SPACE }
     this.o = { x: MARGIN + anchor.x, y: MARGIN + TOP_SPACE + anchor.y }
@@ -703,6 +703,8 @@ export class IsoOfficeScene extends Phaser.Scene {
         if (ent && pc.kind === 'rail' && pc.side === 'y+' && pc.gx === ent.gx + 1 && pc.gy === ent.gy) part.box = { ...part.box, x: part.box.x - 1, y: part.box.y - 1 }
         this.fixedParts.push(part)
       }
+    // 밖에 붙은 방 쪽 바깥 벽 칸 — 구운 벽과 같은 픽셀을 한 번 더 세워 뒤 밖 방·복도의 바닥·가구·직원을 가린다
+    for (const pc of outerWalls) this.fixedParts.push(this.placeArt(pixels(pc.key, pc), fixedItem('plan-outerWall', pc.gx, pc.gy)))
     rt.render()
     this.floorRt = rt
     return true
