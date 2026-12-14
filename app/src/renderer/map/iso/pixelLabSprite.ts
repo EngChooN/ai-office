@@ -270,6 +270,8 @@ const UPPER_OVER_HAIR = new Set(['raise-NW', 'scratch-SE', 'scratch-NW'])
  * (raisedArm은 바탕이 빈 자리만 팔로 봐서 머리카락 위의 손을 못 찾는다)
  */
 const UPPER_HAND_ON_HEAD = new Set(['scratch-SE', 'scratch-NW'])
+/** 손이 머리카락 "위"에 얹히는 동작-방향 — 머리 다음에 그릴 때 목선 위 팔·손은 바탕 머리 자리도 덮는다 (뒷모습 머리 긁기: 안 덮으면 손이 귀 옆에만 보임, 이디자 12-15) */
+const UPPER_ON_HAIR = new Set(['scratch-NW'])
 /** 장마다 몸 전체를 올리는 높이(점) — 환호 점프. 안내 그림은 발이 땅에 붙어 있어 앱이 올린다 (그림자는 바닥에 남음) */
 export const MOTION_LIFT: Partial<Record<PlMotion, readonly number[]>> = { cheer: [0, 0, 1, 3, 1] }
 
@@ -335,7 +337,7 @@ export function raisedArm(upper: Cv, still: Cv, line: Cv, neck: number): Set<num
  * 그 사이는 합본으로 채운다(윗옷 다음 차례). 목선 위 합본은 든 팔·손 덩어리(raisedArm)만 쓴다.
  * overHair면 바탕 몸(머리·모자 뺀 층)에 없던 합본 점만 머리 다음에 한 번 더 — 등에 내려온 머리카락은 셔츠에 덮이지 않는다
  */
-export function stitchUpper(cells: readonly (Cv | null)[], ids: readonly string[], look: PlLook, upper: Cv, line: Cv, seam: { neck: number; leg: number }, overHair: boolean, handOnHead = false): Cv {
+export function stitchUpper(cells: readonly (Cv | null)[], ids: readonly string[], look: PlLook, upper: Cv, line: Cv, seam: { neck: number; leg: number }, overHair: boolean, handOnHead = false, onHair = false): Cv {
   const still = new Cv(PL_SIZE, PL_SIZE)
   const bare = new Cv(PL_SIZE, PL_SIZE)
   const topAt = ids.indexOf(look.parts.top ?? '')
@@ -353,7 +355,7 @@ export function stitchUpper(cells: readonly (Cv | null)[], ids: readonly string[
     for (let y = 0; y < seam.leg; y++)
       for (let x = 0; x < PL_SIZE; x++) {
         const i = y * PL_SIZE + x
-        if (upper.has(i) && (y >= seam.neck || arm.has(i)) && (!outsideBody || !bare.has(i))) out.set(x, y, upper.read(i))
+        if (upper.has(i) && (y >= seam.neck || arm.has(i)) && (!outsideBody || !bare.has(i) || (onHair && y < seam.neck))) out.set(x, y, upper.read(i))
       }
   }
   cells.forEach((cell, n) => {
@@ -414,7 +416,7 @@ export function plCellFrom(look: PlLook, f: PlFrame, dir: PlDir, sheetOf: (file:
   const bottomsAt = ids.indexOf(look.parts.bottoms ?? '')
   const upper = upperCell(cloth, skin, pants, row, Math.min(f.frame, MOTION_FRAMES - 1), src.flip, look, sheets[ids.indexOf(top!)], sheets[0], bottomsAt >= 0 ? sheets[bottomsAt] : null)
   const line = cutFrame(cloth, row, Math.min(f.frame, MOTION_FRAMES - 1) - 1, src.flip)
-  const cell = stitchUpper(cells, ids, look, upper, line, seam, UPPER_OVER_HAIR.has(motionDir), UPPER_HAND_ON_HEAD.has(motionDir))
+  const cell = stitchUpper(cells, ids, look, upper, line, seam, UPPER_OVER_HAIR.has(motionDir), UPPER_HAND_ON_HEAD.has(motionDir), UPPER_ON_HAIR.has(motionDir))
   return liftCell(cell, MOTION_LIFT[f.anim]?.[f.frame] ?? 0)
 }
 

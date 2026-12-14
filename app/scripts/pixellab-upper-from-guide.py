@@ -18,12 +18,14 @@ NECK = {'sit': {'SE': 30, 'NW': 29}, 'stand': {'SE': 29, 'NW': 29}}
 SIT = {'scratch'}
 PROPS = {'coffee', 'book'}
 HAND_ON_HEAD = {'scratch'}  # 손이 머리 위에 얹히는 동작 (pixelLabSprite.ts UPPER_HAND_ON_HEAD)
-SCRATCH_UP = 2  # 뒷모습 머리 긁기 손을 더 올리는 점 수 (0·2·3 비교: 3은 맨팔뚝이 얼굴 옆 긴 살색 띠로 보임)
+SCRATCH_UP = 5  # 뒷모습 머리 긁기 손을 더 올리는 점 수
+SCRATCH_IN = 7  # 뒷모습 머리 긁기 손을 머리 쪽(오른쪽)으로 옮기는 점 수 — 위로만 올리면 맨팔뚝이 얼굴 옆 긴 살색 띠로 보임
 K = 2
 FORE = 5
 FORE_STAND = 8  # 선 동작 하와이안: 팔을 펴 들면 팔뚝이 길어 손(컵)에서 8점까지 맨살 — 5점이면 긴소매처럼 보임
 REST = {('coffee', 'SE', 1)}
 SAME_AS = {('book', 'SE', 4): 3, ('book', 'NW', 4): 3}  # 안내 그림 4번 장은 책을 덮어 어두운 표지가 몸과 뭉개짐 → 펴서 읽는 3번 장을 이어 씀
+SCRATCH_RUB = {('scratch', 'NW', 4): 3}
 PROP_MIN = 5  # 이보다 작은 밝은 점 덩어리는 안내 그림 흰 소매 끝·셔츠 조각  # 안내 그림 손이 거의 검은 덩어리이고 팔도 안 움직이는 장 → 바탕 자세 그대로
 # 서서 하는 동작은 움직이는 팔 쪽(L = 그림 왼쪽, R = 오른쪽)만 안내 그림으로 바꾸고 나머지(몸통·쉬는 팔)는 바탕 그대로.
 # 안내 그림은 장마다 몸통을 새로 그려서, 이걸 안 막으면 하와이안 무늬가 정장 명암으로 바뀌고 쉬는 손이 검은 덩어리가 된다 (리더 검토 12-15)
@@ -158,6 +160,19 @@ def make(m, d, top, kind):
     bp = base.load()
     base.save(f'{OUT}/{m}-{d}-00.png')
     for f in range(1, 5):
+        if (m, d, f) in SCRATCH_RUB:
+            # 뒷모습 머리 긁기 4번 장: 안내 그림 손이 가늘어 늘이면 손끝 외곽선만 머리 위에 남음 → 3번 장 손(목선 위 위쪽 5줄)만 왼쪽 아래로 1점 (긁는 움직임)
+            prev = img(f'{OUT}/{m}-{d}-0{SCRATCH_RUB[(m, d, f)]}.png')
+            pp = prev.load()
+            neck = NECK['sit'][d]
+            top = min(y for y in range(neck) for x in range(N) if pp[x, y][3])
+            hand = {(x, y): pp[x, y] for y in range(top, top + 5) for x in range(N) if pp[x, y][3]}
+            for (x, y) in hand:
+                pp[x, y] = (0, 0, 0, 0)
+            for (x, y), c in hand.items():
+                pp[x - 1, y + 1] = c
+            prev.save(f'{OUT}/{m}-{d}-0{f}.png')
+            continue
         if (m, d, f) in SAME_AS:
             Image.open(f'{OUT}/{m}-{d}-0{SAME_AS[(m, d, f)]}.png').save(f'{OUT}/{m}-{d}-0{f}.png')
             continue
@@ -309,15 +324,23 @@ def make(m, d, top, kind):
         if m in HAND_ON_HEAD and d == 'NW':
             # 뒷모습 머리 긁기: 안내 그림은 3·4번 장에서 머리를 옮겨 그려(왼쪽 2점·아래 1점) 손이 옮긴 머리 귀에 닿는다.
             # 앱은 바탕 머리 자리를 쓰니 목선 위 팔·손을 머리가 옮겨 간 만큼 되돌려야 손이 머리에 얹힌다 (이디자 12-15: 얼굴 앞 손으로 보임)
-            # 머리가 옆으로 옮겨진 장(3·4번)은 손을 SCRATCH_UP점 더 올려 귀 높이가 아니라 머리카락 위에 얹는다. 벌어진 사이는 목선 바로 위 줄(팔뚝)을 늘여 잇는다
+            # 머리가 옆으로 옮겨진 장(3·4번)은 손을 SCRATCH_UP점 위·SCRATCH_IN점 머리 쪽으로 옮겨 귀가 아니라 머리카락 위에 얹는다.
+            # 목선 바로 위 줄은 그대로 두고 위로 갈수록 더 옮겨(비스듬히 늘임) 팔뚝이 끊기지 않게 한다 (이디자 재검수 12-15: 귀·얼굴 만지는 모습)
             sx, sy = head_right(g0p) - head_right(gp), head_top(g0p) - head_top(gp)
-            up = SCRATCH_UP if sx else 0
+            up, inn = (SCRATCH_UP, SCRATCH_IN) if sx else (0, 0)
             if sx or sy:
                 above = {(x, y): op[x, y] for y in range(neck) for x in range(N)}
-                for y in range(neck):
+                ys = [y for (x, y), c in above.items() if c[3] and y < neck - 1]
+                top = min(ys) + sy if ys else neck - 1
+                span = max(1, neck - 1 - top)
+                for y in range(neck - 1):
                     for x in range(N):
-                        src = (x - sx, min(neck - 1, y - sy + up))
-                        op[x, y] = above.get(src, (0, 0, 0, 0)) if y < neck - 1 or not above[(x, y)][3] else above[(x, y)]
+                        # 목선-1줄에서 거리 k인 줄 ← 원래 그림의 k·span/(span+up) 거리 줄, 옆으로는 그 높이 비율만큼 inn
+                        k = neck - 1 - y
+                        kk = k * span / (span + up)
+                        src_y = round(neck - 1 - kk) - sy
+                        src_x = x - sx - round(inn * kk / span)
+                        op[x, y] = above.get((src_x, src_y), (0, 0, 0, 0)) if src_y < neck - 1 else above.get((x, neck - 1), (0, 0, 0, 0))
         out.save(f'{OUT}/{m}-{d}-0{f}.png')
 
 
