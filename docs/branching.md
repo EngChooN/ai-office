@@ -28,3 +28,10 @@
 ## 5. 출시
 - 출시할 때 main에 버전 표시(태그)를 붙입니다: `v<버전>` (예: `v1.11.0`). 버전 번호 기준은 `docs/versioning.md`.
 - 출시본 오류를 급히 고칠 때도 `fix/` 갈래 → 검사·승인 → main → 패치 태그 순서입니다.
+
+## 6. 모음 갈래 (feature/v2-new-features)
+12-15 대표 지시입니다.
+- 작업 결과는 **`feature/v2-new-features`** 한 곳에 모읍니다. 다른 PC에서는 이 갈래만 받으면 최신 앱을 볼 수 있습니다.
+- 큰 일은 지금처럼 `feature/`·`fix/` 갈래에서 하고, 끝나면 바로 `git merge --no-ff <갈래>`로 `feature/v2-new-features`에 합쳐 push합니다.
+- 다른 PC: `git fetch && git checkout feature/v2-new-features && git pull`
+- main은 여전히 출시본만입니다. 모음 갈래를 main에 합치는 것은 3절(검사·화면 확인·대표 승인)을 따릅니다.
