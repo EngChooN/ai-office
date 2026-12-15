@@ -35,6 +35,7 @@ import { WorkDialog } from './WorkDialog'
 import { useHeld } from '@/lib/motion'
 import { closeWorkCard, openArtifactDetail, openAssign, openManualStep, openRework, openStopTask, openWorkCard, runWork, type CardTab } from './workUi'
 import { RequestList, UnresolvedChip } from '../roomWork/parts'
+import { TidyConfirm } from '../roomWork/tidy'
 import { FaultCard } from '../fault/FaultCard'
 import { DocFileList } from '../doc/DocFiles'
 import { docFilesOf } from '../doc/docView'
@@ -59,6 +60,7 @@ export function TaskCardDialog({ taskId, initialTab, open, onOpenChange }: { tas
   const [tab, setTab] = useState<CardTab>(defaultTab)
   const [feedback, setFeedback] = useState('')
   const [isReviseBlocked, setIsReviseBlocked] = useState(false)
+  const [isQuitAsk, setIsQuitAsk] = useState(false)
   const tutorialTaskId = useTutorialTaskId()
   // 다른 카드·탭으로 다시 열면 그 탭으로
   useEffect(() => {
@@ -163,13 +165,20 @@ export function TaskCardDialog({ taskId, initialTab, open, onOpenChange }: { tas
     )
   } else {
     // 멈춘 기획(멈춤 표시 또는 리더 대기열에 없는 할 일 칸 기획) — 담당이 없으면 아래 [담당 정하기]
+    // [그만두기]는 업무 상세와 같은 확인 창(TidyConfirm → quitTasks) — 멈춘 기획을 접을 길
     const isPaused = canResumePlan(task, queued)
     if (isPaused)
       left = (
-        <Button variant="ghost" onClick={() => go(() => window.office.resumePlan(task.id))}>
-          <PlayIcon />
-          {t('wk.act.resume')}
-        </Button>
+        <>
+          <Button variant="ghost" className="text-err" onClick={() => setIsQuitAsk(true)}>
+            <CircleMinusIcon />
+            {t('talk.work.quit')}
+          </Button>
+          <Button variant="ghost" onClick={() => go(() => window.office.resumePlan(task.id))}>
+            <PlayIcon />
+            {t('wk.act.resume')}
+          </Button>
+        </>
       )
     else if (task.status === 'doing')
       left = (
@@ -247,6 +256,7 @@ export function TaskCardDialog({ taskId, initialTab, open, onOpenChange }: { tas
         </PlanTab>
       )}
       {task.status === 'doing' && badge !== 'waitTurn' && assignee && tab === 'desc' && <HelpersBar staff={assignee} className="rounded-(--r-in)" />}
+      <TidyConfirm kind={isQuitAsk ? 'quit' : null} ids={[task.id]} onClose={() => setIsQuitAsk(false)} onDone={() => onOpenChange(false)} />
     </WorkDialog>
   )
 }
