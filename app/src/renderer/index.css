@@ -1479,15 +1479,16 @@ html[data-layout='phone'] :is(.mo-dialog[data-sheet], [data-decor-sheet]) [data-
 :root:not([data-skin='game']) :is([data-slot='button'][data-layer='plate']:not([data-variant='default'], [data-variant='destructive']), [data-page-scroll] [data-slot='button']:not([data-layer]):is([data-variant='secondary'], [data-variant='outline']):not(:is(.glass, .glass-panel, .glass-menu, .lg-plate, .lg-dark) *), .mat-plate):not(:disabled):is(:hover, :active) { background: var(--mat-plate-bg-hover); }
 /* 직접 만든 .mat-plate는 포커스 링(focus-ring = box-shadow)이 재질 그림자에 덮이므로 바깥 선으로 */
 :root:not([data-skin='game']) .mat-plate:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
-/* plate 위 주 버튼: 파랑을 입힌 유리 질감(흐림 없음) — 12-10 시안 그대로 */
-:root:not([data-skin='game']) [data-slot='button'][data-layer='plate'][data-variant='default']:not(:disabled) {
+/* plate 위 주 버튼: 파랑을 입힌 유리 질감(흐림 없음) — 12-10 시안 그대로.
+   페이지 안(data-page-scroll) 주 버튼도 위 보조 버튼처럼 data-layer 없이 같은 질감 — 유리 판·메뉴 안과 투명도 줄이기는 원래 단색 */
+:root:not([data-skin='game']) :is([data-slot='button'][data-layer='plate'][data-variant='default'], :root:not([data-solid]) [data-page-scroll] [data-slot='button']:not([data-layer])[data-variant='default']:not(:is(.glass, .glass-panel, .glass-menu, .lg-plate, .lg-dark) *)):not(:disabled) {
   background: var(--glass-primary-bg);
   box-shadow: var(--lg-primary-edge);
   color: #fff;
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
 }
-:root:not([data-skin='game']) [data-slot='button'][data-layer='plate'][data-variant='default']:not(:disabled):is(:hover, :active) { background: var(--glass-primary-bg-hover); }
+:root:not([data-skin='game']) :is([data-slot='button'][data-layer='plate'][data-variant='default'], :root:not([data-solid]) [data-page-scroll] [data-slot='button']:not([data-layer])[data-variant='default']:not(:is(.glass, .glass-panel, .glass-menu, .lg-plate, .lg-dark) *)):not(:disabled):is(:hover, :active) { background: var(--glass-primary-bg-hover); }
 /* 늘 어두운 곳의 떠 있는 줄(.lg-dark FloatLayer — 데모데이 발표장, 86절 B2b): 밝은 화면에서도 올림은 어두운 유리 값, 꺼진 버튼 글자는 흰색 반투명.
    올림 유리는 유리가 켜진 때만 — 이 선택자가 투명도 줄이기·대비 높이기 대응(위 25절 올림 = --glass-solid)보다 구체적이라 감싸지 않으면 대응 규칙을 덮는다(12-10 한리뷰).
    흐림 미지원은 25절 대응이 없어 밝은 화면 흰 올림이 어두운 줄에 깔리므로 여기서 단색(.lg-dark의 --glass-solid) */

@@ -135,7 +135,7 @@ test('T2 버튼 변형마다 plate 재질이 정해져 있다', () => {
   // 새 변형이 생기면 plate 재질(질감·주 버튼 파란 유리·제외)을 정하고 이 목록을 고친다
   assert.deepEqual(keys, ['default', 'destructive', 'ghost', 'outline', 'secondary'], `버튼 변형이 바뀌었습니다(${keys.join(', ')}) — index.css ⑦ plate 재질을 정하고 이 검사를 고치세요`)
   assert.ok(CSS.includes(`[data-slot='button'][data-layer='plate']:not([data-variant='default'], [data-variant='destructive'])`), '보조·테두리·투명 버튼의 plate 질감 규칙이 없습니다')
-  assert.ok(CSS.includes(`[data-slot='button'][data-layer='plate'][data-variant='default']:not(:disabled)`), '주 버튼의 plate(파란 유리 질감) 규칙이 없습니다')
+  assert.ok(CSS.includes(`:is([data-slot='button'][data-layer='plate'][data-variant='default'], :root:not([data-solid]) [data-page-scroll] [data-slot='button']:not([data-layer])[data-variant='default']`), '주 버튼의 plate·페이지 안(파란 유리 질감) 규칙이 없습니다')
 })
 
 test('T3 화면에 붙어 떠 있는 요소가 평면이면 허용 목록에 사유가 있다', () => {
