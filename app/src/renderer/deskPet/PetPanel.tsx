@@ -9,6 +9,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Segmented } from "@/components/ui/segmented";
+import { EXIT_MS, useExit } from "@/lib/motion";
 import { trayPlace } from "@/lib/platform";
 import { cn } from "@/lib/utils";
 import { useOffice } from "@/store";
@@ -337,6 +338,8 @@ function HeaderMenu({
   setOpen: (v: boolean | ((v: boolean) => boolean)) => void;
   onOpenApp: () => void;
 }) {
+  // 앱 메뉴(PopMenu)와 같은 열림·닫힘 움직임(.mo-menu) — 닫히는 동안은 남겨 두고, 움직임 줄이기면 useExit이 바로 지운다
+  const exit = useExit(isOpen, EXIT_MS.menu);
   const pick = (fn: () => void) => () => {
     setOpen(false);
     fn();
@@ -363,12 +366,14 @@ function HeaderMenu({
       >
         <EllipsisIcon />
       </Button>
-      {isOpen && (
+      {exit.isMounted && (
         <>
-          <div className="fixed inset-0 z-10" onClick={() => setOpen(false)} />
+          {isOpen && <div className="fixed inset-0 z-10" onClick={() => setOpen(false)} />}
           <div
             role="menu"
-            className="glass-menu text-popover-foreground absolute top-full right-0 z-20 mt-1 flex min-w-40 flex-col rounded-(--r-menu) p-1.5"
+            data-state={exit.state}
+            style={{ transformOrigin: "100% 0" }}
+            className="mo-menu glass-menu text-popover-foreground absolute top-full right-0 z-20 mt-1 flex min-w-40 flex-col rounded-(--r-menu) p-1.5"
           >
             {items.map((x) => (
               <button
