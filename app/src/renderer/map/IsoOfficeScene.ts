@@ -39,7 +39,7 @@ import { isAwaitingTeam } from '@shared/delegation'
 import { behindCell, besideCell, cancel as cancelIx, chatLine, CUP_SHARE_RATE, detectEvents, dropHelpFor, emptyDirector, fallbackOf, finish as finishIx, meetPair, offer, PARTNER_KINDS, pickHelper, startNext, stepsOf, type DelegateMemo, type Director, type Interaction, type InteractionKind, type IxAnim, type IxPlace, type IxSnap, type IxStep } from '@shared/iso/interactions'
 import { FIGURE_ANIMS } from './iso/personArt'
 import { contentTop } from './iso/habboSheet'
-import { hasBackArt, isOfficeArtReady, officeKeyOf, renewalSeatNudge, renewalSitLift, WALL_MARK, wallSideOf } from './iso/officeSprite'
+import { hasBackArt, isOfficeArtReady, officeKeyOf, petPerch, renewalSeatNudge, renewalSitLift, WALL_MARK, wallSideOf } from './iso/officeSprite'
 import { isPixelLabReady, isPlMotion, MOTION_BASE, PL_DIR_OF, PL_FOOT_ROW, PL_PERSON_H, PL_SIZE, plCell, plFrameOf, plKey, preloadPixelLab, sitRaiseOf, type PlFrame, type PlMotion } from './iso/pixelLabSprite'
 import { deskMotionOf, GREET_COOLDOWN_MS, isGreetClose, motionFrameAt, SPOT_MOTION } from './iso/officeMotion'
 
@@ -205,6 +205,8 @@ interface Pet {
   kind: PetKind
   home: Cell
   homeZ: number
+  /** 집에서 쉬는 자리 — 칸 가운데에서 민 칸 거리 (새 그림 캣타워 꼭대기 판은 칸 가운데가 아니다) */
+  homeOff: { gx: number; gy: number }
   img: Phaser.GameObjects.Image
   shadow: Phaser.GameObjects.Image
   x: number
@@ -404,6 +406,7 @@ export class IsoOfficeScene extends Phaser.Scene {
   private homeIdsByFloor: string[][] = []
   private actors = new Map<string, Actor>()
   private pets = new Map<string, Pet>()
+  private petOrigins = new Map<string, [number, number]>()
   private isFirstSync = true
   private isSyncPending = false
   private isUserCamera = false
@@ -905,10 +908,17 @@ export class IsoOfficeScene extends Phaser.Scene {
 
   // ── 반려동물 ──────────────────────────────────────────
 
+  /** 동물 텍스처와 발 기준점 — 새 그림을 다 읽으면 키를 바꿔 예전 코드 그림 텍스처를 다시 쓰지 않는다 */
   private petTexture(kind: PetKind, pose: PetPose) {
-    const key = `iso-pet-${kind}-${pose}`
-    if (!this.textures.exists(key)) addArt(this.textures, key, drawPet(kind, pose).canvas)
-    return key
+    const key = `iso-pet-${kind}-${pose}${isOfficeArtReady() ? '-n' : ''}`
+    let origin = this.petOrigins.get(key)
+    if (!origin || !this.textures.exists(key)) {
+      const art = drawPet(kind, pose)
+      if (!this.textures.exists(key)) addArt(this.textures, key, art.canvas)
+      origin = art.origin
+      this.petOrigins.set(key, origin)
+    }
+    return { key, origin }
   }
 
   /** 이 층에 놓인 집(캣타워·방석)마다 동물 하나. 집이 없어지면(서랍·판매) 동물도 없앤다. 배치가 바뀌면 집으로 되돌린다 */
@@ -921,23 +931,31 @@ export class IsoOfficeScene extends Phaser.Scene {
       this.pets.delete(uid)
     }
     for (const [uid, it] of homes) {
-      const { kind, z } = PET_HOMES[it.itemId]
+      const { kind } = PET_HOMES[it.itemId]
+      // 새 그림 집은 동물 없는 그림이라 동물이 그 위(캣타워 꼭대기 판·방석 쿠션)에 앉는다. 코드 그림 높이에 두면 새 캣타워 몸통에 파묻혔다 (12-15)
+      const perch = petPerch(it.itemId, it.rot)
+      const z = perch?.z ?? PET_HOMES[it.itemId].z
+      // 화면 가로 x px = (gx − gy)·HW — 세로는 그대로 두고 가로로만 민다
+      const off = (perch?.x ?? 0) / (TILE_W / PIXEL)
       let p = this.pets.get(uid)
       if (!p) {
-        const img = this.add.image(0, 0, this.petTexture(kind, 'rest0')).setOrigin(0.5, 13 / 16)
+        const tex = this.petTexture(kind, 'rest0')
+        const img = this.add.image(0, 0, tex.key).setOrigin(...tex.origin)
         const shadow = this.add.image(0, 0, 'iso-person-shadow').setScale(0.55)
-        p = { uid, kind, home: { gx: it.gx, gy: it.gy }, homeZ: z, img, shadow, x: 0, y: 0, z, path: [], mode: 'rest', until: 0, flip: false, t: 0 }
+        p = { uid, kind, home: { gx: it.gx, gy: it.gy }, homeZ: z, homeOff: { gx: off, gy: -off }, img, shadow, x: 0, y: 0, z, path: [], mode: 'rest', until: 0, flip: false, t: 0 }
         this.pets.set(uid, p)
       }
       p.home = { gx: it.gx, gy: it.gy }
+      p.homeZ = z
+      p.homeOff = { gx: off, gy: -off }
       this.petRest(p)
     }
   }
 
   /** 집으로 데려가 쉬게 한다 */
   private petRest(p: Pet) {
-    p.x = p.home.gx + 0.5
-    p.y = p.home.gy + 0.5
+    p.x = p.home.gx + 0.5 + p.homeOff.gx
+    p.y = p.home.gy + 0.5 + p.homeOff.gy
     p.z = p.homeZ
     p.path = []
     p.mode = 'rest'
@@ -1035,7 +1053,8 @@ export class IsoOfficeScene extends Phaser.Scene {
       const pose = `${walking ? 'walk' : 'rest'}${frame}` as PetPose
       const foot = this.wpt(p.x, p.y, p.z)
       const visible = !this.hiddenUids.has(p.uid)
-      p.img.setTexture(this.petTexture(p.kind, pose)).setFlipX(p.flip).setPosition(foot.x, foot.y).setVisible(visible)
+      const tex = this.petTexture(p.kind, pose)
+      p.img.setTexture(tex.key).setOrigin(...tex.origin).setFlipX(p.flip).setPosition(foot.x, foot.y).setVisible(visible)
       const ground = this.wpt(p.x, p.y)
       p.shadow.setPosition(ground.x, ground.y).setVisible(visible && p.z < 1)
     }

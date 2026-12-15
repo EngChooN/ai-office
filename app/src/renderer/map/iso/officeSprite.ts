@@ -262,11 +262,29 @@ export function subscribeOfficeArt(notify: () => void): () => void {
   return () => readyListeners.delete(notify)
 }
 
-/** 새 그림 한 방향 — r1·r2는 뒷모습이 있으면 그것. 스위치가 꺼졌거나·아직 안 읽었거나·그림이 없으면 null(= 코드 그림) */
-export function officeItem(itemId: string, r: Rot, base: ItemPixels, role?: 'seat' | 'back', hasBack = false): ItemPixels | null {
-  const key = officeKeyOf(itemId)
+/** 새 그림 한 방향 — r1·r2는 뒷모습이 있으면 그것. 스위치가 꺼졌거나·아직 안 읽었거나·그림이 없으면 null(= 코드 그림).
+ *  withPets = false(동물이 따로 움직이는 장면)면 동물 없는 그림(`<그림이름>-empty`)이 있을 때 그것 */
+export function officeItem(itemId: string, r: Rot, base: ItemPixels, role?: 'seat' | 'back', hasBack = false, withPets = true): ItemPixels | null {
+  const found = officeKeyOf(itemId)
+  const key = found && !withPets && OFFICE_ART[`${found}${PET_EMPTY}`] ? `${found}${PET_EMPTY}` : found
   const sheet = key && sheetFor(r, officeSheet(key), officeBackSheet(key))
   return sheet ? officePixels(itemId, sheet, OFFICE_ART[key], r, base, role, hasBack) : null
+}
+
+// ── 반려동물 (12-15) ──
+/** 캣타워·방석 새 그림에는 쉬는 동물이 그려져 있다 — 동물이 나가 돌아다니면 집에 한 마리 더 보이고, 돌아오면 두 마리가 겹쳐 보였다.
+ *  장면은 동물을 뺀 이 그림을 쓰고, 상점 썸네일은 동물이 있는 그림 그대로 */
+const PET_EMPTY = '-empty'
+/** 동물 한 장 그림 이름 — 왼쪽 아래를 보는 옆모습(오른쪽은 반전). 기준점(anchor) = 발끝 가운데 */
+export const petArtKey = (kind: string, pose: string) => `pet-${kind}-${pose}`
+/** 새 그림 집에서 동물이 쉬는 자리(아트 px): z = 발 높이, x = 칸 가운데에서 가로로 민 거리(반전 전).
+ *  캣타워는 상점 그림 속 잠든 고양이 자리(칸 가운데보다 3px 왼쪽·바닥 위 37px — 쉬는 고양이 그림이 그 고양이다), 방석은 쿠션 가운데·5px */
+const PET_PERCH: Record<string, { z: number; x: number }> = { 'cat-tower': { z: 37, x: -3 }, 'dog-bed': { z: 5, x: 0 } }
+/** 이 방향으로 놓인 집의 쉬는 자리. 동물 없는 새 그림을 안 쓰면 null(= 코드 그림 높이) */
+export function petPerch(itemId: string, r: Rot): { z: number; x: number } | null {
+  const p = PET_PERCH[itemId]
+  if (!p || !officeSheet(`${itemId}${PET_EMPTY}`)) return null
+  return { z: p.z, x: isFlipped(itemId, r) ? -p.x : p.x }
 }
 
 /** 고정 그림 이름 (12-08 64절, 66절에 들어옴) — manifest에 이 이름으로 들어오면 코드 그림 대신 쓴다. 뒷모습은 없다(늘 한 방향) */

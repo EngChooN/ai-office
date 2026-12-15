@@ -5279,5 +5279,185 @@
    57
   ],
   "cells": "1x1"
+ },
+ "cat-tower-empty": {
+  "kind": "furniture",
+  "file": "furniture/cat-tower-empty.png",
+  "size": [
+   36,
+   64
+  ],
+  "bbox": [
+   2,
+   6,
+   34,
+   61
+  ],
+  "anchor": [
+   18,
+   61
+  ]
+ },
+ "dog-bed-empty": {
+  "kind": "furniture",
+  "file": "furniture/dog-bed-empty.png",
+  "size": [
+   36,
+   64
+  ],
+  "bbox": [
+   2,
+   22,
+   33,
+   44
+  ],
+  "anchor": [
+   18,
+   44
+  ]
+ },
+ "pet-cat-walk0": {
+  "kind": "pet",
+  "file": "pet/pet-cat-walk0.png",
+  "size": [
+   32,
+   32
+  ],
+  "bbox": [
+   4,
+   6,
+   28,
+   28
+  ],
+  "anchor": [
+   16,
+   28
+  ]
+ },
+ "pet-cat-walk1": {
+  "kind": "pet",
+  "file": "pet/pet-cat-walk1.png",
+  "size": [
+   32,
+   32
+  ],
+  "bbox": [
+   4,
+   6,
+   28,
+   28
+  ],
+  "anchor": [
+   16,
+   28
+  ]
+ },
+ "pet-cat-rest0": {
+  "kind": "pet",
+  "file": "pet/pet-cat-rest0.png",
+  "size": [
+   32,
+   32
+  ],
+  "bbox": [
+   7,
+   13,
+   25,
+   26
+  ],
+  "anchor": [
+   16,
+   26
+  ]
+ },
+ "pet-cat-rest1": {
+  "kind": "pet",
+  "file": "pet/pet-cat-rest1.png",
+  "size": [
+   32,
+   32
+  ],
+  "bbox": [
+   7,
+   12,
+   25,
+   26
+  ],
+  "anchor": [
+   16,
+   26
+  ]
+ },
+ "pet-dog-walk0": {
+  "kind": "pet",
+  "file": "pet/pet-dog-walk0.png",
+  "size": [
+   32,
+   32
+  ],
+  "bbox": [
+   2,
+   3,
+   30,
+   28
+  ],
+  "anchor": [
+   16,
+   28
+  ]
+ },
+ "pet-dog-walk1": {
+  "kind": "pet",
+  "file": "pet/pet-dog-walk1.png",
+  "size": [
+   32,
+   32
+  ],
+  "bbox": [
+   2,
+   3,
+   31,
+   28
+  ],
+  "anchor": [
+   16,
+   28
+  ]
+ },
+ "pet-dog-rest0": {
+  "kind": "pet",
+  "file": "pet/pet-dog-rest0.png",
+  "size": [
+   32,
+   32
+  ],
+  "bbox": [
+   6,
+   10,
+   28,
+   31
+  ],
+  "anchor": [
+   16,
+   22
+  ]
+ },
+ "pet-dog-rest1": {
+  "kind": "pet",
+  "file": "pet/pet-dog-rest1.png",
+  "size": [
+   32,
+   32
+  ],
+  "bbox": [
+   6,
+   9,
+   28,
+   31
+  ],
+  "anchor": [
+   16,
+   22
+  ]
  }
 }

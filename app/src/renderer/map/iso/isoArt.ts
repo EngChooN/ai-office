@@ -16,7 +16,7 @@ import { specOf, type Rot } from '../../../shared/iso/furniture.ts'
 import { decodeLook, FACE_ITEMS, HAIR_COLORS, HAIR_STYLES, HEAD_ITEMS, PANTS, SKINS, TOP_COLORS, TOPS } from '../../../shared/look.ts'
 import { itemName } from '../../../shared/i18n/names.ts'
 import { drawFigure, figureHex, type FigureDir, type FigurePose, type Grid } from './personArt.ts'
-import { FIXED_ART, fixedArtSuffix, isOfficeArtReady, officeFixed, officeItem, officeSheet, renewalSitLift, USE_RENEWAL_ART } from './officeSprite.ts'
+import { FIXED_ART, fixedArtSuffix, isOfficeArtReady, OFFICE_ART, officeFixed, officeItem, officeSheet, petArtKey, renewalSitLift, USE_RENEWAL_ART } from './officeSprite.ts'
 import { type GlassArt, hasGlassArt, renewalFloorPx, renewalGlassPx, renewalWallCap, renewalWallPx, renewalWindowPx } from './officeSurface.ts'
 
 type RGBA = [number, number, number, number]
@@ -2844,7 +2844,7 @@ export interface ItemArt {
 export function drawItem(itemId: string, r: Rot, role?: 'seat' | 'back', withPets = true): ItemArt {
   const code = artItem(itemId, r, role, withPets)
   // 새 그림(스위치 켜짐·읽음·그림 있음)이 있으면 그것 — 깊이 상자·차지 칸은 코드 그림 그대로
-  const a = (USE_RENEWAL_ART && officeItem(itemId, r, code, role, !!role && artItem(itemId, r, 'back', withPets).box.h > 0)) || code
+  const a = (USE_RENEWAL_ART && officeItem(itemId, r, code, role, !!role && artItem(itemId, r, 'back', withPets).box.h > 0, withPets)) || code
   return { canvas: toCanvas(a.cv), anchor: { x: a.o[0] * PIXEL, y: a.o[1] * PIXEL }, box: a.box, isPlaceholder: a.isPlaceholder }
 }
 
@@ -2856,8 +2856,15 @@ export const PET_HOMES: Record<string, { kind: PetKind; z: number }> = { 'cat-to
 const PET_CAT = { body: K.orange, stripe: '#d86a36', belly: '#f6c9a4' }
 const PET_DOG = { body: '#e8c79a', ear: '#a77d52', belly: '#f3e6d2' }
 
-/** 동물 한 장 (왼쪽 아래를 보는 옆모습, 오른쪽은 가로 뒤집기). 발은 맨 아래에서 한 칸 위. 쉴 때는 몸·꼬리가 살짝, 걸을 때는 다리가 번갈아 */
-export function drawPet(kind: PetKind, pose: PetPose): { canvas: HTMLCanvasElement } {
+/** 동물 한 장 (왼쪽 아래를 보는 옆모습, 오른쪽은 가로 뒤집기). origin = 발끝 가운데(텍스처 비율).
+ *  새 그림(`pet-<종류>-<자세>`)이 있으면 그것, 없으면 코드 그림 — 발은 맨 아래에서 한 칸 위. 쉴 때는 몸·꼬리가 살짝, 걸을 때는 다리가 번갈아 */
+export function drawPet(kind: PetKind, pose: PetPose): { canvas: HTMLCanvasElement; origin: [number, number] } {
+  const key = petArtKey(kind, pose)
+  const sheet = USE_RENEWAL_ART && officeSheet(key)
+  if (sheet) {
+    // 가로는 늘 가운데 — 그림판 가운데가 발 가운데다(반전해도 발이 같은 자리)
+    return { canvas: toCanvas(sheet), origin: [0.5, OFFICE_ART[key].anchor[1] / sheet.h] }
+  }
   const cv = new Cv(20, 16)
   const walk = pose.startsWith('walk')
   const f = pose.endsWith('1') ? 1 : 0
@@ -2910,7 +2917,7 @@ export function drawPet(kind: PetKind, pose: PetPose): { canvas: HTMLCanvasEleme
     }
   }
   outline(cv)
-  return { canvas: toCanvas(cv) }
+  return { canvas: toCanvas(cv), origin: [0.5, 13 / 16] }
 }
 
 /** 상점 카드·서랍 미리보기: 빈 여백을 잘라 낸 r0 그림 (픽셀) */
