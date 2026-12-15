@@ -28,15 +28,6 @@
     @slot;
   }
 }
-/* 아이콘 줄 메뉴판(72, features/Sidebar): PC 창 폭 1024 미만, 태블릿(휴대폰 앱의 PC 배치 — 폰 배치는 메뉴판이 없다)은 폭과 상관없이 늘 (114절) */
-@custom-variant rail {
-  @media (width < 1024px) {
-    @slot;
-  }
-  &:where([data-shell=mobile] *) {
-    @slot;
-  }
-}
 /* 좁은 데스크톱 창(폭 1000px 미만)이거나, 패널을 옆에 두면 본문이 560 미만이 돼 StaffPanel이 <html data-panel-overlay>를 붙였을 때:
    직원 패널을 본문 옆이 아니라 위에 겹쳐 띄운다. 휴대폰 앱은 phone: 규칙을 따른다 */
 @custom-variant compact {
@@ -1967,6 +1958,12 @@ html[data-layout='phone'] :is(.mo-dialog[data-sheet], [data-decor-sheet]) [data-
 @keyframes mo-fade-out { to { opacity: 0; } }
 @keyframes mo-zoom-in { from { opacity: 0; transform: scale(.92); } }
 @keyframes mo-zoom-out { to { opacity: 0; transform: scale(.92); } }
+/* 접힌 메뉴판 '더 보기' 시트: PC·태블릿 배치에서도 공통 창을 아래에 붙여 올린다 (폰 배치는 창 자체가 시트라 건드리지 않는다) */
+.mo-dialog[data-rail-sheet] { top: auto; bottom: 12px; --tw-translate-y: 0; translate: none; transform: translateX(-50%); }
+html:not([data-layout='phone']) .mo-dialog[data-rail-sheet][data-state='open'] { animation: mo-rail-up-in var(--dur-sheet-in) var(--ease-out); }
+html:not([data-layout='phone']) .mo-dialog[data-rail-sheet][data-state='closed'] { animation: mo-rail-up-out var(--dur-sheet-out) var(--ease-in) forwards; }
+@keyframes mo-rail-up-in { from { transform: translate(-50%, calc(100% + 12px)); } }
+@keyframes mo-rail-up-out { to { transform: translate(-50%, calc(100% + 12px)); } }
 @keyframes mo-up-in { from { transform: translateY(100%); } }
 @keyframes mo-up-out { to { transform: translateY(100%); } }
 @keyframes mo-left-in { from { transform: translateX(100%); } }

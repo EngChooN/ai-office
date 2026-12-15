@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { BellIcon, BriefcaseIcon, ChevronUpIcon, CircleEllipsisIcon, PanelLeftIcon, SearchIcon } from 'lucide-react'
 import { SwitchTrack } from '@/components/ui/switch'
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { cn } from '@/lib/utils'
 import { IS_WINDOWS, MOD_KEY } from '@/lib/platform'
 import { keyName } from '@/lib/keyName'
@@ -9,6 +10,7 @@ import { useOffice, useWorkMode } from '@/store'
 import { t } from '@shared/i18n'
 import { NAV_GROUPS, useNavBadges, useOpenGroup, type NavGroup } from './nav'
 import { NAV_GROUP_DEFS, groupBadge, groupOfView, visibleGroups } from './navGroups'
+import { NavMoreList } from './NavMoreList'
 import { useUpdateBadge } from './AppUpdate'
 import { WorkspaceSwitcher } from './workspace/WorkspaceSwitcher'
 import { TutorialChip, useIsTutorialRunning } from './Tutorial'
@@ -107,6 +109,7 @@ export function SidebarToggle() {
 /** 메뉴 숫자: 파란 알약(시안 .count). 좁은 메뉴판에선 아이콘 오른쪽 위에 붙인다.
  *  넓은 메뉴(isPlain)는 동그라미 없이 오른쪽 회색 숫자(121절 3안 — 색은 index.css --sb-count, 고른 줄 위 대비 4.5 이상) */
 function NavCount({ n, isPlain = false }: { n: number; isPlain?: boolean }) {
+  // 펼침(isPlain)이면 늘 한 줄 오른쪽 숫자, 아니면 아이콘 위 알약 — CSS 폭 조건(rail:)이 아니라 같은 isWide 값 하나로 정한다
   // 숫자가 바뀌면 살짝 커졌다 돌아온다 (29절)
   const bump = useBump(n)
   return (
@@ -117,7 +120,7 @@ function NavCount({ n, isPlain = false }: { n: number; isPlain?: boolean }) {
         bump.className,
         isPlain
           ? 'shrink-0 text-xs font-medium text-(--sb-count) tabular-nums'
-          : 'bg-primary text-primary-foreground inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full px-1.5 text-xs font-bold rail:absolute rail:top-0.5 rail:right-1 rail:h-[18px] rail:min-w-[18px] rail:text-[11px]',
+          : 'bg-primary text-primary-foreground absolute top-0.5 right-1 inline-flex h-[18px] min-w-[18px] shrink-0 items-center justify-center rounded-full px-1.5 text-[11px] font-bold',
       )}
     >
       {n > 99 ? '99+' : n}
@@ -126,9 +129,9 @@ function NavCount({ n, isPlain = false }: { n: number; isPlain?: boolean }) {
 }
 
 /** 새 버전 표시 ('설정' 묶음, 접혀 있으면 '더보기'에) */
-function UpdatePill({ version }: { version: string }) {
+function UpdatePill({ version, isWide }: { version: string; isWide: boolean }) {
   return (
-    <span className="bg-primary text-primary-foreground shrink-0 rounded-full px-1.5 text-[11px] leading-[18px] font-bold rail:absolute rail:top-0.5 rail:right-1" title={t('update.badge', { version })}>
+    <span className={cn('bg-primary text-primary-foreground shrink-0 rounded-full px-1.5 text-[11px] leading-[18px] font-bold', !isWide && 'absolute top-0.5 right-1')} title={t('update.badge', { version })}>
       {t('update.badgeShort')}
     </span>
   )
@@ -138,11 +141,14 @@ const ITEM = 'relative flex shrink-0 items-center text-left'
 /** 넓은 메뉴: 아이콘 19 + 이름 14 한 줄(32), 모서리 10 — Finder '보통' 줄 (121절 3안) / 좁은 메뉴: 아이콘 위·짧은 이름 아래(56) */
 /** 태블릿은 아이콘만 48 유리 동그라미(맨 위 찾기 버튼과 같은 모양, 12-11 대표 B안) — 이름은 title·읽기용으로만 (114절).
  *  화면 높이가 920 아래면 40, 800 아래면 36으로 줄인다 — 더보기를 펼치면 1180×820·1024×768에서 맨 아래 'AI 사용 비용'이 흐림 끝에 걸렸다 (12-12 검수) */
-const itemShape = (isTablet: boolean) =>
+const itemShape = (isTablet: boolean, isWide: boolean) =>
   isTablet
     ? 'glass glass-btn mx-auto size-12 justify-center rounded-full px-0 [@media(min-height:800px)_and_(max-height:919px)]:size-10 [@media(max-height:799px)]:size-9'
-    : 'h-8 gap-2 rounded-[10px] px-2 text-[14px] rail:h-auto rail:min-h-14 rail:flex-col rail:justify-center rail:gap-0.5 rail:rounded-full rail:px-0 rail:text-center rail:text-xs'
-const itemLabel = (isTablet: boolean) => (isTablet ? 'sr-only' : 'min-w-0 flex-1 truncate rail:w-full rail:flex-none')
+    : isWide
+      ? 'h-8 gap-2 rounded-[10px] px-2 text-[14px]'
+      : // 좁은 메뉴판(72): 버튼마다 작은 유리 알약(입력칸 값 .glass-btn) — 아이콘 위·짧은 이름 아래
+        'glass glass-btn mx-auto min-h-14 w-14 flex-col justify-center gap-0.5 rounded-[22px] px-0 text-center text-[11px]'
+const itemLabel = (isTablet: boolean, isWide: boolean) => (isTablet ? 'sr-only' : isWide ? 'min-w-0 flex-1 truncate' : 'w-full truncate')
 /** 넓은 메뉴 아이콘 19·선 1.7 (121절), 좁은 메뉴·태블릿 20·1.8 그대로 */
 const iconShape = (isWide: boolean) => (isWide ? 'size-[19px]' : 'size-5')
 const iconStroke = (isWide: boolean) => (isWide ? 1.7 : 1.8)
@@ -177,6 +183,8 @@ export function Sidebar({ isTablet = false }: { isTablet?: boolean }) {
   }, [view, isSubPage])
   const isOpen = isSubPage || isExpanded || isGuiding
   const canCollapse = !isSubPage && !isGuiding
+  // 접힌 레일(!isWide): 보조 메뉴는 펼치지 않고 '더 보기' 버튼 하나 → 바닥 시트. 지금 화면이 보조 메뉴면 그 버튼이 선택 상태
+  const [isSheetOpen, setIsSheetOpen] = useState(false)
   // 메뉴 목록이 위·아래로 넘쳤는지 (넘친 쪽 끝을 흐리게)
   const scrollRef = useRef<HTMLDivElement>(null)
   const [edges, setEdges] = useState({ top: false, bottom: false })
@@ -212,19 +220,19 @@ export function Sidebar({ isTablet = false }: { isTablet?: boolean }) {
         title={g.label}
         className={cn(
           ITEM,
-          itemShape(isTablet),
-          // 태블릿 유리 버튼은 고른 칸을 aria-current로 밝힌다(index.css .glass.glass-btn — 판 바탕을 덮지 않게).
+          itemShape(isTablet, isWide),
+          // 좁은 메뉴판·태블릿 유리 버튼은 고른 칸을 aria-current로 밝힌다(index.css .glass.glass-btn — 판 바탕을 덮지 않게).
           // 넓은 메뉴는 글자 400·고른 칸 600, 고른 칸 바탕은 회색 판(index.css .side-pane, 121절)
           isOn
-            ? cn(!isTablet && 'lg-on', 'text-foreground', isWide ? 'font-semibold' : 'font-bold')
-            : cn(!isTablet && 'hover:bg-fill', isWide ? 'font-normal' : 'font-medium', isSub ? 'text-muted-foreground hover:text-foreground rail:text-foreground' : 'text-foreground'),
+            ? cn(isWide && 'lg-on', 'text-foreground', isWide ? 'font-semibold' : 'font-bold')
+            : cn(isWide && 'hover:bg-fill', isWide ? 'font-normal' : 'font-medium', isWide && isSub ? 'text-muted-foreground hover:text-foreground' : 'text-foreground'),
         )}
       >
         {/* 태블릿은 판이 모두 같은 유리라 고른 칸만 파란 아이콘, 나머지는 진한 회색 (12-11 B안). 넓은 메뉴는 보조 메뉴도 아이콘(121절 3안) */}
         <Icon className={cn(iconShape(isWide), 'shrink-0', isTablet && !isOn ? 'text-foreground' : 'text-primary')} strokeWidth={iconStroke(isWide)} />
-        <span className={itemLabel(isTablet)}>{g.label}</span>
+        <span className={itemLabel(isTablet, isWide)}>{g.label}</span>
         {badge > 0 && <NavCount n={badge} isPlain={isWide} />}
-        {g.id === 'config' && newVersion && <UpdatePill version={newVersion} />}
+        {g.id === 'config' && newVersion && <UpdatePill version={newVersion} isWide={isWide} />}
       </button>
     )
   }
@@ -252,7 +260,7 @@ export function Sidebar({ isTablet = false }: { isTablet?: boolean }) {
       )}
     >
       {/* 맨 위 줄(시안 .brand): 빈 곳은 창 끌기, 연결 PC가 있으면 이름 ▾로 PC를 바꾼다. 'AI' 로고 네모는 뺐다(108절, 12-11 대표 지시) */}
-      <div className="mb-1 flex h-10 shrink-0 items-center px-3 [-webkit-app-region:drag] rail:justify-center rail:px-0">
+      <div className={cn('mb-1 flex h-10 shrink-0 items-center [-webkit-app-region:drag]', isWide ? 'px-3' : 'justify-center')}>
         {isTablet ? (
           // 태블릿: PC 바꾸기는 폰 앱이 그리는 칩 — 이 칸 자리·폭을 앱에 알려 그 위에 얹는다(mobile/install.ts, 114절). 예전엔 자리가 없어 태블릿에서 안 보였다
           <div data-pc-chip-slot className="h-10 w-full" />
@@ -285,63 +293,66 @@ export function Sidebar({ isTablet = false }: { isTablet?: boolean }) {
         {isWide && <div className={cn(GROUP_TITLE, 'shrink-0 pt-1.5')}>{t('sidebar.mainGroup')}</div>}
         {mains.map((g) => item(g, false))}
         {/* 보조 메뉴는 '더보기'를 누르면 내용 높이만큼 펼쳐지며 나타나고(접을 때는 접히며 사라진다) — 결재 띠와 같은 움직임(29절 9번, 114절) */}
-        {subs.length > 0 && (
+        {isWide && subs.length > 0 && (
           <BandMotion>
             {isOpen && (
-              <div className={cn('flex flex-col', isWide ? 'gap-0' : 'gap-0.5')}>
+              <div className="flex flex-col gap-0">
                 {/* 넓은 메뉴는 구분선 대신 묶음 제목 '더 보기'가 나눈다 */}
-                {!isWide && <div role="separator" className="bg-line mx-3 my-1.5 h-px shrink-0" />}
                 {/* 시안 .mgrp '더 보기'. 직접 펼쳤을 때는 눌러서 다시 접는다. 태블릿은 글자 없이 꺾쇠만 */}
                 {canCollapse ? (
-                  <button
-                    type="button"
-                    onClick={() => setIsExpanded(false)}
-                    aria-expanded
-                    aria-controls={SUB_MENU_ID}
-                    aria-label={t('navGroup.more')}
-                    className={cn(
-                      'flex shrink-0 items-center gap-1 text-left',
-                      isWide
-                        ? cn(GROUP_TITLE, 'pt-3.5')
-                        : 'text-muted-foreground hover:text-foreground min-h-8 rounded-full px-3 text-xs font-semibold rail:justify-center rail:px-0 rail:text-[11px]',
-                    )}
-                  >
-                    <span className={cn('min-w-0 truncate', isTablet && 'sr-only')}>{t('navGroup.more')}</span>
+                  <button type="button" onClick={() => setIsExpanded(false)} aria-expanded aria-controls={SUB_MENU_ID} aria-label={t('navGroup.more')} className={cn('flex shrink-0 items-center gap-1 text-left', GROUP_TITLE, 'pt-3.5')}>
+                    <span className="min-w-0 truncate">{t('navGroup.more')}</span>
                     <ChevronUpIcon className="size-3.5 shrink-0" aria-hidden />
                   </button>
                 ) : (
-                  !isTablet && (
-                    <div className={cn('shrink-0 truncate', isWide ? cn(GROUP_TITLE, 'pt-3.5') : 'text-muted-foreground px-3 pt-1 pb-1 text-xs font-semibold rail:px-0 rail:text-center rail:text-[11px]')}>
-                      {t('navGroup.more')}
-                    </div>
-                  )
+                  <div className={cn('shrink-0 truncate', GROUP_TITLE, 'pt-3.5')}>{t('navGroup.more')}</div>
                 )}
-                <div id={SUB_MENU_ID} className={cn('flex shrink-0 flex-col', isWide ? 'gap-0' : 'gap-0.5')}>
+                <div id={SUB_MENU_ID} className="flex shrink-0 flex-col gap-0">
                   {subs.map((g) => item(g, true))}
                 </div>
               </div>
             )}
           </BandMotion>
         )}
-        {subs.length > 0 && !isOpen && (
-          // 시안 .mi.more: 접힌 보조 메뉴의 숫자를 합쳐 보여 준다
+        {subs.length > 0 && (isWide ? !isOpen : true) && (
+          // 시안 .mi.more: 접힌 보조 메뉴의 숫자를 합쳐 보여 준다. 넓은 메뉴는 눌러 펼치고, 좁은 메뉴판·태블릿은 바닥 시트를 연다
           <button
             type="button"
-            onClick={() => setIsExpanded(true)}
-            aria-expanded={false}
-            aria-controls={SUB_MENU_ID}
+            onClick={() => (isWide ? setIsExpanded(true) : setIsSheetOpen(true))}
+            aria-expanded={isWide ? false : isSheetOpen}
+            aria-haspopup={isWide ? undefined : 'dialog'}
+            aria-controls={isWide ? SUB_MENU_ID : undefined}
+            aria-current={!isWide && isSubPage ? 'page' : undefined}
             data-tour="nav-more"
             title={t('navGroup.more')}
-            className={cn(ITEM, itemShape(isTablet), 'text-foreground hover:bg-fill', isWide ? 'font-normal' : 'font-medium')}
+            className={cn(ITEM, itemShape(isTablet, isWide), 'text-foreground', isWide ? 'hover:bg-fill font-normal' : !isWide && isSubPage ? 'font-bold' : 'font-medium')}
           >
             <CircleEllipsisIcon className={cn(iconShape(isWide), 'shrink-0', isTablet ? 'text-foreground' : 'text-primary')} strokeWidth={iconStroke(isWide)} />
-            <span className={itemLabel(isTablet)}>{t('navGroup.more')}</span>
-            {subBadge > 0 ? <NavCount n={subBadge} isPlain={isWide} /> : hasUpdateInSubs && newVersion && <UpdatePill version={newVersion} />}
+            <span className={itemLabel(isTablet, isWide)}>{t('navGroup.more')}</span>
+            {subBadge > 0 ? <NavCount n={subBadge} isPlain={isWide} /> : hasUpdateInSubs && newVersion && <UpdatePill version={newVersion} isWide={isWide} />}
           </button>
         )}
       </div>
       <SideFoot isWide={isWide} isTablet={isTablet} />
+      {!isWide && subs.length > 0 && <RailMoreSheet open={isSheetOpen} onOpenChange={setIsSheetOpen} groups={subs} currentId={currentId} isWorkMode={isWorkMode} newVersion={newVersion} onPick={(g) => (openGroup(g), setIsSheetOpen(false))} />}
     </nav>
+  )
+}
+
+/** 접힌 메뉴판 '더 보기' 시트 — 공통 창(Dialog)을 아래에 붙여 연다(폰 아래 탭 '더보기'와 같은 목록·같은 줄 모양, 안은 유리 없이) */
+function RailMoreSheet({ open, onOpenChange, groups, currentId, isWorkMode, newVersion, onPick }: { open: boolean; onOpenChange: (v: boolean) => void; groups: NavGroup[]; currentId?: string; isWorkMode: boolean; newVersion?: string | null; onPick: (g: NavGroup) => void }) {
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent data-rail-sheet onOpenAutoFocus={(e) => e.preventDefault()}>
+        <DialogHeader>
+          <DialogTitle>{t('shell.more')}</DialogTitle>
+          <DialogDescription className="sr-only">{t('shell.moreDesc')}</DialogDescription>
+        </DialogHeader>
+        <div className="flex flex-col gap-0.5">
+          <NavMoreList groups={groups} currentId={currentId} isWorkMode={isWorkMode} newVersion={newVersion} onPick={onPick} />
+        </div>
+      </DialogContent>
+    </Dialog>
   )
 }
 

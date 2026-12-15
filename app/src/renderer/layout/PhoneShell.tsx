@@ -8,6 +8,7 @@ import { NAV_GROUPS, NAV_ITEMS, useNavBadges, useOpenGroup, type NavGroup } from
 import { NavGlyph, type NavGlyphName } from './NavGlyph'
 import { NAV_GROUP_DEFS, groupBadge, groupOfView, visibleGroups, visibleTabs } from '@/features/navGroups'
 import { NavTabs } from '@/features/NavTabs'
+import { NavMoreList } from '@/features/NavMoreList'
 import { notifiableVersion, useUpdateStore } from '@/lib/update'
 import { StaffPanel } from '@/features/StaffPanel'
 import { HelpDrawer } from '@/features/HelpMenu'
@@ -351,7 +352,6 @@ function MoreSheet({ onHelp }: { onHelp: () => void }) {
   const setMoreOpen = useMobileUi((s) => s.setMoreOpen)
   const view = useOffice((s) => s.view)
   const isWorkMode = useWorkMode()
-  const badges = useNavBadges()
   const openGroup = useOpenGroup()
   const newVersion = notifiableVersion(useUpdateStore((s) => s.status))
   const currentId = groupOfView(NAV_GROUP_DEFS, view)?.id
@@ -370,24 +370,7 @@ function MoreSheet({ onHelp }: { onHelp: () => void }) {
             <DialogDescription className="sr-only">{t('shell.moreDesc')}</DialogDescription>
           </DialogHeader>
           <div className="flex flex-col gap-0.5">
-            {moreGroups(isWorkMode).map((g) => {
-              const Icon = g.icon
-              const badge = groupBadge(g, badges, isWorkMode)
-              return (
-                <button
-                  key={g.id}
-                  type="button"
-                  onClick={() => go(g)}
-                  data-tour={`nav-${g.id}`}
-                  className={cn('flex min-h-12 items-center gap-3 rounded-full px-4 text-left text-base', currentId === g.id ? 'gsel text-foreground font-semibold' : 'text-foreground')}
-                >
-                  <Icon className="text-primary size-5" strokeWidth={1.8} />
-                  <span className="flex-1">{g.label}</span>
-                  {badge > 0 && <span data-nav-badge className="bg-primary text-primary-foreground rounded-full px-1.5 text-xs leading-5 font-bold">{badge}</span>}
-                  {g.id === 'config' && newVersion && <span data-nav-badge className="bg-primary text-primary-foreground rounded-full px-1.5 text-xs leading-5 font-bold">{t('update.badgeShort')}</span>}
-                </button>
-              )
-            })}
+            <NavMoreList groups={moreGroups(isWorkMode)} currentId={currentId} isWorkMode={isWorkMode} newVersion={newVersion} onPick={go} />
             {/* 도움말(지금 화면 설명·연습·둘러보기·힌트 다시 보기): 위 막대에서 옮겨 옴 */}
             <button
               type="button"
