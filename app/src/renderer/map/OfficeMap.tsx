@@ -66,11 +66,12 @@ const ZOOM_STEP = 1.25
 const DRAG_PX = 8
 
 /** 지도 위 오른쪽 아래 확대·축소·전체 보기 (40px) — 폰도 지도 위에 둔다 (A안: 지도 아래 줄을 없애 지도 카드를 첫 화면에 넣는다).
- * 좁은 한 칸(지도 160)은 가로 한 줄 — 세로면 오른쪽 위 내보내기 단추와 겹친다 */
+ * 좁은 한 칸(지도 160)은 가로 한 줄 — 세로면 오른쪽 위 내보내기 단추와 겹친다.
+ * 단추마다 작은 유리 (12-15 대표: 어두운 판 → 유리) — 뒤에 판을 깔지 않고 지도 위에 띄운다 */
 function ZoomButtons({ zoom, isDisabled }: { zoom: RefObject<ZoomHandle | null>; isDisabled?: boolean }) {
-  const btn = 'flex size-10 items-center justify-center rounded-full text-foreground hover:bg-(--fill) disabled:opacity-50'
+  const btn = 'glass-field flex size-10 items-center justify-center rounded-full text-foreground disabled:opacity-50'
   return (
-    <div role="group" aria-label={t('v3office.zoom.group')} className="absolute right-2 bottom-2 z-10 flex flex-col gap-1 @max-[639px]/page:flex-row rounded-(--r-in) bg-(--surface) p-1 shadow-[0_2px_8px_rgba(0,0,0,.18)]">
+    <div role="group" aria-label={t('v3office.zoom.group')} className="absolute right-2 bottom-2 z-10 flex flex-col gap-2 @max-[639px]/page:flex-row">
       <button type="button" disabled={isDisabled} onClick={() => zoom.current?.zoom(ZOOM_STEP)} className={btn} aria-label={t('v3office.zoom.in')}>
         <PlusIcon className="size-5" />
       </button>
@@ -337,9 +338,14 @@ function nextFloorUnlock(level: number): { floor: number; level: number } | null
   return i < 0 ? null : { floor: floors + 1, level: i + 1 }
 }
 
-/** 층 칩 이름: '1층 개발' — 그 층에 앉은 팀 중 첫 팀, 없으면 '사무실' */
-function floorName(f: { floor: number; teams: { kind: string; name: string }[] }) {
-  return t('v3office.floorChip', { floor: f.floor, name: f.teams.find((x) => x.kind === 'hired')?.name ?? t('v3office.floorOffice') })
+/** 층 칩 이름: '1층'만 — 팀 이름은 아래 안내 줄(FloorNote)에 (12-15 대표: 층 칩·층 카드 중복) */
+function floorName(f: { floor: number }) {
+  return t('v3office.floorTab', { floor: f.floor })
+}
+
+/** 층 안내 줄의 팀 이름: 그 층에 앉은 팀 중 첫 팀, 없으면 '사무실' */
+function floorTeamName(f: { teams: { kind: string; name: string }[] }) {
+  return f.teams.find((x) => x.kind === 'hired')?.name ?? t('v3office.floorOffice')
 }
 
 /** 층 칩 줄: [‹ 밖으로] → 층 칩(많으면 가로로 밀어 봄) → 잠긴 위층 → (오른쪽) 꾸미기 · 사무실 설정 */
@@ -440,50 +446,34 @@ function LevelRow({ isNextOpen, onToggleNext }: { isNextOpen: boolean; onToggleN
   )
 }
 
-/** 층이 여럿이면(PC) 층별 미니 요약: 이름 · 일하는 중 n · 확인 필요 n · 회의 */
-function FloorMini() {
+/** 고른 층 안내 한 줄 (단추 아님): 팀 이름 · 일하는 중 n · 확인 필요 n · 쉬는 중 n · 회의.
+ * 층 고르기는 위 층 칩만 (12-15 대표: 층 카드 단추가 층 칩과 겹친다). 층이 하나여도, 폰에서도 보인다 — 팀 이름은 여기에만 있다 */
+function FloorNote() {
   const viewFloor = useOffice((s) => s.viewFloor)
-  const setViewFloor = useOffice((s) => s.setViewFloor)
   const { floors } = useStaffFloors()
   const held = useHeldStaffIds()
-  const level = useViewLevel()
-  const roof = roofFloorOf(level)
-  // 옥상 카드: 앉는 직원이 없어 놀러 올라온 쉬는 직원 수만 센다
+  const roof = roofFloorOf(useViewLevel())
+  // 옥상: 앉는 직원이 없어 놀러 올라온 쉬는 직원 수만 센다
   const roofVisitors = useFloorVisits((s) => (roof ? headcountOf(roof, [], s.visits) : 0))
-  if (floors.length < 2) return null
+  const f = floors.find((x) => x.floor === viewFloor)
+  let name: string
+  let parts: (string | false)[]
+  let isMeeting = false
+  if (roof && viewFloor === roof) {
+    name = t('v3office.floorRoof')
+    parts = [roofVisitors > 0 && t('v3office.legend.idle', { n: roofVisitors })]
+  } else if (f) {
+    const c = toneCounts(f.staff, held)
+    name = floorTeamName(f)
+    parts = [c.info > 0 && t('v3office.legend.working', { n: c.info }), c.wait > 0 && t('v3office.legend.waiting', { n: c.wait }), c.err > 0 && t('v3office.legend.error', { n: c.err }), c.held > 0 && t('planHold.count', { n: c.held }), c.neutral > 0 && t('v3office.legend.idle', { n: c.neutral })]
+    isMeeting = f.meetingRoom.meetings.length > 0
+  } else return null
+  const rest = parts.filter(Boolean).join(' · ') || t('v3office.mini.empty')
   return (
-    // 옥상까지 여섯 장이면 한 줄에 들어가게 카드 최소 폭을 줄인다 (사무실 층만일 때는 그대로)
-    <div className={cn('phone:hidden grid gap-2', roof ? 'grid-cols-[repeat(auto-fit,minmax(104px,1fr))]' : 'grid-cols-[repeat(auto-fill,minmax(140px,1fr))]')}>
-      {floors.map((f) => {
-        const c = toneCounts(f.staff, held)
-        const parts = [c.info > 0 && t('v3office.legend.working', { n: c.info }), c.wait > 0 && t('v3office.legend.waiting', { n: c.wait }), c.err > 0 && t('v3office.legend.error', { n: c.err }), c.held > 0 && t('planHold.count', { n: c.held })].filter(Boolean)
-        const isOn = f.floor === viewFloor
-        return (
-          <button
-            key={f.floor}
-            type="button"
-            onClick={() => setViewFloor(f.floor)}
-            aria-current={isOn ? 'true' : undefined}
-            className={cn('min-w-0 rounded-(--r-in) px-2.5 py-2 text-left text-xs leading-[18px]', isOn ? 'bg-(--sel) shadow-[inset_0_0_0_2px_var(--primary)]' : 'bg-(--surface-2) hover:bg-(--fill)')}
-          >
-            <b className="block truncate text-[13px]">{floorName(f)}</b>
-            <span className="text-muted-foreground block truncate">{parts.join(' · ') || (f.staff.length === 0 ? t('v3office.mini.empty') : t('v3office.legend.idle', { n: c.neutral }))}</span>
-            {f.meetingRoom.meetings.length > 0 && <span className="text-primary block truncate">{t('v3office.mini.meeting')}</span>}
-          </button>
-        )
-      })}
-      {roof && (
-        <button
-          type="button"
-          onClick={() => setViewFloor(roof)}
-          aria-current={roof === viewFloor ? 'true' : undefined}
-          className={cn('min-w-0 rounded-(--r-in) px-2.5 py-2 text-left text-xs leading-[18px]', roof === viewFloor ? 'bg-(--sel) shadow-[inset_0_0_0_2px_var(--primary)]' : 'bg-(--surface-2) hover:bg-(--fill)')}
-        >
-          <b className="block truncate text-[13px]">{t('v3office.floorRoof')}</b>
-          <span className="text-muted-foreground block truncate">{roofVisitors > 0 ? t('v3office.legend.idle', { n: roofVisitors }) : t('v3office.mini.empty')}</span>
-        </button>
-      )}
-    </div>
+    <p className="text-muted-foreground phone:text-base phone:leading-6 m-0 min-w-0 truncate text-[13px] leading-5">
+      <b className="text-foreground">{name}</b> · {rest}
+      {isMeeting && <span className="text-primary"> · {t('v3office.mini.meeting')}</span>}
+    </p>
   )
 }
 
@@ -692,7 +682,7 @@ export function OfficeMap() {
             <FloorRow />
             <LevelRow isNextOpen={isNextOpen} onToggleNext={() => setIsNextOpen((v) => !v)} />
             {isNextOpen && <NextBox />}
-            <FloorMini />
+            <FloorNote />
           </>
         ) : (
           <div className="flex shrink-0 flex-col gap-0.5 rounded-(--r-in) bg-(--surface-2) px-3 py-2.5 @max-[639px]/page:py-1.5">

@@ -13,7 +13,7 @@ export default {
   'v3office.exteriorLabel': { ko: '건물 외관', en: 'Building exterior', ja: '建物の外観', zh: '建筑外观' },
   'v3office.floors': { ko: '층 고르기', en: 'Choose a floor', ja: 'フロアを選ぶ', zh: '选择楼层' },
   'v3office.outside': { ko: '밖으로', en: 'Outside', ja: '外へ', zh: '到外面' },
-  'v3office.floorChip': { ko: '{floor}층 {name}', en: 'Floor {floor} {name}', ja: '{floor}階 {name}', zh: '{floor}层 {name}' },
+  'v3office.floorTab': { ko: '{floor}층', en: 'Floor {floor}', ja: '{floor}階', zh: '{floor}层' },
   'v3office.floorOffice': { ko: '사무실', en: 'Office', ja: 'オフィス', zh: '办公室' },
   'v3office.floorRoof': { ko: '옥상', en: 'Rooftop', ja: '屋上', zh: '屋顶' },
   'v3office.roofNoDecor': { ko: '옥상은 꾸밀 수 없어요', en: "The rooftop can't be decorated", ja: '屋上は模様替えできません', zh: '屋顶不能装饰' },
