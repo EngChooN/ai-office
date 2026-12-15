@@ -451,22 +451,9 @@
    바탕화면이 흐리게 비친다. 모서리·그림자는 운영체제가 그려 판엔 둥글림·테두리가 없다. 투명도 줄이기면 불투명 판(유리 규칙 95절과 같은 값) */
 .pet-panel-glass { background: color-mix(in oklab, var(--surface) 58%, transparent); }
 .pet-panel-glass:where(:root[data-solid] *) { background: var(--surface); }
-/* 떠 있는 머리줄 뒤 흐림 (12-12 대표 '대화가 머리·탭바 뒤로 보여도 됨'): 이름·상태 글자는 유리 알약 위가 아니라서
-   색만 덮으면 뒤 글자가 그대로 겹친다(12-13 검수) → 페이지 머리(.head-blur)처럼 흐림 10px + 옅은 판 색, 아래 12px(묻기 탭 첫 글 위 여백)는 서서히 사라진다.
-   대화 위·머리줄(z 20) 아래. 투명도 줄이기·흐림 미지원이면 .head-blur처럼 불투명 */
-.pet-fade-t {
-  position: absolute; top: 0; left: 0; right: 0; z-index: 9; pointer-events: none;
-  height: calc(var(--head-h, 0px) + 12px);
-  background: color-mix(in srgb, var(--surface) 62%, transparent);
-  -webkit-backdrop-filter: blur(10px);
-  backdrop-filter: blur(10px);
-  -webkit-mask-image: linear-gradient(#000 calc(100% - 12px), transparent);
-  mask-image: linear-gradient(#000 calc(100% - 12px), transparent);
-}
-.pet-fade-t:where(:root[data-solid] *) { background: var(--surface); backdrop-filter: none; -webkit-backdrop-filter: none; }
-@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .pet-fade-t { background: var(--surface); }
-}
+/* 떠 있는 머리줄 뒤 띠 (12-12 대표 '대화가 머리·탭바 뒤로 보여도 됨'): 단체방 위 흐림(.room-fade-t, 아래 '채팅방 상단 A안')과 같은 값을 쓴다 —
+   그라디언트·마스크·높이는 .room-fade-t 규칙을 공유(1회 정의, 12-15 대표). 여기선 자리만 잡는다. */
+.pet-fade-t { position: absolute; top: 0; left: 0; right: 0; z-index: 9; pointer-events: none; }
 /* 빠른 버튼·입력 알약·탭바 (12-13 검수 '뒤 글자가 버튼 글자와 섞임'): 비서창 펼침 창도 굴절 유리(⑧, PetRoot startLiquidGlass)를 켠다(12-15).
    아래 덮개는 굴절을 못 쓸 때(data-refract 꺼짐 — 움직임 줄이기 등)만 — 옛 B안 유리(어둠 흰 7~20%)가 그대로면 거의 투명했다. 대화방 같은 요소(.lgx-field·칩·막대, 굴절 켜짐)와 같은 덮개 진하기 —
    밝음 흰 50%·어둠 판 색 70%, 올리면 +.15. 흐림은 B안 8px 그대로. 투명도 줄이기(data-solid)는 원래 불투명 규칙 */
@@ -966,8 +953,10 @@ body:where(:root[data-solid] *) { background: var(--page); }
 .phone-shell:has([data-room-float]) .phone-head.head-white::after { display: none; }
 /* 떠 있는 머리·입력줄 밑으로 대화가 흐려지며 사라진다 (시안 .fade-t·.fade-b). 입력줄(.foot-float z 10)·머리(z 20) 아래, 대화 위 */
 .room-fade-t,
+.pet-fade-t,
 .room-fade-b { position: absolute; left: 0; right: 0; z-index: 9; pointer-events: none; }
-.room-fade-t {
+.room-fade-t,
+.pet-fade-t {
   top: 0;
   height: calc(var(--head-h, 0px) + 30px);
   background: linear-gradient(color-mix(in srgb, var(--surface) 90%, transparent), color-mix(in srgb, var(--surface) 60%, transparent) 60%, transparent);
@@ -981,6 +970,8 @@ body:where(:root[data-solid] *) { background: var(--page); }
   -webkit-mask-image: linear-gradient(transparent, #000 45%);
   mask-image: linear-gradient(transparent, #000 45%);
 }
+/* 비서창 위 띠: 투명도 줄이기는 같은 마스크 그대로 불투명 판 색 (위 그라디언트보다 뒤에 와야 이긴다) */
+.pet-fade-t:where(:root[data-solid] *) { background: var(--surface); }
 /* 단체방 (103절, 12-11 대표 '인풋 백그라운드 없애서 떠 있는 느낌'): 입력줄 뒤 띠를 없애고 대화가 입력칸 둘레로 그대로 비친다.
    입력칸 아래 안내 줄(Enter 전송…)이 대화 글자와 겹치지 않게 맨 아래만 얇게 흐린다 — 안내 줄이 없는 폰은 바닥 여백만 */
 .room-fade-b.is-thin {
