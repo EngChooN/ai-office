@@ -6,6 +6,7 @@ import { layerAttr, useLayer } from '@/components/ui/layer'
 /** 알약 묶음 선택 (시안 .seg / .tabs): B안 유리 막대 안에서 고른 칸만 밝은 유리가 떠오른다(12-06 24절 ②).
  *  크기는 docs/design/size-guide.md 단계를 따른다 — size="md"(기본) 칸 높이 40·폰 48, size="sm" 32·폰 44 (좁은 칸: 직원 패널·대화 목록·방 옆 칸·창 안 보조).
  *  variant="pills" (시안 .hscroll>.tabs — 업무 창·직원 패널 안 탭): 트랙 없이 떨어진 알약, 고른 칸은 회색 유리·굵게.
+ *  창 판(.dialog-surface) 안에서는 막대·손잡이·알약 모두 유리 없는 단색 (index.css '창 안 세그먼트', 12-15 대표 지시).
  *  role="group"(기본) = 버튼마다 aria-pressed, role="tablist" = 탭마다 role="tab"·aria-selected(좌우 화살표로 이동) */
 type SegmentedOption<T extends string> = {
   value: T
@@ -109,7 +110,7 @@ function Segmented<T extends string>({ value, onValueChange, options, role = 'gr
   }
 
   return (
-    <div ref={groupRef} role={role} aria-label={ariaLabel} data-slot="segmented" data-layer={layer} className={cn(isPills ? pillsTrackClass : trackClass, block && (isPills ? 'w-[calc(100%+0.5rem)]' : 'w-full'), className)}>
+    <div ref={groupRef} role={role} aria-label={ariaLabel} data-slot="segmented" data-variant={variant} data-layer={layer} className={cn(isPills ? pillsTrackClass : trackClass, block && (isPills ? 'w-[calc(100%+0.5rem)]' : 'w-full'), className)}>
       {/* 떨어진 알약(pills)은 칸마다 바탕이 있어 미끄러지는 알약이 가려진다 — 고른 칸 색만 바뀐다 */}
       {!isPills && <span ref={thumbRef} aria-hidden className="mo-thumb lg-on" />}
       {options.map((o, i) => {

@@ -1902,6 +1902,17 @@ html[data-layout='phone'] :is(.mo-dialog[data-sheet], [data-decor-sheet]) [data-
 :root:not([data-skin='game']) .dialog-surface .glass-field:not(.lgx-field, .lgx-bare, .lg-dark, [aria-expanded='true'], [aria-pressed='true'], #lgx) { background: var(--fill); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; }
 :root:not([data-skin='game']) .dialog-surface .glass-field:is(button):hover:not(:disabled, .lgx-field, .lgx-bare, .lg-dark, [aria-expanded='true'], [aria-pressed='true'], #lgx) { background: var(--fill-hover); }
 :root:not([data-skin='game']) .dialog-surface [role='switch']:active .lg-knob { background: #fff; -webkit-backdrop-filter: none; backdrop-filter: none; }
+/* 창 안 세그먼트(12-15 대표 지시 — 업무 카드 '설명·하위 업무·보고' 탭이 유리로 보임): 유리 색 변수를 단색으로 덮어 한 곳에서 끈다.
+   떨어진 알약(pills): 안 고른 칸 = 입력칸 회색(--fill), 고른 칸 = 한 단계 진한 회색(--fill-press)·굵게, 유리 가장자리 없음.
+   막대(track): 막대는 위 .glass-field 평면 규칙, 고른 칸 손잡이(.mo-thumb.lg-on)는 흰 단색(어둠 = 밝은 회색 단색) + 옅은 그림자 하나.
+   투명도 줄이기(data-solid)에서도 같게 :not(#lgx)로 올린다 */
+:root:not([data-skin='game']) .dialog-surface [data-slot='segmented'] {
+  --glass-bg: var(--fill); --glass-edge: none; --glass-sel: var(--fill-press); --glass-sel-edge: none;
+  --lg-on: #fff; --lg-on-edge: 0 1px 2px rgba(0,0,0,.1), 0 0 0 .5px rgba(0,0,0,.04);
+}
+:root[data-mode='dark']:not([data-skin='game']) .dialog-surface [data-slot='segmented'] { --lg-on: #464A55; --lg-on-edge: 0 1px 2px rgba(0,0,0,.3); }
+:root:not([data-skin='game']) .dialog-surface [data-slot='segmented'] > .mo-thumb.lg-on:not(#lgx) { background: var(--lg-on); box-shadow: var(--lg-on-edge); -webkit-backdrop-filter: none; backdrop-filter: none; }
+:root:not([data-skin='game']) .dialog-surface [data-slot='segmented'][data-variant='pills'] > button:not([aria-selected='true'], [aria-pressed='true'], :disabled):hover { background: var(--fill-hover); }
 @media (prefers-contrast: more) {
   .glass-select { box-shadow: inset 0 0 0 1.5px var(--text); }
   .lg-switch:not([aria-checked='true']) { box-shadow: inset 0 0 0 1.5px var(--text); }

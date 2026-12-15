@@ -332,3 +332,17 @@ test('T11 창 판(.dialog-surface) 안 선택칸은 입력칸과 같은 평면 �
     }
   }
 })
+
+test('T12 창 판 안 세그먼트(막대·손잡이·떨어진 알약)는 유리 색 변수를 단색으로 덮는다 (12-15 대표 — 업무 카드 탭)', () => {
+  const blocks = topBlocks(CSS)
+  const vars = blocks.find(([sel]) => /^\s*:root:not\(\[data-skin='game'\]\) \.dialog-surface \[data-slot='segmented'\]\s*$/.test(sel))
+  assert.ok(vars, '창 안 세그먼트 변수 덮어쓰기 규칙이 없습니다')
+  const body = vars[1]
+  assert.match(body, /--glass-bg\s*:\s*var\(--fill\)/, '떨어진 알약 바탕이 입력칸 회색이 아닙니다')
+  assert.match(body, /--glass-edge\s*:\s*none/, '떨어진 알약 유리 가장자리가 남아 있습니다')
+  assert.match(body, /--glass-sel-edge\s*:\s*none/, '고른 알약 유리 가장자리가 남아 있습니다')
+  assert.match(body, /--lg-on\s*:\s*#fff/, '막대 손잡이가 흰 단색이 아닙니다')
+  const thumb = blocks.find(([sel]) => /\.dialog-surface \[data-slot='segmented'\] > \.mo-thumb\.lg-on:not\(#lgx\)/.test(sel))
+  assert.ok(thumb, '창 안 손잡이 규칙이 없습니다')
+  assert.match(thumb[1], /(?<!-webkit-)backdrop-filter\s*:\s*none/, '손잡이 흐림이 꺼지지 않았습니다')
+})
