@@ -154,9 +154,17 @@ export function ItemCard({ item, isFocused = false }: { item: ShopItem; isFocuse
   const zonesOn = surfaceZonesInUse(shop, item)
   const isBought = !isGrid && owned > 0
 
-  const buyButton = (label: string, variant: 'default' | 'secondary' = 'default') => (
-    <Button variant={variant} disabled={isLocked || short > 0 || !isInSeason(item)} onClick={() => void buy(item)}>
-      {label}
+  // 사기 버튼 글자는 문구·가격 두 덩어리 — 카드가 좁으면 가격이 아랫줄로 내려간다(가격은 말줄임으로 자르지 않는다. 영어가 가장 길다)
+  const wrapBuy = 'h-auto max-w-full flex-wrap gap-x-1.5 gap-y-0 py-1.5 whitespace-normal'
+  const priceLabel = (label: string) => (
+    <>
+      <span className="whitespace-nowrap">{label}</span>
+      <span className="whitespace-nowrap">· {coinText(price)}</span>
+    </>
+  )
+  const buyButton = () => (
+    <Button className={cn(wrapBuy, 'min-h-10')} disabled={isLocked || short > 0 || !isInSeason(item)} onClick={() => void buy(item)}>
+      {priceLabel(t('v3shop.item.buy'))}
     </Button>
   )
 
@@ -171,8 +179,8 @@ export function ItemCard({ item, isFocused = false }: { item: ShopItem; isFocuse
       </Button>
     ) : null
     extra = !isLocked && isInSeason(item) && (
-      <Button variant="secondary" size="sm" className="self-start" disabled={short > 0} onClick={() => void buy(item)}>
-        {t('v3shop.item.buyMore', { price: coinText(price) })}
+      <Button variant="secondary" size="sm" className={cn(wrapBuy, 'min-h-8 justify-start self-start text-left')} disabled={short > 0} onClick={() => void buy(item)}>
+        {priceLabel(t('v3shop.item.buyMore'))}
       </Button>
     )
   } else if (isBought && isSurface(item)) {
@@ -186,7 +194,7 @@ export function ItemCard({ item, isFocused = false }: { item: ShopItem; isFocuse
     extra = <GearApply item={item} />
   } else {
     info = isDeal ? <span className="text-muted-foreground phone:text-base text-xs line-through">{coinText(item.price)}</span> : null
-    action = buyButton(t('v3shop.item.buy', { price: coinText(price) }))
+    action = buyButton()
   }
 
   const lock = isLocked

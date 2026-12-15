@@ -58,8 +58,8 @@ export default {
 
   // ── 물건 카드 ──
   'v3shop.item.picAlt': { ko: '{name} 그림', en: 'Picture of {name}', ja: '{name}の絵', zh: '{name}的图片' },
-  'v3shop.item.buy': { ko: '사기 · {price}', en: 'Buy · {price}', ja: '買う · {price}', zh: '购买 · {price}' },
-  'v3shop.item.buyMore': { ko: '하나 더 사기 · {price}', en: 'Buy one more · {price}', ja: 'もう1つ買う · {price}', zh: '再买一个 · {price}' },
+  'v3shop.item.buy': { ko: '사기', en: 'Buy', ja: '買う', zh: '购买' },
+  'v3shop.item.buyMore': { ko: '하나 더 사기', en: 'Buy one more', ja: 'もう1つ買う', zh: '再买一个' },
   'v3shop.item.place': { ko: '놓기', en: 'Place', ja: '置く', zh: '摆放' },
   'v3shop.item.apply': { ko: '적용', en: 'Apply', ja: '適用', zh: '应用' },
   'v3shop.item.owned': { ko: '산 물건', en: 'Owned', ja: '購入済み', zh: '已购买' },
