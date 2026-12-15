@@ -77,7 +77,7 @@ export function PetApprovalTab({
       className={cn("absolute inset-0", isActive ? "block" : "hidden")}
     >
       <div data-pet-scroll className="h-full overflow-x-hidden overflow-y-auto">
-        <div data-pet-content className="flex min-w-0 flex-col gap-2 px-4 pt-[calc(var(--head-h,0px)+12px)] pb-[calc(var(--tabs-h,0px)+20px)]">
+        <div data-pet-content className="flex min-h-full min-w-0 flex-col gap-2 px-4 pt-[calc(var(--head-h,0px)+12px)] pb-[calc(var(--tabs-h,0px)+20px)]">
           {deck.length > 0 && (
             <div className="flex flex-wrap items-baseline justify-between gap-x-2">
               <b className="tabular-nums">{t("deskPet.deck.left", { n: deck.length })}</b>
@@ -89,7 +89,7 @@ export function PetApprovalTab({
               {titleOf(settled)} · {t(SETTLED_LABEL[settledKind])}
             </p>
           )}
-          <div className="pet-deck relative isolate">
+          <div className={cn("pet-deck relative isolate", !top && "mb-0 flex flex-1 flex-col")}>
             {/* 뒤에 겹친 카드 (두 장까지) — 장수만 보여 주는 그림 */}
             {deck.length > 2 && <span aria-hidden data-slot="card" data-depth="2" className="pet-deck-sheet rounded-(--r-in)" />}
             {deck.length > 1 && <span aria-hidden data-slot="card" data-depth="1" className="pet-deck-sheet rounded-(--r-in)" />}
@@ -105,7 +105,8 @@ export function PetApprovalTab({
                 onDismiss={onDismiss}
               />
             ) : (
-              <div className="flex min-h-48 flex-col items-center justify-center gap-1.5 py-6 text-center">
+              // 결재 없음: 위 머리~아래 탭바 사이(패딩이 그만큼 비워 둠) 정가운데 — 부모가 남은 높이를 채운다
+              <div className="flex flex-1 flex-col items-center justify-center gap-1.5 text-center">
                 <PartyPopperIcon aria-hidden className="text-primary size-8" />
                 <b className="text-[15px]">{t("deskPet.deck.emptyTitle")}</b>
                 <span className="text-muted-foreground text-xs">{t("deskPet.deck.emptyHint")}</span>
