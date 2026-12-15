@@ -4,7 +4,8 @@ import { Button } from '@/components/ui/button'
 import { LayerProvider } from '@/components/ui/layer'
 import { useFloatingFoot } from '@/components/floating-foot'
 import { Badge } from '@/components/ui/badge'
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { Dialog } from '@/components/ui/dialog'
+import { ConfirmActions, ConfirmDesc, ConfirmDialogContent, ConfirmTitle } from '@/components/ui/confirm-dialog'
 import { AttachButton, DraftAttachments, useDraftAttachments } from '@/components/attachments'
 import { MentionTextarea } from '@/components/mention-text'
 import { cn } from '@/lib/utils'
@@ -499,21 +500,23 @@ function Conversation({ staff: s }: { staff: Staff }) {
         </div>
       </div>
       <Dialog open={isDeleteOpen} onOpenChange={(open) => !isDeleting && setIsDeleteOpen(open)}>
-        <DialogContent isConfirm>
-          <DialogHeader>
-            <DialogTitle>{t('quick.delete')}</DialogTitle>
-            <DialogDescription className="whitespace-pre-line">{t('quick.confirmDelete', { title })}</DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <Button variant="outline" disabled={isDeleting} onClick={() => setIsDeleteOpen(false)}>
-              {t('common.cancel')}
-            </Button>
-            <Button variant="destructive" disabled={isDeleting} onClick={() => void remove()}>
-              <Trash2Icon />
-              {isDeleting ? t('approval.processing') : t('quick.delete')}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
+        <ConfirmDialogContent>
+          <ConfirmTitle>{t('quick.delete')}</ConfirmTitle>
+          <ConfirmDesc className="whitespace-pre-line">{t('quick.confirmDelete', { title })}</ConfirmDesc>
+          <ConfirmActions
+            isDanger
+            disabled={isDeleting}
+            isCancelDisabled={isDeleting}
+            confirmLabel={
+              <>
+                <Trash2Icon />
+                {isDeleting ? t('approval.processing') : t('quick.delete')}
+              </>
+            }
+            onConfirm={() => void remove()}
+            onCancel={() => setIsDeleteOpen(false)}
+          />
+        </ConfirmDialogContent>
       </Dialog>
     </Pane>
   )

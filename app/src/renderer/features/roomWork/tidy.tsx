@@ -1,6 +1,7 @@
-import { CheckIcon, MinusIcon, XIcon, type LucideIcon } from 'lucide-react'
+import { CheckIcon, MinusIcon, XIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
+import { Dialog, DialogDescription } from '@/components/ui/dialog'
+import { ConfirmActions, ConfirmDialogContent, ConfirmPoints, ConfirmTitle, type ConfirmPoint } from '@/components/ui/confirm-dialog'
 import { LayerProvider } from '@/components/ui/layer'
 import { showToast } from '@/lib/toast'
 import { cn } from '@/lib/utils'
@@ -105,14 +106,14 @@ function useTidyTargets(ids: readonly string[]) {
 /**
  * 그만두기·지우기 확인 창 (시안 .cfm): 제목 "'제목' 업무를 / 업무 n개를 그만둘까요(지울까요)?", 여러 개면 제목 3개 + '외 n개',
  * 바뀌는 점(— 지난 업무로 / ! 하던 일 멈춤(담당) / ✓ 기록·결과물 남음), [그만두기](파랑)·[지우기](빨강)·[취소].
- * 판은 다른 창과 같은 진한 유리(glass-panel). 폰도 아래 시트가 아니라 가운데 작은 창(애플 경고 창처럼)
+ * 판·제목·바뀌는 점·버튼은 확인 창 공용 부품(components/ui/confirm-dialog) — askConfirm 확인 창도 같은 모양
  */
 export function TidyConfirm({ kind, ids, onClose, onDone }: { kind: TidyKind | null; ids: readonly string[]; onClose: () => void; onDone?: () => void }) {
   const { titles, owners, isRunning } = useTidyTargets(ids)
   const isQuit = kind === 'quit'
   const n = titles.length
   const title = n === 1 ? t(isQuit ? 'rh.cfm.quitOne' : 'rh.cfm.delOne', { title: titles[0] }) : t(isQuit ? 'rh.cfm.quitMany' : 'rh.cfm.delMany', { count: n })
-  const points: { Mark: LucideIcon | '!'; color: string; text: string }[] = [
+  const points: ConfirmPoint[] = [
     { Mark: isQuit ? MinusIcon : XIcon, color: 'text-err', text: t(isQuit ? 'rh.cfm.quitGone' : 'rh.cfm.delGone') },
     ...(isRunning ? [{ Mark: '!' as const, color: 'text-wait', text: t('rh.cfm.stops', { names: owners.join('·') || t('talk.work.noOne') }) }] : []),
     { Mark: CheckIcon, color: 'text-ok', text: t(isQuit ? 'rh.cfm.quitKeep' : 'rh.cfm.delKeep') },
@@ -125,15 +126,8 @@ export function TidyConfirm({ kind, ids, onClose, onDone }: { kind: TidyKind | n
   }
   return (
     <Dialog open={!!kind && n > 0} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent
-        isFloatOff
-        className={cn(
-          'mo-alert gap-0 rounded-[30px] px-[18px] pt-5 pb-3.5 [--dlg-pb:14px] [--dlg-px:18px] max-w-[min(300px,calc(100vw-32px))] [&>button:last-child]:hidden',
-          // 폰: 아래 시트 대신 가운데 작은 창 (손잡이 없음)
-          'phone:top-1/2 phone:bottom-auto phone:left-1/2 phone:w-[calc(100%-48px)] phone:max-w-[320px] phone:-translate-x-1/2 phone:-translate-y-1/2 phone:rounded-[30px] phone:px-[18px] phone:pt-5 phone:pb-3.5 phone:[--dlg-pb:14px] phone:[--dlg-px:18px] phone:[&>div:first-child]:hidden',
-        )}
-      >
-        <DialogTitle className="m-0 mb-2.5 text-[17px] leading-[1.35] font-bold [text-wrap:balance] break-keep phone:text-[19px]">{title}</DialogTitle>
+      <ConfirmDialogContent>
+        <ConfirmTitle>{title}</ConfirmTitle>
         {n > 1 && (
           <div className="text-muted-foreground bg-fill mb-3 rounded-[14px] px-2.5 py-2 text-xs leading-[1.5] [overflow-wrap:anywhere] phone:text-sm">
             {titles.slice(0, 3).map((x, i) => (
@@ -143,26 +137,10 @@ export function TidyConfirm({ kind, ids, onClose, onDone }: { kind: TidyKind | n
           </div>
         )}
         <DialogDescription asChild>
-          <ul className="text-muted-foreground m-0 mb-3.5 flex list-none flex-col p-0 text-[13px] leading-[1.5] phone:text-[15px]">
-            {points.map(({ Mark, color, text }) => (
-              <li key={text} className="flex gap-2 py-[3px]">
-                <span aria-hidden className={cn('flex h-[1.5em] w-3.5 shrink-0 items-center justify-center font-bold', color)}>
-                  {Mark === '!' ? Mark : <Mark className="size-3.5" strokeWidth={3} />}
-                </span>
-                <span className="min-w-0 break-keep">{text}</span>
-              </li>
-            ))}
-          </ul>
+          <ConfirmPoints items={points} />
         </DialogDescription>
-        <div className="flex flex-col gap-2">
-          <Button type="button" variant={isQuit ? 'default' : 'destructive'} onClick={go} className="h-11 text-[15px] font-bold phone:h-12 phone:text-base">
-            {t(isQuit ? 'talk.work.quit' : 'rh.tidy.delete')}
-          </Button>
-          <Button type="button" variant="secondary" onClick={onClose} className="text-foreground h-11 text-[15px] font-bold phone:h-12 phone:text-base">
-            {t('common.cancel')}
-          </Button>
-        </div>
-      </DialogContent>
+        <ConfirmActions confirmLabel={t(isQuit ? 'talk.work.quit' : 'rh.tidy.delete')} isDanger={!isQuit} onConfirm={go} onCancel={onClose} />
+      </ConfirmDialogContent>
     </Dialog>
   )
 }

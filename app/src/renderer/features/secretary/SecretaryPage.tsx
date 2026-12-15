@@ -3,7 +3,8 @@ import { ChevronRightIcon, SearchIcon, Trash2Icon } from 'lucide-react'
 import { useShallow } from 'zustand/react/shallow'
 import { useFloatingFoot } from '@/components/floating-foot'
 import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
+import { ConfirmActions, ConfirmDesc, ConfirmDialogContent, ConfirmTitle } from '@/components/ui/confirm-dialog'
 import { Page } from '@/components/ui/page'
 import { MOD_KEY } from '@/lib/platform'
 import { showToast } from '@/lib/toast'
@@ -201,26 +202,20 @@ export function SecretaryPage() {
         </aside>
       </div>
       <Dialog open={isClearOpen} onOpenChange={setIsClearOpen}>
-        <DialogContent isConfirm>
-          <DialogHeader>
-            <DialogTitle>{t('v2sec.clear.title')}</DialogTitle>
-            <DialogDescription>{t('secretary.clearConfirm')}</DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setIsClearOpen(false)}>
-              {t('v2sec.clear.cancel')}
-            </Button>
-            <Button
-              variant="destructive"
-              onClick={() => {
-                setIsClearOpen(false)
-                void window.office.secretaryClear()
-              }}
-            >
-              {t('v2sec.clear')}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
+        <ConfirmDialogContent>
+          <ConfirmTitle>{t('v2sec.clear.title')}</ConfirmTitle>
+          <ConfirmDesc>{t('secretary.clearConfirm')}</ConfirmDesc>
+          <ConfirmActions
+            isDanger
+            confirmLabel={t('v2sec.clear')}
+            cancelLabel={t('v2sec.clear.cancel')}
+            onConfirm={() => {
+              setIsClearOpen(false)
+              void window.office.secretaryClear()
+            }}
+            onCancel={() => setIsClearOpen(false)}
+          />
+        </ConfirmDialogContent>
       </Dialog>
     </Page>
   )

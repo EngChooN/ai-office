@@ -4,8 +4,8 @@ import { createContext, useCallback, useContext, useMemo, useState, type Compone
 import { createRoot } from 'react-dom/client'
 import { ChevronRightIcon } from 'lucide-react'
 import { create } from 'zustand'
-import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { Dialog } from '@/components/ui/dialog'
+import { ConfirmActions, ConfirmDesc, ConfirmDialogContent, ConfirmPoints, ConfirmTitle, type ConfirmPoint } from '@/components/ui/confirm-dialog'
 import { Switch, SwitchTrack } from '@/components/ui/switch'
 import { cn } from '@/lib/utils'
 import { useHeld } from '@/lib/motion'
@@ -319,21 +319,12 @@ function ConfirmHost() {
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && close(false)}>
       {req && (
-        <DialogContent isConfirm>
-          <DialogHeader>
-            <DialogTitle>{req.title}</DialogTitle>
-            {req.desc && <DialogDescription>{req.desc}</DialogDescription>}
-          </DialogHeader>
+        <ConfirmDialogContent {...(req.desc ? {} : { 'aria-describedby': undefined })}>
+          <ConfirmTitle>{req.title}</ConfirmTitle>
+          {req.desc && <ConfirmDesc>{req.desc}</ConfirmDesc>}
           {req.body}
-          <DialogFooter>
-            <Button variant="outline" onClick={() => close(false)}>
-              {req.cancelLabel ?? t('common.cancel')}
-            </Button>
-            <Button variant={req.isDanger ? 'destructive' : 'default'} onClick={() => close(true)}>
-              {req.confirmLabel}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
+          <ConfirmActions confirmLabel={req.confirmLabel} cancelLabel={req.cancelLabel} isDanger={req.isDanger} onConfirm={() => close(true)} onCancel={() => close(false)} />
+        </ConfirmDialogContent>
       )}
     </Dialog>
   )
@@ -359,16 +350,12 @@ export function askConfirm(options: ConfirmOptions): Promise<boolean> {
   })
 }
 
-/** 확인 창 본문: 굵은 소제목 + 점 목록 (시안 .settings-dlh / .settings-dl) */
-export function ConfirmList({ title, items }: { title: string; items: string[] }) {
+/** 확인 창 본문: 보통 굵기 소제목 + 마크 한 줄 목록 (기준: 업무 그만두기 창의 바뀌는 점 줄). 마크는 기본 – */
+export function ConfirmList({ title, items, mark = '–' }: { title: string; items: string[]; mark?: ConfirmPoint['Mark'] }) {
   return (
     <div>
-      <p className="phone:text-base m-0 mb-1 text-sm leading-[22px] font-bold">{title}</p>
-      <ul className="phone:text-base m-0 list-disc pl-5 text-sm leading-[22px] [&>li+li]:mt-1">
-        {items.map((x) => (
-          <li key={x}>{x}</li>
-        ))}
-      </ul>
+      <p className="text-foreground m-0 mb-1 text-[13px] leading-[1.5] break-keep phone:text-[15px]">{title}</p>
+      <ConfirmPoints items={items.map((text) => ({ Mark: mark, color: 'text-muted-foreground', text }))} />
     </div>
   )
 }

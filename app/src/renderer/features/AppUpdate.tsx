@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { CheckIcon, ChevronDownIcon, DownloadIcon, Loader2Icon, RefreshCwIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { ConfirmActions, ConfirmDesc, ConfirmDialogContent, ConfirmPoints, ConfirmTitle } from '@/components/ui/confirm-dialog'
 import { APP_VERSION } from '@/lib/changelog'
 import { notifiableVersion, updateActions, useUpdateStore } from '@/lib/update'
 import { useHeld } from '@/lib/motion'
@@ -127,18 +128,6 @@ export function CanceledNote() {
   return <p className="text-muted-foreground phone:text-base m-0 text-xs">{t('v3upd.dl.canceled')}</p>
 }
 
-/** 설치 확인 창 (시안 update-confirm): 다시 열면 무엇이 멈추는지 먼저 알린다 */
-function OkLine({ children }: { children: ReactNode }) {
-  return (
-    <li className="flex gap-2">
-      <span aria-hidden className="flex h-[22px] w-5 shrink-0 items-center justify-center text-(--ok)">
-        <CheckIcon strokeWidth={3} className="size-4" />
-      </span>
-      <span>{children}</span>
-    </li>
-  )
-}
-
 /** 휴대폰 연결을 켜 두었는지 — 창이 열릴 때 한 번 읽는다 (원격 화면·못 읽으면 false) */
 function useIsRemoteOn(isOpen: boolean) {
   const [isOn, setIsOn] = useState(false)
@@ -156,50 +145,37 @@ function useIsRemoteOn(isOpen: boolean) {
   return isOn
 }
 
+/** 설치 확인 창 (시안 update-confirm): 다시 열면 무엇이 멈추는지 먼저 알린다 — 확인 창 공용 모양 */
 export function InstallConfirm({ version, open, onOpenChange }: { version: string; open: boolean; onOpenChange: (open: boolean) => void }) {
   const isWinZip = useUpdateStore((s) => s.status?.isWinZip)
   const working = useOffice((s) => s.staff.filter(isShownWorking).length)
   const isRemoteOn = useIsRemoteOn(open)
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent isConfirm>
-        <DialogHeader>
-          <DialogTitle>{t('v3upd.confirm.title')}</DialogTitle>
-          <DialogDescription>{t('v3upd.confirm.desc', { version })}</DialogDescription>
-        </DialogHeader>
-        <div className="min-w-0">
-          <h3 className="text-muted-foreground phone:text-base mb-2 text-[13px] leading-5 font-bold">{t('v3upd.confirm.listTitle')}</h3>
-          <ul className="phone:text-base m-0 flex list-none flex-col gap-2 p-0 text-sm leading-[22px]">
-            <li className="flex gap-2">
-              <span aria-hidden className="text-primary w-5 shrink-0 text-center font-bold">▶</span>
-              <span>{working > 0 ? t('v3upd.confirm.working', { n: working }) : t('v3upd.confirm.noWorking')}</span>
-            </li>
-            <li className="flex gap-2">
-              <span aria-hidden className="flex h-[22px] w-5 shrink-0 items-center justify-center text-(--ok)">
-                <CheckIcon strokeWidth={3} className="size-4" />
-              </span>
-              <span>{t('v3upd.confirm.whileDownload')}</span>
-            </li>
-            {/* 다시 열 때 남는 것 (시안 update-confirm): 글 임시 저장(lib/drafts, 이 기기에 저장)·폰 연결(켜 둔 경우만) */}
-            <OkLine>{t('v3upd.confirm.drafts')}</OkLine>
-            {isRemoteOn && <OkLine>{t('v3upd.confirm.phone')}</OkLine>}
-          </ul>
-        </div>
-        {isWinZip && <p className="text-muted-foreground phone:text-base m-0 text-sm">{t('update.install.zipNotice')}</p>}
-        <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>
-            {t('update.later')}
-          </Button>
-          <Button
-            onClick={() => {
-              onOpenChange(false)
-              updateActions.install()
-            }}
-          >
-            {t('update.install.confirm')}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
+      <ConfirmDialogContent>
+        <ConfirmTitle>{t('v3upd.confirm.title')}</ConfirmTitle>
+        <ConfirmDesc>{t('v3upd.confirm.desc', { version })}</ConfirmDesc>
+        <p className="text-foreground m-0 mb-1 text-[13px] leading-[1.5] break-keep phone:text-[15px]">{t('v3upd.confirm.listTitle')}</p>
+        {/* 다시 열 때 남는 것 (시안 update-confirm): 글 임시 저장(lib/drafts, 이 기기에 저장)·폰 연결(켜 둔 경우만) */}
+        <ConfirmPoints
+          items={[
+            { Mark: '▶', color: 'text-primary', text: working > 0 ? t('v3upd.confirm.working', { n: working }) : t('v3upd.confirm.noWorking') },
+            { Mark: CheckIcon, color: 'text-ok', text: t('v3upd.confirm.whileDownload') },
+            { Mark: CheckIcon, color: 'text-ok', text: t('v3upd.confirm.drafts') },
+            ...(isRemoteOn ? [{ Mark: CheckIcon, color: 'text-ok', text: t('v3upd.confirm.phone') }] : []),
+          ]}
+        />
+        {isWinZip && <p className="text-muted-foreground m-0 mb-3.5 text-[13px] leading-[1.5] break-keep phone:text-[15px]">{t('update.install.zipNotice')}</p>}
+        <ConfirmActions
+          confirmLabel={t('update.install.confirm')}
+          cancelLabel={t('update.later')}
+          onConfirm={() => {
+            onOpenChange(false)
+            updateActions.install()
+          }}
+          onCancel={() => onOpenChange(false)}
+        />
+      </ConfirmDialogContent>
     </Dialog>
   )
 }

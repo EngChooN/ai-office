@@ -1,7 +1,8 @@
 import { useState, type ReactNode } from 'react'
 import { DownloadIcon, MoreHorizontalIcon, PresentationIcon, SparklesIcon, Trash2Icon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { Dialog } from '@/components/ui/dialog'
+import { ConfirmActions, ConfirmDesc, ConfirmDialogContent, ConfirmTitle } from '@/components/ui/confirm-dialog'
 import { PopMenu, PopMenuItem } from '@/components/pop-menu'
 import { showToast } from '@/lib/toast'
 import { useOffice } from '@/store'
@@ -35,20 +36,11 @@ function DeleteGroupDialog({ room, open, onOpenChange }: { room: GroupRoom; open
   }
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent isConfirm className="max-w-md">
-        <DialogHeader>
-          <DialogTitle>{t('talk.room.deleteTitle')}</DialogTitle>
-          <DialogDescription>{t('chat.group.confirmDelete', { name: room.name })}</DialogDescription>
-        </DialogHeader>
-        <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>
-            {t('common.cancel')}
-          </Button>
-          <Button variant="destructive" disabled={isBusy} onClick={() => void handleDelete()}>
-            {isBusy ? t('approval.processing') : t('talk.room.deleteGo')}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
+      <ConfirmDialogContent>
+        <ConfirmTitle>{t('talk.room.deleteTitle')}</ConfirmTitle>
+        <ConfirmDesc>{t('chat.group.confirmDelete', { name: room.name })}</ConfirmDesc>
+        <ConfirmActions isDanger disabled={isBusy} confirmLabel={isBusy ? t('approval.processing') : t('talk.room.deleteGo')} onConfirm={() => void handleDelete()} onCancel={() => onOpenChange(false)} />
+      </ConfirmDialogContent>
     </Dialog>
   )
 }

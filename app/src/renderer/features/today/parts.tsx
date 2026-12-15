@@ -8,7 +8,8 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { LayerProvider } from '@/components/ui/layer'
 import { Segmented } from '@/components/ui/segmented'
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { Dialog } from '@/components/ui/dialog'
+import { ConfirmActions, ConfirmDesc, ConfirmDialogContent, ConfirmTitle } from '@/components/ui/confirm-dialog'
 import { cn } from '@/lib/utils'
 import type { Staff } from '@shared/types'
 import { durationParts } from '@shared/todayQueue'
@@ -580,26 +581,19 @@ export function ConfirmButton({
         {label}
       </Button>
       <Dialog open={isOpen} onOpenChange={setIsOpen}>
-        <DialogContent isConfirm>
-          <DialogHeader>
-            <DialogTitle>{title}</DialogTitle>
-            {desc && <DialogDescription>{desc}</DialogDescription>}
-          </DialogHeader>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setIsOpen(false)}>
-              {t('common.cancel')}
-            </Button>
-            <Button
-              variant={isDanger ? 'destructive' : 'default'}
-              onClick={() => {
-                setIsOpen(false)
-                void onConfirm()
-              }}
-            >
-              {confirmLabel}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
+        <ConfirmDialogContent {...(desc ? {} : { 'aria-describedby': undefined })}>
+          <ConfirmTitle>{title}</ConfirmTitle>
+          {desc && <ConfirmDesc>{desc}</ConfirmDesc>}
+          <ConfirmActions
+            isDanger={isDanger}
+            confirmLabel={confirmLabel}
+            onConfirm={() => {
+              setIsOpen(false)
+              void onConfirm()
+            }}
+            onCancel={() => setIsOpen(false)}
+          />
+        </ConfirmDialogContent>
       </Dialog>
     </>
   )

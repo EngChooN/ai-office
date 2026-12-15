@@ -8,7 +8,8 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 import { CheckIcon, DownloadIcon, EyeIcon, FileTextIcon, FolderOpenIcon, PauseIcon, PencilIcon, PlusIcon, PresentationIcon, RotateCwIcon, SearchIcon, SendIcon, Trash2Icon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { Dialog } from '@/components/ui/dialog'
+import { ConfirmActions, ConfirmDesc, ConfirmDialogContent, ConfirmTitle } from '@/components/ui/confirm-dialog'
 import { Input } from '@/components/ui/input'
 import { Page } from '@/components/ui/page'
 import { Segmented } from '@/components/ui/segmented'
@@ -963,21 +964,16 @@ function EndProjectButton({ lab, onEnded }: { lab: Lab; onEnded: (id: string) =>
         {t('orgCard.menu.endProject')}
       </Button>
       <Dialog open={isOpen} onOpenChange={setIsOpen}>
-        <DialogContent isConfirm>
-          <DialogHeader>
-            <DialogTitle>{t('v3org.end.title', { name: lab.name })}</DialogTitle>
-            <DialogDescription>{t('v3org.end.desc')}</DialogDescription>
-          </DialogHeader>
-          {error && <FailBox title={t('v3org.end.blocked')}><ErrorDetail raw={error} /></FailBox>}
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setIsOpen(false)}>
-              {t('common.cancel')}
-            </Button>
-            <Button onClick={() => void handleEnd()} disabled={isBusy}>
-              {error ? t('v3org.retry') : t('orgCard.menu.endProject')}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
+        <ConfirmDialogContent>
+          <ConfirmTitle>{t('v3org.end.title', { name: lab.name })}</ConfirmTitle>
+          <ConfirmDesc>{t('v3org.end.desc')}</ConfirmDesc>
+          {error && (
+            <div className="mb-3.5">
+              <FailBox title={t('v3org.end.blocked')}><ErrorDetail raw={error} /></FailBox>
+            </div>
+          )}
+          <ConfirmActions disabled={isBusy} confirmLabel={error ? t('v3org.retry') : t('orgCard.menu.endProject')} onConfirm={() => void handleEnd()} onCancel={() => setIsOpen(false)} />
+        </ConfirmDialogContent>
       </Dialog>
     </>
   )

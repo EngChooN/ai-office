@@ -1,5 +1,5 @@
 import { Fragment, useMemo, useState, type ChangeEvent, type KeyboardEvent } from 'react'
-import { BookOpenIcon, CalendarClockIcon, FolderIcon, InfoIcon, PencilIcon } from 'lucide-react'
+import { BookOpenIcon, CalendarClockIcon, CheckIcon, FolderIcon, InfoIcon, PencilIcon, XIcon } from 'lucide-react'
 import { NativeSelect } from '@/components/ui/select'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -28,7 +28,8 @@ import { PcOnlyState } from '@/components/pc-only-state'
 import { ApprovalStatusChips } from '../AutoApprove'
 import { AdvDetails, MoreDetails, PANE } from './parts'
 import { LookDialog } from './PanelMenu'
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { Dialog } from '@/components/ui/dialog'
+import { ConfirmActions, ConfirmDesc, ConfirmDialogContent, ConfirmPoints, ConfirmTitle } from '@/components/ui/confirm-dialog'
 
 /** 기본 모델만 번역하고 모델 이름은 그대로 */
 const modelLabel = (model: Staff['model'], isCodex = false) => {
@@ -107,22 +108,17 @@ function EngineSelect({ staff }: { staff: Staff }) {
       {isBusy && <span className="text-muted-foreground text-xs phone:text-base">{t('staffPanel.engine.busyHint')}</span>}
       {note && <span className="text-muted-foreground text-xs phone:text-base">{note}</span>}
       <Dialog open={isPendingOpen} onOpenChange={(v) => !v && setPending(null)}>
-        <DialogContent isConfirm>
-          <DialogHeader>
-            <DialogTitle>{t('v3tools.engine.title')}</DialogTitle>
-            <DialogDescription>{shownPending && t('v3tools.engine.desc', { name: staff.name, from: ENGINE_NAME[staff.provider], to: ENGINE_NAME[shownPending] })}</DialogDescription>
-          </DialogHeader>
-          <ul className="m-0 flex list-disc flex-col gap-1 pl-5 text-sm leading-[22px] phone:text-base phone:leading-6">
-            <li>{t('v3tools.engine.lost')}</li>
-            <li>{shownPending && t('v3tools.engine.keep', { to: ENGINE_NAME[shownPending] })}</li>
-          </ul>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setPending(null)}>
-              {t('common.cancel')}
-            </Button>
-            <Button onClick={() => pending && void handleChange(pending)}>{t('v3tools.engine.confirm')}</Button>
-          </DialogFooter>
-        </DialogContent>
+        <ConfirmDialogContent>
+          <ConfirmTitle>{t('v3tools.engine.title')}</ConfirmTitle>
+          <ConfirmDesc>{shownPending && t('v3tools.engine.desc', { name: staff.name, from: ENGINE_NAME[staff.provider], to: ENGINE_NAME[shownPending] })}</ConfirmDesc>
+          <ConfirmPoints
+            items={[
+              { Mark: XIcon, color: 'text-err', text: t('v3tools.engine.lost') },
+              { Mark: CheckIcon, color: 'text-ok', text: shownPending ? t('v3tools.engine.keep', { to: ENGINE_NAME[shownPending] }) : '' },
+            ]}
+          />
+          <ConfirmActions confirmLabel={t('v3tools.engine.confirm')} onConfirm={() => pending && void handleChange(pending)} onCancel={() => setPending(null)} />
+        </ConfirmDialogContent>
       </Dialog>
     </>
   )
