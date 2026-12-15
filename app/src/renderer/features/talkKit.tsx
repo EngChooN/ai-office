@@ -65,7 +65,7 @@ export function TalkTabs({ active, onPick, className }: { active: ChatTab | null
           value: k,
           label: (
             <>
-              <Icon className="size-4 shrink-0" />
+              <Icon className="size-4 shrink-0 @max-[300px]/rl:hidden" />
               <span className="truncate">{t(k === 'rooms' ? 'talk.tab.rooms' : 'talk.tab.quick')}</span>
             </>
           ),

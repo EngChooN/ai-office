@@ -99,25 +99,28 @@ export function ChatRoomList({ className, current, onPicked }: { className?: str
   const quick = useQuickEntry()
   const [query, setQuery] = useState('')
   const q = query.trim()
-  const filtered = q ? rows.filter((r) => r.e.label.includes(q) || r.members.some((s) => s.name.includes(q))) : rows
+  // 방 이름·멤버 이름·마지막 메시지(미리보기 글)로 거른다
+  const filtered = q ? rows.filter((r) => r.e.label.includes(q) || r.members.some((s) => s.name.includes(q)) || preview(r.k).text.includes(q)) : rows
   // 줄 수 제한 없이 전부 스크롤로 보여 준다 ('모두 보기'에 가려 프로젝트 방을 못 찾던 문제)
   const shown = filtered
-  const hasSearch = rows.length >= SEARCH_MIN
-  // 폰은 찾기 칸 대신 머리 줄 오른쪽 돋보기 유리 버튼 — 누르면 목록 위에 칸이 떠서 펼쳐진다 (108절)
+  // PC는 방이 많을 때만 찾기 칸, 폰·태블릿 배치는 방 수와 상관없이 늘 돋보기 버튼 (다른 화면의 머리 찾기 버튼과 같게)
+  const isPcSearch = rows.length >= SEARCH_MIN
+  // 폰은 찾기 칸 대신 돋보기 유리 버튼 — 누르면 목록 위에 칸이 떠서 펼쳐지고 버튼은 열림 표시(gsel) (108절)
   const search = usePhoneSearch(query)
-  const isPhoneCollapsed = hasSearch && search.isCollapsed
+  const isPhoneCollapsed = search.isCollapsed
+  const searchButton = <PhoneSearchButton label={t('talk.list.find')} onClick={search.open} className={cn(!isPhoneCollapsed && 'gsel text-primary')} />
 
   return (
-    <Pane as="aside" label={t('chat.rooms')} className={cn('flex min-h-0 flex-col', className)}>
+    <Pane as="aside" label={t('chat.rooms')} className={cn('@container/rl flex min-h-0 flex-col', className)}>
       {/* 회의실 화면 등 대화 화면 밖에 놓이면 어느 쪽도 고른 표시가 없다 */}
-      <TalkTabs active={quick.isActive ? 'quick' : isChatView ? 'rooms' : null} onPick={onPicked} />
-      <PaneHead
-        className="pt-3"
-        title={t('talk.list.title')}
-        count={rows.length}
-        right={isPhoneCollapsed && <PhoneSearchButton label={t('talk.list.find')} onClick={search.open} className="-my-2 self-center" />}
-      />
-      <p className="text-muted-foreground m-0 px-4 pb-2.5 text-xs leading-[18px] max-md:text-base">{t('talk.list.what')}</p>
+      {/* 폰·태블릿 배치: 오늘·받은함처럼 탭 한 줄 오른쪽에 돋보기 버튼 — 'n개 방' 제목·긴 설명은 없앤다.
+          좁은 목록 칸(방 목록이 옆에 선 가운데 폭)은 탭이 꽉 차서 버튼을 제목 줄로 내린다 */}
+      <div className="flex min-w-0 items-center phone:pr-4">
+        <TalkTabs active={quick.isActive ? 'quick' : isChatView ? 'rooms' : null} onPick={onPicked} className="phone:min-w-0 phone:flex-1" />
+        <div className="mt-4 ml-2 hidden phone:block @max-[300px]/rl:phone:hidden">{searchButton}</div>
+      </div>
+      <PaneHead className="pt-3 phone:hidden phone:@max-[300px]/rl:flex" title={t('talk.list.title')} count={rows.length} right={searchButton} />
+      <p className="text-muted-foreground m-0 px-4 pb-2.5 text-xs leading-[18px] max-md:text-base phone:hidden">{t('talk.list.what')}</p>
       <div className="shrink-0 pt-0.5 pb-2">
         <ShortcutRow
           kind="meeting"
@@ -137,15 +140,13 @@ export function ChatRoomList({ className, current, onPicked }: { className?: str
           뒤 띠 없이 목록 위에 떠 있게(105절, 12-11 대표 지시): 목록이 찾기 칸 밑으로 지나가고 유리가 뒤를 흐린다.
           목록은 찾기 칸 높이(12+32+12, 폰 12+44+12)만큼 띄워 시작 */}
       <div className="relative flex min-h-0 flex-1 flex-col">
-        {hasSearch && (
-          <div {...search.boxProps} className={cn('pointer-events-none absolute inset-x-0 top-0 z-10 px-4 pt-3', isPhoneCollapsed && 'phone:hidden')}>
-            <label className="glass-field pointer-events-auto flex h-8 items-center gap-2 rounded-full px-3 max-md:h-11 max-md:px-3.5">
-              <SearchIcon className="text-muted-foreground size-4 shrink-0" />
-              <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('talk.list.find')} aria-label={t('talk.list.find')} className="placeholder:text-muted-foreground min-w-0 flex-1 bg-transparent text-[13px] outline-none max-md:text-base" />
-            </label>
-          </div>
-        )}
-        <div className={cn('min-h-0 flex-1 overflow-y-auto max-md:pb-[var(--phone-foot,0px)]', hasSearch && 'scroll-pt-14 pt-14 max-md:scroll-pt-[68px] max-md:pt-[68px]', isPhoneCollapsed && 'phone:scroll-pt-0! phone:pt-0!')} onKeyDown={roomArrowKeys}>
+        <div {...search.boxProps} className={cn('pointer-events-none absolute inset-x-0 top-0 z-10 px-4 pt-3', isPhoneCollapsed && 'phone:hidden', !isPcSearch && 'not-phone:hidden')}>
+          <label className="glass-field pointer-events-auto flex h-8 items-center gap-2 rounded-full px-3 max-md:h-11 max-md:px-3.5">
+            <SearchIcon className="text-muted-foreground size-4 shrink-0" />
+            <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('talk.list.find')} aria-label={t('talk.list.find')} className="placeholder:text-muted-foreground min-w-0 flex-1 bg-transparent text-[13px] outline-none max-md:text-base" />
+          </label>
+        </div>
+        <div className={cn('min-h-0 flex-1 overflow-y-auto max-md:pb-[var(--phone-foot,0px)]', isPcSearch && 'scroll-pt-14 pt-14 max-md:scroll-pt-[68px] max-md:pt-[68px]', !isPcSearch && 'phone:scroll-pt-[68px] phone:pt-[68px]', isPhoneCollapsed && 'phone:scroll-pt-0! phone:pt-0!')} onKeyDown={roomArrowKeys}>
         {!isLoaded &&
           [0, 1, 2].map((i) => (
             <div key={i} aria-hidden className="flex items-start gap-3 px-4 py-3">

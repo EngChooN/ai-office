@@ -29,12 +29,13 @@ export function useIsRoomListFolded(ref: React.RefObject<HTMLElement | null>) {
  * 단체방·회의실 화면 왼쪽 방 목록 (PC): 넓으면 세로 목록, 좁으면 88px 얼굴+이름 띠.
  * 띠의 펼치기는 임시 겹침 목록이고, 너비가 넓어지면 저절로 전체 목록으로 돌아간다.
  * 회의실 화면에서는 회의실 줄만 고른 표시이고, 방을 누르면 단체방으로 가서 그 방을 연다 (chatRoomHooks useRoomEntries)
+ * 가운데 폭(split) 폰 배치는 탭 글자(일본어 'クイックチャット')가 잘리지 않게 목록을 296으로 넓힌다
  * listClassName: 단체방 화면의 폰 목록/방 전환처럼 목록에만 붙일 것
  */
 export function ChatRoomSide({ current, isFolded, listClassName }: { current: string | undefined; isFolded: boolean; listClassName?: string }) {
   return (
     <>
-      <ChatRoomList current={current} className={cn(isFolded ? 'md:hidden' : 'md:flex md:w-60 md:shrink-0', listClassName)} />
+      <ChatRoomList current={current} className={cn(isFolded ? 'md:hidden' : 'md:flex md:w-60 md:shrink-0 split:md:w-[296px]', listClassName)} />
       {isFolded && (
         <div className="flex max-md:hidden">
           <ChatRoomRail current={current} />

@@ -718,7 +718,7 @@ test('분할: 대화방은 768 미만이면 방 목록 화면과 방 화면 중 
   const chat = read('src/renderer/features/ChatPage.tsx')
   // 768+는 펼친 목록(사람이 접으면 띠), 768 미만은 목록 화면과 방 화면 중 하나
   const side = read('src/renderer/features/ChatRoomSide.tsx')
-  assert.match(side, /className=\{cn\(isFolded \? 'md:hidden' : 'md:flex md:w-60 md:shrink-0', listClassName\)\}/)
+  assert.match(side, /className=\{cn\(isFolded \? 'md:hidden' : 'md:flex md:w-60 md:shrink-0 split:md:w-\[296px\]', listClassName\)\}/)
   assert.match(side, /\{isFolded && \(\s*<div className="flex max-md:hidden">\s*<ChatRoomRail/)
   assert.match(chat, /<ChatRoomSide\s+current=\{room\?\.room\}\s+isFolded=\{isListFolded\}\s+listClassName=\{cn\(isPhoneList \? 'flex w-full[^']*' : 'max-md:hidden'(, [^)]*)?\)\}/)
   assert.match(chat, /isPhoneList && 'max-md:hidden'/)
