@@ -11,7 +11,6 @@ import { NAV_GROUPS, useNavBadges, useOpenGroup, type NavGroup } from './nav'
 import { NAV_GROUP_DEFS, groupBadge, groupOfView, visibleGroups } from './navGroups'
 import { useUpdateBadge } from './AppUpdate'
 import { WorkspaceSwitcher } from './workspace/WorkspaceSwitcher'
-import { AutoApproveBadge } from './AutoApprove'
 import { TutorialChip, useIsTutorialRunning } from './Tutorial'
 import { useBump } from '@/lib/motion'
 import { BandMotion } from '@/components/band-motion'
@@ -392,7 +391,6 @@ function SideFoot({ isWide, isTablet = false }: { isWide: boolean; isTablet?: bo
     // 좁은 메뉴판(72): 아이콘만 (이름은 title·aria-label). 업무 모드·의견·후원은 설정 화면에, 도움말은 창 맨 위 '? 도움말'에
     return (
       <div className="flex shrink-0 flex-col items-center gap-1 empty:hidden">
-        <AutoApproveBadge variant="compact" />
         {waitingCount > 0 && (
           <button type="button" className={cn(iconBtn, 'text-status-waiting')} onClick={() => setView('inbox')} aria-label={attentionLabel} title={attentionLabel}>
             <BellIcon className="size-5" aria-hidden />
@@ -410,7 +408,6 @@ function SideFoot({ isWide, isTablet = false }: { isWide: boolean; isTablet?: bo
         {/* '? 도움말' 줄은 뺐다 — 창 맨 위 오른쪽 '? 도움말'에서 연다(108절, 12-11 대표 지시) */}
         {/* 지금 상태 — 켜져 있을 때만 */}
         <TutorialChip />
-        <AutoApproveBadge />
         {waitingCount > 0 && (
           <button type="button" onClick={() => setView('inbox')} className={cn(small, 'text-status-waiting')}>
             <BellIcon className="size-3.5 shrink-0" aria-hidden />

@@ -9,6 +9,7 @@ import { useRemoteUi } from '@/remote/ui'
 import { t } from '@shared/i18n'
 import { pcLinkView, type PcLinkView, type WorkspaceView } from '@shared/workspace'
 import { currentWorkspace, useWorkspaces } from './workspace/useWorkspaces'
+import { AutoApproveChip } from './AutoApproveMark'
 
 const APP_TITLE = 'AI Office'
 
@@ -67,6 +68,7 @@ function BackIsland({ chip }: { chip: React.ReactNode }) {
         <ArrowLeftIcon aria-hidden strokeWidth={2.2} />
         {t('workspace.island.back')}
       </button>
+      <AutoApproveChip />
     </div>
   )
 }

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { BotIcon, CheckCheckIcon, ChevronRightIcon, MessageCircleQuestionIcon, Trash2Icon } from 'lucide-react'
+import { BotIcon, CheckCheckIcon, MessageCircleQuestionIcon, Trash2Icon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { useOffice } from '@/store'
@@ -13,11 +13,10 @@ import { IS_REMOTE_SCREEN } from '@/shell'
 import { DuoIcon } from '@/components/duo-icon'
 import { ConfirmButton } from './today/parts'
 import { ErrorDetail } from './ErrorDetail'
-import { requestSettingsSection } from './SettingsPage'
 import { askConfirm, ConfirmList } from './settingsKit'
 import { fullConfirmText } from '@shared/autoConfirm'
 
-// 완전 자율(대표 부재 중) 화면 3곳: 설정 칸 · 켜짐 배지(PC 메뉴판·폰 본문 첫 줄) · 결재함 "자동 처리됨" 목록
+// 완전 자율(대표 부재 중) 화면 3곳: 설정 칸 · 켜짐 표시(AutoApproveMark: 아일랜드 알약 옆 칩·펼친 카드·폰 본문 첫 줄) · 결재함 "자동 처리됨" 목록
 // + "앞으로 항상 승인" 규칙: 결재 승인 옆 버튼 · 설정의 규칙 목록 (approveAlways·approvalRules·deleteApprovalRule)
 // 상태는 스냅샷 autoApprove, 목록은 autoApproveLog(), 켜고 끄기는 setAutoFull(isFull) — 휴대폰 앱도 같은 컴포넌트 (폰은 끄기만)
 // 켤 때만 앱 안 확인 창([맡기기]를 눌러야 켜짐) — 메뉴바와 같은 문구. 켜면 끌 때까지 유지된다 (12-11 '자동 승인' 기간 고르기를 없앴다)
@@ -94,65 +93,8 @@ export function AutoApproveSection() {
   )
 }
 
-/** 설정의 '완전 자율' 접는 줄 — 배지를 누르면 이 줄을 펼쳐 간다 (settingsSections SIMPLE_SECTIONS·FOLD_SECTIONS에 같은 글자) */
-export const AUTO_APPROVE_SECTION_ID = 'settings-auto-approve'
-
-/** 배지를 누르면: 설정 › 완전 자율 줄을 펼쳐서 (fill-spec B6-②) */
-function openAutoSettings() {
-  useOffice.getState().setView('settings')
-  requestSettingsSection(AUTO_APPROVE_SECTION_ID)
-}
-
-/**
- * 켜져 있을 때만 "🤖 완전 자율 켜짐 · 끌 때까지" (시안 shell auto-on). 누르면 설정의 완전 자율 칸으로 간다 — 끄기도 그 칸에서.
- * variant: side = PC 메뉴판 아래 한 줄 · compact = 좁은 메뉴판 아이콘 · phone = 폰 본문 첫 줄(제목 + 설명 + ›)
- */
-export function AutoApproveBadge({ variant = 'side', className }: { variant?: 'side' | 'compact' | 'phone'; className?: string }) {
-  const auto = useOffice((s) => s.autoApprove)
-  if (!auto.isActive) return null
-  const label = t('v3shell.auto.fullOn', { until: t('v3shell.auto.untilOff') })
-  const aria = t('v3shell.auto.open', { label })
-  if (variant === 'phone')
-    return (
-      <button
-        type="button"
-        onClick={openAutoSettings}
-        aria-label={aria}
-        className={cn('flex min-h-14 w-full min-w-0 items-center gap-2.5 rounded-(--r-in) bg-(--wait-bg) px-4 py-2 text-left text-(--wait)', className)}
-      >
-        <BotIcon aria-hidden className="size-5 shrink-0" />
-        <span className="min-w-0 flex-1 text-base leading-6">
-          <b className="block font-bold [overflow-wrap:anywhere]">{label}</b>
-          <span className="text-foreground block">{t('v3shell.auto.phoneDesc')}</span>
-        </span>
-        <ChevronRightIcon aria-hidden className="size-4 shrink-0" />
-      </button>
-    )
-  if (variant === 'compact')
-    return (
-      <button
-        type="button"
-        onClick={openAutoSettings}
-        aria-label={aria}
-        title={label}
-        className={cn('relative flex size-10 shrink-0 items-center justify-center rounded-full bg-(--wait-bg) text-(--wait) [-webkit-app-region:no-drag]', className)}
-      >
-        <BotIcon aria-hidden className="size-5" />
-      </button>
-    )
-  return (
-    <button
-      type="button"
-      onClick={openAutoSettings}
-      aria-label={aria}
-      title={aria}
-      className={cn('flex min-h-9 w-full min-w-0 shrink-0 items-center gap-1.5 rounded-full bg-(--wait-bg) px-3 text-left text-[13px] leading-5 font-bold text-(--wait) [-webkit-app-region:no-drag]', className)}
-    >
-      <BotIcon aria-hidden className="size-4 shrink-0" />
-      <span className="min-w-0 flex-1 truncate">{label}</span>
-    </button>
-  )
-}
+// 켜짐 표시(아일랜드 칩·카드 줄·폰 첫 줄)와 설정 칸 id는 AutoApproveMark — 아일랜드가 이 파일(설정 화면 묶음)을 일찍 불러오지 않게
+export { AUTO_APPROVE_SECTION_ID } from './AutoApproveMark'
 
 /** 완전 자율이 지금 켜져 있는지(+ staff를 주면 이 직원의 결재 방식) 한 줄 칩 — 결재함 위·직원 프로필. 꺼져 있으면 [켜기]로 설정을 연다 */
 export function ApprovalStatusChips({ staff }: { staff?: Staff }) {

@@ -104,6 +104,18 @@ if (p.get('mac') === '1') {
   for (const c of ['#ff5f57', '#febc2e', '#28c840']) lights.appendChild(document.createElement('i')).style.cssText = `width:12px;height:12px;border-radius:50%;background:${c};box-shadow:inset 0 0 0 .5px rgba(0,0,0,.2)`
 }
 
+// PC 창 머리 알약 (pcisl=1): 휴대폰 틀에는 없는 PC 아일랜드를 맨 위 44px 줄에 띄운다 — 알약 옆 칩(완전 자율 auto=1) 확인용. 평소 알약은 알림이 없어야 보이니 fresh=1과 함께
+if (p.get('pcisl') === '1') {
+  void Promise.all([import('react'), import('react-dom/client'), import('@/lib/toast')]).then(([{ createElement }, { createRoot }, { Island }]) => {
+    if (document.getElementById('pc-isl-preview')) return
+    const host = document.body.appendChild(document.createElement('div'))
+    host.id = 'pc-isl-preview'
+    host.className = 'app-top'
+    host.style.cssText = 'position:fixed;inset:0 0 auto 0;height:44px;z-index:9999'
+    createRoot(host).render(createElement(Island))
+  })
+}
+
 // 다이나믹 아일랜드 펼친 카드 (isl=open, island=… 와 함께): 1.2초 뒤 연다. isl=dismiss는 나중에 쓸 자리
 if (p.get('isl') === 'open') setTimeout(() => useIslandUi.getState().open(), 1200)
 

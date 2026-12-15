@@ -20,6 +20,7 @@ import { approvalImpactItems } from '../staffPanel/parts'
 import { shownHold, staffStatusText, staffTone } from '../staffPanel/staffTone'
 import { holdText, useHeldOfStaff } from '@/components/hold-badge'
 import { UNDO_MS, useIslandUi, type PendingStop } from './islandUi'
+import { AutoApproveBadge, AutoApproveChip } from '../AutoApproveMark'
 
 // 다이나믹 아일랜드 (34절, 시안 renewal/island/mockup.html · 대표 결정 B안).
 // 평소 알약 → 새 일이 생기면 한 줄 알림(자동) → 누를 때만 크게 펼친 카드. PC는 창 맨 위 줄 가운데, 폰은 화면 맨 위 가운데.
@@ -130,13 +131,19 @@ export function IslandView({ variant, note, lead, idle, status }: { variant: Var
   else if (idle) body = idle
   // 폰은 평소 알약을 그리지 않는다 — 알림이 올 때만 섬이 뜨고, 평소엔 위 자리도 비우지 않는다 (12-11 대표 지시). 태블릿 가로·PC는 그대로
   else if (variant === 'pc')
-    body = <Pill ref={pillRef} variant={variant} working={data.working} asks={counts.asks} more={counts.more} onOpen={openCard} />
+    body = (
+      <>
+        <Pill ref={pillRef} variant={variant} working={data.working} asks={counts.asks} more={counts.more} onOpen={openCard} />
+        {/* 완전 자율 켜짐 칩은 알약 안이 아니라 옆 형제 버튼 — 버튼 중첩·클릭 겹침 방지 */}
+        <AutoApproveChip />
+      </>
+    )
   else body = null
 
   // 폰: 알림(과 그 알림에서 연 카드)은 머리 줄 위에 덮어 뜬다 — 알림이 와도 화면을 내리지 않는다 (12-11 대표 지시). 위 여백은 늘 상태 표시줄 자리(--island-top)만
 
   return (
-    <div onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)} className={cn('flex justify-center', variant === 'phone' && 'w-full')}>
+    <div onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)} className={cn('flex items-center justify-center gap-1.5', variant === 'phone' && 'w-full')}>
       <LeadContext value={lead}>{body}</LeadContext>
     </div>
   )
@@ -210,6 +217,8 @@ function LineShell({ variant, tone, icon, title, sub, more, act, onAct, onBody, 
           {act}
         </button>
       )}
+      {/* 폰은 평소 알약이 없어 완전 자율 칩을 알림 줄 닫기 앞에 둔다 */}
+      {variant === 'phone' && <AutoApproveChip />}
       <button type="button" onClick={onClose} aria-label={t('toast.close')} className="isl-xb focus-ring">
         <XIcon className={variant === 'phone' ? 'size-[18px]' : 'size-[15px]'} strokeWidth={2.2} />
       </button>
@@ -424,6 +433,7 @@ function IslandCard({ variant, data, isClosing }: { variant: Variant; data: Isla
             {t('island.fold')}
           </button>
         </div>
+        <AutoApproveBadge variant="island" className="isl-auto" />
 
         <div className="isl-body">
           {hasTop && (

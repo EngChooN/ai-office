@@ -2,6 +2,7 @@
 export default {
   // 완전 자율 켜짐 배지 (시안 shell auto-on): PC 메뉴판 아래 · 폰 본문 첫 줄. 누르면 설정 › AI·업무 › 완전 자율
   'v3shell.auto.fullOn': { ko: '완전 자율 켜짐 · {until}', en: 'Full autonomy on · {until}', ja: '完全自律オン · {until}', zh: '完全自主已开启 · {until}' },
+  'v3shell.auto.short': { ko: '자율', en: 'Auto', ja: '自律', zh: '自主' },
   'v3shell.auto.untilOff': { ko: '끌 때까지', en: 'until turned off', ja: 'オフにするまで', zh: '直到关闭' },
   'v3shell.auto.open': { ko: '{label} · 눌러서 설정 보기', en: '{label} · open settings', ja: '{label} · 押して設定を開く', zh: '{label} · 点按查看设置' },
   'v3shell.auto.phoneDesc': { ko: '안전한 일만 대신 승인해요 · 누르면 설정', en: 'Approves only safe work for you · tap for settings', ja: '安全な作業だけ代わりに承認します · 押すと設定', zh: '只代为审批安全的工作 · 点按打开设置' },

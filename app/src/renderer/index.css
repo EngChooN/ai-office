@@ -1051,6 +1051,14 @@ html[data-mode='dark'] .bg-primary.text-primary-foreground:not(:disabled, .bubbl
 .isl-cnt b { min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; background: rgba(0,0,0,.82); color: var(--island-wait); display: grid; place-items: center; font-size: 10.5px; }
 .isl-more { flex: none; height: 22px; padding: 0 8px; border-radius: 11px; background: rgba(255,255,255,.14); display: inline-flex; align-items: center; font-size: 11.5px; font-weight: 700; }
 .isl-pill .isl-more { margin-right: -9px; padding: 0 9px; font-size: 12px; }
+/* 완전 자율 켜짐 칩 (AutoApproveChip) — 알약 옆 형제 버튼 · PC 다른 창 '← 이 PC로' 옆 · 폰 알림 줄 닫기 앞. 대기 색(--wait)이라 밝음·어둠 따로 맞춰진다 */
+.isl-auto-chip { flex: none; height: 32px; border-radius: 999px; padding: 0 11px 0 9px; display: inline-flex; align-items: center; gap: 4px; background: var(--wait-bg); color: var(--wait); font-size: 12px; font-weight: 700; white-space: nowrap; box-shadow: var(--shadow-win); }
+.isl-auto-chip:hover { filter: brightness(.96); }
+.island .isl-auto-chip { height: 26px; box-shadow: none; }
+.isl-ph .isl-auto-chip { height: 32px; font-size: 13px; position: relative; }
+.isl-ph .isl-auto-chip::before { content: ''; position: absolute; inset: -6px 0; } /* 손가락으로 누르는 범위 44 */
+/* 펼친 카드 머리 아래 한 줄 (AutoApproveBadge island) */
+.isl-auto { width: auto; margin: 0 8px 6px; }
 /* 동그란 아이콘 */
 .isl-ico { width: 22px; height: 22px; border-radius: 50%; display: inline-grid; place-items: center; color: rgba(0,0,0,.82); flex: none; font-size: 12px; font-weight: 800; }
 .isl-ico.ok { background: var(--island-ok); } .isl-ico.err { background: var(--island-err); } .isl-ico.prog { background: var(--island-progress); } .isl-ico.wait { background: var(--island-wait); }
