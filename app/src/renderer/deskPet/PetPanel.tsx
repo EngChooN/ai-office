@@ -373,7 +373,7 @@ function HeaderMenu({
             role="menu"
             data-state={exit.state}
             style={{ transformOrigin: "100% 0" }}
-            className="mo-menu glass-menu text-popover-foreground absolute top-full right-0 z-20 mt-1 flex min-w-40 flex-col rounded-(--r-menu) p-1.5"
+            className="mo-menu glass-menu text-popover-foreground absolute top-full right-0 z-20 mt-1 flex min-w-40 flex-col rounded-(--r-pet-menu) p-1.5"
           >
             {items.map((x) => (
               <button
@@ -382,7 +382,7 @@ function HeaderMenu({
                 role="menuitem"
                 title={x.title}
                 onClick={pick(x.onClick)}
-                className="hover:bg-accent rounded-(--r-menu-item) px-2 py-1.5 text-left text-xs"
+                className="hover:bg-accent rounded-(--r-pet-menu-item) px-2 py-1.5 text-left text-xs"
               >
                 {x.label}
               </button>
