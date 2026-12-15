@@ -89,7 +89,7 @@ export function PetApprovalTab({
               {titleOf(settled)} · {t(SETTLED_LABEL[settledKind])}
             </p>
           )}
-          <div className={cn("pet-deck relative isolate", !top && "mb-0 flex flex-1 flex-col")}>
+          <div className={cn("pet-deck relative isolate", !top && "!mb-0 flex flex-1 flex-col")}>
             {/* 뒤에 겹친 카드 (두 장까지) — 장수만 보여 주는 그림 */}
             {deck.length > 2 && <span aria-hidden data-slot="card" data-depth="2" className="pet-deck-sheet rounded-(--r-in)" />}
             {deck.length > 1 && <span aria-hidden data-slot="card" data-depth="1" className="pet-deck-sheet rounded-(--r-in)" />}
@@ -105,8 +105,8 @@ export function PetApprovalTab({
                 onDismiss={onDismiss}
               />
             ) : (
-              // 결재 없음: 위 머리~아래 탭바 사이(패딩이 그만큼 비워 둠) 정가운데 — 부모가 남은 높이를 채운다
-              <div className="flex flex-1 flex-col items-center justify-center gap-1.5 text-center">
+              // 결재 없음: 위 머리~아래 탭바 사이 정가운데 — 부모가 남은 높이를 채운다. 안쪽 여백은 위 12·아래 20(탭바가 떠 있는 간격 포함)이라 8px 내려 보이는 영역 가운데에 맞춘다
+              <div className="flex flex-1 translate-y-2 flex-col items-center justify-center gap-1.5 text-center">
                 <PartyPopperIcon aria-hidden className="text-primary size-8" />
                 <b className="text-[15px]">{t("deskPet.deck.emptyTitle")}</b>
                 <span className="text-muted-foreground text-xs">{t("deskPet.deck.emptyHint")}</span>
