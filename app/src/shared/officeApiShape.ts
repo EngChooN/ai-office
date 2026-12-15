@@ -58,6 +58,7 @@ export const OFFICE_METHODS = [
   'reactChat',
   'searchChat',
   'chatAround',
+  'findTaskReport',
   'chatPage',
   'saveRoomChatLog',
   'saveStaffLog',

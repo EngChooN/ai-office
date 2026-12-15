@@ -1,7 +1,7 @@
 // 업무 카드 창 (시안 dlg-work.js card·plan·subtasks): 제목·설명·메타 줄, 탭 4개(설명 / 하위 업무 / 보고 / 기획안),
 // 설명 탭은 왼쪽 원문·첨부·결과물 + 오른쪽 사실 칸, 아래 고정 행동 줄(멈추기 | 다시 요청 · 검토 완료 등)
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
-import { CheckIcon, CircleMinusIcon, PauseIcon, PlayIcon, PlusIcon, RotateCwIcon, SearchIcon } from 'lucide-react'
+import { CheckIcon, ChevronRightIcon, CircleMinusIcon, PauseIcon, PlayIcon, PlusIcon, RotateCwIcon, SearchIcon } from 'lucide-react'
 import { useShallow } from 'zustand/react/shallow'
 import { Button } from '@/components/ui/button'
 import { Chip } from '@/components/ui/chip'
@@ -18,6 +18,7 @@ import { useOffice } from '@/store'
 import { findRoom } from '@shared/chatRooms'
 import { fmtDate, t, tx, type TKey } from '@shared/i18n'
 import { ErrorDetail } from '../ErrorDetail'
+import { goToTaskReport } from '../ChatExtras'
 import { failedLineKey } from '../fault/faultView'
 import { workStateOf } from '@shared/workWait'
 import { isQuitTask, stripQuitNote } from '@shared/taskQuit'
@@ -516,12 +517,14 @@ function SubtasksTab({ list }: { list: Task[] }) {
             const kind = subKind(tk, queued, heldMap)
             const heldItem = kind === 'held' ? heldMap.get(tk.id) : undefined
             const who = staff.find((s) => s.id === tk.assigneeId)?.name ?? t('wk.meta.none')
+            // 끝난(검토·완료) 단계만 보고 말풍선으로 갈 수 있다 — 줄 전체가 [›]를 누른 것과 같고, 제목은 그 카드를 연다
+            const hasReport = kind === 'done' || kind === 'review'
             const when = kind === 'failed' ? tx(failedLineKey(staff.find((s) => s.id === tk.assigneeId)?.fault), t('pending.fail.taskTitle')) : kind === 'done' ? t('wk.meta.doneAt', { time: clockLabel(lastAt(tk, 'done') || tk.updatedAt, now) }) : kind === 'quit' ? t('wk.meta.quitAt', { time: clockLabel(lastAt(tk, 'done') || tk.updatedAt, now) }) : kind === 'working' ? t('wk.meta.working', { time: sinceLabel(lastAt(tk, 'working') || tk.updatedAt, now) }) : kind === 'waitTurn' ? t('wk.meta.waitTurn') : kind === 'held' ? t('planHold.stage') : t(STAGE_KEY[workStateOf(tk)])
             return (
-              <div key={tk.id} className={cn('flex min-h-[52px] min-w-0 flex-wrap items-center gap-2.5 border-t border-(--line) px-3 py-2 first:border-t-0')}>
+              <div key={tk.id} className={cn('relative flex min-h-[52px] min-w-0 flex-wrap items-center gap-2.5 border-t border-(--line) px-3 py-2 first:border-t-0', hasReport && 'hover:bg-(--fill)')}>
                 <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-(--surface) text-xs font-bold">{i + 1}</span>
                 <div className="min-w-0 flex-[1_1_180px]">
-                  <button type="button" onClick={() => openWorkCard(tk.id)} className={cn('focus-ring block rounded-sm text-left text-sm leading-5 font-semibold [overflow-wrap:anywhere] hover:underline phone:text-base phone:leading-6', (kind === 'done' || kind === 'quit') && 'text-muted-foreground')}>
+                  <button type="button" onClick={() => openWorkCard(tk.id)} className={cn('focus-ring relative z-[1] block rounded-sm text-left text-sm leading-5 font-semibold [overflow-wrap:anywhere] hover:underline phone:text-base phone:leading-6', (kind === 'done' || kind === 'quit') && 'text-muted-foreground')}>
                     {tk.title}
                   </button>
                   <span className="text-muted-foreground block text-xs leading-[18px] phone:text-sm phone:leading-[22px]">{t('wk.sub.rowMeta', { name: who, state: when })}</span>
@@ -534,6 +537,11 @@ function SubtasksTab({ list }: { list: Task[] }) {
                     {kind === 'quit' && <CircleMinusIcon aria-hidden className="size-3.5" />}
                     {t(SUB_BADGE[kind].key)}
                   </span>
+                )}
+                {hasReport && (
+                  <Button variant="ghost" size="icon" onClick={() => (closeWorkCard(), void goToTaskReport(tk.id))} aria-label={t('wk.sub.goReport', { title: tk.title })} title={t('wk.sub.goReportHint')} className="text-muted-foreground -mr-1.5 size-9 shrink-0 after:absolute after:inset-0 after:content-['']">
+                    <ChevronRightIcon />
+                  </Button>
                 )}
                 {heldItem && tk.assigneeId && <StartNowButton item={heldItem} variant="ghost" size="sm" />}
                 {kind === 'failed' && tk.assigneeId && (

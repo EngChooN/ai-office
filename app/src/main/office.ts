@@ -88,6 +88,7 @@ import {
   type ArtifactKind,
   type MeetingOutcome,
   type MeetingOutcomeChoice,
+  type TaskReportLink,
 } from '../shared/types'
 import { recordBashWrite, recordWrite, WrittenStore, writtenWaitReason } from '../shared/writtenFiles'
 import { buildStaffActivity } from '../shared/staffActivity'
@@ -219,6 +220,7 @@ import { Tutorial } from './tutorial'
 import { errorLog } from './errorLog'
 import { NET_CHECK_INTERVAL_MS, NetParking } from '../shared/netResume.ts'
 import { shouldWait, WaitingMessages } from './waitingMessages'
+import { doneAtOf, pickTaskReport, REPORT_NEAR_MS } from './taskReportLink'
 
 const SCHEDULE_TICK_MS = 30_000
 /** 결재 기록 보관 기간 (90일) — 앱을 켤 때와 하루에 한 번 지난 줄을 지운다 */
@@ -2284,6 +2286,7 @@ export class Office extends EventEmitter<{
       const reports = this.postReports(staffId, s.name, summary, short, origins, rooms, reportTaskId, isAutoCheckTurn, mid, posted, teamWaiting, turnStart)
       hasFinalReport = [...reports.values()].some((m) => m.reportKind === 'final')
       this.noteAggregateReport(staffId, reports, reportTaskId)
+      this.noteCardReport(staffId, reports, reportTaskId)
       // 예약 업무 실행 기록: 끝남 + 보고가 올라간 방·말풍선 (대화로 가기)
       for (const o of origins) {
         if (!o.scheduleRunId) continue
@@ -2320,6 +2323,18 @@ export class Office extends EventEmitter<{
         if (cur?.plan) this.saveTask({ ...cur, plan: { ...cur.plan, reportChatId: m.id } })
       }
     }
+  }
+
+  /**
+   * 담당이 카드를 끝내며 올린 중간·완료 보고를 그 카드에 적는다 (하위 업무 줄 '보고로 가기'). 카드 방의 말풍선이 먼저.
+   * 팀원이 리더 카드에 올린 보고·아직 진행 중인 카드의 보고는 적지 않는다
+   */
+  private noteCardReport(staffId: string, reports: ReadonlyMap<string, ChatMessage>, taskId: string | undefined) {
+    const cur = taskId ? this.tasks.get(taskId) : undefined
+    if (!cur || cur.assigneeId !== staffId || (cur.status !== 'review' && cur.status !== 'done')) return
+    const m = reports.get(this.planRoom(cur.id)) ?? [...reports.values()][0]
+    if (!m || (m.reportKind !== 'step' && m.reportKind !== 'final')) return
+    this.saveTask({ ...cur, reportChat: { chatId: m.id, room: m.room ?? GLOBAL_ROOM } })
   }
 
   /**
@@ -7056,6 +7071,23 @@ ${m.summary}`, teamId: this.teamOf(chair.id)?.id ?? null, labId: lab?.id ?? null
 
   chatAround(messageId: number) {
     return db.chatAround(messageId)
+  }
+
+  /** 하위 업무 줄 '보고로 가기': 카드에 적힌 보고 → 기획의 최종 보고 → 보고 기록에서 고른 것. 못 찾으면 카드의 방만 */
+  findTaskReport(taskId: string): TaskReportLink | null {
+    const task = this.tasks.get(taskId)
+    if (!task) return null
+    const room = this.planRoom(taskId)
+    const at = (m: ChatMessage | null | undefined): TaskReportLink | undefined => (m ? { room: m.room ?? GLOBAL_ROOM, chatId: m.id } : undefined)
+    const saved = task.reportChat?.chatId ?? task.plan?.reportChatId
+    const found = (saved !== undefined ? at(db.getChat(saved)) : undefined) ?? at(this.pickReport(task, room))
+    return found ?? { room }
+  }
+
+  private pickReport(task: Task, room: string) {
+    const doneAt = doneAtOf(task)
+    const near = task.assigneeId ? db.reportChatsBetween(task.assigneeId, doneAt - REPORT_NEAR_MS, doneAt + REPORT_NEAR_MS) : []
+    return pickTaskReport({ assigneeId: task.assigneeId, doneAt, room, linked: db.taskReportChats(task.id), near })
   }
 
   /** 방 하나의 이전 대화 더 보기 (limit 기본 100, 최대 500) */

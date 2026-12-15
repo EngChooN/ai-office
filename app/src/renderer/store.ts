@@ -125,6 +125,8 @@ interface OfficeState extends OfficeSnapshot {
   /** 이 메시지로 스크롤하고 잠깐 강조한다 (답장 인용·보고 보기·검색 결과) */
   chatFocus: { id: number; nonce: number } | null
   focusChat(id: number): void
+  /** 방 맨 아래로 스크롤한다 (하위 업무 보고를 못 찾았을 때) — 대화 화면이 한 번 내리고 끈다 */
+  chatToBottom: boolean
   /** 결재함을 열며 이 카드의 기획안으로 스크롤한다 (대화방 기획안 카드 '결재함에서 보기') */
   planFocus: string | null
   openPlanInInbox(taskId: string | null): void
@@ -271,6 +273,7 @@ export const useOffice = create<OfficeState>((set) => ({
   setChatDraft: (text) => set((s) => ({ chatDraft: { text, nonce: (s.chatDraft?.nonce ?? 0) + 1 } })),
   chatFocus: null,
   focusChat: (id) => set((s) => ({ chatFocus: { id, nonce: (s.chatFocus?.nonce ?? 0) + 1 } })),
+  chatToBottom: false,
   planFocus: null,
   openPlanInInbox: (planFocus) => set((s) => (planFocus ? { planFocus, view: shownView('inbox', s.settings.isWorkMode) } : { planFocus })),
   approvalFocus: null,

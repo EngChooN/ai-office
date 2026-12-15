@@ -46,7 +46,8 @@ test('분류표: OfficeApi 메서드와 빠짐없이 같은 이름 (더하거나
   // 2.0 새 기능 4가지: R +10(고장 도우미 5·능력 목록 2·서비스 목록·점검·문서 미리보기), P +9(능력 가져오기·서비스 키 저장·문서 저장은 PC에서만)
   // P +1: revokeRemotePhone(연결된 휴대폰 한 대 끊기 — PC에서만)
   // R -1: setAutoApprove(자동 승인 기간 고르기 없앰 — 완전 자율만, 12-11)
-  assert.deepEqual(count, { R: 140, S: 19, P: 50, C: 2, U: 1 })
+  // R +1: findTaskReport(하위 업무 줄 '보고로 가기' — 폰에서도)
+  assert.deepEqual(count, { R: 141, S: 19, P: 50, C: 2, U: 1 })
   // PC 전용은 모두 대신할 길(alternative)을 알려 준다
   for (const [name, s] of Object.entries(V2_METHODS)) if (s.cls === 'P') assert.ok(s.alternative, name)
 })

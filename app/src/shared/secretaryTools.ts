@@ -142,6 +142,7 @@ export const SECRETARY_TOOLS: Record<OfficeMethod, ToolSpec> = {
   searchChat: read,
   reactChat: exclude,
   chatAround: exclude,
+  findTaskReport: exclude,
   chatPage: exclude,
   // 대화 기록 파일 저장은 PC 저장 창을 띄운다 — 대표가 직접
   saveRoomChatLog: exclude,

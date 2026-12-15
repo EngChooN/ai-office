@@ -226,6 +226,7 @@ export function createOfficeHandlers(office: Office, remoteApi: () => RemoteServ
     reactChat: (id: number, kind: string) => office.reactChat(id, kind === 'like' ? 'like' : 'none'),
     searchChat: (query: string, room?: string | null) => office.searchChat(String(query ?? ''), room === null ? null : typeof room === 'string' ? room : undefined),
     chatAround: (id: number) => office.chatAround(id),
+    findTaskReport: (taskId: string) => office.findTaskReport(taskId),
     chatPage: (room: string | null, opts?: { beforeId?: number; limit?: number }) => office.chatPage(room, opts),
     saveRoomChatLog: (room: string | null) => saveLogFile(office.roomChatLog(room)),
     saveStaffLog: (staffId: string) => saveLogFile(office.staffChatLog(staffId)),

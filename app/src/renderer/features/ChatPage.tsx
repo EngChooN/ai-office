@@ -488,6 +488,13 @@ export function MessageList({
     useOffice.setState({ chatFocus: null })
     // eslint-disable-next-line react-hooks/exhaustive-deps -- 새로 가라고 할 때와 그 말풍선이 그려졌을 때
   }, [chatFocus, lines.length])
+  const chatToBottom = useOffice((s) => s.chatToBottom)
+  useEffect(() => {
+    if (!chatToBottom) return
+    scroll.scrollToBottom()
+    useOffice.setState({ chatToBottom: false })
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 내리라고 할 때 한 번
+  }, [chatToBottom])
   useEffect(() => {
     if (flashId === null) return
     const timer = setTimeout(() => setFlashId(null), 1600)

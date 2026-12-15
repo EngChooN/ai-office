@@ -180,6 +180,8 @@ export function openDb() {
   if (!taskCols.includes('rework_at')) db.exec('ALTER TABLE task ADD COLUMN rework_at INTEGER')
   // 업무 요청 목록 — [{ id, kind, text, at, chatId, room, toStaffId, state, note }] (JSON). 옛 행은 없고 읽을 때 처음 요청을 채운다
   if (!taskCols.includes('requests')) db.exec('ALTER TABLE task ADD COLUMN requests TEXT')
+  // 담당이 이 카드를 끝내며 올린 보고 말풍선 — { chatId, room } (JSON). 옛 행은 없고 찾을 때 보고 기록에서 고른다 (taskReportLink)
+  if (!taskCols.includes('report_chat')) db.exec('ALTER TABLE task ADD COLUMN report_chat TEXT')
   // 결재가 올라올 때 하던 업무 카드 id · 모든 직원 오늘 건수용 시각 색인
   const recordCols = (db.prepare('PRAGMA table_info(approval_record)').all() as { name: string }[]).map((c) => c.name)
   if (!recordCols.includes('task_id')) db.exec('ALTER TABLE approval_record ADD COLUMN task_id TEXT')
@@ -798,6 +800,7 @@ interface TaskRow {
   history?: string | null
   rework_at?: number | null
   requests?: string | null
+  report_chat?: string | null
 }
 
 export function loadTasks(): Task[] {
@@ -826,6 +829,7 @@ export function loadTasks(): Task[] {
     ...parseHistory(r.history),
     ...(typeof r.rework_at === 'number' ? { reworkAt: r.rework_at } : {}),
     ...parseRequestsCol(r.requests),
+    ...parseReportChat(r.report_chat),
     work: normalizeWork(parseJson<unknown>(r.work_status ?? null), r.status),
   }))
 }
@@ -840,6 +844,11 @@ function parseHistory(raw: string | null | undefined): Pick<Task, 'history'> {
 function parseRequestsCol(raw: string | null | undefined): Pick<Task, 'requests'> {
   const list = parseRequests(parseJson<unknown>(raw ?? null))
   return list.length ? { requests: list } : {}
+}
+
+function parseReportChat(raw: string | null | undefined): Pick<Task, 'reportChat'> {
+  const v = parseJson<{ chatId?: unknown; room?: unknown }>(raw ?? null)
+  return v && typeof v.chatId === 'number' ? { reportChat: { chatId: v.chatId, room: typeof v.room === 'string' ? v.room : '' } } : {}
 }
 
 function parseFailure(raw: string | null | undefined): Pick<Task, 'failure'> {
@@ -870,12 +879,12 @@ function parseArtifacts(raw: string | null): Pick<Task, 'artifacts'> {
 
 export function upsertTask(t: Task) {
   run(
-    `INSERT INTO task (id, title, detail, status, assignee_id, team_id, result, created_at, updated_at, lab_id, attachments, parent_id, plan, meeting_id, usage, is_practice, is_autonomous, artifacts, from_chat, work_status, room, failure, history, rework_at, requests) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `INSERT INTO task (id, title, detail, status, assignee_id, team_id, result, created_at, updated_at, lab_id, attachments, parent_id, plan, meeting_id, usage, is_practice, is_autonomous, artifacts, from_chat, work_status, room, failure, history, rework_at, requests, report_chat) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
      ON CONFLICT(id) DO UPDATE SET title = excluded.title, detail = excluded.detail, status = excluded.status, assignee_id = excluded.assignee_id,
        team_id = excluded.team_id, result = excluded.result, updated_at = excluded.updated_at, lab_id = excluded.lab_id, attachments = excluded.attachments,
        parent_id = excluded.parent_id, plan = excluded.plan, meeting_id = excluded.meeting_id, usage = excluded.usage, is_practice = excluded.is_practice, is_autonomous = excluded.is_autonomous,
        artifacts = excluded.artifacts, from_chat = excluded.from_chat, work_status = excluded.work_status, room = excluded.room, failure = excluded.failure,
-       history = excluded.history, rework_at = excluded.rework_at, requests = excluded.requests`,
+       history = excluded.history, rework_at = excluded.rework_at, requests = excluded.requests, report_chat = excluded.report_chat`,
     t.id, t.title, t.detail, t.status, t.assigneeId, t.teamId, t.result, t.createdAt, t.updatedAt, t.labId, t.attachments?.length ? JSON.stringify(t.attachments) : null,
     t.parentId ?? null, t.plan ? JSON.stringify(t.plan) : null, t.meetingId ?? null, t.usage ? JSON.stringify(t.usage) : null, t.isPractice ? 1 : null, t.isAutonomous ? 1 : null,
     t.artifacts?.length ? JSON.stringify(t.artifacts) : null,
@@ -886,6 +895,7 @@ export function upsertTask(t: Task) {
     t.history?.length ? JSON.stringify(t.history) : null,
     t.reworkAt ?? null,
     t.requests?.length ? JSON.stringify(t.requests) : null,
+    t.reportChat ? JSON.stringify(t.reportChat) : null,
   )
 }
 
@@ -1060,6 +1070,18 @@ export function countChatReports(taskId: string, kind: ReportKind, sender?: stri
       sender ?? null,
     )?.n ?? 0
   )
+}
+
+const REPORT_FIND_MAX = 50
+
+/** 이 카드에 이어진 보고 말풍선 (최근 것부터) — 보고 말풍선 찾기(taskReportLink) */
+export function taskReportChats(taskId: string): ChatMessage[] {
+  return all<ChatRow>("SELECT * FROM chat WHERE is_report = 1 AND meta LIKE ? AND json_extract(meta, '$.taskId') = ? ORDER BY id DESC LIMIT ?", `%${taskId}%`, taskId, REPORT_FIND_MAX).map(toChatMessage)
+}
+
+/** 그 직원이 from~to 사이에 올린 보고 말풍선 — 카드가 적히지 않은 옛 보고를 시각으로 찾을 때 */
+export function reportChatsBetween(sender: string, from: number, to: number): ChatMessage[] {
+  return all<ChatRow>('SELECT * FROM chat WHERE is_report = 1 AND sender = ? AND ts BETWEEN ? AND ? ORDER BY id DESC LIMIT ?', sender, from, to, REPORT_FIND_MAX).map(toChatMessage)
 }
 
 /** 방의 마지막 메시지 id ('' = 전체 방) */

@@ -164,6 +164,7 @@ export const METHOD_ACCESS: Record<OfficeMethod, MethodAccess> = {
   reactChat: 'write',
   searchChat: 'read',
   chatAround: 'read',
+  findTaskReport: 'read',
   chatPage: 'read',
   // 저장 창은 그 PC 화면에 뜬다 — 저쪽 PC에서 무언가를 여는 것이라 write
   saveRoomChatLog: 'write',

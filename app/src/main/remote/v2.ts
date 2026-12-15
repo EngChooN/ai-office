@@ -260,6 +260,7 @@ export const V2_METHODS: Record<OfficeMethod, MethodSpec> = {
   reactChat: R('n s'),
   searchChat: R('s ~s?'),
   chatAround: R('n'),
+  findTaskReport: R('s'),
   chatPage: R('~s o?'),
   // 대화 기록 파일 저장은 PC 저장 창이 필요하다 — 휴대폰은 이전 대화 더 보기(chatPage)로 읽는다
   saveRoomChatLog: P('open_on_pc', '~s'),

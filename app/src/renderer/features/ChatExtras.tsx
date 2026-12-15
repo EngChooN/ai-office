@@ -29,6 +29,17 @@ export async function goToMessage(id: number, room?: string | null) {
   useOffice.getState().focusChat(id)
 }
 
+/** 하위 업무 줄 '보고로 가기': 그 카드를 끝내며 올린 보고 말풍선으로. 못 찾으면(지워진 옛 대화 등) 카드의 방 맨 아래로 가서 알려 준다 */
+export async function goToTaskReport(taskId: string) {
+  const link = await window.office.findTaskReport(taskId).catch(() => null)
+  if (!link) return showToast(t('wk.sub.reportMissing'))
+  // 같은 방이어도 대화 화면으로 옮겨 가야 한다 (업무 보드·대화방 업무 상세에서 누른다)
+  useOffice.getState().openChatRoom(link.room || null)
+  if (link.chatId !== undefined) return goToMessage(link.chatId)
+  useOffice.setState({ chatToBottom: true })
+  showToast(t('wk.sub.reportMissing'))
+}
+
 // ── 1. 처리 상태 ─────────────────────────────────────────
 
 type ShownState = 'received' | 'queued' | 'working' | 'approval' | 'waiting' | 'done' | 'error' | 'stopped' | 'canceled'

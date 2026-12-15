@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { ChevronLeftIcon, CircleAlertIcon, CircleMinusIcon, FileTextIcon, InfoIcon, MessageSquareIcon, PauseIcon, PlayIcon, SquareIcon } from 'lucide-react'
+import { ChevronLeftIcon, ChevronRightIcon, CircleAlertIcon, CircleMinusIcon, FileTextIcon, InfoIcon, MessageSquareIcon, PauseIcon, PlayIcon, SquareIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { useOffice } from '@/store'
@@ -8,7 +8,7 @@ import { isStaleItem, taskRowState, type RoomRowAction, type RoomTaskState, type
 import { fmtDate, t, type TKey } from '@shared/i18n'
 import { limitReasonText } from '@shared/limitReason'
 import { ErrorDetail } from '../ErrorDetail'
-import { goToMessage } from '../ChatExtras'
+import { goToMessage, goToTaskReport } from '../ChatExtras'
 import { shortTime } from '../results/parts'
 import { showToast } from '@/lib/toast'
 import { OverviewDialog } from '../RoomWorkDialogs'
@@ -116,23 +116,32 @@ function PlanSubRows({ room, work, nameOf, isLocked, press, onLeave }: { room: s
     <section aria-label={t('rh.aside.subTitle')}>
       <DetailHead title={t('rh.aside.subTitle')} right={work.overview.total > 0 ? t('rh.aside.subDone', { total: work.overview.total, done: work.overview.done }) : undefined} />
       <DetailBox>
-        {work.rows.map((r, i) => (
-          <div key={r.id} className={cn('relative flex min-w-0 items-start gap-2.5 px-3.5 py-2.5 max-md:py-3', i > 0 && "before:border-line before:absolute before:top-0 before:right-0 before:left-11 before:border-t before:content-['']")}>
-            <StateMark state={r.state} size={20} className="mt-px max-md:size-[22px]" />
-            <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-              <b className="text-sm leading-5 font-semibold break-keep [overflow-wrap:anywhere] max-md:text-base">{r.isReport ? t('talk.work.report') : r.title}</b>
-              <span className="text-muted-foreground text-xs leading-[18px] max-md:text-sm">
-                {[r.assigneeId ? nameOf(r.assigneeId) : (r.assigneeName ?? t('talk.work.noOne')), t(r.action?.kind === 'releaseHold' ? 'talk.work.held' : r.review ? 'talk.work.reportReview' : STATE_TEXT[r.state])].join(' · ')}
-              </span>
-              {r.review && <ReviewPills reportId={reportId} taskId={r.review.taskId} onLeave={onLeave} />}
-              {r.action && (
-                <span className="pt-1">
-                  <ActionPill action={r.action} isLocked={isLocked(r.action)} onPress={() => void press(r.action!, r.title)} />
+        {work.rows.map((r, i) => {
+          // 끝난 단계는 줄 전체가 [›] — 그 단계의 보고 말풍선으로 (종합 보고 줄은 기획 카드의 최종 보고). 확인 대기 줄은 [보기]가 있어 뺀다
+          const reportOf = (r.state === 'done' || r.state === 'review') && !r.review && !r.action ? (r.isReport ? work.taskId : r.id) : null
+          return (
+            <div key={r.id} className={cn('relative flex min-w-0 items-start gap-2.5 px-3.5 py-2.5 max-md:py-3', i > 0 && "before:border-line before:absolute before:top-0 before:right-0 before:left-11 before:border-t before:content-['']", reportOf && 'hover:bg-fill')}>
+              <StateMark state={r.state} size={20} className="mt-px max-md:size-[22px]" />
+              <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                <b className="text-sm leading-5 font-semibold break-keep [overflow-wrap:anywhere] max-md:text-base">{r.isReport ? t('talk.work.report') : r.title}</b>
+                <span className="text-muted-foreground text-xs leading-[18px] max-md:text-sm">
+                  {[r.assigneeId ? nameOf(r.assigneeId) : (r.assigneeName ?? t('talk.work.noOne')), t(r.action?.kind === 'releaseHold' ? 'talk.work.held' : r.review ? 'talk.work.reportReview' : STATE_TEXT[r.state])].join(' · ')}
                 </span>
+                {r.review && <ReviewPills reportId={reportId} taskId={r.review.taskId} onLeave={onLeave} />}
+                {r.action && (
+                  <span className="pt-1">
+                    <ActionPill action={r.action} isLocked={isLocked(r.action)} onPress={() => void press(r.action!, r.title)} />
+                  </span>
+                )}
+              </span>
+              {reportOf && (
+                <Button type="button" variant="ghost" size="icon" onClick={() => (onLeave?.(), void goToTaskReport(reportOf))} aria-label={t('wk.sub.goReport', { title: r.isReport ? t('talk.work.report') : r.title })} title={t('wk.sub.goReportHint')} className="text-muted-foreground -my-1.5 -mr-2 size-9 shrink-0 self-center after:absolute after:inset-0 after:content-['']">
+                  <ChevronRightIcon />
+                </Button>
               )}
-            </span>
-          </div>
-        ))}
+            </div>
+          )
+        })}
       </DetailBox>
     </section>
   )

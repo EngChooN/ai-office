@@ -646,8 +646,22 @@ export interface Task {
   reworkAt?: number
   /** 업무 요청 목록 (맨 위 업무만): 처음 요청 + 일하는 중 붙은 추가·수정 요청 — shared/taskRequests.ts. 옛 카드는 읽을 때 처음 요청 하나를 채운다 */
   requests?: TaskRequest[]
+  /** 담당이 이 카드를 끝내며 올린 보고 말풍선 (중간·완료 보고) — 하위 업무 줄 '보고로 가기'. 옛 카드엔 없다 (findTaskReport가 보고 기록에서 찾는다) */
+  reportChat?: TaskReportChat
   /** 완료 보고(검토·완료) 때 반영 체크가 안 된 추가·수정 요청 수 — 화면 노란 표시. 저장하지 않고 저장·읽기 때 계산 (normalizeRequests) */
   unresolvedRequests?: number
+}
+
+/** 보고 말풍선 위치 — room '' = 전체 방 */
+export interface TaskReportChat {
+  chatId: number
+  room: string
+}
+
+/** 카드의 보고 말풍선 찾기 결과 — chatId가 없으면 못 찾은 것이고, room은 그 카드의 방(그 방 맨 아래로 간다) */
+export interface TaskReportLink {
+  room: string
+  chatId?: number
 }
 
 /** 요청 종류: 처음 요청 · 추가 요청 · 수정 요청(다시 요청 포함) */
@@ -1831,6 +1845,8 @@ export interface OfficeApi {
   searchChat(query: string, room?: string | null): Promise<ChatSearchHit[]>
   /** 한 메시지 앞뒤 대화 (화면에 불러온 범위 밖의 검색 결과로 갈 때) */
   chatAround(messageId: number): Promise<ChatMessage[]>
+  /** 카드(하위 업무)를 끝내며 올린 보고 말풍선 — 카드가 없으면 null */
+  findTaskReport(taskId: string): Promise<TaskReportLink | null>
   /** 방 하나의 이전 대화 더 보기: 최근부터 limit개(기본 100, 최대 500), beforeId가 있으면 그보다 앞선 것만. room null·'' = 전체 방. total = 방 전체 글 수 */
   chatPage(room: string | null, opts?: { beforeId?: number; limit?: number }): Promise<ChatPage>
   /** 방 대화 기록을 글 파일(.md)로 저장 — PC 저장 창을 띄운다. 저장한 경로 (취소면 null). room null·'' = 전체 방 */

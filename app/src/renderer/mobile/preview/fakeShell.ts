@@ -1196,6 +1196,10 @@ const impl: Record<string, (...args: never[]) => unknown> = {
     new Promise((done) => setTimeout(() => done({ name: 'customer-reply', title: '고객 문의 답장', description: request.slice(0, 40), body: `1. ${request}`, steps: [] }), 6000)),
   chatHistory: () => chat,
   chatAround: (id: number) => chat.filter((m) => Math.abs(m.id - id) <= 50),
+  findTaskReport: (taskId: string) => {
+    const m = chat.findLast((x) => x.isReport && x.taskId === taskId)
+    return m ? { room: m.room ?? '', chatId: m.id } : { room: '' }
+  },
   // 말풍선 아래 [바꾸기] (49절): PC(office.moveTaskRequest)처럼 요청을 떼어 다른 업무(맨 위)·새 업무·기록 안 함으로 옮기고 바뀐 말풍선을 돌려준다.
   // 처음 요청(그 말로 생긴 업무)은 옮기지 않는다(null). kind: 같은 업무 안에서 추가/수정만 바꿀 때도 쓴다
   moveTaskRequest: (chatId: number, target: string, kind?: 'add' | 'change') => {
