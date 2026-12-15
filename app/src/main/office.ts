@@ -2232,7 +2232,7 @@ export class Office extends EventEmitter<{
         // 리드의 기획안이 확인 대기·하위 업무 진행 중이면 아직 끝난 게 아니다 (취합 보고가 끝나야 검토로) — 실패여도 기획은 그대로 둔다
         const isPlanOpen = Boolean(t?.plan) && !t?.plan?.isAggregating
         if (t && failure && !isPlanOpen) this.returnToTodo(t.id, failure)
-        else if (t && t.status === 'doing' && !t.plan && this.isCardAwaitingTeam(t.id, staffId)) teamWaiting.add(t.id)
+        else if (t && t.status === 'doing' && (!t.plan || t.plan.isAggregating) && this.isCardAwaitingTeam(t.id, staffId)) teamWaiting.add(t.id)
         else if (t && t.status === 'doing' && pendingCards.has(t.id)) teamWaiting.add(t.id)
         else if (t && t.status === 'doing' && !isPlanOpen) {
           // 대화창에서 보낸 지시의 카드는 보고가 곧 끝 — 검토 칸을 거치지 않고 완료로 (보드에서 맡긴 카드만 검토, 대표 결정 12-05)
@@ -3202,14 +3202,14 @@ export class Office extends EventEmitter<{
 
   /**
    * 위임에 이을 리더의 카드: 지금 하는 지시(줄 선 지시 제외) 가운데 진행 중인 업무 카드 하나와 그 대화 지시 말풍선.
-   * 대화 지시 카드는 도구를 처음 쓸 때 생기므로 delegate가 첫 도구여도 여기서 먼저 만든다. 기획 카드는 하위 업무·취합으로 따로 닫히니 잇지 않는다
+   * 대화 지시 카드는 도구를 처음 쓸 때 생기므로 delegate가 첫 도구여도 여기서 먼저 만든다. 기획 카드는 하위 업무로 따로 닫히니 확인 대기·하위 업무 진행 중에는 잇지 않고, 취합 중(isAggregating)일 때만 잇는다
    */
   private delegateParentOf(staffId: string): { parentCardId?: string; parentChatId?: number } {
     this.cardForChatWork(staffId)
     for (const o of this.currentOrigins(staffId)) {
       const id = o.kind === 'task' ? o.taskId : o.cardId
       const t = id ? this.tasks.get(id) : undefined
-      if (t && t.status === 'doing' && !t.plan) return { parentCardId: t.id, ...(o.chatId ? { parentChatId: o.chatId } : {}) }
+      if (t && t.status === 'doing' && (!t.plan || t.plan.isAggregating)) return { parentCardId: t.id, ...(o.chatId ? { parentChatId: o.chatId } : {}) }
     }
     return {}
   }
