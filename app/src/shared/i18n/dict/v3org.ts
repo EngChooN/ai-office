@@ -11,6 +11,7 @@ export default {
   'v3org.chip.all': { ko: '전체 {n}', en: 'All {n}', ja: 'すべて {n}', zh: '全部 {n}' },
   'v3org.chip.waiting': { ko: '⏳ 확인 기다림 {n}', en: '⏳ Waiting for you {n}', ja: '⏳ 確認待ち {n}', zh: '⏳ 等待确认 {n}' },
   'v3org.chip.noLead': { ko: '리더 없음 {n}', en: 'No leader {n}', ja: 'リーダーなし {n}', zh: '无负责人 {n}' },
+  'v3org.filter.view': { ko: '보기', en: 'Show', ja: '表示', zh: '显示' },
   'v3org.noMatch': { ko: '조건에 맞는 팀·프로젝트가 없어요.', en: 'No teams or projects match.', ja: '条件に合うチーム・プロジェクトがありません。', zh: '没有符合条件的团队或项目。' },
   'v3org.clearFilter': { ko: '필터 지우기', en: 'Clear filters', ja: 'フィルターを解除', zh: '清除筛选' },
   'v3org.more': { ko: '모두 보기 {total}개 · 다음 {n}개 ›', en: 'See all {total} · next {n} ›', ja: 'すべて表示 {total}件 · 次の{n}件 ›', zh: '查看全部 {total} 个 · 下 {n} 个 ›' },

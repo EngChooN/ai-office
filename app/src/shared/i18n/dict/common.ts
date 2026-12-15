@@ -7,6 +7,8 @@ export default {
   'common.save': { ko: '저장', en: 'Save', ja: '保存', zh: '保存' },
   'common.close': { ko: '닫기', en: 'Close', ja: '閉じる', zh: '关闭' },
   'common.delete': { ko: '삭제', en: 'Delete', ja: '削除', zh: '删除' },
+  // 탭 줄 오른쪽 깔때기 메뉴 이름 (components/filter-menu.tsx)
+  'common.filterMenu': { ko: '거르기', en: 'Filter', ja: '絞り込み', zh: '筛选' },
   'common.more': { ko: '자세히', en: 'Details', ja: '詳しく', zh: '详细' },
   // 대표가 [그만두기]로 닫은 기획·함께 닫힌 하위 업무 표시 (shared/taskQuit.ts) — 완료(초록 체크)와 구별되는 회색
   'common.quit': { ko: '그만둠', en: 'Dropped', ja: '中止', zh: '已放弃' },

@@ -4,11 +4,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { AlertCircleIcon, CheckIcon, CircleMinusIcon, CoffeeIcon, HourglassIcon, PlayIcon, PlusIcon, RotateCcwIcon, SearchIcon, SendIcon, UsersIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { FilterSelect } from '@/components/ui/filter-pill'
+import { FilterMenu } from '@/components/filter-menu'
 import { Input } from '@/components/ui/input'
 import { NativeSelect } from '@/components/ui/select'
 import { Page } from '@/components/ui/page'
-import { Segmented } from '@/components/ui/segmented'
 import { readDraft, writeDraft } from '@/lib/drafts'
 import { showToast } from '@/lib/toast'
 import { cn } from '@/lib/utils'
@@ -157,9 +156,6 @@ export function TodayPage() {
   return head
 
   function body() {
-    const counts = countKinds(items)
-    const isMany = items.length > PEND_FOLD
-    const realStaff = staff.filter((s) => s.kind === 'hired' && countsAsStaff(s))
     return (
       <div className="flex flex-col gap-4">
         {isPractice && <PracticeBanner hiddenReal={hiddenReal} />}
@@ -176,32 +172,6 @@ export function TodayPage() {
               )
             }
           />
-        )}
-        {isMany && tab === 'today' && (
-          <div className="flex flex-wrap items-center gap-2">
-            {/* 머리 밑 하나만 고르기 줄 = Segmented, 담당 거르기 = 유리 알약 (25절) */}
-            <Segmented<KindChip>
-              aria-label={t('nav.today')}
-              value={chip}
-              onValueChange={setChip}
-              options={[
-                { value: 'all', label: t('today.chip.all', { n: items.length }) },
-                { value: 'failed', label: t('today.chip.failed', { n: counts.failed }) },
-                { value: 'approve', label: t('today.chip.approve', { n: counts.approval + counts.plan + counts.run }) },
-                { value: 'ask', label: t('today.chip.ask', { n: counts.question + counts.decision + counts.external }) },
-                { value: 'review', label: t('today.chip.review', { n: counts.review }) },
-              ]}
-            />
-            <span className="grow" />
-            <FilterSelect label={owner ? t('today.ownerIs', { name: realStaff.find((s) => s.id === owner)?.name ?? '' }) : t('today.ownerAll')} value={owner} onChange={setOwner}>
-              <option value="">{t('today.ownerAll')}</option>
-              {realStaff.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {t('today.ownerIs', { name: s.name })}
-                </option>
-              ))}
-            </FilterSelect>
-          </div>
         )}
         <SplitLayout list={list()} detail={detail()} aside={<TodayAside />} />
       </div>
@@ -224,6 +194,7 @@ export function TodayPage() {
               { value: 'today', label: t('today.tab.today'), n: items.length + running.length },
               { value: 'done', label: t('pending.tab.done'), n: doneCount },
             ]}
+            right={filters()}
           />
           {tab === 'today' ? (
             <>
@@ -341,6 +312,30 @@ export function TodayPage() {
         )}
       </>
     )
+  }
+
+  /** 거르기 = 탭 줄 오른쪽 깔때기 하나 (애플식 — '종류'·'담당' 두 묶음, 고른 줄에 체크). 머리 밑 종류 묶음·담당 알약 줄이 목록을 한두 줄 밀어냈다.
+   *  오늘 탭은 처리 대기가 많을 때만(전처럼). 완료 탭은 담당 거르기가 이미 걸려 있어 늘 보이고, 종류(처리 대기 종류)는 완료 업무에 없어 담당 묶음만 */
+  function filters() {
+    const isMany = items.length > PEND_FOLD
+    if (tab === 'today' && !isMany) return null
+    const counts = countKinds(items)
+    const realStaff = staff.filter((s) => s.kind === 'hired' && countsAsStaff(s))
+    const kinds: { value: KindChip; text: string }[] = [
+      { value: 'all', text: t('today.chip.all', { n: items.length }) },
+      { value: 'failed', text: t('today.chip.failed', { n: counts.failed }) },
+      { value: 'approve', text: t('today.chip.approve', { n: counts.approval + counts.plan + counts.run }) },
+      { value: 'ask', text: t('today.chip.ask', { n: counts.question + counts.decision + counts.external }) },
+      { value: 'review', text: t('today.chip.review', { n: counts.review }) },
+    ]
+    const ownerGroup = {
+      head: t('today.owner'),
+      items: [{ key: 'o:all', isOn: !owner, text: t('today.ownerAll'), pick: () => setOwner('') }, ...realStaff.map((s) => ({ key: `o:${s.id}`, isOn: owner === s.id, text: s.name, pick: () => setOwner(s.id) }))],
+    }
+    const ownerOn = owner ? t('today.ownerIs', { name: nameOf(owner) }) : ''
+    if (tab === 'done') return <FilterMenu on={[ownerOn].filter(Boolean)} groups={[ownerGroup]} />
+    const on = [chip !== 'all' ? (kinds.find((k) => k.value === chip)?.text ?? '') : '', ownerOn].filter(Boolean)
+    return <FilterMenu on={on} groups={[{ head: t('inboxv2.filterKind'), items: kinds.map((k) => ({ key: `k:${k.value}`, isOn: chip === k.value, text: k.text, pick: () => setChip(k.value) })) }, ownerGroup]} />
   }
 
   function detail() {

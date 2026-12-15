@@ -3,17 +3,16 @@
 // 폰: 목록 한 칸 → 줄을 누르면 상세 새 화면 + 아래 고정 버튼.
 // 상세: 사람별 지금 하는 일·상태, 진행 중인 일(단계·진행 막대·[멈추기]), 처리 대기 · 확인 기다림([승인][반려][열어서 확인] / [결과 열기][검토 완료][다시 요청]),
 // 숨은 ⋯ 메뉴 대신 보이는 버튼. 프로젝트 끝내기 = 지우지 않고 보관(archiveLab) → '끝낸 프로젝트' 탭, [다시 열기](unarchiveLab).
-// 상황: loading(뼈대) · empty(팀 없음) · done(방금 만듦 상자+알림) · error(팀은 만들었지만 일부 저장 실패: 사람별 넣음/못 넣음+[다시 시도]) · many(찾기·필터 칩·더 보기)
+// 상황: loading(뼈대) · empty(팀 없음) · done(방금 만듦 상자+알림) · error(팀은 만들었지만 일부 저장 실패: 사람별 넣음/못 넣음+[다시 시도]) · many(탭 줄 돋보기·보기 깔때기·더 보기)
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useShallow } from 'zustand/react/shallow'
-import { CheckIcon, DownloadIcon, EyeIcon, FileTextIcon, FolderOpenIcon, PauseIcon, PencilIcon, PlusIcon, PresentationIcon, RotateCwIcon, SearchIcon, SendIcon, Trash2Icon } from 'lucide-react'
+import { CheckIcon, DownloadIcon, EyeIcon, FileTextIcon, FolderOpenIcon, PauseIcon, PencilIcon, PlusIcon, PresentationIcon, RotateCwIcon, SendIcon, Trash2Icon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Dialog } from '@/components/ui/dialog'
 import { ConfirmActions, ConfirmDesc, ConfirmDialogContent, ConfirmTitle } from '@/components/ui/confirm-dialog'
-import { Input } from '@/components/ui/input'
 import { Page } from '@/components/ui/page'
 import { Segmented } from '@/components/ui/segmented'
-import { FloatLayer } from '@/components/ui/layer'
+import { FilterMenu, TabSearch } from '@/components/filter-menu'
 import { showToast } from '@/lib/toast'
 import { cn } from '@/lib/utils'
 import { useHeld } from '@/lib/motion'
@@ -68,7 +67,7 @@ import { friendlyToastText } from '@shared/ipcError'
 
 type Tab = 'live' | 'ended'
 type Filter = 'all' | 'waiting' | 'noLead'
-/** 이보다 많으면 목록 위 찾기·상태 분류 줄을 보인다 (시안 org#many) */
+/** 이보다 많으면 탭 줄 오른쪽에 돋보기·보기 깔때기를 보인다 (시안 org#many) */
 const MANY = 8
 /** 구역마다 이만큼씩 보이고 나머지는 '더 보기' */
 const PAGE = 20
@@ -250,27 +249,16 @@ export function OrgPage() {
                       { value: 'live', label: t('v3org.tab.live'), n: live.length },
                       { value: 'ended', label: t('v3org.tab.ended'), n: ended.length },
                     ]}
+                    // 많을 때만 찾기·보기 거르기 — 탭 줄 오른쪽 돋보기·깔때기로 한 줄 (애플식). 보기 거르기는 운영 중에만 (끝난 탭은 찾기만)
+                    right={
+                      hasTools && (
+                        <div className="flex items-center gap-2">
+                          {tab === 'live' && viewFilter()}
+                          <TabSearch query={query} onChange={setQuery} label={t('v3org.search')} />
+                        </div>
+                      )
+                    }
                   />
-                  {hasTools && (
-                    <div className="flex flex-col gap-2 px-4 pt-3 pb-1">
-                      <FloatLayer className="relative">
-                        <SearchIcon aria-hidden className="text-muted-foreground pointer-events-none absolute top-1/2 left-4 z-10 size-4 -translate-y-1/2" />
-                        <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('v3org.search')} aria-label={t('v3org.search')} className="h-10 pl-10" />
-                      </FloatLayer>
-                      {tab === 'live' && (
-                        <Segmented<Filter>
-                          aria-label={t('nav.org')}
-                          value={filter}
-                          onValueChange={setFilter}
-                          options={[
-                            { value: 'all', label: t('v3org.chip.all', { n: live.length }) },
-                            { value: 'waiting', label: t('v3org.chip.waiting', { n: counts.waiting }) },
-                            { value: 'noLead', label: t('v3org.chip.noLead', { n: counts.noLead }) },
-                          ]}
-                        />
-                      )}
-                    </div>
-                  )}
                   {tab === 'live' ? liveList() : endedList()}
                 </Pane>
                 {tab === 'live' && !isEmpty && (
@@ -294,6 +282,21 @@ export function OrgPage() {
       {heldDialog && dialogGroup && <OrgGroupDialog open={isDialogOpen} kind={heldDialog.kind} group={dialogGroup} onClose={() => setDialog(null)} />}
     </Page>
   )
+
+  /** 보기 거르기 = 깔때기 하나 (전체·확인 기다림·리더 없음 중 하나, 결재함 pendingFilters와 같은 꼴) */
+  function viewFilter() {
+    const opts: { value: Filter; text: string; name: string }[] = [
+      { value: 'all', text: t('v3org.chip.all', { n: live.length }), name: '' },
+      { value: 'waiting', text: t('v3org.chip.waiting', { n: counts.waiting }), name: t('v3staff.badge.wait') },
+      { value: 'noLead', text: t('v3org.chip.noLead', { n: counts.noLead }), name: t('v3org.noLead') },
+    ]
+    return (
+      <FilterMenu
+        on={filter === 'all' ? [] : [opts.find((o) => o.value === filter)?.name ?? '']}
+        groups={[{ head: t('v3org.filter.view'), items: opts.map((o) => ({ key: o.value, isOn: filter === o.value, text: o.text, pick: () => setFilter(o.value) })) }]}
+      />
+    )
+  }
 
   function row(g: GroupInfo) {
     const st = groupStatus(g.members, g.pending.length)

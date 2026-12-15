@@ -2,15 +2,12 @@
 // PC: 거르기 줄 → 목록 320 + 상세 (+ 1400 이상 오른쪽 요약 240) / 폰·좁은 창: 목록 한 칸, 줄을 누르면 상세 화면 + 아래 고정 행동
 // 상황: loading(뼈대) · empty(새 업무) · 결과 없음(필터 지우기) · error(불러오기 실패 / 결과 열기 실패 상자+알림) · done(막 모인 결과 상자+알림) · long(더 보기·보고 복사) · many(건수·큰 날짜 묶음·더 보기)
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { CalendarIcon, CheckIcon, ChevronRightIcon, FilterIcon, MicIcon, MoreHorizontalIcon, PlusIcon, RotateCwIcon, SearchIcon } from 'lucide-react'
+import { CalendarIcon, ChevronRightIcon, EllipsisIcon, MicIcon, PlusIcon, RotateCwIcon } from 'lucide-react'
 import { PopMenu, PopMenuItem } from '@/components/pop-menu'
 import { Button } from '@/components/ui/button'
 import { filterPillClass } from '@/components/ui/filter-pill'
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { Input } from '@/components/ui/input'
+import { FilterMenu, TabSearch, TAB_ICON_CLASS } from '@/components/filter-menu'
 import { Page } from '@/components/ui/page'
-import { Segmented } from '@/components/ui/segmented'
-import { FloatLayer } from '@/components/ui/layer'
 import { openDemoDay } from '@/features/DemoStageHost'
 import { Face as StaffFace, PaneTabs } from '@/features/today/parts'
 import { openWorkCard } from '@/features/work/workUi'
@@ -31,7 +28,6 @@ import {
   resultKinds,
   resultsStats,
   type DayKey,
-  type ResultKind,
   type ResultsFilter,
 } from '@shared/resultsView'
 import { fmtDate, fmtNumber, t } from '@shared/i18n'
@@ -39,7 +35,6 @@ import { isQuitTask } from '@shared/taskQuit'
 import { Card, DeviceDot, Face, KindChip, Label, LoadingNote, Pane, ResultBadge, Skeleton, dayText, whenText } from './parts'
 import { ResultDetail, openTaskOnBoard } from './ResultDetail'
 import { loadResults, useResultDevice, useResults, useResultsSync, type ResultDevice } from './useResults'
-import { PhoneSearch } from '@/components/ui/phone-search'
 
 type ResultState = ReturnType<typeof resultBadge>
 
@@ -70,7 +65,6 @@ export function ResultsPage() {
   const [limit, setLimit] = useState(RESULTS_PAGE)
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [isDetailOpen, setIsDetailOpen] = useState(false)
-  const [isMoreOpen, setIsMoreOpen] = useState(false)
 
   const updateFilter = (patch: Partial<ResultsFilter>) => {
     setFilter((f) => ({ ...f, ...patch }))
@@ -140,14 +134,8 @@ export function ResultsPage() {
   }, [tasks])
 
   // 바로 시작하지 않고 열기 확인 창(발표 수·순서) 또는 빈 상태 창을 먼저 띄운다 (시안 dlg-system demoday-open)
-  const handleDemo = () => {
-    setIsMoreOpen(false)
-    openDemoDay()
-  }
-  const openDailyLog = () => {
-    setIsMoreOpen(false)
-    setView('report')
-  }
+  const handleDemo = () => openDemoDay()
+  const openDailyLog = () => setView('report')
 
   const headActions = (
     <>
@@ -172,12 +160,58 @@ export function ResultsPage() {
   const emptyFace = <StaffFace staff={staff.find((s) => s.kind === 'hired' && countsAsStaff(s))} size={48} />
   const hasAside = status === 'ready' && entries.length > 0
 
+  // 탭 줄 하나에 거르기·찾기·⋯ (애플식 한 줄 거르기). 예전 찾기·기간·종류·프로젝트 줄(폰은 두 줄)을 깔때기·돋보기로 접었다
+  const tabs = (
+    <PaneTabs<'byTask' | 'dailyLog'>
+      label={t('v2results.tabs')}
+      memoryKey="results"
+      value="byTask"
+      // 하루 기록은 따로 화면(report)이라 탭을 누르면 그 화면으로 간다 — 위쪽 묶음 탭 줄 대신 (navGroups OWN_TAB_VIEWS)
+      onChange={(v) => v === 'dailyLog' && openDailyLog()}
+      options={[
+        { value: 'byTask', label: t('v2results.tab.byTask'), n: fmtNumber(shown.length) },
+        { value: 'dailyLog', label: t('v2results.tab.dailyLog') },
+      ]}
+      right={
+        <div className="flex items-center gap-2">
+          <ResultsFilterMenu filter={filter} labs={labs} onChange={updateFilter} />
+          <TabSearch query={filter.query} onChange={(q) => updateFilter({ query: q })} label={t('v2results.search')} />
+        </div>
+      }
+    />
+  )
+  /** 결과가 없을 때 탭 줄만 담는 판 */
+  const tabPane = <Pane className="pb-[13px] phone:pb-2.5">{tabs}</Pane>
+
   return (
     <Page title={t('navGroup.results')} description={t('v2results.desc')} actions={headActions}>
       <div className="flex flex-col gap-4">
-        <Filters filter={filter} labs={labs} onChange={updateFilter} onMore={() => setIsMoreOpen(true)} className={listHide || undefined} />
-        {status === 'ready' && entries.length > 0 && isFiltered(filter) && (
-          <MatchLine className={listHide || undefined} total={entries.length} n={shown.length} filter={filter} labName={labs.find((l) => l.id === filter.labId)?.name} onClear={() => clearFilter()} />
+        {/* 'n건 중 m건' 줄 — 거르는 중에만 글자가 보이지만 자리(46px)는 늘 둔다: 하루 기록의 날짜 줄과 같은 높이라 탭으로 오갈 때 목록 판이 같은 자리에서 시작한다 (113절) */}
+        {status === 'ready' && (
+          <div className={cn('flex min-h-[46px] items-center gap-2', listHide)}>
+            {entries.length > 0 && isFiltered(filter) && (
+              <div className="min-w-0 flex-1">
+                <MatchLine total={entries.length} n={shown.length} filter={filter} labName={labs.find((l) => l.id === filter.labId)?.name} onClear={() => clearFilter()} />
+              </div>
+            )}
+            {/* 폰 ⋯: 폰은 머리 버튼(데모데이·하루 기록)이 없어 여기서 — PC는 머리 버튼 그대로.
+                탭 줄에 두면 '하루 기록' 탭 글자가 잘려서(390 폭, 46px 모자람) 늘 비어 있는 이 줄 오른쪽에 */}
+            <PopMenu opens="down" className="phone:block ml-auto hidden shrink-0" icon={<EllipsisIcon />} label={t('v2results.moreMenuAria')} buttonClassName={cn(filterPillClass(), TAB_ICON_CLASS)}>
+              {(close) => (
+                <>
+                  {/* 데모데이는 게임 화면(회의실 발표)이라 업무 모드에서 숨긴다 (fill-spec B8-①) */}
+                  {!isWorkMode && (
+                    <PopMenuItem icon={<MicIcon />} onClick={() => (close(), handleDemo())}>
+                      {t('v2results.demoOpen')}
+                    </PopMenuItem>
+                  )}
+                  <PopMenuItem icon={<CalendarIcon />} onClick={() => (close(), openDailyLog())}>
+                    {t('v2results.dailyLog')}
+                  </PopMenuItem>
+                </>
+              )}
+            </PopMenu>
+          </div>
         )}
         {status === 'loading' && <LoadingState />}
         {status === 'error' && <LoadFailState />}
@@ -194,20 +228,26 @@ export function ResultsPage() {
               {isEmpty ? (
                 // 시안 results empty: 기간 등 거르기가 걸려 있으면 '필터 때문에 안 보일 수도' 판도 같이
                 <>
+                  {tabPane}
                   <EmptyCard face={emptyFace} onNew={() => openNewTask()} />
                   {(filter.period !== 'all' || isFiltered(filter)) && <FilterHintCard onClear={() => clearFilter({ period: 'all' })} />}
                 </>
               ) : shown.length === 0 ? (
-                isFiltered(filter) ? (
-                  <NoMatchCard onClear={() => clearFilter()} />
-                ) : (
-                  <>
-                    <EmptyCard face={emptyFace} onNew={() => openNewTask()} />
-                    <FilterHintCard onClear={() => clearFilter({ period: 'all' })} />
-                  </>
-                )
+                // 결과가 없어도 탭 줄(거르기·찾기)은 남긴다 — 찾는 말을 고치거나 거르기를 바꿀 수 있게
+                <>
+                  {tabPane}
+                  {isFiltered(filter) ? (
+                    <NoMatchCard onClear={() => clearFilter()} />
+                  ) : (
+                    <>
+                      <EmptyCard face={emptyFace} onNew={() => openNewTask()} />
+                      <FilterHintCard onClear={() => clearFilter({ period: 'all' })} />
+                    </>
+                  )}
+                </>
               ) : (
                 <ResultList
+                  tabs={tabs}
                   groups={groups}
                   count={shown.length}
                   filter={filter}
@@ -218,7 +258,6 @@ export function ResultsPage() {
                   now={now}
                   onSelect={select}
                   onMore={() => setLimit((n) => n + RESULTS_PAGE)}
-                  onDailyLog={openDailyLog}
                 />
               )}
             </div>
@@ -237,118 +276,26 @@ export function ResultsPage() {
         )}
       </div>
 
-      {/* 폰 머리 ⋯ (시안 many 폰: 아래 시트 '더 할 일') */}
-      <Dialog open={isMoreOpen} onOpenChange={setIsMoreOpen}>
-        <DialogContent className="max-w-sm">
-          <DialogHeader>
-            <DialogTitle>{t('v2results.moreMenu')}</DialogTitle>
-            <DialogDescription className="sr-only">{t('v2results.moreMenuAria')}</DialogDescription>
-          </DialogHeader>
-          <div role="menu" className="flex flex-col">
-            {!isWorkMode && (
-              <button type="button" role="menuitem" onClick={() => void handleDemo()} className="hover:bg-fill focus-ring flex min-h-12 items-center gap-2.5 rounded-full px-2 text-left text-base">
-                <MicIcon className="size-5" />
-                {t('v2results.demoOpen')}
-              </button>
-            )}
-            <button type="button" role="menuitem" onClick={openDailyLog} className="hover:bg-fill focus-ring flex min-h-12 items-center gap-2.5 rounded-full px-2 text-left text-base">
-              <CalendarIcon className="size-5" />
-              {t('v2results.dailyLog')}
-            </button>
-          </div>
-          <Button variant="secondary" size="lg" className="w-full" onClick={() => setIsMoreOpen(false)}>
-            {t('common.close')}
-          </Button>
-        </DialogContent>
-      </Dialog>
     </Page>
   )
 }
 
-/** 거르기 줄: 찾기 · 기간 묶음 · 종류 · 프로젝트 (시안 .results-filter) */
-function Filters({ filter, labs, onChange, onMore, className }: { filter: ResultsFilter; labs: { id: string; name: string }[]; onChange: (patch: Partial<ResultsFilter>) => void; onMore: () => void; className?: string }) {
+/** 깔때기 거르기: 기간 · 종류 · 프로젝트 세 묶음 (프로젝트는 있을 때만). 찾기는 옆 돋보기 */
+function ResultsFilterMenu({ filter, labs, onChange }: { filter: ResultsFilter; labs: { id: string; name: string }[]; onChange: (patch: Partial<ResultsFilter>) => void }) {
   const lab = labs.find((l) => l.id === filter.labId)
+  // 켜짐 = 기본(이번 달·전체·전체)이 아닌 것 — 결과 수 줄(isFiltered)과 같은 기준
+  const on = [filter.period !== DEFAULT_RESULTS_FILTER.period ? t(`gallery.period.${filter.period}`) : '', filter.kind ? t(`v2results.kind.${filter.kind}`) : '', lab?.name ?? ''].filter(Boolean)
   return (
-    <div className={cn('flex min-w-0 flex-wrap items-center gap-2', className)}>
-      {/* 폰: 칸 대신 돋보기 유리 버튼, 누르면 펼침 (108절) */}
-      <PhoneSearch query={filter.query} label={t('v2results.search')}>
-        <FloatLayer className="relative min-w-0 flex-[1_1_220px] max-w-[360px] phone:max-w-none phone:flex-1">
-          <SearchIcon aria-hidden className="text-muted-foreground pointer-events-none absolute top-1/2 z-10 left-4 size-4 -translate-y-1/2" />
-          <Input type="search" value={filter.query} onChange={(e) => onChange({ query: e.target.value })} placeholder={t('v2results.search')} aria-label={t('v2results.search')} className="pl-10" />
-        </FloatLayer>
-      </PhoneSearch>
-      {/* 폰 머리 ⋯ (시안 phoneActions): 위 막대는 공통 틀이라 찾기 칸 옆에 둔다 */}
-      <Button size="icon" variant="ghost" className="glass glass-btn phone:inline-flex hidden size-12 shrink-0 rounded-full" onClick={onMore} aria-label={t('v2results.moreMenuAria')} aria-haspopup="menu">
-        <MoreHorizontalIcon className="size-5" />
-      </Button>
-      {/* 폰: 칩은 찾기 줄 아래에서 줄을 바꿔 감싼다 — 오른쪽에서 잘리지 않게 (시안 results-filter flex-wrap). PC는 찾기 칸 옆으로 이어 감싼다 */}
-      <div className="phone:flex phone:w-full phone:flex-wrap phone:gap-2 contents">
-      {/* 기간: 머리 밑 하나만 고르기 줄은 유리 묶음 (25절) */}
-      <Segmented
-        aria-label={t('payroll.range.label')}
-        value={filter.period}
-        onValueChange={(p) => onChange({ period: p })}
-        options={PERIODS.map((p) => ({ value: p, label: t(`gallery.period.${p}`) }))}
-      />
-      <PopMenu
-        opens="down"
-        label={t('v2results.kindFilter', {
-          name: filter.kind ? t(`v2results.kind.${filter.kind}`) : t('v2results.all'),
-        })}
-        buttonClassName={filterPillClass(filter.kind !== null)}
-        icon={
-          <>
-            <FilterIcon />
-            {t('v2results.kindFilter', {
-              name: filter.kind ? t(`v2results.kind.${filter.kind}`) : t('v2results.all'),
-            })}
-          </>
-        }
-      >
-        {(close) =>
-          [null, ...RESULT_KINDS].map((k: ResultKind | null) => (
-            <PopMenuItem
-              key={k ?? 'all'}
-              icon={<CheckIcon className={cn(filter.kind !== k && 'invisible')} />}
-              onClick={() => {
-                onChange({ kind: k })
-                close()
-              }}
-            >
-              {k ? t(`v2results.kind.${k}`) : t('v2results.all')}
-            </PopMenuItem>
-          ))
-        }
-      </PopMenu>
-      {labs.length > 0 && (
-        <PopMenu
-          opens="down"
-          label={t('v2results.projFilter', {
-            name: lab?.name ?? t('v2results.all'),
-          })}
-          buttonClassName={filterPillClass(lab !== undefined)}
-          icon={t('v2results.projFilter', {
-            name: lab?.name ?? t('v2results.all'),
-          })}
-        >
-          {(close) =>
-            [null, ...labs].map((l) => (
-              <PopMenuItem
-                key={l?.id ?? 'all'}
-                icon={<CheckIcon className={cn((filter.labId ?? null) !== (l?.id ?? null) && 'invisible')} />}
-                onClick={() => {
-                  onChange({ labId: l?.id ?? null })
-                  close()
-                }}
-              >
-                {l ? l.name : t('v2results.all')}
-              </PopMenuItem>
-            ))
-          }
-        </PopMenu>
-      )}
-      </div>
-    </div>
+    <FilterMenu
+      on={on}
+      groups={[
+        { head: t('payroll.range.label'), items: PERIODS.map((p) => ({ key: `p:${p}`, isOn: filter.period === p, text: t(`gallery.period.${p}`), pick: () => onChange({ period: p }) })) },
+        { head: t('inboxv2.filterKind'), items: [null, ...RESULT_KINDS].map((k) => ({ key: `k:${k ?? 'all'}`, isOn: filter.kind === k, text: k ? t(`v2results.kind.${k}`) : t('v2results.all'), pick: () => onChange({ kind: k }) })) },
+        ...(labs.length > 0
+          ? [{ head: t('wk.fact.project'), items: [null, ...labs].map((l) => ({ key: `l:${l?.id ?? 'all'}`, isOn: (filter.labId ?? null) === (l?.id ?? null), text: l ? l.name : t('v2results.all'), pick: () => onChange({ labId: l?.id ?? null }) })) }]
+          : []),
+      ]}
+    />
   )
 }
 
@@ -394,6 +341,7 @@ function dayLabel(key: DayKey, now: number): string {
 
 /** 목록 판: 탭 '업무별 결과 n · 하루 기록' → 머리 '완료·보관 n' → 날짜 묶음 → 줄 → 'n건 더 보기' (시안 results.js list()) */
 function ResultList({
+  tabs,
   groups,
   count,
   filter,
@@ -404,8 +352,8 @@ function ResultList({
   now,
   onSelect,
   onMore,
-  onDailyLog,
 }: {
+  tabs: ReactNode
   groups: ReturnType<typeof groupByDay<GalleryEntry>>
   count: number
   filter: ResultsFilter
@@ -416,7 +364,6 @@ function ResultList({
   now: number
   onSelect: (id: string) => void
   onMore: () => void
-  onDailyLog: () => void
 }) {
   const isRange = filter.period === 'all'
   const note = filter.query.trim()
@@ -426,17 +373,7 @@ function ResultList({
       })
   return (
     <Pane>
-      {/* 하루 기록은 따로 화면(report)이라 탭을 누르면 그 화면으로 간다 — 위쪽 묶음 탭 줄 대신 (navGroups OWN_TAB_VIEWS) */}
-      <PaneTabs<'byTask' | 'dailyLog'>
-        label={t('v2results.tabs')}
-        memoryKey="results"
-        value="byTask"
-        onChange={(v) => v === 'dailyLog' && onDailyLog()}
-        options={[
-          { value: 'byTask', label: t('v2results.tab.byTask'), n: fmtNumber(count) },
-          { value: 'dailyLog', label: t('v2results.tab.dailyLog') },
-        ]}
-      />
+      {tabs}
       <div className="flex min-w-0 flex-wrap items-baseline justify-between gap-2 px-4 pt-4 pb-1">
         <h2 className="m-0 text-[15px] leading-[22px] font-bold">
           {t('v2results.listTitle')} <span className="text-primary">{fmtNumber(count)}</span>

@@ -16,7 +16,6 @@ export default {
   'v3report.kind.run': { ko: '▶ 진행 중', en: '▶ In progress', ja: '▶ 進行中', zh: '▶ 进行中' },
   'v3report.sum.error': { ko: '! 문제 생김', en: '! Problems', ja: '! 問題あり', zh: '! 出现问题' },
   'v3report.chip.all': { ko: '전체 {n}', en: 'All {n}', ja: 'すべて {n}', zh: '全部 {n}' },
-  'v3report.staffFilter': { ko: '직원: {name}', en: 'Staff: {name}', ja: 'スタッフ: {name}', zh: '员工：{name}' },
   'v3report.staffAll': { ko: '모두', en: 'All', ja: 'すべて', zh: '全部' },
   'v3report.viewMode': { ko: '보는 방식', en: 'View', ja: '表示方法', zh: '查看方式' },
   'v3report.clearFilter': { ko: '필터 지우기', en: 'Clear filters', ja: 'フィルターを解除', zh: '清除筛选' },

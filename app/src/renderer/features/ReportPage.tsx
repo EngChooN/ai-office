@@ -2,12 +2,10 @@
 // 폰: 목록 한 칸, 줄을 누르면 기록 상세 화면 / 좁은 창: 목록 42% + 상세 / PC: 목록 320 + 상세 (+ 넓으면 보고서 240)
 // 상황: loading(윤곽) · empty(새 업무 + 기록 있는 날 보기) · progress(이어서 붙는 중 띠·▶ 진행 중 줄) · done(복사 알림) · error(실패 상자 + 알림) · long(더 보기·원문 복사) · many(3건씩·시간순 50건씩)
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { CheckIcon, ChevronRightIcon, CopyIcon, FilterIcon, PlusIcon, RotateCwIcon } from 'lucide-react'
+import { CheckIcon, ChevronRightIcon, CopyIcon, PlusIcon, RotateCwIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { filterPillClass } from '@/components/ui/filter-pill'
 import { Page } from '@/components/ui/page'
-import { Segmented } from '@/components/ui/segmented'
-import { PopMenu, PopMenuItem } from '@/components/pop-menu'
+import { FilterMenu } from '@/components/filter-menu'
 import { copyText } from '@/lib/copyText'
 import { showToast } from '@/lib/toast'
 import { cn } from '@/lib/utils'
@@ -190,8 +188,6 @@ export function ReportPage() {
   const dateText = fmtDate(dayStart, { month: 'long', day: 'numeric', weekday: 'short' })
   const dayTitle = isToday ? t('recordDay.today', { date: dateText }) : dayStart === shiftDay(today, -1) ? t('recordDay.yesterday', { date: dateText }) : dateText
   const hasLogs = status === 'ready' && logs.length > 0
-  /** 이날 기록 수 (도구 사용 제외 — 목록에 보이는 것) */
-  const dayCount = useMemo(() => logs.filter((l) => l.type !== 'tool').length, [logs])
   const isFiltered = filter !== 'all' || staffId !== null
 
   const dateBar = (
@@ -235,7 +231,7 @@ export function ReportPage() {
       }
     >
       <div className="flex min-w-0 flex-col gap-4">
-        {/* 결과물 찾기·기간 줄(기간 막대 46px)과 같은 높이 — 탭으로 오갈 때 목록 판이 같은 자리에서 시작하게 (113절) */}
+        {/* 결과물 'n건 중 m건' 줄 자리(46px)와 같은 높이 — 탭으로 오갈 때 목록 판이 같은 자리에서 시작하게 (113절) */}
         <div className={cn('flex min-h-[46px] flex-col justify-center', isPhoneOpen && 'phone:hidden')}>{dateBar}</div>
 
         {status === 'loading' && <LoadingView date={shortDate(dayStart)} />}
@@ -270,31 +266,6 @@ export function ReportPage() {
 
         {status === 'ready' && !isEmpty && (
           <>
-            {/* 칩 줄(종류·직원·직원별/시간순)은 기록이 많은 날만 (시안: done 29건엔 없음, many 221건엔 있음). 종류 거르기는 위 숫자 칸으로도 된다.
-                거르는 중이거나 시간순이면 되돌릴 수 있게 남긴다 */}
-            {(dayCount > MANY || isFiltered || isByTime) && (
-              <FilterRow
-                className={cn(isPhoneOpen && 'phone:hidden')}
-                total={logs.filter((l) => l.type !== 'tool' && (!staffId || l.staffId === staffId)).length}
-                filter={filter}
-                onFilter={(f) => {
-                  setFilter(f)
-                  resetView()
-                }}
-                staffIds={[...new Set([...dayStaffIds, ...(staffId ? [staffId] : [])])]}
-                staffId={staffId}
-                staffName={(id) => staffOf(id)?.name ?? t('common.formerStaff')}
-                onStaff={(id) => {
-                  setStaffId(id)
-                  resetView()
-                }}
-                isByTime={isByTime}
-                onByTime={(v) => {
-                  setIsByTime(v)
-                  setTimeLimit(TIME_PAGE)
-                }}
-              />
-            )}
             <SplitLayout
               list={
                 <div ref={listRef} className="scroll-mt-24">
@@ -308,6 +279,7 @@ export function ReportPage() {
                         { value: 'results', label: t('v2results.tab.byTask') },
                         { value: 'daily', label: t('v2results.tab.dailyLog'), n: fmtNumber(shown.length + runShown.length) },
                       ]}
+                      right={filterMenu()}
                     />
                     <SectionHead
                       title={t(isByTime ? 'v3report.list.byTime' : 'v3report.list.byStaff')}
@@ -407,6 +379,59 @@ export function ReportPage() {
       </div>
     </Page>
   )
+
+  /** 거르기 = 탭 줄 오른쪽 깔때기 하나 (애플식 — 종류·직원·보는 방식 세 묶음, 고른 줄에 체크). 예전 칩 줄(종류 묶음·직원 ▾·직원별/시간순)이 날짜 줄과 탭 줄 사이 한 줄을 더 먹어서 옮겼다.
+   *  기록이 적은 날에도 늘 둔다 — 아이콘 하나라 자리를 먹지 않는다. 종류는 오른쪽 숫자 4칸으로도 고른다 */
+  function filterMenu() {
+    const total = logs.filter((l) => l.type !== 'tool' && (!staffId || l.staffId === staffId)).length
+    const staffName = (id: string) => staffOf(id)?.name ?? t('common.formerStaff')
+    const on = [filter !== 'all' ? t(`recordDay.filter.${filter}`) : '', staffId ? staffName(staffId) : '', isByTime ? t('recordDay.byTime') : ''].filter(Boolean)
+    // 고른 직원이 이날 기록에 없어도 목록에 남겨 되돌릴 수 있게
+    const staffIds = [...new Set([...dayStaffIds, ...(staffId ? [staffId] : [])])]
+    return (
+      <FilterMenu
+        on={on}
+        groups={[
+          {
+            head: t('inboxv2.filterKind'),
+            items: RECORD_FILTERS.map((f) => ({
+              key: `k:${f}`,
+              isOn: filter === f,
+              text: f === 'all' ? t('v3report.chip.all', { n: fmtNumber(total) }) : t(`recordDay.filter.${f}`),
+              pick: () => {
+                setFilter(f)
+                resetView()
+              },
+            })),
+          },
+          {
+            head: t('inboxv2.filterStaff'),
+            items: [null, ...staffIds].map((id) => ({
+              key: `s:${id ?? 'all'}`,
+              isOn: staffId === id,
+              text: id ? staffName(id) : t('v3report.staffAll'),
+              pick: () => {
+                setStaffId(id)
+                resetView()
+              },
+            })),
+          },
+          {
+            head: t('v3report.viewMode'),
+            items: (['staff', 'time'] as const).map((v) => ({
+              key: `v:${v}`,
+              isOn: isByTime === (v === 'time'),
+              text: t(v === 'time' ? 'recordDay.byTime' : 'recordDay.byStaff'),
+              pick: () => {
+                setIsByTime(v === 'time')
+                setTimeLimit(TIME_PAGE)
+              },
+            })),
+          },
+        ]}
+      />
+    )
+  }
 }
 
 /** 오른쪽 칸 숫자 4칸 — 오른쪽 칸(1150↑)·폰은 2×2, 오른쪽 칸이 목록 아래로 내려가는 폭(640~1150)은 한 줄 4칸 */
@@ -433,80 +458,6 @@ function SumCards({ summary, filter, onPick }: { summary: DaySummary; filter: Re
       />
       <StatCard label={t('v3report.sum.error')} value={fmtNumber(summary.error)} isBad={summary.error > 0} isOn={filter === 'error'} onClick={() => onPick('error')} />
     </>
-  )
-}
-
-/** 칩 줄: 전체 n · 끝낸 일 · 지시 · 결재 · 문제 | 직원: 모두 · 직원별/시간순 (시안 #many) */
-function FilterRow({
-  className,
-  total,
-  filter,
-  onFilter,
-  staffIds,
-  staffId,
-  staffName,
-  onStaff,
-  isByTime,
-  onByTime,
-}: {
-  className?: string
-  total: number
-  filter: RecordFilter
-  onFilter: (f: RecordFilter) => void
-  staffIds: string[]
-  staffId: string | null
-  staffName: (id: string) => string
-  onStaff: (id: string | null) => void
-  isByTime: boolean
-  onByTime: (v: boolean) => void
-}) {
-  const staffLabel = t('v3report.staffFilter', { name: staffId ? staffName(staffId) : t('v3report.staffAll') })
-  return (
-    <div className={cn('flex min-w-0 flex-wrap items-center gap-2', className)}>
-      {/* 머리 밑 종류 고르기는 유리 묶음, 직원 ▾는 유리 거르기 알약 (25절, 12-06 유리 규칙) */}
-      <Segmented<RecordFilter>
-        className="flex-wrap rounded-[24px]"
-        value={filter}
-        onValueChange={onFilter}
-        options={RECORD_FILTERS.map((f) => ({ value: f, label: f === 'all' ? t('v3report.chip.all', { n: fmtNumber(total) }) : t(`recordDay.filter.${f}`) }))}
-      />
-      <span className="grow" />
-      <PopMenu
-        opens="down"
-        label={staffLabel}
-        buttonClassName={filterPillClass(staffId !== null)}
-        icon={
-          <>
-            <FilterIcon />
-            {staffLabel}
-          </>
-        }
-      >
-        {(close) =>
-          [null, ...staffIds].map((id) => (
-            <PopMenuItem
-              key={id ?? 'all'}
-              icon={<CheckIcon className={cn(staffId !== id && 'invisible')} />}
-              onClick={() => {
-                onStaff(id)
-                close()
-              }}
-            >
-              {id ? staffName(id) : t('v3report.staffAll')}
-            </PopMenuItem>
-          ))
-        }
-      </PopMenu>
-      <Segmented<'staff' | 'time'>
-        aria-label={t('v3report.viewMode')}
-        value={isByTime ? 'time' : 'staff'}
-        onValueChange={(v) => onByTime(v === 'time')}
-        options={[
-          { value: 'staff', label: t('recordDay.byStaff') },
-          { value: 'time', label: t('recordDay.byTime') },
-        ]}
-      />
-    </div>
   )
 }
 

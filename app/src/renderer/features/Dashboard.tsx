@@ -3,13 +3,11 @@
 // 목록 = '처리 대기 · 대표 확인 필요'(확인 기다림·문제) → '그 밖의 직원 · 급한 순'. 위 '직원 목록 / 팀 구성' 탭은 묶음 탭 줄(NavTabs: dashboard·org)이 그린다.
 // 상황: loading(뼈대) · empty(직원 0명) · 문제(맨 위 띠 + 실패 상자) · 많음(구역 건수·모두 보기·팀 거르기) · 결과 없음(필터 지우기)
 import { useEffect, useMemo, useState } from 'react'
-import { AlertCircleIcon, CoffeeIcon, FilterIcon, HourglassIcon, PlayIcon, SearchIcon, UserPlusIcon } from 'lucide-react'
+import { AlertCircleIcon, CoffeeIcon, HourglassIcon, PlayIcon, UserPlusIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { NativeSelect } from '@/components/ui/select'
 import { Page } from '@/components/ui/page'
 import { Segmented } from '@/components/ui/segmented'
-import { FloatLayer } from '@/components/ui/layer'
+import { FilterMenu, TabSearch } from '@/components/filter-menu'
 import { cn } from '@/lib/utils'
 import { useOffice, useWorkMode } from '@/store'
 import type { LogEntry, Staff } from '@shared/types'
@@ -24,7 +22,6 @@ import { StaffProfile, retryStaff } from './staffList/StaffProfile'
 import { EMPTY_FILTER, MANY_STAFF, PRESENCE_DOT_CLASS, REST_PAGE, TEAM_ALL, TEAM_NONE, badgeKindOf, heldStaffIds, isFilterOn, matchesStaff, splitStaff, statusCounts, type StaffFilter, type StaffStatusFilter } from './staffView'
 import { useNow } from './status'
 import { PresenceList, ROW_ITEM_CLASS } from '@/components/presence-list'
-import { PhoneSearch } from '@/components/ui/phone-search'
 
 const STATUS_LABEL: Record<Exclude<StaffStatusFilter, 'all'>, TKey> = {
   wait: 'v3staff.badge.wait',
@@ -144,13 +141,13 @@ export function Dashboard() {
                   {/* 링크(높이 36·폰 48)가 제목 줄 아래로 삐져 줄 높이를 늘리지 않게 아래 여백을 당긴다 — 링크가 있든 없든 제목~막대 16 (12-07 대표 결정). relative = 당긴 만큼도 눌리게 */}
                   {doneToday > 0 && <MoreLink className="relative -mb-3" onClick={() => setView('report')}>{t('v3staff.list.doneToday', { n: fmtNumber(doneToday) })}</MoreLink>}
                 </div>
-                {/* 요약 줄 = 상태 하나만 고르기라 Segmented (25절). 폰은 꺾지 않고 한 줄 (넘치면 가로로 밀어 본다).
-                    제목 글줄과 막대 사이 16 = 제목 아래 4 + 위 12 (12-07 대표 결정, directions §6 카드 안 16) */}
-                <div className="phone:overflow-x-auto phone:[scrollbar-width:none] px-4 pt-3 pb-3">
+                {/* 요약 줄 = 상태 하나만 고르기라 Segmented (25절). 이 줄이 탭 줄 — 팀 거르기는 오른쪽 깔때기, 찾기는 돋보기로 같은 줄에 (애플식 한 줄 거르기).
+                    줄은 꺾지 않는다: 막대가 min-w-0으로 줄고 넘치면 막대 안에서 옆으로 민다. 제목 글줄과 막대 사이 16 = 제목 아래 4 + 위 12 (12-07 대표 결정) */}
+                <div className="flex items-center justify-between gap-2 px-4 pt-3 pb-3">
                   <Segmented<StaffStatusFilter>
                     aria-label={t('v3staff.filter.status')}
-                    // 칸 = 글자 + 양옆 16 (97절, 12-11 대표 결정 — 꽉 채움 대신), 막대는 가운데(98절). 넘치면 막대 안에서 밀어 본다
-                    className="mx-auto"
+                    // 칸 = 글자 + 양옆 16 (97절, 12-11 대표 결정 — 꽉 채움 대신)
+                    className="min-w-0"
                     itemClassName="gap-1"
                     value={filter.status}
                     onValueChange={(status) => update({ status })}
@@ -168,30 +165,10 @@ export function Dashboard() {
                       })),
                     ]}
                   />
-                </div>
-                {/* 찾기 + 팀 거르기(많을 때). 상태는 위 요약 줄(Segmented)로 거른다 — PC 상태 펼침 목록은 같은 일이라 뺐다 (12-06 유리 규칙) */}
-                <div className="phone:flex-nowrap flex flex-wrap gap-2 px-4 pb-3">
-                  {/* 폰: 칸 대신 돋보기 유리 버튼, 누르면 펼침 (108절) */}
-                  <PhoneSearch query={filter.query} label={t('v3staff.search')}>
-                    <FloatLayer className="relative min-w-0 flex-[1_1_180px]">
-                      <SearchIcon aria-hidden className="text-muted-foreground pointer-events-none absolute top-1/2 left-4 z-10 size-4 -translate-y-1/2" />
-                      <Input value={filter.query} onChange={(e) => update({ query: e.target.value })} placeholder={t('v3staff.search')} aria-label={t('v3staff.search')} className="h-10 pl-10" />
-                    </FloatLayer>
-                  </PhoneSearch>
-                  {(isMany || hiredTeams.length > 1 || filter.team !== TEAM_ALL) && hiredTeams.length > 0 && (
-                    <label className="phone:max-w-[44%] relative inline-flex min-w-0 shrink-0 items-center">
-                      <FilterIcon aria-hidden className="text-muted-foreground pointer-events-none absolute left-4 size-4" />
-                      <NativeSelect value={filter.team} onChange={(e) => update({ team: e.target.value })} aria-label={t('v3staff.filter.team')} className="phone:w-full phone:min-w-0 phone:truncate h-10 pl-10">
-                        <option value={TEAM_ALL}>{t('v3staff.filter.teamAll')}</option>
-                        {hiredTeams.map((tm) => (
-                          <option key={tm.id} value={tm.id}>
-                            {t('v3staff.filter.teamIs', { name: tm.name })}
-                          </option>
-                        ))}
-                        <option value={TEAM_NONE}>{t('v3staff.filter.teamNone')}</option>
-                      </NativeSelect>
-                    </label>
-                  )}
+                  <div className="flex shrink-0 items-center gap-2">
+                    {(isMany || hiredTeams.length > 1 || filter.team !== TEAM_ALL) && hiredTeams.length > 0 && teamFilter()}
+                    <TabSearch query={filter.query} onChange={(query) => update({ query })} label={t('v3staff.search')} />
+                  </div>
                 </div>
                 {filtered.length === 0 ? (
                   <div className="flex flex-col items-start gap-2 border-t border-(--line) p-4">
@@ -240,6 +217,26 @@ export function Dashboard() {
       )}
     </Page>
   )
+
+  /** 팀 거르기 = 깔때기 하나 (직원 많거나 팀이 둘 이상일 때만, 결재함 pendingFilters와 같은 꼴). 상태는 왼쪽 막대로 거른다 */
+  function teamFilter() {
+    const teamName = filter.team === TEAM_NONE ? t('board.noTeam') : hiredTeams.find((tm) => tm.id === filter.team)?.name
+    return (
+      <FilterMenu
+        on={filter.team !== TEAM_ALL && teamName ? [teamName] : []}
+        groups={[
+          {
+            head: t('v3meet.filter.team'),
+            items: [
+              { key: 't:all', isOn: filter.team === TEAM_ALL, text: t('v2results.all'), pick: () => update({ team: TEAM_ALL }) },
+              ...hiredTeams.map((tm) => ({ key: `t:${tm.id}`, isOn: filter.team === tm.id, text: tm.name, pick: () => update({ team: tm.id }) })),
+              { key: 't:none', isOn: filter.team === TEAM_NONE, text: t('board.noTeam'), pick: () => update({ team: TEAM_NONE }) },
+            ],
+          },
+        ]}
+      />
+    )
+  }
 }
 
 /** 구역 머리 (시안 .staff-grp): 처리 대기는 노란 바탕 */

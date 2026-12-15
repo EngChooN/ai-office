@@ -37,12 +37,6 @@ export default {
     ja: '成果物の表示',
     zh: '成果查看方式',
   },
-  'v2results.moreMenu': {
-    ko: '더 할 일',
-    en: 'More actions',
-    ja: 'その他の操作',
-    zh: '更多操作',
-  },
   'v2results.moreMenuAria': {
     ko: '더 할 일: 데모데이 열기·하루 기록',
     en: 'More actions: demo day, daily log',
@@ -75,12 +69,6 @@ export default {
     en: 'Type: {name}',
     ja: '種類: {name}',
     zh: '类型：{name}',
-  },
-  'v2results.projFilter': {
-    ko: '프로젝트: {name}',
-    en: 'Project: {name}',
-    ja: 'プロジェクト: {name}',
-    zh: '项目：{name}',
   },
   'v2results.listTitle': {
     ko: '완료·보관',

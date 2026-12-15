@@ -4,8 +4,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AlertCircleIcon, CheckCheckIcon, CheckIcon, FunnelIcon, HelpCircleIcon, PlayIcon, SearchIcon, SettingsIcon, Undo2Icon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { FilterSelect, filterPillClass } from '@/components/ui/filter-pill'
-import { PopMenu, PopMenuItem } from '@/components/pop-menu'
+import { FilterSelect } from '@/components/ui/filter-pill'
+import { FilterMenu } from '@/components/filter-menu'
 import { Input } from '@/components/ui/input'
 import { Page } from '@/components/ui/page'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -308,27 +308,24 @@ export function InboxPage() {
    *  버튼 둘은 탭 줄에 자리가 없어 둘째 줄로 내려갔다 (12-15 QA) — 늘 아이콘만, 거르는 중이면 파랗게 */
   function pendingFilters() {
     const ownerName = realStaff.find((s) => s.id === owner)?.name
-    const on = [group !== 'all' && t(GROUP_LABEL[group]), ownerName].filter(Boolean)
-    const label = on.length ? `${t('inboxv2.filterMenu')}: ${on.join(' · ')}` : t('inboxv2.filterMenu')
-    const item = (key: string, isOn: boolean, text: string, pick: () => void, close: () => void) => (
-      <PopMenuItem key={key} icon={<CheckIcon aria-hidden className={cn(!isOn && 'invisible')} />} onClick={() => (pick(), close())} className={cn(isOn && 'font-semibold')}>
-        <span className="min-w-0 truncate">{text}</span>
-      </PopMenuItem>
-    )
-    const head = (text: string) => <div className="text-muted-foreground phone:text-sm px-2.5 pt-1.5 pb-0.5 text-xs font-semibold">{text}</div>
+    const on = [group !== 'all' ? t(GROUP_LABEL[group]) : '', ownerName ?? ''].filter(Boolean)
     return (
-      <PopMenu opens="down" icon={<FunnelIcon aria-hidden />} label={label} buttonClassName={cn(filterPillClass(on.length > 0), 'size-10 justify-center px-0 phone:size-12')}>
-        {(close) => (
-          <>
-            {head(t('inboxv2.filterKind'))}
-            {item('k:all', group === 'all', t('inboxv2.chip.all', { n: items.length }), () => setGroup('all'), close)}
-            {groupInbox(items).map((g) => item(`k:${g.group}`, group === g.group, t('inboxv2.chip.group', { name: t(GROUP_LABEL[g.group]), n: g.items.length }), () => setGroup(g.group), close))}
-            {head(t('inboxv2.filterStaff'))}
-            {item('s:all', !owner, t('inboxv2.filter.all'), () => setOwner(''), close)}
-            {realStaff.map((s) => item(`s:${s.id}`, owner === s.id, s.name, () => setOwner(s.id), close))}
-          </>
-        )}
-      </PopMenu>
+      <FilterMenu
+        on={on}
+        groups={[
+          {
+            head: t('inboxv2.filterKind'),
+            items: [
+              { key: 'k:all', isOn: group === 'all', text: t('inboxv2.chip.all', { n: items.length }), pick: () => setGroup('all') },
+              ...groupInbox(items).map((g) => ({ key: `k:${g.group}`, isOn: group === g.group, text: t('inboxv2.chip.group', { name: t(GROUP_LABEL[g.group]), n: g.items.length }), pick: () => setGroup(g.group) })),
+            ],
+          },
+          {
+            head: t('inboxv2.filterStaff'),
+            items: [{ key: 's:all', isOn: !owner, text: t('inboxv2.filter.all'), pick: () => setOwner('') }, ...realStaff.map((s) => ({ key: `s:${s.id}`, isOn: owner === s.id, text: s.name, pick: () => setOwner(s.id) }))],
+          },
+        ]}
+      />
     )
   }
 

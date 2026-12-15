@@ -2,14 +2,11 @@
 // 탭: '예약' · '실행 기록'(모든 예약의 최근 실행). 위 띠: 지금 실행 중(대화 보기·멈추기) / 오늘 실패(다시 시도). 많으면 찾기·켜짐/꺼짐/실패·담당·정렬.
 // 폰은 목록 1칸 → 상세 새 화면 + 아래 고정 [지금 실행][저장]
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { PlusIcon, SearchIcon, UsersIcon } from 'lucide-react'
+import { PlusIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { FilterSelect } from '@/components/ui/filter-pill'
+import { FilterMenu, TabSearch } from '@/components/filter-menu'
 import { Page } from '@/components/ui/page'
-import { Segmented } from '@/components/ui/segmented'
 import { Switch } from '@/components/ui/switch'
-import { FloatLayer } from '@/components/ui/layer'
 import { showToast } from '@/lib/toast'
 import { cn } from '@/lib/utils'
 import { StatusMark, type MarkKind } from '@/components/status-mark'
@@ -27,8 +24,6 @@ import { daysText, filterSchedules, fmtNext, isRunFailed, lastRunMark, lastRunWh
 
 type Tab = 'list' | 'log'
 type Sel = { kind: 'schedule'; id: string } | { kind: 'new' }
-/** 칩처럼 보이는 고르기 (시안 many 줄의 '담당: 전체'·'정렬: 다음 실행 순' 칩: 높이 40·13px 굵게, 폰 48·16).
- *  폰은 시안 칩처럼 글자 폭만큼·꺾쇠 없이 (매뉴얼실 '직원' 칩과 같게). PC는 그대로 */
 /** 이보다 많으면 찾기·거르기·정렬 */
 const MANY = 8
 const STEP = 50
@@ -161,46 +156,6 @@ export function SchedulePage() {
               }
             />
           )}
-          {isMany && tab === 'list' && (
-            <div className="flex flex-wrap items-center gap-2">
-              <FloatLayer className="relative min-w-0 flex-[1_1_200px] @min-[640px]/page:max-w-80">
-                <SearchIcon aria-hidden className="text-muted-foreground pointer-events-none absolute top-1/2 left-4 z-10 size-4 -translate-y-1/2" />
-                <Input value={query} onChange={(e) => (setQuery(e.target.value), setLimit(STEP))} placeholder={t('v3sched.search')} aria-label={t('v3sched.search')} className="h-10 pl-10" />
-              </FloatLayer>
-              {/* 머리 밑 상태 고르기는 유리 묶음 (25절, 12-06 유리 규칙) */}
-              <Segmented<StateFilter>
-                className="flex-wrap rounded-[24px]"
-                value={state}
-                onValueChange={(v) => (setState(v), setLimit(STEP))}
-                options={[
-                  { value: 'all', label: t('v3sched.chip.all', { n: schedules.length }) },
-                  { value: 'on', label: t('v3sched.chip.on', { n: onCount }) },
-                  { value: 'off', label: t('v3sched.chip.off', { n: schedules.length - onCount }) },
-                  ...(failCount ? [{ value: 'fail' as const, label: t('v3sched.chip.fail', { n: failCount }) }] : []),
-                ]}
-              />
-              {/* 담당·정렬 = 머리 밑 펼침 거르기 단추 → 공용 유리 알약 (25절). 정렬은 늘 값이 있어 중립 */}
-              <FilterSelect
-                icon={<UsersIcon aria-hidden />}
-                label={owner ? t('v3sched.ownerIs', { name: staffOf(owner)?.name ?? '—' }) : t('v3sched.ownerAll')}
-                ariaLabel={t('v3sched.owner')}
-                value={owner}
-                onChange={(v) => (setOwner(v), setLimit(STEP))}
-              >
-                <option value="">{t('v3sched.ownerAll')}</option>
-                {[...new Set(schedules.map((s) => s.staffId))].map((id) => (
-                  <option key={id} value={id}>
-                    {t('v3sched.ownerIs', { name: staffOf(id)?.name ?? '—' })}
-                  </option>
-                ))}
-              </FilterSelect>
-              <FilterSelect label={t(`v3sched.sort.${sort}`)} ariaLabel={t('v3sched.sort')} value={sort} isOn={false} onChange={(v) => setSort(v as SortKey)}>
-                <option value="next">{t('v3sched.sort.next')}</option>
-                <option value="time">{t('v3sched.sort.time')}</option>
-                <option value="name">{t('v3sched.sort.name')}</option>
-              </FilterSelect>
-            </div>
-          )}
           <SplitLayout
             list={
               schedules.length === 0 ? (
@@ -227,6 +182,7 @@ export function SchedulePage() {
                       { value: 'list', label: t('v3sched.tab.list'), n: schedules.length },
                       { value: 'log', label: t('v3sched.tab.log'), n: log.runs ? log.runs.length : undefined },
                     ]}
+                    right={isMany && tab === 'list' ? listFilters() : undefined}
                   />
                   {tab === 'list' ? listBody() : logBody()}
                 </Pane>
@@ -262,6 +218,42 @@ export function SchedulePage() {
       )}
     </Page>
   )
+
+  /** 많을 때 찾기·거르기 = 탭 줄 오른쪽 돋보기 + 깔때기 하나 (애플식 — 상태·담당·정렬 세 묶음, 고른 줄에 체크).
+   *  머리 밑 찾기 칸·상태 묶음·담당·정렬 알약이 두세 줄로 접혀 목록을 밀어냈다. 정렬은 늘 값이 있어 기본(다음 실행 순)이 아닐 때만 켜짐으로 센다 */
+  function listFilters() {
+    const states: { value: StateFilter; text: string }[] = [
+      { value: 'all', text: t('v3sched.chip.all', { n: schedules.length }) },
+      { value: 'on', text: t('v3sched.chip.on', { n: onCount }) },
+      { value: 'off', text: t('v3sched.chip.off', { n: schedules.length - onCount }) },
+      ...(failCount ? [{ value: 'fail' as const, text: t('v3sched.chip.fail', { n: failCount }) }] : []),
+    ]
+    const sorts: SortKey[] = ['next', 'time', 'name']
+    const on = [
+      state !== 'all' ? t(state === 'fail' ? 'v3sched.badge.fail' : state === 'on' ? 'v3sched.sw.on' : 'v3sched.sw.off') : '',
+      owner ? t('v3sched.ownerIs', { name: staffOf(owner)?.name ?? '—' }) : '',
+      sort !== 'next' ? t(`v3sched.sort.${sort}`) : '',
+    ].filter(Boolean)
+    return (
+      <div className="flex items-center gap-2">
+        <TabSearch query={query} onChange={(q) => (setQuery(q), setLimit(STEP))} label={t('v3sched.search')} />
+        <FilterMenu
+          on={on}
+          groups={[
+            { head: t('v3sched.state'), items: states.map((x) => ({ key: `st:${x.value}`, isOn: state === x.value, text: x.text, pick: () => (setState(x.value), setLimit(STEP)) })) },
+            {
+              head: t('v3sched.owner'),
+              items: [
+                { key: 'o:all', isOn: !owner, text: t('v3sched.ownerAll'), pick: () => (setOwner(''), setLimit(STEP)) },
+                ...[...new Set(schedules.map((s) => s.staffId))].map((id) => ({ key: `o:${id}`, isOn: owner === id, text: staffOf(id)?.name ?? '—', pick: () => (setOwner(id), setLimit(STEP)) })),
+              ],
+            },
+            { head: t('v3sched.sort'), items: sorts.map((k) => ({ key: `so:${k}`, isOn: sort === k, text: t(`v3sched.sort.${k}`), pick: () => setSort(k) })) },
+          ]}
+        />
+      </div>
+    )
+  }
 
   function listBody() {
     return (
