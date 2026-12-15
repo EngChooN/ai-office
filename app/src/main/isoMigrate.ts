@@ -4,13 +4,13 @@
 
 import type { DatabaseSync } from 'node:sqlite'
 import { drawerCount, EMPTY_SHOP, isGridFurniture, LEVEL_GRANTS, type ShopState } from '../shared/economy.ts'
-import { FURNITURE, type GridItem, type GridPose, type Rot } from '../shared/iso/furniture.ts'
+import { cellsOf, FURNITURE, type GridItem, type GridPose, type Rot } from '../shared/iso/furniture.ts'
 import { boxOf } from '../shared/iso/grid.ts'
 import { isoLevelOf, roomOf } from '../shared/iso/levels.ts'
 import { canPlace } from '../shared/iso/place.ts'
 import { ZONE_LAYOUTS, zoneGrantsById, type ZoneLayout } from '../shared/iso/zoneLayouts.ts'
 import { autoSeats } from '../shared/iso/seats.ts'
-import { ANNEX_ROOMS, roomCellsOf, type AnnexRoom } from '../shared/iso/annex.ts'
+import { ANNEX_ROOMS, passageCellsOf, roomCellsOf, type AnnexRoom } from '../shared/iso/annex.ts'
 
 export const SHOP_BACKUP_KEY = 'shop.backup.v1'
 /** 예전 장면(OfficeScene LEVEL_SPECS)은 10단계 — 소품이 보이던 조건은 이 레벨로 본다 */
@@ -284,6 +284,18 @@ export function relayoutAnnexItems(level: number, shop: Pick<ShopState, 'grid' |
   return out
 }
 
+export const ANNEX_PASSAGE_KEY = 'zonerelayout:annex-passage'
+
+/**
+ * 밖에 붙는 방 길목(복도 + 입구 안팎 1칸, annex.ts passageCellsOf)에 걸친 가구를 서랍으로 — 방이 생기기 전 그 자리에 놓아 둔 가구 (12-15 대표: "길목 가구만 창고로").
+ * 길목이 막히면 방 가구를 놓기 검사(길 막힘)가 막아 방이 빈다. 열린 방(그 레벨에 열리고 그 층이 있는 것)만 본다
+ */
+export function drawerAnnexPassage(level: number, grid: readonly GridItem[], rooms: readonly AnnexRoom[] = ANNEX_ROOMS): GridItem[] {
+  const open = new Set(zonesOpenAt(level))
+  const blocked = new Set(rooms.filter((a) => open.has(a.id)).flatMap((a) => passageCellsOf(a).map((c) => `${a.floor}:${c.gx},${c.gy}`)))
+  return grid.filter((g) => !cellsOf(g).some((c) => blocked.has(`${g.floor}:${c.gx},${c.gy}`)))
+}
+
 export const CAFETERIA_BENCH_KEY = 'zonerelayout:cafeteria-bench'
 const stools = (xs: number[], gy: number, rot: Rot) => xs.map((gx) => ({ itemId: 'lv-bar-stool', gx, gy, rot }))
 const stoolsY = (gx: number, ys: number[], rot: Rot) => ys.map((gy) => ({ itemId: 'lv-bar-stool', gx, gy, rot }))
@@ -335,14 +347,20 @@ export function runLevelGrants(db: DatabaseSync, level: number): ShopState | nul
     // 카페테리아 벤치(12-14): 따로 놓였던 바 의자를 서랍으로 (한 번만). 이미 받은 카페테리아였으면 그 의자는 지급분으로 남긴다
     const isBench = insert.run(CAFETERIA_BENCH_KEY, at).changes === 1
     if (isBench && zonesOpenAt(level).includes('cafeteria') && !newlyZones.includes('cafeteria')) insert.run(zoneGrantKey(CAFETERIA_STOOLS_GRANT), at)
-    if (!newly.length && !newlyZones.length && !isRelayout && !isAnnexRelayout && !isUpperRelayout && !isBench) {
+    // 방 길목에 놓여 있던 가구를 서랍으로 (한 번만) — 방 옮기기보다 먼저 해야 방 가구가 길 막힘에 걸리지 않는다
+    const isPassage = insert.run(ANNEX_PASSAGE_KEY, at).changes === 1
+    if (!newly.length && !newlyZones.length && !isRelayout && !isAnnexRelayout && !isUpperRelayout && !isBench && !isPassage) {
       db.exec('COMMIT')
       return null
     }
     let grid = isRelayout ? relayoutZoneItems(level, shop.grid) : shop.grid
     if (isBench) grid = drawerCafeteriaStools(grid)
-    if (isAnnexRelayout) grid = relayoutAnnexItems(level, { ...shop, grid })
-    if (isUpperRelayout) grid = relayoutAnnexItems(level, { ...shop, grid }, ZONE_LAYOUTS, ANNEX_ROOMS.filter(isUpperRoom))
+    const cleared = isPassage ? drawerAnnexPassage(level, grid) : grid
+    // 이미 방 옮기기를 마친 저장분도 길목이 열렸으면 그때 못 놓은 방 가구를 다시 놓는다
+    const isReplace = cleared.length < grid.length && !isAnnexRelayout && !isUpperRelayout
+    grid = cleared
+    if (isAnnexRelayout || isReplace) grid = relayoutAnnexItems(level, { ...shop, grid })
+    if (isUpperRelayout || isReplace) grid = relayoutAnnexItems(level, { ...shop, grid }, ZONE_LAYOUTS, ANNEX_ROOMS.filter(isUpperRoom))
     const next = applyLevelGrants({ ...shop, grid }, level, newly, newlyZones)
     db.prepare("INSERT INTO setting (key, value) VALUES ('shop', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").run(JSON.stringify(next))
     db.exec('COMMIT')

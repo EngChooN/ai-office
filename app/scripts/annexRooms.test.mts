@@ -190,7 +190,7 @@ test('relayoutAnnexItems(위층): 이미 받은 2~5층 구역 가구를 방 안 
 import { DatabaseSync } from 'node:sqlite'
 import { grantedCounts } from '../src/shared/economy.ts'
 import { spotsOf, specOf } from '../src/shared/iso/furniture.ts'
-import { CAFETERIA_BENCH_KEY, CAFETERIA_STOOLS_1214, drawerCafeteriaStools, grantedZones, levelGrantKey, runLevelGrants, ZONE_RELAYOUT_ANNEX_KEY, ZONE_RELAYOUT_ANNEX_UPPER_KEY, ZONE_RELAYOUT_69_KEY, zoneGrantKey } from '../src/main/isoMigrate.ts'
+import { ANNEX_PASSAGE_KEY, CAFETERIA_BENCH_KEY, CAFETERIA_STOOLS_1214, drawerAnnexPassage, drawerCafeteriaStools, grantedZones, levelGrantKey, runLevelGrants, ZONE_RELAYOUT_ANNEX_KEY, ZONE_RELAYOUT_ANNEX_UPPER_KEY, ZONE_RELAYOUT_69_KEY, zoneGrantKey } from '../src/main/isoMigrate.ts'
 
 test('긴 탁자: 뒤 벤치 4자리는 화면 쪽(↙), 앞 벤치 3자리는 탁자 쪽(↗)을 보고 다리를 탁자 밑에 넣는다. 카페테리아 표에는 바 의자가 없다', () => {
   assert.equal(specOf('lv-long-table').kind, 'seat')
@@ -308,4 +308,35 @@ test('기존 사무실: 구역은 이미 받았고 옮기기 키가 없는 저�
   db.prepare("UPDATE setting SET value = ? WHERE key = 'shop'").run(JSON.stringify({ ...after, grid: moved }))
   runLevelGrants(db, 20)
   assert.deepEqual(roomShop(db).grid, moved)
+})
+
+test('drawerAnnexPassage: 열린 방 길목(복도·입구 안팎)에 걸친 가구만 서랍으로, 아직 안 열린 방 길목·다른 층은 그대로', () => {
+  const at = (uid: string, itemId: string, floor: number, gx: number, gy: number) => ({ uid, itemId, floor, gx, gy, rot: 0 }) as GridItem
+  // 탕비실(Lv.7, 1층 왼쪽 벽 10~12, 없앤 벽 9·13) 입구 안쪽 첫 줄 · 카페(Lv.14, 4층 뒤 벽 8~10) 입구 안쪽 첫 줄
+  const plant = at('p', 'prop-plant', 1, 0, 10)
+  const lamp = at('l', 'prop-lamp', 1, 0, 13)
+  const statue = at('s', 'statue', 4, 10, 0)
+  const away = at('a', 'prop-plant', 1, 5, 5)
+  const otherFloor = at('o', 'prop-plant', 2, 0, 10)
+  assert.deepEqual(drawerAnnexPassage(18, [plant, lamp, statue, away, otherFloor]), [away, otherFloor])
+  // Lv.5면 탕비실·카페가 아직 없다 — 그 자리 가구는 그대로
+  assert.deepEqual(drawerAnnexPassage(5, [plant, lamp, away]), [plant, lamp, away])
+})
+
+test('runLevelGrants: 방 옮기기를 마친 저장분도 길목 가구를 한 번 서랍으로 보내고, 그때 못 놓은 방 가구를 다시 놓는다', () => {
+  const db = new DatabaseSync(':memory:')
+  db.exec('CREATE TABLE setting (key TEXT PRIMARY KEY, value TEXT)')
+  const plant = { uid: 'p', itemId: 'prop-plant', floor: 1, gx: 0, gy: 11, rot: 0 } as GridItem
+  const shop: ShopState = { ...EMPTY_SHOP, schema: 2, owned: { 'prop-plant': 1, 'lv-fridge': 1 }, grid: [plant] }
+  db.prepare("INSERT INTO setting (key, value) VALUES ('shop', ?)").run(JSON.stringify(shop))
+  for (let lv = 1; lv <= 7; lv++) db.prepare('INSERT INTO setting (key, value) VALUES (?, ?)').run(levelGrantKey(lv), '{}')
+  for (const z of ['lounge', 'kitchen', 'lounge:2']) db.prepare('INSERT INTO setting (key, value) VALUES (?, ?)').run(zoneGrantKey(z), '{}')
+  for (const k of [ZONE_RELAYOUT_69_KEY, ZONE_RELAYOUT_ANNEX_KEY, ZONE_RELAYOUT_ANNEX_UPPER_KEY, CAFETERIA_BENCH_KEY]) db.prepare('INSERT INTO setting (key, value) VALUES (?, ?)').run(k, '{}')
+  const next = runLevelGrants(db, 7)!
+  assert.ok(!next.grid.some((g) => g.uid === 'p'))
+  assert.equal(next.owned['prop-plant'], 1)
+  // 서랍에 있던 냉장고가 탕비실 자리로
+  assert.ok(next.grid.some((g) => g.itemId === 'lv-fridge' && g.gx === -8 && g.gy === 8))
+  assert.ok(db.prepare('SELECT 1 FROM setting WHERE key = ?').get(ANNEX_PASSAGE_KEY))
+  assert.equal(runLevelGrants(db, 7), null)
 })
