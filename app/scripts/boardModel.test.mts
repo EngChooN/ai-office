@@ -82,6 +82,12 @@ test('카드 버튼: 상황별 (시안 board.js)', () => {
   const plan = { spec: '', subtasks: [], feedback: '', isAggregating: false, proposedAt: 1 }
   assert.deepEqual(cardActions(task({ status: 'doing', work: w('awaitingUser'), plan: { ...plan, status: 'waiting' } }), o), ['approve', 'reject', 'openPlan'])
   assert.deepEqual(cardActions(task({ status: 'doing', plan: { ...plan, status: 'approved', isPaused: true } }), o), ['resume'])
+  // 멈춤 표시 없이 할 일 칸에 남은 기획도 [이어서 진행] — 리더 대기열에 줄 섰으면 아님
+  const stalled = task({ status: 'todo', assigneeId: 's', plan: { ...plan, status: 'approved', isAggregating: true } })
+  assert.deepEqual(cardActions(stalled, o), ['resume'])
+  assert.equal(badgeOf(stalled, NOW), 'planPaused')
+  assert.notDeepEqual(cardActions(stalled, o, new Set([stalled.id])), ['resume'])
+  assert.deepEqual(cardActions({ ...stalled, assigneeId: null }, o), ['pickAssignee'], '담당 없는 인계 대기는 담당 정하기')
   assert.deepEqual(cardActions(task({ status: 'doing', assigneeId: 's', work: w('awaitingUser') }), { ...o, runChecking: true }), ['check'])
 })
 

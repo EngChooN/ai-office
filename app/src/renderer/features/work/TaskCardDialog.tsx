@@ -28,7 +28,7 @@ import { formatCost, formatTokens, useNow } from '../status'
 import { useTutorialTaskId } from '../Tutorial'
 import { TaskAutonomy } from '../Autonomy'
 import { Avatar } from '../StaffCard'
-import { badgeOf, isFailed, isHeld, isTurnWaiting, lastAt, planProgress, sortSubtasks, subFilterOf, subKind, subtaskStats, type SubFilter, type SubKind } from './boardModel'
+import { badgeOf, canResumePlan, isFailed, isHeld, isTurnWaiting, lastAt, planProgress, sortSubtasks, subFilterOf, subKind, subtaskStats, type SubFilter, type SubKind } from './boardModel'
 import { clockLabel, FaceName, Facts, Impact, LinkButton, More, Quote, Section, sinceLabel, STAGE_KEY, useQueuedIds, WorkBadge, subj } from './parts'
 import { hasTaskChat, markReviewed, openResult, openTaskChat, stopWithConfirm } from './BoardCard'
 import { WorkDialog } from './WorkDialog'
@@ -162,7 +162,9 @@ export function TaskCardDialog({ taskId, initialTab, open, onOpenChange }: { tas
       </Button>
     )
   } else {
-    if (task.status === 'doing' && plan?.isPaused)
+    // 멈춘 기획(멈춤 표시 또는 리더 대기열에 없는 할 일 칸 기획) — 담당이 없으면 아래 [담당 정하기]
+    const isPaused = canResumePlan(task, queued)
+    if (isPaused)
       left = (
         <Button variant="ghost" onClick={() => go(() => window.office.resumePlan(task.id))}>
           <PlayIcon />
@@ -211,7 +213,7 @@ export function TaskCardDialog({ taskId, initialTab, open, onOpenChange }: { tas
       )
     // 한도 보류: [시작] 자리에 [바로 시작] (그 보류 하나만 지금 시작)
     else if (heldItem && task.assigneeId) actions = <StartNowButton item={heldItem} variant="secondary" />
-    else if (state === 'queued' && task.status === 'todo')
+    else if (state === 'queued' && task.status === 'todo' && !isPaused)
       actions = task.assigneeId ? (
         <Button onClick={() => go(() => window.office.assignTask(task.id, task.assigneeId!))}>
           <PlayIcon />

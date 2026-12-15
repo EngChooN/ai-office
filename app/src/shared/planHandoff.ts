@@ -84,6 +84,17 @@ export function isAggregateLive(task: Pick<Task, 'status' | 'assigneeId' | 'plan
   return Boolean(task && plan && task.status === 'doing' && task.assigneeId === staffId && plan.status === 'approved' && plan.isAggregating && !plan.isPaused && !plan.quitAt)
 }
 
+/**
+ * 멈춘 기획인가 — [이어서 진행]을 띄우고 resumePlan이 받는 기준. 승인된·끝나지 않은·그만두지 않은 맨 위 기획 가운데
+ * ① 멈춤 표시(isPaused)가 있거나 ② 할 일 칸에 내려가 리더 대기열(queued)에도 줄 서 있지 않은 것
+ * (예전 버전이 취합 중 재시작 때 할 일로 돌려 버튼 없이 남은 기획). 진행 중·줄 선 기획은 아니다 — 두 번 맡기지 않게
+ */
+export function isPausedPlan(task: Pick<Task, 'id' | 'status' | 'parentId' | 'plan'> | undefined, queued: ReadonlySet<string> = new Set()): boolean {
+  const plan = task?.plan
+  if (!task || !plan || task.parentId || task.status === 'done' || plan.status !== 'approved' || plan.quitAt) return false
+  return Boolean(plan.isPaused) || (task.status === 'todo' && !queued.has(task.id))
+}
+
 /** 턴이 끝나면 대기열에서 다음 차례를 꺼낸다 — 앞에서부터, 할 수 없게 된 취합(isLive가 false)은 버리고 다음으로 */
 export function takeNext<Q extends Queued>(queue: Q[], isLive: (q: Q) => boolean): { next: Q | undefined; rest: Q[] } {
   const i = queue.findIndex((q) => !q.isAggregate || isLive(q))

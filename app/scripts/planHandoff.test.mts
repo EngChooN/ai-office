@@ -2,7 +2,7 @@
 
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { approvedHandoffs, busyWorkOf, enqueue, enqueueAggregate, handedOff, isAggregateLive, moveToFront, planStepOf, reusedChildren, takeNext } from '../src/shared/planHandoff.ts'
+import { approvedHandoffs, busyWorkOf, enqueue, enqueueAggregate, handedOff, isAggregateLive, isPausedPlan, moveToFront, planStepOf, reusedChildren, takeNext } from '../src/shared/planHandoff.ts'
 import type { Task, TaskPlan } from '../src/shared/types.ts'
 
 const kid = (id: string, status: Task['status'], assigneeId: string | null = 'm') => ({ id, status, assigneeId })
@@ -101,4 +101,21 @@ test('isAggregateLive: 그 리더의 진행 중 기획이 아직 취합 차례�
   assert.equal(isAggregateLive({ ...card, plan: { ...plan, isAggregating: false } }, 'L'), false)
   assert.equal(isAggregateLive({ ...card, status: 'review' }, 'L'), false)
   assert.equal(isAggregateLive(undefined, 'L'), false)
+})
+
+test('isPausedPlan: 멈춤 표시, 또는 할 일 칸에 내려가 리더 대기열에 없는 승인된 맨 위 기획 — 진행 중·줄 섬·끝남·그만둠·승인 전·하위 카드는 아님', () => {
+  const plan = { status: 'approved', isAggregating: true } as TaskPlan
+  const card = { id: 'p', status: 'todo' as const, parentId: null, plan }
+  assert.equal(isPausedPlan(card), true, '실제 사례: 할 일 · 취합 표시 · 멈춤 표시 없음')
+  assert.equal(isPausedPlan({ ...card, plan: { ...plan, isAggregating: false } }), true)
+  assert.equal(isPausedPlan(card, new Set(['p'])), false, '리더 대기열에 줄 섬')
+  assert.equal(isPausedPlan({ ...card, status: 'doing' }), false, '진행 중')
+  assert.equal(isPausedPlan({ ...card, status: 'doing', plan: { ...plan, isPaused: true } }), true, '멈춤 표시')
+  assert.equal(isPausedPlan({ ...card, status: 'review' }), false)
+  assert.equal(isPausedPlan({ ...card, status: 'done', plan: { ...plan, isPaused: true } }), false)
+  assert.equal(isPausedPlan({ ...card, plan: { ...plan, quitAt: 1 } }), false, '그만둠')
+  assert.equal(isPausedPlan({ ...card, plan: { ...plan, status: 'waiting' } }), false, '승인 전')
+  assert.equal(isPausedPlan({ ...card, parentId: 'x' }), false, '하위 카드')
+  assert.equal(isPausedPlan({ ...card, plan: undefined }), false)
+  assert.equal(isPausedPlan(undefined), false)
 })

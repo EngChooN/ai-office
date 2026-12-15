@@ -1,4 +1,5 @@
 import { cardRoom, GLOBAL_ROOM } from './chatRooms.ts'
+import { isPausedPlan } from './planHandoff.ts'
 import { isQuitTask } from './taskQuit.ts'
 import { requestCountsOf } from './taskRequests.ts'
 import { isWaitingTurn } from './todayQueue.ts'
@@ -133,7 +134,8 @@ export function roomWork(room: string | null | undefined, tasks: readonly TaskLi
   if (rows.length > 0) rows.push({ id: `${pick.id}:report`, title: '', assigneeId: pick.assigneeId, state: reportState, isReport: true, ...review })
   const counts = emptyCounts()
   for (const r of rows) counts[r.state] += 1
-  const paused = isPlanPaused(pick) ? { ...pausedReason(rows, byId), action: pick.assigneeId ? resume(pick.id) : pickOf(pick.id) } : undefined
+  // 멈춘 기획: 멈춤 표시 또는 리더 대기열에 없는 할 일 (isPausedPlan)
+  const paused = isPausedPlan(pick, queued) ? { ...pausedReason(rows, byId), action: pick.assigneeId ? resume(pick.id) : pickOf(pick.id) } : undefined
   const canStop = pick.status === 'doing' && plan.status === 'approved' && !plan.isPaused
   return {
     taskId: pick.id,
@@ -150,7 +152,7 @@ export function roomWork(room: string | null | undefined, tasks: readonly TaskLi
 
   /** 기획 하위 줄: 기획이 멈췄으면 칸 맨 위 [이어서 진행]이 맡으니 담당 없는 멈춤 줄의 [담당 정하기]만, 아니면 멈춤 줄 다시 시도·'걸린 다음 차례' 지금 시작 */
   function childAction(c: TaskLike): Pick<RoomTaskRow, 'action'> {
-    if (!pick || isPlanPaused(pick)) return c.failure && !c.assigneeId && c.status !== 'done' ? { action: pickOf(c.id) } : {}
+    if (!pick || isPausedPlan(pick, queued)) return c.failure && !c.assigneeId && c.status !== 'done' ? { action: pickOf(c.id) } : {}
     if (c.failure) return failedAction(c)
     return c.id === stuckNextId(pick) ? stuckAction(c) : {}
   }
@@ -186,11 +188,6 @@ function workOverview(card: TaskLike, rows: RoomTaskRow[]): RoomWorkOverview {
     total: subRows.length,
     quit: subRows.filter((r) => r.state === 'quit').length,
   }
-}
-
-/** 승인된 기획이 멈춘 채 끝나지 않았는가 */
-function isPlanPaused(t: TaskLike) {
-  return t.status !== 'done' && t.plan?.status === 'approved' && !!t.plan.isPaused
 }
 
 const resume = (planId: string): RoomRowAction => ({ kind: 'resumePlan', planId })

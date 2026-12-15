@@ -89,6 +89,12 @@ test('멈춘 기획: 맨 위 안내(첫 멈춤 까닭) + 이어서 진행 — �
   assert.equal(w.canStop, false, '멈춘 기획엔 [멈추기] 대신 안내의 [이어서 진행]·[그만두기]')
 })
 
+test('멈춤 표시 없이 할 일 칸에 남은 기획도 멈춘 기획 — 리더 대기열에 줄 서 있으면 아님 (두 번 맡김 방지)', () => {
+  const tasks = planCards({ p: { status: 'todo' }, plan: { isAggregating: true }, a: { status: 'done' }, b: { status: 'done' }, c: { status: 'done' } })
+  assert.deepEqual(roomWork('dev', tasks, noLab, NOW)!.paused, { action: { kind: 'resumePlan', planId: 'p' } })
+  assert.equal(roomWork('dev', tasks, noLab, NOW, new Set(), new Set(['p']))!.paused, undefined)
+})
+
 // [멈추기]·[그만두기]·[업무 개요] (12-05 대표 결정)
 test('[멈추기]: 승인된 기획이 진행 중이고 안 멈췄을 때만 — 승인 전·확인 대기·완료엔 없음', () => {
   assert.equal(roomWork('dev', planCards(), noLab, NOW)!.canStop, true)

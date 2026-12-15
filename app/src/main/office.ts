@@ -129,7 +129,7 @@ import { findSameNameTeam } from '../shared/teamName'
 import { addUnread, clearUnread, unreadOf, type UnreadReports } from '../shared/unreadReports'
 import { planBoardCleanup, selectDoneToDelete, type BoardCleanupPlan, type DeleteTasksCond } from '../shared/boardCleanup'
 import { APP_ASK_PREFIX, OneShotAllow, isPersistable, restoredInstruction, splitRestorable, toPending, toRestoredApproval, withPending, withoutPending, type PendingApproval } from './pendingApprovals.ts'
-import { approvedHandoffs, enqueue, enqueueAggregate, handedOff, isAggregateLive, moveToFront, planStepOf, reusedChildren, takeNext } from '../shared/planHandoff'
+import { approvedHandoffs, enqueue, enqueueAggregate, handedOff, isAggregateLive, isPausedPlan, moveToFront, planStepOf, reusedChildren, takeNext } from '../shared/planHandoff'
 import { aggregatesToRedoOnStart, chatReviewsToSettle, closedPlan, finishedStatusOf, isRunningPlan, orphanTasksOnStart, plansToAdvanceOnStart, shouldReopenForAnswer, tasksToReturnToTodo } from '../shared/taskResume'
 import { isQuitTask } from '../shared/taskQuit'
 import { taskEndedAt } from '../shared/roomWork'
@@ -5120,11 +5120,18 @@ export class Office extends EventEmitter<{
     this.resumePlan(task.id)
   }
 
+  /**
+   * 멈춘 기획 다시 잇기 — 멈춤 표시가 있거나, 할 일 칸에 내려가 리더 대기열에 없는 기획(isPausedPlan). 할 일 칸 기획은 진행 중으로 돌린다.
+   * 줄 섰거나 리더가 하는 중이면 그대로 둔다 (두 번 맡기지 않게)
+   */
   resumePlan(taskId: string) {
     const t = this.tasks.get(taskId)
-    if (!t?.plan?.isPaused) return
+    const staffId = t?.assigneeId
+    if (!t?.plan || !isPausedPlan(t, new Set(staffId ? this.queuedTaskIdsOf(staffId) : []))) return
+    const isStalled = t.status === 'todo' && !t.plan.isPaused
+    if (isStalled && (!staffId || !this.hired.has(staffId) || this.isWorkingOn(staffId, t.id))) return
     // 취합 중에 멈췄으면 하위가 다 끝난 상태라 advancePlan이 취합을 다시 맡긴다
-    this.saveTask({ ...t, plan: { ...t.plan, isPaused: false, isAggregating: false }, updatedAt: Date.now() })
+    this.saveTask({ ...t, ...(t.status === 'todo' ? { status: 'doing' as const } : {}), plan: { ...t.plan, isPaused: false, isAggregating: false }, updatedAt: Date.now() })
     this.postChat('me', `▶️ "${t.title}" 기획을 다시 진행해요.`.slice(0, CHAT_TEXT_MAX), undefined, undefined, this.planRoom(t.id))
     this.continuePlan(t.id)
   }

@@ -1,5 +1,6 @@
 // 업무 보드 B안(시안 report/a/board.js) — 카드를 '내 차례 / 직원이 하는 일 / 완료' 세 묶음으로 나누고 5단계 막대 위치를 정한다.
 // 화면 없이 계산만 (scripts/boardModel.test.mts)
+import { isPausedPlan } from '../../../shared/planHandoff.ts'
 import { isQuitTask } from '../../../shared/taskQuit.ts'
 import { isWaitingTurn } from '../../../shared/todayQueue.ts'
 import { workStateOf } from '../../../shared/workWait.ts'
@@ -134,7 +135,8 @@ export function badgeOf(tk: Task, now: number, queued?: ReadonlySet<string>, hel
   if (isHeld(tk, held)) return 'held'
   if (tk.plan?.status === 'waiting' && s === 'awaitingUser') return 'planWaiting'
   if (tk.plan?.status === 'revise' && s !== 'done') return 'planRevise'
-  if (tk.plan?.isPaused && s !== 'done') return 'planPaused'
+  // 멈춘 기획: 멈춤 표시 또는 리더 대기열에 없는 할 일 칸 기획 (isPausedPlan)
+  if (isPausedPlan(tk, queued)) return 'planPaused'
   if (tk.plan?.isAggregating && tk.status === 'doing') return 'aggregating'
   if (isFreshReviewed(tk, now)) return 'reviewed'
   // 줄 선 카드: 다시 요청한 카드면 '대기 · 다시 요청함', 아니면 '순서 기다림' (데이터는 working이라도 아직 하지 않는다)
@@ -161,6 +163,11 @@ export function isFreshReviewed(tk: Pick<Task, 'history' | 'status' | 'plan' | '
   return Boolean(last && last.state === 'done' && prev?.state === 'review' && now - last.at < FRESH_MS && now >= last.at)
 }
 
+/** [이어서 진행]을 띄울 기획: 멈춘 기획(isPausedPlan) 중 진행 중 칸, 또는 담당이 있는 할 일 칸 — 담당 없는 할 일(인계 대기)은 [담당 정하기] */
+export function canResumePlan(tk: Pick<Task, 'id' | 'status' | 'parentId' | 'plan' | 'assigneeId'>, queued?: ReadonlySet<string>): boolean {
+  return (tk.status === 'doing' || (tk.status === 'todo' && !!tk.assigneeId)) && isPausedPlan(tk, queued)
+}
+
 /** 카드 버튼 (시안 board.js 상황별). 배열 앞이 주 버튼 쪽 */
 export type CardAction = 'retry' | 'retryRun' | 'relatedChat' | 'start' | 'startNow' | 'pickAssignee' | 'chat' | 'stop' | 'stopPlan' | 'resume' | 'approve' | 'reject' | 'openPlan' | 'check' | 'answer' | 'reviewDone' | 'rework' | 'result'
 export function cardActions(tk: Task, o: { hasChat: boolean; runChecking: boolean; hasRun: boolean; runFailed?: boolean }, queued?: ReadonlySet<string>, held?: HeldIds): CardAction[] {
@@ -168,7 +175,7 @@ export function cardActions(tk: Task, o: { hasChat: boolean; runChecking: boolea
   // 매뉴얼 실행이 한 단계에서 실패: 그 단계부터 다시 (retryRun)
   if (o.runFailed) return ['retryRun', ...(o.hasChat ? (['relatedChat'] as const) : [])]
   if (isFailed(tk)) return [...(tk.assigneeId ? (['retry'] as const) : (['pickAssignee'] as const)), ...(o.hasChat ? (['relatedChat'] as const) : [])]
-  if (tk.plan?.isPaused && tk.status === 'doing') return ['resume']
+  if (canResumePlan(tk, queued)) return ['resume']
   // 한도로 보류: [시작] 자리에 [바로 시작] (그 보류 하나만 한도를 무시하고 시작 — 담당이 없으면 담당 고르기)
   if (isHeld(tk, held)) return [tk.assigneeId ? 'startNow' : 'pickAssignee']
   // 담당 대기열에서 차례를 기다리는 카드 — 아래 'queued' 분기와 같은 뜻 (빼기만)
