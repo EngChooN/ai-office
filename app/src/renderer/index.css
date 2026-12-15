@@ -449,8 +449,7 @@
 }
 /* 117절(12-11 대표 지시 6번 "유리처럼 비치게"): 맥·윈도우 11은 창 자체가 운영체제 유리(petPanelGlass)라 판은 반투명으로만 —
    바탕화면이 흐리게 비친다. 모서리·그림자는 운영체제가 그려 판엔 둥글림·테두리가 없다. 투명도 줄이기면 불투명 판(유리 규칙 95절과 같은 값) */
-.pet-panel-glass { background: color-mix(in oklab, var(--surface) 40%, transparent); }
-:root[data-mode='dark'] .pet-panel-glass { background: color-mix(in oklab, var(--surface) 60%, transparent); }
+.pet-panel-glass { background: color-mix(in oklab, var(--surface) 58%, transparent); }
 .pet-panel-glass:where(:root[data-solid] *) { background: var(--surface); }
 /* 떠 있는 머리줄 뒤 흐림 (12-12 대표 '대화가 머리·탭바 뒤로 보여도 됨'): 이름·상태 글자는 유리 알약 위가 아니라서
    색만 덮으면 뒤 글자가 그대로 겹친다(12-13 검수) → 페이지 머리(.head-blur)처럼 흐림 10px + 옅은 판 색, 아래 12px(묻기 탭 첫 글 위 여백)는 서서히 사라진다.
@@ -458,7 +457,7 @@
 .pet-fade-t {
   position: absolute; top: 0; left: 0; right: 0; z-index: 9; pointer-events: none;
   height: calc(var(--head-h, 0px) + 12px);
-  background: var(--head-blur-bg);
+  background: color-mix(in srgb, var(--surface) 62%, transparent);
   -webkit-backdrop-filter: blur(10px);
   backdrop-filter: blur(10px);
   -webkit-mask-image: linear-gradient(#000 calc(100% - 12px), transparent);

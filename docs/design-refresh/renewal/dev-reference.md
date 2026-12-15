@@ -1827,3 +1827,4 @@ nearestRecordDay(dateMs: number, direction?: 'before' | 'after'): Promise<number
 - 12-13 덮개(`--pet-lg-ov/op`)는 굴절이 꺼졌을 때(`:root:not([data-refract='on'])` — 움직임 줄이기·흐림 미지원)만 남겼다. 굴절이 켜지면 칩·탭바·입력칸은 본창 대화방과 같은 유리 규칙(⑧·95절)을 탄다.
 - 창 판 `.pet-panel-glass` 밝음 40%·어둠 60%. 머리 흐림 `.pet-fade-t`는 남기고 색만 본창 `.head-blur`의 `--head-blur-bg`로.
 - 확인: 미리보기 크롬에 가짜 `officePet`을 넣고 바탕에 글자를 깔아 밝음·어둠·움직임 줄이기를 찍었다(굴절 켜짐/꺼짐 정상). 실제 맥·윈도우 비서 창(운영체제 유리 위)에서는 못 봤다.
+- **12-15 대표 피드백 "컴포넌트만 투명, 백그라운드는 기존처럼"**: 창 판 `.pet-panel-glass`는 예전 58%(밝음·어둠 같음)로, 머리 흐림 `.pet-fade-t` 색도 예전 `--surface` 62%로 되돌렸다(흐림 10px 유지). 굴절(`startLiquidGlass`·`lgx-bare`)과 굴절 꺼질 때 덮개 규칙은 그대로 — 부품만 유리.
