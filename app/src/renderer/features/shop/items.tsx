@@ -28,7 +28,6 @@ import {
   type ShopState,
   type Zone,
 } from '@shared/economy'
-import { drawChairEmpty, drawDesk, type ChairStyle, type DeskStyle } from '@/map/sprites'
 import { useDecor } from '@/map/iso/decor'
 import { drawSurfaceThumb, drawThumb } from '@/map/iso/isoArt'
 import { isOfficeArtReady, subscribeOfficeArt } from '@/map/iso/officeSprite'
@@ -79,19 +78,20 @@ export const SWATCH: Record<string, string> = {
 function itemCanvas(item: ShopItem): HTMLCanvasElement | null {
   // 벽지·바닥재는 방 모서리 그림 (1배로 그려 카드 높이에 맞춘다)
   if (isSurface(item)) return drawSurfaceThumb(item.id, 1)
-  if (isGridCategory(item.category)) return drawThumb(item.id)
-  if (item.category === 'desk') return drawDesk('on1', 1, 1, item.id as DeskStyle)
-  if (item.category === 'chair') return drawChairEmpty(item.id as ChairStyle)
+  // 가구·책상·의자는 사무실에 놓인 그림 그대로 (책상은 모니터 뒷면 쪽 — 사무실 자리 책상과 같은 그림)
+  if (isGridCategory(item.category) || item.category === 'desk' || item.category === 'chair') return drawThumb(item.id)
   return null
 }
 
 /** 물건 그림 (시안 .shop-pic: 4:3 회색 칸). isMissing = 도감 빈 칸 → 회색 실루엣 */
 export function Preview({ item, isMissing = false, className }: { item: ShopItem; isMissing?: boolean; className?: string }) {
-  // 사무실 그림(가구·바닥재·벽지)은 새 그림을 다 읽은 뒤에만 그린다 — 읽기 전 예전 코드 그림이 잠깐 보였다 바뀌지 않게
+  // 사무실 그림(가구·책상·의자·바닥재·벽지)은 새 그림을 다 읽은 뒤에만 그린다 — 읽기 전 예전 코드 그림이 잠깐 보였다 바뀌지 않게
   const isOfficeArt = useSyncExternalStore(subscribeOfficeArt, isOfficeArtReady)
-  const isWaiting = !isOfficeArt && (isSurface(item) || isGridCategory(item.category))
+  const isWaiting = !isOfficeArt && (isSurface(item) || isGridCategory(item.category) || item.category === 'desk' || item.category === 'chair')
   const src = useMemo(() => (isWaiting ? null : (itemCanvas(item)?.toDataURL() ?? null)), [item, isWaiting])
   const isRoomThumb = isSurface(item)
+  // 책상·의자 그림은 칸 가구보다 커서(높이 90~120px) 키우면 칸 밖으로 잘린다 — 칸 안에 맞추기만
+  const isSeatArt = item.category === 'desk' || item.category === 'chair'
   const swatch = !isRoomThumb && !isMissing ? SWATCH[item.id] : undefined
   return (
     <div className={cn('flex aspect-[4/3] items-center justify-center overflow-hidden rounded-(--r-in) bg-(--surface-2)', className)} style={swatch ? { background: swatch } : undefined}>
@@ -99,7 +99,7 @@ export function Preview({ item, isMissing = false, className }: { item: ShopItem
         <img
           src={src}
           alt={isMissing ? t('v3shop.dex.missingAlt', { name: item.name }) : t('v3shop.item.picAlt', { name: item.name })}
-          className={cn('max-h-[80%] max-w-[85%] object-contain [image-rendering:pixelated]', !isRoomThumb && 'scale-150', isMissing && 'opacity-[.18] brightness-0 dark:invert')}
+          className={cn('max-h-[80%] max-w-[85%] object-contain [image-rendering:pixelated]', !isRoomThumb && !isSeatArt && 'scale-150', isMissing && 'opacity-[.18] brightness-0 dark:invert')}
         />
       )}
     </div>
