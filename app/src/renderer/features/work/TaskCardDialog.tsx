@@ -533,9 +533,10 @@ function SubtasksTab({ list }: { list: Task[] }) {
             const hasReport = kind === 'done' || kind === 'review'
             const when = kind === 'failed' ? tx(failedLineKey(staff.find((s) => s.id === tk.assigneeId)?.fault), t('pending.fail.taskTitle')) : kind === 'done' ? t('wk.meta.doneAt', { time: clockLabel(lastAt(tk, 'done') || tk.updatedAt, now) }) : kind === 'quit' ? t('wk.meta.quitAt', { time: clockLabel(lastAt(tk, 'done') || tk.updatedAt, now) }) : kind === 'working' ? t('wk.meta.working', { time: sinceLabel(lastAt(tk, 'working') || tk.updatedAt, now) }) : kind === 'waitTurn' ? t('wk.meta.waitTurn') : kind === 'held' ? t('planHold.stage') : t(STAGE_KEY[workStateOf(tk)])
             return (
-              <div key={tk.id} className={cn('relative flex min-h-[52px] min-w-0 flex-wrap items-center gap-2.5 border-t border-(--line) px-3 py-2 first:border-t-0', hasReport && 'hover:bg-(--fill)')}>
+              // 한 줄 고정 — 좁은 폭(390)에서 배지·[›]가 아래 줄 왼쪽으로 내려가던 것 대신 제목이 줄어 감긴다 (12-15 QA)
+              <div key={tk.id} className={cn('relative flex min-h-[52px] min-w-0 items-center gap-2.5 border-t border-(--line) px-3 py-2 first:border-t-0', hasReport && 'hover:bg-(--fill)')}>
                 <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-(--surface) text-xs font-bold">{i + 1}</span>
-                <div className="min-w-0 flex-[1_1_180px]">
+                <div className="min-w-0 flex-1">
                   <button type="button" onClick={() => openWorkCard(tk.id)} className={cn('focus-ring relative z-[1] block rounded-sm text-left text-sm leading-5 font-semibold [overflow-wrap:anywhere] hover:underline phone:text-base phone:leading-6', (kind === 'done' || kind === 'quit') && 'text-muted-foreground')}>
                     {tk.title}
                   </button>
