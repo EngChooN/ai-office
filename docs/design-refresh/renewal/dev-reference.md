@@ -1842,3 +1842,4 @@ nearestRecordDay(dateMs: number, direction?: 'before' | 'after'): Promise<number
 - **까만 화면**: 방을 열면 아래 탭이 숨는데(display:none) `PhoneShell`이 숨은 탭 위 끝을 0으로 재 `--phone-foot`이 화면 높이 전체(412×915에서 925px)가 돼 본문 높이가 0이었다(오류 없음, 9846cf8c부터). 탭 높이가 0이면 0px로.
 - **목록 머리**: 단체방 목록에도 빠른 대화 목록과 같은 `PaneHead` '방 목록 n' + 설명 한 줄을 폰에서도 보인다(방 만들기 없음 → 오른쪽은 좁은 칸일 때만 찾기 버튼). 문구는 기존 `talk.list.title`·`talk.list.what`(4개 언어).
 - **탭 막대 길이**: `TalkTabs`의 `phone:flex-1`을 빼 두 탭 모두 칸 폭만큼(왼쪽 16), 찾기 버튼은 `ml-auto`로 오른쪽 끝. 위 앱 제목 줄 없는 대화 화면은 그대로.
+- **제목 줄 높이 (오큐에이 검수 후속)**: 768 미만에서 빠른 대화 머리 '＋ 새 빠른 대화'(`MoreLink` `max-md:min-h-12`)가 48 높이라 `PaneHead`의 글자 밑선 맞춤으로 제목이 14 내려가 있었다(단체방 78 vs 빠른 대화 92). 빠른 대화는 두고 단체방 `PaneHead`에 `max-md:@min-[300px]/rl:pt-[26px]`(오른쪽이 빈 넓은 칸만) — 412·600 둘 다 92, 1024·1400 둘 다 126.

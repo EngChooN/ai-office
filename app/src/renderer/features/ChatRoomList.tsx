@@ -119,8 +119,9 @@ export function ChatRoomList({ className, current, onPicked }: { className?: str
         <TalkTabs active={quick.isActive ? 'quick' : isChatView ? 'rooms' : null} onPick={onPicked} />
         <div className="mt-4 ml-auto hidden pl-2 phone:block @max-[300px]/rl:phone:hidden">{searchButton}</div>
       </div>
-      {/* 목록 머리 '방 목록 n' + 설명: 빠른 대화 목록 머리와 같은 자리·모양 — PC·폰 같음 (12-15 대표 영상). 방 만들기는 없어 오른쪽은 찾기 버튼만(좁은 칸) */}
-      <PaneHead className="pt-3" title={t('talk.list.title')} count={rows.length} right={<div className="@min-[300px]/rl:phone:hidden">{searchButton}</div>} />
+      {/* 목록 머리 '방 목록 n' + 설명: 빠른 대화 목록 머리와 같은 자리·모양 — PC·폰 같음 (12-15 대표 영상). 방 만들기는 없어 오른쪽은 찾기 버튼만(좁은 칸).
+          768 미만은 빠른 대화 머리의 '＋ 새 대화'가 48 높이라 글자 밑선 맞춤으로 제목이 14 내려간다 — 오른쪽이 빈 넓은 칸은 위 여백 +14로 같은 높이(12-15 검수) */}
+      <PaneHead className="pt-3 max-md:@min-[300px]/rl:pt-[26px]" title={t('talk.list.title')} count={rows.length} right={<div className="@min-[300px]/rl:phone:hidden">{searchButton}</div>} />
       <p className="text-muted-foreground m-0 px-4 pb-2.5 text-xs leading-[18px] max-md:text-base">{t('talk.list.what')}</p>
       <div className="shrink-0 pt-0.5 pb-2">
         <ShortcutRow
