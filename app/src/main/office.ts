@@ -129,8 +129,8 @@ import { findSameNameTeam } from '../shared/teamName'
 import { addUnread, clearUnread, unreadOf, type UnreadReports } from '../shared/unreadReports'
 import { planBoardCleanup, selectDoneToDelete, type BoardCleanupPlan, type DeleteTasksCond } from '../shared/boardCleanup'
 import { APP_ASK_PREFIX, OneShotAllow, isPersistable, restoredInstruction, splitRestorable, toPending, toRestoredApproval, withPending, withoutPending, type PendingApproval } from './pendingApprovals.ts'
-import { approvedHandoffs, enqueue, handedOff, moveToFront, planStepOf, reusedChildren } from '../shared/planHandoff'
-import { chatReviewsToSettle, closedPlan, finishedStatusOf, isRunningPlan, orphanTasksOnStart, plansToAdvanceOnStart, shouldReopenForAnswer, tasksToReturnToTodo } from '../shared/taskResume'
+import { approvedHandoffs, enqueue, enqueueAggregate, handedOff, isAggregateLive, moveToFront, planStepOf, reusedChildren, takeNext } from '../shared/planHandoff'
+import { aggregatesToRedoOnStart, chatReviewsToSettle, closedPlan, finishedStatusOf, isRunningPlan, orphanTasksOnStart, plansToAdvanceOnStart, shouldReopenForAnswer, tasksToReturnToTodo } from '../shared/taskResume'
 import { isQuitTask } from '../shared/taskQuit'
 import { taskEndedAt } from '../shared/roomWork'
 import { initialRequestOf, makeRequest, normalizeRequests, REOPEN_MS, sortedRequest, topTaskId, unresolvedCountOf } from '../shared/taskRequests'
@@ -382,9 +382,9 @@ export class Office extends EventEmitter<{
   private companyLevelMax = 0
   /** 업무 카드는 한 사람에게 한 번에 하나씩 — 일하는 중이면 끝날 때까지 기다리는 카드 */
   /** keepResult: '다시 요청'으로 줄 선 카드 — 차례가 와도 지난 보고를 새 보고가 올 때까지 남긴다 */
-  private taskQueue = new Map<string, { taskId: string; context: string; keepResult?: boolean }[]>()
+  private taskQueue = new Map<string, { taskId: string; context: string; keepResult?: boolean; isAggregate?: boolean }[]>()
   /** 인터넷이 끊겨 멈춘 직원의 받은 일·대기 카드 — 연결되면 이어 간다 (저장하지 않는다: 앱을 끄면 사라진다) */
-  private netParked = new NetParking<Origin, { taskId: string; context: string; keepResult?: boolean }>()
+  private netParked = new NetParking<Origin, { taskId: string; context: string; keepResult?: boolean; isAggregate?: boolean }>()
   /** 보낸 지시 원문 (받은 일 origin과 같은 참조로 짝) — 오류로 멈추면 [다시 맡기기]가 같은 글을 다시 보낸다. 받은 일에서 빠지면 버린다 */
   private sentTexts = new Map<string, { origin: Origin; text: string; attachments: Attachment[] }[]>()
   /** 오류로 못 끝낸 일 (섬 카드 [다시 맡기기] 전까지): 대화·위임 지시 원문 + 업무 카드 id. 저장하지 않는다 */
@@ -952,6 +952,11 @@ export class Office extends EventEmitter<{
       this.instruct(staffId, e.text, origin, e.attachments)
     }
     this.startTasks(failed.taskIds)
+    // 오류로 기획째 멈춘 자기 기획(취합 중·취합 차례 기다림)은 진행 중 칸에 있어 startTasks가 다시 맡기지 않는다 — 기획을 다시 잇는다
+    for (const id of failed.taskIds) {
+      const t = this.tasks.get(id)
+      if (t?.status === 'doing' && t.assigneeId === staffId && t.plan?.status === 'approved' && t.plan.isPaused) this.resumePlan(t.id)
+    }
   }
 
   /** 오류로 끝난 받은 일 정리: 대화방에 알리고, 부탁을 닫고, 업무 카드를 되돌린다 (보관했다 포기한 일도 여기로) */
@@ -2298,10 +2303,11 @@ export class Office extends EventEmitter<{
     // 아직 답할 지시가 남았으면 다음 업무 카드는 그 답까지 마친 뒤에 맡긴다
     // 대표가 일하는 중에 보낸 대기 메시지가 다음 업무 카드보다 먼저다
     if (pending === 0 && !this.releaseWaiting(staffId)) {
-      const queued = this.taskQueue.get(staffId) ?? []
-      const nextTask = queued.shift()
-      this.taskQueue.set(staffId, queued)
-      if (nextTask) this.assignTask(nextTask.taskId, staffId, nextTask.context, { keepResult: nextTask.keepResult })
+      // 취합만 남은 기획이 업무 카드보다 먼저다 (멈춤·그만둠·담당이 바뀐 취합은 버린다)
+      const { next: nextTask, rest } = takeNext(this.taskQueue.get(staffId) ?? [], (q) => isAggregateLive(this.tasks.get(q.taskId), staffId))
+      this.taskQueue.set(staffId, rest)
+      if (nextTask?.isAggregate) this.sendAggregate(nextTask.taskId)
+      else if (nextTask) this.assignTask(nextTask.taskId, staffId, nextTask.context, { keepResult: nextTask.keepResult })
       else if (!origins.some((o) => o.kind === 'task')) this.resumeStopped(staffId)
     }
     this.checkStall(staffId, summary, isAutoCheckTurn, backgroundTasks, room, this.hasAutonomousOrigin(origins), hasFinalReport)
@@ -2492,6 +2498,11 @@ export class Office extends EventEmitter<{
     const taskIds = this.resumeAfterTalk.get(staffId)
     if (!taskIds) return
     this.resumeAfterTalk.delete(staffId)
+    // 멈출 때 기획째 멈춘 자기 기획(취합 중·취합 차례 기다림)은 진행 중 칸에 그대로 있다 — 기획부터 다시 잇는다 (취합이 다른 카드보다 먼저)
+    for (const id of taskIds) {
+      const t = this.tasks.get(id)
+      if (t?.status === 'doing' && t.assigneeId === staffId && t.plan?.status === 'approved' && t.plan.isPaused) this.resumePlan(t.id)
+    }
     for (const id of taskIds) {
       const t = this.tasks.get(id)
       if (!t || t.status !== 'todo' || t.assigneeId !== staffId) continue
@@ -4937,6 +4948,11 @@ export class Office extends EventEmitter<{
       const t = this.tasks.get(id)!
       this.saveTask({ ...t, ...(t.plan ? { plan: closedPlan(t.plan) } : {}), status: 'done' })
     }
+    // 취합 중에 꺼진 기획은 취합을 다시 맡긴다 (하던 턴은 끊겼다) — 아래 plansToAdvanceOnStart가 이어 간다. 담당이 없으면 위에서 인계 대기가 됐다
+    for (const id of aggregatesToRedoOnStart([...this.tasks.values()])) {
+      const t = this.tasks.get(id)!
+      if (t.plan && t.assigneeId && this.hired.has(t.assigneeId)) this.saveTask({ ...t, status: 'doing', plan: { ...t.plan, isAggregating: false }, updatedAt: Date.now() })
+    }
     const all = [...this.tasks.values()]
     for (const id of tasksToReturnToTodo(all)) this.saveTask({ ...this.tasks.get(id)!, status: 'todo', updatedAt: Date.now() })
     for (const id of plansToAdvanceOnStart(all)) this.continuePlan(id)
@@ -5032,6 +5048,11 @@ export class Office extends EventEmitter<{
     if (t.plan?.status === 'approved') {
       this.pausePlan(t.id)
       for (const c of this.tasks.values()) if (c.parentId === t.id && c.status === 'doing') this.stopTask(c.id)
+      // 리더 차례를 기다리던 취합은 대기열에서만 뺀다 (다시 이으면 advancePlan이 새로 줄 세운다)
+      if (t.assigneeId) {
+        this.taskQueue.set(t.assigneeId, (this.taskQueue.get(t.assigneeId) ?? []).filter((q) => q.taskId !== t.id))
+        this.netParked.dropQueued(t.assigneeId, (q) => q.taskId === t.id)
+      }
       if (t.plan.isAggregating && t.assigneeId && this.isWorkingOn(t.assigneeId, t.id)) {
         this.hardStops.add(t.assigneeId)
         void this.interrupt(t.assigneeId)
@@ -5129,7 +5150,7 @@ export class Office extends EventEmitter<{
   private continuePlan(taskId: string) {
     const t = this.tasks.get(taskId)
     const handoffFor = t?.plan?.handoffFor
-    if (!t?.plan || !handoffFor || t.plan.status !== 'approved' || t.plan.isPaused || t.plan.quitAt || !t.assigneeId) return this.advancePlan(taskId)
+    if (!t?.plan || !handoffFor || t.plan.status !== 'approved' || t.plan.isPaused || t.plan.quitAt || !t.assigneeId) return this.advancePlan(taskId, '', { isResume: true })
     if (this.isWorkingOn(t.assigneeId, t.id)) return
     this.askHandoff(t, undefined, handoffFor, { isResend: true })
   }
@@ -5361,8 +5382,9 @@ export class Office extends EventEmitter<{
   /**
    * 기획안의 다음 하위 업무를 시작하고, 모두 끝나면 리드에게 결과를 모아 보내 취합 보고를 맡긴다.
    * 단계가 끝나면 바로 넘기지 않고 리더에게 검토를 맡긴다 — 리더 턴이 끝나면 handOff가 다음 담당에게 넘긴다 (76절). leadNote: 리더 검토 메모
+   * isResume: 재시작·다시 잇기로 부른 것 — 취합을 다시 맡겨도 '마지막 단계 끝' 알림은 다시 띄우지 않는다
    */
-  private advancePlan(parentId: string, leadNote = '') {
+  private advancePlan(parentId: string, leadNote = '', { isResume = false } = {}) {
     const parent = this.tasks.get(parentId)
     // 그만둔 기획은 하위 카드를 손으로 옮겨도 다음 차례를 맡기지 않는다. 고쳐 다시 올린 기획(결재 대기)은 승인 전까지 다음 단계를 시작하지 않는다
     if (!parent?.plan || parent.plan.status !== 'approved' || parent.plan.isAggregating || parent.plan.isPaused || parent.plan.quitAt || !parent.assigneeId) return
@@ -5388,12 +5410,38 @@ export class Office extends EventEmitter<{
       return
     }
     this.saveTask({ ...parent, plan: { ...parent.plan, isAggregating: true }, updatedAt: Date.now() })
+    const busy = this.sendAggregate(parent.id)
     const last = [...children].reverse().find(isFinished)
-    // 마지막 단계도 중간 보고 알림 — 대표 답은 기다리지 않는다
-    if (last) this.emit('notify', { title: t('notify.stepDone', { step: last.title }), body: t('notify.stepDoneLast', { lead: this.hired.get(parent.assigneeId)?.name ?? '' }), staffId: parent.assigneeId })
+    // 마지막 단계도 중간 보고 알림 — 대표 답은 기다리지 않는다. 리더가 다른 업무 중이면 그 뒤 맨 앞에서 쓴다고 알린다
+    const lead = this.hired.get(parent.assigneeId)?.name ?? ''
+    if (last && !isResume) this.emit('notify', { title: t('notify.stepDone', { step: last.title }), body: busy ? t('notify.stepDoneLastQueued', { lead, title: busy.title }) : t('notify.stepDoneLast', { lead }), staffId: parent.assigneeId })
+  }
+
+  /**
+   * 취합(완료 보고)을 리더에게 맡긴다. 리더가 다른 일의 턴 중이면 지시를 그 턴에 섞지 않고 대기열 맨 앞(먼저 줄 선 취합 뒤)에 세운다 —
+   * 하던 턴은 끊지 않고, 턴이 끝나면 대표 대기 메시지 다음·다른 업무 카드보다 먼저 꺼내 다시 여기로 온다. 줄 세웠으면 리더가 하는 중인 카드
+   */
+  private sendAggregate(parentId: string): Task | undefined {
+    const parent = this.tasks.get(parentId)
+    const leadId = parent?.assigneeId
+    if (!parent?.plan || !leadId) return
+    // 인터넷 연결을 기다리는 중이면 보관한 대기열에 세운다 — 연결되면 이어 가는 일 다음, 먼저 줄 선 취합 뒤에
+    if (this.netParked.updateQueued(leadId, (q) => enqueueAggregate(q, { taskId: parentId, context: '' }))) {
+      this.log(leadId, 'status', tk('log.aggregateQueued', { title: parent.title }))
+      this.scheduleEmit()
+      return
+    }
+    const busyId = (this.origins.get(leadId) ?? []).flatMap((o) => cardIdsOf([o]).filter((id) => id !== parentId))[0]
+    if (busyId && this.manager.isWorking(leadId)) {
+      this.taskQueue.set(leadId, enqueueAggregate(this.taskQueue.get(leadId) ?? [], { taskId: parentId, context: '' }))
+      this.log(leadId, 'status', tk('log.aggregateQueued', { title: parent.title }))
+      this.scheduleEmit()
+      return this.tasks.get(busyId) ?? parent
+    }
+    const children = (parent.plan.childIds ?? []).flatMap((id) => this.tasks.get(id) ?? [])
     const results = children.map((c) => `### ${c.title} — ${this.hired.get(c.assigneeId ?? '')?.name ?? t('staff.msg.noAssignee')}\n${c.result || t('staff.msg.noReport')}`).join('\n\n')
     this.instruct(
-      parent.assigneeId,
+      leadId,
       `${t('staff.msg.subDone', { title: parent.title })}\n\n${results}`,
       { kind: 'task', taskId: parent.id },
     )
@@ -6792,7 +6840,7 @@ ${m.summary}`, teamId: this.teamOf(chair.id)?.id ?? null, labId: lab?.id ?? null
       this.setLinkedTask(chat.id, undefined)
     }
     const card = origin.cardId ? this.tasks.get(origin.cardId) : undefined
-    if (!card || card.status !== 'doing' || (card.plan && !card.plan.isAggregating) || this.isWorkingOn(staffId, card.id)) return
+    if (!card || card.status !== 'doing' || (card.plan && !card.plan.isAggregating) || this.isWorkingOn(staffId, card.id) || this.queuedTaskIdsOf(staffId).includes(card.id)) return
     if (this.waitingMsgs.list(staffId).some((w) => w.origin.cardId === card.id)) return
     const plan = card.plan ? { plan: closedPlan(card.plan) } : {}
     this.saveTask({ ...card, ...plan, status: finishedStatusOf(card), updatedAt: Date.now() })

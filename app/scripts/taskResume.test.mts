@@ -1,7 +1,7 @@
 // 질문에 답한 뒤 카드 갱신, 앱 재시작 때 검토 카드 보존
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { chatReviewsToSettle, closedPlan, finishedStatusOf, isRunningPlan, plansToAdvanceOnStart, shouldReopenForAnswer, tasksToReturnToTodo } from '../src/shared/taskResume.ts'
+import { aggregatesToRedoOnStart, chatReviewsToSettle, closedPlan, finishedStatusOf, isRunningPlan, plansToAdvanceOnStart, shouldReopenForAnswer, tasksToReturnToTodo } from '../src/shared/taskResume.ts'
 import type { Task } from '../src/shared/types.ts'
 import officeMsg from '../src/shared/i18n/dict/officeMsg.ts'
 
@@ -13,10 +13,28 @@ test('재시작: 검토·완료 카드는 그대로, 진행 중이던 카드만 
   assert.deepEqual(tasksToReturnToTodo(tasks), ['w'])
 })
 
-test('재시작: 승인된 기획안이 이어 갈 진행 중 카드는 되돌리지 않고, 그 기획만 이어 간다', () => {
-  const tasks = [card('plan', 'doing', { plan: plan() }), card('agg', 'doing', { plan: plan({ isAggregating: true }) }), card('reviewPlan', 'review', { plan: plan() }), card('donePlan', 'done', { plan: plan() })]
-  assert.deepEqual(tasksToReturnToTodo(tasks), ['agg'])
+test('재시작: 승인된 기획안이 이어 갈 진행 중 카드(취합 중 포함)는 되돌리지 않고, 그 기획만 이어 간다', () => {
+  const tasks = [card('plan', 'doing', { plan: plan() }), card('agg', 'doing', { plan: plan({ isAggregating: true, childIds: ['c'] }) }), card('reviewPlan', 'review', { plan: plan() }), card('donePlan', 'done', { plan: plan() })]
+  assert.deepEqual(tasksToReturnToTodo(tasks), [])
   assert.deepEqual(plansToAdvanceOnStart(tasks), ['plan', 'agg'])
+})
+
+test('재시작: 취합 중에 꺼졌거나 예전 버전이 할 일로 멈춰 둔 기획은 취합을 다시 맡긴다 (인계 대기·그만둠·끝난 기획은 아님)', () => {
+  const run = (over: Partial<NonNullable<Task['plan']>> = {}) => plan({ childIds: ['c'], isAggregating: true, ...over })
+  const h = (...states: string[]) => states.map((state, i) => ({ state, at: i })) as Task['history']
+  const tasks = [
+    card('doingAgg', 'doing', { plan: run() }),
+    card('stuck', 'todo', { plan: run(), history: h('working', 'queued') }),
+    card('handover', 'todo', { plan: run({ awaitsHandover: true }) }),
+    card('quit', 'doing', { plan: run({ quitAt: 1 }) }),
+    card('reported', 'review', { plan: run(), history: h('working', 'review') }),
+    card('movedDone', 'todo', { plan: run(), history: h('working', 'review', 'done', 'queued') }),
+    card('notAgg', 'doing', { plan: run({ isAggregating: false }) }),
+    card('practice', 'doing', { plan: run(), isPractice: true } as Partial<Task>),
+  ]
+  assert.deepEqual(aggregatesToRedoOnStart(tasks), ['doingAgg', 'stuck'])
+  assert.deepEqual(tasksToReturnToTodo(tasks), [], '승인된 기획은 취합 중이어도 할 일로 돌리지 않는다')
+  assert.deepEqual(tasksToReturnToTodo([card('old', 'doing', { plan: plan({ isAggregating: true }) })]), ['old'], '하위 목록 없는 옛 취합 기획은 예전처럼 할 일로')
 })
 
 test('글 질문 답: 첫 턴으로 검토에 넘어간 카드만 진행 중으로 다시 연다', () => {

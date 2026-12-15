@@ -92,6 +92,7 @@ export default {
   'log.cloned': { ko: '{name}의 대화를 복사해 사무실에서 이어서 일해요.', en: "Copied {name}'s conversation and continuing in the office.", ja: '{name}の会話をコピーして、オフィスで続けます。', zh: '已复制 {name} 的对话，在办公室继续工作。' },
   'log.commit': { ko: '변경 저장: {text}', en: 'Changes saved: {text}', ja: '変更を保存: {text}', zh: '保存更改: {text}' },
   'log.pr': { ko: '검토 요청 생성: {text}', en: 'Review request created: {text}', ja: 'レビュー依頼を作成: {text}', zh: '创建审阅请求: {text}' },
+  'log.aggregateQueued': { ko: '완료 보고 대기: {title} (지금 일을 끝내면 다른 업무보다 먼저)', en: 'Report waiting: {title} (before other tasks, once the current one ends)', ja: '完了報告待ち: {title}（今の仕事が終わり次第、ほかの業務より先に）', zh: '等待完成汇报: {title}（当前工作结束后，先于其他任务）' },
   'log.queued': { ko: '대기 중인 업무: {title} (지금 일을 끝내면 시작)', en: 'Queued task: {title} (starts when the current one ends)', ja: '待機中の業務: {title}（今の仕事が終わり次第開始）', zh: '排队中的任务: {title}（当前工作结束后开始）' },
   'log.planVia': { ko: '{via} 기획안 "{title}" {result}', en: '{via} Plan "{title}" {result}', ja: '{via} 企画案「{title}」{result}', zh: '{via} 方案「{title}」{result}' },
   'log.planApproved': { ko: '승인', en: 'approved', ja: '承認', zh: '已批准' },

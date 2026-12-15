@@ -2,7 +2,7 @@
 
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { approvedHandoffs, busyWorkOf, enqueue, handedOff, moveToFront, planStepOf, reusedChildren } from '../src/shared/planHandoff.ts'
+import { approvedHandoffs, busyWorkOf, enqueue, enqueueAggregate, handedOff, isAggregateLive, moveToFront, planStepOf, reusedChildren, takeNext } from '../src/shared/planHandoff.ts'
 import type { Task, TaskPlan } from '../src/shared/types.ts'
 
 const kid = (id: string, status: Task['status'], assigneeId: string | null = 'm') => ({ id, status, assigneeId })
@@ -63,4 +63,42 @@ test('busyWorkOf: 일하는 중인 담당이 직접 하는 다른 카드만 (줄
   assert.equal(busyWorkOf(staff, [card('q'), leadPlan, card('mine'), card('real')], 'mine')?.id, 'real')
   assert.equal(busyWorkOf({ ...staff, status: 'idle' }, [card('real')], 'p'), undefined, '쉬는 중이면 안내 없음')
   assert.equal(busyWorkOf(undefined, [card('real')], 'p'), undefined)
+})
+
+test('enqueueAggregate: 취합만 남은 기획은 업무 카드보다 앞, 여러 개면 먼저 끝난 순서 · 같은 카드는 한 번만', () => {
+  const q = [{ taskId: 'c' }, { taskId: 'd' }]
+  const one = enqueueAggregate(q, { taskId: 'b' })
+  assert.deepEqual(one.map((x) => x.taskId), ['b', 'c', 'd'])
+  assert.equal(one[0].isAggregate, true)
+  const two = enqueueAggregate(one, { taskId: 'e' })
+  assert.deepEqual(two.map((x) => x.taskId), ['b', 'e', 'c', 'd'], '먼저 줄 선 취합 뒤')
+  assert.deepEqual(enqueueAggregate(two, { taskId: 'b' }).map((x) => x.taskId), ['e', 'b', 'c', 'd'], '같은 카드는 한 번만')
+})
+
+test("enqueue·moveToFront: '이 일 먼저'도 줄 선 취합은 앞지르지 않는다", () => {
+  const q = enqueueAggregate([{ taskId: 'c' }], { taskId: 'b' })
+  assert.deepEqual(enqueue(q, { taskId: 'x' }, true).map((x) => x.taskId), ['b', 'x', 'c'])
+  assert.deepEqual(enqueue(q, { taskId: 'x' }, false).map((x) => x.taskId), ['b', 'c', 'x'])
+  assert.deepEqual(moveToFront([...q, { taskId: 'k' }], (id) => id === 'k').map((x) => x.taskId), ['b', 'k', 'c'])
+})
+
+test('takeNext: 턴이 끝나면 맨 앞부터, 할 수 없게 된 취합은 버리고 다음 차례', () => {
+  const q = [{ taskId: 'b', isAggregate: true }, { taskId: 'e', isAggregate: true }, { taskId: 'c' }]
+  assert.deepEqual(takeNext(q, () => true), { next: q[0], rest: [q[1], q[2]] })
+  assert.deepEqual(takeNext(q, (x) => x.taskId === 'e'), { next: q[1], rest: [q[2]] })
+  assert.deepEqual(takeNext(q, () => false), { next: q[2], rest: [] }, '업무 카드는 그대로 맡긴다')
+  assert.deepEqual(takeNext([{ taskId: 'b', isAggregate: true }], () => false), { next: undefined, rest: [] })
+  assert.deepEqual(takeNext([], () => true), { next: undefined, rest: [] })
+})
+
+test('isAggregateLive: 그 리더의 진행 중 기획이 아직 취합 차례일 때만 (멈춤·그만둠·담당 바뀜·끝남은 아님)', () => {
+  const plan = { status: 'approved', isAggregating: true } as TaskPlan
+  const card = { status: 'doing' as const, assigneeId: 'L', plan }
+  assert.equal(isAggregateLive(card, 'L'), true)
+  assert.equal(isAggregateLive(card, 'M'), false)
+  assert.equal(isAggregateLive({ ...card, plan: { ...plan, isPaused: true } }, 'L'), false)
+  assert.equal(isAggregateLive({ ...card, plan: { ...plan, quitAt: 1 } }, 'L'), false)
+  assert.equal(isAggregateLive({ ...card, plan: { ...plan, isAggregating: false } }, 'L'), false)
+  assert.equal(isAggregateLive({ ...card, status: 'review' }, 'L'), false)
+  assert.equal(isAggregateLive(undefined, 'L'), false)
 })

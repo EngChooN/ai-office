@@ -314,7 +314,7 @@ const restart = async () => {
   await settle()
 }
 
-test('취합 중에 앱을 다시 켠 뒤(카드는 할 일, 취합 표시는 남음) 리더가 퇴사하면 인계 표시·안내 1회, 새 담당이 남은 취합을 잇는다', async () => {
+test('취합 중에 앱을 다시 켜면 리더에게 취합을 다시 맡기고, 그 뒤 리더가 퇴사하면 인계 표시·안내 1회, 새 담당이 남은 취합을 잇는다', async () => {
   const lead = hire('퇴사할 리더')
   const member = hire('팀원')
   await settle()
@@ -328,8 +328,10 @@ test('취합 중에 앱을 다시 켠 뒤(카드는 할 일, 취합 표시는 �
   assert.equal(task(parent.id).plan?.isAggregating, true, '리더가 취합 중')
 
   await restart()
-  assert.equal(task(parent.id).status, 'todo', '재시작하면 카드는 할 일로')
-  assert.equal(task(parent.id).plan?.isAggregating, true, '취합 표시는 남는다')
+  await settle()
+  assert.equal(task(parent.id).status, 'doing', '재시작해도 진행 중 그대로 (할 일로 돌리면 취합이 멈춘다)')
+  assert.equal(task(parent.id).plan?.isAggregating, true, '취합을 다시 맡겼다')
+  assert.equal((office as unknown as { isWorkingOn(s: string, t: string): boolean }).isWorkingOn(lead, parent.id), true, '리더가 다시 취합한다')
 
   const myChats = () => office.chatHistory().filter((m) => m.from === 'me').map((m) => m.text)
   const before = myChats().length

@@ -5,11 +5,22 @@ import { isQuitTask } from './taskQuit.ts'
 
 type Card = Pick<Task, 'id' | 'status' | 'plan'> & { isPractice?: boolean }
 
-/** 앱을 켤 때 할 일로 되돌릴 카드: 진행 중(doing)이던 것만 — 검토·완료 카드는 그대로. 승인된 기획안이 이어 갈 카드는 되돌리지 않는다. 연습 카드는 튜토리얼이 이어 간다 */
+/** 앱을 켤 때 할 일로 되돌릴 카드: 진행 중(doing)이던 것만 — 검토·완료 카드는 그대로. 승인된 기획안이 이어 갈 카드(취합 중 포함)는 되돌리지 않는다. 연습 카드는 튜토리얼이 이어 간다 */
 export function tasksToReturnToTodo(tasks: Card[]): string[] {
   return tasks
     .filter((t) => t.status === 'doing' && !t.isPractice)
-    .filter((t) => !(t.plan && !t.plan.isAggregating && (t.plan.status === 'approved' || t.plan.status === 'waiting')))
+    // 하위 업무 목록이 없는 아주 옛 취합 기획은 이어 갈 수 없어 예전처럼 할 일로
+    .filter((t) => !(t.plan && (t.plan.status === 'waiting' || (t.plan.status === 'approved' && (!t.plan.isAggregating || t.plan.childIds?.length)))))
+    .map((t) => t.id)
+}
+
+/**
+ * 앱을 켤 때 취합(완료 보고)을 다시 맡길 기획 카드: 취합 중에 꺼져 끊긴 진행 중 기획, 그리고 예전 버전이 취합 중 재시작 때 할 일로 돌려
+ * 멈춰 둔 기획(인계 대기는 새 담당이 이으므로 뺀다). 부른 쪽이 진행 중으로 돌리고 취합 표시를 떼면 advancePlan이 취합을 다시 맡긴다
+ */
+export function aggregatesToRedoOnStart(tasks: (Card & Pick<Task, 'parentId' | 'history'>)[]): string[] {
+  return tasks
+    .filter((t) => !t.isPractice && t.plan?.isAggregating && !t.plan.quitAt && !t.plan.awaitsHandover && isRunningPlan(t))
     .map((t) => t.id)
 }
 

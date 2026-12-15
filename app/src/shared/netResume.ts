@@ -77,6 +77,14 @@ export class NetParking<O, Q> {
     return true
   }
 
+  /** 보관한 차례 대기 카드 줄을 바꾼다 (보관 중에 취합이 줄 설 때). 보관 중이 아니면 false */
+  updateQueued(staffId: string, f: (queued: Q[]) => Q[]) {
+    const p = this.parked.get(staffId)
+    if (!p) return false
+    p.queued = f(p.queued)
+    return true
+  }
+
   /** 연결이 돌아와 이어 간다: 보관한 것을 꺼내고 횟수를 1 올린다 */
   resume(staffId: string) {
     const p = this.parked.get(staffId)

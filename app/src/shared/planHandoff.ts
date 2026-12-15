@@ -50,15 +50,44 @@ export function reusedChildren<C extends Child & Pick<Task, 'title'>>(subtasks: 
   })
 }
 
-/** 대기열에 넣기: 같은 카드는 한 번만, '이 일 먼저'면 맨 앞 (하던 일은 끝까지 한 다음) */
-export function enqueue<Q extends { taskId: string }>(queue: Q[], item: Q, isFirst: boolean): Q[] {
-  const rest = queue.filter((q) => q.taskId !== item.taskId)
-  return isFirst ? [item, ...rest] : [...rest, item]
+/** 대기열 한 칸. isAggregate: 하위 업무가 다 끝나 리더의 취합(완료 보고)만 남은 기획 카드 — 업무 카드보다 먼저 한다 */
+type Queued = { taskId: string; isAggregate?: boolean }
+
+/** 맨 앞 취합 줄 뒤 자리 — '맨 앞'으로 가는 카드도 먼저 줄 선 취합은 앞지르지 않는다 */
+const afterAggregates = (queue: Queued[]) => {
+  const i = queue.findIndex((q) => !q.isAggregate)
+  return i < 0 ? queue.length : i
 }
 
-/** 대기열에서 이 기획의 하위 카드를 맨 앞으로 ('이 일 먼저'를 승인 뒤에 골랐을 때) */
-export function moveToFront<Q extends { taskId: string }>(queue: Q[], isOfPlan: (taskId: string) => boolean): Q[] {
-  return [...queue.filter((q) => isOfPlan(q.taskId)), ...queue.filter((q) => !isOfPlan(q.taskId))]
+/** 대기열에 넣기: 같은 카드는 한 번만, '이 일 먼저'면 맨 앞 (하던 일은 끝까지 한 다음, 줄 선 취합 뒤) */
+export function enqueue<Q extends Queued>(queue: Q[], item: Q, isFirst: boolean): Q[] {
+  const rest = queue.filter((q) => q.taskId !== item.taskId)
+  if (!isFirst) return [...rest, item]
+  const at = afterAggregates(rest)
+  return [...rest.slice(0, at), item, ...rest.slice(at)]
+}
+
+/** 취합 차례를 대기열에 넣기: 업무 카드보다 앞, 먼저 줄 선 취합 뒤 (먼저 끝난 기획 먼저) */
+export function enqueueAggregate<Q extends Queued>(queue: Q[], item: Q): Q[] {
+  return enqueue(queue, { ...item, isAggregate: true }, true)
+}
+
+/** 대기열에서 이 기획의 하위 카드를 맨 앞으로 ('이 일 먼저'를 승인 뒤에 골랐을 때) — 줄 선 취합은 그대로 맨 앞 */
+export function moveToFront<Q extends Queued>(queue: Q[], isOfPlan: (taskId: string) => boolean): Q[] {
+  const first = (q: Q) => !q.isAggregate && isOfPlan(q.taskId)
+  return [...queue.filter((q) => q.isAggregate), ...queue.filter(first), ...queue.filter((q) => !q.isAggregate && !first(q))]
+}
+
+/** 줄 선 취합을 지금 할 수 있나: 그 리더가 맡은 진행 중 기획이 아직 취합 차례다 (멈춤·그만둠·담당이 바뀌면 버린다 — 다시 이으면 advancePlan이 새로 줄 세운다) */
+export function isAggregateLive(task: Pick<Task, 'status' | 'assigneeId' | 'plan'> | undefined, staffId: string): boolean {
+  const plan = task?.plan
+  return Boolean(task && plan && task.status === 'doing' && task.assigneeId === staffId && plan.status === 'approved' && plan.isAggregating && !plan.isPaused && !plan.quitAt)
+}
+
+/** 턴이 끝나면 대기열에서 다음 차례를 꺼낸다 — 앞에서부터, 할 수 없게 된 취합(isLive가 false)은 버리고 다음으로 */
+export function takeNext<Q extends Queued>(queue: Q[], isLive: (q: Q) => boolean): { next: Q | undefined; rest: Q[] } {
+  const i = queue.findIndex((q) => !q.isAggregate || isLive(q))
+  return i < 0 ? { next: undefined, rest: [] } : { next: queue[i], rest: queue.slice(i + 1) }
 }
 
 /** 결재 카드 순서 안내: 첫 단계 담당이 지금 다른 업무 카드를 하는 중이면 그 업무 */

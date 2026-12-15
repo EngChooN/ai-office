@@ -1828,3 +1828,12 @@ nearestRecordDay(dateMs: number, direction?: 'before' | 'after'): Promise<number
 - 창 판 `.pet-panel-glass` 밝음 40%·어둠 60%. 머리 흐림 `.pet-fade-t`는 남기고 색만 본창 `.head-blur`의 `--head-blur-bg`로.
 - 확인: 미리보기 크롬에 가짜 `officePet`을 넣고 바탕에 글자를 깔아 밝음·어둠·움직임 줄이기를 찍었다(굴절 켜짐/꺼짐 정상). 실제 맥·윈도우 비서 창(운영체제 유리 위)에서는 못 봤다.
 - **12-15 대표 피드백 "컴포넌트만 투명, 백그라운드는 기존처럼"**: 창 판 `.pet-panel-glass`는 예전 58%(밝음·어둠 같음)로, 머리 흐림 `.pet-fade-t` 색도 예전 `--surface` 62%로 되돌렸다(흐림 10px 유지). 굴절(`startLiquidGlass`·`lgx-bare`)과 굴절 꺼질 때 덮개 규칙은 그대로 — 부품만 유리.
+
+## 2026-12-15 취합만 남은 기획은 리더 줄 맨 앞 + 재시작 때 취합 다시 맡기기 (업무 보드 '취합만 남은 업무를 리더 줄 맨 앞으로')
+- **원인 1 (줄)**: `advancePlan`의 취합 지시는 `taskQueue`를 거치지 않고 바로 `instruct` → 리더가 다른 카드 턴 중이면 그 턴의 엔진 입력 줄에 섞여 같은 턴·다음 턴에 두 카드 출처가 뭉쳤다.
+- **원인 2 (실제 두 건 e1ae1bbd·7b23f10a)**: 앱 재시작 때 `tasksToReturnToTodo`가 취합 중 기획을 할 일로 돌리고(`isAggregating` 표시는 남김) `advancePlan`은 취합 표시 때문에 건너뛰어 영영 멈췄다. 할 일 카드를 다시 맡기면 `assignTask`가 기획을 지우고 처음부터 시작할 수도 있었다.
+- **줄 규칙** (`shared/planHandoff.ts`): `sendAggregate` — 리더가 다른 카드 출처를 들고 일하는 중이면 `enqueueAggregate`로 대기열 맨 앞(먼저 줄 선 취합 뒤, 끝난 순서). 하던 턴은 끊지 않는다. 턴이 끝나면 대표 대기 메시지(`releaseWaiting`) 다음, `takeNext`가 취합을 업무 카드보다 먼저 꺼낸다. 꺼낼 때 `isAggregateLive`(그 리더·진행 중·승인·취합 중·멈춤/그만둠 아님)가 아니면 버린다 — 다시 이으면 `advancePlan`이 새로 줄 세운다. '이 일 먼저'(`enqueue`·`moveToFront`)도 줄 선 취합은 앞지르지 않는다. 멈춤(`stopTask`)은 줄 선 취합을 대기열에서 뺀다.
+- 쉬는 리더·대화(카드 없는) 턴 중이면 지금처럼 바로 `instruct`.
+- 알림: 줄 서면 단계 끝 알림 본문이 `notify.stepDoneLastQueued`("{lead}가 지금 '{title}'를 하는 중이라, 그 일이 끝나면 다른 업무보다 먼저 완료 보고를 써요"), 기록 `log.aggregateQueued`. 보드 배지는 '📥 취합 중' 그대로(기획 카드는 '순서 기다림' 판정에서 빠진다).
+- **재시작** (`shared/taskResume.ts`): 승인된 기획은 취합 중이어도 할 일로 돌리지 않는다. `aggregatesToRedoOnStart`(진행 중 취합 + 예전 버전이 할 일로 멈춰 둔 취합, 인계 대기·그만둠·끝난 기획 제외)를 진행 중으로 두고 취합 표시를 떼면 `plansToAdvanceOnStart`→`advancePlan`이 취합을 다시 맡긴다. 한 리더에게 여럿이면 위 줄 규칙대로 차례로.
+- **검토 반영**: 말 걸려고 멈춤(Esc)·오류로 리더의 다른 카드가 멈추면 줄 선 취합 기획도 기획째 멈추는데(`dropWork`·`settleFailed`→`pausePlan`), 진행 중 칸이라 다시 잇지 못했다 → `resumeStopped`(기획부터 먼저)·`retryFailed`가 자기 기획을 `resumePlan`. 줄 선 취합 기획에 이어진 요청을 취소해도 닫지 않는다(`cancelLinkedRequest`가 대기열도 본다). 인터넷 대기 중이면 보관 대기열에 줄 세운다(`NetParking.updateQueued`), 멈추면 보관 대기열에서도 뺀다. 재시작·다시 잇기(`continuePlan`)로 다시 맡긴 취합은 '마지막 단계 끝' 알림을 다시 띄우지 않는다. 하위 목록(`childIds`) 없는 아주 옛 취합 기획은 예전처럼 할 일로.
