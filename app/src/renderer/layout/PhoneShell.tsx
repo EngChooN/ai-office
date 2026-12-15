@@ -123,8 +123,8 @@ export function PhoneShell({ children }: { children?: React.ReactNode }) {
   )
 }
 
-// 위 막대 오른쪽 아이콘: 48 원을 유리 알약 하나에 묶는다(시안 .abtns)
-const HEADER_ICON = 'size-12 rounded-full text-foreground hover:bg-fill'
+// 위 막대 오른쪽 아이콘: 40 원을 유리 알약 하나에 묶는다(시안 .abtns). 막대 높이 64/56/52 모두 위아래 여백이 같게(12/8/6) 가운데에 놓인다 — 크기는 여기 한 곳에서만 바꾼다
+const HEADER_ICON = 'size-10 phone:min-h-10 phone:min-w-10 rounded-full text-foreground hover:bg-fill'
 /** 화면 안에 찾기 칸이 있는 화면: 머리 찾기 버튼이 그 칸을 펼친다 (시안: 찾기는 머리 오른쪽 하나, 본문 위 찾기 줄 없음) */
 const PAGE_SEARCH_VIEWS: View[] = ['today', 'inbox', 'board', 'manuals', 'knowledge', 'secretary']
 /** 새로 만들기가 있는 화면: 머리 버튼은 찾기 + ＋ (시안 org.js phoneActions — 본문 위 '새 ○○' 버튼 없음). ＋는 화면이 usePageNew로 받는다.
@@ -154,7 +154,7 @@ function PhoneTopBar({ onHelp }: { onHelp: () => void }) {
   // 화면을 옮기면 펼친 찾기 칸을 접는다
   useEffect(() => setPageSearchOpen(false), [view, setPageSearchOpen])
   return (
-    // 시안 .appbar: 높이 64(버튼 48 + 위아래 8), 좌우 16. 막대는 바탕에 바로, 버튼만 유리. 가로 폰에서도 제목 줄을 보인다 (PC 칩이 이 안에 들어간다)
+    // 시안 .appbar: 높이 64(버튼 40 + 위아래 12), 좌우 16. 막대는 바탕에 바로, 버튼만 유리. 가로 폰에서도 제목 줄을 보인다 (PC 칩이 이 안에 들어간다)
     // 시안 폰 머리 버튼은 화면에 필요한 1~2개: 기본 비서 ✨ + 찾기, 업무 보드는 찾기 하나 (kit.js R.shell · board.js phoneActions)
     <header className="pc-header split:h-[56px] short:h-[52px] flex h-16 shrink-0 items-center gap-2 px-4">
       <h1 className="min-w-0 flex-1 truncate pl-1 text-[20px] leading-7 font-bold">{labelOf(view)}</h1>
@@ -169,7 +169,7 @@ function PhoneTopBar({ onHelp }: { onHelp: () => void }) {
             <SearchIcon className="size-5" />
           </Button>
         )}
-        {isSplitChat && chatRoom?.kind === 'group' && <GroupRoomDeleteButton room={chatRoom} />}
+        {isSplitChat && chatRoom?.kind === 'group' && <GroupRoomDeleteButton room={chatRoom} className={cn(HEADER_ICON, 'text-muted-foreground hover:text-status-error')} />}
         {/* 비서 ✨: 업무 보드와 비서 자신은 시안대로 뺀다 (다른 화면 머리·⌘K 찾기 시트에서 열 수 있다) */}
         {view !== 'board' && view !== 'secretary' && !isStaffList && !hasPageNew && (
           <Button size="icon" variant="ghost" className={HEADER_ICON} onClick={() => setView('secretary')} aria-label={t('shell.secretary')}>

@@ -113,12 +113,12 @@ export function RoomSettingsMenu({ room, description, buttonClassName = 'size-10
 }
 
 /** 폰 분할 화면 위 막대의 🗑 (PhoneShell) — 같은 확인 창을 거친다 */
-export function GroupRoomDeleteButton({ room }: { room: GroupRoom }) {
+export function GroupRoomDeleteButton({ room, className }: { room: GroupRoom; className?: string }) {
   const [isOpen, setIsOpen] = useState(false)
   return (
     <>
-      <Button size="sm" variant="ghost" className="hover:text-status-error text-muted-foreground size-8 p-0" onClick={() => setIsOpen(true)} title={t('chat.group.delete')} aria-label={t('chat.group.delete')}>
-        <Trash2Icon />
+      <Button size="sm" variant="ghost" className={className ?? 'hover:text-status-error text-muted-foreground size-8 p-0'} onClick={() => setIsOpen(true)} title={t('chat.group.delete')} aria-label={t('chat.group.delete')}>
+        <Trash2Icon className={className ? 'size-5' : undefined} />
       </Button>
       <DeleteGroupDialog room={room} open={isOpen} onOpenChange={setIsOpen} />
     </>
