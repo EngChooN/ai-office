@@ -9,10 +9,24 @@ import { t } from '@shared/i18n'
 // 판 유리는 DialogContent 기본값 그대로(새 값 없음). 폰도 아래 시트가 아니라 가운데 작은 창(애플 경고 창처럼)
 
 /** 확인 창 판: × 없음, 폭 300, 둥글기 30, 폰은 가운데 작은 창(손잡이 없음) */
-export function ConfirmDialogContent({ className, ...props }: ComponentProps<typeof DialogContent>) {
+export function ConfirmDialogContent({ className, onOpenAutoFocus, onKeyDown, ...props }: ComponentProps<typeof DialogContent>) {
   return (
     <DialogContent
       isFloatOff
+      // 열 때 초점은 실수 방지로 취소에 두되 테두리는 숨긴다(코드로 옮긴 초점도 Chromium은 :focus-visible로 본다). 키를 누르면 다시 보인다
+      onOpenAutoFocus={(e) => {
+        onOpenAutoFocus?.(e)
+        const cancel = e.defaultPrevented ? null : (e.currentTarget as HTMLElement | null)?.querySelector<HTMLElement>('[data-confirm-cancel]:not(:disabled)')
+        if (!cancel) return
+        e.preventDefault()
+        cancel.dataset.quietFocus = ''
+        cancel.addEventListener('blur', () => delete cancel.dataset.quietFocus, { once: true })
+        cancel.focus({ focusVisible: false } as FocusOptions)
+      }}
+      onKeyDown={(e) => {
+        e.currentTarget.querySelector<HTMLElement>('[data-quiet-focus]')?.removeAttribute('data-quiet-focus')
+        onKeyDown?.(e)
+      }}
       className={cn(
         'mo-alert gap-0 rounded-[30px] px-[18px] pt-5 pb-3.5 [--dlg-pb:14px] [--dlg-px:18px] max-w-[min(300px,calc(100vw-32px))] [&>button:last-child]:hidden',
         'phone:top-1/2 phone:bottom-auto phone:left-1/2 phone:w-[calc(100%-48px)] phone:max-w-[320px] phone:-translate-x-1/2 phone:-translate-y-1/2 phone:rounded-[30px] phone:px-[18px] phone:pt-5 phone:pb-3.5 phone:[--dlg-pb:14px] phone:[--dlg-px:18px] phone:[&>div:first-child]:hidden',
@@ -73,7 +87,7 @@ export function ConfirmActions({
   const btn = 'h-11 text-[15px] font-bold phone:h-12 phone:text-base'
   return (
     <div className="flex flex-col-reverse gap-2">
-      <Button type="button" variant="secondary" disabled={isCancelDisabled} onClick={onCancel} className={cn('text-foreground', btn)}>
+      <Button type="button" variant="secondary" disabled={isCancelDisabled} onClick={onCancel} data-confirm-cancel className={cn('text-foreground data-quiet-focus:outline-none!', btn)}>
         {cancelLabel ?? t('common.cancel')}
       </Button>
       <Button type="button" variant={isDanger ? 'destructive' : 'default'} disabled={disabled} onClick={onConfirm} className={btn}>
