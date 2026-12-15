@@ -1692,8 +1692,22 @@ html[data-layout='phone'] :is(.mo-dialog[data-sheet], [data-decor-sheet]) [data-
 :root:not([data-skin='game']) .sidebar .lg-on:focus-visible { box-shadow: var(--focus-ring), var(--lg-on-edge); }
 :root:not([data-skin='game']) .sidebar .lg-on:focus-visible:where(:root[data-solid] *) { box-shadow: var(--focus-ring), var(--glass-sel-edge); }
 :root:not([data-skin='game']) .sidebar.side-pane .lg-on[aria-current='page']:focus-visible { box-shadow: var(--focus-ring); }
-/* 숨기기 버튼(App 맨 윗줄): 아이콘은 묶음 제목과 같은 회색 */
-.side-toggle { color: var(--sb-count); }
+/* 사이드바 숨기기·보이기 움직임 (Sidebar.tsx data-hidden): 판을 제 폭(188·220)만큼 왼쪽 창 밖으로 밀어 내고, 옆 본문은 같은 시간에 넓어진다.
+   판 폭은 그대로라 안 글자가 줄바꿈·흔들리지 않는다. 옅어지기는 쓰지 않는다 — 판 흐림(backdrop-filter)이 부모 opacity에서 끊겨 시작할 때 번쩍인다.
+   다 나간 뒤 visibility로 숨긴다. 처음 켤 때는 저장된 상태로 그려져 움직이지 않고, 동작 줄이기면 전역 규칙(transition none)이 바로 바꾼다 */
+.app-body > nav.sidebar.side-pane {
+  transition: margin-left var(--dur-sheet-in) var(--ease-out), visibility 0s;
+}
+.app-body > nav.sidebar.side-pane[data-hidden] {
+  margin-left: -188px;
+  visibility: hidden;
+  transition: margin-left var(--dur-sheet-in) var(--ease-out), visibility 0s var(--dur-sheet-in);
+}
+@media (min-width: 1400px) {
+  .app-body > nav.sidebar.side-pane[data-hidden] { margin-left: -220px; }
+}
+/* 숨기기 버튼(App 맨 윗줄): 아이콘은 묶음 제목과 같은 회색. 판 끝 ↔ 신호등 옆을 판과 같은 시간에 옮긴다 */
+.side-toggle { color: var(--sb-count); transition: left var(--dur-sheet-in) var(--ease-out); }
 /* 직원 패널 머리 판(3안, 91절): 제목 알약과 같은 바탕(입력칸 진하기, 위 규칙)의 큰 판 — 판 모양('판' rxm 1.2·n 3)은 .glass.glass-btn으로 받는다.
    게임 테마의 .lgs-plate 높이 54를 받지 않게 이름을 따로 둔다. 글자는 입력칸처럼 굴절 유리 글자 규칙(⑧)을 그대로 받는다 */
 /* 판 안 상태 줄(결재·보류·진행·고장): 줄마다 위 선, 띠 바탕 없이 판 위에 글자만 (시안 .band-in.rw) */

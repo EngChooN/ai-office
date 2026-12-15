@@ -229,8 +229,8 @@ export function Sidebar({ isTablet = false }: { isTablet?: boolean }) {
     )
   }
 
-  // 숨기기 버튼·⌃⌘S로 접으면 메뉴판을 빼고 본문이 그 폭만큼 넓어진다 (버튼은 App 맨 윗줄에 남는다)
-  if (isHidden) return null
+  // 숨기기 버튼·⌃⌘S로 접으면 메뉴판이 왼쪽으로 밀려 나가고 본문이 그 폭만큼 넓어진다 (버튼은 App 맨 윗줄에 남는다).
+  // 빼지 않고 data-hidden만 달아 index.css가 움직인다 — 처음 켤 때는 저장된 상태로 바로 그려져 움직임이 없다. 접힌 동안은 inert로 Tab·읽기에서 뺀다
   return (
     // 넓은 PC(1024 이상, 121절 3안): 창 왼쪽·위·아래에 붙은 판(폭 188, 1400 이상 220 — 본문 시작 자리는 예전 12 띄움 + 176·208과 같다).
     //   창 맨 위부터 시작해 신호등·숨기기 버튼(맨 윗줄 52)이 판 안에 든다. 바탕·경계선은 index.css .side-pane
@@ -239,6 +239,8 @@ export function Sidebar({ isTablet = false }: { isTablet?: boolean }) {
     <nav
       id={SIDEBAR_ID}
       aria-label={t('sidebar.label')}
+      data-hidden={isHidden || undefined}
+      inert={isHidden}
       className={cn(
         // 태블릿은 큰 유리 판 없이 버튼마다 유리 동그라미 (12-11 대표 B안)
         'sidebar flex min-h-0 shrink-0 flex-col gap-0.5 overflow-hidden pb-2',
