@@ -113,14 +113,15 @@ export function ChatRoomList({ className, current, onPicked }: { className?: str
   return (
     <Pane as="aside" label={t('chat.rooms')} className={cn('@container/rl flex min-h-0 flex-col', className)}>
       {/* 회의실 화면 등 대화 화면 밖에 놓이면 어느 쪽도 고른 표시가 없다 */}
-      {/* 폰·태블릿 배치: 오늘·받은함처럼 탭 한 줄 오른쪽에 돋보기 버튼 — 'n개 방' 제목·긴 설명은 없앤다.
+      {/* 폰·태블릿 배치: 오늘·받은함처럼 탭 한 줄 오른쪽 끝에 돋보기 버튼 — 탭 막대는 빠른 대화 목록과 같은 칸 폭(늘리지 않음, 12-15).
           좁은 목록 칸(방 목록이 옆에 선 가운데 폭)은 탭이 꽉 차서 버튼을 제목 줄로 내린다 */}
       <div className="flex min-w-0 items-center phone:pr-4">
-        <TalkTabs active={quick.isActive ? 'quick' : isChatView ? 'rooms' : null} onPick={onPicked} className="phone:min-w-0 phone:flex-1" />
-        <div className="mt-4 ml-2 hidden phone:block @max-[300px]/rl:phone:hidden">{searchButton}</div>
+        <TalkTabs active={quick.isActive ? 'quick' : isChatView ? 'rooms' : null} onPick={onPicked} />
+        <div className="mt-4 ml-auto hidden pl-2 phone:block @max-[300px]/rl:phone:hidden">{searchButton}</div>
       </div>
-      <PaneHead className="pt-3 phone:hidden phone:@max-[300px]/rl:flex" title={t('talk.list.title')} count={rows.length} right={searchButton} />
-      <p className="text-muted-foreground m-0 px-4 pb-2.5 text-xs leading-[18px] max-md:text-base phone:hidden">{t('talk.list.what')}</p>
+      {/* 목록 머리 '방 목록 n' + 설명: 빠른 대화 목록 머리와 같은 자리·모양 — PC·폰 같음 (12-15 대표 영상). 방 만들기는 없어 오른쪽은 찾기 버튼만(좁은 칸) */}
+      <PaneHead className="pt-3" title={t('talk.list.title')} count={rows.length} right={<div className="@min-[300px]/rl:phone:hidden">{searchButton}</div>} />
+      <p className="text-muted-foreground m-0 px-4 pb-2.5 text-xs leading-[18px] max-md:text-base">{t('talk.list.what')}</p>
       <div className="shrink-0 pt-0.5 pb-2">
         <ShortcutRow
           kind="meeting"

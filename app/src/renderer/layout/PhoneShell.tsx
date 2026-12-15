@@ -68,8 +68,9 @@ export function PhoneShell({ children }: { children?: React.ReactNode }) {
     const set = () => {
       main.style.setProperty('--phone-head', `${headRef.current?.offsetHeight ?? 0}px`)
       // 본문 아래 끝 ~ 탭 위 끝이 PHONE_FOOT_BREATH가 되게: 탭 위 끝까지의 높이(탭 + 화면 끝 여백 + 안전 영역) + 숨 간격
+      // 방 안처럼 탭을 숨기면(display:none) 위 끝이 0으로 재져 화면 높이 전체를 비웠다(방이 까맣게, 12-15) — 숨은 탭은 0
       const tab = footRef.current?.getBoundingClientRect()
-      main.style.setProperty('--phone-foot', tab ? `${Math.round(main.getBoundingClientRect().bottom - tab.top) + PHONE_FOOT_BREATH}px` : '0px')
+      main.style.setProperty('--phone-foot', tab?.height ?`${Math.round(main.getBoundingClientRect().bottom - tab.top) + PHONE_FOOT_BREATH}px` : '0px')
     }
     set()
     const ro = new ResizeObserver(set)
