@@ -314,3 +314,21 @@ test('T10 게임 테마에서는 판 띠(.glass-band) 유리가 꺼진다 — �
   }
   assert.ok(base, '게임 테마용 판 색 단색 기본 규칙(.glass-band)이 없습니다')
 })
+
+test('T11 창 판(.dialog-surface) 안 선택칸은 입력칸과 같은 평면 — 흐림·굴절·유리 가장자리 없음 (12-15 대표)', () => {
+  const blocks = topBlocks(CSS)
+  const flat = blocks.find(([sel]) => /\.dialog-surface \.glass-select:not\(:disabled, #lgx\)/.test(sel) && /:not\(\[data-skin='game'\]\)/.test(sel))
+  assert.ok(flat, '창 안 선택칸 평면 규칙이 없습니다')
+  const body = flat[1]
+  assert.match(body, /background\s*:[^;]*var\(--select-chevron\)[^;]*var\(--fill\)/, '바탕이 꺾쇠 + var(--fill)이 아닙니다')
+  assert.match(body, /(?<!-webkit-)backdrop-filter\s*:\s*none/, '흐림이 꺼지지 않았습니다')
+  assert.match(body, /-webkit-backdrop-filter\s*:\s*none/, '흐림(-webkit-)이 꺼지지 않았습니다')
+  assert.match(body, /box-shadow\s*:\s*none/, '유리 가장자리가 남아 있습니다')
+  // 굴절(⑩) 선택칸 규칙은 창 안을 뺀다
+  for (const [sel] of blocks) {
+    if (!/data-refract='on'/.test(sel)) continue
+    for (const part of splitTop(sel)) {
+      if (/^\s*:root\[data-refract='on'\]:not\(\[data-skin='game'\]\) \.glass-select:(?!.*\.dialog-surface)/.test(part)) assert.fail(`굴절 선택칸 규칙이 창 안을 빼지 않습니다: ${part.trim()}`)
+    }
+  }
+})

@@ -12,8 +12,8 @@ export const REFRACT_SELECTOR = [
   '.lgx-bare',
   "[data-slot='dialog'][data-dlg-confirm]:not([data-tall])",
   // 95절(12-11 대표 지시 '투명도까지 똑같게'): index.css ⑩의 떠 있는 유리 전부 — 입력칸과 같은 굴절
-  '.glass-field:not(.lgx-field, .lgx-bare)',
-  '.glass-select',
+  '.glass-field:not(.lgx-field, .lgx-bare, .dialog-surface *)',
+  '.glass-select:not(.dialog-surface *)',
   '.lg-plate',
   "[data-slot='chip']:not(:is([data-slot='dialog'], .glass-panel, .glass-menu, .glass, .lg-plate) *)",
   ":is(.page-actions, .pc-header, [data-layer-root='float']) :is([data-slot='button'][data-variant]:not([data-variant='default']), [data-slot='input'], [data-slot='select'], .help-button):not(.glass *)",

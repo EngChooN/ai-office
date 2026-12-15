@@ -1758,8 +1758,8 @@ html[data-layout='phone'] :is(.mo-dialog[data-sheet], [data-decor-sheet]) [data-
    판 위 버튼(plate 층)·창·메뉴 안의 칩, 늘 어두운 유리(.lg-dark)는 놓인 판을 따르므로 빼고, 메뉴·큰 창은 아래 바텀시트 규칙.
    기존 B안 상태 규칙(올림·열림)보다 앞서도록 :not(#lgx)로 한 단계 올리고, 상태는 아래 두 줄이 같은 방식으로 다시 칠한다 */
 :root[data-refract='on']:not([data-skin='game']) :is(
-  .glass-field:not(.lgx-field, .lgx-bare, [data-layer='plate'], .lg-dark),
-  .glass-select:not(:disabled),
+  .glass-field:not(.lgx-field, .lgx-bare, [data-layer='plate'], .lg-dark, .dialog-surface *),
+  .glass-select:not(:disabled, .dialog-surface *),
   .lg-plate:not(.lgx-plate),
   [data-slot='chip']:not([aria-pressed='true'], :disabled, :is([data-slot='dialog'], .glass-panel, .glass-menu, .glass, .lg-plate) *),
   :is(.page-actions, [data-layer-root='float'], :root:not([data-layout='phone']) .pc-header) :is([data-slot='button'][data-variant]:not([data-variant='default']), [data-slot='input'], [data-slot='select'], .help-button):not(.lgx-bare, .glass *, .lg-dark *),
@@ -1774,11 +1774,11 @@ html[data-layout='phone'] :is(.mo-dialog[data-sheet], [data-decor-sheet]) [data-
   --text-2: var(--lgx-ink);
 }
 /* 올리면 조금 진하게, 메뉴·칸을 열었거나 눌린 상태는 지금처럼 밝은 알약(--lg-on) */
-:root[data-refract='on']:not([data-skin='game']) :is(.glass-field, .glass-select, [data-slot='chip'], [data-slot='button'], .help-button):is(:hover, :active):not(:disabled, .glass, .lgx-field, .lgx-bare, #lgx) { --lgx-cop: min(1, calc(var(--lgx-opt) + .35)); }
+:root[data-refract='on']:not([data-skin='game']) :is(.glass-field, .glass-select, [data-slot='chip'], [data-slot='button'], .help-button):is(:hover, :active):not(:disabled, .glass, .lgx-field, .lgx-bare, .dialog-surface :is(.glass-field, .glass-select), #lgx) { --lgx-cop: min(1, calc(var(--lgx-opt) + .35)); }
 :root[data-refract='on']:not([data-skin='game']) :is(.glass-field, [data-slot='button'], .help-button):is([aria-expanded='true'], [aria-pressed='true']):not(.glass, .lgx-field, .lgx-bare, #lgx) { --lgx-bg-on: var(--lg-on); --lgx-edge-on: var(--lg-on-edge); }
 /* 요소 자체가 유리인 것 */
 :root[data-refract='on']:not([data-skin='game']) :is(
-  .glass-field:not(.lgx-field, .lgx-bare, [data-layer='plate'], .lg-dark),
+  .glass-field:not(.lgx-field, .lgx-bare, [data-layer='plate'], .lg-dark, .dialog-surface *),
   [data-slot='chip']:not([aria-pressed='true'], :disabled, :is([data-slot='dialog'], .glass-panel, .glass-menu, .glass, .lg-plate) *),
   :is(.page-actions, [data-layer-root='float'], :root:not([data-layout='phone']) .pc-header) :is([data-slot='button'][data-variant]:not([data-variant='default']), [data-slot='input'], [data-slot='select'], .help-button):not(.lgx-bare, .glass *, .lg-dark *)
 ):not(#lgx) {
@@ -1789,13 +1789,13 @@ html[data-layout='phone'] :is(.mo-dialog[data-sheet], [data-decor-sheet]) [data-
   box-shadow: var(--lgx-edge-on, var(--lgx-edge));
 }
 /* 선택칸은 꺾쇠 그림을 바탕 위에 같이 */
-:root[data-refract='on']:not([data-skin='game']) .glass-select:not(:disabled, #lgx) {
+:root[data-refract='on']:not([data-skin='game']) .glass-select:not(:disabled, .dialog-surface *, #lgx) {
   background: var(--select-chevron) right 1rem center / .875rem no-repeat, var(--lgx-bg);
   -webkit-backdrop-filter: var(--lgx-filter);
   backdrop-filter: var(--lgx-filter);
   box-shadow: var(--lgx-edge);
 }
-:root[data-refract='on']:not([data-skin='game']) .glass-select:focus-visible:not(#lgx) { box-shadow: 0 0 0 2px var(--focus), 0 0 0 5px rgba(10,100,214,.18), var(--lgx-edge); }
+:root[data-refract='on']:not([data-skin='game']) .glass-select:focus-visible:not(.dialog-surface *, #lgx) { box-shadow: 0 0 0 2px var(--focus), 0 0 0 5px rgba(10,100,214,.18), var(--lgx-edge); }
 /* 떠 있는 글 판: 상태 색 기운(--lg-tint)은 위에 그대로 */
 :root[data-refract='on']:not([data-skin='game']) .lg-plate:not(.lgx-plate, #lgx) {
   background: linear-gradient(var(--lg-tint, transparent), var(--lg-tint, transparent)), var(--lgx-bg);
@@ -1890,6 +1890,18 @@ html[data-layout='phone'] :is(.mo-dialog[data-sheet], [data-decor-sheet]) [data-
 .lg-switch:where(:root[data-solid] *) { background: var(--switch-off); box-shadow: none; }
 .lg-switch[aria-checked='true']:where(:root[data-solid] *) { background: var(--sw-on-solid, var(--primary-fill)); }
 [role='switch']:active .lg-knob:where(:root[data-solid] *) { background: #fff; -webkit-backdrop-filter: none; backdrop-filter: none; }
+/* 창 판(.dialog-surface) 안 선택칸은 입력칸과 같은 평면 (12-15 대표 지시 '창 안 요소는 리퀴드글래스 없이') — 옅은 회색 채움 + 꺾쇠,
+   흐림·굴절(⑩은 .dialog-surface 안을 뺀다)·유리 가장자리 없음. 포커스·오류 테두리만 남기고, 비활성은 위 기본 규칙. 게임 테마는 원래대로.
+   머리·떠 있는 층·투명도 줄이기(data-solid) 규칙보다 앞서도록 :not(#lgx)로 한 단계 올린다 */
+:root:not([data-skin='game']) .dialog-surface .glass-select:not(:disabled, #lgx) { background: var(--select-chevron) right 1rem center / .875rem no-repeat, var(--fill); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; }
+:root:not([data-skin='game']) .dialog-surface .glass-select:hover:not(:disabled, #lgx) { background: var(--select-chevron) right 1rem center / .875rem no-repeat, var(--fill-hover); }
+:root:not([data-skin='game']) .dialog-surface .glass-select:focus-visible:not(#lgx) { box-shadow: 0 0 0 2px var(--focus), 0 0 0 5px rgba(10,100,214,.18); }
+:root:not([data-skin='game']) .dialog-surface .glass-select[aria-invalid='true']:not(#lgx) { box-shadow: 0 0 0 2px var(--err); }
+/* 같은 까닭으로 창 안 세그먼트 막대 등 .glass-field(채팅 입력칸 lgx-field·글 없는 동그라미 lgx-bare·늘 어두운 lg-dark 제외)도 평면 회색 채움.
+   고른 칸 알약(.lg-on)·열림/눌림 상태(--lg-on)는 그대로. 스위치 손잡이도 누를 때 흐림 없이 흰색 */
+:root:not([data-skin='game']) .dialog-surface .glass-field:not(.lgx-field, .lgx-bare, .lg-dark, [aria-expanded='true'], [aria-pressed='true'], #lgx) { background: var(--fill); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; }
+:root:not([data-skin='game']) .dialog-surface .glass-field:is(button):hover:not(:disabled, .lgx-field, .lgx-bare, .lg-dark, [aria-expanded='true'], [aria-pressed='true'], #lgx) { background: var(--fill-hover); }
+:root:not([data-skin='game']) .dialog-surface [role='switch']:active .lg-knob { background: #fff; -webkit-backdrop-filter: none; backdrop-filter: none; }
 @media (prefers-contrast: more) {
   .glass-select { box-shadow: inset 0 0 0 1.5px var(--text); }
   .lg-switch:not([aria-checked='true']) { box-shadow: inset 0 0 0 1.5px var(--text); }
