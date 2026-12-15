@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>유리 테두리 세기</title>
+<style>
+  /* 시안 전용. 앱 값 출처: app/src/renderer/index.css ⑧ 굴절 유리(1541~1559줄).
+     덮개·흐림은 앱 그대로(작은 유리 밝음 흰 30%+α·어둠 판 색 50%+α, 흐림 1px, 확인 창·메뉴 62/60%·10/6px). 바뀌는 것은 --edge(= --lgx-edge) 하나뿐 */
+  :root { --page: #eef0f4; --ink: #1d1d1f; --sub: #6e6e73; --card: #fff; --line: #d9dbe1; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme='light']) { --page: #16181d; --ink: #f2f2f7; --sub: #a1a1a6; --card: #1f2229; --line: #33363e; } }
+  :root[data-theme='dark'] { --page: #16181d; --ink: #f2f2f7; --sub: #a1a1a6; --card: #1f2229; --line: #33363e; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--page); color: var(--ink); font-family: -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Pretendard', system-ui, sans-serif; }
+  .wrap { max-width: 1340px; margin: 0 auto; padding: 24px 16px 48px; }
+  h1 { font-size: 22px; margin: 0 0 6px; }
+  .lead { color: var(--sub); font-size: 13px; margin: 0 0 18px; line-height: 1.55; }
+  .row { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 14px; margin-bottom: 16px; }
+  .row-h { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+  .row-h b { font-size: 16px; }
+  .row-h .tag { font-size: 11px; padding: 2px 8px; border-radius: 99px; background: #0a84ff; color: #fff; }
+  .row-h .tag.base { background: #8e8e93; }
+  .row-h span.d { color: var(--sub); font-size: 12.5px; }
+  .cells { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+  @media (max-width: 900px) { .cells { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .cap { font-size: 11px; color: var(--sub); margin: 0 0 5px 2px; }
+  pre { margin: 10px 0 0; font: 11px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; background: var(--page); border-radius: 10px; padding: 10px 12px; white-space: pre-wrap; word-break: break-all; color: var(--ink); }
+
+  /* ===== 폰 화면 (크기: PhoneShell·ChatPage·dialog.tsx 실측) ===== */
+  .scr { position: relative; height: 560px; border-radius: 26px; overflow: hidden; font-size: 14px; letter-spacing: -.2px; isolation: isolate; }
+  .scr.light { --ov: 255,255,255; --op: .2; --opt: .3; --sheet: .62; --sheet-blur: blur(10px) saturate(1.6); --gi: #000; --bubble: #fff; --bubble-ink: #1c1c1e; --tabon: rgba(0,102,230,.14); --tabon-ink: #003F94; --pri: #0A64D6; --fill2: rgba(118,118,128,.12); }
+  .scr.dark  { --ov: 30,33,41;   --op: .35; --opt: .5; --sheet: .6; --sheet-blur: blur(6px) saturate(1.4); --gi: #fff; --bubble: #292C34; --bubble-ink: #F2F3F7; --tabon: rgba(128,182,255,.26); --tabon-ink: #fff; --pri: #0A64D6; --fill2: rgba(118,118,128,.24); }
+  .scr.light.plain { background: radial-gradient(260px 260px at 6% 8%, rgba(140,210,255,.18), transparent 70%), radial-gradient(240px 240px at 96% 26%, rgba(200,175,255,.14), transparent 70%), radial-gradient(300px 300px at 44% 100%, rgba(255,200,165,.14), transparent 70%), #F2F2F7; }
+  .scr.dark.plain { background: radial-gradient(260px 260px at 6% 8%, rgba(55,100,165,.16), transparent 70%), radial-gradient(240px 240px at 96% 26%, rgba(112,82,160,.12), transparent 70%), radial-gradient(300px 300px at 44% 100%, rgba(135,90,65,.10), transparent 70%), #111216; }
+  .scr.office { background: #3a3f4a url('office.png') 46% 50% / auto 150% no-repeat; }
+
+  /* 유리 공통: 앱 --lgx-bg와 같은 160도 덮개 + 흐림 1px·채도 1.4 */
+  .g { --cop: var(--op); background: linear-gradient(160deg, rgba(var(--ov), min(1, calc(var(--cop) + .05))), rgba(var(--ov), var(--cop)) 52%, rgba(var(--ov), min(1, calc(var(--cop) + .03)))); -webkit-backdrop-filter: blur(1px) saturate(1.4); backdrop-filter: blur(1px) saturate(1.4); box-shadow: var(--edge); color: var(--gi); }
+  .g.txt { --cop: var(--opt); }
+  .g.field { --cop: min(1, calc(var(--opt) + .2)); }
+  .g.sheet { --cop: var(--sheet); -webkit-backdrop-filter: var(--sheet-blur); backdrop-filter: var(--sheet-blur); }
+
+  .top { position: absolute; top: 12px; left: 12px; right: 12px; display: flex; align-items: center; gap: 8px; z-index: 3; }
+  .ttl { flex: 1; height: 46px; border-radius: 23px; display: flex; align-items: center; padding: 0 16px; font-weight: 600; font-size: 15px; }
+  .btn { width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; font-size: 19px; line-height: 1; flex: none; }
+  .msgs { position: absolute; top: 72px; left: 12px; right: 12px; display: flex; flex-direction: column; gap: 8px; }
+  .msgs .b { max-width: 80%; padding: 8px 12px; border-radius: 18px; background: var(--bubble); color: var(--bubble-ink); line-height: 1.4; }
+  .msgs .b.me { align-self: flex-end; background: var(--pri); color: #fff; }
+  /* 확인 창(떠 있는 짧은 바텀시트): 판 62/60%·흐림 10/6px, 둥근 30px, 좌우 14px */
+  .sheet { position: absolute; left: 14px; right: 14px; top: 176px; border-radius: 30px; padding: 20px 18px 16px; z-index: 4; }
+  .sheet h4 { margin: 0 0 4px; font-size: 17px; font-weight: 600; }
+  .sheet p { margin: 0 0 14px; font-size: 13px; line-height: 1.45; }
+  .sheet .pb { height: 44px; border-radius: 99px; display: grid; place-items: center; font-weight: 600; font-size: 15px; }
+  .sheet .pb.pri { background: var(--pri); color: #fff; margin-bottom: 8px; }
+  .sheet .pb.sec { background: var(--fill2); }
+  /* 입력칸: ＋·글칸·보내기가 한 알약 안 (radius 27, padding 7) */
+  .field { position: absolute; left: 12px; right: 12px; bottom: 90px; height: 54px; border-radius: 27px; padding: 7px; display: flex; align-items: center; gap: 10px; z-index: 2; }
+  .field .plus { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; font-size: 22px; color: var(--pri); background: rgba(var(--ov), .55); box-shadow: inset 0 1px 1px rgba(255,255,255,.35); flex: none; }
+  .field .ph { flex: 1; }
+  .field .send { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: var(--pri); color: #fff; font-size: 18px; flex: none; }
+  /* 탭바 62px + 새 업무 동그라미 62px, 사이 8px */
+  .tabs { position: absolute; left: 12px; right: 82px; bottom: 16px; height: 62px; border-radius: 31px; display: flex; align-items: center; padding: 5px; z-index: 2; }
+  .tabs span { flex: 1; height: 52px; border-radius: 26px; display: grid; place-items: center; align-content: center; gap: 2px; font-size: 10px; font-weight: 600; text-align: center; }
+  .tabs span i { display: block; font-style: normal; font-size: 18px; line-height: 1; }
+  .tabs span.on { background: var(--tabon); color: var(--tabon-ink); font-weight: 700; }
+  .newc { position: absolute; right: 12px; bottom: 16px; width: 62px; height: 62px; border-radius: 50%; display: grid; place-items: center; align-content: center; gap: 2px; font-size: 10px; font-weight: 600; z-index: 2; }
+  .newc b { color: var(--pri); font-size: 22px; line-height: 1; font-weight: 400; }
+  /* 한눈 비교: 테두리가 잘 보이게 입력칸·탭바·버튼만 잘라 모은 칸 */
+  .cmp { display: grid; grid-template-columns: 130px repeat(4, minmax(0, 1fr)); gap: 8px; align-items: center; }
+  .cmp .hd { font-size: 12px; color: var(--sub); font-weight: 600; }
+  .cmp .nm { font-size: 12.5px; font-weight: 600; line-height: 1.35; }
+  .cmp .nm em { display: inline-block; font-style: normal; font-size: 10.5px; padding: 1px 7px; border-radius: 99px; background: #0a84ff; color: #fff; margin-top: 3px; }
+  .scr.mini { height: 196px; border-radius: 16px; }
+  .scr.mini .msgs, .scr.mini .sheet, .scr.mini .ttl, .scr.mini .top .btn:first-child { display: none; }
+  .scr.mini .top { left: auto; top: 10px; }
+  .scr.mini .field { bottom: 86px; }
+  .scr.mini .field .ph { white-space: nowrap; overflow: hidden; }
+  .scr.mini.office { background-size: 230% auto; background-position: 46% 52%; }
+  body.only-cmp .wrap > :not(#cmp) { display: none; }
+  body.only-cmp #cmp { margin: 0; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>유리 테두리 세기 시안</h1>
+  <p class="lead">한 줄에 한 안. 왼쪽부터 <b>라이트·밝은 바탕 / 라이트·사무실 그림 / 다크·어두운 바탕 / 다크·사무실 그림</b>.
+    덮개 진하기·흐림은 앱 값 그대로(작은 유리 밝음 30%대·어둠 50%대, 흐림 1px / 확인 창 62·60%, 흐림 10·6px)이고, 바뀌는 것은 테두리(<code>--lgx-edge</code>) 하나뿐입니다. 굴절(물결 휨)은 시안에서 빼고 흐림만 걸었습니다.
+    각 줄 아래 CSS는 <code>index.css</code> 1549줄(라이트)·1558줄(다크)에 그대로 옮길 수 있는 값입니다.</p>
+  <section class="row" id="cmp"><div class="row-h"><b>한눈 비교</b><span class="d">입력칸·⋯×·탭바만 잘라 모음. 같은 줄에서 라이트와 다크의 테두리 세기가 비슷해 보이는지 보세요.</span></div><div class="cmp" id="cmpg"></div></section>
+  <div id="rows"></div>
+</div>
+<script>
+const V = [
+  { id: '0', name: '기준안 · 지금 값', base: true, d: '라이트는 밝은 바탕에서 테두리가 거의 안 보이고, 다크는 흰 선이 또렷하게 튑니다.',
+    L: 'inset 0 0 0 1px rgba(255,255,255,.7), inset 1.5px 1.5px 1px -.5px rgba(255,255,255,.95), inset -1px -1px 1px -.5px rgba(255,255,255,.6), 0 0 0 .5px rgba(0,0,0,.08), 0 2px 12px rgba(0,0,0,.08)',
+    D: 'inset 0 0 0 1px rgba(255,255,255,.12), inset 1px 1px 1px -.5px rgba(255,255,255,.3), inset -1px -1px 1px -.5px rgba(255,255,255,.22), 0 4px 12px rgba(0,0,0,.35)' },
+  { id: '1', name: '① 라이트 바깥 선 진하게 + 다크 흰 선 낮추기', d: '안쪽 흰 빛은 그대로 두고 라이트 바깥 검은 선을 .5px 8% → 1px 14%로. 다크는 흰 선 8%·반사 18%.',
+    L: 'inset 0 0 0 1px rgba(255,255,255,.7), inset 1.5px 1.5px 1px -.5px rgba(255,255,255,.95), inset -1px -1px 1px -.5px rgba(255,255,255,.6), 0 0 0 1px rgba(0,0,0,.14), 0 2px 12px rgba(0,0,0,.08)',
+    D: 'inset 0 0 0 1px rgba(255,255,255,.08), inset 1px 1px 1px -.5px rgba(255,255,255,.18), inset -1px -1px 1px -.5px rgba(255,255,255,.12), 0 4px 12px rgba(0,0,0,.35)' },
+  { id: '2', name: '② 위쪽 빛 반사 + 아래 그림자 선 (애플식)', d: '테두리를 한 바퀴 두르지 않고 위 가장자리만 밝게, 아래 가장자리는 옅은 그림자로 떠 보이게. 바깥 선은 아주 옅게.',
+    L: 'inset 0 1px 0 rgba(255,255,255,.95), inset 0 0 0 1px rgba(255,255,255,.35), inset 0 -1px 0 rgba(0,0,0,.06), 0 0 0 .5px rgba(0,0,0,.10), 0 1px 2px rgba(0,0,0,.08), 0 6px 16px rgba(0,0,0,.08)',
+    D: 'inset 0 1px 0 rgba(255,255,255,.16), inset 0 0 0 1px rgba(255,255,255,.04), inset 0 -1px 0 rgba(0,0,0,.25), 0 0 0 .5px rgba(0,0,0,.45), 0 1px 2px rgba(0,0,0,.3), 0 6px 16px rgba(0,0,0,.35)' },
+  { id: '3', name: '③ 두 모드 같은 세기 헤어라인 + 그림자', d: '라이트는 검은 선 10%, 다크는 흰 선 10% — 같은 세기의 1px 선 한 줄과 그림자만. 반사 빛은 없앱니다.',
+    L: 'inset 0 0 0 1px rgba(0,0,0,.10), 0 4px 14px rgba(0,0,0,.10)',
+    D: 'inset 0 0 0 1px rgba(255,255,255,.10), 0 4px 14px rgba(0,0,0,.35)' },
+  { id: '4', name: '④ 섞은 안 — 위 반사 + 같은 세기 선', rec: true, d: '①의 또렷함과 ②의 빛 반사를 합침. 라이트 바깥 선 1px 12% + 위 흰 반사, 다크 흰 선 7% + 위 반사 16%. 두 모드에서 선 굵기·세기가 비슷하게 읽힙니다.',
+    L: 'inset 0 1px 0 rgba(255,255,255,.9), inset 0 0 0 1px rgba(255,255,255,.4), 0 0 0 1px rgba(0,0,0,.12), 0 1px 2px rgba(0,0,0,.06), 0 4px 14px rgba(0,0,0,.08)',
+    D: 'inset 0 0 0 1px rgba(255,255,255,.07), inset 0 1px 0 rgba(255,255,255,.16), 0 0 0 .5px rgba(0,0,0,.4), 0 4px 14px rgba(0,0,0,.35)' },
+];
+function inner() { return `    <div class="top"><div class="g btn">‹</div><div class="g txt ttl">비서</div><div class="g btn">⋯</div><div class="g btn">×</div></div>
+    <div class="msgs"><div class="b">오늘 결재 2건이 남았어요.</div><div class="b me">정리드 님 건 먼저 볼게요</div></div>
+    <div class="g sheet"><h4>결재를 승인할까요?</h4><p>정리드 님의 '버전 1.42 배포' 요청을 승인합니다.</p><div class="pb pri">승인</div><div class="pb sec">취소</div></div>
+    <div class="g field"><div class="plus">＋</div><div class="ph">메시지 보내기</div><div class="send">↑</div></div>
+    <div class="g txt tabs"><span><i>⌂</i>오늘</span><span class="on"><i>💬</i>대화</span><span><i>✉︎</i>결재</span><span><i>⋯</i>더보기</span></div>
+    <div class="g newc"><b>＋</b>새 업무</div>
+`; }
+function screen(mode, bg, edge, mini) {
+  if (mini) return `<div class="scr mini ${mode} ${bg}" style="--edge:${edge}">${inner()}</div>`;
+  return `<div><p class="cap">${mode === 'light' ? '라이트' : '다크'} · ${bg === 'plain' ? (mode === 'light' ? '밝은 바탕' : '어두운 바탕') : '사무실 그림'}</p>
+  <div class="scr ${mode} ${bg}" style="--edge:${edge}">
+${inner()}
+  </div></div>`;
+}
+document.getElementById('cmpg').innerHTML = '<span></span><span class="hd">라이트 · 밝은 바탕</span><span class="hd">라이트 · 사무실 그림</span><span class="hd">다크 · 어두운 바탕</span><span class="hd">다크 · 사무실 그림</span>' + V.map(v => `<div class="nm">${v.name.split(' —')[0].replace(' · 지금 값','')}${v.rec ? '<br><em>추천</em>' : ''}</div>${screen('light','plain',v.L,1)}${screen('light','office',v.L,1)}${screen('dark','plain',v.D,1)}${screen('dark','office',v.D,1)}`).join('');
+if (location.hash === '#compare') document.body.classList.add('only-cmp');
+document.getElementById('rows').innerHTML = V.map(v => `<section class="row" id="v${v.id}">
+  <div class="row-h"><b>${v.name}</b>${v.base ? '<span class="tag base">지금</span>' : ''}${v.rec ? '<span class="tag">추천</span>' : ''}<span class="d">${v.d}</span></div>
+  <div class="cells">${screen('light','plain',v.L)}${screen('light','office',v.L)}${screen('dark','plain',v.D)}${screen('dark','office',v.D)}</div>
+  <pre>/* 라이트 (1549줄) */\n--lgx-edge: ${v.L};\n/* 다크 (1558줄) */\n--lgx-edge: ${v.D};</pre>
+</section>`).join('');
+</script>
+</body>
+</html>
