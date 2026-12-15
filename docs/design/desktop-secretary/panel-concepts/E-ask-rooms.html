@@ -1,0 +1,329 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>비서창 묻기 단체방</title>
+<style>
+/* 비서창 '묻기' 탭에서 단체방에도 말 걸기 — 시안 3안 (2026-12-15, 이디자)
+   값 출처: app/src/renderer/index.css (라이트 :root / 다크 [data-mode='dark']), 비서창 개편 mix 안 */
+:root{
+  --pg:#E9EAF0; --pg-text:#1C1C1E; --pg-2:#545458; --pg-card:#fff; --pg-line:#DCDCE2;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){ --pg:#0C0D10; --pg-text:#F2F3F7; --pg-2:#A9AEBB; --pg-card:#17191E; --pg-line:#2C3038; color-scheme: dark; }
+}
+:root[data-theme="dark"]{ --pg:#0C0D10; --pg-text:#F2F3F7; --pg-2:#A9AEBB; --pg-card:#17191E; --pg-line:#2C3038; color-scheme: dark; }
+*{box-sizing:border-box}
+body{margin:0;background:var(--pg);color:var(--pg-text);font:14px/1.5 -apple-system,'SF Pro',BlinkMacSystemFont,'Apple SD Gothic Neo','Pretendard','Malgun Gothic',sans-serif}
+.page{max-width:1240px;margin:0 auto;padding:28px 16px 48px}
+h1{font-size:22px;margin:0 0 4px}
+.lead{color:var(--pg-2);margin:0 0 20px;font-size:13px}
+.rules{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 22px}
+.rules span{font-size:12px;padding:3px 10px;border-radius:999px;background:var(--pg-card);border:1px solid var(--pg-line);color:var(--pg-2)}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+@media (max-width:1100px){.grid{grid-template-columns:1fr}}
+.col{background:var(--pg-card);border:1px solid var(--pg-line);border-radius:22px;padding:16px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.col.pick{outline:2px solid #0A64D6;outline-offset:-2px}
+.col h2{font-size:16px;margin:0;display:flex;align-items:center;gap:8px}
+.col h2 .tag{font-size:11px;font-weight:700;color:#fff;background:#0A64D6;border-radius:999px;padding:2px 8px}
+.col .what{font-size:12.5px;color:var(--pg-2);margin:0}
+.pros{font-size:12.5px;margin:0;padding:10px 12px;border-radius:14px;background:color-mix(in srgb,var(--pg-line) 40%,transparent)}
+.pros b{font-weight:700}
+.frames{display:flex;flex-direction:column;gap:12px;align-items:center}
+.cap{font-size:11px;color:var(--pg-2);align-self:flex-start;margin:-4px 0 -6px}
+
+/* ── 바탕화면 + 비서창 ───────────────────────────── */
+.desk{width:100%;max-width:372px;border-radius:20px;padding:6px;display:flex;justify-content:center}
+.desk.l{background:radial-gradient(circle at 10% 0%,#B9C8F5,transparent 60%),radial-gradient(circle at 100% 100%,#F3C9DD,transparent 60%),#FBE6C6}
+.desk.d{background:radial-gradient(circle at 10% 0%,#1F2A4D,transparent 60%),radial-gradient(circle at 100% 100%,#3B2340,transparent 60%),#2A2F3D}
+
+.win{
+  --surface:#FFFFFF; --fg:#1C1C1E; --mut:color-mix(in oklab,#1C1C1E 74%,#F2F2F7); --text3:#636366;
+  --primary:#0A64D6; --sel:#E5EEFB; --fill:rgba(118,118,128,.12); --fill-h:rgba(118,118,128,.2); --muted:#EDEDF2;
+  --line:#E3E3E8; --ok:#1E8E3E; --wait:#B26A00; --err:#C5221F;
+  --lg-bg:linear-gradient(160deg,rgba(255,255,255,.62),rgba(255,255,255,.24) 52%,rgba(255,255,255,.44));
+  --lg-edge:inset 0 0 0 1px rgba(255,255,255,.72),inset 0 1px 2px rgba(255,255,255,.9),inset 0 -2px 4px rgba(70,80,101,.08),0 0 0 .5px rgba(0,0,0,.08),0 1px 2px rgba(40,50,66,.05),0 3px 10px rgba(40,50,66,.06);
+  --lg-on:rgba(255,255,255,.75); --lg-on-edge:inset 0 1px 1px #fff,0 1px 2px rgba(40,50,66,.05),0 3px 10px rgba(40,50,66,.06);
+  --sheet:rgba(255,255,255,.94); /* 바텀시트·큰 판 값 (.glass-panel) */
+  --send:linear-gradient(180deg,rgba(255,255,255,.14),transparent 40%),linear-gradient(160deg,rgba(0,66,172,.52),rgba(0,56,152,.58) 55%,rgba(0,46,130,.66));
+  --me-bg:#0A64D6; --me-fg:#fff;
+  --shadow:0 16px 48px rgba(0,0,0,.18);
+  position:relative;width:360px;max-width:100%;height:560px;border-radius:36px;overflow:hidden;
+  background:color-mix(in oklab,var(--surface) 58%,transparent);
+  backdrop-filter:blur(30px) saturate(1.6);-webkit-backdrop-filter:blur(30px) saturate(1.6);
+  box-shadow:var(--shadow),inset 0 0 0 .5px rgba(0,0,0,.1);
+  color:var(--fg);font-size:14px;line-height:20px;
+}
+.win.dk{
+  --surface:#1C1E24; --fg:#F2F3F7; --mut:color-mix(in oklab,#F2F3F7 74%,#111216); --text3:#A5AAB8;
+  --primary:#80B6FF; --sel:#263B58; --fill:rgba(190,197,215,.12); --fill-h:rgba(190,197,215,.18); --muted:#292C34;
+  --line:#454A56; --ok:#6DD58C; --wait:#FFC266; --err:#FF8A80;
+  --lg-bg:linear-gradient(160deg,rgba(255,255,255,.2),rgba(255,255,255,.07) 52%,rgba(255,255,255,.13));
+  --lg-edge:inset 0 0 0 1px rgba(255,255,255,.26),inset 0 1px 2px rgba(255,255,255,.4),inset 0 -2px 4px rgba(0,0,0,.5),0 4px 10px rgba(0,0,0,.45);
+  --lg-on:rgba(255,255,255,.22); --lg-on-edge:inset 0 1px 1px rgba(255,255,255,.35);
+  --sheet:rgba(30,33,41,.94);
+  --send:linear-gradient(180deg,rgba(255,255,255,.14),transparent 40%),linear-gradient(160deg,rgba(30,112,206,.4),rgba(23,101,193,.46) 55%,rgba(16,82,166,.54));
+  --me-bg:#263B58; --me-fg:#F2F3F7;
+  --shadow:0 16px 48px rgba(0,0,0,.48);
+  box-shadow:var(--shadow),inset 0 0 0 1px rgba(235,241,255,.14);
+}
+.glass{background:var(--lg-bg);box-shadow:var(--lg-edge);backdrop-filter:blur(8px) saturate(1.45);-webkit-backdrop-filter:blur(8px) saturate(1.45)}
+.sheet{background:var(--sheet);box-shadow:var(--lg-edge);backdrop-filter:blur(24px) saturate(1.8);-webkit-backdrop-filter:blur(24px) saturate(1.8);border-radius:28px;padding:6px}
+
+/* 머리줄 + 위 흐림(단체방 .room-fade-t와 같은 값으로 맞출 예정) */
+.fade-t{position:absolute;inset:0 0 auto;height:64px;z-index:9;background:color-mix(in srgb,var(--surface) 62%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);-webkit-mask:linear-gradient(#000 calc(100% - 12px),transparent);mask:linear-gradient(#000 calc(100% - 12px),transparent)}
+.head{position:absolute;inset:0 0 auto;z-index:20;display:flex;align-items:center;gap:8px;padding:10px 16px}
+.face{width:28px;height:28px;border-radius:50%;flex:none;display:grid;place-items:center;font-size:14px;background:linear-gradient(140deg,#C9D8FF,#E9D5FF)}
+.dk .face{background:linear-gradient(140deg,#30406B,#4A3466)}
+.head .nm{margin-right:auto;display:flex;align-items:baseline;gap:6px;min-width:0}
+.head .nm b{font-size:15px;white-space:nowrap}
+.head .nm span{font-size:12px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ib{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;flex:none;color:var(--fg)}
+.ib svg{width:16px;height:16px}
+.back{width:32px;height:32px;margin-left:-6px}
+.badge{font-size:11.5px;font-weight:600;border-radius:999px;padding:1px 8px;background:var(--fill);color:var(--mut);white-space:nowrap}
+
+/* 대화 */
+.feed{position:absolute;inset:0;overflow:hidden;padding:60px 16px 0;display:flex;flex-direction:column;gap:10px}
+.row{display:flex;flex-direction:column;max-width:90%}
+.row.me{align-self:flex-end;align-items:flex-end}
+.row.ai{align-self:flex-start}
+.bub{padding:8px 12px;border-radius:28px;font-size:14px;line-height:20px}
+.me .bub{background:var(--me-bg);color:var(--me-fg)}
+.ai .bub{background:var(--muted)}
+.who{font-size:12px;color:var(--mut);padding:0 4px 2px}
+/* 단체방 답: 작은 얼굴 + 이름 + 같은 사람 이어진 글 묶음 */
+.grp{display:flex;gap:8px;align-self:flex-start;max-width:92%}
+.av{width:22px;height:22px;border-radius:50%;flex:none;display:grid;place-items:center;font-size:10.5px;font-weight:700;color:#fff;margin-top:18px}
+.grp .stack{display:flex;flex-direction:column;gap:3px;min-width:0}
+.grp .who{display:flex;gap:6px;align-items:center}
+.grp .who b{color:var(--fg);font-weight:600}
+.lead-b{font-size:10px;font-weight:700;color:var(--primary);background:color-mix(in srgb,var(--primary) 14%,transparent);border-radius:999px;padding:0 6px}
+.grp .bub{background:var(--fill);border-radius:4px 18px 18px 18px}
+.grp .bub+.bub{border-radius:18px}
+.deliv{align-self:flex-end;font-size:11.5px;color:var(--mut);display:flex;gap:6px;align-items:center;margin-top:-4px}
+.deliv i{width:7px;height:7px;border-radius:50%;display:inline-block}
+.typing{align-self:flex-start;font-size:12px;color:var(--mut);display:flex;align-items:center;gap:6px}
+.dots{display:inline-flex;gap:3px}.dots i{width:5px;height:5px;border-radius:50%;background:var(--mut);opacity:.6}
+.c1{background:#5B7CE6}.c2{background:#2E9E6A}.c3{background:#D9774B}.c4{background:#9A63D8}.c5{background:#C24E7A}
+
+/* 아래 입력 묶음 + 탭바 */
+.foot{position:absolute;inset:auto 0 0;z-index:10;padding:10px 16px 90px;display:flex;flex-direction:column;gap:8px}
+.line1{display:flex;align-items:center;gap:6px;min-width:0}
+.chip{height:32px;border-radius:999px;padding:0 12px;display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;white-space:nowrap;background:var(--fill);flex:none}
+.chip.glass{background:var(--lg-bg)}
+.chip svg{width:14px;height:14px;flex:none}
+.chip.on{background:var(--sel);color:var(--primary);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--primary) 35%,transparent);font-weight:700}
+
+.chip .cnt{min-width:16px;height:16px;border-radius:8px;background:var(--err);color:#fff;font-size:10px;font-weight:700;display:grid;place-items:center;padding:0 4px}
+.chip .x{opacity:.55}
+.chips{display:flex;gap:6px;overflow:hidden;min-width:0;flex:1;-webkit-mask:linear-gradient(90deg,#000 85%,transparent);mask:linear-gradient(90deg,#000 85%,transparent)}
+.composer{display:flex;align-items:flex-end;gap:10px;border-radius:25px;padding:6px 6px 6px 16px}
+.composer .ph{flex:1;color:var(--text3);padding:6px 0;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.send{height:32px;border-radius:999px;padding:0 14px;display:grid;place-items:center;font-size:13px;font-weight:600;color:var(--text3);background:var(--lg-bg);box-shadow:var(--lg-edge)}
+.send.on{background:var(--send);color:#fff}
+.tabs{position:absolute;inset:auto 0 0;z-index:20;padding:8px 56px 16px}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);border-radius:999px;padding:3px;position:relative}
+.seg>div{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0;font-size:12px;font-weight:500;border-radius:999px;position:relative}
+.seg>div svg{width:20px;height:20px}
+.seg>div.on{background:var(--lg-on);box-shadow:var(--lg-on-edge);font-weight:700}
+.seg .n{position:absolute;top:2px;left:calc(50% + 4px);min-width:16px;height:16px;border-radius:8px;background:var(--err);color:#fff;font-size:10px;font-weight:700;display:grid;place-items:center}
+
+/* 팝업 메뉴(바텀시트 값) */
+.pop{position:absolute;z-index:30;width:240px;left:16px;bottom:180px}
+.pop .sec{font-size:11px;font-weight:700;color:var(--mut);padding:6px 10px 2px}
+.pop .it{display:flex;align-items:center;gap:10px;padding:7px 10px;border-radius:22px;font-size:13px}
+.pop .it.on{background:var(--fill)}
+.pop .it .sub{font-size:11px;color:var(--mut);margin-left:auto;white-space:nowrap}
+.pop .it svg{width:16px;height:16px;flex:none}
+.pop .it .ck{color:var(--primary)}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--err);flex:none}
+.faces{display:inline-flex}.faces .av{margin:0 0 0 -6px;width:18px;height:18px;font-size:9px;box-shadow:0 0 0 1.5px var(--surface)}.faces .av:first-child{margin-left:0}
+.dim{position:absolute;inset:0;z-index:25;background:rgba(0,0,0,.06)}
+.dk .dim{background:rgba(0,0,0,.25)}
+
+/* C: 방 목록 */
+.list{position:absolute;inset:0;padding:58px 12px 0;display:flex;flex-direction:column;gap:2px}
+.lrow{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:22px}
+.lrow.on{background:var(--fill)}
+.lrow .ic{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;flex:none;background:var(--fill);color:var(--fg)}
+.lrow .ic svg{width:18px;height:18px}
+.lrow .tx{min-width:0;flex:1}
+.lrow .t1{display:flex;gap:6px;align-items:baseline}
+.lrow .t1 b{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lrow .t1 small{font-size:11px;color:var(--mut);white-space:nowrap}
+.lrow .t1 time{margin-left:auto;font-size:11px;color:var(--mut)}
+.lrow .t2{font-size:12px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lrow .cnt{min-width:18px;height:18px;border-radius:9px;background:var(--err);color:#fff;font-size:10.5px;font-weight:700;display:grid;place-items:center;padding:0 5px}
+.lhd{display:flex;align-items:center;justify-content:space-between;padding:2px 10px 4px;font-size:12px;font-weight:700;color:var(--mut)}
+.fbtn{height:28px;border-radius:999px;padding:0 10px;display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:600;color:var(--fg)}
+.fbtn svg{width:14px;height:14px}
+.note{position:absolute;z-index:40;font-size:10.5px;font-weight:700;color:#fff;background:#E5484D;border-radius:999px;padding:2px 8px;box-shadow:0 2px 6px rgba(0,0,0,.2)}
+.foot-note{font-size:12px;color:var(--pg-2);margin:22px 0 0;line-height:1.7}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="spark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.9 15.5A2 2 0 0 0 8.5 14.1l-6.1-1.6a.5.5 0 0 1 0-1l6.1-1.6A2 2 0 0 0 9.9 8.5l1.6-6.1a.5.5 0 0 1 1 0l1.6 6.1a2 2 0 0 0 1.4 1.4l6.1 1.6a.5.5 0 0 1 0 1l-6.1 1.6a2 2 0 0 0-1.4 1.4l-1.6 6.1a.5.5 0 0 1-1 0z"/></symbol>
+  <symbol id="users" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></symbol>
+  <symbol id="flask" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2v7.5L4.5 19A2 2 0 0 0 6.2 22h11.6a2 2 0 0 0 1.7-3L14 9.5V2M8.5 2h7M7 16h10"/></symbol>
+  <symbol id="msgs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 9a2 2 0 0 1-2 2H6l-4 4V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2z"/><path d="M18 9h2a2 2 0 0 1 2 2v11l-4-4h-6a2 2 0 0 1-2-2v-1"/></symbol>
+  <symbol id="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="left" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></symbol>
+  <symbol id="check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="dots" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></symbol>
+  <symbol id="x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+  <symbol id="msg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22z"/></symbol>
+  <symbol id="brief" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/><rect width="20" height="14" x="2" y="6" rx="2"/></symbol>
+  <symbol id="bell" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0M3.3 15.3A1 1 0 0 0 4 17h16a1 1 0 0 0 .7-1.7C19.4 14 18 12.5 18 8A6 6 0 0 0 6 8c0 4.5-1.4 6-2.7 7.3"/></symbol>
+  <symbol id="filter" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M7 12h10M10 18h4"/></symbol>
+</svg>
+
+<div class="page">
+  <h1>비서창 '묻기'에서 단체방에도 말 걸기 — 3안</h1>
+  <p class="lead">바탕화면 비서 펼침 창(폭 360) · 위: 라이트, 고르는 순간 / 아래: 다크, 단체방에서 여러 명이 답하는 모습 · 2026-12-15 이디자</p>
+  <div class="rules"><span>작은 유리(입력칸·칩·알약) = 입력칸 유리 값</span><span>메뉴·큰 판 = 바텀시트 값(흰 94% · 흐림 24)</span><span>탭 줄은 아래 한 줄만 · 거르기는 탭 줄 오른쪽 팝업 버튼</span><span>위 흐림 = 단체방 위 흐림과 같은 값</span></div>
+
+  <div class="grid">
+  <!-- ═════════ A ═════════ -->
+  <section class="col pick">
+    <h2>A. 받는 곳 알약 + 팝업 <span class="tag">추천</span></h2>
+    <p class="what">입력칸 위 알약 하나로 받는 곳을 고릅니다. 지금 앱 버튼을 다듬은 안: 메뉴를 비서·팀·프로젝트·단체방으로 묶고, 새 글 점과 참여자 얼굴을 보여 줍니다. 단체방을 고르면 머리줄이 그 방 이름으로 바뀝니다.</p>
+    <div class="frames">
+      <div class="cap">라이트 · 받는 곳 고르는 중</div>
+      <div class="desk l"><div class="win">
+        <div class="feed">
+          <div class="row me"><div class="bub">오늘 요약해 줘</div></div>
+          <div class="row ai"><div class="who">비서</div><div class="bub">결재 2건이 기다리고, 개발팀이 로그인 오류를 고치는 중이에요.</div></div>
+        </div>
+        <div class="fade-t"></div>
+        <div class="head"><div class="face">✦</div><span class="nm"><b>비서</b><span>· 기다리는 중</span></span><span class="badge">일하는 중 3</span><div class="ib glass"><svg><use href="#dots"/></svg></div><div class="ib glass"><svg><use href="#x"/></svg></div></div>
+        <div class="dim"></div>
+        <div class="sheet pop">
+          <div class="it on"><svg><use href="#spark"/></svg>비서<svg class="ck" style="margin-left:auto"><use href="#check"/></svg></div>
+          <div class="sec">팀</div>
+          <div class="it"><svg><use href="#users"/></svg>개발팀<span class="sub"><span class="faces"><i class="av c1">정</i><i class="av c2">박</i><i class="av c3">큐</i></span></span><i class="dot"></i></div>
+          <div class="it"><svg><use href="#users"/></svg>디자인팀<span class="sub"><span class="faces"><i class="av c4">이</i><i class="av c5">패</i></span></span></div>
+          <div class="sec">프로젝트</div>
+          <div class="it"><svg><use href="#flask"/></svg>AI Office<span class="sub">8명</span></div>
+          <div class="sec">단체방</div>
+          <div class="it"><svg><use href="#msgs"/></svg>출시 준비방<span class="sub">4명</span></div>
+        </div>
+        <div class="foot">
+          <div class="line1"><span class="chip glass" style="position:relative;z-index:31;box-shadow:var(--lg-on-edge),0 0 0 2px color-mix(in srgb,var(--primary) 40%,transparent)"><svg><use href="#spark"/></svg>비서<svg class="x"><use href="#chev"/></svg></span><div class="chips"><span class="chip">오늘 요약</span><span class="chip">누가 일해?</span></div></div>
+          <div class="composer glass"><span class="ph">비서에게 말하기…</span><span class="send">보내기</span></div>
+        </div>
+        <div class="tabs"><div class="seg glass"><div class="on"><svg><use href="#msg"/></svg>묻기</div><div><svg><use href="#brief"/></svg>맡기기</div><div><svg><use href="#bell"/></svg>결재<span class="n">2</span></div></div></div>
+      </div></div>
+
+      <div class="cap">다크 · 개발팀 방에서 답이 여러 명에게서 옴</div>
+      <div class="desk d"><div class="win dk">
+        <div class="feed">
+          <div class="row me"><div class="bub">로그인 오류 언제쯤 끝나요?</div></div>
+          <div class="deliv"><i style="background:var(--ok)"></i>3명 중 2명 답함 · 1명 쓰는 중</div>
+          <div class="grp"><i class="av c1">정</i><div class="stack"><div class="who"><b>정리드</b><span class="lead-b">리더</span>· 오후 2:14</div><div class="bub">원인은 찾았어요. 오늘 6시 전에 올릴게요.</div><div class="bub">박개발 님이 고치는 중입니다.</div></div></div>
+          <div class="grp"><i class="av c2">박</i><div class="stack"><div class="who"><b>박개발</b>· 오후 2:15</div><div class="bub">세션 만료 처리만 남았어요 (80%)</div></div></div>
+          <div class="typing"><i class="av c3" style="margin:0;width:18px;height:18px;font-size:9px">큐</i>큐에이시험 쓰는 중<span class="dots"><i></i><i></i><i></i></span></div>
+        </div>
+        <div class="fade-t"></div>
+        <div class="head"><div class="face" style="background:var(--fill)"><svg width="16" height="16"><use href="#users"/></svg></div><span class="nm"><b>개발팀</b><span>· 3명</span></span><div class="ib glass"><svg><use href="#dots"/></svg></div><div class="ib glass"><svg><use href="#x"/></svg></div></div>
+        <div class="foot">
+          <div class="line1"><span class="chip glass"><svg><use href="#users"/></svg>개발팀<svg class="x"><use href="#chev"/></svg></span><span style="font-size:12px;color:var(--mut)">비서로 돌아가려면 알약에서 '비서'</span></div>
+          <div class="composer glass"><span class="ph">개발팀에 보내기…</span><span class="send">보내기</span></div>
+        </div>
+        <div class="tabs"><div class="seg glass"><div class="on"><svg><use href="#msg"/></svg>묻기</div><div><svg><use href="#brief"/></svg>맡기기</div><div><svg><use href="#bell"/></svg>결재<span class="n">2</span></div></div></div>
+      </div></div>
+    </div>
+    <p class="pros"><b>장점</b> 지금 화면·코드 구조를 그대로 두고 방이 많아도 메뉴 하나로 다 담김. <b>단점</b> 방을 바꾸려면 두 번 눌러야 하고, 새 글은 메뉴를 열어야 보임.</p>
+  </section>
+
+  <!-- ═════════ B ═════════ -->
+  <section class="col">
+    <h2>B. 비서 ↔ 단체방 전환 칩</h2>
+    <p class="what">빠른 질문 칩 자리에 '비서 · 최근 방 3개 · 더보기' 칩을 한 줄로 둡니다. 한 번 눌러 바로 바뀌고, 새 글 수가 칩에 붙습니다. 빠른 질문은 비서를 고르면 입력칸 안 안내 칩으로 옮깁니다.</p>
+    <div class="frames">
+      <div class="cap">라이트 · 비서 대화 중, 칩으로 방 바꾸기</div>
+      <div class="desk l"><div class="win">
+        <div class="feed">
+          <div class="row me"><div class="bub">누가 일해?</div></div>
+          <div class="row ai"><div class="who">비서</div><div class="bub">정리드·박개발·큐에이시험 3명이 일하고 있어요.</div></div>
+        </div>
+        <div class="fade-t"></div>
+        <div class="head"><div class="face">✦</div><span class="nm"><b>비서</b><span>· 기다리는 중</span></span><span class="badge">일하는 중 3</span><div class="ib glass"><svg><use href="#dots"/></svg></div><div class="ib glass"><svg><use href="#x"/></svg></div></div>
+        <div class="foot">
+          <div class="line1"><div class="chips" style="-webkit-mask:none;mask:none"><span class="chip on"><svg><use href="#spark"/></svg>비서</span><span class="chip glass"><svg><use href="#users"/></svg>개발팀<span class="cnt">2</span></span><span class="chip glass"><svg><use href="#users"/></svg>디자인팀</span><span class="chip glass" style="padding:0 10px"><svg><use href="#chev"/></svg></span></div></div>
+          <div class="composer glass"><span class="ph">비서에게 말하기…</span><span class="send">보내기</span></div>
+        </div>
+        <div class="tabs"><div class="seg glass"><div class="on"><svg><use href="#msg"/></svg>묻기</div><div><svg><use href="#brief"/></svg>맡기기</div><div><svg><use href="#bell"/></svg>결재<span class="n">2</span></div></div></div>
+      </div></div>
+
+      <div class="cap">다크 · 개발팀 칩을 누른 뒤, 여러 명 답</div>
+      <div class="desk d"><div class="win dk">
+        <div class="feed">
+          <div class="row me"><div class="bub">로그인 오류 언제쯤 끝나요?</div></div>
+          <div class="deliv"><i style="background:var(--ok)"></i>3명 중 2명 답함 · 1명 쓰는 중</div>
+          <div class="grp"><i class="av c1">정</i><div class="stack"><div class="who"><b>정리드</b><span class="lead-b">리더</span>· 오후 2:14</div><div class="bub">원인은 찾았어요. 오늘 6시 전에 올릴게요.</div></div></div>
+          <div class="grp"><i class="av c2">박</i><div class="stack"><div class="who"><b>박개발</b>· 오후 2:15</div><div class="bub">세션 만료 처리만 남았어요 (80%)</div></div></div>
+          <div class="typing"><i class="av c3" style="margin:0;width:18px;height:18px;font-size:9px">큐</i>큐에이시험 쓰는 중<span class="dots"><i></i><i></i><i></i></span></div>
+        </div>
+        <div class="fade-t"></div>
+        <div class="head"><div class="face" style="background:var(--fill)"><svg width="16" height="16"><use href="#users"/></svg></div><span class="nm"><b>개발팀</b><span>· 3명</span></span><div class="ib glass"><svg><use href="#dots"/></svg></div><div class="ib glass"><svg><use href="#x"/></svg></div></div>
+        <div class="foot">
+          <div class="line1"><div class="chips" style="-webkit-mask:none;mask:none"><span class="chip glass"><svg><use href="#spark"/></svg>비서</span><span class="chip on"><svg><use href="#users"/></svg>개발팀</span><span class="chip glass"><svg><use href="#users"/></svg>디자인팀</span><span class="chip glass" style="padding:0 10px"><svg><use href="#chev"/></svg></span></div></div>
+          <div class="composer glass"><span class="ph">개발팀에 보내기…</span><span class="send">보내기</span></div>
+        </div>
+        <div class="tabs"><div class="seg glass"><div class="on"><svg><use href="#msg"/></svg>묻기</div><div><svg><use href="#brief"/></svg>맡기기</div><div><svg><use href="#bell"/></svg>결재<span class="n">2</span></div></div></div>
+      </div></div>
+    </div>
+    <p class="pros"><b>장점</b> 한 번에 전환되고 새 글 수가 늘 보임. <b>단점</b> 칩 줄이 탭 줄 바로 위라 '두 번째 탭 줄'처럼 읽힐 위험, 빠른 질문 칩 자리를 빼앗음.</p>
+  </section>
+
+  <!-- ═════════ C ═════════ -->
+  <section class="col">
+    <h2>C. 탭 안 방 목록</h2>
+    <p class="what">'묻기'를 열면 먼저 메신저처럼 목록(맨 위 비서, 아래 방들)을 보여 주고, 누르면 그 대화로 들어갑니다. 머리줄 ‹ 로 목록에 돌아옵니다. 목록 거르기(팀·프로젝트·단체방)는 목록 머리 오른쪽 팝업 버튼.</p>
+    <div class="frames">
+      <div class="cap">라이트 · 묻기 첫 화면 = 방 목록</div>
+      <div class="desk l"><div class="win">
+        <div class="list">
+          <div class="lrow on"><div class="ic face" style="width:36px;height:36px">✦</div><div class="tx"><div class="t1"><b>비서</b><time>오후 2:10</time></div><div class="t2">결재 2건이 기다리고, 개발팀이 로그인 오류를…</div></div></div>
+          <div class="lhd">대화방<span class="fbtn glass"><svg><use href="#filter"/></svg>전체<svg><use href="#chev"/></svg></span></div>
+          <div class="lrow"><div class="ic"><svg><use href="#users"/></svg></div><div class="tx"><div class="t1"><b>개발팀</b><small>팀</small><time>2:15</time></div><div class="t2">박개발: 세션 만료 처리만 남았어요</div></div><span class="cnt">2</span></div>
+          <div class="lrow"><div class="ic"><svg><use href="#users"/></svg></div><div class="tx"><div class="t1"><b>디자인팀</b><small>팀</small><time>1:40</time></div><div class="t2">이디자: 시안 올렸어요</div></div></div>
+          <div class="lrow"><div class="ic"><svg><use href="#flask"/></svg></div><div class="tx"><div class="t1"><b>AI Office</b><small>프로젝트</small><time>오전</time></div><div class="t2">정리드: 1.8 배포 끝</div></div></div>
+          <div class="lrow"><div class="ic"><svg><use href="#msgs"/></svg></div><div class="tx"><div class="t1"><b>출시 준비방</b><small>단체방</small><time>어제</time></div><div class="t2">대표: 소식 글 4개 언어로 부탁해요</div></div></div>
+        </div>
+        <div class="fade-t"></div>
+        <div class="head"><div class="face">✦</div><span class="nm"><b>묻기</b><span>· 누구에게 물을까요?</span></span><div class="ib glass"><svg><use href="#dots"/></svg></div><div class="ib glass"><svg><use href="#x"/></svg></div></div>
+        <div class="tabs"><div class="seg glass"><div class="on"><svg><use href="#msg"/></svg>묻기</div><div><svg><use href="#brief"/></svg>맡기기</div><div><svg><use href="#bell"/></svg>결재<span class="n">2</span></div></div></div>
+      </div></div>
+
+      <div class="cap">다크 · 개발팀 방에 들어감, 여러 명 답</div>
+      <div class="desk d"><div class="win dk">
+        <div class="feed">
+          <div class="row me"><div class="bub">로그인 오류 언제쯤 끝나요?</div></div>
+          <div class="deliv"><i style="background:var(--ok)"></i>3명 중 2명 답함 · 1명 쓰는 중</div>
+          <div class="grp"><i class="av c1">정</i><div class="stack"><div class="who"><b>정리드</b><span class="lead-b">리더</span>· 오후 2:14</div><div class="bub">원인은 찾았어요. 오늘 6시 전에 올릴게요.</div></div></div>
+          <div class="grp"><i class="av c2">박</i><div class="stack"><div class="who"><b>박개발</b>· 오후 2:15</div><div class="bub">세션 만료 처리만 남았어요 (80%)</div></div></div>
+          <div class="typing"><i class="av c3" style="margin:0;width:18px;height:18px;font-size:9px">큐</i>큐에이시험 쓰는 중<span class="dots"><i></i><i></i><i></i></span></div>
+        </div>
+        <div class="fade-t"></div>
+        <div class="head"><div class="ib glass back"><svg><use href="#left"/></svg></div><span class="nm"><b>개발팀</b><span>· 3명</span></span><div class="ib glass"><svg><use href="#dots"/></svg></div><div class="ib glass"><svg><use href="#x"/></svg></div></div>
+        <div class="foot">
+          <div class="composer glass"><span class="ph">개발팀에 보내기…</span><span class="send">보내기</span></div>
+        </div>
+        <div class="tabs"><div class="seg glass"><div class="on"><svg><use href="#msg"/></svg>묻기</div><div><svg><use href="#brief"/></svg>맡기기</div><div><svg><use href="#bell"/></svg>결재<span class="n">2</span></div></div></div>
+      </div></div>
+    </div>
+    <p class="pros"><b>장점</b> 방마다 마지막 글·새 글 수가 한눈에 보여 '어디서 무슨 일' 파악이 쉬움. <b>단점</b> 비서에게 바로 묻던 것이 한 단계 늘고, 창 열자마자 입력칸이 안 보임.</p>
+  </section>
+  </div>
+
+  <p class="foot-note"><b>추천: A.</b> 지금 비서창 구조(입력칸 위 알약 한 개)와 이어져 바뀌는 범위가 가장 작고, 비서가 기본 받는 곳으로 남아 '바로 묻기'가 느려지지 않습니다. B의 좋은 점(새 글 표시)은 메뉴 안 빨간 점으로, C의 좋은 점(방 종류)은 메뉴 묶음 제목(팀·프로젝트·단체방)으로 가져왔습니다.<br>
+  A에서 정할 것: 단체방을 고르면 머리줄도 방 이름으로 바꿀지(시안은 바꿈) · 창을 다시 열 때 마지막 받는 곳을 기억할지(제안: 기억하지 않고 늘 비서로 시작).<br>
+  얼굴은 시안용 글자 원입니다 — 구현 때는 앱의 직원 얼굴 그림을 그대로 씁니다. 여러 명 답 줄('3명 중 2명 답함', '쓰는 중')은 앱 단체방의 처리 요약·쓰는 중 표시와 같은 문구 규칙입니다.</p>
+</div>
+</body>
+</html>
