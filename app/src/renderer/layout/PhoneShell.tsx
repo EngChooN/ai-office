@@ -53,8 +53,8 @@ export function PhoneShell({ children }: { children?: React.ReactNode }) {
   const isOffline = wasOpen && connection !== 'open'
   // 좌우 분할 대화방은 묶음 탭 줄도 없앤다 (회의실은 왼쪽 칸 목록에)
   const isSplitChat = useIsSplit() && view === 'chat'
-  // 세로 폰(600 미만) 대화 화면: 상단 앱 바·묶음 탭 줄 없이 목록은 단체방|빠른 대화 칸부터, 방은 방 머리(‹ · 제목 알약 · ⋯)부터
-  const isSlimChat = useIsSlim() && view === 'chat'
+  // 세로 폰(600 미만)·좌우 분할(가운데 폭) 대화 화면 — 폭이 달라도 같은 모양(12-15 대표: 가운데 폭도 좁은 폭처럼 위 제목 줄 없이): 상단 앱 바·묶음 탭 줄 없이 목록은 단체방|빠른 대화 칸부터, 방은 방 머리(‹ · 제목 알약 · ⋯)부터
+  const isSlimChat = (useIsSlim() || useIsSplit()) && view === 'chat'
   const isWorkMode = useWorkMode()
 
   // 시안 폰 틀: 위 막대(+연결 띠·묶음 탭)와 아래 탭은 본문 위에 떠 있고, 본문은 그 밑으로 지나간다(머리 흐림·유리 탭이 비치게).

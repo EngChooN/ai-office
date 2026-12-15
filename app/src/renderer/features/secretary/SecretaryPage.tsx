@@ -146,6 +146,7 @@ export function SecretaryPage() {
       description={t('v2sec.page.desc')}
       fill
       isPhoneHeadHidden
+      isFootUnder
       className="flex min-h-0 flex-col pb-6 phone:bg-card phone:p-0 phone:pb-0"
       actions={
         <div className="flex flex-wrap items-center gap-2">
@@ -174,7 +175,7 @@ export function SecretaryPage() {
           {/* 대화 칸 (대화방 틀): 대화 위에 띠·입력줄이 유리로 떠 있다 (12-06 대표: 단체방처럼, 입력줄 뒤 바탕 없이) */}
           <section ref={foot.boxRef} className="bg-card relative flex min-h-0 flex-1 flex-col overflow-hidden rounded-(--r-card) shadow-(--shadow-card) phone:rounded-none phone:shadow-none">
             {/* 맨 끝 빈 칸 = 입력줄 높이, 끝으로 내릴 때(scrollIntoView)도 입력줄 위까지만 — 마지막 글이 입력줄 뒤에 깔리지 않게 */}
-            <div data-secretary-scroll data-foot-scroll className="min-h-0 flex-1 overflow-y-auto" style={{ scrollPaddingBottom: 'calc(var(--foot-h, 0px) + 16px)' }}>
+            <div data-secretary-scroll data-foot-scroll className="min-h-0 flex-1 overflow-y-auto" style={{ scrollPaddingBottom: 'calc(var(--foot-h, 0px) + var(--phone-foot, 0px) + 16px)' }}>
               {isLoading ? (
                 <div className="p-4">
                   <BubbleSkeleton tall={88} />
@@ -182,9 +183,9 @@ export function SecretaryPage() {
               ) : (
                 <SecretaryMessages className="p-4" empty={<Empty />} searchQuery={isFindOpen ? searchQuery : ''} focus={focus} />
               )}
-              <div aria-hidden style={{ height: 'var(--foot-h, 0px)' }} />
+              <div aria-hidden style={{ height: 'calc(var(--foot-h, 0px) + var(--phone-foot, 0px))' }} />
             </div>
-            <div ref={foot.footRef} className="foot-float flex flex-col gap-2 px-3 pt-2 pb-3 md:px-4 md:py-3">
+            <div ref={foot.footRef} style={{ bottom: 'var(--phone-foot, 0px)' }} className="foot-float flex flex-col gap-2 px-3 pt-2 pb-3 md:px-4 md:py-3">
               {/* 한도 안내도 보내기 거절과 같은 띠 모양 (시안 error ③) */}
               {isLimited && <Banner tone="wait" title={t('v2sec.band.limited')} desc={t('secretary.limited')} />}
               <SecretaryComposer draftKey="secretary:draft" disabled={isLoading} />
@@ -196,7 +197,7 @@ export function SecretaryPage() {
             </p>
           )}
         </div>
-        <aside className="hidden min-h-0 flex-col gap-4 overflow-y-auto @min-[680px]/page:flex">
+        <aside className="phone:pb-(--phone-foot) hidden min-h-0 flex-col gap-4 overflow-y-auto @min-[680px]/page:flex">
           <CardShelf onGo={goTo} selectedId={focus?.id ?? null} isLoading={isLoading} />
           {!isLoading && <CanHelpCard />}
         </aside>

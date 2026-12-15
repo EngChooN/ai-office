@@ -50,7 +50,7 @@ export function TalkTabs({ active, onPick, className }: { active: ChatTab | null
     onPick?.()
   }
   // 결재 탭·상태 막대와 같은 B안 유리 막대(Segmented) — 고른 칸은 밝은 유리 알약이 미끄러진다 (12-09 대표 '여기도 리퀴드가 아님').
-  // 막대는 칸 폭만큼, 줄 가운데에 (98절, 12-11 대표 지시)
+  // 막대는 칸 폭만큼, PC는 줄 가운데에 (98절, 12-11 대표 지시), 폰·태블릿 배치는 오늘의 업무 탭 줄처럼 왼쪽 16px에 붙인다 (12-15 대표 지시)
   return (
     <Segmented
       role="tablist"
@@ -71,7 +71,7 @@ export function TalkTabs({ active, onPick, className }: { active: ChatTab | null
           ),
         }
       })}
-      className={cn('talk-tabs mx-auto mt-4 max-w-[calc(100%-2rem)] shrink-0', className)}
+      className={cn('talk-tabs phone:ml-4 phone:mr-auto mx-auto mt-4 max-w-[calc(100%-2rem)] shrink-0', className)}
     />
   )
 }

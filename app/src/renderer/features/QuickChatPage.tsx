@@ -121,13 +121,13 @@ function QuickList({ current, className, isLoaded }: { current: Staff | undefine
         }
       />
       <p className="text-muted-foreground m-0 px-4 pb-2.5 text-xs leading-[18px] max-md:text-base">{t('talk.quick.sub')}</p>
-      {/* 바로 위 '단체방/빠른 대화' 탭과 같은 부품(ui/segmented) — 고른 칸 밝은 유리가 옆으로 미끄러진다(111절, 예전엔 직접 만든 탭이라 움직임이 없었다). 줄 단독 탭바라 가운데(98절) */}
+      {/* 바로 위 '단체방/빠른 대화' 탭과 같은 부품(ui/segmented) — 고른 칸 밝은 유리가 옆으로 미끄러진다(111절, 예전엔 직접 만든 탭이라 움직임이 없었다). 줄 단독 탭바라 PC는 가운데(98절), 폰·태블릿 배치는 왼쪽(12-15) */}
       <Segmented
         role="tablist"
         aria-label={t('talk.quick.listTabs')}
         value={tab}
         onValueChange={setTab}
-        className="mx-auto mt-0.5 max-w-[calc(100%-2rem)] shrink-0"
+        className="phone:ml-4 phone:mr-auto mx-auto mt-0.5 max-w-[calc(100%-2rem)] shrink-0"
         options={(['open', 'closed'] as const).map((k) => ({
           value: k,
           label: (
