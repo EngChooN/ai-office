@@ -85,7 +85,8 @@ export function groupEntryView(group: NavGroupDef, last: Partial<Record<NavGroup
 export function tourTarget(groups: NavGroupDef[], view: View): string {
   const g = groupOfView(groups, view)
   if (!g) return `nav-${view}`
-  return [...new Set([view, g.id, g.tabs[0].view])].map((x) => `nav-${x}`).join('|')
+  // 마지막 후보 '더 보기': 접힌 메뉴판·폰은 보조 메뉴가 시트 안에만 있어 위 후보가 화면에 없다 (12-15 검수)
+  return [...new Set([view, g.id, g.tabs[0].view, 'more'])].map((x) => `nav-${x}`).join('|')
 }
 
 /**

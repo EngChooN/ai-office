@@ -1959,11 +1959,12 @@ html[data-layout='phone'] :is(.mo-dialog[data-sheet], [data-decor-sheet]) [data-
 @keyframes mo-zoom-in { from { opacity: 0; transform: scale(.92); } }
 @keyframes mo-zoom-out { to { opacity: 0; transform: scale(.92); } }
 /* 접힌 메뉴판 '더 보기' 시트: PC·태블릿 배치에서도 공통 창을 아래에 붙여 올린다 (폰 배치는 창 자체가 시트라 건드리지 않는다) */
-.mo-dialog[data-rail-sheet] { top: auto; bottom: 12px; --tw-translate-y: 0; translate: none; transform: translateX(-50%); }
+/* 가로 가운데는 공통 창의 translate(-50%) 하나만 쓴다 — transform에도 -50%를 주면 두 번 밀려 왼쪽 화면 밖으로 나갔다 (12-15 검수) */
+.mo-dialog[data-rail-sheet] { top: auto; bottom: 12px; --tw-translate-y: 0; translate: -50% 0; transform: none; }
 html:not([data-layout='phone']) .mo-dialog[data-rail-sheet][data-state='open'] { animation: mo-rail-up-in var(--dur-sheet-in) var(--ease-out); }
 html:not([data-layout='phone']) .mo-dialog[data-rail-sheet][data-state='closed'] { animation: mo-rail-up-out var(--dur-sheet-out) var(--ease-in) forwards; }
-@keyframes mo-rail-up-in { from { transform: translate(-50%, calc(100% + 12px)); } }
-@keyframes mo-rail-up-out { to { transform: translate(-50%, calc(100% + 12px)); } }
+@keyframes mo-rail-up-in { from { transform: translateY(calc(100% + 12px)); } }
+@keyframes mo-rail-up-out { to { transform: translateY(calc(100% + 12px)); } }
 @keyframes mo-up-in { from { transform: translateY(100%); } }
 @keyframes mo-up-out { to { transform: translateY(100%); } }
 @keyframes mo-left-in { from { transform: translateX(100%); } }

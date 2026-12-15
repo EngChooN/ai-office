@@ -76,14 +76,14 @@ test('12-09 메뉴 정리: 사이드바·더보기에 업무 보드·회의 메�
   for (const lang of ['ko', 'en', 'ja', 'zh'] as const) assert.equal(t('nav.secretary', undefined, lang), t('shell.secretary', undefined, lang), lang)
 })
 
-test('투어 대상: 묶음 안 화면은 탭 → 묶음 → 묶음 첫 탭(폰 아래 탭) 순, 탭 하나짜리는 그 메뉴', () => {
-  assert.equal(tourTarget(NAV_GROUP_DEFS, 'meeting'), 'nav-meeting|nav-talk|nav-chat')
-  assert.equal(tourTarget(NAV_GROUP_DEFS, 'board'), 'nav-board|nav-today')
-  assert.equal(tourTarget(NAV_GROUP_DEFS, 'chat'), 'nav-chat|nav-talk')
-  assert.equal(tourTarget(NAV_GROUP_DEFS, 'report'), 'nav-report|nav-results|nav-gallery')
-  assert.equal(tourTarget(NAV_GROUP_DEFS, 'settings'), 'nav-settings|nav-config')
-  assert.equal(tourTarget(NAV_GROUP_DEFS, 'inbox'), 'nav-inbox')
-  assert.equal(tourTarget(NAV_GROUP_DEFS, 'map'), 'nav-map')
+test('투어 대상: 묶음 안 화면은 탭 → 묶음 → 묶음 첫 탭(폰 아래 탭) 순, 탭 하나짜리는 그 메뉴, 마지막은 \'더 보기\'(접힌 메뉴판·폰 시트)', () => {
+  assert.equal(tourTarget(NAV_GROUP_DEFS, 'meeting'), 'nav-meeting|nav-talk|nav-chat|nav-more')
+  assert.equal(tourTarget(NAV_GROUP_DEFS, 'board'), 'nav-board|nav-today|nav-more')
+  assert.equal(tourTarget(NAV_GROUP_DEFS, 'chat'), 'nav-chat|nav-talk|nav-more')
+  assert.equal(tourTarget(NAV_GROUP_DEFS, 'report'), 'nav-report|nav-results|nav-gallery|nav-more')
+  assert.equal(tourTarget(NAV_GROUP_DEFS, 'settings'), 'nav-settings|nav-config|nav-more')
+  assert.equal(tourTarget(NAV_GROUP_DEFS, 'inbox'), 'nav-inbox|nav-more')
+  assert.equal(tourTarget(NAV_GROUP_DEFS, 'map'), 'nav-map|nav-more')
   // 없어진 메뉴(nav-work·옛 회의 묶음)를 가리키지 않는다
   for (const g of NAV_GROUP_DEFS) for (const x of g.tabs) assert.ok(!tourTarget(NAV_GROUP_DEFS, x.view).includes('nav-work'), x.view)
 })
