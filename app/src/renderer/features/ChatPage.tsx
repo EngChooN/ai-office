@@ -44,8 +44,7 @@ import { continuesRun } from '@shared/chatRun'
 import { DuoIcon, IconText } from '@/components/duo-icon'
 import { splitLeadingIcon } from '@shared/iconText'
 import { useChatGroups, useChatRoom, useRoomPeople } from './chatRoomHooks'
-import { ChatRoomList } from './ChatRoomList'
-import { ChatRoomRail } from './ChatRoomRail'
+import { ChatRoomSide, useIsRoomListFolded } from './ChatRoomSide'
 import { ChatRoomAside, RoomSummaryLine } from './ChatRoomAside'
 import { RoomMediaPanel, useRoomMedia } from './RoomMedia'
 import { ViewerListContext } from '@/components/image-viewer'
@@ -110,22 +109,6 @@ export function ChatPage() {
 /** 방 이름 (전체 방은 '전체 방') */
 const roomNameOf = (room: RoomInfo | undefined) => (room ? room.name : t('chat.room.allName'))
 
-/** 대화 화면(안쪽 폭)이 이보다 좁으면 방 목록 240을 접은 띠 88로 — 목록 + 간격 뒤에 대화가 480은 남게 */
-const LIST_FOLD_WIDTH = 740
-
-/** 요소 안쪽 폭이 px 미만인지 — 창 크기·직원 패널 폭이 바뀔 때마다 다시 잰다 (768 미만 폰 배치는 CSS가 따로 가르므로 여기선 안 본다) */
-function useIsNarrower(ref: React.RefObject<HTMLElement | null>, px: number) {
-  const [isNarrow, setIsNarrow] = useState(false)
-  useEffect(() => {
-    const el = ref.current
-    if (!el || typeof ResizeObserver === 'undefined') return
-    const ro = new ResizeObserver(([entry]) => setIsNarrow(entry.contentRect.width < px))
-    ro.observe(el)
-    return () => ro.disconnect()
-  }, [ref, px])
-  return isNarrow
-}
-
 /** 채팅방 A안(90절) 제목 알약 부제: '프로젝트 · 6명 · 정리드 리더' (인원은 대표 포함). 전체 방은 '직원 n명 · 대표' */
 function useRoomSubline(room: RoomInfo | undefined): string {
   const staff = useOffice((s) => s.staff)
@@ -161,10 +144,9 @@ function RoomChatPage() {
   const [searchQuery, setSearchQuery] = useState('')
   useFindShortcut(() => setIsSearchOpen(true))
   const openSearch = () => setIsSearchOpen((v) => !v)
-  // 방 목록은 대화 화면의 실제 너비만 보고 바꾼다. 넓으면 목록, 직원 패널 등으로 눌리면 띠 — 사용자가 고정/접기 상태를 관리할 필요가 없다.
+  // 방 목록은 대화 화면의 실제 너비만 보고 바꾼다. 넓으면 목록, 직원 패널 등으로 눌리면 띠 (회의실 화면과 같은 기준 — ChatRoomSide)
   const chatRef = useRef<HTMLDivElement>(null)
-  const isChatNarrow = useIsNarrower(chatRef, LIST_FOLD_WIDTH)
-  const isListFolded = isChatNarrow
+  const isListFolded = useIsRoomListFolded(chatRef)
   // 사진·결과물 모음 칸 (12-06 5단계 A안): 방 머리 버튼으로 열고 닫는다. 방을 바꾸면 닫는다
   const foot = useFloatingFoot()
   // 떠 있는 머리 높이 → --head-h (대화 목록 위 여백·위 흐림 높이). 섬·연결 띠가 위 여백을 바꾸므로 border-box로 잰다
@@ -202,16 +184,11 @@ function RoomChatPage() {
   return (
     // '이 방의 업무' 칸은 창 폭이 아니라 대화 화면 폭(@container/chat)으로 — 직원 패널을 열어 좁아지면 접고 방 머리 아래 요약 줄로
     <div ref={chatRef} className="@container/chat relative flex h-full min-h-0 gap-4 md:p-4 lg:px-6 lg:pt-4 lg:pb-6">
-      <ChatRoomList
+      <ChatRoomSide
         current={room?.room}
-        className={cn(isListFolded ? 'md:hidden' : 'md:flex md:w-60 md:shrink-0', isPhoneList ? 'flex w-full max-md:rounded-none max-md:shadow-none' : 'max-md:hidden', phoneNav.dir === 'back' && 'mo-room-back')}
+        isFolded={isListFolded}
+        listClassName={cn(isPhoneList ? 'flex w-full max-md:rounded-none max-md:shadow-none' : 'max-md:hidden', phoneNav.dir === 'back' && 'mo-room-back')}
       />
-      {/* 좁을 때의 방 목록: 88px 얼굴+이름 띠. 펼치기는 임시 겹침 목록이고, 너비가 넓어지면 저절로 전체 목록으로 돌아간다. */}
-      {isListFolded && (
-        <div className="flex max-md:hidden">
-          <ChatRoomRail current={room?.room} />
-        </div>
-      )}
       <Pane label={name} className={cn('flex min-h-0 min-w-0 flex-1 flex-col max-md:rounded-none max-md:shadow-none', isPhoneList && 'max-md:hidden', phoneNav.dir === 'in' && 'mo-room-in')}>
         {/* 폰에서 방을 열면 아래 탭을 숨긴다 (PhoneShell — index.css .phone-shell:has([data-phone-room])) */}
         {isPhoneList ? <span data-phone-list hidden /> : <span data-phone-room hidden />}

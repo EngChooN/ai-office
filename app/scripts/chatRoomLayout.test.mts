@@ -24,8 +24,20 @@ test('PC 방 목록은 실제 너비로만 목록/띠가 바뀌고, 수동 고�
   const list = readFileSync(new URL('../src/renderer/features/ChatRoomList.tsx', import.meta.url), 'utf8')
   const rail = readFileSync(new URL('../src/renderer/features/ChatRoomRail.tsx', import.meta.url), 'utf8')
 
-  assert.match(page, /const isListFolded = isChatNarrow/)
+  const side = readFileSync(new URL('../src/renderer/features/ChatRoomSide.tsx', import.meta.url), 'utf8')
+  assert.match(page, /const isListFolded = useIsRoomListFolded\(chatRef\)/)
+  assert.match(side, /return useIsNarrower\(ref, LIST_FOLD_WIDTH\)/)
   assert.doesNotMatch(page, /useRoomListPref|setListPref/)
   assert.doesNotMatch(list, /onCollapse|onPin|chat\.side\.(?:collapse|pin)/)
   assert.doesNotMatch(rail, /onPin/)
+})
+
+test('PC 회의실 화면 왼쪽에도 단체방과 같은 방 목록(같은 접힘 기준) — 폰은 위 탭 줄로 오가므로 숨긴다', () => {
+  const meeting = readFileSync(new URL('../src/renderer/features/MeetingPage.tsx', import.meta.url), 'utf8')
+  assert.match(meeting, /const isRoomListFolded = useIsRoomListFolded\(boxRef\)/)
+  assert.match(meeting, /<div className="phone:hidden [^"]*max-md:hidden[^"]*">\s*<ChatRoomSide current=\{undefined\} isFolded=\{isRoomListFolded\} \/>/)
+  // 회의실 화면에 놓인 목록: 방은 '보는 중'이 아니고(view === 'chat'일 때만), 누르면 단체방으로 가서 그 방을 연다
+  const hooks = readFileSync(new URL('../src/renderer/features/chatRoomHooks.ts', import.meta.url), 'utf8')
+  assert.match(hooks, /const isActive = isChatView && !isQuickView/)
+  assert.match(hooks, /select: \(\) => openChatRoom\(room\)/)
 })

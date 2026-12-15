@@ -10,6 +10,7 @@ import { NativeSelect } from '@/components/ui/select'
 import { Page } from '@/components/ui/page'
 import { cn } from '@/lib/utils'
 import { useOffice } from '@/store'
+import { ChatRoomSide, useIsRoomListFolded } from './ChatRoomSide'
 import { isMeetingLive, type Meeting, type MeetingDecision } from '@shared/types'
 import { meetingChairId } from '@shared/meetingProgress'
 import { parseActionItems, shouldOpenOutcome } from '@shared/meetingOutcome'
@@ -46,6 +47,9 @@ export function MeetingPage() {
   const [sel, setSel] = useState<Sel | null>(null)
   const [isPhoneDetail, setIsPhoneDetail] = useState(false)
   const [outcomeId, setOutcomeId] = useState<string | null>(null)
+  // PC: 왼쪽에 단체방 화면과 같은 방 목록 — 대화 묶음 탭 줄이 없어(navGroups showsTabRow) 여기서 단체방으로 돌아간다. 폰은 위 탭 줄로 오가므로 숨긴다
+  const boxRef = useRef<HTMLDivElement>(null)
+  const isRoomListFolded = useIsRoomListFolded(boxRef)
   const [justDone, setJustDone] = useState<JustDone | null>(null)
   const [query, setQuery] = useState('')
   const [period, setPeriod] = useState<PeriodFilter>('all')
@@ -153,79 +157,86 @@ export function MeetingPage() {
   }
 
   return (
-    <Page
-      title={t('v3meet.title')}
-      description={t('v3meet.desc')}
-      actions={
-        <Button onClick={openNew}>
-          <PlusIcon /> {t('v3meet.new')}
-        </Button>
-      }
-    >
-      {/* 처음 열 때 한 번: '회의 시작' 버튼 */}
-      <FirstHint id="meeting" target="tut-meeting-start" sides={['below', 'left', 'above']} />
-      {!isLoaded ? (
-        <MeetingLoading />
-      ) : (
-        <SplitLayout
-          list={
-            <>
-              <Pane>
-                <PaneTabs
-                  label={t('v3meet.title')}
-                  value={tab}
-                  onChange={switchTab}
-                  options={[
-                    { value: 'now', label: t('v3meet.tab.now'), n: nowCount },
-                    { value: 'past', label: t('v3meet.tab.past'), n: past.length },
-                  ]}
-                />
-                {tab === 'now' ? nowList() : pastList()}
-              </Pane>
-              {meetings.length === 0 && (
-                <EmptyCard
-                  face={<Face staff={staff.find((s) => s.kind === 'hired' && !s.isQuick)} size={48} />}
-                  title={t('v3meet.empty.title')}
-                  desc={t('v3meet.empty.desc')}
-                  action={
-                    <Button onClick={openNew}>
-                      <PlusIcon /> {t('v3meet.new')}
-                    </Button>
-                  }
-                />
-              )}
-            </>
+    <div ref={boxRef} className="flex h-full min-h-0">
+      <div className="phone:hidden flex shrink-0 max-md:hidden md:py-4 md:pl-4 lg:pb-6 lg:pl-6">
+        <ChatRoomSide current={undefined} isFolded={isRoomListFolded} />
+      </div>
+      <div className="min-w-0 flex-1">
+        <Page
+          title={t('v3meet.title')}
+          description={t('v3meet.desc')}
+          actions={
+            <Button onClick={openNew}>
+              <PlusIcon /> {t('v3meet.new')}
+            </Button>
           }
-          detail={
-            cur.kind === 'new' || !curMeeting ? (
-              <MeetingForm form={form} running={running} onStarted={(m) => openMeeting(m.id, isMeetingLive(m) ? 'now' : 'past', true)} isPhoneOpen={isPhoneOpen && cur.kind === 'new'} onBack={back} />
-            ) : (
-              <MeetingDetail
-                key={curMeeting.id}
-                meeting={curMeeting}
-                now={now}
-                crumbTab={t(tab === 'now' ? 'v3meet.tab.now' : 'v3meet.tab.past')}
-                justDone={justDone}
-                onChooseOutcome={() => setOutcomeId(curMeeting.id)}
-                isPhoneOpen={isPhoneOpen}
-                onBack={back}
-              />
-            )
-          }
-          aside={<MeetingAside meeting={cur.kind === 'meeting' ? (curMeeting ?? null) : null} />}
-        />
-      )}
-      {outcomeMeeting && (
-        <MeetingOutcomeDialog
-          meeting={outcomeMeeting}
-          onClose={() => setOutcomeId(null)}
-          onResolved={(kind) => {
-            setJustDone({ id: outcomeMeeting.id, kind })
-            openMeeting(outcomeMeeting.id, 'past', true)
-          }}
-        />
-      )}
-    </Page>
+        >
+          {/* 처음 열 때 한 번: '회의 시작' 버튼 */}
+          <FirstHint id="meeting" target="tut-meeting-start" sides={['below', 'left', 'above']} />
+          {!isLoaded ? (
+            <MeetingLoading />
+          ) : (
+            <SplitLayout
+              list={
+                <>
+                  <Pane>
+                    <PaneTabs
+                      label={t('v3meet.title')}
+                      value={tab}
+                      onChange={switchTab}
+                      options={[
+                        { value: 'now', label: t('v3meet.tab.now'), n: nowCount },
+                        { value: 'past', label: t('v3meet.tab.past'), n: past.length },
+                      ]}
+                    />
+                    {tab === 'now' ? nowList() : pastList()}
+                  </Pane>
+                  {meetings.length === 0 && (
+                    <EmptyCard
+                      face={<Face staff={staff.find((s) => s.kind === 'hired' && !s.isQuick)} size={48} />}
+                      title={t('v3meet.empty.title')}
+                      desc={t('v3meet.empty.desc')}
+                      action={
+                        <Button onClick={openNew}>
+                          <PlusIcon /> {t('v3meet.new')}
+                        </Button>
+                      }
+                    />
+                  )}
+                </>
+              }
+              detail={
+                cur.kind === 'new' || !curMeeting ? (
+                  <MeetingForm form={form} running={running} onStarted={(m) => openMeeting(m.id, isMeetingLive(m) ? 'now' : 'past', true)} isPhoneOpen={isPhoneOpen && cur.kind === 'new'} onBack={back} />
+                ) : (
+                  <MeetingDetail
+                    key={curMeeting.id}
+                    meeting={curMeeting}
+                    now={now}
+                    crumbTab={t(tab === 'now' ? 'v3meet.tab.now' : 'v3meet.tab.past')}
+                    justDone={justDone}
+                    onChooseOutcome={() => setOutcomeId(curMeeting.id)}
+                    isPhoneOpen={isPhoneOpen}
+                    onBack={back}
+                  />
+                )
+              }
+              aside={<MeetingAside meeting={cur.kind === 'meeting' ? (curMeeting ?? null) : null} />}
+            />
+          )}
+          {outcomeMeeting && (
+            <MeetingOutcomeDialog
+              meeting={outcomeMeeting}
+              onClose={() => setOutcomeId(null)}
+              onResolved={(kind) => {
+                setJustDone({ id: outcomeMeeting.id, kind })
+                openMeeting(outcomeMeeting.id, 'past', true)
+              }}
+            />
+          )}
+        </Page>
+      </div>
+    </div>
   )
 
   function nowRow(r: NowRow) {
