@@ -246,6 +246,7 @@ export function PetPanel() {
         autoLog={autoLog}
         actions={actions}
         hasStaff={hasStaff}
+        reloadChat={reloadChat}
       />
       <PetWorkTab
         isActive={tab === "work"}

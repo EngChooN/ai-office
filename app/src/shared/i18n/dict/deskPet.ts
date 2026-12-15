@@ -436,6 +436,18 @@ export default {
     ja: "その他",
     zh: "更多",
   },
+  "deskPet.ask.to": {
+    ko: "받는 곳: {name}",
+    en: "Send to: {name}",
+    ja: "送り先: {name}",
+    zh: "发送对象：{name}",
+  },
+  "deskPet.ask.emptyRoom": {
+    ko: "{name}에 아직 대화가 없어요. 아래에서 말을 걸어 보세요.",
+    en: "No messages in {name} yet. Say something below.",
+    ja: "{name}にはまだ会話がありません。下から話しかけてみましょう。",
+    zh: "{name} 里还没有对话。请在下方发言。",
+  },
   "deskPet.ask.chips": {
     ko: "빠른 질문",
     en: "Quick questions",
