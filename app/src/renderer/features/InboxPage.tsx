@@ -2,9 +2,10 @@
 // PC: 목록 320 + 판단 상세 (+ 넓은 PC 오른쪽 240: 자동 승인 규칙 · 오늘 처리). 폰: 목록 1칸 → 상세 새 화면 + 아래 고정 승인/반려.
 // 처리하면 줄이 사라지지 않고 상세에 완료 상자가 남으며 기록은 완료·보관으로 옮겨 간다. 결재 버튼은 모두 useDecide(a.id)를 거친다 (today/PendingDetail)
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { AlertCircleIcon, CheckCheckIcon, CheckIcon, FunnelIcon, HelpCircleIcon, PlayIcon, SearchIcon, SettingsIcon, Undo2Icon, UserIcon } from 'lucide-react'
+import { AlertCircleIcon, CheckCheckIcon, CheckIcon, FunnelIcon, HelpCircleIcon, PlayIcon, SearchIcon, SettingsIcon, Undo2Icon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { FilterSelect } from '@/components/ui/filter-pill'
+import { FilterSelect, filterPillClass } from '@/components/ui/filter-pill'
+import { PopMenu, PopMenuItem } from '@/components/pop-menu'
 import { Input } from '@/components/ui/input'
 import { Page } from '@/components/ui/page'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -303,44 +304,31 @@ export function InboxPage() {
     )
   }
 
-  /** 처리 대기 거르기 = 종류·직원 팝업 버튼 둘, 탭 줄 오른쪽 (애플식, 머리 밑 고르기 줄을 없앰). 찾기는 머리줄 찾기 칸 하나로.
-   *  좁으면 완료 탭처럼 아이콘만 — 깔때기 둘이면 구분이 안 돼 직원은 사람 아이콘 */
+  /** 처리 대기 거르기 = 깔때기 버튼 하나, 탭 줄 오른쪽 (애플식 — 메일 앱 거르기 메뉴처럼 '종류'·'직원' 두 묶음, 고른 줄에 체크). 찾기는 머리줄 찾기 칸 하나로.
+   *  버튼 둘은 탭 줄에 자리가 없어 둘째 줄로 내려갔다 (12-15 QA) — 늘 아이콘만, 거르는 중이면 파랗게 */
   function pendingFilters() {
-    const narrow = '@max-[360px]/tabs:size-10 @max-[360px]/tabs:justify-center @max-[360px]/tabs:px-0 phone:@max-[360px]/tabs:size-12'
+    const ownerName = realStaff.find((s) => s.id === owner)?.name
+    const on = [group !== 'all' && t(GROUP_LABEL[group]), ownerName].filter(Boolean)
+    const label = on.length ? `${t('inboxv2.filterMenu')}: ${on.join(' · ')}` : t('inboxv2.filterMenu')
+    const item = (key: string, isOn: boolean, text: string, pick: () => void, close: () => void) => (
+      <PopMenuItem key={key} icon={<CheckIcon aria-hidden className={cn(!isOn && 'invisible')} />} onClick={() => (pick(), close())} className={cn(isOn && 'font-semibold')}>
+        <span className="min-w-0 truncate">{text}</span>
+      </PopMenuItem>
+    )
+    const head = (text: string) => <div className="text-muted-foreground phone:text-sm px-2.5 pt-1.5 pb-0.5 text-xs font-semibold">{text}</div>
     return (
-      <span className="flex min-w-0 items-center gap-2">
-        <FilterSelect
-          label={t('inboxv2.kindIs', { name: group === 'all' ? t('inboxv2.filter.all') : t(GROUP_LABEL[group]) })}
-          value={group}
-          onChange={(v) => setGroup(v as InboxGroup | 'all')}
-          isOn={group !== 'all'}
-          icon={<FunnelIcon aria-hidden className="hidden @max-[360px]/tabs:block" />}
-          labelClassName="@max-[360px]/tabs:hidden"
-          className={narrow}
-        >
-          <option value="all">{t('inboxv2.chip.all', { n: items.length })}</option>
-          {groupInbox(items).map((g) => (
-            <option key={g.group} value={g.group}>
-              {t('inboxv2.chip.group', { name: t(GROUP_LABEL[g.group]), n: g.items.length })}
-            </option>
-          ))}
-        </FilterSelect>
-        <FilterSelect
-          label={owner ? t('inboxv2.staffIs', { name: realStaff.find((s) => s.id === owner)?.name ?? '' }) : t('inboxv2.staffAll')}
-          value={owner}
-          onChange={setOwner}
-          icon={<UserIcon aria-hidden className="hidden @max-[360px]/tabs:block" />}
-          labelClassName="@max-[360px]/tabs:hidden"
-          className={narrow}
-        >
-          <option value="">{t('inboxv2.staffAll')}</option>
-          {realStaff.map((s) => (
-            <option key={s.id} value={s.id}>
-              {t('inboxv2.staffIs', { name: s.name })}
-            </option>
-          ))}
-        </FilterSelect>
-      </span>
+      <PopMenu opens="down" icon={<FunnelIcon aria-hidden />} label={label} buttonClassName={cn(filterPillClass(on.length > 0), 'size-10 justify-center px-0 phone:size-12')}>
+        {(close) => (
+          <>
+            {head(t('inboxv2.filterKind'))}
+            {item('k:all', group === 'all', t('inboxv2.chip.all', { n: items.length }), () => setGroup('all'), close)}
+            {groupInbox(items).map((g) => item(`k:${g.group}`, group === g.group, t('inboxv2.chip.group', { name: t(GROUP_LABEL[g.group]), n: g.items.length }), () => setGroup(g.group), close))}
+            {head(t('inboxv2.filterStaff'))}
+            {item('s:all', !owner, t('inboxv2.filter.all'), () => setOwner(''), close)}
+            {realStaff.map((s) => item(`s:${s.id}`, owner === s.id, s.name, () => setOwner(s.id), close))}
+          </>
+        )}
+      </PopMenu>
     )
   }
 
