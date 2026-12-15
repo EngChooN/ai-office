@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { useOffice } from '@/store'
 import { useLang } from '@/lib/i18n'
+import { startLiquidGlass } from '@/lib/liquidGlass'
 import { PetCharacter } from './PetCharacter'
 import { PetPanel } from './PetPanel'
 
@@ -18,6 +19,8 @@ export function PetRoot() {
     // 캐릭터 창·펼침 창 모두 투명 창 — 앱 배경색을 지운다 (펼침 창 바탕·둥근 모서리는 PetPanel이 그린다)
     document.documentElement.style.background = 'transparent'
     document.body.style.background = 'transparent'
+    // 펼침 창만 본창 대화방과 같은 굴절 유리(87절) — 캐릭터 창은 유리가 없다. 못 쓰는 환경은 data-refract='off'로 지금 흐림 유리
+    if (view === 'panel') startLiquidGlass()
   }, [view])
   return view === 'pet' ? <PetCharacter /> : <PetPanel />
 }

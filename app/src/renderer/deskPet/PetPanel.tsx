@@ -231,7 +231,7 @@ export function PetPanel() {
         <Button
           size="icon"
           variant="ghost"
-          className="glass-field size-8 shrink-0 [-webkit-app-region:no-drag]"
+          className="glass-field lgx-bare size-8 shrink-0 [-webkit-app-region:no-drag]"
           aria-label={t("deskPet.close")}
           onClick={() => pet().closePanel()}
         >
@@ -354,7 +354,7 @@ function HeaderMenu({
       <Button
         size="icon"
         variant="ghost"
-        className="glass-field size-8"
+        className="glass-field lgx-bare size-8"
         aria-haspopup="menu"
         aria-expanded={isOpen}
         aria-label={t("deskPet.menu")}

@@ -1821,3 +1821,9 @@ nearestRecordDay(dateMs: number, direction?: 'before' | 'after'): Promise<number
 - **파일 분리**(설계안과 다름): 칩·배지를 `features/AutoApproveMark.tsx`로 옮겼다. 아일랜드(lib/toast)는 휴대폰 어댑터 설치 전에 불리는데, `AutoApprove.tsx`를 바로 불러오면 설정 화면 묶음까지 따라와 `lib/platform`이 `window.office`를 너무 일찍 읽어 휴대폰 미리보기가 하얗게 멈췄다. 설정 화면은 칩을 누를 때 불러온다.
 - 색은 대기 색 `--wait`/`--wait-bg`(밝음·어둠 따로). 문구 키 `v3shell.auto.short`(자율/Auto/自律/自主) — 네 언어 모두 칩 폭 58px로 같다.
 - 미리보기 `pcisl=1&fresh=1&auto=1`: 휴대폰 틀에 없는 PC 머리 알약을 맨 위에 띄워 칩을 확인한다.
+
+## 2026-12-15 비서 펼침 창에도 굴절 유리 (ai-office 지시, 박패턴·최가독 설계안)
+- `deskPet/PetRoot.tsx`: 펼침 창(view 'panel')일 때만 `startLiquidGlass()` — 캐릭터 창·`main.tsx`는 그대로. 머리 버튼(…, ×)에 `lgx-bare`.
+- 12-13 덮개(`--pet-lg-ov/op`)는 굴절이 꺼졌을 때(`:root:not([data-refract='on'])` — 움직임 줄이기·흐림 미지원)만 남겼다. 굴절이 켜지면 칩·탭바·입력칸은 본창 대화방과 같은 유리 규칙(⑧·95절)을 탄다.
+- 창 판 `.pet-panel-glass` 밝음 40%·어둠 60%. 머리 흐림 `.pet-fade-t`는 남기고 색만 본창 `.head-blur`의 `--head-blur-bg`로.
+- 확인: 미리보기 크롬에 가짜 `officePet`을 넣고 바탕에 글자를 깔아 밝음·어둠·움직임 줄이기를 찍었다(굴절 켜짐/꺼짐 정상). 실제 맥·윈도우 비서 창(운영체제 유리 위)에서는 못 봤다.
