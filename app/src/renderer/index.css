@@ -1179,14 +1179,14 @@ html[data-mode='dark'] .bg-primary.text-primary-foreground:not(:disabled, .bubbl
 :root {
   --lg-bg: linear-gradient(160deg, rgba(255,255,255,.62), rgba(255,255,255,.24) 52%, rgba(255,255,255,.44));
   /* 12-09 대표: 라이트 모드 그림자 과함 → B안(애플식 — 아주 옅은 두 겹, 아래 안그림자 .08) */
-  --lg-edge: inset 0 0 0 1px rgba(255,255,255,.72), inset 0 1px 2px rgba(255,255,255,.9), inset 0 -2px 4px rgba(70,80,101,.08), 0 0 0 .5px rgba(0,0,0,.08), 0 1px 2px rgba(40,50,66,.05), 0 3px 10px rgba(40,50,66,.06);
+  --lg-edge: inset 0 1px 0 rgba(255,255,255,.95), inset 0 0 0 1px rgba(255,255,255,.35), inset 0 -1px 0 rgba(0,0,0,.06), 0 0 0 .5px rgba(0,0,0,.10), 0 1px 2px rgba(0,0,0,.08), 0 6px 16px rgba(0,0,0,.08);
   --lg-blur: blur(8px) saturate(1.45);
   /* 12-09 대표: 라이트 모드 그림자 과함 → B안(애플식 — 아주 옅은 두 겹, 아래 안그림자 .08) */
   --lg-primary-edge: inset 0 0 0 1px rgba(255,255,255,.28), inset 0 1px 2px rgba(255,255,255,.6), inset 0 -2px 4px rgba(0,25,70,.08), 0 1px 2px rgba(10,85,181,.05), 0 3px 10px rgba(10,85,181,.06);
 }
 [data-mode='dark'] {
   --lg-bg: linear-gradient(160deg, rgba(255,255,255,.2), rgba(255,255,255,.07) 52%, rgba(255,255,255,.13));
-  --lg-edge: inset 0 0 0 1px rgba(255,255,255,.26), inset 0 1px 2px rgba(255,255,255,.4), inset 0 -2px 4px rgba(0,0,0,.5), 0 4px 10px rgba(0,0,0,.45);
+  --lg-edge: inset 0 1px 0 rgba(255,255,255,.16), inset 0 0 0 1px rgba(255,255,255,.04), inset 0 -1px 0 rgba(0,0,0,.25), 0 0 0 .5px rgba(0,0,0,.45), 0 1px 2px rgba(0,0,0,.3), 0 6px 16px rgba(0,0,0,.35);
   --lg-primary-edge: inset 0 0 0 1px rgba(255,255,255,.2), inset 0 1px 2px rgba(255,255,255,.4), inset 0 -2px 4px rgba(0,0,0,.4), 0 4px 10px rgba(0,0,0,.4);
 }
 /* 머리 버튼(.glass-btn)·아래 탭바(.glass-lg): 기존 유리 판 위에 B안 바탕·가장자리 */
@@ -1546,7 +1546,7 @@ html[data-layout='phone'] :is(.mo-dialog[data-sheet], [data-decor-sheet]) [data-
   --lgx-sheet-blur: blur(10px) saturate(1.6);
   --lgx-ink: #000;
   --lgx-blur: blur(1px) saturate(1.4);
-  --lgx-edge: inset 0 0 0 1px rgba(255,255,255,.7), inset 1.5px 1.5px 1px -.5px rgba(255,255,255,.95), inset -1px -1px 1px -.5px rgba(255,255,255,.6), 0 0 0 .5px rgba(0,0,0,.08), 0 2px 12px rgba(0,0,0,.08);
+  --lgx-edge: inset 0 1px 0 rgba(255,255,255,.95), inset 0 0 0 1px rgba(255,255,255,.35), inset 0 -1px 0 rgba(0,0,0,.06), 0 0 0 .5px rgba(0,0,0,.10), 0 1px 2px rgba(0,0,0,.08), 0 6px 16px rgba(0,0,0,.08);
 }
 :root[data-refract='on']:not([data-skin='game'])[data-mode='dark'] {
   --lgx-ov: 30, 33, 41;
@@ -1555,7 +1555,7 @@ html[data-layout='phone'] :is(.mo-dialog[data-sheet], [data-decor-sheet]) [data-
   --lgx-sheet: .6;
   --lgx-sheet-blur: blur(6px) saturate(1.4);
   --lgx-ink: #fff;
-  --lgx-edge: inset 0 0 0 1px rgba(255,255,255,.12), inset 1px 1px 1px -.5px rgba(255,255,255,.3), inset -1px -1px 1px -.5px rgba(255,255,255,.22), 0 4px 12px rgba(0,0,0,.35);
+  --lgx-edge: inset 0 1px 0 rgba(255,255,255,.16), inset 0 0 0 1px rgba(255,255,255,.04), inset 0 -1px 0 rgba(0,0,0,.25), 0 0 0 .5px rgba(0,0,0,.45), 0 1px 2px rgba(0,0,0,.3), 0 6px 16px rgba(0,0,0,.35);
 }
 /* 유리마다 덮개 진하기(--lgx-cop)를 고른 뒤 바탕·필터를 그 자리에서 계산한다(변수는 쓰는 요소에서 풀려야 해서 :root가 아니라 여기).
    종류별 값(--lgx-cop)·열림 표시(--lgx-bg-on)는 이 규칙이 정하지 않고 기본값(var(…, 대체))으로만 받는다 — 선택자 우선순위 다툼 없이 아래 한 줄 규칙들이 이긴다 */
