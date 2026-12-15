@@ -3,17 +3,18 @@ import { cn } from '@/lib/utils'
 import { ChatRoomList } from './ChatRoomList'
 import { ChatRoomRail } from './ChatRoomRail'
 
-/** 화면(방 목록 포함 안쪽 폭)이 이보다 좁으면 방 목록 240을 접은 띠 88로 — 목록 + 간격 뒤에 대화가 480은 남게 */
-const LIST_FOLD_WIDTH = 740
+/** 화면 바깥 폭(여백 포함)이 이보다 좁으면 방 목록 240을 접은 띠 88로 — 바깥 여백(lg 좌우 48) + 목록 + 간격 뒤에 대화가 480은 남게 */
+const LIST_FOLD_WIDTH = 788
 
-/** 요소 안쪽 폭이 px 미만인지 — 창 크기·직원 패널 폭이 바뀔 때마다 다시 잰다 (768 미만 폰 배치는 CSS가 따로 가르므로 여기선 안 본다) */
+/** 요소 바깥 폭(border-box)이 px 미만인지 — 창 크기·직원 패널 폭이 바뀔 때마다 다시 잰다 (768 미만 폰 배치는 CSS가 따로 가르므로 여기선 안 본다).
+ *  안쪽 폭으로 재면 여백이 있는 단체방과 여백이 없는 회의실 상자가 32~48px 어긋나 경계 폭에서 두 화면의 펼침/접힘이 달라진다 */
 function useIsNarrower(ref: React.RefObject<HTMLElement | null>, px: number) {
   const [isNarrow, setIsNarrow] = useState(false)
   useEffect(() => {
     const el = ref.current
     if (!el || typeof ResizeObserver === 'undefined') return
-    const ro = new ResizeObserver(([entry]) => setIsNarrow(entry.contentRect.width < px))
-    ro.observe(el)
+    const ro = new ResizeObserver(([entry]) => setIsNarrow((entry.borderBoxSize?.[0]?.inlineSize ?? el.offsetWidth) < px))
+    ro.observe(el, { box: 'border-box' })
     return () => ro.disconnect()
   }, [ref, px])
   return isNarrow

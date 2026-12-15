@@ -27,6 +27,9 @@ test('PC 방 목록은 실제 너비로만 목록/띠가 바뀌고, 수동 고�
   const side = readFileSync(new URL('../src/renderer/features/ChatRoomSide.tsx', import.meta.url), 'utf8')
   assert.match(page, /const isListFolded = useIsRoomListFolded\(chatRef\)/)
   assert.match(side, /return useIsNarrower\(ref, LIST_FOLD_WIDTH\)/)
+  // 여백이 다른 단체방·회의실 상자가 같은 창 폭에서 같은 값을 얻도록 바깥 폭(border-box)으로 잰다 — 안쪽 폭이면 경계 폭에서 둘이 어긋난다
+  assert.match(side, /ro\.observe\(el, \{ box: 'border-box' \}\)/)
+  assert.doesNotMatch(side, /contentRect/)
   assert.doesNotMatch(page, /useRoomListPref|setListPref/)
   assert.doesNotMatch(list, /onCollapse|onPin|chat\.side\.(?:collapse|pin)/)
   assert.doesNotMatch(rail, /onPin/)
