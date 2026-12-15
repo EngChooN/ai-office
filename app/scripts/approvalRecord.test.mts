@@ -33,7 +33,7 @@ await startLocalMcp()
 after(() => {
   stopLocalMcp()
   db.closeDb()
-  fs.rmSync(root, { recursive: true, force: true })
+  fs.rmSync(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 })
 })
 
 class FakeClaude extends ClaudeRuntime {
@@ -52,6 +52,15 @@ class FakeClaude extends ClaudeRuntime {
     this.open = false
   }
   override async interrupt() {}
+}
+
+/** 결재 카드 AI 추정은 가짜로 — 진짜 claude를 띄우면 임시 HOME에 세션 파일을 늦게 써서 뒷정리(rmSync)가 ENOTEMPTY로 깨진다.
+ * 부른 것은 시험마다 다 기다린다 (지운 뒤·다음 시험 DB에 늦게 쓰지 않게) */
+const effectAsks: Promise<unknown>[] = []
+const effectAsk = () => {
+  const p = Promise.resolve({ text: '{"does":[]}', costUsd: 0, tokensIn: 0, tokensOut: 0 })
+  effectAsks.push(p)
+  return p
 }
 
 type OfficeT = InstanceType<typeof Office>
@@ -76,11 +85,12 @@ beforeEach(() => {
   userData = fs.mkdtempSync(path.join(root, 'ud-'))
   db.openDb()
   emitted.length = 0
-  office = new Office({ makeRuntime: (_p, onEvent) => new FakeClaude(onEvent), isNetBack: async () => true })
+  office = new Office({ makeRuntime: (_p, onEvent) => new FakeClaude(onEvent), isNetBack: async () => true, effectAsk })
   office.on('approvalRecord', (r) => emitted.push(r))
   office.start()
 })
 afterEach(async () => {
+  await Promise.allSettled(effectAsks.splice(0))
   office.stop()
   // 자동결재 저장 예약이 닫힌 DB를 건드리지 않게 거둔다
   clearTimeout((office as unknown as { autoSaveTimer: NodeJS.Timeout | null }).autoSaveTimer ?? undefined)
@@ -220,14 +230,14 @@ test('완전 자율: 켜면 승인 설정이 ask인 직원의 rm -rf·git push·
 test('완전 자율은 앱을 다시 켜도 유지되고, 옛 N시간·매일 저장값은 꺼짐으로 옮긴다', () => {
   office.setAutoFull(true)
   office.stop()
-  office = new Office({ makeRuntime: (_p, onEvent) => new FakeClaude(onEvent), isNetBack: async () => true })
+  office = new Office({ makeRuntime: (_p, onEvent) => new FakeClaude(onEvent), isNetBack: async () => true, effectAsk })
   office.start()
   assert.equal(office.autoApproveStatus().config.mode, 'full', '다시 켜도 그대로')
   assert.equal(office.autoApproveStatus().isActive, true)
   for (const old of [{ mode: 'hours', until: Date.now() + 3_600_000, isFull: true }, { mode: 'daily', start: '23:00', end: '08:00', isFull: true }]) {
     office.stop()
     db.saveAutoApprove({ config: old as never, counts: { edit: 1, command: 0, other: 0, answered: 0, waited: 0 }, wasActive: true, log: [] })
-    office = new Office({ makeRuntime: (_p, onEvent) => new FakeClaude(onEvent), isNetBack: async () => true })
+    office = new Office({ makeRuntime: (_p, onEvent) => new FakeClaude(onEvent), isNetBack: async () => true, effectAsk })
     office.start()
     assert.deepEqual(office.autoApproveStatus().config, { mode: 'off' }, JSON.stringify(old))
     assert.equal(office.autoApproveStatus().isActive, false)

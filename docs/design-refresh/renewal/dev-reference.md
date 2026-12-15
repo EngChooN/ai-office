@@ -1846,3 +1846,6 @@ nearestRecordDay(dateMs: number, direction?: 'before' | 'after'): Promise<number
 
 ## 2026-12-15 유리 규칙 검사 T3·T5 실패 고침 (업무 보드 '유리 규칙 검사 T3·T5 실패 고치기')
 - `9e7ee5c5`(아래 버튼 감싼 유리 틀 제거 → 버튼마다 `FloatLayer`, 대표 결정)는 규칙 위반이 아니라 검사가 옛 틀을 기대한 것 — 화면 코드는 그대로. T3은 `<FloatLayer className=…>`를 평면에서 빼고, T5는 결과 상세·직원 프로필·처리 대기 상세·비서창 결재 줄 4곳을 plate 대신 `FloatLayer`로 검사(DecorDrawer만 plate 유지). 가려져 있던 `FirstHint` 허용 항목(620e7052에서 `glass-panel`이 돼 평면 아님)도 지웠다. glassLayer 12/12, 전체 2640 중 실패 0.
+
+## 2026-12-15 결재 기록 검사 뒷정리 ENOTEMPTY 고침 (업무 보드 '결재 기록 검사 뒷정리 실패(ENOTEMPTY) 고치기')
+- 원인: `approvalRecord.test.mts`가 `effectAsk`를 넘기지 않아 Bash 결재마다 결재 카드 AI 추정이 진짜 `claude`를 띄웠고(임시 HOME), 그 프로세스가 `home/.claude/sessions/*.key`를 늦게 써서 `after()`의 `rmSync`가 5번에 1번꼴 실패(지운 뒤에도 폴더가 다시 생겨 TMPDIR에 434개 쌓여 있었음). `roomRouting`처럼 가짜 `effectAsk`를 넣고 `afterEach`에서 기다림 + `rmSync`에 `maxRetries: 5, retryDelay: 50`. 다른 검사는 sdk.query를 기록해 본 결과 진짜 claude를 띄우는 곳 없음. 단독 15회·전체 5회 모두 fail 0.
