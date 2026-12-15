@@ -277,7 +277,7 @@ export function ResultDetail({ entry: e, device, onBack }: { entry: GalleryEntry
 
       {/* 폰: 아래 고정 행동 (시안 actbar — 관련 대화 + 결과 보기/다시 시도) */}
       {(first || hasChat) && (
-        <div className="glass phone:sticky phone:bottom-[calc(var(--phone-foot,0px)-40px)] z-10 mt-4 hidden gap-2 rounded-full p-2 phone:flex">
+        <div className="glass phone:sticky phone:bottom-[calc(var(--phone-foot,0px)-16px)] z-10 mt-4 hidden gap-2 rounded-full p-2 phone:flex">
           {/* 떠 있는 유리 줄 위 버튼은 흐림 없는 유리 질감(plate, 86절 B1) */}
           <LayerProvider value="plate">
             {hasChat && (

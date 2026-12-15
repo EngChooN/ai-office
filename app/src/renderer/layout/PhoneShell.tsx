@@ -36,6 +36,8 @@ import { isPhoneOneColumn, openRoomsTab, useChatView } from '@/features/chatView
 // 12-09 E1: 업무 보드는 오늘의 업무 안 '목록|보드' 탭 줄로, 회의는 '대화' 묶음 탭으로 — 아래 탭은 그 묶음(navGroups)째 고른 모양
 const PHONE_TABS: View[] = ['today', 'chat', 'inbox']
 const WORK_TABS: View[] = PHONE_TABS
+/** 본문 판 아래 끝과 떠 있는 탭 위 끝 사이 숨 간격 (DemoStageHost·ResultDetail도 이 값에 맞춰 계산) */
+const PHONE_FOOT_BREATH = 10
 const NOTICE_MS = 4000
 const RECONNECTED_MS = 1500
 
@@ -65,9 +67,9 @@ export function PhoneShell({ children }: { children?: React.ReactNode }) {
     if (!main) return
     const set = () => {
       main.style.setProperty('--phone-head', `${headRef.current?.offsetHeight ?? 0}px`)
-      // 아래 탭 + 화면 끝 여백 + 마지막 칸과 띄우기(시안 .main 아래 여백 62 + 16 + 34)
-      const foot = footRef.current?.offsetHeight ?? 0
-      main.style.setProperty('--phone-foot', foot ? `${foot + 16 + 34}px` : '0px')
+      // 본문 아래 끝 ~ 탭 위 끝이 PHONE_FOOT_BREATH가 되게: 탭 위 끝까지의 높이(탭 + 화면 끝 여백 + 안전 영역) + 숨 간격
+      const tab = footRef.current?.getBoundingClientRect()
+      main.style.setProperty('--phone-foot', tab ? `${Math.round(main.getBoundingClientRect().bottom - tab.top) + PHONE_FOOT_BREATH}px` : '0px')
     }
     set()
     const ro = new ResizeObserver(set)

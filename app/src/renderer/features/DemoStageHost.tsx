@@ -20,8 +20,8 @@ const STALE_MS = 90_000
 const ORDER_ROWS = 3
 /** 열기를 누른 뒤 발표장이 생기기를 기다리는 시간 */
 const START_WAIT_MS = 3_000
-/** 폰 --phone-foot 중 아래 탭 밖 띄우기 여백 (PhoneShell: 탭 + 16 + 34) — 발표장은 탭 바로 위까지 */
-const PHONE_FOOT_GAP = 34
+/** 폰 --phone-foot 중 탭 위 끝 밖 숨 간격 (PhoneShell PHONE_FOOT_BREATH와 같은 값) — 발표장은 탭 바로 위까지 */
+const PHONE_FOOT_GAP = 10
 
 const loadStage = () => lazy(() => import('./DemoStage').then((m) => ({ default: m.StageOverlay })))
 /** 받지 못하면 "다시 시도"에서 새로 만든다 (lazy는 실패를 기억한다) */

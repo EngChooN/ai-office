@@ -183,7 +183,7 @@ function RoomChatPage() {
   )
   return (
     // '이 방의 업무' 칸은 창 폭이 아니라 대화 화면 폭(@container/chat)으로 — 직원 패널을 열어 좁아지면 접고 방 머리 아래 요약 줄로
-    <div ref={chatRef} className="@container/chat relative flex h-full min-h-0 gap-4 md:p-4 lg:px-6 lg:pt-4 lg:pb-6">
+    <div ref={chatRef} className="@container/chat relative flex h-full min-h-0 gap-4 md:p-4 lg:px-6 lg:pt-4 lg:pb-6 phone:pb-0!">
       <ChatRoomSide
         current={room?.room}
         isFolded={isListFolded}
