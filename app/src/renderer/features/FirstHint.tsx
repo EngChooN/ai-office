@@ -3,6 +3,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { SparklesIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { LayerProvider } from '@/components/ui/layer'
 import { cn } from '@/lib/utils'
 import { useOffice } from '@/store'
 import { countsAsStaff } from '@shared/quickChat'
@@ -102,27 +103,28 @@ export function FirstHint({ id, target, sides, inline = false, isOn = true }: { 
     void window.office.updateSettings({ isHintsOff: true })
     close()
   }
-  // 시안 onboarding · hint: 옅은 파랑 판 + '처음 한 번만 보여요' + 설명 + [힌트 모두 끄기] [닫기]
+  // 시안 onboarding · hint: '처음 한 번만 보여요' + 설명 + [힌트 모두 끄기] [닫기].
+  // 판은 모달과 같은 큰 판 유리(.glass-panel), 안은 내용층 — 버튼은 모달 버튼처럼 유리 없이 단색 (12-15 대표)
   const body = (
-    <>
+    <LayerProvider value="content">
       <b className="phone:text-base flex items-center gap-1.5 text-[13px] leading-5">
         <SparklesIcon aria-hidden className="size-4 shrink-0" />
         {t('firstHint.badge')}
       </b>
       <p className="phone:text-base text-sm leading-5">{t(TEXT[id])}</p>
       <div className="flex flex-wrap items-center justify-end gap-2">
-        <Button size="sm" variant="ghost" onClick={turnOff}>
+        <Button size="sm" variant="secondary" onClick={turnOff}>
           {t('firstHint.allOff')}
         </Button>
         <Button size="sm" onClick={close}>
           {t('common.close')}
         </Button>
       </div>
-    </>
+    </LayerProvider>
   )
   if (inline)
     return (
-      <div ref={boxRef} role="note" data-first-hint={id} className="first-hint flex flex-col gap-2 rounded-(--r-card) bg-(--sel) px-4 py-3 text-foreground">
+      <div ref={boxRef} role="note" data-first-hint={id} className="first-hint glass-panel flex flex-col gap-2 rounded-(--r-card) px-4 py-3 text-foreground">
         {body}
       </div>
     )
@@ -157,7 +159,7 @@ function FloatingHint({ id, target, sides, boxRef, children }: { id: FirstHintId
       role="note"
       data-first-hint={id}
       className={cn(
-        'first-hint fixed z-[80] flex flex-col gap-2 rounded-(--r-card) bg-(--sel) px-4 py-3 text-foreground shadow-(--shadow-win)',
+        'first-hint glass-panel fixed z-[80] flex flex-col gap-2 rounded-(--r-card) px-4 py-3 text-foreground shadow-(--shadow-win)',
         place ? 'top-(--tip-top) left-(--tip-left) w-(--tip-w)' : 'bottom-4 left-1/2 w-[min(360px,calc(100vw-24px))] -translate-x-1/2',
         'phone:top-auto phone:bottom-[calc(90px+env(safe-area-inset-bottom,0px))] phone:left-1/2 phone:w-[min(360px,calc(100vw-24px))] phone:-translate-x-1/2',
       )}
