@@ -2,12 +2,11 @@
 // PC: 목록 320 + 판단 상세 (+ 넓은 PC 오른쪽 240: 자동 승인 규칙 · 오늘 처리). 폰: 목록 1칸 → 상세 새 화면 + 아래 고정 승인/반려.
 // 처리하면 줄이 사라지지 않고 상세에 완료 상자가 남으며 기록은 완료·보관으로 옮겨 간다. 결재 버튼은 모두 useDecide(a.id)를 거친다 (today/PendingDetail)
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { AlertCircleIcon, CheckCheckIcon, CheckIcon, FunnelIcon, HelpCircleIcon, PlayIcon, SearchIcon, SettingsIcon, Undo2Icon } from 'lucide-react'
+import { AlertCircleIcon, CheckCheckIcon, CheckIcon, FunnelIcon, HelpCircleIcon, PlayIcon, SearchIcon, SettingsIcon, Undo2Icon, UserIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { FilterSelect } from '@/components/ui/filter-pill'
 import { Input } from '@/components/ui/input'
 import { Page } from '@/components/ui/page'
-import { Segmented } from '@/components/ui/segmented'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { showToast } from '@/lib/toast'
 import { cn } from '@/lib/utils'
@@ -49,7 +48,7 @@ const FILTERS: { value: ApprovalHistoryFilter; label: TKey }[] = [
 /** 처리 대기 줄은 이만큼씩 (넘으면 'n건 더 보기') */
 const PAGE = 30
 const MORE_STEP = 50
-/** 이보다 많으면 '많음' 도구(종류 칩·직원 거르기·목록 안 찾기·한꺼번에 승인) */
+/** 이보다 많으면 '많음' 도구(탭 줄 오른쪽 종류·직원 거르기·한꺼번에 승인) */
 const MANY = 8
 const RECORD_PAGE = 50
 
@@ -178,29 +177,6 @@ export function InboxPage() {
         <InboxLoading />
       ) : (
         <div className="flex flex-col gap-4">
-          {isMany && tab === 'pending' && (
-            <div className="flex flex-wrap items-center gap-2">
-              {/* 머리 밑 하나만 고르기 줄 = Segmented, 직원 거르기 = 유리 알약 (25절) */}
-              <Segmented<InboxGroup | 'all'>
-                aria-label={t('inbox.title')}
-                value={group}
-                onValueChange={setGroup}
-                options={[
-                  { value: 'all', label: t('inboxv2.chip.all', { n: items.length }) },
-                  ...groupInbox(items).map((g) => ({ value: g.group, label: t('inboxv2.chip.group', { name: t(GROUP_LABEL[g.group]), n: g.items.length }) })),
-                ]}
-              />
-              <span className="grow" />
-              <FilterSelect label={owner ? t('inboxv2.staffIs', { name: realStaff.find((s) => s.id === owner)?.name ?? '' }) : t('inboxv2.staffAll')} value={owner} onChange={setOwner}>
-                <option value="">{t('inboxv2.staffAll')}</option>
-                {realStaff.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {t('inboxv2.staffIs', { name: s.name })}
-                  </option>
-                ))}
-              </FilterSelect>
-            </div>
-          )}
           <SplitLayout
             list={
               <Pane>
@@ -212,7 +188,7 @@ export function InboxPage() {
                     { value: 'pending', label: t('inboxv2.tab.pending'), n: items.length },
                     { value: 'done', label: t('pending.tab.done'), n: records.isLoaded ? (records.total ?? `${records.list.length}${records.hasMore ? '+' : ''}`) : '–' },
                   ]}
-                  right={tab === 'done' && kindFilter()}
+                  right={tab === 'done' ? kindFilter() : isMany && pendingFilters()}
                 />
                 {tab === 'pending' ? pendingList() : doneList()}
               </Pane>
@@ -236,17 +212,11 @@ export function InboxPage() {
             <PracticeBanner hiddenReal={hiddenReal} />
           </div>
         )}
-        {isMany && (
-          <div className="flex flex-wrap gap-2 px-4 pt-3 pb-1">
-            <div className="relative min-w-0 flex-[1_1_180px]">
-              <SearchIcon aria-hidden className="text-muted-foreground pointer-events-none absolute top-1/2 left-4 z-10 size-4 -translate-y-1/2" />
-              <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('inboxv2.listSearch')} aria-label={t('inboxv2.listSearch')} className="h-10 pl-10" />
-            </div>
-            {bulk && (
-              <Button variant="secondary" onClick={() => setIsBulkOpen(true)}>
-                <CheckCheckIcon /> {t('inboxv2.bulk.button', { n: bulk.items.length })}
-              </Button>
-            )}
+        {isMany && bulk && (
+          <div className="flex px-4 pt-3 pb-1">
+            <Button variant="secondary" onClick={() => setIsBulkOpen(true)}>
+              <CheckCheckIcon /> {t('inboxv2.bulk.button', { n: bulk.items.length })}
+            </Button>
           </div>
         )}
         {items.length === 0 ? (
@@ -330,6 +300,47 @@ export function InboxPage() {
           </div>
         )}
       </>
+    )
+  }
+
+  /** 처리 대기 거르기 = 종류·직원 팝업 버튼 둘, 탭 줄 오른쪽 (애플식, 머리 밑 고르기 줄을 없앰). 찾기는 머리줄 찾기 칸 하나로.
+   *  좁으면 완료 탭처럼 아이콘만 — 깔때기 둘이면 구분이 안 돼 직원은 사람 아이콘 */
+  function pendingFilters() {
+    const narrow = '@max-[360px]/tabs:size-10 @max-[360px]/tabs:justify-center @max-[360px]/tabs:px-0 phone:@max-[360px]/tabs:size-12'
+    return (
+      <span className="flex min-w-0 items-center gap-2">
+        <FilterSelect
+          label={t('inboxv2.kindIs', { name: group === 'all' ? t('inboxv2.filter.all') : t(GROUP_LABEL[group]) })}
+          value={group}
+          onChange={(v) => setGroup(v as InboxGroup | 'all')}
+          isOn={group !== 'all'}
+          icon={<FunnelIcon aria-hidden className="hidden @max-[360px]/tabs:block" />}
+          labelClassName="@max-[360px]/tabs:hidden"
+          className={narrow}
+        >
+          <option value="all">{t('inboxv2.chip.all', { n: items.length })}</option>
+          {groupInbox(items).map((g) => (
+            <option key={g.group} value={g.group}>
+              {t('inboxv2.chip.group', { name: t(GROUP_LABEL[g.group]), n: g.items.length })}
+            </option>
+          ))}
+        </FilterSelect>
+        <FilterSelect
+          label={owner ? t('inboxv2.staffIs', { name: realStaff.find((s) => s.id === owner)?.name ?? '' }) : t('inboxv2.staffAll')}
+          value={owner}
+          onChange={setOwner}
+          icon={<UserIcon aria-hidden className="hidden @max-[360px]/tabs:block" />}
+          labelClassName="@max-[360px]/tabs:hidden"
+          className={narrow}
+        >
+          <option value="">{t('inboxv2.staffAll')}</option>
+          {realStaff.map((s) => (
+            <option key={s.id} value={s.id}>
+              {t('inboxv2.staffIs', { name: s.name })}
+            </option>
+          ))}
+        </FilterSelect>
+      </span>
     )
   }
 

@@ -323,7 +323,6 @@ export default {
   // ── 결재함 ──
   'inboxv2.desc': { ko: '직원이 허락·답변·검토를 기다리는 일', en: 'Work waiting for your permission, answer, or review', ja: 'スタッフが許可・回答・確認を待っている業務', zh: '员工正在等待您许可·回答·审阅的事项' },
   'inboxv2.search': { ko: '결재 찾기', en: 'Find approvals', ja: '決裁を探す', zh: '查找审批' },
-  'inboxv2.listSearch': { ko: '제목·직원 찾기', en: 'Find by title or staff', ja: 'タイトル・スタッフで探す', zh: '按标题·员工查找' },
   'inboxv2.loading': { ko: '결재함을 불러오는 중…', en: 'Loading approvals…', ja: '決裁箱を読み込み中…', zh: '正在加载审批箱…' },
   'inboxv2.tab.pending': { ko: '처리 대기', en: 'Waiting', ja: '処理待ち', zh: '待处理' },
   'inboxv2.group.approval': { ko: '허락 요청', en: 'Permission requests', ja: '許可の依頼', zh: '许可请求' },
