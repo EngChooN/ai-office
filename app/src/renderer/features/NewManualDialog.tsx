@@ -101,6 +101,7 @@ export function NewManualDialog({ open = true, projectDir, onClose, onDone }: { 
     <WorkDialog
       open={open}
       onOpenChange={(o) => !o && close()}
+      isDirty={Boolean(request.trim())}
       title={t('manualStart.button')}
       desc={t('v3know.new.desc')}
       above={

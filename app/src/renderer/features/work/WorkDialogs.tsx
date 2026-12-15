@@ -404,6 +404,7 @@ function ManualStepDialog() {
       <WorkDialog
         open={isOpen}
         onOpenChange={(o) => !o && close()}
+        isDirty={isRedo && Boolean(feedback.trim())}
         isVertical
         title={t('wk.ms.title', { manual, i, n, step: step?.title ?? '' })}
         desc={t(next ? 'wk.ms.desc' : 'wk.ms.descLast', { name: subj(who), i })}

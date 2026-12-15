@@ -31,7 +31,7 @@ Please update the PC and phone apps together. A new phone must be approved on th
 
 ### Improvements
 - The menu is down to 5 items and the rest are in "More". The office map is under "More › Office".
-- A new see-through design. Color themes are gone, and it's simply Light or Dark.
+- A new see-through design. Color themes are gone, and it's simply Light or Dark. Pop-up windows now share one look, and ask before closing if you've started typing.
 - The desktop secretary is redone with Ask, Assign and Approve tabs, and the office and staff art is redrawn.
 - A new phone must be approved on the PC before it connects. You can connect up to 8 phones.
 

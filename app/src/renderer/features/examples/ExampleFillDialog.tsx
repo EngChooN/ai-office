@@ -159,6 +159,7 @@ export function ExampleFillDialog() {
     <WorkDialog
       open={isOpen}
       onOpenChange={(o) => !o && closeExampleFill()}
+      isDirty={Object.values(values).some((v) => v.trim()) || files.files.length > 0 || edited !== null}
       isVertical
       above={
         <span className="text-muted-foreground text-[13px] leading-5 font-semibold phone:text-sm">

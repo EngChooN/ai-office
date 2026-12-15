@@ -189,8 +189,10 @@ test('T5 층을 켜는 틀이 빠지지 않았다', () => {
   assert.match(read('components/ui/page.tsx'), /<FloatLayer className="page-actions/, 'Page 머리 버튼 줄이 FloatLayer 밖입니다')
   const dialog = read('components/ui/dialog.tsx')
   assert.match(dialog, /<LayerProvider value="content">\{children\}<\/LayerProvider>/, 'DialogContent가 바깥 층을 끊지 않습니다(본문은 content)')
-  assert.match(dialog, /<LayerProvider value="plate">\{children\}<\/LayerProvider>/, 'DialogFooter 버튼이 plate가 아닙니다')
-  assert.match(read('features/work/WorkDialog.tsx'), /<LayerProvider value="plate">/, 'WorkDialog 버튼 줄이 plate가 아닙니다')
+  // 창 버튼 줄은 유리 질감 없이 단색(12-15 모달 통일) — DialogFooter·WorkDialog 줄은 plate를 켜지 않는다
+  assert.doesNotMatch(dialog, /<LayerProvider value="plate">/, 'DialogFooter 버튼이 다시 plate(유리 질감)가 됐습니다')
+  assert.doesNotMatch(read('features/work/WorkDialog.tsx'), /<LayerProvider value="plate">/, 'WorkDialog 버튼 줄이 다시 plate(유리 질감)가 됐습니다')
+  assert.match(dialog, /'mo-dialog glass-panel dialog-surface /, 'DialogContent가 창 판 공용(dialog-surface)을 쓰지 않습니다')
   assert.match(read('components/pop-menu.tsx'), /<LayerProvider value="content">/, 'PopMenu 판이 바깥 층을 끊지 않습니다')
   assert.match(read('layout/PhoneShell.tsx'), /role="status" className="glass-menu /, '폰 안내 한 줄(F2)이 유리가 아닙니다')
   // 폰 아래 떠 있는 줄(glass-strong) 안 버튼은 plate

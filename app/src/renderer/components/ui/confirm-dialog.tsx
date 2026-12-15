@@ -6,9 +6,9 @@ import { cn } from '@/lib/utils'
 import { t } from '@shared/i18n'
 
 // 확인·경고 창 공용 부품 (기준: 업무 그만두기 창 TidyConfirm, 시안 .cfm) — askConfirm(ConfirmHost)·TidyConfirm·각 화면의 확인 창이 같이 쓴다.
-// 판 유리는 DialogContent 기본값 그대로(새 값 없음). 폰도 아래 시트가 아니라 가운데 작은 창(애플 경고 창처럼)
+// 판 유리는 DialogContent의 창 판 공용(.dialog-surface — 이 창 값이 기준) 그대로(새 값 없음). 폰도 아래 시트가 아니라 가운데 작은 창(애플 경고 창처럼)
 
-/** 확인 창 판: × 없음, 폭 300, 둥글기 30, 폰은 가운데 작은 창(손잡이 없음) */
+/** 확인 창 판: × 없음, 폭 300, 둥글기 30(--r-dialog), 폰은 가운데 작은 창(손잡이 없음) */
 export function ConfirmDialogContent({ className, onOpenAutoFocus, onKeyDown, ...props }: ComponentProps<typeof DialogContent>) {
   return (
     <DialogContent
@@ -28,8 +28,8 @@ export function ConfirmDialogContent({ className, onOpenAutoFocus, onKeyDown, ..
         onKeyDown?.(e)
       }}
       className={cn(
-        'mo-alert gap-0 rounded-[30px] px-[18px] pt-5 pb-3.5 [--dlg-pb:14px] [--dlg-px:18px] max-w-[min(300px,calc(100vw-32px))] [&>button:last-child]:hidden',
-        'phone:top-1/2 phone:bottom-auto phone:left-1/2 phone:w-[calc(100%-48px)] phone:max-w-[320px] phone:-translate-x-1/2 phone:-translate-y-1/2 phone:rounded-[30px] phone:px-[18px] phone:pt-5 phone:pb-3.5 phone:[--dlg-pb:14px] phone:[--dlg-px:18px] phone:[&>div:first-child]:hidden',
+        'mo-alert gap-0 px-[18px] pt-5 pb-3.5 [--dlg-pb:14px] [--dlg-px:18px] max-w-[min(300px,calc(100vw-32px))] [&>button:last-child]:hidden',
+        'phone:top-1/2 phone:bottom-auto phone:left-1/2 phone:w-[calc(100%-48px)] phone:max-w-[320px] phone:-translate-x-1/2 phone:-translate-y-1/2 phone:rounded-(--r-dialog) phone:px-[18px] phone:pt-5 phone:pb-3.5 phone:[--dlg-pb:14px] phone:[--dlg-px:18px] phone:[&>div:first-child]:hidden',
         className,
       )}
       {...props}

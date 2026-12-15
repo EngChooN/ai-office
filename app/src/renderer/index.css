@@ -1384,17 +1384,17 @@ html[data-input='key'] [data-slot='segmented'] > button:focus-visible { outline:
 @utility panel-glass { --panel-bg: var(--glass-bg-panel); --panel-solid: var(--glass-solid); --panel-blur: var(--glass-panel-blur, blur(24px) saturate(1.8)); }
 
 /* ===== ⑤ 모달 리퀴드 글래스 A안(80절, 12-09 대표 결정 — 애플 알림창 사진 그대로) =====
-   창(ui/dialog DialogContent)만: 판 .82(어둠 .80, 밝은 큰 작업 창은 .94 — 아래) + 빛 받은 얇은 테두리, 모서리 34 superellipse. 폰 긴 시트(data-tall)·전체 화면 판은 45절 ④ 그대로.
+   창(ui/dialog DialogContent)만: 판 .82(어둠 .80, 밝은 큰 작업 창은 .94 — 아래) + 빛 받은 얇은 테두리, 모서리 30 superellipse. 폰 긴 시트(data-tall)·전체 화면 판은 45절 ④ 그대로.
    버튼 줄은 흰 띠·윗줄 없이 판 위에 바로 — DialogFooter는 내용이 밑으로 지나갈 때만(data-more) 판 색 띠(ui/dialog).
-   확인 창(data-dlg-confirm)은 버튼을 판 폭 알약으로 세로로 쌓는다(주 버튼 위, 높이 50·글자 16, 보조는 ⑦ 유리 질감 + 검은/흰 글자 — 86절).
+   확인 창(data-dlg-confirm)은 버튼을 판 폭 알약으로 세로로 쌓는다(주 버튼 위, 높이 50·글자 16, 보조는 옅은 회색 채움 + 검은/흰 글자).
    폰 짧은 창(data-float)은 아래에 붙지 않고 사방 14 띄운 떠 있는 판(손잡이 숨김). 게임 테마는 판·모서리·버튼 그대로(game-theme.css) */
-/* 판 .82는 확인 창(data-dlg-confirm, 버튼이 회색 채움 + 검은 글자)만. 큰 작업 창은 회색 단추 위 파란 글자(다시 요청 등)가 .82에서 4.03(12-09 측정, .92도 4.43)이라
-   밝은 화면만 원래 판 .94(4.51 이상) — 어두운 화면은 .80에서도 6.0 이상이라 같은 값 */
+/* 판 .82는 확인형 창(data-dlg-confirm·공용 확인 창 mo-alert, 버튼이 회색 채움 + 검은 글자)만. 큰 작업 창·폰 시트는 판 위 파란 글자(링크·본문 보조 버튼)가
+   .82에서 3.0~3.6(12-15 재측정, 뒤가 어두울 때)이라 밝은 화면만 원래 판 .94 — 어두운 화면은 .80에서도 6.0 이상이라 같은 값 */
 :root {
   --glass-bg-dialog: rgba(255,255,255,.82);
   --glass-bg-dialog-work: rgba(255,255,255,.94);
   --dlg-rim: inset 0 0 0 1px rgba(255,255,255,.75), 0 0 0 .5px rgba(0,0,0,.08), 0 24px 60px rgba(0,0,0,.22);
-  --r-dialog: 34px;
+  --r-dialog: 30px;
   --dlg-btn2-text: #1c1c1e;
 }
 [data-mode='dark'] {
@@ -1404,13 +1404,13 @@ html[data-input='key'] [data-slot='segmented'] > button:focus-visible { outline:
   --dlg-btn2-text: #fff;
 }
 @layer components {
-  /* --panel-bg는 .glass-panel이 var(--glass-bg-panel)로 정하니 창에서만 그 값을 바꾼다 — data-tall(--glass-bg-tall)·panel-opaque·투명도 줄이기(--panel-solid)는 그대로 이긴다 */
-  .glass-panel[data-slot='dialog'] { --glass-bg-panel: var(--glass-bg-dialog-work); box-shadow: var(--shadow-win); }
-  .glass-panel[data-slot='dialog'][data-dlg-confirm] { --glass-bg-panel: var(--glass-bg-dialog); }
-  .glass-panel[data-slot='dialog']:not([data-tall]) { box-shadow: var(--dlg-rim); }
-  /* 버튼 줄 뒤 띠(DialogFooter data-more)는 판과 같은 색 + 판 흐림 — 불투명 색 띠는 판과 색이 달라 버튼 뒤에 띠가 보였다(12-10 대표 지시: 없애기).
+  /* 창 판 공용(.dialog-surface, 12-15 모달 통일 — 기준은 공용 확인 창): 공용 확인 창·작은 안내 창·큰 작업 창·폰 시트가 모두 DialogContent로 이 판을 쓴다.
+     흐림 24·채도 1.8은 .glass-panel 그대로. --panel-bg는 .glass-panel이 var(--glass-bg-panel)로 정하니 그 값만 바꾼다 — data-tall(--glass-bg-tall)·panel-opaque·투명도 줄이기(--panel-solid)는 그대로 이긴다
+     버튼 줄 뒤 띠(DialogFooter data-more)는 판과 같은 색 + 판 흐림 — 불투명 색 띠는 판과 색이 달라 버튼 뒤에 띠가 보였다(12-10 대표 지시: 없애기).
      흐림이 밑으로 지나가는 글자를 뭉개 비침을 막는다(12-10 오큐에이 검수). WorkDialog 줄은 본문이 따로 스크롤해 띠가 없다 */
-  .glass-panel[data-slot='dialog'] { --panel-band: var(--panel-bg); }
+  .dialog-surface { --glass-bg-panel: var(--glass-bg-dialog); --panel-band: var(--panel-bg); box-shadow: var(--dlg-rim); }
+  .dialog-surface:not([data-dlg-confirm], .mo-alert) { --glass-bg-panel: var(--glass-bg-dialog-work); }
+  .dialog-surface[data-tall] { box-shadow: var(--shadow-win); }
 }
 @supports (corner-shape: superellipse(1.5)) {
   [data-slot='dialog']:not([data-tall]) { corner-shape: superellipse(1.5); }
@@ -1419,8 +1419,9 @@ html[data-input='key'] [data-slot='segmented'] > button:focus-visible { outline:
 :root:not([data-skin='game']) [data-dlg-confirm] [data-dlg-actions] { flex-direction: column-reverse; align-items: stretch; gap: 10px; }
 :root:not([data-skin='game']) [data-dlg-confirm] [data-dlg-actions] > :not(button) { display: none; }
 :root:not([data-skin='game']) [data-dlg-confirm] [data-dlg-actions] > button { width: 100%; height: auto; min-height: 50px; font-size: 16px; }
-/* 보조 버튼 바탕은 ⑦ plate(86절 A1 — 모달 버튼 줄과 같은 유리 질감), 글자만 80절 A안대로 검은/흰 글자 */
-:root:not([data-skin='game']) [data-dlg-confirm] [data-dlg-actions] > button:is([data-variant='secondary'], [data-variant='outline'], [data-variant='ghost']):not(:disabled) { color: var(--dlg-btn2-text); }
+/* 창 버튼 줄은 유리 질감 없이 단색(12-15 모달 통일): 주 버튼 꽉 찬 파랑·위험 빨강, 보조·취소는 옅은 회색 채움 + 검은/흰 글자.
+   글자는 --primary로 바꿔 쓰는 곳이 text-err 등으로 덮은 색은 그대로 */
+:root:not([data-skin='game']) [data-slot='dialog'] [data-dlg-actions] > button:is([data-variant='secondary'], [data-variant='outline'], [data-variant='ghost']) { --primary: var(--dlg-btn2-text); --primary-hover: var(--dlg-btn2-text); --primary-press: var(--dlg-btn2-text); }
 /* 폰 짧은 창: 떠 있는 판. 키보드가 열리면 그 위(--ime), 아니면 홈 막대(안전 영역) 위 14 */
 html[data-layout='phone']:not([data-skin='game']) .mo-dialog[data-float]:not([data-tall]) {
   left: max(14px, env(safe-area-inset-left));
@@ -1513,8 +1514,6 @@ html[data-layout='phone'] :is(.mo-dialog[data-sheet], [data-decor-sheet]) [data-
 :root:not([data-skin='game']) [data-slot='chip']:not([aria-pressed='true'], :disabled):hover { background: var(--mat-float-bg-hover); }
 :root:not([data-skin='game']) :is([data-slot='dialog'], .glass-panel, .glass-menu, .glass, .lg-plate) [data-slot='chip']:not([aria-pressed='true'], :disabled) { background: var(--fill); box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
 :root:not([data-skin='game']) :is([data-slot='dialog'], .glass-panel, .glass-menu, .glass, .lg-plate) [data-slot='chip']:not([aria-pressed='true'], :disabled):hover { background: var(--fill-hover); }
-/* 폰 짧은 시트(A7: 더 보기·도움말·사기·⋯ 메뉴 등 떠 있는 짧은 창): 뒤가 비치는 유리. 확인 창(.82)·긴 시트(data-tall)·전체 화면은 그대로 */
-html[data-layout='phone']:not([data-skin='game']) .glass-panel[data-slot='dialog'][data-float]:not([data-tall], [data-dlg-confirm]) { --glass-bg-panel: var(--mat-sheet-bg); }
 /* 판 안에 붙는 머리·아래 줄 띠(86절 후속) — 직원 장비 저장 줄·방 업무 머리·정리 줄·대화 방 목록 머리. 모달 버튼 줄 띠와 같은 규칙:
    놓인 판과 같은 색 + 판 흐림(유리 판이면 유리, panel-opaque면 불투명). 판 변수가 없는 칸(Pane 등)은 판 색 .9 + 흐림. 안 버튼은 쓰는 곳이 plate로.
    기본(게임 테마)은 판 색 단색·흐림 없음 — 유리는 게임 테마 밖에서만(12-10 한리뷰, glassLayer T10).

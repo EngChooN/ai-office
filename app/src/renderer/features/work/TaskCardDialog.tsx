@@ -234,7 +234,7 @@ export function TaskCardDialog({ taskId, initialTab, open, onOpenChange }: { tas
   }
 
   return (
-    <WorkDialog open={open && Boolean(liveTask)} onOpenChange={onOpenChange} title={tab === 'sub' && children.length ? t('wk.sub.title', { title: task.title }) : task.title} desc={desc} head={head} left={left} actions={actions}>
+    <WorkDialog open={open && Boolean(liveTask)} onOpenChange={onOpenChange} isDirty={Boolean(feedback.trim())} title={tab === 'sub' && children.length ? t('wk.sub.title', { title: task.title }) : task.title} desc={desc} head={head} left={left} actions={actions}>
       {tab === 'desc' && <DescTab task={task} parent={parent} children_={children} onSub={() => setTab('sub')} />}
       {tab === 'sub' && <SubtasksTab list={children} />}
       {tab === 'report' && <ReportTab task={task} />}

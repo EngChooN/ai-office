@@ -1,9 +1,10 @@
 // 업무 창 틀 (시안 dlg-work.js win): 넓은 창 800·확인 창 560. 머리(제목·설명·메타) / 스크롤 본문 / 아래 고정 행동 줄.
 // 폰은 아래 시트(새 업무는 전체 화면), 본문이 더 있으면 끝에 '↓ 아래로 더 있어요' 단서
-import { useEffect, useState, type ReactNode } from 'react'
+// 큰 창(wide·viewer)은 × 없음(12-15 모달 통일 — 공용 확인 창처럼 취소·바깥 누름으로 닫는다). 쓰던 내용이 있으면(isDirty) 바깥 누름·Esc에 '닫을까요?'를 먼저 묻는다
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { ArrowDownIcon } from 'lucide-react'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
-import { LayerProvider } from '@/components/ui/layer'
+import { askConfirm } from '@/features/settingsKit'
 import { cn } from '@/lib/utils'
 import { t } from '@shared/i18n'
 
@@ -22,6 +23,7 @@ export function WorkDialog({
   actions,
   children,
   bodyClassName,
+  isDirty,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
@@ -42,7 +44,22 @@ export function WorkDialog({
   actions?: ReactNode
   children: ReactNode
   bodyClassName?: string
+  /** 쓰던 내용이 있음 — 바깥 누름·Esc로 닫기 전에 묻는다 (취소 버튼처럼 직접 닫는 길은 그대로) */
+  isDirty?: boolean
 }) {
+  const isBig = size !== 'confirm'
+  // 묻는 창도 이 창 밖이라 그 창을 누르는 것도 '바깥 누름'으로 들어온다 — 묻는 동안은 막기만 한다
+  const isAskingRef = useRef(false)
+  const askClose = (e: Event) => {
+    if (!isDirty) return
+    e.preventDefault()
+    if (isAskingRef.current) return
+    isAskingRef.current = true
+    void askConfirm({ title: t('wk.closeAsk.title'), desc: t('wk.closeAsk.desc'), confirmLabel: t('common.close'), cancelLabel: t('wk.closeAsk.keep') }).then((ok) => {
+      isAskingRef.current = false
+      if (ok) onOpenChange(false)
+    })
+  }
   // 본문 칸은 창이 포털에 붙은 뒤에 생긴다 — ref 대신 상태로 받아, 생긴 다음 '아래로 더 있어요' 판정을 건다 (3차 검수: 처음 열 때 단서가 안 보였음)
   const [bodyEl, setBodyEl] = useState<HTMLDivElement | null>(null)
   const [hasMore, setHasMore] = useState(false)
@@ -67,8 +84,12 @@ export function WorkDialog({
         // 확인 창(짧은 글 + 버튼 1~3개, 세로 버튼)은 판 폭 세로 알약 (80절 A안). size='confirm'이면 isVertical을 함께 준다(86절 A2 — scripts/glassLayer.test.mts T4)
         isConfirm={size === 'confirm' && isVertical}
         isFloatOff={isFull}
+        onInteractOutside={askClose}
+        onEscapeKeyDown={askClose}
         className={cn(
           'flex flex-col gap-0 overflow-hidden p-0 phone:px-0 phone:pt-0 phone:pb-0 phone:pr-0 phone:pl-0',
+          // ✕는 숨기기만 한다 — 폰 시트 끌어 닫기가 숨은 ✕를 눌러 닫는다(ui/dialog)
+          isBig && '[&>[data-dialog-close]]:hidden',
           size === 'wide' && 'max-w-[min(800px,calc(100vw-32px))]',
           size === 'viewer' && 'h-[85vh] max-w-[min(1100px,calc(100vw-32px))]',
           size === 'confirm' && 'max-w-[min(560px,calc(100vw-32px))]',
@@ -77,7 +98,7 @@ export function WorkDialog({
           isFull && 'phone:h-[calc(100dvh-var(--ime,0px))] phone:max-h-[calc(100dvh-var(--ime,0px))] phone:rounded-none phone:[&>div:first-child]:hidden phone:panel-opaque phone:[--dlg-close-top:calc(var(--island-top)+0.5rem)]',
         )}
       >
-        <div className={cn('flex shrink-0 flex-col gap-2 px-6 pt-6 pr-14 phone:px-4 phone:pt-[25px] phone:pr-14', isFull && 'phone:pt-[calc(var(--island-top)+1rem)]')}>
+        <div className={cn('flex shrink-0 flex-col gap-2 px-6 pt-6 phone:px-4 phone:pt-[25px]', !isBig && 'pr-14 phone:pr-14', isFull && 'phone:pt-[calc(var(--island-top)+1rem)]')}>
           {above}
           <DialogTitle className="[word-break:keep-all]">{title}</DialogTitle>
           {desc ? <DialogDescription asChild><div>{desc}</div></DialogDescription> : <DialogDescription className="sr-only">{typeof title === 'string' ? title : ''}</DialogDescription>}
@@ -102,12 +123,10 @@ export function WorkDialog({
               size === 'confirm' && isVertical && 'px-6 pt-2 pb-6 phone:px-6 phone:pt-2 phone:pb-[max(1.5rem,env(safe-area-inset-bottom))]',
             )}
           >
-            {/* 판 위 버튼 줄 — 버튼이 흐림 없는 유리 질감(plate, 86절 A3·A4). DOM은 그대로(확인 창 규칙이 줄의 바로 아래 자식을 본다) */}
-            <LayerProvider value="plate">
-              {left}
-              <span className="flex-1 phone:hidden" />
-              {actions}
-            </LayerProvider>
+            {/* 판 위 버튼 줄 — 유리 없이 단색 버튼(12-15 모달 통일, index.css ⑤). 확인 창 규칙이 줄의 바로 아래 자식을 본다 */}
+            {left}
+            <span className="flex-1 phone:hidden" />
+            {actions}
           </div>
         )}
       </DialogContent>

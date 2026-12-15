@@ -148,6 +148,7 @@ export function NewTaskDialog() {
     <WorkDialog
       open={isOpen}
       onOpenChange={(o) => !o && dismiss()}
+      isDirty={hasContent}
       isFull
       isVertical
       title={t('wk.board.new')}

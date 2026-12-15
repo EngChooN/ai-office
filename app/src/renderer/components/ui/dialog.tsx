@@ -11,7 +11,7 @@ const Dialog = DialogPrimitive.Root
 const DialogTrigger = DialogPrimitive.Trigger
 const DialogClose = DialogPrimitive.Close
 
-/** 창 (시안 .overlay/.dlg, 80절 모달 글래스 A안 — index.css ⑤): PC·태블릿은 가운데 유리 판(모서리 --r-dialog 34 superellipse, 여백 24),
+/** 창 (시안 .overlay/.dlg, 80절 모달 글래스 A안 — index.css ⑤): PC·태블릿은 가운데 유리 판(판 공용 .dialog-surface, 모서리 --r-dialog 30 superellipse, 여백 24),
  *  폰 짧은 창은 사방 14 띄운 떠 있는 판(data-float), 화면 70% 이상(data-tall)이거나 isFloatOff면 아래에서 올라오는 시트(위쪽만 둥글게, 최대 92%, 맨 위 손잡이).
  *  isConfirm: 확인 창 — 버튼 줄(DialogFooter·WorkDialog 줄)을 판 폭 세로 알약으로.
  *  열고 닫을 때: PC는 가운데서 92→100%, 폰은 아래에서 올라옴 (index.css .mo-dialog — bottom은 키보드 몫이라 transform만).
@@ -59,7 +59,7 @@ function DialogContent({
         data-dlg-confirm={isConfirm ? '' : undefined}
         className={cn(
           // grid-cols-1: 칸이 긴 한 줄 글(오류 기록 등)만큼 넓어져 가로 스크롤이 생기지 않게 창 폭에 맞춘다
-          'mo-dialog glass-panel text-foreground fixed top-1/2 left-1/2 z-50 grid max-h-[85vh] w-full max-w-[min(560px,calc(100vw-32px))] -translate-x-1/2 -translate-y-1/2 grid-cols-1 gap-4 overflow-y-auto rounded-(--r-dialog) border-0 px-(--dlg-px) pt-6 pb-(--dlg-pb) outline-none [--dlg-pb:1.5rem] [--dlg-px:1.5rem]',
+          'mo-dialog glass-panel dialog-surface text-foreground fixed top-1/2 left-1/2 z-50 grid max-h-[85vh] w-full max-w-[min(560px,calc(100vw-32px))] -translate-x-1/2 -translate-y-1/2 grid-cols-1 gap-4 overflow-y-auto rounded-(--r-dialog) border-0 px-(--dlg-px) pt-6 pb-(--dlg-pb) outline-none [--dlg-pb:1.5rem] [--dlg-px:1.5rem]',
           // 휴대폰 앱(태블릿 배치): 키보드가 덮지 않게 키보드 위 영역의 가운데에
           'mobile:top-[calc((100%-var(--ime,0px))/2)] mobile:max-h-[calc(85dvh-var(--ime,0px))]',
           // 폰: 아래에서 올라오는 시트 (내용·버튼은 그대로), 키보드가 열리면 그 위로. 위 여백 25 = 손잡이(8+5+12)
@@ -75,7 +75,7 @@ function DialogContent({
       >
         {/* 손잡이: 위 25px 띠 전체가 끌기 자리, 막대는 그 안 가운데 (12-10 폰 피드백 4번). 첫 자식이어야 한다 — 전체 화면 창이 [&>div:first-child]:hidden으로 숨긴다 */}
         <div aria-hidden data-grabber className="phone:block absolute inset-x-0 top-0 hidden h-[25px] touch-none before:absolute before:top-2 before:left-1/2 before:h-[5px] before:w-9 before:-translate-x-1/2 before:rounded-[3px] before:bg-(--grabber)" />
-        {/* 판 안 본문은 내용층(86절 A5·A9: 입력칸·선택 카드·본문 버튼은 평면) — 머리 막대 등 바깥 층을 여기서 끊는다. 아래 버튼 줄만 plate(DialogFooter) */}
+        {/* 판 안은 본문·버튼 줄 모두 내용층(86절 A5·A9, 12-15 모달 통일: 창 버튼도 유리 없이 단색) — 머리 막대 등 바깥 층을 여기서 끊는다 */}
         <LayerProvider value="content">{children}</LayerProvider>
         {/* 닫기 ✕: 판 위 버튼과 같은 흐림 없는 유리 질감 동그라미(.mat-plate) — 시트·도움말 서랍 ✕도 같은 모양(86절 후속). 게임 테마는 투명 동그라미 그대로 */}
         <DialogPrimitive.Close ref={closeRef} data-dialog-close className={cn('mat-plate hit-44 text-primary phone:size-10 phone:top-(--dlg-close-top,0.5rem) phone:right-2 absolute top-4 right-4 flex size-8 items-center justify-center rounded-full bg-transparent hover:bg-(--fill) focus-visible:outline-3 focus-visible:outline-solid focus-visible:outline-(--focus) focus-visible:outline-offset-2', isPhoneCloseHidden && 'phone:hidden')}>
@@ -122,7 +122,6 @@ function useMoreBelow(el: HTMLElement | null) {
  *  평소엔 띠 없이 판 위에 버튼만(80절 A안), 내용이 밑으로 지나갈 때만(창 data-more) 창 여백만큼 넓힌 판 색 띠로 가리고
  *  위쪽 12px은 흐려지는 띠로 내용이 버튼 줄 밑으로 들어가는 것을 보여 준다 */
 function DialogFooter({ className, children, ...props }: React.ComponentProps<'div'>) {
-  // 버튼 줄은 유리 판 위 — 버튼이 흐림 없는 유리 질감(plate, 86절 A1·A3·A4)
   return (
     <div
       data-slot="dialog-footer"
@@ -135,7 +134,7 @@ function DialogFooter({ className, children, ...props }: React.ComponentProps<'d
       )}
       {...props}
     >
-      <LayerProvider value="plate">{children}</LayerProvider>
+      {children}
     </div>
   )
 }
