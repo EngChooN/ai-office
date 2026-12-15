@@ -219,7 +219,7 @@ export function SchedulePage() {
     </Page>
   )
 
-  /** 많을 때 찾기·거르기 = 탭 줄 오른쪽 돋보기 + 깔때기 하나 (애플식 — 상태·담당·정렬 세 묶음, 고른 줄에 체크).
+  /** 많을 때 찾기·거르기 = 탭 줄 오른쪽 깔때기 하나 + 돋보기 (다른 화면과 같은 순서) (애플식 — 상태·담당·정렬 세 묶음, 고른 줄에 체크).
    *  머리 밑 찾기 칸·상태 묶음·담당·정렬 알약이 두세 줄로 접혀 목록을 밀어냈다. 정렬은 늘 값이 있어 기본(다음 실행 순)이 아닐 때만 켜짐으로 센다 */
   function listFilters() {
     const states: { value: StateFilter; text: string }[] = [
@@ -236,7 +236,6 @@ export function SchedulePage() {
     ].filter(Boolean)
     return (
       <div className="flex items-center gap-2">
-        <TabSearch query={query} onChange={(q) => (setQuery(q), setLimit(STEP))} label={t('v3sched.search')} />
         <FilterMenu
           on={on}
           groups={[
@@ -251,6 +250,7 @@ export function SchedulePage() {
             { head: t('v3sched.sort'), items: sorts.map((k) => ({ key: `so:${k}`, isOn: sort === k, text: t(`v3sched.sort.${k}`), pick: () => setSort(k) })) },
           ]}
         />
+        <TabSearch query={query} onChange={(q) => (setQuery(q), setLimit(STEP))} label={t('v3sched.search')} />
       </div>
     )
   }
