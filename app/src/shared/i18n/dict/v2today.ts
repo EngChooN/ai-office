@@ -17,7 +17,7 @@ export default {
   'pending.crumbLabel': { ko: '현재 위치', en: 'Location', ja: '現在の位置', zh: '当前位置' },
   'pending.less': { ko: '접기', en: 'Show less', ja: '折りたたむ', zh: '收起' },
   'pending.moreLines': { ko: '더 보기 (전체 {n}줄)', en: 'Show more ({n} lines)', ja: 'もっと見る（全{n}行）', zh: '展开（共 {n} 行）' },
-  'pending.tab.done': { ko: '완료·보관', en: 'Done & archived', ja: '完了・保管', zh: '已完成·归档' },
+  'pending.tab.done': { ko: '완료·보관', en: 'Done', ja: '完了・保管', zh: '已完成·归档' },
   'pending.someone': { ko: '직원', en: 'The staff member', ja: 'スタッフ', zh: '员工' },
   'pending.retry': { ko: '다시 시도', en: 'Try again', ja: 'もう一度試す', zh: '重试' },
   'pending.rework': { ko: '다시 요청', en: 'Ask to redo', ja: 'やり直しを依頼', zh: '要求重做' },

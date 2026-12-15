@@ -67,12 +67,13 @@ export function Pane({ className, children, pad = false, ...rest }: { className?
 }
 
 /** 판 맨 위 탭 (시안 .tabs, 모서리와 동심원이 되게 --tab-inset 띄움) */
-/** right = 탭 오른쪽에 둘 거르기 단추(팝업 버튼). 같은 줄 오른쪽 — 좁으면(@container/tabs) 단추가 아이콘만으로 줄고, 그래도 넘치면 다음 줄로 (106절) */
+/** right = 탭 오른쪽에 둘 거르기 단추(팝업 버튼). 같은 줄 오른쪽 — 좁으면(@container/tabs) 단추가 아이콘만으로 줄고, 줄바꿈 없이 한 줄 — 탭 쪽이 남는 폭 안에서 줄고 넘치면 막대 안에서 옆으로 민다 (106절) */
 /** memoryKey = 누르면 다른 화면으로 가는 탭(매뉴얼/지식, 결과물/하루 기록)에서 직전 알약 자리부터 미끄러지게 (111절) */
 export function PaneTabs<T extends string>({ value, onChange, options, label, right, memoryKey }: { value: T; onChange: (v: T) => void; options: { value: T; label: string; n?: number | string }[]; label: string; right?: React.ReactNode; memoryKey?: string }) {
   return (
-    <div className="phone:mx-2.5 phone:mt-2.5 mx-[13px] mt-[13px] @container/tabs flex flex-wrap items-center justify-between gap-x-2 gap-y-3">
+    <div className="phone:mx-2.5 phone:mt-2.5 mx-[13px] mt-[13px] @container/tabs flex items-center justify-between gap-x-2">
       <Segmented
+        className="min-w-0"
         role="tablist"
         aria-label={label}
         memoryKey={memoryKey}
@@ -88,7 +89,7 @@ export function PaneTabs<T extends string>({ value, onChange, options, label, ri
           ),
         }))}
       />
-      {right}
+      {right != null && <div className="shrink-0">{right}</div>}
     </div>
   )
 }
