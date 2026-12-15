@@ -1843,3 +1843,6 @@ nearestRecordDay(dateMs: number, direction?: 'before' | 'after'): Promise<number
 - **목록 머리**: 단체방 목록에도 빠른 대화 목록과 같은 `PaneHead` '방 목록 n' + 설명 한 줄을 폰에서도 보인다(방 만들기 없음 → 오른쪽은 좁은 칸일 때만 찾기 버튼). 문구는 기존 `talk.list.title`·`talk.list.what`(4개 언어).
 - **탭 막대 길이**: `TalkTabs`의 `phone:flex-1`을 빼 두 탭 모두 칸 폭만큼(왼쪽 16), 찾기 버튼은 `ml-auto`로 오른쪽 끝. 위 앱 제목 줄 없는 대화 화면은 그대로.
 - **제목 줄 높이 (오큐에이 검수 후속)**: 768 미만에서 빠른 대화 머리 '＋ 새 빠른 대화'(`MoreLink` `max-md:min-h-12`)가 48 높이라 `PaneHead`의 글자 밑선 맞춤으로 제목이 14 내려가 있었다(단체방 78 vs 빠른 대화 92). 빠른 대화는 두고 단체방 `PaneHead`에 `max-md:@min-[300px]/rl:pt-[26px]`(오른쪽이 빈 넓은 칸만) — 412·600 둘 다 92, 1024·1400 둘 다 126.
+
+## 2026-12-15 유리 규칙 검사 T3·T5 실패 고침 (업무 보드 '유리 규칙 검사 T3·T5 실패 고치기')
+- `9e7ee5c5`(아래 버튼 감싼 유리 틀 제거 → 버튼마다 `FloatLayer`, 대표 결정)는 규칙 위반이 아니라 검사가 옛 틀을 기대한 것 — 화면 코드는 그대로. T3은 `<FloatLayer className=…>`를 평면에서 빼고, T5는 결과 상세·직원 프로필·처리 대기 상세·비서창 결재 줄 4곳을 plate 대신 `FloatLayer`로 검사(DecorDrawer만 plate 유지). 가려져 있던 `FirstHint` 허용 항목(620e7052에서 `glass-panel`이 돼 평면 아님)도 지웠다. glassLayer 12/12, 전체 2640 중 실패 0.

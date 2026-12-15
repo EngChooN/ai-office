@@ -151,7 +151,9 @@ test('T3 화면에 붙어 떠 있는 요소가 평면이면 허용 목록에 사
       const c = m[1] ?? m[2] ?? m[3] ?? m[4] ?? ''
       const isPinned = /(^|[\s:'"])(fixed|sticky)(\s|'|"|$)/.test(c) && /(^|[\s:'"-])(top-|bottom-|inset-x-)/.test(c)
       // float-bar: 직원 창 결재 막대 줄 — 흐림 띠 대신 대화와 같은 위 흐림을 그린다 (99절)
-      if (isPinned && !/glass|lg-|head-blur|float-bar|island|mo-dialog/.test(c)) hits.push({ file: rel(f), line: s.slice(0, m.index).split('\n').length, c })
+      // <FloatLayer className=…>: 감싸는 판 없이 안 버튼마다 떠 있는 유리(float)가 된다 — 평면 아님 (12-15 대표, 9e7ee5c5)
+      const isFloatLayer = /<FloatLayer\s+$/.test(s.slice(Math.max(0, m.index - 20), m.index))
+      if (isPinned && !isFloatLayer && !/glass|lg-|head-blur|float-bar|island|mo-dialog/.test(c)) hits.push({ file: rel(f), line: s.slice(0, m.index).split('\n').length, c })
     }
   }
   // 요소 단위로 짝짓는다 — 파일별 개수만 보면 하나 고치고 다른 평면을 넣어도 못 잡는다
@@ -196,7 +198,9 @@ test('T5 층을 켜는 틀이 빠지지 않았다', () => {
   assert.match(read('components/pop-menu.tsx'), /<LayerProvider value="content">/, 'PopMenu 판이 바깥 층을 끊지 않습니다')
   assert.match(read('layout/PhoneShell.tsx'), /role="status" className="glass-menu /, '폰 안내 한 줄(F2)이 유리가 아닙니다')
   // 폰 아래 떠 있는 줄(glass-strong) 안 버튼은 plate
-  for (const f of ['features/staffList/StaffProfile.tsx', 'features/today/parts.tsx', 'map/DecorDrawer.tsx', 'features/results/ResultDetail.tsx', 'features/QuickChatPage.tsx']) assert.match(read(f), /<LayerProvider value="plate">/, `${f}의 떠 있는 줄 버튼이 plate가 아닙니다`)
+  assert.match(read('map/DecorDrawer.tsx'), /<LayerProvider value="plate">/, 'map/DecorDrawer.tsx의 떠 있는 줄 버튼이 plate가 아닙니다')
+  // 감싸는 유리 틀을 뺀 아래 버튼 줄은 FloatLayer — 버튼마다 떠 있는 유리 (12-15 대표, 9e7ee5c5)
+  for (const f of ['features/staffList/StaffProfile.tsx', 'features/today/parts.tsx', 'features/results/ResultDetail.tsx', 'features/QuickChatPage.tsx']) assert.match(read(f), /<FloatLayer className=/, `${f}의 아래 버튼 줄이 FloatLayer(버튼마다 떠 있는 유리)가 아닙니다`)
 })
 
 /** 선택자 목록을 괄호 밖 쉼표로만 나눈다 (:is(a, b) 안은 그대로) */
