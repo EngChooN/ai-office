@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import { AUTO_APPROVE_OFF, companyFromXp, DEFAULT_SETTINGS, SECRETARY_FOCUS, SECRETARY_PAGE_FOCUS, viewFromFocus, withSettingsDefaults, type ChatMessage, type LogEntry, type Manual, type OfficeSnapshot, type StaffDraft } from '@shared/types'
 import { EMPTY_SHOP } from '@shared/economy'
-import { clampFloor } from '@shared/officeLevel'
+import { clampViewFloor, roofFloorOf } from '@shared/officeLevel'
 import { applyLanguage } from '@/lib/i18n'
 import { applyUiTheme } from '@/lib/uiTheme'
 import { t } from '@shared/i18n'
@@ -197,11 +197,18 @@ export const useOffice = create<OfficeState>((set) => ({
   isInside: false,
   demoStageId: null,
   setDemoStageId: (demoStageId) => set({ demoStageId }),
-  setPreviewLevel: (previewLevel) => set((s) => ({ previewLevel, viewFloor: clampFloor(s.viewFloor, viewLevelOf({ ...s, previewLevel })) })),
-  setViewFloor: (floor) => set((s) => ({ viewFloor: clampFloor(floor, viewLevelOf(s)) })),
+  setPreviewLevel: (previewLevel) => set((s) => ({ previewLevel, viewFloor: clampViewFloor(s.viewFloor, viewLevelOf({ ...s, previewLevel })) })),
+  setViewFloor: (floor) =>
+    set((s) => {
+      const viewFloor = clampViewFloor(floor, viewLevelOf(s))
+      // 옥상은 꾸미지 않는다 (옥상 가구는 옮길 수 없는 고정 배치) — 꾸미던 중 옥상으로 가면 꾸미기를 끈다
+      return { viewFloor, isDecorating: s.isDecorating && viewFloor !== roofFloorOf(viewLevelOf(s)) }
+    }),
   setInside: (isInside) => set({ isInside }),
   setMeetingPreset: (meetingPreset) => set({ meetingPreset }),
-  setDecorating: (isDecorating) => set(isDecorating ? { isDecorating, selectedId: null } : { isDecorating }),
+  setDecorating: (isDecorating) =>
+    // 옥상은 꾸미지 않는다 — 옥상을 보다 꾸미기를 켜면(상점 '놓기' 등) 1층으로 옮겨 켠다
+    set((s) => (!isDecorating ? { isDecorating } : { isDecorating, selectedId: null, ...(s.viewFloor === roofFloorOf(viewLevelOf(s)) ? { viewFloor: 1 } : {}) })),
   setSnapshot: (snap) =>
     // 옛 main 프로세스가 보낸 스냅샷처럼 새 설정 칸(tokenBudget 등)이 비어 있어도 화면이 깨지지 않게 채운다
     // 업무 모드면 사무실 대신 대시보드로 시작하고, 사무실을 보던 중에 켜도 대시보드로 옮긴다
@@ -213,7 +220,7 @@ export const useOffice = create<OfficeState>((set) => ({
       applyUiTheme(settings)
       const view = shownView(s.view, settings.isWorkMode)
       // 레벨이 내려가 보던 층이 없어지면 1층으로
-      const viewFloor = clampFloor(s.viewFloor, viewLevelOf({ previewLevel: s.previewLevel, company: snap.company }))
+      const viewFloor = clampViewFloor(s.viewFloor, viewLevelOf({ previewLevel: s.previewLevel, company: snap.company }))
       // 연습 회사를 정리하면 업무 연습 단체방 글도 화면에서 뺀다 (main은 이미 지웠다)
       const chat = snap.tutorial?.hasPractice === false && s.chat.some((m) => m.isPractice) ? s.chat.filter((m) => !m.isPractice) : s.chat
       // 휴대폰·원격 화면에서는 연습을 하지 않는다 — PC에서 진행 중인 연습 단계는 빼고 받는다

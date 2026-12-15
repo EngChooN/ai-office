@@ -325,7 +325,7 @@ export const SHOP_ITEMS: ShopItem[] = [
   lv('lv-salad-bar', '샐러드 바', 15, '카페테리아 샐러드 바'),
   lv('lv-stage', '강당 단상', 16, '전체 회의 단상'),
   lv('lv-hall-seats', '강당 의자 줄', 16, '강당 객석 한 줄'),
-  lv('lv-bbq', '옥상 바비큐', 17, '옥상 정원 바비큐 그릴'),
+  lv('lv-bbq', '옥상 바비큐', 17, '하늘 정원 바비큐 그릴'),
   lv('lv-hammock', '해먹', 17, '옥상에서 흔들흔들'),
   lv('lv-grass-pot', '잔디 화분', 17, '옥상 잔디 화분'),
   lv('lv-lounge-sofa', '스카이 라운지 소파', 18, '꼭대기 층 라운지 소파'),

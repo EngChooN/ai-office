@@ -147,6 +147,12 @@ export const FURNITURE: Record<string, FurnitureSpec> = {
   'lv-waiting-sofa': seat(2),
   'lv-pingpong': sides(3, 2, 'prop-pingpong'),
   'lv-hall-bench': seat(2),
+  // 옥상 시설 (roof.ts) — 옥상 화면에서만 까는 옮길 수 없는 가구
+  'roof-tower': spec(2, 2),
+  'roof-water-tank': spec(1, 1),
+  'roof-ac': spec(2, 1),
+  'roof-antenna': spec(1, 1),
+  'roof-parasol': spec(1, 1),
   'lv-floor-sign': spec(1, 1),
   'lv-sleep-pod': spec(1, 2),
   'lv-shower': front(1, 1),

@@ -182,7 +182,7 @@ export function autoSeats(state: FloorState, need: number, prev: readonly GridIt
     const id = `${AUTO_SEAT_PREFIX}${state.floor}:${gx},${gy}`
     const chair: GridItem = { uid: `${id}c`, itemId: 'chair', floor: state.floor, gx, gy, rot: 0 }
     const desk: GridItem = { uid: `${id}d`, itemId: 'desk', floor: state.floor, gx, gy: gy + 1, rot: 0 }
-    // 야외 칸(테라스·현관 앞·옥상 정원)에는 기본 자리를 깔지 않는다
+    // 야외 칸(테라스·현관 앞·하늘 정원)에는 기본 자리를 깔지 않는다
     if (![chair, desk].every((it) => cellsOf(it).every((c) => isIndoor(room, c.gx, c.gy)))) return
     if (!canPlace(view, desk).ok) return
     const withDesk: FloorState = { ...view, items: [...view.items, desk] }

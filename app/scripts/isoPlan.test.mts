@@ -72,7 +72,7 @@ test('1-3절 격자: ㄷ자 안뜰은 칸이 늘어도 같은 열에 앞변을 �
   assert.deepEqual(gridText(roomOf(13, 3), [16, 22]), [full, full, row, row, row, row])
 })
 
-test('1-3절 격자: Lv.17 4층 T자는 깎인 자리가 옥상 정원, Lv.14~16은 빈 칸', () => {
+test('1-3절 격자: Lv.17 4층 T자는 깎인 자리가 하늘 정원, Lv.14~16은 빈 칸', () => {
   const garden = 'oooo###############oooooo'
   assert.deepEqual(gridText(roomOf(17, 4), [20, 25]), ['#'.repeat(25), '#'.repeat(25), garden, garden, garden])
   const cut = '····#############······'

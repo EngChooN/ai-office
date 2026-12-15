@@ -11,6 +11,7 @@ import { HH, HW, PIXEL, SLAB, WALL_H, WALL_T, type Room } from '../../../shared/
 import { CellKind, edgesOf, kindAt, type EdgeSide } from '../../../shared/iso/plan.ts'
 import { edgeBox } from '../../../shared/iso/depth.ts'
 import { annexById, lowWallOf } from '../../../shared/iso/annex.ts'
+import { roofDeckOf } from '../../../shared/iso/roof.ts'
 import { specOf, type Rot } from '../../../shared/iso/furniture.ts'
 import { decodeLook, FACE_ITEMS, HAIR_COLORS, HAIR_STYLES, HEAD_ITEMS, PANTS, SKINS, TOP_COLORS, TOPS } from '../../../shared/look.ts'
 import { itemName } from '../../../shared/i18n/names.ts'
@@ -2222,6 +2223,39 @@ const ITEMS: Record<string, ItemDef> = {
       b(0.3, 1.05, 1.4, 0.8, 0, 0, '#dfe3ea'),
     ],
   },
+  // ── 옥상 시설 (roof.ts): 새 그림(roof-*.png)이 없을 때의 코드 그림 · 깊이 상자 ──
+  'roof-tower': {
+    name: '계단실',
+    W: 2,
+    D: 2,
+    parts: [b(0, 0, 2, 2, 0, 54, '#c4c2bc', { top: '#787c86' })],
+  },
+  'roof-water-tank': {
+    name: '물탱크',
+    W: 1,
+    D: 1,
+    parts: [b(0.1, 0.1, 0.8, 0.8, 0, 12, '#545a64'), b(0.12, 0.12, 0.76, 0.76, 12, 40, '#8c9098', { top: '#b4b8be' })],
+  },
+  'roof-ac': {
+    name: '실외기',
+    W: 2,
+    D: 1,
+    parts: [b(0.2, 0.05, 1.6, 0.9, 0, 26, '#a4a6ac')],
+  },
+  'roof-antenna': {
+    name: '안테나',
+    W: 1,
+    D: 1,
+    parts: [b(0.1, 0.1, 0.8, 0.8, 0, 4, '#bebec2'), b(0.4, 0.4, 0.2, 0.2, 4, 60, '#5a5a5e')],
+  },
+  'roof-parasol': {
+    name: '파라솔 탁자',
+    W: 1,
+    D: 1,
+    extraH: 10,
+    parts: [b(0.2, 0.2, 0.6, 0.6, 12, 2, '#e0b47c'), b(0.46, 0.46, 0.08, 0.08, 0, 34, K.woodL)],
+    after: (a) => parasolCanopy(a, 36),
+  },
   // ── Lv.11~20 상점 가구·소품 (0.14.0): 레벨마다 두 개씩 새로 열린다 ──
   // Lv.11
   'massage-chair': {
@@ -3964,18 +3998,26 @@ export function drawRoom(cols: number, rows: number, finish: Finish = STAGE_FINI
 // ── 비정사각 평면 (office-iso-spaces.md 2-5절): 칸 표(Room.cells)로 바닥판·벽을 1칸 조각으로 ──
 // 굽는 몫(방 텍스처) = 칸마다 바닥판 + 바깥 뒤 벽. 정렬하는 몫(artPlanEdges) = 안쪽 벽·유리벽·문턱·난간
 
-/** 야외 바닥: 1층 상자 앞 돌출(현관·로비) = 보도블록 · 1층 테라스 = 데크 · 위층(4층 정원) = 잔디 + 디딤돌 */
+/** 야외 바닥: 1층 상자 앞 돌출(현관·로비) = 보도블록 · 1층 테라스 = 데크 · 위층(4층 정원) = 잔디 + 디딤돌 · 옥상 = 방수 바닥 + 나무 데크 */
 const OUTDOOR_FLOOR = {
+  roof: (q: Q): Fill => (frac(q.gx) < 0.04 || frac(q.gy) < 0.04 ? '#66786e' : '#7a8e80'),
+  roofDeck: (q: Q): Fill => (frac(q.gy * 5) < 0.12 ? '#7a5234' : '#b6804f'),
   paving: (q: Q): Fill => (frac(q.gx * 2) < 0.06 || frac(q.gy * 2) < 0.06 ? '#d6cfc2' : '#ebe5da'),
   deck: (q: Q): Fill => (frac(q.gx * 3) < 0.1 ? '#a77d52' : '#c79c6c'),
   garden: (q: Q): Fill =>
     Math.hypot(frac(q.gx) - 0.5, frac(q.gy) - 0.5) < 0.22 && (Math.floor(q.gx) + Math.floor(q.gy)) % 3 === 0 ? K.stone : noise(Math.round(q.gx * 16), Math.round(q.gy * 16)) > 0.85 ? '#8fcf7a' : '#9ad884',
 }
 /** 야외 바닥 → 새 바닥 그림 (12-08 예전 그림 교체 2단계). 데크는 실내 기본 나무(floor-base-wood)와 갈리게 쪽마루 */
-const OUTDOOR_FLOOR_ART: Record<keyof typeof OUTDOOR_FLOOR, string> = { paving: 'floor-base-concrete', deck: 'floor-parquet', garden: 'floor-grass' }
+const OUTDOOR_FLOOR_ART: Record<keyof typeof OUTDOOR_FLOOR, string> = { roof: 'floor-roof', roofDeck: 'floor-roof-deck', paving: 'floor-base-concrete', deck: 'floor-parquet', garden: 'floor-grass' }
 function outdoorFloorAt(room: Room, gx: number, gy: number) {
-  const kind: keyof typeof OUTDOOR_FLOOR = !room.box ? 'garden' : gy >= room.box.rows ? 'paving' : 'deck'
+  const kind: keyof typeof OUTDOOR_FLOOR = room.roof ? (isRoofDeck(room, gx, gy) ? 'roofDeck' : 'roof') : !room.box ? 'garden' : gy >= room.box.rows ? 'paving' : 'deck'
   return (q: Q): Fill => (USE_RENEWAL_ART && renewalFloorPx(OUTDOOR_FLOOR_ART[kind], q.gx, q.gy)) || OUTDOOR_FLOOR[kind](q)
+}
+
+/** 옥상 나무 데크 칸인가 (roof.ts roofDeckOf) */
+function isRoofDeck(room: Room, gx: number, gy: number) {
+  const d = roofDeckOf(room.cols)
+  return gx >= d.gx && gx < d.gx + d.w && gy >= d.gy && gy < d.gy + d.d
 }
 
 /** 칸 표 지문 (텍스처 키용) — 같은 모양이면 같은 값 */
@@ -4120,7 +4162,8 @@ export function artPlanRoom(room: Room, finish: Finish = STAGE_FINISH[2]) {
   const top = new Set<number>()
   const side = new Set<number>()
   const slabSide = mix(w.base, S.sh, 0.2)
-  const outSide = '#8a7a64'
+  // 옥상 바닥판 옆면은 콘크리트 (외벽은 장면 배경 roofBackdrop이 그 아래로 잇는다)
+  const outSide = room.roof ? '#9a9ca4' : '#8a7a64'
   for (let gy = y0; gy < rows; gy++)
     for (let gx = x0; gx < cols; gx++) {
       const k = kindAt(room, gx, gy)
@@ -4230,6 +4273,24 @@ const planGlass = (q: Q): Fill => {
 const planRail = (q: Q): Fill => (q.v > 0.8 ? K.metal : q.v < 0.12 ? K.metalL : [190, 228, 244, 120])
 /** 새 그림 난간 높이 (아트 px) */
 const RAIL_ART_H = 16
+/** 옥상 뒤 콘크리트 난간: PixelLab rooftop-concrete_straight 색 그대로 (갓돌 턱 4px · 진한 줄 1px · 그림자 띠 2px · 벽).
+ *  drawBox 그늘(S 0.16·E 0.36)을 unshade로 미리 빼 화면에 그 색이 나온다. base = x쪽 벽(E면), baseR = y쪽 벽(S면) */
+const parapetPaint = (t: number, lip: string, line: string, band: string, wall: string) => ({ lip: unshade(hex(lip), t), line: unshade(hex(line), t), band: unshade(hex(band), t), wall: unshade(hex(wall), t) })
+const PARAPET = {
+  h: 22,
+  cap: '#d4d3ce',
+  base: parapetPaint(S.shadeE, '#606368', '#3c3d44', '#494a51', '#606368'),
+  baseR: parapetPaint(S.shadeS, '#a0a0a4', '#31323a', '#555e62', '#81898e'),
+}
+const parapetFace = (isX: boolean) => (q: Q): Fill => {
+  const v = q.v * PARAPET.h
+  const c = isX ? PARAPET.base : PARAPET.baseR
+  const a = isX ? q.gy : q.gx
+  if (v >= PARAPET.h - 4) return c.lip
+  if (v >= PARAPET.h - 5) return c.line
+  if (v >= PARAPET.h - 7) return c.band
+  return frac(a / 2) < 0.03 ? mix(c.wall, S.sh, 0.16) : c.wall
+}
 /** 새 그림 난간: 낮은 유리 칸막이를 입힌다. a0 = 이어진 줄에서 이 칸 앞의 칸 수, n = 줄 길이, at = 이 칸의 줄 방향 좌표 */
 const railArt = (a0: number, n: number, at: number) => (q: Q): Fill =>
   renewalGlass('partition-low-glass', a0 + Math.max(0, Math.min(0.999, (q.face === 'S' ? q.gx : q.gy) - at)), n, q) ?? planRail(q)
@@ -4258,16 +4319,19 @@ export function artPlanEdges(room: Room, finish: Finish = STAGE_FINISH[2]): Plan
     const isX = e.side === 'x-' || e.side === 'x+'
     // 보이는 두 면: x 쪽 벽은 E가 벽면·S가 끝 단면, y 쪽 벽은 S가 벽면·E가 끝 단면
     const faces = (main: Paint, end: Paint) => (isX ? { S: end, E: main } : { S: main, E: end })
-    const look =
-      e.kind === 'innerWall'
+    // 옥상 뒤 두 변은 허리 높이 콘크리트 난간(파라펫) — 앞 두 변은 아래 유리 난간 그대로 (옥상 A안)
+    const isParapet = !!room.roof && e.kind === 'rail' && (e.side === 'x-' || e.side === 'y-')
+    const look = isParapet
+      ? { top: PARAPET.cap, ...faces(parapetFace(isX), PARAPET.cap) }
+      : e.kind === 'innerWall'
         ? { top: w.cap, ...faces(face, endCap(w)) }
         : e.kind === 'glass'
           ? { top: K.metalL, ...faces(planGlass, K.metalL) }
           : e.kind === 'sill'
             ? { top: K.metalL, S: K.metal, E: K.metal }
             : { top: K.metal, ...faces(isRailArt ? railArt(railRun(e, -1), railRun(e, -1) + 1 + railRun(e, 1), isX ? e.gy : e.gx) : planRail, K.metal) }
-    // 새 유리 난간은 그림 높이를 살려 조금 높게 (코드 난간 10px)
-    const box = { ...edgeBox(e), ...(e.kind === 'rail' && isRailArt ? { h: RAIL_ART_H } : null), ...look }
+    // 새 유리 난간은 그림 높이를 살려 조금 높게 (코드 난간 10px). 옥상 콘크리트 난간은 허리 높이
+    const box = { ...edgeBox(e), ...(isParapet ? { h: PARAPET.h } : e.kind === 'rail' && isRailArt ? { h: RAIL_ART_H } : null), ...look }
     const p = edgePiece(box, e.gx, e.gy)
     out.push({ ...p, kind: e.kind, gx: e.gx, gy: e.gy, side: e.side, key: `plan-${e.kind}-${e.side}-${e.gx}x${e.gy}${e.kind === 'innerWall' ? `-${fk}` : ''}`, canFade: e.kind === 'innerWall' })
   }

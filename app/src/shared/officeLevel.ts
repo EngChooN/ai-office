@@ -11,7 +11,7 @@ export type ExteriorStage = 1 | 2 | 3 | 4 | 5 | 6 | 7
  * 외관 꾸밈. 레벨표의 -1·-2·-3 단계에서 하나씩 켜진다 (그림: renderer/map/iso/exteriorArt)
  * - E1: sign 손글씨 간판 · E2: awning 줄무늬 차양 · litSign 조명 간판
  * - E3: planters 화분·벤치 · canopy 입구 캐노피 · landscape 조경 · E4: pylon 옥외 간판 · parking 주차장 · garden 정원
- * - E5: logo 로고 사인 · fountain 분수 앞마당 · rooftop 옥상 정원 · E6: nightLights 야간 조명
+ * - E5: logo 로고 사인 · fountain 분수 앞마당 · rooftop 하늘 정원(4층 야외) · E6: nightLights 야간 조명
  */
 export type ExteriorFeature = 'sign' | 'awning' | 'litSign' | 'planters' | 'canopy' | 'landscape' | 'pylon' | 'parking' | 'garden' | 'logo' | 'fountain' | 'rooftop' | 'nightLights'
 
@@ -58,7 +58,7 @@ export const LEVEL_TABLE: readonly LevelRow[] = [
   { xp: 74_000, title: '4층 유리 사옥', unlock: '4층과 카페 바', floors: 4, exterior: 5, features: [], grid: 23, material: 5, meetingRoom: 4, elevator: true },
   { xp: 100_000, title: '카페테리아', unlock: '카페테리아', floors: 4, exterior: 5, features: E5.slice(0, 1), grid: 24, material: 5, meetingRoom: 4, elevator: true },
   { xp: 135_000, title: '강당', unlock: '강당(회의실 20명)', floors: 4, exterior: 5, features: E5.slice(0, 2), grid: 25, material: 5, meetingRoom: 5, elevator: true },
-  { xp: 185_000, title: '옥상 정원', unlock: '옥상 정원', floors: 4, exterior: 5, features: E5, grid: 25, material: 5, meetingRoom: 5, elevator: true },
+  { xp: 185_000, title: '하늘 정원', unlock: '하늘 정원', floors: 4, exterior: 5, features: E5, grid: 25, material: 5, meetingRoom: 5, elevator: true },
   { xp: 250_000, title: '5층 타워', unlock: '5층과 스카이 라운지', floors: 5, exterior: 6, features: [], grid: 26, material: 5, meetingRoom: 5, elevator: true },
   { xp: 340_000, title: '트로피 홀', unlock: '트로피 홀', floors: 5, exterior: 6, features: ['nightLights'], grid: 27, material: 5, meetingRoom: 5, elevator: true },
   { xp: 460_000, title: '캠퍼스', unlock: '캠퍼스 광장·대표실', floors: 5, exterior: 7, features: ['nightLights'], grid: 28, material: 5, meetingRoom: 5, elevator: true },
@@ -165,6 +165,28 @@ export interface FloorData<S extends FloorStaff = Staff, T extends FloorTeam = T
 /** 보고 있던 층·팀 층 보정: 이 레벨에 없는 층이면 1층 */
 export function clampFloor(floor: number | undefined, level: number) {
   return floor !== undefined && Number.isInteger(floor) && floor >= 1 && floor <= officeOf(level).floors ? floor : 1
+}
+
+// ── 옥상 ──────────────────────────────────────────
+// 5층이 열린 레벨부터 맨 위층 위에 옥상이 붙는다(2026-12-15 옥상 A안). 팀이 앉지 않는 쉬는 층이라
+// floors(사무실 층 수)·팀 층·회의 층은 그대로 두고, 화면에서 고르는 층 번호만 하나 더 받는다(옥상 = floors + 1)
+
+/** 옥상이 열리는 레벨 (Lv.18 '5층 타워') */
+export const ROOF_LEVEL = 18
+
+/** 그 레벨의 옥상 층 번호 (아직 없으면 null) */
+export function roofFloorOf(level: number): number | null {
+  return (Math.floor(level) || 1) >= ROOF_LEVEL ? officeOf(level).floors + 1 : null
+}
+
+/** 화면에서 고를 수 있는 층 수 — 사무실 층 + 옥상 */
+export function viewFloorsOf(level: number): number {
+  return officeOf(level).floors + (roofFloorOf(level) ? 1 : 0)
+}
+
+/** 보고 있는 층 보정: 사무실 층과 옥상까지 받고, 이 레벨에 없는 층이면 1층 (팀 층은 clampFloor) */
+export function clampViewFloor(floor: number | undefined, level: number) {
+  return floor !== undefined && Number.isInteger(floor) && floor >= 1 && floor <= viewFloorsOf(level) ? floor : 1
 }
 
 /**
