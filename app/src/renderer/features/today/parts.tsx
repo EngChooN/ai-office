@@ -42,8 +42,8 @@ export function fmtWhen(ts: number, now: number): string {
 }
 
 // ── 배치 ──
-const GRID = 'grid grid-cols-1 items-start gap-4 @min-[640px]/page:grid-cols-[minmax(260px,42%)_minmax(0,1fr)] @min-[900px]/page:grid-cols-[320px_minmax(0,1fr)] @min-[900px]/page:gap-6'
-const GRID_ASIDE = '@min-[1150px]/page:grid-cols-[320px_minmax(0,1fr)_240px]'
+const GRID = 'grid grid-cols-1 items-start gap-4 @min-[640px]/page:grid-cols-[minmax(260px,42%)_minmax(0,1fr)] @min-[900px]/page:grid-cols-[320px_minmax(0,1fr)] @min-[900px]/page:gap-6 phone:grid-cols-1! phone:gap-4!'
+const GRID_ASIDE = '@min-[1150px]/page:grid-cols-[320px_minmax(0,1fr)_240px] phone:grid-cols-1!'
 
 /** 목록 + 상세 (+ 넓으면 오른쪽 칸). 폰은 목록 아래에 오른쪽 칸 — 상세는 DetailFrame이 새 화면으로 덮는다 (시안 .split) */
 export function SplitLayout({ list, detail, aside }: { list: ReactNode; detail: ReactNode; aside?: ReactNode }) {
