@@ -65,6 +65,16 @@ const pillsTrackClass = 'flex w-max max-w-full min-w-0 gap-2 p-1 -m-1 phone:gap-
 const pillsOnClass = 'bg-(--glass-sel) font-bold shadow-(--glass-sel-edge)'
 const pillsOffClass = 'bg-(--glass-bg) shadow-(--glass-edge) hover:bg-(--fill)'
 
+// 고른 칸이 흐린 끝(--tab-fade)에 걸리지 않을 만큼 막대 안에서 민다. 맨 앞·맨 뒤 칸은 끝까지 밀어 그쪽 흐림이 사라지게
+function revealOn(group: HTMLElement, on: HTMLElement | null | undefined) {
+  if (!on || !group.hasAttribute('data-overflow')) return
+  const pad = parseFloat(getComputedStyle(group).getPropertyValue('--tab-fade')) || 0
+  const left = on.offsetLeft - pad
+  const right = on.offsetLeft + on.offsetWidth + pad - group.clientWidth
+  if (left < group.scrollLeft) group.scrollLeft = Math.max(0, left)
+  else if (right > group.scrollLeft) group.scrollLeft = right
+}
+
 function Segmented<T extends string>({ value, onValueChange, options, role = 'group', block, variant = 'track', size = 'md', className, itemClassName, 'aria-label': ariaLabel, memoryKey }: SegmentedProps<T>) {
   const isTabs = role === 'tablist'
   const isPills = variant === 'pills'
@@ -75,25 +85,36 @@ function Segmented<T extends string>({ value, onValueChange, options, role = 'gr
   // 판 위(plate)에서는 막대 흐림을 끈다 — 유리 위 유리 금지 (index.css ⑦)
   const layer = layerAttr(useLayer())
 
-  // 칸이 넘치는지 지켜보다 넘치면 data-overflow를 단다 (창·글자 폭이 바뀌면 다시 잰다)
+  // 칸이 넘치는지 지켜보다 넘치면 data-overflow를 단다 (창·글자 폭이 바뀌면 다시 잰다).
+  // 밀어 볼 거리가 남은 쪽 끝은 data-fade-start/end로 흐리게 지운다 — 글자가 칼로 자른 듯 끊겨 보이지 않고 "더 있음"으로 읽히게 (index.css, 12-15 QA 390)
+  const onIndexRef = React.useRef(onIndex)
+  onIndexRef.current = onIndex
   React.useLayoutEffect(() => {
     const group = groupRef.current
     if (isPills || !group) return
-    const check = () => group.toggleAttribute('data-overflow', group.scrollWidth > group.clientWidth + 1)
+    const fade = () => {
+      const isOver = group.hasAttribute('data-overflow')
+      group.toggleAttribute('data-fade-start', isOver && group.scrollLeft > 1)
+      group.toggleAttribute('data-fade-end', isOver && group.scrollLeft + group.clientWidth < group.scrollWidth - 1)
+    }
+    const check = () => {
+      group.toggleAttribute('data-overflow', group.scrollWidth > group.clientWidth + 1)
+      // 폭이 나중에 정해져도(오른쪽 깔때기·돋보기가 늦게 붙는 등) 고른 칸이 가려지지 않게 다시 맞춘다
+      revealOn(group, refs.current[onIndexRef.current])
+      fade()
+    }
     check()
     const ro = new ResizeObserver(check)
     ro.observe(group)
     for (const el of refs.current) if (el) ro.observe(el)
-    return () => ro.disconnect()
+    group.addEventListener('scroll', fade, { passive: true })
+    return () => (ro.disconnect(), group.removeEventListener('scroll', fade))
   }, [isPills, options.length])
 
   // 밀어 보는 막대에서 고른 칸이 가려져 있으면 보이게 옆으로 옮긴다 (페이지는 안 움직이게 막대 안에서만)
   React.useEffect(() => {
     const group = groupRef.current
-    const on = refs.current[onIndex]
-    if (!group || !on || !group.hasAttribute('data-overflow')) return
-    if (on.offsetLeft < group.scrollLeft) group.scrollLeft = on.offsetLeft
-    else if (on.offsetLeft + on.offsetWidth > group.scrollLeft + group.clientWidth) group.scrollLeft = on.offsetLeft + on.offsetWidth - group.clientWidth
+    if (group) revealOn(group, refs.current[onIndex])
   }, [onIndex])
 
   const onKeyDown = (e: React.KeyboardEvent, index: number) => {

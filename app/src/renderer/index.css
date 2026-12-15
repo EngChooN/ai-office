@@ -96,6 +96,8 @@
   --tabbar-inset: 5px;
   /* 탭 칸 안 글자 양옆 여백 — 모든 탭바 PC·폰 16(애플 기본 여백 16pt). 칸은 글자+양옆 16, 꽉 채워 똑같이 나누지 않는다 (97절, 12-11 대표 결정) */
   --tab-pad-x: 16px;
+  /* 넘쳐서 옆으로 미는 탭 막대의 흐린 끝 폭 — 밀 거리가 남은 쪽만 (segmented.tsx data-fade-*, 12-15 QA 390) */
+  --tab-fade: 28px;
   /* 유리: 떠 있는 막대·메뉴판·떠 있는 버튼에만 (.glass). 메뉴판처럼 큰 판은 조금 더 불투명 */
   --glass-bg: rgba(255,255,255,.68);
   --glass-bg-strong: rgba(255,255,255,.8);
@@ -1321,6 +1323,10 @@ html[data-mode='dark'] .bg-primary.text-primary-foreground:not(:disabled, .bubbl
    마우스로 누른 뒤·창이 열리며 저절로 잡힌 포커스엔 그리지 않는다 (12-06 발언 바퀴 파란 테두리 지적) */
 [data-slot='segmented'] > button:focus-visible { outline: none; }
 html[data-input='key'] [data-slot='segmented'] > button:focus-visible { outline: 2px solid color-mix(in srgb, var(--focus) 60%, transparent); outline-offset: -2px; }
+/* 넘친 탭 막대: 밀 거리가 남은 쪽 끝을 흐리게 지운다 — 가려진 칸 글자가 끊겨 보이지 않고 이어짐으로 읽히게. 고른 칸은 흐린 끝 밖으로 밀어 둔다(segmented.tsx revealOn) */
+[data-slot='segmented'][data-fade-start] { -webkit-mask-image: linear-gradient(to right, transparent, #000 var(--tab-fade)); mask-image: linear-gradient(to right, transparent, #000 var(--tab-fade)); }
+[data-slot='segmented'][data-fade-end] { -webkit-mask-image: linear-gradient(to left, transparent, #000 var(--tab-fade)); mask-image: linear-gradient(to left, transparent, #000 var(--tab-fade)); }
+[data-slot='segmented'][data-fade-start][data-fade-end] { -webkit-mask-image: linear-gradient(to right, transparent, #000 var(--tab-fade), #000 calc(100% - var(--tab-fade)), transparent); mask-image: linear-gradient(to right, transparent, #000 var(--tab-fade), #000 calc(100% - var(--tab-fade)), transparent); }
 /* 25절 유리 규칙: 머리 유리 버튼(.glass-field·.page-actions)의 마우스 올림·열림(⋯ 메뉴·검색)·눌림(사진) 표시.
    유리 바탕이 버튼 자체 hover·gsel 색을 덮으므로 같은 유리 안에서 밝기로 보여 준다 */
 :is(.page-actions, html:not([data-layout='phone']) .pc-header, :root:not([data-skin='game']) [data-layer-root='float']) :is([data-slot='button']:not([data-variant='default']), .help-button):hover:not(:disabled) { background: linear-gradient(160deg, rgba(255,255,255,.75), rgba(255,255,255,.4) 52%, rgba(255,255,255,.55)); }
