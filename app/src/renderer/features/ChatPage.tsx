@@ -1266,7 +1266,7 @@ function Composer({ room, onSend, isDisabled = false, footRef }: { room: RoomInf
           aria-label={t('talk.plus.label')}
           aria-haspopup="menu"
           aria-expanded={menu === 'plus'}
-          className="lgs lg-on text-primary size-[38px] shrink-0 rounded-full max-md:size-10"
+          className="lgs lg-on text-primary size-[38px] shrink-0 rounded-full max-md:size-10 phone:min-h-0 phone:min-w-0"
         >
           <PlusIcon className="size-5" />
         </Button>
@@ -1303,7 +1303,7 @@ function Composer({ room, onSend, isDisabled = false, footRef }: { room: RoomInf
             />
           )}
         </div>
-        <Button onClick={() => void handleSend()} disabled={!hasDraft || isDisabled} size="icon" className="glass-send lgs-in size-[38px] shrink-0 rounded-full max-md:size-10" title={t('secretary.send')} aria-label={t('secretary.send')} data-tour="tut-send">
+        <Button onClick={() => void handleSend()} disabled={!hasDraft || isDisabled} size="icon" className="glass-send lgs-in size-[38px] shrink-0 rounded-full max-md:size-10 phone:min-h-0 phone:min-w-0" title={t('secretary.send')} aria-label={t('secretary.send')} data-tour="tut-send">
           <SendIcon className="size-[18px] max-md:size-5" />
         </Button>
       </div>

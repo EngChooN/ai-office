@@ -489,7 +489,7 @@ function PanelBody({ staff, width, onResize }: { staff: Staff; width: number; on
       isConversationOnly={isConversationOnly}
       onConversationOnly={handleConversationOnly}
       onManual={isHired ? () => openSlash('manual') : null}
-      buttonClassName="size-[38px] rounded-full phone:size-10"
+      buttonClassName="size-[38px] rounded-full phone:size-10 phone:min-h-0 phone:min-w-0"
     />
   )
   return (
@@ -532,7 +532,7 @@ function PanelBody({ staff, width, onResize }: { staff: Staff; width: number; on
                   <Button
                     variant="ghost"
                     size="icon"
-                    className="size-[38px] rounded-full phone:size-10"
+                    className="size-[38px] rounded-full phone:size-10 phone:min-h-0 phone:min-w-0"
                     disabled={Boolean(assignBlocked)}
                     onClick={() => openNewTask({ assigneeId: staff.id })}
                     aria-label={t('v2staff.assign')}
@@ -727,7 +727,7 @@ function PanelBody({ staff, width, onResize }: { staff: Staff; width: number; on
                     {/* 입력 알약 (90절 2안, ChatPage와 같은 크기 PC 50·폰 54): ＋(칸 안 왼쪽) · 글 · [보내는 방식 ▾] · 보내기(칸 안 오른쪽, 늘 같은 자리). 여러 줄이면 알약이 자라고 버튼은 아래에 붙는다 */}
                     <div data-tour="staff-composer" className="glass-field lgx-field flex min-w-0 items-end gap-2.5 rounded-[25px] p-1.5 phone:rounded-[27px] phone:p-[7px]">
                       {/* ＋: 파일 붙이기 · 매뉴얼대로 시키기 · 고급(명령어 목록 · 일하는 방식 → 정보 탭 도구). 자율 진행이 켜져 있으면 점 */}
-                      <PopMenu icon={<PlusIcon />} label={t('v2staff.plus')} hasDot={isAutonomous} className="shrink-0" buttonClassName="lgs lg-on text-primary size-[38px] rounded-full phone:size-10">
+                      <PopMenu icon={<PlusIcon />} label={t('v2staff.plus')} hasDot={isAutonomous} className="shrink-0" buttonClassName="lgs lg-on text-primary size-[38px] rounded-full phone:size-10 phone:min-h-0 phone:min-w-0">
                         {(close) => (
                           <>
                             <AttachButton onPick={(files) => (draftFiles.add(files), close())} className="hover:bg-accent flex min-h-9 items-center gap-2 rounded-(--r-menu-item) px-2.5 text-left text-sm">
@@ -767,7 +767,7 @@ function PanelBody({ staff, width, onResize }: { staff: Staff; width: number; on
                             onPick={(m) => (setSendMode(m), composerRef.current?.focus())}
                             label={t('v2staff.composer.mode')}
                             hints={{ after: 'v2staff.composer.afterHint', now: 'v2staff.composer.nowHint' }}
-                            className="mb-1 shrink-0 phone:mb-1.5"
+                            className="mb-1 shrink-0 phone:mb-0.5"
                             buttonClassName={cn('h-[30px] w-auto gap-0.5 rounded-full px-2.5 text-xs font-semibold whitespace-nowrap hover:bg-(--fill-hover) phone:h-9 phone:min-h-0 phone:min-w-0 phone:px-3 phone:text-sm', sendMode === 'now' ? 'bg-(--wait-bg) text-(--wait)' : 'lg-chip text-foreground phone:bg-transparent phone:text-muted-foreground')}
                           />
                         )}
@@ -775,7 +775,7 @@ function PanelBody({ staff, width, onResize }: { staff: Staff; width: number; on
                       <Button
                         type="button"
                         size="icon"
-                        className="glass-send lgs-in size-[38px] shrink-0 rounded-full phone:size-10"
+                        className="glass-send lgs-in size-[38px] shrink-0 rounded-full phone:size-10 phone:min-h-0 phone:min-w-0"
                         onClick={sendNow}
                         disabled={!hasDraft || isFirstLoading}
                         aria-label={isBusy && sendMode === 'now' ? t('v2staff.composer.now') : t('v2staff.composer.send')}
