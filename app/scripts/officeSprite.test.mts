@@ -61,7 +61,8 @@ test('그림 이름: 자리 책상은 모니터 뒷면(없으면 흰 책상 뒷�
   assert.equal(officeKeyOf('prop-printer'), 'x-printer')
   assert.equal(officeKeyOf('prop-trash'), 'x-trash')
   assert.equal(officeKeyOf('prop-cooler'), 'x-water-cooler')
-  assert.equal(officeKeyOf('zone-low-table'), null)
+  // 휴게 구역 탁자 3종·메뉴판은 12-15 새 그림 (품목 id = 그림 이름)
+  assert.equal(officeKeyOf('zone-low-table'), 'zone-low-table')
   // 칸 크기·자리가 같은 예전 고정 소품 12종 (12-08 64절)
   const props: Record<string, string> = { 'prop-aquarium': 'aquarium', 'prop-arcade': 'arcade', 'prop-pingpong': 'lv-pingpong', 'prop-napPod': 'lv-sleep-pod', 'prop-reception': 'lv-reception', 'prop-bbq': 'lv-bbq', 'prop-fountain': 'lv-fountain', 'prop-plant': 'fern', 'prop-lamp': 'floor-lamp', 'prop-trophies': 'lv-trophy-case', 'prop-lobbyTrophies': 'lv-trophy-case', 'prop-sofa': 'lv-waiting-sofa' }
   for (const [prop, key] of Object.entries(props)) {

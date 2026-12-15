@@ -5203,5 +5203,81 @@
    16,
    24
   ]
+ },
+ "zone-low-table": {
+  "kind": "furniture",
+  "file": "furniture/zone-low-table.png",
+  "size": [
+   52,
+   64
+  ],
+  "bbox": [
+   1,
+   12,
+   52,
+   51
+  ],
+  "anchor": [
+   26,
+   51
+  ],
+  "cells": "2x1"
+ },
+ "zone-bistro": {
+  "kind": "furniture",
+  "file": "furniture/zone-bistro.png",
+  "size": [
+   36,
+   64
+  ],
+  "bbox": [
+   3,
+   8,
+   33,
+   56
+  ],
+  "anchor": [
+   18,
+   56
+  ],
+  "cells": "1x1"
+ },
+ "zone-high-table": {
+  "kind": "furniture",
+  "file": "furniture/zone-high-table.png",
+  "size": [
+   36,
+   64
+  ],
+  "bbox": [
+   3,
+   3,
+   33,
+   61
+  ],
+  "anchor": [
+   18,
+   61
+  ],
+  "cells": "1x1"
+ },
+ "zone-menu-board": {
+  "kind": "furniture",
+  "file": "furniture/zone-menu-board.png",
+  "size": [
+   36,
+   64
+  ],
+  "bbox": [
+   0,
+   6,
+   36,
+   57
+  ],
+  "anchor": [
+   18,
+   57
+  ],
+  "cells": "1x1"
  }
 }
