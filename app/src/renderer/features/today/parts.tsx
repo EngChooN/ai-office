@@ -6,7 +6,7 @@ import { useState, type ReactNode } from 'react'
 import { ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon, FileIcon, MessageCircleIcon } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { LayerProvider } from '@/components/ui/layer'
+import { FloatLayer } from '@/components/ui/layer'
 import { Segmented } from '@/components/ui/segmented'
 import { Dialog } from '@/components/ui/dialog'
 import { ConfirmActions, ConfirmDesc, ConfirmDialogContent, ConfirmTitle } from '@/components/ui/confirm-dialog'
@@ -306,11 +306,11 @@ export function DetailFrame({
           </Pane>
         </div>
         {/* 폰 아래 고정 버튼 줄 (시안 .actbar) */}
-        {/* 떠 있는 유리 줄 위 버튼은 흐림 없는 유리 질감(plate, 86절 B1) */}
+        {/* 감싸는 판 없이 버튼마다 떠 있는 유리(float) — 버튼 묶음 틀은 다른 화면에 없는 모양이라 뺐다 (12-15 대표) */}
         {bar && (
-          <div className="glass glass-strong phone:flex fixed inset-x-4 bottom-[max(16px,env(safe-area-inset-bottom))] z-10 hidden flex-wrap justify-end gap-2 rounded-(--r-card) p-2 [&>*]:flex-1">
-            <LayerProvider value="plate">{bar}</LayerProvider>
-          </div>
+          <FloatLayer className="phone:flex fixed inset-x-4 bottom-[max(16px,env(safe-area-inset-bottom))] z-10 hidden flex-wrap justify-end gap-2 [&>*]:flex-1">
+            {bar}
+          </FloatLayer>
         )}
       </div>
     </PhoneLayer>

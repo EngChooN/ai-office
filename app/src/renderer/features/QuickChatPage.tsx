@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { CheckIcon, ChevronLeftIcon, ClipboardPlusIcon, FilterIcon, PlayIcon, PlusIcon, RotateCcwIcon, SearchIcon, SendIcon, SparklesIcon, Trash2Icon, XIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { LayerProvider } from '@/components/ui/layer'
+import { FloatLayer } from '@/components/ui/layer'
 import { useFloatingFoot } from '@/components/floating-foot'
 import { Badge } from '@/components/ui/badge'
 import { Dialog } from '@/components/ui/dialog'
@@ -105,7 +105,7 @@ function QuickList({ current, className, isLoaded }: { current: Staff | undefine
   const nextEngine = () => setEngine((e) => (e === null ? 'claude' : e === 'claude' ? 'codex' : null))
   return (
     // 폰은 단체방 목록(ChatRoomList)처럼 화면 가득·둥근 틀 없이 (92절 후속)
-    <Pane label={t('talk.tab.quick')} className={cn('flex min-h-0 flex-col max-md:rounded-none max-md:shadow-none', className)}>
+    <Pane label={t('talk.tab.quick')} className={cn('@container/rl flex min-h-0 flex-col max-md:rounded-none max-md:shadow-none', className)}>
       {/* 맨 위 '단체방 | 빠른 대화' 전환 탭 — 단체방 방 목록과 같은 자리·같은 부품 */}
       <TalkTabs active="quick" />
       {/* 목록 머리: 단체방 목록의 '방 목록 n · ＋ 새 방' + 설명과 같은 자리·모양 — PC·폰 같음 (102절, PC 화면 제목 줄을 없애며 PC에도) */}
@@ -529,17 +529,15 @@ function QuickActBar({ approvalId }: { approvalId: string }) {
   return (
     <div className="shrink-0 px-4 pb-[max(16px,env(safe-area-inset-bottom))] md:hidden in-data-keyboard:hidden">
       {isFailed && <p className="text-err m-0 px-2 pb-2 text-sm">{t('secretary.approvals.failed')}</p>}
-      {/* 떠 있는 유리 줄 위 버튼은 흐림 없는 유리 질감(plate, 86절 B1) */}
-      <LayerProvider value="plate">
-        <div className="glass flex gap-2 rounded-full p-2">
-          <Button size="lg" variant="secondary" className="flex-1" disabled={isBusy} onClick={() => void decide(false)}>
-            {t('inbox.reject')}
-          </Button>
-          <Button size="lg" className="flex-1" disabled={isBusy} onClick={() => void decide(true)}>
-            {isBusy ? t('approval.processing') : t('inbox.approve')}
-          </Button>
-        </div>
-      </LayerProvider>
+      {/* 감싸는 판 없이 버튼마다 떠 있는 유리(float) — 버튼 묶음 틀은 다른 화면에 없는 모양이라 뺐다 (12-15 대표) */}
+      <FloatLayer className="flex gap-2">
+        <Button size="lg" variant="secondary" className="flex-1" disabled={isBusy} onClick={() => void decide(false)}>
+          {t('inbox.reject')}
+        </Button>
+        <Button size="lg" className="flex-1" disabled={isBusy} onClick={() => void decide(true)}>
+          {isBusy ? t('approval.processing') : t('inbox.approve')}
+        </Button>
+      </FloatLayer>
     </div>
   )
 }
