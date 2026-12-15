@@ -48,6 +48,8 @@ export function WorkDialog({
   isDirty?: boolean
 }) {
   const isBig = size !== 'confirm'
+  // 확인 창(짧은 글 + 버튼 1~3개, 세로 버튼)은 판 폭 세로 알약·✕ 없음 (80절 A안, 12-15 대표). size='confirm'이면 isVertical을 함께 준다(86절 A2 — scripts/glassLayer.test.mts T4)
+  const isConfirm = size === 'confirm' && isVertical
   // 묻는 창도 이 창 밖이라 그 창을 누르는 것도 '바깥 누름'으로 들어온다 — 묻는 동안은 막기만 한다
   const isAskingRef = useRef(false)
   const askClose = (e: Event) => {
@@ -81,8 +83,7 @@ export function WorkDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         isPhoneCloseHidden={isPhoneCloseHidden}
-        // 확인 창(짧은 글 + 버튼 1~3개, 세로 버튼)은 판 폭 세로 알약 (80절 A안). size='confirm'이면 isVertical을 함께 준다(86절 A2 — scripts/glassLayer.test.mts T4)
-        isConfirm={size === 'confirm' && isVertical}
+        isConfirm={isConfirm}
         isFloatOff={isFull}
         onInteractOutside={askClose}
         onEscapeKeyDown={askClose}
@@ -98,7 +99,7 @@ export function WorkDialog({
           isFull && 'phone:h-[calc(100dvh-var(--ime,0px))] phone:max-h-[calc(100dvh-var(--ime,0px))] phone:rounded-none phone:[&>div:first-child]:hidden phone:panel-opaque phone:[--dlg-close-top:calc(var(--island-top)+0.5rem)]',
         )}
       >
-        <div className={cn('flex shrink-0 flex-col gap-2 px-6 pt-6 phone:px-4 phone:pt-[25px]', !isBig && 'pr-14 phone:pr-14', isFull && 'phone:pt-[calc(var(--island-top)+1rem)]')}>
+        <div className={cn('flex shrink-0 flex-col gap-2 px-6 pt-6 phone:px-4 phone:pt-[25px]', !isBig && !isConfirm && 'pr-14 phone:pr-14', isFull && 'phone:pt-[calc(var(--island-top)+1rem)]')}>
           {above}
           <DialogTitle className="[word-break:keep-all]">{title}</DialogTitle>
           {desc ? <DialogDescription asChild><div>{desc}</div></DialogDescription> : <DialogDescription className="sr-only">{typeof title === 'string' ? title : ''}</DialogDescription>}
@@ -120,7 +121,7 @@ export function WorkDialog({
             className={cn(
               'flex shrink-0 flex-wrap items-center gap-2 px-6 py-4 phone:px-4 phone:pt-2 phone:pb-[max(1rem,env(safe-area-inset-bottom))] phone:[&_button]:flex-auto',
               isVertical && 'phone:flex-col phone:items-stretch',
-              size === 'confirm' && isVertical && 'px-6 pt-2 pb-6 phone:px-6 phone:pt-2 phone:pb-[max(1.5rem,env(safe-area-inset-bottom))]',
+              isConfirm && 'px-6 pt-2 pb-6 phone:px-6 phone:pt-2 phone:pb-[max(1.5rem,env(safe-area-inset-bottom))]',
             )}
           >
             {/* 판 위 버튼 줄 — 유리 없이 단색 버튼(12-15 모달 통일, index.css ⑤). 확인 창 규칙이 줄의 바로 아래 자식을 본다 */}
