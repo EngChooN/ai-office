@@ -65,6 +65,10 @@ export const closedPlan = (plan: NonNullable<Task['plan']>): NonNullable<Task['p
 /** 보고가 와서 끝난 카드가 갈 칸: 대화창에서 보낸 지시의 카드는 바로 완료, 보드에서 맡긴 카드만 검토 (대표 결정 12-05) */
 export const finishedStatusOf = (t: Pick<Task, 'fromChat'>): 'review' | 'done' => (t.fromChat ? 'done' : 'review')
 
+/** 완전 자율이면 기획의 단계 카드·기획 카드는 검토 칸에 세우지 않고 완료로 — 대표가 [검토 완료]를 누를 때까지 멈춘 것처럼 보이지 않게 (자율이 꺼져 있으면 검토 그대로) */
+export const passesReviewAutomatically = (t: Pick<Task, 'fromChat' | 'parentId' | 'plan'>, isFullAutonomy: boolean) =>
+  isFullAutonomy && finishedStatusOf(t) === 'review' && (Boolean(t.parentId) || Boolean(t.plan))
+
 /** 앱을 켤 때 완료로 옮길 카드: 예전 버전이 검토에 쌓아 둔 대화 지시 카드 (연습 카드는 튜토리얼 몫이라 그대로) */
 export function chatReviewsToSettle(tasks: (Card & Pick<Task, 'fromChat'>)[]): string[] {
   return tasks.filter((t) => t.status === 'review' && t.fromChat && !t.isPractice).map((t) => t.id)

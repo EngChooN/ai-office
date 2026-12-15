@@ -130,7 +130,7 @@ import { addUnread, clearUnread, unreadOf, type UnreadReports } from '../shared/
 import { planBoardCleanup, selectDoneToDelete, type BoardCleanupPlan, type DeleteTasksCond } from '../shared/boardCleanup'
 import { APP_ASK_PREFIX, OneShotAllow, isPersistable, restoredInstruction, splitRestorable, toPending, toRestoredApproval, withPending, withoutPending, type PendingApproval } from './pendingApprovals.ts'
 import { approvedHandoffs, enqueue, enqueueAggregate, handedOff, isAggregateLive, isPausedPlan, moveToFront, planStepOf, reusedChildren, takeNext } from '../shared/planHandoff'
-import { aggregatesToRedoOnStart, chatReviewsToSettle, closedPlan, finishedStatusOf, isRunningPlan, orphanTasksOnStart, plansToAdvanceOnStart, shouldReopenForAnswer, tasksToReturnToTodo } from '../shared/taskResume'
+import { aggregatesToRedoOnStart, chatReviewsToSettle, closedPlan, finishedStatusOf, isRunningPlan, passesReviewAutomatically, orphanTasksOnStart, plansToAdvanceOnStart, shouldReopenForAnswer, tasksToReturnToTodo } from '../shared/taskResume'
 import { isQuitTask } from '../shared/taskQuit'
 import { taskEndedAt } from '../shared/roomWork'
 import { initialRequestOf, makeRequest, normalizeRequests, REOPEN_MS, sortedRequest, topTaskId, unresolvedCountOf } from '../shared/taskRequests'
@@ -2243,7 +2243,10 @@ export class Office extends EventEmitter<{
         else if (t && t.status === 'doing' && pendingCards.has(t.id)) teamWaiting.add(t.id)
         else if (t && t.status === 'doing' && !isPlanOpen) {
           // 대화창에서 보낸 지시의 카드는 보고가 곧 끝 — 검토 칸을 거치지 않고 완료로 (보드에서 맡긴 카드만 검토, 대표 결정 12-05)
-          const status = finishedStatusOf(t)
+          // 완전 자율이면 기획 단계·기획 카드의 검토를 자동으로 넘긴다 — 검토에 들어가는 이 한 번만이라 두 번 넘기지 않는다
+          const isAutoPassed = passesReviewAutomatically(t, isFullAutonomy(this.auto.config))
+          const status = isAutoPassed ? 'done' : finishedStatusOf(t)
+          if (isAutoPassed) this.postChat(OFFICE_SENDER, tr('autonomy.reviewPassed', { title: t.title }).slice(0, CHAT_TEXT_MAX), undefined, undefined, this.planRoom(t.parentId ?? t.id))
           // 바로 완료로 가는 기획은 updateTask처럼 인계·취합 표시를 뗀다 (끝난 기획이 진행 중으로 읽히지 않게)
           const plan = status === 'done' && t.plan ? { plan: closedPlan(t.plan) } : {}
           this.saveTask({ ...t, ...plan, status, result: summary.slice(0, TASK_RESULT_MAX), updatedAt: Date.now() })
@@ -4302,7 +4305,9 @@ export class Office extends EventEmitter<{
       }
       return this.askCheck(run, `${t('officeMsg.processLoopLimit', { max: step.maxLoops })}\n\n${output}`)
     }
-    if (step.needsMyCheck) return this.askCheck(run, output)
+    if (step.needsMyCheck && !isFullAutonomy(this.auto.config)) return this.askCheck(run, output)
+    // 완전 자율이면 '내 확인' 단계도 기다리지 않고 넘긴다 (실행 중일 때 한 번만 오므로 두 번 넘기지 않는다)
+    if (step.needsMyCheck) this.postChat(OFFICE_SENDER, t('autonomy.checkPassed', { name: run.manualTitle || run.manualName, step: step.title }))
     this.advanceRun(run)
   }
 
@@ -4323,7 +4328,13 @@ export class Office extends EventEmitter<{
     const last = run.history.at(-1)?.output ?? ''
     if (run.taskId) {
       const t = this.tasks.get(run.taskId)
-      if (t) this.saveTask({ ...t, status: 'review', result: last.slice(0, CHAT_TEXT_MAX), updatedAt: Date.now() })
+      if (t) {
+        // 턴 끝 카드와 같은 규칙 — 완전 자율이면 기획 단계 카드는 검토를 넘기고, 끝났으니 기획의 다음 단계를 잇는다
+        const isAutoPassed = passesReviewAutomatically(t, isFullAutonomy(this.auto.config))
+        this.saveTask({ ...t, ...(isAutoPassed && t.plan ? { plan: closedPlan(t.plan) } : {}), status: isAutoPassed ? 'done' : 'review', result: last.slice(0, CHAT_TEXT_MAX), updatedAt: Date.now() })
+        if (isAutoPassed) this.postChat(OFFICE_SENDER, tr('autonomy.reviewPassed', { title: t.title }).slice(0, CHAT_TEXT_MAX), undefined, undefined, this.planRoom(t.parentId ?? t.id))
+        if (t.parentId) this.advancePlan(t.parentId)
+      }
     }
     this.saveRunObj(run)
     this.postChat('me', tr('chat.runFinished', { manual: run.manualTitle || run.manualName, scope: run.scope.name }))

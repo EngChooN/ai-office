@@ -97,7 +97,7 @@ type Run = { id: string; status: string; stepIndex: number; currentStaffId: stri
 const priv = () => office as unknown as { runs: Run[]; origins: Map<string, unknown[]> }
 
 /** 팀 직원 b가 카드에 이어진 2단계 절차의 1단계를 하는 중 */
-async function runningStep() {
+async function runningStep({ needsMyCheck = false } = {}) {
   const team = office.createTeam('개발팀', '#888')
   const b = hire('최팀원', team.id)
   const c = hire('김팀원', team.id)
@@ -109,7 +109,7 @@ async function runningStep() {
     manualName: '검증',
     manualTitle: '검증',
     steps: [
-      { id: 's1', title: '하나', role: '개발', instruction: '1단계', needsMyCheck: false, maxLoops: 0 },
+      { id: 's1', title: '하나', role: '개발', instruction: '1단계', needsMyCheck, maxLoops: 0 },
       { id: 's2', title: '둘', role: '개발', instruction: '2단계', needsMyCheck: false, maxLoops: 0 },
     ],
     scope: { kind: 'team', id: team.id, name: '개발팀' },
@@ -183,4 +183,29 @@ test('실패한 절차 다시 시도: 카드가 할 일에 그대로 있으면 �
   office.retryRun(run.id)
   assert.equal(run.status, 'running')
   assert.equal(card(taskId)?.status, 'doing')
+})
+
+test('완전 자율이면 "내 확인" 단계도 대표 확인을 기다리지 않고 다음 단계로, 대화방에 한 줄 — 꺼져 있으면 지금처럼 확인 대기', async () => {
+  const passLines = () => db.recentChat(300).filter((m) => m.text.includes('단계 확인을 자동으로 넘겼어요'))
+  const off = await runningStep({ needsMyCheck: true })
+  rt(off.b).result('1단계 결과')
+  await settle()
+  assert.equal(off.run.status, 'checking', '자율이 꺼져 있으면 대표 확인 대기')
+  assert.equal(passLines().length, 0)
+  office.stop()
+  await settle()
+
+  db.closeDb()
+  userData = fs.mkdtempSync(path.join(root, 'ud-'))
+  db.openDb()
+  runtimes.clear()
+  office = new Office({ makeRuntime: (_p, onEvent) => (lastRuntime = new FakeClaude(onEvent)), isNetBack: async () => false })
+  office.start()
+  office.setAutoFull(true)
+  const on = await runningStep({ needsMyCheck: true })
+  rt(on.b).result('1단계 결과')
+  await settle()
+  assert.equal(on.run.status, 'running', '확인 대기 없이')
+  assert.equal(on.run.stepIndex, 1, '다음 단계로')
+  assert.equal(passLines().length, 1)
 })

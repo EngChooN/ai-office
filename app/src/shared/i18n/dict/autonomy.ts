@@ -116,4 +116,6 @@ export default {
   'autonomy.fullStart': { ko: '🤖 완전 자율이 켜졌어요 — 직원별 승인 설정과 상관없이 위험한 작업까지 모두 승인하고 끝까지 진행해요.', en: '🤖 Full autonomy is on — every approval is granted, risky actions included, and staff carry on to the end.', ja: '🤖 完全自律がオンになりました — スタッフごとの設定に関係なく、危険な作業も含めすべて承認して最後まで進めます。', zh: '🤖 完全自主已开启 — 无论员工的审批设置如何，包括危险操作在内全部批准并推进到完成。' },
   'autonomy.skipped': { ko: '건너뜀(자율)', en: 'Skipped (autonomous)', ja: 'スキップ（自律）', zh: '已跳过（自主）' },
   'autonomy.planApproved': { ko: '기획안 자동 승인', en: 'Plan auto-approved', ja: '企画案を自動承認', zh: '规划方案已自动批准' },
+  'autonomy.reviewPassed': { ko: '🤖 완전 자율이라 "{title}" 검토를 자동으로 넘겼어요.', en: '🤖 Full autonomy is on, so the review of "{title}" was passed automatically.', ja: '🤖 完全自律のため「{title}」のレビューを自動で通しました。', zh: '🤖 完全自主已开启，已自动通过“{title}”的审核。' },
+  'autonomy.checkPassed': { ko: '🤖 완전 자율이라 "{name}" {step} 단계 확인을 자동으로 넘겼어요.', en: '🤖 Full autonomy is on, so the check on step "{step}" of "{name}" was passed automatically.', ja: '🤖 完全自律のため「{name}」の{step}段階の確認を自動で通しました。', zh: '🤖 完全自主已开启，已自动通过“{name}”的 {step} 步骤确认。' },
 } satisfies Record<string, Entry>
