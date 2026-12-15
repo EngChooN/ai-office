@@ -190,7 +190,7 @@
   --chip-border: transparent;
   --nav-active-font-weight: 600;
   --backdrop-blur: blur(10px);
-  --overlay-bg: rgba(0,0,0,.36);
+  --overlay-bg: rgba(0,0,0,.20);
   --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23545458' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
   --transition-fast: .15s;
 }
@@ -1357,7 +1357,7 @@ html[data-input='key'] [data-slot='segmented'] > button:focus-visible { outline:
 
 /* ===== ④ 큰 판 진한 유리(.glass-panel, 45절 12-07 대표 결정) — 확인 창·작업 창·도움말 서랍·좁은 창 직원 패널·꾸미기 폰 판·첫 실행 안내·둘러보기·연습 안내 =====
    .glass(::before 층)는 판 안이 스크롤되면 바탕이 같이 밀려서, 큰 판은 판 자체에 바탕·흐림을 준다. 판 안 카드·버튼은 내용층 그대로(유리 위 유리 금지).
-   덮개는 --overlay-bg(36%) 그대로. 폰 시트가 화면의 70% 이상이면 data-tall(useTallSheet)로 더 불투명(애플 반 시트 → 전체 높이).
+   덮개는 --overlay-bg(밝음 20%·어둠 56%) 그대로. 폰 시트가 화면의 70% 이상이면 data-tall(useTallSheet)로 더 불투명(애플 반 시트 → 전체 높이).
    판 안 바닥 줄·그러데이션은 --panel-bg를 따라 판과 이어 보이게. 폰 전체 화면·PC 옆 칸은 panel-opaque로 불투명.
    밝은 화면은 덮개(36%) 위라 --glass-bg-strong(.8)이면 판이 회색빛이 돼 회색 단추 위 파란 글자가 4.5 아래(취소 4.1)로 떨어진다(12-07 측정, .9도 4.43) → 판 전용 .94(4.5 이상) */
 :root { --glass-bg-panel: rgba(255,255,255,.94); --glass-bg-tall: rgba(255,255,255,.97); }
@@ -1542,13 +1542,14 @@ html[data-layout='phone'] :is(.mo-dialog[data-sheet], [data-decor-sheet]) [data-
 /* ===== ⑧ 굴절 유리 (87절, 12-10 대표 확정 — 시안 docs/design/liquid-refraction.html, fill=even · tab=now) =====
    작은 떠 있는 유리 6종에만: 폰 탭바·새 업무 동그라미(.phone-tabbar > .glass-lg), 머리 동그라미 버튼(.glass.glass-btn), 대화 입력칸(.lgx-field)·＋·맨 아래로(.lgx-bare), 확인 창(짧은 판).
    lib/liquidGlass.ts가 크기별 변위 맵 필터를 만들어 --lg-rf(url(#…))로 넘기고 html[data-refract]를 정한다. 'off'(게임 테마·움직임/투명도 줄이기·대비 높이기·크롬 계열 아님)면 아래가 하나도 안 걸려 위 B안 흐림 유리 그대로.
-   덮개: 가운데 판 없이 유리 전체를 같은 진하기 — 밝음 흰 30%(글 있는 유리)·20%(글 없는 동그라미), 어둠 판 색 50%·35%, 입력칸은 +.2. 흐림 1px · 채도 1.4. 확인 창(바텀시트)만 40%·60% + 흐림 6px.
+   덮개: 가운데 판 없이 유리 전체를 같은 진하기 — 밝음 흰 30%(글 있는 유리)·20%(글 없는 동그라미), 어둠 판 색 50%·35%, 입력칸은 +.2. 흐림 1px · 채도 1.4. 확인 창(바텀시트)만 62%·60% + 흐림 10px(밝음)·6px(어둠).
    유리 위 회색 글자(탭 이름·안내 글·확인 창 설명)는 판을 진하게 하지 않고 글자만 검정(어둠 흰색)으로. 선택된 탭은 지금처럼 흰 알약(.gsel) */
 :root[data-refract='on']:not([data-skin='game']) {
   --lgx-ov: 255, 255, 255;
   --lgx-op: .2;
   --lgx-opt: .3;
-  --lgx-sheet: .4;
+  --lgx-sheet: .62;
+  --lgx-sheet-blur: blur(10px) saturate(1.6);
   --lgx-ink: #000;
   --lgx-blur: blur(1px) saturate(1.4);
   --lgx-edge: inset 0 0 0 1px rgba(255,255,255,.7), inset 1.5px 1.5px 1px -.5px rgba(255,255,255,.95), inset -1px -1px 1px -.5px rgba(255,255,255,.6), 0 0 0 .5px rgba(0,0,0,.08), 0 2px 12px rgba(0,0,0,.08);
@@ -1558,6 +1559,7 @@ html[data-layout='phone'] :is(.mo-dialog[data-sheet], [data-decor-sheet]) [data-
   --lgx-op: .35;
   --lgx-opt: .5;
   --lgx-sheet: .6;
+  --lgx-sheet-blur: blur(6px) saturate(1.4);
   --lgx-ink: #fff;
   --lgx-edge: inset 0 0 0 1px rgba(255,255,255,.12), inset 1px 1px 1px -.5px rgba(255,255,255,.3), inset -1px -1px 1px -.5px rgba(255,255,255,.22), 0 4px 12px rgba(0,0,0,.35);
 }
@@ -1573,8 +1575,8 @@ html[data-layout='phone'] :is(.mo-dialog[data-sheet], [data-decor-sheet]) [data-
   --dlg-btn2-text: var(--lgx-ink);
 }
 :root[data-refract='on']:not([data-skin='game']) .phone-tabbar > .glass-lg { --lgx-cop: var(--lgx-opt); }
-/* 확인 창(바텀시트): 12-10 대표 결정 — 시안 C안 + 흐림 6px. 30%·1px는 밝음에서 뒤가 그림일 때 설명 글 3.2였다 → 40%·6px로 6.3 */
-:root[data-refract='on']:not([data-skin='game']) [data-slot='dialog'][data-dlg-confirm] { --lgx-cop: var(--lgx-sheet); --lgx-blur: blur(6px) saturate(1.4); }
+/* 확인 창(바텀시트): 12-10 대표 결정 — 시안 C안 + 흐림 6px. 30%·1px는 밝음에서 뒤가 그림일 때 설명 글 3.2였다 → 40%·6px로 6.3 → 라이트 창 회색빛 해소로 밝음 62%·10px(C안) */
+:root[data-refract='on']:not([data-skin='game']) [data-slot='dialog'][data-dlg-confirm] { --lgx-cop: var(--lgx-sheet); --lgx-blur: var(--lgx-sheet-blur); }
 :root[data-refract='on']:not([data-skin='game']) .lgx-field { --lgx-cop: min(1, calc(var(--lgx-opt) + .2)); }
 /* 진행 요약 띠: 입력칸과 같은 진하기·흐림, 상태 색 기운은 위에 */
 :root[data-refract='on']:not([data-skin='game']) .lg-plate.lgx-plate {
@@ -1817,12 +1819,12 @@ html[data-layout='phone'] :is(.mo-dialog[data-sheet], [data-decor-sheet]) [data-
   backdrop-filter: var(--lgx-filter);
   box-shadow: var(--lgx-edge);
 }
-/* 메뉴·큰 판(모달·작업 창·도움말 서랍·좁은 창 직원 패널·꾸미기 폰 판·첫 실행 안내 등)은 확인 창(바텀시트, 87절 12-10 대표 결정) 규칙 — 밝음 40%·어둠 60%, 흐림 6px·채도 1.4, 굴절.
+/* 메뉴·큰 판(모달·작업 창·도움말 서랍·좁은 창 직원 패널·꾸미기 폰 판·첫 실행 안내 등)은 확인 창(바텀시트, 87절 12-10 대표 결정) 규칙 — 밝음 62%·어둠 60%, 흐림 밝음 10px·채도 1.6 / 어둠 6px·채도 1.4, 굴절.
    12-11 대표 결정: 메뉴·창은 입력칸 투명도(B) 대신 바텀시트 규칙을 따른다(글 줄이 많은 판은 이 값). 판은 --glass-bg-panel·--glass-panel-blur만 바꿔
    data-tall(.97)·panel-opaque(불투명)는 원래대로 둔다. 늘 어두운 메뉴(.lg-dark)는 제외 */
 :root[data-refract='on']:not([data-skin='game']) .glass-panel:not(#lgx) {
   --glass-bg-panel: rgba(var(--lgx-ov), var(--lgx-sheet));
-  --glass-panel-blur: var(--lg-rf,) blur(6px) saturate(1.4);
+  --glass-panel-blur: var(--lg-rf,) var(--lgx-sheet-blur);
 }
 /* 안에 웹페이지 칸(iframe — 결과물 크게 보기·결과 미리보기·문서 미리보기)이 있는 유리는 굴절(url 필터)만 뺀다.
    크롬은 backdrop-filter에 url() 필터가 걸린 판 안에 iframe이 있으면 판 안 글·그림을 통째로 흐리게 그린다(101절, 12-11 대표 제보).
@@ -1831,7 +1833,7 @@ html[data-layout='phone'] :is(.mo-dialog[data-sheet], [data-decor-sheet]) [data-
 :root[data-refract='on']:not([data-skin='game']) .glass-menu:not(.lg-dark, #lgx) {
   --lgx-cop: var(--lgx-sheet);
   --lgx-bg: linear-gradient(160deg, rgba(var(--lgx-ov), min(1, calc(var(--lgx-cop) + .05))), rgba(var(--lgx-ov), var(--lgx-cop)) 52%, rgba(var(--lgx-ov), min(1, calc(var(--lgx-cop) + .03))));
-  --lgx-filter: var(--lg-rf,) blur(6px) saturate(1.4);
+  --lgx-filter: var(--lg-rf,) var(--lgx-sheet-blur);
   --foreground: var(--lgx-ink);
   --muted-foreground: var(--lgx-ink);
   --text: var(--lgx-ink);
@@ -1844,10 +1846,10 @@ html[data-layout='phone'] :is(.mo-dialog[data-sheet], [data-decor-sheet]) [data-
 /* .glass 유리(왼쪽 메뉴판·떠 있는 묶음)는 ::before 바탕·흐림, ::after 가장자리 — 탭바·머리 버튼(⑧)과 같은 방식 */
 :root[data-refract='on']:not([data-skin='game']) .glass:not(.glass-btn, .glass-strong, .phone-tabbar > .glass-lg, #lgx)::before { background: var(--lgx-bg); -webkit-backdrop-filter: var(--lgx-filter); backdrop-filter: var(--lgx-filter); }
 :root[data-refract='on']:not([data-skin='game']) .glass:not(.glass-btn, .glass-strong, .phone-tabbar > .glass-lg, #lgx)::after { box-shadow: var(--lgx-edge); }
-/* 왼쪽 메뉴판은 글 줄 많은 큰 판 — 입력칸 값 대신 바텀시트 값(밝음 40%·어둠 60%, 흐림 6px·채도 1.4). 95절 '앞으로 규칙', 114절 */
+/* 왼쪽 메뉴판은 글 줄 많은 큰 판 — 입력칸 값 대신 바텀시트 값(밝음 62%·어둠 60%, 흐림 밝음 10px·채도 1.6 / 어둠 6px·채도 1.4). 95절 '앞으로 규칙', 114절 */
 :root[data-refract='on']:not([data-skin='game']) .sidebar.glass:not(#lgx):not(#lgx-side) {
   --lgx-cop: var(--lgx-sheet);
-  --lgx-filter: var(--lg-rf,) blur(6px) saturate(1.4);
+  --lgx-filter: var(--lg-rf,) var(--lgx-sheet-blur);
 }
 
 /* ===== 선택칸·스위치 유리 (12-06 대표 지시, 25절 예외: 설정 카드 안에서도 유리) =====
