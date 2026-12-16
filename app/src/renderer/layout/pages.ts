@@ -20,6 +20,7 @@ const LOADERS: Record<View, Loader> = {
   meeting: () => import('@/features/MeetingPage').then((m) => m.MeetingPage),
   manuals: () => import('@/features/ManualsPage').then((m) => m.ManualsPage),
   knowledge: () => import('@/features/KnowledgePage').then((m) => m.KnowledgePage),
+  services: () => import('@/features/knowhow/ServicesPage').then((m) => m.ServicesPage),
   gallery: () => import('@/features/GalleryPage').then((m) => m.GalleryPage),
   schedule: () => import('@/features/SchedulePage').then((m) => m.SchedulePage),
   report: () => import('@/features/ReportPage').then((m) => m.ReportPage),

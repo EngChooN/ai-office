@@ -18,7 +18,7 @@ import { requestSettingsSection } from '../SettingsPage'
 import { clockLabel } from '../work/parts'
 import { scheduleFaultRetry } from './faultRetry'
 import { lockHolderOf, orderedActions, type Step } from './faultView'
-import { openCapability } from '../capability/capabilityStore'
+import { openServices } from '../knowhow/knowhowStore'
 
 export function FaultCard({ staff, variant, className }: { staff: Staff; variant: 'band' | 'panel'; className?: string }) {
   const fault = staff.fault
@@ -73,7 +73,7 @@ export function FaultCard({ staff, variant, className }: { staff: Staff; variant
       } else if (a === 'later') await window.office.faultDismiss(staff.id)
       else if (a === 'relogin') {
         if (fault.kind === 'I') {
-          openCapability('service', fault.params.serviceId)
+          openServices(fault.params.serviceId)
         } else {
           if (staff.provider === 'codex') {
             const err = await window.office.openCodexLogin()

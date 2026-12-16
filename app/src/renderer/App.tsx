@@ -40,7 +40,6 @@ import { WorkDialogs } from '@/features/work/WorkDialogs'
 import { pruneDrafts } from '@/lib/drafts'
 import { keyName } from '@/lib/keyName'
 import { t } from '@shared/i18n'
-import { CapabilityDialog } from '@/features/capability/CapabilityDialog'
 import { DocViewer } from '@/features/doc/DocFiles'
 import { StaffSettingsDialog } from '@/features/staffPanel/StaffInfoView'
 
@@ -120,8 +119,6 @@ function AppBody() {
       {/* 업무 예시 모음 '이런 일 시켜 보세요' — 전체 보기·빈칸 채우기 (빈 화면·새 업무 창·고용 직후) */}
       <ExampleGallery />
       <ExampleFillDialog />
-      {/* 직원 능력 추가 — 업무 방법 가져오기·서비스 연결 (매뉴얼실 머리·직원 능력 칸·고장 도우미) */}
-      <CapabilityDialog />
       {/* 직원 설정 창 — 대화 머리 이름·탭 줄 톱니, 사무실 프로필·직원 카드 설정 버튼 (PC 창 · 폰 아래 시트, 12-16 C안) */}
       <StaffSettingsDialog />
       {/* 문서로 받기 — 워드·엑셀·PPT 앱 안 간단 미리보기 */}

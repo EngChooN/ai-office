@@ -42,14 +42,14 @@ import { FOLD_SECTIONS, SECTION_ID, SIMPLE_SECTIONS, simpleHiddenRows } from './
 import { openOfficeSettings } from '@/map/officeSettingsOpen'
 import { QuickApprovalToggle } from './QuickChat'
 import { InternalAiRow, PROVIDER_SECTION_ID, PROVIDERS, ProviderAccountRows, ProviderBadges, useProviders } from './ProviderCards'
-import { COMPANY_LEVELS, type EquipmentMcp, type HooksStatus, type RemoteStatus } from '@shared/types'
+import { COMPANY_LEVELS, type HooksStatus, type RemoteStatus } from '@shared/types'
 import type { UiMode } from '@shared/uiTheme'
 import { setReduceTransparency, useReduceTransparency } from '@/lib/uiTheme'
 import { moreTourCount } from './CoachTour'
 import { showToast } from '@/lib/toast'
 import { PET_OPACITY_RANGE, PET_SIZE_RANGE, petOpacity, petSize } from '@shared/deskPet'
 import { officeOf } from '@shared/officeLevel'
-import { ToolListDialog } from './knowhow/ToolDialogs'
+import { openServices } from './knowhow/knowhowStore'
 import { AUTO_APPROVE_SECTION_ID, ApprovalRulesList, AutoApproveSection } from './AutoApprove'
 import { AppVersionRow } from './AppUpdate'
 import { DemoDaySettings } from './results/DemoDaySettings'
@@ -282,43 +282,13 @@ function SecretaryRows() {
   )
 }
 
-/** 연결한 서비스 이름 몇 개만 줄에 ('노션·슬랙 2개 연결됨') — 더 많으면 '외 n' */
-const SERVICE_NAMES_SHOWN = 2
-
-/**
- * 연결한 서비스: '노션·슬랙 2개 연결됨 [관리]'.
- * 관리 창은 매뉴얼·지식 쪽 ToolListDialog (직원별 켜고 끄기는 직원 도구 탭). 개수는 그 창과 같은 목록(앱 기본 장비 빼고)
- */
+/** 서비스 연결 바로가기 한 줄 — 연결·관리·직접 연결(고급)은 매뉴얼·지식 › 서비스 탭으로 옮겼다 (시안 knowhow-2026, 직원별 켜고 끄기는 직원 도구 탭) */
 function ConnectedServicesRow() {
-  const cwd = useOffice((s) => s.staff.find((x) => x.kind === 'hired')?.cwd ?? '')
-  const [servers, setServers] = useState<EquipmentMcp[] | 'loading' | 'failed'>('loading')
-  const [isToolsOpen, setIsToolsOpen] = useState(false)
-  useEffect(() => {
-    if (isToolsOpen) return
-    let isLive = true
-    window.office.equipmentCatalog(cwd).then(
-      (c) => isLive && setServers(c.mcpServers.filter((m) => !m.isBuiltin)),
-      () => isLive && setServers('failed'),
-    )
-    return () => {
-      isLive = false
-    }
-  }, [cwd, isToolsOpen])
-  const names = Array.isArray(servers) ? servers.map((m) => m.name) : []
-  const label =
-    servers === 'loading'
-      ? t('v3set.tools.loading')
-      : servers === 'failed'
-        ? t('v3set.e.services.desc')
-        : names.length === 0
-        ? t('v3set.tools.none')
-        : t('v3set.tools.count', { names: names.slice(0, SERVICE_NAMES_SHOWN).join(', ') + (names.length > SERVICE_NAMES_SHOWN ? ` ${t('v3set.tools.more', { n: names.length - SERVICE_NAMES_SHOWN })}` : ''), n: names.length })
   return (
-    <SetRow icon={ic(LinkIcon, PURPLE)} label={t('v3set.tools.label')} desc={label}>
-      <Button size="sm" variant="outline" onClick={() => setIsToolsOpen(true)}>
-        {t('v3set.tools.manage')}
+    <SetRow icon={ic(LinkIcon, PURPLE)} label={t('knowhow.settings.label')} desc={t('knowhow.settings.desc')}>
+      <Button size="sm" variant="outline" onClick={() => openServices()}>
+        {t('knowhow.settings.open')}
       </Button>
-      <ToolListDialog open={isToolsOpen} onOpenChange={setIsToolsOpen} />
     </SetRow>
   )
 }

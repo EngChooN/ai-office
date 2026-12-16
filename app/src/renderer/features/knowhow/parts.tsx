@@ -4,28 +4,9 @@ import type { ReactNode } from 'react'
 import { CheckIcon, Trash2Icon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
-import { useOffice } from '@/store'
 import { t } from '@shared/i18n'
 import { WorkDialog } from '../work/WorkDialog'
-import { PaneTabs, hhmm } from '../today/parts'
-
-/** 목록 판 맨 위 '매뉴얼 · 지식' 탭 — 누르면 그 화면으로 간다 (시안 tabs([['매뉴얼', n], ['지식', n]])) */
-export function KnowTabs({ value, manualsN, knowledgeN, right }: { value: 'manuals' | 'knowledge'; manualsN?: number | string; knowledgeN?: number | string; right?: ReactNode }) {
-  const setView = useOffice((s) => s.setView)
-  return (
-    <PaneTabs<'manuals' | 'knowledge'>
-      label={t('v3know.tabs')}
-      memoryKey="know"
-      right={right}
-      value={value}
-      onChange={(v) => v !== value && setView(v)}
-      options={[
-        { value: 'manuals', label: t('v3know.tab.manuals'), n: manualsN },
-        { value: 'knowledge', label: t('v3know.tab.knowledge'), n: knowledgeN },
-      ]}
-    />
-  )
-}
+import { hhmm } from '../today/parts'
 
 /** 창 왼쪽 아래 저장 상태 (시안 R.saved): '✓ 임시 저장 14:20' · '! 저장 실패' */
 export function SavedState({ at, isFailed, label }: { at?: number | null; isFailed?: boolean; label?: string }) {

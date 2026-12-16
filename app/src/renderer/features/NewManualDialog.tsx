@@ -1,6 +1,6 @@
 // 새 매뉴얼 창 — 시안 dlg-knowhow.js#manual-new, manuals.js#error.
-// 시작 방법 3갈래(말로 설명 · 예시에서 고르기 · 직접 쓰기)를 위에서 고르고, 아래 칸이 갈래에 맞게 바뀐다.
-// 어느 갈래든 채운 양식을 onDone으로 넘겨 편집 창에서 이어 간다.
+// 시작 방법 4갈래(말로 설명 · 예시에서 고르기 · 직접 쓰기 · 가져오기)를 위에서 고르고, 아래 칸이 갈래에 맞게 바뀐다.
+// 앞 세 갈래는 채운 양식을 onDone으로 넘겨 편집 창에서 이어 간다. 가져오기는 옛 '능력 추가' 창의 가져오기 탭(SkillImportTab)을 이 창 안에서 그대로 쓴다 (시안 knowhow-2026)
 // 초안은 draftManual이 한 번에 돌려줘 진행 단계를 알 수 없다 → '약 20초' 안내와 시간에 맞춘 예상 단계만 보여 준다
 import { useEffect, useRef, useState } from 'react'
 import { useShallow } from 'zustand/react/shallow'
@@ -22,8 +22,10 @@ import { WorkDialog } from './work/WorkDialog'
 import { Adv, FailBox, LoadingNote } from './today/parts'
 import { errorText } from './knowhow/parts'
 import { ErrorDetail } from './ErrorDetail'
+import { SkillImportTab } from './capability/SkillImportTab'
+import type { ManualAddWay } from './knowhow/knowhowStore'
 
-type Way = 'describe' | 'templates' | 'direct'
+type Way = ManualAddWay
 
 /** 초안 예상 시간(안내용) — 실제 진행은 알 수 없다 */
 const DRAFT_EST_MS = 20_000
@@ -32,10 +34,10 @@ const stripLeadingEmoji = (text: string) => text.replace(/^\s*\p{Extended_Pictog
 /** 예상 단계가 바뀌는 때 (경과 ms) */
 const PHASE_AT = [0, 6_000, 13_000]
 
-/** 새 매뉴얼 3갈래. open=false는 닫힘 움직임 중 */
-export function NewManualDialog({ open = true, projectDir, onClose, onDone }: { open?: boolean; projectDir: string | null; onClose: () => void; onDone: (input: ManualInput) => void }) {
+/** 매뉴얼 추가 4갈래. open=false는 닫힘 움직임 중. initialWay = 처음 고른 갈래 (직원 도구 탭 등에서 '가져오기'로 연다) */
+export function NewManualDialog({ open = true, initialWay = 'describe', projectDir, onClose, onDone }: { open?: boolean; initialWay?: Way; projectDir: string | null; onClose: () => void; onDone: (input: ManualInput) => void }) {
   const staff = useOffice(useShallow((s) => s.staff.filter((x) => x.kind === 'hired' && !x.isQuick)))
-  const [way, setWay] = useState<Way>('describe')
+  const [way, setWay] = useState<Way>(initialWay)
   const [kind, setKind] = useState<ManualKind>('personal')
   const [request, setRequest] = useState('')
   // '' = 앱이 알아서(기본 AI) — 직원이 없어도 초안을 만들 수 있다
@@ -80,6 +82,7 @@ export function NewManualDialog({ open = true, projectDir, onClose, onDone }: { 
     { id: 'describe', title: t('v3know.new.way.describe'), desc: t('v3know.new.way.describeDesc') },
     { id: 'templates', title: stripLeadingEmoji(t('manualStart.template.title')), desc: t('v3know.new.way.templatesDesc', { n: MANUAL_TEMPLATES.length }) },
     { id: 'direct', title: stripLeadingEmoji(t('manualStart.direct.title')), desc: t('v3know.new.way.directDesc') },
+    { id: 'import', title: t('knowhow.import.title'), desc: t('knowhow.import.desc') },
   ]
 
   const kindChips = (
@@ -143,7 +146,7 @@ export function NewManualDialog({ open = true, projectDir, onClose, onDone }: { 
         ) : undefined
       }
     >
-      <div role="radiogroup" aria-label={t('v3know.new.wayLabel')} className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-3">
+      <div role="radiogroup" aria-label={t('v3know.new.wayLabel')} className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-2">
         {ways.map((w) => {
           const isOn = way === w.id
           return (
@@ -214,6 +217,8 @@ export function NewManualDialog({ open = true, projectDir, onClose, onDone }: { 
       )}
 
       {way === 'direct' && kindChips}
+
+      {way === 'import' && <SkillImportTab />}
 
       {way === 'templates' && (
         <div className="flex min-w-0 flex-col gap-4">

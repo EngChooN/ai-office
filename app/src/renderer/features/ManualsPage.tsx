@@ -1,16 +1,15 @@
-// 매뉴얼실 — 시안 report/a/manuals.js. 처리 대기(아무도 안 쓰는 매뉴얼) → 여러 명이 이어서 하는 업무 → 한 명이 하는 업무. 목록 + 읽기 상세.
+// 매뉴얼·지식 › 매뉴얼 탭 — 시안 report/a/manuals.js (탭 틀·빈 상태는 KnowhowPage, 시안 knowhow-2026). 처리 대기(아무도 안 쓰는 매뉴얼) → 여러 명이 이어서 하는 업무 → 한 명이 하는 업무. 목록 + 읽기 상세.
 // PC: 목록 320 + 상세 (+ 넓은 PC 오른쪽 240: 지식 바로가기 · 최근 고친 매뉴얼). 폰: 목록 1칸 → 상세 새 화면 + 아래 고정 버튼.
 // 만들기·고치기·쓸 사람 고르기·지우기는 모두 앱 안 창 (시안 dlg-knowhow.js)
 import { useEffect, useMemo, useState } from 'react'
 import { useShallow } from 'zustand/react/shallow'
-import { BookOpenIcon, CheckIcon, ChevronRightIcon, PencilIcon, PlusIcon, SearchIcon, SparklesIcon, Trash2Icon, UsersIcon } from 'lucide-react'
+import { BookOpenIcon, CheckIcon, ChevronRightIcon, PencilIcon, PlusIcon, SearchIcon, Trash2Icon, UsersIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Chip } from '@/components/ui/chip'
 import { Input } from '@/components/ui/input'
 import { Segmented } from '@/components/ui/segmented'
 import { usePageNew, usePageSearch } from '@/mobile/ui'
 import { FilterSelect } from '@/components/ui/filter-pill'
-import { Page } from '@/components/ui/page'
 import { FloatLayer } from '@/components/ui/layer'
 import { showToast } from '@/lib/toast'
 import { cn } from '@/lib/utils'
@@ -25,12 +24,13 @@ import { IS_REMOTE_SCREEN } from '@/shell'
 import { ManualEditor } from './ManualEditor'
 import { NewManualDialog } from './NewManualDialog'
 import { Markdown } from '@/components/markdown'
-import { Adv, Banner, DetailFrame, DetailHint, DoneBox, DSec, EmptyCard, Face, FailBox, FileLine, hhmm, LoadingNote, MoreLink, Pane, PaneNote, Quote, SectionHead, SkDetail, SkRows, SplitLayout, StatusBadge } from './today/parts'
-import { CheckRow, DeleteConfirm, errorText, KnowTabs, Pill } from './knowhow/parts'
+import { Adv, Banner, DetailFrame, DetailHint, DoneBox, DSec, Face, FailBox, FileLine, hhmm, LoadingNote, MoreLink, Pane, PaneNote, Quote, SectionHead, SkDetail, SkRows, SplitLayout, StatusBadge } from './today/parts'
+import { CheckRow, DeleteConfirm, errorText, Pill } from './knowhow/parts'
 import { WorkDialog } from './work/WorkDialog'
 import { ErrorDetail } from './ErrorDetail'
 import { friendlyToastText } from '@shared/ipcError'
-import { openCapability } from './capability/capabilityStore'
+import { KnowEmpty, KnowhowPage } from './knowhow/KnowhowPage'
+import { useKnowhowUi, type ManualAddWay } from './knowhow/knowhowStore'
 
 /** 이보다 많으면 찾기·거르기 줄을 목록 위에 보인다 (시안 #many의 검색·분류 줄 — 적을 땐 거를 일이 없어 숨김) */
 const MANY = 8
@@ -77,7 +77,7 @@ function useUsage() {
 
 const sectionOf = (m: Manual, u: Usage): Section => (u.count === 0 ? 'idle' : m.kind)
 
-/** 매뉴얼실: 업무 매뉴얼(스킬)을 만들고·고치고·쓸 수 있게 한다 */
+/** 매뉴얼 탭: 업무 매뉴얼(스킬)을 만들고·고치고·쓸 수 있게 한다 */
 export function ManualsPage() {
   const manuals = useOffice((s) => s.manuals)
   // 밖에서 가져온 능력은 '가져옴' 꼬리표 (같은 폴더로 맞춘다)
@@ -91,20 +91,28 @@ export function ManualsPage() {
   const usageOf = useUsage()
   const [isLoaded, setIsLoaded] = useState(false)
   const [loadError, setLoadError] = useState('')
-  const [isStarting, setIsStarting] = useState(false)
+  // '매뉴얼 추가' 창 — 연 갈래(가져오기 등). null = 닫힘
+  const [starting, setStarting] = useState<ManualAddWay | null>(null)
   const [editing, setEditing] = useState<{ input: ManualInput; previousPath?: string } | null>(null)
   const [training, setTraining] = useState<{ manual: Manual; isJustSaved?: boolean } | null>(null)
   const [deleting, setDeleting] = useState<Manual | null>(null)
   // 창들은 닫힘 움직임 동안 마지막 값으로 그려 둔다 (29절)
-  const { held: heldStarting, isOpen: isStartOpen } = useHeld(isStarting)
+  const { held: heldStarting, isOpen: isStartOpen } = useHeld(starting)
   const { held: heldEditing, isOpen: isEditOpen } = useHeld(editing)
   const { held: heldTraining, isOpen: isTrainOpen } = useHeld(training)
   const { held: heldDeleting, isOpen: isDeleteOpen } = useHeld(deleting)
   const [query, setQuery] = useState('')
   // 폰: 찾기 칸은 위 막대 찾기 버튼을 눌러야 펼친다 (PhoneShell PAGE_SEARCH_VIEWS, 결재함과 같음)
   const pageSearch = usePageSearch(query)
-  // 폰: 새 매뉴얼은 위 막대 ＋ (본문 위 버튼은 PC만 — 시안 manuals.js 폰에는 본문 위 버튼이 없다)
-  usePageNew(() => setIsStarting(true))
+  // 폰: 매뉴얼 추가는 아래 둥근 ＋ (본문 위 버튼은 PC만 — 시안 manuals.js 폰에는 본문 위 버튼이 없다)
+  usePageNew(() => setStarting('describe'))
+  // 밖(직원 도구 탭 등)에서 '가져오기'로 연 요청 — 한 번만 받는다
+  const manualAdd = useKnowhowUi((s) => s.manualAdd)
+  useEffect(() => {
+    if (!manualAdd) return
+    setStarting(manualAdd.way)
+    useKnowhowUi.setState({ manualAdd: null })
+  }, [manualAdd])
   const [filter, setFilter] = useState<Filter>('all')
   const [owner, setOwner] = useState('')
   const [shownMore, setShownMore] = useState<Section[]>([])
@@ -181,17 +189,6 @@ export function ManualsPage() {
     </FloatLayer>
   )
   const search = hasTools ? searchInput('phone:hidden w-[220px]') : searchInput(cn('phone:w-full w-[220px]', !pageSearch.isShown && 'phone:hidden'), pageSearch.ref)
-  const startButton = (
-    <Button className="phone:hidden" onClick={() => setIsStarting(true)}>
-      <PlusIcon /> {t('manualStart.button')}
-    </Button>
-  )
-  // 직원 능력 추가: 외부 업무 방법 가져오기·서비스 연결 (2.0 새 기능)
-  const capaButton = (
-    <Button variant="secondary" className="text-primary phone:hidden" onClick={() => openCapability('skill')}>
-      <SparklesIcon /> {t('capa.open')}
-    </Button>
-  )
 
   const section = (s: Section) => {
     const items = bySection(s)
@@ -229,7 +226,6 @@ export function ManualsPage() {
 
   const list = (
     <Pane>
-      <KnowTabs value="manuals" manualsN={isLoaded ? manuals.length : '–'} />
       {!isLoaded ? (
         <>
           <SectionHead title={t('v3know.tab.manuals')} />
@@ -249,16 +245,8 @@ export function ManualsPage() {
   const aside = <ManualsAside manuals={manuals} />
 
   return (
-    <Page title={t('manuals.title')} description={t('v3know.manuals.desc')} isPhoneHeadHidden={hasTools || !pageSearch.isShown} actions={
-      // 빈 상태에도 능력 추가는 남긴다 (리뷰 R1-2: 밖에서 업무 방법을 가져오는 첫 입구)
-      isEmpty ? capaButton : (
-        <>
-          {search}
-          {capaButton}
-          {startButton}
-        </>
-      )
-    }>
+    // 주 버튼 '매뉴얼 추가'는 빈 상태에도 남긴다 — 가져오기도 이 창의 한 갈래 (옛 '능력 추가' 자리)
+    <KnowhowPage tab="manuals" isPhoneHeadHidden={hasTools || !pageSearch.isShown} actions={isEmpty ? undefined : search} primary={{ label: t('manualStart.button'), onClick: () => setStarting('describe') }}>
       {loadError ? (
         <div className="flex flex-col gap-4">
           <FailBox title={t('v3know.manuals.loadFail')}>
@@ -272,20 +260,13 @@ export function ManualsPage() {
           </FailBox>
         </div>
       ) : isEmpty ? (
-        <SplitLayout
-          list={
-            <EmptyCard
-              face={<span className="flex size-14 items-center justify-center rounded-full bg-(--surface-2) text-primary"><BookOpenIcon className="size-7" /></span>}
-              title={t('manuals.emptyGuide.title')}
-              desc={t('v3know.manuals.emptyDesc')}
-              action={
-                <Button size="lg" onClick={() => setIsStarting(true)}>
-                  <PlusIcon /> {t('v3know.manuals.emptyStart')}
-                </Button>
-              }
-            />
+        <KnowEmpty
+          tab="manuals"
+          action={
+            <Button size="lg" onClick={() => setStarting('describe')}>
+              <PlusIcon /> {t('manualStart.button')}
+            </Button>
           }
-          detail={<DetailHint title={t('v3know.manuals.hintTitle')} desc={t('v3know.manuals.hintDesc')} />}
         />
       ) : (
         <div className="flex flex-col gap-4">
@@ -347,7 +328,7 @@ export function ManualsPage() {
           />
         </div>
       )}
-      {heldStarting && <NewManualDialog open={isStartOpen} projectDir={projectDirs[0] ?? null} onClose={() => setIsStarting(false)} onDone={(input) => (setIsStarting(false), setEditing({ input }))} />}
+      {heldStarting && <NewManualDialog open={isStartOpen} initialWay={heldStarting} projectDir={projectDirs[0] ?? null} onClose={() => setStarting(null)} onDone={(input) => (setStarting(null), setEditing({ input }))} />}
       {heldEditing && <ManualEditor open={isEditOpen} initial={heldEditing.input} previousPath={heldEditing.previousPath} projectDirs={projectDirs} onClose={() => setEditing(null)} onSaved={handleSaved} />}
       {heldTraining && <TrainDialog open={isTrainOpen} manual={heldTraining.manual} isJustSaved={heldTraining.isJustSaved} onClose={() => (setTraining(null), void refresh())} />}
       {heldDeleting && (
@@ -368,7 +349,7 @@ export function ManualsPage() {
           </Adv>
         </DeleteConfirm>
       )}
-    </Page>
+    </KnowhowPage>
   )
 }
 

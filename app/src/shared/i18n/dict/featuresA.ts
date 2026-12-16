@@ -1,6 +1,6 @@
 import type { Entry } from './index.ts'
 
-/** 기능 화면 A묶음 (업무 보드·단체방·대시보드·회의실·매뉴얼실·온보딩 등) */
+/** 기능 화면 A묶음 (업무 보드·단체방·대시보드·회의실·매뉴얼·지식·온보딩 등) */
 export default {
   'board.title': { ko: '업무 보드', en: 'Task board', ja: 'タスクボード', zh: '任务看板' },
   'board.description': {
@@ -266,7 +266,7 @@ export default {
     ja: '「{name}」マニュアルを削除しますか?ファイル({path})も削除されます。',
     zh: '要删除"{name}"手册吗?文件({path})也会被删除。',
   },
-  'manuals.title': { ko: '매뉴얼실', en: 'Manuals', ja: 'マニュアル室', zh: '手册室' },
+  'manuals.title': { ko: '매뉴얼·지식', en: 'Manuals & Knowledge', ja: 'マニュアル・ナレッジ', zh: '手册与知识' },
   'manuals.description': {
     ko: '매뉴얼은 직원이 일하는 순서를 적어 둔 문서예요. 한 명이 하는 업무는 한 사람이 따르는 순서, 여러 명이 이어서 하는 업무는 단계마다 다른 사람에게 넘기는 흐름이에요. 직원은 쓸 수 있게 한 매뉴얼만 써요.',
     en: "A manual is a document that lays out the steps staff follow. A one-person task is the order one person follows; a hand-off task passes each step to a different person. Staff only use manuals you've made available to them.",

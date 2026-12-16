@@ -1,4 +1,4 @@
-// 지식 창고 — 시안 report/a/knowledge.js. 종류 칩(전체/배운 점/피드백/결정) + 찾기 → 지식 목록 + 읽기 상세 (+ 넓은 PC: 자주 쓰는 태그 · 매뉴얼 바로가기).
+// 매뉴얼·지식 › 지식 탭 — 시안 report/a/knowledge.js (탭 틀·빈 상태는 KnowhowPage, 시안 knowhow-2026). 종류 칩(전체/배운 점/피드백/결정) + 찾기 → 지식 목록 + 읽기 상세 (+ 넓은 PC: 자주 쓰는 태그 · 매뉴얼 바로가기).
 // 폰: 목록 1칸 → 상세 새 화면. 남기기·고치기는 앱 안 창(시안 dlg-knowhow#knowledge-edit·#knowledge-fail), 지우기도 앱 안 확인 창.
 // 찾으면 관련도 순(태그 3·제목 2·내용 1 — shared/knowledge knowledgeScore), 아니면 최근 것이 위. 20건씩 더 보기
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -10,7 +10,6 @@ import { usePageSearch } from '@/mobile/ui'
 import { Label } from '@/components/ui/label'
 import { Segmented } from '@/components/ui/segmented'
 import { FilterSelect } from '@/components/ui/filter-pill'
-import { Page } from '@/components/ui/page'
 import { Textarea } from '@/components/ui/textarea'
 import { FloatLayer } from '@/components/ui/layer'
 import { copyText } from '@/lib/copyText'
@@ -22,7 +21,6 @@ import { useOffice } from '@/store'
 import { IS_REMOTE_SCREEN } from '@/shell'
 import { KNOWLEDGE_BODY_MAX, KNOWLEDGE_KINDS, KNOWLEDGE_TAGS_MAX, KNOWLEDGE_TITLE_MAX, knowledgeKindLabel, knowledgeScore, terms, type KnowledgeEntry, type KnowledgeInput, type KnowledgeKind } from '@shared/knowledge'
 import { fmtDate, t } from '@shared/i18n'
-import { countsAsStaff } from '@shared/quickChat'
 import type { Manual, ManualInput } from '@shared/types'
 import { emptyInput as emptyManual, ManualEditor } from './ManualEditor'
 import { requestSettingsSection } from './SettingsPage'
@@ -31,8 +29,9 @@ import { DeviceDot } from './results/parts'
 import { useResultDevice } from './results/useResults'
 import { shortPath } from './status'
 import { WorkDialog } from './work/WorkDialog'
-import { ClampQuote, DetailFrame, DetailHint, DoneBox, DSec, EmptyCard, Face, FailBox, FileLine, hhmm, LoadingNote, MoreLink, Pane, PaneNote, SectionHead, SkDetail, SkRows, SplitLayout, StatusBadge } from './today/parts'
-import { DeleteConfirm, errorText, KnowTabs, Pill, SavedState } from './knowhow/parts'
+import { ClampQuote, DetailFrame, DetailHint, DoneBox, DSec, Face, FailBox, FileLine, hhmm, LoadingNote, MoreLink, Pane, PaneNote, SectionHead, SkDetail, SkRows, SplitLayout, StatusBadge } from './today/parts'
+import { DeleteConfirm, errorText, Pill, SavedState } from './knowhow/parts'
+import { KnowEmpty, KnowhowPage } from './knowhow/KnowhowPage'
 import { DocCard, mergeTags, TagChips } from './knowhow/KnowledgeFields'
 import { ErrorDetail } from './ErrorDetail'
 import { friendlyToastText } from '@shared/ipcError'
@@ -117,7 +116,6 @@ function dayLabel(at: number) {
 export function KnowledgePage() {
   const { entries, state, error: loadError, refresh, retry } = useKnowledge()
   const staff = useOffice((s) => s.staff)
-  const manualsN = useOffice((s) => s.manuals.length)
   const [kind, setKind] = useState<KnowledgeKind | 'all'>('all')
   const [query, setQuery] = useState('')
   // 폰: 찾기 칸은 위 막대 찾기 버튼을 눌러야 펼친다 (PhoneShell PAGE_SEARCH_VIEWS, 결재함과 같음)
@@ -265,7 +263,6 @@ export function KnowledgePage() {
 
   const list = (
     <Pane>
-      <KnowTabs value="knowledge" manualsN={manualsN || undefined} knowledgeN={state === 'ok' ? entries.length : '–'} right={phoneTools} />
       <SectionHead title={isSearching ? t('v3know.knowledge.found') : kind === 'all' ? t('v3know.knowledge.all') : knowledgeKindLabel(kind)} n={state === 'ok' ? shown.length : undefined} note={isSearching ? t('v3know.knowledge.byRelevance') : t('v3know.knowledge.byRecent')} />
       {state === 'loading' ? (
         <SkRows n={4} />
@@ -290,42 +287,22 @@ export function KnowledgePage() {
   )
 
   return (
-    <Page
-      title={t('v3know.knowledge.title')}
-      description={t('v3know.knowledge.desc')}
-      // 폰 머리엔 찾기 칸만(위 막대 돋보기로 열 때) — 종류·새 지식은 목록 판 탭 줄에
+    <KnowhowPage
+      tab="knowledge"
+      // 폰 머리엔 찾기 칸만(위 막대 돋보기로 열 때) — 종류·지식 남기기는 탭 줄 오른쪽에
       isPhoneHeadHidden={!pageSearch.isShown}
-      actions={
-        isEmpty ? undefined : (
-          <>
-            {filters}
-            <Button className="phone:hidden" onClick={() => setEditing(emptyInput())}>
-              <PlusIcon /> {t('v3know.knowledge.add')}
-            </Button>
-          </>
-        )
-      }
+      actions={isEmpty ? undefined : filters}
+      tabsRight={isEmpty ? undefined : phoneTools}
+      primary={{ label: t('v3know.knowledge.add'), onClick: () => setEditing(emptyInput()) }}
     >
       {isEmpty ? (
-        <SplitLayout
-          list={
-            // 비어 있어도 목록 판 맨 위 '매뉴얼 · 지식' 탭은 남겨 매뉴얼로 돌아갈 수 있게 (113절)
-            <Pane>
-              <KnowTabs value="knowledge" manualsN={manualsN || undefined} knowledgeN={0} />
-              <EmptyCard
-                // 시안 R.empty({ f: 'ryu' }): 직원 얼굴 48 (직원이 없으면 빈 얼굴 원)
-                face={<Face staff={staff.find((s) => s.kind === 'hired' && countsAsStaff(s))} size={48} />}
-                title={t('v3know.knowledge.emptyTitle')}
-                desc={t('v3know.knowledge.emptyDesc')}
-                action={
-                  <Button size="lg" onClick={() => setEditing(emptyInput())}>
-                    <PlusIcon /> {t('v3know.knowledge.emptyStart')}
-                  </Button>
-                }
-              />
-            </Pane>
+        <KnowEmpty
+          tab="knowledge"
+          action={
+            <Button size="lg" onClick={() => setEditing(emptyInput())}>
+              <PlusIcon /> {t('v3know.knowledge.add')}
+            </Button>
           }
-          detail={<DetailHint title={t('v3know.knowledge.hintTitle')} desc={t('v3know.knowledge.hintDesc')} />}
         />
       ) : (
         <div className="flex flex-col gap-4">
@@ -410,7 +387,7 @@ export function KnowledgePage() {
           </ul>
         </DeleteConfirm>
       )}
-    </Page>
+    </KnowhowPage>
   )
 }
 
