@@ -655,7 +655,7 @@ function QuickComposer({ staff: s, onSend, hasActBar }: { staff: Staff; onSend: 
             className="field-sizing-content placeholder-shown:field-sizing-fixed placeholder-shown:overflow-hidden placeholder-shown:whitespace-nowrap placeholder:truncate placeholder:text-muted-foreground max-h-32 min-h-[38px] flex-1 resize-none border-0 bg-transparent px-0 py-[9px] text-sm leading-5 shadow-none placeholder-shown:h-[38px] focus-visible:ring-0 max-md:min-h-10 max-md:py-2 max-md:text-base max-md:leading-6 max-md:placeholder-shown:h-10"
           />
         </div>
-        <Button onClick={() => void send()} disabled={!draft.trim() && files.files.length === 0} size="icon" className="glass-send lgs-in size-[38px] shrink-0 rounded-full max-md:size-10" aria-label={t('quick.send')} title={t('quick.send')}>
+        <Button onClick={() => void send()} disabled={!draft.trim() && files.files.length === 0} size="icon" className="glass-send lgs-in size-[38px] shrink-0 rounded-full max-md:size-10 phone:min-h-0 phone:min-w-0" aria-label={t('quick.send')} title={t('quick.send')}>
           <SendIcon className="size-[18px] max-md:size-5" />
         </Button>
       </div>
