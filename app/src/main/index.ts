@@ -17,6 +17,7 @@ import { PetWindows } from './petWindow'
 import { createPetSource } from './petSource'
 import { openLinksInBrowser } from './externalLinks'
 import { isPetPlatform } from './petPlatform'
+import { petOpenFocus } from '../shared/deskPet'
 import { createOfficeHandlers, type OfficeHandlers } from './officeHandlers'
 import { runAsRemote } from './remoteContext'
 import { restrictRemoteArgs } from './remoteGuard'
@@ -28,7 +29,7 @@ import { PeerManager } from './peer/peerManager'
 import { fileTokenVault } from './peer/peerRegistry'
 import { createOpenStream, createPairTransport, createPeerHttp } from './peer/peerTransport'
 import { Secretary } from './secretary'
-import { PLAN_FOCUS_PREFIX, SECRETARY_FOCUS, SECRETARY_PAGE_FOCUS, VIEW_FOCUS_PREFIX } from '../shared/types'
+import { PLAN_FOCUS_PREFIX, SECRETARY_FOCUS, VIEW_FOCUS_PREFIX } from '../shared/types'
 import { t } from '../shared/i18n/index.ts'
 import { ipcErrorText } from '../shared/ipcError'
 import { isInvalidArgs } from '../shared/errors'
@@ -246,7 +247,7 @@ const pet = new PetWindows({
   approveAlways: (approvalId) => (petSource.isRemote() ? (petSource.call('approveAlways', [approvalId]) as Promise<boolean>) : (handlers!.approveAlways as (id: string) => Promise<boolean>)(approvalId)),
   interrupt: (staffId) => (petSource.isRemote() ? (petSource.call('interrupt', [staffId]) as Promise<void>) : (handlers!.interrupt as (id: string) => Promise<void>)(staffId)),
   // 다른 PC를 보는 중이면 그 PC 창을 앞으로 (이 PC 창이 겹쳐 뜨지 않게)
-  openApp: (target) => (petSource.isRemote() && workspaces?.showCurrent() ? undefined : showWindow(target.kind === 'secretary' ? SECRETARY_PAGE_FOCUS : target.kind === 'staff' ? target.staffId : undefined)),
+  openApp: (target) => (petSource.isRemote() && workspaces?.showCurrent() ? undefined : showWindow(petOpenFocus(target))),
   setOn: (isOn) => office.updateSettings({ isDeskPetOn: isOn }),
   load: (w, view) => {
     if (MAIN_WINDOW_VITE_DEV_SERVER_URL) void w.loadURL(`${MAIN_WINDOW_VITE_DEV_SERVER_URL}?view=${view}`)

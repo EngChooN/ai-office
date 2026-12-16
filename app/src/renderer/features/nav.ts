@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { HomeIcon, SparklesIcon, BookOpenIcon, LibraryIcon, GalleryHorizontalEndIcon, BanknoteIcon, StoreIcon, CalendarClockIcon, ClipboardCheckIcon, FileTextIcon, KanbanIcon, LayoutGridIcon, MapIcon, MessagesSquareIcon, NetworkIcon, PresentationIcon, SettingsIcon, UsersIcon } from 'lucide-react'
+import { HomeIcon, SparklesIcon, BookOpenIcon, LibraryIcon, PlugIcon, GalleryHorizontalEndIcon, BanknoteIcon, StoreIcon, CalendarClockIcon, ClipboardCheckIcon, FileTextIcon, KanbanIcon, LayoutGridIcon, MapIcon, MessagesSquareIcon, NetworkIcon, PresentationIcon, SettingsIcon, UsersIcon } from 'lucide-react'
 import { useOffice, useWorkMode, type View } from '@/store'
 import { GAME_VIEWS, NAV_GROUP_DEFS, groupEntryView, groupOfView, rememberTab, tourTarget, type NavGroupDef, type NavGroupId } from './navGroups'
 import { pendingMeetingDecisions } from '@shared/meetingDecisions'
@@ -32,6 +32,7 @@ export const NAV_ITEMS: { view: View; readonly label: string; icon: typeof MapIc
   item('meeting', 'nav.meeting', PresentationIcon),
   item('manuals', 'nav.manuals', BookOpenIcon),
   item('knowledge', 'nav.knowledge', LibraryIcon),
+  item('services', 'knowhow.tab.services', PlugIcon),
   item('gallery', 'navGroup.results', GalleryHorizontalEndIcon),
   item('schedule', 'nav.schedule', CalendarClockIcon),
   // 화면 이름은 메뉴 탭(보고·결과물 › 하루 기록)·화면 제목과 같게 — 예전 '보고서'는 폰 위 막대에만 남아 어긋났다

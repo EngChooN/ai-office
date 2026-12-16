@@ -30,8 +30,8 @@ test('표기 이름: Fable(버전 숫자 없음), 모르는 값은 그대로', (
   assert.equal(claudeModelName('gpt-6-sol'), 'gpt-6-sol')
 })
 
-test('실제 호출 이름은 claude-fable-5-1로 고정, 저장 규칙 목록(엔진·팩·불러오기)에 fable', () => {
-  assert.match(src('src/main/ai/claude.ts'), /fable: 'claude-fable-5-1'/)
+test('실제 호출 이름은 claude-fable-5-2로 고정, 저장 규칙 목록(엔진·팩·불러오기)에 fable', () => {
+  assert.match(src('src/main/ai/claude.ts'), /fable: 'claude-fable-5-2'/)
   assert.match(src('src/shared/engineModel.ts'), /CLAUDE_MODELS = new Set\(\['default', 'fable',/)
   assert.match(src('src/shared/staffPack.ts'), /'fable'/)
   assert.match(src('src/main/agents.ts'), /'fable'/)

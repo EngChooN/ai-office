@@ -123,6 +123,7 @@ import { askDecisionInput, matchPastDecisions, sameAskDecisions } from '../share
 import { findPendingDuplicate } from '../shared/pendingAsk'
 import { KNOWLEDGE_MAX, knowledgeBrief, normalizeKnowledge, pickKnowledge, type KnowledgeEntry, type KnowledgeInput } from '../shared/knowledge'
 import { maskSecrets } from '../shared/redact'
+import { maskPasswordInput } from '../shared/approvalEffectUi'
 import { abortable, demoOutcome, addPraise, cleanSpeech, settleStaleMeeting, dateKeyOf, DEMO_COMMENT_MAX, DEMO_REACTIONS, demoPhaseMs, type DemoPhase, type DemoReaction, type DemoStage, type Praise, demoCoverImages, demoEntries, demoImages, demoLine, demoPresentInput, demoSummary, extractLinks, GALLERY_FILES_MAX, GALLERY_IMAGES_MAX, GALLERY_MAX, galleryBody, groupByStaff, isDemoDue, bumpGalleryRefs, looseArtifactEntry, looseImageEntry, storeGalleryEntry, summarize, type GalleryEntry, type GalleryStoreIo, type LooseGalleryWho } from '../shared/gallery'
 import { BlockedError, InvalidArgsError } from '../shared/errors'
 import { findSameNameTeam } from '../shared/teamName'
@@ -2894,7 +2895,7 @@ export class Office extends EventEmitter<{
     const category = autoKindOf(toolName)
     this.auto.counts = { ...this.auto.counts, [category]: this.auto.counts[category] + 1 }
     // 자동 승인한 MCP 호출은 인자를 2KB까지 남긴다 (L1 — 짧은 요약으로 묻히지 않게)
-    const logSummary = toolName.startsWith('mcp__') ? `${summary} ${JSON.stringify(input)}`.slice(0, AUTO_MCP_SUMMARY_MAX) : summary
+    const logSummary = toolName.startsWith('mcp__') ? `${summary} ${JSON.stringify(maskPasswordInput(toolName, input))}`.slice(0, AUTO_MCP_SUMMARY_MAX) : summary
     // 컴퓨터 조작 요약은 키로도 남겨 화면 언어로 다시 번역한다 (뒤에 붙는 인자 JSON은 원문 그대로)
     const computer = computerSummaryI18n(toolName, input)
     const summaryI18n: I18nArg | undefined = computer ? { list: [computer, maskSecrets(logSummary.slice(summary.length))], sep: '' } : undefined

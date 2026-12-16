@@ -22,6 +22,7 @@ import { usePageNew } from '@/mobile/ui'
 import { officeOf, teamFloor } from '@shared/officeLevel'
 import { labRoomId, roomTeams } from '@shared/chatRooms'
 import { fmtDate, t } from '@shared/i18n'
+import { hasSendText } from '@shared/approvalEffectUi'
 import { inboxItems, matchesQuery, pendingQueue, planProgress, type PendingItem } from '@shared/todayQueue'
 import { isDoneNotQuit } from '@shared/taskQuit'
 import { isTutorialRunning } from '@shared/tutorial'
@@ -911,9 +912,12 @@ function PendingRow({ it, ctx, isFirst }: { it: PendingItem; ctx: ViewCtx; isFir
       <div className="flex flex-wrap gap-2">
         {it.kind === 'approval' && phase?.phase !== 'done' && (
           <>
-            <Button variant="secondary" size="sm" disabled={isSending} onClick={() => decide(true)}>
-              <CheckIcon /> {t('v3org.approve')}
-            </Button>
+            {/* 보낼 글이 있으면 옆의 [열기]로 전문을 읽고 승인한다 */}
+            {!hasSendText(it.approval) && (
+              <Button variant="secondary" size="sm" disabled={isSending} onClick={() => decide(true)}>
+                <CheckIcon /> {t('v3org.approve')}
+              </Button>
+            )}
             <Button variant="secondary" size="sm" disabled={isSending} onClick={() => decide(false)}>
               {t('v3org.reject')}
             </Button>

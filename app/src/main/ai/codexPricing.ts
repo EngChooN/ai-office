@@ -15,12 +15,15 @@ interface Price {
   output: number
 }
 
-// 단가표 — 2026-10-27 확인. 출처: https://developers.openai.com/api/docs/models/<모델>.md (OpenAI 모델 페이지)
+// 단가표 — 2026-12-16 확인. 출처: https://developers.openai.com/api/docs/models/<모델>.md (OpenAI 모델 페이지)
 // 캐시 쓰기는 입력 단가의 1.25배(gpt-5.6 페이지 명시). 272K 토큰 초과 프롬프트의 장문 단가(입력 2배·출력 1.5배)는 반영하지 않는다.
 const PRICES: Record<string, Price> = {
   'gpt-6-luna': { input: 0.1, cachedInput: 0.01, output: 0.5 }, // 공식 확인(캐시 쓰기 배율은 페이지에 없어 1.25배로 가정)
   'gpt-5.6-luna': { input: 0.2, cachedInput: 0.02, output: 1.2 }, // 공식 확인
   'gpt-5.6-terra': { input: 2, cachedInput: 0.2, output: 12 }, // 공식 확인
+  'gpt-6.1-terra': { input: 1, cachedInput: 0.05, output: 5 }, // 공식 확인(2026-12-16, 모델 페이지)
+  'gpt-6.2-sol': { input: 2, cachedInput: 0.1, output: 10 }, // 공식 확인(2026-12-16, 모델 페이지)
+  'gpt-6.3-astra': { input: 8, cachedInput: 0.4, output: 40 }, // 공식 확인(2026-12-16, 모델 페이지)
 }
 const CACHE_WRITE_RATE = 1.25
 // 표에 없는 모델(추정): gpt-5.6-terra보다 낮지 않게 잡는다

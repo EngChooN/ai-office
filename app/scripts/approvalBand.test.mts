@@ -14,6 +14,8 @@ test('결재 1건이고 질문·기다리는 이유가 없을 때만 띠에서 �
   // 고를 게 있거나 위험 표시가 있으면 원문을 보고
   assert.equal(bandApproveId([a('x', { questions: [{ question: 'q', options: [] }] })]), null)
   assert.equal(bandApproveId([a('x', { waitReason: 'danger-path' })]), null)
+  // 읽어야 할 보낼 글이 있으면 띠에서 바로 승인하지 않는다
+  assert.equal(bandApproveId([a('x', { sendText: '보낼 글' })]), null)
   assert.equal(bandApproveId([a('x', { toolName: 'mcp__office__capture_screen' })]), null)
 })
 

@@ -197,8 +197,8 @@ Authorization: Bearer <token>
 | `id` | string | 결재 id 또는 기획 카드 id를 서버가 감싼 값 | **불투명.** 종류가 달라도 겹치지 않는다. 결정 응답 경로에 그대로 쓴다 |
 | `kind` | string | — | `approval`·`question`·`plan`. 모르는 값이 오면 2-3절대로 처리 |
 | `staffId`·`staffName` | string | `Approval.staffId`, `Staff.name` | |
-| `summary` | string | `Approval.summary` | 최대 2000자로 자른다. 명령·파일 경로가 들어갈 수 있다 → **화면에만 쓰고 로그·알림 본문에는 쓰지 않는다**(기획서 D8) |
-| `isTruncated` | boolean | — | **잘렸을 때만** `true`로 들어간다(`approval`·`question`은 `summary`가 2000자를 넘을 때, `plan`은 `spec`이 10000자를 넘을 때). 앱은 "일부만 보여요 — PC에서 전체를 확인해 주세요"를 표시한다. 잘린 `approval`은 원격에서 **승인할 수 없다**(5-3). **`question`의 `isTruncated`는 `summary`만 잘렸다는 뜻이며 답변은 막지 않는다**(질문 문장과 선택지는 `questions[]`에 자르지 않고 담는다) |
+| `summary` | string | `Approval.summary` (브라우저로 보낼 글이 있으면 그 전문 `sendText`) | 최대 2000자로 자른다. 명령·파일 경로가 들어갈 수 있다 → **화면에만 쓰고 로그·알림 본문에는 쓰지 않는다**(기획서 D8) |
+| `isTruncated` | boolean | — | **잘렸을 때만** `true`로 들어간다(`approval`·`question`은 `summary`가 2000자를 넘을 때, 브라우저 입력 결재는 입력할 글이 `summary`에 다 안 보일 때도, `plan`은 `spec`이 10000자를 넘을 때). 앱은 "일부만 보여요 — PC에서 전체를 확인해 주세요"를 표시한다. 잘린 `approval`은 원격에서 **승인할 수 없다**(5-3). **`question`의 `isTruncated`는 `summary`만 잘렸다는 뜻이며 답변은 막지 않는다**(질문 문장과 선택지는 `questions[]`에 자르지 않고 담는다) |
 | `createdAt` | integer | `Approval.createdAt`, 기획은 `TaskPlan.proposedAt` | |
 
 종류별 추가 필드

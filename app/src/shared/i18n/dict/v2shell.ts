@@ -8,7 +8,7 @@ export default {
   'navGroup.meeting': { ko: '회의', en: 'Meetings', ja: '会議', zh: '会议' },
   'navGroup.staffOrg': { ko: '직원·조직', en: 'Staff & teams', ja: 'スタッフ・組織', zh: '员工·组织' },
   'navGroup.schedule': { ko: '일정', en: 'Schedule', ja: '予定', zh: '日程' },
-  'navGroup.manualsKnowledge': { ko: '매뉴얼·지식', en: 'Manuals & knowledge', ja: 'マニュアル・知識', zh: '手册·知识' },
+  'navGroup.manualsKnowledge': { ko: '매뉴얼·지식', en: 'Manuals & Knowledge', ja: 'マニュアル・ナレッジ', zh: '手册与知识' },
   'navGroup.shop': { ko: '꾸미기 상점', en: 'Decor shop', ja: 'デコショップ', zh: '装饰商店' },
   'navGroup.payroll': { ko: 'AI 사용 비용', en: 'AI usage cost', ja: 'AI利用コスト', zh: 'AI使用费用' },
   'navGroup.more': { ko: '더 보기', en: 'More', ja: 'もっと見る', zh: '更多' },

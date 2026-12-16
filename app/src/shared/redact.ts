@@ -1,7 +1,7 @@
 // 비밀값 가리기: 명령·요약에 섞인 토큰·비밀번호·인증 머리글을 화면·기록·휴대폰에 그대로 남기지 않는다
 // (자동결재 "자동 처리됨" 목록·autoApproveLog, 비서 조회 결과·대신 답한 기록)
 
-const MASK = '***'
+export const MASK = '***'
 
 type Rule = [RegExp, string | ((...m: string[]) => string)]
 

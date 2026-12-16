@@ -16,6 +16,7 @@ const ROLE_INFO_ID: Record<(typeof ROLE_PRESETS)[number], string> = {
   디자이너: 'designer',
   '고객 응대(CS)': 'cs',
   마케터: 'marketer',
+  '심부름 직원': 'errand',
   '자유 직무': 'free',
 }
 

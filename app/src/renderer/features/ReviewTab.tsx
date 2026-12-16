@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { CheckIcon, FileIcon, MessageSquareIcon, RefreshCwIcon, SendIcon, SparklesIcon, Undo2Icon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -18,7 +18,7 @@ import { RevertDialog } from './work/RevertDialog'
 import { revertTarget, revertTaskTitles } from './work/boardModel'
 import { AdvDetails, Banner, DoneBox, FailBox, ImpactList, LoadingNote, MoreDetails, PANE, StateBadge, type Tone } from './staffPanel/parts'
 
-// 직원 패널 › 정보 › 바뀐 파일 (시안 staff-tools empty·loading·progress·error·many):
+// 직원 패널 › 바뀐 파일 (시안 staff-tools empty·loading·progress·error·many):
 // 맨 위 '바뀐 내용 요약'(파일 n개 · 한 줄 · 바뀐 모양 · 영향) + [이대로 두기][작업 전으로 되돌리기] → 고친 파일 목록(쉬운 이름·바뀐 점 한 줄) + 고른 파일의 바뀐 점.
 // 코드 비교·파일 위치·남길 설명(커밋)·검토 받으러 보내기(푸시·PR)는 '고급'. 쉬운 요약은 main이 붙인다(WorkChanges.summary) — 예전 PC면 같은 규칙으로 여기서 만든다
 
@@ -70,8 +70,9 @@ function FileRow({ f, isSel, isConflict, onPick }: { f: ChangeFileEasy; isSel: b
 }
 
 /** 작업 결과 검토: 바뀐 내용 요약 → 이대로 두기(커밋) 또는 작업 전으로 되돌리기. 고급에서 남길 설명·검토 받으러 보내기(푸시·PR)
- *  onAsked: 실패 뒤 [직원에게 맞추게 하기]로 지시를 보낸 다음 (패널은 대화 탭으로) · after: 같은 스크롤 칸 맨 아래에 붙는 카드(기록 칸의 AI 사용량) */
-export function ReviewTab({ staff, onAsked, after }: { staff: Staff; onAsked?: () => void; after?: ReactNode }) {
+ *  직원 패널 '바뀐 파일' 탭 (12-16, 전엔 설정 창 기록 칸). onAsked: 실패 뒤 [직원에게 맞추게 하기]로 지시를 보낸 다음 (패널은 대화 탭으로)
+ *  className: 스크롤 칸에 덧붙임 — 패널은 떠 있는 머리 판(--head-h) 밑에서 시작하게 위 여백을 준다 */
+export function ReviewTab({ staff, onAsked, className }: { staff: Staff; onAsked?: () => void; className?: string }) {
   const [changes, setChanges] = useState<WorkChanges | null>(null)
   // 쓰던 커밋 메시지·PR 제목은 다른 탭·직원에 갔다 와도 남는다
   const [message, setMessage] = useDraft(`staff:${staff.id}:commit`, '')
@@ -197,18 +198,17 @@ export function ReviewTab({ staff, onAsked, after }: { staff: Staff; onAsked?: (
 
   if (!changes)
     return (
-      <section data-split-rest aria-busy className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-4">
+      <section data-split-rest aria-busy className={cn('flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-4', className)}>
         <LoadingNote>{t('v3tools.files.loading')}</LoadingNote>
         <div aria-hidden className={cn(PANE, 'gap-2')}>
           <span className="bg-(--fill) h-5 w-2/5 rounded-md" />
           <span className="bg-(--fill) h-4 w-4/5 rounded-md" />
           <span className="bg-(--fill) h-4 w-3/5 rounded-md" />
         </div>
-        {after}
       </section>
     )
-  if (!staff.ownCwd && staff.kind === 'hired') return <Note after={after}>{t('review.noOwnCwd')}</Note>
-  if (!changes.isGit) return <Note after={after}>{t('review.notGit', { path: shortPath(staff.cwd) })}</Note>
+  if (!staff.ownCwd && staff.kind === 'hired') return <Note className={className}>{t('review.noOwnCwd')}</Note>
+  if (!changes.isGit) return <Note className={className}>{t('review.notGit', { path: shortPath(staff.cwd) })}</Note>
 
   const hasFiles = files.length > 0
   // [검토 받으러 보내기] — 기본 줄. '이대로 두기'로 저장이 끝난 뒤(보낼 기록이 있고) 이 PC에 GitHub 도구가 있을 때만 켜진다
@@ -264,7 +264,7 @@ export function ReviewTab({ staff, onAsked, after }: { staff: Staff; onAsked?: (
   )
 
   return (
-    <section data-split-rest className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-4">
+    <section data-split-rest className={cn('flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-4', className)}>
       {!hasFiles ? (
         <>
           {revertDone ? (
@@ -391,7 +391,6 @@ export function ReviewTab({ staff, onAsked, after }: { staff: Staff; onAsked?: (
           </div>
         </>
       )}
-      {after}
       {/* 되돌리기 확인 (시안 dlg-work revert) */}
       <RevertDialog open={isConfirming} onOpenChange={setIsConfirming} staffName={staff.name} info={revert} cwd={target.cwd} currentCwd={target.isOther ? staff.cwd : undefined} taskTitles={taskTitles} onConfirm={handleRevert} isBusy={isBusy} />
     </section>
@@ -399,11 +398,10 @@ export function ReviewTab({ staff, onAsked, after }: { staff: Staff; onAsked?: (
 }
 
 /** 이 탭을 쓸 수 없는 까닭 한 판 (작업 폴더 없음·git 아님) */
-function Note({ children, after }: { children: string; after?: ReactNode }) {
+function Note({ children, className }: { children: string; className?: string }) {
   return (
-    <section data-split-rest className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-4">
+    <section data-split-rest className={cn('flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-4', className)}>
       <p className={cn(PANE, 'text-muted-foreground text-sm leading-[22px] phone:text-base phone:leading-6')}>{children}</p>
-      {after}
     </section>
   )
 }

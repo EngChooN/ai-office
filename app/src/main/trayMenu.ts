@@ -8,6 +8,7 @@ import { isAwaitingTeam } from '../shared/delegation.ts'
 import { t, tr, type TKey } from '../shared/i18n/index.ts'
 import { countsAsStaff } from '../shared/quickChat.ts'
 import { approvalImpact } from '../shared/todayQueue.ts'
+import { hasSendText } from '../shared/approvalEffectUi.ts'
 import { maskSecrets } from '../shared/redact.ts'
 
 const TEXT_MAX = 40
@@ -85,8 +86,8 @@ function needMenu(snap: OfficeSnapshot, actions: TrayMenuActions): MenuItemConst
     if (items.length) items.push({ type: 'separator' })
     const title = approvalTitle(a)
     const full = `${name} · ${title}`
-    // 질문이거나, 제목이 메뉴 폭보다 길어 잘리면 메뉴에서 바로 승인하지 않고 사무실에서 전체를 보고 처리한다 (L2)
-    const openOnly = Boolean(a.questions) || full.length > TEXT_MAX
+    // 질문이거나, 읽어야 할 보낼 글이 있거나, 제목이 메뉴 폭보다 길어 잘리면 메뉴에서 바로 승인하지 않고 사무실에서 전체를 보고 처리한다 (L2)
+    const openOnly = Boolean(a.questions) || hasSendText(a) || full.length > TEXT_MAX
     items.push({ label: clip(full), enabled: false })
     items.push({ label: a.questions ? t('tray.needQuestion') : approvalImpactLine(a), enabled: false })
     if (!openOnly) items.push({ label: t('tray.approve'), click: () => actions.decide(a.id, true) }, { label: t('tray.reject'), click: () => actions.decide(a.id, false) })

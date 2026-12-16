@@ -1,5 +1,5 @@
 import { Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { BlocksIcon, SparkleIcon, SearchIcon, CheckCircle2Icon, FolderIcon, WifiOffIcon, PlusIcon, HelpCircleIcon, Trash2Icon, ChevronRightIcon } from 'lucide-react'
+import { SparkleIcon, SearchIcon, CheckCircle2Icon, FolderIcon, WifiOffIcon, PlusIcon, HelpCircleIcon, Trash2Icon, ChevronRightIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
@@ -14,7 +14,6 @@ import { StaffPanel } from '@/features/StaffPanel'
 import { HelpDrawer } from '@/features/HelpMenu'
 import { AutoApproveBadge } from '@/features/AutoApproveMark'
 import { DemoLiveBand } from '@/features/DemoLiveBand'
-import { openCapability } from '@/features/capability/capabilityStore'
 import { cn } from '@/lib/utils'
 import { useBump, useSlideThumb } from '@/lib/motion'
 import { folderName, recentFolderEntries } from '@/mobile/recentFolders'
@@ -129,7 +128,7 @@ const PAGE_SEARCH_VIEWS: View[] = ['today', 'inbox', 'board', 'manuals', 'knowle
  *  일정 시안은 머리가 ✨+찾기뿐이고 새로 만들기 자리가 없어, 기능을 지키려고 팀 구성과 같은 ＋를 ✨ 자리에 둔다 */
 const PAGE_NEW_VIEWS: View[] = ['org', 'schedule']
 const PAGE_NEW_LABEL: Partial<Record<View, () => string>> = { org: () => t('v3org.new'), schedule: () => t('v3sched.new') }
-/** 머리는 시안대로 ✨+찾기로 두고, 새로 만들기는 아래 오른쪽 둥근 ＋가 맡는 화면 (매뉴얼실 — 3차 검수: 머리 아이콘을 시안 순서로) */
+/** 머리는 시안대로 ✨+찾기로 두고, 새로 만들기는 아래 오른쪽 둥근 ＋가 맡는 화면 (매뉴얼 탭 '매뉴얼 추가' — 가져오기도 그 창의 한 갈래, 옛 능력 추가 버튼 없앰) */
 const FAB_NEW_VIEWS: Partial<Record<View, () => string>> = { manuals: () => t('manualStart.button') }
 
 function PhoneTopBar({ onHelp }: { onHelp: () => void }) {
@@ -166,12 +165,6 @@ function PhoneTopBar({ onHelp }: { onHelp: () => void }) {
           <Button size="icon" variant="ghost" className={HEADER_ICON} onClick={() => setView('secretary')} aria-label={t('shell.secretary')}>
             {/* 시안 R.ic(sparkle): 꼭지 넷 별 하나 (작은 별 붙은 ✨ 아님) */}
             <SparkleIcon className="size-5" />
-          </Button>
-        )}
-        {/* 능력 추가 (2.0 새 기능, PC는 매뉴얼실 머리 버튼) — 비서 ✨와 헷갈리지 않게 블록 아이콘 */}
-        {view === 'manuals' && (
-          <Button size="icon" variant="ghost" className={HEADER_ICON} onClick={() => openCapability('skill')} aria-label={t('capa.open')}>
-            <BlocksIcon className="size-5" />
           </Button>
         )}
         {/* 찾기: 화면 안 찾기 칸이 있으면 그 칸을 펼치고, 없으면 빠른 비서(⌘K 창과 같은 것: 업무·직원 찾기·비서에게 묻기)를 아래 시트로 */}
@@ -268,7 +261,7 @@ function PhoneTabBar({ ref }: { ref: React.Ref<HTMLDivElement> }) {
   const setMoreOpen = useMobileUi((s) => s.setMoreOpen)
   const openNewTask = useOffice((s) => s.openNewTask)
   const askPageNew = useMobileUi((s) => s.askPageNew)
-  // 매뉴얼실에서는 둥근 ＋가 새 매뉴얼 (머리에 ＋ 자리가 없는 시안), 다른 화면은 새 업무
+  // 매뉴얼 탭에서는 둥근 ＋가 매뉴얼 추가 (머리에 ＋ 자리가 없는 시안), 다른 화면은 새 업무
   const fabNewLabel = FAB_NEW_VIEWS[view]?.()
   const tabs = isWorkMode ? WORK_TABS : PHONE_TABS
   // 아래 탭에 이미 숫자가 보이는 화면(업무 보드 등)은 더보기 숫자에 다시 세지 않는다

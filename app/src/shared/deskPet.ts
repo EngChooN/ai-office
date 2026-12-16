@@ -12,7 +12,7 @@ import type {
   StaffQuestion,
   Team,
 } from "./types";
-import { reportKindOf } from "./types.ts";
+import { APPROVALS_FOCUS_PREFIX, reportKindOf, SECRETARY_PAGE_FOCUS } from "./types.ts";
 import { isCompleteAnswer } from "./questionAnswer.ts";
 import { isAwaitingTeam, isShownWorking } from "./delegation.ts";
 import { alwaysApproveOffer, type AlwaysApproveOffer } from "./approvalRules.ts";
@@ -581,9 +581,16 @@ export const recentAuto = (log: AutoHandled[], now: number) =>
     .sort((a, b) => b.at - a.at)
     .slice(0, AUTO_RECENT_MAX);
 
-/** 펼침 창의 "앱에서 열기"가 갈 곳: 비서 화면 · 그 결재가 있는 직원 · 앱 첫 화면 */
+/** 펼침 창의 "앱에서 열기"가 갈 곳: 비서 화면 · 직원 창(결재 카드에서는 결재 탭) · 앱 첫 화면 */
 export type PetOpenTarget =
-  { kind: "secretary" } | { kind: "staff"; staffId: string } | { kind: "app" };
+  { kind: "secretary" } | { kind: "staff"; staffId: string; tab?: "approvals" } | { kind: "app" };
+
+/** 열 곳 → 본 창에 보내는 onFocus 값 (앱 첫 화면이면 없음) */
+export const petOpenFocus = (target: PetOpenTarget): string | undefined => {
+  if (target.kind === "secretary") return SECRETARY_PAGE_FOCUS;
+  if (target.kind !== "staff") return undefined;
+  return target.tab === "approvals" ? `${APPROVALS_FOCUS_PREFIX}${target.staffId}` : target.staffId;
+};
 
 /** 캐릭터 창·펼침 창 preload가 주는 통로 (window.officePet). 사무실 API는 읽기·비서에게 말하기만 window.office로 준다 */
 export interface OfficePetApi {

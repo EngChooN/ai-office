@@ -14,6 +14,7 @@ const PROMPT_KEY: Partial<Record<(typeof ROLE_PRESETS)[number], TKey>> = {
   디자이너: 'hireGuide.prompt.designer',
   '고객 응대(CS)': 'hireGuide.prompt.cs',
   마케터: 'hireGuide.prompt.marketer',
+  '심부름 직원': 'hireGuide.prompt.errand',
 }
 
 /** 예시 칩 — 누르면 지침 칸에 한 줄 더한다 */

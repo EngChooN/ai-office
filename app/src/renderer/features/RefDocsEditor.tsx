@@ -90,7 +90,7 @@ export function RefDocsEditor({ target, docs, audience, isCollapsible = false, s
       </div>
       {isOpen && (
         <>
-          <p className="text-muted-foreground phone:text-base m-0 text-xs leading-[18px]">{t('refDocs.hint', { audience })}</p>
+          <p className="text-muted-foreground phone:text-base phone:leading-6 m-0 text-xs leading-[18px]">{t('refDocs.hint', { audience })}</p>
           {docs.length === 0 ? (
             <p className="text-muted-foreground phone:text-base m-0 rounded-(--r-in) bg-(--surface-2) px-3 py-2.5 text-sm">{t('v3know.ref.empty')}</p>
           ) : (

@@ -25,6 +25,7 @@ import { contextParts, nextSummary, priorMessages, shouldSummarize, splitPrior, 
 import { briefCounts, briefDue, briefText, isBriefEmpty } from './secretaryBrief'
 import { awayAnswers, decideAway, mustHoldQuestion, RateWindow, SecretaryDesk, wrapDocument, type EditTarget } from './secretaryCore'
 import { maskSecrets } from '../shared/redact'
+import { hasSendText, isTypedTextCut } from '../shared/approvalEffectUi'
 import { AskQueue, ASK_TEXT_MAX, type SecretaryAskResult } from '../shared/secretaryQueue'
 import { isSecretaryImage, isSecretaryText, pickSecretaryAttachments, SECRETARY_ATTACH_MAX, SECRETARY_TEXT_READ_BYTES, secretaryAttachPrompt, type AttachDropped } from '../shared/secretaryAttach'
 import { attachmentById } from './attachments'
@@ -219,6 +220,7 @@ export class Secretary {
       allowedRoots: () => this.allowedRoots(),
       isLimited: () => this.isLimited(),
       isRemote: () => this.turnRemote,
+      needsFullText: (id) => this.office.snapshot().staff.some((s) => s.approvals.some((a) => a.id === id && (hasSendText(a) || isTypedTextCut(a)))),
       cardChanged: (card) => this.onCardChanged(card),
     })
     const loaded = db.loadSecretaryMessages(Date.now() - KEEP_DAYS * 86_400_000, MESSAGES_KEEP)

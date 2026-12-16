@@ -9,15 +9,14 @@ import type { DailyRecord, Staff } from '@shared/types'
 import { t } from '@shared/i18n'
 import { roleLabel } from '@shared/roleLabel'
 import { EquipmentTab } from '../EquipmentTab'
-import { ReviewTab } from '../ReviewTab'
 import { Avatar } from '../StaffCard'
 import { firstStaffInfoSection, STAFF_INFO_ITEMS, STAFF_INFO_SECTION_LABEL, STAFF_INFO_SECTIONS, staffInfoBlocked, staffInfoHidden, type StaffInfoItem, type StaffInfoSection } from '../navGroups'
 import { ApprovalSummaryCard, EngineModelCard, LookCard, NameRoleCard, PlaceCard, RefDocsCard, SchedulesCard, StaffInstructionsCard, UsageCard } from './InfoCards'
 import { ResumeCard, WorkStyleCard } from './WorkStyle'
 import { PANE } from './parts'
 
-// 직원 정보 (12-16 C안): 기본 · 일하는 방식 · 기록. '직원 설정' 창에서만 본다 (12-16 2차에서 직원 패널 정보 탭을 없앴다).
-// 항목 순서·칸은 navGroups STAFF_INFO_ITEMS가 정하고, 카드는 예전 소개·바뀐 파일·도구 부품을 그대로 다시 놓는다
+// 직원 정보 (12-16 C안): 기본 · 일하는 방식. '직원 설정' 창에서만 본다 (12-16 2차에서 직원 패널 정보 탭을 없앴다, 바뀐 파일은 패널 탭으로).
+// 항목 순서·칸은 navGroups STAFF_INFO_ITEMS가 정하고, 카드는 예전 소개·도구 부품을 그대로 다시 놓는다
 
 /** 칸을 못 쓰면 고른 칸 대신 쓸 수 있는 첫 칸 (모두 못 쓰면 null) */
 export const shownStaffInfoSection = (staff: Staff, section: StaffInfoSection | null) => (section && !staffInfoBlocked(section, staff) ? section : firstStaffInfoSection(staff))
@@ -65,10 +64,10 @@ export function StaffInfoPicker({ staff, section, onSection, labelClassName }: {
 const itemsOf = (section: StaffInfoSection, staff: Staff) => STAFF_INFO_ITEMS[section].filter((item) => !staffInfoHidden(item, staff))
 
 /**
- * 고른 칸의 내용 — 칸마다 스크롤 칸 하나(data-split-rest). 일하는 방식은 도구 화면(저장 줄이 아래 붙는다) 위에, 기록은 바뀐 파일 아래에 카드를 붙인다.
- * onSection: 고른 칸을 못 쓰게 되면(외부 직원 등) 쓸 수 있는 칸으로 바꿔 둔다 · onAsked: 바뀐 파일 실패 뒤 직원에게 맞추게 지시한 다음
+ * 고른 칸의 내용 — 칸마다 스크롤 칸 하나(data-split-rest). 일하는 방식은 도구 화면(저장 줄이 아래 붙는다) 위에 카드를 붙인다.
+ * onSection: 고른 칸을 못 쓰게 되면(외부 직원 등) 쓸 수 있는 칸으로 바꿔 둔다
  */
-export function StaffInfoView({ staff, section, onSection, usage, onAsked }: { staff: Staff; section: StaffInfoSection | null; onSection: (section: StaffInfoSection) => void; usage: DailyRecord | null; onAsked?: () => void }) {
+export function StaffInfoView({ staff, section, onSection, usage }: { staff: Staff; section: StaffInfoSection | null; onSection: (section: StaffInfoSection) => void; usage: DailyRecord | null }) {
   const current = shownStaffInfoSection(staff, section)
   useEffect(() => {
     if (current && current !== section) onSection(current)
@@ -108,15 +107,13 @@ export function StaffInfoView({ staff, section, onSection, usage, onAsked }: { s
         return <ResumeCard key={item} staff={staff} isHired={isHired} />
       case 'usage':
         return <UsageCard key={item} staff={staff} usage={usage} />
-      // 도구·바뀐 파일은 스크롤 칸째 그리는 화면이라 아래에서 감싼다
+      // 도구는 스크롤 칸째 그리는 화면이라 아래에서 감싼다
       case 'tools':
-      case 'changes':
         return null
     }
   }
   const items = itemsOf(current, staff)
   if (current === 'way') return <EquipmentTab staff={staff} top={items.map(card)} />
-  if (current === 'record') return <ReviewTab staff={staff} onAsked={onAsked} after={items.map(card)} />
   return (
     <section data-split-rest className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-4">
       {items.map(card)}
@@ -142,7 +139,7 @@ function useStaffUsage(staffId: string, costUsd: number) {
 
 /**
  * '직원 설정' 창 (12-16 C안): 대화 머리 이름·탭 줄 톱니, 사무실·직원 목록의 설정 버튼에서 연다(openStaffSettings). App이 한 번만 그린다.
- * PC는 패널 위에 뜨는 창, 폰은 아래에서 올라오는 시트. 내용은 StaffInfoView (기본 · 일하는 방식 · 기록)
+ * PC는 패널 위에 뜨는 창, 폰은 아래에서 올라오는 시트. 내용은 StaffInfoView (기본 · 일하는 방식)
  */
 export function StaffSettingsDialog() {
   const request = useOffice((s) => s.staffSettings)
@@ -164,17 +161,16 @@ export function StaffSettingsDialog() {
           // 공통 ✕(판 구석)는 숨기고 머리 줄 안 ✕를 쓴다 — 지우지는 않는다: 폰 시트 끌어 닫기가 숨은 ✕를 누른다
           className="[&>[data-dialog-close]]:hidden flex h-[min(760px,85vh)] max-w-[min(720px,calc(100vw-32px))] flex-col gap-0 overflow-hidden px-0 pb-0 phone:h-[calc(92dvh-var(--ime,0px))] phone:px-0 phone:pb-0"
         >
-          <SettingsBody key={`${held.staff.id}:${held.request.nonce}`} staff={held.staff} initial={held.request.section} onAsked={close} />
+          <SettingsBody key={`${held.staff.id}:${held.request.nonce}`} staff={held.staff} initial={held.request.section} />
         </DialogContent>
       )}
     </Dialog>
   )
 }
 
-function SettingsBody({ staff, initial, onAsked }: { staff: Staff; initial: StaffInfoSection | null; onAsked: () => void }) {
+function SettingsBody({ staff, initial }: { staff: Staff; initial: StaffInfoSection | null }) {
   const [section, setSection] = useState<StaffInfoSection | null>(() => shownStaffInfoSection(staff, initial))
   const usage = useStaffUsage(staff.id, staff.costUsd)
-  const select = useOffice((s) => s.select)
   return (
     <>
       <DialogHeader className="flex-row items-center gap-3 px-(--dlg-px)">
@@ -197,17 +193,7 @@ function SettingsBody({ staff, initial, onAsked }: { staff: Staff; initial: Staf
       </DialogHeader>
       {/* 패널과 같은 폭 기준(@container/panel)으로 카드가 한 줄·두 줄을 정한다 */}
       <div className="@container/panel flex min-h-0 flex-1 flex-col pt-2">
-        <StaffInfoView
-          staff={staff}
-          section={section}
-          onSection={setSection}
-          usage={usage}
-          onAsked={() => {
-            // 직원에게 맞추게 지시했으면 그 대화로 (창을 닫고 패널을 연다)
-            onAsked()
-            select(staff.id)
-          }}
-        />
+        <StaffInfoView staff={staff} section={section} onSection={setSection} usage={usage} />
       </div>
     </>
   )

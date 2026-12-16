@@ -107,7 +107,7 @@ export function ApprovalStatusChips({ staff }: { staff?: Staff }) {
   const autoText = auto.isActive ? text : `${t('approvalStatus.auto')} · ${text}`
   const chip = 'bg-muted inline-flex max-w-full min-w-0 items-center gap-1 rounded-full px-2 py-0.5'
   return (
-    <div className="flex min-w-0 flex-wrap items-center gap-1.5 text-xs">
+    <div className="flex min-w-0 flex-wrap items-center gap-1.5 text-xs phone:text-base">
       {staff?.kind === 'hired' && (
         <span className={chip}>
           <span className="text-muted-foreground shrink-0">{t('approvalStatus.staffMode')}</span>

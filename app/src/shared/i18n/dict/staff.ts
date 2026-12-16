@@ -677,6 +677,7 @@ export default {
   'role.designer': { ko: '디자이너', en: 'Designer', ja: 'デザイナー', zh: '设计师' },
   'role.cs': { ko: '고객 응대(CS)', en: 'Customer support (CS)', ja: 'カスタマーサポート(CS)', zh: '客户服务(CS)' },
   'role.marketer': { ko: '마케터', en: 'Marketer', ja: 'マーケター', zh: '市场营销' },
+  'role.errand': { ko: '심부름 직원', en: 'Errand assistant', ja: 'お使い担当', zh: '跑腿助理' },
   'role.free': { ko: '자유 직무', en: 'Freeform role', ja: 'フリー職務', zh: '自由职务' },
   'staff.ctx.requestGuide': {
     ko: '업무에는 요청 목록이 있습니다(처음 요청 + 일하는 중 대표가 보낸 추가·수정 요청). 팀원이 대표에게 직접 받은 지시도 당신 업무의 요청 목록에 붙고 알림이 옵니다. 그 말은 이미 팀원에게 전해졌으니 대화방에서 대신 답하거나 delegate로 다시 전하지 말고 classify_request로 가르기만 하세요. change(범위가 바뀌는 수정)·new(새 일)면 계획만 고쳐(새 일이면 새로) 올리세요. mcp__office__classify_request로 추가/수정을 가르고(따로 할 일이면 new), 완료 보고 전에 mcp__office__check_request로 요청마다 반영 여부를 체크하세요.',

@@ -1,6 +1,6 @@
-// 2.0 3단계 화면 문구 (v3knowhow) — 매뉴얼실·지식 창고·매뉴얼/지식/연결 서비스 창
+// 2.0 3단계 화면 문구 (v3knowhow) — 매뉴얼·지식·매뉴얼/지식/연결 서비스 창
 export default {
-  "v3know.tabs": { ko: "매뉴얼·지식", en: "Manuals & knowledge", ja: "マニュアル・ナレッジ", zh: "手册与知识" },
+  "v3know.tabs": { ko: "매뉴얼·지식", en: "Manuals & Knowledge", ja: "マニュアル・ナレッジ", zh: "手册与知识" },
   "v3know.tab.manuals": { ko: "매뉴얼", en: "Manuals", ja: "マニュアル", zh: "手册" },
   "v3know.tab.knowledge": { ko: "지식", en: "Knowledge", ja: "ナレッジ", zh: "知识" },
   "v3know.more": { ko: "자세히", en: "Details", ja: "詳しく", zh: "详细" },
@@ -159,7 +159,7 @@ export default {
   "v3know.editor.closeKeep": { ko: "계속 고치기", en: "Keep editing", ja: "直し続ける", zh: "继续修改" },
   "v3know.knowledge.title": { ko: "지식 창고", en: "Knowledge base", ja: "ナレッジ庫", zh: "知识库" },
   "v3know.knowledge.desc": { ko: "매뉴얼·지식 › 지식 · 배운 점·피드백·결정을 모아 두는 곳", en: "Manuals & knowledge › Knowledge · Where lessons, feedback and decisions are kept", ja: "マニュアル・ナレッジ › ナレッジ · 学び・フィードバック・決定を集めておく場所", zh: "手册与知识 › 知识 · 汇集经验、反馈与决定的地方" },
-  "v3know.knowledge.add": { ko: "새 지식", en: "New knowledge", ja: "新しいナレッジ", zh: "新知识" },
+  "v3know.knowledge.add": { ko: "지식 남기기", en: "Add knowledge", ja: "ナレッジを残す", zh: "添加知识" },
   "v3know.knowledge.newTitle": { ko: "새 지식 남기기", en: "Add knowledge", ja: "新しいナレッジを残す", zh: "添加新知识" },
   "v3know.knowledge.editorDesc": { ko: "직원이 일할 때 참고해요. 배운 점·피드백·결정을 짧게 적어 주세요.", en: "Staff refer to this while working. Keep lessons, feedback and decisions short.", ja: "スタッフが仕事のときに参考にします。学び・フィードバック・決定を短く書いてください。", zh: "员工工作时会参考。请简短写下经验、反馈或决定。" },
   "v3know.knowledge.titlePh": { ko: "예: 환불 문구는 법무 확인 뒤에 쓴다", en: "e.g. Refund wording goes out only after legal review", ja: "例：返金の文面は法務確認のあとに書く", zh: "例如：退款文案需法务确认后再写" },

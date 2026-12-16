@@ -17,7 +17,7 @@ import { t, tx } from '@shared/i18n'
 import { ipcErrorText } from '@shared/ipcError'
 import { FriendlyError } from '../ErrorDetail'
 import { askConfirm } from '../settingsKit'
-import { openCapability } from './capabilityStore'
+import { openServices } from '../knowhow/knowhowStore'
 import { settleSkillLists, skillListStatus, type SkillListStatus } from './skillListState'
 
 type Source = Parameters<typeof window.office.skillPrepare>[0]
@@ -208,7 +208,7 @@ function FetchStep({ imported, builtins, isLoading, isFailed, onRetry, onPrepare
         ) : listStatus === 'empty' ? (
           <div className="flex flex-col items-start gap-3 rounded-(--r-in) bg-(--fill) p-4">
             <p className="text-muted-foreground m-0 text-sm phone:text-base">{t('capa.sk.empty')}</p>
-            <Button variant="secondary" className="text-primary" onClick={() => openCapability('service')}>
+            <Button variant="secondary" className="text-primary" onClick={() => openServices()}>
               {t('capa.tab.service')}
             </Button>
           </div>

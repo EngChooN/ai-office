@@ -17,22 +17,22 @@ Please update the PC and phone apps together. A new phone must be approved on th
 
 ### At a glance
 - **New** Home is now "Today's tasks"
-- **New** "Office alerts" appear at the top
-- **New** Staff report at every step
-- **Better** 5 menu items; the rest are in "More"
-- **Better** New design, with Light and Dark only
+- **New** Office alerts and step-by-step reports
+- **New** Errand examples and an Errand staff role
+- **New** "Watch a page" scheduled task
+- **Better** New design; full text in approvals
 
 ### New features
 - Home is now "Today's tasks". See what you need to do, what the AI is doing, and what's finished at a glance.
-- "Office alerts" appear at the top of the screen, showing who is working and approvals, questions and finished tasks in one line.
-- When you assign work, you get reports at the start, at each step, and at the end.
+- "Office alerts" appear at the top, showing who is working and approvals, questions and finished tasks in one line. When you assign work, you get reports at the start, at each step, and at the end.
 - The "This room's tasks" panel next to a chat gathers that room's work, and lets you resume or redo stalled tasks.
-- Pick a "Try asking for this" example and just fill in the blanks to start, and add new skills to your staff.
+- "Try asking for this" now has errand examples (flight comparison, lowest price, notice summary, account-closing guide, subscription cleanup, review draft), and the Hire screen has an "Errand staff" role. They never place orders, pay or confirm bookings themselves.
+- Scheduled tasks now include "Watch a page". On weekdays at 9:00 it opens the page and reports only what changed since last time, in 3 lines.
 
 ### Improvements
-- The menu is down to 5 items and the rest are in "More". The office map is under "More › Office".
+- The menu is down to 5 items and the rest are in "More". The office map is under "More › Office". Files a staff member changed now have their own Changes tab next to Chat.
 - A new see-through design. Color themes are gone, and it's simply Light or Dark. Pop-up windows now share one look, and ask before closing if you've started typing.
-- The desktop secretary is redone with Ask, Assign and Approve tabs, and the office and staff art is redrawn.
+- The desktop secretary is redone with Ask, Assign and Approve tabs, and the office and staff art is redrawn. Before staff post a comment, message or form on the web, the approval card shows the full text to be sent.
 - A new phone must be approved on the PC before it connects. You can connect up to 8 phones.
 - Plain-language reports are even plainer. Staff use everyday words instead of developer terms, and when you need to choose, they say what each option leads to and which one they recommend.
 

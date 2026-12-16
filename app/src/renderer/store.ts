@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import { AUTO_APPROVE_OFF, companyFromXp, DEFAULT_SETTINGS, SECRETARY_FOCUS, SECRETARY_PAGE_FOCUS, viewFromFocus, withSettingsDefaults, type ChatMessage, type LogEntry, type Manual, type OfficeSnapshot, type StaffDraft } from '@shared/types'
+import { approvalsFromFocus, AUTO_APPROVE_OFF, companyFromXp, DEFAULT_SETTINGS, SECRETARY_FOCUS, SECRETARY_PAGE_FOCUS, viewFromFocus, withSettingsDefaults, type ChatMessage, type LogEntry, type Manual, type OfficeSnapshot, type StaffDraft } from '@shared/types'
 import { EMPTY_SHOP } from '@shared/economy'
 import { clampViewFloor, roofFloorOf } from '@shared/officeLevel'
 import { applyLanguage } from '@/lib/i18n'
@@ -12,7 +12,7 @@ import { IS_REMOTE_SCREEN } from '@/shell'
 import { shareUnchanged } from '@/lib/shareUnchanged'
 import type { StaffInfoSection } from '@/features/navGroups'
 
-export type View = 'today' | 'secretary' | 'map' | 'dashboard' | 'org' | 'board' | 'inbox' | 'chat' | 'meeting' | 'manuals' | 'knowledge' | 'gallery' | 'schedule' | 'report' | 'payroll' | 'settings' | 'updates' | 'shop'
+export type View = 'today' | 'secretary' | 'map' | 'dashboard' | 'org' | 'board' | 'inbox' | 'chat' | 'meeting' | 'manuals' | 'knowledge' | 'services' | 'gallery' | 'schedule' | 'report' | 'payroll' | 'settings' | 'updates' | 'shop'
 
 /** 새 업무 창을 열 때 미리 채울 값 */
 export interface NewTaskPreset {
@@ -338,6 +338,7 @@ export function connectOffice() {
     if (id === SECRETARY_FOCUS) useOffice.setState({ isQuickSecretaryOpen: true })
     else if (id === SECRETARY_PAGE_FOCUS) useOffice.getState().setView('secretary')
     else if (viewFromFocus(id)) useOffice.getState().setView(viewFromFocus(id) as View)
+    else if (approvalsFromFocus(id)) useOffice.getState().openStaffApprovals(approvalsFromFocus(id)!)
     else select(id)
   }
   const offs = [window.office.onSnapshot(setSnapshot), window.office.onLog(pushLog), window.office.onDraft(setDraft), window.office.onChat(pushChat), window.office.onFocus(focus)]

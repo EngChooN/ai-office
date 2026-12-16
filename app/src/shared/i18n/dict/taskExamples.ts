@@ -2,6 +2,21 @@ import type { Entry } from './index.ts'
 
 // 업무 예시 모음 '이런 일 시켜 보세요' (구조는 renderer/features/examples/taskExamples.ts). 문구 원본: docs/design-refresh/v2-features/spec.md §1
 // 칸 이름(f.*)은 지시문 줄 머리에도 쓰이므로 짧은 명사로, 예시(ph)는 '예:'로 시작한다
+
+/** 생활 심부름 카드(21~26) 지시문 끝에 붙는 공통 안전 문구 */
+const ERRAND_SAFETY: Entry = {
+  ko: '주문·결제·예약 확정은 하지 말고, 로그인이 필요하면 대표에게 알려 줘. 결과는 표나 번호 목록으로.',
+  en: 'Do not place orders, make payments or confirm bookings, and tell me if a login is needed. Give the result as a table or numbered list.',
+  ja: '注文・支払い・予約の確定はせず、ログインが必要なら代表に知らせて。結果は表か番号つきリストで。',
+  zh: '不要下单、付款或确认预订,需要登录时请告诉老板。结果用表格或编号列表给出。',
+}
+const withSafety = (e: Entry): Entry => ({
+  ko: `${e.ko} ${ERRAND_SAFETY.ko}`,
+  en: `${e.en} ${ERRAND_SAFETY.en}`,
+  ja: `${e.ja}${ERRAND_SAFETY.ja}`,
+  zh: `${e.zh}${ERRAND_SAFETY.zh}`,
+})
+
 export default {
   // ── 공통 화면 글자
   'taskEx.title': { ko: '이런 일 시켜 보세요', en: 'Try asking for this', ja: 'こんな仕事を頼んでみましょう', zh: '试试让员工做这些' },
@@ -436,4 +451,118 @@ export default {
   'taskEx.releaseCheck.f.folder.ph': { ko: '폴더 고르기를 눌러 주세요', en: 'Choose a folder', ja: 'フォルダーを選んでください', zh: '请点选择文件夹' },
   'taskEx.releaseCheck.f.changes': { ko: '바뀐 내용 설명', en: 'What changed', ja: '変更内容の説明', zh: '改动说明' },
   'taskEx.releaseCheck.f.changes.ph': { ko: '예: 결제 화면을 새로 만들었어요', en: 'e.g. Rebuilt the checkout screen', ja: '例: 決済画面を作り直しました', zh: '例: 重做了付款页面' },
+
+  // ── 21 항공권 3곳 비교표
+  'taskEx.flightCompare.title': { ko: '항공권 3곳 비교표', en: 'Compare flights on 3 sites', ja: '航空券を3サイトで比較', zh: '3家机票比价表' },
+  'taskEx.flightCompare.desc': {
+    ko: '출발·도착·날짜를 주면 항공사·예약 사이트 3곳 가격과 조건을 표로 정리해요',
+    en: 'Give a route and date to get prices and terms from 3 airlines or booking sites in a table',
+    ja: '出発地・到着地・日付から、航空会社や予約サイト3つの料金と条件を表にまとめます',
+    zh: '给出出发地、目的地和日期,把3家航空公司或订票网站的价格和条件整理成表格',
+  },
+  'taskEx.flightCompare.intro': withSafety({
+    ko: '아래 일정의 항공권을 항공사·예약 사이트 3곳에서 찾아 가격·수하물·환불 조건을 표로 비교해 줘. 확인한 시각과 링크를 함께 적고, 확인 못 한 가격은 추측하지 말고 "확인 못 함"으로 표시해 줘.',
+    en: 'Look up flights for the trip below on 3 airline or booking sites and compare price, baggage and refund terms in a table. Include the time you checked and the links. Never guess a price you could not confirm; mark it "not confirmed".',
+    ja: '下の日程の航空券を航空会社や予約サイト3つで探し、料金・手荷物・払い戻し条件を表で比較して。確認した時刻とリンクも書き、確認できなかった料金は推測せず「確認できず」と書いて。',
+    zh: '按下面的行程在3家航空公司或订票网站查机票,用表格对比价格、行李和退票条件。写上查询时间和链接,没能确认的价格不要猜,标注"未确认"。',
+  }),
+  'taskEx.flightCompare.f.from': { ko: '출발지', en: 'From', ja: '出発地', zh: '出发地' },
+  'taskEx.flightCompare.f.from.ph': { ko: '예: 서울(인천)', en: 'e.g. Seoul (ICN)', ja: '例: 東京(羽田)', zh: '例: 上海(浦东)' },
+  'taskEx.flightCompare.f.to': { ko: '도착지', en: 'To', ja: '到着地', zh: '目的地' },
+  'taskEx.flightCompare.f.to.ph': { ko: '예: 오사카', en: 'e.g. Osaka', ja: '例: ソウル', zh: '例: 大阪' },
+  'taskEx.flightCompare.f.date': { ko: '날짜', en: 'Dates', ja: '日付', zh: '日期' },
+  'taskEx.flightCompare.f.date.ph': { ko: '예: 1월 10일 출발, 1월 13일 돌아옴', en: 'e.g. Leave Jan 10, return Jan 13', ja: '例: 1月10日出発、1月13日帰り', zh: '例: 1月10日出发,1月13日返回' },
+  'taskEx.flightCompare.f.people': { ko: '인원', en: 'Travelers', ja: '人数', zh: '人数' },
+  'taskEx.flightCompare.f.people.ph': { ko: '예: 어른 2명, 아이 1명', en: 'e.g. 2 adults, 1 child', ja: '例: 大人2人、子ども1人', zh: '例: 2位成人,1位儿童' },
+
+  // ── 22 상품 최저가 비교
+  'taskEx.priceCompare.title': { ko: '상품 최저가 비교', en: 'Find the lowest price', ja: '商品の最安値を比較', zh: '商品最低价对比' },
+  'taskEx.priceCompare.desc': {
+    ko: '상품 이름을 주면 쇼핑몰 3~5곳 가격·배송비·도착일을 표로 비교해요',
+    en: 'Give a product name to compare price, shipping and delivery date at 3 to 5 stores',
+    ja: '商品名から、ショップ3〜5店の価格・送料・到着日を表で比較します',
+    zh: '给出商品名,用表格对比3~5家商城的价格、运费和送达日期',
+  },
+  'taskEx.priceCompare.intro': withSafety({
+    ko: '아래 상품을 쇼핑몰 3~5곳에서 찾아 가격·배송비·도착일을 표로 비교하고, 배송비까지 더해 가장 싼 곳을 알려 줘. 확인한 시각과 링크를 함께 적고, 확인 못 한 가격은 추측하지 말고 "확인 못 함"으로 표시해 줘.',
+    en: 'Find the product below at 3 to 5 online stores, compare price, shipping and delivery date in a table, and tell me the cheapest including shipping. Include the time you checked and the links. Never guess a price you could not confirm; mark it "not confirmed".',
+    ja: '下の商品をネットショップ3〜5店で探し、価格・送料・到着日を表で比較して、送料込みで一番安い店を教えて。確認した時刻とリンクも書き、確認できなかった価格は推測せず「確認できず」と書いて。',
+    zh: '在3~5家网上商城查找下面的商品,用表格对比价格、运费和送达日期,并告诉我含运费最便宜的是哪家。写上查询时间和链接,没能确认的价格不要猜,标注"未确认"。',
+  }),
+  'taskEx.priceCompare.f.product': { ko: '상품 이름', en: 'Product name', ja: '商品名', zh: '商品名称' },
+  'taskEx.priceCompare.f.product.ph': { ko: '예: 로지텍 MX Master 3S 마우스', en: 'e.g. Logitech MX Master 3S mouse', ja: '例: ロジクール MX Master 3S マウス', zh: '例: 罗技 MX Master 3S 鼠标' },
+  'taskEx.priceCompare.f.link': { ko: '참고 링크', en: 'Reference link', ja: '参考リンク', zh: '参考链接' },
+  'taskEx.priceCompare.f.link.ph': { ko: '예: https://… (보고 있던 상품 주소)', en: 'e.g. https://… (the product page you saw)', ja: '例: https://… (見ていた商品のURL)', zh: '例: https://…(看过的商品链接)' },
+
+  // ── 23 지원사업 공고 정리
+  'taskEx.grantPdf.title': { ko: '지원사업 공고 정리', en: 'Sum up a grant notice', ja: '助成金の公募要領を整理', zh: '整理扶持项目公告' },
+  'taskEx.grantPdf.desc': {
+    ko: '공고 PDF를 주면 자격·금액·마감·제출 서류를 한 장 표로 정리해요',
+    en: 'Give a grant notice PDF to get eligibility, amount, deadline and documents in a one-page table',
+    ja: '公募要領のPDFから、応募資格・金額・締め切り・提出書類を1枚の表にまとめます',
+    zh: '给出公告PDF,把申请资格、金额、截止日期和提交材料整理成一页表格',
+  },
+  'taskEx.grantPdf.intro': withSafety({
+    ko: '아래 지원사업 공고를 읽고 자격·금액·마감·제출 서류를 한 장 표로 정리해 줘. 우리 회사 상황을 적었으면 자격에 맞는지도 알려 주고, 공고에 없는 내용은 추측하지 말고 "확인 필요"로 표시해 줘.',
+    en: 'Read the grant notice below and organize eligibility, amount, deadline and required documents in a one-page table. If I described our company, tell me whether we qualify. Do not guess anything the notice does not say; mark it "needs checking".',
+    ja: '下の公募要領を読んで、応募資格・金額・締め切り・提出書類を1枚の表にまとめて。会社の状況が書いてあれば資格に合うかも教えて。要領にない内容は推測せず「要確認」と書いて。',
+    zh: '阅读下面的扶持项目公告,把申请资格、金额、截止日期和提交材料整理成一页表格。如果写了我们公司的情况,也告诉我是否符合资格。公告里没有的内容不要猜,标注"待确认"。',
+  }),
+  'taskEx.grantPdf.f.file': { ko: '공고 파일', en: 'Notice file', ja: '公募要領ファイル', zh: '公告文件' },
+  'taskEx.grantPdf.f.file.ph': { ko: '예: 공고 PDF 고르기 또는 공고 주소', en: 'e.g. Choose the notice PDF or paste its link', ja: '例: 公募要領のPDFを選ぶ、またはURL', zh: '例: 选择公告PDF或粘贴链接' },
+  'taskEx.grantPdf.f.company': { ko: '우리 회사 상황', en: 'About our company', ja: '会社の状況', zh: '我们公司的情况' },
+  'taskEx.grantPdf.f.company.ph': { ko: '예: 창업 2년 차, 직원 5명, 서울', en: 'e.g. 2 years old, 5 employees, Seoul', ja: '例: 創業2年目、社員5人、東京', zh: '例: 创业第2年,5名员工,上海' },
+
+  // ── 24 안 쓰는 사이트 탈퇴 안내
+  'taskEx.unsubscribe.title': { ko: '안 쓰는 사이트 탈퇴 안내', en: 'How to close unused accounts', ja: '使わないサイトの退会案内', zh: '闲置网站注销指南' },
+  'taskEx.unsubscribe.desc': {
+    ko: '사이트 이름을 주면 탈퇴 경로와 주의점(남은 포인트·구독 해지 순서)을 단계별로 안내해요',
+    en: 'Give a site name to get step-by-step closing instructions and cautions (leftover points, what to cancel first)',
+    ja: 'サイト名から、退会の手順と注意点(残りのポイント・定期購入の解約順)を順番に案内します',
+    zh: '给出网站名称,分步说明注销路径和注意事项(剩余积分、先取消订阅等)',
+  },
+  'taskEx.unsubscribe.intro': withSafety({
+    ko: '아래 사이트의 탈퇴 경로를 찾아 어디를 누르면 되는지 단계별로 안내해 줘. 남은 포인트와 구독을 먼저 해지해야 하는지 같은 주의점도 알려 줘. 탈퇴나 해지 버튼은 직접 누르지 말고 방법만 안내해 줘.',
+    en: 'Find how to close an account on the site below and walk me through where to click, step by step. Include cautions such as leftover points and whether to cancel subscriptions first. Do not press any close-account or cancel button yourself; only explain how.',
+    ja: '下のサイトの退会方法を調べて、どこを押せばよいか順番に案内して。残りのポイントや、先に定期購入の解約が必要かなどの注意点も教えて。退会や解約のボタンは自分で押さず、方法の案内だけにして。',
+    zh: '查找下面网站的注销路径,分步告诉我该点哪里。也说明剩余积分、是否要先取消订阅等注意事项。不要自己点注销或取消订阅按钮,只说明方法。',
+  }),
+  'taskEx.unsubscribe.f.site': { ko: '사이트 이름', en: 'Site name', ja: 'サイト名', zh: '网站名称' },
+  'taskEx.unsubscribe.f.site.ph': { ko: '예: 예전에 쓰던 쇼핑몰 이름이나 주소', en: 'e.g. Name or link of a store you no longer use', ja: '例: 以前使っていたショップの名前やURL', zh: '例: 以前用过的商城名称或网址' },
+
+  // ── 25 구독 서비스 정리
+  'taskEx.subscriptionAudit.title': { ko: '구독 서비스 정리', en: 'Review my subscriptions', ja: 'サブスクを整理', zh: '整理订阅服务' },
+  'taskEx.subscriptionAudit.desc': {
+    ko: '쓰고 있는 구독 목록을 주면 월 비용 합계와 겹치는 서비스·해지 추천을 표로 정리해요',
+    en: 'List your subscriptions to get the monthly total, overlaps and what to cancel in a table',
+    ja: '利用中のサブスク一覧から、月額の合計・重複・解約のおすすめを表にまとめます',
+    zh: '给出正在用的订阅清单,把每月总费用、重复的服务和取消建议整理成表格',
+  },
+  'taskEx.subscriptionAudit.intro': withSafety({
+    ko: '아래 구독 목록으로 월 비용 합계를 내고, 겹치는 서비스와 해지하면 좋을 것을 이유와 함께 표로 정리해 줘. 1년 요금은 월 요금으로 바꿔 계산하고, 금액을 모르는 것은 추측하지 말고 따로 표시해 줘. 해지는 직접 하지 마.',
+    en: 'Add up the monthly cost of the subscriptions below, and list overlaps and what to cancel, with reasons, in a table. Convert yearly fees to monthly, and flag unknown amounts instead of guessing. Do not cancel anything yourself.',
+    ja: '下のサブスク一覧から月額の合計を出し、重複しているサービスと解約したほうがよいものを理由つきで表にまとめて。年額は月額に直して計算し、金額がわからないものは推測せず別に印をつけて。解約は自分でしないで。',
+    zh: '根据下面的订阅清单算出每月总费用,把重复的服务和建议取消的项目连同理由整理成表格。年费换算成月费,不清楚的金额不要猜,单独标出。不要自己取消订阅。',
+  }),
+  'taskEx.subscriptionAudit.f.list': { ko: '구독 목록', en: 'Subscriptions', ja: 'サブスク一覧', zh: '订阅清单' },
+  'taskEx.subscriptionAudit.f.list.ph': { ko: '예: 넷플릭스 월 17,000원, 유튜브 프리미엄 월 14,900원', en: 'e.g. Netflix $15/month, YouTube Premium $14/month', ja: '例: Netflix 月1,590円、YouTube Premium 月1,280円', zh: '例: 爱奇艺每月25元,腾讯视频每月25元' },
+
+  // ── 26 리뷰·문의 글 초안
+  'taskEx.reviewDraft.title': { ko: '리뷰·문의 글 초안', en: 'Draft a review or inquiry', ja: 'レビュー・問い合わせ文の下書き', zh: '评价·咨询文字初稿' },
+  'taskEx.reviewDraft.desc': {
+    ko: '상황을 적어 주면 상품 리뷰나 고객센터 문의 글 초안을 2가지 말투로 써요',
+    en: 'Describe the situation to get a product review or support message drafted in 2 tones',
+    ja: '状況を書くと、商品レビューやサポートへの問い合わせ文の下書きを2つの口調で書きます',
+    zh: '写下情况,用2种语气起草商品评价或客服咨询',
+  },
+  'taskEx.reviewDraft.intro': withSafety({
+    ko: '아래 상황에 맞는 상품 리뷰나 고객센터 문의 글 초안을 2가지 말투로 써 줘. 적어 준 사실만 쓰고 없는 내용은 지어내지 마. 사이트에 직접 올리거나 보내지 말고 초안만 보여 줘.',
+    en: 'Draft a product review or support message for the situation below in 2 different tones. Use only the facts I gave and do not make anything up. Do not post or send it yourself; just show me the drafts.',
+    ja: '下の状況に合う商品レビューまたはサポートへの問い合わせ文の下書きを、2つの口調で書いて。書いてある事実だけを使い、ない内容は作らないで。サイトに投稿したり送ったりせず、下書きだけ見せて。',
+    zh: '根据下面的情况,用2种语气起草商品评价或客服咨询。只写我提供的事实,不要编造。不要自己发布或发送,只给我看初稿。',
+  }),
+  'taskEx.reviewDraft.f.situation': { ko: '상황', en: 'Situation', ja: '状況', zh: '情况' },
+  'taskEx.reviewDraft.f.situation.ph': { ko: '예: 주문한 컵이 깨져서 왔어요. 교환하고 싶어요', en: 'e.g. The cup I ordered arrived broken. I want an exchange', ja: '例: 注文したカップが割れて届いた。交換してほしい', zh: '例: 订的杯子到货时碎了,想换货' },
+  'taskEx.reviewDraft.f.tone': { ko: '말투', en: 'Tone', ja: '口調', zh: '语气' },
+  'taskEx.reviewDraft.f.tone.ph': { ko: '예: 정중하게, 단호하게', en: 'e.g. Polite, firm', ja: '例: 丁寧に、きっぱりと', zh: '例: 礼貌、坚定' },
 } satisfies Record<string, Entry>

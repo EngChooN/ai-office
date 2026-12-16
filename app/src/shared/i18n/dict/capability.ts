@@ -2,9 +2,6 @@ import type { Entry } from './index.ts'
 
 // 직원 능력 추가 창 화면 글자 (서비스 이름·설명·권한은 service.* — 백엔드, 가져오기 오류·위험 문구는 skillImport.* — 백엔드)
 export default {
-  'capa.title': { ko: '직원 능력 추가', en: 'Add skills for staff', ja: '社員のスキルを追加', zh: '为员工添加能力' },
-  'capa.open': { ko: '능력 추가', en: 'Add skills', ja: 'スキル追加', zh: '添加能力' },
-  'capa.tab.skill': { ko: '업무 방법 가져오기', en: 'Import a work method', ja: '仕事の手順を取り込む', zh: '导入工作方法' },
   'capa.tab.service': { ko: '서비스 연결', en: 'Connect services', ja: 'サービス連携', zh: '连接服务' },
   'capa.pcOnly': { ko: '이 기능은 PC에서 써 주세요', en: 'Please use this on your PC', ja: 'この機能はPCでお使いください', zh: '请在电脑上使用此功能' },
   'capa.retry': { ko: '다시 시도', en: 'Try again', ja: 'もう一度', zh: '重试' },

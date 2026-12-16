@@ -18,7 +18,6 @@ import { countsAsStaff } from '@shared/quickChat'
 import { ErrorDetail } from '../ErrorDetail'
 import { askConfirm } from '../settingsKit'
 import { clockLabel } from '../work/parts'
-import { closeCapability } from './capabilityStore'
 
 export type ServiceView = Awaited<ReturnType<typeof window.office.serviceList>>[number]
 type Fault = NonNullable<ServiceView['lastFault']>
@@ -57,7 +56,8 @@ const nameOf = (v: ServiceView) => tx(v.def.nameKey, v.def.id)
 const faultText = (v: ServiceView, f: Fault) => tx(FAULT_KEY[f], f, { service: nameOf(v) })
 const isBroken = (v: ServiceView) => v.state === 'needs-login' || v.state === 'error'
 
-export function ServiceTab({ focusId }: { focusId?: string }) {
+/** 서비스 카드 목록 (매뉴얼·지식 › 서비스 탭). onAdvanced = '목록에 없는 서비스 직접 연결(고급)' — 서비스 탭이 연결 관리 창을 연다 */
+export function ServiceTab({ focusId, onAdvanced }: { focusId?: string; onAdvanced?: () => void }) {
   const [list, setList] = useState<ServiceView[] | null>(null)
   const [isLoadFailed, setIsLoadFailed] = useState(false)
   const [openId, setOpenId] = useState<string | null>(focusId ?? null)
@@ -96,13 +96,10 @@ export function ServiceTab({ focusId }: { focusId?: string }) {
         ))}
       </div>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 pt-1">
-        {!IS_REMOTE_SCREEN && (
+        {!IS_REMOTE_SCREEN && onAdvanced && (
           <button
             type="button"
-            onClick={() => {
-              closeCapability()
-              useOffice.getState().setView('settings')
-            }}
+            onClick={onAdvanced}
             className="focus-ring hit-44 relative inline-flex items-center gap-0.5 rounded-full text-sm font-semibold text-primary phone:text-base"
           >
             {t('capa.svc.advanced')}

@@ -1,6 +1,6 @@
 import type { Entry } from './index.ts'
 
-/** 기능 화면 A묶음 (업무 보드·단체방·대시보드·회의실·매뉴얼실·온보딩 등) */
+/** 기능 화면 A묶음 (업무 보드·단체방·대시보드·회의실·매뉴얼·지식·온보딩 등) */
 export default {
   'board.title': { ko: '업무 보드', en: 'Task board', ja: 'タスクボード', zh: '任务看板' },
   'board.description': {
@@ -266,7 +266,7 @@ export default {
     ja: '「{name}」マニュアルを削除しますか?ファイル({path})も削除されます。',
     zh: '要删除"{name}"手册吗?文件({path})也会被删除。',
   },
-  'manuals.title': { ko: '매뉴얼실', en: 'Manuals', ja: 'マニュアル室', zh: '手册室' },
+  'manuals.title': { ko: '매뉴얼·지식', en: 'Manuals & Knowledge', ja: 'マニュアル・ナレッジ', zh: '手册与知识' },
   'manuals.description': {
     ko: '매뉴얼은 직원이 일하는 순서를 적어 둔 문서예요. 한 명이 하는 업무는 한 사람이 따르는 순서, 여러 명이 이어서 하는 업무는 단계마다 다른 사람에게 넘기는 흐름이에요. 직원은 쓸 수 있게 한 매뉴얼만 써요.',
     en: "A manual is a document that lays out the steps staff follow. A one-person task is the order one person follows; a hand-off task passes each step to a different person. Staff only use manuals you've made available to them.",
@@ -743,7 +743,6 @@ export default {
       ja: '1つの接続ツールに数十個のツールが入っていることもあります。多くオンにすると、スタッフが作業のたびに読む量が増え、返答が遅くなり使用量も早く埋まります。',
       zh: '一个连接工具可能包含几十个工具。开得越多，员工每次工作要读的内容就越多，回复会变慢，用量也会更快用完。',
     },
-    'equipment.mcp.costMoreLabel': { ko: '자세히', en: 'More', ja: '詳しく', zh: '详细' },
     'equipment.mcp.count': { ko: '{n}개 쓰는 중', en: '{n} in use', ja: '{n} 個使用中', zh: '正在使用 {n} 个' },
     'equipment.mcp.group.builtin': { ko: '이 앱 기본', en: 'Built into this app', ja: 'このアプリ標準', zh: '本应用内置' },
     'equipment.mcp.group.plugin': { ko: '추가 기능 묶음', en: 'Add-on packs', ja: '追加機能パック', zh: '附加功能包' },
@@ -829,9 +828,9 @@ export default {
     'policy.shell.desc': { ko: '설치·변환·시험부터 파일 지우기·올리기까지 명령을 실행해요', en: 'Runs commands — from installing, converting and testing to deleting and uploading files', ja: 'インストール・変換・テストからファイルの削除・アップロードまでコマンドを実行します', zh: '运行命令——从安装、转换、测试到删除、上传文件' },
     'policy.shell.autoHint': { ko: '파일 지우기·저장소에 올리기 같은 명령도 묻지 않고 실행해요. Claude 설정에서 막아 둔 것과 아래 "위험한 것은 항상 막기"는 그대로 막혀요.', en: 'Runs commands such as deleting files and uploading to the repository without asking. Anything blocked in Claude settings and "Always block risky things" below stay blocked.', ja: 'ファイルの削除やリポジトリへのアップロードのようなコマンドも聞かずに実行します。Claude の設定で止めているものと下の「危険なものは常に止める」はそのまま止まります。', zh: '删除文件、上传到仓库等命令也会直接执行，不再询问。在 Claude 设置中禁止的内容和下方的"始终禁止危险操作"仍会被禁止。' },
     'policy.readOnly.title': { ko: '보기만 하는 실행은 결재 없이', en: 'No approval for look-only commands', ja: '見るだけの実行は承認なし', zh: '只查看的命令无需审批' },
-    'policy.readOnly.desc': { ko: '(파일 목록·내용 보기)', en: '(listing and viewing files)', ja: '（ファイル一覧・内容を見る）', zh: '（查看文件列表和内容）' },
+    'policy.readOnly.desc': { ko: '파일 목록·내용 보기', en: 'Listing and viewing files', ja: 'ファイル一覧・内容を見る', zh: '查看文件列表和内容' },
     'policy.risky.title': { ko: '위험한 것은 항상 막기', en: 'Always block risky things', ja: '危険なものは常に止める', zh: '始终禁止危险操作' },
-    'policy.risky.desc': { ko: '(한꺼번에 지우기·관리자 권한)', en: '(bulk deletes, administrator rights)', ja: '（一括削除・管理者権限）', zh: '（批量删除、管理员权限）' },
+    'policy.risky.desc': { ko: '한꺼번에 지우기·관리자 권한', en: 'Bulk deletes, administrator rights', ja: '一括削除・管理者権限', zh: '批量删除、管理员权限' },
     'policy.shell.blockedNote': { ko: '프로그램 실행을 막아 두어 이 칸은 쓰지 않아요.', en: 'Running programs is blocked, so this option is not used.', ja: 'プログラムの実行を止めているため、この項目は使いません。', zh: '已禁止运行程序，因此不使用此项。' },
     'policy.capture.title': { ko: '화면 찍기', en: 'Screen capture', ja: '画面の撮影', zh: '截屏' },
     'policy.capture.desc': { ko: '부탁하면 내 화면을 찍어 보고에 붙여요', en: 'Captures my screen for reports when asked', ja: '頼まれると画面を撮って報告に付けます', zh: '需要时截取我的屏幕附在报告里' },

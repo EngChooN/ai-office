@@ -26,7 +26,7 @@ import { roleLabel } from '@shared/roleLabel'
 import { IS_REMOTE_SCREEN } from '@/shell'
 import { PcOnlyState } from '@/components/pc-only-state'
 import { ApprovalStatusChips } from '../AutoApprove'
-import { MoreDetails, PANE } from './parts'
+import { MoreDetails, PANE, SETTING_DESC, SettingRow } from './parts'
 import { LookDialog } from './PanelMenu'
 import { Dialog } from '@/components/ui/dialog'
 import { ConfirmActions, ConfirmDesc, ConfirmDialogContent, ConfirmPoints, ConfirmTitle } from '@/components/ui/confirm-dialog'
@@ -105,8 +105,8 @@ function EngineSelect({ staff }: { staff: Staff }) {
           </option>
         ))}
       </NativeSelect>
-      {isBusy && <span className="text-muted-foreground text-xs phone:text-base">{t('staffPanel.engine.busyHint')}</span>}
-      {note && <span className="text-muted-foreground text-xs phone:text-base">{note}</span>}
+      {isBusy && <span className={SETTING_DESC}>{t('staffPanel.engine.busyHint')}</span>}
+      {note && <span className={SETTING_DESC}>{note}</span>}
       <Dialog open={isPendingOpen} onOpenChange={(v) => !v && setPending(null)}>
         <ConfirmDialogContent>
           <ConfirmTitle>{t('v3tools.engine.title')}</ConfirmTitle>
@@ -187,13 +187,23 @@ const PaneTitle = ({ children }: { children: string }) => <b className="text-[15
 /** 승인 방식 한 줄 요약 — 고용 때 정한 방식과 회사 전체 자동결재 상태를 늘 보이게 (여기서 바꾸는 칸은 아님) */
 export function ApprovalSummaryCard({ staff }: { staff: Staff }) {
   return (
-    <section className={cn(PANE, 'gap-1')}>
-      <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5 text-sm phone:text-base">
-        <b>{t('hire.approval')}</b>
-        <span className="font-medium">{t(staff.approvalMode === 'acceptEdits' ? 'hire.approval.acceptEdits' : 'hire.approval.ask')}</span>
-        <ApprovalStatusChips />
-      </div>
-      <span className="text-muted-foreground text-xs phone:text-base">{t('staffPanel.profile.approvalNote')}</span>
+    <section className={PANE}>
+      {/* 이름 아래 작은 글씨: 고른 방식이 뜻하는 것 + 어디서 바꾸는지. 오른쪽: 고른 방식·자동결재 상태 */}
+      <SettingRow
+        className="min-h-0 border-t-0 py-0"
+        label={t('hire.approval')}
+        desc={
+          <>
+            {t(staff.approvalMode === 'acceptEdits' ? 'hire.approval.acceptEdits.hint' : 'hire.approval.ask.hint')}
+            <span className="block">{t('staffPanel.profile.approvalNote')}</span>
+          </>
+        }
+      >
+        <div className="flex min-w-0 flex-[1_1_180px] flex-col items-start gap-1.5">
+          <span className="text-sm leading-5 font-medium phone:text-base phone:leading-6">{t(staff.approvalMode === 'acceptEdits' ? 'hire.approval.acceptEdits' : 'hire.approval.ask')}</span>
+          <ApprovalStatusChips />
+        </div>
+      </SettingRow>
     </section>
   )
 }
@@ -253,19 +263,25 @@ export function PlaceCard({ staff }: { staff: Staff }) {
   const team = teams.find((tm) => tm.id === staff.teamId)
   return (
     <EquipCard icon={<FolderIcon />} title={t('v3tools.intro.place')}>
-      <label className="flex flex-col gap-1 text-xs phone:text-base">
-        <span className="text-muted-foreground">
-          {t('staffPanel.profile.team')} {team?.leadId === staff.id && (isWorkMode ? t('staffPanel.profile.lead') : t('staffPanel.profile.leader'))}
-        </span>
-        <NativeSelect value={staff.teamId ?? ''} onChange={(e) => void window.office.updateStaff(staff.id, { teamId: e.target.value || null })}>
-          <option value="">{t('staffPanel.noTeam')}</option>
-          {teams.map((tm) => (
-            <option key={tm.id} value={tm.id}>
-              {tm.name}
-            </option>
-          ))}
-        </NativeSelect>
-      </label>
+      <SettingRow
+        label={
+          <>
+            {t('staffPanel.profile.team')}
+            {team?.leadId === staff.id && <span className="text-muted-foreground font-normal"> {isWorkMode ? t('staffPanel.profile.lead') : t('staffPanel.profile.leader')}</span>}
+          </>
+        }
+      >
+        <div className="flex min-w-0 flex-[1_1_180px] flex-col">
+          <NativeSelect value={staff.teamId ?? ''} onChange={(e) => void window.office.updateStaff(staff.id, { teamId: e.target.value || null })} aria-label={t('staffPanel.profile.team')}>
+            <option value="">{t('staffPanel.noTeam')}</option>
+            {teams.map((tm) => (
+              <option key={tm.id} value={tm.id}>
+                {tm.name}
+              </option>
+            ))}
+          </NativeSelect>
+        </div>
+      </SettingRow>
       <WorkDir staff={staff} />
     </EquipCard>
   )
@@ -308,19 +324,18 @@ export function SchedulesCard({ staff }: { staff: Staff }) {
 export function EngineModelCard({ staff }: { staff: Staff }) {
   return (
     <EquipCard icon={<SparklesIcon />} title={t('staffPanel.engineModel.title')} desc={t('staffPanel.engineModel.desc')}>
-      <label className="flex flex-col gap-1 text-xs phone:text-base">
-        <span className="text-muted-foreground">{t('staffPanel.profile.engine')}</span>
-        <EngineSelect staff={staff} />
-      </label>
-      <label className="flex flex-col gap-1 text-xs phone:text-base">
-        <span className="text-muted-foreground">{t('staffPanel.engineModel.model')}</span>
-        <ModelSelect key={staff.provider} staff={staff} />
-      </label>
-      {staff.provider !== 'codex' && (
-        <MoreDetails className="font-normal">
-          <p className="text-muted-foreground m-0 text-xs leading-[18px] phone:text-base phone:leading-6">{t('staffPanel.profile.dots')}</p>
-        </MoreDetails>
-      )}
+      <SettingRow label={t('staffPanel.profile.engine')}>
+        <div className="flex min-w-0 flex-[1_1_180px] flex-col gap-1">
+          <EngineSelect staff={staff} />
+        </div>
+      </SettingRow>
+      {/* 사용량 점(●) 설명은 '자세히'로 접지 않고 모델 이름 아래 작은 글씨로 (Claude만 점이 있다) */}
+      <SettingRow label={t('staffPanel.engineModel.model')} desc={staff.provider !== 'codex' ? t('staffPanel.profile.dots') : undefined}>
+        <label className="flex min-w-0 flex-[1_1_180px] flex-col">
+          <span className="sr-only">{t('staffPanel.engineModel.model')}</span>
+          <ModelSelect key={staff.provider} staff={staff} />
+        </label>
+      </SettingRow>
     </EquipCard>
   )
 }
@@ -412,7 +427,7 @@ function StaffRefDocs({ staff }: { staff: Staff }) {
     <div className="flex flex-col gap-1">
       <RefDocsEditor target={{ kind: 'staff', id: staff.id }} docs={docs} audience={t('staffPanel.refDocs.audience')} />
       {omitted > 0 && (
-        <span className="text-status-waiting text-[11px]">
+        <span className="text-status-waiting text-xs leading-[18px] phone:text-base phone:leading-6">
           {t('staffPanel.refDocs.omitted', { total: REF_DOCS_TOTAL, n: omitted })}
         </span>
       )}
@@ -425,33 +440,39 @@ function WorkDir({ staff }: { staff: Staff }) {
     const dir = await window.office.pickFolder()
     if (dir) void window.office.updateStaff(staff.id, { cwd: dir })
   }
+  // 이름 아래 작은 글씨: 지금 폴더(또는 지정 없음) + 바꾸면 생기는 일. 오른쪽: 지정·바꾸기 버튼
   return (
-    <div className="flex flex-col gap-1 text-xs">
-      <span className="text-muted-foreground">{t('staffPanel.workDir.title')}</span>
-      {staff.ownCwd ? (
-        <span className="flex min-w-0 flex-col" title={staff.ownCwd}>
-          <span className="truncate text-sm font-medium">{folderName(staff.ownCwd)}</span>
-          <span className="selectable text-muted-foreground truncate font-mono text-[11px]">{shortPath(staff.ownCwd)}</span>
-        </span>
-      ) : (
-        <span>{t('staffPanel.workDir.none')}</span>
-      )}
+    <SettingRow
+      label={t('staffPanel.workDir.title')}
+      desc={
+        <>
+          {staff.ownCwd ? (
+            <span className="block min-w-0" title={staff.ownCwd}>
+              <span className="text-foreground block truncate font-medium">{folderName(staff.ownCwd)}</span>
+              <span className="selectable block truncate font-mono">{shortPath(staff.ownCwd)}</span>
+            </span>
+          ) : (
+            <span className="block">{t('staffPanel.workDir.none')}</span>
+          )}
+          <span className="block">{t('staffPanel.workDir.hint')}</span>
+        </>
+      }
+    >
       {/* 작업 폴더는 직원이 읽고 쓰는 범위라 PC에서만 바꾼다 (PC가 휴대폰에서 온 값을 버린다) */}
       {IS_REMOTE_SCREEN ? (
         <PcOnlyState />
       ) : (
-        <div className="flex gap-1.5">
-          <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => void handlePick()}>
+        <div className="flex flex-wrap gap-1.5">
+          <Button size="sm" variant="outline" onClick={() => void handlePick()}>
             {staff.ownCwd ? t('staffPanel.workDir.change') : t('staffPanel.workDir.pick')}
           </Button>
           {staff.ownCwd && (
-            <Button size="sm" variant="ghost" className="h-7 text-xs" onClick={() => void window.office.updateStaff(staff.id, { cwd: '' })}>
+            <Button size="sm" variant="ghost" onClick={() => void window.office.updateStaff(staff.id, { cwd: '' })}>
               {t('staffPanel.workDir.clear')}
             </Button>
           )}
         </div>
       )}
-      <span className="text-muted-foreground text-[11px]">{t('staffPanel.workDir.hint')}</span>
-    </div>
+    </SettingRow>
   )
 }
