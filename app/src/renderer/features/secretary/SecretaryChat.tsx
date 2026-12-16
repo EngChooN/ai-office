@@ -1,6 +1,6 @@
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { ChevronDownIcon, PlusIcon, RotateCwIcon, SendIcon } from 'lucide-react'
-import { Button } from '@/components/ui/button'
+import { Button, PhoneHit } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
 import { AttachButton, AttachmentView, DraftAttachments, pasteCodeBlock, useDraftAttachments } from '@/components/attachments'
 import { Markdown } from '@/components/markdown'
@@ -471,9 +471,10 @@ export function SecretaryComposer({
           보내기는 폰 Button 최소 48px을 푼다(phone:min-*-0) — 안 풀면 ＋보다 커지고 칸이 높아져 안내 글이 아래로 처졌다(12-16) */}
       <div className={cn('glass-field lgx-field flex min-w-0 items-end gap-2.5 rounded-[25px] p-1.5 phone:rounded-[27px] phone:p-[7px]', !canAttach && 'pl-4 phone:pl-4')}>
         {canAttach && (
-          <AttachButton onPick={files.add} className="lgs lg-on text-primary inline-flex size-[38px] shrink-0 items-center justify-center rounded-full disabled:opacity-50 phone:size-10">
+          <AttachButton onPick={files.add} className="lgs lg-on text-primary relative inline-flex size-[38px] shrink-0 items-center justify-center rounded-full disabled:opacity-50 phone:size-10">
             <span className="sr-only">{t('talk.plus.attach')}</span>
             <PlusIcon aria-hidden className="size-5" />
+            <PhoneHit />
           </AttachButton>
         )}
         <Textarea
@@ -492,8 +493,9 @@ export function SecretaryComposer({
           placeholder={disabled ? t('v2sec.loadingPh') : (placeholder ?? (IS_TOUCH ? t('v2sec.placeholder') : t('secretary.placeholder', { hint: String(NEWLINE_HINT) })))}
           className="field-sizing-content placeholder:truncate placeholder-shown:field-sizing-fixed placeholder-shown:h-[38px] placeholder-shown:overflow-hidden placeholder-shown:whitespace-nowrap max-h-32 min-h-[38px] min-w-0 flex-1 resize-none rounded-none border-0 bg-transparent px-0 disabled:bg-transparent py-[9px] leading-5 shadow-none focus-visible:ring-0 phone:min-h-10 phone:placeholder-shown:h-10 phone:py-2 phone:leading-6"
         />
-        <Button size="icon" className="glass-send lgs-in size-[38px] shrink-0 rounded-full phone:size-10 phone:min-h-0 phone:min-w-0" onClick={send} disabled={(!draft.trim() && !hasFiles) || disabled} aria-label={t('secretary.send')}>
+        <Button size="icon" className="glass-send lgs-in relative size-[38px] shrink-0 rounded-full phone:size-10 phone:min-h-0 phone:min-w-0" onClick={send} disabled={(!draft.trim() && !hasFiles) || disabled} aria-label={t('secretary.send')}>
           <SendIcon className="size-[18px] phone:size-5" />
+          <PhoneHit />
         </Button>
       </div>
     </div>

@@ -2,7 +2,7 @@ import { Fragment, useCallback, useEffect, useId, useLayoutEffect, useMemo, useR
 import { BookOpenIcon, BotIcon, ChevronLeftIcon, HourglassIcon, PaperclipIcon, PlusIcon, SendIcon, SlidersHorizontalIcon, XIcon } from 'lucide-react'
 import { AttachButton, DraftAttachments, useDraftAttachments } from '@/components/attachments'
 import { flashAttachment, ViewerListContext, type ViewerList } from '@/components/image-viewer'
-import { Button } from '@/components/ui/button'
+import { Button, PhoneHit } from '@/components/ui/button'
 import { Chip } from '@/components/ui/chip'
 import { LayerProvider } from '@/components/ui/layer'
 import { Segmented } from '@/components/ui/segmented'
@@ -489,7 +489,8 @@ function PanelBody({ staff, width, onResize }: { staff: Staff; width: number; on
       isConversationOnly={isConversationOnly}
       onConversationOnly={handleConversationOnly}
       onManual={isHired ? () => openSlash('manual') : null}
-      buttonClassName="size-[38px] rounded-full phone:size-10 phone:min-h-0 phone:min-w-0"
+      buttonClassName="relative size-[38px] rounded-full phone:size-10 phone:min-h-0 phone:min-w-0"
+      hit={<PhoneHit className="-right-[5px] -left-[3px]" />}
     />
   )
   return (
@@ -532,13 +533,15 @@ function PanelBody({ staff, width, onResize }: { staff: Staff; width: number; on
                   <Button
                     variant="ghost"
                     size="icon"
-                    className="size-[38px] rounded-full phone:size-10 phone:min-h-0 phone:min-w-0"
+                    className="relative size-[38px] rounded-full phone:size-10 phone:min-h-0 phone:min-w-0"
                     disabled={Boolean(assignBlocked)}
                     onClick={() => openNewTask({ assigneeId: staff.id })}
                     aria-label={t('v2staff.assign')}
                     title={assignBlocked ? `${t('v2staff.assign')} — ${t(assignBlocked)}` : t('v2staff.assign')}
                   >
                     <PlusIcon />
+                    {/* 옆 ⋯와 6px — 맞붙는 쪽은 3px, 바깥쪽은 5px 넓혀 48 */}
+                    <PhoneHit className="-right-[3px] -left-[5px]" />
                   </Button>
                   {menu}
                   <Button variant="ghost" size="icon" className="size-[38px] rounded-full phone:hidden" onClick={handleClose} aria-label={t('common.close')}>
@@ -727,7 +730,7 @@ function PanelBody({ staff, width, onResize }: { staff: Staff; width: number; on
                     {/* 입력 알약 (90절 2안, ChatPage와 같은 크기 PC 50·폰 54): ＋(칸 안 왼쪽) · 글 · [보내는 방식 ▾] · 보내기(칸 안 오른쪽, 늘 같은 자리). 여러 줄이면 알약이 자라고 버튼은 아래에 붙는다 */}
                     <div data-tour="staff-composer" className="glass-field lgx-field flex min-w-0 items-end gap-2.5 rounded-[25px] p-1.5 phone:rounded-[27px] phone:p-[7px]">
                       {/* ＋: 파일 붙이기 · 매뉴얼대로 시키기 · 고급(명령어 목록 · 일하는 방식 → 정보 탭 도구). 자율 진행이 켜져 있으면 점 */}
-                      <PopMenu icon={<PlusIcon />} label={t('v2staff.plus')} hasDot={isAutonomous} className="shrink-0" buttonClassName="lgs lg-on text-primary size-[38px] rounded-full phone:size-10 phone:min-h-0 phone:min-w-0">
+                      <PopMenu icon={<><PlusIcon /><PhoneHit /></>} label={t('v2staff.plus')} hasDot={isAutonomous} className="shrink-0" buttonClassName="lgs lg-on text-primary size-[38px] rounded-full phone:size-10 phone:min-h-0 phone:min-w-0">
                         {(close) => (
                           <>
                             <AttachButton onPick={(files) => (draftFiles.add(files), close())} className="hover:bg-accent flex min-h-9 items-center gap-2 rounded-(--r-menu-item) px-2.5 text-left text-sm">
@@ -775,13 +778,14 @@ function PanelBody({ staff, width, onResize }: { staff: Staff; width: number; on
                       <Button
                         type="button"
                         size="icon"
-                        className="glass-send lgs-in size-[38px] shrink-0 rounded-full phone:size-10 phone:min-h-0 phone:min-w-0"
+                        className="glass-send lgs-in relative size-[38px] shrink-0 rounded-full phone:size-10 phone:min-h-0 phone:min-w-0"
                         onClick={sendNow}
                         disabled={!hasDraft || isFirstLoading}
                         aria-label={isBusy && sendMode === 'now' ? t('v2staff.composer.now') : t('v2staff.composer.send')}
                         title={isBusy ? t(sendMode === 'now' ? 'staffPanel.composer.interruptTitle' : 'staffPanel.composer.queueTitle') : t('staffPanel.composer.sendTitle')}
                       >
                         <SendIcon className="size-[18px] phone:size-5" />
+                        <PhoneHit />
                       </Button>
                     </div>
                     <ComposerHintLine isFiles isSlash />

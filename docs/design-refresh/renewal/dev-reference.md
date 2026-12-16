@@ -1872,3 +1872,9 @@ nearestRecordDay(dateMs: number, direction?: 'before' | 'after'): Promise<number
 - PC(1024·1400)와 단체방 입력칸은 전후 픽셀 동일.
 - 글꼴 차이: 웹 Noto Sans KR을 넣어 재면 모든 입력칸에서 글이 약 1px 아래(위 20.5 / 아래 18.5), 대표 사진(삼성 글꼴)은 반대로 약 0.7px 위(예상 19.6 / 21.0). 방향이 갈려 `android:` 1px 보정은 넣지 않음.
 - 사진·측정: `docs/design-refresh/feedback-1216/secretary-input/compare-412.png`
+
+## 2026-12-16 폰 입력칸 ＋·보내기 누르는 넓이 48 (업무 보드 '입력칸 버튼 누르는 넓이 48로 넓히기 (보이는 원 40 유지)', 이디자 지적)
+- 대상: 비서(`SecretaryComposer`, 펫 창도 같이 씀)·빠른 대화·단체방 `Composer`·직원 패널 입력칸의 ＋·보내기, 직원 패널 머리의 '일 시키기'·'더 할 일'(⋯). 보이는 원 40·칸 54·PC 38 그대로.
+- 방법: `components/ui/button.tsx`에 `PhoneHit`(투명 `span`, `absolute -inset-1 hidden phone:block`)을 두고 버튼 안에 넣음 + 버튼에 `relative`. `hit-44` 같은 `::after`를 안 쓴 까닭: 굴절 유리(`lgs`·`glass-send`)가 `::before`(바탕)·`::after`(가장자리 빛)를 이미 쓴다. `PanelMenu`는 `hit` prop으로 받는다.
+- 직원 패널 머리 두 버튼은 사이가 6px라 맞붙는 쪽 3px·바깥쪽 5px로 넓혀 48 — 두 영역은 맞닿기만 하고 겹치지 않는다. 입력칸 버튼은 글칸과 10px 떨어져 있어 4px씩 넓혀도 글칸까지 6px 남는다.
+- 확인(390·412, elementFromPoint 0.25px 격자): 여덟 버튼 모두 누르는 넓이 48×48, 겹침 없음, 글칸 안 점은 전부 글칸으로 감(단체방·빠른 대화 글칸 가장자리 273점이 감싼 `div`로 가는 건 전과 같음). 전후 사진 48쌍(390·412 밝음·어둠, 1024·1400) 픽셀 동일.

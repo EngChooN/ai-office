@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { CheckIcon, ChevronLeftIcon, ClipboardPlusIcon, FilterIcon, PlayIcon, PlusIcon, RotateCcwIcon, SearchIcon, SendIcon, SparklesIcon, Trash2Icon, XIcon } from 'lucide-react'
-import { Button } from '@/components/ui/button'
+import { Button, PhoneHit } from '@/components/ui/button'
 import { FloatLayer } from '@/components/ui/layer'
 import { useFloatingFoot } from '@/components/floating-foot'
 import { Badge } from '@/components/ui/badge'
@@ -638,9 +638,10 @@ function QuickComposer({ staff: s, onSend, hasActBar }: { staff: Staff; onSend: 
       )}
       {/* 입력칸 2안(90절): ＋ · 글 · 보내기가 한 알약 — ChatPage와 같은 크기. 빠른 대화의 ＋는 파일 붙이기 하나라 메뉴 없이 바로 고르기 */}
       <div className="glass-field lgx-field flex min-w-0 items-end gap-2.5 rounded-[25px] p-1.5 max-md:rounded-[27px] max-md:p-[7px]">
-        <AttachButton onPick={files.add} className="lgs lg-on text-primary inline-flex size-[38px] shrink-0 items-center justify-center rounded-full max-md:size-10">
+        <AttachButton onPick={files.add} className="lgs lg-on text-primary relative inline-flex size-[38px] shrink-0 items-center justify-center rounded-full max-md:size-10">
           <span className="sr-only">{t('talk.plus.attach')}</span>
           <PlusIcon aria-hidden className="size-5" />
+          <PhoneHit />
         </AttachButton>
         <div className="flex min-w-0 flex-1 items-end">
           <MentionTextarea
@@ -655,8 +656,9 @@ function QuickComposer({ staff: s, onSend, hasActBar }: { staff: Staff; onSend: 
             className="field-sizing-content placeholder-shown:field-sizing-fixed placeholder-shown:overflow-hidden placeholder-shown:whitespace-nowrap placeholder:truncate placeholder:text-muted-foreground max-h-32 min-h-[38px] flex-1 resize-none border-0 bg-transparent px-0 py-[9px] text-sm leading-5 shadow-none placeholder-shown:h-[38px] focus-visible:ring-0 max-md:min-h-10 max-md:py-2 max-md:text-base max-md:leading-6 max-md:placeholder-shown:h-10"
           />
         </div>
-        <Button onClick={() => void send()} disabled={!draft.trim() && files.files.length === 0} size="icon" className="glass-send lgs-in size-[38px] shrink-0 rounded-full max-md:size-10 phone:min-h-0 phone:min-w-0" aria-label={t('quick.send')} title={t('quick.send')}>
+        <Button onClick={() => void send()} disabled={!draft.trim() && files.files.length === 0} size="icon" className="glass-send lgs-in relative size-[38px] shrink-0 rounded-full max-md:size-10 phone:min-h-0 phone:min-w-0" aria-label={t('quick.send')} title={t('quick.send')}>
           <SendIcon className="size-[18px] max-md:size-5" />
+          <PhoneHit />
         </Button>
       </div>
     </div>

@@ -1,7 +1,7 @@
 import { memo, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { BookOpenIcon, CalendarClockIcon, ChevronDownIcon, ChevronLeftIcon, FlaskConicalIcon, HourglassIcon, ImagesIcon, MegaphoneIcon, MessageCircleQuestionIcon, PaperclipIcon, PlusIcon, RotateCcwIcon, SearchIcon, SendIcon, ShieldCheckIcon, UsersIcon, XIcon } from 'lucide-react'
 import { useShallow } from 'zustand/react/shallow'
-import { Button } from '@/components/ui/button'
+import { Button, PhoneHit } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { AttachButton, AttachmentView, DraftAttachments, useDraftAttachments } from '@/components/attachments'
 import { cn } from '@/lib/utils'
@@ -1268,9 +1268,10 @@ function Composer({ room, onSend, isDisabled = false, footRef }: { room: RoomInf
           aria-label={t('talk.plus.label')}
           aria-haspopup="menu"
           aria-expanded={menu === 'plus'}
-          className="lgs lg-on text-primary size-[38px] shrink-0 rounded-full max-md:size-10 phone:min-h-0 phone:min-w-0"
+          className="lgs lg-on text-primary relative size-[38px] shrink-0 rounded-full max-md:size-10 phone:min-h-0 phone:min-w-0"
         >
           <PlusIcon className="size-5" />
+          <PhoneHit />
         </Button>
         <div className={cn('flex min-w-0 flex-1 items-end gap-1.5', menu === 'plus' && 'pointer-events-none')} inert={menu === 'plus' || undefined}>
           <MentionTextarea
@@ -1305,8 +1306,9 @@ function Composer({ room, onSend, isDisabled = false, footRef }: { room: RoomInf
             />
           )}
         </div>
-        <Button onClick={() => void handleSend()} disabled={!hasDraft || isDisabled} size="icon" className="glass-send lgs-in size-[38px] shrink-0 rounded-full max-md:size-10 phone:min-h-0 phone:min-w-0" title={t('secretary.send')} aria-label={t('secretary.send')} data-tour="tut-send">
+        <Button onClick={() => void handleSend()} disabled={!hasDraft || isDisabled} size="icon" className="glass-send lgs-in relative size-[38px] shrink-0 rounded-full max-md:size-10 phone:min-h-0 phone:min-w-0" title={t('secretary.send')} aria-label={t('secretary.send')} data-tour="tut-send">
           <SendIcon className="size-[18px] max-md:size-5" />
+          <PhoneHit />
         </Button>
       </div>
       {reserveNote && <p className="lg-plate text-wait m-0 self-start rounded-full px-3 py-1 text-xs max-md:text-sm">{reserveNote}</p>}

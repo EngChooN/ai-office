@@ -24,6 +24,7 @@ export function PanelMenu({
   onConversationOnly,
   onManual,
   buttonClassName,
+  hit,
 }: {
   staff: Staff
   isConversationOnly: boolean
@@ -31,6 +32,8 @@ export function PanelMenu({
   onManual: (() => void) | null
   /** 머리 막대에서는 유리(.glass-field), 폰 직원 카드 안에서는 그대로 */
   buttonClassName?: string
+  /** 버튼 안에 넣을 누르는 영역(PhoneHit) — 옆 버튼과의 간격은 쓰는 쪽이 안다 */
+  hit?: ReactNode
 }) {
   const isWorkMode = useWorkMode()
   const [isOpen, setIsOpen] = useState(false)
@@ -121,6 +124,7 @@ export function PanelMenu({
         onClick={() => setIsOpen((v) => !v)}
       >
         <EllipsisIcon />
+        {hit}
       </Button>
       {isOpen && (
         <>

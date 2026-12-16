@@ -55,4 +55,11 @@ function Button({
   return <Comp data-slot="button" data-variant={variant ?? 'default'} data-layer={layerAttr(useLayer(layer))} className={cn(buttonVariants({ variant, size, className }))} {...props} />
 }
 
-export { Button, buttonVariants }
+/** 폰 40 둥근 버튼(입력칸 ＋·보내기 등)의 누르는 영역만 48로 넓힌다 — 겉모양은 그대로, PC에선 없다.
+ *  유리 부품(lgs·glass-send)이 ::before·::after를 이미 써서 hit-44 같은 가상 요소 대신 자식으로 둔다.
+ *  버튼에 relative 필수 — 없으면 위 조상 전체를 덮는다(12-09 hit-44 사고). 옆 버튼과 6px뿐이면 className으로 좌우를 나눠 겹치지 않게 */
+function PhoneHit({ className }: { className?: string }) {
+  return <span aria-hidden className={cn('absolute -inset-1 hidden phone:block', className)} />
+}
+
+export { Button, buttonVariants, PhoneHit }
