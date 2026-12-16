@@ -123,6 +123,13 @@ export function slashAction(text: string, raw: RawCommand[] = [], provider: 'cla
 
 /** /model 뒤 글 → 직원 모델. 앱이 아는 별칭(default·fable·opus·sonnet·haiku, 대소문자 무관)만 받고 나머지는 null */
 export const CLAUDE_MODEL_CHOICES = ['default', 'fable', 'opus', 'sonnet', 'haiku'] as const
+/** GPT 직원의 /model 값: 대소문자 무관, 앞의 'gpt-'는 빼도 된다 ('6.3-astra'). 'default'나 부품이 준 모델 id만 받는다 */
+export function parseCodexModelArg(args: string, models: readonly string[]): string | null {
+  const v = args.trim().toLowerCase()
+  if (!v) return null
+  if (v === 'default') return 'default'
+  return models.find((m) => m.toLowerCase() === v || m.toLowerCase() === `gpt-${v}`) ?? null
+}
 export function parseModelArg(args: string): (typeof CLAUDE_MODEL_CHOICES)[number] | null {
   const v = args.trim().toLowerCase()
   return CLAUDE_MODEL_CHOICES.find((m) => m === v) ?? null
