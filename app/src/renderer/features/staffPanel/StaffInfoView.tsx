@@ -185,10 +185,11 @@ function SettingsBody({ staff, initial, onAsked }: { staff: Staff; initial: Staf
             {staff.name} · {roleLabel(staff.role)}
           </span>
         </div>
-        {/* 칸 고르기 · ✕ 한 묶음 (12-16 3차): 같은 높이(PC 36·폰 40)로 머리 줄 가운데에, 오른쪽 여백은 판 안쪽 여백(--dlg-px) */}
+        {/* 칸 고르기 · ✕ 한 묶음 (12-16 3차): 같은 높이(PC 36·폰 40)로 머리 줄 가운데에, 오른쪽 여백은 판 안쪽 여백(--dlg-px).
+            ✕는 relative 필수 — hit-44의 누르는 범위(::after absolute)가 판 전체를 덮어 창 안 어디를 눌러도 닫히던 결함(12-16) */}
         <div className="flex shrink-0 items-center gap-1.5">
           <StaffInfoPicker staff={staff} section={section} onSection={setSection} />
-          <DialogClose className="mat-plate hit-44 text-primary flex size-9 items-center justify-center rounded-full bg-transparent hover:bg-(--fill) focus-visible:outline-3 focus-visible:outline-solid focus-visible:outline-(--focus) focus-visible:outline-offset-2 phone:size-10">
+          <DialogClose className="mat-plate hit-44 text-primary relative flex size-9 items-center justify-center rounded-full bg-transparent hover:bg-(--fill) focus-visible:outline-3 focus-visible:outline-solid focus-visible:outline-(--focus) focus-visible:outline-offset-2 phone:size-10">
             <XIcon className="size-5" />
             <span className="sr-only">{t('common.close')}</span>
           </DialogClose>

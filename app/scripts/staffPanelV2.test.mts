@@ -181,4 +181,6 @@ test('직원 설정 창 머리(12-16 3차): ✕는 판 구석 대신 머리 줄 
   assert.match(view, /<StaffInfoPicker staff=\{staff\} section=\{section\} onSection=\{setSection\} \/>\n\s*<DialogClose className="[^"]*size-9[^"]*phone:size-10">/)
   assert.match(view, /<DialogHeader className="flex-row items-center gap-3 px-\(--dlg-px\)">/)
   assert.match(view, /t\('common\.close'\)/)
+  // hit-44 누르는 범위(::after absolute)가 판 전체를 덮지 않게 ✕ 자신이 기준(relative) — 빠지면 창 안 어디를 눌러도 닫힌다(12-16)
+  assert.match(view, /<DialogClose className="[^"]*\bhit-44\b[^"]*\brelative\b[^"]*">/)
 })
