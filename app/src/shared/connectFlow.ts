@@ -1,0 +1,79 @@
+// 연결 안내 창의 순서·입구 상태 판단 — 순수 함수만 (화면 없이 scripts/connectFlow.test.mts로 시험)
+import { resumableDraft, type ConnectDirection, type ConnectDraft, type ConnectGuide, type ConnectTarget } from './connectGuide.ts'
+import { seenAgo, type ConnectDevice } from './connectModel.ts'
+import type { RemoteMode, TsDevice, TsState } from './types'
+
+export type GuidePage = 'pick' | 'phoneStart' | 'pcStart' | 'tsInstall' | 'tsLogin' | 'otherInstall' | 'otherLogin' | 'appGet' | 'appAllow' | 'link' | 'done'
+
+/** 저장·막대에 쓰는 단계 번호 (시작 0 · 완료 6). 같은 와이파이 길도 저장은 같은 번호(4·5)로 하고 보일 때만 1·2로 줄인다 */
+const STEP: Record<GuidePage, number> = { pick: 0, phoneStart: 0, pcStart: 0, tsInstall: 1, tsLogin: 2, otherInstall: 3, otherLogin: 3, appGet: 4, appAllow: 4, link: 5, done: 6 }
+export const stepOfPage = (page: GuidePage) => STEP[page]
+
+const WIFI_SKIPPED = 3
+const isWifi = (method: RemoteMode) => method === 'lan'
+export const totalSteps = (method: RemoteMode) => (isWifi(method) ? 2 : 5)
+/** 화면에 보일 단계 번호 — 같은 와이파이 길은 4·5단계가 1·2 */
+export const shownStep = (step: number, method: RemoteMode) => Math.max(0, isWifi(method) ? step - WIFI_SKIPPED : step)
+/** 이 화면에 왔다면 끝낸 단계 (0 = 아직 없음 → 저장할 것이 없어 [닫기]) */
+export const doneBefore = (page: GuidePage, method: RemoteMode) => {
+  const done = Math.min(5, Math.max(0, STEP[page] - 1))
+  return isWifi(method) && done <= WIFI_SKIPPED ? 0 : done
+}
+
+/** 지나갈 화면 순서. 이 PC의 Tailscale이 이미 준비됐으면 1·2단계를 뺀다 */
+export function pagesOf({ target, method, isFromPick, tsState }: { target: ConnectTarget; method: RemoteMode; isFromPick: boolean; tsState: TsState }): GuidePage[] {
+  const ts: GuidePage[] = isWifi(method) ? [] : [...(tsState === 'notInstalled' ? (['tsInstall', 'tsLogin'] as const) : tsState === 'running' ? [] : (['tsLogin'] as const)), 'otherInstall', 'otherLogin']
+  return [...(isFromPick ? (['pick'] as const) : []), target === 'phone' ? 'phoneStart' : 'pcStart', ...ts, 'appGet', ...(target === 'phone' ? (['appAllow'] as const) : []), 'link', 'done']
+}
+
+/** 이어서 하기로 열 첫 화면 */
+export function pageOfStep(step: number): GuidePage {
+  if (step <= 1) return 'tsInstall'
+  if (step === 2) return 'tsLogin'
+  if (step === 3) return 'otherInstall'
+  return step === 4 ? 'appGet' : 'link'
+}
+
+/** 같은 계정의 상대 기기: online = 켜진 기기 이름들, isOff = 목록에는 있는데 모두 꺼짐, isUnknown = 읽지 못함(수동 버튼을 바로 켠다) */
+export function otherDevices(devices: TsDevice[] | null | undefined, target: ConnectTarget): { online: string[]; isOff: boolean; isUnknown: boolean } {
+  if (!devices) return { online: [], isOff: false, isUnknown: true }
+  const same = devices.filter((d) => d.kind === target)
+  const online = same.filter((d) => d.isOnline).map((d) => d.name)
+  return { online, isOff: same.length > 0 && online.length === 0, isUnknown: false }
+}
+
+/** 계정 가리기: 앞 몇 글자와 @ 뒤만 남긴다 (두 계정을 눈으로 견줄 만큼만) */
+export function maskAccount(loginName: string): string {
+  const at = loginName.lastIndexOf('@')
+  const id = at > 0 ? loginName.slice(0, at) : loginName
+  return `${id.slice(0, Math.min(5, Math.ceil(id.length / 2)))}●●●${at > 0 ? loginName.slice(at) : ''}`
+}
+
+// ── 입구(메뉴판 줄·기기 고르기) 상태 ─────────────────────
+
+export type DeviceLink = { kind: 'none' } | { kind: 'on' } | { kind: 'away'; seen: ReturnType<typeof seenAgo> | null } | { kind: 'off' }
+export type EntryState = { kind: 'draft'; draft: ConnectDraft } | { kind: 'none' } | { kind: 'on'; who: 'phone' | 'pc' | 'both' } | { kind: 'away'; who: ConnectTarget; seen: ReturnType<typeof seenAgo> | null } | { kind: 'off' }
+
+/** 휴대폰 또는 다른 PC 한 종류의 연결 상태 — 실제 기기 목록으로만 판단한다 (connectGuide.connected는 보지 않는다, plan.md §13-2) */
+export function linkOf(devices: ConnectDevice[], target: ConnectTarget, isEnabled: boolean, now: number): DeviceLink {
+  const mine = devices.filter((d) => (d.kind === 'phone') === (target === 'phone'))
+  if (mine.length === 0) return { kind: 'none' }
+  // 이 PC가 보는 PC('pc')는 이 PC의 연결을 꺼도 이어진다
+  if (mine.some((d) => d.isOnline && (isEnabled || d.kind === 'pc'))) return { kind: 'on' }
+  if (!isEnabled && mine.every((d) => d.kind !== 'pc')) return { kind: 'off' }
+  const last = Math.max(0, ...mine.map((d) => (d.kind === 'pc' ? 0 : (d.seenAt ?? 0))))
+  return { kind: 'away', seen: last > 0 ? seenAgo(last, now) : null }
+}
+
+/** 메뉴판 줄의 보조 글: 하던 안내 → 지금 연결됨 → 꺼짐 → N분 전 → 아직 연결 안 함 */
+export function entryOf(guide: ConnectGuide, phone: DeviceLink, pc: DeviceLink): EntryState {
+  const draft = resumableDraft(guide)
+  if (draft) return { kind: 'draft', draft }
+  if (phone.kind === 'on' || pc.kind === 'on') return { kind: 'on', who: phone.kind === pc.kind ? 'both' : phone.kind === 'on' ? 'phone' : 'pc' }
+  if (phone.kind === 'off' || pc.kind === 'off') return { kind: 'off' }
+  if (phone.kind === 'away') return { kind: 'away', who: 'phone', seen: phone.seen }
+  if (pc.kind === 'away') return { kind: 'away', who: 'pc', seen: pc.seen }
+  return { kind: 'none' }
+}
+
+export type { ConnectDirection }

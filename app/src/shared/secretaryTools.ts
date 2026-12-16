@@ -230,6 +230,8 @@ export const SECRETARY_TOOLS: Record<OfficeMethod, ToolSpec> = {
   peerPairClose: exclude,
   peerSlots: exclude,
   peerRevokeSlot: exclude,
+  peerHoldViewAsk: exclude,
+  peerDecideView: exclude,
   peerPairConnect: exclude,
   peerList: exclude,
   peerUnpair: exclude,

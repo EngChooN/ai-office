@@ -188,7 +188,11 @@ export class RemoteService {
           now: () => this.now(),
           isReady: () => this.isReady,
           currentPort: () => this.config.port,
-          onViewRequest: (slot) => this.deps.peer?.onViewRequest?.(slot),
+          onViewRequest: (slot) => {
+            this.deps.peer?.onViewRequest?.(slot)
+            // 화면이 peerSlots()의 viewPending을 다시 읽게
+            this.deps.changed()
+          },
           lanInfo: () => ({ lo: this.config.lanOnly, lan: this.lanHost(), ...(this.isTailscale ? { ts: true, tsHost: this.ts.address } : {}) }),
           peer: deps.peer
             ? new PeerRoutes({
@@ -307,6 +311,16 @@ export class RemoteService {
     this.save()
     this.hub.closeSlot(slotId, 'permission_changed')
     return true
+  }
+
+  isPeerViewPending(slotId: string) {
+    return this.guard.viewState(slotId) === 'pending'
+  }
+
+  /** 이 PC 화면 안에서 '화면 보기' 요청을 허락(true)·거절(false). 기다리는 요청이 아니면 false (이미 정한 것을 뒤집지 않는다) */
+  decidePeerView(slotId: string, isAllowed: boolean): boolean {
+    if (typeof slotId !== 'string' || typeof isAllowed !== 'boolean') return false
+    return this.isPeerViewPending(slotId) && this.setPeerView(slotId, isAllowed)
   }
 
   /** PC에서 일어난 이벤트를 열린 v2 이벤트 스트림에 보낸다 (원격이 켜져 있을 때만) */
@@ -559,8 +573,8 @@ export class RemoteService {
 
   /** Tailscale 상태를 지금 다시 읽는다. 서버가 켜져 있고 주소가 바뀌었으면 다시 연다. 화면이 3초마다 부른다 */
   async refreshTailscale() {
-    if (!this.isTailscale) return this.status()
-    if (this.config.isEnabled) await this.checkNetwork()
+    // 다른 방식이면 상태만 읽는다 — 연결 안내 창이 방식을 바꾸기 전에(열린 연결을 끊기 전에) 이 PC의 Tailscale을 볼 수 있게. 화면이 물을 때만 온다
+    if (this.isTailscale && this.config.isEnabled) await this.checkNetwork()
     else await this.readTailscale()
     return this.status()
   }

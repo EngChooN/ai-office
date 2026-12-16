@@ -25,6 +25,7 @@ import { IS_WINDOWS } from './platform'
 import { RemoteService } from './remote/service.ts'
 import { loadPairingCode, loadRemoteKeys, savePairingCode, saveRemoteKeys } from './remote/keystore.ts'
 import * as upnp from './remote/upnp.ts'
+import { ViewAsk } from './remote/viewAsk.ts'
 import { PeerManager } from './peer/peerManager'
 import { fileTokenVault } from './peer/peerRegistry'
 import { createOpenStream, createPairTransport, createPeerHttp } from './peer/peerTransport'
@@ -85,7 +86,7 @@ const peerApi = () => {
 function createRemote() {
   return new RemoteService({
     office: office.remotePort(),
-    peer: { ownName: () => os.hostname().replace(/\.local$/, '') || 'Mac', onViewRequest: (slot) => void askViewGrant(slot) },
+    peer: { ownName: () => os.hostname().replace(/\.local$/, '') || 'Mac', onViewRequest: (slot) => viewAsk.request(slot) },
     serverVersion: app.getVersion(),
     // 새 휴대폰은 PC 앞에서 허락해야 처음 연결된다 + QR 5분 만료
     phoneApproval: true,
@@ -111,18 +112,23 @@ function createRemote() {
     },
   })
 }
-/** 짝지은 다른 PC가 이 PC 화면 보기를 요청했다 — 이 PC 앞의 사람에게 묻고 결과를 열쇠에 적는다 (닫으면 거절) */
-async function askViewGrant(slot: { id: string; label: string }) {
-  const name = slot.label || 'PC'
+/** 짝지은 다른 PC가 이 PC 화면 보기를 요청했다 — 이 PC 앞의 사람에게 묻고 결과를 열쇠에 적는다 (닫으면 거절).
+ *  연결 안내 창이 열려 있으면(peerHoldViewAsk) 상자 대신 창 안에서 묻는다 */
+const viewAsk = new ViewAsk({
+  isPending: (slotId) => remote?.isPeerViewPending(slotId) ?? false,
   // 창을 놓쳤을 때를 위한 같은 내용의 알림 (시안 desktop peer-view)
-  new Notification({ title: t('peer.view.askTitle', { name }), body: t('peer.view.notifyBody') }).show()
-  // 맥은 첫 버튼이 오른쪽 — [거절] [허락] 순으로 보이고, 기본(Enter·닫기)은 거절
-  const options = { type: 'question' as const, buttons: [t('peer.view.allow'), t('peer.view.deny')], defaultId: 1, cancelId: 1, message: t('peer.view.askTitle', { name }), detail: t('peer.view.askDetail', { name }) }
-  // 숨기거나 내린 창에 붙이면 허락 창도 함께 안 보인다 — 창이 보일 때만 붙이고, 아니면 단독 창으로 띄운다
-  const parent = win && !win.isDestroyed() && win.isVisible() && !win.isMinimized() ? win : null
-  const r = parent ? await dialog.showMessageBox(parent, options) : await dialog.showMessageBox(options)
-  remote?.setPeerView(slot.id, r.response === 0)
-}
+  notify: (slot) => new Notification({ title: t('peer.view.askTitle', { name: slot.label || 'PC' }), body: t('peer.view.notifyBody') }).show(),
+  ask: async (slot) => {
+    const name = slot.label || 'PC'
+    // 맥은 첫 버튼이 오른쪽 — [거절] [허락] 순으로 보이고, 기본(Enter·닫기)은 거절
+    const options = { type: 'question' as const, buttons: [t('peer.view.allow'), t('peer.view.deny')], defaultId: 1, cancelId: 1, message: t('peer.view.askTitle', { name }), detail: t('peer.view.askDetail', { name }) }
+    // 숨기거나 내린 창에 붙이면 허락 창도 함께 안 보인다 — 창이 보일 때만 붙이고, 아니면 단독 창으로 띄운다
+    const parent = win && !win.isDestroyed() && win.isVisible() && !win.isMinimized() ? win : null
+    const r = parent ? await dialog.showMessageBox(parent, options) : await dialog.showMessageBox(options)
+    return r.response === 0
+  },
+  decide: (slotId, isAllowed) => void remote?.setPeerView(slotId, isAllowed),
+})
 const remoteApi = () => {
   if (!remote) throw new Error('remote not ready')
   return remote
@@ -311,6 +317,16 @@ function createWindow(isHidden = false) {
   else win.loadFile(path.join(__dirname, `../renderer/${MAIN_WINDOW_VITE_NAME}/index.html`))
   // 화면 안 외부 링크(설치 안내·직원 메시지 속 주소 등)는 기본 브라우저로 연다
   openLinksInBrowser(win.webContents)
+  // 화면이 사라지거나 새로 불러와지면 안내 창도 없다 — 화면 보기 요청을 다시 네이티브 상자로 묻는다 (끝내는 중에는 상자를 띄우지 않는다)
+  // did-start-loading은 화면 안 iframe(결과물 미리보기)에도 와서, 이 창 자체를 다시 부를 때만 오는 이동 이벤트로 본다
+  const releaseViewAsk = () => {
+    if (!isQuitting) viewAsk.hold(false)
+  }
+  win.webContents.on('did-start-navigation', (e) => {
+    if (e.isMainFrame && !e.isSameDocument) releaseViewAsk()
+  })
+  win.webContents.on('render-process-gone', releaseViewAsk)
+  win.webContents.on('destroyed', releaseViewAsk)
   win.on('closed', () => {
     win = null
     // 원격 창만 남아 앱이 안 꺼지거나 Dock으로 다시 열 창이 꼬이지 않게 함께 닫는다
@@ -334,7 +350,7 @@ const isLocalSender = (sender: Electron.WebContents) => sender === win?.webConte
 
 /** renderer가 부르는 사무실 API — 채널 이름 = office:<메서드>. 이 PC 창이 보낸 것만 처리한다 */
 function registerIpc() {
-  handlers = createOfficeHandlers(office, remoteApi, () => secretary!, peerApi)
+  handlers = createOfficeHandlers(office, remoteApi, () => secretary!, peerApi, viewAsk)
   for (const [name, fn] of Object.entries(handlers))
     ipcMain.handle(`office:${name}`, (e, ...args) => {
       if (!isLocalSender(e.sender)) throw new Error('not_local_window')

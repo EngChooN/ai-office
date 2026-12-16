@@ -318,6 +318,8 @@ export const METHOD_ACCESS: Record<OfficeMethod, MethodAccess> = {
   peerPairClose: 'write',
   peerSlots: 'read',
   peerRevokeSlot: 'write',
+  peerHoldViewAsk: 'write',
+  peerDecideView: 'write',
   peerPairConnect: 'write',
   peerList: 'read',
   peerUnpair: 'write',

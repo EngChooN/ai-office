@@ -20,6 +20,8 @@ import { moreTourCount, screenHelp } from './CoachTour'
 import { menuTitle } from './nav'
 import { IS_REMOTE_SCREEN } from '@/shell'
 import { useFeedback } from './FeedbackButton'
+import { ConnectHelpRow } from './connect/ConnectEntry'
+import { openConnectGuide } from './connect/guideStore'
 import { openDonate } from './DonateButton'
 import { LayerProvider } from '@/components/ui/layer'
 
@@ -180,6 +182,7 @@ function HelpDrawerBody({ state, onClose, onFeedback }: { state: 'open' | 'close
         )}
         <div className="flex flex-col">
           <div className={label}>{t('helpMenu.more')}</div>
+          {!IS_REMOTE_SCREEN && <ConnectHelpRow row={row} icon={icon} sub={sub} onOpen={run(() => openConnectGuide('pick'))} />}
           <button type="button" className={row} onClick={run(() => useOffice.getState().requestTour())}>
             <span className={icon}><IconText text="🧭" size={16} /></span>
             <span className="min-w-0 flex-1">

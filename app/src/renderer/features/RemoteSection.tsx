@@ -5,23 +5,18 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from '@/components/ui/input'
 import { cn } from '@/lib/utils'
 import { fmtDate, t } from '@shared/i18n'
-import { ipcErrorText } from '@shared/ipcError'
-import { formatPairCode, type PairWindowView } from '@shared/peerProtocol'
 import { clockLeft } from '@shared/connectModel'
 import type { AccessEntry, RemoteQr, RemoteStatus } from '@shared/types'
 import { DuoIcon } from '@/components/duo-icon'
-import { FriendlyError } from './ErrorDetail'
-import { peerErrorTexts } from './workspace/PairParts'
 import { askConfirm } from './settingsKit'
 
-// 설정 › 휴대폰·PC 연결의 조각들: 공유기 직접 설정 안내 창(켜기 → 포트 → 공유기 → 주소 → QR), QR 판(QrPanel), 코드로 연결(PhoneCode), 알림 띠, 최근 접속 기록.
+// 설정 › 휴대폰·PC 연결의 조각들: 공유기 직접 설정 안내 창(켜기 → 포트 → 공유기 → 주소 → QR), QR 판(QrPanel), 알림 띠, 최근 접속 기록.
 // 단계 화면 본체는 connect/ConnectSection.tsx
 // 화면에는 토큰 원문·해시가 오지 않는다. QR 그림만 받아 보여 주고, 휴대폰이 붙으면(또는 QR을 다시 만들면) 거둔다.
-// QR은 5분이 지나면 못 쓴다(남은 시간 표시 → 흐리게 + [QR 새로 만들기]). 직접 입력 코드(PhoneCode)는 시간 제한이 없다
+// QR은 5분이 지나면 못 쓴다(남은 시간 표시 → 흐리게 + [QR 새로 만들기]).
 
 const STEP_KEYS = ['remote.step.on', 'remote.step.port', 'remote.step.router', 'remote.step.address', 'remote.step.qr'] as const
 const RECENT_SHOWN = 5
-const COPIED_MS = 1500
 export const TAILSCALE_DOWNLOAD_URL = 'https://tailscale.com/download'
 export const timeText = (ms: number) => fmtDate(ms, { hour: '2-digit', minute: '2-digit' })
 /** 공유기 자동 설정 결과 한 줄 */
@@ -32,91 +27,7 @@ export function upnpText(s: RemoteStatus) {
   return ''
 }
 
-/** 휴대폰용 연결 코드(12자) — QR을 못 찍는 안드로이드가 주소+코드를 직접 입력할 때.
- *  시간 제한 없이 '코드 끄기'를 누르거나 다른 연결 창을 열어 휴대폰용 코드가 닫힐 때까지 같은 코드가 유지된다 (연결돼도 그대로, 3번 틀리면 새 코드로 바뀐다) */
-export function PhoneCode({ pairOpen, pairRotatedAt }: { pairOpen: RemoteStatus['pairOpen']; pairRotatedAt: RemoteStatus['pairRotatedAt'] }) {
-  const [win, setWin] = useState<PairWindowView | null>(null)
-  const [error, setError] = useState('')
-  const [isCopied, setIsCopied] = useState(false)
-  const [isRotated, setIsRotated] = useState(false)
-  useEffect(() => {
-    if (win && pairOpen !== 'phone') setWin(null)
-  }, [win, pairOpen])
-  // 앱을 다시 켠 뒤에도 코드가 살아 있으면 바로 보여 준다 (같은 종류가 열려 있으면 코드를 바꾸지 않고 그대로 돌려준다)
-  useEffect(() => {
-    if (pairOpen !== 'phone') return
-    let isActive = true
-    void window.office
-      .peerPairStart('phone')
-      .then((v) => {
-        if (!isActive) return
-        setWin((prev) => {
-          if (prev && prev.code !== v.code) setIsRotated(true)
-          return v
-        })
-      })
-      .catch(() => {})
-    return () => {
-      isActive = false
-    }
-  }, [pairOpen, pairRotatedAt])
-  const turnOff = async () => {
-    try {
-      await window.office.peerPairClose()
-      setWin(null)
-      setIsRotated(false)
-    } catch (e) {
-      setError(ipcErrorText(e))
-    }
-  }
-  // 연결 코드만 복사한다 — QR 주소·열쇠는 클립보드에 남기지 않는다
-  const copy = async () => {
-    if (!win) return
-    await navigator.clipboard.writeText(formatPairCode(win.code))
-    setIsCopied(true)
-    setTimeout(() => setIsCopied(false), COPIED_MS)
-  }
-  const show = async () => {
-    setError('')
-    try {
-      setWin(await window.office.peerPairStart('phone'))
-    } catch (e) {
-      setError(ipcErrorText(e))
-    }
-  }
-  return (
-    <div className="flex flex-col gap-1.5 text-xs">
-      <span className="text-muted-foreground">{t('remote.phoneCode')}</span>
-      {win ? (
-        <p>
-          <span className="selectable font-mono text-base font-semibold tracking-wider">{formatPairCode(win.code)}</span>
-          <span className="text-muted-foreground selectable ml-2 font-mono">
-            {win.host}:{win.port}
-          </span>
-          <Button size="sm" variant="outline" className="ml-2 h-6 px-2 text-[11px]" onClick={() => void copy()}>
-            {isCopied ? t('connect.copied') : t('connect.copy')}
-          </Button>
-          <Button size="sm" variant="outline" className="ml-2 h-6 px-2 text-[11px]" onClick={() => void turnOff()}>
-            {t('peer.host.off')}
-          </Button>
-          <span className="text-muted-foreground ml-2">{t('peer.host.untilUsed')}</span>
-          {isRotated && <span className="text-status-working ml-2">{t('peer.host.rotated')}</span>}
-        </p>
-      ) : (
-        <Button size="sm" variant="outline" className="w-fit" onClick={() => void show()}>
-          {t('remote.phoneCode.show')}
-        </Button>
-      )}
-      {error && (
-        <div className="text-status-error">
-          <FriendlyError error={error} known={peerErrorTexts()} />
-        </div>
-      )}
-    </div>
-  )
-}
-
-export function Banner({ tone, children }: { tone: 'warning' | 'error' | 'ok'; children: React.ReactNode }) {
+function Banner({ tone, children }: { tone: 'warning' | 'error' | 'ok'; children: React.ReactNode }) {
   const Icon = tone === 'ok' ? CheckCircle2Icon : AlertTriangleIcon
   return (
     <div
@@ -346,8 +257,8 @@ export function RemoteGuide({
   )
 }
 
-/** QR 판: 휴대폰이 처음 상태 조회에 성공하면 "연결됐어요" — 단계 화면 ③과 공유기 안내 창 마지막 단계가 같이 쓴다 */
-export function QrPanel({ status }: { status: RemoteStatus }) {
+/** QR 판: 휴대폰이 처음 상태 조회에 성공하면 "연결됐어요" — 공유기 안내 창 마지막 단계가 쓴다 */
+function QrPanel({ status }: { status: RemoteStatus }) {
   const [qr, setQr] = useState<RemoteQr | null>(null)
   const [shownAt] = useState(() => Date.now())
   const [isRenewing, setIsRenewing] = useState(false)

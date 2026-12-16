@@ -1,12 +1,11 @@
 import type { Entry } from './index.ts'
 
-// 워크스페이스(내 PC 여러 대 오가며 보기): 상단 PC 전환·원격 창 띠·PC 추가 마법사·연결한 PC 관리
+// 워크스페이스(내 PC 여러 대 오가며 보기): 상단 PC 전환·원격 창 띠·연결한 PC 관리
 export default {
   'workspace.switcher.label': { ko: 'PC 바꾸기', en: 'Switch PC', ja: 'PC を切り替え', zh: '切换电脑' },
   'workspace.self': { ko: '이 PC', en: 'This PC', ja: 'この PC', zh: '这台电脑' },
   'workspace.add': { ko: 'PC 추가', en: 'Add PC', ja: 'PC を追加', zh: '添加电脑' },
   'workspace.manage': { ko: '연결한 PC 관리', en: 'Manage connected PCs', ja: '接続した PC を管理', zh: '管理已连接的电脑' },
-  'workspace.lastUsed': { ko: '마지막으로 연 날 {when}', en: 'Last opened {when}', ja: '最後に開いた日 {when}', zh: '上次打开 {when}' },
   'workspace.remote.pcOnly': {
     ko: '폴더와 파일은 그 PC에서 직접 골라 주세요',
     en: 'Please choose folders and files on that PC itself',
@@ -84,50 +83,9 @@ export default {
   'workspace.island.back': { ko: '이 PC로', en: 'This PC', ja: 'この PC へ', zh: '回到本机' },
   'workspace.island.goHome': { ko: '이 PC로 돌아가기', en: 'Back to this PC', ja: 'この PC に戻る', zh: '回到这台电脑' },
 
-  'workspace.full.title': { ko: '연결한 PC가 {n}대로 꽉 찼어요', en: 'You already have {n} PCs connected', ja: '接続した PC が {n} 台でいっぱいです', zh: '已连接 {n} 台电脑，已满' },
-  'workspace.full.desc': {
-    ko: '하나를 목록에서 빼면 새 PC를 추가할 수 있어요. 뺀 PC의 사무실은 그대로 남아요',
-    en: "Remove one from the list to add a new PC. The removed PC's office stays as it is",
-    ja: '一つをリストから外すと新しい PC を追加できます。外した PC のオフィスはそのまま残ります',
-    zh: '从列表中移除一台即可添加新电脑。被移除电脑的办公室保持不变',
-  },
-  'workspace.full.oldest': { ko: '가장 오래 안 씀', en: 'Least recently used', ja: '最も長く使っていない', zh: '最久未用' },
-  'workspace.full.free': { ko: '목록에서 빼고 계속', en: 'Remove and continue', ja: 'リストから外して続ける', zh: '移除并继续' },
-
   'workspace.error.full': { ko: '연결한 PC가 꽉 찼어요', en: 'Too many PCs connected', ja: '接続した PC がいっぱいです', zh: '已连接的电脑已满' },
   'workspace.error.duplicate': { ko: '이미 목록에 있는 PC예요', en: 'That PC is already in the list', ja: 'すでにリストにある PC です', zh: '这台电脑已在列表中' },
   'workspace.error.unknown_peer': { ko: '그 PC와 연결된 기록을 찾지 못했어요. 다시 연결해 주세요', en: "Couldn't find that PC's connection. Please connect again", ja: 'その PC との接続記録が見つかりません。もう一度接続してください', zh: '找不到与那台电脑的连接记录。请重新连接' },
-
-  'workspace.wizard.title': { ko: '기기 추가', en: 'Add a device', ja: '機器を追加', zh: '添加设备' },
-  'workspace.wizard.step': { ko: '{n}/{total}단계', en: 'Step {n} of {total}', ja: 'ステップ {n}/{total}', zh: '第 {n}/{total} 步' },
-  'workspace.wizard.what.title': { ko: '무엇을 연결할까요', en: 'What do you want to connect', ja: '何をつなぎますか', zh: '要连接什么' },
-  'workspace.wizard.where.title': { ko: '그 PC는 어디 있나요', en: 'Where is that PC', ja: 'その PC はどこにありますか', zh: '那台电脑在哪里' },
-  'workspace.wizard.connect.title': { ko: '연결하고 이름 정하기', en: 'Connect and name it', ja: '接続して名前を決める', zh: '连接并命名' },
-  'workspace.wizard.connect.phoneTitle': { ko: '휴대폰으로 QR 찍기', en: 'Scan the QR code with your phone', ja: 'スマホでQRを読み取る', zh: '用手机扫描二维码' },
-  'workspace.wizard.connect.hostTitle': { ko: '연결 정보 보내기', en: 'Send the connection info', ja: '接続情報を送る', zh: '发送连接信息' },
-  'workspace.wizard.done': { ko: '완료', en: 'Done', ja: '完了', zh: '完成' },
-  'workspace.wizard.what.phone': { ko: '휴대폰으로 이 사무실 쓰기', en: 'Use this office on your phone', ja: 'スマホでこのオフィスを使う', zh: '用手机使用这个办公室' },
-  'workspace.wizard.what.phoneDesc': { ko: '휴대폰 앱으로 QR을 찍거나 코드를 넣어요', en: 'Scan a QR code or enter a code in the phone app', ja: 'スマホアプリでQRを読み取るかコードを入力します', zh: '用手机应用扫描二维码或输入验证码' },
-  'workspace.wizard.what.note': { ko: '내 기기끼리만 연결하세요. 연결한 기기는 이 PC의 AI Office를 쓸 수 있어요.', en: 'Connect only your own devices. A connected device can use AI Office on this PC.', ja: '自分の機器どうしだけをつないでください。接続した機器はこのPCのAI Officeを使えます。', zh: '只连接你自己的设备。连接的设备可以使用这台电脑上的 AI Office。' },
-  'workspace.wizard.where.unsure': { ko: "모르겠으면 '다른 곳'을 고르세요. 같은 와이파이여도 그대로 연결돼요.", en: 'Not sure? Choose "Somewhere else". It still works on the same Wi-Fi.', ja: '迷ったら「別の場所」を選んでください。同じWi-Fiでもそのままつながります。', zh: '不确定的话请选“其他地方”。在同一 Wi-Fi 下也能正常连接。' },
-  'workspace.wizard.what.pc': { ko: '다른 PC 사무실을 이 PC에서 보기', en: "View another PC's office here", ja: '別の PC のオフィスをこの PC で見る', zh: '在这台电脑上查看另一台电脑的办公室' },
-  'workspace.wizard.what.pcDesc': {
-    ko: '회사 PC·집 PC처럼 다른 PC의 직원·대화·결재를 여기서 그대로 다뤄요',
-    en: "Work with another PC's staff, chats, and approvals right here, like a work or home PC",
-    ja: '会社の PC・自宅の PC のように、別の PC のスタッフ・会話・決裁をここでそのまま扱います',
-    zh: '像公司电脑、家里电脑那样，在这里直接处理另一台电脑的员工、对话和审批',
-  },
-  'workspace.wizard.what.host': { ko: '다른 PC에서 이 PC를 보게 하기', en: 'Let another PC view this one', ja: '別の PC からこの PC を見られるようにする', zh: '让另一台电脑查看这台' },
-  'workspace.wizard.what.hostDesc': { ko: '이 PC에서 연결 코드를 만들어 그 PC에 알려 줘요', en: 'Make a connection code here and give it to that PC', ja: 'この PC で接続コードを作ってその PC に伝えます', zh: '在这台电脑上生成连接码并告诉那台电脑' },
-  'workspace.wizard.where.same': { ko: '같은 와이파이', en: 'Same Wi-Fi', ja: '同じ Wi-Fi', zh: '同一 Wi-Fi' },
-  'workspace.wizard.where.sameDesc': { ko: '같은 사무실·같은 집 안에 있어요', en: 'In the same office or home', ja: '同じオフィス・同じ家の中にあります', zh: '在同一办公室或家里' },
-  'workspace.wizard.where.away': { ko: '다른 곳', en: 'Somewhere else', ja: '別の場所', zh: '其他地方' },
-  'workspace.wizard.where.awayDesc': { ko: '회사와 집처럼 서로 다른 곳에 있어요', en: 'In different places, like work and home', ja: '会社と自宅のように別々の場所にあります', zh: '在不同地方，比如公司和家里' },
-  'workspace.wizard.connect.existing': { ko: '이미 연결한 PC에서 고르기', en: 'Pick from PCs already connected', ja: 'すでに接続した PC から選ぶ', zh: '从已连接的电脑中选择' },
-  'workspace.wizard.connect.paired': { ko: '연결됐어요. 이 PC에서 부를 이름과 색을 정해 주세요', en: 'Connected. Choose a name and color for it here', ja: '接続しました。この PC での名前と色を決めてください', zh: '已连接。请设置在这台电脑上显示的名称和颜色' },
-  'workspace.wizard.back': { ko: '이전', en: 'Back', ja: '戻る', zh: '上一步' },
-  'workspace.wizard.next': { ko: '다음', en: 'Next', ja: '次へ', zh: '下一步' },
-  'workspace.wizard.finish': { ko: '추가', en: 'Add', ja: '追加', zh: '添加' },
 
   'workspace.field.name': { ko: '이름', en: 'Name', ja: '名前', zh: '名称' },
   'workspace.field.color': { ko: '색', en: 'Color', ja: '色', zh: '颜色' },

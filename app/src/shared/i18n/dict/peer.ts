@@ -37,8 +37,6 @@ export default {
   'peer.client.badHost': { ko: '주소를 확인해 주세요', en: 'Check the address', ja: 'アドレスを確認してください', zh: '请检查地址' },
   'peer.client.done': { ko: '{name}에 연결했어요.', en: 'Connected to {name}.', ja: '{name}に接続しました。', zh: '已连接到 {name}。' },
   'peer.client.reconnect': { ko: '다시 연결', en: 'Reconnect', ja: '再接続', zh: '重新连接' },
-  'remote.phoneCode': { ko: '코드로 연결 · 카메라가 안 되면 휴대폰 앱의 ‘코드로 연결’에 입력', en: 'Connect with a code · if the camera does not work, enter it in “Connect with a code” in the phone app', ja: 'コードで接続・カメラが使えないときはスマホアプリの「コードで接続」に入力', zh: '用验证码连接 · 摄像头无法使用时，在手机应用的“用验证码连接”中输入' },
-  'remote.phoneCode.show': { ko: '코드 보기', en: 'Show code', ja: 'コードを表示', zh: '显示验证码' },
   'peer.host.sendTitle': { ko: '연결 정보를 다른 PC에 보내 주세요', en: 'Send the connection info to the other PC', ja: '接続情報を別のPCに送ってください', zh: '请把连接信息发给对方电脑' },
   'peer.host.viewNote': {
     ko: '이 코드로 연결한 PC는 이 PC의 사무실을 보고 일을 시킬 수 있어요. 작업 폴더와 결재는 이 PC 설정을 따라요.',

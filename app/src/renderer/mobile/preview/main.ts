@@ -1,6 +1,8 @@
 // 개발 미리보기 진입: 가짜 셸 → 모바일 진입(어댑터 설치 → 화면) 그대로 → 주소 쿼리로 보여 줄 화면을 고른다
 import './fakeShell'
 import '../main'
+// PC 모양 빌드에서만: 연결 안내를 끝까지 눌러 보게 연결 함수를 가짜로 바꾼다 (window.office가 생긴 뒤, 화면이 그려지기 전)
+import './fakeConnect'
 import { useOffice, type View } from '@/store'
 import { useMobileUi } from '../ui'
 import { showToast } from '@/lib/toast'

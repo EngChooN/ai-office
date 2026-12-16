@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Loader2Icon, MonitorIcon, MonitorSmartphoneIcon, SmartphoneIcon, WifiIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -12,17 +12,17 @@ import { devicesOf, isConnectFailShown, phoneName, seenAgo, type ConnectDevice }
 import { RecentAccess, RemoteGuide, timeText, upnpText } from '../RemoteSection'
 import { FriendlyError } from '../ErrorDetail'
 import { canAddWorkspace, canOpenWindow, cleanWorkspaceName, nextFreeColor, WORKSPACE_MAX, type WorkspaceView } from '@shared/workspace'
-import { ColorPicker, WorkspaceWizard } from '../workspace/WorkspaceWizard'
+import { ColorPicker } from '../workspace/ColorPicker'
 import { PairCodeDialog, peerErrorTexts } from '../workspace/PairParts'
-import type { WizardWhat } from '../workspace/wizard'
 import { Banner, EmptyCard } from '../today/parts'
 import { SECTION_ID } from '../settingsSections'
 import { askConfirm, ConfirmList, FoldRow, FullRow, Hint, SetFoot, SetGroup, SetRow, SwitchRow, useMarkSaved, type RowIconDef } from '../settingsKit'
 import { MODES, ModePicker, useConnectActions } from './ConnectParts'
+import { openConnectGuide, useConnectGuideUi } from './guideStore'
 import { useConnectData } from './useConnectData'
 
 // 설정 › 연결 (시안 settings/mockup-e.html '연결' 묶음): 문제 띠 → 휴대폰 연결 스위치 → 접는 줄(연결한 휴대폰 · 여러 PC 연결 · 연결 방식) → 앱 밖 직원.
-// 휴대폰·다른 PC 보기·이 PC 보여 주기는 모두 기기 추가 창(WorkspaceWizard)에서 ①어디 → ②준비물 → ③연결로 한다.
+// 새 기기 연결(휴대폰·다른 PC)은 모두 연결 안내 창(ConnectGuideDialog)에서 한다 — 여기서는 openConnectGuide로 열기만 하고, 닫히면 목록을 다시 읽는다.
 // 끊기·끄기·방식 바꾸기 확인은 앱 안 확인 창(askConfirm). 휴대폰 열쇠는 하나 — 새 휴대폰을 연결하면 지금 휴대폰이 끊긴다
 
 const ON_TEXT = { lan: 'connect.on.lan', tailscale: 'connect.on.tailscale', router: 'connect.on.router' } as const
@@ -44,8 +44,19 @@ export function ConnectCards({ part, outsideRows }: { part: 'simple' | 'all'; ou
   // 공유기 안내 창(켜기 → 번호 → 공유기 → 주소 → QR). 번호를 바꿀 때는 번호 단계(1)부터
   const [guideStep, setGuideStep] = useState(1)
   const [isGuideOpen, setIsGuideOpen] = useState(false)
-  const [wizard, setWizard] = useState<{ what?: WizardWhat } | null>(null)
   const [isPairOpen, setIsPairOpen] = useState(false)
+  // 연결 안내 창이 닫히면(열림 → 닫힘) 새로 연결된 기기가 보이게 목록을 한 번 다시 읽는다
+  const isConnectGuideOpen = useConnectGuideUi((s) => s.start !== null)
+  const wasConnectGuideOpen = useRef(isConnectGuideOpen)
+  useEffect(() => {
+    // '간단히'의 스위치 한 줄은 짝 목록을 쓰지 않는다
+    if (part === 'all' && wasConnectGuideOpen.current && !isConnectGuideOpen) {
+      data.loadPeers()
+      data.loadSlots()
+    }
+    wasConnectGuideOpen.current = isConnectGuideOpen
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isConnectGuideOpen])
   // 상태를 읽기 전: 빈 카드 대신 '보는 중' 한 줄 (앱 밖 직원 줄은 연결 상태와 상관없이 보인다)
   if (!status) {
     const waiting = <SetRow id={part === 'simple' ? SECTION_ID.phone : undefined} icon={PHONE_ICON} label={t('v3set.link.phone.label')} desc={t('v3set.ai.checkingDesc')} />
@@ -83,7 +94,6 @@ export function ConnectCards({ part, outsideRows }: { part: 'simple' | 'all'; ou
     setGuideStep(step)
     setIsGuideOpen(true)
   }
-  const openWizard = (what?: WizardWhat) => setWizard({ what })
 
   const handleSwitch = async (isOn: boolean) => {
     if (isOn) {
@@ -143,10 +153,10 @@ export function ConnectCards({ part, outsideRows }: { part: 'simple' | 'all'; ou
             )
           })}
           <SetFoot>
-            <Button size="sm" variant="outline" onClick={() => openWizard('phone')}>
+            <Button size="sm" variant="outline" onClick={() => openConnectGuide('phone')}>
               {t('v3set.link.addPhone')}
             </Button>
-            <Button size="sm" variant="outline" onClick={() => openWizard()}>
+            <Button size="sm" variant="outline" onClick={() => openConnectGuide('pick')}>
               {t('connect.addDevice')}
             </Button>
           </SetFoot>
@@ -160,8 +170,8 @@ export function ConnectCards({ part, outsideRows }: { part: 'simple' | 'all'; ou
               desc={t('v3set.link.empty.desc')}
               action={
                 <div className="flex flex-wrap justify-center gap-2">
-                  <Button onClick={() => openWizard('phone')}>{t('v3set.link.addPhone')}</Button>
-                  <Button variant="outline" onClick={() => openWizard()}>
+                  <Button onClick={() => openConnectGuide('phone')}>{t('v3set.link.addPhone')}</Button>
+                  <Button variant="outline" onClick={() => openConnectGuide('pick')}>
                     {t('connect.addDevice')}
                   </Button>
                 </div>
@@ -180,7 +190,7 @@ export function ConnectCards({ part, outsideRows }: { part: 'simple' | 'all'; ou
     <FoldRow id={SECTION_ID.pcs} icon={PCS_ICON} label={t('v3set.link.pcsCard')} desc={t('v3set.e.pcsDesc')} value={t('v3set.e.count', { n: pcs.length })}>
       <PcRows devices={pcs} workspaces={data.workspaces} now={data.now} onSlotsChanged={data.loadSlots} onPeersChanged={data.loadPeers} />
       <SetFoot>
-        <Button size="sm" variant="outline" onClick={() => openWizard()}>
+        <Button size="sm" variant="outline" onClick={() => openConnectGuide('pc')}>
           {t('v3set.link.addPc')}
         </Button>
         {/* 시안 dlg-system pair-receive: 코드 보내기·받기를 한 창에서 */}
@@ -209,17 +219,6 @@ export function ConnectCards({ part, outsideRows }: { part: 'simple' | 'all'; ou
           data.loadSlots()
         }}
       />
-      {wizard && (
-        <WorkspaceWizard
-          list={data.workspaces}
-          initialWhat={wizard.what}
-          onClose={() => {
-            setWizard(null)
-            data.loadPeers()
-            data.loadSlots()
-          }}
-        />
-      )}
     </>
   )
 

@@ -22,6 +22,7 @@ import { WhatsNew } from '@/features/WhatsNew'
 import { UpdateNotice } from '@/features/AppUpdate'
 import { RemoteLanNotice, RemoteUpgradeNotice } from '@/features/RemoteUpgradeNotice'
 import { DeviceRequestDialog } from '@/features/connect/DeviceRequestDialog'
+import { ConnectGuideDialog } from './features/connect/ConnectGuideDialog'
 import { ProviderBanner } from '@/features/ProviderBanner'
 import { QuickSecretary } from '@/features/secretary/QuickSecretary'
 import { IS_MOBILE_SHELL, IS_REMOTE_SCREEN } from '@/shell'
@@ -113,6 +114,8 @@ function AppBody() {
       {!IS_REMOTE_SCREEN && <RemoteUpgradeNotice />}
       {!IS_REMOTE_SCREEN && <RemoteLanNotice />}
       {!IS_REMOTE_SCREEN && <DeviceRequestDialog />}
+      {/* 휴대폰·PC 연결 안내 창 (오늘 카드·메뉴판 줄·도움말·설정·PC 전환에서 openConnectGuide로 연다) */}
+      {!IS_REMOTE_SCREEN && <ConnectGuideDialog />}
       <DemoStage />
       {/* 새 업무 창(오늘의 업무·보드 머리 '＋ 새 업무', 폰 아래 ＋) */}
       <NewTaskDialog />

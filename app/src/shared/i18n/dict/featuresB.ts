@@ -383,13 +383,6 @@ export default {
     ja: '接続方式を変更しました。スマホが接続できない場合は、QRをもう一度読み取ってください。',
     zh: '连接方式已更改。如果手机无法连接，请重新扫描二维码。',
   },
-  'remote.ts.corp': {
-    ko: '회사 PC라면 Tailscale을 써도 되는지 사내 보안 정책을 먼저 확인하세요.',
-    en: 'On a company PC, check your security policy first to make sure Tailscale is allowed.',
-    ja: '会社のPCの場合は、Tailscaleを使ってよいか社内のセキュリティポリシーを先に確認してください。',
-    zh: '如果是公司电脑，请先确认公司安全政策是否允许使用 Tailscale。',
-  },
-  'remote.ts.recheck': { ko: '다시 확인', en: 'Check again', ja: '再確認', zh: '重新检查' },
   'remote.ts.notice': {
     ko: '이제 공유기 설정 없이 밖에서도 접속할 수 있는 Tailscale 방식이 있어요. 지금 쓰던 방식은 그대로 유지돼요.',
     en: "There's now a Tailscale option that connects from anywhere with no router setup. Your current method stays as it is.",

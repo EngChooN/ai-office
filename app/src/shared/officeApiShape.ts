@@ -210,6 +210,8 @@ export const OFFICE_METHODS = [
   'peerPairClose',
   'peerSlots',
   'peerRevokeSlot',
+  'peerHoldViewAsk',
+  'peerDecideView',
   'peerPairConnect',
   'peerList',
   'peerUnpair',

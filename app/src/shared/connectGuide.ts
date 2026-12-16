@@ -131,18 +131,20 @@ export type ConnectCard = { kind: 'none' } | { kind: 'intro' } | { kind: 'resume
 
 /**
  * 오늘 화면에 띄울 카드.
- * - 휴대폰·원격 화면, 연결된 휴대폰이 있을 때는 없음
- * - 하던 안내(끝낸 단계 ≥ 1)가 있으면 '이어서 하기' 카드 (나중에·횟수 제한 없이, 연결되거나 안내를 지울 때까지)
- * - 아니면 소개 카드: 첫 설정 끝 + 직원 1명 이상 + 결재·질문이 생긴 적 있음. [나중에] 0번이면 바로, 1번이면 7일 뒤, 2번이면 영구히 없음
+ * - 휴대폰·원격 화면, 연결된 휴대폰이 있을 때는 없음 (다른 PC를 하던 중이면 그 '이어서 하기'만 남는다)
+ * - [나중에]는 두 카드가 기록을 같이 쓴다: 0번이면 바로, 1번이면 7일 뒤, 2번이면 영구히 없음 (메뉴판 줄의 'n단계까지 했어요'는 남는다)
+ * - 하던 안내(끝낸 단계 ≥ 1)가 있으면 '이어서 하기' 카드 (아래 소개 카드 조건은 보지 않는다)
+ * - 아니면 소개 카드: 첫 설정 끝 + 직원 1명 이상 + 결재·질문이 생긴 적 있음
  */
 export function connectCardOf(g: ConnectGuide, f: ConnectCardFacts, now: number): ConnectCard {
-  if (f.isRemoteScreen || f.hasPhone) return { kind: 'none' }
   const draft = resumableDraft(g)
-  if (draft) return { kind: 'resume', draft }
-  if (!f.isOnboarded || f.staffCount < 1 || !(g.card.hasSeenDecision || f.pendingDecisions > 0)) return { kind: 'none' }
+  // 휴대폰이 이미 있으면 휴대폰 카드는 없다. 다른 PC를 하던 중이면 그 카드는 남긴다
+  if (f.isRemoteScreen || (f.hasPhone && draft?.target !== 'pc')) return { kind: 'none' }
   const n = g.card.snoozedAt.length
   if (n >= CARD_MAX_SNOOZE) return { kind: 'none' }
   if (n === 1 && now - g.card.snoozedAt[0] < CARD_SNOOZE_MS) return { kind: 'none' }
+  if (draft) return { kind: 'resume', draft }
+  if (!f.isOnboarded || f.staffCount < 1 || !(g.card.hasSeenDecision || f.pendingDecisions > 0)) return { kind: 'none' }
   return { kind: 'intro' }
 }
 

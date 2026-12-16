@@ -48,7 +48,8 @@ test('분류표: OfficeApi 메서드와 빠짐없이 같은 이름 (더하거나
   // R -1: setAutoApprove(자동 승인 기간 고르기 없앰 — 완전 자율만, 12-11)
   // R +1: findTaskReport(하위 업무 줄 '보고로 가기' — 폰에서도)
   // P +1: openTailscaleApp(Tailscale 앱 열기 — PC에서만)
-  assert.deepEqual(count, { R: 141, S: 19, P: 51, C: 2, U: 1 })
+  // P +2: peerHoldViewAsk·peerDecideView(다른 PC의 화면 보기 요청을 창 안에서 묻기 — PC에서만)
+  assert.deepEqual(count, { R: 141, S: 19, P: 53, C: 2, U: 1 })
   // PC 전용은 모두 대신할 길(alternative)을 알려 준다
   for (const [name, s] of Object.entries(V2_METHODS)) if (s.cls === 'P') assert.ok(s.alternative, name)
 })
@@ -1128,6 +1129,35 @@ test('0단계 3: hello가 프로토콜 버전·허락 상태를 준다 — 기�
     assert.equal((await v2call(port, k.pcOnly.token, { method: 'snapshot' })).body.error, 'scope_denied')
     // 화면 보기 열쇠로 짝지으면 처음부터 view
     assert.equal(t.svc.setPeerView('nope', true), false)
+  } finally {
+    await t.cleanup()
+  }
+})
+
+test('화면 보기 요청을 창 안에서 정하기: 요청·결정 때 화면에 알리고, 기다리는 요청만 한 번 정한다', async () => {
+  const port = await freePort()
+  const k = ks()
+  const t = makeV2Service(port, { peers: [k.pcOnly.slot] })
+  let changes = 0
+  try {
+    await t.svc.enable(port)
+    const inner = (t.svc as any).deps
+    const before = inner.changed
+    inner.changed = () => (changes++, before())
+    const ask = () => v2call(port, k.pcOnly.token, { method: 'hello', args: [{ capabilities: [], requestView: true }] })
+    const slot = () => t.svc.peerSlots().find((p) => p.id === 'pc-a')!
+    assert.equal(t.svc.decidePeerView('pc-a', true), false) // 요청 전
+    await ask()
+    assert.ok(changes > 0)
+    assert.deepEqual([slot().view, slot().viewPending], [false, true])
+    for (const bad of [['pc-a', 'yes'], [1, true], ['nope', true]] as never[][]) assert.equal(t.svc.decidePeerView(bad[0], bad[1]), false)
+    assert.equal(slot().viewPending, true)
+    changes = 0
+    assert.equal(t.svc.decidePeerView('pc-a', true), true)
+    assert.ok(changes > 0)
+    assert.deepEqual([slot().view, slot().viewPending], [true, false])
+    assert.equal(t.svc.decidePeerView('pc-a', false), false) // 이미 정했으면 뒤집지 않는다
+    assert.equal(slot().view, true)
   } finally {
     await t.cleanup()
   }

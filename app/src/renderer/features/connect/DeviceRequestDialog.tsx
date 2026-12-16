@@ -8,9 +8,11 @@ import { clockLeft } from '@shared/connectModel'
 import { useHeld } from '@/lib/motion'
 import type { RemoteDeviceRequest, RemoteStatus } from '@shared/types'
 import { WorkDialog } from '../work/WorkDialog'
+import { useConnectGuideUi } from './guideStore'
 
 // 새 휴대폰 PC 승인 창 (dev-reference §9-⑨): RemoteStatus.deviceRequest가 오면 앱 어디에 있든 뜬다. PC 주인에게만 (App.tsx).
 // [허락]·[거절] → remoteDecideDevice. false면 그 사이 시간이 지났거나 휴대폰이 멈춘 것 — '이미 끝난 요청' 안내로 바꾼다.
+// 연결 안내 창이 열려 있는 동안은 띄우지 않는다(그 창이 요청을 보여 준다) — 닫힌 뒤에도 남은 요청이면 그때 뜬다.
 // 고르지 않고 닫으면 이 요청은 다시 띄우지 않는다 (2분이 지나면 main이 거절로 끝내고 설정 › 연결에 실패 띠가 뜬다)
 
 export function DeviceRequestDialog() {
@@ -24,7 +26,8 @@ export function DeviceRequestDialog() {
     void window.office.remoteStatus().then(apply)
     return window.office.onRemoteStatus(apply)
   }, [])
-  const shown = ended ?? (req && req.id !== hiddenId ? req : null)
+  const isGuideOpen = useConnectGuideUi((s) => s.start !== null)
+  const shown = isGuideOpen ? null : (ended ?? (req && req.id !== hiddenId ? req : null))
   // 남은 시간은 창이 떠 있는 동안만 1초마다
   const [now, setNow] = useState(() => Date.now())
   const isCounting = Boolean(shown) && !ended

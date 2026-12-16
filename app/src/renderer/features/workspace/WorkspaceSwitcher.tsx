@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
 import { CheckIcon, ChevronDownIcon, MonitorIcon, PlusIcon, Settings2Icon } from 'lucide-react'
 import { PopMenu, PopMenuItem } from '@/components/pop-menu'
 import { cn } from '@/lib/utils'
@@ -7,8 +7,8 @@ import { t } from '@shared/i18n'
 import { canOpenWindow, type WorkspaceView } from '@shared/workspace'
 import { requestSettingsSection } from '../SettingsPage'
 import { SECTION_ID } from '../settingsSections'
+import { openConnectGuide } from '../connect/guideStore'
 import { canManageWorkspaces, currentWorkspace, useWorkspaces } from './useWorkspaces'
-import { WorkspaceWizard } from './WorkspaceWizard'
 
 // 상단 이름 칸 = PC 전환 드롭다운 (시안 dlg-system · pc-switch). 연결 PC가 없으면 지금과 같은 'AI Office' 글자만 — 이 PC 화면이 바뀌지 않는다
 // PC마다 '처리 대기 n' 글자 배지와 끊김 표시. 이 PC의 처리 대기 수와 끊긴 시각은 이 목록에 없어 적지 않는다
@@ -19,7 +19,6 @@ const MOD_KEY = typeof navigator !== 'undefined' && /Mac/i.test(navigator.platfo
 /** isCompact: 좁은 메뉴판(아이콘 줄 72)용 — 연결 PC가 없으면 아무것도 그리지 않고(로고가 대신), 있으면 이름 없이 색 점·▾만 */
 export function WorkspaceSwitcher({ isCompact = false }: { isCompact?: boolean }) {
   const state = useWorkspaces()
-  const [isWizardOpen, setIsWizardOpen] = useState(false)
   const list = state?.list ?? []
   const current = currentWorkspace(state)
   useSwitchKeys(list, state !== null)
@@ -27,65 +26,62 @@ export function WorkspaceSwitcher({ isCompact = false }: { isCompact?: boolean }
   const pendingElsewhere = list.filter((w) => w.id !== state.current).reduce((n, w) => n + w.pending, 0)
   const switchTo = (target: string) => void window.officeWorkspaces?.switchTo(target)
   return (
-    <>
-      <PopMenu
-        opens="down"
-        label={t('workspace.switcher.label')}
-        hasDot={pendingElsewhere > 0}
-        className="max-w-full min-w-0 shrink [-webkit-app-region:no-drag]"
-        buttonClassName={cn('h-7 w-auto max-w-full gap-1.5 px-2 font-semibold', current && '-ml-1 gap-[7px] px-1 text-[15px] font-bold text-foreground')}
-        icon={
-          <>
-            {/* 다른 PC 창(52절 A안): PC 색 점 + 이름(흰·검 글자) + ▾. 끊기면 점이 빈 동그라미(index.css .ws-brand-dot) */}
-            <span className={cn('size-2 shrink-0 rounded-full', !current && 'bg-primary', current && 'ws-brand-dot')} style={current ? { background: `var(--ws-${current.color})` } : undefined} />
-            {!isCompact && (
-              <span title={current?.name} className="max-w-24 min-w-0 truncate min-[1400px]:max-w-32">
-                {current ? current.name : t('workspace.self')}
-              </span>
-            )}
-            <ChevronDownIcon className="size-3.5 shrink-0 opacity-60" />
-          </>
-        }
-      >
-        {(close) => (
-          <>
-            {/* 시안 dlg-system · pc-switch: 묻는 말 + PC마다 두 줄(이름 / 상태·처리 대기) + 새 PC 연결·관리 */}
-            <span className="text-muted-foreground px-2.5 pt-1 pb-0.5 text-xs font-semibold">{t('v3dev.switch.title')}</span>
-            <PopMenuItem onClick={() => (close(), switchTo('self'))} className={cn('min-h-12', state.current === 'self' && 'bg-(--fill) font-semibold')}>
-              <MonitorIcon className="text-primary" />
-              <span className="flex min-w-0 flex-1 flex-col">
-                <span className="truncate">{t('workspace.self')}</span>
-                {state.current === 'self' && <span className="text-muted-foreground truncate text-xs font-normal"><CheckIcon className="inline size-3 align-[-1px]" /> {t('v3dev.switch.viewing')}</span>}
-              </span>
-              <span className="text-muted-foreground text-[11px]">{MOD_KEY}0</span>
-            </PopMenuItem>
-            {list.map((w, i) => (
-              <WorkspaceRow key={w.id} w={w} index={i} isCurrent={state.current === w.id} onPick={() => (close(), switchTo(w.id))} />
-            ))}
-            {canManageWorkspaces() && (
-              <>
-                <div className="my-1 h-px bg-(--line)" />
-                <PopMenuItem icon={<PlusIcon />} className="text-primary min-h-11 font-semibold" onClick={() => (close(), setIsWizardOpen(true))}>
-                  {t('v3dev.switch.add')}
-                </PopMenuItem>
-                <PopMenuItem
-                  icon={<Settings2Icon />}
-                  className="text-primary min-h-11 font-semibold"
-                  onClick={() => {
-                    close()
-                    useOffice.getState().setView('settings')
-                    requestSettingsSection(SECTION_ID.pcs)
-                  }}
-                >
-                  {t('workspace.manage')}
-                </PopMenuItem>
-              </>
-            )}
-          </>
-        )}
-      </PopMenu>
-      {isWizardOpen && <WorkspaceWizard list={list} initialWhat="pc" onClose={() => setIsWizardOpen(false)} />}
-    </>
+    <PopMenu
+      opens="down"
+      label={t('workspace.switcher.label')}
+      hasDot={pendingElsewhere > 0}
+      className="max-w-full min-w-0 shrink [-webkit-app-region:no-drag]"
+      buttonClassName={cn('h-7 w-auto max-w-full gap-1.5 px-2 font-semibold', current && '-ml-1 gap-[7px] px-1 text-[15px] font-bold text-foreground')}
+      icon={
+        <>
+          {/* 다른 PC 창(52절 A안): PC 색 점 + 이름(흰·검 글자) + ▾. 끊기면 점이 빈 동그라미(index.css .ws-brand-dot) */}
+          <span className={cn('size-2 shrink-0 rounded-full', !current && 'bg-primary', current && 'ws-brand-dot')} style={current ? { background: `var(--ws-${current.color})` } : undefined} />
+          {!isCompact && (
+            <span title={current?.name} className="max-w-24 min-w-0 truncate min-[1400px]:max-w-32">
+              {current ? current.name : t('workspace.self')}
+            </span>
+          )}
+          <ChevronDownIcon className="size-3.5 shrink-0 opacity-60" />
+        </>
+      }
+    >
+      {(close) => (
+        <>
+          {/* 시안 dlg-system · pc-switch: 묻는 말 + PC마다 두 줄(이름 / 상태·처리 대기) + 새 PC 연결·관리 */}
+          <span className="text-muted-foreground px-2.5 pt-1 pb-0.5 text-xs font-semibold">{t('v3dev.switch.title')}</span>
+          <PopMenuItem onClick={() => (close(), switchTo('self'))} className={cn('min-h-12', state.current === 'self' && 'bg-(--fill) font-semibold')}>
+            <MonitorIcon className="text-primary" />
+            <span className="flex min-w-0 flex-1 flex-col">
+              <span className="truncate">{t('workspace.self')}</span>
+              {state.current === 'self' && <span className="text-muted-foreground truncate text-xs font-normal"><CheckIcon className="inline size-3 align-[-1px]" /> {t('v3dev.switch.viewing')}</span>}
+            </span>
+            <span className="text-muted-foreground text-[11px]">{MOD_KEY}0</span>
+          </PopMenuItem>
+          {list.map((w, i) => (
+            <WorkspaceRow key={w.id} w={w} index={i} isCurrent={state.current === w.id} onPick={() => (close(), switchTo(w.id))} />
+          ))}
+          {canManageWorkspaces() && (
+            <>
+              <div className="my-1 h-px bg-(--line)" />
+              <PopMenuItem icon={<PlusIcon />} className="text-primary min-h-11 font-semibold" onClick={() => (close(), openConnectGuide('pc'))}>
+                {t('v3dev.switch.add')}
+              </PopMenuItem>
+              <PopMenuItem
+                icon={<Settings2Icon />}
+                className="text-primary min-h-11 font-semibold"
+                onClick={() => {
+                  close()
+                  useOffice.getState().setView('settings')
+                  requestSettingsSection(SECTION_ID.pcs)
+                }}
+              >
+                {t('workspace.manage')}
+              </PopMenuItem>
+            </>
+          )}
+        </>
+      )}
+    </PopMenu>
   )
 }
 

@@ -86,12 +86,26 @@ test('카드 [나중에]: 7일 뒤 한 번 더, 두 번째면 영구히 끝', ()
   assert.equal(g.card.snoozedAt.length, 2)
 })
 
-test('카드: 하던 안내가 있으면 이어서 하기 (조건·나중에와 무관), 연결되면 사라짐', () => {
-  const g = finishStep(startDraft(snoozeCard(snoozeCard(fresh(), 1), 2), { target: 'phone' }, t0), 2, t0)
+test('카드: 하던 안내가 있으면 이어서 하기 (첫 설정·직원·결재 조건은 안 봄), 연결되면 사라짐', () => {
+  const g = finishStep(startDraft(fresh(), { target: 'phone' }, t0), 2, t0)
   const c = connectCardOf(g, facts({ isOnboarded: false, staffCount: 0, pendingDecisions: 0 }), t0)
   assert.equal(c.kind, 'resume')
   assert.equal(connectCardOf(g, facts({ hasPhone: true }), t0).kind, 'none')
   assert.equal(connectCardOf(startDraft(fresh(), { target: 'phone' }, t0), facts(), t0).kind, 'intro', '끝낸 단계 0이면 소개 카드')
+})
+
+test('카드: 이어서 하기도 [나중에]를 따른다 — 한 번이면 7일 뒤, 두 번이면 끝 (소개 카드와 기록을 같이 쓴다)', () => {
+  const g = finishStep(startDraft(fresh(), { target: 'phone' }, t0), 2, t0)
+  const once = snoozeCard(g, t0)
+  assert.equal(connectCardOf(once, facts(), t0 + CARD_SNOOZE_MS - 1).kind, 'none')
+  assert.equal(connectCardOf(once, facts(), t0 + CARD_SNOOZE_MS).kind, 'resume')
+  assert.equal(connectCardOf(snoozeCard(once, t0 + CARD_SNOOZE_MS), facts(), t0 + 10 * CARD_SNOOZE_MS).kind, 'none')
+  assert.equal(resumableDraft(once)?.doneStep, 2, '카드가 없어져도 메뉴판 줄이 쓸 하던 안내는 남는다')
+})
+
+test('카드: 휴대폰이 있어도 다른 PC를 하던 중이면 이어서 하기', () => {
+  const g = finishStep(startDraft(fresh(), { target: 'pc', direction: 'in' }, t0), 3, t0)
+  assert.equal(connectCardOf(g, facts({ hasPhone: true }), t0).kind, 'resume')
 })
 
 test('카드 본 횟수: 하루에 한 번만 센다', () => {

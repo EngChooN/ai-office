@@ -8,8 +8,8 @@ import { t } from '@shared/i18n'
 import { friendlyError } from '@shared/ipcError'
 import { formatPairCode, parsePeerInvite, type PairWindowView } from '@shared/peerProtocol'
 
-// 짝짓기 조각: 이 PC 보여 주기(연결 정보 만들기·복사) / 다른 PC 보기(붙여넣기 한 번으로 연결) — 새 기기 연결 창(WorkspaceWizard)과
-// '연결 코드로 PC 연결' 창(PairCodeDialog, 시안 dlg-system · pair-receive)이 함께 쓴다. PC 전용 — 휴대폰 화면에서는 그리지 않는다
+// 짝짓기 조각: 이 PC 보여 주기(연결 정보 만들기·복사) / 다른 PC 보기(붙여넣기 한 번으로 연결)
+// '연결 코드로 PC 연결' 창(PairCodeDialog, 시안 dlg-system · pair-receive)이 쓴다. PC 전용 — 휴대폰 화면에서는 그리지 않는다
 
 const DEFAULT_PORT = 47900 // main/remote/service.ts DEFAULT_REMOTE_PORT와 같아야 함
 const COPIED_MS = 1500
@@ -19,7 +19,7 @@ export const peerErrorTexts = () => PEER_ERRORS.map((k) => t(`peer.error.${k}`))
 /** 실패 띠 글: 앱 문장은 그대로, 프로그램 원문은 쉬운 문장 + [자세히]에 접을 원문 */
 const errText = (e: unknown) => friendlyError(e, t('peer.error.failed'), peerErrorTexts())
 /** 보내는 PC: 들어오면 연결 코드를 보여 준다(없으면 만들고, 있으면 그대로 — 시간 제한 없이 '코드 끄기'를 누를 때까지 유지, 연결돼도 그대로). 새 연결이 생기면 알린다 */
-export function HostPart({ onSlotsChanged }: { onSlotsChanged: () => void }) {
+function HostPart({ onSlotsChanged }: { onSlotsChanged: () => void }) {
   const [win, setWin] = useState<PairWindowView | null>(null)
   const [isClosed, setIsClosed] = useState(false)
   const [isRotated, setIsRotated] = useState(false)
@@ -192,7 +192,7 @@ export function HostPart({ onSlotsChanged }: { onSlotsChanged: () => void }) {
 }
 
 /** 불러오는 PC: 받은 연결 정보를 한 칸에 붙여 넣어 연결. 따로 입력하는 칸은 접어 둔다 */
-export function ClientPart({ onConnected }: { onConnected: (peerId: string) => void }) {
+function ClientPart({ onConnected }: { onConnected: (peerId: string) => void }) {
   const [pasted, setPasted] = useState('')
   const [host, setHost] = useState('')
   const [code, setCode] = useState('')

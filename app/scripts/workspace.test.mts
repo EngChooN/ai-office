@@ -1,4 +1,4 @@
-// 워크스페이스(다른 PC 화면 보기) 1단계: 상태 판정·읽기/쓰기 표·저장·창 묶음·총괄·마법사·구조 보장(의존 방향·통로·PC 전용 잠금)
+// 워크스페이스(다른 PC 화면 보기) 1단계: 상태 판정·읽기/쓰기 표·저장·창 묶음·총괄·구조 보장(의존 방향·통로·PC 전용 잠금)
 // 설계: docs/design-refresh/connect-workspace/impl-design-decision.md
 
 import assert from 'node:assert/strict'
@@ -29,7 +29,6 @@ import { createWindowHub, partitionOf, type Bounds, type HubWindow } from '../sr
 import { createArtifactViews } from '../src/main/workspace/artifactViews.ts'
 import { ARTIFACT_CSP } from '../src/shared/artifact.ts'
 import { createWorkspaceService, noLinks, parseRemotePost, type WorkspaceLinks } from '../src/main/workspace/workspaceService.ts'
-import { canFinish, canNext, initialWizard, wizardReducer } from '../src/renderer/features/workspace/wizard.ts'
 
 const APP = path.resolve(import.meta.dirname, '..')
 const SRC = path.join(APP, 'src')
@@ -478,54 +477,6 @@ test('원격 창 결과물 미리보기: 맡긴 문서만 그 창의 전용 주�
   views.stage('ws1', 'c')
   assert.equal(views.respond('ws1', url).status, 404, '최근 것만 둔다')
   views.drop('ws1')
-})
-
-// ── 마법사 ────────────────────────────────────────────
-
-test('기기 추가 창: 휴대폰·이 PC 보여 주기도 같은 4장 — 준비물 장은 이 PC 준비가 끝나야 넘어가고, 켜져 있으면 바로 연결 장', () => {
-  let s = wizardReducer(initialWizard('orange'), { type: 'pickWhat', what: 'phone' })
-  assert.equal(canNext(s), true)
-  s = wizardReducer(s, { type: 'next' })
-  assert.equal(s.step, 'where')
-  assert.equal(canNext(s), true, '휴대폰은 연결 방식(이미 하나가 골라져 있음)')
-  s = wizardReducer(s, { type: 'next' })
-  assert.equal(s.step, 'prep')
-  assert.equal(wizardReducer(s, { type: 'next', isThisPcReady: false }).step, 'prep', 'Tailscale이 안 되면 못 넘어감')
-  s = wizardReducer(s, { type: 'next', isThisPcReady: true })
-  assert.equal(s.step, 'connect')
-  assert.equal(canFinish(s), false, '휴대폰은 추가 단추가 아니라 완료로 닫는다')
-  const host = wizardReducer(wizardReducer(initialWizard('teal'), { type: 'pickWhat', what: 'host' }), { type: 'skipToConnect' })
-  assert.equal(host.step, 'connect')
-  assert.equal(wizardReducer(wizardReducer(initialWizard('teal'), { type: 'pickWhat', what: 'pc' }), { type: 'skipToConnect' }).step, 'what', '다른 PC 보기는 건너뛰지 않는다')
-})
-
-test('마법사: 다른 PC 보기 4장 이동·뒤로·이름·색', () => {
-  let s = initialWizard('orange')
-  assert.equal(canNext(s), false)
-  s = wizardReducer(s, { type: 'pickWhat', what: 'pc' })
-  s = wizardReducer(s, { type: 'next' })
-  assert.equal(s.step, 'where')
-  assert.equal(canNext(s), false)
-  s = wizardReducer(wizardReducer(s, { type: 'pickWhere', where: 'away' }), { type: 'next' })
-  assert.equal(s.step, 'prep')
-  s = wizardReducer(s, { type: 'next' })
-  assert.equal(s.step, 'connect')
-  assert.equal(wizardReducer(s, { type: 'next' }).step, 'connect', '마지막 장 다음은 없다')
-  assert.equal(canFinish(s), false)
-  s = wizardReducer(s, { type: 'paired', peerId: 'p1', name: '회사 PC' })
-  assert.equal(s.name, '회사 PC')
-  assert.equal(canFinish(s), true)
-  s = wizardReducer(s, { type: 'setName', name: '   ' })
-  assert.equal(canFinish(s), false, '이름이 비면 못 끝낸다')
-  s = wizardReducer(s, { type: 'setName', name: 'x'.repeat(80) })
-  assert.equal(s.name.length, 30)
-  s = wizardReducer(s, { type: 'fail', error: '꽉 참' })
-  s = wizardReducer(s, { type: 'back' })
-  assert.equal(s.step, 'prep')
-  assert.equal(s.error, null, '뒤로 가면 오류를 지운다')
-  assert.equal(s.peerId, 'p1', '짝지은 결과는 남는다')
-  assert.equal(s.color, 'orange')
-  assert.equal(wizardReducer(initialWizard('teal'), { type: 'back' }).step, 'what')
 })
 
 // ── 구조 보장 ─────────────────────────────────────────

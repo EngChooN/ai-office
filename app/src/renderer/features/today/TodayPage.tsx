@@ -29,6 +29,8 @@ import { Banner, DetailHint, EmptyCard, Face, fmtDur, fmtWhen, hhmm, LoadingNote
 import { openResult } from '@/features/results/useResults'
 import { usePageSearch } from '@/mobile/ui'
 import { useIsTutorialRunning } from '@/features/Tutorial'
+import { IS_REMOTE_SCREEN } from '@/shell'
+import { ConnectCard } from '../connect/ConnectEntry'
 import { ExampleShelf } from '../examples/ExampleCards'
 
 type Sel = { kind: 'pending'; key: string } | { kind: 'running'; staffId: string } | { kind: 'done'; taskId: string }
@@ -173,6 +175,8 @@ export function TodayPage() {
             }
           />
         )}
+        {/* 휴대폰·PC 연결 카드 — 연습 중에는 연습 업무만 보이게 숨긴다 */}
+        {!IS_REMOTE_SCREEN && !isPractice && <ConnectCard pendingDecisions={items.length} />}
         <SplitLayout list={list()} detail={detail()} aside={<TodayAside />} />
       </div>
     )

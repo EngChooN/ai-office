@@ -67,6 +67,9 @@ export const V2_METHODS: Record<OfficeMethod, MethodSpec> = {
   peerPairClose: P('open_on_pc'),
   peerSlots: P('open_on_pc'),
   peerRevokeSlot: P('open_on_pc', 's'),
+  // 화면 보기 허락은 이 PC 앞에서만 (원격에서 스스로 허락하지 못하게)
+  peerHoldViewAsk: P('open_on_pc', 'b'),
+  peerDecideView: P('open_on_pc', 's b'),
   peerPairConnect: P('open_on_pc', 's n s'),
   peerList: P('open_on_pc'),
   peerUnpair: P('open_on_pc', 's'),

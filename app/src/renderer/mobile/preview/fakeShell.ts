@@ -725,7 +725,7 @@ if (quickMode) {
     )
 }
 
-const remoteStatus = {
+export const remoteStatus = {
   isEnabled: true,
   isListening: true,
   port: 47900,

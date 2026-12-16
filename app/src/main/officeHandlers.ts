@@ -18,6 +18,7 @@ import { askHookInstalled, hooksInstalled, setAskHookInstalled, setHooksInstalle
 import { openTailscaleApp } from './remote/lan.ts'
 import type { Office } from './office'
 import type { RemoteService } from './remote/service.ts'
+import type { ViewAsk } from './remote/viewAsk.ts'
 import type { PairKind } from '../shared/peerProtocol'
 import { whenLocalMcpReady } from './mcp/localMcp'
 import { InvalidArgsError } from '../shared/errors'
@@ -50,7 +51,7 @@ async function saveLogFile(log: { title: string; text: string } | null): Promise
 
 export type OfficeHandlers = { [K in OfficeMethod]: (...args: never[]) => unknown }
 
-export function createOfficeHandlers(office: Office, remoteApi: () => RemoteService, secretary: () => Secretary, peerApi: () => PeerManager): OfficeHandlers {
+export function createOfficeHandlers(office: Office, remoteApi: () => RemoteService, secretary: () => Secretary, peerApi: () => PeerManager, viewAsk: Pick<ViewAsk, 'hold'>): OfficeHandlers {
   // 연결·짝짓기 실패는 화면 언어의 쉬운 문장으로 알린다 (원인 코드는 문구 키로 옮긴다)
   const peerCall = async <T>(run: () => T | Promise<T>): Promise<T> => {
     try {
@@ -87,6 +88,8 @@ export function createOfficeHandlers(office: Office, remoteApi: () => RemoteServ
     peerPairClose: () => remoteApi().closePairing(),
     peerSlots: () => remoteApi().peerSlots(),
     peerRevokeSlot: (slotId: string) => void remoteApi().revokePeerSlot(slotId),
+    peerHoldViewAsk: (isHeld: boolean) => viewAsk.hold(isHeld === true),
+    peerDecideView: (slotId: string, isAllowed: boolean) => remoteApi().decidePeerView(slotId, isAllowed),
     peerPairConnect: (host: string, port: number, code: string) => peerCall(() => peerApi().pairConnect(host, port, code)),
     peerList: () => peerApi().list(),
     peerUnpair: (peerId: string) => peerCall(() => peerApi().unpair(peerId)),

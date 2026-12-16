@@ -211,28 +211,6 @@ export default {
   },
   'v3onb.alert.planDescNoTime': { ko: '다 쓰면 직원이 잠깐 쉬어요.', en: 'If it runs out, staff take a short break.', ja: '使い切ると社員は少し休みます。', zh: '用完后员工会暂时休息。' },
 
-  // ── 기기 연결: 새 기기 연결 창 ──
-  'v3dev.wizard.title': { ko: '새 기기 연결', en: 'Connect a new device', ja: '新しい機器を接続', zh: '连接新设备' },
-  'v3dev.wizard.finish': { ko: '완료', en: 'Done', ja: '完了', zh: '完成' },
-  'v3dev.q.what': { ko: '무엇을 연결할까요?', en: 'What do you want to connect?', ja: '何をつなぎますか？', zh: '要连接什么？' },
-  'v3dev.q.wherePc': { ko: '그 PC는 어디에 있나요?', en: 'Where is that PC?', ja: 'そのPCはどこにありますか？', zh: '那台电脑在哪里？' },
-  'v3dev.q.prep': { ko: '준비할 것', en: 'What you need', ja: '準備するもの', zh: '需要准备的' },
-  'v3dev.kv.what': { ko: '연결할 것', en: 'Connecting', ja: 'つなぐもの', zh: '要连接的' },
-  'v3dev.kv.where': { ko: '위치', en: 'Location', ja: '場所', zh: '位置' },
-  'v3dev.kv.mode': { ko: '연결 방식', en: 'Connection', ja: '接続方式', zh: '连接方式' },
-  'v3dev.full.band': { ko: 'PC는 {max}대까지 연결돼요. 지금 {n}대예요.', en: 'Up to {max} PCs can be connected. You have {n} now.', ja: 'PCは{max}台まで接続できます。今は{n}台です。', zh: '最多可连接 {max} 台电脑。现在已有 {n} 台。' },
-  'v3dev.full.free': { ko: '목록에서 하나 빼고 계속', en: 'Remove one and continue', ja: 'リストから1台外して続ける', zh: '移除一台后继续' },
-  'v3dev.full.why': { ko: 'PC 하나를 목록에서 빼면 다음으로 갈 수 있어요. 그 PC의 사무실은 그대로예요.', en: "Remove one PC from the list to continue. That PC's office stays as it is.", ja: 'PCを1台リストから外すと次に進めます。そのPCのオフィスはそのままです。', zh: '从列表中移除一台电脑就能继续。那台电脑的办公室保持不变。' },
-  'v3dev.prep.phoneApp': { ko: '휴대폰에 AI Office 앱 설치', en: 'Install the AI Office app on your phone', ja: 'スマホにAI Officeアプリをインストール', zh: '在手机上安装 AI Office 应用' },
-  'v3dev.prep.pcApp': { ko: '그 PC에도 AI Office 설치(최신 버전)', en: 'AI Office installed on that PC too (latest version)', ja: 'そのPCにもAI Officeをインストール（最新版）', zh: '那台电脑也安装 AI Office（最新版）' },
-  'v3dev.prep.ready': { ko: '준비했어요', en: "I'm ready", ja: '準備できました', zh: '我准备好了' },
-  'v3dev.prep.why': { ko: "'준비했어요'에 체크하면 다음으로 갈 수 있어요.", en: "Check 'I'm ready' to go to the next step.", ja: '「準備できました」にチェックすると次に進めます。', zh: '勾选“我准备好了”即可进入下一步。' },
-  'v3dev.prep.waitPc': { ko: '이 PC 준비가 끝나면 다음으로 갈 수 있어요.', en: 'You can continue once this PC is ready.', ja: 'このPCの準備が終わると次に進めます。', zh: '这台电脑准备好后即可继续。' },
-  'v3dev.connect.step1': { ko: '그 PC의 연결 정보 넣고 연결하기', en: "Enter that PC's connection info and connect", ja: 'そのPCの接続情報を入れて接続する', zh: '输入那台电脑的连接信息并连接' },
-  'v3dev.connect.step2': { ko: '연결 확인하고 이름 붙이기', en: 'Confirm the connection and name it', ja: '接続を確認して名前を付ける', zh: '确认连接并命名' },
-  'v3dev.connect.why': { ko: '그 PC와 연결되면 이름을 정하고 완료를 누를 수 있어요.', en: "Once connected, you can name it and press Done.", ja: 'そのPCと接続されると、名前を決めて完了を押せます。', zh: '连接成功后即可命名并点完成。' },
-  'v3dev.connect.slots': { ko: '연결한 PC {n}대 / 최대 {max}대', en: '{n} of up to {max} PCs connected', ja: '接続したPC {n}台 / 最大{max}台', zh: '已连接电脑 {n} 台 / 最多 {max} 台' },
-
   // ── 기기 연결: 연결 코드 창 ──
   'v3dev.pair.title': { ko: '연결 코드로 PC 연결', en: 'Connect PCs with a code', ja: '接続コードでPCをつなぐ', zh: '用连接码连接电脑' },
   'v3dev.pair.desc': { ko: '한 PC에서 만든 코드를 다른 PC에 넣으면 두 PC가 연결돼요.', en: 'Make a code on one PC and enter it on the other to connect them.', ja: '一方のPCで作ったコードをもう一方のPCに入れると、2台がつながります。', zh: '在一台电脑上生成连接码，输入到另一台电脑上，两台就连上了。' },

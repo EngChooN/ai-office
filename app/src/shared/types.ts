@@ -1557,6 +1557,10 @@ export interface OfficeApi {
   peerPairClose(): Promise<void>
   peerSlots(): Promise<PeerSlotView[]>
   peerRevokeSlot(slotId: string): Promise<void>
+  /** 다른 PC의 '화면 보기' 요청을 이 창 안에서 물을지. true면 새 요청에 네이티브 상자를 띄우지 않고 대기(PeerSlotView.viewPending)로 둔다(알림은 뜬다). false면 남은 요청을 네이티브 상자로 묻는다 — 창이 닫히거나 새로고침돼도 false로 돌아간다. PC에서만 */
+  peerHoldViewAsk(isHeld: boolean): Promise<void>
+  /** 대기 중인 '화면 보기' 요청을 허락(true)·거절(false). 이미 정했거나 없는 슬롯이면 false. PC에서만 */
+  peerDecideView(slotId: string, isAllowed: boolean): Promise<boolean>
   /** A컴: IP(Tailscale 주소)+코드로 짝짓기 → 연결된 PC · 목록 · 끊기(B컴에도 알림) · 다시 연결 */
   peerPairConnect(host: string, port: number, code: string): Promise<PeerPairResult>
   peerList(): Promise<PeerView[]>

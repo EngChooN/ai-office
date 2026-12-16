@@ -14,6 +14,7 @@ import { NavMoreList } from './NavMoreList'
 import { useUpdateBadge } from './AppUpdate'
 import { WorkspaceSwitcher } from './workspace/WorkspaceSwitcher'
 import { TutorialChip, useIsTutorialRunning } from './Tutorial'
+import { ConnectMenuRow } from './connect/ConnectEntry'
 import { useBump } from '@/lib/motion'
 import { BandMotion } from '@/components/band-motion'
 
@@ -417,6 +418,7 @@ function SideFoot({ isWide, isTablet = false }: { isWide: boolean; isTablet?: bo
             <NavCount n={waitingCount} isTablet={isTablet} />
           </button>
         )}
+        {!IS_REMOTE_SCREEN && <ConnectMenuRow isWide={false} />}
       </div>
     )
   }
@@ -434,6 +436,7 @@ function SideFoot({ isWide, isTablet = false }: { isWide: boolean; isTablet?: bo
             <span className="min-w-0 truncate">{attentionLabel}</span>
           </button>
         )}
+        {!IS_REMOTE_SCREEN && <ConnectMenuRow isWide />}
         {!IS_REMOTE_SCREEN && <WorkModeRow />}
       </div>
     </>
