@@ -8,7 +8,7 @@ import { showToast } from '@/lib/toast'
 import { t, type TKey } from '@shared/i18n'
 import type { EffortChoice, MemoryLength, Staff } from '@shared/types'
 import { StaffExportDialog } from '../StaffExportDialog'
-import { FailBox, MoreDetails, PANE } from './parts'
+import { FailBox, PANE } from './parts'
 
 // 직원 패널 › 정보 › 도구 맨 위 (시안 staff-tools work-style): '일하는 방식' 카드 + '터미널에서 이어 하기'·설치 오류 상자 + 직원 설정 파일 내보내기.
 // 예전엔 ＋ 메뉴 아래 줄(일하는 방식)과 ⋯ 메뉴(이어 하기·내보내기)에 흩어져 있던 것
@@ -17,17 +17,8 @@ import { FailBox, MoreDetails, PANE } from './parts'
 const CODEX_INSTALL_URL = 'https://developers.openai.com/codex/cli'
 const CLAUDE_INSTALL_URL = 'https://code.claude.com/docs/en/setup'
 
-/** 긴 설명은 접어 둔다 (시안 R.more '자세히'): 누르면 펼쳐진다 */
-function More({ children }: { children: ReactNode }) {
-  return (
-    <MoreDetails className="font-normal">
-      <p className="text-muted-foreground m-0 text-xs leading-[18px] font-normal phone:text-base phone:leading-6">{children}</p>
-    </MoreDetails>
-  )
-}
-
-/** 한 줄: 이름·설명 왼쪽, 고르는 칸 오른쪽 (좁으면 아래로). more = 접어 둔 긴 설명(고르는 칸 아래 '자세히') */
-function Row({ label, desc, more, children, className }: { label: ReactNode; desc?: ReactNode; more?: ReactNode; children?: ReactNode; className?: string }) {
+/** 한 줄: 이름·설명(이름 아래 작은 글씨) 왼쪽, 고르는 칸 오른쪽 (좁으면 아래로) */
+function Row({ label, desc, children, className }: { label: ReactNode; desc?: ReactNode; children?: ReactNode; className?: string }) {
   return (
     <div className={cn('flex min-h-14 min-w-0 flex-wrap items-center gap-x-3 gap-y-2 border-t border-(--line) py-2', className)}>
       <div className="min-w-0 flex-[1_1_180px] text-sm leading-5 font-semibold phone:text-base phone:leading-6">
@@ -35,18 +26,13 @@ function Row({ label, desc, more, children, className }: { label: ReactNode; des
         {desc && <span className="text-muted-foreground block text-xs leading-[18px] font-normal phone:text-base phone:leading-6">{desc}</span>}
       </div>
       {children}
-      {more && (
-        <div className="-mt-1 min-w-0 flex-[1_0_100%]">
-          <More>{more}</More>
-        </div>
-      )}
     </div>
   )
 }
 
-/** 스위치 줄: 이름·설명까지 줄 전체가 스위치 (시안 .stafftools-swrow). more는 스위치 밖 '자세히'(누르면 펼침 — 스위치를 건드리지 않게) */
-function SwitchRow({ label, desc, more, checked, onChange, disabled }: { label: string; desc?: string; more?: ReactNode; checked: boolean; onChange: (isOn: boolean) => void; disabled?: boolean }) {
-  const toggle = (
+/** 스위치 줄: 이름·설명까지 줄 전체가 스위치 (시안 .stafftools-swrow) */
+function SwitchRow({ label, desc, checked, onChange, disabled }: { label: string; desc?: string; checked: boolean; onChange: (isOn: boolean) => void; disabled?: boolean }) {
+  return (
     <button
       type="button"
       role="switch"
@@ -55,8 +41,7 @@ function SwitchRow({ label, desc, more, checked, onChange, disabled }: { label: 
       disabled={disabled}
       onClick={() => onChange(!checked)}
       className={cn(
-        'focus-visible:outline-(--focus) flex min-h-14 w-full min-w-0 flex-wrap items-center gap-x-3 gap-y-2 py-2 text-left focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-60',
-        !more && 'border-t border-(--line)',
+        'focus-visible:outline-(--focus) flex min-h-14 w-full min-w-0 flex-wrap items-center gap-x-3 gap-y-2 border-t border-(--line) py-2 text-left focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-60',
       )}
     >
       <span className="min-w-0 flex-[1_1_180px] text-sm leading-5 font-semibold phone:text-base phone:leading-6">
@@ -68,15 +53,6 @@ function SwitchRow({ label, desc, more, checked, onChange, disabled }: { label: 
         {t(checked ? 'v3tools.on' : 'v3tools.off')}
       </span>
     </button>
-  )
-  if (!more) return toggle
-  return (
-    <div className="min-w-0 border-t border-(--line) pb-1">
-      {toggle}
-      <div className="-mt-1">
-        <More>{more}</More>
-      </div>
-    </div>
   )
 }
 
@@ -102,10 +78,10 @@ export function WorkStyleCard({ staff, isAutonomous, onAutonomous }: { staff: St
     <section aria-label={t('v3tools.ws.title')} className={cn(PANE, 'gap-0')}>
       <h3 className="m-0 text-base leading-6 font-bold phone:text-lg phone:leading-[26px]">{t('v3tools.ws.title')}</h3>
       <p className="text-muted-foreground mt-1 mb-2 text-[13px] leading-5 phone:text-base phone:leading-6">{t('v3tools.ws.desc')}</p>
-      {/* 쓸 AI(모델)는 기본 칸 'AI 엔진과 모델'로 옮겼다 (12-16 C안). 중간 확인 없이 끝까지는 위험과 관련돼 설명을 늘 보인다 */}
+      {/* 쓸 AI(모델)는 기본 칸 'AI 엔진과 모델'로 옮겼다 (12-16 C안). 설명은 '자세히'로 접지 않고 모두 이름 아래 작은 글씨로 늘 보인다 */}
       <SwitchRow label={t('v3tools.ws.auto')} desc={t('v3tools.ws.autoDesc')} checked={isAutonomous} onChange={onAutonomous} />
-      <SwitchRow label={t('v3tools.ws.fast')} more={t('tuning.fast.hint')} checked={staff.fast === true} onChange={(fast) => void window.office.updateStaff(staff.id, { fast })} />
-      <Row label={t('tuning.effort.label')} more={t('v3tools.ws.effortDesc')}>
+      <SwitchRow label={t('v3tools.ws.fast')} desc={t('tuning.fast.hint')} checked={staff.fast === true} onChange={(fast) => void window.office.updateStaff(staff.id, { fast })} />
+      <Row label={t('tuning.effort.label')} desc={t('v3tools.ws.effortDesc')}>
         <Segmented
           aria-label={t('tuning.effort.label')}
           value={effort}
@@ -114,7 +90,7 @@ export function WorkStyleCard({ staff, isAutonomous, onAutonomous }: { staff: St
           size="sm"
         />
       </Row>
-      <Row label={t('memory.label')} more={t(`memory.${memory}.hint` as TKey)}>
+      <Row label={t('memory.label')} desc={t(`memory.${memory}.hint` as TKey)}>
         <Segmented
           aria-label={t('memory.label')}
           value={memory}
