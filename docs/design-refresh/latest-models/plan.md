@@ -9,7 +9,7 @@
 - 코덱스 '기본'은 실제 모델 이름을 보여 주고, 사용량이 큰 모델이면 **한 줄 주의 문구**를 띄운다.
 - 저장값(`opus`, `gpt-6.3-astra`)은 **그대로**다. 화면 글자만 바뀐다.
 
-## 1. 모델을 고르거나 보여 주는 화면 (7곳)
+## 1. 모델을 고르거나 보여 주는 화면 (8곳)
 
 | # | 화면 | 파일 | 지금 | 바꿀 것 |
 |---|---|---|---|---|
@@ -128,11 +128,16 @@
    - 부품이 기본 모델을 안 알려 주면 지금처럼 이름 없이 `알아서 골라요` / `기본`.
 2. **주의 문구 한 줄** (`model.codex.defaultHeavy`)
    - 조건: 엔진이 GPT이고 **고른 값이 '기본'**이며 **기본 모델의 점이 4 이상**일 때만.
-   - 문구: `기본은 가장 정교한 {model}예요. 한도가 빨리 찰 수 있어요. 가벼운 일은 {lighter}를 골라 보세요.`
+   - 문구: `기본은 가장 정교한 {model} 모델이에요. 한도가 빨리 찰 수 있어요. 가벼운 일에는 {lighter} 모델을 골라 보세요.`
    - `{lighter}`: 지금 세대 중 Sol 계열. 없으면 지금 세대에서 점이 가장 적은 모델. 그것도 없으면 둘째 문장까지만 쓰는 짧은 문구(`model.codex.defaultHeavyShort`).
    - 자리: 고용 창은 카드 목록 바로 아래(점 설명 줄 위), 직원 패널은 모델 칸의 설명 줄, 빠른 대화는 '잘 모르겠으면 기본으로 두세요' 자리를 대신한다.
    - 모양: 작은 회색 글씨 대신 **주의 색 글씨**(기존 주의 색 토큰). 팝업·확인 창은 띄우지 않는다.
 3. 다른 모델을 고르면 주의 문구는 사라진다.
+
+### 앱 속 작업(비서·회의 정리 등)의 기본 모델 (리더 검토에서 더함)
+- `main/ai/aiSelect.ts` `codexTierModel`의 `standard`는 부품의 기본 모델을 쓴다. 부품만 올리면 비서·회의 정리 같은 속 작업까지 Terra → Astra로 바뀌어 단가가 8배가 된다(앱 속 AI로 GPT를 쓰는 사람에게만). 직원과 달리 화면에서 고를 수도, 주의 문구를 볼 수도 없다.
+- 규칙: **기본 모델의 점이 4 이상이면 `standard`는 지금 세대 Terra를 쓴다.** Terra가 없으면 지금 세대 Sol, 그것도 없으면 부품의 기본 모델. 기본 모델의 점이 3 이하거나 단가를 모르면 지금처럼 기본 모델.
+- 직원의 '기본'에는 이 규칙을 쓰지 않는다(§4 앞부분대로 부품의 기본을 따른다).
 
 ## 5. `/model` 명령
 - 답 글에 들어가는 `{current}`·`{model}`은 새 화면 이름으로(`Opus 5.5`, `GPT-6.3 Astra`, 기본은 `default`). `{choices}`는 입력하는 값이라 id 그대로.
@@ -155,8 +160,8 @@
 | `model.codex.prevShow` | 이전 모델 {n}개 보기 | Show {n} previous models | 以前のモデル {n} 件を表示 | 显示 {n} 个旧模型 |
 | `model.codex.prevHide` | 이전 모델 접기 | Hide previous models | 以前のモデルを閉じる | 收起旧模型 |
 | `model.codex.prevGroup` | 이전 모델 | Previous models | 以前のモデル | 旧模型 |
-| `model.codex.defaultHeavy` | 기본은 가장 정교한 {model}예요. 한도가 빨리 찰 수 있어요. 가벼운 일은 {lighter}를 골라 보세요. | Default is {model}, the most capable model. It can fill your limit quickly. For lighter work, try {lighter}. | デフォルトは最も高性能な {model} です。上限に早く達することがあります。軽い仕事には {lighter} をお試しください。 | 默认是能力最强的 {model}，额度可能很快用完。轻量工作可以选 {lighter}。 |
-| `model.codex.defaultHeavyShort` | 기본은 가장 정교한 {model}예요. 한도가 빨리 찰 수 있어요. | Default is {model}, the most capable model. It can fill your limit quickly. | デフォルトは最も高性能な {model} です。上限に早く達することがあります。 | 默认是能力最强的 {model}，额度可能很快用完。 |
+| `model.codex.defaultHeavy` | 기본은 가장 정교한 {model} 모델이에요. 한도가 빨리 찰 수 있어요. 가벼운 일에는 {lighter} 모델을 골라 보세요. | Default is {model}, the most capable model. It can fill your limit quickly. For lighter work, try {lighter}. | デフォルトは最も高性能な {model} です。上限に早く達することがあります。軽い仕事には {lighter} をお試しください。 | 默认是能力最强的 {model}，额度可能很快用完。轻量工作可以选 {lighter}。 |
+| `model.codex.defaultHeavyShort` | 기본은 가장 정교한 {model} 모델이에요. 한도가 빨리 찰 수 있어요. | Default is {model}, the most capable model. It can fill your limit quickly. | デフォルトは最も高性能な {model} です。上限に早く達することがあります。 | 默认是能力最强的 {model}，额度可能很快用完。 |
 
 - `prevShow`의 영어는 n이 1이어도 'models'로 둔다(단·복수 처리 없음).
 
@@ -197,6 +202,7 @@
 - 단가표에 4종 채우기(§3.5).
 - 이름·버전·계열·세대 나누기 규칙을 화면과 뒤쪽이 같이 쓰는 한 파일로(`src/shared/modelNames.ts`): `CLAUDE_VERSION`, `claudeModelName(id)`, `codexModelName(id)`, `codexFamily(id)`, `splitCodexModels(models, defaultModel)` → `{ current, previous }`.
 - 모델 목록과 함께 모델별 사용량 점 내려 주기(`modelDots`).
+- 앱 속 작업의 `standard` 모델 규칙(§4 끝)과 자동 시험.
 - `/model`이 GPT 직원에서 GPT 목록을 받게 하고, 답 글에 새 이름 쓰기(§5).
 
 **정리드 (화면 쪽)**
@@ -209,13 +215,14 @@
 1. 8곳 모두에서 클로드가 `Fable 5.2 / Opus 5.5 / Sonnet 5.5 / Haiku 5.5`로 보인다. 소문자 id(`opus`)가 화면에 남은 곳이 없다.
 2. 코덱스 9종이 §3.3 표의 이름·별칭·순서로 보인다. 고용 창에서 이전 5종은 접혀 있고, 버튼으로 펼쳐진다. 이전 모델을 쓰는 직원을 열면 그 값이 고른 채로 보인다.
 3. 코덱스 '기본'에 `GPT-6.3 Astra`가 적혀 있고, '기본'을 고른 동안만 주의 문구가 보인다. Sol을 고르면 사라진다.
-4. 옛 부품(목록 6종, 기본 Terra)으로 돌려도 화면이 깨지지 않는다: 기본은 `GPT-6.1 Terra`, 주의 문구 없음, 이전 구역은 `GPT-5.6 Luna` 1종.
+4. 옛 부품(목록 6종, 기본 Terra)으로 돌려도 화면이 깨지지 않는다: 기본은 `GPT-6.1 Terra`, 주의 문구 없음, 이전 구역은 `GPT-6 Sol`·`GPT-5.6 Luna` 2종.
 5. `gpt-` 모양이 아닌 가짜 id를 목록에 넣어도 그대로 보이고 오류가 없다.
 6. NEW는 고용 창의 Fable 5.2·GPT-6.3 Astra 두 곳에만 보이고, 컴퓨터 날짜를 기한 뒤로 넘기면 사라진다.
 7. ko·en·ja·zh 4개 언어, 창 너비 1024·1400과 휴대폰 너비에서 글자가 잘리거나 이름이 중간에서 끊기지 않는다.
 8. 저장된 직원 정보의 모델 값은 하나도 바뀌지 않는다(화면 글자만 바뀜).
 9. GPT 직원에게 `/model 6.2-sol`을 치면 실제로 바뀌고, `/model opus`를 치면 "모르는 이름" 답이 온다.
-10. 코드 오류 검사와 자동 시험 통과. 이름 규칙·세대 나누기·점 규칙에 자동 시험을 붙인다.
+10. 새 부품 목록(기본 Astra)에서 앱 속 작업의 `standard`는 `gpt-6.1-terra`, 옛 목록(기본 Terra)에서도 `gpt-6.1-terra`다.
+11. 코드 오류 검사와 자동 시험 통과. 이름 규칙·세대 나누기·점 규칙에 자동 시험을 붙인다.
 
 ## 10. 가정과 확인 못 한 것
 - **가정:** 고용 창의 코덱스 처음 선택은 '기본'으로 유지한다. 주의 문구로 알리는 것으로 충분하다고 봤다.
