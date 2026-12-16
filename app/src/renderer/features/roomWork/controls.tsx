@@ -1,11 +1,12 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { CheckIcon, CircleMinusIcon, EyeIcon, PlayIcon, RotateCwIcon, UserPlusIcon } from 'lucide-react'
+import { shallow } from 'zustand/shallow'
 import { Button } from '@/components/ui/button'
 import { showToast } from '@/lib/toast'
 import { useOffice } from '@/store'
 import { labRoomId, roomLabs } from '@shared/chatRooms'
 import { roomKey } from '@shared/chatUnread'
-import { roomWork, roomWorkList, type RoomRowAction, type RoomTaskRow, type RoomTaskState, type RoomWork, type RoomWorkList } from '@shared/roomWork'
+import { roomWork, roomWorkList, type RoomRowAction, type RoomTaskRow, type RoomTaskState, type RoomWork, type RoomWorkItem, type RoomWorkList } from '@shared/roomWork'
 import { t, type TKey } from '@shared/i18n'
 import { goToMessage } from '../ChatExtras'
 import { markReviewed } from '../work/BoardCard'
@@ -68,7 +69,27 @@ export function useRoomWorkList(room: string | undefined, pastAll = false): Room
   const tasks = useOffice((s) => s.tasks)
   const labRoom = useLabRoom()
   const queued = useQueuedIds()
-  return useMemo(() => roomWorkList(room, tasks, labRoom, Date.now(), { pastAll, queued }), [room, tasks, labRoom, pastAll, queued])
+  // 카드 하나가 바뀌어도 목록은 새로 계산된다 — 내용이 같은 줄은 지난 객체를 그대로 넘겨 memo 줄(RoomWorkListView)이 다시 그려지지 않게
+  const prevRef = useRef<ReadonlyMap<string, RoomWorkItem>>(new Map())
+  return useMemo(() => {
+    const next = roomWorkList(room, tasks, labRoom, Date.now(), { pastAll, queued })
+    const prev = prevRef.current
+    const keep = (it: RoomWorkItem) => {
+      const old = prev.get(it.taskId)
+      return old && sameItem(old, it) ? old : it
+    }
+    const current = next.current.map(keep)
+    const past = next.past.map((g) => ({ ...g, items: g.items.map(keep) }))
+    prevRef.current = new Map([...current, ...past.flatMap((g) => g.items)].map((x) => [x.taskId, x]))
+    return { ...next, current, past }
+  }, [room, tasks, labRoom, pastAll, queued])
+}
+
+/** 목록 한 줄이 같은지 — 모든 필드를 얕게, 객체 필드(requests·sub)는 한 단계 더 (필드가 늘어도 빠지지 않게 키를 돈다) */
+function sameItem(a: RoomWorkItem, b: RoomWorkItem): boolean {
+  const keys = Object.keys(a) as (keyof RoomWorkItem)[]
+  if (keys.length !== Object.keys(b).length) return false
+  return keys.every((k) => Object.is(a[k], b[k]) || (typeof a[k] === 'object' && typeof b[k] === 'object' && shallow(a[k], b[k])))
 }
 
 /**
