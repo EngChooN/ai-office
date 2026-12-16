@@ -99,31 +99,36 @@ test('⋯ 메뉴: 퇴사는 window.confirm 대신 앱 확인 창, 업무 모드�
   assert.match(read('StaffPanel.tsx'), /openSlash\('manual'\)\)\}>\s*\{t\('v2staff\.plus\.manual'\)\}/)
 })
 
-test('통일 패널(ux10 10번 → 12-16 2차): 탭은 늘 대화·결재 2개, 정보 탭 없음, 3열·고급 메뉴·폰 도구 머리 없음', () => {
+test('통일 패널(ux10 10번 → 12-16): 탭은 늘 대화·결재·바뀐 파일 3개, 정보 탭 없음, 3열·고급 메뉴·폰 도구 머리 없음', () => {
   const panel = read('StaffPanel.tsx')
-  assert.match(panel, /const TABS: readonly StaffPanelTab\[\] = \['work', 'approvals'\]/)
+  assert.match(panel, /const TABS: readonly StaffPanelTab\[\] = \['work', 'approvals', 'changes'\]/)
+  // 바뀐 파일 탭은 ReviewTab 그대로, 직원에게 맞추게 지시하면 대화 탭으로
+  assert.match(panel, /<ReviewTab staff=\{staff\} onAsked=\{\(\) => setTab\('work'\)\}/)
   assert.doesNotMatch(panel, /<InfoTab[ >]|tab === 'info'|openInfo|StaffInfoView|StaffInfoPicker/)
   assert.doesNotMatch(panel, /NowAside|HIRED_TABS|QUICK_TABS|EXTERNAL_TABS|isToolsLook|v2staff\.tab\.advMenu|@max-\[439px\]/)
   assert.equal((panel.match(/<PlusIcon \/>/g) ?? []).length, 1) // 입력줄 ＋만 (머리 ＋는 12-16 2차에서 뺐고, 일 시키기 ＋는 12-16 3차부터 ⋯ 메뉴 안)
   assert.match(read('staffPanel/ExternalActions.tsx'), /staffPanel\.external\.bring/)
 })
 
-test('직원 정보 C안 막힘 규칙: 빠른 대화는 모든 칸, 외부 직원은 기록 칸만 + 기록 칸의 AI 사용량 숨김 (추천안·대표 미확인)', async () => {
-  const { staffInfoBlocked, staffInfoHidden, firstStaffInfoSection, STAFF_INFO_SECTIONS } = await import('../src/renderer/features/navGroups.ts')
+test('직원 정보 막힘 규칙: 빠른 대화·외부 직원은 설정 창 모든 칸, 바뀐 파일 탭은 빠른 대화만 막힘 + 외부 직원 AI 사용량 숨김 (추천안·대표 미확인)', async () => {
+  const { staffInfoBlocked, staffInfoHidden, firstStaffInfoSection, staffChangesBlocked, STAFF_INFO_SECTIONS } = await import('../src/renderer/features/navGroups.ts')
   const hired = { kind: 'hired' }
   const quick = { kind: 'hired', isQuick: true }
   const external = { kind: 'external' }
   for (const s of STAFF_INFO_SECTIONS) {
     assert.equal(staffInfoBlocked(s, hired), null, s)
     assert.equal(staffInfoBlocked(s, quick), 'staffPanel.info.quickOnly', s)
-    assert.equal(staffInfoBlocked(s, external), s === 'record' ? null : 'staffPanel.info.externalOnly', s)
+    assert.equal(staffInfoBlocked(s, external), 'staffPanel.info.externalOnly', s)
   }
   assert.equal(firstStaffInfoSection(hired), 'basic')
-  assert.equal(firstStaffInfoSection(external), 'record')
+  assert.equal(firstStaffInfoSection(external), null)
   assert.equal(firstStaffInfoSection(quick), null)
+  // 예전 기록 칸 규칙 그대로: 외부 직원은 바뀐 파일을 쓰고, 빠른 대화 임시 직원만 막힘
+  assert.equal(staffChangesBlocked(hired), null)
+  assert.equal(staffChangesBlocked(external), null)
+  assert.equal(staffChangesBlocked(quick), 'staffPanel.info.quickOnly')
   assert.equal(staffInfoHidden('usage', external), true)
   assert.equal(staffInfoHidden('usage', hired), false)
-  assert.equal(staffInfoHidden('changes', external), false)
 })
 
 test('직원 정보 C안(12-16 2차): 정보는 직원 설정 창에서만, 칸 고르기는 창 머리, 진입점은 openStaffSettings만', () => {
@@ -132,7 +137,7 @@ test('직원 정보 C안(12-16 2차): 정보는 직원 설정 창에서만, 칸 
   // 탭 줄은 대화·결재 막대 하나, 칸 고르기는 창 머리에만
   assert.equal((panel.match(/<Segmented/g) ?? []).length, 1)
   assert.match(view, /<StaffInfoPicker staff=\{staff\} section=\{section\} onSection=\{setSection\} \/>/)
-  assert.match(view, /<StaffInfoView\n/)
+  assert.match(view, /<StaffInfoView staff=\{staff\}/)
   // 입력칸 ＋ '일하는 방식 바꾸기'는 창의 일하는 방식 칸으로
   assert.match(panel, /openStaffSettings\(staff\.id, 'way'\)/)
   assert.doesNotMatch(panel, /WorkStyleCard|ModelSelect/)

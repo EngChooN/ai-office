@@ -24,7 +24,8 @@ import { fmtDate, t, type TKey } from '@shared/i18n'
 import { roleLabel } from '@shared/roleLabel'
 import { ApprovalBand } from './ApprovalBand'
 import { ApprovalTab } from './ApprovalTab'
-import { STAFF_PANEL_TAB_LABEL, staffInfoBlocked, type StaffPanelTab } from './navGroups'
+import { firstStaffInfoSection, STAFF_PANEL_TAB_LABEL, staffChangesBlocked, staffInfoBlocked, type StaffPanelTab } from './navGroups'
+import { ReviewTab } from './ReviewTab'
 import { useStaffRecord } from './useStaffRecord'
 import { dayStarts } from '@shared/recordLogs'
 import { DuoIcon } from '@/components/duo-icon'
@@ -78,9 +79,9 @@ export function StaffPanel() {
   return <PanelBody key={staff.id} staff={staff} width={fit.shown} onResize={setWidth} />
 }
 
-/** 탭 이름은 비서 지침과 같은 표(navGroups STAFF_PANEL_TAB_LABEL). 직원 종류·폭·기기와 상관없이 늘 대화 · 결재 n (ux10 10번).
+/** 탭 이름은 비서 지침과 같은 표(navGroups STAFF_PANEL_TAB_LABEL). 직원 종류·폭·기기와 상관없이 늘 대화 · 결재 n · 바뀐 파일 (ux10 10번, 바뀐 파일은 12-16 설정 창 기록 칸에서 옮김).
  *  정보는 탭 대신 '직원 설정' 창(톱니, openStaffSettings)에서 본다 (12-16 2차) */
-const TABS: readonly StaffPanelTab[] = ['work', 'approvals']
+const TABS: readonly StaffPanelTab[] = ['work', 'approvals', 'changes']
 
 /** 탭 이름 + 결재 수 */
 function tabLabel(k: StaffPanelTab, approvals: number) {
@@ -422,16 +423,17 @@ function PanelBody({ staff, width, onResize }: { staff: Staff; width: number; on
   const reviewTask = isHired && !isQuick ? reviewTaskOf(staff.id, tasks) : undefined
   const isChat = tab === 'work'
   /** 탭 줄 오른쪽 끝 톱니·⋯ (12-16 3차에 머리에서 옮김, 5차에 둘 다 오른쪽으로) — 크기·누르는 범위는 머리 버튼 그대로(38·폰 40, 누르는 범위 48), 뒤에 띠 없이 판 위에.
-   *  톱니: 직원 설정 창 — 기본 · 일하는 방식 · 기록 (빠른 대화 임시 직원은 흐리게) */
+   *  톱니: 직원 설정 창 — 기본 · 일하는 방식 (쓸 칸이 없는 빠른 대화 임시 직원·외부 직원은 흐리게 + 이유) */
+  const settingsBlocked = firstStaffInfoSection(staff) ? null : staffInfoBlocked('basic', staff)
   const settingsButton = (
     <Button
       variant="ghost"
       size="icon"
       className="relative size-[38px] rounded-full phone:size-10 phone:min-h-0 phone:min-w-0"
-      disabled={isQuick}
+      disabled={Boolean(settingsBlocked)}
       onClick={() => openStaffSettings(staff.id)}
       aria-label={t('staffPanel.settings.title')}
-      title={isQuick ? `${t('staffPanel.settings.title')} — ${t('staffPanel.info.quickOnly')}` : t('staffPanel.settings.title')}
+      title={settingsBlocked ? `${t('staffPanel.settings.title')} — ${t(settingsBlocked)}` : t('staffPanel.settings.title')}
     >
       <SettingsIcon />
       {/* 사방 4px씩 넓혀 48 — 옆 ⋯와 사이 8이라 서로 겹치지 않음 */}
@@ -474,10 +476,10 @@ function PanelBody({ staff, width, onResize }: { staff: Staff; width: number; on
                 <Button variant="ghost" size="icon" layer="content" className="hidden size-10 shrink-0 rounded-full phone:inline-flex" onClick={handleClose} aria-label={t('v2staff.back')}>
                   <ChevronLeftIcon className="size-[22px]" />
                 </Button>
-                {/* 얼굴·이름을 누르면 '직원 설정' 창 (12-16 C안 — 톱니와 같은 곳). 빠른 대화 임시 직원은 설정할 것이 없어 글자 그대로 */}
+                {/* 얼굴·이름을 누르면 '직원 설정' 창 (12-16 C안 — 톱니와 같은 곳). 빠른 대화 임시 직원·외부 직원은 설정할 것이 없어 글자 그대로 */}
                 <button
                   type="button"
-                  disabled={isQuick}
+                  disabled={Boolean(settingsBlocked)}
                   onClick={() => openStaffSettings(staff.id)}
                   aria-label={`${staff.name} · ${t('staffPanel.settings.title')}`}
                   className="focus-visible:outline-(--focus) flex min-w-0 flex-1 items-center gap-2 rounded-xl text-left focus-visible:outline-2 disabled:cursor-default"
@@ -536,6 +538,15 @@ function PanelBody({ staff, width, onResize }: { staff: Staff; width: number; on
         <div className="flex min-h-0 flex-1 flex-col">
           {tab === 'approvals' ? (
             <ApprovalTab staff={staff} onSeeResult={() => setTab('work')} />
+          ) : tab === 'changes' ? (
+            // 바뀐 파일 (12-16, 전엔 설정 창 기록 칸): 두기·되돌리기, 실패 뒤 직원에게 맞추게 지시하면 대화 탭으로. 빠른 대화 임시 직원은 예전처럼 막힘 안내만
+            staffChangesBlocked(staff) ? (
+              <section data-split-rest className="min-h-0 flex-1 overflow-y-auto p-4 pt-[calc(var(--head-h,0px)+16px)]">
+                <p className="text-muted-foreground text-sm leading-[22px] phone:text-base phone:leading-6">{t(staffChangesBlocked(staff)!)}</p>
+              </section>
+            ) : (
+              <ReviewTab staff={staff} onAsked={() => setTab('work')} className="pt-[calc(var(--head-h,0px)+16px)]" />
+            )
           ) : (
             <>
               {/* 가로 폰: 패널 전체를 밀어 올려 보도록 기록 칸 높이를 지킨다 */}

@@ -109,22 +109,22 @@ export function showsTabRow(groupId: NavGroupId | undefined, shell: 'desktop' | 
 }
 
 /** 직원 패널 탭 (사무실·직원 목록에서 직원을 누르면 열리는 패널). 순서 = 화면 순서. 비서 지침도 이 이름을 쓴다.
- *  직원 종류와 상관없이 늘 2개 — 정보(기본·일하는 방식·기록)는 탭이 아니라 '직원 설정' 창(톱니)에서만 본다 (12-16) */
-export type StaffPanelTab = 'work' | 'approvals'
+ *  직원 종류와 상관없이 늘 3개 — 바뀐 파일은 설정 창 '기록' 칸에서 옮겨 왔고(12-16), 정보(기본·일하는 방식)는 '직원 설정' 창(톱니)에서만 본다 */
+export type StaffPanelTab = 'work' | 'approvals' | 'changes'
 export const STAFF_PANEL_TAB_LABEL: Record<StaffPanelTab, TKey> = {
   work: 'staffPanel.tab.work',
   approvals: 'approvalTab.tab',
+  changes: 'staffPanel.tab.changes',
 }
-/** '직원 설정' 창(톱니)의 칸 (12-16 C안: 기본 · 일하는 방식 · 기록). 순서 = 화면 순서 */
-export type StaffInfoSection = 'basic' | 'way' | 'record'
-export const STAFF_INFO_SECTIONS: readonly StaffInfoSection[] = ['basic', 'way', 'record']
+/** '직원 설정' 창(톱니)의 칸 (12-16 C안 → 바뀐 파일을 패널 탭으로 옮기며 '기록' 칸을 없앰: 기본 · 일하는 방식). 순서 = 화면 순서 */
+export type StaffInfoSection = 'basic' | 'way'
+export const STAFF_INFO_SECTIONS: readonly StaffInfoSection[] = ['basic', 'way']
 export const STAFF_INFO_SECTION_LABEL: Record<StaffInfoSection, TKey> = {
   basic: 'staffPanel.section.basic',
   way: 'staffPanel.section.way',
-  record: 'staffPanel.section.record',
 }
 
-/** 정보 항목 — 옛 소개·바뀐 파일·도구 칸에 있던 것을 하나도 빼지 않고 새 칸에 나눈다 (시안 staff-info-concepts '지금 항목은 어디로 가나요?') */
+/** 정보 항목 — 옛 소개·도구 칸에 있던 것을 하나도 빼지 않고 새 칸에 나눈다 (시안 staff-info-concepts '지금 항목은 어디로 가나요?'). 바뀐 파일은 패널 탭 */
 export type StaffInfoItem =
   | 'nameRole'
   | 'look'
@@ -137,23 +137,23 @@ export type StaffInfoItem =
   | 'workStyle'
   | 'resume'
   | 'tools'
-  | 'changes'
   | 'usage'
 /** 칸마다 항목 순서 = 화면 순서. 엔진·모델은 한 카드(엔진 → 모델) */
 export const STAFF_INFO_ITEMS: Record<StaffInfoSection, readonly StaffInfoItem[]> = {
-  basic: ['nameRole', 'engineModel', 'place', 'look'],
+  basic: ['nameRole', 'engineModel', 'place', 'look', 'usage'],
   way: ['approval', 'instructions', 'refDocs', 'schedules', 'workStyle', 'tools', 'resume'],
-  record: ['changes', 'usage'],
 }
 /** 이 항목이 있는 칸 */
 export const sectionOfItem = (item: StaffInfoItem): StaffInfoSection => STAFF_INFO_SECTIONS.find((s) => STAFF_INFO_ITEMS[s].includes(item))!
 
-/** 칸을 못 쓰는 직원 — 이유 한 줄 (칸은 빼지 않고 흐리게). 빠른 대화는 모두, 외부 직원은 기록 칸만 */
+/** 칸을 못 쓰는 직원 — 이유 한 줄 (칸은 빼지 않고 흐리게). 빠른 대화·외부 직원은 모든 칸 — 외부 직원이 쓰던 '기록' 칸의 바뀐 파일은 패널 탭으로 옮겼다 */
 export function staffInfoBlocked(section: StaffInfoSection, staff: { isQuick?: boolean; kind: string }): TKey | null {
   if (staff.isQuick) return 'staffPanel.info.quickOnly'
-  if (staff.kind !== 'hired' && section !== 'record') return 'staffPanel.info.externalOnly'
+  if (staff.kind !== 'hired') return 'staffPanel.info.externalOnly'
   return null
 }
+/** 패널 '바뀐 파일' 탭을 못 쓰는 직원 — 예전 기록 칸 규칙 그대로: 빠른 대화 임시 직원만 막고 외부 직원은 쓴다 */
+export const staffChangesBlocked = (staff: { isQuick?: boolean }): TKey | null => (staff.isQuick ? 'staffPanel.info.quickOnly' : null)
 /** 쓸 수 있는 칸 안에서도 숨기는 항목 — 외부 직원의 AI 사용량(예전에도 소개 칸째 막혀 안 보였다, 추천안·대표 미확인) */
 export function staffInfoHidden(item: StaffInfoItem, staff: { isQuick?: boolean; kind: string }): boolean {
   return staff.kind !== 'hired' && item === 'usage'

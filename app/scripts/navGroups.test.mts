@@ -98,10 +98,10 @@ test('비서 지침용 메뉴 안내: 정의의 묶음·탭 이름으로 만들�
   const links = viewLinkList(ko)
   for (const g of NAV_GROUP_DEFS) for (const x of g.tabs) if (x.view !== 'secretary') assert.ok(links.includes(`${x.view}(`), x.view)
   assert.ok(!links.includes('secretary('))
-  // 12-16: 직원 패널은 대화·결재 두 탭, 정보는 '직원 설정' 창(톱니)에서만
-  assert.deepEqual(Object.values(STAFF_PANEL_TAB_LABEL).map(ko), ['대화', '결재'])
+  // 12-16: 직원 패널은 대화·결재·바뀐 파일 세 탭, 정보는 '직원 설정' 창(톱니)에서만
+  assert.deepEqual(Object.values(STAFF_PANEL_TAB_LABEL).map(ko), ['대화', '결재', '바뀐 파일'])
   assert.ok(!Object.keys(STAFF_PANEL_TAB_LABEL).includes('info'))
-  assert.deepEqual(Object.values(STAFF_INFO_SECTION_LABEL).map(ko), ['기본', '일하는 방식', '기록'])
+  assert.deepEqual(Object.values(STAFF_INFO_SECTION_LABEL).map(ko), ['기본', '일하는 방식'])
 })
 
 test('직원 정보 C안: 옛 소개·바뀐 파일·도구 항목이 시안 표대로 새 칸에 빠짐없이 (엔진·모델은 한 카드, 엔진 → 모델)', async () => {
@@ -116,8 +116,7 @@ test('직원 정보 C안: 옛 소개·바뀐 파일·도구 항목이 시안 표
     ['profile', 'instructions', 'way'],
     ['profile', 'refDocs', 'way'],
     ['profile', 'schedules', 'way'],
-    ['profile', 'usage', 'record'],
-    ['review', 'changes', 'record'],
+    ['profile', 'usage', 'basic'], // 12-16 기록 칸을 없애며 기본 칸으로 (바뀐 파일은 패널 탭)
     ['equip', 'engineModel', 'basic'], // 일하는 방식의 모델
     ['equip', 'workStyle', 'way'],
     ['equip', 'resume', 'way'],
@@ -128,5 +127,5 @@ test('직원 정보 C안: 옛 소개·바뀐 파일·도구 항목이 시안 표
   const all = STAFF_INFO_SECTIONS.flatMap((s) => STAFF_INFO_ITEMS[s])
   assert.deepEqual([...new Set(all)].sort(), [...new Set(MOVES.map((m) => m[1]))].sort())
   assert.equal(new Set(all).size, all.length)
-  assert.deepEqual(STAFF_INFO_SECTIONS, ['basic', 'way', 'record'])
+  assert.deepEqual(STAFF_INFO_SECTIONS, ['basic', 'way'])
 })
