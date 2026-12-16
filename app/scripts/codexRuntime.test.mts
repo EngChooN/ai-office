@@ -222,9 +222,16 @@ test('도우미(하위 에이전트) 대화: 직원 대화가 아닌 알림을 �
   assert.equal(r.type === 'result' && r.tokensIn, 180)
 })
 
+test('2026-12-16 공식 단가: gpt-6.1-terra·gpt-6.2-sol·gpt-6.3-astra가 표에 있고, 표에 없는 모델은 중간 단가', () => {
+  assert.deepEqual(priceFor('gpt-6.1-terra'), { input: 1, cachedInput: 0.05, output: 5 })
+  assert.deepEqual(priceFor('gpt-6.2-sol'), { input: 2, cachedInput: 0.1, output: 10 })
+  assert.deepEqual(priceFor('gpt-6.3-astra'), { input: 8, cachedInput: 0.4, output: 40 })
+  assert.deepEqual(priceFor('gpt-9-unknown'), priceFor(undefined))
+})
+
 test('쉬운 일의 가벼운 GPT 모델: 목록 중 단가표로 가장 싼 모델, 지금 모델보다 쌀 때만 (단가 모르는 모델은 안 고름)', () => {
   const list = ['gpt-6.1-terra', 'gpt-6.1-sol', 'gpt-6-luna', 'gpt-5.6-luna']
-  assert.equal(lightCodexModel(list, 'gpt-6.1-terra'), 'gpt-6-luna', '표에 없는 지금 모델은 중간 단가로 비교')
+  assert.equal(lightCodexModel(list, 'gpt-6.1-sol'), 'gpt-6-luna', '표에 없는 지금 모델은 중간 단가로 비교')
   assert.equal(lightCodexModel(list, undefined), 'gpt-6-luna')
   assert.equal(lightCodexModel(list, 'gpt-6-luna'), null, '이미 가장 싼 모델')
   assert.equal(lightCodexModel(['gpt-6.1-terra', 'gpt-5.6-luna'], 'gpt-6-luna'), null, '지금 모델보다 비싸면 안 바꾼다')
