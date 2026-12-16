@@ -98,7 +98,9 @@ test('비서 지침용 메뉴 안내: 정의의 묶음·탭 이름으로 만들�
   const links = viewLinkList(ko)
   for (const g of NAV_GROUP_DEFS) for (const x of g.tabs) if (x.view !== 'secretary') assert.ok(links.includes(`${x.view}(`), x.view)
   assert.ok(!links.includes('secretary('))
-  assert.deepEqual(Object.values(STAFF_PANEL_TAB_LABEL).map(ko), ['대화', '결재', '정보'])
+  // 12-16: 직원 패널은 대화·결재 두 탭, 정보는 '직원 설정' 창(톱니)에서만
+  assert.deepEqual(Object.values(STAFF_PANEL_TAB_LABEL).map(ko), ['대화', '결재'])
+  assert.ok(!Object.keys(STAFF_PANEL_TAB_LABEL).includes('info'))
   assert.deepEqual(Object.values(STAFF_INFO_SECTION_LABEL).map(ko), ['기본', '일하는 방식', '기록'])
 })
 

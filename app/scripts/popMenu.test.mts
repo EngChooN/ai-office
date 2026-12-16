@@ -37,3 +37,12 @@ test('PopMenu는 body 포털·고정 위치로 띄우고, 버튼을 눌러도 �
   assert.doesNotMatch(src, /bottom-full|top-full/)
   assert.match(src, /onMouseDown=\{keepFocus\}/)
 })
+
+test('창(Radix 모달) 안에서 연 PopMenu도 눌리고, Esc는 메뉴만 닫는다', () => {
+  const src = fs.readFileSync(path.join(import.meta.dirname, '../src/renderer/components/pop-menu.tsx'), 'utf8')
+  // 모달이 body에 거는 pointer-events:none을 판에서 되살린다
+  assert.match(src, /className="[^"]*\bmo-menu\b[^"]*\bpointer-events-auto\b/)
+  // 창의 Esc(document 잡기 단계)보다 먼저 받아 창 안이면 멈춘다
+  assert.match(src, /window\.addEventListener\('keydown', onKey, true\)/)
+  assert.match(src, /closest\('\[role="dialog"\]'\)\) e\.stopPropagation\(\)/)
+})

@@ -5,11 +5,16 @@ import { test } from 'node:test'
 
 const read = (p: string) => fs.readFileSync(new URL(`../src/renderer/features/${p}`, import.meta.url), 'utf8')
 
-test('머리: 미니 뷰·글자 크기·토큰/비용 줄이 없고, [일 시키기]는 새 업무 창(담당 미리 채움)', () => {
+test('머리(12-16 2차): 미니 뷰·글자 크기·토큰/비용 줄이 없고, 버튼은 톱니·⋯·✕ — ＋(일 시키기) 없음', () => {
   const panel = read('StaffPanel.tsx')
   assert.doesNotMatch(panel, /LiveMiniView|logFont|staffPanel\.usage\.tokens|staffPanel\.font\./)
-  assert.match(panel, /openNewTask\(\{ assigneeId: staff\.id \}\)/)
+  assert.doesNotMatch(panel, /openNewTask|assignBlocked|v2staff\.assign/)
+  assert.match(panel, /<SettingsIcon \/>/)
   assert.match(panel, /<PanelMenu\n/)
+  assert.match(panel, /<XIcon \/>/)
+  // 폰 누르는 범위: 톱니 바깥 5 · 맞붙는 쪽 3, ⋯는 반대 (간격 6 → 48)
+  assert.match(panel, /<SettingsIcon \/>\n.*\n\s*<PhoneHit className="-right-\[3px\] -left-\[5px\]" \/>/)
+  assert.match(panel, /hit=\{<PhoneHit className="-right-\[5px\] -left-\[3px\]" \/>\}/)
 })
 
 test('대화 탭: 멈추기는 진행 띠로, 일하는 중에만 입력칸 안 "끝나면 보내기·지금 끼어들기" 고르기(12-06 3단계 B안) + 보내기 버튼 하나', () => {
@@ -52,15 +57,17 @@ test('⋯ 메뉴: 퇴사는 window.confirm 대신 앱 확인 창, 업무 모드�
   assert.match(menu, /isHired && !isWorkMode && \(/)
   assert.match(menu, /v2staff\.menu\.workNote/)
   assert.match(menu, /saveStaffLog\(staff\.id\)/)
+  // 매뉴얼대로 일 시키기는 ⋯에서 빼고 입력칸 ＋ 메뉴에만 (12-16 2차)
+  assert.doesNotMatch(menu, /onManual|v2staff\.menu\.manual/)
+  assert.match(read('StaffPanel.tsx'), /openSlash\('manual'\)\)\}>\s*\{t\('v2staff\.plus\.manual'\)\}/)
 })
 
-test('통일 패널(ux10 10번): 탭은 늘 대화·결재·정보 3개, 소개·바뀐 파일·도구는 정보 탭 접이식, 3열·고급 메뉴·폰 도구 머리 없음, ＋는 늘 같은 자리', () => {
+test('통일 패널(ux10 10번 → 12-16 2차): 탭은 늘 대화·결재 2개, 정보 탭 없음, 3열·고급 메뉴·폰 도구 머리 없음', () => {
   const panel = read('StaffPanel.tsx')
-  assert.match(panel, /const TABS: readonly StaffPanelTab\[\] = \['work', 'approvals', 'info'\]/)
-  assert.match(panel, /<InfoTab[ >]/)
+  assert.match(panel, /const TABS: readonly StaffPanelTab\[\] = \['work', 'approvals'\]/)
+  assert.doesNotMatch(panel, /<InfoTab[ >]|tab === 'info'|openInfo|StaffInfoView|StaffInfoPicker/)
   assert.doesNotMatch(panel, /NowAside|HIRED_TABS|QUICK_TABS|EXTERNAL_TABS|isToolsLook|v2staff\.tab\.advMenu|@max-\[439px\]/)
-  assert.equal((panel.match(/<PlusIcon \/>/g) ?? []).length, 2) // 머리 ＋ · 입력줄 ＋
-  assert.match(panel, /disabled=\{Boolean\(assignBlocked\)\}/)
+  assert.equal((panel.match(/<PlusIcon \/>/g) ?? []).length, 1) // 입력줄 ＋만 (머리 ＋는 12-16 2차에서 뺐다)
   assert.match(read('staffPanel/ExternalActions.tsx'), /staffPanel\.external\.bring/)
 })
 
@@ -82,17 +89,16 @@ test('직원 정보 C안 막힘 규칙: 빠른 대화는 모든 칸, 외부 직�
   assert.equal(staffInfoHidden('changes', external), false)
 })
 
-test('직원 정보 C안: 칸 막대 없이 탭 줄 오른쪽 칸 고르기, 정보 탭과 직원 설정 창이 같은 StaffInfoView, 진입점은 openStaffSettings만', () => {
+test('직원 정보 C안(12-16 2차): 정보는 직원 설정 창에서만, 칸 고르기는 창 머리, 진입점은 openStaffSettings만', () => {
   const panel = read('StaffPanel.tsx')
   const view = read('staffPanel/StaffInfoView.tsx')
-  // 탭 한 줄: 정보 탭 안에 Segmented 칸 막대가 없고, 탭 줄 picker 자리에 칸 고르기
+  // 탭 줄은 대화·결재 막대 하나, 칸 고르기는 창 머리에만
   assert.equal((panel.match(/<Segmented/g) ?? []).length, 1)
-  assert.match(panel, /picker=\{tab === 'info' && <StaffInfoPicker /)
-  assert.match(panel, /<StaffInfoView staff=\{staff\}/)
+  assert.match(view, /<StaffInfoPicker staff=\{staff\} section=\{section\} onSection=\{setSection\} \/>/)
   assert.match(view, /<StaffInfoView\n/)
-  // 도구 열기는 일하는 방식 칸으로
-  assert.match(panel, /openInfo\('way'\)/)
-  assert.doesNotMatch(panel, /openInfo\('equip'\)|WorkStyleCard|ModelSelect/)
+  // 입력칸 ＋ '일하는 방식 바꾸기'는 창의 일하는 방식 칸으로
+  assert.match(panel, /openStaffSettings\(staff\.id, 'way'\)/)
+  assert.doesNotMatch(panel, /WorkStyleCard|ModelSelect/)
   // 머리 이름·톱니 → 창 (2곳), 창은 App 한 곳에서만 그린다 (폰 셸도 같은 overlays)
   assert.equal((panel.match(/openStaffSettings\(staff\.id\)/g) ?? []).length, 2)
   const app = fs.readFileSync(new URL('../src/renderer/App.tsx', import.meta.url), 'utf8')

@@ -109,14 +109,13 @@ export function showsTabRow(groupId: NavGroupId | undefined, shell: 'desktop' | 
 }
 
 /** 직원 패널 탭 (사무실·직원 목록에서 직원을 누르면 열리는 패널). 순서 = 화면 순서. 비서 지침도 이 이름을 쓴다.
- *  직원 종류와 상관없이 늘 3개 (ux10 10번) — 소개·바뀐 파일·도구는 '정보' 탭 안 접이식 묶음 */
-export type StaffPanelTab = 'work' | 'approvals' | 'info'
+ *  직원 종류와 상관없이 늘 2개 — 정보(기본·일하는 방식·기록)는 탭이 아니라 '직원 설정' 창(톱니)에서만 본다 (12-16) */
+export type StaffPanelTab = 'work' | 'approvals'
 export const STAFF_PANEL_TAB_LABEL: Record<StaffPanelTab, TKey> = {
   work: 'staffPanel.tab.work',
   approvals: 'approvalTab.tab',
-  info: 'staffPanel.tab.info',
 }
-/** '정보' 탭·'직원 설정' 창의 칸 (12-16 C안: 기본 · 일하는 방식 · 기록). 순서 = 화면 순서 */
+/** '직원 설정' 창(톱니)의 칸 (12-16 C안: 기본 · 일하는 방식 · 기록). 순서 = 화면 순서 */
 export type StaffInfoSection = 'basic' | 'way' | 'record'
 export const STAFF_INFO_SECTIONS: readonly StaffInfoSection[] = ['basic', 'way', 'record']
 export const STAFF_INFO_SECTION_LABEL: Record<StaffInfoSection, TKey> = {

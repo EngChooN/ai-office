@@ -46,12 +46,17 @@ export function PopMenu({ icon, label, hasDot, opens = 'up', className, buttonCl
       const target = e.target as Node
       if (!ref.current?.contains(target) && !menuRef.current?.contains(target)) setIsOpen(false)
     }
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setIsOpen(false)
+    // 창(Radix Dialog) 안에서 열었으면 Esc는 메뉴만 닫는다 — 창은 document 잡기 단계에서 Esc를 받으므로 그보다 먼저(window 잡기 단계) 막는다
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return
+      if (ref.current?.closest('[role="dialog"]')) e.stopPropagation()
+      setIsOpen(false)
+    }
     document.addEventListener('pointerdown', onDown)
-    document.addEventListener('keydown', onKey)
+    window.addEventListener('keydown', onKey, true)
     return () => {
       document.removeEventListener('pointerdown', onDown)
-      document.removeEventListener('keydown', onKey)
+      window.removeEventListener('keydown', onKey, true)
     }
   }, [isOpen])
   const close = () => setIsOpen(false)
@@ -64,8 +69,10 @@ export function PopMenu({ icon, label, hasDot, opens = 'up', className, buttonCl
       {exit.isMounted &&
         style &&
         createPortal(
-          // 안드로이드 뒤로 가기가 열린 대화상자처럼 찾아 Esc로 닫게 role·data-state를 단다 (닫히는 중엔 closed라 찾지 않는다)
-          <div ref={menuRef} role="dialog" data-state={exit.state} aria-label={label} onMouseDown={keepFocus} style={{ ...style, width: Math.min(menuWidth, window.innerWidth - 16) }} className="mo-menu glass-menu text-popover-foreground fixed z-50 flex flex-col gap-0.5 overflow-y-auto rounded-(--r-menu) p-1.5">
+          // 안드로이드 뒤로 가기가 열린 대화상자처럼 찾아 Esc로 닫게 role·data-state를 단다 (닫히는 중엔 closed라 찾지 않는다).
+          // pointer-events-auto: 창(Radix 모달)이 열려 있으면 body에 pointer-events:none이 걸려 body로 띄운 판이 눌리지 않는다.
+          // 판은 React 트리로는 창 안이라 눌러도 창의 '바깥 누름'으로 치지 않는다(창이 닫히지 않음)
+          <div ref={menuRef} role="dialog" data-state={exit.state} aria-label={label} onMouseDown={keepFocus} style={{ ...style, width: Math.min(menuWidth, window.innerWidth - 16) }} className="mo-menu glass-menu text-popover-foreground pointer-events-auto fixed z-50 flex flex-col gap-0.5 overflow-y-auto rounded-(--r-menu) p-1.5">
             {/* 메뉴 판 안 줄은 평면(86절 A10) — 메뉴를 연 머리 막대의 층을 끊는다 */}
             <LayerProvider value="content">{children(close)}</LayerProvider>
           </div>,

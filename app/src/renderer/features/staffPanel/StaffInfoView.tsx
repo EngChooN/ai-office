@@ -16,15 +16,15 @@ import { ApprovalSummaryCard, EngineModelCard, LookCard, NameRoleCard, PlaceCard
 import { ResumeCard, WorkStyleCard } from './WorkStyle'
 import { PANE } from './parts'
 
-// 직원 정보 (12-16 C안): 기본 · 일하는 방식 · 기록. 직원 패널 정보 탭과 '직원 설정' 창이 같은 화면을 쓴다.
+// 직원 정보 (12-16 C안): 기본 · 일하는 방식 · 기록. '직원 설정' 창에서만 본다 (12-16 2차에서 직원 패널 정보 탭을 없앴다).
 // 항목 순서·칸은 navGroups STAFF_INFO_ITEMS가 정하고, 카드는 예전 소개·바뀐 파일·도구 부품을 그대로 다시 놓는다
 
 /** 칸을 못 쓰면 고른 칸 대신 쓸 수 있는 첫 칸 (모두 못 쓰면 null) */
 export const shownStaffInfoSection = (staff: Staff, section: StaffInfoSection | null) => (section && !staffInfoBlocked(section, staff) ? section : firstStaffInfoSection(staff))
 
 /**
- * 칸 고르기 버튼 — 탭 줄 오른쪽(패널)·창 머리(직원 설정)에 둔다. 칸 막대를 따로 두지 않아 탭이 두 줄이 되지 않는다.
- * 좁은 패널은 아이콘만. 못 쓰는 칸은 메뉴에 흐리게 + 이유 한 줄
+ * 칸 고르기 버튼 — '직원 설정' 창 머리에 둔다. 칸 막대를 따로 두지 않아 머리가 한 줄이다.
+ * labelClassName으로 좁을 때 글자를 숨길 수 있다. 못 쓰는 칸은 메뉴에 흐리게 + 이유 한 줄
  */
 export function StaffInfoPicker({ staff, section, onSection, labelClassName }: { staff: Staff; section: StaffInfoSection | null; onSection: (section: StaffInfoSection) => void; labelClassName?: string }) {
   const current = shownStaffInfoSection(staff, section)
@@ -141,8 +141,8 @@ function useStaffUsage(staffId: string, costUsd: number) {
 }
 
 /**
- * '직원 설정' 창 (12-16 C안): 대화 머리 이름·톱니, 사무실·직원 목록의 설정 버튼에서 연다(openStaffSettings). App·PhoneShell이 한 번만 그린다.
- * PC는 패널 위에 뜨는 창, 폰은 아래에서 올라오는 시트. 내용은 정보 탭과 같은 StaffInfoView
+ * '직원 설정' 창 (12-16 C안): 대화 머리 이름·톱니, 사무실·직원 목록의 설정 버튼에서 연다(openStaffSettings). App이 한 번만 그린다.
+ * PC는 패널 위에 뜨는 창, 폰은 아래에서 올라오는 시트. 내용은 StaffInfoView (기본 · 일하는 방식 · 기록)
  */
 export function StaffSettingsDialog() {
   const request = useOffice((s) => s.staffSettings)

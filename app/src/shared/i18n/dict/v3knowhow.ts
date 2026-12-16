@@ -269,7 +269,7 @@ export default {
   "v3know.tool.recheck": { ko: "목록 다시 확인", en: "Check list again", ja: "一覧を再確認", zh: "重新检查列表" },
   "v3know.tool.checkedAt": { ko: "확인함 · {time}", en: "Checked · {time}", ja: "確認済み · {time}", zh: "已检查 · {time}" },
   "v3know.tool.listTitle": { ko: "연결한 서비스", en: "Connected services", ja: "連携したサービス", zh: "已连接的服务" },
-  "v3know.tool.listDesc": { ko: "직원이 일할 때 쓰는 바깥 서비스예요. 직원마다 켜고 끄는 건 그 직원의 도구 탭에서 해요.", en: "Outside services staff use while working. Turn them on or off per person in that staff member's Tools tab.", ja: "スタッフが仕事で使う外部サービスです。スタッフごとのオン・オフはそのスタッフのツールタブで行います。", zh: "员工工作时使用的外部服务。各员工的开关请在该员工的工具标签中设置。" },
+  "v3know.tool.listDesc": { ko: "직원이 일할 때 쓰는 바깥 서비스예요. 직원마다 켜고 끄는 건 그 직원의 직원 설정 › 일하는 방식에서 해요.", en: "Outside services staff use while working. Turn them on or off per person in Staff settings › How they work.", ja: "スタッフが仕事で使う外部サービスです。スタッフごとのオン・オフはそのスタッフのスタッフ設定 › 働き方で行います。", zh: "员工工作时使用的外部服务。各员工的开关请在该员工的员工设置 › 工作方式中设置。" },
   "v3know.tool.emptyTitle": { ko: "아직 연결된 서비스가 없어요", en: "No services connected yet", ja: "まだ連携したサービスはありません", zh: "还没有连接任何服务" },
   "v3know.tool.emptyDesc": { ko: "노션·슬랙 같은 바깥 서비스를 아직 하나도 연결하지 않았어요. 그래서 지금은 직원이 이 PC 안의 파일만 보고 일해요.", en: "No outside services like Notion or Slack are connected yet, so staff work only with files on this PC.", ja: "Notion・Slack のような外部サービスをまだ一つも連携していません。そのため今はスタッフがこのPC内のファイルだけを見て働きます。", zh: "还没有连接 Notion、Slack 等外部服务，所以员工目前只能查看这台电脑里的文件工作。" },
   "v3know.tool.emptyHint": { ko: "다른 Claude 앱에서 쓰던 서비스는 여기에 저절로 나타나요. 직접 연결은 서비스가 알려 준 연결 정보가 필요해요.", en: "Services you used in other Claude apps appear here automatically. Connecting directly needs the details the service gave you.", ja: "ほかの Claude アプリで使っていたサービスは自動でここに表示されます。直接連携にはサービスから案内された接続情報が必要です。", zh: "在其他 Claude 应用中用过的服务会自动显示在这里。直接连接需要该服务提供的连接信息。" },
@@ -283,7 +283,7 @@ export default {
   "v3know.tool.del.whoTag": { ko: "쓰던 직원", en: "Staff", ja: "使っていた人", zh: "使用的员工" },
   "v3know.tool.del.who": { ko: "{names} {n}명은 다음에 새로 일을 시작할 때부터 이 연결을 쓰지 못해요. 지금 하던 일은 멈추지 않아요.", en: "{names} ({n}) can't use this connection from the next time they start work. Work in progress doesn't stop.", ja: "{names}の{n}人は次に新しく仕事を始めるときからこの連携を使えません。今している仕事は止まりません。", zh: "{names} 等 {n} 人从下次开始新工作起将无法使用此连接。正在进行的工作不会停止。" },
   "v3know.tool.del.hintStaff": { ko: "잠깐만 안 쓰려면 지우지 말고 목록에서 스위치를 끄세요.", en: "To pause it, turn off the switch in the list instead of deleting.", ja: "しばらく使わないだけなら、削除せず一覧のスイッチをオフにしてください。", zh: "如果只是暂时不用，请不要删除，在列表中关闭开关即可。" },
-  "v3know.tool.del.hintList": { ko: "잠깐만 안 쓰려면 지우지 말고 직원 도구 탭에서 스위치를 끄세요.", en: "To pause it, turn off the switch in a staff member's Tools tab instead of deleting.", ja: "しばらく使わないだけなら、削除せずスタッフのツールタブでスイッチをオフにしてください。", zh: "如果只是暂时不用，请不要删除，在员工的工具标签中关闭开关即可。" },
+  "v3know.tool.del.hintList": { ko: "잠깐만 안 쓰려면 지우지 말고 직원 설정 › 일하는 방식에서 스위치를 끄세요.", en: "To pause it, turn off the switch in Staff settings › How they work instead of deleting.", ja: "しばらく使わないだけなら、削除せずスタッフ設定 › 働き方でスイッチをオフにしてください。", zh: "如果只是暂时不用，请不要删除，在员工设置 › 工作方式中关闭开关即可。" },
   "v3know.tool.del.toast": { ko: "{name} 연결을 지웠어요", en: "Deleted the {name} connection", ja: "{name}の連携を削除しました", zh: "已删除 {name} 连接" },
   "v3know.tool.del.fail": { ko: "{name} 연결을 지우지 못했어요", en: "Couldn't delete the {name} connection", ja: "{name}の連携を削除できませんでした", zh: "无法删除 {name} 连接" },
 } satisfies Record<string, { ko: string; en: string; ja: string; zh: string }>

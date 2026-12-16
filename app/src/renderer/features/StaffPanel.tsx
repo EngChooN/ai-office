@@ -1,4 +1,4 @@
-import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { BookOpenIcon, BotIcon, ChevronLeftIcon, HourglassIcon, PaperclipIcon, PlusIcon, SendIcon, SettingsIcon, SlidersHorizontalIcon, XIcon } from 'lucide-react'
 import { AttachButton, DraftAttachments, useDraftAttachments } from '@/components/attachments'
 import { flashAttachment, ViewerListContext, type ViewerList } from '@/components/image-viewer'
@@ -24,7 +24,7 @@ import { fmtDate, t, type TKey } from '@shared/i18n'
 import { roleLabel } from '@shared/roleLabel'
 import { ApprovalBand } from './ApprovalBand'
 import { ApprovalTab } from './ApprovalTab'
-import { firstStaffInfoSection, STAFF_PANEL_TAB_LABEL, staffInfoBlocked, type StaffInfoSection, type StaffPanelTab } from './navGroups'
+import { STAFF_PANEL_TAB_LABEL, staffInfoBlocked, type StaffPanelTab } from './navGroups'
 import { useStaffRecord } from './useStaffRecord'
 import { dayStarts } from '@shared/recordLogs'
 import { DuoIcon } from '@/components/duo-icon'
@@ -34,7 +34,6 @@ import { Banner, BubbleSkeleton, FailBox, LoadingNote, ToneMark } from './staffP
 import { PanelMenu } from './staffPanel/PanelMenu'
 import { shownHold, staffStatusText, staffTone } from './staffPanel/staffTone'
 import { StartNowButton, holdStartText, useHeldOfStaff } from '@/components/hold-badge'
-import { StaffInfoPicker, StaffInfoView } from './staffPanel/StaffInfoView'
 import { ResizeHandle, readPanelWidth, usePanelFit } from './staffPanel/panelWidth'
 import { DayDivider, LogItem, OlderLogsTop, continuedKeys, logKey } from './staffPanel/LogItems'
 import { ReviewRow, RunStrip, reviewTaskOf } from './staffPanel/RunReview'
@@ -79,8 +78,9 @@ export function StaffPanel() {
   return <PanelBody key={staff.id} staff={staff} width={fit.shown} onResize={setWidth} />
 }
 
-/** 탭 이름은 비서 지침과 같은 표(navGroups STAFF_PANEL_TAB_LABEL). 직원 종류·폭·기기와 상관없이 늘 대화 · 결재 n · 정보 (ux10 10번) */
-const TABS: readonly StaffPanelTab[] = ['work', 'approvals', 'info']
+/** 탭 이름은 비서 지침과 같은 표(navGroups STAFF_PANEL_TAB_LABEL). 직원 종류·폭·기기와 상관없이 늘 대화 · 결재 n (ux10 10번).
+ *  정보는 탭 대신 '직원 설정' 창(톱니, openStaffSettings)에서 본다 (12-16 2차) */
+const TABS: readonly StaffPanelTab[] = ['work', 'approvals']
 
 /** 탭 이름 + 결재 수 */
 function tabLabel(k: StaffPanelTab, approvals: number) {
@@ -97,9 +97,8 @@ function tabLabel(k: StaffPanelTab, approvals: number) {
 }
 
 /** 탭 줄 (직원 패널 3안): 머리 판 안 막대 하나 — 칸 = 글자 + 양옆 16(97절), 막대는 줄 가운데(98절). PC·폰 같은 모양.
- *  위아래 바깥 간격 8 — 이름 줄·아래 선에 붙어 답답해 보여 칸 크기는 두고 바깥만 넓힘 (100절, 12-11 대표 결정)
- *  정보 탭이면 오른쪽에 칸 고르기 버튼(picker, 12-16 C안) — 막대는 가운데 그대로, 버튼은 오른쪽 칸에 붙는다 */
-function PanelTabs({ tab, onTab, approvals, picker }: { tab: StaffPanelTab; onTab: (tab: StaffPanelTab) => void; approvals: number; picker?: ReactNode }) {
+ *  위아래 바깥 간격 8 — 이름 줄·아래 선에 붙어 답답해 보여 칸 크기는 두고 바깥만 넓힘 (100절, 12-11 대표 결정) */
+function PanelTabs({ tab, onTab, approvals }: { tab: StaffPanelTab; onTab: (tab: StaffPanelTab) => void; approvals: number }) {
   return (
     <div className="grid min-w-0 shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-(--tabbar-inset) py-2">
       <Segmented
@@ -111,17 +110,8 @@ function PanelTabs({ tab, onTab, approvals, picker }: { tab: StaffPanelTab; onTa
         className="col-start-2 min-w-0"
         options={TABS.map((k) => ({ value: k, label: tabLabel(k, approvals) }))}
       />
-      {picker && <div className="col-start-3 flex min-w-0 justify-end">{picker}</div>}
     </div>
   )
-}
-
-/**
- * 정보 탭 (12-16 C안): 기본 · 일하는 방식 · 기록을 탭 줄 오른쪽 칸 고르기 버튼으로 고른다 — 칸 막대가 없어 탭이 한 줄. 내용은 '직원 설정' 창과 같은 StaffInfoView.
- * 고른 칸이 남은 높이를 채워 그 안에서 스크롤하고, 떠 있는 머리 판(--head-h) 밑에서 시작한다 — 내리면 판 밑으로 흐리게 지나간다 (99절)
- */
-function InfoTab({ children }: { children: ReactNode }) {
-  return <div className="relative flex min-h-0 flex-1 flex-col [&>[data-split-rest]]:pt-[calc(var(--head-h,0px)+1rem)]">{children}</div>
 }
 
 /** 보내지 못한 지시 — 내 말풍선 아래 실패 상자 (시안 error), 다시 보내기·계정 연결 확인·고쳐 보내기 */
@@ -135,7 +125,6 @@ interface FailedSend {
 function PanelBody({ staff, width, onResize }: { staff: Staff; width: number; onResize: (width: number) => void }) {
   const select = useOffice((s) => s.select)
   const setView = useOffice((s) => s.setView)
-  const openNewTask = useOffice((s) => s.openNewTask)
   const liveLogs = useOffice((s) => s.liveLogs)
   const tasks = useOffice((s) => s.tasks)
   // 쓰던 지시는 다른 직원·페이지에 갔다 와도 남는다 (보내면 비운다)
@@ -148,15 +137,9 @@ function PanelBody({ staff, width, onResize }: { staff: Staff; width: number; on
   }, [])
   const [tab, setTab] = useState<StaffPanelTab>('work')
   const isHired = staff.kind === 'hired'
-  // 빠른 대화 임시 직원: 탭은 같고, 정보 탭의 소개·도구·바뀐 파일과 퇴사·내보내기처럼 정식 직원으로 다루는 것은 흐리게
+  // 빠른 대화 임시 직원: 탭은 같고, 직원 설정 창·퇴사·내보내기처럼 정식 직원으로 다루는 것은 흐리게
   const isQuick = Boolean(staff.isQuick)
-  /** 정보 탭에서 고른 칸 (한 번에 하나) */
-  const [infoSection, setInfoSection] = useState<StaffInfoSection | null>(() => firstStaffInfoSection(staff))
   const openStaffSettings = useOffice((s) => s.openStaffSettings)
-  const openInfo = (section: StaffInfoSection) => {
-    setTab('info')
-    setInfoSection(section)
-  }
 
   // 직원 카드의 예시·버튼: 지시창을 채우고(빈 글이면 그대로, 쓰던 글이 있으면 뒤에 붙임) 대화 탭으로 — 보내기는 대표가
   const staffDraft = useOffice((s) => s.staffDraft)
@@ -229,7 +212,7 @@ function PanelBody({ staff, width, onResize }: { staff: Staff; width: number; on
 
   // 대화 탭 입력줄은 단체방처럼 기록 위에 떠 있다 (12-06 대표: 입력줄 뒤 바탕 없이)
   const foot = useFloatingFoot<HTMLElement>()
-  // 떠 있는 머리 판 높이 → --head-h (대화 위 여백·위 흐림 높이, 결재·정보 탭 위 여백). 띠가 생기고 사라지면 판 높이가 바뀌어 다시 잰다
+  // 떠 있는 머리 판 높이 → --head-h (대화 위 여백·위 흐림 높이, 결재 탭 위 여백). 띠가 생기고 사라지면 판 높이가 바뀌어 다시 잰다
   const bodyRef = useRef<HTMLDivElement>(null)
   const headRef = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
@@ -435,14 +418,11 @@ function PanelBody({ staff, width, onResize }: { staff: Staff; width: number; on
   const tone = held ? 'wait' : staffTone(staff)
   const reviewTask = isHired && !isQuick ? reviewTaskOf(staff.id, tasks) : undefined
   const isChat = tab === 'work'
-  /** ＋(일 시키기)는 늘 같은 자리에 — 정식 직원이 아니면 흐리게 (외부 세션은 사무실로 데려온 뒤, 빠른 대화는 쓰지 않음) */
-  const assignBlocked: TKey | null = isQuick ? 'staffPanel.info.quickOnly' : !isHired ? 'staffPanel.info.externalOnly' : null
   const menu = (
     <PanelMenu
       staff={staff}
       isConversationOnly={isConversationOnly}
       onConversationOnly={handleConversationOnly}
-      onManual={isHired ? () => openSlash('manual') : null}
       buttonClassName="relative size-[38px] rounded-full phone:size-10 phone:min-h-0 phone:min-w-0"
       hit={<PhoneHit className="-right-[5px] -left-[3px]" />}
     />
@@ -460,8 +440,9 @@ function PanelBody({ staff, width, onResize }: { staff: Staff; width: number; on
     >
       <ResizeHandle width={width} onResize={onResize} />
       <div ref={bodyRef} className="relative flex min-h-0 flex-1 flex-col">
-        {/* 머리 판 (12-10 대표 결정 3안, feedback-1210/staff-panel-chat): 막힌 띠 없이 판 하나가 떠 있고, 그 안에 [‹ · 얼굴 · 이름 · "직무 · 상태" · ＋ ⋯ ✕] · 탭 · 상태 줄.
-            상태 줄이 없으면 판이 줄어든다. 대화·결재·정보 탭 모두 판 밑으로 내용이 흐려지며 지나간다 (결재·정보는 막대 줄이 판 아래에 붙어 떠 있다, 99절).
+        {/* 머리 판 (12-10 대표 결정 3안, feedback-1210/staff-panel-chat): 막힌 띠 없이 판 하나가 떠 있고, 그 안에 [‹ · 얼굴 · 이름 · "직무 · 상태" · 톱니 ⋯ ✕] · 탭 · 상태 줄.
+            ＋(일 시키기)는 12-16 2차에서 뺐다 — 일 시키기는 업무 보드·입력칸에서. 상태 줄이 없으면 판이 줄어든다.
+            대화·결재 탭 모두 판 밑으로 내용이 흐려지며 지나간다 (결재는 막대 줄이 판 아래에 붙어 떠 있다, 99절).
             판 위 버튼은 흐림 없는 판 질감(LayerProvider plate). 폰은 ✕ 대신 왼쪽 ‹ 뒤로(투명) */}
         <div
           ref={headRef}
@@ -493,20 +474,7 @@ function PanelBody({ staff, width, onResize }: { staff: Staff; width: number; on
                 </div>
                 </button>
                 <div className="flex shrink-0 items-center gap-1.5">
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="relative size-[38px] rounded-full phone:size-10 phone:min-h-0 phone:min-w-0"
-                    disabled={Boolean(assignBlocked)}
-                    onClick={() => openNewTask({ assigneeId: staff.id })}
-                    aria-label={t('v2staff.assign')}
-                    title={assignBlocked ? `${t('v2staff.assign')} — ${t(assignBlocked)}` : t('v2staff.assign')}
-                  >
-                    <PlusIcon />
-                    {/* 옆 ⋯와 6px — 맞붙는 쪽은 3px, 바깥쪽은 5px 넓혀 48 */}
-                    <PhoneHit className="-right-[3px] -left-[5px]" />
-                  </Button>
-                  {/* 톱니: 직원 설정 창 — 패널 정보 탭과 같은 내용 (빠른 대화 임시 직원은 흐리게) */}
+                  {/* 톱니: 직원 설정 창 — 기본 · 일하는 방식 · 기록 (빠른 대화 임시 직원은 흐리게) */}
                   <Button
                     variant="ghost"
                     size="icon"
@@ -517,7 +485,8 @@ function PanelBody({ staff, width, onResize }: { staff: Staff; width: number; on
                     title={isQuick ? `${t('staffPanel.settings.title')} — ${t('staffPanel.info.quickOnly')}` : t('staffPanel.settings.title')}
                   >
                     <SettingsIcon />
-                    <PhoneHit className="-right-[3px] -left-[3px]" />
+                    {/* 옆 ⋯와 6px — 맞붙는 쪽은 3px, 바깥쪽은 5px 넓혀 48 */}
+                    <PhoneHit className="-right-[3px] -left-[5px]" />
                   </Button>
                   {menu}
                   <Button variant="ghost" size="icon" className="size-[38px] rounded-full phone:hidden" onClick={handleClose} aria-label={t('common.close')}>
@@ -529,7 +498,6 @@ function PanelBody({ staff, width, onResize }: { staff: Staff; width: number; on
                 tab={tab}
                 onTab={setTab}
                 approvals={staff.approvals.length}
-                picker={tab === 'info' && <StaffInfoPicker staff={staff} section={infoSection} onSection={setInfoSection} labelClassName="@max-[419px]/panel:hidden" />}
               />
               {/* 상태 줄: 판 안 탭 아래 — 결재(결재 탭에선 숨김)·보류·진행·고장. 어느 탭에서나 같은 자리. 줄마다 위 선, 바탕은 판(index.css [data-plate-rows]).
                   도우미 펼치기·고장 카드로 길어지면 판(화면 75%까지) 안에서 스크롤 */}
@@ -555,14 +523,10 @@ function PanelBody({ staff, width, onResize }: { staff: Staff; width: number; on
         </div>
         {isChat && <div aria-hidden className="room-fade-t" />}
 
-        {/* 결재·정보 탭도 판 밑으로 내용이 지나간다 — 위 흐림은 각 탭 막대 줄(.float-bar)이 판 위부터 함께 그린다 (99절) */}
+        {/* 결재 탭도 판 밑으로 내용이 지나간다 — 위 흐림은 각 탭 막대 줄(.float-bar)이 판 위부터 함께 그린다 (99절) */}
         <div className="flex min-h-0 flex-1 flex-col">
           {tab === 'approvals' ? (
             <ApprovalTab staff={staff} onSeeResult={() => setTab('work')} />
-          ) : tab === 'info' ? (
-            <InfoTab>
-              <StaffInfoView staff={staff} section={infoSection} onSection={setInfoSection} usage={history.usage} onAsked={() => setTab('work')} />
-            </InfoTab>
           ) : (
             <>
               {/* 가로 폰: 패널 전체를 밀어 올려 보도록 기록 칸 높이를 지킨다 */}
@@ -694,7 +658,7 @@ function PanelBody({ staff, width, onResize }: { staff: Staff; width: number; on
                     )}
                     {/* 입력 알약 (90절 2안, ChatPage와 같은 크기 PC 50·폰 54): ＋(칸 안 왼쪽) · 글 · [보내는 방식 ▾] · 보내기(칸 안 오른쪽, 늘 같은 자리). 여러 줄이면 알약이 자라고 버튼은 아래에 붙는다 */}
                     <div data-tour="staff-composer" className="glass-field lgx-field flex min-w-0 items-end gap-2.5 rounded-[25px] p-1.5 phone:rounded-[27px] phone:p-[7px]">
-                      {/* ＋: 파일 붙이기 · 매뉴얼대로 시키기 · 고급(명령어 목록 · 일하는 방식 → 정보 탭 도구). 자율 진행이 켜져 있으면 점 */}
+                      {/* ＋: 파일 붙이기 · 매뉴얼대로 시키기 · 고급(명령어 목록 · 일하는 방식 → 직원 설정 창의 그 칸). 자율 진행이 켜져 있으면 점 */}
                       <PopMenu icon={<><PlusIcon /><PhoneHit /></>} label={t('v2staff.plus')} hasDot={isAutonomous} className="shrink-0" buttonClassName="lgs lg-on text-primary size-[38px] rounded-full phone:size-10 phone:min-h-0 phone:min-w-0">
                         {(close) => (
                           <>
@@ -708,7 +672,7 @@ function PanelBody({ staff, width, onResize }: { staff: Staff; width: number; on
                             <div className="text-muted-foreground mt-1 border-t px-2.5 pt-2 pb-0.5 text-[11px] font-semibold">{t('v2staff.plus.adv')}</div>
                             <PopMenuItem onClick={() => (close(), openSlash('command'))}>{t('v2staff.plus.commands')}</PopMenuItem>
                             {!staffInfoBlocked('way', staff) && (
-                              <PopMenuItem icon={<SlidersHorizontalIcon />} onClick={() => (close(), openInfo('way'))}>
+                              <PopMenuItem icon={<SlidersHorizontalIcon />} onClick={() => (close(), openStaffSettings(staff.id, 'way'))}>
                                 {t('v3tools.ws.open')}
                               </PopMenuItem>
                             )}

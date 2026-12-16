@@ -10,14 +10,12 @@ export default {
   'v2staff.status.offline': { ko: '자리 비움', en: 'Away', ja: '不在', zh: '不在' },
   'v2staff.status.netWait': { ko: '인터넷 기다림', en: 'Waiting for internet', ja: 'ネット待ち', zh: '等待网络' },
   // 머리 버튼
-  'v2staff.assign': { ko: '일 시키기', en: 'Assign work', ja: '仕事を頼む', zh: '安排工作' },
   'v2staff.more': { ko: '더 할 일', en: 'More', ja: 'その他', zh: '更多' },
   'v2staff.moreTitle': { ko: '{name}에게 더 할 일', en: 'More for {name}', ja: '{name}さんへのその他', zh: '对 {name} 的更多操作' },
   'v2staff.back': { ko: '뒤로', en: 'Back', ja: '戻る', zh: '返回' },
   // 탭
   'v2staff.tab.adv': { ko: '고급', en: 'Advanced', ja: '詳細', zh: '高级' },
   // ⋯ 메뉴
-  'v2staff.menu.manual': { ko: '매뉴얼대로 일 시키기', en: 'Assign with a manual', ja: 'マニュアルどおりに頼む', zh: '按手册安排工作' },
   'v2staff.menu.onlyTalk': { ko: '지시·보고만 보기', en: 'Orders and reports only', ja: '指示・報告だけ表示', zh: '只看指令和汇报' },
   'v2staff.menu.onlyTalkDesc': { ko: '도구를 쓴 기록은 숨겨요', en: 'Hides tool-use entries', ja: 'ツールを使った記録は隠します', zh: '隐藏使用工具的记录' },
   'v2staff.menu.saveLog': { ko: '대화 기록 저장하기', en: 'Save chat history', ja: '会話記録を保存', zh: '保存对话记录' },

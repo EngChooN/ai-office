@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { BookOpenIcon, CheckIcon, DownloadIcon, EllipsisIcon, EyeIcon, PencilIcon, Trash2Icon } from 'lucide-react'
+import { CheckIcon, DownloadIcon, EllipsisIcon, EyeIcon, PencilIcon, Trash2Icon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { cn } from '@/lib/utils'
@@ -14,22 +14,21 @@ import { Avatar } from '../StaffCard'
 
 /**
  * 직원 패널 ⋯ '더 할 일' (시안 staff-panel menu·menu-work): PC·태블릿은 ⋯ 아래 떠 있는 264 메뉴, 폰은 아래에서 올라오는 시트.
- * 매뉴얼대로 일 시키기 · 지시·보고만 보기 · 대화 기록 저장하기 · 생김새 바꾸기 ─ 퇴사시키기…(확인 창).
+ * 지시·보고만 보기 · 대화 기록 저장하기 · 생김새 바꾸기 ─ 퇴사시키기…(확인 창).
  * 업무 모드면 생김새 바꾸기를 숨기고 아래에 이유 한 줄. 빠른 대화 임시 직원·외부 직원은 퇴사·생김새를 두지 않는다.
- * '터미널에서 이어 하기'·'직원 설정 파일 내보내기'는 정보 탭 › 도구(staffPanel/WorkStyle ResumeCard)으로 옮겼다
+ * '터미널에서 이어 하기'·'직원 설정 파일 내보내기'는 '직원 설정' 창 › 일하는 방식(staffPanel/WorkStyle ResumeCard)으로 옮겼다.
+ * '매뉴얼대로 일 시키기'는 입력칸 ＋ 메뉴에만 둔다 (12-16 2차)
  */
 export function PanelMenu({
   staff,
   isConversationOnly,
   onConversationOnly,
-  onManual,
   buttonClassName,
   hit,
 }: {
   staff: Staff
   isConversationOnly: boolean
   onConversationOnly: (isOn: boolean) => void
-  onManual: (() => void) | null
   /** 머리 막대에서는 유리(.glass-field), 폰 직원 카드 안에서는 그대로 */
   buttonClassName?: string
   /** 버튼 안에 넣을 누르는 영역(PhoneHit) — 옆 버튼과의 간격은 쓰는 쪽이 안다 */
@@ -67,11 +66,6 @@ export function PanelMenu({
 
   const items = (
     <>
-      {onManual && (
-        <MenuItem icon={<BookOpenIcon />} onClick={() => (close(), onManual())}>
-          {t('v2staff.menu.manual')}
-        </MenuItem>
-      )}
       <MenuItem
         role="menuitemcheckbox"
         checked={isConversationOnly}

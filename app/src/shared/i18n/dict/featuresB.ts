@@ -92,7 +92,7 @@ export default {
   'staffPanel.instructions.busy': { ko: '일하는 중에는 고칠 수 없어요. 일이 끝난 뒤 고쳐 주세요.', en: "Can't edit while working — try after the current work.", ja: '作業中は直せません。終わってから直してください。', zh: '工作中无法修改，请等工作结束后再改。' },
   'staffPanel.instructions.restartNote': { ko: '저장하면 다음 지시부터 새 지침을 따라요. 지금까지의 대화는 이어져요.', en: 'After saving, the new instructions apply from the next request. The conversation so far continues.', ja: '保存すると次の指示から新しい指針に従います。これまでの会話は続きます。', zh: '保存后，从下一条指示起按新的指引工作。之前的对话会继续保留。' },
   'staffPanel.profile.card.place':{ ko: '일하는 곳', en: 'Where they work', ja: '働く場所', zh: '工作地点' },
-  'staffPanel.profile.approvalNote': { ko: '일마다 결재를 받을지는 도구 탭에서 정해요.', en: 'Set approval for each kind of work in the Tools tab.', ja: '仕事ごとの承認はツールタブで決めます。', zh: '每类工作是否需要审批，在工具标签中设置。' },
+  'staffPanel.profile.approvalNote': { ko: '일마다 결재를 받을지는 아래 도구 카드에서 정해요.', en: 'Set approval for each kind of work in the Tools card below.', ja: '仕事ごとの承認は下のツールカードで決めます。', zh: '每类工作是否需要审批，在下方的工具卡片中设置。' },
   'staffPanel.instr.more': { ko: '더 보기 ({n}줄)', en: 'Show more ({n} lines)', ja: 'もっと見る ({n}行)', zh: '展开 ({n} 行)' },
   'staffPanel.instr.less': { ko: '접기', en: 'Show less', ja: '閉じる', zh: '收起' },
   'staffPanel.instr.reportTo': { ko: '끝나면 {name}에게 보고', en: 'Report back to {name} when done', ja: '終わったら{name}に報告', zh: '完成后向 {name} 汇报' },

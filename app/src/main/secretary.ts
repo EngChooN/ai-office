@@ -69,11 +69,11 @@ const ko = (key: TKey) => t(key, undefined, 'ko')
 const VIEWS = `hire(직원 추가 창 열기) ${viewLinkList(ko)}`
 /** 왼쪽 메뉴 안내. 정의에 없는 설명(직원 패널 탭·사무실 설정, 설정 보기)만 덧붙인다 */
 const NAV_GUIDE = navOutline(ko, {
-  map: `직원을 누르면 직원 패널: ${Object.values(STAFF_PANEL_TAB_LABEL).map(ko).join('·')}(${Object.values(STAFF_INFO_SECTION_LABEL).map(ko).join('·')}).층 막대의 ${ko('v3office.settings')}(톱니)에서 ${ko('settingsPage.dayNight.title')}·${ko('settingsPage.workHours.title')}(그림 속 출퇴근만 — 시간 밖에도 말을 걸면 일함)`,
+  map: `직원을 누르면 직원 패널: ${Object.values(STAFF_PANEL_TAB_LABEL).map(ko).join('·')} 탭, 머리의 이름·톱니로 ${ko('staffPanel.settings.title')} 창(${Object.values(STAFF_INFO_SECTION_LABEL).map(ko).join('·')}). 매뉴얼로 시키려면 입력칸 ＋의 ${ko('v2staff.plus.manual')}.층 막대의 ${ko('v3office.settings')}(톱니)에서 ${ko('settingsPage.dayNight.title')}·${ko('settingsPage.workHours.title')}(그림 속 출퇴근만 — 시간 밖에도 말을 걸면 일함)`,
   talk: '단체방에서 @이름으로 지시',
   config: `설정은 ${ko('v3set.e.simple')}|${ko('v3set.e.all')} 두 보기 — ${ko('settingsPage.workMode.title')}·완전 자율·${ko('settingsPage.remote.title')}(휴대폰·다른 PC)`,
 })
-const STAFF_TOOLS_TAB = `직원 패널 ${ko(STAFF_PANEL_TAB_LABEL.info)} 탭(또는 ${ko('staffPanel.settings.title')} 창)의 ${ko(STAFF_INFO_SECTION_LABEL.way)}`
+const STAFF_TOOLS_TAB = `${ko('staffPanel.settings.title')} 창(직원 패널 머리 톱니)의 ${ko(STAFF_INFO_SECTION_LABEL.way)}`
 
 const SYSTEM_PROMPT = `당신은 AI Office의 비서입니다. 대표(사용자)가 말로 앱을 쓰도록 돕습니다. AI Office는 Claude Code 세션을 "직원"으로 고용해 사무실처럼 보여 주는 앱입니다.
 
