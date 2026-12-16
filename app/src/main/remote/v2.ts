@@ -3,7 +3,7 @@
 
 import { REMOTE_BLOCKED_SETTINGS } from '../remoteGuard.ts'
 import type { OfficeMethod } from '../../shared/officeApiShape'
-import { RETIRED_SETTINGS, type Attachment, type OfficeApi } from '../../shared/types.ts'
+import { RETIRED_SETTINGS, TS_PRIVATE_KEYS, type Attachment, type OfficeApi } from '../../shared/types.ts'
 import { BODY_MAX_BYTES } from './protocol.ts'
 import type { RemoteResponse } from './protocol.ts'
 import { isBlocked, isInvalidArgs } from '../../shared/errors.ts'
@@ -72,6 +72,7 @@ export const V2_METHODS: Record<OfficeMethod, MethodSpec> = {
   peerUnpair: P('open_on_pc', 's'),
   peerReconnect: P('open_on_pc', 's'),
   dismissRemoteTsNotice: P('open_on_pc'),
+  openTailscaleApp: P('open_on_pc'),
   // 통로 번호 바꾸기·새 휴대폰 승인은 PC 앞에서만 (휴대폰이 다른 휴대폰을 허락하지 못하게)
   remoteAutoFixPort: P('open_on_pc'),
   remoteDecideDevice: P('open_on_pc', 's b'),
@@ -440,13 +441,14 @@ export function resolveAttachments(args: unknown[], spec: MethodSpec, lookup: At
 
 const isAttachment = (o: Record<string, unknown>) => typeof o.id === 'string' && typeof o.name === 'string' && typeof o.mime === 'string' && typeof o.size === 'number' && 'path' in o
 
-/** 값 전체를 돌며 Attachment 모양의 객체에서 path(PC의 절대 경로)를 뺀다. 매뉴얼 path 같은 다른 path는 그대로 */
+/** 값 전체를 돌며 Attachment 모양의 객체에서 path(PC의 절대 경로)를, 어느 객체에서든 Tailscale 계정·기기(TS_PRIVATE_KEYS)를 뺀다. 매뉴얼 path 같은 다른 path는 그대로 */
 export function stripAttachmentPaths<T>(value: T): T {
   if (Array.isArray(value)) return value.map((v) => stripAttachmentPaths(v)) as T
   if (!isPlainObject(value)) return value
   const out: Record<string, unknown> = {}
   const drop = isAttachment(value)
-  for (const [k, v] of Object.entries(value)) if (!(drop && k === 'path')) out[k] = stripAttachmentPaths(v)
+  // Tailscale 계정·기기 이름은 이 PC 화면에서만 쓴다 — 휴대폰·다른 PC로 나가는 모든 응답·이벤트에서 뺀다
+  for (const [k, v] of Object.entries(value)) if (!(drop && k === 'path') && !TS_PRIVATE_KEYS.includes(k)) out[k] = stripAttachmentPaths(v)
   return out as T
 }
 

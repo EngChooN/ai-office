@@ -266,6 +266,22 @@ const snapshot = {
 // 캡처용: lang=ko(화면 언어만 한국어) · tips=0(한 번만 보이는 안내 끄기)
 if (params.get('lang')) snapshot.settings = { ...snapshot.settings, language: params.get('lang') as Lang }
 if (params.get('tips') === '0') snapshot.settings = { ...snapshot.settings, isHintsOff: true }
+// guide=decision(결재 생긴 적 있음)|resume(휴대폰 2단계까지)|resumepc(다른 PC 3단계까지)|connected(휴대폰 연결됨)|snooze1(나중에 8일 전)|snooze1new(방금)|snooze2
+{
+  const g = params.get('guide')
+  const day = 86_400_000
+  const base = { ...DEFAULT_SETTINGS.connectGuide, card: { ...DEFAULT_SETTINGS.connectGuide.card, hasSeenDecision: g !== null } }
+  const guides: Record<string, typeof base> = {
+    decision: base,
+    resume: { ...base, draft: { target: 'phone', direction: null, method: 'tailscale', doneStep: 2, updatedAt: Date.now() - 3_600_000 } },
+    resumepc: { ...base, draft: { target: 'pc', direction: 'out', method: 'tailscale', doneStep: 3, updatedAt: Date.now() - 3_600_000 } },
+    connected: { ...base, connected: ['phone'] },
+    snooze1: { ...base, card: { ...base.card, snoozedAt: [Date.now() - 8 * day] } },
+    snooze1new: { ...base, card: { ...base.card, snoozedAt: [Date.now() - 60_000] } },
+    snooze2: { ...base, card: { ...base.card, snoozedAt: [Date.now() - 9 * day, Date.now() - 2 * day] } },
+  }
+  if (g && guides[g]) snapshot.settings = { ...snapshot.settings, connectGuide: guides[g] }
+}
 
 // 시안 대조 촬영용 상태 (compare-stage3)
 // many=1: 매뉴얼·팀·예약이 많은 회사 · know=1: 지식 · files=1: 직원이 바꾼 파일 · upd=1: 새 버전 있음 · calm=1: 기다리는 일 없음(사무실 지도 먼저)
@@ -740,6 +756,29 @@ const remoteStatus = {
   pairOpen: null,
   pairRotatedAt: null,
 }
+
+// 연결 안내 화면을 여러 상태로 보는 미리보기 값 (정리드용). 실제 계정·기기 이름 대신 예시 값만 쓴다
+//  ts=off|login|stopped → Tailscale 상태(없으면 켜짐)   tsacct=0 → 계정 '모름'(null)
+//  tsdev=none|unknown|phone|phoneoff|pc|both|multi → 같은 계정 기기 ('모름'이면 화면이 수동 버튼으로)
+//  nophone=1 → 연결된 휴대폰 없음   tsopen=fail|missing → [Tailscale 열기] 실패 흉내
+const tsParam = params.get('ts')
+if (tsParam === 'off' || tsParam === 'login' || tsParam === 'stopped') Object.assign(remoteStatus, { tsState: tsParam === 'off' ? 'notInstalled' : tsParam === 'login' ? 'needsLogin' : 'stopped', tsAddress: null, tsName: null })
+const FAKE_PHONE = { name: '예시 휴대폰', os: 'android', kind: 'phone', isOnline: true }
+const FAKE_DEVICES: Record<string, unknown> = {
+  none: [],
+  unknown: null,
+  phone: [FAKE_PHONE],
+  phoneoff: [{ ...FAKE_PHONE, isOnline: false }],
+  pc: [{ name: '예시 노트북', os: 'windows', kind: 'pc', isOnline: true }],
+  both: [FAKE_PHONE, { name: '예시 노트북', os: 'macOS', kind: 'pc', isOnline: true }],
+  multi: [FAKE_PHONE, { name: '예시 태블릿', os: 'iOS', kind: 'phone', isOnline: true }, { name: '예시 데스크톱', os: 'linux', kind: 'pc', isOnline: false }],
+}
+const tsRunning = remoteStatus.tsState === 'running'
+Object.assign(remoteStatus, {
+  tsAccount: tsRunning && params.get('tsacct') !== '0' ? { loginName: 'minji.example@example.com', displayName: '예시 사용자' } : null,
+  tsDevices: tsRunning ? (FAKE_DEVICES[params.get('tsdev') ?? 'phone'] ?? null) : null,
+})
+if (params.get('nophone') === '1') Object.assign(remoteStatus, { phones: [], isTokenUsed: false, phoneSeenAt: null })
 
 const slip = {
   month: new Date().toISOString().slice(0, 7),
@@ -1248,6 +1287,7 @@ const impl: Record<string, (...args: never[]) => unknown> = {
     return next
   },
   remoteStatus: () => remoteStatus,
+  openTailscaleApp: async () => (params.get('tsopen') === 'fail' ? { ok: false, reason: 'failed' } : params.get('tsopen') === 'missing' ? { ok: false, reason: 'not_installed' } : { ok: true }),
   // ?nomanual=1: 매뉴얼 0개 (빈 상태에도 능력 추가 버튼이 보이는지, 리뷰 R1-2)
   listManuals: () => params.get('nomanual') === '1' ? [] : [
     { name: 'work-flow', description: '기획→디자인→개발→리뷰→QA', kind: 'process', scope: 'user', projectDir: null, path: '/x', body: '', steps: [] },
@@ -1423,7 +1463,7 @@ const impl: Record<string, (...args: never[]) => unknown> = {
 presetQuit()
 
 // PC 서버(v2 분류표)와 같은 응답
-const PC_ONLY: Record<string, string> = { pickFolder: 'enter_path', pickFiles: 'enter_path', openAttachment: 'download_file', openFoundFile: 'open_on_pc', openKnowledgeDoc: 'open_on_pc', resumeInTerminal: 'open_on_pc', openClaudeLogin: 'open_on_pc', openCodexLogin: 'open_on_pc', remoteQr: 'open_on_pc', setRemoteFullAccess: 'open_on_pc', setHooksInstalled: 'open_on_pc', setAskHookInstalled: 'open_on_pc', revertWork: 'open_on_pc', setRemoteMode: 'open_on_pc', refreshRemoteTailscale: 'open_on_pc', dismissRemoteTsNotice: 'open_on_pc' }
+const PC_ONLY: Record<string, string> = { pickFolder: 'enter_path', pickFiles: 'enter_path', openAttachment: 'download_file', openFoundFile: 'open_on_pc', openKnowledgeDoc: 'open_on_pc', resumeInTerminal: 'open_on_pc', openClaudeLogin: 'open_on_pc', openCodexLogin: 'open_on_pc', remoteQr: 'open_on_pc', setRemoteFullAccess: 'open_on_pc', setHooksInstalled: 'open_on_pc', setAskHookInstalled: 'open_on_pc', revertWork: 'open_on_pc', setRemoteMode: 'open_on_pc', refreshRemoteTailscale: 'open_on_pc', dismissRemoteTsNotice: 'open_on_pc', openTailscaleApp: 'open_on_pc' }
 
 function setGrid(grid: OfficeSnapshot['shop']['grid']) {
   snapshot.shop = { ...snapshot.shop, grid }

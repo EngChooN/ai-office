@@ -203,6 +203,7 @@ export const OFFICE_METHODS = [
   'setRemoteMode',
   'refreshRemoteTailscale',
   'dismissRemoteTsNotice',
+  'openTailscaleApp',
   'remoteAutoFixPort',
   'remoteDecideDevice',
   'peerPairStart',

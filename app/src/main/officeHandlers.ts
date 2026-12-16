@@ -15,6 +15,7 @@ import { findById, saveUploads } from './attachments'
 import { openFound, openKnowledgeDoc } from './fileScope'
 import { artifactList, artifactOpen, artifactOpenExternal, artifactReveal, artifactVersionList } from './artifacts'
 import { askHookInstalled, hooksInstalled, setAskHookInstalled, setHooksInstalled } from './external'
+import { openTailscaleApp } from './remote/lan.ts'
 import type { Office } from './office'
 import type { RemoteService } from './remote/service.ts'
 import type { PairKind } from '../shared/peerProtocol'
@@ -75,6 +76,7 @@ export function createOfficeHandlers(office: Office, remoteApi: () => RemoteServ
     setRemoteMode: (mode: RemoteMode) => remoteApi().setMode(mode),
     refreshRemoteTailscale: () => remoteApi().refreshTailscale(),
     dismissRemoteTsNotice: () => remoteApi().dismissTsNotice(),
+    openTailscaleApp: () => openTailscaleApp(),
     remoteAutoFixPort: () => remoteApi().autoFixPort(),
     remoteDecideDevice: (id: string, isApproved: boolean) => remoteApi().decideDevice(id, isApproved),
     peerPairStart: async (kind?: PairKind) => {

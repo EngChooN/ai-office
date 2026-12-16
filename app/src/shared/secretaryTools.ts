@@ -222,6 +222,7 @@ export const SECRETARY_TOOLS: Record<OfficeMethod, ToolSpec> = {
   setRemoteMode: exclude,
   refreshRemoteTailscale: exclude,
   dismissRemoteTsNotice: exclude,
+  openTailscaleApp: exclude,
   remoteAutoFixPort: exclude,
   remoteDecideDevice: exclude,
   // 다른 PC 연결(짝짓기·해제·일 취소)은 대표가 직접 — 비서 도구에 두지 않는다

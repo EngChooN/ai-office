@@ -311,6 +311,7 @@ export const METHOD_ACCESS: Record<OfficeMethod, MethodAccess> = {
   setRemoteMode: 'write',
   refreshRemoteTailscale: 'write',
   dismissRemoteTsNotice: 'write',
+  openTailscaleApp: 'write',
   remoteAutoFixPort: 'write',
   remoteDecideDevice: 'write',
   peerPairStart: 'write',

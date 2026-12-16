@@ -8,7 +8,7 @@ import { APPROVAL_TIMEOUT_MS, AuthGuard, type AuthState, type PhoneGateEvent } f
 import { createSelfSignedCert, spkiFingerprint } from './cert.ts'
 import { handleRequest, type RemoteOfficePort } from './handler.ts'
 import { isValidQrPayload, lanForQr, peerQrImage, qrImage } from './qr.ts'
-import { detectTailscale, isAllowedClient, isTailscaleClient, pickLanAddress, readDefaultGateway, readTailscaleCli, type TsCliResult, type TsInfo } from './lan.ts'
+import { detectTailscale, isAllowedClient, parseTailscaleDevices, type TsDevices, isTailscaleClient, pickLanAddress, readDefaultGateway, readTailscaleCli, type TsCliResult, type TsInfo } from './lan.ts'
 import { RemoteServer } from './server.ts'
 import { shapeFor } from './capabilities.ts'
 import { EventHub, type HubEvent } from './events.ts'
@@ -144,6 +144,8 @@ export class RemoteService {
   private isGatewayWarned = false
   /** Tailscale 모드: 마지막으로 읽은 상태·지금 귀를 연 Tailscale 주소 */
   private ts: TsInfo = { state: 'notInstalled', address: null, name: null }
+  /** 이 PC 화면 전용 — 계정·같은 계정 기기 (RemoteStatus.tsAccount·tsDevices). 로그·휴대폰 응답에는 나가지 않는다 */
+  private tsDevices: TsDevices = { account: null, devices: null }
   private boundTs: string | null = null
   /** 새 휴대폰 승인: 지금 휴대폰 토큰을 어떻게 받았는지(QR·연결 코드)·코드로 받았으면 휴대폰 이름, 승인 창 시간 초과 타이머, 마지막 연결 실패 */
   private phoneVia: { via: 'qr' | 'code'; label: string | null } = { via: 'qr', label: null }
@@ -448,6 +450,8 @@ export class RemoteService {
       tsState: this.ts.state,
       tsAddress: this.ts.address,
       tsName: this.ts.name,
+      tsAccount: this.tsDevices.account,
+      tsDevices: this.tsDevices.devices,
       isTsNoticePending: !this.isTailscale && !this.config.isTsNoticeSeen,
       fingerprint: this.keys ? spkiFingerprint(this.keys.certPem) : null,
       upnp: this.upnpState,
@@ -573,8 +577,11 @@ export class RemoteService {
   private async readTailscale() {
     const cli = await (this.deps.tailscaleCli ?? readTailscaleCli)().catch((): TsCliResult => ({ kind: 'failed' }))
     const next = detectTailscale((this.deps.networkInterfaces ?? os.networkInterfaces)(), cli)
-    const isChanged = next.state !== this.ts.state || next.address !== this.ts.address || next.name !== this.ts.name
+    // 계정·기기 이름은 켜져 있을 때만 의미가 있다 — 꺼짐·로그인 필요·못 읽음이면 '모름'
+    const devices: TsDevices = next.state === 'running' && cli.kind === 'ok' ? parseTailscaleDevices(cli.out) : { account: null, devices: null }
+    const isChanged = next.state !== this.ts.state || next.address !== this.ts.address || next.name !== this.ts.name || JSON.stringify(devices) !== JSON.stringify(this.tsDevices)
     this.ts = next
+    this.tsDevices = devices
     if (isChanged) this.deps.changed()
   }
 

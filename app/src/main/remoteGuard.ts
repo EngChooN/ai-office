@@ -62,7 +62,7 @@ export const isRemoteManualDeleteAllowed = (scope: string) => scope === 'project
 /** 원격(휴대폰)에서 바꿀 수 없는 설정 필드 — v2 허용 필드와 비서 카드 실행이 같이 쓴다 */
 // 화면 모드(uiMode)·화면 테마(uiSkin)는 휴대폰에서도 바꾼다 — PC 설정 하나를 같이 쓴다(폰에서 바꾸면 PC 화면도 바뀐다)
 // 로그인 시 자동 실행·메뉴 막대는 PC 앱 자체 설정이라 PC에서만
-export const REMOTE_BLOCKED_SETTINGS = ['isStaffCaptureOn', 'sharedBrowserLogin', 'isDeskPetOn', 'deskPetSize', 'deskPetOpacity', 'defaultCwd', 'isTrayOn', 'launchAtLogin'] as const
+export const REMOTE_BLOCKED_SETTINGS = ['isStaffCaptureOn', 'sharedBrowserLogin', 'isDeskPetOn', 'deskPetSize', 'deskPetOpacity', 'defaultCwd', 'isTrayOn', 'launchAtLogin', 'connectGuide'] as const
 
 /** 원격(휴대폰)에서는 카드를 만들 때도, PC에서 만든 카드를 [실행]할 때도 막는 동작 — PC 앞에서만 (v2에서도 PC 전용 P) */
 export const REMOTE_BLOCKED_METHODS = ['openFoundFile'] as const

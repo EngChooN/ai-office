@@ -274,6 +274,7 @@ export default {
   'secretary.setting.isTrayOn': { ko: '메뉴바 아이콘', en: 'Menu bar icon', ja: 'メニューバーアイコン', zh: '菜单栏图标' },
   'secretary.setting.isOnboarded': { ko: '첫 실행 안내 마침', en: 'First-run guide done', ja: '初回案内完了', zh: '首次引导已完成' },
   'secretary.setting.seenHints': { ko: '본 처음 힌트', en: 'First-time tips seen', ja: '表示済みの初回ヒント', zh: '已看过的首次提示' },
+  'secretary.setting.connectGuide': { ko: '휴대폰·PC 연결 안내 기록', en: 'Phone/PC connection guide progress', ja: '携帯・PC接続ガイドの記録', zh: '手机/电脑连接指南记录' },
   'secretary.setting.isHintsOff': { ko: '처음 힌트 모두 끄기', en: 'Turn off all first-time tips', ja: '初回ヒントをすべてオフ', zh: '关闭所有首次提示' },
   'secretary.setting.isWorkMode': { ko: '업무 모드', en: 'Work mode', ja: '業務モード', zh: '工作模式' },
   'secretary.setting.isFullAccessNoticeSeen': { ko: '휴대폰 안내 봄', en: 'Phone notice seen', ja: '携帯の案内を確認', zh: '已看手机提示' },

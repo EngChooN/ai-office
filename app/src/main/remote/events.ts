@@ -116,7 +116,7 @@ export class EventHub {
     const snap = this.shaped('snapshot', this.source.snapshot(), client)
     if (snap !== null) this.writeRaw(client, 'snapshot', JSON.stringify(stripAttachmentPaths(snap)), this.nextId())
     // 접속 기록이 든 remoteStatus는 휴대폰에만
-    if (!slot || view) this.writeRaw(client, 'remoteStatus', JSON.stringify(this.source.remoteStatus()), this.nextId())
+    if (!slot || view) this.writeRaw(client, 'remoteStatus', JSON.stringify(stripAttachmentPaths(this.source.remoteStatus())), this.nextId())
     this.startTimer()
   }
 

@@ -23,6 +23,7 @@ import type { CustomMcp, CustomMcpInput } from './customMcp'
 import type { PackResult } from './staffPack'
 import type { PairKind, PairWindowView, PeerSlotView, PeerView, PhoneSlotView } from './peerProtocol'
 import { COMPANY_LEVELS, companyLevelOf } from './officeLevel.ts'
+import { DEFAULT_CONNECT_GUIDE, sanitizeConnectGuide, type ConnectGuide } from './connectGuide.ts'
 import { DEFAULT_UI_MODE, DEFAULT_UI_SKIN, sanitizeUi, type UiMode, type UiSkin } from './uiTheme.ts'
 import { initialSeenHints } from './firstHints.ts'
 import type { I18nArg, I18nText, LangSetting } from './i18n/index.ts'
@@ -1173,6 +1174,8 @@ export interface Settings {
   seenHints: string[]
   /** '힌트 모두 끄기' */
   isHintsOff: boolean
+  /** 휴대폰·PC 연결 안내의 저장값 — 연결된 기기·하던 안내·오늘 화면 카드 기록 (shared/connectGuide.ts). 휴대폰에서는 바꿀 수 없다 */
+  connectGuide: ConnectGuide
   /** 업무 모드: 회사에 띄워 둘 때 게임 요소(자금·상점·레벨·말풍선)를 숨기고 대시보드로 시작한다 */
   isWorkMode: boolean
   /** 0.9.0 안내("이제 연결된 휴대폰이 PC를 전부 조작할 수 있어요")를 봤는지 — 한 번만 띄운다 */
@@ -1397,6 +1400,28 @@ export type RemoteMode = 'tailscale' | 'lan' | 'router'
 /** Tailscale 상태: 설치 안 됨 · 로그인 필요 · 꺼짐 · 켜짐(주소 있음) */
 export type TsState = 'notInstalled' | 'needsLogin' | 'stopped' | 'running'
 
+/** Tailscale 계정 (이 PC 화면 전용) */
+export interface TsAccount {
+  /** 로그인 이름 (보통 이메일) */
+  loginName: string
+  /** 표시 이름 ('' = 없음) */
+  displayName: string
+}
+/** 기기 종류: 휴대폰(android·iOS) · PC(macOS·windows·linux) · 그 밖/모름 */
+export type TsDeviceKind = 'phone' | 'pc' | 'other'
+/** 같은 계정의 다른 기기 한 대 (이 PC 화면 전용) */
+export interface TsDevice {
+  /** 기기 이름 (HostName, 없으면 MagicDNS 이름 앞부분, 그것도 없으면 '') */
+  name: string
+  /** Tailscale이 알려 준 OS 문자열 그대로 ('' = 모름) */
+  os: string
+  kind: TsDeviceKind
+  /** 지금 켜져 있다 (제어 서버 접속 기준) */
+  isOnline: boolean
+}
+/** 휴대폰·다른 PC로 나가는 응답에서 반드시 빼는 RemoteStatus 칸 — main/remote/v2.ts stripAttachmentPaths가 쓴다 */
+export const TS_PRIVATE_KEYS: readonly string[] = ['tsAccount', 'tsDevices']
+
 /** 화면에 보내는 원격 상태 — 비밀(토큰·해시·키)은 없다 */
 export interface RemoteStatus {
   isEnabled: boolean
@@ -1419,6 +1444,10 @@ export interface RemoteStatus {
   tsAddress: string | null
   /** MagicDNS 이름 (표시용) */
   tsName: string | null
+  /** 이 PC에 로그인한 Tailscale 계정 — 이 PC 화면 전용 (휴대폰·다른 PC로 나가는 응답에서는 빠진다: TS_PRIVATE_KEYS). 읽지 못했거나 Tailscale이 꺼져 있으면 null·없음 = '모름' */
+  tsAccount?: TsAccount | null
+  /** 같은 계정으로 로그인한 다른 기기 (이 PC 제외) — 이 PC 화면 전용. 읽지 못했으면 null·없음 = '모름' (빈 배열은 '없음') */
+  tsDevices?: TsDevice[] | null
   /** 예전 사용자에게 Tailscale 안내를 아직 안 보여 줬는지 (true면 한 번 보여 주고 dismissRemoteTsNotice 호출) */
   isTsNoticePending: boolean
   fingerprint: string | null
@@ -1515,6 +1544,8 @@ export interface OfficeApi {
   /** Tailscale 상태를 지금 다시 읽고 상태를 돌려준다 (Tailscale 모드 화면이 3초마다 부른다) */
   refreshRemoteTailscale(): Promise<RemoteStatus>
   dismissRemoteTsNotice(): Promise<RemoteStatus>
+  /** Tailscale 앱 열기 (고정 대상만 — 맥 `open -a Tailscale`, 윈도우 Program Files의 tailscale-ipn.exe). 못 열면 이유를 돌려준다. PC에서만 */
+  openTailscaleApp(): Promise<{ ok: true } | { ok: false; reason: 'not_installed' | 'failed' | 'unsupported' }>
   dismissRemoteLanNotice(): Promise<RemoteStatus>
   /** 연결 통로 충돌(error 'port_in_use') [자동으로 고치기]: 빈 통로 번호를 골라 설정을 바꾸고 다시 켠다. PC에서만 (원격 v2는 open_on_pc) */
   remoteAutoFixPort(): Promise<RemoteAutoFixResult>
@@ -1916,6 +1947,7 @@ export const DEFAULT_SETTINGS: Settings = {
   defaultCwd: '',
   seenHints: [],
   isHintsOff: false,
+  connectGuide: DEFAULT_CONNECT_GUIDE,
   isWorkMode: false,
   isFullAccessNoticeSeen: false,
   isProviderBannerSeen: false,
@@ -1931,7 +1963,7 @@ export function withSettingsDefaults(saved: Partial<Settings>): Settings {
   // 옛 색 테마 값(uiTheme: 'retro' 등)이 남아 있어도 조용히 버린다 — 색 테마는 없어졌다
   const { uiTheme: _oldUiTheme, ...rest } = saved as Partial<Settings> & { uiTheme?: unknown }
   saved = rest
-  return { ...DEFAULT_SETTINGS, ...saved, ...sanitizeUi(saved), seenHints: initialSeenHints(saved), tokenBudget: { ...DEFAULT_SETTINGS.tokenBudget, ...saved.tokenBudget }, demoDay: { ...DEFAULT_SETTINGS.demoDay, ...saved.demoDay } }
+  return { ...DEFAULT_SETTINGS, ...saved, ...sanitizeUi(saved), seenHints: initialSeenHints(saved), connectGuide: sanitizeConnectGuide(saved.connectGuide), tokenBudget: { ...DEFAULT_SETTINGS.tokenBudget, ...saved.tokenBudget }, demoDay: { ...DEFAULT_SETTINGS.demoDay, ...saved.demoDay } }
 }
 
 /** 토큰 수 짧게 (999,950 이상은 반올림하면 1000.0K가 되므로 M으로 올린다) */
