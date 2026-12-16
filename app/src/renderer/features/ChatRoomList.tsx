@@ -13,6 +13,7 @@ import { fmtDate, t, type TKey } from '@shared/i18n'
 import { Avatar } from './StaffCard'
 import { byShownStatus, roomArrowKeys, useChatGroups, useMeetingEntry, useQuickEntry, useRoomEntries, type RoomEntry } from './chatRoomHooks'
 import { useChatView } from './chatView'
+import { useMobileUi } from '@/mobile/ui'
 import { CountBadge, Pane, PaneHead, ShortcutIcon, TalkTabs } from './talkKit'
 
 // 단체방 방 목록 (시안 chat.js list): 맨 위 '단체방 | 빠른 대화' 전환 탭(TalkTabs, 빠른 대화 목록과 같은 부품 — 12-07 대표 A안),
@@ -106,22 +107,25 @@ export function ChatRoomList({ className, current, onPicked }: { className?: str
   // PC는 방이 많을 때만 찾기 칸, 폰·태블릿 배치는 방 수와 상관없이 늘 돋보기 버튼 (다른 화면의 머리 찾기 버튼과 같게)
   const isPcSearch = rows.length >= SEARCH_MIN
   // 폰은 찾기 칸 대신 돋보기 유리 버튼 — 누르면 목록 위에 칸이 떠서 펼쳐지고 버튼은 열림 표시(gsel) (108절)
-  const search = usePhoneSearch(query)
+  // 대화 화면에선 폰 위 '대화' 제목 줄의 찾기 버튼이 이 칸을 연다(찾기 버튼 하나, 12-16) — 회의실 등 다른 화면에 놓인 목록은 탭 줄 옆 돋보기 그대로
+  const isPageSearchOpen = useMobileUi((s) => s.isPageSearchOpen)
+  const setPageSearchOpen = useMobileUi((s) => s.setPageSearchOpen)
+  const search = usePhoneSearch(query, isChatView ? { isOpen: isPageSearchOpen, setIsOpen: setPageSearchOpen } : undefined)
   const isPhoneCollapsed = search.isCollapsed
-  const searchButton = <PhoneSearchButton label={t('talk.list.find')} onClick={search.open} className={cn(!isPhoneCollapsed && 'gsel text-primary')} />
+  const searchButton = isChatView ? null : <PhoneSearchButton label={t('talk.list.find')} onClick={search.open} className={cn(!isPhoneCollapsed && 'gsel text-primary')} />
 
   return (
     <Pane as="aside" label={t('chat.rooms')} className={cn('@container/rl flex min-h-0 flex-col', className)}>
       {/* 회의실 화면 등 대화 화면 밖에 놓이면 어느 쪽도 고른 표시가 없다 */}
       {/* 폰·태블릿 배치: 오늘·받은함처럼 탭 한 줄 오른쪽 끝에 돋보기 버튼 — 탭 막대는 빠른 대화 목록과 같은 칸 폭(늘리지 않음, 12-15).
-          좁은 목록 칸(방 목록이 옆에 선 가운데 폭)은 탭이 꽉 차서 버튼을 제목 줄로 내린다 */}
+          좁은 목록 칸(방 목록이 옆에 선 가운데 폭)은 탭이 꽉 차서 버튼을 제목 줄로 내린다. 대화 화면에선 이 버튼 없이 폰 위 제목 줄 찾기가 연다(12-16) */}
       <div className="flex min-w-0 items-center phone:pr-4">
         <TalkTabs active={quick.isActive ? 'quick' : isChatView ? 'rooms' : null} onPick={onPicked} />
-        <div className="mt-4 ml-auto hidden pl-2 phone:block @max-[300px]/rl:phone:hidden">{searchButton}</div>
+        {searchButton && <div className="mt-4 ml-auto hidden pl-2 phone:block @max-[300px]/rl:phone:hidden">{searchButton}</div>}
       </div>
       {/* 목록 머리 '방 목록 n' + 설명: 빠른 대화 목록 머리와 같은 자리·모양 — PC·폰 같음 (12-15 대표 영상). 방 만들기는 없어 오른쪽은 찾기 버튼만(좁은 칸).
           768 미만은 빠른 대화 머리의 '＋ 새 대화'가 48 높이라 글자 밑선 맞춤으로 제목이 14 내려간다 — 오른쪽이 빈 넓은 칸은 위 여백 +14로 같은 높이(12-15 검수) */}
-      <PaneHead className="pt-3 max-md:@min-[300px]/rl:pt-[26px]" title={t('talk.list.title')} count={rows.length} right={<div className="@min-[300px]/rl:phone:hidden">{searchButton}</div>} />
+      <PaneHead className="pt-3 max-md:@min-[300px]/rl:pt-[26px]" title={t('talk.list.title')} count={rows.length} right={searchButton && <div className="@min-[300px]/rl:phone:hidden">{searchButton}</div>} />
       <p className="text-muted-foreground m-0 px-4 pb-2.5 text-xs leading-[18px] max-md:text-base">{t('talk.list.what')}</p>
       <div className="shrink-0 pt-0.5 pb-2">
         <ShortcutRow

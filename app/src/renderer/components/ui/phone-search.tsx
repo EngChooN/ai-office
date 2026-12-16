@@ -7,8 +7,11 @@ import { Button } from './button'
  *  폰(phone:)에서는 칸 대신 돋보기 유리 버튼(폰 머리 버튼과 같은 48 원)만 둔다. 누르면 그 자리에 칸이 펼쳐지고 바로 입력.
  *  찾는 말이 있으면 펼친 채로, 비운 채 칸 밖을 누르거나 Esc면 다시 버튼. PC는 칸 그대로(버튼은 phone:에서만 보인다).
  *  폰 판정은 CSS phone: 변형만 쓴다 — 부품은 useLayout을 쓰지 않는다(scripts/mobile.test.mts) */
-export function usePhoneSearch(query: string) {
-  const [isOpen, setIsOpen] = React.useState(false)
+export function usePhoneSearch(query: string, outer?: { isOpen: boolean; setIsOpen: (isOpen: boolean) => void }) {
+  // outer: 펼침 상태를 밖(폰 위 막대 찾기 버튼 등)이 쥘 때 — 칸 옆 돋보기 대신 머리 버튼이 연다
+  const [isInnerOpen, setIsInnerOpen] = React.useState(false)
+  const isOpen = outer ? outer.isOpen : isInnerOpen
+  const setIsOpen = outer ? outer.setIsOpen : setIsInnerOpen
   const boxRef = React.useRef<HTMLDivElement>(null)
   const isCollapsed = !isOpen && query.trim() === ''
   React.useEffect(() => {

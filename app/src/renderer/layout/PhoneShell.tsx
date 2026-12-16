@@ -25,8 +25,6 @@ import { renderPage, retryPage } from './pages'
 import { LoadErrorBoundary } from '@/components/load-error-boundary'
 import { fmtDate, t } from '@shared/i18n'
 import { useIsSlim, useIsSplit } from './useLayout'
-import { useChatRoom } from '@/features/chatRoomHooks'
-import { GroupRoomDeleteButton } from '@/features/GroupRoomAbout'
 import { isPhoneOneColumn, openRoomsTab, useChatView } from '@/features/chatView'
 
 // 폰 틀 (docs/specs/android-pc-layout.md 2절): 상단 바 · 연결 배너 · 기존 화면 · 아래 탭 5칸 · 더보기 시트
@@ -51,9 +49,8 @@ export function PhoneShell({ children }: { children?: React.ReactNode }) {
   const wasOpen = useMobileUi((s) => s.wasOpen)
   // 끊긴 동안에는 결재·지시가 늦게 들어가 엉뚱하게 처리되지 않게 본문 조작을 막는다 (마지막 화면은 보인다)
   const isOffline = wasOpen && connection !== 'open'
-  // 좌우 분할 대화방은 묶음 탭 줄도 없앤다 (회의실은 왼쪽 칸 목록에)
-  const isSplitChat = useIsSplit() && view === 'chat'
-  // 세로 폰(600 미만)·좌우 분할(가운데 폭) 대화 화면 — 폭이 달라도 같은 모양(12-15 대표: 가운데 폭도 좁은 폭처럼 위 제목 줄 없이): 상단 앱 바·묶음 탭 줄 없이 목록은 단체방|빠른 대화 칸부터, 방은 방 머리(‹ · 제목 알약 · ⋯)부터
+  // 세로 폰(600 미만)·좌우 분할(가운데 폭) 대화 화면은 묶음 탭 줄을 뺀다 — '단체방|빠른 대화' 칸이 맨 위 탭 줄을 맡는다(회의실은 목록 바로가기에).
+  // 위 '대화' 제목 줄은 목록에서 다른 페이지처럼 보이고(12-16), 폰 한 칸 방 안에서만 숨는다(index.css .phone-room-hide — 방 머리 ‹ · 제목 알약 · ⋯부터)
   const isSlimChat = (useIsSlim() || useIsSplit()) && view === 'chat'
   const isWorkMode = useWorkMode()
 
@@ -99,19 +96,17 @@ export function PhoneShell({ children }: { children?: React.ReactNode }) {
         </main>
         <div ref={headRef} className={cn('phone-head head-blur island-top absolute inset-x-0 top-0 z-20 flex flex-col', isWhiteHead && 'head-white')}>
           {/* 폰 한 칸 대화방 안(data-phone-room)이면 index.css가 .phone-room-hide를 숨긴다 — 방 머리가 섬·상태 표시줄 자리 바로 아래 온다 (12-11) */}
-          {!isSlimChat && (
-            <div className="phone-room-hide contents">
-              <PhoneTopBar onHelp={() => setIsHelpOpen(true)} />
-            </div>
-          )}
+          <div className="phone-room-hide contents">
+            <PhoneTopBar onHelp={() => setIsHelpOpen(true)} />
+          </div>
           <ConnectionBanner />
           <div className="phone-room-hide contents">
             {/* 자동 승인 켜짐: 폰은 위 막대 대신 본문 첫 줄 (시안 shell auto-on .shell-auto-ph). 누르면 설정 › 자동 승인 */}
-            {!isSlimChat && <AutoApproveBadge variant="phone" className="mx-4 mb-2 w-auto" />}
+            <AutoApproveBadge variant="phone" className="mx-4 mb-2 w-auto" />
             {/* 데모데이 진행 중 띠 (시안 shell demoday-live). 업무 모드에선 숨김 */}
-            {!isSlimChat && !isWorkMode && <DemoLiveBand className="mx-4" />}
+            {!isWorkMode && <DemoLiveBand className="mx-4" />}
             {/* 묶음 화면 위쪽 탭 (PC와 같은 탭 줄) */}
-            {!isSplitChat && !isSlimChat && <NavTabs />}
+            {!isSlimChat && <NavTabs />}
           </div>
         </div>
         <PhoneTabBar ref={footRef} />
@@ -141,21 +136,20 @@ function PhoneTopBar({ onHelp }: { onHelp: () => void }) {
   const view = useOffice((s) => s.view)
   const setView = useOffice((s) => s.setView)
   const setHireOpen = useOffice((s) => s.setHireOpen)
-  const requestChatSearch = useOffice((s) => s.requestChatSearch)
   const isPageSearchOpen = useMobileUi((s) => s.isPageSearchOpen)
   const setPageSearchOpen = useMobileUi((s) => s.setPageSearchOpen)
   const askSecretaryClear = useMobileUi((s) => s.askSecretaryClear)
   const hasSecretaryMessages = useOffice((s) => (s.secretary?.messages.length ?? 0) > 0)
   // 직원 목록 화면: 머리 버튼은 찾기 + ＋(직원 추가) 두 개 (시안 staff.js phoneActions — ✨ 대신 ＋, 아이콘 1~2개 규칙)
   const isStaffList = view === 'dashboard'
-  // 좌우 분할 대화방: 찾기·방 지우기를 같은 유리 알약에 더한다
-  const isSplitChat = useIsSplit() && view === 'chat'
-  const chatRoom = useChatRoom()
-  const hasPageSearch = PAGE_SEARCH_VIEWS.includes(view)
+  // 대화 화면 단체방 칸: 찾기는 방 목록 찾기 칸을 연다(ChatRoomList) — 탭 줄 옆 돋보기를 없애고 머리 찾기 하나로(12-16). 빠른 대화 칸은 찾기 칸이 없어 다른 화면처럼 빠른 비서
+  const isRoomsList = useChatView((s) => s.tab === 'rooms')
+  const hasPageSearch = PAGE_SEARCH_VIEWS.includes(view) || (view === 'chat' && isRoomsList)
   const hasPageNew = PAGE_NEW_VIEWS.includes(view)
   const askPageNew = useMobileUi((s) => s.askPageNew)
   // 화면을 옮기면 펼친 찾기 칸을 접는다
-  useEffect(() => setPageSearchOpen(false), [view, setPageSearchOpen])
+  // 대화는 단체방|빠른 대화 칸을 바꿔도 접는다
+  useEffect(() => setPageSearchOpen(false), [view, isRoomsList, setPageSearchOpen])
   return (
     // 시안 .appbar: 높이 64(버튼 40 + 위아래 12), 좌우 16. 막대는 바탕에 바로, 버튼만 유리. 가로 폰에서도 제목 줄을 보인다 (PC 칩이 이 안에 들어간다)
     // 시안 폰 머리 버튼은 화면에 필요한 1~2개: 기본 비서 ✨ + 찾기, 업무 보드는 찾기 하나 (kit.js R.shell · board.js phoneActions)
@@ -167,12 +161,6 @@ function PhoneTopBar({ onHelp }: { onHelp: () => void }) {
         <Button size="icon" variant="ghost" className={HEADER_ICON} onClick={onHelp} aria-label={t('helpMenu.open')} data-tour="help">
           <HelpCircleIcon className="size-5" />
         </Button>
-        {isSplitChat && (
-          <Button size="icon" variant="ghost" className={HEADER_ICON} onClick={requestChatSearch} aria-label={t('chat.search.open')}>
-            <SearchIcon className="size-5" />
-          </Button>
-        )}
-        {isSplitChat && chatRoom?.kind === 'group' && <GroupRoomDeleteButton room={chatRoom} className={cn(HEADER_ICON, 'text-muted-foreground hover:text-status-error')} />}
         {/* 비서 ✨: 업무 보드와 비서 자신은 시안대로 뺀다 (다른 화면 머리·⌘K 찾기 시트에서 열 수 있다) */}
         {view !== 'board' && view !== 'secretary' && !isStaffList && !hasPageNew && (
           <Button size="icon" variant="ghost" className={HEADER_ICON} onClick={() => setView('secretary')} aria-label={t('shell.secretary')}>
@@ -187,16 +175,15 @@ function PhoneTopBar({ onHelp }: { onHelp: () => void }) {
           </Button>
         )}
         {/* 찾기: 화면 안 찾기 칸이 있으면 그 칸을 펼치고, 없으면 빠른 비서(⌘K 창과 같은 것: 업무·직원 찾기·비서에게 묻기)를 아래 시트로 */}
-        {!isSplitChat &&
-          (hasPageSearch ? (
-            <Button size="icon" variant="ghost" className={cn(HEADER_ICON, isPageSearchOpen && 'gsel text-primary')} onClick={() => setPageSearchOpen(!isPageSearchOpen)} aria-label={t('wk.board.searchOpen')} aria-expanded={isPageSearchOpen}>
-              <SearchIcon className="size-5" />
-            </Button>
-          ) : (
-            <Button size="icon" variant="ghost" className={HEADER_ICON} onClick={() => useOffice.getState().setQuickSecretaryOpen(true)} aria-label={t('v2sec.topbar')}>
-              <SearchIcon className="size-5" />
-            </Button>
-          ))}
+        {hasPageSearch ? (
+          <Button size="icon" variant="ghost" className={cn(HEADER_ICON, isPageSearchOpen && 'gsel text-primary')} onClick={() => setPageSearchOpen(!isPageSearchOpen)} aria-label={view === 'chat' ? t('talk.list.find') : t('wk.board.searchOpen')} aria-expanded={isPageSearchOpen}>
+            <SearchIcon className="size-5" />
+          </Button>
+        ) : (
+          <Button size="icon" variant="ghost" className={HEADER_ICON} onClick={() => useOffice.getState().setQuickSecretaryOpen(true)} aria-label={t('v2sec.topbar')}>
+            <SearchIcon className="size-5" />
+          </Button>
+        )}
         {/* 비서: 찾기 옆에 대화 지우기 (시안 secretary phoneActions — 본문 위 버튼 줄 없음) */}
         {view === 'secretary' && (
           <Button size="icon" variant="ghost" className={HEADER_ICON} onClick={askSecretaryClear} disabled={!hasSecretaryMessages} aria-label={t('v2sec.clear')}>

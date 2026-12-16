@@ -943,8 +943,11 @@ body:where(:root[data-solid] *) { background: var(--page); }
   :root:not([data-skin='game']) .talk-tabs > .mo-thumb { background: var(--glass-sel); box-shadow: var(--glass-sel-edge); }
 }
 /* 채팅방 상단 A안(90절): 방 안에서는 대화가 섬 자리(폰 머리)까지 올라가고, 흰 머리 대신 방이 그린 위 흐림(.room-fade-t)이 덮는다.
-   떠 있는 방 머리는 섬 자리 아래(ChatPage pt-[calc(var(--phone-head)+6px)]) */
-.phone-main:has([data-room-float]) { padding-top: 0; }
+   떠 있는 방 머리는 섬 자리 아래(ChatPage pt-[calc(var(--phone-head)+6px)]). 위 '대화' 제목 줄이 숨는 폰 한 칸(768 미만)에서만 —
+   목록·방이 나란히 서는 폭(분할 768~839·가로 폰)은 제목 줄이 보여 본문이 그 밑에서 시작한다(12-16) */
+@media (max-width: 767px) {
+  .phone-main:has([data-room-float]) { padding-top: 0; }
+}
 .phone-shell:has([data-room-float]) .phone-head.head-white { background: transparent; }
 .phone-shell:has([data-room-float]) .phone-head.head-white::after { display: none; }
 /* 떠 있는 머리·입력줄 밑으로 대화가 흐려지며 사라진다 (시안 .fade-t·.fade-b). 입력줄(.foot-float z 10)·머리(z 20) 아래, 대화 위 */
