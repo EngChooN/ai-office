@@ -15,7 +15,8 @@ import { PcOnlyState } from '@/components/pc-only-state'
 import { IS_REMOTE_SCREEN } from '@/shell'
 import { SwitchTrack } from '@/components/ui/switch'
 import { HelperIcon } from '@/components/helper-badge'
-import { AdvDetails, FailBox, LoadingNote, PANE, SETTING_DESC, SETTING_LABEL, StateBadge, SwitchRow } from './staffPanel/parts'
+import { Segmented } from '@/components/ui/segmented'
+import { AdvDetails, FailBox, LoadingNote, PANE, SETTING_NOTE, SettingRow, SettingTitle, StateBadge, SwitchRow } from './staffPanel/parts'
 import { openManualAdd } from './knowhow/knowhowStore'
 
 // 직원 패널 › 정보 › 도구 (시안 staff-tools done·work-style): 맨 위 '일하는 방식'(top, 패널이 넣어 줌) →
@@ -83,59 +84,53 @@ function StateLine({ state }: { state: PolicyState }) {
 
 const ChangedBadge = () => <StateBadge tone="info">{t('v3tools.changed')}</StateBadge>
 
-/** [막기 · 승인 받기 · 승인 없이] — 묶음이 없는 칸은 빼고. 저장값이 칸 하나로 안 정해지면 아무 칸도 고르지 않고 '직접 고름' */
+/** [막기 · 승인 받기 · 승인 없이] 작은 고르는 칸 ('일하는 방식'과 같은 Segmented) — 묶음이 없는 칸은 빼고.
+ *  저장값이 칸 하나로 안 정해지면 아무 칸도 고르지 않고 '직접 고름'을 줄 아래 작은 글씨로 */
 function LevelPicker({ id, eq, setEq, disabled }: { id: PolicyRowId; eq: Equipment; setEq: React.Dispatch<React.SetStateAction<Equipment>>; disabled?: boolean }) {
   const row = policyRow(id)
   const state = levelOf(eq, row)
   return (
-    <div className="flex flex-col gap-1">
-      <div className="bg-(--fill) grid auto-cols-fr grid-flow-col rounded-(--r-pill) p-[3px]" role="radiogroup" aria-label={t(ROW_TITLE[id])}>
-        {policyLevels(row).map((level) => (
-          <button
-            key={level}
-            type="button"
-            role="radio"
-            aria-checked={state === level}
-            disabled={disabled}
-            onClick={() => setEq((e) => withLevel(e, row, level))}
-            className={cn(
-              'focus-visible:outline-(--focus) flex min-h-10 items-center justify-center rounded-(--r-pill) px-1 text-[13px] font-semibold focus-visible:outline-2 disabled:opacity-60 phone:min-h-12 phone:text-base',
-              state === level ? 'bg-(--surface) text-foreground shadow-[0_3px_8px_rgba(0,0,0,.12),0_0_0_.5px_rgba(0,0,0,.04)]' : 'text-muted-foreground',
-            )}
-          >
-            {state === level && <CheckIcon aria-hidden className="mr-1 size-3.5" strokeWidth={3} />}
-            {t(LEVEL_LABEL[level])}
-          </button>
-        ))}
-      </div>
+    <>
+      <Segmented<PolicyState>
+        aria-label={t(ROW_TITLE[id])}
+        value={state}
+        onValueChange={(level) => level !== 'custom' && setEq((e) => withLevel(e, row, level))}
+        options={policyLevels(row).map((level) => ({
+          value: level,
+          label: (
+            <>
+              {state === level && <CheckIcon aria-hidden className="size-3.5" strokeWidth={3} />}
+              {t(LEVEL_LABEL[level])}
+            </>
+          ),
+          disabled,
+        }))}
+        size="sm"
+      />
       {state === 'custom' && (
-        <p className="text-muted-foreground text-xs leading-[18px] phone:text-base phone:leading-6">
+        <p className={cn(SETTING_NOTE, 'text-muted-foreground')}>
           <b className="text-foreground">{t('policy.custom')}</b> · {t('policy.custom.hint')}
         </p>
       )}
-    </div>
+    </>
   )
 }
+
+/** 프로그램 실행에 딸린 스위치 줄 — 부모 줄 아래로 살짝 들여 쓴다 */
+const SUB_ROW = 'ml-4 w-auto'
 
 /** 스위치 하나로 고르는 줄 (보기만 하는 실행 = 승인 없이, 위험한 것 = 막기). 끄면 승인 받기 */
 function LevelSwitch({ id, on, eq, setEq, desc, disabled }: { id: PolicyRowId; on: PolicyLevel; eq: Equipment; setEq: React.Dispatch<React.SetStateAction<Equipment>>; desc: string; disabled?: boolean }) {
   const row = policyRow(id)
-  return <SwitchRow label={t(ROW_TITLE[id])} desc={desc} checked={levelOf(eq, row) === on} disabled={disabled} onChange={(isOn) => setEq((x) => withLevel(x, row, isOn ? on : 'ask'))} />
+  return <SwitchRow className={SUB_ROW} label={t(ROW_TITLE[id])} desc={desc} checked={levelOf(eq, row) === on} disabled={disabled} onChange={(isOn) => setEq((x) => withLevel(x, row, isOn ? on : 'ask'))} />
 }
 
-/** 규칙 한 줄 (고급 안): 제목·아래 작은 설명 + 바꿈 배지, 그 아래 세 칸·스위치 */
+/** 규칙 한 줄 (고급 안, '일하는 방식' 줄과 같은 SettingRow): 이름·바뀜 배지·아래 작은 설명 왼쪽, 세 칸 오른쪽. 경고·안내는 children으로 줄 아래 작은 글씨 */
 function RuleRow({ title, desc, isChanged, children }: { title: string; desc?: string; isChanged: boolean; children: ReactNode }) {
   return (
-    <div className="flex flex-col gap-2 border-t border-(--line) pt-2.5">
-      <div className="flex items-start gap-2">
-        <div className={SETTING_LABEL}>
-          {title}
-          {desc && <span className={SETTING_DESC}>{desc}</span>}
-        </div>
-        {isChanged && <ChangedBadge />}
-      </div>
+    <SettingRow label={<SettingTitle badge={isChanged && <ChangedBadge />}>{title}</SettingTitle>} desc={desc}>
       {children}
-    </div>
+    </SettingRow>
   )
 }
 
@@ -220,7 +215,7 @@ export function EquipmentTab({ staff, top }: { staff: Staff; top?: ReactNode }) 
 
   return (
     <section data-split-rest className="flex min-h-0 flex-1 flex-col overflow-y-auto pt-4 text-sm">
-      <div className="flex flex-col gap-4 px-4 pb-4">
+      <div className="flex flex-col gap-3 px-4 pb-4">
         {top}
 
         <div className="flex flex-wrap items-start justify-between gap-2">
@@ -288,44 +283,65 @@ export function EquipmentTab({ staff, top }: { staff: Staff; top?: ReactNode }) 
 
         <AdvDetails note={rulesChanged > 0 ? `${t('v3tools.rules.note')} · ${t('v3tools.rules.changed', { n: rulesChanged })}` : t('v3tools.rules.note')}>
           <p className="text-[13px] leading-5 phone:text-base phone:leading-6">{t('v3tools.rules.desc', { name: staff.name })}</p>
-          <RuleRow title={t('policy.edit.title')} desc={t('policy.edit.desc')} isChanged={isRowChanged('edit')}>
-            <LevelPicker id="edit" eq={eq} setEq={setEq} disabled={isLocked} />
-            {editLevel === 'auto' && (
-              <p className="text-(--wait) flex items-start gap-1 text-xs leading-[18px] phone:text-base phone:leading-6">
-                <TriangleAlertIcon className="mt-0.5 size-3.5 shrink-0" />
-                {t('policy.edit.autoWarn')}
-              </p>
-            )}
-            {/* 결재 방식(acceptEdits)은 고용 때 정해지고 효과가 다르다 — 범위를 말로 알린다 */}
-            {editLevel !== 'auto' && staff.approvalMode === 'acceptEdits' && <p className="text-muted-foreground text-xs leading-[18px] phone:text-base phone:leading-6">{t('policy.edit.profileNote')}</p>}
-          </RuleRow>
-          <RuleRow title={t('policy.web.title')} desc={t('policy.web.desc')} isChanged={isRowChanged('web')}>
-            <LevelPicker id="web" eq={eq} setEq={setEq} disabled={isLocked} />
-          </RuleRow>
-          <RuleRow title={t('policy.shell.title')} desc={t('policy.shell.desc')} isChanged={isRowChanged('shell') || isRowChanged('readOnly') || isRowChanged('risky')}>
-            <LevelPicker id="shell" eq={eq} setEq={setEq} disabled={isLocked} />
-            {levelOf(eq, policyRow('shell')) === 'auto' && <p className="text-(--wait) text-xs leading-[18px] phone:text-base phone:leading-6">{t('policy.shell.autoHint')}</p>}
+          {/* 줄끼리는 '일하는 방식'처럼 얇은 선만 — 줄 사이 틈은 두지 않는다 */}
+          <div className="flex min-w-0 flex-col">
+            <RuleRow title={t('policy.edit.title')} desc={t('policy.edit.desc')} isChanged={isRowChanged('edit')}>
+              <LevelPicker id="edit" eq={eq} setEq={setEq} disabled={isLocked} />
+              {editLevel === 'auto' && (
+                <p className={cn(SETTING_NOTE, 'text-(--wait) flex items-start gap-1')}>
+                  <TriangleAlertIcon className="mt-0.5 size-3.5 shrink-0" />
+                  {t('policy.edit.autoWarn')}
+                </p>
+              )}
+              {/* 결재 방식(acceptEdits)은 고용 때 정해지고 효과가 다르다 — 범위를 말로 알린다 */}
+              {editLevel !== 'auto' && staff.approvalMode === 'acceptEdits' && <p className={cn(SETTING_NOTE, 'text-muted-foreground')}>{t('policy.edit.profileNote')}</p>}
+            </RuleRow>
+            <RuleRow title={t('policy.web.title')} desc={t('policy.web.desc')} isChanged={isRowChanged('web')}>
+              <LevelPicker id="web" eq={eq} setEq={setEq} disabled={isLocked} />
+            </RuleRow>
+            <RuleRow title={t('policy.shell.title')} desc={t('policy.shell.desc')} isChanged={isRowChanged('shell') || isRowChanged('readOnly') || isRowChanged('risky')}>
+              <LevelPicker id="shell" eq={eq} setEq={setEq} disabled={isLocked} />
+              {levelOf(eq, policyRow('shell')) === 'auto' && <p className={cn(SETTING_NOTE, 'text-(--wait)')}>{t('policy.shell.autoHint')}</p>}
+              {isShellBlocked && <p className={cn(SETTING_NOTE, 'text-muted-foreground')}>{t('policy.shell.blockedNote')}</p>}
+            </RuleRow>
             <LevelSwitch id="readOnly" on="auto" eq={eq} setEq={setEq} desc={t('policy.readOnly.desc')} disabled={isLocked || isShellBlocked} />
             <LevelSwitch id="risky" on="block" eq={eq} setEq={setEq} desc={t('policy.risky.desc')} disabled={isLocked || isShellBlocked} />
-            {isShellBlocked && <p className="text-muted-foreground text-xs leading-[18px] phone:text-base phone:leading-6">{t('policy.shell.blockedNote')}</p>}
             {/* 명령 실행 중 인터넷은 GPT(Codex) 직원만 — Claude 직원은 샌드박스가 달라 해당 없다 */}
             {staff.provider === 'codex' && (
-              <SwitchRow label={t('equipment.shellNetwork')} desc={t('equipment.shellNetwork.hint')} checked={eq.shellNetwork === true} onChange={(isOn) => setEq((x) => ({ ...x, shellNetwork: isOn }))} />
+              <SwitchRow className={SUB_ROW} label={t('equipment.shellNetwork')} desc={t('equipment.shellNetwork.hint')} checked={eq.shellNetwork === true} onChange={(isOn) => setEq((x) => ({ ...x, shellNetwork: isOn }))} />
             )}
-          </RuleRow>
-          <RuleRow title={t('policy.capture.title')} desc={t('policy.capture.desc')} isChanged={isRowChanged('capture')}>
-            <LevelPicker id="capture" eq={eq} setEq={setEq} disabled={isLocked} />
-          </RuleRow>
-          {/* 브라우저 자동 허용: 자동결재·자율 진행 중 브라우저 조작을 승인 없이 (PC에서만 바꾼다 — 휴대폰 값은 PC가 무시한다) */}
-          {!IS_REMOTE_SCREEN && (
-            <RuleRow title={t('policy.browser.title')} desc={t('policy.browser.desc')} isChanged={eq.browserAuto !== staff.equipment.browserAuto}>
-              <SwitchRow label={t('equipment.browserAuto')} desc={t('equipment.browserAuto.hint')} checked={eq.browserAuto === true} onChange={(isOn) => setEq((x) => ({ ...x, browserAuto: isOn }))} />
+            <RuleRow title={t('policy.capture.title')} desc={t('policy.capture.desc')} isChanged={isRowChanged('capture')}>
+              <LevelPicker id="capture" eq={eq} setEq={setEq} disabled={isLocked} />
             </RuleRow>
-          )}
-          {/* 가벼운 AI 자동 전환: Claude는 Haiku, GPT는 모델 목록에서 가장 싼 모델 (hired.ts pickModel) */}
-          <RuleRow title={t('policy.ai.title')} desc={t('policy.ai.desc')} isChanged={eq.lightModelOff !== staff.equipment.lightModelOff}>
-            <SwitchRow label={t('equipment.lightModel')} checked={!eq.lightModelOff} onChange={(isOn) => setEq((x) => ({ ...x, lightModelOff: !isOn }))} />
-          </RuleRow>
+            {/* 브라우저 자동 허용: 자동결재·자율 진행 중 브라우저 조작을 승인 없이 (PC에서만 바꾼다 — 휴대폰 값은 PC가 무시한다). 제목 줄 + 스위치 줄을 한 줄로 */}
+            {!IS_REMOTE_SCREEN && (
+              <SwitchRow
+                label={t('policy.browser.title')}
+                desc={
+                  <>
+                    {t('policy.browser.desc')}
+                    <span className="mt-0.5 block">{t('equipment.browserAuto.hint')}</span>
+                  </>
+                }
+                badge={eq.browserAuto !== staff.equipment.browserAuto && <ChangedBadge />}
+                checked={eq.browserAuto === true}
+                onChange={(isOn) => setEq((x) => ({ ...x, browserAuto: isOn }))}
+              />
+            )}
+            {/* 가벼운 AI 자동 전환: Claude는 Haiku, GPT는 모델 목록에서 가장 싼 모델 (hired.ts pickModel) */}
+            <SwitchRow
+              label={t('policy.ai.title')}
+              desc={
+                <>
+                  {t('policy.ai.desc')}
+                  <span className="mt-0.5 block">{t('equipment.lightModel')}</span>
+                </>
+              }
+              badge={eq.lightModelOff !== staff.equipment.lightModelOff && <ChangedBadge />}
+              checked={!eq.lightModelOff}
+              onChange={(isOn) => setEq((x) => ({ ...x, lightModelOff: !isOn }))}
+            />
+          </div>
         </AdvDetails>
 
         <AdvDetails label={t('v3tools.dev')} note={t('v3tools.dev.note')}>

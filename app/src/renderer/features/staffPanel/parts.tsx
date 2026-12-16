@@ -97,6 +97,19 @@ export function MoreDetails({ label = t('common.more'), children, className }: {
 export const SETTING_LABEL = 'min-w-0 flex-[1_1_180px] text-sm leading-5 font-semibold phone:text-base phone:leading-6'
 export const SETTING_DESC = 'text-muted-foreground block text-xs leading-[18px] font-normal phone:text-base phone:leading-6'
 
+/** 이름 + 옆 배지 ('바뀜' 등) — 좁으면 배지가 아래로 */
+export function SettingTitle({ badge, children }: { badge?: ReactNode; children: ReactNode }) {
+  return (
+    <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+      {children}
+      {badge}
+    </span>
+  )
+}
+
+/** 줄 아래 작은 글씨 (경고·안내): 설정 줄 안에서 한 줄을 다 쓰고 아래로 내려간다 */
+export const SETTING_NOTE = 'basis-full text-xs leading-[18px] phone:text-base phone:leading-6'
+
 /** 설정 한 줄 (시안 work-style): 이름·설명(이름 아래 작은 글씨) 왼쪽, 고르는 칸 오른쪽 (좁으면 아래로). 줄 사이는 얇은 선 */
 export function SettingRow({ label, desc, children, className }: { label: ReactNode; desc?: ReactNode; children?: ReactNode; className?: string }) {
   return (
@@ -110,8 +123,8 @@ export function SettingRow({ label, desc, children, className }: { label: ReactN
   )
 }
 
-/** 스위치 줄: 이름·설명까지 줄 전체가 스위치 (시안 .stafftools-swrow). 체크 칸 대신 쓴다 */
-export function SwitchRow({ label, desc, checked, onChange, disabled, className }: { label: string; desc?: ReactNode; checked: boolean; onChange: (isOn: boolean) => void; disabled?: boolean; className?: string }) {
+/** 스위치 줄: 이름·설명까지 줄 전체가 스위치 (시안 .stafftools-swrow). 체크 칸 대신 쓴다. badge = 이름 옆 '바뀜' 같은 배지 */
+export function SwitchRow({ label, desc, badge, checked, onChange, disabled, className }: { label: string; desc?: ReactNode; badge?: ReactNode; checked: boolean; onChange: (isOn: boolean) => void; disabled?: boolean; className?: string }) {
   return (
     <button
       type="button"
@@ -126,7 +139,7 @@ export function SwitchRow({ label, desc, checked, onChange, disabled, className 
       )}
     >
       <span className={SETTING_LABEL}>
-        {label}
+        {badge ? <SettingTitle badge={badge}>{label}</SettingTitle> : label}
         {desc && <span className={SETTING_DESC}>{desc}</span>}
       </span>
       <span className="text-muted-foreground inline-flex min-h-10 items-center gap-2 text-[13px] phone:min-h-12 phone:text-base">
