@@ -177,12 +177,15 @@ export function RoomWorkListView({ list, nav }: { list: RoomWorkList; nav: RoomW
   if (nav.picked) {
     const sel = new Set(picked)
     return (
-      <div className="flex min-w-0 flex-1 flex-col">
-        <TidyQuick staleIds={staleIds} allIds={current.map((x) => x.taskId)} picked={sel} onPick={nav.setPicked} />
-        {current.map((it, i) => (
-          <CurrentRow key={it.taskId} item={it} name={nameOf(it.assigneeId)} isFirst={i === 0} isStale={stale.has(it.taskId)} isPicked={sel.has(it.taskId)} onOpen={toggle} />
-        ))}
-        <span className="flex-1" />
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+        {/* 줄만 스크롤하고 아래 고정 줄은 칸 밖 바닥에 — 줄이 고정 줄 밑으로 지나가지 않는다. 폰 시트는 칸 없이(contents) 시트 전체 스크롤 + 붙는 줄 그대로 */}
+        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto phone:contents">
+          <TidyQuick staleIds={staleIds} allIds={current.map((x) => x.taskId)} picked={sel} onPick={nav.setPicked} />
+          {current.map((it, i) => (
+            <CurrentRow key={it.taskId} item={it} name={nameOf(it.assigneeId)} isFirst={i === 0} isStale={stale.has(it.taskId)} isPicked={sel.has(it.taskId)} onOpen={toggle} />
+          ))}
+          <span className="flex-1" />
+        </div>
         <TidyBar count={picked.length} onAsk={setAsk} />
         <TidyConfirm kind={ask} ids={picked} onClose={() => setAsk(null)} onDone={nav.endTidy} />
       </div>
