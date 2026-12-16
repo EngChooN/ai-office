@@ -57,11 +57,49 @@ test('⋯ 메뉴: 퇴사는 window.confirm 대신 앱 확인 창, 업무 모드�
 test('통일 패널(ux10 10번): 탭은 늘 대화·결재·정보 3개, 소개·바뀐 파일·도구는 정보 탭 접이식, 3열·고급 메뉴·폰 도구 머리 없음, ＋는 늘 같은 자리', () => {
   const panel = read('StaffPanel.tsx')
   assert.match(panel, /const TABS: readonly StaffPanelTab\[\] = \['work', 'approvals', 'info'\]/)
-  assert.match(panel, /<InfoTab /)
+  assert.match(panel, /<InfoTab[ >]/)
   assert.doesNotMatch(panel, /NowAside|HIRED_TABS|QUICK_TABS|EXTERNAL_TABS|isToolsLook|v2staff\.tab\.advMenu|@max-\[439px\]/)
   assert.equal((panel.match(/<PlusIcon \/>/g) ?? []).length, 2) // 머리 ＋ · 입력줄 ＋
   assert.match(panel, /disabled=\{Boolean\(assignBlocked\)\}/)
   assert.match(read('staffPanel/ExternalActions.tsx'), /staffPanel\.external\.bring/)
+})
+
+test('직원 정보 C안 막힘 규칙: 빠른 대화는 모든 칸, 외부 직원은 기록 칸만 + 기록 칸의 AI 사용량 숨김 (추천안·대표 미확인)', async () => {
+  const { staffInfoBlocked, staffInfoHidden, firstStaffInfoSection, STAFF_INFO_SECTIONS } = await import('../src/renderer/features/navGroups.ts')
+  const hired = { kind: 'hired' }
+  const quick = { kind: 'hired', isQuick: true }
+  const external = { kind: 'external' }
+  for (const s of STAFF_INFO_SECTIONS) {
+    assert.equal(staffInfoBlocked(s, hired), null, s)
+    assert.equal(staffInfoBlocked(s, quick), 'staffPanel.info.quickOnly', s)
+    assert.equal(staffInfoBlocked(s, external), s === 'record' ? null : 'staffPanel.info.externalOnly', s)
+  }
+  assert.equal(firstStaffInfoSection(hired), 'basic')
+  assert.equal(firstStaffInfoSection(external), 'record')
+  assert.equal(firstStaffInfoSection(quick), null)
+  assert.equal(staffInfoHidden('usage', external), true)
+  assert.equal(staffInfoHidden('usage', hired), false)
+  assert.equal(staffInfoHidden('changes', external), false)
+})
+
+test('직원 정보 C안: 칸 막대 없이 탭 줄 오른쪽 칸 고르기, 정보 탭과 직원 설정 창이 같은 StaffInfoView, 진입점은 openStaffSettings만', () => {
+  const panel = read('StaffPanel.tsx')
+  const view = read('staffPanel/StaffInfoView.tsx')
+  // 탭 한 줄: 정보 탭 안에 Segmented 칸 막대가 없고, 탭 줄 picker 자리에 칸 고르기
+  assert.equal((panel.match(/<Segmented/g) ?? []).length, 1)
+  assert.match(panel, /picker=\{tab === 'info' && <StaffInfoPicker /)
+  assert.match(panel, /<StaffInfoView staff=\{staff\}/)
+  assert.match(view, /<StaffInfoView\n/)
+  // 도구 열기는 일하는 방식 칸으로
+  assert.match(panel, /openInfo\('way'\)/)
+  assert.doesNotMatch(panel, /openInfo\('equip'\)|WorkStyleCard|ModelSelect/)
+  // 머리 이름·톱니 → 창 (2곳), 창은 App 한 곳에서만 그린다 (폰 셸도 같은 overlays)
+  assert.equal((panel.match(/openStaffSettings\(staff\.id\)/g) ?? []).length, 2)
+  const app = fs.readFileSync(new URL('../src/renderer/App.tsx', import.meta.url), 'utf8')
+  assert.equal((app.match(/<StaffSettingsDialog \/>/g) ?? []).length, 1)
+  // 사무실 요약 카드 · 직원 페이지 프로필(PC 행동 줄 · 폰 머리)도 같은 함수로 창만 연다 (패널을 열지 않는다)
+  assert.match(fs.readFileSync(new URL('../src/renderer/map/OfficeStaffList.tsx', import.meta.url), 'utf8'), /openStaffSettings\(s\.id\)/)
+  assert.equal((read('staffList/StaffProfile.tsx').match(/openStaffSettings\(staff\.id\)/g) ?? []).length, 2)
 })
 
 test('단체방 입력줄(ux10 8번): 전달 방식 단추는 받는 직원이 일하는 중일 때만, 예약은 ＋ 메뉴로', () => {

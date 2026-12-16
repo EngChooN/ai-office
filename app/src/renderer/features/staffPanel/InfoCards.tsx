@@ -1,5 +1,5 @@
 import { Fragment, useMemo, useState, type ChangeEvent, type KeyboardEvent } from 'react'
-import { BookOpenIcon, CalendarClockIcon, CheckIcon, FolderIcon, InfoIcon, PencilIcon, XIcon } from 'lucide-react'
+import { BookOpenIcon, CalendarClockIcon, CheckIcon, FileTextIcon, FolderIcon, InfoIcon, PencilIcon, SparklesIcon, XIcon } from 'lucide-react'
 import { NativeSelect } from '@/components/ui/select'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -26,7 +26,7 @@ import { roleLabel } from '@shared/roleLabel'
 import { IS_REMOTE_SCREEN } from '@/shell'
 import { PcOnlyState } from '@/components/pc-only-state'
 import { ApprovalStatusChips } from '../AutoApprove'
-import { AdvDetails, MoreDetails, PANE } from './parts'
+import { MoreDetails, PANE } from './parts'
 import { LookDialog } from './PanelMenu'
 import { Dialog } from '@/components/ui/dialog'
 import { ConfirmActions, ConfirmDesc, ConfirmDialogContent, ConfirmPoints, ConfirmTitle } from '@/components/ui/confirm-dialog'
@@ -181,129 +181,176 @@ function InstructionsCard({ staff }: { staff: Staff }) {
   )
 }
 
-/**
- * 소개 탭 (시안 staff-tools long, fill-spec §6-2): 이름·직무 · 생김새·레벨([생김새 바꾸기]) · 업무 지침 · 팀·일하는 곳 · 예약 업무 ·
- * 고급(일하는 AI·승인 방식) · 맨 아래 오늘 AI 사용량(+자세히 토큰). 업무 모드에선 레벨·경험치·생김새를 숨기고 끝낸 일 수만
- */
-export function Profile({ staff, usage }: { staff: Staff; usage: DailyRecord | null }) {
+/** 카드 제목 한 줄 (이름·직무·생김새 판) */
+const PaneTitle = ({ children }: { children: string }) => <b className="text-[15px] leading-[22px] phone:text-base phone:leading-6">{children}</b>
+
+/** 승인 방식 한 줄 요약 — 고용 때 정한 방식과 회사 전체 자동결재 상태를 늘 보이게 (여기서 바꾸는 칸은 아님) */
+export function ApprovalSummaryCard({ staff }: { staff: Staff }) {
+  return (
+    <section className={cn(PANE, 'gap-1')}>
+      <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5 text-sm phone:text-base">
+        <b>{t('hire.approval')}</b>
+        <span className="font-medium">{t(staff.approvalMode === 'acceptEdits' ? 'hire.approval.acceptEdits' : 'hire.approval.ask')}</span>
+        <ApprovalStatusChips />
+      </div>
+      <span className="text-muted-foreground text-xs phone:text-base">{t('staffPanel.profile.approvalNote')}</span>
+    </section>
+  )
+}
+
+export function NameRoleCard({ staff }: { staff: Staff }) {
+  return (
+    <section className={PANE}>
+      <PaneTitle>{t('v3tools.intro.nameRole')}</PaneTitle>
+      <NameRole key={`${staff.name}\n${staff.role}`} staff={staff} />
+    </section>
+  )
+}
+
+/** 생김새·레벨([생김새 바꾸기]) — 업무 모드에선 레벨·경험치·생김새를 숨기고 끝낸 일 수만 */
+export function LookCard({ staff }: { staff: Staff }) {
   const isWorkMode = useWorkMode()
   const [isLookOpen, setIsLookOpen] = useState(false)
+  const st = staff.stats
+  return (
+    <section className={PANE}>
+      <PaneTitle>{t(isWorkMode ? 'v3tools.intro.record' : 'v3tools.intro.look')}</PaneTitle>
+      {isWorkMode ? (
+        <p className="m-0 text-sm phone:text-base">{t('v3tools.intro.done', { n: st.tasksDone })}</p>
+      ) : (
+        <div className="flex flex-wrap items-center gap-3">
+          <Avatar avatar={staff.avatar} name={staff.name} teamId={staff.teamId} className="size-16 shrink-0 rounded-2xl" />
+          <div className="min-w-[160px] flex-1 text-[13px] leading-5 phone:text-base phone:leading-6">
+            <b className="block text-[15px] leading-[22px] phone:text-base phone:leading-6">{t('v3tools.intro.level', { level: st.level, n: st.tasksDone })}</b>
+            {/* 경험치 규칙은 늘 보일 필요가 없어 ⓘ(마우스를 올리면) 안으로 */}
+            <span className="text-muted-foreground inline-flex items-center gap-1" title={t('staffPanel.profile.xpRule')}>
+              {t('staffPanel.profile.xp', { n: st.xp })}
+              <InfoIcon className="size-3" aria-label={t('staffPanel.profile.xpRule')} />
+            </span>
+            <div className="bg-(--fill) mt-1 h-2 overflow-hidden rounded-full">
+              <div className="bg-primary h-full rounded-full" style={{ width: `${Math.round(st.progress * 100)}%` }} />
+            </div>
+            <span className="text-muted-foreground mt-1 block">{t('v3tools.intro.lookHint')}</span>
+          </div>
+          <Button variant="ghost" onClick={() => setIsLookOpen(true)}>
+            <PencilIcon />
+            {t('v2staff.menu.look')}
+          </Button>
+        </div>
+      )}
+      {!isWorkMode && <LookDialog staff={staff} isOpen={isLookOpen} onClose={() => setIsLookOpen(false)} />}
+    </section>
+  )
+}
+
+/** 업무 지침 (저장된 지침이 바뀌면 key로 새로 연다) */
+export const StaffInstructionsCard = ({ staff }: { staff: Staff }) => <InstructionsCard key={staff.systemPrompt} staff={staff} />
+
+/** 팀·일하는 곳 */
+export function PlaceCard({ staff }: { staff: Staff }) {
+  const isWorkMode = useWorkMode()
   const teams = useOffice(useShallow((s) => s.teams.filter((tm) => tm.kind === 'hired')))
+  const team = teams.find((tm) => tm.id === staff.teamId)
+  return (
+    <EquipCard icon={<FolderIcon />} title={t('v3tools.intro.place')}>
+      <label className="flex flex-col gap-1 text-xs phone:text-base">
+        <span className="text-muted-foreground">
+          {t('staffPanel.profile.team')} {team?.leadId === staff.id && (isWorkMode ? t('staffPanel.profile.lead') : t('staffPanel.profile.leader'))}
+        </span>
+        <NativeSelect value={staff.teamId ?? ''} onChange={(e) => void window.office.updateStaff(staff.id, { teamId: e.target.value || null })}>
+          <option value="">{t('staffPanel.noTeam')}</option>
+          {teams.map((tm) => (
+            <option key={tm.id} value={tm.id}>
+              {tm.name}
+            </option>
+          ))}
+        </NativeSelect>
+      </label>
+      <WorkDir staff={staff} />
+    </EquipCard>
+  )
+}
+
+/** 참고 문서 (고용 직원만 — 예전엔 팀·일하는 곳 카드 안) */
+export function RefDocsCard({ staff }: { staff: Staff }) {
+  return (
+    <EquipCard icon={<FileTextIcon />} title={t('refDocs.title')}>
+      <StaffRefDocs staff={staff} />
+    </EquipCard>
+  )
+}
+
+export function SchedulesCard({ staff }: { staff: Staff }) {
   const schedules = useOffice(useShallow((s) => s.schedules.filter((x) => x.staffId === staff.id)))
   const setView = useOffice((s) => s.setView)
-  const team = teams.find((tm) => tm.id === staff.teamId)
+  return (
+    <EquipCard icon={<CalendarClockIcon />} title={t('staffPanel.profile.schedules')}>
+      <div className="flex flex-col gap-1 text-xs phone:text-base">
+        {schedules.length === 0 && <span className="text-muted-foreground">{t('staffPanel.profile.none')}</span>}
+        {schedules.map((sc) => (
+          <span key={sc.id}>
+            {sc.time} · {sc.label}
+            {!sc.enabled && t('staffPanel.profile.scheduleOff')}
+          </span>
+        ))}
+        <Button size="sm" variant="secondary" className="mt-1 w-fit" onClick={() => setView('schedule')}>
+          {t('staffPanel.profile.manageSchedules')}
+        </Button>
+      </div>
+    </EquipCard>
+  )
+}
+
+/**
+ * AI 엔진과 모델 (12-16 C안 — 예전엔 엔진은 소개 › 고급, 모델은 도구 › 일하는 방식): 엔진 → 모델 순서.
+ * 모델 선택지는 엔진을 따른다 — 엔진을 바꾸면 staff.provider가 바뀌어 ModelSelect가 그 엔진의 목록으로 다시 그려진다
+ */
+export function EngineModelCard({ staff }: { staff: Staff }) {
+  return (
+    <EquipCard icon={<SparklesIcon />} title={t('staffPanel.engineModel.title')} desc={t('staffPanel.engineModel.desc')}>
+      <label className="flex flex-col gap-1 text-xs phone:text-base">
+        <span className="text-muted-foreground">{t('staffPanel.profile.engine')}</span>
+        <EngineSelect staff={staff} />
+      </label>
+      <label className="flex flex-col gap-1 text-xs phone:text-base">
+        <span className="text-muted-foreground">{t('staffPanel.engineModel.model')}</span>
+        <ModelSelect key={staff.provider} staff={staff} />
+      </label>
+      {staff.provider !== 'codex' && (
+        <MoreDetails className="font-normal">
+          <p className="text-muted-foreground m-0 text-xs leading-[18px] phone:text-base phone:leading-6">{t('staffPanel.profile.dots')}</p>
+        </MoreDetails>
+      )}
+    </EquipCard>
+  )
+}
+
+/** 오늘 AI 사용량 — 토큰 수는 자세히 안에 (토큰은 처음 쓰는 사람이 모르는 말) */
+export function UsageCard({ staff, usage }: { staff: Staff; usage: DailyRecord | null }) {
   const st = staff.stats
   const todayTokens = usage ? usage.tokensIn + usage.tokensOut : 0
   return (
-    <section data-split-rest className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-4">
-      {/* 승인 방식 한 줄 요약 — 고용 때 정한 방식과 회사 전체 자동결재 상태를 늘 보이게 (여기서 바꾸는 칸은 아님) */}
-      {staff.kind === 'hired' && (
-        <section className={cn(PANE, 'gap-1')}>
-          <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5 text-sm phone:text-base">
-            <b>{t('hire.approval')}</b>
-            <span className="font-medium">{t(staff.approvalMode === 'acceptEdits' ? 'hire.approval.acceptEdits' : 'hire.approval.ask')}</span>
-            <ApprovalStatusChips />
-          </div>
-          <span className="text-muted-foreground text-xs phone:text-base">{t('staffPanel.profile.approvalNote')}</span>
-        </section>
-      )}
-      <div className="grid min-w-0 gap-3 @min-[720px]/panel:grid-cols-2 @min-[720px]/panel:items-start">
-        <div className="flex min-w-0 flex-col gap-3">
-          <section className={PANE}>
-            <b className="text-[15px] leading-[22px] phone:text-base phone:leading-6">{t('v3tools.intro.nameRole')}</b>
-            <NameRole key={`${staff.name}\n${staff.role}`} staff={staff} />
-          </section>
-          <section className={PANE}>
-            <b className="text-[15px] leading-[22px] phone:text-base phone:leading-6">{t(isWorkMode ? 'v3tools.intro.record' : 'v3tools.intro.look')}</b>
-            {isWorkMode ? (
-              <p className="m-0 text-sm phone:text-base">{t('v3tools.intro.done', { n: st.tasksDone })}</p>
-            ) : (
-              <div className="flex flex-wrap items-center gap-3">
-                <Avatar avatar={staff.avatar} name={staff.name} teamId={staff.teamId} className="size-16 shrink-0 rounded-2xl" />
-                <div className="min-w-[160px] flex-1 text-[13px] leading-5 phone:text-base phone:leading-6">
-                  <b className="block text-[15px] leading-[22px] phone:text-base phone:leading-6">{t('v3tools.intro.level', { level: st.level, n: st.tasksDone })}</b>
-                  {/* 경험치 규칙은 늘 보일 필요가 없어 ⓘ(마우스를 올리면) 안으로 */}
-                  <span className="text-muted-foreground inline-flex items-center gap-1" title={t('staffPanel.profile.xpRule')}>
-                    {t('staffPanel.profile.xp', { n: st.xp })}
-                    <InfoIcon className="size-3" aria-label={t('staffPanel.profile.xpRule')} />
-                  </span>
-                  <div className="bg-(--fill) mt-1 h-2 overflow-hidden rounded-full">
-                    <div className="bg-primary h-full rounded-full" style={{ width: `${Math.round(st.progress * 100)}%` }} />
-                  </div>
-                  <span className="text-muted-foreground mt-1 block">{t('v3tools.intro.lookHint')}</span>
-                </div>
-                <Button variant="ghost" onClick={() => setIsLookOpen(true)}>
-                  <PencilIcon />
-                  {t('v2staff.menu.look')}
-                </Button>
-              </div>
-            )}
-          </section>
-        </div>
-        <InstructionsCard key={staff.systemPrompt} staff={staff} />
-      </div>
-      <EquipCard icon={<FolderIcon />} title={t('v3tools.intro.place')}>
-        <label className="flex flex-col gap-1 text-xs phone:text-base">
-          <span className="text-muted-foreground">
-            {t('staffPanel.profile.team')} {team?.leadId === staff.id && (isWorkMode ? t('staffPanel.profile.lead') : t('staffPanel.profile.leader'))}
-          </span>
-          <NativeSelect value={staff.teamId ?? ''} onChange={(e) => void window.office.updateStaff(staff.id, { teamId: e.target.value || null })}>
-            <option value="">{t('staffPanel.noTeam')}</option>
-            {teams.map((tm) => (
-              <option key={tm.id} value={tm.id}>
-                {tm.name}
-              </option>
-            ))}
-          </NativeSelect>
-        </label>
-        <WorkDir staff={staff} />
-        {staff.kind === 'hired' && <StaffRefDocs staff={staff} />}
-      </EquipCard>
-      <EquipCard icon={<CalendarClockIcon />} title={t('staffPanel.profile.schedules')}>
-        <div className="flex flex-col gap-1 text-xs phone:text-base">
-          {schedules.length === 0 && <span className="text-muted-foreground">{t('staffPanel.profile.none')}</span>}
-          {schedules.map((sc) => (
-            <span key={sc.id}>
-              {sc.time} · {sc.label}
-              {!sc.enabled && t('staffPanel.profile.scheduleOff')}
-            </span>
-          ))}
-          <Button size="sm" variant="secondary" className="mt-1 w-fit" onClick={() => setView('schedule')}>
-            {t('staffPanel.profile.manageSchedules')}
-          </Button>
-        </div>
-      </EquipCard>
-      {/* 일하는 AI(엔진)는 처음 쓰는 사람에게 필요 없는 말이라 고급 안에. 승인 방식은 맨 위 한 줄로 꺼냈다. 쓸 AI 종류·생각 깊이는 정보 › 도구 '일하는 방식' */}
-      <AdvDetails note={t('staffEase.adv.ai')}>
-        <label className="flex flex-col gap-1 text-xs phone:text-base">
-          <span className="text-muted-foreground">{t('staffPanel.profile.engine')}</span>
-          <EngineSelect staff={staff} />
-        </label>
-      </AdvDetails>
-      {/* 맨 아래: 오늘 AI 사용량 — 토큰 수는 자세히 안에 (토큰은 처음 쓰는 사람이 모르는 말) */}
-      <section className={cn(PANE, 'gap-1')}>
-        <b className="text-sm leading-[22px] phone:text-base phone:leading-6">
-          {usage ? t('v3tools.usage.today', { level: usageLevel(todayTokens), cost: formatCost(usage.costUsd) }) : t('v3tools.usage.loading')}
-        </b>
-        <MoreDetails>
-          <dl className="m-0 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-xs leading-[18px] phone:text-base phone:leading-6">
-            {usage && (
-              <>
-                <dt className="text-muted-foreground">{t('v3tools.usage.todayTokens')}</dt>
-                <dd className="m-0 tabular-nums">{t('v3tools.usage.tokens', { in: formatTokens(usage.tokensIn), out: formatTokens(usage.tokensOut) })}</dd>
-              </>
-            )}
-            <dt className="text-muted-foreground">{t('v3tools.usage.total')}</dt>
-            <dd className="m-0 tabular-nums">{formatCost(staff.costUsd)}</dd>
-            <dt className="text-muted-foreground">{t('staffPanel.profile.toolCalls')}</dt>
-            <dd className="m-0 tabular-nums">{st.toolCalls}</dd>
-            <dt className="text-muted-foreground">{t('staffPanel.profile.approvals')}</dt>
-            <dd className="m-0 tabular-nums">{st.approvals}</dd>
-          </dl>
-        </MoreDetails>
-        <p className="text-muted-foreground m-0 text-xs phone:text-base">{t('staffPanel.profile.hiredAt', { date: fmtDate(staff.hiredAt, PROFILE_DATE) })}</p>
-      </section>
-      {!isWorkMode && <LookDialog staff={staff} isOpen={isLookOpen} onClose={() => setIsLookOpen(false)} />}
+    <section className={cn(PANE, 'gap-1')}>
+      <b className="text-sm leading-[22px] phone:text-base phone:leading-6">
+        {usage ? t('v3tools.usage.today', { level: usageLevel(todayTokens), cost: formatCost(usage.costUsd) }) : t('v3tools.usage.loading')}
+      </b>
+      <MoreDetails>
+        <dl className="m-0 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-xs leading-[18px] phone:text-base phone:leading-6">
+          {usage && (
+            <>
+              <dt className="text-muted-foreground">{t('v3tools.usage.todayTokens')}</dt>
+              <dd className="m-0 tabular-nums">{t('v3tools.usage.tokens', { in: formatTokens(usage.tokensIn), out: formatTokens(usage.tokensOut) })}</dd>
+            </>
+          )}
+          <dt className="text-muted-foreground">{t('v3tools.usage.total')}</dt>
+          <dd className="m-0 tabular-nums">{formatCost(staff.costUsd)}</dd>
+          <dt className="text-muted-foreground">{t('staffPanel.profile.toolCalls')}</dt>
+          <dd className="m-0 tabular-nums">{st.toolCalls}</dd>
+          <dt className="text-muted-foreground">{t('staffPanel.profile.approvals')}</dt>
+          <dd className="m-0 tabular-nums">{st.approvals}</dd>
+        </dl>
+      </MoreDetails>
+      <p className="text-muted-foreground m-0 text-xs phone:text-base">{t('staffPanel.profile.hiredAt', { date: fmtDate(staff.hiredAt, PROFILE_DATE) })}</p>
     </section>
   )
 }

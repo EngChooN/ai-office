@@ -73,7 +73,7 @@ const NAV_GUIDE = navOutline(ko, {
   talk: '단체방에서 @이름으로 지시',
   config: `설정은 ${ko('v3set.e.simple')}|${ko('v3set.e.all')} 두 보기 — ${ko('settingsPage.workMode.title')}·완전 자율·${ko('settingsPage.remote.title')}(휴대폰·다른 PC)`,
 })
-const STAFF_TOOLS_TAB = `직원 패널 ${ko(STAFF_PANEL_TAB_LABEL.info)} 탭의 ${ko(STAFF_INFO_SECTION_LABEL.equip)}`
+const STAFF_TOOLS_TAB = `직원 패널 ${ko(STAFF_PANEL_TAB_LABEL.info)} 탭(또는 ${ko('staffPanel.settings.title')} 창)의 ${ko(STAFF_INFO_SECTION_LABEL.way)}`
 
 const SYSTEM_PROMPT = `당신은 AI Office의 비서입니다. 대표(사용자)가 말로 앱을 쓰도록 돕습니다. AI Office는 Claude Code 세션을 "직원"으로 고용해 사무실처럼 보여 주는 앱입니다.
 

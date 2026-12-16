@@ -10,6 +10,7 @@ import { markSeen, type ChatSeen } from '@shared/chatUnread'
 import { remoteTutorialSnapshot } from '@shared/tutorial'
 import { IS_REMOTE_SCREEN } from '@/shell'
 import { shareUnchanged } from '@/lib/shareUnchanged'
+import type { StaffInfoSection } from '@/features/navGroups'
 
 export type View = 'today' | 'secretary' | 'map' | 'dashboard' | 'org' | 'board' | 'inbox' | 'chat' | 'meeting' | 'manuals' | 'knowledge' | 'gallery' | 'schedule' | 'report' | 'payroll' | 'settings' | 'updates' | 'shop'
 
@@ -56,6 +57,14 @@ interface OfficeState extends OfficeSnapshot {
   openStaffApprovals(staffId: string): void
   /** 적용한 탭 요청을 비운다 (다시 열 때 저절로 결재 탭이 되지 않게) */
   clearStaffTab(): void
+  /** 열려 있는 '직원 설정' 창 (12-16 C안 — 대화 머리 이름·톱니, 사무실·직원 목록 설정 버튼). 패널을 열지 않고 창만 뜬다. nonce가 바뀔 때마다 그 칸으로 */
+  staffSettings: { staffId: string; section: StaffInfoSection | null; nonce: number } | null
+  /** 직원 설정 창을 연다 (칸을 안 주면 쓸 수 있는 첫 칸) */
+  openStaffSettings(staffId: string, section?: StaffInfoSection): void
+  closeStaffSettings(): void
+  /** '중간 확인 없이 끝까지'(자율 진행) — 다음에 보내는 지시에 붙는 값. 직원 설정 창과 패널 입력줄이 같이 본다 (직원 id → 켜짐) */
+  autonomous: Record<string, boolean>
+  setAutonomous(staffId: string, isOn: boolean): void
   /** 직원 패널 대화를 열며 이 파일(첨부·시안 id)이 붙은 말로 스크롤한다 (오늘의 업무 처리 대기 카드 '대화 보기'). nonce가 바뀔 때마다 한 번 */
   staffFocus: { staffId: string; fileIds: string[]; nonce: number } | null
   /** 그 직원 대화를 지금 화면 위에 연다 (단체방으로 옮기지 않음). 파일이 있으면 그 파일이 붙은 말 근처로 */
@@ -178,6 +187,11 @@ export const useOffice = create<OfficeState>((set) => ({
   staffTab: null,
   openStaffApprovals: (staffId) => set((s) => ({ selectedId: staffId, staffTab: { staffId, tab: 'approvals', nonce: (s.staffTab?.nonce ?? 0) + 1 } })),
   clearStaffTab: () => set({ staffTab: null }),
+  staffSettings: null,
+  openStaffSettings: (staffId, section) => set((s) => ({ staffSettings: { staffId, section: section ?? null, nonce: (s.staffSettings?.nonce ?? 0) + 1 } })),
+  closeStaffSettings: () => set({ staffSettings: null }),
+  autonomous: {},
+  setAutonomous: (staffId, isOn) => set((s) => ({ autonomous: { ...s.autonomous, [staffId]: isOn } })),
   staffFocus: null,
   openStaffChat: (staffId, fileIds = []) =>
     set((s) => ({ selectedId: staffId, staffFocus: { staffId, fileIds: [...fileIds], nonce: (s.staffFocus?.nonce ?? 0) + 1 } })),

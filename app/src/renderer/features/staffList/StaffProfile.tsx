@@ -2,7 +2,7 @@
 // → 지금 하는 일(진행 막대·단계·n분째·도우미) → 오늘 끝낸 일 · 완료·보관(+결과 보기) → 이런 일을 시킬 수 있어요(칩 = 지시 칸 채우기)
 // 폰: 화면 전체를 덮는 새 화면(뒤로 = '직원'), 승인 기다림이면 아래 고정 [반려][승인]
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { CheckIcon, ChevronLeftIcon, ChevronRightIcon, HourglassIcon, MessageCircleIcon, PauseIcon, RotateCcwIcon, SendIcon } from 'lucide-react'
+import { CheckIcon, ChevronLeftIcon, ChevronRightIcon, HourglassIcon, MessageCircleIcon, PauseIcon, RotateCcwIcon, SendIcon, SettingsIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { FloatLayer } from '@/components/ui/layer'
 import { HelperPanel, HelpersToggle } from '@/components/helper-badge'
@@ -107,7 +107,14 @@ export function StaffProfile({ staff, now, isPhoneOpen, onBack }: { staff: Staff
       <ConfirmButton label={label} icon={<PauseIcon />} title={t('pending.stop.title', { name: staff.name })} desc={t('pending.stop.staffDesc')} confirmLabel={label} onConfirm={() => window.office.interrupt(staff.id)} />
     )
 
-  // 행동 줄 (시안: 평소 [일 시키기][대화] · 일하는 중 [대화 보기][멈추기] · 문제 [다시 시도][대화][이 일 멈추기])
+  // 직원 설정 창 (12-16 C안) — 패널을 열지 않고 창만 뜬다. 행동 줄 맨 끝
+  const settingsBtn = (
+    <Button variant="ghost" onClick={() => useOffice.getState().openStaffSettings(staff.id)}>
+      <SettingsIcon /> {t('staffPanel.settings.title')}
+    </Button>
+  )
+
+  // 행동 줄 (시안: 평소 [일 시키기][대화] · 일하는 중 [대화 보기][멈추기] · 문제 [다시 시도][대화][이 일 멈추기]) + [직원 설정]
   let actions: ReactNode
   if (!isHired) actions = chatBtn(undefined, 'default')
   else if (kind === 'err')
@@ -134,6 +141,12 @@ export function StaffProfile({ staff, now, isPhoneOpen, onBack }: { staff: Staff
         {chatBtn()}
       </>
     )
+  actions = (
+    <>
+      {actions}
+      {settingsBtn}
+    </>
+  )
 
   // 맨 위 상자
   let top: ReactNode = null
@@ -288,7 +301,10 @@ function ProfileFrame({
             <ChevronLeftIcon className="size-6" />
           </button>
           <h1 className="min-w-0 flex-1 truncate text-[20px] leading-7 font-bold">{staff.name}</h1>
-          <span className="w-12 shrink-0" />
+          {/* 직원 설정 창 (12-16 C안) — 패널을 열지 않고 창만 */}
+          <button type="button" onClick={() => useOffice.getState().openStaffSettings(staff.id)} aria-label={t('staffPanel.settings.title')} className="glass glass-btn focus-ring inline-flex size-12 shrink-0 items-center justify-center rounded-full">
+            <SettingsIcon className="size-6" />
+          </button>
         </header>
         <div className="phone:min-h-0 phone:flex-1 phone:overflow-y-auto phone:px-4 phone:pb-28">
           <Pane className="phone:p-4 flex flex-col gap-5 p-5">

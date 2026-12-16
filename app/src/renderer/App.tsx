@@ -42,6 +42,7 @@ import { keyName } from '@/lib/keyName'
 import { t } from '@shared/i18n'
 import { CapabilityDialog } from '@/features/capability/CapabilityDialog'
 import { DocViewer } from '@/features/doc/DocFiles'
+import { StaffSettingsDialog } from '@/features/staffPanel/StaffInfoView'
 
 export default function App() {
   useEffect(() => connectOffice(), [])
@@ -121,6 +122,8 @@ function AppBody() {
       <ExampleFillDialog />
       {/* 직원 능력 추가 — 업무 방법 가져오기·서비스 연결 (매뉴얼실 머리·직원 능력 칸·고장 도우미) */}
       <CapabilityDialog />
+      {/* 직원 설정 창 — 대화 머리 이름·톱니, 사무실 프로필·직원 카드 설정 버튼 (PC 창 · 폰 아래 시트, 12-16 C안) */}
+      <StaffSettingsDialog />
       {/* 문서로 받기 — 워드·엑셀·PPT 앱 안 간단 미리보기 */}
       <DocViewer />
       {/* 업무 카드·지우기 확인·결과물 상세 등 업무 창 (어디서든 openWorkCard 등으로 연다) */}

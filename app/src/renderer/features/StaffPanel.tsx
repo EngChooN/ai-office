@@ -1,5 +1,5 @@
-import { Fragment, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
-import { BookOpenIcon, BotIcon, ChevronLeftIcon, HourglassIcon, PaperclipIcon, PlusIcon, SendIcon, SlidersHorizontalIcon, XIcon } from 'lucide-react'
+import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { BookOpenIcon, BotIcon, ChevronLeftIcon, HourglassIcon, PaperclipIcon, PlusIcon, SendIcon, SettingsIcon, SlidersHorizontalIcon, XIcon } from 'lucide-react'
 import { AttachButton, DraftAttachments, useDraftAttachments } from '@/components/attachments'
 import { flashAttachment, ViewerListContext, type ViewerList } from '@/components/image-viewer'
 import { Button, PhoneHit } from '@/components/ui/button'
@@ -13,8 +13,6 @@ import { handleComposerKey } from '@/lib/composerKeys'
 import { ComposerHintLine, keyHintProps, useFitPlaceholder } from './talkKit'
 import { useOffice } from '@/store'
 import { isImageAttachment, type Attachment, type LogEntry, type LogType, type Staff } from '@shared/types'
-import { EquipmentTab } from './EquipmentTab'
-import { ReviewTab } from './ReviewTab'
 import { Avatar } from './StaffCard'
 import { WaitingCards } from './ProgressLine'
 import { JumpToBottom, useStickToBottom } from '@/components/stick-to-bottom'
@@ -26,7 +24,7 @@ import { fmtDate, t, type TKey } from '@shared/i18n'
 import { roleLabel } from '@shared/roleLabel'
 import { ApprovalBand } from './ApprovalBand'
 import { ApprovalTab } from './ApprovalTab'
-import { STAFF_INFO_SECTION_LABEL, STAFF_PANEL_TAB_LABEL, type StaffInfoSection, type StaffPanelTab } from './navGroups'
+import { firstStaffInfoSection, STAFF_PANEL_TAB_LABEL, staffInfoBlocked, type StaffInfoSection, type StaffPanelTab } from './navGroups'
 import { useStaffRecord } from './useStaffRecord'
 import { dayStarts } from '@shared/recordLogs'
 import { DuoIcon } from '@/components/duo-icon'
@@ -34,10 +32,9 @@ import { PopMenu, PopMenuItem } from '@/components/pop-menu'
 import { SendModeMenu } from '@/components/send-mode-menu'
 import { Banner, BubbleSkeleton, FailBox, LoadingNote, ToneMark } from './staffPanel/parts'
 import { PanelMenu } from './staffPanel/PanelMenu'
-import { ResumeCard, WorkStyleCard } from './staffPanel/WorkStyle'
 import { shownHold, staffStatusText, staffTone } from './staffPanel/staffTone'
 import { StartNowButton, holdStartText, useHeldOfStaff } from '@/components/hold-badge'
-import { ModelSelect, Profile } from './staffPanel/InfoCards'
+import { StaffInfoPicker, StaffInfoView } from './staffPanel/StaffInfoView'
 import { ResizeHandle, readPanelWidth, usePanelFit } from './staffPanel/panelWidth'
 import { DayDivider, LogItem, OlderLogsTop, continuedKeys, logKey } from './staffPanel/LogItems'
 import { ReviewRow, RunStrip, reviewTaskOf } from './staffPanel/RunReview'
@@ -84,7 +81,6 @@ export function StaffPanel() {
 
 /** 탭 이름은 비서 지침과 같은 표(navGroups STAFF_PANEL_TAB_LABEL). 직원 종류·폭·기기와 상관없이 늘 대화 · 결재 n · 정보 (ux10 10번) */
 const TABS: readonly StaffPanelTab[] = ['work', 'approvals', 'info']
-const INFO_SECTIONS: readonly StaffInfoSection[] = ['profile', 'review', 'equip']
 
 /** 탭 이름 + 결재 수 */
 function tabLabel(k: StaffPanelTab, approvals: number) {
@@ -101,76 +97,31 @@ function tabLabel(k: StaffPanelTab, approvals: number) {
 }
 
 /** 탭 줄 (직원 패널 3안): 머리 판 안 막대 하나 — 칸 = 글자 + 양옆 16(97절), 막대는 줄 가운데(98절). PC·폰 같은 모양.
- *  위아래 바깥 간격 8 — 이름 줄·아래 선에 붙어 답답해 보여 칸 크기는 두고 바깥만 넓힘 (100절, 12-11 대표 결정) */
-function PanelTabs({ tab, onTab, approvals }: { tab: StaffPanelTab; onTab: (tab: StaffPanelTab) => void; approvals: number }) {
+ *  위아래 바깥 간격 8 — 이름 줄·아래 선에 붙어 답답해 보여 칸 크기는 두고 바깥만 넓힘 (100절, 12-11 대표 결정)
+ *  정보 탭이면 오른쪽에 칸 고르기 버튼(picker, 12-16 C안) — 막대는 가운데 그대로, 버튼은 오른쪽 칸에 붙는다 */
+function PanelTabs({ tab, onTab, approvals, picker }: { tab: StaffPanelTab; onTab: (tab: StaffPanelTab) => void; approvals: number; picker?: ReactNode }) {
   return (
-    <div className="flex min-w-0 shrink-0 items-center justify-center py-2">
+    <div className="grid min-w-0 shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-(--tabbar-inset) py-2">
       <Segmented
         role="tablist"
         aria-label={t('v2staff.more')}
         value={tab}
         onValueChange={onTab}
         size="sm"
-        className="min-w-0"
+        className="col-start-2 min-w-0"
         options={TABS.map((k) => ({ value: k, label: tabLabel(k, approvals) }))}
       />
+      {picker && <div className="col-start-3 flex min-w-0 justify-end">{picker}</div>}
     </div>
   )
 }
-
-/** 이 직원이 정보 탭 묶음을 쓸 수 있는지 — 못 쓰면 이유 한 줄 (빼지 않고 흐리게 보인다) */
-function infoBlockedReason(section: StaffInfoSection, staff: Staff): TKey | null {
-  if (staff.isQuick) return 'staffPanel.info.quickOnly'
-  if (staff.kind !== 'hired' && section !== 'review') return 'staffPanel.info.externalOnly'
-  return null
-}
-
-/** 처음 고를 묶음: 쓸 수 있는 첫 묶음 (없으면 null) */
-const firstInfoSection = (staff: Staff) => INFO_SECTIONS.find((k) => !infoBlockedReason(k, staff)) ?? null
 
 /**
- * 정보 탭: 소개 · 바뀐 파일 · 도구를 위쪽 칸 막대로 고른다 (12-09 대표 — 접이식 목록 대신 탭). 고른 묶음이 남은 높이를 채워 그 안에서 스크롤한다.
- * 이 직원이 못 쓰는 묶음은 칸을 흐리게 + 막대 아래 이유 한 줄. 위 탭 줄(떨어진 알약)과 구분되게 유리 막대(track)로, 줄을 꽉 채우지 않고 글자만큼 (12-09 대표 — 결재 탭 막대 크기)
- * 막대 줄은 띠(선·판) 없이 떠 있는 머리 판 바로 아래(--head-h)에 떠 있고, 내리면 내용이 판·막대 밑으로 흐리게 지나간다 — 대화 탭과 같은 위 흐림 .float-bar (99절, 12-11 대표 '대화처럼 떠 있게').
- * 묶음 스크롤 칸(data-split-rest)의 위 여백을 판+막대 높이(--head-h + --info-head)만큼 늘려 처음엔 가리지 않는다
+ * 정보 탭 (12-16 C안): 기본 · 일하는 방식 · 기록을 탭 줄 오른쪽 칸 고르기 버튼으로 고른다 — 칸 막대가 없어 탭이 한 줄. 내용은 '직원 설정' 창과 같은 StaffInfoView.
+ * 고른 칸이 남은 높이를 채워 그 안에서 스크롤하고, 떠 있는 머리 판(--head-h) 밑에서 시작한다 — 내리면 판 밑으로 흐리게 지나간다 (99절)
  */
-function InfoTab({ staff, open, onOpen, children }: { staff: Staff; open: StaffInfoSection | null; onOpen: (section: StaffInfoSection | null) => void; children: (section: StaffInfoSection) => ReactNode }) {
-  const baseId = useId()
-  const current = open && !infoBlockedReason(open, staff) ? open : firstInfoSection(staff)
-  const reason = INFO_SECTIONS.map((k) => infoBlockedReason(k, staff)).find(Boolean)
-  const rootRef = useRef<HTMLDivElement>(null)
-  const headRef = useRef<HTMLDivElement>(null)
-  useEffect(() => {
-    const root = rootRef.current
-    const head = headRef.current
-    if (!root || !head) return
-    const sync = () => root.style.setProperty('--info-head', `${head.offsetHeight}px`)
-    sync()
-    const ro = new ResizeObserver(sync)
-    ro.observe(head)
-    return () => ro.disconnect()
-  }, [])
-  return (
-    <div ref={rootRef} className="relative flex min-h-0 flex-1 flex-col">
-      <div ref={headRef} className="float-bar absolute inset-x-0 top-(--head-h) z-10 flex min-w-0 flex-col gap-1.5 px-4 py-2 phone:px-3">
-        <Segmented
-          role="tablist"
-          aria-label={t('staffPanel.tab.info')}
-          value={current ?? INFO_SECTIONS[0]}
-          onValueChange={onOpen}
-          size="sm"
-          className="min-w-0"
-          options={INFO_SECTIONS.map((k) => ({ value: k, label: t(STAFF_INFO_SECTION_LABEL[k]), controls: `${baseId}-${k}`, disabled: Boolean(infoBlockedReason(k, staff)) }))}
-        />
-        {reason && <span className="text-muted-foreground text-xs leading-[18px] phone:text-sm phone:leading-5">{t(reason)}</span>}
-      </div>
-      {current && (
-        <div id={`${baseId}-${current}`} role="tabpanel" className="flex min-h-0 flex-1 flex-col [&>[data-split-rest]]:pt-[calc(var(--head-h,0px)+var(--info-head,0px)+1rem)]">
-          {children(current)}
-        </div>
-      )}
-    </div>
-  )
+function InfoTab({ children }: { children: ReactNode }) {
+  return <div className="relative flex min-h-0 flex-1 flex-col [&>[data-split-rest]]:pt-[calc(var(--head-h,0px)+1rem)]">{children}</div>
 }
 
 /** 보내지 못한 지시 — 내 말풍선 아래 실패 상자 (시안 error), 다시 보내기·계정 연결 확인·고쳐 보내기 */
@@ -199,8 +150,9 @@ function PanelBody({ staff, width, onResize }: { staff: Staff; width: number; on
   const isHired = staff.kind === 'hired'
   // 빠른 대화 임시 직원: 탭은 같고, 정보 탭의 소개·도구·바뀐 파일과 퇴사·내보내기처럼 정식 직원으로 다루는 것은 흐리게
   const isQuick = Boolean(staff.isQuick)
-  /** 정보 탭에서 펼친 묶음 (한 번에 하나) */
-  const [infoSection, setInfoSection] = useState<StaffInfoSection | null>(() => firstInfoSection(staff))
+  /** 정보 탭에서 고른 칸 (한 번에 하나) */
+  const [infoSection, setInfoSection] = useState<StaffInfoSection | null>(() => firstStaffInfoSection(staff))
+  const openStaffSettings = useOffice((s) => s.openStaffSettings)
   const openInfo = (section: StaffInfoSection) => {
     setTab('info')
     setInfoSection(section)
@@ -348,8 +300,10 @@ function PanelBody({ staff, width, onResize }: { staff: Staff; width: number; on
   const handleClose = () => select(null)
   const draftFiles = useDraftAttachments(`staff:${staff.id}:files`)
   const [pickedManual, setPickedManual] = useDraft<ManualChoice | null>(`staff:${staff.id}:manual`, null)
-  /** 정보 탭 도구 '일하는 방식'의 '중간 확인 없이 끝까지'(자율 진행) — 켜고 보내면 묻지 않고 끝까지 (위험 작업은 건너뛰고 보고). 지시마다 붙는 값이라 패널이 들고 있다 */
-  const [isAutonomous, setIsAutonomous] = useState(false)
+  /** 일하는 방식 칸의 '중간 확인 없이 끝까지'(자율 진행) — 켜고 보내면 묻지 않고 끝까지 (위험 작업은 건너뛰고 보고). 지시마다 붙는 값 — 직원 설정 창에서 켜도 여기 붙도록 store에 둔다 */
+  const isAutonomous = useOffice((s) => s.autonomous[staff.id] ?? false)
+  const storeAutonomous = useOffice((s) => s.setAutonomous)
+  const setIsAutonomous = (isOn: boolean) => storeAutonomous(staff.id, isOn)
   const isBusy = staff.status === 'working' || staff.status === 'waiting'
   /** 일하는 중에 보낼 때: 끝나면 보내기(기본) · 지금 끼어들기 (시안 progress 고르기 칩) */
   const [sendMode, setSendMode] = useState<'after' | 'now'>('after')
@@ -519,6 +473,14 @@ function PanelBody({ staff, width, onResize }: { staff: Staff; width: number; on
                 <Button variant="ghost" size="icon" layer="content" className="hidden size-10 shrink-0 rounded-full phone:inline-flex" onClick={handleClose} aria-label={t('v2staff.back')}>
                   <ChevronLeftIcon className="size-[22px]" />
                 </Button>
+                {/* 얼굴·이름을 누르면 '직원 설정' 창 (12-16 C안 — 톱니와 같은 곳). 빠른 대화 임시 직원은 설정할 것이 없어 글자 그대로 */}
+                <button
+                  type="button"
+                  disabled={isQuick}
+                  onClick={() => openStaffSettings(staff.id)}
+                  aria-label={`${staff.name} · ${t('staffPanel.settings.title')}`}
+                  className="focus-visible:outline-(--focus) flex min-w-0 flex-1 items-center gap-2 rounded-xl text-left focus-visible:outline-2 disabled:cursor-default"
+                >
                 <Avatar avatar={staff.avatar} name={staff.name} teamId={staff.teamId} className="ml-1 size-[34px] shrink-0 rounded-[11px] phone:ml-0" />
                 <div className="min-w-0 flex-1">
                   <b className="block truncate text-base leading-[22px] font-bold">{staff.name}</b>
@@ -529,6 +491,7 @@ function PanelBody({ staff, width, onResize }: { staff: Staff; width: number; on
                     <span className={cn('shrink-0 whitespace-nowrap', held && 'text-(--wait)')}>{held ? t('planHold.head') : staffStatusText(staff)}</span>
                   </span>
                 </div>
+                </button>
                 <div className="flex shrink-0 items-center gap-1.5">
                   <Button
                     variant="ghost"
@@ -543,13 +506,31 @@ function PanelBody({ staff, width, onResize }: { staff: Staff; width: number; on
                     {/* 옆 ⋯와 6px — 맞붙는 쪽은 3px, 바깥쪽은 5px 넓혀 48 */}
                     <PhoneHit className="-right-[3px] -left-[5px]" />
                   </Button>
+                  {/* 톱니: 직원 설정 창 — 패널 정보 탭과 같은 내용 (빠른 대화 임시 직원은 흐리게) */}
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="relative size-[38px] rounded-full phone:size-10 phone:min-h-0 phone:min-w-0"
+                    disabled={isQuick}
+                    onClick={() => openStaffSettings(staff.id)}
+                    aria-label={t('staffPanel.settings.title')}
+                    title={isQuick ? `${t('staffPanel.settings.title')} — ${t('staffPanel.info.quickOnly')}` : t('staffPanel.settings.title')}
+                  >
+                    <SettingsIcon />
+                    <PhoneHit className="-right-[3px] -left-[3px]" />
+                  </Button>
                   {menu}
                   <Button variant="ghost" size="icon" className="size-[38px] rounded-full phone:hidden" onClick={handleClose} aria-label={t('common.close')}>
                     <XIcon />
                   </Button>
                 </div>
               </header>
-              <PanelTabs tab={tab} onTab={setTab} approvals={staff.approvals.length} />
+              <PanelTabs
+                tab={tab}
+                onTab={setTab}
+                approvals={staff.approvals.length}
+                picker={tab === 'info' && <StaffInfoPicker staff={staff} section={infoSection} onSection={setInfoSection} labelClassName="@max-[419px]/panel:hidden" />}
+              />
               {/* 상태 줄: 판 안 탭 아래 — 결재(결재 탭에선 숨김)·보류·진행·고장. 어느 탭에서나 같은 자리. 줄마다 위 선, 바탕은 판(index.css [data-plate-rows]).
                   도우미 펼치기·고장 카드로 길어지면 판(화면 75%까지) 안에서 스크롤 */}
               <div data-plate-rows className="min-h-0 overflow-y-auto empty:hidden">
@@ -579,24 +560,8 @@ function PanelBody({ staff, width, onResize }: { staff: Staff; width: number; on
           {tab === 'approvals' ? (
             <ApprovalTab staff={staff} onSeeResult={() => setTab('work')} />
           ) : tab === 'info' ? (
-            <InfoTab staff={staff} open={infoSection} onOpen={setInfoSection}>
-              {(section) =>
-                section === 'review' ? (
-                  <ReviewTab staff={staff} onAsked={() => setTab('work')} />
-                ) : section === 'equip' ? (
-                  <EquipmentTab
-                    staff={staff}
-                    top={
-                      <>
-                        <WorkStyleCard staff={staff} modelSelect={<ModelSelect staff={staff} />} isAutonomous={isAutonomous} onAutonomous={setIsAutonomous} />
-                        <ResumeCard staff={staff} isHired={isHired && !isQuick} />
-                      </>
-                    }
-                  />
-                ) : (
-                  <Profile staff={staff} usage={history.usage} />
-                )
-              }
+            <InfoTab>
+              <StaffInfoView staff={staff} section={infoSection} onSection={setInfoSection} usage={history.usage} onAsked={() => setTab('work')} />
             </InfoTab>
           ) : (
             <>
@@ -742,8 +707,8 @@ function PanelBody({ staff, width, onResize }: { staff: Staff; width: number; on
                             </PopMenuItem>
                             <div className="text-muted-foreground mt-1 border-t px-2.5 pt-2 pb-0.5 text-[11px] font-semibold">{t('v2staff.plus.adv')}</div>
                             <PopMenuItem onClick={() => (close(), openSlash('command'))}>{t('v2staff.plus.commands')}</PopMenuItem>
-                            {!infoBlockedReason('equip', staff) && (
-                              <PopMenuItem icon={<SlidersHorizontalIcon />} onClick={() => (close(), openInfo('equip'))}>
+                            {!staffInfoBlocked('way', staff) && (
+                              <PopMenuItem icon={<SlidersHorizontalIcon />} onClick={() => (close(), openInfo('way'))}>
                                 {t('v3tools.ws.open')}
                               </PopMenuItem>
                             )}

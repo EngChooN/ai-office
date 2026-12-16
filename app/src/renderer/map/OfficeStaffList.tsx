@@ -2,7 +2,7 @@
 // 직원 목록(A안 12-06): 높이 고정 칸 안에서만 스크롤. 맨 위 '확인 필요 n · 이름 … 결재 보기 ›' 한 줄(승인·반려는 결재함) → 한 줄 직원(문제 생김 → 확인 필요 → 일하는 중 → 쉬는 중). 많으면 이름·직무 찾기 · 층 칩.
 // 넓은 PC: 고른 직원 요약 칸(지금 하는 일 · 대화 열기 · 일 시키기 · 오늘 끝낸 일). 자리 부족 띠(dev-reference §6-2: 'n명은 소파에서 일해요' + [꾸미기 열기])
 import { useMemo, useState } from 'react'
-import { SearchIcon } from 'lucide-react'
+import { SearchIcon, SettingsIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Chip } from '@/components/ui/chip'
 import { Input } from '@/components/ui/input'
@@ -275,6 +275,7 @@ export function OfficeAside({ className, onAction }: { className?: string; /** �
   const selectedId = useOffice((s) => s.selectedId)
   const select = useOffice((s) => s.select)
   const openNewTask = useOffice((s) => s.openNewTask)
+  const openStaffSettings = useOffice((s) => s.openStaffSettings)
   const setView = useOffice((s) => s.setView)
   const { floorOf } = useStaffFloors()
   const now = useNow(30_000)
@@ -320,6 +321,19 @@ export function OfficeAside({ className, onAction }: { className?: string; /** �
             }}
           >
             {t('v3office.aside.assign')}
+          </Button>
+          {/* 직원 설정 창 (12-16 C안) — 대화를 거치지 않고 바로 */}
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={() => {
+              openStaffSettings(s.id)
+              onAction?.()
+            }}
+            aria-label={t('staffPanel.settings.title')}
+            title={t('staffPanel.settings.title')}
+          >
+            <SettingsIcon />
           </Button>
         </div>
       </Pane>

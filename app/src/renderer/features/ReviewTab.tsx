@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { CheckIcon, FileIcon, MessageSquareIcon, RefreshCwIcon, SendIcon, SparklesIcon, Undo2Icon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -70,8 +70,8 @@ function FileRow({ f, isSel, isConflict, onPick }: { f: ChangeFileEasy; isSel: b
 }
 
 /** 작업 결과 검토: 바뀐 내용 요약 → 이대로 두기(커밋) 또는 작업 전으로 되돌리기. 고급에서 남길 설명·검토 받으러 보내기(푸시·PR)
- *  onAsked: 실패 뒤 [직원에게 맞추게 하기]로 지시를 보낸 다음 (패널은 대화 탭으로) */
-export function ReviewTab({ staff, onAsked }: { staff: Staff; onAsked?: () => void }) {
+ *  onAsked: 실패 뒤 [직원에게 맞추게 하기]로 지시를 보낸 다음 (패널은 대화 탭으로) · after: 같은 스크롤 칸 맨 아래에 붙는 카드(기록 칸의 AI 사용량) */
+export function ReviewTab({ staff, onAsked, after }: { staff: Staff; onAsked?: () => void; after?: ReactNode }) {
   const [changes, setChanges] = useState<WorkChanges | null>(null)
   // 쓰던 커밋 메시지·PR 제목은 다른 탭·직원에 갔다 와도 남는다
   const [message, setMessage] = useDraft(`staff:${staff.id}:commit`, '')
@@ -204,10 +204,11 @@ export function ReviewTab({ staff, onAsked }: { staff: Staff; onAsked?: () => vo
           <span className="bg-(--fill) h-4 w-4/5 rounded-md" />
           <span className="bg-(--fill) h-4 w-3/5 rounded-md" />
         </div>
+        {after}
       </section>
     )
-  if (!staff.ownCwd && staff.kind === 'hired') return <Note>{t('review.noOwnCwd')}</Note>
-  if (!changes.isGit) return <Note>{t('review.notGit', { path: shortPath(staff.cwd) })}</Note>
+  if (!staff.ownCwd && staff.kind === 'hired') return <Note after={after}>{t('review.noOwnCwd')}</Note>
+  if (!changes.isGit) return <Note after={after}>{t('review.notGit', { path: shortPath(staff.cwd) })}</Note>
 
   const hasFiles = files.length > 0
   // [검토 받으러 보내기] — 기본 줄. '이대로 두기'로 저장이 끝난 뒤(보낼 기록이 있고) 이 PC에 GitHub 도구가 있을 때만 켜진다
@@ -390,6 +391,7 @@ export function ReviewTab({ staff, onAsked }: { staff: Staff; onAsked?: () => vo
           </div>
         </>
       )}
+      {after}
       {/* 되돌리기 확인 (시안 dlg-work revert) */}
       <RevertDialog open={isConfirming} onOpenChange={setIsConfirming} staffName={staff.name} info={revert} cwd={target.cwd} currentCwd={target.isOther ? staff.cwd : undefined} taskTitles={taskTitles} onConfirm={handleRevert} isBusy={isBusy} />
     </section>
@@ -397,10 +399,11 @@ export function ReviewTab({ staff, onAsked }: { staff: Staff; onAsked?: () => vo
 }
 
 /** 이 탭을 쓸 수 없는 까닭 한 판 (작업 폴더 없음·git 아님) */
-function Note({ children }: { children: string }) {
+function Note({ children, after }: { children: string; after?: ReactNode }) {
   return (
-    <section data-split-rest className="flex min-h-0 flex-1 flex-col overflow-y-auto p-4">
+    <section data-split-rest className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-4">
       <p className={cn(PANE, 'text-muted-foreground text-sm leading-[22px] phone:text-base phone:leading-6')}>{children}</p>
+      {after}
     </section>
   )
 }

@@ -116,13 +116,51 @@ export const STAFF_PANEL_TAB_LABEL: Record<StaffPanelTab, TKey> = {
   approvals: 'approvalTab.tab',
   info: 'staffPanel.tab.info',
 }
-/** '정보' 탭 안 묶음. 순서 = 화면 순서 */
-export type StaffInfoSection = 'profile' | 'review' | 'equip'
+/** '정보' 탭·'직원 설정' 창의 칸 (12-16 C안: 기본 · 일하는 방식 · 기록). 순서 = 화면 순서 */
+export type StaffInfoSection = 'basic' | 'way' | 'record'
+export const STAFF_INFO_SECTIONS: readonly StaffInfoSection[] = ['basic', 'way', 'record']
 export const STAFF_INFO_SECTION_LABEL: Record<StaffInfoSection, TKey> = {
-  profile: 'staffPanel.tab.profile',
-  review: 'staffPanel.tab.review',
-  equip: 'staffPanel.tab.equip',
+  basic: 'staffPanel.section.basic',
+  way: 'staffPanel.section.way',
+  record: 'staffPanel.section.record',
 }
+
+/** 정보 항목 — 옛 소개·바뀐 파일·도구 칸에 있던 것을 하나도 빼지 않고 새 칸에 나눈다 (시안 staff-info-concepts '지금 항목은 어디로 가나요?') */
+export type StaffInfoItem =
+  | 'nameRole'
+  | 'look'
+  | 'place'
+  | 'engineModel'
+  | 'approval'
+  | 'instructions'
+  | 'refDocs'
+  | 'schedules'
+  | 'workStyle'
+  | 'resume'
+  | 'tools'
+  | 'changes'
+  | 'usage'
+/** 칸마다 항목 순서 = 화면 순서. 엔진·모델은 한 카드(엔진 → 모델) */
+export const STAFF_INFO_ITEMS: Record<StaffInfoSection, readonly StaffInfoItem[]> = {
+  basic: ['nameRole', 'engineModel', 'place', 'look'],
+  way: ['approval', 'instructions', 'refDocs', 'schedules', 'workStyle', 'tools', 'resume'],
+  record: ['changes', 'usage'],
+}
+/** 이 항목이 있는 칸 */
+export const sectionOfItem = (item: StaffInfoItem): StaffInfoSection => STAFF_INFO_SECTIONS.find((s) => STAFF_INFO_ITEMS[s].includes(item))!
+
+/** 칸을 못 쓰는 직원 — 이유 한 줄 (칸은 빼지 않고 흐리게). 빠른 대화는 모두, 외부 직원은 기록 칸만 */
+export function staffInfoBlocked(section: StaffInfoSection, staff: { isQuick?: boolean; kind: string }): TKey | null {
+  if (staff.isQuick) return 'staffPanel.info.quickOnly'
+  if (staff.kind !== 'hired' && section !== 'record') return 'staffPanel.info.externalOnly'
+  return null
+}
+/** 쓸 수 있는 칸 안에서도 숨기는 항목 — 외부 직원의 AI 사용량(예전에도 소개 칸째 막혀 안 보였다, 추천안·대표 미확인) */
+export function staffInfoHidden(item: StaffInfoItem, staff: { isQuick?: boolean; kind: string }): boolean {
+  return staff.kind !== 'hired' && item === 'usage'
+}
+/** 처음 고를 칸: 쓸 수 있는 첫 칸 (없으면 null) */
+export const firstStaffInfoSection = (staff: { isQuick?: boolean; kind: string }) => STAFF_INFO_SECTIONS.find((k) => !staffInfoBlocked(k, staff)) ?? null
 
 type Label = (key: TKey) => string
 
