@@ -16,24 +16,32 @@ test('머리(12-16 3차): 미니 뷰·글자 크기·토큰/비용 줄이 없고
   // 머리(<header>…</header>) 안에는 톱니·⋯가 없고 ✕만
   const header = panel.slice(panel.indexOf('<header'), panel.indexOf('</header>'))
   assert.ok(header.length > 0)
-  assert.doesNotMatch(header, /<SettingsIcon|<PanelMenu|\{menu\}|tabActions/)
+  assert.doesNotMatch(header, /<SettingsIcon|<PanelMenu|\{menu\}|settingsButton|menuButton/)
   assert.match(header, /<XIcon \/>/)
-  // 폰 누르는 범위: 톱니 바깥 5 · 맞붙는 쪽 3, ⋯는 반대 (간격 6 → 48)
-  assert.match(panel, /<SettingsIcon \/>\n.*\n\s*<PhoneHit className="-right-\[3px\] -left-\[5px\]" \/>/)
-  assert.match(panel, /hit=\{<PhoneHit className="-right-\[5px\] -left-\[3px\]" \/>\}/)
+  // 폰 누르는 범위: 톱니·⋯ 모두 맞붙는 버튼 없이 사방 4 넓힌 기본 PhoneHit (40 → 48, 12-16 4차)
+  assert.match(panel, /<SettingsIcon \/>\n.*\n\s*<PhoneHit \/>/)
+  assert.match(panel, /hit=\{<PhoneHit \/>\}/)
 })
 
-test('탭 줄 오른쪽 톱니·⋯ (12-16 3차): tabActions 묶음이 PanelTabs actions로 가서 col-start-3 칸에', () => {
+test('탭 줄 양옆 톱니·⋯ (12-16 4차): 톱니는 왼쪽 끝(col-start-1), ⋯는 오른쪽 끝(col-start-3), 양쪽 칸 같은 폭 1fr이라 탭은 정가운데', () => {
   const panel = read('StaffPanel.tsx')
-  const actionsStart = panel.indexOf('const tabActions = (')
-  assert.ok(actionsStart > 0)
-  const actions = panel.slice(actionsStart, panel.indexOf('return (', actionsStart))
-  assert.match(actions, /<SettingsIcon \/>/)
-  assert.match(actions, /openStaffSettings\(staff\.id\)/)
-  assert.match(actions, /<PanelMenu\n/)
-  assert.match(panel, /actions=\{tabActions\}/)
-  assert.match(panel, /function PanelTabs\(\{ tab, onTab, approvals, actions \}/)
-  assert.match(panel, /<div className="col-start-3 [^"]*">\{actions\}<\/div>/)
+  const settings = panel.slice(panel.indexOf('const settingsButton = ('), panel.indexOf('const menuButton = ('))
+  assert.match(settings, /<SettingsIcon \/>/)
+  assert.match(settings, /openStaffSettings\(staff\.id\)/)
+  assert.match(panel, /const menuButton = \(\n\s*<PanelMenu\n/)
+  assert.match(panel, /start=\{settingsButton\}\n\s*end=\{menuButton\}/)
+  assert.match(panel, /function PanelTabs\(\{ tab, onTab, approvals, start, end \}/)
+  const tabs = panel.slice(panel.indexOf('function PanelTabs('), panel.indexOf('\n}\n', panel.indexOf('function PanelTabs(')))
+  // 양쪽 칸 폭이 같아야 막대가 가운데 — 간격은 변수만, 뒤 띠 없음
+  assert.match(tabs, /grid-cols-\[1fr_auto_1fr\] items-center gap-\(--tabbar-inset\)/)
+  assert.doesNotMatch(tabs, /bg-|glass-/)
+  // 화면 순서 = 초점 순서: 톱니 칸 → 탭 막대 → ⋯ 칸
+  const iStart = tabs.indexOf('<div className="col-start-1 flex shrink-0 items-center justify-start">{start}</div>')
+  const iSeg = tabs.indexOf('<Segmented')
+  const iEnd = tabs.indexOf('<div className="col-start-3 flex shrink-0 items-center justify-end">{end}</div>')
+  assert.ok(iStart > 0 && iStart < iSeg && iSeg < iEnd)
+  // ⋯ 메뉴는 오른쪽 위 기준으로 펼쳐지는 그대로
+  assert.match(read('staffPanel/PanelMenu.tsx'), /mo-menu origin-top-right .* right-0 /)
 })
 
 test('⋯ 메뉴 맨 위 일 시키기 (12-16 3차): 이 직원 담당 새 업무, 빠른 대화·외부 직원은 흐리게 + 이유', () => {
