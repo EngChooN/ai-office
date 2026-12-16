@@ -14,6 +14,7 @@ import { McpAddDialog, type McpAddTab } from './McpAddDialog'
 import { DuoIcon, IconText } from '@/components/duo-icon'
 import { stripIconEmoji } from '@shared/iconText'
 import { hhmm } from './today/parts'
+import { SETTING_DESC, SwitchRow } from './staffPanel/parts'
 import { ToolDeleteDialog, ToolDetails, ToolEmpty, ToolRow, toolState, useToolUsers } from './knowhow/ToolDialogs'
 
 // 직원 도구 탭 › 연결한 서비스 (시안 dlg-knowhow.js#tool-list 줄 모양): 한 줄에 이름·하는 일·상태 배지·켜기 스위치.
@@ -139,14 +140,11 @@ export function McpSection({
         <div className="text-muted-foreground phone:text-base flex flex-col gap-1.5 rounded-(--r-in) bg-(--surface-2) px-3 py-2.5 text-xs">
           <span><DuoIcon name="remote" size={13} className="mr-1" />{t('equip.browser.sepWhy')}</span>
           <span>{t('equip.browser.loginKept')}</span>
-          {!IS_REMOTE_SCREEN && (
-            <label className="text-foreground phone:min-h-12 flex min-h-10 items-center gap-2 font-medium">
-              <Switch checked={isSharedLogin} onCheckedChange={(v) => void window.office.updateSettings({ sharedBrowserLogin: v })} aria-label={t('equip.browser.shared.label')} />
-              {t('equip.browser.shared.label')}
-            </label>
-          )}
-          {!IS_REMOTE_SCREEN && <span>{t('equip.browser.shared.desc')}</span>}
         </div>
+      )}
+      {/* 같이 로그인 쓰기: 안내 상자 밖 설정 줄 (이름 → 아래 설명 → 오른쪽 스위치) */}
+      {catalog && listed.some((m) => m.name === BROWSER_EQUIPMENT) && !IS_REMOTE_SCREEN && (
+        <SwitchRow label={t('equip.browser.shared.label')} desc={t('equip.browser.shared.desc')} checked={isSharedLogin} onChange={(v) => void window.office.updateSettings({ sharedBrowserLogin: v })} />
       )}
       {catalog && listed.length > 0 && <div className="min-w-0 overflow-hidden rounded-(--r-in) bg-(--surface-2)">{listed.map((m) => rowOf(m))}</div>}
 
@@ -170,21 +168,16 @@ export function McpSection({
       )}
 
       {userMcp.length > 0 && (
-        <label className="text-muted-foreground phone:min-h-12 phone:text-base flex min-h-10 items-center gap-2 text-xs">
-          <input
-            type="checkbox"
-            checked={userMcp.every((n) => eq.allowedTools.includes(n))}
-            onChange={(e) => setEq((x) => ({ ...x, allowedTools: e.target.checked ? [...new Set([...x.allowedTools, ...userMcp])] : x.allowedTools.filter((tool) => !userMcp.includes(tool)) }))}
-          />
-          {t('equipment.mcp.autoAllow')}
-        </label>
+        <SwitchRow
+          label={t('equipment.mcp.autoAllow')}
+          checked={userMcp.every((n) => eq.allowedTools.includes(n))}
+          onChange={(isOn) => setEq((x) => ({ ...x, allowedTools: isOn ? [...new Set([...x.allowedTools, ...userMcp])] : x.allowedTools.filter((tool) => !userMcp.includes(tool)) }))}
+        />
       )}
-      <details className="text-muted-foreground phone:text-base text-xs">
-        <summary className="phone:min-h-12 flex min-h-10 cursor-pointer items-center">
-          ⓘ {t('equipment.mcp.cost')} <span className="ml-1 underline">{t('equipment.mcp.costMoreLabel')}</span>
-        </summary>
-        {t('equipment.mcp.costMore')}
-      </details>
+      {/* 많이 켜면 느려진다는 안내는 '자세히'로 접지 않고 늘 보인다 */}
+      <p className={cn(SETTING_DESC, 'm-0')}>
+        {t('equipment.mcp.cost')} {t('equipment.mcp.costMore')}
+      </p>
 
       {!IS_REMOTE_SCREEN && (
         <McpAddDialog

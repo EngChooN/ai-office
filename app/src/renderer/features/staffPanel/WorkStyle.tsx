@@ -1,14 +1,13 @@
-import { useState, type ReactNode } from 'react'
+import { useState } from 'react'
 import { SquareTerminalIcon, UploadIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Segmented } from '@/components/ui/segmented'
-import { SwitchTrack } from '@/components/ui/switch'
 import { cn } from '@/lib/utils'
 import { showToast } from '@/lib/toast'
 import { t, type TKey } from '@shared/i18n'
 import type { EffortChoice, MemoryLength, Staff } from '@shared/types'
 import { StaffExportDialog } from '../StaffExportDialog'
-import { FailBox, PANE } from './parts'
+import { FailBox, PANE, SETTING_DESC, SettingRow as Row, SwitchRow } from './parts'
 
 // 직원 패널 › 정보 › 도구 맨 위 (시안 staff-tools work-style): '일하는 방식' 카드 + '터미널에서 이어 하기'·설치 오류 상자 + 직원 설정 파일 내보내기.
 // 예전엔 ＋ 메뉴 아래 줄(일하는 방식)과 ⋯ 메뉴(이어 하기·내보내기)에 흩어져 있던 것
@@ -16,45 +15,6 @@ import { FailBox, PANE } from './parts'
 /** Codex 프로그램 설치 안내 (OpenAI 공식 문서) */
 const CODEX_INSTALL_URL = 'https://developers.openai.com/codex/cli'
 const CLAUDE_INSTALL_URL = 'https://code.claude.com/docs/en/setup'
-
-/** 한 줄: 이름·설명(이름 아래 작은 글씨) 왼쪽, 고르는 칸 오른쪽 (좁으면 아래로) */
-function Row({ label, desc, children, className }: { label: ReactNode; desc?: ReactNode; children?: ReactNode; className?: string }) {
-  return (
-    <div className={cn('flex min-h-14 min-w-0 flex-wrap items-center gap-x-3 gap-y-2 border-t border-(--line) py-2', className)}>
-      <div className="min-w-0 flex-[1_1_180px] text-sm leading-5 font-semibold phone:text-base phone:leading-6">
-        {label}
-        {desc && <span className="text-muted-foreground block text-xs leading-[18px] font-normal phone:text-base phone:leading-6">{desc}</span>}
-      </div>
-      {children}
-    </div>
-  )
-}
-
-/** 스위치 줄: 이름·설명까지 줄 전체가 스위치 (시안 .stafftools-swrow) */
-function SwitchRow({ label, desc, checked, onChange, disabled }: { label: string; desc?: string; checked: boolean; onChange: (isOn: boolean) => void; disabled?: boolean }) {
-  return (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={checked}
-      aria-label={label}
-      disabled={disabled}
-      onClick={() => onChange(!checked)}
-      className={cn(
-        'focus-visible:outline-(--focus) flex min-h-14 w-full min-w-0 flex-wrap items-center gap-x-3 gap-y-2 border-t border-(--line) py-2 text-left focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-60',
-      )}
-    >
-      <span className="min-w-0 flex-[1_1_180px] text-sm leading-5 font-semibold phone:text-base phone:leading-6">
-        {label}
-        {desc && <span className="text-muted-foreground block text-xs leading-[18px] font-normal phone:text-base phone:leading-6">{desc}</span>}
-      </span>
-      <span className="text-muted-foreground inline-flex min-h-10 items-center gap-2 text-[13px] phone:min-h-12 phone:text-base">
-        <SwitchTrack checked={checked} />
-        {t(checked ? 'v3tools.on' : 'v3tools.off')}
-      </span>
-    </button>
-  )
-}
 
 /** 생각 깊이 기본 3칸: 보통(모델 기본)·깊게·아주 깊게 */
 const EFFORT_MAIN: { value: EffortChoice; key: TKey }[] = [
@@ -163,7 +123,7 @@ export function ResumeCard({ staff, isHired }: { staff: Staff; isHired: boolean 
         <div className="flex flex-wrap items-center gap-3 border-t border-(--line) pt-3">
           <div className="min-w-[180px] flex-1 text-sm leading-5 font-semibold phone:text-base phone:leading-6">
             {t('v3tools.export.title')}
-            <span className="text-muted-foreground block text-xs leading-[18px] font-normal phone:text-base phone:leading-6">{t('v3tools.export.desc')}</span>
+            <span className={SETTING_DESC}>{t('v3tools.export.desc')}</span>
           </div>
           <Button variant="secondary" onClick={() => setIsExporting(true)}>
             <UploadIcon />

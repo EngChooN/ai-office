@@ -1,6 +1,7 @@
 import { useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { CheckIcon, HourglassIcon, PauseIcon, PlayIcon } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
+import { SwitchTrack } from '@/components/ui/switch'
 import { cn } from '@/lib/utils'
 import { t, type TKey } from '@shared/i18n'
 import { approvalImpact, type ApprovalImpact } from '@shared/todayQueue'
@@ -89,6 +90,50 @@ export function MoreDetails({ label = t('common.more'), children, className }: {
       </summary>
       <div className="flex min-w-0 flex-col gap-2 px-3.5 pt-1 pb-3">{children}</div>
     </details>
+  )
+}
+
+/** 설정 줄 이름(굵게)·이름 아래 설명(작은 회색) — 직원 설정 창의 모든 설정 줄이 같은 글씨를 쓴다 */
+export const SETTING_LABEL = 'min-w-0 flex-[1_1_180px] text-sm leading-5 font-semibold phone:text-base phone:leading-6'
+export const SETTING_DESC = 'text-muted-foreground block text-xs leading-[18px] font-normal phone:text-base phone:leading-6'
+
+/** 설정 한 줄 (시안 work-style): 이름·설명(이름 아래 작은 글씨) 왼쪽, 고르는 칸 오른쪽 (좁으면 아래로). 줄 사이는 얇은 선 */
+export function SettingRow({ label, desc, children, className }: { label: ReactNode; desc?: ReactNode; children?: ReactNode; className?: string }) {
+  return (
+    <div className={cn('flex min-h-14 min-w-0 flex-wrap items-center gap-x-3 gap-y-2 border-t border-(--line) py-2', className)}>
+      <div className={SETTING_LABEL}>
+        {label}
+        {desc && <span className={SETTING_DESC}>{desc}</span>}
+      </div>
+      {children}
+    </div>
+  )
+}
+
+/** 스위치 줄: 이름·설명까지 줄 전체가 스위치 (시안 .stafftools-swrow). 체크 칸 대신 쓴다 */
+export function SwitchRow({ label, desc, checked, onChange, disabled, className }: { label: string; desc?: ReactNode; checked: boolean; onChange: (isOn: boolean) => void; disabled?: boolean; className?: string }) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      aria-label={label}
+      disabled={disabled}
+      onClick={() => onChange(!checked)}
+      className={cn(
+        'focus-visible:outline-(--focus) flex min-h-14 w-full min-w-0 flex-wrap items-center gap-x-3 gap-y-2 border-t border-(--line) py-2 text-left focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-60',
+        className,
+      )}
+    >
+      <span className={SETTING_LABEL}>
+        {label}
+        {desc && <span className={SETTING_DESC}>{desc}</span>}
+      </span>
+      <span className="text-muted-foreground inline-flex min-h-10 items-center gap-2 text-[13px] phone:min-h-12 phone:text-base">
+        <SwitchTrack checked={checked} />
+        {t(checked ? 'v3tools.on' : 'v3tools.off')}
+      </span>
+    </button>
   )
 }
 
