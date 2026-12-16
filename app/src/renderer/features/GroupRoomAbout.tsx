@@ -1,6 +1,5 @@
 import { useState, type ReactNode } from 'react'
 import { DownloadIcon, MoreHorizontalIcon, PresentationIcon, SparklesIcon, Trash2Icon } from 'lucide-react'
-import { Button } from '@/components/ui/button'
 import { Dialog } from '@/components/ui/dialog'
 import { ConfirmActions, ConfirmDesc, ConfirmDialogContent, ConfirmTitle } from '@/components/ui/confirm-dialog'
 import { PopMenu, PopMenuItem } from '@/components/pop-menu'
@@ -108,19 +107,6 @@ export function RoomSettingsMenu({ room, description, buttonClassName = 'size-10
         )}
       </PopMenu>
       {room?.kind === 'group' && <DeleteGroupDialog room={room} open={isDeleteOpen} onOpenChange={setIsDeleteOpen} />}
-    </>
-  )
-}
-
-/** 폰 분할 화면 위 막대의 🗑 (PhoneShell) — 같은 확인 창을 거친다 */
-export function GroupRoomDeleteButton({ room, className }: { room: GroupRoom; className?: string }) {
-  const [isOpen, setIsOpen] = useState(false)
-  return (
-    <>
-      <Button size="sm" variant="ghost" className={className ?? 'hover:text-status-error text-muted-foreground size-8 p-0'} onClick={() => setIsOpen(true)} title={t('chat.group.delete')} aria-label={t('chat.group.delete')}>
-        <Trash2Icon className={className ? 'size-5' : undefined} />
-      </Button>
-      <DeleteGroupDialog room={room} open={isOpen} onOpenChange={setIsOpen} />
     </>
   )
 }

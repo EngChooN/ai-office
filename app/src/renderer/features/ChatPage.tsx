@@ -134,13 +134,8 @@ function RoomChatPage() {
   const description = t(byKind(room, { all: 'chat.description', team: 'chat.room.description', lab: 'chat.labRoom.description', group: 'chat.group.description' }), { all: ALL_MENTION })
   const subline = useRoomSubline(room)
   const name = roomNameOf(room)
-  // 대화 찾기: 방 머리 '방에서 검색' 또는 ⌘F·Ctrl+F (폰 분할 화면은 상단 바 🔍가 store 신호로 연다)
+  // 대화 찾기: 방 머리 '방에서 검색' 또는 ⌘F·Ctrl+F
   const [isSearchOpen, setIsSearchOpen] = useState(false)
-  const searchRequest = useOffice((s) => s.chatSearchRequest)
-  const firstRequest = useRef(searchRequest)
-  useEffect(() => {
-    if (searchRequest !== firstRequest.current) setIsSearchOpen(true)
-  }, [searchRequest])
   const [searchQuery, setSearchQuery] = useState('')
   useFindShortcut(() => setIsSearchOpen(true))
   const openSearch = () => setIsSearchOpen((v) => !v)
