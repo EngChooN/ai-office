@@ -236,14 +236,14 @@
     <string name="manual_intro">PCのメニューの一番下にある［スマホ・PC接続］ → ［スマホの接続］で、QRが出る画面まで進みます。そこで「QRが読み取れませんか？」を開くと、PCのアドレスと12文字のコードが出ます。\nTailscaleで接続する場合は、スマホのTailscaleもオンにしてください。</string>
     <string name="manual_host_label">PCのアドレス</string>
     <string name="manual_host_hint">例: 100.64.0.1:47900</string>
-    <string name="manual_code_label">接続コード（12文字）</string>
-    <string name="manual_code_short">接続コードを12文字すべて入力してください</string>
+    <string name="manual_code_label">コード（12文字）</string>
+    <string name="manual_code_short">コードを12文字すべて入力してください</string>
     <string name="manual_port_label">ポート（詳細、既定 47900）</string>
     <string name="manual_connect">接続する</string>
     <string name="manual_checking">コードを確認しています…</string>
     <string name="manual_err_host">同じTailscaleネットワーク（または同じWi-Fi）のアドレスのみ使えます</string>
     <string name="manual_err_port">ポート番号が正しくありません</string>
-    <string name="manual_err_code">接続コードは英数字12文字（XXXX-XXXX-XXXX）です</string>
+    <string name="manual_err_code">コードは英数字12文字（XXXX-XXXX-XXXX）です</string>
     <string name="manual_err_unreachable">PCに届きません。スマホのTailscaleがオンか、同じWi-Fiで接続する場合はPCと同じWi-Fiか確認してください</string>
     <string name="manual_err_closed">接続ウィンドウが閉じました。PCでコードを作り直してください</string>
     <string name="manual_err_mismatch">接続情報が変わったため、安全のため中断しました</string>

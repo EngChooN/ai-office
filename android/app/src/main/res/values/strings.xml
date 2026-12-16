@@ -237,14 +237,14 @@
     <string name="manual_intro">PC 메뉴판 맨 아래 [휴대폰·PC 연결] → [휴대폰 연결]에서 QR이 나온 화면까지 가요. 거기서 ‘QR이 안 찍히나요?’를 펼치면 PC 주소와 코드 12자가 나와요.\nTailscale로 연결한다면 휴대폰의 Tailscale도 켜 두세요.</string>
     <string name="manual_host_label">PC 주소</string>
     <string name="manual_host_hint">예: 100.64.0.1:47900</string>
-    <string name="manual_code_label">연결 코드 (12자)</string>
-    <string name="manual_code_short">연결 코드 12자를 모두 넣어 주세요</string>
+    <string name="manual_code_label">코드 (12자)</string>
+    <string name="manual_code_short">코드 12자를 모두 넣어 주세요</string>
     <string name="manual_port_label">포트 (고급, 기본 47900)</string>
     <string name="manual_connect">연결하기</string>
     <string name="manual_checking">코드를 확인하고 있어요…</string>
     <string name="manual_err_host">같은 Tailscale 망(또는 같은 와이파이)의 주소만 쓸 수 있어요</string>
     <string name="manual_err_port">포트 번호가 올바르지 않아요</string>
-    <string name="manual_err_code">연결 코드는 영문·숫자 12자(XXXX-XXXX-XXXX)예요</string>
+    <string name="manual_err_code">코드는 영문·숫자 12자(XXXX-XXXX-XXXX)예요</string>
     <string name="manual_err_unreachable">PC에 닿지 않아요. 휴대폰의 Tailscale이 켜져 있는지, 같은 와이파이로 연결한다면 PC와 같은 와이파이인지 확인해 주세요</string>
     <string name="manual_err_closed">연결 창이 닫혔어요. PC에서 코드를 새로 만들어 주세요</string>
     <string name="manual_err_mismatch">연결 정보가 바뀌었어요. 안전을 위해 중단했어요</string>
@@ -297,7 +297,7 @@
     <string name="work_done_more">이전 완료 더 보기 (%1$d건 남음)</string>
     <string name="work_done_more_loading">이전 완료 불러오는 중… (%1$d건 남음)</string>
     <string name="conn_qr_title">PC와 연결하기</string>
-    <string name="conn_qr_step1">PC 메뉴판 맨 아래 [휴대폰·PC 연결] → [휴대폰 연결]을 열어요</string>
+    <string name="conn_qr_step1">PC 메뉴판 맨 아래\n[휴대폰·PC 연결] → [휴대폰 연결]을 열어요</string>
     <string name="conn_qr_step2">PC 화면의 QR을 위 네모에 비춰요</string>
     <string name="conn_qr_hint">카메라를 못 쓰면 [코드로 연결하기]를 눌러 주세요.</string>
     <string name="conn_manual">코드로 연결하기</string>

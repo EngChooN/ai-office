@@ -236,8 +236,8 @@
     <string name="manual_intro">On your PC, open [Connect phone/PC] at the bottom of the menu → [Connect phone] and go to the screen with the QR code. Open “Is the QR code not working?” there to see the PC address and the 12-character code.\nIf you connect with Tailscale, turn it on on your phone too.</string>
     <string name="manual_host_label">PC address</string>
     <string name="manual_host_hint">e.g. 100.64.0.1:47900</string>
-    <string name="manual_code_label">Connection code (12 characters)</string>
-    <string name="manual_code_short">Enter all 12 characters of the connection code</string>
+    <string name="manual_code_label">Code (12 characters)</string>
+    <string name="manual_code_short">Enter all 12 characters of the code</string>
     <string name="manual_port_label">Port (advanced, default 47900)</string>
     <string name="manual_connect">Connect</string>
     <string name="manual_checking">Checking the code…</string>
