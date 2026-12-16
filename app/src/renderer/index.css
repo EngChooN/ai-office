@@ -2006,6 +2006,9 @@ html[data-layout='phone'] .mo-dialog.mo-alert[data-state='closed'] { animation: 
 /* 3·4 미트볼 메뉴: 버튼 쪽(transform-origin은 PopMenu가 넣는다)에서 펼쳐짐 */
 .mo-menu[data-state='open'] { animation: mo-zoom-in var(--dur-menu-in) var(--ease-out); }
 .mo-menu[data-state='closed'] { animation: mo-zoom-out var(--dur-menu-out) var(--ease-in) forwards; pointer-events: none; }
+/* 폰에서 아래 시트로 바뀌는 메뉴(직원 패널 ⋯, data-phone-sheet)는 .mo-sheet처럼 아래에서 올라온다 */
+html[data-layout='phone'] .mo-menu[data-phone-sheet][data-state='open'] { animation: mo-up-in var(--dur-sheet-in) var(--ease-out); }
+html[data-layout='phone'] .mo-menu[data-phone-sheet][data-state='closed'] { animation: mo-up-out var(--dur-sheet-out) var(--ease-in) forwards; }
 
 /* 5·6 따로 만든 시트(도움말 서랍·길게 눌러 뜨는 메뉴·카드 메뉴): .mo-sheet=아래에서, .mo-drawer=오른쪽에서(폰은 아래에서), .mo-pop=제자리에서 커짐 */
 .mo-sheet[data-state='open'] { animation: mo-up-in var(--dur-sheet-in) var(--ease-out); }

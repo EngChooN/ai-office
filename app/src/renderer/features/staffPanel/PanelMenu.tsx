@@ -1,20 +1,22 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { CheckIcon, DownloadIcon, EllipsisIcon, EyeIcon, PencilIcon, Trash2Icon } from 'lucide-react'
+import { CheckIcon, DownloadIcon, EllipsisIcon, EyeIcon, PencilIcon, PlusIcon, Trash2Icon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { cn } from '@/lib/utils'
+import { EXIT_MS, useExit } from '@/lib/motion'
 import { showToast } from '@/lib/toast'
 import { useShallow } from 'zustand/react/shallow'
 import { useOffice, useWorkMode } from '@/store'
 import type { Staff } from '@shared/types'
-import { t } from '@shared/i18n'
+import { t, type TKey } from '@shared/i18n'
 import { roleLabel } from '@shared/roleLabel'
 import { AvatarLookDialog } from '../AvatarEditor'
 import { Avatar } from '../StaffCard'
 
 /**
  * 직원 패널 ⋯ '더 할 일' (시안 staff-panel menu·menu-work): PC·태블릿은 ⋯ 아래 떠 있는 264 메뉴, 폰은 아래에서 올라오는 시트.
- * 지시·보고만 보기 · 대화 기록 저장하기 · 생김새 바꾸기 ─ 퇴사시키기…(확인 창).
+ * 일 시키기 · 지시·보고만 보기 · 대화 기록 저장하기 · 생김새 바꾸기 ─ 퇴사시키기…(확인 창).
+ * 일 시키기(12-16 3차, 예전 머리 ＋)는 이 직원이 담당인 새 업무 창 — 빠른 대화·외부 직원은 흐리게 두고 이유를 아래에.
  * 업무 모드면 생김새 바꾸기를 숨기고 아래에 이유 한 줄. 빠른 대화 임시 직원·외부 직원은 퇴사·생김새를 두지 않는다.
  * '터미널에서 이어 하기'·'직원 설정 파일 내보내기'는 '직원 설정' 창 › 일하는 방식(staffPanel/WorkStyle ResumeCard)으로 옮겼다.
  * '매뉴얼대로 일 시키기'는 입력칸 ＋ 메뉴에만 둔다 (12-16 2차)
@@ -36,9 +38,14 @@ export function PanelMenu({
 }) {
   const isWorkMode = useWorkMode()
   const [isOpen, setIsOpen] = useState(false)
+  // 닫힘 움직임: PC 메뉴 150 · 폰 시트 180 — 폰 판정은 CSS가 하므로 긴 쪽만큼 남겨 둔다
+  const exit = useExit(isOpen, EXIT_MS.sheet)
   const [dialog, setDialog] = useState<'retire' | 'look' | null>(null)
   const boxRef = useRef<HTMLDivElement>(null)
   const isHired = staff.kind === 'hired' && !staff.isQuick
+  const openNewTask = useOffice((s) => s.openNewTask)
+  /** 정식 직원만 — 외부 세션은 사무실로 데려온 뒤, 빠른 대화는 쓰지 않음 */
+  const assignBlocked: TKey | null = staff.isQuick ? 'staffPanel.info.quickOnly' : staff.kind !== 'hired' ? 'staffPanel.info.externalOnly' : null
   const close = () => setIsOpen(false)
 
   // 바깥을 누르거나 Esc(안드로이드 뒤로 가기도 Esc로 온다)면 닫는다
@@ -66,6 +73,9 @@ export function PanelMenu({
 
   const items = (
     <>
+      <MenuItem icon={<PlusIcon />} disabled={Boolean(assignBlocked)} desc={assignBlocked ? t(assignBlocked) : undefined} onClick={() => (close(), openNewTask({ assigneeId: staff.id }))}>
+        {t('v2staff.assign')}
+      </MenuItem>
       <MenuItem
         role="menuitemcheckbox"
         checked={isConversationOnly}
@@ -120,14 +130,16 @@ export function PanelMenu({
         <EllipsisIcon />
         {hit}
       </Button>
-      {isOpen && (
+      {exit.isMounted && (
         <>
-          {/* 폰: 아래에서 올라오는 시트 + 뒤 어둡게 (폰 판정은 phone: 변형으로만) */}
-          <div aria-hidden onClick={close} className="fixed inset-0 z-40 hidden bg-overlay phone:block" />
+          {/* 폰: 아래에서 올라오는 시트 + 뒤 어둡게 (폰 판정은 phone: 변형으로만). 열고 닫을 때 PC는 ⋯ 쪽에서 펼쳐지는 메뉴(mo-menu), 폰은 시트(mo-sheet) — 닫히는 중엔 누르지 않는다 */}
+          <div aria-hidden onClick={close} data-state={exit.state} className="mo-overlay fixed inset-0 z-40 hidden bg-overlay data-[state=closed]:pointer-events-none phone:block" />
           <div
             role="menu"
             aria-label={t('v2staff.moreTitle', { name: staff.name })}
-            className="glass-menu text-popover-foreground absolute top-[calc(100%+4px)] right-0 z-30 flex w-[264px] flex-col rounded-(--r-menu) p-1.5 phone:fixed phone:inset-x-0 phone:top-auto phone:bottom-0 phone:z-50 phone:w-full phone:rounded-t-(--r-card) phone:rounded-b-none phone:px-2 phone:pt-2 phone:pb-[max(2rem,env(safe-area-inset-bottom))]"
+            data-state={exit.state}
+            data-phone-sheet
+            className={cn('mo-menu origin-top-right data-[state=closed]:pointer-events-none glass-menu text-popover-foreground absolute top-[calc(100%+4px)] right-0 z-30 flex w-[264px] flex-col rounded-(--r-menu) p-1.5 phone:fixed phone:inset-x-0 phone:top-auto phone:bottom-0 phone:z-50 phone:w-full phone:rounded-t-(--r-card) phone:rounded-b-none phone:px-2 phone:pt-2 phone:pb-[max(2rem,env(safe-area-inset-bottom))]')}
           >
             <div aria-hidden className="mx-auto mb-2 hidden h-[5px] w-9 rounded-[3px] bg-(--grabber) phone:block" />
             <h2 className="mx-2 mb-2 hidden text-lg leading-[26px] font-bold phone:block">{t('v2staff.moreTitle', { name: staff.name })}</h2>

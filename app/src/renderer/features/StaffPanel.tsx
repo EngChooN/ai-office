@@ -1,4 +1,4 @@
-import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
+import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { BookOpenIcon, BotIcon, ChevronLeftIcon, HourglassIcon, PaperclipIcon, PlusIcon, SendIcon, SettingsIcon, SlidersHorizontalIcon, XIcon } from 'lucide-react'
 import { AttachButton, DraftAttachments, useDraftAttachments } from '@/components/attachments'
 import { flashAttachment, ViewerListContext, type ViewerList } from '@/components/image-viewer'
@@ -97,8 +97,9 @@ function tabLabel(k: StaffPanelTab, approvals: number) {
 }
 
 /** 탭 줄 (직원 패널 3안): 머리 판 안 막대 하나 — 칸 = 글자 + 양옆 16(97절), 막대는 줄 가운데(98절). PC·폰 같은 모양.
- *  위아래 바깥 간격 8 — 이름 줄·아래 선에 붙어 답답해 보여 칸 크기는 두고 바깥만 넓힘 (100절, 12-11 대표 결정) */
-function PanelTabs({ tab, onTab, approvals }: { tab: StaffPanelTab; onTab: (tab: StaffPanelTab) => void; approvals: number }) {
+ *  위아래 바깥 간격 8 — 이름 줄·아래 선에 붙어 답답해 보여 칸 크기는 두고 바깥만 넓힘 (100절, 12-11 대표 결정)
+ *  오른쪽 칸에 톱니·⋯ (12-16 3차) — 막대는 가운데 그대로, 폭이 모자라면 왼쪽 빈칸이 먼저 줄어 막대가 왼쪽으로 밀린다(겹치지 않음) */
+function PanelTabs({ tab, onTab, approvals, actions }: { tab: StaffPanelTab; onTab: (tab: StaffPanelTab) => void; approvals: number; actions: ReactNode }) {
   return (
     <div className="grid min-w-0 shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-(--tabbar-inset) py-2">
       <Segmented
@@ -110,6 +111,7 @@ function PanelTabs({ tab, onTab, approvals }: { tab: StaffPanelTab; onTab: (tab:
         className="col-start-2 min-w-0"
         options={TABS.map((k) => ({ value: k, label: tabLabel(k, approvals) }))}
       />
+      <div className="col-start-3 flex shrink-0 items-center justify-end gap-1.5">{actions}</div>
     </div>
   )
 }
@@ -418,14 +420,31 @@ function PanelBody({ staff, width, onResize }: { staff: Staff; width: number; on
   const tone = held ? 'wait' : staffTone(staff)
   const reviewTask = isHired && !isQuick ? reviewTaskOf(staff.id, tasks) : undefined
   const isChat = tab === 'work'
-  const menu = (
-    <PanelMenu
-      staff={staff}
-      isConversationOnly={isConversationOnly}
-      onConversationOnly={handleConversationOnly}
-      buttonClassName="relative size-[38px] rounded-full phone:size-10 phone:min-h-0 phone:min-w-0"
-      hit={<PhoneHit className="-right-[5px] -left-[3px]" />}
-    />
+  /** 탭 줄 오른쪽 톱니·⋯ (12-16 3차, 머리에서 옮김) — 크기·누르는 범위는 머리 버튼 그대로, 뒤에 띠 없이 판 위에 */
+  const tabActions = (
+    <>
+      {/* 톱니: 직원 설정 창 — 기본 · 일하는 방식 · 기록 (빠른 대화 임시 직원은 흐리게) */}
+      <Button
+        variant="ghost"
+        size="icon"
+        className="relative size-[38px] rounded-full phone:size-10 phone:min-h-0 phone:min-w-0"
+        disabled={isQuick}
+        onClick={() => openStaffSettings(staff.id)}
+        aria-label={t('staffPanel.settings.title')}
+        title={isQuick ? `${t('staffPanel.settings.title')} — ${t('staffPanel.info.quickOnly')}` : t('staffPanel.settings.title')}
+      >
+        <SettingsIcon />
+        {/* 옆 ⋯와 6px — 맞붙는 쪽은 3px, 바깥쪽은 5px 넓혀 48 */}
+        <PhoneHit className="-right-[3px] -left-[5px]" />
+      </Button>
+      <PanelMenu
+        staff={staff}
+        isConversationOnly={isConversationOnly}
+        onConversationOnly={handleConversationOnly}
+        buttonClassName="relative size-[38px] rounded-full phone:size-10 phone:min-h-0 phone:min-w-0"
+        hit={<PhoneHit className="-right-[5px] -left-[3px]" />}
+      />
+    </>
   )
   return (
     <aside
@@ -440,8 +459,8 @@ function PanelBody({ staff, width, onResize }: { staff: Staff; width: number; on
     >
       <ResizeHandle width={width} onResize={onResize} />
       <div ref={bodyRef} className="relative flex min-h-0 flex-1 flex-col">
-        {/* 머리 판 (12-10 대표 결정 3안, feedback-1210/staff-panel-chat): 막힌 띠 없이 판 하나가 떠 있고, 그 안에 [‹ · 얼굴 · 이름 · "직무 · 상태" · 톱니 ⋯ ✕] · 탭 · 상태 줄.
-            ＋(일 시키기)는 12-16 2차에서 뺐다 — 일 시키기는 업무 보드·입력칸에서. 상태 줄이 없으면 판이 줄어든다.
+        {/* 머리 판 (12-10 대표 결정 3안, feedback-1210/staff-panel-chat): 막힌 띠 없이 판 하나가 떠 있고, 그 안에 [‹ · 얼굴 · 이름 · "직무 · 상태" · ✕] · [탭 · 톱니 ⋯] · 상태 줄.
+            톱니·⋯는 12-16 3차에서 탭 줄 오른쪽으로 옮겼고, 일 시키기는 ⋯ 메뉴 맨 위에 있다. 상태 줄이 없으면 판이 줄어든다.
             대화·결재 탭 모두 판 밑으로 내용이 흐려지며 지나간다 (결재는 막대 줄이 판 아래에 붙어 떠 있다, 99절).
             판 위 버튼은 흐림 없는 판 질감(LayerProvider plate). 폰은 ✕ 대신 왼쪽 ‹ 뒤로(투명) */}
         <div
@@ -473,31 +492,15 @@ function PanelBody({ staff, width, onResize }: { staff: Staff; width: number; on
                   </span>
                 </div>
                 </button>
-                <div className="flex shrink-0 items-center gap-1.5">
-                  {/* 톱니: 직원 설정 창 — 기본 · 일하는 방식 · 기록 (빠른 대화 임시 직원은 흐리게) */}
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="relative size-[38px] rounded-full phone:size-10 phone:min-h-0 phone:min-w-0"
-                    disabled={isQuick}
-                    onClick={() => openStaffSettings(staff.id)}
-                    aria-label={t('staffPanel.settings.title')}
-                    title={isQuick ? `${t('staffPanel.settings.title')} — ${t('staffPanel.info.quickOnly')}` : t('staffPanel.settings.title')}
-                  >
-                    <SettingsIcon />
-                    {/* 옆 ⋯와 6px — 맞붙는 쪽은 3px, 바깥쪽은 5px 넓혀 48 */}
-                    <PhoneHit className="-right-[3px] -left-[5px]" />
-                  </Button>
-                  {menu}
-                  <Button variant="ghost" size="icon" className="size-[38px] rounded-full phone:hidden" onClick={handleClose} aria-label={t('common.close')}>
-                    <XIcon />
-                  </Button>
-                </div>
+                <Button variant="ghost" size="icon" className="size-[38px] shrink-0 rounded-full phone:hidden" onClick={handleClose} aria-label={t('common.close')}>
+                  <XIcon />
+                </Button>
               </header>
               <PanelTabs
                 tab={tab}
                 onTab={setTab}
                 approvals={staff.approvals.length}
+                actions={tabActions}
               />
               {/* 상태 줄: 판 안 탭 아래 — 결재(결재 탭에선 숨김)·보류·진행·고장. 어느 탭에서나 같은 자리. 줄마다 위 선, 바탕은 판(index.css [data-plate-rows]).
                   도우미 펼치기·고장 카드로 길어지면 판(화면 75%까지) 안에서 스크롤 */}

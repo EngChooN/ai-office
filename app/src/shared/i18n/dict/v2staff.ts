@@ -9,7 +9,8 @@ export default {
   'v2staff.status.error': { ko: '문제 생김', en: 'Problem', ja: '問題あり', zh: '出现问题' },
   'v2staff.status.offline': { ko: '자리 비움', en: 'Away', ja: '不在', zh: '不在' },
   'v2staff.status.netWait': { ko: '인터넷 기다림', en: 'Waiting for internet', ja: 'ネット待ち', zh: '等待网络' },
-  // 머리 버튼
+  // 탭 줄 오른쪽 ⋯ 메뉴 단추·맨 위 '일 시키기' (12-16 3차, 머리에서 옮김) · 폰 ‹ 뒤로
+  'v2staff.assign': { ko: '일 시키기', en: 'Assign work', ja: '仕事を頼む', zh: '安排工作' },
   'v2staff.more': { ko: '더 할 일', en: 'More', ja: 'その他', zh: '更多' },
   'v2staff.moreTitle': { ko: '{name}에게 더 할 일', en: 'More for {name}', ja: '{name}さんへのその他', zh: '对 {name} 的更多操作' },
   'v2staff.back': { ko: '뒤로', en: 'Back', ja: '戻る', zh: '返回' },

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
-import { ChevronDownIcon, LayoutListIcon } from 'lucide-react'
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { ChevronDownIcon, LayoutListIcon, XIcon } from 'lucide-react'
+import { Dialog, DialogClose, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { PopMenu, PopMenuItem } from '@/components/pop-menu'
 import { cn } from '@/lib/utils'
 import { useHeld } from '@/lib/motion'
@@ -141,7 +141,7 @@ function useStaffUsage(staffId: string, costUsd: number) {
 }
 
 /**
- * '직원 설정' 창 (12-16 C안): 대화 머리 이름·톱니, 사무실·직원 목록의 설정 버튼에서 연다(openStaffSettings). App이 한 번만 그린다.
+ * '직원 설정' 창 (12-16 C안): 대화 머리 이름·탭 줄 톱니, 사무실·직원 목록의 설정 버튼에서 연다(openStaffSettings). App이 한 번만 그린다.
  * PC는 패널 위에 뜨는 창, 폰은 아래에서 올라오는 시트. 내용은 StaffInfoView (기본 · 일하는 방식 · 기록)
  */
 export function StaffSettingsDialog() {
@@ -161,7 +161,8 @@ export function StaffSettingsDialog() {
         <DialogContent
           isFloatOff
           aria-describedby={undefined}
-          className="flex h-[min(760px,85vh)] max-w-[min(720px,calc(100vw-32px))] flex-col gap-0 overflow-hidden px-0 pb-0 phone:h-[calc(92dvh-var(--ime,0px))] phone:px-0 phone:pb-0"
+          // 공통 ✕(판 구석)는 숨기고 머리 줄 안 ✕를 쓴다 — 지우지는 않는다: 폰 시트 끌어 닫기가 숨은 ✕를 누른다
+          className="[&>[data-dialog-close]]:hidden flex h-[min(760px,85vh)] max-w-[min(720px,calc(100vw-32px))] flex-col gap-0 overflow-hidden px-0 pb-0 phone:h-[calc(92dvh-var(--ime,0px))] phone:px-0 phone:pb-0"
         >
           <SettingsBody key={`${held.staff.id}:${held.request.nonce}`} staff={held.staff} initial={held.request.section} onAsked={close} />
         </DialogContent>
@@ -176,7 +177,7 @@ function SettingsBody({ staff, initial, onAsked }: { staff: Staff; initial: Staf
   const select = useOffice((s) => s.select)
   return (
     <>
-      <DialogHeader className="flex-row items-center gap-3 pr-14 pl-(--dlg-px) phone:pr-(--dlg-px)">
+      <DialogHeader className="flex-row items-center gap-3 px-(--dlg-px)">
         <Avatar avatar={staff.avatar} name={staff.name} teamId={staff.teamId} className="size-[34px] shrink-0 rounded-[11px]" />
         <div className="min-w-0 flex-1">
           <DialogTitle className="truncate text-base leading-[22px] font-bold">{t('staffPanel.settings.title')}</DialogTitle>
@@ -184,7 +185,14 @@ function SettingsBody({ staff, initial, onAsked }: { staff: Staff; initial: Staf
             {staff.name} · {roleLabel(staff.role)}
           </span>
         </div>
-        <StaffInfoPicker staff={staff} section={section} onSection={setSection} />
+        {/* 칸 고르기 · ✕ 한 묶음 (12-16 3차): 같은 높이(PC 36·폰 40)로 머리 줄 가운데에, 오른쪽 여백은 판 안쪽 여백(--dlg-px) */}
+        <div className="flex shrink-0 items-center gap-1.5">
+          <StaffInfoPicker staff={staff} section={section} onSection={setSection} />
+          <DialogClose className="mat-plate hit-44 text-primary flex size-9 items-center justify-center rounded-full bg-transparent hover:bg-(--fill) focus-visible:outline-3 focus-visible:outline-solid focus-visible:outline-(--focus) focus-visible:outline-offset-2 phone:size-10">
+            <XIcon className="size-5" />
+            <span className="sr-only">{t('common.close')}</span>
+          </DialogClose>
+        </div>
       </DialogHeader>
       {/* 패널과 같은 폭 기준(@container/panel)으로 카드가 한 줄·두 줄을 정한다 */}
       <div className="@container/panel flex min-h-0 flex-1 flex-col pt-2">

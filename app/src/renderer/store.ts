@@ -57,7 +57,7 @@ interface OfficeState extends OfficeSnapshot {
   openStaffApprovals(staffId: string): void
   /** 적용한 탭 요청을 비운다 (다시 열 때 저절로 결재 탭이 되지 않게) */
   clearStaffTab(): void
-  /** 열려 있는 '직원 설정' 창 (12-16 C안 — 대화 머리 이름·톱니, 사무실·직원 목록 설정 버튼). 패널을 열지 않고 창만 뜬다. nonce가 바뀔 때마다 그 칸으로 */
+  /** 열려 있는 '직원 설정' 창 (12-16 C안 — 대화 머리 이름·탭 줄 톱니, 사무실·직원 목록 설정 버튼). 패널을 열지 않고 창만 뜬다. nonce가 바뀔 때마다 그 칸으로 */
   staffSettings: { staffId: string; section: StaffInfoSection | null; nonce: number } | null
   /** 직원 설정 창을 연다 (칸을 안 주면 쓸 수 있는 첫 칸) */
   openStaffSettings(staffId: string, section?: StaffInfoSection): void

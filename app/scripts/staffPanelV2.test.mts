@@ -5,16 +5,46 @@ import { test } from 'node:test'
 
 const read = (p: string) => fs.readFileSync(new URL(`../src/renderer/features/${p}`, import.meta.url), 'utf8')
 
-test('머리(12-16 2차): 미니 뷰·글자 크기·토큰/비용 줄이 없고, 버튼은 톱니·⋯·✕ — ＋(일 시키기) 없음', () => {
+test('머리(12-16 3차): 미니 뷰·글자 크기·토큰/비용 줄이 없고, 머리 버튼은 ✕(PC)·‹(폰)만 — 톱니·⋯는 탭 줄로', () => {
   const panel = read('StaffPanel.tsx')
   assert.doesNotMatch(panel, /LiveMiniView|logFont|staffPanel\.usage\.tokens|staffPanel\.font\./)
+  // 일 시키기는 패널 본문이 아니라 ⋯ 메뉴(PanelMenu) 안에 있다 (12-16 3차)
   assert.doesNotMatch(panel, /openNewTask|assignBlocked|v2staff\.assign/)
   assert.match(panel, /<SettingsIcon \/>/)
   assert.match(panel, /<PanelMenu\n/)
   assert.match(panel, /<XIcon \/>/)
+  // 머리(<header>…</header>) 안에는 톱니·⋯가 없고 ✕만
+  const header = panel.slice(panel.indexOf('<header'), panel.indexOf('</header>'))
+  assert.ok(header.length > 0)
+  assert.doesNotMatch(header, /<SettingsIcon|<PanelMenu|\{menu\}|tabActions/)
+  assert.match(header, /<XIcon \/>/)
   // 폰 누르는 범위: 톱니 바깥 5 · 맞붙는 쪽 3, ⋯는 반대 (간격 6 → 48)
   assert.match(panel, /<SettingsIcon \/>\n.*\n\s*<PhoneHit className="-right-\[3px\] -left-\[5px\]" \/>/)
   assert.match(panel, /hit=\{<PhoneHit className="-right-\[5px\] -left-\[3px\]" \/>\}/)
+})
+
+test('탭 줄 오른쪽 톱니·⋯ (12-16 3차): tabActions 묶음이 PanelTabs actions로 가서 col-start-3 칸에', () => {
+  const panel = read('StaffPanel.tsx')
+  const actionsStart = panel.indexOf('const tabActions = (')
+  assert.ok(actionsStart > 0)
+  const actions = panel.slice(actionsStart, panel.indexOf('return (', actionsStart))
+  assert.match(actions, /<SettingsIcon \/>/)
+  assert.match(actions, /openStaffSettings\(staff\.id\)/)
+  assert.match(actions, /<PanelMenu\n/)
+  assert.match(panel, /actions=\{tabActions\}/)
+  assert.match(panel, /function PanelTabs\(\{ tab, onTab, approvals, actions \}/)
+  assert.match(panel, /<div className="col-start-3 [^"]*">\{actions\}<\/div>/)
+})
+
+test('⋯ 메뉴 맨 위 일 시키기 (12-16 3차): 이 직원 담당 새 업무, 빠른 대화·외부 직원은 흐리게 + 이유', () => {
+  const menu = read('staffPanel/PanelMenu.tsx')
+  assert.match(menu, /openNewTask\(\{ assigneeId: staff\.id \}\)/)
+  assert.match(menu, /const assignBlocked: TKey \| null = staff\.isQuick \? 'staffPanel\.info\.quickOnly' : staff\.kind !== 'hired' \? 'staffPanel\.info\.externalOnly' : null/)
+  assert.match(menu, /<MenuItem icon=\{<PlusIcon \/>\} disabled=\{Boolean\(assignBlocked\)\} desc=\{assignBlocked \? t\(assignBlocked\) : undefined\}/)
+  assert.match(menu, /t\('v2staff\.assign'\)/)
+  // 메뉴 항목 중 맨 위
+  const items = menu.slice(menu.indexOf('const items = ('))
+  assert.ok(items.indexOf("v2staff.assign") < items.indexOf('role="menuitemcheckbox"'))
 })
 
 test('대화 탭: 멈추기는 진행 띠로, 일하는 중에만 입력칸 안 "끝나면 보내기·지금 끼어들기" 고르기(12-06 3단계 B안) + 보내기 버튼 하나', () => {
@@ -67,7 +97,7 @@ test('통일 패널(ux10 10번 → 12-16 2차): 탭은 늘 대화·결재 2개, 
   assert.match(panel, /const TABS: readonly StaffPanelTab\[\] = \['work', 'approvals'\]/)
   assert.doesNotMatch(panel, /<InfoTab[ >]|tab === 'info'|openInfo|StaffInfoView|StaffInfoPicker/)
   assert.doesNotMatch(panel, /NowAside|HIRED_TABS|QUICK_TABS|EXTERNAL_TABS|isToolsLook|v2staff\.tab\.advMenu|@max-\[439px\]/)
-  assert.equal((panel.match(/<PlusIcon \/>/g) ?? []).length, 1) // 입력줄 ＋만 (머리 ＋는 12-16 2차에서 뺐다)
+  assert.equal((panel.match(/<PlusIcon \/>/g) ?? []).length, 1) // 입력줄 ＋만 (머리 ＋는 12-16 2차에서 뺐고, 일 시키기 ＋는 12-16 3차부터 ⋯ 메뉴 안)
   assert.match(read('staffPanel/ExternalActions.tsx'), /staffPanel\.external\.bring/)
 })
 
@@ -131,4 +161,24 @@ test('상단 진하기 ③(12-10 대표 결정): 제목 알약·직원 패널 �
   assert.match(css, /\.lg-plate\.lgx-plate \{\n  --lgx-cop: min\(1, calc\(var\(--lgx-opt\) \+ \.2\)\);/)
   assert.doesNotMatch(css, /--lgs-plate:|staff-plate \{ --foreground: inherit/)
   assert.match(read('ChatRoomAside.tsx'), /lg-plate lgx-plate rounded-2xl', !isCalm && '\[--lg-tint:color-mix\(in_srgb,var\(--wait-bg\)_35%,transparent\)\]'/)
+})
+
+test('⋯ 메뉴 움직임(12-16 3차): 다른 메뉴처럼 useExit로 열고 닫음 — PC는 mo-menu, 폰은 아래에서 올라오는 시트, 뒤 어둡게는 mo-overlay', () => {
+  const menu = read('staffPanel/PanelMenu.tsx')
+  assert.match(menu, /const exit = useExit\(isOpen, EXIT_MS\.sheet\)/)
+  assert.match(menu, /\{exit\.isMounted && \(/)
+  assert.doesNotMatch(menu, /\{isOpen && \(/)
+  assert.match(menu, /data-state=\{exit\.state\} className="mo-overlay /)
+  assert.match(menu, /data-phone-sheet\n\s*className=\{cn\('mo-menu origin-top-right data-\[state=closed\]:pointer-events-none /)
+  const css = fs.readFileSync(new URL('../src/renderer/index.css', import.meta.url), 'utf8')
+  assert.match(css, /html\[data-layout='phone'\] \.mo-menu\[data-phone-sheet\]\[data-state='open'\] \{ animation: mo-up-in /)
+  assert.match(css, /html\[data-layout='phone'\] \.mo-menu\[data-phone-sheet\]\[data-state='closed'\] \{ animation: mo-up-out /)
+})
+
+test('직원 설정 창 머리(12-16 3차): ✕는 판 구석 대신 머리 줄 칸 고르기 옆 — 같은 높이, 공통 ✕는 숨기기만(시트 끌어 닫기용)', () => {
+  const view = read('staffPanel/StaffInfoView.tsx')
+  assert.match(view, /\[&>\[data-dialog-close\]\]:hidden/)
+  assert.match(view, /<StaffInfoPicker staff=\{staff\} section=\{section\} onSection=\{setSection\} \/>\n\s*<DialogClose className="[^"]*size-9[^"]*phone:size-10">/)
+  assert.match(view, /<DialogHeader className="flex-row items-center gap-3 px-\(--dlg-px\)">/)
+  assert.match(view, /t\('common\.close'\)/)
 })
