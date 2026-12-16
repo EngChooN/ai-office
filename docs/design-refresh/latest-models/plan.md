@@ -42,6 +42,12 @@
 - 클로드 도구(`@anthropic-ai/claude-agent-sdk`) 버전을 올릴 때 이 표도 같이 확인한다. 표 위 주석에 "0.3.348 기준, 2026-12-16 확인"이라고 적는다.
 - 글자 길이: 가장 긴 줄은 직원 패널의 `Sonnet 5.5 · 균형 (프론트엔드 개발자에 추천)  ●●●○○`. 지금보다 4글자 길다.
 
+- **실제 이름을 받았을 때(2단계 검토에서 더함):** 앱이 클로드에서 받은 이름(`claude.modelInfos`)은 `opus`·`sonnet`·`haiku`에만, 그것도 `이름 + 숫자` 모양일 때만 쓴다. 나머지는 위 표의 이름을 쓴다.
+  - `default`는 받은 이름이 영어 `Default (recommended)`라서 쓰지 않는다(§2.2 문구 그대로).
+  - `fable`은 앱이 `claude-fable-5-2`로 고정해 부르므로(`main/ai/claude.ts`) 항상 표의 `Fable 5.2`를 쓴다. 받은 이름을 쓰면 나중에 실제와 다른 버전이 보일 수 있다.
+  - 이 규칙은 `shared/modelNames.ts`의 `claudeModelLabel` 한 곳에 넣고 자동 시험을 붙인다. 화면과 `/model` 답이 모두 이 함수를 쓴다.
+  - 받은 이름은 앱을 켠 뒤 첫 확인에는 없을 수 있다. 없으면 표의 이름으로 보이면 되고, 기다리거나 다시 묻지 않는다.
+
 ### 2.2 '기본'
 - **클로드 '기본'에는 실제 모델 이름을 보여 주지 않는다.** 요금제에 따라 연결되는 모델이 다르고, 앱이 미리 알 방법을 확인하지 못했다. 틀린 이름을 보여 주는 것보다 안 보여 주는 편이 낫다.
 - 문구는 지금 그대로 둔다: 고용 창 '기본 / 알아서 골라요 (추천)', 직원 패널·비서 카드 '자동 (추천)', 빠른 대화 '기본 (추천)', 외부 직원 '기본'.
@@ -59,6 +65,7 @@
 - `gpt-<버전>-<계열>` → `GPT-<버전> <계열 첫 글자 대문자>`. 예: `gpt-6.3-astra` → **GPT-6.3 Astra**, `gpt-6-luna` → **GPT-6 Luna**.
 - 이 모양이 아닌 id(예: 앞으로 나올 다른 이름)는 **받은 그대로** 보여 준다.
 - 4개 언어 모두 같다. 저장값·부품에 보내는 값은 id 그대로.
+- 부품이 주는 표시 이름(`GPT-6.3-Astra`)과 영어 설명은 화면에 쓰지 않는다. 이름은 `codexModelName`, 설명은 §6 문구를 쓴다.
 
 ### 3.2 계열별 별칭·설명·순서
 | 계열 | 별칭 | 별칭 키 | 설명 키 | 목록 순서 |
@@ -86,10 +93,10 @@
 | 지금 | 2 | `gpt-6.2-sol` | GPT-6.2 Sol | 균형 | 3 | |
 | 지금 | 3 | `gpt-6.1-terra` | GPT-6.1 Terra | 알뜰함 | 2 | |
 | 지금 | 4 | `gpt-6-luna` | GPT-6 Luna | 빠름 | 1 | |
-| 이전 | 5 | `gpt-6.2-astra` | GPT-6.2 Astra | 이전 세대 | 단가 확인 뒤 | |
-| 이전 | 6 | `gpt-6-astra` | GPT-6 Astra | 이전 세대 | 단가 확인 뒤 | |
-| 이전 | 7 | `gpt-6.1-sol` | GPT-6.1 Sol | 이전 세대 | 단가 확인 뒤 | |
-| 이전 | 8 | `gpt-6-sol` | GPT-6 Sol | 이전 세대 | 단가 확인 뒤 | |
+| 이전 | 5 | `gpt-6.2-astra` | GPT-6.2 Astra | 이전 세대 | 5 | |
+| 이전 | 6 | `gpt-6-astra` | GPT-6 Astra | 이전 세대 | 5 | |
+| 이전 | 7 | `gpt-6.1-sol` | GPT-6.1 Sol | 이전 세대 | 3 | |
+| 이전 | 8 | `gpt-6-sol` | GPT-6 Sol | 이전 세대 | 3 | |
 | 이전 | 9 | `gpt-5.6-luna` | GPT-5.6 Luna | 이전 세대 | 1 | |
 
 - 이전 구역 안의 순서: 계열 순서(Astra→Sol→Terra→Luna), 같은 계열은 버전 큰 것부터.
@@ -144,6 +151,7 @@
 - **클로드 직원:** 지금 그대로 `default, fable, opus, sonnet, haiku`.
 - **GPT 직원:** 고를 수 있는 값은 `default` + 부품이 준 모델 id. 입력은 대소문자 무관, 앞의 `gpt-`를 빼도 받는다(`6.3-astra`). 지금은 GPT 직원에게 `/model opus`를 치면 "바꿨다"고 답하지만 실제로는 기본이 되는 문제가 있어 같이 고친다.
 - 문구 4종(`slash.model.*`)은 바꾸지 않는다.
+- 명령 목록의 설명(`slash.desc.model`)에는 클로드 이름만 적혀 있어 GPT 직원에게 틀린 안내가 된다. 괄호 속 이름을 빼고 §6 문구로 바꾼다(2단계 검토에서 더함).
 
 ## 6. 문구 (ko · en · ja · zh)
 
@@ -169,6 +177,7 @@
 | 키 | ko | en | ja | zh |
 |---|---|---|---|---|
 | `model.codex.default` | 알아서 골라요 · 지금은 {model} | Picks for you · currently {model} | おまかせ · 現在は {model} | 自动选择 · 当前为 {model} |
+| `slash.desc.model` | 이 직원의 성능 등급을 바꿔요. 값 없이 치면 지금 등급과 고를 수 있는 이름을 알려 줘요 | Change this employee’s performance level. Without a value it shows the current one and the available names | このスタッフの性能レベルを変えます。値なしで入力すると現在のレベルと選べる名前を表示します | 更改该员工的性能等级。不带值则显示当前等级和可选名称 |
 
 ### 그대로 쓰는 키
 `model.alias.top/high/balanced/fast`, `guideHint.model.*`, `hire.model.default`, `hire.model.codexDefault`(지금 안 쓰이는 키 — 글자 목록의 코덱스 기본에 사용), `hire.model.usageLegend`, `staffPanel.model.default`, `staffPanel.profile.dots`, `talk.quick.modelDefault`, `talk.quick.modelHelp`, `model.codex.defaultNoName`, `slash.model.*`, `tokenSaver.hint.model`.
@@ -209,7 +218,9 @@
 - §1의 8곳을 §7대로. 이름은 모두 공용 함수로 뽑는다(화면에 직접 적지 않는다).
 - 이전 모델 접기 버튼, `이전 모델` 묶음, 주의 문구, NEW 기한(`newUntil`).
 - §6 문구 넣기·고치기·지우기.
-- 미리보기용 가짜 데이터(`main/demoLive.ts`)의 코덱스 목록을 새 9종으로.
+- 미리보기용 가짜 데이터(`main/demoLive.ts`)의 코덱스 목록을 새 9종으로. 점(`modelDots`)도 같이 넣는다. 휴대폰 미리보기(`renderer/mobile/preview/fakeShell.ts`)는 코덱스가 로그아웃 상태라 GPT 화면을 찍으려면 여기도 바꿔야 한다.
+- `renderer/features/modelOptions.ts`에 있는 같은 이름의 옛 `claudeModelName`은 지우고 공용 함수로 바꾼다.
+- `claudeModelLabel` 규칙(§2.1)과 `/model` 답에 적용, `slash.desc.model` 문구(§5).
 
 ## 9. 완료 기준
 1. 8곳 모두에서 클로드가 `Fable 5.2 / Opus 5.5 / Sonnet 5.5 / Haiku 5.5`로 보인다. 소문자 id(`opus`)가 화면에 남은 곳이 없다.
@@ -229,5 +240,6 @@
 - **가정:** '알뜰함'(Terra) 별칭은 공식 설명 'Efficient'와 단가(Sol의 절반)를 근거로 정했다.
 - **가정:** NEW 기한 60일, 날짜는 새 버전을 12월 말~1월 초에 낸다고 보고 잡았다. 출시일이 달라지면 두 날짜만 고친다.
 - **확인 못 함:** 클로드 '기본'이 요금제별로 어떤 모델에 연결되는지. 그래서 이름을 안 보여 준다.
-- **확인 못 함:** 이전 세대 4종의 공식 단가(강백엔이 채움), 급여 명세서 등 기록 화면의 모델 글자.
+- **확인함(2단계 검토):** 이전 세대 4종의 공식 단가, 세 기종 부품의 확인값, 앱 코드로 새 부품과 대화·이어 가기·허락 요청.
+- **확인 못 함:** 급여 명세서 등 기록 화면의 모델 글자.
 - **확인 못 함:** 코덱스와 클로드의 사용량 점은 엔진 안에서만 비교한 값이다. 두 엔진 사이 점 개수가 같은 부담을 뜻하지는 않는다.
