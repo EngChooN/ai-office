@@ -9,7 +9,6 @@ import {
   HeartIcon,
   InfoIcon,
   LeafIcon,
-  LinkIcon,
   ListChecksIcon,
   MessageSquareTextIcon,
   MoonIcon,
@@ -49,7 +48,6 @@ import { moreTourCount } from './CoachTour'
 import { showToast } from '@/lib/toast'
 import { PET_OPACITY_RANGE, PET_SIZE_RANGE, petOpacity, petSize } from '@shared/deskPet'
 import { officeOf } from '@shared/officeLevel'
-import { openServices } from './knowhow/knowhowStore'
 import { AUTO_APPROVE_SECTION_ID, ApprovalRulesList, AutoApproveSection } from './AutoApprove'
 import { AppVersionRow } from './AppUpdate'
 import { DemoDaySettings } from './results/DemoDaySettings'
@@ -279,17 +277,6 @@ function SecretaryRows() {
       />
       <SwitchRow rowKey="isSecretaryWebOn" icon={ic(SearchIcon, BLUE)} label={t('v3set.web.label')} desc={t('v3set.e.web.desc')} checked={settings.isSecretaryWebOn} onChange={(v) => save('isSecretaryWebOn', { isSecretaryWebOn: v })} />
     </>
-  )
-}
-
-/** 서비스 연결 바로가기 한 줄 — 연결·관리·직접 연결(고급)은 매뉴얼·지식 › 서비스 탭으로 옮겼다 (시안 knowhow-2026, 직원별 켜고 끄기는 직원 도구 탭) */
-function ConnectedServicesRow() {
-  return (
-    <SetRow icon={ic(LinkIcon, PURPLE)} label={t('knowhow.settings.label')} desc={t('knowhow.settings.desc')}>
-      <Button size="sm" variant="outline" onClick={() => openServices()}>
-        {t('knowhow.settings.open')}
-      </Button>
-    </SetRow>
   )
 }
 
@@ -677,7 +664,6 @@ function AllList() {
         <ReportStyleRow />
         <SecretaryRows />
         <InternalAiRow icon={ic(SparklesIcon, DARK)} />
-        <ConnectedServicesRow />
       </SetGroup>
       <SetGroup title={t('v3set.e.group.work')}>
         <AutoApproveFold />

@@ -27,7 +27,4 @@ export default {
   'knowhow.svc.advNote': { ko: '연결 후 직원 도구 탭에서 직원별로 켜고 끌 수 있어요.', en: "After connecting, turn it on or off for each staff member in their Tools tab.", ja: '連携後、社員のツールタブで社員ごとにオン・オフできます。', zh: '连接后，可在员工的工具标签中为每位员工开启或关闭。' },
   'knowhow.import.title': { ko: '가져오기', en: 'Import', ja: '取り込む', zh: '导入' },
   'knowhow.import.desc': { ko: '링크·파일·폴더에서 가져와요', en: 'From a link, file or folder', ja: 'リンク・ファイル・フォルダーから', zh: '从链接、文件或文件夹' },
-  'knowhow.settings.label': { ko: '서비스 연결', en: 'Connected services', ja: 'サービス連携', zh: '服务连接' },
-  'knowhow.settings.desc': { ko: '매뉴얼·지식 › 서비스에서 연결하고 관리해요', en: 'Connect and manage them in Manuals & Knowledge › Services', ja: 'マニュアル・ナレッジ › サービスで連携・管理します', zh: '在“手册与知识 › 服务”中连接和管理' },
-  'knowhow.settings.open': { ko: '서비스 탭 열기', en: 'Open Services', ja: 'サービスを開く', zh: '打开服务' },
 } satisfies Record<string, Entry>
