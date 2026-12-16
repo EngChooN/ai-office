@@ -34,6 +34,7 @@ Please update the PC and phone apps together. A new phone must be approved on th
 - A new see-through design. Color themes are gone, and it's simply Light or Dark. Pop-up windows now share one look, and ask before closing if you've started typing.
 - The desktop secretary is redone with Ask, Assign and Approve tabs, and the office and staff art is redrawn.
 - A new phone must be approved on the PC before it connects. You can connect up to 8 phones.
+- Plain-language reports are even plainer. Staff use everyday words instead of developer terms, and when you need to choose, they say what each option leads to and which one they recommend.
 
 ## [1.10.1] - 2026-11-29
 
