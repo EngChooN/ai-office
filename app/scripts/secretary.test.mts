@@ -419,7 +419,7 @@ test('Round 2: 비서가 읽는 조회 결과도 자료 구역으로 감싸고, 
 
 // ── QA revise (비서): 대신 답하기 지연 · 토큰 과다 · 밤사이 요약 ──
 import { spawnSync } from 'node:child_process'
-import { compactOverview, compactPeriod, compactStaffDetail, guideLines, COMPACT_MAX } from '../src/main/secretaryCompact.ts'
+import { compactGeneric, compactOverview, compactPeriod, compactStaffDetail, guideLines, COMPACT_MAX } from '../src/main/secretaryCompact.ts'
 
 test('지연 원인: 고용 직원 세션은 "질문 받기" hook을 건너뛴다 (다른 Claude Office가 포트를 잡고 있으면 최대 9분 붙잡혔다)', () => {
   const ext = readApp('src/main/external.ts')
@@ -490,6 +490,27 @@ test('토큰: 현황은 질문에 맞는 부분만 짧은 줄로 — 외부 세�
   // 첨삭용 직원 자세히는 업무 지침 원문을 그대로
   assert.match(compactStaffDetail(snapFixture(), 's1', null, now), /### 업무 지침 \(원문 그대로\)\n버그를 찾는다\n버그를 찾는다/)
   assert.ok(COMPACT_MAX <= 6000)
+})
+
+test('비서(AI)가 읽는 조회 결과에는 이 PC의 Tailscale 계정·기기 이름이 없다 (어느 깊이에서든)', () => {
+  const status = {
+    isEnabled: true,
+    mode: 'tailscale',
+    tsState: 'running',
+    tsAccount: { loginName: 'fake-user@example.com', displayName: '가짜 이름' },
+    tsDevices: [{ name: 'fake-phone-1', os: 'android', kind: 'phone', isOnline: true }],
+    phones: [],
+  }
+  for (const v of [status, { ok: true, status }, [status], { list: [{ deep: [{ status }] }] }]) {
+    const text = compactGeneric(v)
+    assert.doesNotMatch(text, /fake-user@example\.com|가짜 이름|fake-phone-1|tsAccount|tsDevices/)
+    // 나머지 상태는 그대로 읽는다
+    assert.match(text, /"tsState":"running"/)
+  }
+  // 비서의 remoteStatus 조회는 따로 다듬는 갈래 없이 compactGeneric으로 간다 (다른 길이 생기면 여기서 걸린다)
+  const src = readApp('src/main/secretary.ts')
+  assert.match(src, /this\.compactRead\(method, args \?\? \[\], await this\.desk\.read\(method, args \?\? \[\]\)\)/)
+  assert.doesNotMatch(src, /remoteStatus'|tsAccount|tsDevices/)
 })
 
 test('밤사이 요약: 기간을 정해 직원별 완료·완전 자율 요약·남은 질문을 미리 묶어서', () => {

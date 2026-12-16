@@ -3,7 +3,7 @@
 
 import type { OfficeMethod } from '../shared/officeApiShape.ts'
 import { t } from '../shared/i18n/index.ts'
-import type { Approval, AutoApproveState, ChatMessage, AutoHandled, DailyRecord, LogEntry, Manual, OfficeSnapshot, SecretaryCompare, Task } from '../shared/types.ts'
+import { TS_PRIVATE_KEYS, type Approval, type AutoApproveState, type ChatMessage, type AutoHandled, type DailyRecord, type LogEntry, type Manual, type OfficeSnapshot, type SecretaryCompare, type Task } from '../shared/types.ts'
 import { approvalHeadline } from '../shared/approvalEffect.ts'
 import { countsAsStaff } from '../shared/quickChat.ts'
 import { isQuitTask } from '../shared/taskQuit.ts'
@@ -180,9 +180,9 @@ export function compactPeriod({ since, until, snapshot, logs, autoLog }: PeriodI
   return capText(lines.join('\n'))
 }
 
-/** 그 밖의 조회 결과: 긴 글자는 자르고 전체 길이도 상한 */
+/** 그 밖의 조회 결과: 긴 글자는 자르고 전체 길이도 상한. Tailscale 계정·기기 이름(TS_PRIVATE_KEYS)은 어느 깊이에서든 뺀다 — AI에게 넘기지 않는다 */
 export function compactGeneric(v: unknown): string {
-  const text = JSON.stringify(v ?? null, (k, x) => (k === 'secretary' || k === 'layout' || k === 'attachments' ? undefined : typeof x === 'string' && x.length > 400 ? `${x.slice(0, 400)}…` : x))
+  const text = JSON.stringify(v ?? null, (k, x) => (k === 'secretary' || k === 'layout' || k === 'attachments' || TS_PRIVATE_KEYS.includes(k) ? undefined : typeof x === 'string' && x.length > 400 ? `${x.slice(0, 400)}…` : x))
   return capText(text)
 }
 

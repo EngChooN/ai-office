@@ -1,7 +1,8 @@
 // 설정 › 휴대폰·PC 연결(단계형) 판단 단위 테스트 — pnpm test
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { clockLeft, devicesOf, isConnectFailShown, phoneAddAction, phoneName, readinessOf, seenAgo } from '../src/shared/connectModel.ts'
+import { clockLeft, devicesOf, isConnectFailShown, phoneAddAction, phoneName, QR_LIFE_MS, readinessOf, seenAgo } from '../src/shared/connectModel.ts'
+import { AUTH_LIMITS } from '../src/main/remote/auth.ts'
 import type { PeerSlotView, PeerView } from '../src/shared/peerProtocol.ts'
 import type { WorkspaceView } from '../src/shared/workspace.ts'
 
@@ -77,6 +78,8 @@ test('남은 시간 m:ss — 초는 올림, 지나면 0:00', () => {
   assert.equal(clockLeft(200), '0:01')
   assert.equal(clockLeft(0), '0:00')
   assert.equal(clockLeft(-3000), '0:00')
+  assert.equal(clockLeft(2 * 60_000 + 800, 2 * 60_000), '2:00', '화면 시각이 뒤처져도 처음 시간보다 길게 보이지 않는다')
+  assert.equal(QR_LIFE_MS, AUTH_LIMITS.QR_TTL_MS)
 })
 
 test('연결 실패 띠: 닫은 실패는 숨기고 at이 바뀌면 다시 보인다', () => {

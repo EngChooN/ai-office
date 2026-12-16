@@ -11,9 +11,11 @@ export type GuideStart = 'pick' | 'phone' | 'pc' | 'resume'
 
 interface GuideState {
   start: GuideStart | null
+  /** 안내 창의 휴대폰 마지막 단계가 떠 있어 허락을 직접 묻는 중 — 이때만 공용 허락 창(DeviceRequestDialog)이 비킨다 */
+  isAskingPhone: boolean
 }
 
-export const useConnectGuideUi = create<GuideState>(() => ({ start: null }))
+export const useConnectGuideUi = create<GuideState>(() => ({ start: null, isAskingPhone: false }))
 
 export function openConnectGuide(start: GuideStart) {
   if (!IS_REMOTE_SCREEN) useConnectGuideUi.setState({ start })

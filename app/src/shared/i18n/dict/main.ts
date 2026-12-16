@@ -188,7 +188,7 @@ export default {
   'dialog.stopAllAuto': { ko: '완전 자율도 꺼져요', en: 'Full autonomy turns off too', ja: '完全自律もオフになります', zh: '完全自主也会关闭' },
   'dialog.stopAllKeep': { ko: '끝낸 일·결과물은 그대로예요', en: 'Finished work and results stay as they are', ja: '終わった作業・成果物はそのままです', zh: '已完成的工作和成果保持不变' },
   'dialog.stopAllRedo': { ko: '멈춘 일은 다시 맡겨야 이어져요', en: 'Stopped work continues only when you assign it again', ja: '止めた作業は、もう一度任せると続きます', zh: '停止的工作需要重新交代才会继续' },
-  'peer.view.notifyBody': { ko: '눌러서 허락하거나 거절해 주세요', en: 'Click to allow or decline', ja: '押して許可または拒否してください', zh: '点击以允许或拒绝' },
+  'peer.view.notifyBody': { ko: '눌러서 허락하거나 거절해 주세요', en: 'Click to allow or refuse', ja: '押して許可または拒否してください', zh: '点击以允许或拒绝' },
   'dataLock.title': { ko: 'AI Office가 이미 켜져 있어요', en: 'AI Office is already open', ja: 'AI Office はすでに起動しています', zh: 'AI Office 已经打开' },
   'dataLock.detail': { ko: '같은 사무실을 두 번 열 수 없어요. 열려 있는 창을 써 주세요. 창이 안 보이면 메뉴바의 AI Office 아이콘을 눌러 주세요.\n\n확인을 누르면 지금 연 쪽은 닫혀요.', en: "The same office can't be opened twice. Please use the window that's already open. If you can't see it, click the AI Office icon in the menu bar.\n\nClicking OK closes the one you just opened.", ja: '同じオフィスを二重に開くことはできません。開いているウィンドウを使ってください。見当たらない場合はメニューバーの AI Office アイコンを押してください。\n\nOK を押すと、今開いた方は閉じます。', zh: '同一个办公室不能打开两次。请使用已经打开的窗口。如果看不到，请点击菜单栏中的 AI Office 图标。\n\n点击确定后，刚打开的这个会关闭。' },
   'dataLock.ok': { ko: '확인', en: 'OK', ja: 'OK', zh: '确定' },

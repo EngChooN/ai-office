@@ -416,8 +416,8 @@ export default {
   'remoteLan.later': { ko: '지금처럼 두기', en: 'Keep as is', ja: 'このままにする', zh: '保持现状' },
   'remoteUpgrade.title': { ko: '휴대폰 연결이 바뀌었어요', en: 'Phone connection has changed', ja: 'スマホ接続が変わりました', zh: '手机连接已变更' },
   'remoteUpgrade.body': {
-    ko: '이제 연결된 휴대폰이 PC를 전부 조작할 수 있어요(직원 추가·설정·결재 포함). 연결한 휴대폰이 내 것인지 확인하고, 아니면 QR 다시 만들기를 누르세요.',
-    en: "Connected phones can now fully control the PC (including hiring, settings, and approvals). Make sure the connected phone is yours — if not, press Create new QR.",
+    ko: '이제 연결된 휴대폰이 PC를 전부 조작할 수 있어요(직원 추가·설정·결재 포함). 연결한 휴대폰이 내 것인지 확인하고, 아니면 "QR 새로 만들기"를 누르세요.',
+    en: "Connected phones can now fully control the PC (including hiring, settings, and approvals). Make sure the connected phone is yours — if not, press 'Make a new QR code'.",
     ja: '接続したスマホからPCのすべてを操作できるようになりました（採用・設定・承認を含む）。接続したスマホが自分のものか確認し、違う場合は「QRを作り直す」を押してください。',
     zh: '现在已连接的手机可以完全操控电脑（包括招聘、设置、审批）。请确认已连接的手机是你自己的，否则请点击"重新生成二维码"。',
   },

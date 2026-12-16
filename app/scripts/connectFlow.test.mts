@@ -1,8 +1,9 @@
 // 연결 안내 창의 순서(건너뛰기·같은 와이파이)와 입구 상태 판단
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { doneBefore, entryOf, linkOf, maskAccount, otherDevices, pageOfStep, pagesOf, shownStep, totalSteps } from '../src/shared/connectFlow.ts'
+import { doneBefore, entryOf, isViewRefused, linkOf, maskAccount, needsModeChange, otherDevices, pageOfStep, pagesOf, phonePortToShow, popupAskOf, shownStep, totalSteps } from '../src/shared/connectFlow.ts'
 import { finishStep, sanitizeConnectGuide, startDraft } from '../src/shared/connectGuide.ts'
+import { DEFAULT_REMOTE_PORT } from '../src/main/remote/service.ts'
 import type { ConnectDevice } from '../src/shared/connectModel.ts'
 import type { TsDevice } from '../src/shared/types.ts'
 
@@ -67,4 +68,37 @@ test('입구 상태: 하던 안내 → 지금 연결됨 → 꺼짐 → N분 전 
   assert.deepEqual(linkOf([phone({ isOnline: false, seenAt: null })], 'phone', true, t0), { kind: 'away', seen: null })
   const mid = finishStep(startDraft(g, { target: 'pc', direction: 'in' }, t0), 2, t0)
   assert.equal(entryOf(mid, on, none).kind, 'draft')
+})
+
+test('휴대폰 허락은 늘 한 곳에서: 안내의 마지막 단계가 묻는 동안만 공용 창이 비킨다', () => {
+  const req = { id: 'r1' }
+  const of = (o: Partial<Parameters<typeof popupAskOf<typeof req>>[0]>) => popupAskOf({ req, ended: null, hiddenId: null, isGuideAsking: false, ...o })
+  assert.equal(of({}), req, '기기 고르기·설치·그만두기 확인에서는 안내가 열려 있어도 뜬다')
+  assert.equal(of({ isGuideAsking: true }), null)
+  assert.equal(of({ hiddenId: 'r1' }), null, '닫은 요청은 다시 뜨지 않는다')
+  assert.equal(of({ hiddenId: 'r0' }), req)
+  const ended = { id: 'r0' }
+  assert.equal(of({ ended }), ended)
+  assert.equal(of({ req: null }), null)
+})
+
+test('다른 PC 거절: 기다리던 PC가 목록에 남아 있는데 허락되지 않았을 때만', () => {
+  const slot = (id: string, view: boolean, viewPending: boolean) => ({ id, view, viewPending })
+  assert.equal(isViewRefused('a', [slot('a', false, false)]), true)
+  assert.equal(isViewRefused('a', [slot('a', true, false)]), false)
+  assert.equal(isViewRefused('a', [slot('a', false, true)]), false)
+  assert.equal(isViewRefused('a', [slot('b', false, false)]), false, '목록에서 뺀 PC는 거절이 아니다')
+  assert.equal(isViewRefused(null, [slot('a', false, false)]), false, '들어올 때부터 허락 없던 PC는 거절로 보지 않는다')
+})
+
+test('이어서 하기: 그사이 연결 방식이 바뀌었으면 확인을 거친다 — 다른 PC를 여기서 볼 때는 상관없다', () => {
+  assert.equal(needsModeChange({ target: 'phone', direction: null, method: 'tailscale' }, 'lan'), true)
+  assert.equal(needsModeChange({ target: 'phone', direction: null, method: 'lan' }, 'lan'), false)
+  assert.equal(needsModeChange({ target: 'pc', direction: 'out', method: 'tailscale' }, 'router'), true)
+  assert.equal(needsModeChange({ target: 'pc', direction: 'in', method: 'tailscale' }, 'lan'), false)
+})
+
+test('휴대폰용 주소: 포트는 기본값이 아닐 때만 따로 보인다', () => {
+  assert.equal(phonePortToShow(DEFAULT_REMOTE_PORT), null)
+  assert.equal(phonePortToShow(47901), 47901)
 })

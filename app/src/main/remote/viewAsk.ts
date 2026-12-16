@@ -39,6 +39,11 @@ export class ViewAsk {
     if (!isHeld) this.showWaiting()
   }
 
+  /** 이 요청을 지금 네이티브 상자가 묻고 있는지 */
+  isBoxOpen(slotId: string): boolean {
+    return this.asks.get(slotId)?.isShown === true && this.deps.isPending(slotId)
+  }
+
   private showWaiting() {
     for (const [id, ask] of [...this.asks]) {
       if (!this.deps.isPending(id)) this.asks.delete(id)

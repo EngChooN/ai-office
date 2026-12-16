@@ -5,7 +5,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from '@/components/ui/input'
 import { cn } from '@/lib/utils'
 import { fmtDate, t } from '@shared/i18n'
-import { clockLeft } from '@shared/connectModel'
+import { clockLeft, QR_LIFE_MS } from '@shared/connectModel'
 import type { AccessEntry, RemoteQr, RemoteStatus } from '@shared/types'
 import { DuoIcon } from '@/components/duo-icon'
 import { askConfirm } from './settingsKit'
@@ -299,7 +299,7 @@ function QrPanel({ status }: { status: RemoteStatus }) {
             </div>
             {expiresAt !== null && !isExpired && (
               <span role="timer" className="text-muted-foreground text-xs font-semibold tabular-nums">
-                {t('connect.qr.left', { time: clockLeft(expiresAt - now) })}
+                {t('connect.qr.left', { time: clockLeft(expiresAt - now, QR_LIFE_MS) })}
               </span>
             )}
           </div>

@@ -1,6 +1,7 @@
 // 연결 안내 창의 순서·입구 상태 판단 — 순수 함수만 (화면 없이 scripts/connectFlow.test.mts로 시험)
 import { resumableDraft, type ConnectDirection, type ConnectDraft, type ConnectGuide, type ConnectTarget } from './connectGuide.ts'
 import { seenAgo, type ConnectDevice } from './connectModel.ts'
+import type { PeerSlotView } from './peerProtocol'
 import type { RemoteMode, TsDevice, TsState } from './types'
 
 export type GuidePage = 'pick' | 'phoneStart' | 'pcStart' | 'tsInstall' | 'tsLogin' | 'otherInstall' | 'otherLogin' | 'appGet' | 'appAllow' | 'link' | 'done'
@@ -41,6 +42,24 @@ export function otherDevices(devices: TsDevice[] | null | undefined, target: Con
   const online = same.filter((d) => d.isOnline).map((d) => d.name)
   return { online, isOff: same.length > 0 && online.length === 0, isUnknown: false }
 }
+
+/** 이 안내를 하려면 이 PC의 연결 방식을 바꿔야 하는지. 다른 PC를 여기서 볼 때는 이 PC로 들어오는 연결이 없어 방식을 건드리지 않는다 */
+export const needsModeChange = (d: Pick<ConnectDraft, 'target' | 'direction' | 'method'>, mode: RemoteMode) => (d.target === 'phone' || d.direction !== 'in') && mode !== d.method
+
+const DEFAULT_PORT = 47900 // main/remote/service.ts DEFAULT_REMOTE_PORT와 같아야 함
+/** 휴대폰용 도움말에 따로 적을 포트. 기본값이면 null — 이미 나간 휴대폰 앱은 '주소:포트'를 못 받아 주소만 보여 준다 */
+export const phonePortToShow = (port: number) => (port === DEFAULT_PORT ? null : port)
+
+// ── 허락을 어디서 묻는가 (요청마다 한 곳) ────────────────
+
+/** 공용 허락 창이 보여 줄 휴대폰 요청. 안내 창의 마지막 단계가 직접 묻는 동안에만 비킨다 — 안내가 열려 있다는 것만으로 숨기면 요청을 볼 곳이 없다 */
+export function popupAskOf<T extends { id: string }>({ req, ended, hiddenId, isGuideAsking }: { req: T | null; ended: T | null; hiddenId: string | null; isGuideAsking: boolean }): T | null {
+  if (isGuideAsking) return null
+  return ended ?? (req && req.id !== hiddenId ? req : null)
+}
+
+/** 기다리던 PC가 거절됐는지 — 대기가 풀렸는데 목록에 남아 있고 허락되지 않았다 (안내 안이든 따로 뜬 창이든 어디서 눌렀는지와 상관없다) */
+export const isViewRefused = (waitingId: string | null, slots: Pick<PeerSlotView, 'id' | 'view' | 'viewPending'>[]) => slots.some((s) => s.id === waitingId && !s.viewPending && !s.view)
 
 /** 계정 가리기: 앞 몇 글자와 @ 뒤만 남긴다 (두 계정을 눈으로 견줄 만큼만) */
 export function maskAccount(loginName: string): string {

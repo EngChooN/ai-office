@@ -1,17 +1,20 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { ClockIcon, CopyIcon, MonitorIcon, RefreshCwIcon, SmartphoneIcon, TriangleAlertIcon, XIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { showToast } from '@/lib/toast'
 import { t } from '@shared/i18n'
 import { friendlyError, friendlyToastText } from '@shared/ipcError'
-import { clockLeft } from '@shared/connectModel'
+import { isViewRefused, phonePortToShow } from '@shared/connectFlow'
+import { clockLeft, QR_LIFE_MS } from '@shared/connectModel'
 import { formatPairCode, normalizePairCode, parsePeerInvite, type PairWindowView, type PeerSlotView } from '@shared/peerProtocol'
 import type { RemoteMode, RemoteStatus } from '@shared/types'
 import { nextFreeColor, WORKSPACE_MAX, WORKSPACE_NAME_MAX, type WorkspaceColor, type WorkspaceView } from '@shared/workspace'
 import { ColorPicker } from '../workspace/ColorPicker'
 import { peerErrorTexts } from '../workspace/PairParts'
 import { copyText, GuideFrame, Help, LinkButton, P, Pic, PicAsk, PicPhoneScan, PrimaryButton, Note, Rich, Status, Tag, type GuideScene, type GuideShell } from './GuideParts'
+import { useConnectGuideUi } from './guideStore'
+import { createPairLease } from './pairLease'
 
 // 연결 안내 창의 마지막 단계(5단계) 세 가지: 휴대폰 QR(PhoneLink) · 이 PC를 다른 PC에서(PcShare) · 다른 PC를 여기서(PcView).
 // 들어오면 연결을 저절로 켠다. 허락·거절은 이 창 안에서 하고, 연결되면 onDone으로 완료 화면에 간다
@@ -81,8 +84,10 @@ function problemScene(problem: NonNullable<RemoteStatus['error']>, fix: () => Pr
   }
 }
 
-/** 연결 코드 창을 열고, 3번 틀려 바뀌면 새 코드를 다시 읽는다 */
-function usePairCode(kind: 'phone' | 'peer', isOn: boolean, rotatedAt: number | null) {
+/** 연결 코드 창을 열고, 3번 틀려 바뀌면 새 코드를 다시 읽는다. isKept: 화면을 떠나도 코드를 남긴다 (다른 PC에 옮겨 적는 중일 수 있다) */
+function usePairCode(kind: 'phone' | 'peer', isOn: boolean, rotatedAt: number | null, isKept = false) {
+  const [lease] = useState(() => createPairLease({ start: window.office.peerPairStart, close: window.office.peerPairClose }))
+  useEffect(() => (isKept ? undefined : () => lease.release()), [lease, isKept])
   const [win, setWin] = useState<PairWindowView | null>(null)
   const [isRotated, setIsRotated] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -91,7 +96,7 @@ function usePairCode(kind: 'phone' | 'peer', isOn: boolean, rotatedAt: number | 
   useEffect(() => {
     if (!isOn) return
     let isActive = true
-    window.office.peerPairStart(kind).then(
+    lease.open(kind).then(
       (v) => {
         if (!isActive) return
         setError(null)
@@ -104,7 +109,7 @@ function usePairCode(kind: 'phone' | 'peer', isOn: boolean, rotatedAt: number | 
     return () => {
       isActive = false
     }
-  }, [kind, isOn, rotatedAt, retryCount])
+  }, [lease, kind, isOn, rotatedAt, retryCount])
   return { win, isRotated, error, retry: () => setRetryCount((n) => n + 1) }
 }
 
@@ -112,6 +117,11 @@ function usePairCode(kind: 'phone' | 'peer', isOn: boolean, rotatedAt: number | 
 
 export function PhoneLink({ shell, status, setStatus, now, method, onDone, onGetApp, onUpdatePc }: LinkProps & { onGetApp: () => void; onUpdatePc: () => void }) {
   const { problem, isBusy, fix } = useTurnOn(status, setStatus)
+  // 이 화면이 떠 있는 동안은 공용 허락 창 대신 여기서 묻는다 (그려지기 전에 바꿔 두 창이 번쩍이지 않게)
+  useLayoutEffect(() => {
+    useConnectGuideUi.setState({ isAskingPhone: true })
+    return () => useConnectGuideUi.setState({ isAskingPhone: false })
+  }, [])
   // 들어올 때 있던 휴대폰·실패는 이번 연결 것이 아니다
   const [before] = useState(() => ({ at: Date.now(), phones: new Set(status.phones.map((p) => p.id)) }))
   const [ignoredFailAt, setIgnoredFailAt] = useState(0)
@@ -152,9 +162,7 @@ export function PhoneLink({ shell, status, setStatus, now, method, onDone, onGet
 
   // 코드로 연결하기: 도움말을 펼칠 때만 코드를 열고, 이 화면을 떠나면 닫는다
   const pair = usePairCode('phone', isHelpOpen && status.isListening, status.pairRotatedAt)
-  const isPairOpened = useRef(false)
-  if (pair.win) isPairOpened.current = true
-  useEffect(() => () => void (isPairOpened.current && window.office.peerPairClose()), [])
+  const pairPort = pair.win && phonePortToShow(pair.win.port)
 
   const req = status.deviceRequest ?? null
   const decide = async (isAllowed: boolean) => {
@@ -194,7 +202,7 @@ export function PhoneLink({ shell, status, setStatus, now, method, onDone, onGet
         pic: (
           <PicAsk icon={SmartphoneIcon} title={t('cg.ask.box')}>
             <b role="timer" aria-live="off" className="tabular-nums">
-              {t('cg.ask.left', { time: clockLeft(req.expiresAt - now) })}
+              {t('cg.ask.left', { time: clockLeft(req.expiresAt - now, req.expiresAt - req.requestedAt) })}
             </b>
             <Decide isBusy={isDeciding} onDecide={(v) => void decide(v)} />
             <LinkButton aria-expanded={isMoreOpen} onClick={() => setIsMoreOpen((v) => !v)}>
@@ -255,7 +263,7 @@ export function PhoneLink({ shell, status, setStatus, now, method, onDone, onGet
               </div>
               {status.qrExpiresAt && qr && (
                 <b role="timer" aria-live="off" data-guide-left className="tabular-nums">
-                  {t('connect.qr.left', { time: clockLeft(status.qrExpiresAt - now) })}
+                  {t('connect.qr.left', { time: clockLeft(status.qrExpiresAt - now, QR_LIFE_MS) })}
                 </b>
               )}
             </div>
@@ -275,7 +283,8 @@ export function PhoneLink({ shell, status, setStatus, now, method, onDone, onGet
             <div className="selectable grid gap-0.5 rounded-2xl bg-(--fill) px-3.5 py-3">
               {pair.win ? (
                 <>
-                  <span><Rich text={t('cg.help.qr.address', { address: `${pair.win.host}:${pair.win.port}` })} /></span>
+                  <span><Rich text={t('cg.help.qr.address', { address: pair.win.host })} /></span>
+                  {pairPort && <span><Rich text={t('cg.help.qr.port', { port: pairPort })} /></span>}
                   <span><Rich text={t('cg.help.qr.codeIs', { code: formatPairCode(pair.win.code) })} /></span>
                 </>
               ) : (
@@ -322,23 +331,28 @@ const OtherPath = ({ method, last }: { method: RemoteMode; last: string }) => (
 export function PcShare({ shell, status, setStatus, method, onDone }: LinkProps) {
   const { problem, fix } = useTurnOn(status, setStatus)
   // 'view' 종류 코드는 묻지 않고 바로 열린다 — 이 창 안에서 [허락]을 받으려고 'peer' 코드를 쓴다
-  const { win, isRotated, error, retry } = usePairCode('peer', status.isListening, status.pairRotatedAt)
+  const { win, isRotated, error, retry } = usePairCode('peer', status.isListening, status.pairRotatedAt, true)
   const [slots, setSlots] = useState<PeerSlotView[] | null>(null)
   const known = useRef<Set<string> | null>(null)
   const [isDenied, setIsDenied] = useState(false)
   const [isDeciding, setIsDeciding] = useState(false)
 
-  // 이 화면이 떠 있는 동안은 따로 뜨는 확인 상자 대신 여기서 묻는다
+  // 이 화면이 떠 있는 동안은 따로 뜨는 확인 상자 대신 여기서 묻는다. 이미 떠 있던 상자(isAskedInBox)는 그대로 두고 그쪽으로 안내한다
   useEffect(() => {
     void window.office.peerHoldViewAsk(true)
     return () => void window.office.peerHoldViewAsk(false)
   }, [])
+  const waitingId = useRef<string | null>(null)
   const load = useCallback(
     () =>
       window.office.peerSlots().then(
         (list) => {
           known.current ??= new Set(list.filter((s) => s.view).map((s) => s.id))
           setSlots(list)
+          const waiting = list.find((s) => s.viewPending)
+          if (waiting) setIsDenied(false)
+          else if (isViewRefused(waitingId.current, list)) setIsDenied(true)
+          waitingId.current = waiting?.id ?? null
         },
         () => {},
       ),
@@ -366,7 +380,6 @@ export function PcShare({ shell, status, setStatus, method, onDone }: LinkProps)
     try {
       const isOk = await window.office.peerDecideView(asking.id, isAllowed)
       if (!isOk) showToast({ title: t('connect.device.ended') })
-      setIsDenied(isOk && !isAllowed)
       await load()
     } finally {
       setIsDeciding(false)
@@ -374,6 +387,23 @@ export function PcShare({ shell, status, setStatus, method, onDone }: LinkProps)
   }
 
   const scene = (): GuideScene => {
+    if (asking?.isAskedInBox)
+      return {
+        sceneKey: `peer-box-${asking.id}`,
+        where: 'thisPc',
+        title: t('cg.out.boxTitle'),
+        text: (
+          <>
+            <P text={t('cg.out.boxDesc')} />
+            <P text={t('cg.out.boxHidden')} isSoft />
+          </>
+        ),
+        pic: (
+          <PicAsk icon={MonitorIcon} title={t('cg.out.askBox', { name: asking.label })}>
+            <p>{t('cg.out.askDesc')}</p>
+          </PicAsk>
+        ),
+      }
     if (asking)
       return {
         sceneKey: `peer-ask-${asking.id}`,

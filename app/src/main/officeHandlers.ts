@@ -51,7 +51,7 @@ async function saveLogFile(log: { title: string; text: string } | null): Promise
 
 export type OfficeHandlers = { [K in OfficeMethod]: (...args: never[]) => unknown }
 
-export function createOfficeHandlers(office: Office, remoteApi: () => RemoteService, secretary: () => Secretary, peerApi: () => PeerManager, viewAsk: Pick<ViewAsk, 'hold'>): OfficeHandlers {
+export function createOfficeHandlers(office: Office, remoteApi: () => RemoteService, secretary: () => Secretary, peerApi: () => PeerManager, viewAsk: Pick<ViewAsk, 'hold' | 'isBoxOpen'>): OfficeHandlers {
   // 연결·짝짓기 실패는 화면 언어의 쉬운 문장으로 알린다 (원인 코드는 문구 키로 옮긴다)
   const peerCall = async <T>(run: () => T | Promise<T>): Promise<T> => {
     try {
@@ -86,7 +86,7 @@ export function createOfficeHandlers(office: Office, remoteApi: () => RemoteServ
       return v
     },
     peerPairClose: () => remoteApi().closePairing(),
-    peerSlots: () => remoteApi().peerSlots(),
+    peerSlots: () => remoteApi().peerSlots().map((s) => ({ ...s, isAskedInBox: viewAsk.isBoxOpen(s.id) })),
     peerRevokeSlot: (slotId: string) => void remoteApi().revokePeerSlot(slotId),
     peerHoldViewAsk: (isHeld: boolean) => viewAsk.hold(isHeld === true),
     peerDecideView: (slotId: string, isAllowed: boolean) => remoteApi().decidePeerView(slotId, isAllowed),

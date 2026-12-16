@@ -56,9 +56,13 @@ export function seenAgo(at: number | null, now: number): { key: 'connect.seen.ne
   return { key: 'connect.seen.date', month: d.getMonth() + 1, day: d.getDate() }
 }
 
-/** 남은 시간 'm:ss' (QR 5분·새 휴대폰 허락 2분 카운트다운). 초는 올림 — 0.2초 남아도 '0:01', 다 지났으면 '0:00' */
-export function clockLeft(ms: number): string {
-  const sec = Math.max(0, Math.ceil(ms / 1000))
+/** QR 하나가 살아 있는 시간 — main/remote/auth.ts QR_TTL_MS와 같아야 한다 (connectModel.test.mts가 견준다) */
+export const QR_LIFE_MS = 5 * 60_000
+
+/** 남은 시간 'm:ss' (QR 5분·새 휴대폰 허락 2분 카운트다운). 초는 올림 — 0.2초 남아도 '0:01', 다 지났으면 '0:00'.
+ *  화면의 시각은 1초까지 뒤처진다 — maxMs(처음 주어진 시간)를 넘겨 '2:01'처럼 더 길게 보이지 않게 한다 */
+export function clockLeft(ms: number, maxMs = Infinity): string {
+  const sec = Math.max(0, Math.ceil(Math.min(ms, maxMs) / 1000))
   return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`
 }
 

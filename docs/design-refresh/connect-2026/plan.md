@@ -294,3 +294,23 @@
 나머지 중간 단계는 1400 밝게 한 장씩이면 된다. 1·2번은 4개 언어에서 잘리는 곳이 없는지도 본다.
 
 **확인 못 함:** A·B를 실제로 일으켜 보기(6단계), 실제 휴대폰·다른 PC 연결(7단계).
+
+## 19. 개발 6단계 결과 (2026-12-16, 정리드) — 검토에서 나온 문제 고치기
+
+| 문제 | 결과 | 다시 생기지 않게 |
+|---|---|---|
+| §17-1 계정·기기 이름이 비서에게 넘어감 | 고침. `compactGeneric`이 `TS_PRIVATE_KEYS`를 어느 깊이에서든 뺀다 | `secretary.test.mts` |
+| §17-2·§18-A 허락 창이 안 보이는 화면 | 고침. `PhoneLink`가 떠 있는 동안(`isAskingPhone`)만 공용 창이 비킨다 | `connectFlow.test.mts` `popupAskOf` |
+| §17-3 화면에 없는 코드가 남음 | 고침. 만들기를 보낼 때 닫기 대상으로 친다(`pairLease.ts`) | `pairLease.test.mts` |
+| §17-4·§18-B 다른 PC 허락을 두 군데서 물음 | 고침. `PeerSlotView.isAskedInBox`면 '따로 뜬 창에서 눌러 주세요'. 상자를 못 띄우면 버튼으로 돌아온다 | `viewAsk.test.mts` `isBoxOpen` |
+| §18-B 따로 뜬 창에서 거절한 결과 | 고침. 대기가 풀렸는데 허락되지 않았으면 거절로 보인다 | `connectFlow.test.mts` `isViewRefused` |
+| §18-B 영어 Decline/Refuse | 고침. Refuse로 통일 | — |
+| §15-1 휴대폰용 주소의 포트 | 고침. 기본 포트면 주소만, 아니면 '포트'를 따로 | `connectFlow.test.mts` `phonePortToShow` |
+| §15-2 이어서 할 때 방식이 다름 | 고침. [시작하기]와 같은 확인(`matchMode`). 취소하면 시작 화면, 하던 안내는 남는다 | `connectFlow.test.mts` `needsModeChange` |
+| §15-3 남은 시간 '2:01' | 고침. QR의 '5:01'도 같은 방법으로 막았다 | `connectModel.test.mts` |
+| §16-4 옛 길로 안내하는 창 | 고침. 휴대폰 연결 안내를 바로 연다. 그 뒤 뜨는 같은 네트워크 안내는 안내 창이 닫힌 다음에 뜬다 | — |
+| §16-5·§18-C 안드로이드 문구·꺾임 | 아래 안드로이드 줄 참고 | — |
+
+**고치지 않은 것 (이번 범위 밖, 전부터 있던 것):** 비서가 읽는 `claudeStatus.email`·`providerStatus.account`, 이 PC의 Tailscale 이름(`tsName`)과 연결된 휴대폰 이름. 연결 개편 전부터 나가던 값이고, 빼면 비서의 답이나 휴대폰 화면이 달라질 수 있어 따로 정한다.
+
+**확인 못 함:** 실제 앱에서 진짜 허락 상자를 띄워 보기, 실제 휴대폰·다른 PC 연결. 화면은 미리보기에서 눌러 확인했다.

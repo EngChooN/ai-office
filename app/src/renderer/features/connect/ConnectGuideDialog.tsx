@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import * as DialogPrimitive from '@radix-ui/react-dialog'
 import { ChevronRightIcon, ExternalLinkIcon, MonitorIcon, RefreshCwIcon, SmartphoneIcon, TriangleAlertIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -7,8 +7,8 @@ import { useHeld } from '@/lib/motion'
 import { cn } from '@/lib/utils'
 import { useOffice } from '@/store'
 import { getLang, t } from '@shared/i18n'
-import { finishStep, markConnected, resumableDraft, resumeStep, startDraft, type ConnectDirection, type ConnectTarget } from '@shared/connectGuide'
-import { doneBefore, linkOf, otherDevices, pageOfStep, pagesOf, shownStep, stepOfPage, totalSteps, type GuidePage } from '@shared/connectFlow'
+import { finishStep, markConnected, resumableDraft, resumeStep, startDraft, type ConnectDirection, type ConnectDraft, type ConnectTarget } from '@shared/connectGuide'
+import { doneBefore, linkOf, needsModeChange, otherDevices, pageOfStep, pagesOf, shownStep, stepOfPage, totalSteps, type GuidePage } from '@shared/connectFlow'
 import { devicesOf } from '@shared/connectModel'
 import { RELEASES_PAGE_URL } from '@shared/updateCheck'
 import type { RemoteMode } from '@shared/types'
@@ -78,6 +78,8 @@ function GuideWindow({ start }: { start: GuideStart }) {
   const [isQuitting, setIsQuitting] = useState(false)
   const [isAccountShown, setIsAccountShown] = useState(false)
   const [isStarting, setIsStarting] = useState(false)
+  // '이어서 하기'로 바로 열었는데 그사이 설정에서 연결 방식을 바꿨을 수 있다 — 상태를 읽은 뒤 한 번 확인한다
+  const [isModeUnchecked, setIsModeUnchecked] = useState(start === 'resume' && first.page !== 'pick')
   const now = useSecond()
 
   const { status, setStatus, slots, peers, workspaces, loadSlots } = useConnectData({ isTsPolling: false })
@@ -146,18 +148,38 @@ function GuideWindow({ start }: { start: GuideStart }) {
   const canResume = step > 0 && step < 6 && draft !== null
   const requestClose = () => (canResume && !isQuitting ? setIsQuitting(true) : closeConnectGuide())
 
-  /** [시작하기]·방향 고르기: 여기서만 연결 방식을 바꾼다 (바꾸면 열린 연결이 끊겨 먼저 물어본다) */
+  /** 안내에 맞게 이 PC의 연결 방식을 바꾼다 — 바꾸면 열린 연결이 끊겨 먼저 물어본다. 그만두면 false.
+   *  [시작하기]·방향 고르기·이어서 하기가 모두 여기를 거친다 (다른 곳에서는 방식을 바꾸지 않는다) */
+  const matchMode = async (d: Pick<ConnectDraft, 'target' | 'direction' | 'method'>) => {
+    if (!status) return false
+    if (!needsModeChange(d, status.mode)) return true
+    // 창을 막 열었으면 화면의 PC 목록이 아직 비어 있을 수 있다 — 물어볼지는 새로 읽어 정한다
+    const hasDevices = status.isEnabled && (status.phones.length > 0 || status.isTokenUsed || (await window.office.peerSlots()).length > 0)
+    if (hasDevices && !(await askConfirm({ title: t('cg.modeAsk.title'), desc: t('cg.modeAsk.desc'), confirmLabel: t('cg.modeAsk.ok') }))) return false
+    setStatus(await window.office.setRemoteMode(d.method))
+    return true
+  }
+  const isCheckingMode = useRef(false)
+  useEffect(() => {
+    if (!isModeUnchecked || !status || isCheckingMode.current) return
+    isCheckingMode.current = true
+    void matchMode(first)
+      .catch(() => false)
+      .then((isOk) => {
+        // 바꾸지 않겠다고 하면 시작 화면으로 — 하던 안내는 남아 있다
+        if (!isOk) show(first.target === 'phone' ? 'phoneStart' : 'pcStart')
+        setIsModeUnchecked(false)
+      })
+    // matchMode는 그릴 때마다 새로 만들어진다 — 상태를 처음 읽었을 때 한 번만
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isModeUnchecked, status])
+  const isModeWaiting = isModeUnchecked && (page === 'link' || (!!status && needsModeChange(first, status.mode)))
+
   const begin = async (d: { target: ConnectTarget; direction: ConnectDirection; method: RemoteMode }) => {
     if (!status || isStarting) return
     setIsStarting(true)
     try {
-      // 다른 PC를 여기서 볼 때는 이 PC로 들어오는 연결이 없어 방식을 건드리지 않는다
-      const isHost = d.target === 'phone' || d.direction === 'out'
-      if (isHost && status.mode !== d.method) {
-        const hasDevices = status.isEnabled && (status.phones.length > 0 || status.isTokenUsed || slots.length > 0)
-        if (hasDevices && !(await askConfirm({ title: t('cg.modeAsk.title'), desc: t('cg.modeAsk.desc'), confirmLabel: t('cg.modeAsk.ok') }))) return
-        setStatus(await window.office.setRemoteMode(d.method))
-      }
+      if (!(await matchMode(d))) return
       saveConnectGuide((g) => startDraft(g, d, Date.now()))
       setTarget(d.target)
       setDirection(d.direction)
@@ -170,8 +192,15 @@ function GuideWindow({ start }: { start: GuideStart }) {
       setIsStarting(false)
     }
   }
-  const pickTarget = (picked: ConnectTarget) => {
+  const pickTarget = async (picked: ConnectTarget) => {
     if (draft?.target === picked) {
+      if (isStarting) return
+      setIsStarting(true)
+      try {
+        if (!(await matchMode(draft))) return
+      } finally {
+        setIsStarting(false)
+      }
       setTarget(picked)
       setDirection(draft.direction ?? 'out')
       setMethod(draft.method)
@@ -249,7 +278,7 @@ function GuideWindow({ start }: { start: GuideStart }) {
           help: (
             <div className="flex flex-wrap gap-x-6">
               <LinkButton disabled={!status} onClick={() => void begin({ target: 'phone', direction: 'out', method: 'lan' })}>{t('cg.phone0.wifi')}</LinkButton>
-              <LinkButton onClick={() => pickTarget('pc')}>{t('cg.phone0.toPc')}</LinkButton>
+              <LinkButton onClick={() => void pickTarget('pc')}>{t('cg.phone0.toPc')}</LinkButton>
             </div>
           ),
           primary: (
@@ -398,7 +427,7 @@ function GuideWindow({ start }: { start: GuideStart }) {
       <OptionCard
         title={t(`cg.name.${kind}`)}
         desc={t(kind === 'phone' ? 'cg.pick.phoneDesc' : 'cg.pick.pcDesc')}
-        onClick={() => pickTarget(kind)}
+        onClick={() => void pickTarget(kind)}
         pic={
           <span className="flex min-h-[84px] w-full items-center justify-center gap-1.5">
             <Device icon={MonitorIcon} isSmall />
@@ -491,7 +520,7 @@ function GuideWindow({ start }: { start: GuideStart }) {
             <LinkButton aria-pressed={isWifi} onClick={() => setMethod(isWifi ? 'tailscale' : 'lan')}>
               {t(isWifi ? 'cg.pc0.wifiOn' : 'cg.pc0.wifi')}
             </LinkButton>
-            <LinkButton onClick={() => pickTarget('phone')}>{t('cg.pc0.toPhone')}</LinkButton>
+            <LinkButton onClick={() => void pickTarget('phone')}>{t('cg.pc0.toPhone')}</LinkButton>
           </div>
         </>
       ),
@@ -581,6 +610,8 @@ function GuideWindow({ start }: { start: GuideStart }) {
     >
       {isQuitting && draft ? (
         <QuitConfirm state={draftText(draft)} name={t(`cg.name.${draft.target}`)} onKeep={() => setIsQuitting(false)} />
+      ) : isModeWaiting ? (
+        <GuideFrame shell={shell} scene={{ sceneKey: 'loading', title: t('cg.loading') }} />
       ) : page === 'link' && status && (target === 'phone' || direction === 'out') ? (
         target === 'phone' ? (
           <PhoneLink {...link} onGetApp={() => show('appGet')} onUpdatePc={() => openSettings(SECTION_ID.version)} />

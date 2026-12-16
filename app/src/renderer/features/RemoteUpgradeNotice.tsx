@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { RefreshCwIcon, WifiIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { WorkDialog } from './work/WorkDialog'
+import { openConnectGuide, useConnectGuideUi } from './connect/guideStore'
 import { useOffice } from '@/store'
 import { t } from '@shared/i18n'
 
@@ -11,7 +12,6 @@ import { t } from '@shared/i18n'
 export function RemoteUpgradeNotice() {
   const isLoaded = useOffice((s) => s.isLoaded)
   const isSeen = useOffice((s) => s.settings.isFullAccessNoticeSeen)
-  const setView = useOffice((s) => s.setView)
   const [isOpen, setIsOpen] = useState(false)
   const [isBusy, setIsBusy] = useState(false)
   const isChecked = useRef(false)
@@ -35,8 +35,8 @@ export function RemoteUpgradeNotice() {
     await window.office.regenerateRemoteQr()
     setIsBusy(false)
     close()
-    // 새 QR은 설정 › 휴대폰 연결의 "QR 보기"에서
-    setView('settings')
+    // 새 QR은 휴대폰 연결 안내 창의 마지막 단계에서 보여 준다
+    openConnectGuide('phone')
   }
 
   // 시안 dlg-system · phone-changed 모양 (창 560 / 폰 아래 시트). 내용은 실제 바뀐 점 — 휴대폰이 PC를 모두 조작할 수 있게 됨 (dev-plan §1-5)
@@ -50,7 +50,7 @@ export function RemoteUpgradeNotice() {
       desc={t('remoteUpgrade.body')}
       left={
         <Button variant="secondary" disabled={isBusy} onClick={() => void handleRegenerate()}>
-          <RefreshCwIcon /> {t('remote.regenerateQr')}
+          <RefreshCwIcon /> {t('connect.qr.renew')}
         </Button>
       }
       actions={<Button onClick={close}>{t('v3dev.changed.mine')}</Button>}
@@ -69,19 +69,21 @@ export function RemoteUpgradeNotice() {
 export function RemoteLanNotice() {
   const isLoaded = useOffice((s) => s.isLoaded)
   const isUpgradeSeen = useOffice((s) => s.settings.isFullAccessNoticeSeen)
+  // 연결 안내 창을 따라가는 동안에는 그 위에 겹쳐 띄우지 않고 닫힌 뒤에 확인한다
+  const isGuideOpen = useConnectGuideUi((s) => s.start !== null)
   const [isOpen, setIsOpen] = useState(false)
   const [isBusy, setIsBusy] = useState(false)
   const isChecked = useRef(false)
 
   useEffect(() => {
-    if (!isLoaded || !isUpgradeSeen || isChecked.current) return
+    if (!isLoaded || !isUpgradeSeen || isGuideOpen || isChecked.current) return
     isChecked.current = true
     void window.office.remoteStatus().then((s) => {
       if (!s.isLanNoticePending) return
       if (s.isEnabled) setIsOpen(true)
       else void window.office.dismissRemoteLanNotice()
     })
-  }, [isLoaded, isUpgradeSeen])
+  }, [isLoaded, isUpgradeSeen, isGuideOpen])
 
   const close = () => {
     setIsOpen(false)

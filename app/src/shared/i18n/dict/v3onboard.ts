@@ -230,8 +230,8 @@ export default {
   // ── 휴대폰 연결 안내 창 ──
   'v3dev.changed.mine': { ko: '내 휴대폰이 맞아요', en: "It's my phone", ja: '自分のスマホです', zh: '是我的手机' },
   'v3dev.changed.ifNot': { ko: '내 휴대폰이 아니거나 잘 모르겠으면', en: "If it's not your phone, or you're not sure", ja: '自分のスマホでない、またはよく分からない場合', zh: '如果不是你的手机或不确定' },
-  'v3dev.changed.step1': { ko: "아래 'QR 다시 만들기'를 눌러요", en: "Press 'Create new QR' below", ja: '下の「QRを作り直す」を押します', zh: '点下面的“重新生成二维码”' },
-  'v3dev.changed.step2': { ko: '설정 › 연결에서 새 QR을 열어요', en: 'Open the new QR in Settings › Connect', ja: '設定 › 接続で新しいQRを開きます', zh: '在 设置 › 连接 中打开新二维码' },
+  'v3dev.changed.step1': { ko: "아래 'QR 새로 만들기'를 눌러요", en: "Press 'Make a new QR code' below", ja: '下の「QRを作り直す」を押します', zh: '点下面的“重新生成二维码”' },
+  'v3dev.changed.step2': { ko: '안내 창이 열리면 따라가요. 닫았다면 메뉴판 맨 아래 [휴대폰·PC 연결] → [휴대폰 연결]에서 다시 열어요', en: 'Follow the guide that opens. If you close it, reopen it at the bottom of the menu: [Connect phone/PC] → [Connect phone]', ja: '案内が開いたら順に進みます。閉じた場合は、メニューの一番下の［スマホ・PC接続］→［スマホの接続］からもう一度開けます', zh: '按照打开的向导操作。如果关闭了，可从菜单最下方的［连接手机·电脑］→［连接手机］重新打开' },
   'v3dev.changed.step3': { ko: '내 휴대폰 앱으로 새 QR을 찍으면 끝이에요', en: 'Scan the new QR with the app on your phone — done', ja: '自分のスマホのアプリで新しいQRを読み取れば完了です', zh: '用你手机上的应用扫描新二维码就好了' },
   'v3dev.changed.oldQr': { ko: '예전 QR은 더 이상 쓸 수 없어요.', en: "The old QR code can't be used anymore.", ja: '以前のQRはもう使えません。', zh: '旧的二维码将无法再使用。' },
   'v3dev.option.title': { ko: '휴대폰 연결을 더 안전하게 할 수 있어요', en: 'You can make your phone connection safer', ja: 'スマホ接続をもっと安全にできます', zh: '可以让手机连接更安全' },

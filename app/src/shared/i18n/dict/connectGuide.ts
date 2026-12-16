@@ -251,6 +251,9 @@ export default {
   'cg.out.askOnly': e('**직접 넣은 경우에만 허락하세요.**', '**Allow only if it was you.**', '**自分で入れた場合だけ許可してください。**', '**仅在本人输入时允许。**'),
   'cg.out.askBox': e("‘{name}’ PC가 연결하려고 해요", '“{name}” wants to connect', '「{name}」が接続しようとしています', '“{name}”想要连接'),
   'cg.out.askDesc': e('허락하면 그 PC에서 이 사무실을 쓸 수 있어요', 'If you allow it, that PC can use this office', '許可すると、そのPCでこのオフィスを使えます', '允许后，那台电脑可以使用这个办公室'),
+  'cg.out.boxTitle': e('따로 뜬 창에서 눌러 주세요', 'Answer in the separate window', '別ウィンドウで押してください', '请在单独弹出的窗口中点击'),
+  'cg.out.boxDesc': e('이 PC에 따로 뜬 창에서 연결 요청을 확인하고 [허락] 또는 [거절]을 눌러 주세요.', 'Check the request in the separate window on this PC, then click [Allow] or [Refuse].', 'このPCに開いた別ウィンドウで接続の求めを確認し、［許可］または［拒否］を押してください。', '请在本机单独弹出的窗口中确认连接请求，然后点击［允许］或［拒绝］。'),
+  'cg.out.boxHidden': e('창이 보이지 않으면 다른 창 뒤를 확인해 주세요.', 'If you do not see it, look behind your other windows.', '見当たらない場合は、ほかのウィンドウの後ろを確認してください。', '如果看不到，请查看其他窗口后面。'),
   'cg.out.denied': e('연결을 거절했어요. 내 PC가 맞았다면 그 PC에서 [다시 요청하기]를 눌러요.', 'You refused the connection. If it was your PC, click [Ask again] on it.', '接続を拒否しました。自分のPCだった場合は、そのPCで［もう一度求める］を押します。', '已拒绝连接。如果是你的电脑，请在那台电脑上点击［重新请求］。'),
 
   // 5 연결 · 다른 PC를 여기서
@@ -322,6 +325,7 @@ export default {
   'cg.help.qr.code': e('코드로 연결하기', 'Connect with a code', 'コードで接続する', '用代码连接'),
   'cg.help.qr.codeDesc': e('휴대폰 앱의 [코드로 연결하기]를 누르고 아래 두 가지를 넣어요.', 'In the phone app, tap [Connect with a code] and enter these two.', 'スマホアプリの［コードで接続する］を押し、下の2つを入れます。', '在手机应用中点击［用代码连接］，输入下面两项。'),
   'cg.help.qr.address': e('PC 주소 **{address}**', 'PC address **{address}**', 'PCのアドレス **{address}**', '电脑地址 **{address}**'),
+  'cg.help.qr.port': e('포트 **{port}**', 'Port **{port}**', 'ポート **{port}**', '端口 **{port}**'),
   'cg.help.qr.codeIs': e('코드 **{code}**', 'Code **{code}**', 'コード **{code}**', '代码 **{code}**'),
   'cg.help.qr.old': e('업데이트하라고 나와요', 'It asks for an update', 'アップデートを求められます', '提示需要更新'),
   'cg.help.qr.oldDesc': e('두 앱 중 하나가 예전 버전이에요. 휴대폰에 나온 쪽을 새로 받은 뒤 다시 찍어요.', 'One of the two apps is out of date. Update the one named on your phone, then scan again.', 'どちらかのアプリが古いバージョンです。スマホに表示された方を更新してから、もう一度読み取ります。', '其中一个应用版本过旧。请更新手机上提示的那一个，然后重新扫描。'),

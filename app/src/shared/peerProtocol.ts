@@ -79,6 +79,8 @@ export interface PeerSlotView {
   view: boolean
   /** 허락을 기다리는 중 (저쪽이 hello로 요청했고 이 PC 앞에서 아직 정하지 않음) */
   viewPending: boolean
+  /** 이 요청을 따로 뜬 상자가 이미 묻고 있다 — 화면은 [허락]·[거절]을 또 보이지 않는다. 상자를 띄우지 못하면 false로 돌아온다 */
+  isAskedInBox?: boolean
 }
 
 // ── 주소 규칙 ─────────────────────────────────────────

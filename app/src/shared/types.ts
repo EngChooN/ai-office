@@ -1419,7 +1419,7 @@ export interface TsDevice {
   /** 지금 켜져 있다 (제어 서버 접속 기준) */
   isOnline: boolean
 }
-/** 휴대폰·다른 PC로 나가는 응답에서 반드시 빼는 RemoteStatus 칸 — main/remote/v2.ts stripAttachmentPaths가 쓴다 */
+/** 휴대폰·다른 PC로 나가는 응답과 비서(AI)가 읽는 조회 결과에서 반드시 빼는 RemoteStatus 칸 — main/remote/v2.ts stripAttachmentPaths, main/secretaryCompact.ts compactGeneric이 쓴다 */
 export const TS_PRIVATE_KEYS: readonly string[] = ['tsAccount', 'tsDevices']
 
 /** 화면에 보내는 원격 상태 — 비밀(토큰·해시·키)은 없다 */

@@ -21,7 +21,9 @@ interface ConnectSim {
   phoneAsk(via?: 'qr' | 'code'): void
   phoneTimeout(): void
   qrExpire(): void
-  peerAsk(label?: string): void
+  /** isBoxed: 따로 뜬 상자가 이미 묻고 있는 요청 → peerBoxAnswer로 답한다 */
+  peerAsk(label?: string, isBoxed?: boolean): void
+  peerBoxAnswer(isAllowed: boolean): void
   peerGrant(): void
   peerDeny(): void
   rotateCode(): void
@@ -270,8 +272,12 @@ function install() {
     },
     phoneTimeout: () => failPhone('approval_timeout'),
     qrExpire: () => void setStatus({ qrExpiresAt: Date.now() - 1000 }),
-    peerAsk: (label = PC_NAMES[0]) => {
-      slots = [...slots, { id: newId('slot'), label, createdAt: Date.now(), lastSeenAt: Date.now(), view: false, viewPending: true }]
+    peerAsk: (label = PC_NAMES[0], isBoxed = false) => {
+      slots = [...slots, { id: newId('slot'), label, createdAt: Date.now(), lastSeenAt: Date.now(), view: false, viewPending: true, isAskedInBox: isBoxed }]
+      setStatus({})
+    },
+    peerBoxAnswer: (isAllowed) => {
+      slots = slots.map((s) => (s.viewPending ? { ...s, view: isAllowed, viewPending: false, isAskedInBox: false } : s))
       setStatus({})
     },
     peerGrant: () => setLastStatus('ready'),
