@@ -76,8 +76,9 @@ export function RoomWorkSheet({ room, open, onClose, people, staffCount }: { roo
         aria-describedby={undefined}
         // 고르기 모드: 아래 고정 줄이 시트 바닥에 붙게 세로 flex로, 오른쪽 위 × 대신 [취소] (시안 tidy-phones ②)
         // 목록: 닫기(×)는 머리(RoomWorkHead) 안 [정리] 오른쪽으로 옮겨 머리와 함께 위에 붙는다
-        // PC 목록·고르기는 높이 고정 — 탭을 바꾸거나 줄이 늘고 줄 때 창 크기가 출렁이지 않게 (상세는 내용 높이, 폰은 92dvh 그대로)
-        className={cn('content-start gap-0 px-0 pt-0 [--dlg-px:0px] max-md:min-h-[60dvh] phone:h-[92dvh] phone:px-0 phone:pt-[18px] phone:[--dlg-px:0px]', !nav.openId && 'h-[min(80vh,720px)] [&>button:last-child]:hidden', nav.picked && !nav.openId && 'flex flex-col pb-0 phone:pb-0')}
+        // PC는 목록·고르기·상세 모두 높이 고정 — 탭·상세를 오가거나 줄이 늘고 줄 때 창 크기가 출렁이지 않게 (폰은 92dvh 그대로)
+        // 목록·고르기는 판을 불투명(panel-opaque)으로 — 불투명 머리 줄이 반투명 판 위에서 띠로 보이지 않고, 스크롤마다 뒤를 흐리지 않게
+        className={cn('content-start gap-0 px-0 pt-0 [--dlg-px:0px] h-[min(80vh,720px)] max-md:min-h-[60dvh] phone:h-[92dvh] phone:px-0 phone:pt-[18px] phone:[--dlg-px:0px]', !nav.openId && 'panel-opaque [&>button:last-child]:hidden', nav.picked && !nav.openId && 'flex flex-col pb-0 phone:pb-0')}
       >
         {nav.picked && !nav.openId ? (
           <>
