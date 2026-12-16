@@ -1849,3 +1849,11 @@ nearestRecordDay(dateMs: number, direction?: 'before' | 'after'): Promise<number
 
 ## 2026-12-15 결재 기록 검사 뒷정리 ENOTEMPTY 고침 (업무 보드 '결재 기록 검사 뒷정리 실패(ENOTEMPTY) 고치기')
 - 원인: `approvalRecord.test.mts`가 `effectAsk`를 넘기지 않아 Bash 결재마다 결재 카드 AI 추정이 진짜 `claude`를 띄웠고(임시 HOME), 그 프로세스가 `home/.claude/sessions/*.key`를 늦게 써서 `after()`의 `rmSync`가 5번에 1번꼴 실패(지운 뒤에도 폴더가 다시 생겨 TMPDIR에 434개 쌓여 있었음). `roomRouting`처럼 가짜 `effectAsk`를 넣고 `afterEach`에서 기다림 + `rmSync`에 `maxRetries: 5, retryDelay: 50`. 다른 검사는 sdk.query를 기록해 본 결과 진짜 claude를 띄우는 곳 없음. 단독 15회·전체 5회 모두 fail 0.
+
+## 2026-12-16 폰 앱 태블릿 배치 왼쪽 메뉴·원격 PC 칩·자율 칩 (업무 보드 '폰 왼쪽 메뉴·원격 PC 표시·자율 표시 고치기', 대표 폴드 안쪽 캡처)
+- 대상: 폰 앱이 폭 840 이상(폴드 안쪽 약 1100)에서 쓰는 태블릿 배치(`App` `DesktopShell isTablet` + `Sidebar isTablet`) — PC 틀 기준 아님(대표 지적). 더보기 시트는 이미 아래 시트로 떠서 대표 요청으로 제외
+- 레일: 동그라미 40/36(높이 920 아래 줄임) → 52·아이콘 24·간격 12, 높이 760 아래 48·간격 10(640 아래 간격 8). 48 아래로는 줄이지 않음(이디자 검토: 안드로이드 누르는 곳 48dp). 숫자 배지는 동그라미 오른쪽 위 바깥(-4)에 바탕색 테두리 2 — `Sidebar.tsx TABLET_BTN`·`NavCount isTablet`
+- 원격 PC 칩: 안드로이드가 웹이 알린 칸(`data-pc-chip-slot`) 위에 그리고, 칸 폭 80 미만이면 이름을 숨김(`PcPicker.kt`) → 레일 칸 56에선 '점 + ⌄'만 보였다. 칸을 창 맨 윗줄 왼쪽 폭 180(`data-pc-chip-slot="start"`)으로 옮기고 `install.ts`가 `pad:true`로 알려 칸 왼쪽 끝에 '● PC 이름 ⌄'. 안드로이드 코드는 그대로(웹은 APK assets에 들어가므로 다음 앱 빌드부터 반영). 누르면 앱의 PC 고르기 전체 화면(`PcPickerScreen`) — 동작은 바꾸지 않음
+- 자율 칩 `.isl-auto-chip`: 32 → 28(누르는 곳 `::before` 위아래 10씩 넓혀 48), 알약(32)과 세로 가운데 22 일치. PC 창 머리도 같은 부품이라 같이 바뀜(1400폭 확인). 폰 한 줄 알림 안(`.isl-ph`)은 32 그대로
+- 미리보기: `chip=PC이름`이면 가짜 셸이 안드로이드와 같은 자리 규칙으로 칩을 그린다(`fakeShell.ts drawFakeChip`)
+- 점 색은 '연결 상태'가 아니라 '일시 정지 아님(초록)/일시 정지(노랑)'(`PcPicker.kt dotColor`) — 끊김 표시는 이번에 바꾸지 않음

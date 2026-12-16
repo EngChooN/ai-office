@@ -135,7 +135,7 @@ document.addEventListener('focusin', (e) => {
 bridge.notify({ type: 'ready', features: ['ime', 'pc-chip', ...SCREEN_CAPABILITIES] })
 
 // 칩을 얹어도 되는지와 자리(114절):
-//  - 태블릿(PC 배치): 메뉴판 맨 위 칸([data-pc-chip-slot], features/Sidebar)이 가려지지 않고 보이면 그 칸 가운데에. 글자를 비킬 필요 없음(pad:false)
+//  - 태블릿(PC 배치): 창 맨 윗줄 왼쪽 칸([data-pc-chip-slot="start"], App DesktopShell)이 가려지지 않고 보이면 그 칸 왼쪽 끝에(pad:true — 칸 폭 180이라 앱이 이름까지 그린다, 12-16). 비킬 제목 줄(.pc-header)은 태블릿에 없다
 //  - 폰: 칩이 올라갈 점(왼쪽 위)에 실제로 제목 줄(.pc-header)이 보일 때만 — 제목 줄 세로 가운데, 제목 글자와 같은 왼쪽 16에.
 //    직원 패널·팝업·대화방 연결 안내(제목 위)·가로/낮은 창에서 제목 줄이 숨은 경우는 그 점이 다른 요소라 false → 앱이 예전 별도 PC 줄로 돌린다
 let lastChip = ''
@@ -145,7 +145,9 @@ function chipNotice(): Extract<BridgeNotice, { type: 'chip' }> {
   if (slot) {
     const r = slot.getBoundingClientRect()
     const isSeen = r.width > 0 && !!document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)?.closest('[data-pc-chip-slot]')
-    return isSeen ? { type: 'chip', show: true, x: Math.round(r.left), y: Math.round(r.top + r.height / 2), w: Math.round(r.width), pad: false } : { type: 'chip', show: false }
+    // data-pc-chip-slot="start"(태블릿 맨 윗줄 왼쪽)는 칸 왼쪽 끝에 붙여 그린다(pad) — 아니면 칸 가운데(옛 레일 칸)
+    const isStart = slot.dataset.pcChipSlot === 'start'
+    return isSeen ? { type: 'chip', show: true, x: Math.round(r.left), y: Math.round(r.top + r.height / 2), w: Math.round(r.width), pad: isStart } : { type: 'chip', show: false }
   }
   const head = document.elementFromPoint(16, 24)?.closest<HTMLElement>('.pc-header')
   const r = head?.getBoundingClientRect()

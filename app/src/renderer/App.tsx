@@ -155,6 +155,9 @@ function DesktopShell({ children, isTablet = false }: { children?: React.ReactNo
       <div className="app-top relative h-11 shrink-0 [-webkit-app-region:drag]">
         {/* 다른 PC 창이면 아일랜드 왼쪽 끝에 그 PC 연결 칸이 붙는다 (52절 A안) */}
         <PcIsland />
+        {/* 태블릿(폰 앱 넓은 화면): 왼쪽 끝에 폰 앱이 그리는 PC 칩 'PC 이름 ⌄' 자리 (mobile/install.ts가 자리를 알린다). 폭 180이면 이름까지 보인다 —
+            앱은 칸 폭 80 미만이면 이름을 숨긴다(PcPicker). 840폭에서 아일랜드 한 줄 알림(가운데 440)과 겹치지 않는 폭 (12-16) */}
+        {isTablet && <div data-pc-chip-slot="start" className="absolute top-0 left-3 h-11 w-[180px]" />}
         {/* 사이드바 숨기기(121절 3안): 신호등 옆 — 넓은 PC 메뉴판에만 (1024 미만 아이콘 줄·태블릿은 그대로) */}
         {!isTablet && <SidebarToggle />}
         {/* 창 맨 위 줄 오른쪽 '? 도움말'은 떠 있는 조작층 — 머리 버튼과 같은 유리(86절 B4) */}

@@ -1416,6 +1416,27 @@ function setGrid(grid: OfficeSnapshot['shop']['grid']) {
   setTimeout(() => port.onmessage?.({ data: JSON.stringify({ type: 'event', name: 'snapshot', data: { ...snapshot } }) }), 60)
 }
 
+/** 폰 앱이 화면 위에 그리는 PC 칩 흉내 (chip=집 PC): 안드로이드 WebShell·PcPicker와 같은 자리 규칙 — 높이 48, pad면 칸 왼쪽 끝·아니면 칸 가운데, 칸 폭 80 미만이면 이름 숨김 */
+function drawFakeChip(msg: { show: boolean; x?: number; y?: number; w?: number; pad?: boolean }) {
+  const name = params.get('chip')
+  document.getElementById('fake-pc-chip')?.remove()
+  if (!name || !msg.show) return
+  const chip = document.body.appendChild(document.createElement('div'))
+  chip.id = 'fake-pc-chip'
+  const w = msg.w ?? 0
+  chip.style.cssText = `position:fixed;z-index:9999;top:${Math.max(0, (msg.y ?? 24) - 24)}px;height:48px;max-width:${w}px;display:flex;align-items:center;gap:7px;padding:0 4px;pointer-events:none;color:var(--text);font:700 15px/1 system-ui`
+  chip.appendChild(document.createElement('i')).style.cssText = 'width:8px;height:8px;border-radius:50%;background:#3FC168;flex:none'
+  if (w >= 80) {
+    const label = chip.appendChild(document.createElement('span'))
+    label.style.cssText = 'white-space:nowrap;overflow:hidden;text-overflow:ellipsis'
+    label.textContent = name
+  }
+  const caret = chip.appendChild(document.createElement('span'))
+  caret.style.cssText = 'opacity:.6;flex:none;font-size:12px'
+  caret.textContent = '⌄'
+  chip.style.left = `${msg.pad ? (msg.x ?? 0) : (msg.x ?? 0) + Math.max(0, (w - chip.offsetWidth) / 2)}px`
+}
+
 type Port = { postMessage(text: string): void; onmessage: ((e: { data: string }) => void) | null }
 const port: Port = {
   onmessage: null,
@@ -1424,6 +1445,7 @@ const port: Port = {
     const reply = (m: unknown) => setTimeout(() => port.onmessage?.({ data: JSON.stringify(m) }), 30)
     const ok = (result: unknown) => reply({ type: 'result', id: msg.id, ok: true, result: result === undefined ? null : result })
     const fail = (status: number, code: string, message: string, alternative?: string) => reply({ type: 'result', id: msg.id, ok: false, error: { status, code, message, ...(alternative ? { alternative } : {}) } })
+    if (msg.type === 'chip') return drawFakeChip(msg)
     if (msg.type === 'ready') {
       reply({ type: 'hello', platform: 'android', appVersion: '1.1.0-preview', protocol: 2, isTablet: innerWidth >= 840 })
       reply({ type: 'connection', state: 'open' })
