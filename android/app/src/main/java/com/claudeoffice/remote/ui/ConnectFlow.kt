@@ -125,6 +125,28 @@ fun StepList(steps: List<Pair<StepMark, String>>) {
     }
 }
 
+/** 첫 화면의 할 일 하나. isMain만 파랑으로 강조한다 */
+class StartStep(val text: String, val note: String? = null, val isMain: Boolean = false)
+
+/** 번호 붙은 할 일 목록 (첫 화면). 강조하지 않는 줄도 흐리게 하지 않는다 — 앱은 1번을 이미 했는지 모른다 */
+@Composable
+fun StartSteps(steps: List<StartStep>) {
+    val c = Office.colors
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.s3)) {
+        steps.forEachIndexed { i, s ->
+            Row(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}, horizontalArrangement = Arrangement.spacedBy(Space.s3)) {
+                Box(Modifier.size(28.dp).background(if (s.isMain) c.primary else c.fill, CircleShape), contentAlignment = Alignment.Center) {
+                    Text("${i + 1}", style = Type.bodySmall, color = if (s.isMain) c.onPrimary else c.onSurface, fontWeight = FontWeight.Bold)
+                }
+                Column(Modifier.weight(1f).padding(top = 2.dp)) {
+                    Text(s.text, style = Type.bodyLarge, color = if (s.isMain) c.primary else c.onSurface, fontWeight = if (s.isMain) FontWeight.Bold else FontWeight.Normal)
+                    s.note?.let { Text(it, style = Type.bodySmall, color = c.onSurfaceMuted) }
+                }
+            }
+        }
+    }
+}
+
 /** 옅은 바탕의 안내 상자 */
 @Composable
 private fun HintBox(text: String) {
@@ -135,7 +157,7 @@ private fun HintBox(text: String) {
 // ── 연결 중 ─────────────────────────────────────────
 
 /**
- * 연결 중. waitingApproval이면 PC 앞 승인을 기다리는 단계 (새 휴대폰 첫 연결 — PC가 approval_pending으로 답한다).
+ * 연결 중. waitingApproval이면 PC 앞 허락을 기다리는 단계 (새 휴대폰 첫 연결 — PC가 approval_pending으로 답한다).
  * address는 QR의 주소, onStop은 '연결 그만두기'
  */
 @Composable
@@ -148,14 +170,14 @@ fun ConnectingScreen(address: String, waitingApproval: Boolean, onStop: () -> Un
     ) {
         Column(Modifier.fillMaxWidth().padding(top = Space.s5, bottom = Space.s2), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Space.s3)) {
             CircularProgressIndicator(color = c.primary, strokeWidth = 6.dp, modifier = Modifier.size(64.dp))
-            Text(S.get(R.string.conn_ing_head), style = Type.titleMedium, color = c.onSurface, textAlign = TextAlign.Center)
+            Text(S.get(if (waitingApproval) R.string.conn_ing_wait_head else R.string.conn_ing_head), style = Type.titleMedium, color = c.onSurface, textAlign = TextAlign.Center)
             MutedText(S.get(if (waitingApproval) R.string.conn_ing_wait_sub else R.string.conn_ing_sub))
         }
         StepList(
             listOf(
                 StepMark.DONE to S.get(R.string.conn_step_qr),
                 if (waitingApproval) StepMark.DONE to S.get(R.string.conn_step_found, address) else StepMark.NOW to S.get(R.string.conn_step_find),
-                if (waitingApproval) StepMark.NOW to S.get(R.string.conn_step_approve_now) else StepMark.TODO to S.get(R.string.conn_step_approve),
+                (if (waitingApproval) StepMark.NOW else StepMark.TODO) to S.get(R.string.conn_step_approve),
                 StepMark.TODO to S.get(R.string.conn_step_open),
             ),
         )
@@ -210,8 +232,8 @@ fun ConnectFailScreen(
         navIcon = Icons.Filled.Close, onNav = onClose,
         foot = {
             if (!t.isQrProblem) PrimaryButton(S.get(R.string.btn_retry), onRetry, Modifier.fillMaxWidth())
-            if (t.isQrProblem) PrimaryButton(S.get(R.string.btn_new_qr), onScan, Modifier.fillMaxWidth())
-            else SecondaryButton(S.get(R.string.btn_new_qr), onScan, Modifier.fillMaxWidth())
+            if (t.isQrProblem) PrimaryButton(S.get(R.string.btn_scan_new_qr), onScan, Modifier.fillMaxWidth())
+            else SecondaryButton(S.get(R.string.btn_scan_new_qr), onScan, Modifier.fillMaxWidth())
             onBackToPrevious?.let { SecondaryButton(S.get(R.string.btn_back_to_prev), it, Modifier.fillMaxWidth()) }
         },
     ) {
@@ -305,7 +327,7 @@ fun PcPickerScreen(
                 val label = if (sel.id == pcs.currentId) S.get(R.string.pick_keep, sel.name) else S.get(R.string.pick_connect, sel.name)
                 PrimaryButton(label, { if (sel.id == pcs.currentId) onClose() else onPick(sel.id) }, Modifier.fillMaxWidth())
             }
-            SecondaryButton("＋ " + S.get(R.string.btn_new_qr), onAdd, Modifier.fillMaxWidth())
+            SecondaryButton("＋ " + S.get(R.string.btn_scan_new_qr), onAdd, Modifier.fillMaxWidth())
         },
     ) {
         Text(S.get(R.string.pick_desc), style = Type.bodyLarge, color = c.onSurface)

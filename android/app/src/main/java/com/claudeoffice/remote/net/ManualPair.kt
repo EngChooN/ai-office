@@ -46,6 +46,19 @@ fun isPairHostAllowed(raw: String): Boolean {
     return TS_NET.matches(host)
 }
 
+private val HOST_PORT = Regex("^([^:]+):(\\d{1,5})$")
+
+/**
+ * 주소 칸과 포트 칸에서 실제 주소·포트를 정한다. PC는 '100.x.x.x:47900'처럼 포트까지 붙여 보여 주므로 나눠서 쓴다.
+ * 포트 칸을 채웠으면 그 값이 우선이고, 둘 다 없으면 기본 포트다. 허용 주소인지는 checkPairInput이 나눈 주소로 본다
+ */
+fun resolvePairAddress(hostText: String, portText: String): Pair<String, Int> {
+    val raw = hostText.trim().lowercase()
+    val m = HOST_PORT.matchEntire(raw)
+    val port = portText.trim().ifEmpty { m?.groupValues?.get(2) ?: DEFAULT_PORT.toString() }
+    return (m?.groupValues?.get(1) ?: raw) to (port.toIntOrNull() ?: 0)
+}
+
 /** 입력 정규화 (설계서 1-4): 공백·하이픈 제거 → 대문자 → O→0, I·L→1. 12글자 Crockford base32가 아니면 null */
 fun normalizePairCode(raw: String): String? {
     val c = raw.filter { it != '-' && !it.isWhitespace() }.uppercase()

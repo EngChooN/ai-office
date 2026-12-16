@@ -77,7 +77,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 
 @Composable
 /**
- * 첫 화면 (A안 phone-app · qr): 단계 목록 + [카메라 열기], 아래 고정 [코드 직접 입력]·[나중에 할게요].
+ * 첫 화면 (A안 phone-app · qr): 할 일 3개(2번 QR 찍기만 강조), 아래 고정 [QR 코드 찍기]·[코드로 연결하기]·[나중에 할게요].
  * 연결한 PC가 없을 때만 보이므로 '나중에'는 앱을 뒤로 보낸다 (다시 열면 이 화면)
  */
 fun StartScreen(onScan: () -> Unit, onManual: () -> Unit) {
@@ -86,6 +86,7 @@ fun StartScreen(onScan: () -> Unit, onManual: () -> Unit) {
     ConnectScaffold(
         title = S.get(R.string.conn_qr_title),
         foot = {
+            PrimaryButton(S.get(R.string.btn_scan_qr), onScan, Modifier.fillMaxWidth())
             SecondaryButton(S.get(R.string.conn_manual), onManual, Modifier.fillMaxWidth())
             PlainTextButton(S.get(R.string.btn_later), { (context as? android.app.Activity)?.moveTaskToBack(true) }, Modifier.fillMaxWidth(), color = c.onSurfaceMuted)
         },
@@ -94,16 +95,15 @@ fun StartScreen(onScan: () -> Unit, onManual: () -> Unit) {
             Image(painterResource(R.drawable.app_icon), contentDescription = null, modifier = Modifier.size(72.dp))
             Text(S.get(R.string.onb_title), style = Type.titleLarge, color = c.onSurface, textAlign = TextAlign.Center)
         }
-        StepList(
+        StartSteps(
             listOf(
-                StepMark.NOW to S.get(R.string.conn_qr_step1),
-                StepMark.TODO to S.get(R.string.conn_start_step2),
-                StepMark.TODO to S.get(R.string.conn_start_step3),
+                StartStep(S.get(R.string.onb_step1), note = S.get(R.string.onb_step1_note)),
+                StartStep(S.get(R.string.onb_step2), note = S.get(R.string.conn_qr_step1), isMain = true),
+                StartStep(S.get(R.string.onb_step3)),
             ),
         )
-        PrimaryButton(S.get(R.string.btn_open_camera), onScan, Modifier.fillMaxWidth())
         Text(
-            S.get(R.string.conn_start_ts) + "\n" + S.get(R.string.onb_camera_note), style = Type.bodySmall, color = c.onSurfaceMuted,
+            S.get(R.string.onb_wifi_note) + "\n" + S.get(R.string.onb_camera_note), style = Type.bodySmall, color = c.onSurfaceMuted,
             modifier = Modifier.fillMaxWidth().background(c.surface, Radius.lg).padding(Space.s3),
         )
     }
@@ -163,10 +163,10 @@ fun ScannerScreen(onPayload: (QrPayload) -> Unit, onNeedsUpdate: () -> Unit, onC
         }
     }
 
-    // A안 phone-app · qr: 카메라 네모 + 단계 목록, 아래 고정 '코드 직접 입력'·'나중에 할게요'
+    // A안 phone-app · qr: 카메라 네모 + 단계 목록, 아래 고정 '코드로 연결하기'·'나중에 할게요'
     val c = Office.colors
     ConnectScaffold(
-        title = S.get(R.string.conn_qr_title),
+        title = S.get(R.string.btn_scan_qr),
         navIcon = Icons.Filled.Close, onNav = onClose,
         foot = {
             onManual?.let { SecondaryButton(S.get(R.string.conn_manual), it, Modifier.fillMaxWidth()) }

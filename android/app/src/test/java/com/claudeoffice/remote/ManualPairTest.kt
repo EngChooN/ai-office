@@ -12,6 +12,7 @@ import com.claudeoffice.remote.net.normalizePairCode
 import com.claudeoffice.remote.net.pairKey
 import com.claudeoffice.remote.net.pairSalt
 import com.claudeoffice.remote.net.pairWithHost
+import com.claudeoffice.remote.net.resolvePairAddress
 import com.claudeoffice.remote.net.serverProofHex
 import com.claudeoffice.remote.net.toPayload
 import java.security.SecureRandom
@@ -119,6 +120,42 @@ class ManualPairTest {
         assertFalse(isPairHostAllowed("example.com"))
         assertFalse(isPairHostAllowed("evil.ts.net.example.com"))
         assertFalse(isPairHostAllowed(""))
+    }
+
+    /** PC 화면은 주소를 '100.x.x.x:47900'으로 보여 준다 — 그대로 옮겨 적어도 돼야 한다 */
+    @Test
+    fun addressMayCarryPort() {
+        assertEquals("100.64.0.1" to 47900, resolvePairAddress("100.64.0.1:47900", ""))
+        assertEquals("100.64.0.1" to 48000, resolvePairAddress(" 100.64.0.1:48000 ", ""))
+        assertEquals("my-mac.tail1234.ts.net" to 48000, resolvePairAddress("My-Mac.tail1234.ts.net:48000", ""))
+        assertEquals("100.64.0.1" to 47900, resolvePairAddress("100.64.0.1", ""))
+        // 포트 칸을 따로 채웠으면 그 값이 우선
+        assertEquals("100.64.0.1" to 50000, resolvePairAddress("100.64.0.1:47900", "50000"))
+        assertEquals("100.64.0.1" to 50000, resolvePairAddress("100.64.0.1", "50000"))
+    }
+
+    /** 포트를 떼어 내도 허용 주소 범위는 그대로다 */
+    @Test
+    fun addressWithPortKeepsHostRules() {
+        for ((text, e) in listOf(
+            "8.8.8.8:47900" to PairError.BAD_HOST,
+            "example.com:47900" to PairError.BAD_HOST,
+            "8.8.8.8:100.64.0.1" to PairError.BAD_HOST,
+            "100.64.0.1:47900:1" to PairError.BAD_HOST,
+            "100.64.0.1@8.8.8.8:47900" to PairError.BAD_HOST,
+            "100.64.0.1:" to PairError.BAD_HOST,
+            "https://100.64.0.1:47900" to PairError.BAD_HOST,
+            "100.64.0.1:80" to PairError.BAD_PORT,
+            "100.64.0.1:99999" to PairError.BAD_PORT,
+        )) {
+            val (h, p) = resolvePairAddress(text, "")
+            try {
+                checkPairInput(h, p, code)
+                fail("$text 는 거절돼야 함")
+            } catch (x: PairFailure) {
+                assertEquals(text, e, x.error)
+            }
+        }
     }
 
     @Test

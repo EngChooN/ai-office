@@ -30,7 +30,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import com.claudeoffice.remote.net.DEFAULT_PORT
 import com.claudeoffice.remote.net.PairError
 import com.claudeoffice.remote.net.PairFailure
 import com.claudeoffice.remote.net.QrPayload
@@ -38,6 +37,7 @@ import com.claudeoffice.remote.net.RecordingTransport
 import com.claudeoffice.remote.net.checkPairInput
 import com.claudeoffice.remote.net.isPairCode
 import com.claudeoffice.remote.net.pairWithHost
+import com.claudeoffice.remote.net.resolvePairAddress
 import com.claudeoffice.remote.net.toPayload
 import com.claudeoffice.remote.ui.theme.Office
 import com.claudeoffice.remote.ui.theme.Radius
@@ -48,8 +48,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /** 한 번 교환해 QR과 같은 QrPayload를 만든다. 실패하면 PairFailure */
-suspend fun pairByAddress(host: String, port: Int, code: String, clientName: String): QrPayload {
-    val h = host.trim().lowercase()
+suspend fun pairByAddress(hostText: String, portText: String, code: String, clientName: String): QrPayload {
+    val (h, port) = resolvePairAddress(hostText, portText)
     checkPairInput(h, port, code)
     val r = withContext(Dispatchers.IO) { pairWithHost(RecordingTransport(h, port), code, clientName) }
     return r.toPayload(h, port)
@@ -120,7 +120,7 @@ fun ManualConnectScreen(onPayload: (QrPayload) -> Unit, onClose: () -> Unit) {
                 error = null
                 scope.launch {
                     try {
-                        val p = pairByAddress(host, port.toIntOrNull() ?: if (port.isBlank()) DEFAULT_PORT else 0, code, android.os.Build.MODEL ?: "phone")
+                        val p = pairByAddress(host, port, code, android.os.Build.MODEL ?: "phone")
                         onPayload(p)
                     } catch (e: PairFailure) {
                         error = message(e)
