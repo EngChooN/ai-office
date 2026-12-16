@@ -7,6 +7,7 @@ import type { Settings } from '../shared/types.ts'
 import { parseRoom } from '../shared/chatRooms.ts'
 import { SECRETARY_TOOLS, type SecretaryRisk } from '../shared/secretaryTools.ts'
 import { shopItem } from '../shared/economy.ts'
+import { modelDisplayName } from '../shared/modelNames.ts'
 import { tr, type I18nArg, type I18nText } from '../shared/i18n/index.ts'
 import type { TKey } from '../shared/i18n/dict/index.ts'
 
@@ -59,6 +60,7 @@ function valueText(key: string, v: unknown, nameOf: NameOf): I18nArg {
   if (key === 'approvalMode' && typeof v === 'string') return APPROVAL_MODES.has(v) ? L(`secretary.v.approval.${v}` as TKey) : v
   if (key === 'weekdays' && Array.isArray(v)) return { list: v.map((d) => (Number(d) >= 0 && Number(d) <= 6 ? L(`secretary.v.weekday.${Number(d)}` as TKey) : String(d))), sep: '·' }
   if (key === 'provider' && typeof v === 'string') return v === 'codex' ? 'GPT' : v === 'claude' ? 'Claude' : v
+  if (key === 'model' && typeof v === 'string' && v) return v === 'default' ? L('hire.model.default') : modelDisplayName(v)
   if (key === 'cwd' || key === 'projectDir') return v ? String(v) : L('secretary.v.noFolder')
   if (typeof v === 'boolean') return L(v ? 'secretary.v.on' : 'secretary.v.off')
   if (typeof v === 'string') return v === '' ? L('secretary.v.empty') : quote(v)

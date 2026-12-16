@@ -421,10 +421,10 @@ export default {
     zh: '更改回答的语气与格式（输出风格）',
   },
   'slash.desc.model': {
-    ko: '이 직원의 성능 등급을 바꿔요 (default·fable·opus·sonnet·haiku). 값 없이 치면 지금 성능 등급을 알려 줘요',
-    en: 'Change this employee’s performance level (default, fable, opus, sonnet, haiku). Without a value it shows the current one',
-    ja: 'このスタッフの性能レベルを変えます (default・fable・opus・sonnet・haiku)。値なしで入力すると現在の性能レベルを表示します',
-    zh: '更改该员工的性能等级（default、fable、opus、sonnet、haiku）。不带值则显示当前等级',
+    ko: '이 직원의 성능 등급을 바꿔요. 값 없이 치면 지금 등급과 고를 수 있는 이름을 알려 줘요',
+    en: 'Change this employee’s performance level. Without a value it shows the current one and the available names',
+    ja: 'このスタッフの性能レベルを変えます。値なしで入力すると現在のレベルと選べる名前を表示します',
+    zh: '更改该员工的性能等级。不带值则显示当前等级和可选名称',
   },
   'slash.desc.effort': {
     ko: '이 직원의 생각 깊이를 바꿔요 (기본·low·medium·high·xhigh·max)',

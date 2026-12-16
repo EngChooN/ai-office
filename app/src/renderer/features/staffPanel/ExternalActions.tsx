@@ -15,6 +15,9 @@ import { IS_REMOTE_SCREEN } from '@/shell'
 import { PcOnlyState } from '@/components/pc-only-state'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { ConfirmButton } from '../today/parts'
+import { claudeModelLabel } from '@shared/modelNames'
+import { CLAUDE_MODEL_ROWS } from '../modelOptions'
+import { useProviders } from '../ProviderCards'
 
 // 직원 패널 (시안 report/a/staff-panel.js, ux10 10번 통일안): 머리(얼굴 48·이름·직무·상태·[＋][⋯][✕]) → 상태 띠(결재·진행) → 알약 탭 3개(대화·결재·정보) → 내용 → 입력줄.
 // 직원 종류(고용·외부·빠른 대화)·패널 폭·기기와 상관없이 같은 순서·모양. 자리는 본문 오른쪽에 붙는 칸(끌어서 폭 조절), 자리가 모자라면 본문 위에 겹친다
@@ -26,6 +29,7 @@ import { ConfirmButton } from '../today/parts'
 export function ExternalActions({ staff }: { staff: Staff }) {
   const teams = useOffice(useShallow((s) => s.teams.filter((tm) => tm.kind === 'hired')))
   const select = useOffice((s) => s.select)
+  const claudeInfos = useProviders(false).status?.claude.modelInfos
   const [isOpen, setIsOpen] = useState(false)
   const [isRecruiting, setIsRecruiting] = useState(false)
   const [role, setRole] = useState<string>(ROLE_PRESETS[1])
@@ -92,24 +96,24 @@ export function ExternalActions({ staff }: { staff: Staff }) {
       <div className="border-t" />
       {isRecruiting ? (
         <div className="flex flex-col gap-2">
-          <div className="flex gap-2">
-            <NativeSelect value={role} onChange={(e) => setRole(e.target.value)} className="h-8 flex-1 text-xs">
+          <div className="flex flex-wrap gap-2">
+            <NativeSelect value={role} onChange={(e) => setRole(e.target.value)} className="h-8 min-w-0 flex-[1_1_220px] text-xs">
               {ROLE_PRESETS.map((r) => (
                 <option key={r} value={r}>
                   {roleLabel(r)}
                 </option>
               ))}
             </NativeSelect>
-            <NativeSelect value={model} onChange={(e) => setModel(e.target.value as ModelChoice)} className="h-8 w-24 text-xs">
-              <option value="default">{t('staffPanel.external.modelDefault')}</option>
-              <option value="fable">Fable</option>
-              <option value="opus">Opus</option>
-              <option value="sonnet">Sonnet</option>
-              <option value="haiku">Haiku</option>
+            <NativeSelect value={model} onChange={(e) => setModel(e.target.value as ModelChoice)} className="phone:flex-1 h-8 w-36 text-xs">
+              {CLAUDE_MODEL_ROWS.map((r) => (
+                <option key={r.value} value={r.value}>
+                  {r.value === 'default' ? t('staffPanel.external.modelDefault') : claudeModelLabel(r.value, claudeInfos)}
+                </option>
+              ))}
             </NativeSelect>
           </div>
-          <div className="flex gap-2">
-            <NativeSelect value={teamId} onChange={(e) => setTeamId(e.target.value)} className="h-8 flex-1 text-xs">
+          <div className="flex flex-wrap gap-2">
+            <NativeSelect value={teamId} onChange={(e) => setTeamId(e.target.value)} className="h-8 min-w-0 flex-[1_1_220px] text-xs">
               <option value="">{t('staffPanel.noTeam')}</option>
               {teams.map((tm) => (
                 <option key={tm.id} value={tm.id}>
@@ -118,7 +122,7 @@ export function ExternalActions({ staff }: { staff: Staff }) {
               ))}
             </NativeSelect>
             {/* 휴대폰에서 정식 채용하면 늘 '매번 묻기' (파일 수정 자동 승인은 PC에서만) */}
-            <NativeSelect value={approvalMode} onChange={(e) => setApprovalMode(e.target.value as ApprovalMode)} className="h-8 w-28 text-xs">
+            <NativeSelect value={approvalMode} onChange={(e) => setApprovalMode(e.target.value as ApprovalMode)} className="phone:flex-1 h-8 min-w-36 max-w-full text-xs">
               <option value="ask">{t('staffPanel.external.approveAll')}</option>
               <option value="acceptEdits" disabled={IS_REMOTE_SCREEN}>
                 {t('staffPanel.external.acceptEdits')}

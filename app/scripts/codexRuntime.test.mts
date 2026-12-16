@@ -201,7 +201,7 @@ test('Codex 명령 목록: 기본 명령 3개가 앞에 오고 같은 이름의 
   const { skillsAsCommands } = await import('../src/main/ai/codexAssets.ts')
   const sk = (name: string, enabled = true) => ({ name, description: `${name} 설명`, enabled }) as never
   const list = skillsAsCommands([sk('review'), sk('pdf'), sk('off', false)])
-  assert.deepEqual(list.map((c) => c.name), ['compact', 'review', 'goal', 'pdf'])
+  assert.deepEqual(list.map((c) => c.name), ['model', 'compact', 'review', 'goal', 'pdf'])
   assert.ok(list.slice(0, 3).every((c) => c.builtin === true))
 })
 

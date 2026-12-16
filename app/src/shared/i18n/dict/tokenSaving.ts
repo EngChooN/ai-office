@@ -39,10 +39,10 @@ export default {
   'tokenSaver.failed': { ko: '바꾸지 못했어요. 인터넷 연결을 확인한 뒤 다시 눌러 주세요.', en: 'Couldn\'t change it. Check your internet connection, then try again.', ja: '変更できませんでした。 インターネット接続を確認してから、もう一度お試しください。', zh: '没能更改。 请检查网络连接后再试。' },
   'settingsPage.tokenSaver.title': { ko: '사용량 아끼기 모드', en: 'Usage saver mode', ja: '使用量節約モード', zh: '用量节省模式' },
   'settingsPage.tokenSaver.desc': {
-    ko: '새로 추가하는 직원을 Haiku 등급과 짧은 대화 기억으로 시작해요. GPT 직원은 생각 깊이를 낮게, 대화 기억을 짧게 해요. 지금 있는 직원은 바뀌지 않아요',
-    en: 'New hires start with the Haiku level and short conversation memory. GPT staff get low thinking depth and short memory. Current staff are not changed',
-    ja: '新しく雇うスタッフを Haiku の性能レベルと短い会話の記憶で始めます。GPT スタッフは考える深さを低く、会話の記憶を短くします。今いるスタッフは変わりません',
-    zh: '新雇用的员工默认用 Haiku 等级和短对话记忆。GPT 员工把思考深度设低、对话记忆设短。现有员工不变',
+    ko: '새로 추가하는 직원을 {model} 등급과 짧은 대화 기억으로 시작해요. GPT 직원은 생각 깊이를 낮게, 대화 기억을 짧게 해요. 지금 있는 직원은 바뀌지 않아요',
+    en: 'New hires start with the {model} level and short conversation memory. GPT staff get low thinking depth and short memory. Current staff are not changed',
+    ja: '新しく雇うスタッフを {model} の性能レベルと短い会話の記憶で始めます。GPT スタッフは考える深さを低く、会話の記憶を短くします。今いるスタッフは変わりません',
+    zh: '新雇用的员工默认用 {model} 等级和短对话记忆。GPT 员工把思考深度设低、对话记忆设短。现有员工不变',
   },
   'settingsPage.tokenSaver.toggle': { ko: '사용량 아끼기 모드 켜기', en: 'Turn on usage saver mode', ja: '使用量節約モードをオンにする', zh: '开启用量节省模式' },
 } satisfies Record<string, Entry>

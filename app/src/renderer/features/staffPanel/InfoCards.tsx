@@ -1,4 +1,4 @@
-import { Fragment, useMemo, useState, type ChangeEvent, type KeyboardEvent } from 'react'
+import { Fragment, useMemo, useState, type KeyboardEvent } from 'react'
 import { BookOpenIcon, CalendarClockIcon, CheckIcon, FileTextIcon, FolderIcon, InfoIcon, PencilIcon, SparklesIcon, XIcon } from 'lucide-react'
 import { NativeSelect } from '@/components/ui/select'
 import { Button } from '@/components/ui/button'
@@ -15,7 +15,9 @@ import { EquipCard } from '../EquipmentTab'
 import { RefDocsEditor } from '../RefDocsEditor'
 import { Avatar } from '../StaffCard'
 import { useProviders } from '../ProviderCards'
-import { aliasOf, claudeModelName, CLAUDE_MODEL_ROWS, recommendedModelFor, usageDotsText } from '../modelOptions'
+import { CLAUDE_MODEL_ROWS, codexDefaultWarning, codexLine, hasCodexDots, modelLine, recommendedModelFor, type ModelRow } from '../modelOptions'
+import { CodexModelOptions, KeepModelNames } from '../ModelCards'
+import { claudeModelLabel } from '@shared/modelNames'
 import { Chip } from '@/components/ui/chip'
 import { addGuideLine, GUIDE_CHIPS } from '@shared/hireGuide'
 import { folderName, formatCost, formatTokens, shortPath } from '../status'
@@ -31,41 +33,41 @@ import { LookDialog } from './PanelMenu'
 import { Dialog } from '@/components/ui/dialog'
 import { ConfirmActions, ConfirmDesc, ConfirmDialogContent, ConfirmPoints, ConfirmTitle } from '@/components/ui/confirm-dialog'
 
-/** 기본 모델만 번역하고 모델 이름은 그대로 */
-const modelLabel = (model: Staff['model'], isCodex = false) => {
-  if (model === 'default') return t('staffPanel.model.default')
-  const alias = aliasOf(model, isCodex)
-  return alias ? `${claudeModelName(model)} · ${alias}` : claudeModelName(model)
-}
-
-/** 프로필의 모델 고르기 — Codex 직원은 Codex가 알려 준 모델 목록 (고른 모델이 목록에 없어도 남겨 둔다) */
+/**
+ * 프로필의 모델 고르기 — Codex 직원은 Codex가 알려 준 모델 목록 (고른 모델이 목록에 없어도 남겨 둔다).
+ * 네이티브 select는 긴 줄을 자르기만 해서(끝의 사용량 점이 덜 보이면 사용량을 잘못 안다), 고른 줄은 위에 겹쳐 그려 좁으면 두 줄로 내린다
+ */
 export function ModelSelect({ staff }: { staff: Staff }) {
   const isCodex = staff.provider === 'codex'
   const { status } = useProviders(isCodex)
-  const codexModels = status?.codex.models ?? []
-  const onChange = (e: ChangeEvent<HTMLSelectElement>) => void window.office.updateStaff(staff.id, { model: e.target.value as ModelChoice })
-  if (!isCodex) {
-    // Claude: 기본 → Fable → Opus → Sonnet → Haiku, 오른쪽에 사용량 점(글자), 기본 아래 구분선
-    return (
-      <NativeSelect value={staff.model} onChange={onChange}>
-        {CLAUDE_MODEL_ROWS.map((r) => (
-          <Fragment key={r.value}>
-            <option value={r.value}>{r.dots ? `${modelLabel(r.value)}${recommendedModelFor(staff.role) === r.value ? ` (${t('model.recommend', { role: roleLabel(staff.role) })})` : ''}  ${usageDotsText(r.dots)}` : modelLabel(r.value)}</option>
-            {r.value === 'default' && <hr />}
-          </Fragment>
-        ))}
-      </NativeSelect>
-    )
-  }
-  const options = ['default', ...codexModels, ...(staff.model === 'default' || codexModels.includes(staff.model) ? [] : [staff.model])]
+  const recommended = recommendedModelFor(staff.role)
+  const claudeLine = (r: ModelRow) =>
+    r.value === 'default' ? t('staffPanel.model.default') : modelLine({ ...r, name: claudeModelLabel(r.value, status?.claude.modelInfos) }, recommended === r.value ? ` (${t('model.recommend', { role: roleLabel(staff.role) })})` : '')
+  const claudeRow = CLAUDE_MODEL_ROWS.find((r) => r.value === staff.model)
+  const picked = isCodex ? codexLine(status?.codex, staff.model) : claudeRow ? claudeLine(claudeRow) : staff.model
   return (
-    <NativeSelect value={staff.model} onChange={onChange}>
-      {options.map((m) => (
-        <option key={m} value={m}>
-          {modelLabel(m, true)}
-        </option>
-      ))}
-    </NativeSelect>
+    <span className="grid min-w-0">
+      <NativeSelect
+        value={staff.model}
+        onChange={(e) => void window.office.updateStaff(staff.id, { model: e.target.value as ModelChoice })}
+        className="[&_optgroup]:text-foreground [&_option]:text-foreground phone:h-full phone:min-h-12 col-start-1 row-start-1 h-full min-h-11 w-full min-w-0 text-transparent"
+      >
+        {isCodex ? (
+          <CodexModelOptions codex={status?.codex} saved={staff.model} isDetailed />
+        ) : (
+          // 기본 → Fable → Opus → Sonnet → Haiku, 오른쪽에 사용량 점(글자), 기본 아래 구분선
+          CLAUDE_MODEL_ROWS.map((r) => (
+            <Fragment key={r.value}>
+              <option value={r.value}>{claudeLine(r)}</option>
+              {r.value === 'default' && <hr />}
+            </Fragment>
+          ))
+        )}
+      </NativeSelect>
+      <span aria-hidden className="forced-colors:hidden phone:text-base pointer-events-none relative col-start-1 row-start-1 min-w-0 self-center py-2 pr-10 pl-4 text-sm [overflow-wrap:anywhere]">
+        <KeepModelNames text={picked} />
+      </span>
+    </span>
   )
 }
 
@@ -322,6 +324,8 @@ export function SchedulesCard({ staff }: { staff: Staff }) {
  * 모델 선택지는 엔진을 따른다 — 엔진을 바꾸면 staff.provider가 바뀌어 ModelSelect가 그 엔진의 목록으로 다시 그려진다
  */
 export function EngineModelCard({ staff }: { staff: Staff }) {
+  const { status } = useProviders()
+  const warning = staff.provider === 'codex' && staff.model === 'default' ? codexDefaultWarning(status?.codex) : null
   return (
     <EquipCard icon={<SparklesIcon />} title={t('staffPanel.engineModel.title')} desc={t('staffPanel.engineModel.desc')}>
       <SettingRow label={t('staffPanel.profile.engine')}>
@@ -329,8 +333,16 @@ export function EngineModelCard({ staff }: { staff: Staff }) {
           <EngineSelect staff={staff} />
         </div>
       </SettingRow>
-      {/* 사용량 점(●) 설명은 '자세히'로 접지 않고 모델 이름 아래 작은 글씨로 (Claude만 점이 있다) */}
-      <SettingRow label={t('staffPanel.engineModel.model')} desc={staff.provider !== 'codex' ? t('staffPanel.profile.dots') : undefined}>
+      {/* 사용량 점(●) 설명은 '자세히'로 접지 않고 모델 이름 아래 작은 글씨로. GPT '기본'이 사용량이 큰 모델이면 주의 한 줄을 덧붙인다 */}
+      <SettingRow
+        label={t('staffPanel.engineModel.model')}
+        desc={
+          <>
+            {(staff.provider !== 'codex' || hasCodexDots(status?.codex)) && t('staffPanel.profile.dots')}
+            {warning && <span className="block text-(--wait)"><KeepModelNames text={warning} /></span>}
+          </>
+        }
+      >
         <label className="flex min-w-0 flex-[1_1_180px] flex-col">
           <span className="sr-only">{t('staffPanel.engineModel.model')}</span>
           <ModelSelect key={staff.provider} staff={staff} />

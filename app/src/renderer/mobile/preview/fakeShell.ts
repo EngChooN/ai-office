@@ -19,6 +19,7 @@ import { sanitizeUi } from '@shared/uiTheme'
 import { makeRequest, normalizeRequests, topTaskId } from '@shared/taskRequests'
 import { demoApprovalId, DEMO_CHAT, DEMO_EQUIPMENT, DEMO_EXTERNAL, DEMO_LAB, DEMO_LIVE, DEMO_MEETING, DEMO_PLAN_USAGE, DEMO_STAFF, DEMO_TASKS, DEMO_TEAMS } from './demoData'
 import { SERVICE_CATALOG } from '@shared/serviceCatalog'
+import { codexDots } from '../../../main/ai/codexPricing.ts'
 
 // 미리보기도 휴대폰처럼 손가락 기기로 친다 (단축키 문구·Enter 줄바꿈 확인용)
 const realMatchMedia = window.matchMedia.bind(window)
@@ -31,6 +32,12 @@ window.matchMedia = (query: string) => {
 const now = Date.now()
 const min = 60_000
 const params = new URLSearchParams(location.search)
+/** GPT 모델 목록 (첫째가 기본): 새 부품 9종 · gpt=old 예전 부품 6종 · gpt=odd 모르는 이름이 섞인 목록 · gpt=out 로그인 안 됨 */
+const FAKE_CODEX = {
+  old: ['gpt-6.1-terra', 'gpt-6.1-sol', 'gpt-6-astra', 'gpt-6-sol', 'gpt-6-luna', 'gpt-5.6-luna'],
+  odd: ['gpt-6.3-astra', 'o9-preview-very-long-model-name', 'gpt-7-nova', 'gpt-6.2-mini', 'gpt-6.2-astra'],
+  out: [],
+}[params.get('gpt') ?? ''] ?? ['gpt-6.3-astra', 'gpt-6.2-astra', 'gpt-6.2-sol', 'gpt-6.1-terra', 'gpt-6.1-sol', 'gpt-6-astra', 'gpt-6-sol', 'gpt-6-luna', 'gpt-5.6-luna']
 const FOCUS_ARTIFACT = { id: 'art-k5', title: '원격 프로토콜 v2 규격 시안', kind: 'html' as const, version: 1, name: 'protocol-v2.html', size: 4000 }
 
 const mk = (id: string, name: string, role: string, avatar: number, teamId: string | null, status: Staff['status'], activity: string, extra: Partial<Staff> = {}): Staff => ({
@@ -237,7 +244,7 @@ const snapshot = {
           warnings: ['작업 폴더는 "지정 없음"이에요. 지시한 프로젝트로 가서 일해요.'],
           steps: [
             { method: 'createTeam', label: '팀 만들기 — 개발팀', detail: '이름: 개발팀', args: ['개발팀', '#4a7fe0'], status: 'pending', editable: { 이름: '개발팀' } },
-            { method: 'hire', label: '직원 추가 — 김프론트', detail: '직무: 프론트엔드 개발 · 팀: 1번에서 만든 것 · 작업 폴더: 지정 없음', args: [{}], status: 'pending', editable: { 이름: '김프론트', 직무: '프론트엔드 개발', '작업 폴더': '' } },
+            { method: 'hire', label: '직원 추가 — 김프론트', detail: '직무: 프론트엔드 개발 · 성능 등급: Opus 5.5 · 팀: 1번에서 만든 것 · 작업 폴더: 지정 없음', args: [{}], status: 'pending', editable: { 이름: '김프론트', 직무: '프론트엔드 개발', '작업 폴더': '', 엔진: 'claude', 모델: 'opus' } },
           ],
         },
       },
@@ -835,6 +842,12 @@ if (demo && LANGS.includes(demo)) {
   chat.splice(0, chat.length, ...DEMO_CHAT.map((c, i) => ({ id: i + 1, ts: now - c.ago * min, from: c.from, text: c.text[demo], ...(c.approvalOf ? { approval: { id: demoApprovalId(c.approvalOf) } } : {}) }) as ChatMessage))
   slip.rows = staff.slice(0, 6).map((s) => ({ staffId: s.id, name: s.name, role: s.role, avatar: s.avatar, costUsd: 3.21, tokensIn: 2_100_000, tokensOut: 180_000, tasksDone: 9 }))
 }
+// smodel=s4:opus,s9:gpt-6.2-astra — 직원의 모델을 정해 둔다 (gpt-로 시작하면 GPT 직원으로)
+params.get('smodel')?.split(',').forEach((pair) => {
+  const [id, model] = pair.split(':')
+  const target = staff.find((x) => x.id === id)
+  if (target) Object.assign(target, { model, ...(model.startsWith('gpt-') ? { provider: 'codex' } : {}) })
+})
 
 // group=1: 단체방 하나 — 모든 팀·랩을 담는다 (대화방 머리 ⓘ·🗑 확인용, demo와 함께 써도 된다)
 if (params.get('group') === '1') {
@@ -1322,7 +1335,9 @@ const impl: Record<string, (...args: never[]) => unknown> = {
   claudeStatus: () => ({ isLoggedIn: true, email: 'me@example.com', authMethod: 'claude.ai', hasTerminalClaude: true }),
   providerStatus: () => ({
     claude: { state: 'ready', account: 'me@example.com', authMethod: 'claude.ai', plan: 'max', models: [], defaultModel: '', error: '' },
-    codex: { state: 'loggedOut', account: '', authMethod: '', plan: '', models: [], defaultModel: '', error: '' },
+    codex: FAKE_CODEX.length
+      ? { state: 'ready', account: 'me@example.com', authMethod: 'chatgpt', plan: 'plus', models: FAKE_CODEX, defaultModel: FAKE_CODEX[0], error: '', modelDots: Object.fromEntries(FAKE_CODEX.flatMap((m) => (codexDots(m) ? [[m, codexDots(m)]] : []))) }
+      : { state: 'loggedOut', account: '', authMethod: '', plan: '', models: [], defaultModel: '', error: '' },
   }),
   equipmentCatalog: () => ({ mcpServers: [], skills: [] }),
   refreshEquipment: () => ({ mcpServers: [], skills: [] }),

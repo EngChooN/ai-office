@@ -40,8 +40,8 @@ export const APP_BUILTINS = new Set([
 
 /** 앱 설정으로 처리하는 명령 — /model은 직원 모델, /effort·/fast는 생각 깊이·빠른 모드를 바꾸고, /advisor는 대응 설정이 없어 안내만 한다 */
 export const SETTING_COMMANDS = new Set(['model', 'effort', 'fast', 'advisor'])
-/** Codex 직원도 쓰는 설정 명령 (모델은 Codex 목록이 달라 막는다) */
-const ENGINE_TUNING_COMMANDS = new Set(['effort', 'fast'])
+/** Codex 직원도 쓰는 설정 명령 (/model 값은 Codex 목록으로 따로 본다 — parseCodexModelArg) */
+const CODEX_SETTING_COMMANDS = new Set(['model', 'effort', 'fast'])
 
 /** 세션이 인자 안내를 비워 보내지만 인자가 꼭 필요한 기본 명령 — 목록에서 Enter가 바로 보내지 않고 채우기만 하게 */
 const BUILTIN_HINTS: Record<string, string> = { goal: '<condition>' }
@@ -112,8 +112,8 @@ export function slashAction(text: string, raw: RawCommand[] = [], provider: 'cla
   const name = builtin?.name ?? typed
   if (CLEAR_ALIASES.has(name) && (builtin || name === 'clear')) return { kind: 'clear' }
   if (SETTING_COMMANDS.has(name)) {
-    // Codex 직원은 생각 깊이·빠른 모드만 — 모델은 앱이 따로 관리하므로 안내만. 목록 수신 전(raw 없음)에도 같게
-    if (provider === 'codex') return ENGINE_TUNING_COMMANDS.has(name) ? { kind: 'setting', name: name as 'effort' | 'fast', args: parsed.args } : { kind: 'blocked', name: typed }
+    // Codex 직원은 모델·생각 깊이·빠른 모드만. 목록 수신 전(raw 없음)에도 같게
+    if (provider === 'codex') return CODEX_SETTING_COMMANDS.has(name) ? { kind: 'setting', name: name as 'model' | 'effort' | 'fast', args: parsed.args } : { kind: 'blocked', name: typed }
     if (builtin || !raw.length) return { kind: 'setting', name: name as 'model' | 'effort' | 'fast' | 'advisor', args: parsed.args }
   }
   if (BLOCKED_COMMANDS.has(name) && (builtin || !raw.some((c) => c.name === name))) return { kind: 'blocked', name: typed }

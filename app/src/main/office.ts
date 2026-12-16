@@ -95,7 +95,7 @@ import { buildStaffActivity } from '../shared/staffActivity'
 import { bubbleText, canMerge, finishPlan, stripPosted, type MidBubble } from '../shared/midReply'
 import { clampRecordLimit, pageLogs, RECORD_PAGE, RECORD_RECENT } from '../shared/recordLogs'
 import { answersText } from '../shared/chatApproval'
-import { claudeModelName, codexModelName } from '../shared/modelNames.ts'
+import { claudeModelLabel, codexModelName } from '../shared/modelNames.ts'
 import { defaultProvider, ENGINE_NAME, engineUnsupportedMcp, fitEngineModel, isEngineMismatch } from '../shared/engineModel'
 import { hireDefaults } from '../shared/tokenSaving.ts'
 import { findCodexCli, lastProviderStatus, openResumeInTerminal, providerStatus } from './setup'
@@ -1598,7 +1598,7 @@ export class Office extends EventEmitter<{
     const codexModels = lastProviderStatus()?.codex.models ?? []
     const choices = (isCodex ? ['default', ...codexModels] : [...CLAUDE_MODEL_CHOICES]).join(', ')
     const current = staff?.model ?? 'default'
-    const shown = (m: string) => (m === 'default' ? m : isCodex ? codexModelName(m) : claudeModelName(m))
+    const shown = (m: string) => (m === 'default' ? m : isCodex ? codexModelName(m) : claudeModelLabel(m, lastProviderStatus()?.claude.modelInfos))
     if (!args.trim()) return t('slash.model.current', { current: shown(current), choices })
     const model = isCodex ? parseCodexModelArg(args, codexModels) : parseModelArg(args)
     if (!model) return t('slash.model.unknown', { arg: args.trim().slice(0, 40), current: shown(current), choices })

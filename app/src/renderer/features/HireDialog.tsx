@@ -658,7 +658,7 @@ export function HireDialog() {
                 <div className="flex flex-col gap-2">
                   <Label>{t('hire.model')}</Label>
                   {isCodex ? (
-                    <CodexModelCards value={form.model} onChange={(model) => update({ model: model as ModelChoice })} models={codex?.models ?? []} defaultModel={codex?.defaultModel} />
+                    <CodexModelCards value={form.model} onChange={(model) => update({ model: model as ModelChoice })} codex={codex} />
                   ) : (
                     <ModelCards value={form.model} onChange={(model) => update({ model })} role={form.role} />
                   )}

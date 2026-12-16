@@ -4,6 +4,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import type { Approval, PlanUsage, ProvidersStatus, StaffQuestion, StaffStatus } from '../shared/types'
 import { ruleDraftFor } from '../shared/approvalRules.ts'
+import { codexDots } from './ai/codexPricing.ts'
 
 export const DEMO_ENV = 'CLAUDE_OFFICE_DEMO'
 export const DEMO_LIVE_FILE = 'demo-live.json'
@@ -24,11 +25,14 @@ export interface DemoLive {
   external: { sessionId: string; cwd: string; name: string; startedAt: number }[]
 }
 
+/** 코덱스 부품 0.178.0이 주는 목록 (첫째가 기본 모델) */
+const DEMO_CODEX_MODELS = ['gpt-6.3-astra', 'gpt-6.2-astra', 'gpt-6.2-sol', 'gpt-6.1-terra', 'gpt-6.1-sol', 'gpt-6-astra', 'gpt-6-sol', 'gpt-6-luna', 'gpt-5.6-luna']
+
 /** 촬영용 공급자 상태: Claude·Codex 모두 로그인된 것으로 (빈 HOME이라 실제로는 Codex가 꺼져 고용 창의 GPT 고르기가 안 보인다). 데모가 아니면 null */
 export function demoProviders(env: NodeJS.ProcessEnv = process.env): ProvidersStatus | null {
   if (env[DEMO_ENV] !== '1') return null
   const ready = (authMethod: string, plan: string, models: string[]) => ({ state: 'ready' as const, account: 'you@example.com', authMethod, plan, models, defaultModel: models[0] ?? '', error: '' })
-  return { claude: ready('claude.ai', 'max', []), codex: ready('chatgpt', 'plus', ['gpt-5.6-terra', 'gpt-5.6-luna']) }
+  return { claude: ready('claude.ai', 'max', []), codex: { ...ready('chatgpt', 'plus', DEMO_CODEX_MODELS), modelDots: Object.fromEntries(DEMO_CODEX_MODELS.map((m) => [m, codexDots(m) ?? 0])) } }
 }
 
 /** 켜져 있지 않거나 파일이 없으면 null */

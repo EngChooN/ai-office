@@ -3,7 +3,7 @@ import { test } from 'node:test'
 import { codexTierModel } from '../src/main/ai/aiSelect.ts'
 import { codexDots } from '../src/main/ai/codexPricing.ts'
 import { classifyCodex } from '../src/main/ai/providerStatus.ts'
-import { claudeModelLabel, claudeModelName, codexFamily, codexModelName, dotsOfPrice, splitCodexModels } from '../src/shared/modelNames.ts'
+import { claudeModelLabel, claudeModelName, codexFamily, codexModelName, dotsOfPrice, modelDisplayName, splitCodexModels } from '../src/shared/modelNames.ts'
 import { parseCodexModelArg } from '../src/shared/slashCommands.ts'
 
 const NEW9 = ['gpt-6.3-astra', 'gpt-6.2-astra', 'gpt-6.2-sol', 'gpt-6.1-terra', 'gpt-6.1-sol', 'gpt-6-astra', 'gpt-6-sol', 'gpt-6-luna', 'gpt-5.6-luna']
@@ -12,13 +12,28 @@ test('이름 규칙: 클로드 버전·코덱스 GPT 이름·모르는 모양은
   assert.equal(claudeModelName('opus'), 'Opus 5.5')
   assert.equal(claudeModelName('fable'), 'Fable 5.2')
   assert.equal(claudeModelName('default'), 'default')
-  assert.equal(claudeModelLabel('opus', 'Opus 6'), 'Opus 6')
-  assert.equal(claudeModelLabel('opus', null), 'Opus 5.5')
+  assert.equal(modelDisplayName('sonnet'), 'Sonnet 5.5')
+  assert.equal(modelDisplayName('gpt-6.2-sol'), 'GPT-6.2 Sol')
   assert.equal(codexModelName('gpt-6.3-astra'), 'GPT-6.3 Astra')
   assert.equal(codexModelName('gpt-6-luna'), 'GPT-6 Luna')
   assert.equal(codexModelName('o3'), 'o3')
   assert.equal(codexFamily('gpt-6.2-sol'), 'sol')
   assert.equal(codexFamily('gpt-7-nova'), null)
+})
+
+test('클로드가 알려 준 이름: opus·sonnet·haiku에만, 이름+숫자 모양일 때만. default·fable과 못 받은 때는 적어 둔 이름', () => {
+  const infos = [
+    { id: 'default', displayName: 'Default (recommended)' },
+    { id: 'fable', displayName: 'Fable 6' },
+    { id: 'opus', displayName: 'Opus 5.6' },
+    { id: 'sonnet', displayName: 'Sonnet (1M context)' },
+  ]
+  assert.equal(claudeModelLabel('opus', infos), 'Opus 5.6')
+  assert.equal(claudeModelLabel('sonnet', infos), 'Sonnet 5.5')
+  assert.equal(claudeModelLabel('haiku', infos), 'Haiku 5.5')
+  assert.equal(claudeModelLabel('fable', infos), 'Fable 5.2')
+  assert.equal(claudeModelLabel('default', infos), 'default')
+  assert.equal(claudeModelLabel('opus'), 'Opus 5.5')
 })
 
 test('세대 나누기: 새 9종은 지금 4 + 이전 5, 순서는 계열·버전', () => {
