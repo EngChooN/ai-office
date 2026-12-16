@@ -13,14 +13,14 @@ import { StatusMark, type MarkKind } from '@/components/status-mark'
 import { useOffice } from '@/store'
 import { usePageNew } from '@/mobile/ui'
 import type { Schedule, ScheduleRun } from '@shared/types'
-import { t } from '@shared/i18n'
+import { fmtDate, t } from '@shared/i18n'
 import { runList } from '@shared/scheduleRuns'
 import { useNow } from './status'
 import { DeviceDot } from './results/parts'
 import { useResultDevice } from './results/useResults'
 import { Banner, DetailHint, EmptyCard, Face, fmtDur, LoadingNote, MoreLink, Pane, PaneNote, PaneTabs, Row, SectionHead, SkDetail, SkRows, SplitLayout, StatusBadge } from './today/parts'
 import { hasRunResult, openRunResult, runLine, ScheduleDetail } from './schedule/ScheduleDetail'
-import { daysText, filterSchedules, fmtNext, isRunFailed, lastRunMark, lastRunWhen, nextAt, reasonText, runTone, todayPlan, type SortKey, type StateFilter } from './schedule/scheduleView'
+import { daysText, filterSchedules, isRunFailed, lastRunMark, lastRunWhen, nextAt, nextLine, reasonText, runTone, todayPlan, type SortKey, type StateFilter } from './schedule/scheduleView'
 
 type Tab = 'list' | 'log'
 type Sel = { kind: 'schedule'; id: string } | { kind: 'new' }
@@ -295,7 +295,7 @@ export function SchedulePage() {
                         </span>
                       </div>
                       <div className="text-muted-foreground phone:text-base mt-0.5 flex flex-wrap gap-x-2 text-xs leading-[18px]">
-                        <span>{s.enabled ? (next ? t('v3sched.row.next', { when: fmtNext(next, now) }) : t('v3sched.meta.noNext')) : t('v3sched.row.off')}</span>
+                        <span>{s.enabled ? (next ? nextLine('v3sched.row.next', next, now) : t('v3sched.meta.noNext')) : t('v3sched.row.off')}</span>
                         <LastRun s={s} now={now} />
                       </div>
                     </div>
@@ -437,7 +437,7 @@ function TodayAside({ schedules, now }: { schedules: Schedule[]; now: number }) 
   return (
     <>
       <Pane pad>
-        <div className="text-muted-foreground phone:text-base mb-1.5 text-xs font-semibold">{t('v3sched.today.title', { date: new Date(now).toLocaleDateString(undefined, { month: 'long', day: 'numeric' }) })}</div>
+        <div className="text-muted-foreground phone:text-base mb-1.5 text-xs font-semibold">{t('v3sched.today.title', { date: fmtDate(now, { month: 'long', day: 'numeric' }) })}</div>
         {plan.length === 0 ? (
           <span className="text-muted-foreground phone:text-base text-xs">{t('v3sched.today.none')}</span>
         ) : (

@@ -242,6 +242,7 @@ export default {
   'v3sched.f.chars': { ko: '{n}자', en: '{n} chars', ja: '{n}文字', zh: '{n} 字' },
   'v3sched.saved.title': { ko: '✓ 예약을 저장했어요 · {time}', en: '✓ Schedule saved · {time}', ja: '✓ 予約を保存しました · {time}', zh: '✓ 已保存预约 · {time}' },
   'v3sched.saved.desc': { ko: '{when}에 {name}에게 ‘{label}’ 지시가 가요. 결과는 보고·결과물에 모여요.', en: '"{label}" goes to {name} {when}. Results collect in Results.', ja: '{when}に{name}へ「{label}」の指示が届きます。結果は報告・成果物に集まります。', zh: '{when} 会向 {name} 发送“{label}”指示。结果汇总在成果中。' },
+  'v3sched.saved.descSoon': { ko: '곧 {name}에게 ‘{label}’ 지시가 가요. 결과는 보고·결과물에 모여요.', en: '"{label}" goes to {name} shortly. Results collect in Results.', ja: 'まもなく{name}へ「{label}」の指示が届きます。結果は報告・成果物に集まります。', zh: '即将向 {name} 发送“{label}”指示。结果汇总在成果中。' },
   'v3sched.saved.descOff': { ko: '꺼져 있어서 다음 실행이 없어요. 켜면 정해진 시각에 지시가 가요.', en: "It's off, so there's no next run. Turn it on to send at the set time.", ja: 'オフなので次の実行はありません。オンにすると決まった時刻に指示が届きます。', zh: '当前已关闭，没有下次执行。开启后会在设定时间发送。' },
   'v3sched.saved.toast': { ko: '예약을 저장했어요', en: 'Schedule saved', ja: '予約を保存しました', zh: '已保存预约' },
   'v3sched.saved.next': { ko: '다음 실행 {when}', en: 'next run {when}', ja: '次の実行 {when}', zh: '下次执行 {when}' },

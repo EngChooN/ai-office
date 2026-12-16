@@ -105,6 +105,8 @@ export interface Approval {
   summaryI18n?: I18nArg
   /** 카드 제목에 보일 효과 한 문장 (shared/approvalEffect.ts). 없으면(풀 수 없는 명령·질문·예전 결재) 원문만 보인다. 허용 규칙 매칭에는 쓰지 않는다 */
   effectI18n?: I18nText
+  /** 브라우저로 입력할 글 전문 (비밀은 가림, shared/approvalEffectUi.ts sendTextOf) — summary는 앞부분만이라 카드에는 이걸 보인다. 표시용이고 허용 판정에는 쓰지 않는다 */
+  sendText?: string
   /** 규칙으로 못 푼 셸 명령의 AI 추정 (shared/approvalAiGuess.ts) — 도착하면 채운다. 결재함·직원 패널 카드에만 보이고 허용 판정에는 쓰지 않는다 */
   effectGuess?: EffectGuess
   /** 영향 표 (파일·밖으로 보냄·돈) — 결재가 올라올 때 계산, AI 추정이 오면 다시 계산. 질문·예전 결재엔 없음 */
@@ -1887,7 +1889,7 @@ export interface OfficeApi {
   onGalleryChanged(cb: () => void): () => void
 }
 
-export const ROLE_PRESETS = ['팀장', '프론트엔드 개발자', '백엔드 개발자', '코드 리뷰어', 'QA', '기획자', '리서처', '디자이너', '고객 응대(CS)', '마케터', '자유 직무'] as const
+export const ROLE_PRESETS = ['팀장', '프론트엔드 개발자', '백엔드 개발자', '코드 리뷰어', 'QA', '기획자', '리서처', '디자이너', '고객 응대(CS)', '마케터', '심부름 직원', '자유 직무'] as const
 export const TEAM_COLORS = ['#e8925a', '#4a7fe0', '#58b07a', '#9b6ad6', '#e0c04a', '#e05a7a', '#46b8c0', '#8a8a9c'] as const
 export const HOOK_PORT = 47823
 /** 자동결재 꺼짐 상태 (스냅샷을 받기 전 화면 초기값) */
@@ -2127,6 +2129,12 @@ export const VIEW_FOCUS_PREFIX = '__view__:'
 
 /** onFocus로 온 값이 화면 이동 표시면 그 뷰 이름, 아니면 null (직원 id와 구분) */
 export const viewFromFocus = (focus: string): string | null => (focus.startsWith(VIEW_FOCUS_PREFIX) ? focus.slice(VIEW_FOCUS_PREFIX.length) : null)
+
+/** 바탕화면 비서 결재 카드 "앱에서 열기" → 그 직원 창을 결재 탭으로 열라는 표시 (뒤에 직원 id가 붙는다, onFocus로 온다) */
+export const APPROVALS_FOCUS_PREFIX = '__approvals__:'
+
+/** onFocus로 온 값이 결재 탭 열기 표시면 그 직원 id, 아니면 null */
+export const approvalsFromFocus = (focus: string): string | null => (focus.startsWith(APPROVALS_FOCUS_PREFIX) ? focus.slice(APPROVALS_FOCUS_PREFIX.length) || null : null)
 
 /** 알림 "계획은 그대로예요" 누름 → 그 업무 카드를 계획 탭으로 열라는 표시 (뒤에 업무 id가 붙는다, onFocus로 온다 — 대표 결정 12-09) */
 export const PLAN_FOCUS_PREFIX = '__plan__:'

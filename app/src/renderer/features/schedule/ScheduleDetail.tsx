@@ -17,7 +17,7 @@ import type { Schedule, ScheduleRun } from '@shared/types'
 import { t, type TKey } from '@shared/i18n'
 import { ConfirmButton, DetailFrame, DoneBox, DSec, FailBox, fmtDur, hhmm, LoadingNote, MoreLink, Quote, StatusBadge } from '../today/parts'
 import { openWorkCard } from '../work/workUi'
-import { daysText, fmtNext, fmtPast, isRunFailed, nextAt, reasonText, RESULT_LABEL, runTone, WEEKDAY_KEYS } from './scheduleView'
+import { daysText, fmtNext, fmtPast, isNextSoon, isRunFailed, nextAt, nextLine, reasonText, RESULT_LABEL, runTone, WEEKDAY_KEYS } from './scheduleView'
 import { runList } from '@shared/scheduleRuns'
 import { ErrorDetail } from '../ErrorDetail'
 
@@ -27,11 +27,12 @@ const emptyDraft = (staffId = ''): Draft => ({ id: crypto.randomUUID(), staffId,
 const toDraft = ({ lastRunDate: _l, lastRun: _r, ...sc }: Schedule): Draft => ({ ...sc, weekdays: [...sc.weekdays] })
 const sameDraft = (a: Draft, b: Draft) => a.staffId === b.staffId && a.label === b.label && a.time === b.time && a.instruction === b.instruction && [...a.weekdays].sort().join() === [...b.weekdays].sort().join()
 
-/** 자주 쓰는 예약 (출근 브리핑·퇴근 보고·주간 정리) */
+/** 자주 쓰는 예약 (출근 브리핑·퇴근 보고·주간 정리·페이지 지켜보기) */
 export const PRESETS: { label: TKey; time: string; weekdays: number[]; instruction: TKey }[] = [
   { label: 'schedule.preset.morning', time: '09:00', weekdays: WORKDAYS, instruction: 'schedule.preset.morningInstruction' },
   { label: 'schedule.preset.evening', time: '18:00', weekdays: WORKDAYS, instruction: 'schedule.preset.eveningInstruction' },
   { label: 'schedule.preset.weekly', time: '17:00', weekdays: [5], instruction: 'schedule.preset.weeklyInstruction' },
+  { label: 'schedule.preset.watch', time: '09:00', weekdays: WORKDAYS, instruction: 'schedule.preset.watchInstruction' },
 ]
 
 /** 결과 보기: 보고 말풍선이 있으면 그 대화로, 업무 카드가 있으면 업무 창으로 */
@@ -118,7 +119,7 @@ export function ScheduleDetail({
       await window.office.saveSchedule({ ...draft, enabled: sc?.enabled ?? true, label: draft.label.trim(), instruction: draft.instruction.trim() })
       setKept(null)
       const nx = nextAt({ ...draft, enabled: sc?.enabled ?? true, lastRunDate: sc?.lastRunDate ?? null }, Date.now())
-      showToast({ kind: 'ok', title: t('v3sched.saved.toast'), desc: `${draft.label.trim()}${nx ? ` · ${t('v3sched.saved.next', { when: fmtNext(nx, Date.now()) })}` : ''}` })
+      showToast({ kind: 'ok', title: t('v3sched.saved.toast'), desc: `${draft.label.trim()}${nx ? ` · ${nextLine('v3sched.saved.next', nx, Date.now())}` : ''}` })
       onSaved(draft.id)
     } catch {
       showToast({ kind: 'err', title: t('v3sched.saveFailed'), desc: draft.label.trim() })
@@ -255,7 +256,7 @@ export function ScheduleDetail({
     <StatusBadge tone="neutral">{t('v3sched.badge.off')}</StatusBadge>
   )
   const meta = sc
-    ? [`${daysText(sc.weekdays)} ${sc.time}`, isRunning && last ? t('v3sched.meta.runningFor', { dur: fmtDur(now - last.startedAt) }) : next ? t('v3sched.meta.next', { when: fmtNext(next, now) }) : t('v3sched.meta.noNext')].join(' · ')
+    ? [`${daysText(sc.weekdays)} ${sc.time}`, isRunning && last ? t('v3sched.meta.runningFor', { dur: fmtDur(now - last.startedAt) }) : next ? nextLine('v3sched.meta.next', next, now) : t('v3sched.meta.noNext')].join(' · ')
     : undefined
 
   return (
@@ -278,7 +279,7 @@ export function ScheduleDetail({
             <DoneBox
               icon={<CheckIcon className="size-5" />}
               title={t('v3sched.saved.title', { time: hhmm(savedAt) })}
-              desc={next ? t('v3sched.saved.desc', { when: fmtNext(next, now), name: who?.name ?? '', label: sc.label }) : t('v3sched.saved.descOff')}
+              desc={next ? t(isNextSoon(next, now) ? 'v3sched.saved.descSoon' : 'v3sched.saved.desc', { when: fmtNext(next, now), name: who?.name ?? '', label: sc.label }) : t('v3sched.saved.descOff')}
             />
           )}
           {isRunning && last && (

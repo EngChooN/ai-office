@@ -1,5 +1,6 @@
-// 업무 예시 모음 (renderer/features/examples/taskExamples.ts): 20개·글자 4개 언어·지시문 만들기·빈 칸·추천 담당 — pnpm test
+// 업무 예시 모음 (renderer/features/examples/taskExamples.ts): 26개·글자 4개 언어·지시문 만들기·빈 칸·추천 담당 — pnpm test
 import assert from 'node:assert/strict'
+import fs from 'node:fs'
 import { test } from 'node:test'
 import { DICT } from '../src/shared/i18n/dict/index.ts'
 import { setLang } from '../src/shared/i18n/index.ts'
@@ -24,9 +25,9 @@ const has = (k: string) => {
   return Boolean(e && e.ko && e.en && e.ja && e.zh)
 }
 
-test('예시 20개, id 겹침 없음, 탭마다 1개 이상', () => {
-  assert.equal(TASK_EXAMPLES.length, 20)
-  assert.equal(new Set(TASK_EXAMPLES.map((e) => e.id)).size, 20)
+test('예시 26개, id 겹침 없음, 탭마다 1개 이상', () => {
+  assert.equal(TASK_EXAMPLES.length, 26)
+  assert.equal(new Set(TASK_EXAMPLES.map((e) => e.id)).size, 26)
   for (const r of EX_ROLES) assert.ok(TASK_EXAMPLES.some((e) => e.role === r), r)
 })
 
@@ -41,6 +42,27 @@ test('글자: 이름·설명·첫 문장·칸 이름·칸 예시·탭·결과 �
   }
   for (const r of ['all', ...EX_ROLES]) assert.ok(has(`taskEx.role.${r}`), r)
   for (const f of ['docx', 'xlsx', 'pptx']) assert.ok(has(`taskEx.fmtLine.${f}`), f)
+})
+
+const ERRANDS = ['flightCompare', 'priceCompare', 'grantPdf', 'unsubscribe', 'subscriptionAudit', 'reviewDraft']
+
+test('심부름 카드 6장의 지시문에 안전 문구가 4개 언어 모두 있다', () => {
+  const safety = {
+    ko: '주문·결제·예약 확정은 하지 말고, 로그인이 필요하면 대표에게 알려 줘. 결과는 표나 번호 목록으로.',
+    en: 'Do not place orders, make payments or confirm bookings, and tell me if a login is needed. Give the result as a table or numbered list.',
+    ja: '注文・支払い・予約の確定はせず、ログインが必要なら代表に知らせて。結果は表か番号つきリストで。',
+    zh: '不要下单、付款或确认预订,需要登录时请告诉老板。结果用表格或编号列表给出。',
+  }
+  for (const id of ERRANDS) {
+    assert.ok(TASK_EXAMPLES.some((e) => e.id === id), id)
+    for (const l of ['ko', 'en', 'ja', 'zh'] as const) assert.ok(D[`taskEx.${id}.intro`]![l].endsWith(safety[l]), `${id}: ${l}`)
+  }
+})
+
+test('첫 화면 카드 줄(ExampleShelf: 3장마다 1장, 6장)에 심부름 6장이 나온다', () => {
+  const shelf = fs.readFileSync(new URL('../src/renderer/features/examples/ExampleCards.tsx', import.meta.url), 'utf8')
+  assert.ok(shelf.includes('TASK_EXAMPLES.filter((_, i) => i % 3 === 0).slice(0, count)'), '첫 화면이 뽑는 방식이 바뀌면 순서도 다시 맞춰야 해요')
+  assert.deepEqual(TASK_EXAMPLES.filter((_, i) => i % 3 === 0).slice(0, 6).map((e) => e.id), ERRANDS)
 })
 
 test('직무 탭은 실제 직무(ROLE_PRESETS)로만 맞춘다 — 백엔드 개발자는 개발자 탭', () => {
@@ -164,10 +186,15 @@ test('고용 직후 첫 일: 그 직무 카드, 모자라면 자유 직무로 3�
   assert.deepEqual(examplesForRole('바리스타').map((e) => e.id), ['tableClean', 'receipts', 'translate'])
 })
 
+test('심부름 직원의 첫 일은 심부름 카드부터, 다른 직무는 그대로', () => {
+  assert.deepEqual(examplesForRole('심부름 직원').map((e) => e.id), ['unsubscribe', 'subscriptionAudit', 'reviewDraft'])
+  assert.deepEqual(examplesForRole('리서처').map((e) => e.id), ['market', 'summary', 'recommend'])
+})
+
 test('검색: 이름·설명·직무에서 찾는다', () => {
   setLang('ko')
   assert.deepEqual(searchExamples(TASK_EXAMPLES, '엑셀').map((e) => e.id), ['tableClean'])
   assert.ok(searchExamples(TASK_EXAMPLES, '마케터').length === 3)
   assert.equal(searchExamples(TASK_EXAMPLES, '없는말zz').length, 0)
-  assert.equal(searchExamples(TASK_EXAMPLES, '  ').length, 20)
+  assert.equal(searchExamples(TASK_EXAMPLES, '  ').length, 26)
 })

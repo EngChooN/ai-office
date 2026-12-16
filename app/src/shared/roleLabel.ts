@@ -13,6 +13,7 @@ export const ROLE_KEY: Record<(typeof ROLE_PRESETS)[number], TKey> = {
   디자이너: 'role.designer',
   '고객 응대(CS)': 'role.cs',
   마케터: 'role.marketer',
+  '심부름 직원': 'role.errand',
   '자유 직무': 'role.free',
 }
 

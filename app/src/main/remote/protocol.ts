@@ -3,6 +3,7 @@
 
 import type { Approval, Staff, StaffQuestion, Task } from '../../shared/types'
 import { canonicalAvatar } from '../../shared/look.ts'
+import { isTypedTextCut } from '../../shared/approvalEffectUi.ts'
 import { workStateOf, cleanTime } from '../../shared/workWait.ts'
 import type { ReReview } from '../../shared/types'
 import { isRemoteVisibleStaff } from './quickHide.ts'
@@ -225,16 +226,19 @@ const toQuestion = (q: StaffQuestion) => ({
   multiSelect: q.multiSelect,
 })
 
-/** 결재 요약이 휴대폰에 다 못 보낼 만큼 긴지 — 이런 결재는 원격 승인을 받지 않는다 (반려는 된다) */
-const isLongSummary = (a: Approval) => a.summary.length > SUMMARY_MAX
+/** 휴대폰에 보일 요약 — 브라우저로 보낼 글이 있으면 앞부분만 담긴 요약 대신 전문 */
+const remoteSummary = (a: Approval) => a.sendText || a.summary
+
+/** 휴대폰에서 다 볼 수 없는 결재인지 (길어서 잘리거나, 입력할 짧은 글이 요약 밖으로 밀림) — 원격 승인을 받지 않는다 (반려는 된다). 목록과 승인 처리가 함께 쓴다 */
+const isCutOnRemote = (a: Approval) => remoteSummary(a).length > SUMMARY_MAX || isTypedTextCut(a)
 
 function approvalDecision(a: Approval, staffName: string) {
   const base = {
     id: `${APPROVAL_PREFIX}${a.id}`,
     staffId: a.staffId,
     staffName,
-    summary: clip(a.summary, SUMMARY_MAX),
-    ...(isLongSummary(a) ? { isTruncated: true } : {}),
+    summary: clip(remoteSummary(a), SUMMARY_MAX),
+    ...(isCutOnRemote(a) ? { isTruncated: true } : {}),
     createdAt: a.createdAt,
   }
   return a.questions ? { ...base, kind: 'question' as const, questions: a.questions.map(toQuestion) } : { ...base, kind: 'approval' as const, toolName: a.toolName }
@@ -276,7 +280,7 @@ export function findDecision(id: string, staff: Staff[], tasks: Task[]): (Decisi
     const approvalId = id.slice(APPROVAL_PREFIX.length)
     const a = remoteHired(staff).flatMap((s) => s.approvals).find((x) => x.id === approvalId)
     if (!a) return null
-    return a.questions ? { kind: 'question', approvalId, questions: a.questions } : { kind: 'approval', approvalId, isTruncated: isLongSummary(a) }
+    return a.questions ? { kind: 'question', approvalId, questions: a.questions } : { kind: 'approval', approvalId, isTruncated: isCutOnRemote(a) }
   }
   if (id.startsWith(PLAN_PREFIX)) {
     const taskId = id.slice(PLAN_PREFIX.length)

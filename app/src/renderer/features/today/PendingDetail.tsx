@@ -12,12 +12,14 @@ import { useOffice } from '@/store'
 import type { Approval, ApprovalRecord, Meeting, MeetingDecision, ProcessRun, Staff, Task, WorkState } from '@shared/types'
 import { approvalImpact, planProgress, taskTimeline, wasReviewed, type ApprovalImpact, type PendingItem } from '@shared/todayQueue'
 import { approvalHeadline } from '@shared/approvalEffect'
+import { headlineWithSendText } from '@shared/approvalEffectUi'
+import { SendText } from '../ApprovalSummary'
 import { isQuitTask, stripQuitNote } from '@shared/taskQuit'
 import { busyWorkOf } from '@shared/planHandoff'
 import { alwaysApproveConfirm, alwaysApproveOffer } from '@shared/approvalRules'
 import { maskSecrets } from '@shared/redact'
 import { friendlyToastText } from '@shared/ipcError'
-import { t, tr, trOr, tx, type TKey } from '@shared/i18n'
+import { fmtNumber, t, tr, trOr, tx, type TKey } from '@shared/i18n'
 import { IS_REMOTE_SCREEN } from '@/shell'
 import { QuestionBox, isChatWork, stopCardWork, stopStaffWork } from '../QuestionBox'
 import { WaitReasonLine } from '../WaitReasonLine'
@@ -317,7 +319,8 @@ function ApprovalDetail(p: DetailProps & { a: Approval }) {
   const imp = useMemo(() => impactTexts(approvalImpact(a)), [a])
   const task = a.taskId ? ctx.tasks.find((x) => x.id === a.taskId) : undefined
   const headline = v.title
-  const raw = maskSecrets(trOr(a.summaryI18n, a.summary))
+  // 보낼 글 전문이 있으면 원문(80자에서 잘리고 비밀번호 칸을 가리지 않은 입력) 대신 그것을 쓴다
+  const raw = a.sendText ?? maskSecrets(trOr(a.summaryI18n, a.summary))
   const offer = alwaysApproveOffer(a, IS_REMOTE_SCREEN)
   const kindName = t('pending.kind.approval')
 
@@ -353,13 +356,20 @@ function ApprovalDetail(p: DetailProps & { a: Approval }) {
     />
   )
   const what = (
-    <DSec title={t('pending.ap.what')}>
-      <Quote>
-        {t('pending.ap.whatLine', { name: v.who || t('pending.someone'), device })} <b>{headline}</b>
-        {a.requestedBy && <span className="text-muted-foreground block text-xs">{t('approval.requestedBy', { name: a.requestedBy })}</span>}
-        <WaitReasonLine reason={a.waitReason} className="mt-1" />
-      </Quote>
-    </DSec>
+    <>
+      <DSec title={t('pending.ap.what')}>
+        <Quote>
+          {t('pending.ap.whatLine', { name: v.who || t('pending.someone'), device })} <b>{a.sendText && a.effectI18n ? tr(headlineWithSendText(a.effectI18n)) : headline}</b>
+          {a.requestedBy && <span className="text-muted-foreground block text-xs">{t('approval.requestedBy', { name: a.requestedBy })}</span>}
+          <WaitReasonLine reason={a.waitReason} className="mt-1" />
+        </Quote>
+      </DSec>
+      {a.sendText && (
+        <DSec title={t('approval.sendText.title', { n: fmtNumber(a.sendText.length) })}>
+          <SendText text={a.sendText} isTitled={false} className="max-w-[720px] rounded-(--r-in) bg-(--surface-2) p-3" />
+        </DSec>
+      )}
+    </>
   )
   const table = (
     <DSec title={t('pending.ap.changes')}>

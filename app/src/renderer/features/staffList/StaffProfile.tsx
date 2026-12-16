@@ -18,6 +18,7 @@ import { approvalImpact, currentTaskOf, doneTasks, planProgress } from '@shared/
 import { isDoneNotQuit } from '@shared/taskQuit'
 import { approvalHeadline } from '@shared/approvalEffect'
 import { maskSecrets } from '@shared/redact'
+import { SendText } from '../ApprovalSummary'
 import { Avatar } from '../StaffCard'
 import { StaffBadge, useRoleTeam } from '../StaffRow'
 import { badgeKindOf } from '../staffView'
@@ -402,6 +403,11 @@ function AskCard({ staff, a, more }: { staff: Staff; a: Approval; more: number }
         <span className="min-w-0 [overflow-wrap:anywhere]">{t(isQuestion ? 'v3staff.ask.question' : 'v3staff.ask.title', { what: headline })}</span>
       </b>
       <div className="phone:text-base mt-1 text-[13px] leading-5 text-foreground">{isQuestion ? t('v3staff.ask.questionDesc', { name: staff.name }) : t('pending.ap.whatLine', { name: staff.name, device }) + ' ' + headline}</div>
+      {a.sendText && (
+        <div className="mt-2">
+          <SendText text={a.sendText} className="bg-card" />
+        </div>
+      )}
       {impact.length > 0 && <ImpactList items={impact} className="mt-2" />}
       {phase === 'failed' && last && (
         <FailBox title={t(last.allow ? 'pending.fail.approveTitle' : 'pending.fail.rejectTitle')} className="mt-2">

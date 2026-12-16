@@ -135,14 +135,18 @@ const ROLE_EXTRA_WORDS: readonly [string, readonly string[]][] = [
   ['CS', ['문의', '고객', '답변', '응대']],
   ['응대', ['문의', '고객', '답변', 'CS']],
   ['마케', ['마케팅', '홍보', '광고', '캠페인']],
+  ['심부름', ['최저가', '가격 비교', '공고 정리', '탈퇴 안내']],
 ]
+
+/** 직무 이름에 들어 있어도 담당을 가르지 못하는 흔한 말 ("심부름 직원"이 "직원 소개 페이지" 같은 말을 다 받지 않게) */
+const ROLE_COMMON_WORDS = new Set(['직원'])
 
 /** 직무에서 메시지와 맞춰 볼 낱말 ("프론트엔드 개발자" → 프론트엔드, 개발자, 개발) */
 function roleWords(role: string) {
   const extra = ROLE_EXTRA_WORDS.filter(([key]) => role.includes(key)).flatMap(([, words]) => words)
   return role
     .split(/[\s·,/()]+/)
-    .filter((w) => w.length >= 2)
+    .filter((w) => w.length >= 2 && !ROLE_COMMON_WORDS.has(w))
     .flatMap((w) => [w, w.replace(/[자어너러]$/, '')])
     .filter((w) => w.length >= 2)
     .concat(extra)

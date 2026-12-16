@@ -293,14 +293,16 @@ function WaitListDialog() {
       if (a?.questions?.length) out.push({ task: tk, since: a.createdAt, kind: t('wk.wait.ask', { q: a.questions[0].question }), btn: t('wk.wait.btnAnswer'), onClick: openStaff })
       else if (a) {
         const isSend = Boolean(a.effectGuess?.verbs.includes('send'))
+        // 보낼 글이 있으면 여기서 바로 승인하지 않고 전문이 보이는 결재 카드로 보낸다
+        const isOpenOnly = isSend || !a.effectI18n || Boolean(a.sendText)
         const impact = [...(a.effectI18n ? [{ text: tr(a.effectI18n) }] : []), ...(isSend ? [{ text: t('wk.wait.external'), warn: true }] : [])]
         out.push({
           task: tk,
           since: a.createdAt,
           kind: t('wk.wait.allow'),
           impact,
-          btn: isSend || !a.effectI18n ? t('wk.wait.btnOpen') : t('wk.wait.btnApprove'),
-          onClick: isSend || !a.effectI18n ? openStaff : () => void runWork(tk.title, () => window.office.decide(a.id, true)),
+          btn: isOpenOnly ? t('wk.wait.btnOpen') : t('wk.wait.btnApprove'),
+          onClick: isOpenOnly ? openStaff : () => void runWork(tk.title, () => window.office.decide(a.id, true)),
         })
       } else out.push({ task: tk, since, kind: t('wk.wait.other'), btn: t('wk.act.answer'), onClick: openStaff })
     }

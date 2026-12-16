@@ -32,4 +32,5 @@ test('직무 기본 소품을 얹는다', () => {
   assert.equal(randomLook('코드 리뷰어').face, 1)
   assert.equal(randomLook('QA').head, 2)
   assert.deepEqual(roleLook('자유 직무'), {})
+  assert.deepEqual(roleLook('심부름 직원'), {})
 })

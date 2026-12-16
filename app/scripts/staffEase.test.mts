@@ -5,6 +5,8 @@ import { test } from 'node:test'
 import { aliasOf, CLAUDE_MODEL_ROWS, codexAlias, recommendedModelFor } from '../src/renderer/features/modelOptions.ts'
 import { addGuideLine, defaultGuideFor, GUIDE_CHIPS, guideAfterRoleChange } from '../src/shared/hireGuide.ts'
 import { DICT } from '../src/shared/i18n/dict/index.ts'
+import { setLang } from '../src/shared/i18n/index.ts'
+import { roleInfo } from '../src/shared/staffCard.ts'
 import { ROLE_PRESETS } from '../src/shared/types.ts'
 
 const src = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8')
@@ -32,6 +34,7 @@ test('직무별 추천: 프리셋은 표에 있는 등급만 가리키고, 자�
   }
   assert.equal(recommendedModelFor('번역 검수'), null)
   assert.equal(recommendedModelFor('디자이너'), 'sonnet')
+  assert.equal(recommendedModelFor('심부름 직원'), 'sonnet')
 })
 
 test('별칭 사전: 4개 언어 모두 채워져 있다', () => {
@@ -53,6 +56,22 @@ test('기본 지침: 프리셋 직무마다 있고 자유 직무는 비어 있�
     else assert.ok(defaultGuideFor(r).startsWith('- '), r)
   }
   assert.equal(defaultGuideFor('번역 검수'), '')
+})
+
+test('심부름 직원: 자유 직무 바로 앞, 직무 설명·예시가 따로 있고 지침은 4개 언어 모두 네 줄', () => {
+  assert.deepEqual(ROLE_PRESETS.slice(-2), ['심부름 직원', '자유 직무'])
+  const info = roleInfo('심부름 직원')
+  assert.equal(info.isPreset, true)
+  for (const k of [info.descKey, ...info.exampleKeys]) assert.ok(k.startsWith('roleInfo.errand.') && k in DICT, k)
+  for (const l of ['ko', 'en', 'ja', 'zh'] as const) {
+    setLang(l)
+    const lines = defaultGuideFor('심부름 직원').split('\n')
+    assert.equal(lines.length, 4, l)
+    assert.ok(lines.every((x) => x.startsWith('- ')), l)
+  }
+  setLang('ko')
+  const guide = defaultGuideFor('심부름 직원')
+  for (const w of ['가격 비교', '공고 정리', '탈퇴 안내', '문서 정리', '주문', '결제', '예약 확정', '회원 가입', '절대', '로그인', '번호 목록']) assert.ok(guide.includes(w), w)
 })
 
 test('직무를 바꾸면: 빈 칸·기본 그대로면 새 기본으로, 사람이 고친 글은 그대로', () => {

@@ -5,6 +5,7 @@ import { useOffice } from "@/store";
 import { QuestionBox } from "@/features/QuestionBox";
 import { WaitReasonLine } from "@/features/WaitReasonLine";
 import { ImpactList, approvalImpactItems } from "@/features/staffPanel/parts";
+import { hasSendText } from "@shared/approvalEffectUi";
 import { alwaysApproveOffer } from "@shared/approvalRules";
 import { canPetStopWork, fitsPetPanel, type PetApproval } from "@shared/deskPet";
 import { t } from "@shared/i18n";
@@ -82,7 +83,7 @@ export function ApprovalCard({
             size="sm"
             variant="secondary"
             aria-label={t("deskPet.openOf", { title })}
-            onClick={() => open({ kind: "staff", staffId: a.staffId })}
+            onClick={() => open({ kind: "staff", staffId: a.staffId, tab: "approvals" })}
           >
             {t("deskPet.openApp")}
           </Button>
@@ -100,16 +101,28 @@ export function ApprovalCard({
             >
               {t("deskPet.reject")}
             </Button>
-            {/* 승인은 보조색 (대표 결정: 줄마다 되풀이되는 파란 버튼은 보조로) */}
-            <Button
-              size="sm"
-              variant="secondary"
-              disabled={state?.kind === "busy"}
-              aria-label={t("deskPet.approveOf", { title })}
-              onClick={() => void actions.decide(a, true)}
-            >
-              {state?.kind === "busy" ? t("deskPet.busy") : t("deskPet.approve")}
-            </Button>
+            {/* 승인은 보조색 (대표 결정: 줄마다 되풀이되는 파란 버튼은 보조로). 보낼 글이 있으면 여기서 전문을 못 읽으니 앱에서 연다 */}
+            {hasSendText(a) ? (
+              <Button
+                size="sm"
+                variant="secondary"
+                disabled={state?.kind === "busy"}
+                aria-label={t("deskPet.openOf", { title })}
+                onClick={() => open({ kind: "staff", staffId: a.staffId, tab: "approvals" })}
+              >
+                {t("deskPet.openApp")}
+              </Button>
+            ) : (
+              <Button
+                size="sm"
+                variant="secondary"
+                disabled={state?.kind === "busy"}
+                aria-label={t("deskPet.approveOf", { title })}
+                onClick={() => void actions.decide(a, true)}
+              >
+                {state?.kind === "busy" ? t("deskPet.busy") : t("deskPet.approve")}
+              </Button>
+            )}
           </span>
           {state?.kind === "error" && (
             <p className="text-destructive m-0 w-full text-xs">
@@ -122,7 +135,7 @@ export function ApprovalCard({
   );
 }
 
-/** 결재 카드 ⋯ 메뉴: 앞으로 자동 승인(본 창과 같은 판단 — 없으면 뺀다) · 일 멈추기 · 앱에서 열기. 확인 창은 main이 띄운다 */
+/** 결재 카드 ⋯ 메뉴: 앞으로 자동 승인(본 창과 같은 판단 — 없거나 읽을 보낼 글이 있으면 뺀다) · 일 멈추기 · 앱에서 열기. 확인 창은 main이 띄운다 */
 export function ApprovalMenu({
   approval: a,
   actions,
@@ -139,7 +152,7 @@ export function ApprovalMenu({
     fn();
   };
   const items = [
-    ...(offer && !a.questions?.length
+    ...(offer && !a.questions?.length && !hasSendText(a)
       ? [
           {
             key: "always",
@@ -161,7 +174,7 @@ export function ApprovalMenu({
     {
       key: "open",
       label: t("deskPet.openApp"),
-      onClick: () => open({ kind: "staff", staffId: a.staffId }),
+      onClick: () => open({ kind: "staff", staffId: a.staffId, tab: "approvals" }),
     },
   ];
   return (

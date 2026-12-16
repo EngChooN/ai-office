@@ -11,6 +11,8 @@ import type { GalleryEntry } from '@shared/gallery'
 import type { KnowledgeEntry, KnowledgeInput } from '@shared/knowledge'
 import { summarizeChanges } from '@shared/changeSummary'
 import { effectOf } from '@shared/approvalEffect'
+import { sendTextOf } from '@shared/approvalEffectUi'
+import { BROWSER_TOOL_PREFIX } from '@shared/browserTools'
 import { LANGS, t, type Lang } from '@shared/i18n'
 import { OFFICE_SENDER } from '@shared/mention'
 import { sanitizeUi } from '@shared/uiTheme'
@@ -313,6 +315,18 @@ if (params.get('calm') === '1')
     s.approvals = []
     if (s.status === 'waiting' || s.status === 'error') Object.assign(s, { status: 'idle', activity: '' })
   })
+// ?send=long|form: s4가 브라우저로 보낼 글 결재 하나 (결재 카드의 '보낼 글 전문' 확인 — long은 2,000자 초과 접기, form은 칸 이름·값)
+const sendMode = params.get('send')
+if (sendMode) {
+  const tool = `${BROWSER_TOOL_PREFIX}${sendMode === 'form' ? 'browser_fill_form' : 'browser_type'}`
+  const letter = '안녕하세요, 12월 8일에 주문한 머그컵이 깨진 채로 도착해 교환을 부탁드립니다.\n\n상자는 멀쩡했지만 안쪽 완충재가 없었고 손잡이가 떨어져 있었습니다. 사진을 함께 올립니다.\n같은 색으로 교환이 어려우면 환불도 괜찮습니다.\n\n'
+  const input: Record<string, unknown> =
+    sendMode === 'form'
+      ? { fields: [{ name: '이름', value: '김대표' }, { name: '주문 번호', value: 'A-20261208-102' }, { name: '문의 내용', value: letter.trim() }, { name: '비밀번호', value: 'preview-1234' }] }
+      : { element: '문의 내용', text: sendMode === 'long' ? letter.repeat(20) : letter.trim(), submit: true }
+  const s4 = staff.find((s) => s.id === 's4')!
+  Object.assign(s4, { status: 'waiting', approvals: [{ id: 'send1', staffId: 's4', toolName: tool, summary: JSON.stringify(input).slice(0, 80), effectI18n: effectOf(tool, input) ?? undefined, sendText: sendTextOf(tool, input), createdAt: now - 3 * min }] })
+}
 // ?fresh=1: 업무 0건(오늘의 업무 빈 화면 + 업무 예시 카드) · ?nostaff=1: 직원도 0명 (2.0 새 기능 업무 예시 모음)
 if (params.get('fresh') === '1' || params.get('nostaff') === '1') {
   snapshot.tasks = []

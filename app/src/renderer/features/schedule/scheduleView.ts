@@ -20,8 +20,12 @@ export function daysText(weekdays: number[]): string {
 
 const sameDay = (a: Date, b: Date) => a.toDateString() === b.toDateString()
 
-/** 앞으로의 시각: '오늘 09:00' · '내일 09:00' · '12월 4일(금) 09:00' */
+/** 시각이 지났는데 오늘 아직 안 돌아 곧바로 도는 차례 (nextScheduleRun이 지금 시각을 준다) */
+export const isNextSoon = (at: number, now: number) => at <= now
+
+/** 앞으로의 시각: '곧 실행' · '오늘 09:00' · '내일 09:00' · '12월 4일(금) 09:00' */
 export function fmtNext(at: number, now: number): string {
+  if (isNextSoon(at, now)) return t('schedule.nextRunSoon')
   const d = new Date(at)
   const n = new Date(now)
   if (sameDay(d, n)) return t('pending.when.today', { time: hhmm(at) })
@@ -30,6 +34,9 @@ export function fmtNext(at: number, now: number): string {
   if (sameDay(d, tm)) return t('v3sched.when.tomorrow', { time: hhmm(at) })
   return `${fmtDate(at, { month: 'short', day: 'numeric', weekday: 'short' })} ${hhmm(at)}`
 }
+
+/** '다음 {when}' 한 줄. 곧 돌 차례면 '다음 곧 실행'이 되지 않게 '곧 실행'만 */
+export const nextLine = (key: TKey, at: number, now: number) => (isNextSoon(at, now) ? fmtNext(at, now) : t(key, { when: fmtNext(at, now) }))
 
 /** 지난 시각: '오늘 09:00' · '어제 09:00' · '12월 2일 09:00' */
 export function fmtPast(at: number, now: number): string {

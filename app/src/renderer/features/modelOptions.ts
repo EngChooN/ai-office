@@ -60,5 +60,6 @@ const ROLE_MODEL: Partial<Record<(typeof ROLE_PRESETS)[number], ClaudeModel>> = 
   디자이너: 'sonnet',
   '고객 응대(CS)': 'haiku',
   마케터: 'sonnet',
+  '심부름 직원': 'sonnet',
 }
 export const recommendedModelFor = (role: string): ClaudeModel | null => ROLE_MODEL[role as (typeof ROLE_PRESETS)[number]] ?? null

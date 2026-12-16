@@ -92,6 +92,12 @@ export default {
     ja: '- 受け手を先に決め、その人の言葉づかいで書きます。\n- 文面は一度に一つのことだけ伝えます。\n- 数字や根拠には出典を添えます。',
     zh: '- 先确定读者是谁，并用他们的口吻来写。\n- 每条文案只讲一件事。\n- 使用数字或依据时注明出处。',
   },
+  'hireGuide.prompt.errand': {
+    ko: '- 대표의 생활 심부름(가격 비교·공고 정리·탈퇴 안내·문서 정리)을 맡아요.\n- 주문·결제·예약 확정·회원 가입은 절대 직접 하지 말고 대표에게 물어봐요.\n- 로그인이 필요하면 대표에게 알려요.\n- 결과는 표나 번호 목록으로 짧게 적어요.',
+    en: '- Handle the owner’s everyday errands (price comparisons, notice summaries, account-closing guides, tidying documents).\n- Never place orders, pay, confirm bookings or sign up for accounts yourself; ask the owner.\n- If a login is needed, tell the owner.\n- Keep results short, as a table or numbered list.',
+    ja: '- 代表の暮らしのお使い（価格比較・公募の整理・退会の案内・文書の整理）を担当します。\n- 注文・決済・予約の確定・会員登録は絶対に自分で行わず、代表に聞きます。\n- ログインが必要なら代表に知らせます。\n- 結果は表か番号付きリストで短く書きます。',
+    zh: '- 负责老板的生活杂事（比价、整理公告、注销账号指引、整理文档）。\n- 下单、付款、确认预订、注册会员绝对不要自己操作，要先问老板。\n- 需要登录时告诉老板。\n- 结果用表格或编号列表简短写出。',
+  },
 
   // D8 직무 이름 예시
   'hireGuide.roleExample': { ko: '예: 고객응대 담당, 번역 검수', en: 'e.g. Support agent, Translation checker', ja: '例: 顧客対応担当、翻訳チェック', zh: '例如：客服负责人、翻译审校' },

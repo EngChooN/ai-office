@@ -303,6 +303,12 @@ export default {
     ja: '問い合わせの整理と丁寧な返信文の作成に強いです。',
     zh: '擅长整理咨询并撰写礼貌的回复。',
   },
+  'engine.reason.errand': {
+    ko: '찾은 내용을 표나 목록으로 정리하고 글 초안을 쓰는 일에 강해요.',
+    en: 'Strong at turning findings into tables or lists and drafting text.',
+    ja: '調べた内容を表やリストにまとめ、文章の下書きを書くことに強いです。',
+    zh: '擅长把查到的内容整理成表格或列表，并撰写文字初稿。',
+  },
   'engine.reason.marketer': {
     ko: '목표에 맞춰 문구와 계획을 쓰는 일에 강해요.',
     en: 'Strong at writing copy and plans that fit the goal.',

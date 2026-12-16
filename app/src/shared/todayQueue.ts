@@ -6,6 +6,7 @@ import { hintVerbs } from './approvalGuess.ts'
 import { pendingMeetingDecisions } from './meetingDecisions.ts'
 import { countsAsStaff } from './quickChat.ts'
 import { isQuitTask } from './taskQuit.ts'
+import { hasSendText } from './approvalEffectUi.ts'
 
 export type PendingKind = 'failed' | 'approval' | 'question' | 'plan' | 'run' | 'decision' | 'review' | 'external'
 
@@ -235,10 +236,10 @@ function localImpact(a: Pick<Approval, 'toolName' | 'summary' | 'effectGuess'>):
 /** 결재(허락 요청·질문) 줄 */
 export type ApprovalItem = Extract<PendingItem, { approval: Approval }>
 
-/** 한꺼번에 승인할 수 있는 허락 요청: 질문이 아니고, 직원이 같은 종류(도구)를 묻는 것 — 가장 많은 도구 묶음 */
+/** 한꺼번에 승인할 수 있는 허락 요청: 질문이 아니고, 직원이 같은 종류(도구)를 묻는 것 — 가장 많은 도구 묶음. 보낼 글이 있으면 하나씩 전문을 읽고 승인하므로 뺀다 */
 export function bulkApprovable(items: readonly PendingItem[]): { toolName: string; items: ApprovalItem[] } | null {
   const by = new Map<string, ApprovalItem[]>()
-  for (const it of items) if (it.kind === 'approval') by.set(it.approval.toolName, [...(by.get(it.approval.toolName) ?? []), it])
+  for (const it of items) if (it.kind === 'approval' && !hasSendText(it.approval)) by.set(it.approval.toolName, [...(by.get(it.approval.toolName) ?? []), it])
   let best: { toolName: string; items: ApprovalItem[] } | null = null
   for (const [toolName, list] of by) if (list.length >= 2 && (!best || list.length > best.items.length)) best = { toolName, items: list }
   return best

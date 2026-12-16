@@ -52,6 +52,11 @@ export default {
   'roleInfo.marketer.ex2': { ko: '게시 일정 짜 줘', en: 'Plan a posting schedule', ja: '投稿スケジュールを組んで', zh: '排一下发布日程' },
   'roleInfo.marketer.ex3': { ko: '반응 정리해 줘', en: 'Sum up the response', ja: '反応をまとめて', zh: '整理一下反馈' },
 
+  'roleInfo.errand.desc': { ko: '가격 비교·공고 정리·탈퇴 안내 같은 생활 심부름을 해요.', en: 'Handles everyday errands like price checks, notice summaries, and account-closing guides.', ja: '価格比較・公募の整理・退会の案内など、暮らしのお使いをします。', zh: '处理比价、整理公告、指引注销账号等生活杂事。' },
+  'roleInfo.errand.ex1': { ko: '이 상품 가격 비교해 줘', en: 'Compare prices for this product', ja: 'この商品の価格を比べて', zh: '比较一下这件商品的价格' },
+  'roleInfo.errand.ex2': { ko: '지원사업 공고 정리해 줘', en: 'Summarize this grant notice', ja: '支援事業の公募をまとめて', zh: '整理一下这份扶持项目公告' },
+  'roleInfo.errand.ex3': { ko: '이 사이트 탈퇴 방법 알려 줘', en: 'Show me how to close my account on this site', ja: 'このサイトの退会方法を教えて', zh: '告诉我怎么注销这个网站的账号' },
+
   'roleInfo.free.desc': { ko: '추가할 때 적은 업무 지침대로 일해요.', en: 'Works by the instructions you wrote when adding them.', ja: '追加するときに書いた業務の指示どおりに働きます。', zh: '按添加时写下的工作说明做事。' },
   'roleInfo.free.ex1': { ko: '자기소개 해 줘', en: 'Introduce yourself', ja: '自己紹介して', zh: '做个自我介绍' },
   'roleInfo.free.ex2': { ko: '네가 할 수 있는 일 알려 줘', en: 'Tell me what you can do', ja: 'できることを教えて', zh: '告诉我你能做什么' },

@@ -14,7 +14,7 @@ export const ROLE_PRESETS_OF: Record<ExRole, readonly string[]> = {
   designer: ['디자이너'],
   cs: ['고객 응대(CS)'],
   lead: ['팀장'],
-  free: ['자유 직무'],
+  free: ['자유 직무', '심부름 직원'],
   dev: ['프론트엔드 개발자', '백엔드 개발자'],
   review: ['코드 리뷰어', 'QA'],
 }
@@ -46,7 +46,7 @@ export interface TaskExample {
 const req = (key: string, kind?: FieldKind): ExField => ({ key, isRequired: true, kind })
 const opt = (key: string, kind?: FieldKind): ExField => ({ key, kind })
 
-export const TASK_EXAMPLES: TaskExample[] = [
+const OFFICE_EXAMPLES: TaskExample[] = [
   { id: 'compare', role: 'planner', icon: 'table', color: '#2F6FDB', fields: [req('ours'), req('rivals'), opt('focus')], format: 'xlsx' },
   { id: 'ideas', role: 'planner', icon: 'bulb', color: '#D08A12', fields: [req('complaints', 'file'), opt('customer')], format: 'text' },
   { id: 'schedule', role: 'planner', icon: 'cal', color: '#2F6FDB', fields: [req('todos', 'long'), req('deadline'), opt('people')], format: 'xlsx' },
@@ -69,6 +69,22 @@ export const TASK_EXAMPLES: TaskExample[] = [
   { id: 'releaseCheck', role: 'review', icon: 'check', color: '#5C6678', fields: [req('folder', 'folder'), opt('changes', 'long')], format: 'xlsx' },
 ]
 
+/** 생활 심부름 6장 (docs/plans/errand-2026-12/plan.md §1). 지시문 끝에 공통 안전 문구가 붙는다 */
+const ERRAND_EXAMPLES: TaskExample[] = [
+  { id: 'flightCompare', role: 'researcher', icon: 'table', color: '#0F8C7E', fields: [req('from'), req('to'), req('date'), opt('people')], format: 'text' },
+  { id: 'priceCompare', role: 'researcher', icon: 'scale', color: '#0F8C7E', fields: [req('product'), opt('link')], format: 'text' },
+  { id: 'grantPdf', role: 'researcher', icon: 'doc', color: '#0F8C7E', fields: [req('file', 'file'), opt('company')], format: 'docx' },
+  { id: 'unsubscribe', role: 'free', icon: 'help', color: '#1E7B46', fields: [req('site')], format: 'text' },
+  { id: 'subscriptionAudit', role: 'free', icon: 'receipt', color: '#1E7B46', fields: [req('list', 'long')], format: 'text' },
+  { id: 'reviewDraft', role: 'free', icon: 'pen', color: '#1E7B46', fields: [req('situation', 'long'), opt('tone')], format: 'text' },
+]
+
+/** 화면 순서: 첫 화면(ExampleShelf)이 3장마다 1장씩 6장을 뽑으므로 심부름 1장 + 업무 2장씩 섞어 심부름 6장이 첫 화면에 나오게 한다 */
+export const TASK_EXAMPLES: TaskExample[] = [
+  ...ERRAND_EXAMPLES.flatMap((e, i) => [e, ...OFFICE_EXAMPLES.slice(i * 2, i * 2 + 2)]),
+  ...OFFICE_EXAMPLES.slice(ERRAND_EXAMPLES.length * 2),
+]
+
 export const exampleById = (id: string) => TASK_EXAMPLES.find((e) => e.id === id)
 
 export const exTitle = (ex: TaskExample) => tx(`taskEx.${ex.id}.title`, ex.id)
@@ -89,8 +105,9 @@ export function searchExamples(list: TaskExample[], q: string): TaskExample[] {
 
 /** 이 직원 직무의 예시 n개 — 모자라면 자유 직무 예시로 채운다 (백엔드 개발자처럼 맞는 예시가 적은 직무, 고용 직후 '첫 일') */
 export function examplesForRole(staffRole: string, n = 3): TaskExample[] {
-  const mine = TASK_EXAMPLES.filter((e) => isRoleMatch(staffRole, e.role))
-  const rest = TASK_EXAMPLES.filter((e) => e.role === 'free' && !mine.includes(e))
+  const all = staffRole.includes('심부름') ? [...ERRAND_EXAMPLES, ...OFFICE_EXAMPLES] : [...OFFICE_EXAMPLES, ...ERRAND_EXAMPLES]
+  const mine = all.filter((e) => isRoleMatch(staffRole, e.role))
+  const rest = all.filter((e) => e.role === 'free' && !mine.includes(e))
   return [...mine, ...rest].slice(0, n)
 }
 

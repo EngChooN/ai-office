@@ -12,6 +12,8 @@ import { createSelfSignedCert, spkiFingerprint } from '../src/main/remote/cert.t
 import { handleRequest, type RemoteOfficePort, type RemoteRequest } from '../src/main/remote/handler.ts'
 import { BODY_MAX_BYTES, decisionsBody, FREE_ACTIVITY, remoteActivity, statusBody, type RemoteResponse } from '../src/main/remote/protocol.ts'
 import { MAX_CONNECTIONS, MAX_CONNECTIONS_PER_ADDRESS, RemoteServer } from '../src/main/remote/server.ts'
+import { sendTextOf } from '../src/shared/approvalEffectUi.ts'
+import { BROWSER_TOOL_PREFIX } from '../src/shared/browserTools.ts'
 import { AVATAR_LIMIT, canonicalAvatar, decodeLook } from '../src/shared/look.ts'
 import { isLanAddress, isValidQrPayload, lanForQr, qrImage, qrText } from '../src/main/remote/qr.ts'
 import { DEFAULT_REMOTE_CONFIG, RemoteService, SHUTDOWN_WAIT_MS, type RemoteConfig, type RemoteDeps } from '../src/main/remote/service.ts'
@@ -569,6 +571,80 @@ test('H1: 요약이 잘린 결재는 isTruncated, 원격 승인은 review_on_pc�
   assert.equal(post('a.kim:long', { action: 'reject' }).body.result, 'rejected')
   assert.equal(post('a.kim:short', { action: 'approve' }).body.result, 'approved')
   assert.deepEqual(s.calls, ['decide:kim:long:false', 'decide:kim:short:true'])
+})
+
+// ── 브라우저로 보낼 글의 원격 승인 ─────────────────────
+/** 실제 결재와 같은 모양: 요약은 입력 JSON 앞 80자, 짧은 글이면 sendText 없음 */
+const toolApproval = (tool: string, input: Record<string, unknown>) => ({ toolName: tool, summary: JSON.stringify(input).slice(0, 80), sendText: sendTextOf(tool, input) })
+
+/** 같은 결재 하나를 목록(decisionsBody)과 실제 승인·반려(handleRequest)로 확인한다 */
+function checkRemoteApproval(approval: { toolName: string; summary: string; sendText?: string }, expected: { summary: string; isCut: boolean }, label: string) {
+  for (const action of ['approve', 'reject'] as const) {
+    const s = setup()
+    s.staff[0].approvals = [{ id: 'kim:b', staffId: 'kim', createdAt: NOW, ...approval }]
+    const item = (decisionsBody(s.staff, s.tasks) as any).decisions.find((d: any) => d.id === 'a.kim:b')
+    assert.equal(item.summary, expected.summary, label)
+    assert.equal(item.isTruncated, expected.isCut ? true : undefined, label)
+    assert.equal('isTruncated' in item, expected.isCut, label)
+    const r = s.call({ method: 'POST', url: '/v1/decisions/a.kim%3Ab', body: { action } })
+    if (action === 'approve' && expected.isCut) {
+      assert.deepEqual([r.status, r.body.error], [400, 'review_on_pc'], label)
+      assert.deepEqual(s.calls, [], label)
+    } else {
+      assert.deepEqual([r.status, r.body.result], [200, action === 'approve' ? 'approved' : 'rejected'], label)
+      assert.deepEqual(s.calls, [`decide:kim:b:${action === 'approve'}`], label)
+    }
+  }
+}
+
+test('보낼 글: 2,000자까지는 목록에 전문이 다 보이고 원격으로 승인된다', () => {
+  for (const n of [31, 1999, 2000]) {
+    const text = '가'.repeat(n - 1) + '끝'
+    const a = toolApproval(`${BROWSER_TOOL_PREFIX}browser_type`, { element: '댓글 칸', text })
+    assert.equal(a.sendText, text)
+    checkRemoteApproval(a, { summary: text, isCut: false }, `${n}자`)
+  }
+})
+
+test('보낼 글: 2,001자면 isTruncated, 승인은 review_on_pc로 거부하고 반려는 받는다', () => {
+  const text = '가'.repeat(2000) + '끝'
+  const a = toolApproval(`${BROWSER_TOOL_PREFIX}browser_type`, { element: '댓글 칸', text })
+  assert.equal(a.sendText?.length, 2001)
+  checkRemoteApproval(a, { summary: text.slice(0, 2000), isCut: true }, '2001자')
+})
+
+test('짧은 글이 긴 칸 설명에 밀려 요약에서 잘리면 원격 승인을 거부하고 반려는 받는다', () => {
+  for (const name of ['browser_type', 'browser_press_sequentially']) {
+    const text = '내일 오후 세 시에 만나요'
+    const a = toolApproval(BROWSER_TOOL_PREFIX + name, { element: '설'.repeat(54), text })
+    assert.equal(a.sendText, undefined)
+    assert.equal(a.summary.length, 80)
+    assert.equal(a.summary.includes(text), false)
+    checkRemoteApproval(a, { summary: a.summary, isCut: true }, name)
+  }
+})
+
+test('짧은 글이 온전한 요약에 다 보이면 원격으로 승인된다 (딱 80자 포함)', () => {
+  const text = '안녕하세요'
+  const rest = JSON.stringify({ element: '', text }).length
+  for (const name of ['browser_type', 'browser_press_sequentially'])
+    for (const element of ['검색 칸', '설'.repeat(80 - rest)]) {
+      const a = toolApproval(BROWSER_TOOL_PREFIX + name, { element, text })
+      assert.equal(a.sendText, undefined)
+      assert.equal(JSON.parse(a.summary).text, text)
+      checkRemoteApproval(a, { summary: a.summary, isCut: false }, `${name} ${a.summary.length}자`)
+    }
+})
+
+test('브라우저 입력이 아닌 결재는 요약 JSON이 잘려 있어도 그대로 원격 승인된다', () => {
+  for (const [tool, input] of [
+    ['Bash', { command: 'echo '.repeat(30) }],
+    [`${BROWSER_TOOL_PREFIX}browser_click`, { element: '설'.repeat(100), ref: 'e1' }],
+  ] as const) {
+    const a = toolApproval(tool, input)
+    assert.throws(() => JSON.parse(a.summary))
+    checkRemoteApproval(a, { summary: a.summary, isCut: false }, tool)
+  }
 })
 
 test('M1: 공유기 설명 문서 — 다른 호스트의 URLBase·제어 주소, 인터넷 주소, https는 거부', () => {
