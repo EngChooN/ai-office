@@ -3,7 +3,6 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { ChevronDownIcon, SearchIcon, Trash2Icon } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
 import { cn } from '@/lib/utils'
 import { fmtWhen, LoadingNote, Pane } from '@/features/today/parts'
 import { t, type TKey } from '@shared/i18n'
@@ -49,68 +48,73 @@ export function NoteList({ className, onExample }: { className?: string; /** 폰
   const shown = q ? live.filter((n) => n.displayTitle.toLowerCase().includes(q) || bodyOf(n.id).includes(q)) : live
   return (
     <Pane className={cn('flex min-h-0 flex-col', className)} aria-label={t('memo.list')}>
-      <div className="relative mx-3.5 mt-3.5 mb-1.5 shrink-0">
-        <SearchIcon aria-hidden className="text-muted-foreground pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2" />
-        <Input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('memo.search')} aria-label={t('memo.search')} className="h-[38px] pl-9 phone:h-11" />
-      </div>
-      <div className="min-h-0 flex-1 overflow-y-auto pb-3 phone:pb-[calc(var(--phone-foot,0px)+12px)]">
-        {load === 'loading' && (
-          <div className="p-4">
-            <LoadingNote text={t('memo.loading')} />
-          </div>
-        )}
-        {load !== 'loading' && load !== 'ok' && (
-          <div className="flex flex-col items-center gap-2 px-4 py-6 text-center text-[13px] text-muted-foreground phone:text-base">
-            <LoadFail why={load} onRetry={() => (useMemoUi.setState({ load: 'loading' }), void loadNotes())} />
-          </div>
-        )}
-        {load === 'ok' && q && !shown.length && <p className="text-muted-foreground m-0 px-4 py-6 text-center text-[13px]">{t('memo.searchNone', { q: query.trim() })}</p>}
-        {load === 'ok' && !q && !live.length && (
-          <div className="text-muted-foreground flex flex-col items-center gap-3 px-4 py-6 text-center text-[13px] phone:text-base">
-            {t('memo.listEmpty')}
-            {onExample && (
-              <Button variant="secondary" onClick={onExample}>
-                {t('memo.empty.example')}
+      {/* 찾기 칸은 단체방 목록(ChatRoomList)과 같은 유리 알약 — 뒤 띠 없이 떠 있고 목록이 그 밑으로 지나간다. 목록은 칸 높이(12+32+12, 폰 12+44+12)만큼 띄워 시작 */}
+      <div className="relative flex min-h-0 flex-1 flex-col">
+        <div className="pointer-events-none absolute inset-x-0 top-0 z-10 px-4 pt-3">
+          <label className="glass-field pointer-events-auto flex h-8 items-center gap-2 rounded-full px-3 phone:h-11 phone:px-3.5">
+            <SearchIcon aria-hidden className="text-muted-foreground size-4 shrink-0" />
+            <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('memo.search')} aria-label={t('memo.search')} className="placeholder:text-muted-foreground min-w-0 flex-1 bg-transparent text-[13px] outline-none phone:text-base" />
+          </label>
+        </div>
+        <div className="min-h-0 flex-1 scroll-pt-14 overflow-y-auto pt-14 pb-3 phone:scroll-pt-[68px] phone:pt-[68px] phone:pb-[calc(var(--phone-foot,0px)+12px)]">
+          {load === 'loading' && (
+            <div className="p-4">
+              <LoadingNote text={t('memo.loading')} />
+            </div>
+          )}
+          {load !== 'loading' && load !== 'ok' && (
+            <div className="flex flex-col items-center gap-2 px-4 py-6 text-center text-[13px] text-muted-foreground phone:text-base">
+              <LoadFail why={load} onRetry={() => (useMemoUi.setState({ load: 'loading' }), void loadNotes())} />
+            </div>
+          )}
+          {load === 'ok' && q && !shown.length && <p className="text-muted-foreground m-0 px-4 py-6 text-center text-[13px]">{t('memo.searchNone', { q: query.trim() })}</p>}
+          {load === 'ok' && !q && !live.length && (
+            <div className="text-muted-foreground flex flex-col items-center gap-3 px-4 py-6 text-center text-[13px] phone:text-base">
+              {t('memo.listEmpty')}
+              {onExample && (
+                <Button variant="secondary" onClick={onExample}>
+                  {t('memo.empty.example')}
+                </Button>
+              )}
+            </div>
+          )}
+          {!CAN_WRITE && load === 'ok' && !q && <p className={cn('text-muted-foreground m-0 px-4 pb-2 text-[13px] leading-[1.5]', !live.length && 'text-center')}>{t('memo.readOnly')}</p>}
+          <ul className="m-0 list-none p-0" data-memo-list>
+            {shown.map((n) => (
+              <li key={n.id} className="relative not-first:before:absolute not-first:before:inset-x-4 not-first:before:top-0 not-first:before:border-t not-first:before:border-(--line)">
+                {n.id === openId && session ? <OpenRow note={n} session={session} /> : <NoteRow note={n} title={n.displayTitle} preview={n.title ? n.preview : ''} />}
+              </li>
+            ))}
+          </ul>
+          {CAN_WRITE && dead.length > 0 && !q && (
+            <div className="mt-1.5 border-t border-(--line)">
+              <Button variant="ghost" aria-expanded={isTrashOpen} onClick={() => setIsTrashOpen((v) => !v)} className="text-muted-foreground h-11 w-full justify-start rounded-none px-4 text-[12.5px]">
+                <Trash2Icon className="size-4" />
+                {t('memo.trash', { n: dead.length })}
+                <ChevronDownIcon className={cn('ml-auto size-4 transition-transform', isTrashOpen && 'rotate-180')} />
               </Button>
-            )}
-          </div>
-        )}
-        {!CAN_WRITE && load === 'ok' && !q && <p className={cn('text-muted-foreground m-0 px-4 pb-2 text-[13px] leading-[1.5]', !live.length && 'text-center')}>{t('memo.readOnly')}</p>}
-        <ul className="m-0 list-none p-0" data-memo-list>
-          {shown.map((n) => (
-            <li key={n.id} className="relative not-first:before:absolute not-first:before:inset-x-4 not-first:before:top-0 not-first:before:border-t not-first:before:border-(--line)">
-              {n.id === openId && session ? <OpenRow note={n} session={session} /> : <NoteRow note={n} title={n.displayTitle} preview={n.title ? n.preview : ''} />}
-            </li>
-          ))}
-        </ul>
-        {CAN_WRITE && dead.length > 0 && !q && (
-          <div className="mt-1.5 border-t border-(--line)">
-            <Button variant="ghost" aria-expanded={isTrashOpen} onClick={() => setIsTrashOpen((v) => !v)} className="text-muted-foreground h-11 w-full justify-start rounded-none px-4 text-[12.5px]">
-              <Trash2Icon className="size-4" />
-              {t('memo.trash', { n: dead.length })}
-              <ChevronDownIcon className={cn('ml-auto size-4 transition-transform', isTrashOpen && 'rotate-180')} />
-            </Button>
-            {isTrashOpen && (
-              <ul className="m-0 list-none p-0 pt-2" data-memo-trash>
-                {dead.map((n) => (
-                  <li key={n.id} className="px-4 pb-3">
-                    <b className="block truncate text-[13.5px] font-semibold">{n.displayTitle || t('memo.untitled')}</b>
-                    <small className="text-muted-foreground block pb-1.5 text-xs">{t('memo.trash.when', { when: fmtWhen(n.deletedAt ?? 0, Date.now()) })}</small>
-                    <span className="flex flex-wrap gap-1.5">
-                      <Button size="sm" variant="secondary" onClick={() => void restoreNote(n.id)}>
-                        {t('memo.trash.restore')}
-                      </Button>
-                      <Button size="sm" variant="secondary" className="text-(--err)" onClick={() => void purgeNote(n)}>
-                        {t('memo.trash.purge')}
-                      </Button>
-                    </span>
-                  </li>
-                ))}
-                <li className="text-muted-foreground px-4 text-xs">{t('memo.trash.hint')}</li>
-              </ul>
-            )}
-          </div>
-        )}
+              {isTrashOpen && (
+                <ul className="m-0 list-none p-0 pt-2" data-memo-trash>
+                  {dead.map((n) => (
+                    <li key={n.id} className="px-4 pb-3">
+                      <b className="block truncate text-[13.5px] font-semibold">{n.displayTitle || t('memo.untitled')}</b>
+                      <small className="text-muted-foreground block pb-1.5 text-xs">{t('memo.trash.when', { when: fmtWhen(n.deletedAt ?? 0, Date.now()) })}</small>
+                      <span className="flex flex-wrap gap-1.5">
+                        <Button size="sm" variant="secondary" onClick={() => void restoreNote(n.id)}>
+                          {t('memo.trash.restore')}
+                        </Button>
+                        <Button size="sm" variant="secondary" className="text-(--err)" onClick={() => void purgeNote(n)}>
+                          {t('memo.trash.purge')}
+                        </Button>
+                      </span>
+                    </li>
+                  ))}
+                  <li className="text-muted-foreground px-4 text-xs">{t('memo.trash.hint')}</li>
+                </ul>
+              )}
+            </div>
+          )}
+        </div>
       </div>
     </Pane>
   )
