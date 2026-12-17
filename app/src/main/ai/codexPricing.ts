@@ -2,6 +2,8 @@
 // 구독(ChatGPT 플랜) 로그인은 실제 과금이 아니라 "API 단가로 환산한 추정치"다 (급여 명세서에 그렇게 표시).
 // 값은 아래 표의 공식 단가이며, 표에 없는 새 모델은 중간 단가(FALLBACK)로 센다 — 새 모델이 나와도 앱이 깨지지 않게.
 
+import { dotsOfPrice } from '../../shared/modelNames.ts'
+
 export interface CodexUsage {
   inputTokens: number
   cachedInputTokens: number
@@ -23,11 +25,18 @@ const PRICES: Record<string, Price> = {
   'gpt-5.6-terra': { input: 2, cachedInput: 0.2, output: 12 }, // 공식 확인
   'gpt-6.1-terra': { input: 1, cachedInput: 0.05, output: 5 }, // 공식 확인(2026-12-16, 모델 페이지)
   'gpt-6.2-sol': { input: 2, cachedInput: 0.1, output: 10 }, // 공식 확인(2026-12-16, 모델 페이지)
+  'gpt-6.2-astra': { input: 8, cachedInput: 0.4, output: 40 }, // 공식 확인(2026-12-16, 모델 페이지)
+  'gpt-6-astra': { input: 10, cachedInput: 1, output: 50 }, // 공식 확인(2026-12-16, 모델 페이지)
+  'gpt-6.1-sol': { input: 2, cachedInput: 0.1, output: 10 }, // 공식 확인(2026-12-16, 모델 페이지)
+  'gpt-6-sol': { input: 2, cachedInput: 0.2, output: 10 }, // 공식 확인(2026-12-16, 모델 페이지)
   'gpt-6.3-astra': { input: 8, cachedInput: 0.4, output: 40 }, // 공식 확인(2026-12-16, 모델 페이지)
 }
 const CACHE_WRITE_RATE = 1.25
 // 표에 없는 모델(추정): gpt-5.6-terra보다 낮지 않게 잡는다
 const FALLBACK: Price = { input: 2, cachedInput: 0.2, output: 12 }
+
+/** 모델의 사용량 점(1~5). 단가표에 없으면 null(점 없음) */
+export const codexDots = (model: string): number | null => (PRICES[model] ? dotsOfPrice(PRICES[model].input + PRICES[model].output) : null)
 
 export const priceFor = (model: string | undefined): Price => (model && PRICES[model]) || FALLBACK
 

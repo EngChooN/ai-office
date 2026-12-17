@@ -8,11 +8,11 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 
-const VERSION = '0.164.0'
+const VERSION = '0.178.0'
 const TARGETS: Record<string, { triple: string; sha256: string }> = {
-  'darwin-arm64': { triple: 'aarch64-apple-darwin', sha256: '7fcd5f0346c9338dd45f1af7c53115a29f651ac61a4264e2dbca49b7aa064ac0' },
-  'darwin-x64': { triple: 'x86_64-apple-darwin', sha256: '125dea1f429558275a6cd73dfc7f20cc823193c1a61ee69222af250ae04e9762' },
-  'win32-x64': { triple: 'x86_64-pc-windows-msvc', sha256: 'e177a62037b0b6b26774700f07a713db67f85efd2187c6a574c7a6a14ebf4b7e' },
+  'darwin-arm64': { triple: 'aarch64-apple-darwin', sha256: 'e29c972c91061059a441274febf42e372c4082f9a2e744de0dce2d31b3dcc675' },
+  'darwin-x64': { triple: 'x86_64-apple-darwin', sha256: 'cbdca6ac3c1512861e9137cf02fc4406e97f5fd208ba5e926ca7664582dc776c' },
+  'win32-x64': { triple: 'x86_64-pc-windows-msvc', sha256: '340f10be484b461023ebec5a315b27a4de4a770f109efe997c1e301939911b4a' },
 }
 
 const root = path.resolve(import.meta.dirname, '..', 'vendor', 'codex')

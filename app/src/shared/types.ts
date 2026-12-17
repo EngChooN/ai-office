@@ -527,6 +527,20 @@ export interface ProviderStatus {
   defaultModel: string
   /** 감지 실패 사유 (없으면 빈 문자열) */
   error: string
+  /** 모델별 표시 정보 — Codex는 model/list의 displayName·description·isDefault, Claude는 별칭(opus 등)이 실제 이어진 모델(resolvedModel)과 이름. 못 받았으면 없음 */
+  modelInfos?: ProviderModelInfo[]
+  /** 모델별 사용량 점(1~5) — 단가표에 있는 모델만. 단가 숫자는 내보내지 않는다 */
+  modelDots?: Record<string, number>
+}
+
+/** 공급자가 알려 준 모델 한 건 (보여 주기용) */
+export interface ProviderModelInfo {
+  id: string
+  displayName: string
+  description: string
+  isDefault: boolean
+  /** Claude 별칭이 실제 이어진 모델 id (예: 'claude-opus-5-5') */
+  resolvedModel?: string
 }
 
 export type ProvidersStatus = Record<AiProvider, ProviderStatus>

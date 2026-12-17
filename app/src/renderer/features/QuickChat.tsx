@@ -10,13 +10,15 @@ import { cn } from '@/lib/utils'
 import { useHeld } from '@/lib/motion'
 import { useOffice } from '@/store'
 import { IS_REMOTE_SCREEN } from '@/shell'
-import type { AiProvider, ApprovalMode, ModelChoice, Staff } from '@shared/types'
+import type { AiProvider, ApprovalMode, ModelChoice, ProvidersStatus, Staff } from '@shared/types'
+import { claudeModelLabel, codexModelName } from '@shared/modelNames'
 import { quickRoomId, quickStaffIdOf, sortQuickChats } from '@shared/quickChat'
 import { t } from '@shared/i18n'
 import { isShownWorking } from '@shared/delegation'
 import { friendlyError } from '@shared/ipcError'
 import { useProviders } from './ProviderCards'
-import { CLAUDE_MODEL_ROWS, claudeModelName } from './modelOptions'
+import { CLAUDE_MODEL_ROWS, codexDefaultLabel, codexDefaultWarning } from './modelOptions'
+import { CodexModelOptions, KeepModelNames } from './ModelCards'
 import { ErrorDetail } from './ErrorDetail'
 import { Adv, FailBox, QuickIcon } from './talkKit'
 
@@ -103,8 +105,9 @@ export function QuickApprovalToggle({ value, onChange }: { value: ApprovalMode; 
   )
 }
 
-/** 쓸 AI 종류 이름: 기본은 '기본 (추천)' */
-const modelLabel = (provider: AiProvider, m: string) => (m === 'default' ? t('talk.quick.modelDefault') : provider === 'codex' ? m : claudeModelName(m))
+/** 쓸 AI 종류 이름: Claude 기본은 '기본 (추천)', GPT 기본은 '기본 (지금 모델)' */
+const modelLabel = (provider: AiProvider, m: string, status: ProvidersStatus | null) =>
+  provider === 'codex' ? (m === 'default' ? codexDefaultLabel(status?.codex) : codexModelName(m)) : m === 'default' ? t('talk.quick.modelDefault') : claudeModelLabel(m, status?.claude.modelInfos)
 
 /** 시작 창의 첫 질문 — 다른 곳(빈 화면 바로 시작 칩·오류 뒤 다시 시도)이 채워 열 수 있다 */
 let presetQuestion = ''
@@ -156,7 +159,7 @@ function StartForm({ onClose }: { onClose: () => void }) {
   const isReady = (p: AiProvider) => status?.[p].state === 'ready'
   const other: AiProvider = provider === 'claude' ? 'codex' : 'claude'
   const isPickedReady = isReady(provider)
-  const modelList = provider === 'codex' ? ['default', ...(status?.codex.models ?? [])] : CLAUDE_MODEL_ROWS.map((r) => r.value as string)
+  const modelWarning = provider === 'codex' && model === 'default' ? codexDefaultWarning(status?.codex) : null
   const start = async () => {
     setIsStarting(true)
     setError(null)
@@ -210,7 +213,7 @@ function StartForm({ onClose }: { onClose: () => void }) {
     )
   }
   const folderName = cwd ? cwd.split(/[\\/]/).filter(Boolean).at(-1) : ''
-  const note = [modelLabel(provider, model), folderName || t('talk.quick.noFolder'), t(approval === 'ask' ? 'talk.quick.askEach' : 'talk.quick.autoEach')].join(' · ')
+  const note = [modelLabel(provider, model, status), folderName || t('talk.quick.noFolder'), t(approval === 'ask' ? 'talk.quick.askEach' : 'talk.quick.autoEach')].join(' · ')
   return (
     <>
       <DialogHeader>
@@ -259,17 +262,21 @@ function StartForm({ onClose }: { onClose: () => void }) {
             {t('attach.attach')}
           </AttachButton>
         </div>
-        <Adv label={t('talk.quick.detail')} note={note}>
+        <Adv label={t('talk.quick.detail')} note={<KeepModelNames text={note} />}>
           <label className="flex flex-col gap-1">
             <span className="text-sm font-semibold">{t('talk.quick.model')}</span>
             <NativeSelect value={model} onChange={(e) => setModels((v) => ({ ...v, [provider]: e.target.value as ModelChoice }))} aria-label={t('talk.quick.model')}>
-              {modelList.map((m) => (
-                <option key={m} value={m}>
-                  {modelLabel(provider, m)}
-                </option>
-              ))}
+              {provider === 'codex' ? (
+                <CodexModelOptions codex={status?.codex} saved={model} />
+              ) : (
+                CLAUDE_MODEL_ROWS.map((r) => (
+                  <option key={r.value} value={r.value}>
+                    {modelLabel(provider, r.value, status)}
+                  </option>
+                ))
+              )}
             </NativeSelect>
-            <span className="text-muted-foreground text-xs max-md:text-sm">{t('talk.quick.modelHelp')}</span>
+            <span className={cn('text-xs max-md:text-sm', modelWarning ? 'text-(--wait)' : 'text-muted-foreground')}><KeepModelNames text={modelWarning ?? t('talk.quick.modelHelp')} /></span>
           </label>
           {!IS_REMOTE_SCREEN && (
             <div className="flex flex-col gap-1">

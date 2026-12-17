@@ -9,6 +9,9 @@ import type { SecretaryBatchItem, SecretaryCard, SecretaryStep } from '@shared/t
 import { t, tr, type TKey } from '@shared/i18n'
 import { NativeSelect } from '@/components/ui/select'
 import { useProviders } from '../ProviderCards'
+import { CodexModelOptions, KeepModelNames } from '../ModelCards'
+import { CLAUDE_MODEL_ROWS } from '../modelOptions'
+import { claudeModelLabel, modelDisplayName } from '@shared/modelNames'
 import { CompareList } from './CompareView'
 import { DoneBox, FailBox, ImpactList, ToneMark } from '../staffPanel/parts'
 import { CardHead, cardFrameClass, cardPhase, NOT_REPEATABLE, useClosedCards } from './cardView'
@@ -140,7 +143,7 @@ export function ConfirmCard({ card }: { card: SecretaryCard }) {
             <div className="flex min-w-0 flex-1 flex-col gap-0.5 [overflow-wrap:anywhere]">
               <span className={cn('font-medium', s.risk === 'caution' && 'text-(--wait)', s.risk === 'danger' && 'text-(--err)')}>{labelOf(s)}</span>
               {/* 앱이 실제 인자로 만든 내용 — 실행될 지시 문장·시간·폴더·권한 값을 줄이지 않고 보인다 */}
-              {s.detail && <span className="text-muted-foreground selectable text-xs leading-[18px] whitespace-pre-wrap phone:text-base phone:leading-6">{detailOf(s)}</span>}
+              {s.detail && <span className="text-muted-foreground selectable text-xs leading-[18px] whitespace-pre-wrap phone:text-base phone:leading-6"><KeepModelNames text={detailOf(s)} /></span>}
               {/* 비서(모델)가 붙인 설명은 보조로만 */}
               {s.note && <span className="text-muted-foreground text-xs phone:text-base">{t('secretary.stepNote', { note: s.note })}</span>}
               {s.status === 'failed' && (
@@ -166,10 +169,9 @@ export function ConfirmCard({ card }: { card: SecretaryCard }) {
                 <div className="grid grid-cols-1 gap-1.5 @md:grid-cols-2">
                   {Object.entries(s.editable).map(([name, value]) => {
                     const engine = edits[i + 1]?.엔진 ?? s.editable?.엔진
-                    const models = engine === 'codex' ? ['default', ...(providers?.codex.models ?? [])] : ['default', 'fable', 'opus', 'sonnet', 'haiku']
                     const cur = edits[i + 1]?.[name] ?? value
                     return (
-                      <label key={name} className="text-muted-foreground flex items-center gap-1.5 text-xs">
+                      <label key={name} className={cn('text-muted-foreground flex items-center gap-1.5 text-xs', name === '모델' && 'flex-wrap @md:col-span-2')}>
                         <span className="w-14 shrink-0">{name}</span>
                         {name === '엔진' ? (
                           <NativeSelect value={cur} onChange={(e) => setEdits((ed) => ({ ...ed, [i + 1]: { ...ed[i + 1], 엔진: e.target.value, ...(s.editable?.모델 !== undefined ? { 모델: 'default' } : {}) } }))}>
@@ -177,12 +179,20 @@ export function ConfirmCard({ card }: { card: SecretaryCard }) {
                             <option value="codex">GPT</option>
                           </NativeSelect>
                         ) : name === '모델' ? (
-                          <NativeSelect value={cur} onChange={(e) => setEdit(i + 1, name, e.target.value)}>
-                            {(models.includes(cur) ? models : [...models, cur]).map((m) => (
-                              <option key={m} value={m}>
-                                {m === 'default' ? t('staffPanel.model.default') : m}
-                              </option>
-                            ))}
+                          <NativeSelect value={cur} onChange={(e) => setEdit(i + 1, name, e.target.value)} className="min-w-0 flex-[1_1_244px] pr-8 pl-3">
+                            {engine === 'codex' ? (
+                              <CodexModelOptions codex={providers?.codex} saved={cur} />
+                            ) : (
+                              <>
+                                {CLAUDE_MODEL_ROWS.map((r) => (
+                                  <option key={r.value} value={r.value}>
+                                    {r.value === 'default' ? t('staffPanel.model.default') : claudeModelLabel(r.value, providers?.claude.modelInfos)}
+                                  </option>
+                                ))}
+                                {/* 목록에 없는 값도 지우지 않고 남긴다 */}
+                                {!CLAUDE_MODEL_ROWS.some((r) => r.value === cur) && <option value={cur}>{modelDisplayName(cur)}</option>}
+                              </>
+                            )}
                           </NativeSelect>
                         ) : (
                           <Input value={cur} onChange={(e) => setEdit(i + 1, name, e.target.value)} placeholder={name === '작업 폴더' ? t('secretary.cwdEmpty') : undefined} className="h-8 text-xs" />

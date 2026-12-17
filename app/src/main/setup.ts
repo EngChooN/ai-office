@@ -5,7 +5,7 @@ import path from 'node:path'
 import { promisify } from 'node:util'
 import { shell } from 'electron'
 import type { ClaudeStatus, ProvidersStatus } from '../shared/types'
-import { claudeBinaryPath } from './ai/claude'
+import { claudeBinaryPath, probeClaudeModels } from './ai/claude'
 import { CLAUDE_LOGIN_ARGS, loginClaudeInBrowser } from './ai/claudeLogin'
 import { codexBinaryPath } from './ai/codex'
 import { loginCodex } from './ai/codexLogin'
@@ -38,6 +38,25 @@ export async function claudeStatus(): Promise<ClaudeStatus> {
 let lastProviders: ProvidersStatus | null = null
 export const lastProviderStatus = () => lastProviders
 
+/** 클로드 별칭이 실제 이어진 모델 이름 — 받아 두고 6시간 동안 쓴다. 못 받으면 비워 두고(화면은 앱에 적어 둔 이름), 5분 뒤 다시 시도 */
+let claudeModelInfos: Awaited<ReturnType<typeof probeClaudeModels>> = null
+let claudeModelsAt = 0
+let claudeModelsBusy = false
+function refreshClaudeModels() {
+  const ttl = claudeModelInfos ? 6 * 3600_000 : 5 * 60_000
+  if (claudeModelsBusy || Date.now() - claudeModelsAt < ttl) return
+  claudeModelsBusy = true
+  claudeModelsAt = Date.now()
+  void probeClaudeModels(HOME)
+    .then((list) => {
+      if (list?.length) claudeModelInfos = list
+    })
+    .catch(() => {})
+    .finally(() => {
+      claudeModelsBusy = false
+    })
+}
+
 /** 공급자(Claude·Codex)별 설치·로그인 상태 — 설정 화면 카드·온보딩 게이트용 */
 export async function providerStatus(): Promise<ProvidersStatus> {
   const demo = demoProviders()
@@ -53,7 +72,9 @@ export async function providerStatus(): Promise<ProvidersStatus> {
     }
   })()
   const [c, x] = await Promise.all([claude, probeCodex(codexBinaryPath())])
-  lastProviders = { claude: keepPrevOnUnknown(lastProviders?.claude, c), codex: keepPrevOnUnknown(lastProviders?.codex, x) }
+  if (c.state === 'ready') refreshClaudeModels() // 기다리지 않는다 — 앱 켜는 속도를 늦추지 않고, 받으면 다음 확인부터 실린다
+  const withModels = c.state === 'ready' && claudeModelInfos ? { ...c, modelInfos: claudeModelInfos.map((m) => ({ ...m, isDefault: false })) } : c
+  lastProviders = { claude: keepPrevOnUnknown(lastProviders?.claude, withModels), codex: keepPrevOnUnknown(lastProviders?.codex, x) }
   return lastProviders
 }
 

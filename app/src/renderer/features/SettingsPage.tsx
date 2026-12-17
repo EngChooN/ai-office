@@ -42,6 +42,7 @@ import { openOfficeSettings } from '@/map/officeSettingsOpen'
 import { QuickApprovalToggle } from './QuickChat'
 import { InternalAiRow, PROVIDER_SECTION_ID, PROVIDERS, ProviderAccountRows, ProviderBadges, useProviders } from './ProviderCards'
 import { COMPANY_LEVELS, type HooksStatus, type RemoteStatus } from '@shared/types'
+import { claudeModelLabel } from '@shared/modelNames'
 import type { UiMode } from '@shared/uiTheme'
 import { setReduceTransparency, useReduceTransparency } from '@/lib/uiTheme'
 import { moreTourCount } from './CoachTour'
@@ -308,6 +309,7 @@ function CaptureRow() {
 }
 
 function SaverRow() {
+  const claudeInfos = useProviders(false).status?.claude.modelInfos
   const tokenSaverMode = useOffice((s) => s.settings.tokenSaverMode)
   const save = useSaveSetting()
   return (
@@ -321,7 +323,7 @@ function SaverRow() {
       after={
         <More>
           <p>{t('v3set.saver.desc')}</p>
-          <p>{t('settingsPage.tokenSaver.desc')}</p>
+          <p>{t('settingsPage.tokenSaver.desc', { model: claudeModelLabel('haiku', claudeInfos) })}</p>
         </More>
       }
     />

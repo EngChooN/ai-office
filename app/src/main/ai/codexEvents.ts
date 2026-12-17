@@ -1,5 +1,7 @@
 import type { ToolDecision, RuntimeEvent, RuntimeTuning } from './types.ts'
+import { codexTierModel } from './aiSelect.ts'
 import { codexCostUsd, type CodexUsage } from './codexPricing.ts'
+import { codexFamily, splitCodexModels } from '../../shared/modelNames.ts'
 
 // Codex app-server 알림·승인 요청 → 공급자 중립 이벤트/도구 판정. 프로세스 없이 테스트할 수 있게 순수 함수로 둔다.
 // 이름·필드는 app-server 0.164 실측 기준 (스키마 생성기가 번들에 없어 실제 응답으로 확인했다).
@@ -135,11 +137,18 @@ export function approvalSettings(_mode: 'ask' | 'acceptEdits') {
 /** 셸 네트워크 허용 시 app-server 프로세스에 넘기는 -c 설정 (workspace-write 샌드박스의 network_access) */
 export const shellNetworkArgs = (on: boolean | undefined): string[] => (on ? ['-c', 'sandbox_workspace_write.network_access=true'] : [])
 
-/** model/list 결과에서 모델을 고른다: 요청한 모델이 목록에 있으면 그것, 아니면 기본(isDefault), 그것도 없으면 첫 번째 */
+/**
+ * model/list 결과에서 모델을 고른다: 요청한 모델이 목록에 있으면 그것, 아니면 기본(isDefault), 그것도 없으면 첫 번째.
+ * 골라 둔 GPT 모델이 목록에서 빠졌으면(예: gpt-5.6-terra) 같은 계열의 지금 세대로, 계열을 모르면(gpt-5.5) 속 작업과 같은 규칙으로 — 말없이 가장 비싼 기본(Astra)으로 넘어가지 않게
+ */
 export function pickModel(list: { id: string; isDefault?: boolean; hidden?: boolean }[], wanted: string | undefined): string | undefined {
   if (wanted && list.some((m) => m.id === wanted)) return wanted
   const visible = list.filter((m) => !m.hidden)
-  return (visible.find((m) => m.isDefault) ?? list.find((m) => m.isDefault) ?? visible[0] ?? list[0])?.id
+  const base = (visible.find((m) => m.isDefault) ?? list.find((m) => m.isDefault) ?? visible[0] ?? list[0])?.id
+  if (!base || !wanted?.startsWith('gpt-')) return base
+  const ids = visible.map((m) => m.id)
+  const family = codexFamily(wanted)
+  return (family && splitCodexModels(ids, '').current.find((id) => codexFamily(id) === family)) || codexTierModel('standard', ids, base)
 }
 
 /** 한 턴의 상태 → result 이벤트의 subtype */

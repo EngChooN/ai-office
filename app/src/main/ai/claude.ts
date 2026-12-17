@@ -473,3 +473,26 @@ export async function probeMcpStatus(cwd: string, timeoutMs = 20_000) {
     probe.close()
   }
 }
+
+/**
+ * 클로드 모델 별칭이 실제로 이어진 모델 이름 (SDK supportedModels — 글을 보내지 않아 비용이 들지 않는다).
+ * 못 받으면 null — 부르는 쪽이 앱에 적어 둔 이름(shared/modelNames.ts)을 쓴다
+ */
+export async function probeClaudeModels(cwd: string, timeoutMs = 15_000): Promise<{ id: string; displayName: string; description: string; resolvedModel?: string }[] | null> {
+  const idle = idleInput()
+  const probe = sdk.query({
+    prompt: idle.prompt,
+    options: { cwd, pathToClaudeCodeExecutable: CLAUDE_BINARY, persistSession: false, settingSources: [], env: { ...process.env, [HIRED_ENV]: '1' } },
+  })
+  const timer = setTimeout(() => probe.close(), timeoutMs)
+  try {
+    const list = await probe.supportedModels()
+    return list.map((m) => ({ id: m.value, displayName: m.displayName, description: m.description, resolvedModel: m.resolvedModel }))
+  } catch {
+    return null
+  } finally {
+    clearTimeout(timer)
+    idle.release()
+    probe.close()
+  }
+}

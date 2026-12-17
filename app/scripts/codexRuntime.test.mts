@@ -130,6 +130,13 @@ test('모델 고르기: 요청값 > 기본 > 첫 번째, 숨김 제외', () => {
   assert.equal(pickModel([{ id: 'x' }, { id: 'y' }], undefined), 'x')
   assert.equal(pickModel([{ id: 'h', hidden: true, isDefault: true }], undefined), 'h')
   assert.equal(pickModel([], 'a'), undefined)
+  // 골라 둔 GPT 모델이 새 목록에서 빠졌을 때: 같은 계열의 지금 세대, 계열을 모르면 Terra — 비싼 기본(Astra)으로 말없이 넘어가지 않는다
+  const now = ['gpt-6.3-astra', 'gpt-6.2-sol', 'gpt-6.1-terra', 'gpt-6.1-sol', 'gpt-6-luna'].map((id, i) => ({ id, isDefault: i === 0 }))
+  assert.equal(pickModel(now, 'gpt-5.6-terra'), 'gpt-6.1-terra')
+  assert.equal(pickModel(now, 'gpt-5.6-sol'), 'gpt-6.2-sol')
+  assert.equal(pickModel(now, 'gpt-5.5'), 'gpt-6.1-terra')
+  assert.equal(pickModel(now, 'gpt-6.1-sol'), 'gpt-6.1-sol')
+  assert.equal(pickModel(now, undefined), 'gpt-6.3-astra')
 })
 
 test('세션 기록: 롤아웃 파일 찾기 + 끝에서 문맥 크기·마지막 답 읽기', () => {
@@ -201,7 +208,7 @@ test('Codex 명령 목록: 기본 명령 3개가 앞에 오고 같은 이름의 
   const { skillsAsCommands } = await import('../src/main/ai/codexAssets.ts')
   const sk = (name: string, enabled = true) => ({ name, description: `${name} 설명`, enabled }) as never
   const list = skillsAsCommands([sk('review'), sk('pdf'), sk('off', false)])
-  assert.deepEqual(list.map((c) => c.name), ['compact', 'review', 'goal', 'pdf'])
+  assert.deepEqual(list.map((c) => c.name), ['model', 'compact', 'review', 'goal', 'pdf'])
   assert.ok(list.slice(0, 3).every((c) => c.builtin === true))
 })
 

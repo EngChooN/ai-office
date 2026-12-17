@@ -2,10 +2,10 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
-import { aliasOf, CLAUDE_MODEL_ROWS, codexAlias, recommendedModelFor } from '../src/renderer/features/modelOptions.ts'
+import { CLAUDE_MODEL_ROWS, codexRows, MODEL_ALIAS_KEY, recommendedModelFor } from '../src/renderer/features/modelOptions.ts'
 import { addGuideLine, defaultGuideFor, GUIDE_CHIPS, guideAfterRoleChange } from '../src/shared/hireGuide.ts'
 import { DICT } from '../src/shared/i18n/dict/index.ts'
-import { setLang } from '../src/shared/i18n/index.ts'
+import { setLang, t } from '../src/shared/i18n/index.ts'
 import { roleInfo } from '../src/shared/staffCard.ts'
 import { ROLE_PRESETS } from '../src/shared/types.ts'
 
@@ -13,16 +13,15 @@ const src = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url
 
 test('별칭 표: Fable=최고 정교함, Opus=정교함, Sonnet=균형, Haiku=빠름, 기본 행은 별칭 없음', () => {
   assert.deepEqual(
-    CLAUDE_MODEL_ROWS.map((r) => (r.value === 'default' ? null : aliasOf(r.value))),
+    CLAUDE_MODEL_ROWS.map((r) => (r.alias ? t(MODEL_ALIAS_KEY[r.alias]) : null)),
     [null, '최고 정교함', '정교함', '균형', '빠름'],
   )
-  assert.equal(aliasOf('default', true), null)
 })
 
-test('GPT 별칭: mini·nano는 빠름, 나머지는 정교함', () => {
-  assert.equal(codexAlias('gpt-6-mini'), 'fast')
-  assert.equal(codexAlias('gpt-6'), 'high')
-  assert.equal(aliasOf('gpt-6-mini', true), '빠름')
+test('GPT 별칭: 모르는 계열은 mini·nano만 빠름, 나머지는 별칭 없음', () => {
+  const aliasOf = (id: string) => codexRows({ models: [id], defaultModel: '' }).current[0].alias
+  assert.equal(aliasOf('gpt-6-mini'), 'fast')
+  assert.equal(aliasOf('gpt-6'), undefined)
 })
 
 test('직무별 추천: 프리셋은 표에 있는 등급만 가리키고, 자유 직무·직접 입력은 추천 없음', () => {
@@ -38,7 +37,7 @@ test('직무별 추천: 프리셋은 표에 있는 등급만 가리키고, 자�
 })
 
 test('별칭 사전: 4개 언어 모두 채워져 있다', () => {
-  for (const k of ['model.alias.top', 'model.alias.high', 'model.alias.balanced', 'model.alias.fast', 'hireGuide.chip.polite', 'hireGuide.chip.ask', 'hireGuide.chip.table', 'autonomy.fullRun', 'autonomy.fullRunNote'] as const)
+  for (const k of ['model.alias.top', 'model.alias.high', 'model.alias.balanced', 'model.alias.efficient', 'model.alias.fast', 'model.alias.prev', 'model.codex.defaultHeavy', 'model.codex.defaultHeavyShort', 'hireGuide.chip.polite', 'hireGuide.chip.ask', 'hireGuide.chip.table', 'autonomy.fullRun', 'autonomy.fullRunNote'] as const)
     for (const l of ['ko', 'en', 'ja', 'zh'] as const) assert.ok(DICT[k][l].trim(), `${k} ${l}`)
 })
 

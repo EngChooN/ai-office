@@ -149,12 +149,12 @@ test('별칭: /review는 code-review로, /checkup은 doctor로 판정한다', ()
   assert.deepEqual(slashAction('/checkup', raw), { kind: 'pass', name: 'doctor' })
 })
 
-test('setting: /model·/effort·/fast·/advisor는 앱 설정 처리 (목록 전·후 같음), Codex 직원은 /model·/advisor만 막는다', () => {
+test('setting: /model·/effort·/fast·/advisor는 앱 설정 처리 (목록 전·후 같음), Codex 직원은 /advisor만 막는다', () => {
   for (const raw of [[], BUILTIN_RAW]) {
     assert.deepEqual(slashAction('/model opus', raw), { kind: 'setting', name: 'model', args: 'opus' })
     assert.deepEqual(slashAction('/model', raw), { kind: 'setting', name: 'model', args: '' })
     for (const n of ['effort', 'fast', 'advisor'] as const) assert.deepEqual(slashAction(`/${n} high`, raw), { kind: 'setting', name: n, args: 'high' })
-    assert.equal(slashAction('/model opus', raw, 'codex').kind, 'blocked')
+    assert.deepEqual(slashAction('/model 6.2-sol', raw, 'codex'), { kind: 'setting', name: 'model', args: '6.2-sol' })
     assert.equal(slashAction('/advisor', raw, 'codex').kind, 'blocked')
     // Codex도 생각 깊이·빠른 모드는 앱 설정으로
     assert.deepEqual(slashAction('/effort high', raw, 'codex'), { kind: 'setting', name: 'effort', args: 'high' })

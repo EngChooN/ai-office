@@ -95,6 +95,7 @@ import { buildStaffActivity } from '../shared/staffActivity'
 import { bubbleText, canMerge, finishPlan, stripPosted, type MidBubble } from '../shared/midReply'
 import { clampRecordLimit, pageLogs, RECORD_PAGE, RECORD_RECENT } from '../shared/recordLogs'
 import { answersText } from '../shared/chatApproval'
+import { claudeModelLabel, codexModelName } from '../shared/modelNames.ts'
 import { defaultProvider, ENGINE_NAME, engineUnsupportedMcp, fitEngineModel, isEngineMismatch } from '../shared/engineModel'
 import { hireDefaults } from '../shared/tokenSaving.ts'
 import { findCodexCli, lastProviderStatus, openResumeInTerminal, providerStatus } from './setup'
@@ -164,7 +165,7 @@ import { browserMcpConfig, createBrowserLock } from './browser'
 import { computerMcpConfig } from './computer'
 import { COMPUTER_EQUIPMENT, computerSummaryI18n } from '../shared/computerTools.ts'
 import { BROWSER_AUTO_TOOL, BROWSER_EQUIPMENT } from '../shared/browserTools.ts'
-import { CLAUDE_MODEL_CHOICES, EFFORT_CHOICES, parseEffortArg, parseFastArg, parseModelArg, parseSlash, parseTranslations, pendingDescriptions, slashAction, toStaffCommands, translationPrompt, type RawCommand, type StaffCommand } from '../shared/slashCommands.ts'
+import { CLAUDE_MODEL_CHOICES, EFFORT_CHOICES, parseEffortArg, parseCodexModelArg, parseFastArg, parseModelArg, parseSlash, parseTranslations, pendingDescriptions, slashAction, toStaffCommands, translationPrompt, type RawCommand, type StaffCommand } from '../shared/slashCommands.ts'
 import { listManuals, removeManual, saveManual } from './manuals'
 import * as feature from './featureApi'
 import { cleanTitle, manualLabel, resolveTitle } from '../shared/manualName'
@@ -1592,14 +1593,18 @@ export class Office extends EventEmitter<{
     if (name === 'effort') return this.applyEffortCommand(staffId, args)
     if (name === 'fast') return this.applyFastCommand(staffId, args)
     if (name !== 'model') return t('slash.noSetting', { name })
-    const choices = CLAUDE_MODEL_CHOICES.join(', ')
-    const current = this.hired.get(staffId)?.model ?? 'default'
-    if (!args.trim()) return t('slash.model.current', { current, choices })
-    const model = parseModelArg(args)
-    if (!model) return t('slash.model.unknown', { arg: args.trim().slice(0, 40), current, choices })
-    if (model === current) return t('slash.model.same', { model })
+    const staff = this.hired.get(staffId)
+    const isCodex = staff?.provider === 'codex'
+    const codexModels = lastProviderStatus()?.codex.models ?? []
+    const choices = (isCodex ? ['default', ...codexModels] : [...CLAUDE_MODEL_CHOICES]).join(', ')
+    const current = staff?.model ?? 'default'
+    const shown = (m: string) => (m === 'default' ? m : isCodex ? codexModelName(m) : claudeModelLabel(m, lastProviderStatus()?.claude.modelInfos))
+    if (!args.trim()) return t('slash.model.current', { current: shown(current), choices })
+    const model = isCodex ? parseCodexModelArg(args, codexModels) : parseModelArg(args)
+    if (!model) return t('slash.model.unknown', { arg: args.trim().slice(0, 40), current: shown(current), choices })
+    if (model === current) return t('slash.model.same', { model: shown(model) })
     this.updateStaff(staffId, { model })
-    return t('slash.model.changed', { model })
+    return t('slash.model.changed', { model: shown(model) })
   }
 
   private applyEffortCommand(staffId: string, args: string) {

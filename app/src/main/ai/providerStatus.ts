@@ -2,6 +2,7 @@ import { spawn, type ChildProcessByStdio } from 'node:child_process'
 import fs from 'node:fs'
 import type { Readable, Writable } from 'node:stream'
 import type { ProviderStatus } from '../../shared/types'
+import { codexDots } from './codexPricing.ts'
 
 // 공급자 감지: electron 없이 돌아가도록 실행 파일 경로는 호출하는 쪽에서 넘긴다 (단위 테스트·번들 시험에서 그대로 쓴다)
 
@@ -37,7 +38,7 @@ interface CodexAccountResult {
   requiresOpenaiAuth?: boolean
 }
 interface CodexModelResult {
-  data?: { id?: string; model?: string; hidden?: boolean; isDefault?: boolean }[]
+  data?: { id?: string; model?: string; displayName?: string; description?: string; hidden?: boolean; isDefault?: boolean }[]
 }
 
 /** account/read + model/list 응답 → 상태.
@@ -57,6 +58,8 @@ export function classifyCodex(account: CodexAccountResult | null, models: CodexM
     models: ids,
     defaultModel: def ? ((def.model ?? def.id) as string) : '',
     error: '',
+    modelInfos: list.map((m) => ({ id: (m.model ?? m.id) as string, displayName: m.displayName ?? '', description: m.description ?? '', isDefault: m === def })),
+    modelDots: Object.fromEntries(ids.flatMap((id) => { const d = codexDots(id); return d ? [[id, d]] : [] })),
   }
 }
 

@@ -9,9 +9,11 @@ import { StatusMark } from '@/components/status-mark'
 import { useOffice } from '@/store'
 import { t } from '@shared/i18n'
 import { pickSavers, type Saver, type SaverAction } from '@shared/tokenSaving'
-import type { EffortChoice, PayslipRow, Staff } from '@shared/types'
+import type { EffortChoice, PayslipRow, ProviderModelInfo, Staff } from '@shared/types'
 import { Face } from './today/parts'
-import { claudeModelName } from './modelOptions'
+import { claudeModelLabel } from '@shared/modelNames'
+import { KeepModelNames } from './ModelCards'
+import { useProviders } from './ProviderCards'
 
 const patchOf = (a: SaverAction, isUndo: boolean) => {
   const value = isUndo ? a.from : a.to
@@ -27,8 +29,8 @@ const effortName = (e: EffortChoice) => t(e === 'default' ? 'v3tools.effort.norm
 /** 무엇을 바꾸는지 (개발 용어 없이) */
 const titleOf = (a: SaverAction) => t(a.kind === 'model' ? 'v3pay.saver.model' : a.kind === 'effort' ? 'v3pay.saver.effort' : 'v3pay.saver.memory')
 /** 바꾸면 무엇이 달라지는지 — 모델은 낮출 모델 이름을 변수로 (Fable → Opus가 Sonnet으로 안내되지 않게) */
-const hintOf = (a: SaverAction) =>
-  a.kind === 'model' ? t('tokenSaver.hint.model', { to: claudeModelName(a.to) }) : a.kind === 'effort' ? t('tokenSaver.hint.effort', { to: effortName(a.to) }) : t('tokenSaver.hint.memory')
+const hintOf = (a: SaverAction, infos?: ProviderModelInfo[]) =>
+  a.kind === 'model' ? t('tokenSaver.hint.model', { to: claudeModelLabel(a.to, infos) }) : a.kind === 'effort' ? t('tokenSaver.hint.effort', { to: effortName(a.to) }) : t('tokenSaver.hint.memory')
 
 /** 실패한 동작 — 다시 시도는 같은 동작을 한 번 더 */
 type Failed = 'apply' | 'undo'
@@ -36,6 +38,7 @@ type Failed = 'apply' | 'undo'
 export function TokenSaverTop3() {
   const monthCost = useOffice((s) => s.monthCostUsd)
   const staff = useOffice((s) => s.staff)
+  const claudeInfos = useProviders(false).status?.claude.modelInfos
   const [rows, setRows] = useState<PayslipRow[]>([])
   // 아낀 직원의 직전 값 (앱을 끄면 잊는다) — 바꾼 뒤에도 줄을 그대로 두고 '되돌리기'를 보여 준다
   const [changed, setChanged] = useState<Record<string, SaverAction>>({})
@@ -100,7 +103,7 @@ export function TokenSaverTop3() {
               <div className="min-w-0 flex-[1_1_160px]">
                 <b className="phone:text-base block text-sm leading-5 font-semibold [overflow-wrap:anywhere]">{titleOf(saver.action)}</b>
                 <span className="text-muted-foreground phone:text-base text-xs leading-[18px]">
-                  {s?.name} · {hintOf(saver.action)}
+                  {s?.name} · <KeepModelNames text={hintOf(saver.action, claudeInfos)} />
                 </span>
               </div>
               <div className="ml-auto flex flex-wrap items-center gap-x-2 gap-y-1">
