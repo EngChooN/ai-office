@@ -278,6 +278,41 @@ test('autoFixPort: 통로가 겹쳐(port_in_use) 못 켰으면 빈 번호로 바
   await none.svc.shutdown(10)
 })
 
+test('autoFixPort: 자동 점검(checkNetwork·refreshTailscale)과 겹쳐도 켜진 채 오류가 남지 않고, 켜는 중에 끄면 꺼진 채로 끝난다', async () => {
+  const blocker = net.createServer()
+  await new Promise<void>((r) => blocker.listen(0, '127.0.0.1', () => r()))
+  const used = (blocker.address() as net.AddressInfo).port
+  const cli = JSON.stringify({ BackendState: 'Running', Self: { HostName: 'b', DNSName: 'b.t.ts.net.', TailscaleIPs: ['100.64.0.9'] } })
+  const slow = <T,>(v: T) => new Promise<T>((r) => setTimeout(() => r(v), 5))
+  try {
+    for (const mode of ['tailscale', 'lan'] as const) {
+      const next = await freePort()
+      const { svc } = makeService(
+        used,
+        {
+          isPortFree: async (p) => p === next,
+          portRange: { from: next - 1, to: next },
+          tailscaleCli: () => slow({ kind: 'ok' as const, out: cli }),
+          gateway: () => slow(null),
+          networkInterfaces: () => ({ en0: [{ address: '192.168.0.10', family: 'IPv4', internal: false, netmask: '255.255.255.0', mac: '00:00:00:00:00:01', cidr: '192.168.0.10/24' }], utun3: [{ address: '100.64.0.9', family: 'IPv4', internal: false, netmask: '255.255.255.255', mac: '00:00:00:00:00:00', cidr: '100.64.0.9/32' }] }),
+        },
+        { mode, lanOnly: mode === 'lan' },
+      )
+      await svc.enable(used)
+      assert.equal(svc.status().error, 'port_in_use', mode)
+      const [fixed] = await Promise.all([svc.autoFixPort(), svc.checkNetwork(), svc.refreshTailscale()])
+      assert.equal(fixed.ok, true, mode)
+      assert.deepEqual([svc.status().isListening, svc.status().error, svc.status().port], [true, null, next], mode)
+      await svc.disable()
+      await Promise.all([svc.enable(next), svc.checkNetwork(), svc.disable()])
+      assert.deepEqual([svc.status().isListening, svc.status().isEnabled], [false, false], mode)
+      await svc.shutdown(10)
+    }
+  } finally {
+    await new Promise<void>((r) => blocker.close(() => r()))
+  }
+})
+
 test('연결 코드(휴대폰): 틀리면 lastConnectFail wrong_code(남은 기회), 맞히면 토큰을 받지만 PC 승인 전엔 approval_pending · via code·휴대폰 이름', { timeout: 20_000 }, async () => {
   const port = await freePort()
   const { svc } = makeService(port, {

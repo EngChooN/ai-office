@@ -305,7 +305,7 @@
     <string name="conn_ing_wait_head">Click [Allow] on your PC</string>
     <string name="conn_ing_sub">Usually takes under 10 seconds</string>
     <string name="conn_ing_wait_sub">Your PC is asking whether this phone may connect</string>
-    <string name="conn_step_qr">QR checked</string>
+    <string name="conn_step_qr">Connection info checked</string>
     <string name="conn_step_find">Finding your PC</string>
     <string name="conn_step_found">PC found · %1$s</string>
     <string name="conn_step_approve">Allow on your PC</string>
@@ -320,7 +320,7 @@
     <string name="fail_denied_b">[Refuse] was clicked on the PC. If this is your phone, click [Make a new QR code] on your PC, then tap [Scan new QR] here.</string>
     <string name="fail_timeout_t">Stopped after 2 minutes</string>
     <string name="fail_timeout_b">[Allow] must be clicked within 2 minutes. Click [Make a new QR code] on your PC, then tap [Scan new QR] here.</string>
-    <string name="fail_step_scan">Scan QR</string>
+    <string name="fail_step_scan">Connection info checked</string>
     <string name="fail_step_check">PC check — %1$s</string>
     <string name="fail_short_expired">QR expired</string>
     <string name="fail_short_denied">Refused</string>

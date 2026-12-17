@@ -323,7 +323,7 @@ export default {
   'cg.help.qr.camera': e('찍어도 글자만 나와요', 'It only shows text', '読み取っても文字だけ出ます', '扫描后只显示文字'),
   'cg.help.qr.cameraDesc': e('기본 카메라로 찍으면 열리지 않아요. 휴대폰의 **AI Office 앱**에서 [QR 코드 찍기]를 눌러 다시 찍어요.', 'The built-in camera cannot open it. In the **AI Office app**, tap [Scan QR code] and try again.', '標準カメラでは開けません。スマホの**AI Officeアプリ**で［QRコードを読み取る］を押して読み取り直します。', '系统相机无法打开。请在手机的**AI Office 应用**中点击［扫描二维码］重新扫描。'),
   'cg.help.qr.code': e('코드로 연결하기', 'Connect with a code', 'コードで接続する', '用代码连接'),
-  'cg.help.qr.codeDesc': e('휴대폰 앱의 [코드로 연결하기]를 누르고 아래 두 가지를 넣어요.', 'In the phone app, tap [Connect with a code] and enter these two.', 'スマホアプリの［コードで接続する］を押し、下の2つを入れます。', '在手机应用中点击［用代码连接］，输入下面两项。'),
+  'cg.help.qr.codeDesc': e('휴대폰 앱의 [코드로 연결하기]를 누르고 아래에 보이는 내용을 그대로 넣어요.', 'In the phone app, tap [Connect with a code] and enter everything shown below.', 'スマホアプリの［コードで接続する］を押し、下に表示された内容をそのまま入れます。', '在手机应用中点击［用代码连接］，照下面显示的内容输入。'),
   'cg.help.qr.address': e('PC 주소 **{address}**', 'PC address **{address}**', 'PCのアドレス **{address}**', '电脑地址 **{address}**'),
   'cg.help.qr.port': e('포트 **{port}**', 'Port **{port}**', 'ポート **{port}**', '端口 **{port}**'),
   'cg.help.qr.codeIs': e('코드 **{code}**', 'Code **{code}**', 'コード **{code}**', '代码 **{code}**'),

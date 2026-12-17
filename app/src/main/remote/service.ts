@@ -520,15 +520,30 @@ export class RemoteService {
     return pickLanAddress((this.deps.networkInterfaces ?? os.networkInterfaces)())
   }
 
+  /**
+   * 통로를 열고 닫는 일은 한 줄로 세워 차례로 한다. 켜기·자동으로 고치기와 5초 점검이 겹치면
+   * 늦은 쪽이 'already started'로 실패해, 켜져 있는데도 start_failed가 남았다.
+   * 안에서 enable·disable 등 줄을 서는 함수를 다시 부르면 서로 기다리므로 부르지 않는다
+   */
+  private inTurn<T>(run: () => Promise<T>): Promise<T> {
+    const mine = this.lastTurn.then(run)
+    this.lastTurn = mine.then(() => {}, () => {})
+    return mine
+  }
+  private lastTurn: Promise<void> = Promise.resolve()
+
   /** 원격 켜기. 처음이면 인증서 키쌍과 토큰을 만들고 QR을 보여 줄 수 있게 한다 */
   async enable(port = this.config.port) {
     if (!Number.isInteger(port) || port < 1024 || port > 65535) return this.status()
-    // 이미 켜져 있으면: 포트가 같으면 공유기 설정만 다시 시도, 다르면 닫고 새 포트로 연다
-    const isSamePort = port === this.config.port
-    if (this.server.isListening && isSamePort) {
-      if (this.mode === 'router' && this.upnpState.state !== 'ok' && this.upnpState.state !== 'trying') await this.mapPort()
-      return this.status()
-    }
+    const isAlreadyOn = await this.inTurn(() => this.turnOn(port))
+    // 공유기 답은 오래 걸릴 수 있어 줄 밖에서 기다린다 (그동안에도 끌 수 있게)
+    if (isAlreadyOn && this.mode === 'router' && this.upnpState.state !== 'ok' && this.upnpState.state !== 'trying') await this.mapPort()
+    return this.status()
+  }
+
+  /** 이미 같은 포트로 켜져 있었으면 true. 포트가 다르면 닫고 새 포트로 연다 */
+  private async turnOn(port: number): Promise<boolean> {
+    if (this.server.isListening && port === this.config.port) return true
     if (this.server.isListening) await this.close()
     this.config = { ...this.config, port, isEnabled: true }
     // 처음이거나, 지금 토큰으로 붙은 휴대폰이 없으면 새 토큰을 내서 QR을 바로 보여 준다 (끊을 휴대폰이 없으니 안전).
@@ -537,15 +552,17 @@ export class RemoteService {
     if ((!this.config.tokenHash && !(this.guard.current.phones ?? []).length) || (!this.config.isTokenUsed && !this.guard.isTokenUsed && !this.shownToken)) this.issueToken()
     this.save()
     await this.open()
-    return this.status()
+    return false
   }
 
   /** 원격 끄기: 포트·남은 연결·공유기 매핑을 모두 닫는다. 토큰은 그대로 (다시 켜면 같은 QR로 붙는다) */
   async disable() {
-    this.config = { ...this.config, isEnabled: false }
-    this.save()
-    this.hub.closeAll('remote_disabled')
-    await this.close()
+    await this.inTurn(async () => {
+      this.config = { ...this.config, isEnabled: false }
+      this.save()
+      this.hub.closeAll('remote_disabled')
+      await this.close()
+    })
     return this.status()
   }
 
@@ -554,14 +571,17 @@ export class RemoteService {
    * lan·tailscale은 열린 공유기 매핑을 닫고, router는 모든 주소에 열고 공유기 포트를 다시 시도한다
    */
   async setMode(mode: RemoteMode) {
-    if (!['tailscale', 'lan', 'router'].includes(mode) || this.mode === mode) return this.status()
-    this.config = { ...this.config, mode, lanOnly: mode === 'lan', isLanNoticeSeen: true, isTsNoticeSeen: true }
-    this.save()
-    if (this.server.isListening || this.error === 'no_network') {
-      this.hub.closeAll('remote_disabled')
-      await this.close()
-      await this.open()
-    }
+    if (!['tailscale', 'lan', 'router'].includes(mode)) return this.status()
+    await this.inTurn(async () => {
+      if (this.mode === mode) return
+      this.config = { ...this.config, mode, lanOnly: mode === 'lan', isLanNoticeSeen: true, isTsNoticeSeen: true }
+      this.save()
+      if (this.server.isListening || this.error === 'no_network') {
+        this.hub.closeAll('remote_disabled')
+        await this.close()
+        await this.open()
+      }
+    })
     return this.status()
   }
 
@@ -612,10 +632,11 @@ export class RemoteService {
   async regenerate() {
     this.replacePendingToken()
     this.save()
-    if (this.server.isListening) {
+    await this.inTurn(async () => {
+      if (!this.server.isListening) return
       await this.server.stop()
       await this.listen()
-    }
+    })
     return this.status()
   }
 
@@ -734,18 +755,18 @@ export class RemoteService {
     if (this.mode === 'router' || !this.config.isEnabled || this.isChecking) return
     this.isChecking = true
     try {
-      let now: string | null
-      if (this.isTailscale) {
-        await this.readTailscale()
-        now = this.ts.address
-        if (now === this.boundTs && (this.server.isListening || !now)) return
-      } else {
-        now = this.pickLan()
-        if (now === this.boundLan && this.server.isListening) return
-      }
-      this.hub.closeAll('remote_disabled')
-      await this.server.stop()
-      await this.listen()
+      // 상태 읽기는 몇 초 걸릴 수 있어 줄 밖에서 — 다시 열지는 차례가 왔을 때의 상태로 정한다 (그 사이에 껐거나 방식을 바꿨을 수 있다)
+      if (this.isTailscale) await this.readTailscale()
+      await this.inTurn(async () => {
+        if (this.mode === 'router' || !this.config.isEnabled) return
+        if (this.isTailscale) {
+          const now = this.ts.address
+          if (now === this.boundTs && (this.server.isListening || !now)) return
+        } else if (this.pickLan() === this.boundLan && this.server.isListening) return
+        this.hub.closeAll('remote_disabled')
+        await this.server.stop()
+        await this.listen()
+      })
     } finally {
       this.isChecking = false
     }

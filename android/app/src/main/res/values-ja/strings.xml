@@ -305,7 +305,7 @@
     <string name="conn_ing_wait_head">PC画面の［許可］を押してください</string>
     <string name="conn_ing_sub">通常10秒以内に終わります</string>
     <string name="conn_ing_wait_sub">このスマホを接続してよいか、PC画面で確認しています</string>
-    <string name="conn_step_qr">QRを確認</string>
+    <string name="conn_step_qr">接続情報を確認</string>
     <string name="conn_step_find">PCを探しています</string>
     <string name="conn_step_found">PCが見つかりました · %1$s</string>
     <string name="conn_step_approve">PCで許可をもらう</string>
@@ -320,7 +320,7 @@
     <string name="fail_denied_b">PCで［拒否］が押されました。自分のスマホなら、PCで［QRを作り直す］を押してから、ここで［新しいQRを読み取る］を押します。</string>
     <string name="fail_timeout_t">2分が過ぎて止まりました</string>
     <string name="fail_timeout_b">［許可］は2分以内に押す必要があります。PCで［QRを作り直す］を押してから、ここで［新しいQRを読み取る］を押します。</string>
-    <string name="fail_step_scan">QRを読み取る</string>
+    <string name="fail_step_scan">接続情報を確認</string>
     <string name="fail_step_check">PCの確認 — %1$s</string>
     <string name="fail_short_expired">QR期限切れ</string>
     <string name="fail_short_denied">拒否されました</string>

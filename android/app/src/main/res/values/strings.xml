@@ -306,7 +306,7 @@
     <string name="conn_ing_wait_head">PC 화면의 [허락]을 눌러 주세요</string>
     <string name="conn_ing_sub">보통 10초 안에 끝나요</string>
     <string name="conn_ing_wait_sub">이 휴대폰을 연결해도 되는지 PC 화면에서 묻고 있어요</string>
-    <string name="conn_step_qr">QR 확인</string>
+    <string name="conn_step_qr">연결 정보 확인</string>
     <string name="conn_step_find">PC 찾는 중</string>
     <string name="conn_step_found">PC 찾음 · %1$s</string>
     <string name="conn_step_approve">PC에서 허락 받기</string>
@@ -321,7 +321,7 @@
     <string name="fail_denied_b">PC에서 [거절]을 눌렀어요. 내 휴대폰이 맞다면 PC에서 [QR 새로 만들기]를 누른 뒤, 여기서 [새 QR 찍기]를 눌러요.</string>
     <string name="fail_timeout_t">2분이 지나 멈췄어요</string>
     <string name="fail_timeout_b">[허락]은 2분 안에 눌러야 해요. PC에서 [QR 새로 만들기]를 누른 뒤, 여기서 [새 QR 찍기]를 눌러요.</string>
-    <string name="fail_step_scan">QR 찍기</string>
+    <string name="fail_step_scan">연결 정보 확인</string>
     <string name="fail_step_check">PC 확인 — %1$s</string>
     <string name="fail_short_expired">QR 만료</string>
     <string name="fail_short_denied">거절됨</string>
