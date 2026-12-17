@@ -25,6 +25,7 @@ import {
   RESULT_KINDS,
   RESULTS_PAGE,
   attachmentCount,
+  currentItem,
   dedupeItems,
   expandItems,
   filterItems,
@@ -32,10 +33,12 @@ import {
   groupByDay,
   isFiltered,
   itemsFilterOf,
+  pickItem,
   resultBadge,
   resultKinds,
   resultsStats,
   type DayKey,
+  type PickedItem,
   type ResultItem,
   type ResultKind,
   type ResultsFilter,
@@ -82,7 +85,7 @@ export function ResultsPage() {
   const [filter, setFilter] = useState<ResultsFilter>(DEFAULT_RESULTS_FILTER)
   const [limit, setLimit] = useState(RESULTS_PAGE)
   const [itemLimit, setItemLimit] = useState(RESULTS_PAGE)
-  const [bigItem, setBigItem] = useState<ResultItem | null>(null)
+  const [picked, setPicked] = useState<PickedItem | null>(null)
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [isDetailOpen, setIsDetailOpen] = useState(false)
 
@@ -102,6 +105,9 @@ export function ResultsPage() {
   const groups = useMemo(() => groupByDay(shown, Date.now(), filter.period === 'all' ? 'range' : 'day', limit), [shown, filter.period, limit])
   const items = useMemo(() => filterItems(entries, filter, Date.now()), [entries, filter])
   const itemGroups = useMemo(() => groupByDay(items, Date.now(), 'span', itemLimit), [items, itemLimit])
+  // 크게 보는 결과물은 목록을 다시 받을 때마다 최신 값으로 찾는다 (다시 올라온 결과물의 이전·다음·버전 수)
+  const bigItem = useMemo(() => picked && currentItem(entries, items, picked), [picked, entries, items])
+  const openBig = (item: ResultItem) => setPicked(pickItem(items, item))
   const hasItems = useMemo(() => entries.some(hasGalleryOutputs), [entries])
   const totalItems = useMemo(() => dedupeItems(expandItems(entries)).length, [entries])
   // 지금 탭에서 실제로 걸리는 조건 (보고 탭의 '파일·보고'는 결과물 탭에서 무시)
@@ -151,16 +157,12 @@ export function ResultsPage() {
     }
     if (!filterResults([e], filter, Date.now()).length) clearFilter({ period: 'all' })
     showTab('reports')
-    setBigItem(null)
+    setPicked(null)
     select(e.id)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pickId, status, entries])
 
-  // 검토를 끝낸 카드(검토 → 완료)가 생기면 그 결과를 고르고 알린다 (시안 done)
-  const bigRef = useRef(false)
-  useEffect(() => {
-    bigRef.current = bigItem !== null
-  }, [bigItem])
+  // 검토를 끝낸 카드(검토 → 완료)가 생기면 알리고, 보고 탭이면 그 결과를 고른다 (시안 done)
   const prevStatus = useRef<Map<string, string> | null>(null)
   useEffect(() => {
     const prev = prevStatus.current
@@ -170,9 +172,8 @@ export function ResultsPage() {
       if (task.status !== 'done' || prev.get(task.id) !== 'review') continue
       const e = useResults.getState().entries.find((x) => x.id === task.id)
       if (!e) continue
-      // 크게 보는 중이면 화면을 바꾸지 않고 알리기만 한다
-      if (!bigRef.current) showTab('reports')
-      setSelectedId(e.id)
+      // 결과물 탭을 보는 중이면 화면을 바꾸지 않고 알리기만 한다
+      if (useResults.getState().tab === 'reports') setSelectedId(e.id)
       showToast({
         kind: 'ok',
         title: t('v2results.toast.collected'),
@@ -225,6 +226,8 @@ export function ResultsPage() {
       right={
         status === 'ready' && (
           <div className="flex items-center gap-2 phone:gap-1">
+            {/* 기본은 최근 30일만 보인다는 표시 — 보고 탭은 목록 머리에, 폰은 아래 줄에, 거르는 중이면 조건 줄에 이미 있다 */}
+            {isItems && entries.length > 0 && !isFiltered(tabFilter) && <span className="phone:hidden text-muted-foreground text-xs whitespace-nowrap">{t(`gallery.period.${filter.period}`)}</span>}
             <TabSearch query={filter.query} onChange={(q) => updateFilter({ query: q })} label={t('v2results.search')} />
             <ResultsFilterMenu filter={tabFilter} kinds={isItems ? ITEM_KINDS : RESULT_KINDS} labs={labs} onChange={updateFilter} />
           </div>
@@ -277,7 +280,7 @@ export function ResultsPage() {
           ) : items.length === 0 ? (
             noMatch
           ) : (
-            <ResultCards groups={itemGroups} left={items.length - itemLimit} now={now} onOpen={setBigItem} onMore={() => setItemLimit((n) => n + RESULTS_PAGE)} />
+            <ResultCards groups={itemGroups} left={items.length - itemLimit} now={now} onOpen={openBig} onMore={() => setItemLimit((n) => n + RESULTS_PAGE)} />
           ))}
         {status === 'ready' && !isItems && (
           <div
@@ -314,7 +317,7 @@ export function ResultsPage() {
             </div>
             <div className={cn('flex min-w-0 flex-col gap-4', !showDetail && SINGLE_HIDE)}>
               {selected ? (
-                <ResultDetail key={selected.id} entry={selected} device={device} onBack={backToList} onOpen={setBigItem} />
+                <ResultDetail key={selected.id} entry={selected} device={device} onBack={backToList} onOpen={openBig} />
               ) : (
                 <Pane className="flex flex-col gap-2 p-5">
                   <h2 className="m-0 text-base leading-6 font-bold">{t('v2results.pick.title')}</h2>
@@ -326,7 +329,7 @@ export function ResultsPage() {
           </div>
         )}
       </div>
-      <ResultViewer item={bigItem} shown={items} onChange={setBigItem} onClose={() => setBigItem(null)} />
+      <ResultViewer item={bigItem} shown={items} onChange={openBig} onClose={() => setPicked(null)} />
     </Page>
   )
 }

@@ -6,6 +6,7 @@ import {
   DEFAULT_RESULTS_FILTER,
   RESULTS_PAGE,
   attachmentCount,
+  currentItem,
   dayKeyOf,
   filterItems,
   filterResults,
@@ -14,6 +15,7 @@ import {
   itemsFilterOf,
   itemsOf,
   mainKind,
+  pickItem,
   resultBadge,
   resultKinds,
   resultsStats,
@@ -253,4 +255,61 @@ test('크게 보기 순서: 거른 목록을 따라 이전·다음, 목록에 �
     viewerItems(docsOnly, itemsOf(a)[0]).map((i) => i.key),
     ['a/image:1', 'a/image:2'],
   )
+})
+
+test('크게 보던 결과물이 다른 업무로 다시 올라오면 새 버전을 따라가고 이전·다음도 새 목록에서 맞다', () => {
+  const top = entry({ id: 'top', images: [img('1')], finishedAt: NOW - HOUR })
+  const old = entry({ id: 'old', artifacts: [{ ...art('d'), version: 2 }], finishedAt: NOW - 3 * HOUR })
+  const last = entry({ id: 'last', images: [img('2')], finishedAt: NOW - 4 * HOUR })
+  const before = filterItems([top, old, last], ALL, NOW)
+  const picked = pickItem(before, before[1])
+  assert.equal(picked.isInList, true)
+  assert.equal(currentItem([top, old, last], before, picked), before[1])
+  const again = entry({ id: 'again', artifacts: [{ ...art('d'), version: 3 }], finishedAt: NOW - 2 * HOUR })
+  const entries = [top, again, old, last]
+  const shown = filterItems(entries, ALL, NOW)
+  const now = currentItem(entries, shown, picked)
+  assert.deepEqual([now.key, now.versions], ['again/artifact:d', 3])
+  const list = viewerItems(shown, now)
+  assert.equal(list, shown)
+  assert.equal(stepItem(list, now.key, -1)?.key, 'top/image:1')
+  assert.equal(stepItem(list, now.key, 1)?.key, 'last/image:2')
+})
+
+test('크게 보던 결과물이 같은 업무에서 버전만 오르면 새 버전을 보인다 (목록 안·밖 모두)', () => {
+  const before = filterItems([entry({ id: 'a', artifacts: [art('d')] })], ALL, NOW)
+  const entries = [entry({ id: 'a', artifacts: [{ ...art('d'), version: 2 }] })]
+  const shown = filterItems(entries, ALL, NOW)
+  assert.equal(currentItem(entries, shown, pickItem(before, before[0])), shown[0])
+  assert.equal(currentItem(entries, shown, pickItem(before, before[0])).versions, 2)
+  // 거른 목록에 없어도 업무에서 새 버전을 찾는다
+  const outside = pickItem([], before[0])
+  assert.equal(outside.isInList, false)
+  assert.equal(currentItem(entries, [], outside).versions, 2)
+})
+
+test('보고에서 연 예전 업무의 결과물은 더 새것이 목록에 있어도 그 업무에 머문다', () => {
+  const old = entry({ id: 'old', images: [img('1')], artifacts: [art('d')], finishedAt: NOW - 5 * HOUR })
+  const entries = [entry({ id: 'new', artifacts: [{ ...art('d'), version: 2 }] }), old]
+  const shown = filterItems(entries, ALL, NOW)
+  const picked = pickItem(shown, itemsOf(old)[1])
+  assert.equal(picked.isInList, false)
+  const now = currentItem(entries, shown, picked)
+  assert.deepEqual([now.key, now.versions], ['old/artifact:d', 1])
+  assert.deepEqual(viewerItems(shown, now).map((i) => i.key), ['old/image:1', 'old/artifact:d'])
+  // 그 업무가 지워져도 다른 업무로 건너뛰지 않는다
+  assert.equal(currentItem([entries[0]], filterItems([entries[0]], ALL, NOW), picked), picked.item)
+})
+
+test('크게 보던 결과물이 거른 목록에서 빠지면 업무 → 같은 결과물 중 최근 것, 완전히 사라지면 열어 둔 그대로', () => {
+  const a = entry({ id: 'a', artifacts: [art('d')], finishedAt: NOW - 5 * HOUR })
+  const before = filterItems([a], ALL, NOW)
+  const picked = pickItem(before, before[0])
+  const b = entry({ id: 'b', artifacts: [{ ...art('d'), version: 2 }], finishedAt: NOW - 3 * HOUR })
+  const c = entry({ id: 'c', artifacts: [{ ...art('d'), version: 3 }], finishedAt: NOW - 2 * HOUR })
+  assert.equal(currentItem([c, b, a], [], picked).key, 'a/artifact:d')
+  assert.equal(currentItem([c, b], [], picked).key, 'c/artifact:d')
+  const other = entry({ id: 'x', images: [img('9')] })
+  assert.equal(currentItem([other], filterItems([other], ALL, NOW), picked), picked.item)
+  assert.equal(currentItem([], [], picked), picked.item)
 })

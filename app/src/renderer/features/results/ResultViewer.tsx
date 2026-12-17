@@ -106,7 +106,8 @@ function ViewerContent({ item, shown, isOpen, onChange, onClose }: { item: Resul
       <div className={cn('flex min-h-0 flex-1 flex-col overscroll-contain', isReportOpen && 'overflow-y-auto @min-[820px]/viewer:grid @min-[820px]/viewer:grid-cols-[minmax(0,1fr)_minmax(300px,420px)] @min-[820px]/viewer:overflow-hidden')}>
         <div className={cn('flex min-h-0 min-w-0 flex-col gap-3 px-4 pb-4 phone:px-3 phone:pb-[max(0.75rem,env(safe-area-inset-bottom))]', isReportOpen ? 'h-[62dvh] shrink-0 @min-[820px]/viewer:h-auto' : 'flex-1')}>
           <div className="relative flex min-h-0 flex-1 flex-col gap-2">
-            <Stage key={item.key} item={item} />
+            {/* 새 버전이 올라오면 다시 열어 새 버전을 보인다. 업무만 바뀐 같은 결과물이면 그대로 둔다 */}
+            <Stage key={`${item.sourceId}@${item.versions}`} item={item} />
             <StepButton side="prev" to={prev} isLow={item.kind === 'doc'} onChange={onChange} />
             <StepButton side="next" to={next} isLow={item.kind === 'doc'} onChange={onChange} />
           </div>

@@ -112,6 +112,25 @@ export function filterItems(entries: GalleryEntry[], filter: ResultsFilter, now:
 /** 크게 보기에서 넘길 순서: 지금 거른 목록, 거기에 없으면(보고에서 연 예전 결과물 등) 같은 업무의 결과물 */
 export const viewerItems = (shown: ResultItem[], current: ResultItem): ResultItem[] => (shown.some((i) => i.key === current.key) ? shown : itemsOf(current.entry))
 
+/** 크게 보려고 고른 결과물. 화면에는 이것이 아니라 currentItem으로 찾은 최신 값을 쓴다 */
+export interface PickedItem {
+  item: ResultItem
+  /** 고를 때 거른 목록에 있던 카드인지 — 보고에서 연 예전 결과물이면 false라 그 업무에 머문다 */
+  isInList: boolean
+}
+
+export const pickItem = (shown: ResultItem[], item: ResultItem): PickedItem => ({ item, isInList: shown.some((i) => i.key === item.key) })
+
+/** 고른 결과물의 최신 값. 목록에서 골랐는데 같은 결과물이 다른 업무로 다시 올라왔으면 그 새 카드로, 어디에도 없으면 고른 그대로 */
+export function currentItem(entries: GalleryEntry[], shown: ResultItem[], { item, isInList }: PickedItem): ResultItem {
+  const isSameKey = (i: ResultItem) => i.key === item.key
+  const isSameSource = (i: ResultItem) => isInList && i.sourceId === item.sourceId
+  const inShown = shown.find(isSameKey) ?? shown.find(isSameSource)
+  if (inShown) return inShown
+  const all = expandItems(entries)
+  return all.find(isSameKey) ?? all.filter(isSameSource).sort((a, b) => b.finishedAt - a.finishedAt)[0] ?? item
+}
+
 /** 이전(-1)·다음(1) 결과물 — 끝이면 null */
 export function stepItem(list: ResultItem[], key: string, delta: -1 | 1): ResultItem | null {
   const i = list.findIndex((x) => x.key === key)

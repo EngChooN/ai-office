@@ -2,6 +2,8 @@
 // 아래에는 늘 종류 아이콘과 제목이 있는 문서 모양을 깔아 둔다 — 불러오는 중이거나 못 만들어도 빈 카드가 되지 않는다
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react'
 import { FileTextIcon, ImageIcon, ImageOffIcon } from 'lucide-react'
+import { previewArtifact } from '@/lib/artifactPreview'
+import { createLoadCache } from '@/lib/loadCache'
 import { cn } from '@/lib/utils'
 import { IS_REMOTE_SCREEN } from '@/shell'
 import type { ItemSource, ResultItem } from '@shared/resultsView'
@@ -60,13 +62,20 @@ const PREVIEW_MAX_BYTES = IS_REMOTE_SCREEN ? 1024 * 1024 : 4 * 1024 * 1024
 /** 작은 그림 틀에 넣을 것. 원본 글은 버리고 주소(또는 간단 보기 html)만 남긴다 */
 type Frame = { url: string; html?: undefined } | { url?: undefined; html: string }
 
+/** 워드·엑셀·PPT 간단 보기로 만든 글 — 카드를 다시 지나가도 또 만들거나 받지 않는다. null = 간단 보기로 만들 수 없는 파일 */
+const DOC_HTML_MAX_BYTES = 16 * 1024 * 1024
+const docHtml = createLoadCache<string | null>(DOC_HTML_MAX_BYTES, (html) => (html?.length ?? 0) * 2 + 200)
+
 async function loadFrame(source: Exclude<ItemSource, { type: 'image' }>): Promise<Frame | null> {
   if (source.type === 'artifact') {
-    const view = await window.office.artifactOpen(source.artifact.id)
+    const view = await previewArtifact(source.artifact)
     return view ? { url: view.url } : null
   }
-  const r = await window.office.docPreview(source.doc.id)
-  return r.ok ? { html: previewDocument(r.html, document.documentElement.dataset.mode === 'dark') } : null
+  const html = await docHtml.load(source.doc.id, async () => {
+    const r = await window.office.docPreview(source.doc.id)
+    return r.ok ? r.html : null
+  })
+  return html === null ? null : { html: previewDocument(html, document.documentElement.dataset.mode === 'dark') }
 }
 
 /** 스크롤 칸에서 보이는(조금 앞까지) 동안만 true. 빠르게 지나가는 것은 건너뛴다 */

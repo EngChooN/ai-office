@@ -3,6 +3,7 @@
 // main.tsx보다 먼저 실행돼야 한다 (remote/main.tsx가 이 파일을 먼저 import)
 
 import { loadChatHistory, useOffice } from '@/store'
+import { setPreviewArtifact } from '@/lib/artifactPreview'
 import { showToast } from '@/lib/toast'
 import { t } from '@shared/i18n'
 import { createBridge, type BridgePort } from '../mobile/bridge'
@@ -44,6 +45,7 @@ const session = createRemoteOffice(bridge, {
 })
 // 화면 틀(신호등·창 버튼 자리)은 이 PC의 OS를 따른다
 window.office = { ...session.office, platform: window.officeRemoteShell?.platform ?? 'darwin' }
+setPreviewArtifact(session.previewArtifact)
 
 // 놓친 이벤트: 스냅샷·단체방·최근 기록을 다시 읽는다 (휴대폰과 같은 순서)
 session.onResync(() => {

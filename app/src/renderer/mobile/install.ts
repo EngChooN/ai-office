@@ -6,6 +6,7 @@ import { isPhoneLayout } from '@/layout/useLayout'
 import { createLayoutTracker, setLayoutState } from '@/layout/layoutState'
 import { createBridge, type BridgeNotice } from './bridge'
 import { createRemoteOffice, SCREEN_CAPABILITIES } from './remoteOffice'
+import { setPreviewArtifact } from '@/lib/artifactPreview'
 import { useMobileUi } from './ui'
 import { runPhoneBack } from './backStack'
 import { t } from '@shared/i18n'
@@ -31,6 +32,7 @@ const session = createRemoteOffice(bridge, {
   },
 })
 window.office = session.office
+setPreviewArtifact(session.previewArtifact)
 document.documentElement.dataset.shell = 'mobile'
 
 // 놓친 이벤트: 스냅샷·단체방·최근 기록을 다시 읽는다
