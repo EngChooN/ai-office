@@ -1167,3 +1167,117 @@ test('차례 기다림: 줄 서 있는 카드에 보낸 고친 글은 멈추거�
   office.assignTask(y.taskId, a)
   assert.equal(countOf(rt(a).sent, '빨강'), 1, '시작할 때 고친 글로 한 번')
 })
+
+// ── 취합 차례 · 인터넷 끊김 보관 카드 (9-20) ──────────────────────────────
+
+const turnEnd = (id: string) => rt(id).sdk({ type: 'result', subtype: 'success', is_error: false, result: '끝', num_turns: 1, total_cost_usd: 0, modelUsage: {} })
+type QueueP = { taskQueue: Map<string, { taskId: string; context: string; isAggregate?: boolean }[]>; netParked: { peek(id: string): { queued: { taskId: string; context: string; isAggregate?: boolean }[] } | null }; parkForNetwork(id: string, e: string): boolean; sendAggregate(id: string): unknown; heldLocal: Map<string, unknown[]> }
+const qp = () => office as unknown as QueueP
+
+test('취합 차례: 줄 선 취합 카드의 고친 글은 detail이 아니라 담당에게 직접 전해지고, 대기 메시지가 취합보다 먼저 나간다', async () => {
+  const { a, created } = assigned([L('o', 'todo', '다른 일'), L('x', 'todo', '리더 카드')], ['o', 'x'])
+  const x = created[1]
+  rt(a).init()
+  await flush()
+  qp().taskQueue.set(a, [])
+  const cur = priv().tasks.get(x.taskId)!
+  priv().saveTask({ ...cur, status: 'doing', plan: { ...PLAN, status: 'approved', isAggregating: true, childIds: [] } as Task['plan'], updatedAt: Date.now() })
+  qp().sendAggregate(x.taskId)
+  assert.ok(qp().taskQueue.get(a)!.some((q) => q.isAggregate && q.taskId === x.taskId), '취합이 줄에 선다')
+  const detailBefore = card(x.taskId)!.detail
+  editLine('x', '리더 카드를 빨강으로')
+  assert.equal(office.memoSendEdit({ noteId: 'n1', linkIds: [x.linkId] }).sent.length, 1)
+  assert.equal(card(x.taskId)!.detail, detailBefore, 'detail에 붙이지 않는다')
+  assert.equal(viewOf('n1', x.linkId).isEdited, false)
+  const waiting = (office as unknown as { waitingMsgs: { list(id: string): unknown[] } }).waitingMsgs.list(a)
+  assert.equal(waiting.length, 1, '대기 메시지로 들고 있다')
+  const before = rt(a).sent.length
+  turnEnd(a)
+  await flush()
+  const got = rt(a).sent.slice(before)
+  assert.equal(countOf(got, '빨강'), 1, '고친 글이 먼저 한 번')
+  for (let i = 0; i < 3 && !rt(a).sent.slice(before).some((m) => m.includes('리더 카드') && !m.includes('빨강')); i++) {
+    turnEnd(a)
+    await flush()
+  }
+  const all = rt(a).sent.slice(before)
+  const iEdit = all.findIndex((m) => m.includes('빨강'))
+  const iAgg = all.findIndex((m) => m.includes('리더 카드') && !m.includes('빨강'))
+  assert.ok(iEdit >= 0 && iAgg > iEdit, `취합보다 먼저 (편집 ${iEdit}, 취합 ${iAgg})`)
+  assert.equal(countOf(all, '빨강'), 1, '고친 글은 한 번만')
+  assert.equal(all.filter((_, i) => i === iAgg).length, 1, '취합도 한 번 정상으로 나간다')
+})
+
+async function parkedTwoCards() {
+  const { a, created } = assigned([L('x', 'todo', 'A'), L('y', 'todo', 'B')], ['x', 'y'])
+  rt(a).init()
+  await flush()
+  assert.equal(qp().parkForNetwork(a, 'fetch failed: ENOTFOUND api.anthropic.com'), true)
+  assert.ok(qp().netParked.peek(a)!.queued.some((q) => q.taskId === created[1].taskId), '두 번째 카드는 보관된 줄에 있다')
+  return { a, x: created[0], y: created[1] }
+}
+
+test('끊김 보관: 보관된 차례 대기 카드의 고친 글은 요청과 detail에 한 번에 저장되고 바로 가지 않는다 — 연결이 돌아와 시작할 때 한 번 (앱을 껐다 켠 뒤에도)', async () => {
+  const { a, y } = await parkedTwoCards()
+  editLine('y', 'B를 빨강으로')
+  const before = rt(a).sent.length
+  assert.equal(office.memoSendEdit({ noteId: 'n1', linkIds: [y.linkId] }).sent.length, 1)
+  assert.ok(card(y.taskId)!.detail.includes('빨강'), 'detail에 저장')
+  assert.equal(memoReqs(y.taskId).length, 1)
+  assert.equal(viewOf('n1', y.linkId).isEdited, false)
+  assert.equal(countOf(rt(a).sent.slice(before), '빨강'), 0, '바로 보내지 않는다')
+  assert.equal(qp().heldLocal.get(a)?.length ?? 0, 0, '보류 지시로도 넣지 않는다')
+  // 앱을 껐다 켠 뒤 다시 맡김
+  office.stop()
+  office = new Office({ makeRuntime: (_p, onEvent) => (lastRuntime = new FakeClaude(onEvent)), isNetBack: async () => true, effectAsk })
+  office.start()
+  await settle()
+  runtimes.set(a, lastRuntime!)
+  office.assignTask(y.taskId, a)
+  assert.equal(countOf(rt(a).sent, '빨강'), 1, '고친 글로 한 번')
+})
+
+test('끊김 보관: 연결이 돌아와 줄에서 시작할 때도 고친 글이 한 번만 들어간다', async () => {
+  const { a, y } = await parkedTwoCards()
+  editLine('y', 'B를 빨강으로')
+  office.memoSendEdit({ noteId: 'n1', linkIds: [y.linkId] })
+  ;(office as unknown as { resumeAfterNetwork(id: string): void }).resumeAfterNetwork(a)
+  const before = rt(a).sent.length
+  turnEnd(a)
+  await flush()
+  turnEnd(a)
+  await flush()
+  assert.equal(countOf(rt(a).sent.slice(before), '빨강'), 1)
+})
+
+test('끊김 보관: 보관 중에 그 밖의 길로 가는 카드(하던 중이던 카드)의 고친 글은 연결이 돌아온 뒤 직원에게 닿는다', async () => {
+  const { a, x } = await parkedTwoCards()
+  editLine('x', 'A를 빨강으로')
+  const before = rt(a).sent.length
+  assert.equal(office.memoSendEdit({ noteId: 'n1', linkIds: [x.linkId] }).sent.length, 1)
+  assert.equal(countOf(rt(a).sent.slice(before), '빨강'), 0, '보관 중에는 가지 않는다')
+  ;(office as unknown as { resumeAfterNetwork(id: string): void }).resumeAfterNetwork(a)
+  await flush()
+  assert.equal(countOf(rt(a).sent.slice(before), '빨강'), 1, '연결이 돌아오면 한 번 닿는다')
+})
+
+test('끊김 보관: 보관된 취합 카드의 고친 글도 연결이 돌아온 뒤 직원에게 닿는다 (detail에는 붙지 않는다)', async () => {
+  const { a, created } = assigned([L('o', 'todo', '다른 일'), L('x', 'todo', '리더 카드')], ['o', 'x'])
+  const x = created[1]
+  rt(a).init()
+  await flush()
+  qp().taskQueue.set(a, [])
+  const cur = priv().tasks.get(x.taskId)!
+  priv().saveTask({ ...cur, status: 'doing', plan: { ...PLAN, status: 'approved', isAggregating: true, childIds: [] } as Task['plan'], updatedAt: Date.now() })
+  qp().sendAggregate(x.taskId)
+  assert.equal(qp().parkForNetwork(a, 'fetch failed: ENOTFOUND api.anthropic.com'), true)
+  assert.ok(qp().netParked.peek(a)!.queued.some((q) => q.isAggregate && q.taskId === x.taskId))
+  const detailBefore = card(x.taskId)!.detail
+  editLine('x', '리더 카드를 빨강으로')
+  office.memoSendEdit({ noteId: 'n1', linkIds: [x.linkId] })
+  assert.equal(card(x.taskId)!.detail, detailBefore)
+  const before = rt(a).sent.length
+  ;(office as unknown as { resumeAfterNetwork(id: string): void }).resumeAfterNetwork(a)
+  await flush()
+  assert.equal(countOf(rt(a).sent.slice(before), '빨강'), 1)
+})

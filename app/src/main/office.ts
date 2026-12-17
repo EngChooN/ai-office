@@ -5845,8 +5845,9 @@ export class Office extends EventEmitter<{
     }
     const staff = this.hired.get(staffId)
     if (!staff || staff.isPractice) return { ok: false, reason: 'noAssignee' }
-    const queued = this.taskQueue.get(staffId)
-    const entry = queued?.find((q) => q.taskId === taskId)
+    // 시작 전 카드: 담당 줄(taskQueue)과 인터넷 끊김으로 보관한 줄(netParked)을 함께 본다. 취합 차례 항목은 시작 전 카드가 아니다 —
+    // sendAggregate()는 detail·context를 읽지 않으므로 '그 밖의 길'로 담당에게 직접 전한다
+    const entry = [...(this.taskQueue.get(staffId) ?? []), ...(this.netParked.peek(staffId)?.queued ?? [])].find((q) => q.taskId === taskId && !q.isAggregate)
     const isWorking = this.isWorkingOn(staffId, taskId)
     // 아직 시작하지 않은 카드(실패해 돌아온 것 등) — 다시 맡길 때 받는 내용에 고친 글을 이어 붙인다
     const isIdle = !isWorking && !entry && task.status === 'todo'
@@ -5866,8 +5867,12 @@ export class Office extends EventEmitter<{
       // 요청 id 안내를 붙이고 이 카드의 일로 잇는다(카드가 먼저 닫히지 않게). 담당이 다른 일을 하는 중이면 끊지 않고 대기 메시지로 그 뒤에 보낸다
       const note = `\n\n${t('staff.msg.requestLinkedSelf', { title: task.title, requestId: req.id })}`
       // 방 없는 업무(메모로 시킨 일)는 처음 보고가 담당의 소속 방에 올라갔으니 답도 같은 방으로
-      const origin: Origin = { kind: 'chat', room: this.taskRoom(taskId) ?? this.homeRoomOf(staffId) ?? GLOBAL_ROOM, cardId: taskId }
-      this.instructFromPanel(staffId, `${text}${note}`, [], origin)
+      // 취합 차례를 기다리는 카드는 이 말의 턴이 끝나도 카드가 닫히면 안 된다(곧 취합이 이어진다) — 카드에 잇지 않는다 (요청 id 안내는 그대로)
+      const isAggregateWait = [...(this.taskQueue.get(staffId) ?? []), ...(this.netParked.peek(staffId)?.queued ?? [])].some((q) => q.taskId === taskId && q.isAggregate)
+      const origin: Origin = { kind: 'chat', room: this.taskRoom(taskId) ?? this.homeRoomOf(staffId) ?? GLOBAL_ROOM, ...(isAggregateWait ? {} : { cardId: taskId }) }
+      // 인터넷 끊김으로 보관 중이면 대표가 직접 보낸 말처럼 보관을 풀지 않는다 — 보류해 두었다가 연결이 돌아와 이어 간 뒤에 보낸다
+      if (this.netParked.has(staffId)) this.instruct(staffId, `${text}${note}`, origin)
+      else this.instructFromPanel(staffId, `${text}${note}`, [], origin)
       this.addRequest(taskId, req)
     }
     return { ok: true, requestId: req.id }
