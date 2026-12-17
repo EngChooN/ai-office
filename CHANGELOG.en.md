@@ -13,18 +13,18 @@ Writing rules
 
 ## [2.0.0] - 2026-12-20
 
-Please update the PC and phone apps together. A new phone must be approved on the PC to connect.
+Please update the PC and phone apps together. A new phone must be approved on the PC to connect. For now, you can write memos only on the PC.
 
 ### At a glance
-- **New** Home is now "Today's tasks"
-- **New** Office alerts and step-by-step reports
+- **New** "Today's tasks" home, alerts and step reports
+- **New** Memo: write notes and assign work from them
 - **New** Errand examples and an Errand staff role
 - **New** "Watch a page" scheduled task
 - **Better** New design; full text in approvals
 
 ### New features
-- Home is now "Today's tasks". See what you need to do, what the AI is doing, and what's finished at a glance.
-- "Office alerts" appear at the top, showing who is working and approvals, questions and finished tasks in one line. When you assign work, you get reports at the start, at each step, and at the end.
+- Home is now "Today's tasks", showing what you need to do, what the AI is doing, and what's finished. "Office alerts" at the top show who is working and approvals, questions and finished tasks in one line, and assigned work is reported at the start, at each step, and at the end.
+- "Memo" is new. Write notes on the PC, assign selected text or a to-do line to your staff, and follow progress right beside it. On the phone you can read, check off items and assign work, but not write yet.
 - Pick a job in the panel next to a room to see just that job's messages and keep talking there. Before you send, you can see which job your message goes to and change it. Stalled jobs can still be resumed or redone.
 - "Try asking for this" now has errand examples (flight comparison, lowest price, notice summary, account-closing guide, subscription cleanup, review draft), and the Hire screen has an "Errand staff" role. They never place orders, pay or confirm bookings themselves.
 - Scheduled tasks now include "Watch a page". On weekdays at 9:00 it opens the page and reports only what changed since last time, in 3 lines.

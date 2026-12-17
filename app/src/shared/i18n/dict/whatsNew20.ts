@@ -52,10 +52,10 @@ export default {
   },
   'wn20.moreLabel': { ko: '그 밖에', en: 'More', ja: 'その他', zh: '其他' },
   'wn20.more': {
-    ko: "결재 카드의 '실행하면 바뀌는 것', 쉬운 오류 안내와 [다시 맡기기], 대화방 사진 모아 보기, 폰 여러 대 연결 등.",
-    en: '"What will change" on approval cards, easy error messages with [Reassign], browsing a chat\'s photos, connecting several phones, and more.',
-    ja: '決裁カードの「実行すると変わること」、やさしいエラー案内と[再依頼]、チャットの写真まとめ表示、スマホの複数台接続など。',
-    zh: '审批卡片的“执行后会改变什么”、易懂的错误提示与[重新交办]、聊天照片集中浏览、连接多部手机等。',
+    ko: "노트를 쓰고 바로 일을 시키는 '메모'(글쓰기는 PC에서만), 결재 카드의 '실행하면 바뀌는 것', 쉬운 오류 안내와 [다시 맡기기], 대화방 사진 모아 보기, 폰 여러 대 연결 등.",
+    en: 'Memo for writing notes and assigning work from them (writing on the PC only), "What will change" on approval cards, easy error messages with [Reassign], browsing a chat\'s photos, connecting several phones, and more.',
+    ja: 'ノートを書いてそのまま仕事を頼める「メモ」(書けるのはPCだけ)、決裁カードの「実行すると変わること」、やさしいエラー案内と[再依頼]、チャットの写真まとめ表示、スマホの複数台接続など。',
+    zh: '可写笔记并直接交办的“备忘录”(仅限电脑书写)、审批卡片的“执行后会改变什么”、易懂的错误提示与[重新交办]、聊天照片集中浏览、连接多部手机等。',
   },
   'wn20.warn': {
     ko: 'PC와 폰 앱을 함께 업데이트해 주세요. 새 폰은 PC에서 허락해야 연결돼요.',
