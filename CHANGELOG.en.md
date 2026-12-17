@@ -18,16 +18,17 @@ Please update the PC and phone apps together. A new phone must be approved on th
 ### At a glance
 - **New** "Today's tasks" home, alerts and step reports
 - **New** Memo: write notes and assign work from them
-- **New** Errand examples and an Errand staff role
-- **New** "Watch a page" scheduled task
+- **New** Results as Excel, PowerPoint and Word files
+- **New** Errand examples and "Watch a page"
 - **Better** New design; full text in approvals
 
 ### New features
 - Home is now "Today's tasks", showing what you need to do, what the AI is doing, and what's finished. "Office alerts" at the top show who is working and approvals, questions and finished tasks in one line, and assigned work is reported at the start, at each step, and at the end.
 - "Memo" is new. Write notes on the PC, assign selected text or a to-do line to your staff, and follow progress right beside it. On the phone you can read, check off items and assign work, but not write yet.
 - Pick a job in the panel next to a room to see just that job's messages and keep talking there. Before you send, you can see which job your message goes to and change it. Stalled jobs can still be resumed or redone.
-- "Try asking for this" now has errand examples (flight comparison, lowest price, notice summary, account-closing guide, subscription cleanup, review draft), and the Hire screen has an "Errand staff" role. They never place orders, pay or confirm bookings themselves.
-- Scheduled tasks now include "Watch a page". On weekdays at 9:00 it opens the page and reports only what changed since last time, in 3 lines.
+- "Try asking for this" now has errand examples such as flight and lowest-price comparison and subscription cleanup, plus an "Errand staff" role. They never pay or confirm bookings themselves. The "Watch a page" scheduled task reports only what changed, in 3 lines, on weekday mornings.
+- Get results as Excel, PowerPoint and Word files. Preview them right on the task card, then open or download them.
+- When a staff member stops, you see the cause in plain words with a button to fix it. On the PC you can also add new skills to staff: review a new way of working before installing it, and connect the services you use.
 
 ### Improvements
 - The menu is down to 6 items and the rest are in "More". The office map is under "More › Office". Files a staff member changed now have their own Changes tab next to Chat.
