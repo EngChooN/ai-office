@@ -125,7 +125,7 @@
 - **찍을 화면:** 노트 한 장. 할 일 줄 3~4개 중 한 줄은 '진행 중', 한 줄은 '완료' 상태가 붙어 있고, 한 줄 끝에 [시키기] 버튼이 보인다. 가능하면 '일 시키기' 창이 뜬 모습을 겹쳐서(받을 직원 고르는 칸이 보이게). 휴대폰용은 "휴대폰에서는 읽기·체크·시키기를 할 수 있어요" 안내 줄이 보이는 노트 화면.
 - **근거:** `docs/specs/memo.md`, `renderer/features/memo/phoneMemo.ts` 16행 `CAN_WRITE`(터치 기기는 읽기·체크·시키기만), `shared/i18n/dict/memo.ts` `memo.readOnly`·`memo.offline.*`·`memo.assign.*`·`memo.state.*`·`memo.sentEmpty`.
 - **주의:** 기획서(`memo.md` 8절 D7)는 "휴대폰 쓰기까지"로 정했지만 **지금 코드는 휴대폰 쓰기가 꺼져 있다.** 출시 전에 켜지면 4번째 줄을 고쳐야 한다.
-- **12-18 다시 확인 — '받을 직원만 고르면 돼요'는 그대로 맞다.** `0a8fe379`는 앱 뒤쪽 처리만 넣었다(시킨 카드에 방을 싣기, 방을 받으면 그 방 리더에게 맡기기). '일 시키기' 창에는 아직 [직원에게]/[단체방에] 고르기가 없고 '받을 직원' 목록만 있다(`shared/i18n/dict/memo.ts`에 방 관련 글자 없음, `renderer/features/memo/`에 방 고르기 코드 없음). 화면에 없는 기능이라 문구에 쓰지 않는다. 2.0 출시 전에 화면이 들어오면 7-4의 바꿀 문구를 쓴다.
+- **(옛 기록 — `3c28baed`로 단체방 고르기가 들어와 문구를 바꿨다. 지금 기준은 10절 '마무리 대조')** 12-18 다시 확인 — '받을 직원만 고르면 돼요'는 그대로 맞다. `0a8fe379`는 앱 뒤쪽 처리만 넣었다(시킨 카드에 방을 싣기, 방을 받으면 그 방 리더에게 맡기기). '일 시키기' 창에는 아직 [직원에게]/[단체방에] 고르기가 없고 '받을 직원' 목록만 있다(`shared/i18n/dict/memo.ts`에 방 관련 글자 없음, `renderer/features/memo/`에 방 고르기 코드 없음). 화면에 없는 기능이라 문구에 쓰지 않는다. 2.0 출시 전에 화면이 들어오면 7-4의 바꿀 문구를 쓴다.
 
 ### 1-4. 엑셀·파워포인트·워드
 - **1.0에서는:** 엑셀·파워포인트·워드 파일은 앱에서 결과물로 볼 수 없었어요.
@@ -197,7 +197,7 @@
 | 6 | New | Hand off everyday errands | Ask for price comparisons or a subscription review. Staff never pay or confirm bookings. |
 | 7 | New | "Watch a page" reports only what changed | Each weekday morning it checks your page and tells you the changes in 3 lines. |
 
-**More:** "Office alerts" at the top of the screen, the desktop secretary with Ask, Assign and Approve tabs, easy error messages with [Reassign] when staff stop, adding new skills to staff on the PC, "What will change" and the full text to be sent on approval cards, connecting up to 8 phones, and more.
+**More:** "Office alerts" at the top of the screen, the desktop secretary with Ask, Assign and Approvals tabs, easy error messages with [Retry] when staff stop, adding new skills to staff on the PC, "What changes if you approve" and the full text to be sent on approval cards, connecting up to 8 phones, and more.
 **Note:** Please update the PC and phone apps together. A new phone must be approved on the PC before it connects.
 
 ### 2-1. Design and office art
@@ -224,9 +224,9 @@
 
 ### 2-3. Memo
 - **In 1.0:** There was no Memo. You wrote each request separately in a chat or a new task.
-- **In 2.0:** While writing a note, assign the text you select or a to-do line straight to staff.
+- **In 2.0:** While writing a note, assign the text you select or a to-do line straight to a person or a group room.
 - **What you can do**
-  - Drag over text or press [Assign] on a to-do line, and "Assign work" opens. Just choose who gets it.
+  - Drag over text or press [Assign] on a to-do line, and "Assign work" opens. Choose whether it goes to one person or to a group room. In a group room, the lead gets it.
   - With several lines selected, choose "Separately" or "As one task".
   - Next to assigned text you see its status, such as In progress, Needs you or Done.
   - On your phone you can read, check off and assign only. Please write on your PC. If the PC is disconnected, the phone is read only.
@@ -292,7 +292,7 @@
 | 6 | 新機能 | 暮らしのお使いも任せられます | 価格比較やサブスクの整理を頼めます。支払いや予約の確定は社員が行いません。 |
 | 7 | 新機能 | 「ページを見守る」で変わったことだけ届きます | 平日の朝に決めたページを確認し、変わった点だけを3行で知らせます。 |
 
-**その他:** 画面の上の「オフィス通知」、質問・依頼・決裁のタブに変わったデスクトップ秘書、社員が止まったときのやさしいエラー案内と[再依頼]、PCでの社員の能力追加、決裁カードの「実行すると変わること」と送る文章の全文表示、スマホ8台までの接続など。
+**その他:** 画面の上の「オフィス通知」、質問・任せる・承認のタブに変わったデスクトップ秘書、社員が止まったときのやさしいエラー案内と[もう一度任せる]、PCでの社員の能力追加、決裁カードの「実行すると変わること」と送る文章の全文表示、スマホ8台までの接続など。
 **注意:** PCとスマホのアプリを一緒にアップデートしてください。新しいスマホはPCで許可すると接続できます。
 
 ### 3-1. デザイン・オフィスの絵
@@ -319,9 +319,9 @@
 
 ### 3-3. メモ
 - **1.0では:** メモはありませんでした。頼みたいことは会話や新しい業務の画面に別に書いていました。
-- **2.0では:** ノートを書きながら、選んだ文章ややることの行をそのまま社員に頼めます。
+- **2.0では:** ノートを書きながら、選んだ文章ややることの行を、そのまま社員やグループルームに頼めます。
 - **できること**
-  - 文章をドラッグするか、やることの行の[依頼する]を押すと「仕事を依頼」の画面が出ます。担当する社員を選ぶだけです。
+  - 文章をドラッグするか、やることの行の[依頼する]を押すと「仕事を依頼」の画面が出ます。社員に頼むかグループルームに頼むかを選ぶだけです。グループルームに頼むと、そのルームのリーダーが受けます。
   - 複数の行を選んだときは、「別々に」頼むか「1つにまとめる」かを選べます。
   - 頼んだ文章の横に、進行中・確認が必要・完了などの状態が出ます。
   - スマホでは読む・チェック・依頼だけができます。文章はPCで書いてください。PCとの接続が切れると読むだけになります。
@@ -387,7 +387,7 @@
 | 6 | 新功能 | 生活琐事也能交办 | 可以让员工比价或整理订阅。付款和确认预订，员工不会去做。 |
 | 7 | 新功能 | “关注页面变化”只汇报变了什么 | 工作日早上查看你指定的页面，只用3行告诉你有变化的地方。 |
 
-**其他：** 屏幕上方的“办公室提醒”、改为提问·委派·审批标签的桌面助理、员工停下时易懂的错误提示与[重新交办]、在电脑上给员工添加新能力、审批卡片上的“执行后会改变什么”和待发送内容全文、最多连接8部手机等。
+**其他：** 屏幕上方的“办公室提醒”、改为提问·分派·审批标签的桌面秘书、员工停下时易懂的错误提示与[重新交办]、在电脑上给员工添加新能力、审批卡片上的“执行后会发生的变化”和待发送内容全文、最多连接8部手机等。
 **注意：** 请同时更新电脑和手机应用。新手机需要在电脑上批准才能连接。
 
 ### 4-1. 设计与办公室画面
@@ -414,9 +414,9 @@
 
 ### 4-3. 备忘录
 - **1.0 时：** 没有备忘录。要交办的事只能另外写在对话或新任务里。
-- **2.0 起：** 写笔记时，把选中的文字或待办行直接交给员工。
+- **2.0 起：** 写笔记时，把选中的文字或待办行直接交给员工或群聊。
 - **可以做的事**
-  - 拖选文字，或点击待办行的[交办]，就会弹出“交办工作”。只需选择接收的员工。
+  - 拖选文字，或点击待办行的[交办]，就会弹出“交办工作”。选择交给某位员工还是交给群聊即可。交给群聊时，由该群负责人接收。
   - 选了多行时，可以选“分别交办”或“合并为一项”。
   - 已交办的文字旁会显示进行中、需要确认、已完成等状态。
   - 手机上只能查看、勾选和交办。请在电脑上写内容。与电脑断开连接时只能查看。
@@ -482,7 +482,7 @@
   | 7 | 일정 열기 | `setView('schedule')` |
 - 사진(12-18 고침): 7장 모두 새로 찍은 시안 최종본 `detail-mockup/shots/`의 것을 쓴다(큰 사진 `{n}-pc.jpg`·`{n}-phone.jpg`, 목록용 작은 사진은 2·3·4번만 `{n}-thumb.jpg`). 지금은 한국어 사진뿐이라 영어·일본어·중국어는 같은 구도로 찍어야 한다. 각 항목의 '찍을 화면' 줄은 처음 생각이고, `detail-design.md`의 사진 표와 다르면 그 표가 맞다(창 겹치기·말풍선 합성 안 함).
 - 지금 사전의 `wn20.alerts.*`·`wn20.secretary.*`·`wn20.pixel.*`·`wn20.steps.*`·`wn20.home.*`는 목록에서 빠진다. 내용은 1번·2번 자세히와 '그 밖에'로 옮겼다.
-- CHANGELOG `[2.0.0]`과 말이 다른 곳은 없다(메모 휴대폰 범위, 결제·예약 확정 안 함, 3줄 보고, 문서 열기·내려받기 모두 같은 뜻).
+- CHANGELOG `[2.0.0]`과 뜻이 다른 곳은 없다(이름이 달랐던 곳은 10절 '마무리 대조'에서 맞춤. 메모 휴대폰 범위, 결제·예약 확정 안 함, 3줄 보고, 문서 열기·내려받기 모두 같은 뜻).
 
 ## 6. 확인 못 한 것
 - (12-18) 이번 다시 대조도 코드와 시안 파일로만 했다. 앱을 켜서 보지는 않았다. 새 글자(7절)의 영어·일본어·중국어도 원어민 검토를 받지 않았다.
@@ -564,7 +564,7 @@
 | 7 | 在新预约里选了“关注页面变化”，工作日上午9点和指示已经填好。 | 在新预约里选了“关注页面变化”，工作日上午9点已填好，下面能看到指示的第一行。 |
 
 ### 7-4. (조건부) 메모 '단체방에 시키기' 화면이 2.0 출시 전에 들어오면
-지금은 쓰지 않는다. '일 시키기' 창에 [직원에게]/[단체방에] 고르기(`docs/specs/memo.md` '시킬 곳 고르기')가 실제로 나온 뒤에만 3번 '할 수 있는 일' 첫 줄의 끝 문장을 바꾼다. 영어·일본어·중국어의 버튼 이름은 그때 앱 글자에 맞춘다.
+**12-18 적용함(`3c28baed`).** 리더가 받는다는 문장까지 더한 최종 글은 1-3·2-3·3-3·4-3절. 아래는 그때 조건: '일 시키기' 창에 [직원에게]/[단체방에] 고르기(`docs/specs/memo.md` '시킬 곳 고르기')가 실제로 나온 뒤에만 3번 '할 수 있는 일' 첫 줄의 끝 문장을 바꾼다. 영어·일본어·중국어의 버튼 이름은 그때 앱 글자에 맞춘다.
 
 | 한국어 | English | 日本語 | 中文 |
 |---|---|---|---|
@@ -613,3 +613,8 @@
 
 ### 구현하며 맞춘 것 (2026-12-18 정리드)
 - 4개 언어 사진을 찍은 뒤 7-3절 1번 설명글을 사진에 맞췄다: 휴대폰 사진은 사무실만 크게 잘라 라이트·다크가 나뉘지 않으므로 따로 쓰고, 영어·일본어·중국어 PC는 '절반'을 '왼쪽·오른쪽'으로 바꿨다. 나머지 글은 그대로다.
+
+### 마무리 대조 (2026-12-18 정리드) — CHANGELOG `[2.0.0]`·창·실제 앱 글자
+- **메모:** '2.0에서는'과 첫 줄을 4개 언어 모두 '직원이나 단체방'으로 맞추고, '단체방에 시키면 그 방 리더가 받아요'를 넣었다.
+- **'그 밖에' 줄:** 앱 글자와 다르던 이름을 고쳤다 — en [Retry]·"What changes if you approve"·Approvals 탭, ja [もう一度任せる]·質問/任せる/承認 탭, zh 桌面秘书·提问/分派/审批 탭·“执行后会发生的变化”.
+- **CHANGELOG:** 사무실 메뉴 이름(4개 언어), en Today·Errand assistant, ja ページを見守る·このルームの業務·お使い担当·もっと見る, zh 关注页面变化·本群任务·跑腿助理·简单说法 등을 앱 글자로 고쳤다.

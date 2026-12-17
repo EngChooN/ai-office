@@ -16,24 +16,24 @@ Writing rules
 Please update the PC and phone apps together. A new phone must be approved on the PC to connect. For now, you can write memos only on the PC.
 
 ### At a glance
-- **New** "Today's tasks" home, alerts and step reports
+- **New** "Today" home, alerts and step reports
 - **New** Memo: write notes and assign work from them
 - **New** Results as Excel, PowerPoint and Word files
 - **New** Errand examples and "Watch a page"
 - **Better** New design; full text in approvals
 
 ### New features
-- Home is now "Today's tasks", showing what you need to do, what the AI is doing, and what's finished. "Office alerts" at the top show who is working and approvals, questions and finished tasks in one line, and assigned work is reported at the start, at each step, and at the end.
-- "Memo" is new. Write notes on the PC, assign selected text or a to-do line to your staff, and follow progress right beside it. On the phone you can read, check off items and assign work, but not write yet.
+- Home is now "Today", showing what you need to do, what the AI is doing, and what's finished. "Office alerts" at the top show who is working and approvals, questions and finished tasks in one line, and assigned work is reported at the start, at each step, and at the end.
+- "Memo" is new. Write notes on the PC, assign selected text or a to-do line to your staff or a group room, and follow progress right beside it. On the phone you can read, check off items and assign work, but not write yet.
 - Pick a job in the panel next to a room to see just that job's messages and keep talking there. Before you send, you can see which job your message goes to and change it. Stalled jobs can still be resumed or redone.
-- "Try asking for this" now has errand examples such as flight and lowest-price comparison and subscription cleanup, plus an "Errand staff" role. They never pay or confirm bookings themselves. The "Watch a page" scheduled task reports only what changed, in 3 lines, on weekday mornings.
+- "Try asking for this" now has errand examples such as flight and lowest-price comparison and subscription cleanup, plus an "Errand assistant" role. They never pay or confirm bookings themselves. The "Watch a page" scheduled task reports only what changed, in 3 lines, on weekday mornings.
 - Get results as Excel, PowerPoint and Word files. Preview them right on the task card, then open or download them.
 - When a staff member stops, you see the cause in plain words with a button to fix it. On the PC you can also add new skills to staff: review a new way of working before installing it, and connect the services you use.
 
 ### Improvements
-- The menu is down to 6 items and the rest are in "More". The office map is under "More › Office". Files a staff member changed now have their own Changes tab next to Chat.
+- The menu is down to 6 items and the rest are in "More". The office map is under "More › Office view". Files a staff member changed now have their own Changes tab next to Chat.
 - A new see-through design. Color themes are gone, and it's simply Light or Dark. Pop-up windows now share one look, and ask before closing if you've started typing.
-- The desktop secretary is redone with Ask, Assign and Approve tabs, and the office and staff art is redrawn. Before staff post a comment, message or form on the web, the approval card shows the full text to be sent.
+- The desktop secretary is redone with Ask, Assign and Approvals tabs, and the office and staff art is redrawn. Before staff post a comment, message or form on the web, the approval card shows the full text to be sent.
 - A new phone must be approved on the PC before it connects. You can connect up to 8 phones.
 - Plain-language reports are even plainer. Staff use everyday words instead of developer terms, and when you need to choose, they say what each option leads to and which one they recommend.
 - "Reports & results" now has Results, Reports and Daily log tabs, so you can flip through results as large picture cards and read the report alongside. 1,000 tasks with results and 300 report-only tasks are kept separately, so reports never push results out.
