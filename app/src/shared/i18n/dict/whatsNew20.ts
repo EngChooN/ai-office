@@ -11,7 +11,7 @@ export default {
     ja: 'すりガラスのような新しい画面で、ライトとダークから選べます。',
     zh: '全新的半透明玻璃质感，可选浅色或深色。',
   },
-  'wn20.home.title': { ko: "첫 화면은 '오늘의 업무', 메뉴는 5개", en: 'Home is "Today\'s tasks"; 5 menu items', ja: '最初の画面は「今日の業務」、メニューは5つ', zh: '首页是“今日任务”，菜单精简为5项' },
+  'wn20.home.title': { ko: "첫 화면은 '오늘의 업무', 메뉴는 6개", en: 'Home is "Today\'s tasks"; 6 menu items', ja: '最初の画面は「今日の業務」、メニューは6つ', zh: '首页是“今日任务”，菜单精简为6项' },
   'wn20.home.desc': { ko: "사무실 지도는 '더 보기' 안으로 옮겼어요.", en: 'The office map moved inside "More".', ja: 'オフィスの地図は「その他」の中に移りました。', zh: '办公室地图移到了“更多”里。' },
   'wn20.alerts.title': { ko: "화면 위에 '사무실 알림'이 떠요", en: '"Office alerts" appear at the top', ja: '画面の上に「オフィス通知」が出ます', zh: '屏幕上方出现“办公室提醒”' },
   'wn20.alerts.desc': {

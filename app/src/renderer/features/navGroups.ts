@@ -3,7 +3,7 @@
 import type { View } from '@/store'
 import type { TKey } from '@shared/i18n'
 
-export type NavGroupId = 'today' | 'talk' | 'inbox' | 'results' | 'map' | 'staff' | 'schedule' | 'knowhow' | 'shop' | 'payroll' | 'config' | 'secretary'
+export type NavGroupId = 'today' | 'memo' | 'talk' | 'inbox' | 'results' | 'map' | 'staff' | 'schedule' | 'knowhow' | 'shop' | 'payroll' | 'config' | 'secretary'
 
 export interface NavTabDef {
   view: View
@@ -21,13 +21,15 @@ export interface NavGroupDef {
 const tab = (view: View, labelKey: TKey): NavTabDef => ({ view, labelKey })
 
 /**
- * 사이드바 순서 (시안 kit.js MAIN·SUB). 앞 다섯 묶음(isMain)이 주 메뉴, 나머지는 선 아래 '더 보기' 자리.
+ * 사이드바 순서 (시안 kit.js MAIN·SUB). 앞 여섯 묶음(isMain)이 주 메뉴, 나머지는 선 아래 '더 보기' 자리.
  * 탭이 하나인 묶음은 id를 View와 같게 둔다 (data-tour="nav-<id>"가 옛 메뉴와 같게)
  * 12-09 대표 결정: 업무 보드는 오늘의 업무 안 '목록|보드' 보기(E1), 회의는 대화 묶음으로(E2 — 더보기에서 뺀다),
  * 비서는 이름 '비서'로 주 메뉴 끝에(B5). board·meeting View는 그대로 두어 바로가기·알림·연습이 그 화면으로 연다
+ * 12-17 대표 결정: 메모는 오늘의 업무 바로 아래, 숫자 배지 없음 (docs/specs/memo.md 3-1)
  */
 export const NAV_GROUP_DEFS: NavGroupDef[] = [
   { id: 'today', labelKey: 'nav.today', tabs: [tab('today', 'today.view.list'), tab('board', 'today.view.board')], isMain: true },
+  { id: 'memo', labelKey: 'nav.memo', tabs: [tab('memo', 'nav.memo')], isMain: true },
   { id: 'talk', labelKey: 'navGroup.talk', tabs: [tab('chat', 'navGroup.talk'), tab('meeting', 'navGroup.meeting')], isMain: true },
   { id: 'inbox', labelKey: 'nav.inbox', tabs: [tab('inbox', 'nav.inbox')], isMain: true },
   { id: 'results', labelKey: 'navGroup.results', tabs: [tab('gallery', 'navTab.results'), tab('report', 'navTab.dailyLog')], isMain: true },

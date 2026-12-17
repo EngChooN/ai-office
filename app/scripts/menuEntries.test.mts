@@ -45,3 +45,19 @@ test('폰 아래 탭: 오늘의 업무·대화·결재함 + 더보기 (업무 �
   assert.match(phone, /grid-cols-4/)
   assert.ok(!phone.includes('openDonate'))
 })
+
+test('메모 메뉴: 오늘의 업무 바로 아래, 업무 모드에서도 보이고, 숫자 없음, 미리 불러오지 않음, 휴대폰 앱에서는 아직 숨김', async () => {
+  const { NAV_GROUP_DEFS, visibleGroups } = await import('../src/renderer/features/navGroups.ts')
+  const { t } = await import('../src/shared/i18n/index.ts')
+  for (const isWorkMode of [false, true]) assert.deepEqual(visibleGroups(NAV_GROUP_DEFS, isWorkMode).slice(0, 3).map((g) => g.id), ['today', 'memo', 'talk'])
+  assert.deepEqual((['ko', 'en', 'ja', 'zh'] as const).map((lang) => t('nav.memo', undefined, lang)), ['메모', 'Memo', 'メモ', '备忘录'])
+  const nav = read('features/nav.ts')
+  const badges = nav.slice(nav.indexOf('export function useNavBadges'), nav.indexOf('export function useNavTabCounts'))
+  assert.match(badges, /inbox: pending\.inbox/)
+  assert.doesNotMatch(badges, /memo:/)
+  // 휴대폰 앱은 다음 단계에서 아래 탭으로 — PC·다른 PC 원격 창에는 보인다
+  assert.match(nav, /NAV_GROUP_DEFS\.filter\(\(g\) => !\(IS_MOBILE_SHELL && g\.id === 'memo'\)\)/)
+  const pages = read('layout/pages.ts')
+  assert.match(pages, /memo: \(\) => import\('@\/features\/memo\/MemoPage'\)/)
+  assert.match(pages.slice(pages.indexOf('export function preloadPages')), /\.filter\(\(view\) => view !== 'memo'\)\.forEach/)
+})

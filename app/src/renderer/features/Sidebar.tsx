@@ -20,7 +20,7 @@ import { BandMotion } from '@/components/band-motion'
 
 // PC 왼쪽 메뉴판 (시안 kit.js R.shell의 side + theme.css .side). 맨 위 막대가 없어서 옛 위 막대 요소를 여기에 모은다:
 //  위 — 창 끌기 줄(연결 PC 바꾸기) · 찾기·비서에게 묻기(⌘K)
-//  가운데 — 주 메뉴 5개 + 더보기(보조 메뉴 7개는 접어 둔다. 보조 화면에 있을 때만 펼친 채로 — 시안 .side.open)
+//  가운데 — 주 메뉴 6개 + 더보기(보조 메뉴 7개는 접어 둔다. 보조 화면에 있을 때만 펼친 채로 — 시안 .side.open)
 //  아래 — 연습 중·자동 승인·확인 필요(있을 때만) · 업무 모드 (시안 sfoot)
 //  도움말은 창 맨 위 오른쪽 '? 도움말' 하나로 (108절, 12-11 대표 지시 — 메뉴판 '? 도움말' 줄은 뺐다). 의견·후원은 도움말(?) 안 '지원' (12-09 E3)
 
@@ -184,7 +184,7 @@ export function Sidebar({ isTablet = false }: { isTablet?: boolean }) {
   const isTourOpen = useOffice((s) => s.isCoachTourOpen)
   const isTutorial = useIsTutorialRunning()
   const isGuiding = isTourOpen || isTutorial
-  // '더보기'를 눌러 펼친 상태. 주 메뉴 화면으로 옮기면 다시 접는다 (시안: 주 메뉴 화면에선 5개 + 더보기만)
+  // '더보기'를 눌러 펼친 상태. 주 메뉴 화면으로 옮기면 다시 접는다 (시안: 주 메뉴 화면에선 6개 + 더보기만)
   const [isExpanded, setIsExpanded] = useState(false)
   useEffect(() => {
     if (!isSubPage) setIsExpanded(false)

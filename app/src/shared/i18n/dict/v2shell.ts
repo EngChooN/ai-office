@@ -1,6 +1,7 @@
 // 2.0 2단계 공통 틀: 메뉴 이름(시안 kit.js MAIN·SUB)·새 업무 버튼·알림 띠
 export default {
   'nav.today': { ko: '오늘의 업무', en: 'Today', ja: '今日の業務', zh: '今日任务' },
+  'nav.memo': { ko: '메모', en: 'Memo', ja: 'メモ', zh: '备忘录' },
   'navGroup.results': { ko: '보고·결과물', en: 'Reports & results', ja: '報告・成果物', zh: '报告·成果' },
   'navTab.results': { ko: '보고·결과물', en: 'Results', ja: '成果物', zh: '成果' },
   'navTab.dailyLog': { ko: '하루 기록', en: 'Daily log', ja: '一日の記録', zh: '每日记录' },

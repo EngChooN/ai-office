@@ -42,6 +42,7 @@ test('짧은 안내: 없으면 빈 문자열, 길이 상한, 연결 문서는 �
   const brief = knowledgeBrief(long)
   assert.ok(brief.length <= KNOWLEDGE_BRIEF_MAX, String(brief.length))
   assert.ok(brief.includes('[회사 지식 창고]'))
+  assert.ok(!brief.split('\n')[0].includes('메모'), "주 메뉴 '메모'와 헷갈리지 않게 '기록'이라 부른다")
   assert.ok(brief.includes('`/p/SPEC.md`'))
   assert.ok(!brief.includes('가'.repeat(200)), '내용은 한 줄로 줄인다')
 })

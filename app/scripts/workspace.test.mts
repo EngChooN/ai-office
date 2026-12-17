@@ -501,9 +501,9 @@ test('통로: 원격 창 preload는 office:* 채널을 열지 않고, 이 PC 핸
   assert.match(glue, /sandbox: true/)
 })
 
-test('PC 전용 잠금: IS_MOBILE_SHELL은 배치 판정(useLayout·App 틀 고르기)에만, 잠금은 IS_REMOTE_SCREEN', () => {
+test('PC 전용 잠금: IS_MOBILE_SHELL은 배치 판정(useLayout·App 틀 고르기·휴대폰 메뉴 자리)에만, 잠금은 IS_REMOTE_SCREEN', () => {
   // 원격 창(다른 PC 화면)에서도 PC 전용 기능을 잠가야 한다 — 새 잠금 분기가 IS_MOBILE_SHELL을 쓰면 원격 창에서 열려 버린다
-  const ALLOWED: Record<string, number> = { 'src/renderer/App.tsx': 1, 'src/renderer/layout/useLayout.ts': 6 }
+  const ALLOWED: Record<string, number> = { 'src/renderer/App.tsx': 1, 'src/renderer/features/nav.ts': 1, 'src/renderer/layout/useLayout.ts': 6 }
   const found: Record<string, number> = {}
   for (const f of walk(path.join(SRC, 'renderer'))) {
     const rel = path.relative(APP, f).split(path.sep).join('/')

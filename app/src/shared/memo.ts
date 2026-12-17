@@ -340,7 +340,8 @@ export interface MemoChangedEvent {
 
 /** 굵게 표시를 뺀 글자 — '시킨 뒤 고침' 비교와 업무 이름에 쓴다 (모양만 바뀐 것은 고친 것이 아니다, 5절) */
 export function memoPlain(text: string): string {
-  return text.replace(/\*\*/g, '')
+  // 글자로 쓴 별표는 안 보이는 글자(U+2060)로 감싸 저장한다 (화면 쪽 memo/editor/doc.ts) — 굵게 표시만 빼고 그 글자도 걷어 낸다
+  return text.replace(/\*\*/g, '').replaceAll('\u2060', '')
 }
 
 /** 시킬 때 글과 지금 글이 같은가 (굵게 표시·바깥 공백은 무시) */

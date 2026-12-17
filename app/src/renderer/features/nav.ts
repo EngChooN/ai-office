@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
-import { HomeIcon, SparklesIcon, BookOpenIcon, LibraryIcon, PlugIcon, GalleryHorizontalEndIcon, BanknoteIcon, StoreIcon, CalendarClockIcon, ClipboardCheckIcon, FileTextIcon, KanbanIcon, LayoutGridIcon, MapIcon, MessagesSquareIcon, NetworkIcon, PresentationIcon, SettingsIcon, UsersIcon } from 'lucide-react'
+import { HomeIcon, SparklesIcon, BookOpenIcon, LibraryIcon, PlugIcon, GalleryHorizontalEndIcon, BanknoteIcon, StoreIcon, CalendarClockIcon, ClipboardCheckIcon, FileTextIcon, KanbanIcon, LayoutGridIcon, MapIcon, MessagesSquareIcon, NetworkIcon, NotebookPenIcon, PresentationIcon, SettingsIcon, UsersIcon } from 'lucide-react'
+import { IS_MOBILE_SHELL } from '@/shell'
 import { useOffice, useWorkMode, type View } from '@/store'
 import { GAME_VIEWS, NAV_GROUP_DEFS, groupEntryView, groupOfView, rememberTab, tourTarget, type NavGroupDef, type NavGroupId } from './navGroups'
 import { pendingMeetingDecisions } from '@shared/meetingDecisions'
@@ -22,6 +23,7 @@ const item = (view: View, labelKey: TKey, icon: typeof MapIcon) => ({
 export const NAV_ITEMS: { view: View; readonly label: string; icon: typeof MapIcon }[] = [
   // 무엇이든 시키는 입구라 맨 위 (secretary-ui.md 1절)
   item('today', 'nav.today', HomeIcon),
+  item('memo', 'nav.memo', NotebookPenIcon),
   item('secretary', 'nav.secretary', SparklesIcon),
   item('map', 'nav.map', MapIcon),
   item('dashboard', 'nav.dashboard', LayoutGridIcon),
@@ -46,6 +48,7 @@ export { GAME_VIEWS }
 
 const GROUP_ICONS: Record<NavGroupId, typeof MapIcon> = {
   today: HomeIcon,
+  memo: NotebookPenIcon,
   talk: MessagesSquareIcon,
   inbox: ClipboardCheckIcon,
   results: GalleryHorizontalEndIcon,
@@ -61,8 +64,8 @@ const GROUP_ICONS: Record<NavGroupId, typeof MapIcon> = {
 
 export type NavGroup = NavGroupDef & { icon: typeof MapIcon; readonly label: string }
 
-/** 사이드바·폰 더보기의 묶음 (이름은 읽을 때 번역) */
-export const NAV_GROUPS: NavGroup[] = NAV_GROUP_DEFS.map((g) => ({
+/** 사이드바·폰 더보기의 묶음 (이름은 읽을 때 번역). 휴대폰 앱(태블릿 포함)의 메모는 다음 단계에서 아래 탭으로 들어가므로 그때까지 뺀다 */
+export const NAV_GROUPS: NavGroup[] = NAV_GROUP_DEFS.filter((g) => !(IS_MOBILE_SHELL && g.id === 'memo')).map((g) => ({
   ...g,
   icon: GROUP_ICONS[g.id],
   get label() {

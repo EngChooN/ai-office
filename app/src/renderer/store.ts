@@ -12,7 +12,7 @@ import { IS_REMOTE_SCREEN } from '@/shell'
 import { shareUnchanged } from '@/lib/shareUnchanged'
 import type { StaffInfoSection } from '@/features/navGroups'
 
-export type View = 'today' | 'secretary' | 'map' | 'dashboard' | 'org' | 'board' | 'inbox' | 'chat' | 'meeting' | 'manuals' | 'knowledge' | 'services' | 'gallery' | 'schedule' | 'report' | 'payroll' | 'settings' | 'updates' | 'shop'
+export type View = 'today' | 'memo' | 'secretary' | 'map' | 'dashboard' | 'org' | 'board' | 'inbox' | 'chat' | 'meeting' | 'manuals' | 'knowledge' | 'services' | 'gallery' | 'schedule' | 'report' | 'payroll' | 'settings' | 'updates' | 'shop'
 
 /** 새 업무 창을 열 때 미리 채울 값 */
 export interface NewTaskPreset {
