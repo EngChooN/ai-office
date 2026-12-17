@@ -125,7 +125,7 @@ import { findPendingDuplicate } from '../shared/pendingAsk'
 import { KNOWLEDGE_MAX, knowledgeBrief, normalizeKnowledge, pickKnowledge, type KnowledgeEntry, type KnowledgeInput } from '../shared/knowledge'
 import { maskSecrets } from '../shared/redact'
 import { maskPasswordInput } from '../shared/approvalEffectUi'
-import { abortable, demoOutcome, addPraise, cleanSpeech, settleStaleMeeting, dateKeyOf, DEMO_COMMENT_MAX, DEMO_REACTIONS, demoPhaseMs, type DemoPhase, type DemoReaction, type DemoStage, type Praise, demoCoverImages, demoEntries, demoImages, demoLine, demoPresentInput, demoSummary, extractLinks, GALLERY_FILES_MAX, GALLERY_IMAGES_MAX, GALLERY_MAX, galleryBody, groupByStaff, isDemoDue, bumpGalleryRefs, looseArtifactEntry, looseImageEntry, storeGalleryEntry, summarize, type GalleryEntry, type GalleryStoreIo, type LooseGalleryWho } from '../shared/gallery'
+import { abortable, demoOutcome, addPraise, cleanSpeech, settleStaleMeeting, dateKeyOf, DEMO_COMMENT_MAX, DEMO_REACTIONS, demoPhaseMs, type DemoPhase, type DemoReaction, type DemoStage, type Praise, demoCoverImages, demoEntries, demoImages, demoLine, demoPresentInput, demoSummary, extractLinks, GALLERY_FILES_MAX, GALLERY_IMAGES_MAX, GALLERY_LIMITS, galleryBody, groupByStaff, isDemoDue, bumpGalleryRefs, looseArtifactEntry, looseImageEntry, storeGalleryEntry, summarize, type GalleryEntry, type GalleryStoreIo, type LooseGalleryWho } from '../shared/gallery'
 import { BlockedError, InvalidArgsError } from '../shared/errors'
 import { findSameNameTeam } from '../shared/teamName'
 import { addUnread, clearUnread, unreadOf, type UnreadReports } from '../shared/unreadReports'
@@ -5690,7 +5690,7 @@ export class Office extends EventEmitter<{
   }
 
   private galleryIo(): GalleryStoreIo {
-    return { get: () => this.gallery, set: (l) => (this.gallery = l), save: db.saveGalleryRow, remove: db.deleteGalleryRow, emit: () => this.emit('galleryChanged'), max: GALLERY_MAX }
+    return { get: () => this.gallery, set: (l) => (this.gallery = l), save: db.saveGalleryRow, remove: db.deleteGalleryRow, emit: () => this.emit('galleryChanged'), max: GALLERY_LIMITS }
   }
 
   /** 업무 카드 없이(위임받은 일·대화 중) 올린 결과물·사진도 갤러리에 남긴다 — 한도·삭제·갱신 신호는 카드 있는 항목과 같다 */

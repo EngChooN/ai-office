@@ -1,7 +1,7 @@
 // 결과물 갤러리·데모데이: 링크·요약 다듬기, 필터, 데모데이 시각 판정과 짧은 요약 — npm test
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { demoEntries, demoSummary, extractLinks, filterGallery, isDemoDue, summarize, DEMO_LINES_MAX, cleanSpeech, demoCoverImages, demoImages, demoPresentInput, GALLERY_IMAGES_MAX, galleryBody, GALLERY_BODY_MAX, mergeGalleryEntry, storeGalleryEntry, bumpGalleryRefs, looseArtifactEntry, looseImageEntry, LOOSE_GALLERY_WINDOW_MS, type DemoDayConfig, type GalleryEntry } from '../src/shared/gallery.ts'
+import { demoEntries, demoSummary, extractLinks, filterGallery, isDemoDue, summarize, DEMO_LINES_MAX, cleanSpeech, demoCoverImages, demoImages, demoPresentInput, GALLERY_IMAGES_MAX, galleryBody, GALLERY_BODY_MAX, mergeGalleryEntry, storeGalleryEntry, hasGalleryOutputs, GALLERY_LIMITS, type GalleryLimits, bumpGalleryRefs, looseArtifactEntry, looseImageEntry, LOOSE_GALLERY_WINDOW_MS, type DemoDayConfig, type GalleryEntry } from '../src/shared/gallery.ts'
 import { setLang } from '../src/shared/i18n/index.ts'
 
 setLang('ko')
@@ -238,4 +238,55 @@ test('카드 없는 결과물: 직전 사진 카드의 사진을 가져오고 �
   const r = looseArtifactEntry([shot], ref(1), '', who, NOW)!
   assert.deepEqual(r.entry.images, [photo('p1')])
   assert.equal(r.absorbed, shot.id)
+})
+
+const shotOf = (n: string) => ({ path: `/x/${n}.png`, name: `${n}.png`, mime: 'image/png', size: 1 }) as unknown as GalleryEntry['images'][number]
+const imgEntry = (id: string, over: Partial<GalleryEntry> = {}) => entry(id, { images: [shotOf(id)], ...over })
+
+test('결과물 판정: 그림·아티팩트·결과 문서가 있으면 true, 바뀐 파일만이면 false', () => {
+  assert.equal(hasGalleryOutputs(entry('a')), false)
+  assert.equal(hasGalleryOutputs(entry('a', { files: [{ path: 'x.ts', added: 1, removed: 0 }] })), false)
+  assert.equal(hasGalleryOutputs(imgEntry('a')), true)
+  assert.equal(hasGalleryOutputs(entry('a', { docs: [shotOf('d')] })), true)
+  assert.equal(hasGalleryOutputs(entry('a', { artifacts: [{ id: 'x' }] as unknown as GalleryEntry['artifacts'] })), true)
+})
+
+test('보관 한도: 보고를 500건 쌓아도 결과물은 밀려나지 않는다', () => {
+  assert.deepEqual(GALLERY_LIMITS, { outputs: 1000, reports: 300 })
+  let list: GalleryEntry[] = [imgEntry('shot1'), imgEntry('shot2')]
+  const dropped: string[] = []
+  for (let i = 0; i < 500; i++) {
+    const r = mergeGalleryEntry(list, entry(`r${i}`), GALLERY_LIMITS)
+    list = r.kept
+    dropped.push(...r.dropped.map((e) => e.id))
+  }
+  assert.equal(list.filter((e) => !hasGalleryOutputs(e)).length, 300)
+  assert.ok(list.some((e) => e.id === 'shot1') && list.some((e) => e.id === 'shot2'))
+  assert.equal(dropped.length, 200)
+  assert.ok(dropped.every((id) => id.startsWith('r')))
+})
+
+test('보관 한도: 결과물이 한도를 넘으면 오래된 결과물만 지우고 보고는 그대로', () => {
+  const limits: GalleryLimits = { outputs: 3, reports: 2 }
+  let list: GalleryEntry[] = [entry('r1'), entry('r2')]
+  let dropped: GalleryEntry[] = []
+  for (const id of ['a', 'b', 'c', 'd']) {
+    const r = mergeGalleryEntry(list, imgEntry(id), limits)
+    list = r.kept
+    dropped = dropped.concat(r.dropped)
+  }
+  assert.deepEqual(dropped.map((e) => e.id), ['a'])
+  assert.deepEqual(list.map((e) => e.id).sort(), ['b', 'c', 'd', 'r1', 'r2'])
+})
+
+test('보관 한도: 나중에 결과물이 붙은 항목은 결과물 쪽으로, 합쳐져도 한쪽만 센다', () => {
+  const limits: GalleryLimits = { outputs: 1, reports: 1 }
+  // 보고 1건 + 결과물 1건이 꽉 찬 상태에서 보고 'r'에 사진이 붙으면 결과물 쪽으로 옮겨 가 오래된 결과물 'old'만 밀린다
+  const r1 = mergeGalleryEntry([imgEntry('old'), entry('r')], imgEntry('r'), limits)
+  assert.deepEqual(r1.kept.map((e) => e.id), ['r'])
+  assert.deepEqual(r1.dropped.map((e) => e.id), ['old'])
+  // 반대로 결과물 쪽 항목이 같은 id로 보고만 남기면 보고 쪽으로 센다
+  const r2 = mergeGalleryEntry([imgEntry('x'), entry('rep')], entry('x'), limits)
+  assert.deepEqual(r2.dropped.map((e) => e.id), ['rep'])
+  assert.deepEqual(r2.kept.map((e) => e.id), ['x'])
 })
