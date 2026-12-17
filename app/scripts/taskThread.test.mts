@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { appendChat } from '../src/shared/chatRooms.ts'
-import { applyThreadMessage, firstUnreadInThread, markThreadSeen, mergeThreadPage } from '../src/shared/taskThread.ts'
+import { applyThreadMessage, firstUnreadInThread, isThreadHandlerMissing, markThreadSeen, mergeThreadPage } from '../src/shared/taskThread.ts'
 import type { ChatMessage } from '../src/shared/types.ts'
 
 const top = (id: string) => (id === 'sub' ? 'A' : id)
@@ -52,4 +52,11 @@ test('단체방: 안 불러온 옛 글이 다시 보이게 바뀌어도 새 글�
   assert.equal(appendChat(chat, msg(3, { room: 'r' }), 500), chat)
   assert.deepEqual(ids(appendChat(chat, msg(11, { room: 'r' }), 500)), [10, 11, 12])
   assert.deepEqual(ids(appendChat(chat, msg(13, { room: 'r' }), 500)), [10, 12, 13])
+})
+
+test('못 불러온 까닭: 앱 뒤쪽이 예전 것일 때만 껐다 켜기 안내', () => {
+  assert.equal(isThreadHandlerMissing(new Error("Error invoking remote method 'office:taskThread': Error: No handler registered for 'office:taskThread'")), true)
+  assert.equal(isThreadHandlerMissing(new Error("Error invoking remote method 'office:taskThread': Error: database is locked")), false)
+  assert.equal(isThreadHandlerMissing(Object.assign(new Error('unknown'), { code: 'unknown_method' })), false)
+  assert.equal(isThreadHandlerMissing(null), false)
 })

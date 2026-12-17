@@ -8,7 +8,7 @@ import { cardRoom, labRoomId, roomLabs } from '@shared/chatRooms'
 import { roomKey } from '@shared/chatUnread'
 import { lastChatId } from '@shared/pendingSend'
 import { topTaskId } from '@shared/taskRequests'
-import { applyThreadMessage, canReopen, firstUnreadInThread, isShownInThread, markThreadSeen, mergeThreadPage, threadTaskIdOf, type ThreadSeen } from '@shared/taskThread'
+import { applyThreadMessage, canReopen, firstUnreadInThread, isShownInThread, isThreadHandlerMissing, markThreadSeen, mergeThreadPage, threadTaskIdOf, type ThreadSeen } from '@shared/taskThread'
 import { t } from '@shared/i18n'
 import type { ChatMessage, Task } from '@shared/types'
 
@@ -27,7 +27,8 @@ interface ThreadState {
   openId: string | null
   messages: readonly ChatMessage[]
   hasMore: boolean
-  status: 'loading' | 'ready' | 'failed'
+  /** needsRestart = 못 불러왔고, 앱을 껐다 켜야 풀린다 */
+  status: 'loading' | 'ready' | 'failed' | 'needsRestart'
   seen: ThreadSeen | null
   /** 업무 대화방에만 보이는 직원 글 중 안 읽은 수 (앱 뒤쪽이 센다) */
   unread: Record<string, number>
@@ -93,7 +94,7 @@ async function loadLatest(taskId: string): Promise<void> {
       closeThread()
       return openWorkCard(taskId)
     }
-    useThread.setState((s) => ({ status: s.messages.length > 0 ? 'ready' : 'failed' }))
+    useThread.setState((s) => ({ status: s.messages.length > 0 ? 'ready' : isThreadHandlerMissing(e) ? 'needsRestart' : 'failed' }))
   }
 }
 
@@ -267,7 +268,8 @@ export function useThreadUnread(): { byTask: Record<string, number>; byRoom: Rec
 onChatMessage((m) => {
   for (const events of inflight) events.push(m)
   const { openId, messages, hasMore, status } = useThread.getState()
-  if (openId && status !== 'loading') {
+  // 못 불러온 화면에는 얹지 않는다 — 새 글 하나만 남고 다시 불러오기 버튼이 사라진다 (다시 부르면 함께 온다)
+  if (openId && status === 'ready') {
     const next = applyThreadMessage(messages, m, openId, topOf, hasMore)
     if (next !== messages) useThread.setState({ messages: next })
   }

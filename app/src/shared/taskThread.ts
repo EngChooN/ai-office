@@ -124,3 +124,6 @@ export function firstUnreadInThread(messages: readonly ChatMessage[], seenId: nu
   const list = messages.filter((m) => m.threadOnly && m.from !== 'me' && m.from !== OFFICE_SENDER && m.id > seenId)
   return list.length ? { id: list[0].id, count: list.length } : null
 }
+
+/** 화면만 새 버전이고 켜져 있는 앱 뒤쪽은 예전 것이라 업무 대화 통로가 없다 — 앱을 껐다 켜야 열린다 */
+export const isThreadHandlerMissing = (e: unknown): boolean => e instanceof Error && e.message.includes("No handler registered for 'office:taskThread'")
