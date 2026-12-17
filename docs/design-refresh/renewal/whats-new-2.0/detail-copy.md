@@ -522,7 +522,7 @@
 **한국어**
 | # | PC | 휴대폰 |
 |---|---|---|
-| 1 | 사무실 보기 화면. 왼쪽은 라이트, 오른쪽은 다크이고 새 가구와 직원 그림이 보여요. | (PC와 같음) |
+| 1 | 사무실 보기 화면. 왼쪽은 라이트, 오른쪽은 다크이고 새 가구와 직원 그림이 보여요. | 사무실 보기를 크게 본 모습. 새 가구와 책상에서 일하는 직원 그림이 보여요. |
 | 2 | 단체방에서 업무를 눌러 들어간 대화. 착수 보고와 중간 보고가 차례로 있고, 오른쪽에 끝난 일과 진행 중인 일, 이 방의 직원이 보여요. | 업무를 눌러 들어간 대화. 리더가 올린 착수 보고와 중간 보고(1/2단계)가 차례로 보여요. |
 | 3 | 메모의 할 일 4줄. 진행 중과 완료 표시가 있고, 남은 줄 끝에 시키기 버튼이 있어요. | (PC와 같음) |
 | 4 | 의자 5종 가격을 비교한 엑셀 표를 미리 보고, 위에 열기와 내려받기 버튼이 있어요. | 의자 가격을 비교한 엑셀 표를 미리 보고, 위에 내려받기 버튼이 있어요. |
@@ -533,7 +533,7 @@
 **English**
 | # | PC | Phone |
 |---|---|---|
-| 1 | Office view. The left half is Light and the right half is Dark, showing the new furniture and staff art. | (same as PC) |
+| 1 | Office view. The left side is Light and the right side is Dark, showing the new furniture and staff art. | A close-up of Office view, showing the new furniture and staff working at their desks. |
 | 2 | A job's chat opened from a group room. A kickoff report and a progress update appear in order, and on the right are finished work, work in progress and the staff in this room. | A job's chat. The lead's kickoff report and a progress update (step 1 of 2) appear in order. |
 | 3 | Four to-do lines in a memo. Some are marked In progress or Done, and the remaining lines end with an Assign button. | (same as PC) |
 | 4 | A preview of an Excel table comparing the prices of 5 chairs, with Open and Download buttons above it. | A preview of an Excel table comparing chair prices, with a Download button above it. |
@@ -544,7 +544,7 @@
 **日本語**
 | # | PC | スマホ |
 |---|---|---|
-| 1 | 「オフィスを見る」の画面。左半分はライト、右半分はダークで、新しい家具と社員の絵が見えます。 | (PCと同じ) |
+| 1 | 「オフィスを見る」の画面。左側はライト、右側はダークで、新しい家具と社員の絵が見えます。 | 「オフィスを見る」の画面を拡大したところ。新しい家具と、机で働く社員の絵が見えます。 |
 | 2 | グループルームで業務を押して開いた会話。着手報告と中間報告が順に並び、右側に終わった仕事と進行中の仕事、このルームのスタッフが見えます。 | 業務を押して開いた会話。リーダーが出した着手報告と中間報告(1/2段階)が順に見えます。 |
 | 3 | メモのやること4行。進行中と完了の表示があり、残りの行の端に「依頼する」ボタンがあります。 | (PCと同じ) |
 | 4 | 椅子5種類の価格を比べたExcelの表のプレビュー。上に「開く」と「ダウンロード」のボタンがあります。 | 椅子の価格を比べたExcelの表のプレビュー。上に「ダウンロード」ボタンがあります。 |
@@ -555,7 +555,7 @@
 **中文**
 | # | 电脑 | 手机 |
 |---|---|---|
-| 1 | “查看办公室”画面。左半边是浅色，右半边是深色，可以看到新的家具和员工画面。 | (与电脑相同) |
+| 1 | “查看办公室”画面。左侧是浅色，右侧是深色，可以看到新的家具和员工画面。 | “查看办公室”画面的放大图，可以看到新的家具和在工位上工作的员工。 |
 | 2 | 在群聊里点开一项任务后的对话。开工报告和进度报告依次排列，右侧是已完成和进行中的任务，以及本群员工。 | 点开一项任务后的对话。依次是负责人提交的开工报告和进度报告(第1/2步)。 |
 | 3 | 备忘录里的4行待办。有的标着进行中或已完成，其余几行末尾有“交办”按钮。 | (与电脑相同) |
 | 4 | 预览一张比较5款椅子价格的 Excel 表格，上方有“打开”和“下载”按钮。 | 预览一张比较椅子价格的 Excel 表格，上方有“下载”按钮。 |
@@ -610,3 +610,6 @@
 4. **1.x에서 온 사람에게 소식 글이 없을 때 막는 곳은 두 군데다.** `whatsNewAction`의 `hasRelease` 검사와 `WhatsNew.tsx`의 `if (!release) return null`. 둘 다 고치고, `isFromV1`에는 `release.version`이 아니라 `APP_VERSION`을 넘긴다. 다시 보기도 소식 글이 없을 때 열려야 한다. `scripts/whatsNew.test.mts`에 '1.x에서 왔고 소식 글 없음 → 띄움', '2.0.0을 봤고 소식 글 없음 → 안 띄움'을 더한다.
 5. **다시 보기도 같은 열림 상태(`useWhatsNewStore`)를 쓴다.** 새 버전 안내 창이 이 값을 보고 겹침을 피한다. 자동/다시 보기 구분만 더한다.
 6. **메모 '단체방에 시키기' 화면은 2.0 작업본에 곧 들어온다.** 이 창과 메모 창 가운데 **나중에 끝나는 쪽**이 3번 첫 줄을 7-4 문장으로 바꾼다(4개 언어). 메모 화면이 먼저 들어와 있으면 처음부터 7-4를 쓴다.
+
+### 구현하며 맞춘 것 (2026-12-18 정리드)
+- 4개 언어 사진을 찍은 뒤 7-3절 1번 설명글을 사진에 맞췄다: 휴대폰 사진은 사무실만 크게 잘라 라이트·다크가 나뉘지 않으므로 따로 쓰고, 영어·일본어·중국어 PC는 '절반'을 '왼쪽·오른쪽'으로 바꿨다. 나머지 글은 그대로다.

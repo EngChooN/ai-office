@@ -2057,6 +2057,12 @@ html[data-layout='phone'] .mo-drawer[data-state='closed'] { animation-name: mo-u
   .mo-room-back { animation: mo-room-back var(--dur-room) var(--ease-out); }
 }
 
+/* 13-1 같은 창 안에서 다음(오른쪽에서)·이전·목록으로(왼쪽에서) 넘기기 — '새로워진 점' 창 본문 */
+@keyframes mo-turn-next { from { transform: translateX(16px); opacity: 0; } }
+@keyframes mo-turn-back { from { transform: translateX(-16px); opacity: 0; } }
+.mo-turn-next { animation: mo-turn-next .18s var(--ease-out); }
+.mo-turn-back { animation: mo-turn-back .18s var(--ease-out); }
+
 /* 14 버튼 누름 */
 .mo-press { transition-property: color, background-color, border-color, box-shadow, opacity, scale; }
 .mo-press:active:not(:disabled) { scale: .95; transition-duration: var(--dur-press); }
@@ -2083,7 +2089,7 @@ html[data-layout='phone'] .mo-drawer[data-state='closed'] { animation-name: mo-u
 .mo-flash { --mo-flash-tint: color-mix(in srgb, var(--primary) 12%, transparent); animation: mo-flash 1.6s var(--ease-out) forwards; }
 
 @media (prefers-reduced-motion: reduce) {
-  :is(.mo-overlay, .mo-dialog, .mo-menu, .mo-sheet, .mo-drawer, .mo-pop, .mo-shade, .mo-hold-sheet, .mo-band, .mo-rise, .mo-enter, .mo-leave, .mo-page, .mo-room-in, .mo-room-back, .mo-count, .mo-toast-out, .mo-image, .mo-viewer, .mo-level),
+  :is(.mo-overlay, .mo-dialog, .mo-menu, .mo-sheet, .mo-drawer, .mo-pop, .mo-shade, .mo-hold-sheet, .mo-band, .mo-rise, .mo-enter, .mo-leave, .mo-page, .mo-room-in, .mo-room-back, .mo-turn-next, .mo-turn-back, .mo-count, .mo-toast-out, .mo-image, .mo-viewer, .mo-level),
   .mo-typing > i { animation: none !important; }
   .mo-press:active:not(:disabled) { scale: none; }
   .mo-flash { animation: none; background-color: var(--mo-flash-tint); box-shadow: 0 0 0 10px var(--mo-flash-tint); }

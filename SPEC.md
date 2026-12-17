@@ -96,7 +96,7 @@
 | 14 | 마크다운 | 직원이 쓴 글은 GFM 마크다운으로 표시(react-markdown + remark-gfm), 내가 쓴 글은 그대로 |
 | 15 | 리드 업무 흐름 | 보드 업무를 받은 리드는 기획 → propose_plan(카드 제목+기획서+하위 업무·담당, 순서대로) → 대표 확인 → 앱이 하위 카드를 만들어 적힌 순서대로 하나씩 배정(앞 결과 전달, 한 직원엔 카드 하나씩·나머진 대기열) → 하위 모두 검토/완료 시 리드에게 결과 전달 → 취합 보고 후 상위 카드 검토. 작은 일은 기획안 없이 직접 처리 가능 |
 | 16 | 질문 답하기 | 고용 직원: canUseTool에서 AskUserQuestion을 잡아 answers를 채워 허용. 외부 직원: 옵트인 PreToolUse hook(matcher AskUserQuestion, 600초)이 /ask로 답을 기다림 — 빈 응답이면 원래 창 UI |
-| 17 | 업데이트 소식 | 루트 CHANGELOG.md를 렌더러 빌드에 `?raw`로 넣어 버전별 새 기능·개선·버그 수정을 보여 줌(사이드바 하단). 마지막으로 본 버전(localStorage)과 다르면 "새로워진 점" 창 1회. CHANGELOG는 버전마다 `### 새 기능 / 개선 / 버그 수정`으로 쓴다 |
+| 17 | 업데이트 소식 | 루트 CHANGELOG.md를 렌더러 빌드에 `?raw`로 넣어 버전별 새 기능·개선·버그 수정을 보여 줌(사이드바 하단). 마지막으로 본 버전(localStorage)과 다르면 "새로워진 점" 창 1회. 1.x에서 2.x로 올라온 사람에게는 소식 글 대신 2.0 창(`WhatsNew20` — 일곱 줄 목록 ↔ 자세히, 소식 글이 없어도 뜸)을 보여 주고, 업데이트 소식의 2.0.0 글 아래 [새로워진 점 다시 보기]로 다시 연다(본 버전 기록은 안 바꿈). CHANGELOG는 버전마다 `### 새 기능 / 개선 / 버그 수정`으로 쓴다 |
 | 18 | 토큰 한도 | Claude 구독 한도는 토큰 수로 제공되지 않음(5시간·7일 사용률 %와 리셋 시각만, SDK rate_limit_event). 그래서 일·주·월 토큰 한도는 직접 입력. 사용률은 rate_limit_event의 (타입에 없는) unifiedWindows{five_hour,seven_day…: utilization 0~1, resetsAt 초}로 받아 급여 명세서에 참고 표시, "지금 확인"은 haiku 1회 호출 |
 | 19 | 회사 레벨·자금·상점 | 레벨 20단계(`shared/officeLevel.ts` `LEVEL_TABLE`: 칸 크기 N×N·층 수·회의실 정원·외관 단계). 자금 = 토큰×₩10 + 보너스·보상 − 구매. 상점: 벽지·바닥(업무 구역·회의실), 가구(서랍·꾸미기), 레벨 전용 가구, 책상·의자(직원별). 레벨 기본 지급은 `levelgrant:{n}`, 구역 가구 지급은 `zonegrant:{구역}` 키로 한 번씩(`main/isoMigrate.ts`). 상세 docs/specs/economy-levels.md · office-iso-levels.md |
 | 20 | 상점 2차 | 101종(등급 일반·희귀·전설, 시즌 한정), 가구별 직원 행동(fun 자리·이모트·대사), 세트 10개 완성 보너스, 일일 미션 3개·업적 14개(장부 key로 1회 지급), 오늘의 특가(날짜 시드, Math.imul LCG). 상세 docs/specs/economy-levels.md 2차 |

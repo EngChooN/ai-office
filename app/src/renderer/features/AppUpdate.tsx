@@ -11,7 +11,7 @@ import { useOffice } from '@/store'
 import { fmtDate, t } from '@shared/i18n'
 import { isShownWorking } from '@shared/delegation'
 import type { InstallStatus } from '@shared/updateCheck'
-import { useIsWhatsNewOpen } from './WhatsNew'
+import { useIsWhatsNewOpen } from './whatsNewStore'
 import { FailBox } from './today/parts'
 import { SetRow, type RowIconDef } from './settingsKit'
 

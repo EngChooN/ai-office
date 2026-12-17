@@ -130,10 +130,11 @@ bridge.on((msg) => {
   document.documentElement.style.setProperty('--ime', `${msg.ime}px`)
   applyLayout()
 })
-// 시트 안 입력칸은 키보드에 가리지 않게 보이는 곳으로 (아래에 붙은 입력칸은 이미 키보드 위에 있다)
+// 시트 안 입력칸은 키보드에 가리지 않게 보이는 곳으로 (아래에 붙은 입력칸은 이미 키보드 위에 있다).
+// 입력칸이 없고 스크롤 자리를 스스로 맞추는 창(data-own-scroll)은 뺀다 — 열자마자 내리면 0.35초 뒤 제목으로 되돌아갔다
 document.addEventListener('focusin', (e) => {
   const el = e.target as HTMLElement
-  if (el.closest('[role="dialog"]')) setTimeout(() => el.scrollIntoView({ block: 'nearest' }), 350)
+  if (el.closest('[role="dialog"]') && !el.closest('[data-own-scroll]')) setTimeout(() => el.scrollIntoView({ block: 'nearest' }), 350)
 })
 
 // features:['ime'] = 키보드는 화면이 --ime로 비킨다 → 셸은 WebView 크기를 줄이지 않는다 (android-bridge.md "키보드")

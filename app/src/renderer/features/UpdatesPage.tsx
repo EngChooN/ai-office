@@ -15,6 +15,7 @@ import type { DuoName } from '@shared/iconText'
 import { fmtDate, t, type TKey } from '@shared/i18n'
 import { RELEASES_PAGE_URL } from '@shared/updateCheck'
 import { CanceledNote, DownloadProgress, fmtMb, InstallConfirm, InstallError } from './AppUpdate'
+import { openWhatsNewAgain } from './whatsNewStore'
 import { EmptyCard, FailBox, LoadingNote, Pane, SectionHead, StatusBadge } from './today/parts'
 
 type DetailKind = 'feature' | 'improve' | 'fix'
@@ -129,6 +130,16 @@ export function ReleaseNotes({ release, isUntrusted = false }: { release: Releas
   )
 }
 
+/** 2.0.0 글 아래 [새로워진 점 다시 보기] — ReleaseNotes는 소식 창·설치 전 새 버전 칸도 같이 쓰므로 그 바깥에 둔다 */
+function WhatsNewAgain({ version }: { version: string }) {
+  if (version !== '2.0.0') return null
+  return (
+    <Button variant="secondary" className="phone:w-full w-fit" onClick={openWhatsNewAgain}>
+      {t('wn20.again')}
+    </Button>
+  )
+}
+
 function ReleaseHeader({ release, chip }: { release: Release; chip?: ReactNode }) {
   return (
     <header className="flex flex-wrap items-center gap-x-2 gap-y-1">
@@ -187,8 +198,9 @@ function PastList({ releases }: { releases: Release[] }) {
                 </Button>
               </div>
               {isOpen && (
-                <div id={panelId} className="px-4 pb-4">
+                <div id={panelId} className="flex flex-col gap-4 px-4 pb-4">
                   <ReleaseNotes release={r} />
+                  <WhatsNewAgain version={r.version} />
                 </div>
               )}
             </div>
@@ -475,6 +487,7 @@ export function UpdatesPage() {
               <Pane key={r.version} className="flex flex-col gap-4 p-5 max-sm:p-4">
                 <ReleaseHeader release={r} chip={isCurrent && <StatusBadge tone="ok">{t('v3upd.currentBadge')}</StatusBadge>} />
                 <ReleaseNotes release={r} />
+                <WhatsNewAgain version={r.version} />
               </Pane>
             )
           })}
