@@ -316,7 +316,7 @@ export const V2_FIELDS: Partial<Record<OfficeMethod, Record<number, string[]>>> 
   updateStaff: { 1: fieldsExcept('updateStaff', 1, ['cwd'], { teamId: true, name: true, role: true, model: true, avatar: true, systemPrompt: true, memory: true, effort: true, fast: true }) },
   updateTeam: { 1: fieldsOf('updateTeam', 1, { name: true, color: true, leadId: true, floor: true, description: true }) },
   approvalHistory: { 1: fieldsOf('approvalHistory', 1, { beforeId: true, limit: true, filter: true, query: true }) },
-  chatPage: { 1: fieldsOf('chatPage', 1, { beforeId: true, limit: true }) },
+  chatPage: { 1: fieldsOf('chatPage', 1, { beforeId: true, limit: true, media: true }) },
   sendChat: { 5: fieldsOf('sendChat', 5, { kind: true, taskId: true, inThread: true }) },
   previewChatTarget: { 2: fieldsOf('previewChatTarget', 2, { replyTo: true }) },
   taskThread: { 1: fieldsOf('taskThread', 1, { beforeId: true, limit: true }) },

@@ -198,13 +198,20 @@ export function createRemoteOffice(bridge: Bridge, h: RemoteHandlers): RemoteSes
   const textKey = (id: string, version: number) => `${id}@${version}`
   // 결과물 받기를 모르는 예전 PC인지 — 알고 나면 미리보기는 묻지 않는다. 다시 연결되면 처음부터
   let isArtifactPcOld = false
+  // 연결 `open`마다 1씩 는다 — 요청 중 다시 연결되면 이전 연결의 늦은 답이 새 연결의 상태를 바꾸지 못하게
+  let connectionEpoch = 0
   const readArtifact = async (id: string, version: number): Promise<string> => {
+    const epoch = connectionEpoch
     try {
       const { text } = (await bridge.request({ type: 'read', fileId: id, version })) as { text: string }
-      isArtifactPcOld = false
+      if (epoch === connectionEpoch) isArtifactPcOld = false
       return text
     } catch (e) {
-      if (isOldPcArtifact(e as BridgeError)) isArtifactPcOld = true
+      if (isOldPcArtifact(e as BridgeError)) {
+        // 이전 연결의 실패는 새 PC에 해당하지 않는다 — 새 연결에서 다시 읽는다
+        if (epoch !== connectionEpoch) return readArtifact(id, version)
+        isArtifactPcOld = true
+      }
       throw e
     }
   }
@@ -331,6 +338,7 @@ export function createRemoteOffice(bridge: Bridge, h: RemoteHandlers): RemoteSes
     // 연결될 때마다(처음·재연결) PC를 다시 확인한다 — 그사이 PC가 업데이트됐거나 다른 PC일 수 있다
     if (msg.type === 'connection' && msg.state === 'open') {
       isArtifactPcOld = false
+      connectionEpoch++
       return void checkPc()
     }
     if (msg.type === 'resync') {

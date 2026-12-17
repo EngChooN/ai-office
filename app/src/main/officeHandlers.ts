@@ -8,6 +8,7 @@ import type { KnowledgeInput } from '../shared/knowledge'
 import type { Zone } from '../shared/economy'
 import type { GridItem, SeatSetPart } from '../shared/iso/furniture'
 import type { OfficeMethod } from '../shared/officeApiShape'
+import type { RoomMediaKind } from '../shared/roomMedia'
 import type { TutorialInput, TutorialScenario } from '../shared/tutorial'
 import { HOOK_PORT, type Attachment, type MeetingOutcomeChoice, type RemoteMode } from '../shared/types'
 import { listAgentTemplates } from './agents'
@@ -235,7 +236,7 @@ export function createOfficeHandlers(office: Office, remoteApi: () => RemoteServ
     searchChat: (query: string, room?: string | null) => office.searchChat(String(query ?? ''), room === null ? null : typeof room === 'string' ? room : undefined),
     chatAround: (id: number) => office.chatAround(id),
     findTaskReport: (taskId: string) => office.findTaskReport(taskId),
-    chatPage: (room: string | null, opts?: { beforeId?: number; limit?: number }) => office.chatPage(room, opts),
+    chatPage: (room: string | null, opts?: { beforeId?: number; limit?: number; media?: RoomMediaKind }) => office.chatPage(room, opts),
     saveRoomChatLog: (room: string | null) => saveLogFile(office.roomChatLog(room)),
     saveStaffLog: (staffId: string) => saveLogFile(office.staffChatLog(staffId)),
     saveChatReservation: (input: Parameters<Office['saveChatReservation']>[0]) => office.saveChatReservation(input),

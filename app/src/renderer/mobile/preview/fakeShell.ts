@@ -18,6 +18,7 @@ import { LANGS, t, type Lang } from '@shared/i18n'
 import { OFFICE_SENDER } from '@shared/mention'
 import { sanitizeUi } from '@shared/uiTheme'
 import { makeRequest, normalizeRequests, topTaskId } from '@shared/taskRequests'
+import { isMediaOf, type RoomMediaKind } from '@shared/roomMedia'
 import { demoApprovalId, DEMO_CHAT, DEMO_EQUIPMENT, DEMO_EXTERNAL, DEMO_LAB, DEMO_LIVE, DEMO_MEETING, DEMO_PLAN_USAGE, DEMO_STAFF, DEMO_TASKS, DEMO_TEAMS } from './demoData'
 import { SERVICE_CATALOG } from '@shared/serviceCatalog'
 import { codexDots } from '../../../main/ai/codexPricing.ts'
@@ -713,6 +714,18 @@ if (params.get('media') === '1') {
   )
 }
 
+// ?media=many: 사진 400장과 결과물 130개가 섞인 긴 대화 — 처음엔 뒤쪽만 불러와 있고 모음은 종류별로 이어 부른다
+const mediaMany = params.get('media') === 'many'
+if (mediaMany) {
+  chat.length = 0
+  for (let i = 1; i <= 1000; i++) {
+    const m = { id: 8100 + i, ts: now - (1001 - i) * 5 * min, from: i % 2 ? 's6' : 's1', text: `긴 대화 ${i}` } as ChatMessage
+    if (i % 5 < 2) m.attachments = [{ id: demoPhoto(`사진 ${i}`, 300, 300, '#9ec5ff', '#f4c7d9'), name: `사진-${i}.png`, path: '', mime: 'image/png', size: 1 }]
+    else if (i % 10 === 3 || (i % 10 === 7 && i > 700)) m.attachments = [{ id: `art-${i}`, name: `${i}.html`, path: '', mime: 'text/html', size: 1, artifact: { id: `art-${i}`, title: `결과물 ${i}`, kind: 'html', version: 1, name: `${i}.html`, size: 1 } }]
+    chat.push(m)
+  }
+}
+
 // ?results=N: 보고·결과물 화면에 결과물 있는 항목 N개(+ 10개마다 보고만·바뀐 파일만 항목 1개씩) · results=empty: 보고만 3건 · results=error: 목록 받기 실패
 // 원본 받기(read)는 250ms 걸리고 window.__artifactStats로 동시에 받는 수를 센다. 응답은 아래 impl·port의 RESULTS 갈래
 declare global {
@@ -1343,7 +1356,17 @@ const impl: Record<string, (...args: never[]) => unknown> = {
   // 초안 만들기: 직원이 쓰는 동안('초안을 쓰는 중…')을 볼 수 있게 몇 초 뒤에 돌려준다
   draftManual: (_staffId: string, request: string) =>
     new Promise((done) => setTimeout(() => done({ name: 'customer-reply', title: '고객 문의 답장', description: request.slice(0, 40), body: `1. ${request}`, steps: [] }), 6000)),
-  chatHistory: () => chat,
+  chatHistory: () => (mediaMany ? chat.filter((m) => m.id > 9000) : chat),
+  // 사진·결과물 모음은 media로 종류별로 묻는다. ?media=many&oldpc=1이면 media를 모르는 예전 PC처럼 그냥 대화를 돌려준다
+  chatPage: async (room: string | null, opts?: { beforeId?: number; limit?: number; media?: RoomMediaKind }) => {
+    await new Promise((done) => setTimeout(done, 150))
+    const media = params.get('oldpc') === '1' ? undefined : opts?.media
+    const inRoom = chat.filter((m) => (m.room ?? '') === (room ?? ''))
+    const hit = media ? inRoom.filter((m) => m.attachments?.some((a) => isMediaOf(media, a))) : inRoom
+    const before = hit.filter((m) => m.id < (opts?.beforeId ?? Infinity))
+    const limit = opts?.limit ?? 100
+    return { messages: before.slice(-limit), hasMore: before.length > limit, total: hit.length, ...(media ? { media: { total: hit.flatMap((m) => m.attachments ?? []).filter((a) => isMediaOf(media, a)).length, lastId: inRoom.at(-1)?.id ?? 0 } } : {}) }
+  },
   chatAround: (id: number) => chat.filter((m) => Math.abs(m.id - id) <= 50),
   findTaskReport: (taskId: string) => {
     const m = chat.findLast((x) => x.isReport && x.taskId === taskId)

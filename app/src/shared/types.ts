@@ -1,6 +1,7 @@
 // main ↔ renderer 공용 타입
 
 import type { LedgerRow, MissionsView, ShopState, Zone } from './economy'
+import type { RoomMediaKind } from './roomMedia'
 import type { GridItem, SeatSetPart } from './iso/furniture'
 import type { RefDocReject } from './refDocs'
 import type { AutoApproveConfig, AutoKind } from './autoApprove'
@@ -1135,6 +1136,8 @@ export interface ChatPage {
   hasMore: boolean
   /** 방 전체 글 수 ("이전 대화 더 보기 (1,240개)") */
   total: number
+  /** opts.media로 물었을 때만: 방 전체의 그 종류 첨부 수와, 물어본 때 방의 마지막 글 id. 예전 PC는 media를 몰라 없다 */
+  media?: { total: number; lastId: number }
 }
 
 /** approved·rejected: 결재 승인·반려 / answered: 질문에 답함 / skipped: 질문 넘김 / canceled: 세션 쪽에서 사라짐 */
@@ -1937,8 +1940,9 @@ export interface OfficeApi {
   chatAround(messageId: number): Promise<ChatMessage[]>
   /** 카드(하위 업무)를 끝내며 올린 보고 말풍선 — 카드가 없으면 null */
   findTaskReport(taskId: string): Promise<TaskReportLink | null>
-  /** 방 하나의 이전 대화 더 보기: 최근부터 limit개(기본 100, 최대 500), beforeId가 있으면 그보다 앞선 것만. room null·'' = 전체 방. total = 방 전체 글 수 */
-  chatPage(room: string | null, opts?: { beforeId?: number; limit?: number }): Promise<ChatPage>
+  /** 방 하나의 이전 대화 더 보기: 최근부터 limit개(기본 100, 최대 500), beforeId가 있으면 그보다 앞선 것만. room null·'' = 전체 방. total = 방 전체 글 수.
+   * media를 주면 사진(photos)이나 결과물(results)이 붙은 글만 찾는다 */
+  chatPage(room: string | null, opts?: { beforeId?: number; limit?: number; media?: RoomMediaKind }): Promise<ChatPage>
   /** 방 대화 기록을 글 파일(.md)로 저장 — PC 저장 창을 띄운다. 저장한 경로 (취소면 null). room null·'' = 전체 방 */
   saveRoomChatLog(room: string | null): Promise<string | null>
   /** 직원 1:1 대화 기록을 글 파일(.md)로 저장 — PC 저장 창. 저장한 경로 (취소면 null) */

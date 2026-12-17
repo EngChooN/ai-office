@@ -221,14 +221,16 @@
 - 탭: 결과물(처음 열림) / 보고 / 하루 기록. 결과물 탭은 업무가 아니라 결과물 한 개가 카드 한 장, 보고 탭은 업무별 보고 목록.
 - 보관: `shared/gallery.ts` `GALLERY_LIMITS { outputs: 1000, reports: 300 }`(`GALLERY_OUTPUT_MAX`·`GALLERY_MAX`) — 전에는 합쳐서 300건. 기준은 `hasGalleryOutputs`(images·artifacts·docs 중 하나라도 있으면 결과물, 바뀐 파일만 있으면 보고 쪽). 세는 단위는 결과물 개수가 아니라 업무(갤러리 항목). `mergeGalleryEntry`가 최신순으로 두 몫을 따로 세고 넘친 옛 항목만 `dropped`로 보낸다(한도를 숫자로 주면 예전처럼 합쳐 셈). 나중에 결과물이 붙은 항목은 결과물 몫으로 옮겨 센다. 적용은 `office.ts` `galleryIo()`.
 - 순수 계산 `shared/resultsView.ts`: `ResultItem`·`expandItems`(업무 1건의 images→artifacts→docs를 하나씩, 바뀐 파일 제외)·`filterItems`·`dedupeItems`(같은 결과물이 여러 업무에 있으면 최근 것 하나)·`groupByDay(..., 'span')`(오늘·어제 / 지난 7일 / 그 전). 종류 거르기는 결과물 탭에서 화면·문서만 쓰고 보고 탭의 '파일·보고' 조건은 무시(`itemsFilterOf`).
-- 카드: `ResultCards.tsx` 50개씩 더 보기. `ResultPreview.tsx`는 화면에 보이는 카드만 미리보기를 만들고(IntersectionObserver) 벗어나면 비운다. 못 만들면 종류 아이콘과 제목이 있는 문서 모양 카드.
+- 이어 보기: '더 보기' 단추 없이 바닥 600px 안에서 50개씩 이어진다(`components/load-more.tsx` — 결과물·보고·하루 기록 시간순). 하루 기록 직원별 묶음의 'n건 더 보기'는 접고 펴는 단추라 그대로.
+- 카드: `ResultCards.tsx`. 제목은 늘 두 줄 자리(넘치면 …), 직원·시각·종류는 한 줄이라 제목 길이와 상관없이 높이가 같다. `ResultPreview.tsx`는 화면에 보이는 카드만 미리보기를 만들고(IntersectionObserver) 벗어나면 비운다. 못 만들면 종류 아이콘과 제목이 있는 문서 모양 카드.
 - 문서 미리보기 대기열: 동시에 3개까지만 불러오고, 틀이 다 뜬 뒤 다음 것을 부른다 — 원격 창·휴대폰은 맡긴 문서를 최근 4개만 들고 있어서. 원본 글은 화면 상태에 두지 않고 주소만 쓴다. 크게 보기가 열려 있으면 대기열을 멈춘다.
 - 휴대폰·원격 창의 요청 아끼기: 카드 미리보기는 `artifactOpen`이 아니라 `lib/artifactPreview.ts` → `remoteOffice.ts` `previewArtifact(ref)`로 만든다. 카드가 아는 id·version·kind·title을 써서 PC에는 `read` 한 번만 보낸다(`artifactList`·`artifactVersions` 없음). 받은 원문은 `lib/loadCache.ts`에 id@version으로 두고(32MB까지, 오래 안 쓴 것부터 버림, 같은 것은 동시에 한 번만 받음) 다시 보일 때는 셸에 새로 맡겨 주소만 새로 받는다 — 주소를 보관하면 최근 4개 밖으로 밀려나 빈 화면이 된다. 크게 보기도 이 원문을 쓴다(목록·버전은 열 때마다 받음). 워드·엑셀·PPT 카드의 `docPreview` 결과도 같은 방식으로 둔다(16MB).
-- 미리보기 실패는 알리지 않고 문서 모양 카드로 남는다. 파일 없음·5MB 초과는 다시 묻지 않고, 결과물 받기를 모르는 예전 PC(`not_found`)는 한 번 알면 다시 연결될 때까지 미리보기를 묻지 않는다. 직접 크게 열거나 내려받을 때의 "PC를 업데이트해 주세요" 안내는 그대로.
+- 미리보기 실패는 알리지 않고 문서 모양 카드로 남는다. 파일 없음·5MB 초과는 다시 묻지 않고, 결과물 받기를 모르는 예전 PC(`not_found`)는 한 번 알면 다시 연결될 때까지 미리보기를 묻지 않는다. 다시 연결하기 전에 보낸 요청의 늦은 답은 성공·실패 모두 새 연결의 상태를 바꾸지 않고, 늦은 `not_found`는 새 연결에서 다시 읽는다. 직접 크게 열거나 내려받을 때의 "PC를 업데이트해 주세요" 안내는 그대로.
 - 크게 보기 `ResultViewer.tsx`: 기존 Dialog로 만들어 휴대폰 뒤로 가기가 Esc 길로 닫는다(history API 안 씀). 문서는 ArtifactViewer 본문(`ArtifactViewerBody`)과 DocViewer 본문(`DocPreviewBody`)을 그대로 넣는다. 이전·다음은 거른 목록, 거기에 없으면 같은 업무의 결과물. 고른 카드(`PickedItem`)는 찾는 열쇠로만 쓰고 값은 `currentItem`이 최신 목록에서 찾는다: 같은 key → 목록에서 골랐으면 같은 sourceId(다른 업무로 다시 올라온 것) → 어디에도 없으면 고른 그대로. 보고에서 연 예전 결과물은 그 업무에 머문다. 새 버전이 올라오면 새 버전으로 다시 연다. '보고 읽기'는 보고를 옆(휴대폰은 아래)에 함께 연다. 닫으면 연 카드로 초점이 돌아온다.
 - 기간 표시: 결과물 탭은 거르지 않을 때 찾기 단추 왼쪽에 '최근 30일'(폰은 ⋯ 줄)을 적는다.
 - 이동: `openResult`는 보고 탭에서 그 업무를 연다. 검토가 끝나면 탭은 바꾸지 않고 알림만 띄운다(보고 탭이면 그 결과를 고른다). 휴대폰 뒤로 가기는 보고 상세 → 목록을 먼저 닫는다(`mobile/backStack.ts`). 목록 다시 받기 신호는 짧은 시간에 겹치면 한 번만(`useResultsSync`).
-- 시험: `resultsView.test.mts`(펼치기·거르기·중복·묶기), `gallery.test.mts`(결과물 판정·따로 세는 한도), `loadCache.test.mts`(보관함), `mobile.test.mts`(미리보기 요청 수·예전 PC).
+- 대화방 '사진·결과물' 모음(`RoomMedia.tsx`): 사진과 결과물을 `chatPage(room, { media })` → `db.roomMediaPage`로 종류별로 따로 60글씩 불러온다. 대화 목록(`store.chat`)에는 합치지 않고, 연 뒤에 새로 온 글만 더한다(`shared/roomMedia.ts`). 탭 숫자는 방 전체 개수, 스크롤 상자도 탭마다 따로. `media`를 모르는 예전 PC면 받은 대화에서 골라 쓰고 숫자는 불러온 만큼.
+- 시험: `resultsView.test.mts`(펼치기·거르기·중복·묶기), `roomMedia.test.mts`(종류별 찾기·이어 붙이기·예전 PC), `gallery.test.mts`(결과물 판정·따로 세는 한도), `loadCache.test.mts`(보관함), `mobile.test.mts`(미리보기 요청 수·예전 PC).
 
 ## 업무 대화방: 업무마다 대화를 따로 보기 (2026-12-17, 2.0.0)
 - 규칙·통로·정한 동작은 `docs/specs/task-thread.md`(4절 규칙, 11절 통로·뒤쪽, 11-2 화면). 무엇이 어디에 보이는지는 `shared/taskThread.ts`(`isShownInRoom`·`isShownInThread`)만 쓴다 — 화면에서 새 규칙을 만들지 않는다.

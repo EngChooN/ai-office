@@ -119,12 +119,6 @@ export default {
     ja: '{label} · {n}件',
     zh: '{label} · {n}项',
   },
-  'v2results.moreRows': {
-    ko: '{n}건 더 보기 (남은 {left}건)',
-    en: 'Show {n} more ({left} left)',
-    ja: 'さらに{n}件表示（残り{left}件）',
-    zh: '再显示{n}项（剩余{left}项）',
-  },
   'v2results.matchCount': {
     ko: '{total}건 중 {n}건',
     en: '{n} of {total}',

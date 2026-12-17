@@ -11,6 +11,7 @@ import { LANGS, t as tDict, tr, type I18nArg, type I18nText, type TKey } from '.
 import { app } from 'electron'
 import path from 'node:path'
 import {
+  type ChatPage,
   DEFAULT_EQUIPMENT,
   EFFORT_LEVELS,
   type EffortChoice,
@@ -51,6 +52,7 @@ import { EMPTY_SHOP, type LedgerEntry, type LedgerKind, type ShopState } from '.
 import type { RemoteConfig } from './remote/service.ts'
 import { settleGrid } from './shopGrid.ts'
 import { cardRoom, labRoomId } from '../shared/chatRooms.ts'
+import type { RoomMediaKind } from '../shared/roomMedia'
 import { migrateAvatars } from '../shared/pixelLabLook.ts'
 import { normalizeRequests, parseRequests } from '../shared/taskRequests.ts'
 import { inferTaskRooms, type BackfillChat, type BackfillLog, type BackfillResult, type KnownCard } from './taskRoomBackfill.ts'
@@ -1124,6 +1126,26 @@ export function chatPage(room: string, limit: number, beforeId?: number): { mess
       : all<ChatRow>("SELECT * FROM chat WHERE COALESCE(room, '') = ? AND id < ? ORDER BY id DESC LIMIT ?", room, beforeId, limit + 1)
   const total = get<{ n: number }>("SELECT COUNT(*) n FROM chat WHERE COALESCE(room, '') = ?", room)?.n ?? 0
   return { messages: rows.slice(0, limit).reverse().map(toChatMessage), hasMore: rows.length > limit, total }
+}
+
+const CHAT_FILES = "json_each(CASE WHEN json_valid(chat.attachments) THEN chat.attachments ELSE '[]' END) f"
+/** 첨부 하나(f)의 종류 — shared/roomMedia isMediaOf와 같은 규칙 */
+const MEDIA_SQL: Record<RoomMediaKind, string> = {
+  photos: "json_extract(f.value, '$.artifact') IS NULL AND json_extract(f.value, '$.mime') LIKE 'image/%'",
+  results: "json_extract(f.value, '$.artifact') IS NOT NULL",
+}
+
+/** 방 하나에서 사진(또는 결과물)이 붙은 글만 최근부터 limit개 — 대화방 '사진·결과물' 모음 */
+export function roomMediaPage(room: string, kind: RoomMediaKind, limit: number, beforeId?: number): ChatPage {
+  const inRoom = "COALESCE(room, '') = ? AND attachments IS NOT NULL"
+  const rows = all<ChatRow>(
+    `SELECT * FROM chat WHERE ${inRoom} AND id < ? AND EXISTS (SELECT 1 FROM ${CHAT_FILES} WHERE ${MEDIA_SQL[kind]}) ORDER BY id DESC LIMIT ?`,
+    room,
+    beforeId ?? Number.MAX_SAFE_INTEGER,
+    limit + 1,
+  )
+  const n = get<{ msgs: number; files: number }>(`SELECT COUNT(DISTINCT chat.id) msgs, COUNT(*) files FROM chat, ${CHAT_FILES} WHERE ${inRoom} AND ${MEDIA_SQL[kind]}`, room)
+  return { messages: rows.slice(0, limit).reverse().map(toChatMessage), hasMore: rows.length > limit, total: n?.msgs ?? 0, media: { total: n?.files ?? 0, lastId: lastChatId(room) ?? 0 } }
 }
 
 /** 방 하나의 대화 전체 (파일로 저장하기) — 오래된 것부터 */

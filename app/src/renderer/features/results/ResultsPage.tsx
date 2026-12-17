@@ -2,10 +2,11 @@
 // 결과물 탭: 화면·문서를 한 개씩 큰 카드로(ResultCards), 누르면 크게 보기(ResultViewer)
 // 보고 탭 (시안 docs/design-refresh/renewal/report/a/results.js): 끝난 업무의 보고·결과물·관련 대화를 업무별로.
 // PC: 탭 줄 → 목록 320 + 상세 (+ 1400 이상 오른쪽 요약 240) / 폰·좁은 창: 목록 한 칸, 줄을 누르면 상세 화면 + 아래 고정 행동
-// 상황: loading(뼈대) · empty(새 업무) · 결과 없음(필터 지우기) · error(불러오기 실패 / 결과 열기 실패 상자+알림) · done(막 모인 결과 상자+알림) · long(더 보기·보고 복사) · many(건수·큰 날짜 묶음·더 보기)
+// 상황: loading(뼈대) · empty(새 업무) · 결과 없음(필터 지우기) · error(불러오기 실패 / 결과 열기 실패 상자+알림) · done(막 모인 결과 상자+알림) · long(보고 복사) · many(건수·큰 날짜 묶음·내리면 50건씩 이어짐)
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { CalendarIcon, ChevronRightIcon, EllipsisIcon, MicIcon, PlusIcon, RotateCwIcon } from 'lucide-react'
 import { PopMenu, PopMenuItem } from '@/components/pop-menu'
+import { LoadMore } from '@/components/load-more'
 import { Button } from '@/components/ui/button'
 import { filterPillClass } from '@/components/ui/filter-pill'
 import { FilterMenu, TabSearch, TAB_ICON_CLASS } from '@/components/filter-menu'
@@ -462,17 +463,7 @@ function ResultList({
           </ul>
         </div>
       ))}
-      {left > 0 && (
-        <div className="border-t border-(--line) px-4 py-2">
-          <button type="button" onClick={onMore} className="text-primary focus-ring inline-flex items-center gap-0.5 rounded py-2 text-[13px] leading-5 font-semibold">
-            {t('v2results.moreRows', {
-              n: fmtNumber(Math.min(RESULTS_PAGE, left)),
-              left: fmtNumber(left),
-            })}
-            <ChevronRightIcon className="size-3.5" />
-          </button>
-        </div>
-      )}
+      <LoadMore left={left} onMore={onMore} />
     </Pane>
   )
 }
