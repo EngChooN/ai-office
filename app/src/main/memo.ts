@@ -42,7 +42,7 @@ import {
   type MemoStatus,
   type MemoUnmarkResult,
 } from '../shared/memo.ts'
-import type { Task } from '../shared/types.ts'
+import type { Task, TaskRequest } from '../shared/types.ts'
 
 export type MemoDeliver = { ok: true; requestId: string } | { ok: false; reason: 'done' | 'noTask' | 'noAssignee' }
 
@@ -62,8 +62,14 @@ export interface MemoHost {
   /** 연결 기록을 못 남겼을 때 방금 만든 카드를 되돌린다 */
   discardCard(taskId: string): void
   /** 고친 글을 그 업무의 수정 요청 목록에 붙이고 담당에게 전한다 */
-  deliverEdit(taskId: string, text: string): MemoDeliver
+  deliverEdit(taskId: string, text: string, tag?: Record<string, string>): MemoDeliver
   changed(event: MemoChangedEvent): void
+}
+
+/** 그 기록의 줄들이 지금 어떤 글인지의 지문 — 보낸 요청에 같이 남겨 두고 다시 보낼 때 견준다 */
+function editFingerprint(l: MemoLink, cur: Map<string, string>): string {
+  const ids = [...new Set([...l.lineIds, ...l.baseLines.map((b) => b.id)])].sort()
+  return crypto.createHash('sha1').update(JSON.stringify(ids.map((id) => [id, cur.get(id) ?? null]))).digest('hex')
 }
 
 const DAY_MS = 24 * 60 * 60_000
@@ -403,19 +409,41 @@ export class MemoService {
       else if (!editedLineIds(link, note.lines).length) skip(id, 'unchanged')
       else byTask.set(link.taskId, [...(byTask.get(link.taskId) ?? []), link])
     }
-    const now = this.host.now()
+    const cur = new Map(note.lines.map((l) => [l.id, l.text]))
+    // 보낸 글이 새 기준이 된다 — '시킨 뒤 고침' 표시가 풀리고, 그 줄을 다시 고치면 다시 보낸다. editSentAt은 보낸 요청의 시각
+    const record = (l: MemoLink, at: number) =>
+      db.saveMemoLinkRow({ ...l, baseLines: l.baseLines.map((b) => (cur.has(b.id) ? { id: b.id, text: cur.get(b.id) as string } : b)), editSentAt: at })
     for (const [taskId, links] of byTask) {
-      const keep = new Set(links.flatMap((l) => [...l.lineIds, ...l.baseLines.map((b) => b.id)]))
-      const body = memoEditBody({ lineIds: [...keep] }, note.lines)
-      const out = this.host.deliverEdit(taskId, `${t('officeMsg.memoEditRequest')}\n\n${body}`)
-      if (!out.ok) {
-        for (const l of links) skip(l.id, out.reason)
-        continue
+      // 전달은 됐는데 기록 저장이 실패한 기록: 업무 요청 목록에 그 기록의 현재 글과 같은 지문으로 붙은, 마지막 기록 이후의 요청이 남아 있으면 다시 전하지 않고 기록만 채운다
+      const sums = new Map(links.map((l) => [l.id, editFingerprint(l, cur)]))
+      const reqs = this.host.task(taskId)?.requests ?? []
+      const already = new Map<string, TaskRequest>()
+      for (const l of links) {
+        const hit = [...reqs].reverse().find((r) => r.memoEdit && l.id in r.memoEdit)
+        if (hit && hit.at > (l.editSentAt ?? 0) && hit.memoEdit?.[l.id] === sums.get(l.id)) already.set(l.id, hit)
       }
-      const cur = new Map(note.lines.map((l) => [l.id, l.text]))
-      // 보낸 글이 새 기준이 된다 — '시킨 뒤 고침' 표시가 풀리고, 그 줄을 다시 고치면 다시 보낸다
-      for (const l of links) db.saveMemoLinkRow({ ...l, baseLines: l.baseLines.map((b) => (cur.has(b.id) ? { id: b.id, text: cur.get(b.id) as string } : b)), editSentAt: now })
-      result.sent.push({ taskId, linkIds: links.map((l) => l.id), requestId: out.requestId })
+      const fresh = links.filter((l) => !already.has(l.id))
+      if (fresh.length) {
+        const keep = new Set(fresh.flatMap((l) => [...l.lineIds, ...l.baseLines.map((b) => b.id)]))
+        const body = memoEditBody({ lineIds: [...keep] }, note.lines)
+        const out = this.host.deliverEdit(taskId, `${t('officeMsg.memoEditRequest')}\n\n${body}`, Object.fromEntries(fresh.map((l) => [l.id, sums.get(l.id) as string])))
+        if (!out.ok) {
+          for (const l of fresh) skip(l.id, out.reason)
+        } else {
+          const at = this.host.task(taskId)?.requests?.find((r) => r.id === out.requestId)?.at ?? this.host.now()
+          for (const l of fresh) record(l, at)
+          result.sent.push({ taskId, linkIds: fresh.map((l) => l.id), requestId: out.requestId })
+        }
+      }
+      // 이미 전해진 기록은 기록만 채운다 (요청 id별로 묶어 보고)
+      const byReq = new Map<string, MemoLink[]>()
+      for (const l of links) {
+        const r = already.get(l.id)
+        if (!r) continue
+        record(l, r.at)
+        byReq.set(r.id, [...(byReq.get(r.id) ?? []), l])
+      }
+      for (const [requestId, ls] of byReq) result.sent.push({ taskId, linkIds: ls.map((l) => l.id), requestId })
     }
     if (result.sent.length) this.host.changed({ noteId: note.id, version: null, kind: 'links' })
     return result

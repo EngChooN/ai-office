@@ -855,3 +855,199 @@ test('멈춤: 멈춘 카드에 고친 글을 보내면 글만 붙고 저절로 �
   assert.ok(card(taskId)!.requests!.some((q) => q.id === out.sent[0].requestId))
   assert.equal(office.snapshot().tasks.filter((x) => x.id === taskId).length, 1)
 })
+
+// ── 고친 글이 두 번 가지 않게 (9-18): 전달은 됐는데 기록 저장이 실패한 경우 ────────────────
+
+const DatabaseSync = (await import('node:sqlite')).DatabaseSync
+type SvcPriv = { memo: { host: MemoHost } }
+const memoHost = () => (office as unknown as SvcPriv).memo.host
+/** 보낸 고친 글 요청 (메모 표식이 붙은 것) */
+const memoReqs = (taskId: string) => (card(taskId)?.requests ?? []).filter((r) => r.memoEdit)
+/** 담당에게 전달은 되지만 그 직후 저장소가 닫혀 연결 기록 저장이 실패하게 한다. only가 있으면 그 업무만 */
+function breakRecordAfterDeliver(only?: string) {
+  const host = memoHost()
+  const orig = host.deliverEdit
+  let broke = false
+  host.deliverEdit = (taskId, text, tag) => {
+    const out = orig.call(host, taskId, text, tag)
+    if (out.ok && !broke && (!only || only === taskId)) {
+      broke = true
+      db.closeDb()
+    }
+    return out
+  }
+  return () => {
+    host.deliverEdit = orig
+  }
+}
+const sendFailing = (linkIds: string[], only?: string) => {
+  const restore = breakRecordAfterDeliver(only)
+  try {
+    assert.throws(() => office.memoSendEdit({ noteId: 'n1', linkIds }))
+  } finally {
+    restore()
+    db.openDb()
+  }
+}
+
+test('두 번 가지 않게: 전달은 됐는데 기록 저장이 실패해도 다시 보내면 전달은 건너뛰고 기록만 채운다 (전달 1번)', async () => {
+  const { a, created } = assigned([L('x', 'todo', '버튼 색 고치기')], ['x'])
+  const { taskId, linkId } = created[0]
+  rt(a).init()
+  await flush()
+  editLine('x', '버튼 색을 빨강으로')
+  const sentBefore = rt(a).sent.length
+  sendFailing([linkId])
+  assert.equal(memoReqs(taskId).length, 1, '전달은 됐다')
+  assert.equal(viewOf('n1', linkId).isEdited, true, '기록은 못 채워 아직 고친 것으로 보인다')
+  const out = office.memoSendEdit({ noteId: 'n1', linkIds: [linkId] })
+  assert.equal(out.sent.length, 1)
+  assert.equal(out.sent[0].requestId, memoReqs(taskId)[0].id, '이미 간 그 요청으로 알린다')
+  assert.equal(memoReqs(taskId).length, 1, '요청은 늘지 않는다')
+  assert.equal(rt(a).sent.length, sentBefore + 1, '담당에게는 한 번만 간다')
+  assert.equal(viewOf('n1', linkId).isEdited, false)
+  assert.deepEqual(office.memoSendEdit({ noteId: 'n1', linkIds: [linkId] }), { sent: [], skipped: [{ linkId, reason: 'unchanged' }] })
+})
+
+test('두 번 가지 않게: 전달이 실패한 글은 잃지 않고 다시 보낸다', async () => {
+  const { a, created } = assigned([L('x', 'todo', 'A')], ['x'])
+  const { taskId, linkId } = created[0]
+  rt(a).init()
+  await flush()
+  editLine('x', 'A 고침')
+  const host = memoHost()
+  const orig = host.deliverEdit
+  host.deliverEdit = () => ({ ok: false, reason: 'noAssignee' })
+  const failed = office.memoSendEdit({ noteId: 'n1', linkIds: [linkId] })
+  host.deliverEdit = orig
+  assert.deepEqual(failed, { sent: [], skipped: [{ linkId, reason: 'noAssignee' }] })
+  assert.equal(memoReqs(taskId).length, 0)
+  assert.equal(viewOf('n1', linkId).isEdited, true, '표시가 남는다')
+  assert.equal(office.memoSendEdit({ noteId: 'n1', linkIds: [linkId] }).sent.length, 1)
+  assert.equal(memoReqs(taskId).length, 1)
+})
+
+test('두 번 가지 않게: 앱을 껐다 켠 뒤에도 같다 (이미 간 요청은 업무에 남아 있다)', async () => {
+  const { a, created } = assigned([L('x', 'todo', 'A')], ['x'])
+  const { taskId, linkId } = created[0]
+  rt(a).init()
+  await flush()
+  editLine('x', 'A 고침')
+  sendFailing([linkId])
+  office.stop()
+  office = new Office({ makeRuntime: (_p, onEvent) => (lastRuntime = new FakeClaude(onEvent)), isNetBack: async () => true, effectAsk })
+  office.start()
+  await settle()
+  assert.equal(viewOf('n1', linkId).isEdited, true)
+  const out = office.memoSendEdit({ noteId: 'n1', linkIds: [linkId] })
+  assert.equal(out.sent.length, 1)
+  assert.equal(memoReqs(taskId).length, 1, '다시 켠 뒤에도 요청은 하나')
+  assert.equal(viewOf('n1', linkId).isEdited, false)
+})
+
+test('두 번 가지 않게: 업무 하나에 기록이 여럿인데 일부만 저장됐으면 나머지는 전달 없이 기록만 채운다', async () => {
+  const { a, created } = assigned([L('x', 'todo', 'A'), L('y', 'todo', 'B')], ['x', 'y'])
+  const keep = created[0].taskId
+  // 같은 업무에 기록이 둘 달린 상태 (합친 카드와 같다)
+  db.saveMemoLinkRow({ ...db.loadMemoLink(created[1].linkId)!, taskId: keep })
+  const ids = created.map((c) => c.linkId)
+  assert.equal(detail('n1').links.every((v) => v.link.taskId === keep), true)
+  rt(a).init()
+  await flush()
+  editLine('x', 'A 고침')
+  editLine('y', 'B 고침')
+  // 두 번째 기록만 저장이 실패하게 한다 (다른 연결로 저장소에 걸림쇠를 건다)
+  const raw = new DatabaseSync(path.join(userData, 'office.db'))
+  raw.exec(`CREATE TRIGGER fail_l2 BEFORE UPDATE ON memo_link WHEN NEW.id = '${ids[1]}' BEGIN SELECT RAISE(ABORT, 'disk'); END`)
+  assert.throws(() => office.memoSendEdit({ noteId: 'n1', linkIds: ids }))
+  raw.exec('DROP TRIGGER fail_l2')
+  raw.close()
+  assert.equal(memoReqs(keep).length, 1, '전달은 한 번')
+  assert.equal(viewOf('n1', ids[0]).isEdited, false, '첫 기록은 저장됨')
+  assert.equal(viewOf('n1', ids[1]).isEdited, true, '둘째는 아직')
+  const out = office.memoSendEdit({ noteId: 'n1', linkIds: ids })
+  assert.equal(out.sent.flatMap((s) => s.linkIds).includes(ids[1]), true)
+  assert.equal(memoReqs(keep).length, 1, '다시 전하지 않는다')
+  assert.equal(viewOf('n1', ids[1]).isEdited, false)
+})
+
+test('두 번 가지 않게: 여러 업무 중 한 업무만 기록 저장이 실패하면 그 업무는 기록만, 나머지는 정상으로 보낸다', async () => {
+  const { a, created } = assigned([L('x', 'todo', 'A'), L('y', 'todo', 'B')], ['x', 'y'])
+  rt(a).init()
+  await flush()
+  editLine('x', 'A 고침')
+  editLine('y', 'B 고침')
+  const ids = created.map((c) => c.linkId)
+  sendFailing(ids, created[0].taskId)
+  assert.equal(memoReqs(created[0].taskId).length, 1)
+  assert.equal(memoReqs(created[1].taskId).length, 0, '둘째 업무는 아직 안 갔다')
+  const out = office.memoSendEdit({ noteId: 'n1', linkIds: ids })
+  assert.equal(out.sent.length, 2)
+  assert.equal(memoReqs(created[0].taskId).length, 1, '첫 업무는 다시 전하지 않는다')
+  assert.equal(memoReqs(created[1].taskId).length, 1)
+  assert.equal(detail('n1').links.every((v) => !v.isEdited), true)
+})
+
+test('두 번 가지 않게: 검토 칸 업무도 다시 요청이 두 번 가지 않는다', () => {
+  const { a, created } = assigned([L('x', 'todo', 'A')], ['x'])
+  const { taskId, linkId } = created[0]
+  finishWork(a)
+  office.updateTask(taskId, { status: 'review' })
+  editLine('x', 'A 고침')
+  sendFailing([linkId])
+  assert.equal(card(taskId)!.status, 'doing', '다시 맡겨졌다')
+  assert.equal(memoReqs(taskId).length, 1)
+  const before = (card(taskId)!.requests ?? []).length
+  assert.equal(office.memoSendEdit({ noteId: 'n1', linkIds: [linkId] }).sent.length, 1)
+  assert.equal((card(taskId)!.requests ?? []).length, before, '요청이 늘지 않는다')
+  assert.equal(viewOf('n1', linkId).isEdited, false)
+})
+
+test('두 번 가지 않게: 가→나→가→나로 고친 것은 매번 보낸다 (글이 같다는 이유로 거르지 않는다)', async () => {
+  const { a, created } = assigned([L('x', 'todo', '가')], ['x'])
+  const { taskId, linkId } = created[0]
+  rt(a).init()
+  await flush()
+  for (const [i, text] of ['나', '가', '나'].entries()) {
+    editLine('x', text)
+    assert.equal(office.memoSendEdit({ noteId: 'n1', linkIds: [linkId] }).sent.length, 1, `${i + 1}번째`)
+    assert.equal(memoReqs(taskId).length, i + 1)
+  }
+})
+
+test('두 번 가지 않게: 기록이 한 번 실패한 뒤 가→나→가→나여도 마지막 글은 전해진다', async () => {
+  const { a, created } = assigned([L('x', 'todo', '가')], ['x'])
+  const { taskId, linkId } = created[0]
+  rt(a).init()
+  await flush()
+  editLine('x', '나')
+  sendFailing([linkId]) // 나는 갔지만 기록 못 채움
+  editLine('x', '다') // 다시 고침 — 이미 간 '나'와 다르니 새로 보낸다
+  assert.equal(office.memoSendEdit({ noteId: 'n1', linkIds: [linkId] }).sent.length, 1)
+  assert.equal(memoReqs(taskId).length, 2)
+  editLine('x', '나') // 기록이 채워진 뒤의 '나'는 새 고침이다
+  assert.equal(office.memoSendEdit({ noteId: 'n1', linkIds: [linkId] }).sent.length, 1)
+  assert.equal(memoReqs(taskId).length, 3)
+})
+
+for (const kind of ['plan', 'plain'] as const) {
+  test(`대기 메시지 취소: 메모에서 보낸 고친 글의 대기 메시지를 취소하면 '차례 기다림'이 남지 않는다 (${kind === 'plan' ? '계획 확인 대기 카드' : '진행 중 카드'})`, async () => {
+    const { a, created } = assigned([L('x', 'todo', '버튼 색 고치기')], ['x'])
+    const { taskId, linkId } = created[0]
+    if (kind === 'plan') await idleWithPlan(a, taskId, 'waiting')
+    // 담당이 다른 카드로 일하는 중 — 고친 글은 대기 메시지로 그 뒤에 간다
+    const other = office.createTask({ title: '다른 일', detail: '다른 일', teamId: null })
+    priv().origins.set(a, [{ kind: 'task', taskId: other.id }])
+    ;(office as unknown as { hired: Map<string, { status: string }> }).hired.get(a)!.status = 'working'
+    editLine('x', '버튼 색을 빨강으로 고치기')
+    assert.equal(office.memoSendEdit({ noteId: 'n1', linkIds: [linkId] }).sent.length, 1)
+    const waiting = (office as unknown as { waitingMsgs: { list(id: string): { id: string }[] } }).waitingMsgs.list(a)
+    assert.equal(waiting.length, 1)
+    assert.equal(viewOf('n1', linkId).status.state, kind === 'plan' ? 'planReview' : 'working', '대기 메시지로 이어질 동안 — 진행 중 카드는 차례 기다림이 아니다')
+    await office.waitingAction(a, waiting[0].id, 'cancel')
+    assert.equal((office as unknown as { waitingMsgs: { list(id: string): unknown[] } }).waitingMsgs.list(a).length, 0)
+    const state = viewOf('n1', linkId).status.state
+    assert.notEqual(state, 'waitingTurn', `취소 뒤 표시: ${state} / 카드 ${card(taskId)!.status}`)
+    console.log('취소 뒤', kind, state, card(taskId)!.status)
+  })
+}

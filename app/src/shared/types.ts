@@ -713,6 +713,8 @@ export interface TaskRequest {
   isUnsorted?: boolean
   /** 이 말 때문에 끝난 업무를 다시 열었다 — 그 전 상태. 요청을 떼면(취소·질문·옮김) 업무를 그 상태로 돌려 준다 */
   reopenedFrom?: 'review' | 'done'
+  /** 메모에서 고친 글로 붙은 요청 — 기록 id → 그때 보낸 글의 지문. 전달은 됐는데 기록 저장이 실패했을 때 같은 글을 또 보내지 않으려고 견준다 */
+  memoEdit?: Record<string, string>
 }
 
 /** 카드 기록 한 줄에 붙는 까닭 — assigneeLeft: 담당자가 퇴사해 할 일로 돌아옴 (officeMsg.taskAssigneeLeft) */

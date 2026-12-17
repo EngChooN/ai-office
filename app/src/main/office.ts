@@ -5815,7 +5815,7 @@ export class Office extends EventEmitter<{
       createCard: (input) => this.createTask({ title: input.title, detail: input.detail, teamId: input.teamId, assigneeId: input.assigneeId }),
       startCard: (taskId, staffId) => this.assignTask(taskId, staffId),
       discardCard: (taskId) => this.deleteTask(taskId),
-      deliverEdit: (taskId, text) => this.memoDeliverEdit(taskId, text),
+      deliverEdit: (taskId, text, tag) => this.memoDeliverEdit(taskId, text, tag),
       changed: (e) => this.emit('memoChanged', e),
     }
   }
@@ -5825,7 +5825,7 @@ export class Office extends EventEmitter<{
    * 담당이 지금 그 카드를 하는 중이면 같은 카드의 이어 말하기로, 차례를 기다리는 카드면 시작할 때 받는 지시 끝에 붙인다.
    * 검토 칸이면 '다시 요청'과 같은 길(reworkTask)로 다시 맡긴다. 완료된 업무에는 보내지 않는다 (새로 시킨다)
    */
-  private memoDeliverEdit(taskId: string, text: string): MemoDeliver {
+  private memoDeliverEdit(taskId: string, text: string, tag?: Record<string, string>): MemoDeliver {
     const task = this.tasks.get(taskId)
     if (!task || task.isPractice) return { ok: false, reason: 'noTask' }
     if (task.status === 'done') return { ok: false, reason: 'done' }
@@ -5840,7 +5840,10 @@ export class Office extends EventEmitter<{
         if (e instanceof InvalidArgsError) return { ok: false, reason: 'noAssignee' }
         throw e
       }
-      return { ok: true, requestId: lastRequestId() }
+      const rid = lastRequestId()
+      const after = this.tasks.get(taskId)
+      if (tag && after?.requests?.some((r) => r.id === rid)) this.saveTask({ ...after, requests: after.requests.map((r) => (r.id === rid ? { ...r, memoEdit: tag } : r)) })
+      return { ok: true, requestId: rid }
     }
     const staff = this.hired.get(staffId)
     if (!staff || staff.isPractice) return { ok: false, reason: 'noAssignee' }
@@ -5849,7 +5852,7 @@ export class Office extends EventEmitter<{
     const isWorking = this.isWorkingOn(staffId, taskId)
     // 아직 시작하지 않은 카드(실패해 돌아온 것 등) — 다시 맡길 때 받는 내용에 고친 글을 이어 붙인다
     const isIdle = !isWorking && !entry && task.status === 'todo'
-    const req = makeRequest({ kind: 'change', text, at: Date.now(), toStaffId: staffId, ...(task.room !== undefined ? { room: task.room } : {}) })
+    const req = { ...makeRequest({ kind: 'change', text, at: Date.now(), toStaffId: staffId, ...(task.room !== undefined ? { room: task.room } : {}) }), ...(tag ? { memoEdit: tag } : {}) }
     this.addRequest(taskId, req)
     if (isWorking) this.instruct(staffId, text, { kind: 'task', taskId })
     else if (entry) entry.context = `${entry.context}\n\n---\n${text}`
