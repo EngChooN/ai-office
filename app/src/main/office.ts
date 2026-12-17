@@ -735,6 +735,7 @@ export class Office extends EventEmitter<{
     }
     // 예전 카드의 방 채우기 (한 번만) — 직원 소속 방이 필요해 직원을 읽은 뒤에, 이어 하기(resumeTasks) 전에
     this.backfillTaskRooms()
+    this.backfillMemoTaskRooms()
     // 칸 배치로 옮기기 (shop.schema가 2가 아닐 때 한 번만) — 회사 레벨이 필요해 직원·기록을 읽은 뒤에
     try {
       const c = this.company()
@@ -1940,6 +1941,21 @@ export class Office extends EventEmitter<{
       db.pruneApprovalRecords(Date.now() - APPROVAL_RECORD_KEEP_MS)
     } catch (e) {
       console.error('[office] pruneApprovalRecords', e)
+    }
+  }
+
+  /** 메모로 시킨 예전 카드 중 방이 빈 맨 위 카드의 방을 한 번만 채운다 (보고가 올라간 방과 같은 값) */
+  private backfillMemoTaskRooms() {
+    try {
+      const done = db.backfillMemoTaskRooms((id) => this.homeRoomOf(id), (id) => this.hired.has(id))
+      if (!done) return
+      for (const f of done.filled) {
+        const t = this.tasks.get(f.id)
+        if (t && t.room === undefined) this.tasks.set(f.id, { ...t, room: f.room })
+      }
+      console.log(`[office] backfillMemoTaskRooms: filled ${done.filled.length}, skipped ${done.skipped}`)
+    } catch (e) {
+      console.error('[office] backfillMemoTaskRooms', e)
     }
   }
 
@@ -5814,12 +5830,51 @@ export class Office extends EventEmitter<{
       },
       isHeld: (taskId) => this.isTaskHeld(taskId),
       // 연습 카드가 아닌 새 카드 — 시작은 연결 기록을 남긴 뒤 startCard에서 (createTask의 start 옵션은 쓰지 않는다)
-      createCard: (input) => this.createTask({ title: input.title, detail: input.detail, teamId: input.teamId, assigneeId: input.assigneeId }),
+      // room을 함께 싣는다 — 안 실으면 '이 방의 업무'(cardRoom이 카드의 방만 본다)에서 빠진다
+      createCard: (input) => this.createTask({ title: input.title, detail: input.detail, teamId: input.teamId, labId: input.labId ?? null, room: input.room, assigneeId: input.assigneeId }),
+      roomTarget: (room) => this.memoRoomTarget(room),
+      reportRoomOf: (staffId) => this.homeRoomOf(staffId) ?? GLOBAL_ROOM,
+      roomName: (room) => this.roomNameOf(room),
+      cardRoomOf: (taskId) => {
+        const t = this.tasks.get(taskId)
+        if (!t) return null
+        return this.taskRoom(taskId) ?? (t.assigneeId ? this.homeRoomOf(t.assigneeId) : undefined) ?? GLOBAL_ROOM
+      },
       startCard: (taskId, staffId) => this.assignTask(taskId, staffId),
       discardCard: (taskId) => this.deleteTask(taskId),
       deliverEdit: (taskId, text, tag) => this.memoDeliverEdit(taskId, text, tag),
       changed: (e) => this.emit('memoChanged', e),
     }
+  }
+
+  /** 방 이름 — 전체 방·빠른 대화 방·없어진 방은 null */
+  private roomNameOf(room: string): string | null {
+    return findRoom(room, [...this.teams.values()], [...this.labs.values()], [...this.chatGroups.values()])?.name ?? null
+  }
+
+  /**
+   * 단체방에 시킬 때 받을 리더와 카드에 맞출 팀·프로젝트 (docs/specs/memo.md 3-5):
+   * 방의 지금 리더가 받고(그사이 리더가 바뀌어도 맞게 뒤쪽에서 정한다), 카드의 방은 리더의 소속 방이 아니라 고른 방이다.
+   * 전체 방·없는 방·빠른 대화 방 → noRoom, 연습 방 → practiceRoom, 리더 없음·리더가 일을 받을 수 없음 → noLeader, 토큰 예산 소진 → leaderOverBudget
+   */
+  private memoRoomTarget(room: string): ReturnType<MemoHost['roomTarget']> {
+    const teams = [...this.teams.values()]
+    const labs = [...this.labs.values()]
+    const groups = [...this.chatGroups.values()]
+    const parsed = parseRoom(room)
+    if (!parsed || parsed.kind === 'quick') return { ok: false, reason: 'noRoom' }
+    const info = findRoom(room, teams, labs, groups)
+    if (!info) {
+      const practice = parsed.kind === 'team' ? teams.find((t) => t.id === parsed.id)?.isPractice : parsed.kind === 'lab' ? labs.find((l) => l.id === parsed.id)?.isPractice : false
+      return { ok: false, reason: practice ? 'practiceRoom' : 'noRoom' }
+    }
+    const lead = info.leadId ? this.hired.get(info.leadId) : undefined
+    if (!lead || !countsAsStaff(lead) || lead.isPractice) return { ok: false, reason: 'noLeader' }
+    if (this.isOverTokenBudget()) return { ok: false, reason: 'leaderOverBudget' }
+    // 팀 방은 그 팀, 프로젝트 방은 그 프로젝트(팀은 리더의 팀), 여러 팀 방은 리더의 팀 (팀 방 리더가 다른 팀 소속일 수 있어 방의 팀을 우선)
+    const teamId = info.kind === 'team' ? info.team.id : (this.teamOf(lead.id)?.id ?? null)
+    const labId = info.kind === 'lab' ? info.lab.id : null
+    return { ok: true, staffId: lead.id, room: info.room, roomName: info.name, teamId, labId }
   }
 
   /**

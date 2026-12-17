@@ -197,6 +197,10 @@ function timed() {
     startCard: () => {},
     discardCard: () => {},
     deliverEdit: () => ({ ok: false, reason: 'noTask' }) as const,
+    roomTarget: () => ({ ok: false, reason: 'noRoom' }) as const,
+    reportRoomOf: () => '',
+    roomName: () => null,
+    cardRoomOf: () => null,
     changed: (e) => log.push(e),
   } satisfies MemoHost
   const svc = new MemoService(host)
@@ -1361,4 +1365,203 @@ test('9-21 고친 글의 턴이 실패로 끝나면: 승인된 기획은 멈춤(
   assert.equal(c.status, 'doing', '검토·완료로 닫히지 않는다')
   assert.equal(c.plan?.status, 'approved')
   assert.equal((qp().taskQueue.get(a) ?? []).some((q) => q.isAggregate && q.taskId === x.taskId), false, '버려진 취합이 줄에 남지 않는다')
+})
+
+// ── 시킬 곳 고르기 · '이 방의 업무' 누락 (docs/specs/memo.md 3-5) ─────────────
+
+const { roomWorkList } = await import('../src/shared/roomWork.ts')
+const { labRoomId, groupRoomId } = await import('../src/shared/chatRooms.ts')
+type AssignResult = ReturnType<OfficeT['memoAssign']>
+const createdOf = (r: AssignResult) => {
+  assert.ok('created' in r, `시키기 성공이어야 한다: ${JSON.stringify('reason' in r ? r.reason : r)}`)
+  return r.created
+}
+/** 그 방의 '이 방의 업무' 목록에 보이는 카드 id들 (화면과 같은 함수) */
+function inRoomList(room: string): string[] {
+  const snap = office.snapshot()
+  const labRoom = (labId: string) => (snap.labs.some((l) => l.id === labId) ? labRoomId(labId) : undefined)
+  const list = roomWorkList(room, snap.tasks, labRoom)
+  return [...list.current, ...list.past.flatMap((g) => g.items)].map((x) => x.taskId)
+}
+/** 팀 리더로 세운 직원 */
+function hireLead(name: string, teamId: string) {
+  const id = hire(name, teamId)
+  office.updateTeam(teamId, { leadId: id })
+  return id
+}
+const lab = (name: string, leadId: string | null, memberIds: string[] = []) => office.createLab({ name, color: '#111', goal: '', cwd: root, leadId, memberIds: leadId ? [leadId, ...memberIds] : memberIds })
+
+test('직원에게 시킨 일: 카드에 보고가 올라가는 방(소속 팀 방)이 실려 그 방의 업무에 보인다', () => {
+  const team = office.createTeam('개발팀', '#888')
+  const a = hire('정리드', team.id)
+  newNote('n1', [L('t', 'todo', '버튼 색 고치기')])
+  const [c] = createdOf(office.memoAssign({ noteId: 'n1', lineIds: ['t'], staffId: a, mode: 'each' }))
+  assert.equal(card(c.taskId)!.room, team.id)
+  assert.ok(inRoomList(team.id).includes(c.taskId), '이 방의 업무에 뜬다')
+  const v = viewOf('n1', c.linkId)
+  assert.equal(v.room, team.id)
+  assert.equal(v.roomName, '개발팀')
+})
+
+test('직원에게 시킨 일: 소속 방이 없으면 전체 방 규칙(방 \'\')으로 실려 전체 방의 업무에 보인다', () => {
+  const a = hire('무소속')
+  newNote('n1', [L('t', 'todo', '정리하기')])
+  const [c] = createdOf(office.memoAssign({ noteId: 'n1', lineIds: ['t'], staffId: a, mode: 'each' }))
+  assert.equal(card(c.taskId)!.room, '')
+  assert.ok(inRoomList('').includes(c.taskId))
+  assert.equal(viewOf('n1', c.linkId).roomName, null)
+})
+
+test('단체방(팀 방): 그 방의 지금 리더가 받고 카드는 그 팀·방에 실린다 — 직원 칸은 무시', () => {
+  const team = office.createTeam('개발팀', '#888')
+  const lead = hireLead('팀장', team.id)
+  const member = hire('팀원', team.id)
+  assert.equal(office.snapshot().teams.find((x) => x.id === team.id)!.leadId, lead)
+  newNote('n1', [L('t', 'todo', '버튼 색 고치기')])
+  const r = office.memoAssign({ noteId: 'n1', lineIds: ['t'], room: team.id, staffId: member, mode: 'each' })
+  const [c] = createdOf(r)
+  const t = card(c.taskId)!
+  assert.equal(t.assigneeId, lead, '리더가 받는다 (함께 온 직원 칸은 무시)')
+  assert.equal(t.room, team.id)
+  assert.equal(t.teamId, team.id)
+  assert.ok(inRoomList(team.id).includes(c.taskId))
+  assert.deepEqual('to' in r && r.to, { staffId: lead, staffName: '팀장', room: team.id, roomName: '개발팀' })
+})
+
+test('단체방: 리더가 바뀌면 그때의 리더가 받는다 (화면이 보낸 건 방뿐)', () => {
+  const team = office.createTeam('개발팀', '#888')
+  hireLead('팀장', team.id)
+  const next = hire('새팀장', team.id)
+  office.updateTeam(team.id, { leadId: next })
+  newNote('n1', [L('t', 'todo', 'A')])
+  const [c] = createdOf(office.memoAssign({ noteId: 'n1', lineIds: ['t'], room: team.id, mode: 'each' }))
+  assert.equal(card(c.taskId)!.assigneeId, next)
+})
+
+test('단체방(프로젝트 방): 프로젝트 리드가 받고 labId·방이 맞는다 — 리드가 다른 팀 소속이어도 고른 방으로', () => {
+  const home = office.createTeam('본팀', '#888')
+  const lead = hire('리드', home.id)
+  const l = lab('앱 개편', lead)
+  newNote('n1', [L('t', 'todo', 'A')])
+  const [c] = createdOf(office.memoAssign({ noteId: 'n1', lineIds: ['t'], room: labRoomId(l.id), mode: 'each' }))
+  const t = card(c.taskId)!
+  assert.equal(t.assigneeId, lead)
+  assert.equal(t.labId, l.id)
+  assert.equal(t.room, labRoomId(l.id))
+  assert.ok(inRoomList(labRoomId(l.id)).includes(c.taskId))
+  assert.ok(!inRoomList(home.id).includes(c.taskId), '리더의 소속 팀 방에는 뜨지 않는다')
+})
+
+test('단체방(여러 팀 방): 주 팀 리더가 받고 카드는 단체방에 실린다 — 소속 방이 다른 리더여도', () => {
+  const t1 = office.createTeam('팀1', '#888')
+  const t2 = office.createTeam('팀2', '#999')
+  const lead1 = hireLead('팀1장', t1.id)
+  hireLead('팀2장', t2.id)
+  const g = office.createChatGroup({ name: '합동', color: '', teamIds: [t2.id], labIds: [], leadTeamId: t1.id })
+  // 주 팀 리더가 다른 팀 소속이 된 경우
+  const t3 = office.createTeam('팀3', '#aaa')
+  const mover = hire('이동리더', t3.id)
+  office.updateTeam(t1.id, { leadId: mover })
+  newNote('n1', [L('t', 'todo', 'A')])
+  const [c] = createdOf(office.memoAssign({ noteId: 'n1', lineIds: ['t'], room: groupRoomId(g.id), mode: 'each' }))
+  const t = card(c.taskId)!
+  assert.equal(t.assigneeId, mover)
+  assert.notEqual(mover, lead1)
+  assert.equal(t.room, groupRoomId(g.id))
+  assert.ok(inRoomList(groupRoomId(g.id)).includes(c.taskId))
+  assert.ok(!inRoomList(t3.id).includes(c.taskId))
+})
+
+test('단체방 거절: 리더 없는 방 · 없는 방 · 전체 방 · 연습 방은 카드를 만들지 않고 까닭을 나눠 돌려준다', () => {
+  const empty = office.createTeam('빈 팀', '#888')
+  const practice = office.createTeam('연습팀', '#777')
+  ;(office as unknown as { teams: Map<string, { isPractice?: boolean }> }).teams.get(practice.id)!.isPractice = true
+  newNote('n1', [L('t', 'todo', 'A')])
+  const reason = (room: string) => {
+    const r = office.memoAssign({ noteId: 'n1', lineIds: ['t'], room, mode: 'each' })
+    return 'reason' in r ? r.reason : 'created'
+  }
+  assert.equal(reason(empty.id), 'noLeader')
+  assert.equal(reason('없는방'), 'noRoom')
+  assert.equal(reason(''), 'noRoom')
+  assert.equal(reason(practice.id), 'practiceRoom')
+  const emptyLab = lab('리드 없는 프로젝트', null)
+  assert.equal(reason(labRoomId(emptyLab.id)), 'noLeader')
+  assert.equal(priv().tasks.size, 0, '거절한 시키기는 카드를 만들지 않는다')
+  assert.equal(detail('n1').links.length, 0)
+})
+
+test('단체방: 따로따로·한 일로 묶기 모두 고른 방에 실리고, 연결 기록·표시가 전처럼 이어진다', () => {
+  const team = office.createTeam('개발팀', '#888')
+  const lead = hireLead('팀장', team.id)
+  newNote('n1', [L('a', 'todo', 'A'), L('b', 'todo', 'B'), L('c', 'todo', 'C'), L('d', 'todo', 'D')])
+  const each = createdOf(office.memoAssign({ noteId: 'n1', lineIds: ['a', 'b'], room: team.id, mode: 'each' }))
+  assert.equal(each.length, 2)
+  const bundle = createdOf(office.memoAssign({ noteId: 'n1', lineIds: ['c', 'd'], room: team.id, mode: 'bundle' }))
+  assert.equal(bundle.length, 1)
+  for (const c of [...each, ...bundle]) {
+    assert.equal(card(c.taskId)!.room, team.id)
+    assert.equal(card(c.taskId)!.assigneeId, lead)
+    assert.ok(inRoomList(team.id).includes(c.taskId))
+  }
+  // 이미 시킨 줄은 방으로도 두 번 시키지 못한다
+  const again = office.memoAssign({ noteId: 'n1', lineIds: ['a'], room: team.id, mode: 'each' })
+  assert.ok('reason' in again && again.reason === 'allRejected')
+})
+
+test('단체방: 리더가 하는 중이면 줄 서고, 고친 글 보내기도 그 방으로 간다', async () => {
+  const team = office.createTeam('개발팀', '#888')
+  const lead = hireLead('팀장', team.id)
+  newNote('n1', [L('a', 'todo', 'A'), L('b', 'todo', 'B')])
+  const [first] = createdOf(office.memoAssign({ noteId: 'n1', lineIds: ['a'], room: team.id, mode: 'each' }))
+  const [second] = createdOf(office.memoAssign({ noteId: 'n1', lineIds: ['b'], room: team.id, mode: 'each' }))
+  assert.equal(viewOf('n1', second.linkId).status.state, 'waitingTurn', '리더가 첫 일을 하는 중이라 둘째는 줄 선다')
+  await idleWithPlan(lead, first.taskId, 'waiting')
+  editLine('a', 'A를 이렇게')
+  assert.equal(office.memoSendEdit({ noteId: 'n1', linkIds: [first.linkId] }).sent.length, 1)
+  assert.equal((priv().origins.get(lead)!.at(-1) as { room?: string }).room, team.id)
+})
+
+test('휴대폰: memoAssign에 방 칸이 열려 있고, staffId만 보내는 예전 화면도 그대로 된다', () => {
+  assert.ok(V2_METHODS.memoAssign, '휴대폰 통로가 있다')
+  const fields = (V2_METHODS as unknown as { memoAssign?: unknown }).memoAssign
+  assert.ok(fields !== undefined)
+  const team = office.createTeam('개발팀', '#888')
+  const lead = hireLead('팀장', team.id)
+  const other = hire('팀원', team.id)
+  newNote('n1', [L('a', 'todo', 'A'), L('b', 'todo', 'B')])
+  // 예전 화면: staffId만 → 그 직원, 소속 방
+  const [old] = createdOf(office.memoAssign({ noteId: 'n1', lineIds: ['a'], staffId: other, mode: 'each' }))
+  assert.equal(card(old.taskId)!.assigneeId, other)
+  assert.equal(card(old.taskId)!.room, team.id)
+  // 새 화면: room + staffId(예전 PC가 받아도 오류 없이) → 리더
+  const [neu] = createdOf(office.memoAssign({ noteId: 'n1', lineIds: ['b'], room: team.id, staffId: other, mode: 'each' }))
+  assert.equal(card(neu.taskId)!.assigneeId, lead)
+})
+
+test('예전 카드 채우기: 메모로 시킨 맨 위 카드 중 방이 빈 것만 한 번 채우고, 목록을 남기고, 두 번 돌지 않는다', () => {
+  const team = office.createTeam('개발팀', '#888')
+  const a = hire('정리드', team.id)
+  newNote('n1', [L('a', 'todo', 'A'), L('b', 'todo', 'B')])
+  const [x, y] = createdOf(office.memoAssign({ noteId: 'n1', lineIds: ['a', 'b'], staffId: a, mode: 'each' }))
+  // 메모와 상관없는 방 빈 카드 (건드리면 안 된다) · 하위 업무
+  const stray = office.createTask({ title: '다른 길 카드', detail: '', teamId: team.id, assigneeId: a })
+  const sub = priv().tasks.get(y.taskId)!
+  const child = office.createTask({ title: '하위', detail: '', teamId: team.id, assigneeId: a, parentId: sub.id })
+  // 옛 상태로 되돌린다: 메모 카드·하위 카드의 방 비움
+  for (const id of [x.taskId, y.taskId, child.id]) priv().saveTask({ ...priv().tasks.get(id)!, room: undefined })
+  assert.equal(inRoomList(team.id).includes(x.taskId), false, '고치기 전 상태: 방에 안 뜬다')
+  db.resetMemoRoomBackfill() // 앱을 켤 때 빈 DB에서 이미 한 번 돌았다 — 옛 데이터를 읽는 상황으로
+  ;(office as unknown as { backfillMemoTaskRooms(): void }).backfillMemoTaskRooms()
+  assert.equal(card(x.taskId)!.room, team.id)
+  assert.equal(card(y.taskId)!.room, team.id)
+  assert.equal(card(child.id)!.room, undefined, '하위 업무는 건드리지 않는다')
+  assert.equal(card(stray.id)!.room, undefined, '메모와 상관없는 카드는 건드리지 않는다')
+  assert.ok(inRoomList(team.id).includes(x.taskId))
+  const log = db.loadMemoRoomBackfillLog()!
+  assert.deepEqual(log.filled.map((f) => f.id).sort(), [x.taskId, y.taskId].sort())
+  // 두 번 돌지 않는다 — 다시 비워도 채우지 않는다
+  priv().saveTask({ ...priv().tasks.get(x.taskId)!, room: undefined })
+  ;(office as unknown as { backfillMemoTaskRooms(): void }).backfillMemoTaskRooms()
+  assert.equal(card(x.taskId)!.room, undefined)
 })

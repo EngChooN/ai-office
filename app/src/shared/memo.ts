@@ -213,6 +213,10 @@ export interface MemoLinkView {
   status: MemoStatus
   /** 업무 카드 이름·담당 (카드가 없으면 시킬 때 이름 쪽 null) */
   taskTitle: string | null
+  /** 업무가 올라 있는 방 ('' = 전체 방, null = 카드 없음·방 정해지지 않음) — 시킨 기록에 '어느 방에 시켰는지' 보이려고 */
+  room: string | null
+  /** 그 방 이름 (전체 방·없어진 방은 null — 화면이 '전체 방' 문구를 쓴다) */
+  roomName: string | null
   staffId: string | null
   staffName: string | null
   /** 달린 줄 가운데 지금 노트에 남은 것 — 비면 '글은 지워짐' (3-7) */
@@ -276,7 +280,13 @@ export interface MemoAssignInput {
   noteId: string
   /** 고른 줄 번호 (할 일 줄의 딸린 설명은 저절로 함께 간다) */
   lineIds: string[]
-  staffId: string
+  /**
+   * 받을 직원. room이 없을 때 쓴다. room이 오면 뒤쪽이 그 방의 지금 리더를 찾아 담당으로 삼으므로 무시한다
+   * (예전 PC 앱에 새 휴대폰 화면이 붙어 둘 다 와도 오류 없이 처리하려고 함께 받는다)
+   */
+  staffId?: string
+  /** 단체방에 시킬 때 고른 방 (팀 방 · 'lab:<id>' · 'group:<id>') — 그 방의 지금 리더가 받고 카드는 이 방에 실린다 */
+  room?: string
   /** 할 일 줄이 2개 이상일 때만 뜻이 있다 (3-5) */
   mode: MemoAssignMode
   /** 업무가 한 장일 때 고친 이름 (없으면 규칙대로) */
@@ -292,6 +302,19 @@ export interface MemoAssigned {
   taskId: string
   title: string
   lineIds: string[]
+}
+
+/** 단체방에 시킬 때 방이 거절되는 까닭 — 없는 방(전체 방 포함) · 리더 없음 · 연습 방 · 리더가 지금 못 받음(한도) */
+export type MemoRoomReject = 'noRoom' | 'noLeader' | 'practiceRoom' | 'leaderOverBudget'
+
+/** 시킨 결과로 실제 받은 직원과 업무가 실린 방 */
+export interface MemoAssignedTo {
+  staffId: string
+  staffName: string
+  /** 카드가 실린 방 ('' = 전체 방) */
+  room: string
+  /** 방 이름 (전체 방이면 null) */
+  roomName: string | null
 }
 
 export interface MemoAssignFailure {
@@ -313,9 +336,11 @@ export type MemoAssignResult =
       /** 업무 수 (만든 것 + 못 만든 것) */
       total: number
       note: MemoNote
+      /** 실제로 받은 직원과 방 — 완료 알림에 쓴다 */
+      to: MemoAssignedTo
     }
   | { ok: false; reason: 'conflict'; note: MemoNote }
-  | { ok: false; reason: 'noNote' | 'noStaff' | 'practice' | 'noLines' | 'tooMany' | 'allRejected'; rejected?: { lineId: string; reason: MemoRejectReason }[] }
+  | { ok: false; reason: 'noNote' | 'noStaff' | 'practice' | 'noLines' | 'tooMany' | 'allRejected' | MemoRoomReject; rejected?: { lineId: string; reason: MemoRejectReason }[] }
 
 export interface MemoSendEditInput {
   noteId: string

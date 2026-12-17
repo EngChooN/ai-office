@@ -21,6 +21,7 @@ import {
   type MemoAssignFailure,
   type MemoAssigned,
   type MemoAssignResult,
+  type MemoRoomReject,
   type MemoChangedEvent,
   type MemoClaim,
   type MemoClaimInput,
@@ -56,8 +57,16 @@ export interface MemoHost {
   isWaitingTurn(taskId: string): boolean
   /** 할 일 칸 카드가 아직 누군가의 손에 있는가 — 인터넷 끊김/한도로 보관 중·대기 메시지로 이어질 카드·하는 중. 줄 서기와 이것도 아니면 '멈춤' */
   isHeld(taskId: string): boolean
-  /** 보드 '할 일'에 카드를 만든다 (시작은 startCard에서) */
-  createCard(input: { title: string; detail: string; teamId: string | null; assigneeId: string }): Task
+  /** 단체방에 시킬 때: 그 방의 지금 리더와 카드에 맞출 팀·프로젝트. 못 받는 방이면 까닭 */
+  roomTarget(room: string): { ok: true; staffId: string; room: string; roomName: string; teamId: string | null; labId: string | null } | { ok: false; reason: MemoRoomReject }
+  /** 직원에게 시킬 때 업무를 올릴 방 — 보고가 올라가는 방(소속 방), 없으면 전체 방('') */
+  reportRoomOf(staffId: string): string
+  /** 방 이름 (전체 방·없어진 방이면 null) */
+  roomName(room: string): string | null
+  /** 업무 카드가 올라 있는 방 ('' = 전체 방, 카드 방이 정해지지 않았으면 담당의 소속 방) — 카드가 없으면 null */
+  cardRoomOf(taskId: string): string | null
+  /** 보드 '할 일'에 카드를 만든다 (시작은 startCard에서) — room은 '이 방의 업무'에 보이게 카드에 싣는다 */
+  createCard(input: { title: string; detail: string; teamId: string | null; labId?: string | null; room: string; assigneeId: string }): Task
   startCard(taskId: string, staffId: string): void
   /** 연결 기록을 못 남겼을 때 방금 만든 카드를 되돌린다 */
   discardCard(taskId: string): void
@@ -275,10 +284,13 @@ export class MemoService {
         const staff = task?.assigneeId ? this.host.staff(task.assigneeId) : undefined
         const presentLineIds = link.lineIds.filter((id) => present.has(id))
         const isEdited = presentLineIds.length > 0 && editedLineIds(link, note.lines).length > 0
+        const room = task ? this.host.cardRoomOf(task.id) : null
         return {
           link,
           status,
           taskTitle: task?.title ?? null,
+          room,
+          roomName: room ? this.host.roomName(room) : null,
           // 퇴사해 없는 담당은 비운다 — 다시 시도할 사람이 없으면 [업무 보기]만 나온다
           staffId: staff?.id ?? null,
           staffName: staff?.name ?? null,
@@ -312,13 +324,24 @@ export class MemoService {
     const note = typeof input?.noteId === 'string' ? db.loadMemoNote(input.noteId) : undefined
     if (!note || note.deletedAt !== null) return { ok: false, reason: 'noNote' }
     if (input.baseVersion !== undefined && input.baseVersion !== note.version) return { ok: false, reason: 'conflict', note }
-    const staff = typeof input.staffId === 'string' ? this.host.staff(input.staffId) : undefined
-    if (!staff) return { ok: false, reason: 'noStaff' }
+    // 단체방: 방이 오면 그 방의 지금 리더가 받는다 (직원 칸은 무시 — 예전 화면이 함께 보낸 값)
+    const wantsRoom = input.room !== undefined
+    let target: { room: string; roomName: string | null; teamId: string | null; labId: string | null } | undefined
+    let staffId = input.staffId
+    if (wantsRoom) {
+      const t = typeof input.room === 'string' ? this.host.roomTarget(input.room) : ({ ok: false, reason: 'noRoom' } as const)
+      if (!t.ok) return { ok: false, reason: t.reason }
+      staffId = t.staffId
+      target = { room: t.room, roomName: t.roomName, teamId: t.teamId, labId: t.labId }
+    }
+    const staff = typeof staffId === 'string' ? this.host.staff(staffId) : undefined
+    if (!staff) return { ok: false, reason: wantsRoom ? 'noLeader' : 'noStaff' }
     // 연습 직원에게는 메모로 시킬 수 없다 (N15)
     if (staff.isPractice) return { ok: false, reason: 'practice' }
     const ids = Array.isArray(input.lineIds) ? input.lineIds.filter((x): x is string => typeof x === 'string') : []
     if (!ids.length) return { ok: false, reason: 'noLines' }
     if (ids.length > MEMO_LIMITS.assignLines) return { ok: false, reason: 'tooMany' }
+    const roomForStaff = this.host.reportRoomOf(staff.id)
     const busy = busyLineIds(this.viewsOf(note))
     const plan = planMemoAssign({ noteTitle: memoDisplayTitle(note), lines: note.lines, lineIds: ids, mode: input.mode === 'bundle' ? 'bundle' : 'each', busy, title: input.title })
     if (!plan.drafts.length) return { ok: false, reason: 'allRejected', rejected: plan.rejected }
@@ -328,7 +351,14 @@ export class MemoService {
     for (let i = 0; i < plan.drafts.length; i++) {
       const draft = plan.drafts[i]
       try {
-        const card = this.host.createCard({ title: draft.title, detail: draft.detail, teamId: staff.teamId, assigneeId: staff.id })
+        const card = this.host.createCard({
+          title: draft.title,
+          detail: draft.detail,
+          teamId: target ? target.teamId : staff.teamId,
+          ...(target ? { labId: target.labId } : {}),
+          room: target ? target.room : roomForStaff,
+          assigneeId: staff.id,
+        })
         const link: MemoLink = {
           id: crypto.randomUUID(),
           noteId: note.id,
@@ -369,7 +399,16 @@ export class MemoService {
       }
     }
     if (created.length) this.host.changed({ noteId: note.id, version: note.version, kind: 'links' })
-    return { ok: created.length > 0 && failed.length === 0, created, failed, rejected: plan.rejected, total: plan.drafts.length, note }
+    const room = target ? target.room : roomForStaff
+    return {
+      ok: created.length > 0 && failed.length === 0,
+      created,
+      failed,
+      rejected: plan.rejected,
+      total: plan.drafts.length,
+      note,
+      to: { staffId: staff.id, staffName: staff.name, room, roomName: target ? target.roomName : this.host.roomName(room) },
+    }
   }
 
   /** 완료된 줄을 [표시 떼기]로 보통 줄로 되돌린다 (3-8 — 되풀이하는 일) */

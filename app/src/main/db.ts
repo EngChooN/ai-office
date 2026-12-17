@@ -685,6 +685,54 @@ export function backfillTaskRooms(homeRoom: (staffId: string) => string | undefi
   return plan
 }
 
+const MEMO_ROOM_BACKFILL_KEY = 'memoTaskRoomBackfilled'
+
+export interface MemoRoomBackfill {
+  filled: { id: string; room: string }[]
+  skipped: number
+}
+
+/**
+ * 메모로 시킨 예전 카드(방을 싣기 전에 만든 것)의 방을 한 번만 채운다 — 보고가 올라간 방(담당의 소속 방, 없으면 전체 방 '')과 같은 값.
+ * memo_link에 있는 맨 위 카드(하위 업무 아님)이고 방이 비어 있으며 연습·대화 지시 카드가 아닌 것만. 담당이 없어졌으면 건너뛴다.
+ * 채운 카드 목록은 setting에 남기고, 이미 했으면 null (두 번 돌지 않는다). 되돌릴 때는 목록의 카드 room만 비우면 된다
+ */
+export function backfillMemoTaskRooms(homeRoom: (staffId: string) => string | undefined, staffExists: (staffId: string) => boolean): MemoRoomBackfill | null {
+  if (get<{ value: string }>('SELECT value FROM setting WHERE key = ?', MEMO_ROOM_BACKFILL_KEY)) return null
+  const linked = new Set(loadMemoLinks().map((l) => l.taskId))
+  const filled: MemoRoomBackfill['filled'] = []
+  let skipped = 0
+  for (const t of loadTasks()) {
+    if (!linked.has(t.id) || t.parentId || t.isPractice || t.fromChat || t.room !== undefined) continue
+    if (!t.assigneeId || !staffExists(t.assigneeId)) {
+      skipped++
+      continue
+    }
+    filled.push({ id: t.id, room: homeRoom(t.assigneeId) ?? '' })
+  }
+  db.exec('BEGIN')
+  try {
+    for (const f of filled) run('UPDATE task SET room = ? WHERE id = ? AND room IS NULL', f.room, f.id)
+    run('INSERT INTO setting (key, value) VALUES (?, ?)', MEMO_ROOM_BACKFILL_KEY, JSON.stringify({ at: Date.now(), filled, skipped }))
+    db.exec('COMMIT')
+  } catch (e) {
+    db.exec('ROLLBACK')
+    throw e
+  }
+  return { filled, skipped }
+}
+
+/** 메모 카드 방 채우기 기록 (채운 카드 목록) — 안 했으면 null */
+export function loadMemoRoomBackfillLog(): (MemoRoomBackfill & { at: number }) | null {
+  const row = get<{ value: string }>('SELECT value FROM setting WHERE key = ?', MEMO_ROOM_BACKFILL_KEY)
+  return row ? (JSON.parse(row.value) as MemoRoomBackfill & { at: number }) : null
+}
+
+/** 채우기 기록만 지운다 (다시 돌리게 할 때) — 카드의 방은 그대로 */
+export function resetMemoRoomBackfill() {
+  run('DELETE FROM setting WHERE key = ?', MEMO_ROOM_BACKFILL_KEY)
+}
+
 export function allLogsBetween(since: number, until: number): LogEntry[] {
   return all<LogRow>('SELECT * FROM log WHERE ts >= ? AND ts < ? ORDER BY ts', since, until).map(toLog)
 }
