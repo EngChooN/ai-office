@@ -122,7 +122,7 @@ export function Adv({ label, note, children, defaultOpen = false, className }: {
 /** 실패 상자 (시안 .failbox): 빨간 제목 + 설명 + 버튼 */
 export function FailBox({ title, children, actions, className }: { title: string; children?: ReactNode; actions?: ReactNode; className?: string }) {
   return (
-    <div role="alert" className={cn('bg-err-bg rounded-card p-3 text-left', className)}>
+    <div role="alert" className={cn('bg-err-bg rounded-(--r-in) p-4 text-left', className)}>
       <b className="text-err block text-sm leading-5 max-md:text-base">! {title}</b>
       {children && <div className="text-foreground mt-0.5 text-xs leading-[18px] [overflow-wrap:anywhere] max-md:text-sm">{children}</div>}
       {actions && <div className="mt-2 flex flex-wrap gap-2">{actions}</div>}

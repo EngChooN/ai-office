@@ -1,5 +1,5 @@
 import { memo, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
-import { BookOpenIcon, CalendarClockIcon, ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon, FlaskConicalIcon, HourglassIcon, ImagesIcon, MegaphoneIcon, MessageCircleQuestionIcon, PaperclipIcon, PlusIcon, RotateCcwIcon, SearchIcon, SendIcon, ShieldCheckIcon, UsersIcon, XIcon } from 'lucide-react'
+import { BookOpenIcon, CalendarClockIcon, ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon, FlaskConicalIcon, HourglassIcon, ImagesIcon, MegaphoneIcon, MessageCircleQuestionIcon, MessageCircleWarningIcon, PaperclipIcon, PlusIcon, RotateCcwIcon, SearchIcon, SendIcon, ShieldCheckIcon, UsersIcon, XIcon } from 'lucide-react'
 import { useShallow } from 'zustand/react/shallow'
 import { Button, PhoneHit } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
@@ -359,10 +359,18 @@ function ThreadHello({ thread }: { thread: OpenThread }) {
   const { task } = thread
   const owner = useOffice((s) => s.staff.find((x) => x.id === task.assigneeId))
   if (status === 'loading') return <LoadingNote text={t('talk.loading')} />
-  if (status === 'failed')
+  if (status === 'failed' || status === 'needsRestart')
     return (
-      <div className="mx-auto w-full max-w-[440px] py-6">
-        <FailBox title={t('thread.failed')} actions={<Button size="sm" onClick={retryThread}><RotateCcwIcon />{t('chat.pending.retry')}</Button>} />
+      <div role="alert" className="mx-auto flex max-w-[440px] flex-col items-center gap-2 px-2 py-6 text-center">
+        <span aria-hidden className="text-muted-foreground flex size-12 items-center justify-center rounded-full bg-(--surface-2)">
+          <MessageCircleWarningIcon className="size-6" />
+        </span>
+        <h3 className="m-0 text-base leading-6 font-bold max-md:text-lg">{t('thread.failed')}</h3>
+        <p className="text-muted-foreground m-0 text-[13px] leading-5 max-md:text-base max-md:leading-6">{t(status === 'needsRestart' ? 'thread.failed.restart' : 'thread.failed.desc')}</p>
+        <Button size="sm" variant="secondary" className="mt-2" onClick={retryThread}>
+          <RotateCcwIcon />
+          {t('thread.failed.reload')}
+        </Button>
       </div>
     )
   return (
