@@ -184,10 +184,11 @@ function List({ last, onPick, lang }: { last: number | null; onPick: (index: num
               >
                 {/* 작은 사진은 꾸밈 — 화면 읽기 프로그램은 줄 이름만 읽는다 */}
                 <img src={shotUrl(i, 'thumb', lang)} alt="" width={352} height={192} loading="lazy" decoding="async" className="aspect-[11/6] h-auto w-full rounded-[12px] bg-(--surface-2) object-contain shadow-[0_0_0_1px_var(--line)]" />
-                <span className="min-w-0 [overflow-wrap:anywhere]">
+                {/* 마지막 줄에 한 단어만 남지 않게 꺾는다. 일본어는 말뭉치 단위로 — auto-phrase는 lang="ja"가 있어야 듣는다(<html lang>은 늘 ko). 한국어 제목은 고르게 나누면 '사무실 / 그림'처럼 갈라져 그대로 둔다 */}
+                <span lang={lang === 'ja' ? 'ja' : undefined} className={cn('min-w-0 [overflow-wrap:anywhere]', lang === 'ja' && '[word-break:auto-phrase]')}>
                   <span className="text-primary block text-xs leading-4 font-bold">{t(`wn20.kind.${item.kind}`)}</span>
-                  <span className="phone:text-base phone:leading-6 mt-0.5 block text-[17px] leading-6 font-semibold">{title}</span>
-                  <span className="text-muted-foreground mt-0.5 block text-sm leading-5">{t(`wn20.${item.key}.desc`)}</span>
+                  <span className={cn('phone:text-base phone:leading-6 mt-0.5 block text-[17px] leading-6 font-semibold', lang !== 'ko' && 'text-balance')}>{title}</span>
+                  <span className="text-muted-foreground mt-0.5 block text-sm leading-5 text-pretty">{t(`wn20.${item.key}.desc`)}</span>
                 </span>
                 {isLast ? <CheckIcon aria-hidden className="text-primary size-4.5" /> : <ChevronRightIcon aria-hidden className="text-muted-foreground size-4.5" />}
               </button>
