@@ -631,6 +631,22 @@ test('폰 배치 분기는 틀·UI 부품·phone: 변형에서만 — feature·�
   assert.deepEqual(offenders, [])
 })
 
+test('말풍선 길게 누르기: 폰 배치가 아니라 휴대폰 앱 표시(data-shell)로 켜져 태블릿에서도 시트가 열리고, 키보드·마우스·PC는 그대로', () => {
+  const kit = read('src/renderer/features/talkKit.tsx')
+  assert.match(kit, /isTouchShellNow = \(\) => [^\n]*matches\('\[data-shell=mobile\]'\)/)
+  // 마우스는 빼고, 태블릿(PC 배치)도 받는다
+  assert.match(kit, /e\.pointerType === 'mouse' \|\| !isTouchShellNow\(\)\) return/)
+  // 손가락으로 열면 늘 시트, 키보드로 열면 폰만 시트 (태블릿·PC는 마우스 올림 버튼에 초점)
+  assert.match(kit, /if \(by === 'press' \|\| isPhoneNow\(\) \|\| !onDesktop\) setOpenedBy\(by\)\n\s*else onDesktop\(\)/)
+  // 화면이 바빠 안드로이드 길게 누름(contextmenu)이 타이머보다 먼저 와도 글 고르기 대신 시트
+  assert.match(kit, /if \(start\.current\) fire\(\)/)
+  // 처음 한 번 안내도 태블릿까지
+  assert.match(kit, /if \(!hasActions \|\| !isTouchShellNow\(\)\) return/)
+  assert.match(kit, /PRESS_SURFACE_CLASS = 'mobile:\[-webkit-touch-callout:none\]'/)
+  // 시트: 넓은 화면은 가운데 480px, 폰은 화면 폭 그대로
+  assert.match(kit, /mo-hold-sheet [^"]*mx-auto[^"]*w-full max-w-\[480px\][^"]*phone:max-w-none/)
+})
+
 test('데스크톱은 그대로: 데스크톱 진입·설정에는 모바일 상수가 없고, phone: 변형은 모바일 빌드 표시(data-shell)가 있어야만 적용', () => {
   assert.match(read('index.html'), /src="\/src\/renderer\/main\.tsx"/)
   assert.doesNotMatch(read('vite.renderer.config.mts'), /__OFFICE_SHELL__|__OFFICE_FILE_BASE__/)

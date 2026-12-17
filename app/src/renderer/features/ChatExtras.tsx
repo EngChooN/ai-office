@@ -211,7 +211,7 @@ function BubbleMenu({ message: m, isMe, canReply, menuRef }: { message: ChatMess
 }
 
 /**
- * 말풍선 답장·복사 메뉴 (514): PC는 마우스 올림 버튼 그대로, 폰 배치는 약 450ms 길게 누르면 아래 시트.
+ * 말풍선 답장·복사 메뉴 (514): PC는 마우스 올림 버튼 그대로, 휴대폰 앱(폰·태블릿)은 손가락으로 약 450ms 길게 누르면 아래 시트.
  * 키보드·화면 읽기: 말풍선 안 ⋯ 버튼(초점이 오면 보임)·메뉴 키(Shift+F10)로 연다.
  * pressProps는 말풍선 div에, menu는 그 안에, sheet는 말풍선 밖에(포털이어도 React 이벤트가 말풍선으로 올라가지 않게) 둔다.
  * canReply: 답장 줄이 있는 입력칸(단체방)에서만 — 빠른 대화는 복사만

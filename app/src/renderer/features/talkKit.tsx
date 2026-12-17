@@ -283,7 +283,7 @@ export const hhmm = (ts: number) => {
   return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
 }
 
-// ── 말풍선 길게 누르기 메뉴 (514, 대표 결정 12-04): PC는 마우스 올림 버튼, 폰 배치는 길게 눌러 아래 시트 ─────────
+// ── 말풍선 길게 누르기 메뉴 (514, 대표 결정 12-04): PC는 마우스 올림 버튼, 휴대폰 앱(폰·태블릿)은 손가락으로 길게 눌러 아래 시트 ─────────
 
 /** 길게 누르기로 보는 시간 — 안드로이드·iOS가 글 선택을 시작하기(약 500ms) 전에 연다 */
 export const LONG_PRESS_MS = 450
@@ -295,14 +295,17 @@ const PRESS_SKIP = 'button, input, textarea, select, [contenteditable="true"]'
 /** 지금 폰 배치인지 — CSS phone: 변형과 같은 표시(<html data-layout="phone">)를 본다. feature 화면은 useLayout을 쓰지 않는다 */
 export const isPhoneNow = () => typeof document !== 'undefined' && document.documentElement.matches('[data-layout=phone]')
 
-/** 말풍선 겉에 붙일 class: 폰에서 iOS 길게 누르기 말풍선(복사·찾기 띠)을 끈다. 글 선택·스크롤은 그대로 */
-export const PRESS_SURFACE_CLASS = 'phone:[-webkit-touch-callout:none]'
+/** 길게 누르기를 받는 화면인지 — CSS mobile: 변형과 같은 표시(<html data-shell="mobile">). 태블릿은 PC 배치라 폰 배치로 가르면 빠진다 */
+export const isTouchShellNow = () => typeof document !== 'undefined' && document.documentElement.matches('[data-shell=mobile]')
+
+/** 말풍선 겉에 붙일 class: 휴대폰 앱에서 iOS 길게 누르기 말풍선(복사·찾기 띠)을 끈다. 글 선택·스크롤은 그대로 */
+export const PRESS_SURFACE_CLASS = 'mobile:[-webkit-touch-callout:none]'
 
 /** 열기 단축키: 메뉴 키 또는 Shift+F10 (Windows·화면 읽기 프로그램의 문맥 메뉴 키) */
 export const isMenuKey = (e: Pick<KeyboardEvent, 'key' | 'shiftKey'>) => e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10')
 
 /**
- * 손가락으로 길게 누르기 (폰 배치에서만). 움직이면(스크롤) 취소, 이미 글을 고른 중이면 열지 않는다.
+ * 손가락·펜으로 길게 누르기 (휴대폰 앱의 폰·태블릿 배치 모두, 마우스는 제외). 움직이면(스크롤) 취소, 이미 글을 고른 중이면 열지 않는다.
  * 연 뒤 손을 뗄 때 생기는 누르기(click)와 안드로이드 문맥 메뉴(contextmenu)는 삼킨다.
  * 돌려준 값은 말풍선 div에 그대로 펼쳐 붙인다
  */
@@ -319,26 +322,27 @@ export function useLongPress(onLongPress: () => void) {
     start.current = null
   }, [])
   useEffect(() => cancel, [cancel])
+  const fire = () => {
+    cancel()
+    isFired.current = true
+    window.getSelection()?.removeAllRanges()
+    navigator.vibrate?.(10)
+    cb.current()
+  }
   return {
     onPointerDown(e: PointerEvent<HTMLElement>) {
       // 포털로 띄운 시트 안의 누르기도 React 나무를 따라 올라오니 말풍선 DOM 안에서 생긴 것만 본다
       if (!e.currentTarget.contains(e.target as Node)) return
       isFired.current = false
       cancel()
-      if (e.button !== 0 || e.pointerType === 'mouse' || !isPhoneNow()) return
+      if (e.button !== 0 || e.pointerType === 'mouse' || !isTouchShellNow()) return
       if ((e.target as Element).closest?.(PRESS_SKIP)) return
       const el = e.currentTarget
       const sel = window.getSelection()
       // 선택 손잡이를 옮기는 중이면 글 선택이 먼저
       if (sel && !sel.isCollapsed && sel.anchorNode && el.contains(sel.anchorNode)) return
       start.current = { x: e.clientX, y: e.clientY, id: e.pointerId }
-      timer.current = setTimeout(() => {
-        start.current = null
-        isFired.current = true
-        window.getSelection()?.removeAllRanges()
-        navigator.vibrate?.(10)
-        cb.current()
-      }, LONG_PRESS_MS)
+      timer.current = setTimeout(fire, LONG_PRESS_MS)
     },
     onPointerMove(e: PointerEvent<HTMLElement>) {
       const s = start.current
@@ -348,7 +352,10 @@ export function useLongPress(onLongPress: () => void) {
     // 브라우저가 스크롤을 시작하면 pointercancel이 온다
     onPointerCancel: cancel,
     onContextMenu(e: MouseEvent<HTMLElement>) {
-      if (isFired.current || start.current) e.preventDefault()
+      if (!isFired.current && !start.current) return
+      e.preventDefault()
+      // 화면이 바빠 타이머가 밀리면 안드로이드가 먼저 길게 누름으로 보고 글을 고른다(곧 pointercancel이 와 시트도 안 열린다) — 그때는 기다리지 않고 바로 연다
+      if (start.current) fire()
     },
     onClickCapture(e: MouseEvent<HTMLElement>) {
       if (!isFired.current || !e.currentTarget.contains(e.target as Node)) return
@@ -367,7 +374,7 @@ export interface SheetAction {
 }
 
 /**
- * 폰 아래 시트 메뉴 (시안 sheet: 손잡이 + 한 줄 미리보기 + 48px 줄 버튼 + 닫기).
+ * 아래 시트 메뉴 (시안 sheet: 손잡이 + 한 줄 미리보기 + 48px 줄 버튼 + 닫기). 폰은 화면 폭 가득, 태블릿은 가운데 480px.
  * 열리면 첫 줄에 초점, ↑↓로 옮기고 Esc(안드로이드 뒤로 가기)·바깥 누르기로 닫으며, 닫히면 연 자리로 초점을 돌린다
  */
 export function ActionSheet({ label, preview, actions, onClose, isReturnFocus = true, state = 'open' }: { label: string; preview?: string; actions: SheetAction[]; onClose: () => void; isReturnFocus?: boolean; /** 닫히는 중(closed)이면 아래로 내려가며 사라진다 (29절 6번, useExit) */ state?: 'open' | 'closed' }) {
@@ -409,7 +416,7 @@ export function ActionSheet({ label, preview, actions, onClose, isReturnFocus = 
           isBackdropDown.current = false
         }}
       />
-      <div role="dialog" data-state={state} aria-label={label} className="mo-hold-sheet glass-menu text-popover-foreground rounded-t-card relative flex max-h-[80dvh] flex-col overflow-y-auto px-3 pt-2 pb-[max(16px,env(safe-area-inset-bottom))] text-base">
+      <div role="dialog" data-state={state} aria-label={label} className="mo-hold-sheet glass-menu text-popover-foreground rounded-t-card relative mx-auto flex max-h-[80dvh] w-full max-w-[480px] flex-col phone:max-w-none overflow-y-auto px-3 pt-2 pb-[max(16px,env(safe-area-inset-bottom))] text-base">
         <span aria-hidden className="mx-auto mb-2 block h-[5px] w-9 shrink-0 rounded-[3px] bg-(--grabber)" />
         {preview && <p className="text-muted-foreground m-0 truncate px-3 pb-2 text-sm leading-5">{preview}</p>}
         <div ref={listRef} role="menu" aria-label={label} className="flex flex-col gap-0.5">
@@ -441,6 +448,7 @@ export function ActionSheet({ label, preview, actions, onClose, isReturnFocus = 
 /**
  * 말풍선 하나의 동작 메뉴 묶음 (대화방·빠른 대화가 쓰고, 직원 패널·비서 말풍선도 같은 방식으로 붙일 수 있게 여기 둔다).
  * - 폰: 길게 누르기(pressProps를 말풍선에) 또는 trigger(초점을 받으면 보이는 ⋯ 버튼)·메뉴 키 → ActionSheet
+ * - 태블릿(휴대폰 앱의 PC 배치): 손가락 길게 누르기 → ActionSheet, 마우스·키보드는 PC와 같음
  * - PC: trigger에 초점이 오면 말풍선 group-focus-within으로 마우스 올림 버튼이 보이니, 누르면 그 첫 버튼으로 초점을 옮긴다(onDesktop)
  * actions가 비면 아무것도 붙이지 않는다
  */
@@ -453,14 +461,14 @@ export function useBubbleActions({ actions, label, preview, onDesktop }: { actio
   const open = useCallback(
     (by: 'press' | 'key') => {
       if (!hasActions) return
-      if (isPhoneNow() || !onDesktop) setOpenedBy(by)
+      if (by === 'press' || isPhoneNow() || !onDesktop) setOpenedBy(by)
       else onDesktop()
     },
     [hasActions, onDesktop],
   )
   const press = useLongPress(() => open('press'))
   useEffect(() => {
-    if (!hasActions || !isPhoneNow()) return
+    if (!hasActions || !isTouchShellNow()) return
     try {
       if (localStorage.getItem(PRESS_HINT_KEY)) return
       localStorage.setItem(PRESS_HINT_KEY, '1')
@@ -479,7 +487,7 @@ export function useBubbleActions({ actions, label, preview, onDesktop }: { actio
         },
       }
     : {}
-  // ⋯: PC·폰 모두 투명(자리 차지 없음·누르기 통과)이고 키보드 초점이 올 때만 보인다(PC 작은 원, 폰 48px 원) — PC는 마우스 올림 버튼으로 충분하다. 폰은 길게 누르기 안내를 처음 한 번 띄운다
+  // ⋯: PC·폰 모두 투명(자리 차지 없음·누르기 통과)이고 키보드 초점이 올 때만 보인다(PC 작은 원, 폰 48px 원) — PC는 마우스 올림 버튼으로 충분하다. 휴대폰 앱(폰·태블릿)은 길게 누르기 안내를 처음 한 번 띄운다
   const trigger = hasActions ? (
     <button
       type="button"
@@ -502,7 +510,7 @@ export function useBubbleActions({ actions, label, preview, onDesktop }: { actio
 }
 
 /**
- * 복사만 있는 말풍선 (직원 패널 기록·비서 대화): 폰은 길게 누르면 [복사] 시트, PC는 마우스를 올리면 뜨는 [복사] 버튼(키보드는 초점 때 보이는 ⋯로 그 버튼에 초점).
+ * 복사만 있는 말풍선 (직원 패널 기록·비서 대화): 폰·태블릿은 손가락으로 길게 누르면 [복사] 시트, PC는 마우스를 올리면 뜨는 [복사] 버튼(키보드는 초점 때 보이는 ⋯로 그 버튼에 초점).
  * 답장이 있는 단체방·빠른 대화 말풍선은 ChatExtras useBubbleMenu
  */
 export function CopyMenuBubble({ text, className, children }: { text: string; className?: string; children: ReactNode }) {
