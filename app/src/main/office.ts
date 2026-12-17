@@ -1500,6 +1500,12 @@ export class Office extends EventEmitter<{
       const o = origin.text ? origin : { ...origin, text: summarizeInstruction(text) }
       this.origins.set(staffId, [...origins, o])
       this.rememberSent(staffId, o, text, attachments)
+      // 대기하던 말이 새 업무로 바뀌어 담당만 정해 둔 카드는 일을 시작할 때 진행 중이 된다
+      const startCard = o.kind === 'chat' && o.cardId ? this.tasks.get(o.cardId) : undefined
+      if (startCard && startCard.status === 'todo' && startCard.assigneeId === staffId && !startCard.parentId) {
+        this.saveTask({ ...startCard, status: 'doing', updatedAt: Date.now() })
+        this.taskStartedAt.set(startCard.id, Date.now())
+      }
     }
     // 자율 진행이면 지시 끝에 머리말을 붙인다 — 지침(시스템 프롬프트)은 세션을 새로 열어야 바뀌므로 (끝에 붙여 가벼운 업무 판정은 그대로)
     if (!parseSlash(text) && this.isAutonomous(staffId)) text = `${text}\n\n${this.autonomousNote()}`
@@ -7220,6 +7226,8 @@ ${m.summary}`, teamId: this.teamOf(chair.id)?.id ?? null, labId: lab?.id ?? null
     if (chat && req.kind === 'initial' && task.assigneeId && kind !== 'new') return this.classifyChat(staffId, chat, kind)
     // 대표가 [바꾸기]로 '새 업무'로 먼저 떼어 낸 말: 그 카드가 이미 있다 — 리더가 '새 일'로 가르면 그 카드를 받아 계획부터 (같은 일의 카드가 둘 생기지 않게)
     if (req.kind === 'initial' && !task.assigneeId && task.fromChat?.chatId === req.chatId) return kind === 'new' ? this.planCardFor(staffId, task) : t('staff.tool.request.initial')
+    // 바꾼 뒤 그 말을 받은 팀원이 이미 맡은 카드: 리더가 '새 일'로 불러도 그 카드를 그대로 둔다 (팀원 일을 가져와 계획을 다시 만들지 않는다)
+    if (kind === 'new' && req.kind === 'initial' && task.fromChat?.chatId === req.chatId && task.assigneeId && this.delegatesOf(staffId).some((m) => m.id === task.assigneeId)) return t('staff.tool.request.initial')
     if (task.assigneeId !== staffId) return t('staff.tool.request.notYours')
     // 대표가 업무를 정해 보낸 말은 그 업무의 추가·수정·질문으로만 가른다 — 새 일로 떼어 같은 일이 두 곳에 생기지 않게
     const pinned = req.chatId ? db.getChat(req.chatId)?.taskRoute : undefined
@@ -7262,8 +7270,9 @@ ${m.summary}`, teamId: this.teamOf(chair.id)?.id ?? null, labId: lab?.id ?? null
     if (kind === 'question') return this.answerAsQuestion(staffId, toStaffId)
     if (kind !== 'new') return t('staff.tool.request.needAttach', { chatId: chat.id })
     // 대화 지시로 이미 생긴 카드(도구를 쓰면 저절로 생긴다)가 있으면 그 카드로 — 같은 일의 카드가 둘 생기지 않게
-    const made = [...this.tasks.values()].find((x) => x.fromChat?.chatId === chat.id && x.status !== 'done')
-    if (made) return this.planCardFor(staffId, made)
+    // 끝난 카드도 같은 기준 — 같은 말로 카드가 또 생기지 않게 (끝난 것·팀원이 맡은 것은 다시 열지 않고 그대로 둔다)
+    const made = this.cardOfChat(chat.id)
+    if (made) return made.status === 'done' || (made.assigneeId && made.assigneeId !== staffId) ? t('staff.tool.request.initial') : this.planCardFor(staffId, made)
     const card = this.splitRequest(undefined, makeRequest({ kind: 'add', text: body, at: chat.ts, chatId: chat.id, room, toStaffId: toStaffId ?? staffId }))
     if (!this.hasDelegates(staffId)) return t('staff.tool.request.split', { title: card.title })
     return this.planCardFor(staffId, card)
@@ -7324,6 +7333,83 @@ ${m.summary}`, teamId: this.teamOf(chair.id)?.id ?? null, labId: lab?.id ?? null
     return t('staff.tool.attach.done', { title: task.title, reopened: reopen ? t('staff.tool.attach.reopened') : '' })
   }
 
+  /** 그 대화 말로 이미 생긴 최상위 업무 카드 (끝난 것 포함, 가장 나중 것) */
+  private cardOfChat(chatId: number): Task | undefined {
+    return [...this.tasks.values()].filter((x) => x.fromChat?.chatId === chatId && !x.parentId && !x.isPractice).sort((a, b) => b.createdAt - a.createdAt)[0]
+  }
+
+  /** 이미 있는 카드를 그 말의 '처음 요청'으로 잇는다 (처음 요청이 없던 옛 카드면 만들어 넣는다) */
+  private linkChatToCard(card: Task, chatId: number): Task {
+    let cur = card
+    if (!cur.requests?.some((r) => r.kind === 'initial')) {
+      cur = { ...cur, requests: [initialRequestOf(cur), ...(cur.requests ?? [])] }
+      this.saveTask(cur)
+    }
+    const initial = cur.requests?.find((r) => r.kind === 'initial')
+    this.setLinkedTask(chatId, { taskId: cur.id, requestId: initial?.id ?? `${cur.id}:initial`, kind: 'initial' })
+    return this.tasks.get(cur.id) ?? cur
+  }
+
+  /**
+   * 새 업무로 바꾼 말을 받은 직원(보낸 말의 처리 표시 첫 직원)의 일로 카드를 잇는다:
+   * 일하는 중(줄 선 것 포함)이면 진행 중·담당, 대기 메시지면 담당만(시작할 때 진행 중), 이미 끝냈으면 그 보고를 이어 확인 대기,
+   * 리더가 이 말로 팀원에게 맡겼으면 맡긴 일의 리더 카드도 새 카드로. 받은 직원이 없으면 그대로 (담당 없는 할 일)
+   */
+  private handChatCardToReceiver(chatId: number, cardId: string) {
+    const chat = db.getChat(chatId)
+    const card = this.tasks.get(cardId)
+    if (!chat || !card) return
+    // 맡긴 일: 리더 카드 표시를 새 카드로 (팀원이 끝낼 때까지 새 카드를 끝내지 않고, 팀원 보고로 리더를 같은 카드로 깨운다)
+    const pools: Origin[] = [...[...this.origins.values()].flat(), ...[...this.heldLocal.values()].flatMap((hs) => hs.map((h) => h.origin)), ...this.netParked.allOrigins(), ...[...this.hired.keys()].flatMap((id) => this.waitingMsgs.list(id).map((w) => w.origin))]
+    const delegated = pools.filter((o) => o.kind === 'delegate' && o.parentChatId === chatId)
+    for (const o of delegated) if (o.kind === 'delegate') o.parentCardId = cardId
+    const leadOfDelegated = delegated.find((o) => o.kind === 'delegate')
+    const receiverId = chat.deliveries?.find((d) => this.hired.has(d.staffId))?.staffId ?? (leadOfDelegated?.kind === 'delegate' && this.hired.has(leadOfDelegated.leadId) ? leadOfDelegated.leadId : undefined)
+    if (!receiverId) return
+    const delivery = chat.deliveries?.find((d) => d.staffId === receiverId)
+    const origins = this.origins.get(receiverId) ?? []
+    const running = origins.find((o) => o.kind === 'chat' && o.chatId === chatId)
+    const held = this.waitingMsgs.list(receiverId).find((w) => w.origin.chatId === chatId)
+    const own = running ?? held?.origin
+    // 카드 표시: 지금 턴(또는 줄 선 지시·대기 메시지)이 새 카드의 일
+    if (own) own.cardId = cardId
+    const isOpen = Boolean(running) || delegated.length > 0
+    let status: Task['status'] | undefined
+    let reportChat: Task['reportChat'] | undefined
+    if (isOpen) status = 'doing'
+    else if (held) status = 'todo'
+    else if (delivery?.state === 'done' && delivery.reportId !== undefined) {
+      status = 'review'
+      const report = db.getChat(delivery.reportId)
+      if (report) reportChat = { chatId: report.id, room: report.room ?? GLOBAL_ROOM }
+    } else if (delivery && delivery.state !== 'canceled') status = 'todo'
+    else return
+    // 이미 담당이 있는 카드(그 말로 직원이 만든 카드)는 담당·상태를 건드리지 않는다 — 가리키는 곳만 맞춘다
+    if (!card.assigneeId) {
+      this.saveTask({ ...card, assigneeId: receiverId, status, ...(reportChat ? { reportChat } : {}), updatedAt: Date.now() })
+      if (reportChat) {
+        const report = db.getChat(reportChat.chatId)
+        if (report && !report.taskId) {
+          const marked = db.markChatReport(report.id, { taskId: card.id, reportKind: report.reportKind ?? 'final' })
+          if (marked) this.emit('chatUpdate', marked)
+        }
+      }
+    }
+    if (status === 'doing' && this.tasks.get(cardId)?.status === 'doing' && !this.taskStartedAt.has(cardId)) this.taskStartedAt.set(cardId, Date.now())
+    this.setDelivery(chatId, receiverId, { taskId: cardId })
+  }
+
+  /** 옛 업무가 요청이 빠진 뒤 아무도 하지 않고 이어질 지시도 없는데 진행 중이면 닫는다 (진행 중에 갇히지 않게) */
+  private settleIdleCard(cardId: string) {
+    const card = this.tasks.get(cardId)
+    const staffId = card?.assigneeId
+    if (!card || !staffId || card.status !== 'doing' || card.isPractice || (card.plan && !card.plan.isAggregating)) return
+    if (unresolvedCountOf(card) > 0 || this.isCardAwaitingTeam(card.id, staffId)) return
+    if ([...this.hired.keys()].some((id) => cardIdsOf(this.origins.get(id) ?? []).includes(card.id) || this.waitingMsgs.list(id).some((w) => w.origin.cardId === card.id))) return
+    const plan = card.plan ? { plan: closedPlan(card.plan) } : {}
+    this.saveTask({ ...card, ...plan, status: finishedStatusOf(card), updatedAt: Date.now() })
+  }
+
   /**
    * 대표가 말풍선 아래 [바꾸기]로 업무 요청 연결을 고친다: 다른 업무(카드 id — 맨 위 업무로 올려 붙임) · 'new' 새 업무로 · 'none' 기록 안 함.
    * kind('add'|'change')를 주면 추가/수정 요청으로 표시한다 (같은 업무면 표시만 바꾼다).
@@ -7360,7 +7446,18 @@ ${m.summary}`, teamId: this.teamOf(chair.id)?.id ?? null, labId: lab?.id ?? null
     const base = sortedRequest(cur?.req ?? makeRequest({ kind: 'add', text: body, at: chat.ts, chatId, room, toStaffId: null }))
     const req = nextKind ? { ...base, kind: nextKind } : base
     if (target === 'new') {
-      this.splitRequest(cur?.task, req)
+      // 그 말로 이미 생긴 카드(끝난 것 포함)가 있으면 새로 만들지 않고 그 카드로 잇는다 — 같은 말의 업무가 둘 생기지 않게
+      const made = this.cardOfChat(chatId)
+      let next: Task
+      if (made) {
+        if (cur) this.dropRequest(cur.task.id, cur.req.id)
+        next = this.linkChatToCard(made, chatId)
+      } else {
+        next = this.splitRequest(cur?.task, req)
+      }
+      // 그 말을 받은 직원이 있으면 새 카드가 그 직원의 일로 이어진다 (하던 턴은 끊지 않는다)
+      this.handChatCardToReceiver(chatId, next.id)
+      if (cur && cur.task.id !== next.id) this.settleIdleCard(cur.task.id)
       return db.getChat(chatId)
     }
     const dest = this.tasks.get(target)
