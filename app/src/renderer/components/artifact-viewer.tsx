@@ -53,7 +53,7 @@ export function ArtifactViewer({ artifact, returnFocusRef, onClose }: { artifact
   return (
     <Dialog open={isOpen} onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="flex h-[85vh] max-w-5xl flex-col" onCloseAutoFocus={handleCloseAutoFocus}>
-        {held && <ViewerBody key={held.id} artifact={held} />}
+        {held && <ArtifactViewerBody key={held.id} artifact={held} />}
       </DialogContent>
     </Dialog>
   )
@@ -69,7 +69,8 @@ function useArtifactOwner(artifact: ViewerArtifact) {
   return { task, staffName }
 }
 
-function ViewerBody({ artifact }: { artifact: ViewerArtifact }) {
+/** 창 안쪽(실제 화면·원본 탭, 버전, 열기·내려받기, 실패 안내). isBare = 제목을 따로 그리는 다른 창(결과물 크게 보기) 안에 넣을 때 */
+export function ArtifactViewerBody({ artifact, isBare }: { artifact: ViewerArtifact; isBare?: boolean }) {
   const [tab, setTab] = useState<Tab>('live')
   // 처음엔 최신 버전 (undefined = 최신)
   const [version, setVersion] = useState<number | undefined>(undefined)
@@ -110,12 +111,14 @@ function ViewerBody({ artifact }: { artifact: ViewerArtifact }) {
   }
   return (
     <>
-      <DialogHeader>
-        <DialogTitle className="truncate pr-6" title={view?.title ?? artifact.title}>
-          {view?.title ?? artifact.title}
-        </DialogTitle>
-        <DialogDescription className="truncate">{desc || t(`artifact.kind.${artifact.kind}`)}</DialogDescription>
-      </DialogHeader>
+      {!isBare && (
+        <DialogHeader>
+          <DialogTitle className="truncate pr-6" title={view?.title ?? artifact.title}>
+            {view?.title ?? artifact.title}
+          </DialogTitle>
+          <DialogDescription className="truncate">{desc || t(`artifact.kind.${artifact.kind}`)}</DialogDescription>
+        </DialogHeader>
+      )}
       <div className="flex flex-wrap items-center gap-2">
         <Segmented<Tab>
           role="tablist"

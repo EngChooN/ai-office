@@ -18,13 +18,9 @@ export default {
     ja: '一日の記録を見る',
     zh: '查看每日记录',
   },
-  // 목록 판 맨 위 탭 (시안 results.js list(): '업무별 결과 n · 하루 기록')
-  'v2results.tab.byTask': {
-    ko: '업무별 결과',
-    en: 'By task',
-    ja: '業務別の成果',
-    zh: '按任务的成果',
-  },
+  // 맨 위 탭 (시안 results-2026 A안): 결과물 · 보고 · 하루 기록
+  'v2results.tab.items': { ko: '결과물', en: 'Results', ja: '成果物', zh: '成果' },
+  'v2results.tab.reports': { ko: '보고', en: 'Reports', ja: '報告', zh: '报告' },
   'v2results.tab.dailyLog': {
     ko: '하루 기록',
     en: 'Daily log',
@@ -113,6 +109,10 @@ export default {
     ja: '先月',
     zh: '上个月',
   },
+  // 결과물 탭의 세 묶음
+  'v2results.day.recent': { ko: '오늘·어제', en: 'Today & yesterday', ja: '今日・昨日', zh: '今天·昨天' },
+  'v2results.day.last7': { ko: '지난 7일', en: 'Past 7 days', ja: '過去7日', zh: '过去7天' },
+  'v2results.day.before': { ko: '그 전', en: 'Earlier', ja: 'それ以前', zh: '更早' },
   'v2results.dayCount': {
     ko: '{label} · {n}건',
     en: '{label} · {n}',
@@ -556,4 +556,26 @@ export default {
     ja: '毎週決めた時間に会議室で終わった業務を順に見せ、グループチャットに短い要約を投稿します。今すぐ開くは報告・成果物画面の上部にもあります。',
     zh: '每周在设定时间于会议室依次展示已完成的任务，并在群聊发布简短摘要。“立即举行”也在报告·成果页面顶部。',
   },
+  // 결과물 카드·크게 보기
+  'v2results.item.page': { ko: '화면 {n}/{total}', en: 'Screen {n}/{total}', ja: '画面 {n}/{total}', zh: '画面 {n}/{total}' },
+  'v2results.item.versions': { ko: '버전 {n}개', en: '{n} versions', ja: 'バージョン{n}件', zh: '{n}个版本' },
+  'v2results.item.aria': { ko: '크게 보기: {title} · {kind} · {staff} · {time}', en: 'View larger: {title} · {kind} · {staff} · {time}', ja: '大きく見る: {title} · {kind} · {staff} · {time}', zh: '放大查看：{title} · {kind} · {staff} · {time}' },
+  'v2results.noItems.title': { ko: '아직 결과물이 없어요', en: 'No results yet', ja: 'まだ成果物がありません', zh: '还没有成果' },
+  'v2results.noItems.desc': {
+    ko: '직원이 만든 화면이나 문서를 올리면 여기에 그림으로 모여요. 보고 글은 ‘보고’ 탭에 있어요.',
+    en: 'Screens and documents your staff create gather here as pictures. Written reports are in the Reports tab.',
+    ja: '社員が作った画面や文書を上げると、ここに絵で集まります。報告の文章は「報告」タブにあります。',
+    zh: '员工提交的画面和文档会以图片形式汇集在这里。文字报告在“报告”标签中。',
+  },
+  'v2results.noItems.reports': { ko: '보고 보기', en: 'See reports', ja: '報告を見る', zh: '查看报告' },
+  'v2results.sec.items': { ko: '이 보고의 결과물 {n}', en: 'Results of this report {n}', ja: 'この報告の成果物 {n}', zh: '此报告的成果 {n}' },
+  'v2results.sec.files': { ko: '바뀐 파일 {n}', en: 'Changed files {n}', ja: '変更ファイル {n}', zh: '变更文件 {n}' },
+  'v2results.big.prev': { ko: '이전 결과물', en: 'Previous result', ja: '前の成果物', zh: '上一个成果' },
+  'v2results.big.next': { ko: '다음 결과물', en: 'Next result', ja: '次の成果物', zh: '下一个成果' },
+  'v2results.big.read': { ko: '보고 읽기', en: 'Read report', ja: '報告を読む', zh: '阅读报告' },
+  'v2results.big.unread': { ko: '보고 닫기', en: 'Close report', ja: '報告を閉じる', zh: '关闭报告' },
+  'v2results.big.same': { ko: '같은 업무', en: 'Same task', ja: '同じ業務', zh: '同一任务' },
+  'v2results.big.reportOf': { ko: '이 결과물의 보고', en: 'Report for this result', ja: 'この成果物の報告', zh: '此成果的报告' },
+  'v2results.big.imageFail': { ko: '화면을 불러오지 못했어요', en: 'Couldn’t load this screen', ja: '画面を読み込めませんでした', zh: '无法加载画面' },
+  'v2results.big.imageFailDesc': { ko: '파일이 지워졌거나 PC와 연결이 끊겼을 수 있어요.', en: 'The file may have been deleted, or the PC is disconnected.', ja: 'ファイルが削除されたか、PCとの接続が切れた可能性があります。', zh: '文件可能已删除，或与电脑的连接已断开。' },
 } satisfies Record<string, { ko: string; en: string; ja: string; zh: string }>

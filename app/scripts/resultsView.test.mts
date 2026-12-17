@@ -2,7 +2,25 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { GalleryEntry } from '../src/shared/gallery.ts'
-import { DEFAULT_RESULTS_FILTER, attachmentCount, filterResults, groupByDay, isFiltered, mainKind, resultBadge, resultKinds, resultsStats, reviewedAt } from '../src/shared/resultsView.ts'
+import {
+  DEFAULT_RESULTS_FILTER,
+  RESULTS_PAGE,
+  attachmentCount,
+  dayKeyOf,
+  filterItems,
+  filterResults,
+  groupByDay,
+  isFiltered,
+  itemsFilterOf,
+  itemsOf,
+  mainKind,
+  resultBadge,
+  resultKinds,
+  resultsStats,
+  reviewedAt,
+  stepItem,
+  viewerItems,
+} from '../src/shared/resultsView.ts'
 
 const NOW = new Date(2026, 11, 4, 15, 0).getTime()
 const HOUR = 3_600_000
@@ -142,4 +160,97 @@ test('배지: 검토 중 카드만 검토 대기, 끝났거나 카드가 없으�
   assert.equal(reviewedAt([{ state: 'review', at: 1 }]), null)
   // 대화 지시 카드는 검토 없이 바로 완료 — 검토 완료 시각이 없다
   assert.equal(reviewedAt([{ state: 'working', at: 1 }, { state: 'done', at: 2 }]), null)
+})
+
+const DAY = 24 * HOUR
+const ALL = { ...DEFAULT_RESULTS_FILTER, period: 'all' as const }
+
+test('결과물 탭: 화면 2장·문서 1개는 카드 3개, 바뀐 파일·보고만 있는 업무는 카드가 없다', () => {
+  const e = entry({ id: 'a', title: '첫 화면 고치기', images: [img('1'), img('2')], artifacts: [{ ...art('d'), title: '비교 문서', version: 3 }], files: [{ path: 'x.ts', added: 1, removed: 0 }] })
+  const items = itemsOf(e)
+  assert.deepEqual(
+    items.map((i) => [i.kind, i.title, i.page, i.versions]),
+    [
+      ['screen', '첫 화면 고치기', [1, 2], 1],
+      ['screen', '첫 화면 고치기', [2, 2], 1],
+      ['doc', '비교 문서', null, 3],
+    ],
+  )
+  assert.deepEqual(itemsOf(entry({ id: 'f', files: [{ path: 'x', added: 1, removed: 0 }] })), [])
+  assert.deepEqual(itemsOf(entry({ id: 'r' })), [])
+  // 업무 결과 문서도 문서 카드 (휴대폰에는 경로가 오지 않아 id로 가른다)
+  const docs = itemsOf(entry({ id: 'w', docs: [{ ...img('w1'), name: 'a.docx' }, { ...img('w2'), name: 'b.xlsx' }] }))
+  assert.deepEqual(
+    docs.map((i) => [i.title, i.source.type === 'doc' && i.source.docKind]),
+    [
+      ['a.docx', 'docx'],
+      ['b.xlsx', 'xlsx'],
+    ],
+  )
+})
+
+test('결과물 묶음 경계: 어제 0시까지 오늘·어제, 오늘 빼고 6일 전 0시까지 지난 7일, 그 앞은 그 전', () => {
+  const today = new Date(2026, 11, 4).getTime()
+  const kind = (at: number) => dayKeyOf(at, NOW, 'span').kind
+  assert.equal(kind(NOW), 'recent')
+  assert.equal(kind(today - DAY), 'recent')
+  assert.equal(kind(today - DAY - 1), 'last7')
+  assert.equal(kind(today - 6 * DAY), 'last7')
+  assert.equal(kind(today - 6 * DAY - 1), 'before')
+})
+
+test('결과물 거르기: 종류·찾기·프로젝트·기간, 보고 탭의 파일·보고 조건은 무시한다', () => {
+  const list = [
+    entry({ id: 'a', title: '홈 화면', images: [img('1')], artifacts: [{ ...art('d'), title: '비교 시안' }], labId: 'L1' }),
+    entry({ id: 'b', title: '매출', staffName: '류데이터', docs: [{ ...img('w'), name: '3분기.xlsx' }], finishedAt: NOW - 2 * HOUR }),
+    entry({ id: 'old', title: '예전 화면', images: [img('2')], labId: 'L1', finishedAt: NOW - 60 * DAY }),
+  ]
+  const ids = (f: Partial<typeof ALL>) => filterItems(list, { ...DEFAULT_RESULTS_FILTER, ...f }, NOW).map((i) => i.key)
+  assert.deepEqual(ids({}), ['a/image:1', 'a/artifact:d', 'b/doc:w'])
+  assert.deepEqual(ids({ kind: 'screen' }), ['a/image:1'])
+  assert.deepEqual(ids({ kind: 'doc' }), ['a/artifact:d', 'b/doc:w'])
+  assert.deepEqual(ids({ query: '비교' }), ['a/artifact:d'])
+  assert.deepEqual(ids({ query: '홈' }), ['a/image:1', 'a/artifact:d'])
+  assert.deepEqual(ids({ query: '류데이터' }), ['b/doc:w'])
+  assert.deepEqual(ids({ labId: 'L1', period: 'all', kind: 'screen' }), ['a/image:1', 'old/image:2'])
+  for (const kind of ['file', 'report'] as const) {
+    assert.equal(ids({ kind }).length, 3)
+    assert.equal(itemsFilterOf({ ...DEFAULT_RESULTS_FILTER, kind }).kind, null)
+  }
+})
+
+test('같은 결과물이 여러 업무에 있으면 가장 최근 것 하나만, 이름은 업무마다 다르다', () => {
+  const list = [entry({ id: 'old', artifacts: [art('d')], finishedAt: NOW - 5 * HOUR }), entry({ id: 'new', artifacts: [{ ...art('d'), version: 2 }] })]
+  const items = filterItems(list, ALL, NOW)
+  assert.deepEqual(
+    items.map((i) => [i.key, i.versions]),
+    [['new/artifact:d', 2]],
+  )
+  assert.notEqual(itemsOf(list[0])[0].key, itemsOf(list[1])[0].key)
+})
+
+test('결과물 1,000건: 처음 50개만 보이고 묶음마다 전체 수는 그대로', () => {
+  const list = Array.from({ length: 1000 }, (_, i) => entry({ id: `e${i}`, images: [img(`i${i}`)], finishedAt: NOW - i * HOUR }))
+  const items = filterItems(list, ALL, NOW)
+  const first = groupByDay(items, NOW, 'span', RESULTS_PAGE)
+  assert.equal(first.reduce((n, g) => n + g.items.length, 0), 50)
+  const all = groupByDay(items, NOW, 'span')
+  assert.deepEqual(all.map((g) => g.key.kind), ['recent', 'last7', 'before'])
+  assert.equal(all.reduce((n, g) => n + g.total, 0), 1000)
+  assert.equal(first[0].total, all[0].total)
+})
+
+test('크게 보기 순서: 거른 목록을 따라 이전·다음, 목록에 없으면 같은 업무의 결과물', () => {
+  const a = entry({ id: 'a', images: [img('1'), img('2')] })
+  const b = entry({ id: 'b', artifacts: [art('d')], finishedAt: NOW - 2 * HOUR })
+  const shown = filterItems([a, b], ALL, NOW)
+  assert.equal(viewerItems(shown, shown[1]), shown)
+  assert.equal(stepItem(shown, 'a/image:2', 1)?.key, 'b/artifact:d')
+  assert.equal(stepItem(shown, 'a/image:1', -1), null)
+  assert.equal(stepItem(shown, 'b/artifact:d', 1), null)
+  const docsOnly = filterItems([a, b], { ...ALL, kind: 'doc' }, NOW)
+  assert.deepEqual(
+    viewerItems(docsOnly, itemsOf(a)[0]).map((i) => i.key),
+    ['a/image:1', 'a/image:2'],
+  )
 })

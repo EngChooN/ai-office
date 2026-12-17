@@ -35,6 +35,7 @@ Please update the PC and phone apps together. A new phone must be approved on th
 - The desktop secretary is redone with Ask, Assign and Approve tabs, and the office and staff art is redrawn. Before staff post a comment, message or form on the web, the approval card shows the full text to be sent.
 - A new phone must be approved on the PC before it connects. You can connect up to 8 phones.
 - Plain-language reports are even plainer. Staff use everyday words instead of developer terms, and when you need to choose, they say what each option leads to and which one they recommend.
+- "Reports & results" now has Results, Reports and Daily log tabs, so you can flip through results as large picture cards and read the report alongside. 1,000 tasks with results and 300 report-only tasks are kept separately, so reports never push results out.
 
 ## [1.10.1] - 2026-11-29
 

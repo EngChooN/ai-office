@@ -529,7 +529,8 @@ function TodayAside() {
 
 /** '화면 2 · 문서 1' / '보고 · 첨부 없음' */
 function resultKind(r: GalleryEntry): string {
-  const parts = [r.images.length ? t('today.kind.images', { n: r.images.length }) : null, r.files.length + (r.artifacts?.length ?? 0) ? t('today.kind.files', { n: r.files.length + (r.artifacts?.length ?? 0) }) : null].filter(Boolean)
+  const files = r.files.length + (r.artifacts?.length ?? 0) + (r.docs?.length ?? 0)
+  const parts = [r.images.length ? t('today.kind.images', { n: r.images.length }) : null, files ? t('today.kind.files', { n: files }) : null].filter(Boolean)
   return parts.length ? parts.join(' · ') : t('today.kind.reportOnly')
 }
 

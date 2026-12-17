@@ -5,7 +5,7 @@
 
 import { codexExitText } from '../../../shared/codexExit.ts'
 import { APP_VERSION } from '@/lib/changelog'
-import { companyFromXp, DEFAULT_EQUIPMENT, DEFAULT_SETTINGS, type ChatMessage, type OfficeSnapshot, type Staff, type StaffFault, type WorkState } from '@shared/types'
+import { companyFromXp, DEFAULT_EQUIPMENT, DEFAULT_SETTINGS, type ArtifactInfo, type ArtifactRef, type ChatMessage, type OfficeSnapshot, type Staff, type StaffFault, type WorkState } from '@shared/types'
 import type { GridItem, SeatSetPart } from '@shared/iso/furniture'
 import type { GalleryEntry } from '@shared/gallery'
 import type { KnowledgeEntry, KnowledgeInput } from '@shared/knowledge'
@@ -709,6 +709,87 @@ if (params.get('media') === '1') {
     { id: 203, ts: now - 5 * min, from: 's1', text: 'PC 1400 화면도 찍었어요.', attachments: [photo(3, 2800, 1800, '#c9d6ff', '#e2e2e2'), photo(4, 2800, 1800, '#ffd8b5', '#d6c9ff')] },
     { id: 204, ts: now - 3 * min, from: 's1', text: '정리 문서입니다.', attachments: [{ id: 'art-b', name: 'notes.md', path: '', mime: 'text/markdown', size: 900, artifact: { id: 'art-b', title: '화면 정리 문서', kind: 'md', version: 1, name: 'notes.md', size: 900 } }] },
   )
+}
+
+// ?results=N: 보고·결과물 화면에 결과물 있는 항목 N개(+ 10개마다 보고만·바뀐 파일만 항목 1개씩) · results=empty: 보고만 3건 · results=error: 목록 받기 실패
+// 원본 받기(read)는 250ms 걸리고 window.__artifactStats로 동시에 받는 수를 센다. 응답은 아래 impl·port의 RESULTS 갈래
+declare global {
+  interface Window {
+    __artifactStats?: { reading: number; maxReading: number; reads: number }
+  }
+}
+const RESULTS = params.get('results')
+const RESULT_GALLERY: GalleryEntry[] = []
+const RESULT_ARTIFACTS = new Map<string, ArtifactInfo>()
+const RESULT_MISSING = new Set<string>()
+if (RESULTS !== null) {
+  window.__artifactStats = { reading: 0, maxReading: 0, reads: 0 }
+  const SHORT = ['로그인 화면 시안', '주간 지표 정리', '알림 문구 다듬기', '분기 비교표', '설정 화면 개편', '온보딩 흐름도', '검색 속도 측정']
+  const LONG = [
+    '휴대폰과 PC에서 같은 결과물을 열었을 때 카드 높이와 글자 줄바꿈이 어긋나지 않도록 배치 규칙을 다시 정리하고 화면별 예시까지 붙인 문서',
+    '처음 쓰는 사람이 직원 고용부터 첫 업무 보고를 받을 때까지 어디에서 멈추는지 단계별로 살펴보고 고칠 순서를 정한 개선안',
+    '결재 대기·질문·실패 알림이 한꺼번에 몰렸을 때 무엇을 먼저 보여 줄지 정하는 기준과 세 가지 화면 시안 비교',
+  ]
+  const hour = 60 * min
+  const photo = (n: number, isPhone: boolean) => {
+    const hue = (n * 47) % 360
+    const [w, h] = isPhone ? [390, 844] : [1440, 900]
+    return { id: demoPhoto(`결과 ${n + 1}`, w, h, `hsl(${hue} 70% 72%)`, `hsl(${(hue + 60) % 360} 65% 82%)`), name: `결과-${n + 1}-${isPhone ? '폰' : 'PC'}.png`, path: '', mime: 'image/png', size: 120_000 }
+  }
+  const doc = (id: string, name: string, size: number) => ({ id, name, path: `/Users/me/out/${name}`, mime: '', size })
+  const DOCS = [doc('d1', '매출-정리.xlsx', 48 * 1024), doc('d2', '매출-보고서.docx', 120 * 1024), doc('d3', '보고-발표.pptx', 2400 * 1024)]
+  const add = (id: string, title: string, summary: string, rest: Partial<GalleryEntry> = {}) => {
+    const i = RESULT_GALLERY.length
+    const s = staff[i % staff.length]
+    const finishedAt = now - 10 * min - i * hour
+    const entry: GalleryEntry = { id, title, staffId: s.id, staffName: s.name, teamId: s.teamId, labId: i % 5 === 0 ? 'lab1' : null, summary, body: `${summary}\n\n- 바뀐 점을 먼저 적었어요.\n- 확인이 필요한 곳은 따로 표시했어요.`, links: [], images: [], files: [], finishedAt, startedAt: finishedAt - 40 * min, origin: i % 7 === 3 ? 'meeting' : 'owner', ...rest }
+    RESULT_GALLERY.push(entry)
+    return entry
+  }
+  const artifact = (n: number, kind: 'html' | 'md', title: string) => {
+    const id = `res-${kind}-${n}`
+    const version = kind === 'md' ? 3 : 1
+    const ref = { id, title, kind, version, name: `result-${n + 1}.${kind}`, size: 3000 }
+    // 20개마다 html·md 하나씩은 원본 파일이 없어진 것으로 (404)
+    if (n % 20 === 13 || n % 20 === 10) RESULT_MISSING.add(id)
+    return ref
+  }
+  const register = (e: GalleryEntry) => {
+    for (const a of e.artifacts ?? [])
+      if (!RESULT_ARTIFACTS.has(a.id)) RESULT_ARTIFACTS.set(a.id, { ...a, origin: e.origin, staffId: e.staffId, staffName: e.staffName, taskId: e.id, updatedAt: e.finishedAt, versionCount: a.version })
+  }
+  const total = RESULTS === 'empty' || RESULTS === 'error' ? 0 : Math.max(0, Math.floor(Number(RESULTS)) || 0)
+  let sharedRef: ArtifactRef | null = null
+  for (let n = 0; n < total; n++) {
+    const title = n === 0 ? '원격 프로토콜 v2 규격' : n % 3 === 2 ? `${LONG[Math.floor(n / 3) % LONG.length]} ${n + 1}차` : `${SHORT[n % SHORT.length]} ${n + 1}`
+    const summary = '요청하신 내용을 정리해 결과물로 올렸어요. 확인해 주세요.'
+    const kind = n % 4
+    if (kind === 0) {
+      // n=4 한 장은 일부러 깨진 그림
+      const image = photo(n, n % 8 === 4)
+      add(n === 0 ? 'k5' : `res-${n}`, title, summary, { images: [n === 4 ? { ...image, id: 'data:image/png;base64,broken', name: '깨진-그림.png' } : image] })
+    } else if (kind === 1) {
+      // n=5는 n=1과 같은 아티팩트를 가리킨다
+      const ref: ArtifactRef = n === 5 && sharedRef ? sharedRef : artifact(n, 'html', title)
+      if (n === 1) sharedRef = ref
+      register(add(`res-${n}`, title, summary, { images: [photo(n, false), photo(n + 1000, true)], artifacts: [ref] }))
+    } else if (kind === 2) register(add(`res-${n}`, title, summary, { artifacts: [artifact(n, 'md', title)] }))
+    else add(`res-${n}`, title, summary, { docs: [[DOCS[0]], [DOCS[1]], [DOCS[2]], DOCS][Math.floor(n / 4) % 4] })
+    if (n % 10 === 9) {
+      add(`rep-${n}`, `진행 상황 보고 ${(n + 1) / 10}`, '오늘 한 일과 남은 일을 정리했어요. 막힌 곳은 없어요.')
+      add(`file-${n}`, `버튼 간격 수정 ${(n + 1) / 10}`, '버튼 사이 간격을 8px로 맞췄어요.', { files: [{ path: 'src/components/Button.tsx', added: 12, removed: 4 }, { path: 'src/index.css', added: 3, removed: 3 }] })
+    }
+  }
+  if (RESULTS === 'empty') for (let n = 0; n < 3; n++) add(`rep-${n}`, `진행 상황 보고 ${n + 1}`, '오늘 한 일과 남은 일을 정리했어요. 막힌 곳은 없어요.')
+}
+/** 가짜 결과물 원본 — id마다 제목·색이 다르고, md는 버전마다 내용이 조금 다르다 */
+function resultSource(a: ArtifactInfo, version: number): string {
+  const n = Number(a.id.split('-').at(-1))
+  if (a.kind === 'md')
+    return `# ${a.title}\n\n> ${version}번째 판 · 예시 문서\n\n## 한눈에 보기\n\n화면을 여는 데 걸리는 시간을 **${40 + (n % 30)}%** 줄이는 방법을 정리했어요.\n\n| 항목 | 지금 | 목표 |\n| --- | --- | --- |\n| 첫 화면 | ${2 + (n % 3)}.4초 | 1.5초 |\n| 목록 넘기기 | ${30 + (n % 20)}fps | 60fps |\n\n## 할 일\n\n${Array.from({ length: version + 2 }, (_, i) => `${i + 1}. ${['그림을 나눠 받기', '보이는 카드만 그리기', '글꼴 미리 받기', '캐시 기간 정하기', '다시 재기'][i]}`).join('\n')}\n\n## 확인한 방법\n\n- 같은 자료로 세 번씩 쟀어요.\n- 느린 기기 설정도 함께 봤어요.\n\n\`\`\`ts\nconst visible = items.slice(start, end)\n\`\`\`\n`
+  const hue = (n * 67) % 360
+  const bars = Array.from({ length: 7 }, (_, i) => `<i style="height:${25 + ((n * 13 + i * 29) % 70)}%"></i>`).join('')
+  return `<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${a.title}</title><style>*{box-sizing:border-box}body{margin:0;font:16px/1.6 system-ui,sans-serif;color:#1d2433;background:hsl(${hue} 45% 96%)}header{padding:40px 32px;color:#fff;background:linear-gradient(120deg,hsl(${hue} 60% 42%),hsl(${(hue + 50) % 360} 60% 50%))}h1{margin:0;font-size:28px;line-height:1.35}main{padding:24px 32px;display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}section{background:#fff;border-radius:14px;padding:20px}b{display:block;font-size:30px}.wide{grid-column:1/-1}.bars{display:flex;gap:12px;height:180px;align-items:flex-end}.bars i{flex:1;border-radius:6px 6px 0 0;background:hsl(${hue} 60% 55%)}</style></head><body><header><h1>${a.title}</h1><p>예시로 만든 화면이에요 · v${version}</p></header><main><section>이번 주 방문<b>${(1200 + n * 37).toLocaleString()}</b></section><section>끝낸 업무<b>${12 + (n % 40)}건</b></section><section>만족도<b>${80 + (n % 18)}%</b></section><section class="wide"><h2>요일별 변화</h2><div class="bars">${bars}</div></section><section class="wide"><h2>정리</h2><p>목요일에 가장 많이 썼고, 주말에는 줄었어요. 다음 주에는 첫 화면을 바꿔 다시 재요.</p></section></main></body></html>`
 }
 
 // ?quick=answered|writing|permit: 빠른 대화 하나(q1, 스크롤될 만큼 긴 대화) — 떠 있는 입력줄·상태 줄·폰 승인 줄 확인용 (12-06). 여는 법: &view=chat&room=quick:q1
@@ -1461,7 +1542,17 @@ const impl: Record<string, (...args: never[]) => unknown> = {
   },
   saveKnowledge: async (input: KnowledgeInput) => ({ id: input.id ?? 'k1', kind: input.kind, title: input.title, body: input.body, tags: input.tags ?? [], staffId: null, staffName: '', docPath: input.docPath ?? null, createdAt: now, updatedAt: now }),
   deleteKnowledge: async () => {},
-  galleryList: async () => DOC_GALLERY,
+  galleryList: async () => {
+    if (RESULTS === 'error') throw new Error('gallery preview error')
+    return RESULTS === null ? DOC_GALLERY : RESULT_GALLERY
+  },
+  // ?results=N의 아티팩트만 답한다 (없을 때는 예전처럼 값이 없다)
+  artifactList: () => (RESULTS === null ? undefined : [...RESULT_ARTIFACTS.values()]),
+  artifactVersions: (id: string) => {
+    const a = RESULT_ARTIFACTS.get(id)
+    if (RESULTS === null) return undefined
+    return a ? Array.from({ length: a.version }, (_, i) => ({ version: i + 1, name: a.name, size: a.size - (a.version - 1 - i) * 200, createdAt: a.updatedAt - (a.version - 1 - i) * 20 * min })) : []
+  },
   deleteGalleryEntry: async () => {},
   runDemoDayNow: async () => {},
   demoReact: async () => {},
@@ -1552,6 +1643,18 @@ const port: Port = {
     if (msg.type === 'upload') return ok({ id: crypto.randomUUID(), name: msg.name, mime: msg.mime, size: Math.floor((msg.base64.length * 3) / 4) })
     // 예전 PC(1.4.5 전)는 결과물 받기 주소를 몰라 not_found로 답한다
     if ((msg.type === 'read' || (msg.type === 'download' && msg.kind === 'artifact')) && params.get('pc') === 'old') return fail(404, 'not_found', '찾을 수 없어요')
+    const stats = window.__artifactStats
+    if (msg.type === 'read' && stats) {
+      stats.reads++
+      stats.reading++
+      stats.maxReading = Math.max(stats.maxReading, stats.reading)
+      return void setTimeout(() => {
+        stats.reading--
+        const a = RESULT_ARTIFACTS.get(msg.fileId)
+        if (!a || RESULT_MISSING.has(a.id)) return fail(404, 'file_not_found', '파일을 찾을 수 없어요')
+        ok({ name: a.name, text: resultSource(a, msg.version ?? a.version) })
+      }, 250)
+    }
     if (msg.type === 'read') return ok({ name: 'preview.html', text: '<h1>미리보기 결과물</h1><p>휴대폰에서 받은 원본이에요.</p>' })
     if (msg.type === 'download') return ok(msg.name || `${msg.fileId}.html`)
     // 셸은 자산 출처의 미리보기 주소를 준다. 브라우저 미리보기는 blob 주소로 대신한다 (blob은 화면 CSP를 물려받아 스크립트는 안 돈다)

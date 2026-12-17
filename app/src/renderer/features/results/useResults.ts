@@ -1,5 +1,5 @@
 // 보고·결과물 화면의 자료 — 결과 목록(galleryList)·불러오는 중/실패, 결과 열기 실패, 결과가 있는 기기
-import { useCallback, useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { create } from 'zustand'
 import { useOffice } from '@/store'
 import { IS_REMOTE_SCREEN } from '@/shell'
@@ -13,7 +13,12 @@ export type ResultsStatus = 'loading' | 'ready' | 'error'
 /** 결과 열기 실패: offline = 결과 파일이 있는 PC와 끊김 · gone = 파일이 이미 없음 · missing = 그 버전을 못 찾음 · other = 그 밖 */
 export type OpenFailure = 'offline' | 'gone' | 'missing' | 'other'
 
+/** 이 화면이 그리는 두 탭 (하루 기록은 따로 화면) */
+export type ResultsTab = 'items' | 'reports'
+
 interface ResultsState {
+  /** 열린 탭 — 하루 기록 화면에서 돌아올 때도 고른 탭으로. 다른 메뉴로 나가면 처음(결과물)으로 */
+  tab: ResultsTab
   status: ResultsStatus
   entries: GalleryEntry[]
   /** 결과 열기에 실패한 결과 id → 까닭 (다시 시도에 성공하면 지운다) */
@@ -25,6 +30,7 @@ interface ResultsState {
 }
 
 export const useResults = create<ResultsState>((set) => ({
+  tab: 'items',
   status: 'loading',
   entries: [],
   failures: {},
@@ -39,7 +45,11 @@ export const useResults = create<ResultsState>((set) => ({
   pick: (pickId) => set({ pickId }),
 }))
 
-/** 다른 화면(오늘의 업무·보드 등)에서 결과 하나를 골라 보고·결과물 화면을 연다 */
+useOffice.subscribe((s, prev) => {
+  if (s.view !== prev.view && s.view !== 'gallery' && s.view !== 'report') useResults.setState({ tab: 'items' })
+})
+
+/** 다른 화면(오늘의 업무·보드 등)에서 결과 하나를 골라 보고·결과물 화면의 '보고' 탭을 연다 (ResultsPage가 pickId를 받아 고른다) */
 export function openResult(id: string) {
   useResults.getState().pick(id)
   useOffice.getState().setView('gallery')
@@ -70,16 +80,30 @@ export async function loadResults(): Promise<boolean> {
   }
 }
 
+/** 업무 끝남·결과물 바뀜·보고 글이 한꺼번에 와도 목록(최대 1,300건)은 한 번만 다시 받는다 */
+const REFRESH_WAIT_MS = 300
+let refreshTimer: ReturnType<typeof setTimeout> | undefined
+function refreshSoon() {
+  clearTimeout(refreshTimer)
+  refreshTimer = setTimeout(() => void loadResults(), REFRESH_WAIT_MS)
+}
+
 /**
  * 화면이 열려 있는 동안 목록을 맞춘다: 열 때, 보드 카드가 검토·완료로 넘어갈 때, 직원이 결과물을 (다시) 올려 대화로 보고가 올 때.
  * (업무 카드가 지워진 결과도 새 버전으로)
  */
 export function useResultsSync() {
   const reviewCount = useOffice((s) => s.tasks.filter((x) => x.status === 'review' || x.status === 'done').length)
-  const refresh = useCallback(() => void loadResults(), [])
-  useEffect(refresh, [refresh, reviewCount])
-  useEffect(() => window.office.onGalleryChanged(refresh), [refresh])
-  useEffect(() => window.office.onChat((m) => m.attachments?.some((a) => a.artifact) && refresh()), [refresh])
+  const isFirst = useRef(true)
+  useEffect(() => {
+    // 처음 열 때는 기다리지 않는다
+    if (isFirst.current) void loadResults()
+    else refreshSoon()
+    isFirst.current = false
+  }, [reviewCount])
+  useEffect(() => window.office.onGalleryChanged(refreshSoon), [])
+  useEffect(() => window.office.onChat((m) => m.attachments?.some((a) => a.artifact) && refreshSoon()), [])
+  useEffect(() => () => clearTimeout(refreshTimer), [])
 }
 
 /** 결과 열기 실패 코드 → 까닭 (artifact-viewer와 같은 코드) */
