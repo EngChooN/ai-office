@@ -620,6 +620,7 @@ export function MessageList({
   const isFillingUp = isEmpty && firstId !== undefined && older.hasMore !== false && olderLoad.state !== 'error'
   // 새 메시지: 줄을 차지하지 않고 목록 맨 아래 가운데에 떠 있는 버튼 (시안 chat-new)
   const isAway = !scroll.isNear
+  const isRoundDown = Boolean(threadId) && scroll.unread === 0
   let lastDay = ''
   // 연속 메시지 묶기: 바로 앞 글(시스템 줄·방 요약·날짜선·구분선이 끼면 끊긴다)
   let prevMsg: ChatMessage | null = null
@@ -690,10 +691,11 @@ export function MessageList({
         </div>
       </div>
       {isAway && (
-        <div className="pointer-events-none absolute inset-x-0 z-[11] flex justify-center" style={{ bottom: 'calc(var(--foot-h, 0px) + 12px)' }}>
-          <button type="button" onClick={() => scroll.scrollToBottom(true)} className="bg-primary text-primary-foreground pointer-events-auto inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold shadow-[0_4px_16px_rgba(0,0,0,.18)] max-md:min-h-12 max-md:text-sm">
-            <ChevronDownIcon className="size-3.5" />
-            {scroll.unread > 0 ? t('talk.newBelow', { count: scroll.unread > 99 ? '99+' : scroll.unread }) : t('common.toBottom')}
+        // 휴대폰 업무 대화방은 오른쪽 동그라미 — 가운데 알약은 '받는 업무' 줄 위 질문 제목을 가린다. 새 글이 있을 때만 글자를 붙인다
+        <div className={cn('pointer-events-none absolute inset-x-0 z-[11] flex justify-center', threadId && 'max-md:justify-end max-md:px-3')} style={{ bottom: 'calc(var(--foot-h, 0px) + 12px)' }}>
+          <button type="button" onClick={() => scroll.scrollToBottom(true)} className={cn('bg-primary text-primary-foreground pointer-events-auto inline-flex items-center justify-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold shadow-[0_4px_16px_rgba(0,0,0,.18)] max-md:min-h-12 max-md:text-sm', isRoundDown && 'max-md:size-11 max-md:min-h-0 max-md:p-0')}>
+            <ChevronDownIcon className={cn('size-3.5', isRoundDown && 'max-md:size-5')} />
+            <span className={cn(isRoundDown && 'max-md:sr-only')}>{scroll.unread > 0 ? t('talk.newBelow', { count: scroll.unread > 99 ? '99+' : scroll.unread }) : t('common.toBottom')}</span>
           </button>
         </div>
       )}
