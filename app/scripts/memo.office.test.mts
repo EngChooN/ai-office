@@ -628,6 +628,19 @@ for (const status of ['waiting', 'approved'] as const) {
   })
 }
 
+test('고친 글 보내기: 방 없는 업무면 답이 전체 방이 아니라 담당의 소속 방(처음 보고가 올라간 방)으로 간다', async () => {
+  const team = office.createTeam('메모팀', '#888888')
+  const a = hire('팀담당', team.id)
+  newNote('n1', [L('x', 'todo', '버튼 색 고치기')])
+  const r = office.memoAssign({ noteId: 'n1', lineIds: ['x'], staffId: a, mode: 'each' })
+  assert.ok('created' in r)
+  const { taskId, linkId } = r.created[0]
+  await idleWithPlan(a, taskId, 'waiting')
+  editLine('x', '버튼 색을 빨강으로 고치기')
+  assert.equal(office.memoSendEdit({ noteId: 'n1', linkIds: [linkId] }).sent.length, 1)
+  assert.equal((priv().origins.get(a)!.at(-1) as { room?: string }).room, team.id)
+})
+
 test('고친 글 보내기: 담당이 다른 일을 하는 중이면 끊지 않고 그 뒤에 전한다 (카드는 먼저 닫히지 않는다)', async () => {
   const { a, created } = assigned([L('x', 'todo', '버튼 색 고치기')], ['x'])
   const { taskId, linkId } = created[0]

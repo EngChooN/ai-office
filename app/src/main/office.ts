@@ -5788,7 +5788,8 @@ export class Office extends EventEmitter<{
       // 담당이 지금 이 카드를 하는 중도, 기다리는 중도 아닌 진행 중 카드(계획 확인 대기·하위 업무 진행 중 등) — 단체방에서 업무에 붙은 말과 같은 규칙으로 전한다:
       // 요청 id 안내를 붙이고 이 카드의 일로 잇는다(카드가 먼저 닫히지 않게). 담당이 다른 일을 하는 중이면 끊지 않고 대기 메시지로 그 뒤에 보낸다
       const note = `\n\n${t('staff.msg.requestLinkedSelf', { title: task.title, requestId: req.id })}`
-      const origin: Origin = { kind: 'chat', room: this.taskRoom(taskId) ?? GLOBAL_ROOM, cardId: taskId }
+      // 방 없는 업무(메모로 시킨 일)는 처음 보고가 담당의 소속 방에 올라갔으니 답도 같은 방으로
+      const origin: Origin = { kind: 'chat', room: this.taskRoom(taskId) ?? this.homeRoomOf(staffId) ?? GLOBAL_ROOM, cardId: taskId }
       this.instructFromPanel(staffId, `${text}${note}`, [], origin)
     }
     return { ok: true, requestId: req.id }
