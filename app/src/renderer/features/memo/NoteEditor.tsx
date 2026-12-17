@@ -26,7 +26,7 @@ import { busyOf, canAssignLine, lineMarks, sentList, unsentTodoIds } from './mem
 import { settleConflict } from './memoStore'
 import { CAN_WRITE, useIsMemoOffline, useIsOneColumn } from './phoneMemo'
 import type { MemoSession, MemoSessionState } from './session'
-import { stateLabel, toneOf } from './TaskBits'
+import { RoomAndStaff, stateLabel, toneOf } from './TaskBits'
 import { TaskInfoDialog } from './TaskInfoDialog'
 import './memo.css'
 
@@ -594,9 +594,9 @@ function SentMenu({ links, onInfo }: { links: readonly MemoLinkView[]; onInfo(v:
           <div className="flex max-h-[60vh] flex-col gap-0.5 overflow-y-auto" data-memo-sentlist>
             {list.map((v) => (
               <Button key={v.link.id} variant="ghost" onClick={() => (close(), onInfo(v))} className="text-foreground h-auto flex-col items-start gap-1 rounded-(--r-menu-item) px-3 py-2 text-left font-normal whitespace-normal">
-                <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                <span className="flex max-w-full items-center gap-1.5 text-xs text-muted-foreground">
                   <Badge variant={toneOf(v)}>{v.status.state && stateLabel(v.status.state)}</Badge>
-                  {v.staffName}
+                  <RoomAndStaff view={v} />
                 </span>
                 <b className="line-clamp-2 text-[13.5px] leading-[1.35] font-semibold">{v.taskTitle ?? v.link.baseLines[0]?.text}</b>
                 {v.isTextGone && <span className="text-xs text-muted-foreground">{t('memo.textGone')}</span>}

@@ -215,7 +215,7 @@ export interface MemoLinkView {
   taskTitle: string | null
   /** 업무가 올라 있는 방 ('' = 전체 방, null = 카드 없음·방 정해지지 않음) — 시킨 기록에 '어느 방에 시켰는지' 보이려고 */
   room: string | null
-  /** 그 방 이름 (전체 방·없어진 방은 null — 화면이 '전체 방' 문구를 쓴다) */
+  /** 그 방 이름 (전체 방·없어진 방은 null — 화면은 방 제목 칸을 뺀다) */
   roomName: string | null
   staffId: string | null
   staffName: string | null
@@ -304,7 +304,7 @@ export interface MemoAssigned {
   lineIds: string[]
 }
 
-/** 단체방에 시킬 때 방이 거절되는 까닭 — 없는 방(전체 방 포함) · 리더 없음 · 연습 방 · 리더가 지금 못 받음(한도) */
+/** 단체방에 시킬 때 방이 거절되는 까닭 — 없는 방(전체 방 포함) · 리더 없음 · 연습 방 · 리더에게 요금제 한도로 보류된 일이 있음 */
 export type MemoRoomReject = 'noRoom' | 'noLeader' | 'practiceRoom' | 'leaderOverBudget'
 
 /** 시킨 결과로 실제 받은 직원과 업무가 실린 방 */

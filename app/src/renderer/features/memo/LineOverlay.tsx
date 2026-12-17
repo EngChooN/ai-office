@@ -11,7 +11,7 @@ import { t } from '@shared/i18n'
 import { memoPlain, type MemoLine, type MemoLinkView } from '@shared/memo'
 import { canAssignLine, type LineMarks } from './memoView'
 import { useIsMemoOffline } from './phoneMemo'
-import { mainAction, StateIcon, stateLabel, TONE_BAR, TONE_SOFT, toneOf } from './TaskBits'
+import { RoomAndStaff, mainAction, StateIcon, stateLabel, TONE_BAR, TONE_SOFT, toneOf } from './TaskBits'
 
 interface Box {
   id: string
@@ -124,7 +124,7 @@ export function LineOverlay({
                     <Badge variant={toneOf(mark.view)}>{stateLabel(state)}</Badge>
                   </Button>
                   {/* 폰 폭에 '시킨 뒤 고침'까지 한 줄에 들어가게 — 이때 직원·묶음은 눌러서 뜨는 창에서 본다 */}
-                  {mark.view.staffName && !(IS_TOUCH && mark.isEdited) && <span className="min-w-0 shrink truncate">{mark.view.staffName}</span>}
+                  {!(IS_TOUCH && mark.isEdited) && <RoomAndStaff view={mark.view} />}
                   {mark.group && !(IS_TOUCH && mark.isEdited) && <b className="text-foreground shrink-0 font-semibold">{t('memo.group', mark.group)}</b>}
                   <RowAction view={mark.view} />
                   {mark.isEdited && (

@@ -1,4 +1,4 @@
-// '일 시키기' 창 (memo.md 3-5): 보낼 글 → 따로따로/한 일로 묶기 → 업무 이름 → 받을 직원 → 안내 한 줄.
+// '일 시키기' 창 (memo.md 3-5): 보낼 글 → 따로따로/한 일로 묶기 → 업무 이름 → 직원에게/단체방에 → 받을 직원·방 → 안내 한 줄.
 // 만들어질 업무는 뒤쪽과 같은 함수(planMemoAssign)로 계산해 보여 준다. 실패하면 창을 닫지 않고 까닭을 보인다.
 import { useEffect, useMemo, useState } from 'react'
 import { SendIcon } from 'lucide-react'
@@ -12,14 +12,16 @@ import { useHeld } from '@/lib/motion'
 import { showToast } from '@/lib/toast'
 import { cn } from '@/lib/utils'
 import { IS_TOUCH } from '@/shell'
+import { useChatGroups } from '@/features/chatRoomHooks'
 import { heldStaffIds } from '@/features/staffView'
 import { Face } from '@/features/today/parts'
 import { useOffice } from '@/store'
-import { t } from '@shared/i18n'
+import { t, type TKey } from '@shared/i18n'
 import { friendlyToastText } from '@shared/ipcError'
 import { MEMO_LIMITS, memoDisplayTitle, memoPlain, memoSourceLine, type MemoAssignMode, type MemoAssignResult, type MemoLine, type MemoLinkView } from '@shared/memo'
 import { roleLabel } from '@shared/roleLabel'
 import type { Staff } from '@shared/types'
+import { assignRooms, memoRoomTitle, type AssignRoom } from './memoRooms'
 import { assignPreview, sameSent } from './memoView'
 import { useMemoUi } from './memoStore'
 import { useIsMemoOffline } from './phoneMemo'
@@ -29,9 +31,13 @@ import { stateLabel } from './TaskBits'
 const LABEL = 'text-muted-foreground m-0 mb-1.5 text-xs font-bold'
 /** 고르는 칸 (시안 .how·.who): 고르면 파란 테두리 */
 const CHOICE = 'h-auto min-w-0 justify-start rounded-(--r-in) bg-(--surface-2) px-3 py-2 text-left whitespace-normal text-foreground'
-const CHOICE_ON = 'bg-(--sel) shadow-[inset_0_0_0_2px_var(--primary)]'
-/** 이보다 많으면 직원 찾기 칸 */
+const CHOICE_ON = 'bg-(--sel) hover:bg-(--sel) active:bg-(--sel) shadow-[inset_0_0_0_2px_var(--primary)]'
+const EMPTY = 'text-muted-foreground m-0 text-[13px]'
+/** 이보다 많으면 찾기 칸 */
 const MANY = 8
+
+type Side = 'staff' | 'room'
+const KIND: Record<AssignRoom['kind'], TKey> = { team: 'memo.assign.room.kind.team', lab: 'memo.assign.room.kind.lab', group: 'memo.assign.room.kind.group' }
 
 export function AssignDialog({ session, lineIds, onClose, onDone }: { session: MemoSession; lineIds: string[] | null; onClose(): void; onDone(): void }) {
   const { held, isOpen } = useHeld(lineIds)
@@ -53,15 +59,22 @@ export function AssignDialog({ session, lineIds, onClose, onDone }: { session: M
 function AssignForm({ session, lineIds, onClose, onDone }: { session: MemoSession; lineIds: string[]; onClose(): void; onDone(): void }) {
   const { title: noteTitle, lines, links } = session.getState()
   const staff = useOffice(useShallow((s) => s.staff.filter((x) => x.kind === 'hired' && !x.isQuick && !x.isPractice)))
-  const leads = useOffice(useShallow((s) => [...s.teams, ...s.labs].flatMap((x) => (x.leadId ? [x.leadId] : []))))
+  const teams = useOffice((s) => s.teams)
+  const labs = useOffice((s) => s.labs)
+  const groups = useChatGroups()
+  const leads = useMemo(() => new Set([...teams, ...labs].map((x) => x.leadId)), [teams, labs])
   const heldItems = useOffice((s) => s.planHold?.items)
   const heldIds = useMemo(() => heldStaffIds(heldItems), [heldItems])
   const [ids, setIds] = useState(lineIds)
   const [mode, setMode] = useState<MemoAssignMode | undefined>()
   const [title, setTitle] = useState<string | null>(null)
-  // 받을 직원의 처음 값 = 지난번에 고른 직원 (5절)
+  // 처음 값 = 지난번에 시킨 쪽과 대상 (3-5 ②). 쪽마다 고른 것을 따로 들고 있고, 시키기가 된 뒤에만 기억한다
+  const [lastSide, setLastSide] = useDraft<Side>('memo:side', 'staff')
   const [last, setLast] = useDraft('memo:staff', '')
+  const [lastRoom, setLastRoom] = useDraft('memo:room', '')
+  const [side, setSide] = useState<Side>(lastSide)
   const [who, setWho] = useState(last)
+  const [roomId, setRoomId] = useState(lastRoom)
   const [find, setFind] = useState('')
   const [error, setError] = useState('')
   const [isSending, setIsSending] = useState(false)
@@ -71,13 +84,28 @@ function AssignForm({ session, lineIds, onClose, onDone }: { session: MemoSessio
   const p = useMemo(() => assignPreview({ noteTitle: name, lines, lineIds: ids, links, mode }), [name, lines, ids, links, mode])
   const others = useOtherLinks(session.id)
   const same = sameSent(p.drafts, [...links, ...others])
-  const target = staff.find((s) => s.id === who && !heldIds.has(s.id))
-  const isLead = (id: string) => leads.includes(id)
+  const toRoom = side === 'room'
+  const rooms = useMemo(() => assignRooms({ teams, labs, groups, staff, heldIds, last: lastRoom }), [teams, labs, groups, staff, heldIds, lastRoom])
+  const room = rooms.find((r) => r.room === roomId && !r.blocked)
+  const person = staff.find((s) => s.id === who && !heldIds.has(s.id))
+  /** 일을 받을 사람 — 단체방이면 그 방의 리더 */
+  const target = toRoom ? room?.lead : person
   const n = p.drafts.length
   const origin = p.sentLines.length ? memoSourceLine(name, lines, lines.indexOf(p.sentLines[0])) : ''
   const ordered = useMemo(() => [...staff].sort((a, b) => Number(b.id === last) - Number(a.id === last)), [staff, last])
-  const q = find.trim().toLowerCase()
+  // 찾기 칸이 없을 만큼 적으면 남은 찾기 글자는 무시한다
+  const canFind = (toRoom ? rooms : staff).length > MANY
+  const q = canFind ? find.trim().toLowerCase() : ''
   const shown = q ? ordered.filter((s) => [s.name, s.role, roleLabel(s.role)].some((x) => x.toLowerCase().includes(q))) : ordered
+  const shownRooms = q ? rooms.filter((r) => [r.title, r.lead?.name ?? ''].some((x) => x.toLowerCase().includes(q))) : rooms
+  /** 고르기 — 보내는 동안은 바꾸지 않는다 (앞에서 고른 곳의 결과가 새로 고른 곳의 것처럼 보이지 않게) */
+  const pick = (set: () => void) => {
+    if (isSending) return
+    set()
+    setError('')
+  }
+  const guide = !target ? (toRoom ? (rooms.length ? t('memo.assign.pickRoom') : '') : t('memo.assign.pickWho')) : !n ? '' : toRoom && room ? roomGuideOf(room, target, n) : guideOf(target, leads.has(target.id), n)
+  const notice = isOffline ? t('memo.offline.assign') : [guide, p.dropped ? t('memo.assign.dropped', { n: p.dropped }) : ''].filter(Boolean).join(' ')
 
   const send = async () => {
     if (!target || !n || isSending || isOffline) return
@@ -86,10 +114,14 @@ function AssignForm({ session, lineIds, onClose, onDone }: { session: MemoSessio
     try {
       // 화면의 글을 먼저 저장한다 — 뒤쪽은 저장된 글로 업무를 만든다
       if (!(await session.flush())) return setError(t('memo.assign.err.save'))
-      const r = await window.office.memoAssign({ noteId: session.id, lineIds: p.sentLines.map((l) => l.id), staffId: target.id, mode: p.mode, baseVersion: session.getState().version, ...(n === 1 && title?.trim() ? { title: title.trim() } : {}) })
+      const r = await window.office.memoAssign({ noteId: session.id, lineIds: p.sentLines.map((l) => l.id), staffId: target.id, ...(toRoom && room ? { room: room.room } : {}), mode: p.mode, baseVersion: session.getState().version, ...(n === 1 && title?.trim() ? { title: title.trim() } : {}) })
       await session.refresh()
       if ('reason' in r) return setError(reasonText(r))
-      setLast(target.id)
+      if (r.created.length) {
+        setLastSide(side)
+        if (toRoom) setLastRoom(roomId)
+        else setLast(target.id)
+      }
       if (r.failed.length) {
         // 된 것만 표시가 붙고, 못 만든 줄은 남겨 다시 시킬 수 있게 한다
         setIds(r.failed.flatMap((f) => f.lineIds))
@@ -97,7 +129,11 @@ function AssignForm({ session, lineIds, onClose, onDone }: { session: MemoSessio
         const why = friendlyToastText(new Error(r.failed[0].message ?? ''), '', 'memo.assign')
         return setError([r.created.length ? t('memo.assign.err.partial', { total: r.total, ok: r.created.length }) : t('memo.assign.err.fail'), why].filter(Boolean).join(' '))
       }
-      showToast({ kind: 'ok', title: r.created.length > 1 ? t('memo.assign.doneN', { name: target.name, n: r.created.length }) : t('memo.assign.done', { name: target.name }), taskId: r.created.length === 1 ? r.created[0].taskId : undefined })
+      // 실제로 받은 리더와 방으로 알린다 — 누르는 사이 리더가 바뀌었을 수 있다 (to가 없는 예전 PC 앱은 방을 모르고 리더에게 바로 시킨다)
+      const to = r.to as typeof r.to | undefined
+      const sent = { name: to?.staffName ?? target.name, n: r.created.length, room: memoRoomTitle(to?.room, to?.roomName) }
+      const done = toRoom && sent.room ? (sent.n > 1 ? t('memo.assign.doneRoomN', sent) : t('memo.assign.doneRoom', sent)) : sent.n > 1 ? t('memo.assign.doneN', sent) : t('memo.assign.done', sent)
+      showToast({ kind: 'ok', title: done, taskId: r.created.length === 1 ? r.created[0].taskId : undefined })
       onDone()
     } catch (e) {
       setError([t('memo.assign.err.fail'), friendlyToastText(e, '', 'memo.assign')].filter(Boolean).join(' '))
@@ -135,14 +171,15 @@ function AssignForm({ session, lineIds, onClose, onDone }: { session: MemoSessio
       {p.canSplit && (
         <section>
           <h3 className={LABEL}>{t('memo.assign.how')}</h3>
-          <div role="radiogroup" aria-label={t('memo.assign.how')} className="grid grid-cols-2 gap-2">
-            {(['each', 'bundle'] as const).map((m) => (
-              <Button key={m} variant="ghost" role="radio" aria-checked={p.mode === m} onClick={() => setMode(m)} className={cn(CHOICE, 'flex-col items-start gap-0.5', p.mode === m && CHOICE_ON)}>
-                <span>{t(m === 'each' ? 'memo.assign.each' : 'memo.assign.bundle')}</span>
-                <small className="text-muted-foreground text-xs font-normal">{t(m === 'each' ? 'memo.assign.eachDesc' : 'memo.assign.bundleDesc')}</small>
-              </Button>
-            ))}
-          </div>
+          <TwoWay<MemoAssignMode>
+            label={t('memo.assign.how')}
+            value={p.mode}
+            onPick={(v) => pick(() => setMode(v))}
+            options={[
+              { value: 'each', title: t('memo.assign.each'), desc: t('memo.assign.eachDesc') },
+              { value: 'bundle', title: t('memo.assign.bundle'), desc: t('memo.assign.bundleDesc') },
+            ]}
+          />
         </section>
       )}
       {n === 1 && (
@@ -152,29 +189,55 @@ function AssignForm({ session, lineIds, onClose, onDone }: { session: MemoSessio
         </label>
       )}
       <section>
-        <h3 className={LABEL}>{t('memo.assign.who')}</h3>
-        {staff.length > MANY && <Input type="search" value={find} onChange={(e) => setFind(e.target.value)} placeholder={t('memo.assign.find')} aria-label={t('memo.assign.find')} className="mb-2 h-9" />}
-        <div role="radiogroup" aria-label={t('memo.assign.who')} className="grid max-h-48 grid-cols-2 gap-2 overflow-y-auto" data-memo-who>
-          {shown.map((s) => {
-            const isHeld = heldIds.has(s.id)
-            return (
-              <Button key={s.id} variant="ghost" role="radio" aria-checked={target?.id === s.id} disabled={isHeld} onClick={() => setWho(s.id)} className={cn(CHOICE, 'gap-2.5', target?.id === s.id && CHOICE_ON, isHeld && 'opacity-50')}>
-                <Face staff={s} size={28} />
-                <span className="min-w-0 flex-1">
-                  <span className="flex items-center gap-1.5">
-                    <span className="truncate text-[13px]">{s.name}</span>
-                    {isLead(s.id) && <Badge variant="info" className="h-[18px] px-1.5 text-[10.5px]">{t('memo.assign.lead')}</Badge>}
-                  </span>
-                  <small className="text-muted-foreground block truncate text-[11.5px] font-normal">{isHeld ? t('memo.assign.held') : roleLabel(s.role)}</small>
-                </span>
-              </Button>
-            )
-          })}
+        <h3 className={LABEL}>{t('memo.assign.to')}</h3>
+        <TwoWay<Side>
+          label={t('memo.assign.to')}
+          value={side}
+          onPick={(v) => pick(() => (setSide(v), setFind('')))}
+          options={[
+            { value: 'staff', title: t('memo.assign.to.staff'), desc: t('memo.assign.to.staffDesc') },
+            { value: 'room', title: t('memo.assign.to.room'), desc: t('memo.assign.to.roomDesc') },
+          ]}
+        />
+        <div className="mt-3">
+          {canFind && <FindInput value={find} onChange={setFind} label={t(toRoom ? 'memo.assign.room.find' : 'memo.assign.find')} />}
+          {toRoom ? (
+            <>
+              {shownRooms.length > 0 && (
+                <div role="radiogroup" aria-label={t('memo.assign.to.room')} className="flex max-h-48 flex-col gap-2 overflow-y-auto" data-memo-rooms>
+                  {shownRooms.map((r) => (
+                    <RoomRow key={r.room} room={r} isOn={room?.room === r.room} onPick={() => pick(() => setRoomId(r.room))} />
+                  ))}
+                </div>
+              )}
+              {!shownRooms.length && <p className={EMPTY}>{t(rooms.length ? 'memo.assign.room.noFind' : 'memo.assign.room.none')}</p>}
+            </>
+          ) : (
+            <>
+            <div role="radiogroup" aria-label={t('memo.assign.who')} className="grid max-h-48 grid-cols-2 gap-2 overflow-y-auto" data-memo-who>
+              {shown.map((s) => {
+                const isHeld = heldIds.has(s.id)
+                return (
+                  <Button key={s.id} variant="ghost" role="radio" aria-checked={person?.id === s.id} disabled={isHeld} onClick={() => pick(() => setWho(s.id))} className={cn(CHOICE, 'gap-2.5', person?.id === s.id && CHOICE_ON, isHeld && 'opacity-50')}>
+                    <Face staff={s} size={28} />
+                    <span className="min-w-0 flex-1">
+                      <span className="flex items-center gap-1.5">
+                        <span className="truncate text-[13px]">{s.name}</span>
+                        {leads.has(s.id) && <Badge variant="info" className="h-[18px] px-1.5 text-[10.5px]">{t('memo.assign.lead')}</Badge>}
+                      </span>
+                      <small className="text-muted-foreground block truncate text-[11.5px] font-normal">{isHeld ? t('memo.assign.held') : roleLabel(s.role)}</small>
+                    </span>
+                  </Button>
+                )
+              })}
+            </div>
+              {!staff.length && <p className={EMPTY}>{t('memo.assign.noStaff')}</p>}
+              {staff.length > 0 && !shown.length && <p className={EMPTY}>{t('memo.assign.noFind')}</p>}
+            </>
+          )}
         </div>
-        {!staff.length && <p className="text-muted-foreground m-0 text-[13px]">{t('memo.assign.noStaff')}</p>}
-        {staff.length > 0 && !shown.length && <p className="text-muted-foreground m-0 text-[13px]">{t('memo.assign.noFind')}</p>}
       </section>
-      <div className="flex flex-col gap-2 text-[12.5px] leading-[1.55]">
+      <div className="flex flex-col gap-2 text-[12.5px] leading-[1.55] empty:hidden">
         {same && !error && (
           <p className="m-0 rounded-(--r-in) bg-(--wait-bg) px-4 py-2.5 font-semibold text-(--wait)">{t('memo.assign.same', { state: same.status.state ? stateLabel(same.status.state) : '', name: same.staffName ?? '-' })}</p>
         )}
@@ -182,11 +245,11 @@ function AssignForm({ session, lineIds, onClose, onDone }: { session: MemoSessio
           <p role="alert" className="m-0 rounded-(--r-in) bg-(--err-bg) px-4 py-2.5 font-semibold text-(--err)">
             {error}
           </p>
-        ) : (
-          <p className="text-muted-foreground m-0 rounded-(--r-in) bg-(--surface-2) px-4 py-2.5" data-memo-guide>
-            {isOffline ? t('memo.offline.assign') : [target && n > 0 ? guideOf(target, isLead(target.id), n) : t('memo.assign.pickWho'), p.dropped ? t('memo.assign.dropped', { n: p.dropped }) : ''].filter(Boolean).join(' ')}
+        ) : notice ? (
+          <p className="text-muted-foreground m-0 rounded-(--r-in) bg-(--surface-2) px-4 py-2.5 [overflow-wrap:anywhere]" data-memo-guide>
+            {notice}
           </p>
-        )}
+        ) : null}
       </div>
       <DialogFooter>
         <Button variant="secondary" onClick={onClose}>
@@ -201,9 +264,51 @@ function AssignForm({ session, lineIds, onClose, onDone }: { session: MemoSessio
   )
 }
 
+/** 두 칸 고르기: 제목 + 작은 설명 한 줄 */
+function TwoWay<T extends string>({ label, value, options, onPick }: { label: string; value: T; options: { value: T; title: string; desc: string }[]; onPick(v: T): void }) {
+  return (
+    <div role="radiogroup" aria-label={label} className="grid grid-cols-2 gap-2">
+      {options.map((o) => (
+        <Button key={o.value} variant="ghost" role="radio" aria-checked={value === o.value} onClick={() => onPick(o.value)} className={cn(CHOICE, 'flex-col items-start gap-0.5', value === o.value && CHOICE_ON)}>
+          <span>{o.title}</span>
+          <small className="text-muted-foreground text-xs font-normal">{o.desc}</small>
+        </Button>
+      ))}
+    </div>
+  )
+}
+
+function FindInput({ value, onChange, label }: { value: string; onChange(v: string): void; label: string }) {
+  return <Input type="search" value={value} onChange={(e) => onChange(e.target.value)} placeholder={label} aria-label={label} className="mb-2 h-9" />
+}
+
+/** 방 한 줄: 방 제목 + 종류 꼬리표, 아래에 받을 리더나 못 고르는 까닭. 못 고르는 방은 이름만 흐리고 까닭은 읽히게 둔다 */
+function RoomRow({ room: r, isOn, onPick }: { room: AssignRoom; isOn: boolean; onPick(): void }) {
+  let sub = t('memo.assign.room.noLead')
+  if (r.lead) sub = t(r.blocked ? 'memo.assign.room.leadHeld' : 'memo.assign.room.lead', { name: r.lead.name })
+  return (
+    <Button variant="ghost" role="radio" aria-checked={isOn} disabled={Boolean(r.blocked)} title={r.title} onClick={onPick} className={cn(CHOICE, 'min-h-14 flex-col items-stretch justify-center gap-0.5 disabled:bg-(--surface-2)', isOn && CHOICE_ON)}>
+      <span className="flex items-start gap-1.5">
+        {/* 못 고르는 줄은 눌러서 전체 이름을 볼 수 없으니 줄을 바꿔 다 보인다 */}
+        <span className={cn('min-w-0 flex-1 text-[13px] leading-5', r.blocked ? '[overflow-wrap:anywhere]' : 'truncate')}>{r.title}</span>
+        <Badge variant={isOn ? 'info' : 'neutral'} className="h-[18px] shrink-0 bg-(--surface) px-1.5 text-[11px]">{t(KIND[r.kind])}</Badge>
+      </span>
+      <small className="text-muted-foreground text-xs leading-[18px] font-normal [overflow-wrap:anywhere]">{sub}</small>
+    </Button>
+  )
+}
+
+const isBusy = (s: Staff) => s.status === 'working' || s.status === 'waiting'
+
+function roomGuideOf(r: AssignRoom, lead: Staff, n: number): string {
+  const x = { name: lead.name, room: r.title, n }
+  if (n > 1) return t('memo.assign.guide.roomN', x)
+  return isBusy(lead) ? t('memo.assign.guide.roomBusy', x) : t('memo.assign.guide.room', x)
+}
+
 function guideOf(s: Staff, isLead: boolean, n: number): string {
   if (isLead) return n > 1 ? t('memo.assign.guide.leadN', { n }) : t('memo.assign.guide.lead', { name: s.name })
-  if (s.status === 'working' || s.status === 'waiting') return t('memo.assign.guide.busy', { name: s.name })
+  if (isBusy(s)) return t('memo.assign.guide.busy', { name: s.name })
   return n > 1 ? t('memo.assign.guide.staffN', { name: s.name }) : t('memo.assign.guide.staff', { name: s.name })
 }
 
@@ -214,6 +319,11 @@ function reasonText(r: Extract<MemoAssignResult, { reason: string }>): string {
     case 'noStaff':
     case 'practice':
       return t('memo.assign.err.noStaff')
+    case 'noRoom':
+    case 'noLeader':
+    case 'practiceRoom':
+    case 'leaderOverBudget':
+      return t('memo.assign.err.noRoom')
     case 'tooMany':
       return t('memo.assign.err.tooMany', { n: MEMO_LIMITS.assignLines })
     case 'noNote':

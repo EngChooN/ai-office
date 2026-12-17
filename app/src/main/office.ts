@@ -5886,7 +5886,8 @@ export class Office extends EventEmitter<{
   /**
    * 단체방에 시킬 때 받을 리더와 카드에 맞출 팀·프로젝트 (docs/specs/memo.md 3-5):
    * 방의 지금 리더가 받고(그사이 리더가 바뀌어도 맞게 뒤쪽에서 정한다), 카드의 방은 리더의 소속 방이 아니라 고른 방이다.
-   * 전체 방·없는 방·빠른 대화 방 → noRoom, 연습 방 → practiceRoom, 리더 없음·리더가 일을 받을 수 없음 → noLeader, 토큰 예산 소진 → leaderOverBudget
+   * 전체 방·없는 방·빠른 대화 방 → noRoom, 연습 방 → practiceRoom, 리더 없음·리더가 일을 받을 수 없음 → noLeader,
+   * 리더에게 요금제 한도로 보류된 일이 있음 → leaderOverBudget (화면의 heldStaffIds와 같은 기준 — 회사 토큰 예산은 보지 않는다)
    */
   private memoRoomTarget(room: string): ReturnType<MemoHost['roomTarget']> {
     const teams = [...this.teams.values()]
@@ -5901,7 +5902,7 @@ export class Office extends EventEmitter<{
     }
     const lead = info.leadId ? this.hired.get(info.leadId) : undefined
     if (!lead || !countsAsStaff(lead) || lead.isPractice) return { ok: false, reason: 'noLeader' }
-    if (this.isOverTokenBudget()) return { ok: false, reason: 'leaderOverBudget' }
+    if (this.heldJobs.some((j) => j.staffId === lead.id)) return { ok: false, reason: 'leaderOverBudget' }
     // 팀 방은 그 팀, 프로젝트 방은 그 프로젝트(팀은 리더의 팀), 여러 팀 방은 리더의 팀 (팀 방 리더가 다른 팀 소속일 수 있어 방의 팀을 우선)
     const teamId = info.kind === 'team' ? info.team.id : (this.teamOf(lead.id)?.id ?? null)
     const labId = info.kind === 'lab' ? info.lab.id : null

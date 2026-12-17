@@ -4,6 +4,7 @@ import { openWorkCard, runWork } from '@/features/work/workUi'
 import { useOffice } from '@/store'
 import { t, type TKey } from '@shared/i18n'
 import type { MemoLinkView, MemoState } from '@shared/memo'
+import { memoRoomTitle } from './memoRooms'
 import { STATE_TONE, type MemoTone } from './memoView'
 
 const STATE_KEY: Record<MemoState, TKey> = {
@@ -34,6 +35,19 @@ export const TONE_SOFT: Record<MemoTone, string> = {
 }
 export const TONE_BAR: Record<MemoTone, string> = { ok: 'bg-(--ok)', wait: 'bg-(--wait)', err: 'bg-(--err)', info: 'bg-primary', neutral: 'bg-(--text-3)' }
 export const toneOf = (v: MemoLinkView): MemoTone => (v.status.state ? STATE_TONE[v.status.state] : 'neutral')
+
+/** '방 제목 · 담당' (3-5 ⑤): 방 제목은 12자 너비까지. 전체 방·없어진 방이면 담당만 */
+export function RoomAndStaff({ view: v }: { view: MemoLinkView }) {
+  const room = memoRoomTitle(v.room, v.roomName)
+  return (
+    <>
+      {room && <span className="max-w-[12em] min-w-0 shrink-[99] truncate" title={room} data-memo-room>{room}</span>}
+      {room && v.staffName && <span aria-hidden>·</span>}
+      {/* 좁으면 방 제목이 먼저 줄어든다 — 담당 이름은 그래도 넘칠 때만 */}
+      {v.staffName && <span className="min-w-0 shrink truncate">{v.staffName}</span>}
+    </>
+  )
+}
 
 /** 결재함의 그 건으로 — 못 찾으면 결재함을 연다 */
 function openReply(v: MemoLinkView) {

@@ -8,6 +8,7 @@ import { showToast } from '@/lib/toast'
 import { fmtWhen } from '@/features/today/parts'
 import { t } from '@shared/i18n'
 import { isMemoOpen, type MemoLinkView } from '@shared/memo'
+import { memoRoomTitle } from './memoRooms'
 import { useIsMemoOffline } from './phoneMemo'
 import { editedIn, type MemoSession } from './session'
 import { mainAction, stateLabel, toneOf, viewAction } from './TaskBits'
@@ -22,6 +23,8 @@ export function TaskInfoDialog({ session, view: live, onClose }: { session: Memo
   const open = viewAction(view)
   const canSend = isMemoOpen(view.status) && !view.status.taskGone && editedIn(view, session.state.lines).length > 0
   const isBlocked = isOffline && (state === 'done' || canSend || Boolean(main?.isWrite))
+  const room = memoRoomTitle(view.room, view.roomName)
+  const facts = [view.staffName && { label: t('memo.info.who'), value: view.staffName }, room && { label: t('memo.info.room'), value: room }].filter((x) => !!x)
   const unmark = async () => {
     setIsBusy(true)
     const r = await window.office.memoUnmark(session.id, view.link.id).catch(() => null)
@@ -45,12 +48,21 @@ export function TaskInfoDialog({ session, view: live, onClose }: { session: Memo
           <DialogDescription asChild>
             <div className="flex flex-wrap items-center gap-1.5">
               {state && <Badge variant={toneOf(view)}>{stateLabel(state)}</Badge>}
-              {view.staffName && <span>{view.staffName}</span>}
-              <span>· {t('memo.info.sentAt', { when: fmtWhen(view.link.sentAt, Date.now()) })}</span>
+              <span>{t('memo.info.sentAt', { when: fmtWhen(view.link.sentAt, Date.now()) })}</span>
               {canSend && <Badge variant="wait">{t('memo.edited')}</Badge>}
             </div>
           </DialogDescription>
         </DialogHeader>
+        {facts.length > 0 && (
+          <dl className="m-0 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm leading-5" data-memo-facts>
+            {facts.map((f) => (
+              <div key={f.label} className="contents">
+                <dt className="text-muted-foreground">{f.label}</dt>
+                <dd className="m-0 min-w-0 [overflow-wrap:anywhere]">{f.value}</dd>
+              </div>
+            ))}
+          </dl>
+        )}
         <section>
           <h3 className="text-muted-foreground m-0 mb-1.5 text-xs font-bold">{t('memo.info.sentText')}</h3>
           <p className="m-0 max-h-[40vh] overflow-y-auto rounded-(--r-in) bg-(--surface-2) px-4 py-3 text-[13.5px] leading-[1.55] whitespace-pre-wrap" data-memo-senttext>

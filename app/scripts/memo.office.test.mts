@@ -1491,6 +1491,57 @@ test('단체방 거절: 리더 없는 방 · 없는 방 · 전체 방 · 연습 
   assert.equal(detail('n1').links.length, 0)
 })
 
+type LimitPriv = { heldJobs: { kind: 'schedule' | 'task'; id: string; label: string; staffId: string; heldAt: number }[]; isOverTokenBudget(): boolean }
+const limitPriv = () => office as unknown as LimitPriv
+/** 그 직원에게 요금제 한도로 보류된 일을 하나 둔다 (시험마다 Office를 새로 만들어 앞 시험의 보류는 남지 않는다) */
+function holdFor(staffId: string) {
+  assert.equal(limitPriv().heldJobs.length, 0, '앞 시험의 보류가 남아 있지 않다')
+  limitPriv().heldJobs = [{ kind: 'schedule', id: 'held-1', label: '아침 보고', staffId, heldAt: Date.now() }]
+}
+
+test('단체방 거절(한도): 리더에게 한도로 보류된 일이 있으면 leaderOverBudget — 카드·연결 기록을 만들지 않는다', () => {
+  const team = office.createTeam('개발팀', '#888')
+  holdFor(hireLead('팀장', team.id))
+  assert.equal(limitPriv().isOverTokenBudget(), false, '회사 토큰 예산은 남아 있다')
+  newNote('n1', [L('t', 'todo', 'A')])
+  const r = office.memoAssign({ noteId: 'n1', lineIds: ['t'], room: team.id, mode: 'each' })
+  assert.equal('reason' in r ? r.reason : 'created', 'leaderOverBudget')
+  assert.equal(priv().tasks.size, 0)
+  assert.equal(detail('n1').links.length, 0)
+})
+
+test('단체방(한도): 한 방의 리더가 보류 중이어도 다른 방에는 시킬 수 있고, 리더가 아닌 팀원의 보류는 방을 막지 않는다', () => {
+  const t1 = office.createTeam('개발팀', '#888')
+  const t2 = office.createTeam('기획팀', '#999')
+  const held = hireLead('팀장1', t1.id)
+  const lead2 = hireLead('팀장2', t2.id)
+  const member = hire('팀원', t1.id)
+  holdFor(held)
+  newNote('n1', [L('a', 'todo', 'A'), L('b', 'todo', 'B')])
+  const blocked = office.memoAssign({ noteId: 'n1', lineIds: ['a'], room: t1.id, mode: 'each' })
+  assert.equal('reason' in blocked ? blocked.reason : 'created', 'leaderOverBudget')
+  const [c] = createdOf(office.memoAssign({ noteId: 'n1', lineIds: ['a'], room: t2.id, mode: 'each' }))
+  assert.equal(card(c.taskId)!.assigneeId, lead2)
+  assert.equal(card(c.taskId)!.room, t2.id)
+  // 보류된 일이 팀원 것으로 바뀌면 막혔던 방도 된다
+  limitPriv().heldJobs = limitPriv().heldJobs.map((j) => ({ ...j, staffId: member }))
+  const [d] = createdOf(office.memoAssign({ noteId: 'n1', lineIds: ['b'], room: t1.id, mode: 'each' }))
+  assert.equal(card(d.taskId)!.assigneeId, held)
+})
+
+test('단체방(한도): 회사 토큰 예산이 다 차도 방에 시킬 수 있다', () => {
+  const team = office.createTeam('개발팀', '#888')
+  const lead = hireLead('팀장', team.id)
+  assert.equal(limitPriv().isOverTokenBudget(), false, '앞 시험의 예산·사용량이 남아 있지 않다')
+  office.updateSettings({ tokenBudget: { day: 100, week: 0, month: 0 } })
+  db.insertUsage(lead, 0, 60, 40)
+  assert.equal(limitPriv().isOverTokenBudget(), true, '예산이 다 찼다')
+  newNote('n1', [L('t', 'todo', 'A')])
+  const [c] = createdOf(office.memoAssign({ noteId: 'n1', lineIds: ['t'], room: team.id, mode: 'each' }))
+  assert.equal(card(c.taskId)!.assigneeId, lead)
+  assert.equal(card(c.taskId)!.room, team.id)
+})
+
 test('단체방: 따로따로·한 일로 묶기 모두 고른 방에 실리고, 연결 기록·표시가 전처럼 이어진다', () => {
   const team = office.createTeam('개발팀', '#888')
   const lead = hireLead('팀장', team.id)

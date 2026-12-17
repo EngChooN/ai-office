@@ -171,10 +171,10 @@ export default {
     zh: '写笔记时，把选中的文字或待办行直接交给员工。',
   },
   'wn20.memo.do1': {
-    ko: "글을 드래그하거나 할 일 줄의 [시키기]를 누르면 '일 시키기' 창이 떠요. 받을 직원만 고르면 돼요.",
-    en: 'Drag over text or press [Assign] on a to-do line, and "Assign work" opens. Just choose who gets it.',
-    ja: '文章をドラッグするか、やることの行の[依頼する]を押すと「仕事を依頼」の画面が出ます。担当する社員を選ぶだけです。',
-    zh: '拖选文字，或点击待办行的[交办]，就会弹出“交办工作”。只需选择接收的员工。',
+    ko: "글을 드래그하거나 할 일 줄의 [시키기]를 누르면 '일 시키기' 창이 떠요. 직원에게 시킬지 단체방에 시킬지 고르면 돼요.",
+    en: 'Drag over text or press [Assign] on a to-do line, and "Assign work" opens. Choose whether it goes to one person or to a group room.',
+    ja: '文章をドラッグするか、やることの行の[依頼する]を押すと「仕事を依頼」の画面が出ます。社員に頼むかグループルームに頼むかを選ぶだけです。',
+    zh: '拖选文字，或点击待办行的[交办]，就会弹出“交办工作”。选择交给某位员工还是交给群聊即可。',
   },
   'wn20.memo.do2': {
     ko: "여러 줄을 골랐으면 '따로따로' 시킬지 '한 일로 묶기'를 할지 골라요.",
