@@ -129,7 +129,8 @@ export function GuideFrame({ shell, scene }: { shell: GuideShell; scene: GuideSc
         ) : (
           <span />
         )}
-        <div className="flex gap-2.5">
+        {/* 보조 버튼 글자는 공용 창 규칙(index.css data-dlg-actions) — 유리 바탕 위에서 파란 글자는 밝은 화면 대비가 4.5에 못 미친다 */}
+        <div data-dlg-actions className="flex gap-2.5">
           {shell.onPrev && (
             <Button variant="secondary" size="lg" className="px-6 text-base" onClick={shell.onPrev}>
               {t('cg.prev')}

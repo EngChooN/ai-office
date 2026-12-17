@@ -593,8 +593,9 @@ function GuideWindow({ start }: { start: GuideStart }) {
     <DialogContent
       aria-describedby={undefined}
       data-connect-guide={isQuitting ? 'quit' : page}
-      // 글과 QR을 오래 보는 창이라 뒤가 비치지 않게 단색 판으로 (시안). 높이는 화면 − 32까지 (공용 창 기본 85%면 1024×680에서 QR 화면이 스크롤된다)
-      style={{ background: 'var(--surface)', maxHeight: 'calc(100dvh - 32px)' }}
+      isConfirm={isQuitting}
+      // 바탕은 공용 창 유리 그대로 (따로 칠하지 않는다). 높이만 화면 − 32까지 (공용 창 기본 85%면 1024×680에서 QR 화면이 스크롤된다)
+      style={{ maxHeight: 'calc(100dvh - 32px)' }}
       className={cn('flex flex-col [overflow-wrap:anywhere] gap-0 overflow-hidden p-0 [&>[data-dialog-close]]:hidden', ['ja', 'zh'].includes(getLang()) && 'break-normal', isQuitting ? 'max-w-[460px]' : 'max-w-[min(760px,calc(100vw-32px))]')}
       onOpenAutoFocus={(e) => e.preventDefault()}
       onEscapeKeyDown={(e) => {

@@ -308,7 +308,7 @@ export function PhoneLink({ shell, status, setStatus, now, method, onDone, onGet
 
 /** [거절] [허락] — 모르는 기기를 Enter 한 번으로 들이지 않게 초점은 제목에 둔다 */
 const Decide = ({ isBusy, onDecide }: { isBusy: boolean; onDecide: (isAllowed: boolean) => void }) => (
-  <div className="flex gap-4">
+  <div data-dlg-actions className="flex gap-4">
     <Button variant="secondary" size="lg" className="px-6 text-base" disabled={isBusy} onClick={() => onDecide(false)}>
       {t('connect.device.deny')}
     </Button>
