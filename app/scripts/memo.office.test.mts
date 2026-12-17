@@ -1,0 +1,606 @@
+// 메모 저장과 업무 잇기 (docs/specs/memo.md 3·9절) — 버전 거절·한 번에 한 기기·지운 메모 30일·일 시키기(일부 실패·두 번 시키기)·
+// 업무 지움/그만두기/합치기에 따른 표시·고친 글 보내기를 실제 Office와 저장소로 확인한다 (taskThread.office.test.mts와 같은 방식, 엔진 프로세스만 가짜)
+
+import assert from 'node:assert/strict'
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
+import { register } from 'node:module'
+import { after, afterEach, beforeEach, test } from 'node:test'
+
+const root = fs.mkdtempSync(path.join(os.tmpdir(), 'memo-'))
+process.env.HOME = path.join(root, 'home')
+fs.mkdirSync(process.env.HOME)
+const g = globalThis as unknown as { __electron: unknown }
+let userData = ''
+g.__electron = {
+  app: { getPath: () => userData, getVersion: () => '0.0.0', getLocale: () => 'ko', getAppPath: () => process.cwd(), isPackaged: false, on() {} },
+  net: { isOnline: () => true, fetch: () => assert.fail('시험에서는 AI 서버에 묻지 않는다') },
+}
+register('./officeLoaderHooks.mjs', import.meta.url)
+
+const { Office } = await import('../src/main/office.ts')
+const { MemoService } = await import('../src/main/memo.ts')
+const { ClaudeRuntime } = await import('../src/main/ai/claude.ts')
+const db = await import('../src/main/db.ts')
+const { startLocalMcp, stopLocalMcp } = await import('../src/main/mcp/localMcp.ts')
+const { MEMO_LIMITS } = await import('../src/shared/memo.ts')
+const { METHOD_ACCESS } = await import('../src/shared/workspace.ts')
+const { V2_METHODS } = await import('../src/main/remote/v2.ts')
+const { OFFICE_METHODS, OFFICE_EVENTS } = await import('../src/shared/officeApiShape.ts')
+type Task = import('../src/shared/types.ts').Task
+type MemoLine = import('../src/shared/memo.ts').MemoLine
+type MemoChangedEvent = import('../src/shared/memo.ts').MemoChangedEvent
+type MemoHost = import('../src/main/memo.ts').MemoHost
+
+await startLocalMcp()
+after(() => {
+  stopLocalMcp()
+  db.closeDb()
+  fs.rmSync(root, { recursive: true, force: true })
+})
+
+class FakeClaude extends ClaudeRuntime {
+  sent: string[] = []
+  private open = false
+  override get isOpen() {
+    return this.open
+  }
+  override start() {
+    this.open = true
+  }
+  override send(text: string, attachments: Parameters<ClaudeRuntime['send']>[1]) {
+    super.send(text, attachments)
+    this.sent.push(text)
+  }
+  override close() {
+    super.close()
+    this.open = false
+  }
+  override dispose() {
+    this.open = false
+  }
+  override async interrupt() {}
+  sdk(m: Record<string, unknown>) {
+    ;(this as unknown as { translate(m: unknown): void }).translate(m)
+  }
+  init() {
+    this.sdk({ type: 'system', subtype: 'init', session_id: `s-${Math.random()}`, terminal_slash_commands: [] })
+  }
+}
+
+type OfficeT = InstanceType<typeof Office>
+let office: OfficeT
+const runtimes = new Map<string, FakeClaude>()
+let lastRuntime: FakeClaude | null = null
+const effectAsks: Promise<unknown>[] = []
+const effectAsk = () => {
+  const p = Promise.resolve({ text: '{"does":[]}', costUsd: 0, tokensIn: 0, tokensOut: 0 })
+  effectAsks.push(p)
+  return p
+}
+let events: MemoChangedEvent[] = []
+
+beforeEach(() => {
+  db.closeDb()
+  userData = fs.mkdtempSync(path.join(root, 'ud-'))
+  db.openDb()
+  runtimes.clear()
+  events = []
+  office = new Office({ makeRuntime: (_p, onEvent) => (lastRuntime = new FakeClaude(onEvent)), isNetBack: async () => true, effectAsk })
+  office.on('memoChanged', (e) => events.push(e))
+  office.start()
+})
+const flush = async () => {
+  for (let i = 0; i < 5; i++) await new Promise((r) => setImmediate(r))
+}
+const settle = async () => {
+  await new Promise((r) => setTimeout(r, 80))
+  await flush()
+}
+afterEach(async () => {
+  office.stop()
+  await Promise.allSettled(effectAsks.splice(0))
+  await settle()
+})
+
+type Priv = { tasks: Map<string, Task>; origins: Map<string, unknown[]>; saveTask(t: Task): void }
+const priv = () => office as unknown as Priv
+function hire(name: string, teamId: string | null = null) {
+  const s = office.hire({ name, role: '개발', avatar: 0, provider: 'claude', model: 'default', cwd: root, systemPrompt: '', approvalMode: 'default', teamId: teamId as string })
+  runtimes.set(s.id, lastRuntime!)
+  return s.id
+}
+/** 담당이 일을 마치고 손이 빈 상태 (검토·완료 칸 카드는 담당이 더는 붙잡고 있지 않다) */
+const finishWork = (staffId: string) => priv().origins.delete(staffId)
+const card = (id: string) => office.snapshot().tasks.find((x) => x.id === id)
+
+const L = (id: string, kind: MemoLine['kind'], text: string, extra: Partial<MemoLine> = {}): MemoLine => ({ id, kind, indent: 0, text, ...(kind === 'todo' ? { checked: false } : {}), ...extra })
+const PC = { deviceId: 'pc-1', deviceKind: 'pc' as const }
+const PHONE = { deviceId: 'phone-1', deviceKind: 'phone' as const }
+
+function newNote(id: string, lines: MemoLine[], title = '주간 메모') {
+  const r = office.memoSave({ ...PC, id, title, lines, baseVersion: 0 })
+  assert.ok(r.ok)
+  return r.ok ? r.note : (undefined as never)
+}
+const detail = (id: string) => office.memoGet(id)!
+const viewOf = (noteId: string, linkId: string) => detail(noteId).links.find((v) => v.link.id === linkId)!
+
+// ── 저장 ──────────────────────────────────────────────
+
+test('저장: 새 노트는 버전 1, 고칠 때마다 1씩 오르고, 같은 글을 다시 저장하면 버전이 안 오른다', () => {
+  const n1 = newNote('n1', [L('a', 'text', '안녕')])
+  assert.equal(n1.version, 1)
+  const r2 = office.memoSave({ ...PC, id: 'n1', title: '주간 메모', lines: [L('a', 'text', '안녕하세요')], baseVersion: 1 })
+  assert.ok(r2.ok && r2.note.version === 2)
+  const r3 = office.memoSave({ ...PC, id: 'n1', title: '주간 메모', lines: [L('a', 'text', '안녕하세요')], baseVersion: 2 })
+  assert.ok(r3.ok && r3.note.version === 2)
+  assert.deepEqual(
+    events.filter((e) => e.kind === 'saved').map((e) => e.version),
+    [1, 2],
+  )
+})
+
+test('저장: 읽은 버전이 다르면 거절하고 최신 글을 돌려준다 (먼저 쓴 글을 덮어쓰지 않는다)', () => {
+  newNote('n1', [L('a', 'text', '원래')])
+  const first = office.memoSave({ ...PC, id: 'n1', title: '', lines: [L('a', 'text', '내가 고침')], baseVersion: 1 })
+  assert.ok(first.ok)
+  // 같은 기기가 옛 버전(1)으로 다시 저장 → 거절
+  const stale = office.memoSave({ ...PC, id: 'n1', title: '', lines: [L('a', 'text', '늦은 글')], baseVersion: 1 })
+  assert.ok(!stale.ok && stale.reason === 'conflict')
+  assert.equal(stale.ok ? '' : 'note' in stale && stale.note.lines[0].text, '내가 고침')
+  assert.equal(detail('n1').note.lines[0].text, '내가 고침')
+})
+
+test('저장: 없는 노트를 옛 버전으로 저장하거나 모양이 틀리면 거절, 너무 길어도 거절', () => {
+  assert.deepEqual(office.memoSave({ ...PC, id: 'x', title: '', lines: [], baseVersion: 3 }), { ok: false, reason: 'gone' })
+  assert.deepEqual(office.memoSave({ ...PC, id: 'x', title: '', lines: [L('a', 'text', ''), L('a', 'text', '')], baseVersion: 0 }), { ok: false, reason: 'invalid' })
+  assert.deepEqual(office.memoSave({ ...PC, id: 'x', title: '', lines: [L('a', 'text', 'ㄱ'.repeat(MEMO_LIMITS.noteChars + 1))], baseVersion: 0 }), { ok: false, reason: 'tooLong' })
+  assert.equal(office.memoList().length, 0)
+})
+
+test('한 번에 한 기기: 쓰는 중이면 다른 기기의 저장은 거절 · 넘겨받기(여기서 쓰기) · 내려놓으면 바로 넘어감', () => {
+  newNote('n1', [L('a', 'text', '1')])
+  // PC가 쓰는 중 → 휴대폰은 읽기만
+  const c = office.memoClaim({ ...PHONE, noteId: 'n1' })
+  assert.ok(!c.ok && 'isHandoff' in c && !c.isHandoff && c.claim.deviceKind === 'pc')
+  const blocked = office.memoSave({ ...PHONE, id: 'n1', title: '', lines: [L('a', 'text', '폰 글')], baseVersion: 1 })
+  assert.ok(!blocked.ok && blocked.reason === 'claimed')
+  // [여기서 쓰기] → 쓰던 PC에 저장·내려놓기를 요청한 상태
+  const take = office.memoClaim({ ...PHONE, noteId: 'n1', takeOver: true })
+  assert.ok(!take.ok && 'isHandoff' in take && take.isHandoff)
+  // 쓰던 PC는 그 사이에도 마지막 저장을 할 수 있다 — 글을 잃지 않는다
+  const last = office.memoSave({ ...PC, id: 'n1', title: '', lines: [L('a', 'text', 'PC 마지막 글')], baseVersion: 1 })
+  assert.ok(last.ok)
+  office.memoRelease('n1', PC)
+  const got = office.memoClaim({ ...PHONE, noteId: 'n1', takeOver: true })
+  assert.ok(got.ok)
+  // 넘겨받은 순간의 최신 글을 받는다
+  assert.equal(got.ok && got.note.lines[0].text, 'PC 마지막 글')
+  assert.equal(detail('n1').claim?.deviceId, 'phone-1')
+  const pcBlocked = office.memoSave({ ...PC, id: 'n1', title: '', lines: [L('a', 'text', 'x')], baseVersion: 2 })
+  assert.ok(!pcBlocked.ok && pcBlocked.reason === 'claimed')
+})
+
+// 시간을 직접 움직이는 가짜 host — 30초·3초·30일 규칙
+function timed() {
+  let now = 1_000_000
+  const log: MemoChangedEvent[] = []
+  const host = {
+    now: () => now,
+    task: () => undefined,
+    staff: () => undefined,
+    isWaitingTurn: () => false,
+    createCard: () => assert.fail('사용 안 함'),
+    startCard: () => {},
+    discardCard: () => {},
+    deliverEdit: () => ({ ok: false, reason: 'noTask' }) as const,
+    changed: (e) => log.push(e),
+  } satisfies MemoHost
+  const svc = new MemoService(host)
+  return { svc, log, advance: (ms: number) => (now += ms), host }
+}
+
+test('한 번에 한 기기: 30초 동안 소식이 없으면 풀리고 계속 알리면 유지된다', () => {
+  const { svc, advance } = timed()
+  svc.save({ ...PC, id: 'n1', title: '', lines: [L('a', 'text', '1')], baseVersion: 0 })
+  advance(20_000)
+  assert.ok(svc.claim({ ...PC, noteId: 'n1' }).ok) // 20초 뒤 '계속 쓰는 중' → 연장
+  advance(20_000)
+  assert.ok(!svc.claim({ ...PHONE, noteId: 'n1' }).ok) // 연장 덕에 아직 PC가 쓰는 중
+  advance(31_000)
+  const r = svc.claim({ ...PHONE, noteId: 'n1' })
+  assert.ok(r.ok, '30초가 지나면 저절로 풀린다')
+})
+
+test('한 번에 한 기기: 쓰던 기기가 응답이 없으면 3초 뒤 그냥 넘겨받는다', () => {
+  const { svc, advance } = timed()
+  svc.save({ ...PC, id: 'n1', title: '', lines: [L('a', 'text', '1')], baseVersion: 0 })
+  assert.ok(!svc.claim({ ...PHONE, noteId: 'n1', takeOver: true }).ok)
+  advance(MEMO_LIMITS.handoffWaitMs - 100)
+  assert.ok(!svc.claim({ ...PHONE, noteId: 'n1', takeOver: true }).ok)
+  advance(200)
+  assert.ok(svc.claim({ ...PHONE, noteId: 'n1', takeOver: true }).ok)
+})
+
+test('지운 메모: 지워도 30일 동안 되살릴 수 있고(글·시킨 기록 그대로) 30일이 지나면 사라진다', () => {
+  const { svc, advance } = timed()
+  svc.save({ ...PC, id: 'n1', title: '메모', lines: [L('a', 'text', '1')], baseVersion: 0 })
+  const del = svc.delete('n1')
+  assert.ok(del?.deletedAt)
+  // 지운 노트는 저장할 수 없다
+  assert.equal(svc.save({ ...PC, id: 'n1', title: '', lines: [], baseVersion: 1 }).ok, false)
+  assert.ok(svc.list().find((n) => n.id === 'n1')?.deletedAt)
+  advance(29 * 24 * 3_600_000)
+  assert.equal(svc.restore('n1')?.deletedAt, null)
+  assert.equal(svc.get('n1')?.note.lines[0].text, '1')
+  svc.delete('n1')
+  advance(30 * 24 * 3_600_000 + 1)
+  assert.equal(svc.list().length, 0, '30일이 지나면 목록을 읽을 때 완전히 지운다')
+  assert.equal(svc.restore('n1'), null)
+})
+
+test('지운 메모: 완전히 지우기는 지운 메모에만 되고, 시킨 기록도 함께 지운다', () => {
+  newNote('n1', [L('a', 'text', '1')])
+  assert.equal(office.memoPurge('n1'), false, '살아 있는 노트는 먼저 지워야 한다')
+  office.memoDelete('n1')
+  assert.equal(office.memoPurge('n1'), true)
+  assert.equal(office.memoGet('n1'), null)
+  assert.equal(db.loadMemoLinks().length, 0)
+})
+
+// ── 일 시키기 ─────────────────────────────────────────
+
+test('일 시키기: 업무 카드를 만들고 연결 기록을 남기고 담당에게 바로 맡긴다 — 팀은 받는 직원의 팀', async () => {
+  const team = office.createTeam('개발팀', '#888')
+  const a = hire('정리드', team.id)
+  newNote('n1', [L('h', 'heading', '로그인'), L('t', 'todo', '버튼 색 고치기'), L('t1', 'text', '파랑으로', { indent: 1 })])
+  const r = office.memoAssign({ noteId: 'n1', lineIds: ['t'], staffId: a, mode: 'each' })
+  assert.ok(r.ok && 'created' in r)
+  if (!('created' in r)) return
+  assert.equal(r.created.length, 1)
+  const c = card(r.created[0].taskId)!
+  assert.equal(c.title, '버튼 색 고치기')
+  assert.equal(c.assigneeId, a)
+  assert.equal(c.teamId, team.id)
+  assert.equal(c.status, 'doing')
+  assert.match(c.detail, /^메모 「주간 메모」 › 로그인/)
+  assert.ok(c.detail.includes('파랑으로'))
+  const view = viewOf('n1', r.created[0].linkId)
+  assert.deepEqual(view.link.lineIds, ['t', 't1'])
+  assert.equal(view.status.state, 'working')
+  assert.equal(view.staffName, '정리드')
+  assert.ok(events.some((e) => e.kind === 'links' && e.noteId === 'n1'))
+})
+
+test('일 시키기: 같은 줄을 두 번 시키면 뒤쪽에서도 막는다 (이미 시킨 줄은 뺀다)', () => {
+  const a = hire('정리드')
+  newNote('n1', [L('t', 'todo', 'A'), L('u', 'todo', 'B')])
+  const first = office.memoAssign({ noteId: 'n1', lineIds: ['t'], staffId: a, mode: 'each' })
+  assert.ok(first.ok)
+  const again = office.memoAssign({ noteId: 'n1', lineIds: ['t'], staffId: a, mode: 'each' })
+  assert.deepEqual(again, { ok: false, reason: 'allRejected', rejected: [{ lineId: 't', reason: 'duplicate' }] })
+  const mixed = office.memoAssign({ noteId: 'n1', lineIds: ['t', 'u'], staffId: a, mode: 'each' })
+  assert.ok(mixed.ok && 'created' in mixed && mixed.created.length === 1 && mixed.rejected[0].reason === 'duplicate')
+  assert.equal([...priv().tasks.values()].length, 2, '카드는 줄마다 하나씩만')
+})
+
+test('일 시키기: 체크한 줄·연습 직원·없는 직원·고르는 사이 고쳐진 노트는 업무를 만들지 않는다', () => {
+  const a = hire('정리드')
+  newNote('n1', [L('t', 'todo', 'A', { checked: true })])
+  assert.deepEqual(office.memoAssign({ noteId: 'n1', lineIds: ['t'], staffId: a, mode: 'each' }), { ok: false, reason: 'allRejected', rejected: [{ lineId: 't', reason: 'checked' }] })
+  assert.deepEqual(office.memoAssign({ noteId: 'n1', lineIds: ['t'], staffId: 'nobody', mode: 'each' }), { ok: false, reason: 'noStaff' })
+  assert.equal((office.memoAssign({ noteId: 'zz', lineIds: ['t'], staffId: a, mode: 'each' }) as { reason?: string }).reason, 'noNote')
+  const stale = office.memoAssign({ noteId: 'n1', lineIds: ['t'], staffId: a, mode: 'each', baseVersion: 9 })
+  assert.ok(!stale.ok && 'reason' in stale && stale.reason === 'conflict')
+  assert.equal(priv().tasks.size, 0)
+})
+
+test('일 시키기: 따로따로 여러 장 — 줄마다 카드 1장, 노트 순서대로', () => {
+  const a = hire('정리드')
+  newNote('n1', [L('x', 'todo', 'A'), L('y', 'todo', 'B'), L('z', 'todo', 'C')])
+  const r = office.memoAssign({ noteId: 'n1', lineIds: ['z', 'x', 'y'], staffId: a, mode: 'each' })
+  assert.ok(r.ok && 'created' in r)
+  if (!('created' in r)) return
+  assert.deepEqual(
+    r.created.map((c) => c.title),
+    ['A', 'B', 'C'],
+  )
+  assert.equal(r.total, 3)
+})
+
+test('일 시키기: 한 일로 묶으면 카드 1장에 떨어진 줄도 모두 달린다', () => {
+  const a = hire('정리드')
+  newNote('n1', [L('x', 'todo', 'A'), L('p', 'text', '사이 글'), L('y', 'todo', 'B')])
+  const r = office.memoAssign({ noteId: 'n1', lineIds: ['x', 'y'], staffId: a, mode: 'bundle' })
+  assert.ok(r.ok && 'created' in r && r.created.length === 1)
+  if (!('created' in r)) return
+  assert.equal(r.created[0].title, 'A 외 1건')
+  assert.deepEqual(viewOf('n1', r.created[0].linkId).link.lineIds, ['x', 'y'])
+  assert.equal(viewOf('n1', r.created[0].linkId).link.bundle, true)
+})
+
+test('일 시키기: 여러 장 중 일부만 되면 만든 것과 못 만든 것을 나눠 알리고, 남은 줄은 다시 시킬 수 있다', () => {
+  const a = hire('정리드')
+  newNote('n1', [L('x', 'todo', 'A'), L('y', 'todo', 'B'), L('z', 'todo', 'C')])
+  // 두 번째 카드를 만들 때 실패하게 한다
+  const real = (office as unknown as { createTask: OfficeT['createTask'] }).createTask.bind(office)
+  let n = 0
+  ;(office as unknown as { createTask: OfficeT['createTask'] }).createTask = (input) => {
+    if (++n === 2) throw new Error('카드 저장 실패')
+    return real(input)
+  }
+  const r = office.memoAssign({ noteId: 'n1', lineIds: ['x', 'y', 'z'], staffId: a, mode: 'each' })
+  ;(office as unknown as { createTask: OfficeT['createTask'] }).createTask = real
+  assert.ok('created' in r)
+  if (!('created' in r)) return
+  assert.equal(r.ok, false)
+  assert.equal(r.total, 3)
+  assert.deepEqual(
+    r.created.map((c) => c.title),
+    ['A'],
+  )
+  assert.deepEqual(
+    r.failed.map((f) => [f.lineIds, f.reason]),
+    [
+      [['y'], 'error'],
+      [['z'], 'notStarted'],
+    ],
+  )
+  // 만든 것만 시킨 줄이다 — 남은 줄은 그대로 시킬 수 있다
+  const retry = office.memoAssign({ noteId: 'n1', lineIds: ['x', 'y', 'z'], staffId: a, mode: 'each' })
+  assert.ok(retry.ok && 'created' in retry)
+  if (!('created' in retry)) return
+  assert.deepEqual(
+    retry.created.map((c) => c.title),
+    ['B', 'C'],
+  )
+  assert.deepEqual(retry.rejected, [{ lineId: 'x', reason: 'duplicate' }])
+})
+
+test('일 시키기: 연결 기록을 못 남기면 방금 만든 카드를 되돌린다 (업무는 갔는데 연결이 없는 상태를 남기지 않는다)', () => {
+  const discarded: string[] = []
+  const started: string[] = []
+  const t = timed()
+  const svc = new MemoService({
+    ...t.host,
+    staff: () => ({ id: 's1', name: 's', teamId: null, isPractice: false }),
+    // 카드를 만든 직후 저장소가 닫히는 상황 — 연결 기록 저장이 실패한다
+    createCard: (input) => {
+      db.closeDb()
+      return { id: 'card-1', title: input.title, detail: input.detail } as Task
+    },
+    startCard: (id) => started.push(id),
+    discardCard: (id) => discarded.push(id),
+  })
+  svc.save({ ...PC, id: 'm1', title: '', lines: [L('x', 'todo', 'A'), L('y', 'todo', 'B')], baseVersion: 0 })
+  const res = svc.assign({ noteId: 'm1', lineIds: ['x', 'y'], staffId: 's1', mode: 'each' })
+  db.openDb()
+  assert.ok('created' in res)
+  if (!('created' in res)) return
+  assert.equal(res.ok, false)
+  assert.deepEqual(res.created, [])
+  assert.deepEqual(
+    res.failed.map((f) => f.reason),
+    ['error', 'notStarted'],
+  )
+  assert.deepEqual(discarded, ['card-1'], '연결을 못 남긴 카드는 지운다')
+  assert.deepEqual(started, [], '연결 없이는 시작하지 않는다')
+  assert.equal(db.loadMemoLinks().length, 0)
+})
+
+// ── 상태 읽기와 업무 쪽 변화 ─────────────────────────
+
+function assigned(lines: MemoLine[], ids: string[], mode: 'each' | 'bundle' = 'each') {
+  const a = hire('정리드')
+  newNote('n1', lines)
+  const r = office.memoAssign({ noteId: 'n1', lineIds: ids, staffId: a, mode })
+  assert.ok('created' in r && r.created.length > 0)
+  return { a, created: 'created' in r ? r.created : [] }
+}
+
+test('상태: 업무 카드가 바뀌면 노트가 같은 말을 한다 (저장하지 않고 읽어 온다) — 검토 대기 · 완료 · 실패', () => {
+  const { created } = assigned([L('x', 'todo', 'A')], ['x'])
+  const { taskId, linkId } = created[0]
+  assert.equal(viewOf('n1', linkId).status.state, 'working')
+  office.updateTask(taskId, { status: 'review' })
+  assert.equal(viewOf('n1', linkId).status.state, 'review')
+  office.updateTask(taskId, { status: 'done' })
+  assert.equal(viewOf('n1', linkId).status.state, 'done')
+  const t = priv().tasks.get(taskId)!
+  priv().saveTask({ ...t, status: 'todo', failure: { at: Date.now(), reason: '못 끝냄' } })
+  assert.equal(viewOf('n1', linkId).status.state, 'failed')
+  const summary = office.memoList().find((n) => n.id === 'n1')!
+  assert.equal(summary.counts.open, 1)
+  assert.equal(summary.counts.byState.failed, 1)
+})
+
+test('상태: 업무가 바뀌면 그 노트에 알림이 한 번 묶여 간다 (본문 없이)', async () => {
+  const { created } = assigned([L('x', 'todo', 'A')], ['x'])
+  await new Promise((r) => setTimeout(r, 300)) // 시킬 때 쌓인 알림이 먼저 나가게
+  events.length = 0
+  office.updateTask(created[0].taskId, { status: 'review' })
+  office.updateTask(created[0].taskId, { status: 'done' })
+  await new Promise((r) => setTimeout(r, 300))
+  const links = events.filter((e) => e.kind === 'links' && e.noteId === 'n1')
+  assert.equal(links.length, 1)
+})
+
+test('지우기: 카드를 지우면 표시가 풀리고(취소됨) 그 줄을 다시 시킬 수 있다', () => {
+  const { a, created } = assigned([L('x', 'todo', 'A')], ['x'])
+  office.deleteTask(created[0].taskId)
+  const v = viewOf('n1', created[0].linkId)
+  assert.deepEqual(v.status, { state: null, released: 'cancelled', taskGone: true })
+  assert.equal(v.link.end, 'cancelled')
+  const again = office.memoAssign({ noteId: 'n1', lineIds: ['x'], staffId: a, mode: 'each' })
+  assert.ok(again.ok)
+})
+
+test('지우기: 완료된 카드를 한꺼번에 정리하면 취소가 아니라 완료로 남는다 (시킨 일 목록에도 남음)', () => {
+  const { a, created } = assigned([L('x', 'todo', 'A')], ['x'])
+  finishWork(a)
+  const t = priv().tasks.get(created[0].taskId)!
+  priv().saveTask({ ...t, status: 'done', updatedAt: Date.now() - 40 * 24 * 3_600_000 })
+  // 직접 정리 경로: 오래된 완료 카드 정리
+  const removed = office.deleteTasks({ olderThanDays: 30 })
+  assert.equal(removed, 1)
+  const v = viewOf('n1', created[0].linkId)
+  assert.deepEqual(v.status, { state: 'done', released: null, taskGone: true })
+  assert.equal(v.link.end, 'cleaned')
+  assert.equal(v.canSendEdit, false)
+})
+
+test('지우기: 완료된 카드를 손으로 지워도 완료 후 정리로 본다 (그 밖의 삭제만 취소)', () => {
+  const { created } = assigned([L('x', 'todo', 'A')], ['x'])
+  office.updateTask(created[0].taskId, { status: 'done' })
+  office.deleteTask(created[0].taskId)
+  assert.equal(viewOf('n1', created[0].linkId).link.end, 'cleaned')
+})
+
+test('그만두기: 표시가 풀리고(그만둠) 그만두기를 되돌리면 같은 업무의 표시가 돌아온다', async () => {
+  const { a, created } = assigned([L('x', 'todo', 'A')], ['x'])
+  const { taskId, linkId } = created[0]
+  assert.equal(office.quitTask(taskId), true)
+  assert.deepEqual(viewOf('n1', linkId).status, { state: null, released: 'quit', taskGone: false })
+  // 풀린 줄은 다시 시킬 수 있다
+  assert.equal(office.memoAssign({ noteId: 'n1', lineIds: ['x'], staffId: a, mode: 'each' }).ok, true)
+  assert.equal(office.reopenQuitTasks([taskId]), 1)
+  await settle()
+  const v = viewOf('n1', linkId)
+  assert.equal(v.status.released, null)
+  assert.ok(v.status.state !== null)
+  assert.equal(v.link.quitAt, null)
+})
+
+test('합치기: 합쳐져 사라지는 카드의 표시는 남는 카드로 옮겨 가고 취소로 풀리지 않는다', () => {
+  newNote('n1', [L('x', 'todo', 'A')])
+  const keep = office.createTask({ title: '남는 카드', detail: '', teamId: null })
+  const gone = office.createTask({ title: '합쳐질 카드', detail: '', teamId: null })
+  db.saveMemoLinkRow({ id: 'l1', noteId: 'n1', taskId: gone.id, lineIds: ['x'], bundle: false, sentText: 'A', baseLines: [{ id: 'x', text: 'A' }], sentAt: 1, end: 'none', quitAt: null, editSentAt: null })
+  office.mergeTasks(keep.id, [gone.id])
+  assert.equal(priv().tasks.has(gone.id), false)
+  const v = viewOf('n1', 'l1')
+  assert.equal(v.link.taskId, keep.id)
+  assert.equal(v.status.released, null)
+  assert.equal(v.taskTitle, '남는 카드')
+})
+
+test('표시 떼기: 완료된 줄만 보통 줄로 되돌려 다시 시킬 수 있다', () => {
+  const { a, created } = assigned([L('x', 'todo', 'A')], ['x'])
+  const { taskId, linkId } = created[0]
+  assert.deepEqual(office.memoUnmark('n1', linkId), { ok: false, reason: 'notDone' })
+  office.updateTask(taskId, { status: 'done' })
+  assert.deepEqual(office.memoUnmark('n1', linkId), { ok: true })
+  assert.equal(detail('n1').links.length, 0)
+  assert.equal(office.memoAssign({ noteId: 'n1', lineIds: ['x'], staffId: a, mode: 'each' }).ok, true)
+})
+
+test('글은 지워짐: 달린 줄이 모두 사라지면 표시하고, 한 줄이라도 남으면 계속 연결된다', () => {
+  const { created } = assigned([L('x', 'todo', 'A'), L('y', 'todo', 'B')], ['x', 'y'], 'bundle')
+  const save = (lines: MemoLine[]) => {
+    const v = detail('n1').note.version
+    const r = office.memoSave({ ...PC, id: 'n1', title: '주간 메모', lines, baseVersion: v })
+    assert.ok(r.ok)
+  }
+  save([L('y', 'todo', 'B')])
+  let v = viewOf('n1', created[0].linkId)
+  assert.deepEqual(v.presentLineIds, ['y'])
+  assert.equal(v.isTextGone, false)
+  save([L('z', 'text', '다른 글')])
+  v = viewOf('n1', created[0].linkId)
+  assert.equal(v.isTextGone, true)
+  // 글이 지워져도 업무는 그대로 진행 중이다
+  assert.equal(v.status.state, 'working')
+})
+
+// ── 고친 글 보내기 ────────────────────────────────────
+
+const editLine = (id: string, text: string) => {
+  const cur = detail('n1').note
+  const r = office.memoSave({ ...PC, id: 'n1', title: cur.title, lines: cur.lines.map((l) => (l.id === id ? { ...l, text } : l)), baseVersion: cur.version })
+  assert.ok(r.ok)
+}
+
+test('고친 글 보내기: 기존 업무 요청 목록에 수정 요청으로 붙고 담당에게 전해지며, 보낸 뒤 표시가 풀린다', async () => {
+  const { a, created } = assigned([L('x', 'todo', '버튼 색 고치기')], ['x'])
+  const { taskId, linkId } = created[0]
+  rt(a).init()
+  await flush()
+  editLine('x', '버튼 색을 빨강으로 고치기')
+  const v = viewOf('n1', linkId)
+  assert.equal(v.isEdited, true)
+  assert.equal(v.canSendEdit, true)
+  const out = office.memoSendEdit({ noteId: 'n1', linkIds: [linkId] })
+  assert.equal(out.sent.length, 1)
+  assert.deepEqual(out.skipped, [])
+  const reqs = card(taskId)!.requests!
+  const added = reqs.find((r) => r.id === out.sent[0].requestId)!
+  assert.equal(added.kind, 'change')
+  assert.equal(added.toStaffId, a)
+  assert.ok(added.text.includes('버튼 색을 빨강으로 고치기'))
+  assert.ok(rt(a).sent.some((s) => s.includes('버튼 색을 빨강으로 고치기')), '담당 직원에게 전달된다')
+  // 보낸 뒤에는 '시킨 뒤 고침'이 풀리고, 같은 글을 또 보내지 않는다
+  assert.equal(viewOf('n1', linkId).isEdited, false)
+  assert.deepEqual(office.memoSendEdit({ noteId: 'n1', linkIds: [linkId] }), { sent: [], skipped: [{ linkId, reason: 'unchanged' }] })
+  // 그 줄을 다시 고치면 다시 보낸다
+  editLine('x', '버튼 색을 초록으로')
+  assert.equal(office.memoSendEdit({ noteId: 'n1', linkIds: [linkId] }).sent.length, 1)
+})
+
+const rt = (id: string) => runtimes.get(id)!
+
+test('고친 글 보내기: 완료된 업무에는 보내지 않는다 (새로 시킨다)', () => {
+  const { created } = assigned([L('x', 'todo', 'A')], ['x'])
+  editLine('x', 'A 고침')
+  office.updateTask(created[0].taskId, { status: 'done' })
+  assert.equal(viewOf('n1', created[0].linkId).canSendEdit, false)
+  const out = office.memoSendEdit({ noteId: 'n1', linkIds: [created[0].linkId] })
+  assert.deepEqual(out, { sent: [], skipped: [{ linkId: created[0].linkId, reason: 'done' }] })
+  assert.equal(card(created[0].taskId)!.requests?.filter((r) => r.kind === 'change').length ?? 0, 0)
+})
+
+test('고친 글 보내기: 풀린 표시·지워진 업무·없는 기록은 보내지 않는다', () => {
+  const { created } = assigned([L('x', 'todo', 'A'), L('y', 'todo', 'B')], ['x', 'y'])
+  editLine('x', 'A 고침')
+  editLine('y', 'B 고침')
+  office.quitTask(created[0].taskId)
+  office.deleteTask(created[1].taskId)
+  const out = office.memoSendEdit({ noteId: 'n1', linkIds: [created[0].linkId, created[1].linkId, 'nope'] })
+  assert.deepEqual(out.sent, [])
+  assert.deepEqual(
+    out.skipped.map((s) => s.reason),
+    ['released', 'released', 'noLink'],
+  )
+})
+
+test('고친 글 보내기: 한 일로 묶은 여러 줄을 고치면 요청 하나로 모은다', () => {
+  const { created } = assigned([L('x', 'todo', 'A'), L('y', 'todo', 'B')], ['x', 'y'], 'bundle')
+  editLine('x', 'A 고침')
+  editLine('y', 'B 고침')
+  const out = office.memoSendEdit({ noteId: 'n1', linkIds: [created[0].linkId] })
+  assert.equal(out.sent.length, 1)
+  const req = card(created[0].taskId)!.requests!.find((r) => r.id === out.sent[0].requestId)!
+  assert.ok(req.text.includes('A 고침') && req.text.includes('B 고침'))
+})
+
+test('고친 글 보내기: 검토 칸 카드는 다시 요청과 같은 길로 다시 맡긴다', () => {
+  const { a, created } = assigned([L('x', 'todo', 'A')], ['x'])
+  finishWork(a)
+  office.updateTask(created[0].taskId, { status: 'review' })
+  editLine('x', 'A 고침')
+  const out = office.memoSendEdit({ noteId: 'n1', linkIds: [created[0].linkId] })
+  assert.equal(out.sent.length, 1)
+  assert.equal(card(created[0].taskId)!.status, 'doing')
+})
+
+// ── 휴대폰 허용 표·원격 연결 ──────────────────────────
+
+test('휴대폰: 읽기만 끊긴 동안에도, 쓰기·시키기는 연결돼야 한다 · 원격 호출 분류에 모두 있다', () => {
+  const memoMethods = OFFICE_METHODS.filter((m) => m.startsWith('memo'))
+  assert.equal(memoMethods.length, 11)
+  const reads = memoMethods.filter((m) => METHOD_ACCESS[m] === 'read')
+  assert.deepEqual([...reads].sort(), ['memoGet', 'memoList'])
+  for (const m of memoMethods) assert.equal(V2_METHODS[m].cls, 'R', `${m}는 휴대폰에서도 부른다`)
+  assert.ok(OFFICE_EVENTS.includes('onMemoChanged'))
+})

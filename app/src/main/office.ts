@@ -126,6 +126,7 @@ import { findPendingDuplicate } from '../shared/pendingAsk'
 import { KNOWLEDGE_MAX, knowledgeBrief, normalizeKnowledge, pickKnowledge, type KnowledgeEntry, type KnowledgeInput } from '../shared/knowledge'
 import { maskSecrets } from '../shared/redact'
 import { maskPasswordInput } from '../shared/approvalEffectUi'
+import { MemoService, type MemoDeliver, type MemoHost } from './memo'
 import type { MemoAssignInput, MemoAssignResult, MemoChangedEvent, MemoClaimInput, MemoClaimResult, MemoDeviceRef, MemoNote, MemoNoteDetail, MemoNoteSummary, MemoSaveInput, MemoSaveResult, MemoSendEditInput, MemoSendEditResult, MemoUnmarkResult } from '../shared/memo'
 import { abortable, demoOutcome, addPraise, cleanSpeech, settleStaleMeeting, dateKeyOf, DEMO_COMMENT_MAX, DEMO_REACTIONS, demoPhaseMs, type DemoPhase, type DemoReaction, type DemoStage, type Praise, demoCoverImages, demoEntries, demoImages, demoLine, demoPresentInput, demoSummary, extractLinks, GALLERY_FILES_MAX, GALLERY_IMAGES_MAX, GALLERY_LIMITS, galleryBody, groupByStaff, isDemoDue, bumpGalleryRefs, looseArtifactEntry, looseImageEntry, storeGalleryEntry, summarize, type GalleryEntry, type GalleryStoreIo, type LooseGalleryWho } from '../shared/gallery'
 import { BlockedError, InvalidArgsError } from '../shared/errors'
@@ -5275,6 +5276,7 @@ export class Office extends EventEmitter<{
         // (그만둘 때 건 멈춤이 아직 안 끝난 때만 — 멈춤이 없으면 그 마무리도 오지 않아 표시가 남는다)
         if (card.status === 'doing' && card.assigneeId && this.hardStops.has(card.assigneeId) && this.isWorkingOn(card.assigneeId, card.id)) this.reopenedWhileStopping.add(card.id)
         this.saveTask(card)
+        this.memo.onTaskReopened(snap.id)
       }
       count++
     }
@@ -5299,6 +5301,7 @@ export class Office extends EventEmitter<{
     this.quitUndo.set(task.id, [task, ...kids].map((c) => structuredClone(c)))
     if (task.plan?.status === 'approved' && (task.status === 'doing' || task.status === 'todo')) {
       this.closePlan(task.id)
+      this.memo.onTaskQuit(task.id, now)
       return this.tasks.get(task.id) ?? null
     }
     // 그 밖(일반 카드·승인 전 기획안·검토 카드): 하던 일을 멈춘다 — 하위를 멈출 때 기획 멈춤 안내가 뜨지 않게 조용히 멈춤 표시부터
@@ -5321,6 +5324,7 @@ export class Office extends EventEmitter<{
     const line = t(task.plan ? 'officeMsg.planQuitResult' : 'officeMsg.taskQuitResult')
     const plan = task.plan ? { plan: { ...closedPlan(task.plan), quitAt: now } } : {}
     this.saveTask({ ...rest, ...plan, status: 'done', result: (cur.result ? `${line}\n${cur.result}` : line).slice(0, TASK_RESULT_MAX), updatedAt: now })
+    this.memo.onTaskQuit(task.id, now)
     return this.tasks.get(task.id) ?? null
   }
 
@@ -5508,6 +5512,8 @@ export class Office extends EventEmitter<{
     for (const c of this.tasks.values()) if (c.parentId === taskId && c.status === 'doing') this.stopTask(c.id)
     // 절차에 이어진 카드면 절차도 멈춘다 — 단계를 하던 직원(process 출처라 stopTask가 못 멈춤)도 멈춰 다음 단계가 시작되지 않게
     for (const run of this.runs) if (run.taskId === taskId) this.haltRun(run.id)
+    // 메모에서 시킨 업무면 노트 표시의 끝난 모양을 남긴다 (완료 후 정리 / 취소·삭제)
+    this.memo.onTaskRemoved(taskId, this.tasks.get(taskId))
     db.deleteTaskRow(taskId)
     this.tasks.delete(taskId)
     this.leadAssigned.delete(taskId)
@@ -5522,6 +5528,7 @@ export class Office extends EventEmitter<{
     const busyTaskIds = new Set([...this.tasks.keys()].filter((id) => this.isBusyTask(id)))
     const doomed = selectDoneToDelete([...this.tasks.values()], cond, Date.now(), busyTaskIds)
     for (const x of doomed) {
+      this.memo.onTaskRemoved(x.id, x, 'cleanup')
       db.deleteTaskRow(x.id)
       this.tasks.delete(x.id)
       this.leadAssigned.delete(x.id)
@@ -5548,6 +5555,8 @@ export class Office extends EventEmitter<{
       ...(attachments.length ? { attachments } : {}),
       updatedAt: Date.now(),
     })
+    // 메모 표시는 남는 카드로 옮긴 뒤 지운다 (그냥 지우면 '취소됨'으로 풀린다)
+    this.memo.onTasksMerged(keep.id, merged.map((x) => x.id))
     for (const x of merged) this.deleteTask(x.id)
   }
 
@@ -5612,6 +5621,8 @@ export class Office extends EventEmitter<{
 
   /** 업무 카드 저장 — 상태 보드 상태(work)는 여기서 보드 칸·대표 응답 대기 여부를 따라 함께 바꾼다 (상태를 바꾸는 곳은 이 한 곳) */
   private saveTask(t: Task) {
+    // 메모에서 시킨 업무면 그 노트에 상태가 바뀌었을 수 있다고 알린다 (묶어서, 본문 없이)
+    this.memoService?.onTaskChanged(t.id)
     // 맨 위 카드에 처음 요청을 채우고, 완료 보고(검토·완료)면 반영 안 된 요청 수를 맞춘다
     t = normalizeRequests(t)
     // 실패 표시는 할 일 칸에서만 — 다시 진행·검토·완료로 옮기면 지운다
@@ -5712,38 +5723,100 @@ export class Office extends EventEmitter<{
 
   // ── 메모 (docs/specs/memo.md) — 구현은 main/memo.ts ─────
 
+  private memoService: MemoService | null = null
+
+  private get memo(): MemoService {
+    return (this.memoService ??= new MemoService(this.memoHost()))
+  }
+
+  private memoHost(): MemoHost {
+    return {
+      now: () => Date.now(),
+      task: (id) => this.tasks.get(id),
+      staff: (id) => {
+        const s = this.hired.get(id)
+        return s && countsAsStaff(s) ? { id: s.id, name: s.name, teamId: this.teamOf(id)?.id ?? null, isPractice: Boolean(s.isPractice) } : undefined
+      },
+      isWaitingTurn: (taskId) => {
+        const staffId = this.tasks.get(taskId)?.assigneeId
+        return Boolean(staffId && this.queuedTaskIdsOf(staffId).includes(taskId))
+      },
+      // 연습 카드가 아닌 새 카드 — 시작은 연결 기록을 남긴 뒤 startCard에서 (createTask의 start 옵션은 쓰지 않는다)
+      createCard: (input) => this.createTask({ title: input.title, detail: input.detail, teamId: input.teamId, assigneeId: input.assigneeId }),
+      startCard: (taskId, staffId) => this.assignTask(taskId, staffId),
+      discardCard: (taskId) => this.deleteTask(taskId),
+      deliverEdit: (taskId, text) => this.memoDeliverEdit(taskId, text),
+      changed: (e) => this.emit('memoChanged', e),
+    }
+  }
+
+  /**
+   * 메모에서 고친 글을 그 업무의 수정 요청으로 붙이고 담당에게 전한다 (3-7 · 9-4).
+   * 담당이 지금 그 카드를 하는 중이면 같은 카드의 이어 말하기로, 차례를 기다리는 카드면 시작할 때 받는 지시 끝에 붙인다.
+   * 검토 칸이면 '다시 요청'과 같은 길(reworkTask)로 다시 맡긴다. 완료된 업무에는 보내지 않는다 (새로 시킨다)
+   */
+  private memoDeliverEdit(taskId: string, text: string): MemoDeliver {
+    const task = this.tasks.get(taskId)
+    if (!task || task.isPractice) return { ok: false, reason: 'noTask' }
+    if (task.status === 'done') return { ok: false, reason: 'done' }
+    const staffId = task.assigneeId
+    if (!staffId || !this.hired.has(staffId)) return { ok: false, reason: 'noAssignee' }
+    const lastRequestId = () => this.tasks.get(taskId)?.requests?.at(-1)?.id ?? ''
+    if (task.status === 'review') {
+      try {
+        this.reworkTask(taskId, text)
+      } catch (e) {
+        // 담당이 지금 맡을 수 없는 경우(퇴사·빠른 대화 등) — 요청을 붙이지 않고 알린다
+        if (e instanceof InvalidArgsError) return { ok: false, reason: 'noAssignee' }
+        throw e
+      }
+      return { ok: true, requestId: lastRequestId() }
+    }
+    const req = makeRequest({ kind: 'change', text, at: Date.now(), toStaffId: staffId, ...(task.room !== undefined ? { room: task.room } : {}) })
+    this.addRequest(taskId, req)
+    if (this.isWorkingOn(staffId, taskId)) this.instruct(staffId, text, { kind: 'task', taskId })
+    else {
+      const queued = this.taskQueue.get(staffId)
+      const entry = queued?.find((q) => q.taskId === taskId)
+      if (entry) entry.context = `${entry.context}\n\n---\n${text}`
+      // 아직 시작하지 않은 카드(실패해 돌아온 것 등)는 다시 맡길 때 받는 내용에 고친 글을 이어 붙인다
+      else if (task.status === 'todo') this.saveTask({ ...(this.tasks.get(taskId) ?? task), detail: `${task.detail}\n\n---\n${text}`, updatedAt: Date.now() })
+    }
+    return { ok: true, requestId: req.id }
+  }
+
   memoList(): MemoNoteSummary[] {
-    throw new Error('memo: 구현 중')
+    return this.memo.list()
   }
-  memoGet(_id: string): MemoNoteDetail | null {
-    throw new Error('memo: 구현 중')
+  memoGet(id: string): MemoNoteDetail | null {
+    return this.memo.get(id)
   }
-  memoSave(_input: MemoSaveInput): MemoSaveResult {
-    throw new Error('memo: 구현 중')
+  memoSave(input: MemoSaveInput): MemoSaveResult {
+    return this.memo.save(input)
   }
-  memoDelete(_id: string): MemoNote | null {
-    throw new Error('memo: 구현 중')
+  memoDelete(id: string): MemoNote | null {
+    return this.memo.delete(id)
   }
-  memoRestore(_id: string): MemoNote | null {
-    throw new Error('memo: 구현 중')
+  memoRestore(id: string): MemoNote | null {
+    return this.memo.restore(id)
   }
-  memoPurge(_id: string): boolean {
-    throw new Error('memo: 구현 중')
+  memoPurge(id: string): boolean {
+    return this.memo.purge(id)
   }
-  memoClaim(_input: MemoClaimInput): MemoClaimResult {
-    throw new Error('memo: 구현 중')
+  memoClaim(input: MemoClaimInput): MemoClaimResult {
+    return this.memo.claim(input)
   }
-  memoRelease(_noteId: string, _device: MemoDeviceRef): void {
-    throw new Error('memo: 구현 중')
+  memoRelease(noteId: string, device: MemoDeviceRef): void {
+    this.memo.release(noteId, device)
   }
-  memoAssign(_input: MemoAssignInput): MemoAssignResult {
-    throw new Error('memo: 구현 중')
+  memoAssign(input: MemoAssignInput): MemoAssignResult {
+    return this.memo.assign(input)
   }
-  memoUnmark(_noteId: string, _linkId: string): MemoUnmarkResult {
-    throw new Error('memo: 구현 중')
+  memoUnmark(noteId: string, linkId: string): MemoUnmarkResult {
+    return this.memo.unmark(noteId, linkId)
   }
-  memoSendEdit(_input: MemoSendEditInput): MemoSendEditResult {
-    throw new Error('memo: 구현 중')
+  memoSendEdit(input: MemoSendEditInput): MemoSendEditResult {
+    return this.memo.sendEdit(input)
   }
 
   galleryList(): GalleryEntry[] {

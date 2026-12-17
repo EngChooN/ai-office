@@ -322,6 +322,12 @@ export const V2_FIELDS: Partial<Record<OfficeMethod, Record<number, string[]>>> 
   hire: { 0: fieldsExcept('hire', 0, ['cwd', 'approvalMode'], { name: true, role: true, avatar: true, model: true, provider: true, systemPrompt: true, teamId: true, labIds: true, memory: true, effort: true }) },
   startQuickChat: { 0: fieldsExcept('startQuickChat', 0, ['cwd', 'approvalMode'], { provider: true, model: true }) },
   updateStaff: { 1: fieldsExcept('updateStaff', 1, ['cwd'], { teamId: true, name: true, role: true, model: true, avatar: true, systemPrompt: true, memory: true, effort: true, fast: true }) },
+  // 메모: 화면이 보낸 필드만 (줄 목록은 main/memo.ts가 한 번 더 검사한다)
+  memoSave: { 0: fieldsOf('memoSave', 0, { id: true, title: true, lines: true, baseVersion: true, deviceId: true, deviceKind: true }) },
+  memoClaim: { 0: fieldsOf('memoClaim', 0, { noteId: true, takeOver: true, deviceId: true, deviceKind: true }) },
+  memoRelease: { 1: fieldsOf('memoRelease', 1, { deviceId: true, deviceKind: true }) },
+  memoAssign: { 0: fieldsOf('memoAssign', 0, { noteId: true, lineIds: true, staffId: true, mode: true, title: true, baseVersion: true }) },
+  memoSendEdit: { 0: fieldsOf('memoSendEdit', 0, { noteId: true, linkIds: true }) },
   updateTeam: { 1: fieldsOf('updateTeam', 1, { name: true, color: true, leadId: true, floor: true, description: true }) },
   approvalHistory: { 1: fieldsOf('approvalHistory', 1, { beforeId: true, limit: true, filter: true, query: true }) },
   chatPage: { 1: fieldsOf('chatPage', 1, { beforeId: true, limit: true, media: true }) },

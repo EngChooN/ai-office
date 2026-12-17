@@ -4,6 +4,7 @@ import type { ApprovalRule } from '../shared/approvalRules'
 import type { PendingApproval } from './pendingApprovals.ts'
 import { isWorkState, normalizeWork } from './workStatus.ts'
 import type { KnowledgeEntry } from '../shared/knowledge'
+import { sanitizeMemoLines, type MemoLink, type MemoNote, type MemoSentLine } from '../shared/memo'
 import type { GalleryEntry, Praise } from '../shared/gallery'
 import type { UnreadReports } from '../shared/unreadReports'
 import { LANGS, t as tDict, tr, type I18nArg, type I18nText, type TKey } from '../shared/i18n/index.ts'
@@ -129,6 +130,15 @@ export function openDb() {
       result TEXT NOT NULL, actor TEXT NOT NULL, tool_name TEXT NOT NULL, summary TEXT NOT NULL, summary_i18n TEXT, effect_i18n TEXT, answer TEXT
     );
     CREATE INDEX IF NOT EXISTS approval_record_staff ON approval_record (staff_id, decided_at);
+    CREATE TABLE IF NOT EXISTS memo_note (
+      id TEXT PRIMARY KEY, title TEXT NOT NULL, lines TEXT NOT NULL, version INTEGER NOT NULL, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL, deleted_at INTEGER
+    );
+    CREATE TABLE IF NOT EXISTS memo_link (
+      id TEXT PRIMARY KEY, note_id TEXT NOT NULL, task_id TEXT NOT NULL, line_ids TEXT NOT NULL, bundle INTEGER NOT NULL, sent_text TEXT NOT NULL,
+      base_lines TEXT NOT NULL, sent_at INTEGER NOT NULL, end_kind TEXT NOT NULL, quit_at INTEGER, edit_sent_at INTEGER
+    );
+    CREATE INDEX IF NOT EXISTS memo_link_note ON memo_link (note_id);
+    CREATE INDEX IF NOT EXISTS memo_link_task ON memo_link (task_id);
   `)
   workBaseStore = createWorkBaseStore(db)
   // 예약 업무 실행 기록(schedule_run) — 표 모양은 scheduleRunStore.ts가 안다
@@ -1437,6 +1447,129 @@ export function saveKnowledgeRow(e: KnowledgeEntry) {
 
 export function deleteKnowledgeRow(id: string) {
   run('DELETE FROM knowledge WHERE id = ?', id)
+}
+
+// ── 메모(노트) — docs/specs/memo.md 9-2 ──────────────────
+
+interface MemoNoteRow {
+  id: string
+  title: string
+  lines: string
+  version: number
+  created_at: number
+  updated_at: number
+  deleted_at: number | null
+}
+
+interface MemoLinkRow {
+  id: string
+  note_id: string
+  task_id: string
+  line_ids: string
+  bundle: number
+  sent_text: string
+  base_lines: string
+  sent_at: number
+  end_kind: string
+  quit_at: number | null
+  edit_sent_at: number | null
+}
+
+const memoNoteOf = (r: MemoNoteRow): MemoNote => ({
+  id: r.id,
+  title: r.title,
+  lines: sanitizeMemoLines(parseJson<unknown>(r.lines)) ?? [],
+  version: r.version,
+  createdAt: r.created_at,
+  updatedAt: r.updated_at,
+  deletedAt: r.deleted_at ?? null,
+})
+
+const memoLinkOf = (r: MemoLinkRow): MemoLink => ({
+  id: r.id,
+  noteId: r.note_id,
+  taskId: r.task_id,
+  lineIds: parseList(r.line_ids),
+  bundle: Boolean(r.bundle),
+  sentText: r.sent_text,
+  baseLines: (parseJson<MemoSentLine[]>(r.base_lines) ?? []).filter((b) => b && typeof b.id === 'string' && typeof b.text === 'string'),
+  sentAt: r.sent_at,
+  end: r.end_kind === 'cleaned' || r.end_kind === 'cancelled' || r.end_kind === 'unmarked' ? r.end_kind : 'none',
+  quitAt: r.quit_at ?? null,
+  editSentAt: r.edit_sent_at ?? null,
+})
+
+export function loadMemoNotes(): MemoNote[] {
+  return all<MemoNoteRow>('SELECT * FROM memo_note ORDER BY updated_at DESC').map(memoNoteOf)
+}
+
+export function loadMemoNote(id: string): MemoNote | undefined {
+  const r = get<MemoNoteRow>('SELECT * FROM memo_note WHERE id = ?', id)
+  return r ? memoNoteOf(r) : undefined
+}
+
+export function saveMemoNoteRow(n: MemoNote) {
+  run(
+    `INSERT INTO memo_note (id, title, lines, version, created_at, updated_at, deleted_at) VALUES (?, ?, ?, ?, ?, ?, ?)
+     ON CONFLICT(id) DO UPDATE SET title = excluded.title, lines = excluded.lines, version = excluded.version, updated_at = excluded.updated_at, deleted_at = excluded.deleted_at`,
+    n.id,
+    n.title,
+    JSON.stringify(n.lines),
+    n.version,
+    n.createdAt,
+    n.updatedAt,
+    n.deletedAt,
+  )
+}
+
+/** 노트와 그 시킨 기록을 함께 지운다 */
+export function deleteMemoNoteRow(id: string) {
+  run('DELETE FROM memo_link WHERE note_id = ?', id)
+  run('DELETE FROM memo_note WHERE id = ?', id)
+}
+
+export function loadMemoLinks(): MemoLink[] {
+  return all<MemoLinkRow>('SELECT * FROM memo_link ORDER BY sent_at').map(memoLinkOf)
+}
+
+export function loadMemoLinksOfNote(noteId: string): MemoLink[] {
+  return all<MemoLinkRow>('SELECT * FROM memo_link WHERE note_id = ? ORDER BY sent_at', noteId).map(memoLinkOf)
+}
+
+export function loadMemoLinksOfTask(taskId: string): MemoLink[] {
+  return all<MemoLinkRow>('SELECT * FROM memo_link WHERE task_id = ? ORDER BY sent_at', taskId).map(memoLinkOf)
+}
+
+export function loadMemoLink(id: string): MemoLink | undefined {
+  const r = get<MemoLinkRow>('SELECT * FROM memo_link WHERE id = ?', id)
+  return r ? memoLinkOf(r) : undefined
+}
+
+export function saveMemoLinkRow(l: MemoLink) {
+  run(
+    `INSERT INTO memo_link (id, note_id, task_id, line_ids, bundle, sent_text, base_lines, sent_at, end_kind, quit_at, edit_sent_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+     ON CONFLICT(id) DO UPDATE SET task_id = excluded.task_id, line_ids = excluded.line_ids, base_lines = excluded.base_lines, end_kind = excluded.end_kind, quit_at = excluded.quit_at, edit_sent_at = excluded.edit_sent_at`,
+    l.id,
+    l.noteId,
+    l.taskId,
+    JSON.stringify(l.lineIds),
+    l.bundle ? 1 : 0,
+    l.sentText,
+    JSON.stringify(l.baseLines),
+    l.sentAt,
+    l.end,
+    l.quitAt,
+    l.editSentAt,
+  )
+}
+
+export function deleteMemoLinkRow(id: string) {
+  run('DELETE FROM memo_link WHERE id = ?', id)
+}
+
+/** 합쳐져 사라지는 업무의 시킨 기록을 남는 업무로 옮긴다 */
+export function moveMemoLinksToTask(fromTaskId: string, toTaskId: string) {
+  run('UPDATE memo_link SET task_id = ? WHERE task_id = ?', toTaskId, fromTaskId)
 }
 
 // ── 결과물 갤러리·데모데이 ──────────────────────────────
