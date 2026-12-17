@@ -1051,3 +1051,119 @@ for (const kind of ['plan', 'plain'] as const) {
     console.log('취소 뒤', kind, state, card(taskId)!.status)
   })
 }
+
+// ── 보내다 끊겨도 '이미 보냄'으로 읽지 않게 (9-19) ────────────────────────────
+
+const countOf = (list: string[], word: string) => list.filter((m) => m.includes(word)).length
+/** 고친 글을 보내는 동안 saveTask의 n번째 호출만 오류 */
+function failNthSave(n: number) {
+  const o = office as unknown as { saveTask: (t: unknown) => unknown }
+  const orig = o.saveTask
+  let i = 0
+  o.saveTask = function (this: unknown, t: unknown) {
+    if (++i === n) throw new Error('disk')
+    return orig.call(office, t)
+  }
+  return () => {
+    o.saveTask = orig
+  }
+}
+
+for (const n of [1, 2]) {
+  test(`끊겨도 안 보냄 처리: 할 일 칸 카드에서 ${n}번째 카드 저장이 실패하면 표식만 남지 않는다 — 다시 보내면 detail에 고친 글이 붙는다`, async () => {
+    const { a, created } = assigned([L('x', 'todo', '버튼 색 고치기')], ['x'])
+    const { taskId, linkId } = created[0]
+    rt(a).init()
+    await flush()
+    stopCard(taskId) // 할 일 칸으로
+    editLine('x', '버튼 색을 빨강으로')
+    const restore = failNthSave(n)
+    try {
+      try {
+        office.memoSendEdit({ noteId: 'n1', linkIds: [linkId] })
+      } catch {}
+    } finally {
+      restore()
+    }
+    // 표식(요청)이 남았다면 그 글은 detail에도 있어야 한다
+    if (memoReqs(taskId).length) assert.ok(card(taskId)!.detail.includes('빨강'), '표식만 남고 글은 없는 상태가 아니다')
+    const out = office.memoSendEdit({ noteId: 'n1', linkIds: [linkId] })
+    assert.ok(out.sent.length <= 1)
+    assert.ok(card(taskId)!.detail.includes('빨강'), '고친 글이 다시 맡길 때 받는 내용에 있다')
+    assert.equal(memoReqs(taskId).length, 1)
+    assert.equal(viewOf('n1', linkId).isEdited, false)
+    assert.equal(countOf([card(taskId)!.detail], '빨강'), 1, '두 번 붙지 않는다')
+  })
+}
+
+test('끊겨도 안 보냄 처리: 일하는 중에 직원에게 보내다 오류가 나면 표식이 남지 않고, 다시 보내면 직원이 받는다 (앱을 다시 켠 뒤에도)', async () => {
+  const { a, created } = assigned([L('x', 'todo', '버튼 색 고치기')], ['x'])
+  const { taskId, linkId } = created[0]
+  rt(a).init()
+  await flush()
+  editLine('x', '버튼 색을 빨강으로')
+  const o = office as unknown as { log: (...args: unknown[]) => unknown }
+  const origLog = o.log
+  o.log = function (this: unknown, ...args: unknown[]) {
+    if (typeof args[2] === 'string' && args[2].includes('빨강')) throw new Error('log')
+    return origLog.apply(office, args)
+  }
+  try {
+    assert.throws(() => office.memoSendEdit({ noteId: 'n1', linkIds: [linkId] }))
+  } finally {
+    o.log = origLog
+  }
+  assert.equal(countOf(rt(a).sent, '빨강'), 0)
+  assert.equal(memoReqs(taskId).length, 0, '표식이 남지 않는다')
+  assert.equal(viewOf('n1', linkId).isEdited, true)
+  // 앱을 껐다 켜도 같다
+  office.stop()
+  office = new Office({ makeRuntime: (_p, onEvent) => (lastRuntime = new FakeClaude(onEvent)), isNetBack: async () => true, effectAsk })
+  office.start()
+  await settle()
+  assert.equal(viewOf('n1', linkId).isEdited, true)
+  runtimes.set(a, lastRuntime!)
+  office.assignTask(taskId, a)
+  const out = office.memoSendEdit({ noteId: 'n1', linkIds: [linkId] })
+  assert.equal(out.sent.length, 1)
+  assert.equal(viewOf('n1', linkId).isEdited, false)
+})
+
+test('끊겨도 안 보냄 처리: 직원에게 보낸 뒤 요청 저장만 실패하면 글을 잃지 않고 한 번 더 보낸다 (좁은 경우의 선택)', async () => {
+  const { a, created } = assigned([L('x', 'todo', '버튼 색 고치기')], ['x'])
+  const { taskId, linkId } = created[0]
+  rt(a).init()
+  await flush()
+  editLine('x', '버튼 색을 빨강으로')
+  const restore = failNthSave(1)
+  try {
+    assert.throws(() => office.memoSendEdit({ noteId: 'n1', linkIds: [linkId] }))
+  } finally {
+    restore()
+  }
+  assert.equal(countOf(rt(a).sent, '빨강'), 1)
+  assert.equal(memoReqs(taskId).length, 0)
+  assert.equal(office.memoSendEdit({ noteId: 'n1', linkIds: [linkId] }).sent.length, 1)
+  assert.equal(countOf(rt(a).sent, '빨강'), 2, '글을 잃는 것보다 한 번 더 보내는 쪽')
+  assert.equal(memoReqs(taskId).length, 1)
+})
+
+test('차례 기다림: 줄 서 있는 카드에 보낸 고친 글은 멈추거나 앱을 껐다 켠 뒤 다시 맡겨도 사라지지 않고, 시작할 때 한 번만 들어간다', async () => {
+  const { a, created } = assigned([L('x', 'todo', 'A'), L('y', 'todo', 'B')], ['x', 'y'])
+  const y = created[1]
+  assert.equal(viewOf('n1', y.linkId).status.state, 'waitingTurn')
+  editLine('y', 'B를 빨강으로')
+  assert.equal(office.memoSendEdit({ noteId: 'n1', linkIds: [y.linkId] }).sent.length, 1)
+  assert.ok(card(y.taskId)!.detail.includes('빨강'), '카드에 저장된다')
+  const entry = priv().taskQueue.get(a)!.find((q: { taskId: string }) => q.taskId === y.taskId)
+  assert.ok(entry && !entry.context.includes('빨강'), '대기열 context에는 따로 넣지 않는다 (두 번 들어가지 않게)')
+  // 앱을 껐다 켠 뒤 다시 맡김
+  office.stop()
+  office = new Office({ makeRuntime: (_p, onEvent) => (lastRuntime = new FakeClaude(onEvent)), isNetBack: async () => true, effectAsk })
+  office.start()
+  await settle()
+  assert.equal(card(y.taskId)!.status, 'todo')
+  runtimes.set(a, lastRuntime!)
+  office.assignTask(y.taskId, a)
+  assert.equal(countOf(rt(a).sent, '빨강'), 1, '시작할 때 고친 글로 한 번')
+})

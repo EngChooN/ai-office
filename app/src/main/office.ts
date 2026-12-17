@@ -5147,7 +5147,7 @@ export class Office extends EventEmitter<{
    * 검토(또는 완료) 카드를 '다시 요청': 같은 담당에게 고칠 점과 지난 보고를 붙여 다시 맡긴다 (진행 중으로, reworkAt 표시).
    * 카드의 지난 보고(result)는 새 보고가 올 때까지 남긴다. 담당이 없거나 이미 진행 중이면 InvalidArgsError
    */
-  reworkTask(taskId: string, feedback: string): Task {
+  reworkTask(taskId: string, feedback: string, memoEdit?: Record<string, string>): Task {
     const task = this.tasks.get(taskId)
     if (!task) throw new InvalidArgsError(t('officeMsg.errReworkNoTask'))
     if (task.status === 'doing') throw new InvalidArgsError(t('officeMsg.errReworkBusy'))
@@ -5171,7 +5171,7 @@ export class Office extends EventEmitter<{
     // 업무 요청 목록에 수정 요청으로 남긴다 (하위 업무면 맨 위 업무에) — 고칠 점이 없으면 '다시 요청'만
     const topId = topTaskId(taskId, (id) => this.tasks.get(id))
     const top = this.tasks.get(topId)
-    if (top && !top.isPractice) this.addRequest(topId, makeRequest({ kind: 'change', text: note || t('officeMsg.reworkRequestText'), at: now, toStaffId: staffId, ...(top.fromChat ? { room: top.fromChat.room ?? GLOBAL_ROOM } : top.room !== undefined ? { room: top.room } : {}) }))
+    if (top && !top.isPractice) this.addRequest(topId, { ...makeRequest({ kind: 'change', text: note || t('officeMsg.reworkRequestText'), at: now, toStaffId: staffId, ...(top.fromChat ? { room: top.fromChat.room ?? GLOBAL_ROOM } : top.room !== undefined ? { room: top.room } : {}) }), ...(memoEdit ? { memoEdit } : {}) })
     return this.tasks.get(taskId) ?? cur
   }
 
@@ -5834,16 +5834,14 @@ export class Office extends EventEmitter<{
     const lastRequestId = () => this.tasks.get(taskId)?.requests?.at(-1)?.id ?? ''
     if (task.status === 'review') {
       try {
-        this.reworkTask(taskId, text)
+        // 표식은 요청과 함께 저장한다 (전달 뒤 따로 저장하면 그 저장만 실패할 때 같은 글이 두 번 간다)
+        this.reworkTask(taskId, text, tag)
       } catch (e) {
         // 담당이 지금 맡을 수 없는 경우(퇴사·빠른 대화 등) — 요청을 붙이지 않고 알린다
         if (e instanceof InvalidArgsError) return { ok: false, reason: 'noAssignee' }
         throw e
       }
-      const rid = lastRequestId()
-      const after = this.tasks.get(taskId)
-      if (tag && after?.requests?.some((r) => r.id === rid)) this.saveTask({ ...after, requests: after.requests.map((r) => (r.id === rid ? { ...r, memoEdit: tag } : r)) })
-      return { ok: true, requestId: rid }
+      return { ok: true, requestId: lastRequestId() }
     }
     const staff = this.hired.get(staffId)
     if (!staff || staff.isPractice) return { ok: false, reason: 'noAssignee' }
@@ -5853,17 +5851,24 @@ export class Office extends EventEmitter<{
     // 아직 시작하지 않은 카드(실패해 돌아온 것 등) — 다시 맡길 때 받는 내용에 고친 글을 이어 붙인다
     const isIdle = !isWorking && !entry && task.status === 'todo'
     const req = { ...makeRequest({ kind: 'change', text, at: Date.now(), toStaffId: staffId, ...(task.room !== undefined ? { room: task.room } : {}) }), ...(tag ? { memoEdit: tag } : {}) }
-    this.addRequest(taskId, req)
-    if (isWorking) this.instruct(staffId, text, { kind: 'task', taskId })
-    else if (entry) entry.context = `${entry.context}\n\n---\n${text}`
-    else if (isIdle) this.saveTask({ ...(this.tasks.get(taskId) ?? task), detail: `${task.detail}\n\n---\n${text}`, updatedAt: Date.now() })
-    else {
+    // 표식(요청)은 글이 담당에게 간 뒤에만 남긴다 — 보내다 오류가 나면 표식이 없어 다시 보낼 때 그대로 전달된다.
+    // 시작할 때 받는 내용(detail)에 붙이는 길은 요청과 detail을 한 번에 저장한다 (둘 중 하나만 남지 않게).
+    // 직원에게 보낸 뒤 요청 저장만 실패하는 좁은 경우는 글을 잃지 않게 한 번 더 보내는 쪽으로 남는다
+    if (isWorking) {
+      this.instruct(staffId, text, { kind: 'task', taskId })
+      this.addRequest(taskId, req)
+    } else if (entry || isIdle) {
+      // 차례를 기다리는 카드도 detail에 붙인다 — 메모리 대기열의 context에만 붙이면 멈추거나 앱을 껐다 켠 뒤 다시 맡길 때 사라진다.
+      // 차례가 오면 assignTask가 그때의 detail을 읽어 시작하므로 context에는 넣지 않는다 (두 번 들어가지 않게)
+      this.addRequest(taskId, req, { detail: `${task.detail}\n\n---\n${text}` })
+    } else {
       // 담당이 지금 이 카드를 하는 중도, 기다리는 중도 아닌 진행 중 카드(계획 확인 대기·하위 업무 진행 중 등) — 단체방에서 업무에 붙은 말과 같은 규칙으로 전한다:
       // 요청 id 안내를 붙이고 이 카드의 일로 잇는다(카드가 먼저 닫히지 않게). 담당이 다른 일을 하는 중이면 끊지 않고 대기 메시지로 그 뒤에 보낸다
       const note = `\n\n${t('staff.msg.requestLinkedSelf', { title: task.title, requestId: req.id })}`
       // 방 없는 업무(메모로 시킨 일)는 처음 보고가 담당의 소속 방에 올라갔으니 답도 같은 방으로
       const origin: Origin = { kind: 'chat', room: this.taskRoom(taskId) ?? this.homeRoomOf(staffId) ?? GLOBAL_ROOM, cardId: taskId }
       this.instructFromPanel(staffId, `${text}${note}`, [], origin)
+      this.addRequest(taskId, req)
     }
     return { ok: true, requestId: req.id }
   }
