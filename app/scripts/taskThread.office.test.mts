@@ -109,6 +109,7 @@ type Priv = {
   postMidReply(staffId: string, text: string): void
   addApproval(a: Record<string, unknown>): void
   cancelLinkedRequest(staffId: string, origin: Record<string, unknown>): void
+  postReports(staffId: string, name: string, summary: string, short: string, origins: Record<string, unknown>[], rooms: string[], reportTaskId: string | undefined, isAutoCheckTurn: boolean): void
 }
 const priv = () => office as unknown as Priv
 
@@ -430,3 +431,109 @@ test('다시 연 업무의 대기를 취소하면 원래 상태로 돌아간다 
   assert.equal(card('review-task')?.status, 'review')
   assert.equal(reqOfChat(id, c1), undefined)
 })
+
+// ── 10. 뒤쪽 보완 4가지 ──
+
+test('업무 대화방 말을 [기록 안 함]으로 바꾸면 단체방에 보이고, 다시 업무로 옮기면 업무 대화방에만 보인다', async () => {
+  const { team, id } = await start()
+  office.sendChat('업무방에서 한 말', [], team.id, 'wait', undefined, undefined, { kind: 'task', taskId: id, inThread: true })
+  await flush()
+  const c = chatIdOf('업무방에서 한 말')
+  assert.equal(chat(c)?.threadOnly, true)
+  const none = office.moveTaskRequest(c, 'none')
+  assert.equal(none?.threadOnly, undefined, '이어진 업무가 없으니 단체방에 보인다')
+  assert.equal(chat(c)?.linkedTask, undefined)
+  assert.equal(chat(c)?.taskRoute?.kind, 'none')
+  assert.ok(db.recentChat(300).some((m) => m.id === c && !m.threadOnly))
+  const back = office.moveTaskRequest(c, id)
+  assert.equal(back?.linkedTask?.taskId, id)
+  assert.equal(back?.threadOnly, true, '다시 업무에 이어지면 업무 대화방에만')
+  assert.ok(office.taskThread(id).messages.some((m) => m.id === c))
+})
+
+test('업무를 지우면 그 업무에만 보이던 글이 단체방에 보이고 안 읽은 수에서 빠진다 — 하위 카드만 지워도, 한꺼번에 지워도 같다', async () => {
+  const { a, id } = await start()
+  const base = priv().tasks.get(id)!
+  const child: Task = { ...base, id: 'child-1', title: '하위', parentId: id, fromChat: undefined, requests: undefined, plan: undefined, updatedAt: Date.now() }
+  priv().tasks.set(child.id, child)
+  db.upsertTask(child)
+  const m1 = db.insertChat(a, '부모 중간 글', undefined, undefined, undefined, true, { taskId: id, reportKind: 'step' })
+  const m2 = db.insertChat(a, '하위 중간 글', undefined, undefined, undefined, true, { taskId: 'child-1', reportKind: 'step' })
+  assert.equal(m1.threadOnly, true)
+  assert.equal(m2.threadOnly, true)
+  assert.equal(office.taskThreadUnread({}, 0)[id], 2, '하위 글도 맨 위 업무 줄에 센다')
+  office.deleteTask('child-1')
+  assert.equal(chat(m2.id)?.threadOnly, undefined)
+  assert.equal(chat(m1.id)?.threadOnly, true)
+  office.deleteTask(id)
+  assert.equal(chat(m1.id)?.threadOnly, undefined)
+  assert.deepEqual(office.taskThreadUnread({}, 0), {})
+  // 한꺼번에 지우기
+  const t2: Task = { ...base, id: 'old-done', title: '오래된 업무', fromChat: undefined, requests: undefined, plan: undefined, status: 'done', updatedAt: Date.now() - 10 * DAY, history: [{ state: 'done', at: Date.now() - 10 * DAY }] as Task['history'] }
+  priv().tasks.set(t2.id, t2)
+  db.upsertTask(t2)
+  const m3 = db.insertChat(a, '오래된 글', undefined, undefined, undefined, true, { taskId: 'old-done', reportKind: 'step' })
+  assert.equal(m3.threadOnly, true)
+  const n = office.deleteTasks({ olderThanDays: 3 } as Parameters<typeof office.deleteTasks>[0])
+  assert.ok(n >= 1)
+  assert.equal(priv().tasks.has('old-done'), false)
+  assert.equal(chat(m3.id)?.threadOnly, undefined)
+})
+
+test('[기록 안 함]으로 보낸 말은 직원이 도구를 써도 업무 카드를 만들지 않고, [새 일]은 만든다', async () => {
+  const team = office.createTeam('팀N', '#888')
+  const a = hire('정리드', team.id)
+  office.updateTeam(team.id, { leadId: a })
+  await settle()
+  const before = snap().tasks.length
+  office.sendChat('@정리드 기록하지 말고 해 주세요', [], team.id, 'wait', undefined, undefined, { kind: 'none' })
+  await flush()
+  rt(a).init()
+  await flush()
+  priv().cardForChatWork(a)
+  assert.equal(snap().tasks.length, before, '기록 안 함이면 카드가 안 생긴다')
+})
+
+test('새 일로 보낸 말은 직원이 도구를 쓰면 카드가 생긴다', async () => {
+  const team = office.createTeam('팀M', '#888')
+  const a = hire('정리드', team.id)
+  office.updateTeam(team.id, { leadId: a })
+  await settle()
+  office.sendChat('@정리드 새로 해 주세요', [], team.id, 'wait', undefined, undefined, { kind: 'new' })
+  await flush()
+  rt(a).init()
+  await flush()
+  priv().cardForChatWork(a)
+  assert.equal(snap().tasks.filter((x) => x.fromChat?.chatId === chatIdOf('@정리드 새로 해 주세요')).length, 1)
+})
+
+for (const mode of ['now', 'wait', undefined] as const) {
+  test(`단체방에서 이미 있는 업무에 대해 물은 말(${mode ?? '값 없음'})의 끝 답은 단체방에도 보이고, 업무 대화방에서 물었거나 그 말로 시작된 일은 숨는다`, async () => {
+    const { team, b, id } = await start()
+    const base = priv().tasks.get(id)!
+    const child: Task = { ...base, id: `child-${mode}`, title: '하위', parentId: id, assigneeId: b, fromChat: undefined, requests: undefined, plan: undefined, updatedAt: Date.now() }
+    priv().tasks.set(child.id, child)
+    db.upsertTask(child)
+    const origin = (chatId: number) => [{ kind: 'chat', room: team.id, chatId }]
+    // 단체방에서 물음
+    const q = `@최팀원 진행 어때요 ${mode}`
+    office.sendChat(q, [], team.id, mode)
+    await flush()
+    priv().postReports(b, '최팀원', '하는 중이에요', '하는 중', origin(chatIdOf(q)), [team.id], child.id, false)
+    const shown = db.recentChat(300).findLast((m) => m.from === b && m.text === '하는 중이에요')!
+    assert.equal(shown.reportKind, 'step')
+    assert.equal(shown.threadOnly, undefined, '물은 곳(단체방)에도 보인다')
+    // 업무 대화방에서 물음: 숨김
+    const q2 = `@최팀원 업무방 질문 ${mode}`
+    office.sendChat(q2, [], team.id, mode, undefined, undefined, { kind: 'task', taskId: id, inThread: true })
+    await flush()
+    priv().postReports(b, '최팀원', '업무방 답이에요', '답', origin(chatIdOf(q2)), [team.id], child.id, false)
+    assert.equal(db.recentChat(300).findLast((m) => m.text === '업무방 답이에요')!.threadOnly, true)
+    // 그 말로 새로 시작된 일: 숨김
+    const fresh: Task = { ...base, id: `fresh-${mode}`, title: '새로 시작', parentId: id, fromChat: { room: team.id, chatId: chatIdOf(q) }, requests: undefined, plan: undefined, updatedAt: Date.now() }
+    priv().tasks.set(fresh.id, fresh)
+    db.upsertTask(fresh)
+    priv().postReports(b, '최팀원', '새 일 착수해요', '착수', origin(chatIdOf(q)), [team.id], fresh.id, false)
+    assert.equal(db.recentChat(300).findLast((m) => m.text === '새 일 착수해요')!.threadOnly, true)
+  })
+}

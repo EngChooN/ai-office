@@ -97,7 +97,7 @@ import {
   ChatTargetSource,
   TaskThreadPage,
 } from '../shared/types'
-import { canReopen, isShownInThread, unreadByTask } from '../shared/taskThread'
+import { canReopen, isShownInThread, threadTaskIdOf, unreadByTask } from '../shared/taskThread'
 import { recordBashWrite, recordWrite, WrittenStore, writtenWaitReason } from '../shared/writtenFiles'
 import { buildStaffActivity } from '../shared/staffActivity'
 import { bubbleText, canMerge, finishPlan, stripPosted, type MidBubble } from '../shared/midReply'
@@ -2455,6 +2455,18 @@ export class Office extends EventEmitter<{
         const shown = db.updateChatMeta(m.id, (meta) => ({ ...meta, threadOnly: undefined }))
         if (shown) (reports.set(r, shown), this.emit('chatUpdate', shown))
       }
+    }
+    // 이미 있는 업무에 대해 단체방(업무 대화방 아님)에서 물은 말을 받은 턴의 끝 답은 물은 곳에도 보인다 (대표 결정) — 그 말로 새로 시작된 일은 그대로 숨긴다
+    for (const [r, m] of reports) {
+      if (!m.threadOnly || !m.taskId) continue
+      const task = this.tasks.get(m.taskId)
+      const isAskedHere = origins.some((o) => {
+        const c = o.kind === 'chat' && o.chatId ? db.getChat(o.chatId) : null
+        return c?.from === 'me' && !c.taskRoute?.inThread && c.id !== task?.fromChat?.chatId
+      })
+      if (!isAskedHere) continue
+      const shown = db.updateChatMeta(m.id, (meta) => ({ ...meta, threadOnly: undefined }))
+      if (shown) (reports.set(r, shown), this.emit('chatUpdate', shown))
     }
     // 팀원 일을 기다리며 진행 중으로 둔 카드의 지시 말풍선은 '완료'가 아니라 '작업 중'으로 (마지막 보고 때 완료로)
     const isWaitingOrigin = (o: Origin) => cardIdsOf([o]).some((id) => teamWaiting.has(id))
@@ -5525,6 +5537,7 @@ export class Office extends EventEmitter<{
 
   /** 카드 한 줄만 지운다 — 결과물·대화 기록은 남고, 하위 카드(parentId)도 보드에 남는다. 진행 중이면 먼저 멈춘다(stopTask와 같은 길) */
   deleteTask(taskId: string) {
+    this.surfaceThreadOnlyOf([taskId])
     if (this.tasks.get(taskId)?.status === 'doing') this.stopTask(taskId)
     // 담당 퇴사로 할 일에 있던 기획(stopTask가 진행 중 카드만 다룬다)이어도 하던 하위 업무는 멈춘다 (quitPlan과 같게)
     for (const c of this.tasks.values()) if (c.parentId === taskId && c.status === 'doing') this.stopTask(c.id)
@@ -5538,11 +5551,23 @@ export class Office extends EventEmitter<{
     this.scheduleEmit()
   }
 
+  /** 지울 업무에 이어진 '업무 대화방에만' 글을 단체방에도 보이게 한다 — 볼 곳이 없어져 두 곳 모두에서 사라지지 않게 (하위 카드만 지워도 같다) */
+  private surfaceThreadOnlyOf(taskIds: readonly string[]) {
+    const gone = new Set(taskIds)
+    for (const m of db.threadOnlyChatsAfter(0)) {
+      const id = threadTaskIdOf(m, (x) => x)
+      if (!id || !gone.has(id)) continue
+      const shown = db.updateChatMeta(m.id, (meta) => ({ ...meta, threadOnly: undefined }))
+      if (shown) this.emit('chatUpdate', shown)
+    }
+  }
+
   /** 조건에 맞는 완료 카드를 한꺼번에 지운다 (개수 반환) — 미완료·연습·진행/대기 중 카드는 조건과 무관하게 남는다 */
   deleteTasks(cond: DeleteTasksCond): number {
     if (!cond || typeof cond !== 'object' || !Number.isFinite(Number(cond.olderThanDays)) || Number(cond.olderThanDays) < 1) throw new InvalidArgsError(t('officeMsg.errDeleteDays'))
     const busyTaskIds = new Set([...this.tasks.keys()].filter((id) => this.isBusyTask(id)))
     const doomed = selectDoneToDelete([...this.tasks.values()], cond, Date.now(), busyTaskIds)
+    this.surfaceThreadOnlyOf(doomed.map((x) => x.id))
     for (const x of doomed) {
       db.deleteTaskRow(x.id)
       this.tasks.delete(x.id)
@@ -6775,7 +6800,9 @@ ${m.summary}`, teamId: this.teamOf(chair.id)?.id ?? null, labId: lab?.id ?? null
     const base = Number.isFinite(baseline) ? baseline : 0
     const marks = Object.values(seen ?? {}).filter((n) => Number.isFinite(n))
     const since = Math.min(base, ...marks)
-    return unreadByTask(db.threadOnlyChatsAfter(since), seen ?? {}, base, (id) => topTaskId(id, get))
+    const counts = unreadByTask(db.threadOnlyChatsAfter(since), seen ?? {}, base, (id) => topTaskId(id, get))
+    // 없는 업무는 세지 않는다
+    return Object.fromEntries(Object.entries(counts).filter(([id]) => this.tasks.has(id)))
   }
 
   /**
@@ -6955,6 +6982,8 @@ ${m.summary}`, teamId: this.teamOf(chair.id)?.id ?? null, labId: lab?.id ?? null
     const chat = db.getChat(o.chatId)
     // 업무 요청 목록에 이미 붙은 말이면 새 카드를 만들지 않는다 (그 업무의 추가·수정 요청)
     if (!chat || chat.linkedTask) return
+    // '기록 안 함'으로 보낸 말은 직원이 도구를 써도 업무 카드를 만들지 않는다 (보인 대로 기록한다)
+    if (chat.taskRoute?.kind === 'none') return
     const room = o.room || null
     const parsed = parseRoom(room ?? undefined)
     const body = chat.text.replace(/(^|\s)@\S+/g, ' ').trim() || chat.text
@@ -7272,6 +7301,16 @@ ${m.summary}`, teamId: this.teamOf(chair.id)?.id ?? null, labId: lab?.id ?? null
    * 바뀐 말풍선을 돌려준다 (내 말이 아니거나 고칠 게 없으면 null)
    */
   moveTaskRequest(chatId: number, target: string, kind?: 'add' | 'change' | null): ChatMessage | null {
+    const m = this.moveTaskRequestInner(chatId, target, kind)
+    // 업무 대화방에서 한 말이 다시 업무에 이어지면 업무 대화방에만 보이게 되돌린다 ('기록 안 함'으로 단체방에 내보냈던 말)
+    if (m && target !== 'none' && m.taskRoute?.inThread && m.linkedTask && !m.threadOnly) {
+      const shown = db.updateChatMeta(chatId, (meta) => ({ ...meta, threadOnly: true }))
+      if (shown) return (this.emit('chatUpdate', shown), shown)
+    }
+    return m
+  }
+
+  private moveTaskRequestInner(chatId: number, target: string, kind?: 'add' | 'change' | null): ChatMessage | null {
     const nextKind = kind === 'add' || kind === 'change' ? kind : undefined
     const chat = db.getChat(chatId)
     if (!chat || chat.from !== 'me') return null
@@ -7280,7 +7319,7 @@ ${m.summary}`, teamId: this.teamOf(chair.id)?.id ?? null, labId: lab?.id ?? null
     if (target === 'none') {
       if (cur && cur.req.kind !== 'initial') this.dropRequest(cur.task.id, cur.req.id)
       // 기록 안 함으로 정한 말은 표시를 남겨 리더가 나중에 분류하려 해도 카드를 새로 만들지 않는다
-      const m = db.updateChatMeta(chatId, (meta) => ({ ...meta, linkedTask: undefined, taskRoute: { kind: 'none', ...(meta.taskRoute?.inThread ? { inThread: true } : {}) } }))
+      const m = db.updateChatMeta(chatId, (meta) => ({ ...meta, linkedTask: undefined, threadOnly: undefined, taskRoute: { kind: 'none', ...(meta.taskRoute?.inThread ? { inThread: true } : {}) } }))
       if (m) this.emit('chatUpdate', m)
       return m
     }
