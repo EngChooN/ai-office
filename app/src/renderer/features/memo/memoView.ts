@@ -5,7 +5,7 @@ import { editedIn } from './session.ts'
 export type MemoTone = 'ok' | 'wait' | 'err' | 'info' | 'neutral'
 
 /** 상태 색: 대표가 볼 것은 주황, 끝난 것은 초록, 실패는 빨강 (시안 s-*) */
-export const STATE_TONE: Record<MemoState, MemoTone> = { needsReply: 'wait', planReview: 'wait', review: 'wait', failed: 'err', working: 'info', waitingTurn: 'neutral', done: 'ok' }
+export const STATE_TONE: Record<MemoState, MemoTone> = { needsReply: 'wait', planReview: 'wait', review: 'wait', failed: 'err', stopped: 'wait', working: 'info', waitingTurn: 'neutral', done: 'ok' }
 
 export interface LineMark {
   view: MemoLinkView
@@ -105,12 +105,13 @@ export function sentList(links: readonly MemoLinkView[]): MemoLinkView[] {
 }
 
 /** 노트 목록의 요약: 대표가 볼 것(확인 필요·계획 확인) · 실패 · 검토 대기 · 진행(차례 기다림 포함) */
-export function countChips(c: MemoCounts): { key: 'need' | 'failed' | 'review' | 'working'; n: number; tone: MemoTone }[] {
+export function countChips(c: MemoCounts): { key: 'need' | 'failed' | 'stopped' | 'review' | 'working'; n: number; tone: MemoTone }[] {
   const n = (...s: MemoState[]) => s.reduce((sum, k) => sum + (c.byState[k] ?? 0), 0)
   return (
     [
       { key: 'need', n: n('needsReply', 'planReview'), tone: 'wait' },
       { key: 'failed', n: n('failed'), tone: 'err' },
+      { key: 'stopped', n: n('stopped'), tone: 'wait' },
       { key: 'review', n: n('review'), tone: 'wait' },
       { key: 'working', n: n('working', 'waitingTurn'), tone: 'info' },
     ] as const

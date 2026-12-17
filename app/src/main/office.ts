@@ -5787,6 +5787,17 @@ export class Office extends EventEmitter<{
     return (this.memoService ??= new MemoService(this.memoHost()))
   }
 
+  /**
+   * 메모 상태 판단용: 할 일 칸 카드가 아직 누군가의 손에 있나 — 인터넷 끊김/한도로 보관 중인 지시의 카드 · 대기 메시지로 이어질 카드 · 지금 하는 중.
+   * (줄 서 있는 카드는 isWaitingTurn이 따로 본다.) 줄에도 이것에도 없는 '할 일' 카드는 아무도 하지 않는 '멈춤'이다
+   */
+  private isTaskHeld(taskId: string): boolean {
+    const origins: Origin[] = [...this.origins.values()].flat()
+    origins.push(...[...this.heldLocal.values()].flatMap((hs) => hs.map((h) => h.origin)), ...this.netParked.allOrigins())
+    for (const id of this.hired.keys()) origins.push(...this.waitingMsgs.list(id).map((w) => w.origin))
+    return cardIdsOf(origins).includes(taskId)
+  }
+
   private memoHost(): MemoHost {
     return {
       now: () => Date.now(),
@@ -5799,6 +5810,7 @@ export class Office extends EventEmitter<{
         const staffId = this.tasks.get(taskId)?.assigneeId
         return Boolean(staffId && this.queuedTaskIdsOf(staffId).includes(taskId))
       },
+      isHeld: (taskId) => this.isTaskHeld(taskId),
       // 연습 카드가 아닌 새 카드 — 시작은 연결 기록을 남긴 뒤 startCard에서 (createTask의 start 옵션은 쓰지 않는다)
       createCard: (input) => this.createTask({ title: input.title, detail: input.detail, teamId: input.teamId, assigneeId: input.assigneeId }),
       startCard: (taskId, staffId) => this.assignTask(taskId, staffId),

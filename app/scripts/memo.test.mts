@@ -1,7 +1,7 @@
 // 메모 공용 규칙 (shared/memo.ts) — 3-5 업무 만들기 표 · 3-6 상태 표 · 3-7 시킨 뒤 고침 · 줄 목록 검사
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { busyLineIds, editedLineIds, memoCountsOf, memoStateOf, memoTaskTitle, planMemoAssign, sanitizeMemoLines, type MemoLine, type MemoStatus } from '../src/shared/memo.ts'
+import { isMemoOpen, MEMO_STATE_ORDER, busyLineIds, editedLineIds, memoCountsOf, memoStateOf, memoTaskTitle, planMemoAssign, sanitizeMemoLines, type MemoLine, type MemoStatus } from '../src/shared/memo.ts'
 import type { Task } from '../src/shared/types.ts'
 
 const L = (id: string, kind: MemoLine['kind'], text: string, extra: Partial<MemoLine> = {}): MemoLine => ({ id, kind, indent: 0, text, ...(kind === 'todo' ? { checked: false } : {}), ...extra })
@@ -20,8 +20,10 @@ const plan = (status: 'waiting' | 'approved', quitAt?: number) => ({ status, qui
 
 test('3-6 상태: 차례 기다림 — 담당이 다른 일을 하는 중', () => {
   assert.deepEqual(memoStateOf(card({ status: 'doing', state: 'working' }), { isWaitingTurn: true }), { state: 'waitingTurn', released: null, taskGone: false })
-  // 아직 시작 전(할 일 칸)도 차례를 기다리는 것
-  assert.equal(memoStateOf(card({ status: 'todo', state: 'queued' })).state, 'waitingTurn')
+  // 할 일 칸 카드의 보드 상태는 늘 '대기'라 줄 선 증거가 아니다 — 줄에도 보관에도 없으면 멈춤 (아래 시험)
+  assert.equal(memoStateOf(card({ status: 'todo', state: 'queued' })).state, 'stopped')
+  assert.equal(memoStateOf(card({ status: 'todo', state: 'queued' }), { isHeld: true }).state, 'waitingTurn')
+  assert.equal(memoStateOf(card({ status: 'doing', state: 'queued' })).state, 'waitingTurn')
 })
 test('3-6 상태: 계획 확인 필요 — 리더가 계획을 올림', () => {
   assert.equal(memoStateOf(card({ status: 'doing', state: 'awaitingUser', plan: plan('waiting') })).state, 'planReview')
@@ -197,4 +199,22 @@ test('줄 목록: 모양이 틀리거나 번호가 겹치면 거절 (번호를 �
   assert.equal(sanitizeMemoLines([{ id: 'a', kind: 'text', indent: 2, text: 'x' }]), null)
   assert.equal(sanitizeMemoLines('nope'), null)
   assert.equal(sanitizeMemoLines([{ id: '', kind: 'text', indent: 0, text: '' }]), null)
+})
+
+test('3-6 상태: 멈춤 — 할 일 칸인데 줄에도 없고 보관 중도 아니면 아무도 하지 않는 것, 보관 중이면 차례 기다림 그대로', () => {
+  const todo = card({ status: 'todo' })
+  assert.deepEqual(memoStateOf(todo), { state: 'stopped', released: null, taskGone: false })
+  assert.equal(memoStateOf(todo, { isHeld: true }).state, 'waitingTurn')
+  assert.equal(memoStateOf(todo, { isWaitingTurn: true }).state, 'waitingTurn')
+  // 실패·계획 확인·그만둠은 멈춤보다 앞선다
+  assert.equal(memoStateOf(card({ status: 'todo', failure: { at: 1, reason: 'x' } as never })).state, 'failed')
+  assert.equal(memoStateOf(todo, { quitAt: 1 }).state, null)
+})
+test('3-6 멈춤: 안 끝난 일로 세고 순서는 실패 다음', () => {
+  const s = memoStateOf(card({ status: 'todo' }))
+  assert.equal(isMemoOpen(s), true)
+  assert.equal(memoCountsOf([s]).open, 1)
+  assert.equal(memoCountsOf([s]).byState.stopped, 1)
+  assert.equal(MEMO_STATE_ORDER.stopped, MEMO_STATE_ORDER.failed + 1)
+  assert.ok(MEMO_STATE_ORDER.stopped < MEMO_STATE_ORDER.review)
 })

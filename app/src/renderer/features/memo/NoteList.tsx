@@ -13,7 +13,7 @@ import { deadNotes, liveNotes, loadNotes, openNote, purgeNote, restoreNote, useM
 import { useSession } from './NoteEditor'
 import type { MemoSession } from './session'
 
-const CHIP: Record<string, TKey> = { need: 'memo.count.need', failed: 'memo.count.failed', review: 'memo.count.review', working: 'memo.count.working' }
+const CHIP: Record<string, TKey> = { need: 'memo.count.need', failed: 'memo.count.failed', stopped: 'memo.count.stopped', review: 'memo.count.review', working: 'memo.count.working' }
 
 /** 본문까지 찾는다 — 찾을 때만 노트 글을 받아 두고, 고쳐진 노트만 다시 받는다 */
 function useBodies(notes: readonly MemoNoteSummary[], isOn: boolean) {

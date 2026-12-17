@@ -111,8 +111,8 @@ export interface MemoLink {
 
 // ── 상태 (3-6) ────────────────────────────────────────
 
-/** 노트에 보이는 말: 차례 기다림 · 계획 확인 필요 · 진행 중 · 확인 필요 · 검토 대기 · 완료 · 실패 */
-export type MemoState = 'waitingTurn' | 'planReview' | 'working' | 'needsReply' | 'review' | 'done' | 'failed'
+/** 노트에 보이는 말: 차례 기다림 · 계획 확인 필요 · 진행 중 · 확인 필요 · 검토 대기 · 완료 · 실패 · 멈춤 */
+export type MemoState = 'waitingTurn' | 'planReview' | 'working' | 'needsReply' | 'review' | 'done' | 'failed' | 'stopped'
 /** 표시가 풀리는 까닭: 취소·삭제 → '시켰다가 취소됨', 그만두기 → '시켰다가 그만둠' */
 export type MemoReleased = 'cancelled' | 'quit'
 
@@ -129,6 +129,11 @@ export interface MemoStatus {
 export interface MemoStateCtx {
   /** 담당이 다른 일을 하는 중이라 줄 서 있음 (메인의 대기열) */
   isWaitingTurn?: boolean
+  /**
+   * 할 일 칸 카드가 아직 누군가의 손에 있음 — 인터넷 끊김·한도로 보관 중·대기 메시지로 이어질 카드·시키는 순간·하는 중.
+   * 할 일 칸인데 이것도 아니고 줄에도 없으면 아무도 하지 않는 '멈춤'이다 (앱을 껐다 켠 뒤·손으로 멈춘 뒤)
+   */
+  isHeld?: boolean
   /** 연결 기록의 끝난 모양과 그만둠 표시 */
   end?: MemoLinkEnd
   quitAt?: number | null
@@ -138,7 +143,7 @@ type MemoTaskLike = Pick<Task, 'status' | 'work' | 'plan' | 'failure'> | undefin
 
 /**
  * 시킨 줄의 상태 — 3-6 표를 그대로 옮긴 순수 함수. 업무 화면과 노트가 서로 다른 말을 하지 않게 이것 하나만 쓴다.
- * 우선순위: 카드 없음 → 그만둠 → 실패 → 완료 → 검토 대기 → 계획 확인 필요 → 확인 필요 → (진행 중 | 차례 기다림)
+ * 우선순위: 카드 없음 → 그만둠 → 실패 → 완료 → 검토 대기 → 계획 확인 필요 → 확인 필요 → (진행 중 | 차례 기다림 | 멈춤)
  */
 export function memoStateOf(task: MemoTaskLike, ctx: MemoStateCtx = {}): MemoStatus {
   if (!task) {
@@ -153,7 +158,10 @@ export function memoStateOf(task: MemoTaskLike, ctx: MemoStateCtx = {}): MemoSta
   if (task.status === 'review' || task.work?.state === 'review') return live('review')
   if (task.plan?.status === 'waiting') return live('planReview')
   if (task.work?.state === 'awaitingUser') return live('needsReply')
-  if (ctx.isWaitingTurn || task.work?.state === 'queued' || task.status === 'todo') return live('waitingTurn')
+  // 할 일 칸 카드의 보드 상태는 늘 'queued'라 줄 선 증거가 아니다 — 진행 중 칸인데 보드만 '대기'인 카드와 메인의 대기열만 본다
+  if (ctx.isWaitingTurn || (task.status !== 'todo' && task.work?.state === 'queued')) return live('waitingTurn')
+  // 할 일 칸인데 줄에도 없고 보관 중도 아님 — 아무도 하지 않는다. 저절로 다시 시작하지 않으니 대표가 [다시 시도]로 같은 카드를 다시 맡긴다
+  if (task.status === 'todo') return live(ctx.isHeld ? 'waitingTurn' : 'stopped')
   return live('working')
 }
 
@@ -163,7 +171,7 @@ export function isMemoOpen(s: MemoStatus): boolean {
 }
 
 /** '시킨 일' 목록 순서: 대표가 볼 것 → 진행 중·차례 기다림 → 완료 (3-6) */
-export const MEMO_STATE_ORDER: Record<MemoState, number> = { needsReply: 0, planReview: 1, failed: 2, review: 3, working: 4, waitingTurn: 5, done: 6 }
+export const MEMO_STATE_ORDER: Record<MemoState, number> = { needsReply: 0, planReview: 1, failed: 2, stopped: 3, review: 4, working: 5, waitingTurn: 6, done: 7 }
 
 export interface MemoCounts {
   /** 끝나지 않은 시킨 일 수 */

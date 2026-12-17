@@ -1,5 +1,5 @@
 // 시킨 일의 상태 그림·상태 한 줄·바로 가기 (memo.md 3-6)
-import { CheckIcon, CircleAlertIcon, ClockIcon, HourglassIcon, PlayIcon, RotateCwIcon } from 'lucide-react'
+import { CheckIcon, CircleAlertIcon, ClockIcon, HourglassIcon, PauseIcon, PlayIcon, RotateCwIcon } from 'lucide-react'
 import { openWorkCard, runWork } from '@/features/work/workUi'
 import { useOffice } from '@/store'
 import { t, type TKey } from '@shared/i18n'
@@ -14,10 +14,11 @@ const STATE_KEY: Record<MemoState, TKey> = {
   review: 'memo.state.review',
   done: 'memo.state.done',
   failed: 'memo.state.failed',
+  stopped: 'memo.state.stopped',
 }
 export const stateLabel = (s: MemoState) => t(STATE_KEY[s])
 
-const ICON: Record<MemoState, typeof CheckIcon> = { waitingTurn: ClockIcon, planReview: HourglassIcon, working: PlayIcon, needsReply: CircleAlertIcon, review: HourglassIcon, done: CheckIcon, failed: CircleAlertIcon }
+const ICON: Record<MemoState, typeof CheckIcon> = { waitingTurn: ClockIcon, planReview: HourglassIcon, working: PlayIcon, needsReply: CircleAlertIcon, review: HourglassIcon, done: CheckIcon, failed: CircleAlertIcon, stopped: PauseIcon }
 export function StateIcon({ state, className }: { state: MemoState; className?: string }) {
   const Icon = ICON[state]
   return <Icon aria-hidden className={className} strokeWidth={2.6} />
@@ -64,6 +65,7 @@ export function mainAction(v: MemoLinkView): MemoAction | null {
     case 'done':
       return { label: t('memo.act.report'), run: () => openWorkCard(taskId, 'report') }
     case 'failed':
+    case 'stopped':
       return v.staffId ? { label: t('memo.act.retry'), icon: RotateCwIcon, run: () => void runWork(v.taskTitle ?? t('memo.act.retry'), () => window.office.assignTask(taskId, v.staffId as string)) } : { label: t('memo.act.view'), run: () => openWorkCard(taskId) }
     default:
       return { label: t('memo.act.view'), run: () => openWorkCard(taskId) }

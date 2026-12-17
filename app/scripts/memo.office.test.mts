@@ -192,6 +192,7 @@ function timed() {
     task: () => undefined,
     staff: () => undefined,
     isWaitingTurn: () => false,
+    isHeld: () => false,
     createCard: () => assert.fail('사용 안 함'),
     startCard: () => {},
     discardCard: () => {},
@@ -742,4 +743,115 @@ test('고친 글 보내기 + 업무 대화방·새 업무로 바꾸기: 메모�
   assert.equal(office.snapshot().tasks.filter((x) => x.fromChat?.chatId === chatId).length, 1)
   assert.equal(memoCards().length, 1)
   assert.equal(detail('n1').links.length, 1, '메모의 연결도 하나')
+})
+
+// ── 멈춤 (3-6): 할 일 칸인데 아무도 하지 않는 카드 ───────────────
+
+/** 하던 직원의 손을 비우고(껐다 켠 것과 같이) 손으로 멈춘다 */
+const stopCard = (taskId: string) => {
+  const sid = card(taskId)!.assigneeId
+  if (sid) finishWork(sid)
+  office.stopTask(taskId)
+  assert.equal(card(taskId)!.status, 'todo')
+}
+
+test('멈춤: 손으로 멈추면 \'멈춤\', 다시 시도하면 같은 카드가 진행 중이 된다 (새 카드 없음)', () => {
+  const { a, created } = assigned([L('x', 'todo', 'A')], ['x'])
+  const { taskId, linkId } = created[0]
+  const before = office.snapshot().tasks.length
+  stopCard(taskId)
+  assert.equal(viewOf('n1', linkId).status.state, 'stopped')
+  assert.equal(viewOf('n1', linkId).staffId, a)
+  // 시킨 일 n에 들어가고, 아직 끝나지 않은 일이다
+  const summary = office.memoList().find((n) => n.id === 'n1')!
+  assert.equal(summary.counts.open, 1)
+  assert.equal(summary.counts.byState.stopped, 1)
+  // [다시 시도] = 같은 카드를 다시 맡김
+  office.assignTask(taskId, a)
+  assert.equal(card(taskId)!.status, 'doing')
+  assert.equal(viewOf('n1', linkId).status.state, 'working')
+  assert.equal(office.snapshot().tasks.length, before, '새 카드가 생기지 않는다')
+  assert.equal(detail('n1').links.length, 1)
+})
+
+test('멈춤: 앱을 껐다 켠 뒤 하던 카드가 \'멈춤\'으로 보이고 다시 시도하면 같은 카드가 진행 중이 된다', async () => {
+  const { a, created } = assigned([L('x', 'todo', 'A')], ['x'])
+  const { taskId, linkId } = created[0]
+  assert.equal(card(taskId)!.status, 'doing')
+  office.stop()
+  office = new Office({ makeRuntime: (_p, onEvent) => (lastRuntime = new FakeClaude(onEvent)), isNetBack: async () => true, effectAsk })
+  office.start()
+  await settle()
+  assert.equal(card(taskId)!.status, 'todo', '껐다 켜면 할 일로 돌아온다')
+  assert.equal(viewOf('n1', linkId).status.state, 'stopped')
+  runtimes.set(a, lastRuntime!)
+  office.assignTask(taskId, a)
+  assert.equal(card(taskId)!.status, 'doing')
+  assert.equal(viewOf('n1', linkId).status.state, 'working')
+  assert.equal(detail('n1').links.length, 1)
+})
+
+test('멈춤 아님: 담당 줄에 서 있는 카드는 \'차례 기다림\' 그대로', () => {
+  const { a, created } = assigned([L('x', 'todo', 'A'), L('y', 'todo', 'B')], ['x', 'y'])
+  assert.equal(viewOf('n1', created[0].linkId).status.state, 'working')
+  assert.equal(viewOf('n1', created[1].linkId).status.state, 'waitingTurn')
+  assert.ok(office.snapshot().staff.find((s) => s.id === a)!.queuedTaskIds!.includes(created[1].taskId))
+})
+
+test('멈춤 아님: 인터넷 끊김·한도로 보관 중인 카드와 대기 메시지로 이어질 카드는 \'차례 기다림\' 그대로', () => {
+  const { a, created } = assigned([L('x', 'todo', 'A'), L('y', 'todo', 'B')], ['x', 'y'])
+  const p = office as unknown as { heldLocal: Map<string, { text: string; origin: unknown; attachments: unknown[]; via: string; isDirect: boolean }[]>; waitingMsgs: { add(id: string, m: unknown): void } }
+  stopCard(created[0].taskId)
+  stopCard(created[1].taskId)
+  assert.equal(viewOf('n1', created[0].linkId).status.state, 'stopped')
+  assert.equal(viewOf('n1', created[1].linkId).status.state, 'stopped')
+  // 보관 중
+  p.heldLocal.set(a, [{ text: 't', origin: { kind: 'task', taskId: created[0].taskId }, attachments: [], via: 'x', isDirect: false }])
+  assert.equal(viewOf('n1', created[0].linkId).status.state, 'waitingTurn')
+  // 대기 메시지로 이어질 카드
+  p.waitingMsgs.add(a, { text: 't', origin: { kind: 'chat', room: 'global', cardId: created[1].taskId }, attachments: [] })
+  assert.equal(viewOf('n1', created[1].linkId).status.state, 'waitingTurn')
+})
+
+test('멈춤 아님: 시키는 순간(시작을 거는 중)에는 잠깐 \'할 일\'이어도 \'차례 기다림\'으로 읽는다', () => {
+  const a = hire('정리드')
+  newNote('n1', [L('x', 'todo', 'A')])
+  const seen: (string | null)[] = []
+  const o = office as unknown as { assignTask(id: string, s: string): void }
+  const orig = o.assignTask.bind(office)
+  o.assignTask = (id, s) => {
+    // 시작하기 전(카드는 아직 할 일) 노트가 읽는 상태
+    seen.push(detail('n1').links[0]?.status.state ?? null)
+    orig(id, s)
+  }
+  const r = office.memoAssign({ noteId: 'n1', lineIds: ['x'], staffId: a, mode: 'each' })
+  assert.ok('created' in r)
+  assert.deepEqual(seen, ['waitingTurn'])
+  assert.equal(detail('n1').links[0].status.state, 'working')
+})
+
+test('멈춤: 담당이 퇴사해 없는 카드도 \'멈춤\'이고 다시 맡길 직원이 없다 (업무 보기만)', () => {
+  const { a, created } = assigned([L('x', 'todo', 'A')], ['x'])
+  stopCard(created[0].taskId)
+  ;(office as unknown as { hired: Map<string, unknown> }).hired.delete(a)
+  const v = viewOf('n1', created[0].linkId)
+  assert.equal(v.status.state, 'stopped')
+  assert.ok(!v.staffId, '다시 시도할 담당이 없다')
+})
+
+test('멈춤: 멈춘 카드에 고친 글을 보내면 글만 붙고 저절로 다시 시작하지 않는다', () => {
+  const { a, created } = assigned([L('x', 'todo', '버튼 색 고치기')], ['x'])
+  const { taskId, linkId } = created[0]
+  rt(a).init()
+  stopCard(taskId)
+  const sentBefore = rt(a).sent.length
+  editLine('x', '버튼 색을 빨강으로 고치기')
+  const out = office.memoSendEdit({ noteId: 'n1', linkIds: [linkId] })
+  assert.equal(out.sent.length, 1)
+  assert.equal(card(taskId)!.status, 'todo', '카드는 멈춘 그대로')
+  assert.equal(viewOf('n1', linkId).status.state, 'stopped')
+  assert.equal(rt(a).sent.length, sentBefore, '담당에게 아무것도 보내지 않는다')
+  assert.ok(card(taskId)!.detail.includes('빨강'), '다시 맡길 때 받는 내용에 붙는다')
+  assert.ok(card(taskId)!.requests!.some((q) => q.id === out.sent[0].requestId))
+  assert.equal(office.snapshot().tasks.filter((x) => x.id === taskId).length, 1)
 })

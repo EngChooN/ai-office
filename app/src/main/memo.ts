@@ -54,6 +54,8 @@ export interface MemoHost {
   staff(id: string): { id: string; name: string; teamId: string | null; isPractice: boolean } | undefined
   /** 담당이 다른 일을 하는 중이라 줄 서 있는 카드인가 */
   isWaitingTurn(taskId: string): boolean
+  /** 할 일 칸 카드가 아직 누군가의 손에 있는가 — 인터넷 끊김/한도로 보관 중·대기 메시지로 이어질 카드·하는 중. 줄 서기와 이것도 아니면 '멈춤' */
+  isHeld(taskId: string): boolean
   /** 보드 '할 일'에 카드를 만든다 (시작은 startCard에서) */
   createCard(input: { title: string; detail: string; teamId: string | null; assigneeId: string }): Task
   startCard(taskId: string, staffId: string): void
@@ -249,9 +251,12 @@ export class MemoService {
 
   // ── 상태·요약 ─────────────────────────────────────
 
+  /** 지금 시작을 거는 중인 카드 (같은 호출 안에서만) */
+  private starting = new Set<string>()
+
   statusOf(link: MemoLink): MemoStatus {
     const task = this.host.task(link.taskId)
-    return memoStateOf(task, { isWaitingTurn: task ? this.host.isWaitingTurn(task.id) : false, end: link.end, quitAt: link.quitAt })
+    return memoStateOf(task, { isWaitingTurn: task ? this.host.isWaitingTurn(task.id) : false, isHeld: task ? this.starting.has(task.id) || this.host.isHeld(task.id) : false, end: link.end, quitAt: link.quitAt })
   }
 
   private viewsOf(note: MemoNote, links = db.loadMemoLinksOfNote(note.id)): MemoLinkView[] {
@@ -268,7 +273,8 @@ export class MemoService {
           link,
           status,
           taskTitle: task?.title ?? null,
-          staffId: task?.assigneeId ?? null,
+          // 퇴사해 없는 담당은 비운다 — 다시 시도할 사람이 없으면 [업무 보기]만 나온다
+          staffId: staff?.id ?? null,
           staffName: staff?.name ?? null,
           presentLineIds,
           isTextGone: presentLineIds.length === 0,
@@ -340,11 +346,15 @@ export class MemoService {
         }
         this.indexLink(link)
         created.push({ linkId: link.id, taskId: card.id, title: card.title, lineIds: link.lineIds })
+        // 시키는 순간 잠깐 '할 일'인 카드를 '멈춤'으로 읽지 않게 — 시작이 끝날 때까지 차례 기다림으로 본다
+        this.starting.add(card.id)
         try {
           this.host.startCard(card.id, staff.id)
         } catch (e) {
           // 카드와 연결은 이미 있다 — 시작만 못 했으니 보드에서 다시 시작할 수 있다
           console.error('[memo] startCard', e)
+        } finally {
+          this.starting.delete(card.id)
         }
       } catch (e) {
         failed.push({ lineIds: draft.lineIds, reason: 'error', message: e instanceof Error ? e.message : String(e) })
