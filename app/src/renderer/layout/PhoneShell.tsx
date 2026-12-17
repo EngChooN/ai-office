@@ -50,7 +50,10 @@ export function PhoneShell({ children }: { children?: React.ReactNode }) {
   const isOffline = wasOpen && connection !== 'open'
   // 세로 폰(600 미만)·좌우 분할(가운데 폭) 대화 화면은 묶음 탭 줄을 뺀다 — '단체방|빠른 대화' 칸이 맨 위 탭 줄을 맡는다(회의실은 목록 바로가기에).
   // 위 '대화' 제목 줄은 목록에서 다른 페이지처럼 보이고(12-16), 폰 한 칸 방 안에서만 숨는다(index.css .phone-room-hide — 방 머리 ‹ · 제목 알약 · ⋯부터)
-  const isSlimChat = (useIsSlim() || useIsSplit()) && view === 'chat'
+  // 훅은 따로 먼저 부른다 — ||로 이으면 돌리거나 접을 때 훅 개수가 달라져 화면이 사라진다 (scripts/hookOrder.test.mts가 막는다)
+  const isSlim = useIsSlim()
+  const isSplit = useIsSplit()
+  const isSlimChat = (isSlim || isSplit) && view === 'chat'
   const isWorkMode = useWorkMode()
 
   // 시안 폰 틀: 위 막대(+연결 띠·묶음 탭)와 아래 탭은 본문 위에 떠 있고, 본문은 그 밑으로 지나간다(머리 흐림·유리 탭이 비치게).
