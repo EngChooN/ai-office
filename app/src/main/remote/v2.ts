@@ -260,7 +260,11 @@ export const V2_METHODS: Record<OfficeMethod, MethodSpec> = {
   chatHistory: R(),
   // 세 번째 room(팀 id 또는 'lab:<랩 id>')은 선택 — 없으면 전체 방 (예전 앱 호환). 네 번째 mode(wait·now)도 선택 — 없으면 예전처럼 바로 보낸다
   // 다섯째 replyTo(답장할 메시지 id)도 선택
-  sendChat: R('s a? s? s? n?', [1]),
+  // 여섯째 taskTarget(받는 업무: kind·taskId·inThread)도 선택 — 옛 폰 화면은 안 보내고, 그러면 예전처럼 앱이 짐작한다
+  sendChat: R('s a? s? s? n? o?', [1]),
+  previewChatTarget: R('s ~s o?'),
+  taskThread: R('s o?'),
+  taskThreadUnread: R('x n'),
   reactChat: R('n s'),
   searchChat: R('s ~s?'),
   chatAround: R('n'),
@@ -313,6 +317,9 @@ export const V2_FIELDS: Partial<Record<OfficeMethod, Record<number, string[]>>> 
   updateTeam: { 1: fieldsOf('updateTeam', 1, { name: true, color: true, leadId: true, floor: true, description: true }) },
   approvalHistory: { 1: fieldsOf('approvalHistory', 1, { beforeId: true, limit: true, filter: true, query: true }) },
   chatPage: { 1: fieldsOf('chatPage', 1, { beforeId: true, limit: true }) },
+  sendChat: { 5: fieldsOf('sendChat', 5, { kind: true, taskId: true, inThread: true }) },
+  previewChatTarget: { 2: fieldsOf('previewChatTarget', 2, { replyTo: true }) },
+  taskThread: { 1: fieldsOf('taskThread', 1, { beforeId: true, limit: true }) },
   secretaryCardHistory: { 0: fieldsOf('secretaryCardHistory', 0, { beforeId: true, limit: true }) },
   approvalHistoryAll: { 0: fieldsOf('approvalHistoryAll', 0, { beforeId: true, limit: true, filter: true, query: true }) },
   // 랩 작업 폴더는 직원 작업 폴더처럼 PC에서만 (restrict가 새 랩은 폴더 없음으로 채운다)
@@ -342,7 +349,7 @@ export const V2_FIELDS: Partial<Record<OfficeMethod, Record<number, string[]>>> 
   saveSchedule: { 0: fieldsOf('saveSchedule', 0, { id: true, staffId: true, label: true, time: true, weekdays: true, instruction: true, enabled: true }) },
   // 첨부는 휴대폰에서 받지 않는다 (경로를 믿을 수 없다)
   // 첨부는 휴대폰에서 받지 않는다 (경로를 믿을 수 없다)
-  saveChatReservation: { 0: fieldsExcept('saveChatReservation', 0, ['attachments'], { id: true, kind: true, text: true, room: true, at: true, time: true, weekdays: true, enabled: true }) },
+  saveChatReservation: { 0: fieldsExcept('saveChatReservation', 0, ['attachments'], { id: true, kind: true, text: true, room: true, at: true, time: true, weekdays: true, enabled: true, taskTarget: true }) },
   secretaryRun: { 1: fieldsOf('secretaryRun', 1, { fromStep: true, edits: true, revised: true, excluded: true }) },
   updateSettings: {
     // 막는 목록은 REMOTE_BLOCKED_SETTINGS 한 곳 — 비서 카드 실행도 같은 목록으로 막는다 (secretaryCore)

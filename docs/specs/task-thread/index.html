@@ -1,0 +1,332 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>업무 대화방 — 시안 (B안 확정)</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+/* 색·모양은 기존 시안 docs/design-refresh/renewal/room-history/a.html 값을 그대로 씀 */
+:root{
+  --bg:#F2F2F7; --card:#FFFFFF; --gray:#EDEDF2; --line:#E3E3E8; --text:#1C1C1E; --sub:#545458;
+  --blue:#0A64D6; --sel:#E5EEFB; --green:#1B7A34; --greenBg:#E3F5E7; --yellow:#7A4300; --yellowBg:#FFEFD9;
+  --red:#C0231B; --redBg:#FDE8E6; --fill:rgba(118,118,128,.12);
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:-apple-system,'Apple SD Gothic Neo',sans-serif;background:var(--bg);color:var(--text);min-width:1440px;word-break:keep-all;overflow-wrap:break-word;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:left}
+.page{width:1380px;margin:0 auto;padding:28px 0 56px}
+h1{font-size:24px;margin:0 0 6px}
+h1 small{font-size:14px;color:var(--sub);font-weight:600;margin-left:8px}
+.lead{margin:0 0 18px;font-size:14px;line-height:1.6;color:var(--sub);max-width:980px}
+.tabs,.steps{display:inline-flex;background:var(--fill);border-radius:999px;padding:3px;gap:2px}
+.tabs button,.steps button{height:34px;padding:0 16px;border-radius:999px;font-size:13px;font-weight:600;color:var(--sub)}
+.tabs button.on,.steps button.on{background:var(--card);color:var(--blue);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.bar{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.rec{font-size:11px;font-weight:700;color:var(--green);background:var(--greenBg);border-radius:999px;padding:2px 7px;margin-left:6px}
+.ref{font-size:11px;font-weight:700;color:var(--sub);background:var(--fill);border-radius:999px;padding:2px 7px;margin-left:6px}
+.what{background:var(--card);border-radius:18px;padding:12px 18px;font-size:14px;line-height:1.6;margin-bottom:14px}
+.what b{color:var(--blue)}
+.stage{display:flex;gap:22px;align-items:flex-start}
+.proscons{display:flex;gap:12px;margin-top:16px}
+.proscons div{flex:1;background:var(--card);border-radius:18px;padding:12px 16px;font-size:13.5px;line-height:1.6}
+.proscons b{display:block;font-size:12.5px;margin-bottom:2px}
+.pro b{color:var(--green)} .con b{color:var(--red)}
+
+/* PC 틀 */
+.pc{width:1010px;height:640px;border-radius:24px;background:linear-gradient(160deg,#E9EEF8 0%,#F2F2F7 45%,#F4EFEF 100%);padding:12px;display:grid;gap:10px;box-shadow:0 0 0 1px var(--line),0 20px 40px rgba(0,0,0,.07);flex:none}
+.panel{background:var(--card);border-radius:28px;overflow:hidden;display:flex;flex-direction:column;min-height:0;position:relative}
+/* 폰 틀 */
+.phone{width:332px;height:640px;border-radius:40px;background:#111;padding:9px;flex:none;box-shadow:0 20px 40px rgba(0,0,0,.14)}
+.phone .scr{width:100%;height:100%;border-radius:32px;background:var(--card);overflow:hidden;display:flex;flex-direction:column;position:relative}
+
+/* 방 머리 */
+.hd{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line);flex:none}
+.hd .ic{width:36px;height:36px;border-radius:50%;background:var(--sel);color:var(--blue);display:grid;place-items:center;font-size:15px;font-weight:700;flex:none}
+.hd .t{font-size:15px;font-weight:700;line-height:1.25}
+.hd .s{font-size:12px;color:var(--sub)}
+.back{height:32px;padding:0 12px 0 8px;border-radius:999px;background:var(--fill);color:var(--blue);font-size:13px;font-weight:600;display:inline-flex;align-items:center;gap:4px;flex:none}
+.back i{font-style:normal;min-width:18px;height:18px;border-radius:9px;background:var(--blue);color:#fff;font-size:11px;display:grid;place-items:center;padding:0 5px;margin-left:2px}
+.chip{font-size:12px;font-weight:700;border-radius:999px;padding:3px 9px;white-space:nowrap}
+.c-work{background:var(--sel);color:var(--blue)} .c-wait{background:var(--yellowBg);color:var(--yellow)} .c-done{background:var(--greenBg);color:var(--green)} .c-gray{background:var(--fill);color:var(--sub)}
+.band{display:flex;align-items:center;gap:8px;padding:8px 16px;background:var(--sel);color:var(--blue);font-size:13px;font-weight:600;flex:none}
+.band a{margin-left:auto;font-weight:700;text-decoration:underline;cursor:pointer}
+.sumline{display:flex;align-items:center;gap:8px;padding:9px 16px;border-bottom:1px solid var(--line);font-size:13px;flex:none}
+.sumline b{color:var(--blue)} .sumline i{width:7px;height:7px;border-radius:50%;background:var(--blue);flex:none} .sumline span{margin-left:auto;color:var(--sub)}
+.tsum{margin:10px 14px 0;background:var(--gray);border-radius:16px;padding:10px 14px;font-size:12.5px;line-height:1.55;color:var(--sub);flex:none}
+.tsum b{color:var(--text)}
+
+/* 대화 */
+.msgs{flex:1;min-height:0;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;padding:10px 16px 6px;gap:9px}
+.m{display:flex;gap:8px;align-items:flex-start}
+.m.me{flex-direction:column;align-items:flex-end;gap:3px}
+.who{font-size:12px;color:var(--sub);margin-bottom:3px}
+.who b{color:var(--text);margin-right:5px}
+.bb{background:var(--gray);border-radius:4px 18px 18px 18px;padding:8px 12px;font-size:13.5px;line-height:1.5;max-width:440px}
+.me .bb{background:var(--sel);border-radius:18px 4px 18px 18px}
+.me .who{margin:0}
+.at{color:var(--blue);font-weight:600}
+.av{width:29px;height:41px;flex:none;margin-top:-2px}
+.rp{border-radius:4px 18px 18px 18px;padding:8px 12px;font-size:13.5px;line-height:1.5;max-width:440px;background:var(--gray)}
+.rp .k{font-size:11.5px;font-weight:700;color:var(--blue);margin-bottom:2px;display:flex;gap:6px;align-items:center;white-space:nowrap}
+.rp.q{background:var(--yellowBg)}
+.rp.q .k{color:var(--yellow)}
+.rp .btns{display:flex;gap:6px;margin-top:7px;flex-wrap:wrap}
+.rp .btns span{height:28px;padding:0 12px;border-radius:999px;background:var(--card);font-size:12.5px;font-weight:600;color:var(--blue);display:inline-flex;align-items:center;white-space:nowrap;box-shadow:0 0 0 1px var(--line)}
+.tg{font-size:11px;font-weight:700;border-radius:6px;padding:1px 6px;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tg.t0{background:var(--fill);color:var(--sub)} .tg.t1{background:#D9E6FA;color:var(--blue)} .tg.t2{background:var(--greenBg);color:var(--green)} .tg.t3{background:var(--yellowBg);color:var(--yellow)}
+.note{font-size:12px;color:var(--sub)}
+.note u{color:var(--blue);text-decoration:none;font-weight:600}
+.note.new{color:var(--blue);font-weight:600}
+.trace{align-self:center;font-size:12px;font-weight:600;color:var(--blue);background:var(--sel);border-radius:999px;padding:5px 12px}
+.empty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:var(--sub);font-size:13.5px;text-align:center;padding:0 30px;line-height:1.6}
+.empty b{color:var(--text);font-size:15px}
+
+/* 입력란 */
+.cmp{padding:6px 14px 14px;flex:none;position:relative}
+.to{display:flex;width:fit-content;align-items:center;gap:5px;min-height:28px;padding:4px 11px;border-radius:14px;background:var(--fill);color:var(--sub);font-size:12px;font-weight:600;margin-bottom:6px;max-width:100%;line-height:1.4}
+.to b{color:var(--text);font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.to u{color:var(--blue);text-decoration:none;font-weight:700;white-space:nowrap}
+.to>span{white-space:nowrap}
+.to u{cursor:pointer}
+.to small{font-size:11px;font-weight:600;color:var(--sub);white-space:nowrap}
+.to.manual b{color:var(--blue)}
+.rpl{display:flex;gap:6px;align-items:center;background:var(--gray);border-radius:12px;padding:6px 10px;margin-bottom:6px;font-size:12px;color:var(--sub);white-space:nowrap;overflow:hidden}
+.rpl b{color:var(--text)} .rpl span{overflow:hidden;text-overflow:ellipsis;min-width:0}
+.pop .ps{font-size:11px;font-weight:700;color:var(--sub);padding:6px 10px 2px}
+.pop .pi[data-go]{cursor:pointer}
+.pop .tap{position:static;margin-left:auto;flex:none}
+.inrow{display:flex;align-items:center;gap:8px}
+.rb{width:40px;height:40px;border-radius:50%;background:var(--card);box-shadow:0 0 0 1px var(--line),0 2px 6px rgba(0,0,0,.08);display:grid;place-items:center;flex:none;color:var(--blue);font-size:20px;line-height:1}
+.rb svg{width:18px;height:18px;stroke:var(--sub);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.rb.go{background:var(--blue)} .rb.go svg{stroke:#fff}
+.in{flex:1;min-width:0;height:42px;border-radius:21px;box-shadow:0 0 0 1px var(--line),0 2px 6px rgba(0,0,0,.05);line-height:42px;padding:0 16px;font-size:13.5px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.in.has{color:var(--text)}
+.in.off{background:var(--gray);box-shadow:none}
+.hint{font-size:13px;line-height:1.55;color:var(--sub);margin:0 4px 8px}
+.hint b{display:block;color:var(--text)}
+.closed{background:var(--gray);border-radius:18px;padding:12px 14px;font-size:13px;line-height:1.55;color:var(--sub)}
+.closed b{display:block;color:var(--text)}
+.closed .newbtn{margin-top:10px;width:100%;justify-content:center;height:40px}
+.pop{position:absolute;left:14px;bottom:100px;width:320px;background:var(--card);border-radius:18px;box-shadow:0 0 0 1px var(--line),0 14px 34px rgba(0,0,0,.16);padding:6px;z-index:5}
+.pop .ph{font-size:12px;color:var(--sub);padding:6px 10px 4px}
+.pop .list{max-height:232px;overflow-y:auto}
+.pop .pi{display:flex;align-items:center;gap:8px;min-height:38px;padding:7px 10px;border-radius:12px;font-size:13.5px;line-height:1.35}
+.pop .pi>span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-width:0}
+.pop .pi>i{font-style:normal;flex:none}
+.pop .pi.on{background:var(--sel);color:var(--blue);font-weight:600}
+.pop .pi em{margin-left:auto;font-style:normal;font-size:11.5px;color:var(--sub);flex:none;font-weight:600}
+.pop hr{border:0;border-top:1px solid var(--line);margin:4px 8px}
+.newbtn{height:36px;padding:0 16px;border-radius:999px;background:var(--blue);color:#fff;font-size:13px;font-weight:700;display:inline-flex;align-items:center;white-space:nowrap;flex:none}
+
+/* 옆 칸 */
+.ah{display:flex;align-items:center;gap:8px;padding:14px 16px 8px;font-size:15px;font-weight:700;flex:none}
+.ah small{font-size:12px;color:var(--sub);font-weight:600}
+.row{display:flex;gap:10px;padding:10px 16px;align-items:flex-start;border-top:1px solid var(--line);cursor:pointer;position:relative}
+.row.pick{background:var(--sel)}
+.row .kd{width:26px;height:26px;border-radius:8px;background:var(--fill);display:grid;place-items:center;font-size:12px;flex:none;color:var(--blue);font-weight:700}
+.row .nm{font-size:13.5px;font-weight:600;line-height:1.35}
+.row .mt{font-size:12px;color:var(--sub);margin-top:2px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.un{margin-left:auto;min-width:20px;height:20px;border-radius:10px;background:var(--blue);color:#fff;font-size:11px;font-weight:700;display:grid;place-items:center;padding:0 6px;flex:none}
+.pill{font-size:11px;font-weight:700;border-radius:999px;padding:1px 7px;background:var(--sel);color:var(--blue)}
+.tap{position:absolute;right:46px;top:16px;font-size:11.5px;font-weight:700;color:#fff;background:#1C1C1E;border-radius:999px;padding:3px 9px}
+.sec{font-size:12px;font-weight:700;color:var(--sub);padding:12px 16px 4px}
+.li{display:flex;gap:8px;align-items:center;padding:6px 16px;font-size:13px}
+.li i{width:16px;height:16px;border-radius:50%;flex:none;display:grid;place-items:center;font-style:normal;font-size:10px;color:#fff}
+.li .ok{background:var(--green)} .li .go{background:var(--blue)} .li .no{background:var(--fill)}
+.li span{color:var(--sub);margin-left:auto;font-size:12px}
+.abtn{margin:10px 16px;height:32px;padding:0 14px;border-radius:999px;background:var(--fill);color:var(--blue);font-size:13px;font-weight:600;display:inline-flex;align-items:center;width:fit-content}
+
+/* 폰 시트 */
+.dim{position:absolute;inset:0;background:rgba(0,0,0,.28)}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:var(--card);border-radius:26px 26px 0 0;padding-bottom:10px;box-shadow:0 -10px 30px rgba(0,0,0,.18)}
+.sheet:before{content:"";display:block;width:36px;height:5px;border-radius:3px;background:var(--line);margin:8px auto 0}
+.phone .bb,.phone .rp{max-width:236px;font-size:13px}
+.phone .hd{padding:14px 12px 10px}
+.phone .msgs{padding:8px 12px 4px}
+.phone .cmp{padding:6px 10px 14px}
+.phone .pop{left:10px;right:10px;width:auto}
+.phone .pop .list{max-height:132px}
+.phone .to{font-size:12.5px}
+.three{display:flex;gap:22px}
+.three .lbl{font-size:13px;font-weight:700;margin:0 0 8px}
+</style>
+</head>
+<body>
+<div class="page">
+  <h1>업무 대화방 <small>시안 · 기획서 docs/specs/task-thread.md · 대표 결정 반영(12/17)</small></h1>
+  <p class="lead"><b>대표 결정:</b> B안 · '받는 업무' 표시는 진행 중 업무가 1개여도 보임 · 단체방에는 완료 보고와 대표 답이 필요한 질문·결재만 · 한 번에 만들기 · 끝난 업무(3일 안)는 말하면 바로 다시 열림 · 단체방에서 물은 말의 답은 단체방에도 보임. 이름 '업무 대화방'은 추천안(대표 미확인)입니다.<br>위 탭으로 화면 묶음을 고르고, 아래 단계 버튼(또는 화면 속 업무 줄·뒤로 버튼·[변경])을 눌러 흐름을 보세요. 왼쪽은 PC, 오른쪽은 휴대폰입니다.</p>
+  <div class="bar"><div class="tabs" id="tabs"></div><div class="steps" id="steps"></div></div>
+  <div class="what" id="what"></div>
+  <div id="stage"></div>
+  <div class="proscons" id="pc2"></div>
+</div>
+<script>
+const T0='보고·결과물 시안', TP='휴대폰 업무 탭 점검', MEMO='<span class="at">@정리드</span> 직원마다 메모를 남기는 기능을 만들어 주세요'
+const T1='소개 사이트 개편', T2='결재 카드 문구 정리', T3='업데이트 소식을 4개 언어로 정리하고 소개 글 고치기'
+// 직원 그림은 지금 앱 화면(docs/design-refresh/renewal/room-history/now/pc-1400.png)에서 오려 온 것
+const FACE={정리드:'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADoAAABSCAIAAACKflBIAAADJ0lEQVR42mP8//8/w9ABTAxDCow6l5aAhRLNL1+8vnHjzssXr16+eP3y1ZtXL9+8fPn61cvXDAwM4hKiYmKiYuIi4uKi4uIi4hJiGhoq4hKiFDqXkdSs9u/fv8uXrh86cPzQoRO3bt4lSe/Fq/vpHbpOdkHv338cMml3AN1KbGLQ13aEsz98eUa2ZQI8UhQmktGCbNS5hNMurvTq4uJI0NA9e/aTnabxp+PRxDDqXOxpl9T0SmoaRQaCwkpYxf///IEnHY8mhlHnktYiIyaNXlpWBmfrRXWNhu6ocwcs7SKnRVIBst6rj35iVZPVvXk0MYw6l+blrlXcFDj7zC4E+9eLG1jVHFuUA2c/vvMOzpZVERpNDKPOHRRjZMQADydJgmXwaGIYdS6laRe5b4TcbzvRl4e1rF2/8gxWNf8Y/pGUXvH3z0YTw6hzqTO+e2hWDEH1uNJrZstqhtHx3VHn0jPt4krHpALKJ6pGE8Ooc8lPu7jScXmqP5ytIM5GxbJ2NDGMOpf8eTVcIKpxHZx96f4vOPv3u4cE9d7cVE5Gmh5NDKPOxd5XQ06vyOlyWX0QVnFcgFVIHqv4lQURcLZOwgqsaR3ZDaPzaqPOHcgxsu8Pjo8mhlHn0jXtZkgilbs0sHia1Ras4xKZm4ZrYuDm5ho8LsPqGBTnLl0xXUpKYjC4VV5BdtnKGQScq6gkt3z1THML44F1q5m54bKV0xUUZQmnXQEBvumzukLD/AbKrfEJ4TNm9/DwcBNbMjAzM9XUF/75+PzHw9N/P7+mm0N5hMUVDCysxKTJKchY+CV59Pz+vHv4/eFZmucqQRF5fQsBSTlK2wwsQvK8QnId3QLTJs979Ogp9QsmDj4OOSN9UWUqNnEYPb2cPL2c9uw+tG/PEQ5Wxh+/Kd0ZwsfPyyqqzCqiiKshT7VRnP//GZ68/XPn2e/bz369//IPa08YV4vsz/219o5WDo5WBoa6zMxM9B50+vWH4cOXvx+//fv49d+1x7/efPz7+uPf1x//MjAwiPIzi/Izi/AzCzK8EhPmEhPmkhTl5mBnGcgxstEW2ahzR507TJ0LAFeCN14TeRtUAAAAAElFTkSuQmCC',이디자:'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADoAAABSCAIAAACKflBIAAADJUlEQVR42u2aS0wTURRAHzNQCi1txXZehVJbYhD/IkaUBQoLAyRqNPGz00RdaNwYNibiJ8YFUaIbtaBsQYjERFdGiJrGBGLUBNBY/BNZdKa0lFYsHWDqbjomU+ZT2wK5d3UzeW/mZHJ6+959kxWLxdDSCQItqQDcVEZ2MpNpr8/j+Up7Gdrro5kJhp6gaR9D+xBC2GqhKAuFzRhbMDZjK1VevgZbLUniZin9qXEcNzL8yf1qwO0e/Dz6TdHcoY8v0/1262oOTU5OLRl3M8gq9+1u2VDL59eooOqHCe+jThIoZIArXcgS+WrdVSN5U++AWxHEZcYk02OQAXDF3VXqq1JHhTGqsYte7xwPLeAxyAC4ytYMchyt77jD589OnYO3C7gZc1footIQzh35EhCvu7c7QAbATXnd3bY3XkeHBnv5fD7kFR3z/nnc3Z8ffvC5Y6MTZADcRdEjkxP7DlZK1mCQAXCTdVe4NxLu2962XxWttT13e0XHCEOOrwvvz0AGwFXf7Bd6/ObpdcnxiXw92XQLQX8XcNPprpzzBZSWgyqQAXDVu5vI4+am03zuLCr4j7UWZABc9edqieJAt4vP3wUER9vfGcm5461qnAYZAFd8ryb0Vejlk2NnRK8njFJK3NezF/jcdq9F1HUhA5yrAW4me2TIPQoyAG5a3b2Y74/X3RQ8+LFtLt6XiAh6EctWBp0uf/GQicL8g9vZ7Soqsi4G1tWOkq6eNglcZ6n94aP2qp2VmWXdUVXR1eNyOEuk3TWZDK77Nw4f2Z8p1uMnjrY9aNXrdXIrA0kSzVfOc5GpOf9YLBpOn6zGFba167bXr1RTyIg8o8a2mZsOzAXGUg2abzAWl5UbzVSyfxOErlBTUtFy85LdXpySrWKONgeXra+ukcMqd4nT0FjX0FjX3+d+0f86jyQi81ySlAZjAaG3kHozoStM8afyCP2ajnhCYU/ot59lxXfCCVZk5EDf7trqPbXVWys2kSSR7qYTy3F+djbIzgZZdjgYZmai9EyUnokihLA2F2tzKW0u9v/BJh026lcVGvI02ZnskcGKDHABd5ni/gUXjycsZJLcnwAAAABJRU5ErkJggg==',김버전:'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADoAAABSCAIAAACKflBIAAADOElEQVR42mP8//8/w9ABTAxDCow6l5aAhRLNL1+8vnHjzssXr16+eP3y1ZtXL9+8fPn61cvXDAwM4hKiYmKiYuIi4uKi4uIi4hJiGhoq4hKiFDqXkdSs9u/fv8uXrh86cPzQoRO3bt4lSe/Fq/vpHbpOdkHv338cMml3AN1KbGLQ13aEs2W4npFt2ZNvUhQmktGCbNS5hNMurvRqZutI0NBTh/eTnabxp+PRxDDqXOxpl9T0SmoaRQFcStjT8ZsfeNLxaGIYdS5pLTJi0uiaeV1wdkhS2Wjojjp3UKRd5HRJqvrL975gVdPYt2Q0MYw6l+Zp1ySgAc6+cGgBnP3n3QOsas5sQLAfXke0PeQ1pUYTw6hzB8UYGTHAx1uNYBk8mhhGnUvVtIvUlzrdHI+1rF09dw9CzdRyrMYQk16R+2ejiWHUuRSPM4hwYE1bJ1YUEDQUV3pNrZqDVRyXXaPjDKPOJbbcRU4ryOkYlzipAGVeA8cY2WhiGHUurSZZGXDMX1TnRsHZCpJcJJW1o+O7o86l1bwaLnCgxgPO/nX3EiLNfeAmqLd0+20G0hcUjCaGUedibzMgp1fkdOnQsgOrOM7yWOArVnG35Yg2w65IKaxpHX+aHk0Mo86l3xjZqsciSLxno4lh1Lk0T7scOhpIvB1Ut5jPPwzOFkAelxi25S43N9fgcRlWx6A4d+mK6VJSEoPBrfIKsstWziDgXEUlueWrZ5pbGA+sW83MDZetnK6gKEs47QoI8E2f1RUa5jdQbo1PCJ8xu4eHh5vYkoGZmammvvDf1ze/X1z79+093RzKIygiq2Vg5i9OTkHGxC3Crmz399OL3y+u0dqhXPyCsloG/GJSlLYZmPkkmPkkOroZpk2e9+jRU+p3Fdm4WcU1dHRlqNnE8fRy8vRy2rP70L49RxjZOP7/+kGhK/n4eZkFZJj5pZj5JGk8ivP//583T34/ufPr6e1/n99j7QnjapHtfvzO3tHKwdHKwFCXmZmJ3oNODH9+/f384d/Xj/++fvz18NrfD2/+fnj99+NrBgYGZn5RZgFRZgGRu8xyfMJCvMLCAmIirOzsAzlGNtoiG3XuqHOHqXMBnUQyyCqRg4UAAAAASUVORK5CYII='}
+const av=n=>`<img class="av" src="${FACE[n]}" alt="">`
+const tg=(k,t)=>`<span class="tg t${k}">${t}</span>`
+const me=(time,html,note='')=>`<div class="m me"><div class="who"><b>대표</b>${time}</div><div class="bb">${html}</div>${note}</div>`
+const rp=(n,time,kind,html,o={})=>`<div class="m">${av(n)}<div><div class="who"><b>${n}</b>${time}</div><div class="rp ${o.q?'q':''}"><div class="k">${kind}${o.tag||''}</div>${html}${o.btns?`<div class="btns">${o.btns.map(b=>`<span>${b}</span>`).join('')}</div>`:''}</div></div></div>`
+const note=(t,isNew)=>`<div class="note ${isNew?'new':''}">＋ '${t}'에 추가 요청으로 기록했어요 · <u>바꾸기</u></div>`
+
+// 말풍선 재료 — tagged=true면 보고 머리에 업무 이름 꼬리표를 붙인다(단체방), 업무 대화방 안에서는 안 붙인다
+const G={
+  g0:t=>rp('김버전','09:40','완료 보고','휴대폰 업무 탭 점검을 마쳤습니다.',{tag:t?tg(0,TP):''}),
+  g9:t=>rp('이디자','11:26','질문',"버튼 글자는 '허락'과 '승인' 중 어느 쪽으로 할까요?",{q:1,tag:t?tg(2,T2):'',btns:['허락','승인']}),
+  s1:t=>me('10:02',`<span class="at">@정리드</span> 보고·결과물 화면 시안을 만들어 주세요`),
+  s3:t=>rp('정리드','10:30','질문','시안을 두 가지 안으로 낼까요?',{q:1,tag:t?tg(1,T0):'',btns:['예','아니요']}),
+  s9:t=>me('11:24',MEMO,`<div class="note new">새 일로 보냈어요 · 기존 업무에 붙지 않았어요 · <u>바꾸기</u></div>`),
+  g1:t=>me('10:02',`<span class="at">@정리드</span> 소개 사이트를 단체방에서 일 시키는 모습 중심으로 개편해 주세요`),
+  g2:t=>rp('정리드','10:03','착수 보고','기획 → 시안 → 제작 3단계로 진행합니다.',{tag:t?tg(1,T1):''}),
+  g3:t=>me('10:10',`<span class="at">@이디자</span> 결재 카드 문구를 쉬운 말로 정리해 주세요`),
+  g4:t=>rp('이디자','10:11','착수 보고','카드 12종을 순서대로 다듬겠습니다.',{tag:t?tg(2,T2):''}),
+  g5:t=>rp('정리드','10:40','중간 보고 · 1/3단계','기획서를 올렸습니다. 다음은 시안입니다.',{tag:t?tg(1,T1):''}),
+  g6:t=>rp('김버전','10:52','질문','일본어·중국어 소식도 이번에 같이 낼까요?',{q:1,tag:t?tg(3,T3):'',btns:['예','아니요']}),
+  g7:t=>rp('이디자','11:05','중간 보고','문구 초안 12종을 올렸습니다.',{tag:t?tg(2,T2):''}),
+  g8:t=>rp('정리드','11:20','질문','첫 화면 큰 글자를 어느 쪽으로 할까요?',{q:1,tag:t?tg(1,T1):'',btns:["A '직원에게 말하듯'",'B \'AI 사무실\'']}),
+  n1:(t,isNew)=>me('11:24',`첫 화면에 '사무실 꾸미기'도 넣어 주세요`,note(T1,isNew)),
+}
+const mixed=['g3','g4','g5','g6','g7','g8']            // (참고 A·C안) 지금 단체방: 세 업무가 섞임
+const room=['g0','g1','g3','g6','g8']                 // 새 단체방: 대표가 단체방에서 한 말 + 완료 보고 + 대표 답이 필요한 질문만
+const roomOne=['s1','s3']                             // 진행 중 업무가 1개인 방 (대표가 실제로 겪은 경우)
+const thread=['g1','g2','g5','g8']                    // 업무 대화방: 소개 사이트 개편만
+
+const msgs=(ids,tagged,extra='')=>`<div class="msgs">${ids.map(i=>G[i](tagged)).join('')}${extra}</div>`
+const PLANE='<svg viewBox="0 0 24 24"><path d="M21 3 10.5 13.5M21 3l-6.5 18-4-7.5L3 9.5z"/></svg>'
+const cmp=(o={})=>`<div class="cmp">${o.pop||''}${o.hint?`<div class="hint">${o.hint}</div>`:''}${o.reply?`<div class="rpl"><b>${o.reply[0]}에게 답장</b><span>${o.reply[1]}</span></div>`:''}${o.to?`<div class="to ${o.toCls||''}">${o.to}</div>`:''}<div class="inrow"><span class="rb">＋</span><div class="in ${o.typed?'has':''}">${o.typed||o.ph||'방에 메시지 보내기…'}</div><span class="rb ${o.typed?'go':''}" ${o.send?`data-go="${o.send}" style="cursor:pointer"`:''}>${PLANE}</span></div></div>`
+const roomHd=`<div class="hd"><div class="ic">전</div><div><div class="t">전체 방</div><div class="s">직원 10명 · 대표</div></div></div>`
+const taskHd=(o={})=>`<div class="hd"><button class="back" data-go="4">‹ 전체 방${o.n?`<i>${o.n}</i>`:''}</button><div><div class="t">${o.title||T1}</div><div class="s">${o.sub||'정리드 · 하위 업무 1/3'}</div></div><span class="chip ${o.chipCls||'c-work'}" style="margin-left:auto">${o.chip||'진행 중'}</span></div>`
+const tsum=`<div class="tsum"><b>요약</b> · 요청 2건(처음 1·추가 1) · 하위 업무 3개 중 1개 완료 · 대표 답 기다리는 질문 1건 ▾</div>`
+
+const rows=(o={})=>{
+  const r=(k,kd,nm,mt,un,cls='',tap='')=>`<div class="row ${cls}" ${k===1?'data-go="2"':''}><div class="kd">${kd}</div><div><div class="nm">${nm}</div><div class="mt">${mt}</div></div>${tap}${un?`<span class="un">${un}</span>`:''}</div>`
+  return r(1,'▤',T1,`정리드 · <span class="chip c-wait">대표 답 기다림</span>${o.add?'<span class="pill">추가 1</span>':''}`,o.un1??2,o.pick?'pick':'',o.tap?'<span class="tap">누르기</span>':'')
+    + r(2,'💬',T2,'이디자 · <span class="chip c-work">진행 중</span>',2)
+    + r(3,'💬',T3,'김버전 · <span class="chip c-wait">대표 답 기다림</span>',1)
+}
+const asideList=(o={})=>`<div class="ah">이 방의 업무 <small>지금 하는 일 3</small></div>${rows(o)}<div class="sec">지난 업무</div><div class="li"><i class="ok">✓</i>${TP}<span>오늘 09:40</span></div>`
+const asideOne=`<div class="ah">이 방의 업무 <small>지금 하는 일 1</small></div><div class="row"><div class="kd">▤</div><div><div class="nm">${T0}</div><div class="mt">정리드 · <span class="chip c-wait">대표 답 기다림</span></div></div><span class="un">1</span></div><div class="sec">지난 업무</div><div class="li" style="color:var(--sub)">아직 없어요</div>`
+const asideTask=`<div class="ah">업무 정보</div><div class="sec">요청 목록</div><div class="li"><i class="go">1</i>처음 요청<span>10:02</span></div>__ADD__<div class="sec">하위 업무</div><div class="li"><i class="ok">✓</i>기획서<span>정리드 · 완료</span></div><div class="li"><i class="go">▶</i>화면 시안<span>이디자 · 진행 중</span></div><div class="li"><i class="no"></i>제작<span>정리드 · 시작 전</span></div><div class="abtn">⏸ 멈추기</div>`
+const addLi=`<div class="li"><i class="go">＋</i>사무실 꾸미기 넣기<span>11:24 · 추가</span></div>`
+
+// 화면 조립 — 안·단계마다 PC 가운데·옆 칸·폰
+const pcFrame=(center,aside,w=300)=>`<div class="pc" style="grid-template-columns:1fr ${w}px"><div class="panel">${center}</div><div class="panel">${aside}</div></div>`
+const phFrame=inner=>`<div class="phone"><div class="scr">${inner}</div></div>`
+const phSum=`<div class="sumline">이 방의 업무 <b>3</b><i></i><span>지금 하는 일 보기 ›</span></div>`
+const phSheet=`<div class="dim"></div><div class="sheet"><div class="ah">이 방의 업무 <small>지금 하는 일 3</small></div>${rows({tap:1})}</div>`
+const toOf=t=>`<span>받는 업무:</span><b>${t}</b>`
+// 단체방 표시: 앱이 고른 값 + [변경] (why = 값이 왜 그런지 작게, go = [변경]을 누르면 갈 단계)
+const chip=(t,o={})=>`${toOf(t)}${o.why?`<small>${o.why}</small>`:''}<span>·</span><u ${o.go?`data-go="${o.go}"`:''}>변경</u>`
+const roomCmp=(o={})=>cmp({to:chip(T1),...o})
+const toLock=toOf(T1)
+
+const VIEW={
+  // (참고) 고르지 않은 안 — 초안 그대로
+  a(s){
+    const sideThread=(x)=>`<div class="hd" style="padding:10px 12px"><button class="back" data-go="4">‹ 목록</button><div><div class="t">${T1}</div><div class="s">정리드 · 진행 중</div></div></div>${tsum}${msgs(x?[...thread.slice(1),'n1']:thread.slice(1),false)}${cmp({to:toLock,toCls:'lock',ph:'이 업무에 말하기…'})}`
+    const pc = s===1? pcFrame(roomHd+msgs(mixed,true)+cmp(),asideList({tap:1}))
+      : s===2? pcFrame(roomHd+msgs(mixed,true)+cmp(),sideThread(0),430)
+      : s===3? pcFrame(roomHd+msgs(mixed,true)+cmp(),sideThread(1),430)
+      : pcFrame(roomHd+msgs(['g3','g6','g8'],true)+cmp(),asideList({add:1,un1:0}))
+    return {pc,ph:VIEW.b(s).ph}
+  },
+  // 확정안
+  b(s){
+    const lock={to:toLock,toCls:'lock',ph:'이 업무에 말하기…'}
+    const th=(x)=>taskHd({n:s===3?1:0})+tsum+msgs(x?[...thread,'n1']:thread,false,'')
+    const after=[...room.slice(1),'g9']                 // 돌아온 단체방: 그사이 온 질문 1건이 더 보임
+    const pc = s===1? pcFrame(roomHd+msgs(room,true)+roomCmp(),asideList({tap:1}))
+      : s===2? pcFrame(th(0)+cmp(lock),asideTask.replace('__ADD__',''))
+      : s===3? pcFrame(th(1)+cmp({...lock,send:4}),asideTask.replace('__ADD__',addLi))
+      : pcFrame(roomHd+msgs(after,true)+roomCmp(),asideList({add:1,un1:0}))
+    const ph = s===1? phFrame(roomHd+phSum+msgs(room.slice(2),true)+roomCmp()+phSheet)
+      : s===2? phFrame(taskHd({sub:'정리드'})+msgs(thread.slice(1),false)+cmp(lock))
+      : s===3? phFrame(taskHd({sub:'정리드',n:1})+msgs([...thread.slice(1),'n1'],false)+cmp(lock))
+      : phFrame(roomHd+phSum+msgs(after.slice(2),true)+roomCmp())
+    return {pc,ph}
+  },
+  c(s){
+    const band=`<div class="band">'${T1}' 업무만 보는 중<a data-go="4">전체 보기 ✕</a></div>`
+    const lock={to:toLock,toCls:'lock'}
+    const pc = s===1? pcFrame(roomHd+msgs(mixed,true)+cmp(),asideList({tap:1}))
+      : s===2? pcFrame(roomHd+band+msgs(thread,true)+cmp(lock),asideList({pick:1,un1:0}))
+      : s===3? pcFrame(roomHd+band+msgs([...thread,'n1'],true)+cmp(lock),asideList({pick:1,un1:0,add:1}))
+      : pcFrame(roomHd+msgs(['g5','g6','g7','g8','n1'],true)+cmp(),asideList({add:1,un1:0}))
+    const ph = s===1? phFrame(roomHd+phSum+msgs(mixed.slice(2),true)+cmp()+phSheet)
+      : s===2? phFrame(roomHd+band+msgs(thread.slice(1),true)+cmp(lock))
+      : s===3? phFrame(roomHd+band+msgs(['g5','g8','n1'],true)+cmp(lock))
+      : phFrame(roomHd+phSum+msgs(['g7','g8','n1'],true)+cmp())
+    return {pc,ph}
+  },
+  // 단체방 입력란의 '받는 업무' 표시 — ①~④ 업무 1개(대표가 겪은 경우) · ⑤~⑦ 업무 여러 개
+  pick(s){
+    const tail=`<hr><div class="pi" ${s===2?'data-go="3"':''}><i>＋</i><span>새 일로 시키기</span>${s===2?'<span class="tap">누르기</span>':''}</div><div class="pi"><i>—</i><span>업무에 기록 안 함 (그냥 대화)</span></div>`
+    const popOne=`<div class="pop"><div class="ph">받는 업무 바꾸기</div><div class="list"><div class="ps">지금 하는 일</div><div class="pi on"><i>▤</i><span>${T0}</span><em>앱이 고름</em></div></div>${tail}</div>`
+    const popMany=`<div class="pop"><div class="ph">받는 업무 바꾸기</div><div class="list"><div class="ps">지금 하는 일</div><div class="pi on"><i>▤</i><span>${T1}</span><em>앱이 고름</em></div><div class="pi"><i>💬</i><span>${T2}</span></div><div class="pi"><i>💬</i><span>${T3}</span></div><div class="ps">최근 끝난 업무 (3일 안)</div><div class="pi"><i>✓</i><span>${TP}</span><em>오늘 끝남</em></div></div>${tail}</div>`
+    const phSum1=`<div class="sumline">이 방의 업무 <b>1</b><i></i><span>지금 하는 일 보기 ›</span></div>`
+    if(s<=4){
+      const c = s===1? {to:chip(T0,{go:2}),typed:MEMO}
+        : s===2? {to:chip(T0),typed:MEMO,pop:popOne}
+        : s===3? {to:chip('새 일',{go:2}),toCls:'manual',typed:MEMO,send:4}
+        : {to:chip(T0,{go:2})}
+      const list=s===4?[...roomOne,'s9']:roomOne
+      return {pc:pcFrame(roomHd+msgs(list,true)+cmp(c),asideOne),ph:phFrame(roomHd+phSum1+msgs(list,true)+cmp(c))}
+    }
+    const typed=`첫 화면에 '사무실 꾸미기'도 넣어 주세요`
+    const c = s===5? {to:chip(T1,{go:6}),typed}
+      : s===6? {to:chip(T1),typed,pop:popMany}
+      : {reply:['김버전','일본어·중국어 소식도 이번에 같이 낼까요?'],to:chip(T3,{why:'답장한 말의 업무',go:6}),typed:'일본어만 먼저 내 주세요'}
+    return {pc:pcFrame(roomHd+msgs(room,true)+cmp(c),asideList()),ph:phFrame(roomHd+phSum+msgs(room.slice(s===6?3:2),true)+cmp(c))}
+  },
+  states(){
+    const e1=taskHd({title:T2,sub:'이디자',chip:'시작 전',chipCls:'c-gray'})+`<div class="empty"><b>아직 이 업무 대화가 없어요</b>여기서 말하면 '${T2}' 업무에만 기록되고 이디자에게 전해져요.</div>`+cmp({to:toOf(T2),toCls:'lock',ph:'이 업무에 말하기…'})
+    const done=G.g1()+rp('정리드','어제 17:40','완료 보고','개편한 소개 사이트를 올렸습니다.')
+    const e2=taskHd({sub:'정리드 · 어제 끝남',chip:'완료',chipCls:'c-done'})+`<div class="msgs">${done}</div>`+cmp({hint:'<b>끝난 업무예요</b>여기서 말하면 이 업무가 다시 열려요. (끝나고 3일 안)',to:toLock,ph:'이 업무에 이어서 말하기…'})
+    const e3=taskHd({sub:'정리드 · 12월 9일 끝남',chip:'완료',chipCls:'c-done'})+`<div class="msgs">${done}</div>`+`<div class="cmp"><div class="closed"><b>읽기만 할 수 있어요</b>끝난 지 3일이 지났어요. 이어서 시키려면 새 일로 시켜 주세요.<span class="newbtn">새 일로 시키기</span></div></div>`
+    return {custom:`<div class="three">${[['① 대화가 아직 없는 업무',e1],['② 끝난 업무 · 3일 안',e2],['③ 끝난 업무 · 3일 뒤',e3]].map(([l,h])=>`<div><p class="lbl">${l}</p>${phFrame(h)}</div>`).join('')}</div>`}
+  },
+}
+
+// 탭 순서: 확정안 → 단체방 표시 → 상태 → (참고) 고르지 않은 안
+const PLANS={
+  b:{name:'B안 · 가운데가 업무 대화로',rec:'대표 결정',steps:['① 업무 누르기','② 대화 열림','③ 말 보낸 직후','④ 단체방 복귀'],
+    what:["단체방입니다. <b>대표가 단체방에서 한 말, 완료 보고, 대표 답이 필요한 질문·결재만</b> 보이고 착수·중간 보고는 업무 대화방에만 있습니다(업무 줄의 숫자 = 그 방에서 안 읽은 글). 단체방에서 물은 말의 답은 단체방에도 보입니다. 입력란 위에는 늘 <b>받는 업무</b>가 보입니다. 옆 칸에서 <b>소개 사이트 개편</b> 줄을 누릅니다.",'가운데 대화가 그 업무 것으로 바뀝니다. 위에 <b>‹ 전체 방</b> 뒤로 버튼과 상태, 옆 칸에는 요청 목록·하위 업무가 보입니다. 단체방에서 안 보이던 착수·중간 보고도 여기서는 다 보입니다.','입력란은 하나뿐이고 위에 <b>받는 업무: 소개 사이트 개편</b>이 고정으로 보입니다([변경] 없음). 여기서 한 말은 짐작 없이 이 업무에만 붙습니다. 그사이 단체방에 새 글이 오면 뒤로 버튼에 수가 뜹니다.','단체방으로 돌아왔습니다. 방금 업무 대화방에서 한 말은 단체방에 <b>안 보이고</b>, 옆 칸 업무 줄에 <b>추가 1</b>이 붙었습니다. 그사이 온 질문 1건(이디자)은 단체방에 보입니다. 흔적 줄은 넣지 않습니다.'],
+    pro:"입력란이 하나라 어디에 말하는지 분명함. 넓어서 보고·결재 카드가 그대로 들어감. PC·휴대폰 흐름이 같음.",con:'단체방이 잠깐 안 보임(뒤로 버튼의 안 읽은 수로 보완). 착수·중간 보고는 업무 줄을 눌러야 보임(업무 줄의 안 읽은 수로 알림).'},
+  pick:{name:"단체방 '받는 업무' 표시",rec:'대표 결정',steps:['① 업무 1개일 때','② [변경] 누름','③ 새 일을 고름','④ 보낸 뒤','⑤ 업무 여러 개','⑥ 여러 개에서 고르기','⑦ 답장하면'],
+    what:["<b>대표가 실제로 겪은 경우</b>입니다. 진행 중 업무가 '보고·결과물 시안' 1개뿐인데 전혀 다른 새 일(메모 기능)을 말하려 합니다. 지금 앱은 말없이 그 업무의 추가 요청으로 붙입니다. 이제는 업무가 1개여도 <b>받는 업무: 보고·결과물 시안 · 변경</b>이 보내기 전에 보입니다. (예시 문구입니다) → [변경]을 눌러 보세요.","[변경]을 누르면 고르는 창이 열립니다. 앱이 고른 업무에 '앱이 고름'이 붙어 있습니다. <b>새 일로 시키기</b>를 누릅니다.","표시가 <b>받는 업무: 새 일</b>로 바뀌었습니다. 대표가 직접 고른 값은 파란 글자로 보이고, 이 말 한 번에만 쓰입니다. → 보내기 버튼을 눌러 보세요.","보낸 말 아래에 <b>새 일로 보냈어요 · 기존 업무에 붙지 않았어요</b>가 뜹니다. 옆 칸의 '보고·결과물 시안'에는 추가 요청이 붙지 않았습니다. 표시는 다시 앱이 고른 값으로 돌아갑니다.",'업무가 여러 개일 때도 같습니다. 앱이 고른 업무가 보내기 전에 보이고, 맞으면 그냥 보내면 됩니다.','[변경]을 누르면 <b>지금 하는 일 전부</b>와 <b>최근 끝난 업무(3일 안)</b>, <b>새 일</b>·<b>기록 안 함</b>을 고를 수 있습니다. 업무 목록만 스크롤되고 긴 이름은 두 줄까지 보입니다.','보고나 질문에 <b>답장</b>하면 표시가 그 말의 업무로 바로 바뀌고 "답장한 말의 업무"라고 작게 붙습니다. 대표가 [변경]으로 직접 고른 뒤에는 답장·@이름을 바꿔도 표시가 바뀌지 않습니다(직접 고른 값이 가장 우선).'],
+    pro:'단체방에서 바로 말하는 습관을 그대로 두면서 틀린 기록을 보내기 전에 막음. 보인 값 그대로 기록되고 앱·직원이 다시 짐작하지 않음.',con:'입력란 위에 한 줄이 늘 있음(진행 중 업무가 0개일 때만 안 보임). 앱이 고른 값이 틀리면 대표가 [변경]을 눌러야 함.'},
+  states:{name:'상태 화면',steps:['빈 상태 · 끝난 업무'],what:['업무 대화방의 휴대폰 화면 세 가지입니다. 끝난 업무는 3일 안이면 이어 말할 수 있고(말하면 바로 다시 열림 — 대표 결정), 지나면 읽기 전용입니다.'],pro:'지금의 "3일 안 다시 열기" 기준을 그대로 씀.',con:'간단한 질문만 해도 업무가 다시 열림(대표가 알고 고름).'},
+  a:{name:'A안 · 옆 칸에 대화',ref:1,steps:['① 업무 누르기','② 대화 열림','③ 말 보낸 직후','④ 목록으로'],
+    what:['<b>고르지 않은 안입니다(참고용, 초안 그대로).</b> 단체방(지금 모습). 세 업무의 보고·질문이 섞여 있습니다. 옆 칸에서 <b>소개 사이트 개편</b> 줄을 누릅니다.','<b>고르지 않은 안입니다.</b> 옆 칸이 넓어지며 그 업무의 대화와 <b>전용 입력란</b>이 열립니다. 가운데 단체방은 그대로 보입니다.','<b>고르지 않은 안입니다.</b> 옆 칸 입력란으로 보낸 말은 그 업무에 고정됩니다. (입력란이 가운데·옆 두 개인 점에 주의)','<b>고르지 않은 안입니다.</b> 목록으로 돌아오면 줄에 <b>추가 1</b>이 붙습니다.'],
+    pro:'단체방과 업무 대화를 나란히 봄. 지금 화면에서 가장 덜 바뀜.',con:'옆 칸이 좁아 보고·결재 카드가 답답함. 입력란이 두 개라 다시 헷갈릴 수 있음.'},
+  c:{name:'C안 · 걸러 보기만',ref:1,steps:['① 업무 누르기','② 걸러 보기','③ 말 보낸 직후','④ 전체 보기'],
+    what:['<b>고르지 않은 안입니다(참고용, 초안 그대로).</b> 단체방(지금 모습). 옆 칸에서 <b>소개 사이트 개편</b> 줄을 누릅니다.','<b>고르지 않은 안입니다.</b> 새 방은 없습니다. 단체방이 <b>그 업무 말풍선만</b> 걸러 보이고 위에 파란 띠가 생깁니다.','<b>고르지 않은 안입니다.</b> 걸러 보는 동안 보낸 말은 그 업무에 고정됩니다.','<b>고르지 않은 안입니다.</b> [전체 보기]를 누르면 원래 단체방. 모든 글이 지금처럼 단체방에 그대로 있습니다.'],
+    pro:'가장 작게 만들 수 있음.',con:"'그 업무만의 방' 느낌이 약함. 걸러 보는 중인 걸 잊고 말할 수 있음. 단체방은 계속 붐빔."},
+}
+
+let plan='b', step=1
+function draw(){
+  const P=PLANS[plan]; if(step>P.steps.length) step=1
+  document.getElementById('tabs').innerHTML=Object.entries(PLANS).map(([k,p])=>`<button class="${k===plan?'on':''}" data-plan="${k}">${p.name}${p.rec?`<span class="rec">${p.rec}</span>`:''}${p.ref?'<span class="ref">참고</span>':''}</button>`).join('')
+  document.getElementById('steps').innerHTML=P.steps.map((t,i)=>`<button class="${i+1===step?'on':''}" data-step="${i+1}">${t}</button>`).join('')
+  document.getElementById('what').innerHTML=P.what[step-1]
+  const v=VIEW[plan](step)
+  document.getElementById('stage').innerHTML=v.custom||`<div class="stage">${v.pc}${v.ph}</div>`
+  document.getElementById('pc2').innerHTML=`<div class="pro"><b>좋은 점</b>${P.pro}</div><div class="con"><b>아쉬운 점</b>${P.con}</div>`
+  history.replaceState(null,'',`#${plan}-${step}`)
+}
+document.addEventListener('click',e=>{
+  const el=e.target.closest('[data-plan],[data-step],[data-go]'); if(!el) return
+  if(el.dataset.plan){plan=el.dataset.plan;step=1}
+  else if(el.dataset.step) step=+el.dataset.step
+  else if(PLANS[plan].steps.length>=+el.dataset.go) step=+el.dataset.go
+  draw()
+})
+const h=location.hash.slice(1).split('-'); if(PLANS[h[0]]){plan=h[0];step=+h[1]||1}
+draw()
+</script>
+</body>
+</html>

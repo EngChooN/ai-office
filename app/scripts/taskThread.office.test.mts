@@ -1,0 +1,432 @@
+// 업무 대화방 (docs/specs/task-thread.md) 앱 뒤쪽 처리: '받는 업무' 지정·보내기 전 묻기·업무별 글·안 읽은 수·끝난 업무 다시 열기·분류 도구 충돌을 실제 Office로 확인한다
+// taskRequests.office.test.mts와 같은 방식 (엔진 프로세스만 가짜)
+
+import assert from 'node:assert/strict'
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
+import { register } from 'node:module'
+import { after, afterEach, beforeEach, test } from 'node:test'
+
+const root = fs.mkdtempSync(path.join(os.tmpdir(), 'task-thread-'))
+process.env.HOME = path.join(root, 'home')
+fs.mkdirSync(process.env.HOME)
+const g = globalThis as unknown as { __electron: unknown }
+let userData = ''
+g.__electron = {
+  app: { getPath: () => userData, getVersion: () => '0.0.0', getLocale: () => 'ko', getAppPath: () => process.cwd(), isPackaged: false, on() {} },
+  net: { isOnline: () => true, fetch: () => assert.fail('시험에서는 AI 서버에 묻지 않는다') },
+}
+register('./officeLoaderHooks.mjs', import.meta.url)
+
+const { Office } = await import('../src/main/office.ts')
+const { ClaudeRuntime } = await import('../src/main/ai/claude.ts')
+const { t } = await import('../src/shared/i18n/index.ts')
+const db = await import('../src/main/db.ts')
+const { startLocalMcp, stopLocalMcp } = await import('../src/main/mcp/localMcp.ts')
+type Task = import('../src/shared/types.ts').Task
+
+await startLocalMcp()
+after(() => {
+  stopLocalMcp()
+  db.closeDb()
+  fs.rmSync(root, { recursive: true, force: true })
+})
+
+class FakeClaude extends ClaudeRuntime {
+  sent: string[] = []
+  private open = false
+  override get isOpen() {
+    return this.open
+  }
+  override start() {
+    this.open = true
+  }
+  override send(text: string, attachments: Parameters<ClaudeRuntime['send']>[1]) {
+    super.send(text, attachments)
+    this.sent.push(text)
+  }
+  override close() {
+    super.close()
+    this.open = false
+  }
+  override dispose() {
+    this.open = false
+  }
+  override async interrupt() {}
+  sdk(m: Record<string, unknown>) {
+    ;(this as unknown as { translate(m: unknown): void }).translate(m)
+  }
+  init() {
+    this.sdk({ type: 'system', subtype: 'init', session_id: `s-${Math.random()}`, terminal_slash_commands: [] })
+  }
+  result(text: string) {
+    this.sdk({ type: 'result', subtype: 'success', is_error: false, result: text, num_turns: 1, total_cost_usd: 0, modelUsage: {} })
+  }
+}
+
+type OfficeT = InstanceType<typeof Office>
+let office: OfficeT
+const runtimes = new Map<string, FakeClaude>()
+let lastRuntime: FakeClaude | null = null
+const effectAsks: Promise<unknown>[] = []
+const effectAsk = () => {
+  const p = Promise.resolve({ text: '{"does":[]}', costUsd: 0, tokensIn: 0, tokensOut: 0 })
+  effectAsks.push(p)
+  return p
+}
+
+beforeEach(() => {
+  db.closeDb()
+  userData = fs.mkdtempSync(path.join(root, 'ud-'))
+  db.openDb()
+  runtimes.clear()
+  office = new Office({ makeRuntime: (_p, onEvent) => (lastRuntime = new FakeClaude(onEvent)), isNetBack: async () => true, effectAsk })
+  office.start()
+})
+const flush = async () => {
+  for (let i = 0; i < 5; i++) await new Promise((r) => setImmediate(r))
+}
+const settle = async () => {
+  await new Promise((r) => setTimeout(r, 80))
+  await flush()
+}
+afterEach(async () => {
+  office.stop()
+  await Promise.allSettled(effectAsks.splice(0))
+  await settle()
+})
+
+/** office 안쪽 (시험에서만 직접 부른다) */
+type Priv = {
+  tasks: Map<string, Task>
+  waitingMsgs: { list(id: string): { text: string }[] }
+  cardForChatWork(id: string): void
+  delegateFrom(l: string, m: string, i: string): string
+  checkRequest(staffId: string, requestId: string, state: 'done' | 'skipped' | 'doing', note?: string): string
+  classifyRequest(staffId: string, requestId: string, kind: 'add' | 'change' | 'new' | 'question'): string
+  attachToTask(staffId: string, taskId: string, chatId: number): string
+  postMidReply(staffId: string, text: string): void
+  addApproval(a: Record<string, unknown>): void
+  cancelLinkedRequest(staffId: string, origin: Record<string, unknown>): void
+}
+const priv = () => office as unknown as Priv
+
+function hire(name: string, teamId: string | null) {
+  const s = office.hire({ name, role: '개발', avatar: 0, provider: 'claude', model: 'default', cwd: root, systemPrompt: '', approvalMode: 'default', teamId: teamId as string })
+  runtimes.set(s.id, lastRuntime!)
+  return s.id
+}
+const rt = (id: string) => runtimes.get(id)!
+const snap = () => office.snapshot()
+const card = (id: string) => snap().tasks.find((x) => x.id === id)
+const chat = (id: number) => db.getChat(id)
+const chatIdOf = (text: string) => db.recentChat(300).filter((m) => m.from === 'me' && m.text === text).at(-1)!.id
+const delivery = (chatId: number, staffId: string) => chat(chatId)?.deliveries?.find((d) => d.staffId === staffId)
+const waiting = (id: string) => priv().waitingMsgs.list(id)
+const reqOfChat = (taskId: string, chatId: number) => card(taskId)?.requests?.find((r) => r.chatId === chatId)
+const DAY = 24 * 60 * 60 * 1000
+
+let teamSeq = 0
+/** 리더 a와 팀원 b·c, 대표가 팀 방에서 리더에게 지시 → 리더가 일을 시작해 대화 지시 카드가 생긴 상태 */
+async function start(text = '@정리드 로그인 화면 고쳐 주세요') {
+  const team = office.createTeam(`팀${++teamSeq}`, '#888')
+  const a = hire('정리드', team.id)
+  const b = hire('최팀원', team.id)
+  const c = hire('박팀원', team.id)
+  office.updateTeam(team.id, { leadId: a })
+  await settle()
+  office.sendChat(text, [], team.id)
+  await flush()
+  rt(a).init()
+  await flush()
+  const chatId = chatIdOf(text)
+  priv().cardForChatWork(a)
+  const id = snap().tasks.find((x) => x.fromChat?.chatId === chatId)?.id
+  assert.ok(id, '대화 지시 카드가 생긴다')
+  return { team, a, b, c, chatId, id }
+}
+/** 일하는 리더에게 대표가 같은 방에서 한 마디 더 (앱 대화방 대기 방식) */
+async function sayMore(teamId: string, text = '@정리드 버튼도 파랗게 해 주세요') {
+  office.sendChat(text, [], teamId, 'wait')
+  await flush()
+  return chatIdOf(text)
+}
+/** 끝난 시각을 과거로 (history 'done' at · updatedAt) */
+function ageDone(id: string, ms: number) {
+  const cur = priv().tasks.get(id)!
+  const at = Date.now() - ms
+  assert.ok(cur.history?.some((h) => h.state === 'done'), '완료 기록이 있어야 한다')
+  const next: Task = { ...cur, updatedAt: at, history: (cur.history ?? []).map((h) => (h.state === 'done' ? { ...h, at } : h)) }
+  priv().tasks.set(id, next)
+  db.upsertTask(next)
+}
+
+// ── 1. 대표가 겪은 경우: 진행 중 업무 1개일 때 새 일 ──
+
+test('진행 중 업무가 1개여도 보내기 전에 받는 업무가 보이고, 새 일을 고르면 기존 업무에 붙지 않는다', async () => {
+  const { team, a, id } = await start()
+  const text = '@정리드 메모 기능을 만들어 주세요'
+  const pv = office.previewChatTarget(text, team.id)
+  assert.equal(pv.show, true, '업무가 1개여도 표시')
+  assert.equal(pv.recipientId, a)
+  assert.deepEqual(pv.target, { kind: 'task', taskId: id }, '앱이 고른 값')
+  assert.equal(pv.source, 'working')
+  assert.ok(pv.candidates.some((c) => c.taskId === id && c.group === 'active' && c.isPicked))
+  const before = card(id)?.requests?.length
+  office.sendChat(text, [], team.id, 'wait', undefined, undefined, { kind: 'new' })
+  await flush()
+  const cid = chatIdOf(text)
+  assert.equal(card(id)?.requests?.length, before, '기존 업무에 요청이 붙지 않는다')
+  assert.equal(chat(cid)?.linkedTask, undefined)
+  assert.deepEqual(chat(cid)?.taskRoute, { kind: 'new' }, '고른 값은 따로 남는다')
+  const held = waiting(a)
+  assert.equal(held.length, 1)
+  assert.ok(!held[0].text.includes('attach_to_task'), '붙이기 안내를 빼고')
+  assert.ok(held[0].text.includes(t('staff.msg.chatPlanFirst', { chatId: cid })), '새 일은 계획부터 안내')
+})
+
+test('기록 안 함: 업무에도 안 붙고 계획 안내도 없다. 업무를 지정하면 짐작 규칙보다 우선한다', async () => {
+  const { team, a, id } = await start()
+  office.sendChat('@정리드 잠깐 물어볼게요', [], team.id, 'wait', undefined, undefined, { kind: 'none' })
+  await flush()
+  const none = chatIdOf('@정리드 잠깐 물어볼게요')
+  assert.equal(chat(none)?.linkedTask, undefined)
+  assert.equal(chat(none)?.taskRoute?.kind, 'none')
+  assert.ok(!waiting(a)[0].text.includes(t('staff.msg.chatPlanFirst', { chatId: none })))
+  assert.equal(card(id)?.requests?.length, 1)
+  // 지정한 업무는 일하는 중인 다른 업무보다 우선 (업무 2개)
+  const other = priv().tasks.get(id)!
+  const second: Task = { ...other, id: 'second-task', title: '두 번째 업무', fromChat: undefined, requests: undefined, plan: undefined, updatedAt: Date.now() - 1000 }
+  priv().tasks.set(second.id, second)
+  db.upsertTask(second)
+  office.sendChat('@정리드 두 번째 건 말이에요', [], team.id, 'wait', undefined, undefined, { kind: 'task', taskId: 'second-task' })
+  await flush()
+  const c2 = chatIdOf('@정리드 두 번째 건 말이에요')
+  assert.equal(chat(c2)?.linkedTask?.taskId, 'second-task')
+  assert.equal(card(id)?.requests?.length, 1, '하던 업무에는 붙지 않는다')
+  assert.equal(waiting(a).length, 2)
+  assert.ok(!waiting(a)[1].text.includes('attach_to_task'))
+})
+
+// ── 2. 업무 2개 동시 진행: 대화방 글이 섞이지 않는다 ──
+
+test('업무 2개가 함께 진행돼도 각 업무 대화방의 글이 섞이지 않고, 업무 대화방 말은 단체방에서 숨는다', async () => {
+  const { team, a, id } = await start()
+  const base = priv().tasks.get(id)!
+  const second: Task = { ...base, id: 'task-two', title: '두 번째 업무', fromChat: undefined, requests: undefined, plan: undefined, updatedAt: Date.now() - 1000 }
+  priv().tasks.set(second.id, second)
+  db.upsertTask(second)
+  office.sendChat('첫 업무 얘기', [], team.id, 'wait', undefined, undefined, { kind: 'task', taskId: id, inThread: true })
+  office.sendChat('두 번째 업무 얘기', [], team.id, 'wait', undefined, undefined, { kind: 'task', taskId: 'task-two', inThread: true })
+  await flush()
+  const one = chatIdOf('첫 업무 얘기')
+  const two = chatIdOf('두 번째 업무 얘기')
+  assert.equal(chat(one)?.threadOnly, true)
+  assert.equal(chat(one)?.room, team.id)
+  assert.equal(chat(one)?.linkedTask?.taskId, id)
+  assert.equal(chat(two)?.linkedTask?.taskId, 'task-two')
+  // 받는 직원: 부르는 사람이 없으면 업무의 리더 (둘 다 정리드)
+  assert.equal(chat(one)?.deliveries?.[0]?.staffId, a)
+  const threadOne = office.taskThread(id)
+  const threadTwo = office.taskThread('task-two')
+  assert.ok(threadOne.messages.some((m) => m.id === one))
+  assert.ok(!threadOne.messages.some((m) => m.id === two), '첫 업무 대화방에 두 번째 말이 없다')
+  assert.ok(threadTwo.messages.some((m) => m.id === two) && !threadTwo.messages.some((m) => m.id === one))
+  assert.equal(threadOne.task?.assigneeId, a)
+  // 단체방(방 글 목록)에서는 업무 대화방에서 한 말이 숨는 표시가 붙어 있다
+  assert.ok(db.recentChat(300).filter((m) => m.id === one || m.id === two).every((m) => m.threadOnly))
+})
+
+// ── 3. 예약된 말: 지정값을 끝까지 ──
+
+test('예약한 말은 만들 때 보인 받는 업무를 보낼 때도 그대로 쓰고, 그 업무가 3일 넘게 끝났으면 새 일로 보낸다', async () => {
+  const { team, id } = await start()
+  office.saveChatReservation({ id: 'res-1', kind: 'once', text: '예약 말 하나', room: team.id, at: Date.now() + 60_000, enabled: true, taskTarget: { kind: 'task', taskId: id } })
+  office.saveChatReservation({ id: 'res-2', kind: 'once', text: '예약 말 둘', room: team.id, at: Date.now() + 60_000, enabled: true, taskTarget: { kind: 'new' } })
+  office.chatReservationAction('res-1', 'send')
+  office.chatReservationAction('res-2', 'send')
+  await flush()
+  const r1 = chat(chatIdOf('예약 말 하나'))
+  const r2 = chat(chatIdOf('예약 말 둘'))
+  assert.equal(r1?.linkedTask?.taskId, id)
+  assert.equal(r1?.scheduled?.reservationId, 'res-1')
+  assert.equal(r2?.taskRoute?.kind, 'new')
+  assert.equal(r2?.linkedTask, undefined)
+  // 끝난 지 3일 넘은 업무를 가리킨 예약은 새 일
+  const old = priv().tasks.get(id)!
+  const next: Task = { ...old, status: 'done', updatedAt: Date.now() - 4 * DAY, history: [...(old.history ?? []), { state: 'done', at: Date.now() - 4 * DAY }] as Task['history'] }
+  priv().tasks.set(id, next)
+  db.upsertTask(next)
+  office.saveChatReservation({ id: 'res-3', kind: 'once', text: '예약 말 셋', room: team.id, at: Date.now() + 60_000, enabled: true, taskTarget: { kind: 'task', taskId: id } })
+  office.chatReservationAction('res-3', 'send')
+  await flush()
+  assert.equal(chat(chatIdOf('예약 말 셋'))?.taskRoute?.kind, 'new')
+})
+
+// ── 4. 답장 ──
+
+test('답장하면 앱이 고른 값이 답장한 말의 업무가 되고, 표시가 보인 말은 기존 짐작으로 안 바뀐다', async () => {
+  const { team, a, id } = await start()
+  const rep = db.insertChat(a, '시안 올렸어요', undefined, undefined, team.id, true, { taskId: id, reportKind: 'step' })
+  const pv = office.previewChatTarget('좋아요', team.id, { replyTo: rep.id })
+  assert.equal(pv.source, 'reply')
+  assert.deepEqual(pv.target, { kind: 'task', taskId: id })
+  assert.equal(pv.recipientId, a, '답장한 직원이 받는다')
+  // 보고(start/step)는 업무 확실 → 단체방에서 숨김
+  assert.equal(rep.threadOnly, true)
+  const fin = db.insertChat(a, '끝났어요', undefined, undefined, team.id, true, { taskId: id, reportKind: 'final' })
+  assert.equal(fin.threadOnly, undefined, '완료 보고는 단체방에도')
+})
+
+// ── 5. 끝난 업무 ──
+
+test('끝난 지 3일 안인 업무에 말하면 바로 다시 열리고, 대기를 취소하면 원래 상태(완료)로 돌아간다', async () => {
+  const { team, a, id } = await start()
+  rt(a).result('끝')
+  await settle()
+  assert.equal(card(id)?.status, 'done')
+  ageDone(id, DAY)
+  office.sendChat('@정리드 한 가지만 더요', [], team.id, 'wait', undefined, undefined, { kind: 'task', taskId: id })
+  await flush()
+  const cid = chatIdOf('@정리드 한 가지만 더요')
+  assert.equal(card(id)?.status, 'doing', '바로 다시 열린다')
+  const req = reqOfChat(id, cid)
+  assert.equal(req?.reopenedFrom, 'done')
+  // 리더가 질문으로 가르면 업무가 진행 중에 갇히지 않고 원래 상태로
+  const msg = priv().classifyRequest(a, req!.id, 'question')
+  assert.ok(msg)
+  assert.equal(card(id)?.status, 'done')
+  // 옛 요청 id로 다시 불러도 같은 말을 찾는다 (찾지 못했어요가 아니다)
+  assert.notEqual(priv().classifyRequest(a, req!.id, 'question'), t('staff.tool.request.notFound'))
+})
+
+test('끝난 지 3일이 지난 업무를 고르면 새 일로 보낸다', async () => {
+  const { team, a, id } = await start()
+  rt(a).result('끝')
+  await settle()
+  ageDone(id, 4 * DAY)
+  office.sendChat('@정리드 옛 업무 건이요', [], team.id, 'wait', undefined, undefined, { kind: 'task', taskId: id })
+  await flush()
+  const cid = chatIdOf('@정리드 옛 업무 건이요')
+  assert.equal(chat(cid)?.taskRoute?.kind, 'new')
+  assert.equal(card(id)?.status, 'done')
+})
+
+// ── 6. 옛 대화·300개 넘는 방 ──
+
+test('표시가 없는 옛 글도 단체방에서 숨지 않고, 글이 300개가 넘어도 업무 대화방은 저장소에서 빠짐없이 찾는다', async () => {
+  const { team, a, id } = await start()
+  const old = db.insertChat(a, '옛 중간 보고', undefined, undefined, team.id, true, { taskId: id, reportKind: 'reply' })
+  assert.equal(old.threadOnly, undefined)
+  for (let i = 0; i < 330; i++) db.insertChat(a, `잡담 ${i}`, undefined, undefined, team.id)
+  for (let i = 0; i < 5; i++) db.insertChat(a, `진행 ${i}`, undefined, undefined, team.id, true, { taskId: id, reportKind: 'step' })
+  assert.ok(!office.chatHistory().some((m) => m.id === old.id), '단체방 불러오기(300개)에는 옛 글이 밀려나 있다')
+  const page = office.taskThread(id, { limit: 3 })
+  assert.equal(page.messages.length, 3)
+  assert.equal(page.hasMore, true)
+  const rest = office.taskThread(id, { beforeId: page.messages[0].id, limit: 100 })
+  assert.ok(rest.messages.some((m) => m.id === old.id), '이전 글 더 보기로 옛 글까지')
+  assert.equal(rest.hasMore, false)
+  // 안 읽은 수: 업무 대화방에만 보이는 직원 글 5개 (한도와 무관)
+  assert.deepEqual(office.taskThreadUnread({}, old.id), { [id]: 5 })
+  assert.deepEqual(office.taskThreadUnread({ [id]: page.messages[1].id }, 0), { [id]: 1 })
+})
+
+// ── 7. 여러 명에게 보낸 말은 기록 한 번 ──
+
+test('받는 직원이 여럿이어도 말은 업무에 한 번만 기록한다', async () => {
+  const { team, a, b, id } = await start()
+  rt(b).init()
+  await flush()
+  office.sendChat('@정리드 @최팀원 같이 봐 주세요', [], team.id, 'wait', undefined, undefined, { kind: 'task', taskId: id })
+  await flush()
+  const cid = chatIdOf('@정리드 @최팀원 같이 봐 주세요')
+  assert.equal(card(id)?.requests?.filter((r) => r.chatId === cid).length, 1)
+  assert.ok(chat(cid)?.deliveries?.some((d) => d.staffId === a) && chat(cid)?.deliveries?.some((d) => d.staffId === b))
+})
+
+// ── 8. 중간 글·결재 글에 업무 번호 ──
+
+test('중간 글과 결재·질문 글에 지금 하는 일의 업무가 적히고, 중간 글은 업무 대화방에만 보인다', async () => {
+  const { team, a, id } = await start()
+  priv().postMidReply(a, '지금 두 번째 단계를 하고 있어요')
+  const mid = db.recentChat(300).findLast((m) => m.from === a)!
+  assert.equal(mid.taskId, id)
+  assert.equal(mid.threadOnly, true)
+  priv().addApproval({ id: 'ap-1', staffId: a, toolName: 'Bash', summary: 'ls', createdAt: Date.now(), taskId: id })
+  const ap = db.recentChat(300).findLast((m) => m.approval?.id === 'ap-1')!
+  assert.equal(ap.taskId, id)
+  assert.equal(ap.threadOnly, undefined, '결재·질문은 단체방에도')
+  assert.ok(office.taskThread(id).messages.some((m) => m.id === ap.id))
+  assert.equal(team.id, mid.room)
+})
+
+// ── 9. 분류 도구와 대표 지정이 부딪치지 않는다 ──
+
+test('[바꾸기]로 먼저 떼어 낸 요청을 리더가 나중에 분류해도 찾고, 같은 일이 카드 두 개로 중복되지 않는다', async () => {
+  const { team, a, id } = await start()
+  const cid = await sayMore(team.id)
+  const oldReq = reqOfChat(id, cid)!
+  office.moveTaskRequest(cid, 'new')
+  const made = snap().tasks.filter((x) => x.fromChat?.chatId === cid)
+  assert.equal(made.length, 1, '대표가 새 업무로 뗀 카드 하나')
+  assert.equal(card(id)?.requests?.some((r) => r.id === oldReq.id), false)
+  const msg = priv().classifyRequest(a, oldReq.id, 'new')
+  assert.notEqual(msg, t('staff.tool.request.notFound'), '옛 요청 id로도 말을 찾는다')
+  assert.equal(snap().tasks.filter((x) => x.fromChat?.chatId === cid).length, 1, '카드가 둘로 늘지 않는다')
+  assert.equal(card(made[0].id)?.assigneeId, a, '리더가 그 카드를 받아 계획부터')
+  // 대표가 기록 안 함으로 정한 말은 리더가 새 일로 가르려 해도 카드를 만들지 않는다
+  const c2 = await sayMore(team.id, '@정리드 이건 기록하지 마세요')
+  const r2 = reqOfChat(id, c2)!
+  office.moveTaskRequest(c2, 'none')
+  const before = snap().tasks.length
+  assert.equal(priv().classifyRequest(a, r2.id, 'new'), t('staff.tool.request.recordNone'))
+  assert.equal(snap().tasks.length, before)
+  // 업무를 정해 보낸 말은 새 일로 떼지 않는다 (추가·수정·질문만)
+  office.sendChat('@정리드 이 업무에 더해 주세요', [], team.id, 'wait', undefined, undefined, { kind: 'task', taskId: id })
+  await flush()
+  const c3 = chatIdOf('@정리드 이 업무에 더해 주세요')
+  const r3 = reqOfChat(id, c3)!
+  assert.equal(priv().classifyRequest(a, r3.id, 'new'), t('staff.tool.request.pinned'))
+  assert.equal(card(id)?.requests?.some((r) => r.id === r3.id), true)
+})
+
+test('업무가 없는 방은 표시를 보이지 않는다 (예전처럼 동작)', async () => {
+  const team = office.createTeam('빈 팀', '#888')
+  const a = hire('정리드', team.id)
+  office.updateTeam(team.id, { leadId: a })
+  await settle()
+  const pv = office.previewChatTarget('안녕하세요', team.id)
+  assert.equal(pv.show, false)
+  assert.deepEqual(pv.target, { kind: 'new' })
+})
+
+test('다시 연 업무의 대기를 취소하면 원래 상태로 돌아간다 — 완료도 확인 대기도, 리더가 아닌 직원이 받아도 진행 중에 갇히지 않는다', async () => {
+  const { team, a, b, id } = await start()
+  rt(a).result('끝')
+  await settle()
+  ageDone(id, DAY)
+  // 확인 대기였던 업무
+  const base = priv().tasks.get(id)!
+  const rv: Task = { ...base, id: 'review-task', title: '검토 업무', fromChat: undefined, requests: undefined, plan: undefined, status: 'review', updatedAt: Date.now() }
+  priv().tasks.set(rv.id, rv)
+  db.upsertTask(rv)
+  // 팀원이 받는다 (리더가 아닌 직원)
+  rt(b).init()
+  await flush()
+  office.sendChat('@최팀원 완료 업무 다시 봐 주세요', [], team.id, 'wait', undefined, undefined, { kind: 'task', taskId: id })
+  office.sendChat('@최팀원 검토 업무도요', [], team.id, 'wait', undefined, undefined, { kind: 'task', taskId: 'review-task' })
+  await flush()
+  assert.equal(card(id)?.status, 'doing')
+  assert.equal(card('review-task')?.status, 'doing')
+  const c1 = chatIdOf('@최팀원 완료 업무 다시 봐 주세요')
+  const c2 = chatIdOf('@최팀원 검토 업무도요')
+  assert.equal(reqOfChat(id, c1)?.reopenedFrom, 'done')
+  assert.equal(reqOfChat('review-task', c2)?.reopenedFrom, 'review')
+  priv().cancelLinkedRequest(b, { kind: 'chat', room: team.id, chatId: c1, cardId: id })
+  priv().cancelLinkedRequest(b, { kind: 'chat', room: team.id, chatId: c2, cardId: 'review-task' })
+  assert.equal(card(id)?.status, 'done')
+  assert.equal(card('review-task')?.status, 'review')
+  assert.equal(reqOfChat(id, c1), undefined)
+})

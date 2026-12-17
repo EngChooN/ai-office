@@ -144,6 +144,10 @@ export const SECRETARY_TOOLS: Record<OfficeMethod, ToolSpec> = {
   chatAround: exclude,
   findTaskReport: exclude,
   chatPage: exclude,
+  // 업무 대화방 화면용 (보내기 전 '받는 업무' 묻기·업무별 글·안 읽은 수) — 비서는 쓰지 않는다
+  previewChatTarget: exclude,
+  taskThread: exclude,
+  taskThreadUnread: exclude,
   // 대화 기록 파일 저장은 PC 저장 창을 띄운다 — 대표가 직접
   saveRoomChatLog: exclude,
   saveStaffLog: exclude,

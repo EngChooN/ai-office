@@ -1,4 +1,5 @@
 import { DatabaseSync } from 'node:sqlite'
+import { isThreadOnlyReport } from '../shared/taskThread'
 import type { AutoApproveConfig } from '../shared/autoApprove'
 import type { ApprovalRule } from '../shared/approvalRules'
 import type { PendingApproval } from './pendingApprovals.ts'
@@ -979,7 +980,7 @@ export function deleteScheduleRow(id: string) {
 type ChatRow = { id: number; ts: number; sender: string; text: string; attachments: string | null; approval: string | null; room: string | null; is_report?: number | null; meta?: string | null }
 
 /** chat.meta 칸에 모아 두는 것 */
-export type ChatMeta = Pick<ChatMessage, 'replyTo' | 'deliveries' | 'reaction' | 'taskId' | 'scheduled' | 'plan' | 'isPractice' | 'reportKind' | 'reportStep' | 'linkedTask' | 'errorDetail'>
+export type ChatMeta = Pick<ChatMessage, 'replyTo' | 'deliveries' | 'reaction' | 'taskId' | 'scheduled' | 'plan' | 'isPractice' | 'reportKind' | 'reportStep' | 'linkedTask' | 'errorDetail' | 'taskRoute' | 'threadOnly' | 'movedRequestIds'>
 
 function parseChatMeta(raw: string | null | undefined): ChatMeta {
   if (!raw) return {}
@@ -1012,6 +1013,8 @@ const toChatMessage = (r: ChatRow): ChatMessage => ({
 export function insertChat(from: string, text: string, attachments?: Attachment[], approval?: ChatApproval, room?: string, isReport = false, meta: ChatMeta = {}): ChatMessage {
   const ts = Date.now()
   const raw = attachments?.length ? JSON.stringify(attachments) : null
+  // 업무가 확실한 직원의 착수·중간 보고는 업무 대화방에만 보인다 (표시를 글에 남겨 두고, 표시 없는 옛 글은 숨기지 않는다)
+  if (isReport && isThreadOnlyReport(meta.reportKind, meta.taskId)) meta = { ...meta, threadOnly: true }
   const metaRaw = metaJson(meta)
   const { lastInsertRowid } = run(
     'INSERT INTO chat (ts, sender, text, attachments, approval, room, is_report, meta) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
@@ -1053,7 +1056,9 @@ export function updateChatText(id: number, text: string): ChatMessage | null {
 export function markChatReport(id: number, meta: ChatMeta = {}): ChatMessage | null {
   const row = get<ChatRow>('SELECT * FROM chat WHERE id = ?', id)
   if (!row) return null
-  const metaRaw = metaJson({ ...parseChatMeta(row.meta), ...meta })
+  const merged = { ...parseChatMeta(row.meta), ...meta }
+  // 보고로 바뀌면 종류에 따라 숨김 표시를 다시 정한다 (중간 글이 완료 보고·답이 되면 단체방에도 보인다)
+  const metaRaw = metaJson({ ...merged, threadOnly: isThreadOnlyReport(merged.reportKind, merged.taskId) || meta.threadOnly === true ? true : undefined })
   run('UPDATE chat SET is_report = 1, meta = ? WHERE id = ?', metaRaw, id)
   return toChatMessage({ ...row, is_report: 1, meta: metaRaw })
 }
@@ -1152,6 +1157,30 @@ export function settleChatApproval(approval: ChatApproval): ChatMessage | null {
   if (!row) return null
   run('UPDATE chat SET approval = ? WHERE id = ?', JSON.stringify(approval), row.id)
   return toChatMessage({ ...row, approval: JSON.stringify(approval) })
+}
+
+/** 업무 대화방: 이 업무들(맨 위 + 하위)에 이어진 글을 최근부터 limit개 — 메타에 업무 id가 든 글만 후보로 잡고 정확히 걸러 낸다 (방별 300개 한도와 무관) */
+export function threadChats(taskIds: readonly string[], match: (m: ChatMessage) => boolean, limit: number, beforeId?: number): { messages: ChatMessage[]; hasMore: boolean; total: number } {
+  if (!taskIds.length) return { messages: [], hasMore: false, total: 0 }
+  const likes = taskIds.map(() => 'meta LIKE ?').join(' OR ')
+  const args = taskIds.map((id) => `%"taskId":"${id.replace(/[%_"\\]/g, '')}"%`)
+  const rows = all<ChatRow>(`SELECT * FROM chat WHERE meta IS NOT NULL AND (${likes}) ORDER BY id DESC`, ...args).map(toChatMessage).filter(match)
+  const older = beforeId === undefined ? rows : rows.filter((m) => m.id < beforeId)
+  const page = older.slice(0, limit)
+  return { messages: page.reverse(), hasMore: older.length > limit, total: rows.length }
+}
+
+/** 업무 대화방에만 보이는 글 중 이 id 뒤의 것 (업무별 안 읽은 수) */
+export function threadOnlyChatsAfter(sinceId: number): ChatMessage[] {
+  return all<ChatRow>(`SELECT * FROM chat WHERE id > ? AND meta LIKE '%"threadOnly":true%' ORDER BY id`, Math.max(0, Math.floor(sinceId))).map(toChatMessage).filter((m) => m.threadOnly)
+}
+
+/** 옛 요청 id가 붙었던 말 (요청이 옮겨져 id가 바뀐 뒤에도 리더가 그 id로 찾는다) */
+export function chatByMovedRequest(requestId: string): ChatMessage | null {
+  const safe = requestId.replace(/[%_"\\]/g, '')
+  const row = get<ChatRow>('SELECT * FROM chat WHERE meta LIKE ? ORDER BY id DESC LIMIT 1', `%"movedRequestIds":%"${safe}"%`)
+  const m = row ? toChatMessage(row) : null
+  return m?.movedRequestIds?.includes(requestId) ? m : null
 }
 
 /** 방마다 최근 limit개씩 (전체 방 + 팀·랩 방들) — 바쁜 팀 방이 전체 방 기록을 밀어내지 않게 */

@@ -224,10 +224,13 @@ export function createOfficeHandlers(office: Office, remoteApi: () => RemoteServ
     releasePlanHold: () => office.releasePlanHold(),
     releasePlanHoldItem: (itemId: string) => office.releasePlanHoldItem(itemId),
     chatHistory: () => office.chatHistory(),
-    sendChat: async (text: string, attachments?: Parameters<Office['sendChat']>[1], room?: string, mode?: string, replyTo?: number) => {
+    sendChat: async (text: string, attachments?: Parameters<Office['sendChat']>[1], room?: string, mode?: string, replyTo?: number, taskTarget?: Parameters<Office['sendChat']>[6]) => {
       await needMcp()
-      return office.sendChat(text, attachments ?? [], room ?? undefined, mode === 'wait' || mode === 'now' ? mode : undefined, typeof replyTo === 'number' ? replyTo : undefined)
+      return office.sendChat(text, attachments ?? [], room ?? undefined, mode === 'wait' || mode === 'now' ? mode : undefined, typeof replyTo === 'number' ? replyTo : undefined, undefined, taskTarget && typeof taskTarget === 'object' ? taskTarget : undefined)
     },
+    previewChatTarget: (text: string, room: string | null, opts?: { replyTo?: number }) => office.previewChatTarget(String(text ?? ''), room ?? null, opts),
+    taskThread: (taskId: string, opts?: { beforeId?: number; limit?: number }) => office.taskThread(String(taskId ?? ''), opts),
+    taskThreadUnread: (seen: Record<string, number>, baseline: number) => office.taskThreadUnread(seen && typeof seen === 'object' ? seen : {}, Number(baseline) || 0),
     reactChat: (id: number, kind: string) => office.reactChat(id, kind === 'like' ? 'like' : 'none'),
     searchChat: (query: string, room?: string | null) => office.searchChat(String(query ?? ''), room === null ? null : typeof room === 'string' ? room : undefined),
     chatAround: (id: number) => office.chatAround(id),

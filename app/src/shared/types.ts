@@ -9,6 +9,7 @@ import type { SecretaryAskResult } from './secretaryQueue'
 import type { SecretaryResume, SecretaryResumeResult } from './secretaryProgress'
 import type { PlanHoldState } from './planHold'
 import type { ChangeSummary } from './changeSummary'
+import type { ChatTargetPreview, TaskThreadPage } from './taskThread'
 import type { ApprovalRule, ApprovalRuleDraft } from './approvalRules'
 import type { FaultInfo } from './faultTriage'
 import type { CheckStep } from '../main/faultDiagnose'
@@ -34,6 +35,9 @@ export type StaffStatus = 'idle' | 'working' | 'waiting' | 'offline' | 'error' |
 
 /** 대화방에서 일하는 직원에게 보낼 때: wait = 끝나면 보내기(대기 메시지) · now = 지금 끼어들기 */
 export type ChatSendMode = 'wait' | 'now'
+
+/** 보내기 전에 묻는 '받는 업무' 결과 (화면은 이 값을 그대로 보여 주고 그대로 보낸다) */
+export type { ChatTargetPreview, ChatTargetCandidate, ChatTargetSource, TaskThreadPage } from './taskThread'
 export type ChatReservationAction = 'send' | 'cancel' | 'skip' | 'pause' | 'resume'
 /** 직원·내부 AI를 돌리는 공급자 (고용 후 변경 불가) */
 export type AiProvider = 'claude' | 'codex'
@@ -705,6 +709,8 @@ export interface TaskRequest {
   checkedAt?: number
   /** 분류 대기: 일하는 중 온 말이라 리더가 classify_request로 추가·수정/새 일을 가르기 전 (76절) */
   isUnsorted?: boolean
+  /** 이 말 때문에 끝난 업무를 다시 열었다 — 그 전 상태. 요청을 떼면(취소·질문·옮김) 업무를 그 상태로 돌려 준다 */
+  reopenedFrom?: 'review' | 'done'
 }
 
 /** 카드 기록 한 줄에 붙는 까닭 — assigneeLeft: 담당자가 퇴사해 할 일로 돌아옴 (officeMsg.taskAssigneeLeft) */
@@ -1031,6 +1037,30 @@ export interface ChatMessage {
   linkedTask?: { taskId: string; requestId: string; kind: TaskRequestKind; isUnsorted?: boolean }
   /** 오류로 멈춘 안내의 프로그램 원문 — 말풍선에서 [자세히]로 접어 보인다 */
   errorDetail?: string
+  /** 내가 보낸 말의 '받는 업무' — 보낼 때 고른 값과 말한 곳 (linkedTask가 없는 '새 일'·'기록 안 함'도 남는다). 없으면 옛 말·예전 화면 */
+  taskRoute?: ChatTaskRoute
+  /** 업무 대화방에만 보이는 글 — 업무가 확실한 착수·중간 보고·중간 글. 없으면(옛 글 포함) 단체방에도 보인다 */
+  threadOnly?: true
+  /** 이 말에 붙었다가 옮겨진 요청 id들 (리더가 옛 id로 분류하려 해도 말을 찾는다) */
+  movedRequestIds?: string[]
+}
+
+/** 업무 대화방 '받는 업무' 값: task = 그 업무 · new = 새 일 · none = 기록 안 함 */
+export type ChatTaskPick = 'task' | 'new' | 'none'
+/** 보내는 말에 실리는 '받는 업무' — 화면에 보인 값 그대로 (앱 뒤쪽은 다시 짐작하지 않는다) */
+export interface ChatTaskTarget {
+  kind: ChatTaskPick
+  /** kind가 task일 때 그 업무 (하위 업무여도 맨 위 업무로 올려 붙인다) */
+  taskId?: string
+  /** 업무 대화방 안에서 보낸 말 — 받는 직원은 그 업무의 리더, 단체방에는 안 보인다 */
+  inThread?: boolean
+}
+/** 말풍선에 저장되는 '받는 업무' */
+export interface ChatTaskRoute {
+  kind: ChatTaskPick
+  taskId?: string
+  /** 업무 대화방에서 한 말 */
+  inThread?: boolean
 }
 
 /** 한 업무 카드 안에서는 착수(start) 1건 → 중간(step) n건 → 완료(final) 1건 순서 (대표 결정 12-06) */
@@ -1081,6 +1111,8 @@ export interface ChatReservation {
   lastRunDate: string | null
   /** 반복으로 보낸 횟수 */
   sentCount: number
+  /** 만들 때 '받는 업무'에 보인 값 — 보낼 시각에 진행 중이거나 끝난 지 3일 안이면 그 업무, 아니면 새 일 (다시 짐작하지 않는다) */
+  taskTarget?: ChatTaskTarget
   /** 앱이 꺼져 있어 보낼 시각을 놓쳤다 — 앱을 켜면 보낼지 묻는다 (반복은 다음 날이 되면 저절로 풀린다) */
   isMissed?: boolean
   /** 놓친 보낼 시각 */
@@ -1889,7 +1921,14 @@ export interface OfficeApi {
   /** room: 팀 대화방(팀 id)·랩 대화방('lab:<랩 id>') — 비우면 전체 방 */
   /** mode: 앱 대화방에서 보낼 때 — wait = 일하는 직원에게는 대기 메시지로, now = 하던 일을 멈추고 바로 (없으면 예전처럼 바로) */
   /** replyTo: 답장할 메시지 id — 멘션이 없으면 그 메시지를 보낸 직원이 받는다 */
-  sendChat(text: string, attachments?: Attachment[], room?: string, mode?: ChatSendMode, replyTo?: number): Promise<void>
+  /** taskTarget: '받는 업무'에 보인 값(특정 업무·새 일·기록 안 함) — 주면 앱의 짐작 규칙보다 우선. 없으면 예전처럼 짐작 (맨 뒤 선택 값 — 옛 휴대폰 화면 호환) */
+  sendChat(text: string, attachments?: Attachment[], room?: string, mode?: ChatSendMode, replyTo?: number, taskTarget?: ChatTaskTarget): Promise<void>
+  /** 보내기 전에 '받는 업무'를 묻는다 — 실제 보낼 때와 같은 규칙. 받을 직원·앱이 고른 업무·고를 수 있는 업무 목록 */
+  previewChatTarget(text: string, room: string | null, opts?: { replyTo?: number }): Promise<ChatTargetPreview>
+  /** 업무 대화방: 그 업무에 확실히 이어진 글(하위 업무 포함)을 저장소에서 찾아 최근부터 limit개 (기본 100, 최대 500) — 단체방 300개 한도와 무관 */
+  taskThread(taskId: string, opts?: { beforeId?: number; limit?: number }): Promise<TaskThreadPage>
+  /** 업무별 안 읽은 수 (업무 대화방에만 보이는 직원 글) — seen: 업무별 마지막으로 본 글 id, baseline: 기록 없는 업무의 기준 id */
+  taskThreadUnread(seen: Record<string, number>, baseline: number): Promise<Record<string, number>>
   /** 보고 말풍선 반응: like = 👍 확인 끝 (이어진 업무 카드가 확인 대기면 완료로) · none = 취소 */
   reactChat(messageId: number, kind: 'like' | 'none'): Promise<void>
   /** 대화 찾기: room이 undefined면 모든 방, null이면 전체 방, 문자열이면 그 방 */

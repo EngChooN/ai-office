@@ -13,8 +13,8 @@ export interface ChatSeen {
 /** 방 키: 전체 방은 '' */
 export const roomKey = (room: string | null | undefined) => room ?? ''
 
-/** 안 읽은 것으로 세는 글: 직원이 쓴 글만 (내 글·앱 안내 줄은 빼고) */
-const isCounted = (m: ChatMessage) => m.from !== 'me' && m.from !== OFFICE_SENDER
+/** 안 읽은 것으로 세는 글: 직원이 쓴 글만 (내 글·앱 안내 줄은 빼고). 업무 대화방에만 보이는 글은 단체방에서 세지 않는다 — 그 업무 줄의 안 읽은 수로 센다 (unreadByTask) */
+const isCounted = (m: ChatMessage) => m.from !== 'me' && m.from !== OFFICE_SENDER && !m.threadOnly
 
 export const seenOf = (seen: ChatSeen, room: string | null | undefined) => seen.rooms[roomKey(room)] ?? seen.baseline
 
