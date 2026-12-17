@@ -9,11 +9,13 @@ import { fmtDate, t, type TKey } from '@shared/i18n'
 import { dayText } from '../results/parts'
 import { topStateText } from './controls'
 import { StateMark, UnresolvedChip } from './parts'
+import { useThreadUnread } from './thread'
+import { CountBadge } from '../talkKit'
 import type { RoomWorkNav, RoomWorkTab } from './RoomWorkSheet'
 import { StaleNote, TidyBar, TidyCheck, TidyConfirm, TidyQuick, type TidyKind } from './tidy'
 
 // '이 방의 업무' 목록 (49절 A안, 시안 room-history/a.html listHTML): 지금 하는 일(줄마다 종류 칸·상태·하위 진행·추가/수정 수) →
-// 지난 업무(끝난 날별, 30일) → [지난 업무 더 보기]. 줄을 누르면 onOpen — 옆 칸·폰 시트가 상세로 바꾼다.
+// 지난 업무(끝난 날별, 30일) → [지난 업무 더 보기]. 줄을 누르면 onOpen — 가운데가 그 업무 대화로 바뀐다. 줄 끝 파란 수는 업무 대화방에만 보이는 안 읽은 글.
 // 51절: 제목 줄 오른쪽 [정리] → 고르기 모드(동그라미 체크·빠른 고르기·아래 고정 줄), 7일 넘게 그대로인 시작 전 업무가 있으면 목록 위 안내 줄.
 // 51절 추가(시안 aside-split.html): 제목 아래 탭 [지금 하는 일 n | 지난 업무 (| 직원 n — 폰 시트)], 머리는 스크롤해도 위에 붙는다
 
@@ -37,7 +39,7 @@ const sinceText = (at: number) => t('rh.aside.since', { date: fmtDate(at, { mont
  * 지금 하는 일 한 줄 (시안 .trow). isPicked가 있으면 고르기 모드 — 종류 칸 대신 동그라미 체크, › 없음, 누르면 고르기.
  * memo: item은 useRoomWorkList가 내용이 같으면 지난 객체를 넘기고, onOpen(id)은 쓰는 곳이 고정해 넘긴다 — 바뀐 줄만 다시 그린다
  */
-const CurrentRow = memo(function CurrentRow({ item, name, isFirst, isStale, isPicked, onOpen }: { item: RoomWorkItem; name: string; isFirst: boolean; isStale: boolean; isPicked?: boolean; onOpen: (id: string) => void }) {
+const CurrentRow = memo(function CurrentRow({ item, name, isFirst, isStale, isPicked, unread, onOpen }: { item: RoomWorkItem; name: string; isFirst: boolean; isStale: boolean; isPicked?: boolean; unread: number; onOpen: (id: string) => void }) {
   const { add, change, unresolved } = item.requests
   // 완료 보고가 올라온 업무는 '반영 안 된 요청' 노란 알약, 아니면 추가·수정 수 (반영 전이면 파랑)
   const isReported = item.state === 'review' || item.state === 'done'
@@ -92,18 +94,24 @@ const CurrentRow = memo(function CurrentRow({ item, name, isFirst, isStale, isPi
           </span>
         )}
       </span>
-      {!isPicking && <ChevronRightIcon aria-hidden className="text-muted-foreground mt-2 size-4 shrink-0 opacity-70" />}
+      {!isPicking && (
+        <span className="mt-1.5 flex shrink-0 items-center gap-1">
+          <CountBadge n={unread} label={t('chat.unread.count', { count: unread })} />
+          <ChevronRightIcon aria-hidden className="text-muted-foreground size-4 opacity-70" />
+        </span>
+      )}
     </button>
   )
 })
 
 /** 지난 업무 한 줄 (시안 .prow): 상태 동그라미 · 제목 한 줄 · 종류 · › (memo — CurrentRow와 같이) */
-const PastRow = memo(function PastRow({ item, isFirst, onOpen }: { item: RoomWorkItem; isFirst: boolean; onOpen: (id: string) => void }) {
+const PastRow = memo(function PastRow({ item, isFirst, unread, onOpen }: { item: RoomWorkItem; isFirst: boolean; unread: number; onOpen: (id: string) => void }) {
   return (
     <button type="button" onClick={() => onOpen(item.taskId)} className={cn('hover:bg-fill relative flex min-h-10 w-full min-w-0 items-center gap-2.5 pr-3 pl-4 text-left max-md:min-h-12', !isFirst && "before:border-line before:absolute before:top-0 before:right-0 before:left-11 before:border-t before:content-['']")}>
       <StateMark state={item.state} size={16} className="max-md:size-[18px]" />
       <span className="min-w-0 flex-1 truncate text-sm max-md:text-base">{item.title}</span>
       <UnresolvedChip count={item.requests.unresolved} />
+      <CountBadge n={unread} label={t('chat.unread.count', { count: unread })} />
       <span title={kindLabel(item.kind)} className="text-muted-foreground shrink-0 opacity-70">
         <KindIcon kind={item.kind} className="size-[15px]" />
       </span>
@@ -160,6 +168,7 @@ export function RoomWorkListView({ list, nav }: { list: RoomWorkList; nav: RoomW
   const names = useOffice(useShallow((s) => Object.fromEntries(s.staff.map((x) => [x.id, x.name]))))
   const nameOf = (id: string | null) => (id ? names[id] : undefined) ?? t('talk.work.noOne')
   const [ask, setAsk] = useState<TidyKind | null>(null)
+  const unread = useThreadUnread().byTask
   const now = Date.now()
   const { current, past, olderCount } = list
   const staleIds = current.filter((x) => isStaleItem(x, now)).map((x) => x.taskId)
@@ -182,7 +191,7 @@ export function RoomWorkListView({ list, nav }: { list: RoomWorkList; nav: RoomW
         <div className="flex min-h-0 flex-1 flex-col overflow-y-auto phone:contents">
           <TidyQuick staleIds={staleIds} allIds={current.map((x) => x.taskId)} picked={sel} onPick={nav.setPicked} />
           {current.map((it, i) => (
-            <CurrentRow key={it.taskId} item={it} name={nameOf(it.assigneeId)} isFirst={i === 0} isStale={stale.has(it.taskId)} isPicked={sel.has(it.taskId)} onOpen={toggle} />
+            <CurrentRow key={it.taskId} item={it} name={nameOf(it.assigneeId)} isFirst={i === 0} isStale={stale.has(it.taskId)} isPicked={sel.has(it.taskId)} unread={0} onOpen={toggle} />
           ))}
           <span className="flex-1" />
         </div>
@@ -200,7 +209,7 @@ export function RoomWorkListView({ list, nav }: { list: RoomWorkList; nav: RoomW
           <div key={g.day} className="flex min-w-0 flex-col">
             <div className="text-muted-foreground px-4 pt-2.5 pb-0.5 text-xs font-semibold max-md:text-sm">{dayText(g.dayStart, now)}</div>
             {g.items.map((it, i) => (
-              <PastRow key={it.taskId} item={it} isFirst={i === 0} onOpen={open} />
+              <PastRow key={it.taskId} item={it} isFirst={i === 0} unread={unread[it.taskId] ?? 0} onOpen={open} />
             ))}
           </div>
         ))}
@@ -217,7 +226,7 @@ export function RoomWorkListView({ list, nav }: { list: RoomWorkList; nav: RoomW
     <div className="flex min-w-0 flex-col pb-2">
       {staleIds.length > 0 && <StaleNote count={staleIds.length} onGo={() => nav.startTidy(staleIds)} />}
       {current.map((it, i) => (
-        <CurrentRow key={it.taskId} item={it} name={nameOf(it.assigneeId)} isFirst={i === 0} isStale={stale.has(it.taskId)} onOpen={open} />
+        <CurrentRow key={it.taskId} item={it} name={nameOf(it.assigneeId)} isFirst={i === 0} isStale={stale.has(it.taskId)} unread={unread[it.taskId] ?? 0} onOpen={open} />
       ))}
     </div>
   )

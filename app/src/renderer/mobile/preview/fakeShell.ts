@@ -2,6 +2,7 @@
 // 실제 어댑터(remoteOffice.ts)·폰 틀을 그대로 거치므로 pc_only·confirm_required·첨부 올리기도 브라우저에서 확인할 수 있다
 // 앱(dist-mobile)에는 들어가지 않는다 — mobile-preview.html만 이 파일을 쓴다
 // 주소 쿼리: view=board · select=s4 · hire=1 · more=1 · banner=reconnecting|closed · work=1 · pc=old(hello·칸 배치를 모르는 예전 PC) · decor=1(꾸미기 서랍에 가구, 놓기·옮기기·넣기 응답) · xp=28000(회사 경험치 — 개편 안내 확인용) · ws=1(상태 보드: 대표 응답 대기·재검토 필요 카드) · kinds=1(개발팀 방 끝에 답·중간 보고·완료 보고, room=t1과 함께) · rail=1(접은 방 목록 띠: 방마다 안 읽은 글·결재 기다림) · runs=1(연속 메시지 묶기: 개발팀 방 room=t1·직원 기록) · island=work|idle|ask|risky|question|question-many|done|error|usage80|usage95|many(다이나믹 아일랜드 시안 상황, isl=open이면 펼친 카드) · rh=1(이 방의 업무 기록·추가/수정 요청 예시, 랩 방이 열림 · card=rh1이면 카드 상세) · pcws=blue|teal|orange(다른 PC 창 아일랜드 표시, pcstate=ready|reconnecting|offline·pcname=이름·pcself=1이면 그 PC를 목록에만 둔 이 PC 창) · errs=1(오류 원문이 쉬운 문장 + [자세히]로 접히는지 — 실패 카드·지식·자동 승인·완전 자율·사람 바꾸기 등, 아래 isErrs 설명)
+// 업무 대화방: thread=one|many|hidden(hiddenAll=1·seen=keep) — 방을 따로 안 고르면 예시 방(lab:lab1)이 열린다. 화면 언어 lang=ko|en|ja|zh · 밝기 mode=light|dark|system · PC 모양은 빌드할 때 PC_SHELL=1
 
 import { codexExitText } from '../../../shared/codexExit.ts'
 import { APP_VERSION } from '@/lib/changelog'
@@ -21,6 +22,7 @@ import { isMediaOf, type RoomMediaKind } from '@shared/roomMedia'
 import { demoApprovalId, DEMO_CHAT, DEMO_EQUIPMENT, DEMO_EXTERNAL, DEMO_LAB, DEMO_LIVE, DEMO_MEETING, DEMO_PLAN_USAGE, DEMO_STAFF, DEMO_TASKS, DEMO_TEAMS } from './demoData'
 import { SERVICE_CATALOG } from '@shared/serviceCatalog'
 import { codexDots } from '../../../main/ai/codexPricing.ts'
+import { installThreadFake, recordCall } from './threadFake'
 
 // 미리보기도 휴대폰처럼 손가락 기기로 친다 (단축키 문구·Enter 줄바꿈 확인용)
 const realMatchMedia = window.matchMedia.bind(window)
@@ -1590,6 +1592,21 @@ const impl: Record<string, (...args: never[]) => unknown> = {
       : [],
 }
 presetQuit()
+// ?thread=one|many|hidden: 업무 대화방 예시 (threadFake.ts). 인자가 없어도 새 통로(받는 업무 묻기·업무 대화방·안 읽은 수)는 답한다
+Object.assign(
+  impl,
+  installThreadFake({
+    snapshot,
+    staff,
+    chat,
+    pushSnapshot,
+    emitChat: (m) => {
+      const data = JSON.stringify({ type: 'event', name: 'chat', data: m })
+      setTimeout(() => port.onmessage?.({ data }), 30)
+    },
+    settleApproval,
+  }),
+)
 
 // PC 서버(v2 분류표)와 같은 응답
 const PC_ONLY: Record<string, string> = { pickFolder: 'enter_path', pickFiles: 'enter_path', openAttachment: 'download_file', openFoundFile: 'open_on_pc', openKnowledgeDoc: 'open_on_pc', resumeInTerminal: 'open_on_pc', openClaudeLogin: 'open_on_pc', openCodexLogin: 'open_on_pc', remoteQr: 'open_on_pc', setRemoteFullAccess: 'open_on_pc', setHooksInstalled: 'open_on_pc', setAskHookInstalled: 'open_on_pc', revertWork: 'open_on_pc', setRemoteMode: 'open_on_pc', refreshRemoteTailscale: 'open_on_pc', dismissRemoteTsNotice: 'open_on_pc', openTailscaleApp: 'open_on_pc' }
@@ -1659,6 +1676,7 @@ const port: Port = {
       if (isCutting && !msg.confirm) return fail(400, 'confirm_required', '이 휴대폰의 연결이 끊어져요. 확인한 뒤 다시 보내 주세요')
       // async 가짜 함수는 값이 나온 뒤 보낸다 (Promise를 그대로 JSON으로 만들면 {}가 된다)
       // 가짜 함수가 던지면(?errs=1 등) PC 서버처럼 실패로 답한다 — 안 그러면 화면이 '불러오는 중'에 멈춘다
+      recordCall(msg.method, msg.args)
       return void Promise.resolve()
         .then(() => impl[msg.method]?.(...(msg.args as never[])))
         .then(ok, (e: unknown) => fail(500, 'internal', e instanceof Error ? e.message : String(e)))

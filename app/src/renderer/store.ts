@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import { approvalsFromFocus, AUTO_APPROVE_OFF, companyFromXp, DEFAULT_SETTINGS, SECRETARY_FOCUS, SECRETARY_PAGE_FOCUS, viewFromFocus, withSettingsDefaults, type ChatMessage, type LogEntry, type Manual, type OfficeSnapshot, type StaffDraft } from '@shared/types'
+import { approvalsFromFocus, AUTO_APPROVE_OFF, companyFromXp, DEFAULT_SETTINGS, SECRETARY_FOCUS, SECRETARY_PAGE_FOCUS, viewFromFocus, withSettingsDefaults, type ChatMessage, type ChatTaskTarget, type LogEntry, type Manual, type OfficeSnapshot, type StaffDraft } from '@shared/types'
 import { EMPTY_SHOP } from '@shared/economy'
 import { clampViewFloor, roofFloorOf } from '@shared/officeLevel'
 import { applyLanguage } from '@/lib/i18n'
@@ -119,6 +119,8 @@ interface OfficeState extends OfficeSnapshot {
   pushChat(m: ChatMessage): void
   /** 화면에 불러온 범위 밖의 대화(검색 결과 앞뒤)를 제자리에 끼워 넣는다 */
   mergeChat(list: ChatMessage[]): void
+  /** 대화 기록을 (다시) 읽을 때마다 +1 — 업무 대화방이 자기 글과 안 읽은 수를 다시 받는다 (roomWork/thread.ts) */
+  chatLoadSeq: number
   /** 방마다 마지막으로 본 메시지 (안 읽은 수) — 이 PC에만 저장 */
   chatSeen: ChatSeen | null
   markChatSeen(room: string | null | undefined, lastId: number): void
@@ -126,8 +128,8 @@ interface OfficeState extends OfficeSnapshot {
   chatReply: { id: number; mode: 'reply' | 'redo' } | null
   setChatReply(reply: { id: number; mode: 'reply' | 'redo' } | null): void
   /** 입력칸에 넣을 글 (예약 '고치기', 오류 '다시 보내기', 🔁) — nonce가 바뀔 때마다 한 번 넣는다 */
-  chatDraft: { text: string; nonce: number } | null
-  setChatDraft(text: string): void
+  chatDraft: { text: string; nonce: number; /** 그 글이 가져갈 '받는 업무' (예약 고치기·다시 보내기) */ target?: ChatTaskTarget } | null
+  setChatDraft(text: string, target?: ChatTaskTarget): void
   /** 이 메시지로 스크롤하고 잠깐 강조한다 (답장 인용·보고 보기·검색 결과) */
   chatFocus: { id: number; nonce: number } | null
   focusChat(id: number): void
@@ -149,6 +151,13 @@ const CHAT_MAX = 500
 
 /** 업무 모드에선 사무실(게임 화면)을 열지 않고 대시보드를 보여 준다 */
 const shownView = (view: View, isWorkMode: boolean): View => (isWorkMode && view === 'map' ? 'dashboard' : view)
+
+/** 실시간으로 온 글 하나하나 — 단체방 목록(chat) 밖의 글도 이어 붙이는 곳(업무 대화방)이 듣는다 */
+const chatListeners = new Set<(m: ChatMessage) => void>()
+export function onChatMessage(fn: (m: ChatMessage) => void): () => void {
+  chatListeners.add(fn)
+  return () => void chatListeners.delete(fn)
+}
 
 export const useOffice = create<OfficeState>((set) => ({
   staff: [],
@@ -260,13 +269,17 @@ export const useOffice = create<OfficeState>((set) => ({
       return { drafts: rest }
     }),
   // 같은 id면 결재 결과로 바뀐 메시지 → 제자리에서 바꾼다. 방마다 최근 CHAT_MAX개
-  pushChat: (m) => set((s) => ({ chat: appendChat(s.chat, m, CHAT_MAX) })),
+  pushChat: (m) => {
+    set((s) => ({ chat: appendChat(s.chat, m, CHAT_MAX) }))
+    for (const fn of chatListeners) fn(m)
+  },
   mergeChat: (list) =>
     set((s) => {
       const byId = new Map(s.chat.map((m) => [m.id, m]))
       for (const m of list) if (!byId.has(m.id)) byId.set(m.id, m)
       return { chat: [...byId.values()].sort((a, b) => a.id - b.id) }
     }),
+  chatLoadSeq: 0,
   chatSeen: null,
   markChatSeen: (room, lastId) =>
     set((s) => {
@@ -279,7 +292,7 @@ export const useOffice = create<OfficeState>((set) => ({
   chatReply: null,
   setChatReply: (chatReply) => set({ chatReply }),
   chatDraft: null,
-  setChatDraft: (text) => set((s) => ({ chatDraft: { text, nonce: (s.chatDraft?.nonce ?? 0) + 1 } })),
+  setChatDraft: (text, target) => set((s) => ({ chatDraft: { text, nonce: (s.chatDraft?.nonce ?? 0) + 1, ...(target ? { target } : {}) } })),
   chatFocus: null,
   focusChat: (id) => set((s) => ({ chatFocus: { id, nonce: (s.chatFocus?.nonce ?? 0) + 1 } })),
   chatToBottom: false,
@@ -322,7 +335,7 @@ export function loadChatHistory() {
         chatSeen = { baseline: history.reduce((max, m) => Math.max(max, m.id), 0), rooms: {} }
         saveChatSeen(chatSeen)
       }
-      return { chat: s.chat.filter((m) => !before.has(m)).reduce((chat, m) => appendChat(chat, m, CHAT_MAX), history), chatSeen }
+      return { chat: s.chat.filter((m) => !before.has(m)).reduce((chat, m) => appendChat(chat, m, CHAT_MAX), history), chatSeen, chatLoadSeq: s.chatLoadSeq + 1 }
     }),
   )
 }

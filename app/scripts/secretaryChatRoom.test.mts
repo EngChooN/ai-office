@@ -14,7 +14,7 @@ const nameOf = (id: string) => names[id] ?? null
 
 test('sendChat 인자 모양은 실제 함수 순서 (text, attachments, room, mode, replyTo)', () => {
   assert.match(SECRETARY_SIGNATURES.sendChat ?? '', /^\(text, attachments: \[\][^,]*, room: [^]*mode: "wait"[^]*\|"now"[^]*replyTo\?/)
-  assert.match(read('src/main/officeHandlers.ts'), /sendChat: async \(text: string, attachments\?: [^,]+, room\?: string, mode\?: string, replyTo\?: number\)/)
+  assert.match(read('src/main/officeHandlers.ts'), /sendChat: async \(text: string, attachments\?: [^,]+, room\?: string, mode\?: string, replyTo\?: number[,)]/)
   assert.match(read('src/main/secretary.ts'), /'sendChat'/)
 })
 

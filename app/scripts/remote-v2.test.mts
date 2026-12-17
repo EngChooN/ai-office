@@ -49,7 +49,8 @@ test('분류표: OfficeApi 메서드와 빠짐없이 같은 이름 (더하거나
   // R +1: findTaskReport(하위 업무 줄 '보고로 가기' — 폰에서도)
   // P +1: openTailscaleApp(Tailscale 앱 열기 — PC에서만)
   // P +2: peerHoldViewAsk·peerDecideView(다른 PC의 화면 보기 요청을 창 안에서 묻기 — PC에서만)
-  assert.deepEqual(count, { R: 152, S: 19, P: 53, C: 2, U: 1 })
+  // R +3: previewChatTarget·taskThread·taskThreadUnread(업무 대화방 — 보내기 전 '받는 업무' 묻기·업무별 글·안 읽은 수, 폰에서도)
+  assert.deepEqual(count, { R: 155, S: 19, P: 53, C: 2, U: 1 })
   // PC 전용은 모두 대신할 길(alternative)을 알려 준다
   for (const [name, s] of Object.entries(V2_METHODS)) if (s.cls === 'P') assert.ok(s.alternative, name)
 })

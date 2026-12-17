@@ -710,3 +710,36 @@ test('휴대폰: 읽기만 끊긴 동안에도, 쓰기·시키기는 연결돼�
   for (const m of memoMethods) assert.equal(V2_METHODS[m].cls, 'R', `${m}는 휴대폰에서도 부른다`)
   assert.ok(OFFICE_EVENTS.includes('onMemoChanged'))
 })
+
+test('고친 글 보내기 + 업무 대화방·새 업무로 바꾸기: 메모로 시킨 카드는 하나로 유지되고, 바꾼 말의 카드도 하나만 생긴다', async () => {
+  const team = office.createTeam('메모대화팀', '#888888')
+  const a = hire('정리드', team.id)
+  newNote('n1', [L('x', 'todo', '버튼 색 고치기')])
+  const r = office.memoAssign({ noteId: 'n1', lineIds: ['x'], staffId: a, mode: 'each' })
+  assert.ok('created' in r)
+  const { taskId, linkId } = r.created[0]
+  rt(a).init()
+  await flush()
+  const memoCards = () => office.snapshot().tasks.filter((x) => x.id === taskId)
+  // 1) 고친 글을 보낸다 — 같은 카드에 수정 요청이 붙는다
+  editLine('x', '버튼 색을 빨강으로 고치기')
+  const out = office.memoSendEdit({ noteId: 'n1', linkIds: [linkId] })
+  assert.equal(out.sent.length, 1)
+  // 2) 대표가 팀 방에서 같은 담당에게 말하고 '새 업무'로 바꾼다
+  const text = '@정리드 로그인 화면도 고쳐 주세요'
+  office.sendChat(text, [], team.id, 'now')
+  await flush()
+  const chatId = db.recentChat(300).filter((m) => m.from === 'me' && m.text === text).at(-1)!.id
+  office.moveTaskRequest(chatId, 'new')
+  const fresh = office.snapshot().tasks.filter((x) => x.fromChat?.chatId === chatId)
+  assert.equal(fresh.length, 1, '바꾼 말의 카드는 하나')
+  assert.notEqual(fresh[0].id, taskId)
+  assert.equal(memoCards().length, 1, '메모로 시킨 카드는 하나로 유지')
+  assert.ok(card(taskId)!.requests!.some((q) => q.id === out.sent[0].requestId), '고친 글 요청이 그 카드에 남는다')
+  // 3) 바꾼 뒤 다시 고친 글을 보내도 카드가 늘지 않는다
+  editLine('x', '버튼 색을 초록으로')
+  assert.equal(office.memoSendEdit({ noteId: 'n1', linkIds: [linkId] }).sent.length, 1)
+  assert.equal(office.snapshot().tasks.filter((x) => x.fromChat?.chatId === chatId).length, 1)
+  assert.equal(memoCards().length, 1)
+  assert.equal(detail('n1').links.length, 1, '메모의 연결도 하나')
+})

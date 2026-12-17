@@ -156,6 +156,10 @@ export const SECRETARY_TOOLS: Record<OfficeMethod, ToolSpec> = {
   chatAround: exclude,
   findTaskReport: exclude,
   chatPage: exclude,
+  // 업무 대화방 화면용 (보내기 전 '받는 업무' 묻기·업무별 글·안 읽은 수) — 비서는 쓰지 않는다
+  previewChatTarget: exclude,
+  taskThread: exclude,
+  taskThreadUnread: exclude,
   // 대화 기록 파일 저장은 PC 저장 창을 띄운다 — 대표가 직접
   saveRoomChatLog: exclude,
   saveStaffLog: exclude,
@@ -432,7 +436,7 @@ export const SECRETARY_SIGNATURES: Partial<Record<OfficeMethod, string>> = {
   releasePlanHold: '()',
   releasePlanHoldItem: '(itemId — snapshot.planHold.items[].id) — 보류 중인 그 일 하나만 바로 시작',
   sendChat: '(text, attachments: [] (비서는 늘 빈 목록), room: 팀 id·"lab:<프로젝트 id>"·null(전체 방), mode: "wait"(기본 — 일하는 직원에게는 하던 일이 끝나면 전함)|"now"(대표가 바로·끼어들어 달라고 할 때만), replyTo?: 답장할 글 번호(chatHistory의 #번호)) — 실제 함수와 같은 순서',
-  saveChatReservation: '({ id (새로 만들면 새 UUID), kind: "once"|"repeat", text (@이름 지시 포함), room: 팀 id·"lab:<프로젝트 id>"·null(전체 방), at?: ms (once), time?: "HH:MM", weekdays?: number[] (repeat, 0=일~6=토), enabled: boolean })',
+  saveChatReservation: '({ id (새로 만들면 새 UUID), kind: "once"|"repeat", text (@이름 지시 포함), room: 팀 id·"lab:<프로젝트 id>"·null(전체 방), at?: ms (once), time?: "HH:MM", weekdays?: number[] (repeat, 0=일~6=토), enabled: boolean }) — 고칠 때는 기존 id와 기존 room을 그대로 넣는다. 받는 업무는 앱이 지키고, 방을 바꾸면 풀린다',
   chatReservationAction: '(id, action: "send"|"cancel"|"skip"|"pause"|"resume")',
   searchChat: '(query, room?: 팀 id·"lab:<프로젝트 id>"·null(전체 방) — 비우면 모든 방)',
   saveManual: '({ name, title?: 화면에 보일 이름(한글 가능 — 고치기에서 빼면 기존 값 유지), description, kind: "personal"|"process", scope: "user"|"project", projectDir: string|null, body, steps: { id, title, role, instruction, needsMyCheck: boolean, onRevise: string|null, maxLoops: number }[] (personal이면 []) }, previousPath? — 고치기·이름 바꾸기는 원래 경로)',

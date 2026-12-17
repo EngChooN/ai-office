@@ -20,6 +20,8 @@ setTimeout(() => {
   if (p.has('room')) s.openChatRoom(p.get('room') || null)
   // rh=1(이 방의 업무 기록 예시): 방을 따로 안 고르면 예시 데이터가 있는 랩 방을 연다
   else if (p.get('rh') === '1' && !p.get('view')) s.openChatRoom('lab:lab1')
+  // thread=one|many|hidden(업무 대화방 예시)도 예시가 있는 랩 방을 연다
+  else if (p.get('thread') && !p.get('view')) s.openChatRoom('lab:lab1')
   if (p.get('inside') === '1') s.setInside(true)
   if (p.get('select')) s.select(p.get('select'))
   if (p.get('hire') === '1') s.setHireOpen(true)

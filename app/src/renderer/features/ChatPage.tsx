@@ -1,11 +1,11 @@
 import { memo, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
-import { BookOpenIcon, CalendarClockIcon, ChevronDownIcon, ChevronLeftIcon, FlaskConicalIcon, HourglassIcon, ImagesIcon, MegaphoneIcon, MessageCircleQuestionIcon, PaperclipIcon, PlusIcon, RotateCcwIcon, SearchIcon, SendIcon, ShieldCheckIcon, UsersIcon, XIcon } from 'lucide-react'
+import { BookOpenIcon, CalendarClockIcon, ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon, FlaskConicalIcon, HourglassIcon, ImagesIcon, MegaphoneIcon, MessageCircleQuestionIcon, PaperclipIcon, PlusIcon, RotateCcwIcon, SearchIcon, SendIcon, ShieldCheckIcon, UsersIcon, XIcon } from 'lucide-react'
 import { useShallow } from 'zustand/react/shallow'
 import { Button, PhoneHit } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { AttachButton, AttachmentView, DraftAttachments, useDraftAttachments } from '@/components/attachments'
 import { cn } from '@/lib/utils'
-import { keepNewer, useDraft } from '@/lib/drafts'
+import { clearDraft, keepNewer, readDraft, useDraft } from '@/lib/drafts'
 import { showToast } from '@/lib/toast'
 import { handleComposerKey } from '@/lib/composerKeys'
 import { IS_TOUCH } from '@/shell'
@@ -13,7 +13,7 @@ import { commandDescription, commandItem, manualItem, SlashMenu, usePersonalManu
 import { matchCommands, runsOnEnter } from '@shared/slashCommands'
 import { manualLabel } from '@shared/manualName'
 import { useOffice } from '@/store'
-import type { Approval, ChatApproval, ChatApprovalResult, ChatGroup, ChatMessage, ChatSendMode, Lab, Staff, Team } from '@shared/types'
+import type { Approval, ChatApproval, ChatApprovalResult, ChatGroup, ChatMessage, ChatSendMode, ChatTaskTarget, Lab, Staff, Team } from '@shared/types'
 import { reportKindOf } from '@shared/types'
 import { chatApprovalView } from '@shared/chatApproval'
 import { chatLines, chatResponder, chatRoomMembers, chatRoomMentionTargets, findRoom, parseRoom, type ChatLine, type ChatRoomInfo } from '@shared/chatRooms'
@@ -37,8 +37,13 @@ import { progressesForRoom } from '@shared/progressView'
 import { countsAsStaff, quickStaffIdOf } from '@shared/quickChat'
 import { ApprovalSummary } from './ApprovalSummary'
 import { AlwaysApproveButton } from './AutoApprove'
-import { ChatSearch, DeliveryLine, PlanNotice, ReplyBar, ReplyQuote, ReportCard, ReservationCards, StepReportCard, ReserveMenu, reservationInput, RoomCard, useBubbleMenu, useFindShortcut, useSearchHighlight } from './ChatExtras'
-import { firstUnread, roomKey, seenOf } from '@shared/chatUnread'
+import { ChatSearch, DeliveryLine, PlanNotice, ReplyBar, ReplyQuote, ReportCard, ReservationCards, StepReportCard, ReserveMenu, reservationInput, RoomCard, goToMessage, useBubbleMenu, useChatMessage, useFindShortcut, useSearchHighlight } from './ChatExtras'
+import { firstUnread, roomKey, seenOf, unreadByRoom } from '@shared/chatUnread'
+import { isShownInRoom, isShownInThread, threadTaskIdOf } from '@shared/taskThread'
+import { onPhoneBack } from '@/mobile/backStack'
+import { pickKey, TargetBar, TargetList, useChatTarget } from './roomWork/TargetBar'
+import { ThreadHead, ThreadSummaryLine } from './roomWork/ThreadHead'
+import { closeThread, loadOlderThread, markThreadRead, openTaskThread, retryThread, ThreadContext, threadDivider, useOpenThread, useThread, useTopOf } from './roomWork/thread'
 import { RequestNote } from './roomWork/RequestNote'
 import { continuesRun } from '@shared/chatRun'
 import { DuoIcon, IconText } from '@/components/duo-icon'
@@ -83,6 +88,8 @@ const RESULT_LABEL: Record<ChatApprovalResult, TKey> = {
 const ROOM_KIND_TAG: Record<RoomInfo['kind'], TKey> = { team: 'chat.head.tagTeam', lab: 'chat.head.tagLab', group: 'chat.group.tag' }
 
 type RoomInfo = ChatRoomInfo<Team, Lab, ChatGroup>
+/** 지금 열린 업무 대화방 (docs/specs/task-thread.md) — 없으면 단체방 */
+type OpenThread = NonNullable<ReturnType<typeof useOpenThread>>
 
 /** 방 종류별 문구 키 고르기: 전체 방 · 팀 방 · 프로젝트 방 · 여러 팀·프로젝트 단체방 */
 const byKind = <K extends TKey>(room: RoomInfo | undefined, keys: { all?: K; team: K; lab: K; group: K }): K => (!room ? (keys.all ?? keys.team) : keys[room.kind])
@@ -158,15 +165,33 @@ function RoomChatPage() {
   }, [foot.boxRef])
   const [isMediaOpen, setIsMediaOpen] = useState(false)
   useEffect(() => setIsMediaOpen(false), [room?.room])
-  const focusChat = useOffice((s) => s.focusChat)
   // 원래 메시지로 가기: 폰은 모음 화면이 대화를 덮고 있어 먼저 닫는다 (PC는 칸을 둔 채 대화만 옮긴다)
-  const gotoMessage = useCallback(
-    (id: number) => {
-      if (window.matchMedia('(max-width: 767px)').matches) setIsMediaOpen(false)
-      focusChat(id)
-    },
-    [focusChat],
+  const gotoMessage = useCallback((id: number) => {
+    if (window.matchMedia('(max-width: 767px)').matches) setIsMediaOpen(false)
+    void goToMessage(id)
+  }, [])
+  // 업무 대화방: 가운데가 그 업무의 대화로 바뀐다. 단체방 목록은 숨긴 채 그대로 두어 뒤로 왔을 때 보던 자리가 남는다
+  const thread = useOpenThread()
+  const threadId = thread?.task.id
+  const threadContext = useMemo(() => (threadId ? { taskId: threadId, isReadOnly: Boolean(thread?.isReadOnly) } : null), [threadId, thread?.isReadOnly])
+  const roomUnread = useOffice((s) => (threadId && s.chatSeen ? (unreadByRoom(s.chat, s.chatSeen)[roomKey(room?.room)] ?? 0) : 0))
+  useEffect(() => setIsSearchOpen(false), [threadId])
+  useEffect(
+    () =>
+      onPhoneBack(() => {
+        if (!useThread.getState().openId) return false
+        closeThread()
+        return true
+      }),
+    [],
   )
+  // 방을 옮기면 직접 고른 '받는 업무'를 푼다 (다른 방에 다녀온 뒤 옛 값으로 보내지 않게)
+  const pickedRoom = useRef(room?.room)
+  useEffect(() => {
+    if (pickedRoom.current === room?.room) return
+    clearDraft(pickKey(pickedRoom.current))
+    pickedRoom.current = room?.room
+  }, [room?.room])
   const roomPhotos = useRoomPhotos(room?.room, gotoMessage, name)
   const mediaButton = (
     <Button variant="ghost" size="icon" className={cn('glass glass-btn size-11 shrink-0 rounded-full @min-[760px]/head:h-10 @min-[760px]/head:w-auto @min-[760px]/head:gap-1.5 @min-[760px]/head:px-3.5', isMediaOpen && 'text-primary')} onClick={() => setIsMediaOpen((v) => !v)} aria-label={t('media.button')} aria-pressed={isMediaOpen}>
@@ -191,7 +216,12 @@ function RoomChatPage() {
         <div ref={foot.boxRef} data-room-float={!isPhoneList || undefined} className="relative flex min-h-0 flex-1 flex-col">
           {isLoaded ? (
             <ViewerListContext.Provider value={roomPhotos}>
-              <MessageList room={room?.room} leadId={room?.leadId ?? null} searchQuery={isSearchOpen ? searchQuery : ''} pending={pendingSends.items} onRetry={pendingSends.retry} hello={<RoomHello room={room} />} />
+              <MessageList room={room?.room} leadId={room?.leadId ?? null} searchQuery={isSearchOpen ? searchQuery : ''} pending={pendingSends.items} onRetry={pendingSends.retry} hello={<RoomHello room={room} />} isHidden={Boolean(thread)} />
+              {thread && (
+                <ThreadContext.Provider value={threadContext}>
+                  <MessageList key={thread.task.id} room={room?.room} leadId={room?.leadId ?? null} searchQuery={isSearchOpen ? searchQuery : ''} pending={pendingSends.items} onRetry={pendingSends.retry} thread={thread} hello={<ThreadHello thread={thread} />} />
+                </ThreadContext.Provider>
+              )}
             </ViewerListContext.Provider>
           ) : (
             <LoadingLog text={t('talk.loading')} />
@@ -200,8 +230,9 @@ function RoomChatPage() {
           {/* 입력줄 뒤 띠 없이 떠 있게 — 맨 아래 안내 줄 자리만 얇게 흐린다 (103절) */}
           <div aria-hidden className="room-fade-b is-thin" />
           <div ref={headRef} className="pointer-events-none absolute inset-x-0 top-0 z-20 flex flex-col gap-2 px-3 pt-[calc(var(--phone-head,0px)+6px)] md:px-4 md:pt-3.5 [&>*]:pointer-events-auto">
+            {thread && <ThreadHead task={thread.task} roomName={name} roomUnread={roomUnread} isSearchOpen={isSearchOpen} onSearch={openSearch} />}
             {/* 폰: 뒤로 · 제목 알약 · ⋯ (사진·파일·방에서 검색은 ⋯ 메뉴 맨 위로) */}
-            <div className="flex min-w-0 items-center gap-2 md:hidden">
+            <div className={cn('flex min-w-0 items-center gap-2 md:hidden', thread && 'hidden')}>
               <Button variant="ghost" size="icon" className="glass glass-btn size-[46px] shrink-0 rounded-full" onClick={() => setPhoneList(true)} aria-label={t('talk.backTo', { name: t('nav.chat') })}>
                 <ChevronLeftIcon className="size-[22px]" />
               </Button>
@@ -224,7 +255,7 @@ function RoomChatPage() {
             </div>
             {/* 768+: 제목 알약(왼쪽, 420까지) · 사진·파일 · 방에서 검색 · ⋯ 이 각각 뜬다.
                 사진·파일 글자는 머리 폭(@container/head) 760 이상, 검색 알약은 600 이상 — 직원 패널·방 목록이 열려 좁아지면 동그라미로 접는다 */}
-            <div className="@container/head flex min-w-0 items-center gap-2 max-md:hidden">
+            <div className={cn('@container/head flex min-w-0 items-center gap-2 max-md:hidden', thread && 'hidden')}>
               <RoomTitlePill name={name} subline={subline} isLoaded={isLoaded} className="max-w-[420px] min-w-0 shrink" />
               <span className="flex-1" />
               {mediaButton}
@@ -237,11 +268,11 @@ function RoomChatPage() {
               </Button>
               <RoomSettingsMenu room={room} description={description} buttonClassName="glass glass-btn size-11 rounded-full" />
             </div>
-            {isLoaded && <RoomSummaryLine room={room} isFloating />}
+            {thread ? <ThreadSummaryLine task={thread.task} room={room?.room} /> : isLoaded && <RoomSummaryLine room={room} isFloating />}
             {/* 찾기 줄은 겉 판 없이 유리 알약만 떠 있게 (109절, 12-11 대표 지시) */}
-            {isSearchOpen && <ChatSearch room={room?.room} onClose={() => setIsSearchOpen(false)} onQuery={setSearchQuery} />}
+            {isSearchOpen && <ChatSearch key={threadId ?? 'room'} room={room?.room} taskId={threadId} onClose={() => setIsSearchOpen(false)} onQuery={setSearchQuery} />}
           </div>
-          <Composer room={room} onSend={pendingSends.send} isDisabled={!isLoaded} footRef={foot.footRef} />
+          <Composer key={threadId ?? 'room'} room={room} thread={thread} onSend={pendingSends.send} isDisabled={!isLoaded} footRef={foot.footRef} />
         </div>
         {/* 처음 열 때 한 번 (업무 연습을 해 본 사람에게는 안 띄움): 보내기 위 */}
         <FirstHint id="chat" target="tut-send" sides={['above', 'left']} />
@@ -259,7 +290,7 @@ function RoomChatPage() {
         />
       )}
       {isLoaded && isMediaOpen ? null : isLoaded ? (
-        <ChatRoomAside room={room} className="hidden w-[280px] shrink-0 @min-[1100px]/chat:flex" />
+        <ChatRoomAside room={room} threadId={threadId} className="hidden w-[280px] shrink-0 @min-[1100px]/chat:flex" />
       ) : (
         <Pane as="aside" label={t('talk.work.title')} className="hidden w-[280px] shrink-0 flex-col gap-2.5 self-start p-4 @min-[1100px]/chat:flex">
           <LoadingNote text={t('talk.loadingShort')} />
@@ -322,13 +353,47 @@ function RoomHello({ room }: { room: RoomInfo | undefined }) {
   )
 }
 
-/** 이 방에서 보낸 대기 메시지 (일하는 직원에게 '끝나면 전달'로 보낸 말) — 입력칸 바로 위 */
-function RoomWaiting({ room }: { room: string | undefined }) {
-  const staff = useOffice((s) => s.staff)
-  const items = useMemo(
-    () => staff.flatMap((s) => (s.progress?.waiting ?? []).filter((w) => (w.room ?? undefined) === (room || undefined)).map((w) => ({ ...w, staffId: s.id, name: s.name }))),
-    [staff, room],
+/** 업무 대화방: 불러오는 중 · 실패 · 아직 글이 없을 때 */
+function ThreadHello({ thread }: { thread: OpenThread }) {
+  const status = useThread((s) => s.status)
+  const { task } = thread
+  const owner = useOffice((s) => s.staff.find((x) => x.id === task.assigneeId))
+  if (status === 'loading') return <LoadingNote text={t('talk.loading')} />
+  if (status === 'failed')
+    return (
+      <div className="mx-auto w-full max-w-[440px] py-6">
+        <FailBox title={t('thread.failed')} actions={<Button size="sm" onClick={retryThread}><RotateCcwIcon />{t('chat.pending.retry')}</Button>} />
+      </div>
+    )
+  return (
+    <div className="mx-auto flex max-w-[440px] flex-col items-center gap-2 px-2 py-6 text-center">
+      {owner && <Avatar avatar={owner.avatar} name={owner.name} teamId={owner.teamId} className="size-12 rounded-full" />}
+      <h3 className="m-0 text-base leading-6 font-bold max-md:text-lg">{t('thread.empty.title')}</h3>
+      {!thread.isReadOnly && (
+        <p className="text-muted-foreground m-0 text-[13px] leading-5 [overflow-wrap:anywhere] max-md:text-base max-md:leading-6">
+          {owner ? t('thread.empty.desc', { title: task.title, name: owner.name }) : t('thread.empty.descNoOne', { title: task.title })}
+        </p>
+      )}
+    </div>
   )
+}
+
+const flat = (text: string) => text.replace(/\s+/g, ' ').replace(/…$/, '').trim()
+
+/**
+ * 이 방에서 보낸 대기 메시지 (일하는 직원에게 '끝나면 전달'로 보낸 말) — 입력칸 바로 위.
+ * 업무 대화방에서 보낸 말은 그 업무 대화방에, 단체방에서 보낸 말은 단체방에만 (대기 줄에는 업무가 없어 그 말풍선을 찾아 정한다)
+ */
+function RoomWaiting({ room, taskId }: { room: string | undefined; taskId?: string }) {
+  const staff = useOffice((s) => s.staff)
+  const chat = useOffice((s) => s.chat)
+  const threadMessages = useThread((s) => s.messages)
+  const items = useMemo(() => {
+    const waiting = staff.flatMap((s) => (s.progress?.waiting ?? []).filter((w) => (w.room ?? undefined) === (room || undefined)).map((w) => ({ ...w, staffId: s.id, name: s.name })))
+    if (waiting.length === 0) return waiting
+    const sentOf = (list: readonly ChatMessage[], w: (typeof waiting)[number]) => list.findLast((m) => m.from === 'me' && m.deliveries?.some((d) => d.staffId === w.staffId && d.state === 'waiting') && flat(m.text).includes(flat(w.text)))
+    return waiting.filter((w) => (taskId ? sentOf(threadMessages, w) : !sentOf(chat, w)?.threadOnly))
+  }, [staff, room, taskId, chat, threadMessages])
   if (items.length === 0) return null
   return <WaitingCards items={items} className="-mx-2 -mb-1 max-h-48 px-2 pt-1" />
 }
@@ -345,6 +410,11 @@ function dayLabel(ts: number) {
   if (dayOf(ts) === yesterday.toDateString()) return t('talk.day.yesterday', { date })
   return fmtDate(ts, { month: 'long', day: 'numeric', weekday: 'short' })
 }
+
+/** 위로 올릴 때 한 번에 불러오는 글 수 · 이어서 부를 때 · 이만큼은 보이게 */
+const OLDER_PAGE = 100
+const OLDER_PAGE_NEXT = 500
+const OLDER_SHOWN_MIN = 20
 
 /**
  * 이전 대화: 이 방에서 지금 불러온 것보다 앞선 글이 몇 개 있는지 (chatPage) — 위로 올리면 100개씩 더 (useLoadOlderOnTop).
@@ -369,9 +439,18 @@ function useOlder(room: string | undefined, firstId: number | undefined) {
     async (onBefore: () => void) => {
       if (!firstId) return
       try {
-        const p = await window.office.chatPage(room ?? null, { beforeId: firstId, limit: 100 })
+        // 업무 대화방에만 보이는 글이 이어지면 100개를 불러와도 화면에 느는 것이 없다 — 보이는 글이 찰 때까지 이어서 불러온다
+        let before: number | undefined = firstId
+        let limit = OLDER_PAGE
+        let got: ChatMessage[] = []
+        while (before !== undefined && got.filter(isShownInRoom).length < OLDER_SHOWN_MIN) {
+          const p: Awaited<ReturnType<typeof window.office.chatPage>> = await window.office.chatPage(room ?? null, { beforeId: before, limit })
+          got = [...p.messages, ...got]
+          before = p.hasMore ? p.messages[0]?.id : undefined
+          limit = OLDER_PAGE_NEXT
+        }
         onBefore()
-        useOffice.getState().mergeChat(p.messages)
+        useOffice.getState().mergeChat(got)
       } catch {
         showToast({ kind: 'err', title: t('talk.older.failed') })
       }
@@ -387,6 +466,15 @@ const countLoaded = (room: string | undefined) => {
   return useOffice.getState().chat.filter((m) => roomKey(m.room) === k).length
 }
 
+/** 보내는 중·보내지 못한 글을 어느 대화에 보일지: 업무 대화방에서 보낸 말은 그 업무 대화방에만 */
+const isSentHere = (target: ChatTaskTarget | undefined, threadId: string | undefined) => (target?.inThread ? target.taskId === threadId : !threadId)
+
+/** 업무 id → 이름. 이름이 그대로면 같은 Map이라 업무 상태가 바뀔 때마다 말풍선을 다시 그리지 않는다 */
+function useTaskTitles(): ReadonlyMap<string, string> {
+  const rows = useOffice(useShallow((s) => s.tasks.flatMap((x) => (x.parentId ? [] : [x.id, x.title]))))
+  return useMemo(() => new Map(Array.from({ length: rows.length / 2 }, (_, i) => [rows[i * 2], rows[i * 2 + 1]])), [rows])
+}
+
 // 입력 중엔 메시지 목록이 다시 그려지지 않도록 목록과 입력창을 나눠 각자 구독한다
 export function MessageList({
   room,
@@ -396,6 +484,8 @@ export function MessageList({
   onRetry,
   hello,
   isQuick = false,
+  thread,
+  isHidden = false,
 }: {
   room: string | undefined
   /** 방 리더 — 말풍선에 '리더' 배지 */
@@ -407,8 +497,18 @@ export function MessageList({
   hello?: ReactNode
   /** 빠른 대화(임시 직원 1:1): 받은 사람 줄·리더 배지 없이 */
   isQuick?: boolean
+  /** 업무 대화방: 그 업무에 이어진 글만 */
+  thread?: OpenThread
+  /** 업무 대화방이 위에 열려 있어 가려진 단체방 — 보던 자리는 지키고 읽음 처리·옮겨 가기는 멈춘다 */
+  isHidden?: boolean
 }) {
   const chat = useOffice((s) => s.chat)
+  const threadId = thread?.task.id
+  const threadMessages = useThread((s) => s.messages)
+  const threadStatus = useThread((s) => s.status)
+  const threadHasMore = useThread((s) => s.hasMore)
+  const topOf = useTopOf()
+  const taskTitles = useTaskTitles()
   const staff = useOffice((s) => s.staff)
   const teams = useOffice((s) => s.teams)
   const labs = useOffice((s) => s.labs)
@@ -416,7 +516,7 @@ export function MessageList({
   const select = useOffice((s) => s.select)
   const setChatRoom = useOffice((s) => s.setChatRoom)
   const failed = useChatView((s) => s.failed)
-  const lines = useMemo(() => chatLines(chat, room), [chat, room])
+  const lines = useMemo<ChatLine[]>(() => (threadId ? threadMessages.map((message) => ({ kind: 'message', message })) : chatLines(chat.filter(isShownInRoom), room)), [threadId, threadMessages, chat, room])
   // 방을 연 뒤에 도착한 글만 아래에서 올라오며 나타난다 (29절 10번) — 열 때 있던 글·위로 불러온 옛 글은 그대로
   const [opened, setOpened] = useState(() => ({ room, at: Date.now() }))
   if (opened.room !== room) setOpened({ room, at: Date.now() })
@@ -427,9 +527,9 @@ export function MessageList({
   const mentions = useMemo(() => mentionTargets(hired, teams.filter((x) => !x.isPractice), labs.filter((x) => !x.isPractice)), [hired, teams, labs])
   // 아직 기다리는 결재·질문 — 카드에서 바로 처리한다
   const pendingById = useMemo(() => new Map(staff.flatMap((s) => s.approvals.map((a) => [a.id, a]))), [staff])
-  const scroll = useStickToBottom(lines, lineKey, `chat:${room ?? ''}`)
-  const roomPending = useMemo(() => pending.filter((p) => roomKey(p.room) === roomKey(room)), [pending, room])
-  const roomFailed = useMemo(() => failed.filter((f) => f.room === roomKey(room)), [failed, room])
+  const scroll = useStickToBottom(lines, lineKey, threadId ? `task:${threadId}` : `chat:${room ?? ''}`)
+  const roomPending = useMemo(() => pending.filter((p) => isSentHere(p.taskTarget, threadId) && (threadId || roomKey(p.room) === roomKey(room))), [pending, room, threadId])
+  const roomFailed = useMemo(() => failed.filter((f) => isSentHere(f.taskTarget, threadId) && (threadId || f.room === roomKey(room))), [failed, room, threadId])
   const prevPendingCount = useRef(0)
   useEffect(() => {
     // 보내는 중·보내지 못한 말풍선이 새로 생길 때(개수가 늘 때)만 맨 아래로
@@ -451,15 +551,21 @@ export function MessageList({
   const markChatSeen = useOffice((s) => s.markChatSeen)
   // 들어올 때 안 읽었던 글만 센다 (보는 중에 새로 온 글은 줄을 옮기지 않는다)
   const [entered, setEntered] = useState<{ room: string; divider: { id: number; count: number } | null } | null>(null)
+  const placeKey = threadId ? `task:${threadId}` : roomKey(room)
+  const isThreadReady = threadStatus === 'ready'
   useEffect(() => {
-    if (chatSeen && entered?.room !== roomKey(room)) setEntered({ room: roomKey(room), divider: firstUnread(chat, room, seenOf(chatSeen, room)) })
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- 방에 들어올 때 한 번
-  }, [chatSeen, room, entered?.room])
-  const divider = entered && entered.room === roomKey(room) ? entered.divider : null
-  const lastInRoom = useMemo(() => chat.reduce((max, m) => (roomKey(m.room) === roomKey(room) ? Math.max(max, m.id) : max), 0), [chat, room])
+    if (entered?.room === placeKey) return
+    if (threadId) return isThreadReady ? setEntered({ room: placeKey, divider: threadDivider(threadId) }) : undefined
+    if (chatSeen) setEntered({ room: placeKey, divider: firstUnread(chat, room, seenOf(chatSeen, room)) })
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 방·업무 대화방에 들어올 때 한 번
+  }, [chatSeen, placeKey, entered?.room, isThreadReady])
+  const divider = entered && entered.room === placeKey ? entered.divider : null
+  const lastInRoom = useMemo(() => (threadId ? (threadMessages.at(-1)?.id ?? 0) : chat.reduce((max, m) => (roomKey(m.room) === roomKey(room) ? Math.max(max, m.id) : max), 0)), [threadId, threadMessages, chat, room])
   useEffect(() => {
-    if (lastInRoom) markChatSeen(room, lastInRoom)
-  }, [lastInRoom, room, markChatSeen])
+    if (!lastInRoom || isHidden) return
+    if (!threadId) return markChatSeen(room, lastInRoom)
+    if (isThreadReady) markThreadRead(threadId, lastInRoom)
+  }, [lastInRoom, room, markChatSeen, isHidden, threadId, isThreadReady])
   // 읽던 자리에서 열 때: '여기부터 새 메시지' 줄이 맨 위에 오게 (시안 many readPos)
   useLayoutEffect(() => {
     if (!divider) return
@@ -472,7 +578,7 @@ export function MessageList({
   const chatFocus = useOffice((s) => s.chatFocus)
   const [flashId, setFlashId] = useState<number | null>(null)
   useEffect(() => {
-    if (!chatFocus) return
+    if (!chatFocus || isHidden) return
     const el = scroll.ref.current?.querySelector(`[data-chat-id="${chatFocus.id}"]`)
     if (!el) return
     el.scrollIntoView({ block: 'center' })
@@ -480,14 +586,14 @@ export function MessageList({
     // 한 번 갔으면 비운다 — 남겨 두면 새 메시지가 올 때마다·방에 다시 들어올 때마다 그 말풍선으로 되돌아간다
     useOffice.setState({ chatFocus: null })
     // eslint-disable-next-line react-hooks/exhaustive-deps -- 새로 가라고 할 때와 그 말풍선이 그려졌을 때
-  }, [chatFocus, lines.length])
+  }, [chatFocus, lines.length, isHidden])
   const chatToBottom = useOffice((s) => s.chatToBottom)
   useEffect(() => {
-    if (!chatToBottom) return
+    if (!chatToBottom || isHidden) return
     scroll.scrollToBottom()
     useOffice.setState({ chatToBottom: false })
     // eslint-disable-next-line react-hooks/exhaustive-deps -- 내리라고 할 때 한 번
-  }, [chatToBottom])
+  }, [chatToBottom, isHidden])
   useEffect(() => {
     if (flashId === null) return
     const timer = setTimeout(() => setFlashId(null), 1600)
@@ -496,8 +602,11 @@ export function MessageList({
   useSearchHighlight(scroll.contentRef.current, searchQuery, lines)
 
   // 이전 대화: 맨 위 가까이 올리면 저절로 불러오고(직원 패널 기록과 같은 방식), 붙인 뒤에도 보던 자리를 지킨다
-  const firstId = lines.find((l) => l.kind === 'message')?.kind === 'message' ? (lines.find((l) => l.kind === 'message') as Extract<ChatLine, { kind: 'message' }>).message.id : undefined
-  const older = useOlder(room, firstId)
+  // 보이지 않는 글(업무 대화방에만 있는 글)까지 쳐서 이 방에서 불러온 첫 글 — 그래야 이미 불러온 쪽을 또 부르지 않는다
+  const firstId = useMemo(() => (threadId ? undefined : chat.find((m) => roomKey(m.room) === roomKey(room))?.id), [threadId, chat, room])
+  const roomOlder = useOlder(room, firstId)
+  const loadThreadOlder = useCallback((onBefore: () => void) => loadOlderThread(onBefore).catch(() => showToast({ kind: 'err', title: t('talk.older.failed') })), [])
+  const older = threadId ? { count: threadHasMore ? 1 : 0, hasMore: isThreadReady ? threadHasMore : null, loadMore: loadThreadOlder } : roomOlder
   const olderLoad = useLoadOlderOnTop(scroll.ref, { hasMore: older.count > 0, load: older.loadMore, contentKey: lines.length })
   const handleScroll = () => {
     scroll.onScroll()
@@ -505,13 +614,16 @@ export function MessageList({
   }
 
   const isEmpty = lines.length === 0 && roomPending.length === 0 && roomFailed.length === 0
+  // 불러온 글이 모두 업무 대화방 글이면 인사말 대신 앞 글을 불러오는 중
+  const isFillingUp = isEmpty && firstId !== undefined && older.hasMore !== false && olderLoad.state !== 'error'
   // 새 메시지: 줄을 차지하지 않고 목록 맨 아래 가운데에 떠 있는 버튼 (시안 chat-new)
   const isAway = !scroll.isNear
+  const isRoundDown = Boolean(threadId) && scroll.unread === 0
   let lastDay = ''
   // 연속 메시지 묶기: 바로 앞 글(시스템 줄·방 요약·날짜선·구분선이 끼면 끊긴다)
   let prevMsg: ChatMessage | null = null
   return (
-    <div className="relative flex min-h-0 flex-1 flex-col">
+    <div className={cn('flex min-h-0 flex-1 flex-col', isHidden ? 'invisible absolute inset-0' : 'relative')} inert={isHidden || undefined} data-chat-list={threadId ?? 'room'}>
       {/* 짧은 대화는 입력 줄 바로 위에 모인다 (시안 .room-scroll column-reverse) — 목록을 아래로 밀고, 길어지면 그대로 스크롤. 빈 방 인사는 가운데 */}
       {/* 가로로는 절대 밀리지 않게(마지막 안전장치). 넘침 원인은 말풍선 줄 w-full·overflow-wrap:anywhere로 막는다 */}
       {/* 채팅방 A안: 떠 있는 머리(--head-h) 밑에서 시작하고, 글로 옮길 때도 머리 밑에 가리지 않게 (빠른 대화는 0) */}
@@ -519,7 +631,7 @@ export function MessageList({
         <div ref={scroll.contentRef} className={cn('flex min-w-0 shrink-0 flex-col gap-3.5 p-4 pt-[calc(var(--head-h,0px)+16px)]', !isEmpty && 'mt-auto', isAway && 'pb-[76px]')}>
           {/* 맨 위: 불러오는 중 / 처음 대화예요 (실패는 알림으로) */}
           {lines.length > 0 && <OlderTop hasMore={older.hasMore} state={olderLoad.state} />}
-          {isEmpty && hello}
+          {isEmpty && (isFillingUp ? <LoadingNote text={t('talk.loading')} /> : hello)}
           {lines.map((line) => {
             if (line.kind === 'roomSummary') {
               const info = findRoom(line.room, teams, labs, groups)
@@ -533,8 +645,12 @@ export function MessageList({
             const day = dayOf(m.ts)
             const isNewDay = day !== lastDay
             lastDay = day
+            // 직원 글에는 어느 업무 이야기인지 업무 이름을 붙인다 (단체방) — 업무가 다르면 새 묶음으로
+            const taskId = m.from === 'me' || m.from === OFFICE_SENDER || isQuick ? undefined : threadTaskIdOf(m, topOf)
+            const tag = !threadId && taskId ? taskTitles.get(taskId) : undefined
+            const isSameTask = threadId !== undefined || m.from === 'me' || !prevMsg || taskId === threadTaskIdOf(prevMsg, topOf)
             // 예약으로 보낸 글·연습 글은 머리줄에 표시가 있어 새 묶음으로
-            const isContinued = !isNewDay && divider?.id !== m.id && m.from !== OFFICE_SENDER && !m.scheduled && continuesRun(prevMsg, m) && Boolean(prevMsg?.isPractice) === Boolean(m.isPractice)
+            const isContinued = !isNewDay && divider?.id !== m.id && m.from !== OFFICE_SENDER && !m.scheduled && isSameTask && continuesRun(prevMsg, m) && Boolean(prevMsg?.isPractice) === Boolean(m.isPractice)
             prevMsg = m.from === OFFICE_SENDER ? null : m
             return (
               // 묶음 안 글은 위 글과 4px만 띄운다 (목록 간격 14px - 10px)
@@ -554,7 +670,9 @@ export function MessageList({
                   pendingApproval={m.approval && pendingById.get(m.approval.id)}
                   mentions={mentions}
                   onSelect={select}
-                  canReply={!isQuick}
+                  canReply={!isQuick && !thread?.isReadOnly}
+                  taskId={tag ? taskId : undefined}
+                  taskTitle={tag}
                   isContinued={isContinued}
                 />
               </div>
@@ -566,15 +684,16 @@ export function MessageList({
           {roomFailed.map((f) => (
             <FailedBubble key={f.id} failed={f} />
           ))}
-          <ProgressLines room={room} />
+          <ProgressLines room={room} taskId={threadId} />
           <FootSpacer />
         </div>
       </div>
       {isAway && (
-        <div className="pointer-events-none absolute inset-x-0 z-[11] flex justify-center" style={{ bottom: 'calc(var(--foot-h, 0px) + 12px)' }}>
-          <button type="button" onClick={() => scroll.scrollToBottom(true)} className="bg-primary text-primary-foreground pointer-events-auto inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold shadow-[0_4px_16px_rgba(0,0,0,.18)] max-md:min-h-12 max-md:text-sm">
-            <ChevronDownIcon className="size-3.5" />
-            {scroll.unread > 0 ? t('talk.newBelow', { count: scroll.unread > 99 ? '99+' : scroll.unread }) : t('common.toBottom')}
+        // 휴대폰 업무 대화방은 오른쪽 동그라미 — 가운데 알약은 '받는 업무' 줄 위 질문 제목을 가린다. 새 글이 있을 때만 글자를 붙인다
+        <div className={cn('pointer-events-none absolute inset-x-0 z-[11] flex justify-center', threadId && 'max-md:justify-end max-md:px-3')} style={{ bottom: 'calc(var(--foot-h, 0px) + 12px)' }}>
+          <button type="button" onClick={() => scroll.scrollToBottom(true)} className={cn('bg-primary text-primary-foreground pointer-events-auto inline-flex items-center justify-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold shadow-[0_4px_16px_rgba(0,0,0,.18)] max-md:min-h-12 max-md:text-sm', isRoundDown && 'max-md:size-11 max-md:min-h-0 max-md:p-0')}>
+            <ChevronDownIcon className={cn('size-3.5', isRoundDown && 'max-md:size-5')} />
+            <span className={cn(isRoundDown && 'max-md:sr-only')}>{scroll.unread > 0 ? t('talk.newBelow', { count: scroll.unread > 99 ? '99+' : scroll.unread }) : t('common.toBottom')}</span>
           </button>
         </div>
       )}
@@ -616,7 +735,7 @@ function FailedBubble({ failed: f }: { failed: FailedSend }) {
     setIsBusy(true)
     try {
       const uploaded = withFiles && f.files.length ? await uploadFiles(f.files) : []
-      const ok = await window.office.sendChat(f.text, [...(withFiles ? (f.attachments ?? []) : []), ...uploaded], f.room || undefined, f.mode, f.replyTo)
+      const ok = await window.office.sendChat(f.text, [...(withFiles ? (f.attachments ?? []) : []), ...uploaded], f.room || undefined, f.mode, f.replyTo, f.taskTarget)
       if ((ok as unknown) === false) throw new Error('send failed')
       removeFailed(f.id)
     } catch {
@@ -680,10 +799,25 @@ async function uploadFiles(files: File[]) {
 }
 
 /** 이 방에서 받은 지시를 아직 처리 중인 직원들 (#9) — 작업 내용이 바뀔 때 말풍선 목록이 다시 그려지지 않게 따로 구독한다 */
-function ProgressLines({ room }: { room: string | undefined }) {
+function ProgressLines({ room, taskId }: { room: string | undefined; /** 업무 대화방이면 그 업무를 하는 직원만 */ taskId?: string }) {
   const staff = useOffice((s) => s.staff)
+  const tasks = useOffice((s) => s.tasks)
+  const threadMessages = useThread((s) => s.messages)
+  const topOf = useTopOf()
   // 빠른 대화 임시 직원은 자기 빠른 대화 방에서만 보인다
-  const working = useMemo(() => progressesForRoom(staff.filter((s) => s.kind === 'hired' && (countsAsStaff(s) || (s.isQuick && s.id === quickStaffIdOf(room)))), room), [staff, room])
+  const working = useMemo(() => {
+    const list = progressesForRoom(staff.filter((s) => s.kind === 'hired' && (countsAsStaff(s) || (s.isQuick && s.id === quickStaffIdOf(room)))), room)
+    if (!taskId) return list
+    const owners = new Set(tasks.filter((x) => x.status === 'doing' && topOf(x.id) === taskId).map((x) => x.assigneeId))
+    return list.filter((s) => {
+      const id = s.progress.chatId
+      // 지금 하는 지시가 대화 말이면 그 말이 이 업무 글인지로, 아니면(카드로 받은 일) 이 업무의 진행 중 카드 담당인지로
+      if (id === undefined) return owners.has(s.id)
+      if (threadMessages.some((m) => m.id === id)) return true
+      const m = useOffice.getState().chat.find((x) => x.id === id)
+      return m ? isShownInThread(m, taskId, topOf) : owners.has(s.id)
+    })
+  }, [staff, room, taskId, tasks, topOf, threadMessages])
   const drafts = useOffice((s) => s.drafts)
   if (working.length === 0) return null
   // 쓰는 글은 지금 하는 지시의 방에만 — 다른 방 지시가 대기로 섞여 보이는 방에는 안 띄운다
@@ -742,6 +876,8 @@ const Bubble = memo(function Bubble({
   onSelect,
   canReply,
   isContinued,
+  taskId,
+  taskTitle,
 }: {
   message: ChatMessage
   senderId: string | undefined
@@ -757,6 +893,9 @@ const Bubble = memo(function Bubble({
   canReply: boolean
   /** 같은 사람이 이어 보낸 글: 프로필·이름·시간 없이 말풍선만 (시간은 PC에서 마우스를 올리면) */
   isContinued: boolean
+  /** 단체방의 직원 글: 이어진 업무 — 이름을 누르면 그 업무 대화방 */
+  taskId?: string
+  taskTitle?: string
 }) {
   const isMe = m.from === 'me'
   const plugins = useMemo(() => [remarkMentions(mentions)], [mentions])
@@ -831,6 +970,12 @@ const Bubble = memo(function Bubble({
               </span>
             )}
             <span>{hhmm(m.ts)}</span>
+            {taskId && taskTitle && (
+              <Button type="button" variant="ghost" data-open-thread onClick={() => void openTaskThread(taskId)} aria-label={t('thread.openLabel', { title: taskTitle })} title={taskTitle} className="hit-44 relative h-auto max-w-[min(100%,18rem)] min-w-0 shrink gap-0 p-0 text-xs leading-[18px] hover:bg-transparent hover:underline max-md:text-sm phone:min-h-0 phone:min-w-0 phone:p-0 phone:text-sm">
+                <span className="min-w-0 truncate">{taskTitle}</span>
+                <ChevronRightIcon aria-hidden className="size-3.5 shrink-0" />
+              </Button>
+            )}
           </div>
         )}
         {isMe && isContinued ? (
@@ -842,7 +987,7 @@ const Bubble = memo(function Bubble({
         ) : (
           content
         )}
-        {isMe && m.linkedTask && <RequestNote message={m} />}
+        {isMe && (m.linkedTask || m.taskRoute?.kind === 'new') && <RequestNote message={m} />}
         {isMe && <DeliveryLine message={m} />}
       </div>
       {content === bubble && bubbleMenu.sheet}
@@ -957,16 +1102,23 @@ function FoldableText({ text, children }: { text: string; children: ReactNode })
 /** 전달 방식: 지금 전달(하던 일을 멈추고 바로) / 끝나면 전달(하던 일이 끝나면) */
 const MODE_LABEL: Record<ChatSendMode, TKey> = { now: 'talk.mode.now', wait: 'talk.mode.wait' }
 
-function Composer({ room, onSend, isDisabled = false, footRef }: { room: RoomInfo | undefined; onSend: (input: SendInput) => Promise<boolean>; isDisabled?: boolean; footRef?: React.Ref<HTMLDivElement> }) {
+function Composer({ room, thread, onSend, isDisabled = false, footRef }: { room: RoomInfo | undefined; /** 업무 대화방이면 그 업무 — 쓰던 글·받는 업무가 단체방과 따로다 */ thread: OpenThread | null; onSend: (input: SendInput) => Promise<boolean>; isDisabled?: boolean; footRef?: React.Ref<HTMLDivElement> }) {
   // 방마다 쓰던 글·첨부를 따로 들고 있는다 — 다른 방·페이지에 갔다 와도 남는다
-  const draftKey = `chat:${room?.room ?? 'all'}`
+  const taskId = thread?.task.id
+  const draftKey = taskId ? `chat:task:${taskId}` : `chat:${room?.room ?? 'all'}`
   const [draft, setDraft] = useDraft(`${draftKey}:draft`, '')
   const hired = useOffice(useShallow((s) => s.staff.filter((x) => x.kind === 'hired' && countsAsStaff(x))))
   const teams = useOffice((s) => s.teams)
   const labs = useOffice((s) => s.labs)
   const addFailed = useChatView((s) => s.addFailed)
   // 팀·랩 방에서는 방 참여자와 @전체(= 팀·랩 전원)만 부른다
-  const targets = useMemo(() => (room ? chatRoomMentionTargets(room, hired) : mentionTargets(hired, teams, labs)), [room, hired, teams, labs])
+  // 업무 대화방에서는 그 업무의 리더와 하위 업무 담당만
+  const crewKey = useOffice((s) => (taskId ? s.tasks.filter((x) => x.id === taskId || x.parentId === taskId).map((x) => x.assigneeId ?? '').join(',') : null))
+  const targets = useMemo(() => {
+    const all = room ? chatRoomMentionTargets(room, hired) : mentionTargets(hired, teams, labs)
+    const crew = crewKey === null ? null : new Set(crewKey.split(','))
+    return crew ? all.filter((tg) => tg.kind === 'staff' && crew.has(tg.memberIds[0])) : all
+  }, [room, hired, teams, labs, crewKey])
   const staffById = useMemo(() => new Map(hired.map((s) => [s.id, s])), [hired])
 
   // 마지막 단어가 @로 시작하면 전체·팀·랩·직원 후보를 띄운다 (구성원이 없는 대상은 빼고)
@@ -1017,13 +1169,20 @@ function Composer({ room, onSend, isDisabled = false, footRef }: { room: RoomInf
   // 답장: 입력칸 위 인용 줄. 멘션 없이 직원 말에 답하면 그 직원이 받는다
   const reply = useOffice((s) => s.chatReply)
   const setReply = useOffice((s) => s.setChatReply)
-  const replied = useOffice((s) => (s.chatReply ? s.chat.find((m) => m.id === s.chatReply!.id) : undefined))
+  const replied = useChatMessage(reply?.id)
   const replyStaff = replied && (!parsed || parsed.matched.length === 0) ? staffById.get(replied.from) : undefined
   // 다른 화면이 넣어 달라는 글(예약 고치기·다시 보내기·수정 요청·빈 방 예시)
   const chatDraft = useOffice((s) => s.chatDraft)
+  // 받는 업무: 단체방은 앱이 고른 값(바꿀 수 있음), 업무 대화방은 그 업무로 고정. 화면에 보인 값을 그대로 보낸다
+  const hasDraft = Boolean(draft.trim()) || draftFiles.files.length > 0
+  const target = useChatTarget({ room: room?.room, text: draft, replyTo: reply?.id, hasDraft, isOff: Boolean(thread) || isDisabled })
+  const isSlash = (text: string) => parseMentions(text, targets).body.startsWith('/')
+  const targetFor = (text: string): ChatTaskTarget | undefined => (taskId ? { kind: 'task', taskId, inThread: true } : isSlash(text) ? undefined : target.value)
+  const shownTarget = taskId ? null : isSlash(draft) ? null : target.value ? target : null
   useEffect(() => {
     if (!chatDraft) return
     setDraft(chatDraft.text)
+    if (chatDraft.target && !taskId) target.pick(chatDraft.target)
     focusEnd()
     // 넣었으면 비운다 — 남겨 두면 대화방에 다시 들어올 때마다 옛 글이 또 채워진다
     useOffice.setState({ chatDraft: null })
@@ -1038,7 +1197,7 @@ function Composer({ room, onSend, isDisabled = false, footRef }: { room: RoomInf
   // 전달 방식(시안 '전달 방식 고르기'): 기본 '끝나면 보내기'(일하는 직원은 하던 일이 끝나면 받는다), '지금 끼어들기'는 하던 일을 멈추고 바로.
   // 받는 직원이 일하는 중일 때만 고르는 단추가 보이고(직원 패널과 같은 규칙·문구, ux10 8번), 쉬는 중이면 기본(wait)으로 바로 보낸다
   const [mode, setMode] = useState<ChatSendMode>('wait')
-  const [menu, setMenu] = useState<'plus' | 'reserve' | null>(null)
+  const [menu, setMenu] = useState<'plus' | 'reserve' | 'target' | null>(null)
   const handleSend = async (typed = draft, sendMode: ChatSendMode = busy.length > 0 ? mode : 'wait') => {
     const text = typed.trim()
     if (!text && draftFiles.files.length === 0) return
@@ -1050,12 +1209,14 @@ function Composer({ room, onSend, isDisabled = false, footRef }: { room: RoomInf
     setTooBig([])
     slashRest.current = ''
     const replyTo = reply?.id
+    const taskTarget = targetFor(text)
     setReply(null)
+    setMenu(null)
     try {
       const attachments = await draftFiles.upload(files)
-      if (!(await onSend({ text, attachments, room: room?.room, mode: sendMode, replyTo }))) throw new Error('send failed')
+      if (!(await onSend({ text, attachments, room: room?.room, mode: sendMode, replyTo, taskTarget }))) throw new Error('send failed')
     } catch {
-      addFailed({ room: roomKey(room?.room), text, files, mode: sendMode, replyTo, ...(skipped.length ? { skipped } : {}) })
+      addFailed({ room: roomKey(room?.room), text, files, mode: sendMode, replyTo, ...(taskTarget ? { taskTarget } : {}), ...(skipped.length ? { skipped } : {}) })
     }
   }
   // 예약 보내기·반복 지시 (＋ 메뉴 맨 아래 '예약 보내기')
@@ -1066,14 +1227,16 @@ function Composer({ room, onSend, isDisabled = false, footRef }: { room: RoomInf
     setMenu(null)
     setReserveNote('')
     const files = draftFiles.files
+    const taskTarget = targetFor(text)
     setDraft('')
     draftFiles.clear()
     setReply(null)
     try {
       const attachments = await draftFiles.upload(files)
-      await window.office.saveChatReservation(reservationInput(pick, text, room?.room ?? null, attachments))
+      await window.office.saveChatReservation(reservationInput(pick, text, room?.room ?? null, attachments, taskTarget))
     } catch {
       setDraft((d) => keepNewer(d, text))
+      if (taskTarget && !taskId) target.pick(taskTarget)
       draftFiles.restore(files)
       showToast({ kind: 'err', title: t('common.sendFailedKept') })
     }
@@ -1113,15 +1276,18 @@ function Composer({ room, onSend, isDisabled = false, footRef }: { room: RoomInf
   const handleKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => slashKeys.onKeyDown(e) || mentionKeys.onKeyDown(e) || closeMentions(e) || handleComposerKey(e, () => void handleSend(), setDraft)
 
   // 멘션 없이 보내면 누가 받는지: 전체 방은 알맞은 한 명, 팀·랩 방·리더 있는 단체방은 리더(없으면 방 안에서 한 명)
-  const roomLead = room?.leadId ? staffById.get(room.leadId) : undefined
+  const leadId = thread ? thread.task.assigneeId : room?.leadId
+  const roomLead = leadId ? staffById.get(leadId) : undefined
 
   // ＋ 메뉴 '매뉴얼대로 시키기'·'명령어 목록': 받는 사람(멘션 → 없으면 멘션 없이 보낼 때 받을 직원)의 "@이름 /"를 넣는다. 쓰던 글은 고른 명령 뒤에 다시 붙인다
   const slashRest = useRef('')
+  const threadLeadId = thread ? roomLead?.id : undefined
   const fallbackId = useMemo(() => {
+    if (threadLeadId) return threadLeadId
     const members = (room ? chatRoomMembers(room, hired) : hired).filter(countsAsStaff)
     const leadIds = new Set([...teams, ...labs].map((g) => g.leadId))
     return chatResponder('', room, members.map((s) => ({ id: s.id, role: s.role, status: s.status, isOverBudget: false, isLead: leadIds.has(s.id) })))
-  }, [room, hired, teams, labs])
+  }, [room, hired, teams, labs, threadLeadId])
   const openSlash = (slash: 'manual' | 'command', command?: string) => {
     const next = slashButtonDraft(draft, targets, fallbackId)
     if (!next) return
@@ -1142,7 +1308,6 @@ function Composer({ room, onSend, isDisabled = false, footRef }: { room: RoomInf
     const s = staffById.get(id)
     return s && s.status === 'working' && s.approvals.length === 0 ? [s] : []
   })
-  const hasDraft = Boolean(draft.trim()) || draftFiles.files.length > 0
   const isBusySend = busy.length > 0 && hasDraft && !parsed?.body.startsWith('/')
   const isLab = room?.kind === 'lab'
   const noneLabel = replyStaff
@@ -1157,8 +1322,32 @@ function Composer({ room, onSend, isDisabled = false, footRef }: { room: RoomInf
   // 멘션 없이 보내면 기본 받는 사람(답장 상대·리더)에게 가는 게 당연하니 받는 사람 줄은 @를 쓸 때·기본이 없을 때만
   const hasDefaultRecipient = Boolean(replyStaff ?? roomLead)
   const room4netWait = useRoomPeople(room).filter((s) => s.status === 'netWait')
+  if (thread?.isReadOnly) {
+    // 끝난 지 3일이 지난 업무: 말하기 대신 [새 일로 시키기] — 단체방 입력란으로 돌아가 '새 일'을 골라 둔다 (쓰던 글은 그대로)
+    const askAsNew = () => {
+      const text = readDraft(`chat:${room?.room ?? 'all'}:draft`, '')
+      closeThread()
+      useOffice.getState().setChatDraft(text, { kind: 'new' })
+    }
+    return (
+      <div ref={footRef} className="foot-float phone:pb-2 flex flex-col gap-2 px-3 pt-2 pb-[34px] md:px-4 md:py-3">
+        <div className="lg-plate flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl px-4 py-3" data-thread-readonly>
+          <p className="m-0 min-w-0 flex-[1_1_220px] text-[13px] leading-5 max-md:text-base max-md:leading-6">
+            <b className="block font-bold">{t('thread.read.title')}</b>
+            <span className="text-muted-foreground">{t('thread.read.desc')}</span>
+          </p>
+          <Button size="sm" onClick={askAsNew}>
+            <PlusIcon />
+            {t('thread.pick.new')}
+          </Button>
+        </div>
+      </div>
+    )
+  }
+  const inputHint = keyHintProps(t(thread ? (thread.reopensOnSend ? 'thread.inputAgain' : 'thread.input') : IS_TOUCH ? 'talk.input.roomTouch' : 'talk.input.room'))
   return (
-    <div ref={footRef} className="foot-float phone:pb-2 flex flex-col gap-2 px-3 pt-2 pb-[34px] md:px-4 md:py-3">
+    // 메뉴를 펴면 '맨 아래로' 버튼·떠 있는 머리보다 위로 — 메뉴 줄을 가리지 않게
+    <div ref={footRef} className={cn('foot-float phone:pb-2 flex flex-col gap-2 px-3 pt-2 pb-[34px] md:px-4 md:py-3', menu && 'z-30!')}>
       {slashQuery !== null && (
         <SlashMenu
           query={slashQuery}
@@ -1218,6 +1407,7 @@ function Composer({ room, onSend, isDisabled = false, footRef }: { room: RoomInf
       )}
       {menu === 'reserve' && (
         <ReserveMenu
+          goesTo={thread ? { title: thread.task.title } : shownTarget ? { title: shownTarget.title, target: shownTarget } : undefined}
           onPick={(p) => void handleReserve(p)}
           onSendNow={() => {
             setMenu(null)
@@ -1229,10 +1419,16 @@ function Composer({ room, onSend, isDisabled = false, footRef }: { room: RoomInf
           }}
         />
       )}
+      {menu === 'target' && (
+        <MenuSheet label={t('thread.pick.title')} onClose={() => setMenu(null)}>
+          <p className="m-0 px-3 pt-1 pb-1 text-sm font-bold max-md:text-base">{t('thread.pick.title')}</p>
+          <TargetList target={target} onPicked={() => setMenu(null)} />
+        </MenuSheet>
+      )}
       {/* 연결 끊김: 이 방 사람이 인터넷 연결을 기다리는 중이면 입력 줄 위 띠 */}
       {room4netWait.length > 0 && <NetWaitBanner people={room4netWait} />}
-      <ReservationCards room={room?.room} />
-      <RoomWaiting room={room?.room} />
+      <ReservationCards room={room?.room} taskId={taskId} />
+      <RoomWaiting room={room?.room} taskId={taskId} />
       {(reply || draftFiles.files.length > 0 || tooBig.length > 0 || parsed || isBusySend) && (
         // 쓰는 중인 글의 정보(답장·첨부·받는 사람·안내)는 한 장의 떠 있는 유리 판에 — 뒤로 대화가 지나가도 읽히게
         <div className="lg-plate flex flex-col gap-1 rounded-2xl px-3 py-2 empty:hidden">
@@ -1254,6 +1450,16 @@ function Composer({ room, onSend, isDisabled = false, footRef }: { room: RoomInf
             </p>
           )}
         </div>
+      )}
+      {thread?.reopensOnSend && (
+        <p className="lg-plate m-0 rounded-2xl px-3.5 py-2 text-[13px] leading-5 max-md:text-sm" data-thread-done>
+          <b className="font-bold">{t('thread.done.title')}</b> <span className="text-muted-foreground">{t('thread.done.desc')}</span>
+        </p>
+      )}
+      {thread ? (
+        <TargetBar title={thread.task.title} />
+      ) : (
+        shownTarget && <TargetBar title={shownTarget.title} isPicked={shownTarget.isPicked} note={shownTarget.isFromReply ? t('thread.target.reply') : undefined} isOpen={menu === 'target'} onChange={() => setMenu((v) => (v === 'target' ? null : 'target'))} />
       )}
       {/* 입력칸 2안(90절): ＋ 동그라미(칸 안 왼쪽) · 글 · 보내기 동그라미(칸 안 오른쪽, 늘 같은 자리) 한 알약. 여러 줄이면 알약이 자라고 두 동그라미는 아래에 붙는다 */}
       <div className="glass-field lgx-field flex min-w-0 items-end gap-2.5 rounded-[25px] p-1.5 max-md:rounded-[27px] max-md:p-[7px]">
@@ -1287,8 +1493,8 @@ function Composer({ room, onSend, isDisabled = false, footRef }: { room: RoomInf
             onKeyDown={handleKeyDown}
             {...draftFiles.bind}
             rows={1}
-            {...keyHintProps(t(IS_TOUCH ? 'talk.input.roomTouch' : 'talk.input.room'))}
-            placeholder={isDisabled ? t('talk.loadingInput') : keyHintProps(t(IS_TOUCH ? 'talk.input.roomTouch' : 'talk.input.room')).placeholder}
+            {...inputHint}
+            placeholder={isDisabled ? t('talk.loadingInput') : inputHint.placeholder}
             className="field-sizing-content placeholder-shown:field-sizing-fixed placeholder:text-muted-foreground max-h-32 min-h-[38px] flex-1 resize-none border-0 bg-transparent px-0 py-[9px] text-sm leading-5 shadow-none placeholder-shown:h-[38px] placeholder-shown:overflow-hidden placeholder-shown:whitespace-nowrap focus-visible:ring-0 max-md:min-h-10 max-md:py-2 max-md:text-base max-md:leading-6 max-md:placeholder-shown:h-10"
           />
           {/* 전달 방식 = 직원 패널과 같은 부품(굵은 이름·설명·체크, 펼쳐지며 뜸) — 단체방 설명은 '일하는 직원은 …' (110절) */}

@@ -2,7 +2,7 @@ import { create } from 'zustand'
 import { useOffice } from '@/store'
 import { getLayoutState } from '@/layout/layoutState'
 import { quickStaffIdOf } from '@shared/quickChat'
-import type { Attachment, ChatSendMode } from '@shared/types'
+import type { Attachment, ChatSendMode, ChatTaskTarget } from '@shared/types'
 
 // '대화' 화면 안 상태 (시안 chat.js·quickchat.js) — 공용 store를 늘리지 않고 이 화면만 쓰는 것:
 // 단체방 / 빠른 대화 탭, 폰(768 미만)에서 방 목록 화면을 보는지, PC 창에서 보내지 못한 글(방마다 '보내지 못했어요' 상자)
@@ -20,6 +20,8 @@ export interface FailedSend {
   attachments?: Attachment[]
   mode: ChatSendMode
   replyTo?: number
+  /** 보낼 때 '받는 업무'에 보인 값 — 다시 보낼 때도 그대로. 업무 대화방에서 보냈으면 그 대화방에 실패 상자가 남는다 */
+  taskTarget?: ChatTaskTarget
   /** 20MB를 넘어 첨부에서 빠진 파일 (실패 상자에 함께 적는다) */
   skipped?: { name: string; size: number }[]
   at: number

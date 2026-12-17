@@ -9,6 +9,7 @@ import { countsAsStaff, quickStaffIdOf } from '@shared/quickChat'
 import { t } from '@shared/i18n'
 import { usePendingMeetingDecisions } from './nav'
 import { openQuickList, useChatView } from './chatView'
+import { useThread, useThreadUnread } from './roomWork/thread'
 
 // 대화방 방 목록·구성원 계산 — 가로 방 탭·구성원 상태 줄(ChatPage), 왼쪽 방 목록(ChatRoomList), 접은 띠(ChatRoomRail)가 같이 쓴다
 
@@ -44,6 +45,7 @@ export function useRoomList() {
   const chatSeen = useOffice((s) => s.chatSeen)
   const staff = useOffice((s) => s.staff)
   const unread = useMemo(() => (chatSeen ? unreadByRoom(chat, chatSeen) : {}), [chat, chatSeen])
+  const threadUnread = useThreadUnread().byRoom
   const pendingIds = useMemo(() => new Set(staff.flatMap((s) => s.approvals.map((a) => a.id))), [staff])
   const approvalRooms = useMemo(() => roomsWithPendingApproval(chat, pendingIds), [chat, pendingIds])
   // 단체방 옆에 함께 있는 팀·프로젝트 이름 (휴대폰·띠에서도 어느 소속이 섞였는지 보이게)
@@ -51,7 +53,7 @@ export function useRoomList() {
     () => groups.map((g) => ({ ...g, members: [...roomTeams(teams).filter((x) => g.teamIds.includes(x.id)), ...roomLabs(labs).filter((x) => g.labIds.includes(x.id))].map((x) => x.name) })),
     [groups, teams, labs],
   )
-  return { teamRooms: roomTeams(teams), labRooms: roomLabs(labs), groupRooms, unread, approvalRooms }
+  return { teamRooms: roomTeams(teams), labRooms: roomLabs(labs), groupRooms, unread, threadUnread, approvalRooms }
 }
 
 export type RoomEntry = {
@@ -64,7 +66,7 @@ export type RoomEntry = {
   /** 팀·랩 색 (전체 방은 없음 → var(--primary)) */
   color?: string
   isActive: boolean
-  /** 지금 보고 있는 방은 0 (곧 읽음 처리) */
+  /** 단체방에 보이는 글 + 이 방 업무 대화방들에만 보이는 글. 지금 보고 있는 방은 단체방 몫이 0 (곧 읽음 처리) */
   unread: number
   hasApproval: boolean
   select: () => void
@@ -79,11 +81,13 @@ export function useRoomEntries(current: string | undefined, allLabel: string): R
   const isChatView = useOffice((s) => s.view === 'chat')
   // 빠른 대화를 보는 중이면 위 방들은 '보는 중'이 아니다 (빠른 대화 묶음이 따로 표시)
   const isQuickView = useOffice((s) => Boolean(quickStaffIdOf(s.chatRoom)))
-  const { teamRooms, labRooms, groupRooms, unread, approvalRooms } = useRoomList()
+  // 업무 대화방을 보는 동안은 같은 방이라도 단체방 글을 읽은 것이 아니다
+  const isThread = useThread((s) => s.openId !== null)
+  const { teamRooms, labRooms, groupRooms, unread, threadUnread, approvalRooms } = useRoomList()
   const entry = (key: string, label: string, group: RoomEntry['group'], room: string | null, color?: string, sub?: string): RoomEntry => {
     const isActive = isChatView && !isQuickView && (current ?? null) === room
     const k = roomKey(room)
-    return { key, label, group, color, sub, isActive, unread: isActive ? 0 : (unread[k] ?? 0), hasApproval: approvalRooms.has(k), select: () => openChatRoom(room) }
+    return { key, label, group, color, sub, isActive, unread: (isActive && !isThread ? 0 : (unread[k] ?? 0)) + (threadUnread[k] ?? 0), hasApproval: approvalRooms.has(k), select: () => openChatRoom(room) }
   }
   return [
     entry('all', allLabel, 'all', null),
