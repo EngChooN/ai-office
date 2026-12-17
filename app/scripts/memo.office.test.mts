@@ -594,6 +594,99 @@ test('고친 글 보내기: 검토 칸 카드는 다시 요청과 같은 길로 
   assert.equal(card(created[0].taskId)!.status, 'doing')
 })
 
+// 리더에게 시킨 일은 거의 늘 '담당은 쉬는데 카드는 진행 중(계획 확인 대기·하위 업무 진행 중)'이다 — 그 상태를 만든다
+const PLAN = { spec: '기획', subtasks: [], feedback: '', isAggregating: false, proposedAt: 1 }
+async function idleWithPlan(a: string, taskId: string, status: 'waiting' | 'approved') {
+  rt(a).init()
+  await flush()
+  priv().origins.delete(a)
+  office.snapshot() // 상태 갱신
+  const cur = priv().tasks.get(taskId)!
+  priv().saveTask({ ...cur, plan: { ...PLAN, status }, updatedAt: Date.now() })
+  const s = office.snapshot().staff.find((x) => x.id === a)
+  if (s && s.status === 'working') (office as unknown as { hired: Map<string, { status: string }> }).hired.get(a)!.status = 'idle'
+}
+
+for (const status of ['waiting', 'approved'] as const) {
+  test(`고친 글 보내기: 담당은 쉬는데 카드가 진행 중(계획 ${status === 'waiting' ? '확인 대기' : '승인 뒤 하위 진행'})이어도 담당에게 글과 요청 id가 간다 — 카드 상태는 그대로`, async () => {
+    const { a, created } = assigned([L('x', 'todo', '버튼 색 고치기')], ['x'])
+    const { taskId, linkId } = created[0]
+    await idleWithPlan(a, taskId, status)
+    const before = rt(a).sent.length
+    editLine('x', '버튼 색을 빨강으로 고치기')
+    const out = office.memoSendEdit({ noteId: 'n1', linkIds: [linkId] })
+    assert.equal(out.sent.length, 1)
+    assert.deepEqual(out.skipped, [])
+    const got = rt(a).sent.slice(before).join('\n')
+    assert.ok(got.includes('버튼 색을 빨강으로 고치기'), '담당에게 고친 글이 간다')
+    assert.ok(got.includes(out.sent[0].requestId), '요청 id 안내가 함께 간다')
+    const after = card(taskId)!
+    assert.equal(after.status, 'doing')
+    assert.equal(after.plan?.status, status, '계획 확인 대기·승인 상태가 풀리지 않는다')
+    assert.equal(after.plan?.subtasks.length, 0, '계획이 다시 올라가지 않는다')
+    assert.equal(viewOf('n1', linkId).isEdited, false)
+  })
+}
+
+test('고친 글 보내기: 담당이 다른 일을 하는 중이면 끊지 않고 그 뒤에 전한다 (카드는 먼저 닫히지 않는다)', async () => {
+  const { a, created } = assigned([L('x', 'todo', '버튼 색 고치기')], ['x'])
+  const { taskId, linkId } = created[0]
+  await idleWithPlan(a, taskId, 'waiting')
+  // 담당이 다른 카드로 일하는 중
+  const other = office.createTask({ title: '다른 일', detail: '다른 일', teamId: null })
+  priv().origins.set(a, [{ kind: 'task', taskId: other.id }])
+  ;(office as unknown as { hired: Map<string, { status: string }> }).hired.get(a)!.status = 'working'
+  const before = rt(a).sent.length
+  editLine('x', '버튼 색을 빨강으로 고치기')
+  const out = office.memoSendEdit({ noteId: 'n1', linkIds: [linkId] })
+  assert.equal(out.sent.length, 1)
+  assert.equal(rt(a).sent.slice(before).filter((m) => m.includes('빨강')).length, 0, '하던 일에는 끼어들지 않는다')
+  const held = office.snapshot().staff.find((x) => x.id === a)!
+  assert.ok(JSON.stringify(held).includes('빨강'), '대기 메시지로 들고 있다')
+  assert.equal(card(taskId)!.status, 'doing')
+  assert.equal(card(taskId)!.plan?.status, 'waiting')
+  assert.ok(card(taskId)!.requests!.some((r) => r.id === out.sent[0].requestId))
+})
+
+test('고친 글 보내기: 전할 담당이 없으면 ok가 아니라 건너뜀으로 돌려주고 시킨 뒤 고침을 남긴다', () => {
+  const { a, created } = assigned([L('x', 'todo', 'A')], ['x'])
+  const { taskId, linkId } = created[0]
+  editLine('x', 'A 고침')
+  ;(office as unknown as { hired: Map<string, unknown> }).hired.delete(a)
+  const out = office.memoSendEdit({ noteId: 'n1', linkIds: [linkId] })
+  assert.deepEqual(out.sent, [])
+  assert.equal(out.skipped[0].reason, 'noAssignee')
+  assert.equal(card(taskId)!.requests?.filter((r) => r.kind === 'change').length ?? 0, 0)
+  assert.equal(viewOf('n1', linkId).isEdited, true)
+})
+
+test('고친 글 보내기: 따로따로 시킬 때 함께 고른 글을 고치면 안 끝난 업무 모두에 한 번씩 전한다 (완료된 업무는 빠짐, 줄 표시는 첫 업무 것만)', async () => {
+  const a = hire('정리드')
+  newNote('n1', [L('x', 'todo', '일1'), L('y', 'todo', '일2'), L('z', 'todo', '일3'), L('w', 'text', '공통 참고 글')])
+  const r = office.memoAssign({ noteId: 'n1', lineIds: ['x', 'y', 'z', 'w'], staffId: a, mode: 'each' })
+  assert.ok('created' in r && r.created.length === 3)
+  const created = 'created' in r ? r.created : []
+  // 줄에 붙는 표시는 첫 업무 것 하나만
+  assert.deepEqual(created[0].lineIds, ['x', 'w'])
+  assert.deepEqual(created[1].lineIds, ['y'])
+  assert.deepEqual(created[2].lineIds, ['z'])
+  office.updateTask(created[2].taskId, { status: 'done' })
+  editLine('w', '공통 참고 글 고침')
+  for (const c of created) assert.equal(viewOf('n1', c.linkId).isEdited, true, '함께 고른 글을 고치면 세 업무 모두 고침 표시')
+  const out = office.memoSendEdit({ noteId: 'n1', linkIds: created.map((c) => c.linkId) })
+  assert.equal(out.sent.length, 2, '완료된 업무는 빠진 2건')
+  assert.deepEqual(out.sent.map((x) => x.taskId).sort(), [created[0].taskId, created[1].taskId].sort())
+  assert.deepEqual(out.skipped, [{ linkId: created[2].linkId, reason: 'done' }])
+  for (const c of created.slice(0, 2)) assert.ok(card(c.taskId)!.requests!.some((q) => q.kind === 'change' && q.text.includes('공통 참고 글 고침')))
+  // 같은 글을 또 보내지 않는다
+  assert.equal(office.memoSendEdit({ noteId: 'n1', linkIds: created.slice(0, 2).map((c) => c.linkId) }).sent.length, 0)
+  // 자기 줄만 고치면 그 업무에만 전한다
+  editLine('y', '일2 고침')
+  const only = office.memoSendEdit({ noteId: 'n1', linkIds: created.slice(0, 2).map((c) => c.linkId) })
+  assert.equal(only.sent.length, 1)
+  assert.equal(only.sent[0].taskId, created[1].taskId)
+})
+
 // ── 휴대폰 허용 표·원격 연결 ──────────────────────────
 
 test('휴대폰: 읽기만 끊긴 동안에도, 쓰기·시키기는 연결돼야 한다 · 원격 호출 분류에 모두 있다', () => {

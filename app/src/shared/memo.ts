@@ -415,6 +415,8 @@ export interface MemoTaskDraft {
   /** 이 업무에 달 줄 번호 (노트 순서) */
   lineIds: string[]
   bundle: boolean
+  /** 업무 내용에만 들어가고 줄에는 달리지 않는 '함께 고른 글' 줄 번호 — 따로따로 시킬 때 첫 업무 아닌 업무들 (3-7: 그 글을 고치면 이 업무에도 전한다) */
+  alongLineIds?: string[]
 }
 
 export interface MemoPlanInput {
@@ -539,7 +541,10 @@ export function planMemoAssign(input: MemoPlanInput): MemoPlanResult {
     }
   } else {
     const along = extra.length ? `\n\n${t('officeMsg.memoAlong')}\n${memoLinesMarkdown(extra.map((i) => lines[i]))}` : ''
-    drafts = todos.map((x, n) => make(n === 0 ? [...withDeps(x), ...extra] : withDeps(x), memoTaskTitle(lines[x.index].text) || t('officeMsg.memoUntitled'), withDeps(x), false, along))
+    drafts = todos.map((x, n) => {
+      const d = make(n === 0 ? [...withDeps(x), ...extra] : withDeps(x), memoTaskTitle(lines[x.index].text) || t('officeMsg.memoUntitled'), withDeps(x), false, along)
+      return n > 0 && extra.length ? { ...d, alongLineIds: idsOf(extra).map((i) => lines[i].id) } : d
+    })
   }
   // 업무가 한 장일 때만 고친 이름을 쓴다
   const custom = input.title?.trim()

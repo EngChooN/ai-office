@@ -324,7 +324,8 @@ export class MemoService {
           lineIds: draft.lineIds,
           bundle: draft.bundle,
           sentText: draft.detail,
-          baseLines: draft.lineIds.flatMap((id) => (byId.get(id) ? [{ id, text: (byId.get(id) as MemoLine).text }] : [])),
+          // 함께 고른 글도 기준 글에 넣는다 — 그 글을 고치면 이 업무에도 전한다 (줄에 다는 상태 표시는 lineIds만 보므로 그대로)
+          baseLines: [...draft.lineIds, ...(draft.alongLineIds ?? [])].flatMap((id) => (byId.get(id) ? [{ id, text: (byId.get(id) as MemoLine).text }] : [])),
           sentAt: this.host.now(),
           end: 'none',
           quitAt: null,
@@ -394,7 +395,7 @@ export class MemoService {
     }
     const now = this.host.now()
     for (const [taskId, links] of byTask) {
-      const keep = new Set(links.flatMap((l) => l.lineIds))
+      const keep = new Set(links.flatMap((l) => [...l.lineIds, ...l.baseLines.map((b) => b.id)]))
       const body = memoEditBody({ lineIds: [...keep] }, note.lines)
       const out = this.host.deliverEdit(taskId, `${t('officeMsg.memoEditRequest')}\n\n${body}`)
       if (!out.ok) {

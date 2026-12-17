@@ -5772,15 +5772,24 @@ export class Office extends EventEmitter<{
       }
       return { ok: true, requestId: lastRequestId() }
     }
+    const staff = this.hired.get(staffId)
+    if (!staff || staff.isPractice) return { ok: false, reason: 'noAssignee' }
+    const queued = this.taskQueue.get(staffId)
+    const entry = queued?.find((q) => q.taskId === taskId)
+    const isWorking = this.isWorkingOn(staffId, taskId)
+    // 아직 시작하지 않은 카드(실패해 돌아온 것 등) — 다시 맡길 때 받는 내용에 고친 글을 이어 붙인다
+    const isIdle = !isWorking && !entry && task.status === 'todo'
     const req = makeRequest({ kind: 'change', text, at: Date.now(), toStaffId: staffId, ...(task.room !== undefined ? { room: task.room } : {}) })
     this.addRequest(taskId, req)
-    if (this.isWorkingOn(staffId, taskId)) this.instruct(staffId, text, { kind: 'task', taskId })
+    if (isWorking) this.instruct(staffId, text, { kind: 'task', taskId })
+    else if (entry) entry.context = `${entry.context}\n\n---\n${text}`
+    else if (isIdle) this.saveTask({ ...(this.tasks.get(taskId) ?? task), detail: `${task.detail}\n\n---\n${text}`, updatedAt: Date.now() })
     else {
-      const queued = this.taskQueue.get(staffId)
-      const entry = queued?.find((q) => q.taskId === taskId)
-      if (entry) entry.context = `${entry.context}\n\n---\n${text}`
-      // 아직 시작하지 않은 카드(실패해 돌아온 것 등)는 다시 맡길 때 받는 내용에 고친 글을 이어 붙인다
-      else if (task.status === 'todo') this.saveTask({ ...(this.tasks.get(taskId) ?? task), detail: `${task.detail}\n\n---\n${text}`, updatedAt: Date.now() })
+      // 담당이 지금 이 카드를 하는 중도, 기다리는 중도 아닌 진행 중 카드(계획 확인 대기·하위 업무 진행 중 등) — 단체방에서 업무에 붙은 말과 같은 규칙으로 전한다:
+      // 요청 id 안내를 붙이고 이 카드의 일로 잇는다(카드가 먼저 닫히지 않게). 담당이 다른 일을 하는 중이면 끊지 않고 대기 메시지로 그 뒤에 보낸다
+      const note = `\n\n${t('staff.msg.requestLinkedSelf', { title: task.title, requestId: req.id })}`
+      const origin: Origin = { kind: 'chat', room: this.taskRoom(taskId) ?? GLOBAL_ROOM, cardId: taskId }
+      this.instructFromPanel(staffId, `${text}${note}`, [], origin)
     }
     return { ok: true, requestId: req.id }
   }
