@@ -74,7 +74,7 @@
 | # | 종류 | 제목 | 설명 |
 |---|---|---|---|
 | 1 | 바뀜 | 디자인과 사무실 그림이 새로워졌어요 | 메뉴는 6개로 줄었고, 화면은 라이트·다크 중에 골라요. |
-| 2 | 새 기능 | 단체방에서 일의 흐름이 보여요 | 계획부터 단계별 보고까지 방에서 보고, 업무마다 대화를 따로 봐요. |
+| 2 | 새 기능 | 단체방에서 일의 흐름이 보여요 | 계획과 완료 보고는 방에서 보고, 단계별 소식은 업무를 눌러 따로 봐요. |
 | 3 | 새 기능 | 메모한 글로 바로 일을 시켜요 | 노트에 적은 글을 골라 직원에게 맡기고, 진행 상황도 그 글 옆에서 봐요. |
 | 4 | 새 기능 | 엑셀·파워포인트·워드로 결과물 받기 | 문서 파일로 받은 결과를 앱에서 미리 보고, 열거나 내려받아요. |
 | 5 | 새 기능 | 예시를 골라 빈칸만 채우면 시작돼요 | '이런 일 시켜 보세요'에서 카드를 고르면 지시문이 저절로 완성돼요. |
@@ -99,7 +99,7 @@
 
 ### 1-2. 단체방
 - **1.0에서는:** 단체방 대화에 여러 업무 이야기가 한데 섞여 있었어요.
-- **2.0에서는:** 일을 맡기면 착수·중간·완료 보고가 차례로 오고, 방 옆 '이 방의 업무'에 업무가 모여요.
+- **2.0에서는:** 완료 보고는 방에 오고, 착수·중간 보고는 '이 방의 업무'에서 업무를 누르면 보여요.
 - **할 수 있는 일**
   - 리더에게 맡기면 계획부터 올려요. 결재함에서 승인하면 시작하고, 단계마다 어디까지 했는지 알려 줘요.
   - '이 방의 업무'에서 업무를 누르면 그 업무 대화만 모아 보고, 거기서 이어서 말해요.
@@ -188,7 +188,7 @@
 | # | Type | Title | Description |
 |---|---|---|---|
 | 1 | Changed | A new design and new office art | The menu is down to 6 items, and you can choose Light or Dark. |
-| 2 | New | See how work moves in group rooms | Follow a job from plan to step-by-step reports, with a separate chat for each job. |
+| 2 | New | See how work moves in group rooms | See plans and final reports in the room, and open a job to follow each step. |
 | 3 | New | Turn your notes into work | Select text in a note, assign it to staff, and see progress next to that text. |
 | 4 | New | Get results as Excel, PowerPoint or Word | Preview document files in the app, then open or download them. |
 | 5 | New | Pick an example and fill in the blanks | Choose a card in "Try asking for this" and the request is written for you. |
@@ -211,7 +211,7 @@
 
 ### 2-2. Group rooms
 - **In 1.0:** Talk about several jobs was mixed together in one group room.
-- **In 2.0:** After you assign a job, kickoff, progress and final reports arrive in order, and jobs are gathered in "Work in this room".
+- **In 2.0:** Final reports arrive in the room. Open a job in "Work in this room" to see its kickoff and progress reports.
 - **What you can do**
   - A lead submits a plan first. Approve it in Approvals and work starts, with an update at each step.
   - Click a job in "Work in this room" to see only that job's messages and keep talking there.
@@ -283,7 +283,7 @@
 | # | 種類 | タイトル | 説明 |
 |---|---|---|---|
 | 1 | 変更 | デザインとオフィスの絵が新しくなりました | メニューは6つに減り、画面はライトとダークから選べます。 |
-| 2 | 新機能 | グループルームで仕事の流れが見えます | 計画から段階ごとの報告までルームで見られ、業務ごとに会話を分けて見られます。 |
+| 2 | 新機能 | グループルームで仕事の流れが見えます | 計画と完了報告はルームで、段階ごとの報告は業務を開いて見られます。 |
 | 3 | 新機能 | メモした文章でそのまま仕事を頼めます | ノートの文章を選んで社員に任せ、進み具合もその文章の横で見られます。 |
 | 4 | 新機能 | Excel・PowerPoint・Wordで成果物を受け取る | 文書ファイルの成果物をアプリでプレビューし、開いたりダウンロードしたりできます。 |
 | 5 | 新機能 | 例を選んで空欄を埋めるだけで始まります | 「こんな仕事を頼んでみましょう」でカードを選ぶと、指示文が自動でできあがります。 |
@@ -306,7 +306,7 @@
 
 ### 3-2. グループルーム
 - **1.0では:** グループルームの会話に、いくつもの業務の話が混ざっていました。
-- **2.0では:** 仕事を任せると着手報告・中間報告・完了報告が順に届き、ルームの横の「このルームの業務」に業務がまとまります。
+- **2.0では:** 完了報告はルームに届き、着手報告・中間報告は「このルームの業務」で業務を開くと見られます。
 - **できること**
   - リーダーに任せるとまず計画を出します。決裁箱で承認すると始まり、段階ごとにどこまで進んだかを知らせます。
   - 「このルームの業務」で業務を押すと、その業務の会話だけをまとめて見て、そこで続きを話せます。
@@ -378,7 +378,7 @@
 | # | 类型 | 标题 | 说明 |
 |---|---|---|---|
 | 1 | 变化 | 设计和办公室画面焕然一新 | 菜单精简为6项，画面可选浅色或深色。 |
-| 2 | 新功能 | 在群聊里看清工作的进展 | 从计划到每一步的汇报都能在群里看到，每项任务还有单独的对话。 |
+| 2 | 新功能 | 在群聊里看清工作的进展 | 计划和完成报告在群里看，每一步的进展点开任务单独看。 |
 | 3 | 新功能 | 用备忘录里的文字直接交办 | 选中笔记里的文字交给员工，进度就显示在那段文字旁边。 |
 | 4 | 新功能 | 以 Excel、PowerPoint、Word 接收成果 | 文档成果可以在应用里预览，也可以打开或下载。 |
 | 5 | 新功能 | 选个示例，填好空格就能开始 | 在“试试让员工做这些”里选一张卡片，指示会自动写好。 |
@@ -401,7 +401,7 @@
 
 ### 4-2. 群聊
 - **1.0 时：** 群聊里好几项任务的对话混在一起。
-- **2.0 起：** 交办后，开工报告、进度报告、完成报告会依次送达，任务集中显示在旁边的“本群任务”里。
+- **2.0 起：** 完成报告会发到群里；开工报告和进度报告，在“本群任务”中点开任务即可查看。
 - **可以做的事**
   - 交给负责人时，会先提交计划。你在审批箱批准后开始，每一步都会告诉你进行到哪里。
   - 在“本群任务”里点开一项任务，就只看这项任务的对话，并在那里接着说。
