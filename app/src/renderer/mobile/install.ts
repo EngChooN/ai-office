@@ -9,6 +9,7 @@ import { createRemoteOffice, SCREEN_CAPABILITIES } from './remoteOffice'
 import { setPreviewArtifact } from '@/lib/artifactPreview'
 import { useMobileUi } from './ui'
 import { runPhoneBack } from './backStack'
+import { tellResync } from '@/lib/resync'
 import { t } from '@shared/i18n'
 
 const port = window.OfficeBridge
@@ -37,6 +38,7 @@ document.documentElement.dataset.shell = 'mobile'
 
 // 놓친 이벤트: 스냅샷·단체방·최근 기록을 다시 읽는다
 session.onResync(() => {
+  tellResync()
   const { setSnapshot, liveLogs } = useOffice.getState()
   void window.office.snapshot().then(setSnapshot)
   loadChatHistory()
@@ -54,6 +56,7 @@ bridge.on((msg) => {
     const s = useMobileUi.getState()
     const isBack = msg.state === 'open' && s.wasOpen && s.connection !== 'open'
     useMobileUi.setState({ connection: msg.state, wasOpen: s.wasOpen || msg.state === 'open', ...(isBack ? { reconnectedAt: Date.now() } : {}) })
+    if (isBack) tellResync()
   }
   if (msg.type === 'back') bridge.notify({ type: 'backResult', handled: handleBack() })
 })

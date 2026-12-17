@@ -1,7 +1,8 @@
 // 안드로이드 셸의 PC 전환: 다른 PC 설정은 지우고 글은 PC별로 남긴다 (lib/webOwner)
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
-import { cleanForOwner, draftKey, ownerFromSearch, OWNER_KEY } from '../src/renderer/lib/webOwner.ts'
+import { cleanForOwner, draftKey, memoUnsavedKey, ownerFromSearch, OWNER_KEY } from '../src/renderer/lib/webOwner.ts'
 
 function fakeStore(init: Record<string, string> = {}) {
   const m = new Map(Object.entries(init))
@@ -86,4 +87,34 @@ test('새 보관함에 같은 내용이 이미 있으면 원본만 지운다', (
   cleanForOwner(s, 'a', ['a'])
   assert.equal(s.getItem('ai-office:drafts:v1'), null)
   assert.equal(s.getItem('ai-office:drafts:v1:a'), '글')
+})
+
+test('저장 못 한 메모: 데스크톱 키는 그대로, 폰은 PC별 키', () => {
+  assert.equal(memoUnsavedKey('n1'), 'office.memo.unsaved:n1')
+  assert.notEqual(memoUnsavedKey('n1', 'a'), memoUnsavedKey('n1', 'b'))
+})
+
+test('저장 못 한 메모: A→B→A로 돌아와도 남고, 같은 노트 id라도 B 글과 섞이지 않는다', () => {
+  const s = fakeStore({ [memoUnsavedKey('n1', 'a')]: 'A메모', 'office.memo.open': 'n1', [OWNER_KEY]: 'a' })
+  cleanForOwner(s, 'b', ['a', 'b'])
+  assert.equal(s.getItem(memoUnsavedKey('n1', 'b')), null)
+  assert.equal(s.getItem('office.memo.open'), null)
+  s.setItem(memoUnsavedKey('n1', 'b'), 'B메모')
+  cleanForOwner(s, 'a', ['a', 'b'])
+  assert.equal(s.getItem(memoUnsavedKey('n1', 'a')), 'A메모')
+  assert.equal(s.getItem(memoUnsavedKey('n1', 'b')), 'B메모')
+})
+
+test('저장 못 한 메모: 연결 끊은 PC의 글만 지운다 (식별자 앞부분이 같은 PC도 구분)', () => {
+  const s = fakeStore({ [memoUnsavedKey('n1', 'a')]: 'A', [memoUnsavedKey('n1', 'ab')]: 'AB', [memoUnsavedKey('n2', 'ab')]: 'AB2', [OWNER_KEY]: 'a' })
+  cleanForOwner(s, 'a', ['a'])
+  assert.equal(s.getItem(memoUnsavedKey('n1', 'a')), 'A')
+  assert.equal(s.getItem(memoUnsavedKey('n1', 'ab')), null)
+  assert.equal(s.getItem(memoUnsavedKey('n2', 'ab')), null)
+})
+
+test('안드로이드의 삭제 스크립트가 웹과 같은 키 이름을 쓴다', () => {
+  const kt = readFileSync(new URL('../../android/app/src/main/java/com/claudeoffice/remote/store/PcBook.kt', import.meta.url), 'utf8')
+  assert.ok(kt.includes(`"${draftKey('$pcId')}"`))
+  assert.ok(kt.includes(`"${memoUnsavedKey('', '$pcId')}"`))
 })

@@ -234,6 +234,13 @@ class PcBookTest {
         assertTrue(s, !s.contains("</script>") && !s.contains("clear()"))
     }
 
+    /** 저장 못 한 메모도 그 PC 것만 지운다. PC 식별자 뒤 ':'까지 맞춰 이름이 겹치는 다른 PC를 건드리지 않는다 (키는 webOwner.ts와 같아야 한다) */
+    @Test fun purgeScriptAlsoRemovesThatPcsUnsavedMemos() {
+        val s = PcBooks.purgeDraftScript("sha256/pin1=")
+        assertTrue(s, s.contains("k.indexOf(\"office.memo.unsaved.pc:sha256/pin1=:\")===0"))
+        assertTrue(s, s.contains("localStorage.getItem(\"ai-office:drafts:v1:sha256/pin1=\")===null&&memos().length===0"))
+    }
+
     /** 연결 해제와 응답 처리(검사→알림·저장)가 동시에 실행되지 않는다: 해제가 잠금을 잡고 있는 동안 응답 처리는 기다렸다가, 끝난 뒤 검사에서 떨어진다 */
     @Test fun forgetAndLateResponseNeverRunTogether() {
         val gate = com.claudeoffice.remote.store.BookGate()

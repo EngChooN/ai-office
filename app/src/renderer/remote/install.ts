@@ -5,6 +5,7 @@
 import { loadChatHistory, useOffice } from '@/store'
 import { setPreviewArtifact } from '@/lib/artifactPreview'
 import { showToast } from '@/lib/toast'
+import { tellResync } from '@/lib/resync'
 import { t } from '@shared/i18n'
 import { createBridge, type BridgePort } from '../mobile/bridge'
 import { createRemoteOffice, SCREEN_CAPABILITIES } from '../mobile/remoteOffice'
@@ -49,6 +50,7 @@ setPreviewArtifact(session.previewArtifact)
 
 // 놓친 이벤트: 스냅샷·단체방·최근 기록을 다시 읽는다 (휴대폰과 같은 순서)
 session.onResync(() => {
+  tellResync()
   const { setSnapshot, liveLogs } = useOffice.getState()
   void window.office.snapshot().then(setSnapshot)
   loadChatHistory()

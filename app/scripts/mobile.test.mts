@@ -863,7 +863,7 @@ test('폰 대화 탭(12-11): 아래 탭·단체방 칸은 폰 한 칸이면 목�
   assert.match(view, /if \(s\.chatRoom === prev\.chatRoom && s\.chatOpenSeq === prev\.chatOpenSeq\) return/)
   assert.match(read('src/renderer/store.ts'), /openChatRoom: \(chatRoom\) => set\(\(s\) => \(\{ chatRoom, chatOpenSeq: s\.chatOpenSeq \+ 1,/)
   const shell = read('src/renderer/layout/PhoneShell.tsx')
-  assert.match(shell, /onClick=\{\(\) => \(setView\(v\), v === 'chat' && isPhoneOneColumn\(\) && openRoomsTab\(\)\)\}/)
+  assert.match(shell, /onClick=\{\(\) => \(setView\(v\), v === 'chat' && isPhoneOneColumn\(\) && openRoomsTab\(\), v === 'memo' && isPhoneOneColumn\(\) && askMemoList\(\)\)\}/)
   assert.match(shell, /<div className="phone-room-hide contents">\n\s+<PhoneTopBar/)
   const css = read('src/renderer/index.css')
   assert.match(css, /\.phone-shell:has\(\[data-phone-room\]\) \.phone-room-hide \{ display: none; \}/)

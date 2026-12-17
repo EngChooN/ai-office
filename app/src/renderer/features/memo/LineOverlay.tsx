@@ -1,11 +1,12 @@
 // 글 위에 겹쳐 두는 것: 색 띠·상태 그림·상태 한 줄·[시키기]·줄 고르기 동그라미 (memo.md 3-4·3-6).
 // 편집칸 안에 넣지 않고 줄 자리를 재어 겹쳐 둔다 — 한글 조합과 줄 번호를 건드리지 않게.
-import { useCallback, useEffect, useLayoutEffect, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { Editor } from '@tiptap/core'
-import { CheckIcon } from 'lucide-react'
+import { CheckIcon, GripVerticalIcon } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
+import { IS_TOUCH } from '@/shell'
 import { t } from '@shared/i18n'
 import { memoPlain, type MemoLine, type MemoLinkView } from '@shared/memo'
 import { canAssignLine, type LineMarks } from './memoView'
@@ -66,6 +67,7 @@ export function LineOverlay({
   isReadOnly,
   onAssign,
   onPick,
+  onHold,
   onInfo,
 }: {
   editor: Editor
@@ -80,6 +82,8 @@ export function LineOverlay({
   isReadOnly: boolean
   onAssign(lineId: string): void
   onPick(lineId: string): void
+  /** 손가락 화면: 줄 왼쪽 손잡이를 길게 누르면 그 줄부터 고르기 시작 */
+  onHold?(lineId: string): void
   onInfo(view: MemoLinkView): void
 }) {
   const boxes = useBoxes(editor, lines, classes)
@@ -114,16 +118,17 @@ export function LineOverlay({
                 </span>
               )}
               {mark?.hasRow && state && (
-                <div className={cn('absolute right-4 bottom-1 flex h-7 min-w-0 items-center gap-1.5 text-xs whitespace-nowrap text-muted-foreground', !picked && '[&_button]:pointer-events-auto')} style={{ left: b.left }} data-memo-status={state}>
+                <div className={cn('absolute right-4 bottom-1 flex h-7 min-w-0 items-center gap-1.5 text-xs whitespace-nowrap text-muted-foreground phone:h-9 [&_button]:phone:min-h-9 [&_button]:phone:min-w-0 [&_button]:phone:px-0 [&_button]:phone:text-xs', !picked && '[&_button]:pointer-events-auto')} style={{ left: b.left }} data-memo-status={state}>
                   <Button variant="ghost" onMouseDown={keepFocus} onClick={() => onInfo(mark.view)} className="h-6 shrink-0 rounded-full p-0" title={t('memo.info.title')}>
                     <Badge variant={toneOf(mark.view)}>{stateLabel(state)}</Badge>
                   </Button>
-                  {mark.view.staffName && <span className="min-w-0 shrink truncate">{mark.view.staffName}</span>}
-                  {mark.group && <b className="text-foreground shrink-0 font-semibold">{t('memo.group', mark.group)}</b>}
+                  {/* 폰 폭에 '시킨 뒤 고침'까지 한 줄에 들어가게 — 이때 직원·묶음은 눌러서 뜨는 창에서 본다 */}
+                  {mark.view.staffName && !(IS_TOUCH && mark.isEdited) && <span className="min-w-0 shrink truncate">{mark.view.staffName}</span>}
+                  {mark.group && !(IS_TOUCH && mark.isEdited) && <b className="text-foreground shrink-0 font-semibold">{t('memo.group', mark.group)}</b>}
                   <RowAction view={mark.view} />
                   {mark.isEdited && (
                     <Button variant="ghost" onMouseDown={keepFocus} onClick={() => onInfo(mark.view)} className="h-6 shrink-0 rounded-full p-0" title={t('memo.info.sentText')} data-memo-edited>
-                      <Badge variant="wait">{t('memo.edited')}</Badge>
+                      <Badge variant="wait">{t(IS_TOUCH ? 'memo.edited.short' : 'memo.edited')}</Badge>
                     </Button>
                   )}
                 </div>
@@ -134,10 +139,11 @@ export function LineOverlay({
                 </div>
               )}
               {!picked && !isReadOnly && can && line.kind === 'todo' && (
-                <Button variant="secondary" size="sm" onMouseDown={keepFocus} onClick={() => onAssign(b.id)} className="pointer-events-auto absolute right-5 h-6 px-2.5 text-xs" style={{ top: (b.first - 24) / 2 }} data-memo-send>
+                <Button variant="secondary" size="sm" onMouseDown={keepFocus} onClick={() => onAssign(b.id)} className="hit-44 pointer-events-auto absolute right-5 h-6 px-2.5 text-xs phone:min-h-7 phone:min-w-0 phone:text-xs" style={{ top: (b.first - (IS_TOUCH ? 28 : 24)) / 2 }} data-memo-send>
                   {t('memo.send')}
                 </Button>
               )}
+              {onHold && !picked && !isReadOnly && can && <Grip onHold={() => onHold(b.id)} />}
               {picked && can && (
                 <Button
                   variant="ghost"
@@ -145,7 +151,7 @@ export function LineOverlay({
                   aria-checked={isPicked}
                   aria-label={memoPlain(line.text)}
                   onClick={() => onPick(b.id)}
-                  className="pointer-events-auto absolute inset-0 h-full justify-start rounded-lg bg-transparent! p-0 pl-2"
+                  className="pointer-events-auto absolute inset-0 h-full justify-start rounded-lg bg-transparent! p-0 pl-2 phone:min-h-0 phone:min-w-0"
                 >
                   <span aria-hidden className={cn('absolute left-2 flex size-[22px] items-center justify-center rounded-full', isPicked ? 'bg-(--primary-fill) text-white' : 'shadow-[inset_0_0_0_2px_var(--text-3)]')} style={{ top: (b.first - 22) / 2 }}>
                     {isPicked && <CheckIcon className="size-3.5" strokeWidth={3} />}
@@ -168,5 +174,38 @@ function RowAction({ view }: { view: MemoLinkView }) {
       {act.label}
       <span aria-hidden>›</span>
     </Button>
+  )
+}
+
+const HOLD_MS = 450
+/** 이만큼 움직이면 길게 누르기가 아니라 화면 내리기다 */
+const HOLD_SLOP = 8
+
+/** 줄 왼쪽 손잡이 — 글 위를 길게 누르면 기기의 글 고르기가 뜨므로, 줄 고르기는 여기서만 받는다 (9-14) */
+function Grip({ onHold }: { onHold(): void }) {
+  const press = useRef<{ x: number; y: number; timer: ReturnType<typeof setTimeout> } | null>(null)
+  const stop = () => {
+    clearTimeout(press.current?.timer)
+    press.current = null
+  }
+  useEffect(() => stop, [])
+  return (
+    <span
+      aria-hidden
+      title={t('memo.pick.hold')}
+      onPointerDown={(e) => {
+        stop()
+        press.current = { x: e.clientX, y: e.clientY, timer: setTimeout(() => (stop(), navigator.vibrate?.(10), onHold()), HOLD_MS) }
+      }}
+      onPointerMove={(e) => press.current && Math.hypot(e.clientX - press.current.x, e.clientY - press.current.y) > HOLD_SLOP && stop()}
+      onPointerUp={stop}
+      onPointerCancel={stop}
+      onMouseDown={keepFocus}
+      onContextMenu={(e) => e.preventDefault()}
+      className="pointer-events-auto absolute inset-y-0 left-0 flex w-[42px] touch-pan-y items-start justify-start pt-[7px] pl-1.5 text-(--text-3) select-none"
+      data-memo-grip
+    >
+      <GripVerticalIcon className="size-4 opacity-60" />
+    </span>
   )
 }

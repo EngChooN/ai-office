@@ -39,14 +39,14 @@ test("연습 '직원 추가' 단계(data-tour=hire)는 직원·조직 머리 버
   assert.match(tut, /if \(step === 'p1'\) s\.setView\('dashboard'\)/)
 })
 
-test('폰 아래 탭: 오늘의 업무·대화·결재함 + 더보기 (업무 보드는 오늘의 업무 탭 줄, 의견·후원은 도움말)', () => {
+test('폰 아래 탭: 오늘의 업무·대화·결재함·메모 + 더보기 (업무 보드는 오늘의 업무 탭 줄, 의견·후원은 도움말)', () => {
   const phone = read('layout/PhoneShell.tsx')
-  assert.match(phone, /const PHONE_TABS: View\[\] = \['today', 'chat', 'inbox'\]/)
-  assert.match(phone, /grid-cols-4/)
+  assert.match(phone, /const PHONE_TABS: View\[\] = \['today', 'chat', 'inbox', 'memo'\]/)
+  assert.match(phone, /grid-cols-5/)
   assert.ok(!phone.includes('openDonate'))
 })
 
-test('메모 메뉴: 오늘의 업무 바로 아래, 업무 모드에서도 보이고, 숫자 없음, 미리 불러오지 않음, 휴대폰 앱에서는 아직 숨김', async () => {
+test('메모 메뉴: 오늘의 업무 바로 아래, 업무 모드에서도 보이고, 숫자 없음, 미리 불러오지 않음, 휴대폰 앱에도 보임', async () => {
   const { NAV_GROUP_DEFS, visibleGroups } = await import('../src/renderer/features/navGroups.ts')
   const { t } = await import('../src/shared/i18n/index.ts')
   for (const isWorkMode of [false, true]) assert.deepEqual(visibleGroups(NAV_GROUP_DEFS, isWorkMode).slice(0, 3).map((g) => g.id), ['today', 'memo', 'talk'])
@@ -55,9 +55,26 @@ test('메모 메뉴: 오늘의 업무 바로 아래, 업무 모드에서도 보�
   const badges = nav.slice(nav.indexOf('export function useNavBadges'), nav.indexOf('export function useNavTabCounts'))
   assert.match(badges, /inbox: pending\.inbox/)
   assert.doesNotMatch(badges, /memo:/)
-  // 휴대폰 앱은 다음 단계에서 아래 탭으로 — PC·다른 PC 원격 창에는 보인다
-  assert.match(nav, /NAV_GROUP_DEFS\.filter\(\(g\) => !\(IS_MOBILE_SHELL && g\.id === 'memo'\)\)/)
+  assert.match(nav, /NAV_GROUPS: NavGroup\[\] = NAV_GROUP_DEFS\.map\(/)
   const pages = read('layout/pages.ts')
   assert.match(pages, /memo: \(\) => import\('@\/features\/memo\/MemoPage'\)/)
   assert.match(pages.slice(pages.indexOf('export function preloadPages')), /\.filter\(\(view\) => view !== 'memo'\)\.forEach/)
+})
+
+test('휴대폰 메모: 쓰기는 한 곳의 값으로 끄고(기본 끔) 시험용 앱만 켠다, 폰 틀은 글 쓰는 부품을 바로 불러오지 않는다', () => {
+  const phone = read('features/memo/phoneMemo.ts')
+  assert.match(phone, /const IS_PHONE_WRITE_READY = false\n/)
+  assert.match(phone, /export const CAN_WRITE = !IS_TOUCH \|\| IS_PHONE_WRITE_READY \|\| IS_TEST_APP/)
+  assert.doesNotMatch(phone, /from '[^']*(tiptap|memoStore|session|editor)/)
+  const shell = read('layout/PhoneShell.tsx')
+  assert.deepEqual(shell.match(/from '@\/features\/memo\/[^']+'/g), ["from '@/features/memo/phoneMemo'"])
+  // 메모 화면 안에서는 쓰기 켬·끔을 이 값으로만 가른다
+  for (const f of ['MemoPage.tsx', 'NoteEditor.tsx', 'NoteList.tsx', 'memoStore.ts', 'session.ts']) assert.doesNotMatch(read(`features/memo/${f}`), /IS_PHONE_WRITE_READY|MEMO_PHONE_WRITE/)
+})
+
+test('메모 다시 연결: 휴대폰·다른 PC 창이 이어지면 알리고, 메모가 듣고 새로 읽는다. 앱이 가려지면 저장한다', () => {
+  for (const f of ['mobile/install.ts', 'remote/install.ts']) assert.match(read(f), /session\.onResync\(\(\) => \{\n\s+tellResync\(\)/)
+  const store = read('features/memo/memoStore.ts')
+  assert.match(store, /addEventListener\(RESYNC_EVENT/)
+  assert.match(store, /addEventListener\('visibilitychange', \(\) => document\.visibilityState === 'hidden' && saveAll\(\)\)/)
 })

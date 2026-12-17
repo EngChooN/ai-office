@@ -13,11 +13,12 @@ const FromOne = OrderedList.extend({
   },
 })
 
-export const memoExtensions = () => [
+export const memoExtensions = (checkLabel?: (text: string) => string) => [
   StarterKit.configure({ heading: { levels: [1, 2] }, blockquote: false, code: false, codeBlock: false, horizontalRule: false, italic: false, strike: false, underline: false, link: false, trailingNode: false, orderedList: false }),
   FromOne,
   TaskList,
-  TaskItem.configure({ nested: true }),
+  // 체크 칸을 화면 읽기 프로그램에 읽어 줄 말 — 안 주면 부품의 영어 글이 나온다
+  TaskItem.configure({ nested: true, ...(checkLabel && { a11y: { checkboxLabel: (node) => checkLabel(node.firstChild?.textContent ?? '') } }) }),
   Shapes,
   LineId,
 ]

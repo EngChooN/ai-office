@@ -2,17 +2,19 @@
 import { create } from 'zustand'
 import { askConfirm } from '@/features/settingsKit'
 import { showToast } from '@/lib/toast'
+import { memoUnsavedKey } from '@/lib/webOwner'
+import { RESYNC_EVENT } from '@/lib/resync'
 import { SHELL } from '@/shell'
 import { t } from '@shared/i18n'
 import type { MemoDeviceRef, MemoLine, MemoNoteSummary } from '@shared/memo'
 import { newLineId } from './editor/lineId'
+import { isOneColumn } from './phoneMemo'
 import { MemoSession, type MemoBackup } from './session'
 
 /** 이 창을 켤 때마다 새로 만드는 기기 이름 — 한 번에 한 기기만 쓰기(D4)에 쓴다 */
 export const MEMO_DEVICE: MemoDeviceRef = { deviceId: newLineId(), deviceKind: SHELL === 'mobile' ? 'phone' : 'pc' }
 
 const OPEN_KEY = 'office.memo.open'
-const UNSAVED_KEY = 'office.memo.unsaved:'
 const store = {
   get(key: string): string | null {
     try {
@@ -30,7 +32,7 @@ const store = {
     }
   },
 }
-const backup: MemoBackup = { read: (id) => store.get(UNSAVED_KEY + id), write: (id, v) => store.set(UNSAVED_KEY + id, v) }
+const backup: MemoBackup = { read: (id) => store.get(memoUnsavedKey(id)), write: (id, v) => store.set(memoUnsavedKey(id), v) }
 
 interface MemoUi {
   notes: MemoNoteSummary[]
@@ -97,7 +99,11 @@ export async function openNote(id: string | null, opts: { isFresh?: boolean; isF
   const cur = get().session
   if (cur && cur.id === id) return
   if (cur && !opts.isForced && !(await mayLeave())) return
-  if (cur) void cur.leave().then(() => dropIdle(get().openId))
+  // 목록으로 돌아가면 방금 쓴 글이 목록에도 보이게 새로 읽는다
+  if (cur) void cur.leave().then(() => {
+    dropIdle(get().openId)
+    if (!id) void loadNotes()
+  })
   store.set(OPEN_KEY, id)
   set({ openId: id, session: null, openState: id ? 'loading' : 'none' })
   if (id && opts.isFresh) focusNote(id)
@@ -156,7 +162,7 @@ export async function deleteNote(note: MemoNoteSummary) {
   sessions.delete(note.id)
   if (get().openId === note.id) {
     set({ session: null, openId: null, openState: 'none' })
-    const next = liveNotes(get().notes).find((n) => n.id !== note.id)
+    const next = isOneColumn() ? undefined : liveNotes(get().notes).find((n) => n.id !== note.id)
     await openNote(next?.id ?? null, { isForced: true })
   }
   await loadNotes()
@@ -187,6 +193,15 @@ export async function settleConflict(s: MemoSession, isKeepMine: boolean) {
   await loadNotes()
 }
 
+/** 지난번에 저장 못 하고 적어 둔 글은 그 노트를 열지 않아도 저장을 마친다 (앱이 꺼졌거나 PC를 바꿨다 돌아왔을 때) */
+async function saveLeftovers() {
+  for (const n of liveNotes(get().notes)) {
+    if (sessions.has(n.id) || get().openId === n.id || backup.read(n.id) === null) continue
+    const detail = await window.office.memoGet(n.id).catch(() => null)
+    if (detail && !sessions.has(n.id) && get().openId !== n.id) adopt(new MemoSession(detail, window.office, MEMO_DEVICE, backup))
+  }
+}
+
 let isConnected = false
 /** 메모 알림·창 닫힘을 듣는다 — 메모 화면을 처음 열 때 한 번. 화면을 떠나도 남은 저장·보내기를 위해 계속 듣는다 */
 function connect() {
@@ -201,8 +216,19 @@ function connect() {
     if (isOwnSave) return
     for (const [id, s] of sessions) if (e.noteId === null || e.noteId === id) void s.refresh()
   })
-  window.addEventListener('pagehide', () => sessions.forEach((s) => s.saveOnExit()))
-  window.addEventListener('beforeunload', () => sessions.forEach((s) => s.saveOnExit()))
+  const saveAll = () => sessions.forEach((s) => s.saveOnExit())
+  window.addEventListener('pagehide', saveAll)
+  window.addEventListener('beforeunload', saveAll)
+  // 휴대폰은 앱을 내린 뒤 알림 없이 꺼질 수 있다 (lib/drafts.ts와 같은 때)
+  document.addEventListener('visibilitychange', () => document.visibilityState === 'hidden' && saveAll())
+  // 휴대폰·다른 PC 창: 끊긴 사이 놓친 알림을 메운다
+  window.addEventListener(RESYNC_EVENT, () => {
+    sessions.forEach((s) => void s.resume())
+    if (!isPageShown) return
+    void loadNotes()
+    const { openId, openState } = get()
+    if (openState === 'error') void openNote(openId, { isForced: true })
+  })
 }
 
 /** 메모 화면이 열려 있는 동안 — 돌려주는 함수로 떠난다 */
@@ -210,8 +236,11 @@ export function enterPage() {
   connect()
   isPageShown = true
   void loadNotes().then(() => {
+    void saveLeftovers()
     const { openId, notes, session } = get()
     if (session) return void session.refresh()
+    // 폰은 목록부터 (9-15)
+    if (isOneColumn()) return set({ openId: null, openState: 'none' })
     const live = liveNotes(notes)
     const first = live.find((n) => n.id === openId) ?? live[0]
     if (first) void openNote(first.id, { isForced: true })

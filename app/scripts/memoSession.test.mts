@@ -243,3 +243,104 @@ run('다른 기기가 고친 줄은 이 기기가 보내지 않는다', async ()
   assert.deepEqual(textOf(session.state.lines), ['휴대폰이 고침']); assert.equal(s.sent.length, 0)
   session.close()
 })
+
+/** 휴대폰이 넘겨받아 노트를 고친 것처럼 */
+const phoneWrites = (s: Server, change: Record<string, string>) => {
+  s.hold(PHONE)
+  s.note = { ...s.note, version: s.note.version + 1, lines: s.note.lines.map((l) => (change[l.id] === undefined ? l : { ...l, text: change[l.id] })) }
+}
+
+run('고친 직후 휴대폰이 넘겨받아 다른 일을 고쳐도, 내가 고친 글은 한 번 간다 (9-15 1번)', async () => {
+  const a = todo('a', '가'), b = todo('b', '나')
+  const s = new Server([a, b], [link('A', [a]), link('B', [b])])
+  const { session, log, type } = open(s)
+  session.setCursor('a'); type('a', '가 고침'); await tick(3_000)
+  phoneWrites(s, { b: '휴대폰이 고침' })
+  await session.refresh(); assert.equal(session.state.lock?.kind, 'phone')
+  await tick(60_000)
+  assert.deepEqual(s.sent, [['A']], '휴대폰이 고친 B는 휴대폰이 보낸다'); assert.equal(log.sent, 1)
+  session.close()
+})
+
+run('같은 일의 줄을 휴대폰이 이어 고치면 여기서는 보내지 않는다 — 쓰다 만 글이 가거나 두 번 가지 않게', async () => {
+  const a = todo('a', '가'), b = todo('b', '나')
+  const s = new Server([a, b], [link('AB', [a, b])])
+  const { session, type } = open(s)
+  session.setCursor('a'); type('a', '가 고침'); await tick(3_000)
+  phoneWrites(s, { b: '휴대폰이 쓰는 ㅈ' })
+  await session.refresh(); await tick(60_000)
+  assert.equal(s.sent.length, 0)
+  // 휴대폰 쪽: 넘겨받아 b를 고친 기기가 한 번 보낸다 (뒤쪽이 저장된 글로 묶음 전체를 견준다)
+  s.claim = null
+  const phone = open(s); phone.type('b', '휴대폰이 다 씀'); await tick(20_000)
+  assert.deepEqual(s.sent, [['AB']])
+  session.close(); phone.session.close()
+})
+
+run('휴대폰이 내 고친 줄을 지우면 보낼 것이 없다, 다른 줄만 지웠으면 내 글은 보낸다', async () => {
+  for (const [gone, sent] of [['a', 0], ['b', 1]] as const) {
+    const a = todo('a', '가'), b = todo('b', '나')
+    const s = new Server([a, b], [link('AB', [a, b])])
+    const { session, type } = open(s)
+    session.setCursor('a'); type('a', '가 고침'); await tick(3_000)
+    s.hold(PHONE); s.note = { ...s.note, version: s.note.version + 1, lines: s.note.lines.filter((l) => l.id !== gone) }
+    await session.refresh(); await tick(60_000)
+    assert.equal(s.sent.length, sent, gone)
+    session.close()
+  }
+})
+
+run('앱을 내리면 바로 저장하고, 답을 못 받아도 글을 적어 둔다 (9-15 3번)', async () => {
+  const s = new Server([todo('a', '가')])
+  const { session, box, type } = open(s)
+  type('a', '방금 친 글'); s.isDown = true; session.saveOnExit()
+  assert.match(box.text ?? '', /방금 친 글/); await settle(); assert.match(box.text ?? '', /방금 친 글/)
+  s.isDown = false; await session.resume()
+  assert.deepEqual(textOf(s.note.lines), ['방금 친 글']); assert.equal(box.text, null, '저장되면 적어 둔 것은 지운다')
+  session.close()
+})
+
+run('끊겼다 이어지면 쓰던 글을 저장하고 그사이 바뀐 것을 받는다', async () => {
+  const s = new Server([todo('a', '가')])
+  const { session, type } = open(s)
+  s.isDown = true; type('a', '끊긴 동안 글'); await tick(SAVE_IDLE_MS); assert.equal(session.state.save, 'failed')
+  s.isDown = false; await session.resume(); assert.equal(session.state.save, 'saved'); assert.deepEqual(textOf(s.note.lines), ['끊긴 동안 글'])
+  s.note = { ...s.note, version: 9, lines: [todo('a', 'PC가 고침')] }
+  await session.resume(); assert.deepEqual(textOf(session.state.lines), ['PC가 고침'])
+  session.close()
+})
+
+run('체크만 하는 화면은 저장하자마자 내려놓아 PC를 막지 않는다', async () => {
+  const s = new Server([todo('a', '가')])
+  const { session } = open(s)
+  await session.editOnce({ lines: [{ ...todo('a', '가'), checked: true }] })
+  assert.equal(s.note.lines[0].checked, true); assert.equal(s.claim, null); assert.equal(s.released, 1)
+  session.close()
+})
+
+run('두 기기가 같이 저장해도 글이 사라지지 않는다: 늦은 쪽은 거절되고 두 글이 다 남는다', async () => {
+  const s = new Server([todo('a', '가')])
+  const one = open(s), two = open(s)
+  one.type('a', 'PC 글'); two.type('a', '휴대폰 글'); await tick(SAVE_IDLE_MS)
+  assert.equal(s.saves.length, 1); const late = [one, two].find((x) => x.session.state.conflict) ?? assert.fail('늦은 쪽이 거절돼야 한다')
+  const mine = textOf(late.session.state.lines)[0]
+  assert.equal(await late.session.settleConflict({ id: 'copy', title: mine, lines: late.session.state.lines }), true)
+  assert.deepEqual([...textOf(s.note.lines), ...s.copies].sort(), ['PC 글', '휴대폰 글'].sort())
+  one.session.close(); two.session.close()
+})
+
+run('다른 기기가 쓰는 사이 저장이 막힌 글은 잠금이 풀리면 저절로 저장되고, 그쪽도 고쳤으면 고르게 한다', async () => {
+  for (const isBoth of [false, true]) {
+    const s = new Server([todo('a', '가')])
+    const { session, type } = open(s)
+    s.isDown = true; type('a', '끊긴 동안 내 글'); await tick(SAVE_IDLE_MS)
+    s.hold(PHONE); if (isBoth) s.note = { ...s.note, version: 2, lines: [todo('a', '휴대폰 글')] }
+    s.isDown = false; await session.resume()
+    assert.ok(session.state.lock); assert.deepEqual(textOf(session.state.lines), ['끊긴 동안 내 글'])
+    s.claim = null; await tick(31_000)
+    assert.equal(session.state.lock, null)
+    if (isBoth) assert.deepEqual(textOf(session.state.conflict?.lines ?? []), ['휴대폰 글'])
+    else assert.deepEqual(textOf(s.note.lines), ['끊긴 동안 내 글'])
+    session.close()
+  }
+})

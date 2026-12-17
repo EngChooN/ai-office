@@ -29,3 +29,12 @@
 .memo-text .ProseMirror-trailingBreak { user-select: none; }
 .memo-paper[data-picking] { cursor: default; }
 .memo-paper[data-picking] .memo-text { user-select: none; }
+/* 손가락 화면(휴대폰 앱) — 글자와 누르는 자리를 키우고, 아래 막대는 화면 끝·글자판 바로 위에 띄운다 */
+.memo-paper[data-touch] { padding-right: 16px; padding-bottom: calc(110px + max(var(--phone-foot, 0px), env(safe-area-inset-bottom, 0px))); }
+.memo-paper[data-touch] .memo-text { font-size: 16px; min-height: 160px; }
+.memo-paper[data-touch] .memo-text .memo-row { padding-bottom: 42px; }
+.memo-paper[data-touch] .memo-text li[data-checked] > label { position: relative; }
+.memo-paper[data-touch] .memo-text li[data-checked] > label::after { content: ''; position: absolute; top: -2px; left: -2px; width: 36px; height: 36px; }
+.memo-paper[data-touch] .memo-text[contenteditable='false'] { cursor: default; }
+.memo-bar[data-touch] { height: 56px; width: calc(100% - 16px); max-width: 440px; bottom: max(calc(var(--phone-foot, 0px) + 2px), calc(env(safe-area-inset-bottom, 0px) + 12px)); padding: 0 8px 0 6px; }
+:root[data-keyboard] .memo-bar[data-touch] { bottom: 8px; }

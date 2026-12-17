@@ -73,19 +73,28 @@ object PcBooks {
         return "?pc=${enc(pc)}&pcs=${book.entries.joinToString(",") { enc(it.id) }}"
     }
 
-    /** 끊은 PC의 보관 글을 웹 저장소에서 지우는 스크립트 (키는 web/lib/webOwner.ts의 DRAFT_PREFIX + PC 식별자) */
-    fun purgeDraftScript(pcId: String): String {
-        val key = "ai-office:drafts:v1:$pcId"
-        val q = buildString {
-            append('"')
-            for (c in key) when {
-                c == '"' || c == '\\' -> append('\\').append(c)
-                c.code < 0x20 || c == '<' || c == '>' || c == ' ' || c == ' ' -> append("\\u%04x".format(c.code))
-                else -> append(c)
-            }
-            append('"')
+    /** 글자를 스크립트 안에 안전하게 넣는 따옴표 문자열로 바꾼다 */
+    private fun jsString(text: String): String = buildString {
+        append('"')
+        for (c in text) when {
+            c == '"' || c == '\\' -> append('\\').append(c)
+            c.code < 0x20 || c == '<' || c == '>' || c == ' ' || c == ' ' -> append("\\u%04x".format(c.code))
+            else -> append(c)
         }
-        return "(function(){try{localStorage.removeItem($q);return localStorage.getItem($q)===null}catch(e){return false}})()"
+        append('"')
+    }
+
+    /**
+     * 끊은 PC의 보관 글과 저장 못 한 메모를 웹 저장소에서 지우는 스크립트. 하나라도 남으면 false(대기에 남아 다시 지운다)
+     * 키는 web/lib/webOwner.ts의 DRAFT_PREFIX + PC 식별자, MEMO_UNSAVED_PC_PREFIX + PC 식별자 + ":" + 노트
+     */
+    fun purgeDraftScript(pcId: String): String {
+        val draft = jsString("ai-office:drafts:v1:$pcId")
+        val memo = jsString("office.memo.unsaved.pc:$pcId:")
+        return "(function(){try{localStorage.removeItem($draft);" +
+            "var memos=function(){return Object.keys(localStorage).filter(function(k){return k.indexOf($memo)===0})};" +
+            "memos().forEach(function(k){localStorage.removeItem(k)});" +
+            "return localStorage.getItem($draft)===null&&memos().length===0}catch(e){return false}})()"
     }
 
     /** 새 연결을 넣는다. 같은 PC면 갱신(별칭·순서 유지, 3대가 차 있어도 허용), 새 PC가 4번째면 거부. 결과 PC가 현재 PC가 된다 */

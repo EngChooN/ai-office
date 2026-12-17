@@ -11,6 +11,7 @@ import { useDraft } from '@/lib/drafts'
 import { useHeld } from '@/lib/motion'
 import { showToast } from '@/lib/toast'
 import { cn } from '@/lib/utils'
+import { IS_TOUCH } from '@/shell'
 import { heldStaffIds } from '@/features/staffView'
 import { Face } from '@/features/today/parts'
 import { useOffice } from '@/store'
@@ -21,6 +22,7 @@ import { roleLabel } from '@shared/roleLabel'
 import type { Staff } from '@shared/types'
 import { assignPreview, sameSent } from './memoView'
 import { useMemoUi } from './memoStore'
+import { useIsMemoOffline } from './phoneMemo'
 import type { MemoSession } from './session'
 import { stateLabel } from './TaskBits'
 
@@ -36,7 +38,11 @@ export function AssignDialog({ session, lineIds, onClose, onDone }: { session: M
   return (
     <Dialog open={isOpen} onOpenChange={(o) => !o && onClose()}>
       {held && (
-        <DialogContent className="flex max-w-[min(480px,calc(100vw-32px))] flex-col gap-4">
+        <DialogContent
+          className="flex max-w-[min(480px,calc(100vw-32px))] flex-col gap-4"
+          // 손가락 화면: 이름 칸을 먼저 잡으면 글자판이 올라와 직원 고르는 칸을 가린다 — 창만 잡는다
+          onOpenAutoFocus={IS_TOUCH ? (e) => (e.preventDefault(), (e.currentTarget as HTMLElement).focus()) : undefined}
+        >
           <AssignForm key={held.join()} session={session} lineIds={held} onClose={onClose} onDone={onDone} />
         </DialogContent>
       )}
@@ -59,6 +65,7 @@ function AssignForm({ session, lineIds, onClose, onDone }: { session: MemoSessio
   const [find, setFind] = useState('')
   const [error, setError] = useState('')
   const [isSending, setIsSending] = useState(false)
+  const isOffline = useIsMemoOffline()
 
   const name = memoDisplayTitle({ title: noteTitle, lines })
   const p = useMemo(() => assignPreview({ noteTitle: name, lines, lineIds: ids, links, mode }), [name, lines, ids, links, mode])
@@ -73,7 +80,7 @@ function AssignForm({ session, lineIds, onClose, onDone }: { session: MemoSessio
   const shown = q ? ordered.filter((s) => [s.name, s.role, roleLabel(s.role)].some((x) => x.toLowerCase().includes(q))) : ordered
 
   const send = async () => {
-    if (!target || !n || isSending) return
+    if (!target || !n || isSending || isOffline) return
     setIsSending(true)
     setError('')
     try {
@@ -177,7 +184,7 @@ function AssignForm({ session, lineIds, onClose, onDone }: { session: MemoSessio
           </p>
         ) : (
           <p className="text-muted-foreground m-0 rounded-(--r-in) bg-(--surface-2) px-4 py-2.5" data-memo-guide>
-            {[target && n > 0 ? guideOf(target, isLead(target.id), n) : t('memo.assign.pickWho'), p.dropped ? t('memo.assign.dropped', { n: p.dropped }) : ''].filter(Boolean).join(' ')}
+            {isOffline ? t('memo.offline.assign') : [target && n > 0 ? guideOf(target, isLead(target.id), n) : t('memo.assign.pickWho'), p.dropped ? t('memo.assign.dropped', { n: p.dropped }) : ''].filter(Boolean).join(' ')}
           </p>
         )}
       </div>
@@ -185,7 +192,7 @@ function AssignForm({ session, lineIds, onClose, onDone }: { session: MemoSessio
         <Button variant="secondary" onClick={onClose}>
           {t('common.cancel')}
         </Button>
-        <Button disabled={!target || !n || isSending} onClick={() => void send()} data-memo-submit>
+        <Button disabled={!target || !n || isSending || isOffline} onClick={() => void send()} data-memo-submit>
           <SendIcon className="size-4" />
           {n > 1 ? t('memo.assign.goN', { n }) : t('memo.send')}
         </Button>

@@ -25,13 +25,15 @@ import { LoadErrorBoundary } from '@/components/load-error-boundary'
 import { fmtDate, t } from '@shared/i18n'
 import { useIsSlim, useIsSplit } from './useLayout'
 import { isPhoneOneColumn, openRoomsTab, useChatView } from '@/features/chatView'
+import { askMemoList, CAN_WRITE } from '@/features/memo/phoneMemo'
 
 // 폰 틀 (docs/specs/android-pc-layout.md 2절): 상단 바 · 연결 배너 · 기존 화면 · 아래 탭 5칸 · 더보기 시트
 // 화면 컴포넌트·색·아이콘·문구는 PC 것을 그대로 쓰고, 틀만 바꾼다. 직원 패널은 전체 화면 시트(StaffPanel의 phone: 클래스)
 
-// 아래 탭: 오늘의 업무·대화·결재함 + 더보기 (업무 모드도 같다 — 첫 화면이 오늘의 업무).
+// 아래 탭: 오늘의 업무·대화·결재함·메모 + 더보기 (업무 모드도 같다 — 첫 화면이 오늘의 업무).
+// 12-17 D5(memo.md 8절): 메모를 넣어 다섯 칸.
 // 12-09 E1: 업무 보드는 오늘의 업무 안 '목록|보드' 탭 줄로, 회의는 '대화' 묶음 탭으로 — 아래 탭은 그 묶음(navGroups)째 고른 모양
-const PHONE_TABS: View[] = ['today', 'chat', 'inbox']
+const PHONE_TABS: View[] = ['today', 'chat', 'inbox', 'memo']
 const WORK_TABS: View[] = PHONE_TABS
 /** 본문 판 아래 끝과 떠 있는 탭 위 끝 사이 숨 간격 (DemoStageHost·ResultDetail도 이 값에 맞춰 계산) */
 const PHONE_FOOT_BREATH = 10
@@ -47,7 +49,8 @@ export function PhoneShell({ children }: { children?: React.ReactNode }) {
   const connection = useMobileUi((s) => s.connection)
   const wasOpen = useMobileUi((s) => s.wasOpen)
   // 끊긴 동안에는 결재·지시가 늦게 들어가 엉뚱하게 처리되지 않게 본문 조작을 막는다 (마지막 화면은 보인다)
-  const isOffline = wasOpen && connection !== 'open'
+  // 메모는 막지 않는다 — 끊겨도 마지막으로 본 글을 내려 읽을 수 있고, 쓰기·시키기는 화면이 스스로 막는다 (memo.md 3-11)
+  const isOffline = wasOpen && connection !== 'open' && view !== 'memo'
   // 세로 폰(600 미만)·좌우 분할(가운데 폭) 대화 화면은 묶음 탭 줄을 뺀다 — '단체방|빠른 대화' 칸이 맨 위 탭 줄을 맡는다(회의실은 목록 바로가기에).
   // 위 '대화' 제목 줄은 목록에서 다른 페이지처럼 보이고(12-16), 폰 한 칸 방 안에서만 숨는다(index.css .phone-room-hide — 방 머리 ‹ · 제목 알약 · ⋯부터)
   // 훅은 따로 먼저 부른다 — ||로 이으면 돌리거나 접을 때 훅 개수가 달라져 화면이 사라진다 (scripts/hookOrder.test.mts가 막는다)
@@ -132,7 +135,7 @@ const PAGE_SEARCH_VIEWS: View[] = ['today', 'inbox', 'board', 'manuals', 'knowle
 const PAGE_NEW_VIEWS: View[] = ['org', 'schedule']
 const PAGE_NEW_LABEL: Partial<Record<View, () => string>> = { org: () => t('v3org.new'), schedule: () => t('v3sched.new') }
 /** 머리는 시안대로 ✨+찾기로 두고, 새로 만들기는 아래 오른쪽 둥근 ＋가 맡는 화면 (매뉴얼 탭 '매뉴얼 추가' — 가져오기도 그 창의 한 갈래, 옛 능력 추가 버튼 없앰) */
-const FAB_NEW_VIEWS: Partial<Record<View, () => string>> = { manuals: () => t('manualStart.button') }
+const FAB_NEW_VIEWS: Partial<Record<View, () => string>> = { manuals: () => t('manualStart.button'), ...(CAN_WRITE ? { memo: () => t('memo.new') } : {}) }
 
 function PhoneTopBar({ onHelp }: { onHelp: () => void }) {
   const view = useOffice((s) => s.view)
@@ -170,8 +173,8 @@ function PhoneTopBar({ onHelp }: { onHelp: () => void }) {
             <SparkleIcon className="size-5" />
           </Button>
         )}
-        {/* 찾기: 화면 안 찾기 칸이 있으면 그 칸을 펼치고, 없으면 빠른 비서(⌘K 창과 같은 것: 업무·직원 찾기·비서에게 묻기)를 아래 시트로 */}
-        {hasPageSearch ? (
+        {/* 찾기: 화면 안 찾기 칸이 있으면 그 칸을 펼치고, 없으면 빠른 비서(⌘K 창과 같은 것: 업무·직원 찾기·비서에게 묻기)를 아래 시트로. 메모는 목록 위에 찾기 칸이 늘 보여 뺀다 */}
+        {view === 'memo' ? null : hasPageSearch ? (
           <Button size="icon" variant="ghost" className={cn(HEADER_ICON, isPageSearchOpen && 'gsel text-primary')} onClick={() => setPageSearchOpen(!isPageSearchOpen)} aria-label={view === 'chat' ? t('talk.list.find') : t('wk.board.searchOpen')} aria-expanded={isPageSearchOpen}>
             <SearchIcon className="size-5" />
           </Button>
@@ -253,7 +256,7 @@ function NoticeBar() {
   )
 }
 
-const TAB_GLYPH: Partial<Record<View, NavGlyphName>> = { today: 'home', chat: 'chat', board: 'board', inbox: 'inbox' }
+const TAB_GLYPH: Partial<Record<View, NavGlyphName>> = { today: 'home', chat: 'chat', board: 'board', inbox: 'inbox', memo: 'memo' }
 
 function PhoneTabBar({ ref }: { ref: React.Ref<HTMLDivElement> }) {
   const view = useOffice((s) => s.view)
@@ -284,18 +287,18 @@ function PhoneTabBar({ ref }: { ref: React.Ref<HTMLDivElement> }) {
     // 탭 막대 오른쪽에 둥근 ＋(새 업무) 유리 버튼 (시안 .bnav .fab 62, 사이 8)
     // 폭은 화면을 따라 늘지 않고 390 폰의 폭(358)까지만 — 더 넓은 화면(가로·태블릿)에선 그 폭 그대로 가운데 (12-11 대표 지시)
     <div ref={ref} className="phone-tabbar absolute inset-x-4 mx-auto max-w-[358px] bottom-[calc(16px+env(safe-area-inset-bottom,0px))] z-20 flex items-center gap-2">
-      <nav ref={navRef} aria-label={t('shell.moreDesc')} className="glass glass-lg short:h-[52px] grid h-[62px] relative min-w-0 flex-1 grid-cols-4 rounded-full p-(--tabbar-inset)">
+      <nav ref={navRef} aria-label={t('shell.moreDesc')} className="glass glass-lg short:h-[52px] grid h-[62px] relative min-w-0 flex-1 grid-cols-5 rounded-full p-(--tabbar-inset)">
         {/* 고른 탭의 회색 알약 — 탭을 바꾸면 옆으로 미끄러진다 (29절 8번) */}
         <span ref={thumbRef} aria-hidden className="mo-thumb gsel" />
         {tabs.map((v) => {
           const item = NAV_ITEMS.find((i) => i.view === v)!
-          return <Tab key={v} label={item.label} shortLabel={t(`shell.tab.${v}` as 'shell.tab.today')} glyph={TAB_GLYPH[v] ?? 'home'} isSelected={tabGroup(v) === tabGroup(view)} badge={groupBadge(groupOfView(NAV_GROUP_DEFS, v)!, badges, isWorkMode)} onClick={() => (setView(v), v === 'chat' && isPhoneOneColumn() && openRoomsTab())} tour={`nav-${v}`} />
+          return <Tab key={v} label={item.label} shortLabel={t(`shell.tab.${v}` as 'shell.tab.today')} glyph={TAB_GLYPH[v] ?? 'home'} isSelected={tabGroup(v) === tabGroup(view)} badge={groupBadge(groupOfView(NAV_GROUP_DEFS, v)!, badges, isWorkMode)} onClick={() => (setView(v), v === 'chat' && isPhoneOneColumn() && openRoomsTab(), v === 'memo' && isPhoneOneColumn() && askMemoList())} tour={`nav-${v}`} />
         })}
         <Tab label={t('shell.more')} shortLabel={t('shell.more')} glyph="more"isSelected={isMoreSelected} badge={moreBadge} onClick={() => setMoreOpen(true)} tour="nav-more" />
       </nav>
       <button type="button" onClick={() => (fabNewLabel ? askPageNew() : openNewTask())} aria-label={fabNewLabel ?? t('shell.newTask')} data-tour="nav-new-task" className="glass glass-lg text-primary short:size-[52px] inline-flex size-[62px] shrink-0 flex-col items-center justify-center gap-0.5 rounded-full">
         <PlusIcon className="short:size-[27px] size-[22px]" strokeWidth={2} />
-        <span className="short:hidden max-w-[56px] truncate text-[10px] leading-none font-semibold">{t('shell.newTaskShort')}</span>
+        <span className="short:hidden max-w-[56px] truncate text-[10px] leading-none font-semibold">{view === 'memo' && fabNewLabel ? fabNewLabel : t('shell.newTaskShort')}</span>
       </button>
     </div>
   )

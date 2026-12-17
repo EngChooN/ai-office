@@ -64,8 +64,8 @@ export class MemoSession {
   private saving: Promise<boolean> | null = null
   private claimedAt = 0
   private lockTimer: ReturnType<typeof setTimeout> | undefined
-  /** 내가 이 기기에서 고친 시킨 줄 — 다른 기기에서 고쳤거나 열 때 이미 달랐던 줄은 저절로 보내지 않는다 */
-  private touched = new Set<string>()
+  /** 시킨 기록마다, 내가 이 기기에서 고친 줄 — 다른 기기에서 고쳤거나 열 때 이미 달랐던 줄은 저절로 보내지 않는다 */
+  private touched = new Map<string, Set<string>>()
   private cursor: string | null = null
   private sendTimer: ReturnType<typeof setTimeout> | undefined
   private isClosed = false
@@ -121,6 +121,12 @@ export class MemoSession {
     clearTimeout(this.saveTimer)
     if (this.isClosed) return
     this.saveTimer = setTimeout(() => void this.flush(), ms)
+  }
+
+  /** 한 번 고치고 바로 저장한 뒤 내려놓는다 — 체크만 하는 화면(휴대폰 쓰기 끔)이 다른 기기의 쓰기를 30초 막지 않게 */
+  async editOnce(patch: { title?: string; lines?: MemoLine[] }): Promise<void> {
+    this.edit(patch)
+    if ((await this.flush()) && !this.isDirty) await this.putDown()
   }
 
   /** 지금 글을 저장한다. 다 저장됐으면 true */
@@ -190,7 +196,7 @@ export class MemoSession {
     this.backup.write(this.id, JSON.stringify({ title: this.state.title, lines: this.state.lines, baseVersion: this.state.version }))
   }
 
-  /** 창이 닫힐 때 — 저장 요청을 보내고, 답을 못 받을 수 있으니 적어도 둔다 */
+  /** 창이 닫히거나 앱이 가려질 때(휴대폰은 그대로 꺼질 수 있다) — 저장 요청을 보내고, 답을 못 받을 수 있으니 적어도 둔다 */
   saveOnExit() {
     if (!this.isDirty) return
     this.writeBackup()
@@ -270,6 +276,7 @@ export class MemoSession {
           this.claimedAt = Date.now()
           this.set({ lock: null })
           this.receive(r.note)
+          this.checkSend(false)
           if (this.isDirty) void this.flush()
           return true
         }
@@ -287,8 +294,31 @@ export class MemoSession {
   /** 저장된 글이 더 새것이면 받는다. 내가 고치던 글이 있으면 건드리지 않는다 — 저장할 때 버전이 걸러 준다 */
   private receive(note: MemoNote) {
     if (note.version <= this.state.version || this.isDirty || this.saving) return
-    this.touched.clear()
+    this.handOver(note.lines)
     this.set({ title: note.title, lines: note.lines, version: note.version, updatedAt: note.updatedAt, epoch: this.state.epoch + 1 })
+  }
+
+  /**
+   * 다른 기기의 글로 바뀔 때 보낼 몫을 가른다: 그 기기가 고친 일은 그쪽이 다 고친 뒤 보낸다(쓰다 만 글이 가거나 두 번 가지 않게).
+   * 내가 고치고 아직 못 보낸 나머지 일은 남겨 여기서 보낸다. 지운 줄은 그쪽이 보내지 않으므로 셈하지 않는다
+   */
+  private handOver(next: readonly MemoLine[]) {
+    const mine = new Map(this.state.lines.map((l) => [l.id, l.text]))
+    const theirs = new Map(next.map((l) => [l.id, l.text]))
+    for (const v of this.state.links) {
+      if (!this.touched.has(v.link.id)) continue
+      const isTaken = [...this.baseIds(v)].some((id) => {
+        const now = theirs.get(id)
+        return now !== undefined && memoPlain(now).trim() !== '' && !isSameMemoText(now, mine.get(id) ?? '')
+      })
+      if (isTaken) this.touched.delete(v.link.id)
+    }
+  }
+
+  /** 끊겼다가 다시 이어짐 — 못 저장한 글부터 저장하고 새 글을 받는다 */
+  async resume(): Promise<void> {
+    await this.flush()
+    await this.refresh()
   }
 
   async refresh(): Promise<void> {
@@ -304,6 +334,8 @@ export class MemoSession {
     this.applyClaim(d)
     this.set({ links: d.links, isGone: d.note.deletedAt !== null })
     this.receive(d.note)
+    // 다른 기기가 쓰는 동안 저장이 막혔던 글 — 잠금이 풀리면 저절로 저장한다(그사이 글이 바뀌었으면 겹침으로 고르게 된다)
+    if (this.state.save === 'failed' && this.isDirty && this.canEdit && !this.saving) void this.flush()
     this.checkSend(false)
   }
 
@@ -316,7 +348,7 @@ export class MemoSession {
       if (!r?.ok) return false
     }
     this.savedRev = this.rev
-    this.touched.clear()
+    this.handOver(latest.lines)
     this.backup.write(this.id, null)
     this.set({ conflict: null, save: 'saved', title: latest.title, lines: latest.lines, version: latest.version, updatedAt: latest.updatedAt, epoch: this.state.epoch + 1 })
     await this.refresh()
@@ -327,10 +359,14 @@ export class MemoSession {
   async leave(): Promise<void> {
     this.setCursor(null)
     const ok = await this.flush()
-    if (ok && this.claimedAt) {
-      this.claimedAt = 0
-      await this.api.memoRelease(this.id, this.device).catch(() => {})
-    }
+    if (ok) await this.putDown()
+  }
+
+  /** 쓰는 중 표시를 내려놓는다 */
+  private async putDown() {
+    if (!this.claimedAt) return
+    this.claimedAt = 0
+    await this.api.memoRelease(this.id, this.device).catch(() => {})
   }
 
   close() {
@@ -347,19 +383,20 @@ export class MemoSession {
   }
 
   private noteTouched(next: readonly MemoLine[]) {
-    const tracked = new Set(this.state.links.flatMap((v) => v.link.baseLines.map((b) => b.id)))
-    if (!tracked.size) return
+    if (!this.state.links.length) return
     const before = new Map(this.state.lines.map((l) => [l.id, l.text]))
-    for (const l of next) {
-      const old = before.get(l.id)
-      if (tracked.has(l.id) && old !== undefined && !isSameMemoText(old, l.text)) this.touched.add(l.id)
+    const changed = new Set(next.filter((l) => before.has(l.id) && !isSameMemoText(before.get(l.id) as string, l.text)).map((l) => l.id))
+    if (!changed.size) return
+    for (const v of this.state.links) {
+      const ids = v.link.baseLines.flatMap((b) => (changed.has(b.id) ? [b.id] : []))
+      if (ids.length) this.touched.set(v.link.id, new Set([...(this.touched.get(v.link.id) ?? []), ...ids]))
     }
   }
 
   /** 보낼 것: 안 끝난 일에 달린 줄 가운데, 내가 고쳐서 시킬 때 글과 달라진 것이 있는 기록 (굵게만·원래대로·다 지운 줄은 뺀다) */
   pending(): MemoLinkView[] {
     if (!this.touched.size) return []
-    return this.state.links.filter((v) => isMemoOpen(v.status) && !v.status.taskGone && editedIn(v, this.state.lines).some((id) => this.touched.has(id)))
+    return this.state.links.filter((v) => isMemoOpen(v.status) && !v.status.taskGone && editedIn(v, this.state.lines).some((id) => this.touched.get(v.link.id)?.has(id)))
   }
 
   /** 쓰는 자리가 옮겨 감 (편집칸을 벗어나면 null) */
@@ -434,7 +471,7 @@ export class MemoSession {
     // 보내는 사이 또 고친 줄은 남겨 다음에 보낸다
     const now = new Map(this.state.lines.map((l) => [l.id, l.text]))
     const handled = new Set([...r.sent.flatMap((s) => s.linkIds), ...r.skipped.map((s) => s.linkId)])
-    for (const v of this.state.links) if (handled.has(v.link.id)) for (const id of this.baseIds(v)) if (now.get(id) === sentText.get(id)) this.touched.delete(id)
+    for (const id of handled) for (const line of this.touched.get(id) ?? []) if (now.get(line) === sentText.get(line)) this.touched.get(id)?.delete(line)
     if (r.sent.length) this.hooks.onSent?.(r.sent.length)
     if (r.skipped.some((s) => s.reason !== 'unchanged')) this.hooks.onSendSkipped?.()
     this.set({ send: 'idle' })
