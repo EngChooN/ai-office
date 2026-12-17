@@ -1159,15 +1159,27 @@ export function settleChatApproval(approval: ChatApproval): ChatMessage | null {
   return toChatMessage({ ...row, approval: JSON.stringify(approval) })
 }
 
-/** 업무 대화방: 이 업무들(맨 위 + 하위)에 이어진 글을 최근부터 limit개 — 메타에 업무 id가 든 글만 후보로 잡고 정확히 걸러 낸다 (방별 300개 한도와 무관) */
-export function threadChats(taskIds: readonly string[], match: (m: ChatMessage) => boolean, limit: number, beforeId?: number): { messages: ChatMessage[]; hasMore: boolean; total: number } {
-  if (!taskIds.length) return { messages: [], hasMore: false, total: 0 }
+/** threadChats가 한 번에 읽는 후보 수의 아래값 — 작은 쪽을 청해도 잘게 여러 번 읽지 않게 */
+const THREAD_BATCH_MIN = 100
+
+/**
+ * 업무 대화방: 이 업무들(맨 위 + 하위)에 이어진 글을 최근부터 limit개 (방별 300개 한도와 무관).
+ * 메타에 업무 id가 든 글을 후보로 잡고 match로 정확히 걸러 낸다. 후보에는 다른 업무 글이 섞이므로, 통과한 글이 limit+1개(더 있는지 알 만큼)가 될 때까지만 나눠 읽는다
+ */
+export function threadChats(taskIds: readonly string[], match: (m: ChatMessage) => boolean, limit: number, beforeId?: number): { messages: ChatMessage[]; hasMore: boolean } {
+  if (!taskIds.length) return { messages: [], hasMore: false }
   const likes = taskIds.map(() => 'meta LIKE ?').join(' OR ')
   const args = taskIds.map((id) => `%"taskId":"${id.replace(/[%_"\\]/g, '')}"%`)
-  const rows = all<ChatRow>(`SELECT * FROM chat WHERE meta IS NOT NULL AND (${likes}) ORDER BY id DESC`, ...args).map(toChatMessage).filter(match)
-  const older = beforeId === undefined ? rows : rows.filter((m) => m.id < beforeId)
-  const page = older.slice(0, limit)
-  return { messages: page.reverse(), hasMore: older.length > limit, total: rows.length }
+  const batch = Math.max(limit + 1, THREAD_BATCH_MIN)
+  const found: ChatMessage[] = []
+  let cursor = beforeId ?? Number.MAX_SAFE_INTEGER
+  while (found.length <= limit) {
+    const rows = all<ChatRow>(`SELECT * FROM chat WHERE id < ? AND meta IS NOT NULL AND (${likes}) ORDER BY id DESC LIMIT ?`, cursor, ...args, batch)
+    found.push(...rows.map(toChatMessage).filter(match))
+    if (rows.length < batch) break
+    cursor = rows[rows.length - 1].id
+  }
+  return { messages: found.slice(0, limit).reverse(), hasMore: found.length > limit }
 }
 
 /** 업무 대화방에만 보이는 글 중 이 id 뒤의 것 (업무별 안 읽은 수) */

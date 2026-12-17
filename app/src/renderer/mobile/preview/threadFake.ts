@@ -204,11 +204,13 @@ export function installThreadFake({ snapshot, staff, chat, pushSnapshot, emitCha
   const taskThread = (taskId: string, opts?: { beforeId?: number; limit?: number } | null): TaskThreadPage => {
     const id = topOf(String(taskId ?? ''))
     const task = getTask(id)
-    if (!task) return { messages: [], hasMore: false, total: 0, task: null }
+    if (!task) return { messages: [], hasMore: false, task: null }
     const all = chat.filter((m) => isShownInThread(m, id, topOf)).sort((a, b) => a.id - b.id)
     const isOld = task.status === 'done' && !canReopen(task, Date.now())
+    const { messages, hasMore } = pageOf(all, opts)
     return {
-      ...pageOf(all, opts),
+      messages,
+      hasMore,
       task: { id, title: task.title, status: task.status, room: roomOfTask(id) ?? GLOBAL_ROOM, assigneeId: task.assigneeId, isReadOnly: isOld, reopensOnSend: task.status === 'done' && !isOld },
     }
   }
@@ -323,7 +325,7 @@ export function installThreadFake({ snapshot, staff, chat, pushSnapshot, emitCha
   }
 }
 
-/** db.chatPage·threadChats와 같은 쪽 나누기: 최근부터 limit개(기본 100), total은 전체 수 */
+/** db.chatPage·threadChats와 같은 쪽 나누기: 최근부터 limit개(기본 100). total은 전체 수 (chatPage만 쓴다) */
 function pageOf(all: ChatMessage[], opts?: { beforeId?: number; limit?: number } | null): ChatPage {
   const limit = Math.min(Math.max(Math.floor(Number(opts?.limit) || 100), 1), 500)
   const older = typeof opts?.beforeId === 'number' ? all.filter((m) => m.id < opts.beforeId!) : all

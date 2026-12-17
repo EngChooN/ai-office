@@ -39,8 +39,6 @@ export interface ChatTargetPreview {
 export interface TaskThreadPage {
   messages: ChatMessage[]
   hasMore: boolean
-  /** 이 업무에 이어진 글 수 */
-  total: number
   /** 업무 줄 정보 (없는 업무면 null) */
   task: {
     id: string

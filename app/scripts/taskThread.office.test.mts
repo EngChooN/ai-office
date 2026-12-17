@@ -24,7 +24,9 @@ const { ClaudeRuntime } = await import('../src/main/ai/claude.ts')
 const { t } = await import('../src/shared/i18n/index.ts')
 const db = await import('../src/main/db.ts')
 const { startLocalMcp, stopLocalMcp } = await import('../src/main/mcp/localMcp.ts')
+const { pickFields } = await import('../src/main/remote/v2.ts')
 type Task = import('../src/shared/types.ts').Task
+type ChatReservationInput = import('../src/shared/types.ts').ChatReservationInput
 
 await startLocalMcp()
 after(() => {
@@ -264,6 +266,63 @@ test('예약한 말은 만들 때 보인 받는 업무를 보낼 때도 그대�
   await flush()
   assert.equal(chat(chatIdOf('예약 말 셋'))?.taskRoute?.kind, 'new')
 })
+
+/** 예약을 만들고 보낸다 — 휴대폰 원격 통로의 허용 값 거르기를 거쳐도 같은지 함께 본다 */
+async function reserveAndSend(input: ChatReservationInput, viaPhone = false) {
+  const [arg] = viaPhone ? (pickFields('saveChatReservation', [input]) as [ChatReservationInput]) : [input]
+  office.saveChatReservation(arg)
+  // 저장소에도 남아야 앱을 껐다 켠 뒤에도 같은 곳으로 간다
+  assert.deepEqual(db.loadChatReservations().find((r) => r.id === input.id)?.taskTarget, input.taskTarget)
+  office.chatReservationAction(input.id, 'send')
+  await flush()
+  return chat(chatIdOf(input.text))!
+}
+const once = (id: string, text: string, room: string, taskTarget: ChatReservationInput['taskTarget']): ChatReservationInput => ({ id, kind: 'once', text, room, at: Date.now() + 60_000, enabled: true, taskTarget })
+
+for (const viaPhone of [false, true])
+  test(`업무 대화방에서 예약한 말은 한 번·반복 모두 그 업무 대화방에만 보이고 그 업무의 리더가 받는다 (${viaPhone ? '휴대폰' : 'PC'})`, async () => {
+    const { team, a, b, id } = await start()
+    // 업무의 리더를 방의 리더와 다르게 — 방이 아니라 업무를 보고 받는 직원을 정하는지
+    office.updateTeam(team.id, { leadId: b })
+    const target = { kind: 'task', taskId: id, inThread: true } as const
+    const sent = [
+      await reserveAndSend(once('th-1', '업무방 예약 한 번', team.id, target), viaPhone),
+      await reserveAndSend({ id: 'th-2', kind: 'repeat', text: '업무방 예약 반복', room: team.id, time: '09:00', weekdays: [0, 1, 2, 3, 4, 5, 6].filter((d) => d !== new Date().getDay()), enabled: true, taskTarget: target }, viaPhone),
+    ]
+    for (const m of sent) {
+      assert.equal(m.threadOnly, true, m.text)
+      assert.deepEqual(m.taskRoute, target)
+      assert.equal(m.linkedTask?.taskId, id)
+      assert.deepEqual(m.deliveries?.map((d) => d.staffId), [a])
+      assert.ok(office.taskThread(id).messages.some((x) => x.id === m.id))
+    }
+    assert.deepEqual(db.loadChatReservations().find((r) => r.id === 'th-2')?.taskTarget, target, '반복은 보낸 뒤에도 값이 남는다')
+  })
+
+test('단체방에서 업무를 골라 예약한 말은 단체방에도 보인다', async () => {
+  const { team, id } = await start()
+  const m = await reserveAndSend(once('rm-1', '단체방 예약', team.id, { kind: 'task', taskId: id }), true)
+  assert.equal(m.threadOnly, undefined)
+  assert.deepEqual(m.taskRoute, { kind: 'task', taskId: id })
+  assert.ok(office.taskThread(id).messages.some((x) => x.id === m.id))
+})
+
+for (const gone of ['끝난 지 3일 지남', '지워짐'] as const)
+  test(`업무 대화방에서 예약한 말은 보낼 때 업무가 ${gone}이면 새 일로 단체방에 보인다`, async () => {
+    const { team, a, id } = await start()
+    office.saveChatReservation(once('gone-1', '갈 곳 잃은 예약', team.id, { kind: 'task', taskId: id, inThread: true }))
+    rt(a).result('끝')
+    await settle()
+    if (gone === '지워짐') office.deleteTask(id)
+    else ageDone(id, 4 * DAY)
+    office.chatReservationAction('gone-1', 'send')
+    await flush()
+    const m = chat(chatIdOf('갈 곳 잃은 예약'))!
+    assert.deepEqual(m.taskRoute, { kind: 'new' })
+    assert.equal(m.threadOnly, undefined)
+    assert.equal(m.room, team.id)
+    assert.ok(m.deliveries?.length, '받는 직원이 있다')
+  })
 
 // ── 4. 답장 ──
 

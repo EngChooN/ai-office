@@ -6786,7 +6786,7 @@ ${m.summary}`, teamId: this.teamOf(chair.id)?.id ?? null, labId: lab?.id ?? null
     const get = (x: string) => this.tasks.get(x)
     const topId = topTaskId(String(taskId ?? ''), get)
     const task = this.tasks.get(topId)
-    if (!task || task.isPractice) return { messages: [], hasMore: false, total: 0, task: null }
+    if (!task || task.isPractice) return { messages: [], hasMore: false, task: null }
     const limit = Math.min(Math.max(Math.floor(Number(opts?.limit) || 100), 1), 500)
     const beforeId = typeof opts?.beforeId === 'number' && Number.isFinite(opts.beforeId) ? opts.beforeId : undefined
     const family = [...this.tasks.values()].filter((x) => topTaskId(x.id, get) === topId)
@@ -7473,7 +7473,7 @@ ${m.summary}`, teamId: this.teamOf(chair.id)?.id ?? null, labId: lab?.id ?? null
       sentCount: prev?.sentCount ?? 0,
       createdAt: prev?.createdAt ?? Date.now(),
       // 만들 때 '받는 업무'에 보인 값 — 보낼 시각까지 그대로 가져간다
-      ...(input.taskTarget && ['task', 'new', 'none'].includes(input.taskTarget.kind) ? { taskTarget: { kind: input.taskTarget.kind, ...(typeof input.taskTarget.taskId === 'string' ? { taskId: input.taskTarget.taskId } : {}) } } : {}),
+      ...(input.taskTarget && ['task', 'new', 'none'].includes(input.taskTarget.kind) ? { taskTarget: { kind: input.taskTarget.kind, ...(typeof input.taskTarget.taskId === 'string' ? { taskId: input.taskTarget.taskId } : {}), ...(input.taskTarget.inThread === true ? { inThread: true } : {}) } } : {}),
     }
     // 오후에 '평일 9시 반복'을 만들면 바로 한 번 나가지 않게, 오늘 몫은 건너뛴다
     this.putReservation(skipPassedToday(next, new Date()))

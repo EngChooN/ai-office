@@ -16,7 +16,7 @@ import { RoomWorkDetail } from './RoomWorkDetail'
 import { closeThread, useTopOf } from './thread'
 
 // 업무 대화방 머리 (docs/specs/task-thread.md R1·R4): [‹ 방 이름 n] · 업무 이름 알약(상태·담당·하위 진행) · 찾기.
-// 채팅방 A안(90절)처럼 막힌 띠 없이 각각 떠 있다. 옆 칸이 없는 폭에서는 아래 요약 줄을 누르면 '업무 정보'가 시트로 열린다
+// 채팅방 A안(90절)처럼 막힌 띠 없이 각각 떠 있다. 폰에서는 업무 이름이 잘리지 않게 뒤로 버튼에 화살표와 안 읽은 수만 둔다. 옆 칸이 없는 폭에서는 아래 요약 줄을 누르면 '업무 정보'가 시트로 열린다
 
 export function ThreadHead({ task, roomName, roomUnread, isSearchOpen, onSearch }: { task: Task; roomName: string; /** 업무 대화를 보는 사이 단체방에 온 안 읽은 글 */ roomUnread: number; isSearchOpen: boolean; onSearch: () => void }) {
   const owner = useOffice((s) => s.staff.find((x) => x.id === task.assigneeId)?.name)
@@ -27,10 +27,10 @@ export function ThreadHead({ task, roomName, roomUnread, isSearchOpen, onSearch 
   const subline = [topStateText(state), owner ?? t('talk.work.noOne'), task.status === 'done' ? fmtDate(taskEndedAt(task), { month: 'long', day: 'numeric' }) : sub ? t('rh.aside.sub', sub) : null].filter(Boolean).join(' · ')
   return (
     <div className="flex min-w-0 items-center gap-2">
-      <Button variant="ghost" onClick={closeThread} data-thread-back aria-label={[back, roomUnread > 0 && t('chat.unread.count', { count: roomUnread })].filter(Boolean).join(' · ')} className="glass glass-btn text-primary h-[46px] max-w-[min(34%,200px)] min-w-0 shrink-0 gap-0.5 rounded-full pr-3.5 pl-2 text-sm font-semibold max-md:pr-3">
+      <Button variant="ghost" onClick={closeThread} data-thread-back aria-label={[back, roomUnread > 0 && t('chat.unread.count', { count: roomUnread })].filter(Boolean).join(' · ')} className="glass glass-btn text-primary h-[46px] max-w-[min(34%,200px)] min-w-0 shrink-0 gap-0.5 rounded-full pr-3.5 pl-2 text-sm font-semibold max-md:min-w-[46px] max-md:px-2.5">
         <ChevronLeftIcon className="size-5 shrink-0" />
-        <span className="min-w-0 truncate">{roomName}</span>
-        {roomUnread > 0 && <span className="ml-1 flex shrink-0"><CountBadge n={roomUnread} label={t('chat.unread.count', { count: roomUnread })} /></span>}
+        <span className="min-w-0 truncate max-md:hidden">{roomName}</span>
+        {roomUnread > 0 && <span className="ml-1 flex shrink-0 max-md:ml-0.5"><CountBadge n={roomUnread} label={t('chat.unread.count', { count: roomUnread })} /></span>}
       </Button>
       <RoomTitlePill name={task.title} subline={subline} isLoaded icon={<StateMark state={state} size={32} />} className="max-w-[520px] flex-1 md:flex-initial" />
       <span className="flex-1 max-md:hidden" />

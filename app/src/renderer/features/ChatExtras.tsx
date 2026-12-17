@@ -308,9 +308,9 @@ export function StepReportCard({ message: m, children }: { message: ChatMessage;
 export function ReportCard({ message: m, children }: { message: ChatMessage; children: ReactNode }) {
   const hasCard = useOffice((s) => Boolean(m.taskId && s.tasks.some((x) => x.id === m.taskId)))
   const title = t('talk.card.report')
-  // 업무 대화방 안이면 '더 자세히'도 그 업무로, 읽기 전용(끝난 지 3일 지남)이면 말을 거는 버튼은 뺀다
+  // 업무 대화방 안이면 '더 자세히'도 그 업무로, 읽기 전용(끝난 지 3일 지남)이면 '카드 열기'만 남긴다
   const thread = useContext(ThreadContext)
-  const canTalk = !thread?.isReadOnly
+  const canAct = !thread?.isReadOnly
   if (m.isPractice)
     return (
       <RoomCard icon={<FileTextIcon />} title={title} foot={<PracticeReportDone message={m} />}>
@@ -321,9 +321,11 @@ export function ReportCard({ message: m, children }: { message: ChatMessage; chi
     return (
       <RoomCard icon={<FileTextIcon />} title={title} done={t('talk.card.checked', { time: fmtDate(m.reaction.at, { hour: '2-digit', minute: '2-digit', hour12: false }) })}>
         {children}
-        <button type="button" onClick={() => void window.office.reactChat(m.id, 'none')} className="text-muted-foreground w-fit text-xs underline-offset-2 hover:underline">
-          {t('chat.quick.unlike')}
-        </button>
+        {canAct && (
+          <button type="button" onClick={() => void window.office.reactChat(m.id, 'none')} className="text-muted-foreground w-fit text-xs underline-offset-2 hover:underline">
+            {t('chat.quick.unlike')}
+          </button>
+        )}
       </RoomCard>
     )
   const redo = () => {
@@ -336,28 +338,32 @@ export function ReportCard({ message: m, children }: { message: ChatMessage; chi
       icon={<FileTextIcon />}
       title={title}
       foot={
-        <>
-          <Button size="sm" onClick={() => void window.office.reactChat(m.id, 'like')} title={t('chat.quick.likeTitle')}>
-            {t('talk.card.check')}
-          </Button>
-          {canTalk && (
-            <Button size="sm" variant="secondary" onClick={redo}>
-              {t('talk.card.revise')}
-            </Button>
-          )}
-          <span className="flex basis-full flex-wrap gap-x-3">
-            {canTalk && (
-              <button type="button" onClick={() => void window.office.sendChat(t('chat.quick.moreText'), [], m.room, 'wait', m.id, thread ? { kind: 'task', taskId: thread.taskId, inThread: true } : undefined)} className="text-primary text-xs font-semibold hover:underline max-md:min-h-11 max-md:text-sm">
-                {t('talk.card.more')}
-              </button>
+        (canAct || hasCard) && (
+          <>
+            {canAct && (
+              <>
+                <Button size="sm" onClick={() => void window.office.reactChat(m.id, 'like')} title={t('chat.quick.likeTitle')}>
+                  {t('talk.card.check')}
+                </Button>
+                <Button size="sm" variant="secondary" onClick={redo}>
+                  {t('talk.card.revise')}
+                </Button>
+              </>
             )}
-            {hasCard && (
-              <button type="button" onClick={() => m.taskId && openWorkCard(m.taskId)} title={t('chat.delivery.cardTitle')} className="text-primary text-xs font-semibold hover:underline max-md:min-h-11 max-md:text-sm">
-                {t('talk.card.openCard')}
-              </button>
-            )}
-          </span>
-        </>
+            <span className="flex basis-full flex-wrap gap-x-3">
+              {canAct && (
+                <button type="button" onClick={() => void window.office.sendChat(t('chat.quick.moreText'), [], m.room, 'wait', m.id, thread ? { kind: 'task', taskId: thread.taskId, inThread: true } : undefined)} className="text-primary text-xs font-semibold hover:underline max-md:min-h-11 max-md:text-sm">
+                  {t('talk.card.more')}
+                </button>
+              )}
+              {hasCard && (
+                <button type="button" onClick={() => m.taskId && openWorkCard(m.taskId)} title={t('chat.delivery.cardTitle')} className="text-primary text-xs font-semibold hover:underline max-md:min-h-11 max-md:text-sm">
+                  {t('talk.card.openCard')}
+                </button>
+              )}
+            </span>
+          </>
+        )
       }
     >
       {children}
