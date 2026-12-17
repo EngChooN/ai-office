@@ -25,7 +25,7 @@ Please update the PC and phone apps together. A new phone must be approved on th
 ### New features
 - Home is now "Today's tasks". See what you need to do, what the AI is doing, and what's finished at a glance.
 - "Office alerts" appear at the top, showing who is working and approvals, questions and finished tasks in one line. When you assign work, you get reports at the start, at each step, and at the end.
-- The "This room's tasks" panel next to a chat gathers that room's work, and lets you resume or redo stalled tasks.
+- Pick a job in the panel next to a room to see just that job's messages and keep talking there. Before you send, you can see which job your message goes to and change it. Stalled jobs can still be resumed or redone.
 - "Try asking for this" now has errand examples (flight comparison, lowest price, notice summary, account-closing guide, subscription cleanup, review draft), and the Hire screen has an "Errand staff" role. They never place orders, pay or confirm bookings themselves.
 - Scheduled tasks now include "Watch a page". On weekdays at 9:00 it opens the page and reports only what changed since last time, in 3 lines.
 

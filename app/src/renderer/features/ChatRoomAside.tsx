@@ -17,7 +17,8 @@ import { shownHold } from './staffPanel/staffTone'
 import { holdText } from '@/components/hold-badge'
 import { MoreLink, Pane, PaneHead } from './talkKit'
 import { useRoomWork, useRoomWorkList } from './roomWork/controls'
-import { DetailBack, RoomWorkDetail } from './roomWork/RoomWorkDetail'
+import { RoomWorkDetail } from './roomWork/RoomWorkDetail'
+import { useThreadUnread } from './roomWork/thread'
 import { RoomWorkHead, RoomWorkListView } from './roomWork/RoomWorkListView'
 import { RoomWorkSheet, useRoomWorkNav } from './roomWork/RoomWorkSheet'
 import { StateMark } from './roomWork/parts'
@@ -27,7 +28,7 @@ export { QuitChip, useRoomWork } from './roomWork/controls'
 
 // 대화방 오른쪽 칸(대화 폭 1100+ 280): 위 '이 방의 업무' 칸 + 굵은 띠 아래 '이 방의 직원' 칸, 각자 스크롤(51절 추가 12-07 대표), 그 아래 폭에서는 방 머리 밑 진행 요약 줄을
 // 누르면 같은 목록이 시트로. 49절 A안(12-07 대표 확정, 시안 room-history/a.html): 이 방의 모든 업무(기획 있는 큰 일 + 대화로 시킨 작은 일) —
-// 지금 하는 일 위, 지난 업무(30일, 날짜별) 아래 + 더 보기. 줄을 누르면 같은 칸 안에서 상세(roomWork/RoomWorkDetail), ‹로 뒤로.
+// 지금 하는 일 위, 지난 업무(30일, 날짜별) 아래 + 더 보기. 줄을 누르면 가운데가 그 업무 대화로 바뀌고(업무 대화방) 이 칸은 '업무 정보'(roomWork/RoomWorkDetail)가 된다.
 // 목록 계산은 shared/roomWork.ts roomWorkList
 
 type RoomInfo = ChatRoomInfo<Team, Lab, ChatGroup>
@@ -100,8 +101,8 @@ export function useRoomPendingCount(room: string | undefined): number {
   }, [chat, staff, room])
 }
 
-/** 대화 폭 1100+ 오른쪽 칸: '이 방의 업무'(목록 ↔ 상세) + 목록일 때 띠 아래 '이 방의 직원' */
-export function ChatRoomAside({ room: info, className }: { room: RoomInfo | undefined; className?: string }) {
+/** 대화 폭 1100+ 오른쪽 칸: '이 방의 업무' 목록(업무 대화방이 열려 있으면 그 업무의 '업무 정보') + 띠 아래 '이 방의 직원' */
+export function ChatRoomAside({ room: info, threadId, className }: { room: RoomInfo | undefined; threadId?: string; className?: string }) {
   const room = info?.room
   const nav = useRoomWorkNav(room)
   const list = useRoomWorkList(room, nav.pastAll)
@@ -111,15 +112,15 @@ export function ChatRoomAside({ room: info, className }: { room: RoomInfo | unde
   // 목록 ↔ 상세를 바꾸면 맨 위부터 (칸 전체가 스크롤된다)
   useEffect(() => {
     boxRef.current?.scrollTo({ top: 0 })
-  }, [nav.openId, !!nav.picked, nav.tab])
+  }, [threadId, !!nav.picked, nav.tab])
   return (
-    <Pane as="aside" label={t('talk.work.title')} className={cn('flex min-h-0 flex-col', className)}>
+    <Pane as="aside" label={t(threadId ? 'thread.info' : 'talk.work.title')} className={cn('flex min-h-0 flex-col', className)}>
       {/* 위 '이 방의 업무' 칸 (자체 스크롤) — 상세·고르기 모드도 이 칸 안에서만 바뀐다 */}
       <div ref={boxRef} className="flex min-h-0 flex-1 flex-col overflow-y-auto">
-        {nav.openId ? (
+        {threadId ? (
           <>
-            <DetailBack onBack={nav.back} />
-            <RoomWorkDetail room={room} taskId={nav.openId} onBack={nav.back} />
+            <h2 className="m-0 px-4 pt-4 pb-1.5 text-[17px] leading-6 font-bold">{t('thread.info')}</h2>
+            <RoomWorkDetail room={room} taskId={threadId} />
           </>
         ) : nav.picked ? (
           <>
@@ -158,6 +159,8 @@ export function RoomSummaryLine({ room: info, isFloating }: { room: RoomInfo | u
   const people = useRoomStaff(info)
   const pending = useRoomPendingCount(room)
   const [isOpen, setIsOpen] = useState(false)
+  // 업무 대화방에만 있는 안 읽은 글 (업무 줄들의 합) — 점으로만
+  const unread = useThreadUnread().byRoom[roomKey(room)] ?? 0
   const { current, past, olderCount } = list
   // 업무가 없어도 지난 업무나 직원이 있으면 열 수 있다
   const canOpen = current.length > 0 || past.length > 0 || olderCount > 0 || people.length > 0
@@ -208,6 +211,7 @@ export function RoomSummaryLine({ room: info, isFloating }: { room: RoomInfo | u
           {unresolved > 0 && <span className="text-primary truncate text-xs leading-[18px] font-semibold max-md:text-sm">{t('rh.aside.sum.unresolved', { count: unresolved })}</span>}
           {stale > 0 && <span className="text-wait truncate text-xs leading-[18px] font-semibold max-md:text-sm">{t('rh.aside.sum.stale', { count: stale })}</span>}
         </span>
+        {unread > 0 && <span role="img" aria-label={t('thread.unread', { count: unread })} className="bg-primary size-2 shrink-0 rounded-full" />}
         {canOpen && <ChevronRightIcon aria-hidden className="size-4 shrink-0 opacity-70" />}
       </button>
       {canOpen && <RoomWorkSheet room={room} open={isOpen} onClose={() => setIsOpen(false)} staffCount={people.length} people={<RoomPeople room={info} people={people} isTab />} />}

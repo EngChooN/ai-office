@@ -451,6 +451,49 @@ test('업무 대화방 말을 [기록 안 함]으로 바꾸면 단체방에 보�
   assert.ok(office.taskThread(id).messages.some((m) => m.id === c))
 })
 
+test('업무 대화방 말에서 이어진 업무가 떨어지면(질문으로 가름·대기 취소) 볼 곳이 남은 말만 숨고 나머지는 단체방에 보인다', async () => {
+  const { team, a, id } = await start()
+  const other: Task = { ...priv().tasks.get(id)!, id: 'other-task', title: '다른 업무', fromChat: undefined, requests: undefined, plan: undefined, updatedAt: Date.now() }
+  const say = async (text: string, taskId = id) => {
+    office.sendChat(text, [], team.id, 'wait', undefined, undefined, { kind: 'task', taskId, inThread: true })
+    await flush()
+    return chatIdOf(text)
+  }
+  const updates: { id: number; threadOnly?: true }[] = []
+  office.on('chatUpdate', (m: { id: number; threadOnly?: true }) => updates.push(m))
+  const question = (c: number, taskId = id) => priv().classifyRequest(a, reqOfChat(taskId, c)!.id, 'question')
+  const cancel = (c: number) => priv().cancelLinkedRequest(a, { kind: 'chat', room: team.id, chatId: c })
+  const isShownInRoom = (c: number, why: string) => {
+    assert.equal(chat(c)?.linkedTask, undefined, why)
+    assert.equal(chat(c)?.threadOnly, undefined, why)
+    const last = updates.filter((m) => m.id === c).at(-1)
+    assert.ok(last && !last.threadOnly, `${why} — 화면에도 알린다`)
+  }
+  // 기록 안 함 → 다시 업무로 옮긴 말 (taskRoute.kind는 'none'인 채 threadOnly가 다시 붙는다)
+  for (const [name, drop] of [['질문으로 가름', question], ['대기 취소', cancel]] as const) {
+    const c = await say(`되돌린 말 ${name}`)
+    office.moveTaskRequest(c, 'none')
+    assert.equal(office.moveTaskRequest(c, id)?.threadOnly, true)
+    drop(c)
+    isShownInRoom(c, name)
+  }
+  // 고른 업무가 남아 있으면 업무 대화방에 계속 보이니 그대로 숨는다
+  const kept = await say('고른 업무가 남은 말')
+  question(kept)
+  assert.equal(chat(kept)?.linkedTask, undefined)
+  assert.equal(chat(kept)?.threadOnly, true)
+  assert.ok(office.taskThread(id).messages.some((m) => m.id === kept))
+  // 처음 고른 업무를 지운 뒤 옮겨 간 업무에서도 떨어지면 볼 곳이 없다
+  priv().tasks.set(other.id, other)
+  db.upsertTask(other)
+  const moved = await say('처음 업무가 지워진 말', other.id)
+  office.moveTaskRequest(moved, id)
+  office.deleteTask(other.id)
+  assert.equal(chat(moved)?.threadOnly, true, '옮겨 간 업무 대화방에 보인다')
+  question(moved)
+  isShownInRoom(moved, '처음 고른 업무가 지워짐')
+})
+
 test('업무를 지우면 그 업무에만 보이던 글이 단체방에 보이고 안 읽은 수에서 빠진다 — 하위 카드만 지워도, 한꺼번에 지워도 같다', async () => {
   const { a, id } = await start()
   const base = priv().tasks.get(id)!
@@ -537,3 +580,38 @@ for (const mode of ['now', 'wait', undefined] as const) {
     assert.equal(db.recentChat(300).findLast((m) => m.text === '새 일 착수해요')!.threadOnly, true)
   })
 }
+
+test('방이 없는 업무(보드에서 만든 카드)의 착수·중간 보고는 갈 업무 줄이 없으니 올린 방에도 보인다', async () => {
+  const { team, a, id } = await start()
+  const base = priv().tasks.get(id)!
+  const card: Task = { ...base, id: 'roomless', title: '보드 카드', parentId: null, fromChat: undefined, room: undefined, labId: null, requests: undefined, plan: undefined, updatedAt: Date.now() }
+  priv().tasks.set(card.id, card)
+  db.upsertTask(card)
+  priv().postReports(a, '정리드', '보드 카드 착수해요', '착수', [{ kind: 'card', cardId: card.id }], [team.id], card.id, false)
+  const m = db.recentChat(300).findLast((x) => x.text === '보드 카드 착수해요')!
+  assert.equal(m.taskId, card.id)
+  assert.equal(m.threadOnly, undefined)
+})
+
+test('대화로 시작한 업무의 처음 말은 그 업무 대화방 첫 글로 보이고, 예전 카드도 열 때 이어진다', async () => {
+  const { id } = await start()
+  const chatId = priv().tasks.get(id)!.fromChat!.chatId
+  assert.deepEqual(db.getChat(chatId)!.linkedTask, { taskId: id, requestId: `${id}:initial`, kind: 'initial' })
+  assert.equal(office.taskThread(id).messages[0].id, chatId)
+  // 이 기능 전에 생긴 카드
+  db.updateChatMeta(chatId, (meta) => ({ ...meta, linkedTask: undefined }))
+  assert.equal(office.taskThread(id).messages[0].id, chatId)
+  // '기록 안 함'으로 정한 말은 잇지 않는다
+  db.updateChatMeta(chatId, (meta) => ({ ...meta, linkedTask: undefined, taskRoute: { kind: 'none' } }))
+  assert.equal(office.taskThread(id).messages.some((m) => m.id === chatId), false)
+})
+
+test('업무 대화방에서 @이름 없이 한 말의 "받았어요" 안내는 그 업무 대화방에만 남는다', async () => {
+  const { team, id } = await start()
+  office.sendChat('업무방에서 이름 없이', [], team.id, 'wait', undefined, undefined, { kind: 'task', taskId: id, inThread: true })
+  await flush()
+  const line = t('officeMsg.sendReceived', { name: '정리드' })
+  const inThread = office.taskThread(id).messages.filter((m) => m.text === line)
+  assert.equal(inThread.length, 1)
+  assert.equal(inThread[0].threadOnly, true)
+})

@@ -7,7 +7,7 @@ import { lastChatId, matchedPending, type PendingSend } from '@shared/pendingSen
 /** 보낸 글이 대화에 안 돌아와도 이 시간 뒤엔 '보내는 중'을 치운다 (보내기는 성공했는데 글이 다르게 저장된 경우 등) */
 const SETTLE_MS = 10_000
 
-export type SendInput = Pick<PendingSend, 'room' | 'text' | 'attachments' | 'mode' | 'replyTo'>
+export type SendInput = Pick<PendingSend, 'room' | 'text' | 'attachments' | 'mode' | 'replyTo' | 'taskTarget'>
 
 /** 휴대폰·원격 화면의 '보내는 중' 말풍선 — PC 대화 목록에 돌아올 때까지 내 글을 맨 아래에 덧그린다.
  * 대화 데이터(store)와 섞지 않고 따로 들고 있다. 대화 페이지 밖에 두어, 보내는 중·실패한 뒤 다른 페이지에 갔다 와도 말풍선과 '다시 보내기'가 남는다.
@@ -19,7 +19,7 @@ let seq = 0
 async function run(p: PendingSend) {
   let isOk: boolean
   try {
-    isOk = (await window.office.sendChat(p.text, p.attachments, p.room, p.mode, p.replyTo)) !== (false as unknown)
+    isOk = (await window.office.sendChat(p.text, p.attachments, p.room, p.mode, p.replyTo, p.taskTarget)) !== (false as unknown)
   } catch {
     isOk = false
   }
@@ -31,7 +31,7 @@ async function run(p: PendingSend) {
 export async function sendPending(input: SendInput, isRemote = IS_REMOTE_SCREEN): Promise<boolean> {
   if (!isRemote) {
     try {
-      return (await window.office.sendChat(input.text, input.attachments, input.room, input.mode, input.replyTo)) !== (false as unknown)
+      return (await window.office.sendChat(input.text, input.attachments, input.room, input.mode, input.replyTo, input.taskTarget)) !== (false as unknown)
     } catch {
       return false
     }

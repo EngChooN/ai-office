@@ -6,6 +6,7 @@ import { pendingMeetingDecisions } from '@shared/meetingDecisions'
 import { pendingCounts } from '@shared/todayQueue'
 import { t, type TKey } from '@shared/i18n'
 import { unreadByRoom } from '@shared/chatUnread'
+import { useThreadUnread } from './roomWork/thread'
 import { isTutorialRunning } from '@shared/tutorial'
 
 // 메뉴 목록 한 곳: PC 사이드바와 폰 아래 탭·더보기가 같은 순서·이름·아이콘을 쓴다
@@ -108,12 +109,13 @@ export function useNavBadges(): Partial<Record<View, number>> {
   const claimable = useOffice((s) => s.claimable)
   const pendingDecisions = usePendingMeetingDecisions()
   const chatUnread = useOffice((s) => (s.chatSeen ? Object.values(unreadByRoom(s.chat, s.chatSeen)).reduce((n, c) => n + c, 0) : 0))
+  const threadUnread = useThreadUnread().total
   // 연습 중에는 연습 항목만 센다 — 오늘의 업무·결재함 목록도 연습 항목만 보여서
   const isPractice = useOffice((s) => isTutorialRunning(s.tutorial))
   const pending = useMemo(() => pendingCounts({ staff, tasks, runs, meetings, isPractice }), [staff, tasks, runs, meetings, isPractice])
   return {
     today: pending.today,
-    chat: chatUnread,
+    chat: chatUnread + threadUnread,
     inbox: pending.inbox,
     meeting: pendingDecisions,
     board: tasks.filter((t) => t.status === 'review').length,

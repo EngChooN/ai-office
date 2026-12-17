@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { ChevronLeftIcon, ChevronRightIcon, CircleAlertIcon, CircleMinusIcon, FileTextIcon, InfoIcon, MessageSquareIcon, PauseIcon, PlayIcon, SquareIcon } from 'lucide-react'
+import { ChevronRightIcon, CircleAlertIcon, CircleMinusIcon, FileTextIcon, InfoIcon, MessageSquareIcon, PauseIcon, PlayIcon, SquareIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { useOffice } from '@/store'
@@ -18,7 +18,7 @@ import { DetailBox, DetailHead, RequestList, StateMark, UnresolvedChip } from '.
 import { useQueuedIds } from '../work/parts'
 import { TidyConfirm, type TidyKind } from './tidy'
 
-// '이 방의 업무' 상세 (49절 A안, 시안 room-history/a.html detailHTML): 뒤로 · 종류 · 제목 · 상태/담당 · 요청 목록 · (큰 일) 하위 업무 · 기록 흐름 · 버튼.
+// 업무 상세 (49절 A안, 시안 room-history/a.html detailHTML — 업무 대화방의 '업무 정보'): 종류 · 제목 · 상태/담당 · 요청 목록 · (큰 일) 하위 업무 · 기록 흐름 · 버튼.
 // 옆 칸과 폰 시트가 같이 쓴다. 기획 카드면 예전 칸의 멈춤 안내·[이어서 진행]·[그만두기]·하위 줄 버튼·완료 보고 [보기]/[확인]·[업무 개요]·[멈추기]를 그대로 둔다.
 // 51절: 끝나지 않은 업무는 [그만두기](빨강 글자, 기획도 같은 확인 창 → office.quitTasks), 시작 전이면 [지금 시작], 맨 아래 선 위 빨간 '업무 지우기'
 
@@ -173,28 +173,16 @@ function PausedNote({ work, isLocked, press, busy, onQuit }: { work: RoomWork; i
   )
 }
 
-/** 상세 위 '‹ 이 방의 업무' (시안 .dbar) — 판 위에 붙어 있다. 바탕은 놓인 판 색 + 판 흐림 띠(.glass-band, 86절 후속) */
-export function DetailBack({ onBack, className }: { onBack: () => void; className?: string }) {
-  return (
-    <div className={cn('glass-band sticky top-0 z-[3] flex items-center px-2.5 pt-3 pb-1.5', className)}>
-      <button type="button" onClick={onBack} aria-label={t('rh.aside.backLabel')} className="text-primary hover:bg-fill flex h-9 items-center gap-0.5 rounded-full pr-3 pl-1.5 text-[15px] font-semibold max-md:h-11 max-md:text-[17px]">
-        <ChevronLeftIcon aria-hidden className="size-5" />
-        {t('talk.work.title')}
-      </button>
-    </div>
-  )
-}
-
 const KIND_TEXT: Record<'plan' | 'chat', TKey> = { plan: 'rh.aside.kind.planSub', chat: 'rh.aside.kind.chat' }
 
 /**
- * 업무 하나의 상세 본문 (뒤로 막대는 쓰는 곳이 DetailBack으로). 카드가 없어지면 null.
- * onLeave: 대화 속 말풍선으로 갈 때 (폰 시트는 닫아 말풍선이 가리지 않게) · onBack: 그만둔 뒤 목록으로
+ * 업무 하나의 상세 본문 — 업무 대화방 옆 칸·'업무 정보' 시트. 카드가 없어지면 null.
+ * onLeave: 대화 속 말풍선으로 갈 때 (폰 시트는 닫아 말풍선이 가리지 않게)
  */
-export function RoomWorkDetail({ room, taskId, onLeave, onBack }: { room: string | undefined; taskId: string; onLeave?: () => void; onBack?: () => void }) {
+export function RoomWorkDetail({ room, taskId, onLeave }: { room: string | undefined; taskId: string; onLeave?: () => void }) {
   const task = useOffice((s) => s.tasks.find((x) => x.id === taskId))
   if (!task) return null
-  return <DetailBody room={room} task={task} onLeave={onLeave} onBack={onBack} />
+  return <DetailBody room={room} task={task} onLeave={onLeave} />
 }
 
 /** [지금 시작]: 담당이 있으면 바로 맡기고(assignTask), 없으면 담당 고르기 창 */
@@ -211,7 +199,7 @@ async function startNow(task: Task): Promise<boolean> {
 
 const DAY_MS = 24 * 60 * 60 * 1000
 
-function DetailBody({ room, task, onLeave, onBack }: { room: string | undefined; task: Task; onLeave?: () => void; onBack?: () => void }) {
+function DetailBody({ room, task, onLeave }: { room: string | undefined; task: Task; onLeave?: () => void }) {
   const staff = useOffice((s) => s.staff)
   const chat = useOffice((s) => s.chat)
   const nameOf = (id: string | null) => (id ? (staff.find((x: Staff) => x.id === id)?.name ?? t('talk.work.noOne')) : t('talk.work.noOne'))
@@ -318,7 +306,7 @@ function DetailBody({ room, task, onLeave, onBack }: { room: string | undefined;
         <span className="text-muted-foreground mt-[3px] block font-normal">{t('rh.del.desc')}</span>
       </button>
       {work && <OverviewDialog work={work} open={dialog === 'overview'} onClose={() => setDialog(null)} onLeave={onLeave} />}
-      <TidyConfirm kind={ask} ids={[task.id]} onClose={() => setAsk(null)} onDone={ask === 'quit' ? onBack : undefined} />
+      <TidyConfirm kind={ask} ids={[task.id]} onClose={() => setAsk(null)} />
     </div>
   )
 }

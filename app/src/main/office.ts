@@ -2436,7 +2436,8 @@ export class Office extends EventEmitter<{
       if (mid && plan.kind === 'promote') {
         // 끝 글이 곧 착수 보고 글이면 보통 답으로 덮지 않고 착수 보고로 둔다 (중간·완료 보고면 그 종류로 바꾼다)
         const isStartKept = mid.chatId === turnStart?.chatId && meta.reportKind === 'reply'
-        const m = db.markChatReport(mid.chatId, isStartKept ? {} : meta)
+        const marked = db.markChatReport(mid.chatId, isStartKept ? {} : meta)
+        const m = marked && this.surfaceRoomless(marked)
         // 휴대폰도 같은 id로 갈아 끼우도록 'chat'으로 보낸다 (store가 id가 같으면 바꿔 넣는다)
         if (m) return (this.emit('chat', m), m)
       }
@@ -6600,7 +6601,8 @@ ${m.summary}`, teamId: this.teamOf(chair.id)?.id ?? null, labId: lab?.id ?? null
     const { info, quoted } = route
     // 없어졌거나 방이 없는 팀·랩(project·연습)이면 전체 방으로
     room = route.room
-    const say = (line: string) => this.postChat(OFFICE_SENDER, line, undefined, undefined, room)
+    // 업무 대화방에서 한 말의 앱 안내(누가 받았는지·못 보낸 까닭)는 그 업무 대화방에만
+    const say = (line: string) => this.postChat(OFFICE_SENDER, line, undefined, undefined, room, false, pick?.inThread && pick.task ? { taskId: pick.task.id, threadOnly: true } : {})
     // 답장: 인용한 말의 앞부분을 말풍선에 남기고, 직원에게는 인용 내용을 함께 전한다
     const replyTo = quoted ? { id: quoted.id, from: quoted.from, text: quoted.text.replace(/\s+/g, ' ').trim().slice(0, REPLY_QUOTE_MAX) } : undefined
     // 업무 연습의 '단체방에서 지시' 단계: 연습 리드를 부른 말은 연습으로 받는다 (AI에게 보내지 않는다)
@@ -6787,7 +6789,10 @@ ${m.summary}`, teamId: this.teamOf(chair.id)?.id ?? null, labId: lab?.id ?? null
     if (!task || task.isPractice) return { messages: [], hasMore: false, total: 0, task: null }
     const limit = Math.min(Math.max(Math.floor(Number(opts?.limit) || 100), 1), 500)
     const beforeId = typeof opts?.beforeId === 'number' && Number.isFinite(opts.beforeId) ? opts.beforeId : undefined
-    const ids = [...this.tasks.values()].filter((x) => topTaskId(x.id, get) === topId).map((x) => x.id)
+    const family = [...this.tasks.values()].filter((x) => topTaskId(x.id, get) === topId)
+    // 이 기능 전에 대화로 시작한 업무는 처음 말이 안 이어져 있다 — 열 때 한 번 잇는다
+    for (const x of family) this.linkInitialChat(x)
+    const ids = family.map((x) => x.id)
     const page = db.threadChats(ids, (m) => isShownInThread(m, topId, (id) => topTaskId(id, get)), limit, beforeId)
     const now = Date.now()
     const isOld = task.status === 'done' && !canReopen(task, now)
@@ -6882,9 +6887,15 @@ ${m.summary}`, teamId: this.teamOf(chair.id)?.id ?? null, labId: lab?.id ?? null
 
   /** room을 안 주면 보낸 직원이 처리 중인 지시의 방으로 (결재·질문·위임·중간 보고가 지시 온 방에 올라간다) */
   private postChat(from: string, text: string, attachments?: Attachment[], approval?: ChatApproval, room: string | undefined = this.roomOf(from), isReport = false, meta: db.ChatMeta = {}) {
-    const m = db.insertChat(from, text, attachments, approval, room, isReport, meta)
+    const m = this.surfaceRoomless(db.insertChat(from, text, attachments, approval, room, isReport, meta))
     this.emit('chat', m)
     return m
+  }
+
+  /** 방이 없는 업무(보드에서 만든 카드 등)는 어느 방의 업무 목록에도 없어 업무 대화방으로 갈 길이 없다 — 그 글은 숨기지 않고 올린 방에도 보인다 */
+  private surfaceRoomless(m: ChatMessage): ChatMessage {
+    if (!m.threadOnly || !m.taskId || this.taskRoom(m.taskId) !== undefined) return m
+    return db.updateChatMeta(m.id, (meta) => ({ ...meta, threadOnly: undefined })) ?? m
   }
 
   /**
@@ -6932,7 +6943,8 @@ ${m.summary}`, teamId: this.teamOf(chair.id)?.id ?? null, labId: lab?.id ?? null
     if (!cur || cur.start) return
     const taskId = this.startCardOf(staffId)
     if (!taskId) return
-    const m = db.markChatReport(cur.first, { taskId, reportKind: 'start' })
+    const marked = db.markChatReport(cur.first, { taskId, reportKind: 'start' })
+    const m = marked && this.surfaceRoomless(marked)
     if (!m) return
     this.midStart.set(staffId, { ...cur, start: { chatId: m.id, taskId } })
     this.emit('chat', m)
@@ -7004,10 +7016,18 @@ ${m.summary}`, teamId: this.teamOf(chair.id)?.id ?? null, labId: lab?.id ?? null
     }
     // 처음 요청 = 그 대화 지시
     this.saveTask({ ...task, requests: [initialRequestOf(task)] })
+    this.linkInitialChat(task)
     this.taskStartedAt.set(task.id, now)
     o.cardId = task.id
     this.setDelivery(o.chatId, staffId, { taskId: task.id })
     this.markMidStart(staffId)
+  }
+
+  /** 대화로 시작한 업무의 처음 말을 그 업무에 잇는다 — 업무 대화방이 첫 요청부터 보이게 (이미 다른 업무에 붙었거나 '기록 안 함'이면 그대로) */
+  private linkInitialChat(task: Task) {
+    const chat = task.fromChat ? db.getChat(task.fromChat.chatId) : null
+    if (!chat || chat.from !== 'me' || chat.linkedTask || chat.taskRoute?.kind === 'none') return
+    this.setLinkedTask(chat.id, { taskId: task.id, requestId: `${task.id}:initial`, kind: 'initial' })
   }
 
   // ── 업무 요청 목록 (49절) ─────────────────────────────
@@ -7125,7 +7145,13 @@ ${m.summary}`, teamId: this.teamOf(chair.id)?.id ?? null, labId: lab?.id ?? null
   }
 
   private setLinkedTask(chatId: number, linked: ChatMessage['linkedTask']): ChatMessage | null {
-    const m = db.updateChatMeta(chatId, (meta) => ({ ...meta, linkedTask: linked }))
+    const m = db.updateChatMeta(chatId, (meta) => {
+      const next = { ...meta, linkedTask: linked }
+      if (linked || !next.threadOnly) return next
+      // 떼고 나서 볼 업무 대화방이 없으면(이어진 업무가 없거나 지워짐) 단체방에 보인다 — 두 곳 모두에서 사라지지 않게
+      const left = threadTaskIdOf(next, (id) => topTaskId(id, (x) => this.tasks.get(x)))
+      return left && this.tasks.has(left) ? next : { ...next, threadOnly: undefined }
+    })
     if (m) this.emit('chatUpdate', m)
     return m
   }
@@ -7189,6 +7215,8 @@ ${m.summary}`, teamId: this.teamOf(chair.id)?.id ?? null, labId: lab?.id ?? null
       return this.classifyChat(staffId, chat, kind)
     }
     const { task, req } = found
+    // 대화 지시로 저절로 생긴 카드의 처음 말을 대화 번호로 가르면: 묻는 말은 답만, 추가·수정은 붙일 업무를 고르게 (카드가 생기기 전과 같다)
+    if (chat && req.kind === 'initial' && task.assigneeId && kind !== 'new') return this.classifyChat(staffId, chat, kind)
     // 대표가 [바꾸기]로 '새 업무'로 먼저 떼어 낸 말: 그 카드가 이미 있다 — 리더가 '새 일'로 가르면 그 카드를 받아 계획부터 (같은 일의 카드가 둘 생기지 않게)
     if (req.kind === 'initial' && !task.assigneeId && task.fromChat?.chatId === req.chatId) return kind === 'new' ? this.planCardFor(staffId, task) : t('staff.tool.request.initial')
     if (task.assigneeId !== staffId) return t('staff.tool.request.notYours')

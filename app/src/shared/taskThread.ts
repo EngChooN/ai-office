@@ -87,3 +87,42 @@ export function unreadByTask(chat: readonly ChatMessage[], seen: Readonly<Record
 
 /** 보고 종류와 업무로 '업무 대화방에만' 글인지 — 업무가 확실한 착수·중간 보고 (완료 보고·답은 단체방에도) */
 export const isThreadOnlyReport = (kind: string | undefined, taskId: string | undefined): boolean => Boolean(taskId) && (kind === 'start' || kind === 'step')
+
+// ── 화면이 업무 대화방 글을 이어 붙이는 계산 (renderer/features/roomWork/thread.ts) ──
+
+/** 실시간으로 온 글 하나를 업무 대화방 글(id 오름차순)에 반영한다: 새 글은 제자리에 끼우고, 바뀐 글은 갈아 끼우고, 다른 업무로 옮겨진 글은 뺀다 */
+export function applyThreadMessage(list: readonly ChatMessage[], m: ChatMessage, taskId: string, topOf: (id: string) => string, hasMore: boolean): readonly ChatMessage[] {
+  const at = list.findIndex((x) => x.id === m.id)
+  if (!isShownInThread(m, taskId, topOf)) return at < 0 ? list : list.filter((x) => x.id !== m.id)
+  if (at >= 0) return list.map((x) => (x.id === m.id ? m : x))
+  // 아직 안 불러온 옛 글이 바뀐 것이면 위로 올려 불러올 때 함께 온다 — 사이를 건너뛰고 끼우지 않는다
+  if (hasMore && list.length > 0 && m.id < list[0].id) return list
+  const next = [...list, m]
+  return next.length > 1 && next[next.length - 2].id > m.id ? next.sort((a, b) => a.id - b.id) : next
+}
+
+/** 최근 쪽을 다시 받았을 때: 받은 범위는 새 쪽이 맞다. 위로 불러 둔 옛 글은 이어질 때만 남긴다(사이가 비면 버리고 다시 불러오게) */
+export function mergeThreadPage(list: readonly ChatMessage[], hadMore: boolean, page: Pick<TaskThreadPage, 'messages' | 'hasMore'>): { messages: ChatMessage[]; hasMore: boolean } {
+  const first = page.messages[0]
+  if (!first || !page.hasMore || !list.some((x) => x.id >= first.id)) return { messages: [...page.messages], hasMore: page.hasMore }
+  const older = list.filter((x) => x.id < first.id)
+  return { messages: [...older, ...page.messages], hasMore: older.length > 0 ? hadMore : page.hasMore }
+}
+
+/** 업무마다 마지막으로 본 글 — 단체방의 ChatSeen과 따로 저장한다 (단체방을 봤다고 업무 대화방까지 읽음이 되지 않게) */
+export interface ThreadSeen {
+  /** 이 기능을 처음 켰을 때의 마지막 글 — 기록이 없는 업무는 이 값부터 센다 */
+  baseline: number
+  tasks: Record<string, number>
+}
+
+export function markThreadSeen(seen: ThreadSeen, taskId: string, lastId: number): ThreadSeen {
+  if (lastId <= (seen.tasks[taskId] ?? seen.baseline)) return seen
+  return { ...seen, tasks: { ...seen.tasks, [taskId]: lastId } }
+}
+
+/** 업무 대화방에 들어갈 때 '여기부터 새 메시지' 자리 — 안 읽은 수와 같은 글만 센다 */
+export function firstUnreadInThread(messages: readonly ChatMessage[], seenId: number): { id: number; count: number } | null {
+  const list = messages.filter((m) => m.threadOnly && m.from !== 'me' && m.from !== OFFICE_SENDER && m.id > seenId)
+  return list.length ? { id: list[0].id, count: list.length } : null
+}

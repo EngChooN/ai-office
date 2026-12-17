@@ -1,5 +1,5 @@
 // 대화방 메신저 기능 부품: 처리 상태 줄 · 답장 인용 · 방 안 카드(보고·기획안) · 예약 보내기 · 대화 찾기
-import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from 'react'
+import { useCallback, useContext, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from 'react'
 import { CheckIcon, ChevronDownIcon, ChevronUpIcon, CopyIcon, FileTextIcon, PlayIcon, ReplyIcon, SearchIcon, XIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
@@ -12,7 +12,10 @@ import { findRoom } from '@shared/chatRooms'
 import { quickStaffIdOf } from '@shared/quickChat'
 import { stepIndex } from '@shared/chatFind'
 import { useChatGroups } from './chatRoomHooks'
-import type { ChatDelivery, ChatMessage, ChatReservation, ChatReservationInput, ChatSearchHit, Staff } from '@shared/types'
+import type { ChatDelivery, ChatMessage, ChatReservation, ChatReservationInput, ChatSearchHit, ChatTaskTarget, Staff } from '@shared/types'
+import { isShownInRoom, isShownInThread } from '@shared/taskThread'
+import { closeThread, openTaskThread, ThreadContext, threadForMessage, useThread, useTopOf } from './roomWork/thread'
+import { TargetBar, TargetList, type ChatTargetState } from './roomWork/TargetBar'
 import { DuoIcon, IconText } from '@/components/duo-icon'
 import { openWorkCard } from '@/features/work/workUi'
 import { copyText } from '@/lib/copyText'
@@ -21,11 +24,20 @@ import { useBubbleActions, type SheetAction } from './talkKit'
 
 const TIME_FMT: Intl.DateTimeFormatOptions = { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }
 
-/** 말풍선으로 가기: 화면에 없으면(예전 대화) 앞뒤 대화를 불러와 끼운 뒤 간다 */
+/**
+ * 말풍선으로 가기: 화면에 없으면(예전 대화) 앞뒤 대화를 불러와 끼운 뒤 간다.
+ * 업무 대화방에만 있는 글이거나 지금 열린 업무의 글이면 그 업무 대화방에서, 아니면 단체방으로 돌아가 보여 준다
+ */
 export async function goToMessage(id: number, room?: string | null) {
   const st = useOffice.getState()
+  const known = useThread.getState().messages.find((m) => m.id === id) ?? st.chat.find((m) => m.id === id)
+  const around = known ? [] : await window.office.chatAround(id)
+  const m = known ?? around.find((x) => x.id === id)
+  const threadId = m && threadForMessage(m)
+  if (threadId) return openTaskThread(threadId, id)
+  closeThread()
   if (room !== undefined && (st.chatRoom ?? null) !== (room ?? null)) st.openChatRoom(room ?? null)
-  if (!st.chat.some((m) => m.id === id)) st.mergeChat(await window.office.chatAround(id))
+  if (!st.chat.some((x) => x.id === id)) st.mergeChat(around.length > 0 ? around : await window.office.chatAround(id))
   useOffice.getState().focusChat(id)
 }
 
@@ -127,7 +139,7 @@ function DeliveryRow({ row, m, isStatic }: { row: { d: ChatDelivery; s: Staff | 
       {minutes > 0 && <span>· {t('chat.delivery.minutes', { count: minutes })}</span>}
       {state === 'done' && d.reportId && link(t('chat.delivery.viewReport'), () => void goToMessage(d.reportId!))}
       {state === 'approval' && s && link(t('chat.delivery.approve'), () => useOffice.getState().openStaffApprovals(s.id))}
-      {(state === 'error' || state === 'stopped') && link(t('chat.delivery.retry'), () => useOffice.getState().setChatDraft(m.text))}
+      {(state === 'error' || state === 'stopped') && link(t('chat.delivery.retry'), () => useOffice.getState().setChatDraft(m.text, m.taskRoute))}
     </span>
   )
 }
@@ -151,6 +163,13 @@ export function ReplyQuote({ reply, isMe, isStatic = false }: { reply: NonNullab
       ↩ {senderName(reply.from, staff)} · {reply.text}
     </button>
   )
+}
+
+/** id로 글 찾기 — 단체방에서 불러온 글, 없으면 열린 업무 대화방의 글 */
+export function useChatMessage(id: number | undefined): ChatMessage | undefined {
+  const inThread = useThread((s) => (id === undefined ? undefined : s.messages.find((x) => x.id === id)))
+  const inRoom = useOffice((s) => (id === undefined ? undefined : s.chat.find((x) => x.id === id)))
+  return inRoom ?? inThread
 }
 
 const replyTo = (id: number) => useOffice.getState().setChatReply({ id, mode: 'reply' })
@@ -221,7 +240,7 @@ export function useBubbleMenu(m: ChatMessage, { isMe, canReply }: { isMe: boolea
 /** 입력칸 위 답장 줄 */
 export function ReplyBar({ reply, onCancel }: { reply: { id: number; mode: 'reply' | 'redo' }; onCancel: () => void }) {
   const staff = useOffice((s) => s.staff)
-  const m = useOffice((s) => s.chat.find((x) => x.id === reply.id))
+  const m = useChatMessage(reply.id)
   if (!m) return null
   const name = senderName(m.from, staff)
   return (
@@ -265,7 +284,7 @@ export function RoomCard({ icon, title, badge, done, isErr, children, foot, foot
       ) : (
         <>
           {children && <div className="flex min-w-0 flex-col gap-1.5 px-3.5 pb-3 text-[13px] leading-5 max-md:text-base max-md:leading-6">{children}</div>}
-          {foot && <div className={cn('flex flex-wrap items-center gap-2 px-3.5 pb-3.5 [&>button]:flex-[1_1_120px]', footClassName)}>{foot}</div>}
+          {foot && <div className={cn('flex flex-wrap items-center gap-2 px-3.5 pb-3.5 [&>button]:min-w-fit [&>button]:flex-[1_1_120px]', footClassName)}>{foot}</div>}
         </>
       )}
     </div>
@@ -289,6 +308,9 @@ export function StepReportCard({ message: m, children }: { message: ChatMessage;
 export function ReportCard({ message: m, children }: { message: ChatMessage; children: ReactNode }) {
   const hasCard = useOffice((s) => Boolean(m.taskId && s.tasks.some((x) => x.id === m.taskId)))
   const title = t('talk.card.report')
+  // 업무 대화방 안이면 '더 자세히'도 그 업무로, 읽기 전용(끝난 지 3일 지남)이면 말을 거는 버튼은 뺀다
+  const thread = useContext(ThreadContext)
+  const canTalk = !thread?.isReadOnly
   if (m.isPractice)
     return (
       <RoomCard icon={<FileTextIcon />} title={title} foot={<PracticeReportDone message={m} />}>
@@ -318,13 +340,17 @@ export function ReportCard({ message: m, children }: { message: ChatMessage; chi
           <Button size="sm" onClick={() => void window.office.reactChat(m.id, 'like')} title={t('chat.quick.likeTitle')}>
             {t('talk.card.check')}
           </Button>
-          <Button size="sm" variant="secondary" onClick={redo}>
-            {t('talk.card.revise')}
-          </Button>
+          {canTalk && (
+            <Button size="sm" variant="secondary" onClick={redo}>
+              {t('talk.card.revise')}
+            </Button>
+          )}
           <span className="flex basis-full flex-wrap gap-x-3">
-            <button type="button" onClick={() => void window.office.sendChat(t('chat.quick.moreText'), [], m.room, 'wait', m.id)} className="text-primary text-xs font-semibold hover:underline max-md:min-h-11 max-md:text-sm">
-              {t('talk.card.more')}
-            </button>
+            {canTalk && (
+              <button type="button" onClick={() => void window.office.sendChat(t('chat.quick.moreText'), [], m.room, 'wait', m.id, thread ? { kind: 'task', taskId: thread.taskId, inThread: true } : undefined)} className="text-primary text-xs font-semibold hover:underline max-md:min-h-11 max-md:text-sm">
+                {t('talk.card.more')}
+              </button>
+            )}
             {hasCard && (
               <button type="button" onClick={() => m.taskId && openWorkCard(m.taskId)} title={t('chat.delivery.cardTitle')} className="text-primary text-xs font-semibold hover:underline max-md:min-h-11 max-md:text-sm">
                 {t('talk.card.openCard')}
@@ -474,8 +500,21 @@ export function repeatLabel(r: Pick<ChatReservation, 'weekdays' | 'time'>) {
 
 type ReservePick = { kind: 'once'; at: number } | { kind: 'repeat'; time: string; weekdays: number[] }
 
-/** 보내기 옆 ▾ 메뉴: 지금 보내기 · 예약 시각 버튼 · 반복 버튼 · 직접 고르기 */
-export function ReserveMenu({ onPick, onSendNow, onClose }: { onPick: (p: ReservePick) => void; onSendNow: () => void; onClose: () => void }) {
+/** 예약이 갈 업무: 단체방은 바꿀 수 있는 '받는 업무', 업무 대화방은 그 업무로 고정 */
+export type ReserveTarget = { title: string; target?: ChatTargetState }
+
+function ReserveTargetRow({ title, target }: ReserveTarget) {
+  const [isOpen, setIsOpen] = useState(false)
+  return (
+    <div className="border-line flex flex-col gap-1 border-b px-1 pt-0.5 pb-1.5">
+      <TargetBar isPlain title={title} isPicked={target?.isPicked} note={target?.isFromReply ? t('thread.target.reply') : undefined} isOpen={isOpen} onChange={target && (() => setIsOpen((v) => !v))} />
+      {target && isOpen && <TargetList target={target} onPicked={() => setIsOpen(false)} />}
+    </div>
+  )
+}
+
+/** 보내기 옆 ▾ 메뉴: 받는 업무 · 지금 보내기 · 예약 시각 버튼 · 반복 버튼 · 직접 고르기 */
+export function ReserveMenu({ goesTo, onPick, onSendNow, onClose }: { goesTo?: ReserveTarget; onPick: (p: ReservePick) => void; onSendNow: () => void; onClose: () => void }) {
   const now = new Date()
   const [custom, setCustom] = useState<'once' | 'repeat' | null>(null)
   const [when, setWhen] = useState(() => {
@@ -513,7 +552,8 @@ export function ReserveMenu({ onPick, onSendNow, onClose }: { onPick: (p: Reserv
   return (
     <>
       <div aria-hidden className="fixed inset-0 z-30 bg-overlay md:hidden" />
-      <div ref={ref} role="menu" aria-label={t('talk.mode.reserve')} className="glass-menu text-popover-foreground absolute right-4 bottom-full z-20 mb-1 flex w-72 flex-col gap-1 rounded-(--r-menu) p-1.5 text-sm max-md:fixed max-md:inset-x-0 max-md:top-auto max-md:bottom-0 max-md:z-40 max-md:mb-0 max-md:max-h-[80dvh] max-md:w-auto max-md:overflow-y-auto max-md:rounded-t-card max-md:rounded-b-none max-md:px-3 max-md:pt-2 max-md:pb-[34px] max-md:text-base max-md:before:mx-auto max-md:before:mb-2 max-md:before:block max-md:before:h-[5px] max-md:before:w-9 max-md:before:shrink-0 max-md:before:rounded-[3px] max-md:before:bg-(--grabber)">
+      <div ref={ref} role="menu" aria-label={t('talk.mode.reserve')} className="glass-menu text-popover-foreground absolute right-4 bottom-full z-20 mb-1 flex max-h-[min(70dvh,560px)] w-72 flex-col gap-1 overflow-y-auto rounded-(--r-menu) p-1.5 text-sm max-md:fixed max-md:inset-x-0 max-md:top-auto max-md:bottom-0 max-md:z-40 max-md:mb-0 max-md:max-h-[80dvh] max-md:w-auto max-md:overflow-y-auto max-md:rounded-t-card max-md:rounded-b-none max-md:px-3 max-md:pt-2 max-md:pb-[34px] max-md:text-base max-md:before:mx-auto max-md:before:mb-2 max-md:before:block max-md:before:h-[5px] max-md:before:w-9 max-md:before:shrink-0 max-md:before:rounded-[3px] max-md:before:bg-(--grabber)">
+        {goesTo && <ReserveTargetRow {...goesTo} />}
         <button type="button" onClick={onSendNow} className="hover:bg-accent flex justify-between rounded-(--r-menu-item) px-2 py-1 text-left max-md:min-h-12 max-md:items-center">
           <span>➤ {t('chat.reserve.sendNow')}</span>
           <span className="text-muted-foreground text-[11px]">Enter</span>
@@ -589,18 +629,32 @@ export function ReserveMenu({ onPick, onSendNow, onClose }: { onPick: (p: Reserv
   )
 }
 
-export function reservationInput(pick: ReservePick, text: string, room: string | null, attachments: ChatReservationInput['attachments']): ChatReservationInput {
-  return { id: crypto.randomUUID(), text, room, enabled: true, ...(attachments?.length ? { attachments } : {}), ...pick }
+export function reservationInput(pick: ReservePick, text: string, room: string | null, attachments: ChatReservationInput['attachments'], taskTarget?: ChatTaskTarget): ChatReservationInput {
+  return { id: crypto.randomUUID(), text, room, enabled: true, ...(attachments?.length ? { attachments } : {}), ...(taskTarget ? { taskTarget } : {}), ...pick }
 }
 
-/** 입력칸 위: 이 방의 예약·반복 카드 (놓친 예약은 보낼지 묻는다) */
-export function ReservationCards({ room }: { room: string | undefined }) {
+/** 예약이 갈 업무 이름 (값이 없는 예전 예약은 없음) */
+function ReservationGoesTo({ target }: { target: ChatTaskTarget | undefined }) {
+  const title = useOffice((s) => (target?.kind === 'task' ? s.tasks.find((x) => x.id === target.taskId)?.title : undefined))
+  if (!target) return null
+  // 업무가 지워졌으면 새 일로 나간다 (앱 뒤쪽 예약 규칙과 같다)
+  const name = target.kind === 'none' ? t('thread.target.none') : (title ?? t('thread.target.new'))
+  return (
+    <span className="text-muted-foreground min-w-0 basis-full truncate text-[11px] max-md:text-[13px]" title={name}>
+      {t('thread.target.label')} {name}
+    </span>
+  )
+}
+
+/** 입력칸 위: 이 방의 예약·반복 카드 (놓친 예약은 보낼지 묻는다). taskId가 있으면(업무 대화방) 그 업무로 갈 것만 */
+export function ReservationCards({ room, taskId }: { room: string | undefined; taskId?: string }) {
   const list = useOffice((s) => s.chatReservations)
-  const items = useMemo(() => (list ?? []).filter((r) => (r.room ?? null) === (room ?? null)), [list, room])
+  const topOf = useTopOf()
+  const items = useMemo(() => (list ?? []).filter((r) => (taskId ? r.taskTarget?.kind === 'task' && !!r.taskTarget.taskId && topOf(r.taskTarget.taskId) === taskId : (r.room ?? null) === (room ?? null))), [list, room, taskId, topOf])
   if (items.length === 0) return null
   const act = (id: string, action: Parameters<typeof window.office.chatReservationAction>[1]) => void window.office.chatReservationAction(id, action)
   const edit = (r: ChatReservation) => {
-    useOffice.getState().setChatDraft(r.text)
+    useOffice.getState().setChatDraft(r.text, r.taskTarget)
     act(r.id, 'cancel')
   }
   // 폰은 누르는 칸 44px 이상·글자 14, 카드는 줄을 넘겨 버튼을 아래로. 대기 카드와 같은 평면 카드(46절 A) — 불투명 바탕에 색을 섞어 뒤 글자가 비치지 않게
@@ -615,23 +669,25 @@ export function ReservationCards({ room }: { room: string | undefined }) {
             <div key={r.id} className="border-status-waiting/40 flex flex-wrap items-center gap-2 rounded-2xl border bg-[color-mix(in_srgb,var(--status-waiting)_10%,var(--surface))] px-3.5 py-2 text-xs">
               <span className="text-status-waiting shrink-0 text-[11px] font-semibold"><IconText text={t('chat.reserve.missed', { when: fmtDate(r.missedAt ?? r.at ?? 0, TIME_FMT) })} size={12} /></span>
               <span className="min-w-0 flex-1 truncate">{r.text}</span>
+              {!taskId && <ReservationGoesTo target={r.taskTarget} />}
               <span className="text-muted-foreground basis-full text-[11px]">{t('chat.reserve.missedAsk')}</span>
               <button type="button" className={primary} onClick={() => act(r.id, 'send')}>{t('chat.reserve.sendNow')}</button>
               <button type="button" className={btn} onClick={() => act(r.id, 'skip')}>{t('chat.reserve.skip')}</button>
             </div>
           )
         return (
-          <div key={r.id} className={cn('border-primary/45 flex items-center gap-2 rounded-2xl border bg-[color-mix(in_srgb,var(--primary)_5%,var(--surface))] px-3.5 py-2 text-xs max-md:flex-wrap max-md:text-sm', !r.enabled && 'opacity-60')}>
+          <div key={r.id} className={cn('border-primary/45 flex flex-wrap items-center gap-2 rounded-2xl border bg-[color-mix(in_srgb,var(--primary)_5%,var(--surface))] px-3.5 py-2 text-xs max-md:text-sm', !r.enabled && 'opacity-60')}>
             <span className="text-primary shrink-0 text-[11px] font-semibold">
               <DuoIcon name={r.kind === 'once' ? 'schedule' : 'repeat'} size={13} className="mr-1" />{when}
               {!r.enabled && ` · ${t('chat.reserve.paused')}`}
               {r.kind === 'repeat' && r.sentCount > 0 && ` · ${t('chat.reserve.sentCount', { count: r.sentCount })}`}
             </span>
-            <span className="min-w-0 flex-1 truncate">{r.text}</span>
+            <span className="min-w-0 flex-1 truncate max-md:basis-full">{r.text}</span>
             {r.kind === 'once' && <button type="button" className={primary} onClick={() => act(r.id, 'send')}>{t('chat.reserve.sendNow')}</button>}
             {r.kind === 'repeat' && <button type="button" className={btn} onClick={() => act(r.id, r.enabled ? 'pause' : 'resume')}>{t(r.enabled ? 'chat.reserve.pause' : 'chat.reserve.resume')}</button>}
             <button type="button" className={btn} title={t('chat.reserve.editTitle')} onClick={() => edit(r)}>{t('chat.reserve.edit')}</button>
             <button type="button" className={btn} onClick={() => act(r.id, 'cancel')}>{t('chat.reserve.cancel')}</button>
+            {!taskId && <ReservationGoesTo target={r.taskTarget} />}
           </div>
         )
       })}
@@ -643,8 +699,8 @@ export function ReservationCards({ room }: { room: string | undefined }) {
 
 const SEARCH_DEBOUNCE_MS = 250
 
-/** 방 제목 아래 찾기 줄: 이 방(↑↓로 하나씩 이동) · 모든 방(결과 목록) */
-export function ChatSearch({ room, onClose, onQuery }: { room: string | undefined; onClose: () => void; onQuery: (q: string) => void }) {
+/** 방 제목 아래 찾기 줄: 이 방(↑↓로 하나씩 이동) · 모든 방(결과 목록). taskId가 있으면(업무 대화방) 그 업무 글에서만 찾는다 */
+export function ChatSearch({ room, taskId, onClose, onQuery }: { room: string | undefined; taskId?: string; onClose: () => void; onQuery: (q: string) => void }) {
   const [query, setQuery] = useState('')
   const [scope, setScope] = useState<'room' | 'all'>('room')
   const [hits, setHits] = useState<ChatSearchHit[]>([])
@@ -653,12 +709,16 @@ export function ChatSearch({ room, onClose, onQuery }: { room: string | undefine
   const labs = useOffice((s) => s.labs)
   const groups = useChatGroups()
   const staff = useOffice((s) => s.staff)
+  const topOf = useTopOf()
+  const isInScope = (m: ChatMessage) => (taskId ? isShownInThread(m, taskId, topOf) : scope === 'all' || isShownInRoom(m))
   useEffect(() => {
     const q = query.trim()
     onQuery(q)
     if (!q) return setHits([])
     const timer = setTimeout(() => {
-      void window.office.searchChat(q, scope === 'all' ? undefined : (room ?? null)).then((list) => {
+      void window.office.searchChat(q, scope === 'all' ? undefined : (room ?? null)).then((found) => {
+        // 지금 보는 대화에 있는 글만 — 업무 대화방에만 있는 글은 '모든 방'에서 나온다
+        const list = found.filter((h) => isInScope(h.message))
         setHits(list)
         setIndex(0)
         if (scope === 'room' && list[0]) void goToMessage(list[0].message.id)
@@ -687,17 +747,19 @@ export function ChatSearch({ room, onClose, onQuery }: { room: string | undefine
     <div className="relative mt-2">
       <SearchField query={query} onChange={setQuery} total={hits.length} index={index} onMove={scope === 'room' ? move : undefined} onClose={onClose}>
         {/* 찾는 범위 = 하나만 고르기라 작은 Segmented (25절). 입력 알약(40/48)보다 낮게 — 위아래 4px씩 띄운다 (109절) */}
-        <Segmented<'room' | 'all'>
-          aria-label={t('chat.search.thisRoom') + ' / ' + t('chat.search.allRooms')}
-          value={scope}
-          onValueChange={setScope}
-          className="shrink-0"
-          itemClassName="h-[26px] text-xs phone:h-[34px]"
-          options={[
-            { value: 'room', label: t('chat.search.thisRoom') },
-            { value: 'all', label: t('chat.search.allRooms') },
-          ]}
-        />
+        {!taskId && (
+          <Segmented<'room' | 'all'>
+            aria-label={t('chat.search.thisRoom') + ' / ' + t('chat.search.allRooms')}
+            value={scope}
+            onValueChange={setScope}
+            className="shrink-0"
+            itemClassName="h-[26px] text-xs phone:h-[34px]"
+            options={[
+              { value: 'room', label: t('chat.search.thisRoom') },
+              { value: 'all', label: t('chat.search.allRooms') },
+            ]}
+          />
+        )}
       </SearchField>
       {scope === 'all' && query.trim() && (
         <div className="glass-menu absolute inset-x-0 top-full z-20 mt-1 flex max-h-80 flex-col gap-1 overflow-y-auto rounded-(--r-menu) p-1.5">

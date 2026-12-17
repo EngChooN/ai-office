@@ -7,6 +7,7 @@ import { useOffice } from '@/store'
 import type { ChatMessage, Staff } from '@shared/types'
 import { chatRoomMembers, findRoom } from '@shared/chatRooms'
 import { roomKey } from '@shared/chatUnread'
+import { isShownInRoom } from '@shared/taskThread'
 import { countsAsStaff } from '@shared/quickChat'
 import { OFFICE_SENDER } from '@shared/mention'
 import { fmtDate, t, type TKey } from '@shared/i18n'
@@ -54,7 +55,8 @@ export function useRoomRows(current: string | undefined) {
     const wait = new Map<string, string>()
     for (const m of chat) {
       const k = roomKey(m.room)
-      if (m.from !== OFFICE_SENDER) last.set(k, m)
+      // 업무 대화방에만 보이는 글은 단체방 미리보기에 띄우지 않는다 (그런 글뿐이면 그 글이라도)
+      if (m.from !== OFFICE_SENDER && (isShownInRoom(m) || !last.has(k) || !isShownInRoom(last.get(k)!))) last.set(k, m)
       if (m.approval && pendingIds.has(m.approval.id)) wait.set(k, m.from)
     }
     return { lastByRoom: last, waitByRoom: wait }

@@ -229,3 +229,10 @@
 - 기간 표시: 결과물 탭은 거르지 않을 때 찾기 단추 왼쪽에 '최근 30일'(폰은 ⋯ 줄)을 적는다.
 - 이동: `openResult`는 보고 탭에서 그 업무를 연다. 검토가 끝나면 탭은 바꾸지 않고 알림만 띄운다(보고 탭이면 그 결과를 고른다). 휴대폰 뒤로 가기는 보고 상세 → 목록을 먼저 닫는다(`mobile/backStack.ts`). 목록 다시 받기 신호는 짧은 시간에 겹치면 한 번만(`useResultsSync`).
 - 시험: `resultsView.test.mts`(펼치기·거르기·중복·묶기), `gallery.test.mts`(결과물 판정·따로 세는 한도), `loadCache.test.mts`(보관함), `mobile.test.mts`(미리보기 요청 수·예전 PC).
+
+## 업무 대화방: 업무마다 대화를 따로 보기 (2026-12-17, 2.0.0)
+- 규칙·통로·정한 동작은 `docs/specs/task-thread.md`(4절 규칙, 11절 통로·뒤쪽, 11-2 화면). 무엇이 어디에 보이는지는 `shared/taskThread.ts`(`isShownInRoom`·`isShownInThread`)만 쓴다 — 화면에서 새 규칙을 만들지 않는다.
+- 상태 `features/roomWork/thread.ts`: 열린 업무·그 글·읽은 자리(`aiOffice.threadSeen`, 단체방 `chatSeen`과 따로)·안 읽은 수. 처음·이전 글은 `taskThread`, 새 글·바뀐 글은 `store.onChatMessage`로 이어 붙인다. 여는 길은 `openTaskThread(업무, 글?)`, 글로 가기는 `goToMessage`가 단체방인지 업무 대화방인지 정한다.
+- 화면 `ChatPage.tsx`: `MessageList`·`Composer`를 `thread` 값으로 함께 쓴다. 업무 대화방이 열리면 단체방 목록은 `isHidden`으로 가려 보던 자리를 지킨다. 머리 `ThreadHead.tsx`, 옆 칸·'업무 정보' 시트는 `RoomWorkDetail.tsx`.
+- 받는 업무 `TargetBar.tsx`: `useChatTarget`이 `previewChatTarget`을 글이 350ms 멈추면 묻고 늦은 답은 버린다. 예약 메뉴(`ReserveMenu`)도 같은 값·같은 목록을 쓴다. 빠른 대화 방에서는 묻지 않는다.
+- 시험: `taskThread.test.mts`(이어 붙이기·읽은 자리), `taskThread.office.test.mts`(뒤쪽). 미리보기는 `mobile-preview.html?thread=one|many|hidden`(`mobile/preview/threadFake.ts`).
