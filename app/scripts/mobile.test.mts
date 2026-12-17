@@ -463,6 +463,29 @@ test('카드 미리보기: 예전 PC면 안내 없이 null, 한 번 안 뒤로�
   assert.equal(p.notices.length, 1)
 })
 
+test('카드 미리보기: 요청 중 새 PC로 다시 연결된 뒤 이전 not_found가 와도 새 PC를 예전 PC로 보지 않는다', async () => {
+  let isNew = false
+  let release: (() => void) | undefined
+  const gate = new Promise<void>((r) => (release = r))
+  const p = previewPc(async (m) => {
+    if (!isNew && m.fileId === docRef(1).id) {
+      await gate
+      return fail('not_found')
+    }
+    return { name: '1.md', text: `본문 ${m.fileId}` }
+  })
+  const waiting = p.previewArtifact(docRef(1))
+  await tick()
+  isNew = true
+  p.emit({ type: 'connection', state: 'open' })
+  await tick()
+  release?.()
+  await tick()
+  assert.ok((await p.previewArtifact(docRef(2)))?.url, '다른 문서도 새 PC에 요청한다')
+  assert.ok((await waiting)?.url, '기다리던 문서도 새 연결에서 다시 받는다')
+  assert.deepEqual(p.notices, [])
+})
+
 test('카드 미리보기: 이미 받은 원문은 크게 열 때 다시 받지 않는다', async () => {
   const p = previewPc()
   const card = await p.previewArtifact(docRef(1))
