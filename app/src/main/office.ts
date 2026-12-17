@@ -118,6 +118,7 @@ import { delegateFailNotices, failReasonOf } from '../shared/delegateFail'
 import { countsAsStaff, QUICK_ROOM_PREFIX, quickModel, quickRoomId, quickStaffIdOf, quickTitleFrom } from '../shared/quickChat'
 import { chatLogMarkdown } from '../shared/chatLogExport'
 import { cardRoom, chatResponder, chatRoomMembers, chatRoomMentionTargets, findRoom, GLOBAL_ROOM, groupRoomId, homeRoom, labRoomId, normalizeChatGroup, parseRoom, roomExists, roomForOrigins as roomForOriginsOf, roomsForOrigins as roomsForOriginsOf, resolveOriginRoom, roomHead } from '../shared/chatRooms'
+import type { RoomMediaKind } from '../shared/roomMedia'
 import { mergeRefDocs, normalizeRefDocPath, refDocKey, refDocsPrompt, sanitizeRefDocs } from '../shared/refDocs'
 import { draftCovered, isSameRule, matchRule, ruleLabel, type ApprovalRule } from '../shared/approvalRules'
 import { askDecisionInput, matchPastDecisions, sameAskDecisions } from '../shared/askDecision'
@@ -7163,9 +7164,10 @@ ${m.summary}`, teamId: this.teamOf(chair.id)?.id ?? null, labId: lab?.id ?? null
   }
 
   /** 방 하나의 이전 대화 더 보기 (limit 기본 100, 최대 500) */
-  chatPage(room: string | null, opts?: { beforeId?: number; limit?: number }): ChatPage {
+  chatPage(room: string | null, opts?: { beforeId?: number; limit?: number; media?: RoomMediaKind }): ChatPage {
     const limit = Math.min(Math.max(Math.floor(Number(opts?.limit) || 100), 1), 500)
     const beforeId = typeof opts?.beforeId === 'number' && Number.isFinite(opts.beforeId) ? opts.beforeId : undefined
+    if (opts?.media === 'photos' || opts?.media === 'results') return db.roomMediaPage(room || GLOBAL_ROOM, opts.media, limit, beforeId)
     return db.chatPage(room || GLOBAL_ROOM, limit, beforeId)
   }
 

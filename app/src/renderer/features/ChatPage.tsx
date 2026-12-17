@@ -46,7 +46,7 @@ import { splitLeadingIcon } from '@shared/iconText'
 import { useChatGroups, useChatRoom, useRoomPeople } from './chatRoomHooks'
 import { ChatRoomSide, useIsRoomListFolded } from './ChatRoomSide'
 import { ChatRoomAside, RoomSummaryLine } from './ChatRoomAside'
-import { RoomMediaPanel, useRoomMedia } from './RoomMedia'
+import { RoomMediaPanel, useRoomPhotos } from './RoomMedia'
 import { ViewerListContext } from '@/components/image-viewer'
 import { FootSpacer, useFloatingFoot } from '@/components/floating-foot'
 import { RoomSettingsMenu } from './GroupRoomAbout'
@@ -167,9 +167,7 @@ function RoomChatPage() {
     },
     [focusChat],
   )
-  const media = useRoomMedia(room?.room, gotoMessage, name)
-  const roomFirstId = useOffice((s) => s.chat.find((m) => roomKey(m.room) === roomKey(room?.room))?.id)
-  const older = useOlder(room?.room, roomFirstId)
+  const roomPhotos = useRoomPhotos(room?.room, gotoMessage, name)
   const mediaButton = (
     <Button variant="ghost" size="icon" className={cn('glass glass-btn size-11 shrink-0 rounded-full @min-[760px]/head:h-10 @min-[760px]/head:w-auto @min-[760px]/head:gap-1.5 @min-[760px]/head:px-3.5', isMediaOpen && 'text-primary')} onClick={() => setIsMediaOpen((v) => !v)} aria-label={t('media.button')} aria-pressed={isMediaOpen}>
       <ImagesIcon className="size-5 @min-[760px]/head:size-[17px]" />
@@ -192,7 +190,7 @@ function RoomChatPage() {
             폰은 섬 자리(--phone-head, PhoneShell)까지 대화가 올라가고 머리는 그 아래에 뜬다 — index.css '채팅방 A안' */}
         <div ref={foot.boxRef} data-room-float={!isPhoneList || undefined} className="relative flex min-h-0 flex-1 flex-col">
           {isLoaded ? (
-            <ViewerListContext.Provider value={media.photos}>
+            <ViewerListContext.Provider value={roomPhotos}>
               <MessageList room={room?.room} leadId={room?.leadId ?? null} searchQuery={isSearchOpen ? searchQuery : ''} pending={pendingSends.items} onRetry={pendingSends.retry} hello={<RoomHello room={room} />} />
             </ViewerListContext.Provider>
           ) : (
@@ -252,9 +250,9 @@ function RoomChatPage() {
           직원 패널을 넓혀 대화 화면이 860 아래로 줄면(방 목록 띠 88 + 대화 + 모음 300이 안 들어감) 칸으로 끼우지 않고 대화 오른쪽 위에 띄워 겹친다 */}
       {isLoaded && isMediaOpen && (
         <RoomMediaPanel
-          media={media}
+          key={roomKey(room?.room)}
+          room={room?.room}
           roomName={name}
-          older={older}
           onGoto={gotoMessage}
           onClose={() => setIsMediaOpen(false)}
           className="w-[300px] shrink-0 max-md:absolute max-md:inset-0 max-md:z-30 max-md:w-auto max-md:rounded-none max-md:shadow-none @min-[1100px]/chat:w-[320px] md:@max-[860px]/chat:absolute md:@max-[860px]/chat:inset-y-4 md:@max-[860px]/chat:right-4 md:@max-[860px]/chat:z-30 md:@max-[860px]/chat:shadow-(--shadow-dialog) lg:@max-[860px]/chat:right-6 lg:@max-[860px]/chat:bottom-6"

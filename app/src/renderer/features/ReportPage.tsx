@@ -1,8 +1,9 @@
 // 하루 기록 (시안 docs/design-refresh/renewal/report/a/report.js): 날짜 줄 → 요약 4칸(누르면 그 종류만) → 직원별 묶음 목록 + 고른 기록 상세 + (넓은 PC) 오늘 보고서 칸.
 // 폰: 목록 한 칸, 줄을 누르면 기록 상세 화면 / 좁은 창: 목록 42% + 상세 / PC: 목록 320 + 상세 (+ 넓으면 보고서 240)
-// 상황: loading(윤곽) · empty(새 업무 + 기록 있는 날 보기) · progress(이어서 붙는 중 띠·▶ 진행 중 줄) · done(복사 알림) · error(실패 상자 + 알림) · long(더 보기·원문 복사) · many(3건씩·시간순 50건씩)
+// 상황: loading(윤곽) · empty(새 업무 + 기록 있는 날 보기) · progress(이어서 붙는 중 띠·▶ 진행 중 줄) · done(복사 알림) · error(실패 상자 + 알림) · long(더 보기·원문 복사) · many(3건씩·시간순은 내리면 50건씩 이어짐)
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { CheckIcon, ChevronRightIcon, CopyIcon, PlusIcon, RotateCwIcon } from 'lucide-react'
+import { LoadMore } from '@/components/load-more'
 import { Button } from '@/components/ui/button'
 import { Page } from '@/components/ui/page'
 import { FilterMenu } from '@/components/filter-menu'
@@ -277,7 +278,7 @@ export function ReportPage() {
                     <SectionHead
                       title={t(isByTime ? 'v3report.list.byTime' : 'v3report.list.byStaff')}
                       n={fmtNumber(shown.length + runShown.length)}
-                      note={shown.length > MANY ? t('v3report.list.noteMany', { n: GROUP_PREVIEW, m: TIME_PAGE }) : t('v3report.list.note')}
+                      note={shown.length > MANY ? t('v3report.list.noteMany', { n: GROUP_PREVIEW }) : t('v3report.list.note')}
                     />
                     {shown.length === 0 && runShown.length === 0 ? (
                       <PaneNote>
@@ -296,11 +297,7 @@ export function ReportPage() {
                         {timeShown.map((l) => (
                           <ReportLogLine key={l.id} log={l} who={staffOf(l.staffId)} withName isSelected={isSel({ kind: 'log', id: l.id })} isNew={newIds.has(l.id)} onClick={() => open({ kind: 'log', id: l.id })} />
                         ))}
-                        {shown.length > timeLimit && (
-                          <div className="px-4">
-                            <MoreLink onClick={() => setTimeLimit((n) => n + TIME_PAGE)}>{t('recordDay.showMore', { n: fmtNumber(Math.min(TIME_PAGE, shown.length - timeLimit)) })}</MoreLink>
-                          </div>
-                        )}
+                        <LoadMore left={shown.length - timeLimit} onMore={() => setTimeLimit((n) => n + TIME_PAGE)} />
                       </div>
                     ) : (
                       <div className="mt-2">

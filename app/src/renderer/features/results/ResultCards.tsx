@@ -1,13 +1,16 @@
 // 결과물 탭 (시안 results-2026 A안): 화면·문서를 한 개씩 큰 카드로, 오늘·어제 / 지난 7일 / 그 전으로 묶는다
 import { ChevronRightIcon } from 'lucide-react'
+import { LoadMore } from '@/components/load-more'
 import { Button } from '@/components/ui/button'
 import type { GalleryEntry } from '@shared/gallery'
-import { RESULTS_PAGE, type DayGroup, type DayKey, type ResultItem } from '@shared/resultsView'
+import type { DayGroup, DayKey, ResultItem } from '@shared/resultsView'
 import { fmtNumber, t } from '@shared/i18n'
 import { Face, Pane, Skeleton, whenText } from './parts'
 import { ResultPreview } from './ResultPreview'
 
 const GRID = 'grid grid-cols-1 gap-5 phone:gap-4 @min-[560px]/page:grid-cols-2 @min-[900px]/page:grid-cols-3 @min-[1500px]/page:grid-cols-4'
+/** 제목은 한 줄이어도 두 줄 자리, 아래 줄은 늘 한 줄 — 제목 길이와 상관없이 카드 높이가 같다 */
+const TITLE_H = 'h-11 phone:h-12'
 const CARD = 'bg-card rounded-card min-w-0 overflow-hidden shadow-(--shadow-card)'
 
 /** 카드·크게 보기에 붙는 종류 글자: '화면' · '화면 1/3' · '문서 · 버전 3개' */
@@ -38,11 +41,7 @@ export function ResultCards({ groups, left, now, onOpen, onMore }: { groups: Day
           </ul>
         </section>
       ))}
-      {left > 0 && (
-        <Button variant="secondary" size="lg" className="self-center" onClick={onMore}>
-          {t('v2results.moreRows', { n: fmtNumber(Math.min(RESULTS_PAGE, left)), left: fmtNumber(left) })}
-        </Button>
-      )}
+      <LoadMore left={left} onMore={onMore} />
     </div>
   )
 }
@@ -54,13 +53,13 @@ function ItemCard({ item: i, now, onOpen }: { item: ResultItem; now: number; onO
     <div className={`${CARD} relative transition-transform hover:-translate-y-0.5 motion-reduce:transform-none`}>
       <ResultPreview item={i} className="aspect-[16/10] border-b border-(--line)" />
       <div className="px-5 pt-3.5 pb-4">
-        <b className="line-clamp-2 text-[15px] leading-[22px] font-semibold [overflow-wrap:anywhere] phone:text-base phone:leading-6">{i.title}</b>
-        <div className="text-muted-foreground mt-1.5 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs leading-[18px] phone:text-sm">
+        <b className={`${TITLE_H} line-clamp-2 text-[15px] leading-[22px] font-semibold [overflow-wrap:anywhere] phone:text-base phone:leading-6`}>{i.title}</b>
+        <div className="text-muted-foreground mt-1.5 flex h-6 min-w-0 items-center gap-2 text-xs leading-[18px] phone:text-sm">
           <Face staffId={e.staffId} name={e.staffName} size={20} />
-          <span className="min-w-0">
+          <span className="min-w-0 flex-1 truncate">
             {e.staffName} · {when}
           </span>
-          <span className="text-foreground ml-auto inline-flex h-6 items-center rounded-full bg-(--surface-2) px-2.5 text-xs font-semibold whitespace-nowrap">{itemKindText(i)}</span>
+          <span className="text-foreground inline-flex h-6 shrink-0 items-center rounded-full bg-(--surface-2) px-2.5 text-xs font-semibold whitespace-nowrap">{itemKindText(i)}</span>
         </div>
       </div>
       {/* 카드 전체가 단추 하나 — 미리보기 틀(iframe)을 단추 안에 넣지 않으려고 위에 덮는다 */}
@@ -95,9 +94,13 @@ export function CardsSkeleton() {
       {[0, 1, 2, 3, 4, 5].map((i) => (
         <Pane key={i}>
           <div className="aspect-[16/10] bg-(--surface-2)" />
-          <div className="flex flex-col gap-2 px-5 pt-3.5 pb-4">
-            <Skeleton className="w-4/5" />
-            <Skeleton className="w-[45%]" />
+          <div className="px-5 pt-3.5 pb-4">
+            <div className={TITLE_H}>
+              <Skeleton className="w-4/5" />
+            </div>
+            <div className="mt-1.5 flex h-6 items-center">
+              <Skeleton className="w-[45%]" />
+            </div>
           </div>
         </Pane>
       ))}

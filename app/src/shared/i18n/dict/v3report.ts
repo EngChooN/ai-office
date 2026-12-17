@@ -23,7 +23,7 @@ export default {
   'v3report.list.byStaff': { ko: '직원별 기록', en: 'Records by staff', ja: 'スタッフ別の記録', zh: '按员工的记录' },
   'v3report.list.byTime': { ko: '시간순 기록', en: 'Records by time', ja: '時間順の記録', zh: '按时间的记录' },
   'v3report.list.note': { ko: '완료·기록 · 최근 것이 위', en: 'Done and records · newest first', ja: '完了・記録 · 新しい順', zh: '完成与记录 · 最新在上' },
-  'v3report.list.noteMany': { ko: '직원별 {n}건씩 · 시간순은 {m}건씩', en: '{n} per staff · {m} at a time by time', ja: 'スタッフ別に{n}件ずつ · 時間順は{m}件ずつ', zh: '每位员工 {n} 条 · 按时间每次 {m} 条' },
+  'v3report.list.noteMany': { ko: '직원별 {n}건씩', en: '{n} per staff', ja: 'スタッフ別に{n}件ずつ', zh: '每位员工 {n} 条' },
   'v3report.group.running': { ko: '진행 중 1', en: '1 in progress', ja: '進行中 1', zh: '进行中 1' },
   'v3report.run.line': { ko: '{what} · {dur}째', en: '{what} · for {dur}', ja: '{what} · {dur}経過', zh: '{what} · 已 {dur}' },
   'v3report.run.min': { ko: '{n}분', en: '{n} min', ja: '{n}分', zh: '{n} 分钟' },
