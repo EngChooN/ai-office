@@ -165,16 +165,16 @@ export default {
     zh: '没有备忘录。要交办的事只能另外写在对话或新任务里。',
   },
   'wn20.memo.now': {
-    ko: '노트를 쓰다가 고른 글이나 할 일 줄을 그대로 직원에게 시켜요.',
-    en: 'While writing a note, assign the text you select or a to-do line straight to staff.',
-    ja: 'ノートを書きながら、選んだ文章ややることの行をそのまま社員に頼めます。',
-    zh: '写笔记时，把选中的文字或待办行直接交给员工。',
+    ko: '노트를 쓰다가 고른 글이나 할 일 줄을 그대로 직원이나 단체방에 시켜요.',
+    en: 'While writing a note, assign the text you select or a to-do line straight to a person or a group room.',
+    ja: 'ノートを書きながら、選んだ文章ややることの行を、そのまま社員やグループルームに頼めます。',
+    zh: '写笔记时，把选中的文字或待办行直接交给员工或群聊。',
   },
   'wn20.memo.do1': {
-    ko: "글을 드래그하거나 할 일 줄의 [시키기]를 누르면 '일 시키기' 창이 떠요. 직원에게 시킬지 단체방에 시킬지 고르면 돼요.",
-    en: 'Drag over text or press [Assign] on a to-do line, and "Assign work" opens. Choose whether it goes to one person or to a group room.',
-    ja: '文章をドラッグするか、やることの行の[依頼する]を押すと「仕事を依頼」の画面が出ます。社員に頼むかグループルームに頼むかを選ぶだけです。',
-    zh: '拖选文字，或点击待办行的[交办]，就会弹出“交办工作”。选择交给某位员工还是交给群聊即可。',
+    ko: "글을 드래그하거나 할 일 줄의 [시키기]를 누르면 '일 시키기' 창이 떠요. 직원에게 시킬지 단체방에 시킬지 고르면 돼요. 단체방에 시키면 그 방 리더가 받아요.",
+    en: 'Drag over text or press [Assign] on a to-do line, and "Assign work" opens. Choose whether it goes to one person or to a group room. In a group room, the lead gets it.',
+    ja: '文章をドラッグするか、やることの行の[依頼する]を押すと「仕事を依頼」の画面が出ます。社員に頼むかグループルームに頼むかを選ぶだけです。グループルームに頼むと、そのルームのリーダーが受けます。',
+    zh: '拖选文字，或点击待办行的[交办]，就会弹出“交办工作”。选择交给某位员工还是交给群聊即可。交给群聊时，由该群负责人接收。',
   },
   'wn20.memo.do2': {
     ko: "여러 줄을 골랐으면 '따로따로' 시킬지 '한 일로 묶기'를 할지 골라요.",
@@ -479,9 +479,9 @@ export default {
   'wn20.moreLabel': { ko: '그 밖에', en: 'More', ja: 'その他', zh: '其他' },
   'wn20.more': {
     ko: "화면 위 '사무실 알림', 묻기·맡기기·결재 탭으로 바뀐 바탕화면 비서, 직원이 멈췄을 때 쉬운 오류 안내와 [다시 맡기기], PC에서 직원 능력 추가, 결재 카드의 '실행하면 바뀌는 것'과 보낼 글 전문, 폰 8대까지 연결 등.",
-    en: '"Office alerts" at the top of the screen, the desktop secretary with Ask, Assign and Approve tabs, easy error messages with [Reassign] when staff stop, adding new skills to staff on the PC, "What will change" and the full text to be sent on approval cards, connecting up to 8 phones, and more.',
-    ja: '画面の上の「オフィス通知」、質問・依頼・決裁のタブに変わったデスクトップ秘書、社員が止まったときのやさしいエラー案内と[再依頼]、PCでの社員の能力追加、決裁カードの「実行すると変わること」と送る文章の全文表示、スマホ8台までの接続など。',
-    zh: '屏幕上方的“办公室提醒”、改为提问·委派·审批标签的桌面助理、员工停下时易懂的错误提示与[重新交办]、在电脑上给员工添加新能力、审批卡片上的“执行后会改变什么”和待发送内容全文、最多连接8部手机等。',
+    en: '"Office alerts" at the top of the screen, the desktop secretary with Ask, Assign and Approvals tabs, easy error messages with [Retry] when staff stop, adding new skills to staff on the PC, "What changes if you approve" and the full text to be sent on approval cards, connecting up to 8 phones, and more.',
+    ja: '画面の上の「オフィス通知」、質問・任せる・承認のタブに変わったデスクトップ秘書、社員が止まったときのやさしいエラー案内と[もう一度任せる]、PCでの社員の能力追加、決裁カードの「実行すると変わること」と送る文章の全文表示、スマホ8台までの接続など。',
+    zh: '屏幕上方的“办公室提醒”、改为提问·分派·审批标签的桌面秘书、员工停下时易懂的错误提示与[重新交办]、在电脑上给员工添加新能力、审批卡片上的“执行后会发生的变化”和待发送内容全文、最多连接8部手机等。',
   },
   'wn20.warn': {
     ko: 'PC와 폰 앱을 함께 업데이트해 주세요. 새 폰은 PC에서 허락해야 연결돼요.',

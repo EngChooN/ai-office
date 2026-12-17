@@ -81,7 +81,6 @@ export function WhatsNew20({ isReplay, onClose, onHistory }: { isReplay: boolean
         item && 'phone:[--dlg-close-top:1.75rem] [&>[data-dialog-close]]:top-6 phone:[&>[data-dialog-close]]:top-(--dlg-close-top)',
         (lang === 'ja' || lang === 'zh') && '[word-break:normal]',
       )}
-      {...(item && { 'aria-describedby': undefined })}
       onOpenAutoFocus={(e) => {
         // 저절로 뜬 창이라 첫 줄이 아니라 창 자체에 초점 — Tab부터 테두리가 보인다
         e.preventDefault()
@@ -148,7 +147,8 @@ function DetailHeader({ index, onBack, onShow }: { index: number; onBack: () => 
       <Button variant="secondary" className="phone:min-h-11 phone:h-11 gap-0.5 justify-self-start pr-3.5 pl-2" onClick={onBack}>
         <ChevronLeftIcon className="size-5" /> {t('wn20.back')}
       </Button>
-      <span className="text-muted-foreground phone:flex-1 text-center text-sm leading-5 font-semibold tabular-nums">{t('wn20.count', { n: index + 1, total: TOTAL })}</span>
+      {/* 창 설명(aria-describedby)도 겸한다 — 화면 읽기 프로그램이 몇 번째인지 읽는다 */}
+      <DialogDescription className="phone:flex-1 phone:text-sm text-center leading-5 font-semibold tabular-nums">{t('wn20.count', { n: index + 1, total: TOTAL })}</DialogDescription>
       <Button variant="secondary" size="icon" className="phone:inline-flex phone:size-11 phone:min-h-11 phone:min-w-11 hidden" aria-label={t('wn20.prev')} disabled={index === 0} onClick={() => onShow(index - 1)}>
         <ChevronLeftIcon className="size-5" />
       </Button>
