@@ -159,7 +159,14 @@ export function Status({ tone, icon: Icon, text, isBusy }: { tone?: 'ok' | 'wait
 export const PowerStatus = ({ text }: { text: string }) => <Status tone="wait" icon={PowerIcon} text={text} />
 
 /** 글자 링크 버튼 */
-export const LinkButton = ({ className, ...props }: React.ComponentProps<'button'>) => <button type="button" className={cn('focus-ring inline-flex min-h-12 items-center gap-1.5 rounded-lg text-left font-semibold text-primary hover:underline', className)} {...props} />
+export const LinkButton = ({ className, ...props }: React.ComponentProps<'button'>) => (
+  <Button
+    type="button"
+    variant="ghost"
+    className={cn('h-auto min-h-12 justify-start rounded-lg px-0 text-left text-[length:inherit] whitespace-normal hover:bg-transparent hover:underline active:bg-transparent disabled:bg-transparent phone:px-0', className)}
+    {...props}
+  />
+)
 
 // ── 막혔을 때 ──
 
