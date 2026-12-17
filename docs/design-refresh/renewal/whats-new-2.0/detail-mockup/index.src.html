@@ -94,7 +94,7 @@ svg{flex:none;display:block}
 
 /* ── 자세히 ── */
 .det{container-type:inline-size}
-.dt{display:flex;gap:12px;align-items:baseline;margin-bottom:12px}
+.dt{padding-top:4px;display:flex;gap:12px;align-items:baseline;margin-bottom:12px}
 .dt h3{font-size:20px;line-height:28px;font-weight:600}.narrow .dt h3{font-size:18px;line-height:26px}
 .dt span{font-size:14px;line-height:20px;color:var(--text-2);white-space:nowrap}
 .big{display:block;width:100%;max-width:660px;aspect-ratio:11/6;margin:0 auto;border-radius:16px;background:var(--surface-2);box-shadow:0 0 0 1px var(--line);object-fit:contain}
@@ -172,7 +172,7 @@ svg{flex:none;display:block}
 <div class="bar">
   <h1>새로워진 점 창 시안 3가지</h1>
   <div class="seg" data-g="plan" role="group" aria-label="시안 고르기">
-    <button data-v="now">지금 모습</button><button data-v="a">A안 <span class="rec">추천</span></button><button data-v="b">B안</button><button data-v="c">C안</button>
+    <button data-v="now">지금 모습</button><button data-v="a">A안 <span class="rec">대표 선택</span></button><button data-v="b">B안</button><button data-v="c">C안</button>
   </div>
   <div class="seg" data-g="dev" role="group" aria-label="기기 고르기"><button data-v="pc">PC</button><button data-v="phone">휴대폰</button></div>
   <div class="seg" data-g="mode" role="group" aria-label="화면 모드 고르기"><button data-v="light">라이트</button><button data-v="dark">다크</button></div>
@@ -187,7 +187,7 @@ const ITEMS=[
 {k:'바뀜',t:'디자인과 사무실 그림이 새로워졌어요',d:'메뉴는 6개로 줄었고, 화면은 라이트·다크 중에 골라요.',a:'메뉴가 길었고, 앱을 켜면 사무실 지도가 첫 화면이었어요.',b:"반투명한 새 화면에 메뉴는 6개만 두고, 앱을 켜면 '오늘의 업무'부터 보여요.",
  l:["메뉴는 오늘의 업무·메모·대화·결재함·보고·결과물·비서 6개만 늘 보여요. 나머지는 '더 보기'에 있어요.","첫 화면 '오늘의 업무'에서 내가 할 일, AI가 하는 일, 끝난 일을 한눈에 봐요.","설정의 '화면 모드'에서 라이트·다크를 고르거나 기기 설정을 따르게 해요. 색 테마는 없어졌어요.","사무실 지도는 '더 보기 › 사무실 보기'로 옮겼어요. 가구와 직원 그림도 새로 그렸어요."],
  w:"PC는 왼쪽 메뉴의 '더 보기 › 사무실 보기', 휴대폰은 아래 '더보기 › 사무실 보기'에서 새 사무실을 봐요.",g:'사무실 보기',o:'사무실 화면이'},
-{k:'새 기능',t:'단체방에서 일의 흐름이 보여요',d:'계획부터 단계별 보고까지 방에서 보고, 업무마다 대화를 따로 봐요.',a:'단체방 대화에 여러 업무 이야기가 한데 섞여 있었어요.',b:"일을 맡기면 착수·중간·완료 보고가 차례로 오고, 방 옆 '이 방의 업무'에 업무가 모여요.",
+{k:'새 기능',t:'단체방에서 일의 흐름이 보여요',d:'계획과 완료 보고는 방에서 보고, 단계별 소식은 업무를 눌러 따로 봐요.',a:'단체방 대화에 여러 업무 이야기가 한데 섞여 있었어요.',b:"완료 보고는 방에 오고, 착수·중간 보고는 '이 방의 업무'에서 업무를 누르면 보여요.",
  l:['리더에게 맡기면 계획부터 올려요. 결재함에서 승인하면 시작하고, 단계마다 어디까지 했는지 알려 줘요.',"'이 방의 업무'에서 업무를 누르면 그 업무 대화만 모아 보고, 거기서 이어서 말해요.","방에서 말할 때 '받는 업무'로 어느 업무에 갈지 미리 보고 바꿔요. 멈춘 일은 이어서 하거나 다시 시켜요.","'사진·결과물' 버튼으로 그 방에 올라온 사진과 결과물만 모아 봐요."],
  w:"PC는 '대화'에서 단체방을 열면 옆에 '이 방의 업무'가 보여요. 창이 좁거나 휴대폰이면 방 이름 아래 업무 현황 줄을 눌러요.",g:'대화 열기',o:'대화 화면이'},
 {k:'새 기능',t:'메모한 글로 바로 일을 시켜요',d:'노트에 적은 글을 골라 직원에게 맡기고, 진행 상황도 그 글 옆에서 봐요.',a:'메모가 없었어요. 시킬 일은 대화나 새 업무 창에 따로 적었어요.',b:'노트를 쓰다가 고른 글이나 할 일 줄을 그대로 직원에게 시켜요.',
@@ -242,12 +242,12 @@ function size(){
   narrow=phone||winW<600||(S.plan==='b'&&winW<968);
 }
 const pic=(i,n)=>IMG[(i+1)+(n?'-phone':'-pc')];
-const thumb=i=>`<img src="${pic(i,1)}" alt="">`;
+const thumb=i=>`<img src="${IMG[(i+1)+'-thumb']||pic(i,1)}" alt="">`; // 목록용으로 크게 자른 사진이 있으면 그것
 const txt=(x,n)=>`<span><span class="k">${x.k}${n?`<i>${n} / 7</i>`:''}</span><span class="t">${esc(x.t)}</span><span class="d">${esc(x.d)}</span></span>`;
 const tail=()=>`<p class="more"><b>그 밖에</b>${esc(MORE)}</p><p class="warn">${svg(I.w,16)}<span>${WARN}</span></p>`;
 const list=(icon)=>`<div class="rows">${ITEMS.map((x,i)=>{const on=i===(S.plan==='a'?last:cur);return `<button class="row${on?' on':''}" data-i="${i}" ${on?'aria-current="true"':''} aria-label="${esc(x.t)} 자세히 보기">${thumb(i)}${txt(x)}${svg(on?I.c:I.r)}</button>`}).join('')}</div>${tail()}`;
 const go=(i,c)=>`<span class="btnw"><button class="btn go ${c}" data-act="go" data-n="${i}">${ITEMS[i].g}</button></span>`;
-const detail=(i,{title,num,btn}={})=>{const x=ITEMS[i];return `<div class="det">${title?`<div class="dt">${num?`<span>${i+1} / 7</span>`:''}<h3 tabindex="-1">${esc(x.t)}</h3></div>`:''}<img class="big" src="${pic(i,narrow)}" alt="${esc(ALT[i]||x.t)}"><div class="cmp"><div><b>1.0에서는</b><p>${esc(x.a)}</p></div><div><b>2.0에서는</b><p>${esc(x.b)}</p></div></div><h4>할 수 있는 일</h4><ul>${x.l.map(s=>`<li>${esc(s)}</li>`).join('')}</ul><h4>어디서 쓰나요</h4><p>${esc(x.w)}</p>${btn?`<div class="gorow">${go(i,btn)}</div>`:''}</div>`};
+const detail=(i,{title,num,btn}={})=>{const x=ITEMS[i];return `<div class="det">${title?`<div class="dt">${num?`<span>${i+1} / 7</span>`:''}<h3 tabindex="-1">${esc(x.t)}</h3></div>`:''}<img class="big" src="${pic(i,narrow)}" alt="${esc(ALT[i][narrow?'phone':'pc'])}"><div class="cmp"><div><b>1.0에서는</b><p>${esc(x.a)}</p></div><div><b>2.0에서는</b><p>${esc(x.b)}</p></div></div><h4>할 수 있는 일</h4><ul>${x.l.map(s=>`<li>${esc(s)}</li>`).join('')}</ul><h4>어디서 쓰나요</h4><p>${esc(x.w)}</p>${btn?`<div class="gorow">${go(i,btn)}</div>`:''}</div>`};
 const X=`<button class="x" data-act="close" aria-label="닫기">${svg(I.x,20)}</button>`;
 const head=()=>`<div class="head"><h2>2.0.0에서 새로워진 점</h2><p>${DATE} 업데이트 · 이 창은 버전마다 한 번만 떠요.</p></div>${X}`;
 const DATE='12월 20일';
@@ -290,7 +290,11 @@ function act(i){ // 목록 줄 누름
     b2.scrollTop+=same?(r2.getBoundingClientRect().top-y)/k:(r2.getBoundingClientRect().top-b2.getBoundingClientRect().top)/k-8;
     r2.focus({preventScroll:true})}
 }
-function back(){cur=null;draw('inL');body().scrollTop=listTop;$(`[data-i="${last}"]`,scr).focus({preventScroll:true})}
+function back(){cur=null;draw('inL');const b=body(),r=$(`[data-i="${last}"]`,scr),k=scr.getBoundingClientRect().width/W;b.scrollTop=listTop;
+  // 이전·다음으로 옮겨 갔으면 마지막에 본 줄이 다 보일 만큼만 목록을 움직인다
+  const q=b.getBoundingClientRect(),y=r.getBoundingClientRect(),up=(y.top-q.top)/k-8,dn=(y.bottom-q.bottom)/k+8;
+  if(up<0)b.scrollTop+=up;else if(dn>0)b.scrollTop+=dn;
+  r.focus({preventScroll:true})}
 function tip(btn,s){$$('.tip').forEach(e=>e.remove());clearTimeout(tipT);const e=document.createElement('span');e.className='tip';e.textContent=s;btn.parentNode.append(e);$('#live').textContent=s;tipT=setTimeout(()=>e.remove(),2000)}
 scr.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
   if(b.dataset.i)return act(+b.dataset.i);
