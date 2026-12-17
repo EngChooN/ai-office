@@ -86,4 +86,9 @@ export default {
   'officeMsg.shopSetDone': { ko: ' {names} 완성! +{reward}', en: ' {names} complete! +{reward}', ja: ' {names} 完成！+{reward}', zh: ' {names} 已集齐！+{reward}' },
   'officeMsg.missionNotYet': { ko: '아직 받을 수 없어요.', en: 'You cannot claim it yet.', ja: 'まだ受け取れません。', zh: '暂时还不能领取。' },
   'officeMsg.missionClaimed': { ko: '{emoji} {label} — {reward} 받았어요.', en: '{emoji} {label} — received {reward}.', ja: '{emoji} {label} — {reward}を受け取りました。', zh: '{emoji} {label} — 已领取 {reward}。' },
+  'officeMsg.memoSource': { ko: '메모 「{title}」{heading}', en: 'Memo "{title}"{heading}', ja: 'メモ「{title}」{heading}', zh: '备忘录“{title}”{heading}' },
+  'officeMsg.memoMore': { ko: '{first} 외 {n}건', en: '{first} and {n} more', ja: '{first} 他{n}件', zh: '{first} 等 {n} 项' },
+  'officeMsg.memoAlong': { ko: '함께 고른 글', en: 'Text selected together', ja: '一緒に選んだ文章', zh: '一并选择的文字' },
+  'officeMsg.memoUntitled': { ko: '메모에서 시킨 일', en: 'Task from a memo', ja: 'メモから頼んだ仕事', zh: '来自备忘录的任务' },
+  'officeMsg.memoEditRequest': { ko: '메모에서 글을 고쳤습니다. 아래 내용으로 바뀌었으니 반영해 주세요.', en: 'The text was edited in the memo. It now reads as below — please reflect it.', ja: 'メモで文章を直しました。以下の内容に変わったので反映してください。', zh: '备忘录中的文字已修改，现在内容如下，请据此调整。' },
 } satisfies Record<string, Entry>

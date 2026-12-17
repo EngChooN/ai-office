@@ -403,6 +403,11 @@ function registerIpc() {
     sendChatToPet(m)
   })
   office.on('galleryChanged', () => win?.webContents.send('office:onGalleryChanged'))
+  // 메모: 본문 없이 '노트 n이 바뀜'만 PC 화면과 휴대폰에 (9-6)
+  office.on('memoChanged', (e) => {
+    win?.webContents.send('office:onMemoChanged', e)
+    remote?.publish('memoChanged', e)
+  })
   office.on('notify', ({ title, body, staffId, taskId }) => {
     const n = new Notification({ title, body })
     n.on('click', () => {

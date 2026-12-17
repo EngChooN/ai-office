@@ -130,6 +130,17 @@ export const OFFICE_METHODS = [
   'deleteKnowledge',
   'galleryList',
   'deleteGalleryEntry',
+  'memoList',
+  'memoGet',
+  'memoSave',
+  'memoDelete',
+  'memoRestore',
+  'memoPurge',
+  'memoClaim',
+  'memoRelease',
+  'memoAssign',
+  'memoUnmark',
+  'memoSendEdit',
   'runDemoDayNow',
   'demoDayPreview',
   'demoReact',
@@ -227,7 +238,7 @@ export const OFFICE_METHODS = [
   'secretaryCardHistory',
 ] as const satisfies readonly OfficeMethod[]
 
-export const OFFICE_EVENTS = ['onSnapshot', 'onLog', 'onDraft', 'onApprovalRecord', 'onChat', 'onFocus', 'onRemoteStatus', 'onGalleryChanged'] as const satisfies readonly OfficeEvent[]
+export const OFFICE_EVENTS = ['onSnapshot', 'onLog', 'onDraft', 'onApprovalRecord', 'onChat', 'onFocus', 'onRemoteStatus', 'onGalleryChanged', 'onMemoChanged'] as const satisfies readonly OfficeEvent[]
 
 // 목록이 OfficeApi와 빠짐없이 같은지 컴파일 때 확인한다
 type MissingMethods = Exclude<OfficeMethod, (typeof OFFICE_METHODS)[number]>

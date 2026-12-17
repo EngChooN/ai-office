@@ -17,6 +17,7 @@ import type { SkillImportSource, PrepareResult, GrantRequest, GrantResult, Appro
 import type { ServiceView, ConnectResult, CheckResult as ServiceCheckResult } from '../main/serviceConnect'
 import type { PreviewResult as DocPreviewResult } from '../main/docPreview'
 import type { KnowledgeEntry, KnowledgeInput } from './knowledge'
+import type { MemoAssignInput, MemoAssignResult, MemoChangedEvent, MemoClaimInput, MemoClaimResult, MemoDeviceRef, MemoNote, MemoNoteDetail, MemoNoteSummary, MemoSaveInput, MemoSaveResult, MemoSendEditInput, MemoSendEditResult, MemoUnmarkResult } from './memo'
 import type { DemoDayConfig, DemoReaction, DemoStage, GalleryEntry, Praise } from './gallery'
 import type { TutorialInput, TutorialScenario, TutorialSnapshot } from './tutorial'
 import type { BoardCleanupPlan, DeleteTasksCond } from './boardCleanup'
@@ -1835,6 +1836,26 @@ export interface OfficeApi {
   /** 결과물 갤러리: 끝난 업무 카드(최근 순) · 지우기 · 데모데이 지금 열기 */
   galleryList(): Promise<GalleryEntry[]>
   deleteGalleryEntry(id: string): Promise<void>
+  /** 메모(노트) — docs/specs/memo.md. 목록은 지운 메모(deletedAt)도 함께 준다 */
+  memoList(): Promise<MemoNoteSummary[]>
+  /** 노트 한 장 + 시킨 기록(지금 상태 포함) + 쓰는 기기. 없으면 null */
+  memoGet(id: string): Promise<MemoNoteDetail | null>
+  /** 저장 — baseVersion이 저장된 버전과 다르면 거절하고 최신 글을 돌려준다. 새 노트는 baseVersion 0 */
+  memoSave(input: MemoSaveInput): Promise<MemoSaveResult>
+  /** 지우기(지운 메모 30일) · 되살리기 · 완전히 지우기 */
+  memoDelete(id: string): Promise<MemoNote | null>
+  memoRestore(id: string): Promise<MemoNote | null>
+  memoPurge(id: string): Promise<boolean>
+  /** 한 번에 한 기기만 쓰기: 쓰는 중이라고 알리거나 [여기서 쓰기]로 넘겨받는다. 30초 안에 다시 부르지 않으면 풀린다 */
+  memoClaim(input: MemoClaimInput): Promise<MemoClaimResult>
+  /** 쓰던 기기가 저장을 마치고 내려놓는다 (노트를 닫을 때·넘겨주기에 응할 때) */
+  memoRelease(noteId: string, device: MemoDeviceRef): Promise<void>
+  /** 일 시키기: 업무 만들기와 연결 기록을 한 번에. 여러 장 중 일부만 되면 created·failed로 나눠 알린다 */
+  memoAssign(input: MemoAssignInput): Promise<MemoAssignResult>
+  /** 완료된 줄을 [표시 떼기]로 보통 줄로 되돌린다 (다시 시킬 수 있게) */
+  memoUnmark(noteId: string, linkId: string): Promise<MemoUnmarkResult>
+  /** 시킨 줄을 고친 글을 그 업무의 추가·수정 요청으로 보내고 담당에게 전한다 (완료된 업무에는 보내지 않는다) */
+  memoSendEdit(input: MemoSendEditInput): Promise<MemoSendEditResult>
   runDemoDayNow(): Promise<void>
   /** 데모데이를 시작하지 않고 발표 수·직원·순서만 본다 (열기 확인 창·빈 상태 창용) */
   demoDayPreview(): Promise<DemoDayPreview>
@@ -1940,6 +1961,8 @@ export interface OfficeApi {
   onFocus(cb: (staffId: string) => void): () => void
   /** 갤러리 저장이 끝남 — 갤러리 화면이 목록을 다시 받는 신호 */
   onGalleryChanged(cb: () => void): () => void
+  /** 메모가 바뀜(글·쓰는 기기·시킨 기록) — 본문은 싣지 않는다. 받은 쪽이 그 노트만 memoGet으로 다시 가져간다 */
+  onMemoChanged(cb: (event: MemoChangedEvent) => void): () => void
 }
 
 export const ROLE_PRESETS = ['팀장', '프론트엔드 개발자', '백엔드 개발자', '코드 리뷰어', 'QA', '기획자', '리서처', '디자이너', '고객 응대(CS)', '마케터', '심부름 직원', '자유 직무'] as const

@@ -126,6 +126,7 @@ import { findPendingDuplicate } from '../shared/pendingAsk'
 import { KNOWLEDGE_MAX, knowledgeBrief, normalizeKnowledge, pickKnowledge, type KnowledgeEntry, type KnowledgeInput } from '../shared/knowledge'
 import { maskSecrets } from '../shared/redact'
 import { maskPasswordInput } from '../shared/approvalEffectUi'
+import type { MemoAssignInput, MemoAssignResult, MemoChangedEvent, MemoClaimInput, MemoClaimResult, MemoDeviceRef, MemoNote, MemoNoteDetail, MemoNoteSummary, MemoSaveInput, MemoSaveResult, MemoSendEditInput, MemoSendEditResult, MemoUnmarkResult } from '../shared/memo'
 import { abortable, demoOutcome, addPraise, cleanSpeech, settleStaleMeeting, dateKeyOf, DEMO_COMMENT_MAX, DEMO_REACTIONS, demoPhaseMs, type DemoPhase, type DemoReaction, type DemoStage, type Praise, demoCoverImages, demoEntries, demoImages, demoLine, demoPresentInput, demoSummary, extractLinks, GALLERY_FILES_MAX, GALLERY_IMAGES_MAX, GALLERY_LIMITS, galleryBody, groupByStaff, isDemoDue, bumpGalleryRefs, looseArtifactEntry, looseImageEntry, storeGalleryEntry, summarize, type GalleryEntry, type GalleryStoreIo, type LooseGalleryWho } from '../shared/gallery'
 import { BlockedError, InvalidArgsError } from '../shared/errors'
 import { findSameNameTeam } from '../shared/teamName'
@@ -292,6 +293,8 @@ export class Office extends EventEmitter<{
   chatUpdate: [ChatMessage]
   /** 갤러리 목록이 저장·갱신됨 — PC 화면이 목록을 다시 받는다 */
   galleryChanged: []
+  /** 메모가 바뀜 — PC 화면과 휴대폰이 그 노트만 다시 가져간다 (본문은 싣지 않는다) */
+  memoChanged: [MemoChangedEvent]
   /** taskId가 있으면 알림을 누를 때 그 업무 카드를 계획 탭으로 연다 */
   notify: [{ title: string; body: string; staffId: string; taskId?: string }]
 }> {
@@ -5705,6 +5708,42 @@ export class Office extends EventEmitter<{
       db.deleteGalleryRow(r.absorbed)
     }
     storeGalleryEntry(async () => ({ ...r.entry, origin: 'owner' }), this.galleryIo()).catch((e) => console.error('[office] recordLooseGallery', e))
+  }
+
+  // ── 메모 (docs/specs/memo.md) — 구현은 main/memo.ts ─────
+
+  memoList(): MemoNoteSummary[] {
+    throw new Error('memo: 구현 중')
+  }
+  memoGet(_id: string): MemoNoteDetail | null {
+    throw new Error('memo: 구현 중')
+  }
+  memoSave(_input: MemoSaveInput): MemoSaveResult {
+    throw new Error('memo: 구현 중')
+  }
+  memoDelete(_id: string): MemoNote | null {
+    throw new Error('memo: 구현 중')
+  }
+  memoRestore(_id: string): MemoNote | null {
+    throw new Error('memo: 구현 중')
+  }
+  memoPurge(_id: string): boolean {
+    throw new Error('memo: 구현 중')
+  }
+  memoClaim(_input: MemoClaimInput): MemoClaimResult {
+    throw new Error('memo: 구현 중')
+  }
+  memoRelease(_noteId: string, _device: MemoDeviceRef): void {
+    throw new Error('memo: 구현 중')
+  }
+  memoAssign(_input: MemoAssignInput): MemoAssignResult {
+    throw new Error('memo: 구현 중')
+  }
+  memoUnmark(_noteId: string, _linkId: string): MemoUnmarkResult {
+    throw new Error('memo: 구현 중')
+  }
+  memoSendEdit(_input: MemoSendEditInput): MemoSendEditResult {
+    throw new Error('memo: 구현 중')
   }
 
   galleryList(): GalleryEntry[] {

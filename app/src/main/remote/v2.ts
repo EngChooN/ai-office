@@ -226,6 +226,18 @@ export const V2_METHODS: Record<OfficeMethod, MethodSpec> = {
   // 결과물 갤러리·데모데이: 보기·지우기·지금 열기 (AI 호출 없이 회의실 연출과 단체방 요약만)
   galleryList: R(),
   deleteGalleryEntry: R('s'),
+  // 메모: 휴대폰에서도 읽기·쓰기·시키기 (docs/specs/memo.md 3-11). 쓰기는 한 번에 한 기기 규칙을 메인이 지킨다
+  memoList: R(),
+  memoGet: R('s'),
+  memoSave: R('o'),
+  memoDelete: R('s'),
+  memoRestore: R('s'),
+  memoPurge: R('s'),
+  memoClaim: R('o'),
+  memoRelease: R('s o'),
+  memoAssign: R('o'),
+  memoUnmark: R('s s'),
+  memoSendEdit: R('o'),
   runDemoDayNow: R(),
   demoDayPreview: R(),
   // 반응은 휴대폰에서도 (발표장 화면 자체는 PC 전용이라 휴대폰은 회의 기록을 본다)

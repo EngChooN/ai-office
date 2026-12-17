@@ -5,6 +5,7 @@ import { safeFileName } from '../shared/chatLogExport'
 import type { DeleteTasksCond } from '../shared/boardCleanup'
 import type { DemoReaction } from '../shared/gallery'
 import type { KnowledgeInput } from '../shared/knowledge'
+import type { MemoAssignInput, MemoClaimInput, MemoDeviceRef, MemoSaveInput, MemoSendEditInput } from '../shared/memo'
 import type { Zone } from '../shared/economy'
 import type { GridItem, SeatSetPart } from '../shared/iso/furniture'
 import type { OfficeMethod } from '../shared/officeApiShape'
@@ -195,6 +196,17 @@ export function createOfficeHandlers(office: Office, remoteApi: () => RemoteServ
     deleteKnowledge: (id: string) => office.deleteKnowledge(id),
     galleryList: () => office.galleryList(),
     deleteGalleryEntry: (id: string) => office.deleteGalleryEntry(id),
+    memoList: () => office.memoList(),
+    memoGet: (id: string) => office.memoGet(String(id ?? '')),
+    memoSave: (input: MemoSaveInput) => office.memoSave(input),
+    memoDelete: (id: string) => office.memoDelete(String(id ?? '')),
+    memoRestore: (id: string) => office.memoRestore(String(id ?? '')),
+    memoPurge: (id: string) => office.memoPurge(String(id ?? '')),
+    memoClaim: (input: MemoClaimInput) => office.memoClaim(input),
+    memoRelease: (noteId: string, device: MemoDeviceRef) => office.memoRelease(String(noteId ?? ''), device),
+    memoAssign: (input: MemoAssignInput) => office.memoAssign(input),
+    memoUnmark: (noteId: string, linkId: string) => office.memoUnmark(String(noteId ?? ''), String(linkId ?? '')),
+    memoSendEdit: (input: MemoSendEditInput) => office.memoSendEdit(input),
     runDemoDayNow: () => office.runDemoDayNow(),
     demoDayPreview: () => office.demoDayPreview(),
     demoReact: (meetingId: string, staffId: string, kind: DemoReaction, text?: string) => office.demoReact(meetingId, staffId, kind, text),

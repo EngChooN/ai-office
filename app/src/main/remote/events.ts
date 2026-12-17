@@ -6,7 +6,7 @@ import type { ServerResponse } from 'node:http'
 import { NO_CAPABILITIES, type Capabilities } from './capabilities.ts'
 import { stripAttachmentPaths, V2_PROTOCOL_VERSION } from './v2.ts'
 
-export type HubEvent = 'snapshot' | 'log' | 'chat' | 'focus' | 'remoteStatus'
+export type HubEvent = 'snapshot' | 'log' | 'chat' | 'focus' | 'remoteStatus' | 'memoChanged'
 export type ByeReason = 'token_revoked' | 'remote_disabled' | 'shutdown' | 'replaced' | 'slow_consumer' | 'permission_changed'
 
 /** 다시 붙을 때 보내 줄 이벤트 (snapshot·remoteStatus는 마지막 값만 의미가 있어 쌓지 않는다) */
