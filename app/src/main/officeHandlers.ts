@@ -100,9 +100,11 @@ export function createOfficeHandlers(office: Office, remoteApi: () => RemoteServ
     hireMarket: (id: string, provider?: unknown) => hireMarket(office, id, provider ?? undefined),
     fire: (id: string) => office.fire(id),
     updateStaff: (id: string, patch: Parameters<Office['updateStaff']>[1]) => office.updateStaff(id, patch),
-    instruct: async (id: string, text: string, attachments?: Parameters<Office['instruct']>[3], opts?: { isAutonomous?: boolean }) => {
+    // opts.replyTo: 직원 패널 답장 — 원래 기록 id (옛 휴대폰 앱처럼 값이 없으면 지금과 똑같이 보낸다)
+    instruct: async (id: string, text: string, attachments?: Parameters<Office['instruct']>[3], opts?: { isAutonomous?: boolean; replyTo?: number }) => {
       await needMcp()
-      return opts?.isAutonomous ? office.instructAutonomous(id, text, attachments ?? []) : office.instructFromPanel(id, text, attachments ?? [])
+      const reply = office.replyFor(id, opts?.replyTo)
+      return opts?.isAutonomous ? office.instructAutonomous(id, text, attachments ?? [], reply) : office.instructFromPanel(id, text, attachments ?? [], undefined, undefined, reply)
     },
     saveAttachments: (files: Parameters<typeof saveUploads>[0]) => saveUploads(files),
     openAttachment: async (id: string) => {
@@ -129,7 +131,7 @@ export function createOfficeHandlers(office: Office, remoteApi: () => RemoteServ
     artifactOpen: (id: string, version?: number) => artifactOpen(String(id), typeof version === 'number' ? version : undefined),
     artifactOpenExternal: (id: string, version?: number) => artifactOpenExternal(String(id), typeof version === 'number' ? version : undefined),
     artifactReveal: async (id: string, version?: number) => artifactReveal(String(id), typeof version === 'number' ? version : undefined),
-    interrupt: (id: string, text?: string, attachments?: Attachment[]) => office.interrupt(id, text, attachments),
+    interrupt: (id: string, text?: string, attachments?: Attachment[], opts?: { replyTo?: number }) => office.interrupt(id, text, attachments, undefined, office.replyFor(id, opts?.replyTo)),
     waitingAction: (id: string, messageId: string, action: string) => office.waitingAction(id, messageId, action === 'now' ? 'now' : 'cancel'),
     resumeInTerminal: (id: string) => office.resumeInTerminal(id),
     changeEngine: (id: string, provider: Parameters<Office['changeEngine']>[1]) => office.changeEngine(id, provider),

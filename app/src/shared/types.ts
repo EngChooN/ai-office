@@ -607,6 +607,17 @@ export interface LogEntry {
   /** 있으면 화면에서 이 키로 다시 번역한다 (없으면 text 그대로 — 예전 기록·원문 오류) */
   textI18n?: I18nArg
   attachments?: Attachment[]
+  /** 직원 패널 답장: 어느 말에 대한 답인지 (원래 기록 id·보낸 쪽·짧은 글). text에는 대표가 쓴 글만 있고 인용은 여기 따로 — 없으면 보통 말 */
+  replyTo?: LogReplyTo
+}
+
+/** 직원 패널 답장 대상 (저장용 — 말풍선 위 한 줄 인용). from = 'me'(대표) 또는 직원 id */
+export interface LogReplyTo {
+  /** 원래 기록 id (그 직원의 log id) */
+  id: number
+  from: string
+  /** 한 줄로 줄인 글 (140자) */
+  text: string
 }
 
 /** 멈춘 직원 진단 — 직원 세션 활동 한 장 (읽기 전용) */
@@ -1648,7 +1659,8 @@ export interface OfficeApi {
   updateStaff(staffId: string, patch: { teamId?: string | null; name?: string; role?: string; model?: ModelChoice; avatar?: number; systemPrompt?: string; cwd?: string; memory?: MemoryLength; effort?: EffortChoice; fast?: boolean }): Promise<void>
   /** text가 /명령이면 세션에 그대로 보낸다. /clear는 새 대화로, 막힌 기본 명령은 보내지 않고 직원 기록에 안내를 남긴다 */
   /** opts.isAutonomous: 자율 진행(묻지 않고 끝까지)으로 맡긴다 — PC에서만 */
-  instruct(staffId: string, text: string, attachments?: Attachment[], opts?: { isAutonomous?: boolean }): Promise<void>
+  /** opts.replyTo: 답장할 원래 기록 id (이 직원의 기록이 아니거나 /명령이면 무시하고 보통 말로 보낸다) */
+  instruct(staffId: string, text: string, attachments?: Attachment[], opts?: { isAutonomous?: boolean; replyTo?: number }): Promise<void>
   /** 이 직원의 /명령어 목록을 (아직 없으면) 불러온다. 결과는 스냅샷 staffCommands로 온다 */
   loadStaffCommands(staffId: string): Promise<void>
   saveAttachments(files: UploadFile[]): Promise<Attachment[]>
@@ -1667,7 +1679,7 @@ export interface OfficeApi {
   /** 파일 위치를 연다 (PC 전용) */
   artifactReveal(id: string, version?: number): Promise<void>
   /** 하던 일을 멈춘다. 지시를 같이 주면 멈춘 뒤 바로 그 지시를 받는다 (끼어들기) */
-  interrupt(staffId: string, text?: string, attachments?: Attachment[]): Promise<void>
+  interrupt(staffId: string, text?: string, attachments?: Attachment[], opts?: { replyTo?: number }): Promise<void>
   /** 대기 메시지 처리: now = 하던 일을 멈추고 바로 전한다 (끼어들기), cancel = 보내지 않고 지운다 */
   waitingAction(staffId: string, messageId: string, action: 'now' | 'cancel'): Promise<void>
   /** 직원 대화를 Claude Code(터미널)에서 이어서 연다. 못 열면 이유 문장, 열었으면 '' */
@@ -1789,7 +1801,7 @@ export interface OfficeApi {
   trainStaff(manualName: string, staffIds: string[]): Promise<void>
   /** 프로세스 매뉴얼 교육: 랩·팀 목록을 통째로 정한다 */
   trainGroups(manualName: string, labIds: string[], teamIds: string[]): Promise<void>
-  startRun(input: { manualName: string; scope: { kind: 'lab' | 'team'; id: string }; input: string; attachments?: Attachment[]; taskId?: string | null }): Promise<ProcessRun | null>
+  startRun(input: { manualName: string; scope: { kind: 'lab' | 'team'; id: string }; input: string; attachments?: Attachment[]; taskId?: string | null; replyTo?: { staffId: string; logId: number } }): Promise<ProcessRun | null>
   /** 확인 단계: approve = 다음으로, 피드백을 주면 그 단계를 다시 */
   reviewRun(runId: string, approve: boolean, feedback: string): Promise<boolean>
   stopRun(runId: string): Promise<void>

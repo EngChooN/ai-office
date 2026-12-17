@@ -38,6 +38,7 @@ import {
   type ChatReservation,
   type HireInput,
   type LogEntry,
+  type LogReplyTo,
   type LogType,
   type Meeting,
   type ModelChoice,
@@ -149,6 +150,8 @@ export function openDb() {
   const staffCols = (db.prepare('PRAGMA table_info(staff)').all() as { name: string }[]).map((c) => c.name)
   const logCols = (db.prepare('PRAGMA table_info(log)').all() as { name: string }[]).map((c) => c.name)
   if (!logCols.includes('text_i18n')) db.exec('ALTER TABLE log ADD COLUMN text_i18n TEXT')
+  // 직원 패널 답장 대상(JSON) — 예전 기록은 비어 있다
+  if (!logCols.includes('reply_to')) db.exec('ALTER TABLE log ADD COLUMN reply_to TEXT')
   if (!staffCols.includes('team_id')) db.exec('ALTER TABLE staff ADD COLUMN team_id TEXT')
   if (!staffCols.includes('equipment')) db.exec('ALTER TABLE staff ADD COLUMN equipment TEXT')
   // 참고 문서(JSON 배열). 랩은 data JSON 안에 함께 저장된다
@@ -424,6 +427,7 @@ interface LogRow {
   type: LogType
   text: string
   text_i18n?: string | null
+  reply_to?: string | null
   attachments: string | null
 }
 const parseAttachments = (raw: string | null): Attachment[] | undefined => (raw ? (JSON.parse(raw) as Attachment[]) : undefined)
@@ -435,14 +439,34 @@ const parseI18n = (raw: string | null | undefined): I18nArg | undefined => {
     return undefined
   }
 }
-const toLog = (r: LogRow): LogEntry => ({ id: r.id, staffId: r.staff_id, ts: r.ts, type: r.type, text: r.text, textI18n: parseI18n(r.text_i18n), attachments: parseAttachments(r.attachments) })
+const parseReplyTo = (raw: string | null | undefined): LogReplyTo | undefined => {
+  if (!raw) return undefined
+  try {
+    const v = JSON.parse(raw) as Partial<LogReplyTo>
+    return typeof v.id === 'number' && typeof v.from === 'string' && typeof v.text === 'string' ? { id: v.id, from: v.from, text: v.text } : undefined
+  } catch {
+    return undefined
+  }
+}
+const toLog = (r: LogRow): LogEntry => {
+  const replyTo = parseReplyTo(r.reply_to)
+  return { id: r.id, staffId: r.staff_id, ts: r.ts, type: r.type, text: r.text, textI18n: parseI18n(r.text_i18n), attachments: parseAttachments(r.attachments), ...(replyTo ? { replyTo } : {}) }
+}
 
-export function insertLog(staffId: string, type: LogType, text: string, attachments?: Attachment[], textI18n?: I18nArg): LogEntry {
+export function insertLog(staffId: string, type: LogType, text: string, attachments?: Attachment[], textI18n?: I18nArg, replyTo?: LogReplyTo): LogEntry {
   const ts = Date.now()
   const raw = attachments?.length ? JSON.stringify(attachments) : null
   const i18nRaw = textI18n === undefined ? null : JSON.stringify(textI18n)
-  const { lastInsertRowid } = run('INSERT INTO log (staff_id, ts, type, text, text_i18n, attachments) VALUES (?, ?, ?, ?, ?, ?)', staffId, ts, type, text, i18nRaw, raw)
-  return { id: Number(lastInsertRowid), staffId, ts, type, text, textI18n, attachments: attachments?.length ? attachments : undefined }
+  const replyRaw = replyTo ? JSON.stringify(replyTo) : null
+  const { lastInsertRowid } = run('INSERT INTO log (staff_id, ts, type, text, text_i18n, reply_to, attachments) VALUES (?, ?, ?, ?, ?, ?, ?)', staffId, ts, type, text, i18nRaw, replyRaw, raw)
+  return { id: Number(lastInsertRowid), staffId, ts, type, text, textI18n, attachments: attachments?.length ? attachments : undefined, ...(replyTo ? { replyTo } : {}) }
+}
+
+/** id로 기록 한 줄 — 그 직원의 기록이 아니면 없는 것으로 (직원 패널 답장 대상 찾기) */
+export function logOfStaff(staffId: string, id: number): LogEntry | undefined {
+  if (!Number.isInteger(id)) return undefined
+  const row = all<LogRow>('SELECT * FROM log WHERE id = ? AND staff_id = ?', id, staffId)[0]
+  return row ? toLog(row) : undefined
 }
 
 export function logsSince(staffId: string, since: number): LogEntry[] {

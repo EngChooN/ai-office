@@ -35,6 +35,7 @@ import {
   type RecordPage,
   type HireInput,
   type LogEntry,
+  type LogReplyTo,
   type LogType,
   type Meeting,
   type MeetingDecision,
@@ -218,6 +219,7 @@ import { approvalImpactOf } from '../shared/approvalImpact'
 import { probeMcpStatus, sdk } from './ai/claude'
 import { splitFinished } from './ai/pendingSends'
 import { buildStaffProgress, summarizeInstruction } from '../shared/staffProgress'
+import { oneLineQuote, quoteBodyOf } from '../shared/replyQuote'
 import { expireMissed, isReservationDue, reservationDay, settleMissedOnStart, skipPassedToday } from '../shared/chatReservations'
 import { codexBinaryPath } from './ai/codex'
 import { codexUsageAfterFailure, readCodexRateLimits, refreshCodexAssets, shareInFlight } from './ai/codexAssets'
@@ -281,6 +283,8 @@ const tr = t
 /** 답장 말풍선에 남기는 인용 글 길이 · 직원에게 함께 전하는 인용 글 길이 */
 const REPLY_QUOTE_MAX = 140
 const REPLY_CONTEXT_MAX = 1500
+/** 직원 패널 답장 — 보내는 순간 찾아 복사해 둔 값 (replyTo = 기록에 저장, context = 직원에게 전할 원문) */
+type StaffReply = { replyTo: LogReplyTo; context: string }
 
 /** 위임 출처에 이어진 리더의 카드·말풍선 → 팀원 보고·못 끝냄 통보로 리더를 깨울 때 그 카드로 잇는 출처 조각 (cardId·chatId) */
 const delegateParentRef = (o: Origin): { cardId?: string; chatId?: number } =>
@@ -401,9 +405,9 @@ export class Office extends EventEmitter<{
   /** 인터넷이 끊겨 멈춘 직원의 받은 일·대기 카드 — 연결되면 이어 간다 (저장하지 않는다: 앱을 끄면 사라진다) */
   private netParked = new NetParking<Origin, { taskId: string; context: string; keepResult?: boolean; isAggregate?: boolean }>()
   /** 보낸 지시 원문 (받은 일 origin과 같은 참조로 짝) — 오류로 멈추면 [다시 맡기기]가 같은 글을 다시 보낸다. 받은 일에서 빠지면 버린다 */
-  private sentTexts = new Map<string, { origin: Origin; text: string; attachments: Attachment[] }[]>()
+  private sentTexts = new Map<string, { origin: Origin; text: string; attachments: Attachment[]; reply?: StaffReply }[]>()
   /** 오류로 못 끝낸 일 (섬 카드 [다시 맡기기] 전까지): 대화·위임 지시 원문 + 업무 카드 id. 저장하지 않는다 */
-  private lastFailed = new Map<string, { texts: { origin: Origin; text: string; attachments: Attachment[] }[]; taskIds: string[] }>()
+  private lastFailed = new Map<string, { texts: { origin: Origin; text: string; attachments: Attachment[]; reply?: StaffReply }[]; taskIds: string[] }>()
   /** 보관한 일이 있을 때만 도는 연결 확인 타이머 */
   private netTimer: ReturnType<typeof setInterval> | null = null
   private isNetChecking = false
@@ -938,9 +942,9 @@ export class Office extends EventEmitter<{
   }
 
   /** 보낸 지시 원문을 받은 일(origin)과 짝지어 둔다 — 오류로 멈추면 [다시 맡기기]가 같은 글을 다시 보내기 위해. 받은 일에서 이미 빠진 것은 버린다 */
-  private rememberSent(staffId: string, origin: Origin, text: string, attachments: Attachment[]) {
+  private rememberSent(staffId: string, origin: Origin, text: string, attachments: Attachment[], reply?: StaffReply) {
     const live = this.origins.get(staffId) ?? []
-    this.sentTexts.set(staffId, [...(this.sentTexts.get(staffId) ?? []).filter((e) => live.includes(e.origin)), { origin, text, attachments }])
+    this.sentTexts.set(staffId, [...(this.sentTexts.get(staffId) ?? []).filter((e) => live.includes(e.origin)), { origin, text, attachments, ...(reply ? { reply } : {}) }])
   }
 
   /** 오류로 못 끝낸 일을 기억한다: 업무 카드(하던 것·줄 선 것)는 id만, 대화·위임·부탁 지시는 원문. 매뉴얼 실행은 카드의 [다시 시도](retryRun)가 맡으니 뺀다 */
@@ -965,7 +969,7 @@ export class Office extends EventEmitter<{
       const origin: Origin = { ...e.origin }
       delete origin.chatId
       delete origin.scheduleRunId
-      this.instruct(staffId, e.text, origin, e.attachments)
+      this.instruct(staffId, e.text, origin, e.attachments, '', false, e.reply)
     }
     this.startTasks(failed.taskIds)
     // 오류로 기획째 멈춘 자기 기획(취합 중·취합 차례 기다림)은 진행 중 칸에 있어 startTasks가 다시 맡기지 않는다 — 기획을 다시 잇는다
@@ -1471,7 +1475,7 @@ export class Office extends EventEmitter<{
    * via: 원격(휴대폰)에서 온 지시면 기록 앞에 붙일 표시 (직원에게 가는 지시 글에는 넣지 않는다).
    * isDirect: 대표가 직접 보낸 말(직원 패널·단체방·휴대폰) — 기다리던 결재는 철회하고, 도구 결재로 멈춰 있었으면 끼어들어 바로 전한다
    */
-  instruct(staffId: string, text: string, origin: Origin = { kind: 'user' }, attachments: Attachment[] = [], via = '', isDirect = false) {
+  instruct(staffId: string, text: string, origin: Origin = { kind: 'user' }, attachments: Attachment[] = [], via = '', isDirect = false, reply?: StaffReply) {
     // 업무 카드 지시는 그 카드의 방으로 (보고·결과물·질문이 지시가 시작된 랩·팀 방에 올라가게)
     if (origin.kind === 'task' && origin.room === undefined) {
       const room = this.taskRoom(origin.taskId)
@@ -1492,10 +1496,12 @@ export class Office extends EventEmitter<{
     }
     // 인터넷 연결을 기다리는 중: 대표가 직접 보낸 말이면 보관을 풀고(평소 오류 정리) 새 지시로 받는다. 그 밖의 지시는 이어 간 뒤에 보낸다
     if (this.netParked.has(staffId)) {
-      if (!isDirect) return void this.heldLocal.set(staffId, [...(this.heldLocal.get(staffId) ?? []), { text, origin, attachments, via, isDirect }])
+      if (!isDirect) return void this.heldLocal.set(staffId, [...(this.heldLocal.get(staffId) ?? []), { text, origin, attachments, via, isDirect, ...(reply ? { reply } : {}) }])
       this.cancelNetPark(staffId, { isFailure: false })
     }
-    this.log(staffId, 'instruction', via ? `${via} ${text}` : text, attachments)
+    // /명령에는 답장을 붙이지 않는다 (직원에게도 말풍선에도 인용을 남기지 않는다)
+    if (reply && parseSlash(text)) reply = undefined
+    this.log(staffId, 'instruction', via ? `${via} ${text}` : text, attachments, reply?.replyTo)
     if (this.handleSlash(staffId, text, origin)) return
     const origins = this.origins.get(staffId) ?? []
     // 같은 카드는 받은 업무에 한 번만 (피드백으로 다시 보낼 때도 카드는 하나)
@@ -1504,7 +1510,7 @@ export class Office extends EventEmitter<{
     if (!isSameTask) {
       const o = origin.text ? origin : { ...origin, text: summarizeInstruction(text) }
       this.origins.set(staffId, [...origins, o])
-      this.rememberSent(staffId, o, text, attachments)
+      this.rememberSent(staffId, o, text, attachments, reply)
       // 대기하던 말이 새 업무로 바뀌어 담당만 정해 둔 카드는 일을 시작할 때 진행 중이 된다
       const startCard = o.kind === 'chat' && o.cardId ? this.tasks.get(o.cardId) : undefined
       if (startCard && startCard.status === 'todo' && startCard.assigneeId === staffId && !startCard.parentId) {
@@ -1514,6 +1520,8 @@ export class Office extends EventEmitter<{
     }
     // 자율 진행이면 지시 끝에 머리말을 붙인다 — 지침(시스템 프롬프트)은 세션을 새로 열어야 바뀌므로 (끝에 붙여 가벼운 업무 판정은 그대로)
     if (!parseSlash(text) && this.isAutonomous(staffId)) text = `${text}\n\n${this.autonomousNote()}`
+    // 인용은 직원에게 넘기기 직전에 맨 앞에 한 번만 (기록·업무 제목에는 넣지 않았다)
+    if (reply) text = this.withReplyContext(text, reply)
     text = this.withLeadNotes(staffId, text)
     if (isDirect && this.withdrawApprovals(staffId)) {
       // 결재를 기다리며 멈춘 턴은 대기열 지시를 받지 못한다 — 끼어들기처럼 끊고 바로 전한다 (/명령은 앞에 글을 붙이면 깨진다)
@@ -1549,12 +1557,12 @@ export class Office extends EventEmitter<{
   }
 
   /** 지시창에서 '자율 진행'을 켜고 보낸 지시 — 휴대폰에서 켜면 PC에 알린다 (위험 작업은 자율 진행이어도 건너뛴다) */
-  instructAutonomous(staffId: string, text: string, attachments: Attachment[] = []) {
+  instructAutonomous(staffId: string, text: string, attachments: Attachment[] = [], reply?: StaffReply) {
     this.notifyRemoteChange('notify.remoteAutonomy')
     // 카드 없는 지시의 글 질문 재지시 횟수는 새 자율 지시마다 새로 센다
     this.textAskRetries.delete(staffId)
     this.clearWritten(staffId)
-    this.instructFromPanel(staffId, text, attachments, { kind: 'user', isAutonomous: true })
+    this.instructFromPanel(staffId, text, attachments, { kind: 'user', isAutonomous: true }, undefined, reply)
   }
 
   /**
@@ -1704,19 +1712,38 @@ export class Office extends EventEmitter<{
   }
 
   /** 대기 메시지: 일하는 중에 직원 패널에서 보낸 지시 — 하던 일이 끝나면 하나씩 보내고, 그때 기록에 넣는다 */
-  private waitingMsgs = new WaitingMessages<Origin, Attachment>()
+  private waitingMsgs = new WaitingMessages<Origin, Attachment, StaffReply>()
 
   /** 직원 패널·대화방에서 보낸 지시: 일하는 중이면 대기 메시지로 들고 있다가 끝나면 보낸다 (결재를 기다리는 중·/명령은 지금처럼 바로). shown = 화면에 보일 글 */
   /** 일하는 중이면 대기 메시지로 들고 있다가 끝나면 보낸다. 들고 있으면 true */
-  instructFromPanel(staffId: string, text: string, attachments: Attachment[] = [], origin: Origin = { kind: 'user' }, shown?: string) {
+  instructFromPanel(staffId: string, text: string, attachments: Attachment[] = [], origin: Origin = { kind: 'user' }, shown?: string, reply?: StaffReply) {
     const s = this.hired.get(staffId)
     if (s && !s.isPractice && shouldWait({ status: s.status, approvals: s.approvals.length, text, isSlash: Boolean(parseSlash(text)) })) {
-      this.waitingMsgs.add(staffId, { text, origin, attachments, ...(shown ? { shown } : {}) })
+      this.waitingMsgs.add(staffId, { text, origin, attachments, ...(shown ? { shown } : {}), ...(reply ? { reply } : {}) })
       this.scheduleEmit()
       return true
     }
-    this.instruct(staffId, text, origin, attachments, '', true)
+    this.instruct(staffId, text, origin, attachments, '', true, reply)
     return false
+  }
+
+  /**
+   * 직원 패널 답장 대상을 찾는다 (보내는 순간 복사 — 기다리는 동안 기록이 지워져도 전해지게). 화면은 기록 id만 보낸다.
+   * 그 직원의 기록이 아니거나 없거나 지시·답·보고가 아닌 기록(도구·상태 줄)이면 undefined — 오류 없이 보통 말로 보낸다
+   */
+  replyFor(staffId: string, logId?: number): StaffReply | undefined {
+    if (typeof staffId !== 'string' || typeof logId !== 'number') return undefined
+    const entry = db.logOfStaff(staffId, logId)
+    if (!entry || (entry.type !== 'instruction' && entry.type !== 'reply' && entry.type !== 'result')) return undefined
+    const raw = entry.type === 'instruction' ? quoteBodyOf(entry.text.startsWith(REMOTE_MARK) ? entry.text.slice(REMOTE_MARK.length).trimStart() : entry.text) : entry.text
+    const from = entry.type === 'instruction' ? 'me' : staffId
+    return { replyTo: { id: entry.id, from, text: oneLineQuote(raw) }, context: raw.slice(0, REPLY_CONTEXT_MAX) }
+  }
+
+  /** 직원에게 전하는 글 맨 앞에 원문 인용을 한 번 붙인다 (인용 → 빈 줄 → 내 글) */
+  private withReplyContext(text: string, reply: StaffReply) {
+    const name = reply.replyTo.from === 'me' ? t('chat.reply.me') : (this.hired.get(reply.replyTo.from)?.name ?? '')
+    return `${t('chat.reply.context', { name, text: reply.context })}\n\n${text}`
   }
 
   /** 깨우지 않는 리더 알림을 넣어 둔다 — 리더 턴을 새로 시작하지 않는다 (일하는 중이면 다음 답에, 쉬는 중이면 다음에 깨어날 때 함께) */
@@ -1744,8 +1771,8 @@ export class Office extends EventEmitter<{
     }
     this.setDelivery(msg.origin.chatId, staffId, { state: 'received' })
     // 그사이 손이 비었으면 끊을 일이 없다 — 보통 지시로 보낸다
-    if (this.hired.get(staffId)?.status !== 'working') return this.instruct(staffId, msg.text, msg.origin, msg.attachments, '', true)
-    await this.interruptWith(staffId, msg.text, msg.attachments, msg.origin)
+    if (this.hired.get(staffId)?.status !== 'working') return this.instruct(staffId, msg.text, msg.origin, msg.attachments, '', true, msg.reply)
+    await this.interruptWith(staffId, msg.text, msg.attachments, msg.origin, msg.reply)
   }
 
   /** 하던 일이 끝났으면 대기 메시지를 하나 보낸다 (남은 것은 그 답이 끝난 뒤에). 보냈으면 true */
@@ -1754,44 +1781,46 @@ export class Office extends EventEmitter<{
     if (next) {
       this.setDelivery(next.origin.chatId, staffId, { state: 'received' })
       // 예약 업무는 대표가 직접 보낸 말이 아니다 (결재를 거두지 않는다)
-      this.instruct(staffId, next.text, next.origin, next.attachments, '', next.origin.kind !== 'schedule')
+      this.instruct(staffId, next.text, next.origin, next.attachments, '', next.origin.kind !== 'schedule', next.reply)
     }
     return Boolean(next)
   }
 
   /** 끼어들기: 대화방에서 온 지시는 출처(방)를 남겨 결과가 그 방에 올라가게 한다. 직원 패널 지시는 지금처럼 출처 없이 */
-  private async interruptWith(staffId: string, text: string, attachments: Attachment[], origin: Origin) {
+  private async interruptWith(staffId: string, text: string, attachments: Attachment[], origin: Origin, reply?: StaffReply) {
     // 예약 업무도 출처를 남긴다 — 실행 기록이 끝·멈춤을 받게
-    if (origin.kind !== 'chat' && origin.kind !== 'schedule') return this.interrupt(staffId, text, attachments)
+    if (origin.kind !== 'chat' && origin.kind !== 'schedule') return this.interrupt(staffId, text, attachments, undefined, reply)
     this.log(staffId, 'status', tk('log.interrupted'))
-    await this.interrupt(staffId, text, attachments, origin)
+    await this.interrupt(staffId, text, attachments, origin, reply)
   }
 
   /**
    * 하던 일을 멈춘다. 지시를 같이 주면 멈춘 뒤 그 지시를 바로 받는다 (끼어들기 — 하던 업무 카드는 그대로 이어 간다).
    * origin: 리더가 delegate로 끼어든 지시의 출처 — 끝난 결과가 [팀원 보고]로 리더에게 돌아가게 받은 일에 남긴다
    */
-  async interrupt(staffId: string, text?: string, attachments: Attachment[] = [], origin?: Origin) {
+  async interrupt(staffId: string, text?: string, attachments: Attachment[] = [], origin?: Origin, reply?: StaffReply) {
     const s = this.hired.get(staffId)
     if (!s) return
     // 인터넷 연결을 기다리던 일은 돌고 있는 턴이 없다 — 보관을 풀어 정리하고, 지시가 있으면 새로 보낸다
     if (this.netParked.has(staffId)) {
       this.hardStops.delete(staffId)
       this.cancelNetPark(staffId, { isFailure: false })
-      if (text?.trim()) return this.instruct(staffId, text, origin ?? { kind: 'user' }, attachments, '', true)
+      if (text?.trim()) return this.instruct(staffId, text, origin ?? { kind: 'user' }, attachments, '', true, reply)
       this.log(staffId, 'status', tk('log.stopped'))
       return
     }
     if (text?.trim()) {
       // 리더가 끼어든 경우는 누가 멈췄는지 이미 남겼다
       if (!origin) this.log(staffId, 'status', tk('log.interrupted'))
-      this.log(staffId, 'instruction', text, attachments)
+      if (reply && parseSlash(text)) reply = undefined
+      this.log(staffId, 'instruction', text, attachments, reply?.replyTo)
       if (origin) {
         // 끊긴 턴은 보고로 치지 않으므로(hired.ts stopping='resume') 받은 일 맨 뒤 = 이어 보낸 지시 몫이다. 같은 리더의 출처가 이미 있으면 보고가 두 번 가지 않게 하나만
         const origins = this.origins.get(staffId) ?? []
         if (!origins.some((o) => o.kind === 'delegate' && origin.kind === 'delegate' && o.leadId === origin.leadId)) this.origins.set(staffId, [...origins, { ...origin, text: summarizeInstruction(text) }])
         if (this.isAutonomous(staffId)) text = `${text}\n\n${this.autonomousNote()}`
       }
+      if (reply) text = this.withReplyContext(text, reply)
       text = this.withLeadNotes(staffId, text)
       // 기다리던 결재는 '취소됨' 대신 '철회됨'으로 닫고 사유를 함께 전한다
       const withdrew = this.withdrawApprovals(staffId) && !parseSlash(text)
@@ -2174,14 +2203,14 @@ export class Office extends EventEmitter<{
   }
 
   /** 인터넷 연결을 기다리는 직원에게 온 지시 (이어 간 뒤에 순서대로 보낸다) */
-  private heldLocal = new Map<string, { text: string; origin: Origin; attachments: Attachment[]; via: string; isDirect: boolean }[]>()
+  private heldLocal = new Map<string, { text: string; origin: Origin; attachments: Attachment[]; via: string; isDirect: boolean; reply?: StaffReply }[]>()
 
   /** 보관해 둔 지시를 순서대로 보낸다 */
   private releaseHeld(staffId: string) {
     const list = this.heldLocal.get(staffId)
     if (!list?.length) return
     this.heldLocal.delete(staffId)
-    for (const h of list) this.instruct(staffId, h.text, h.origin, h.attachments, h.via, h.isDirect)
+    for (const h of list) this.instruct(staffId, h.text, h.origin, h.attachments, h.via, h.isDirect, h.reply)
   }
 
   remotePort(): RemoteOfficePort {
@@ -4294,18 +4323,20 @@ export class Office extends EventEmitter<{
     return matches.sort((a, b) => Number(a.status !== 'idle') - Number(b.status !== 'idle'))[0]
   }
 
-  startRun(input: { manualName: string; scope: { kind: 'lab' | 'team'; id: string }; input: string; attachments?: Attachment[]; taskId?: string | null }) {
+  startRun(input: { manualName: string; scope: { kind: 'lab' | 'team'; id: string }; input: string; attachments?: Attachment[]; taskId?: string | null; replyTo?: { staffId: string; logId: number } }) {
     const manual = this.listManuals().find((m) => m.name === input.manualName && m.kind === 'process')
     const scopeName = input.scope.kind === 'lab' ? this.labs.get(input.scope.id)?.name : this.teams.get(input.scope.id)?.name
     if (!manual || manual.error || manual.steps.length === 0 || !scopeName) return null
     const now = Date.now()
+    // 답장하며 시작하면 입력 글 맨 앞에 원문 인용을 붙인다 (이 직원의 기록이 아니면 무시)
+    const reply = input.replyTo ? this.replyFor(input.replyTo.staffId, input.replyTo.logId) : undefined
     const run: ProcessRun = {
       id: crypto.randomUUID(),
       manualName: manual.name,
       manualTitle: cleanTitle(manual.title) || manual.description.split(/[.。]/)[0] || manual.name,
       steps: manual.steps,
       scope: { ...input.scope, name: scopeName },
-      input: input.input,
+      input: reply ? this.withReplyContext(input.input, reply) : input.input,
       attachments: input.attachments,
       taskId: input.taskId ?? null,
       status: 'running',
@@ -7968,7 +7999,7 @@ ${m.summary}`, teamId: this.teamOf(chair.id)?.id ?? null, labId: lab?.id ?? null
   }
 
   /** text가 글자면 그대로, I18nArg(키+인자)면 지금 언어로 풀어 text에 넣고 키는 textI18n에 함께 저장한다 */
-  private log(staffId: string, type: LogType, text: Exclude<I18nArg, number>, attachments?: Attachment[]) {
+  private log(staffId: string, type: LogType, text: Exclude<I18nArg, number>, attachments?: Attachment[], replyTo?: LogReplyTo) {
     const i18n = typeof text === 'string' ? undefined : text
     if (typeof text !== 'string') text = trI18n(text)
     const c = this.counters.get(staffId) ?? {}
@@ -7976,7 +8007,7 @@ ${m.summary}`, teamId: this.teamOf(chair.id)?.id ?? null, labId: lab?.id ?? null
     this.counters.set(staffId, c)
     // 원격 표시는 번역 키가 있는 기록에도 붙인다 (화면은 키로 다시 풀기 때문에 text에만 붙이면 표시가 빠진다)
     const marked = remoteMarked(type, text)
-    this.emit('log', db.insertLog(staffId, type, marked, attachments, i18n !== undefined && marked !== text ? remoteMarkedI18n(i18n) : i18n))
+    this.emit('log', db.insertLog(staffId, type, marked, attachments, i18n !== undefined && marked !== text ? remoteMarkedI18n(i18n) : i18n, replyTo))
     if (type === 'tool') this.cardForChatWork(staffId)
     this.scheduleEmit()
   }

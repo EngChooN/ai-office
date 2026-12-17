@@ -102,7 +102,7 @@ export const V2_METHODS: Record<OfficeMethod, MethodSpec> = {
   artifactOpen: P('open_on_pc', 's n?'),
   artifactOpenExternal: P('open_on_pc', 's n?'),
   artifactReveal: P('open_on_pc', 's n?'),
-  interrupt: R('s s? a?', [2]),
+  interrupt: R('s s? a? o?', [2]),
   waitingAction: R('s s s'),
   resumeInTerminal: P('open_on_pc', 's'),
   // 엔진 바꾸기: 로그인 상태·쉬는 중인지는 PC(office.changeEngine)가 다시 확인하고, 엔진 값도 claude·codex만 받는다
@@ -349,8 +349,9 @@ export const V2_FIELDS: Partial<Record<OfficeMethod, Record<number, string[]>>> 
   // 원격은 MCP·스킬·예산·도우미 쓰기만 — Bash 같은 허용·금지 도구와 셸 네트워크 허용은 PC에서만
   setEquipment: { 1: fieldsExcept('setEquipment', 1, ['allowedTools', 'disallowedTools', 'shellNetwork', 'browserAuto'], { mcpServers: true, skills: true, monthlyBudgetUsd: true, lightModelOff: true, helpers: true }) },
   saveManual: { 0: fieldsOf('saveManual', 0, { name: true, autoName: true, title: true, description: true, kind: true, scope: true, projectDir: true, body: true, steps: true }) },
-  startRun: { 0: fieldsOf('startRun', 0, { manualName: true, scope: true, input: true, attachments: true, taskId: true }) },
-  instruct: { 3: fieldsOf('instruct', 3, { isAutonomous: true }) },
+  startRun: { 0: fieldsOf('startRun', 0, { manualName: true, scope: true, input: true, attachments: true, taskId: true, replyTo: true }) },
+  instruct: { 3: fieldsOf('instruct', 3, { isAutonomous: true, replyTo: true }) },
+  interrupt: { 3: fieldsOf('interrupt', 3, { replyTo: true }) },
   // 자율 진행 켜기도 휴대폰에서 (위험 작업은 자율 진행이어도 건너뛰고, 켜면 PC에 알린다)
   createTask: { 0: fieldsOf('createTask', 0, { title: true, detail: true, teamId: true, labId: true, attachments: true, isAutonomous: true, assigneeId: true, parentId: true, start: true }) },
   deleteTasks: { 0: fieldsOf('deleteTasks', 0, { olderThanDays: true, teamId: true, labId: true }) },

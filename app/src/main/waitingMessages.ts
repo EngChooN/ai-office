@@ -1,13 +1,15 @@
 // 대기 메시지: 일하는 중에 직원 패널(휴대폰 포함)에서 보낸 지시를 앱이 들고 있다가 하던 일이 끝나면 하나씩 보낸다 (그때 기록에 넣는다)
 // 엔진(Claude 입력 스트림)에 바로 넘기면 하던 일 중간에 섞여 들어가 취소·지금 보내기를 할 수 없어서 앱 쪽에 둔다
 
-export interface WaitingMessage<O, A> {
+export interface WaitingMessage<O, A, R = never> {
   id: string
   text: string
   origin: O
   attachments: A[]
   /** 화면에 보일 글 (대화방 지시는 머리말 "[OO 랩]" 없이 보낸 글 그대로) — 없으면 text */
   shown?: string
+  /** 직원 패널 답장 대상 — 보내는 순간 복사해 둔다 (기다리는 동안 기록이 지워져도 전해지게) */
+  reply?: R
 }
 
 /** 패널 지시를 대기 메시지로 들고 있을까 — 일하는 중일 때만. 결재·질문을 기다리는 중(대표 말이 결재를 거둔다)·/명령(멈추기 같은 제어)·빈 글은 바로 전한다 */
@@ -15,19 +17,19 @@ export function shouldWait(a: { status: string; approvals: number; text: string;
   return a.status === 'working' && a.approvals === 0 && !a.isSlash && a.text.trim() !== ''
 }
 
-export class WaitingMessages<O, A> {
-  private lists = new Map<string, WaitingMessage<O, A>[]>()
+export class WaitingMessages<O, A, R = never> {
+  private lists = new Map<string, WaitingMessage<O, A, R>[]>()
   private readonly newId: () => string
 
   constructor(newId: () => string = () => crypto.randomUUID()) {
     this.newId = newId
   }
 
-  list(staffId: string): readonly WaitingMessage<O, A>[] {
+  list(staffId: string): readonly WaitingMessage<O, A, R>[] {
     return this.lists.get(staffId) ?? []
   }
 
-  add(staffId: string, msg: Omit<WaitingMessage<O, A>, 'id'>) {
+  add(staffId: string, msg: Omit<WaitingMessage<O, A, R>, 'id'>) {
     const item = { id: this.newId(), ...msg }
     this.lists.set(staffId, [...this.list(staffId), item])
     return item
@@ -54,7 +56,7 @@ export class WaitingMessages<O, A> {
     this.lists.delete(staffId)
   }
 
-  private set(staffId: string, list: WaitingMessage<O, A>[]) {
+  private set(staffId: string, list: WaitingMessage<O, A, R>[]) {
     if (list.length) this.lists.set(staffId, list)
     else this.lists.delete(staffId)
   }
