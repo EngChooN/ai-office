@@ -20,7 +20,7 @@ import { DuoIcon, IconText } from '@/components/duo-icon'
 import { openWorkCard } from '@/features/work/workUi'
 import { copyText } from '@/lib/copyText'
 import { showToast } from '@/lib/toast'
-import { useBubbleActions, type SheetAction } from './talkKit'
+import { BubbleMenuButton, ReplyBarLine, ReplyQuoteLine, useBubbleActions, type SheetAction } from './talkKit'
 
 const TIME_FMT: Intl.DateTimeFormatOptions = { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }
 
@@ -151,18 +151,7 @@ export const senderName = (from: string, staff: readonly Staff[]) => (from === '
 /** 말풍선 위 인용: 누르면 원래 메시지로. isStatic이면 누를 수 없는 표시용 (바탕화면 비서) */
 export function ReplyQuote({ reply, isMe, isStatic = false }: { reply: NonNullable<ChatMessage['replyTo']>; isMe: boolean; isStatic?: boolean }) {
   const staff = useOffice((s) => s.staff)
-  const cls = cn('mb-1 block w-full truncate rounded-md px-2 py-0.5 text-left text-[11px]', isMe ? 'bg-primary-foreground/15' : 'bg-muted text-muted-foreground')
-  if (isStatic) return <div className={cls}>↩ {senderName(reply.from, staff)} · {reply.text}</div>
-  return (
-    <button
-      type="button"
-      onClick={() => void goToMessage(reply.id)}
-      title={t('chat.reply.jump')}
-      className={cls}
-    >
-      ↩ {senderName(reply.from, staff)} · {reply.text}
-    </button>
-  )
+  return <ReplyQuoteLine name={senderName(reply.from, staff)} text={reply.text} isOnPrimary={isMe} onJump={isStatic ? undefined : () => void goToMessage(reply.id)} />
 }
 
 /** id로 글 찾기 — 단체방에서 불러온 글, 없으면 열린 업무 대화방의 글 */
@@ -197,14 +186,14 @@ function BubbleMenu({ message: m, isMe, canReply, menuRef }: { message: ChatMess
   return (
     <div ref={menuRef} className={cn('glass-menu text-popover-foreground absolute -top-3 z-10 hidden w-max gap-0.5 whitespace-nowrap rounded-(--r-menu) p-1.5 group-hover:flex group-focus-within:flex phone:hidden!', isMe ? 'left-0 -translate-x-2' : 'right-0 translate-x-2')}>
       {canReply && (
-        <button type="button" onClick={() => replyTo(m.id)} className="hover:bg-accent text-foreground flex items-center gap-1 rounded-(--r-menu-item) px-1.5 py-0.5 text-[11px]">
+        <BubbleMenuButton onClick={() => replyTo(m.id)}>
           <ReplyIcon className="size-3" /> {t('chat.reply.action')}
-        </button>
+        </BubbleMenuButton>
       )}
       {hasText && (
-        <button type="button" onClick={copy} className="hover:bg-accent text-foreground flex items-center gap-1 rounded-(--r-menu-item) px-1.5 py-0.5 text-[11px]">
+        <BubbleMenuButton onClick={copy}>
           <CopyIcon className="size-3" /> {isCopied ? t('chat.copied') : t('chat.copy')}
-        </button>
+        </BubbleMenuButton>
       )}
     </div>
   )
@@ -242,17 +231,8 @@ export function ReplyBar({ reply, onCancel }: { reply: { id: number; mode: 'repl
   const staff = useOffice((s) => s.staff)
   const m = useChatMessage(reply.id)
   if (!m) return null
-  const name = senderName(m.from, staff)
-  return (
-    <div className="bg-muted mb-2 flex items-center gap-2 rounded-md px-2 py-1 text-xs">
-      <ReplyIcon className="text-primary size-3.5 shrink-0" />
-      <span className="shrink-0 font-medium">{t(reply.mode === 'redo' ? 'chat.reply.redoTo' : 'chat.reply.to', { name })}</span>
-      <span className="text-muted-foreground min-w-0 truncate">· {m.text.replace(/\s+/g, ' ')}</span>
-      <button type="button" onClick={onCancel} aria-label={t('chat.reply.cancel')} className="hit-44 text-muted-foreground hover:text-foreground relative ml-auto shrink-0">
-        <XIcon className="size-3.5" />
-      </button>
-    </div>
-  )
+  const title = t(reply.mode === 'redo' ? 'chat.reply.redoTo' : 'chat.reply.to', { name: senderName(m.from, staff) })
+  return <ReplyBarLine className="mb-2" title={title} text={m.text.replace(/\s+/g, ' ')} onCancel={onCancel} />
 }
 
 // ── 3. 방 안 카드 (시안 chat.js .cc): 완료·중간 보고 · 기획안 ─────────

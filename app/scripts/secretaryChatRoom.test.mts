@@ -55,6 +55,7 @@ test('펫: 방에 보낼 때 mode "wait", preload는 방·방식·답장을 버�
   assert.match(feedRow, /<DeliveryLine message=\{m\} isStatic \/>/)
   assert.match(read('src/petPreload.ts'), /ipcRenderer\.invoke\("office:sendChat", text, undefined, room, mode, replyTo\)/)
   const extras = read('src/renderer/features/ChatExtras.tsx')
-  assert.match(extras, /if \(isStatic\) return <div className=\{cls\}>/)
+  assert.match(extras, /<ReplyQuoteLine[^>]*onJump=\{isStatic \? undefined :/)
+  assert.match(read('src/renderer/features/talkKit.tsx'), /if \(!onJump\)\s+return \(\s+<div className=\{cls\}>/)
   assert.match(extras, /!isStatic && \(/)
 })

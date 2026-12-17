@@ -219,7 +219,7 @@ import { approvalImpactOf } from '../shared/approvalImpact'
 import { probeMcpStatus, sdk } from './ai/claude'
 import { splitFinished } from './ai/pendingSends'
 import { buildStaffProgress, summarizeInstruction } from '../shared/staffProgress'
-import { oneLineQuote, quoteBodyOf } from '../shared/replyQuote'
+import { oneLineQuote, quoteBodyOf, replyContextOf } from '../shared/replyQuote'
 import { expireMissed, isReservationDue, reservationDay, settleMissedOnStart, skipPassedToday } from '../shared/chatReservations'
 import { codexBinaryPath } from './ai/codex'
 import { codexUsageAfterFailure, readCodexRateLimits, refreshCodexAssets, shareInFlight } from './ai/codexAssets'
@@ -280,9 +280,8 @@ const tr = t
  */
 /** isAutonomous: 자율 진행으로 받은 일 (지시창에서 켠 지시·자율 직원이 위임한 일 등 — 카드는 카드의 표시를 본다) */
 /** 받은 일들이 걸린 업무 카드 (보드 카드 + 대화 지시로 만든 카드) */
-/** 답장 말풍선에 남기는 인용 글 길이 · 직원에게 함께 전하는 인용 글 길이 */
+/** 답장 말풍선에 남기는 인용 글 길이 (직원에게 함께 전하는 글 길이는 replyContextOf) */
 const REPLY_QUOTE_MAX = 140
-const REPLY_CONTEXT_MAX = 1500
 /** 직원 패널 답장 — 보내는 순간 찾아 복사해 둔 값 (replyTo = 기록에 저장, context = 직원에게 전할 원문) */
 type StaffReply = { replyTo: LogReplyTo; context: string }
 
@@ -1735,15 +1734,15 @@ export class Office extends EventEmitter<{
     if (typeof staffId !== 'string' || typeof logId !== 'number') return undefined
     const entry = db.logOfStaff(staffId, logId)
     if (!entry || (entry.type !== 'instruction' && entry.type !== 'reply' && entry.type !== 'result')) return undefined
-    const raw = entry.type === 'instruction' ? quoteBodyOf(entry.text.startsWith(REMOTE_MARK) ? entry.text.slice(REMOTE_MARK.length).trimStart() : entry.text) : entry.text
+    const raw = entry.type === 'instruction' ? quoteBodyOf(entry.text) : entry.text
     const from = entry.type === 'instruction' ? 'me' : staffId
-    return { replyTo: { id: entry.id, from, text: oneLineQuote(raw) }, context: raw.slice(0, REPLY_CONTEXT_MAX) }
+    return { replyTo: { id: entry.id, from, text: oneLineQuote(raw) }, context: raw }
   }
 
   /** 직원에게 전하는 글 맨 앞에 원문 인용을 한 번 붙인다 (인용 → 빈 줄 → 내 글) */
   private withReplyContext(text: string, reply: StaffReply) {
     const name = reply.replyTo.from === 'me' ? t('chat.reply.me') : (this.hired.get(reply.replyTo.from)?.name ?? '')
-    return `${t('chat.reply.context', { name, text: reply.context })}\n\n${text}`
+    return `${t('chat.reply.context', { name, text: replyContextOf(reply.context) })}\n\n${text}`
   }
 
   /** 깨우지 않는 리더 알림을 넣어 둔다 — 리더 턴을 새로 시작하지 않는다 (일하는 중이면 다음 답에, 쉬는 중이면 다음에 깨어날 때 함께) */
@@ -6864,7 +6863,7 @@ ${m.summary}`, teamId: this.teamOf(chair.id)?.id ?? null, labId: lab?.id ?? null
     if (!body && attachments.length === 0) return say(t('officeMsg.sendEmpty'))
     // `@이름 /명령`은 머리말 없이 그대로 보내야 세션이 명령으로 알아듣는다
     const head = info ? roomHead(info) : '[단체방]'
-    const quote = replyTo ? `${t('chat.reply.context', { name: quoted?.from === 'me' ? t('chat.reply.me') : (this.hired.get(quoted?.from ?? '')?.name ?? ''), text: (quoted?.text ?? '').slice(0, REPLY_CONTEXT_MAX) })}\n\n` : ''
+    const quote = replyTo ? `${t('chat.reply.context', { name: quoted?.from === 'me' ? t('chat.reply.me') : (this.hired.get(quoted?.from ?? '')?.name ?? ''), text: replyContextOf(quoted?.text ?? '') })}\n\n` : ''
     // 코드 블록으로 시작하는 글은 머리말과 같은 줄에 두면 ``` 가 줄 맨 앞이 아니라 코드로 인식되지 않으니 줄을 바꿔 붙인다
     const headGap = !quote && /^(```|~~~)/.test(body) ? '\n' : ' '
     let message = body.startsWith('/') ? body : `${head}${headGap}${quote}${body || '첨부 파일을 확인해 주세요.'}`

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { ChevronDownIcon, CopyIcon, MessagesSquareIcon, PresentationIcon, SparklesIcon, UsersIcon } from 'lucide-react'
+import { ChevronDownIcon, CopyIcon, MessagesSquareIcon, PresentationIcon, ReplyIcon, SparklesIcon, UsersIcon, XIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Segmented } from '@/components/ui/segmented'
 import { copyText } from '@/lib/copyText'
@@ -509,13 +509,54 @@ export function useBubbleActions({ actions, label, preview, onDesktop }: { actio
   return { pressProps, trigger, sheet, isOpen: openedBy !== null }
 }
 
+/** 말풍선에 마우스를 올리면 뜨는 메뉴의 작은 단추 (답장·복사) */
+export function BubbleMenuButton({ onClick, children }: { onClick: () => void; children: ReactNode }) {
+  return (
+    <button type="button" onClick={onClick} className="hover:bg-accent text-foreground flex items-center gap-1 rounded-(--r-menu-item) px-1.5 py-0.5 text-[11px]">
+      {children}
+    </button>
+  )
+}
+
+/** 말풍선 위 한 줄 인용의 모양 (단체방·직원 패널 공용). onJump가 없으면 누를 수 없는 표시용 */
+export function ReplyQuoteLine({ name, text, onJump, isOnPrimary = false }: { name: string; text: string; onJump?: () => void; isOnPrimary?: boolean }) {
+  const cls = cn('mb-1 block w-full truncate rounded-md px-2 py-0.5 text-left text-[11px]', isOnPrimary ? 'bg-primary-foreground/15' : 'bg-muted text-muted-foreground')
+  if (!onJump)
+    return (
+      <div className={cls}>
+        ↩ {name} · {text}
+      </div>
+    )
+  return (
+    <button type="button" onClick={onJump} title={t('chat.reply.jump')} className={cls}>
+      ↩ {name} · {text}
+    </button>
+  )
+}
+
+/** 입력칸 위 답장 줄의 모양 (단체방·직원 패널 공용) — title은 '○○에게 답장' */
+export function ReplyBarLine({ title, text, onCancel, className }: { title: string; text: string; onCancel: () => void; className?: string }) {
+  return (
+    <div className={cn('bg-muted flex items-center gap-2 rounded-md px-2 py-1 text-xs', className)}>
+      <ReplyIcon className="text-primary size-3.5 shrink-0" />
+      <span className="shrink-0 font-medium">{title}</span>
+      <span className="text-muted-foreground min-w-0 truncate">· {text}</span>
+      <button type="button" onClick={onCancel} aria-label={t('chat.reply.cancel')} className="hit-44 text-muted-foreground hover:text-foreground relative ml-auto shrink-0">
+        <XIcon className="size-3.5" />
+      </button>
+    </div>
+  )
+}
+
 /**
- * 복사만 있는 말풍선 (직원 패널 기록·비서 대화): 폰·태블릿은 손가락으로 길게 누르면 [복사] 시트, PC는 마우스를 올리면 뜨는 [복사] 버튼(키보드는 초점 때 보이는 ⋯로 그 버튼에 초점).
- * 답장이 있는 단체방·빠른 대화 말풍선은 ChatExtras useBubbleMenu
+ * 복사 메뉴가 있는 말풍선 (직원 패널 기록·비서 대화): 폰·태블릿은 손가락으로 길게 누르면 시트, PC는 마우스를 올리면 뜨는 버튼(키보드는 초점 때 보이는 ⋯로 그 첫 버튼에 초점).
+ * onReply를 주면(직원 패널) [답장][복사], 없으면(비서) [복사]만. menuSide: 올림 버튼이 붙는 쪽 — 왼쪽 말풍선은 짧으면 오른쪽 기준일 때 메뉴가 화면 밖으로 잘린다.
+ * 답장이 있으면 메뉴를 말풍선 위로 올린다(아래 끝만 2px쯤 겹쳐 마우스가 끊기지 않게) — 짧은 말풍선에서 맨 위 인용 줄과 글을 덮어 누르지 못했다.
+ * 단체방·빠른 대화 말풍선은 ChatExtras useBubbleMenu
  */
-export function CopyMenuBubble({ text, className, children }: { text: string; className?: string; children: ReactNode }) {
+export function CopyMenuBubble({ text, className, children, onReply, menuSide = 'right' }: { text: string; className?: string; children: ReactNode; onReply?: () => void; menuSide?: 'left' | 'right' }) {
   const body = text.trim()
-  const copyRef = useRef<HTMLButtonElement>(null)
+  const menuRef = useRef<HTMLDivElement>(null)
   const [isCopied, setIsCopied] = useState(false)
   const copyHover = () =>
     void copyText(body).then((ok) => {
@@ -523,28 +564,34 @@ export function CopyMenuBubble({ text, className, children }: { text: string; cl
       setIsCopied(true)
       setTimeout(() => setIsCopied(false), 1200)
     })
-  const actions: SheetAction[] = body
-    ? [
-        {
-          key: 'copy',
-          label: t('chat.copy'),
-          icon: <CopyIcon />,
-          onSelect: () =>
-            void copyText(body).then((ok) => showToast(ok ? { kind: 'ok', title: t('chat.copied') } : { kind: 'err', title: t('v3chat.bubble.copyFail') })),
-        },
-      ]
-    : []
-  const focusCopy = useCallback(() => copyRef.current?.focus(), [])
-  const { pressProps, trigger, sheet } = useBubbleActions({ actions, label: t('v3chat.bubble.menu'), preview: body.replace(/\s+/g, ' ') || undefined, onDesktop: focusCopy })
+  const actions: SheetAction[] = []
+  if (onReply) actions.push({ key: 'reply', label: t('chat.reply.action'), icon: <ReplyIcon />, onSelect: onReply })
+  if (body)
+    actions.push({
+      key: 'copy',
+      label: t('chat.copy'),
+      icon: <CopyIcon />,
+      onSelect: () =>
+        void copyText(body).then((ok) => showToast(ok ? { kind: 'ok', title: t('chat.copied') } : { kind: 'err', title: t('v3chat.bubble.copyFail') })),
+    })
+  const focusMenu = useCallback(() => menuRef.current?.querySelector('button')?.focus(), [])
+  const { pressProps, trigger, sheet } = useBubbleActions({ actions, label: t('v3chat.bubble.menu'), preview: body.replace(/\s+/g, ' ') || undefined, onDesktop: focusMenu })
   return (
     <>
       <div {...pressProps} className={cn('group/bubble relative', PRESS_SURFACE_CLASS, className)}>
         {children}
-        {body && (
-          <div className="glass-menu text-popover-foreground absolute -top-3 right-1 z-10 hidden w-max rounded-(--r-menu) p-1.5 group-hover/bubble:flex group-focus-within/bubble:flex phone:hidden!">
-            <button ref={copyRef} type="button" onClick={copyHover} className="hover:bg-accent text-foreground flex items-center gap-1 rounded-(--r-menu-item) px-1.5 py-0.5 text-[11px]">
-              <CopyIcon className="size-3" /> {isCopied ? t('chat.copied') : t('chat.copy')}
-            </button>
+        {actions.length > 0 && (
+          <div ref={menuRef} className={cn('glass-menu text-popover-foreground absolute z-10 hidden w-max gap-0.5 whitespace-nowrap rounded-(--r-menu) p-1.5 group-hover/bubble:flex group-focus-within/bubble:flex phone:hidden!', onReply ? '-top-8' : '-top-3', menuSide === 'left' ? 'left-1' : 'right-1')}>
+            {onReply && (
+              <BubbleMenuButton onClick={onReply}>
+                <ReplyIcon className="size-3" /> {t('chat.reply.action')}
+              </BubbleMenuButton>
+            )}
+            {body && (
+              <BubbleMenuButton onClick={copyHover}>
+                <CopyIcon className="size-3" /> {isCopied ? t('chat.copied') : t('chat.copy')}
+              </BubbleMenuButton>
+            )}
           </div>
         )}
         {trigger}

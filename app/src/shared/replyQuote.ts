@@ -4,6 +4,7 @@
 import staff from './i18n/dict/staff.ts'
 import chatMessenger from './i18n/dict/chatMessenger.ts'
 import { splitInstruction } from './instructionHead.ts'
+import { REMOTE_MARK } from './recordDay.ts'
 
 export const REPLY_QUOTE_MAX = 140
 export const REPLY_CONTEXT_MAX = 1500
@@ -20,10 +21,12 @@ const REPLY_HEADS = LANGS.map((l) => {
   return new RegExp(`^${first}\\n>[^\\n]*(?:\\n(?!\\n)[^\\n]*)*\\n\\n`)
 })
 
-/** 지시 기록(대표가 보낸 글)에서 대표가 직접 쓴 글만 뽑는다. 다 떼고 비면 원래 글 */
+/** 지시 기록(대표가 보낸 글)에서 대표가 직접 쓴 글만 뽑는다. 다 떼고 비면 원래 글(휴대폰 표시는 뺀다) */
 export function quoteBodyOf(text: string): string {
   if (typeof text !== 'string') return ''
-  let body = text
+  // 휴대폰에서 보낸 표시는 기록 맨 앞(머리말보다 앞)에 붙는다 — 먼저 떼야 머리말을 알아본다
+  const unmarked = text.startsWith(`${REMOTE_MARK} `) ? text.slice(REMOTE_MARK.length).trimStart() : text
+  let body = unmarked
   const parts = splitInstruction(body)
   if (parts.source) body = parts.body
   body = body.replace(ROOM_HEAD, '')
@@ -41,8 +44,11 @@ export function quoteBodyOf(text: string): string {
   }
   if (cut >= 0) body = body.slice(0, cut)
   body = body.trim()
-  return body || text.trim()
+  return body || unmarked.trim() || text.trim()
 }
+
+/** 직원에게 전하는 인용 원문: 빈 줄을 줄바꿈 하나로 줄이고 자른다 — quoteBodyOf가 첫 빈 줄을 인용의 끝으로 읽기 때문 */
+export const replyContextOf = (text: string) => text.replace(/\r?\n(?:[^\S\n]*\n)+/g, '\n').slice(0, REPLY_CONTEXT_MAX)
 
 /** 말풍선 위 한 줄 인용용: 공백을 한 칸으로 줄이고 140자까지 */
 export const oneLineQuote = (text: string) => text.replace(/\s+/g, ' ').trim().slice(0, REPLY_QUOTE_MAX)

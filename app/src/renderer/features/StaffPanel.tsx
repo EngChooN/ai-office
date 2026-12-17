@@ -10,16 +10,17 @@ import { Textarea } from '@/components/ui/textarea'
 import { cn } from '@/lib/utils'
 import { keepNewer, useDraft } from '@/lib/drafts'
 import { handleComposerKey } from '@/lib/composerKeys'
-import { ComposerHintLine, keyHintProps, useFitPlaceholder } from './talkKit'
+import { ComposerHintLine, keyHintProps, ReplyBarLine, useFitPlaceholder } from './talkKit'
 import { useOffice } from '@/store'
-import { isImageAttachment, type Attachment, type LogEntry, type LogType, type Staff } from '@shared/types'
+import { isImageAttachment, type Attachment, type LogEntry, type LogReplyTo, type LogType, type Staff } from '@shared/types'
 import { Avatar } from './StaffCard'
 import { WaitingCards } from './ProgressLine'
 import { JumpToBottom, useStickToBottom } from '@/components/stick-to-bottom'
 import { FootSpacer, useFloatingFoot } from '@/components/floating-foot'
 import { manualLabel } from '@shared/manualName'
 import { commandItem, manualItem, SlashMenu, useManualLabelOf, usePersonalManuals, useSlashKeys, useStaffCommands, type SlashMode } from '@/components/slash-menu'
-import { matchCommands, runsOnEnter } from '@shared/slashCommands'
+import { matchCommands, parseSlash, runsOnEnter } from '@shared/slashCommands'
+import { oneLineQuote, quoteBodyOf } from '@shared/replyQuote'
 import { fmtDate, t, type TKey } from '@shared/i18n'
 import { roleLabel } from '@shared/roleLabel'
 import { ApprovalBand } from './ApprovalBand'
@@ -124,6 +125,8 @@ interface FailedSend {
   files: File[]
   choice: ManualChoice | null
   isNow: boolean
+  /** 답장할 원래 말 (답장이 아니면 null) */
+  reply: LogReplyTo | null
 }
 
 function PanelBody({ staff, width, onResize }: { staff: Staff; width: number; onResize: (width: number) => void }) {
@@ -150,12 +153,15 @@ function PanelBody({ staff, width, onResize }: { staff: Staff; width: number; on
   /** 직원이 지금 쓰고 있는 답 글 (글자가 나오는 대로) */
   const writingText = useOffice((s) => (s.selectedId ? s.drafts[s.selectedId] : undefined))
   const setStaffDraft = useOffice((s) => s.setStaffDraft)
-  const focusComposer = () =>
-    requestAnimationFrame(() => {
-      const el = composerRef.current
-      el?.focus()
-      el?.setSelectionRange(el.value.length, el.value.length)
-    })
+  const focusComposer = useCallback(
+    () =>
+      requestAnimationFrame(() => {
+        const el = composerRef.current
+        el?.focus()
+        el?.setSelectionRange(el.value.length, el.value.length)
+      }),
+    [],
+  )
   useEffect(() => {
     if (!staffDraft || staffDraft.staffId !== staff.id) return
     const text = staffDraft.text
@@ -213,6 +219,16 @@ function PanelBody({ staff, width, onResize }: { staff: Staff; width: number; on
     writeConversationOnly(isOn)
   }
   const [failed, setFailed] = useState<FailedSend | null>(null)
+  // 답장할 말: 쓰던 글과 달리 이 패널이 떠 있는 동안만 기억한다 (직원을 바꾸거나 닫으면 취소). 단체방 답장(chatReply)과 따로
+  const [reply, setReply] = useState<LogReplyTo | null>(null)
+  const handleReply = useCallback(
+    (l: LogEntry) => {
+      const isMine = l.type === 'instruction'
+      setReply({ id: l.id, from: isMine ? 'me' : l.staffId, text: oneLineQuote(isMine ? quoteBodyOf(l.text) : l.text) })
+      focusComposer()
+    },
+    [focusComposer],
+  )
 
   // 대화 탭 입력줄은 단체방처럼 기록 위에 떠 있다 (12-06 대표: 입력줄 뒤 바탕 없이)
   const foot = useFloatingFoot<HTMLElement>()
@@ -252,25 +268,39 @@ function PanelBody({ staff, width, onResize }: { staff: Staff; width: number; on
   }
 
   // 오늘의 업무 처리 대기 카드 '대화 보기': 대화 탭에서 그 일의 시안·파일이 붙은 마지막 말로 옮겨 잠깐 강조한다.
-  // 불러온 기록에 없으면 이전 기록을 몇 묶음 더 불러 보고, 그래도 없으면(파일 없는 카드 포함) 바닥에서 그대로 연다
+  // 불러온 기록에 없으면 이전 기록을 몇 묶음 더 불러 보고, 그래도 없으면(파일 없는 카드 포함) 바닥에서 그대로 연다.
+  // 답장 인용을 눌렀을 때(quoteJump = 원래 기록 id)도 같은 길로 찾아가고, 못 찾으면 보던 자리에 그대로 둔다
   const staffFocus = useOffice((s) => s.staffFocus)
   const clearStaffFocus = useOffice((s) => s.clearStaffFocus)
   const focusPagesRef = useRef(0)
   const { scrollToItem } = logScroll
+  const [quoteJump, setQuoteJump] = useState<number | null>(null)
+  const handleJump = useCallback((logId: number) => {
+    focusPagesRef.current = 0
+    setQuoteJump(logId)
+  }, [])
   useEffect(() => {
-    if (staffFocus?.staffId !== staff.id) return
+    const cardFocus = staffFocus?.staffId === staff.id ? staffFocus : null
+    if (!cardFocus && quoteJump === null) return
     if (tab !== 'work') return setTab('work')
     if (history.logs === undefined) return
-    const ids = new Set(staffFocus.fileIds)
-    const hit = ids.size ? shownLogs.findLast((l) => l.attachments?.some((a) => ids.has(a.id) || (a.artifact && ids.has(a.artifact.id)))) : undefined
-    if (!hit && ids.size && history.hasMore && focusPagesRef.current < FOCUS_MAX_PAGES) {
+    const ids = new Set(cardFocus?.fileIds)
+    const hit = cardFocus
+      ? ids.size
+        ? shownLogs.findLast((l) => l.attachments?.some((a) => ids.has(a.id) || (a.artifact && ids.has(a.artifact.id))))
+        : undefined
+      : shownLogs.find((l) => l.id === quoteJump)
+    // 인용한 말은 번호로 찾으니, 불러온 첫 기록보다 뒤 번호인데 없으면 지워진 것 — 더 불러오지 않는다
+    const canBeOlder = cardFocus ? ids.size > 0 : history.older !== 'error' && quoteJump! < (history.logs[0]?.id ?? 0)
+    if (!hit && canBeOlder && history.hasMore && focusPagesRef.current < FOCUS_MAX_PAGES) {
       if (history.older !== 'idle') return
       focusPagesRef.current += 1
       void history.loadOlder()
       return
     }
     focusPagesRef.current = 0
-    clearStaffFocus()
+    if (cardFocus) clearStaffFocus()
+    else setQuoteJump(null)
     if (!hit) return
     // 화면 밖 줄은 그리기를 건너뛰어(content-visibility) 첫 이동 뒤 키가 바뀔 수 있어 한 번 더 맞춘다
     const find = () => logScrollRef.current?.querySelector<HTMLElement>(`[data-log-id="${hit.id}"]`)
@@ -282,7 +312,7 @@ function PanelBody({ staff, width, onResize }: { staff: Staff; width: number; on
       el.classList.add('mo-flash')
       setTimeout(() => el.classList.remove('mo-flash'), 1600)
     })
-  }, [staffFocus, staff.id, tab, history.logs, history.hasMore, history.older, history.loadOlder, shownLogs, clearStaffFocus, scrollToItem])
+  }, [staffFocus, quoteJump, staff.id, tab, history.logs, history.hasMore, history.older, history.loadOlder, shownLogs, clearStaffFocus, scrollToItem])
 
   const handleClose = () => select(null)
   const draftFiles = useDraftAttachments(`staff:${staff.id}:files`)
@@ -296,29 +326,32 @@ function PanelBody({ staff, width, onResize }: { staff: Staff; width: number; on
   const [sendMode, setSendMode] = useState<'after' | 'now'>('after')
 
   /** 실제로 보낸다 — 못 보내면 throw (부른 쪽이 실패 상자로 남긴다) */
-  const deliver = async ({ text, files, choice, isNow }: FailedSend) => {
+  const deliver = async ({ text, files, choice, isNow, reply }: FailedSend) => {
     const attachments: Attachment[] | undefined = await draftFiles.upload(files)
     if (choice?.scope) {
       // 매뉴얼·대상 팀이 사라졌으면 main이 실행하지 않고 null을 돌려준다 — 실패로 본다
-      if (!(await window.office.startRun({ manualName: choice.name, scope: choice.scope, input: text, attachments }))) throw new Error('run not started')
+      if (!(await window.office.startRun({ manualName: choice.name, scope: choice.scope, input: text, attachments, ...(reply ? { replyTo: { staffId: staff.id, logId: reply.id } } : {}) }))) throw new Error('run not started')
       return
     }
     // /명령(스킬 포함)은 그대로 보낸다 — 막힌 명령·/clear는 main이 판정한다. 개인 매뉴얼을 고르면 그 스킬을 쓰라고 분명히 적어 보낸다
     const body = text || (attachments?.length ? '첨부한 파일을 확인해 주세요.' : '')
     const instruction = choice ? `[업무 매뉴얼: ${choice.name}] "${choice.name}" 스킬(매뉴얼)을 사용해서 처리해 주세요.${body ? `\n${body}` : ''}` : body
-    if (isNow) await window.office.interrupt(staff.id, instruction, attachments)
-    else await window.office.instruct(staff.id, instruction, attachments, isAutonomous ? { isAutonomous: true } : undefined)
+    // 답장이 아니면 replyTo 칸도, 빈 네 번째 값도 넣지 않는다 — 답장을 모르는 예전 PC에도 전과 같은 모양으로 간다
+    if (isNow) await window.office.interrupt(staff.id, instruction, attachments, ...(reply ? [{ replyTo: reply.id }] : []))
+    else await window.office.instruct(staff.id, instruction, attachments, isAutonomous || reply ? { ...(isAutonomous ? { isAutonomous: true } : {}), ...(reply ? { replyTo: reply.id } : {}) } : undefined)
   }
   // now: 일하는 중이면 하던 일을 멈추고 바로 전한다 (끼어들기) · 아니면 하던 일이 끝난 뒤 이어서 처리한다
-  const handleSend = async (isNow = false, typed = draft) => {
-    const text = typed.trim().replace(/^\/\S*\s*/, (m) => (pickedManual ? '' : m))
+  // command: 명령 목록에서 Enter로 바로 실행한 명령 (입력칸 글 대신 보낸다)
+  const handleSend = async (isNow = false, command?: string) => {
+    const text = (command ?? draft).trim().replace(/^\/\S*\s*/, (m) => (pickedManual ? '' : m))
     // 매뉴얼을 골랐으면 덧붙일 말 없이도 보낼 수 있다
     if (!text && draftFiles.files.length === 0 && !pickedManual) return
     // 보낼 글·첨부·매뉴얼을 떼어 두고 먼저 모두 비운다 — 연타로 두 번 가지 않고, 늦게 끝난 보내기가 그새 새로 쓴 것을 지우지 않는다
-    const payload: FailedSend = { text, files: draftFiles.files, choice: pickedManual, isNow }
+    const payload: FailedSend = { text, files: draftFiles.files, choice: pickedManual, isNow, reply: command || (!pickedManual && parseSlash(text)) ? null : reply }
     setDraft('')
     draftFiles.clear()
     setPickedManual(null)
+    setReply(null)
     setFailed(null)
     setSendMode('after')
     // 내가 보낸 지시는 위를 읽던 중이어도 바로 보이게
@@ -340,12 +373,13 @@ function PanelBody({ staff, width, onResize }: { staff: Staff; width: number; on
       setFailed(payload)
     }
   }
-  /** 고쳐 보내기: 실패한 글·첨부·매뉴얼을 입력칸으로 되돌린다 (그새 쓴 글은 덮어쓰지 않는다) */
+  /** 고쳐 보내기: 실패한 글·첨부·매뉴얼·답장을 입력칸으로 되돌린다 (그새 쓴 글은 덮어쓰지 않는다) */
   const handleEditFailed = () => {
     if (!failed) return
     setDraft((d) => keepNewer(d, failed.text))
     draftFiles.restore(failed.files)
     setPickedManual((m) => keepNewer(m, failed.choice))
+    setReply((r) => keepNewer(r, failed.reply))
     setFailed(null)
     focusComposer()
   }
@@ -365,6 +399,8 @@ function PanelBody({ staff, width, onResize }: { staff: Staff; width: number; on
     focusComposer()
   }
   const isMenuOpen = slashQuery !== null
+  /** /명령에는 답장이 붙지 않으니 치는 동안 답장 줄을 숨긴다 (지우면 다시 보인다) */
+  const shownReply = isMenuOpen || (!pickedManual && parseSlash(draft)) ? null : reply
   const personalManuals = usePersonalManuals(isMenuOpen)
   const commands = useStaffCommands([staff.id], isMenuOpen && slashMode !== 'manual')
   const processes = useProcessChoices(staff)
@@ -610,7 +646,7 @@ function PanelBody({ staff, width, onResize }: { staff: Staff; width: number; on
                       {shownLogs.map((l) => (
                         <Fragment key={logKey(l)}>
                           {dayStartIds.has(l.id) && <DayDivider ts={l.ts} />}
-                          <LogItem entry={l} name={staff.name} avatar={staff.avatar} teamId={staff.teamId} isContinued={continued.has(logKey(l))} />
+                          <LogItem entry={l} name={staff.name} avatar={staff.avatar} teamId={staff.teamId} isContinued={continued.has(logKey(l))} onReply={isHired ? handleReply : undefined} onJump={handleJump} />
                         </Fragment>
                       ))}
                     </ViewerListContext.Provider>
@@ -655,9 +691,10 @@ function PanelBody({ staff, width, onResize }: { staff: Staff; width: number; on
                   // 작은 창에서 매뉴얼·명령 메뉴가 길어지면 기록 칸 높이 안에서 스크롤된다
                   <footer ref={foot.footRef} className="foot-float flex max-h-full flex-col gap-2 overflow-y-auto px-3 pt-2 pb-3 phone:pb-[max(0.75rem,env(safe-area-inset-bottom))]">
                     {staff.progress?.waiting && <WaitingCards items={staff.progress.waiting.map((w) => ({ ...w, staffId: staff.id }))} className="-mx-2 -mb-1 max-h-48 px-2 pt-1" />}
-                    {(reviewTask || draftFiles.files.length > 0 || pickedManual || isAutonomous) && (
-                      // 쓰는 중 정보(검토·첨부·매뉴얼·자율 진행)는 한 장의 떠 있는 유리 판에 — 뒤로 대화가 지나가도 읽히게 (단체방과 같게)
+                    {(shownReply || reviewTask || draftFiles.files.length > 0 || pickedManual || isAutonomous) && (
+                      // 쓰는 중 정보(답장·검토·첨부·매뉴얼·자율 진행)는 한 장의 떠 있는 유리 판에 — 뒤로 대화가 지나가도 읽히게 (단체방과 같게)
                       <div className="lg-plate flex flex-col gap-2 rounded-2xl px-3 py-2 empty:hidden">
+                        {shownReply && <ReplyBarLine title={t('chat.reply.to', { name: shownReply.from === 'me' ? t('chat.reply.me') : staff.name })} text={shownReply.text} onCancel={() => setReply(null)} />}
                         {reviewTask && <ReviewRow key={reviewTask.id} task={reviewTask} />}
                         <DraftAttachments files={draftFiles.files} onRemove={draftFiles.remove} />
                         {pickedManual && <PickedManual manual={pickedManual} onRemove={() => setPickedManual(null)} />}

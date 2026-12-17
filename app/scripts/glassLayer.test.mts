@@ -297,7 +297,8 @@ test('T9 부품을 안 쓰고 직접 만든 <button>·<input>이 늘지 않는�
   }
   // 12-10 기준선. 부품(Button·Input)으로 바꿔 줄었으면 이 숫자도 낮춘다
   // 315→326·39→41: 같은 날 새 기능 갈래(feature/v2-new-features)를 합치며 이 규칙 전에 만든 화면의 카드·스위치·펼치기 단추 11개, 체크 상자 2개가 들어옴
-  assert.ok(buttons <= 326, `직접 쓴 <button>이 늘었습니다(326→${buttons}) — components/ui/button을 쓰세요`)
+  // 326→324: 말풍선 올림 메뉴의 답장·복사 단추를 한 조각(talkKit BubbleMenuButton)으로 (12-18)
+  assert.ok(buttons <= 324, `직접 쓴 <button>이 늘었습니다(324→${buttons}) — components/ui/button을 쓰세요`)
   assert.ok(inputs <= 41, `직접 쓴 <input>이 늘었습니다(41→${inputs}) — components/ui/input을 쓰세요`)
 })
 

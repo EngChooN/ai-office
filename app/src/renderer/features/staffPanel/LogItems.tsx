@@ -3,7 +3,7 @@ import { BookOpenIcon, ChevronRightIcon } from 'lucide-react'
 import { AttachmentView } from '@/components/attachments'
 import { cn } from '@/lib/utils'
 import { ErrorDetail } from '../ErrorDetail'
-import { CopyMenuBubble } from '../talkKit'
+import { CopyMenuBubble, ReplyQuoteLine } from '../talkKit'
 import { type LogEntry, type LogType } from '@shared/types'
 import { Avatar } from '../StaffCard'
 import { Markdown } from '@/components/markdown'
@@ -59,6 +59,9 @@ export function continuedKeys(logs: readonly LogEntry[], dayStartIds: Set<number
   return keys
 }
 
+/** 말풍선 메뉴가 떠 있는 줄은 줄 밖까지 그린다 */
+const LIVE_ROW = 'hover:[content-visibility:visible] focus-within:[content-visibility:visible]'
+
 /** 묶음 안 말풍선의 시간: PC에서 마우스를 올리거나 안에 초점이 있을 때만 (폰엔 없음) */
 function RunTime({ time }: { time: string }) {
   return <span className="text-muted-foreground shrink-0 text-[11px] leading-[22px] tabular-nums opacity-0 transition-opacity group-focus-within/run:opacity-100 group-hover/run:opacity-100 phone:hidden">{time}</span>
@@ -68,9 +71,11 @@ function RunTime({ time }: { time: string }) {
  * 기록 한 줄 (시안 대화방 말풍선): 내 지시 = 오른쪽 연파랑 말풍선, 직원 답·보고 = 얼굴 + 연회색 말풍선(보고는 3줄 넘으면 접음),
  * 도구·상태 같은 일 기록 = 얼굴 칸만큼 들인 작은 한 줄. 지시 입력 중에 다시 그려지지 않도록 한 줄씩 메모한다.
  * 긴 기록: 화면 밖 줄은 그리기·배치를 건너뛴다(content-visibility)
+ * 마우스를 올리거나 초점이 오면 건너뛰기를 푼다(LIVE_ROW) — 켜져 있으면 줄 밖을 그리지 않아 말풍선 위 [답장][복사]·아래 ⋯가 잘린다.
+ * onReply·onJump는 다시 그리지 않게 고정된 함수로 넘긴다. onReply가 없으면(외부 직원) 복사만
  * 말풍선 줄 바깥 틀은 w-full로 폭을 정해 둔다 — 내용에 맞춰 줄면 건너뛴 동안의 임시 폭(4em·기억해 둔 옛 폭)이 남아 말풍선 한쪽이 잘린다
  */
-export const LogItem = memo(function LogItem({ entry: l, name, avatar, teamId, isContinued = false }: { entry: LogEntry; name: string; avatar: number; teamId: string | null; isContinued?: boolean }) {
+export const LogItem = memo(function LogItem({ entry: l, name, avatar, teamId, isContinued = false, onReply, onJump }: { entry: LogEntry; name: string; avatar: number; teamId: string | null; isContinued?: boolean; onReply?: (entry: LogEntry) => void; onJump?: (logId: number) => void }) {
   const time = fmtDate(l.ts, HM)
   const internal = l.type === 'instruction' ? internalLabel(l.text) : undefined
   if (internal)
@@ -80,10 +85,11 @@ export const LogItem = memo(function LogItem({ entry: l, name, avatar, teamId, i
         <InternalNote text={l.text} label={internal} />
       </div>
     )
+  const reply = onReply && (() => onReply(l))
   if (l.type === 'instruction')
     return (
       // 묶음 안 글은 위 글과 4px만 띄운다 (목록 간격 16px - 12px)
-      <div data-log-id={l.id} className={cn('group/run ml-auto flex w-full max-w-[min(560px,88%)] min-w-0 flex-col items-end [contain-intrinsic-size:auto_4em] [content-visibility:auto]', isContinued && '-mt-3 [contain-intrinsic-size:auto_3em]')}>
+      <div data-log-id={l.id} className={cn('group/run ml-auto flex w-full max-w-[min(560px,88%)] min-w-0 flex-col items-end [contain-intrinsic-size:auto_4em] [content-visibility:auto]', LIVE_ROW, isContinued && '-mt-3 [contain-intrinsic-size:auto_3em]')}>
         {!isContinued && (
           <div className="text-muted-foreground mb-1 flex items-center gap-2 text-xs leading-[18px] phone:text-sm">
             <span className="tabular-nums">{time}</span>
@@ -92,7 +98,8 @@ export const LogItem = memo(function LogItem({ entry: l, name, avatar, teamId, i
         )}
         <div className="flex max-w-full min-w-0 items-end justify-end gap-1.5">
           {isContinued && <RunTime time={time} />}
-          <CopyMenuBubble text={l.text} className={cn('bg-(--sel) text-foreground selectable min-w-0 rounded-[18px] px-3 py-2 text-sm leading-[22px] [overflow-wrap:anywhere] phone:text-base phone:leading-6', !isContinued && 'rounded-tr-[4px]')}>
+          <CopyMenuBubble text={l.text} onReply={reply} className={cn('bg-(--sel) text-foreground selectable min-w-0 rounded-[18px] px-3 py-2 text-sm leading-[22px] [overflow-wrap:anywhere] phone:text-base phone:leading-6', !isContinued && 'rounded-tr-[4px]')}>
+            {l.replyTo && <ReplyQuoteLine name={l.replyTo.from === 'me' ? t('chat.reply.me') : name} text={l.replyTo.text} onJump={onJump && (() => onJump(l.replyTo!.id))} />}
             <InstructionBody text={l.text} />
             <AttachmentView attachments={l.attachments} size="sm" />
           </CopyMenuBubble>
@@ -101,7 +108,7 @@ export const LogItem = memo(function LogItem({ entry: l, name, avatar, teamId, i
     )
   if (l.type === 'reply' || l.type === 'result')
     return (
-      <div data-log-id={l.id} className={cn('group/run flex w-full max-w-[min(560px,92%)] min-w-0 flex-col [contain-intrinsic-size:auto_5em] [content-visibility:auto]', isContinued && '-mt-3 [contain-intrinsic-size:auto_4em]')}>
+      <div data-log-id={l.id} className={cn('group/run flex w-full max-w-[min(560px,92%)] min-w-0 flex-col [contain-intrinsic-size:auto_5em] [content-visibility:auto]', LIVE_ROW, isContinued && '-mt-3 [contain-intrinsic-size:auto_4em]')}>
         {!isContinued && (
           <div className="text-muted-foreground mb-1 flex items-center gap-2 text-xs leading-[18px] phone:text-sm">
             <Avatar avatar={avatar} name={name} teamId={teamId} className="size-6" />
@@ -110,7 +117,7 @@ export const LogItem = memo(function LogItem({ entry: l, name, avatar, teamId, i
           </div>
         )}
         <div className="flex min-w-0 items-end gap-1.5">
-          <CopyMenuBubble text={l.text} className={cn('bg-(--fill) selectable min-w-0 rounded-[18px] px-3 py-2 text-sm leading-[22px] [overflow-wrap:anywhere] phone:text-base phone:leading-6', !isContinued && 'rounded-tl-[4px]')}>
+          <CopyMenuBubble text={l.text} onReply={reply} menuSide="left" className={cn('bg-(--fill) selectable min-w-0 rounded-[18px] px-3 py-2 text-sm leading-[22px] [overflow-wrap:anywhere] phone:text-base phone:leading-6', !isContinued && 'rounded-tl-[4px]')}>
             <Clamp lines={l.type === 'result' ? 3 : 8}>
               <Markdown>{l.text}</Markdown>
             </Clamp>

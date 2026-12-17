@@ -6,7 +6,7 @@
 
 import { codexExitText } from '../../../shared/codexExit.ts'
 import { APP_VERSION } from '@/lib/changelog'
-import { companyFromXp, DEFAULT_EQUIPMENT, DEFAULT_SETTINGS, type ArtifactInfo, type ArtifactRef, type ChatMessage, type OfficeSnapshot, type Staff, type StaffFault, type WorkState } from '@shared/types'
+import { companyFromXp, DEFAULT_EQUIPMENT, DEFAULT_SETTINGS, type ArtifactInfo, type ArtifactRef, type ChatMessage, type LogEntry, type OfficeSnapshot, type Staff, type StaffFault, type WorkState } from '@shared/types'
 import type { GridItem, SeatSetPart } from '@shared/iso/furniture'
 import type { GalleryEntry } from '@shared/gallery'
 import type { KnowledgeEntry, KnowledgeInput } from '@shared/knowledge'
@@ -16,6 +16,7 @@ import { sendTextOf } from '@shared/approvalEffectUi'
 import { BROWSER_TOOL_PREFIX } from '@shared/browserTools'
 import { LANGS, t, type Lang } from '@shared/i18n'
 import { OFFICE_SENDER } from '@shared/mention'
+import { oneLineQuote, quoteBodyOf } from '@shared/replyQuote'
 import { sanitizeUi } from '@shared/uiTheme'
 import { makeRequest, normalizeRequests, topTaskId } from '@shared/taskRequests'
 import { isMediaOf, type RoomMediaKind } from '@shared/roomMedia'
@@ -1167,6 +1168,23 @@ const settleApproval = (approvalId: string) => {
 }
 
 const pushSnapshot = () => setTimeout(() => port.onmessage?.({ data: JSON.stringify({ type: 'event', name: 'snapshot', data: { ...snapshot } }) }), 60)
+/** 직원 패널에서 보낸 말: PC(office.ts)처럼 지시 기록을 남기고 'log' 이벤트로 알린다. 답장이면 원래 기록을 한 줄로 인용한다 (/명령은 인용 없음) */
+const sentLogs: LogEntry[] = []
+const pushInstruction = (staffId: string, text: string, attachments?: LogEntry['attachments'], replyToId?: number) => {
+  const logs = (impl.getRecord as unknown as (id: string) => { logs: LogEntry[] })(staffId).logs
+  const to = replyToId !== undefined && !text.startsWith('/') ? logs.find((l) => l.id === replyToId) : undefined
+  const entry: LogEntry = {
+    id: 1000 + sentLogs.length,
+    staffId,
+    ts: Date.now(),
+    type: 'instruction',
+    text,
+    ...(attachments?.length ? { attachments } : {}),
+    ...(to ? { replyTo: { id: to.id, from: to.type === 'instruction' ? 'me' : staffId, text: oneLineQuote(to.type === 'instruction' ? quoteBodyOf(to.text) : to.text) } } : {}),
+  }
+  sentLogs.push(entry)
+  setTimeout(() => port.onmessage?.({ data: JSON.stringify({ type: 'event', name: 'log', data: entry }) }), 30)
+}
 /** ?rw=1 기획 멈추기·이어서 진행·그만두기: PC(office.ts)처럼 카드를 바꾸고 새 스냅샷을 보낸다 */
 const editPlan = (id: string, edit: (card: OfficeSnapshot['tasks'][number], kids: OfficeSnapshot['tasks']) => void) => {
   const card = snapshot.tasks.find((x) => x.id === id)
@@ -1251,8 +1269,10 @@ const impl: Record<string, (...args: never[]) => unknown> = {
   snapshot: () => snapshot,
   decide: (approvalId: string) => settleApproval(approvalId),
   answerQuestion: (approvalId: string) => settleApproval(approvalId),
-  // 일 멈추기: 직원은 쉬는 중 (결재도 함께 사라진다)
-  interrupt: (staffId: string) => {
+  instruct: (staffId: string, text: string, attachments?: LogEntry['attachments'], opts?: { replyTo?: number }) => pushInstruction(staffId, text, attachments, opts?.replyTo),
+  // 일 멈추기: 직원은 쉬는 중 (결재도 함께 사라진다). 글이 있으면(지금 끼어들기) 내 말도 기록에 남는다
+  interrupt: (staffId: string, text?: string, attachments?: LogEntry['attachments'], opts?: { replyTo?: number }) => {
+    if (text) pushInstruction(staffId, text, attachments, opts?.replyTo)
     const s = staff.find((x) => x.id === staffId)
     if (!s) return
     Object.assign(s, { status: 'idle', activity: '', approvals: [], statusSince: Date.now() })
@@ -1420,6 +1440,9 @@ const impl: Record<string, (...args: never[]) => unknown> = {
     logs: [
       { id: 1, staffId: id, ts: now - 20 * min, type: 'instruction', text: '📱 원격 폰 배치안을 만들어 주세요' },
       { id: 2, staffId: id, ts: now - 10 * min, type: 'reply', text: '기존 화면을 390폭으로 캡처해 볼게요.\n\n| 화면 | 상태 |\n|---|---|\n| 보드 | 완료 |' },
+      // 답장 예시: 위 직원 답을 인용한 내 말 + 짧은 직원 답 (짧은 말풍선의 메뉴 자리 확인용, 12-18)
+      { id: 3, staffId: id, ts: now - 9.8 * min, type: 'instruction', text: '이 표에 결재 화면도 넣어 주세요', replyTo: { id: 2, from: id, text: '기존 화면을 390폭으로 캡처해 볼게요. | 화면 | 상태 | |---|---| | 보드 | 완료 |' } },
+      { id: 4, staffId: id, ts: now - 9.5 * min, type: 'reply', text: '네, 알겠습니다.' },
       // focus=1: 결과 검토 카드(k5 원격 프로토콜 v2)의 시안이 붙은 말 + 그 아래 지난 말 30줄 — '대화 보기'로 그 말까지 올라가 강조되는지 (12-09)
       ...(params.get('focus') === '1'
         ? [
@@ -1429,8 +1452,8 @@ const impl: Record<string, (...args: never[]) => unknown> = {
         : []),
       ...(params.get('media') === '1'
         ? [
-            { id: 3, staffId: id, ts: now - 8 * min, type: 'reply', text: '캡처했어요.', attachments: [{ id: demoPhoto('직원 화면 1', 780, 1688, '#a8d8ff', '#ffe0b3'), name: '캡처-1.png', path: '', mime: 'image/png', size: 1 }] },
-            { id: 4, staffId: id, ts: now - 6 * min, type: 'reply', text: '하나 더요.', attachments: [{ id: demoPhoto('직원 화면 2', 2800, 1800, '#d9c9ff', '#c9ffe6'), name: '캡처-2.png', path: '', mime: 'image/png', size: 1 }] },
+            { id: 5, staffId: id, ts: now - 8 * min, type: 'reply', text: '캡처했어요.', attachments: [{ id: demoPhoto('직원 화면 1', 780, 1688, '#a8d8ff', '#ffe0b3'), name: '캡처-1.png', path: '', mime: 'image/png', size: 1 }] },
+            { id: 6, staffId: id, ts: now - 6 * min, type: 'reply', text: '하나 더요.', attachments: [{ id: demoPhoto('직원 화면 2', 2800, 1800, '#d9c9ff', '#c9ffe6'), name: '캡처-2.png', path: '', mime: 'image/png', size: 1 }] },
           ]
         : []),
       // runs=1: 연속 메시지 묶기 — 내 지시 2개 연속 · 직원 답 2개 연속 · 일 기록 줄이 끼면 끊김 · 5분 넘게 벌어지면 끊김
@@ -1454,6 +1477,7 @@ const impl: Record<string, (...args: never[]) => unknown> = {
             { id: 25, staffId: id, ts: now, type: 'instruction', text: '알림 배너도 정식 배포 때 같이 봐 주세요' },
           ]
         : []),
+      ...sentLogs.filter((l) => l.staffId === id),
     ],
     hasMore: false,
     costUsd: 1.2,

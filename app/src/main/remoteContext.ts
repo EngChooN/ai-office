@@ -1,12 +1,12 @@
 import { AsyncLocalStorage } from 'node:async_hooks'
 import type { I18nArg } from '../shared/i18n/index.ts'
+import { REMOTE_MARK } from '../shared/recordDay.ts'
 import type { LogType } from '../shared/types'
 
 // 원격(휴대폰)에서 부른 동작인지: v2 /v2/call은 이 안에서 처리 함수를 부르고, Office.log가 기록 앞에 표시를 붙인다
 // v1은 처리 함수에 표시를 직접 넘긴다 (Office.remotePort)
 
-/** 원격에서 온 지시·결정 기록 표시 */
-export const REMOTE_MARK = '📱 원격'
+export { REMOTE_MARK }
 
 const store = new AsyncLocalStorage<true>()
 

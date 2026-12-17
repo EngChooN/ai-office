@@ -134,6 +134,43 @@ test('내 말에 답장: 보낸 쪽이 me, 단체방 머리말·답장 인용·�
   assert.ok(!reply.context.includes('[새 지시]'))
 })
 
+test('여러 문단 보고에 답장한 단체방 지시를 다시 인용하면 내 글만 나온다 (옛 보고의 뒷문단이 섞이지 않는다)', async () => {
+  const a = hire('가')
+  const o = office as unknown as { postChat(from: string, text: string): { id: number } }
+  const report = o.postChat(a, '첫 문단이에요\n\n둘째 문단이에요\r\n \t\r\n셋째 문단이에요\n\n\n넷째 문단이에요')
+  office.sendChat('@가 둘째로 가요\n\n그리고 배포도', [], undefined, 'wait', report.id)
+  await flush()
+  const log = instrLogs(a)[0]
+  assert.ok(log.text.includes('> 첫 문단이에요\n둘째 문단이에요\n셋째 문단이에요\n넷째 문단이에요\n\n'), log.text)
+  const reply = office.replyFor(a, log.id)!
+  assert.equal(reply.context, '둘째로 가요\n\n그리고 배포도')
+  assert.equal(reply.replyTo.text, '둘째로 가요 그리고 배포도')
+  // 패널 답장도 같은 규칙으로 줄여 전한다
+  const p = office as unknown as { withReplyContext(t: string, r: unknown): string }
+  assert.ok(p.withReplyContext('응', reply).endsWith('> 둘째로 가요\n그리고 배포도\n\n응'))
+})
+
+test('인용 원문: 빈 줄을 먼저 줄이고 나서 자른다', async () => {
+  const { replyContextOf, REPLY_CONTEXT_MAX } = await import('../src/shared/replyQuote.ts')
+  assert.equal(replyContextOf(`가${'\n'.repeat(REPLY_CONTEXT_MAX)}나`), '가\n나')
+  assert.equal(replyContextOf('가\r\n나\n  다'), '가\r\n나\n  다', '빈 줄이 없으면 그대로')
+  assert.equal(replyContextOf('가'.repeat(REPLY_CONTEXT_MAX + 10)).length, REPLY_CONTEXT_MAX)
+})
+
+test('휴대폰 표시: quoteBodyOf가 방·매뉴얼 머리말 앞의 표시까지 떼고, 보낸 뒤 인용과 같다', async () => {
+  const { quoteBodyOf } = await import('../src/shared/replyQuote.ts')
+  const a = hire('가')
+  for (const [stored, want] of [
+    ['📱 원격 로그인 고쳐 줘', '로그인 고쳐 줘'],
+    ['📱 원격 [개발팀 방] [답장] 나의 이 말에 대한 답이에요:\n> 옛 말\n\n로그인 고쳐 줘', '로그인 고쳐 줘'],
+    ['📱 원격 [업무 매뉴얼: 배포] "배포" 스킬(매뉴얼)을 사용해서 처리해 주세요.\n오늘 안에 부탁해요', '오늘 안에 부탁해요'],
+    ['📱 원격근무 안내문 써 줘', '📱 원격근무 안내문 써 줘'],
+  ]) {
+    assert.equal(quoteBodyOf(stored), want)
+    assert.equal(office.replyFor(a, seed(a, stored, 'instruction').id)!.context, want)
+  }
+})
+
 test('대기: 대기 카드엔 내 글만, 전해질 때 인용이 정확히 한 번 붙고 기록에 replyTo가 남는다', async () => {
   const a = hire('가')
   const r = seed(a)
