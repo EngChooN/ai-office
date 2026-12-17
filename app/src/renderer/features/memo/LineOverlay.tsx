@@ -10,6 +10,7 @@ import { IS_TOUCH } from '@/shell'
 import { t } from '@shared/i18n'
 import { memoPlain, type MemoLine, type MemoLinkView } from '@shared/memo'
 import { canAssignLine, type LineMarks } from './memoView'
+import { useIsMemoOffline } from './phoneMemo'
 import { mainAction, StateIcon, stateLabel, TONE_BAR, TONE_SOFT, toneOf } from './TaskBits'
 
 interface Box {
@@ -167,10 +168,11 @@ export function LineOverlay({
 }
 
 function RowAction({ view }: { view: MemoLinkView }) {
+  const isOffline = useIsMemoOffline()
   const act = mainAction(view)
   if (!act) return null
   return (
-    <Button variant="ghost" onMouseDown={keepFocus} onClick={act.run} className="h-6 shrink-0 px-1.5 text-xs">
+    <Button variant="ghost" disabled={isOffline && act.isWrite} onMouseDown={keepFocus} onClick={act.run} className="h-6 shrink-0 px-1.5 text-xs disabled:bg-transparent!">
       {act.label}
       <span aria-hidden>›</span>
     </Button>

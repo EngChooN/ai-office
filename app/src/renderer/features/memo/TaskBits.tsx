@@ -49,6 +49,8 @@ function openReply(v: MemoLinkView) {
 export interface MemoAction {
   label: string
   icon?: typeof CheckIcon
+  /** PC에 일을 시킨다 — 끊긴 동안 막는다. 없으면 보러 가기만 한다 (3-11) */
+  isWrite?: boolean
   run(): void
 }
 
@@ -66,7 +68,7 @@ export function mainAction(v: MemoLinkView): MemoAction | null {
       return { label: t('memo.act.report'), run: () => openWorkCard(taskId, 'report') }
     case 'failed':
     case 'stopped':
-      return v.staffId ? { label: t('memo.act.retry'), icon: RotateCwIcon, run: () => void runWork(v.taskTitle ?? t('memo.act.retry'), () => window.office.assignTask(taskId, v.staffId as string)) } : { label: t('memo.act.view'), run: () => openWorkCard(taskId) }
+      return v.staffId ? { label: t('memo.act.retry'), icon: RotateCwIcon, isWrite: true, run: () => void runWork(v.taskTitle ?? t('memo.act.retry'), () => window.office.assignTask(taskId, v.staffId as string)) } : { label: t('memo.act.view'), run: () => openWorkCard(taskId) }
     default:
       return { label: t('memo.act.view'), run: () => openWorkCard(taskId) }
   }

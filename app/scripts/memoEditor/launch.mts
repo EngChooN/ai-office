@@ -31,7 +31,14 @@ const MOD: Record<string, number> = { Control: 2, Meta: 4, Shift: 8 }
 /** 맥에서는 편집 동작 이름을 함께 보내야 실제 자판처럼 움직인다 */
 const COMMANDS: Record<string, string[]> = { Backspace: ['deleteBackward'], Enter: ['insertNewline'] }
 
-async function build(dir: string) {
+/** 다른 시험 화면으로 바꿔 띄울 때 (memoScreen/screen.mts). 안 주면 편집기 화면 */
+export interface PageKind {
+  build(dir: string): Promise<void>
+  /** 화면 안에서 도는 함수 — 조작해도 되면 참 */
+  isReady(): boolean
+}
+
+async function buildEditor(dir: string) {
   const { build: viteBuild } = await import('vite')
   await viteBuild({
     configFile: false, root: HERE, publicDir: false, logLevel: 'error',
@@ -94,7 +101,9 @@ async function connect(url: string) {
 
 export type MemoPage = Awaited<ReturnType<typeof open>>
 
-export async function open(electron: string) {
+const EDITOR: PageKind = { build: buildEditor, isReady: () => document.readyState === 'complete' && Boolean(window.poc?.A.editor && window.poc.B.editor) }
+
+export async function open(electron: string, kind: PageKind = EDITOR) {
   const dir = mkdtempSync(join(tmpdir(), 'memo-editor-test-'))
   let child: ChildProcess | undefined
   const clean = () => { child?.kill('SIGKILL'); rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }) }
@@ -111,18 +120,18 @@ export async function open(electron: string) {
     process.off('exit', clean).off('SIGINT', bySignal).off('SIGTERM', bySignal)
   }
   try {
-    await build(dir)
+    await kind.build(dir)
     const env: NodeJS.ProcessEnv = { ...process.env, MEMO_EDITOR_PAGE: join(dir, 'page.html'), MEMO_EDITOR_OWNER: String(process.pid) }
     for (const k of ['ELECTRON_RUN_AS_NODE', 'NODE_OPTIONS', 'NODE_TEST_CONTEXT']) delete env[k]
     child = spawn(electron, [`--user-data-dir=${join(dir, 'user-data')}`, '--remote-debugging-port=0', '--use-mock-keychain', join(HERE, 'main.cjs')], { env, stdio: ['ignore', 'ignore', 'pipe'] })
-    return { ...(await control(await connect(await start(child)))), close }
+    return { ...(await control(await connect(await start(child)), kind)), close }
   } catch (e) {
     await close()
     throw e
   }
 }
 
-async function control({ send, on }: Awaited<ReturnType<typeof connect>>) {
+async function control({ send, on }: Awaited<ReturnType<typeof connect>>, kind: PageKind) {
   const errors: string[] = []
   on('Runtime.exceptionThrown', ({ exceptionDetails: d }) => errors.push(d.exception?.description ?? d.text))
   await Promise.all([send('Page.enable'), send('Runtime.enable'), send('Emulation.setFocusEmulationEnabled', { enabled: true })])
@@ -133,7 +142,7 @@ async function control({ send, on }: Awaited<ReturnType<typeof connect>>) {
     if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description ?? r.exceptionDetails.text)
     return r.result.value
   }
-  const ready = () => evaluate(() => document.readyState === 'complete' && Boolean(window.poc?.A.editor && window.poc.B.editor))
+  const ready = () => evaluate(kind.isReady)
   // 주소가 잡힌 뒤에도 첫 화면은 아직 읽는 중일 수 있다
   for (let i = 0; !(await ready()); i++) { if (i > 200) throw new Error(`시험용 화면이 준비되지 않았어요\n${errors.join('\n')}`); await wait(50) }
   const reload = async () => {

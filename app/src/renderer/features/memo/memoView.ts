@@ -2,6 +2,15 @@
 import { MEMO_STATE_ORDER, busyLineIds, isMemoOpen, memoPlain, planMemoAssign, type MemoAssignMode, type MemoCounts, type MemoLine, type MemoLinkView, type MemoReleased, type MemoState, type MemoTaskDraft } from '../../../shared/memo.ts'
 import { editedIn } from './session.ts'
 
+/** 못 불러온 까닭: error 잠깐의 실패(다시 하면 될 수 있다) · needsRestart 켜져 있는 앱 뒤쪽이 예전 것 · oldPc 연결한 PC의 앱이 예전 것 */
+export type MemoLoadFailure = 'error' | 'needsRestart' | 'oldPc'
+
+/** 메모를 모르는 예전 앱 뒤쪽이면 다시 눌러도 안 풀리므로 보통 실패와 나눈다 — 업무 대화방과 같은 방식 (roomWork/thread.ts) */
+export function loadFailureOf(e: unknown): MemoLoadFailure {
+  if ((e as { code?: string } | null)?.code === 'unknown_method') return 'oldPc'
+  return e instanceof Error && e.message.includes("No handler registered for 'office:memo") ? 'needsRestart' : 'error'
+}
+
 export type MemoTone = 'ok' | 'wait' | 'err' | 'info' | 'neutral'
 
 /** 상태 색: 대표가 볼 것은 주황, 끝난 것은 초록, 실패는 빨강 (시안 s-*) */

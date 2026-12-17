@@ -8,6 +8,7 @@ import { SHELL } from '@/shell'
 import { t } from '@shared/i18n'
 import type { MemoDeviceRef, MemoLine, MemoNoteSummary } from '@shared/memo'
 import { newLineId } from './editor/lineId'
+import { loadFailureOf, type MemoLoadFailure } from './memoView'
 import { isOneColumn } from './phoneMemo'
 import { MemoSession, type MemoBackup } from './session'
 
@@ -36,10 +37,10 @@ const backup: MemoBackup = { read: (id) => store.get(memoUnsavedKey(id)), write:
 
 interface MemoUi {
   notes: MemoNoteSummary[]
-  load: 'loading' | 'ok' | 'error'
+  load: 'loading' | 'ok' | MemoLoadFailure
   openId: string | null
   session: MemoSession | null
-  openState: 'none' | 'loading' | 'ok' | 'error'
+  openState: 'none' | 'loading' | 'ok' | MemoLoadFailure
   /** 본문에 커서를 둘 노트 — 새 메모를 누르면 바로 쓸 수 있게. n은 같은 노트를 다시 가리킬 때 */
   fresh: { id: string; n: number } | null
 }
@@ -55,8 +56,10 @@ let listTimer: ReturnType<typeof setTimeout> | undefined
 export async function loadNotes() {
   try {
     set({ notes: await window.office.memoList(), load: 'ok' })
-  } catch {
-    set((s) => ({ load: s.load === 'ok' ? 'ok' : 'error' }))
+  } catch (e) {
+    const load = loadFailureOf(e)
+    // 받아 둔 목록이 있으면 잠깐의 실패는 덮어 두지만, 예전 앱이면 무엇을 눌러도 안 되므로 알린다
+    set((s) => ({ load: s.load === 'ok' && load === 'error' ? 'ok' : load }))
   }
 }
 
@@ -101,7 +104,8 @@ export async function openNote(id: string | null, opts: { isFresh?: boolean; isF
   if (cur && !opts.isForced && !(await mayLeave())) return
   // 목록으로 돌아가면 방금 쓴 글이 목록에도 보이게 새로 읽는다
   if (cur) void cur.leave().then(() => {
-    dropIdle(get().openId)
+    // 목록으로 나왔으면 방금 본 노트는 들고 있는다 — PC와 끊겨도 다시 열어 읽게 (3-11)
+    dropIdle(get().openId ?? cur.id)
     if (!id) void loadNotes()
   })
   store.set(OPEN_KEY, id)
@@ -122,11 +126,12 @@ export async function openNote(id: string | null, opts: { isFresh?: boolean; isF
       set({ openId: null, openState: 'none' })
       return
     }
-    const s = new MemoSession(detail, window.office, MEMO_DEVICE, backup)
-    adopt(s)
+    const known = sessions.get(id)
+    const s = known ?? new MemoSession(detail, window.office, MEMO_DEVICE, backup)
+    if (!known) adopt(s)
     set({ session: s, openState: 'ok' })
-  } catch {
-    if (get().openId === id) set({ openState: 'error' })
+  } catch (e) {
+    if (get().openId === id) set({ openState: loadFailureOf(e) })
   }
 }
 
@@ -227,7 +232,7 @@ function connect() {
     if (!isPageShown) return
     void loadNotes()
     const { openId, openState } = get()
-    if (openState === 'error') void openNote(openId, { isForced: true })
+    if (openState !== 'none' && openState !== 'loading' && openState !== 'ok') void openNote(openId, { isForced: true })
   })
 }
 
@@ -235,12 +240,14 @@ function connect() {
 export function enterPage() {
   connect()
   isPageShown = true
+  // 폰은 목록부터 (9-15). 목록을 읽는 사이 사용자가 여는 노트를 닫지 않게 읽기 전에 정한다
+  if (!get().session) set((s) => ({ openId: isOneColumn() ? null : s.openId, openState: 'none' }))
   void loadNotes().then(() => {
     void saveLeftovers()
-    const { openId, notes, session } = get()
+    const { openId, openState, notes, session } = get()
     if (session) return void session.refresh()
-    // 폰은 목록부터 (9-15)
-    if (isOneColumn()) return set({ openId: null, openState: 'none' })
+    // 읽는 사이 사용자가 노트를 열었다 (본문은 아직 안 왔거나 못 받았을 수 있다)
+    if (openState !== 'none' || isOneColumn()) return
     const live = liveNotes(notes)
     const first = live.find((n) => n.id === openId) ?? live[0]
     if (first) void openNote(first.id, { isForced: true })

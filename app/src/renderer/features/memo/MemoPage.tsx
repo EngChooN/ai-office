@@ -11,10 +11,11 @@ import { t } from '@shared/i18n'
 import type { MemoLine } from '@shared/memo'
 import { BackButton } from './BackButton'
 import { newLineId } from './editor/lineId'
+import { LoadFail } from './LoadFail'
 import { createNote, deleteNote, enterPage, openNote, useMemoUi } from './memoStore'
 import { NoteEditor } from './NoteEditor'
 import { NoteList } from './NoteList'
-import { CAN_WRITE, useIsMemoOffline, useIsOneColumn, useMemoTab } from './phoneMemo'
+import { CAN_WRITE, useIsOneColumn, useMemoTab } from './phoneMemo'
 
 function createExample() {
   const line = (kind: MemoLine['kind'], text: string, x: Partial<MemoLine> = {}): MemoLine => ({ id: newLineId(), kind, indent: 0, text, ...x })
@@ -36,7 +37,6 @@ export function MemoPage() {
   // 폰 한 칸: 목록과 글이 번갈아 보인다. 글을 열면 위 막대·아래 탭이 숨고(index.css data-phone-room), 뒤로 가기는 목록으로
   const isOneColumn = useIsOneColumn()
   const isNote = isOneColumn && openId !== null
-  const isOffline = useIsMemoOffline()
   const isListWanted = useMemoTab((s) => s.isListWanted)
   useEffect(() => {
     if (!isListWanted) return
@@ -77,13 +77,8 @@ export function MemoPage() {
               </div>
             )}
             <Pane className="flex flex-col items-center justify-center gap-2 p-8 text-center text-[13.5px] leading-[1.6] text-muted-foreground">
-              {openState === 'error' ? (
-                <>
-                  <span role="alert">{t(isOffline ? 'memo.offline.load' : 'memo.loadFail')}</span>
-                  <Button size="sm" variant="secondary" onClick={() => void openNote(openId, { isForced: true })}>
-                    {t('memo.retry')}
-                  </Button>
-                </>
+              {openState !== 'none' && openState !== 'loading' && openState !== 'ok' ? (
+                <LoadFail why={openState} onRetry={() => void openNote(openId, { isForced: true })} />
               ) : isEmpty ? (
                 <>
                   <NotebookPenIcon aria-hidden className="text-primary size-8" strokeWidth={1.7} />
@@ -101,7 +96,7 @@ export function MemoPage() {
               ) : openState === 'loading' || load === 'loading' ? (
                 <LoadingNote text={t('memo.loading')} />
               ) : (
-                <span>{t('memo.pickNote')}</span>
+                load === 'ok' && <span>{t('memo.pickNote')}</span>
               )}
             </Pane>
           </>

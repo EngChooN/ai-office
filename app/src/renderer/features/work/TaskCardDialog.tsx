@@ -37,6 +37,7 @@ import { closeWorkCard, openArtifactDetail, openAssign, openManualStep, openRewo
 import { RequestList, UnresolvedChip } from '../roomWork/parts'
 import { TidyConfirm } from '../roomWork/tidy'
 import { FaultCard } from '../fault/FaultCard'
+import { useIsMemoOffline } from '../memo/phoneMemo'
 import { DocFileList } from '../doc/DocFiles'
 import { docFilesOf } from '../doc/docView'
 
@@ -45,6 +46,8 @@ const NO_TASKS: Task[] = []
 const SUB_SHOW = 20
 
 export function TaskCardDialog({ taskId, initialTab, open, onOpenChange }: { taskId: string; initialTab?: CardTab; open: boolean; onOpenChange: (open: boolean) => void }) {
+  // 폰이 PC와 끊겨도 메모에서는 이 창이 열린다 — 볼 수만 있고 일을 움직이는 단추는 막는다 (memo.md 3-11)
+  const isOffline = useIsMemoOffline()
   const liveTask = useOffice((s) => s.tasks.find((tk) => tk.id === taskId))
   // 카드가 지워져도 닫힘 움직임 동안 마지막 값으로 그려 둔다 (29절)
   const task = useHeld(liveTask).held
@@ -134,7 +137,7 @@ export function TaskCardDialog({ taskId, initialTab, open, onOpenChange }: { tas
   let actions: ReactNode = null
   if (isPlanWaiting) {
     left = (
-      <Button variant="ghost" onClick={() => openStopTask(task.id, 'drop')}>
+      <Button disabled={isOffline} variant="ghost" onClick={() => openStopTask(task.id, 'drop')}>
         {t('wk.plan.quit')}
       </Button>
     )
@@ -142,6 +145,7 @@ export function TaskCardDialog({ taskId, initialTab, open, onOpenChange }: { tas
       <>
         <Button
           variant="outline"
+          disabled={isOffline}
           onClick={() => {
             if (task.isPractice) return setIsReviseBlocked(true)
             setTab('plan')
@@ -151,14 +155,14 @@ export function TaskCardDialog({ taskId, initialTab, open, onOpenChange }: { tas
         >
           {t('wk.act.rework')}
         </Button>
-        <Button data-tour={tutorialTaskId === task.id ? 'tut-approve' : undefined} onClick={() => (go(() => window.office.reviewPlan(task.id, true, feedback.trim())), setFeedback(''))}>
+        <Button disabled={isOffline} data-tour={tutorialTaskId === task.id ? 'tut-approve' : undefined} onClick={() => (go(() => window.office.reviewPlan(task.id, true, feedback.trim())), setFeedback(''))}>
           {t('wk.plan.approve')}
         </Button>
       </>
     )
   } else if (tab === 'sub') {
     actions = (
-      <Button onClick={() => useOffice.getState().openNewTask({ parentId: task.id })}>
+      <Button disabled={isOffline} onClick={() => useOffice.getState().openNewTask({ parentId: task.id })}>
         <PlusIcon />
         {t('wk.sub.new')}
       </Button>
@@ -170,11 +174,11 @@ export function TaskCardDialog({ taskId, initialTab, open, onOpenChange }: { tas
     if (isPaused)
       left = (
         <>
-          <Button variant="ghost" className="text-err" onClick={() => setIsQuitAsk(true)}>
+          <Button disabled={isOffline} variant="ghost" className="text-err" onClick={() => setIsQuitAsk(true)}>
             <CircleMinusIcon />
             {t('talk.work.quit')}
           </Button>
-          <Button variant="ghost" onClick={() => go(() => window.office.resumePlan(task.id))}>
+          <Button disabled={isOffline} variant="ghost" onClick={() => go(() => window.office.resumePlan(task.id))}>
             <PlayIcon />
             {t('wk.act.resume')}
           </Button>
@@ -182,7 +186,7 @@ export function TaskCardDialog({ taskId, initialTab, open, onOpenChange }: { tas
       )
     else if (task.status === 'doing')
       left = (
-        <Button variant="ghost" onClick={() => stopWithConfirm(task)}>
+        <Button disabled={isOffline} variant="ghost" onClick={() => stopWithConfirm(task)}>
           <PauseIcon />
           {t(plan?.status === 'approved' ? 'wk.act.stopPlan' : 'wk.act.stop')}
         </Button>
@@ -190,10 +194,10 @@ export function TaskCardDialog({ taskId, initialTab, open, onOpenChange }: { tas
     if (state === 'review')
       actions = (
         <>
-          <Button variant="outline" onClick={() => openRework(task.id)}>
+          <Button disabled={isOffline} variant="outline" onClick={() => openRework(task.id)}>
             {t('wk.act.rework')}
           </Button>
-          <Button onClick={() => (void markReviewed(task), onOpenChange(false))}>
+          <Button disabled={isOffline} onClick={() => (void markReviewed(task), onOpenChange(false))}>
             <CheckIcon />
             {t('wk.act.reviewDone')}
           </Button>
@@ -204,7 +208,7 @@ export function TaskCardDialog({ taskId, initialTab, open, onOpenChange }: { tas
       actions = (
         <>
           {task.assigneeId && badge !== 'quit' && (
-            <Button variant="outline" onClick={() => openRework(task.id)}>
+            <Button disabled={isOffline} variant="outline" onClick={() => openRework(task.id)}>
               {t('wk.act.rework')}
             </Button>
           )}
@@ -213,27 +217,27 @@ export function TaskCardDialog({ taskId, initialTab, open, onOpenChange }: { tas
       )
     else if (failed)
       actions = task.assigneeId ? (
-        <Button onClick={() => go(() => window.office.assignTask(task.id, task.assigneeId!))}>
+        <Button disabled={isOffline} onClick={() => go(() => window.office.assignTask(task.id, task.assigneeId!))}>
           <RotateCwIcon />
           {t('wk.act.retry')}
         </Button>
       ) : (
-        <Button onClick={() => openAssign(task.id)}>{t('wk.act.pickAssignee')}</Button>
+        <Button disabled={isOffline} onClick={() => openAssign(task.id)}>{t('wk.act.pickAssignee')}</Button>
       )
     // 한도 보류: [시작] 자리에 [바로 시작] (그 보류 하나만 지금 시작)
-    else if (heldItem && task.assigneeId) actions = <StartNowButton item={heldItem} variant="secondary" />
+    else if (heldItem && task.assigneeId) actions = <fieldset disabled={isOffline} className="contents"><StartNowButton item={heldItem} variant="secondary" /></fieldset>
     else if (state === 'queued' && task.status === 'todo' && !isPaused)
       actions = task.assigneeId ? (
-        <Button onClick={() => go(() => window.office.assignTask(task.id, task.assigneeId!))}>
+        <Button disabled={isOffline} onClick={() => go(() => window.office.assignTask(task.id, task.assigneeId!))}>
           <PlayIcon />
           {t('wk.act.start')}
         </Button>
       ) : (
-        <Button onClick={() => openAssign(task.id)}>{t('wk.act.pickAssignee')}</Button>
+        <Button disabled={isOffline} onClick={() => openAssign(task.id)}>{t('wk.act.pickAssignee')}</Button>
       )
     else if (state === 'awaitingUser')
       actions = run ? (
-        <Button onClick={() => openManualStep(run.id)}>{t('wk.act.check')}</Button>
+        <Button disabled={isOffline} onClick={() => openManualStep(run.id)}>{t('wk.act.check')}</Button>
       ) : task.assigneeId ? (
         <Button onClick={() => (useOffice.getState().openStaffApprovals(task.assigneeId!), onOpenChange(false))}>{t('wk.act.answer')}</Button>
       ) : null
@@ -270,6 +274,7 @@ const firstLine = (s: string) => {
 }
 
 function DescTab({ task, parent, children_, onSub }: { task: Task; parent: Task | undefined; children_: Task[]; onSub: () => void }) {
+  const isOffline = useIsMemoOffline()
   const lab = useOffice((s) => s.labs.find((l) => l.id === task.labId))
   const team = useOffice((s) => s.teams.find((tm) => tm.id === task.teamId))
   const assignee = useOffice((s) => (task.assigneeId ? s.staff.find((x) => x.id === task.assigneeId) : undefined))
@@ -295,7 +300,7 @@ function DescTab({ task, parent, children_, onSub }: { task: Task; parent: Task 
         // 한도 보류: 주황 이름표 + [바로 시작]
         <span className="flex flex-wrap items-center gap-1.5">
           <HoldBadge item={heldItem} />
-          {task.assigneeId && <StartNowButton item={heldItem} variant="ghost" size="sm" />}
+          {task.assigneeId && <fieldset disabled={isOffline} className="contents"><StartNowButton item={heldItem} variant="ghost" size="sm" /></fieldset>}
         </span>
       ) : workStateOf(task) === 'working' && isTurnWaiting(task, queued) ? (
         t('wk.badge.waitTurn')
@@ -339,7 +344,7 @@ function DescTab({ task, parent, children_, onSub }: { task: Task; parent: Task 
             <ArtifactCards artifacts={task.artifacts} onOpen={(a) => openArtifactDetail({ ...a, taskId: task.id, staffId: task.assigneeId ?? undefined })} />
           </Section>
         )}
-        <TaskAutonomy task={task} />
+        <fieldset disabled={isOffline} className="contents"><TaskAutonomy task={task} /></fieldset>
       </div>
       <div className="flex min-w-0 flex-col gap-2">
         <Facts rows={rows} />
@@ -463,6 +468,7 @@ const SUB_BADGE: Record<SubKind, { cls: string; key: 'wk.badge.failed' | 'wk.sta
 
 /** 하위 업무 (시안 subtasks): 진행 막대 + 상태 칩 + 찾기 + 줄(실패가 맨 위, 실패 줄엔 다시 시도) */
 function SubtasksTab({ list }: { list: Task[] }) {
+  const isOffline = useIsMemoOffline()
   const staff = useOffice((s) => s.staff)
   const now = useNow(60_000)
   const queued = useQueuedIds()
@@ -556,9 +562,9 @@ function SubtasksTab({ list }: { list: Task[] }) {
                     <ChevronRightIcon />
                   </Button>
                 )}
-                {heldItem && tk.assigneeId && <StartNowButton item={heldItem} variant="ghost" size="sm" />}
+                {heldItem && tk.assigneeId && <fieldset disabled={isOffline} className="contents"><StartNowButton item={heldItem} variant="ghost" size="sm" /></fieldset>}
                 {kind === 'failed' && tk.assigneeId && (
-                  <Button variant="ghost" onClick={() => void runWork(tk.title, () => window.office.assignTask(tk.id, tk.assigneeId!))}>
+                  <Button disabled={isOffline} variant="ghost" onClick={() => void runWork(tk.title, () => window.office.assignTask(tk.id, tk.assigneeId!))}>
                     <RotateCwIcon />
                     {t('wk.act.retry')}
                   </Button>

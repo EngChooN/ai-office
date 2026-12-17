@@ -9,6 +9,7 @@ import { showToast } from '@/lib/toast'
 import { cn } from '@/lib/utils'
 import { IS_REMOTE_SCREEN } from '@/shell'
 import { useOffice } from '@/store'
+import { useIsMemoOffline } from '../memo/phoneMemo'
 import { t, tx } from '@shared/i18n'
 import { planHold } from '@shared/planHold'
 import type { FaultAction } from '@shared/faultTriage'
@@ -22,6 +23,8 @@ import { openServices } from '../knowhow/knowhowStore'
 
 export function FaultCard({ staff, variant, className }: { staff: Staff; variant: 'band' | 'panel'; className?: string }) {
   const fault = staff.fault
+  // 폰이 PC와 끊긴 동안: 메모에서 연 업무 카드 안에도 이 띠가 뜬다 (memo.md 3-11)
+  const isOffline = useIsMemoOffline()
   const allStaff = useOffice((s) => s.staff)
   // 사용 한도(B): 다시 쓸 수 있는 시각 — 그 직원 종류의 한도 창 중 막힌 것이 풀리는 때
   const usage = useOffice((s) => (staff.provider === 'codex' ? s.codexUsage : s.planUsage))
@@ -128,7 +131,9 @@ export function FaultCard({ staff, variant, className }: { staff: Staff; variant
       </div>
 
       {(steps || isChecking || checkFailed) && (
-        <CheckList steps={steps} isChecking={isChecking} isFailed={checkFailed} holder={holder} shown={actions} onAction={(a) => void run(a)} />
+        <fieldset disabled={isOffline} className="contents">
+          <CheckList steps={steps} isChecking={isChecking} isFailed={checkFailed} holder={holder} shown={actions} onAction={(a) => void run(a)} />
+        </fieldset>
       )}
 
       <div className="flex flex-wrap items-center gap-2">
@@ -137,7 +142,7 @@ export function FaultCard({ staff, variant, className }: { staff: Staff; variant
             key={a}
             variant={i === 0 ? 'default' : i === 1 ? 'secondary' : 'ghost'}
             className={cn(i === 1 && 'bg-(--surface) text-primary hover:bg-(--surface-2)', i > 1 && 'text-primary')}
-            disabled={busy !== null || (a === 'check' && isChecking)}
+            disabled={isOffline || busy !== null || (a === 'check' && isChecking)}
             onClick={() => void run(a)}
           >
             {(busy === a || (a === 'check' && isChecking)) && <LoaderIcon className="animate-spin" />}

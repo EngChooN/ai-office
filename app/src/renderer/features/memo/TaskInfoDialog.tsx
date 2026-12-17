@@ -8,17 +8,20 @@ import { showToast } from '@/lib/toast'
 import { fmtWhen } from '@/features/today/parts'
 import { t } from '@shared/i18n'
 import { isMemoOpen, type MemoLinkView } from '@shared/memo'
+import { useIsMemoOffline } from './phoneMemo'
 import { editedIn, type MemoSession } from './session'
 import { mainAction, stateLabel, toneOf, viewAction } from './TaskBits'
 
 export function TaskInfoDialog({ session, view: live, onClose }: { session: MemoSession; view: MemoLinkView | null; onClose(): void }) {
   const { held: view, isOpen } = useHeld(live)
   const [isBusy, setIsBusy] = useState(false)
+  const isOffline = useIsMemoOffline()
   if (!view) return null
   const { state } = view.status
   const main = mainAction(view)
   const open = viewAction(view)
   const canSend = isMemoOpen(view.status) && !view.status.taskGone && editedIn(view, session.state.lines).length > 0
+  const isBlocked = isOffline && (state === 'done' || canSend || Boolean(main?.isWrite))
   const unmark = async () => {
     setIsBusy(true)
     const r = await window.office.memoUnmark(session.id, view.link.id).catch(() => null)
@@ -55,14 +58,19 @@ export function TaskInfoDialog({ session, view: live, onClose }: { session: Memo
           </p>
           {view.isTextGone && <p className="text-muted-foreground mt-2 mb-0 text-[13px]">{t('memo.textGone')}</p>}
         </section>
+        {isBlocked && (
+          <p role="status" className="text-muted-foreground m-0 text-[13px] phone:text-sm">
+            {t('memo.offline.act')}
+          </p>
+        )}
         <DialogFooter>
           {state === 'done' && (
-            <Button variant="secondary" disabled={isBusy} onClick={() => void unmark()} title={t('memo.unmark.hint')}>
+            <Button variant="secondary" disabled={isBusy || isOffline} onClick={() => void unmark()} title={t('memo.unmark.hint')}>
               {t('memo.unmark')}
             </Button>
           )}
           {canSend && (
-            <Button variant="secondary" disabled={isBusy} onClick={() => void send()}>
+            <Button variant="secondary" disabled={isBusy || isOffline} onClick={() => void send()}>
               {t('memo.send.nowBtn')}
             </Button>
           )}
@@ -71,7 +79,7 @@ export function TaskInfoDialog({ session, view: live, onClose }: { session: Memo
               {open.label}
             </Button>
           )}
-          {main && <Button onClick={() => (onClose(), main.run())}>{main.label}</Button>}
+          {main && <Button disabled={isOffline && main.isWrite} onClick={() => (onClose(), main.run())}>{main.label}</Button>}
         </DialogFooter>
       </DialogContent>
     </Dialog>

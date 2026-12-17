@@ -11,6 +11,7 @@ import { memoPlain, type MemoNoteSummary } from '@shared/memo'
 import { countChips } from './memoView'
 import { deadNotes, liveNotes, loadNotes, openNote, purgeNote, restoreNote, useMemoUi } from './memoStore'
 import { CAN_WRITE } from './phoneMemo'
+import { LoadFail } from './LoadFail'
 import { useSession } from './NoteEditor'
 import type { MemoSession } from './session'
 
@@ -58,12 +59,9 @@ export function NoteList({ className, onExample }: { className?: string; /** 폰
             <LoadingNote text={t('memo.loading')} />
           </div>
         )}
-        {load === 'error' && (
-          <div role="alert" className="flex flex-col items-center gap-2 px-4 py-6 text-center text-[13px] text-muted-foreground">
-            {t('memo.loadFail')}
-            <Button size="sm" variant="secondary" onClick={() => (useMemoUi.setState({ load: 'loading' }), void loadNotes())}>
-              {t('memo.retry')}
-            </Button>
+        {load !== 'loading' && load !== 'ok' && (
+          <div className="flex flex-col items-center gap-2 px-4 py-6 text-center text-[13px] text-muted-foreground phone:text-base">
+            <LoadFail why={load} onRetry={() => (useMemoUi.setState({ load: 'loading' }), void loadNotes())} />
           </div>
         )}
         {load === 'ok' && q && !shown.length && <p className="text-muted-foreground m-0 px-4 py-6 text-center text-[13px]">{t('memo.searchNone', { q: query.trim() })}</p>}
@@ -77,7 +75,7 @@ export function NoteList({ className, onExample }: { className?: string; /** 폰
             )}
           </div>
         )}
-        {!CAN_WRITE && load === 'ok' && !q && <p className="text-muted-foreground m-0 px-4 pb-2 text-[13px] leading-[1.5]">{t('memo.readOnly')}</p>}
+        {!CAN_WRITE && load === 'ok' && !q && <p className={cn('text-muted-foreground m-0 px-4 pb-2 text-[13px] leading-[1.5]', !live.length && 'text-center')}>{t('memo.readOnly')}</p>}
         <ul className="m-0 list-none p-0" data-memo-list>
           {shown.map((n) => (
             <li key={n.id} className="relative not-first:before:absolute not-first:before:inset-x-4 not-first:before:top-0 not-first:before:border-t not-first:before:border-(--line)">
