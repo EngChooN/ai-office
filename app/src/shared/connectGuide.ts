@@ -15,6 +15,8 @@ export interface ConnectDraft {
   /** 끝낸 마지막 단계 번호 (0 = 아직 하나도 못 끝냄, 최대 5 — 6은 '연결됐어요'라 저장하지 않고 draft를 지운다) */
   doneStep: number
   updatedAt: number
+  /** 안내를 시작할 때 이미 연결돼 있던 같은 종류 기기의 id — 여기 없는 기기가 보이면 이번 안내로 연결된 것 (settleDraft가 채운다) */
+  knownIds?: string[]
 }
 
 export interface ConnectCardState {
@@ -59,6 +61,7 @@ export function sanitizeConnectGuide(raw: unknown): ConnectGuide {
       method,
       doneStep: Math.min(GUIDE_LAST_STEP, Math.max(0, Math.floor(d.doneStep))),
       updatedAt: isNum(d.updatedAt) ? d.updatedAt : 0,
+      ...(Array.isArray(d.knownIds) ? { knownIds: d.knownIds.filter((id) => typeof id === 'string') } : {}),
     }
   }
   const c = isObj(raw.card) ? raw.card : {}
@@ -78,7 +81,7 @@ export function startDraft(g: ConnectGuide, d: { target: ConnectTarget; directio
   const prev = g.draft
   const same = prev && prev.target === d.target && (d.target === 'phone' || prev.direction === (d.direction ?? 'out'))
   const method = d.method ?? prev?.method ?? 'tailscale'
-  return { ...g, draft: { target: d.target, direction: d.target === 'pc' ? (d.direction ?? 'out') : null, method, doneStep: same && prev.method === method ? prev.doneStep : 0, updatedAt: now } }
+  return { ...g, draft: { target: d.target, direction: d.target === 'pc' ? (d.direction ?? 'out') : null, method, doneStep: same && prev.method === method ? prev.doneStep : 0, updatedAt: now, ...(same && prev.knownIds ? { knownIds: prev.knownIds } : {}) } }
 }
 
 /** 단계를 끝냈다고 기록 (뒤로 가도 더 앞에서 끝낸 단계는 줄이지 않는다). 하던 안내가 없으면 그대로 */

@@ -1,8 +1,9 @@
 // 연결 안내 창의 순서·입구 상태 판단 — 순수 함수만 (화면 없이 scripts/connectFlow.test.mts로 시험)
-import { resumableDraft, type ConnectDirection, type ConnectDraft, type ConnectGuide, type ConnectTarget } from './connectGuide.ts'
+import { markConnected, resumableDraft, type ConnectDirection, type ConnectDraft, type ConnectGuide, type ConnectTarget } from './connectGuide.ts'
 import { seenAgo, type ConnectDevice } from './connectModel.ts'
 import type { PeerSlotView } from './peerProtocol'
-import type { RemoteMode, TsDevice, TsState } from './types'
+import type { RemoteMode, RemoteStatus, TsDevice, TsState } from './types'
+import type { WorkspaceStatus, WorkspaceView } from './workspace'
 
 export type GuidePage = 'pick' | 'phoneStart' | 'pcStart' | 'tsInstall' | 'tsLogin' | 'otherInstall' | 'otherLogin' | 'appGet' | 'appAllow' | 'link' | 'done'
 
@@ -60,6 +61,37 @@ export function popupAskOf<T extends { id: string }>({ req, ended, hiddenId, isG
 
 /** 기다리던 PC가 거절됐는지 — 대기가 풀렸는데 목록에 남아 있고 허락되지 않았다 (안내 안이든 따로 뜬 창이든 어디서 눌렀는지와 상관없다) */
 export const isViewRefused = (waitingId: string | null, slots: Pick<PeerSlotView, 'id' | 'view' | 'viewPending'>[]) => slots.some((s) => s.id === waitingId && !s.viewPending && !s.view)
+
+// ── 안내 창 밖에서 끝난 연결 ─────────────────────────────
+
+/** 지금 읽은 기기 목록. 읽지 않은 것은 비워 둔다 (빈 목록과 다르다) */
+export interface SeenDevices {
+  phones?: Pick<RemoteStatus['phones'][number], 'id'>[]
+  slots?: Pick<PeerSlotView, 'id' | 'view'>[]
+  workspaces?: Pick<WorkspaceView, 'id' | 'status'>[]
+}
+
+/** 아직 허락받지 못했거나 다시 짝지어야 하는 PC — 여기서 'ready'가 되면 새로 연결된 것이다. 잠깐 끊긴 PC(offline 등)는 이미 연결된 것으로 본다 */
+const NOT_LINKED = new Set<WorkspaceStatus>(['grantNone', 'grantPending', 'grantDenied', 'unpaired'])
+const idsOf = (list: { id: string }[]) => list.map((d) => d.id)
+
+/** 하던 안내와 같은 종류·방향의 기기: known = 이미 연결된 것으로 볼 기기, ready = 지금 연결이 끝난 기기. 그 목록을 읽지 않았으면 null */
+function linkedOf(d: Pick<ConnectDraft, 'target' | 'direction'>, { phones, slots, workspaces }: SeenDevices): { known: string[]; ready: string[] } | null {
+  if (d.target === 'phone') return phones ? { known: idsOf(phones), ready: idsOf(phones) } : null
+  if (d.direction === 'in') return workspaces ? { known: idsOf(workspaces.filter((w) => !NOT_LINKED.has(w.status))), ready: idsOf(workspaces.filter((w) => w.status === 'ready')) } : null
+  const views = slots && idsOf(slots.filter((s) => s.view))
+  return views ? { known: views, ready: views } : null
+}
+
+/** 안내를 하던 동안 새 기기가 연결됐으면 하던 안내를 지운다. 처음 볼 때는 이미 있던 기기를 적어 두기만 한다 — 두 번째 기기를 안내하던 기록이 지워지지 않게 */
+export function settleDraft(g: ConnectGuide, seen: SeenDevices): ConnectGuide {
+  const { draft } = g
+  const linked = draft && linkedOf(draft, seen)
+  if (!draft || !linked) return g
+  const { knownIds } = draft
+  if (!knownIds) return { ...g, draft: { ...draft, knownIds: linked.known } }
+  return linked.ready.some((id) => !knownIds.includes(id)) ? markConnected(g, draft.target) : g
+}
 
 /** 계정 가리기: 앞 몇 글자와 @ 뒤만 남긴다 (두 계정을 눈으로 견줄 만큼만) */
 export function maskAccount(loginName: string): string {

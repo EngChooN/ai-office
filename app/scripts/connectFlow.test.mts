@@ -1,7 +1,7 @@
 // 연결 안내 창의 순서(건너뛰기·같은 와이파이)와 입구 상태 판단
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { doneBefore, entryOf, isViewRefused, linkOf, maskAccount, needsModeChange, otherDevices, pageOfStep, pagesOf, phonePortToShow, popupAskOf, shownStep, totalSteps } from '../src/shared/connectFlow.ts'
+import { doneBefore, entryOf, isViewRefused, linkOf, maskAccount, needsModeChange, otherDevices, pageOfStep, pagesOf, phonePortToShow, popupAskOf, settleDraft, shownStep, totalSteps } from '../src/shared/connectFlow.ts'
 import { finishStep, sanitizeConnectGuide, startDraft } from '../src/shared/connectGuide.ts'
 import { DEFAULT_REMOTE_PORT } from '../src/main/remote/service.ts'
 import type { ConnectDevice } from '../src/shared/connectModel.ts'
@@ -101,4 +101,37 @@ test('이어서 하기: 그사이 연결 방식이 바뀌었으면 확인을 거
 test('휴대폰용 주소: 포트는 기본값이 아닐 때만 따로 보인다', () => {
   assert.equal(phonePortToShow(DEFAULT_REMOTE_PORT), null)
   assert.equal(phonePortToShow(47901), 47901)
+})
+
+test('안내를 닫은 채 연결: 하던 동안 새로 들어온 기기만 하던 안내를 지운다', () => {
+  const draftOf = (target: 'phone' | 'pc', direction?: 'in' | 'out') => finishStep(startDraft(sanitizeConnectGuide(undefined), { target, direction }, t0), 4, t0)
+  // 처음 볼 때는 이미 있던 휴대폰을 적어 두기만 한다 → 두 번째 휴대폰을 안내하던 기록이 남는다
+  const second = settleDraft(draftOf('phone'), { phones: [{ id: 'old' }] })
+  assert.deepEqual(second.draft?.knownIds, ['old'])
+  assert.equal(settleDraft(second, { phones: [{ id: 'old' }] }), second, '그대로면 저장하지 않는다')
+  assert.equal(settleDraft(second, { phones: [] }), second, '있던 휴대폰을 끊어도 남는다')
+  const done = settleDraft(second, { phones: [{ id: 'old' }, { id: 'new' }] })
+  assert.equal(done.draft, null)
+  assert.deepEqual(done.connected, ['phone'])
+  // 앱을 껐다 켜도(저장했다 읽어도), 같은 안내를 다시 시작해도 적어 둔 기기는 그대로
+  assert.deepEqual(sanitizeConnectGuide(JSON.parse(JSON.stringify(second))).draft?.knownIds, ['old'])
+  assert.deepEqual(startDraft(second, { target: 'phone', method: 'lan' }, t0).draft?.knownIds, ['old'])
+  assert.equal(startDraft(second, { target: 'pc', direction: 'out' }, t0).draft?.knownIds, undefined, '대상이 바뀌면 새로 적는다')
+
+  // 이 PC를 보여 주기: 짝만 맺고 허락 전이면 아직 아니다
+  const out = settleDraft(draftOf('pc', 'out'), { slots: [{ id: 'a', view: true }, { id: 'b', view: false }] })
+  assert.deepEqual(out.draft?.knownIds, ['a'])
+  assert.equal(settleDraft(out, { slots: [{ id: 'a', view: true }, { id: 'c', view: false }] }), out)
+  assert.equal(settleDraft(out, { slots: [{ id: 'a', view: true }, { id: 'b', view: true }] }).draft, null)
+  // 다른 PC를 보기: 꺼져 있던 PC가 다시 켜진 것은 새 연결이 아니다
+  const into = settleDraft(draftOf('pc', 'in'), { workspaces: [{ id: 'a', status: 'offline' }, { id: 'b', status: 'grantDenied' }] })
+  assert.deepEqual(into.draft?.knownIds, ['a'])
+  assert.equal(settleDraft(into, { workspaces: [{ id: 'a', status: 'ready' }, { id: 'c', status: 'grantPending' }] }), into)
+  assert.equal(settleDraft(into, { workspaces: [{ id: 'b', status: 'ready' }] }).draft, null)
+
+  // 종류·방향이 다르면 건드리지 않는다
+  assert.equal(settleDraft(out, { phones: [{ id: 'new' }], workspaces: [{ id: 'new', status: 'ready' }] }), out)
+  assert.equal(settleDraft(second, { slots: [{ id: 'new', view: true }] }), second)
+  const none = sanitizeConnectGuide(undefined)
+  assert.equal(settleDraft(none, { phones: [{ id: 'new' }] }), none)
 })
