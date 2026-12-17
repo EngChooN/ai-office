@@ -2256,7 +2256,9 @@ export class Office extends EventEmitter<{
     // 이 턴의 카드 가운데 맡긴 팀원 일이 아직 남은 카드 — 끝내지 않고 진행 중으로 두며, 이 턴의 답은 중간 보고 (팀원 보고로 같은 카드에서 다시 깨운다)
     const teamWaiting = new Set<string>()
     // 같은 카드로 이어질 지시(줄 선 지시·대기 메시지 — 일하는 중 붙은 업무 요청)가 남은 카드는 닫지 않는다 (그 지시의 턴이 마무리)
+    // 취합 차례 항목(taskQueue·끊김 보관 줄)도 센다 — 이 턴이 끝나도 곧 취합이 이어질 카드라 닫으면 취합이 버려진다
     const pendingCards = new Set(cardIdsOf([...keep, ...this.waitingMsgs.list(staffId).map((w) => w.origin)]))
+    for (const q of [...(this.taskQueue.get(staffId) ?? []), ...(this.netParked.peek(staffId)?.queued ?? [])]) if (q.isAggregate) pendingCards.add(q.taskId)
     for (const o of origins) {
       const cardId = o.kind === 'task' ? o.taskId : o.cardId
       if (cardId) {
@@ -5867,9 +5869,8 @@ export class Office extends EventEmitter<{
       // 요청 id 안내를 붙이고 이 카드의 일로 잇는다(카드가 먼저 닫히지 않게). 담당이 다른 일을 하는 중이면 끊지 않고 대기 메시지로 그 뒤에 보낸다
       const note = `\n\n${t('staff.msg.requestLinkedSelf', { title: task.title, requestId: req.id })}`
       // 방 없는 업무(메모로 시킨 일)는 처음 보고가 담당의 소속 방에 올라갔으니 답도 같은 방으로
-      // 취합 차례를 기다리는 카드는 이 말의 턴이 끝나도 카드가 닫히면 안 된다(곧 취합이 이어진다) — 카드에 잇지 않는다 (요청 id 안내는 그대로)
-      const isAggregateWait = [...(this.taskQueue.get(staffId) ?? []), ...(this.netParked.peek(staffId)?.queued ?? [])].some((q) => q.taskId === taskId && q.isAggregate)
-      const origin: Origin = { kind: 'chat', room: this.taskRoom(taskId) ?? this.homeRoomOf(staffId) ?? GLOBAL_ROOM, ...(isAggregateWait ? {} : { cardId: taskId }) }
+      // 취합 차례를 기다리는 카드도 카드에 잇는다 — 턴 끝 pendingCards가 취합 항목을 세어 카드가 닫히지 않는다
+      const origin: Origin = { kind: 'chat', room: this.taskRoom(taskId) ?? this.homeRoomOf(staffId) ?? GLOBAL_ROOM, cardId: taskId }
       // 인터넷 끊김으로 보관 중이면 대표가 직접 보낸 말처럼 보관을 풀지 않는다 — 보류해 두었다가 연결이 돌아와 이어 간 뒤에 보낸다
       if (this.netParked.has(staffId)) this.instruct(staffId, `${text}${note}`, origin)
       else this.instructFromPanel(staffId, `${text}${note}`, [], origin)

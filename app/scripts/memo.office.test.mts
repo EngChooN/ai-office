@@ -809,7 +809,7 @@ test('멈춤 아님: 인터넷 끊김·한도로 보관 중인 카드와 대기 
   p.heldLocal.set(a, [{ text: 't', origin: { kind: 'task', taskId: created[0].taskId }, attachments: [], via: 'x', isDirect: false }])
   assert.equal(viewOf('n1', created[0].linkId).status.state, 'waitingTurn')
   // 대기 메시지로 이어질 카드
-  p.waitingMsgs.add(a, { text: 't', origin: { kind: 'chat', room: 'global', cardId: created[1].taskId }, attachments: [] })
+  p.waitingMsgs.add(a, { text: 't', origin: { kind: 'chat', room: '', cardId: created[1].taskId }, attachments: [] })
   assert.equal(viewOf('n1', created[1].linkId).status.state, 'waitingTurn')
 })
 
@@ -1280,4 +1280,85 @@ test('끊김 보관: 보관된 취합 카드의 고친 글도 연결이 돌아�
   ;(office as unknown as { resumeAfterNetwork(id: string): void }).resumeAfterNetwork(a)
   await flush()
   assert.equal(countOf(rt(a).sent.slice(before), '빨강'), 1)
+})
+
+// ── 보완 3: 고친 글이 먼저 기다리고 그 뒤에 취합이 줄을 서도 취합이 사라지지 않는다 (9-21) ──────────────
+
+const turnFail = (id: string) => rt(id).sdk({ type: 'result', subtype: 'error_during_execution', is_error: true, result: '실패', num_turns: 1, total_cost_usd: 0, modelUsage: {} })
+// 리더(a)가 다른 카드(o)를 하는 중, 하위 업무 진행 중인 리더 카드(x)에 말(send)을 대기 메시지로 붙이고, 그 뒤 취합이 줄을 선 상태
+async function aggregateBehindWaiting(send: (a: string, x: { taskId: string; linkId: string }) => void) {
+  const { a, created } = assigned([L('o', 'todo', '다른 일'), L('x', 'todo', '리더 카드')], ['o', 'x'])
+  const x = created[1]
+  rt(a).init()
+  await flush()
+  qp().taskQueue.set(a, [])
+  const cur = priv().tasks.get(x.taskId)!
+  priv().saveTask({ ...cur, status: 'doing', plan: { ...PLAN, status: 'approved', isAggregating: false, childIds: [] } as Task['plan'], updatedAt: Date.now() })
+  send(a, x)
+  const waiting = (office as unknown as { waitingMsgs: { list(id: string): unknown[] } }).waitingMsgs.list(a)
+  assert.equal(waiting.length, 1, '대기 메시지로 기다린다')
+  const c2 = priv().tasks.get(x.taskId)!
+  priv().saveTask({ ...c2, plan: { ...c2.plan!, isAggregating: true }, updatedAt: Date.now() })
+  qp().sendAggregate(x.taskId)
+  assert.ok(qp().taskQueue.get(a)!.some((q) => q.isAggregate && q.taskId === x.taskId), '취합이 줄에 선다')
+  return { a, x }
+}
+const isAggMsg = (m: string, key: string) => m.includes('리더 카드') && !m.includes(key)
+
+test('9-21 메모 고친 글: 대기 뒤 취합이 줄을 서도 고친 글 1회·취합 1회, 취합이 끝난 뒤에만 카드가 닫힌다', async () => {
+  const { a, x } = await aggregateBehindWaiting((_a, xx) => {
+    editLine('x', '리더 카드를 빨강으로')
+    assert.equal(office.memoSendEdit({ noteId: 'n1', linkIds: [xx.linkId] }).sent.length, 1)
+  })
+  const before = rt(a).sent.length
+  turnEnd(a) // 다른 일 끝 → 고친 글이 나간다
+  await flush()
+  assert.equal(countOf(rt(a).sent.slice(before), '빨강'), 1)
+  turnEnd(a) // 고친 글의 턴 끝 → 카드는 아직 닫히면 안 되고 취합이 나간다
+  await flush()
+  const got = rt(a).sent.slice(before)
+  assert.equal(countOf(got, '빨강'), 1, '고친 글 1회')
+  assert.equal(got.filter((m) => isAggMsg(m, '빨강')).length, 1, '취합 1회')
+  assert.equal(card(x.taskId)!.status, 'doing', '취합이 끝나기 전에는 닫히지 않는다')
+  turnEnd(a) // 취합 턴 끝
+  await flush()
+  assert.notEqual(card(x.taskId)!.status, 'doing', '취합이 끝나면 닫힌다')
+  assert.equal(rt(a).sent.slice(before).filter((m) => isAggMsg(m, '빨강')).length, 1, '취합은 여전히 1회')
+})
+
+test('9-21 업무에 붙은 말(cardId 대기 메시지): 같은 순서에서도 취합이 남는다', async () => {
+  const { a, x } = await aggregateBehindWaiting((aa, xx) => {
+    ;(office as unknown as { instructFromPanel(id: string, t: string, f: unknown[], o: unknown): void }).instructFromPanel(aa, '업무에 붙은 말 파랑', [], { kind: 'chat', room: '', cardId: xx.taskId })
+  })
+  const before = rt(a).sent.length
+  turnEnd(a)
+  await flush()
+  turnEnd(a)
+  await flush()
+  const got = rt(a).sent.slice(before)
+  assert.equal(countOf(got, '파랑'), 1)
+  assert.equal(got.filter((m) => isAggMsg(m, '파랑')).length, 1, '취합 1회')
+  assert.equal(card(x.taskId)!.status, 'doing')
+  turnEnd(a)
+  await flush()
+  assert.notEqual(card(x.taskId)!.status, 'doing')
+})
+
+test('9-21 고친 글의 턴이 실패로 끝나면: 승인된 기획은 멈춤(기획째)으로 두고 줄 선 취합은 버려진다 — 카드는 검토로 닫히지 않고 다시 시작으로 이어 갈 수 있다', async () => {
+  const { a, x } = await aggregateBehindWaiting((_a, xx) => {
+    editLine('x', '리더 카드를 빨강으로')
+    office.memoSendEdit({ noteId: 'n1', linkIds: [xx.linkId] })
+  })
+  const before = rt(a).sent.length
+  turnEnd(a)
+  await flush()
+  turnFail(a)
+  await flush()
+  const got = rt(a).sent.slice(before)
+  assert.equal(countOf(got, '빨강'), 1, '고친 글은 한 번')
+  assert.equal(got.filter((m) => isAggMsg(m, '빨강')).length, 0, '실패한 뒤에는 취합이 나가지 않는다 (멈춘 기획의 취합은 버린다)')
+  const c = card(x.taskId)!
+  assert.equal(c.status, 'doing', '검토·완료로 닫히지 않는다')
+  assert.equal(c.plan?.status, 'approved')
+  assert.equal((qp().taskQueue.get(a) ?? []).some((q) => q.isAggregate && q.taskId === x.taskId), false, '버려진 취합이 줄에 남지 않는다')
 })
