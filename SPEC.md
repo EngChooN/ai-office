@@ -216,3 +216,16 @@
 - 가벼운 AI 자동 전환: 쉬운 일(`isLightTask`)이면 Claude는 Haiku, GPT는 마지막 연결 확인의 모델 목록(`codexModels` 훅 = `lastProviderStatus().codex`) 중 단가표(`codexPricing` PRICES)로 가장 싼 모델(`lightCodexModel`) — 지금 모델(기본이면 `defaultModel`)보다 쌀 때만, 단가 모르는 모델은 안 고름(이름으로 추측 안 함). 장비 '쉬운 일은 가벼운 AI로' 끄기 칸을 두 엔진 모두에. Codex 런타임은 요청 모델이 바뀌면(`modelAsked`) 다시 골라 가벼운 모델 → 기본으로도 돌아옴.
 - 토큰 절약: GPT 직원은 모델 대신 생각 깊이 한 단계(`EFFORT_STEP_DOWN` 가장 깊게·매우 높게 → 깊게 → 보통, 보통 이하는 안 건드림, 기억보다 먼저) — Top 3 `{ kind: 'effort' }`, 절약 모드 새 직원은 생각 깊이 낮게 + 기억 짧게(`HireInput.effort`, 원격 hire 칸 허용·값 검사). 대표 결정.
 - 엔진 차이로 둠(대표 결정): 앱 밖 Codex 대화 데려오기·분신 만들기(보기 전용 유지). 그 밖의 차이 — Claude 설정 명령 vs Codex `/compact`·`/review`·`/goal`, GPT만 셸 인터넷 허용 — 는 엔진 고유 기능.
+
+## 보고·결과물 화면: 결과물·보고 탭 나누기와 따로 보관 (2026-12-17, 2.0.0)
+- 탭: 결과물(처음 열림) / 보고 / 하루 기록. 결과물 탭은 업무가 아니라 결과물 한 개가 카드 한 장, 보고 탭은 업무별 보고 목록.
+- 보관: `shared/gallery.ts` `GALLERY_LIMITS { outputs: 1000, reports: 300 }`(`GALLERY_OUTPUT_MAX`·`GALLERY_MAX`) — 전에는 합쳐서 300건. 기준은 `hasGalleryOutputs`(images·artifacts·docs 중 하나라도 있으면 결과물, 바뀐 파일만 있으면 보고 쪽). 세는 단위는 결과물 개수가 아니라 업무(갤러리 항목). `mergeGalleryEntry`가 최신순으로 두 몫을 따로 세고 넘친 옛 항목만 `dropped`로 보낸다(한도를 숫자로 주면 예전처럼 합쳐 셈). 나중에 결과물이 붙은 항목은 결과물 몫으로 옮겨 센다. 적용은 `office.ts` `galleryIo()`.
+- 순수 계산 `shared/resultsView.ts`: `ResultItem`·`expandItems`(업무 1건의 images→artifacts→docs를 하나씩, 바뀐 파일 제외)·`filterItems`·`dedupeItems`(같은 결과물이 여러 업무에 있으면 최근 것 하나)·`groupByDay(..., 'span')`(오늘·어제 / 지난 7일 / 그 전). 종류 거르기는 결과물 탭에서 화면·문서만 쓰고 보고 탭의 '파일·보고' 조건은 무시(`itemsFilterOf`).
+- 카드: `ResultCards.tsx` 50개씩 더 보기. `ResultPreview.tsx`는 화면에 보이는 카드만 미리보기를 만들고(IntersectionObserver) 벗어나면 비운다. 못 만들면 종류 아이콘과 제목이 있는 문서 모양 카드.
+- 문서 미리보기 대기열: 동시에 3개까지만 불러오고, 틀이 다 뜬 뒤 다음 것을 부른다 — 원격 창·휴대폰은 맡긴 문서를 최근 4개만 들고 있어서. 원본 글은 화면 상태에 두지 않고 주소만 쓴다. 크게 보기가 열려 있으면 대기열을 멈춘다.
+- 휴대폰·원격 창의 요청 아끼기: 카드 미리보기는 `artifactOpen`이 아니라 `lib/artifactPreview.ts` → `remoteOffice.ts` `previewArtifact(ref)`로 만든다. 카드가 아는 id·version·kind·title을 써서 PC에는 `read` 한 번만 보낸다(`artifactList`·`artifactVersions` 없음). 받은 원문은 `lib/loadCache.ts`에 id@version으로 두고(32MB까지, 오래 안 쓴 것부터 버림, 같은 것은 동시에 한 번만 받음) 다시 보일 때는 셸에 새로 맡겨 주소만 새로 받는다 — 주소를 보관하면 최근 4개 밖으로 밀려나 빈 화면이 된다. 크게 보기도 이 원문을 쓴다(목록·버전은 열 때마다 받음). 워드·엑셀·PPT 카드의 `docPreview` 결과도 같은 방식으로 둔다(16MB).
+- 미리보기 실패는 알리지 않고 문서 모양 카드로 남는다. 파일 없음·5MB 초과는 다시 묻지 않고, 결과물 받기를 모르는 예전 PC(`not_found`)는 한 번 알면 다시 연결될 때까지 미리보기를 묻지 않는다. 직접 크게 열거나 내려받을 때의 "PC를 업데이트해 주세요" 안내는 그대로.
+- 크게 보기 `ResultViewer.tsx`: 기존 Dialog로 만들어 휴대폰 뒤로 가기가 Esc 길로 닫는다(history API 안 씀). 문서는 ArtifactViewer 본문(`ArtifactViewerBody`)과 DocViewer 본문(`DocPreviewBody`)을 그대로 넣는다. 이전·다음은 거른 목록, 거기에 없으면 같은 업무의 결과물. 고른 카드(`PickedItem`)는 찾는 열쇠로만 쓰고 값은 `currentItem`이 최신 목록에서 찾는다: 같은 key → 목록에서 골랐으면 같은 sourceId(다른 업무로 다시 올라온 것) → 어디에도 없으면 고른 그대로. 보고에서 연 예전 결과물은 그 업무에 머문다. 새 버전이 올라오면 새 버전으로 다시 연다. '보고 읽기'는 보고를 옆(휴대폰은 아래)에 함께 연다. 닫으면 연 카드로 초점이 돌아온다.
+- 기간 표시: 결과물 탭은 거르지 않을 때 찾기 단추 왼쪽에 '최근 30일'(폰은 ⋯ 줄)을 적는다.
+- 이동: `openResult`는 보고 탭에서 그 업무를 연다. 검토가 끝나면 탭은 바꾸지 않고 알림만 띄운다(보고 탭이면 그 결과를 고른다). 휴대폰 뒤로 가기는 보고 상세 → 목록을 먼저 닫는다(`mobile/backStack.ts`). 목록 다시 받기 신호는 짧은 시간에 겹치면 한 번만(`useResultsSync`).
+- 시험: `resultsView.test.mts`(펼치기·거르기·중복·묶기), `gallery.test.mts`(결과물 판정·따로 세는 한도), `loadCache.test.mts`(보관함), `mobile.test.mts`(미리보기 요청 수·예전 PC).

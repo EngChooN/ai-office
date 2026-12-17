@@ -1,5 +1,7 @@
 // 보고·결과물 화면 (시안 report/a/results.js) — 목록 거르기·종류·날짜 묶음·요약 숫자. 화면 없이 시험한다 (scripts/resultsView.test.mts)
 import { filterGallery, type GalleryEntry, type GalleryPeriod } from './gallery.ts'
+import { docKindOf, type DocKind } from './docKinds.ts'
+import type { ArtifactRef, Attachment } from './types'
 
 /** 결과 종류: 문서(아티팩트·워드·엑셀·PPT) · 화면(캡처) · 파일(바뀐 파일) · 보고(첨부 없이 보고만) */
 export type ResultKind = 'doc' | 'screen' | 'file' | 'report'
@@ -54,6 +56,87 @@ export function filterResults(entries: GalleryEntry[], f: ResultsFilter, now: nu
   )
 }
 
+// ── 결과물 탭 (시안 results-2026 A안): 업무 1건이 아니라 결과물 1개가 카드 하나 ──
+
+/** 결과물 종류 — 화면(캡처·그림) · 문서(아티팩트·워드·엑셀·PPT). 바뀐 파일은 보고 쪽이라 결과물이 아니다 */
+export type ItemKind = 'screen' | 'doc'
+export const ITEM_KINDS: ItemKind[] = ['screen', 'doc']
+
+export type ItemSource = { type: 'image'; image: Attachment } | { type: 'artifact'; artifact: ArtifactRef } | { type: 'doc'; doc: Attachment; docKind: DocKind | null }
+
+export interface ResultItem {
+  /** 화면에서 겹치지 않는 이름 — 같은 결과물이 여러 업무에 있을 수 있어 업무 id를 포함한다 */
+  key: string
+  /** 결과물 자체의 이름 (업무가 달라도 같은 결과물이면 같다) */
+  sourceId: string
+  kind: ItemKind
+  title: string
+  /** 이 업무의 화면이 여러 장이면 [몇 번째, 모두] */
+  page: [number, number] | null
+  /** 올린 버전 수 (아티팩트만 2 이상) */
+  versions: number
+  finishedAt: number
+  entry: GalleryEntry
+  source: ItemSource
+}
+
+/** 업무 한 건의 결과물을 하나씩: 화면 → 아티팩트 → 결과 문서. 화면은 파일 이름뿐이라 업무 제목을 쓴다 */
+export function itemsOf(e: GalleryEntry): ResultItem[] {
+  const item = (sourceId: string, rest: Pick<ResultItem, 'kind' | 'title' | 'source'> & Partial<ResultItem>): ResultItem => ({ key: `${e.id}/${sourceId}`, sourceId, page: null, versions: 1, finishedAt: e.finishedAt, entry: e, ...rest })
+  return dedupeItems([
+    ...e.images.map((image, i) => item(`image:${image.id}`, { kind: 'screen', title: e.title, page: e.images.length > 1 ? [i + 1, e.images.length] : null, source: { type: 'image', image } })),
+    ...(e.artifacts ?? []).map((artifact) => item(`artifact:${artifact.id}`, { kind: 'doc', title: artifact.title, versions: artifact.version, source: { type: 'artifact', artifact } })),
+    ...(e.docs ?? []).map((doc) => item(`doc:${doc.path || doc.id}`, { kind: 'doc', title: doc.name, source: { type: 'doc', doc, docKind: docKindOf(doc.name) } })),
+  ])
+}
+
+export const expandItems = (entries: GalleryEntry[]): ResultItem[] => entries.flatMap(itemsOf)
+
+/** 같은 결과물이 여러 번 있으면 맨 앞(가장 최근) 하나만 */
+export function dedupeItems(items: ResultItem[]): ResultItem[] {
+  const seen = new Set<string>()
+  return items.filter((i) => !seen.has(i.sourceId) && seen.add(i.sourceId))
+}
+
+/** 결과물 탭에서 쓰는 조건: 보고 탭에서 고른 '파일·보고' 종류는 결과물에 없으니 '전체'로 본다 */
+export const itemsFilterOf = (f: ResultsFilter): ResultsFilter => (f.kind === 'file' || f.kind === 'report' ? { ...f, kind: null } : f)
+
+/** 조건에 맞는 결과물 — 끝난 시각 최근 순, 같은 결과물은 하나. 찾기는 결과물 이름·업무 제목·담당 */
+export function filterItems(entries: GalleryEntry[], filter: ResultsFilter, now: number): ResultItem[] {
+  const f = itemsFilterOf(filter)
+  const q = f.query.trim().toLowerCase()
+  const items = expandItems(filterGallery(entries, { period: f.period, labId: f.labId ?? undefined }, now))
+  return dedupeItems(items.filter((i) => (!f.kind || i.kind === f.kind) && (!q || [i.title, i.entry.title, i.entry.staffName].some((x) => x.toLowerCase().includes(q)))))
+}
+
+/** 크게 보기에서 넘길 순서: 지금 거른 목록, 거기에 없으면(보고에서 연 예전 결과물 등) 같은 업무의 결과물 */
+export const viewerItems = (shown: ResultItem[], current: ResultItem): ResultItem[] => (shown.some((i) => i.key === current.key) ? shown : itemsOf(current.entry))
+
+/** 크게 보려고 고른 결과물. 화면에는 이것이 아니라 currentItem으로 찾은 최신 값을 쓴다 */
+export interface PickedItem {
+  item: ResultItem
+  /** 고를 때 거른 목록에 있던 카드인지 — 보고에서 연 예전 결과물이면 false라 그 업무에 머문다 */
+  isInList: boolean
+}
+
+export const pickItem = (shown: ResultItem[], item: ResultItem): PickedItem => ({ item, isInList: shown.some((i) => i.key === item.key) })
+
+/** 고른 결과물의 최신 값. 목록에서 골랐는데 같은 결과물이 다른 업무로 다시 올라왔으면 그 새 카드로, 어디에도 없으면 고른 그대로 */
+export function currentItem(entries: GalleryEntry[], shown: ResultItem[], { item, isInList }: PickedItem): ResultItem {
+  const isSameKey = (i: ResultItem) => i.key === item.key
+  const isSameSource = (i: ResultItem) => isInList && i.sourceId === item.sourceId
+  const inShown = shown.find(isSameKey) ?? shown.find(isSameSource)
+  if (inShown) return inShown
+  const all = expandItems(entries)
+  return all.find(isSameKey) ?? all.filter(isSameSource).sort((a, b) => b.finishedAt - a.finishedAt)[0] ?? item
+}
+
+/** 이전(-1)·다음(1) 결과물 — 끝이면 null */
+export function stepItem(list: ResultItem[], key: string, delta: -1 | 1): ResultItem | null {
+  const i = list.findIndex((x) => x.key === key)
+  return i < 0 ? null : (list[i + delta] ?? null)
+}
+
 const startOfDay = (ms: number) => {
   const d = new Date(ms)
   d.setHours(0, 0, 0, 0)
@@ -61,11 +144,14 @@ const startOfDay = (ms: number) => {
 }
 const DAY = 24 * 60 * 60 * 1000
 
-/** 날짜 묶음 열쇠 — day: 하루씩(오늘·어제·그 날), range: 큰 묶음(오늘·이번 주·이번 달·지난달·그 달) */
-export type DayKey = { kind: 'today' } | { kind: 'yesterday' } | { kind: 'day'; at: number } | { kind: 'week' } | { kind: 'month' } | { kind: 'lastMonth' } | { kind: 'monthOf'; at: number }
+/** 날짜 묶음 열쇠 — day: 하루씩(오늘·어제·그 날), range: 큰 묶음(오늘·이번 주·이번 달·지난달·그 달), span: 결과물 탭의 세 묶음(오늘·어제 / 지난 7일 / 그 전) */
+export type DayKey = { kind: 'recent' } | { kind: 'last7' } | { kind: 'before' } | { kind: 'today' } | { kind: 'yesterday' } | { kind: 'day'; at: number } | { kind: 'week' } | { kind: 'month' } | { kind: 'lastMonth' } | { kind: 'monthOf'; at: number }
 
-export function dayKeyOf(at: number, now: number, mode: 'day' | 'range'): DayKey {
+export type DayMode = 'day' | 'range' | 'span'
+
+export function dayKeyOf(at: number, now: number, mode: DayMode): DayKey {
   const today = startOfDay(now)
+  if (mode === 'span') return { kind: at >= today - DAY ? 'recent' : at >= today - 6 * DAY ? 'last7' : 'before' }
   if (at >= today) return { kind: 'today' }
   if (mode === 'day') return at >= today - DAY ? { kind: 'yesterday' } : { kind: 'day', at: startOfDay(at) }
   // 이번 주 = 오늘 빼고 지난 7일 안
@@ -95,7 +181,7 @@ export interface DayGroup<E> {
  * 날짜별로 묶는다 (entries는 최근 순). 기간이 '전체'면 큰 묶음 + 건수, 아니면 하루씩.
  * limit: 앞에서부터 이만큼만 보이고, 묶음 total은 자르기 전 수
  */
-export function groupByDay<E extends { finishedAt: number }>(entries: E[], now: number, mode: 'day' | 'range', limit = Infinity): DayGroup<E>[] {
+export function groupByDay<E extends { finishedAt: number }>(entries: E[], now: number, mode: DayMode, limit = Infinity): DayGroup<E>[] {
   const groups = new Map<string, DayGroup<E>>()
   entries.forEach((e, i) => {
     const key = dayKeyOf(e.finishedAt, now, mode)

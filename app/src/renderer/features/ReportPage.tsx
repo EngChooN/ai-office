@@ -16,7 +16,8 @@ import { fmtDate, fmtNumber, t, trOr } from '@shared/i18n'
 import { appendLive, filterDay, groupByStaff, oneLine, RECORD_FILTERS, shiftDay, startOfDay, summarizeDay, type DaySummary, type RecordFilter } from '@shared/recordDay'
 import { countsAsStaff } from '@shared/quickChat'
 import { isShownWorking } from '@shared/delegation'
-import { Banner, DetailHint, EmptyCard, Face, hhmm, LoadingNote, MoreLink, Pane, PaneNote, PaneTabs, SectionHead, SkDetail, SkRows, SplitLayout } from './today/parts'
+import { ResultsTabs } from './results/ResultsTabs'
+import { Banner, DetailHint, EmptyCard, Face, hhmm, LoadingNote, MoreLink, Pane, PaneNote, SectionHead, SkDetail, SkRows, SplitLayout } from './today/parts'
 import { DateBar, LogLine, StatCard, StatSkeleton, lineKindOf, logLineText, runFor, runText } from './report/parts'
 import { ReportDetail, RunDetail } from './report/ReportDetail'
 
@@ -231,7 +232,10 @@ export function ReportPage() {
       }
     >
       <div className="flex min-w-0 flex-col gap-4">
-        {/* 결과물 'n건 중 m건' 줄 자리(46px)와 같은 높이 — 탭으로 오갈 때 목록 판이 같은 자리에서 시작하게 (113절) */}
+        {/* 탭 줄은 결과물·보고와 같은 부품·같은 자리(맨 위) — 기록이 없거나 불러오는 중에도 다른 탭으로 갈 수 있게 */}
+        <div className={cn(isPhoneOpen && 'phone:hidden')}>
+          <ResultsTabs value="dailyLog" counts={status === 'ready' ? { dailyLog: shown.length + runShown.length } : undefined} right={status === 'ready' && !isEmpty ? filterMenu() : undefined} />
+        </div>
         <div className={cn('flex min-h-[46px] flex-col justify-center', isPhoneOpen && 'phone:hidden')}>{dateBar}</div>
 
         {status === 'loading' && <LoadingView date={shortDate(dayStart)} />}
@@ -270,17 +274,6 @@ export function ReportPage() {
               list={
                 <div ref={listRef} className="scroll-mt-24">
                   <Pane>
-                    <PaneTabs<'results' | 'daily'>
-                      label={t('v2results.tabs')}
-                      memoryKey="results"
-                      value="daily"
-                      onChange={(v) => v === 'results' && setView('gallery')}
-                      options={[
-                        { value: 'results', label: t('v2results.tab.byTask') },
-                        { value: 'daily', label: t('v2results.tab.dailyLog'), n: fmtNumber(shown.length + runShown.length) },
-                      ]}
-                      right={filterMenu()}
-                    />
                     <SectionHead
                       title={t(isByTime ? 'v3report.list.byTime' : 'v3report.list.byStaff')}
                       n={fmtNumber(shown.length + runShown.length)}

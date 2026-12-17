@@ -1,11 +1,9 @@
-// 보고·결과물 상세 칸 (시안 results.js detail·homeDetail·error·long): 이동 경로·제목·배지 → 완료/실패 상자 → 보고 → 첨부 → 연결 → 처리 이력
+// 보고 탭의 상세 칸 (시안 results.js detail·homeDetail·error·long, results-2026 A안): 이동 경로·제목·배지 → 완료/실패 상자 → 이 보고의 결과물(작은 그림) → 보고 → 바뀐 파일 → 연결 → 처리 이력
 import { useLayoutEffect, useRef, useState } from 'react'
-import { ChevronLeftIcon, ChevronRightIcon, CheckIcon, EyeIcon, FileIcon, ImageOffIcon, LayoutGridIcon, MessageCircleIcon, RotateCwIcon } from 'lucide-react'
-import { ArtifactViewer } from '@/components/artifact-viewer'
+import { ChevronLeftIcon, ChevronRightIcon, CheckIcon, EyeIcon, FileIcon, LayoutGridIcon, MessageCircleIcon, RotateCwIcon } from 'lucide-react'
 import { Markdown } from '@/components/markdown'
 import { Button } from '@/components/ui/button'
 import { FloatLayer } from '@/components/ui/layer'
-import { openImageViewer } from '@/components/image-viewer'
 import { useChatGroups } from '@/features/chatRoomHooks'
 import { openWorkCard } from '@/features/work/workUi'
 import { requestSettingsSection } from '@/features/SettingsPage'
@@ -16,12 +14,10 @@ import { IS_REMOTE_SCREEN } from '@/shell'
 import { useOffice } from '@/store'
 import { findRoom } from '@shared/chatRooms'
 import type { GalleryEntry } from '@shared/gallery'
-import { collectDocArtifacts } from '@shared/docKinds'
-import { attachmentCount, JUST_DONE_MS, resultBadge, reviewedAt } from '@shared/resultsView'
-import { attachmentUrl, type ArtifactRef, type Attachment } from '@shared/types'
+import { attachmentCount, itemsOf, JUST_DONE_MS, resultBadge, reviewedAt, type ResultItem } from '@shared/resultsView'
 import { t } from '@shared/i18n'
 import { isQuitTask, stripQuitNote } from '@shared/taskQuit'
-import { DocFileList } from '../doc/DocFiles'
+import { ItemStrip } from './ResultViewer'
 import { DeviceDot, Face, ResultBadge, dayText, shortTime, whenText } from './parts'
 import { failureOf, useResults, type OpenFailure, type ResultDevice } from './useResults'
 
@@ -40,18 +36,17 @@ function openRelatedChat(e: GalleryEntry) {
   } else if (e.room !== undefined) openChatRoom(e.room || null)
 }
 
-/** 결과를 여는 동작 (문서 = 크게 보기 창, 화면 = 크게 보기) */
-type OpenTarget = { kind: 'artifact'; artifact: ArtifactRef } | { kind: 'image'; image: Attachment }
+/** 뒤로(폰·좁은 창) 단추 — 보일 때만 휴대폰 뒤로 가기가 목록으로 돌아간다 (ResultsPage) */
+export const DETAIL_BACK_ID = 'result-detail-back'
 
-export function ResultDetail({ entry: e, device, onBack }: { entry: GalleryEntry; device: ResultDevice; onBack: () => void }) {
+export function ResultDetail({ entry: e, device, onBack, onOpen }: { entry: GalleryEntry; device: ResultDevice; onBack: () => void; /** 크게 보기를 연다 */ onOpen: (item: ResultItem) => void }) {
   const task = useOffice((s) => s.tasks.find((x) => x.id === e.id))
   const teams = useOffice((s) => s.teams)
   const labs = useOffice((s) => s.labs)
   const groups = useChatGroups()
   const failure = useResults((s) => s.failures[e.id] ?? null)
   const setFailure = useResults((s) => s.setFailure)
-  const [viewer, setViewer] = useState<ArtifactRef | null>(null)
-  const [lastTarget, setLastTarget] = useState<OpenTarget | null>(null)
+  const [lastTarget, setLastTarget] = useState<ResultItem | null>(null)
 
   const lab = labs.find((l) => l.id === e.labId)
   const isQuit = task ? isQuitTask(task) : false
@@ -61,13 +56,13 @@ export function ResultDetail({ entry: e, device, onBack }: { entry: GalleryEntry
   const isJustDone = doneAt !== null && Date.now() - doneAt < JUST_DONE_MS
   // '(그만둠) …' 안내 줄은 걷는다 — 그만둠 표시는 배지가 한다
   const body = stripQuitNote(e.body || e.summary || '').trim()
-  const artifacts = e.artifacts ?? []
-  const docs = collectDocArtifacts(e.docs ?? [])
+  const items = itemsOf(e)
   const hasChat = Boolean(e.fromChat) || e.room !== undefined
   const chatRoomName = hasChat ? (findRoom((e.fromChat ? e.fromChat.room : e.room) || null, teams, labs, groups)?.name ?? t('chat.room.allName')) : ''
-  const first: OpenTarget | null = artifacts[0] ? { kind: 'artifact', artifact: artifacts[0] } : e.images[0] ? { kind: 'image', image: e.images[0] } : null
+  // '결과 보기'는 문서부터 (예전과 같은 순서)
+  const first = items.find((i) => i.source.type === 'artifact') ?? items[0] ?? null
 
-  const fail = (target: OpenTarget, f: OpenFailure) => {
+  const fail = (target: ResultItem, f: OpenFailure) => {
     setFailure(e.id, f)
     showToast({
       kind: 'err',
@@ -77,22 +72,19 @@ export function ResultDetail({ entry: e, device, onBack }: { entry: GalleryEntry
     })
   }
 
-  // 문서는 먼저 열 수 있는지 물어보고(연결 끊김·없어짐을 상세 칸에서 알리려고) 크게 보기 창을 연다
-  const open = async (target: OpenTarget) => {
+  // 문서는 먼저 열 수 있는지 물어보고(연결 끊김·없어짐을 상세 칸에서 알리려고) 크게 보기를 연다
+  const open = async (target: ResultItem) => {
     setLastTarget(target)
-    if (target.kind === 'image') {
-      setFailure(e.id, null)
-      // 사진은 크게 보기 창(4단계 A안) — 이 결과의 사진끼리 이전·다음
-      return openImageViewer(e.images.map((attachment) => ({ attachment })), e.images.indexOf(target.image), { place: e.title })
+    if (target.source.type === 'artifact') {
+      try {
+        const { id, version } = target.source.artifact
+        if (!(await window.office.artifactOpen(id, version))) return fail(target, 'missing')
+      } catch (err) {
+        return fail(target, failureOf(err))
+      }
     }
-    try {
-      const view = await window.office.artifactOpen(target.artifact.id, target.artifact.version)
-      if (!view) return fail(target, 'missing')
-      setFailure(e.id, null)
-      setViewer(target.artifact)
-    } catch (err) {
-      fail(target, failureOf(err))
-    }
+    setFailure(e.id, null)
+    onOpen(target)
   }
   const retry = () => void open(lastTarget ?? first!)
 
@@ -105,7 +97,6 @@ export function ResultDetail({ entry: e, device, onBack }: { entry: GalleryEntry
     }
   }
 
-  const fileButtonLabel = failure ? t('v2results.retry') : t('v2results.view')
   const actions = (
     <>
       {first &&
@@ -140,6 +131,7 @@ export function ResultDetail({ entry: e, device, onBack }: { entry: GalleryEntry
           {/* 한 칸 배치(폰·좁은 창)는 뒤로, 그 밖은 이동 경로 */}
           <button
             type="button"
+            id={DETAIL_BACK_ID}
             onClick={onBack}
             aria-label={t('v2results.backAria')}
             className="text-primary focus-ring phone:inline-flex -ml-2 mb-1 hidden min-h-12 @max-[680px]/page:inline-flex items-center gap-1 rounded-full px-2 text-base font-semibold"
@@ -212,41 +204,26 @@ export function ResultDetail({ entry: e, device, onBack }: { entry: GalleryEntry
           </div>
         )}
 
+        {items.length > 0 && (
+          <Section title={t('v2results.sec.items', { n: items.length })}>
+            <ItemStrip items={items} isLarge onPick={(i) => void open(i)} />
+          </Section>
+        )}
+
         <Section title={t('v2results.sec.report')} note={shortTime(e.finishedAt)}>
           {body ? <ReportBody body={body} /> : <p className="text-muted-foreground m-0 text-sm">{t('v2results.noBody')}</p>}
         </Section>
 
-        <Section title={t('v2results.sec.attach', { n: attachmentCount(e) })} note={attachmentCount(e) > 0 ? t('v2results.sec.source', { device: device.name }) : undefined}>
-          {attachmentCount(e) === 0 ? (
-            <p className="text-muted-foreground m-0 text-sm">{t('v2results.noFiles')}</p>
-          ) : (
+        {/* 결과물은 위의 작은 그림으로, 여기는 바뀐 파일만 */}
+        {e.files.length > 0 && (
+          <Section title={t('v2results.sec.files', { n: e.files.length })} note={t('v2results.sec.source', { device: device.name })}>
             <div className="flex flex-col gap-2">
-              {e.images.length > 0 && (
-                <div className="grid grid-cols-2 gap-3">
-                  {e.images.map((img) => (
-                    <ImagePreview key={img.id} image={img} onOpen={() => void open({ kind: 'image', image: img })} />
-                  ))}
-                </div>
-              )}
-              <DocFileList files={docs} sub={e.title} />
-              {artifacts.map((a) => (
-                <FileLine
-                  key={`${a.id}-${a.version}`}
-                  name={a.title}
-                  sub={`${t(`artifact.kind.${a.kind}`)} · `}
-                  device={device}
-                  button={{
-                    label: fileButtonLabel,
-                    onClick: () => void open({ kind: 'artifact', artifact: a }),
-                  }}
-                />
-              ))}
               {e.files.map((f) => (
                 <FileLine key={f.path} name={f.path.split('/').pop() || f.path} sub={`${t('v2results.fileChanged')} · ${f.path} · `} device={device} />
               ))}
             </div>
-          )}
-        </Section>
+          </Section>
+        )}
 
         <Section title={t('v2results.sec.links')}>
           <div className="grid grid-cols-1 gap-2 @min-[832px]/page:grid-cols-2">
@@ -292,8 +269,6 @@ export function ResultDetail({ entry: e, device, onBack }: { entry: GalleryEntry
             )}
         </FloatLayer>
       )}
-
-      <ArtifactViewer artifact={viewer} onClose={() => setViewer(null)} />
     </>
   )
 }
@@ -351,24 +326,8 @@ function ReportCopyButton({ body, onCopy }: { body: string; onCopy: () => void }
   )
 }
 
-/** 화면 미리보기 (시안 .pv): 실제 캡처 + 이름·종류 */
-function ImagePreview({ image, onOpen }: { image: Attachment; onOpen: () => void }) {
-  const [isBroken, setIsBroken] = useState(false)
-  return (
-    <button type="button" onClick={onOpen} className="bg-card focus-ring min-w-0 overflow-hidden rounded-(--r-in) text-left shadow-[inset_0_0_0_1px_var(--line)]">
-      <div className="flex aspect-[16/10] items-center justify-center overflow-hidden border-b border-(--line) bg-(--surface-2)">
-        {isBroken ? <ImageOffIcon className="text-muted-foreground size-6" /> : <img src={attachmentUrl(image)} alt="" className="size-full object-cover" onError={() => setIsBroken(true)} />}
-      </div>
-      <div className="min-w-0 px-2.5 py-2 text-xs leading-[18px]">
-        <b className="block text-[13px] [overflow-wrap:anywhere]">{image.name}</b>
-        <span className="text-muted-foreground">{t('v2results.fileScreen')}</span>
-      </div>
-    </button>
-  )
-}
-
-/** 파일 줄 (시안 .fileline): 아이콘 · 이름 · 종류 · 기기 · 버튼 */
-function FileLine({ name, sub, device, button }: { name: string; sub: string; device: ResultDevice; button?: { label: string; onClick: () => void } }) {
+/** 파일 줄 (시안 .fileline): 아이콘 · 이름 · 종류 · 기기 */
+function FileLine({ name, sub, device }: { name: string; sub: string; device: ResultDevice }) {
   return (
     <div className="flex min-w-0 items-center gap-2.5 rounded-(--r-in) bg-(--surface-2) px-3 py-2.5">
       <FileIcon className="text-muted-foreground size-5 shrink-0" />
@@ -379,11 +338,6 @@ function FileLine({ name, sub, device, button }: { name: string; sub: string; de
           <DeviceDot name={device.name} isOn={device.isOn} />
         </span>
       </div>
-      {button && (
-        <Button variant="ghost" onClick={button.onClick}>
-          {button.label}
-        </Button>
-      )}
     </div>
   )
 }

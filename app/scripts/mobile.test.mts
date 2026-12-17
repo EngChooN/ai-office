@@ -370,6 +370,108 @@ test('어댑터: 원격 화면(휴대폰·다른 PC 창)은 결과물을 받아 
   assert.deepEqual(w.notices, [t('artifact.downloadFailed')])
 })
 
+// ── 결과물 카드 미리보기 (previewArtifact) ────────────────
+
+const docRef = (n: number, version = 1) => ({ id: `11111111-2222-4333-8444-${String(n).padStart(12, '0')}`, title: `문서 ${n}`, kind: 'md' as const, version, name: `${n}.md`, size: 9 })
+
+/** 결과물 PC: read가 정한 대로 답하고, view는 부를 때마다 새 주소를 준다 */
+function previewPc(onRead: (m: Extract<BridgeRequest, { type: 'read' }>) => unknown = (m) => ({ name: 'a.md', text: `본문 ${m.fileId} v${m.version}` })) {
+  let views = 0
+  const f = fakeBridge((m) => {
+    if (m.type === 'read') return onRead(m)
+    if (m.type === 'view') return { url: `https://appassets.androidplatform.net/artifact-view/${++views}` }
+    if (m.type === 'call' && m.method === 'artifactList') return [{ ...docRef(1), staffId: 's', createdAt: 1 }]
+    if (m.type === 'call' && m.method === 'artifactVersions') return [{ version: 1, name: '1.md', size: 9, createdAt: 1 }]
+    if (m.type === 'call' && m.method === 'hello') return { capabilities: [] }
+    return null
+  })
+  const x = handlers()
+  const count = (type: BridgeRequest['type']) => f.sent.filter((m) => m.type === type).length
+  return { ...f, ...createRemoteOffice(f.bridge, x.h), notices: x.notices, count }
+}
+const fail = (code: string, status = 404) => {
+  throw { status, code, message: '' }
+}
+
+test('카드 미리보기: 문서 100개를 세 번 훑어도 read는 100번, 목록·버전은 한 번도 부르지 않고 주소는 매번 새것', async () => {
+  const p = previewPc()
+  const urls = new Set<string | undefined>()
+  for (let round = 0; round < 3; round++) for (let n = 0; n < 100; n++) urls.add((await p.previewArtifact(docRef(n)))?.url)
+  assert.equal(p.count('read'), 100)
+  assert.equal(p.count('call'), 0)
+  assert.equal(p.count('view'), 300)
+  assert.equal(urls.size, 300)
+  assert.deepEqual(p.sent[0], { type: 'read', fileId: docRef(0).id, version: 1 })
+  const staged = p.sent.find((m) => m.type === 'view') as { html: string } | undefined
+  assert.match(staged?.html ?? '', /Content-Security-Policy[\s\S]*본문/, '맡기는 문서에도 CSP를 넣는다')
+  assert.deepEqual(p.notices, [])
+})
+
+test('카드 미리보기: 같은 문서를 동시에 불러도 read는 한 번, 버전이 오르면 새로 받는다', async () => {
+  const p = previewPc()
+  const both = await Promise.all([p.previewArtifact(docRef(1)), p.previewArtifact(docRef(1))])
+  assert.equal(p.count('read'), 1)
+  assert.equal(p.count('view'), 2)
+  assert.notEqual(both[0]?.url, both[1]?.url)
+  await p.previewArtifact(docRef(1, 2))
+  assert.deepEqual(
+    p.sent.filter((m) => m.type === 'read'),
+    [1, 2].map((version) => ({ type: 'read', fileId: docRef(1).id, version })),
+  )
+  const last = p.sent.filter((m) => m.type === 'view').at(-1) as { html: string }
+  assert.match(last.html, /v2/)
+})
+
+test('카드 미리보기: 없는 파일·너무 큰 파일은 null이고 다시 묻지 않는다, 안내도 없다', async () => {
+  for (const code of ['file_not_found', 'payload_too_large']) {
+    const p = previewPc(() => fail(code))
+    assert.equal(await p.previewArtifact(docRef(1)), null)
+    assert.equal(await p.previewArtifact(docRef(1)), null)
+    assert.equal(p.count('read'), 1, code)
+    assert.equal(await p.previewArtifact(docRef(2)), null)
+    assert.equal(p.count('read'), 2, `${code}: 다른 문서는 물어본다`)
+    assert.equal(p.count('view'), 0)
+    assert.deepEqual(p.notices, [])
+  }
+})
+
+test('카드 미리보기: 연결 실패는 reject되고 다음에 다시 묻는다', async () => {
+  let isDown = true
+  const p = previewPc(() => (isDown ? fail('unreachable', 0) : { name: '1.md', text: '본문' }))
+  await assert.rejects(p.previewArtifact(docRef(1)), { code: 'unreachable' })
+  isDown = false
+  assert.ok((await p.previewArtifact(docRef(1)))?.url)
+  assert.equal(p.count('read'), 2)
+  assert.deepEqual(p.notices, [])
+})
+
+test('카드 미리보기: 예전 PC면 안내 없이 null, 한 번 안 뒤로는 묻지 않다가 다시 연결되면 물어본다', async () => {
+  let isOld = true
+  const p = previewPc(() => (isOld ? fail('not_found') : { name: '1.md', text: '본문' }))
+  for (const n of [1, 2, 3, 1]) assert.equal(await p.previewArtifact(docRef(n)), null)
+  assert.equal(p.count('read'), 1)
+  assert.deepEqual(p.notices, [])
+  // 사용자가 직접 열면 지금처럼 한 번 안내
+  await assert.rejects(p.office.artifactOpen(docRef(1).id), { code: 'pc_update_required' })
+  assert.deepEqual(p.notices, [pcUpdateFeatureText()])
+  // 그사이 PC를 업데이트했을 수 있다
+  isOld = false
+  p.emit({ type: 'connection', state: 'open' })
+  await tick()
+  assert.ok((await p.previewArtifact(docRef(1)))?.url, '예전에 null이던 문서도 다시 받는다')
+  assert.ok((await p.previewArtifact(docRef(2)))?.url)
+  assert.equal(p.notices.length, 1)
+})
+
+test('카드 미리보기: 이미 받은 원문은 크게 열 때 다시 받지 않는다', async () => {
+  const p = previewPc()
+  const card = await p.previewArtifact(docRef(1))
+  const view = await p.office.artifactOpen(docRef(1).id)
+  assert.equal(view?.source, `본문 ${docRef(1).id} v1`)
+  assert.notEqual(view?.url, card?.url)
+  assert.equal(p.count('read'), 1)
+})
+
 test('어댑터: 예전 PC 스냅샷(shop.grid 없음)은 grid를 빈 배열로 채운다 — 꾸미기·상점이 grid를 읽다가 빈 화면이 되지 않게', async () => {
   const old = { company: { level: 10 }, shop: { owned: { plant: 1 }, placed: [], gear: {} } }
   const f = fakeBridge((m) => (m.type === 'call' && m.method === 'snapshot' ? old : null))

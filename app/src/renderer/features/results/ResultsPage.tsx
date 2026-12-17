@@ -1,7 +1,9 @@
-// 보고·결과물 (시안 docs/design-refresh/renewal/report/a/results.js): 끝난 업무의 결과·보고·첨부·관련 대화를 업무별로 한곳에.
-// PC: 거르기 줄 → 목록 320 + 상세 (+ 1400 이상 오른쪽 요약 240) / 폰·좁은 창: 목록 한 칸, 줄을 누르면 상세 화면 + 아래 고정 행동
+// 보고·결과물 (시안 docs/design-refresh/results-2026 A안): 결과물(처음) · 보고 · 하루 기록 세 탭.
+// 결과물 탭: 화면·문서를 한 개씩 큰 카드로(ResultCards), 누르면 크게 보기(ResultViewer)
+// 보고 탭 (시안 docs/design-refresh/renewal/report/a/results.js): 끝난 업무의 보고·결과물·관련 대화를 업무별로.
+// PC: 탭 줄 → 목록 320 + 상세 (+ 1400 이상 오른쪽 요약 240) / 폰·좁은 창: 목록 한 칸, 줄을 누르면 상세 화면 + 아래 고정 행동
 // 상황: loading(뼈대) · empty(새 업무) · 결과 없음(필터 지우기) · error(불러오기 실패 / 결과 열기 실패 상자+알림) · done(막 모인 결과 상자+알림) · long(더 보기·보고 복사) · many(건수·큰 날짜 묶음·더 보기)
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { CalendarIcon, ChevronRightIcon, EllipsisIcon, MicIcon, PlusIcon, RotateCwIcon } from 'lucide-react'
 import { PopMenu, PopMenuItem } from '@/components/pop-menu'
 import { Button } from '@/components/ui/button'
@@ -9,32 +11,46 @@ import { filterPillClass } from '@/components/ui/filter-pill'
 import { FilterMenu, TabSearch, TAB_ICON_CLASS } from '@/components/filter-menu'
 import { Page } from '@/components/ui/page'
 import { openDemoDay } from '@/features/DemoStageHost'
-import { Face as StaffFace, PaneTabs } from '@/features/today/parts'
+import { onPhoneBack } from '@/mobile/backStack'
+import { Face as StaffFace } from '@/features/today/parts'
 import { openWorkCard } from '@/features/work/workUi'
 import { showToast } from '@/lib/toast'
 import { cn } from '@/lib/utils'
 import { useOffice, useWorkMode } from '@/store'
-import type { GalleryEntry, GalleryPeriod } from '@shared/gallery'
+import { hasGalleryOutputs, type GalleryEntry, type GalleryPeriod } from '@shared/gallery'
 import { countsAsStaff } from '@shared/quickChat'
 import {
   DEFAULT_RESULTS_FILTER,
+  ITEM_KINDS,
   RESULT_KINDS,
   RESULTS_PAGE,
   attachmentCount,
+  currentItem,
+  dedupeItems,
+  expandItems,
+  filterItems,
   filterResults,
   groupByDay,
   isFiltered,
+  itemsFilterOf,
+  pickItem,
   resultBadge,
   resultKinds,
   resultsStats,
   type DayKey,
+  type PickedItem,
+  type ResultItem,
+  type ResultKind,
   type ResultsFilter,
 } from '@shared/resultsView'
 import { fmtDate, fmtNumber, t } from '@shared/i18n'
 import { isQuitTask } from '@shared/taskQuit'
 import { Card, DeviceDot, Face, KindChip, Label, LoadingNote, Pane, ResultBadge, Skeleton, dayText, whenText } from './parts'
-import { ResultDetail, openTaskOnBoard } from './ResultDetail'
-import { loadResults, useResultDevice, useResults, useResultsSync, type ResultDevice } from './useResults'
+import { CardsSkeleton, NoItemsCard, ResultCards } from './ResultCards'
+import { DETAIL_BACK_ID, ResultDetail, openTaskOnBoard } from './ResultDetail'
+import { ResultViewer } from './ResultViewer'
+import { ResultsTabs } from './ResultsTabs'
+import { loadResults, useResultDevice, useResults, useResultsSync, type ResultDevice, type ResultsTab } from './useResults'
 
 type ResultState = ReturnType<typeof resultBadge>
 
@@ -48,8 +64,13 @@ const PERIODS: GalleryPeriod[] = ['week', 'month', 'all']
  */
 const SINGLE_HIDE = 'phone:hidden @max-[680px]/page:hidden'
 
+/** 목록 줄 — 상세에서 돌아올 때 초점을 돌려줄 곳 */
+const rowId = (id: string) => `result-row-${id}`
+
 export function ResultsPage() {
   useResultsSync()
+  const tab = useResults((s) => s.tab)
+  const isItems = tab === 'items'
   const status = useResults((s) => s.status)
   const entries = useResults((s) => s.entries)
   const pickId = useResults((s) => s.pickId)
@@ -63,33 +84,67 @@ export function ResultsPage() {
 
   const [filter, setFilter] = useState<ResultsFilter>(DEFAULT_RESULTS_FILTER)
   const [limit, setLimit] = useState(RESULTS_PAGE)
+  const [itemLimit, setItemLimit] = useState(RESULTS_PAGE)
+  const [picked, setPicked] = useState<PickedItem | null>(null)
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [isDetailOpen, setIsDetailOpen] = useState(false)
 
   const updateFilter = (patch: Partial<ResultsFilter>) => {
     setFilter((f) => ({ ...f, ...patch }))
     setLimit(RESULTS_PAGE)
+    setItemLimit(RESULTS_PAGE)
   }
   const clearFilter = (patch: Partial<ResultsFilter> = {}) => {
     setFilter({ ...DEFAULT_RESULTS_FILTER, ...patch })
     setLimit(RESULTS_PAGE)
+    setItemLimit(RESULTS_PAGE)
   }
 
   const now = Date.now()
   const shown = useMemo(() => filterResults(entries, filter, Date.now()), [entries, filter])
   const groups = useMemo(() => groupByDay(shown, Date.now(), filter.period === 'all' ? 'range' : 'day', limit), [shown, filter.period, limit])
+  const items = useMemo(() => filterItems(entries, filter, Date.now()), [entries, filter])
+  const itemGroups = useMemo(() => groupByDay(items, Date.now(), 'span', itemLimit), [items, itemLimit])
+  // 크게 보는 결과물은 목록을 다시 받을 때마다 최신 값으로 찾는다 (다시 올라온 결과물의 이전·다음·버전 수)
+  const bigItem = useMemo(() => picked && currentItem(entries, items, picked), [picked, entries, items])
+  const openBig = (item: ResultItem) => setPicked(pickItem(items, item))
+  const hasItems = useMemo(() => entries.some(hasGalleryOutputs), [entries])
+  const totalItems = useMemo(() => dedupeItems(expandItems(entries)).length, [entries])
+  // 지금 탭에서 실제로 걸리는 조건 (보고 탭의 '파일·보고'는 결과물 탭에서 무시)
+  const tabFilter = isItems ? itemsFilterOf(filter) : filter
+  const tabCount = isItems ? items.length : shown.length
   const stats = useMemo(() => resultsStats(entries, Date.now()), [entries])
   // 결과 줄 배지: 검토 대기 / 완료 / 그만둠 (업무가 지워졌으면 완료)
   const taskStatus = useMemo(() => new Map(tasks.map((x) => [x.id, resultBadge(x.status, isQuitTask(x))])), [tasks])
   // 고른 게 없으면 맨 위 결과 (한 칸 배치에선 줄을 눌러야 상세가 보인다)
   const selected = shown.find((e) => e.id === selectedId) ?? shown[0] ?? null
-  const showDetail = isDetailOpen && selected !== null
+  const showDetail = !isItems && isDetailOpen && selected !== null
   const listHide = showDetail && SINGLE_HIDE
 
+  const showTab = (v: ResultsTab) => useResults.setState({ tab: v })
   const select = (id: string) => {
     setSelectedId(id)
     setIsDetailOpen(true)
   }
+  // 상세 → 목록: 보던 줄로 돌아간다 (한 칸 배치에서만 목록이 새로 나타난다)
+  const selectedRow = selected?.id
+  const backToList = useCallback(() => {
+    setIsDetailOpen(false)
+    requestAnimationFrame(() => {
+      const row = selectedRow === undefined ? null : document.getElementById(rowId(selectedRow))
+      row?.scrollIntoView({ block: 'center' })
+      row?.focus({ preventScroll: true })
+    })
+  }, [selectedRow])
+  // 휴대폰 뒤로 가기: 상세가 화면을 덮었을 때(뒤로 단추가 보일 때)만 목록으로
+  useEffect(() => {
+    if (!showDetail) return
+    return onPhoneBack(() => {
+      if (!document.getElementById(DETAIL_BACK_ID)?.offsetParent) return false
+      backToList()
+      return true
+    })
+  }, [showDetail, backToList])
 
   // 다른 화면의 '결과 보기'로 들어오면 그 결과를 고른다 (기간 밖이면 '전체'로). 아직 결과가 없는 업무(검토 전에 지운 결과 등)면 카드의 보고 탭을 연다
   useEffect(() => {
@@ -101,11 +156,13 @@ export function ResultsPage() {
       return
     }
     if (!filterResults([e], filter, Date.now()).length) clearFilter({ period: 'all' })
+    showTab('reports')
+    setPicked(null)
     select(e.id)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pickId, status, entries])
 
-  // 검토를 끝낸 카드(검토 → 완료)가 생기면 그 결과를 고르고 알린다 (시안 done)
+  // 검토를 끝낸 카드(검토 → 완료)가 생기면 알리고, 보고 탭이면 그 결과를 고른다 (시안 done)
   const prevStatus = useRef<Map<string, string> | null>(null)
   useEffect(() => {
     const prev = prevStatus.current
@@ -115,7 +172,8 @@ export function ResultsPage() {
       if (task.status !== 'done' || prev.get(task.id) !== 'review') continue
       const e = useResults.getState().entries.find((x) => x.id === task.id)
       if (!e) continue
-      setSelectedId(e.id)
+      // 결과물 탭을 보는 중이면 화면을 바꾸지 않고 알리기만 한다
+      if (useResults.getState().tab === 'reports') setSelectedId(e.id)
       showToast({
         kind: 'ok',
         title: t('v2results.toast.collected'),
@@ -160,42 +218,40 @@ export function ResultsPage() {
   const emptyFace = <StaffFace staff={staff.find((s) => s.kind === 'hired' && countsAsStaff(s))} size={48} />
   const hasAside = status === 'ready' && entries.length > 0
 
-  // 탭 줄 하나에 거르기·찾기·⋯ (애플식 한 줄 거르기). 예전 찾기·기간·종류·프로젝트 줄(폰은 두 줄)을 깔때기·돋보기로 접었다
+  // 탭 줄 하나 — 판 안이 아니라 바탕에 바로. 찾기·거르기는 오른쪽 단추
   const tabs = (
-    <PaneTabs<'byTask' | 'dailyLog'>
-      label={t('v2results.tabs')}
-      memoryKey="results"
-      value="byTask"
-      // 하루 기록은 따로 화면(report)이라 탭을 누르면 그 화면으로 간다 — 위쪽 묶음 탭 줄 대신 (navGroups OWN_TAB_VIEWS)
-      onChange={(v) => v === 'dailyLog' && openDailyLog()}
-      options={[
-        { value: 'byTask', label: t('v2results.tab.byTask'), n: fmtNumber(shown.length) },
-        { value: 'dailyLog', label: t('v2results.tab.dailyLog') },
-      ]}
+    <ResultsTabs
+      value={tab}
+      counts={status === 'ready' ? { items: items.length, reports: shown.length } : undefined}
       right={
-        <div className="flex items-center gap-2">
-          <ResultsFilterMenu filter={filter} labs={labs} onChange={updateFilter} />
-          <TabSearch query={filter.query} onChange={(q) => updateFilter({ query: q })} label={t('v2results.search')} />
-        </div>
+        status === 'ready' && (
+          <div className="flex items-center gap-2 phone:gap-1">
+            {/* 기본은 최근 30일만 보인다는 표시 — 보고 탭은 목록 머리에, 폰은 아래 줄에, 거르는 중이면 조건 줄에 이미 있다 */}
+            {isItems && entries.length > 0 && !isFiltered(tabFilter) && <span className="phone:hidden text-muted-foreground text-xs whitespace-nowrap">{t(`gallery.period.${filter.period}`)}</span>}
+            <TabSearch query={filter.query} onChange={(q) => updateFilter({ query: q })} label={t('v2results.search')} />
+            <ResultsFilterMenu filter={tabFilter} kinds={isItems ? ITEM_KINDS : RESULT_KINDS} labs={labs} onChange={updateFilter} />
+          </div>
+        )
       }
     />
   )
-  /** 결과가 없을 때 탭 줄만 담는 판 */
-  const tabPane = <Pane className="pb-[13px] phone:pb-2.5">{tabs}</Pane>
+  // 결과가 없을 때: 조건을 걸었으면 '맞는 것 없음', 아니면 기간 밖일 수 있다고 알린다
+  const noMatch = isFiltered(tabFilter) ? <NoMatchCard onClear={() => clearFilter()} /> : <FilterHintCard onClear={() => clearFilter({ period: 'all' })} />
 
   return (
-    <Page title={t('navGroup.results')} description={t('v2results.desc')} actions={headActions}>
+    <Page title={t('navGroup.results')} description={t('v2results.desc')} actions={headActions} isPhoneHeadHidden>
       <div className="flex flex-col gap-4">
-        {/* 'n건 중 m건' 줄 — 거르는 중에만 글자가 보이지만 자리(46px)는 늘 둔다: 하루 기록의 날짜 줄과 같은 높이라 탭으로 오갈 때 목록 판이 같은 자리에서 시작한다 (113절) */}
+        <div className={cn(listHide)}>{tabs}</div>
+        {/* 거르는 중이면 'n건 중 m건'. 폰은 머리 단추가 없어 ⋯(데모데이·하루 기록)도 이 줄에 — 거르지 않을 땐 기간만 적는다 */}
         {status === 'ready' && (
-          <div className={cn('flex min-h-[46px] items-center gap-2', listHide)}>
-            {entries.length > 0 && isFiltered(filter) && (
+          <div className={cn('flex min-h-10 items-center gap-2', !(entries.length > 0 && isFiltered(tabFilter)) && 'phone:flex hidden', listHide)}>
+            {entries.length > 0 && isFiltered(tabFilter) ? (
               <div className="min-w-0 flex-1">
-                <MatchLine total={entries.length} n={shown.length} filter={filter} labName={labs.find((l) => l.id === filter.labId)?.name} onClear={() => clearFilter()} />
+                <MatchLine total={isItems ? totalItems : entries.length} n={tabCount} filter={tabFilter} labName={labs.find((l) => l.id === filter.labId)?.name} onClear={() => clearFilter()} />
               </div>
+            ) : (
+              <span className="text-muted-foreground min-w-0 flex-1 px-1 text-sm">{entries.length > 0 && t('v2results.note', { period: t(`gallery.period.${filter.period}`) })}</span>
             )}
-            {/* 폰 ⋯: 폰은 머리 버튼(데모데이·하루 기록)이 없어 여기서 — PC는 머리 버튼 그대로.
-                탭 줄에 두면 '하루 기록' 탭 글자가 잘려서(390 폭, 46px 모자람) 늘 비어 있는 이 줄 오른쪽에 */}
             <PopMenu opens="down" className="phone:block ml-auto hidden shrink-0" icon={<EllipsisIcon />} label={t('v2results.moreMenuAria')} buttonClassName={cn(filterPillClass(), TAB_ICON_CLASS)}>
               {(close) => (
                 <>
@@ -213,9 +269,20 @@ export function ResultsPage() {
             </PopMenu>
           </div>
         )}
-        {status === 'loading' && <LoadingState />}
+        {status === 'loading' && <LoadingState isItems={isItems} />}
         {status === 'error' && <LoadFailState />}
-        {status === 'ready' && (
+        {status === 'ready' &&
+          isItems &&
+          (isEmpty ? (
+            <EmptyCard face={emptyFace} onNew={() => openNewTask()} />
+          ) : !hasItems ? (
+            <NoItemsCard onReports={() => showTab('reports')} />
+          ) : items.length === 0 ? (
+            noMatch
+          ) : (
+            <ResultCards groups={itemGroups} left={items.length - itemLimit} now={now} onOpen={openBig} onMore={() => setItemLimit((n) => n + RESULTS_PAGE)} />
+          ))}
+        {status === 'ready' && !isItems && (
           <div
             className={cn(
               'grid grid-cols-1 items-start gap-4',
@@ -228,26 +295,13 @@ export function ResultsPage() {
               {isEmpty ? (
                 // 시안 results empty: 기간 등 거르기가 걸려 있으면 '필터 때문에 안 보일 수도' 판도 같이
                 <>
-                  {tabPane}
                   <EmptyCard face={emptyFace} onNew={() => openNewTask()} />
                   {(filter.period !== 'all' || isFiltered(filter)) && <FilterHintCard onClear={() => clearFilter({ period: 'all' })} />}
                 </>
               ) : shown.length === 0 ? (
-                // 결과가 없어도 탭 줄(거르기·찾기)은 남긴다 — 찾는 말을 고치거나 거르기를 바꿀 수 있게
-                <>
-                  {tabPane}
-                  {isFiltered(filter) ? (
-                    <NoMatchCard onClear={() => clearFilter()} />
-                  ) : (
-                    <>
-                      <EmptyCard face={emptyFace} onNew={() => openNewTask()} />
-                      <FilterHintCard onClear={() => clearFilter({ period: 'all' })} />
-                    </>
-                  )}
-                </>
+                noMatch
               ) : (
                 <ResultList
-                  tabs={tabs}
                   groups={groups}
                   count={shown.length}
                   filter={filter}
@@ -263,7 +317,7 @@ export function ResultsPage() {
             </div>
             <div className={cn('flex min-w-0 flex-col gap-4', !showDetail && SINGLE_HIDE)}>
               {selected ? (
-                <ResultDetail key={selected.id} entry={selected} device={device} onBack={() => setIsDetailOpen(false)} />
+                <ResultDetail key={selected.id} entry={selected} device={device} onBack={backToList} onOpen={openBig} />
               ) : (
                 <Pane className="flex flex-col gap-2 p-5">
                   <h2 className="m-0 text-base leading-6 font-bold">{t('v2results.pick.title')}</h2>
@@ -275,13 +329,13 @@ export function ResultsPage() {
           </div>
         )}
       </div>
-
+      <ResultViewer item={bigItem} shown={items} onChange={openBig} onClose={() => setPicked(null)} />
     </Page>
   )
 }
 
 /** 깔때기 거르기: 기간 · 종류 · 프로젝트 세 묶음 (프로젝트는 있을 때만). 찾기는 옆 돋보기 */
-function ResultsFilterMenu({ filter, labs, onChange }: { filter: ResultsFilter; labs: { id: string; name: string }[]; onChange: (patch: Partial<ResultsFilter>) => void }) {
+function ResultsFilterMenu({ filter, kinds, labs, onChange }: { filter: ResultsFilter; kinds: ResultKind[]; labs: { id: string; name: string }[]; onChange: (patch: Partial<ResultsFilter>) => void }) {
   const lab = labs.find((l) => l.id === filter.labId)
   // 켜짐 = 기본(이번 달·전체·전체)이 아닌 것 — 결과 수 줄(isFiltered)과 같은 기준
   const on = [filter.period !== DEFAULT_RESULTS_FILTER.period ? t(`gallery.period.${filter.period}`) : '', filter.kind ? t(`v2results.kind.${filter.kind}`) : '', lab?.name ?? ''].filter(Boolean)
@@ -290,7 +344,7 @@ function ResultsFilterMenu({ filter, labs, onChange }: { filter: ResultsFilter; 
       on={on}
       groups={[
         { head: t('payroll.range.label'), items: PERIODS.map((p) => ({ key: `p:${p}`, isOn: filter.period === p, text: t(`gallery.period.${p}`), pick: () => onChange({ period: p }) })) },
-        { head: t('inboxv2.filterKind'), items: [null, ...RESULT_KINDS].map((k) => ({ key: `k:${k ?? 'all'}`, isOn: filter.kind === k, text: k ? t(`v2results.kind.${k}`) : t('v2results.all'), pick: () => onChange({ kind: k }) })) },
+        { head: t('inboxv2.filterKind'), items: [null, ...kinds].map((k) => ({ key: `k:${k ?? 'all'}`, isOn: filter.kind === k, text: k ? t(`v2results.kind.${k}`) : t('v2results.all'), pick: () => onChange({ kind: k }) })) },
         ...(labs.length > 0
           ? [{ head: t('wk.fact.project'), items: [null, ...labs].map((l) => ({ key: `l:${l?.id ?? 'all'}`, isOn: (filter.labId ?? null) === (l?.id ?? null), text: l ? l.name : t('v2results.all'), pick: () => onChange({ labId: l?.id ?? null }) })) }]
           : []),
@@ -334,14 +388,17 @@ function dayLabel(key: DayKey, now: number): string {
       return t(`v2results.day.${key.kind}`)
     case 'day':
       return dayText(key.at, now)
+    case 'recent':
+    case 'last7':
+    case 'before':
+      return t(`v2results.day.${key.kind}`)
     case 'monthOf':
       return fmtDate(key.at, { year: 'numeric', month: 'long' })
   }
 }
 
-/** 목록 판: 탭 '업무별 결과 n · 하루 기록' → 머리 '완료·보관 n' → 날짜 묶음 → 줄 → 'n건 더 보기' (시안 results.js list()) */
+/** 보고 탭의 목록 판: 머리 '완료·보관 n' → 날짜 묶음 → 줄 → 'n건 더 보기' (시안 results.js list()) */
 function ResultList({
-  tabs,
   groups,
   count,
   filter,
@@ -353,7 +410,6 @@ function ResultList({
   onSelect,
   onMore,
 }: {
-  tabs: ReactNode
   groups: ReturnType<typeof groupByDay<GalleryEntry>>
   count: number
   filter: ResultsFilter
@@ -373,7 +429,6 @@ function ResultList({
       })
   return (
     <Pane>
-      {tabs}
       <div className="flex min-w-0 flex-wrap items-baseline justify-between gap-2 px-4 pt-4 pb-1">
         <h2 className="m-0 text-[15px] leading-[22px] font-bold">
           {t('v2results.listTitle')} <span className="text-primary">{fmtNumber(count)}</span>
@@ -443,6 +498,7 @@ function ResultRow({
   return (
     <button
       type="button"
+      id={rowId(e.id)}
       onClick={onSelect}
       aria-current={isSelected ? 'true' : undefined}
       className={cn(
@@ -563,7 +619,14 @@ function NoMatchCard({ onClear }: { onClear: () => void }) {
 }
 
 /** 불러오는 중: 글자 안내 + 목록·상세·오른쪽 뼈대 (시안 loading) */
-function LoadingState() {
+function LoadingState({ isItems }: { isItems: boolean }) {
+  if (isItems)
+    return (
+      <>
+        <LoadingNote>{t('v2results.loading')}</LoadingNote>
+        <CardsSkeleton />
+      </>
+    )
   return (
     <>
       <LoadingNote>{t('v2results.loading')}</LoadingNote>

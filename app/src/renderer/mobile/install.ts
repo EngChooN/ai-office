@@ -6,7 +6,9 @@ import { isPhoneLayout } from '@/layout/useLayout'
 import { createLayoutTracker, setLayoutState } from '@/layout/layoutState'
 import { createBridge, type BridgeNotice } from './bridge'
 import { createRemoteOffice, SCREEN_CAPABILITIES } from './remoteOffice'
+import { setPreviewArtifact } from '@/lib/artifactPreview'
 import { useMobileUi } from './ui'
+import { runPhoneBack } from './backStack'
 import { t } from '@shared/i18n'
 
 const port = window.OfficeBridge
@@ -30,6 +32,7 @@ const session = createRemoteOffice(bridge, {
   },
 })
 window.office = session.office
+setPreviewArtifact(session.previewArtifact)
 document.documentElement.dataset.shell = 'mobile'
 
 // 놓친 이벤트: 스냅샷·단체방·최근 기록을 다시 읽는다
@@ -55,7 +58,7 @@ bridge.on((msg) => {
   if (msg.type === 'back') bridge.notify({ type: 'backResult', handled: handleBack() })
 })
 
-/** 안드로이드 뒤로 가기: 열린 대화상자·시트 → 직원 패널 → 직전 탭. 닫을 게 없으면 false (셸이 앱을 뒤로 보낸다) */
+/** 안드로이드 뒤로 가기: 열린 대화상자·시트 → 직원 패널 → 화면 안 한 단계(결과 상세 → 목록, backStack) → 직전 탭. 닫을 게 없으면 false (셸이 앱을 뒤로 보낸다) */
 export function handleBack(): boolean {
   // 대화상자·아래 시트(더보기·경로 입력 포함)는 모두 Radix Dialog — Esc와 같은 길로 닫는다
   const dialogs = document.querySelectorAll('[role="dialog"][data-state="open"], [role="alertdialog"][data-state="open"]')
@@ -69,6 +72,7 @@ export function handleBack(): boolean {
     office.select(null)
     return true
   }
+  if (runPhoneBack()) return true
   const { history } = useMobileUi.getState()
   const prev = history.at(-1)
   if (!prev) return false

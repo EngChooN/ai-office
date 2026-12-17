@@ -16,7 +16,7 @@ import type { Attachment } from '@shared/types'
 import { WorkDialog } from '../work/WorkDialog'
 import { docGroups, previewDocument, sizeLabel } from './docView'
 
-type DocFile = DocArtifact<Attachment> & { isInput?: boolean }
+export type DocFile = DocArtifact<Attachment> & { isInput?: boolean }
 type Preview = Awaited<ReturnType<typeof window.office.docPreview>>
 
 const KIND_STYLE: Record<DocKind, { color: string; letter: string }> = {
@@ -45,14 +45,14 @@ const useDocViewer = create<DocViewerUi>(() => ({ open: null }))
 export const openDocViewer = (files: DocFile[], index: number, sub?: string) => useDocViewer.setState((s) => ({ open: { files, index, sub, nonce: (s.open?.nonce ?? 0) + 1 } }))
 const closeDocViewer = () => useDocViewer.setState({ open: null })
 
-async function openFile(f: DocFile) {
+export async function openFile(f: DocFile) {
   try {
     await window.office.openAttachment(f.id)
   } catch {
     showToast({ kind: 'err', title: t('docUi.openFail') })
   }
 }
-async function downloadFile(f: DocFile) {
+export async function downloadFile(f: DocFile) {
   try {
     if (IS_REMOTE_SCREEN) return await window.office.openAttachment(f.id)
     const saved = await window.office.docSave(f.id)
@@ -134,19 +134,11 @@ function DocGroup({ kind, files, sub }: { kind: 'made' | 'input'; files: DocFile
   )
 }
 
-/** 앱 안 간단 미리보기 창 (App에 한 번) — 파일 탭으로 같은 업무의 다른 문서로 옮겨 간다 */
-export function DocViewer() {
-  const { held, isOpen } = useHeld(useDocViewer((s) => s.open))
-  const [index, setIndex] = useState(0)
+/** 미리보기 창 안쪽: 간단 보기 안내 + 내용(또는 실패 까닭) — 미리보기 창과 결과물 크게 보기가 같이 쓴다 */
+export function DocPreviewBody({ file }: { file: DocFile }) {
   const [preview, setPreview] = useState<Preview | null>(null)
   const [isFailed, setIsFailed] = useState(false)
   useEffect(() => {
-    if (held) setIndex(held.index)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [held?.nonce])
-  const file = held?.files[index]
-  useEffect(() => {
-    if (!file) return
     let isLive = true
     setPreview(null)
     setIsFailed(false)
@@ -157,9 +149,42 @@ export function DocViewer() {
     return () => {
       isLive = false
     }
-  }, [file?.id])
-  if (!held || !file) return null
+  }, [file.id])
   const isDark = document.documentElement.dataset.mode === 'dark'
+  return (
+    <>
+      <p className="text-muted-foreground m-0 flex items-start gap-1.5 rounded-(--r-in) bg-(--fill) px-3 py-2 text-[13px] phone:text-[15px]">
+        <InfoIcon className="mt-0.5 size-4 shrink-0" />
+        {t(IS_REMOTE_SCREEN ? 'doc.noticePhone' : 'doc.notice')}
+        {preview?.ok && preview.truncated && ` ${t('doc.truncated')}`}
+      </p>
+      {isFailed || (preview && !preview.ok) ? (
+        <p role="alert" className="m-0 rounded-(--r-in) bg-(--err-bg) p-4 text-sm font-semibold text-(--err) phone:text-base">
+          {tx(docFailKey(preview && !preview.ok ? preview.reason : undefined, IS_REMOTE_SCREEN), t('doc.fail.broken'))}
+        </p>
+      ) : !preview ? (
+        <p className="text-muted-foreground m-0 flex items-center gap-2 p-4 text-sm phone:text-base">
+          <LoaderIcon className="size-4 animate-spin" />
+          {t('docUi.loading')}
+        </p>
+      ) : (
+        // 스크립트·같은 출처 없이 가둔다 (sandbox 빈 값) — 문서 안 매크로·링크는 동작하지 않는다
+        <iframe sandbox="" srcDoc={previewDocument(preview.html, isDark)} title={file.name} className="min-h-[60vh] w-full flex-1 rounded-(--r-in) border-0 shadow-(--shadow-card)" />
+      )}
+    </>
+  )
+}
+
+/** 앱 안 간단 미리보기 창 (App에 한 번) — 파일 탭으로 같은 업무의 다른 문서로 옮겨 간다 */
+export function DocViewer() {
+  const { held, isOpen } = useHeld(useDocViewer((s) => s.open))
+  const [index, setIndex] = useState(0)
+  useEffect(() => {
+    if (held) setIndex(held.index)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [held?.nonce])
+  const file = held?.files[index]
+  if (!held || !file) return null
   return (
     <WorkDialog
       open={isOpen}
@@ -207,24 +232,7 @@ export function DocViewer() {
         </>
       }
     >
-      <p className="text-muted-foreground m-0 flex items-start gap-1.5 rounded-(--r-in) bg-(--fill) px-3 py-2 text-[13px] phone:text-[15px]">
-        <InfoIcon className="mt-0.5 size-4 shrink-0" />
-        {t(IS_REMOTE_SCREEN ? 'doc.noticePhone' : 'doc.notice')}
-        {preview?.ok && preview.truncated && ` ${t('doc.truncated')}`}
-      </p>
-      {isFailed || (preview && !preview.ok) ? (
-        <p role="alert" className="m-0 rounded-(--r-in) bg-(--err-bg) p-4 text-sm font-semibold text-(--err) phone:text-base">
-          {tx(docFailKey(preview && !preview.ok ? preview.reason : undefined, IS_REMOTE_SCREEN), t('doc.fail.broken'))}
-        </p>
-      ) : !preview ? (
-        <p className="text-muted-foreground m-0 flex items-center gap-2 p-4 text-sm phone:text-base">
-          <LoaderIcon className="size-4 animate-spin" />
-          {t('docUi.loading')}
-        </p>
-      ) : (
-        // 스크립트·같은 출처 없이 가둔다 (sandbox 빈 값) — 문서 안 매크로·링크는 동작하지 않는다
-        <iframe sandbox="" srcDoc={previewDocument(preview.html, isDark)} title={file.name} className="min-h-[60vh] w-full flex-1 rounded-(--r-in) border-0 shadow-(--shadow-card)" />
-      )}
+      <DocPreviewBody file={file} />
     </WorkDialog>
   )
 }
