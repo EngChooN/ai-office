@@ -7461,6 +7461,14 @@ ${m.summary}`, teamId: this.teamOf(chair.id)?.id ?? null, labId: lab?.id ?? null
     const text = input.text.trim()
     if (!text && !input.attachments?.length) return
     const isOnce = input.kind === 'once'
+    const picked = input.taskTarget
+    // 비서가 시간·글만 고치면 '받는 업무'가 안 온다 — 같은 방이면 예전 값을 지킨다 (방을 옮기면 옛 업무 대화방에 숨지 않게 푼다)
+    const taskTarget: ChatTaskTarget | undefined =
+      picked && ['task', 'new', 'none'].includes(picked.kind)
+        ? { kind: picked.kind, ...(typeof picked.taskId === 'string' ? { taskId: picked.taskId } : {}), ...(picked.inThread === true ? { inThread: true } : {}) }
+        : prev && (prev.room || null) === (input.room || null)
+          ? prev.taskTarget
+          : undefined
     const next: ChatReservation = {
       id: input.id,
       kind: isOnce ? 'once' : 'repeat',
@@ -7473,7 +7481,7 @@ ${m.summary}`, teamId: this.teamOf(chair.id)?.id ?? null, labId: lab?.id ?? null
       sentCount: prev?.sentCount ?? 0,
       createdAt: prev?.createdAt ?? Date.now(),
       // 만들 때 '받는 업무'에 보인 값 — 보낼 시각까지 그대로 가져간다
-      ...(input.taskTarget && ['task', 'new', 'none'].includes(input.taskTarget.kind) ? { taskTarget: { kind: input.taskTarget.kind, ...(typeof input.taskTarget.taskId === 'string' ? { taskId: input.taskTarget.taskId } : {}), ...(input.taskTarget.inThread === true ? { inThread: true } : {}) } } : {}),
+      ...(taskTarget ? { taskTarget } : {}),
     }
     // 오후에 '평일 9시 반복'을 만들면 바로 한 번 나가지 않게, 오늘 몫은 건너뛴다
     this.putReservation(skipPassedToday(next, new Date()))

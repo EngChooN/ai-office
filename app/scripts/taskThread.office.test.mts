@@ -299,6 +299,30 @@ for (const viaPhone of [false, true])
     assert.deepEqual(db.loadChatReservations().find((r) => r.id === 'th-2')?.taskTarget, target, '반복은 보낸 뒤에도 값이 남는다')
   })
 
+test('받는 업무 없이 예약을 고치면(비서) 같은 방에서는 예전 업무를 지키고, 방을 옮기면 푼다', async () => {
+  const { team, id } = await start()
+  const target = { kind: 'task', taskId: id, inThread: true } as const
+  const saved = (rid: string) => db.loadChatReservations().find((r) => r.id === rid)
+  office.saveChatReservation(once('ed-1', '고칠 예약', team.id, target))
+  office.saveChatReservation(once('ed-2', '옮길 예약', team.id, target))
+  // 비서는 받는 업무 칸을 모른다 — 시간만 바꿔 같은 id로 저장
+  const at = Date.now() + 120_000
+  office.saveChatReservation({ id: 'ed-1', kind: 'once', text: '고칠 예약', room: team.id, at, enabled: true })
+  assert.equal(saved('ed-1')?.at, at)
+  assert.deepEqual(saved('ed-1')?.taskTarget, target)
+  office.chatReservationAction('ed-1', 'send')
+  await flush()
+  const m = chat(chatIdOf('고칠 예약'))!
+  assert.equal(m.threadOnly, true)
+  assert.equal(m.linkedTask?.taskId, id)
+  office.saveChatReservation({ id: 'ed-2', kind: 'once', text: '옮길 예약', room: null, at, enabled: true })
+  assert.equal(saved('ed-2')?.taskTarget, undefined)
+  // 값을 직접 주면 그 값으로 바뀐다
+  office.saveChatReservation(once('ed-3', '바꿀 예약', team.id, target))
+  office.saveChatReservation(once('ed-3', '바꿀 예약', team.id, { kind: 'new' }))
+  assert.deepEqual(saved('ed-3')?.taskTarget, { kind: 'new' })
+})
+
 test('단체방에서 업무를 골라 예약한 말은 단체방에도 보인다', async () => {
   const { team, id } = await start()
   const m = await reserveAndSend(once('rm-1', '단체방 예약', team.id, { kind: 'task', taskId: id }), true)
