@@ -88,7 +88,7 @@ export function NoteList({ className, onExample }: { className?: string; /** 폰
           </ul>
           {CAN_WRITE && dead.length > 0 && !q && (
             <div className="mt-1.5 border-t border-(--line)">
-              <Button variant="ghost" aria-expanded={isTrashOpen} onClick={() => setIsTrashOpen((v) => !v)} className="text-muted-foreground h-11 w-full justify-start rounded-none px-4 text-[12.5px]">
+              <Button variant="ghost" aria-expanded={isTrashOpen} onClick={() => setIsTrashOpen((v) => !v)} className="text-muted-foreground h-11 w-full justify-start rounded-none px-4 phone:px-4 text-[12.5px]">
                 <Trash2Icon className="size-4" />
                 {t('memo.trash', { n: dead.length })}
                 <ChevronDownIcon className={cn('ml-auto size-4 transition-transform', isTrashOpen && 'rotate-180')} />
@@ -135,7 +135,7 @@ function NoteRow({ note: n, title, preview, isOpen }: { note: MemoNoteSummary; t
       aria-current={isOpen ? 'true' : undefined}
       onClick={() => void openNote(n.id)}
       data-memo-note={n.id}
-      className={cn('text-foreground h-auto w-full flex-col items-stretch gap-0.5 rounded-none px-4 py-2.5 text-left font-normal whitespace-normal', isOpen && 'bg-(--sel) hover:bg-(--sel)')}
+      className={cn('text-foreground h-auto w-full flex-col items-stretch gap-0.5 rounded-none px-4 phone:px-4 py-2.5 text-left font-normal whitespace-normal', isOpen && 'bg-(--sel) hover:bg-(--sel)')}
     >
       <b className="truncate text-sm leading-[1.35] phone:text-base font-semibold">{title || t('memo.untitled')}</b>
       {preview && <span className="text-muted-foreground truncate text-[12.5px] leading-[1.4] phone:text-sm">{preview}</span>}
