@@ -839,13 +839,13 @@ export default {
   'settingsPage.remote.desc': { ko: '휴대폰이나 내 다른 PC에서 이 사무실을 쓰고, 다른 PC의 사무실도 여기서 열어요.', en: "Use this office from your phone or another PC, and open another PC's office here.", ja: 'スマホや自分の別のPCからこのオフィスを使い、別のPCのオフィスもここで開けます。', zh: '用手机或你的另一台电脑使用这个办公室，也能在这里打开另一台电脑的办公室。' },
   'settingsPage.guide.title': { ko: '안내', en: 'Guides', ja: 'ご案内', zh: '指南' },
   'settingsPage.guide.desc': {
-    ko: '처음 실행 때 본 소개·준비 점검, 메뉴 둘러보기, 연습 튜토리얼(업무 맡기기·회의 열기)을 다시 할 수 있어요.',
-    en: 'You can replay the intro and setup check from your first launch, the menu tour, and the practice tutorial (assign a task, hold a meeting).',
-    ja: '初回起動時に見た紹介・準備チェック、メニューツアー、練習チュートリアル（業務を任せる・会議を開く）をもう一度できます。',
-    zh: '可以重新查看首次启动时的介绍和准备检查、菜单导览，以及练习教程（分配任务、召开会议）。',
+    ko: '처음 안내와 화면 둘러보기, 연습(업무 맡기기·회의 열기)을 다시 할 수 있어요.',
+    en: 'You can replay the intro guide, the screen tour, and practice (assign a task, hold a meeting).',
+    ja: 'You can replay the intro guide, the screen tour, and practice (assign a task, hold a meeting).',
+    zh: 'You can replay the intro guide, the screen tour, and practice (assign a task, hold a meeting).',
   },
   'settingsPage.guide.onboarding': { ko: '처음 안내 다시 보기', en: 'Replay the intro', ja: '初回の案内をもう一度見る', zh: '重新查看入门指南' },
-  'settingsPage.guide.practice': { ko: '연습 튜토리얼 해 보기', en: 'Try the practice tutorial', ja: '練習チュートリアルをやってみる', zh: '试试练习教程' },
+  'settingsPage.guide.practice': { ko: '연습해 보기', en: 'Try practice', ja: 'Try practice', zh: 'Try practice' },
   'settingsPage.guide.feedback': { ko: '피드백 보내기', en: 'Send feedback', ja: 'フィードバックを送る', zh: '发送反馈' },
   'sidebar.workMode.tip': {
     ko: '켜면 사무실 지도·코인·상점·레벨을 숨기고 업무 화면만 보여요.',

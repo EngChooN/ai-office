@@ -473,6 +473,12 @@ export default {
       ja: 'スタッフの報告や承認依頼がチャットで届きます。「@名前」で呼ぶと、そのスタッフに指示が届きます。',
       zh: '员工的汇报和审批请求会以聊天消息的形式出现。用"@名字"呼叫某位员工，指示就会发给他。',
     },
+    'coachTour.memo.body': {
+      ko: '나만 보는 노트예요. 생각나는 대로 적어 두고, 맡길 줄만 골라 [일 시키기]를 누르면 직원에게 전해져요.',
+      en: 'A notebook only you can see. Jot things down as they come to mind, pick the lines to hand off, and press [Assign work] to pass them to staff.',
+      ja: 'A notebook only you can see. Jot things down as they come to mind, pick the lines to hand off, and press [Assign work] to pass them to staff.',
+      zh: 'A notebook only you can see. Jot things down as they come to mind, pick the lines to hand off, and press [Assign work] to pass them to staff.',
+    },
     'coachTour.meeting.body': {
       ko: '직원 여럿을 불러 한 주제로 토론시키면 회의록과 할 일 카드가 만들어져요.',
       en: 'Bring several staff together to discuss a topic, and you will get meeting minutes and task cards.',
@@ -559,7 +565,7 @@ export default {
       zh: '这是把 AI 当作员工、把工作交给它的专属办公室。用一个练习任务，2 分钟内就能上手。',
     },
     'onboarding.welcome.flow.task': { ko: '일 시키기', en: 'Assign', ja: '仕事を頼む', zh: '分配工作' },
-    'onboarding.welcome.flow.approve': { ko: '결재하기', en: 'Approve', ja: '承認する', zh: '审批' },
+    'onboarding.welcome.flow.approve': { ko: '허락하기', en: 'Allow', ja: 'Allow', zh: 'Allow' },
     'onboarding.welcome.flow.result': { ko: '결과 받기', en: 'Get results', ja: '結果を受け取る', zh: '拿到结果' },
     'onboarding.welcome.free': { ko: '연습은 AI 사용량이 들지 않아요', en: "Practice doesn't use any AI quota", ja: '練習ではAI使用量はかかりません', zh: '练习不消耗 AI 用量' },
     'onboarding.login.toPractice': { ko: '확인하고 연습 시작', en: 'Continue to practice', ja: '確認して練習を始める', zh: '确认并开始练习' },
@@ -568,10 +574,10 @@ export default {
     'onboarding.finish.hireDesc': { ko: '직무만 고르면 돼요 · 작업 폴더는 이때 골라요', en: 'Just pick a role · choose the work folder here', ja: '職務を選ぶだけ · 作業フォルダはここで選びます', zh: '选好职务就行 · 工作文件夹在这里选' },
     'onboarding.finish.more': { ko: '원하면 더 해 보기 (선택)', en: 'Want more? (optional)', ja: 'もっと試す（任意）', zh: '想多试试？（可选）' },
     'onboarding.finish.cleanupNote': {
-      ko: '연습 직원과 기록은 첫 직원을 추가하면 저절로 정리돼요.',
-      en: 'The practice staff and their records are cleared automatically when you add your first staff member.',
-      ja: '練習用スタッフと記録は、最初のスタッフを追加すると自動で片付きます。',
-      zh: '添加第一位员工后，练习员工和相关记录会自动清理。',
+      ko: '연습 직원과 연습 기록은 안내가 끝나면 저절로 정리돼요.',
+      en: 'The practice staff and practice records are cleared automatically when the guide ends.',
+      ja: 'The practice staff and practice records are cleared automatically when the guide ends.',
+      zh: 'The practice staff and practice records are cleared automatically when the guide ends.',
     },
     'onboarding.later.short': { ko: '나중에', en: 'Later', ja: '後で', zh: '稍后' },
     'onboarding.login.desc': {

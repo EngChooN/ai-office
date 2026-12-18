@@ -193,3 +193,36 @@ Tutorial.persist() ─ (저장) + syncApproval(): 걸음이 허락 걸음이면 
 ## 8. 정리드에게 정해 주실 것
 
 없음(두 안이 같은 결론이라 갈림길이 사라졌다). 다만 확정 설계에서 **정리 구조는 박패턴의 선언식 맞추기**를 택했다. 이를 원치 않으면(`persist` 안 맞추기가 부담스러우면) 최가독의 "지점별 비우기"로 바꿔도 7-2의 #1~9·15~17은 그대로 쓸 수 있고, #10·11만 지점별 호출로 바뀐다. 추천: 선언식(누락 방지·시험 1개로 전부 덮음).
+
+## 9. 임시 영어 키 목록 (3단계, 6단계에서 번역)
+
+3단계에서 한국어 최종 글(기획서 13절)을 넣으면서, 일본어(ja)·중국어(zh)는 영어(en)와 같은 글로 임시로 넣었다. 6단계에서 이 목록의 ja·zh를 옮긴다.
+
+**새 키 (ja·zh = 임시 영어) — 36개**
+
+- `dict/guideHint.ts`: `firstHint.today`, `firstHint.island`, `firstHint.memo`, `firstHint.memo.remote`, `firstHint.results`, `helpMenu.ways`, `helpMenu.waysSub`
+- `dict/v3onboard.ts`: `ways.title`, `ways.desc`, `ways.chat.title`, `ways.chat.body`, `ways.memo.title`, `ways.memo.body`, `ways.ai.title`, `ways.ai.body`, `ways.tools.title`, `ways.tools.body`, `ways.secretary.title`, `ways.secretary.body`, `ways.office.title`, `ways.office.body`, `ways.try`, `ways.hire`, `ways.skip`, `ways.skipToast`, `ways.needStaff`, `ways.more.phone`, `ways.more.phoneDesc`, `phoneIntro.way.chat.title`, `phoneIntro.way.chat.body`, `phoneIntro.way.memo.title`, `phoneIntro.way.memo.body`, `phoneIntro.way.results.title`, `phoneIntro.way.results.body`, `phoneIntro.pcEasier`
+- `dict/featuresA.ts`: `coachTour.memo.body`
+
+**고친 키 (뜻이 바뀌어 ja·zh를 임시 영어로 바꿈) — 16개**
+
+- `dict/featuresA.ts`: `onboarding.welcome.flow.approve`, `onboarding.finish.cleanupNote`
+- `dict/v3onboard.ts`: `v3onb.pick.taskDesc`, `v3onb.done.flow`, `v3onb.done.nextTitle`, `v3onb.done.nextDesc`, `v3onb.map.title`, `v3onb.map.desc`, `v3onb.map.yes`
+- `dict/featuresB.ts`: `settingsPage.guide.desc`, `settingsPage.guide.practice`
+- `dict/guideHint.ts`: `firstHint.chat`
+- `dict/tutorial.ts`: `tutorial.picker.title`, `tutorial.picker.desc`, `tutorial.cast.labGoal`, `tutorial.reward.label`
+
+**고쳤지만 ja·zh는 그대로 둔 키 — 1개**
+
+- `dict/guideHint.ts`: `firstHint.meeting` (한국어 "1분 만에" → "약 1분이면"만 바뀜. en·ja·zh는 이미 "약 1분" 뜻이라 그대로)
+
+## 10. 3단계 구현 기록 (정리드, 2026-12-19)
+
+- **소개 한 장**: `features/WaysIntro.tsx`(화면) + `lib/waysIntro.ts`(카드 순서·이동 규칙, 시간 상수 `PRACTICE_MINUTES` 업무 2·회의 1) + `features/waysStore.ts`(열림 상태 `onboarding`|`help`). 끝 창 [다음] → `isOnboarded` 저장 → 오늘의 업무 위에 한 장. 그래서 기존 사용자에게는 저절로 안 뜬다.
+- **폰 배치**: feature 화면은 `useLayout`을 쓰지 않는 규칙(`mobile.test.mts`) 때문에 PC 카드와 폰 3장을 둘 다 그리고 `phone:` 변형으로 하나만 보인다. 연습·연결 작은 줄은 원격 화면에서 뺀다.
+- **[지금 해 보기]**: 대화·AI 고르기·도구와 매뉴얼은 진짜 직원이 없으면 오늘의 업무 위 직원 추가 창 + `ways.needStaff` 알림. AI 고르기는 직원 설정 창 첫 칸, 도구와 매뉴얼은 '일하는 방식' 칸(`openStaffSettings(id, 'way')`).
+- **H1 이전 규칙**: 설정을 불러올 때가 아니라 띄울 때 판단한다(`shouldShowHint`의 `hasRealTask`). 설정 불러오기(`types.ts`)는 업무 목록 없이 순수하게 돌기 때문.
+- **힌트 순서**: 같은 화면이면 `today` 먼저, `island`는 그다음(`SHOW_AFTER`).
+- **떠 있는 힌트 1초 대기(새로 고침)**: 첫 직원을 데려온 순간 레벨업 창이 바로 다음 그리기에서 열려, 먼저 뜬 '새 일' 힌트가 곧바로 닫히고 '본 것'으로만 남는 것을 사본 앱에서 발견. 창이 없는 상태가 1초 이어질 때 띄우고, 창이 있으면 1초마다 다시 본다(`FirstHint.tsx`).
+- **화면 규칙 시험 조정**: 고용 창을 여는 파일 목록 `Onboarding.tsx` → `WaysIntro.tsx`(`menuEntries`), 아이콘 데이터 허용 `WaysIntro.tsx`(`duoIcon`), 직접 만든 버튼 기준선 324→325(도움말 서랍 줄, `glassLayer`).
+- **13-3과 앱 글이 다른 곳**: 힌트 버튼은 앱에서 [닫기](`common.close`)다. 13-3의 [알겠어요]가 아니다. 규칙(앱 글 우선)대로 앱 글을 두었다.

@@ -62,6 +62,7 @@ const ALLOWED: Record<string, string> = {
   'components/slash-menu.tsx': '매뉴얼 항목 label — 목록이 IconText로 그림',
   'features/CoachTour.tsx': '단계 icon 데이터 — IconText로 그림 (20종 밖 이모지도 섞여 있음)',
   'features/Onboarding.tsx': '카드 icon 데이터 — IconText로 그림',
+  'features/WaysIntro.tsx': "'이런 방법도 있어요' 카드 icon 데이터 — IconText로 그림",
   'features/Dashboard.tsx': '묶음 앞 표시 데이터 — IconText로 그림',
   'features/ShopPage.tsx': '거래 내역 표시 데이터 — IconText로 그림 (상점 데이터는 범위 밖)',
   'features/ReviewTab.tsx': '결과 글 앞머리 — IconText로 그림',

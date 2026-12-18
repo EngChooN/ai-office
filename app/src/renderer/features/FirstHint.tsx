@@ -1,6 +1,6 @@
 // 화면을 처음 열 때 한 번만 뜨는 짧은 힌트 (handoff onboarding-shorten ②)
 // 띄울지는 shared/firstHints.ts 규칙, 본 기록은 앱 설정(seenHints·isHintsOff) — 뜨는 순간 본 것으로 저장하고, 화면에서는 닫을 때까지 둔다
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { SparklesIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { LayerProvider } from '@/components/ui/layer'
@@ -17,8 +17,44 @@ import { IS_REMOTE_SCREEN } from '@/shell'
 
 const HINT_W = 300
 const HINT_H_GUESS = 140
+/** 떠 있는 말풍선을 띄우기 전 기다리는 시간 — 그사이 창이 열리면 창이 닫힌 뒤로 미룬다 */
+const FLOAT_DELAY_MS = 1000
 // 휴대폰·원격 화면에는 연습이 없어 회의 힌트에서 '? › 회의 열기' 연습 안내를 뺀다
-const TEXT: Record<FirstHintId, TKey> = { hire: 'firstHint.hire', board: 'firstHint.board', meeting: IS_REMOTE_SCREEN ? 'firstHint.meeting.remote' : 'firstHint.meeting', chat: 'firstHint.chat', inbox: 'firstHint.inbox' }
+// 메모도 휴대폰에서는 글쓰기가 없어 '할 일 줄 [시키기]'만 알린다
+const TEXT: Record<FirstHintId, TKey> = {
+  hire: 'firstHint.hire',
+  board: 'firstHint.board',
+  meeting: IS_REMOTE_SCREEN ? 'firstHint.meeting.remote' : 'firstHint.meeting',
+  chat: 'firstHint.chat',
+  inbox: 'firstHint.inbox',
+  today: 'firstHint.today',
+  island: 'firstHint.island',
+  memo: IS_REMOTE_SCREEN ? 'firstHint.memo.remote' : 'firstHint.memo',
+  results: 'firstHint.results',
+}
+
+/** 지금 화면에 붙어 있는(isOn) 힌트 — 같은 화면 두 힌트의 순서(shared/firstHints SHOW_AFTER)에 쓴다 */
+let onScreen: readonly FirstHintId[] = []
+const onScreenListeners = new Set<() => void>()
+const subscribeOnScreen = (fn: () => void) => {
+  onScreenListeners.add(fn)
+  return () => onScreenListeners.delete(fn)
+}
+const setOnScreen = (next: readonly FirstHintId[]) => {
+  onScreen = next
+  for (const fn of onScreenListeners) fn()
+}
+function useOnScreen(id: FirstHintId, isOn: boolean) {
+  useEffect(() => {
+    if (!isOn) return
+    setOnScreen([...onScreen, id])
+    return () => {
+      const i = onScreen.indexOf(id)
+      if (i >= 0) setOnScreen([...onScreen.slice(0, i), ...onScreen.slice(i + 1)])
+    }
+  }, [id, isOn])
+  return useSyncExternalStore(subscribeOnScreen, () => onScreen)
+}
 
 /**
  * 띄웠지만 '본 것'이 아직 설정에 돌아오지 않은 힌트. 휴대폰 원격은 저장이 PC를 거쳐 늦게 돌아와서,
@@ -28,6 +64,7 @@ const savingSeen = new Set<FirstHintId>()
 
 /** 이 힌트를 지금 띄워도 되는지 (다른 힌트·연습·둘러보기·첫 실행 안내가 떠 있으면 기다린다) */
 function useCanShow(id: FirstHintId, isOn: boolean) {
+  const shown = useOnScreen(id, isOn)
   return useOffice((s) => {
     if (!isOn) return false
     const tut = s.tutorial
@@ -35,7 +72,9 @@ function useCanShow(id: FirstHintId, isOn: boolean) {
     const hasStaff = s.staff.some((x) => x.kind === 'hired' && countsAsStaff(x))
     const isBusy = (id !== 'hire' && !hasStaff) || Boolean(tut?.scenario) || s.isCoachTourOpen || (s.activeHint !== null && s.activeHint !== id)
     const hasPracticedTask = Boolean(tut?.completed.includes('task')) || (tut?.scenario === 'task' && tut.step === DONE_STEP)
-    return shouldShowHint(id, { isOnboarded: s.settings.isOnboarded, seenHints: s.settings.seenHints, isHintsOff: s.settings.isHintsOff, hasPracticedTask: hasPracticedTask || hasDoneFirstTask(), isBusy })
+    // 이미 진짜 일을 맡겨 본 사람(기존 사용자 포함)에게는 '새 일' 칸 힌트를 띄우지 않는다 (11-3) — 알림 줄 힌트가 그 힌트를 기다릴지도 이것으로 정한다
+    const hasRealTask = s.tasks.some((x) => !x.isPractice)
+    return shouldShowHint(id, { isOnboarded: s.settings.isOnboarded, seenHints: s.settings.seenHints, isHintsOff: s.settings.isHintsOff, hasPracticedTask: hasPracticedTask || hasDoneFirstTask(), isBusy, hasRealTask, onScreen: shown })
   })
 }
 
@@ -55,13 +94,24 @@ export function FirstHint({ id, target, sides, inline = false, isOn = true }: { 
   }, [isSaved, id])
   useEffect(() => {
     if (!canShow || isShowing || savingSeen.has(id)) return
-    // 떠 있는 말풍선은 다른 창(업데이트 소식·레벨업 등)이 열려 있으면 기다린다
-    if (!inline && document.querySelector('[role="dialog"]')) return
-    const s = useOffice.getState()
-    s.setActiveHint(id)
-    savingSeen.add(id)
-    setIsShowing(true)
-    void window.office.updateSettings({ seenHints: [...new Set([...s.settings.seenHints, id])] })
+    const show = () => {
+      if (savingSeen.has(id)) return
+      // 떠 있는 말풍선은 다른 창(업데이트 소식·레벨업 등)이 열려 있으면 기다린다
+      if (!inline && document.querySelector('[role="dialog"]')) return
+      const s = useOffice.getState()
+      // 기다리는 사이 다른 힌트가 먼저 떴으면 그 힌트가 닫힐 때까지 (한 번에 하나)
+      if (s.activeHint !== null && s.activeHint !== id) return
+      s.setActiveHint(id)
+      savingSeen.add(id)
+      setIsShowing(true)
+      void window.office.updateSettings({ seenHints: [...new Set([...s.settings.seenHints, id])] })
+    }
+    if (inline) return show()
+    // 떠 있는 말풍선은 잠깐 기다렸다 띄운다 — 첫 직원을 데려온 순간 레벨업 창이 바로 다음 그리기에서 열려,
+    // 먼저 뜬 힌트가 곧바로 닫히고 '본 것'으로만 남았다 (12-19 처음 안내 2.0 확인)
+    // 창이 떠 있으면 닫힐 때까지 같은 간격으로 다시 본다 (창이 닫혀도 이 힌트의 조건 값은 바뀌지 않아 다시 불리지 않는다)
+    const timer = setInterval(show, FLOAT_DELAY_MS)
+    return () => clearInterval(timer)
   }, [canShow, isShowing, inline, id])
 
   const close = () => {

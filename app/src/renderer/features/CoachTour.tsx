@@ -32,12 +32,13 @@ interface TourStep {
   isDesktopOnly?: boolean
 }
 
-/** 둘러보기 6장 (시안 onboarding · tour '2/6장'): 결과물·지식을 따로 장으로 */
+/** 둘러보기 6장 (시안 onboarding · tour '2/6장'): 결과물·지식을 따로 장으로.
+ *  순서는 메뉴 순서 — 일 시키기 → 결재 → 결과물 → 사무실 → 매뉴얼·지식 → 회사 운영 (처음 안내 2.0, 기획 5절 2안 7번) */
 const CHAPTERS: { id: Chapter; label: TKey }[] = [
-  { id: 'office', label: 'coachTour.chapter.office' },
   { id: 'work', label: 'coachTour.chapter.work' },
   { id: 'review', label: 'v3onb.tour.chapter.review' },
   { id: 'results', label: 'v3onb.tour.chapter.results' },
+  { id: 'office', label: 'coachTour.chapter.office' },
   { id: 'knowledge', label: 'v3onb.tour.chapter.knowledge' },
   { id: 'company', label: 'coachTour.chapter.company' },
 ]
@@ -67,6 +68,7 @@ const MORE_STEPS: TourStep[] = [
   menuStep('office', 'org', '🧭', 'coachTour.org.body'),
   menuStep('work', 'today', '🗓️', 'v3onb.tour.today.body'),
   menuStep('work', 'board', '📋', 'coachTour.board.body'),
+  menuStep('work', 'memo', '📝', 'coachTour.memo.body'),
   menuStep('work', 'meeting', '🗣️', 'coachTour.meeting.body'),
   menuStep('work', 'schedule', '⏰', 'coachTour.schedule.body'),
   menuStep('review', 'inbox', '✅', 'coachTour.inbox.body'),
@@ -198,9 +200,10 @@ export function CoachTour({ isOpen, onClose }: { isOpen: boolean; onClose: () =>
 
   if (!isOpen) return null
   const isLast = index >= steps.length - 1
+  // 마치면 첫 화면인 오늘의 업무로 (사무실 보기가 아니라)
   const finish = () => {
     onClose()
-    setView('map')
+    setView('today')
   }
   const next = () => (isLast ? finish() : setIndex(index + 1))
   // 장 표시 (시안 '2/6장 · 처리 대기'): 업무 모드·폰에서 단계가 다 빠진 장은 세지 않는다

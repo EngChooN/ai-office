@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
-import { ArrowDownIcon, CircleHelpIcon, ClipboardListIcon, CompassIcon, ExternalLinkIcon, Loader2Icon, LogInIcon, PlayIcon, PlusIcon, PresentationIcon, RefreshCwIcon } from 'lucide-react'
+import { ArrowDownIcon, ArrowRightIcon, CircleHelpIcon, ExternalLinkIcon, Loader2Icon, LogInIcon, PlayIcon, RefreshCwIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { osText } from '@/lib/platform'
@@ -13,7 +13,8 @@ import { DONE_STEP } from '@shared/tutorial'
 import { coinNum } from './shop/coin'
 import { Avatar } from './StaffCard'
 import { useProviders } from './ProviderCards'
-import { moreTourCount } from './CoachTour'
+import { openWays } from './waysStore'
+import { PRACTICE_MINUTES as MINUTES } from '@/lib/waysIntro'
 import { Banner, FailBox, hhmm, StatusBadge } from './today/parts'
 import { t, type TKey } from '@shared/i18n'
 import { IS_REMOTE_SCREEN } from '@/shell'
@@ -28,9 +29,9 @@ const CAST: { avatar: number; name: TKey }[] = [
   { avatar: 18, name: 'tutorial.cast.designer' },
   { avatar: 13, name: 'tutorial.cast.dev' },
 ]
-/** 예상 시간(분) — 실제로 재 보면 맞춘다 */
-const PRACTICE_MINUTES = 2
-const MEETING_MINUTES = 1
+/** 예상 시간(분) — 도움말·소개 한 장과 같은 상수 (lib/waysIntro.ts, 실제로 재 보면 거기서 맞춘다) */
+const PRACTICE_MINUTES = MINUTES.task
+const MEETING_MINUTES = MINUTES.meeting
 /** 계정이 없을 때 여는 공식 가입 페이지 */
 const SIGNUP_URL: Record<AiProvider, string> = { claude: 'https://claude.ai', codex: 'https://chatgpt.com' }
 const PROVIDER_LABEL: Record<AiProvider, TKey> = { claude: 'v3onb.account.claude', codex: 'v3onb.account.codex' }
@@ -147,21 +148,11 @@ export function Onboarding() {
     useOffice.getState().setView('today')
     showToast(t('guideHint.replayToast'))
   }
-  const handleHire = () => {
+  // [다음]: 안내를 마치고 오늘의 업무 위에 '이런 방법도 있어요' 한 장 — [첫 직원 데려오기]·다른 연습·둘러보기는 그 한 장에 있다 (12-2)
+  const handleNext = () => {
     finish()
-    const s = useOffice.getState()
-    s.setView('dashboard')
-    s.setHireOpen(true)
-  }
-  // 원하면 더 해 보기: 방금 한 연습이 아닌 다른 연습
-  const otherScenario = tut?.scenario === 'meeting' ? 'task' : 'meeting'
-  const handleOtherPractice = () => {
-    finish()
-    void window.office.tutorialStart(otherScenario)
-  }
-  const handleTour = () => {
-    finish()
-    useOffice.getState().requestTour()
+    useOffice.getState().setView('today')
+    openWays('onboarding')
   }
   const startPractice = (scenario: 'task' | 'meeting') => {
     setStep('practice')
@@ -228,7 +219,7 @@ export function Onboarding() {
 
   if (step === 'pick') return <PickStep isAccountOk={gate.isOk} readyName={providers.status?.codex.state === 'ready' && !(status?.isLoggedIn || providers.status?.claude.state === 'ready') ? 'ChatGPT' : 'Claude'} onBack={() => setStep('login')} later={later} onStart={startPractice} />
 
-  // 끝 화면: 버튼 하나(첫 직원 데려오고 일 맡기기) + 보상 + 원하면 더 해 보기
+  // 끝 화면: [다음](소개 한 장으로) + 사무실 보기 고르기 + 보상·걸린 시간. [나중에 하기]는 소개 한 장도 건너뛴다
   const took = practiceTookMs
   return (
     <OnbFrame
@@ -237,8 +228,8 @@ export function Onboarding() {
       hasCue
       left={later}
       actions={
-        <Button size="lg" onClick={handleHire}>
-          <PlusIcon /> {t('v3onb.done.hire')}
+        <Button size="lg" onClick={handleNext}>
+          {t('tutorial.common.next')} <ArrowRightIcon />
         </Button>
       }
     >
@@ -283,15 +274,6 @@ export function Onboarding() {
           {took !== null && <Stat label={t('v3onb.done.took')} value={t('v3onb.done.tookValue', { m: Math.floor(took / 60_000), s: Math.floor((took % 60_000) / 1000) })} />}
         </dl>
       ) : null}
-      <div className="flex flex-col gap-2">
-        <span className="text-muted-foreground phone:text-base text-xs font-semibold">{t('onboarding.finish.more')}</span>
-        {otherScenario === 'meeting' ? (
-          <MoreRow icon={<PresentationIcon />} title={t('v3onb.done.meeting')} desc={t('v3onb.done.practiceDesc', { n: MEETING_MINUTES })} onClick={handleOtherPractice} />
-        ) : (
-          <MoreRow icon={<ClipboardListIcon />} title={t('v3onb.done.task')} desc={t('v3onb.done.practiceDesc', { n: PRACTICE_MINUTES })} onClick={handleOtherPractice} />
-        )}
-        <MoreRow icon={<CompassIcon />} title={t('v3onb.done.tour')} desc={t('v3onb.done.tourDesc', { n: moreTourCount(isWorkMode) })} onClick={handleTour} />
-      </div>
       <p className="text-muted-foreground phone:text-base text-xs">{t('onboarding.finish.cleanupNote')}</p>
     </OnbFrame>
   )
@@ -365,21 +347,6 @@ function Stat({ label, value }: { label: string; value: string }) {
     <div className="min-w-0 rounded-(--r-in) bg-(--surface-2) px-3 py-2.5">
       <dt className="text-muted-foreground phone:text-base text-xs">{label}</dt>
       <dd className="m-0 text-base leading-6 font-bold tabular-nums">{value}</dd>
-    </div>
-  )
-}
-
-function MoreRow({ icon, title, desc, onClick }: { icon: ReactNode; title: string; desc: string; onClick: () => void }) {
-  return (
-    <div className="flex min-w-0 items-center gap-3 rounded-(--r-in) bg-(--surface-2) px-3 py-2.5 [&>svg]:size-5 [&>svg]:shrink-0">
-      {icon}
-      <span className="min-w-0 flex-1">
-        <b className="phone:text-base block text-sm leading-5">{title}</b>
-        <span className="text-muted-foreground phone:text-base text-xs">{desc}</span>
-      </span>
-      <Button variant="secondary" size="sm" onClick={onClick}>
-        {t('v3onb.done.start')}
-      </Button>
     </div>
   )
 }

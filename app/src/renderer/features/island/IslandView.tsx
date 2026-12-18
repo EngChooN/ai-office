@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import { CheckIcon, ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon, ChevronUpIcon, ExternalLinkIcon, GaugeIcon, LockIcon, MessageCircleIcon, PauseIcon, RotateCwIcon, Undo2Icon, XIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { getLang, t } from '@shared/i18n'
@@ -21,6 +22,7 @@ import { shownHold, staffStatusText, staffTone } from '../staffPanel/staffTone'
 import { holdText, useHeldOfStaff } from '@/components/hold-badge'
 import { UNDO_MS, useIslandUi, type PendingStop } from './islandUi'
 import { AutoApproveBadge, AutoApproveChip } from '../AutoApproveMark'
+import { FirstHint } from '../FirstHint'
 
 // 다이나믹 아일랜드 (34절, 시안 renewal/island/mockup.html · 대표 결정 B안).
 // 평소 알약 → 새 일이 생기면 한 줄 알림(자동) → 누를 때만 크게 펼친 카드. PC는 창 맨 위 줄 가운데, 폰은 화면 맨 위 가운데.
@@ -121,6 +123,10 @@ export function IslandView({ variant, note, lead, idle, status }: { variant: Var
     hadFocus.current = false
   }, [isCardHeld])
 
+  // 처음 한 번 힌트: 허락 묻기·일 끝남 한 줄 알림이 실제로 떠 있을 때만 띄워 아일랜드 자리를 가리킨다 (사용량 경고·일반 알림·연결 상태 줄에는 안 띄운다).
+  // 가리키는 자리(data-tour)는 늘 달아 둔다 — 완료 줄이 4초 뒤 알약으로 돌아가도 말풍선이 화면 아래로 튀지 않게
+  const isAlertLine = !isCardHeld && !stop && !note && !status && (line?.kind === 'ask' || line?.kind === 'done')
+
   let body: ReactNode
   if (isCardHeld)
     body = <IslandCard variant={variant} data={data} isClosing={!isCardOpen} />
@@ -143,8 +149,10 @@ export function IslandView({ variant, note, lead, idle, status }: { variant: Var
   // 폰: 알림(과 그 알림에서 연 카드)은 머리 줄 위에 덮어 뜬다 — 알림이 와도 화면을 내리지 않는다 (12-11 대표 지시). 위 여백은 늘 상태 표시줄 자리(--island-top)만
 
   return (
-    <div onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)} className={cn('flex items-center justify-center gap-1.5', variant === 'phone' && 'w-full')}>
+    <div onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)} data-tour="island-line" className={cn('flex items-center justify-center gap-1.5', variant === 'phone' && 'w-full')}>
       <LeadContext value={lead}>{body}</LeadContext>
+      {/* 말풍선은 body로 — 아일랜드를 감싼 틀이 가운데 맞춤 transform(PC)·손가락 통과(폰)라 그 안에서는 자리도 누르기도 틀어진다 */}
+      {createPortal(<FirstHint id="island" target="island-line" sides={['below']} isOn={isAlertLine} />, document.body)}
     </div>
   )
 }

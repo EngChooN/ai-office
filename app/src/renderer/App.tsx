@@ -6,6 +6,7 @@ import { PageTabsProvider } from '@/components/ui/page'
 import { FloatLayer } from '@/components/ui/layer'
 import { CoachTour } from '@/features/CoachTour'
 import { Onboarding } from '@/features/Onboarding'
+import { WaysIntro } from '@/features/WaysIntro'
 import { TutorialDone, TutorialGuide, TutorialPicker } from '@/features/Tutorial'
 import { HireDialog } from '@/features/HireDialog'
 import { ExampleGallery } from '@/features/examples/ExampleGallery'
@@ -102,6 +103,8 @@ function AppBody() {
       <HireDialog />
       <QuickStartDialog />
       <Onboarding />
+      {/* '이런 방법도 있어요' 한 장 — 처음 안내 끝 창 [다음]·도움말에서 연다 */}
+      <WaysIntro />
       <CoachTour isOpen={isTourOpen} onClose={() => setIsTourOpen(false)} />
       <TutorialPicker isOpen={isPickerOpen} onClose={() => setIsPickerOpen(false)} />
       <TutorialGuide />

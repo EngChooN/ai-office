@@ -4,6 +4,7 @@ import { NotebookPenIcon, PlusIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Page } from '@/components/ui/page'
 import { LoadingNote, Pane } from '@/features/today/parts'
+import { FirstHint } from '@/features/FirstHint'
 import { cn } from '@/lib/utils'
 import { onPhoneBack } from '@/mobile/backStack'
 import { usePageNew } from '@/mobile/ui'
@@ -66,7 +67,9 @@ export function MemoPage() {
     >
       {!isNote && <NoteList className={isOneColumn ? 'min-w-0 flex-1 rounded-b-none' : 'w-[220px] shrink-0 @min-[860px]/page:w-[280px] phone:rounded-b-none'} onExample={isEmpty && CAN_WRITE && isOneColumn ? createExample : undefined} />}
       {isNote && <span data-phone-room hidden />}
-      <div className={cn('flex min-h-0 min-w-0 flex-1 flex-col *:flex-1', isOneColumn && !isNote && 'hidden')}>
+      {/* 처음 한 번: 노트를 열었을 때 쓰는 칸을 가리킨다 (폰은 화면 아래, 글쓰기 없이 [시키기]만 알리는 글) */}
+      <FirstHint id="memo" target="memo-note" sides={['below', 'above']} isOn={Boolean(session && openState === 'ok')} />
+      <div data-tour="memo-note" className={cn('flex min-h-0 min-w-0 flex-1 flex-col *:flex-1', isOneColumn && !isNote && 'hidden')}>
         {session && openState === 'ok' ? (
           <NoteEditor key={session.id} session={session} focusSeq={fresh?.id === session.id ? fresh.n : 0} onDelete={() => open && void deleteNote(open)} />
         ) : (

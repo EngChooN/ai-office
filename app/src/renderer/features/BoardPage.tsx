@@ -139,8 +139,8 @@ export function BoardPage() {
 
   return (
     <Page title={t('board.title')} description={t('wk.board.desc')} actions={actions} isPhoneHeadHidden className="flex flex-col gap-4">
-      {/* 처음 열 때 한 번: 사이드바 '업무 보드' 옆 (폰은 화면 아래) */}
-      <FirstHint id="board" target={navTourTarget('board')} sides={['right', 'below']} />
+      {/* 처음 열 때 한 번: 오늘의 업무 머리의 '목록｜보드' 전환기 아래 (없으면 메뉴의 보드·오늘의 업무 자리, 폰은 화면 아래) */}
+      <FirstHint id="board" target={`navtabs-today|${navTourTarget('board')}`} sides={['right', 'below']} />
       {search.isShown && (
         <label className="hidden phone:block">
           <span className="sr-only">{t('wk.board.search')}</span>

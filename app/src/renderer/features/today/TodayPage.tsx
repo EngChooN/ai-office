@@ -32,6 +32,7 @@ import { useIsTutorialRunning } from '@/features/Tutorial'
 import { IS_REMOTE_SCREEN } from '@/shell'
 import { ConnectCard } from '../connect/ConnectEntry'
 import { ExampleShelf } from '../examples/ExampleCards'
+import { FirstHint } from '../FirstHint'
 
 type Sel = { kind: 'pending'; key: string } | { kind: 'running'; staffId: string } | { kind: 'done'; taskId: string }
 type Tab = 'today' | 'done'
@@ -603,7 +604,9 @@ function TryTask({ staff, title = t('today.try.title'), isExamplesHidden }: { st
                     </div>
                   </>
                 )}
-                <div className="flex flex-wrap items-center gap-2">
+                {/* 처음 한 번: '새 일' 칸 옆 말풍선 (폰은 화면 아래). 이미 진짜 일을 맡겨 본 사람에게는 안 뜬다 (shared/firstHints) */}
+                <FirstHint id="today" target="today-ask" sides={['right', 'below', 'above']} />
+                <div data-tour="today-ask" className="flex flex-wrap items-center gap-2">
                   <Input
                     value={text}
                     onChange={(e) => setText(e.target.value)}

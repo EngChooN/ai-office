@@ -24,8 +24,9 @@ import { ConnectHelpRow } from './connect/ConnectEntry'
 import { openConnectGuide } from './connect/guideStore'
 import { openDonate } from './DonateButton'
 import { LayerProvider } from '@/components/ui/layer'
+import { PRACTICE_MINUTES, waysCount } from '@/lib/waysIntro'
+import { openWays } from './waysStore'
 
-const PRACTICE_MINUTES = 1
 const NO_COMPLETED: TutorialScenario[] = []
 
 /** 맥 ⌘K · 윈도우 Ctrl+K */
@@ -165,7 +166,7 @@ function HelpDrawerBody({ state, onClose, onFeedback }: { state: 'open' | 'close
                 <span className={icon}>{scenario === 'task' ? <IconText text="💬" size={16} /> : <DuoIcon name="meeting" size={16} />}</span>
                 <span className="min-w-0 flex-1">
                   <b className="block font-semibold">{t(scenario === 'task' ? 'tutorial.picker.task' : 'tutorial.picker.meeting')}</b>
-                  <span className={sub}>{t('helpMenu.min', { n: PRACTICE_MINUTES })}</span>
+                  <span className={sub}>{t('helpMenu.min', { n: PRACTICE_MINUTES[scenario] })}</span>
                 </span>
                 {isTried(scenario) ? (
                   <Badge variant="ok" className="phone:h-7 phone:text-sm">
@@ -183,6 +184,17 @@ function HelpDrawerBody({ state, onClose, onFeedback }: { state: 'open' | 'close
         <div className="flex flex-col">
           <div className={label}>{t('helpMenu.more')}</div>
           {!IS_REMOTE_SCREEN && <ConnectHelpRow row={row} icon={icon} sub={sub} onOpen={run(() => openConnectGuide('pick'))} />}
+          {/* 이런 방법도 있어요 — 처음 안내 끝 창 뒤 한 장을 다시 본다 (화면 둘러보기 위, 12-2) */}
+          <button type="button" className={row} onClick={run(() => openWays('help'))}>
+            <span className={icon}><IconText text="🧩" size={16} /></span>
+            <span className="min-w-0 flex-1">
+              <b className="block font-semibold">{t('helpMenu.ways')}</b>
+              {/* 한 장이 폰 배치면 3장, 그 밖은 PC 카드 수 — 같은 phone: 변형으로 나눈다 (WaysIntro) */}
+              <span className={cn(sub, 'phone:hidden')}>{t('helpMenu.waysSub', { n: waysCount({ isWorkMode, isPhone: false }) })}</span>
+              <span className={cn(sub, 'phone:block hidden')}>{t('helpMenu.waysSub', { n: waysCount({ isWorkMode, isPhone: true }) })}</span>
+            </span>
+            <ChevronRightIcon aria-hidden className="text-muted-foreground size-4 shrink-0" />
+          </button>
           <button type="button" className={row} onClick={run(() => useOffice.getState().requestTour())}>
             <span className={icon}><IconText text="🧭" size={16} /></span>
             <span className="min-w-0 flex-1">

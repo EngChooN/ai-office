@@ -209,7 +209,7 @@ export const useOffice = create<OfficeState>((set) => ({
   manuals: [],
   refreshManuals: async () => set({ manuals: await window.office.listManuals() }),
   tourRequest: 0,
-  requestTour: () => set((s) => ({ tourRequest: s.tourRequest + 1, view: shownView('map', s.settings.isWorkMode) })),
+  requestTour: () => set((s) => ({ tourRequest: s.tourRequest + 1, view: shownView('today', s.settings.isWorkMode) })),
   practiceRequest: 0,
   requestPractice: () => set((s) => ({ practiceRequest: s.practiceRequest + 1 })),
   isDecorating: false,

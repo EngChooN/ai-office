@@ -4,7 +4,7 @@ import type { Entry } from './index.ts'
 export default {
   // 연습 회사
   'tutorial.cast.lab': { ko: '연습 프로젝트', en: 'Practice project', ja: '練習プロジェクト', zh: '练习项目' },
-  'tutorial.cast.labGoal': { ko: '연습으로 한 사이클 돌려 보기', en: 'Run one practice cycle', ja: '練習で1サイクル回してみる', zh: '练习跑完一个完整流程' },
+  'tutorial.cast.labGoal': { ko: '연습으로 처음부터 끝까지 한 번 해 보기', en: 'Try it once from start to finish as practice', ja: 'Try it once from start to finish as practice', zh: 'Try it once from start to finish as practice' },
   'tutorial.cast.team': { ko: '연습 팀', en: 'Practice team', ja: '練習チーム', zh: '练习团队' },
   'tutorial.cast.lead': { ko: '이리드', en: 'Riley', ja: 'リード', zh: '李领' },
   'tutorial.cast.leadRole': { ko: '리더 (기획자)', en: 'Lead (planner)', ja: 'リーダー（企画）', zh: '负责人（策划）' },
@@ -15,7 +15,7 @@ export default {
   'tutorial.badge.practice': { ko: '연습', en: 'Practice', ja: '練習', zh: '练习' },
 
   // 시나리오 선택·공통
-  'tutorial.picker.title': { ko: '한 사이클 해 보기', en: 'Try one full cycle', ja: '1サイクルやってみる', zh: '试跑一个完整流程' },
+  'tutorial.picker.title': { ko: '연습해 보기', en: 'Try practice', ja: 'Try practice', zh: 'Try practice' },
   'tutorial.picker.task': { ko: '업무 맡기기', en: 'Assign a task', ja: '業務を任せる', zh: '分配任务' },
   'tutorial.picker.meeting': { ko: '회의 열기', en: 'Hold a meeting', ja: '会議を開く', zh: '召开会议' },
   'tutorial.picker.skip': { ko: '건너뛰기', en: 'Skip', ja: 'スキップ', zh: '跳过' },
@@ -53,10 +53,10 @@ export default {
   },
   'tutorial.task.p6.done': { ko: '완료로 옮기기', en: 'Move to Done', ja: '完了に移す', zh: '移到完成' },
   'tutorial.picker.desc': {
-    ko: '연습 회사에서 한 사이클을 직접 눌러 봐요. AI를 부르지 않아 사용량이 들지 않고, 1분이면 끝나요.',
-    en: 'Click through one cycle in a practice company. No AI is called, so it uses none of your usage and takes about a minute.',
-    ja: '練習会社で1サイクルを実際に操作してみます。AIを呼ばないので使用量もかからず、1分ほどで終わります。',
-    zh: '在练习公司里亲手点一遍完整流程。不调用 AI，不消耗用量，大约一分钟就能完成。',
+    ko: '연습 회사에서 직접 눌러 봐요. AI를 부르지 않아 사용량이 들지 않아요.',
+    en: 'Try it hands-on in a practice company. No AI is called, so it uses none of your usage.',
+    ja: 'Try it hands-on in a practice company. No AI is called, so it uses none of your usage.',
+    zh: 'Try it hands-on in a practice company. No AI is called, so it uses none of your usage.',
   },
   'tutorial.picker.taskDesc': { ko: '카드를 올리고, 기획안을 승인하고, 결과를 받아요.', en: 'Post a card, approve the plan, and get the result.', ja: 'カードを出して、企画案を承認し、結果を受け取ります。', zh: '发布卡片、批准策划案并拿到结果。' },
   'tutorial.picker.meetingDesc': { ko: '팀원 의견을 듣고, 결정을 할 일 카드로 바꿔요.', en: 'Hear the team out and turn decisions into task cards.', ja: 'メンバーの意見を聞き、決定をタスクカードに変えます。', zh: '听取组员意见，把决定变成待办卡片。' },
@@ -123,7 +123,7 @@ export default {
   'tutorial.done.real': { ko: '진짜로 해 보기', en: 'Try it for real', ja: '本番でやってみる', zh: '正式试试' },
   'tutorial.done.other': { ko: '다른 시나리오 해 보기', en: 'Try the other scenario', ja: '別のシナリオを試す', zh: '试试另一个场景' },
   'tutorial.done.cleanup': { ko: '연습 회사 정리', en: 'Clear the practice company', ja: '練習会社を片付ける', zh: '清理练习公司' },
-  'tutorial.reward.label': { ko: '튜토리얼 완료: {name}', en: 'Tutorial complete: {name}', ja: 'チュートリアル完了：{name}', zh: '完成教程：{name}' },
+  'tutorial.reward.label': { ko: '연습 완료: {name}', en: 'Practice complete: {name}', ja: 'Practice complete: {name}', zh: 'Practice complete: {name}' },
 
   // 연습 기획안·결과·회의록 항목 이름
   'tutorial.label.purpose': { ko: '목적', en: 'Purpose', ja: '目的', zh: '目的' },

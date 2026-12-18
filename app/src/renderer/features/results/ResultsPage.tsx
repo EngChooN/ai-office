@@ -15,6 +15,7 @@ import { openDemoDay } from '@/features/DemoStageHost'
 import { onPhoneBack } from '@/mobile/backStack'
 import { Face as StaffFace } from '@/features/today/parts'
 import { openWorkCard } from '@/features/work/workUi'
+import { FirstHint } from '@/features/FirstHint'
 import { showToast } from '@/lib/toast'
 import { cn } from '@/lib/utils'
 import { useOffice, useWorkMode } from '@/store'
@@ -242,7 +243,9 @@ export function ResultsPage() {
   return (
     <Page title={t('navGroup.results')} description={t('v2results.desc')} actions={headActions} isPhoneHeadHidden>
       <div className="flex flex-col gap-4">
-        <div className={cn(listHide)}>{tabs}</div>
+        {/* 처음 한 번: '업무별 결과 · 보고 · 하루 기록' 탭 줄을 가리킨다 (폰은 화면 아래) */}
+        <FirstHint id="results" target="results-tabs" sides={['below']} isOn={status === 'ready'} />
+        <div data-tour="results-tabs" className={cn(listHide)}>{tabs}</div>
         {/* 거르는 중이면 'n건 중 m건'. 폰은 머리 단추가 없어 ⋯(데모데이·하루 기록)도 이 줄에 — 거르지 않을 땐 기간만 적는다 */}
         {status === 'ready' && (
           <div className={cn('flex min-h-10 items-center gap-2', !(entries.length > 0 && isFiltered(tabFilter)) && 'phone:flex hidden', listHide)}>
