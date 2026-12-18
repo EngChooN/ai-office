@@ -1,0 +1,8 @@
+{
+  "note": "레벨 표 확장(tech-design 4-2). xp·floors·grid·exterior 등은 shared/officeLevel.ts의 LEVEL_TABLE이 유일한 원본이라 여기 적지 않는다 — 새 필드만. 적지 않은 레벨은 빈 목록. 파츠의 레벨 해금은 parts.json의 acquire가 원본이라 여기 두지 않는다.",
+  "levels": [
+    { "level": 1, "unlockItems": ["partition_fabric_low"], "unlockRooms": [] },
+    { "level": 3, "unlockItems": ["partition_glass_low"], "unlockRooms": [] },
+    { "level": 4, "unlockItems": ["partition_wood_tall", "partition_white_tall"], "unlockRooms": [] }
+  ]
+}

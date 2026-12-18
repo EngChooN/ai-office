@@ -323,6 +323,24 @@ OfficeState {
 - 얻는 것: 새 파츠는 JSON 한 줄 + 그림, 획득 방식 변경도 줄 하나. 추가 복잡도: 판정 함수 + `unlockedParts` 저장 한 필드.
 - **검증:** 해금 판정 표 자동 시험(default·shop 구매 전/후·level 경계), 미해금 파츠로 `setLook` 요청 시 거절.
 
+### 4-8. 1단계 구현 메모 (12-18, 정리드)
+코드: `app/src/shared/officeNew/`(타입·목록 JSON·검사·해금·변환), `app/src/main/officeV2Migrate.ts`(서랍 이전·되돌리기·스위치). 시험: `scripts/officeNew{Catalog,Parts,Migrate}.test.mts`(20개).
+| 정한 것 | 이유 |
+|---|---|
+| **실험 스위치 = 환경 변수 `AI_OFFICE_V2=1`**. 켜졌을 때만 앱 시작 시 서랍 이전(`office.ts`, 두 방향 이전 바로 뒤). 설정 화면·휴대폰에 노출 안 함 | 꺼져 있으면 옛 사무실 코드 경로가 한 줄도 달라지지 않음. 설정 항목을 늘리면 원격 허용 목록·설정 시험까지 바뀜 |
+| 서랍 이전은 **`shop.grid`·옛 `placed`를 비우고 `officeV2`에 빈 배치**를 씀. 백업 `shop.backup.v3-office`는 **옛 `shop` 줄 글자 그대로**(`raw`) 보관 → 되돌리면 바이트 동일 | 4-6 원안. 스위치를 켜면 옛 사무실 배치도 서랍으로 들어가므로(2.0.0 전환과 같은 동작) 개발용 데이터에서만 켬, 되돌리기는 `restoreOfficeMigration` |
+| **산 개수(`owned`)는 `shop` 하나만 원본** — `OfficeState`에 `inventory`를 두지 않음. 서랍 = `owned − officeV2.placed 수` | 4-4 초안의 `inventory`는 복사본이 되어 어긋날 수 있음 |
+| `deskAssign`은 저장하지 않음 | 지금 앱도 자리 배정을 저장하지 않고 매번 계산(`shared/iso/seats.ts`). 저장되는 건 `gear`(책상·의자 그림)뿐이고 `shop`에 그대로 남김 |
+| 층 목록도 저장하지 않음(레벨로 계산). `OfficeState`에 판 번호 `rev`를 미리 둠 | 7-2 충돌 막기용 |
+| `staffLook`은 새로 고른 직원만 저장. 없으면 옛 `avatar` 번호를 `look-map.json`으로 그때그때 변환 | 이전 때 직원 표를 건드리지 않음. 변환 표는 기본 지급 파츠만 가리키는지 검사가 확인 |
+| `levels.json`은 **새 필드(`unlockItems`·`unlockRooms`)만**, 나머지는 `LEVEL_TABLE`을 `officeLevels()`가 붙여 읽음 | 4-2 추천(복사본 금지). 시험이 20줄 값 동일을 확인 |
+| 옛 품목은 목록에 없으면 **읽을 때 `legacy` 아이템으로 만듦**(`resolveItem`, 이름은 기존 `item.<id>.name`). 상점 목록(`shopItemsV2`)에는 절대 안 나옴 | 옛 189+종을 JSON에 옮겨 적지 않음. 새 그림이 생기면 같은 id로 목록에 넣으면 승격 |
+| 파티션 아이템은 1×1, `partition: {height, material}` — `partitionsOf()`가 이음 규칙(`partitionJoin.ts`) 입력으로 바로 바꿈 | 0단계 이음 시험과 이름·칸 규칙 그대로(이음 시험 14개 통과 유지) |
+| 직원 파츠는 파츠마다 그림 부위를 따로 가리키고 `sheetsNeeded()`로 **보이는 직원이 입은 부위만** 고름 | 직원 시트 26MB > 휴대폰 20MB. 실제로 줄이는 일은 후속 |
+| 발 기준점: 기본은 모든 칸 (36,57), **실측 14칸 표(`style.json` `footMeasured`)** 를 함께 두고 `footOf(..., {useMeasured})`로만 씀 | "모든 장 57" 가정을 데이터에 박지 않음. 걷기 발 들림을 보정할지는 대표 미확인이라 기본은 보정 안 함 |
+| `rooms.json`·`exterior.json`은 만들지 않음 | 방은 3단계, 외부는 2단계에서 필요할 때 |
+- 목록 내용(파티션 4종 가격·해금 레벨, 리본 한 벌 파츠, 베레모 상점 300만)은 **임시값**입니다. 기획·이디자 확정 뒤 JSON만 바꾸면 됩니다.
+
 ---
 
 ## 5. 낮밤·날씨 처리

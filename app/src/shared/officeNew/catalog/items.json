@@ -1,0 +1,9 @@
+{
+  "note": "새 사무실 아이템 목록(tech-design 4-3). 새 그림이 있는 것만 여기 적는다. 옛 가구(SHOP_ITEMS·FURNITURE)는 여기에 없으면 legacy(서랍 전용)로 읽는다 — catalog.ts resolveItem. 지금 그림은 파티션 시험 그림(partitionArt.ts, 코드로 그린 임시)뿐이다. 가격·해금 레벨은 임시값(기획 확정 전).",
+  "items": [
+    { "id": "partition_fabric_low", "kind": "partition", "category": "partition", "nameKey": "office.item.partition_fabric_low", "size": [1, 1], "rotatable": false, "art": { "sheet": "partition-temp", "frame": "fabric" }, "partition": { "height": "low", "material": "fabric" }, "price": 40, "unlockLevel": 1, "acquire": { "shop": true } },
+    { "id": "partition_glass_low", "kind": "partition", "category": "partition", "nameKey": "office.item.partition_glass_low", "size": [1, 1], "rotatable": false, "art": { "sheet": "partition-temp", "frame": "glass" }, "partition": { "height": "low", "material": "glass" }, "price": 60, "unlockLevel": 3, "acquire": { "shop": true } },
+    { "id": "partition_wood_tall", "kind": "partition", "category": "partition", "nameKey": "office.item.partition_wood_tall", "size": [1, 1], "rotatable": false, "art": { "sheet": "partition-temp", "frame": "wood" }, "partition": { "height": "tall", "material": "wood" }, "price": 80, "unlockLevel": 4, "acquire": { "shop": true } },
+    { "id": "partition_white_tall", "kind": "partition", "category": "partition", "nameKey": "office.item.partition_white_tall", "size": [1, 1], "rotatable": false, "art": { "sheet": "partition-temp", "frame": "white" }, "partition": { "height": "tall", "material": "white" }, "price": 80, "unlockLevel": 4, "acquire": { "shop": true } }
+  ]
+}

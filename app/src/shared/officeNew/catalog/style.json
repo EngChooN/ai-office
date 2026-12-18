@@ -1,0 +1,19 @@
+{
+  "tileW": 64,
+  "tileH": 32,
+  "staffH": 50,
+  "staffCell": 72,
+  "staffFoot": [36, 57],
+  "pxScale": 1,
+  "staffSheetRows": 21,
+  "staffSheetCols": 9,
+  "footMeasuredNote": "시트 행(row) → 열(col) → 실제 발바닥 y. 여기 없는 칸은 staffFoot의 y(57). 출처 docs/design-refresh/office-new/ribbon-pixellab/test-shots/v2-nums.json (12-18). 걷기 10장 + 착석 4장 = 14장, 일어서기는 착석 행을 거꾸로 쓰므로 같은 칸을 본다. 걷기 발 들림 허용 여부는 대표 미확인 — 기본은 보정하지 않는다(footOf의 useMeasured).",
+  "footMeasured": {
+    "10": { "2": 56, "3": 56 },
+    "11": { "3": 56, "4": 56 },
+    "13": { "5": 56, "6": 56, "7": 56 },
+    "14": { "2": 56, "3": 56, "5": 56, "7": 56, "8": 56 },
+    "15": { "2": 56 },
+    "16": { "8": 58 }
+  }
+}
