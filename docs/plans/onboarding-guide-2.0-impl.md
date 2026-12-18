@@ -83,3 +83,113 @@ TodayPage [맡기기] ─ createTask(assigneeId=연습직원, start)         (�
 1. (a) A1 추천 — 대안 A2는 화면에 분기를 드러내고 싶을 때. 공용 부품 `createTask`에 연습 분기를 넣는 것이 꺼려지면 A2.
 2. (b) B2 추천 — 재활용 쪽(B1)이 줄 수는 적지만 촬영용 부작용(`:2648`)을 끌고 옴.
 3. 앱 재시작 시 연습: **정리(추천)** vs 이어 가기. 정리가 기획서 완료 기준과 맞음.
+
+---
+
+# 연습 연결 설계안 ② (박패턴: 유지보수·변경 영향·검증 관점) + 최종 확정
+
+- 작성: 박패턴 · 기준: `feature/v2-new-features` `43030e72` · 코드 수정 없음(설계만)
+- 최가독 안(위 0~5절)을 읽고 쓴다. 경로는 `app/src/` 기준.
+
+## 6. 박패턴 안 ② — 두 질문의 답과 최가독 안과의 비교
+
+| 질문 | 박패턴 안 | 최가독 안 | 같은가 |
+|---|---|---|---|
+| (a) 가로채기 위치 | **A1**: `office.createTask` 첫 줄 분기 → `tutorial.takeTask` | A1 | 같음 |
+| (b) 가짜 허락 | **B2**: 연습 전용 저장 + `decide` 맨 앞 분기. 허락은 `addApproval`을 **절대 거치지 않고** 직원 `approvals`에 직접 얹음 | B2 | 같음 (아래 "추가 근거") |
+| 정리 시점 | **한 곳**: `Tutorial.persist()` 안에서 "지금 걸음이 허락 걸음이어야만 허락이 있다"를 맞춤(선언식 맞추기) | 걸음 전환 공통 지점 + 끝·`load`·`cleanup`에 각각 | **차이** |
+| 재시작 | 진행 중인 업무 연습이면 `load()`에서 `cleanup()` | 정리 추천 | 같음 |
+
+### 6-1. 두 안의 공통점·차이점
+
+- **공통:** A1·B2·재시작 정리. 두 질문의 큰 결론이 같아 갈림길이 없다.
+- **차이는 "허락을 언제 지우나"의 구조 하나뿐이다.**
+  - 최가독: 연습 끝·건너뛰기·`load`·`cleanup`에서 각각 `approvalId`를 비움 → 지점 4곳, 새 걸음을 추가할 때 지우기를 잊을 수 있음.
+  - 박패턴: 허락은 **걸음 정의가 정한다**(`StepDef.approval: true`인 걸음에서만 존재). 상태가 바뀌어 저장될 때마다(`persist`) "있어야 하나/있나"를 비교해 맞춤. 건너뛰기·끝·종료·재시작 어느 길로 걸음이 바뀌어도 같은 한 줄을 지나므로 **누락이 구조적으로 불가능**하다. 대신 `persist`가 "저장 + 허락 맞추기" 두 일을 하게 되는 복잡도가 생긴다(함수 1개·약 12줄 추가).
+- 나머지(a 위험 조건, `createPracticeTask` 재호출)는 최가독 확인이 맞다. 아래 6-2에 이유를 더했다.
+
+### 6-2. 추가 근거 (코드에서 읽은 것)
+
+1. **`addApproval`(`office.ts:2713`)을 쓰면 안 되는 이유가 최가독 지적보다 크다.** 그 함수는 ①`persistApproval`(디스크 저장) ②단체방 글 `postChat` ③**OS 알림 `emit('notify')`** ④**`requestEffectGuess`(AI 호출 가능)**까지 한다. 가짜 허락을 이 길로 넣으면 알림·소리가 울리고 "AI 사용량 0"이 깨질 수 있다. 직접 얹기(`s.approvals = [...]`)는 이 네 가지를 모두 피한다. → **OS 알림·소리: 안 남(코드로 확인, 사본 앱 확인은 구현 때)**. 폰 푸시도 같은 `notify` 이벤트를 쓰는 것으로 보이며(추정) 같은 이유로 안 남.
+2. **`createTask` 반복 호출 안 됨(확인).** `createPracticeTask`(`office.ts:630`)와 `reviewPracticePlan`(`:5492`)은 둘 다 `assigneeId` 없이 `createTask`를 부른다 → 조건 "`assigneeId`가 있고 그 직원이 `isPractice`"에 걸리지 않는다. 단, `takeTask`가 받은 입력을 `createPracticeTask`에 넘길 때 **`assigneeId`·`start`를 떼고** 넘겨야 한다(안 떼면 자기 자신을 다시 부름).
+3. **조건이 안 맞으면 지금 동작 그대로 둔다.** `takeTask`가 `null`(연습 걸음이 아님)이면 `createTask`는 원래 흐름으로 진행 → 지금과 같은 결과(담당이 연습 직원인 일반 카드가 생기고 `assignTask`가 멈춤, `clearPracticeData`가 담당을 비움 `:5691`). 새 위험 없음.
+4. **다른 곳이 `approvals`를 읽는 문제(리더 질문 2).** 트레이(`trayMenu.ts:56·83`), 비서(`secretaryCompact.ts:49·55`), 폰 `remotePort.view`가 가짜 허락을 본다. 결정: **거르지 않는다.** 이유 — ①연습은 계정 없이 하므로 비서가 돌 일이 거의 없다 ②트레이·폰 [허용]은 모두 `decide` 맨 앞을 지나 같은 가로채기로 처리돼 해가 없다 ③거르려면 3곳에 `isPractice` 조건을 넣어야 하는데 얻는 이득이 없다. 허락 걸음이 끝나면 위 선언식 맞추기로 곧바로 사라진다. 구현 때 사본 앱에서 트레이에 한 줄 보이는지만 눈으로 확인(확인 못 함 → 구현 단계로).
+5. **연습 걸음 입력 검증:** `remote/v2.ts:367` 폰이 보내는 `tutorialAct`는 `type`·`view`만 허용. 새 입력 `resultOpened`가 폰에서 올 일은 없고(연습은 PC에서만) 막혀 있어도 해가 없다 → **손대지 않음.**
+
+## 7. 최종 설계 (정리드가 그대로 따라 구현)
+
+두 안의 결론은 같고, **정리 구조만 박패턴의 "선언식 맞추기"를 채택**한다. 이유: 건너뛰기 도중 누락이 가장 큰 위험(양쪽 합의)이고, 이 구조는 시험 1개로 모든 길을 덮는다. 추가 복잡도는 `persist` 안의 함수 1개뿐이다.
+
+### 7-1. 한눈에
+
+```
+[맡기기] createTask(assigneeId=연습직원)
+  └ office.createTask 첫 줄 ─ 연습 직원이면 tutorial.takeTask(input) ─ 카드 만들고 'taskCreated' 신호
+Tutorial.persist() ─ (저장) + syncApproval(): 걸음이 허락 걸음이면 가짜 허락 얹기, 아니면 빼기
+알림 줄/트레이/폰 [허용] ─ office.decide 맨 앞: tutorial.takeApproval(id) → 'approved' 신호, return true
+  (recordApproval·log·settleChat·persist·알림 어느 것도 거치지 않는다)
+```
+
+### 7-2. 고칠 파일·함수 (위에서 아래 순서로 구현)
+
+| # | 파일 | 함수·위치 | 바꿀 것 |
+|---|---|---|---|
+| 1 | `shared/tutorial.ts` | `TutorialEvent`(:12) | 새 신호 **`taskCreated` · `approved` · `resultOpened`** 추가 |
+| 2 | 〃 | `TutorialInput`(:17) | 입력 **`{ type: 'resultOpened' }`** 추가 (화면이 "결과 열기"를 누를 때) |
+| 3 | 〃 | `StepDef`(:55~) | 필드 **`approval?: boolean`** 추가 (그 걸음 동안만 가짜 허락이 있음) |
+| 4 | 〃 | `STEPS.task`(:69~) | 업무 대본을 4걸음+기다림으로 교체: `x1`(until `taskCreated`, isMain) → `x2`(until `approved`, isMain, **`approval: true`**, bubbles lead) → `x2wait`·`x3wait`(until `timer`, enter `{kind:'report', step:'start'|'progress'}`·`work start`) → `x4`(until `resultOpened`, isMain, enter `work done`+`{kind:'report', step:'end'}`+`finishTask`) → 끝. 새 효과 종류 `report` 추가(`TutorialEffect`:33). 회의 대본은 그대로 |
+| 5 | 〃 | 신규 순수 함수 **`wantsApproval(state): boolean`** | `currentStep(state)?.approval === true`. 한 곳에 두어 단위 시험이 쉽다 |
+| 6 | `main/tutorial.ts` | `Saved`(:50)·`EMPTY`(:60) | 필드 **`approvalId: string \| null`** (기본 null) |
+| 7 | 〃 | `TutorialPort`(:30) | 추가: **`addPracticeApproval(staffId, approval: Approval): void`**(직원 `approvals`에 직접 얹기+`scheduleEmit`, `persistApproval`·`postChat`·`notify` 안 부름) · **`dropPracticeApproval(approvalId): void`**(모든 직원에서 해당 id 제거) · `postPracticeChat` meta에 `reportStep?` (보고 3개 구분, 11-1 ③) |
+| 8 | 〃 | 신규 **`takeTask(input): Task \| null`** | ①지금 걸음 `until`이 `taskCreated`가 아니면 `null` ②`port.createPracticeTask`에 `{title, detail, teamId: cast.teamId, labId: cast.labId}`만 넘김(**`assigneeId`·`start` 제거**) ③그 카드를 `assigneeId=cast.leadId, status 'doing'`으로 저장 ④`saved.taskId` 기록 ⑤`apply(onEvent(taskCreated))` ⑥카드 반환 |
+| 9 | 〃 | 신규 **`takeApproval(id): boolean`** | `id !== saved.approvalId`면 `false`. 맞으면 `apply(onEvent(approved))` 후 `true`. **`recordApproval` 같은 기록은 부르지 않음** |
+| 10 | 〃 | 신규 private **`syncApproval(next: Saved): Saved`** | `want = next.cast && wantsApproval(next.state)`. `want && !approvalId` → `crypto.randomUUID()`로 id를 만들고 `port.addPracticeApproval(cast.leadId, practiceApproval(id))` 후 `approvalId=id`. `!want && approvalId` → `port.dropPracticeApproval(approvalId)` 후 `approvalId=null`. 바뀐 `Saved`를 돌려줌 |
+| 11 | 〃 | `persist(next)`(:~170) | 첫 줄을 `this.saved = this.syncApproval(next)`로. 이 한 줄이 **허락을 지우는 유일한 지점** |
+| 12 | 〃 | 신규 순수 함수 `practiceApproval(id, now)` | `toolName`·`summary`는 `t('tutorial.task.approval.*')`(위험 없는 연습 문장, 예: "연습용 자료 읽기"). `effectI18n`·`impact`·`alwaysRule`·`taskId`는 **넣지 않음**(AI 추정 안 부름). `createdAt: now` |
+| 13 | 〃 | `act()`(:106) `case 'end'` | 업무 연습이면 `cleanup()`으로 연결(아래 7-3). 새 입력 `resultOpened`는 `default` 분기(`onEvent`)로 처리됨 |
+| 14 | 〃 | `load()`(:79) | 맨 앞(저장 복원 직후): 저장된 `state.scenario === 'task'`이고 `step !== DONE_STEP`이면 **`this.cleanup(); return`**. 이어 가기 안 함 |
+| 15 | `main/office.ts` | `createTask`(:5094) 첫 줄 | `if (input.assigneeId && this.hired.get(input.assigneeId)?.isPractice) { const practice = this.tutorial.takeTask(input); if (practice) return practice }` + 이유 주석 한 줄(`createPracticeTask`는 담당 없이 부르므로 걸리지 않음) |
+| 16 | 〃 | `decide`(:2036) 맨 첫 줄 | `if (this.tutorial.takeApproval(approvalId)) return true` — `textAsks` 검사보다 앞. `answerQuestion`은 손대지 않음(가짜 허락은 질문이 아님) |
+| 17 | 〃 | `new Tutorial({...})` port(:606~) | `addPracticeApproval`: `const s = this.hired.get(id); if (s) { s.approvals = [...s.approvals, a]; this.scheduleEmit() }` / `dropPracticeApproval`: 모든 `hired`에서 id 제거 + `scheduleEmit` / `postPracticeChat`에 `reportStep` 전달 |
+| 18 | `main/officeHandlers.ts` | (변경 없음) | `tutorialAct`는 입력을 그대로 넘김. 폰 검증(`remote/v2.ts:367`)도 변경 없음 |
+| 19 | `renderer/features/Tutorial.tsx` 등 | 화면 걸음 | "결과 열기" 버튼·처리 대기 줄 클릭에서 `tutorialAct({type:'resultOpened'})` 호출(구현 정리드 몫, 11-2 ④) |
+| 20 | `docs/specs/tutorial-scenario.md` | 새 대본 | `approval` 걸음·신호 3개 기록 |
+
+### 7-3. 가짜 허락·연습 카드를 지우는 지점 (명시)
+
+| 상황 | 지우는 지점 | 무엇이 지워지나 |
+|---|---|---|
+| **연습 끝**(마지막 걸음 완료 → DONE) | `persist` → `syncApproval` | 허락 걸음이 아니므로 허락 제거(이미 [허용] 눌렀으면 이전에 이미 제거됨). 연습 카드·직원은 끝 창 뒤 아래 "끝 창 닫기" |
+| **끝 창 닫기·소개 카드 건너뛰기·연습 끝내기**(`act({type:'end'})`) | `act` `case 'end'` → 업무 연습이면 `cleanup()` | `port.clearPracticeData()`가 연습 카드·직원·단체방 글·허락(직원과 함께)을 지움, 진행 상태는 `EMPTY`(+해 본 기록 유지) |
+| **건너뛰기**(허락 걸음 도중 `skipStep`) | `apply` → `persist` → `syncApproval` | 다음 걸음은 허락 걸음이 아니므로 허락 제거. 별도 `skip` 효과 불필요 |
+| **앱 재시작** | `load()` 맨 앞 `cleanup()` | 업무 연습이 진행 중(DONE 전)이면 카드·직원·허락 모두 정리, 진행도 접음 |
+| **첫 직원 고용** | `office.hire`(:1189) 기존 `cleanup()` | 변경 없음. 같은 `clearPracticeData` |
+
+가정: `act 'end'`는 업무 연습에서 연습 카드까지 지우는 것으로 한다(기획서 "연습 끝 때 연습 카드 정리"). 회의 연습의 `end`는 지금처럼 연습 회사를 남긴다(기존 동작 불변).
+
+### 7-4. 자동 시험 (`scripts/tutorialApproval.test.mts` 신규, `tutorialChat.test.mts`의 가짜 office 방식 재사용)
+
+가짜 port에 `approvals`를 기록하는 배열을 둔다. 모두 AI·계정 없이 돈다.
+
+1. **허락은 허락 걸음에서만**: `x2` 진입 시 `addPracticeApproval` 1회, `approvalId` 설정. 그 외 걸음에서는 허락 0개.
+2. **[허용] 누름**: `takeApproval(id)` → `true`, 허락 제거, 걸음이 `x2wait`로 넘어감, **`recordApproval` 상당 호출 0**(가짜 port에 기록 함수가 없어 호출되면 시험 실패하게).
+3. **건너뛰기(허락 걸음 도중, 가장 위험)**: `act(skipStep)` 뒤 허락 0, `approvalId` null.
+4. **연습 끝(DONE)·`act(end)`**: 허락 0, `act(end)` 뒤 `clearPracticeData` 호출됨·`snapshot().hasPractice` false.
+5. **재시작**: 허락 걸음에서 멈춘 저장 상태로 새 `Tutorial` 생성 → `load()` → `clearPracticeData` 호출됨, 허락·카드·직원 0, 진행도 idle(+`completed` 유지).
+6. **이어 가지 않음 대비**: DONE 상태로 저장 후 `load()`는 정리하지 않음(끝 창 유지).
+7. **`takeTask` 가드**: 지금 걸음이 `x1`이 아니면 `null`, `x1`이면 카드 1장·담당=리드·`createPracticeTask`에 넘어온 입력에 `assigneeId`/`start` 없음(재귀 방지).
+8. **알 수 없는 id**: `takeApproval('다른-id')` → `false`(진짜 결재를 가로채지 않음).
+9. **순수 함수**: `wantsApproval`이 `x2`에서만 true(모든 걸음 순회).
+
+사본 앱(AI 주소 막은 상태) 수동 확인 3건: ①가짜 허락 때 OS 알림·소리 없음 ②트레이에 한 줄 보여도 [허용]이 정상 진행 ③업무 모드·폰 390폭 알림 줄 표시(11-9 확인 못 함 항목).
+
+### 7-5. 확인 못 한 것·남는 위험
+
+- OS 알림·폰 푸시: 코드상 `addApproval` 안의 `emit('notify')`만 알림을 내므로 직접 얹기는 안 울린다고 판단(코드 확인). 실제 확인은 구현 후 사본 앱에서.
+- 비서가 연습 직원 id로 업무를 맡길 수 있는지: 받는 사람 목록에 안 나오므로 낮은 위험으로 봄(추정). 걸려도 `takeTask`가 가로채 연습 카드가 된다.
+- 알림 줄이 업무 모드·폰에서 가짜 허락을 보이는지: 확인 못 함 → 7-4 수동 ③.
+- 새 걸음 대본(걸음 수·대기 시간·보고 글)은 기획서 11-2를 따르며 이 메모는 구조만 정한다.
+
+## 8. 정리드에게 정해 주실 것
+
+없음(두 안이 같은 결론이라 갈림길이 사라졌다). 다만 확정 설계에서 **정리 구조는 박패턴의 선언식 맞추기**를 택했다. 이를 원치 않으면(`persist` 안 맞추기가 부담스러우면) 최가독의 "지점별 비우기"로 바꿔도 7-2의 #1~9·15~17은 그대로 쓸 수 있고, #10·11만 지점별 호출로 바뀐다. 추천: 선언식(누락 방지·시험 1개로 전부 덮음).
