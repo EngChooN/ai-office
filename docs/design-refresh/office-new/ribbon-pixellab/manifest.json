@@ -1,0 +1,350 @@
+{
+  "source": "PixelLab",
+  "characterId": "470e301b-2856-411f-88c9-9b8e57318d5b",
+  "canvas": [
+    72,
+    72
+  ],
+  "anchor": [
+    36,
+    57
+  ],
+  "anchorNote": "남동쪽 기본 자세의 발바닥 줄 중앙, 왼쪽 위부터 0 기준. 원본 중심점은 [36,36].",
+  "drawOrder": [
+    "body",
+    "bottoms",
+    "shoes",
+    "top",
+    "hair",
+    "head"
+  ],
+  "parts": {
+    "body": {
+      "file": "body.png"
+    },
+    "bottoms": {
+      "file": "bottoms.png",
+      "id": "c6a52a0e-3722-4dbc-a611-49b0771d782c"
+    },
+    "shoes": {
+      "file": "shoes.png",
+      "id": "ded0bd0e-16c0-4b0b-b360-905d85594432"
+    },
+    "top": {
+      "file": "top.png",
+      "id": "6d581ff7-4c13-431b-abb0-021d70d7b4c0"
+    },
+    "hair": {
+      "file": "hair.png",
+      "id": "e6a4fc1c-32b9-4fc2-a875-61fea0918bac"
+    },
+    "head": {
+      "file": "head.png",
+      "id": "44e83f24-53a7-441d-9667-0e004c59becf"
+    }
+  },
+  "actions": {
+    "idle": {
+      "rows": {
+        "south-east": 17,
+        "north-east": 18,
+        "north-west": 19,
+        "south-west": 20
+      },
+      "frameCount": 9,
+      "columns": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ],
+      "loop": true
+    },
+    "walk": {
+      "rows": {
+        "south-east": 13,
+        "north-east": 14,
+        "north-west": 15,
+        "south-west": 16
+      },
+      "frameCount": 9,
+      "columns": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ],
+      "loop": true
+    },
+    "sit": {
+      "rows": {
+        "south-east": 9,
+        "north-east": 10,
+        "north-west": 11,
+        "south-west": 12
+      },
+      "frameCount": 9,
+      "columns": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ],
+      "loop": false
+    },
+    "work": {
+      "rows": {
+        "south-east": 1,
+        "north-east": 2,
+        "north-west": 3,
+        "south-west": 4
+      },
+      "frameCount": 9,
+      "columns": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ],
+      "loop": true
+    },
+    "stand": {
+      "rows": {
+        "south-east": 9,
+        "north-east": 10,
+        "north-west": 11,
+        "south-west": 12
+      },
+      "frameCount": 9,
+      "columns": [
+        8,
+        7,
+        6,
+        5,
+        4,
+        3,
+        2,
+        1,
+        0
+      ],
+      "loop": false
+    }
+  },
+  "unusedRows": [
+    5,
+    6,
+    7,
+    8
+  ],
+  "preview": "preview-1x.png",
+  "spritesheet": {
+    "path": "worn.png",
+    "cell_size": {
+      "width": 72,
+      "height": 72
+    },
+    "sheet_size": {
+      "width": 648,
+      "height": 1512
+    },
+    "columns": 9,
+    "pivot": "cell-center",
+    "rows": [
+      {
+        "row": 0,
+        "type": "rotations",
+        "frame_count": 8,
+        "directions": [
+          "south",
+          "south-east",
+          "east",
+          "north-east",
+          "north",
+          "north-west",
+          "west",
+          "south-west"
+        ]
+      },
+      {
+        "row": 1,
+        "type": "animation",
+        "frame_count": 9,
+        "animation": "typing",
+        "animation_group_id": "35459912-db16-4f9c-b373-2c76e6870b65",
+        "direction": "south-east"
+      },
+      {
+        "row": 2,
+        "type": "animation",
+        "frame_count": 9,
+        "animation": "typing",
+        "animation_group_id": "35459912-db16-4f9c-b373-2c76e6870b65",
+        "direction": "north-east"
+      },
+      {
+        "row": 3,
+        "type": "animation",
+        "frame_count": 9,
+        "animation": "typing",
+        "animation_group_id": "35459912-db16-4f9c-b373-2c76e6870b65",
+        "direction": "north-west"
+      },
+      {
+        "row": 4,
+        "type": "animation",
+        "frame_count": 9,
+        "animation": "typing",
+        "animation_group_id": "35459912-db16-4f9c-b373-2c76e6870b65",
+        "direction": "south-west"
+      },
+      {
+        "row": 5,
+        "type": "animation",
+        "frame_count": 9,
+        "animation": "work",
+        "animation_group_id": "a3d14432-3e36-4ddd-9f30-5f11d2b42d12",
+        "direction": "south-east"
+      },
+      {
+        "row": 6,
+        "type": "animation",
+        "frame_count": 9,
+        "animation": "work",
+        "animation_group_id": "a3d14432-3e36-4ddd-9f30-5f11d2b42d12",
+        "direction": "north-east"
+      },
+      {
+        "row": 7,
+        "type": "animation",
+        "frame_count": 9,
+        "animation": "work",
+        "animation_group_id": "a3d14432-3e36-4ddd-9f30-5f11d2b42d12",
+        "direction": "north-west"
+      },
+      {
+        "row": 8,
+        "type": "animation",
+        "frame_count": 9,
+        "animation": "work",
+        "animation_group_id": "a3d14432-3e36-4ddd-9f30-5f11d2b42d12",
+        "direction": "south-west"
+      },
+      {
+        "row": 9,
+        "type": "animation",
+        "frame_count": 9,
+        "animation": "sit",
+        "animation_group_id": "e3cb4007-c74e-42d8-b62e-e3e9520be269",
+        "direction": "south-east"
+      },
+      {
+        "row": 10,
+        "type": "animation",
+        "frame_count": 9,
+        "animation": "sit",
+        "animation_group_id": "e3cb4007-c74e-42d8-b62e-e3e9520be269",
+        "direction": "north-east"
+      },
+      {
+        "row": 11,
+        "type": "animation",
+        "frame_count": 9,
+        "animation": "sit",
+        "animation_group_id": "e3cb4007-c74e-42d8-b62e-e3e9520be269",
+        "direction": "north-west"
+      },
+      {
+        "row": 12,
+        "type": "animation",
+        "frame_count": 9,
+        "animation": "sit",
+        "animation_group_id": "e3cb4007-c74e-42d8-b62e-e3e9520be269",
+        "direction": "south-west"
+      },
+      {
+        "row": 13,
+        "type": "animation",
+        "frame_count": 9,
+        "animation": "walk",
+        "animation_group_id": "ed024fe3-329f-4943-ba64-a98ebf17bb25",
+        "direction": "south-east"
+      },
+      {
+        "row": 14,
+        "type": "animation",
+        "frame_count": 9,
+        "animation": "walk",
+        "animation_group_id": "ed024fe3-329f-4943-ba64-a98ebf17bb25",
+        "direction": "north-east"
+      },
+      {
+        "row": 15,
+        "type": "animation",
+        "frame_count": 9,
+        "animation": "walk",
+        "animation_group_id": "ed024fe3-329f-4943-ba64-a98ebf17bb25",
+        "direction": "north-west"
+      },
+      {
+        "row": 16,
+        "type": "animation",
+        "frame_count": 9,
+        "animation": "walk",
+        "animation_group_id": "ed024fe3-329f-4943-ba64-a98ebf17bb25",
+        "direction": "south-west"
+      },
+      {
+        "row": 17,
+        "type": "animation",
+        "frame_count": 9,
+        "animation": "idle",
+        "animation_group_id": "fbc350b3-0a69-45c2-8179-17bdb18432c7",
+        "direction": "south-east"
+      },
+      {
+        "row": 18,
+        "type": "animation",
+        "frame_count": 9,
+        "animation": "idle",
+        "animation_group_id": "fbc350b3-0a69-45c2-8179-17bdb18432c7",
+        "direction": "north-east"
+      },
+      {
+        "row": 19,
+        "type": "animation",
+        "frame_count": 9,
+        "animation": "idle",
+        "animation_group_id": "fbc350b3-0a69-45c2-8179-17bdb18432c7",
+        "direction": "north-west"
+      },
+      {
+        "row": 20,
+        "type": "animation",
+        "frame_count": 9,
+        "animation": "idle",
+        "animation_group_id": "fbc350b3-0a69-45c2-8179-17bdb18432c7",
+        "direction": "south-west"
+      }
+    ]
+  }
+}
