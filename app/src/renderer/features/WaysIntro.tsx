@@ -1,4 +1,5 @@
 // '이런 방법도 있어요' 소개 한 장 (기획 docs/plans/onboarding-guide-2.0.md 12절, 글 13-4·13-5) — 연습 '끝' 창의 [다음] 뒤, 도움말(?) '더 알아보기'에서 다시 보기.
+// 휴대폰은 '연결 직후 한 장'(phone 모드, 11-4)으로도 열린다: 되는 일·PC에서만 되는 일 두 묶음 위에 폰 카드 3장. 폰 도움말에서 다시 열 때도 같은 모양.
 // PC 카드 6장(3칸 × 2줄, 업무 모드는 사무실 카드를 뺀 5장), 휴대폰 3장. 카드마다 [지금 해 보기] → 그 화면으로 (규칙 lib/waysIntro.ts)
 import { useRef } from 'react'
 import { ClipboardListIcon, CompassIcon, PresentationIcon, SmartphoneIcon } from 'lucide-react'
@@ -25,6 +26,8 @@ const PC_CARD: Record<WayKey, { icon: string; title: TKey; body: TKey }> = {
   secretary: { icon: '✨', title: 'ways.secretary.title', body: 'ways.secretary.body' },
   office: { icon: '🏢', title: 'ways.office.title', body: 'ways.office.body' },
 }
+const PHONE_CAN: TKey[] = ['phoneIntro.can.1', 'phoneIntro.can.2', 'phoneIntro.can.3', 'phoneIntro.can.4']
+const PHONE_PC_ONLY: TKey[] = ['phoneIntro.pc.1', 'phoneIntro.pc.2', 'phoneIntro.pc.3', 'phoneIntro.pc.4']
 const PHONE_CARD: Record<PhoneWayKey, { icon: string; title: TKey; body: TKey }> = {
   chat: { icon: '💬', title: 'phoneIntro.way.chat.title', body: 'phoneIntro.way.chat.body' },
   memo: { icon: '📝', title: 'phoneIntro.way.memo.title', body: 'phoneIntro.way.memo.body' },
@@ -46,6 +49,10 @@ export function WaysIntro() {
   // 창이 다 닫힌 뒤에 할 일 (직원 추가 창·연결 안내 창이 이 창과 겹치지 않게)
   const afterClose = useRef<(() => void) | null>(null)
   const isOnboarding = mode === 'onboarding'
+  const isPhoneIntro = mode === 'phone'
+  // 폰 모양(되는 일 두 묶음 + 폰 카드): phone 모드는 늘, 도움말은 폰 배치일 때만 (onboarding은 PC에서만 열린다)
+  const phoneOnly = isPhoneIntro ? '' : 'hidden phone:block'
+  const pcOnly = isPhoneIntro ? 'hidden' : 'phone:hidden'
 
   /** 닫고 오늘의 업무로 — [건너뛰기]·Esc·바깥 누르기 (도움말에서 연 것은 그 자리 그대로) */
   const skip = () => {
@@ -116,12 +123,24 @@ export function WaysIntro() {
         }}
       >
         <DialogHeader className="pr-8">
-          <DialogTitle>{t('ways.title')}</DialogTitle>
-          <DialogDescription>{t('ways.desc')}</DialogDescription>
+          <DialogTitle>
+            {!isOnboarding && <span className={phoneOnly}>{t('phoneIntro.title')}</span>}
+            <span className={isOnboarding ? undefined : pcOnly}>{t('ways.title')}</span>
+          </DialogTitle>
+          <DialogDescription className={isOnboarding ? undefined : pcOnly}>{t('ways.desc')}</DialogDescription>
+          {/* 제목만 있는 폰 모양에도 읽기 프로그램용 설명을 둔다 (Radix가 설명 없는 창을 경고) */}
+          {!isOnboarding && <DialogDescription className="sr-only">{t('phoneIntro.can.title')}</DialogDescription>}
         </DialogHeader>
-        {cardList(pcCards, 'phone:hidden grid sm:grid-cols-2 md:grid-cols-3')}
-        {cardList(phoneCards, 'hidden phone:grid')}
-        <p className="text-muted-foreground phone:block m-0 hidden text-base leading-6">{t('phoneIntro.pcEasier')}</p>
+        {!isOnboarding && (
+          <div data-phone-intro="" className={cn('min-w-0 space-y-3', phoneOnly)}>
+            <PhoneList title={t('phoneIntro.can.title')} items={PHONE_CAN} mark="✓" />
+            <PhoneList title={t('phoneIntro.pc.title')} items={PHONE_PC_ONLY} mark="–" />
+            <b className="block pt-1 text-base leading-6">{t('ways.title')}</b>
+          </div>
+        )}
+        {cardList(pcCards, isPhoneIntro ? 'hidden' : 'phone:hidden grid sm:grid-cols-2 md:grid-cols-3')}
+        {cardList(phoneCards, isPhoneIntro ? 'grid' : 'hidden phone:grid')}
+        <p className={cn('text-muted-foreground m-0 text-base leading-6', isPhoneIntro ? 'block' : 'phone:block hidden')}>{t('phoneIntro.pcEasier')}</p>
         {/* 원하면 더 해 보기 (끝 창에서 옮겨 옴, 12-4): 다른 연습 · 화면 둘러보기 · 휴대폰 연결 — 연습·연결은 PC에서만 */}
         {!IS_REMOTE_SCREEN && (
           <div className="phone:hidden flex min-w-0 flex-col gap-2">
@@ -138,7 +157,11 @@ export function WaysIntro() {
           </div>
         )}
         <DialogFooter className="items-center">
-          {isOnboarding ? (
+          {isPhoneIntro ? (
+            <Button className="w-full" onClick={closeWays}>
+              {t('firstHint.ok')}
+            </Button>
+          ) : isOnboarding ? (
             <>
               <Button variant="ghost" onClick={skip}>
                 {t('ways.skip')}
@@ -155,6 +178,25 @@ export function WaysIntro() {
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  )
+}
+
+/** 폰 모양 묶음 하나 — 제목 + 줄 4개 (되는 일 ✓ · PC에서만 –) */
+function PhoneList({ title, items, mark }: { title: string; items: TKey[]; mark: string }) {
+  return (
+    <section className="min-w-0 rounded-(--r-card) bg-(--surface) p-4 shadow-(--shadow-card)">
+      <b className="block text-base leading-6">{title}</b>
+      <ul className="m-0 mt-1.5 list-none space-y-1 p-0">
+        {items.map((k) => (
+          <li key={k} className="text-muted-foreground flex min-w-0 gap-2 text-base leading-6">
+            <span aria-hidden className="w-4 shrink-0 text-center">
+              {mark}
+            </span>
+            <span className="min-w-0">{t(k)}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
   )
 }
 

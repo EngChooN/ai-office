@@ -11,6 +11,9 @@ import { useMobileUi } from './ui'
 import { runPhoneBack } from './backStack'
 import { tellResync } from '@/lib/resync'
 import { t } from '@shared/i18n'
+import { hadOwnerAtBoot } from '@/lib/webOwner'
+import { bootPhoneIntro, isPhoneIntroPending, markPhoneIntroSeen } from '@/lib/phoneIntro'
+import { openWays } from '@/features/waysStore'
 
 const port = window.OfficeBridge
 if (!port) {
@@ -50,13 +53,45 @@ session.onResync(() => {
   })
 })
 
+// 휴대폰 '연결 직후 한 장' (기획 11-4): 새 폰인지 켤 때 가린다 — 쓰던 폰은 본 것으로 넣어 새로 뜨지 않는다
+try {
+  bootPhoneIntro(localStorage, hadOwnerAtBoot)
+} catch {
+  /* 저장소를 못 쓰면 한 장 없이 그대로 */
+}
+
+/** 처음 연결된 순간(wasOpen 거짓→참) 새 폰이면 첫 스냅샷이 들어온 뒤 한 장을 띄운다. 띄우는 순간 본 것으로 적는다 */
+function openPhoneIntroOnce() {
+  try {
+    if (!isPhoneIntroPending(localStorage)) return
+  } catch {
+    return
+  }
+  const show = () => {
+    try {
+      markPhoneIntroSeen(localStorage)
+    } catch {
+      /* 못 적어도 이번엔 띄운다 */
+    }
+    openWays('phone')
+  }
+  if (useOffice.getState().isLoaded) return show()
+  const off = useOffice.subscribe((st) => {
+    if (!st.isLoaded) return
+    off()
+    show()
+  })
+}
+
 bridge.on((msg) => {
   if (msg.type === 'event') useMobileUi.setState({ lastEventAt: Date.now() })
   if (msg.type === 'connection') {
     const s = useMobileUi.getState()
     const isBack = msg.state === 'open' && s.wasOpen && s.connection !== 'open'
+    const isFirstOpen = msg.state === 'open' && !s.wasOpen
     useMobileUi.setState({ connection: msg.state, wasOpen: s.wasOpen || msg.state === 'open', ...(isBack ? { reconnectedAt: Date.now() } : {}) })
     if (isBack) tellResync()
+    if (isFirstOpen) openPhoneIntroOnce()
   }
   if (msg.type === 'back') bridge.notify({ type: 'backResult', handled: handleBack() })
 })

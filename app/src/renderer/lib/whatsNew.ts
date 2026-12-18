@@ -10,12 +10,16 @@ export interface WhatsNewInput {
   seen: string | null
   version: string
   hasRelease: boolean
+  /** 처음 PC와 이어진 새 폰 — '휴대폰에서는 이렇게 써요' 한 장이 대신 뜬다 (lib/phoneIntro.ts) */
+  isNewPhone?: boolean
 }
 
 export function whatsNewAction(i: WhatsNewInput): WhatsNewAction {
   if (!i.isLoaded) return 'wait'
   // 시작 마법사부터 하는 사람(새로 설치)은 소식이 아니라 첫 실행 안내를 본다 — 이번 버전은 본 것으로 둔다
   if (!i.isOnboarded) return 'markSeen'
+  // 새로 연결한 폰은 연결 직후 한 장만 띄운다 — 두 창이 연달아 뜨지 않게 이번 버전은 본 것으로 (기획 11-4)
+  if (i.isNewPhone) return 'markSeen'
   // 소식 글이 없는 버전이라도 1.x에서 올라온 사람에게는 2.0 창(글이 아니라 일곱 항목)을 보여 준다
   if (i.seen === i.version || (!i.hasRelease && !isFromV1(i.seen, i.version))) return 'markSeen'
   return i.isBusy ? 'wait' : 'open'

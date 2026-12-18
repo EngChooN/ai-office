@@ -9,7 +9,8 @@ export const DRAFT_PREFIX = 'ai-office:drafts:v1:'
 const MEMO_UNSAVED = 'office.memo.unsaved:'
 export const MEMO_UNSAVED_PC_PREFIX = 'office.memo.unsaved.pc:'
 /** PC가 바뀌어도 남기는 기기 단위 값 — 본 업데이트 소식 버전은 폰 앱 하나에 한 번만 보이면 된다 (WhatsNew의 SEEN_KEY) */
-export const DEVICE_KEYS: ReadonlySet<string> = new Set(['office:lastSeenVersion'])
+/** office:phoneIntro — 휴대폰 '연결 직후 한 장'도 폰 앱 하나에 한 번 (lib/phoneIntro.ts) */
+export const DEVICE_KEYS: ReadonlySet<string> = new Set(['office:lastSeenVersion', 'office:phoneIntro'])
 
 type KeyStore = Pick<Storage, 'getItem' | 'setItem' | 'removeItem' | 'key' | 'length'>
 
@@ -72,9 +73,13 @@ export function cleanForOwner(store: KeyStore, pc: string, pcs: string[]): void 
   if (moved) store.removeItem(LEGACY_KEY)
 }
 
+/** 켤 때 주인 PC 기록이 있었는지 — 청소가 새 주인을 적기 전에 본다 (이미 쓰던 폰인지 가릴 때, lib/phoneIntro.ts) */
+export let hadOwnerAtBoot = false
+
 function run() {
   try {
     if (typeof localStorage === 'undefined' || typeof location === 'undefined') return
+    hadOwnerAtBoot = localStorage.getItem(OWNER_KEY) !== null
     const { pc, pcs } = ownerFromSearch(location.search)
     cleanForOwner(localStorage, pc, pcs)
   } catch {

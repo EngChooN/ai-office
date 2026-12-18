@@ -15,6 +15,7 @@ import { fmtNumber, t } from '@shared/i18n'
 import { IconText } from '@/components/duo-icon'
 import { coinText } from './shop/coin'
 import { useHeld } from '@/lib/motion'
+import { isNewPhoneSession } from '@/lib/phoneIntro'
 
 const SEEN_KEY = 'office:lastSeenLevel'
 /** 사무실 개편(레벨 20단계·칸 배치) 안내를 본 기록 */
@@ -71,7 +72,8 @@ export function LevelUp({ isBusy }: { isBusy: boolean }) {
   const isTutorialOn = useOffice((s) => Boolean(s.tutorial?.scenario))
   const isWorkMode = useWorkMode()
   /** 이번 실행에서 첫 실행 안내를 거쳤다 — 그 레벨은 새 사무실의 출발점이라 축하·개편 안내 없이 본 것으로 친다 */
-  const isFirstRunRef = useRef(false)
+  // 새로 연결한 폰은 첫 실행처럼 지금 레벨을 본 것으로 둔다 — 연결 직후 한 장 뒤에 지난 레벨 축하가 이어 뜨지 않게 (기획 11-4)
+  const isFirstRunRef = useRef(isNewPhoneSession())
   const [liveFrom, setFrom] = useState<number | null>(null)
   // 닫힌 뒤에도 닫힘 움직임 동안 그려 둔다 (29절)
   const { held: from, isOpen } = useHeld(liveFrom)

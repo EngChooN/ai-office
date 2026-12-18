@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { APP_VERSION, releasesFor } from '@/lib/changelog'
+import { isNewPhoneSession } from '@/lib/phoneIntro'
 import { useLang } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 import { isFromV1, whatsNewAction } from '@/lib/whatsNew'
@@ -56,7 +57,7 @@ export function WhatsNew({ isBusy }: { isBusy: boolean }) {
 
   useEffect(() => {
     if (isOpen) return
-    const action = whatsNewAction({ isLoaded, isOnboarded, isBusy: isBusy || isTutorialOn, seen: readSeen(), version: APP_VERSION, hasRelease: Boolean(release) })
+    const action = whatsNewAction({ isLoaded, isOnboarded, isBusy: isBusy || isTutorialOn, seen: readSeen(), version: APP_VERSION, hasRelease: Boolean(release), isNewPhone: isNewPhoneSession() })
     if (action === 'open') openWhatsNew()
     else if (action === 'markSeen') writeSeen()
   }, [isOpen, isLoaded, isOnboarded, isBusy, isTutorialOn, release])

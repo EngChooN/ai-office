@@ -236,6 +236,15 @@ Tutorial.persist() ─ (저장) + syncApproval(): 걸음이 허락 걸음이면 
 - `dict/featuresA.ts` 2개: `onboarding.finish.hire`, `onboarding.welcome.lead` / `dict/guideHint.ts` 1개: `helpMenu.practice`
 - `tutorial.task.p2.hint`도 지웠다(43개 모두). `scripts/tutorialRemote.test.mts:15`가 쓰던 것을 `tutorial.task.x1.hint`로 바꿨다. `tutorial.task.reviseBlocked`는 화면 3곳이 써서 남긴다.
 
+### 5단계 새 키 (ja·zh = 임시 영어)
+
+5단계(휴대폰 '연결 직후 한 장')에서 기획서 13-5 글을 넣었다. 키 이름은 13-5 그대로. ja·zh는 en과 같은 영어로 임시로 넣었고, 6단계에서 옮긴다.
+
+**새 키 — 11개** (`dict/v3onboard.ts`)
+
+- `phoneIntro.title`, `phoneIntro.can.title`, `phoneIntro.can.1`~`4`, `phoneIntro.pc.title`, `phoneIntro.pc.1`~`4`
+- 함께 쓰는 기존 키: `ways.title`·`ways.try`(13-4), `phoneIntro.way.*`·`phoneIntro.pcEasier`(3단계), 버튼 `firstHint.ok`(그대로, ko '알겠어요')
+
 ## 10. 3단계 구현 기록 (정리드, 2026-12-19)
 
 - **소개 한 장**: `features/WaysIntro.tsx`(화면) + `lib/waysIntro.ts`(카드 순서·이동 규칙, 시간 상수 `PRACTICE_MINUTES` 업무 2·회의 1) + `features/waysStore.ts`(열림 상태 `onboarding`|`help`). 끝 창 [다음] → `isOnboarded` 저장 → 오늘의 업무 위에 한 장. 그래서 기존 사용자에게는 저절로 안 뜬다.
@@ -261,3 +270,16 @@ Tutorial.persist() ─ (저장) + syncApproval(): 걸음이 허락 걸음이면 
 - **정리**: `persist`가 허락을 맞추는 유일한 곳(선언식). `cleanup`은 혹시 몰라 허락을 먼저 뺀 뒤 연습 회사를 지운다. 앱을 켤 때 끝나지 않은 업무 연습은 정리(`load`). `act end`는 업무 연습이면 `cleanup`.
 - **새로 고친 문제(사본 앱에서 발견)**: 처음 안내 도중 연습이 '끝' 단계일 때 화면이 다시 불리면(앱 재시작 포함) 처음 안내는 환영부터 다시 뜨는데 연습 카드·직원이 남았다(보드 숫자 1). `Onboarding.tsx`가 진행 중일 때만 접던 것을 끝 단계여도 접도록 고쳤다.
 - **시험**: `tutorial.test.mts` 새 대본으로, `tutorialChat.test.mts` → `tutorialApproval.test.mts`(시험 항목 7-4의 9개 + 반려·직원 수·보고 한 번씩). `menuEntries`의 옛 첫 걸음(직원 추가) 고정 시험을 새 첫 걸음(오늘의 업무 맡기기 칸)으로 바꿨다.
+
+## 12. 5단계 구현 기록 (정리드, 2026-12-19) — 휴대폰 '연결 직후 한 장' + 폰 카드 3장 + 새로워진 점 순서
+
+- **처음 연결 신호 확인**: `wasOpen`(`mobile/ui.ts`)은 메모리 값이라 "이번 화면 로드에서 첫 연결"이다(셸이 `connection: open`을 처음 보낼 때 거짓→참, 재연결은 `isBack` 쪽). 그래서 기기 첫 연결 판정은 저장값을 따로 둔다. `mobile/install.ts`의 연결 처리에 `isFirstOpen = msg.state === 'open' && !s.wasOpen`을 두고, 그때 `openPhoneIntroOnce()`를 부른다. 가짜 셸 미리보기에서 첫 연결 때 한 번 뜨는 것을 확인했다.
+- **기기별 기록** (`lib/phoneIntro.ts`): 폰 저장소 키 `office:phoneIntro` = `pending`/`seen`. `webOwner.ts`의 `DEVICE_KEYS`에 넣어 PC를 바꿔도 남는다.
+  - 켤 때(`bootPhoneIntro`): 키가 없으면 새 폰인지 가린다. 이미 쓰던 폰 = `office:lastSeenVersion`(새로워진 점 기록)이나 주인 PC 기록(`ai-office:webOwner`)이 있는 폰 → `seen`으로 넣어 **기존 폰엔 새로 안 뜬다**. 주인 PC 기록은 `webOwner` 청소가 새 주인을 적기 전에 읽는다(`hadOwnerAtBoot`).
+  - 새 폰은 `pending` → 첫 연결 + 첫 스냅샷 뒤 `openWays('phone')`, 띄우는 순간 `seen`. 연결 전에 앱을 꺼도 `pending`이 남아 다음 첫 연결에 뜬다.
+- **새로워진 점·레벨 축하와 순서**: 새 폰이면 이번 세션의 새로워진 점은 `markSeen`(`whatsNewAction`의 `isNewPhone`), 레벨 축하는 첫 실행처럼 지금 레벨을 본 것으로(`LevelUp`의 `isFirstRunRef` 초깃값). 그래서 한 장만 뜬다. 폰에는 처음 안내·연습·끝 창이 없어(`Onboarding` 원격 null) PC의 끝 창 → 소개 한 장 흐름과 겹치지 않는다. 이미 쓰던 폰은 예전대로 새로워진 점만 뜬다.
+- **화면** (`WaysIntro.tsx` `phone` 모드, `waysStore`): 제목 '휴대폰에서는 이렇게 써요' → '휴대폰에서 되는 일' 4줄(✓) · 'PC에서만 되는 일' 4줄(–) → '이런 방법도 있어요' 소제목 + 폰 카드 3장 + 작은 줄 `pcEasier` → [알겠어요] 하나. 폰 도움말 '이런 방법도 있어요'(help 모드)도 폰 배치면 같은 모양(`hidden phone:block`), PC는 그대로. `useLayout` 없이 `phone:` 변형만 쓴다. 연습·연결 작은 줄은 원격 화면에서 이미 빠져 있다(`!IS_REMOTE_SCREEN`).
+- **'사무실 보기' 폰 동작**: 폰 더보기 시트 → '사무실'로 사무실 화면이 열린다(미리보기 390폭, 업무 모드에선 원래 빠짐). 그래서 `pcEasier`("…사무실 보기는 PC에서 하면 편해요")는 그대로 두고 'PC에서만 되는 일'로 옮기지 않았다.
+- **가짜 허락 눈 확인** (AI 주소 막은 새 설치 사본 앱): 허락 걸음에서 화면 위 알림 줄과 처리 대기에 연습 허락이 뜨고, 맥 메뉴 막대 아이콘 옆에 숫자 '1'이 붙는다(주의가 필요한 수를 세는 기존 동작, 설계 7절대로 거르지 않음). [승인] 뒤 숫자가 사라진다. 허락이 뜬 뒤 6초 동안 화면 오른쪽 위를 연속으로 찍었는데 맥 알림 배너는 없었다(코드상 `notify` 신호를 내지 않음). 정리 뒤 허락 0건, AI 사용 기록 0건.
+- **미리보기 옵션**: `mobile-preview.html?phone=new` = 처음 연결하는 새 폰(기기 기록 비움). 없으면 이미 쓰던 폰.
+- **시험**: `scripts/phoneIntro.test.mts` 7개(새 폰 한 번·재시작 pending·기존 폰 seen·새로워진 점 markSeen·PC 바꿔도 유지·연결 고리·화면 키).

@@ -2,8 +2,11 @@
 // 처음 안내 흐름 안에서만 저절로 열리므로 이미 안내를 마친 사람에게는 뜨지 않는다 (12-2)
 import { create } from 'zustand'
 
-/** onboarding: 끝 창 다음 (주 버튼 [첫 직원 데려오기] · [건너뛰기]) / help: 도움말에서 다시 보기 (주 버튼 [닫기]) */
-export type WaysMode = 'onboarding' | 'help'
+/**
+ * onboarding: 끝 창 다음 (주 버튼 [첫 직원 데려오기] · [건너뛰기]) / help: 도움말에서 다시 보기 (주 버튼 [닫기])
+ * phone: 휴대폰 '연결 직후 한 장' — 되는 일·PC에서만 되는 일 위에 폰 카드 3장 (주 버튼 [알겠어요], 폰 도움말에서도 이 모양으로 다시 연다)
+ */
+export type WaysMode = 'onboarding' | 'help' | 'phone'
 
 interface WaysState {
   isOpen: boolean
