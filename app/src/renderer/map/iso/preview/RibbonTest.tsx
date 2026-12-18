@@ -1,7 +1,7 @@
 // 새 사무실 0단계 시험 — 리본 직원 1명 (iso-preview.html?ribbon=1). 앱 본 화면·저장 데이터와 무관 (2026-12-18)
 // 그림은 PixelLab 시트만 쓴다(ribbonSheet.ts). 바닥 칸 64×32 기준선만 선으로 긋는다(크기 비교용, 그림 아님).
 // 캡처용 주소 값: &view=stage|grid · &auto=0 · &act=walk · &dir=south-east · &f=3 · &hair=#2b2b33 · &skin=#8d5a3b
-//                &top=off|#7fb8ff · &bottoms=off|#8a8f99 · &shoes=off|#2c3e70 · &zoom=3
+//                &top=off|#7fb8ff · &bottoms=off|#8a8f99 · &shoes=off|#2c3e70 · &hat=on · &zoom=3
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import type { Cv } from '../isoArt'
@@ -75,7 +75,7 @@ function buildTimeline(): Shot[] {
 const pickColor = (v: string | null) => (v && /^#[0-9a-f]{6}$/i.test(v) ? v : null)
 function lookFromQuery(): RibbonLook {
   const cloth = (p: ClothPart) => ({ on: q.get(p) !== 'off', color: pickColor(q.get(p)) })
-  return { hair: pickColor(q.get('hair')), skin: pickColor(q.get('skin')), cloth: { top: cloth('top'), bottoms: cloth('bottoms'), shoes: cloth('shoes') } }
+  return { hair: pickColor(q.get('hair')), skin: pickColor(q.get('skin')), cloth: { top: cloth('top'), bottoms: cloth('bottoms'), shoes: cloth('shoes') }, hat: q.get('hat') === 'on' }
 }
 
 export function RibbonTest() {
@@ -168,7 +168,7 @@ function RibbonLab({ sheets }: { sheets: Record<RibbonPart, Cv> }) {
             onChange={(v) => setCloth(p, v === 'off' ? { on: false } : { on: true, color: v || null })}
           />
         ))}
-        <span style={{ alignSelf: 'center', color: '#7a8796' }}>모자: 시트 없음(후속)</span>
+        <Seg label="모자" value={look.hat ? 'on' : 'off'} options={[['off', '리본'], ['on', '베레모']]} onChange={(v) => setLook((l) => ({ ...l, hat: v === 'on' }))} />
       </div>
 
       {view === 'stage' ? (

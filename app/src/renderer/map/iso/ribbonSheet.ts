@@ -10,7 +10,7 @@ export const RIBBON_DIRS = ['south-east', 'south-west', 'north-east', 'north-wes
 export type RibbonDir = (typeof RIBBON_DIRS)[number]
 export const RIBBON_ACTIONS = ['idle', 'walk', 'sit', 'work', 'stand'] as const
 export type RibbonAction = (typeof RIBBON_ACTIONS)[number]
-export type RibbonPart = 'body' | 'bottoms' | 'shoes' | 'top' | 'hair' | 'head'
+export type RibbonPart = 'body' | 'bottoms' | 'shoes' | 'top' | 'hair' | 'head' | 'hat'
 
 interface ActionMeta {
   rows: Record<RibbonDir, number>
@@ -25,24 +25,28 @@ export const RIBBON_CELL = manifest.canvas[0]
 export const RIBBON_FOOT = { x: manifest.anchor[0], y: manifest.anchor[1] }
 /** 겹치는 순서 (아래 → 위) */
 export const RIBBON_ORDER = manifest.drawOrder as RibbonPart[]
+/** 모자 = 설명서 parts.hat.replaces 자리(앞 리본 head)에 대신 그린다. 겹침 순서상 맨 위 칸이다 */
+const HAT_SLOT = manifest.parts.hat.replaces as RibbonPart
 const ACTIONS = manifest.actions as Record<RibbonAction, ActionMeta>
 export const ribbonAction = (a: RibbonAction) => ACTIONS[a]
 export const ribbonFrameCount = (a: RibbonAction) => ACTIONS[a].columns.length
 
-/** 바꿀 수 있는 부위 — 옷 3종은 입기/벗기와 색, 머리카락·피부는 색 */
+/** 바꿀 수 있는 부위 — 옷 3종은 입기/벗기와 색, 머리카락·피부는 색, 모자는 쓰기/벗기(쓰면 앞 리본 대신) */
 export type ClothPart = 'top' | 'bottoms' | 'shoes'
 export interface RibbonLook {
   hair: string | null
   skin: string | null
   cloth: Record<ClothPart, { on: boolean; color: string | null }>
+  hat: boolean
 }
 export const DEFAULT_LOOK: RibbonLook = {
   hair: null,
   skin: null,
   cloth: { top: { on: true, color: null }, bottoms: { on: true, color: null }, shoes: { on: true, color: null } },
+  hat: false,
 }
 export const lookKey = (l: RibbonLook) =>
-  [l.hair ?? '-', l.skin ?? '-', ...(['top', 'bottoms', 'shoes'] as const).map((p) => (l.cloth[p].on ? (l.cloth[p].color ?? 'o') : 'x'))].join('.')
+  [l.hair ?? '-', l.skin ?? '-', ...(['top', 'bottoms', 'shoes'] as const).map((p) => (l.cloth[p].on ? (l.cloth[p].color ?? 'o') : 'x')), l.hat ? 'h' : '-'].join('.')
 
 // ── 색 입히기: 기존 앱 규칙(RECOLOR_PICK)은 그대로 두고 리본 시트에 맞춘 고르기만 따로 둔다 (기존 직원 그림이 바뀌지 않게) ──
 // 시트 내용(12-18 실측): body = 피부·눈·홍조·입·속옷, hair = 갈색 머리 + 뒤쪽 리본, head = 앞쪽 파란 리본만, shoes = 흰 신발 + 회색 밑창
@@ -63,8 +67,8 @@ const PICK: Record<Kind, (p: Px, j: number, main?: Rgb) => boolean> = {
   cloth: (p, j, main) => RECOLOR_PICK.cloth(p, j, main),
   shoes: (p, j, main) => RECOLOR_PICK.cloth(p, j, main),
 }
-/** 어느 부위를 어떤 규칙으로 — head(앞 리본)는 색을 바꾸지 않는다 */
-const KIND_OF: Partial<Record<RibbonPart, Kind>> = { body: 'skin', hair: 'hair', top: 'cloth', bottoms: 'cloth', shoes: 'shoes' }
+/** 어느 부위를 어떤 규칙으로 — head(앞 리본)는 색을 바꾸지 않는다. hat 시트에는 모자 옆·뒤로 보이는 머리카락이 함께 그려져 있어 머리 규칙(파란 모자는 남김)을 쓴다 */
+const KIND_OF: Partial<Record<RibbonPart, Kind>> = { body: 'skin', hair: 'hair', hat: 'hair', top: 'cloth', bottoms: 'cloth', shoes: 'shoes' }
 
 /** 시트의 주된 색 = 고를 픽셀 중 가장 많은 색. 신발은 짙은 무채색(외곽선·밑창)을 건너뛴다 — 안 그러면 밑창만 칠해진다 */
 const mainMemo = new WeakMap<Cv, Partial<Record<Kind, Rgb>>>()
@@ -109,7 +113,7 @@ const isCloth = (p: RibbonPart): p is ClothPart => p === 'top' || p === 'bottoms
 /** 그 부위에 입힐 색 (없으면 원본 그대로) */
 function colorOf(look: RibbonLook, part: RibbonPart): string | null {
   if (part === 'body') return look.skin
-  if (part === 'hair') return look.hair
+  if (part === 'hair' || part === 'hat') return look.hair
   return isCloth(part) ? look.cloth[part].color : null
 }
 
@@ -118,10 +122,11 @@ export function composeCell(sheets: Record<RibbonPart, Cv>, look: RibbonLook, ro
   const out = new Cv(RIBBON_CELL, RIBBON_CELL)
   for (const part of RIBBON_ORDER) {
     if (isCloth(part) && !look.cloth[part].on) continue
-    const sheet = sheets[part]
+    const src = look.hat && part === HAT_SLOT ? 'hat' : part
+    const sheet = sheets[src]
     let cell = cutFrame(sheet, row, col, false)
-    const hex = colorOf(look, part)
-    const kind = KIND_OF[part]
+    const hex = colorOf(look, src)
+    const kind = KIND_OF[src]
     if (hex && kind) cell = recolorRibbon(cell, sheet, kind, hex)
     out.blit(cell, 0, 0)
   }
@@ -172,7 +177,7 @@ const urls = import.meta.glob<string>('../../../../../docs/design-refresh/office
 export async function loadRibbonSheets(): Promise<Record<RibbonPart, Cv>> {
   const parts = manifest.parts as Record<RibbonPart, { file: string }>
   const entries = await Promise.all(
-    RIBBON_ORDER.map(async (part) => {
+    [...RIBBON_ORDER, 'hat' as const].map(async (part) => {
       const url = Object.entries(urls).find(([path]) => path.endsWith(`/${parts[part].file}`))?.[1]
       if (!url) throw new Error(`리본 시트 없음: ${parts[part].file}`)
       return [part, await imageToCv(url)] as const
