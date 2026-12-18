@@ -32,10 +32,10 @@ test('고용 창을 바로 여는 곳은 직원·조직 화면(PC 머리·폰 �
   assert.match(phone, /isStaffList \? \(\s*<Button[^\n]*setHireOpen\(true\)/)
 })
 
-test("직원 추가 입구(data-tour=hire)는 직원·조직 머리 버튼 · 업무 연습 첫 걸음은 오늘의 업무 '새 일 맡기기' 칸을 가리키고 그 화면으로 옮긴다", () => {
+test("직원 추가 입구(data-tour=hire)는 직원·조직 머리 버튼 · 업무 연습 첫 걸음은 오늘의 업무 예시~'새 일 맡기기' 칸 묶음을 가리키고 그 화면으로 옮긴다", () => {
   assert.deepEqual(filesWith(/data-tour="hire"/), ['features/Dashboard.tsx', 'layout/PhoneShell.tsx'])
   const tut = read('features/Tutorial.tsx')
-  assert.match(tut, /x1: 'today-ask'/)
+  assert.match(tut, /x1: 'today-ask-group'/)
   assert.match(tut, /if \(step === 'x1' \|\| step === 'x4'\) s\.setView\('today'\)/)
 })
 
