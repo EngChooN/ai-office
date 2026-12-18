@@ -38,7 +38,10 @@ export function IsoPrototypeApp() {
       game.scale.refresh()
     }
     const ro = new ResizeObserver(layout)
+    // StrictMode는 효과를 두 번 돌린다: 정리된(파괴 중) 게임의 READY가 늦게 와서 다시 observe하지 않게 막는다
+    let disposed = false
     game.events.once(Phaser.Core.Events.READY, () => {
+      if (disposed) return
       layout()
       ro.observe(host)
     })
@@ -52,6 +55,7 @@ export function IsoPrototypeApp() {
       setState(sc.getState())
     })
     return () => {
+      disposed = true
       ro.disconnect()
       game.destroy(true)
     }

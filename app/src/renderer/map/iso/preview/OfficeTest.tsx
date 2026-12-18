@@ -187,6 +187,8 @@ interface Staff {
   /** 지금 자리에서 남은 틱 */
   left: number
   spot: Spot | 'wander' | null
+  /** 수다 자리에서 짝을 기다린 틱 */
+  waited: number
   /** 자리 도착 뒤 할 동작 순서 */
   phase: 'go' | 'sit' | 'stay' | 'stand' | 'free'
 }
@@ -214,8 +216,17 @@ function nextTask(s: Staff, i: number) {
     s.act = s.path.length ? 'walk' : 'idle'
     s.n = 0
     s.frac = 0
+    s.waited = 0
     return
   }
+}
+
+const CHAT_WAIT_MAX = 60
+let crew: Staff[] = []
+/** 맞은편 수다 자리에 짝이 와 서 있나 */
+function partnerHere(s: Staff): boolean {
+  const other = s.spot === 'chat0' ? 'chat1' : 'chat0'
+  return crew.some((o) => o !== s && o.spot === other && o.phase === 'stay')
 }
 
 function tickStaff(s: Staff, i: number) {
@@ -259,6 +270,10 @@ function tickStaff(s: Staff, i: number) {
     return
   }
   if (s.phase === 'stay') {
+    // 수다는 짝이 맞은편에 와야 시간을 센다 (짝을 너무 오래 기다리면 포기)
+    if (s.spot?.startsWith('chat') && !partnerHere(s)) {
+      if (++s.waited < CHAT_WAIT_MAX) return
+    }
     if (--s.left > 0) return
     const seated = s.spot !== 'wander' && s.spot && spotOf(s.spot).seat
     if (seated) {
@@ -396,6 +411,8 @@ function bubble(ctx: CanvasRenderingContext2D, x: number, y: number, draw: (cx: 
 export function OfficeTest() {
   const ref = useRef<HTMLCanvasElement>(null)
   const [msg, setMsg] = useState('그림 불러오는 중…')
+  /** 좁은 화면에서 좌우로 끌어 본 거리(CSS px). max는 매 프레임 그리기에서 정한다 */
+  const pan = useRef({ x: 0, max: 0, from: null as number | null }).current
 
   useEffect(() => {
     let alive = true
@@ -421,7 +438,9 @@ export function OfficeTest() {
         left: 0,
         spot: null,
         phase: 'free',
+        waited: 0,
       }))
+      crew = staff
       staff.forEach((s, i) => nextTask(s, i))
       setMsg('')
       let last = performance.now()
@@ -449,13 +468,17 @@ export function OfficeTest() {
         ctx.imageSmoothingEnabled = false
         ctx.fillStyle = '#e3ecf7'
         ctx.fillRect(0, 0, cw, ch)
-        // 화면에 맞추기: 2배 이상이면 정수 배(최근접 픽셀)
+        // 화면에 맞추기: 2배 이상이면 정수 배(최근접 픽셀).
+        // 좁은 화면(휴대폰 세로)은 방이 너무 작아지지 않게 최소 1배(CSS 픽셀 기준)로 그리고, 넘치는 좌우는 끌어서 본다
         const raw = Math.min(cw / VIEW.w, ch / VIEW.h) * 0.96
-        const sc = raw >= 2 ? Math.floor(raw) : raw
-        ctx.setTransform(sc, 0, 0, sc, Math.round((cw - VIEW.w * sc) / 2), Math.round((ch - VIEW.h * sc) / 2))
+        const sc = raw >= 2 ? Math.floor(raw) : Math.max(raw, Math.min(dpr, ch / VIEW.h))
+        const over = Math.max(0, VIEW.w * sc - cw)
+        pan.max = over / dpr / 2
+        pan.x = Math.max(-pan.max, Math.min(pan.max, pan.x))
+        ctx.setTransform(sc, 0, 0, sc, Math.round((cw - VIEW.w * sc) / 2 + pan.x * dpr), Math.round((ch - VIEW.h * sc) / 2))
         ctx.drawImage(back, 0, 0)
         const items: Drawable[] = [...furn]
-        const chatters = new Set(staff.filter((s) => s.spot?.startsWith('chat') && s.phase === 'stay').map((s) => s.spot))
+        const bubbles: (() => void)[] = []
         staff.forEach((s, i) => {
           const nx = s.path[0]
           const gx = nx ? s.at[0] + (nx[0] - s.at[0]) * s.frac : s.at[0]
@@ -470,22 +493,26 @@ export function OfficeTest() {
             draw: (c) => {
               const img = cache.frame(s.look, s.act, s.dir, s.n)
               c.drawImage(img, Math.round(fx - RIBBON_FOOT.x), Math.round(fy - RIBBON_FOOT.y))
-              if (s.phase !== 'stay') return
-              if (s.spot === 'coffee')
-                bubble(c, fx, fy - 52, (bx, by) => c.drawImage(art.kettle, Math.round(bx - 8), Math.round(by - 8)))
-              else if (s.spot?.startsWith('chat') && chatters.size === 2) {
-                // 두 사람이 번갈아 말한다
-                const mine = Number(s.spot[4])
-                if (Math.floor(talk / 20) % 2 === mine)
-                  bubble(c, fx, fy - 52, (bx, by) => {
-                    c.fillStyle = '#4a6fa5'
-                    for (let k = -1; k <= 1; k++) c.fillRect(Math.round(bx + k * 5 - 1), Math.round(by - 1), 2, 2)
-                  })
-              }
             },
           })
+          // 말풍선은 가구·다른 직원에 가리지 않게 맨 나중에 그린다
+          if (s.phase !== 'stay') return
+          if (s.spot === 'coffee')
+            bubbles.push(() => bubble(ctx, fx, fy - 52, (bx, by) => ctx.drawImage(art.kettle, Math.round(bx - 8), Math.round(by - 8))))
+          else if (s.spot?.startsWith('chat') && partnerHere(s)) {
+            // 두 사람이 번갈아 말한다
+            const mine = Number(s.spot[4])
+            if (Math.floor(talk / 20) % 2 === mine)
+              bubbles.push(() =>
+                bubble(ctx, fx, fy - 52, (bx, by) => {
+                  ctx.fillStyle = '#4a6fa5'
+                  for (let k = -1; k <= 1; k++) ctx.fillRect(Math.round(bx + k * 5 - 1), Math.round(by - 1), 2, 2)
+                }),
+              )
+          }
         })
         items.sort((a, b) => a.z - b.z).forEach((it) => it.draw(ctx))
+        bubbles.forEach((b) => b())
         raf = requestAnimationFrame(loop)
       }
       raf = requestAnimationFrame(loop)
@@ -498,7 +525,19 @@ export function OfficeTest() {
 
   return (
     <div style={{ position: 'fixed', inset: 0, background: '#e3ecf7' }}>
-      <canvas ref={ref} style={{ width: '100%', height: '100%', display: 'block', imageRendering: 'pixelated' }} />
+      <canvas
+        ref={ref}
+        style={{ width: '100%', height: '100%', display: 'block', imageRendering: 'pixelated', touchAction: 'none' }}
+        onPointerDown={(e) => {
+          pan.from = e.clientX - pan.x
+          e.currentTarget.setPointerCapture(e.pointerId)
+        }}
+        onPointerMove={(e) => {
+          if (pan.from != null) pan.x = Math.max(-pan.max, Math.min(pan.max, e.clientX - pan.from))
+        }}
+        onPointerUp={() => (pan.from = null)}
+        onPointerCancel={() => (pan.from = null)}
+      />
       <div style={{ position: 'absolute', left: 12, top: 10, font: '600 13px system-ui', color: '#2c3e70' }}>
         새 사무실 1단계 · 내부 한 방 {msg && <span style={{ fontWeight: 400 }}>— {msg}</span>}
       </div>
