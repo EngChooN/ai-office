@@ -4,6 +4,7 @@
 //   node scripts/office-new/measure-perf.mjs desktop   (가) 맥 Chromium 휴대폰 크기 390×844 dpr3, CPU 감속 1·4·6배
 //   node scripts/office-new/measure-perf.mjs tablet    (나) USB 실기기 Android Chrome (adb reverse·forward 사용)
 //   node scripts/office-new/measure-perf.mjs long      (나) 실기기 n=30 cap 5분 + 배터리·온도·Chrome 메모리 전후
+//   node scripts/office-new/measure-perf.mjs memory    (가) 맥 Chromium 휴대폰 크기, 직원 그림 메모리(쪽 파일·합성 캐시) 시나리오별 → README '직원 그림 메모리' 절만 갱신
 //   node scripts/office-new/measure-perf.mjs report    results.json → README.md 표
 // 환경값: PERF_PORT(기본 5302) · PERF_SEC(기본 30) · PERF_LONG_SEC(기본 300) · PERF_ZOOM(기본 2)
 // 결과: docs/office-new/perf/results.json (구역별로 덮어씀), README.md, tablet.png, desktop-phone.png
@@ -26,7 +27,7 @@ const ZOOM = Number(process.env.PERF_ZOOM || 2)
 const NS = [10, 30, 60, 120]
 const MODES = ['cap', 'raf']
 const THROTTLES = [1, 4, 6]
-const url = (port, n, mode, sec) => `http://localhost:${port}/iso-preview.html?perf=1&n=${n}&mode=${mode}&zoom=${ZOOM}&sec=${sec}`
+const url = (port, n, mode, sec, extra = '') => `http://localhost:${port}/iso-preview.html?perf=1&n=${n}&mode=${mode}&zoom=${ZOOM}&sec=${sec}${extra}`
 
 fs.mkdirSync(OUT, { recursive: true })
 const load = () => (fs.existsSync(RESULTS) ? JSON.parse(fs.readFileSync(RESULTS, 'utf8')) : {})
@@ -38,8 +39,8 @@ const save = (key, value) => {
 const log = (...a) => console.log(new Date().toISOString().slice(11, 19), ...a)
 
 /** 페이지에서 측정 끝날 때까지 기다렸다 결과를 꺼낸다 */
-async function runOne(page, n, mode, sec, extraWaitMs = 60000) {
-  await page.goto(url(PORT, n, mode, sec), { waitUntil: 'load' })
+async function runOne(page, n, mode, sec, extraWaitMs = 60000, extra = '') {
+  await page.goto(url(PORT, n, mode, sec, extra), { waitUntil: 'load' })
   // 끝날 때까지 2초마다 확인. 기기에서 다른 앱이 앞으로 나와 탭이 30초 넘게 숨겨지면 멈추고 알린다 (숨김 중엔 그리기가 멈추므로 끝나지 않음)
   const deadline = Date.now() + sec * 1000 * 3 + extraWaitMs
   let hiddenSince = 0
@@ -86,6 +87,99 @@ async function desktop() {
     sec: SEC,
     runs,
   })
+}
+
+// ── (가) 직원 그림 메모리 — 맥 Chromium 휴대폰 크기, CPU 1배 ──
+// cacheMB 없음 = auto (ribbonCacheLimitFor(n))
+const MEM_SCENARIOS = [
+  { id: '1', label: '예전 26.16MB 장면', n: 30, looks: 4, acts: 'ww', floorSec: 0, sec: SEC },
+  { id: '2', label: '생김새 30 · 모든 동작', n: 30, looks: 30, acts: 'all', floorSec: 0, sec: SEC },
+  { id: '3', label: '2 + 5초마다 층 전환', n: 30, looks: 30, acts: 'all', floorSec: 5, sec: 60 },
+  { id: '4', label: '60명 · 생김새 60 · 층 전환', n: 60, looks: 60, acts: 'all', floorSec: 5, sec: 60 },
+  ...[4, 6, 8, 15].map((mb) => ({ id: `5-${mb}`, label: `3을 캐시 상한 ${mb}MB 고정으로`, n: 30, looks: 30, acts: 'all', floorSec: 5, sec: 60, cacheMB: mb })),
+  { id: '6', label: '층마다 부위·동작 다름 (A 모자 없음·걷기+업무 / B 모자·대기+앉기)', n: 30, looks: 30, acts: 'all', floorSec: 5, sec: 60, floorMix: true },
+]
+async function memory() {
+  const browser = await chromium.launch()
+  const runs = []
+  const meta = {
+    note: '맥 데스크톱 headless Chromium(playwright-core), 화면 390×844 · dpr 3 · isMobile 흉내, CPU 1배, mode=cap. 메모리는 실제 측정이 아니라 해독 크기 계산값(쪽 파일 가로×세로×4, 합성 칸 72×72×4 × 칸 수). 실기기 아님',
+    host: `${os.cpus()[0]?.model} · ${os.cpus().length}코어 · ${Math.round(os.totalmem() / 2 ** 30)}GB`,
+    zoom: ZOOM,
+  }
+  try {
+    for (const sc of MEM_SCENARIOS) {
+      const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true })
+      const page = await ctx.newPage()
+      const extra = `&looks=${sc.looks}&acts=${sc.acts}&floorSec=${sc.floorSec}${sc.cacheMB != null ? `&cacheMB=${sc.cacheMB}` : ''}${sc.floorMix ? '&floorMix=1' : ''}`
+      log(`memory ${sc.id} ${extra}`)
+      try {
+        const r = await runOne(page, sc.n, 'cap', sc.sec, 60000, extra)
+        log(`  시트 최대 ${r.sheetPeakMB}MB 캐시 최대 ${r.cachePeakMB}MB 합계 최대 ${r.totalPeakMB}MB 합성 ${r.cacheComposed} 버림 ${r.cacheEvicted} 층 ${r.floorSwitches}회`)
+        runs.push({ scenario: sc.id, label: sc.label, env: 'desktop-phone-cpu1x', ...r })
+      } catch (e) {
+        // 하나가 실패해도 앞 결과를 잃지 않고 다음 시나리오로 간다 (표에는 안 넣고 failed에 남김)
+        log(`  실패: ${e.message}`)
+        runs.push({ scenario: sc.id, label: sc.label, env: 'desktop-phone-cpu1x', failed: String(e.message) })
+      }
+      await ctx.close()
+      save('memory', { ...meta, runs }) // 시나리오마다 저장
+    }
+  } finally {
+    await browser.close()
+  }
+  writeMemorySection()
+}
+
+const MEM_START = '<!-- memory:start -->'
+const MEM_END = '<!-- memory:end -->'
+function memorySection(m) {
+  const L = [MEM_START, '## (가) 직원 그림 메모리 — 맥 Chromium 휴대폰 크기 390×844 dpr 3', '']
+  L.push(`- 측정: 맥 headless Chromium에서 휴대폰 크기만 흉내(CPU 1배, mode=cap, 실기기 아님). 메모리 = 해독 크기 계산값 — 쪽 파일은 가로×세로×4, 합성 캐시는 칸 수 × 72×72×4. 브라우저가 실제로 잡는 양(GPU 사본 등)은 따로 재지 않았다.`)
+  L.push(`- 시트·합계 최대 = 데우기·층 전환 포함 실행 내내 매 그리기 뒤에 잰 최댓값. 캐시 최대 = 캐시가 직접 잰 순간 최대(새 줄이 들어와 오래된 줄을 버리기 직전 포함, 그래서 상한보다 한 줄(최대 0.18MB)까지 클 수 있음). 합성·버린 줄 = 데우기 포함 누적(합성 한 줄 = 생김새 × 쪽 파일 × 방향, 9장 또는 업무 6장). 층 전환 때 retain으로 버린 줄은 '버린 줄'에 안 셈. 그리기 시간에는 캐시에 없어 그 자리에서 합성한 시간이 들어간다(앱과 같음).`)
+  L.push(`- 쪽 파일 28개(부위 7 × 동작 쪽 4)를 다 불러왔을 때 합: ${m.runs.find((r) => !r.failed)?.sheetAllMB}MB · 호스트: ${m.host}`, '')
+  const by = Object.fromEntries(m.runs.filter((r) => !r.failed).map((r) => [r.scenario, r]))
+  const cell = (id, k) => by[id]?.[k] ?? '-'
+  L.push('### 전/후 요약 (직원 그림 메모리, MB = MiB)', '')
+  L.push('| 장면 | 전: 직원 시트 | 후: 직원 시트 | 전: 합성 캐시 | 후: 합성 캐시 (상한) | 후: 합계 최대 |')
+  L.push('|---|---|---|---|---|---|')
+  L.push(`| 평소 장면 (30명 · 생김새 4 · 걷기+업무, 시나리오 1) | 26.16 (원본 7장 늘 전부) | ${cell('1', 'sheetPeakMB')} | 4.75 (미리 합성 240장, 상한 없음) | ${cell('1', 'cachePeakMB')} (${cell('1', 'cacheLimitMB')}) | ${cell('1', 'totalPeakMB')} |`)
+  L.push(`| 30명 · 생김새 30 · 모든 동작 · 층 전환 (시나리오 3) | 26.16 | ${cell('3', 'sheetPeakMB')} | 상한 15 (예전 기본값) | ${cell('3', 'cachePeakMB')} (${cell('3', 'cacheLimitMB')}) | ${cell('3', 'totalPeakMB')} |`)
+  L.push(`| 60명 · 생김새 60 · 모든 동작 · 층 전환 (시나리오 4) | 26.16 | ${cell('4', 'sheetPeakMB')} | 상한 15 | ${cell('4', 'cachePeakMB')} (${cell('4', 'cacheLimitMB')}) | ${cell('4', 'totalPeakMB')} |`)
+  L.push('', '- 20MB 기준은 **직원 시트만** 셉니다(tech-design 1-4·2-4). 후 시트 최대 = 쪽 파일 28개 전부 = 18.27MB ≤ 20MB. 합성 캐시는 따로 `ribbonCacheLimitFor(보이는 직원 수)` 상한(최저 6MB)을 둡니다.', '')
+  L.push('### 시나리오별 상세', '')
+  L.push('| 시나리오 | n | looks | acts | 층전환(초/횟수) | 캐시 상한 MB (auto = ribbonCacheLimitFor(n)) | 시트 최대 MB | 캐시 최대 MB | 합계 최대 MB | 합성 줄 수 | 버린 줄 수 | 그리기 p50 / p95 / max (ms) | 긴 프레임(>50ms) |')
+  L.push('|---|---|---|---|---|---|---|---|---|---|---|---|---|')
+  const ok = m.runs.filter((r) => !r.failed)
+  for (const r of ok)
+    L.push(
+      `| ${r.scenario} ${r.label} | ${r.params.n} | ${r.params.looks} | ${r.params.acts} | ${r.params.floorSec ? `${r.params.floorSec} / ${r.floorSwitches}` : '-'} | ${r.cacheLimitMB}${r.cacheLimitAuto ? ' (auto)' : ' (고정)'} | ${r.sheetPeakMB} | ${r.cachePeakMB} | ${r.totalPeakMB} | ${r.cacheComposed} | ${r.cacheEvicted} | ${r.drawMs.p50} / ${r.drawMs.p95} / ${r.drawMs.max} | ${r.longFrames} |`,
+    )
+  L.push('', '불러온 쪽 파일(실행 중 한 번이라도 / 한 번에 최대 / 끝날 때):', '')
+  for (const r of ok) L.push(`- ${r.scenario}: ${r.sheetFilesEver.length}개 / ${r.sheetFilesPeak ?? '-'}개 / ${r.sheetFiles.length}개 (끝날 때 시트 ${r.sheetMB}MB)${r.sheetFilesEver.length < 28 ? ` — 안 불러온 것: ${missing(r.sheetFilesEver).join(', ') || '없음'}` : ''}`)
+  for (const r of m.runs.filter((r) => r.failed)) L.push(`- ${r.scenario} ${r.label}: 측정 실패 — ${r.failed}`)
+  L.push(MEM_END)
+  return L.join('\n')
+}
+const ALL_FILES = ['body', 'bottoms', 'shoes', 'top', 'hair', 'head', 'hat'].flatMap((p) => ['idle', 'walk', 'sit', 'work'].map((s) => `${p}-${s}.png`))
+const missing = (ever) => ALL_FILES.filter((f) => !ever.includes(f))
+
+/** README의 메모리 절만 표식 사이에 넣는다(없으면 '읽을 때 주의' 앞에). 다른 부분은 건드리지 않는다 */
+function writeMemorySection() {
+  const m = load().memory
+  if (!m) return
+  const file = path.join(OUT, 'README.md')
+  const doc = fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : ''
+  fs.writeFileSync(file, withMemorySection(doc, memorySection(m)))
+  log('README.md 메모리 절 저장')
+}
+function withMemorySection(doc, section) {
+  const a = doc.indexOf(MEM_START)
+  const b = doc.indexOf(MEM_END)
+  if (a >= 0 && b > a) return doc.slice(0, a) + section + doc.slice(b + MEM_END.length)
+  const at = doc.indexOf('## 읽을 때 주의')
+  if (at >= 0) return doc.slice(0, at) + section + '\n\n' + doc.slice(at)
+  return doc + (doc.endsWith('\n') ? '\n' : '\n\n') + section + '\n'
 }
 
 // ── (나) 실기기 ──
@@ -245,6 +339,7 @@ function report() {
     }
     L.push('분별 그린 fps 평균·최저: ' + mins.join(' · '), '')
   }
+  if (all.memory) L.push(memorySection(all.memory), '')
   L.push('## 읽을 때 주의', '')
   L.push('- cap의 그린 fps가 10이 아니라 약 11인 것은 낮밤 덧씌우기 층이 1초마다 한 번 따로 바뀌기 때문(직원 10장 + 덧씌우기 1번).')
   L.push('- performance.now는 이 페이지(교차 출처 격리 아님)에서 0.1ms 단위로 잘려 0~0.2ms 값은 거칠다.')
@@ -257,9 +352,9 @@ function report() {
 }
 
 const cmd = process.argv[2]
-const jobs = { desktop, tablet, long, report }
+const jobs = { desktop, tablet, long, memory, report }
 if (!jobs[cmd]) {
-  console.error('사용: node scripts/office-new/measure-perf.mjs desktop|tablet|long|report')
+  console.error('사용: node scripts/office-new/measure-perf.mjs desktop|tablet|long|memory|report')
   process.exit(1)
 }
 await jobs[cmd]()

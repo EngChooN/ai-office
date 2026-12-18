@@ -4629,5 +4629,3561 @@
     "smoke": "12:09 첫 연결 때 n=10 · cap · 5초: 화면 59.9fps, 그린 10.98fps, 그리기 p50 0.5 / p95 0.7 / max 1.3ms, 긴 프레임 0 (Chrome 159, 이 한 건 뒤 탭이 가려져 다음 실행이 멈춤)",
     "batteryAtStop": " USB powered: true; level: 95; temperature: 285;",
     "runs": []
+  },
+  "memory": {
+    "note": "맥 데스크톱 headless Chromium(playwright-core), 화면 390×844 · dpr 3 · isMobile 흉내, CPU 1배, mode=cap. 메모리는 실제 측정이 아니라 해독 크기 계산값(쪽 파일 가로×세로×4, 합성 칸 72×72×4 × 칸 수). 실기기 아님",
+    "host": "Apple M1 Pro · 10코어 · 32GB",
+    "zoom": 2,
+    "runs": [
+      {
+        "scenario": "1",
+        "label": "예전 26.16MB 장면",
+        "env": "desktop-phone-cpu1x",
+        "params": {
+          "n": 30,
+          "mode": "cap",
+          "zoom": 2,
+          "sec": 30,
+          "looks": 4,
+          "acts": "ww",
+          "floorSec": 0,
+          "cacheMB": "auto"
+        },
+        "done": true,
+        "phase": "done",
+        "elapsedSec": 30.02,
+        "screenFps": 60,
+        "drawFps": 10.99,
+        "drawMs": {
+          "p50": 0.1,
+          "p95": 0.3,
+          "max": 0.4,
+          "mean": 0.14,
+          "count": 330
+        },
+        "longFrames": 0,
+        "maxFrameGapMs": 16.8,
+        "perSecond": [
+          {
+            "t": 1,
+            "fps": 60,
+            "draws": 10.82
+          },
+          {
+            "t": 2,
+            "fps": 60,
+            "draws": 11
+          },
+          {
+            "t": 3,
+            "fps": 60,
+            "draws": 10.82
+          },
+          {
+            "t": 4,
+            "fps": 60,
+            "draws": 10.82
+          },
+          {
+            "t": 5,
+            "fps": 60,
+            "draws": 10.82
+          },
+          {
+            "t": 6,
+            "fps": 60.01,
+            "draws": 10.82
+          },
+          {
+            "t": 7,
+            "fps": 60,
+            "draws": 11
+          },
+          {
+            "t": 8,
+            "fps": 60,
+            "draws": 11
+          },
+          {
+            "t": 9,
+            "fps": 60,
+            "draws": 10.82
+          },
+          {
+            "t": 10,
+            "fps": 60,
+            "draws": 11
+          },
+          {
+            "t": 11,
+            "fps": 60,
+            "draws": 11.8
+          },
+          {
+            "t": 12,
+            "fps": 60,
+            "draws": 10.82
+          },
+          {
+            "t": 13,
+            "fps": 60,
+            "draws": 11
+          },
+          {
+            "t": 14,
+            "fps": 60,
+            "draws": 11
+          },
+          {
+            "t": 15,
+            "fps": 60.01,
+            "draws": 10.82
+          },
+          {
+            "t": 16,
+            "fps": 60,
+            "draws": 11
+          },
+          {
+            "t": 17,
+            "fps": 60,
+            "draws": 10.82
+          },
+          {
+            "t": 18,
+            "fps": 60,
+            "draws": 11
+          },
+          {
+            "t": 19,
+            "fps": 60,
+            "draws": 10.82
+          },
+          {
+            "t": 20,
+            "fps": 60,
+            "draws": 10.82
+          },
+          {
+            "t": 21,
+            "fps": 60,
+            "draws": 11.8
+          },
+          {
+            "t": 22,
+            "fps": 60,
+            "draws": 11
+          },
+          {
+            "t": 23,
+            "fps": 60.01,
+            "draws": 10.82
+          },
+          {
+            "t": 24,
+            "fps": 60,
+            "draws": 11
+          },
+          {
+            "t": 25,
+            "fps": 60,
+            "draws": 11
+          },
+          {
+            "t": 26,
+            "fps": 60,
+            "draws": 10.82
+          },
+          {
+            "t": 27,
+            "fps": 60,
+            "draws": 11
+          },
+          {
+            "t": 28,
+            "fps": 60,
+            "draws": 10.82
+          },
+          {
+            "t": 29,
+            "fps": 60,
+            "draws": 11
+          }
+        ],
+        "heapUsedMB": 168.8,
+        "heapUsedStartMB": 168.8,
+        "sheetMB": 8.31,
+        "sheetPeakMB": 8.31,
+        "sheetAllMB": 18.27,
+        "sheetFiles": [
+          "shoes-walk.png",
+          "shoes-work.png",
+          "hair-walk.png",
+          "hair-work.png",
+          "head-walk.png",
+          "head-work.png",
+          "bottoms-work.png",
+          "bottoms-walk.png",
+          "top-work.png",
+          "top-walk.png",
+          "hat-walk.png",
+          "hat-work.png",
+          "body-walk.png",
+          "body-work.png"
+        ],
+        "sheetFilesEver": [
+          "shoes-walk.png",
+          "shoes-work.png",
+          "hair-walk.png",
+          "hair-work.png",
+          "head-walk.png",
+          "head-work.png",
+          "bottoms-work.png",
+          "bottoms-walk.png",
+          "top-work.png",
+          "top-walk.png",
+          "hat-walk.png",
+          "hat-work.png",
+          "body-walk.png",
+          "body-work.png"
+        ],
+        "sheetFilesPeak": 14,
+        "cacheMB": 4.75,
+        "cachePeakMB": 4.75,
+        "cacheLimitMB": 6.76,
+        "cacheLimitAuto": true,
+        "cacheComposed": 32,
+        "cacheEvicted": 0,
+        "cacheComposedMeasuring": 0,
+        "cacheEvictedMeasuring": 0,
+        "totalPeakMB": 13.05,
+        "floorSwitches": 0,
+        "floorEnsureMs": [],
+        "looks": 4,
+        "acts": "ww",
+        "frameCacheMB": 4.75,
+        "frameCanvases": 240,
+        "bakeMs": 0.7,
+        "precomposeMs": 65.7,
+        "precomposeStrips": 32,
+        "dpr": 3,
+        "dprUsed": 2,
+        "scale": 4,
+        "screen": {
+          "w": 390,
+          "h": 844,
+          "canvasW": 780,
+          "canvasH": 1688
+        },
+        "visibleTiles": 55,
+        "hiddenCount": 0,
+        "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)",
+        "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.8078.4 Safari/537.36",
+        "visibility": "visible"
+      },
+      {
+        "scenario": "2",
+        "label": "생김새 30 · 모든 동작",
+        "env": "desktop-phone-cpu1x",
+        "params": {
+          "n": 30,
+          "mode": "cap",
+          "zoom": 2,
+          "sec": 30,
+          "looks": 30,
+          "acts": "all",
+          "floorSec": 0,
+          "cacheMB": "auto"
+        },
+        "done": true,
+        "phase": "done",
+        "elapsedSec": 30.02,
+        "screenFps": 59.8,
+        "drawFps": 10.99,
+        "drawMs": {
+          "p50": 0.2,
+          "p95": 25.1,
+          "max": 36.7,
+          "mean": 6.21,
+          "count": 330
+        },
+        "longFrames": 0,
+        "maxFrameGapMs": 33.4,
+        "perSecond": [
+          {
+            "t": 1,
+            "fps": 59.03,
+            "draws": 10.82
+          },
+          {
+            "t": 2,
+            "fps": 60,
+            "draws": 10.82
+          },
+          {
+            "t": 3,
+            "fps": 60,
+            "draws": 11
+          },
+          {
+            "t": 4,
+            "fps": 60,
+            "draws": 11
+          },
+          {
+            "t": 5,
+            "fps": 60,
+            "draws": 11
+          },
+          {
+            "t": 6,
+            "fps": 59.03,
+            "draws": 10.82
+          },
+          {
+            "t": 7,
+            "fps": 59,
+            "draws": 11
+          },
+          {
+            "t": 8,
+            "fps": 60,
+            "draws": 11
+          },
+          {
+            "t": 9,
+            "fps": 60,
+            "draws": 10.82
+          },
+          {
+            "t": 10,
+            "fps": 60,
+            "draws": 11
+          },
+          {
+            "t": 11,
+            "fps": 60,
+            "draws": 10.82
+          },
+          {
+            "t": 12,
+            "fps": 60,
+            "draws": 11
+          },
+          {
+            "t": 13,
+            "fps": 60,
+            "draws": 10.82
+          },
+          {
+            "t": 14,
+            "fps": 59.01,
+            "draws": 11.8
+          },
+          {
+            "t": 15,
+            "fps": 59.02,
+            "draws": 10.82
+          },
+          {
+            "t": 16,
+            "fps": 60.01,
+            "draws": 10.82
+          },
+          {
+            "t": 17,
+            "fps": 60,
+            "draws": 11
+          },
+          {
+            "t": 18,
+            "fps": 60,
+            "draws": 11
+          },
+          {
+            "t": 19,
+            "fps": 60,
+            "draws": 11
+          },
+          {
+            "t": 20,
+            "fps": 59.02,
+            "draws": 10.82
+          },
+          {
+            "t": 21,
+            "fps": 60,
+            "draws": 11
+          },
+          {
+            "t": 22,
+            "fps": 60,
+            "draws": 10.82
+          },
+          {
+            "t": 23,
+            "fps": 60,
+            "draws": 10.82
+          },
+          {
+            "t": 24,
+            "fps": 60,
+            "draws": 11
+          },
+          {
+            "t": 25,
+            "fps": 60.01,
+            "draws": 11.81
+          },
+          {
+            "t": 26,
+            "fps": 59.99,
+            "draws": 11
+          },
+          {
+            "t": 27,
+            "fps": 60,
+            "draws": 10.82
+          },
+          {
+            "t": 28,
+            "fps": 60,
+            "draws": 11
+          },
+          {
+            "t": 29,
+            "fps": 60.01,
+            "draws": 10.82
+          }
+        ],
+        "heapUsedMB": 202.18,
+        "heapUsedStartMB": 202.18,
+        "sheetMB": 18.27,
+        "sheetPeakMB": 18.27,
+        "sheetAllMB": 18.27,
+        "sheetFiles": [
+          "bottoms-idle.png",
+          "bottoms-work.png",
+          "bottoms-walk.png",
+          "bottoms-sit.png",
+          "shoes-idle.png",
+          "shoes-walk.png",
+          "shoes-sit.png",
+          "shoes-work.png",
+          "hair-idle.png",
+          "hair-walk.png",
+          "hair-work.png",
+          "hair-sit.png",
+          "head-idle.png",
+          "head-walk.png",
+          "head-sit.png",
+          "head-work.png",
+          "top-work.png",
+          "top-idle.png",
+          "top-walk.png",
+          "top-sit.png",
+          "hat-idle.png",
+          "hat-walk.png",
+          "hat-sit.png",
+          "hat-work.png",
+          "body-sit.png",
+          "body-walk.png",
+          "body-idle.png",
+          "body-work.png"
+        ],
+        "sheetFilesEver": [
+          "bottoms-idle.png",
+          "bottoms-work.png",
+          "bottoms-walk.png",
+          "bottoms-sit.png",
+          "shoes-idle.png",
+          "shoes-walk.png",
+          "shoes-sit.png",
+          "shoes-work.png",
+          "hair-idle.png",
+          "hair-walk.png",
+          "hair-work.png",
+          "hair-sit.png",
+          "head-idle.png",
+          "head-walk.png",
+          "head-sit.png",
+          "head-work.png",
+          "top-work.png",
+          "top-idle.png",
+          "top-walk.png",
+          "top-sit.png",
+          "hat-idle.png",
+          "hat-walk.png",
+          "hat-sit.png",
+          "hat-work.png",
+          "body-sit.png",
+          "body-walk.png",
+          "body-idle.png",
+          "body-work.png"
+        ],
+        "sheetFilesPeak": 28,
+        "cacheMB": 6.7,
+        "cachePeakMB": 6.94,
+        "cacheLimitMB": 6.76,
+        "cacheLimitAuto": true,
+        "cacheComposed": 835,
+        "cacheEvicted": 793,
+        "cacheComposedMeasuring": 721,
+        "cacheEvictedMeasuring": 722,
+        "totalPeakMB": 25.04,
+        "floorSwitches": 0,
+        "floorEnsureMs": [],
+        "looks": 30,
+        "acts": "all",
+        "frameCacheMB": 6.7,
+        "frameCanvases": 339,
+        "bakeMs": 0.8,
+        "precomposeMs": 97.8,
+        "precomposeStrips": 40,
+        "dpr": 3,
+        "dprUsed": 2,
+        "scale": 4,
+        "screen": {
+          "w": 390,
+          "h": 844,
+          "canvasW": 780,
+          "canvasH": 1688
+        },
+        "visibleTiles": 55,
+        "hiddenCount": 0,
+        "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)",
+        "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.8078.4 Safari/537.36",
+        "visibility": "visible"
+      },
+      {
+        "scenario": "3",
+        "label": "2 + 5초마다 층 전환",
+        "env": "desktop-phone-cpu1x",
+        "params": {
+          "n": 30,
+          "mode": "cap",
+          "zoom": 2,
+          "sec": 60,
+          "looks": 30,
+          "acts": "all",
+          "floorSec": 5,
+          "cacheMB": "auto"
+        },
+        "done": true,
+        "phase": "done",
+        "elapsedSec": 60.01,
+        "screenFps": 58.9,
+        "drawFps": 11,
+        "drawMs": {
+          "p50": 0.1,
+          "p95": 27.3,
+          "max": 39,
+          "mean": 6.48,
+          "count": 660
+        },
+        "longFrames": 11,
+        "maxFrameGapMs": 100.1,
+        "perSecond": [
+          {
+            "t": 1,
+            "fps": 59,
+            "draws": 11
+          },
+          {
+            "t": 2,
+            "fps": 60,
+            "draws": 10.82
+          },
+          {
+            "t": 3,
+            "fps": 56.25,
+            "draws": 10.31
+          },
+          {
+            "t": 4,
+            "fps": 60,
+            "draws": 11
+          },
+          {
+            "t": 5,
+            "fps": 60,
+            "draws": 11
+          },
+          {
+            "t": 6,
+            "fps": 60,
+            "draws": 11.8
+          },
+          {
+            "t": 7,
+            "fps": 59.02,
+            "draws": 10.82
+          },
+          {
+            "t": 8,
+            "fps": 56,
+            "draws": 11
+          },
+          {
+            "t": 9,
+            "fps": 60,
+            "draws": 10.82
+          },
+          {
+            "t": 10,
+            "fps": 60,
+            "draws": 10.82
+          },
+          {
+            "t": 11,
+            "fps": 60.01,
+            "draws": 10.82
+          },
+          {
+            "t": 12,
+            "fps": 60,
+            "draws": 11
+          },
+          {
+            "t": 13,
+            "fps": 56,
+            "draws": 11
+          },
+          {
+            "t": 14,
+            "fps": 59,
+            "draws": 11
+          },
+          {
+            "t": 15,
+            "fps": 59.02,
+            "draws": 10.82
+          },
+          {
+            "t": 16,
+            "fps": 60.01,
+            "draws": 11.81
+          },
+          {
+            "t": 17,
+            "fps": 59.99,
+            "draws": 11
+          },
+          {
+            "t": 18,
+            "fps": 57.05,
+            "draws": 10.82
+          },
+          {
+            "t": 19,
+            "fps": 60,
+            "draws": 10.82
+          },
+          {
+            "t": 20,
+            "fps": 60,
+            "draws": 10.82
+          },
+          {
+            "t": 21,
+            "fps": 60,
+            "draws": 11
+          },
+          {
+            "t": 22,
+            "fps": 60,
+            "draws": 10.82
+          },
+          {
+            "t": 23,
+            "fps": 57,
+            "draws": 11
+          },
+          {
+            "t": 24,
+            "fps": 60,
+            "draws": 10.82
+          },
+          {
+            "t": 25,
+            "fps": 60,
+            "draws": 11
+          },
+          {
+            "t": 26,
+            "fps": 60,
+            "draws": 11.8
+          },
+          {
+            "t": 27,
+            "fps": 60,
+            "draws": 10.82
+          },
+          {
+            "t": 28,
+            "fps": 57,
+            "draws": 11
+          },
+          {
+            "t": 29,
+            "fps": 60,
+            "draws": 10.82
+          },
+          {
+            "t": 30,
+            "fps": 59.02,
+            "draws": 10.82
+          },
+          {
+            "t": 31,
+            "fps": 59,
+            "draws": 11
+          },
+          {
+            "t": 32,
+            "fps": 60,
+            "draws": 10.82
+          },
+          {
+            "t": 33,
+            "fps": 55.09,
+            "draws": 10.82
+          },
+          {
+            "t": 34,
+            "fps": 59,
+            "draws": 11
+          },
+          {
+            "t": 35,
+            "fps": 59.02,
+            "draws": 11.8
+          },
+          {
+            "t": 36,
+            "fps": 60,
+            "draws": 10.82
+          },
+          {
+            "t": 37,
+            "fps": 60,
+            "draws": 11
+          },
+          {
+            "t": 38,
+            "fps": 55,
+            "draws": 11
+          },
+          {
+            "t": 39,
+            "fps": 59.02,
+            "draws": 10.82
+          },
+          {
+            "t": 40,
+            "fps": 60,
+            "draws": 11
+          },
+          {
+            "t": 41,
+            "fps": 60.01,
+            "draws": 11.81
+          },
+          {
+            "t": 42,
+            "fps": 60,
+            "draws": 11
+          },
+          {
+            "t": 43,
+            "fps": 55,
+            "draws": 11
+          },
+          {
+            "t": 44,
+            "fps": 59.02,
+            "draws": 10.82
+          },
+          {
+            "t": 45,
+            "fps": 59,
+            "draws": 11
+          },
+          {
+            "t": 46,
+            "fps": 59,
+            "draws": 11
+          },
+          {
+            "t": 47,
+            "fps": 59.03,
+            "draws": 10.82
+          },
+          {
+            "t": 48,
+            "fps": 56,
+            "draws": 11
+          },
+          {
+            "t": 49,
+            "fps": 59,
+            "draws": 11
+          },
+          {
+            "t": 50,
+            "fps": 60,
+            "draws": 11.8
+          },
+          {
+            "t": 52,
+            "fps": 59.02,
+            "draws": 10.82
+          },
+          {
+            "t": 53,
+            "fps": 60,
+            "draws": 11
+          },
+          {
+            "t": 54,
+            "fps": 56.07,
+            "draws": 10.82
+          },
+          {
+            "t": 55,
+            "fps": 60,
+            "draws": 11
+          },
+          {
+            "t": 56,
+            "fps": 59,
+            "draws": 11
+          },
+          {
+            "t": 57,
+            "fps": 59.03,
+            "draws": 10.82
+          },
+          {
+            "t": 58,
+            "fps": 60,
+            "draws": 11
+          },
+          {
+            "t": 59,
+            "fps": 56.06,
+            "draws": 10.82
+          },
+          {
+            "t": 60,
+            "fps": 59.02,
+            "draws": 10.82
+          }
+        ],
+        "heapUsedMB": 227.93,
+        "heapUsedStartMB": 227.93,
+        "sheetMB": 18.27,
+        "sheetPeakMB": 18.27,
+        "sheetAllMB": 18.27,
+        "sheetFiles": [
+          "bottoms-idle.png",
+          "bottoms-work.png",
+          "bottoms-walk.png",
+          "bottoms-sit.png",
+          "shoes-idle.png",
+          "shoes-walk.png",
+          "shoes-sit.png",
+          "shoes-work.png",
+          "hair-idle.png",
+          "hair-walk.png",
+          "hair-work.png",
+          "hair-sit.png",
+          "head-idle.png",
+          "head-walk.png",
+          "head-sit.png",
+          "head-work.png",
+          "top-work.png",
+          "top-idle.png",
+          "top-walk.png",
+          "top-sit.png",
+          "hat-idle.png",
+          "hat-walk.png",
+          "hat-sit.png",
+          "hat-work.png",
+          "body-idle.png",
+          "body-walk.png",
+          "body-sit.png",
+          "body-work.png"
+        ],
+        "sheetFilesEver": [
+          "bottoms-idle.png",
+          "bottoms-work.png",
+          "bottoms-walk.png",
+          "bottoms-sit.png",
+          "shoes-idle.png",
+          "shoes-walk.png",
+          "shoes-sit.png",
+          "shoes-work.png",
+          "hair-idle.png",
+          "hair-walk.png",
+          "hair-work.png",
+          "hair-sit.png",
+          "head-idle.png",
+          "head-walk.png",
+          "head-sit.png",
+          "head-work.png",
+          "top-work.png",
+          "top-idle.png",
+          "top-walk.png",
+          "top-sit.png",
+          "hat-idle.png",
+          "hat-walk.png",
+          "hat-sit.png",
+          "hat-work.png",
+          "body-idle.png",
+          "body-walk.png",
+          "body-sit.png",
+          "body-work.png"
+        ],
+        "sheetFilesPeak": 28,
+        "cacheMB": 6.76,
+        "cachePeakMB": 6.94,
+        "cacheLimitMB": 6.76,
+        "cacheLimitAuto": true,
+        "cacheComposed": 1898,
+        "cacheEvicted": 1348,
+        "cacheComposedMeasuring": 1784,
+        "cacheEvictedMeasuring": 1277,
+        "totalPeakMB": 25.04,
+        "floorSwitches": 12,
+        "floorEnsureMs": [
+          0.7,
+          0.3,
+          0.4,
+          0.4,
+          0.3,
+          0.3,
+          22.7,
+          0.4,
+          0.4,
+          0.3,
+          0.3,
+          0.5
+        ],
+        "looks": 30,
+        "acts": "all",
+        "frameCacheMB": 6.76,
+        "frameCanvases": 342,
+        "bakeMs": 0.8,
+        "precomposeMs": 94.6,
+        "precomposeStrips": 40,
+        "dpr": 3,
+        "dprUsed": 2,
+        "scale": 4,
+        "screen": {
+          "w": 390,
+          "h": 844,
+          "canvasW": 780,
+          "canvasH": 1688
+        },
+        "visibleTiles": 55,
+        "hiddenCount": 0,
+        "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)",
+        "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.8078.4 Safari/537.36",
+        "visibility": "visible"
+      },
+      {
+        "scenario": "4",
+        "label": "60명 · 생김새 60 · 층 전환",
+        "env": "desktop-phone-cpu1x",
+        "params": {
+          "n": 60,
+          "mode": "cap",
+          "zoom": 2,
+          "sec": 60,
+          "looks": 60,
+          "acts": "all",
+          "floorSec": 5,
+          "cacheMB": "auto"
+        },
+        "done": true,
+        "phase": "done",
+        "elapsedSec": 60.01,
+        "screenFps": 53.59,
+        "drawFps": 10.85,
+        "drawMs": {
+          "p50": 0.3,
+          "p95": 55.6,
+          "max": 74.3,
+          "mean": 13.43,
+          "count": 651
+        },
+        "longFrames": 32,
+        "maxFrameGapMs": 216.7,
+        "perSecond": [
+          {
+            "t": 1,
+            "fps": 56.14,
+            "draws": 10.65
+          },
+          {
+            "t": 2,
+            "fps": 57.05,
+            "draws": 10.82
+          },
+          {
+            "t": 3,
+            "fps": 48.19,
+            "draws": 10.91
+          },
+          {
+            "t": 4,
+            "fps": 56,
+            "draws": 11
+          },
+          {
+            "t": 5,
+            "fps": 58.04,
+            "draws": 10.82
+          },
+          {
+            "t": 6,
+            "fps": 55,
+            "draws": 11
+          },
+          {
+            "t": 7,
+            "fps": 57,
+            "draws": 11
+          },
+          {
+            "t": 8,
+            "fps": 50.17,
+            "draws": 10.82
+          },
+          {
+            "t": 9,
+            "fps": 56.07,
+            "draws": 11.81
+          },
+          {
+            "t": 10,
+            "fps": 56,
+            "draws": 11
+          },
+          {
+            "t": 11,
+            "fps": 57.05,
+            "draws": 10.82
+          },
+          {
+            "t": 12,
+            "fps": 57,
+            "draws": 11
+          },
+          {
+            "t": 13,
+            "fps": 46.23,
+            "draws": 9.84
+          },
+          {
+            "t": 14,
+            "fps": 52.13,
+            "draws": 10.82
+          },
+          {
+            "t": 15,
+            "fps": 55.09,
+            "draws": 10.82
+          },
+          {
+            "t": 16,
+            "fps": 56.07,
+            "draws": 10.82
+          },
+          {
+            "t": 17,
+            "fps": 53,
+            "draws": 11
+          },
+          {
+            "t": 18,
+            "fps": 47.22,
+            "draws": 10.82
+          },
+          {
+            "t": 19,
+            "fps": 56,
+            "draws": 11
+          },
+          {
+            "t": 20,
+            "fps": 52.13,
+            "draws": 10.82
+          },
+          {
+            "t": 21,
+            "fps": 56.07,
+            "draws": 10.82
+          },
+          {
+            "t": 22,
+            "fps": 56,
+            "draws": 11
+          },
+          {
+            "t": 23,
+            "fps": 48.2,
+            "draws": 9.84
+          },
+          {
+            "t": 24,
+            "fps": 57,
+            "draws": 11
+          },
+          {
+            "t": 25,
+            "fps": 55.09,
+            "draws": 10.82
+          },
+          {
+            "t": 26,
+            "fps": 55,
+            "draws": 11
+          },
+          {
+            "t": 27,
+            "fps": 55,
+            "draws": 11
+          },
+          {
+            "t": 28,
+            "fps": 45.24,
+            "draws": 10.82
+          },
+          {
+            "t": 29,
+            "fps": 56.07,
+            "draws": 11.81
+          },
+          {
+            "t": 30,
+            "fps": 55,
+            "draws": 11
+          },
+          {
+            "t": 31,
+            "fps": 55,
+            "draws": 11
+          },
+          {
+            "t": 32,
+            "fps": 55.09,
+            "draws": 10.82
+          },
+          {
+            "t": 33,
+            "fps": 46.23,
+            "draws": 9.84
+          },
+          {
+            "t": 34,
+            "fps": 57,
+            "draws": 11
+          },
+          {
+            "t": 35,
+            "fps": 55.09,
+            "draws": 10.82
+          },
+          {
+            "t": 36,
+            "fps": 53,
+            "draws": 11
+          },
+          {
+            "t": 37,
+            "fps": 55.09,
+            "draws": 10.82
+          },
+          {
+            "t": 38,
+            "fps": 47,
+            "draws": 10
+          },
+          {
+            "t": 39,
+            "fps": 53.12,
+            "draws": 10.82
+          },
+          {
+            "t": 40,
+            "fps": 55,
+            "draws": 11
+          },
+          {
+            "t": 41,
+            "fps": 57.05,
+            "draws": 11.8
+          },
+          {
+            "t": 43,
+            "fps": 56.07,
+            "draws": 11.8
+          },
+          {
+            "t": 44,
+            "fps": 44.27,
+            "draws": 9.84
+          },
+          {
+            "t": 45,
+            "fps": 52.26,
+            "draws": 10.65
+          },
+          {
+            "t": 46,
+            "fps": 56.07,
+            "draws": 10.82
+          },
+          {
+            "t": 47,
+            "fps": 57,
+            "draws": 11
+          },
+          {
+            "t": 48,
+            "fps": 54,
+            "draws": 11
+          },
+          {
+            "t": 49,
+            "fps": 47.22,
+            "draws": 10.82
+          },
+          {
+            "t": 50,
+            "fps": 56,
+            "draws": 11
+          },
+          {
+            "t": 51,
+            "fps": 55,
+            "draws": 11
+          },
+          {
+            "t": 52,
+            "fps": 56,
+            "draws": 11
+          },
+          {
+            "t": 53,
+            "fps": 54.29,
+            "draws": 10.48
+          },
+          {
+            "t": 54,
+            "fps": 46,
+            "draws": 10
+          },
+          {
+            "t": 55,
+            "fps": 55.09,
+            "draws": 10.82
+          },
+          {
+            "t": 56,
+            "fps": 52,
+            "draws": 11
+          },
+          {
+            "t": 57,
+            "fps": 56,
+            "draws": 11
+          },
+          {
+            "t": 58,
+            "fps": 55.09,
+            "draws": 10.82
+          },
+          {
+            "t": 59,
+            "fps": 44,
+            "draws": 10
+          },
+          {
+            "t": 60,
+            "fps": 56,
+            "draws": 11
+          }
+        ],
+        "heapUsedMB": 202.18,
+        "heapUsedStartMB": 202.18,
+        "sheetMB": 18.27,
+        "sheetPeakMB": 18.27,
+        "sheetAllMB": 18.27,
+        "sheetFiles": [
+          "bottoms-idle.png",
+          "bottoms-work.png",
+          "bottoms-walk.png",
+          "bottoms-sit.png",
+          "shoes-idle.png",
+          "shoes-walk.png",
+          "shoes-sit.png",
+          "shoes-work.png",
+          "hair-idle.png",
+          "hair-walk.png",
+          "hair-work.png",
+          "hair-sit.png",
+          "head-idle.png",
+          "head-walk.png",
+          "head-sit.png",
+          "head-work.png",
+          "top-work.png",
+          "top-idle.png",
+          "top-walk.png",
+          "top-sit.png",
+          "hat-idle.png",
+          "hat-walk.png",
+          "hat-sit.png",
+          "hat-work.png",
+          "body-idle.png",
+          "body-walk.png",
+          "body-sit.png",
+          "body-work.png"
+        ],
+        "sheetFilesEver": [
+          "bottoms-idle.png",
+          "bottoms-work.png",
+          "bottoms-walk.png",
+          "bottoms-sit.png",
+          "shoes-idle.png",
+          "shoes-walk.png",
+          "shoes-sit.png",
+          "shoes-work.png",
+          "hair-idle.png",
+          "hair-walk.png",
+          "hair-work.png",
+          "hair-sit.png",
+          "head-idle.png",
+          "head-walk.png",
+          "head-sit.png",
+          "head-work.png",
+          "top-work.png",
+          "top-idle.png",
+          "top-walk.png",
+          "top-sit.png",
+          "hat-idle.png",
+          "hat-walk.png",
+          "hat-sit.png",
+          "hat-work.png",
+          "body-idle.png",
+          "body-walk.png",
+          "body-sit.png",
+          "body-work.png"
+        ],
+        "sheetFilesPeak": 28,
+        "cacheMB": 13.29,
+        "cachePeakMB": 13.53,
+        "cacheLimitMB": 13.35,
+        "cacheLimitAuto": true,
+        "cacheComposed": 3832,
+        "cacheEvicted": 2738,
+        "cacheComposedMeasuring": 3601,
+        "cacheEvictedMeasuring": 2593,
+        "totalPeakMB": 31.62,
+        "floorSwitches": 12,
+        "floorEnsureMs": [
+          1.1,
+          0.5,
+          0.6,
+          0.6,
+          0.5,
+          0.8,
+          0.5,
+          0.5,
+          0.5,
+          0.5,
+          38.6,
+          0.4
+        ],
+        "looks": 60,
+        "acts": "all",
+        "frameCacheMB": 13.29,
+        "frameCanvases": 672,
+        "bakeMs": 0.7,
+        "precomposeMs": 170.3,
+        "precomposeStrips": 81,
+        "dpr": 3,
+        "dprUsed": 2,
+        "scale": 4,
+        "screen": {
+          "w": 390,
+          "h": 844,
+          "canvasW": 780,
+          "canvasH": 1688
+        },
+        "visibleTiles": 55,
+        "hiddenCount": 0,
+        "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)",
+        "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.8078.4 Safari/537.36",
+        "visibility": "visible"
+      },
+      {
+        "scenario": "5-4",
+        "label": "3을 캐시 상한 4MB 고정으로",
+        "env": "desktop-phone-cpu1x",
+        "params": {
+          "n": 30,
+          "mode": "cap",
+          "zoom": 2,
+          "sec": 60,
+          "looks": 30,
+          "acts": "all",
+          "floorSec": 5,
+          "cacheMB": 4
+        },
+        "done": true,
+        "phase": "done",
+        "elapsedSec": 60.08,
+        "screenFps": 16.71,
+        "drawFps": 10.62,
+        "drawMs": {
+          "p50": 87.7,
+          "p95": 98.5,
+          "max": 113.4,
+          "mean": 82.96,
+          "count": 638
+        },
+        "longFrames": 604,
+        "maxFrameGapMs": 183.4,
+        "perSecond": [
+          {
+            "t": 1,
+            "fps": 31,
+            "draws": 11
+          },
+          {
+            "t": 2,
+            "fps": 21.56,
+            "draws": 10.31
+          },
+          {
+            "t": 3,
+            "fps": 19.09,
+            "draws": 10.91
+          },
+          {
+            "t": 4,
+            "fps": 12.79,
+            "draws": 9.84
+          },
+          {
+            "t": 5,
+            "fps": 19,
+            "draws": 11
+          },
+          {
+            "t": 6,
+            "fps": 13.55,
+            "draws": 11.61
+          },
+          {
+            "t": 7,
+            "fps": 10.15,
+            "draws": 10.15
+          },
+          {
+            "t": 8,
+            "fps": 12.19,
+            "draws": 9.38
+          },
+          {
+            "t": 9,
+            "fps": 14.76,
+            "draws": 9.84
+          },
+          {
+            "t": 10,
+            "fps": 20,
+            "draws": 11
+          },
+          {
+            "t": 11,
+            "fps": 20.66,
+            "draws": 11.8
+          },
+          {
+            "t": 12,
+            "fps": 11.08,
+            "draws": 11.08
+          },
+          {
+            "t": 14,
+            "fps": 14.77,
+            "draws": 10.16
+          },
+          {
+            "t": 15,
+            "fps": 9.84,
+            "draws": 9.84
+          },
+          {
+            "t": 16,
+            "fps": 13.77,
+            "draws": 9.84
+          },
+          {
+            "t": 17,
+            "fps": 18,
+            "draws": 11
+          },
+          {
+            "t": 18,
+            "fps": 20,
+            "draws": 11
+          },
+          {
+            "t": 19,
+            "fps": 16.62,
+            "draws": 9.23
+          },
+          {
+            "t": 20,
+            "fps": 22,
+            "draws": 11
+          },
+          {
+            "t": 21,
+            "fps": 18.69,
+            "draws": 11.8
+          },
+          {
+            "t": 22,
+            "fps": 19,
+            "draws": 11
+          },
+          {
+            "t": 23,
+            "fps": 19.39,
+            "draws": 10.15
+          },
+          {
+            "t": 24,
+            "fps": 15,
+            "draws": 10.31
+          },
+          {
+            "t": 25,
+            "fps": 10.15,
+            "draws": 10.15
+          },
+          {
+            "t": 26,
+            "fps": 13.33,
+            "draws": 9.52
+          },
+          {
+            "t": 27,
+            "fps": 20,
+            "draws": 11
+          },
+          {
+            "t": 28,
+            "fps": 20.66,
+            "draws": 11.8
+          },
+          {
+            "t": 29,
+            "fps": 10.82,
+            "draws": 9.84
+          },
+          {
+            "t": 30,
+            "fps": 15.94,
+            "draws": 10.31
+          },
+          {
+            "t": 31,
+            "fps": 15.74,
+            "draws": 11.8
+          },
+          {
+            "t": 32,
+            "fps": 18.46,
+            "draws": 10.15
+          },
+          {
+            "t": 33,
+            "fps": 19,
+            "draws": 11
+          },
+          {
+            "t": 34,
+            "fps": 12.38,
+            "draws": 10.48
+          },
+          {
+            "t": 35,
+            "fps": 10.31,
+            "draws": 10.31
+          },
+          {
+            "t": 36,
+            "fps": 16,
+            "draws": 10
+          },
+          {
+            "t": 37,
+            "fps": 20,
+            "draws": 11
+          },
+          {
+            "t": 38,
+            "fps": 19.39,
+            "draws": 10.16
+          },
+          {
+            "t": 39,
+            "fps": 13,
+            "draws": 10
+          },
+          {
+            "t": 40,
+            "fps": 20,
+            "draws": 11
+          },
+          {
+            "t": 41,
+            "fps": 20,
+            "draws": 11
+          },
+          {
+            "t": 42,
+            "fps": 20.66,
+            "draws": 11.81
+          },
+          {
+            "t": 43,
+            "fps": 20,
+            "draws": 11
+          },
+          {
+            "t": 44,
+            "fps": 10.82,
+            "draws": 10.82
+          },
+          {
+            "t": 45,
+            "fps": 15.94,
+            "draws": 10.31
+          },
+          {
+            "t": 46,
+            "fps": 20.66,
+            "draws": 11.8
+          },
+          {
+            "t": 48,
+            "fps": 19.39,
+            "draws": 10.15
+          },
+          {
+            "t": 49,
+            "fps": 17.54,
+            "draws": 11.08
+          },
+          {
+            "t": 50,
+            "fps": 10.82,
+            "draws": 9.84
+          },
+          {
+            "t": 51,
+            "fps": 19,
+            "draws": 11
+          },
+          {
+            "t": 52,
+            "fps": 19.67,
+            "draws": 11.8
+          },
+          {
+            "t": 53,
+            "fps": 19.39,
+            "draws": 10.15
+          },
+          {
+            "t": 54,
+            "fps": 17.81,
+            "draws": 11.25
+          },
+          {
+            "t": 55,
+            "fps": 10.31,
+            "draws": 10.31
+          },
+          {
+            "t": 56,
+            "fps": 11.08,
+            "draws": 10.15
+          },
+          {
+            "t": 57,
+            "fps": 12.92,
+            "draws": 9.23
+          },
+          {
+            "t": 58,
+            "fps": 21,
+            "draws": 11
+          },
+          {
+            "t": 59,
+            "fps": 16,
+            "draws": 11
+          }
+        ],
+        "heapUsedMB": 189.78,
+        "heapUsedStartMB": 189.78,
+        "sheetMB": 18.27,
+        "sheetPeakMB": 18.27,
+        "sheetAllMB": 18.27,
+        "sheetFiles": [
+          "bottoms-idle.png",
+          "bottoms-work.png",
+          "bottoms-walk.png",
+          "bottoms-sit.png",
+          "shoes-idle.png",
+          "shoes-walk.png",
+          "shoes-sit.png",
+          "shoes-work.png",
+          "hair-idle.png",
+          "hair-walk.png",
+          "hair-work.png",
+          "hair-sit.png",
+          "head-idle.png",
+          "head-walk.png",
+          "head-sit.png",
+          "head-work.png",
+          "top-work.png",
+          "top-idle.png",
+          "top-walk.png",
+          "top-sit.png",
+          "hat-idle.png",
+          "hat-walk.png",
+          "hat-sit.png",
+          "hat-work.png",
+          "body-idle.png",
+          "body-walk.png",
+          "body-sit.png",
+          "body-work.png"
+        ],
+        "sheetFilesEver": [
+          "bottoms-idle.png",
+          "bottoms-work.png",
+          "bottoms-walk.png",
+          "bottoms-sit.png",
+          "shoes-idle.png",
+          "shoes-walk.png",
+          "shoes-sit.png",
+          "shoes-work.png",
+          "hair-idle.png",
+          "hair-walk.png",
+          "hair-work.png",
+          "hair-sit.png",
+          "head-idle.png",
+          "head-walk.png",
+          "head-sit.png",
+          "head-work.png",
+          "top-work.png",
+          "top-idle.png",
+          "top-walk.png",
+          "top-sit.png",
+          "hat-idle.png",
+          "hat-walk.png",
+          "hat-sit.png",
+          "hat-work.png",
+          "body-idle.png",
+          "body-walk.png",
+          "body-sit.png",
+          "body-work.png"
+        ],
+        "sheetFilesPeak": 28,
+        "cacheMB": 3.86,
+        "cachePeakMB": 4.15,
+        "cacheLimitMB": 4,
+        "cacheLimitAuto": false,
+        "cacheComposed": 18952,
+        "cacheEvicted": 18621,
+        "cacheComposedMeasuring": 18359,
+        "cacheEvictedMeasuring": 18055,
+        "totalPeakMB": 22.25,
+        "floorSwitches": 12,
+        "floorEnsureMs": [
+          86.6,
+          89.4,
+          89,
+          0.4,
+          0.3,
+          91.2,
+          0.4,
+          85.3,
+          0.4,
+          87.8,
+          0.4,
+          82
+        ],
+        "looks": 30,
+        "acts": "all",
+        "frameCacheMB": 3.86,
+        "frameCanvases": 195,
+        "bakeMs": 0.7,
+        "precomposeMs": 47.2,
+        "precomposeStrips": 23,
+        "dpr": 3,
+        "dprUsed": 2,
+        "scale": 4,
+        "screen": {
+          "w": 390,
+          "h": 844,
+          "canvasW": 780,
+          "canvasH": 1688
+        },
+        "visibleTiles": 55,
+        "hiddenCount": 0,
+        "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)",
+        "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.8078.4 Safari/537.36",
+        "visibility": "visible"
+      },
+      {
+        "scenario": "5-6",
+        "label": "3을 캐시 상한 6MB 고정으로",
+        "env": "desktop-phone-cpu1x",
+        "params": {
+          "n": 30,
+          "mode": "cap",
+          "zoom": 2,
+          "sec": 60,
+          "looks": 30,
+          "acts": "all",
+          "floorSec": 5,
+          "cacheMB": 6
+        },
+        "done": true,
+        "phase": "done",
+        "elapsedSec": 60.01,
+        "screenFps": 58.95,
+        "drawFps": 11,
+        "drawMs": {
+          "p50": 0.2,
+          "p95": 26.8,
+          "max": 40.8,
+          "mean": 6.22,
+          "count": 660
+        },
+        "longFrames": 12,
+        "maxFrameGapMs": 100.1,
+        "perSecond": [
+          {
+            "t": 1,
+            "fps": 58.99,
+            "draws": 11
+          },
+          {
+            "t": 2,
+            "fps": 60.01,
+            "draws": 10.82
+          },
+          {
+            "t": 3,
+            "fps": 56.25,
+            "draws": 10.31
+          },
+          {
+            "t": 4,
+            "fps": 60,
+            "draws": 11
+          },
+          {
+            "t": 5,
+            "fps": 60,
+            "draws": 11.8
+          },
+          {
+            "t": 6,
+            "fps": 59.02,
+            "draws": 10.82
+          },
+          {
+            "t": 7,
+            "fps": 59,
+            "draws": 11
+          },
+          {
+            "t": 8,
+            "fps": 56.07,
+            "draws": 10.82
+          },
+          {
+            "t": 9,
+            "fps": 60,
+            "draws": 11
+          },
+          {
+            "t": 10,
+            "fps": 60.01,
+            "draws": 10.82
+          },
+          {
+            "t": 11,
+            "fps": 60,
+            "draws": 11
+          },
+          {
+            "t": 12,
+            "fps": 60,
+            "draws": 11
+          },
+          {
+            "t": 13,
+            "fps": 56.07,
+            "draws": 10.82
+          },
+          {
+            "t": 14,
+            "fps": 60,
+            "draws": 11
+          },
+          {
+            "t": 15,
+            "fps": 59.02,
+            "draws": 10.82
+          },
+          {
+            "t": 16,
+            "fps": 60,
+            "draws": 11
+          },
+          {
+            "t": 17,
+            "fps": 60,
+            "draws": 11.8
+          },
+          {
+            "t": 18,
+            "fps": 57.05,
+            "draws": 10.82
+          },
+          {
+            "t": 19,
+            "fps": 60,
+            "draws": 11
+          },
+          {
+            "t": 20,
+            "fps": 60,
+            "draws": 10.82
+          },
+          {
+            "t": 21,
+            "fps": 60,
+            "draws": 11
+          },
+          {
+            "t": 22,
+            "fps": 60,
+            "draws": 10.82
+          },
+          {
+            "t": 23,
+            "fps": 57,
+            "draws": 11
+          },
+          {
+            "t": 24,
+            "fps": 60,
+            "draws": 10.82
+          },
+          {
+            "t": 25,
+            "fps": 60,
+            "draws": 11
+          },
+          {
+            "t": 26,
+            "fps": 60.01,
+            "draws": 10.82
+          },
+          {
+            "t": 27,
+            "fps": 60,
+            "draws": 11
+          },
+          {
+            "t": 28,
+            "fps": 57,
+            "draws": 11
+          },
+          {
+            "t": 29,
+            "fps": 60,
+            "draws": 11
+          },
+          {
+            "t": 30,
+            "fps": 59.03,
+            "draws": 11.81
+          },
+          {
+            "t": 31,
+            "fps": 60,
+            "draws": 11
+          },
+          {
+            "t": 32,
+            "fps": 59,
+            "draws": 11
+          },
+          {
+            "t": 33,
+            "fps": 55.09,
+            "draws": 10.82
+          },
+          {
+            "t": 34,
+            "fps": 59,
+            "draws": 11
+          },
+          {
+            "t": 35,
+            "fps": 58,
+            "draws": 11
+          },
+          {
+            "t": 36,
+            "fps": 60,
+            "draws": 10.82
+          },
+          {
+            "t": 37,
+            "fps": 60,
+            "draws": 10.82
+          },
+          {
+            "t": 38,
+            "fps": 55,
+            "draws": 11
+          },
+          {
+            "t": 39,
+            "fps": 60,
+            "draws": 10.82
+          },
+          {
+            "t": 40,
+            "fps": 60,
+            "draws": 10.82
+          },
+          {
+            "t": 41,
+            "fps": 60,
+            "draws": 11.8
+          },
+          {
+            "t": 42,
+            "fps": 60,
+            "draws": 11.8
+          },
+          {
+            "t": 43,
+            "fps": 55.09,
+            "draws": 10.82
+          },
+          {
+            "t": 44,
+            "fps": 59,
+            "draws": 11
+          },
+          {
+            "t": 45,
+            "fps": 60,
+            "draws": 11
+          },
+          {
+            "t": 46,
+            "fps": 59.02,
+            "draws": 10.82
+          },
+          {
+            "t": 47,
+            "fps": 59,
+            "draws": 11
+          },
+          {
+            "t": 48,
+            "fps": 56.07,
+            "draws": 10.82
+          },
+          {
+            "t": 49,
+            "fps": 59.02,
+            "draws": 10.82
+          },
+          {
+            "t": 50,
+            "fps": 59,
+            "draws": 11
+          },
+          {
+            "t": 51,
+            "fps": 60,
+            "draws": 11
+          },
+          {
+            "t": 52,
+            "fps": 60,
+            "draws": 11.8
+          },
+          {
+            "t": 54,
+            "fps": 55.09,
+            "draws": 10.82
+          },
+          {
+            "t": 55,
+            "fps": 60,
+            "draws": 11
+          },
+          {
+            "t": 56,
+            "fps": 60,
+            "draws": 10.82
+          },
+          {
+            "t": 57,
+            "fps": 59,
+            "draws": 11
+          },
+          {
+            "t": 58,
+            "fps": 60,
+            "draws": 11
+          },
+          {
+            "t": 59,
+            "fps": 57.06,
+            "draws": 10.82
+          },
+          {
+            "t": 60,
+            "fps": 60,
+            "draws": 11
+          }
+        ],
+        "heapUsedMB": 179.29,
+        "heapUsedStartMB": 179.29,
+        "sheetMB": 18.27,
+        "sheetPeakMB": 18.27,
+        "sheetAllMB": 18.27,
+        "sheetFiles": [
+          "bottoms-idle.png",
+          "bottoms-work.png",
+          "bottoms-walk.png",
+          "bottoms-sit.png",
+          "shoes-idle.png",
+          "shoes-walk.png",
+          "shoes-sit.png",
+          "shoes-work.png",
+          "hair-idle.png",
+          "hair-walk.png",
+          "hair-work.png",
+          "hair-sit.png",
+          "head-idle.png",
+          "head-walk.png",
+          "head-sit.png",
+          "head-work.png",
+          "top-work.png",
+          "top-idle.png",
+          "top-walk.png",
+          "top-sit.png",
+          "hat-idle.png",
+          "hat-walk.png",
+          "hat-sit.png",
+          "hat-work.png",
+          "body-idle.png",
+          "body-walk.png",
+          "body-sit.png",
+          "body-work.png"
+        ],
+        "sheetFilesEver": [
+          "bottoms-idle.png",
+          "bottoms-work.png",
+          "bottoms-walk.png",
+          "bottoms-sit.png",
+          "shoes-idle.png",
+          "shoes-walk.png",
+          "shoes-sit.png",
+          "shoes-work.png",
+          "hair-idle.png",
+          "hair-walk.png",
+          "hair-work.png",
+          "hair-sit.png",
+          "head-idle.png",
+          "head-walk.png",
+          "head-sit.png",
+          "head-work.png",
+          "top-work.png",
+          "top-idle.png",
+          "top-walk.png",
+          "top-sit.png",
+          "hat-idle.png",
+          "hat-walk.png",
+          "hat-sit.png",
+          "hat-work.png",
+          "body-idle.png",
+          "body-walk.png",
+          "body-sit.png",
+          "body-work.png"
+        ],
+        "sheetFilesPeak": 28,
+        "cacheMB": 5.93,
+        "cachePeakMB": 6.17,
+        "cacheLimitMB": 6,
+        "cacheLimitAuto": false,
+        "cacheComposed": 1895,
+        "cacheEvicted": 1405,
+        "cacheComposedMeasuring": 1784,
+        "cacheEvictedMeasuring": 1333,
+        "totalPeakMB": 24.26,
+        "floorSwitches": 12,
+        "floorEnsureMs": [
+          0.8,
+          0.3,
+          0.3,
+          0.3,
+          0.2,
+          0.3,
+          20,
+          0.2,
+          0.3,
+          0.3,
+          0.3,
+          0.3
+        ],
+        "looks": 30,
+        "acts": "all",
+        "frameCacheMB": 5.93,
+        "frameCanvases": 300,
+        "bakeMs": 0.7,
+        "precomposeMs": 81.3,
+        "precomposeStrips": 36,
+        "dpr": 3,
+        "dprUsed": 2,
+        "scale": 4,
+        "screen": {
+          "w": 390,
+          "h": 844,
+          "canvasW": 780,
+          "canvasH": 1688
+        },
+        "visibleTiles": 55,
+        "hiddenCount": 0,
+        "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)",
+        "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.8078.4 Safari/537.36",
+        "visibility": "visible"
+      },
+      {
+        "scenario": "5-8",
+        "label": "3을 캐시 상한 8MB 고정으로",
+        "env": "desktop-phone-cpu1x",
+        "params": {
+          "n": 30,
+          "mode": "cap",
+          "zoom": 2,
+          "sec": 60,
+          "looks": 30,
+          "acts": "all",
+          "floorSec": 5,
+          "cacheMB": 8
+        },
+        "done": true,
+        "phase": "done",
+        "elapsedSec": 60.01,
+        "screenFps": 58.95,
+        "drawFps": 11,
+        "drawMs": {
+          "p50": 0.2,
+          "p95": 26.4,
+          "max": 38.6,
+          "mean": 6.17,
+          "count": 660
+        },
+        "longFrames": 12,
+        "maxFrameGapMs": 116.6,
+        "perSecond": [
+          {
+            "t": 1,
+            "fps": 59.02,
+            "draws": 10.82
+          },
+          {
+            "t": 2,
+            "fps": 60,
+            "draws": 10.82
+          },
+          {
+            "t": 3,
+            "fps": 57.1,
+            "draws": 10.65
+          },
+          {
+            "t": 4,
+            "fps": 60,
+            "draws": 10.82
+          },
+          {
+            "t": 5,
+            "fps": 59.02,
+            "draws": 11.8
+          },
+          {
+            "t": 6,
+            "fps": 60,
+            "draws": 11
+          },
+          {
+            "t": 7,
+            "fps": 59.02,
+            "draws": 10.82
+          },
+          {
+            "t": 8,
+            "fps": 57,
+            "draws": 11
+          },
+          {
+            "t": 9,
+            "fps": 60,
+            "draws": 10.82
+          },
+          {
+            "t": 10,
+            "fps": 60.01,
+            "draws": 10.82
+          },
+          {
+            "t": 11,
+            "fps": 60,
+            "draws": 11
+          },
+          {
+            "t": 12,
+            "fps": 60,
+            "draws": 11
+          },
+          {
+            "t": 13,
+            "fps": 57,
+            "draws": 11
+          },
+          {
+            "t": 14,
+            "fps": 60.01,
+            "draws": 10.82
+          },
+          {
+            "t": 15,
+            "fps": 58.99,
+            "draws": 11
+          },
+          {
+            "t": 16,
+            "fps": 60,
+            "draws": 10.82
+          },
+          {
+            "t": 17,
+            "fps": 60,
+            "draws": 11.8
+          },
+          {
+            "t": 18,
+            "fps": 57.05,
+            "draws": 10.82
+          },
+          {
+            "t": 19,
+            "fps": 60,
+            "draws": 11
+          },
+          {
+            "t": 20,
+            "fps": 60,
+            "draws": 10.82
+          },
+          {
+            "t": 21,
+            "fps": 60,
+            "draws": 10.82
+          },
+          {
+            "t": 22,
+            "fps": 60,
+            "draws": 11
+          },
+          {
+            "t": 23,
+            "fps": 57.05,
+            "draws": 10.82
+          },
+          {
+            "t": 24,
+            "fps": 60,
+            "draws": 11
+          },
+          {
+            "t": 25,
+            "fps": 60,
+            "draws": 10.82
+          },
+          {
+            "t": 26,
+            "fps": 60,
+            "draws": 11.8
+          },
+          {
+            "t": 27,
+            "fps": 60,
+            "draws": 11
+          },
+          {
+            "t": 28,
+            "fps": 57.06,
+            "draws": 10.82
+          },
+          {
+            "t": 29,
+            "fps": 59.99,
+            "draws": 11
+          },
+          {
+            "t": 30,
+            "fps": 59.03,
+            "draws": 11.81
+          },
+          {
+            "t": 31,
+            "fps": 59.99,
+            "draws": 11
+          },
+          {
+            "t": 32,
+            "fps": 60.01,
+            "draws": 10.82
+          },
+          {
+            "t": 33,
+            "fps": 53,
+            "draws": 11
+          },
+          {
+            "t": 34,
+            "fps": 59,
+            "draws": 11
+          },
+          {
+            "t": 35,
+            "fps": 58.04,
+            "draws": 10.82
+          },
+          {
+            "t": 36,
+            "fps": 59.02,
+            "draws": 10.82
+          },
+          {
+            "t": 37,
+            "fps": 60,
+            "draws": 11
+          },
+          {
+            "t": 38,
+            "fps": 55,
+            "draws": 11
+          },
+          {
+            "t": 39,
+            "fps": 60,
+            "draws": 11.8
+          },
+          {
+            "t": 40,
+            "fps": 60,
+            "draws": 10.82
+          },
+          {
+            "t": 41,
+            "fps": 60,
+            "draws": 10.82
+          },
+          {
+            "t": 42,
+            "fps": 60,
+            "draws": 11
+          },
+          {
+            "t": 43,
+            "fps": 55,
+            "draws": 11
+          },
+          {
+            "t": 44,
+            "fps": 60,
+            "draws": 10.82
+          },
+          {
+            "t": 45,
+            "fps": 60,
+            "draws": 10.82
+          },
+          {
+            "t": 46,
+            "fps": 59,
+            "draws": 11
+          },
+          {
+            "t": 47,
+            "fps": 59.02,
+            "draws": 10.82
+          },
+          {
+            "t": 48,
+            "fps": 56.07,
+            "draws": 11.8
+          },
+          {
+            "t": 50,
+            "fps": 60,
+            "draws": 10.82
+          },
+          {
+            "t": 51,
+            "fps": 60.01,
+            "draws": 10.82
+          },
+          {
+            "t": 52,
+            "fps": 60,
+            "draws": 11
+          },
+          {
+            "t": 53,
+            "fps": 59,
+            "draws": 11
+          },
+          {
+            "t": 54,
+            "fps": 54,
+            "draws": 11
+          },
+          {
+            "t": 55,
+            "fps": 60,
+            "draws": 10.82
+          },
+          {
+            "t": 56,
+            "fps": 60,
+            "draws": 11
+          },
+          {
+            "t": 57,
+            "fps": 59.02,
+            "draws": 10.82
+          },
+          {
+            "t": 58,
+            "fps": 60,
+            "draws": 10.82
+          },
+          {
+            "t": 59,
+            "fps": 56.07,
+            "draws": 11.8
+          },
+          {
+            "t": 60,
+            "fps": 59,
+            "draws": 11
+          }
+        ],
+        "heapUsedMB": 227.93,
+        "heapUsedStartMB": 227.93,
+        "sheetMB": 18.27,
+        "sheetPeakMB": 18.27,
+        "sheetAllMB": 18.27,
+        "sheetFiles": [
+          "bottoms-idle.png",
+          "bottoms-work.png",
+          "bottoms-walk.png",
+          "bottoms-sit.png",
+          "shoes-idle.png",
+          "shoes-walk.png",
+          "shoes-sit.png",
+          "shoes-work.png",
+          "hair-idle.png",
+          "hair-walk.png",
+          "hair-work.png",
+          "hair-sit.png",
+          "head-idle.png",
+          "head-walk.png",
+          "head-sit.png",
+          "head-work.png",
+          "top-work.png",
+          "top-idle.png",
+          "top-walk.png",
+          "top-sit.png",
+          "hat-idle.png",
+          "hat-walk.png",
+          "hat-sit.png",
+          "hat-work.png",
+          "body-idle.png",
+          "body-walk.png",
+          "body-sit.png",
+          "body-work.png"
+        ],
+        "sheetFilesEver": [
+          "bottoms-idle.png",
+          "bottoms-work.png",
+          "bottoms-walk.png",
+          "bottoms-sit.png",
+          "shoes-idle.png",
+          "shoes-walk.png",
+          "shoes-sit.png",
+          "shoes-work.png",
+          "hair-idle.png",
+          "hair-walk.png",
+          "hair-work.png",
+          "hair-sit.png",
+          "head-idle.png",
+          "head-walk.png",
+          "head-sit.png",
+          "head-work.png",
+          "top-work.png",
+          "top-idle.png",
+          "top-walk.png",
+          "top-sit.png",
+          "hat-idle.png",
+          "hat-walk.png",
+          "hat-sit.png",
+          "hat-work.png",
+          "body-idle.png",
+          "body-walk.png",
+          "body-sit.png",
+          "body-work.png"
+        ],
+        "sheetFilesPeak": 28,
+        "cacheMB": 7.95,
+        "cachePeakMB": 8.13,
+        "cacheLimitMB": 8,
+        "cacheLimitAuto": false,
+        "cacheComposed": 1895,
+        "cacheEvicted": 1250,
+        "cacheComposedMeasuring": 1773,
+        "cacheEvictedMeasuring": 1178,
+        "totalPeakMB": 26.22,
+        "floorSwitches": 12,
+        "floorEnsureMs": [
+          0.6,
+          0.3,
+          0.3,
+          0.4,
+          0.3,
+          0.3,
+          22.4,
+          0.3,
+          0.3,
+          0.4,
+          0.4,
+          0.3
+        ],
+        "looks": 30,
+        "acts": "all",
+        "frameCacheMB": 7.95,
+        "frameCanvases": 402,
+        "bakeMs": 0.7,
+        "precomposeMs": 95,
+        "precomposeStrips": 48,
+        "dpr": 3,
+        "dprUsed": 2,
+        "scale": 4,
+        "screen": {
+          "w": 390,
+          "h": 844,
+          "canvasW": 780,
+          "canvasH": 1688
+        },
+        "visibleTiles": 55,
+        "hiddenCount": 0,
+        "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)",
+        "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.8078.4 Safari/537.36",
+        "visibility": "visible"
+      },
+      {
+        "scenario": "5-15",
+        "label": "3을 캐시 상한 15MB 고정으로",
+        "env": "desktop-phone-cpu1x",
+        "params": {
+          "n": 30,
+          "mode": "cap",
+          "zoom": 2,
+          "sec": 60,
+          "looks": 30,
+          "acts": "all",
+          "floorSec": 5,
+          "cacheMB": 15
+        },
+        "done": true,
+        "phase": "done",
+        "elapsedSec": 60.01,
+        "screenFps": 59.15,
+        "drawFps": 10,
+        "drawMs": {
+          "p50": 0.2,
+          "p95": 23.4,
+          "max": 36.6,
+          "mean": 5.66,
+          "count": 600
+        },
+        "longFrames": 12,
+        "maxFrameGapMs": 100,
+        "perSecond": [
+          {
+            "t": 1,
+            "fps": 60.01,
+            "draws": 9.84
+          },
+          {
+            "t": 2,
+            "fps": 59.99,
+            "draws": 10
+          },
+          {
+            "t": 3,
+            "fps": 57.15,
+            "draws": 9.52
+          },
+          {
+            "t": 4,
+            "fps": 59.02,
+            "draws": 9.84
+          },
+          {
+            "t": 5,
+            "fps": 60,
+            "draws": 10
+          },
+          {
+            "t": 6,
+            "fps": 60,
+            "draws": 10.82
+          },
+          {
+            "t": 7,
+            "fps": 60,
+            "draws": 9.84
+          },
+          {
+            "t": 8,
+            "fps": 56,
+            "draws": 10
+          },
+          {
+            "t": 9,
+            "fps": 60,
+            "draws": 9.84
+          },
+          {
+            "t": 10,
+            "fps": 60,
+            "draws": 9.84
+          },
+          {
+            "t": 11,
+            "fps": 60,
+            "draws": 10
+          },
+          {
+            "t": 12,
+            "fps": 60,
+            "draws": 10
+          },
+          {
+            "t": 13,
+            "fps": 56.07,
+            "draws": 9.84
+          },
+          {
+            "t": 14,
+            "fps": 59.02,
+            "draws": 9.84
+          },
+          {
+            "t": 15,
+            "fps": 60,
+            "draws": 10
+          },
+          {
+            "t": 16,
+            "fps": 60,
+            "draws": 10.82
+          },
+          {
+            "t": 17,
+            "fps": 60,
+            "draws": 9.84
+          },
+          {
+            "t": 18,
+            "fps": 57.05,
+            "draws": 9.84
+          },
+          {
+            "t": 19,
+            "fps": 60,
+            "draws": 9.84
+          },
+          {
+            "t": 20,
+            "fps": 60,
+            "draws": 9.84
+          },
+          {
+            "t": 21,
+            "fps": 60,
+            "draws": 9.84
+          },
+          {
+            "t": 22,
+            "fps": 60,
+            "draws": 10
+          },
+          {
+            "t": 23,
+            "fps": 56,
+            "draws": 10
+          },
+          {
+            "t": 24,
+            "fps": 60,
+            "draws": 10.82
+          },
+          {
+            "t": 25,
+            "fps": 60,
+            "draws": 10
+          },
+          {
+            "t": 26,
+            "fps": 60,
+            "draws": 9.84
+          },
+          {
+            "t": 27,
+            "fps": 60,
+            "draws": 10
+          },
+          {
+            "t": 28,
+            "fps": 57.06,
+            "draws": 9.84
+          },
+          {
+            "t": 29,
+            "fps": 60,
+            "draws": 10
+          },
+          {
+            "t": 30,
+            "fps": 60,
+            "draws": 9.84
+          },
+          {
+            "t": 31,
+            "fps": 59,
+            "draws": 10
+          },
+          {
+            "t": 32,
+            "fps": 60,
+            "draws": 10
+          },
+          {
+            "t": 33,
+            "fps": 55,
+            "draws": 10
+          },
+          {
+            "t": 34,
+            "fps": 59.02,
+            "draws": 9.84
+          },
+          {
+            "t": 35,
+            "fps": 59.03,
+            "draws": 9.84
+          },
+          {
+            "t": 36,
+            "fps": 60,
+            "draws": 10
+          },
+          {
+            "t": 37,
+            "fps": 60,
+            "draws": 10.82
+          },
+          {
+            "t": 38,
+            "fps": 55.09,
+            "draws": 9.84
+          },
+          {
+            "t": 39,
+            "fps": 60,
+            "draws": 10
+          },
+          {
+            "t": 40,
+            "fps": 60,
+            "draws": 9.84
+          },
+          {
+            "t": 41,
+            "fps": 60,
+            "draws": 9.84
+          },
+          {
+            "t": 42,
+            "fps": 60,
+            "draws": 9.84
+          },
+          {
+            "t": 43,
+            "fps": 56.07,
+            "draws": 9.84
+          },
+          {
+            "t": 44,
+            "fps": 60,
+            "draws": 10
+          },
+          {
+            "t": 45,
+            "fps": 60,
+            "draws": 10
+          },
+          {
+            "t": 46,
+            "fps": 60.01,
+            "draws": 10.82
+          },
+          {
+            "t": 47,
+            "fps": 59.99,
+            "draws": 10
+          },
+          {
+            "t": 48,
+            "fps": 56,
+            "draws": 10
+          },
+          {
+            "t": 50,
+            "fps": 60.01,
+            "draws": 9.84
+          },
+          {
+            "t": 51,
+            "fps": 60,
+            "draws": 10
+          },
+          {
+            "t": 52,
+            "fps": 60,
+            "draws": 10
+          },
+          {
+            "t": 53,
+            "fps": 60,
+            "draws": 9.84
+          },
+          {
+            "t": 54,
+            "fps": 56,
+            "draws": 10
+          },
+          {
+            "t": 55,
+            "fps": 60,
+            "draws": 9.84
+          },
+          {
+            "t": 56,
+            "fps": 60,
+            "draws": 9.84
+          },
+          {
+            "t": 57,
+            "fps": 60,
+            "draws": 9.84
+          },
+          {
+            "t": 58,
+            "fps": 60,
+            "draws": 10
+          },
+          {
+            "t": 59,
+            "fps": 57.05,
+            "draws": 10.82
+          },
+          {
+            "t": 60,
+            "fps": 60,
+            "draws": 9.84
+          }
+        ],
+        "heapUsedMB": 179.29,
+        "heapUsedStartMB": 179.29,
+        "sheetMB": 18.27,
+        "sheetPeakMB": 18.27,
+        "sheetAllMB": 18.27,
+        "sheetFiles": [
+          "bottoms-idle.png",
+          "bottoms-work.png",
+          "bottoms-walk.png",
+          "bottoms-sit.png",
+          "shoes-idle.png",
+          "shoes-walk.png",
+          "shoes-sit.png",
+          "shoes-work.png",
+          "hair-idle.png",
+          "hair-walk.png",
+          "hair-work.png",
+          "hair-sit.png",
+          "head-idle.png",
+          "head-walk.png",
+          "head-sit.png",
+          "head-work.png",
+          "top-work.png",
+          "top-walk.png",
+          "top-idle.png",
+          "top-sit.png",
+          "hat-idle.png",
+          "hat-walk.png",
+          "hat-sit.png",
+          "hat-work.png",
+          "body-idle.png",
+          "body-walk.png",
+          "body-sit.png",
+          "body-work.png"
+        ],
+        "sheetFilesEver": [
+          "bottoms-idle.png",
+          "bottoms-work.png",
+          "bottoms-walk.png",
+          "bottoms-sit.png",
+          "shoes-idle.png",
+          "shoes-walk.png",
+          "shoes-sit.png",
+          "shoes-work.png",
+          "hair-idle.png",
+          "hair-walk.png",
+          "hair-work.png",
+          "hair-sit.png",
+          "head-idle.png",
+          "head-walk.png",
+          "head-sit.png",
+          "head-work.png",
+          "top-work.png",
+          "top-walk.png",
+          "top-idle.png",
+          "top-sit.png",
+          "hat-idle.png",
+          "hat-walk.png",
+          "hat-sit.png",
+          "hat-work.png",
+          "body-idle.png",
+          "body-walk.png",
+          "body-sit.png",
+          "body-work.png"
+        ],
+        "sheetFilesPeak": 28,
+        "cacheMB": 10.44,
+        "cachePeakMB": 15.13,
+        "cacheLimitMB": 15,
+        "cacheLimitAuto": false,
+        "cacheComposed": 1685,
+        "cacheEvicted": 513,
+        "cacheComposedMeasuring": 1527,
+        "cacheEvictedMeasuring": 445,
+        "totalPeakMB": 33.22,
+        "floorSwitches": 12,
+        "floorEnsureMs": [
+          0.7,
+          0.4,
+          0.5,
+          0.5,
+          0.3,
+          0.5,
+          15.1,
+          0.3,
+          0.3,
+          0.3,
+          0.3,
+          0.3
+        ],
+        "looks": 30,
+        "acts": "all",
+        "frameCacheMB": 10.44,
+        "frameCanvases": 528,
+        "bakeMs": 0.8,
+        "precomposeMs": 223.8,
+        "precomposeStrips": 90,
+        "dpr": 3,
+        "dprUsed": 2,
+        "scale": 4,
+        "screen": {
+          "w": 390,
+          "h": 844,
+          "canvasW": 780,
+          "canvasH": 1688
+        },
+        "visibleTiles": 55,
+        "hiddenCount": 0,
+        "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)",
+        "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.8078.4 Safari/537.36",
+        "visibility": "visible"
+      },
+      {
+        "scenario": "6",
+        "label": "층마다 부위·동작 다름 (A 모자 없음·걷기+업무 / B 모자·대기+앉기)",
+        "env": "desktop-phone-cpu1x",
+        "params": {
+          "n": 30,
+          "mode": "cap",
+          "zoom": 2,
+          "sec": 60,
+          "looks": 30,
+          "acts": "mix",
+          "floorSec": 5,
+          "cacheMB": "auto"
+        },
+        "done": true,
+        "phase": "done",
+        "elapsedSec": 60.03,
+        "screenFps": 58.34,
+        "drawFps": 10.99,
+        "drawMs": {
+          "p50": 0.1,
+          "p95": 31.1,
+          "max": 80.3,
+          "mean": 4.61,
+          "count": 660
+        },
+        "longFrames": 17,
+        "maxFrameGapMs": 100,
+        "perSecond": [
+          {
+            "t": 1,
+            "fps": 60,
+            "draws": 11
+          },
+          {
+            "t": 2,
+            "fps": 60,
+            "draws": 11
+          },
+          {
+            "t": 3,
+            "fps": 60.01,
+            "draws": 10.82
+          },
+          {
+            "t": 4,
+            "fps": 55.99,
+            "draws": 11
+          },
+          {
+            "t": 5,
+            "fps": 57.06,
+            "draws": 10.82
+          },
+          {
+            "t": 6,
+            "fps": 60,
+            "draws": 11
+          },
+          {
+            "t": 7,
+            "fps": 59.02,
+            "draws": 10.82
+          },
+          {
+            "t": 8,
+            "fps": 57.1,
+            "draws": 10.65
+          },
+          {
+            "t": 9,
+            "fps": 59,
+            "draws": 11
+          },
+          {
+            "t": 10,
+            "fps": 59,
+            "draws": 11
+          },
+          {
+            "t": 11,
+            "fps": 59.02,
+            "draws": 11.8
+          },
+          {
+            "t": 12,
+            "fps": 60,
+            "draws": 10.82
+          },
+          {
+            "t": 13,
+            "fps": 55.09,
+            "draws": 10.82
+          },
+          {
+            "t": 14,
+            "fps": 59,
+            "draws": 11
+          },
+          {
+            "t": 15,
+            "fps": 58.04,
+            "draws": 10.82
+          },
+          {
+            "t": 16,
+            "fps": 60,
+            "draws": 11
+          },
+          {
+            "t": 17,
+            "fps": 58.04,
+            "draws": 10.82
+          },
+          {
+            "t": 18,
+            "fps": 58.04,
+            "draws": 10.82
+          },
+          {
+            "t": 19,
+            "fps": 60,
+            "draws": 11
+          },
+          {
+            "t": 20,
+            "fps": 60,
+            "draws": 11.8
+          },
+          {
+            "t": 21,
+            "fps": 59,
+            "draws": 11
+          },
+          {
+            "t": 22,
+            "fps": 60,
+            "draws": 11
+          },
+          {
+            "t": 23,
+            "fps": 56.07,
+            "draws": 10.82
+          },
+          {
+            "t": 24,
+            "fps": 60,
+            "draws": 10.82
+          },
+          {
+            "t": 25,
+            "fps": 59,
+            "draws": 11
+          },
+          {
+            "t": 26,
+            "fps": 59.02,
+            "draws": 10.82
+          },
+          {
+            "t": 27,
+            "fps": 59.02,
+            "draws": 10.82
+          },
+          {
+            "t": 28,
+            "fps": 55,
+            "draws": 11
+          },
+          {
+            "t": 29,
+            "fps": 58.04,
+            "draws": 10.82
+          },
+          {
+            "t": 30,
+            "fps": 59.02,
+            "draws": 11.8
+          },
+          {
+            "t": 31,
+            "fps": 59.01,
+            "draws": 10.82
+          },
+          {
+            "t": 32,
+            "fps": 60,
+            "draws": 10.82
+          },
+          {
+            "t": 33,
+            "fps": 56,
+            "draws": 11
+          },
+          {
+            "t": 34,
+            "fps": 60,
+            "draws": 10.82
+          },
+          {
+            "t": 35,
+            "fps": 57.05,
+            "draws": 10.82
+          },
+          {
+            "t": 36,
+            "fps": 59.02,
+            "draws": 10.82
+          },
+          {
+            "t": 37,
+            "fps": 59.02,
+            "draws": 11.8
+          },
+          {
+            "t": 38,
+            "fps": 54,
+            "draws": 11
+          },
+          {
+            "t": 39,
+            "fps": 59,
+            "draws": 11
+          },
+          {
+            "t": 40,
+            "fps": 60.01,
+            "draws": 10.82
+          },
+          {
+            "t": 41,
+            "fps": 59,
+            "draws": 11
+          },
+          {
+            "t": 42,
+            "fps": 60,
+            "draws": 11
+          },
+          {
+            "t": 43,
+            "fps": 54.1,
+            "draws": 10.82
+          },
+          {
+            "t": 44,
+            "fps": 60,
+            "draws": 11
+          },
+          {
+            "t": 45,
+            "fps": 56,
+            "draws": 11
+          },
+          {
+            "t": 46,
+            "fps": 60,
+            "draws": 10.82
+          },
+          {
+            "t": 47,
+            "fps": 59.02,
+            "draws": 10.82
+          },
+          {
+            "t": 48,
+            "fps": 55.08,
+            "draws": 10.82
+          },
+          {
+            "t": 49,
+            "fps": 59.02,
+            "draws": 11.8
+          },
+          {
+            "t": 51,
+            "fps": 59.03,
+            "draws": 10.82
+          },
+          {
+            "t": 52,
+            "fps": 59,
+            "draws": 11
+          },
+          {
+            "t": 53,
+            "fps": 59,
+            "draws": 11
+          },
+          {
+            "t": 54,
+            "fps": 54,
+            "draws": 11
+          },
+          {
+            "t": 55,
+            "fps": 60,
+            "draws": 11.8
+          },
+          {
+            "t": 56,
+            "fps": 57.05,
+            "draws": 10.82
+          },
+          {
+            "t": 57,
+            "fps": 59,
+            "draws": 11
+          },
+          {
+            "t": 58,
+            "fps": 58.04,
+            "draws": 10.82
+          },
+          {
+            "t": 59,
+            "fps": 53,
+            "draws": 11
+          },
+          {
+            "t": 60,
+            "fps": 60,
+            "draws": 11
+          }
+        ],
+        "heapUsedMB": 149.73,
+        "heapUsedStartMB": 149.73,
+        "sheetMB": 7.12,
+        "sheetPeakMB": 15.66,
+        "sheetAllMB": 18.27,
+        "sheetFiles": [
+          "shoes-walk.png",
+          "shoes-work.png",
+          "hair-walk.png",
+          "hair-work.png",
+          "head-walk.png",
+          "head-work.png",
+          "bottoms-work.png",
+          "bottoms-walk.png",
+          "top-work.png",
+          "top-walk.png",
+          "body-walk.png",
+          "body-work.png"
+        ],
+        "sheetFilesEver": [
+          "shoes-walk.png",
+          "shoes-work.png",
+          "hair-walk.png",
+          "hair-work.png",
+          "head-walk.png",
+          "head-work.png",
+          "bottoms-work.png",
+          "bottoms-walk.png",
+          "top-work.png",
+          "top-walk.png",
+          "body-walk.png",
+          "body-work.png",
+          "shoes-idle.png",
+          "shoes-sit.png",
+          "hair-idle.png",
+          "hair-sit.png",
+          "bottoms-idle.png",
+          "bottoms-sit.png",
+          "top-idle.png",
+          "top-sit.png",
+          "body-sit.png",
+          "body-idle.png",
+          "hat-idle.png",
+          "hat-sit.png"
+        ],
+        "sheetFilesPeak": 24,
+        "cacheMB": 6.76,
+        "cachePeakMB": 6.94,
+        "cacheLimitMB": 6.76,
+        "cacheLimitAuto": true,
+        "cacheComposed": 1562,
+        "cacheEvicted": 1022,
+        "cacheComposedMeasuring": 1447,
+        "cacheEvictedMeasuring": 952,
+        "totalPeakMB": 22.43,
+        "floorSwitches": 12,
+        "floorEnsureMs": [
+          14.2,
+          10.1,
+          11.5,
+          11.7,
+          12.4,
+          10.9,
+          30.5,
+          10.8,
+          12.3,
+          9.9,
+          35.2,
+          16
+        ],
+        "looks": 30,
+        "acts": "mix",
+        "frameCacheMB": 6.76,
+        "frameCanvases": 342,
+        "bakeMs": 0.8,
+        "precomposeMs": 88.7,
+        "precomposeStrips": 45,
+        "dpr": 3,
+        "dprUsed": 2,
+        "scale": 4,
+        "screen": {
+          "w": 390,
+          "h": 844,
+          "canvasW": 780,
+          "canvasH": 1688
+        },
+        "visibleTiles": 55,
+        "hiddenCount": 0,
+        "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)",
+        "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.8078.4 Safari/537.36",
+        "visibility": "visible"
+      }
+    ]
   }
 }

@@ -25,6 +25,19 @@ export function ribbonNeeds(staff: Iterable<{ look: RibbonLook; actions: Iterabl
   return [...out.values()]
 }
 
+/**
+ * 층 전환·보이는 직원이 바뀔 때 — 쪽 파일 보관함과 합성 캐시를 같은 입력으로 함께 줄인다 (두 곳이 따로 놀지 않게, 위험 R14).
+ * 새로 필요한 쪽 파일 불러오기(store.ensure)는 부르는 쪽이 한다
+ */
+export function retainRibbon(
+  store: RibbonSheetStore,
+  cache: { retain(staff: Iterable<{ look: RibbonLook; actions: Iterable<RibbonAction> }>): void },
+  staff: { look: RibbonLook; actions: RibbonAction[] }[],
+) {
+  store.retain(ribbonNeeds(staff))
+  cache.retain(staff)
+}
+
 /** 불러온 쪽 파일 보관함. sheets는 composeRibbon·RibbonCache에 그대로 넘긴다 */
 export class RibbonSheetStore {
   readonly sheets: RibbonSheets = {}

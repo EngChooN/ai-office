@@ -114,35 +114,109 @@ export const columnOf = (action: RibbonAction, n: number) => ACTIONS[action].col
 export const composeRibbon = (sheets: RibbonSheets, look: RibbonLook, action: RibbonAction, dir: RibbonDir, n: number) =>
   composeCell(sheets, look, ACTIONS[action].sheet, dir, columnOf(action, n))
 
+/** 합성 캐시 상한 기본값 — 휴대폰 크기 실측 뒤 정함(docs/office-new/perf/README.md "직원 그림 메모리", tech-design 2-4) */
+//  - 최저 6MB: 30명·생김새 30·전 동작에서 6·8·15MB의 다시 합성 수·그리기 p95가 거의 같았다(실측) → 그 이상은 이득 없이 메모리만 씀
+//  - 보이는 직원이 많으면 늘린다: 그 순간 직원마다 한 줄(최대 186,624B)은 꼭 있어야 한다. 모자라면 버리고 다시 만들기를 반복해
+//    화면이 무너진다(30명·4MB 고정 = 다시 합성 18,952줄, 그리기 p95 98.5ms, 긴 프레임 604 — 실측). 그래서 보이는 직원 1명당 1.25줄
+export const RIBBON_CACHE_LIMIT = 6 * 1024 * 1024
+/** 칸 한 장 해독 크기 (72×72×4 = 20,736B) */
+export const RIBBON_CELL_BYTES = RIBBON_CELL * RIBBON_CELL * 4
+/** 합성 한 줄(생김새 × 쪽 파일 × 방향)의 크기 — idle·walk·sit 9장, work 6장 */
+export const ribbonStripBytes = (sheet: RibbonSheetName) => SHEETS[sheet].srcColumns.length * RIBBON_CELL_BYTES
+const MAX_STRIP_BYTES = Math.max(...RIBBON_SHEETS.map(ribbonStripBytes))
+/** 보이는 직원 수에 맞춘 합성 캐시 상한 = max(6MB, 직원 수 × 1.25줄 × 가장 큰 줄). 26명 이하 → 6MB, 30명 → 약 6.76MB, 60명 → 약 13.35MB.
+ *  직원 수가 숫자가 아니면(NaN·Infinity — 계산 실수) 0명으로 쳐 6MB (상한이 0이 되거나 사라지지 않게) */
+export const ribbonCacheLimitFor = (visibleStaff: number) =>
+  Math.max(RIBBON_CACHE_LIMIT, Math.ceil(Number.isFinite(visibleStaff) ? Math.max(0, visibleStaff) * 1.25 : 0) * MAX_STRIP_BYTES)
+
+export interface RibbonCacheOptions<T> {
+  /** 상한(바이트). 함수면 부를 때마다 다시 읽는다 (예: 전체 예산 − 지금 불러온 쪽 파일) */
+  limitBytes?: number | (() => number)
+  /** 합성한 칸을 보관할 모양으로 바꾼다 (브라우저: cvToCanvas). 바꾼 뒤 Cv는 버려져 한 벌만 남는다. 없으면 Cv 그대로 */
+  toImage?: (cv: Cv) => T
+}
+
 /**
  * 합성 결과 보관 — 생김새 × 쪽 파일(동작) × 방향 한 줄씩. 같은 쪽 파일을 쓰는 동작(앉기·일어서기)은 한 줄을 같이 쓴다.
- * 필요할 때 만들고 오래 안 쓴 줄부터 버린다(설계 2-4, 상한 15MB). bytes()로 지금 쓰는 양을 잰다
+ * 직원 ID가 아니라 생김새로 묶는다 — 같은 옷차림 직원은 한 줄을 같이 쓴다.
+ * 필요할 때 만들고, 상한을 넘으면 오래 안 쓴 줄부터 버린다(LRU). 층을 바꾸면 retain(남는 직원)·clear()로 비운다(설계 2-4, 위험 R14).
+ * 크기는 칸 수 × 72×72×4로 센다 — 쪽 파일(RibbonSheetStore.bytes)과 같은 셈법.
  */
-export class RibbonCache {
-  private strips = new Map<string, Cv[]>()
+export class RibbonCache<T = Cv> {
+  private strips = new Map<string, { sheet: RibbonSheetName; look: string; cells: T[] }>()
   private sheets: RibbonSheets
-  readonly limitBytes: number
+  private limit: number | (() => number)
+  private toImage: ((cv: Cv) => T) | null
+  private used = 0
+  /** 지금까지 가장 많이 쓴 양 (측정용) */
+  peakBytes = 0
+  /** 새로 합성한 줄 수 / 상한 때문에 버린 줄 수 (측정용) */
+  composed = 0
+  evicted = 0
   // 매개변수 속성 축약을 쓰지 않는다 — node 시험(타입 지우기만 함)이 이 파일을 바로 읽는다
-  constructor(sheets: RibbonSheets, limitBytes = 15 * 1024 * 1024) {
+  constructor(sheets: RibbonSheets, opts: RibbonCacheOptions<T> = {}) {
     this.sheets = sheets
-    this.limitBytes = limitBytes
+    this.limit = opts.limitBytes ?? RIBBON_CACHE_LIMIT
+    this.toImage = opts.toImage ?? null
   }
 
-  frame(look: RibbonLook, action: RibbonAction, dir: RibbonDir, n: number): Cv {
+  get limitBytes() {
+    return typeof this.limit === 'function' ? this.limit() : this.limit
+  }
+
+  frame(look: RibbonLook, action: RibbonAction, dir: RibbonDir, n: number): T {
     const sheet = ACTIONS[action].sheet
-    const key = `${lookKey(look)}|${sheet}|${dir}`
+    const lk = lookKey(look)
+    const key = `${lk}|${sheet}|${dir}`
     let strip = this.strips.get(key)
     if (strip) this.strips.delete(key) // 맨 뒤로 (최근 사용)
-    else strip = SHEETS[sheet].srcColumns.map((_, col) => composeCell(this.sheets, look, sheet, dir, col))
+    else {
+      const cells = SHEETS[sheet].srcColumns.map((_, col) => {
+        const cv = composeCell(this.sheets, look, sheet, dir, col)
+        return this.toImage ? this.toImage(cv) : (cv as unknown as T)
+      })
+      strip = { sheet, look: lk, cells }
+      this.used += ribbonStripBytes(sheet)
+      this.composed++
+      // 버리기 전에 잰다 — 새 줄이 막 들어온 순간(상한 + 한 줄)이 실제 최대
+      if (this.used > this.peakBytes) this.peakBytes = this.used
+    }
     this.strips.set(key, strip)
-    while (this.bytes() > this.limitBytes && this.strips.size > 1) this.strips.delete(this.strips.keys().next().value!)
-    return strip[columnOf(action, n)]
+    // 지금 쓴 줄은 남긴다 (상한이 한 줄보다 작아도 그림은 나온다).
+    // !(used <= limit): 상한 함수가 NaN을 내도(예산 계산 실수) 끝없이 늘지 않고 0으로 친다
+    const limit = this.limitBytes
+    while (!(this.used <= limit) && this.strips.size > 1) {
+      this.drop(this.strips.keys().next().value!)
+      this.evicted++
+    }
+    return strip.cells[columnOf(action, n)]
   }
 
+  /** 남길 직원(생김새 × 쓰는 동작)만 두고 나머지 줄을 버린다 — ribbonNeeds·RibbonSheetStore.retain과 같은 입력 (층 전환 때) */
+  retain(staff: Iterable<{ look: RibbonLook; actions: Iterable<RibbonAction> }>) {
+    const keep = new Set<string>()
+    for (const s of staff) {
+      const lk = lookKey(s.look)
+      for (const a of s.actions) keep.add(`${lk}|${ACTIONS[a].sheet}`)
+    }
+    for (const [key, s] of [...this.strips]) if (!keep.has(`${s.look}|${s.sheet}`)) this.drop(key)
+  }
+
+  clear() {
+    this.strips.clear()
+    this.used = 0
+  }
+
+  private drop(key: string) {
+    const s = this.strips.get(key)
+    if (!s) return
+    this.strips.delete(key)
+    this.used -= ribbonStripBytes(s.sheet)
+  }
+
+  /** 지금 보관한 합성 칸 크기 합 (칸 수 × 72×72×4) */
   bytes() {
-    let b = 0
-    for (const s of this.strips.values()) for (const c of s) b += c.px.byteLength
-    return b
+    return this.used
   }
 
   get count() {
