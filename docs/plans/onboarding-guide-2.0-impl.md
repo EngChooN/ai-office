@@ -302,3 +302,33 @@ Tutorial.persist() ─ (저장) + syncApproval(): 걸음이 허락 걸음이면 
   - ja 사무실 보기: オフィスを見る와 オフィス表示.
   - zh: 查看办公室와 办公室视图, 报告·成果와 汇报·成果.
 - **확인**: `npm test` 3,190개 중 3,189 통과·실패 0(1개 원래 건너뜀). `npm run typecheck` 통과. 미리보기 4개 언어 × (폰 390폭 새 폰 한 장, PC 1400 '이런 방법도 있어요') 캡처. 잘림 없음, `{자리}` 그대로 보임 없음.
+
+### 13-1. 쉬운 말 점검 결과 (김기획, 2026-12-19)
+
+- **본 것**: 9절 85개 + `firstHint.meeting`, 4개 언어. 앱 전체 사전(9,286개)에서 실제 버튼·메뉴 이름과 대조했다.
+- **어려운 말**: MCP·스킬·최적화·튜토리얼·사이클·결재(承認·审批 포함)는 4개 언어 모두 0건.
+- **네 용어**: 연습(Practice·練習·练习), 처음 안내(intro guide·初回の案内·入门指南), 허락/[허용](permission/[Allow]·許可·允许), 이런 방법도 있어요(Other ways to work·こんな使い方もあります·还可以这样用) 모두 한 말로 이어진다.
+- **이름 대조 통과**: `island.allow`, `today.pending`, `navGroup.results`·`office`, `memo.assign`·`memo.send`, `today.try.send`, `talk.card.startReport`·`stepReport`·`report`, `v2results.tab.dailyLog`, `talk.work.title`, `staffPanel.settings.title`·`section.way`, `equipment.mcp.title`·`skills.title`, `secretary.run`, `hire.model`, `v3desk.help.tour`.
+- **고친 글 14곳 (13개 키)**
+
+| 키 | 언어 | 지금 글 → 고친 글 | 이유 |
+|---|---|---|---|
+| `phoneIntro.pcEasier` | ja | オフィス表示 → 「オフィスを見る」 | 메뉴 이름(`navGroup.office`)과 맞춤. 새 글 안에서 두 말이 섞여 있었음 |
+| `ways.more.phone` | ja | スマートフォン接続 → スマホ接続 | 같은 창의 폰 글이 모두 スマホ(앱 전체 155 대 19) |
+| `phoneIntro.pc.2` | ja·en | 練習する → 練習してみる / Practice → Try practice | 메뉴 이름 '연습해 보기'(`tutorial.picker.title`)와 같은 글 |
+| `phoneIntro.can.4` | ja | メモを読む・チェック・依頼 → メモを読む・チェックする・依頼する | 말끝을 한 가지로, 버튼 ［依頼する］와 맞춤 |
+| `firstHint.today` | zh | 要交出的工作 → 要交办的工作 | '交出'는 '내놓다·넘겨주다' 느낌. 버튼 말 [交办]으로 |
+| `ways.memo.body`·`phoneIntro.way.memo.body`·`coachTour.memo.body` | zh | 要交出去的行 → 要交办的行 | 위와 같음 |
+| `firstHint.island` | zh | 员工请求允许或完成工作时 → 员工需要你允许，或完成工作时 | '请求允许'가 어색함 |
+| `firstHint.meeting` | zh | 用 1 分钟练习一下 → 约 1 分钟就能练习一下 | 시간은 '약 1분' 한 가지(기획서 13-0) |
+| `ways.office.body` | zh | 和TA说话 → 跟这位员工说话 | 'TA'는 인터넷 말투 |
+| `ways.needStaff` | zh | 请先请来… → 先请来… | '请'이 두 번 겹침 |
+| `tutorial.label.summary` | zh | 整理内容 → 整理好的内容 | '정리한 내용' 뜻 그대로('정리할 내용'으로 읽힐 수 있었음) |
+| `tutorial.task.x4.hint` | en | Tap the report → Tap the Done report | 카드 이름 `talk.card.report`와 맞춤 |
+
+- **용어 흔들림 추천 (새 글 범위에서는 안 바꿈)**
+  - ja 직원: 앱 전체는 スタッフ 500개(59개 파일) 대 社員 109개(20개 파일). 메뉴 이름도 スタッフ設定·スタッフマーケット이다. **앱 전체를 맞춘다면 スタッフ로**, 처음 안내 2.0과 따로 떼어 한 번에 한다. 이번 새 글은 같은 창의 옛 글(v3onboard 社員 25 대 スタッフ 3)에 맞춘 社員을 그대로 둔다. 새 글만 スタッフ로 바꾸면 같은 화면 안에서 오히려 섞인다.
+  - 사무실 보기: ja オフィスを見る(13 대 7), zh 查看办公室(15 대 6). 메뉴 이름이 이쪽이라 이 말로. 남은 곳은 `v3office.title` 등.
+  - 보고·결과물: zh 报告·成果(18 대 1). `v3office.aside.results` 한 곳만 汇报·成果라 그 한 줄만 고치면 된다. 낱말 '보고'는 报告(114)·汇报(115)가 반반이라 앱 전체 작업 때 报告로.
+  - 이번 범위 밖에서 본 것: en `no AI quota`(6개) 대 `no AI usage`(82개), `island.line.ask`의 en 'approval'·zh '批准'은 버튼 말(Allow·允许)과 다르다. ja `firstHint.meeting`의 スタッフ는 짝인 `firstHint.meeting.remote`(고정 시험)와 맞춰 그대로 뒀다.
+- **확인 못 함**: 고친 뒤 화면을 다시 찍지 않았다(글 길이는 거의 같음). 원어민 검수는 받지 않았다.

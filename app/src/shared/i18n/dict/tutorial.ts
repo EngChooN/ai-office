@@ -54,7 +54,7 @@ export default {
   'tutorial.task.x3wait.hint': { ko: '직원이 일하는 중이에요. 중간에 ‘중간 보고’가 오고, 끝나면 ‘완료 보고’가 와요.', en: "The staff member is working. A ‘Progress update’ comes in along the way, and a ‘Done report’ arrives when it's done.", ja: '社員が仕事中です。途中で「中間報告」が届き、終わると「完了報告」が届きます。', zh: '员工正在工作。中途会发来“进度报告”，完成后会发来“完成报告”。' },
   'tutorial.task.openChat': { ko: '대화에서 보기', en: 'View in chat', ja: '会話で見る', zh: '在对话中查看' },
   'tutorial.task.report.step': { ko: '할 일 6개를 모아 급한 순서로 나눴어요. 이제 표로 정리하고 있어요.', en: "I gathered 6 to-dos and sorted them by urgency. Now I'm putting them in a table.", ja: 'やることを6つ集めて、急ぐ順に分けました。いま表にまとめています。', zh: '已汇总 6 项待办，并按紧急程度分好。现在正在整理成表格。' },
-  'tutorial.task.x4.hint': { ko: '일이 끝났어요. ‘처리 대기’에 온 완료 보고를 눌러 결과를 확인해 보세요. 나중에는 ‘보고·결과물’에도 모여요.', en: 'The work is done. Tap the report in ‘Needs you’ to check the result. Later, reports also collect in ‘Reports & results’.', ja: '仕事が終わりました。「処理待ち」に届いた完了報告を押して、結果を確認してください。あとで「報告・成果物」にも集まります。', zh: '工作完成了。点“待处理”里的完成报告查看结果。之后也会汇集到“报告·成果”中。' },
+  'tutorial.task.x4.hint': { ko: '일이 끝났어요. ‘처리 대기’에 온 완료 보고를 눌러 결과를 확인해 보세요. 나중에는 ‘보고·결과물’에도 모여요.', en: 'The work is done. Tap the Done report in ‘Needs you’ to check the result. Later, reports also collect in ‘Reports & results’.', ja: '仕事が終わりました。「処理待ち」に届いた完了報告を押して、結果を確認してください。あとで「報告・成果物」にも集まります。', zh: '工作完成了。点“待处理”里的完成报告查看结果。之后也会汇集到“报告·成果”中。' },
   'tutorial.task.x4.bubble': { ko: '다 됐어요! 결과를 확인해 주세요.', en: 'All done! Please check the result.', ja: 'できました！結果を確認してください。', zh: '都做好了！请查看结果。' },
   'tutorial.task.result.title': { ko: '이번 주 할 일 정리 — 결과 보고', en: "This week's to-dos — report", ja: '今週やることのまとめ — 結果報告', zh: '本周待办整理 — 结果报告' },
   'tutorial.task.result.summary': { ko: '이번 주 할 일 6개를 급한 순서로 표에 정리했어요.', en: "I put this week's 6 to-dos into a table, sorted by urgency.", ja: '今週やること6つを、急ぐ順に表にまとめました。', zh: '已把本周 6 项待办按紧急程度整理成表格。' },
@@ -87,6 +87,6 @@ export default {
   'tutorial.reward.label': { ko: '연습 완료: {name}', en: 'Practice complete: {name}', ja: '練習完了：{name}', zh: '练习完成：{name}' },
 
   // 연습 기획안·결과·회의록 항목 이름
-  'tutorial.label.summary': { ko: '정리한 내용', en: 'Summary', ja: 'まとめた内容', zh: '整理内容' },
+  'tutorial.label.summary': { ko: '정리한 내용', en: 'Summary', ja: 'まとめた内容', zh: '整理好的内容' },
   'tutorial.label.decisions': { ko: '결정 사항', en: 'Decisions', ja: '決定事項', zh: '决定事项' },
 } satisfies Record<string, Entry>

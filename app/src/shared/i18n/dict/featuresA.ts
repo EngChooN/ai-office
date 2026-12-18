@@ -477,7 +477,7 @@ export default {
       ko: '나만 보는 노트예요. 생각나는 대로 적어 두고, 맡길 줄만 골라 [일 시키기]를 누르면 직원에게 전해져요.',
       en: 'A notebook only you can see. Jot things down as they come to mind, pick the lines to hand off, and press [Assign work] to pass them to staff.',
       ja: 'あなたにしか見えないノートです。思いついたことを書いておき、任せたい行だけ選んで［仕事を依頼］を押すと社員に伝わります。',
-      zh: '只有你能看到的笔记。想到什么就先记下，只选出要交出去的行，点 [交办工作] 就会传给员工。',
+      zh: '只有你能看到的笔记。想到什么就先记下，只选出要交办的行，点 [交办工作] 就会传给员工。',
     },
     'coachTour.meeting.body': {
       ko: '직원 여럿을 불러 한 주제로 토론시키면 회의록과 할 일 카드가 만들어져요.',

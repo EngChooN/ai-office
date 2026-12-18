@@ -122,7 +122,7 @@ export default {
     ko: '여러 직원의 생각이 필요하면 회의를 열어요. 처음이면 ? › 회의 열기(AI 사용량 없음)로 약 1분이면 연습해 볼 수 있어요.',
     en: "Hold a meeting when you need several staff members' views. First time? Practice with ? › Hold a meeting (no AI quota) in about a minute.",
     ja: '複数のスタッフの考えが必要なら会議を開きます。初めてなら ? › 会議を開く（AI使用量なし）で1分ほどで練習できます。',
-    zh: '需要听取多位员工的想法时就开会。第一次的话，可以通过 ? › 召开会议（不消耗 AI 用量）用 1 分钟练习一下。',
+    zh: '需要听取多位员工的想法时就开会。第一次的话，可以通过 ? › 召开会议（不消耗 AI 用量）约 1 分钟就能练习一下。',
   },
   'firstHint.chat': { ko: '옆의 ‘이 방의 업무’를 누르면 그 업무 대화만 볼 수 있어요.', en: "Tap ‘Work in this room’ on the side to see only that task's conversation.", ja: '横の「このルームの業務」を押すと、その業務の会話だけを見られます。', zh: '点旁边的“本群任务”，就能只看这项任务的对话。' },
   'firstHint.inbox': {
@@ -135,13 +135,13 @@ export default {
     ko: '여기에 맡길 일을 적거나 예시를 눌러 보내 보세요. 받을 직원은 바로 옆에서 골라요.',
     en: 'Write the work you want to hand off here, or tap an example to send it. Pick who gets it right next to it.',
     ja: 'ここに任せたい仕事を書くか、例を押して送ってみてください。受け取る社員はすぐ横で選べます。',
-    zh: '在这里写下要交出的工作，或点示例发送。接收的员工就在旁边选。',
+    zh: '在这里写下要交办的工作，或点示例发送。接收的员工就在旁边选。',
   },
   'firstHint.island': {
     ko: '직원이 허락을 묻거나 일을 끝내면 여기 한 줄로 떠요. 누르면 바로 처리할 수 있어요.',
     en: 'When staff ask for permission or finish work, it shows up here as a single line. Tap it to handle it right away.',
     ja: '社員が許可をたずねたり仕事を終えたりすると、ここに1行で表示されます。押すとすぐ対応できます。',
-    zh: '员工请求允许或完成工作时，会在这里显示一行。点一下就能马上处理。',
+    zh: '员工需要你允许，或完成工作时，会在这里显示一行。点一下就能马上处理。',
   },
   'firstHint.memo': {
     ko: '적어 둔 글을 그대로 일로 시킬 수 있어요. 글을 드래그하거나 할 일 줄의 [시키기]를 눌러 보세요.',
