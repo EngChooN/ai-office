@@ -385,14 +385,15 @@ function drawBack(art: Art): HTMLCanvasElement {
     ctx.drawImage(art.wall, 0, Math.round(p.y - TH - ANCHOR.wall[1]))
     ctx.restore()
   }
-  // 창: 벽 위 꼭짓점(두 칸 경계)에서 바닥보다 39(1배) 위
+  // 창: 벽 위 꼭짓점(두 칸 경계)에서 바닥보다 39(1배) 위.
+  // window.png는 왼쪽 벽용 → 오른쪽 벽(gx 벽)에 붙일 때만 좌우 반전
   for (const gx of [2, 4]) {
     const p = iso(gx, 0)
-    put(ctx, art.window, 'window', p.x, p.y - TH - px(39))
+    put(ctx, art.window, 'window', p.x, p.y - TH - px(39), true)
   }
   {
     const p = iso(0, 2)
-    put(ctx, art.window, 'window', p.x, p.y - TH - px(39), true)
+    put(ctx, art.window, 'window', p.x, p.y - TH - px(39))
   }
   // TV (켜짐) — 소파 뒤 벽
   {
