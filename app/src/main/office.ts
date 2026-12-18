@@ -631,9 +631,19 @@ export class Office extends EventEmitter<{
         this.saveTask(task)
         return task
       },
-      postPracticeChat: (from, text, room, meta) => this.postChat(from, text, undefined, undefined, room, Boolean(meta.isReport), { ...meta.plan ? { plan: meta.plan } : {}, ...meta.taskId ? { taskId: meta.taskId } : {}, isPractice: true }).id,
+      postPracticeChat: (from, text, room, meta) => this.postChat(from, text, undefined, undefined, room, Boolean(meta.isReport), { ...meta.taskId ? { taskId: meta.taskId } : {}, ...meta.reportKind ? { reportKind: meta.reportKind } : {}, isPractice: true }).id,
       chatExists: (id) => Boolean(db.getChat(id)),
-      approvePlan: (taskId) => void this.reviewPlan(taskId, true, ''),
+      // 연습 허락은 addApproval을 거치지 않는다 — 저장·단체방 글·OS 알림·AI 효과 추정이 모두 생기지 않게
+      addPracticeApproval: (staffId, approval) => {
+        const s = this.hired.get(staffId)
+        if (!s) return
+        s.approvals = [...s.approvals.filter((a) => a.id !== approval.id), approval]
+        this.scheduleEmit()
+      },
+      dropPracticeApproval: (approvalId) => {
+        for (const s of this.hired.values()) if (s.approvals.some((a) => a.id === approvalId)) s.approvals = s.approvals.filter((a) => a.id !== approvalId)
+        this.scheduleEmit()
+      },
       meeting: (id) => this.meetings.find((m) => m.id === id),
       saveMeeting: (meeting) => {
         const i = this.meetings.findIndex((m) => m.id === meeting.id)
@@ -2034,6 +2044,8 @@ export class Office extends EventEmitter<{
 
   /** 결재를 처리했으면 true (이미 끝난 결재면 false — 원격은 409로 알린다). via: 원격 표시 */
   decide(approvalId: string, allow: boolean, via = '') {
+    // 업무 연습의 가짜 허락: 연습 엔진이 받는다 (결재 기록·로그·단체방 정리 없이)
+    if (this.tutorial.takeApproval(approvalId, allow)) return true
     // 글 질문 카드의 "넘기기" = 답 없이 닫기 (이미 끝난 턴이라 이어갈 도구 호출이 없다)
     if (this.textAsks.has(approvalId)) return this.closeTextAsk(approvalId, null, via)
     if (this.restoredAsks.has(approvalId)) return this.closeRestored(approvalId, { allow }, via)
@@ -5092,6 +5104,12 @@ export class Office extends EventEmitter<{
    * · start: 담당이 있으면 바로 맡긴다(assignTask — 다른 일 중이면 대기열). 없는 직원·카드 id는 무시한다
    */
   createTask(input: { title: string; detail: string; teamId: string | null; labId?: string | null; attachments?: Attachment[]; isAutonomous?: boolean; room?: string; assigneeId?: string | null; parentId?: string | null; start?: boolean }): Task {
+    // 업무 연습의 맡기기 걸음: 연습 직원에게 맡긴 일은 연습 카드로 (AI에게 보내지 않는다).
+    // 연습 엔진의 createPracticeTask는 담당 없이 부르므로 여기에 다시 걸리지 않는다
+    if (input.assigneeId && this.hired.get(input.assigneeId)?.isPractice) {
+      const practice = this.tutorial.takeTask(input)
+      if (practice) return practice
+    }
     const now = Date.now()
     // 휴대폰에서 자율 진행을 켜면 PC에 알린다
     if (input.isAutonomous) this.notifyRemoteChange('notify.remoteAutonomy')
@@ -5114,7 +5132,8 @@ export class Office extends EventEmitter<{
     const runEnded = leavesRun && t.plan && (t.plan.awaitsHandover || t.plan.isAggregating) ? { plan: closedPlan(t.plan) } : {}
     this.saveTask({ ...t, ...patch, ...runEnded, updatedAt: Date.now() })
     if (t.parentId && patch.status) this.advancePlan(t.parentId)
-    if (t.isPractice && patch.status === 'done') this.tutorial.notify('taskDone', taskId)
+    // 업무 연습: 처리 대기에서 결과 검토를 마쳐도 '결과 받기' 걸음을 넘긴다
+    if (t.isPractice && patch.status === 'done') this.tutorial.notify('resultOpened', taskId)
   }
 
   /** keepResult: 지난 보고(result)를 비우지 않는다 — '다시 요청'은 새 보고가 올 때까지 남긴다 (대기열을 거쳐도) */
@@ -5485,7 +5504,7 @@ export class Office extends EventEmitter<{
     return true
   }
 
-  /** 연습 기획안: 승인하면 연습 하위 카드를 만들고 튜토리얼에 알린다 (다시 쓰기는 대본에 없어 그대로 둔다 — 단체방·지식 창고에도 남기지 않는다) */
+  /** 연습 카드의 기획안(예전 업무 연습이 만든 것): 승인하면 연습 하위 카드를 만든다 (AI를 부르지 않는다 — 단체방·지식 창고에도 남기지 않는다) */
   private reviewPracticePlan(t: Task, isApproved: boolean) {
     if (!isApproved || !t.plan) return false
     const childIds = t.plan.subtasks.map((st) => {
@@ -5494,7 +5513,6 @@ export class Office extends EventEmitter<{
       return child.id
     })
     this.saveTask({ ...t, plan: { ...t.plan, status: 'approved', childIds }, updatedAt: Date.now() })
-    this.tutorial.notify('planApproved', t.id)
     return true
   }
 
@@ -6846,8 +6864,6 @@ ${m.summary}`, teamId: this.teamOf(chair.id)?.id ?? null, labId: lab?.id ?? null
     const say = (line: string) => this.postChat(OFFICE_SENDER, line, undefined, undefined, room, false, pick?.inThread && pick.task ? { taskId: pick.task.id, threadOnly: true } : {})
     // 답장: 인용한 말의 앞부분을 말풍선에 남기고, 직원에게는 인용 내용을 함께 전한다
     const replyTo = quoted ? { id: quoted.id, from: quoted.from, text: quoted.text.replace(/\s+/g, ' ').trim().slice(0, REPLY_QUOTE_MAX) } : undefined
-    // 업무 연습의 '단체방에서 지시' 단계: 연습 리드를 부른 말은 연습으로 받는다 (AI에게 보내지 않는다)
-    if (!replyTo && !scheduled && attachments.length === 0 && this.tutorial.takeChat(text, room)) return
     const taskRoute: ChatTaskRoute | undefined = pick ? { kind: pick.kind, ...(pick.task ? { taskId: pick.task.id } : {}), ...(pick.inThread ? { inThread: true } : {}) } : undefined
     const mine = this.postChat('me', text, attachments, undefined, room, false, { ...(replyTo ? { replyTo } : {}), ...(scheduled ? { scheduled } : {}), ...(taskRoute ? { taskRoute } : {}), ...(pick?.inThread ? { threadOnly: true as const } : {}) })
     // 앱이 직접 처리하는 단체방 명령: /데모데이

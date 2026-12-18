@@ -12,7 +12,7 @@ const running: TutorialSnapshot = {
   scenario: 'task',
   step: 'p2',
   stepAt: 1,
-  hint: 'tutorial.task.p2.hint' as TutorialSnapshot['hint'],
+  hint: 'tutorial.task.x1.hint' as TutorialSnapshot['hint'],
   note: null,
   until: 'act' as TutorialSnapshot['until'],
   view: null,

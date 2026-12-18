@@ -1,5 +1,8 @@
 import { useCallback, useMemo } from 'react'
 import { runDecide, useDecidePhases, type DecideVia } from './today/decidePhases'
+import { useOffice } from '@/store'
+import { showToast } from '@/lib/toast'
+import { t } from '@shared/i18n'
 
 export type DecidePhase = 'idle' | 'busy' | 'done' | 'failed'
 /** 실패 까닭: stale = 이미 끝난 결재라 거절됨(false) · error = 전하지 못함(오류·연결 끊김) */
@@ -18,10 +21,20 @@ export function useDecide(approvalId: string) {
     [entry],
   )
   const decide = useCallback(
-    (allow: boolean, via?: DecideVia) => runDecide(approvalId, allow, via, () => (via === 'rule' ? window.office.approveAlways(approvalId) : window.office.decide(approvalId, allow))),
+    (allow: boolean, via?: DecideVia) => {
+      // 업무 연습의 허락은 [허용]만 해 볼 수 있다 — 반려는 보내지 않고 안내만 (처리 중·실패 상자도 띄우지 않는다)
+      if (!allow && isPracticeApproval(approvalId)) {
+        showToast({ title: t('tutorial.task.approval.rejectBlocked') })
+        return Promise.resolve()
+      }
+      return runDecide(approvalId, allow, via, () => (via === 'rule' ? window.office.approveAlways(approvalId) : window.office.decide(approvalId, allow)))
+    },
     [approvalId],
   )
   /** 실패한 것을 같은 버튼으로 다시 */
   const retry = useCallback(() => (last ? decide(last.allow, last.via) : Promise.resolve()), [decide, last])
   return { phase, isBusy: phase === 'busy', isDone: phase === 'done', isFailed: phase === 'failed', decide, retry, last }
 }
+
+/** 연습 직원에게 온 허락인지 (업무 연습의 가짜 허락) */
+const isPracticeApproval = (approvalId: string) => useOffice.getState().staff.some((s) => s.isPractice && s.approvals.some((a) => a.id === approvalId))

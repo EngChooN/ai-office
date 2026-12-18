@@ -351,13 +351,13 @@ export function ReportCard({ message: m, children }: { message: ChatMessage; chi
   )
 }
 
-/** 업무 연습의 결과 보고: '완료로 옮기기' — 업무 보드의 완료 버튼과 같다 (연습 엔진이 마지막 단계로 받는다) */
+/** 업무 연습의 완료 보고: [결과 보기] — 연습 카드의 보고 탭을 연다 (연습 엔진이 '결과 받기' 걸음으로 받는다) */
 function PracticeReportDone({ message: m }: { message: ChatMessage }) {
-  const isOpen = useOffice((s) => Boolean(m.taskId && s.tasks.some((x) => x.id === m.taskId && x.status !== 'done')))
-  if (!m.taskId || !isOpen) return null
+  const hasCard = useOffice((s) => Boolean(m.taskId && s.tasks.some((x) => x.id === m.taskId)))
+  if (!m.taskId || !hasCard) return null
   return (
-    <Button size="sm" className="mt-1 w-fit" onClick={() => void window.office.updateTask(m.taskId!, { status: 'done' })}>
-      {t('tutorial.task.p6.done')}
+    <Button size="sm" className="mt-1 w-fit" onClick={() => openWorkCard(m.taskId!, 'report')}>
+      {t('pending.toast.seeResult')}
     </Button>
   )
 }

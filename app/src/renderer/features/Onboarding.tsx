@@ -91,7 +91,7 @@ export function Onboarding() {
     void checkProviders()
   }, [step, check, checkProviders])
 
-  // 설정 › 안내·? 도움말에서 다시 열면 처음부터. 안내를 마치기 전에 끈 앱을 다시 켜도(연습 중이었어도) 환영부터 — 남은 연습 안내는 접는다
+  // 설정 › 안내·? 도움말에서 다시 열면 처음부터. 안내를 마치기 전에 끈 앱을 다시 켜도(연습 중·끝 단계였어도) 환영부터 — 남은 연습은 접는다
   const isRunningTutorial = Boolean(tut?.scenario && tut.step !== DONE_STEP)
   useEffect(() => {
     if (isOnboarded) {
@@ -100,7 +100,8 @@ export function Onboarding() {
     }
     if (keptStep === 'practice' || keptStep === 'finish') return
     setStep('welcome')
-    if (isRunningTutorial) void window.office.tutorialAct({ type: 'end' })
+    // 끝 단계(축하)에서 꺼졌어도 접는다 — 끝 창은 다시 뜨지 않으니 업무 연습의 카드·직원이 남지 않게
+    if (tut?.scenario) void window.office.tutorialAct({ type: 'end' })
     // eslint-disable-next-line react-hooks/exhaustive-deps -- 안내가 다시 열릴 때·처음 그릴 때만
   }, [isOnboarded, isLoaded])
 

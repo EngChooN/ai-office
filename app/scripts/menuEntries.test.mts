@@ -32,11 +32,11 @@ test('고용 창을 바로 여는 곳은 직원·조직 화면(PC 머리·폰 �
   assert.match(phone, /isStaffList \? \(\s*<Button[^\n]*setHireOpen\(true\)/)
 })
 
-test("연습 '직원 추가' 단계(data-tour=hire)는 직원·조직 머리 버튼을 가리키고, 그 단계에서 직원·조직 화면으로 옮긴다", () => {
+test("직원 추가 입구(data-tour=hire)는 직원·조직 머리 버튼 · 업무 연습 첫 걸음은 오늘의 업무 '새 일 맡기기' 칸을 가리키고 그 화면으로 옮긴다", () => {
   assert.deepEqual(filesWith(/data-tour="hire"/), ['features/Dashboard.tsx', 'layout/PhoneShell.tsx'])
   const tut = read('features/Tutorial.tsx')
-  assert.match(tut, /p1: 'hire'/)
-  assert.match(tut, /if \(step === 'p1'\) s\.setView\('dashboard'\)/)
+  assert.match(tut, /x1: 'today-ask'/)
+  assert.match(tut, /if \(step === 'x1' \|\| step === 'x4'\) s\.setView\('today'\)/)
 })
 
 test('폰 아래 탭: 오늘의 업무·대화·결재함·메모 + 더보기 (업무 보드는 오늘의 업무 탭 줄, 의견·후원은 도움말)', () => {

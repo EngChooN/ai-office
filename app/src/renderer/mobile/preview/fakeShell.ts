@@ -192,7 +192,7 @@ const snapshot = {
   schedules: [{ id: 'sc1', staffId: 's1', label: '출근 브리핑', time: '09:00', weekdays: [1, 2, 3, 4, 5], instruction: '어제 한 일과 오늘 할 일을 정리해 주세요', enabled: true, lastRunDate: null }],
   // ?tut=1: PC에서 업무 연습이 진행 중인 상태 (휴대폰에는 안내가 뜨지 않아야 한다) · ?onb=0: 처음 안내를 마치기 전 · ?hints=1: 처음 힌트를 아직 안 본 상태
   ...(params.get('tut') === '1'
-    ? { tutorial: { scenario: 'task' as const, step: 'p2', stepAt: now, hint: null, note: null, until: null, view: null, waitMs: null, completed: [], reward: 0, hasPractice: true, cast: null, taskId: null, meetingId: null, chatRoom: null } }
+    ? { tutorial: { scenario: 'task' as const, step: 'x1', stepAt: now, hint: null, note: null, until: null, view: null, waitMs: null, completed: [], reward: 0, hasPractice: true, cast: null, taskId: null, meetingId: null, chatRoom: null } }
     : {}),
   settings: { ...DEFAULT_SETTINGS, isOnboarded: params.get('onb') !== '0', ...(params.get('hints') === '1' ? { seenHints: [] } : {}), tokenBudget: { day: 2_000_000, week: 10_000_000, month: 30_000_000 }, isWorkMode: params.get('work') === '1', ...(params.get('mode') ? sanitizeUi({ uiMode: params.get('mode') }) : {}) },
   monthCostUsd: 31.2,

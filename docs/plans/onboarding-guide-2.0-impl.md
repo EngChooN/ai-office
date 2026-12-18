@@ -216,6 +216,26 @@ Tutorial.persist() ─ (저장) + syncApproval(): 걸음이 허락 걸음이면 
 
 - `dict/guideHint.ts`: `firstHint.meeting` (한국어 "1분 만에" → "약 1분이면"만 바뀜. en·ja·zh는 이미 "약 1분" 뜻이라 그대로)
 
+### 4단계 새 키·고친 키 (ja·zh = 임시 영어)
+
+4단계(업무 연습 새 대본)에서 기획서 13-1 글을 넣었다. ja·zh는 en과 같은 영어로 임시로 넣었고, 6단계에서 옮긴다.
+
+**새 키 — 14개** (`dict/tutorial.ts`)
+
+- `tutorial.task.x1.hint`, `tutorial.task.x2.hint`, `tutorial.task.x2.bubble`, `tutorial.task.approval.summary`, `tutorial.task.approval.tool`, `tutorial.task.approval.rejectBlocked`, `tutorial.task.x2wait.hint`, `tutorial.task.report.start`, `tutorial.task.x3wait.hint`, `tutorial.task.openChat`, `tutorial.task.report.step`, `tutorial.task.x4.hint`, `tutorial.task.x4.bubble`, `tutorial.label.summary`
+- `tutorial.task.x4.hint` 한국어는 13-1 표와 다르다: "일이 끝났어요. ‘처리 대기’에 온 완료 보고를 눌러 결과를 확인해 보세요. 나중에는 ‘보고·결과물’에도 모여요." (처리 대기 줄에는 [결과 보기] 버튼이 없고 줄을 누르면 결과가 열리기 때문, 13-8 #4)
+
+**고친 키 — 8개** (`dict/tutorial.ts`, 뜻이 바뀌어 ja·zh도 임시 영어)
+
+- `tutorial.task.card.title`, `tutorial.task.card.detail`, `tutorial.task.result.title`, `tutorial.task.result.summary`, `tutorial.task.result.changes`, `tutorial.task.result.note`, `tutorial.done.task`, `tutorial.picker.taskDesc`
+- `tutorial.picker.title`·`picker.desc`·`cast.labGoal`·`reward.label`은 3단계에서 이미 고쳤다(위 목록).
+
+**지운 키 — 43개** (기획서 13-7)
+
+- `dict/tutorial.ts` 39개: 옛 걸음 안내 11개(`p1.hint`·`p2.message`·`p3.hint`·`p6.hint`·`p6.done`·`a3.bubble`·`auto1.hint`·`auto1.bubble`·`a5.hint`·`a5.toast`·`auto2.hint`), 옛 기획안 7개(`tutorial.task.plan.*`), 옛 팀원 말 6개, 옛 라벨 9개, 안 쓰는 키 6개(`tutorial.common.end`, `tutorial.done.title`·`real`·`other`·`reward`, `tutorial.guide.progress`)
+- `dict/featuresA.ts` 2개: `onboarding.finish.hire`, `onboarding.welcome.lead` / `dict/guideHint.ts` 1개: `helpMenu.practice`
+- `tutorial.task.p2.hint`도 지웠다(43개 모두). `scripts/tutorialRemote.test.mts:15`가 쓰던 것을 `tutorial.task.x1.hint`로 바꿨다. `tutorial.task.reviseBlocked`는 화면 3곳이 써서 남긴다.
+
 ## 10. 3단계 구현 기록 (정리드, 2026-12-19)
 
 - **소개 한 장**: `features/WaysIntro.tsx`(화면) + `lib/waysIntro.ts`(카드 순서·이동 규칙, 시간 상수 `PRACTICE_MINUTES` 업무 2·회의 1) + `features/waysStore.ts`(열림 상태 `onboarding`|`help`). 끝 창 [다음] → `isOnboarded` 저장 → 오늘의 업무 위에 한 장. 그래서 기존 사용자에게는 저절로 안 뜬다.
@@ -226,3 +246,18 @@ Tutorial.persist() ─ (저장) + syncApproval(): 걸음이 허락 걸음이면 
 - **떠 있는 힌트 1초 대기(새로 고침)**: 첫 직원을 데려온 순간 레벨업 창이 바로 다음 그리기에서 열려, 먼저 뜬 '새 일' 힌트가 곧바로 닫히고 '본 것'으로만 남는 것을 사본 앱에서 발견. 창이 없는 상태가 1초 이어질 때 띄우고, 창이 있으면 1초마다 다시 본다(`FirstHint.tsx`).
 - **화면 규칙 시험 조정**: 고용 창을 여는 파일 목록 `Onboarding.tsx` → `WaysIntro.tsx`(`menuEntries`), 아이콘 데이터 허용 `WaysIntro.tsx`(`duoIcon`), 직접 만든 버튼 기준선 324→325(도움말 서랍 줄, `glassLayer`).
 - **13-3과 앱 글이 다른 곳**: 힌트 버튼은 앱에서 [닫기](`common.close`)다. 13-3의 [알겠어요]가 아니다. 규칙(앱 글 우선)대로 앱 글을 두었다.
+
+## 11. 4단계 구현 기록 (정리드, 2026-12-19)
+
+설계 7절(박패턴 확정안)대로 구현. 달라진 곳·더한 곳만 적는다.
+
+- **대본** (`shared/tutorial.ts`): `x1`(taskCreated, 건너뛰기 = `makeTask`) → `x2`(approved, `approval: true`, 들어올 때도 `makeTask`) → `x2wait` 4초 → `x3wait` 6초(isMain, 3/4) → `x4`(resultOpened). 효과는 `makeTask`·`report`·`work`만 남기고 옛 `sendChat`·`proposePlan`·`approvePlan`·`finishTask`·`chat`은 지웠다. 신호 `ack`·`chatSent`·`planApproved`·`taskDone`과 `takeChat`도 지웠다(쓰는 걸음이 없음). 기다리는 걸음은 보고 글을 말풍선으로 띄워 오늘의 업무 '진행 중'에 연습 직원이 보인다(새 글 없음).
+- **보고 3개 자리**: 착수·중간 보고는 카드와 **잇지 않고** 전체 방에 올린다. 카드와 이으면 `insertChat`이 업무 대화방에만 보이게(`threadOnly`) 숨기는데, 연습 카드는 업무 대화방을 열지 않아(`openTaskThread`·`office.taskThread`가 연습을 거름) 어디에도 안 보이기 때문. 완료 보고만 카드와 잇는다. 안내 상자 [대화에서 보기]는 전체 방을 연다.
+- **설계와 다른 곳 1 — 가짜 허락 `impact`**: 7-2 #12는 넣지 않기로 했으나 기획서 13-8 #1대로 파일·외부·돈 모두 `'none'`을 넣었다(없으면 알림 줄이 위험으로 보고 [허용]을 숨김). AI 효과 추정과는 무관.
+- **설계와 다른 곳 2 — [반려]**: `takeApproval(id, allow)`로 받아 반려면 걸음·허락을 그대로 둔다. 화면은 `useDecide`가 연습 허락 반려를 보내지 않고 알림(`tutorial.task.approval.rejectBlocked`)만 띄우고, 펼친 알림 줄에서는 토스트가 접을 때까지 미뤄져 상자 안에 같은 글 한 줄을 바로 띄운다(`IslandView` `ApprovalBox`).
+- **결과 받기 신호**: 처리 대기에서 연습 완료 보고 줄을 **직접 눌러 열었을 때**(PC가 맨 위 줄을 저절로 보여 준 것은 세지 않음), 또는 카드 창(단체방 완료 보고의 [결과 보기] → 보고 탭)을 열었을 때 2.5초 뒤(또는 닫을 때) `resultOpened`. 바로 넘기면 끝 창이 결과를 덮는다. 처리 대기에서 [검토 완료]를 눌러도 넘어간다(`updateTask` → `notify('resultOpened')`).
+- **맡기기 칸** (`TodayPage`): 연습 `x1`일 때만 '새 일 맡기기' 칸을 열고 [새 업무] 버튼은 숨김. 받는 사람은 연습 직원 1명, 예시 칩은 첫 예시 하나, 입력칸은 읽기 전용, 보낼 글은 예시와 같아야 한다(13-8 #3).
+- **연습 직원 수**: 업무 연습은 리드 1명(`PracticeCast.designerId·devId = null`). 회의 연습을 시작할 때 리드만 있으면 정리하고 3명으로 새로 만든다.
+- **정리**: `persist`가 허락을 맞추는 유일한 곳(선언식). `cleanup`은 혹시 몰라 허락을 먼저 뺀 뒤 연습 회사를 지운다. 앱을 켤 때 끝나지 않은 업무 연습은 정리(`load`). `act end`는 업무 연습이면 `cleanup`.
+- **새로 고친 문제(사본 앱에서 발견)**: 처음 안내 도중 연습이 '끝' 단계일 때 화면이 다시 불리면(앱 재시작 포함) 처음 안내는 환영부터 다시 뜨는데 연습 카드·직원이 남았다(보드 숫자 1). `Onboarding.tsx`가 진행 중일 때만 접던 것을 끝 단계여도 접도록 고쳤다.
+- **시험**: `tutorial.test.mts` 새 대본으로, `tutorialChat.test.mts` → `tutorialApproval.test.mts`(시험 항목 7-4의 9개 + 반려·직원 수·보고 한 번씩). `menuEntries`의 옛 첫 걸음(직원 추가) 고정 시험을 새 첫 걸음(오늘의 업무 맡기기 칸)으로 바꿨다.

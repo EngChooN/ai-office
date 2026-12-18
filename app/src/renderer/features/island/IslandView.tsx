@@ -558,6 +558,9 @@ function ApprovalBox({ a, staff, pager, onAllowed, onGo }: { a: Approval; staff:
   const now = useNow(30_000)
   const { decide, isBusy, isFailed } = useDecide(a.id)
   const isRisky = isRiskyApproval(a)
+  // 업무 연습의 허락은 [허용]만 — 펼친 알림 줄에서는 토스트가 접을 때까지 미뤄지므로 상자 안에 바로 한 줄 띄운다
+  const [isRejectBlocked, setIsRejectBlocked] = useState(false)
+  const reject = () => (staff.isPractice ? setIsRejectBlocked(true) : void decide(false))
   const allow = async () => {
     await decide(true)
     // 성공이면 결재가 목록에서 빠지며 이 상자도 사라진다 — 그 자리에 "허용했어요" 2초
@@ -581,8 +584,14 @@ function ApprovalBox({ a, staff, pager, onAllowed, onGo }: { a: Approval; staff:
         </div>
       )}
       {isFailed && <p className="isl-fail">{t('island.failed')}</p>}
+      {isRejectBlocked && (
+        <div className="isl-why" role="status">
+          <LockIcon className="size-[15px] shrink-0" strokeWidth={2.2} />
+          <span>{t('tutorial.task.approval.rejectBlocked')}</span>
+        </div>
+      )}
       <div className="isl-btns">
-        <button type="button" disabled={isBusy} onClick={() => void decide(false)} className="isl-b2 focus-ring">
+        <button type="button" disabled={isBusy} onClick={reject} className="isl-b2 focus-ring">
           {t('island.reject')}
         </button>
         {isRisky ? (

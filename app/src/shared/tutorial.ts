@@ -1,6 +1,6 @@
-// 첫 업무 튜토리얼 — 모의 진행 엔진 (docs/specs/tutorial-scenario.md)
+// 연습(업무 맡기기·회의 열기) — 모의 진행 엔진 (docs/specs/tutorial-scenario.md)
 // AI를 부르지 않고 대본대로 단계를 넘긴다. 이 파일은 "지금 어느 단계이고, 다음엔 무엇을 해야 하나"만 정하고,
-// 실제 카드·기획안·회의 데이터는 main/tutorial.ts가 효과(TutorialEffect)를 받아 바꾼다.
+// 실제 카드·보고·허락·회의 데이터는 main/tutorial.ts가 효과(TutorialEffect)를 받아 바꾼다.
 
 import type { TKey } from './i18n/dict/index.ts'
 
@@ -8,32 +8,36 @@ export type TutorialScenario = 'task' | 'meeting'
 export type TutorialView = 'board' | 'inbox' | 'meeting' | 'office'
 export type CastRole = 'lead' | 'designer' | 'dev'
 
-/** 사용자가 진짜 화면에서 한 일 (화면이 알려 주거나, office가 카드·회의를 처리하며 알려 준다). timer = 대기가 끝남·"지금 보기" */
+/**
+ * 사용자가 진짜 화면에서 한 일 (화면이 알려 주거나, office가 카드·허락·회의를 처리하며 알려 준다). timer = 대기가 끝남·"지금 보기"
+ * taskCreated = 오늘의 업무에서 연습 직원에게 맡김 · approved = 연습 허락에 [허용] · resultOpened = 완료 보고(결과)를 엶
+ */
 export type TutorialEvent =
   | { type: 'view'; view: TutorialView }
-  | { type: 'ack' | 'chatSent' | 'planApproved' | 'taskDone' | 'meetingStarted' | 'todosCreated' | 'finish' | 'timer' }
+  | { type: 'taskCreated' | 'approved' | 'resultOpened' | 'meetingStarted' | 'todosCreated' | 'finish' | 'timer' }
 
-/** 화면이 보내는 진행 입력: 본 화면 · 안내 상자 '다음'(P1) · 끝내기 버튼(B5) · 회의 결정 '할 일로 올리기'(B3) · 건너뛰기 · 지금 보기 · 튜토리얼 끝내기 */
+/** 화면이 보내는 진행 입력: 본 화면 · 끝내기 버튼(B5) · 회의 결정 '할 일로 올리기'(B3) · 결과를 엶(업무 연습 마지막) · 건너뛰기 · 지금 보기 · 연습 끝내기 */
 export type TutorialInput =
   | { type: 'view'; view: TutorialView }
-  | { type: 'ack' }
   | { type: 'finish' }
   | { type: 'createTodos' }
+  | { type: 'resultOpened' }
   | { type: 'skipStep' }
   | { type: 'showNow' }
   | { type: 'end' }
 
-/** 연습 단체방에 리드가 올리는 말: 지시를 받음 · 기획안 확인 요청 · 결과 보고 */
-export type PracticeChatLine = 'ack' | 'plan' | 'report'
+/** 업무 연습에서 연습 직원이 올리는 보고: 착수 보고 · 중간 보고 · 완료 보고 */
+export type PracticeReport = 'start' | 'step' | 'final'
 
 /**
  * 대본이 사무실에 일으키는 일. 모두 여러 번 해도 결과가 같아야 한다 — 앱을 다시 켜면 지금 단계의 효과를 한 번 더 한다.
- * sendChat·approvePlan·finishTask·startMeeting·createTodos는 "이 단계 건너뛰기"에서 사용자 대신 누르는 일
+ * makeTask·startMeeting·createTodos는 "이 단계 건너뛰기"에서 사용자 대신 누르는 일
  */
 export type TutorialEffect =
-  | { kind: 'sendChat' | 'proposePlan' | 'approvePlan' | 'finishTask' | 'startMeeting' | 'wrapMeeting' | 'createTodos' }
-  /** 연습 단체방에 리드의 말을 올린다 (이미 올렸으면 그대로) */
-  | { kind: 'chat'; line: PracticeChatLine }
+  | { kind: 'makeTask' | 'startMeeting' | 'wrapMeeting' | 'createTodos' }
+  /** 연습 직원이 보고를 올린다 (이미 올렸으면 그대로) */
+  | { kind: 'report'; report: PracticeReport }
+  /** 연습 카드: 시작이면 진행 중, 끝이면 결과와 함께 검토 칸(오늘의 업무 '처리 대기') */
   | { kind: 'work'; phase: 'start' | 'done' }
   /** 회의 발언을 대본 앞에서부터 count개로 맞춘다 */
   | { kind: 'talk'; count: number }
@@ -62,35 +66,27 @@ interface StepDef {
   note?: TKey
   /** 사용자가 직접 하는 단계 — 'n / 전체' 진행 표시는 이 단계만 센다 (기다리는 단계는 앞 단계 번호 그대로) */
   isMain?: boolean
+  /** 이 단계 동안만 연습 직원의 가짜 허락 1건이 있다 (main/tutorial.ts가 저장할 때마다 맞춘다) */
+  approval?: boolean
 }
 
 const SAY_MS = 4_000
 
 const STEPS: Record<TutorialScenario, StepDef[]> = {
-  // 단체방에서 지시 → 리드가 기획안 → 결재함에서 승인 → 팀원 작업 → 단체방 결과 보고에서 완료 (handoff onboarding-shorten ①-3)
+  // 오늘의 업무에서 맡기기 → 알림 줄에서 [허용] → 착수·중간·완료 보고 지켜보기 → 처리 대기에서 결과 열기 (기획서 onboarding-guide-2.0 11-2·13-1).
+  // 기다리는 걸음의 말풍선은 보고 글 그대로 — 오늘의 업무 '진행 중'에 연습 직원이 하는 일로 보인다
   task: [
-    { id: 'p1', hint: 'tutorial.task.p1.hint', until: 'ack', isMain: true },
-    { id: 'p2', hint: 'tutorial.task.p2.hint', until: 'chatSent', isMain: true, skip: [{ kind: 'sendChat' }] },
-    { id: 'p2wait', hint: 'tutorial.task.auto1.hint', until: 'timer', waitMs: 4_000, enter: [{ kind: 'chat', line: 'ack' }], bubbles: { lead: 'tutorial.task.a3.bubble' } },
-    { id: 'p3', hint: 'tutorial.task.p3.hint', until: 'view', view: 'inbox', enter: [{ kind: 'proposePlan' }, { kind: 'chat', line: 'plan' }], bubbles: { lead: 'tutorial.task.auto1.bubble' } },
-    { id: 'a5', hint: 'tutorial.task.a5.hint', until: 'planApproved', isMain: true, skip: [{ kind: 'approvePlan' }] },
+    { id: 'x1', hint: 'tutorial.task.x1.hint', until: 'taskCreated', isMain: true, skip: [{ kind: 'makeTask' }] },
+    { id: 'x2', hint: 'tutorial.task.x2.hint', until: 'approved', isMain: true, approval: true, enter: [{ kind: 'makeTask' }], bubbles: { lead: 'tutorial.task.x2.bubble' } },
+    { id: 'x2wait', hint: 'tutorial.task.x2wait.hint', until: 'timer', waitMs: 4_000, enter: [{ kind: 'work', phase: 'start' }, { kind: 'report', report: 'start' }], bubbles: { lead: 'tutorial.task.report.start' } },
+    { id: 'x3wait', hint: 'tutorial.task.x3wait.hint', until: 'timer', waitMs: 6_000, isMain: true, enter: [{ kind: 'work', phase: 'start' }, { kind: 'report', report: 'start' }, { kind: 'report', report: 'step' }], bubbles: { lead: 'tutorial.task.report.step' } },
     {
-      id: 'a5wait',
-      hint: 'tutorial.task.auto2.hint',
-      until: 'timer',
-      waitMs: 8_000,
-      note: 'tutorial.task.a5.toast',
-      enter: [{ kind: 'work', phase: 'start' }],
-      bubbles: { designer: 'tutorial.task.designer.working', dev: 'tutorial.task.dev.working' },
-    },
-    {
-      id: 'p6',
-      hint: 'tutorial.task.p6.hint',
-      until: 'taskDone',
+      id: 'x4',
+      hint: 'tutorial.task.x4.hint',
+      until: 'resultOpened',
       isMain: true,
-      enter: [{ kind: 'work', phase: 'done' }, { kind: 'chat', line: 'report' }],
-      bubbles: { designer: 'tutorial.task.designer.done', dev: 'tutorial.task.dev.done', lead: 'tutorial.task.lead.wrap' },
-      skip: [{ kind: 'finishTask' }],
+      enter: [{ kind: 'work', phase: 'done' }, { kind: 'report', report: 'start' }, { kind: 'report', report: 'step' }, { kind: 'report', report: 'final' }],
+      bubbles: { lead: 'tutorial.task.x4.bubble' },
     },
   ],
   meeting: [
@@ -151,6 +147,9 @@ export function currentStep(state: TutorialState): StepDef | null {
   if (!state.scenario) return null
   return STEPS[state.scenario].find((s) => s.id === state.step) ?? null
 }
+
+/** 지금 단계에 연습 허락이 있어야 하나 — 허락 걸음에서만 true (건너뛰기·끝·재시작 어느 길이든 이 값으로 맞춘다) */
+export const wantsApproval = (state: TutorialState): boolean => currentStep(state)?.approval === true
 
 /** 단계에 들어올 때 할 일 — 다시 켰을 때도 이걸 한 번 더 한다 */
 export function enterEffects(state: TutorialState): TutorialEffect[] {
@@ -225,16 +224,17 @@ export interface TutorialSnapshot {
   /** 시나리오 A의 연습 카드 · 시나리오 B의 연습 회의 */
   taskId: string | null
   meetingId: string | null
-  /** 시나리오 A에서 지시를 보낸 방 ('' = 전체 방, null = 아직 안 보냄) — 리드의 답·보고가 이 방에 올라간다 */
+  /** 업무 연습의 보고가 올라가는 방 ('' = 전체 방, null = 아직 맡기지 않음) — 안내 상자 [대화에서 보기]가 연다 */
   chatRoom: string | null
 }
 
+/** 연습 회사 구성원 — 업무 연습은 리드 1명만, 회의 연습은 3명 (designerId·devId는 업무 연습에서 null) */
 export interface PracticeCast {
   labId: string
   teamId: string
   leadId: string
-  designerId: string
-  devId: string
+  designerId: string | null
+  devId: string | null
 }
 
 export function tutorialSnapshot(state: TutorialState, extra: Pick<TutorialSnapshot, 'hasPractice' | 'cast' | 'taskId' | 'meetingId' | 'chatRoom'>): TutorialSnapshot {

@@ -1,4 +1,4 @@
-// 연습 튜토리얼 화면 — 시나리오 선택 · 단계 안내 상자(누를 곳 강조) · 위 막대 칩 · 축하 화면
+// 연습 화면 — 시나리오 선택 · 단계 안내 상자(누를 곳 강조) · 위 막대 칩 · 축하 화면
 // 진행은 main의 모의 진행 엔진(shared/tutorial.ts · main/tutorial.ts)이 정하고, 여기서는 스냅샷 tutorial을 그리고 입력만 보낸다.
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { CheckIcon, ClipboardListIcon, PlayIcon, PlusIcon, PresentationIcon, SkipForwardIcon } from 'lucide-react'
@@ -28,18 +28,20 @@ const isRunning = isTutorialRunning
 /** 앱 화면 → 엔진이 아는 화면 */
 const TUTORIAL_VIEW: Partial<Record<View, TutorialView>> = { map: 'office', board: 'board', inbox: 'inbox', meeting: 'meeting' }
 
-/** 단계마다 눌러야 할 곳 (data-tour). 화면 열기 단계는 그 메뉴, 기다리는 단계는 없음 */
+/**
+ * 단계마다 눌러야 할 곳 (data-tour). 화면 열기 단계는 그 메뉴, 기다리는 단계는 없음.
+ * 업무 연습: 오늘의 업무 맡기기 칸 → 화면 위 알림 줄 → 처리 대기의 연습 완료 보고
+ */
 const STEP_TARGET: Record<string, string> = {
-  p1: 'hire',
-  p2: 'tut-send',
-  a5: 'tut-approve',
-  p6: 'tut-report',
+  x1: 'today-ask',
+  x2: 'island-line',
+  x4: 'tut-result',
   b2: 'tut-meeting-start',
   b3: 'tut-todos',
   b5: 'tut-finish',
 }
-/** 안내 상자를 놓는 순서 — 지시 단계는 보내기 위(옆에 두면 입력칸을 가린다), 승인 단계는 버튼 아래(위·옆에 두면 기획안 글을 가린다) */
-const STEP_SIDES: Record<string, readonly TipSide[]> = { p2: ['above', 'left'], a5: ['below', 'above', 'right', 'left'] }
+/** 안내 상자를 놓는 순서 — 맡기기는 입력칸 아래(위에 두면 예시 글을 가린다), 허락은 알림 줄 옆(펼친 [허용]을 가리지 않게), 결과는 줄 아래(옆에 두면 결과 내용을 가린다) */
+const STEP_SIDES: Record<string, readonly TipSide[]> = { x1: ['below', 'above'], x2: ['left', 'right', 'below'], x4: ['below', 'above', 'right'] }
 
 function targetOf(tut: TutorialSnapshot): string | null {
   // 탭이 보이면 탭, 아니면 사이드바(폰은 아래 탭·더보기) 묶음을 가리킨다
@@ -55,6 +57,35 @@ export const useTutorialTaskId = () => useOffice((s) => s.tutorial?.taskId ?? nu
 export const useTutorialMeetingId = () => useOffice((s) => s.tutorial?.meetingId ?? null)
 /** 연습이 진행 중인지 (처음 힌트·업데이트 소식은 기다린다) */
 export const useIsTutorialRunning = () => useOffice((s) => isRunning(s.tutorial))
+/** 업무 연습의 맡기기 걸음인지 — 오늘의 업무가 맡기기 칸을 열고 받는 사람을 연습 직원으로 고정한다 */
+export const useIsPracticeAsk = () => useOffice((s) => isRunning(s.tutorial) && s.tutorial.step === 'x1')
+/** 업무 연습의 연습 직원 (받는 사람 고정) */
+export const usePracticeLeadId = () => useOffice((s) => (isRunning(s.tutorial) && s.tutorial.scenario === 'task' ? (s.tutorial.cast?.leadId ?? null) : null))
+
+/** 결과를 다 읽을 틈 — 결과를 열고 이만큼 지나면(또는 그 전에 닫으면) '결과 받기' 걸음을 넘긴다. 바로 넘기면 끝 창이 결과를 덮는다 */
+const RESULT_READ_MS = 2_500
+
+/**
+ * 업무 연습의 연습 카드 결과(처리 대기 검토·카드 창)를 열었을 때 엔진에 알린다 — '결과 받기' 걸음에서만 받는다.
+ * taskId: 지금 연 카드 (연습 카드가 아니면 아무 일도 하지 않는다)
+ */
+export function useTutorialResultOpened(taskId: string | null | undefined) {
+  const isMine = useOffice((s) => isRunning(s.tutorial) && s.tutorial.step === 'x4' && Boolean(taskId) && s.tutorial.taskId === taskId)
+  useEffect(() => {
+    if (!isMine) return
+    let isSent = false
+    const send = () => {
+      if (isSent) return
+      isSent = true
+      void window.office.tutorialAct({ type: 'resultOpened' })
+    }
+    const timer = setTimeout(send, RESULT_READ_MS)
+    return () => {
+      clearTimeout(timer)
+      send()
+    }
+  }, [isMine])
+}
 
 /** 설정 › 안내 › 연습 튜토리얼 해 보기에서 띄우는 연습 고르기 */
 export function TutorialPicker({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) {
@@ -128,6 +159,7 @@ export function TutorialGuide() {
   const tut = useOffice((s) => s.tutorial)
   const view = useOffice((s) => s.view)
   const setMeetingPreset = useOffice((s) => s.setMeetingPreset)
+  const leadName = useOffice((s) => s.staff.find((x) => x.id === s.tutorial?.cast?.leadId)?.name ?? '')
   const running = isRunning(tut)
   const step = running ? tut.step : null
   const rect = useTourTarget(running ? targetOf(tut) : null)
@@ -142,21 +174,14 @@ export function TutorialGuide() {
     if (step && tutorialView) void window.office.tutorialAct({ type: 'view', view: tutorialView })
   }, [step, tutorialView])
 
-  // 단계에 들어올 때 보여 줄 화면: 직원·조직(첫 '직원 추가' 단계 — 머리 버튼 data-tour=hire가 직원 추가의 한 입구, 12-09 B4) · 사무실(팀원 작업) ·
-  // 단체방(지시 — 문장을 미리 채움 · 결과 보고). 연습을 시작한 화면(오늘의 업무)에는 그 밖의 단계에서 머문다. 회의 시작 단계는 주제·참석자를 미리 채운다
+  // 단계에 들어올 때 보여 줄 화면: 업무 연습은 맡기기·결과 받기 걸음에서 오늘의 업무 (대화에서 보기로 다른 화면에 갔어도 돌아온다).
+  // 사무실로 가는 걸음은 없다 — 업무 모드에도 같은 길. 회의 시작 단계는 주제·참석자를 미리 채운다
   const cast = running ? tut.cast : null
-  const chatRoom = running ? tut.chatRoom : null
   useEffect(() => {
     if (!step) return
     const s = useOffice.getState()
-    if (step === 'p1') s.setView('dashboard')
-    if (step === 'a5wait') s.setView('map')
-    if (step === 'p2' && cast) {
-      s.openChatRoom(null)
-      s.setChatDraft(t('tutorial.task.p2.message', { lead: s.staff.find((x) => x.id === cast.leadId)?.name ?? '' }))
-    }
-    if (step === 'p6') s.openChatRoom(chatRoom || null)
-    if (step === 'b2' && cast) setMeetingPreset({ topic: t('tutorial.meeting.topic'), participantIds: [cast.leadId, cast.designerId, cast.devId] })
+    if (step === 'x1' || step === 'x4') s.setView('today')
+    if (step === 'b2' && cast) setMeetingPreset({ topic: t('tutorial.meeting.topic'), participantIds: [cast.leadId, cast.designerId, cast.devId].filter((id): id is string => Boolean(id)) })
     // eslint-disable-next-line react-hooks/exhaustive-deps -- 단계가 바뀔 때만
   }, [step])
 
@@ -223,20 +248,22 @@ export function TutorialGuide() {
           ))}
           <span className="ml-1 tabular-nums">{t('v3onb.practice.pos', { n, total })}</span>
         </div>
-        {tut.hint && <b className="phone:text-base text-sm leading-5">{t(tut.hint)}</b>}
+        {tut.hint && <b className="phone:text-base text-sm leading-5">{t(tut.hint, { lead: leadName, example: t('today.try.ex1') })}</b>}
         {tut.note && <p className="text-muted-foreground phone:text-base text-xs">{t(tut.note)}</p>}
         <div className="flex flex-wrap items-center justify-end gap-2">
           <Button size="sm" variant="ghost" className="mr-auto" onClick={() => act({ type: 'end' })}>
             {t('v3onb.practice.end')}
           </Button>
+          {/* 업무 연습의 보고 기다림: 착수·중간 보고가 올라간 방을 연다 */}
+          {tut.scenario === 'task' && tut.until === 'timer' && tut.chatRoom !== null && (
+            <Button size="sm" variant="ghost" onClick={() => useOffice.getState().openChatRoom(tut.chatRoom || null)}>
+              {t('tutorial.task.openChat')}
+            </Button>
+          )}
           {tut.until === 'timer' ? (
             <Button size="sm" variant="secondary" onClick={() => act({ type: 'showNow' })}>
               {t('tutorial.common.showNow')}
               {left !== null && <span className="text-muted-foreground tabular-nums">{t('tutorial.guide.wait', { sec: left })}</span>}
-            </Button>
-          ) : tut.until === 'ack' ? (
-            <Button size="sm" onClick={() => act({ type: 'ack' })}>
-              {t('tutorial.common.next')} ›
             </Button>
           ) : tut.until === 'finish' ? (
             <Button size="sm" data-tour="tut-finish" onClick={() => act({ type: 'finish' })}>

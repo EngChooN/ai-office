@@ -147,6 +147,7 @@ export function Row({
   isSelected,
   onClick,
   right,
+  tour,
 }: {
   face?: ReactNode
   title: string
@@ -156,6 +157,8 @@ export function Row({
   isSelected?: boolean
   onClick?: () => void
   right?: ReactNode
+  /** 연습·둘러보기가 가리킬 이름 (data-tour) */
+  tour?: string
 }) {
   const body = (
     <>
@@ -179,9 +182,9 @@ export function Row({
     '[&+&]:before:absolute [&+&]:before:top-0 [&+&]:before:right-0 [&+&]:before:left-4 [&+&]:before:h-px [&+&]:before:bg-(--line)',
     isSelected ? 'bg-(--sel) before:hidden [&+*]:before:hidden' : 'bg-(--surface) hover:bg-(--fill)',
   )
-  if (!onClick) return <div className={cn(cls, 'hover:bg-(--surface)')}>{body}</div>
+  if (!onClick) return <div data-tour={tour} className={cn(cls, 'hover:bg-(--surface)')}>{body}</div>
   return (
-    <button type="button" onClick={onClick} aria-current={isSelected ? 'true' : undefined} className={cn(cls, 'focus-visible:outline-3 focus-visible:outline-(--focus) focus-visible:-outline-offset-3 focus-visible:outline-solid')}>
+    <button type="button" data-tour={tour} onClick={onClick} aria-current={isSelected ? 'true' : undefined} className={cn(cls, 'focus-visible:outline-3 focus-visible:outline-(--focus) focus-visible:-outline-offset-3 focus-visible:outline-solid')}>
       {body}
     </button>
   )

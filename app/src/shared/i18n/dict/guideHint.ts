@@ -164,7 +164,6 @@ export default {
   'helpMenu.open': { ko: '도움말', en: 'Help', ja: 'ヘルプ', zh: '帮助' },
   'helpMenu.close': { ko: '닫기', en: 'Close', ja: '閉じる', zh: '关闭' },
   'helpMenu.here': { ko: '지금 화면 · {view}', en: 'This screen · {view}', ja: 'この画面 · {view}', zh: '当前界面 · {view}' },
-  'helpMenu.practice': { ko: '연습해 보기 (AI 사용량 없음)', en: 'Practice (no AI quota)', ja: '練習する（AI使用量なし）', zh: '练习一下（不消耗 AI 用量）' },
   'helpMenu.practicePcOnly': {
     ko: '업무 맡기기·회의 열기 연습은 PC 화면에서만 진행돼서 원격 화면에서는 못 해요. PC 앱에서 해 주세요.',
     en: 'Task and meeting practice only runs on the PC screen, so it is not available on a remote screen. Please do it in the PC app.',

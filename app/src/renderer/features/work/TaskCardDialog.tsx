@@ -25,7 +25,7 @@ import { isQuitTask, stripQuitNote } from '@shared/taskQuit'
 import type { Task, TaskHistoryNote, TaskRequest } from '@shared/types'
 import { useChatGroups } from '../chatRoomHooks'
 import { formatCost, formatTokens, useNow } from '../status'
-import { useTutorialTaskId } from '../Tutorial'
+import { useTutorialResultOpened, useTutorialTaskId } from '../Tutorial'
 import { TaskAutonomy } from '../Autonomy'
 import { Avatar } from '../StaffCard'
 import { badgeOf, canResumePlan, isFailed, isHeld, isTurnWaiting, lastAt, planProgress, sortSubtasks, subFilterOf, subKind, subtaskStats, type SubFilter, type SubKind } from './boardModel'
@@ -59,6 +59,8 @@ export function TaskCardDialog({ taskId, initialTab, open, onOpenChange }: { tas
   const queued = useQueuedIds()
   // 요금제 한도로 보류된 카드 — 풀리거나 [바로 시작]하면 메인이 목록에서 빼서 원래 단계로 돌아간다
   const heldMap = useHeldTasks()
+  // 업무 연습 '결과 받기': 연습 카드를 열어 결과를 보면 넘어간다 (단체방 완료 보고의 [결과 보기]가 여기로 온다)
+  useTutorialResultOpened(open ? taskId : null)
   const defaultTab: CardTab = initialTab ?? (task?.plan?.status === 'waiting' ? 'plan' : 'desc')
   const [tab, setTab] = useState<CardTab>(defaultTab)
   const [feedback, setFeedback] = useState('')

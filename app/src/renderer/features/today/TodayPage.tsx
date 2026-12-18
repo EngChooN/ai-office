@@ -18,6 +18,7 @@ import { isDoneNotQuit, isQuitTask } from '@shared/taskQuit'
 import { countKinds, currentTaskOf, doneTasks, matchesQuery, pendingQueue, planProgress, runningStaff, wasReviewed, type PendingItem, type PendingKind } from '@shared/todayQueue'
 import { doingOf } from '../chatRoomHooks'
 import { countsAsStaff } from '@shared/quickChat'
+import { isShownWorking } from '@shared/delegation'
 import { fmtDate, t } from '@shared/i18n'
 import { limitReasonText } from '@shared/limitReason'
 import { friendlyToastText } from '@shared/ipcError'
@@ -28,7 +29,7 @@ import { keepsGoneItem } from './decidePhases'
 import { Banner, DetailHint, EmptyCard, Face, fmtDur, fmtWhen, hhmm, LoadingNote, MoreLink, Pane, PaneNote, PaneTabs, PracticeBanner, Row, SectionHead, SkDetail, SkRows, SplitLayout, StatusBadge } from './parts'
 import { openResult } from '@/features/results/useResults'
 import { usePageSearch } from '@/mobile/ui'
-import { useIsTutorialRunning } from '@/features/Tutorial'
+import { useIsPracticeAsk, useIsTutorialRunning, usePracticeLeadId, useTutorialResultOpened, useTutorialTaskId } from '@/features/Tutorial'
 import { IS_REMOTE_SCREEN } from '@/shell'
 import { ConnectCard } from '../connect/ConnectEntry'
 import { ExampleShelf } from '../examples/ExampleCards'
@@ -59,7 +60,11 @@ export function TodayPage() {
   const items = useMemo(() => pendingQueue({ staff, tasks, runs, meetings, isPractice }), [staff, tasks, runs, meetings, isPractice])
   // 연습 때문에 숨긴 진짜 처리 대기 — 띠에 건수만 알려 묻히지 않게
   const hiddenReal = useMemo(() => (isPractice ? pendingQueue({ staff, tasks, runs, meetings }).length : 0), [staff, tasks, runs, meetings, isPractice])
-  const running = useMemo(() => (isPractice ? [] : runningStaff(staff)), [staff, isPractice])
+  // 연습 중 '진행 중'에는 일하는 연습 직원만 (업무 연습의 보고를 기다리는 동안 보인다)
+  const running = useMemo(() => (isPractice ? staff.filter((s) => s.isPractice && s.kind === 'hired' && isShownWorking(s)) : runningStaff(staff)), [staff, isPractice])
+  // 업무 연습: 맡기기 걸음에는 '새 일 맡기기' 칸을 열고, 결과 받기 걸음에는 연습 완료 보고 줄을 가리킨다
+  const isPracticeAsk = useIsPracticeAsk()
+  const tutorialTaskId = useTutorialTaskId()
   const done = useMemo(() => (isPractice ? [] : doneTasks(tasks)), [tasks, isPractice])
   // 완료 수는 그만둔 카드를 빼고 센다 (목록에는 회색 '그만둠'으로 남는다)
   const doneCount = useMemo(() => done.filter(isDoneNotQuit).length, [done])
@@ -128,6 +133,9 @@ export function TodayPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [curKey])
   const isPhoneOpen = isPhoneDetail && cur !== null
+  // 업무 연습 '결과 받기': 사용자가 연습 완료 보고 줄을 눌러 열었을 때만 (PC가 맨 위 줄을 저절로 보여 준 것은 세지 않는다)
+  const openedItem = isPhoneDetail && cur?.kind === 'pending' ? seen.current.get(cur.key) : undefined
+  useTutorialResultOpened(openedItem?.kind === 'review' ? openedItem.task.id : null)
   const back = () => setIsPhoneDetail(false)
   const open = (x: Sel) => {
     setSel(x)
@@ -219,6 +227,7 @@ export function TodayPage() {
                         meta={<span>{ph?.phase === 'busy' ? `${v.who} · ${t(ph.allow ? 'inboxv2.sendingApprove' : 'inboxv2.sendingReject')}` : ph?.phase === 'failed' ? `${v.who} · ${t(ph.allow ? 'pending.meta.approveNotSent' : 'pending.meta.rejectNotSent', { time: hhmm(ph.at) })}` : v.meta}</span>}
                         isSelected={cur?.kind === 'pending' && cur.key === it.key}
                         onClick={() => open({ kind: 'pending', key: it.key })}
+                        tour={it.kind === 'review' && it.task.id === tutorialTaskId ? 'tut-result' : undefined}
                       />
                     )
                   })}
@@ -228,14 +237,17 @@ export function TodayPage() {
                   <CheckIcon className="size-4" aria-hidden /> {query || chip !== 'all' || owner ? t('today.noMatch') : t('today.noPending')}
                 </PaneNote>
               )}
-              {!(items.length > 0) && !query && chip === 'all' && !owner && tab === 'today' && !isPractice && (
+              {!(items.length > 0) && !query && chip === 'all' && !owner && tab === 'today' && (!isPractice || isPracticeAsk) && (
                 <div className="flex flex-col gap-3 border-t border-(--line) p-4">
                   <div className="text-base font-semibold">{t('today.again.title')}</div>
-                  <div>
-                    <Button size="lg" onClick={() => openNewTask()}>
-                      <PlusIcon /> {t('shell.newTask')}
-                    </Button>
-                  </div>
+                  {/* 연습 맡기기 걸음에는 진짜 '새 업무' 창으로 가는 입구를 숨긴다 */}
+                  {!isPractice && (
+                    <div>
+                      <Button size="lg" onClick={() => openNewTask()}>
+                        <PlusIcon /> {t('shell.newTask')}
+                      </Button>
+                    </div>
+                  )}
                   <TryTask staff={staff} title="" />
                 </div>
               )}
@@ -557,15 +569,18 @@ function useRecentResults(): GalleryEntry[] {
 
 /** '일 맡기기' 칸(예시 칩 → 입력칸, 받을 직원 고르기). 직원이 없으면 '첫 직원 데려오기'. 빈 화면 두 곳(처음·처리 대기 없음)에서 쓴다 */
 function TryTask({ staff, title = t('today.try.title'), isExamplesHidden }: { staff: Staff[]; title?: string; isExamplesHidden?: boolean }) {
-  const real = staff.filter((s) => s.kind === 'hired' && countsAsStaff(s))
+  // 업무 연습의 맡기기 걸음: 받는 사람은 연습 직원 한 명, 보낼 글은 첫 예시로만 (보고·결과 글이 그 예시 내용이라 다른 일을 적으면 안 맞는다)
+  const practiceLeadId = usePracticeLeadId()
+  const isPracticeAsk = useIsPracticeAsk() && Boolean(practiceLeadId)
+  const real = isPracticeAsk ? staff.filter((s) => s.id === practiceLeadId) : staff.filter((s) => s.kind === 'hired' && countsAsStaff(s))
   const [text, setText] = useState('')
   const [assignee, setAssignee] = useState(() => (real.find((s) => s.status === 'idle') ?? real[0])?.id ?? '')
   const [isBusy, setIsBusy] = useState(false)
   const target = real.find((s) => s.id === assignee) ?? real[0]
-  const examples = [t('today.try.ex1'), t('today.try.ex2'), t('today.try.ex3')]
+  const examples = isPracticeAsk ? [t('today.try.ex1')] : [t('today.try.ex1'), t('today.try.ex2'), t('today.try.ex3')]
   const send = async () => {
     const body = text.trim()
-    if (!body || !target) return
+    if (!body || !target || (isPracticeAsk && body !== examples[0])) return
     setIsBusy(true)
     try {
       await window.office.createTask({ title: body.split('\n')[0].slice(0, 80), detail: body, teamId: target.teamId, assigneeId: target.id, start: true })
@@ -609,6 +624,7 @@ function TryTask({ staff, title = t('today.try.title'), isExamplesHidden }: { st
                 <div data-tour="today-ask" className="flex flex-wrap items-center gap-2">
                   <Input
                     value={text}
+                    readOnly={isPracticeAsk}
                     onChange={(e) => setText(e.target.value)}
                     onKeyDown={(e) => {
                       if (e.key === 'Enter' && !e.nativeEvent.isComposing) void send()
