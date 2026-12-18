@@ -1,0 +1,4633 @@
+{
+  "desktop": {
+    "note": "맥 데스크톱 headless Chromium(playwright-core), 화면 390×844 · dpr 3 · isMobile 흉내. CPU 감속은 CDP Emulation.setCPUThrottlingRate. 6배 = 저사양 휴대폰 흉내(실기기 아님). headless라 GPU는 SwiftShader(소프트웨어)",
+    "host": "Apple M1 Pro · 10코어 · 32GB",
+    "zoom": 2,
+    "sec": 30,
+    "runs": [
+      {
+        "env": "desktop-phone-cpu1x",
+        "cpuThrottle": 1,
+        "params": {
+          "n": 10,
+          "mode": "cap",
+          "zoom": 2,
+          "sec": 30
+        },
+        "done": true,
+        "phase": "done",
+        "elapsedSec": 30.02,
+        "screenFps": 60,
+        "drawFps": 10.99,
+        "drawMs": {
+          "p50": 0,
+          "p95": 0.1,
+          "max": 0.2,
+          "mean": 0.05,
+          "count": 330
+        },
+        "longFrames": 0,
+        "maxFrameGapMs": 16.8,
+        "perSecond": [
+          {
+            "t": 1,
+            "fps": 60,
+            "draws": 11
+          },
+          {
+            "t": 2,
+            "fps": 60,
+            "draws": 10.82
+          },
+          {
+            "t": 3,
+            "fps": 60,
+            "draws": 10.82
+          },
+          {
+            "t": 4,
+            "fps": 60,
+            "draws": 11
+          },
+          {
+            "t": 5,
+            "fps": 60,
+            "draws": 10.82
+          },
+          {
+            "t": 6,
+            "fps": 60,
+            "draws": 10.82
+          },
+          {
+            "t": 7,
+            "fps": 60,
+            "draws": 10.82
+          },
+          {
+            "t": 8,
+            "fps": 60,
+            "draws": 11.8
+          },
+          {
+            "t": 9,
+            "fps": 60,
+            "draws": 10.82
+          },
+          {
+            "t": 10,
+            "fps": 60,
+            "draws": 10.82
+          },
+          {
+            "t": 11,
+            "fps": 60,
+            "draws": 11
+          },
+          {
+            "t": 12,
+            "fps": 60,
+            "draws": 10.82
+          },
+          {
+            "t": 13,
+            "fps": 60,
+            "draws": 10.82
+          },
+          {
+            "t": 14,
+            "fps": 60,
+            "draws": 10.82
+          },
+          {
+            "t": 15,
+            "fps": 60,
+            "draws": 11.8
+          },
+          {
+            "t": 16,
+            "fps": 60,
+            "draws": 10.82
+          },
+          {
+            "t": 17,
+            "fps": 60,
+            "draws": 10.82
+          },
+          {
+            "t": 18,
+            "fps": 60,
+            "draws": 10.82
+          },
+          {
+            "t": 19,
+            "fps": 60,
+            "draws": 10.82
+          },
+          {
+            "t": 20,
+            "fps": 60,
+            "draws": 10.82
+          },
+          {
+            "t": 21,
+            "fps": 60,
+            "draws": 11.8
+          },
+          {
+            "t": 22,
+            "fps": 60,
+            "draws": 10.82
+          },
+          {
+            "t": 23,
+            "fps": 60,
+            "draws": 10.82
+          },
+          {
+            "t": 24,
+            "fps": 60,
+            "draws": 10.82
+          },
+          {
+            "t": 25,
+            "fps": 60,
+            "draws": 11
+          },
+          {
+            "t": 26,
+            "fps": 60,
+            "draws": 10.82
+          },
+          {
+            "t": 27,
+            "fps": 60,
+            "draws": 10.82
+          },
+          {
+            "t": 28,
+            "fps": 60,
+            "draws": 11
+          },
+          {
+            "t": 29,
+            "fps": 60,
+            "draws": 11.8
+          }
+        ],
+        "heapUsedMB": 242.23,
+        "heapUsedStartMB": 242.23,
+        "sheetMB": 26.16,
+        "frameCacheMB": 4.75,
+        "frameCanvases": 240,
+        "bakeMs": 0.7,
+        "precomposeMs": 70.8,
+        "dpr": 3,
+        "dprUsed": 2,
+        "scale": 4,
+        "screen": {
+          "w": 390,
+          "h": 844,
+          "canvasW": 780,
+          "canvasH": 1688
+        },
+        "visibleTiles": 55,
+        "hiddenCount": 0,
+        "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)",
+        "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.8078.4 Safari/537.36",
+        "visibility": "visible"
+      },
+      {
+        "env": "desktop-phone-cpu1x",
+        "cpuThrottle": 1,
+        "params": {
+          "n": 10,
+          "mode": "raf",
+          "zoom": 2,
+          "sec": 30
+        },
+        "done": true,
+        "phase": "done",
+        "elapsedSec": 30.02,
+        "screenFps": 60,
+        "drawFps": 60,
+        "drawMs": {
+          "p50": 0.1,
+          "p95": 0.1,
+          "max": 1.3,
+          "mean": 0.06,
+          "count": 1801
+        },
+        "longFrames": 0,
+        "maxFrameGapMs": 16.8,
+        "perSecond": [
+          {
+            "t": 1,
+            "fps": 60,
+            "draws": 60
+          },
+          {
+            "t": 2,
+            "fps": 60,
+            "draws": 60
+          },
+          {
+            "t": 3,
+            "fps": 60,
+            "draws": 60
+          },
+          {
+            "t": 4,
+            "fps": 60,
+            "draws": 60
+          },
+          {
+            "t": 5,
+            "fps": 60,
+            "draws": 60
+          },
+          {
+            "t": 6,
+            "fps": 60,
+            "draws": 60
+          },
+          {
+            "t": 7,
+            "fps": 60,
+            "draws": 60
+          },
+          {
+            "t": 8,
+            "fps": 60,
+            "draws": 60
+          },
+          {
+            "t": 9,
+            "fps": 60,
+            "draws": 60
+          },
+          {
+            "t": 10,
+            "fps": 60,
+            "draws": 60
+          },
+          {
+            "t": 11,
+            "fps": 60,
+            "draws": 60
+          },
+          {
+            "t": 12,
+            "fps": 60,
+            "draws": 60
+          },
+          {
+            "t": 13,
+            "fps": 60,
+            "draws": 60
+          },
+          {
+            "t": 14,
+            "fps": 60,
+            "draws": 60
+          },
+          {
+            "t": 15,
+            "fps": 60.01,
+            "draws": 60.01
+          },
+          {
+            "t": 16,
+            "fps": 60,
+            "draws": 60
+          },
+          {
+            "t": 17,
+            "fps": 60,
+            "draws": 60
+          },
+          {
+            "t": 18,
+            "fps": 60,
+            "draws": 60
+          },
+          {
+            "t": 19,
+            "fps": 60,
+            "draws": 60
+          },
+          {
+            "t": 20,
+            "fps": 60,
+            "draws": 60
+          },
+          {
+            "t": 21,
+            "fps": 60,
+            "draws": 60
+          },
+          {
+            "t": 22,
+            "fps": 60,
+            "draws": 60
+          },
+          {
+            "t": 23,
+            "fps": 60.01,
+            "draws": 60.01
+          },
+          {
+            "t": 24,
+            "fps": 60,
+            "draws": 60
+          },
+          {
+            "t": 25,
+            "fps": 60,
+            "draws": 60
+          },
+          {
+            "t": 26,
+            "fps": 60,
+            "draws": 60
+          },
+          {
+            "t": 27,
+            "fps": 60,
+            "draws": 60
+          },
+          {
+            "t": 28,
+            "fps": 60,
+            "draws": 60
+          },
+          {
+            "t": 29,
+            "fps": 60,
+            "draws": 60
+          }
+        ],
+        "heapUsedMB": 242.23,
+        "heapUsedStartMB": 242.23,
+        "sheetMB": 26.16,
+        "frameCacheMB": 4.75,
+        "frameCanvases": 240,
+        "bakeMs": 0.6,
+        "precomposeMs": 79.4,
+        "dpr": 3,
+        "dprUsed": 2,
+        "scale": 4,
+        "screen": {
+          "w": 390,
+          "h": 844,
+          "canvasW": 780,
+          "canvasH": 1688
+        },
+        "visibleTiles": 55,
+        "hiddenCount": 0,
+        "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)",
+        "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.8078.4 Safari/537.36",
+        "visibility": "visible"
+      },
+      {
+        "env": "desktop-phone-cpu1x",
+        "cpuThrottle": 1,
+        "params": {
+          "n": 30,
+          "mode": "cap",
+          "zoom": 2,
+          "sec": 30
+        },
+        "done": true,
+        "phase": "done",
+        "elapsedSec": 30.02,
+        "screenFps": 60,
+        "drawFps": 10.96,
+        "drawMs": {
+          "p50": 0.1,
+          "p95": 0.2,
+          "max": 0.2,
+          "mean": 0.08,
+          "count": 329
+        },
+        "longFrames": 0,
+        "maxFrameGapMs": 16.8,
+        "perSecond": [
+          {
+            "t": 1,
+            "fps": 60,
+            "draws": 10
+          },
+          {
+            "t": 2,
+            "fps": 60,
+            "draws": 10.82
+          },
+          {
+            "t": 3,
+            "fps": 60,
+            "draws": 11
+          },
+          {
+            "t": 4,
+            "fps": 60,
+            "draws": 11
+          },
+          {
+            "t": 5,
+            "fps": 60,
+            "draws": 10.82
+          },
+          {
+            "t": 6,
+            "fps": 60,
+            "draws": 10.82
+          },
+          {
+            "t": 7,
+            "fps": 60,
+            "draws": 10.82
+          },
+          {
+            "t": 8,
+            "fps": 60,
+            "draws": 11
+          },
+          {
+            "t": 9,
+            "fps": 60,
+            "draws": 10.82
+          },
+          {
+            "t": 10,
+            "fps": 60,
+            "draws": 11
+          },
+          {
+            "t": 11,
+            "fps": 60,
+            "draws": 11
+          },
+          {
+            "t": 12,
+            "fps": 60,
+            "draws": 11.8
+          },
+          {
+            "t": 13,
+            "fps": 60,
+            "draws": 10.82
+          },
+          {
+            "t": 14,
+            "fps": 60,
+            "draws": 10.82
+          },
+          {
+            "t": 15,
+            "fps": 60,
+            "draws": 10.82
+          },
+          {
+            "t": 16,
+            "fps": 60,
+            "draws": 11
+          },
+          {
+            "t": 17,
+            "fps": 60,
+            "draws": 10.82
+          },
+          {
+            "t": 18,
+            "fps": 60,
+            "draws": 10.82
+          },
+          {
+            "t": 19,
+            "fps": 60,
+            "draws": 11
+          },
+          {
+            "t": 20,
+            "fps": 60,
+            "draws": 11.8
+          },
+          {
+            "t": 21,
+            "fps": 60,
+            "draws": 11
+          },
+          {
+            "t": 22,
+            "fps": 60,
+            "draws": 11
+          },
+          {
+            "t": 23,
+            "fps": 60,
+            "draws": 10.82
+          },
+          {
+            "t": 24,
+            "fps": 60,
+            "draws": 11
+          },
+          {
+            "t": 25,
+            "fps": 60,
+            "draws": 10.82
+          },
+          {
+            "t": 26,
+            "fps": 60,
+            "draws": 10.82
+          },
+          {
+            "t": 27,
+            "fps": 60,
+            "draws": 11
+          },
+          {
+            "t": 28,
+            "fps": 60.01,
+            "draws": 10.82
+          },
+          {
+            "t": 29,
+            "fps": 59.99,
+            "draws": 11
+          }
+        ],
+        "heapUsedMB": 189.78,
+        "heapUsedStartMB": 189.78,
+        "sheetMB": 26.16,
+        "frameCacheMB": 4.75,
+        "frameCanvases": 240,
+        "bakeMs": 0.8,
+        "precomposeMs": 63.4,
+        "dpr": 3,
+        "dprUsed": 2,
+        "scale": 4,
+        "screen": {
+          "w": 390,
+          "h": 844,
+          "canvasW": 780,
+          "canvasH": 1688
+        },
+        "visibleTiles": 55,
+        "hiddenCount": 0,
+        "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)",
+        "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.8078.4 Safari/537.36",
+        "visibility": "visible"
+      },
+      {
+        "env": "desktop-phone-cpu1x",
+        "cpuThrottle": 1,
+        "params": {
+          "n": 30,
+          "mode": "raf",
+          "zoom": 2,
+          "sec": 30
+        },
+        "done": true,
+        "phase": "done",
+        "elapsedSec": 30.02,
+        "screenFps": 60,
+        "drawFps": 60,
+        "drawMs": {
+          "p50": 0.1,
+          "p95": 0.2,
+          "max": 0.2,
+          "mean": 0.1,
+          "count": 1801
+        },
+        "longFrames": 0,
+        "maxFrameGapMs": 16.8,
+        "perSecond": [
+          {
+            "t": 1,
+            "fps": 59.99,
+            "draws": 59.99
+          },
+          {
+            "t": 2,
+            "fps": 60.01,
+            "draws": 60.01
+          },
+          {
+            "t": 3,
+            "fps": 60,
+            "draws": 60
+          },
+          {
+            "t": 4,
+            "fps": 60,
+            "draws": 60
+          },
+          {
+            "t": 5,
+            "fps": 60,
+            "draws": 60
+          },
+          {
+            "t": 6,
+            "fps": 60,
+            "draws": 60
+          },
+          {
+            "t": 7,
+            "fps": 60,
+            "draws": 60
+          },
+          {
+            "t": 8,
+            "fps": 60,
+            "draws": 60
+          },
+          {
+            "t": 9,
+            "fps": 60,
+            "draws": 60
+          },
+          {
+            "t": 10,
+            "fps": 60,
+            "draws": 60
+          },
+          {
+            "t": 11,
+            "fps": 60,
+            "draws": 60
+          },
+          {
+            "t": 12,
+            "fps": 60,
+            "draws": 60
+          },
+          {
+            "t": 13,
+            "fps": 60,
+            "draws": 60
+          },
+          {
+            "t": 14,
+            "fps": 60,
+            "draws": 60
+          },
+          {
+            "t": 15,
+            "fps": 60,
+            "draws": 60
+          },
+          {
+            "t": 16,
+            "fps": 60,
+            "draws": 60
+          },
+          {
+            "t": 17,
+            "fps": 60,
+            "draws": 60
+          },
+          {
+            "t": 18,
+            "fps": 60.01,
+            "draws": 60.01
+          },
+          {
+            "t": 19,
+            "fps": 60,
+            "draws": 60
+          },
+          {
+            "t": 20,
+            "fps": 60,
+            "draws": 60
+          },
+          {
+            "t": 21,
+            "fps": 60,
+            "draws": 60
+          },
+          {
+            "t": 22,
+            "fps": 60,
+            "draws": 60
+          },
+          {
+            "t": 23,
+            "fps": 60,
+            "draws": 60
+          },
+          {
+            "t": 24,
+            "fps": 60,
+            "draws": 60
+          },
+          {
+            "t": 25,
+            "fps": 60,
+            "draws": 60
+          },
+          {
+            "t": 26,
+            "fps": 60,
+            "draws": 60
+          },
+          {
+            "t": 27,
+            "fps": 60,
+            "draws": 60
+          },
+          {
+            "t": 28,
+            "fps": 60,
+            "draws": 60
+          },
+          {
+            "t": 29,
+            "fps": 60.01,
+            "draws": 60.01
+          }
+        ],
+        "heapUsedMB": 242.23,
+        "heapUsedStartMB": 242.23,
+        "sheetMB": 26.16,
+        "frameCacheMB": 4.75,
+        "frameCanvases": 240,
+        "bakeMs": 0.6,
+        "precomposeMs": 73,
+        "dpr": 3,
+        "dprUsed": 2,
+        "scale": 4,
+        "screen": {
+          "w": 390,
+          "h": 844,
+          "canvasW": 780,
+          "canvasH": 1688
+        },
+        "visibleTiles": 55,
+        "hiddenCount": 0,
+        "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)",
+        "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.8078.4 Safari/537.36",
+        "visibility": "visible"
+      },
+      {
+        "env": "desktop-phone-cpu1x",
+        "cpuThrottle": 1,
+        "params": {
+          "n": 60,
+          "mode": "cap",
+          "zoom": 2,
+          "sec": 30
+        },
+        "done": true,
+        "phase": "done",
+        "elapsedSec": 30.02,
+        "screenFps": 60,
+        "drawFps": 10.99,
+        "drawMs": {
+          "p50": 0.1,
+          "p95": 0.2,
+          "max": 0.3,
+          "mean": 0.12,
+          "count": 330
+        },
+        "longFrames": 0,
+        "maxFrameGapMs": 16.8,
+        "perSecond": [
+          {
+            "t": 1,
+            "fps": 60,
+            "draws": 11
+          },
+          {
+            "t": 2,
+            "fps": 60,
+            "draws": 10.82
+          },
+          {
+            "t": 3,
+            "fps": 60,
+            "draws": 11
+          },
+          {
+            "t": 4,
+            "fps": 60,
+            "draws": 10.82
+          },
+          {
+            "t": 5,
+            "fps": 60,
+            "draws": 10.82
+          },
+          {
+            "t": 6,
+            "fps": 60,
+            "draws": 10.82
+          },
+          {
+            "t": 7,
+            "fps": 60,
+            "draws": 11
+          },
+          {
+            "t": 8,
+            "fps": 60,
+            "draws": 10.82
+          },
+          {
+            "t": 9,
+            "fps": 60,
+            "draws": 11.8
+          },
+          {
+            "t": 10,
+            "fps": 60,
+            "draws": 11
+          },
+          {
+            "t": 11,
+            "fps": 60,
+            "draws": 10.82
+          },
+          {
+            "t": 12,
+            "fps": 60,
+            "draws": 11
+          },
+          {
+            "t": 13,
+            "fps": 60,
+            "draws": 10.82
+          },
+          {
+            "t": 14,
+            "fps": 60,
+            "draws": 10.82
+          },
+          {
+            "t": 15,
+            "fps": 60,
+            "draws": 11
+          },
+          {
+            "t": 16,
+            "fps": 60,
+            "draws": 11
+          },
+          {
+            "t": 17,
+            "fps": 60,
+            "draws": 10.82
+          },
+          {
+            "t": 18,
+            "fps": 60,
+            "draws": 10.82
+          },
+          {
+            "t": 19,
+            "fps": 60,
+            "draws": 11.8
+          },
+          {
+            "t": 20,
+            "fps": 60,
+            "draws": 11
+          },
+          {
+            "t": 21,
+            "fps": 60,
+            "draws": 11
+          },
+          {
+            "t": 22,
+            "fps": 60,
+            "draws": 10.82
+          },
+          {
+            "t": 23,
+            "fps": 60,
+            "draws": 10.82
+          },
+          {
+            "t": 24,
+            "fps": 60,
+            "draws": 10.82
+          },
+          {
+            "t": 25,
+            "fps": 60,
+            "draws": 11
+          },
+          {
+            "t": 26,
+            "fps": 60,
+            "draws": 11
+          },
+          {
+            "t": 27,
+            "fps": 60.01,
+            "draws": 10.82
+          },
+          {
+            "t": 28,
+            "fps": 60,
+            "draws": 11
+          },
+          {
+            "t": 29,
+            "fps": 60,
+            "draws": 11
+          }
+        ],
+        "heapUsedMB": 214.58,
+        "heapUsedStartMB": 214.58,
+        "sheetMB": 26.16,
+        "frameCacheMB": 4.75,
+        "frameCanvases": 240,
+        "bakeMs": 0.6,
+        "precomposeMs": 74.6,
+        "dpr": 3,
+        "dprUsed": 2,
+        "scale": 4,
+        "screen": {
+          "w": 390,
+          "h": 844,
+          "canvasW": 780,
+          "canvasH": 1688
+        },
+        "visibleTiles": 55,
+        "hiddenCount": 0,
+        "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)",
+        "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.8078.4 Safari/537.36",
+        "visibility": "visible"
+      },
+      {
+        "env": "desktop-phone-cpu1x",
+        "cpuThrottle": 1,
+        "params": {
+          "n": 60,
+          "mode": "raf",
+          "zoom": 2,
+          "sec": 30
+        },
+        "done": true,
+        "phase": "done",
+        "elapsedSec": 30.02,
+        "screenFps": 60,
+        "drawFps": 60,
+        "drawMs": {
+          "p50": 0.1,
+          "p95": 0.2,
+          "max": 0.4,
+          "mean": 0.15,
+          "count": 1801
+        },
+        "longFrames": 0,
+        "maxFrameGapMs": 16.8,
+        "perSecond": [
+          {
+            "t": 1,
+            "fps": 60,
+            "draws": 60
+          },
+          {
+            "t": 2,
+            "fps": 60.01,
+            "draws": 60.01
+          },
+          {
+            "t": 3,
+            "fps": 60,
+            "draws": 60
+          },
+          {
+            "t": 4,
+            "fps": 60,
+            "draws": 60
+          },
+          {
+            "t": 5,
+            "fps": 60,
+            "draws": 60
+          },
+          {
+            "t": 6,
+            "fps": 60,
+            "draws": 60
+          },
+          {
+            "t": 7,
+            "fps": 60,
+            "draws": 60
+          },
+          {
+            "t": 8,
+            "fps": 60,
+            "draws": 60
+          },
+          {
+            "t": 9,
+            "fps": 60,
+            "draws": 60
+          },
+          {
+            "t": 10,
+            "fps": 60,
+            "draws": 60
+          },
+          {
+            "t": 11,
+            "fps": 60,
+            "draws": 60
+          },
+          {
+            "t": 12,
+            "fps": 60,
+            "draws": 60
+          },
+          {
+            "t": 13,
+            "fps": 60,
+            "draws": 60
+          },
+          {
+            "t": 14,
+            "fps": 60,
+            "draws": 60
+          },
+          {
+            "t": 15,
+            "fps": 60.01,
+            "draws": 60.01
+          },
+          {
+            "t": 16,
+            "fps": 59.99,
+            "draws": 59.99
+          },
+          {
+            "t": 17,
+            "fps": 60.01,
+            "draws": 60.01
+          },
+          {
+            "t": 18,
+            "fps": 60,
+            "draws": 60
+          },
+          {
+            "t": 19,
+            "fps": 60,
+            "draws": 60
+          },
+          {
+            "t": 20,
+            "fps": 60,
+            "draws": 60
+          },
+          {
+            "t": 21,
+            "fps": 60,
+            "draws": 60
+          },
+          {
+            "t": 22,
+            "fps": 60,
+            "draws": 60
+          },
+          {
+            "t": 23,
+            "fps": 60.01,
+            "draws": 60.01
+          },
+          {
+            "t": 24,
+            "fps": 60,
+            "draws": 60
+          },
+          {
+            "t": 25,
+            "fps": 60,
+            "draws": 60
+          },
+          {
+            "t": 26,
+            "fps": 60,
+            "draws": 60
+          },
+          {
+            "t": 27,
+            "fps": 60,
+            "draws": 60
+          },
+          {
+            "t": 28,
+            "fps": 60,
+            "draws": 60
+          },
+          {
+            "t": 29,
+            "fps": 60,
+            "draws": 60
+          }
+        ],
+        "heapUsedMB": 242.23,
+        "heapUsedStartMB": 242.23,
+        "sheetMB": 26.16,
+        "frameCacheMB": 4.75,
+        "frameCanvases": 240,
+        "bakeMs": 0.8,
+        "precomposeMs": 72.6,
+        "dpr": 3,
+        "dprUsed": 2,
+        "scale": 4,
+        "screen": {
+          "w": 390,
+          "h": 844,
+          "canvasW": 780,
+          "canvasH": 1688
+        },
+        "visibleTiles": 55,
+        "hiddenCount": 0,
+        "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)",
+        "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.8078.4 Safari/537.36",
+        "visibility": "visible"
+      },
+      {
+        "env": "desktop-phone-cpu1x",
+        "cpuThrottle": 1,
+        "params": {
+          "n": 120,
+          "mode": "cap",
+          "zoom": 2,
+          "sec": 30
+        },
+        "done": true,
+        "phase": "done",
+        "elapsedSec": 30.02,
+        "screenFps": 60,
+        "drawFps": 10.99,
+        "drawMs": {
+          "p50": 0.2,
+          "p95": 0.3,
+          "max": 0.4,
+          "mean": 0.2,
+          "count": 330
+        },
+        "longFrames": 0,
+        "maxFrameGapMs": 16.8,
+        "perSecond": [
+          {
+            "t": 1,
+            "fps": 60,
+            "draws": 11
+          },
+          {
+            "t": 2,
+            "fps": 60.01,
+            "draws": 10.82
+          },
+          {
+            "t": 3,
+            "fps": 60,
+            "draws": 11
+          },
+          {
+            "t": 4,
+            "fps": 60,
+            "draws": 11
+          },
+          {
+            "t": 5,
+            "fps": 60,
+            "draws": 10.82
+          },
+          {
+            "t": 6,
+            "fps": 60,
+            "draws": 10.82
+          },
+          {
+            "t": 7,
+            "fps": 60,
+            "draws": 11
+          },
+          {
+            "t": 8,
+            "fps": 60,
+            "draws": 10.82
+          },
+          {
+            "t": 9,
+            "fps": 60,
+            "draws": 11
+          },
+          {
+            "t": 10,
+            "fps": 60,
+            "draws": 11
+          },
+          {
+            "t": 11,
+            "fps": 60.01,
+            "draws": 10.82
+          },
+          {
+            "t": 12,
+            "fps": 60,
+            "draws": 11
+          },
+          {
+            "t": 13,
+            "fps": 60,
+            "draws": 11
+          },
+          {
+            "t": 14,
+            "fps": 60,
+            "draws": 11.8
+          },
+          {
+            "t": 15,
+            "fps": 60,
+            "draws": 10.82
+          },
+          {
+            "t": 16,
+            "fps": 60,
+            "draws": 10.82
+          },
+          {
+            "t": 17,
+            "fps": 60,
+            "draws": 11
+          },
+          {
+            "t": 18,
+            "fps": 60,
+            "draws": 11
+          },
+          {
+            "t": 19,
+            "fps": 60,
+            "draws": 10.82
+          },
+          {
+            "t": 20,
+            "fps": 60,
+            "draws": 11
+          },
+          {
+            "t": 21,
+            "fps": 60,
+            "draws": 10.82
+          },
+          {
+            "t": 22,
+            "fps": 60,
+            "draws": 10.82
+          },
+          {
+            "t": 23,
+            "fps": 60,
+            "draws": 11.8
+          },
+          {
+            "t": 24,
+            "fps": 60,
+            "draws": 11
+          },
+          {
+            "t": 25,
+            "fps": 60,
+            "draws": 10.82
+          },
+          {
+            "t": 26,
+            "fps": 60,
+            "draws": 11
+          },
+          {
+            "t": 27,
+            "fps": 60,
+            "draws": 10.82
+          },
+          {
+            "t": 28,
+            "fps": 60,
+            "draws": 11
+          },
+          {
+            "t": 29,
+            "fps": 60.01,
+            "draws": 10.82
+          }
+        ],
+        "heapUsedMB": 227.93,
+        "heapUsedStartMB": 227.93,
+        "sheetMB": 26.16,
+        "frameCacheMB": 4.75,
+        "frameCanvases": 240,
+        "bakeMs": 0.6,
+        "precomposeMs": 71.3,
+        "dpr": 3,
+        "dprUsed": 2,
+        "scale": 4,
+        "screen": {
+          "w": 390,
+          "h": 844,
+          "canvasW": 780,
+          "canvasH": 1688
+        },
+        "visibleTiles": 55,
+        "hiddenCount": 0,
+        "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)",
+        "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.8078.4 Safari/537.36",
+        "visibility": "visible"
+      },
+      {
+        "env": "desktop-phone-cpu1x",
+        "cpuThrottle": 1,
+        "params": {
+          "n": 120,
+          "mode": "raf",
+          "zoom": 2,
+          "sec": 30
+        },
+        "done": true,
+        "phase": "done",
+        "elapsedSec": 30.02,
+        "screenFps": 60,
+        "drawFps": 60,
+        "drawMs": {
+          "p50": 0.2,
+          "p95": 0.3,
+          "max": 0.7,
+          "mean": 0.22,
+          "count": 1801
+        },
+        "longFrames": 0,
+        "maxFrameGapMs": 16.8,
+        "perSecond": [
+          {
+            "t": 1,
+            "fps": 60,
+            "draws": 60
+          },
+          {
+            "t": 2,
+            "fps": 60,
+            "draws": 60
+          },
+          {
+            "t": 3,
+            "fps": 60,
+            "draws": 60
+          },
+          {
+            "t": 4,
+            "fps": 60,
+            "draws": 60
+          },
+          {
+            "t": 5,
+            "fps": 60,
+            "draws": 60
+          },
+          {
+            "t": 6,
+            "fps": 60,
+            "draws": 60
+          },
+          {
+            "t": 7,
+            "fps": 60,
+            "draws": 60
+          },
+          {
+            "t": 8,
+            "fps": 60,
+            "draws": 60
+          },
+          {
+            "t": 9,
+            "fps": 60,
+            "draws": 60
+          },
+          {
+            "t": 10,
+            "fps": 60,
+            "draws": 60
+          },
+          {
+            "t": 11,
+            "fps": 60,
+            "draws": 60
+          },
+          {
+            "t": 12,
+            "fps": 60,
+            "draws": 60
+          },
+          {
+            "t": 13,
+            "fps": 60,
+            "draws": 60
+          },
+          {
+            "t": 14,
+            "fps": 60,
+            "draws": 60
+          },
+          {
+            "t": 15,
+            "fps": 60,
+            "draws": 60
+          },
+          {
+            "t": 16,
+            "fps": 60.01,
+            "draws": 60.01
+          },
+          {
+            "t": 17,
+            "fps": 60,
+            "draws": 60
+          },
+          {
+            "t": 18,
+            "fps": 60,
+            "draws": 60
+          },
+          {
+            "t": 19,
+            "fps": 60,
+            "draws": 60
+          },
+          {
+            "t": 20,
+            "fps": 60,
+            "draws": 60
+          },
+          {
+            "t": 21,
+            "fps": 60,
+            "draws": 60
+          },
+          {
+            "t": 22,
+            "fps": 60,
+            "draws": 60
+          },
+          {
+            "t": 23,
+            "fps": 60,
+            "draws": 60
+          },
+          {
+            "t": 24,
+            "fps": 60,
+            "draws": 60
+          },
+          {
+            "t": 25,
+            "fps": 60,
+            "draws": 60
+          },
+          {
+            "t": 26,
+            "fps": 60,
+            "draws": 60
+          },
+          {
+            "t": 27,
+            "fps": 60,
+            "draws": 60
+          },
+          {
+            "t": 28,
+            "fps": 60,
+            "draws": 60
+          },
+          {
+            "t": 29,
+            "fps": 60,
+            "draws": 60
+          }
+        ],
+        "heapUsedMB": 242.23,
+        "heapUsedStartMB": 242.23,
+        "sheetMB": 26.16,
+        "frameCacheMB": 4.75,
+        "frameCanvases": 240,
+        "bakeMs": 0.8,
+        "precomposeMs": 71.9,
+        "dpr": 3,
+        "dprUsed": 2,
+        "scale": 4,
+        "screen": {
+          "w": 390,
+          "h": 844,
+          "canvasW": 780,
+          "canvasH": 1688
+        },
+        "visibleTiles": 55,
+        "hiddenCount": 0,
+        "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)",
+        "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.8078.4 Safari/537.36",
+        "visibility": "visible"
+      },
+      {
+        "env": "desktop-phone-cpu4x",
+        "cpuThrottle": 4,
+        "params": {
+          "n": 10,
+          "mode": "cap",
+          "zoom": 2,
+          "sec": 30
+        },
+        "done": true,
+        "phase": "done",
+        "elapsedSec": 30.02,
+        "screenFps": 60,
+        "drawFps": 10.99,
+        "drawMs": {
+          "p50": 0.1,
+          "p95": 0.6,
+          "max": 0.9,
+          "mean": 0.15,
+          "count": 330
+        },
+        "longFrames": 0,
+        "maxFrameGapMs": 16.8,
+        "perSecond": [
+          {
+            "t": 1,
+            "fps": 60,
+            "draws": 11
+          },
+          {
+            "t": 2,
+            "fps": 60,
+            "draws": 11
+          },
+          {
+            "t": 3,
+            "fps": 60,
+            "draws": 10.82
+          },
+          {
+            "t": 4,
+            "fps": 60,
+            "draws": 10.82
+          },
+          {
+            "t": 5,
+            "fps": 60,
+            "draws": 10.82
+          },
+          {
+            "t": 6,
+            "fps": 60,
+            "draws": 11
+          },
+          {
+            "t": 7,
+            "fps": 60,
+            "draws": 11
+          },
+          {
+            "t": 8,
+            "fps": 60,
+            "draws": 11
+          },
+          {
+            "t": 9,
+            "fps": 60.01,
+            "draws": 10.82
+          },
+          {
+            "t": 10,
+            "fps": 60,
+            "draws": 11
+          },
+          {
+            "t": 11,
+            "fps": 60,
+            "draws": 11
+          },
+          {
+            "t": 12,
+            "fps": 60,
+            "draws": 11
+          },
+          {
+            "t": 13,
+            "fps": 60.01,
+            "draws": 10.82
+          },
+          {
+            "t": 14,
+            "fps": 60,
+            "draws": 11
+          },
+          {
+            "t": 15,
+            "fps": 60,
+            "draws": 11.8
+          },
+          {
+            "t": 16,
+            "fps": 60,
+            "draws": 10.82
+          },
+          {
+            "t": 17,
+            "fps": 60,
+            "draws": 10.82
+          },
+          {
+            "t": 18,
+            "fps": 60,
+            "draws": 11
+          },
+          {
+            "t": 19,
+            "fps": 60,
+            "draws": 10.82
+          },
+          {
+            "t": 20,
+            "fps": 60,
+            "draws": 10.82
+          },
+          {
+            "t": 21,
+            "fps": 60,
+            "draws": 11
+          },
+          {
+            "t": 22,
+            "fps": 60,
+            "draws": 11.8
+          },
+          {
+            "t": 23,
+            "fps": 60,
+            "draws": 11.8
+          },
+          {
+            "t": 24,
+            "fps": 60,
+            "draws": 11
+          },
+          {
+            "t": 25,
+            "fps": 60,
+            "draws": 10.82
+          },
+          {
+            "t": 26,
+            "fps": 60,
+            "draws": 11
+          },
+          {
+            "t": 27,
+            "fps": 60,
+            "draws": 11
+          },
+          {
+            "t": 28,
+            "fps": 60.01,
+            "draws": 10.82
+          },
+          {
+            "t": 29,
+            "fps": 60,
+            "draws": 11
+          }
+        ],
+        "heapUsedMB": 189.78,
+        "heapUsedStartMB": 189.78,
+        "sheetMB": 26.16,
+        "frameCacheMB": 4.75,
+        "frameCanvases": 240,
+        "bakeMs": 2.8,
+        "precomposeMs": 303.1,
+        "dpr": 3,
+        "dprUsed": 2,
+        "scale": 4,
+        "screen": {
+          "w": 390,
+          "h": 844,
+          "canvasW": 780,
+          "canvasH": 1688
+        },
+        "visibleTiles": 55,
+        "hiddenCount": 0,
+        "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)",
+        "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.8078.4 Safari/537.36",
+        "visibility": "visible"
+      },
+      {
+        "env": "desktop-phone-cpu4x",
+        "cpuThrottle": 4,
+        "params": {
+          "n": 10,
+          "mode": "raf",
+          "zoom": 2,
+          "sec": 30
+        },
+        "done": true,
+        "phase": "done",
+        "elapsedSec": 30.02,
+        "screenFps": 60,
+        "drawFps": 60,
+        "drawMs": {
+          "p50": 0.1,
+          "p95": 0.6,
+          "max": 1.1,
+          "mean": 0.17,
+          "count": 1801
+        },
+        "longFrames": 0,
+        "maxFrameGapMs": 16.8,
+        "perSecond": [
+          {
+            "t": 1,
+            "fps": 60,
+            "draws": 60
+          },
+          {
+            "t": 2,
+            "fps": 60,
+            "draws": 60
+          },
+          {
+            "t": 3,
+            "fps": 60,
+            "draws": 60
+          },
+          {
+            "t": 4,
+            "fps": 60,
+            "draws": 60
+          },
+          {
+            "t": 5,
+            "fps": 60,
+            "draws": 60
+          },
+          {
+            "t": 6,
+            "fps": 60.01,
+            "draws": 60.01
+          },
+          {
+            "t": 7,
+            "fps": 60,
+            "draws": 60
+          },
+          {
+            "t": 8,
+            "fps": 60,
+            "draws": 60
+          },
+          {
+            "t": 9,
+            "fps": 60,
+            "draws": 60
+          },
+          {
+            "t": 10,
+            "fps": 60,
+            "draws": 60
+          },
+          {
+            "t": 11,
+            "fps": 60,
+            "draws": 60
+          },
+          {
+            "t": 12,
+            "fps": 60,
+            "draws": 60
+          },
+          {
+            "t": 13,
+            "fps": 60.01,
+            "draws": 60.01
+          },
+          {
+            "t": 14,
+            "fps": 60,
+            "draws": 60
+          },
+          {
+            "t": 15,
+            "fps": 60,
+            "draws": 60
+          },
+          {
+            "t": 16,
+            "fps": 60,
+            "draws": 60
+          },
+          {
+            "t": 17,
+            "fps": 60,
+            "draws": 60
+          },
+          {
+            "t": 18,
+            "fps": 60.01,
+            "draws": 60.01
+          },
+          {
+            "t": 19,
+            "fps": 60,
+            "draws": 60
+          },
+          {
+            "t": 20,
+            "fps": 60,
+            "draws": 60
+          },
+          {
+            "t": 21,
+            "fps": 60,
+            "draws": 60
+          },
+          {
+            "t": 22,
+            "fps": 60,
+            "draws": 60
+          },
+          {
+            "t": 23,
+            "fps": 60,
+            "draws": 60
+          },
+          {
+            "t": 24,
+            "fps": 60,
+            "draws": 60
+          },
+          {
+            "t": 25,
+            "fps": 60,
+            "draws": 60
+          },
+          {
+            "t": 26,
+            "fps": 60,
+            "draws": 60
+          },
+          {
+            "t": 27,
+            "fps": 60,
+            "draws": 60
+          },
+          {
+            "t": 28,
+            "fps": 60,
+            "draws": 60
+          },
+          {
+            "t": 29,
+            "fps": 60,
+            "draws": 60
+          }
+        ],
+        "heapUsedMB": 242.23,
+        "heapUsedStartMB": 242.23,
+        "sheetMB": 26.16,
+        "frameCacheMB": 4.75,
+        "frameCanvases": 240,
+        "bakeMs": 3.1,
+        "precomposeMs": 345.6,
+        "dpr": 3,
+        "dprUsed": 2,
+        "scale": 4,
+        "screen": {
+          "w": 390,
+          "h": 844,
+          "canvasW": 780,
+          "canvasH": 1688
+        },
+        "visibleTiles": 55,
+        "hiddenCount": 0,
+        "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)",
+        "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.8078.4 Safari/537.36",
+        "visibility": "visible"
+      },
+      {
+        "env": "desktop-phone-cpu4x",
+        "cpuThrottle": 4,
+        "params": {
+          "n": 30,
+          "mode": "cap",
+          "zoom": 2,
+          "sec": 30
+        },
+        "done": true,
+        "phase": "done",
+        "elapsedSec": 30.02,
+        "screenFps": 60,
+        "drawFps": 10.29,
+        "drawMs": {
+          "p50": 0.1,
+          "p95": 0.7,
+          "max": 1,
+          "mean": 0.28,
+          "count": 309
+        },
+        "longFrames": 0,
+        "maxFrameGapMs": 16.8,
+        "perSecond": [
+          {
+            "t": 1,
+            "fps": 60,
+            "draws": 10.82
+          },
+          {
+            "t": 2,
+            "fps": 60,
+            "draws": 10.82
+          },
+          {
+            "t": 3,
+            "fps": 60,
+            "draws": 11
+          },
+          {
+            "t": 4,
+            "fps": 60,
+            "draws": 11
+          },
+          {
+            "t": 5,
+            "fps": 60,
+            "draws": 10.82
+          },
+          {
+            "t": 6,
+            "fps": 60,
+            "draws": 10.82
+          },
+          {
+            "t": 7,
+            "fps": 60,
+            "draws": 11
+          },
+          {
+            "t": 8,
+            "fps": 60,
+            "draws": 10.82
+          },
+          {
+            "t": 9,
+            "fps": 60,
+            "draws": 11
+          },
+          {
+            "t": 10,
+            "fps": 60,
+            "draws": 10.82
+          },
+          {
+            "t": 11,
+            "fps": 60,
+            "draws": 10
+          },
+          {
+            "t": 12,
+            "fps": 60,
+            "draws": 9.84
+          },
+          {
+            "t": 13,
+            "fps": 60,
+            "draws": 9.84
+          },
+          {
+            "t": 14,
+            "fps": 60,
+            "draws": 10
+          },
+          {
+            "t": 15,
+            "fps": 60,
+            "draws": 9.84
+          },
+          {
+            "t": 16,
+            "fps": 60,
+            "draws": 9.84
+          },
+          {
+            "t": 17,
+            "fps": 60,
+            "draws": 10
+          },
+          {
+            "t": 18,
+            "fps": 60,
+            "draws": 9.84
+          },
+          {
+            "t": 19,
+            "fps": 60,
+            "draws": 10
+          },
+          {
+            "t": 20,
+            "fps": 60,
+            "draws": 10.82
+          },
+          {
+            "t": 21,
+            "fps": 60,
+            "draws": 9.84
+          },
+          {
+            "t": 22,
+            "fps": 60,
+            "draws": 9.84
+          },
+          {
+            "t": 23,
+            "fps": 60,
+            "draws": 10
+          },
+          {
+            "t": 24,
+            "fps": 60,
+            "draws": 10
+          },
+          {
+            "t": 25,
+            "fps": 60.01,
+            "draws": 9.84
+          },
+          {
+            "t": 26,
+            "fps": 60,
+            "draws": 10
+          },
+          {
+            "t": 27,
+            "fps": 60,
+            "draws": 10
+          },
+          {
+            "t": 28,
+            "fps": 60,
+            "draws": 9.84
+          },
+          {
+            "t": 29,
+            "fps": 60,
+            "draws": 10
+          }
+        ],
+        "heapUsedMB": 214.58,
+        "heapUsedStartMB": 214.58,
+        "sheetMB": 26.16,
+        "frameCacheMB": 4.75,
+        "frameCanvases": 240,
+        "bakeMs": 3,
+        "precomposeMs": 321.8,
+        "dpr": 3,
+        "dprUsed": 2,
+        "scale": 4,
+        "screen": {
+          "w": 390,
+          "h": 844,
+          "canvasW": 780,
+          "canvasH": 1688
+        },
+        "visibleTiles": 55,
+        "hiddenCount": 0,
+        "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)",
+        "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.8078.4 Safari/537.36",
+        "visibility": "visible"
+      },
+      {
+        "env": "desktop-phone-cpu4x",
+        "cpuThrottle": 4,
+        "params": {
+          "n": 30,
+          "mode": "raf",
+          "zoom": 2,
+          "sec": 30
+        },
+        "done": true,
+        "phase": "done",
+        "elapsedSec": 30.02,
+        "screenFps": 60,
+        "drawFps": 60,
+        "drawMs": {
+          "p50": 0.3,
+          "p95": 0.8,
+          "max": 1.5,
+          "mean": 0.34,
+          "count": 1801
+        },
+        "longFrames": 0,
+        "maxFrameGapMs": 16.8,
+        "perSecond": [
+          {
+            "t": 1,
+            "fps": 60,
+            "draws": 60
+          },
+          {
+            "t": 2,
+            "fps": 60,
+            "draws": 60
+          },
+          {
+            "t": 3,
+            "fps": 60,
+            "draws": 60
+          },
+          {
+            "t": 4,
+            "fps": 60,
+            "draws": 60
+          },
+          {
+            "t": 5,
+            "fps": 60,
+            "draws": 60
+          },
+          {
+            "t": 6,
+            "fps": 60,
+            "draws": 60
+          },
+          {
+            "t": 7,
+            "fps": 60.01,
+            "draws": 60.01
+          },
+          {
+            "t": 8,
+            "fps": 60,
+            "draws": 60
+          },
+          {
+            "t": 9,
+            "fps": 60,
+            "draws": 60
+          },
+          {
+            "t": 10,
+            "fps": 60,
+            "draws": 60
+          },
+          {
+            "t": 11,
+            "fps": 60,
+            "draws": 60
+          },
+          {
+            "t": 12,
+            "fps": 60,
+            "draws": 60
+          },
+          {
+            "t": 13,
+            "fps": 60,
+            "draws": 60
+          },
+          {
+            "t": 14,
+            "fps": 60,
+            "draws": 60
+          },
+          {
+            "t": 15,
+            "fps": 60,
+            "draws": 60
+          },
+          {
+            "t": 16,
+            "fps": 60,
+            "draws": 60
+          },
+          {
+            "t": 17,
+            "fps": 60,
+            "draws": 60
+          },
+          {
+            "t": 18,
+            "fps": 60,
+            "draws": 60
+          },
+          {
+            "t": 19,
+            "fps": 60,
+            "draws": 60
+          },
+          {
+            "t": 20,
+            "fps": 60,
+            "draws": 60
+          },
+          {
+            "t": 21,
+            "fps": 60,
+            "draws": 60
+          },
+          {
+            "t": 22,
+            "fps": 60.01,
+            "draws": 60.01
+          },
+          {
+            "t": 23,
+            "fps": 59.99,
+            "draws": 59.99
+          },
+          {
+            "t": 24,
+            "fps": 60.01,
+            "draws": 60.01
+          },
+          {
+            "t": 25,
+            "fps": 60,
+            "draws": 60
+          },
+          {
+            "t": 26,
+            "fps": 60,
+            "draws": 60
+          },
+          {
+            "t": 27,
+            "fps": 60,
+            "draws": 60
+          },
+          {
+            "t": 28,
+            "fps": 60,
+            "draws": 60
+          },
+          {
+            "t": 29,
+            "fps": 60,
+            "draws": 60
+          }
+        ],
+        "heapUsedMB": 179.29,
+        "heapUsedStartMB": 179.29,
+        "sheetMB": 26.16,
+        "frameCacheMB": 4.75,
+        "frameCanvases": 240,
+        "bakeMs": 3.8,
+        "precomposeMs": 318.6,
+        "dpr": 3,
+        "dprUsed": 2,
+        "scale": 4,
+        "screen": {
+          "w": 390,
+          "h": 844,
+          "canvasW": 780,
+          "canvasH": 1688
+        },
+        "visibleTiles": 55,
+        "hiddenCount": 0,
+        "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)",
+        "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.8078.4 Safari/537.36",
+        "visibility": "visible"
+      },
+      {
+        "env": "desktop-phone-cpu4x",
+        "cpuThrottle": 4,
+        "params": {
+          "n": 60,
+          "mode": "cap",
+          "zoom": 2,
+          "sec": 30
+        },
+        "done": true,
+        "phase": "done",
+        "elapsedSec": 30.02,
+        "screenFps": 60,
+        "drawFps": 10.99,
+        "drawMs": {
+          "p50": 0.5,
+          "p95": 0.9,
+          "max": 2,
+          "mean": 0.46,
+          "count": 330
+        },
+        "longFrames": 0,
+        "maxFrameGapMs": 16.8,
+        "perSecond": [
+          {
+            "t": 1,
+            "fps": 60,
+            "draws": 10.82
+          },
+          {
+            "t": 2,
+            "fps": 60,
+            "draws": 10.82
+          },
+          {
+            "t": 3,
+            "fps": 60,
+            "draws": 10.82
+          },
+          {
+            "t": 4,
+            "fps": 60,
+            "draws": 10.82
+          },
+          {
+            "t": 5,
+            "fps": 60,
+            "draws": 10.82
+          },
+          {
+            "t": 6,
+            "fps": 60,
+            "draws": 10.82
+          },
+          {
+            "t": 7,
+            "fps": 60,
+            "draws": 11.8
+          },
+          {
+            "t": 8,
+            "fps": 60,
+            "draws": 11
+          },
+          {
+            "t": 9,
+            "fps": 60,
+            "draws": 10.82
+          },
+          {
+            "t": 10,
+            "fps": 60,
+            "draws": 10.82
+          },
+          {
+            "t": 11,
+            "fps": 60,
+            "draws": 11
+          },
+          {
+            "t": 12,
+            "fps": 60,
+            "draws": 10.82
+          },
+          {
+            "t": 13,
+            "fps": 60,
+            "draws": 11
+          },
+          {
+            "t": 14,
+            "fps": 60,
+            "draws": 11.8
+          },
+          {
+            "t": 15,
+            "fps": 60,
+            "draws": 11
+          },
+          {
+            "t": 16,
+            "fps": 60,
+            "draws": 10.82
+          },
+          {
+            "t": 17,
+            "fps": 60,
+            "draws": 11
+          },
+          {
+            "t": 18,
+            "fps": 60.01,
+            "draws": 11.81
+          },
+          {
+            "t": 19,
+            "fps": 60,
+            "draws": 11
+          },
+          {
+            "t": 20,
+            "fps": 60,
+            "draws": 11
+          },
+          {
+            "t": 21,
+            "fps": 60,
+            "draws": 10.82
+          },
+          {
+            "t": 22,
+            "fps": 60,
+            "draws": 11
+          },
+          {
+            "t": 23,
+            "fps": 60,
+            "draws": 10.82
+          },
+          {
+            "t": 24,
+            "fps": 60,
+            "draws": 10.82
+          },
+          {
+            "t": 25,
+            "fps": 60,
+            "draws": 11
+          },
+          {
+            "t": 26,
+            "fps": 60,
+            "draws": 10.82
+          },
+          {
+            "t": 27,
+            "fps": 60,
+            "draws": 11
+          },
+          {
+            "t": 28,
+            "fps": 60,
+            "draws": 11
+          },
+          {
+            "t": 29,
+            "fps": 60,
+            "draws": 10.82
+          }
+        ],
+        "heapUsedMB": 179.29,
+        "heapUsedStartMB": 179.29,
+        "sheetMB": 26.16,
+        "frameCacheMB": 4.75,
+        "frameCanvases": 240,
+        "bakeMs": 3.2,
+        "precomposeMs": 345,
+        "dpr": 3,
+        "dprUsed": 2,
+        "scale": 4,
+        "screen": {
+          "w": 390,
+          "h": 844,
+          "canvasW": 780,
+          "canvasH": 1688
+        },
+        "visibleTiles": 55,
+        "hiddenCount": 0,
+        "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)",
+        "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.8078.4 Safari/537.36",
+        "visibility": "visible"
+      },
+      {
+        "env": "desktop-phone-cpu4x",
+        "cpuThrottle": 4,
+        "params": {
+          "n": 60,
+          "mode": "raf",
+          "zoom": 2,
+          "sec": 30
+        },
+        "done": true,
+        "phase": "done",
+        "elapsedSec": 30.02,
+        "screenFps": 44.78,
+        "drawFps": 44.78,
+        "drawMs": {
+          "p50": 0.7,
+          "p95": 1.1,
+          "max": 5,
+          "mean": 0.64,
+          "count": 1344
+        },
+        "longFrames": 1,
+        "maxFrameGapMs": 66.7,
+        "perSecond": [
+          {
+            "t": 1,
+            "fps": 44,
+            "draws": 44
+          },
+          {
+            "t": 2,
+            "fps": 43.28,
+            "draws": 43.28
+          },
+          {
+            "t": 3,
+            "fps": 45.24,
+            "draws": 45.24
+          },
+          {
+            "t": 4,
+            "fps": 44.27,
+            "draws": 44.27
+          },
+          {
+            "t": 5,
+            "fps": 43,
+            "draws": 43
+          },
+          {
+            "t": 6,
+            "fps": 44,
+            "draws": 44
+          },
+          {
+            "t": 7,
+            "fps": 44.27,
+            "draws": 44.27
+          },
+          {
+            "t": 8,
+            "fps": 44.26,
+            "draws": 44.26
+          },
+          {
+            "t": 9,
+            "fps": 45.25,
+            "draws": 45.25
+          },
+          {
+            "t": 10,
+            "fps": 44,
+            "draws": 44
+          },
+          {
+            "t": 11,
+            "fps": 45,
+            "draws": 45
+          },
+          {
+            "t": 12,
+            "fps": 45,
+            "draws": 45
+          },
+          {
+            "t": 13,
+            "fps": 44.27,
+            "draws": 44.27
+          },
+          {
+            "t": 14,
+            "fps": 46.23,
+            "draws": 46.23
+          },
+          {
+            "t": 15,
+            "fps": 47.42,
+            "draws": 47.42
+          },
+          {
+            "t": 16,
+            "fps": 45.24,
+            "draws": 45.24
+          },
+          {
+            "t": 17,
+            "fps": 44.27,
+            "draws": 44.27
+          },
+          {
+            "t": 18,
+            "fps": 45,
+            "draws": 45
+          },
+          {
+            "t": 19,
+            "fps": 45.25,
+            "draws": 45.25
+          },
+          {
+            "t": 20,
+            "fps": 46,
+            "draws": 46
+          },
+          {
+            "t": 21,
+            "fps": 46.23,
+            "draws": 46.23
+          },
+          {
+            "t": 22,
+            "fps": 44.27,
+            "draws": 44.27
+          },
+          {
+            "t": 23,
+            "fps": 45,
+            "draws": 45
+          },
+          {
+            "t": 24,
+            "fps": 45,
+            "draws": 45
+          },
+          {
+            "t": 25,
+            "fps": 44.52,
+            "draws": 44.52
+          },
+          {
+            "t": 26,
+            "fps": 45.25,
+            "draws": 45.25
+          },
+          {
+            "t": 27,
+            "fps": 45.24,
+            "draws": 45.24
+          },
+          {
+            "t": 28,
+            "fps": 44,
+            "draws": 44
+          },
+          {
+            "t": 29,
+            "fps": 43.55,
+            "draws": 43.55
+          }
+        ],
+        "heapUsedMB": 189.78,
+        "heapUsedStartMB": 189.78,
+        "sheetMB": 26.16,
+        "frameCacheMB": 4.75,
+        "frameCanvases": 240,
+        "bakeMs": 3.7,
+        "precomposeMs": 318.6,
+        "dpr": 3,
+        "dprUsed": 2,
+        "scale": 4,
+        "screen": {
+          "w": 390,
+          "h": 844,
+          "canvasW": 780,
+          "canvasH": 1688
+        },
+        "visibleTiles": 55,
+        "hiddenCount": 0,
+        "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)",
+        "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.8078.4 Safari/537.36",
+        "visibility": "visible"
+      },
+      {
+        "env": "desktop-phone-cpu4x",
+        "cpuThrottle": 4,
+        "params": {
+          "n": 120,
+          "mode": "cap",
+          "zoom": 2,
+          "sec": 30
+        },
+        "done": true,
+        "phase": "done",
+        "elapsedSec": 30.03,
+        "screenFps": 50.08,
+        "drawFps": 10.99,
+        "drawMs": {
+          "p50": 0.9,
+          "p95": 1.3,
+          "max": 1.7,
+          "mean": 0.85,
+          "count": 330
+        },
+        "longFrames": 0,
+        "maxFrameGapMs": 33.5,
+        "perSecond": [
+          {
+            "t": 1,
+            "fps": 51,
+            "draws": 11
+          },
+          {
+            "t": 2,
+            "fps": 50,
+            "draws": 11
+          },
+          {
+            "t": 3,
+            "fps": 49.36,
+            "draws": 10.65
+          },
+          {
+            "t": 4,
+            "fps": 50,
+            "draws": 11
+          },
+          {
+            "t": 5,
+            "fps": 50,
+            "draws": 11
+          },
+          {
+            "t": 6,
+            "fps": 50.17,
+            "draws": 11.8
+          },
+          {
+            "t": 7,
+            "fps": 50,
+            "draws": 11
+          },
+          {
+            "t": 8,
+            "fps": 50.17,
+            "draws": 10.82
+          },
+          {
+            "t": 9,
+            "fps": 50,
+            "draws": 11
+          },
+          {
+            "t": 10,
+            "fps": 50.17,
+            "draws": 10.82
+          },
+          {
+            "t": 11,
+            "fps": 50,
+            "draws": 11
+          },
+          {
+            "t": 12,
+            "fps": 50.17,
+            "draws": 11.8
+          },
+          {
+            "t": 13,
+            "fps": 50.17,
+            "draws": 10.82
+          },
+          {
+            "t": 14,
+            "fps": 50.16,
+            "draws": 10.82
+          },
+          {
+            "t": 15,
+            "fps": 50,
+            "draws": 11
+          },
+          {
+            "t": 16,
+            "fps": 51,
+            "draws": 11
+          },
+          {
+            "t": 17,
+            "fps": 50.17,
+            "draws": 10.82
+          },
+          {
+            "t": 18,
+            "fps": 50.17,
+            "draws": 10.82
+          },
+          {
+            "t": 19,
+            "fps": 50,
+            "draws": 11
+          },
+          {
+            "t": 20,
+            "fps": 50.17,
+            "draws": 10.82
+          },
+          {
+            "t": 21,
+            "fps": 50,
+            "draws": 11
+          },
+          {
+            "t": 22,
+            "fps": 50.17,
+            "draws": 11.8
+          },
+          {
+            "t": 23,
+            "fps": 49.36,
+            "draws": 10.65
+          },
+          {
+            "t": 24,
+            "fps": 50.17,
+            "draws": 10.82
+          },
+          {
+            "t": 25,
+            "fps": 50,
+            "draws": 11
+          },
+          {
+            "t": 26,
+            "fps": 50.17,
+            "draws": 10.82
+          },
+          {
+            "t": 27,
+            "fps": 50.17,
+            "draws": 10.82
+          },
+          {
+            "t": 28,
+            "fps": 50.17,
+            "draws": 11.8
+          },
+          {
+            "t": 29,
+            "fps": 49.36,
+            "draws": 10.65
+          }
+        ],
+        "heapUsedMB": 189.78,
+        "heapUsedStartMB": 189.78,
+        "sheetMB": 26.16,
+        "frameCacheMB": 4.75,
+        "frameCanvases": 240,
+        "bakeMs": 3.2,
+        "precomposeMs": 397.6,
+        "dpr": 3,
+        "dprUsed": 2,
+        "scale": 4,
+        "screen": {
+          "w": 390,
+          "h": 844,
+          "canvasW": 780,
+          "canvasH": 1688
+        },
+        "visibleTiles": 55,
+        "hiddenCount": 0,
+        "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)",
+        "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.8078.4 Safari/537.36",
+        "visibility": "visible"
+      },
+      {
+        "env": "desktop-phone-cpu4x",
+        "cpuThrottle": 4,
+        "params": {
+          "n": 120,
+          "mode": "raf",
+          "zoom": 2,
+          "sec": 30
+        },
+        "done": true,
+        "phase": "done",
+        "elapsedSec": 30.05,
+        "screenFps": 25.29,
+        "drawFps": 25.29,
+        "drawMs": {
+          "p50": 1,
+          "p95": 1.8,
+          "max": 6.8,
+          "mean": 1.09,
+          "count": 760
+        },
+        "longFrames": 45,
+        "maxFrameGapMs": 66.6,
+        "perSecond": [
+          {
+            "t": 1,
+            "fps": 24.19,
+            "draws": 24.19
+          },
+          {
+            "t": 2,
+            "fps": 24.2,
+            "draws": 24.2
+          },
+          {
+            "t": 3,
+            "fps": 23.61,
+            "draws": 23.61
+          },
+          {
+            "t": 4,
+            "fps": 25.16,
+            "draws": 25.16
+          },
+          {
+            "t": 5,
+            "fps": 25.58,
+            "draws": 25.58
+          },
+          {
+            "t": 6,
+            "fps": 23.23,
+            "draws": 23.23
+          },
+          {
+            "t": 7,
+            "fps": 25.58,
+            "draws": 25.58
+          },
+          {
+            "t": 8,
+            "fps": 24.19,
+            "draws": 24.19
+          },
+          {
+            "t": 9,
+            "fps": 25,
+            "draws": 25
+          },
+          {
+            "t": 10,
+            "fps": 24,
+            "draws": 24
+          },
+          {
+            "t": 11,
+            "fps": 24.59,
+            "draws": 24.59
+          },
+          {
+            "t": 12,
+            "fps": 26,
+            "draws": 26
+          },
+          {
+            "t": 13,
+            "fps": 25.16,
+            "draws": 25.16
+          },
+          {
+            "t": 14,
+            "fps": 26.56,
+            "draws": 26.56
+          },
+          {
+            "t": 15,
+            "fps": 27.54,
+            "draws": 27.54
+          },
+          {
+            "t": 16,
+            "fps": 26.56,
+            "draws": 26.56
+          },
+          {
+            "t": 17,
+            "fps": 27,
+            "draws": 27
+          },
+          {
+            "t": 18,
+            "fps": 26.56,
+            "draws": 26.56
+          },
+          {
+            "t": 19,
+            "fps": 25.58,
+            "draws": 25.58
+          },
+          {
+            "t": 20,
+            "fps": 25,
+            "draws": 25
+          },
+          {
+            "t": 21,
+            "fps": 24.59,
+            "draws": 24.59
+          },
+          {
+            "t": 22,
+            "fps": 25,
+            "draws": 25
+          },
+          {
+            "t": 23,
+            "fps": 26.56,
+            "draws": 26.56
+          },
+          {
+            "t": 24,
+            "fps": 25.58,
+            "draws": 25.58
+          },
+          {
+            "t": 25,
+            "fps": 26.13,
+            "draws": 26.13
+          },
+          {
+            "t": 26,
+            "fps": 27,
+            "draws": 27
+          },
+          {
+            "t": 27,
+            "fps": 24.59,
+            "draws": 24.59
+          },
+          {
+            "t": 28,
+            "fps": 24,
+            "draws": 24
+          },
+          {
+            "t": 29,
+            "fps": 25.58,
+            "draws": 25.58
+          }
+        ],
+        "heapUsedMB": 214.58,
+        "heapUsedStartMB": 214.58,
+        "sheetMB": 26.16,
+        "frameCacheMB": 4.75,
+        "frameCanvases": 240,
+        "bakeMs": 3.9,
+        "precomposeMs": 405.2,
+        "dpr": 3,
+        "dprUsed": 2,
+        "scale": 4,
+        "screen": {
+          "w": 390,
+          "h": 844,
+          "canvasW": 780,
+          "canvasH": 1688
+        },
+        "visibleTiles": 55,
+        "hiddenCount": 0,
+        "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)",
+        "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.8078.4 Safari/537.36",
+        "visibility": "visible"
+      },
+      {
+        "env": "desktop-phone-cpu6x",
+        "cpuThrottle": 6,
+        "params": {
+          "n": 10,
+          "mode": "cap",
+          "zoom": 2,
+          "sec": 30
+        },
+        "done": true,
+        "phase": "done",
+        "elapsedSec": 30.02,
+        "screenFps": 60,
+        "drawFps": 10.99,
+        "drawMs": {
+          "p50": 0.1,
+          "p95": 0.8,
+          "max": 1.6,
+          "mean": 0.22,
+          "count": 330
+        },
+        "longFrames": 0,
+        "maxFrameGapMs": 16.8,
+        "perSecond": [
+          {
+            "t": 1,
+            "fps": 60,
+            "draws": 10.82
+          },
+          {
+            "t": 2,
+            "fps": 60,
+            "draws": 11.8
+          },
+          {
+            "t": 3,
+            "fps": 60,
+            "draws": 11
+          },
+          {
+            "t": 4,
+            "fps": 60,
+            "draws": 10.82
+          },
+          {
+            "t": 5,
+            "fps": 60,
+            "draws": 11.8
+          },
+          {
+            "t": 6,
+            "fps": 60,
+            "draws": 11
+          },
+          {
+            "t": 7,
+            "fps": 60,
+            "draws": 11
+          },
+          {
+            "t": 8,
+            "fps": 60.01,
+            "draws": 10.82
+          },
+          {
+            "t": 9,
+            "fps": 60,
+            "draws": 11
+          },
+          {
+            "t": 10,
+            "fps": 60,
+            "draws": 10.82
+          },
+          {
+            "t": 11,
+            "fps": 60,
+            "draws": 11
+          },
+          {
+            "t": 12,
+            "fps": 60,
+            "draws": 11
+          },
+          {
+            "t": 13,
+            "fps": 60,
+            "draws": 11
+          },
+          {
+            "t": 14,
+            "fps": 60.01,
+            "draws": 10.82
+          },
+          {
+            "t": 15,
+            "fps": 60,
+            "draws": 11
+          },
+          {
+            "t": 16,
+            "fps": 60,
+            "draws": 11
+          },
+          {
+            "t": 17,
+            "fps": 60,
+            "draws": 10.82
+          },
+          {
+            "t": 18,
+            "fps": 60,
+            "draws": 10.82
+          },
+          {
+            "t": 19,
+            "fps": 60,
+            "draws": 11
+          },
+          {
+            "t": 20,
+            "fps": 60,
+            "draws": 11.8
+          },
+          {
+            "t": 21,
+            "fps": 60,
+            "draws": 11
+          },
+          {
+            "t": 22,
+            "fps": 60,
+            "draws": 11
+          },
+          {
+            "t": 23,
+            "fps": 60.01,
+            "draws": 10.82
+          },
+          {
+            "t": 24,
+            "fps": 59.99,
+            "draws": 11
+          },
+          {
+            "t": 25,
+            "fps": 60.01,
+            "draws": 10.82
+          },
+          {
+            "t": 26,
+            "fps": 60,
+            "draws": 11
+          },
+          {
+            "t": 27,
+            "fps": 60,
+            "draws": 11
+          },
+          {
+            "t": 28,
+            "fps": 60,
+            "draws": 10.82
+          },
+          {
+            "t": 29,
+            "fps": 60,
+            "draws": 11
+          }
+        ],
+        "heapUsedMB": 242.23,
+        "heapUsedStartMB": 242.23,
+        "sheetMB": 26.16,
+        "frameCacheMB": 4.75,
+        "frameCanvases": 240,
+        "bakeMs": 4,
+        "precomposeMs": 512.5,
+        "dpr": 3,
+        "dprUsed": 2,
+        "scale": 4,
+        "screen": {
+          "w": 390,
+          "h": 844,
+          "canvasW": 780,
+          "canvasH": 1688
+        },
+        "visibleTiles": 55,
+        "hiddenCount": 0,
+        "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)",
+        "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.8078.4 Safari/537.36",
+        "visibility": "visible"
+      },
+      {
+        "env": "desktop-phone-cpu6x",
+        "cpuThrottle": 6,
+        "params": {
+          "n": 10,
+          "mode": "raf",
+          "zoom": 2,
+          "sec": 30
+        },
+        "done": true,
+        "phase": "done",
+        "elapsedSec": 30.02,
+        "screenFps": 59.94,
+        "drawFps": 59.94,
+        "drawMs": {
+          "p50": 0.1,
+          "p95": 0.9,
+          "max": 5.3,
+          "mean": 0.25,
+          "count": 1799
+        },
+        "longFrames": 0,
+        "maxFrameGapMs": 33.3,
+        "perSecond": [
+          {
+            "t": 1,
+            "fps": 60,
+            "draws": 60
+          },
+          {
+            "t": 2,
+            "fps": 60,
+            "draws": 60
+          },
+          {
+            "t": 3,
+            "fps": 60,
+            "draws": 60
+          },
+          {
+            "t": 4,
+            "fps": 60,
+            "draws": 60
+          },
+          {
+            "t": 5,
+            "fps": 60,
+            "draws": 60
+          },
+          {
+            "t": 6,
+            "fps": 59.01,
+            "draws": 59.01
+          },
+          {
+            "t": 7,
+            "fps": 60.01,
+            "draws": 60.01
+          },
+          {
+            "t": 8,
+            "fps": 60,
+            "draws": 60
+          },
+          {
+            "t": 9,
+            "fps": 60,
+            "draws": 60
+          },
+          {
+            "t": 10,
+            "fps": 60,
+            "draws": 60
+          },
+          {
+            "t": 11,
+            "fps": 60,
+            "draws": 60
+          },
+          {
+            "t": 12,
+            "fps": 60,
+            "draws": 60
+          },
+          {
+            "t": 13,
+            "fps": 60,
+            "draws": 60
+          },
+          {
+            "t": 14,
+            "fps": 60,
+            "draws": 60
+          },
+          {
+            "t": 15,
+            "fps": 59.02,
+            "draws": 59.02
+          },
+          {
+            "t": 16,
+            "fps": 60,
+            "draws": 60
+          },
+          {
+            "t": 17,
+            "fps": 60,
+            "draws": 60
+          },
+          {
+            "t": 18,
+            "fps": 60,
+            "draws": 60
+          },
+          {
+            "t": 19,
+            "fps": 60,
+            "draws": 60
+          },
+          {
+            "t": 20,
+            "fps": 60,
+            "draws": 60
+          },
+          {
+            "t": 21,
+            "fps": 60,
+            "draws": 60
+          },
+          {
+            "t": 22,
+            "fps": 60,
+            "draws": 60
+          },
+          {
+            "t": 23,
+            "fps": 60,
+            "draws": 60
+          },
+          {
+            "t": 24,
+            "fps": 60,
+            "draws": 60
+          },
+          {
+            "t": 25,
+            "fps": 60,
+            "draws": 60
+          },
+          {
+            "t": 26,
+            "fps": 60,
+            "draws": 60
+          },
+          {
+            "t": 27,
+            "fps": 60,
+            "draws": 60
+          },
+          {
+            "t": 28,
+            "fps": 60,
+            "draws": 60
+          },
+          {
+            "t": 29,
+            "fps": 60,
+            "draws": 60
+          }
+        ],
+        "heapUsedMB": 189.78,
+        "heapUsedStartMB": 189.78,
+        "sheetMB": 26.16,
+        "frameCacheMB": 4.75,
+        "frameCanvases": 240,
+        "bakeMs": 3.5,
+        "precomposeMs": 505.9,
+        "dpr": 3,
+        "dprUsed": 2,
+        "scale": 4,
+        "screen": {
+          "w": 390,
+          "h": 844,
+          "canvasW": 780,
+          "canvasH": 1688
+        },
+        "visibleTiles": 55,
+        "hiddenCount": 0,
+        "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)",
+        "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.8078.4 Safari/537.36",
+        "visibility": "visible"
+      },
+      {
+        "env": "desktop-phone-cpu6x",
+        "cpuThrottle": 6,
+        "params": {
+          "n": 30,
+          "mode": "cap",
+          "zoom": 2,
+          "sec": 30
+        },
+        "done": true,
+        "phase": "done",
+        "elapsedSec": 30.02,
+        "screenFps": 59.8,
+        "drawFps": 10.99,
+        "drawMs": {
+          "p50": 0.2,
+          "p95": 1.2,
+          "max": 1.6,
+          "mean": 0.4,
+          "count": 330
+        },
+        "longFrames": 0,
+        "maxFrameGapMs": 33.4,
+        "perSecond": [
+          {
+            "t": 1,
+            "fps": 60,
+            "draws": 11
+          },
+          {
+            "t": 2,
+            "fps": 60,
+            "draws": 11
+          },
+          {
+            "t": 3,
+            "fps": 59.02,
+            "draws": 10.82
+          },
+          {
+            "t": 4,
+            "fps": 60,
+            "draws": 11
+          },
+          {
+            "t": 5,
+            "fps": 60.01,
+            "draws": 11.81
+          },
+          {
+            "t": 6,
+            "fps": 60,
+            "draws": 11
+          },
+          {
+            "t": 7,
+            "fps": 60,
+            "draws": 10.82
+          },
+          {
+            "t": 8,
+            "fps": 60,
+            "draws": 11
+          },
+          {
+            "t": 9,
+            "fps": 60,
+            "draws": 10.82
+          },
+          {
+            "t": 10,
+            "fps": 60.01,
+            "draws": 11.81
+          },
+          {
+            "t": 11,
+            "fps": 60,
+            "draws": 11
+          },
+          {
+            "t": 12,
+            "fps": 59.02,
+            "draws": 10.82
+          },
+          {
+            "t": 13,
+            "fps": 60,
+            "draws": 11
+          },
+          {
+            "t": 14,
+            "fps": 59,
+            "draws": 11
+          },
+          {
+            "t": 15,
+            "fps": 60,
+            "draws": 10.82
+          },
+          {
+            "t": 16,
+            "fps": 60,
+            "draws": 11.8
+          },
+          {
+            "t": 17,
+            "fps": 60,
+            "draws": 10.82
+          },
+          {
+            "t": 18,
+            "fps": 60,
+            "draws": 10.82
+          },
+          {
+            "t": 19,
+            "fps": 60,
+            "draws": 11
+          },
+          {
+            "t": 20,
+            "fps": 60,
+            "draws": 11
+          },
+          {
+            "t": 21,
+            "fps": 60,
+            "draws": 10.82
+          },
+          {
+            "t": 22,
+            "fps": 60,
+            "draws": 10.82
+          },
+          {
+            "t": 23,
+            "fps": 59,
+            "draws": 11
+          },
+          {
+            "t": 24,
+            "fps": 59.02,
+            "draws": 10.82
+          },
+          {
+            "t": 25,
+            "fps": 59.02,
+            "draws": 11.8
+          },
+          {
+            "t": 26,
+            "fps": 60,
+            "draws": 11
+          },
+          {
+            "t": 27,
+            "fps": 60,
+            "draws": 11
+          },
+          {
+            "t": 28,
+            "fps": 60.01,
+            "draws": 10.82
+          },
+          {
+            "t": 29,
+            "fps": 60,
+            "draws": 11
+          }
+        ],
+        "heapUsedMB": 214.58,
+        "heapUsedStartMB": 214.58,
+        "sheetMB": 26.16,
+        "frameCacheMB": 4.75,
+        "frameCanvases": 240,
+        "bakeMs": 6,
+        "precomposeMs": 496.3,
+        "dpr": 3,
+        "dprUsed": 2,
+        "scale": 4,
+        "screen": {
+          "w": 390,
+          "h": 844,
+          "canvasW": 780,
+          "canvasH": 1688
+        },
+        "visibleTiles": 55,
+        "hiddenCount": 0,
+        "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)",
+        "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.8078.4 Safari/537.36",
+        "visibility": "visible"
+      },
+      {
+        "env": "desktop-phone-cpu6x",
+        "cpuThrottle": 6,
+        "params": {
+          "n": 30,
+          "mode": "raf",
+          "zoom": 2,
+          "sec": 30
+        },
+        "done": true,
+        "phase": "done",
+        "elapsedSec": 30.02,
+        "screenFps": 45.04,
+        "drawFps": 45.04,
+        "drawMs": {
+          "p50": 0.7,
+          "p95": 1.5,
+          "max": 5.2,
+          "mean": 0.67,
+          "count": 1352
+        },
+        "longFrames": 1,
+        "maxFrameGapMs": 50.1,
+        "perSecond": [
+          {
+            "t": 1,
+            "fps": 47.22,
+            "draws": 47.22
+          },
+          {
+            "t": 2,
+            "fps": 49.18,
+            "draws": 49.18
+          },
+          {
+            "t": 3,
+            "fps": 49,
+            "draws": 49
+          },
+          {
+            "t": 4,
+            "fps": 51.15,
+            "draws": 51.15
+          },
+          {
+            "t": 5,
+            "fps": 48,
+            "draws": 48
+          },
+          {
+            "t": 6,
+            "fps": 47,
+            "draws": 47
+          },
+          {
+            "t": 7,
+            "fps": 47.22,
+            "draws": 47.22
+          },
+          {
+            "t": 8,
+            "fps": 45.25,
+            "draws": 45.25
+          },
+          {
+            "t": 9,
+            "fps": 45.25,
+            "draws": 45.25
+          },
+          {
+            "t": 10,
+            "fps": 46.23,
+            "draws": 46.23
+          },
+          {
+            "t": 11,
+            "fps": 46.23,
+            "draws": 46.23
+          },
+          {
+            "t": 12,
+            "fps": 44.27,
+            "draws": 44.27
+          },
+          {
+            "t": 13,
+            "fps": 44.27,
+            "draws": 44.27
+          },
+          {
+            "t": 14,
+            "fps": 42.3,
+            "draws": 42.3
+          },
+          {
+            "t": 15,
+            "fps": 40,
+            "draws": 40
+          },
+          {
+            "t": 16,
+            "fps": 41.31,
+            "draws": 41.31
+          },
+          {
+            "t": 17,
+            "fps": 43.28,
+            "draws": 43.28
+          },
+          {
+            "t": 18,
+            "fps": 42,
+            "draws": 42
+          },
+          {
+            "t": 19,
+            "fps": 43.29,
+            "draws": 43.29
+          },
+          {
+            "t": 20,
+            "fps": 43,
+            "draws": 43
+          },
+          {
+            "t": 21,
+            "fps": 43.55,
+            "draws": 43.55
+          },
+          {
+            "t": 22,
+            "fps": 45,
+            "draws": 45
+          },
+          {
+            "t": 23,
+            "fps": 45,
+            "draws": 45
+          },
+          {
+            "t": 24,
+            "fps": 46,
+            "draws": 46
+          },
+          {
+            "t": 25,
+            "fps": 45.25,
+            "draws": 45.25
+          },
+          {
+            "t": 26,
+            "fps": 44.26,
+            "draws": 44.26
+          },
+          {
+            "t": 27,
+            "fps": 44.52,
+            "draws": 44.52
+          },
+          {
+            "t": 28,
+            "fps": 44.26,
+            "draws": 44.26
+          },
+          {
+            "t": 29,
+            "fps": 44.27,
+            "draws": 44.27
+          }
+        ],
+        "heapUsedMB": 242.23,
+        "heapUsedStartMB": 242.23,
+        "sheetMB": 26.16,
+        "frameCacheMB": 4.75,
+        "frameCanvases": 240,
+        "bakeMs": 4.9,
+        "precomposeMs": 557.2,
+        "dpr": 3,
+        "dprUsed": 2,
+        "scale": 4,
+        "screen": {
+          "w": 390,
+          "h": 844,
+          "canvasW": 780,
+          "canvasH": 1688
+        },
+        "visibleTiles": 55,
+        "hiddenCount": 0,
+        "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)",
+        "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.8078.4 Safari/537.36",
+        "visibility": "visible"
+      },
+      {
+        "env": "desktop-phone-cpu6x",
+        "cpuThrottle": 6,
+        "params": {
+          "n": 60,
+          "mode": "cap",
+          "zoom": 2,
+          "sec": 30
+        },
+        "done": true,
+        "phase": "done",
+        "elapsedSec": 30.02,
+        "screenFps": 59.87,
+        "drawFps": 10.99,
+        "drawMs": {
+          "p50": 0.7,
+          "p95": 1.4,
+          "max": 1.7,
+          "mean": 0.64,
+          "count": 330
+        },
+        "longFrames": 0,
+        "maxFrameGapMs": 33.4,
+        "perSecond": [
+          {
+            "t": 1,
+            "fps": 60,
+            "draws": 11
+          },
+          {
+            "t": 2,
+            "fps": 59,
+            "draws": 11
+          },
+          {
+            "t": 3,
+            "fps": 59,
+            "draws": 11
+          },
+          {
+            "t": 4,
+            "fps": 60,
+            "draws": 10.82
+          },
+          {
+            "t": 5,
+            "fps": 60,
+            "draws": 11.8
+          },
+          {
+            "t": 6,
+            "fps": 60,
+            "draws": 10.82
+          },
+          {
+            "t": 7,
+            "fps": 60,
+            "draws": 11
+          },
+          {
+            "t": 8,
+            "fps": 60,
+            "draws": 11
+          },
+          {
+            "t": 9,
+            "fps": 60.01,
+            "draws": 10.82
+          },
+          {
+            "t": 10,
+            "fps": 60,
+            "draws": 11
+          },
+          {
+            "t": 11,
+            "fps": 60,
+            "draws": 10.82
+          },
+          {
+            "t": 12,
+            "fps": 60,
+            "draws": 10.82
+          },
+          {
+            "t": 13,
+            "fps": 60,
+            "draws": 11.8
+          },
+          {
+            "t": 14,
+            "fps": 59,
+            "draws": 11
+          },
+          {
+            "t": 15,
+            "fps": 60,
+            "draws": 10.82
+          },
+          {
+            "t": 16,
+            "fps": 60,
+            "draws": 11
+          },
+          {
+            "t": 17,
+            "fps": 60,
+            "draws": 10.82
+          },
+          {
+            "t": 18,
+            "fps": 60,
+            "draws": 10.82
+          },
+          {
+            "t": 19,
+            "fps": 60,
+            "draws": 10.82
+          },
+          {
+            "t": 20,
+            "fps": 60,
+            "draws": 11
+          },
+          {
+            "t": 21,
+            "fps": 60,
+            "draws": 10.82
+          },
+          {
+            "t": 22,
+            "fps": 60,
+            "draws": 11.8
+          },
+          {
+            "t": 23,
+            "fps": 60,
+            "draws": 11
+          },
+          {
+            "t": 24,
+            "fps": 60,
+            "draws": 10.82
+          },
+          {
+            "t": 25,
+            "fps": 60.01,
+            "draws": 10.82
+          },
+          {
+            "t": 26,
+            "fps": 60,
+            "draws": 11
+          },
+          {
+            "t": 27,
+            "fps": 60,
+            "draws": 10.82
+          },
+          {
+            "t": 28,
+            "fps": 60,
+            "draws": 10.82
+          },
+          {
+            "t": 29,
+            "fps": 59.02,
+            "draws": 10.82
+          }
+        ],
+        "heapUsedMB": 202.18,
+        "heapUsedStartMB": 202.18,
+        "sheetMB": 26.16,
+        "frameCacheMB": 4.75,
+        "frameCanvases": 240,
+        "bakeMs": 3.9,
+        "precomposeMs": 548.8,
+        "dpr": 3,
+        "dprUsed": 2,
+        "scale": 4,
+        "screen": {
+          "w": 390,
+          "h": 844,
+          "canvasW": 780,
+          "canvasH": 1688
+        },
+        "visibleTiles": 55,
+        "hiddenCount": 0,
+        "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)",
+        "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.8078.4 Safari/537.36",
+        "visibility": "visible"
+      },
+      {
+        "env": "desktop-phone-cpu6x",
+        "cpuThrottle": 6,
+        "params": {
+          "n": 60,
+          "mode": "raf",
+          "zoom": 2,
+          "sec": 30
+        },
+        "done": true,
+        "phase": "done",
+        "elapsedSec": 30.03,
+        "screenFps": 29,
+        "drawFps": 29,
+        "drawMs": {
+          "p50": 1,
+          "p95": 1.8,
+          "max": 5.5,
+          "mean": 0.97,
+          "count": 871
+        },
+        "longFrames": 10,
+        "maxFrameGapMs": 50.1,
+        "perSecond": [
+          {
+            "t": 1,
+            "fps": 28.53,
+            "draws": 28.53
+          },
+          {
+            "t": 2,
+            "fps": 27.54,
+            "draws": 27.54
+          },
+          {
+            "t": 3,
+            "fps": 28.07,
+            "draws": 28.07
+          },
+          {
+            "t": 4,
+            "fps": 29.51,
+            "draws": 29.51
+          },
+          {
+            "t": 5,
+            "fps": 28.53,
+            "draws": 28.53
+          },
+          {
+            "t": 6,
+            "fps": 30.49,
+            "draws": 30.49
+          },
+          {
+            "t": 7,
+            "fps": 31.48,
+            "draws": 31.48
+          },
+          {
+            "t": 8,
+            "fps": 30.49,
+            "draws": 30.49
+          },
+          {
+            "t": 9,
+            "fps": 29.51,
+            "draws": 29.51
+          },
+          {
+            "t": 10,
+            "fps": 30.49,
+            "draws": 30.49
+          },
+          {
+            "t": 11,
+            "fps": 30,
+            "draws": 30
+          },
+          {
+            "t": 12,
+            "fps": 28.53,
+            "draws": 28.53
+          },
+          {
+            "t": 13,
+            "fps": 29,
+            "draws": 29
+          },
+          {
+            "t": 14,
+            "fps": 29,
+            "draws": 29
+          },
+          {
+            "t": 15,
+            "fps": 28.53,
+            "draws": 28.53
+          },
+          {
+            "t": 16,
+            "fps": 28.52,
+            "draws": 28.52
+          },
+          {
+            "t": 17,
+            "fps": 29,
+            "draws": 29
+          },
+          {
+            "t": 18,
+            "fps": 29.03,
+            "draws": 29.03
+          },
+          {
+            "t": 19,
+            "fps": 28.58,
+            "draws": 28.58
+          },
+          {
+            "t": 20,
+            "fps": 28.52,
+            "draws": 28.52
+          },
+          {
+            "t": 21,
+            "fps": 28.07,
+            "draws": 28.07
+          },
+          {
+            "t": 22,
+            "fps": 29.51,
+            "draws": 29.51
+          },
+          {
+            "t": 23,
+            "fps": 28.53,
+            "draws": 28.53
+          },
+          {
+            "t": 24,
+            "fps": 30.5,
+            "draws": 30.5
+          },
+          {
+            "t": 25,
+            "fps": 29,
+            "draws": 29
+          },
+          {
+            "t": 26,
+            "fps": 28.07,
+            "draws": 28.07
+          },
+          {
+            "t": 27,
+            "fps": 29,
+            "draws": 29
+          },
+          {
+            "t": 28,
+            "fps": 28.07,
+            "draws": 28.07
+          },
+          {
+            "t": 29,
+            "fps": 27.54,
+            "draws": 27.54
+          }
+        ],
+        "heapUsedMB": 214.58,
+        "heapUsedStartMB": 214.58,
+        "sheetMB": 26.16,
+        "frameCacheMB": 4.75,
+        "frameCanvases": 240,
+        "bakeMs": 4.9,
+        "precomposeMs": 598.3,
+        "dpr": 3,
+        "dprUsed": 2,
+        "scale": 4,
+        "screen": {
+          "w": 390,
+          "h": 844,
+          "canvasW": 780,
+          "canvasH": 1688
+        },
+        "visibleTiles": 55,
+        "hiddenCount": 0,
+        "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)",
+        "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.8078.4 Safari/537.36",
+        "visibility": "visible"
+      },
+      {
+        "env": "desktop-phone-cpu6x",
+        "cpuThrottle": 6,
+        "params": {
+          "n": 120,
+          "mode": "cap",
+          "zoom": 2,
+          "sec": 30
+        },
+        "done": true,
+        "phase": "done",
+        "elapsedSec": 30.02,
+        "screenFps": 40.35,
+        "drawFps": 10.99,
+        "drawMs": {
+          "p50": 1.3,
+          "p95": 1.9,
+          "max": 4,
+          "mean": 1.24,
+          "count": 330
+        },
+        "longFrames": 42,
+        "maxFrameGapMs": 50.1,
+        "perSecond": [
+          {
+            "t": 1,
+            "fps": 40.33,
+            "draws": 10.82
+          },
+          {
+            "t": 2,
+            "fps": 42,
+            "draws": 11
+          },
+          {
+            "t": 3,
+            "fps": 41.31,
+            "draws": 10.82
+          },
+          {
+            "t": 4,
+            "fps": 41.31,
+            "draws": 10.82
+          },
+          {
+            "t": 5,
+            "fps": 41.31,
+            "draws": 11.8
+          },
+          {
+            "t": 6,
+            "fps": 40,
+            "draws": 11
+          },
+          {
+            "t": 7,
+            "fps": 39.05,
+            "draws": 10.48
+          },
+          {
+            "t": 8,
+            "fps": 41.32,
+            "draws": 10.82
+          },
+          {
+            "t": 9,
+            "fps": 41,
+            "draws": 11
+          },
+          {
+            "t": 10,
+            "fps": 41.31,
+            "draws": 10.82
+          },
+          {
+            "t": 11,
+            "fps": 40.33,
+            "draws": 11.8
+          },
+          {
+            "t": 12,
+            "fps": 41,
+            "draws": 11
+          },
+          {
+            "t": 13,
+            "fps": 39.06,
+            "draws": 10.48
+          },
+          {
+            "t": 14,
+            "fps": 40,
+            "draws": 11
+          },
+          {
+            "t": 15,
+            "fps": 40.33,
+            "draws": 10.82
+          },
+          {
+            "t": 16,
+            "fps": 41,
+            "draws": 11
+          },
+          {
+            "t": 17,
+            "fps": 40,
+            "draws": 11
+          },
+          {
+            "t": 18,
+            "fps": 40.33,
+            "draws": 10.82
+          },
+          {
+            "t": 19,
+            "fps": 40,
+            "draws": 11
+          },
+          {
+            "t": 20,
+            "fps": 40,
+            "draws": 11
+          },
+          {
+            "t": 21,
+            "fps": 40.33,
+            "draws": 11.8
+          },
+          {
+            "t": 22,
+            "fps": 40,
+            "draws": 11
+          },
+          {
+            "t": 23,
+            "fps": 39.05,
+            "draws": 10.48
+          },
+          {
+            "t": 24,
+            "fps": 40.33,
+            "draws": 10.82
+          },
+          {
+            "t": 25,
+            "fps": 40,
+            "draws": 11
+          },
+          {
+            "t": 26,
+            "fps": 40.33,
+            "draws": 10.82
+          },
+          {
+            "t": 27,
+            "fps": 40,
+            "draws": 11
+          },
+          {
+            "t": 28,
+            "fps": 40.33,
+            "draws": 11.81
+          },
+          {
+            "t": 29,
+            "fps": 40,
+            "draws": 11
+          }
+        ],
+        "heapUsedMB": 168.8,
+        "heapUsedStartMB": 168.8,
+        "sheetMB": 26.16,
+        "frameCacheMB": 4.75,
+        "frameCanvases": 240,
+        "bakeMs": 5.5,
+        "precomposeMs": 593.8,
+        "dpr": 3,
+        "dprUsed": 2,
+        "scale": 4,
+        "screen": {
+          "w": 390,
+          "h": 844,
+          "canvasW": 780,
+          "canvasH": 1688
+        },
+        "visibleTiles": 55,
+        "hiddenCount": 0,
+        "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)",
+        "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.8078.4 Safari/537.36",
+        "visibility": "visible"
+      },
+      {
+        "env": "desktop-phone-cpu6x",
+        "cpuThrottle": 6,
+        "params": {
+          "n": 120,
+          "mode": "raf",
+          "zoom": 2,
+          "sec": 30
+        },
+        "done": true,
+        "phase": "done",
+        "elapsedSec": 30.03,
+        "screenFps": 17.98,
+        "drawFps": 17.98,
+        "drawMs": {
+          "p50": 1.4,
+          "p95": 2.3,
+          "max": 21.6,
+          "mean": 1.46,
+          "count": 540
+        },
+        "longFrames": 240,
+        "maxFrameGapMs": 83.2,
+        "perSecond": [
+          {
+            "t": 1,
+            "fps": 18.69,
+            "draws": 18.69
+          },
+          {
+            "t": 2,
+            "fps": 18.69,
+            "draws": 18.69
+          },
+          {
+            "t": 3,
+            "fps": 17.81,
+            "draws": 17.81
+          },
+          {
+            "t": 4,
+            "fps": 18.1,
+            "draws": 18.1
+          },
+          {
+            "t": 5,
+            "fps": 18.39,
+            "draws": 18.39
+          },
+          {
+            "t": 6,
+            "fps": 17.42,
+            "draws": 17.42
+          },
+          {
+            "t": 7,
+            "fps": 17.7,
+            "draws": 17.7
+          },
+          {
+            "t": 8,
+            "fps": 17.14,
+            "draws": 17.14
+          },
+          {
+            "t": 9,
+            "fps": 17.42,
+            "draws": 17.42
+          },
+          {
+            "t": 10,
+            "fps": 17.71,
+            "draws": 17.71
+          },
+          {
+            "t": 11,
+            "fps": 18,
+            "draws": 18
+          },
+          {
+            "t": 12,
+            "fps": 17.71,
+            "draws": 17.71
+          },
+          {
+            "t": 13,
+            "fps": 18,
+            "draws": 18
+          },
+          {
+            "t": 14,
+            "fps": 19.36,
+            "draws": 19.36
+          },
+          {
+            "t": 15,
+            "fps": 19,
+            "draws": 19
+          },
+          {
+            "t": 16,
+            "fps": 19.05,
+            "draws": 19.05
+          },
+          {
+            "t": 17,
+            "fps": 18.69,
+            "draws": 18.69
+          },
+          {
+            "t": 18,
+            "fps": 18.1,
+            "draws": 18.1
+          },
+          {
+            "t": 20,
+            "fps": 17.71,
+            "draws": 17.71
+          },
+          {
+            "t": 21,
+            "fps": 17.7,
+            "draws": 17.7
+          },
+          {
+            "t": 22,
+            "fps": 17.14,
+            "draws": 17.14
+          },
+          {
+            "t": 23,
+            "fps": 17.42,
+            "draws": 17.42
+          },
+          {
+            "t": 24,
+            "fps": 17.42,
+            "draws": 17.42
+          },
+          {
+            "t": 25,
+            "fps": 17.71,
+            "draws": 17.71
+          },
+          {
+            "t": 26,
+            "fps": 17.42,
+            "draws": 17.42
+          },
+          {
+            "t": 27,
+            "fps": 17.71,
+            "draws": 17.71
+          },
+          {
+            "t": 28,
+            "fps": 17.42,
+            "draws": 17.42
+          },
+          {
+            "t": 29,
+            "fps": 17.71,
+            "draws": 17.71
+          },
+          {
+            "t": 30,
+            "fps": 19,
+            "draws": 19
+          }
+        ],
+        "heapUsedMB": 242.23,
+        "heapUsedStartMB": 242.23,
+        "sheetMB": 26.16,
+        "frameCacheMB": 4.75,
+        "frameCanvases": 240,
+        "bakeMs": 5.1,
+        "precomposeMs": 463.2,
+        "dpr": 3,
+        "dprUsed": 2,
+        "scale": 4,
+        "screen": {
+          "w": 390,
+          "h": 844,
+          "canvasW": 780,
+          "canvasH": 1688
+        },
+        "visibleTiles": 55,
+        "hiddenCount": 0,
+        "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)",
+        "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.8078.4 Safari/537.36",
+        "visibility": "visible"
+      }
+    ]
+  },
+  "tablet": {
+    "note": "USB 연결 실기기 Android Chrome (Chrome 원격 점검 CDP)",
+    "device": {
+      "serial": "R54Y8014EEE",
+      "model": "SM-X930",
+      "android": "17",
+      "soc": "MT6991"
+    },
+    "zoom": 2,
+    "sec": 30,
+    "error": "못 잼 — 태블릿을 사람이 다른 앱(com.enfpdev.tabdisplay, 태블릿을 맥 보조 화면으로 쓰는 앱)으로 쓰고 있었음. adb로 Chrome을 앞으로 띄울 때마다 약 3~11초 안에 최근 앱 화면을 거쳐 tabdisplay로 되돌아감(logcat wm_set_resumed_activity 12:09:37→12:09:48, 12:32:15→12:32:20 두 번). 측정 탭이 숨겨지면 PerfTest가 설계대로 그리기를 멈추므로 측정이 끝나지 않음. 사용자 작업을 방해하지 않으려고 중단. 화면 잠금은 아니었음(isKeyguardShowing=false). 5분 측정·배터리·Chrome 메모리 전후도 같은 이유로 못 잼",
+    "smoke": "12:09 첫 연결 때 n=10 · cap · 5초: 화면 59.9fps, 그린 10.98fps, 그리기 p50 0.5 / p95 0.7 / max 1.3ms, 긴 프레임 0 (Chrome 159, 이 한 건 뒤 탭이 가려져 다음 실행이 멈춤)",
+    "batteryAtStop": " USB powered: true; level: 95; temperature: 285;",
+    "runs": []
+  }
+}
