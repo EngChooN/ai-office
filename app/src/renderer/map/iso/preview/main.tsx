@@ -11,6 +11,7 @@ import { SpacesGallery } from './SpacesGallery'
 import { RibbonTest } from './RibbonTest'
 import { PartitionTest } from './PartitionTest'
 import { PerfTest } from './PerfTest'
+import { OfficeTest } from './OfficeTest'
 
 const q = new URLSearchParams(location.search)
 // ?gallery=1 → 그림 모음(이디자 A3: 품목 4방향·재질 단계·직원·고정 칸)
@@ -25,12 +26,16 @@ const isRibbon = q.get('ribbon') === '1'
 const isPartition = q.get('partition') === '1'
 // ?perf=1 → 새 사무실 0단계 시험: Canvas 그리기 속도 측정(휴대폰·태블릿 실기기용)
 const isPerf = q.get('perf') === '1'
+// ?office=1 → 새 사무실 1단계: 내부 한 방 조립 + 리본 직원 행동 (studio-one 그림, 정리드 12-18)
+const isOffice = q.get('office') === '1'
 
 // 직원 그림(PixelLab)과 새 가구 그림(스위치가 켜져 있으면)을 다 읽고 그린다
 void Promise.all([preloadPixelLab(), USE_RENEWAL_ART ? preloadOfficeArt() : null]).then(() =>
   createRoot(document.getElementById('root')!).render(
     <StrictMode>
-      {isPerf ? (
+      {isOffice ? (
+        <OfficeTest />
+      ) : isPerf ? (
         <PerfTest />
       ) : isPartition ? (
         <PartitionTest />
