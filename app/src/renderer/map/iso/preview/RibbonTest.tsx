@@ -1,14 +1,13 @@
 // 새 사무실 0단계 시험 — 리본 직원 1명 (iso-preview.html?ribbon=1). 앱 본 화면·저장 데이터와 무관 (2026-12-18)
-// 그림은 PixelLab 시트만 쓴다(ribbonSheet.ts). 바닥 칸 64×32 기준선만 선으로 긋는다(크기 비교용, 그림 아님).
+// 그림은 PixelLab 시트만 쓴다(ribbonSheet.ts · 쪽 파일 불러오기 ribbonLoad.ts). 바닥 칸 64×32 기준선만 선으로 긋는다(크기 비교용, 그림 아님).
 // 캡처용 주소 값: &view=stage|grid · &auto=0 · &act=walk · &dir=south-east · &f=3 · &hair=#2b2b33 · &skin=#8d5a3b
 //                &top=off|#7fb8ff · &bottoms=off|#8a8f99 · &shoes=off|#2c3e70 · &hat=on · &zoom=3
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
-import type { Cv } from '../isoArt'
+import { RibbonSheetStore, ribbonNeeds } from '../ribbonLoad'
 import {
   cvToCanvas,
   DEFAULT_LOOK,
-  loadRibbonSheets,
   RIBBON_ACTIONS,
   RIBBON_CELL,
   RIBBON_DIRS,
@@ -16,11 +15,11 @@ import {
   RibbonCache,
   ribbonAction,
   ribbonFrameCount,
+  ribbonSrcCell,
   type ClothPart,
   type RibbonAction,
   type RibbonDir,
   type RibbonLook,
-  type RibbonPart,
 } from '../ribbonSheet'
 
 const q = new URLSearchParams(location.search)
@@ -77,22 +76,43 @@ function lookFromQuery(): RibbonLook {
   const cloth = (p: ClothPart) => ({ on: q.get(p) !== 'off', color: pickColor(q.get(p)) })
   return { hair: pickColor(q.get('hair')), skin: pickColor(q.get('skin')), cloth: { top: cloth('top'), bottoms: cloth('bottoms'), shoes: cloth('shoes') }, hat: q.get('hat') === 'on' }
 }
+/** 화면에서 모든 동작을 고를 수 있으니 그 생김새에 필요한 부위 × 전체 동작 */
+const needsOf = (look: RibbonLook) => ribbonNeeds([{ look, actions: RIBBON_ACTIONS }])
 
 export function RibbonTest() {
-  const [sheets, setSheets] = useState<Record<RibbonPart, Cv> | null>(null)
+  const [store] = useState(() => new RibbonSheetStore())
+  const [firstLook] = useState<RibbonLook>(() => ({ ...DEFAULT_LOOK, ...lookFromQuery() }))
+  const [ready, setReady] = useState(false)
   const [error, setError] = useState<string | null>(null)
   useEffect(() => {
-    loadRibbonSheets().then(setSheets, (e: unknown) => setError(String(e)))
-  }, [])
+    store.ensure(needsOf(firstLook)).then(
+      () => setReady(true),
+      (e: unknown) => setError(String(e)),
+    )
+  }, [store, firstLook])
   if (error) return <p style={{ padding: 20, color: '#b00' }}>시트를 읽지 못했습니다: {error}</p>
-  if (!sheets) return <p style={{ padding: 20 }}>리본 직원 시트를 읽는 중…</p>
-  return <RibbonLab sheets={sheets} />
+  if (!ready) return <p style={{ padding: 20 }}>리본 직원 시트를 읽는 중…</p>
+  return <RibbonLab store={store} firstLook={firstLook} />
 }
 
-function RibbonLab({ sheets }: { sheets: Record<RibbonPart, Cv> }) {
-  const cache = useMemo(() => new RibbonCache(sheets), [sheets])
+function RibbonLab({ store, firstLook }: { store: RibbonSheetStore; firstLook: RibbonLook }) {
+  // store.sheets는 같은 객체에 쪽 파일이 더해진다 — 보관함은 한 번만 만든다
+  const cache = useMemo(() => new RibbonCache(store.sheets), [store])
   const timeline = useMemo(buildTimeline, [])
-  const [look, setLook] = useState<RibbonLook>(() => ({ ...DEFAULT_LOOK, ...lookFromQuery() }))
+  /** look = 고른 생김새, shown = 쪽 파일을 다 불러와 그리는 생김새 (모자를 켜면 hat 쪽 파일을 불러온 뒤 바뀐다) */
+  const [look, setLook] = useState<RibbonLook>(firstLook)
+  const [shown, setShown] = useState<RibbonLook>(firstLook)
+  const [loadError, setLoadError] = useState<string | null>(null)
+  useEffect(() => {
+    let live = true
+    store.ensure(needsOf(look)).then(
+      () => live && setShown(look),
+      (e: unknown) => live && setLoadError(String(e)),
+    )
+    return () => {
+      live = false
+    }
+  }, [store, look])
   const [view, setView] = useState(q.get('view') === 'grid' ? 'grid' : 'stage')
   const [auto, setAuto] = useState(q.get('auto') !== '0')
   const [action, setAction] = useState<RibbonAction>((RIBBON_ACTIONS as readonly string[]).includes(q.get('act') ?? '') ? (q.get('act') as RibbonAction) : 'idle')
@@ -100,7 +120,7 @@ function RibbonLab({ sheets }: { sheets: Record<RibbonPart, Cv> }) {
   const [paused, setPaused] = useState(q.has('f'))
   const [tick, setTick] = useState(Number(q.get('f')) || 0)
   const [zoom, setZoom] = useState(Number(q.get('zoom')) || 3)
-  const [mem, setMem] = useState({ bytes: 0, count: 0 })
+  const [mem, setMem] = useState({ bytes: 0, count: 0, sheetBytes: 0 })
   const stage = useRef<HTMLCanvasElement>(null)
   const big = useRef<HTMLCanvasElement>(null)
 
@@ -125,14 +145,14 @@ function RibbonLab({ sheets }: { sheets: Record<RibbonPart, Cv> }) {
     const ox = STAGE_W / 2
     const oy = STAGE_H / 2 - 10
     drawFloorGuide(ctx, ox, oy)
-    const cell = cvToCanvas(cache.frame(look, shot.action, shot.dir, shot.n))
+    const cell = cvToCanvas(cache.frame(shown, shot.action, shot.dir, shot.n))
     ctx.drawImage(cell, ox + shot.x - RIBBON_FOOT.x, oy + shot.y - RIBBON_FOOT.y)
     const zx = z.getContext('2d')!
     zx.imageSmoothingEnabled = false
     zx.clearRect(0, 0, z.width, z.height)
     zx.drawImage(c, 0, 0, z.width, z.height)
-    setMem({ bytes: cache.bytes(), count: cache.count })
-  }, [view, cache, look, shot.action, shot.dir, shot.n, shot.x, shot.y, zoom])
+    setMem({ bytes: cache.bytes(), count: cache.count, sheetBytes: store.bytes() })
+  }, [view, cache, store, shown, shot.action, shot.dir, shot.n, shot.x, shot.y, zoom])
 
   const setCloth = (p: ClothPart, v: Partial<RibbonLook['cloth'][ClothPart]>) => setLook((l) => ({ ...l, cloth: { ...l.cloth, [p]: { ...l.cloth[p], ...v } } }))
 
@@ -180,12 +200,13 @@ function RibbonLab({ sheets }: { sheets: Record<RibbonPart, Cv> }) {
           <figure style={{ margin: 0 }}>
             <canvas ref={big} width={STAGE_W * zoom} height={STAGE_H * zoom} style={{ background: '#ffffff', border: '1px solid #d6e2f0', imageRendering: 'pixelated' }} />
             <figcaption style={{ color: '#5b6b7c' }}>
-              {zoom}배 · {ACTION_LABEL[shot.action]} {DIR_LABEL[shot.dir]} {shot.n + 1}/{ribbonFrameCount(shot.action)}장 (시트 열 {ribbonAction(shot.action).columns[shot.n]}) · 합성 보관 {mem.count}줄 {(mem.bytes / 1024 / 1024).toFixed(2)}MB
+              {zoom}배 · {ACTION_LABEL[shot.action]} {DIR_LABEL[shot.dir]} {shot.n + 1}/{ribbonFrameCount(shot.action)}장 (시트 열 {ribbonSrcCell(shot.action, shot.dir, shot.n).col}) · 합성 보관 {mem.count}줄 {(mem.bytes / 1024 / 1024).toFixed(2)}MB · 쪽 파일 {(mem.sheetBytes / 1024 / 1024).toFixed(2)}MB
+              {loadError && <span style={{ color: '#b00' }}> · 시트를 읽지 못했습니다: {loadError}</span>}
             </figcaption>
           </figure>
         </div>
       ) : (
-        <AllFrames cache={cache} look={look} zoom={zoom} />
+        <AllFrames cache={cache} look={shown} zoom={zoom} />
       )}
     </div>
   )

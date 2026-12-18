@@ -82,3 +82,15 @@ test('필요한 그림만: 보이는 직원이 입은 파츠의 시트 부위만
   assert.ok(sheetsNeeded([plain, beret]).has('ribbon/hat'))
   assert.ok(!sheetsNeeded([plain, beret]).has('ribbon/head'))
 })
+
+test('필요한 그림만 + 동작 조건: 그 직원이 쓰는 동작의 쪽 파일만, 일어서기는 앉기 쪽 파일, 모자는 쓴 직원이 있을 때만', () => {
+  const plain = lookFromAvatar(encodeChoice(ZERO))
+  const walker = [...sheetsNeeded([{ look: plain, actions: ['walk', 'idle'] }])].sort()
+  assert.deepEqual(walker, ['body', 'bottoms', 'hair', 'shoes', 'top'].flatMap((p) => [`ribbon/${p}@idle`, `ribbon/${p}@walk`]).sort())
+  assert.deepEqual([...sheetsNeeded([{ look: plain, actions: ['stand'] }])].sort(), [...sheetsNeeded([{ look: plain, actions: ['sit'] }])].sort())
+  assert.ok(![...sheetsNeeded([{ look: plain, actions: ['sit', 'stand', 'work'] }])].some((k) => k.endsWith('@walk') || k.endsWith('@idle')))
+  const beret: LookV2 = { ...plain, parts: { ...plain.parts, head: 'head_beret' } }
+  const both = sheetsNeeded([{ look: plain, actions: ['walk'] }, { look: beret, actions: ['work'] }])
+  assert.ok(both.has('ribbon/hat@work') && !both.has('ribbon/hat@walk'), '모자는 쓴 직원의 동작만')
+  assert.ok(![...sheetsNeeded([{ look: plain, actions: ['walk', 'work', 'sit', 'idle'] }])].some((k) => k.startsWith('ribbon/hat')), '아무도 안 쓰면 모자 없음')
+})

@@ -91,16 +91,29 @@ export function lookOfStaff(staff: { id: string; avatar: number }, staffLook: Re
   return staffLook[staff.id] ?? lookFromAvatar(staff.avatar, catalog)
 }
 
+/** 직원 동작 → 쪽 파일(슬림 시트) 이름. 일어서기는 앉기 쪽 파일을 거꾸로 쓴다 (renderer ribbon-slim/manifest.json actions.sheet와 같아야 함 — ribbonSlim 시험이 본다) */
+export const STAFF_ACTION_SHEET = { idle: 'idle', walk: 'walk', sit: 'sit', stand: 'sit', work: 'work' } as const
+export type StaffAction = keyof typeof STAFF_ACTION_SHEET
+
 /**
  * 화면에 필요한 그림 파일만 고르기: 보이는 직원들의 외형 → 'sheet/part' 목록.
- * 직원 시트 메모리(26MB)가 휴대폰 기준(20MB)을 넘으므로, 안 쓰는 파츠 시트는 불러오지 않게 하는 입구
+ * 직원 시트 메모리(26MB)가 휴대폰 기준(20MB)을 넘으므로, 안 쓰는 파츠 시트는 불러오지 않게 하는 입구.
+ * 동작 조건: 항목을 { look, actions }로 주면 그 직원이 쓰는 동작의 쪽 파일만 'sheet/part@동작쪽' 으로 고른다
+ * (예: 걷기·대기만 하는 직원 → '@walk'·'@idle'만, 앉기·일어서기는 같은 '@sit'). 모자 쪽 파일은 모자를 쓴 직원이 있을 때만 나온다
  */
-export function sheetsNeeded(looks: Iterable<LookV2>, catalog: Catalog = CATALOG): Set<string> {
+export function sheetsNeeded(looks: Iterable<LookV2 | { look: LookV2; actions: Iterable<StaffAction> }>, catalog: Catalog = CATALOG): Set<string> {
   const out = new Set<string>()
-  for (const look of looks)
+  for (const item of looks) {
+    const withActions = 'look' in item
+    const look = withActions ? item.look : item
+    const sheets = withActions ? [...new Set([...item.actions].map((a) => STAFF_ACTION_SHEET[a]))] : null
     for (const id of Object.values(look.parts)) {
       const p = id && catalog.parts.find((x) => x.id === id)
-      if (p) out.add(`${p.art.sheet}/${p.art.part}`)
+      if (!p) continue
+      const base = `${p.art.sheet}/${p.art.part}`
+      if (!sheets) out.add(base)
+      else for (const s of sheets) out.add(`${base}@${s}`)
     }
+  }
   return out
 }

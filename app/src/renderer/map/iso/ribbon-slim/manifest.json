@@ -1,0 +1,281 @@
+{
+  "note": "자동 생성 — scripts/office-new/slim-ribbon.mts. 손으로 고치지 말 것. 칸·발 기준점은 원본과 같고, 행 = dirs 순서, 열 = srcColumns 순서",
+  "source": "docs/design-refresh/office-new/ribbon-pixellab/manifest.json",
+  "canvas": [
+    72,
+    72
+  ],
+  "anchor": [
+    36,
+    57
+  ],
+  "drawOrder": [
+    "body",
+    "bottoms",
+    "shoes",
+    "top",
+    "hair",
+    "head"
+  ],
+  "hatReplaces": "head",
+  "dirs": [
+    "south-east",
+    "north-east",
+    "north-west",
+    "south-west"
+  ],
+  "sheets": {
+    "idle": {
+      "srcRows": {
+        "south-east": 17,
+        "north-east": 18,
+        "north-west": 19,
+        "south-west": 20
+      },
+      "srcColumns": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ],
+      "size": [
+        648,
+        288
+      ]
+    },
+    "walk": {
+      "srcRows": {
+        "south-east": 13,
+        "north-east": 14,
+        "north-west": 15,
+        "south-west": 16
+      },
+      "srcColumns": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ],
+      "size": [
+        648,
+        288
+      ]
+    },
+    "sit": {
+      "srcRows": {
+        "south-east": 9,
+        "north-east": 10,
+        "north-west": 11,
+        "south-west": 12
+      },
+      "srcColumns": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ],
+      "size": [
+        648,
+        288
+      ]
+    },
+    "work": {
+      "srcRows": {
+        "south-east": 1,
+        "north-east": 2,
+        "north-west": 3,
+        "south-west": 4
+      },
+      "srcColumns": [
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ],
+      "size": [
+        432,
+        288
+      ]
+    }
+  },
+  "actions": {
+    "idle": {
+      "sheet": "idle",
+      "columns": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ],
+      "loop": true
+    },
+    "walk": {
+      "sheet": "walk",
+      "columns": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ],
+      "loop": true
+    },
+    "sit": {
+      "sheet": "sit",
+      "columns": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ],
+      "loop": false
+    },
+    "work": {
+      "sheet": "work",
+      "columns": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "loop": true
+    },
+    "stand": {
+      "sheet": "sit",
+      "columns": [
+        8,
+        7,
+        6,
+        5,
+        4,
+        3,
+        2,
+        1,
+        0
+      ],
+      "loop": false
+    }
+  },
+  "parts": {
+    "body": {
+      "files": {
+        "idle": "body-idle.png",
+        "walk": "body-walk.png",
+        "sit": "body-sit.png",
+        "work": "body-work.png"
+      },
+      "main": [
+        246,
+        183,
+        130
+      ]
+    },
+    "bottoms": {
+      "files": {
+        "idle": "bottoms-idle.png",
+        "walk": "bottoms-walk.png",
+        "sit": "bottoms-sit.png",
+        "work": "bottoms-work.png"
+      },
+      "main": [
+        33,
+        45,
+        83
+      ]
+    },
+    "shoes": {
+      "files": {
+        "idle": "shoes-idle.png",
+        "walk": "shoes-walk.png",
+        "sit": "shoes-sit.png",
+        "work": "shoes-work.png"
+      },
+      "main": [
+        210,
+        212,
+        216
+      ]
+    },
+    "top": {
+      "files": {
+        "idle": "top-idle.png",
+        "walk": "top-walk.png",
+        "sit": "top-sit.png",
+        "work": "top-work.png"
+      },
+      "main": [
+        253,
+        247,
+        228
+      ]
+    },
+    "hair": {
+      "files": {
+        "idle": "hair-idle.png",
+        "walk": "hair-walk.png",
+        "sit": "hair-sit.png",
+        "work": "hair-work.png"
+      },
+      "main": [
+        182,
+        108,
+        77
+      ]
+    },
+    "head": {
+      "files": {
+        "idle": "head-idle.png",
+        "walk": "head-walk.png",
+        "sit": "head-sit.png",
+        "work": "head-work.png"
+      },
+      "main": null
+    },
+    "hat": {
+      "files": {
+        "idle": "hat-idle.png",
+        "walk": "hat-walk.png",
+        "sit": "hat-sit.png",
+        "work": "hat-work.png"
+      },
+      "main": [
+        115,
+        72,
+        57
+      ]
+    }
+  }
+}

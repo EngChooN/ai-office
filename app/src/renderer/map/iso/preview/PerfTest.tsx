@@ -7,12 +7,11 @@
 //   cap = 초당 10프레임 목표, 직원 그림이 바뀔 때만 그린다 / raf = 화면 갱신마다 세 층을 전부 다시 그린다(최대 부하)
 // 결과: window.__perf (끝나면 done = true), 화면 왼쪽 위에도 표시
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
-import type { Cv } from '../isoArt'
+import { RibbonSheetStore, ribbonNeeds } from '../ribbonLoad'
 import {
   composeRibbon,
   cvToCanvas,
   DEFAULT_LOOK,
-  loadRibbonSheets,
   RIBBON_CELL,
   RIBBON_FOOT,
   RibbonCache,
@@ -20,7 +19,6 @@ import {
   type RibbonAction,
   type RibbonDir,
   type RibbonLook,
-  type RibbonPart,
 } from '../ribbonSheet'
 
 const q = new URLSearchParams(location.search)
@@ -123,17 +121,22 @@ function gpuName(): string | null {
 }
 
 export function PerfTest() {
-  const [sheets, setSheets] = useState<Record<RibbonPart, Cv> | null>(null)
+  const [store, setStore] = useState<RibbonSheetStore | null>(null)
   const [error, setError] = useState<string | null>(null)
   useEffect(() => {
-    loadRibbonSheets().then(setSheets, (e: unknown) => setError(String(e)))
+    // 쓰는 생김새(LOOKS) × 동작(ACTS)에 필요한 쪽 파일만 불러온다
+    const s = new RibbonSheetStore()
+    s.ensure(ribbonNeeds(LOOKS.map((look) => ({ look, actions: ACTS })))).then(
+      () => setStore(s),
+      (e: unknown) => setError(String(e)),
+    )
   }, [])
   if (error) return <p style={{ padding: 20, color: '#b00' }}>시트를 읽지 못했습니다: {error}</p>
-  if (!sheets) return <p style={{ padding: 20 }}>직원 시트를 읽는 중…</p>
-  return <PerfStage sheets={sheets} />
+  if (!store) return <p style={{ padding: 20 }}>직원 시트를 읽는 중…</p>
+  return <PerfStage store={store} />
 }
 
-function PerfStage({ sheets }: { sheets: Record<RibbonPart, Cv> }) {
+function PerfStage({ store }: { store: RibbonSheetStore }) {
   const bgRef = useRef<HTMLCanvasElement>(null)
   const dynRef = useRef<HTMLCanvasElement>(null)
   const ovRef = useRef<HTMLCanvasElement>(null)
@@ -163,6 +166,7 @@ function PerfStage({ sheets }: { sheets: Record<RibbonPart, Cv> }) {
 
     // ── 직원 그림 미리 합성 (측정 중에는 drawImage만) ──
     const t0 = performance.now()
+    const sheets = store.sheets
     const cache = new RibbonCache(sheets, 64 * 1024 * 1024)
     const frames = new Map<string, HTMLCanvasElement>()
     for (let l = 0; l < LOOKS.length; l++)
@@ -172,7 +176,8 @@ function PerfStage({ sheets }: { sheets: Record<RibbonPart, Cv> }) {
             // 기본 생김새는 composeRibbon으로 바로, 나머지는 RibbonCache(앱과 같은 줄 단위 보관)로 합성
             frames.set(`${l}|${act}|${dir}|${n}`, cvToCanvas(l === 0 ? composeRibbon(sheets, LOOKS[l], act, dir, n) : cache.frame(LOOKS[l], act, dir, n)))
     const precomposeMs = performance.now() - t0
-    const sheetBytes = Object.values(sheets).reduce((s, cv) => s + cv.w * cv.h * 4, 0)
+    /** 불러온 쪽 파일 해독 크기 합 */
+    const sheetBytes = store.bytes()
     const frameBytes = frames.size * RIBBON_CELL * RIBBON_CELL * 4
     const frameOf = (s: Staff) => frames.get(`${s.look}|${s.act}|${s.dir}|${s.n % ribbonFrameCount(s.act)}`)!
 
@@ -507,7 +512,7 @@ function PerfStage({ sheets }: { sheets: Record<RibbonPart, Cv> }) {
       stop()
       document.removeEventListener('visibilitychange', onVis)
     }
-  }, [sheets])
+  }, [store])
 
   const layer: CSSProperties = { position: 'absolute', inset: 0, width: '100vw', height: '100vh', imageRendering: 'pixelated' }
   return (

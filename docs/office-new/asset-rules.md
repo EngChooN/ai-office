@@ -116,6 +116,13 @@ sy = oy + (u + v) × 16     // 16 = 바닥 칸 세로 32 ÷ 2
 - 착석 중간 장에서 몸이 기울어 튀어 보일 수 있다는 우려가 있습니다(tech-design 2-4, 추정). 결함이면 **PixelLab에서 다시 뽑아 고치고 코드로 보정하지 않습니다.**
 - 동작별 몸 위치 이동은 시트 그림에 이미 들어 있으므로, 따로 오프셋 표를 두지 않습니다.
 
+### 4-5. 슬림 시트 (불러오기용 변환본, 12-18)
+- 원본 시트(648×1512)를 그대로 다 불러오면 해독 메모리가 26.16MB라, 앱은 **변환본만** 읽습니다. 원본은 고치지 않습니다.
+- 변환: `cd app && npm run slim:ribbon` (`scripts/office-new/slim-ribbon.mts`). 안 쓰는 행(0 회전·5~8 미사용 work)을 빼고, **부위 × 동작(idle·walk·sit·work)** 쪽 파일로 나눕니다. stand는 sit 쪽 파일을 거꾸로 써서 파일이 없습니다.
+- 쪽 파일 = 4행(방향, `south-east`·`north-east`·`north-west`·`south-west` 순) × 그 동작이 쓰는 열만(work는 원본 3~8열 6칸). 칸 72·칸 안 위치·발 기준점 (36,57)은 원본과 같습니다. 전부 불러와도 18.27MB, 실제로는 보이는 직원이 입은 부위 × 쓰는 동작만 불러옵니다(`ribbonLoad.ts`, `sheetsNeeded` 동작 조건).
+- 색 입히기 기준 색(주된 색)은 **원본 전체 시트에서 재서** 변환본 설명서 `parts.*.main`에 적습니다. 원본 칸 번호(`srcRows`·`srcColumns`)도 남겨, 장마다 발 기준점 표(`style.footMeasured`, 원본 행·열 기준)가 그대로 맞습니다.
+- **원본을 바꾸거나 새 부위를 받으면 반드시 `npm run slim:ribbon`을 다시 돌립니다.** 변환본이 원본과 다르면 `scripts/ribbonSlim.test.mts`가 실패합니다(모든 칸 대조 + 변환 전·후 합성 픽셀 동일).
+
 ---
 
 ## 5. 색 입히기 규칙
@@ -205,7 +212,8 @@ sy = oy + (u + v) × 16     // 16 = 바닥 칸 세로 32 ÷ 2
 
 | 대상 | 규칙 | 근거 |
 |---|---|---|
-| 직원 시트 폴더 | `docs/design-refresh/office-new/ribbon-pixellab/` 한 폴더에 부위 PNG + `manifest.json` | 현재 위치, `ribbonSheet.ts`가 이 폴더를 읽음 |
+| 직원 시트 폴더 (원본) | `docs/design-refresh/office-new/ribbon-pixellab/` 한 폴더에 부위 PNG + `manifest.json`. 앱은 직접 읽지 않고 4-5 슬림 시트로 바꿔 읽음 | 현재 위치, 이디자 산출물 |
+| 직원 슬림 시트 (변환본) | `app/src/renderer/map/iso/ribbon-slim/<부위>-<동작>.png` + `manifest.json`, 자동 생성 | `npm run slim:ribbon` (12-18) |
 | 직원 부위 파일 | 부위 이름 그대로: `body.png`·`bottoms.png`·`shoes.png`·`top.png`·`hair.png`·`head.png`·`hat.png` | manifest `parts.*.file` |
 | 직원 참고 그림 | `worn.png`(모두 입은 합본, 재생에 안 씀), `preview-1x.png`(648×432), `review-1x.png`(648×360) | 폴더 실물 |
 | 시험 캡처 | `test-shots/` 아래 | 폴더 실물(이름 규칙은 없음) |
