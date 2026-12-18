@@ -40,7 +40,14 @@
     },
     "head": {
       "file": "head.png",
-      "id": "44e83f24-53a7-441d-9667-0e004c59becf"
+      "id": "44e83f24-53a7-441d-9667-0e004c59becf",
+      "label": "앞 리본"
+    },
+    "hat": {
+      "file": "hat.png",
+      "id": "55faa5af-f424-4051-83bc-c666edfab1c9",
+      "replaces": "head",
+      "label": "하늘색 베레모"
     }
   },
   "actions": {
@@ -114,11 +121,8 @@
         "north-west": 3,
         "south-west": 4
       },
-      "frameCount": 9,
+      "frameCount": 6,
       "columns": [
-        0,
-        1,
-        2,
         3,
         4,
         5,
@@ -126,7 +130,8 @@
         7,
         8
       ],
-      "loop": true
+      "loop": true,
+      "note": "남동쪽 0~2열은 진입용. 남서쪽은 3장씩 두 번 반복."
     },
     "stand": {
       "rows": {
@@ -213,9 +218,47 @@
         "row": 4,
         "type": "animation",
         "frame_count": 9,
-        "animation": "typing",
-        "animation_group_id": "35459912-db16-4f9c-b373-2c76e6870b65",
-        "direction": "south-west"
+        "animation": "typingSW",
+        "animation_group_id": "843f1f1a-cb53-42dd-8c5b-8b4c31222a32",
+        "direction": "south-west",
+        "sourceFrames": [
+          [
+            "843f1f1a-cb53-42dd-8c5b-8b4c31222a32",
+            0
+          ],
+          [
+            "843f1f1a-cb53-42dd-8c5b-8b4c31222a32",
+            1
+          ],
+          [
+            "9e6dd36f-fa0d-44cf-b861-87bd716842e3",
+            0
+          ],
+          [
+            "843f1f1a-cb53-42dd-8c5b-8b4c31222a32",
+            0
+          ],
+          [
+            "843f1f1a-cb53-42dd-8c5b-8b4c31222a32",
+            1
+          ],
+          [
+            "9e6dd36f-fa0d-44cf-b861-87bd716842e3",
+            0
+          ],
+          [
+            "843f1f1a-cb53-42dd-8c5b-8b4c31222a32",
+            0
+          ],
+          [
+            "843f1f1a-cb53-42dd-8c5b-8b4c31222a32",
+            1
+          ],
+          [
+            "9e6dd36f-fa0d-44cf-b861-87bd716842e3",
+            0
+          ]
+        ]
       },
       {
         "row": 5,
@@ -277,9 +320,20 @@
         "row": 12,
         "type": "animation",
         "frame_count": 9,
-        "animation": "sit",
-        "animation_group_id": "e3cb4007-c74e-42d8-b62e-e3e9520be269",
-        "direction": "south-west"
+        "animation": "sitSW",
+        "animation_group_id": "ea44859c-9b71-4397-9011-fdcc9c0d83b7",
+        "direction": "south-west",
+        "sourceColumns": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          5
+        ]
       },
       {
         "row": 13,
