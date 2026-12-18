@@ -18,6 +18,8 @@ import { DuoIcon } from '@/components/duo-icon'
 import { WorkDialog } from './work/WorkDialog'
 
 const PAD = 5
+/** 단계별 강조 안쪽 여백 — 맡기기 묶음은 맨 위가 글자 줄('예시를 누르면…')이라 기본 5px면 글자가 테두리에 붙는다 */
+const STEP_PAD: Record<string, number> = { x1: 12 }
 /** 높이를 재기 전 첫 자리 계산에 쓰는 안내 상자 높이 */
 const TIP_H_GUESS = 150
 /** 튜토리얼 상태가 아직 없을 때의 빈 목록 — 선택자가 매번 새 배열을 돌려주면 zustand가 끝없이 다시 그린다 */
@@ -40,8 +42,8 @@ const STEP_TARGET: Record<string, string> = {
   b3: 'tut-todos',
   b5: 'tut-finish',
 }
-/** 안내 상자를 놓는 순서 — 맡기기는 예시~입력칸 묶음 아래(위에 두면 제목을 가린다), 허락은 알림 줄 옆(펼친 [허용]을 가리지 않게), 결과는 줄 아래(옆에 두면 결과 내용을 가린다) */
-const STEP_SIDES: Record<string, readonly TipSide[]> = { x1: ['below', 'above'], x2: ['left', 'right', 'below'], x4: ['below', 'above', 'right'] }
+/** 안내 상자를 놓는 순서 — 맡기기는 예시~입력칸 묶음 아래, 낮은 창이면 오른쪽(위에 두면 '새 일을 맡겨 볼까요?' 제목·탭 줄을 가려 마지막에만), 허락은 알림 줄 옆(펼친 [허용]을 가리지 않게), 결과는 줄 아래(옆에 두면 결과 내용을 가린다) */
+const STEP_SIDES: Record<string, readonly TipSide[]> = { x1: ['below', 'right', 'above'], x2: ['left', 'right', 'below'], x4: ['below', 'above', 'right'] }
 
 function targetOf(tut: TutorialSnapshot): string | null {
   // 탭이 보이면 탭, 아니면 사이드바(폰은 아래 탭·더보기) 묶음을 가리킨다
@@ -218,7 +220,11 @@ export function TutorialGuide() {
   const act = (input: Parameters<typeof window.office.tutorialAct>[0]) => void window.office.tutorialAct(input)
   const left = tut.until === 'timer' && tut.waitMs !== null ? Math.max(0, Math.ceil((tut.waitMs - (now - tut.stepAt)) / 1000)) : null
   // 대상 옆에 둔다. 대상 없는 단계는 화면 아래 가운데, 폰은 언제나 아래 탭 위 (phone: 변형이 자리 변수보다 뒤에 와서 이긴다)
-  const tip = rect ? placeTip(rect, tipH, viewSize.w, viewSize.h, STEP_SIDES[tut.step]) : null
+  const pad = STEP_PAD[tut.step] ?? PAD
+  // 여백을 넓힌 단계는 늘어난 만큼 대상을 키워 자리를 잡는다 (강조 테두리와 안내 상자 사이 간격은 다른 단계와 같게)
+  const extra = pad - PAD
+  const placeRect = rect && extra ? { left: rect.left - extra, top: rect.top - extra, width: rect.width + extra * 2, height: rect.height + extra * 2 } : rect
+  const tip = placeRect ? placeTip(placeRect, tipH, viewSize.w, viewSize.h, STEP_SIDES[tut.step]) : null
 
   return (
     <>
@@ -226,7 +232,7 @@ export function TutorialGuide() {
         <div
           aria-hidden
           className="border-primary pointer-events-none fixed z-[84] rounded-lg border-2 transition-all duration-300"
-          style={{ left: rect.left - PAD, top: rect.top - PAD, width: rect.width + PAD * 2, height: rect.height + PAD * 2, boxShadow: '0 0 0 9999px var(--overlay-bg)' }}
+          style={{ left: rect.left - pad, top: rect.top - pad, width: rect.width + pad * 2, height: rect.height + pad * 2, boxShadow: '0 0 0 9999px var(--overlay-bg)' }}
         />
       )}
       <div
