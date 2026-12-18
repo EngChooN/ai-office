@@ -64,7 +64,6 @@ import { ensurePeerTables, sqlitePeerStore, type PeerStore } from './peer/peerSt
 import { cleanupLegacyPeerData, type LegacyPeerCleanupResult } from './peer/legacyPeerCleanup.ts'
 import { grantedLevels, grantedZones, runIsoMigration, runLevelGrants } from './isoMigrate.ts'
 import { runTwoDirMigration } from './isoTwoDirMigrate.ts'
-import { runOfficeMigration } from './officeV2Migrate.ts'
 
 // 사무실의 모든 영속 데이터는 사용자 데이터 폴더의 office.db 한 파일에 둔다
 let db: DatabaseSync
@@ -1845,11 +1844,6 @@ export function migrateShopToGrid(level: number, legacyLevel: number): ShopState
 /** 두 방향(r0·r3)으로 옮기기 (한 번만, 트랜잭션 하나) — 옮긴 상점 상태를 돌려준다 */
 export function migrateShopToTwoDir(level: number): ShopState {
   return runTwoDirMigration(db, { level })
-}
-
-/** 새 사무실 서랍 이전 (실험 스위치가 켜졌을 때만 부른다, 한 번만, 트랜잭션 하나) — grid를 비운 상점 상태를 돌려준다 */
-export function migrateShopToOfficeV2(): ShopState {
-  return runOfficeMigration(db).shop
 }
 
 /** 도달한 레벨의 기본 지급 가구 (레벨마다 한 번, 트랜잭션 하나) — 바뀌었으면 새 상점 상태, 아니면 null */

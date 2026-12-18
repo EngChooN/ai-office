@@ -167,7 +167,6 @@ import { serviceAccess, serviceOfTool, setServiceHooks } from './serviceConnect'
 import { serviceById } from '../shared/serviceCatalog'
 import { checkCollab, collabLimit, folderClash, GROUP_MAX_RECIPIENTS, parseApprovedPairs, sameScopes, scopesOf, withApproved, type ApprovedPair, type CollabCheck, type CollabScope } from '../shared/collabPairs'
 import { legacyLevelOfXp } from './isoMigrate'
-import { isOfficeV2On } from './officeV2Migrate'
 import type { GridItem, SeatSetPart } from '../shared/iso/furniture'
 import { ExternalWatcher, upgradeAskHook } from './external'
 import { loadDemoLive } from './demoLive'
@@ -745,8 +744,6 @@ export class Office extends EventEmitter<{
       const c = this.company()
       this.shop = db.migrateShopToGrid(c.level, legacyLevelOfXp(c.xp))
       this.shop = db.migrateShopToTwoDir(c.level)
-      // 새 사무실 서랍 이전 — 실험 스위치(AI_OFFICE_V2=1)일 때만. 꺼져 있으면 옛 사무실 그대로
-      if (isOfficeV2On()) this.shop = db.migrateShopToOfficeV2()
     } catch (e) {
       console.error('[office] migrateShopToGrid', e)
     }
