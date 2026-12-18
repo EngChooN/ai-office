@@ -33,14 +33,14 @@ const TUTORIAL_VIEW: Partial<Record<View, TutorialView>> = { map: 'office', boar
  * 업무 연습: 오늘의 업무 맡기기 칸 → 화면 위 알림 줄 → 처리 대기의 연습 완료 보고
  */
 const STEP_TARGET: Record<string, string> = {
-  x1: 'today-ask',
+  x1: 'today-ask-group',
   x2: 'island-line',
   x4: 'tut-result',
   b2: 'tut-meeting-start',
   b3: 'tut-todos',
   b5: 'tut-finish',
 }
-/** 안내 상자를 놓는 순서 — 맡기기는 입력칸 아래(위에 두면 예시 글을 가린다), 허락은 알림 줄 옆(펼친 [허용]을 가리지 않게), 결과는 줄 아래(옆에 두면 결과 내용을 가린다) */
+/** 안내 상자를 놓는 순서 — 맡기기는 예시~입력칸 묶음 아래(위에 두면 제목을 가린다), 허락은 알림 줄 옆(펼친 [허용]을 가리지 않게), 결과는 줄 아래(옆에 두면 결과 내용을 가린다) */
 const STEP_SIDES: Record<string, readonly TipSide[]> = { x1: ['below', 'above'], x2: ['left', 'right', 'below'], x4: ['below', 'above', 'right'] }
 
 function targetOf(tut: TutorialSnapshot): string | null {

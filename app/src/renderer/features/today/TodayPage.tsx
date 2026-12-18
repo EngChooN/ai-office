@@ -607,35 +607,38 @@ function TryTask({ staff, title = t('today.try.title'), isExamplesHidden }: { st
               </>
             ) : (
               <>
-                {!isExamplesHidden && (
-                  <>
-                    <div className="text-muted-foreground phone:text-base text-xs font-semibold">{t('today.try.hint')}</div>
-                    <div className="flex flex-wrap gap-2">
-                      {examples.map((ex) => (
-                        <Button key={ex} variant="outline" className="h-auto min-h-10 text-left whitespace-normal" onClick={() => setText(ex)}>
-                          {ex}
-                        </Button>
-                      ))}
-                    </div>
-                  </>
-                )}
                 {/* 처음 한 번: '새 일' 칸 옆 말풍선 (폰은 화면 아래). 이미 진짜 일을 맡겨 본 사람에게는 안 뜬다 (shared/firstHints) */}
                 <FirstHint id="today" target="today-ask" sides={['right', 'below', 'above']} />
-                <div data-tour="today-ask" className="flex flex-wrap items-center gap-2">
-                  <Input
-                    value={text}
-                    readOnly={isPracticeAsk}
-                    onChange={(e) => setText(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter' && !e.nativeEvent.isComposing) void send()
-                    }}
-                    placeholder={t('today.try.ph')}
-                    aria-label={t('today.try.ph')}
-                    className="min-w-0 flex-[1_1_220px]"
-                  />
-                  <Button disabled={!text.trim() || isBusy || !target} onClick={() => void send()}>
-                    <SendIcon /> {t('today.try.send', { name: target?.name ?? '' })}
-                  </Button>
+                {/* 연습 맡기기 걸음은 예시 버튼부터 눌러야 해서(입력칸은 읽기 전용) 예시~맡기기 버튼을 한 강조로 묶는다. 간격은 바깥 묶음 그대로 */}
+                <div data-tour="today-ask-group" className="flex flex-col gap-[inherit]">
+                  {!isExamplesHidden && (
+                    <>
+                      <div className="text-muted-foreground phone:text-base text-xs font-semibold">{t('today.try.hint')}</div>
+                      <div className="flex flex-wrap gap-2">
+                        {examples.map((ex) => (
+                          <Button key={ex} variant="outline" className="h-auto min-h-10 text-left whitespace-normal" onClick={() => setText(ex)}>
+                            {ex}
+                          </Button>
+                        ))}
+                      </div>
+                    </>
+                  )}
+                  <div data-tour="today-ask" className="flex flex-wrap items-center gap-2">
+                    <Input
+                      value={text}
+                      readOnly={isPracticeAsk}
+                      onChange={(e) => setText(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' && !e.nativeEvent.isComposing) void send()
+                      }}
+                      placeholder={t('today.try.ph')}
+                      aria-label={t('today.try.ph')}
+                      className="min-w-0 flex-[1_1_220px]"
+                    />
+                    <Button disabled={!text.trim() || isBusy || !target} onClick={() => void send()}>
+                      <SendIcon /> {t('today.try.send', { name: target?.name ?? '' })}
+                    </Button>
+                  </div>
                 </div>
                 {real.length > 1 && (
                   <label className="text-muted-foreground phone:text-base flex flex-wrap items-center gap-2 text-xs">
