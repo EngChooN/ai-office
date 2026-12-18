@@ -1,7 +1,9 @@
 // 새 사무실 0단계 시험 — Canvas 2D 그리기 속도·직원 그림 메모리 측정 (iso-preview.html?perf=1). 앱 본 화면·저장 데이터와 무관 (2026-12-18)
 // 설계 docs/office-new/tech-design.md 1-3(층 분리 캔버스)·1-4(휴대폰 기준)·2-4(리본 합성 캐시)를 흉내 낸다.
 //   ① 배경: 15×15 아이소 바닥(64×32) + 뒤쪽 벽 두 줄을 화면 크기 오프스크린 캔버스에 한 번만 굽는다
-//   ② 움직이는 층: 직원 N명 (리본 쪽 파일을 RibbonCache가 줄 단위로 합성·보관한 캔버스를 drawImage. 캐시에 없으면 그릴 때 합성 — 앱과 같음)
+//   ② 움직이는 층: 직원 N명 (리본 쪽 파일을 RibbonCache가 칸 단위로 합성·보관한 캔버스를 drawImage.
+//      그리는 도중엔 합성하지 않는다 — 없으면 대체 칸(같은 생김새)을 그리고 대기열에 넣어, 프레임마다 예산(&budget ms) 안에서만 합성.
+//      다음 장은 미리 대기열에, 층 전환은 새 층 첫 칸을 데운 뒤(최대 WARM_MAX_MS) 바꾼다)
 //   ③ 덧씌우기 층: 낮밤 색 반투명 사각형 하나
 // 주소 값: &n=10|30|60|120 · &mode=cap|raf · &zoom=2|3 · &sec=30
 //   cap = 초당 10프레임 목표, 직원 그림이 바뀔 때만 그린다 / raf = 화면 갱신마다 세 층을 전부 다시 그린다(최대 부하)
@@ -10,6 +12,7 @@
 //   &acts=ww|all (ww = 걷기·업무, all = 대기·걷기·앉기→업무→일어서기) · &floorSec=S S초마다 층 전환(0 = 끔. 층 A = 생김새 0..K-1, 층 B = K..2K-1)
 //   &floorMix=1 층마다 쓰는 부위·동작을 다르게: 층 A = 모자 없음 · 걷기+업무, 층 B = 모자 씀 · 대기+앉기(+일어서기). acts 값은 무시
 //     (쪽 파일 버리기 효과를 보려는 값. 층을 바꿀 때 직원 동작도 새 층 것으로 다시 고른다)
+//   &budget=ms 프레임당 합성 예산(기본 RIBBON_COMPOSE_BUDGET_MS)
 // 결과: window.__perf (끝나면 done = true), 화면 왼쪽 위에도 표시
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { RibbonSheetStore, retainRibbon, ribbonNeeds } from '../ribbonLoad'
@@ -18,6 +21,7 @@ import {
   DEFAULT_LOOK,
   lookKey,
   ribbonCacheLimitFor,
+  RIBBON_COMPOSE_BUDGET_MS,
   RIBBON_CELL,
   RIBBON_CELL_BYTES,
   RIBBON_FOOT,
@@ -27,8 +31,6 @@ import {
   ribbonFileOf,
   ribbonFrameCount,
   ribbonSheetBytes,
-  ribbonSheetOf,
-  ribbonStripBytes,
   type RibbonAction,
   type RibbonDir,
   type RibbonLook,
@@ -45,6 +47,10 @@ const SEC = Math.max(3, Number(q.get('sec')) || 30)
 const CACHE_Q = q.get('cacheMB')
 const CACHE_AUTO = CACHE_Q == null || CACHE_Q === '' || CACHE_Q === 'auto' || !Number.isFinite(Number(CACHE_Q))
 const CACHE_LIMIT = CACHE_AUTO ? ribbonCacheLimitFor(N) : Math.round(Math.max(0, Number(CACHE_Q)) * 1048576)
+/** 프레임당 합성 예산(ms) */
+const BUDGET_MS = Math.max(0.5, Number(q.get('budget')) || RIBBON_COMPOSE_BUDGET_MS)
+/** 층 전환 때 새 층 첫 칸을 데우며 기다리는 최대 시간 — 넘으면 덜 데워진 채 바꾸고 대체 칸으로 그린다 */
+const WARM_MAX_MS = 500
 /** 한 층의 서로 다른 생김새 수 */
 const K = Math.max(1, Math.round(Number(q.get('looks')) || 4))
 const FLOOR_MIX = q.get('floorMix') === '1'
@@ -139,18 +145,34 @@ interface Staff {
   left: number
   /** 이어서 할 동작 (앉기 → 업무 → 일어서기). 방향은 그대로 */
   next: { act: RibbonAction; left: number }[]
+  /** 정상 칸이 아닌 그림으로 연달아 그려진 횟수 (측정용) */
+  off?: number
 }
 
 interface PerfResult {
-  params: { n: number; mode: string; zoom: number; sec: number; looks: number; acts: string; floorSec: number; cacheMB: number | 'auto' }
+  params: { n: number; mode: string; zoom: number; sec: number; looks: number; acts: string; floorSec: number; cacheMB: number | 'auto'; budgetMs: number }
   done: boolean
   phase: 'loading' | 'warmup' | 'measuring' | 'done'
   elapsedSec: number
   screenFps: number
   drawFps: number
   drawMs: { p50: number; p95: number; max: number; mean: number; count: number }
+  /** 프레임 간격 > 50ms 횟수 (기존) / > 33ms 횟수 */
   longFrames: number
+  longFrames33: number
   maxFrameGapMs: number
+  /** 그리기 함수 시간 > 33ms / > 50ms 횟수 */
+  drawOver33: number
+  drawOver50: number
+  /** 대체 그림으로 그린 횟수 (같은 생김새의 다른 칸) / 그릴 그림이 없어 잠깐 생략한 횟수 */
+  fallbackDraws: number
+  skippedDraws: number
+  /** 한 직원이 정상 칸이 아닌 그림(대체·생략)으로 연달아 그려진 최대 횟수 — 엉뚱한 그림이 길게 보이는지 (cap: 1회 ≈ 100ms) */
+  offStreakMax: number
+  /** 한 프레임에서 합성(대기열 처리)에 쓴 최대 ms / 대기열 최대 길이 / 합성한 칸 수 누적 */
+  composeMsMax: number | null
+  queueMax: number
+  cellsComposed: number
   perSecond: { t: number; fps: number; draws: number }[]
   heapUsedMB: number | null
   heapUsedStartMB: number | null
@@ -170,7 +192,7 @@ interface PerfResult {
   cacheLimitMB: number
   /** 상한을 ribbonCacheLimitFor(n)으로 정했는지 */
   cacheLimitAuto: boolean
-  /** 새로 합성한 줄 수 / 상한 때문에 버린 줄 수 (데우기 포함 누적). 층 전환 retain으로 버린 줄은 evicted에 안 들어감 */
+  /** 새로 합성한 칸 수 / 상한 때문에 버린 칸 수 (데우기 포함 누적). 층 전환 retain으로 버린 칸은 evicted에 안 들어감 */
   cacheComposed: number
   cacheEvicted: number
   /** 그중 측정 구간(데우기 뒤)에서 생긴 수 */
@@ -181,13 +203,15 @@ interface PerfResult {
   floorSwitches: number
   /** 층 전환: store.ensure 시작 → 끝 시간(ms) 목록 */
   floorEnsureMs: number[]
+  /** 층 전환: 쪽 파일 다 온 뒤 새 층 첫 칸 데우기 → 바꾸기까지 시간(ms) 목록 */
+  floorWarmMs: number[]
   looks: number
   acts: string
   /** 예전 '미리 합성한 장 캐시' 자리 — 이제 합성 캐시의 지금 값(MB)과 그 안의 칸 캔버스 수(줄 × 장)로 뜻을 맞췄다 */
   frameCacheMB: number
   frameCanvases: number
   bakeMs: number
-  /** 시작 때 층 A 생김새 × 동작 × 4방향 데우기 시간 (상한까지만 데움) */
+  /** 시작 때 층 A 생김새 × 동작 × 4방향 데우기 시간 (상한까지만 데움, 측정 전) / 그때 만든 칸 수 */
   precomposeMs: number
   precomposeStrips: number
   dpr: number
@@ -273,26 +297,22 @@ function PerfStage({ store }: { store: RibbonSheetStore }) {
     const offY = H / 2 - isoY(MAP / 2, MAP / 2) * S
     const toScreen = (wx: number, wy: number) => [offX + wx * S, offY + wy * S] as const
 
-    // ── 직원 그림 합성 캐시 (캔버스 한 벌만 보관. 없으면 그릴 때 합성) ──
+    // ── 직원 그림 합성 캐시 (캔버스 한 벌만 보관. 그리는 도중엔 합성하지 않고 대기열 → 프레임마다 예산 안에서 합성) ──
     const cache = new RibbonCache<HTMLCanvasElement>(store.sheets, { toImage: cvToCanvas, limitBytes: CACHE_LIMIT })
-    // 시작 때 층 A 생김새 × 동작 × 4방향을 한 번 데운다 — 상한을 넘기면 곧 버릴 줄이라 상한까지만
+    // 시작 때(측정 전) 층 A 생김새 × 동작 × 4방향을 미리 데우기(우선 2)로 넣고 한 번에 처리 — 상한까지만(빈자리 없으면 우선 2는 버려짐)
     const t0 = performance.now()
-    {
-      const warmed = new Set<string>()
-      outer: for (const { look } of floorSpec(0))
-        for (const act of actsOf(0))
-          for (const dir of DIRS) {
-            const key = `${lookKey(look)}|${ribbonSheetOf(act)}|${dir}`
-            if (warmed.has(key)) continue // 일어서기 = 앉기 줄
-            if (cache.bytes() + ribbonStripBytes(ribbonSheetOf(act)) > CACHE_LIMIT) break outer
-            warmed.add(key)
-            cache.frame(look, act, dir, 0)
-          }
-    }
+    for (const { look } of floorSpec(0))
+      for (const act of actsOf(0))
+        if (act !== 'stand') for (const dir of DIRS) for (let f = 0; f < ribbonFrameCount(act); f++) cache.request(look, act, dir, f, 2)
+    cache.pump(Infinity)
     const precomposeMs = performance.now() - t0
     const precomposeStrips = cache.count
-    const frameOf = (s: Staff) => cache.frame(LOOKS[s.look], s.act, s.dir, s.n)
     let floor = 0
+    /** 이번 측정에서 대체 칸·생략으로 그린 수 (데우기 뒤부터) */
+    let fallbackDraws = 0
+    let skippedDraws = 0
+    let composeMsMax = 0
+    let offStreakMax = 0
 
     // ── ① 배경 굽기 (한 번) ──
     const t1 = performance.now()
@@ -454,6 +474,16 @@ function PerfStage({ store }: { store: RibbonSheetStore }) {
         }
       }
     }
+    /** 다음 장(과 이어 할 동작 첫 장)을 대기열(우선 1)에 — 다음 진행(100ms 뒤)까지 여러 프레임 예산 안에서 만들어 둔다 */
+    const requestAhead = () => {
+      for (const s of staff) {
+        const look = LOOKS[s.look]
+        cache.request(look, s.act, s.dir, s.n + 1, 1)
+        const nx = s.next[0]
+        if (s.left <= 1 && nx) cache.request(look, nx.act, s.dir, 0, 1)
+      }
+    }
+    requestAhead()
     /** 발 위치 (걷기면 칸 사이를 frac만큼 더 나아감) */
     const footOf = (s: Staff, frac: number) => {
       let i = s.i
@@ -482,7 +512,14 @@ function PerfStage({ store }: { store: RibbonSheetStore }) {
         const x = Math.round(sx - RIBBON_FOOT.x * S)
         const y = Math.round(sy - RIBBON_FOOT.y * S)
         if (x > W || y > H || x + cellPx < 0 || y + cellPx < 0) continue
-        dyn.drawImage(frameOf(o.s), x, y, cellPx, cellPx)
+        const d = cache.draw(LOOKS[o.s.look], o.s.act, o.s.dir, o.s.n)
+        if (res.phase === 'measuring') {
+          if (d.fallback) fallbackDraws++
+          else if (!d.img) skippedDraws++
+          o.s.off = d.fallback || !d.img ? (o.s.off ?? 0) + 1 : 0
+          if (o.s.off > offStreakMax) offStreakMax = o.s.off
+        }
+        if (d.img) dyn.drawImage(d.img, x, y, cellPx, cellPx)
       }
     }
     // ── ③ 덧씌우기: 낮밤 색 (10초에 한 바퀴, 1초마다 한 단계) ──
@@ -507,21 +544,59 @@ function PerfStage({ store }: { store: RibbonSheetStore }) {
         () => {
           if (stopped) return
           sampleMem() // 두 층 쪽 파일이 함께 있는 순간
-          retainRibbon(store, cache, spec)
-          floor = to
-          staff.forEach((s, k) => {
-            s.look = lookIndex(to, k)
-            // floorMix: 층마다 동작 묶음이 달라 하던 동작(예: 걷기)이 새 층 쪽 파일에 없다 — 새로 고른다
-            if (FLOOR_MIX) {
-              s.next = []
-              nextPlan(s)
-            }
-          })
-          res.floorSwitches++
           res.floorEnsureMs.push(r2(performance.now() - ts))
-          switching = false
-          floorClock = 0
-          if (MODE === 'cap') drawDyn(0)
+          // 새 층에서 직원마다 처음 그릴 동작을 지금 정해 둔다 (floorMix: 층마다 동작 묶음이 달라 하던 동작이 새 층 쪽 파일에 없다)
+          const prevFloor = floor
+          floor = to // nextPlan이 새 층 동작 묶음을 고르게 잠깐 바꿈
+          const plans = staff.map((s) => {
+            if (!FLOOR_MIX) return null
+            const t: Staff = { ...s, next: [] }
+            nextPlan(t)
+            return t
+          })
+          floor = prevFloor
+          // 층 전환 미리 데우기: 새 층에서 보일 직원의 지금·다음 칸을 대기열(우선 1)에 넣고, 프레임 예산 안에서 다 만들어지면(최대 WARM_MAX_MS) 바꾼다.
+          // 그동안은 이전 층을 계속 그린다 — 바꾼 첫 프레임에 수십 명이 한꺼번에 없어 끊기지 않게
+          const firstCells = () =>
+            staff.map((s, k) => {
+              const p = plans[k]
+              return { look: LOOKS[lookIndex(to, k)], act: p ? p.act : s.act, dir: p ? p.dir : s.dir, n: p ? 0 : s.n }
+            })
+          for (const c of firstCells()) {
+            cache.request(c.look, c.act, c.dir, c.n, 1)
+            cache.request(c.look, c.act, c.dir, c.n + 1, 1)
+          }
+          const tw = performance.now()
+          const swap = () => {
+            if (stopped) return
+            const ready = firstCells().every((c) => cache.has(c.look, c.act, c.dir, c.n))
+            if (!ready && performance.now() - tw < WARM_MAX_MS) {
+              // 지금 칸이 진행으로 바뀌었을 수 있다 — 다시 넣어 둔다 (이미 있으면 무시됨)
+              for (const c of firstCells()) cache.request(c.look, c.act, c.dir, c.n, 1)
+              requestAnimationFrame(swap)
+              return
+            }
+            res.floorWarmMs.push(r2(performance.now() - tw))
+            retainRibbon(store, cache, spec)
+            floor = to
+            staff.forEach((s, k) => {
+              s.look = lookIndex(to, k)
+              const p = plans[k]
+              if (p) {
+                s.act = p.act
+                s.dir = p.dir
+                s.left = p.left
+                s.next = p.next
+                s.n = 0
+              }
+            })
+            requestAhead()
+            res.floorSwitches++
+            switching = false
+            floorClock = 0
+            if (MODE === 'cap') drawDyn(0)
+          }
+          requestAnimationFrame(swap)
         },
         (e: unknown) => {
           console.error('층 전환 쪽 파일 불러오기 실패', e)
@@ -549,7 +624,7 @@ function PerfStage({ store }: { store: RibbonSheetStore }) {
 
     // ── 측정 ──
     const res: PerfResult = {
-      params: { n: N, mode: MODE, zoom: ZOOM, sec: SEC, looks: K, acts: ACT_SET, floorSec: FLOOR_SEC, cacheMB: CACHE_AUTO ? 'auto' : mb(CACHE_LIMIT) },
+      params: { n: N, mode: MODE, zoom: ZOOM, sec: SEC, looks: K, acts: ACT_SET, floorSec: FLOOR_SEC, cacheMB: CACHE_AUTO ? 'auto' : mb(CACHE_LIMIT), budgetMs: BUDGET_MS },
       done: false,
       phase: 'warmup',
       elapsedSec: 0,
@@ -557,7 +632,16 @@ function PerfStage({ store }: { store: RibbonSheetStore }) {
       drawFps: 0,
       drawMs: { p50: 0, p95: 0, max: 0, mean: 0, count: 0 },
       longFrames: 0,
+      longFrames33: 0,
       maxFrameGapMs: 0,
+      drawOver33: 0,
+      drawOver50: 0,
+      fallbackDraws: 0,
+      skippedDraws: 0,
+      offStreakMax: 0,
+      composeMsMax: null,
+      queueMax: 0,
+      cellsComposed: 0,
       perSecond: [],
       heapUsedMB: heapMB(),
       heapUsedStartMB: heapMB(),
@@ -578,6 +662,7 @@ function PerfStage({ store }: { store: RibbonSheetStore }) {
       totalPeakMB: mb(totalPeak),
       floorSwitches: 0,
       floorEnsureMs: [],
+      floorWarmMs: [],
       looks: K,
       acts: ACT_SET,
       frameCacheMB: mb(cache.bytes()),
@@ -618,7 +703,7 @@ function PerfStage({ store }: { store: RibbonSheetStore }) {
         `looks=${K} acts=${ACT_SET} 층 ${floor ? 'B' : 'A'} 전환 ${res.floorSwitches}회${FLOOR_SEC ? `/${FLOOR_SEC}s` : ''}\n` +
         `힙 ${res.heapUsedMB ?? '-'}MB · 시트 ${res.sheetMB}MB (최대 ${res.sheetPeakMB}, 전부 ${res.sheetAllMB})\n` +
         `캐시 ${res.cacheMB}MB (최대 ${res.cachePeakMB}/상한 ${res.cacheLimitMB}) · 합계 최대 ${res.totalPeakMB}MB\n` +
-        `합성 ${res.cacheComposed}줄 · 버림 ${res.cacheEvicted}줄\n` +
+        `합성 ${res.cacheComposed}칸 · 버림 ${res.cacheEvicted}칸 · 대체 ${res.fallbackDraws} · 생략 ${res.skippedDraws} · 예산 ${BUDGET_MS}ms\n` +
         `dpr ${dpr} → ${dprUsed} · 캔버스 ${W}×${H}`
     }
     const summarize = () => {
@@ -647,6 +732,12 @@ function PerfStage({ store }: { store: RibbonSheetStore }) {
       res.cacheComposedMeasuring = cache.composed - composedAtMeasure
       res.cacheEvictedMeasuring = cache.evicted - evictedAtMeasure
       res.totalPeakMB = mb(totalPeak)
+      res.fallbackDraws = fallbackDraws
+      res.skippedDraws = skippedDraws
+      res.offStreakMax = offStreakMax
+      res.composeMsMax = r2(composeMsMax)
+      res.queueMax = cache.queuePeak
+      res.cellsComposed = cache.composed
       res.frameCacheMB = res.cacheMB
       res.frameCanvases = cache.bytes() / RIBBON_CELL_BYTES
     }
@@ -678,6 +769,7 @@ function PerfStage({ store }: { store: RibbonSheetStore }) {
         rafCount++
         secRaf++
         if (gap > LONG_MS) res.longFrames++
+        if (gap > 33) res.longFrames33++
         if (gap > res.maxFrameGapMs) res.maxFrameGapMs = r2(gap)
       }
 
@@ -694,6 +786,7 @@ function PerfStage({ store }: { store: RibbonSheetStore }) {
         changed = true
         if (now - lastTickAt > 1000) lastTickAt = now // 오래 멈췄으면 따라잡지 않음
       }
+      if (changed) requestAhead()
       const wantTint = Math.floor(now / 1000) % TINTS.length
       if (MODE === 'raf' || changed || wantTint !== tintIdx) {
         const ts = performance.now()
@@ -707,13 +800,23 @@ function PerfStage({ store }: { store: RibbonSheetStore }) {
           if (wantTint !== tintIdx) drawOverlay(wantTint)
         }
         const dt = performance.now() - ts
-        sampleMem()
         if (measuring) {
           drawTimes.push(dt)
+          if (dt > 33) res.drawOver33++
+          if (dt > 50) res.drawOver50++
           drawCount++
           secDraw++
         }
       }
+
+      // 합성은 그리기 뒤에 프레임 예산 안에서만 (그리다 없던 칸 → 다음 장 → 미리 데우기 순)
+      if (cache.pending) {
+        const tc = performance.now()
+        cache.pump(BUDGET_MS)
+        const cm = performance.now() - tc
+        if (measuring && cm > composeMsMax) composeMsMax = cm
+      }
+      sampleMem()
 
       if (measuring && now - secStart >= 1000) {
         res.perSecond.push({ t: Math.round(measured / 1000), fps: r2((secRaf * 1000) / (now - secStart)), draws: r2((secDraw * 1000) / (now - secStart)) })
