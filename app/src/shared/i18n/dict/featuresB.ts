@@ -841,11 +841,11 @@ export default {
   'settingsPage.guide.desc': {
     ko: '처음 안내와 화면 둘러보기, 연습(업무 맡기기·회의 열기)을 다시 할 수 있어요.',
     en: 'You can replay the intro guide, the screen tour, and practice (assign a task, hold a meeting).',
-    ja: 'You can replay the intro guide, the screen tour, and practice (assign a task, hold a meeting).',
-    zh: 'You can replay the intro guide, the screen tour, and practice (assign a task, hold a meeting).',
+    ja: '初回の案内、「画面を見て回る」、練習（業務を任せる・会議を開く）をもう一度できます。',
+    zh: '可以重新进行入门指南、浏览界面和练习（分配任务·召开会议）。',
   },
   'settingsPage.guide.onboarding': { ko: '처음 안내 다시 보기', en: 'Replay the intro', ja: '初回の案内をもう一度見る', zh: '重新查看入门指南' },
-  'settingsPage.guide.practice': { ko: '연습해 보기', en: 'Try practice', ja: 'Try practice', zh: 'Try practice' },
+  'settingsPage.guide.practice': { ko: '연습해 보기', en: 'Try practice', ja: '練習してみる', zh: '练习一下' },
   'settingsPage.guide.feedback': { ko: '피드백 보내기', en: 'Send feedback', ja: 'フィードバックを送る', zh: '发送反馈' },
   'sidebar.workMode.tip': {
     ko: '켜면 사무실 지도·코인·상점·레벨을 숨기고 업무 화면만 보여요.',

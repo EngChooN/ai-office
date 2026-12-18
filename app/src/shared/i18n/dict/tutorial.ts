@@ -4,7 +4,7 @@ import type { Entry } from './index.ts'
 export default {
   // 연습 회사
   'tutorial.cast.lab': { ko: '연습 프로젝트', en: 'Practice project', ja: '練習プロジェクト', zh: '练习项目' },
-  'tutorial.cast.labGoal': { ko: '연습으로 처음부터 끝까지 한 번 해 보기', en: 'Try it once from start to finish as practice', ja: 'Try it once from start to finish as practice', zh: 'Try it once from start to finish as practice' },
+  'tutorial.cast.labGoal': { ko: '연습으로 처음부터 끝까지 한 번 해 보기', en: 'Try it once from start to finish as practice', ja: '練習として最初から最後まで一度やってみる', zh: '用练习从头到尾试一次' },
   'tutorial.cast.team': { ko: '연습 팀', en: 'Practice team', ja: '練習チーム', zh: '练习团队' },
   'tutorial.cast.lead': { ko: '이리드', en: 'Riley', ja: 'リード', zh: '李领' },
   'tutorial.cast.leadRole': { ko: '리더 (기획자)', en: 'Lead (planner)', ja: 'リーダー（企画）', zh: '负责人（策划）' },
@@ -15,7 +15,7 @@ export default {
   'tutorial.badge.practice': { ko: '연습', en: 'Practice', ja: '練習', zh: '练习' },
 
   // 시나리오 선택·공통
-  'tutorial.picker.title': { ko: '연습해 보기', en: 'Try practice', ja: 'Try practice', zh: 'Try practice' },
+  'tutorial.picker.title': { ko: '연습해 보기', en: 'Try practice', ja: '練習してみる', zh: '练习一下' },
   'tutorial.picker.task': { ko: '업무 맡기기', en: 'Assign a task', ja: '業務を任せる', zh: '分配任务' },
   'tutorial.picker.meeting': { ko: '회의 열기', en: 'Hold a meeting', ja: '会議を開く', zh: '召开会议' },
   'tutorial.picker.skip': { ko: '건너뛰기', en: 'Skip', ja: 'スキップ', zh: '跳过' },
@@ -27,10 +27,10 @@ export default {
   'tutorial.picker.desc': {
     ko: '연습 회사에서 직접 눌러 봐요. AI를 부르지 않아 사용량이 들지 않아요.',
     en: 'Try it hands-on in a practice company. No AI is called, so it uses none of your usage.',
-    ja: 'Try it hands-on in a practice company. No AI is called, so it uses none of your usage.',
-    zh: 'Try it hands-on in a practice company. No AI is called, so it uses none of your usage.',
+    ja: '練習会社で実際に押してみます。AIを呼ばないので使用量はかかりません。',
+    zh: '在练习公司里亲手点一点。不会调用 AI，不消耗用量。',
   },
-  'tutorial.picker.taskDesc': { ko: '일을 맡기고, 허락하고, 결과를 받아요.', en: 'Hand off work, give permission, and get the result.', ja: 'Hand off work, give permission, and get the result.', zh: 'Hand off work, give permission, and get the result.' },
+  'tutorial.picker.taskDesc': { ko: '일을 맡기고, 허락하고, 결과를 받아요.', en: 'Hand off work, give permission, and get the result.', ja: '仕事を任せて、許可して、結果を受け取ります。', zh: '分配工作、允许请求、拿到结果。' },
   'tutorial.picker.meetingDesc': { ko: '팀원 의견을 듣고, 결정을 할 일 카드로 바꿔요.', en: 'Hear the team out and turn decisions into task cards.', ja: 'メンバーの意見を聞き、決定をタスクカードに変えます。', zh: '听取组员意见，把决定变成待办卡片。' },
   'tutorial.picker.skipDesc': { ko: '연습 없이 바로 진짜 직원을 추가해요.', en: 'Skip practice and add real staff right away.', ja: '練習せずにすぐ本物のスタッフを追加します。', zh: '不练习，直接添加真正的员工。' },
   'tutorial.picker.tried': { ko: '해 봤어요', en: 'Done', ja: '体験済み', zh: '已体验' },
@@ -41,25 +41,25 @@ export default {
 
   // 시나리오 A — 업무 맡기기
   'tutorial.task.reviseBlocked': { ko: '연습에서는 승인만 해 볼 수 있어요.', en: 'In practice, you can only try approving.', ja: '練習では承認だけ試せます。', zh: '练习中只能尝试批准。' },
-  'tutorial.task.card.title': { ko: '이번 주 할 일 정리해 줘', en: "Organize this week's to-dos", ja: "Organize this week's to-dos", zh: "Organize this week's to-dos" },
-  'tutorial.task.card.detail': { ko: '이번 주에 할 일을 모아 급한 순서로 정리한다.', en: "Gather this week's to-dos and sort them by urgency.", ja: "Gather this week's to-dos and sort them by urgency.", zh: "Gather this week's to-dos and sort them by urgency." },
-  'tutorial.task.x1.hint': { ko: '연습 직원 {lead}에게 일을 맡겨 볼게요. 예시 ‘{example}’를 누르고 [{lead}에게 맡기기]를 눌러 보세요.', en: "Let's hand off work to practice staff {lead}. Tap the example ‘{example}’, then press [Hand off to {lead}].", ja: "Let's hand off work to practice staff {lead}. Tap the example ‘{example}’, then press [Hand off to {lead}].", zh: "Let's hand off work to practice staff {lead}. Tap the example ‘{example}’, then press [Hand off to {lead}]." },
-  'tutorial.task.x2.hint': { ko: '직원이 일하다가 허락이 필요하면 화면 위 알림으로 물어요. 알림을 눌러 [허용]을 눌러 보세요.', en: 'When staff need your permission while working, they ask in an alert at the top of the screen. Tap the alert, then press [Allow].', ja: 'When staff need your permission while working, they ask in an alert at the top of the screen. Tap the alert, then press [Allow].', zh: 'When staff need your permission while working, they ask in an alert at the top of the screen. Tap the alert, then press [Allow].' },
-  'tutorial.task.x2.bubble': { ko: '시작하기 전에 하나만 허락해 주세요.', en: 'Before I start, I need your permission for one thing.', ja: 'Before I start, I need your permission for one thing.', zh: 'Before I start, I need your permission for one thing.' },
-  'tutorial.task.approval.summary': { ko: '연습용 자료 ‘이번 주 할 일’을 읽어요', en: "Read the practice file ‘This week's to-dos’", ja: "Read the practice file ‘This week's to-dos’", zh: "Read the practice file ‘This week's to-dos’" },
-  'tutorial.task.approval.tool': { ko: '연습', en: 'Practice', ja: 'Practice', zh: 'Practice' },
-  'tutorial.task.approval.rejectBlocked': { ko: '연습에서는 [허용]만 해 볼 수 있어요.', en: 'In practice, you can only try [Allow].', ja: 'In practice, you can only try [Allow].', zh: 'In practice, you can only try [Allow].' },
-  'tutorial.task.x2wait.hint': { ko: '허용했어요. 직원이 일을 시작하면서 ‘착수 보고’를 보냈어요.', en: 'Allowed. The staff member started working and sent a ‘Kickoff report’.', ja: 'Allowed. The staff member started working and sent a ‘Kickoff report’.', zh: 'Allowed. The staff member started working and sent a ‘Kickoff report’.' },
-  'tutorial.task.report.start': { ko: '일을 시작할게요. ① 할 일 모으기 ② 급한 순서로 나누기 ③ 표로 정리, 이 순서로 해요.', en: "I'm starting now. I'll go in this order: ① gather the to-dos ② sort them by urgency ③ put them in a table.", ja: "I'm starting now. I'll go in this order: ① gather the to-dos ② sort them by urgency ③ put them in a table.", zh: "I'm starting now. I'll go in this order: ① gather the to-dos ② sort them by urgency ③ put them in a table." },
-  'tutorial.task.x3wait.hint': { ko: '직원이 일하는 중이에요. 중간에 ‘중간 보고’가 오고, 끝나면 ‘완료 보고’가 와요.', en: "The staff member is working. A ‘Progress update’ comes in along the way, and a ‘Report’ arrives when it's done.", ja: "The staff member is working. A ‘Progress update’ comes in along the way, and a ‘Report’ arrives when it's done.", zh: "The staff member is working. A ‘Progress update’ comes in along the way, and a ‘Report’ arrives when it's done." },
-  'tutorial.task.openChat': { ko: '대화에서 보기', en: 'View in chat', ja: 'View in chat', zh: 'View in chat' },
-  'tutorial.task.report.step': { ko: '할 일 6개를 모아 급한 순서로 나눴어요. 이제 표로 정리하고 있어요.', en: "I gathered 6 to-dos and sorted them by urgency. Now I'm putting them in a table.", ja: "I gathered 6 to-dos and sorted them by urgency. Now I'm putting them in a table.", zh: "I gathered 6 to-dos and sorted them by urgency. Now I'm putting them in a table." },
-  'tutorial.task.x4.hint': { ko: '일이 끝났어요. ‘처리 대기’에 온 완료 보고를 눌러 결과를 확인해 보세요. 나중에는 ‘보고·결과물’에도 모여요.', en: 'The work is done. Tap the report in ‘Needs you’ to check the result. Later, reports also collect in ‘Reports & results’.', ja: 'The work is done. Tap the report in ‘Needs you’ to check the result. Later, reports also collect in ‘Reports & results’.', zh: 'The work is done. Tap the report in ‘Needs you’ to check the result. Later, reports also collect in ‘Reports & results’.' },
-  'tutorial.task.x4.bubble': { ko: '다 됐어요! 결과를 확인해 주세요.', en: 'All done! Please check the result.', ja: 'All done! Please check the result.', zh: 'All done! Please check the result.' },
-  'tutorial.task.result.title': { ko: '이번 주 할 일 정리 — 결과 보고', en: "This week's to-dos — report", ja: "This week's to-dos — report", zh: "This week's to-dos — report" },
-  'tutorial.task.result.summary': { ko: '이번 주 할 일 6개를 급한 순서로 표에 정리했어요.', en: "I put this week's 6 to-dos into a table, sorted by urgency.", ja: "I put this week's 6 to-dos into a table, sorted by urgency.", zh: "I put this week's 6 to-dos into a table, sorted by urgency." },
-  'tutorial.task.result.changes': { ko: '① 오늘 할 일 2개 ② 이번 주 안에 할 일 3개 ③ 미뤄도 되는 일 1개', en: '① 2 to do today ② 3 to do this week ③ 1 that can wait', ja: '① 2 to do today ② 3 to do this week ③ 1 that can wait', zh: '① 2 to do today ② 3 to do this week ③ 1 that can wait' },
-  'tutorial.task.result.note': { ko: '연습용 결과예요. 진짜 업무에서는 직원이 한 일과 결과물이 여기에 정리돼요.', en: 'This is a practice result. In real work, what the staff did and what they made are summarized here.', ja: 'This is a practice result. In real work, what the staff did and what they made are summarized here.', zh: 'This is a practice result. In real work, what the staff did and what they made are summarized here.' },
+  'tutorial.task.card.title': { ko: '이번 주 할 일 정리해 줘', en: "Organize this week's to-dos", ja: '今週やることをまとめて', zh: '帮我整理本周待办' },
+  'tutorial.task.card.detail': { ko: '이번 주에 할 일을 모아 급한 순서로 정리한다.', en: "Gather this week's to-dos and sort them by urgency.", ja: '今週やることを集めて、急ぐ順にまとめる。', zh: '汇总本周待办，按紧急程度排序。' },
+  'tutorial.task.x1.hint': { ko: '연습 직원 {lead}에게 일을 맡겨 볼게요. 예시 ‘{example}’를 누르고 [{lead}에게 맡기기]를 눌러 보세요.', en: "Let's hand off work to practice staff {lead}. Tap the example ‘{example}’, then press [Hand off to {lead}].", ja: '練習用の社員{lead}に仕事を任せてみましょう。例の「{example}」を押してから［{lead}に任せる］を押してください。', zh: '来把工作交给练习员工 {lead} 吧。点示例“{example}”，再点 [交给 {lead}]。' },
+  'tutorial.task.x2.hint': { ko: '직원이 일하다가 허락이 필요하면 화면 위 알림으로 물어요. 알림을 눌러 [허용]을 눌러 보세요.', en: 'When staff need your permission while working, they ask in an alert at the top of the screen. Tap the alert, then press [Allow].', ja: '社員は仕事の途中で許可が必要になると、画面上の通知でたずねます。通知を押して［許可］を押してください。', zh: '员工工作中需要你允许时，会在屏幕上方用通知来问。点通知，再点 [允许]。' },
+  'tutorial.task.x2.bubble': { ko: '시작하기 전에 하나만 허락해 주세요.', en: 'Before I start, I need your permission for one thing.', ja: '始める前に、ひとつだけ許可をお願いします。', zh: '开始之前，请先允许一件事。' },
+  'tutorial.task.approval.summary': { ko: '연습용 자료 ‘이번 주 할 일’을 읽어요', en: "Read the practice file ‘This week's to-dos’", ja: '練習用の資料「今週やること」を読みます', zh: '读取练习资料“本周待办”' },
+  'tutorial.task.approval.tool': { ko: '연습', en: 'Practice', ja: '練習', zh: '练习' },
+  'tutorial.task.approval.rejectBlocked': { ko: '연습에서는 [허용]만 해 볼 수 있어요.', en: 'In practice, you can only try [Allow].', ja: '練習では［許可］だけ試せます。', zh: '练习中只能试 [允许]。' },
+  'tutorial.task.x2wait.hint': { ko: '허용했어요. 직원이 일을 시작하면서 ‘착수 보고’를 보냈어요.', en: 'Allowed. The staff member started working and sent a ‘Kickoff report’.', ja: '許可しました。社員が仕事を始め、「着手報告」を送りました。', zh: '已允许。员工开始工作，并发来了“开工报告”。' },
+  'tutorial.task.report.start': { ko: '일을 시작할게요. ① 할 일 모으기 ② 급한 순서로 나누기 ③ 표로 정리, 이 순서로 해요.', en: "I'm starting now. I'll go in this order: ① gather the to-dos ② sort them by urgency ③ put them in a table.", ja: '仕事を始めます。① やることを集める ② 急ぐ順に分ける ③ 表にまとめる、の順に進めます。', zh: '我开始了。按这个顺序做：① 汇总待办 ② 按紧急程度分类 ③ 整理成表格。' },
+  'tutorial.task.x3wait.hint': { ko: '직원이 일하는 중이에요. 중간에 ‘중간 보고’가 오고, 끝나면 ‘완료 보고’가 와요.', en: "The staff member is working. A ‘Progress update’ comes in along the way, and a ‘Done report’ arrives when it's done.", ja: '社員が仕事中です。途中で「中間報告」が届き、終わると「完了報告」が届きます。', zh: '员工正在工作。中途会发来“进度报告”，完成后会发来“完成报告”。' },
+  'tutorial.task.openChat': { ko: '대화에서 보기', en: 'View in chat', ja: '会話で見る', zh: '在对话中查看' },
+  'tutorial.task.report.step': { ko: '할 일 6개를 모아 급한 순서로 나눴어요. 이제 표로 정리하고 있어요.', en: "I gathered 6 to-dos and sorted them by urgency. Now I'm putting them in a table.", ja: 'やることを6つ集めて、急ぐ順に分けました。いま表にまとめています。', zh: '已汇总 6 项待办，并按紧急程度分好。现在正在整理成表格。' },
+  'tutorial.task.x4.hint': { ko: '일이 끝났어요. ‘처리 대기’에 온 완료 보고를 눌러 결과를 확인해 보세요. 나중에는 ‘보고·결과물’에도 모여요.', en: 'The work is done. Tap the report in ‘Needs you’ to check the result. Later, reports also collect in ‘Reports & results’.', ja: '仕事が終わりました。「処理待ち」に届いた完了報告を押して、結果を確認してください。あとで「報告・成果物」にも集まります。', zh: '工作完成了。点“待处理”里的完成报告查看结果。之后也会汇集到“报告·成果”中。' },
+  'tutorial.task.x4.bubble': { ko: '다 됐어요! 결과를 확인해 주세요.', en: 'All done! Please check the result.', ja: 'できました！結果を確認してください。', zh: '都做好了！请查看结果。' },
+  'tutorial.task.result.title': { ko: '이번 주 할 일 정리 — 결과 보고', en: "This week's to-dos — report", ja: '今週やることのまとめ — 結果報告', zh: '本周待办整理 — 结果报告' },
+  'tutorial.task.result.summary': { ko: '이번 주 할 일 6개를 급한 순서로 표에 정리했어요.', en: "I put this week's 6 to-dos into a table, sorted by urgency.", ja: '今週やること6つを、急ぐ順に表にまとめました。', zh: '已把本周 6 项待办按紧急程度整理成表格。' },
+  'tutorial.task.result.changes': { ko: '① 오늘 할 일 2개 ② 이번 주 안에 할 일 3개 ③ 미뤄도 되는 일 1개', en: '① 2 to do today ② 3 to do this week ③ 1 that can wait', ja: '① 今日やること2つ ② 今週中にやること3つ ③ あとでもいいこと1つ', zh: '① 今天要做 2 项 ② 本周内要做 3 项 ③ 可以延后 1 项' },
+  'tutorial.task.result.note': { ko: '연습용 결과예요. 진짜 업무에서는 직원이 한 일과 결과물이 여기에 정리돼요.', en: 'This is a practice result. In real work, what the staff did and what they made are summarized here.', ja: '練習用の結果です。本当の仕事では、社員がやったことと成果物がここにまとまります。', zh: '这是练习用的结果。实际工作中，员工做了什么、产出了哪些成果会整理在这里。' },
 
   // 시나리오 B — 회의 열기
   'tutorial.meeting.b1.hint': { ko: '여러 직원의 생각이 필요하면 회의를 열어요.', en: 'When you need several staff members to weigh in, hold a meeting.', ja: '複数のスタッフの意見が必要なら会議を開きます。', zh: '需要多位员工的意见时，就召开会议。' },
@@ -81,12 +81,12 @@ export default {
   'tutorial.meeting.b5.hint': { ko: '회의록은 회의실에 남아요. 마무리할까요?', en: 'The minutes stay in the meeting room. Ready to wrap up?', ja: '議事録は会議室に残ります。締めくくりましょうか？', zh: '会议记录会保留在会议室。要收尾了吗？' },
 
   // 축하 화면
-  'tutorial.done.task': { ko: '일을 맡기고, 허락하고, 결과까지 받았어요. 진짜 직원도 똑같이 일해요.', en: 'You handed off work, gave permission, and got the result. Real staff work the same way.', ja: 'You handed off work, gave permission, and got the result. Real staff work the same way.', zh: 'You handed off work, gave permission, and got the result. Real staff work the same way.' },
+  'tutorial.done.task': { ko: '일을 맡기고, 허락하고, 결과까지 받았어요. 진짜 직원도 똑같이 일해요.', en: 'You handed off work, gave permission, and got the result. Real staff work the same way.', ja: '仕事を任せて、許可して、結果まで受け取りました。本当の社員も同じように働きます。', zh: '你分配了工作、允许了请求，还拿到了结果。真正的员工也是这样工作的。' },
   'tutorial.done.meeting': { ko: '회의를 열고, 결정을 할 일로 바꿨어요. 진짜 직원도 똑같이 의견을 내요.', en: 'You held a meeting and turned decisions into tasks. Real staff share their views the same way.', ja: '会議を開き、決定をタスクに変えました。本物のスタッフも同じように意見を出します。', zh: '您召开了会议并把决定变成了待办。真正的员工也会这样发表意见。' },
   'tutorial.done.cleanup': { ko: '연습 회사 정리', en: 'Clear the practice company', ja: '練習会社を片付ける', zh: '清理练习公司' },
-  'tutorial.reward.label': { ko: '연습 완료: {name}', en: 'Practice complete: {name}', ja: 'Practice complete: {name}', zh: 'Practice complete: {name}' },
+  'tutorial.reward.label': { ko: '연습 완료: {name}', en: 'Practice complete: {name}', ja: '練習完了：{name}', zh: '练习完成：{name}' },
 
   // 연습 기획안·결과·회의록 항목 이름
-  'tutorial.label.summary': { ko: '정리한 내용', en: 'Summary', ja: 'Summary', zh: 'Summary' },
+  'tutorial.label.summary': { ko: '정리한 내용', en: 'Summary', ja: 'まとめた内容', zh: '整理内容' },
   'tutorial.label.decisions': { ko: '결정 사항', en: 'Decisions', ja: '決定事項', zh: '决定事项' },
 } satisfies Record<string, Entry>

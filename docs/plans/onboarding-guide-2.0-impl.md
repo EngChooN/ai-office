@@ -283,3 +283,22 @@ Tutorial.persist() ─ (저장) + syncApproval(): 걸음이 허락 걸음이면 
 - **가짜 허락 눈 확인** (AI 주소 막은 새 설치 사본 앱): 허락 걸음에서 화면 위 알림 줄과 처리 대기에 연습 허락이 뜨고, 맥 메뉴 막대 아이콘 옆에 숫자 '1'이 붙는다(주의가 필요한 수를 세는 기존 동작, 설계 7절대로 거르지 않음). [승인] 뒤 숫자가 사라진다. 허락이 뜬 뒤 6초 동안 화면 오른쪽 위를 연속으로 찍었는데 맥 알림 배너는 없었다(코드상 `notify` 신호를 내지 않음). 정리 뒤 허락 0건, AI 사용 기록 0건.
 - **미리보기 옵션**: `mobile-preview.html?phone=new` = 처음 연결하는 새 폰(기기 기록 비움). 없으면 이미 쓰던 폰.
 - **시험**: `scripts/phoneIntro.test.mts` 7개(새 폰 한 번·재시작 pending·기존 폰 seen·새로워진 점 markSeen·PC 바꿔도 유지·연결 고리·화면 키).
+
+## 13. 6단계 번역 기록 (정리드, 2026-12-19)
+
+- **대상**: ja·zh가 en과 같던 키 85개(9절 3·4·5단계 목록 전부). 원래 같은 글인 5개(`levelUp.revamp.higherBold`·`hire.provider`·`remote.step.qr`·`planUsage.titleClaude`·`planUsage.chipCodex`)는 그대로. 반영 뒤 ja·zh = en인 키는 이 5개뿐.
+- **용어 (기존 사전에서 가져옴)**
+  - 연습: 練習 / 练习
+  - 허용 버튼: ［許可］ / [允许] (`island.allow`)
+  - 처음 안내: 初回の案内 / 入门指南
+  - 처리 대기: 処理待ち / 待处理 (`today.pending`)
+  - 보고·결과물: 報告・成果物 / 报告·成果 (`navGroup.results`)
+  - 사무실 보기: 「オフィスを見る」 / 查看办公室 (`navGroup.office`)
+  - 메모 [일 시키기]: ［仕事を依頼］ / [交办工作] (`memo.assign`)
+  - **이런 방법도 있어요: こんな使い方もあります / 还可以这样用** (`ways.title`·`helpMenu.ways`·`ways.skipToast`·`v3onb.done.nextTitle` 네 곳 같은 글)
+- **en 수정 1개**: `tutorial.task.x3wait.hint`의 ‘Report’ → ‘Done report’(실제 카드 이름 `talk.card.report`와 맞춤).
+- **남은 용어 흔들림 (기존 사전, 이번에 안 고침)**
+  - ja '직원': 社員(v3onboard·memo·whatsNew20 등 20개 파일)과 スタッフ(featuresA·B 등 다수)가 섞여 있다. 새 글은 v3onboard에 맞춰 社員.
+  - ja 사무실 보기: オフィスを見る와 オフィス表示.
+  - zh: 查看办公室와 办公室视图, 报告·成果와 汇报·成果.
+- **확인**: `npm test` 3,190개 중 3,189 통과·실패 0(1개 원래 건너뜀). `npm run typecheck` 통과. 미리보기 4개 언어 × (폰 390폭 새 폰 한 장, PC 1400 '이런 방법도 있어요') 캡처. 잘림 없음, `{자리}` 그대로 보임 없음.

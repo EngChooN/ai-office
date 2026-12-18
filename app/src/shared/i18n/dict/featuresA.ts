@@ -476,8 +476,8 @@ export default {
     'coachTour.memo.body': {
       ko: '나만 보는 노트예요. 생각나는 대로 적어 두고, 맡길 줄만 골라 [일 시키기]를 누르면 직원에게 전해져요.',
       en: 'A notebook only you can see. Jot things down as they come to mind, pick the lines to hand off, and press [Assign work] to pass them to staff.',
-      ja: 'A notebook only you can see. Jot things down as they come to mind, pick the lines to hand off, and press [Assign work] to pass them to staff.',
-      zh: 'A notebook only you can see. Jot things down as they come to mind, pick the lines to hand off, and press [Assign work] to pass them to staff.',
+      ja: 'あなたにしか見えないノートです。思いついたことを書いておき、任せたい行だけ選んで［仕事を依頼］を押すと社員に伝わります。',
+      zh: '只有你能看到的笔记。想到什么就先记下，只选出要交出去的行，点 [交办工作] 就会传给员工。',
     },
     'coachTour.meeting.body': {
       ko: '직원 여럿을 불러 한 주제로 토론시키면 회의록과 할 일 카드가 만들어져요.',
@@ -559,7 +559,7 @@ export default {
     'onboarding.skip': { ko: '건너뛰기', en: 'Skip', ja: 'スキップ', zh: '跳过' },
     'onboarding.startTimed': { ko: '시작하기 · 약 {n}분', en: 'Start · about {n} min', ja: 'はじめる · 約{n}分', zh: '开始 · 约 {n} 分钟' },
     'onboarding.welcome.flow.task': { ko: '일 시키기', en: 'Assign', ja: '仕事を頼む', zh: '分配工作' },
-    'onboarding.welcome.flow.approve': { ko: '허락하기', en: 'Allow', ja: 'Allow', zh: 'Allow' },
+    'onboarding.welcome.flow.approve': { ko: '허락하기', en: 'Allow', ja: '許可する', zh: '允许' },
     'onboarding.welcome.flow.result': { ko: '결과 받기', en: 'Get results', ja: '結果を受け取る', zh: '拿到结果' },
     'onboarding.welcome.free': { ko: '연습은 AI 사용량이 들지 않아요', en: "Practice doesn't use any AI quota", ja: '練習ではAI使用量はかかりません', zh: '练习不消耗 AI 用量' },
     'onboarding.login.toPractice': { ko: '확인하고 연습 시작', en: 'Continue to practice', ja: '確認して練習を始める', zh: '确认并开始练习' },
@@ -569,8 +569,8 @@ export default {
     'onboarding.finish.cleanupNote': {
       ko: '연습 직원과 연습 기록은 안내가 끝나면 저절로 정리돼요.',
       en: 'The practice staff and practice records are cleared automatically when the guide ends.',
-      ja: 'The practice staff and practice records are cleared automatically when the guide ends.',
-      zh: 'The practice staff and practice records are cleared automatically when the guide ends.',
+      ja: '練習用の社員と練習の記録は、案内が終わると自動で片付きます。',
+      zh: '练习员工和练习记录会在指南结束后自动清理。',
     },
     'onboarding.later.short': { ko: '나중에', en: 'Later', ja: '後で', zh: '稍后' },
     'onboarding.login.desc': {
