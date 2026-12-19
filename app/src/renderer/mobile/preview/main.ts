@@ -10,6 +10,7 @@ import { useIslandUi } from '@/features/island/islandUi'
 import { openWorkCard } from '@/features/work/workUi'
 import { openExampleGallery } from '@/features/examples/exampleStore'
 import { openManualAdd, openServices } from '@/features/knowhow/knowhowStore'
+import { openTaskThread } from '@/features/roomWork/thread'
 
 const p = new URLSearchParams(location.search)
 // 첫 스냅샷이 들어온 뒤
@@ -50,6 +51,8 @@ setTimeout(() => {
   }
   // card=rh1: 그 업무 카드 상세 창을 연다 (업무 보드 카드 상세 캡처용)
   if (p.get('card')) openWorkCard(p.get('card')!)
+  // openthread=ds1: 그 업무의 업무 대화를 바로 연다 (그 업무가 있는 방으로 간다 — demo 이야기 캡처용)
+  if (p.get('openthread')) void openTaskThread(p.get('openthread')!)
   // decorate=1: 사무실 꾸미기 판 (inside=1과 함께) · newtask=1: 새 업무 창 (폰 섬 자리·탭바 가림 캡처용, 12-10)
   if (p.get('decorate') === '1') s.setDecorating(true)
   if (p.get('newtask') === '1') s.openNewTask()

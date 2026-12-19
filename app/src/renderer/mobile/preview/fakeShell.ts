@@ -24,6 +24,7 @@ import { demoApprovalId, DEMO_CHAT, DEMO_EQUIPMENT, DEMO_EXTERNAL, DEMO_LAB, DEM
 import { SERVICE_CATALOG } from '@shared/serviceCatalog'
 import { codexDots } from '../../../main/ai/codexPricing.ts'
 import { installThreadFake, recordCall } from './threadFake'
+import { installDemoStory } from './demoStory'
 
 // 미리보기도 휴대폰처럼 손가락 기기로 친다 (단축키 문구·Enter 줄바꿈 확인용)
 const realMatchMedia = window.matchMedia.bind(window)
@@ -914,7 +915,7 @@ if (demo && LANGS.includes(demo)) {
     ...DEMO_STAFF.map((s) => {
       const live = DEMO_LIVE[s.id]
       const a = live.approval
-      return mk(s.id, s.name[demo], s.role[demo], s.avatar, s.teamId, live.status, live.activity ?? (a ? a.summary[demo] : ''), {
+      return mk(s.id, s.name[demo], s.role[demo], s.avatar, s.teamId, live.status, live.activity?.[demo] ?? (a ? a.summary[demo] : ''), {
         provider: s.provider ?? 'claude',
         cwd: DEMO_LAB.cwd,
         ownCwd: DEMO_LAB.cwd,
@@ -979,7 +980,7 @@ if (demo && LANGS.includes(demo)) {
     messages: [
       { id: 1, ts: now - 8 * min, role: 'secretary', text: SEC[demo].brief, isBrief: true },
       { id: 2, ts: now - 3 * min, role: 'me', text: SEC[demo].ask },
-      { id: 3, ts: now - 3 * min, role: 'secretary', text: SEC[demo].answer, approvalIds: [demoApprovalId('d6'), demoApprovalId('d8')] },
+      { id: 3, ts: now - 3 * min, role: 'secretary', text: SEC[demo].answer, approvalIds: [demoApprovalId('d5'), demoApprovalId('d4')] },
     ],
   } as unknown as OfficeSnapshot['secretary']
   chat.splice(0, chat.length, ...DEMO_CHAT.map((c, i) => ({ id: i + 1, ts: now - c.ago * min, from: c.from, text: c.text[demo], ...(c.approvalOf ? { approval: { id: demoApprovalId(c.approvalOf) } } : {}) }) as ChatMessage))
@@ -1638,6 +1639,8 @@ Object.assign(
     settleApproval,
   }),
 )
+// demo일 때 메모·업무 대화·보고·결과물(엑셀 미리보기)은 '지출 정리' 이야기로 (demoStory.ts)
+if (demo && LANGS.includes(demo)) Object.assign(impl, installDemoStory(demo, { snapshot, chat }))
 
 // PC 서버(v2 분류표)와 같은 응답
 const PC_ONLY: Record<string, string> = { pickFolder: 'enter_path', pickFiles: 'enter_path', openAttachment: 'download_file', openFoundFile: 'open_on_pc', openKnowledgeDoc: 'open_on_pc', resumeInTerminal: 'open_on_pc', openClaudeLogin: 'open_on_pc', openCodexLogin: 'open_on_pc', remoteQr: 'open_on_pc', setRemoteFullAccess: 'open_on_pc', setHooksInstalled: 'open_on_pc', setAskHookInstalled: 'open_on_pc', revertWork: 'open_on_pc', setRemoteMode: 'open_on_pc', refreshRemoteTailscale: 'open_on_pc', dismissRemoteTsNotice: 'open_on_pc', openTailscaleApp: 'open_on_pc' }
