@@ -72,7 +72,7 @@ AI Office is free and open source. If it has helped you, please show your suppor
 
 ## 🔗 Links
 
-[Website](https://engchoon.github.io/ai-office/) · [Report a problem / feedback](https://github.com/EngChooN/ai-office/issues/new) · [All releases](https://github.com/EngChooN/ai-office/releases/latest) · [Updates](CHANGELOG.en.md) · [Support us](https://fairy.hada.io/@ai-office)
+[Website](https://engchoon.github.io/ai-office/) · [Report a problem / feedback](https://github.com/EngChooN/ai-office/issues/new) · [All releases](https://github.com/EngChooN/ai-office/releases) · [Updates](CHANGELOG.en.md) · [Support us](https://fairy.hada.io/@ai-office)
 
 ---
 

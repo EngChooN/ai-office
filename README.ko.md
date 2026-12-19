@@ -72,7 +72,7 @@ AI Office는 무료 오픈소스예요. 도움이 됐다면 후원으로 응원�
 
 ## 🔗 링크
 
-[소개 사이트](https://engchoon.github.io/ai-office/) · [불편한 점·의견 보내기](https://github.com/EngChooN/ai-office/issues/new) · [모든 릴리즈](https://github.com/EngChooN/ai-office/releases/latest) · [업데이트 소식](CHANGELOG.md) · [후원하기](https://fairy.hada.io/@ai-office)
+[소개 사이트](https://engchoon.github.io/ai-office/) · [불편한 점·의견 보내기](https://github.com/EngChooN/ai-office/issues/new) · [모든 릴리즈](https://github.com/EngChooN/ai-office/releases) · [업데이트 소식](CHANGELOG.md) · [후원하기](https://fairy.hada.io/@ai-office)
 
 ---
 
